@@ -23,7 +23,7 @@ function hudDraw(dt,t){
   hudT=.045;
   const p=D.p,inn=D.in||D.dry||inS()||SURFACE.air;
   if(G.story){
-    const mx=airMax()+(G.snack||0),[d]=homeOf(p),nd=inn?0:d/8.5*1.15+(d>1?2:0),a=Math.max(0,G.air),lo=!inn&&!G.dev&&(a<nd+6||a<20),bad=!inn&&!G.dev&&(a<nd||a<10);
+    const mx=airMax()+(G.snack||0),[d]=homeOf(p),nd=inn?0:(d/(8.5*LOOT.n.swim)*1.15+(d>1?2:0))*LOOT.n.use,a=Math.max(0,G.air),lo=!inn&&!G.dev&&(a<nd+6||a<20),bad=!inn&&!G.dev&&(a<nd||a<10);
     airS=mix(airS,a/mx,.25);
     $('pAir').textContent=Math.ceil(a);
     $('pack').className=bad?'bad':lo?'low':'';
@@ -135,6 +135,7 @@ function hudDraw(dt,t){
   if(G.story||feetL.length||city.b.length){const[d,b]=homeOf(p);if(b&&!b.top&&!inn&&d>4)marks.push([b.x,b.z,'#ff8a5c',Math.round(d)+' m',1])}
   for(const e of fleet)if(e!=D.sub){const q=e.s.p,d=p.distanceTo(q);if(d>e.d.body.l+3)marks.push([q.x,q.z,'#6ff5e2',Math.round(d)+' m',0])}
   for(const q of PLACES.sites)if(q.seen||G.dev){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d>12)marks.push([q.x,q.z,'#ffe08a',d<45?Math.round(d)+' m':'',0])}
+  marks.push(...LOOT.marks(p));
   const used=[];
   for(const[a,b,c,l,hm]of marks){
     const[q,f]=X(Math.atan2(a-p.x,-(b-p.z))*180/PI),qx=clamp(q,8,w-8);
@@ -170,11 +171,12 @@ const open=t=>G.dev||city.all&&!G.story||!(need(t)>best);let best=0,lastOpen='';
 function tick(){
   pow=air=0;
   for(const b of city.b){pow+=TYPES[b.t].pow||0;air+=TYPES[b.t].air||0}
+  if(solo())pow=air=0;
   pop=0;
   for(const b of city.b){if(TYPES[b.t].home){const m=room(b);if(b.p<m&&pow>=0&&air>=0)b.p=Math.min(m,b.p+Math.max(1,Math.round(m/14)));else if(b.p>m)b.p=m;pop+=b.p}}
   const was=best;
   best=Math.max(best,pop);
-  for(const t in TYPES)if(TYPES[t].need>was&&TYPES[t].need<=best&&!city.all)say(TYPES[t].name+' unlocked');
+  for(const t in TYPES)if(TYPES[t].need>was&&TYPES[t].need<=best&&!city.all&&!solo())say(TYPES[t].name+' unlocked');
   hud()
 }
 function hud(){

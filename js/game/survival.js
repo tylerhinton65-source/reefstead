@@ -1,5 +1,10 @@
 /* ---------- Survival: three materials, a tank of air, and a pod to come home to ---------- */
-const RK=['iron','sand','copper'],RN={iron:'Iron',sand:'Sand',copper:'Copper'},RCOL={iron:'#c2552f',sand:'#e3c67c',copper:'#2a9f83'},BAG=12;
+const RK=['iron','sand','copper'],RN={iron:'Iron',sand:'Sand',copper:'Copper'},RCOL={iron:'#c2552f',sand:'#e3c67c',copper:'#2a9f83'};
+// how much the bag holds; the big satchel blueprint raises it
+Object.defineProperty(window,'BAG',{get:()=>LOOT.n.bag,configurable:true});
+/* The game is a solo survival builder now. true hides the city: the sandbox town, and in survival every city
+   building except the ones in KEEP. Nothing is deleted; set it to false and the whole city is back. */
+const SOLO=true,KEEP=['station','dock','turbine','solar'],solo=()=>SOLO&&G.story;
 const COST={
   pods:[6,3,0],
   turbine:[5,0,4],
@@ -16,17 +21,18 @@ const COST={
   tower:[30,40,12],
   yard:[30,6,16],
   vent:[34,10,30],
-  dome:[20,50,8]
+  dome:[20,50,8],
+  solar:[4,6,3]
 };
 const G={story:false,res:{iron:0,sand:0,copper:0},bag:{iron:0,sand:0,copper:0},air:75,tgt:null,grab:false,pulse:false,cool:0,warn:0,out:0};
-const bagN=()=>RK.reduce((a,k)=>a+G.bag[k],0),airMax=()=>75+5*Math.min(city.b.length-1,15);
+const bagN=()=>RK.reduce((a,k)=>a+G.bag[k],0),airMax=()=>75+LOOT.n.air+5*Math.min(city.b.length-1+(SOLO?base.m.length:0),15);
 const short=t=>{
   if(!G.story||G.dev||!COST[t])return'';
   const L=RK.map((k,i)=>[COST[t][i]-G.res[k],k]).filter(a=>a[0]>0);
   return L.length?'Needs '+L.map(a=>`${a[0]} more ${a[1]}`).join(' and '):''
 };
 const pay=(t,d)=>{if(G.story&&COST[t]&&!(G.dev&&d>0)){RK.forEach((k,i)=>G.res[k]=Math.max(0,G.res[k]-COST[t][i]*d));resHud()}};
-const need=t=>G.story&&t=='spire'?20:TYPES[t].need;
+const need=t=>solo()?0:G.story&&t=='spire'?20:TYPES[t].need;
 function resHud(){
   $('res').replaceChildren(...RK.map(k=>{
     const d=document.createElement('span'),i=document.createElement('i');
@@ -137,7 +143,7 @@ function gather(dt){
     if(G.cool<=0){
       G.pulse=false;
       if(bagN()>=BAG){got('Bag is full. Head home.');G.cool=1.2}else{
-        G.cool=.42;
+        G.cool=.42/LOOT.n.cut;
         best.hp--;
         G.bag[best.k]++;
         const m=bits[best.k].find(m=>m.userData.t>=1)||bits[best.k][0];
@@ -170,9 +176,11 @@ function survive(dt){
   if(redraw)ores.draw();
   if(!D.on||G.out)return;
   const p=D.p,mx=airMax()+(G.snack||0),
-    near=SURFACE.air||WILDS.air||inS()||D.in||D.dry||ride||nearBase(p)||city.b.some(b=>Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+4.5&&p.y<b.y+TYPES[b.t].h+5);
+    full=SURFACE.air||WILDS.air||inS()||D.in||ride||city.b.some(b=>POWER.on(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+4.5&&p.y<b.y+TYPES[b.t].h+5),
+    near=full||D.dry||nearBase(p);
   if(near){
-    G.air=Math.min(mx,G.air+dt*32);
+    // a base without power keeps you safe, but only fills half a tank
+    G.air=Math.min(mx,Math.max(G.air,Math.min(full||POWER.roomOn(p)?mx:mx/2,G.air+dt*32)));
     G.warn=0;
     if(bagN()&&!ride){
       const t=RK.filter(k=>G.bag[k]).map(k=>`${G.bag[k]} ${k}`).join(', ');
@@ -184,7 +192,7 @@ function survive(dt){
     }
   }
   else{
-    if(G.dev)G.air=mx;else G.air-=dt;
+    if(G.dev)G.air=mx;else G.air-=dt*LOOT.n.use;
     if(G.air<25&&G.warn<1){G.warn=1;SOUND.warn();say('Air is getting low. A building, an air plant or the surface refills it.')}
     if(G.air<10&&G.warn<2){G.warn=2;SOUND.warn();say('Ten seconds of air left')}
     if(G.air<=0)blackout()
@@ -282,9 +290,10 @@ function homeMark(){
 function storyGoal(){
   const has=t=>city.b.some(b=>b.t==t),
     w=t=>{
-      const c=COST[t],L=RK.map((k,i)=>[k,c[i]]).filter(a=>a[1]),n=L.reduce((a,[k,q])=>a+Math.min(q,G.res[k]+G.bag[k]),0),q=L.reduce((a,x)=>a+x[1],0),nm=TYPES[t].name;
+      const c=COST[t],L=RK.map((k,i)=>[k,c[i]]).filter(a=>a[1]),n=L.reduce((a,[k,q])=>a+Math.min(q,G.res[k]+G.bag[k]),0),q=L.reduce((a,x)=>a+x[1],0),nm=TYPES[t]?TYPES[t].name:PN(t);
       return[!short(t)?`You can build ${nm} now`:n>=q?`Swim home, then build ${nm}`:`For ${nm}: `+L.map(([k,q])=>`${k} ${Math.min(q,G.res[k]+G.bag[k])}/${q}`).join(', '),n/q*100]
     };
+  if(SOLO)return POWER.goal(w);
   for(const t of['pods','turbine','kelp','terrace'])if(!has(t))return w(t);
   if(!has('spire'))return best>=20?w('spire'):[`Command Spire at 20 residents`,pop/20*100];
   return null

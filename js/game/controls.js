@@ -39,7 +39,7 @@ function begin(t,from){
   if(from)from.g.visible=false;
   scene.add(hold.g);
   ringG.visible=true;
-  rings(d.r,d.link?REACH:d.joy?d.joyR||JOY:0);
+  rings(d.r,d.link||G.story&&POWER.isGen(t)?REACH:d.joy?d.joyR||JOY:0);
   if(D.on){
     D.menu=false;
     diveUI();
@@ -76,7 +76,8 @@ function holdCard(){
   const h=hold,d=TYPES[h.t];
   let p=h.bad;
   if(!p){
-    if(d.home)
+    if(solo())p=POWER.holdText(h);
+    else if(d.home)
       p=linked(h.x,h.z)?(cheer(h.x,h.z)?'Near transit and something fun. Extra people will move in.':'Near transit. This will fill up.'):'Out of reach of transit, so only half will move in.';else if(d.link)p='Homes inside the white ring count as connected.';else if(d.joy)p='Homes inside the white ring attract more people.';else p=stat(d)||d.txt
   }
   card(d.name,p,[['Cancel',cancel],['Rotate',()=>{h.r+=PI/4;moveHold(h.x,h.z)}],[h.from?'Move here':'Place',place,'go',!!h.bad]])
@@ -93,6 +94,7 @@ function place(){
     const mates=city.l.filter(l=>l.a==from||l.b==from).map(l=>l.a==from?l.b:l.a),p=from.p;
     dropB(from);
     b=addB(h.t,h.x,h.z,h.r,p);
+    b.old=from.old;
     let lost=0;
     mates.forEach(m=>{if(!addL(b,m))lost++});
     if(lost)say('One track had no way through and was removed')
@@ -134,7 +136,7 @@ function select(b){
   ringG.visible=false;
   if(!b){if(!ride)$('card').hidden=true;podCard();return}
   const d=TYPES[b.t];
-  rings(d.r,d.link?REACH:d.joy?d.joyR||JOY:0);
+  rings(d.r,d.link||G.story&&POWER.isGen(b.t)?REACH:d.joy?d.joyR||JOY:0);
   ringG.visible=true;
   mRing.color.set(0x3df0dc);
   dropRings(b.x,b.z);
@@ -147,6 +149,7 @@ function selCard(){
     p=`${b.p} of ${room(b)} living here. `;
     p+=!linked(b.x,b.z)?'Add a station or dock nearby to fill it up.':cheer(b.x,b.z)?'Happy spot.':'A garden or aquarium nearby would bring more.'
   }else if(stat(d))p+=' '+stat(d)+'.';
+  if(solo())p=POWER.cardText(b)||p;
   const l=city.l.filter(l=>l.a==b||l.b==b);
   if(b.t=='station'){
     if(l.length)A.push(['Ride',()=>startRide(l[R()*l.length|0],'train'),'go']);
@@ -171,6 +174,7 @@ function selCard(){
         if(why(t,x,z))return say('Something else is there now');
         pay(t,1);
         const n=addB(t,x,z,r,p);
+        n.old=b.old;
         mates.forEach(m=>city.b.includes(m)&&addL(n,m));
         tidyDecor();
         tick();
@@ -204,6 +208,7 @@ function say(t,undo){
 }
 function tap(x,y,click){
   if(D.sub)return;
+  if(D.on&&!D.in&&!D.dry&&!hold&&!bp&&!G.tgt&&LOOT.label()){LOOT.open();return}
   if(bp){if(lastPtr=='mouse')placePart();return}
   if(D.on&&!hold&&!G.tgt&&!D.in){
     const q=D.look;
@@ -364,7 +369,7 @@ $('bIn').onclick=()=>zoom(.75);$('bOut').onclick=()=>zoom(1.33);$('bTurn').oncli
 $('bNight').onclick=()=>{jump=city.time>.22&&city.time<.72?.86:.3};let jump=null;
 $('menuBtn').onclick=()=>{
   $('menu').hidden=!$('menu').hidden;
-  $('help').textContent=D.on?(coarse?'Left thumb swims, right thumb looks. Tap Swim to keep moving and steer with one thumb. Tap Build, pick something, aim, then tap Place. In a room, tap a wall or a piece of furniture to change it.':'Click the water to look around. At a sub dock, press E to build a submarine. WASD to swim, Space and C for up and down, Shift to go fast. Indoors, Space jumps. B frees the mouse to pick a building, E uses what you aim at, a click opens its options, V goes back to the city view.'):matchMedia('(pointer:coarse)').matches?'Drag to move, pinch to zoom, twist two fingers to turn. Tap a building for options, or tap a train or sub to ride it. The mask button dives in.':'Drag or WASD to move, right-drag or Q and E to turn, scroll to zoom. R rotates a building. Click a train or sub to ride it. V dives in.'
+  $('help').textContent=D.on?(coarse?'Left thumb swims, right thumb looks. Tap Swim to keep moving and steer with one thumb. Tap Build, pick something, aim, then tap Place. In a room, tap a wall or a piece of furniture to change it.':'Click the water to look around. At a sub dock, press E to build a submarine. WASD to swim, Space and C for up and down, Shift to go fast. Indoors, Space jumps. B frees the mouse to pick a building, E uses what you aim at, J opens your journal, a click opens its options, V goes back to the city view.'):matchMedia('(pointer:coarse)').matches?'Drag to move, pinch to zoom, twist two fingers to turn. Tap a building for options, or tap a train or sub to ride it. The mask button dives in.':'Drag or WASD to move, right-drag or Q and E to turn, scroll to zoom. R rotates a building. Click a train or sub to ride it. V dives in.'
 };
 const showUI=v=>{for(const i of['top','side','dock'])$(i).style.visibility=v?'':'hidden'};
 const sndT=()=>$('mSound').textContent='Sound: '+(SOUND.on?'on':'off');
@@ -439,7 +444,7 @@ function drawTray(){
   drawTabs();
   if(tab!='city'&&D.on)return drawParts();
   const t=$('tray'),x=t.scrollLeft;
-  t.replaceChildren(...Object.keys(TYPES).filter(k=>!TYPES[k].one||k=='spire'&&G.story&&!city.b.some(b=>b.t=='spire')).map(k=>{
+  t.replaceChildren(...Object.keys(TYPES).filter(k=>solo()?KEEP.includes(k):!TYPES[k].one||k=='spire'&&G.story&&!city.b.some(b=>b.t=='spire')).map(k=>{
     const d={name:TYPES[k].name,need:need(k)},b=document.createElement('button'),i=new Image,s=document.createElement('span');
     i.src=thumb[k]||'';
     i.alt='';

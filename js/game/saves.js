@@ -18,11 +18,14 @@ const SAVES=(()=>{
   const newName=st=>{const w=st?'Survival ':'Sandbox ',L=list().map(g=>nameOf(g.s));let n=1;while(L.includes(w+n))n++;return w+n};
   const write=()=>!busy&&!!cur&&put(cur,{...dump(),name,at:Date.now()});
 
+  const journal=()=>{const j=$('jr');return!!j&&!j.hidden};
+  const shut=()=>{if(WILDS.open)WILDS.toggle(false);if(journal())LOOT.toggle(false)};
   // Put a game on screen. If it will not open, its save is left alone and play goes on in a new one.
   function show(s,k,n){
     busy=true;
     let ok=true;
     if(ride)stopRide();
+    shut();
     cancel();
     select(null);
     $('msg').hidden=true; // its Undo belongs to the game being left
@@ -92,6 +95,7 @@ const SAVES=(()=>{
     // leaving without a save would lose progress, so stay and say why
     if(!write()){$('menu').hidden=true;return say(FULL)}
     unlock();
+    shut();
     home=menuUp=true;
     $('menu').hidden=$('saves').hidden=true;
     document.body.classList.add('menu');
@@ -214,7 +218,7 @@ const SAVES=(()=>{
     ours=false;
     if(!asked&&D.on&&!ride){relock=true;pause()}
   });
-  const busyScreen=()=>ride||hold||bp||sel||mode||D.card||WILDS.open||$('top').style.visibility=='hidden';
+  const busyScreen=()=>ride||hold||bp||sel||mode||D.card||WILDS.open||journal()||$('top').style.visibility=='hidden';
   addEventListener('keydown',e=>{
     const esc=e.code=='Escape',listUp=!$('saves').hidden;
     if(!listUp&&!paused()){

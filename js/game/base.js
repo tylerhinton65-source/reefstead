@@ -27,15 +27,18 @@ Object.assign(COST,{
   lampf:[1,1,1],
   rug:[0,2,0],
   plantp:[1,2,0],
-  art:[1,1,0]
+  art:[1,1,0],
+  battery:[4,2,4]
 });
 const TABS={
   city:['City'],
   rooms:['Rooms','found','hall','roomS','roomM','roomL','hatch','pano','win','solid','stairs','ladder'],
+  power:['Power','turbine','solar','battery'],
   farm:['Farm','bedgrow','plot','filter'],
-  home:['Furniture','bunk','sofa','table','kitchen','desk','shelf','locker','tank','lampf','rug','plantp','art']
+  home:['Furniture','bunk','sofa','table','kitchen','desk','shelf','locker','tank','lampf','rug','plantp','art'],
+  travel:['Travel','station','dock']
 };
-const PN=t=>(PIECES[t]||WALLS[t]||ITEMS[t]).n,mLeaf=wet(std({side:T.DoubleSide,envMapIntensity:.4}),{sway:.006});
+const PN=t=>TYPES[t]?TYPES[t].name:(PIECES[t]||WALLS[t]||ITEMS[t]).n,mLeaf=wet(std({side:T.DoubleSide,envMapIntensity:.4}),{sway:.006});
 const key=(i,k,l)=>i+','+k+','+l,dims=(t,r)=>r%2?[PIECES[t].d,PIECES[t].w]:[PIECES[t].w,PIECES[t].d];
 const cellsOf=m=>{const[w,d]=dims(m.t,m.r),L=[];for(let a=0;a<w;a++)for(let b=0;b<d;b++)L.push([m.i+a,m.k+b]);return L};
 const at3=(i,k,l,y0)=>{const m=cm.get(key(i,k,l));return m&&(y0==null||Math.abs(m.y0-y0)<.05)?m:null};
@@ -156,7 +159,7 @@ function addItem(q){
   return q
 }
 function dropItem(q){scene.remove(q.g);base.it.splice(base.it.indexOf(q),1);if(q.link)refreshBase();else feetL=feet();dirtyShadow=true}
-const watered=q=>base.it.some(f=>f.t=='filter'&&Math.hypot(f.x-q.x,f.z-q.z)<15&&Math.abs(f.y-q.y)<9);
+const watered=q=>base.it.some(f=>f.t=='filter'&&POWER.on(f)&&Math.hypot(f.x-q.x,f.z-q.z)<15&&Math.abs(f.y-q.y)<9);
 /* where am I */
 const cellAt=(x,y,z)=>{
   const i=Math.round(x/CE),k=Math.round(z/CE);
@@ -343,7 +346,7 @@ function walk(dt){
   const c=cellAt(p.x,p.y-.6,p.z);
   if(c){
     lampR.position.lerp(va.set(c.i*CE,c.m.y0+c.l*LV+2.55,c.k*CE),Math.min(1,dt*5));
-    lampR.intensity=mix(lampR.intensity,mix(17,13,day)*(c.m.t=='hall'?.5:1),Math.min(1,dt*4))
+    lampR.intensity=mix(lampR.intensity,mix(17,13,day)*(POWER.on(c.m)?1:.06)*(c.m.t=='hall'?.5:1),Math.min(1,dt*4))
   }
   $('sDep').textContent=Math.max(1,Math.round(62-p.y))+' m';
   baseAim(dt);
@@ -387,7 +390,7 @@ function sleepNow(){
   $('fade').style.opacity=1;
   setTimeout(()=>{city.time=.3;jump=null;grow(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
 }
-function grow(s){for(const q of base.it)if(q.crop&&q.st<3){q.age=Math.min(CROPS[q.crop].time,q.age+s*(watered(q)?1:1/3));if(stage(q)!=q.st)showCrop(q)}}
+function grow(s){for(const q of base.it)if(q.crop&&q.st<3){q.age=Math.min(CROPS[q.crop].time,q.age+s*(watered(q)&&POWER.on(q)?1:1/3));if(stage(q)!=q.st)showCrop(q)}}
 function harvest(q){const c=CROPS[q.crop],n=c.food*(q.t=='plot'?3:1);base.food+=n;q.age=0;showCrop(q);got(`+${n} food`);bubble(q.x,q.y+1,q.z,D.dry?0:8);resHud();save()}
 /* cards for things you built */
 const closeCard=()=>{D.card=null;if(!ride&&!hold&&!bp&&!sel)$('card').hidden=true;$('goal').hidden=false};
@@ -402,11 +405,12 @@ function itemCard(q){
       const s=stage(q);
       p=s==3?`${CROPS[q.crop].n} are ready.`:`${CROPS[q.crop].n}, ${Math.round(q.age/CROPS[q.crop].time*100)}% grown. `+(watered(q)?'Watered.':'A water filter nearby makes them grow three times faster.');
       if(s==3)A.push(['Harvest',()=>{harvest(q);closeCard();lock()},'go']);
+      else if(!POWER.on(q))p+=' There is no power, so it grows slowly.';
       A.push(['Clear bed',()=>{q.crop=0;showCrop(q);itemCard(q)}])
     }
   }
   else
-    p=q.t=='filter'?'Waters every grow bed and farm plot nearby.':q.link?'Joins this room to the one above.':verb({it:q})=='Sleep'?'Sleep until morning. Plants keep growing.':'';
+    p=q.t=='battery'?POWER.itemText(q):q.t=='filter'?'Waters every grow bed and farm plot nearby.':q.link?'Joins this room to the one above.':verb({it:q})=='Sleep'?'Sleep until morning. Plants keep growing.':'';
   if(verb({it:q})&&!d.grow)A.push([verb({it:q}),()=>{closeCard();D.look={it:q};act()},'go']);
   if(!q.link)A.push(['Move',()=>beginPart(q.t,q)]);
   A.push(['Remove',()=>{dropItem(q);refund(q.t);closeCard();save();say(d.n+' removed',()=>{pay(q.t,1);addItem(q);save()});lock()},'bad'],['Close',()=>{closeCard();lock()}]);
@@ -498,7 +502,7 @@ function beginPart(t,from){
 function endPart(){if(!bp)return;scene.remove(bp.g);if(bp.from)bp.from.g.visible=true;bp=null}
 const partCard=()=>{
   if(!bp)return;
-  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(bp.l?'Upstairs. Add stairs or a ladder to reach it.':'Snaps to your base.'):'Looks good here.'),[['Cancel',()=>{cancel();lock()}],...(WALLS[bp.t]||bp.t=='stairs'||bp.t=='found'||bp.t=='roomS'||bp.t=='roomL'||bp.t=='hall'||bp.t=='ladder'||bp.t=='art'?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
+  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(bp.l?'Upstairs. Add stairs or a ladder to reach it.':'Snaps to your base.'):'Looks good here.')+POWER.note(bp.t),[['Cancel',()=>{cancel();lock()}],...(WALLS[bp.t]||bp.t=='stairs'||bp.t=='found'||bp.t=='roomS'||bp.t=='roomL'||bp.t=='hall'||bp.t=='ladder'||bp.t=='art'?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
 };
 function seatY(i,k){let a=-1e9,b=1e9;for(let x=-2.5;x<=2.5;x+=1.25)for(let z=-2.5;z<=2.5;z+=1.25){const h=H(i*CE+x,k*CE+z);a=Math.max(a,h);b=Math.min(b,h)}return[a,b]}
 function fitStruct(t,i,k,l,r){
@@ -735,7 +739,7 @@ function placePart(){
   }
   else if(WALLS[t]){pay(t,1);refund(b.q.e);b.q.m.w[b.q.i+','+b.q.k+','+b.q.d]=t;after()}
   else{
-    const from=b.from,q={t,x:b.x,y:b.y,z:b.z,r:b.a,out:ITEMS[t].out&&!D.dry?1:0,crop:from?from.crop:0,age:from?from.age:0};
+    const from=b.from,q={t,x:b.x,y:b.y,z:b.z,r:b.a,out:ITEMS[t].out&&!D.dry?1:0,crop:from?from.crop:0,age:from?from.age:0,old:from?from.old:0};
     if(ITEMS[t].snap)Object.assign(q,{link:1,i:b.i,k:b.k,l:b.l,y0:b.y0,d:b.d});
     if(from){from.g.visible=true;dropItem(from);b.from=null}else pay(t,1);
     addItem(q);
@@ -802,7 +806,8 @@ function drawTabs(){
   const e=$('tabs');
   e.hidden=!D.on;
   if(!D.on&&tab!='city')tab='city';
-  e.replaceChildren(...Object.keys(TABS).map(k=>{
+  if(D.on&&tab=='city'&&solo())tab='rooms';
+  e.replaceChildren(...Object.keys(TABS).filter(k=>solo()?k!='city':k!='travel'&&k!='power').map(k=>{
     const b=document.createElement('button');
     b.textContent=TABS[k][0];
     b.className=k==tab?'on':'';
@@ -815,7 +820,7 @@ function drawParts(){
   const t=$('tray'),x=t.scrollLeft;
   t.replaceChildren(...TABS[tab].slice(1).map(k=>{
     const b=document.createElement('button'),i=new Image,s=document.createElement('span');
-    i.src=thumb[k]||(thumb[k]=partThumb(k));
+    i.src=thumb[k]||(TYPES[k]?'':thumb[k]=partThumb(k));
     i.alt='';
     s.textContent=PN(k);
     b.append(i,s);
@@ -833,9 +838,9 @@ function drawParts(){
       });
       b.append(c)
     }
-    b.className=bp&&bp.t==k?'on':'';
+    b.className=bp&&bp.t==k||hold&&hold.t==k?'on':'';
     b.setAttribute('aria-label',PN(k)+(G.story?', costs '+RK.map((q,j)=>COST[k][j]+' '+q).join(', '):''));
-    b.onclick=()=>bp&&bp.t==k?(cancel(),lock()):beginPart(k);
+    b.onclick=()=>bp&&bp.t==k?(cancel(),lock()):TYPES[k]?hold&&hold.t==k?cancel():D.dry?say('Swim outside to build this'):begin(k):beginPart(k);
     return b
   }));
   t.scrollLeft=x
