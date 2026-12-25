@@ -74,8 +74,10 @@ const SAVES=(()=>{
     const L=list();
     $('gsT').textContent=newest(true)?'Continue survival':'Survival';
     $('goSand').firstChild.textContent=newest(false)?'Continue sandbox':'Sandbox';
-    $('bootRow').hidden=!L.length;
-    $('bSaved').textContent=`Saved games (${L.length})`
+    // the list stays reachable with no saves, so a backup can be opened on a new computer
+    $('bootRow').hidden=false;
+    $('bNew').hidden=!L.length;
+    $('bSaved').textContent=L.length?`Saved games (${L.length})`:'Open a backup'
   }
   function menu(f){
     begun=f;
@@ -173,6 +175,49 @@ const SAVES=(()=>{
   $('bNew').onclick=$('svNew').onclick=()=>fresh(START_STORY);
   $('svSand').onclick=()=>fresh(START);
   $('mHome').onclick=goHome;
+
+  /* Backups: every game in one file, to keep safe or carry to another device */
+  const pack=()=>JSON.stringify({reefstead:1,games:list().map(({k,s})=>({k,s}))});
+  async function backup(){
+    if(!menuUp||home)write();
+    const n=list().length;
+    if(!n)return note('There are no saved games to back up yet.');
+    const file=`Reefstead saves ${new Date().toLocaleDateString('sv')}.json`,b=new File([pack()],file,{type:'application/json'});
+    // phones hand files to the share sheet, computers download them
+    if(coarse&&navigator.canShare&&navigator.canShare({files:[b]}))
+      try{await navigator.share({files:[b]});return note('Backup made.')}catch(e){if(e.name=='AbortError')return}
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(b);
+    a.download=file;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+    note(`Saving ${n} game${n>1?'s':''} to "${file}". Look in Downloads if you weren't asked where.`)
+  }
+  // Adds what is in the file beside what is here. Nothing already here is changed.
+  function restore(text){
+    let L;
+    try{const f=JSON.parse(text);L=f.reefstead&&f.games.filter(g=>g&&g.s&&g.s.v==1&&Array.isArray(g.s.b)&&Array.isArray(g.s.l))}catch(e){}
+    if(!L||!L.length)return note('That file is not a Reefstead backup.');
+    let added=0,same=0;
+    for(const{k,s}of L){
+      if(typeof s.name!='string')delete s.name;
+      if(list().some(g=>JSON.stringify(g.s)==JSON.stringify(s))){same++;continue}
+      const free=MINE.test(k)&&k!=cur&&localStorage.getItem(k)==null;
+      if(!put(free?k:newKey(),free?s:{...s,name:nameOf(s)+' (backup)'})){draw();return note(FULL)}
+      added++
+    }
+    draw();
+    note(added?`Added ${added} game${added>1?'s':''} from the backup.${same?` ${same} already here.`:''}`:'Everything in that backup is already here.')
+  }
+  $('svOut').onclick=backup;
+  $('svIn').onclick=()=>$('svFile').click();
+  $('svFile').onchange=async e=>{
+    const f=e.target.files[0];
+    if(f)restore(await f.text());
+    e.target.value=''
+  };
   $('mSave').onclick=()=>{
     const ok=write()&&put(newKey(),{...dump(),name:name+' save point',at:Date.now()-1,point:1});
     if(!ok)return say(FULL),$('menu').hidden=true;
@@ -238,5 +283,5 @@ const SAVES=(()=>{
     if(esc)listUp?$('saves').hidden=true:home||resume();
     else if(e.code=='KeyP'&&!listUp&&!home)resume()
   },true);
-  return{write,play,fresh,open,list,menu,hideMenu,backdrop,held,paused,pause,resume,goHome,get cur(){return cur}}
+  return{pack,restore,write,play,fresh,open,list,menu,hideMenu,backdrop,held,paused,pause,resume,goHome,get cur(){return cur}}
 })();
