@@ -23,7 +23,7 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 | Area | Files |
 |---|---|
 | World | `js/places.js js/loot.js js/wilds.js js/surface.js js/creatures.js js/game/reef.js` |
-| Building and survival | `js/rooms.js js/power.js js/game/base.js js/game/power.js js/game/survival.js js/game/city.js js/game/hud.js` |
+| Building and survival | `js/rooms.js js/power.js js/game/base.js js/game/power.js js/game/needs.js js/game/survival.js js/game/city.js js/game/hud.js` |
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js js/game/aboard.js` |
 | Player and controls | `js/arms.js js/game/player.js js/game/controls.js js/game/moves.js` |
 | Sound | `js/sound.js` |
