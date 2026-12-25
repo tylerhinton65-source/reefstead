@@ -1,0 +1,17 @@
+# Reefstead for Windows
+
+The app is a small shell (Electron 45.8.2). The game itself is **not** inside it: each time the app opens, it checks the `main` branch of this repo and downloads the newest game files. So pushing to `main` is all it takes to update the PC. If there is no internet, it plays the last version it has.
+
+- F5 checks for a newer version, F11 is full screen, F3 shows the frame rate, F12 opens developer tools.
+- Saves and `log.txt` (errors, update results) are in `%APPDATA%\Reefstead`.
+- If `main` is broken, fix or revert it and press F5.
+
+## Files
+- `main.js` window, keys, closing. `update.js` finds and checks downloads. `preload.js` gives the page `desktop.full()` and `desktop.quit()`.
+- `offline/` three.js r160 and the Saira font. The game's web links to these are swapped for the local copies. If the three.js version in `index.html` changes, change it here and in `update.js` too.
+- `icon.svg` is the source of `icon.ico`.
+
+Folders named `desktop`, `tests`, `tools` and `docs` are never downloaded by the app.
+
+## Rebuilding the shell
+Only needed when files in this folder change. Run `bash desktop/build.sh OUTPUT_FOLDER` on Linux, macOS or WSL, with Node installed. Copy the result to the PC. It is not signed, so Windows may show a warning when the file came from the internet.
