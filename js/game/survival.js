@@ -24,8 +24,9 @@ const COST={
   dome:[20,50,8],
   solar:[4,6,3]
 };
-const G={story:false,res:{iron:0,sand:0,copper:0},bag:{iron:0,sand:0,copper:0},air:75,tgt:null,grab:false,pulse:false,cool:0,warn:0,out:0};
-const bagN=()=>RK.reduce((a,k)=>a+G.bag[k],0),airMax=()=>75+LOOT.n.air+5*Math.min(city.b.length-1+(SOLO?base.m.length:0),15);
+const AIR=120; // seconds of air in the first tank
+const G={story:false,res:{iron:0,sand:0,copper:0},bag:{iron:0,sand:0,copper:0},air:AIR,tgt:null,grab:false,pulse:false,cool:0,warn:0,out:0};
+const bagN=()=>RK.reduce((a,k)=>a+G.bag[k],0),airMax=()=>AIR+LOOT.n.air+5*Math.min(city.b.length-1+(SOLO?base.m.length:0),15);
 const short=t=>{
   if(!G.story||G.dev||!COST[t])return'';
   const L=RK.map((k,i)=>[COST[t][i]-G.res[k],k]).filter(a=>a[0]>0);

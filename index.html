@@ -57,7 +57,7 @@
   <button class="ico" id="menuBtn" aria-label="Pause and menu"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
 </div>
 <div id="res" aria-live="off"></div>
-<div id="pack" role="img" aria-label="Dive pack: air, bag and materials"><canvas id="tankC"></canvas><div><b id="pAir">75</b><small id="pNote"></small><ul id="pRes"></ul></div><p id="pBag"></p><div id="slots"></div></div>
+<div id="pack" role="img" aria-label="Dive pack: air, bag and materials"><canvas id="tankC"></canvas><div><b id="pAir">120</b><small id="pNote"></small><ul id="pRes"></ul></div><p id="pBag"></p><div id="slots"></div></div>
 <div id="way" role="img" aria-label="Compass and depth"><canvas id="wayC"></canvas></div>
 <div id="side">
   <button class="ico" id="bDive" aria-label="Dive in and swim"><svg viewBox="0 0 24 24"><path d="M3 8.500a2.500 2.500 0 0 1 2.500-2.500h13a2.500 2.500 0 0 1 2.500 2.500v3a4.500 4.500 0 0 1-4.500 4.500c-2.300 0-2.800-2.500-4.500-2.500S9.800 16 7.500 16A4.500 4.500 0 0 1 3 11.500zM17 19.500h4V4"/></svg></button>
@@ -187,7 +187,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 // The loading bar. The first half follows the files below as each one finishes; loading.js does the rest.
 function boot(k,t){const n=Math.round(k*100),$=i=>document.getElementById(i),b=$('bar');b.firstChild.style.transform=`translateX(${n-100}%)`;b.setAttribute('aria-valuenow',n);$('barN').textContent=n+'%';if(t)$('bootmsg').textContent=t}
 {const say={three:'Shaping rooms and buildings',models:'Hiding a wreck and a cave',places:'Filling the wide sea',arms:'Assembling the submarines',core:'Preparing the light',graphics:'Planting the corals',reef:'Placing the landmarks',city:'Setting up your base'};let n=0;
- document.addEventListener('load',e=>{const s=e.target;if(s.tagName!='SCRIPT')return;n++;boot(Math.min(.5,n/28*.5),say[s.src.split('/').pop().split('.')[0]])},true)}
+ document.addEventListener('load',e=>{const s=e.target;if(s.tagName!='SCRIPT')return;n++;boot(Math.min(.5,n/33*.5),say[s.src.split('/').pop().split('.')[0]])},true)}
 </script>
 <script src="lib/three.min.js"></script>
 <script src="js/models.js"></script>
@@ -212,6 +212,7 @@ function boot(k,t){const n=Math.round(k*100),$=i=>document.getElementById(i),b=$
 <script src="js/game/power.js"></script>
 <script src="js/game/hud.js"></script>
 <script src="js/game/player.js"></script>
+<script src="js/game/hands.js"></script>
 <script src="js/game/podwalk.js"></script>
 <script src="js/game/needs.js"></script>
 <script src="js/game/subs.js"></script>
