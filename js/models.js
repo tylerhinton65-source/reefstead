@@ -7,17 +7,21 @@ const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,mix=(a,b,t)=>a+(b-a)*t;
 const V=(x,y,z)=>new T.Vector3(x,y,z),hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)};
 const WHT='#eaf1ee',CRM='#f1e4c8',GRY='#aebfc4',STL='#8b9ca3',DRK='#23343c',PET='#1a5166',COR='#f8653c',TEA='#38ecd8',AMB='#ffc877',GRN='#4aa353',LIM='#8cc63f',PNK='#ff7fa6',YEL='#ffc21f',VIO='#a77bf0',SND='#dcc08a',RED='#ff4a3a';
 const KIND={[WHT]:1,[CRM]:1,[GRY]:2,[STL]:2};
+// colours already worked out, so each one is only read from its text once
+const CC=new Map,rgb=c=>{if(c.isColor)return c;let k=CC.get(c);if(!k)CC.set(c,k=new T.Color(c));return k};
 class Kit{
   constructor(){this.A=this.buf();this.B=this.buf();this.cur=this.A;this.G=[];this.lamps=[];this.signs=[];this.sd=1;this.o=new T.Matrix4}
-  buf(){return{p:[],n:[],c:[],m:[],u:[]}}
+  // i lists the corners of each triangle, so corners that triangles share are stored and drawn only once
+  buf(){return{p:[],n:[],c:[],m:[],u:[],i:[]}}
   fine(f){const o=this.cur;this.cur=this.B;f();this.cur=o;return this}
   at(x,y,z,ry,f){const o=this.o;this.o=o.clone().multiply(this.m(x,y,z,0,ry));f();this.o=o;return this}
   m(x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1){return new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz,'YXZ')),V(sx,sy,sz))}
   add(geo,c,glow=0,m,kind){
-    const g=geo.index?geo.toNonIndexed():geo;const f=typeof c=='function',raw=f?g.attributes.position.array.slice():0;
+    const g=geo,f=typeof c=='function',raw=f?g.attributes.position.array.slice():0;
     g.applyMatrix4(m?this.o.clone().multiply(m):this.o);
-    const P=g.attributes.position.array,N=g.attributes.normal.array,Uv=g.attributes.uv&&g.attributes.uv.array,b=this.cur,K=f?0:new T.Color(c),kd=kind??(glow>=.9?5:this.dk??(f?0:KIND[c]??0)),sd=this.sd=(this.sd*1.37+.71)%97;
-    for(let i=0,j=0,u=0;i<P.length;i+=3,u+=2){b.p.push(P[i],P[i+1],P[i+2]);b.n.push(N[i],N[i+1],N[i+2]);let k=K;if(f){k=new T.Color(c(raw[i],raw[i+1],raw[i+2]))}b.c.push(k.r,k.g,k.b);b.m.push(glow,kd,this.indoor?-1-sd:sd);Uv?b.u.push(Uv[u],Uv[u+1]):b.u.push(0,0)}
+    const P=g.attributes.position.array,N=g.attributes.normal.array,Uv=g.attributes.uv&&g.attributes.uv.array,b=this.cur,K=f?0:rgb(c),kd=kind??(glow>=.9?5:this.dk??(f?0:KIND[c]??0)),sd=this.sd=(this.sd*1.37+.71)%97;
+    const v0=b.p.length/3,ix=g.index?g.index.array:null,vn=ix?ix.length:P.length/3;for(let i=0;i<vn;i++)b.i.push(v0+(ix?ix[i]:i));
+    for(let i=0,j=0,u=0;i<P.length;i+=3,u+=2){b.p.push(P[i],P[i+1],P[i+2]);b.n.push(N[i],N[i+1],N[i+2]);let k=K;if(f)k=rgb(c(raw[i],raw[i+1],raw[i+2]));b.c.push(k.r,k.g,k.b);b.m.push(glow,kd,this.indoor?-1-sd:sd);Uv?b.u.push(Uv[u],Uv[u+1]):b.u.push(0,0)}
     return this}
   cy(a,b,h,x,y,z,c,g=0,n=20,rx=0,ry=0,rz=0){return this.add(new T.CylinderGeometry(a,b,h,n),c,g,this.m(x,y,z,rx,ry,rz))}
   bx(w,h,d,x,y,z,c,g=0,ry=0,rx=0,rz=0,kd){return this.add(new T.BoxGeometry(w,h,d),c,g,this.m(x,y,z,rx,ry,rz),kd)}
@@ -49,7 +53,7 @@ class Kit{
   /* foundations: braced legs with feet, plus the pipework under a deck */
   legs(n,r,w,top,x=0,z=0,off=.5){const P=[];for(let i=0;i<n;i++){const a=(i+off)/n*TAU,X=x+S(a)*r,Z=z+C(a)*r;P.push([X,Z]);this.cy(w*.75,w,top+7,X,(top-7)/2,Z,PET,0,12);this.cy(w*1.15,w*1.15,.35,X,top-.5,Z,GRY,0,12);this.cy(w*2,w*2.6,.5,X,.1,Z,GRY,0,14);this.cy(w*1.3,w*1.9,.45,X,.5,Z,PET,0,12);this.fine(()=>{this.to(w*.95,.07,X,1.35,Z,YEL,0,PI/2,0,TAU,16);this.st([X*.94+x*.06,1.200,Z*.94+z*.06],[mix(X,x,.55),top-.1,mix(Z,z,.55)],w*.24,STL,7)})}
     if(n>2)this.fine(()=>{for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];this.st([a[0],1,a[1]],[b[0],top-.6,b[1]],.09,STL,5);this.st([a[0],top-.6,a[1]],[b[0],1,b[1]],.09,STL,5)}});return this}
-  geo(b=this.A){const g=new T.BufferGeometry(),f=(n,a,k)=>g.setAttribute(n,new T.Float32BufferAttribute(a,k));f('position',b.p,3);f('normal',b.n,3);f('color',b.c,3);f('mk',b.m,3);f('uv',b.u,2);return g}
+  geo(b=this.A){const g=new T.BufferGeometry(),f=(n,a,k)=>g.setAttribute(n,new T.Float32BufferAttribute(a,k));f('position',b.p,3);f('normal',b.n,3);f('color',b.c,3);f('mk',b.m,3);f('uv',b.u,2);g.setIndex(b.i);return g}
   glass(){if(!this.G.length)return null;const p=[],n=[];this.G.forEach(g=>{for(const v of g.attributes.position.array)p.push(v);for(const v of g.attributes.normal.array)n.push(v)});const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));return g}
 }
 function figure(k,c){k.add(new T.CapsuleGeometry(.17,.3,2,7),c,0,k.m(0,.62,0));k.sp(.17,0,1.02,0,WHT,0,1,1,1,9);k.sp(.13,0,1.03,.08,'#ffd58a',.7,1,.75,.8,8);k.bx(.26,.36,.14,0,.68,-.2,DRK);for(const s of[-1,1]){k.st([s*.09,.42,0],[s*.1,.02,0],.075,PET,5);k.st([s*.2,.82,0],[s*.27,.5,.1],.055,c,5)}}

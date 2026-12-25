@@ -21,7 +21,8 @@ function addSub(i,x,y,z,yaw){
   fleet.push(e);
   return e
 }
-function clearFleet(){leaveSub();for(const e of fleet)e.sub.g.visible=false;fleet.length=0}
+// the lights go back to the sea first: hiding one with its sub changes how many there are, and then every effect is made again
+function clearFleet(){leaveSub();if(headL)scene.add(...cabL,headL,headL.target);for(const e of fleet)e.sub.g.visible=false;fleet.length=0}
 function subHit(e,x,y,z,yaw){
   const b=e.d.body,S=Math.sin(yaw),C=Math.cos(yaw);
   for(const[l,w,h]of[[0,0,0],[1,0,0],[-1,0,0],[.55,.85,0],[.55,-.85,0],[-.55,.85,0],[-.55,-.85,0],[0,0,.95],[0,0,-.95],[1.25,0,0],[.6,0,.8],[-.6,0,.8]]){const X=x+S*b.l*l+C*b.w*w,Z=z+C*b.l*l-S*b.w*w,Y=y+b.h*h;if(solidAt(X,Y,Z)||baseSolid(X,Y,Z))return true}

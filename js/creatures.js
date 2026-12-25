@@ -8,7 +8,8 @@ function sheet(k,nu,nv,f,col,kind,glow=0,flip=false){const p=new Float32Array((n
   const g=new T.BufferGeometry;g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('color',new T.BufferAttribute(c,3));g.setAttribute('uv',new T.BufferAttribute(u2,2));g.setIndex(ix);g.computeVertexNormals();
   // weld the seam where the sheet closes on itself
   const n=g.attributes.normal;for(let j=0;j<=nv;j++){const a=j*(nu+1),b=a+nu;if(Math.hypot(p[a*3]-p[b*3],p[a*3+1]-p[b*3+1],p[a*3+2]-p[b*3+2])<1e-4){const v=new T.Vector3(n.getX(a)+n.getX(b),n.getY(a)+n.getY(b),n.getZ(a)+n.getZ(b)).normalize();n.setXYZ(a,v.x,v.y,v.z);n.setXYZ(b,v.x,v.y,v.z)}}
-  const m=g.toNonIndexed(),B=k.cur,P=m.attributes.position.array,N=m.attributes.normal.array,U=m.attributes.uv.array,K=m.attributes.color.array,o=k.o,nm=new T.Matrix3().getNormalMatrix(o),v=new T.Vector3,sd=k.sd=(k.sd*1.37+.71)%97;
+  const m=g,B=k.cur,P=m.attributes.position.array,N=m.attributes.normal.array,U=m.attributes.uv.array,K=m.attributes.color.array,o=k.o,nm=new T.Matrix3().getNormalMatrix(o),v=new T.Vector3,sd=k.sd=(k.sd*1.37+.71)%97;
+  const v0=B.p.length/3;for(const i of ix)B.i.push(v0+i);
   for(let i=0;i<P.length/3;i++){v.set(P[i*3],P[i*3+1],P[i*3+2]).applyMatrix4(o);B.p.push(v.x,v.y,v.z);v.set(N[i*3],N[i*3+1],N[i*3+2]).applyMatrix3(nm).normalize();B.n.push(v.x,v.y,v.z);B.c.push(K[i*3],K[i*3+1],K[i*3+2]);B.m.push(glow,kind,sd);B.u.push(U[i*2],U[i*2+1])}}
 /* body from cross sections: [z, y, halfWidth, halfHeight, belly] smoothed along the length */
 function loft(k,A,nu,nv,col,kind){const cr=(a,b,c,d,t)=>.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t),at=v=>{const s=v*(A.length-1),i=Math.min(A.length-2,Math.floor(s)),t=s-i,g=q=>A[Math.max(0,Math.min(A.length-1,q))];return[0,1,2,3].map(j=>cr(g(i-1)[j],g(i)[j],g(i+1)[j],g(i+2)[j],t))};

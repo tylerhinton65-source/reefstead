@@ -233,7 +233,8 @@ L.ring={bare:(x,z)=>ss(11.5,13,Math.hypot(x,z)),name:'The Listening Ring',sub:'O
 /* ================= 4. Painted Arch ================= */
 L.arch={name:'Painted Arch',sub:'Every coral on the reef wanted a spot here',r:16,h:17,at:[-13,74],ry:.35,mk(k,g,add){
   const A=[];for(let i=0;i<=14;i++){const a=i/14*PI;A.push([-C(a)*10.5,S(a)*10.4-1.2,S(a*2)*1.6,2.7-.95*S(a)+.4*S(i*2.1)])}const B=[];for(let i=0;i<=8;i++){const a=i/8*PI;B.push([-9-C(a)*4.2,S(a)*5.2-1,4.4*(i/8)+1.5,1.35])}
-  const f=(x,y,z)=>{let d=9;for(const Q of[A,B])for(let i=0;i<Q.length-1;i++){const a=Q[i],b=Q[i+1];d=smin(d,capD(x,y,z,a,b,(a[3]+b[3])/2),1.1)}for(const[X,Z,r]of[[-10.5,0,4],[10.5,0,4.2],[12.8,3.4,2.4],[-13,5.8,2.2]])d=smin(d,(Math.hypot((x-X)/r,(y-g(X,Z)+.4)/(r*.62),(z-Z)/r)-1)*r*.62,1.6);return d+(n3(x*.5,y*.5,z*.5)-.5)*1.7+(n3(x*1.5,y*1.5,z*1.5)-.5)*.55};
+  const ft=[[-10.5,0,4],[10.5,0,4.2],[12.8,3.4,2.4],[-13,5.8,2.2]].map(q=>[...q,g(q[0],q[1])]);
+  const f=(x,y,z)=>{let d=9;for(const Q of[A,B])for(let i=0;i<Q.length-1;i++){const a=Q[i],b=Q[i+1];d=smin(d,capD(x,y,z,a,b,(a[3]+b[3])/2),1.1)}for(const[X,Z,r,G]of ft)d=smin(d,(Math.hypot((x-X)/r,(y-G+.4)/(r*.62),(z-Z)/r)-1)*r*.62,1.6);return d+(n3(x*.5,y*.5,z*.5)-.5)*1.7+(n3(x*1.5,y*1.5,z*1.5)-.5)*.55};
   const G=carve(f,[-18,-2.8,-6.5],[17,12.6,9.5],small?.55:.42,(x,y,z)=>y<g(x,z)-1?-1:0);const pal=['#c98f86','#b9778f','#d0a070','#8c86a8'].map(col);
   k.add(G[0],(x,y,z)=>{const a=n3(x*.32,y*.32,z*.32)*3.6,i=cl(a|0,0,3),b=n3(x*1.9,y*1.9,z*1.9);return tmp.copy(pal[i]).lerp(pal[(i+1)%4],ss(.3,.9,a-i)).multiplyScalar(.68+.55*b)},.02,null,8);
   // coat it: drop corals onto the surface by marching in from outside
