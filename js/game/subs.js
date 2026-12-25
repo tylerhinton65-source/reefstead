@@ -111,7 +111,8 @@ function leaveSub(){
   mGlass.opacity=.17;
   U.uSubR.value.set(.001,.001,.001);
   cabL.forEach(p=>p.userData.i=p.intensity=0);
-  if(headL)headL.intensity=0;
+  // back to the scene: a parked sub is hidden far away, and losing its lights would freeze the game for a while
+  if(headL){headL.intensity=0;scene.add(...cabL,headL,headL.target)}
   e.sub.beam.value=0;
   lampK=0;
   document.body.classList.remove('insub');
