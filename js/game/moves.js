@@ -1,13 +1,14 @@
 /* ---------- How fast everything goes: [normal, fast], in metres a second. This is the only place to change it ----------
    Before Dec 25 2026: swimming 8.5 and 17 everywhere, Tadpole 3.6 and 4.8, Minnow 6 and 9, Manatee 4.6 and 6.4. */
 const PACE={
-  swim:[4,6],       // survival
+  swim:[4,4],       // survival, with just your hands
+  scooter:[4,6],    // survival, with the hand scooter
   free:[8.5,17],    // dev mode and the sandbox
   tadpole:[7,9],
   minnow:[10,14],
   manatee:[8,11]
 };
-const swimPace=()=>G.story&&!G.dev?PACE.swim:PACE.free;
+const swimPace=()=>G.story&&!G.dev?glide()?PACE.scooter:PACE.swim:PACE.free;
 for(const S of SUBS)[S.d.handling.top,S.d.handling.fast]=PACE[S.k];
 
 /* ---------- Key presses that never get lost, jumping indoors, and dev mode ---------- */

@@ -112,7 +112,7 @@ function diveUI(){
   $('swim').className=D.cruise?'on':'';
   $('swim').setAttribute('aria-pressed',D.cruise);
   $('bDive').setAttribute('aria-label',D.on?'Go back to the city view':'Dive in and swim');
-  scoot.visible=o&&!D.in&&!D.dry&&!D.sub;
+  HANDS.step(0,U.uT.value,0,innerWidth<innerHeight);
   document.body.classList.toggle('insub',!!D.sub&&o);
   $('subL').hidden=!D.sub;
   $('subV').hidden=!D.sub||D.sm=='walk';
@@ -245,6 +245,7 @@ function dive(dt){
   scoot.scale.setScalar(narrow?.82:1.12);
   scoot.position.set(-D.lx*.35,(narrow?-.4:-.42)+D.ly*.25+Math.sin(t*1.6)*.008,(narrow?-1.05:-1.02)-Math.min(.08,sp*.005));
   scoot.rotation.set(.1-D.ly*.5,-D.lx*.7,-D.lx*.5);
+  HANDS.step(dt,t,sp,narrow);
   scoot.userData.pr.rotation.z+=dt*(2+sp*3.5);
   torch.intensity=mix(torch.intensity,Math.max(1-day*1.6,ss(-8,-20,p.y),0)*22*LOOT.n.lamp,Math.min(1,dt*2));
   if(sp>3&&R()<dt*sp*1.1)bubble(p.x-fw.x*1.1,p.y-.7,p.z-fw.z*1.1,1,.25);

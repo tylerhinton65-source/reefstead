@@ -29,14 +29,14 @@ function load(s){
   G.toldS=s.subs&&s.subs.length||0;
   Object.assign(G.res,{iron:0,sand:0,copper:0},s.res);
   Object.assign(G.bag,{iron:0,sand:0,copper:0},s.bag);
-  G.air=s.air??75;
+  G.air=s.air??AIR;
   G.told=s.told;
   ores.L.forEach(o=>o.hp=3);
   while(city.b.length)dropB(city.b[0]);
   loadBase(s.base);
   PLACES.load(s.pl||{seen:[],got:[]});
   WILDS.load(s.wl);
-  LOOT.load(s.lt);
+  LOOT.load(s.lt||s.p&&{got:[]});
   best=s.best||0;
   city.all=!!s.all;
   city.time=s.time??.3;
@@ -316,6 +316,7 @@ function step(dt){
       dry:D.dry||D.in||!!dryS(),
       depth:62-cam.position.y,
       speed:D.v.length(),
+      motor:!!D.sub||glide(),
       day,
       region:WILDS.region||"home",
       ring:dw("ring"),

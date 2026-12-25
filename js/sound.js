@@ -1,7 +1,7 @@
 /* Fathom City: all sound, made in code. No audio files. One global: SOUND.
    SOUND.start()          call on the first tap or key press (browsers only allow sound after one).
    SOUND.toggle(on)       on or off. Remembers the choice in 'fathom-sound', as the game's first sound file did.
-   SOUND.update(dt,s)     every frame. s: {on, out, depth, speed, day, region, ring, cave, wreck, buoy, dry, rise}
+   SOUND.update(dt,s)     every frame. s: {on, out, depth, speed, day, region, ring, cave, wreck, buoy, dry, rise, motor}
    SOUND.play(name)       place, note, grab, stored, build, remove, splash, low, map, tap, hatch
    It also answers every call of the first sound file: tick hide bubble breath pick store place door found warn whale clicks tone.
    Volumes: SOUND.level({music, sea, fx}) each 0..1. */
@@ -68,7 +68,7 @@ api.tick=(dt,s)=>{ex=s||{}};
 api.level=o=>{Object.assign(vol,o);if(A)for(const k in o)to(N[k].gain,vol[k],.1)};
 api.update=(dt,s)=>{if(!A||!on)return;const t=now();to(N.cut.gain,ex.cut?.16:0,.04);const out=!!s.out,dry=!!s.dry,u=s.on&&!out&&!dry,dp=cl((s.depth||0)/140,0,1);
   to(N.under.gain,u?.5:dry?.1:s.on?.04:.3,.18);to(N.uf.frequency,mix(520,190,dp),.8);to(N.drone.gain,u?mix(.008,.085,dp):0,1.5);to(N.over.gain,out?.62:u&&s.depth<12?.13*(1-s.depth/12):0,.16);to(N.dry.gain,dry?.6:0,.3);
-  const sp=s.on&&!dry?cl(s.speed/17,0,1):0;to(N.rush.gain,sp*sp*.42+sp*.05,.12);to(N.rf.frequency,mix(260,1050,sp)*(out?1.6:1),.12);to(N.motor.gain,s.on&&!dry?.01+sp*.04:0,.1);const mf=46+sp*62;to(N.m1.frequency,mf,.15);to(N.m2.frequency,mf*2.01,.15);to(N.m3.frequency,mf*4,.15);
+  const sp=s.on&&!dry?cl(s.speed/17,0,1):0;to(N.rush.gain,sp*sp*.42+sp*.05,.12);to(N.rf.frequency,mix(260,1050,sp)*(out?1.6:1),.12);to(N.motor.gain,s.on&&!dry&&s.motor!==false?.01+sp*.04:0,.1);const mf=46+sp*62;to(N.m1.frequency,mf,.15);to(N.m2.frequency,mf*2.01,.15);to(N.m3.frequency,mf*4,.15);
   to(N.mus.frequency,out?5200:dry?3400:mix(3400,1800,dp),1);const rg=s.on?cl(1-(s.ring??1e9)/55,0,1):0;to(N.ring.gain,rg*rg*.2,.5);const half=s.day<.35?1.0595:1;N.rs.forEach((o,i)=>to(o.frequency,[110,110.45,165.2,220.7,329.4][i]*half,6));
   if(t>T0.mus-1){const M=out?MODE.top:MODE[s.region]||MODE.home;T0.mus+=phrase(Math.max(T0.mus,t+.05),M,s.day)}
   if(u){const cave=cl(1-(s.cave??1e9)/20,0,1);if(t>T0.crack){T0.crack=t+rnd(.05,.5)*(1+dp*3);const g=gain(0,pan(rnd(-1,1),N.under)),b=filt('bandpass',rnd(2400,5200),4,g),q=A.createBufferSource();q.buffer=N.wh;q.connect(b);q.start(t,Math.random()*2);q.stop(t+.03);env(g,t,.001,rnd(.03,.11)*(1-dp*.7),.001,.012)}

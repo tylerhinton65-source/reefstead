@@ -27,9 +27,9 @@ const KINDS=['water','food'],WORD={water:'thirsty',food:'hungry'};
 
 /* ---- tools ---- cost: iron, sand, copper */
 const PALE='#e9efe9',STEEL='#aebbc0';
-/* The multitool came with the pod: used, a bit battered, and it cuts ore from the first minute. It rides on the scooter's
-   nose, and parts are added to it: blade and claw are made here, cutter head and lamp head are blueprints in loot.js.
-   Models point forward along +z, in the scooter's own space. */
+/* The multitool came with the pod: used, a bit battered, and it cuts ore from the first minute. You hold it, and later it rides on the
+   scooter's nose. Parts are added to it: blade and claw are made here, cutter head and lamp head are blueprints in loot.js.
+   Models point forward along +z, about 0.4 long. */
 const PART={
   body(k){
     const worn=(x,y,z)=>new T.Color(hash(Math.round(x*70),Math.round(z*50+y*90))>.84?'#9aa4a6':'#e08a2c').multiplyScalar(.86+.2*hash(Math.round(z*24),Math.round(x*24)));
@@ -258,7 +258,7 @@ function act(q){
   return true
 }
 
-/* ---- the multitool on the scooter's nose ---- */
+/* ---- the multitool: in your hand, or on the scooter's nose once you have one ---- */
 const rig=(()=>{
   const g=new T.Group,P={};
   for(const p in PART){
@@ -271,13 +271,16 @@ const rig=(()=>{
   const tip=new T.Object3D;
   tip.position.z=.25;
   g.add(tip);
-  g.position.set(0,.2,-.2);
-  g.rotation.y=PI;
-  scoot.add(g);
-  return{g,P,tip}
+  const nose=new T.Group;
+  nose.position.set(0,.2,-.2);
+  nose.rotation.y=PI;
+  scoot.add(nose);
+  nose.add(g);
+  return{g,P,tip,nose}
 })();
 function tool(t){
-  const{g,P}=rig,busy=beam.m.visible;
+  const{g,P,nose}=rig,busy=beam.m.visible,on=glide()?nose:HANDS.grip;
+  if(g.parent!=on)on.add(g);
   P.blade.visible=has('blade');
   P.claw.visible=has('claw');
   P.cutter.visible=LOOT.made.has('cutter');
@@ -395,6 +398,11 @@ function goal(w){
   if(!base.it.some(q=>ITEMS[q.t].grow))return null;
   if(!base.it.some(q=>q.t=='filter'))return w('filter');
   if(!S.made.has('tin'))return g('tin');
+  if(!LOOT.made.has('scooter')){
+    const n=LOOT.pieces('scooter');
+    if(n>1)return[`Make the hand scooter: ${LOOT.hint().toLowerCase().replace(' j',' J')}`,100];
+    if(base.it.some(q=>q.t=='filter'))return[n?'Find the other half of the scooter plans at Outpost 7':'Swim northwest to Outpost 7. Someone left plans for a hand scooter.',n*50]
+  }
   return S.made.has('claw')?null:g('claw')
 }
 
