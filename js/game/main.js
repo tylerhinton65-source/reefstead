@@ -10,6 +10,7 @@ const dump=()=>({
   base:dumpBase(),
   ...(G.story?{pw:POWER.dump()}:{}),
   pl:PLACES.dump(),
+  lt:LOOT.dump(),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw].map(v=>+v.toFixed(2))),
   ...(G.story?{story:1,res:{...G.res},bag:{...G.bag},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told}:{})
@@ -31,6 +32,7 @@ function load(s){
   loadBase(s.base);
   PLACES.load(s.pl||{seen:[],got:[]});
   WILDS.load(s.wl);
+  LOOT.load(s.lt);
   best=s.best||0;
   city.all=!!s.all;
   city.time=s.time??.3;
@@ -59,6 +61,16 @@ const START={
 const DAY={fog:col('#2fb0c4'),top:col('#74dde8'),deep:col('#0d5572'),hemi:col('#c4f6ff')},NIT={fog:col('#07304c'),top:col('#124a70'),deep:col('#031a30'),hemi:col('#5c9fd8')},DUS={fog:col('#2f7f9c'),top:col('#f7b58c'),deep:col('#123f63')};
 const c1=new T.Color;
 let day=1;
+LOOT.install({
+  scene,H,Kit,build,bakeKit,U,gl,bubble,
+  small:coarse,
+  story:()=>G.story&&!G.dev,
+  has:c=>RK.every(k=>G.res[k]>=(c[k]||0)),
+  take:c=>{for(const k of RK)G.res[k]-=c[k]||0;resHud()},
+  give:g=>{if(!G.story)return;for(const k of RK)G.res[k]+=g[k]||0;resHud()},
+  changed:()=>{packKey='';resHud();save()},
+  sound:n=>SOUND.play(n)
+});
 WILDS.install({
   scene,
   H,
@@ -80,7 +92,7 @@ WILDS.install({
   hemi,
   kelpKind:26,
   story:()=>G.story,
-  taken:(x,z,r)=>city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<4+r),
+  taken:(x,z,r)=>LOOT.near(x,z,r)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<4+r),
   bareAt:(x,z)=>city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r),
   all:()=>G.dev,
   marks:()=>[...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),...PLACES.sites.filter(b=>b.seen||G.dev).map(b=>({x:b.x,z:b.z,s:5,c:'#ffd15c',n:TYPES[b.t].name}))]
@@ -298,6 +310,7 @@ function step(dt){
     })
   }
   {const q=D.on&&!ride&&!D.in&&!menuUp,e=PLACES.tick(q?D.p:{x:cam.position.x,y:1e4,z:cam.position.z},t);if(e)placeCard(e)}
+  LOOT.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry&&!D.sub&&!menuUp,p:D.p,fw});
   fleetStep(dt,t);
   SURFACE.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry,time:city.time,day});
   hudDraw(dt,t);

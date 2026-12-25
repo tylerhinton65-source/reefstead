@@ -1,5 +1,7 @@
 /* ---------- Survival: three materials, a tank of air, and a pod to come home to ---------- */
-const RK=['iron','sand','copper'],RN={iron:'Iron',sand:'Sand',copper:'Copper'},RCOL={iron:'#c2552f',sand:'#e3c67c',copper:'#2a9f83'},BAG=12;
+const RK=['iron','sand','copper'],RN={iron:'Iron',sand:'Sand',copper:'Copper'},RCOL={iron:'#c2552f',sand:'#e3c67c',copper:'#2a9f83'};
+// how much the bag holds; the big satchel blueprint raises it
+Object.defineProperty(window,'BAG',{get:()=>LOOT.n.bag,configurable:true});
 /* The game is a solo survival builder now. true hides the city: the sandbox town, and in survival every city
    building except the ones in KEEP. Nothing is deleted; set it to false and the whole city is back. */
 const SOLO=true,KEEP=['station','dock','turbine','solar'],solo=()=>SOLO&&G.story;
@@ -23,7 +25,7 @@ const COST={
   solar:[4,6,3]
 };
 const G={story:false,res:{iron:0,sand:0,copper:0},bag:{iron:0,sand:0,copper:0},air:75,tgt:null,grab:false,pulse:false,cool:0,warn:0,out:0};
-const bagN=()=>RK.reduce((a,k)=>a+G.bag[k],0),airMax=()=>75+5*Math.min(city.b.length-1+(SOLO?base.m.length:0),15);
+const bagN=()=>RK.reduce((a,k)=>a+G.bag[k],0),airMax=()=>75+LOOT.n.air+5*Math.min(city.b.length-1+(SOLO?base.m.length:0),15);
 const short=t=>{
   if(!G.story||G.dev||!COST[t])return'';
   const L=RK.map((k,i)=>[COST[t][i]-G.res[k],k]).filter(a=>a[0]>0);
@@ -141,7 +143,7 @@ function gather(dt){
     if(G.cool<=0){
       G.pulse=false;
       if(bagN()>=BAG){got('Bag is full. Head home.');G.cool=1.2}else{
-        G.cool=.42;
+        G.cool=.42/LOOT.n.cut;
         best.hp--;
         G.bag[best.k]++;
         const m=bits[best.k].find(m=>m.userData.t>=1)||bits[best.k][0];
@@ -190,7 +192,7 @@ function survive(dt){
     }
   }
   else{
-    if(G.dev)G.air=mx;else G.air-=dt;
+    if(G.dev)G.air=mx;else G.air-=dt*LOOT.n.use;
     if(G.air<25&&G.warn<1){G.warn=1;SOUND.warn();say('Air is getting low. A building, an air plant or the surface refills it.')}
     if(G.air<10&&G.warn<2){G.warn=2;SOUND.warn();say('Ten seconds of air left')}
     if(G.air<=0)blackout()
