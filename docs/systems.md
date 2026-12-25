@@ -52,6 +52,18 @@ Six landmarks and 14 notes: Wreck of the Marigold, Lantern Cave, The Listening R
 ## The wide sea (`wilds.js`)
 The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out to 402 (`CORE`, the old edge) the ground must never change, because saved bases stand on it. Past that, `swirl` mixes the regions into a patchwork and `swell` adds long hills. Regions: Long Sands, The Tall Kelp, Turtle Meadows, Ember Ridge (iron, hot vents), The Quiet Deep (copper), Table Reefs. About 470 flat clearings for building, each with an air plant (the nearest 16 are drawn), and ore everywhere. The map (M) opens around the player; the button or mouse wheel shows the whole sea. Ground and plants are made in squares near the player. Tuning: `R`, `POOL`, `ORES`.
 
+## Cliffs, rocks and grass (`cliffs.js`, `wilds.js`, `game/reef.js`)
+- The sea floor is one surface kind, 27. It turns from sand to layered rock by itself where it is steep (`cliff` and `crag` in `graphics.js`), so cliff detail costs no model points. Rocks and ledges use kind 28, which carries the same layers on.
+- `uv` on kind 27 holds how much Ember Ridge and Quiet Deep is there: glowing veins in one, small lights in the other.
+- `CLIFFS.WALL` and `CLIFFS.FOOT` list what grows on steep walls and lies below them, by region. `cliff()` in `wilds.js` places it near the player, the home reef included. Looks only: the ground itself keeps its shape.
+- The drawn edge of a sharp drop is rounded slightly downward to avoid saw teeth. Collisions still use the exact height.
+- Squares of ground are made a few rows per frame (`ground` is a generator, `dig` runs it).
+- Grass, ferns and shells (`carpet` in `reef.js`) are split into patches, and `carpetStep` draws only those in view with something growing. This cut the points drawn by a third to nearly three quarters (Dec 25 2026).
+- `MOOD` in `wilds.js` gives each region its water color, sunbeams and drifting specks. It costs nothing to draw, so change it freely.
+
+## Fish (`game/fish.js`)
+Each school leaves a trail and every fish follows it a little behind the first. `fi` on each fish tells the graphics card where its tail is in the stroke, how hard it swims and how far it bends. Schools and jellyfish out of view are not drawn.
+
 ## The surface (`surface.js`)
 Waves, sky, stars, gulls, a buoy. `SURFACE.air` is true when your head is out. `SURFACE.level(x,z,t)` gives the water height.
 

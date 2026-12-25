@@ -138,10 +138,14 @@ function paint(x,y,z,sl,out,w=gw){
   k2.lerp(k3,ss(.5,1.1,sl)*.8);
   return out.lerp(k2,ss(158,215,Math.max(Math.abs(x),Math.abs(z),Math.hypot(x,z)*.86)))
 }
-function ground(ci,cj,n){
+// makes one square of ground, a row at a time: it pauses at each yield so a big square can be spread over several frames
+function*ground(ci,cj,n){
   const st=CH/n,x0=ci*CH,z0=cj*CH,E=3,m=n+1+2*E;
   let Y=new Float32Array(m*m),steep=0;
-  for(let j=0;j<m;j++)for(let i=0;i<m;i++){const x=x0+(i-E)*st,z=z0+(j-E)*st;Y[j*m+i]=hAt(x,z)+(n1(x*.6,z*.6)-.5)*.25}
+  for(let j=0;j<m;j++){
+    for(let i=0;i<m;i++){const x=x0+(i-E)*st,z=z0+(j-E)*st;Y[j*m+i]=hAt(x,z)+(n1(x*.6,z*.6)-.5)*.25}
+    yield
+  }
   // round off the lip of a sharp drop, or it comes out like saw teeth. Only ever down, so the ground never swallows a diver
   for(let e=1;e<E;e++){
     const Q=Y.slice();
@@ -155,7 +159,7 @@ function ground(ci,cj,n){
     Y=Q
   }
   const P=[],N=[],K=[],M=[],U=[],I=[];
-  for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+  for(let j=0;j<=n;j++,yield)for(let i=0;i<=n;i++){
     const x=x0+i*st,z=z0+j*st,q=(j+E)*m+i+E,y=Y[q],dx=(Y[q+1]-Y[q-1])/(2*st),dz=(Y[q+m]-Y[q-m])/(2*st),l=Math.hypot(dx,1,dz);
     P.push(x,y,z);
     N.push(-dx/l,1/l,-dz/l);
@@ -172,6 +176,22 @@ function ground(ci,cj,n){
   // skirts hide the seam between fine and coarse squares
   const e=[];for(let i=0;i<=n;i++)e.push([id(i,0),0],[id(i,n),1],[id(0,i),2],[id(n,i),3]);const sk={};for(const[a,s]of e){const b=P.length/3;P.push(P[a*3],P[a*3+1]-(steep?5:1.6),P[a*3+2]);N.push(N[a*3],N[a*3+1],N[a*3+2]);K.push(K[a*3],K[a*3+1],K[a*3+2]);M.push(0,27,0);U.push(U[a*2],U[a*2+1]);(sk[s]||(sk[s]=[])).push([a,b])}for(const s in sk)for(let i=0;i<n;i++){const[a,b]=sk[s][i],[c,d]=sk[s][i+1];+s==0||+s==3?I.push(a,c,b,c,d,b):I.push(a,b,c,c,b,d)}
   const g=new T.BufferGeometry,f=(k,a,z)=>g.setAttribute(k,new T.Float32BufferAttribute(a,z));f('position',P,3);f('normal',N,3);f('color',K,3);f('mk',M,3);f('uv',U,2);g.setIndex(I);const o=new T.Mesh(g,X.mRock);o.receiveShadow=true;g.computeBoundingSphere();o.userData.steep=steep/(n*n);return o}
+// the square being made now. Work on it for at most ms milliseconds; true when it is finished
+let job=null;
+function dig(ms){
+  const t0=performance.now();
+  for(;;){
+    const q=job.it.next();
+    if(q.done){
+      const{c,k}=job;
+      job=null;
+      c[k]=q.value;
+      X.scene.add(q.value);
+      return true
+    }
+    if(performance.now()-t0>ms)return false
+  }
+}
 const geoOf=id=>{if(!GEO[id]){const k=new X.Kit;(B[id]||PLACES.species[id]).mk(k,X_small);GEO[id]=CLIFFS.B[id]||id=='rock'||id=='slab'?X.weld(k.geo()):k.geo();GEO[id].computeBoundingSphere()}return GEO[id]},matOf=id=>{const w=(B[id]||PLACES.species[id]).sway||0;return MAT[w]||(MAT[w]=X.wet(X.std({side:T.DoubleSide,envMapIntensity:.35}),w?{sway:w}:{}))};
 const O=new T.Object3D;
 function place(L){const m=L.im;L.a.forEach((o,i)=>{const off=X.taken(o.x,o.z,o.b);O.position.set(o.x,o.y,o.z);O.rotation.set(o.rx||0,o.r,o.rz||0);O.scale.setScalar(off?0:o.s);o.off=off;O.updateMatrix();m.setMatrixAt(i,O.matrix)});m.instanceMatrix.needsUpdate=true}
@@ -279,8 +299,14 @@ function mood(k){
 api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;let made=0;
   // ground
   const ci=Math.floor(x/CH),cj=Math.floor(z/CH),n=Math.ceil(FAR/CH);const want=[];for(let i=ci-n;i<=ci+n;i++)for(let j=cj-n;j<=cj+n;j++){if(i>=-2&&i<2&&j>=-2&&j<2)continue;const dx=Math.max(i*CH-x,0,x-(i+1)*CH),dz=Math.max(j*CH-z,0,z-(j+1)*CH),d=Math.hypot(dx,dz);if(d<FAR&&Math.hypot((i+.5)*CH,(j+.5)*CH)<EDGE+100)want.push([d,i,j])}want.sort((a,b)=>a[0]-b[0]);const keep=new Set;
-  for(const[d,i,j]of want){const id=i+','+j,hi=d<HI;keep.add(id);let c=chunks.get(id);if(!c){if(made>=(o.fast?99:1))continue;c={};chunks.set(id,c);c.lo=ground(i,j,X_small?12:20);X.scene.add(c.lo);made++}if(hi&&!c.hi&&made<(o.fast?99:1)){c.hi=ground(i,j,X_small?32:c.lo.userData.steep>.12?80:50);X.scene.add(c.hi);made++}if(c.hi){c.hi.visible=hi;c.lo.visible=!hi}else c.lo.visible=true}
-  for(const[id,c]of chunks)if(!keep.has(id)){for(const q of[c.lo,c.hi])if(q){X.scene.remove(q);q.geometry.dispose()}chunks.delete(id)}
+  for(const[d,i,j]of want){const id=i+','+j,hi=d<HI;keep.add(id);let c=chunks.get(id);if(!c)chunks.set(id,c={});
+    if(!c.lo&&!job)job={c,k:'lo',it:ground(i,j,X_small?12:20)};
+    if(c.lo&&hi&&!c.hi&&!job)job={c,k:'hi',it:ground(i,j,X_small?32:c.lo.userData.steep>.12?80:50)};
+    if(job&&job.c==c&&!made){if(o.fast)while(job)dig(1e9);else{dig(2.5);made=1}}
+    if(!c.lo)continue;
+    if(c.hi){c.hi.visible=hi;c.lo.visible=!hi}else c.lo.visible=true}
+  for(const[id,c]of chunks)if(!keep.has(id)){for(const q of[c.lo,c.hi])if(q){X.scene.remove(q);q.geometry.dispose()}c.gone=true;chunks.delete(id)}
+  if(job&&job.c.gone)job=null; // left behind before it was finished
   // plants
   const BIG=X_small?92:165,SM=o.on?(X_small?34:62):0,a=Math.floor(x/CELL),b=Math.floor(z/CELL),q=Math.ceil(BIG/CELL);near.length=0;let mk=0;const lim=o.fast?999:1;
   for(let i=a-q;i<=a+q;i++)for(let j=b-q;j<=b+q;j++){const X0=(i+.5)*CELL,Z0=(j+.5)*CELL,d=Math.hypot(X0-x,Z0-z),r=Math.hypot(X0,Z0);if(d>BIG||r<40||r>EDGE+30)continue;const id=i+','+j;let c=cells.get(id);if(!c){if(mk>=lim)continue;c=cell(i,j);cells.set(id,c);oreDirty=true}if(!c.on){if(mk>=lim)continue;c.make();mk++}if(d<SM&&!c.fine&&mk<lim){c.grow();mk++}if(d<44)near.push(c);const sv=d<SM+10,far=d>(X_small?60:95),lv=X.level();for(const L of c.big){if(L.far<1e9)L.im.visible=d<L.far*(lv>2?.6:1);if(CLIFFS.B[L.kd])L.im.count=lv>2?Math.ceil(L.a.length*(far?.4:.7)):L.a.length}for(const L of c.small)L.im.visible=sv}
