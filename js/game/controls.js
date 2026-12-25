@@ -206,7 +206,7 @@ function say(t,undo){
   clearTimeout(msgT);
   msgT=setTimeout(()=>$('msg').hidden=true,undo?7000:3200)
 }
-function tap(x,y){
+function tap(x,y,click){
   if(D.sub)return;
   if(bp){if(lastPtr=='mouse')placePart();return}
   if(D.on&&!hold&&!G.tgt&&!D.in){
@@ -219,7 +219,7 @@ function tap(x,y){
   }
   if(D.on&&!hold&&G.tgt){G.pulse=true;return}
   if(D.in&&!hold)return;
-  if(D.on&&!hold&&D.nearPod&&solidAt(D.p.x+fw.x*4,D.p.y+fw.y*4,D.p.z+fw.z*4)?.t=='pod')return podIn();
+  if(D.on&&!hold&&!click&&D.nearPod&&solidAt(D.p.x+fw.x*4,D.p.y+fw.y*4,D.p.z+fw.z*4)?.t=='pod')return podIn();
   if(hold&&D.on){if(lastPtr=='mouse')place();return}
   if(hold){const g=ground(x,y);if(g)moveHold(g.x,g.z);if(lastPtr=='mouse')place();return}
   aim(x,y);
@@ -247,6 +247,7 @@ function tap(x,y){
 
 /* ---------- Mouse, touch, keys ---------- */
 const cv=$('view'),pt=new Map;let lastPtr='touch',down=null,grab=false,two=null;const keys={};
+addEventListener('pointerdown',e=>{lastPtr=e.pointerType},true); // buttons count too, so leaving the pod can take the mouse
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 const joyAt=(x,y,dx,dy)=>{const j=$('joy');j.hidden=false;j.style.left=x+'px';j.style.top=y+'px';j.firstChild.style.transform=`translate(${dx}px,${dy}px)`};
 const locked=()=>document.pointerLockElement==cv;
@@ -289,7 +290,7 @@ function diveUp(e){
   if(p.joy){D.jx=D.jy=0;$('joy').hidden=true}
   if(e.type!='pointerup'||p.moved||performance.now()-p.t>450)return;
   if(p.b==2)return hold||bp?cancel():select(null);
-  if(e.pointerType=='mouse'){if(p.was||hold||bp)tap(innerWidth/2,innerHeight/2)}else tap(p.x,p.y)
+  if(e.pointerType=='mouse'){if(p.was||hold||bp)tap(innerWidth/2,innerHeight/2,true)}else tap(p.x,p.y)
 }
 addEventListener('keydown',e=>{
   if(menuUp||e.target.closest&&e.target.closest('#menu'))return;

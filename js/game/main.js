@@ -82,7 +82,8 @@ WILDS.install({
   story:()=>G.story,
   taken:(x,z,r)=>city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<4+r),
   bareAt:(x,z)=>city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r),
-  marks:()=>[...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),...PLACES.sites.filter(b=>b.seen).map(b=>({x:b.x,z:b.z,s:5,c:'#ffd15c',n:TYPES[b.t].name}))]
+  all:()=>G.dev,
+  marks:()=>[...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),...PLACES.sites.filter(b=>b.seen||G.dev).map(b=>({x:b.x,z:b.z,s:5,c:'#ffd15c',n:TYPES[b.t].name}))]
 });
 SURFACE.install({
   scene,
