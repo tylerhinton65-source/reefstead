@@ -370,7 +370,7 @@ const sndT=()=>$('mSound').textContent='Sound: '+(SOUND.on?'on':'off');
 sndT();
 $('mSound').onclick=()=>{SOUND.toggle();sndT()};
 for(const e of['pointerup','keydown'])addEventListener(e,()=>SOUND.start(),{once:true,capture:true});
-document.addEventListener('visibilitychange',()=>SOUND.hide(document.hidden));
+document.addEventListener('visibilitychange',()=>SOUND.hide(document.hidden||SAVES.paused()));
 if(window.desktop){
   $('mFull').hidden=$('mQuit').hidden=false;
   $('mFull').onclick=()=>{$('menu').hidden=true;desktop.full()};
@@ -400,9 +400,8 @@ ${gpu}`;
 }
 $('mUI').onclick=()=>{$('menu').hidden=true;showUI(false);setTimeout(()=>cv.addEventListener('pointerdown',()=>showUI(true),{once:true}),50)};
 $('mAll').onclick=()=>{city.all=true;$('menu').hidden=true;tick();save();say('Every building is open')};
-const wipe=s=>{const old=dump();$('menu').hidden=true;cancel();select(null);load(s);save();say('New reef',()=>{load(old);save()})};
-$('mMode').onclick=()=>{save();$('menu').hidden=true;go(!G.story)};$('mAgain').onclick=()=>wipe(START_STORY);
-$('mNew').onclick=()=>wipe({v:1,b:[['spire',0,0,0,0]],l:[],time:.3,best:0});$('mDemo').onclick=()=>wipe(START);
+$('mMode').onclick=()=>{save();$('menu').hidden=true;go(!G.story)};$('mAgain').onclick=()=>SAVES.fresh(START_STORY);
+$('mNew').onclick=()=>SAVES.fresh({v:1,b:[['spire',0,0,0,0]],l:[],time:.3,best:0});$('mDemo').onclick=()=>SAVES.fresh(START);
 
 /* ---------- Tray with thumbnails rendered from the real models ---------- */
 const thumb={};

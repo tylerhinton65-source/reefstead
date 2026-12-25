@@ -1,0 +1,234 @@
+/* ---------- Saved games, the main menu and pausing ----------
+   Every game is one entry in this browser's storage. The two oldest keys came first and are still used, so old saves show up as games.
+   A game saves itself as you play. A save point (point:1) never changes: opening one carries on as a new game beside it.
+   Pausing is simply "the menu is open": anything that hides #menu carries on playing. */
+const SAVES=(()=>{
+  const KEY='fathom-city-1',SKEY='fathom-story-1',MINE=/^fathom-(city-1|story-1|game-\d+)$/;
+  let cur=null,name='',busy=false,home=false,begun=()=>{};
+  const read=k=>{try{const s=JSON.parse(localStorage.getItem(k));return s&&s.v==1&&s.b&&s.l?s:null}catch(e){return null}};
+  const put=(k,s)=>{try{localStorage.setItem(k,JSON.stringify(s));return true}catch(e){return false}};
+  const nameOf=s=>s.name||(s.story?'My survival game':'My city');
+  const list=()=>{
+    const L=[];
+    try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(MINE.test(k)){const s=read(k);if(s)L.push({k,s})}}}catch(e){}
+    return L.sort((a,b)=>(b.s.at||0)-(a.s.at||0))
+  };
+  const newest=st=>list().find(g=>!!g.s.story==!!st&&!g.s.point);
+  const newKey=()=>{let n=Date.now();while(localStorage.getItem('fathom-game-'+n))n++;return'fathom-game-'+n};
+  const newName=st=>{const w=st?'Survival ':'Sandbox ',L=list().map(g=>nameOf(g.s));let n=1;while(L.includes(w+n))n++;return w+n};
+  const write=()=>!busy&&!!cur&&put(cur,{...dump(),name,at:Date.now()});
+
+  // Put a game on screen. If it will not open, its save is left alone and play goes on in a new one.
+  function show(s,k,n){
+    busy=true;
+    let ok=true;
+    if(ride)stopRide();
+    cancel();
+    select(null);
+    $('msg').hidden=true; // its Undo belongs to the game being left
+    jump=null;
+    G.snack=0;
+    try{load(s)}catch(e){console.error(e);ok=false;load(s.story?START_STORY:START)}
+    cur=ok&&k||newKey();
+    name=ok&&n||newName(s.story);
+    busy=false;
+    stale=true;
+    return ok
+  }
+  const enter=()=>{
+    home=false;
+    $('menu').hidden=$('saves').hidden=true;
+    if(menuUp)begun()
+  };
+  function open(k){
+    const s=read(k);
+    if(!s)return;
+    if(k!=cur){
+      save();
+      const ok=show(s,s.point?0:k,s.point?0:nameOf(s));
+      enter();
+      save();
+      if(!ok)say('That save would not open. It is still in your list, and this is a new game.')
+    }else enter()
+  }
+  function fresh(s){
+    save();
+    const had=list().length;
+    show(s);
+    enter();
+    save();
+    if(had)say('New game started. Your others are in Saved games.');else if(s.story)say('Drag to look around. Swim out when you\'re ready.')
+  }
+  function play(st){
+    const g=newest(st);
+    // the starter city may already be on screen behind the main menu
+    if(!g&&!st&&cur&&!G.story&&menuUp&&!home){enter();save();return}
+    g?open(g.k):fresh(st?START_STORY:START)
+  }
+
+  /* The main menu */
+  function labels(){
+    const L=list();
+    $('gsT').textContent=newest(true)?'Continue survival':'Survival';
+    $('goSand').firstChild.textContent=newest(false)?'Continue sandbox':'Sandbox';
+    $('bootRow').hidden=!L.length;
+    $('bSaved').textContent=`Saved games (${L.length})`
+  }
+  function menu(f){
+    begun=f;
+    labels();
+    $('goStory').onclick=()=>play(true);
+    $('goSand').onclick=()=>play(false)
+  }
+  let bootT;
+  function hideMenu(){
+    const b=$('boot');
+    b.style.opacity=0;
+    b.style.pointerEvents='none';
+    clearTimeout(bootT);
+    bootT=setTimeout(()=>b.hidden=true,750)
+  }
+  function goHome(){
+    // leaving without a save would lose progress, so stay and say why
+    if(!write()){$('menu').hidden=true;return say(FULL)}
+    unlock();
+    home=menuUp=true;
+    $('menu').hidden=$('saves').hidden=true;
+    document.body.classList.add('menu');
+    clearTimeout(bootT);
+    const b=$('boot');
+    b.hidden=false;
+    b.style.opacity=1;
+    b.style.pointerEvents='';
+    labels()
+  }
+  const FULL='Could not save: this browser\'s storage is full or blocked. Deleting an old save may help.';
+  // the reef behind the main menu is the newest sandbox city
+  function backdrop(){
+    const g=newest(false);
+    show(g?g.s:START,g&&g.k,g&&nameOf(g.s))
+  }
+
+  /* The list */
+  const ago=t=>{
+    if(!t)return'Earlier save';
+    const m=(Date.now()-t)/6e4;
+    return m<1?'Just now':m<60?`${m|0} min ago`:new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
+  };
+  const note=(t,f)=>{
+    const n=$('svNote');
+    n.textContent=t;
+    if(f){const b=document.createElement('button');b.textContent='Undo';b.onclick=f;n.append(b)}
+  };
+  function draw(){
+    const L=list();
+    $('svList').replaceChildren(...L.map(({k,s})=>{
+      const a=document.createElement('article'),i=document.createElement('input'),t=document.createElement('span'),r=document.createElement('div'),here=k==cur&&(!menuUp||home);
+      i.value=nameOf(s);
+      i.maxLength=40;
+      i.setAttribute('aria-label','Name of this save');
+      i.onchange=()=>{
+        const q=read(k),v=i.value.trim();
+        if(!q||!v)return void(i.value=nameOf(q||s));
+        if(k==cur)name=v;
+        put(k,{...q,name:v})||note(FULL)
+      };
+      const rooms=s.base&&s.base.m?s.base.m.length:0,n=s.b.length;
+      t.textContent=[s.story?'Survival':'Sandbox',s.point?'save point':here?'playing now':'',ago(s.at),rooms?`${rooms} room${rooms>1?'s':''}`:n>1?`${n} buildings`:''].filter(Boolean).join(', ');
+      r.className='row';
+      const p=document.createElement('button'),x=document.createElement('button');
+      p.textContent=here?'Resume':'Play';
+      p.className='go';
+      p.onclick=()=>open(k);
+      x.textContent='Delete';
+      x.className='bad';
+      x.disabled=here;
+      x.onclick=()=>{
+        const back=[k,localStorage.getItem(k)];
+        localStorage.removeItem(k);
+        if(k==cur)cur=null;
+        draw();
+        note(`"${nameOf(s)}" deleted.`,()=>{try{localStorage.setItem(...back)}catch(e){return note(FULL)}draw();note('It is back.')})
+      };
+      r.append(p,x);
+      a.append(i,t,r);
+      return a
+    }));
+    if(menuUp)labels()
+  }
+  function openList(){
+    if(!menuUp)write();
+    draw();
+    note('Games save themselves as you play. Tap a name to change it.');
+    $('saves').hidden=false
+  }
+  $('bSaved').onclick=$('mSaved').onclick=openList;
+  $('svClose').onclick=()=>$('saves').hidden=true;
+  $('bNew').onclick=$('svNew').onclick=()=>fresh(START_STORY);
+  $('svSand').onclick=()=>fresh(START);
+  $('mHome').onclick=goHome;
+  $('mSave').onclick=()=>{
+    const ok=write()&&put(newKey(),{...dump(),name:name+' save point',at:Date.now()-1,point:1});
+    if(!ok)return say(FULL),$('menu').hidden=true;
+    $('mSave').textContent='Saved';
+    setTimeout(()=>$('mSave').textContent='Save game',1500)
+  };
+
+  /* Pausing */
+  let was=false,stale=true,since=0,relock=false,ours=false;
+  const paused=()=>home||!$('menu').hidden;
+  function pause(){
+    if(menuUp||paused())return;
+    relock=relock||locked();
+    $('menuBtn').onclick();
+    unlock();
+    for(const k in keys)keys[k]=0;
+    G.grab=false;
+    since=performance.now()
+  }
+  function resume(){
+    $('menu').hidden=$('saves').hidden=true;
+    if(relock)lock()
+  }
+  $('mResume').onclick=$('shade').onclick=resume;
+  // Called every frame. True while paused: nothing moves and the last picture stays, which also rests the graphics card.
+  function held(){
+    const p=paused();
+    if(p!=was){
+      was=p;
+      stale=true;
+      SOUND.hide(p);
+      if(p){save();$('mSave').textContent='Save game'}else relock=false
+    }
+    if(p&&stale){stale=false;fx.draw()}
+    return p
+  }
+  addEventListener('resize',()=>stale=true);
+  document.addEventListener('visibilitychange',()=>stale=true);
+  // Escape gives the mouse back without telling the page, so losing the mouse when the game did not ask for it means pause.
+  const letGo=document.exitPointerLock;
+  if(letGo)document.exitPointerLock=()=>{ours=!!document.pointerLockElement;return letGo.call(document)};
+  document.addEventListener('pointerlockchange',()=>{
+    if(locked()){ours=false;return}
+    const asked=ours;
+    ours=false;
+    if(!asked&&D.on&&!ride){relock=true;pause()}
+  });
+  const busyScreen=()=>ride||hold||bp||sel||mode||D.card||WILDS.open||$('top').style.visibility=='hidden';
+  addEventListener('keydown',e=>{
+    const esc=e.code=='Escape',listUp=!$('saves').hidden;
+    if(!listUp&&!paused()){
+      if(menuUp||e.repeat||!(e.code=='KeyP'||e.code=='Pause'||esc&&!busyScreen()))return;
+      e.stopImmediatePropagation();
+      return pause()
+    }
+    // paused: the game hears no keys, but buttons and text boxes still work
+    if(e.code=='F3'||e.code=='F11')return;
+    e.stopImmediatePropagation();
+    if(e.target.tagName=='INPUT'&&!esc)return void(e.code=='Enter'&&e.target.blur());
+    if(e.repeat||performance.now()-since<300)return;
+    if(esc)listUp?$('saves').hidden=true:home||resume();
+    else if(e.code=='KeyP'&&!listUp&&!home)resume()
+  },true);
+  return{write,play,fresh,open,list,menu,hideMenu,backdrop,held,paused,pause,resume,goHome,get cur(){return cur}}
+})();

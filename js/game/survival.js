@@ -199,7 +199,7 @@ function blackout(){
   cancel();
   select(null);
   $('fade').style.opacity=1;
-  setTimeout(()=>{G.air=airMax();G.out=0;podIn();$('fade').style.opacity=0;say('You blacked out. The pod reeled you in, and your bag is safe.')},1100)
+  setTimeout(()=>{if(!G.out)return;G.air=airMax();G.out=0;podIn();$('fade').style.opacity=0;say('You blacked out. The pod reeled you in, and your bag is safe.')},1100)
 }
 const podB=()=>city.b.find(b=>b.t=='pod');
 function podCard(){
