@@ -32,7 +32,7 @@ Object.assign(COST,{
 });
 const TABS={
   city:['City'],
-  tools:['Tools','knife','flask','tin','pick'],
+  tools:['Tools','multi','blade','claw','flask','tin'],
   rooms:['Rooms','found','hall','roomS','roomM','roomL','hatch','pano','win','solid','stairs','ladder'],
   power:['Power','turbine','solar','battery'],
   farm:['Farm','bedgrow','plot','filter'],

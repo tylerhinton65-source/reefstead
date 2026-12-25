@@ -1,4 +1,4 @@
-// Plays the game headless and fails on any error.  node tests/smoke.js [folder for screenshots] [pc or phone, to run just one]
+// Plays the game headless and fails on any error.  node tests/smoke.js [folder for screenshots] [pc or phone, to run just one] [pc or phone, to run just one]
 // Needs playwright (npm i playwright). No graphics card needed, but it is slow without one.
 let pw;try{pw=require('playwright')}catch(e){pw=require('/opt/npm-tools/node_modules/playwright')}
 const http=require('http'),fs=require('fs'),path=require('path'),ROOT=path.join(__dirname,'..'),OUT=process.argv[2];
@@ -45,5 +45,9 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     D.p.set(60,12,60);S.food=S.water=.2;S.forage=2;S.sips=2;N.bite();const s=JSON.parse(JSON.stringify(F.dump()));if(!(S.food>.6&&S.water>.6))return{fail:'eating and drinking did nothing'};
     F.load(s);return{patches:N.grapes.length,cut:n,food:S.food,water:S.water,fail:S.made.size!=4||S.sips!=1||S.food<.6?'needs were not saved':0}`);
   await run('loot',`D.dry=false;const L=LOOT.items.filter(q=>q.d.t!='box'&&q.d.id!='diver'||q.where=='sands');let n=0;for(const q of L){D.p.set(q.x,q.y+1.2,q.z+1.4);D.v.set(0,0,0);D.yaw=0;D.pit=-.7;F.G.air=75;F.step(.01);F.step(.01);if(LOOT.label()&&LOOT.open())n++}F.G.res.iron=F.G.res.sand=F.G.res.copper=99;LOOT.toggle(true);let b;while(b=document.querySelector('#jr article button:not(:disabled)'))b.click();const s=JSON.parse(JSON.stringify(F.dump()));LOOT.load({});F.load(s);return{found:n,of:L.length,gear:LOOT.made.size,fail:LOOT.made.size!=7||BAG!=20?'gear was not made or did not save':0}`);
+  await run('pause',`D.p.y+=3;SAVES.pause();const h=SAVES.held(),a=SAVES.paused();SAVES.resume();return{fail:h&&a&&!SAVES.held()?0:'pause did not hold and let go'}`);
+  await run('pause menu',`SAVES.pause();SAVES.held()`);
+  await run('saved games',`document.getElementById('mSave').click();const n=SAVES.list().length,first=SAVES.cur;SAVES.fresh({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]});F.G.res.iron=77;const k=SAVES.cur;SAVES.open(first);const other=F.G.res.iron;SAVES.open(k);const back=F.G.res.iron;const p=SAVES.list().find(g=>g.s.point),was=localStorage.getItem(p.k);SAVES.open(p.k);const kept=localStorage.getItem(p.k)==was&&SAVES.cur!=p.k;SAVES.goHome();document.getElementById('bSaved').click();return{games:SAVES.list().length,fail:other==77||back!=77?'games got mixed up':!kept?'a save point changed':SAVES.list().length!=n+2?'wrong number of games':0}`);
+  await run('main menu',`document.getElementById('svClose').click();const q=document.getElementById('goStory').textContent;document.getElementById('boot').style.display='';return{q,fail:SAVES.held()?0:'the game runs behind the main menu'}`);
   }finally{await b.close()}}));
  srv.close();if(bad.length){console.log('\nFAILED\n'+[...new Set(bad)].join('\n'));process.exit(1)}console.log('\nAll good')})();

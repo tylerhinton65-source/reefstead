@@ -31,7 +31,9 @@ Survival only. Tyler: "it can kill you but i want it to be very forgiving". Ever
 - Warnings at a quarter left, at empty (you swim slower for 5 minutes) and for the last 2 minutes. Then you wake in the pod with everything you had.
 - The pod fills both bars to half, free, forever. A water filter with power fills water. Food comes from grow beds and wild sea grapes, and counts double from a kitchen with power. Plants only, never fish.
 - Q (or the button in the dive pack) eats and drinks what you need. Leaving home well fed gives 25 more seconds of air.
-- Tools (`TOOLS`, in the build list): dive knife cuts sea grapes, water flask carries two drinks, lunch tin carries three meals, ore pick gives one more piece per lump. `NEEDS.has('knife')` says if you have one. Dev mode counts as having all of them.
+- The multitool comes with the pod and cuts ore from the start. It sits on the scooter's nose and shows its parts (`PART`). The blade (cuts sea grapes) and claw (one more piece per lump) are made in the build list under Tools, with the water flask (two drinks) and lunch tin (three meals). The cutter head and lamp head are blueprints in `loot.js`.
+- How designs unlock (Tyler agreed, Dec 25 2026): simple things from the start, better gear from blueprint pieces found exploring, the best from the story. No scanning.
+- `NEEDS.has('blade')` says if you have a part; dev mode counts as having all. `NEEDS.podDrink()`, `podEat()` and `bench()` are for the fittings inside the pod.
 - Saved as `nd`; saves without it start with both bars full.
 
 ## The hidden city
@@ -54,6 +56,10 @@ Made in code. `SOUND.tick` and `SOUND.update` run each frame; `SOUND.play(name)`
 
 ## Arms (`arms.js`)
 `ARMS.mk(k,{suit,trim,glove})` takes colors, so new dive suits can recolor them.
+
+## Saved games and pausing (`game/saves.js`)
+Each game is one entry in browser storage and saves itself every 8 seconds, when paused and when leaving. "Save game" also makes a save point (`point:1`), which never changes: opening it carries on as a new game. Names and times are stored inside the save (`name`, `at`). A save that will not open is left alone.
+Escape, P or the pause button pauses. Losing the mouse (Escape or switching windows while swimming) pauses too, unless the game called `document.exitPointerLock()` itself.
 
 ## History
 Built December 24 2026 in several Claude chats, then combined here from game version 1798178959-4bd3 plus the bigger map, new sound and arms.

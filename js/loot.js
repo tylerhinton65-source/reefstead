@@ -15,8 +15,8 @@ const V2=(x,y)=>new T.Vector2(x,y),tilt=(k,p,r,f)=>{const o=k.o;k.o=o.clone().mu
 const BP=[
 {id:'fins',name:'Long fins',n:2,cost:[4,6,0],txt:'Swim a quarter faster.',fx:{swim:1.25}},
 {id:'satchel',name:'Big satchel',n:2,cost:[3,8,2],txt:'Your bag holds 20 instead of 12.',fx:{bag:20}},
-{id:'lamp',name:'Bright lamp',n:2,cost:[4,6,6],txt:'A much stronger light for caves, wrecks and the deep.',fx:{lamp:2.1}},
-{id:'cutter',name:'Sharp cutter',n:2,cost:[10,2,6],txt:'Cuts ore loose twice as fast.',fx:{cut:2}},
+{id:'lamp',name:'Lamp head',n:2,cost:[4,6,6],txt:'Fits your multitool. A much stronger light for caves, wrecks and the deep.',fx:{lamp:2.1}},
+{id:'cutter',name:'Cutter head',n:2,cost:[10,2,6],txt:'Fits your multitool. Cuts ore loose twice as fast.',fx:{cut:2}},
 {id:'tank',name:'Twin tank',n:3,cost:[12,4,8],txt:'45 more seconds of air on every dive.',fx:{air:45}},
 {id:'scan',name:'Finder',n:3,cost:[6,8,12],txt:'Your compass points at crates, blueprints and keepsakes nearby.',fx:{scan:95}},
 {id:'reb',name:'Rebreather',n:3,cost:[14,10,16],txt:'Your air lasts half again as long, and you make fewer bubbles.',fx:{use:.66}}];

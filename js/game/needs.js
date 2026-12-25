@@ -2,7 +2,7 @@
    Survival only. Both bars run from 1 (full) to 0. They are slow, they stop while you rest, and the pod always
    tops them up for free, so nobody gets stuck. Tuning: every number to play with is in TUNE.
    Drink at a water filter with power, eat what you grow, or pick sea grapes on the reef. Plants only, never fish.
-   Four tools are made from iron, sand and copper, in the build list under Tools. */
+   You start with a multitool. Its parts, a flask and a lunch tin are made in the build list, under Tools. */
 const NEEDS=(()=>{
 const TUNE={
   start:900,        // seconds of play before either bar starts to drop
@@ -13,6 +13,7 @@ const TUNE={
   last:120,         // seconds after that before you black out
   swim:.75,         // swimming speed while a bar is empty
   pod:.5,           // the pod fills each bar to here, for free
+  tap:.75,          // and to here if you use the pod's tap or food locker
   meal:.25,         // how much one food fills
   cooked:.5,        // the same food cooked in a kitchen with power
   sip:.5,           // how much one drink from the flask fills
@@ -25,14 +26,51 @@ const TUNE={
 const KINDS=['water','food'],WORD={water:'thirsty',food:'hungry'};
 
 /* ---- tools ---- cost: iron, sand, copper */
-const PALE='#e9efe9',GRIP='#7a4a2c',STEEL='#aebbc0';
+const PALE='#e9efe9',STEEL='#aebbc0';
+/* The multitool came with the pod: used, a bit battered, and it cuts ore from the first minute. It rides on the scooter's
+   nose, and parts are added to it: blade and claw are made here, cutter head and lamp head are blueprints in loot.js.
+   Models point forward along +z, in the scooter's own space. */
+const PART={
+  body(k){
+    const worn=(x,y,z)=>new T.Color(hash(Math.round(x*70),Math.round(z*50+y*90))>.84?'#9aa4a6':'#e08a2c').multiplyScalar(.86+.2*hash(Math.round(z*24),Math.round(x*24)));
+    k.add(new T.CapsuleGeometry(.05,.17,6,24).rotateX(PI/2),worn,0,k.m(0,0,0),0);
+    k.rb(.05,.03,.2,.01,0,.052,-.01,'#26343a');
+    k.cy(.036,.046,.07,0,0,.155,STEEL,0,24,PI/2);
+    k.to(.047,.007,0,0,.12,'#26343a',0,0);
+    k.cy(.017,.022,.05,0,0,.205,'#26343a',0,18,PI/2);
+    k.sp(.013,0,0,.232,'#8ff5e4',1);
+    for(let i=0;i<3;i++)k.bx(.02,.004,.014,0,.069,-.07+i*.03,i<2?'#38ecd8':'#4a3a2a',i<2?1:0);
+    // a strip of tape where the last owner fixed it
+    k.add(new T.CylinderGeometry(.0515,.0515,.035,24,1,true).rotateX(PI/2),'#e9efe9',0,k.m(0,0,-.055,0,0,.2),17);
+    for(const s of[-1,1])k.st([s*.03,-.03,-.04],[s*.05,-.1,-.05],.009,'#26343a')
+  },
+  blade(k){
+    k.rb(.02,.05,.07,.008,-.06,-.01,.05,'#26343a');
+    k.add(new T.CylinderGeometry(.004,.03,.2,4).rotateX(PI/2),PALE,0,k.m(-.066,-.01,.18,0,0,0,.35,1,1),2);
+    for(let i=0;i<5;i++)k.bx(.004,.012,.008,-.066,.016-i*.003,.1+i*.022,STEEL,0,0,.7)
+  },
+  claw(k){
+    k.cy(.02,.02,.05,.06,0,.06,'#26343a',0,18,0,0,PI/2);
+    for(const s of[-1,1]){
+      k.pipe([[.075,s*.012,.06],[.085,s*.055,.13],[.08,s*.05,.2],[.07,s*.016,.235]],.011,STEEL);
+      k.sp(.014,.075,s*.012,.062,'#ff7a4d')
+    }
+  },
+  cutter(k){
+    k.cy(.03,.052,.05,0,0,.2,'#c8452c',0,24,PI/2);
+    for(let i=0;i<6;i++){const a=i*PI/3;k.st([Math.sin(a)*.045,Math.cos(a)*.045,.19],[Math.sin(a)*.02,Math.cos(a)*.02,.25],.005,PALE,6)}
+  },
+  lamp(k){
+    k.cy(.034,.026,.07,0,.098,.05,'#26343a',0,24,PI/2);
+    k.cy(.029,.029,.006,0,.098,.087,'#fff3c4',.9,24,PI/2);
+    k.to(.033,.005,0,.098,.086,STEEL,0,0)
+  }
+};
+// the same parts for the pictures in the build list, stood up and bigger
+const pose=(...L)=>k=>{const o=k.o;k.o=o.clone().multiply(k.m(0,.3,0,0,.9,0,2,2,2));for(const p of L)PART[p](k);k.o=o};
 const TOOLS={
-  knife:{n:'Dive knife',cost:[3,0,1],w:.7,d:.2,h:.7,txt:'Cuts sea grapes, a plant you can eat.',mk(k){
-    k.cap(.055,.2,-.2,.2,0,GRIP,0,0,0,-.8);
-    k.rb(.24,.05,.1,.02,-.1,.28,0,STEEL,0,0,2);
-    k.sp(.06,-.3,.1,0,STEEL);
-    k.add(new T.CylinderGeometry(.012,.075,.5,4),PALE,0,k.m(.1,.47,0,0,0,-.8,1,1,.3),2)
-  }},
+  multi:{n:'Multitool',cost:[0,0,0],w:.7,d:.7,h:.6,txt:'It cuts iron, sand and copper. Add parts to it as you go.',mk:pose('body')},
+  blade:{n:'Multitool blade',cost:[3,0,1],w:.7,d:.7,h:.6,txt:'Cuts sea grapes, a plant you can eat.',mk:pose('blade')},
   flask:{n:'Water flask',cost:[3,1,2],w:.4,d:.4,h:.8,txt:'Carries two drinks. Fills itself at home.',mk(k){
     k.la([[0,0],[.17,0],[.2,.04],[.2,.44],[.17,.53],[.08,.58],[.08,.63],[0,.63]],0,0,0,'#2f9fb0',0,36,2);
     k.cy(.1,.1,.11,0,.67,0,PALE,0,24);
@@ -46,17 +84,17 @@ const TOOLS={
     k.to(.13,.018,0,.38,0,STEEL,0,0,0,PI);
     for(const x of[-.2,.2])k.rb(.07,.12,.03,.01,x,.3,.225,STEEL,0,0,2)
   }},
-  pick:{n:'Ore pick',cost:[6,2,1],w:.8,d:.2,h:.9,txt:'One more piece from every lump of ore.',mk(k){
-    k.st([-.12,0,0],[.06,.72,0],.035,GRIP,10);
-    k.pipe([[-.36,.52,0],[-.16,.7,0],[.05,.74,0],[.28,.66,0],[.42,.48,0]],.05,STEEL);
-    k.rb(.12,.13,.12,.03,.05,.73,0,'#ff7a4d',0,0,2)
-  }}
+  claw:{n:'Multitool claw',cost:[6,2,1],w:.7,d:.7,h:.6,txt:'Pulls one more piece from every lump of ore.',mk:pose('claw')}
 };
 for(const t in TOOLS){ITEMS[t]=TOOLS[t];COST[t]=TOOLS[t].cost}
 const S={food:1,water:1,t:0,e:{food:0,water:0},lvl:{food:0,water:0},made:new Set,sips:0,tin:0,forage:0,fed:false};
-const has=t=>G.story&&!!TOOLS[t]&&(G.dev||S.made.has(t));
+const has=t=>G.story&&!!TOOLS[t]&&(t=='multi'||G.dev||S.made.has(t));
 function make(t){
   const d=TOOLS[t];
+  if(t=='multi'){
+    const L=['blade','claw'].filter(has).concat(['cutter','lamp'].filter(q=>LOOT.made.has(q)).map(q=>q+' head'));
+    return say(L.length?`Your multitool has a ${L.join(', a ')}.`:`${d.txt}`)
+  }
   if(S.made.has(t))return say(`You already have the ${d.n.toLowerCase()}. ${d.txt}`);
   const s=short(t);
   if(s)return say(s);
@@ -131,7 +169,7 @@ const label=()=>aimAt?'Cut sea grapes':'';
 function cut(){
   const o=aimAt;
   if(!o)return false;
-  if(!has('knife')){say('You need a dive knife to cut this. Make one in the build list, under Tools.');return true}
+  if(!has('blade')){say('Your multitool needs a blade to cut this. Make one in the build list, under Tools.');return true}
   if(S.forage>=TUNE.forage){say('Your hands are full of sea grapes. Eat some, or take them home.');return true}
   S.forage++;
   o.back=TUNE.regrow;
@@ -213,11 +251,60 @@ function act(q){
   return true
 }
 
+/* ---- the multitool on the scooter's nose ---- */
+const rig=(()=>{
+  const g=new T.Group,P={};
+  for(const p in PART){
+    const k=new Kit;
+    PART[p](k);
+    const m=P[p]=new T.Mesh(k.geo(),mHull);
+    m.frustumCulled=false;
+    g.add(m)
+  }
+  const tip=new T.Object3D;
+  tip.position.z=.25;
+  g.add(tip);
+  g.position.set(0,.235,-.2);
+  g.rotation.y=PI;
+  scoot.add(g);
+  return{g,P,tip}
+})();
+function tool(t){
+  const{g,P}=rig,busy=beam.m.visible;
+  P.blade.visible=has('blade');
+  P.claw.visible=has('claw');
+  P.cutter.visible=LOOT.made.has('cutter');
+  P.lamp.visible=LOOT.made.has('lamp');
+  g.position.x=busy?Math.sin(t*70)*.0025:0;
+  g.visible=G.story
+}
+// a separate copy to hang on a wall: the body, 0.5 long, pointing along +z
+const model=()=>{const g=new T.Group,m=new T.Mesh(rig.P.body.geometry,mHull);m.castShadow=true;g.add(m);return g};
+// where the cutting beam leaves the tool
+const tip=v=>rig.tip.getWorldPosition(v);
+
+/* ---- inside the pod: the tap, the food locker and the workbench ---- */
+function podFill(k,done){
+  if(S[k]>=TUNE.tap)return say(`You're not ${WORD[k]}.`);
+  fill(k,TUNE.tap-S[k]);
+  got(done);
+  SOUND.pick();
+  show();
+  save()
+}
+const podDrink=()=>podFill('water','You had a drink');
+function podEat(){
+  if(canEat()){let n=0;while(canEat()&&oneFood()){eat(TUNE.meal);n++}if(n){got('You ate from your stores');SOUND.pick();resHud();show();return save()}}
+  podFill('food','You had a plain meal')
+}
+function bench(){unlock();D.menu=true;tab='tools';diveUI()}
+
 /* ---- every frame ---- */
 let wait=0;
 function step(dt){
   if(menuUp||ride)return;
   look();
+  tool(U.uT.value);
   for(const o of grapes.L)if(o.back>0&&(o.back-=dt)<=0)grapes.draw();
   if(G.dev){S.food=S.water=1;S.e.food=S.e.water=0;S.lvl.food=S.lvl.water=0}
   else{
@@ -294,14 +381,14 @@ function goal(w){
     return[k=='water'?'You need water. Go to the pod, or a water filter with power.':'You need food. Go to the pod, eat what you grew, or cut sea grapes.',S[k]*100]
   }
   if(G.dev)return null;
-  if(!S.made.has('knife'))return g('knife');
+  if(!S.made.has('blade'))return g('blade');
   const lit=base.m.length&&POWER.grids.some(q=>q.rooms)&&!POWER.grids.some(q=>q.rooms&&!q.on);
   if(!lit)return null;
   if(!S.made.has('flask'))return g('flask');
   if(!base.it.some(q=>ITEMS[q.t].grow))return null;
   if(!base.it.some(q=>q.t=='filter'))return w('filter');
   if(!S.made.has('tin'))return g('tin');
-  return S.made.has('pick')?null:g('pick')
+  return S.made.has('claw')?null:g('claw')
 }
 
 /* ---- saves: old ones simply start full ---- */
@@ -334,5 +421,5 @@ function load(s){
   grapes.draw();
   show()
 }
-return{TUNE,TOOLS,S,has,make,tool:t=>!!TOOLS[t],label,cut,verb,act,bite,step,slow,well,goal,dump,load,draw:grapes.draw,grapes:grapes.L}
+return{tip,model,podDrink,podEat,bench,TUNE,TOOLS,S,has,make,tool:t=>!!TOOLS[t],label,cut,verb,act,bite,step,slow,well,goal,dump,load,draw:grapes.draw,grapes:grapes.L}
 })();

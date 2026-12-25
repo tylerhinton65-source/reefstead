@@ -133,7 +133,7 @@ function gather(dt){
   const busy=best&&(G.grab||keys.KeyE||G.pulse);
   beam.m.visible=beam.b.visible=!!busy;
   if(busy){
-    va.set(0,-.34,-.75).applyMatrix4(cam.matrixWorld);
+    NEEDS.tip(va);
     vb.set(best.x+Math.sin(U.uT.value*31)*.12,best.y+.4*best.s,best.z+Math.cos(U.uT.value*27)*.12);
     beam.m.position.copy(va);
     beam.m.lookAt(vb);
@@ -146,7 +146,7 @@ function gather(dt){
       if(bagN()>=BAG){got('Bag is full. Head home.');G.cool=1.2}else{
         G.cool=.42/LOOT.n.cut;
         best.hp--;
-        const n=best.hp<=0&&NEEDS.has('pick')&&bagN()<BAG-1?2:1;
+        const n=best.hp<=0&&NEEDS.has('claw')&&bagN()<BAG-1?2:1;
         G.bag[best.k]+=n;
         const m=bits[best.k].find(m=>m.userData.t>=1)||bits[best.k][0];
         m.position.copy(vb);
@@ -211,12 +211,12 @@ function blackout(why='You blacked out. The pod reeled you in, and your bag is s
   cancel();
   select(null);
   $('fade').style.opacity=1;
-  setTimeout(()=>{G.air=airMax();G.out=0;podIn();$('fade').style.opacity=0;say(why)},1100)
+  setTimeout(()=>{if(!G.out)return;G.air=airMax();G.out=0;podIn();$('fade').style.opacity=0;say(why)},1100)
 }
 const podB=()=>city.b.find(b=>b.t=='pod');
 function podCard(){
   if(!D.in)return;
-  card('Life pod','Air is full and your finds are stored.',[['Swim out',podOut,'go'],[D.menu?'Close list':'Build',()=>{D.menu=!D.menu;diveUI();podCard()}],['Tools',()=>{D.menu=true;tab='tools';diveUI();podCard()}],['Sleep',()=>{$('fade').style.opacity=1;setTimeout(()=>{city.time=.3;jump=null;grow(150);$('fade').style.opacity=0;say('Good morning')},1000)}]]);
+  card('Life pod','Air is full and your finds are stored.',[['Swim out',podOut,'go'],[D.menu?'Close list':'Build',()=>{D.menu=!D.menu;diveUI();podCard()}],['Tools',()=>{NEEDS.bench();podCard()}],['Sleep',()=>{$('fade').style.opacity=1;setTimeout(()=>{city.time=.3;jump=null;grow(150);$('fade').style.opacity=0;say('Good morning')},1000)}]]);
   $('goal').hidden=false
 }
 function podIn(){
@@ -256,7 +256,7 @@ function podOut(){
   if(lastPtr!='touch')lock();
   if(!G.told){
     G.told=1;
-    say(coarse?'Left thumb swims, right thumb looks. Hold Grab near ore.':'WASD to swim, Space and C for up and down. Hold the mouse button on ore to cut it loose.')
+    say(coarse?'Left thumb swims, right thumb looks. Hold Grab near ore.':'WASD to swim, Space and C for up and down. Hold the mouse button on ore and your multitool cuts it loose.')
   }
 }
 function inPod(dt){
