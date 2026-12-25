@@ -170,11 +170,12 @@ const open=t=>G.dev||city.all&&!G.story||!(need(t)>best);let best=0,lastOpen='';
 function tick(){
   pow=air=0;
   for(const b of city.b){pow+=TYPES[b.t].pow||0;air+=TYPES[b.t].air||0}
+  if(solo())pow=air=0;
   pop=0;
   for(const b of city.b){if(TYPES[b.t].home){const m=room(b);if(b.p<m&&pow>=0&&air>=0)b.p=Math.min(m,b.p+Math.max(1,Math.round(m/14)));else if(b.p>m)b.p=m;pop+=b.p}}
   const was=best;
   best=Math.max(best,pop);
-  for(const t in TYPES)if(TYPES[t].need>was&&TYPES[t].need<=best&&!city.all)say(TYPES[t].name+' unlocked');
+  for(const t in TYPES)if(TYPES[t].need>was&&TYPES[t].need<=best&&!city.all&&!solo())say(TYPES[t].name+' unlocked');
   hud()
 }
 function hud(){
