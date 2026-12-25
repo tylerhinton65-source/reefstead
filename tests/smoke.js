@@ -34,6 +34,16 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('no power',world('',1)+`F.city.l[0].wait=2;F.G.air=5;${ride};return{on:g.on,air:Math.round(F.G.air),pill:document.getElementById('pwr').textContent,fail:g.on?'lit without power':moved?'the train ran without power':F.G.air<30?'no air in a dark base':0}`);
   await run('power',world(",['turbine',-46,-2,0,0],['solar',-14,24,0,0]",1)+`${ride};const tabs=[...document.querySelectorAll('#tabs button')].map(b=>b.textContent),a=F.dump();F.load(JSON.parse(JSON.stringify(a)));go(1);return{on:g.on,make:g.make,use:g.use,tabs,goal:document.getElementById('goalT').textContent,fail:!g.on?'dark with power':!moved?'the train never left':tabs.includes('City')?'the city tab is showing':!F.base.m[0].pg.on?'dark after loading':0}`);
   await run('old save',world('')+`${ride};return{on:g.on,make:g.make,use:g.use,fail:g.on?0:'an old base went dark'}`);
+  // hunger and thirst: a fresh start is safe, the bars fall, warn, end in the pod, and tools and bars are saved
+  await run('needs',`F.load({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]});const N=NEEDS,S=N.S,T=N.TUNE;F.podOut();go(1);if(S.food<1)return{fail:'hungry during the first minutes'};
+    S.t=T.start;go(2);if(!(S.food<1&&S.water<S.food))return{fail:'the bars do not fall'};
+    S.food=S.water=.4;F.podIn();go(1);if(S.food<T.pod||S.water<T.pod)return{fail:'the pod did not feed you'};
+    F.podOut();S.water=0;S.e.water=T.slow+T.last-.5;F.G.air=75;go(1);return{out:F.G.out,fail:F.G.out?0:'thirst never ends'}`);
+  await p.waitForTimeout(1500);
+  await run('tools',`const N=NEEDS,S=N.S,r=F.G.res;go(.5);if(!D.in||S.water<.5)return{fail:'did not wake in the pod with water'};r.iron=r.sand=r.copper=30;for(const t in N.TOOLS)N.make(t);if(S.made.size!=4)return{fail:'tools were not made'};go(1);if(S.sips!=2)return{fail:'the flask is empty at the pod'};
+    F.podOut();let n=0;for(const o of N.grapes.slice(0,4)){D.p.set(o.x,o.y+1.2,o.z+1.6);D.v.set(0,0,0);D.yaw=0;D.pit=-.5;F.G.air=75;F.step(.01);F.step(.01);if(N.label()&&N.cut())n++}if(!S.forage)return{fail:'no sea grapes were cut',n};
+    D.p.set(60,12,60);S.food=S.water=.2;S.forage=2;S.sips=2;N.bite();const s=JSON.parse(JSON.stringify(F.dump()));if(!(S.food>.6&&S.water>.6))return{fail:'eating and drinking did nothing'};
+    F.load(s);return{patches:N.grapes.length,cut:n,food:S.food,water:S.water,fail:S.made.size!=4||S.sips!=1||S.food<.6?'needs were not saved':0}`);
   await run('loot',`D.dry=false;const L=LOOT.items.filter(q=>q.d.t!='box'&&q.d.id!='diver'||q.where=='sands');let n=0;for(const q of L){D.p.set(q.x,q.y+1.2,q.z+1.4);D.v.set(0,0,0);D.yaw=0;D.pit=-.7;F.G.air=75;F.step(.01);F.step(.01);if(LOOT.label()&&LOOT.open())n++}F.G.res.iron=F.G.res.sand=F.G.res.copper=99;LOOT.toggle(true);let b;while(b=document.querySelector('#jr article button:not(:disabled)'))b.click();const s=JSON.parse(JSON.stringify(F.dump()));LOOT.load({});F.load(s);return{found:n,of:L.length,gear:LOOT.made.size,fail:LOOT.made.size!=7||BAG!=20?'gear was not made or did not save':0}`);
   }finally{await b.close()}}));
  srv.close();if(bad.length){console.log('\nFAILED\n'+[...new Set(bad)].join('\n'));process.exit(1)}console.log('\nAll good')})();

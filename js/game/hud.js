@@ -23,7 +23,7 @@ function hudDraw(dt,t){
   hudT=.045;
   const p=D.p,inn=D.in||D.dry||inS()||SURFACE.air;
   if(G.story){
-    const mx=airMax()+(G.snack||0),[d]=homeOf(p),nd=inn?0:(d/(8.5*LOOT.n.swim)*1.15+(d>1?2:0))*LOOT.n.use,a=Math.max(0,G.air),lo=!inn&&!G.dev&&(a<nd+6||a<20),bad=!inn&&!G.dev&&(a<nd||a<10);
+    const mx=airMax()+(G.snack||0),[d]=homeOf(p),nd=inn?0:(d/(8.5*LOOT.n.swim*NEEDS.slow())*1.15+(d>1?2:0))*LOOT.n.use,a=Math.max(0,G.air),lo=!inn&&!G.dev&&(a<nd+6||a<20),bad=!inn&&!G.dev&&(a<nd||a<10);
     airS=mix(airS,a/mx,.25);
     $('pAir').textContent=Math.ceil(a);
     $('pack').className=bad?'bad':lo?'low':'';

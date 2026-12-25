@@ -11,6 +11,7 @@ const dump=()=>({
   ...(G.story?{pw:POWER.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
+  ...(G.story?{nd:NEEDS.dump()}:{}),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw].map(v=>+v.toFixed(2))),
   ...(G.story?{story:1,res:{...G.res},bag:{...G.bag},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told}:{})
@@ -39,6 +40,7 @@ function load(s){
   const B=s.b.map(a=>TYPES[a[0]]?addB(...a,false):null);
   s.l.forEach(([i,j])=>B[i]&&B[j]&&addL(B[i],B[j]));
   POWER.load(s.pw,B);
+  NEEDS.load(s.nd);
   tidyDecor();
   ores.draw();
   lastOpen='';

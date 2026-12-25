@@ -136,6 +136,7 @@ function subLabel(){
   }
   if(D.in||D.dry||hold||bp||sel)return'';
   if(LOOT.label())return LOOT.label();
+  if(NEEDS.label())return NEEDS.label();
   const n=nearSub();
   return n?'Climb in':nearDock()&&!D.card?'Sub yard':''
 }
@@ -143,6 +144,7 @@ function subAct(){
   const a=subLabel(),e=D.sub;
   if(!a)return false;
   if(!e&&LOOT.label()==a)return LOOT.open();
+  if(!e&&NEEDS.label()==a)return NEEDS.cut();
   if(a=='Sub yard'){subYard(nearDock());return true}
   if(a=='Climb in'){const n=nearSub();quick(()=>enterSub(n,!!n.d.walk));return true}
   quick(()=>{

@@ -93,6 +93,7 @@ const ores=(()=>{
         im.instanceMatrix.needsUpdate=z.needsUpdate=true;
         im.visible=h.visible=G.story
       }
+      NEEDS.draw();
       dirtyShadow=true
     }
   }
@@ -145,13 +146,14 @@ function gather(dt){
       if(bagN()>=BAG){got('Bag is full. Head home.');G.cool=1.2}else{
         G.cool=.42/LOOT.n.cut;
         best.hp--;
-        G.bag[best.k]++;
+        const n=best.hp<=0&&NEEDS.has('pick')&&bagN()<BAG-1?2:1;
+        G.bag[best.k]+=n;
         const m=bits[best.k].find(m=>m.userData.t>=1)||bits[best.k][0];
         m.position.copy(vb);
         m.userData.t=0;
         m.visible=true;
         bubble(vb.x,vb.y,vb.z,5,.35);
-        got(`+1 ${best.k}`);
+        got(`+${n} ${best.k}`);
         SOUND.pick();
         if(best.hp<=0)best.back=240;
         ores.draw();
@@ -175,6 +177,8 @@ function survive(dt){
   for(const o of ores.L)if(o.hp<=0&&(o.back-=dt)<0&&(!D.on||Math.hypot(o.x-D.p.x,o.z-D.p.z)>40)){o.hp=3;redraw=true}
   if(redraw)ores.draw();
   if(!D.on||G.out)return;
+  NEEDS.step(dt);
+  if(G.out)return;
   const p=D.p,mx=airMax()+(G.snack||0),
     full=SURFACE.air||WILDS.air||inS()||D.in||ride||city.b.some(b=>POWER.on(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+4.5&&p.y<b.y+TYPES[b.t].h+5),
     near=full||D.dry||nearBase(p);
@@ -201,18 +205,18 @@ function survive(dt){
   $('dTank').className=G.air<25?'low':'';
   $('red').style.opacity=clamp((16-G.air)/16,0,1)*(.6+.25*Math.sin(U.uT.value*5))
 }
-function blackout(){
+function blackout(why='You blacked out. The pod reeled you in, and your bag is safe.'){
   G.out=1;
   G.grab=false;
   cancel();
   select(null);
   $('fade').style.opacity=1;
-  setTimeout(()=>{G.air=airMax();G.out=0;podIn();$('fade').style.opacity=0;say('You blacked out. The pod reeled you in, and your bag is safe.')},1100)
+  setTimeout(()=>{G.air=airMax();G.out=0;podIn();$('fade').style.opacity=0;say(why)},1100)
 }
 const podB=()=>city.b.find(b=>b.t=='pod');
 function podCard(){
   if(!D.in)return;
-  card('Life pod','Air is full and your finds are stored.',[['Swim out',podOut,'go'],[D.menu?'Close list':'Build',()=>{D.menu=!D.menu;diveUI();podCard()}],['Sleep',()=>{$('fade').style.opacity=1;setTimeout(()=>{city.time=.3;jump=null;grow(150);$('fade').style.opacity=0;say('Good morning')},1000)}]]);
+  card('Life pod','Air is full and your finds are stored.',[['Swim out',podOut,'go'],[D.menu?'Close list':'Build',()=>{D.menu=!D.menu;diveUI();podCard()}],['Tools',()=>{D.menu=true;tab='tools';diveUI();podCard()}],['Sleep',()=>{$('fade').style.opacity=1;setTimeout(()=>{city.time=.3;jump=null;grow(150);$('fade').style.opacity=0;say('Good morning')},1000)}]]);
   $('goal').hidden=false
 }
 function podIn(){
@@ -293,7 +297,7 @@ function storyGoal(){
       const c=COST[t],L=RK.map((k,i)=>[k,c[i]]).filter(a=>a[1]),n=L.reduce((a,[k,q])=>a+Math.min(q,G.res[k]+G.bag[k]),0),q=L.reduce((a,x)=>a+x[1],0),nm=TYPES[t]?TYPES[t].name:PN(t);
       return[!short(t)?`You can build ${nm} now`:n>=q?`Swim home, then build ${nm}`:`For ${nm}: `+L.map(([k,q])=>`${k} ${Math.min(q,G.res[k]+G.bag[k])}/${q}`).join(', '),n/q*100]
     };
-  if(SOLO)return POWER.goal(w);
+  if(SOLO)return NEEDS.goal(w)||POWER.goal(w);
   for(const t of['pods','turbine','kelp','terrace'])if(!has(t))return w(t);
   if(!has('spire'))return best>=20?w('spire'):[`Command Spire at 20 residents`,pop/20*100];
   return null
