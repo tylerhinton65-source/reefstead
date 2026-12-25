@@ -279,7 +279,7 @@ const rig=(()=>{
   return{g,P,tip,nose}
 })();
 function tool(t){
-  const{g,P,nose}=rig,busy=beam.m.visible,on=glide()?nose:HANDS.grip;
+  const{g,P,nose}=rig,busy=beam.m.visible,on=hasScooter()?nose:HANDS.grip;
   if(g.parent!=on)on.add(g);
   P.blade.visible=has('blade');
   P.claw.visible=has('claw');

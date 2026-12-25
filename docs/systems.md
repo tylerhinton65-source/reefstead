@@ -30,7 +30,7 @@ Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, grow 
 - `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
 
 ## Swimming and the hand scooter (`js/game/hands.js`)
-A new survival game starts with bare hands: one holds the multitool, the other swims, at 4 with no fast speed. The hand scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and adds a fast speed of 6; every sub is quicker. `glide()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves). The first tank holds 120 seconds (`AIR` in `survival.js`).
+A new survival game starts with bare hands: one holds the multitool, the other swims, at 4 with no fast speed. The hand scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and adds a fast speed of 6; every sub is quicker. `hasScooter()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves). The first tank holds 120 seconds (`AIR` in `survival.js`).
 
 ## Hunger, thirst and tools (`js/game/needs.js`)
 Survival only. Tyler: "it can kill you but i want it to be very forgiving". Every number is in `TUNE` at the top of the file.
