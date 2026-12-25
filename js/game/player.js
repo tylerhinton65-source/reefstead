@@ -35,9 +35,10 @@ function solidMap(id){
   const h=Math.ceil(TYPES[id].h)+4,W=Math.ceil((TYPES[id].r+5)/CS)*2,Hh=Math.ceil((h+2)/CS),a=new Uint8Array(W*W*Hh),B=BK[id];
   for(const g of[B.a,B.g]){
     if(!g)continue;
-    const p=g.attributes.position.array;
-    for(let i=0;i<p.length;i+=9){
-      const ax=p[i],ay=p[i+1],az=p[i+2],ux=p[i+3]-ax,uy=p[i+4]-ay,uz=p[i+5]-az,wx=p[i+6]-ax,wy=p[i+7]-ay,wz=p[i+8]-az,n=Math.max(1,Math.ceil(Math.max(Math.hypot(ux,uy,uz),Math.hypot(wx,wy,wz),Math.hypot(ux-wx,uy-wy,uz-wz))/.4));
+    const p=g.attributes.position.array,ix=g.index&&g.index.array;
+    for(let i=0,L=ix?ix.length:p.length/3;i<L;i+=3){
+      const[A,E,F]=ix?[ix[i]*3,ix[i+1]*3,ix[i+2]*3]:[i*3,i*3+3,i*3+6];
+      const ax=p[A],ay=p[A+1],az=p[A+2],ux=p[E]-ax,uy=p[E+1]-ay,uz=p[E+2]-az,wx=p[F]-ax,wy=p[F+1]-ay,wz=p[F+2]-az,n=Math.max(1,Math.ceil(Math.max(Math.hypot(ux,uy,uz),Math.hypot(wx,wy,wz),Math.hypot(ux-wx,uy-wy,uz-wz))/.4));
       for(let q=0;q<=n;q++)for(let r=0;r<=n-q;r++){
         const u=q/n,v=r/n,X=Math.floor((ax+ux*u+wx*v)/CS)+W/2,Y=Math.floor((ay+uy*u+wy*v+2)/CS),Z=Math.floor((az+uz*u+wz*v)/CS)+W/2;
         if(X>=0&&Z>=0&&Y>=0&&X<W&&Z<W&&Y<Hh)a[X+W*(Z+W*Y)]=1
