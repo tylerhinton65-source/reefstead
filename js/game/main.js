@@ -8,6 +8,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
+  ...(G.story?{pw:POWER.dump()}:{}),
   pl:PLACES.dump(),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw].map(v=>+v.toFixed(2))),
@@ -35,6 +36,7 @@ function load(s){
   city.time=s.time??.3;
   const B=s.b.map(a=>TYPES[a[0]]?addB(...a,false):null);
   s.l.forEach(([i,j])=>B[i]&&B[j]&&addL(B[i],B[j]));
+  POWER.load(s.pw,B);
   tidyDecor();
   ores.draw();
   lastOpen='';
@@ -43,6 +45,8 @@ function load(s){
   if(G.story){cancel();select(null);if(s.p&&!s.in){D.p.fromArray(s.p);D.yaw=s.p[3];D.in=false;diveIn()}else podIn()}else if(D.on||D.in){D.in=false;diveOut()}
 }
 const START_STORY={v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
+// behind the start screen: the pod on its reef, which is quick to load
+const BACKDROP={v:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
 const stored=k=>{try{const s=JSON.parse(localStorage.getItem(k));return s&&s.v==1?s:null}catch(e){return null}};
 const go=st=>{if(ride)stopRide();load(st?stored(SKEY)||START_STORY:stored(KEY)||START)};
 const START={
@@ -192,6 +196,7 @@ function step(dt){
   lawn.visible=shells.visible=ferns.visible=D.on||!!ride;
   meadow.visible=lawn.visible||!coarse;
   baseStep(dt,t);
+  POWER.step(dt,t);
   if(D.on||ride)U.uC.value.copy(cam.position);else U.uC.value.set(V.x,900,V.z);
   if(hold)for(const[m,f]of hold.g.userData.an)f(m,t);
   if(netDirty)wireUp();
@@ -389,7 +394,7 @@ async function start(d){
   setQuality(startLevel());
   boot(.52,'Building your base');
   await breathe();
-  open1(mine?d:stored(KEY)||START);
+  open1(mine?d:SOLO?BACKDROP:stored(KEY)||START);
   boot(.56,'Waking up the fish');
   await breathe();
   for(let i=0;i<60;i++)step(.05);
@@ -398,12 +403,12 @@ async function start(d){
   boot(1,'Ready');
   fx.draw();
   if(mine)begun();else{
-    $('bootmsg').textContent='Build a city under the sea, then swim through it.';
+    $('bootmsg').textContent=SOLO?'Dive in, gather, and build a home of your own.':'Build a city under the sea, then swim through it.';
     $('modes').hidden=false;
     $('boot').className='ready';
     if(stored(SKEY))$('gsT').textContent='Continue survival';
     $('goStory').onclick=()=>{go(true);begun();if(!G.told)say('Drag to look around. Swim out when you\'re ready.')};
-    $('goSand').onclick=()=>{begun()}
+    $('goSand').onclick=()=>{if(SOLO)go(false);begun()}
   }
   FATHOM.ready=true;
   requestAnimationFrame(frame);
@@ -413,6 +418,7 @@ const hot=window.claude&&window.claude.hot;hot&&hot.snapshot&&hot.snapshot(()=>m
 // Small handle for testing and tinkering from the console.
 window.FATHOM={
   ready:false,
+  POWER,
   city,
   V,
   TYPES,
