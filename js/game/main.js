@@ -1,5 +1,6 @@
 /* ---------- Saving: this browser only ---------- */
-const KEY='fathom-city-1',SKEY='fathom-story-1';let menuUp=true;document.body.classList.add('menu');
+let menuUp=true; // where each game is kept: js/game/saves.js
+document.body.classList.add('menu');
 const dump=()=>({
   v:1,
   b:city.b.map(b=>[b.t,b.x,b.z,+b.r.toFixed(3),b.p]),
@@ -15,9 +16,11 @@ const dump=()=>({
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw].map(v=>+v.toFixed(2))),
   ...(G.story?{story:1,res:{...G.res},bag:{...G.bag},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told}:{})
 });
-function save(){try{if(menuUp)return;localStorage.setItem(G.story?SKEY:KEY,JSON.stringify(dump()))}catch(e){}}
+function save(){if(!menuUp)SAVES.write()}
 function load(s){
   G.story=!!s.story;
+  G.out=0;
+  $('fade').style.opacity=0;
   document.body.classList.toggle('story',G.story);
   $('mMode').textContent=G.story?'Go to sandbox':'Go to survival';
   clearFleet();
@@ -47,10 +50,9 @@ function load(s){
   if(G.story){cancel();select(null);if(s.p&&!s.in){D.p.fromArray(s.p);D.yaw=s.p[3];D.in=false;diveIn()}else podIn()}else if(D.on||D.in){D.in=false;diveOut()}
 }
 const START_STORY={v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
+const go=st=>SAVES.play(st);
 // behind the start screen: the pod on its reef, which is quick to load
 const BACKDROP={v:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
-const stored=k=>{try{const s=JSON.parse(localStorage.getItem(k));return s&&s.v==1?s:null}catch(e){return null}};
-const go=st=>{if(ride)stopRide();load(st?stored(SKEY)||START_STORY:stored(KEY)||START)};
 const START={
   v:1,
   time:.3,
@@ -392,6 +394,7 @@ function frame(n){
   requestAnimationFrame(frame);
   const raw=(n-last)/1000||.016;
   last=n;
+  if(SAVES.held())return;
   const dt=Math.min(raw,.05);
   acc+=dt;
   if(acc>1.2){acc=0;tick();if(sel&&!hold&&!ride&&mode!='link'&&TYPES[sel.t].home)selCard()}
@@ -407,16 +410,13 @@ async function start(d){
   const begun=()=>{
     menuUp=false;
     document.body.classList.remove('menu');
-    $('boot').style.opacity=0;
-    $('boot').style.pointerEvents='none';
-    setTimeout(()=>$('boot').remove(),750)
+    SAVES.hideMenu()
   };
-  const open1=s=>{try{load(s)}catch(e){console.error(e);load(START)}};
   const mine=d&&d.b;
   setQuality(startLevel());
   boot(.52,'Building your base');
   await breathe();
-  open1(mine?d:SOLO?BACKDROP:stored(KEY)||START);
+  SAVES.backdrop(mine&&d);
   boot(.56,'Waking up the fish');
   await breathe();
   for(let i=0;i<60;i++)step(.05);
@@ -428,9 +428,7 @@ async function start(d){
     $('bootmsg').textContent=SOLO?'Dive in, gather, and build a home of your own.':'Build a city under the sea, then swim through it.';
     $('modes').hidden=false;
     $('boot').className='ready';
-    if(stored(SKEY))$('gsT').textContent='Continue survival';
-    $('goStory').onclick=()=>{go(true);begun();if(!G.told)say('Drag to look around. Swim out when you\'re ready.')};
-    $('goSand').onclick=()=>{if(SOLO)go(false);begun()}
+    SAVES.menu(begun)
   }
   FATHOM.ready=true;
   requestAnimationFrame(frame);
