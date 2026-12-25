@@ -176,8 +176,8 @@ function diveOut(){
   beam.m.visible=beam.b.visible=false;
   D.on=false;
   cancel();
-  V.gx=V.x=clamp(D.p.x,-380,380);
-  V.gz=V.z=clamp(D.p.z,-380,380);
+  V.gx=V.x=D.p.x;
+  V.gz=V.z=D.p.z;
   V.yaw=V.gy=D.yaw;
   V.y=null;
   V.gd=Math.max(V.gd,55);

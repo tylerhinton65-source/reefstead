@@ -343,6 +343,7 @@ function pan(dx,dy){
   V.gx-=(Math.cos(a)*dx+Math.sin(a)*dy)*s;
   V.gz-=(-Math.sin(a)*dx+Math.cos(a)*dy)*s;
   const r=Math.hypot(V.gx,V.gz);
-  if(r>380){V.gx*=380/r;V.gz*=380/r}
+  const E=WILDS.EDGE-22;
+  if(r>E){V.gx*=E/r;V.gz*=E/r}
 }
 const turn=(a,p)=>{V.gy+=a;V.gp=clamp(V.gp+p,.12,1.45)};

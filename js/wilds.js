@@ -1,11 +1,12 @@
 /* Fathom City: the wilds. The sea beyond the home reef: six regions, open building ground, ore, air plants and a map.
    Load after models.js and places.js. One global: WILDS.
    WILDS.H(x,z,h0)     seafloor height; h0 is the home reef's own height. Inside 96 from the middle it returns h0 unchanged.
+                       Out to CORE it must never change either: people built bases on it when the sea ended there.
    WILDS.install(ctx)  once. WILDS.update(dt,t,p,o) every frame after the camera moves. WILDS.push(p) keeps a swimmer out of rocks.
    WILDS.air           true beside an air plant. WILDS.dump()/load(d) keep the explored map.
    Ground and plants are made in small squares near the player and dropped again when far away, so size costs little. */
 const WILDS=(()=>{
-const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,HOME=96,OUT=146,EDGE=402;
+const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,HOME=96,OUT=146,CORE=402,EDGE=1400;
 const mix=(a,b,t)=>a+(b-a)*t,cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const hs=(i,j,k=0)=>{let n=Math.imul(i|0,374761393)+Math.imul(j|0,668265263)+Math.imul(k|0,1103515245);n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
 const no=(x,z,k=0)=>{const i=Math.floor(x),j=Math.floor(z);let u=x-i,v=z-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const a=hs(i,j,k),b=hs(i+1,j,k),c=hs(i,j+1,k),d=hs(i+1,j+1,k);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
@@ -23,16 +24,52 @@ const R=[
 {id:'mesa',name:'Table Reefs',sub:'Flat-topped rock, stacked like steps',dir:[.45,.89],grass:.4,tint:[1.1,.95,.9],col:['#dba57c','#b56a4e'],map:'#cf8a62',h:(x,z)=>{const n=fb(x*.0145+20,z*.0145,10);return-24+17*ss(.43,.47,n)+13*ss(.545,.58,n)+9*ss(.65,.68,n)+fb(x*.05,z*.05,11)*2.4}}];
 R.forEach(r=>{const l=Math.hypot(...r.dir);r.dir=[r.dir[0]/l,r.dir[1]/l];r.c=r.col.map(c=>new T.Color(c))});
 const W=new Float64Array(6);
-function weigh(x,z,out=W){const q=Math.hypot(x,z)||1,a=(fb(x*.008,z*.008,20)-.5)*1.25,c=C(a),s=S(a),X=(x*c-z*s)/q,Z=(x*s+z*c)/q;let t=0;for(let i=0;i<6;i++)t+=out[i]=Math.exp(13*(X*R[i].dir[0]+Z*R[i].dir[1]-1));for(let i=0;i<6;i++)out[i]/=t;return out}
+// past the old edge the regions swirl into each other, so the far sea is a patchwork instead of six long slices
+const swirl=(x,z,q)=>q<CORE+20?0:ss(CORE+20,CORE+380,q)*(fb(x*.0026,z*.0026,21)-.5)*9;
+// and the ground rises and falls in long slow swells
+const swell=(x,z)=>{const q=Math.hypot(x,z);return q<CORE+20?0:ss(CORE+20,CORE+300,q)*(fb(x*.0042,z*.0042,22)-.5)*26};
+function weigh(x,z,out=W){const q=Math.hypot(x,z)||1,a=(fb(x*.008,z*.008,20)-.5)*1.25+swirl(x,z,q),c=C(a),s=S(a),X=(x*c-z*s)/q,Z=(x*s+z*c)/q;let t=0;for(let i=0;i<6;i++)t+=out[i]=Math.exp(13*(X*R[i].dir[0]+Z*R[i].dir[1]-1));for(let i=0;i<6;i++)out[i]/=t;return out}
 const top=w=>{let b=0;for(let i=1;i<6;i++)if(w[i]>w[b])b=i;return b};
 const regionAt=(x,z)=>Math.hypot(x,z)<HOME+30?null:R[top(weigh(x,z))];
-const w2=new Float64Array(6),raw=(x,z)=>{weigh(x,z,w2);let h=0;for(let i=0;i<6;i++)if(w2[i]>.015)h+=w2[i]*R[i].h(x,z);return h};
+const w2=new Float64Array(6),raw=(x,z)=>{weigh(x,z,w2);let h=0;for(let i=0;i<6;i++)if(w2[i]>.015)h+=w2[i]*R[i].h(x,z);return h+swell(x,z)};
+/* ---------- level ground under the landmarks that lie far out ---------- */
+const pads=Object.values(PLACES.list).filter(d=>Math.hypot(...d.at)>CORE).map(d=>({x:d.at[0],z:d.at[1],r:d.r+3,R:d.r*1.8+16,y:raw(...d.at)}));
+function pad(x,z,h){for(const p of pads){const dx=x-p.x,dz=z-p.z;if(Math.abs(dx)>p.R||Math.abs(dz)>p.R)continue;const f=1-ss(p.r,p.R,Math.hypot(dx,dz));if(f>0)h=mix(h,p.y+(no(x*.07,z*.07,43)-.5)*1.4,f)}return h}
 /* ---------- clearings: flat ground with room to build ---------- */
-const CG=92,cc=new Map,clr=(i,j)=>{const k=i*1000+j;let c=cc.get(k);if(c===undefined){const x=(i+.5)*CG+(hs(i,j,30)-.5)*40,z=(j+.5)*CG+(hs(i,j,31)-.5)*40,q=Math.hypot(x,z);c=hs(i,j,32)<.3||q<OUT+20||q>EDGE-42?null:{i,j,x,z,r:21+hs(i,j,33)*13,y:0,k:0};if(c){c.k=top(weigh(x,z));c.y=raw(x,z);if(R[c.k].id=='ember')c.y=Math.min(c.y,-4)}cc.set(k,c)}return c};
-const flat=(x,z)=>{const i=Math.floor(x/CG),j=Math.floor(z/CG);let b=null,f=0;for(let a=-1;a<2;a++)for(let e=-1;e<2;e++){const c=clr(i+a,j+e);if(!c)continue;const d=Math.hypot(x-c.x,z-c.z);if(d<c.r*1.45){const v=1-ss(c.r*.82,c.r*1.45,d);if(v>f){f=v;b=c}}}return b?[f,b]:null};
-const clears=[];for(let i=-5;i<5;i++)for(let j=-5;j<5;j++){const c=clr(i,j);if(c)clears.push(c)}
-function H(x,z,h0){const q=Math.hypot(x,z);if(q<=HOME)return h0;let h=raw(x,z);const f=flat(x,z);if(f)h=mix(h,f[1].y+(no(x*.09,z*.09,40)-.5)*.5,f[0]);if(q>EDGE-22)h+=ss(EDGE-22,EDGE+46,q)*(50-Math.min(h,20)*.5)*(.7+.6*fb(x*.03,z*.03,41));return q<OUT?mix(h0,h,ss(HOME,OUT,q)):h}
-const vents=clears.filter(c=>R[c.k].id=='ember').slice(0,4).map(c=>({x:Math.round(c.x+c.r*.35),z:Math.round(c.z-c.r*.3)}));
+const CG=92,CN=Math.ceil(EDGE/CG)+1,cc=new Map;
+function clr(i,j){
+  const k=i*1000+j;
+  let c=cc.get(k);
+  if(c!==undefined)return c;
+  const x=(i+.5)*CG+(hs(i,j,30)-.5)*40,z=(j+.5)*CG+(hs(i,j,31)-.5)*40,q=Math.hypot(x,z),r=21+hs(i,j,33)*13;
+  const old=q<=CORE-42,fits=old||q-r*1.45>CORE&&q<EDGE-42&&!pads.some(p=>Math.hypot(p.x-x,p.z-z)<p.R+r*1.45);
+  c=null;
+  if(hs(i,j,32)>=.3&&q>=OUT+20&&fits){
+    c={i,j,x,z,r,y:raw(x,z),k:top(weigh(x,z)),old};
+    if(R[c.k].id=='ember')c.y=Math.min(c.y,-4)
+  }
+  cc.set(k,c);
+  return c
+}
+// how much of a clearing is here: [0..1, which one]. Neighbouring asks nearly always fall in the same square, so keep its list
+let fi=1e9,fj=1e9,fl=[];
+function flat(x,z){
+  const i=Math.floor(x/CG),j=Math.floor(z/CG);
+  if(i!=fi||j!=fj){
+    fi=i;fj=j;fl=[];
+    for(let a=-1;a<2;a++)for(let e=-1;e<2;e++){const c=clr(i+a,j+e);if(c)fl.push(c)}
+  }
+  let b=null,f=0;
+  for(const c of fl){
+    const d=Math.hypot(x-c.x,z-c.z);
+    if(d<c.r*1.45){const v=1-ss(c.r*.82,c.r*1.45,d);if(v>f){f=v;b=c}}
+  }
+  return b?[f,b]:null
+}
+const clears=[];for(let i=-CN;i<CN;i++)for(let j=-CN;j<CN;j++){const c=clr(i,j);if(c)clears.push(c)}
+clears.sort((a,b)=>b.old-a.old); // the first ones stay first, so vents and air plants keep their places
+function H(x,z,h0){const q=Math.hypot(x,z);if(q<=HOME)return h0;let h=raw(x,z);const f=flat(x,z);if(f)h=mix(h,f[1].y+(no(x*.09,z*.09,40)-.5)*.5,f[0]);if(q>CORE)h=pad(x,z,h);if(q>EDGE-22)h+=ss(EDGE-22,EDGE+46,q)*(50-Math.min(h,20)*.5)*(.7+.6*fb(x*.03,z*.03,41));return q<OUT?mix(h0,h,ss(HOME,OUT,q)):h}
+const embers=clears.filter(c=>R[c.k].id=='ember'),vents=embers.filter(c=>c.old).slice(0,4).concat(embers.filter((c,i)=>!c.old&&i%3==0)).map(c=>({x:Math.round(c.x+c.r*.35),z:Math.round(c.z-c.r*.3)}));
 const grass=(x,z,y,v)=>{const q=Math.hypot(x,z);if(q<HOME)return v;weigh(x,z);let g=0;for(let i=0;i<6;i++)g+=W[i]*R[i].grass;const f=flat(x,z);let n=ss(.62-g*.42,.8-g*.42,f1(x*.045+60,z*.045))*Math.min(1,g*1.1);if(g>.9)n=Math.max(n,.55+.4*no(x*.08,z*.08,42));if(f)n*=1-.72*f[0];n*=ss(-34,-20,y)*(1-ss(20,30,y));return mix(v,n,ss(HOME,OUT-10,q))};
 
 const api={H,R,regionAt,grass,clears,vents,EDGE,air:false,region:null};let X=null,seen=new Set,cur=null,said=0,inView=0;
@@ -95,9 +132,28 @@ const gtex=()=>{const d=new Uint16Array(GN*GN*2),t=new T.DataTexture(d,GN,GN,T.R
 function lawn(p){const U=X.U,home=Math.hypot(p.x,p.z)<104;if(home){if(U.uH.value!=X.ground2.tex){U.uH.value=X.ground2.tex;U.uG.value.set(0,0,320,201)}gj=null;return}
   if(!gA){gA=gtex();gB=gtex()}const act=U.uH.value==gA.t?gA:U.uH.value==gB.t?gB:null;if(!gj&&(!act||Math.hypot(p.x-act.x,p.z-act.z)>22||api.redo)){api.redo=false;gj={b:act==gA?gB:gA,j:0};gj.b.x=Math.round(p.x/GS)*GS;gj.b.z=Math.round(p.z/GS)*GS}
   if(gj){const F=T.DataUtils.toHalfFloat,b=gj.b;for(let r=0;r<(act?5:GN)&&gj.j<GN;r++,gj.j++)for(let i=0;i<GN;i++){const x=b.x+(i-(GN-1)/2)*GS,z=b.z+(gj.j-(GN-1)/2)*GS,y=hAt(x,z)+(n1(x*.6,z*.6)-.5)*.25,q=(gj.j*GN+i)*2;let v=grass(x,z,y,ss(.4,.62,f1(x*.045+60,z*.045))*ss(-26,-14,y)*(1-ss(9,16,y)));if(X.bareAt(x,z))v=0;b.d[q]=F(y);b.d[q+1]=F(v*PLACES.bare(x,z))}if(gj.j>=GN){b.t.needsUpdate=true;U.uH.value=b.t;U.uG.value.set(b.x,b.z,(GN-1)*GS,GN);gj=null}}}
+/* ---------- air plants: only the ones near the player are drawn ---------- */
+const AIRN=16;let airM=null;
+function drawAir(x,z){
+  let n=0;
+  for(const[i,b]of api.breath.entries()){
+    if(n>=AIRN||Math.hypot(b.x-x,b.z-z)>210)continue;
+    O.position.set(b.x,b.y,b.z);O.rotation.set(0,i,0);O.scale.setScalar(b.s);O.updateMatrix();
+    airM.setMatrixAt(n++,O.matrix)
+  }
+  airM.count=n;airM.visible=n>0;airM.instanceMatrix.needsUpdate=true
+}
+/* forget squares left far behind, unless some ore there has been cut and is still growing back */
+function forget(x,z){
+  const gone=new Set;
+  for(const[id,c]of cells)if(!c.on&&Math.hypot(c.x-x,c.z-z)>420&&c.ore.every(o=>o.hp==3)){for(const o of c.ore)gone.add(o);cells.delete(id)}
+  if(gone.size)X.ores.L=X.ores.L.filter(o=>!gone.has(o))
+}
 /* ---------- install and update ---------- */
 api.install=ctx=>{X=ctx;X_small=!!ctx.small;hAt=ctx.H;if(ctx.saved)api.load(ctx.saved);const d0=ctx.ores.draw;ctx.ores.draw=()=>{d0();oreDirty=true};
-  api.breath=clears.map((c,i)=>{const a=Math.atan2(c.x,c.z)+(hs(c.i,c.j,50)-.5)*2.4,x=c.x+S(a)*c.r*.95,z=c.z+C(a)*c.r*.95;return{x,z,y:hAt(x,z),s:1.25+hs(c.i,c.j,51)*.5}});const g=geoOf('breath'),m=new T.InstancedMesh(g,matOf('breath'),api.breath.length);api.breath.forEach((b,i)=>{O.position.set(b.x,b.y,b.z);O.rotation.set(0,i,0);O.scale.setScalar(b.s);O.updateMatrix();m.setMatrixAt(i,O.matrix);m.setColorAt(i,tmp.set('#ffffff'))});m.frustumCulled=false;m.castShadow=!X_small;m.receiveShadow=true;ctx.scene.add(m);
+  api.breath=clears.map((c,i)=>{const a=Math.atan2(c.x,c.z)+(hs(c.i,c.j,50)-.5)*2.4,x=c.x+S(a)*c.r*.95,z=c.z+C(a)*c.r*.95;return{x,z,y:hAt(x,z),s:1.25+hs(c.i,c.j,51)*.5}});airM=new T.InstancedMesh(geoOf('breath'),matOf('breath'),AIRN);airM.count=0;
+  const white=new T.Color('#ffffff');for(let i=0;i<AIRN;i++)airM.setColorAt(i,white);
+  airM.frustumCulled=false;airM.castShadow=!X_small;airM.receiveShadow=true;ctx.scene.add(airM);
   const h=new T.Points(ctx.haloGeo(api.breath.map(b=>[b.x,b.y+2.3*b.s,b.z,'#5ff5e6',9])),ctx.mHalo);ctx.scene.add(h);mapUI()};
 api.tidy=()=>{for(const c of cells.values()){c.big.forEach(place);c.small.forEach(place)}oreDirty=true;api.redo=true};
 const near=[];
@@ -110,7 +166,7 @@ api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;
   const BIG=X_small?92:165,SM=o.on?(X_small?34:62):0,a=Math.floor(x/CELL),b=Math.floor(z/CELL),q=Math.ceil(BIG/CELL);near.length=0;let mk=0;const lim=o.fast?999:1;
   for(let i=a-q;i<=a+q;i++)for(let j=b-q;j<=b+q;j++){const X0=(i+.5)*CELL,Z0=(j+.5)*CELL,d=Math.hypot(X0-x,Z0-z),r=Math.hypot(X0,Z0);if(d>BIG||r<98||r>EDGE+30)continue;const id=i+','+j;let c=cells.get(id);if(!c){if(mk>=lim)continue;c=cell(i,j);cells.set(id,c);oreDirty=true}if(!c.on){if(mk>=lim)continue;c.make();mk++}if(d<SM&&!c.fine&&mk<lim){c.grow();mk++}if(d<44)near.push(c);const sv=d<SM+10;for(const L of c.small)L.im.visible=sv}
   for(const c of cells.values()){const d=Math.hypot(c.x-x,c.z-z);if(c.on&&d>BIG+34){drop(c,'big');drop(c,'small');c.on=c.fine=false}else if(c.fine&&d>SM+60){drop(c,'small');c.fine=false}}
-  const mv=Math.hypot(x-(api.ox??1e9),z-(api.oz??1e9))>18;if(oreDirty||mv){api.ox=x;api.oz=z;drawOre(x,z)}
+  const mv=Math.hypot(x-(api.ox??1e9),z-(api.oz??1e9))>18;if(oreDirty||mv){api.ox=x;api.oz=z;drawOre(x,z);drawAir(x,z);if(cells.size>220)forget(x,z)}
   lawn(p);
   // the water takes on the mood of the place
   const r=Math.hypot(x,z),k=ss(112,190,r)*(o.on?1:0);weigh(x,z);let R0=0,G0=0,B0=0;for(let i=0;i<6;i++){R0+=W[i]*R[i].tint[0];G0+=W[i]*R[i].tint[1];B0+=W[i]*R[i].tint[2]}const dk=o.on?mix(1,.2,ss(-22,-66,p.y)):1,tr=mix(1,R0,k)*dk,tg=mix(1,G0,k)*mix(1,dk,.95),tb=mix(1,B0,k)*mix(1,dk,.85);for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value]){c.r*=tr;c.g*=tg;c.b*=tb}if(dk<1){X.U.uGlow.value*=1+(1-dk)*1.3;X.sun.intensity*=mix(1,dk,.85);X.hemi.intensity*=mix(1,dk,.6);X.U.uSun.value*=dk}if(k>0)X.scene.fog.density*=1+k*(W[1]*.7+W[4]*.35);
@@ -119,29 +175,125 @@ api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;
   // air plants
   api.air=false;if(o.on)for(const b of api.breath){const d=Math.hypot(b.x-x,b.z-z);if(d>70)continue;if(Math.random()<dt*7)X.bubble(b.x,b.y+2*b.s,b.z,1,.4);if(d<3.4&&p.y<b.y+7)api.air=true}
   // what have we found
-  let ev=null;if(o.on){const i=Math.floor(x/CELL),j=Math.floor(z/CELL),s0=seen.size;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)seen.add((i+a)+','+(j+b));if(seen.size!=s0)api.dirty=true;const g=r<128?-1:top(W);said-=dt;if(g!=cur&&(g<0||W[g]>.62)&&said<0){const was=cur;cur=g;if(g>=0){said=7;ev={region:R[g]};api.region=R[g].id}else api.region=was==null?null:'home'}}
-  if(api.open)drawMap(p,o.yaw||0);else bake(2);return ev};
+  let ev=null;if(o.on){const i=Math.floor(x/CELL),j=Math.floor(z/CELL),s0=seen.size;for(let a=-2;a<3;a++)for(let b=-2;b<3;b++)if(a*a+b*b<6)seen.add((i+a)+','+(j+b));if(seen.size!=s0)api.dirty=true;const g=r<128?-1:top(W);said-=dt;if(g!=cur&&(g<0||W[g]>.62)&&said<0){const was=cur;cur=g;if(g>=0){said=7;ev={region:R[g]};api.region=R[g].id}else api.region=was==null?null:'home'}}
+  if(api.open)drawMap(p,o.yaw||0);else bake(1);return ev};
 const e3=new T.Vector3;
 api.push=(p,ex=.5)=>{for(const c of near)for(const{o,q,h}of c.rocks){if(o.off)continue;const dx=p.x-o.x,dy=(p.y-o.y)/h,dz=p.z-o.z,d=Math.hypot(dx,dy,dz),g=q+ex;if(d<g){const f=(g-d)/(d||1);p.x+=dx*f;p.z+=dz*f;p.y+=Math.max(0,dy*f*.7)}}};
 /* ---------- the map ---------- */
-const MR=430,MN=172;let mc=null,mrow=0,el=null,cx=null;
-function bake(n){if(!mc){mc=document.createElement('canvas');mc.width=mc.height=MN;mc.x=mc.getContext('2d');mc.im=mc.x.createImageData(MN,MN)}for(let r=0;r<n&&mrow<MN;r++,mrow++)for(let i=0;i<MN;i++){const x=((i+.5)/MN*2-1)*MR,z=((mrow+.5)/MN*2-1)*MR,q=Math.hypot(x,z),h=hAt(x,z),s=(h-hAt(x-4,z-4))*.05;weigh(x,z);k1.setRGB(0,0,0);for(let r=0;r<6;r++){k2.set(R[r].map);k1.r+=k2.r*W[r];k1.g+=k2.g*W[r];k1.b+=k2.b*W[r]}k2.set('#5fbfb4');k1.lerp(k2,1-ss(100,150,q));k1.multiplyScalar(cl(.95+s+h*.007,.3,1.5));k1.convertLinearToSRGB();const o=(mrow*MN+i)*4,d=mc.im.data;d[o]=k1.r*255;d[o+1]=k1.g*255;d[o+2]=k1.b*255;d[o+3]=q<EDGE+14?255:0}if(n&&mrow>=MN&&!mc.done){mc.x.putImageData(mc.im,0,0);mc.done=1}}
-function mapUI(){const st=document.createElement('style');st.textContent='#wmap{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:#03202ce0}#wmap canvas{position:static;width:min(94vw,calc(100dvh - 90px));height:auto;aspect-ratio:1;touch-action:none}#wmapX{position:absolute;right:12px;top:12px;background:#f3faf8;color:#07323e;border-radius:12px;padding:0 18px;font-weight:700}';document.head.append(st);
-  el=document.createElement('div');el.id='wmap';el.hidden=true;el.innerHTML='<canvas aria-label="Map of the sea"></canvas><button id="wmapX">Close</button>';document.body.append(el);cx=el.firstChild.getContext('2d');el.lastChild.onclick=()=>api.toggle(false);
+const MR=EDGE+30,NEAR=330,MC=Math.ceil(MR/CELL);
+let mc=null,mpx=0,el=null,cx=null,VR=NEAR,want=NEAR,fogC=null,fogK='',names=[],namesK='';
+const MCOL=R.map(r=>col(r.map)),MSEA=col('#5fbfb4');
+// the picture of the sea floor is painted a little each frame, for at most ms milliseconds
+function bake(ms){
+  if(mc&&mc.done)return;
+  if(!mc){
+    mc=document.createElement('canvas');mc.n=X_small?220:300;mc.width=mc.height=mc.n;
+    mc.x=mc.getContext('2d');mc.im=mc.x.createImageData(mc.n,mc.n)
+  }
+  const n=mc.n,st=2*MR/n,d=mc.im.data,t0=performance.now();
+  for(;mpx<n*n;mpx++){
+    if(mpx%16==0&&performance.now()-t0>ms)break;
+    const i=mpx%n,x=(i+.5)*st-MR,z=((mpx/n|0)+.5)*st-MR,q=Math.hypot(x,z);
+    if(q>EDGE+14)continue;
+    const h=hAt(x,z),s=i&&mc.h!=null?(h-mc.h)*.2/st:0;
+    mc.h=h;
+    weigh(x,z);
+    k1.setRGB(0,0,0);
+    for(let r=0;r<6;r++){k1.r+=MCOL[r].r*W[r];k1.g+=MCOL[r].g*W[r];k1.b+=MCOL[r].b*W[r]}
+    k1.lerp(MSEA,1-ss(100,150,q)).multiplyScalar(cl(.95+s+h*.007,.3,1.5)).convertLinearToSRGB();
+    const o=mpx*4;
+    d[o]=k1.r*255;d[o+1]=k1.g*255;d[o+2]=k1.b*255;d[o+3]=255
+  }
+  mc.done=mpx>=n*n;
+  if(mc.done||api.open)mc.x.putImageData(mc.im,0,0)
+}
+// one dot for each square not seen yet, stretched over the map so its edges come out soft
+function fogOf(){
+  const key=seen.size+'|'+!!(X.all&&X.all());
+  if(fogC&&fogK==key)return;
+  fogK=key;
+  fogC=fogC||document.createElement('canvas');
+  fogC.width=fogC.height=MC*2;
+  const g=fogC.getContext('2d');
+  g.fillStyle='#0b3646';
+  for(let i=-MC;i<MC;i++)for(let j=-MC;j<MC;j++)if(!shown(i+','+j)&&Math.hypot((i+.5)*CELL,(j+.5)*CELL)>118)g.fillRect(i+MC,j+MC,1,1)
+}
+// a name for each patch of a region you have seen, at the square nearest its middle
+let kinds=null;
+function nameOf(){
+  if(namesK==fogK)return;
+  namesK=fogK;
+  names=[];
+  const N=MC*2,done=new Uint8Array(N*N);
+  if(!kinds){
+    kinds=new Int8Array(N*N).fill(-1);
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+      const x=(i-MC+.5)*CELL,z=(j-MC+.5)*CELL,q=Math.hypot(x,z);
+      if(q>150&&q<EDGE)kinds[i*N+j]=top(weigh(x,z))
+    }
+  }
+  const ok=(i,j)=>kinds[i*N+j]>=0&&!done[i*N+j]&&shown((i-MC)+','+(j-MC));
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+    if(!ok(i,j))continue;
+    const k=kinds[i*N+j],L=[[i,j]];
+    done[i*N+j]=1;
+    for(let q=0;q<L.length;q++)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){
+      const u=L[q][0]+a,v=L[q][1]+b;
+      if(u>=0&&v>=0&&u<N&&v<N&&ok(u,v)&&kinds[u*N+v]==k){done[u*N+v]=1;L.push([u,v])}
+    }
+    if(L.length<4)continue;
+    const mx=L.reduce((s,c)=>s+c[0],0)/L.length,mz=L.reduce((s,c)=>s+c[1],0)/L.length;
+    const m=L.reduce((a,b)=>Math.hypot(a[0]-mx,a[1]-mz)<=Math.hypot(b[0]-mx,b[1]-mz)?a:b);
+    names.push({x:(m[0]-MC+.5)*CELL,z:(m[1]-MC+.5)*CELL,n:L.length,name:R[k].name})
+  }
+  names.sort((a,b)=>b.n-a.n)
+}
+function mapUI(){const st=document.createElement('style');st.textContent='#wmap{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:#03202ce0}#wmap canvas{position:static;width:min(94vw,calc(100dvh - 90px));height:auto;aspect-ratio:1;touch-action:none}#wmapZ{left:12px}#wmapX{right:12px}#wmapX,#wmapZ{position:absolute;top:12px;background:#f3faf8;color:#07323e;border-radius:12px;padding:0 18px;font-weight:700}';document.head.append(st);
+  el=document.createElement('div');el.id='wmap';el.hidden=true;el.innerHTML='<canvas aria-label="Map of the sea"></canvas><button id="wmapZ"></button><button id="wmapX">Close</button>';document.body.append(el);cx=el.firstChild.getContext('2d');el.lastChild.onclick=()=>api.toggle(false);
+  const zb=el.children[1];api.zoom=v=>{want=cl(v,NEAR,MR);zb.textContent=want>NEAR*2?'Around me':'Whole sea'};api.zoom(NEAR);zb.onclick=()=>api.zoom(want>NEAR*2?NEAR:MR);
+  el.addEventListener('wheel',e=>{e.preventDefault();api.zoom(want*Math.exp(e.deltaY*.0015))},{passive:false});
   const b=document.createElement('button');b.className='ico';b.id='bMap';b.setAttribute('aria-label','Open the map');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 6.500l6-2.500 6 2.500 6-2.500v13.500l-6 2.500-6-2.500-6 2.500zM9 4v13.500M15 6.500V20"/></svg>';b.onclick=()=>{api.toggle();b.blur()};const sd=document.getElementById('side');sd&&sd.append(b);
   addEventListener('keydown',e=>{if(e.code=='KeyM'&&!e.repeat&&!document.body.classList.contains('menu'))api.toggle();if(e.code=='Escape'&&api.open)api.toggle(false)})}
 api.toggle=v=>{api.open=v??!api.open;if(typeof SOUND!='undefined')SOUND.play('map');el.hidden=!api.open;if(api.open&&document.pointerLockElement)document.exitPointerLock()};
 const shown=k=>X.all&&X.all()||seen.has(k);
-function drawMap(p,yaw){bake(30);const dpr=Math.min(devicePixelRatio||1,2),w=Math.round(el.firstChild.clientWidth*dpr);if(!w)return;const c=el.firstChild;if(c.width!=w)c.width=c.height=w;const g=cx,f=w/(MR*2),X0=x=>(x+MR)*f;g.clearRect(0,0,w,w);g.save();g.beginPath();g.arc(w/2,w/2,EDGE*f,0,TAU);g.clip();g.fillStyle='#0b3646';g.fillRect(0,0,w,w);
-  if(mc.done){g.imageSmoothingEnabled=true;g.drawImage(mc,0,0,w,w);g.fillStyle='#0b3646';for(let i=-11;i<11;i++)for(let j=-11;j<11;j++)if(!shown(i+','+j)&&Math.hypot((i+.5)*CELL,(j+.5)*CELL)>118)g.fillRect(X0(i*CELL)-.6,X0(j*CELL)-.6,CELL*f+1.2,CELL*f+1.2)}
-  g.restore();g.lineWidth=2.5*dpr;g.strokeStyle='#8fd8d4';g.beginPath();g.arc(w/2,w/2,EDGE*f,0,TAU);g.stroke();g.textAlign='center';const fs=Math.max(12*dpr,w*.021),txt=(s,x,y,c='#fff',b=600)=>{g.font=`${b} ${fs}px Saira,"Segoe UI",sans-serif`;g.lineWidth=fs*.28;g.strokeStyle='#04212ccc';g.lineJoin='round';g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)};
-  for(const r of R){let sx=0,sz=0,n=0;for(let i=-11;i<11;i++)for(let j=-11;j<11;j++){if(!shown(i+','+j))continue;const x=(i+.5)*CELL,z=(j+.5)*CELL,q=Math.hypot(x,z);if(q>150&&q<EDGE&&R[top(weigh(x,z))]==r){sx+=x;sz+=z;n++}}if(n>3)txt(r.name,cl(X0(sx/n),fs*4,w-fs*4),X0(sz/n),'#fff',700)}
-  const tags=[],pin=(x,z,c,s,n)=>{g.fillStyle=c;g.strokeStyle='#04212c';g.lineWidth=1.5*dpr;g.beginPath();g.arc(X0(x),X0(z),s*dpr,0,TAU);g.fill();g.stroke();if(n){
+function drawMap(p,yaw){
+  bake(14);fogOf();nameOf();
+  const dpr=Math.min(devicePixelRatio||1,2),c=el.firstChild,w=Math.round(c.clientWidth*dpr);
+  if(!w)return;
+  if(c.width!=w)c.width=c.height=w;
+  // zooming out slides from the player to the middle of the sea
+  VR=Math.abs(want-VR)<2?want:mix(VR,want,.2);
+  const u=1-cl((VR-NEAR)/(MR-NEAR),0,1),mx=p.x*u,mz=p.z*u,g=cx,f=w/(VR*2),X0=x=>(x-mx+VR)*f,Z0=z=>(z-mz+VR)*f;
+  g.clearRect(0,0,w,w);
+  g.save();
+  g.beginPath();g.arc(w/2,w/2,w/2-2*dpr,0,TAU);g.clip();
+  g.fillStyle='#062733';g.fillRect(0,0,w,w);
+  g.beginPath();g.arc(X0(0),Z0(0),EDGE*f,0,TAU);g.clip();
+  g.fillStyle='#0b3646';g.fillRect(0,0,w,w);
+  g.imageSmoothingEnabled=true;
+  g.drawImage(mc,X0(-MR),Z0(-MR),2*MR*f,2*MR*f);
+  g.drawImage(fogC,X0(-MC*CELL),Z0(-MC*CELL),2*MC*CELL*f,2*MC*CELL*f);
+  g.restore();
+  g.lineWidth=2.5*dpr;g.strokeStyle='#8fd8d4';g.beginPath();g.arc(w/2,w/2,w/2-2*dpr,0,TAU);g.stroke();
+  g.textAlign='center';
+  const fs=Math.max(12*dpr,w*.021);
+  const txt=(s,x,y,c='#fff',b=600)=>{
+    g.font=`${b} ${fs}px Saira,"Segoe UI",sans-serif`;g.lineWidth=fs*.28;g.strokeStyle='#04212ccc';g.lineJoin='round';
+    g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)
+  };
+  const said=[];
+  for(const q of names){
+    const x=cl(X0(q.x),fs*4,w-fs*4),y=Z0(q.z);
+    if(y<fs*3||y>w-fs||Math.hypot(X0(q.x)-w/2,y-w/2)>w*.47||q.n*(CELL*f)**2<fs*fs*20)continue;
+    if(said.some(s=>Math.abs(s[0]-x)<fs*8&&Math.abs(s[1]-y)<fs*1.6))continue;
+    said.push([x,y]);txt(q.name,x,y,'#fff',700)
+  }
+  const tags=[],pin=(x,z,c,s,n)=>{if(X0(x)<0||X0(x)>w||Z0(z)<0||Z0(z)>w)return;g.fillStyle=c;g.strokeStyle='#04212c';g.lineWidth=1.5*dpr;g.beginPath();g.arc(X0(x),Z0(z),s*dpr,0,TAU);g.fill();g.stroke();if(n){
     // try above, below, then further out, so close neighbours don't write over each other
-    const X1=cl(X0(x),fs*4,w-fs*4),Y1=X0(z);g.font=`600 ${fs}px Saira,"Segoe UI",sans-serif`;const hw=g.measureText(n).width/2+fs*.2,up=s*dpr+fs*.45,dn=s*dpr+fs*1.05;
+    const X1=cl(X0(x),fs*4,w-fs*4),Y1=Z0(z);g.font=`600 ${fs}px Saira,"Segoe UI",sans-serif`;const hw=g.measureText(n).width/2+fs*.2,up=s*dpr+fs*.45,dn=s*dpr+fs*1.05;
     const y=[-up,dn,-up-fs*1.1,dn+fs*1.1,-up-fs*2.2,dn+fs*2.2].map(o=>Y1+o).find(y=>!tags.some(t=>Math.abs(t[0]-X1)<t[2]+hw&&Math.abs(t[1]-y)<fs*1.05))??Y1-up;tags.push([X1,y,hw]);txt(n,X1,y)}};
-  for(const m of X.marks())pin(m.x,m.z,m.c||'#f3faf8',m.s||4,m.n);if(X.story())0;for(const b of api.breath)if(shown(Math.floor(b.x/CELL)+','+Math.floor(b.z/CELL)))pin(b.x,b.z,'#5ff5e6',2.6);
-  g.save();g.translate(X0(p.x),X0(p.z));g.rotate(-yaw);g.fillStyle='#ff5a36';g.strokeStyle='#fff';g.lineWidth=2*dpr;const s=9*dpr;g.beginPath();g.moveTo(0,-s);g.lineTo(s*.75,s*.8);g.lineTo(0,s*.35);g.lineTo(-s*.75,s*.8);g.closePath();g.fill();g.stroke();g.restore();txt('N',w/2,fs*1.5,'#bfeeea',700)}
+  for(const m of X.marks())pin(m.x,m.z,m.c||'#f3faf8',m.s||4,m.n);for(const b of api.breath)if(shown(Math.floor(b.x/CELL)+','+Math.floor(b.z/CELL)))pin(b.x,b.z,'#5ff5e6',VR>NEAR*2?1.3:2.6);
+  g.save();g.translate(X0(p.x),Z0(p.z));g.rotate(-yaw);g.fillStyle='#ff5a36';g.strokeStyle='#fff';g.lineWidth=2*dpr;const s=9*dpr;g.beginPath();g.moveTo(0,-s);g.lineTo(s*.75,s*.8);g.lineTo(0,s*.35);g.lineTo(-s*.75,s*.8);g.closePath();g.fill();g.stroke();g.restore();txt('N',w/2,fs*1.5,'#bfeeea',700)}
 api.dump=()=>({seen:[...seen]});api.load=d=>{seen=new Set(d&&d.seen||[]);cur=null};
-api.stats=()=>({chunks:chunks.size,cells:cells.size});
+api.pads=pads;api.CORE=CORE;api.stats=()=>({chunks:chunks.size,cells:cells.size});
 return api})();
