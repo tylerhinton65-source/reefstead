@@ -8,7 +8,7 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 
 ## Run and test
 - No build step. Open `index.html` through any web server, for example `python3 -m http.server`.
-- `node tests/smoke.js shots` plays the PC and phone versions without a graphics card and fails on any error. Run it before every push, and look at the pictures it saves in `shots/`.
+- `node tests/smoke.js shots` plays the PC and phone versions without a graphics card and fails on any error. Run it before every push, and look at the pictures it saves in `shots/`.  Add `pc` or `phone` at the end to run just one; the two can run side by side.
 - GitHub Pages serves the `main` branch, so whatever is on `main` is live.
 
 ## Working at the same time as other agents
@@ -23,7 +23,7 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 | World | `js/places.js js/loot.js js/wilds.js js/surface.js js/creatures.js js/game/reef.js` |
 | Building and survival | `js/rooms.js js/game/base.js js/game/survival.js js/game/city.js js/game/hud.js` |
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js` |
-| Player and controls | `js/arms.js js/game/player.js js/game/controls.js` |
+| Player and controls | `js/arms.js js/game/player.js js/game/controls.js js/game/moves.js` |
 | Sound | `js/sound.js` |
 | Shared: change with care, one agent at a time | `index.html css/style.css js/models.js js/game/core.js js/game/graphics.js js/game/main.js` |
 
@@ -32,6 +32,7 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 - Files in `js/` each make one global (`MODELS ROOMS CREATURES PLACES SURFACE WILDS ARMS PLAYERSUB MORESUBS SOUND LOOT`).
 - Files in `js/game/` used to be one script and share their top-level names, so a name can only be declared once across all of them.
 - `main.js` holds `step(dt)`, which runs everything each frame, plus saving and the day cycle. `window.FATHOM` is the handle for tests and the console.
+- `moves.js` holds the key latch (a tap always lasts one frame), the indoor jump and dev mode. `G.dev` means free building, everything unlocked and air that stays full: respect it in anything new that costs or runs out. It is remembered per device under `reefstead-dev`, not in saves.
 - If a desktop app wrapper sets `window.desktop` (`full()`, `quit()`), the menu shows Full screen and Save and quit.
 - three.js r160 is in `lib/`. Keep it local so the game works offline.
 

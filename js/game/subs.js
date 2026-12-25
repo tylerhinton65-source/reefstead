@@ -28,7 +28,7 @@ function subHit(e,x,y,z,yaw){
   for(const o of fleet)if(o!=e&&Math.hypot(o.s.p.x-x,o.s.p.z-z)<(o.d.body.l+b.l)*.8&&Math.abs(o.s.p.y-y)<o.d.body.h+b.h)return true;
   return false
 }
-const canPay=c=>!G.story||RK.every(k=>G.res[k]>=c[k]),costT=c=>RK.map(k=>`${c[k]} ${k}`).join(', ');
+const canPay=c=>!G.story||G.dev||RK.every(k=>G.res[k]>=c[k]),costT=c=>RK.map(k=>`${c[k]} ${k}`).join(', ');
 const nearDock=()=>D.on&&!D.in&&!D.dry&&!D.sub&&city.b.find(b=>b.t=='dock'&&Math.hypot(b.x-D.p.x,b.z-D.p.z)<TYPES.dock.r+7);
 function launch(i,b){
   const o=fleet.find(e=>e.i==i),d=SUBS[i].d,t={i,d};
@@ -55,7 +55,7 @@ function subYard(b){
       quick(()=>{
         const e=launch(nx.i,b);
         if(!e)return;
-        if(G.story){for(const k of RK)G.res[k]-=nx.cost[k];resHud()}
+        if(G.story&&!G.dev){for(const k of RK)G.res[k]-=nx.cost[k];resHud()}
         bubble(e.s.p.x,e.s.p.y,e.s.p.z,50,e.d.body.l);
         SOUND.found();
         closeCard();
@@ -204,8 +204,9 @@ function pilot(dt){
     let m=0;
     if(dx&&d.walk.ok(foot.x+dx,foot.z)){foot.x+=dx;m=1}
     if(dz&&d.walk.ok(foot.x,foot.z+dz)){foot.z+=dz;m=1}
-    if(m)foot.bob+=Math.hypot(dx,dz)*3.6;
-    cam.position.set(foot.x,d.walk.floor+d.walk.eye+Math.abs(Math.sin(foot.bob))*.028,foot.z).applyMatrix4(e.sub.g.matrixWorld);
+    const up=hopStep(dt,true);
+    if(m&&!up)foot.bob+=Math.hypot(dx,dz)*3.6;
+    cam.position.set(foot.x,d.walk.floor+d.walk.eye+Math.abs(Math.sin(foot.bob))*.028+up,foot.z).applyMatrix4(e.sub.g.matrixWorld);
     sE.set(D.pit-s.pitch,a+PI,0);
     cam.quaternion.copy(e.sub.g.quaternion).multiply(sQ.setFromEuler(sE))
   }

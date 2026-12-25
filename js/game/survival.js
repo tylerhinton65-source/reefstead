@@ -23,17 +23,17 @@ const COST={
 const G={story:false,res:{iron:0,sand:0,copper:0},bag:{iron:0,sand:0,copper:0},air:75,tgt:null,grab:false,pulse:false,cool:0,warn:0,out:0};
 const bagN=()=>RK.reduce((a,k)=>a+G.bag[k],0),airMax=()=>75+LOOT.n.air+5*Math.min(city.b.length-1,15);
 const short=t=>{
-  if(!G.story||!COST[t])return'';
+  if(!G.story||G.dev||!COST[t])return'';
   const L=RK.map((k,i)=>[COST[t][i]-G.res[k],k]).filter(a=>a[0]>0);
   return L.length?'Needs '+L.map(a=>`${a[0]} more ${a[1]}`).join(' and '):''
 };
-const pay=(t,d)=>{if(G.story&&COST[t]){RK.forEach((k,i)=>G.res[k]=Math.max(0,G.res[k]-COST[t][i]*d));resHud()}};
+const pay=(t,d)=>{if(G.story&&COST[t]&&!(G.dev&&d>0)){RK.forEach((k,i)=>G.res[k]=Math.max(0,G.res[k]-COST[t][i]*d));resHud()}};
 const need=t=>G.story&&t=='spire'?20:TYPES[t].need;
 function resHud(){
   $('res').replaceChildren(...RK.map(k=>{
     const d=document.createElement('span'),i=document.createElement('i');
     i.style.background=RCOL[k];
-    d.append(i,`${RN[k]} ${G.res[k]}`);
+    d.append(i,`${RN[k]} ${G.dev?'∞':G.res[k]}`);
     if(G.bag[k]){const e=document.createElement('em');e.textContent=' +'+G.bag[k];d.append(e)}
     return d
   }),...(base.food?[(()=>{const d=document.createElement('span'),i=document.createElement('i');i.style.background='#6bb33a';d.append(i,`Food ${base.food}`);return d})()]:[]));
@@ -186,7 +186,7 @@ function survive(dt){
     }
   }
   else{
-    G.air-=dt*LOOT.n.use;
+    if(G.dev)G.air=mx;else G.air-=dt*LOOT.n.use;
     if(G.air<25&&G.warn<1){G.warn=1;SOUND.warn();say('Air is getting low. A building, an air plant or the surface refills it.')}
     if(G.air<10&&G.warn<2){G.warn=2;SOUND.warn();say('Ten seconds of air left')}
     if(G.air<=0)blackout()
@@ -261,7 +261,7 @@ function inPod(dt){
   V.z=V.gz=b.z;
   V.yaw=V.gy=D.yaw;
   torch.intensity=0;
-  $('aimT').textContent='';
+  $('aimT').textContent=hold||bp||coarse?'':'WASD to swim out';
   $('sDep').textContent=Math.round(62-b.y)+' m';
   if(hold){const a=aimSpot();if(Math.round(a.x)!=hold.x||Math.round(a.z)!=hold.z||a.no!=hold.no)moveHold(a.x,a.z,a.no)}
 }

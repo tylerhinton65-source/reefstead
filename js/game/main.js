@@ -62,7 +62,7 @@ let day=1;
 LOOT.install({
   scene,H,Kit,build,bakeKit,U,gl,bubble,
   small:coarse,
-  story:()=>G.story,
+  story:()=>G.story&&!G.dev,
   has:c=>RK.every(k=>G.res[k]>=(c[k]||0)),
   take:c=>{for(const k of RK)G.res[k]-=c[k]||0;resHud()},
   give:g=>{if(!G.story)return;for(const k of RK)G.res[k]+=g[k]||0;resHud()},
@@ -358,6 +358,7 @@ function step(dt){
     dirtyShadow=true
   }
   if(dirtyShadow){sun.target.position.set(sx,0,sz);sun.position.set(sx+42,110,sz+26);sun.target.updateMatrixWorld();gl.shadowMap.needsUpdate=true;dirtyShadow=false}
+  keysSeen()
 }
 function size(){
   const w=innerWidth,h=innerHeight;
@@ -474,6 +475,8 @@ window.FATHOM={
   clearFleet,
   subView,
   keys,
+  setDev,
+  hop,
   schools,
   scoot,
   crabs,
