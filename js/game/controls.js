@@ -410,44 +410,15 @@ const wipe=s=>{const old=dump();$('menu').hidden=true;cancel();select(null);load
 $('mMode').onclick=()=>{save();$('menu').hidden=true;go(!G.story)};$('mAgain').onclick=()=>wipe(START_STORY);
 $('mNew').onclick=()=>wipe({v:1,b:[['spire',0,0,0,0]],l:[],time:.3,best:0});$('mDemo').onclick=()=>wipe(START);
 
-/* ---------- Tray with thumbnails rendered from the real models ---------- */
-const thumb={};
-function thumbs(){
-  const s=new T.Scene,c=new T.PerspectiveCamera(24,1.26,1,400);
-  s.environment=scene.environment;
-  s.add(new T.HemisphereLight(0xffffff,0x9fc0c0,1.6));
-  const d=new T.DirectionalLight(0xffffff,2.4);
-  d.position.set(4,8,6);
-  s.add(d);
-  gl.setPixelRatio(1);
-  gl.setSize(240,190,false);
-  gl.setClearColor(0,0);
-  gl.setRenderTarget(null);
-  const g0=U.uGlow.value,s0=U.uSun.value;
-  U.uGlow.value=.8;
-  U.uSun.value=0;
-  for(const t in TYPES){
-    const m=model(t),D=TYPES[t],z=Math.max(D.h*.58,D.r*.98);
-    m.traverse(o=>{if(o.isPoints)o.visible=false});
-    m.rotation.y=.5;
-    s.add(m);
-    c.position.set(0,D.h*.5+z*1.7,z*5.300);
-    c.lookAt(0,D.h*.45,0);
-    gl.clear();
-    gl.render(s,c);
-    thumb[t]=gl.domElement.toDataURL();
-    s.remove(m)
-  }
-  U.uGlow.value=g0;
-  U.uSun.value=s0
-}
+/* ---------- Tray (its pictures are made in loading.js) ---------- */
 function drawTray(){
   drawTabs();
   if(tab!='city'&&D.on)return drawParts();
   const t=$('tray'),x=t.scrollLeft;
   t.replaceChildren(...Object.keys(TYPES).filter(k=>solo()?KEEP.includes(k):!TYPES[k].one||k=='spire'&&G.story&&!city.b.some(b=>b.t=='spire')).map(k=>{
     const d={name:TYPES[k].name,need:need(k)},b=document.createElement('button'),i=new Image,s=document.createElement('span');
-    i.src=thumb[k]||'';
+    i.dataset.t=k;
+    if(thumb[k])i.src=thumb[k];
     i.alt='';
     s.textContent=open(k)?d.name:`${d.need} residents`;
     b.append(i,s);

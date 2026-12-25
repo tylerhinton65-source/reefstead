@@ -22,8 +22,12 @@
 #modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:18px;max-width:560px}
 #modes button{background:var(--hull);color:var(--ink);border-radius:14px;padding:16px 18px;text-align:left}#modes button:hover{background:#fff}
 #modes b{display:block;font-size:22px;line-height:1.2}#modes span{font-size:15px;color:var(--soft)}
+#bar{width:min(420px,78vw);height:12px;margin:20px auto 0;border-radius:6px;background:#04303f66;overflow:hidden}#bar i{display:block;height:100%;border-radius:6px;background:#fff;transform:translateX(-100%);transition:transform .7s ease-out}
+#boot #barN{margin-top:9px;font-weight:700;font-variant-numeric:tabular-nums}#boot.ready #bar,#boot.ready #barN{display:none}
+#gone{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;text-align:center;font-size:20px;font-weight:600;color:#fff;background:#07384f}
 </style>
-<div id="boot"><h1>Reefstead</h1><p id="bootmsg">Filling the ocean…</p>
+<div id="boot"><h1>Reefstead</h1><p id="bootmsg">Opening the sea</p>
+  <div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="barN">0%</p>
   <div id="modes" hidden><button id="goStory"><b id="gsT">Survival</b><span>One small pod, a tank of air, and a reef full of iron, sand and copper.</span></button><button id="goSand"><b>Sandbox</b><span>Your city, everything free. Build and swim.</span></button></div></div>
 
 <style>
@@ -69,6 +73,7 @@
   <button id="mAll" class="sandy">Unlock every building</button>
   <button id="mDev">Dev mode: off</button>
   <button id="mSound">Sound: on</button>
+  <button id="mQual">Picture quality: automatic</button>
   <button id="mFull" hidden>Full screen (F11)</button>
   <button id="mUI">Hide buttons for a photo</button>
   <button id="mNew" class="sandy">Start on an empty reef</button>
@@ -87,7 +92,7 @@
 #tray::-webkit-scrollbar{display:none}
 #tray button{flex:none;width:92px;border-radius:10px;padding:0 4px 6px;font-size:13px;line-height:1.15;text-align:center;font-weight:600;background:#dfeeed;display:flex;flex-direction:column;align-items:center}
 #tray button:hover{background:#cfe6e4}#tray .on{background:var(--ink);color:#fff}
-#tray img{width:78px;height:62px;object-fit:contain;display:block}
+#tray img:not([src]){visibility:hidden}#tray img{width:78px;height:62px;object-fit:contain;display:block}
 #tray .lock{color:var(--soft)}#tray .lock img{filter:brightness(.35) saturate(.3);opacity:.45}
 #card{background:var(--hull);border-radius:14px;padding:12px 14px;width:min(440px,100%)}
 #card h2{margin:0;font-size:19px;line-height:1.2}#card p{margin:3px 0 10px;font-size:15px;color:var(--soft)}
@@ -148,6 +153,12 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
   <div id="tray"></div>
 </div>
 
+<script>
+// The loading bar. The first half follows the files below as each one finishes; loading.js does the rest.
+function boot(k,t){const n=Math.round(k*100),$=i=>document.getElementById(i),b=$('bar');b.firstChild.style.transform=`translateX(${n-100}%)`;b.setAttribute('aria-valuenow',n);$('barN').textContent=n+'%';if(t)$('bootmsg').textContent=t}
+{const say={three:'Shaping rooms and buildings',models:'Hiding a wreck and a cave',places:'Filling the wide sea',arms:'Assembling the submarines',core:'Preparing the light',graphics:'Planting the corals',reef:'Placing the landmarks',city:'Setting up your base'};let n=0;
+ document.addEventListener('load',e=>{const s=e.target;if(s.tagName!='SCRIPT')return;n++;boot(Math.min(.5,n/26*.5),say[s.src.split('/').pop().split('.')[0]])},true)}
+</script>
 <script src="lib/three.min.js"></script>
 <script src="js/models.js"></script>
 <script src="js/rooms.js"></script>
@@ -173,6 +184,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/game/subs.js"></script>
 <script src="js/game/moves.js"></script>
 <script src="js/game/controls.js"></script>
+<script src="js/game/loading.js"></script>
 <script src="js/game/main.js"></script>
 </body>
 </html>

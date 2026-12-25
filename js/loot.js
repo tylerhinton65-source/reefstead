@@ -105,8 +105,17 @@ api.update=(dt,t,o)=>{if(!api.ready)return;const p=o.p,fw=o.fw;let best=null,bs=
 api.marks=p=>api.n.scan?items.filter(q=>!q.got).map(q=>[q,Math.hypot(q.x-p.x,q.z-p.z)]).filter(a=>a[1]<api.n.scan&&a[1]>4).sort((a,b)=>a[1]-b[1]).slice(0,3).map(([q,d])=>[q.x,q.z,q.d.t=='print'?'#6fc3ff':q.d.t=='keep'?'#ffb8e0':'#ffd27a',Math.round(d)+' m',0]):[];
 /* ---------- the journal ---------- */
 function toast(a,b){el.toast.firstChild.textContent=a;el.toast.lastChild.textContent=b;el.toast.classList.add('on');toastT=7}
-function shot(id,f){if(shots[id])return shots[id];const{gl,U,scene}=X,s=new T.Scene;s.environment=scene.environment;s.add(new T.HemisphereLight(0xffffff,0xb8b0a0,1.5));const l=new T.DirectionalLight(0xfff4e0,2.4);l.position.set(4,7,6);s.add(l);const g=mesh(id,f);g.traverse(o=>{if(o.isPoints)o.visible=false});g.rotation.y=id=='print'?.3:-.5;s.add(g);g.updateMatrixWorld(true);const b=new T.Box3().setFromObject(g),c=b.getCenter(new T.Vector3),r=b.getSize(new T.Vector3).length()*.5,k=new T.PerspectiveCamera(27,1,.01,50);k.position.set(c.x,c.y+r*1.35,c.z+r*3.7);k.lookAt(c);
-  const old=gl.getSize(new T.Vector2),pr=gl.getPixelRatio(),v=[U.uGlow.value,U.uSun.value,U.uDay.value],rt=gl.getRenderTarget();gl.setRenderTarget(null);gl.setPixelRatio(1);gl.setSize(200,200,false);const cc=gl.getClearColor(new T.Color),ca=gl.getClearAlpha();gl.setClearColor(0,0);U.uGlow.value=.8;U.uSun.value=0;U.uDay.value=1;gl.clear();gl.render(s,k);shots[id]=gl.domElement.toDataURL();[U.uGlow.value,U.uSun.value,U.uDay.value]=v;gl.setClearColor(cc,ca);gl.setPixelRatio(pr);gl.setSize(old.x,old.y,false);gl.setRenderTarget(rt);return shots[id]}
+// journal pictures go through snap() in game/loading.js, which reuses effects that are already prepared
+function shot(id,f){
+  if(shots[id])return shots[id];
+  const g=mesh(id,f);
+  g.rotation.y=id=='print'?.3:-.5;
+  g.updateMatrixWorld(true);
+  const b=new T.Box3().setFromObject(g),c=b.getCenter(new T.Vector3),r=b.getSize(new T.Vector3).length()*.5,k=new T.PerspectiveCamera(27,240/190,.01,50);
+  k.position.set(c.x,c.y+r*1.35,c.z+r*3.7);
+  k.lookAt(c);
+  return shots[id]=snap(g,k,{square:1,ground:0xb8b0a0,hemi:1.5,sun:0xfff4e0,bright:2.4,from:[4,7,6]})
+}
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 function badge(){const n=BP.some(b=>full(b)&&!api.made.has(b.id));el.btn.classList.toggle('new',n)}
 function ui(){const st=mk('style');st.textContent=`#ltoast{position:fixed;left:50%;bottom:128px;transform:translate(-50%,14px);width:min(430px,calc(100vw - 28px));background:#0a3a49f2;color:#eafffb;border-radius:14px;padding:13px 18px 15px;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none;z-index:5}#ltoast.on{opacity:1;transform:translate(-50%,0)}#ltoast b{display:block;font-size:20px;line-height:1.2}#ltoast span{display:block;font-size:16px;margin-top:3px}
