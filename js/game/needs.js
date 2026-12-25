@@ -379,10 +379,10 @@ addEventListener('keydown',e=>{
 /* ---- the next thing to aim for: tools slot in between the building goals ---- */
 function goal(w){
   const g=t=>{
-    const C=COST[t],n=RK.reduce((a,k,i)=>a+Math.min(C[i],G.res[k]+G.bag[k]),0),q=C.reduce((a,b)=>a+b,0),nm=TOOLS[t].n.toLowerCase();
+    const C=COST[t],n=RK.reduce((a,k,i)=>a+Math.min(C[i],G.res[k]+G.bag[k]+ABOARD.cargo(k)),0),q=C.reduce((a,b)=>a+b,0),nm=TOOLS[t].n.toLowerCase();
     if(!short(t))return[`Make a ${nm}: Build, then Tools`,100];
-    if(n>=q)return[`Swim home, then make a ${nm}`,100];
-    return[`For a ${nm}: `+RK.map((k,i)=>C[i]?`${k} ${Math.min(C[i],G.res[k]+G.bag[k])}/${C[i]}`:'').filter(Boolean).join(', '),n/q*100]
+    if(n>=q)return[`Head home, then make a ${nm}`,100];
+    return[`For a ${nm}: `+RK.map((k,i)=>C[i]?`${k} ${Math.min(C[i],G.res[k]+G.bag[k]+ABOARD.cargo(k))}/${C[i]}`:'').filter(Boolean).join(', '),n/q*100]
   };
   for(const k of KINDS)if(S[k]<TUNE.low&&!G.dev){
     return[k=='water'?'You need water. Go to the pod, or a water filter with power.':'You need food. Go to the pod, eat what you grew, or cut sea grapes.',S[k]*100]
