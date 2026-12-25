@@ -211,7 +211,7 @@ function dive(dt){
   fw.set(-Math.sin(D.yaw)*Math.cos(D.pit),Math.sin(D.pit),-Math.cos(D.yaw)*Math.cos(D.pit));
   wish.set(Math.cos(D.yaw)*r,u,-Math.sin(D.yaw)*r).addScaledVector(fw,f);
   if(wish.lengthSq()>1)wish.normalize();
-  wish.multiplyScalar(fast?17:8.5);
+  wish.multiplyScalar((fast?17:8.5)*LOOT.n.swim);
   D.v.lerp(wish,1-Math.exp(-dt*(wish.lengthSq()>.1?3.2:1.8)));
   const p=D.p,n=Math.max(1,Math.ceil(D.v.length()*dt/.22));
   if(blocked(p.x,p.y,p.z))p.y+=dt*7;else for(let i=0;i<n;i++)for(const a of['x','y','z']){const o=p[a];p[a]+=D.v[a]*dt/n;if(blocked(p.x,p.y,p.z)){p[a]=o;D.v[a]=0}}
@@ -245,7 +245,7 @@ function dive(dt){
   scoot.position.set(-D.lx*.35,(narrow?-.4:-.42)+D.ly*.25+Math.sin(t*1.6)*.008,(narrow?-1.05:-1.02)-Math.min(.08,sp*.005));
   scoot.rotation.set(.1-D.ly*.5,-D.lx*.7,-D.lx*.5);
   scoot.userData.pr.rotation.z+=dt*(2+sp*3.5);
-  torch.intensity=mix(torch.intensity,Math.max(1-day*1.6,ss(-8,-20,p.y),0)*22,Math.min(1,dt*2));
+  torch.intensity=mix(torch.intensity,Math.max(1-day*1.6,ss(-8,-20,p.y),0)*22*LOOT.n.lamp,Math.min(1,dt*2));
   if(sp>3&&R()<dt*sp*1.1)bubble(p.x-fw.x*1.1,p.y-.7,p.z-fw.z*1.1,1,.25);
   D.breath-=dt;
   if(D.breath<0){D.breath=4+R()*2;SOUND.breath();bubble(p.x+fw.x*.7,p.y-.15,p.z+fw.z*.7,5,.18)}

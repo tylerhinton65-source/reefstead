@@ -35,7 +35,7 @@ function launch(i,b){
   let at=null;
   for(let r=TYPES.dock.r+d.body.l+2;r<70&&!at;r+=3)for(let j=0;j<12&&!at;j++){
     const a=b.r+j*2.4,x=b.x+Math.sin(a)*r,z=b.z+Math.cos(a)*r,y=H(x,z)+d.near+2.2;
-    if(62-y<d.handling.limit-3&&Math.hypot(x,z)<112&&!subHit(o||t,x,y,z,a+PI/2))at=[x,y,z,a+PI/2]
+    if(62-y<d.handling.limit-3&&Math.hypot(x,z)<WILDS.EDGE-20&&!subHit(o||t,x,y,z,a+PI/2))at=[x,y,z,a+PI/2]
   }
   if(!at){say('There is no room to launch it here');return null}
   if(o){o.s=PLAYERSUB.fresh(...at);o.sub.place(o.s);o.sub.g.updateMatrixWorld(true);return o}
@@ -133,12 +133,14 @@ function subLabel(){
     return D.sm=='out'?'':e.d.walk?'Stand up':'Swim out'
   }
   if(D.in||D.dry||hold||bp||sel)return'';
+  if(LOOT.label())return LOOT.label();
   const n=nearSub();
   return n?'Climb in':nearDock()&&!D.card?'Sub yard':''
 }
 function subAct(){
   const a=subLabel(),e=D.sub;
   if(!a)return false;
+  if(!e&&LOOT.label()==a)return LOOT.open();
   if(a=='Sub yard'){subYard(nearDock());return true}
   if(a=='Climb in'){const n=nearSub();quick(()=>enterSub(n,!!n.d.walk));return true}
   quick(()=>{
@@ -190,6 +192,7 @@ function pilot(dt){
         }
   const top=SURFACE.level(s.p.x,s.p.z,t)-b.h*.25;
   if(s.p.y>top){s.p.y=mix(s.p.y,top,Math.min(1,dt*3));s.v.y=Math.min(s.v.y,.2)}
+  WILDS.push(s.p,b.l*.5);
   const ed=Math.hypot(s.p.x,s.p.z);
   if(ed>WILDS.EDGE-6){const k=(ed-WILDS.EDGE+6)*dt*1.6/ed;s.p.x-=s.p.x*k;s.p.z-=s.p.z*k;s.v.multiplyScalar(.985)}
   if((s.deep||0)>.7&&deepT<t){deepT=t+14;SOUND.tone(88,.1,.2,1.6,{to:61,wet:1});say(`This is as deep as the ${d.name} goes. It floats back up by itself.`)}
