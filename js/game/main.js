@@ -12,7 +12,7 @@ const dump=()=>({
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   wl:WILDS.dump(),
-  subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw].map(v=>+v.toFixed(2))),
+  subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
   ...(G.story?{story:1,res:{...G.res},bag:{...G.bag},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told}:{})
 });
 function save(){try{if(menuUp)return;localStorage.setItem(G.story?SKEY:KEY,JSON.stringify(dump()))}catch(e){}}
@@ -313,6 +313,7 @@ function step(dt){
   }
   {const q=D.on&&!ride&&!D.in&&!menuUp,e=PLACES.tick(q?D.p:{x:cam.position.x,y:1e4,z:cam.position.z},t);if(e)placeCard(e)}
   LOOT.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry&&!D.sub&&!menuUp,p:D.p,fw});
+  ABOARD.step(dt);
   fleetStep(dt,t);
   SURFACE.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry,time:city.time,day});
   hudDraw(dt,t);
@@ -474,6 +475,8 @@ window.FATHOM={
   act,
   look3,
   fleet,
+  ABOARD,
+  PACE,
   SUBS,
   launch,
   enterSub,

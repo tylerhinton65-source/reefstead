@@ -1,11 +1,11 @@
 /* ---------- Your submarines: built at a sub dock, parked wherever you leave them ---------- */
-const SUBS=[['tadpole',{iron:6,sand:4,copper:3},'Small, quick and open to the water, so you still use your own air. Goes to 68 m.'],['minnow',{iron:14,sand:8,copper:9},'A dry cabin with its own air. Goes to 88 m, deep enough for the wreck and the cave.'],['manatee',{iron:30,sand:18,copper:20},'A home that moves, with rooms to walk around and a pool to swim out of. Goes to 130 m.']].map(([k,cost,txt],i)=>({k,cost,txt,i,d:MORESUBS.all[i]}));
+const SUBS=[['tadpole',{iron:6,sand:4,copper:3},'Small, quick and open to the water, with 150 seconds of spare air and a small crate. Goes to 68 m.'],['minnow',{iron:14,sand:8,copper:9},'A dry cabin that refills your air, and a hold for 36 ore. The fastest one. Goes to 88 m, deep enough for the wreck and the cave.'],['manatee',{iron:30,sand:18,copper:20},'A home that moves, with rooms to walk around a bunk, a hold for 120 ore and a pool to swim out of. Goes to 130 m.']].map(([k,cost,txt],i)=>({k,cost,txt,i,d:MORESUBS.all[i]}));
 const fleet=[],made=[];let lampOn=null,lampK=0,deepT=0,subF=0;
 const cabL=coarse?[]:[0,1,2].map(()=>{const p=new T.PointLight(0xffffff,0,3,1.6);p.userData.i=0;scene.add(p);return p}),headL=coarse?null:new T.SpotLight(0xfff0cf,0,70,.5,.75,1);
 if(headL)scene.add(headL,headL.target);
 const dryS=()=>D.sub&&!D.sub.d.wet&&D.sm!='out',inS=()=>D.sub&&!D.sub.d.wet;
 const mI=new T.Matrix4,q1=new T.Vector3,q2=new T.Vector3,sE=new T.Euler(0,0,0,'YXZ'),sQ=new T.Quaternion,wrapA=a=>((a+PI)%(2*PI)+2*PI)%(2*PI)-PI;
-function addSub(i,x,y,z,yaw){
+function addSub(i,x,y,z,yaw,...kit){
   const S=SUBS[i];
   let m=made[i];
   if(!m){
@@ -18,6 +18,7 @@ function addSub(i,x,y,z,yaw){
   const e={i,k:S.k,d:S.d,sub:m,s:PLAYERSUB.fresh(x,y,z,yaw),st:{batt:.93,air:.98,lights:false,speed:0,thr:0,turn:0,rise:0,ground:H,marks:[]}};
   m.place(e.s);
   m.g.updateMatrixWorld(true);
+  ABOARD.load(e,kit);
   fleet.push(e);
   return e
 }
@@ -131,7 +132,7 @@ function nearSub(){
 function subLabel(){
   const e=D.sub;
   if(e){
-    if(D.sm=='walk'){const n=e.d.walk.near(foot.x,foot.z);return n=='helm'?'Take the helm':n=='pool'?'Swim out':''}
+    if(D.sm=='walk'){const n=e.d.walk.near(foot.x,foot.z);return n=='helm'?'Take the helm':n=='pool'?'Swim out':n=='bunk'&&G.story?'Sleep':''}
     return D.sm=='out'?'':e.d.walk?'Stand up':'Swim out'
   }
   if(D.in||D.dry||hold||bp||sel)return'';
@@ -144,6 +145,7 @@ function subAct(){
   if(!a)return false;
   if(!e&&LOOT.label()==a)return LOOT.open();
   if(a=='Sub yard'){subYard(nearDock());return true}
+  if(a=='Sleep'){ABOARD.sleep();return true}
   if(a=='Climb in'){const n=nearSub();quick(()=>enterSub(n,!!n.d.walk));return true}
   quick(()=>{
     if(a=='Stand up'){subFoot(...e.d.walk.spawn,PI);size();diveUI()}else if(a=='Take the helm'){D.sm='seat';D.yaw=e.s.yaw-PI;D.pit=0;size();diveUI()}else swimOut(e)
@@ -177,8 +179,8 @@ function pilot(dt){
   const y0=s.yaw,p0=s.pitch;
   q1.copy(s.p);
   const bad0=subHit(e,s.p.x,s.p.y,s.p.z,s.yaw),aimed=!wk&&go>0&&Math.abs(lr)<.25;
-  PLAYERSUB.drive(s,wk?{go:0,turn:0,rise:0}:{go,turn:aimed?0:-lr,rise:up,fast,aim:aimed?[D.yaw+PI,D.pit]:null},dt,d.handling);
-  if(bad0){s.p.y+=dt*2.4}else if(subHit(e,s.p.x,s.p.y,s.p.z,s.yaw)){const hit=s.v.length();s.p.copy(q1);s.yaw=y0;s.wy*=-.3;s.v.multiplyScalar(-.22);s.thr*=.4;if(hit>1.6)SOUND.tone(70,.12,.005,.3,{to:42,wet:.5})}
+  PLAYERSUB.drive(s,wk?{go:0,turn:0,rise:0}:ABOARD.drive(e,{go,turn:aimed?0:-lr,rise:up,fast,aim:aimed?[D.yaw+PI,D.pit]:null}),dt,d.handling);
+  if(bad0){s.p.y+=dt*2.4}else if(subHit(e,s.p.x,s.p.y,s.p.z,s.yaw)){const hit=s.v.length();s.p.copy(q1);s.yaw=y0;s.wy*=-.3;s.v.multiplyScalar(-.22);s.thr*=.4;ABOARD.bump(e,hit);if(hit>1.6)SOUND.tone(70,.12,.005,.3,{to:42,wet:.5})}
   let lift=0;
   for(const[a,w]of[[0,0],[b.l*.92,0],[-b.l*.92,0],[0,b.w],[0,-b.w],[b.l*1.55,0]]){
     const x=s.p.x+Math.sin(s.yaw)*a+Math.cos(s.yaw)*w,z=s.p.z+Math.cos(s.yaw)*a-Math.sin(s.yaw)*w;
@@ -248,7 +250,6 @@ function pilot(dt){
   if(++subF%(coarse?4:2)==0)dirtyShadow=true;
   $('sDep').textContent=Math.max(1,Math.round(62-s.p.y))+' m';
   subHint();
-  if(G.story&&d.wet)for(const k of RK);
 }
 function subPose(e,t){
   const w=e.i==2?.35:e.i?1:1.9,s=e.s;
@@ -285,7 +286,7 @@ function fleetStep(dt,t){
       x:s.p.x,
       y:s.p.y,
       z:s.p.z,
-      batt:.93-.02*Math.sin(t*.01),
+      ...ABOARD.state(e),
       lights:me&&e.st.lights
     });
     if(me&&subF%60==1)
