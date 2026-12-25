@@ -29,6 +29,17 @@ Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, grow 
 - Saves from before power (no `pw` in the save) give each old room, station and dock its own supply, `q.old`, so old bases stay lit.
 - `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
 
+## Hunger, thirst and tools (`js/game/needs.js`)
+Survival only. Tyler: "it can kill you but i want it to be very forgiving". Every number is in `TUNE` at the top of the file.
+- A full stomach lasts 30 minutes, a full drink 20. Neither drops in the first 15 minutes, in the pod, or in a room with power.
+- Warnings at a quarter left, at empty (you swim slower for 5 minutes) and for the last 2 minutes. Then you wake in the pod with everything you had.
+- The pod fills both bars to half, free, forever. A water filter with power fills water. Food comes from grow beds and wild sea grapes, and counts double from a kitchen with power. Plants only, never fish.
+- Q (or the button in the dive pack) eats and drinks what you need. Leaving home well fed gives 25 more seconds of air.
+- The multitool comes with the pod and cuts ore from the start. It sits on the scooter's nose and shows its parts (`PART`). The blade (cuts sea grapes) and claw (one more piece per lump) are made in the build list under Tools, with the water flask (two drinks) and lunch tin (three meals). The cutter head and lamp head are blueprints in `loot.js`.
+- How designs unlock (Tyler agreed, Dec 25 2026): simple things from the start, better gear from blueprint pieces found exploring, the best from the story. No scanning.
+- `NEEDS.has('blade')` says if you have a part; dev mode counts as having all. `NEEDS.podDrink()`, `podEat()` and `bench()` are for the fittings inside the pod.
+- Saved as `nd`; saves without it start with both bars full.
+
 ## The hidden city
 `SOLO=true` in `js/game/survival.js` hides the sandbox town and every city building except `KEEP` (station, dock, turbine, solar raft). Set it to `false` to bring the whole city back. City buildings in old saves stay where they are. Rooms now make the air tank bigger, as city buildings did.
 

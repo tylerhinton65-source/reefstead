@@ -213,7 +213,7 @@ function dive(dt){
   fw.set(-Math.sin(D.yaw)*Math.cos(D.pit),Math.sin(D.pit),-Math.cos(D.yaw)*Math.cos(D.pit));
   wish.set(Math.cos(D.yaw)*r,u,-Math.sin(D.yaw)*r).addScaledVector(fw,f);
   if(wish.lengthSq()>1)wish.normalize();
-  wish.multiplyScalar(swimPace()[fast?1:0]*LOOT.n.swim);
+  wish.multiplyScalar(swimPace()[fast?1:0]*LOOT.n.swim*NEEDS.slow());
   D.v.lerp(wish,1-Math.exp(-dt*(wish.lengthSq()>.1?3.2:1.8)));
   const p=D.p,n=Math.max(1,Math.ceil(D.v.length()*dt/.22));
   if(blocked(p.x,p.y,p.z)){p.y+=dt*7;p.x+=D.v.x*dt;p.z+=D.v.z*dt}else for(let i=0;i<n;i++)for(const a of['x','y','z']){const o=p[a];p[a]+=D.v[a]*dt/n;if(blocked(p.x,p.y,p.z)){p[a]=o;D.v[a]=0}}

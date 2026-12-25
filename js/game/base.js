@@ -32,6 +32,7 @@ Object.assign(COST,{
 });
 const TABS={
   city:['City'],
+  tools:['Tools','multi','blade','claw','flask','tin'],
   rooms:['Rooms','found','hall','roomS','roomM','roomL','hatch','pano','win','solid','stairs','ladder'],
   power:['Power','turbine','solar','battery'],
   farm:['Farm','bedgrow','plot','filter'],
@@ -277,7 +278,7 @@ const quick=f=>{
   $('fade').style.opacity=1;
   setTimeout(()=>{f();$('fade').style.opacity=0;setTimeout(()=>$('fade').style.transition='',300)},170)
 };
-const snack=()=>{if(G.story&&base.food>0&&!G.snack){base.food--;G.snack=25;G.air=airMax();resHud();say('You packed a snack: 25 more seconds of air')}};
+const snack=()=>{if(NEEDS.well()&&!G.snack){G.snack=25;G.air=airMax();say('Well fed: 25 more seconds of air')}};
 function hatchGo(q){
   const y=q.m.y0+q.m.l*LV,hx=q.i*CE,hz=q.k*CE,out=!D.dry,s=q.m.t=='hall'?.3:1.35,o=q.m.t=='hall'?3.3:4.1;
   if(!out){const X=hx+DX[q.d]*o,Z=hz+DZ[q.d]*o;let Y=Math.max(y+1.5,H(X,Z)+1.1);if(blocked(X,Y,Z))return say('Something is blocking this hatch')}
@@ -357,6 +358,7 @@ function verb(q){
   if(!q)return'';
   if(q.it){
     const t=q.it,d=ITEMS[t.t];
+    if(NEEDS.verb(t))return NEEDS.verb(t);
     if(d.grow)return!t.crop?'Plant':stage(t)==3?'Harvest':'';
     if(t.t=='ladder')return D.dry?(cellAt(D.p.x,D.p.y-.6,D.p.z)?.l>t.l?'Climb down':'Climb up'):'';
     return D.dry?d.act||'':''
@@ -369,6 +371,7 @@ function act(){
   if(!q||!verb(q))return false;
   if(q.wall){hatchGo(q);return true}
   const t=q.it,d=ITEMS[t.t];
+  if(NEEDS.act(t))return true;
   if(d.grow){if(!t.crop)itemCard(t);else harvest(t)}
   else if(t.t=='ladder'){
     const c=cellAt(D.p.x,D.p.y-.6,D.p.z),X=t.i*CE,Z=t.k*CE,dn=c.l>t.l;
@@ -410,7 +413,7 @@ function itemCard(q){
     }
   }
   else
-    p=q.t=='battery'?POWER.itemText(q):q.t=='filter'?'Waters every grow bed and farm plot nearby.':q.link?'Joins this room to the one above.':verb({it:q})=='Sleep'?'Sleep until morning. Plants keep growing.':'';
+    p=q.t=='battery'?POWER.itemText(q):q.t=='filter'?'Clean water to drink, and for every grow bed and farm plot nearby.':q.link?'Joins this room to the one above.':verb({it:q})=='Sleep'?'Sleep until morning. Plants keep growing.':'';
   if(verb({it:q})&&!d.grow)A.push([verb({it:q}),()=>{closeCard();D.look={it:q};act()},'go']);
   if(!q.link)A.push(['Move',()=>beginPart(q.t,q)]);
   A.push(['Remove',()=>{dropItem(q);refund(q.t);closeCard();save();say(d.n+' removed',()=>{pay(q.t,1);addItem(q);save()});lock()},'bad'],['Close',()=>{closeCard();lock()}]);
@@ -807,7 +810,7 @@ function drawTabs(){
   e.hidden=!D.on;
   if(!D.on&&tab!='city')tab='city';
   if(D.on&&tab=='city'&&solo())tab='rooms';
-  e.replaceChildren(...Object.keys(TABS).filter(k=>solo()?k!='city':k!='travel'&&k!='power').map(k=>{
+  e.replaceChildren(...Object.keys(TABS).filter(k=>solo()?k!='city':!['travel','power','tools'].includes(k)).map(k=>{
     const b=document.createElement('button');
     b.textContent=TABS[k][0];
     b.className=k==tab?'on':'';
@@ -824,7 +827,8 @@ function drawParts(){
     i.alt='';
     s.textContent=PN(k);
     b.append(i,s);
-    if(G.story){
+    if(NEEDS.has(k)){const c=document.createElement('div');c.className='cost';c.textContent='Made';b.append(c)}
+    else if(G.story){
       const c=document.createElement('div');
       c.className='cost';
       RK.forEach((q,j)=>{
@@ -840,7 +844,7 @@ function drawParts(){
     }
     b.className=bp&&bp.t==k||hold&&hold.t==k?'on':'';
     b.setAttribute('aria-label',PN(k)+(G.story?', costs '+RK.map((q,j)=>COST[k][j]+' '+q).join(', '):''));
-    b.onclick=()=>bp&&bp.t==k?(cancel(),lock()):TYPES[k]?hold&&hold.t==k?cancel():D.dry?say('Swim outside to build this'):begin(k):beginPart(k);
+    b.onclick=()=>bp&&bp.t==k?(cancel(),lock()):TYPES[k]?hold&&hold.t==k?cancel():D.dry?say('Swim outside to build this'):begin(k):NEEDS.tool(k)?NEEDS.make(k):beginPart(k);
     return b
   }));
   t.scrollLeft=x

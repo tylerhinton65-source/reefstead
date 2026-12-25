@@ -12,18 +12,11 @@ function inPodOf(b,p){
 }
 
 /* things to use: where they are, what they say, what they do */
-const podBench=()=>{
-  if(typeof NEEDS!='undefined'&&NEEDS.bench)return NEEDS.bench();
-  D.menu=true;
-  unlock();
-  diveUI();
-  say(coarse?'Pick something, then aim through the window.':'Pick something, then aim through the window. Click the view to look around again.')
-};
 const podUse=[
   {at:POD.spots.bed,n:'Sleep',f:()=>sleepNow()},
-  {at:POD.spots.bench,n:'Use the workbench',f:podBench},
-  {at:POD.spots.sink,n:'Drink',if:()=>typeof NEEDS!='undefined'&&NEEDS.podDrink,f:()=>NEEDS.podDrink()},
-  {at:POD.spots.food,n:'Eat',if:()=>typeof NEEDS!='undefined'&&NEEDS.podEat,f:()=>NEEDS.podEat()},
+  {at:POD.spots.bench,n:'Use the workbench',f:()=>NEEDS.bench()},
+  {at:POD.spots.sink,n:'Drink',f:()=>NEEDS.podDrink()},
+  {at:POD.spots.food,n:'Eat',f:()=>NEEDS.podEat()},
   {at:POD.spots.hatch,n:'Open the hatch',f:()=>hatchOut()}
 ];
 function podAct(){
@@ -35,7 +28,6 @@ function podAct(){
 function podAim(b){
   let best=null,most=.86;
   for(const q of podUse){
-    if(q.if&&!q.if())continue;
     podOf(b,...q.at,va).sub(D.p);
     const d=va.length(),k=va.dot(fw)/d;
     if(d<2.6&&k>most){most=k;best=q}
@@ -154,7 +146,7 @@ function podOut(swum){
   if(lastPtr!='touch')lock();
   if(!G.told){
     G.told=1;
-    say(coarse?'Left thumb swims, right thumb looks. Hold Grab near ore.':'WASD to swim, Space and C for up and down. Hold the mouse button on ore to cut it loose.')
+    say(coarse?'Left thumb swims, right thumb looks. Hold Grab near ore.':'WASD to swim, Space and C for up and down. Hold the mouse button on ore and your multitool cuts it loose.')
   }
 }
 function inPod(dt){
@@ -187,4 +179,14 @@ function podStep(dt){
   const w=POD.want,o=POD.open;
   POD.open=w>o?Math.min(w,o+dt*2.2):Math.max(w,o-dt*1.7);
   if(o>0&&!POD.open)SOUND.place()
+  // while you are home your multitool hangs between the workbench and the hatch
+  const b=podB();
+  if(!b)return;
+  if(!b.tool){
+    b.tool=NEEDS.model();
+    b.tool.rotation.set(PI/2,2.79+PI,0,'YXZ');
+    b.tool.position.set(Math.sin(2.79)*2.66,3.4,Math.cos(2.79)*2.66);
+    b.g.add(b.tool)
+  }
+  b.tool.visible=!!D.in&&!!G.story
 }
