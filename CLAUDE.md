@@ -2,7 +2,7 @@
 
 A cozy 3D game: Subnautica meets an underwater city builder. You start in a small pod, gather iron, sand and copper, build rooms and a city, and explore in three submarines. Made by Tyler, who doesn't write code: explain things in plain words. It was called Fathom City; the city inside the game still is.
 
-**Newest direction (Tyler, Dec 24 2026):** "This is going to be more of a solo survival builder." No townspeople with requests. New work should reward the player directly: gear, supplies, places and a base of your own. How far the city side (residents, unlocks by population) should shrink is not decided: ask Tyler before removing any of it.
+**Newest direction (Tyler, Dec 24 2026):** "This is going to be more of a solo survival builder." No townspeople with requests. New work should reward the player directly: gear, supplies, places and a base of your own. The city side is hidden, not deleted (Tyler, Dec 25 2026): `SOLO` in `js/game/survival.js` is the switch. Monorails stay buildable in survival, and bases run on electricity (`docs/systems.md`, Power).
 
 **Always:** nothing is ever lost, little to balance, rich detail in plants, places and vehicles. Not many domes; monorails and subs instead. PC first, maybe Steam later, and it must keep working on a phone.
 
@@ -21,7 +21,7 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 | Area | Files |
 |---|---|
 | World | `js/places.js js/wilds.js js/surface.js js/creatures.js js/game/reef.js` |
-| Building and survival | `js/rooms.js js/game/base.js js/game/survival.js js/game/city.js js/game/hud.js` |
+| Building and survival | `js/rooms.js js/power.js js/game/base.js js/game/power.js js/game/survival.js js/game/city.js js/game/hud.js` |
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js` |
 | Player and controls | `js/arms.js js/game/player.js js/game/controls.js js/game/moves.js` |
 | Sound | `js/sound.js` |
@@ -29,7 +29,7 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 
 ## How the code fits together
 - Plain scripts, loaded in the order listed in `index.html`. The order matters: a file can use what earlier files define while it loads, and anything at all once the game is running.
-- Files in `js/` each make one global (`MODELS ROOMS CREATURES PLACES SURFACE WILDS ARMS PLAYERSUB MORESUBS SOUND`).
+- Files in `js/` each make one global (`MODELS ROOMS CREATURES PLACES POWERKIT SURFACE WILDS ARMS PLAYERSUB MORESUBS SOUND`).
 - Files in `js/game/` used to be one script and share their top-level names, so a name can only be declared once across all of them.
 - `main.js` holds `step(dt)`, which runs everything each frame, plus saving and the day cycle. `window.FATHOM` is the handle for tests and the console.
 - `moves.js` holds the key latch (a tap always lasts one frame), the indoor jump and dev mode. `G.dev` means free building, everything unlocked and air that stays full: respect it in anything new that costs or runs out. It is remembered per device under `reefstead-dev`, not in saves.

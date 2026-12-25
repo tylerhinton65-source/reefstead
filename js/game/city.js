@@ -159,6 +159,7 @@ function dropL(l){
 const va=new T.Vector3,vb=new T.Vector3,vc=new T.Vector3;
 function moveTrain(l,dt){
   const L=5.150,nc=l.cars.length,e=Math.min(nc*L/2+.4,l.len*.49),end=l.d>0?l.len-e-l.s:l.s-e;
+  if(l.wait>0&&!POWER.on(l.a))return; // no power: wait at the platform
   if(l.wait>0){l.wait-=dt;if(l.wait<=0)l.d*=-1}else{const want=clamp(end*.8+.5,.5,13);l.v+=clamp(want-l.v,-14*dt,5*dt);l.s+=l.d*l.v*dt;if(end<.15){l.v=0;l.wait=4}}
   l.s=clamp(l.s,e,l.len-e);
   l.cars.forEach((c,i)=>{
@@ -343,8 +344,9 @@ let net=null;
 function wireUp(){
   netDirty=false;
   if(net){scene.remove(net);net.children.forEach(m=>m.geometry.dispose());net=null}
-  if(city.b.length<2)return;
-  const k=new Kit,seen=[city.b[0]],rest=city.b.slice(1),lam=[];
+  const L=solo()?city.b.filter(b=>!KEEP.includes(b.t)):city.b; // power.js lays its own cables
+  if(L.length<2)return;
+  const k=new Kit,seen=[L[0]],rest=L.slice(1),lam=[];
   while(rest.length){
     let bd=1e9,bi=0,to=null;
     rest.forEach((b,i)=>seen.forEach(a=>{const d=Math.hypot(a.x-b.x,a.z-b.z);if(d<bd){bd=d;bi=i;to=a}}));

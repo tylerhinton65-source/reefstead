@@ -12,6 +12,22 @@ Built in that order at a sub dock. Depth is the only limit: too deep and the sub
 - `d.walk` says where you can stand in the Manatee. The power and hull readouts are not connected to anything yet.
 - Ideas: refill air inside, save at the bunk, craft at the workbench, wear the suits on the rack.
 
+## Power (`js/power.js` models, `js/game/power.js` rules)
+Survival only. Things within 36 of each other share power through seafloor cables that appear by themselves, and monorail tracks carry power any distance.
+| Makes | Power |
+|---|---|
+| Current turbine | 8 to 16, steady, depending on the current at that spot |
+| Solar raft | up to 14 by day, 0 at night |
+| Battery | stores spare power, about one night for a small base |
+
+Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, grow bed, kitchen, desk and fish tank 1 each, station 6, sub dock 4. Change them in `USE` and `makes`.
+- Too little power never breaks anything: rooms go dark and only fill half a tank of air, trains wait at the platform, the dock can't build subs, plants grow at a third of the speed.
+- Saves from before power (no `pw` in the save) give each old room, station and dock its own supply, `q.old`, so old bases stay lit.
+- `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
+
+## The hidden city
+`SOLO=true` in `js/game/survival.js` hides the sandbox town and every city building except `KEEP` (station, dock, turbine, solar raft). Set it to `false` to bring the whole city back. City buildings in old saves stay where they are. Rooms now make the air tank bigger, as city buildings did.
+
 ## Places (`places.js`)
 Six landmarks and 14 notes: Wreck of the Marigold, Lantern Cave, The Listening Ring, Painted Arch, Outpost 7, Old Grandfather. `PLACES.species` has 13 swaying plants and animals to use anywhere. No loot there yet.
 

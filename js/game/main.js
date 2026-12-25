@@ -8,6 +8,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
+  ...(G.story?{pw:POWER.dump()}:{}),
   pl:PLACES.dump(),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw].map(v=>+v.toFixed(2))),
@@ -35,6 +36,7 @@ function load(s){
   city.time=s.time??.3;
   const B=s.b.map(a=>TYPES[a[0]]?addB(...a,false):null);
   s.l.forEach(([i,j])=>B[i]&&B[j]&&addL(B[i],B[j]));
+  POWER.load(s.pw,B);
   tidyDecor();
   ores.draw();
   lastOpen='';
@@ -191,6 +193,7 @@ function step(dt){
   lawn.visible=shells.visible=ferns.visible=D.on||!!ride;
   meadow.visible=lawn.visible||!coarse;
   baseStep(dt,t);
+  POWER.step(dt,t);
   if(D.on||ride)U.uC.value.copy(cam.position);else U.uC.value.set(V.x,900,V.z);
   if(hold)for(const[m,f]of hold.g.userData.an)f(m,t);
   if(netDirty)wireUp();
@@ -408,6 +411,7 @@ const hot=window.claude&&window.claude.hot;hot&&hot.snapshot&&hot.snapshot(()=>m
 hot&&hot.ready?hot.ready(start):start(hot&&hot.data);
 // Small handle for testing and tinkering from the console.
 window.FATHOM={
+  POWER,
   city,
   V,
   TYPES,
