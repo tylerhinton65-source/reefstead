@@ -139,6 +139,7 @@ function diveIn(){
     if(D.dry)D.feet=D.p.y-EYE;
     if(D.in||!D.p.lengthSq())return podIn();
     diveUI();
+    if(lastPtr=='mouse')lock();
     return
   }
   if(ride)stopRide();
@@ -157,6 +158,7 @@ function diveIn(){
   cam.near=.1;
   size();
   diveUI();
+  if(lastPtr=='mouse')lock();
   $('goal').hidden=false;
   say(coarse?'Left thumb swims, right thumb looks. For one thumb, tap Swim and just steer.':'Click to look around. WASD to swim, Space and C for up and down, Shift to go fast.')
 }
@@ -268,6 +270,7 @@ function dive(dt){
     if(!hold&&!sel&&!bp)for(let i=1;i<30&&!b;i+=.45)b=solidAt(p.x+fw.x*i,p.y+fw.y*i,p.z+fw.z*i);
     if(!verb(D.look)||hold||G.tgt)
       $('aimT').textContent=bp?bp.bad||(coarse?'':'Click to place, R to turn'):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, R to turn')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):b?(b.t=='pod'&&D.nearPod&&!coarse?'E to climb in':TYPES[b.t].name):'';
-    if(D.subL&&!coarse)$('aimT').textContent='E: '+D.subL
+    if(D.subL&&!coarse)$('aimT').textContent='E: '+D.subL;
+    if(!coarse&&!locked()&&!hold&&!bp&&!sel&&!D.card&&!D.menu)$('aimT').textContent='Click to look around'
   }
 }
