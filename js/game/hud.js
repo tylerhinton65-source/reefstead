@@ -21,13 +21,13 @@ function hudDraw(dt,t){
   hudT-=dt;
   if(hudT>0)return;
   hudT=.045;
-  const p=D.p,inn=D.in||D.dry||inS()||SURFACE.air;
+  const p=D.p,inn=D.in||D.dry||inS()||SURFACE.air||ABOARD.airing();
   if(G.story){
-    const mx=airMax()+(G.snack||0),[d]=homeOf(p),nd=inn?0:(d/(8.5*LOOT.n.swim)*1.15+(d>1?2:0))*LOOT.n.use,a=Math.max(0,G.air),lo=!inn&&!G.dev&&(a<nd+6||a<20),bad=!inn&&!G.dev&&(a<nd||a<10);
+    const mx=airMax()+(G.snack||0),[d]=homeOf(p),nd=inn?0:(d/(swimPace()[0]*LOOT.n.swim)*1.15+(d>1?2:0))*LOOT.n.use,a=Math.max(0,G.air),lo=!inn&&!G.dev&&(a<nd+6||a<20),bad=!inn&&!G.dev&&(a<nd||a<10);
     airS=mix(airS,a/mx,.25);
     $('pAir').textContent=Math.ceil(a);
     $('pack').className=bad?'bad':lo?'low':'';
-    const nt=inn?(SURFACE.air&&!D.sub?'Fresh air':'Breathing cabin air'):d<1?'Refilling':bad?'Head for air now':lo?'Time to turn back':`Air is ${Math.ceil(nd)} s away`;
+    const nt=inn?(SURFACE.air&&!D.sub?'Fresh air':ABOARD.airing()?'Breathing spare air':'Breathing cabin air'):d<1?'Refilling':bad?'Head for air now':lo?'Time to turn back':`Air is ${Math.ceil(nd)} s away`;
     if($('pNote').textContent!=nt)$('pNote').textContent=nt;
     const[w,h]=sizeC($('tankC'),tx),x=tx,m=w*.13,T0=h*.13,B0=h-3,rr=(w-m*2)/2,
       body=()=>{

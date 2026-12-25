@@ -212,7 +212,7 @@ function dive(dt){
   fw.set(-Math.sin(D.yaw)*Math.cos(D.pit),Math.sin(D.pit),-Math.cos(D.yaw)*Math.cos(D.pit));
   wish.set(Math.cos(D.yaw)*r,u,-Math.sin(D.yaw)*r).addScaledVector(fw,f);
   if(wish.lengthSq()>1)wish.normalize();
-  wish.multiplyScalar((fast?17:8.5)*LOOT.n.swim);
+  wish.multiplyScalar(swimPace()[fast?1:0]*LOOT.n.swim);
   D.v.lerp(wish,1-Math.exp(-dt*(wish.lengthSq()>.1?3.2:1.8)));
   const p=D.p,n=Math.max(1,Math.ceil(D.v.length()*dt/.22));
   if(blocked(p.x,p.y,p.z)){p.y+=dt*7;p.x+=D.v.x*dt;p.z+=D.v.z*dt}else for(let i=0;i<n;i++)for(const a of['x','y','z']){const o=p[a];p[a]+=D.v[a]*dt/n;if(blocked(p.x,p.y,p.z)){p[a]=o;D.v[a]=0}}
@@ -229,7 +229,7 @@ function dive(dt){
   const g=H(p.x,p.z)+.9;
   if(p.y<g){p.y=g;D.v.y=Math.max(0,D.v.y)}
   hullPush(p,D.v,dt);
-  SURFACE.float(p,D.v,dt,U.uT.value,wish.y/8.5);
+  SURFACE.float(p,D.v,dt,U.uT.value,wish.y/swimPace()[0]);
   const t=U.uT.value,sp=D.v.length();
   cam.position.copy(p);
   cam.position.y+=Math.sin(t*1.1)*.05;
