@@ -18,20 +18,11 @@ function keyDown(e){
   if(e.ctrlKey&&D.on&&/^Key[WASDEFR]$/.test(e.code))e.preventDefault();
   keys[e.code]=1;
   letGo.delete(e.code);
-  if(!e.repeat){tapped.add(e.code);podKey(e)}
+  if(!e.repeat)tapped.add(e.code)
 }
 function keyUp(e){if(tapped.has(e.code))letGo.add(e.code);else keys[e.code]=0}
 function keysSeen(){for(const c of letGo)keys[c]=0;letGo.clear();tapped.clear()}
 function keysOff(){for(const k in keys)keys[k]=0;letGo.clear();tapped.clear()}
-
-// The pod is one seat with nowhere to walk, so the first movement key swims out.
-const MOVE=/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Space)$/;
-function podKey(e){
-  if(menuUp||ride||!D.in||!MOVE.test(e.code)||e.ctrlKey||e.altKey||e.metaKey||!$('menu').hidden)return;
-  if(hold||bp)return say('Place it first, or press Esc to put it away');
-  if(!coarse)lastPtr='mouse';
-  podOut()
-}
 
 // A small hop. Returns how far off the floor you are.
 let hopY=0,hopV=0,hopAsk=false;
