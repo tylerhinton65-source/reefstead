@@ -22,7 +22,7 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 
 | Area | Files |
 |---|---|
-| World | `js/places.js js/wilds.js js/surface.js js/creatures.js js/game/reef.js` |
+| World | `js/places.js js/loot.js js/wilds.js js/surface.js js/creatures.js js/game/reef.js` |
 | Building and survival | `js/rooms.js js/power.js js/game/base.js js/game/power.js js/game/survival.js js/game/city.js js/game/hud.js` |
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js` |
 | Player and controls | `js/arms.js js/game/player.js js/game/controls.js js/game/moves.js` |
@@ -34,7 +34,7 @@ In `js/game/`, write one statement per line and keep lines under about 150 chara
 
 ## How the code fits together
 - Plain scripts, loaded in the order listed in `index.html`. The order matters: a file can use what earlier files define while it loads, and anything at all once the game is running.
-- Files in `js/` each make one global (`MODELS ROOMS CREATURES PLACES POWERKIT SURFACE WILDS ARMS PLAYERSUB MORESUBS SOUND`).
+- Files in `js/` each make one global (`MODELS ROOMS CREATURES PLACES POWERKIT SURFACE WILDS ARMS PLAYERSUB MORESUBS SOUND LOOT`).
 - Files in `js/game/` used to be one script and share their top-level names, so a name can only be declared once across all of them.
 - `main.js` holds `step(dt)`, which runs everything each frame, plus saving and the day cycle. `window.FATHOM` is the handle for tests and the console.
 - `moves.js` holds the key latch (a tap always lasts one frame), the indoor jump and dev mode. `G.dev` means free building, everything unlocked, the whole map showing and air that stays full: respect it in anything new that costs or runs out. It is remembered per device under `reefstead-dev`, not in saves.

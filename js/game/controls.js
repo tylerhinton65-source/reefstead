@@ -208,6 +208,7 @@ function say(t,undo){
 }
 function tap(x,y,click){
   if(D.sub)return;
+  if(D.on&&!D.in&&!D.dry&&!hold&&!bp&&!G.tgt&&LOOT.label()){LOOT.open();return}
   if(bp){if(lastPtr=='mouse')placePart();return}
   if(D.on&&!hold&&!G.tgt&&!D.in){
     const q=D.look;
@@ -368,7 +369,7 @@ $('bIn').onclick=()=>zoom(.75);$('bOut').onclick=()=>zoom(1.33);$('bTurn').oncli
 $('bNight').onclick=()=>{jump=city.time>.22&&city.time<.72?.86:.3};let jump=null;
 $('menuBtn').onclick=()=>{
   $('menu').hidden=!$('menu').hidden;
-  $('help').textContent=D.on?(coarse?'Left thumb swims, right thumb looks. Tap Swim to keep moving and steer with one thumb. Tap Build, pick something, aim, then tap Place. In a room, tap a wall or a piece of furniture to change it.':'Click the water to look around. At a sub dock, press E to build a submarine. WASD to swim, Space and C for up and down, Shift to go fast. Indoors, Space jumps. B frees the mouse to pick a building, E uses what you aim at, a click opens its options, V goes back to the city view.'):matchMedia('(pointer:coarse)').matches?'Drag to move, pinch to zoom, twist two fingers to turn. Tap a building for options, or tap a train or sub to ride it. The mask button dives in.':'Drag or WASD to move, right-drag or Q and E to turn, scroll to zoom. R rotates a building. Click a train or sub to ride it. V dives in.'
+  $('help').textContent=D.on?(coarse?'Left thumb swims, right thumb looks. Tap Swim to keep moving and steer with one thumb. Tap Build, pick something, aim, then tap Place. In a room, tap a wall or a piece of furniture to change it.':'Click the water to look around. At a sub dock, press E to build a submarine. WASD to swim, Space and C for up and down, Shift to go fast. Indoors, Space jumps. B frees the mouse to pick a building, E uses what you aim at, J opens your journal, a click opens its options, V goes back to the city view.'):matchMedia('(pointer:coarse)').matches?'Drag to move, pinch to zoom, twist two fingers to turn. Tap a building for options, or tap a train or sub to ride it. The mask button dives in.':'Drag or WASD to move, right-drag or Q and E to turn, scroll to zoom. R rotates a building. Click a train or sub to ride it. V dives in.'
 };
 const showUI=v=>{for(const i of['top','side','dock'])$(i).style.visibility=v?'':'hidden'};
 const sndT=()=>$('mSound').textContent='Sound: '+(SOUND.on?'on':'off');

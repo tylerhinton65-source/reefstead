@@ -29,7 +29,10 @@ Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, grow 
 `SOLO=true` in `js/game/survival.js` hides the sandbox town and every city building except `KEEP` (station, dock, turbine, solar raft). Set it to `false` to bring the whole city back. City buildings in old saves stay where they are. Rooms now make the air tank bigger, as city buildings did.
 
 ## Places (`places.js`)
-Six landmarks and 14 notes: Wreck of the Marigold, Lantern Cave, The Listening Ring, Painted Arch, Outpost 7, Old Grandfather. `PLACES.species` has 13 swaying plants and animals to use anywhere. No loot there yet.
+Six landmarks and 14 notes: Wreck of the Marigold, Lantern Cave, The Listening Ring, Painted Arch, Outpost 7, Old Grandfather. `PLACES.species` has 13 swaying plants and animals to use anywhere. Crates, blueprints and keepsakes lie around them, see `loot.js`.
+
+## Finds, blueprints and the journal (`loot.js`)
+30 crates, 17 blueprint pieces and 10 keepsakes, at the six old places (`IN`, spots in the place's own space) and out in the six regions (`OUT`, level spots picked the same way every time). Crates give iron, sand and copper straight to the stores. A blueprint (`BP`) needs all its pieces, then materials; making it changes the plain numbers in `LOOT.n` (`air swim bag use lamp cut scan`), which survival, player and hud read. New gear can add a line to `BP` and read its number, or change `LOOT.n` itself. The journal is J or the book button. Saved as `lt`; old saves simply start with nothing found.
 
 ## The wide sea (`wilds.js`)
 The map reaches 402 from the middle; inside 96 is the home reef. Regions: Long Sands, The Tall Kelp, Turtle Meadows, Ember Ridge (iron, hot vents), The Quiet Deep (copper), Table Reefs. 31 flat clearings for building, ore everywhere, air plants by each clearing, and a map (M). Ground and plants are made in squares near the player. Tuning: `R`, `POOL`, `ORES`.

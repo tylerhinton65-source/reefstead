@@ -99,7 +99,11 @@ function snap(g,c,o={}){
     I.data[q+3]=A
   }
   x.putImageData(I,0,0);
-  return snapC.toDataURL()
+  if(!o.square)return snapC.toDataURL();
+  const m=document.createElement('canvas');
+  m.width=m.height=Q;
+  m.getContext('2d').drawImage(snapC,(Q-W)/2,0);
+  return m.toDataURL()
 }
 
 const thumb={};
