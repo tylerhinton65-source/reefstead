@@ -74,8 +74,10 @@ const SAVES=(()=>{
     const L=list();
     $('gsT').textContent=newest(true)?'Continue survival':'Survival';
     $('goSand').firstChild.textContent=newest(false)?'Continue sandbox':'Sandbox';
-    $('bootRow').hidden=!L.length;
-    $('bSaved').textContent=`Saved games (${L.length})`
+    // the list stays reachable with no saves, so a backup can be opened on a new computer
+    $('bootRow').hidden=false;
+    $('bNew').hidden=!L.length;
+    $('bSaved').textContent=L.length?`Saved games (${L.length})`:'Open a backup'
   }
   function menu(f){
     begun=f;
