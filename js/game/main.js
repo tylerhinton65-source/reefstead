@@ -101,7 +101,13 @@ WILDS.install({
   taken:(x,z,r)=>LOOT.near(x,z,r)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<4+r),
   bareAt:(x,z)=>city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r),
   all:()=>G.dev,
-  marks:()=>[...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),...PLACES.sites.filter(b=>b.seen||G.dev).map(b=>({x:b.x,z:b.z,s:5,c:'#ffd15c',n:TYPES[b.t].name}))]
+  marks:()=>[...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
+    ...PLACES.sites.filter(b=>b.seen||G.dev||charted()).map(b=>({
+      x:b.x,z:b.z,s:5,
+      c:b.seen||G.dev?'#ffd15c':'#d9c89a',
+      n:b.seen||G.dev?TYPES[b.t].name:'?'
+    }))
+  ]
 });
 SURFACE.install({
   scene,
@@ -150,6 +156,8 @@ function light(dt){
 }
 let sx=1e9,sz=1e9;
 let plT;
+// the neighbours left a chart at Outpost 7: finding it puts a ? on the map for every far landmark
+const charted=()=>PLACES.sites.some(b=>b.t=='outpost'&&b.seen);
 function placeCard(e){
   const el=$('place'),d=e.place?TYPES[e.place.t]:e.region||0,q=e.find;
   el.className=q?'find':'';
@@ -159,6 +167,7 @@ function placeCard(e){
   clearTimeout(plT);
   plT=setTimeout(()=>el.classList.remove('on'),q?9500:4200);
   SOUND.play(q?'note':'place');
+  if(e.place&&e.place.t=='outpost'&&!menuUp)say('The neighbors left a sea chart. New places are marked ? on your map');
   if(q&&!menuUp){const n=PLACES.items;say(`${n.filter(a=>a.got).length} of ${n.length} notes found`)}
   save()
 }
