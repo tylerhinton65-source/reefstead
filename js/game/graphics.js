@@ -31,7 +31,17 @@ float polyp(vec3 o){vec3 p=o*13.;p.xz+=.5*mod(floor(p.y),2.);return 1.-smoothste
 float maze(vec3 o){float n=v3(o*2.2)*3.+v3(o*5.);return abs(sin(n*5.5));}
 bool kd(float k){return abs(vMk.y-k)<.4;}
 vec2 flat2(){vec3 a=abs(vNo);return a.y>.62?vO.xz:(a.x>a.z?vO.zy:vO.xy);}
+// the ground (27) turns from sand to cliff as it gets steep; loose rock (28) is all cliff. Set once in surf, used again in relief
+float gRk,gWp;
+float sandy(vec2 p){float n=vn(p*.16)*6.+vn(p*.5)*1.6;return .05*sin(p.x*1.1+p.y*2.3+n)+.016*sin(p.x*3.1+p.y*5.7+n*2.)+.012*vn(p*7.);}
+float crack(vec3 w){return abs(v3(w*vec3(.5,.17,.5)+vec3(gWp*.35,0.,gWp*.2))-.5);}
+float edge(float n){return 1.-abs(n*2.-1.);}
+// x: big crags, y: small ones. Stretched sideways, so they read as layers
+vec2 crag(vec3 w){float a=edge(v3(w*vec3(.3,.85,.3)+gWp));return vec2(a*a,edge(v3(w*vec3(.95,2.3,.95)+a*.5)));}
+float cliff(vec3 w){vec2 g=crag(w);float L=w.y*.42+gWp,f=fract(L);
+  return .6*g.x+.24*g.y+.045*v3(w*vec3(4.2,6.,4.2))+.3*h1(vec2(floor(L),3.))*smoothstep(0.,.3,f)*smoothstep(1.,.45,f)*smoothstep(.95,.7,vUp);}
 float relief(vec3 w,vec3 o){
+  if(kd(27.)||kd(28.))return(gRk>.01?gRk*cliff(w):0.)+(gRk<.99?(1.-gRk)*sandy(w.xz):0.);
   if(kd(7.)){vec2 p=w.xz;float n=vn(p*.16)*6.+vn(p*.5)*1.6;return .05*sin(p.x*1.1+p.y*2.3+n)+.016*sin(p.x*3.1+p.y*5.7+n*2.)+.012*vn(p*7.)+.005*vn(p*26.);}
   if(kd(8.)){return .3*v3(o*1.4)+.12*v3(o*4.)+.035*v3(o*13.)-.05*smoothstep(.55,.62,v3(o*2.6+9.));}
   if(kd(9.))return .045*maze(o);if(kd(10.))return .017*polyp(o)+.03*v3(o*4.);if(kd(13.))return .05*v3(o*9.)+.03*v3(o*23.);if(kd(14.))return .012*v3(o*22.);
@@ -47,7 +57,21 @@ void surf(inout vec3 c){
     float gr=vn(vec2(p.x*2.2,p.y*.35)+vMk.z)*vn(p*.7+3.);c=mix(c,c*vec3(.72,.8,.7),smoothstep(.25,.7,gr)*.55);c=mix(c,vec3(.2,.3,.16),smoothstep(3.,-.5,vO.y)*vn(p*1.7)*.75);}
   if(kd(4.)){float b=step(.5,fract((vO.x+vO.y+vO.z)*.9));c=mix(vec3(.03,.035,.04),vec3(1.,.55,.02),b);}
   if(kd(7.)){vec2 p=vW.xz;float n=vn(p*.16)*6.+vn(p*.5)*1.6,r=sin(p.x*1.1+p.y*2.3+n);float fd=1.-smoothstep(.12,.7,max(fwidth(p.x),fwidth(p.y)));c*=1.+(.11*r-.05*sin(p.x*3.1+p.y*5.7+n*2.))*fd*smoothstep(.75,.95,vUp);c*=.93+.14*vn(p*.09+4.)+(h1(floor(p*9.))-.5)*.12*fd;}
-  if(kd(8.)&&vMk.x>.003&&vMk.x<.005){float a=v3(vW*vec3(.16,.42,.16)),b=v3(vW*vec3(.9,1.6,.9)+7.),e=v3(vW*4.3);c*=.5+.55*a+.38*b+.2*e;c*=.93+.11*sin(vW.y*1.7+a*7.);c=mix(c,c*vec3(.62,.8,.6),smoothstep(.55,.9,b)*smoothstep(.2,.8,vUp)*.6);}
+  if(kd(27.)||kd(28.)){bool gd=kd(27.);float em=gd?vU.x:0.,dp=gd?vU.y:0.,pw=max(fwidth(vW.y),max(fwidth(vW.x),fwidth(vW.z)));
+    gRk=gd?smoothstep(.87,.76,vUp+(vn(vW.xz*.8)-.5)*.14-em*.09):1.;gWp=(v3(vW*vec3(.09,.05,.09))-.5)*3.4;
+    if(gRk<.99){vec2 p=vW.xz;float n=vn(p*.16)*6.+vn(p*.5)*1.6,r=sin(p.x*1.1+p.y*2.3+n),fd=1.-smoothstep(.12,.7,pw);
+      c*=mix(1.+(.11*r-.05*sin(p.x*3.1+p.y*5.7+n*2.))*fd*smoothstep(.75,.95,vUp),1.,gRk);c*=mix(.93+.14*vn(p*.09+4.)+(h1(floor(p*9.))-.5)*.12*fd,1.,gRk);}
+    if(gRk>.01){vec3 b=c;float f=vW.y*.42+gWp,id=h1(vec2(floor(f),3.)),i2=h1(vec2(floor(f)+1.,3.)),sd=smoothstep(.95,.7,vUp),fd=1.-smoothstep(.3,1.6,pw),big=v3(vW*vec3(.17,.24,.17)+5.);
+      vec2 g=crag(vW);float hi=g.x*.62+g.y*.38;
+      b*=.66+.6*big;b*=mix(1.,.8+.4*mix(id,i2,smoothstep(.8,1.,fract(f))),sd);
+      b*=mix(1.,.42+1.15*hi,fd);
+      b=mix(b,c*1.2,fd*(1.-dp)*(1.-em)*smoothstep(.55,.85,vUp)*smoothstep(.55,.25,hi)*.6);
+      float live=smoothstep(-34.,-8.,vW.y)*(1.-em)*(1.-dp);
+      b=mix(b,b*vec3(.62,.95,.5)+vec3(.0,.015,.0),smoothstep(.45,.75,big*.7+g.y*.3)*smoothstep(.3,.9,vUp)*live*.8);
+      b=mix(b,vec3(.34,.15,.23)*(.5+.9*hi),smoothstep(.6,.78,v3(vW*.45+31.)+g.y*.08)*live*.45);
+      c=mix(c,b,gRk);}
+  }
+  else if(kd(8.)&&vMk.x>.003&&vMk.x<.005){float a=v3(vW*vec3(.16,.42,.16)),b=v3(vW*vec3(.9,1.6,.9)+7.),e=v3(vW*4.3);c*=.5+.55*a+.38*b+.2*e;c*=.93+.11*sin(vW.y*1.7+a*7.);c=mix(c,c*vec3(.62,.8,.6),smoothstep(.55,.9,b)*smoothstep(.2,.8,vUp)*.6);}
   else if(kd(8.)){vec2 p=vW.xz+vW.y*.7;float a=vn(p*1.3),b=vn(p*4.7+8.);c*=.7+.6*b*a+.15;c=mix(c,vec3(.42,.2,.36),smoothstep(.55,.8,vn(p*.8+19.))*.55*smoothstep(-.1,.7,vUp));c=mix(c,vec3(.25,.4,.16),smoothstep(.5,.85,a)*.6*smoothstep(.2,.9,vUp));}
   if(kd(6.)){float hue=vNo.y,pt=vNo.z,tp=vU.y;c*=mix(vec3(.62,.95,.86),vec3(1.32,1.06,.56),smoothstep(.15,.9,pt*.65+hue*.4));c*=.72+.42*h1(vec2(floor(hue*91.),3.));
     c=mix(c,vec3(.36,.24,.09)*(.6+tp),smoothstep(.72,1.,tp)*smoothstep(.62,.8,hue)*.75);c*=1.+.3*(1.-smoothstep(.03,.13,abs(vU.x-.5)))*tp;float sp=vn(vec2(vU.x*9.+hue*40.,tp*34.));c=mix(c,vec3(.62,.6,.42),smoothstep(.72,.86,sp)*.4*smoothstep(.25,.6,tp));c*=1.+.42*smoothstep(.45,.9,vNo.x)*tp;}
@@ -113,7 +137,7 @@ function wet(m,o={}){
     s.fragmentShader=(o.sway||o.carpet?'uniform mat4 uSubM;uniform vec3 uSubR;\n':'')+FSH+s.fragmentShader.replace('#include <color_fragment>',(o.sway||o.carpet?'{vec3 q=(uSubM*vec4(vW,1.)).xyz/uSubR;if(abs(q.z)<1.&&dot(q.xy,q.xy)<1.)discard;}\n':'')+(o.fade?'float cd=distance(vW,cameraPosition);if(cd<uFade.y&&h1(floor(gl_FragCoord.xy*.5))>smoothstep(uFade.x,uFade.y,cd))discard;\n':'')+'#include <color_fragment>\n surf(diffuseColor.rgb);')
      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=kd(1.)?.34:kd(2.)?.38:kd(3.)?.08:kd(0.)?.5:kd(15.)?.46:kd(16.)?.4:kd(17.)?.95:kd(18.)?.75:kd(19.)?.42:kd(20.)?1.:kd(21.)?.2+.16*v3(vO*4.):kd(22.)?.36:kd(23.)?.55:kd(24.)?.4:kd(25.)?.7:kd(13.)?.36:kd(14.)?.22:kd(11.)?.32:kd(10.)||kd(9.)?.6:kd(7.)?.86:.95;')
      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-      if(vMk.y>6.5&&vMk.y<26.5){vec3 wx=dFdx(vW),wy=dFdy(vW),ox=dFdx(vO),oy=dFdy(vO);float fz=1.-smoothstep(.04,.45,length(wx)+length(wy));if(fz>.01){float b0=relief(vW,vO),bx=relief(vW+wx,vO+ox)-b0,by=relief(vW+wy,vO+oy)-b0;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}`)
+      if(vMk.y>6.5&&vMk.y<28.5){vec3 wx=dFdx(vW),wy=dFdy(vW),ox=dFdx(vO),oy=dFdy(vO);float fz=1.-smoothstep(.04,.45,length(wx)+length(wy));if(fz>.01){float b0=relief(vW,vO),bx=relief(vW+wx,vO+ox)-b0,by=relief(vW+wy,vO+oy)-b0;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}`)
      .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n metalnessFactor=kd(2.)?.78:kd(21.)?.12:kd(13.)?.45:kd(1.)?.05:0.;')
      .replace('#include <opaque_fragment>',`
       float dep=mix(.42,1.,smoothstep(-42.,2.,vW.y));outgoingLight*=dep;
@@ -127,7 +151,10 @@ function wet(m,o={}){
         else if(kd(9.)||kd(10.)||kd(12.))outgoingLight+=diffuseColor.rgb*(.1+.5*rm*rm)*mix(.35,1.,uDay);
         else if(kd(11.))outgoingLight+=(.5+.5*cos(6.283*(rm*1.2+vec3(0.,.33,.67))))*rm*rm*.35*mix(.25,1.,uDay);
         else if(kd(14.)){float g=h3(floor(vO*34.));outgoingLight+=vec3(1.,.97,.88)*step(.965,g)*(.25+uSun*2.)*(1.-smoothstep(.01,.05,fwidth(vO.x)+fwidth(vO.y)));}
-        else if(kd(7.)){vec2 gq=vW.xz*46.;float g=h1(floor(gq));outgoingLight+=vec3(1.,.95,.8)*step(.9965,g)*smoothstep(.34,.06,length(fract(gq)-.5))*uSun*2.6*(1.-smoothstep(.004,.02,fwidth(vW.x)));}}
+        else if(kd(27.)&&gRk>.3&&vU.x+vU.y>.3){float n=1.-smoothstep(.1,.6,fwidth(vW.x)+fwidth(vW.y));
+          float hot=smoothstep(.03,.002,crack(vW))*smoothstep(.35,.7,v3(vW*.9))*smoothstep(.5,.72,v3(vW*.13+3.))*smoothstep(.45,.8,vU.x)*(.7+.3*sin(uT*.9+vW.x*.4));outgoingLight+=vec3(2.6,.62,.12)*hot*gRk*uGlow;
+          if(vU.y>.3&&n>.01){vec3 q=vW*3.1,i=floor(q);float s=h3(i);if(s>.93)outgoingLight+=mix(vec3(.1,1.,.85),vec3(.45,.4,1.),fract(s*171.))*smoothstep(.3,.05,length(fract(q)-.5))*smoothstep(.45,.7,v3(vW*.2+9.))*vU.y*n*uGlow*1.5*(.6+.4*sin(uT*1.3+s*400.));}}
+        else if(kd(7.)||kd(27.)){vec2 gq=vW.xz*46.;float g=h1(floor(gq));outgoingLight+=vec3(1.,.95,.8)*step(.9965,g)*smoothstep(.34,.06,length(fract(gq)-.5))*uSun*2.6*(1.-smoothstep(.004,.02,fwidth(vW.x)));}}
       if(any(isnan(outgoingLight))||any(isinf(outgoingLight)))outgoingLight=diffuseColor.rgb*.3;
       #include <opaque_fragment>`);
   };

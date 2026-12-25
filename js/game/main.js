@@ -90,6 +90,8 @@ WILDS.install({
   mHalo,
   haloGeo,
   RCOL,
+  weld,
+  level:()=>level,
   ores,
   bubble,
   schools,
@@ -219,8 +221,9 @@ function step(dt){
     d.im.visible=!n&&q<d.see*SEE;
     if(d.hi)d.hi.visible=!!n
   }
-  lawn.visible=shells.visible=ferns.visible=D.on||!!ride;
-  meadow.visible=lawn.visible||!coarse;
+  const low=D.on||!!ride;
+  lawn.visible=shells.visible=ferns.visible=low;
+  meadow.visible=low||!coarse;
   baseStep(dt,t);
   POWER.step(dt,t);
   podStep(dt);
@@ -260,8 +263,8 @@ function step(dt){
     s.im.instanceMatrix.needsUpdate=true
   });
   minnows.forEach((L,q)=>{
-    L.im.visible=lawn.visible;
-    if(!lawn.visible)return;
+    L.im.visible=low;
+    if(!low)return;
     const B=34;
     L.f.forEach((f,j)=>{
       const w=t*f[3]*.35+f[4],bx=f[0]+Math.sin(w)*4+Math.sin(w*2.3+f[4])*1.2,bz=f[1]+Math.cos(w*.83)*4,wr=(b,c)=>(((b-c+B/2)%B)+B)%B-B/2,rx=wr(bx,cam.position.x),rz=wr(bz,cam.position.z),e=Math.hypot(rx,rz);
@@ -310,6 +313,7 @@ function step(dt){
     const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp});
     if(e&&e.region)placeCard(e)
   }
+  carpetStep();
   {
     const dw=id=>{const b=PLACES.sites.find(b=>b.t==id);return b?Math.hypot(b.x-cam.position.x,(b.y+(id=="ring"?10:3)-cam.position.y),b.z-cam.position.z):1e9},bu=SURFACE.buoy.position;
     SOUND.update(dt,{
