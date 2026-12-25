@@ -182,7 +182,7 @@ const SAVES=(()=>{
     relock=relock||locked();
     $('menuBtn').onclick();
     unlock();
-    for(const k in keys)keys[k]=0;
+    keysOff();
     G.grab=false;
     since=performance.now()
   }

@@ -202,7 +202,7 @@ function say(t,undo){
   clearTimeout(msgT);
   msgT=setTimeout(()=>$('msg').hidden=true,undo?7000:3200)
 }
-function tap(x,y){
+function tap(x,y,click){
   if(D.sub)return;
   if(bp){if(lastPtr=='mouse')placePart();return}
   if(D.on&&!hold&&!G.tgt&&!D.in){
@@ -215,7 +215,7 @@ function tap(x,y){
   }
   if(D.on&&!hold&&G.tgt){G.pulse=true;return}
   if(D.in&&!hold)return;
-  if(D.on&&!hold&&D.nearPod&&solidAt(D.p.x+fw.x*4,D.p.y+fw.y*4,D.p.z+fw.z*4)?.t=='pod')return podIn();
+  if(D.on&&!hold&&!click&&D.nearPod&&solidAt(D.p.x+fw.x*4,D.p.y+fw.y*4,D.p.z+fw.z*4)?.t=='pod')return podIn();
   if(hold&&D.on){if(lastPtr=='mouse')place();return}
   if(hold){const g=ground(x,y);if(g)moveHold(g.x,g.z);if(lastPtr=='mouse')place();return}
   aim(x,y);
@@ -243,6 +243,7 @@ function tap(x,y){
 
 /* ---------- Mouse, touch, keys ---------- */
 const cv=$('view'),pt=new Map;let lastPtr='touch',down=null,grab=false,two=null;const keys={};
+addEventListener('pointerdown',e=>{lastPtr=e.pointerType},true); // buttons count too, so leaving the pod can take the mouse
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 const joyAt=(x,y,dx,dy)=>{const j=$('joy');j.hidden=false;j.style.left=x+'px';j.style.top=y+'px';j.firstChild.style.transform=`translate(${dx}px,${dy}px)`};
 const locked=()=>document.pointerLockElement==cv;
@@ -285,7 +286,7 @@ function diveUp(e){
   if(p.joy){D.jx=D.jy=0;$('joy').hidden=true}
   if(e.type!='pointerup'||p.moved||performance.now()-p.t>450)return;
   if(p.b==2)return hold||bp?cancel():select(null);
-  if(e.pointerType=='mouse'){if(p.was||hold||bp)tap(innerWidth/2,innerHeight/2)}else tap(p.x,p.y)
+  if(e.pointerType=='mouse'){if(p.was||hold||bp)tap(innerWidth/2,innerHeight/2,true)}else tap(p.x,p.y)
 }
 addEventListener('keydown',e=>{
   if(menuUp||e.target.closest&&e.target.closest('#menu'))return;
@@ -336,7 +337,7 @@ const up=e=>{
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();if(!D.on)zoom(Math.exp(clamp(e.deltaY,-120,120)*.0014))},{passive:false});
 addEventListener('keydown',e=>{
-  keys[e.code]=1;
+  keyDown(e);
   if(e.repeat)return;
   if(e.code=='Escape'){document.body.classList.remove('photo');showUI(true);ride?stopRide():hold||bp?cancel():D.card?closeCard():select(null);$('goal').hidden=false}
   if(e.code=='KeyR'&&bp&&(!PIECES[bp.t]||bp.t=='roomM')&&!WALLS[bp.t]){bp.r++;aimPart()}
@@ -344,7 +345,7 @@ addEventListener('keydown',e=>{
   if(e.code=='Enter'&&bp&&document.activeElement.tagName!='BUTTON')placePart();
   if(e.code=='Enter'&&hold&&document.activeElement.tagName!='BUTTON')place()
 });
-addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+addEventListener('keyup',keyUp);addEventListener('blur',keysOff);
 function keyMove(dt){
   if(menuUp){V.gy+=dt*.035;return}
   if(D.on)return;
@@ -358,12 +359,12 @@ $('bDive').onclick=e=>{D.on?diveOut():diveIn();e.currentTarget.blur()};
 $('act').addEventListener('pointerdown',e=>{e.preventDefault();lastPtr='touch';G.held=!!G.tgt;if(G.tgt)G.grab=true});
 $('act').addEventListener('click',()=>{if(G.held){G.held=false;return}if((D.sub||D.subL&&!G.tgt)&&subAct())return;if(D.dry||verb(D.look)||!D.nearPod)act();else podIn()});
 for(const q of['pointerup','pointercancel','pointerleave'])$('act').addEventListener(q,()=>G.grab=false);
-$('pick').onclick=()=>{if(hold)cancel();else if(sel)select(null);D.menu=!D.menu;diveUI()};$('swim').onclick=()=>{D.cruise=!D.cruise;diveUI()};
+$('pick').onclick=()=>{if(hold)cancel();else if(sel)select(null);D.menu=!D.menu;diveUI()};$('swim').onclick=()=>{if(D.dry||D.sm=='walk')return hop();D.cruise=!D.cruise;diveUI()};
 $('bIn').onclick=()=>zoom(.75);$('bOut').onclick=()=>zoom(1.33);$('bTurn').onclick=()=>turn(PI/4,0);
 $('bNight').onclick=()=>{jump=city.time>.22&&city.time<.72?.86:.3};let jump=null;
 $('menuBtn').onclick=()=>{
   $('menu').hidden=!$('menu').hidden;
-  $('help').textContent=D.on?(coarse?'Left thumb swims, right thumb looks. Tap Swim to keep moving and steer with one thumb. Tap Build, pick something, aim, then tap Place. In a room, tap a wall or a piece of furniture to change it.':'Click the water to look around. At a sub dock, press E to build a submarine. WASD to swim, Space and C for up and down, Shift to go fast. B frees the mouse to pick a building, E uses what you aim at, a click opens its options, V goes back to the city view.'):matchMedia('(pointer:coarse)').matches?'Drag to move, pinch to zoom, twist two fingers to turn. Tap a building for options, or tap a train or sub to ride it. The mask button dives in.':'Drag or WASD to move, right-drag or Q and E to turn, scroll to zoom. R rotates a building. Click a train or sub to ride it. V dives in.'
+  $('help').textContent=D.on?(coarse?'Left thumb swims, right thumb looks. Tap Swim to keep moving and steer with one thumb. Tap Build, pick something, aim, then tap Place. In a room, tap a wall or a piece of furniture to change it.':'Click the water to look around. At a sub dock, press E to build a submarine. WASD to swim, Space and C for up and down, Shift to go fast. Indoors, Space jumps. B frees the mouse to pick a building, E uses what you aim at, a click opens its options, V goes back to the city view.'):matchMedia('(pointer:coarse)').matches?'Drag to move, pinch to zoom, twist two fingers to turn. Tap a building for options, or tap a train or sub to ride it. The mask button dives in.':'Drag or WASD to move, right-drag or Q and E to turn, scroll to zoom. R rotates a building. Click a train or sub to ride it. V dives in.'
 };
 const showUI=v=>{for(const i of['top','side','dock'])$(i).style.visibility=v?'':'hidden'};
 const sndT=()=>$('mSound').textContent='Sound: '+(SOUND.on?'on':'off');
@@ -453,7 +454,7 @@ function drawTray(){
         const e=document.createElement('span'),o=document.createElement('i');
         o.style.background=RCOL[q];
         e.append(o,''+n);
-        if(G.res[q]<n)e.className='no';
+        if(!G.dev&&G.res[q]<n)e.className='no';
         c.append(e)
       });
       b.append(c)

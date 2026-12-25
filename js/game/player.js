@@ -108,7 +108,7 @@ function diveUI(){
   $('hand').hidden=!o||!coarse;
   $('pick').textContent=D.menu?'Close':'Build';
   quiet();
-  $('swim').textContent=D.cruise?'Stop':D.sub?'Drive':'Swim';
+  $('swim').textContent=D.dry||D.sm=='walk'?'Jump':D.cruise?'Stop':D.sub?'Drive':'Swim';
   $('swim').className=D.cruise?'on':'';
   $('swim').setAttribute('aria-pressed',D.cruise);
   $('bDive').setAttribute('aria-label',D.on?'Go back to the city view':'Dive in and swim');
@@ -119,7 +119,6 @@ function diveUI(){
   $('subV').textContent=D.sm=='out'?'Inside':'Outside';
   $('pick').hidden=!!D.sub;
   document.body.classList.toggle('dry',!!D.dry&&D.on);
-  $('swim').hidden=!!D.dry||D.sm=='walk';
   document.body.classList.toggle('inside',!!D.in&&D.on);
   if(D.in)$('hand').hidden=true;
   $('joy').hidden=true;
@@ -140,6 +139,7 @@ function diveIn(){
     if(D.dry)D.feet=D.p.y-EYE;
     if(D.in||!D.p.lengthSq())return podIn();
     diveUI();
+    if(lastPtr=='mouse')lock();
     return
   }
   if(ride)stopRide();
@@ -158,6 +158,7 @@ function diveIn(){
   cam.near=.1;
   size();
   diveUI();
+  if(lastPtr=='mouse')lock();
   $('goal').hidden=false;
   say(coarse?'Left thumb swims, right thumb looks. For one thumb, tap Swim and just steer.':'Click to look around. WASD to swim, Space and C for up and down, Shift to go fast.')
 }
@@ -214,7 +215,7 @@ function dive(dt){
   wish.multiplyScalar(fast?17:8.5);
   D.v.lerp(wish,1-Math.exp(-dt*(wish.lengthSq()>.1?3.2:1.8)));
   const p=D.p,n=Math.max(1,Math.ceil(D.v.length()*dt/.22));
-  if(blocked(p.x,p.y,p.z))p.y+=dt*7;else for(let i=0;i<n;i++)for(const a of['x','y','z']){const o=p[a];p[a]+=D.v[a]*dt/n;if(blocked(p.x,p.y,p.z)){p[a]=o;D.v[a]=0}}
+  if(blocked(p.x,p.y,p.z)){p.y+=dt*7;p.x+=D.v.x*dt;p.z+=D.v.z*dt}else for(let i=0;i<n;i++)for(const a of['x','y','z']){const o=p[a];p[a]+=D.v[a]*dt/n;if(blocked(p.x,p.y,p.z)){p[a]=o;D.v[a]=0}}
   for(const d of decor)
     if(d.rock)
       for(const o of d.L)
@@ -269,6 +270,7 @@ function dive(dt){
     if(!hold&&!sel&&!bp)for(let i=1;i<30&&!b;i+=.45)b=solidAt(p.x+fw.x*i,p.y+fw.y*i,p.z+fw.z*i);
     if(!verb(D.look)||hold||G.tgt)
       $('aimT').textContent=bp?bp.bad||(coarse?'':'Click to place, R to turn'):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, R to turn')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):b?(b.t=='pod'&&D.nearPod&&!coarse?'E to climb in':TYPES[b.t].name):'';
-    if(D.subL&&!coarse)$('aimT').textContent='E: '+D.subL
+    if(D.subL&&!coarse)$('aimT').textContent='E: '+D.subL;
+    if(!coarse&&!locked()&&!hold&&!bp&&!sel&&!D.card&&!D.menu)$('aimT').textContent='Click to look around'
   }
 }
