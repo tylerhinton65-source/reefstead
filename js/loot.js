@@ -94,7 +94,7 @@ api.open=()=>{const q=tgt;if(!q||q.got)return false;q.got=true;tgt=null;const d=
 api.hint=()=>X.small||matchMedia('(pointer:coarse)').matches?'Open your journal':'Press J';
 const mark=q=>{const i=items.indexOf(q),a=api.gleam.geometry.attributes.k;a.setX(i,q.got?0:1);a.needsUpdate=true};
 const e1=new T.Vector3;
-api.update=(dt,t,o)=>{if(!api.ready)return;const p=o.p,fw=o.fw;let best=null,bs=0;const FAR=X.small?55:85,FN=X.small?12:22;
+api.update=(dt,t,o)=>{if(!api.ready)return;const p=o.p,fw=o.fw;let best=null,bs=0;const FAR=X.small?45:65,FN=X.small?10:18;
   for(const q of items){const dx=q.x-p.x,dz=q.z-p.z,h=Math.hypot(dx,dz);if(q.d.t!='box'&&q.got){q.g.visible=false;continue}q.g.visible=h<FAR;if(!q.g.visible)continue;q.g.traverse(o=>{if(o.userData.fine)o.visible=h<FN});
     if(q.spin){q.spin.rotation.y=t*.8+q.ry;q.spin.position.y=S(t*1.4+q.x)*.07}
     if(q.lid){if(q.got&&q.a<1)q.a=Math.min(1,q.a+dt*1.5);const e=1-Math.pow(1-q.a,3);q.lid.rotation.x=-e*(1.75+.12*S(Math.min(1,q.a*1.2)*PI*2)*(1-q.a))}
