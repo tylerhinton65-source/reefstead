@@ -121,13 +121,13 @@ const CARPET=o=>`{const float ts=${o.carpet.toFixed(1)};vec2 w=uC.xz+mod(ia.xy*t
 function wet(m,o={}){
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,{uH:U.uH,uG:U.uG,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:U.uGlow,uCab:U.uCab,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
-    s.vertexShader=(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    s.vertexShader=(o.swim?'attribute vec3 fi;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
         vMk=vec3(mk.x,mk.y,floor(mk.z*50.+.5)/50.);vU=uv;vO=position;vNo=objectNormal;vec3 nq=objectNormal;float ph=position.x*.4;
         #ifdef USE_INSTANCING
         ph=instanceMatrix[3][0]*.3+instanceMatrix[3][2]*.2;nq=mat3(instanceMatrix)*nq;vO+=vec3(ph*9.);
         #endif
         vUp=normalize(mat3(modelMatrix)*nq).y;`+(o.sway?`float k=position.y*position.y*${o.sway.toFixed(3)};transformed.x+=sin(uT*1.1+ph+position.y*.35)*k;transformed.z+=cos(uT*.8+ph)*k*.6;`:'')
-        +(o.swim?`transformed.x+=sin(uT*8.+ph*7.-position.z*2.6)*.13*(.75-position.z);`:'')+(o.wave?`float wz=position.z;transformed.y+=sin(uT*5.2+modelMatrix[3][0]*.7+wz*1.25)*(.03+.075*(1.2-wz)*(1.2-wz)*.36);`:'')+(o.eel?`{vec2 eb=instanceMatrix[3].xz;float dd=length(eb-uC.xz)+max(0.,uC.y-instanceMatrix[3].y-3.)*.5,ou=smoothstep(1.8,5.2,dd+sin(eb.x*3.)*.5)*smoothstep(.02,.25,1.),yy=position.y;transformed.y=yy-(1.-ou)*.66;float bn=yy*yy*2.2;transformed.x+=(sin(uT*1.3+ph+yy*4.)*.1+.16)*bn;transformed.z+=cos(uT*.9+ph*1.7+yy*3.)*.09*bn+smoothstep(.45,.62,yy)*.05;}`:'')+(o.carpet?CARPET(o):'')+(o.flap?`transformed.y+=sin(uT*${o.flap.toFixed(2)}-abs(position.x)*.45)*position.x*position.x*.06;`:''))
+        +(o.swim?`{float u=clamp((.62-position.z)/1.77,0.,1.),w=max(0.,abs(position.x)-.17);transformed.x+=fi.y*(.02+.32*u*u)*sin(fi.x-u*3.9)-fi.y*.03*(1.-u)*sin(fi.x)+fi.z*u*u*.5;transformed.y+=w*sin(fi.x*.5+position.z*3.)*.9;}`:'')+(o.wave?`float wz=position.z;transformed.y+=sin(uT*5.2+modelMatrix[3][0]*.7+wz*1.25)*(.03+.075*(1.2-wz)*(1.2-wz)*.36);`:'')+(o.eel?`{vec2 eb=instanceMatrix[3].xz;float dd=length(eb-uC.xz)+max(0.,uC.y-instanceMatrix[3].y-3.)*.5,ou=smoothstep(1.8,5.2,dd+sin(eb.x*3.)*.5)*smoothstep(.02,.25,1.),yy=position.y;transformed.y=yy-(1.-ou)*.66;float bn=yy*yy*2.2;transformed.x+=(sin(uT*1.3+ph+yy*4.)*.1+.16)*bn;transformed.z+=cos(uT*.9+ph*1.7+yy*3.)*.09*bn+smoothstep(.45,.62,yy)*.05;}`:'')+(o.carpet?CARPET(o):'')+(o.flap?`transformed.y+=sin(uT*${o.flap.toFixed(2)}-abs(position.x)*.45)*position.x*position.x*.06;`:''))
       .replace('#include <project_vertex>',`#include <project_vertex>
         vec4 wq=vec4(transformed,1.);
         #ifdef USE_INSTANCING
@@ -152,7 +152,7 @@ function wet(m,o={}){
         else if(kd(11.))outgoingLight+=(.5+.5*cos(6.283*(rm*1.2+vec3(0.,.33,.67))))*rm*rm*.35*mix(.25,1.,uDay);
         else if(kd(14.)){float g=h3(floor(vO*34.));outgoingLight+=vec3(1.,.97,.88)*step(.965,g)*(.25+uSun*2.)*(1.-smoothstep(.01,.05,fwidth(vO.x)+fwidth(vO.y)));}
         else if(kd(27.)&&gRk>.3&&vU.x+vU.y>.3){float n=1.-smoothstep(.1,.6,fwidth(vW.x)+fwidth(vW.y));
-          float hot=smoothstep(.03,.002,crack(vW))*smoothstep(.35,.7,v3(vW*.9))*smoothstep(.5,.72,v3(vW*.13+3.))*smoothstep(.45,.8,vU.x)*(.7+.3*sin(uT*.9+vW.x*.4));outgoingLight+=vec3(2.6,.62,.12)*hot*gRk*uGlow;
+          float hot=smoothstep(.024,.0,crack(vW+.5*v3(vW*1.7)))*smoothstep(.4,.7,v3(vW*.9))*smoothstep(.55,.78,v3(vW*.13+3.))*smoothstep(.45,.8,vU.x)*smoothstep(.93,.7,vUp)*(.7+.3*sin(uT*.9+vW.x*.4));outgoingLight+=vec3(2.6,.62,.12)*hot*gRk*uGlow;
           if(vU.y>.3&&n>.01){vec3 q=vW*3.1,i=floor(q);float s=h3(i);if(s>.93)outgoingLight+=mix(vec3(.1,1.,.85),vec3(.45,.4,1.),fract(s*171.))*smoothstep(.3,.05,length(fract(q)-.5))*smoothstep(.45,.7,v3(vW*.2+9.))*vU.y*n*uGlow*1.5*(.6+.4*sin(uT*1.3+s*400.));}}
         else if(kd(7.)||kd(27.)){vec2 gq=vW.xz*46.;float g=h1(floor(gq));outgoingLight+=vec3(1.,.95,.8)*step(.9965,g)*smoothstep(.34,.06,length(fract(gq)-.5))*uSun*2.6*(1.-smoothstep(.004,.02,fwidth(vW.x)));}}
       if(any(isnan(outgoingLight))||any(isinf(outgoingLight)))outgoingLight=diffuseColor.rgb*.3;

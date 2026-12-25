@@ -90,6 +90,7 @@ WILDS.install({
   mHalo,
   haloGeo,
   RCOL,
+  specks,
   weld,
   level:()=>level,
   ores,
@@ -238,46 +239,30 @@ function step(dt){
   for(let i=0;i<NB;i++)if(bub.p[i*3+1]>-900){bub.p[i*3+1]+=bub.v[i]*dt;bub.p[i*3]+=Math.sin(t*3+i)*dt*.5;if(bub.p[i*3+1]>62)bub.p[i*3+1]=-999}
   bub.m.geometry.attributes.position.needsUpdate=true;
   const labs=city.b.filter(b=>b.t=='lab').length,nS=Math.min(MAXS,6+labs*2);
-  schools.forEach((s,i)=>{
-    s.im.visible=i<nS;
-    if(i>=nS)return;
-    s.a+=dt*s.sp*s.d;
-    const x0=s.cx+Math.sin(s.a)*s.R,z0=s.cz+Math.cos(s.a*1.3)*s.R,vx=Math.cos(s.a)*s.d,vz=-Math.sin(s.a*1.3)*1.3*s.d;
-    goal.set(x0,s.y,z0);
-    push(goal,5);
-    s.x=s.x==null?goal.x:mix(s.x,goal.x,Math.min(1,dt*.8));
-    s.z=s.z==null?goal.z:mix(s.z,goal.z,Math.min(1,dt*.8));
-    const x=s.x,z=s.z,yaw=Math.atan2(vx,vz),cy=Math.cos(yaw),sy=Math.sin(yaw),y0=Math.max(s.y,H(x,z)+6)+Math.sin(s.a*3)*2;
-    for(let j=0;j<PERS;j++){
-      const f=s.f[j],w=t*.6+f[3],lx=f[0]+Math.sin(w)*1.1,ly=f[1]+Math.cos(w*1.3)*.7,lz=f[2]+Math.sin(w*.7)*1.6;
-      O.position.set(x+lx*cy+lz*sy,y0+ly,z-lx*sy+lz*cy);
-      O.rotation.set(-Math.cos(w*1.3)*.1,yaw+Math.cos(w)*.3,0);
-      if(D.on&&!D.dry){
-        const AV=D.sub?D.sub.s.p:cam.position,Q=D.sub?5+D.sub.d.body.l*1.1:7,ex=O.position.x-AV.x,ey=O.position.y-AV.y,ez=O.position.z-AV.z,e=Math.hypot(ex,ey,ez)||1;
-        if(e<Q){const g=(Q-e)*(Q-e)*.075/e;O.position.x+=ex*g;O.position.y+=ey*g;O.position.z+=ez*g}
-      }
-      O.scale.setScalar(feetL.length&&baseSolid(O.position.x,O.position.y,O.position.z)?0:s.s*(.75+f[3]*.07));
-      O.updateMatrix();
-      s.im.setMatrixAt(j,O.matrix)
-    }
-    s.im.instanceMatrix.needsUpdate=true
-  });
+  schools.forEach((s,i)=>moveSchool(s,i<nS,dt,t));
   minnows.forEach((L,q)=>{
     L.im.visible=low;
     if(!low)return;
     const B=34;
     L.f.forEach((f,j)=>{
-      const w=t*f[3]*.35+f[4],bx=f[0]+Math.sin(w)*4+Math.sin(w*2.3+f[4])*1.2,bz=f[1]+Math.cos(w*.83)*4,wr=(b,c)=>(((b-c+B/2)%B)+B)%B-B/2,rx=wr(bx,cam.position.x),rz=wr(bz,cam.position.z),e=Math.hypot(rx,rz);
+      const pace=f[3],w=t*pace*.35+f[4],bx=f[0]+Math.sin(w)*4+Math.sin(w*2.3+f[4])*1.2,bz=f[1]+Math.cos(w*.83)*4,wr=(b,c)=>(((b-c+B/2)%B)+B)%B-B/2,rx=wr(bx,cam.position.x),rz=wr(bz,cam.position.z),e=Math.hypot(rx,rz);
       let x=cam.position.x+rx,z=cam.position.z+rz;
       const y=H(x,z)+f[2]+Math.sin(w*1.7)*.3,sy=y-cam.position.y,k=Math.max(0,(D.sub?1.5+D.sub.d.body.l*1.15:2.6)-Math.hypot(e,sy))/(e+.1);
       x+=rx*k;
       z+=rz*k;
       O.position.set(x,y,z);
-      O.rotation.set(0,Math.atan2(Math.cos(w)*4+Math.cos(w*2.3+f[4])*2.8,-Math.sin(w*.83)*3.3),0);
+      const vx=Math.cos(w)*4+Math.cos(w*2.3+f[4])*2.8,vz=-Math.sin(w*.83)*3.3,yaw=Math.atan2(vx,vz),go=Math.hypot(vx,vz)*pace*.35;
+      const turn=dt>0&&f[6]!=null?clamp(angle(yaw-f[6])/dt,-3,3):0;
+      f[6]=yaw;
+      f[7]=mix(f[7]||0,turn,Math.min(1,dt*5));
+      f[8]=(f[8]||f[4])+dt*(5+go*4+Math.abs(f[7])*2);
+      L.fi.setXYZ(j,f[8]%(4*PI),clamp(.35+go*.3+Math.abs(f[7])*.2,.3,1.1),f[7]*.28);
+      O.rotation.set(0,yaw,-f[7]*.12);
       O.scale.setScalar(L.s*(.7+f[5]*.6)*ss(17,14,e)*(feetL.length&&baseSolid(x,y,z)?0:1));
       O.updateMatrix();
       L.im.setMatrixAt(j,O.matrix)
     });
+    L.fi.needsUpdate=true;
     L.im.instanceMatrix.needsUpdate=true
   });
   for(const m of[...rays,...turtles]){
@@ -296,14 +281,26 @@ function step(dt){
     liner.position.set(Math.sin(a)*112,25+Math.sin(a*3)*3,Math.cos(a)*104);
     liner.rotation.set(0,a+PI/2,-.06)
   }
-  jelly.userData.L.forEach((j,i)=>{
+  // jellies out of view are left out of the picture
+  let seen=0;
+  O.rotation.order='XYZ';
+  for(const[i,j]of jelly.userData.L.entries()){
+    if(i>=jelly.userData.most)break;
     const p=Math.sin(t*1.6+j.o);
     O.position.set(j.x+Math.sin(t*.07+j.o)*9,j.y+Math.sin(t*.2+j.o)*3+p*.2,j.z+Math.cos(t*.06+j.o)*9);
+    ball.center.copy(O.position);
+    ball.radius=j.s*4+3;
+    if(!viewF.intersectsSphere(ball))continue;
     O.rotation.set(Math.sin(t*.3+j.o)*.2,j.o,0);
     O.scale.setScalar(j.s);
     O.updateMatrix();
-    jelly.setMatrixAt(i,O.matrix)
-  });
+    jelly.setMatrixAt(seen,O.matrix);
+    jelly.setColorAt(seen,j.c);
+    seen++
+  }
+  jelly.count=seen;
+  jelly.visible=seen>0;
+  jelly.instanceColor.needsUpdate=true;
   jelly.instanceMatrix.needsUpdate=true;
   jelly.material.uniforms.fd.value=scene.fog.density;
   whale.visible=labs>0;
@@ -314,6 +311,12 @@ function step(dt){
     if(e&&e.region)placeCard(e)
   }
   carpetStep();
+  {
+    // what only lives in the home reef is not worth drawing from far away
+    const near=Math.hypot(cam.position.x,cam.position.z);
+    eels.visible=near<190;
+    for(const k of RK){const o=ores.S[k];o.im.visible=o.h.visible=G.story&&near<240}
+  }
   {
     const dw=id=>{const b=PLACES.sites.find(b=>b.t==id);return b?Math.hypot(b.x-cam.position.x,(b.y+(id=="ring"?10:3)-cam.position.y),b.z-cam.position.z):1e9},bu=SURFACE.buoy.position;
     SOUND.update(dt,{
@@ -345,9 +348,14 @@ function step(dt){
     whaleNear:whale.visible?ss(70,20,whale.position.distanceTo(cam.position)):0
   });
   shafts.forEach(m=>{
+    // the same few sunbeams are moved along with you, so there are some everywhere
+    const q=m.position,B=170;
+    q.x+=Math.round((cam.position.x-q.x)/B)*B;
+    q.z+=Math.round((cam.position.z-q.z)/B)*B;
+    m.material.color.copy(WILDS.ray);
     m.rotation.y=Math.atan2(cam.position.x-m.position.x,cam.position.z-m.position.z);
     m.rotation.z=.16;
-    m.material.opacity=(.075+.055*Math.sin(t*.35+m.userData.o))*day
+    m.material.opacity=(.075+.055*Math.sin(t*.35+m.userData.o))*day*ss(85,55,Math.max(Math.abs(cam.position.x-q.x),Math.abs(cam.position.z-q.z)))
   });
   if(D.on&&!ride){
     const a=specks.geometry.attributes.position,b=specks.userData.b||(specks.userData.b=a.array.slice()),B=44;

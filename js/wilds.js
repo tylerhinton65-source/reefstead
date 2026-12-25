@@ -22,6 +22,24 @@ const R=[
 {id:'ember',name:'Ember Ridge',sub:'Warm rock, black sand and plenty of iron',dir:[.7,-.72],grass:0,tint:[1.22,.76,.66],col:['#75504a','#46353b'],map:'#8c4a3c',h:(x,z)=>{const a=ridge(fb(x*.013+3,z*.013,6));return-19+a*a*46+fb(x*.05,z*.05,7)*6}},
 {id:'deep',name:'The Quiet Deep',sub:'Dark, still, and full of small lights',dir:[1,.1],grass:0,tint:[.5,.62,.95],col:['#40708c','#2c5272'],map:'#264d78',h:(x,z)=>{const c=Math.abs(fb(x*.0075+7,z*.0075,8)-.5);return-44-fb(x*.014,z*.014,9)*20-30*ss(.055,.012,c)}},
 {id:'mesa',name:'Table Reefs',sub:'Flat-topped rock, stacked like steps',dir:[.45,.89],grass:.4,tint:[1.1,.95,.9],col:['#dba57c','#b56a4e'],map:'#cf8a62',h:(x,z)=>{const n=fb(x*.0145+20,z*.0145,10);return-24+17*ss(.43,.47,n)+13*ss(.545,.58,n)+9*ss(.65,.68,n)+fb(x*.05,z*.05,11)*2.4}}];
+/* How the water feels in each region, so you know where you are from the light alone. It costs nothing to draw.
+   sea: the colour it leans to and how strongly, ray: sunbeams (colour, strength), dust: the specks drifting past */
+const MOOD={
+  sands:{sea:['#8fe6df',.25],ray:['#dff4ea',1.5],dust:'#fff3cf'},
+  kelp:{sea:['#6fae3f',.3],ray:['#cdf08a',2.1],dust:'#dcef96'},
+  meadow:{sea:['#8fdc92',.26],ray:['#fff0b0',1.5],dust:'#f4ffd0'},
+  ember:{sea:['#b8624a',.33],ray:['#ffa070',.5],dust:'#ff9a55'},
+  deep:{sea:['#3a56c0',.22],ray:['#7fa8ff',.12],dust:'#6ff2e6'},
+  mesa:{sea:['#c678c4',.27],ray:['#ffc9d8',1.3],dust:'#ffd6df'}
+};
+const LUM=c=>c.r*.2126+c.g*.7152+c.b*.0722;
+R.forEach(r=>{
+  const m=MOOD[r.id],c=new T.Color(m.sea[0]);
+  r.sea=c.multiplyScalar(1/LUM(c));
+  r.lean=m.sea[1];
+  r.ray=new T.Color(m.ray[0]).multiplyScalar(m.ray[1]);
+  r.dust=new T.Color(m.dust)
+});
 R.forEach(r=>{const l=Math.hypot(...r.dir);r.dir=[r.dir[0]/l,r.dir[1]/l];r.c=r.col.map(c=>new T.Color(c))});
 const W=new Float64Array(6);
 // past the old edge the regions swirl into each other, so the far sea is a patchwork instead of six long slices
@@ -242,6 +260,22 @@ api.install=ctx=>{X=ctx;X_small=!!ctx.small;hAt=ctx.H;if(ctx.saved)api.load(ctx.
   const h=new T.Points(ctx.haloGeo(api.breath.map(b=>[b.x,b.y+2.3*b.s,b.z,'#5ff5e6',9])),ctx.mHalo);ctx.scene.add(h);mapUI()};
 api.tidy=()=>{for(const c of cells.values()){c.big.forEach(place);c.small.forEach(place)}oreDirty=true;api.redo=true};
 const near=[];
+// blend the moods of the regions around you (W must be fresh). k: 0 at home, 1 out in the wilds
+const sea={r:1,g:1,b:1,a:0},lean=1,ray0=col('#8fdcea'),dust0=col('#d8fbff');
+api.ray=ray0.clone();
+function mood(k){
+  sea.r=sea.g=sea.b=sea.a=0;
+  k1.setRGB(0,0,0);
+  k2.setRGB(0,0,0);
+  for(let i=0;i<6;i++){
+    const w=W[i],r=R[i];
+    sea.r+=r.sea.r*w;sea.g+=r.sea.g*w;sea.b+=r.sea.b*w;sea.a+=r.lean*w*k;
+    k1.r+=r.ray.r*w;k1.g+=r.ray.g*w;k1.b+=r.ray.b*w;
+    k2.r+=r.dust.r*w;k2.g+=r.dust.g*w;k2.b+=r.dust.b*w
+  }
+  api.ray.copy(ray0).lerp(k1,k);
+  X.specks.material.color.copy(dust0).lerp(k2,k)
+}
 api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;let made=0;
   // ground
   const ci=Math.floor(x/CH),cj=Math.floor(z/CH),n=Math.ceil(FAR/CH);const want=[];for(let i=ci-n;i<=ci+n;i++)for(let j=cj-n;j<=cj+n;j++){if(i>=-2&&i<2&&j>=-2&&j<2)continue;const dx=Math.max(i*CH-x,0,x-(i+1)*CH),dz=Math.max(j*CH-z,0,z-(j+1)*CH),d=Math.hypot(dx,dz);if(d<FAR&&Math.hypot((i+.5)*CH,(j+.5)*CH)<EDGE+100)want.push([d,i,j])}want.sort((a,b)=>a[0]-b[0]);const keep=new Set;
@@ -254,7 +288,7 @@ api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;
   const mv=Math.hypot(x-(api.ox??1e9),z-(api.oz??1e9))>18;if(oreDirty||mv){api.ox=x;api.oz=z;drawOre(x,z);drawAir(x,z);if(cells.size>220)forget(x,z)}
   lawn(p);
   // the water takes on the mood of the place
-  const r=Math.hypot(x,z),k=ss(112,190,r)*(o.on?1:0);weigh(x,z);let R0=0,G0=0,B0=0;for(let i=0;i<6;i++){R0+=W[i]*R[i].tint[0];G0+=W[i]*R[i].tint[1];B0+=W[i]*R[i].tint[2]}const dk=o.on?mix(1,.2,ss(-22,-66,p.y)):1,tr=mix(1,R0,k)*dk,tg=mix(1,G0,k)*mix(1,dk,.95),tb=mix(1,B0,k)*mix(1,dk,.85);for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value]){c.r*=tr;c.g*=tg;c.b*=tb}if(dk<1){X.U.uGlow.value*=1+(1-dk)*1.3;X.sun.intensity*=mix(1,dk,.85);X.hemi.intensity*=mix(1,dk,.6);X.U.uSun.value*=dk}if(k>0)X.scene.fog.density*=1+k*(W[1]*.7+W[4]*.35);
+  const r=Math.hypot(x,z),k=ss(112,190,r)*(o.on?1:0);weigh(x,z);let R0=0,G0=0,B0=0;for(let i=0;i<6;i++){R0+=W[i]*R[i].tint[0];G0+=W[i]*R[i].tint[1];B0+=W[i]*R[i].tint[2]}const dk=o.on?mix(1,.2,ss(-22,-66,p.y)):1,tr=mix(1,R0,k)*dk,tg=mix(1,G0,k)*mix(1,dk,.95),tb=mix(1,B0,k)*mix(1,dk,.85);mood(k);for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value]){const l=LUM(c)*lean;c.r=mix(c.r,sea.r*l,sea.a);c.g=mix(c.g,sea.g*l,sea.a);c.b=mix(c.b,sea.b*l,sea.a);c.r*=tr;c.g*=tg;c.b*=tb}if(dk<1){X.U.uGlow.value*=1+(1-dk)*1.3;X.sun.intensity*=mix(1,dk,.85);X.hemi.intensity*=mix(1,dk,.6);X.U.uSun.value*=dk}if(k>0)X.scene.fog.density*=1+k*(W[1]*.7+W[4]*.35);
   // fish and jellies move with you once you are far from home
   if(o.on&&r>120&&X.schools&&(inView-=dt)<0){inView=1.5;for(const s of X.schools)if(Math.hypot((s.x??s.cx)-x,(s.z??s.cz)-z)>s.R+85){const a=Math.random()*TAU;s.cx=x+S(a)*(s.R+38);s.cz=z+C(a)*(s.R+38);s.x=s.z=null;s.y=Math.max(p.y-4,hAt(s.cx,s.cz)+7)+Math.random()*9}for(const s of X.jelly){if(Math.hypot(s.x-x,s.z-z)>95){const a=Math.random()*TAU,d=50+Math.random()*30;s.x=x+S(a)*d;s.z=z+C(a)*d;s.y=hAt(s.x,s.z)+8+Math.random()*16}}}
   // air plants

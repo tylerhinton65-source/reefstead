@@ -137,7 +137,7 @@ const LEVELS=[ // sharpest picture, smooth edges, share of grass, how far fine d
   {dpr:.85,aa:0,grass:.14,fine:28,see:.42,ao:0},
   {dpr:.65,aa:0,grass:.05,fine:18,see:.3,ao:0}
 ];
-const lifeN=[jelly,crabs,eels].map(m=>[m,m.count]),LIFE=[1,.85,.65,.5,.35];
+const jellies=jelly.count,lifeN=[crabs,eels].map(m=>[m,m.count]),LIFE=[1,.85,.65,.5,.35];
 let level=0,choice='auto',tT=0,tN=0,tSkip=0;
 try{const q=JSON.parse(localStorage.getItem(QK));if(q&&QN[q.c])choice=q.c;level=q&&q.l||0}catch(e){}
 const keepQ=()=>{try{localStorage.setItem(QK,JSON.stringify({c:choice,l:level}))}catch(e){}};
@@ -151,6 +151,7 @@ function setQuality(l){
   FINE=coarse?q.fine*.6:q.fine;
   SEE=coarse?q.see*.7:q.see;
   for(const c of carpets)c.g.userData.share(q.grass);
+  jelly.userData.most=Math.ceil(jellies*LIFE[level]);
   for(const[m,n]of lifeN)m.count=Math.ceil(n*LIFE[level]);
   fx.samples(q.aa);
   fx.ao(coarse?0:q.ao);
