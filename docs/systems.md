@@ -1,16 +1,20 @@
 # Systems
 
-## Submarines (`playersub.js`, `moresubs.js`, `game/subs.js`)
+## Submarines (`playersub.js`, `moresubs.js`, `game/subs.js`, `game/aboard.js`)
 | Sub | Length | Deepest | Speed | Character |
 |---|---|---|---|---|
-| Tadpole | 3.2 | 68 m | 3.6, fast 4.8 | open to the water, so you use your own air |
-| Minnow | 5.7 | 88 m | 6, fast 9 | dry cabin, sonar, arms |
-| Manatee | 14.4 | 130 m | 4.6, fast 6.4 | bridge, cabin, workshop, moon pool to swim out of |
+| Tadpole | 3.2 | 68 m | 7, fast 9 | open to the water, with 150 s of spare air |
+| Minnow | 5.7 | 88 m | 10, fast 14 | dry cabin, sonar, arms |
+| Manatee | 14.4 | 130 m | 8, fast 11 | bridge, cabin, workshop, moon pool to swim out of |
 
-Built in that order at a sub dock. Depth is the only limit: too deep and the sub floats back up. The Quiet Deep goes to about 150 m, deeper than any sub.
+Built in that order at a sub dock. Too deep and the sub floats back up. The Quiet Deep goes to about 150 m, deeper than any sub.
 - `PLAYERSUB.assemble(d,build)` makes one from its description; `PLAYERSUB.drive(s,input,dt,d.handling)` moves it.
-- `d.walk` says where you can stand in the Manatee. The power and hull readouts are not connected to anything yet.
-- Ideas: refill air inside, save at the bunk, craft at the workbench, wear the suits on the rack.
+- `d.walk` says where you can stand in the Manatee. `near(x,z)` names what is in reach: helm, pool or bunk.
+- **Speeds** of swimming and every sub are in one table, `PACE` in `js/game/moves.js`, with the old numbers beside it. Survival swims at 4, fast 6; dev mode and the sandbox keep 8.5 and 17. Every sub's normal speed should stay above fast swimming.
+- **Life aboard** (`aboard.js`, survival only, numbers at the top in `FIT`): the bag empties into the sub's hold (12, 36, 120 ore), and the hold unloads by itself within about 45 of the pod, a base or a building. The Minnow drives 15 minutes on a battery and the Manatee 40; fast driving uses 1.7 times as much. The Tadpole has pedals and never runs out.
+- Batteries charge in 40 s near anything with power, or in 6 minutes just drifting. Empty means about half speed, never stranded. Hard bumps and pushing at the depth limit wear the hull; under 30% there is no fast speed, and it mends by itself.
+- Each sub's numbers are `e.kit`, saved after its place in `subs`. Saves without them load full. The Manatee's bunk sleeps until morning.
+- Ideas: craft at the workbench, wear the suits on the rack, cook in the galley.
 
 ## Power (`js/power.js` models, `js/game/power.js` rules)
 Survival only. Things within 36 of each other share power through seafloor cables that appear by themselves, and monorail tracks carry power any distance.
@@ -29,13 +33,13 @@ Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, grow 
 `SOLO=true` in `js/game/survival.js` hides the sandbox town and every city building except `KEEP` (station, dock, turbine, solar raft). Set it to `false` to bring the whole city back. City buildings in old saves stay where they are. Rooms now make the air tank bigger, as city buildings did.
 
 ## Places (`places.js`)
-Six landmarks and 14 notes: Wreck of the Marigold, Lantern Cave, The Listening Ring, Painted Arch, Outpost 7, Old Grandfather. `PLACES.species` has 13 swaying plants and animals to use anywhere. Crates, blueprints and keepsakes lie around them, see `loot.js`.
+Six landmarks and 14 notes: Wreck of the Marigold, Lantern Cave, The Listening Ring, Painted Arch, Outpost 7, Old Grandfather. Only Outpost 7 is near home; the others are 500 to 1000 out, nearest first: Old Grandfather (Turtle Meadows, north), Painted Arch (Table Reefs, south-east), Wreck of the Marigold (Ember Ridge, north-east), Lantern Cave (south-west, by the kelp), The Listening Ring (edge of the Quiet Deep, east, 112 m down). Move one by changing its `at`; past 402 the ground under it levels itself. Reaching Outpost 7 gives you the neighbors' chart, which marks the rest with a ? on the map. A place farther than 230 away is not drawn. `PLACES.species` has 13 swaying plants and animals to use anywhere. Crates, blueprints and keepsakes lie around them, see `loot.js`.
 
 ## Finds, blueprints and the journal (`loot.js`)
-30 crates, 17 blueprint pieces and 10 keepsakes, at the six old places (`IN`, spots in the place's own space) and out in the six regions (`OUT`, level spots picked the same way every time). Crates give iron, sand and copper straight to the stores. A blueprint (`BP`) needs all its pieces, then materials; making it changes the plain numbers in `LOOT.n` (`air swim bag use lamp cut scan`), which survival, player and hud read. New gear can add a line to `BP` and read its number, or change `LOOT.n` itself. The journal is J or the book button. Saved as `lt`; old saves simply start with nothing found.
+48 crates, 17 blueprint pieces and 10 keepsakes, at the six old places (`IN`, spots in the place's own space) and out in the six regions (`OUT`, level spots picked the same way every time). Every other region find lies within 375 of home and the rest are far out, with 18 richer crates (`FAROUT`). Add new finds at the end of a list, because saves remember them by number. Crates give iron, sand and copper straight to the stores. A blueprint (`BP`) needs all its pieces, then materials; making it changes the plain numbers in `LOOT.n` (`air swim bag use lamp cut scan`), which survival, player and hud read. New gear can add a line to `BP` and read its number, or change `LOOT.n` itself. The journal is J or the book button. Saved as `lt`; old saves simply start with nothing found.
 
 ## The wide sea (`wilds.js`)
-The map reaches 402 from the middle; inside 96 is the home reef. Regions: Long Sands, The Tall Kelp, Turtle Meadows, Ember Ridge (iron, hot vents), The Quiet Deep (copper), Table Reefs. 31 flat clearings for building, ore everywhere, air plants by each clearing, and a map (M). Ground and plants are made in squares near the player. Tuning: `R`, `POOL`, `ORES`.
+The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out to 402 (`CORE`, the old edge) the ground must never change, because saved bases stand on it. Past that, `swirl` mixes the regions into a patchwork and `swell` adds long hills. Regions: Long Sands, The Tall Kelp, Turtle Meadows, Ember Ridge (iron, hot vents), The Quiet Deep (copper), Table Reefs. About 470 flat clearings for building, each with an air plant (the nearest 16 are drawn), and ore everywhere. The map (M) opens around the player; the button or mouse wheel shows the whole sea. Ground and plants are made in squares near the player. Tuning: `R`, `POOL`, `ORES`.
 
 ## The surface (`surface.js`)
 Waves, sky, stars, gulls, a buoy. `SURFACE.air` is true when your head is out. `SURFACE.level(x,z,t)` gives the water height.

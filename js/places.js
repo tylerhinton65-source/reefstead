@@ -94,7 +94,7 @@ function shipSide(k,s,z0,z1,cut,paint){ // both skins of one side plus the torn 
 function deck(k,z0,z1,gone,c){const st=.62;for(let z=z0;z<z1;z+=st){const t=(z+st/2)/HL,w=hw(t)-.12,y=deckY(t),zz=z+st/2+1.7*bow(t);let a=-w;const n=Math.ceil(w*2/.7);let from=null;for(let i=0;i<=n;i++){const x=-w+(i+.5)/n*2*w,sol=i<n&&!gone(x,z+st/2);if(sol&&from==null)from=-w+i/n*2*w;if(!sol&&from!=null){const to=-w+i/n*2*w,q=hash(Math.round(z*9),i);k.add(new T.BoxGeometry(to-from,.13,st-.035,Math.max(1,(to-from)/.9|0),1,1),(x,yy,zq)=>{const b=n3(x*2+z,3,z*1.7);return tmp.set('#8d7355').multiplyScalar(.6+.55*b+(q-.5)*.18).lerp(MOSS,ss(.5,.85,n3(x*.6,1,z*.6))*.7)},0,k.m((from+to)/2,y,zz),16);from=null}}}}
 const paint=(x,y,z)=>{const b=n3(x*2.1,y*1.2,z*2.1),a=n3(x*.5+3,y*.6,z*.5);tmp.set(y<2.5?'#8c3b2c':y<2.85?'#e8e2cf':y>deckY(z/HL)-.45?'#e8e2cf':'#2f5f6c').multiplyScalar(.75+.4*b);tmp.lerp(RUST[b>.6?1:0],ss(.5,.68,a*.65+b*.4));return tmp.lerp(MOSS,ss(3.4,0,y)*b*.9)};
 const ribs=(k,z0,z1)=>{for(let z=z0;z<z1;z+=1.65)for(const s of[-1,1]){const p=[];for(let j=0;j<=6;j++){const v=Math.pow(Math.max(.04,j/6),1.35),q=hull(z,v,s,.24);p.push(q)}k.pipe(p,.085,'#7d4b31')}};
-L.wreck={bare:(x,z)=>Math.min(ss(4.2,5.6,Math.abs(x)-(z>5?(z-5)*.45:0))+ss(-1,1.5,z)*ss(9,6,z)+ss(-23,-25,z),1),name:'Wreck of the Marigold',sub:'An old steamer, broken in two on the ledge',r:21,h:17,at:[56,69],ry:.55,mk(k,g,add){
+L.wreck={bare:(x,z)=>Math.min(ss(4.2,5.6,Math.abs(x)-(z>5?(z-5)*.45:0))+ss(-1,1.5,z)*ss(9,6,z)+ss(-23,-25,z),1),name:'Wreck of the Marigold',sub:'An old steamer, broken in two on the ledge',r:21,h:17,at:[586,-564],ry:.55,mk(k,g,add){
   const jag=(v,s)=>S(v*17+s)*.55+S(v*41+s*3)*.35;
   // ---- stern half, almost upright
   tilt(k,[0,-.3,-4],[-.035,0,.13],()=>{
@@ -168,7 +168,7 @@ L.wreck={bare:(x,z)=>Math.min(ss(4.2,5.6,Math.abs(x)-(z>5?(z-5)*.45:0))+ss(-1,1.
 
 /* ================= 2. Lantern Cave ================= */
 const LCH=['#38ecd8','#a77bf0','#5dff9a','#ff7fc6'],LC=LCH.map(col);
-L.cave={bare:(x,z)=>ss(12,15,Math.hypot(x,z)),name:'Lantern Cave',sub:'It makes its own light',r:22,h:15,at:[92,-26],ry:-1.9,mk(k,g,add){
+L.cave={bare:(x,z)=>ss(12,15,Math.hypot(x,z)),name:'Lantern Cave',sub:'It makes its own light',r:22,h:15,at:[-679,494],ry:-1.9,mk(k,g,add){
   const R=15.5,Ry=11.5,ch=[0,2.6,-1],cx=9.2,cy=6.2,tun=[[[0,2.3,4],[1.5,2.5,10],[.5,2.7,18]],[[-6,2.6,-3],[-11,3.2,-6],[-17,3.8,-7]]].map(p=>p.map(q=>[q[0],q[1]+Math.max(0,g(q[0],q[2])),q[2]])),sky=[[2.4,6,-3],[3.2,18,-4]];
   const room=(x,y,z)=>(Math.hypot((x-ch[0])/cx,(y-ch[1])/cy,(z-ch[2])/cx)-1)*cy;const cav=(x,y,z)=>{let d=room(x,y,z);for(const t of tun)for(let i=0;i<2;i++)d=smin(d,capD(x,y,z,t[i],t[i+1],2.5),1.4);d=smin(d,capD(x,y,z,sky[0],sky[1],1.55),1.2);return d+(n3(x*.55,y*.55,z*.55)-.5)*1.3+(n3(x*1.5,y*1.5+9,z*1.5)-.5)*.4};
   const ST=[];for(let i=0;i<26;i++){const a=i*2.4,r=1.6+Math.sqrt(i/26)*6.8,x=S(a)*r,z=C(a)*r-1;if(Math.hypot(x-2.6,z+3.2)<2.4)continue;const f=1-Math.min(.97,(r/cx)**2),y=ch[1]+cy*Math.sqrt(f);ST.push([x,y+.6,z,1.4+hash(i,4)*2.2,.4+hash(i,6)*.3])}
@@ -203,7 +203,7 @@ L.cave={bare:(x,z)=>ss(12,15,Math.hypot(x,z)),name:'Lantern Cave',sub:'It makes 
 const GLY='#59f5e0';
 const ring=(R,r2,w,c)=>{const s=new T.Shape;s.absarc(0,0,R,0,TAU);const h=new T.Path;h.absarc(0,0,r2,0,TAU,true);s.holes.push(h);const g=new T.ExtrudeGeometry(s,{depth:w-.2,bevelEnabled:true,bevelSize:.1,bevelThickness:.1,bevelSegments:2,curveSegments:44});g.translate(0,0,-w/2+.1);return g};
 const column=(k,x,y,z,h,broke,c)=>{k.rb(1.9,.4,1.9,.15,x,y+.2,z,c,0,0,8);k.cy(.78,.86,.3,x,y+.55,z,c,0,20,0,0,0);const g=new T.CylinderGeometry(.58,.72,h,30,Math.max(2,h/.7|0)),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),r=Math.hypot(p.getX(i),p.getZ(i)),f=1-.07*Math.pow(Math.abs(S(a*7.5)),.6);if(r>.3){p.setX(i,p.getX(i)*f);p.setZ(i,p.getZ(i)*f)}if(broke&&p.getY(i)>h/2-.05)p.setY(i,p.getY(i)-.75*n3(p.getX(i)*2.3+x,z,p.getZ(i)*2.3))}g.computeVertexNormals();k.add(g,c,0,k.m(x,y+.7+h/2,z),8);if(!broke){k.la([[.58,0],[.95,.35],[1,.5],[0,.5]],x,y+.6+h,z,c,0,20,8);k.rb(2,.35,2,.12,x,y+1.27+h,z,c,0,0,8)}};
-L.ring={bare:(x,z)=>ss(11.5,13,Math.hypot(x,z)),name:'The Listening Ring',sub:'Older than the reef. Still humming.',r:18,h:17,at:[98,48],ry:-1.05,mk(k,g,add){const c=stone('#8d9aa3',.45),c2=stone('#6d7d88',.6);
+L.ring={bare:(x,z)=>ss(11.5,13,Math.hypot(x,z)),name:'The Listening Ring',sub:'Older than the reef. Still humming.',r:18,h:17,at:[977,218],ry:-1.05,mk(k,g,add){const c=stone('#8d9aa3',.45),c2=stone('#6d7d88',.6);
   let hi=-9,lo=9;for(let i=0;i<20;i++)for(const r of[0,6,11]){const y=g(S(i/20*TAU)*r,C(i/20*TAU)*r);hi=Math.max(hi,y);lo=Math.min(lo,y)}const Y=hi+.3;L.ring.Y=Y;
   k.cy(12,12.6,1+Y-lo,0,Y-.1-(1+Y-lo)/2-.3,0,c2,0,56);k.cy(10.6,11,.55,0,Y-.1,0,c,0,56);k.cy(8.9,9.2,.5,0,Y+.35,0,c2,0,52);k.cy(4.2,4.5,.5,0,Y+.8,0,c,0,40);const F=Y+.6;
   // light set into the floor: rings, spokes and dots
@@ -231,7 +231,7 @@ L.ring={bare:(x,z)=>ss(11.5,13,Math.hypot(x,z)),name:'The Listening Ring',sub:'O
  finds:[{at:[0,1.7,-1.6],base:1,name:'Field notes',txt:'It hums one low note all day. At dusk it goes up by half a step. We have no idea who tuned it.'},{at:[-7.6,1.3,-1],base:1,name:'Clay tablet',txt:'Rows of little whales, then a ring, then more whales going the other way. A timetable, maybe?'}]};
 
 /* ================= 4. Painted Arch ================= */
-L.arch={name:'Painted Arch',sub:'Every coral on the reef wanted a spot here',r:16,h:17,at:[-13,74],ry:.35,mk(k,g,add){
+L.arch={name:'Painted Arch',sub:'Every coral on the reef wanted a spot here',r:16,h:17,at:[333,517],ry:.35,mk(k,g,add){
   const A=[];for(let i=0;i<=14;i++){const a=i/14*PI;A.push([-C(a)*10.5,S(a)*10.4-1.2,S(a*2)*1.6,2.7-.95*S(a)+.4*S(i*2.1)])}const B=[];for(let i=0;i<=8;i++){const a=i/8*PI;B.push([-9-C(a)*4.2,S(a)*5.2-1,4.4*(i/8)+1.5,1.35])}
   const ft=[[-10.5,0,4],[10.5,0,4.2],[12.8,3.4,2.4],[-13,5.8,2.2]].map(q=>[...q,g(q[0],q[1])]);
   const f=(x,y,z)=>{let d=9;for(const Q of[A,B])for(let i=0;i<Q.length-1;i++){const a=Q[i],b=Q[i+1];d=smin(d,capD(x,y,z,a,b,(a[3]+b[3])/2),1.1)}for(const[X,Z,r,G]of ft)d=smin(d,(Math.hypot((x-X)/r,(y-G+.4)/(r*.62),(z-Z)/r)-1)*r*.62,1.6);return d+(n3(x*.5,y*.5,z*.5)-.5)*1.7+(n3(x*1.5,y*1.5,z*1.5)-.5)*.55};
@@ -282,7 +282,7 @@ L.outpost={name:'Outpost 7',sub:'The first people to live down here',r:15,h:15,a
 const YELLOW=P.YEL;
 
 /* ================= 6. Old Grandfather ================= */
-L.bones={name:'Old Grandfather',sub:'He came here to rest a very long time ago',r:21,h:11,at:[-4,-79],ry:1.62,mk(k,g,add){
+L.bones={name:'Old Grandfather',sub:'He came here to rest a very long time ago',r:21,h:11,at:[-104,-495],ry:1.62,mk(k,g,add){
   const sp=t=>{const z=mix(-19,9,t);return[S(t*3.1)*1.5,g(S(t*3.1)*1.5,z)+mix(.1,5.1,ss(0,.55,t))-ss(.8,1,t)*.7,z]};
   const N=34;for(let i=0;i<N;i++){const t=i/(N-1),q=sp(t),n=sp(Math.min(1,t+.02)),s=mix(.22,.72,ss(0,.6,t));tilt(k,q,[-Math.atan2(n[1]-q[1],n[2]-q[2]),Math.atan2(n[0]-q[0],n[2]-q[2]),0],()=>{k.la([[s*.95,-.28],[s*.72,-.1],[s*.72,.1],[s*.95,.28],[0,.3]].map(p=>[p[0],p[1]*Math.min(1,s*1.8)]).concat(),0,0,0,bone,0,14);k.add(new T.CylinderGeometry(s*.95,s*.95,.5*Math.min(1,s*1.6),16),bone,0,k.m(0,0,0,PI/2),0);if(i>4){k.add(new T.BoxGeometry(.13,s*1.7,.3),bone,0,k.m(0,s*1.25,-.1,-.35));for(const e of[-1,1])k.add(new T.BoxGeometry(s*1.4,.13,.28),bone,0,k.m(e*s*1.1,.1,0,0,0,e*-.12))}})}
   // ribs: tall arches with room to swim between them
@@ -316,8 +316,9 @@ function install(ctx,ids=Object.keys(L)){const{scene,H,Kit,TYPES,BK,build,bakeKi
     d.finds.forEach((q,i)=>{const k=new Kit;canister(k,[P.TEA,P.COR,P.YEL][i%3]);const m=build(bakeKit(k),false),[a,h,e]=q.at,wy=y+(q.sand?g(a,e):q.base?base:0)+h;m.position.set(x+a*c+e*s,wy,z-a*s+e*c);scene.add(m);items.push({id:id+i,site:b,m,y:wy,name:q.name,txt:q.txt,got:false})})}
   return sites}
 /* call each frame while swimming. p = player position. Returns what just happened: {place:site} or {find:item} or null */
-function tick(p,t,near=95){let ev=null;for(const b of sites){const d=Math.hypot(b.x-p.x,b.z-p.z),far=d-L[b.t].r;for(const o of b.g.children){if(o.userData.fine)o.visible=far<(small?14:26);else if(o.userData.live)o.visible=far<(small?22:48)}b.g.traverse(o=>{if(o.userData.fine)o.visible=far<(small?14:26)});if(far<near)for(const[m,f]of b.an)f(m,t);if(!b.seen&&far<2&&p.y<b.y+L[b.t].h+4){b.seen=true;ev={place:b}}}
-  for(const q of items){if(q.got)continue;q.m.position.y=q.y+S(t*1.6+q.y)*.08;q.m.rotation.y=t*.7;if(q.m.position.distanceTo(p)<1.9){q.got=true;q.m.visible=false;ev=ev||{find:q}}}return ev}
+const SHOW=230; // farther than this the water hides a place completely, so it isn't drawn at all
+function tick(p,t,near=95){let ev=null;for(const b of sites){const d=Math.hypot(b.x-p.x,b.z-p.z),far=d-L[b.t].r;if(!(b.g.visible=far<SHOW))continue;for(const o of b.g.children){if(o.userData.fine)o.visible=far<(small?14:26);else if(o.userData.live)o.visible=far<(small?22:48)}b.g.traverse(o=>{if(o.userData.fine)o.visible=far<(small?14:26)});if(far<near)for(const[m,f]of b.an)f(m,t);if(!b.seen&&far<2&&p.y<b.y+L[b.t].h+4){b.seen=true;ev={place:b}}}
+  for(const q of items){if(q.got||!(q.m.visible=q.site.g.visible))continue;q.m.position.y=q.y+S(t*1.6+q.y)*.08;q.m.rotation.y=t*.7;if(q.m.position.distanceTo(p)<1.9){q.got=true;q.m.visible=false;ev=ev||{find:q}}}return ev}
 // 0 where a floor or cave should have no grass, 1 elsewhere
 const bare=(x,z)=>{let v=1;for(const b of sites){const f=L[b.t].bare;if(!f)continue;const dx=x-b.x,dz=z-b.z;if(Math.abs(dx)+Math.abs(dz)>50)continue;const c=C(b.r),s=S(b.r);v*=cl(f(dx*c-dz*s,dx*s+dz*c),0,1)}return v};
 return{list:L,bare,species:SP,sites,items,install,tick,carve,n3,dump:()=>({seen:sites.filter(b=>b.seen).map(b=>b.t),got:items.filter(q=>q.got).map(q=>q.id)}),load(d){if(!d)return;sites.forEach(b=>b.seen=(d.seen||[]).includes(b.t));items.forEach(q=>{q.got=(d.got||[]).includes(q.id);q.m.visible=!q.got})}};

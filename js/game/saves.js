@@ -186,6 +186,7 @@ const SAVES=(()=>{
   function pause(){
     if(menuUp||paused())return;
     relock=relock||locked();
+    shut();
     $('menuBtn').onclick();
     unlock();
     keysOff();

@@ -159,6 +159,7 @@ function inside(k,f,x,y,z){
 
 /* ---------- the shell ---------- */
 const DOOR={w:1.06,h:1.94,r:.46,y:2.98},DW=.24; // the hatch, and half its angle
+const WAY={w:1.16,h:2.04,r:.51,y:2.98}; // the hole in the wall, tucked behind the hatch frame
 const FRONT={w:5.35,h:1.76,r:.5,y:3.41},SIDE={w:1.16,h:1.16,r:.58,y:3.36},SA=1.625,FW=6.67,SW=2.755,BACK=2.1;
 function shell(k){
   // belly, drum and roof
@@ -172,7 +173,7 @@ function shell(k){
   bay(k,0,FW,2.4,4.56,FRONT,Ro,1,ENAMEL,21);
   hoop(k,0,FRONT,3.03,.1,STL,.08);
   pane(k,0,FRONT);
-  bay(k,PI,(PI-BACK)*2*REF,1.72,4.56,DOOR,Ro,1,ENAMEL,21);
+  bay(k,PI,(PI-BACK)*2*REF,1.72,4.56,WAY,Ro,1,ENAMEL,21);
   k.la([[Ro,4.5],[3.13,4.56],[3.15,4.68],[3.02,4.82],[2.72,5.1],[2.2,5.4],[1.6,5.6],[1.06,5.69],[1.06,5.86],[.92,5.86]],0,0,0,ENAMEL,0,56,21);
   arcPipe(k,-PI+DW,PI-DW,3.02,2.42,.055,GRY);
   k.to(3.15,.05,0,4.62,0,SEA,0,PI/2,0,TAU,56);
@@ -379,9 +380,10 @@ function room(k){
     bay(k,s*SA,SW,2.4,4.56,SIDE,Ri,-1,CRM,15);
     hoop(k,s*SA,SIDE,2.77,.05,BRASS,.05)
   }
-  bay(k,PI,(PI-BACK)*2*REF,1.72,4.56,DOOR,Ri,-1,CRM,15);
+  bay(k,PI,(PI-BACK)*2*REF,1.72,4.56,WAY,Ri,-1,CRM,15);
   arc(k,-PI+DW,PI-DW,Ri-.03,Ri,FLOOR,2.44,MOSS,15);
   arc(k,PI-DW,PI+DW,Ri-.03,Ri,FLOOR,1.9,MOSS,15);
+  for(const a of[PI-DW,PI+.17])arc(k,a,a+DW-.17,Ri-.03,Ri,1.88,2.2,MOSS,15);
   k.add(hollow([[Ri,4.5],[2.66,4.66],[2.35,4.88],[1.9,5.08],[1.4,5.22],[.95,5.27],[.95,5.86]],40),'#f2ead8',0,null,15);
   // window depth, top and bottom
   const e=(FRONT.w/2-FRONT.r)/REF;
