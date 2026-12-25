@@ -2,7 +2,9 @@
 
 A cozy 3D game: Subnautica meets an underwater city builder. You start in a small pod, gather iron, sand and copper, build rooms and a city, and explore in three submarines. Made by Tyler, who doesn't write code: explain things in plain words. It was called Fathom City; the city inside the game still is.
 
-**Direction:** nothing is ever lost, little to balance, rich detail in plants, places and vehicles. Not many domes; monorails and subs instead. PC first, maybe Steam later, and it must keep working on a phone.
+**Newest direction (Tyler, Dec 24 2026):** "This is going to be more of a solo survival builder." No townspeople with requests. New work should reward the player directly: gear, supplies, places and a base of your own. How far the city side (residents, unlocks by population) should shrink is not decided: ask Tyler before removing any of it.
+
+**Always:** nothing is ever lost, little to balance, rich detail in plants, places and vehicles. Not many domes; monorails and subs instead. PC first, maybe Steam later, and it must keep working on a phone.
 
 ## Run and test
 - No build step. Open `index.html` through any web server, for example `python3 -m http.server`.
