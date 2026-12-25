@@ -125,8 +125,7 @@ function cancel(){
   mode=null;
   if(!ride)$('card').hidden=true;
   $('tray').hidden=!!ride;
-  drawTray();
-  podCard()
+  drawTray()
 }
 function select(b){
   if(!bp)D.card=null;
@@ -134,7 +133,7 @@ function select(b){
   sel=b;
   mode=null;
   ringG.visible=false;
-  if(!b){if(!ride)$('card').hidden=true;podCard();return}
+  if(!b){if(!ride)$('card').hidden=true;return}
   const d=TYPES[b.t];
   rings(d.r,d.link||G.story&&POWER.isGen(b.t)?REACH:d.joy?d.joyR||JOY:0);
   ringG.visible=true;
@@ -219,8 +218,8 @@ function tap(x,y,click){
     if(D.dry)return
   }
   if(D.on&&!hold&&G.tgt){G.pulse=true;return}
-  if(D.in&&!hold)return;
-  if(D.on&&!hold&&!click&&D.nearPod&&solidAt(D.p.x+fw.x*4,D.p.y+fw.y*4,D.p.z+fw.z*4)?.t=='pod')return podIn();
+  if(D.in&&!hold)return void(click&&podAct());
+  if(D.on&&!hold&&D.nearPod)return hatchIn();
   if(hold&&D.on){if(lastPtr=='mouse')place();return}
   if(hold){const g=ground(x,y);if(g)moveHold(g.x,g.z);if(lastPtr=='mouse')place();return}
   aim(x,y);
@@ -301,6 +300,7 @@ addEventListener('keydown',e=>{
   if(!D.on||ride)return;
   if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.repeat)return;
+  if(e.code=='KeyE'&&D.in)return void podAct();
   if(e.code=='KeyE'&&!bp){if(D.subL&&!G.tgt&&subAct())return;if(G.tgt||!act())if(!D.dry&&!(D.look&&(D.look.it||D.look.m)))tap(innerWidth/2,innerHeight/2)}
   if(e.code=='KeyB'){unlock();say('Pick a building, then aim where you want it')}
 });
@@ -362,9 +362,9 @@ function keyMove(dt){
 
 $('bDive').onclick=e=>{D.on?diveOut():diveIn();e.currentTarget.blur()};
 $('act').addEventListener('pointerdown',e=>{e.preventDefault();lastPtr='touch';G.held=!!G.tgt;if(G.tgt)G.grab=true});
-$('act').addEventListener('click',()=>{if(G.held){G.held=false;return}if((D.sub||D.subL&&!G.tgt)&&subAct())return;if(D.dry||verb(D.look)||!D.nearPod)act();else podIn()});
+$('act').addEventListener('click',()=>{if(G.held){G.held=false;return}if((D.sub||D.subL&&!G.tgt)&&subAct())return;if(D.in)podAct();else if(D.dry||verb(D.look)||!D.nearPod)act();else hatchIn()});
 for(const q of['pointerup','pointercancel','pointerleave'])$('act').addEventListener(q,()=>G.grab=false);
-$('pick').onclick=()=>{if(hold)cancel();else if(sel)select(null);D.menu=!D.menu;diveUI()};$('swim').onclick=()=>{if(D.dry||D.sm=='walk')return hop();D.cruise=!D.cruise;diveUI()};
+$('pick').onclick=()=>{if(hold)cancel();else if(sel)select(null);D.menu=!D.menu;diveUI()};$('swim').onclick=()=>{if(D.dry||D.in||D.sm=='walk')return hop();D.cruise=!D.cruise;diveUI()};
 $('bIn').onclick=()=>zoom(.75);$('bOut').onclick=()=>zoom(1.33);$('bTurn').onclick=()=>turn(PI/4,0);
 $('bNight').onclick=()=>{jump=city.time>.22&&city.time<.72?.86:.3};let jump=null;
 $('menuBtn').onclick=()=>{

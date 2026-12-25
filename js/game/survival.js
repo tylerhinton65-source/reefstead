@@ -210,67 +210,6 @@ function blackout(){
   setTimeout(()=>{if(!G.out)return;G.air=airMax();G.out=0;podIn();$('fade').style.opacity=0;say('You blacked out. The pod reeled you in, and your bag is safe.')},1100)
 }
 const podB=()=>city.b.find(b=>b.t=='pod');
-function podCard(){
-  if(!D.in)return;
-  card('Life pod','Air is full and your finds are stored.',[['Swim out',podOut,'go'],[D.menu?'Close list':'Build',()=>{D.menu=!D.menu;diveUI();podCard()}],['Sleep',()=>{$('fade').style.opacity=1;setTimeout(()=>{city.time=.3;jump=null;grow(150);$('fade').style.opacity=0;say('Good morning')},1000)}]]);
-  $('goal').hidden=false
-}
-function podIn(){
-  const b=podB();
-  if(!b)return;
-  leaveSub();
-  if(ride)stopRide();
-  unlock();
-  D.dry=false;
-  D.sit=D.climb=null;
-  G.snack=0;
-  G.grab=false;
-  G.tgt=null;
-  beam.m.visible=beam.b.visible=false;
-  if(!D.on){D.on=true;U.uFade.value.set(.4,1.6);cam.near=.06;size()}
-  D.in=true;
-  D.menu=D.cruise=false;
-  D.v.set(0,0,0);
-  D.yaw=b.r+PI;
-  D.pit=-.02;
-  hold&&cancel();
-  sel&&select(null);
-  diveUI();
-  podCard()
-}
-function podOut(){
-  const b=podB();
-  snack();
-  D.in=false;
-  D.menu=false;
-  D.p.set(b.x-Math.sin(b.r)*5.4,b.y+3,b.z-Math.cos(b.r)*5.4);
-  D.yaw=b.r;
-  D.pit=0;
-  cancel();
-  diveUI();
-  $('goal').hidden=false;
-  if(lastPtr!='touch')lock();
-  if(!G.told){
-    G.told=1;
-    say(coarse?'Left thumb swims, right thumb looks. Hold Grab near ore.':'WASD to swim, Space and C for up and down. Hold the mouse button on ore to cut it loose.')
-  }
-}
-function inPod(dt){
-  const b=podB(),t=U.uT.value,c=Math.cos(b.r),s=Math.sin(b.r),z=.05;
-  cam.position.set(b.x+s*z,b.y+3.28+Math.sin(t*.8)*.012,b.z+c*z);
-  D.p.copy(cam.position);
-  cam.rotation.set(D.pit,D.yaw,Math.sin(t*.5)*.006,'YXZ');
-  cam.updateMatrixWorld();
-  fw.set(-Math.sin(D.yaw)*Math.cos(D.pit),Math.sin(D.pit),-Math.cos(D.yaw)*Math.cos(D.pit));
-  V.now=22;
-  V.x=V.gx=b.x;
-  V.z=V.gz=b.z;
-  V.yaw=V.gy=D.yaw;
-  torch.intensity=0;
-  $('aimT').textContent=hold||bp||coarse?'':'WASD to swim out';
-  $('sDep').textContent=Math.round(62-b.y)+' m';
-  if(hold){const a=aimSpot();if(Math.round(a.x)!=hold.x||Math.round(a.z)!=hold.z||a.no!=hold.no)moveHold(a.x,a.z,a.no)}
-}
 function homeMark(){
   const e=$('home'),p=D.p;
   let b=null,d=1e9;

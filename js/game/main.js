@@ -14,7 +14,7 @@ const dump=()=>({
   lt:LOOT.dump(),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw].map(v=>+v.toFixed(2))),
-  ...(G.story?{story:1,res:{...G.res},bag:{...G.bag},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told}:{})
+  ...(G.story?{story:1,res:{...G.res},bag:{...G.bag},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3}:{})
 });
 function save(){if(!menuUp)SAVES.write()}
 function load(s){
@@ -30,6 +30,7 @@ function load(s){
   Object.assign(G.bag,{iron:0,sand:0,copper:0},s.bag);
   G.air=s.air??75;
   G.told=s.told;
+  G.told3=s.told3;
   ores.L.forEach(o=>o.hp=3);
   while(city.b.length)dropB(city.b[0]);
   loadBase(s.base);
@@ -211,6 +212,7 @@ function step(dt){
   meadow.visible=lawn.visible||!coarse;
   baseStep(dt,t);
   POWER.step(dt,t);
+  podStep(dt);
   if(D.on||ride)U.uC.value.copy(cam.position);else U.uC.value.set(V.x,900,V.z);
   if(hold)for(const[m,f]of hold.g.userData.an)f(m,t);
   if(netDirty)wireUp();
@@ -501,6 +503,10 @@ window.FATHOM={
   get bp(){return bp},
   podIn,
   podOut,
+  hatchIn,
+  hatchOut,
+  podAct,
+  get podLook(){return podLook},
   dump,
   survive,
   diveIn,
