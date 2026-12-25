@@ -1,0 +1,21 @@
+const $=i=>document.getElementById(i), T=window.THREE, PI=Math.PI;
+const {Kit,TYPES,VEH,blade,coral,fishShape,ORE}=MODELS,DRKC=MODELS.C.DRK,RED2=MODELS.C.RED,{WHT,GRY,PET,COR,TEA,AMB,PNK,YEL}=MODELS.C;
+const rnd=(s=>()=>((s=Math.imul(s^s>>>15,s|1),s^=s+Math.imul(s^s>>>7,s|61),(s^s>>>14)>>>0)/4294967296))(90210);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, mix=(a,b,t)=>a+(b-a)*t, ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+const R=()=>Math.random();
+
+/* ---------- Seafloor shape ---------- */
+const hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)};
+const noise=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),u=ss(0,1,x-i),v=ss(0,1,z-j);return mix(mix(hash(i,j),hash(i+1,j),u),mix(hash(i,j+1),hash(i+1,j+1),u),v)};
+const fbm=(x,z)=>noise(x,z)*.55+noise(x*2.1+9,z*2.1)*.3+noise(x*4.3,z*4.3+5)*.15;
+// Sunny reef in the middle, a ledge to the east, then the deep.
+const off=(x,z)=>x*.88+z*.34+(fbm(x*.03+4,z*.03)-.5)*26;
+function H(x,z){return WILDS.H(x,z,Math.abs(x)<150&&Math.abs(z)<150?H0(x,z):0)}
+function H0(x,z){
+  const r=Math.hypot(x,z),u=off(x,z);
+  let h=(fbm(x*.022+3,z*.022+7)-.5)*7;
+  h-=ss(44,60,u)*15+ss(90,108,u)*24;
+  h+=ss(82,130,r)*(1-ss(20,60,u))*(8+30*fbm(x*.035,z*.035+20));
+  return h;
+}
+const VENTS=[[62,40],[74,-6],[66,-44]].map(([x,z])=>({x,z})).concat(WILDS.vents);
