@@ -114,4 +114,4 @@ const PAL2='#c8a878';
 /* ghosted pieces shown while you aim */
 const PIECES={found:{n:'Foundation',w:1,d:1},hall:{n:'Corridor',w:1,d:1},roomS:{n:'Small room',w:1,d:1},roomM:{n:'Long room',w:2,d:1},roomL:{n:'Large room',w:2,d:2}};
 const WALLS={hatch:{n:'Hatch'},pano:{n:'Tall window'},win:{n:'Window'},solid:{n:'Solid wall'}};
-return{CELL,LVL,PIECES,WALLS,ITEMS,CROPS,buildModule,foundation,wall,leaf}})();
+return{CELL,LVL,PIECES,WALLS,ITEMS,CROPS,buildModule,foundation,wall,leaf,bits:{ring,pill,cush,mug,bookRow,sprig}}})();

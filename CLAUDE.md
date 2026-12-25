@@ -23,7 +23,7 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 | Area | Files |
 |---|---|
 | World | `js/places.js js/loot.js js/wilds.js js/surface.js js/creatures.js js/game/reef.js` |
-| Building and survival | `js/rooms.js js/power.js js/game/base.js js/game/power.js js/game/needs.js js/game/survival.js js/game/city.js js/game/hud.js` |
+| Building and survival | `js/rooms.js js/pod.js js/power.js js/game/podwalk.js js/game/base.js js/game/power.js js/game/needs.js js/game/survival.js js/game/city.js js/game/hud.js` |
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js js/game/aboard.js` |
 | Player and controls | `js/arms.js js/game/player.js js/game/controls.js js/game/moves.js` |
 | Sound | `js/sound.js` |
@@ -34,11 +34,12 @@ In `js/game/`, write one statement per line and keep lines under about 150 chara
 
 ## How the code fits together
 - Plain scripts, loaded in the order listed in `index.html`. The order matters: a file can use what earlier files define while it loads, and anything at all once the game is running.
-- Files in `js/` each make one global (`MODELS ROOMS CREATURES PLACES POWERKIT SURFACE WILDS ARMS PLAYERSUB MORESUBS SOUND LOOT`).
+- Files in `js/` each make one global (`MODELS ROOMS CREATURES PLACES POWERKIT SURFACE WILDS ARMS PLAYERSUB MORESUBS SOUND LOOT POD`).
 - Files in `js/game/` used to be one script and share their top-level names, so a name can only be declared once across all of them.
 - `saves.js` (`SAVES`) holds saved games, the main menu and pausing. The game is paused whenever `#menu` is open, so a new menu button only has to hide `#menu` to carry on. To start or switch a game use `SAVES.fresh(data)` or `SAVES.open(key)`, never `load()` alone, or it will save over another game.
 - `main.js` holds `step(dt)`, which runs everything each frame, plus saving and the day cycle. `window.FATHOM` is the handle for tests and the console.
 - `moves.js` holds the key latch (a tap always lasts one frame), the indoor jump and dev mode. `G.dev` means free building, everything unlocked, the whole map showing and air that stays full: respect it in anything new that costs or runs out. It is remembered per device under `reefstead-dev`, not in saves.
+- The survival pod is modelled in `js/pod.js` and walked in `js/game/podwalk.js`. `D.in` is true the whole time you are inside. Its lamplight is painted into the colours (`lamplight`), so it needs no real lights. Things to use are in `podUse`, their places in `POD.spots`, and where you can stand is `POD.free`. If you move furniture, update both.
 - If a desktop app wrapper sets `window.desktop` (`full()`, `quit()`), the menu shows Full screen and Save and quit.
 - `loading.js` prepares every effect before the menu shows, then makes the build menu pictures one at a time. `FATHOM.ready` turns true when the menu is up.
 - **Picture quality** has five levels in `loading.js` (`LEVELS`). The game drops a level when frames are slow, and the player can pick one in the menu. New scenery should draw less at `level` 2 and up. Aim for under 6 million triangles while diving at level 0, and under 2.5 million at level 3.

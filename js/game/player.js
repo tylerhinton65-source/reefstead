@@ -33,11 +33,12 @@ const VX={},CS=.5;
 function solidMap(id){
   if(VX[id])return VX[id];
   const h=Math.ceil(TYPES[id].h)+4,W=Math.ceil((TYPES[id].r+5)/CS)*2,Hh=Math.ceil((h+2)/CS),a=new Uint8Array(W*W*Hh),B=BK[id];
-  for(const g of[B.a,B.g]){
+  for(const g of[B.a,B.g,TYPES[id].plug&&TYPES[id].plug()]){
     if(!g)continue;
-    const p=g.attributes.position.array;
-    for(let i=0;i<p.length;i+=9){
-      const ax=p[i],ay=p[i+1],az=p[i+2],ux=p[i+3]-ax,uy=p[i+4]-ay,uz=p[i+5]-az,wx=p[i+6]-ax,wy=p[i+7]-ay,wz=p[i+8]-az,n=Math.max(1,Math.ceil(Math.max(Math.hypot(ux,uy,uz),Math.hypot(wx,wy,wz),Math.hypot(ux-wx,uy-wy,uz-wz))/.4));
+    const p=g.attributes.position.array,ix=g.index&&g.index.array;
+    for(let i=0,L=ix?ix.length:p.length/3;i<L;i+=3){
+      const[A,E,F]=ix?[ix[i]*3,ix[i+1]*3,ix[i+2]*3]:[i*3,i*3+3,i*3+6];
+      const ax=p[A],ay=p[A+1],az=p[A+2],ux=p[E]-ax,uy=p[E+1]-ay,uz=p[E+2]-az,wx=p[F]-ax,wy=p[F+1]-ay,wz=p[F+2]-az,n=Math.max(1,Math.ceil(Math.max(Math.hypot(ux,uy,uz),Math.hypot(wx,wy,wz),Math.hypot(ux-wx,uy-wy,uz-wz))/.4));
       for(let q=0;q<=n;q++)for(let r=0;r<=n-q;r++){
         const u=q/n,v=r/n,X=Math.floor((ax+ux*u+wx*v)/CS)+W/2,Y=Math.floor((ay+uy*u+wy*v+2)/CS),Z=Math.floor((az+uz*u+wz*v)/CS)+W/2;
         if(X>=0&&Z>=0&&Y>=0&&X<W&&Z<W&&Y<Hh)a[X+W*(Z+W*Y)]=1
@@ -98,7 +99,7 @@ const torch=new T.SpotLight(0xfff0cf,0,60,.52,.7,1);
 torch.position.set(0,-.35,-1.800);
 torch.target.position.set(0,-.3,-10);
 cam.add(torch,torch.target);
-const quiet=()=>document.body.classList.toggle('quiet',D.on&&!ride&&(coarse||D.in?!D.menu:document.pointerLockElement==cv));
+const quiet=()=>document.body.classList.toggle('quiet',D.on&&!ride&&(coarse?!D.menu:document.pointerLockElement==cv));
 document.addEventListener('pointerlockchange',()=>quiet());
 function diveUI(){
   const o=D.on&&!ride;
@@ -108,7 +109,7 @@ function diveUI(){
   $('hand').hidden=!o||!coarse;
   $('pick').textContent=D.menu?'Close':'Build';
   quiet();
-  $('swim').textContent=D.dry||D.sm=='walk'?'Jump':D.cruise?'Stop':D.sub?'Drive':'Swim';
+  $('swim').textContent=D.dry||D.in||D.sm=='walk'?'Jump':D.cruise?'Stop':D.sub?'Drive':'Swim';
   $('swim').className=D.cruise?'on':'';
   $('swim').setAttribute('aria-pressed',D.cruise);
   $('bDive').setAttribute('aria-label',D.on?'Go back to the city view':'Dive in and swim');
@@ -120,12 +121,11 @@ function diveUI(){
   $('pick').hidden=!!D.sub;
   document.body.classList.toggle('dry',!!D.dry&&D.on);
   document.body.classList.toggle('inside',!!D.in&&D.on);
-  if(D.in)$('hand').hidden=true;
   $('joy').hidden=true;
   D.jx=D.jy=0;
   drawTray()
 }
-const lock=()=>{if(!coarse&&D.on&&!D.in&&!ride&&document.pointerLockElement!=cv)try{const q=cv.requestPointerLock();q&&q.catch&&q.catch(()=>{})}catch(e){}},unlock=()=>{if(document.pointerLockElement)document.exitPointerLock()};
+const lock=()=>{if(!coarse&&D.on&&!ride&&document.pointerLockElement!=cv)try{const q=cv.requestPointerLock();q&&q.catch&&q.catch(()=>{})}catch(e){}},unlock=()=>{if(document.pointerLockElement)document.exitPointerLock()};
 function diveIn(){
   if(G.story){
     if(ride)stopRide();
@@ -206,6 +206,7 @@ function aimSpot(){
   return{...at(far),no:!TYPES[h.t].vent}
 }
 function dive(dt){
+  if(podGo)return podGlide(dt);
   if(D.in){inPod(dt);if(bp){aimPart()}return}
   if(D.dry)return walk(dt);
   const k=(...c)=>c.some(q=>keys[q])?1:0,f=clamp(k('KeyW','ArrowUp')-k('KeyS','ArrowDown')+D.jy+(D.cruise?1:0),-1,1),r=clamp(k('KeyD','ArrowRight')-k('KeyA','ArrowLeft')+D.jx,-1,1),u=k('Space')-k('KeyC','ControlLeft'),fast=k('ShiftLeft','ShiftRight')||D.cruise&&D.jy>.5;
@@ -255,9 +256,9 @@ function dive(dt){
   if(G.story)gather(dt);
   homeMark();
   {
-    const a=$('act'),pb=G.story&&!G.tgt&&!hold&&!sel&&podB(),nr=pb&&Math.hypot(pb.x-p.x,pb.z-p.z)<9.5;
+    const a=$('act'),pb=G.story&&!G.tgt&&!hold&&!sel&&podB(),nr=pb&&atHatch(pb);
     D.nearPod=nr;
-    const vb2=!G.tgt&&!bp&&verb(D.look),l=G.tgt?'Grab':bp?'':!vb2&&nr?'Go in':vb2?vb2.replace('Go inside','Go in'):'';
+    const vb2=!G.tgt&&!bp&&verb(D.look),l=G.tgt?'Grab':bp?'':!vb2&&nr?'Open the hatch':vb2?vb2.replace('Go inside','Go in'):'';
     if(a.textContent!=l&&l)a.textContent=l;
     if(a.hidden!=!l)a.hidden=!l
   }
@@ -269,7 +270,7 @@ function dive(dt){
     let b=null;
     if(!hold&&!sel&&!bp)for(let i=1;i<30&&!b;i+=.45)b=solidAt(p.x+fw.x*i,p.y+fw.y*i,p.z+fw.z*i);
     if(!verb(D.look)||hold||G.tgt)
-      $('aimT').textContent=bp?bp.bad||(coarse?'':'Click to place, R to turn'):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, R to turn')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):b?(b.t=='pod'&&D.nearPod&&!coarse?'E to climb in':TYPES[b.t].name):'';
+      $('aimT').textContent=bp?bp.bad||(coarse?'':'Click to place, R to turn'):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, R to turn')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):D.nearPod?(coarse?'':'E: Open the hatch'):b?(b.t=='pod'?'Life pod. The hatch is round the back':TYPES[b.t].name):'';
     if(D.subL&&!coarse)$('aimT').textContent='E: '+D.subL;
     if(!coarse&&!locked()&&!hold&&!bp&&!sel&&!D.card&&!D.menu)$('aimT').textContent='Click to look around'
   }

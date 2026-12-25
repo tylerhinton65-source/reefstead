@@ -149,7 +149,7 @@ body.menu #pack,body.menu #way,body.menu #dive,body.menu #ltoast{display:none!im
 #home{position:absolute;color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 4px #04212c,0 0 2px #04212c;transform:translate(-50%,-50%);white-space:nowrap}#home::before{content:'';display:block;width:12px;height:12px;margin:0 auto 3px;border:3px solid #fff;border-radius:50%}
 #got{position:absolute;left:50%;top:calc(50% - 62px);transform:translateX(-50%);color:#fff;font-size:18px;font-weight:700;text-shadow:0 1px 5px #04212c,0 0 2px #04212c;opacity:0;transition:opacity .5s}
 #red{position:absolute;inset:0;box-shadow:inset 0 0 140px 30px #b3200f;opacity:0}#fade{position:fixed;inset:0;background:#010d14;opacity:0;pointer-events:none;transition:opacity .8s;z-index:8}
-.quiet.story #goal:not([hidden]){display:block!important}.inside #aim,.inside #home{display:none}
+.quiet.story #goal:not([hidden]){display:block!important}.inside #home{display:none}
 body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!important}
 @media(min-width:700px){.inside #card{justify-self:start;width:330px}}
 .inside #card p{display:none}.inside #card h2{margin-bottom:8px}
@@ -192,6 +192,7 @@ function boot(k,t){const n=Math.round(k*100),$=i=>document.getElementById(i),b=$
 <script src="lib/three.min.js"></script>
 <script src="js/models.js"></script>
 <script src="js/rooms.js"></script>
+<script src="js/pod.js"></script>
 <script src="js/power.js"></script>
 <script src="js/creatures.js"></script>
 <script src="js/places.js"></script>
@@ -211,6 +212,7 @@ function boot(k,t){const n=Math.round(k*100),$=i=>document.getElementById(i),b=$
 <script src="js/game/power.js"></script>
 <script src="js/game/hud.js"></script>
 <script src="js/game/player.js"></script>
+<script src="js/game/podwalk.js"></script>
 <script src="js/game/needs.js"></script>
 <script src="js/game/subs.js"></script>
 <script src="js/game/aboard.js"></script>

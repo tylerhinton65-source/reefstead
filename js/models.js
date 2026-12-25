@@ -273,33 +273,6 @@ const VEH={
  drone(k){k.sp(.5,0,0,0,WHT,0,1,.6,1,16);k.to(.52,.05,0,0,0,TEA,1,PI/2,0,TAU,20);k.sp(.16,0,-.02,.45,'#0c2a34',0,1,1,.6,9);for(const a of[.785,2.356,3.927,5.498]){k.st([0,0,0],[S(a)*.85,.1,C(a)*.85],.05);k.to(.26,.05,S(a)*.95,.12,C(a)*.95,DRK,0,PI/2,0,TAU,14)}k.st([.15,-.25,.2],[.2,-.7,.4],.04);k.st([-.15,-.25,.2],[-.2,-.7,.4],.04)},
 };
 GREENPIPE=GRN;
-/* ---------- Life pod: you can climb in, so the inside is modelled too ---------- */
-TYPES.pod={name:'Life pod',r:4.6,h:8.5,pow:14,air:14,one:1,txt:'Home. Fresh air, storage and a fabricator that turns what you find into buildings.',mk(k){
-  const inv=g=>{const q=g.index?g.toNonIndexed():g,p=q.attributes.position,n=q.attributes.normal,u=q.attributes.uv;for(let i=0;i<p.count;i+=3)for(const a of[p,n,u]){const s=a.itemSize;for(let j=0;j<s;j++){const t=a.array[(i+1)*s+j];a.array[(i+1)*s+j]=a.array[(i+2)*s+j];a.array[(i+2)*s+j]=t}}for(let i=0;i<n.array.length;i++)n.array[i]*=-1;return q};
-  const Ro=3,Ri=2.78,E=PI/4,arc=(r,h,i,n=1,sg=8)=>new T.CylinderGeometry(r,r,h,sg*n,1,true,i*E-E/2,E*n);
-  for(let i=0;i<4;i++){const a=i*PI/2+E,x=S(a)*2.9,z=C(a)*2.9;k.pipe([[S(a)*2.4,1.5,C(a)*2.4],[S(a)*3.5,1.35,C(a)*3.5],[S(a)*4,.2,C(a)*4]],.17,PET);k.cy(.5,.75,.35,S(a)*4,.05,C(a)*4,GRY,0,20);k.st([S(a)*4,0,C(a)*4],[S(a)*4,-5,C(a)*4],.3,PET,10);k.to(.24,.05,S(a)*3.85,.62,C(a)*3.85,YEL,0,PI/2.6,a,TAU,16);k.fine(()=>k.st([S(a)*2.7,1.2,C(a)*2.7],[S(a)*3.75,.55,C(a)*3.75],.05,STL))}
-  // shell: sills, glass band, head
-  k.la([[0,.8],[1.5,.85],[2.5,1.05],[2.95,1.35],[Ro,1.6]],0,0,0,WHT,0,56);const lo=(i,n)=>{k.add(arc(Ro,.95,i,n),WHT,0,k.m(0,2.075,0),1);k.add(inv(arc(Ri,.95,i,n)),CRM,0,k.m(0,2.075,0),1)};lo(0,8);
-  for(const i of[3,4,5]){k.add(arc(Ro,1.65,i),WHT,0,k.m(0,3.375,0),1);k.add(inv(arc(Ri,1.65,i)),CRM,0,k.m(0,3.375,0),1)}
-  k.add(arc(Ro,.4,0,8),WHT,0,k.m(0,4.4,0),1);k.add(inv(arc(Ri,.4,0,8)),CRM,0,k.m(0,4.4,0),1);
-  for(const i of[0,1,2,6,7]){k.gl(arc(2.92,1.7,i),k.m(0,3.4,0))}for(let i=0;i<8;i++){const a=i*E+E/2;k.at(0,0,0,a,()=>{k.rb(.26,3.05,.3,.06,0,3.1,2.9,PET);k.rb(.12,3,.1,.03,0,3.1,2.74,STL);k.fine(()=>{for(const y of[2.7,4.1])k.sp(.03,0,y,2.68,DRK,0,1,1,1,8)})})}
-  for(const y of[2.56,4.22]){k.to(2.96,.09,0,y,0,STL,0,PI/2,0,TAU,64);k.to(2.8,.05,0,y,0,DRK,0,PI/2,0,TAU,64)}
-  k.to(3.22,.34,0,1.75,0,COR,0,PI/2,0,TAU,64);for(let i=0;i<8;i++)k.to(.37,.05,S(i*E)*3.22,1.75,C(i*E)*3.22,WHT,0,0,i*E+PI/2,TAU,20);k.to(3.07,.045,0,2.24,0,TEA,1,PI/2,0,TAU,64);
-  k.la([[Ro,4.55],[3.1,4.65],[2.9,5],[2.2,5.6],[1.2,5.95],[.7,6.05],[.7,6.25],[0,6.3]],0,0,0,WHT,0,56);k.to(3.02,.08,0,4.66,0,COR,0,PI/2,0,TAU,64);k.ring(1.9,5.72,14);k.vent(1.1,5.85,-.9,.7,.6);k.dish(-1.05,5.75,-.7,.6,-.8);k.ant(.2,6.3,.1,2,COR);k.sign('LIFE POD',1.9,0,4.98,2.98,0,WHT,'#d2461f');
-  for(const a of[E,-E])k.at(0,0,0,a,()=>{k.cy(.13,.17,.2,0,5.12,2.75,DRK,0,14,PI/2.4);k.lamp(0,5.08,2.88,'#fff3c4',5)});
-  // hatch at the back
-  k.at(0,0,0,PI,()=>{k.rb(1.5,2.3,.3,.3,0,3,2.98,COR);k.rb(1.2,2,.34,.28,0,3,3.02,WHT);k.gl(new T.CircleGeometry(.36,28),k.m(0,3.45,3.21));k.to(.38,.06,0,3.45,3.2,STL,0,0,0,TAU,28);k.to(.24,.035,0,2.6,3.24,YEL,0,0,0,TAU,20);for(let i=0;i<3;i++)k.st([0,2.6,3.22],[S(i*2.1)*.23,2.6+C(i*2.1)*.23,3.24],.02,YEL,6);k.lamp(0,4.35,3.1,TEA,3);k.ladder(0,3.35,.2,1.9,0);k.bx(1.4,.08,.6,0,1.9,3.3,GRY)});
-  // ---- inside ----
-  k.cy(Ri,Ri,.08,0,1.62,0,'#5a6d74',0,48,0,0,0);k.fine(()=>{for(let i=-5;i<6;i++)k.bx(.03,.02,2*Math.sqrt(7-i*i*.2),i*.46,1.67,0,'#42555c');k.to(1.1,.03,0,1.675,0,TEA,1,PI/2,0,TAU,40)});
-  k.add(inv(new T.LatheGeometry([[Ri,4.55],[2.6,4.72],[1.4,4.95],[0,5]].map(p=>new T.Vector2(...p)).reverse(),48)),CRM,0,null,1);k.to(1,.05,0,4.86,0,'#fff1cf',1,PI/2,0,TAU,40);k.la([[0,4.8],[.34,4.82],[.38,4.92]],0,0,0,'#fff1cf',.95,24);
-  k.fine(()=>{for(let i=0;i<8;i++){const a=i*E+E/2;k.pipe([[S(a)*2.65,4.45,C(a)*2.65],[S(a)*1.9,4.78,C(a)*1.9],[S(a)*1.05,4.86,C(a)*1.05]],.05,i%2?STL:COR)}});
-  // console under the front window
-  k.rb(2.5,.1,.75,.12,0,2.42,2.1,WHT);k.rb(2.3,.75,.5,.1,0,2,2.2,PET);k.at(0,2.62,2.28,PI,()=>{for(const[x,w,c]of[[-.72,.6,TEA],[0,.72,TEA],[.72,.6,COR]]){k.rb(w+.08,.42,.06,.04,x,.02,0,DRK,0);k.bx(w-.02,.32,.02,x,.02,.035,'#06323a');k.fine(()=>{for(let i=0;i<4;i++)k.bx((w-.15)*(.4+hash(i,x)*.6),.02,.01,x-.04,.12-i*.07,.048,c,1);k.to(.07,.008,x+w*.28,-.06,.05,c,1,0,0,TAU,18)})}});k.fine(()=>{for(let i=0;i<14;i++)k.cy(.02,.02,.03,-.9+i*.14,2.49,1.86,[TEA,COR,YEL,WHT][i%4],i%3?0:.95,8);k.st([.95,2.47,1.95],[.98,2.7,1.9],.018,DRK,8);k.sp(.035,.98,2.71,1.9,COR,0,1,1,1,12);k.cy(.05,.042,.11,-1.05,2.53,1.95,COR,0,18);k.to(.032,.009,-1.1,2.53,1.95,COR,0,0,0,TAU,12)});
-  // seat, bunk, lockers, fabricator, plant
-  k.at(.0,1.66,1.05,PI,()=>{});for(const[a,c]of[[3,TEA],[5,COR]])k.at(0,0,0,a*E,()=>{k.rb(1.7,2,.5,.12,0,2.9,2.42,WHT);if(c==TEA){k.rb(1.35,.75,.12,.06,0,3.3,2.17,DRK);k.bx(1.2,.6,.03,0,3.3,2.11,'#0a4a50',.4);k.to(.2,.02,0,3.3,2.08,TEA,1,0,0,TAU,26);k.bx(1.25,.05,.35,0,2.86,2.05,STL);k.fine(()=>{for(const s of[-1,1])k.pipe([[s*.55,3.68,2.1],[s*.45,3.75,1.95],[s*.18,3.5,1.95]],.028,YEL);k.rb(.2,.12,.2,.03,-.35,2.95,2.02,'#a5552f');k.rb(.16,.1,.16,.03,.32,2.94,2,'#c8843c')})}else{for(const x of[-.42,.42]){k.rb(.74,1.7,.06,.06,x,2.95,2.15,CRM);k.rb(.08,.3,.05,.02,x+(x<0?.25:-.25),2.95,2.1,COR);k.fine(()=>{for(let i=0;i<4;i++)k.bx(.4,.025,.02,x,3.55-i*.07,2.11,DRK)})}}});
-  k.at(0,0,0,PI,()=>{k.rb(1.15,2.2,.12,.2,0,2.85,2.72,COR);k.cy(.36,.36,.03,0,3.4,2.645,'#1f9fbd',.55,32,PI/2);k.to(.38,.05,0,3.4,2.63,STL,0,0,0,TAU,32);k.to(.2,.03,0,2.55,2.62,YEL,0,0,0,TAU,20);k.bx(.6,.12,.04,0,4.12,2.66,TEA,1)});
-  k.at(0,0,0,2*E,()=>{k.rb(1.7,.4,.75,.12,0,1.9,2.25,'#c8d6d4');k.rb(1.65,.16,.7,.08,0,2.15,2.23,TEA);k.rb(.42,.13,.5,.06,-.55,2.27,2.25,WHT)});k.at(0,0,0,-2*E,()=>{k.cy(.24,.18,.36,.35,2.35-.1,2.4,COR,0,20);k.rb(1.5,.45,.5,.08,0,1.88,2.4,WHT);k.plant(.35,2.4,2.4,1.1,GRN);k.fine(()=>{for(let i=0;i<5;i++)k.bx(.07,.28+hash(i,2)*.1,.2,-.6+i*.085,2.26,2.4,[COR,TEA,YEL,PET,PNK][i])})});
-}};
 /* ore: iron nodules, quartz sand, copper crust */
 const ORE={
  iron(k,hi){const n=hi?4:2;for(let i=0;i<5;i++){const a=i*2.5,r=i?.42:0,s=i?.32+hash(i,1)*.2:.55,g=new T.IcosahedronGeometry(s,n),p=g.attributes.position;for(let j=0;j<p.count;j++){const x=p.getX(j),y=p.getY(j),z=p.getZ(j),f=.82+.3*S(x*9+i)*C(z*8)*S(y*7+1)+.12*S(x*21+y*17);p.setXYZ(j,x*f,y*f*.9,z*f)}k.add(rounded(g),(x,y,z)=>S(x*13+z*9)*C(y*12)>.35?'#e0763a':S(x*7-z*11)>.2?'#7a4a3c':'#58474a',0,k.m(S(a)*r,.18+s*.4,C(a)*r),13)}},
