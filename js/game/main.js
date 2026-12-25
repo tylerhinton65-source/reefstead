@@ -345,6 +345,7 @@ function step(dt){
     dirtyShadow=true
   }
   if(dirtyShadow){sun.target.position.set(sx,0,sz);sun.position.set(sx+42,110,sz+26);sun.target.updateMatrixWorld();gl.shadowMap.needsUpdate=true;dirtyShadow=false}
+  keysSeen()
 }
 function size(){
   const w=innerWidth,h=innerHeight;
@@ -461,6 +462,8 @@ window.FATHOM={
   clearFleet,
   subView,
   keys,
+  setDev,
+  hop,
   schools,
   scoot,
   crabs,

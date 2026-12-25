@@ -23,7 +23,7 @@ function hudDraw(dt,t){
   hudT=.045;
   const p=D.p,inn=D.in||D.dry||inS()||SURFACE.air;
   if(G.story){
-    const mx=airMax()+(G.snack||0),[d]=homeOf(p),nd=inn?0:d/8.5*1.15+(d>1?2:0),a=Math.max(0,G.air),lo=!inn&&(a<nd+6||a<20),bad=!inn&&(a<nd||a<10);
+    const mx=airMax()+(G.snack||0),[d]=homeOf(p),nd=inn?0:d/8.5*1.15+(d>1?2:0),a=Math.max(0,G.air),lo=!inn&&!G.dev&&(a<nd+6||a<20),bad=!inn&&!G.dev&&(a<nd||a<10);
     airS=mix(airS,a/mx,.25);
     $('pAir').textContent=Math.ceil(a);
     $('pack').className=bad?'bad':lo?'low':'';
@@ -101,10 +101,10 @@ function hudDraw(dt,t){
       x.lineTo(m-6,q+6);
       x.fill()
     }
-    const k=RK.map(k=>G.res[k]+'+'+G.bag[k]).join()+base.food;
+    const k=RK.map(k=>G.res[k]+'+'+G.bag[k]).join()+base.food+G.dev;
     if(k!=packKey||!$('slots').firstChild){
       packKey=k;
-      const L=[...RK.map(k=>[RN[k],G.res[k],G.bag[k],RCOL[k]]),...(base.food?[['Food',base.food,0,'#8fd14f']]:[])];
+      const L=[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],G.bag[k],RCOL[k]]),...(base.food?[['Food',base.food,0,'#8fd14f']]:[])];
       $('pRes').replaceChildren(...L.map(([n,v,b,c])=>{
         const l=document.createElement('li'),i=document.createElement('i'),u=document.createElement('u');
         i.style.background=c;
@@ -166,7 +166,7 @@ let pop=0,pow=0,air=0,lights=1;
 const linked=(x,z)=>city.b.some(b=>(b.t=='dock'||b.t=='station'&&city.l.some(l=>l.a==b||l.b==b))&&Math.hypot(b.x-x,b.z-z)<REACH);
 const cheer=(x,z)=>city.b.some(b=>TYPES[b.t].joy&&Math.hypot(b.x-x,b.z-z)<(TYPES[b.t].joyR||JOY));
 const room=b=>{const h=TYPES[b.t].home||0;return Math.round(h*(linked(b.x,b.z)?1:.5)*(cheer(b.x,b.z)?1.25:1))};
-const open=t=>city.all&&!G.story||!(need(t)>best);let best=0,lastOpen='';
+const open=t=>G.dev&&G.story||city.all&&!G.story||!(need(t)>best);let best=0,lastOpen='';
 function tick(){
   pow=air=0;
   for(const b of city.b){pow+=TYPES[b.t].pow||0;air+=TYPES[b.t].air||0}
