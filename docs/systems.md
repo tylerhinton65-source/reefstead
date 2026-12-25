@@ -1,16 +1,20 @@
 # Systems
 
-## Submarines (`playersub.js`, `moresubs.js`, `game/subs.js`)
+## Submarines (`playersub.js`, `moresubs.js`, `game/subs.js`, `game/aboard.js`)
 | Sub | Length | Deepest | Speed | Character |
 |---|---|---|---|---|
-| Tadpole | 3.2 | 68 m | 3.6, fast 4.8 | open to the water, so you use your own air |
-| Minnow | 5.7 | 88 m | 6, fast 9 | dry cabin, sonar, arms |
-| Manatee | 14.4 | 130 m | 4.6, fast 6.4 | bridge, cabin, workshop, moon pool to swim out of |
+| Tadpole | 3.2 | 68 m | 7, fast 9 | open to the water, with 150 s of spare air |
+| Minnow | 5.7 | 88 m | 10, fast 14 | dry cabin, sonar, arms |
+| Manatee | 14.4 | 130 m | 8, fast 11 | bridge, cabin, workshop, moon pool to swim out of |
 
-Built in that order at a sub dock. Depth is the only limit: too deep and the sub floats back up. The Quiet Deep goes to about 150 m, deeper than any sub.
+Built in that order at a sub dock. Too deep and the sub floats back up. The Quiet Deep goes to about 150 m, deeper than any sub.
 - `PLAYERSUB.assemble(d,build)` makes one from its description; `PLAYERSUB.drive(s,input,dt,d.handling)` moves it.
-- `d.walk` says where you can stand in the Manatee. The power and hull readouts are not connected to anything yet.
-- Ideas: refill air inside, save at the bunk, craft at the workbench, wear the suits on the rack.
+- `d.walk` says where you can stand in the Manatee. `near(x,z)` names what is in reach: helm, pool or bunk.
+- **Speeds** of swimming and every sub are in one table, `PACE` in `js/game/moves.js`, with the old numbers beside it. Survival swims at 4, fast 6; dev mode and the sandbox keep 8.5 and 17. Every sub's normal speed should stay above fast swimming.
+- **Life aboard** (`aboard.js`, survival only, numbers at the top in `FIT`): the bag empties into the sub's hold (12, 36, 120 ore), and the hold unloads by itself within about 45 of the pod, a base or a building. The Minnow drives 15 minutes on a battery and the Manatee 40; fast driving uses 1.7 times as much. The Tadpole has pedals and never runs out.
+- Batteries charge in 40 s near anything with power, or in 6 minutes just drifting. Empty means about half speed, never stranded. Hard bumps and pushing at the depth limit wear the hull; under 30% there is no fast speed, and it mends by itself.
+- Each sub's numbers are `e.kit`, saved after its place in `subs`. Saves without them load full. The Manatee's bunk sleeps until morning.
+- Ideas: craft at the workbench, wear the suits on the rack, cook in the galley.
 
 ## Power (`js/power.js` models, `js/game/power.js` rules)
 Survival only. Things within 36 of each other share power through seafloor cables that appear by themselves, and monorail tracks carry power any distance.

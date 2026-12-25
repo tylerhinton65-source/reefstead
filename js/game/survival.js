@@ -182,7 +182,7 @@ function survive(dt){
     // a base without power keeps you safe, but only fills half a tank
     G.air=Math.min(mx,Math.max(G.air,Math.min(full||POWER.roomOn(p)?mx:mx/2,G.air+dt*32)));
     G.warn=0;
-    if(bagN()&&!ride){
+    if(bagN()&&!ride&&!D.sub){ // in a sub it goes in the hold, see aboard.js
       const t=RK.filter(k=>G.bag[k]).map(k=>`${G.bag[k]} ${k}`).join(', ');
       RK.forEach(k=>{G.res[k]+=G.bag[k];G.bag[k]=0});
       got('Stored '+t);
@@ -192,7 +192,7 @@ function survive(dt){
     }
   }
   else{
-    if(G.dev)G.air=mx;else G.air-=dt*LOOT.n.use;
+    if(G.dev)G.air=mx;else if(!ABOARD.breathe(dt,mx))G.air-=dt*LOOT.n.use;
     if(G.air<25&&G.warn<1){G.warn=1;SOUND.warn();say('Air is getting low. A building, an air plant or the surface refills it.')}
     if(G.air<10&&G.warn<2){G.warn=2;SOUND.warn();say('Ten seconds of air left')}
     if(G.air<=0)blackout()
@@ -290,8 +290,8 @@ function homeMark(){
 function storyGoal(){
   const has=t=>city.b.some(b=>b.t==t),
     w=t=>{
-      const c=COST[t],L=RK.map((k,i)=>[k,c[i]]).filter(a=>a[1]),n=L.reduce((a,[k,q])=>a+Math.min(q,G.res[k]+G.bag[k]),0),q=L.reduce((a,x)=>a+x[1],0),nm=TYPES[t]?TYPES[t].name:PN(t);
-      return[!short(t)?`You can build ${nm} now`:n>=q?`Swim home, then build ${nm}`:`For ${nm}: `+L.map(([k,q])=>`${k} ${Math.min(q,G.res[k]+G.bag[k])}/${q}`).join(', '),n/q*100]
+      const c=COST[t],have=k=>G.res[k]+G.bag[k]+ABOARD.cargo(k),L=RK.map((k,i)=>[k,c[i]]).filter(a=>a[1]),n=L.reduce((a,[k,q])=>a+Math.min(q,have(k)),0),q=L.reduce((a,x)=>a+x[1],0),nm=TYPES[t]?TYPES[t].name:PN(t);
+      return[!short(t)?`You can build ${nm} now`:n>=q?`Head home, then build ${nm}`:`For ${nm}: `+L.map(([k,q])=>`${k} ${Math.min(q,have(k))}/${q}`).join(', '),n/q*100]
     };
   if(SOLO)return POWER.goal(w);
   for(const t of['pods','turbine','kelp','terrace'])if(!has(t))return w(t);

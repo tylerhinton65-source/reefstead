@@ -262,7 +262,7 @@ const ok=(x,z)=>{const q=Math.abs(x);let i=false;if(z>2.86&&z<4.75&&q<1.5)i=true
   for(const b of BOX)if(x>b[0]-RAD&&x<b[1]+RAD&&z>b[2]-RAD&&z<b[3]+RAD)return false;
   if(Math.hypot(x,z-POOL.z)<POOL.r+.12+RAD*.7)return false;const rx=x,rz=z-(OFF[2]+.8),r=Math.hypot(rx,rz),a=Math.abs(Math.atan2(rx,rz));if(r>.5-RAD*.4&&r<1.02+RAD*.7&&a<1.25)return false;
   {const a=Math.atan2(x,z-POOL.z),r=Math.hypot(x,z-POOL.z);if(Math.abs(Math.abs(a)-PI)<1.1&&r<POOL.r+.34+.12)return false}return true};
-const near=(x,z)=>Math.hypot(x,z-4.1)<.95&&z<4.7?'helm':Math.hypot(x,z-POOL.z)<POOL.r+.75?'pool':'';
+const near=(x,z)=>Math.hypot(x,z-4.1)<.95&&z<4.7?'helm':Math.hypot(x,z-POOL.z)<POOL.r+.75?'pool':x>.1&&z>.7&&z<2.2?'bunk':'';
 const manatee={name:'Manatee',hull:manHull,cockpit:manIn,pilot:k=>within(k,k.m(...OFF),()=>pilot(k,{suit:SEA})),parts:manParts,
   screens:[...LS.map(s=>({...s,m:new T.Matrix4().makeTranslation(...OFF).multiply(s.m)})),{id:'map',w:.84,h:.5145,px:[640,392],m:mats(new T.Matrix4().makeTranslation(1.42,FL+.868,-.08),new T.Matrix4().makeRotationY(-PI/2),new T.Matrix4().makeRotationX(-PI/2))}],
   lamps:ML,beam:1.7,bubble:{at:[0,NB.y,NB.z],r:NB.r,cap:NB.cap},extra:pool,seat:[0,.36+OFF[1],.8+OFF[2]],
