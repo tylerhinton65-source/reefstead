@@ -107,8 +107,10 @@ const SAVES=(()=>{
     labels()
   }
   const FULL='Could not save: this browser\'s storage is full or blocked. Deleting an old save may help.';
-  // the reef behind the main menu is the newest sandbox city
-  function backdrop(){
+  // what shows behind the main menu, or a game handed over by a page reload
+  function backdrop(d){
+    if(d)return show(d);
+    if(SOLO){show(BACKDROP);cur=null;return}
     const g=newest(false);
     show(g?g.s:START,g&&g.k,g&&nameOf(g.s))
   }
@@ -208,6 +210,7 @@ const SAVES=(()=>{
     return p
   }
   addEventListener('resize',()=>stale=true);
+  $('menu').addEventListener('click',()=>stale=true); // picture quality can change while paused
   document.addEventListener('visibilitychange',()=>stale=true);
   // Escape gives the mouse back without telling the page, so losing the mouse when the game did not ask for it means pause.
   const letGo=document.exitPointerLock;

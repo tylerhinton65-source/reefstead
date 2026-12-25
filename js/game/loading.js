@@ -1,0 +1,196 @@
+/* ---------- Getting ready: effects first, then the menu, then the small pictures ---------- */
+// The graphics card has to prepare every effect before the first picture. Doing that inside a frame freezes
+// the whole browser, so ask for all of them at once and let the page breathe until they are done.
+const SPARE=[mLeaf,mPane,mGhost]; // looks that only turn up later in play
+const spareG=(()=>{const k=new Kit;k.bx(1,1,1,0,0,0,'#ffffff');return k.geo()})();
+const breathe=()=>new Promise(r=>setTimeout(r,30));
+async function warm(tell){
+  const G=gl.getContext(),side=G.getExtension('KHR_parallel_shader_compile'),t0=performance.now(),wait=ms=>new Promise(r=>setTimeout(r,ms)),seen=new Set,looks=[];
+  const extra=new T.Group;
+  for(const m of SPARE)extra.add(new T.Mesh(spareG,m));
+  scene.add(extra);
+  // one example of each look: many things share the same one
+  scene.traverse(o=>{
+    if(!o.material)return;
+    const j=[o.material.uuid,o.type,!!o.isInstancedMesh,!!o.instanceColor].join();
+    if(!seen.has(j)){seen.add(j);looks.push(o)}
+  });
+  fx.size(64,40); // a tiny picture is enough to get them ready
+  for(const o of looks)fx.warm(o);
+  fx.warmEnd();
+  // most browsers prepare effects in the background and can say how far along they are
+  while(side&&performance.now()-t0<90000){
+    const L=gl.info.programs,n=L.filter(p=>p.isReady()).length;
+    tell(n/L.length*.5);
+    if(n>=L.length)break;
+    await wait(60)
+  }
+  // then use each one once, a few at a time, with a breath in between so the page never locks up for long
+  const c=cam.clone(false),px=new Uint8Array(4),lit=[];
+  c.layers.set(9);
+  scene.traverse(o=>{if(o.isLight)lit.push(o)});
+  for(const l of lit)l.layers.enable(9);
+  const shadow=gl.shadowMap.needsUpdate;
+  gl.shadowMap.needsUpdate=false;
+  for(let i=0;i<looks.length;i+=3){
+    fx.touch(looks.slice(i,i+3),c,px);
+    tell(.5+i/looks.length*.5);
+    await wait(0)
+  }
+  gl.shadowMap.needsUpdate=shadow;
+  for(const l of lit)l.layers.disable(9);
+  scene.remove(extra)
+}
+
+/* Small pictures of models for the build menu. They use the same number and kind of lights as the sea,
+   so the effects prepared above are used again instead of making a second set. */
+let snapS=null,snapT=null,snapC=null;
+function snap(g,c,o={}){
+  if(!snapS){
+    snapS=new T.Scene;
+    snapS.environment=scene.environment;
+    snapS.fog=new T.FogExp2(0,0);
+    scene.traverse(l=>{
+      if(!l.isLight)return;
+      const q=l.clone(false);
+      q.intensity=0;
+      if(l==hemi)snapS.hemi=q;
+      if(l==sun)snapS.sun=q;
+      snapS.add(q);
+      if(q.target){q.target.position.set(0,0,0);q.target.updateMatrixWorld()}
+    });
+    snapT=new T.WebGLRenderTarget(240,190,{samples:4,colorSpace:T.SRGBColorSpace});
+    snapC=document.createElement('canvas');
+    snapC.width=240;
+    snapC.height=190
+  }
+  const{hemi:h,sun:s}=snapS,g0=U.uGlow.value,s0=U.uSun.value,d0=U.uDay.value,n0=gl.shadowMap.needsUpdate;
+  h.color.set(0xffffff);
+  h.groundColor.set(o.ground||0x9fc0c0);
+  h.intensity=o.hemi||1.6;
+  s.color.set(o.sun||0xffffff);
+  s.intensity=o.bright||2.4;
+  s.position.set(...(o.from||[4,8,6]));
+  g.traverse(m=>{if(m.isPoints)m.visible=false;if(m.isMesh)m.receiveShadow=false});
+  snapS.add(g);
+  U.uGlow.value=.8;
+  U.uSun.value=0;
+  U.uDay.value=1;
+  gl.shadowMap.needsUpdate=false;
+  gl.setClearColor(0,0);
+  gl.setRenderTarget(snapT);
+  gl.clear();
+  gl.render(snapS,c);
+  const W=240,Q=190,a=new Uint8Array(W*Q*4);
+  gl.readRenderTargetPixels(snapT,0,0,W,Q,a);
+  gl.setRenderTarget(null);
+  gl.shadowMap.needsUpdate=n0;
+  U.uGlow.value=g0;
+  U.uSun.value=s0;
+  U.uDay.value=d0;
+  snapS.remove(g);
+  // the card stores it upside down, with see-through parts darkened
+  const x=snapC.getContext('2d'),I=x.createImageData(W,Q);
+  for(let j=0;j<Q;j++)for(let i=0;i<W;i++){
+    const p=(j*W+i)*4,q=((Q-1-j)*W+i)*4,A=a[p+3];
+    if(!A)continue;
+    const f=A==255?1:Math.pow(255/A,1/2.2);
+    for(let e=0;e<3;e++)I.data[q+e]=a[p+e]*f;
+    I.data[q+3]=A
+  }
+  x.putImageData(I,0,0);
+  if(!o.square)return snapC.toDataURL();
+  const m=document.createElement('canvas');
+  m.width=m.height=Q;
+  m.getContext('2d').drawImage(snapC,(Q-W)/2,0);
+  return m.toDataURL()
+}
+
+const thumb={};
+function cityThumb(t){
+  const m=model(t),d=TYPES[t],z=Math.max(d.h*.58,d.r*.98),c=new T.PerspectiveCamera(24,1.26,1,400),E=[[mHull,1],[mFarm,.3],[mGlass,2.4]].map(([q,v])=>{const o=q.envMapIntensity;q.envMapIntensity=v;return[q,o]});
+  m.rotation.y=.5;
+  c.position.set(0,d.h*.5+z*1.7,z*5.3);
+  c.lookAt(0,d.h*.45,0);
+  thumb[t]=snap(m,c);
+  for(const[q,o]of E)q.envMapIntensity=o
+}
+// one at a time while the game is already running
+function thumbs(){
+  const L=Object.keys(TYPES);
+  const next=()=>{
+    const t=L.shift();
+    if(!t)return;
+    cityThumb(t);
+    for(const i of document.querySelectorAll('#tray img'))if(i.dataset.t==t)i.src=thumb[t];
+    setTimeout(next,40)
+  };
+  next()
+}
+
+/* ---------- How much to draw: 0 is everything, 4 is the least ---------- */
+const QK='reefstead-quality',QN={auto:'automatic',high:'high',medium:'medium',low:'low'},QL={high:0,medium:2,low:3};
+const LEVELS=[ // sharpest picture, smooth edges, share of grass, how far fine detail and corals show, soft shading
+  {dpr:1.5,aa:4,grass:1,fine:85,see:1,ao:.85},
+  {dpr:1.25,aa:4,grass:.55,fine:60,see:.85,ao:.85},
+  {dpr:1,aa:2,grass:.3,fine:42,see:.6,ao:0},
+  {dpr:.85,aa:0,grass:.14,fine:28,see:.42,ao:0},
+  {dpr:.65,aa:0,grass:.05,fine:18,see:.3,ao:0}
+];
+const grassN=[lawn,meadow,ferns,shells].map(m=>[m,m.geometry.instanceCount]);
+const lifeN=[jelly,crabs,eels].map(m=>[m,m.count]),LIFE=[1,.85,.65,.5,.35];
+let level=0,choice='auto',tT=0,tN=0,tSkip=0;
+try{const q=JSON.parse(localStorage.getItem(QK));if(q&&QN[q.c])choice=q.c;level=q&&q.l||0}catch(e){}
+const keepQ=()=>{try{localStorage.setItem(QK,JSON.stringify({c:choice,l:level}))}catch(e){}};
+// a chip built into the processor starts low. Otherwise try one step better than last time
+const basicChip=/swiftshader|basic render|intel(?!.*\barc\b)/i.test(gpu);
+const startLevel=()=>choice!='auto'?QL[choice]:Math.max(basicChip?3:0,level-1);
+function setQuality(l){
+  level=clamp(l,0,LEVELS.length-1);
+  const q=LEVELS[level];
+  dpr=Math.min(devicePixelRatio||1,q.dpr);
+  FINE=coarse?q.fine*.6:q.fine;
+  SEE=coarse?q.see*.7:q.see;
+  for(const[m,n]of grassN)m.geometry.instanceCount=Math.max(1,n*q.grass|0);
+  for(const[m,n]of lifeN)m.count=Math.ceil(n*LIFE[level]);
+  fx.samples(q.aa);
+  fx.ao(coarse?0:q.ao);
+  size();
+  tT=tN=0;
+  tSkip=20;
+  keepQ()
+}
+// called every frame: if the last second was slow, draw less
+function tune(raw){
+  if(choice!='auto'||level==LEVELS.length-1||document.hidden||raw>4)return;
+  if(tSkip>0&&raw<.2){tSkip--;return}
+  tT+=raw;
+  tN++;
+  if(tT<1||tN<4)return;
+  if(tT/tN>1/38)setQuality(level+(tT/tN>.07?2:1));
+  tT=tN=0
+}
+const qText=()=>$('mQual').textContent='Picture quality: '+QN[choice];
+qText();
+$('mQual').onclick=()=>{
+  const K=Object.keys(QN);
+  choice=K[(K.indexOf(choice)+1)%K.length];
+  setQuality(startLevel());
+  qText()
+};
+
+/* ---------- If the graphics card gives up, save, draw less and start again ---------- */
+cv.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();
+  run=false;
+  save();
+  level=Math.min(LEVELS.length-1,level+2);
+  keepQ();
+  let n=0;
+  try{n=+sessionStorage.getItem('again')||0;sessionStorage.setItem('again',n+1)}catch(_){n=9}
+  const p=document.createElement('div');
+  p.id='gone';
+  p.textContent=n<2?'The graphics had to restart. Your game is saved. Reopening…':'The graphics keep stopping on this computer. Your game is saved. Close other games and programs, then reopen Reefstead.';
+  document.body.append(p);
+  if(n<2)setTimeout(()=>location.reload(),1800)
+});

@@ -5,11 +5,11 @@ const http=require('http'),fs=require('fs'),path=require('path'),ROOT=path.join(
 const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/json'};
 const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'});r.end(fs.readFileSync(f))});
 (async()=>{await new Promise(r=>srv.listen(0,r));const url=`http://localhost:${srv.address().port}/`,bad=[];
- const b=await pw.chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
- for(const phone of[false,true].filter(v=>!process.argv[3]||v==(process.argv[3]=='phone'))){if(process.argv[3]&&process.argv[3]!=(phone?'phone':'pc'))continue;const c=await b.newContext(phone?{viewport:{width:390,height:844},hasTouch:true,isMobile:true}:{viewport:{width:1000,height:620}}),p=await c.newPage(),tag=phone?'phone':'pc';p.setDefaultTimeout(180000);
+ // PC and phone play at the same time, each in its own browser
+ await Promise.all([false,true].filter(q=>!process.argv[3]||process.argv[3]==(q?'phone':'pc')).map(async phone=>{const b=await pw.chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});try{const c=await b.newContext(phone?{viewport:{width:390,height:844},hasTouch:true,isMobile:true}:{viewport:{width:1000,height:620}}),p=await c.newPage(),tag=phone?'phone':'pc';p.setDefaultTimeout(180000);
   p.on('pageerror',e=>bad.push(tag+': '+e.stack.slice(0,400)));p.on('response',r=>r.status()>=400&&r.url().startsWith(url)&&!r.url().endsWith('favicon.ico')&&bad.push(tag+': missing '+r.url()));p.on('console',m=>m.type()=='error'&&/shader|WebGL/i.test(m.text())&&bad.push(tag+': '+m.text().slice(0,400)));
   await p.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());await p.addInitScript(()=>{window.requestAnimationFrame=()=>0});
-  await p.goto(url);await p.waitForFunction('window.FATHOM',null,{timeout:60000}).catch(()=>bad.push(tag+': the game never started'));if(bad.length)break;
+  await p.goto(url);await p.waitForFunction('window.FATHOM&&FATHOM.ready',null,{timeout:150000,polling:200}).catch(()=>bad.push(tag+': the game never started'));if(bad.some(e=>e.startsWith(tag)))return;
   const run=async(name,js)=>{const t=Date.now();try{const v=await p.evaluate(`(()=>{const F=FATHOM,D=F.D,go=n=>{for(let i=0;i<n*30;i++)F.step(1/30)};const v=(()=>{${js}})();F.draw();return v})()`);console.log(tag,name,JSON.stringify(v)??'',Date.now()-t+'ms');if(v&&v.fail)bad.push(tag+': '+name+': '+v.fail);if(OUT)await p.screenshot({path:path.join(OUT,tag+'-'+name.replace(/\W+/g,'-')+'.png')})}catch(e){bad.push(tag+': '+name+': '+e.message.slice(0,400))}};
   await p.evaluate("document.getElementById('goSand').click();document.getElementById('boot').style.display='none'");
   await run('city',`go(2);return{buildings:F.city.b.length}`);
@@ -39,5 +39,5 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('pause menu',`SAVES.pause();SAVES.held()`);
   await run('saved games',`document.getElementById('mSave').click();const n=SAVES.list().length,first=SAVES.cur;SAVES.fresh({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]});F.G.res.iron=77;const k=SAVES.cur;SAVES.open(first);const other=F.G.res.iron;SAVES.open(k);const back=F.G.res.iron;const p=SAVES.list().find(g=>g.s.point),was=localStorage.getItem(p.k);SAVES.open(p.k);const kept=localStorage.getItem(p.k)==was&&SAVES.cur!=p.k;SAVES.goHome();document.getElementById('bSaved').click();return{games:SAVES.list().length,fail:other==77||back!=77?'games got mixed up':!kept?'a save point changed':SAVES.list().length!=n+2?'wrong number of games':0}`);
   await run('main menu',`document.getElementById('svClose').click();const q=document.getElementById('goStory').textContent;document.getElementById('boot').style.display='';return{q,fail:SAVES.held()?0:'the game runs behind the main menu'}`);
-  await c.close()}
- await b.close();srv.close();if(bad.length){console.log('\nFAILED\n'+[...new Set(bad)].join('\n'));process.exit(1)}console.log('\nAll good')})();
+  }finally{await b.close()}}));
+ srv.close();if(bad.length){console.log('\nFAILED\n'+[...new Set(bad)].join('\n'));process.exit(1)}console.log('\nAll good')})();

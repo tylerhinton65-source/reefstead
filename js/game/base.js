@@ -845,16 +845,7 @@ function drawParts(){
   }));
   t.scrollLeft=x
 }
-let tsc=null;
 function partThumb(t){
-  if(!tsc){
-    tsc=new T.Scene;
-    tsc.environment=scene.environment;
-    tsc.add(new T.HemisphereLight(0xffffff,0xb8b0a0,1.5));
-    const d=new T.DirectionalLight(0xfff4e0,2.2);
-    d.position.set(5,8,7);
-    tsc.add(d)
-  }
   let g;
   if(PIECES[t]){
     const w=PIECES[t].w,d=PIECES[t].d;
@@ -878,7 +869,6 @@ function partThumb(t){
     }
   }else if(WALLS[t]){const k=new Kit;ROOMS.wall(k,t,CE,-2.35,1);g=build(kitB(k))}else g=itemG(t);
   if(ITEMS[t]&&ITEMS[t].grow){const B=cropB(t,t=='plot'?'pumpkin':'tomato',3),m=new T.Mesh(B.a,mLeaf);g.add(m)}
-  g.traverse(o=>{if(o.isPoints)o.visible=false});
   g.rotation.y=WALLS[t]?-.45:ITEMS[t]&&ITEMS[t].wall?-.3:.55;
   g.updateMatrixWorld(true);
   const bb=new T.Box3;
@@ -887,23 +877,5 @@ function partThumb(t){
   const c=bb.getCenter(new T.Vector3),s=bb.getSize(new T.Vector3),z=Math.max(s.y*.62,s.x*.42)*1.08,k=new T.PerspectiveCamera(22,1.26,.1,300);
   k.position.set(c.x,c.y+z*1.9,c.z+z*5.4);
   k.lookAt(c);
-  const old=gl.getSize(new T.Vector2),pr=gl.getPixelRatio(),g0=U.uGlow.value,s0=U.uSun.value,d0=U.uDay.value;
-  tsc.add(g);
-  gl.setRenderTarget(null);
-  gl.setPixelRatio(1);
-  gl.setSize(240,190,false);
-  gl.setClearColor(0,0);
-  U.uGlow.value=.8;
-  U.uSun.value=0;
-  U.uDay.value=1;
-  gl.clear();
-  gl.render(tsc,k);
-  const u=gl.domElement.toDataURL();
-  tsc.remove(g);
-  U.uGlow.value=g0;
-  U.uSun.value=s0;
-  U.uDay.value=d0;
-  gl.setPixelRatio(pr);
-  gl.setSize(old.x,old.y,false);
-  return u
+  return snap(g,k,{ground:0xb8b0a0,hemi:1.5,sun:0xfff4e0,bright:2.2,from:[5,8,7]})
 }

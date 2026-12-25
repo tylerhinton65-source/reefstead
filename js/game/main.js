@@ -51,6 +51,8 @@ function load(s){
 }
 const START_STORY={v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
 const go=st=>SAVES.play(st);
+// behind the start screen: the pod on its reef, which is quick to load
+const BACKDROP={v:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
 const START={
   v:1,
   time:.3,
@@ -201,7 +203,7 @@ function step(dt){
     if(b.subs)b.subs.forEach(s=>moveSub(s,dt))
   }
   for(const d of decor){
-    const q=d.im.boundingSphere.center.distanceTo(cam.position)-d.im.boundingSphere.radius,n=d.hi&&q<(D.on?(coarse?1:7):-1);
+    const q=d.im.boundingSphere.center.distanceTo(cam.position)-d.im.boundingSphere.radius,n=d.hi&&level<3&&q<(D.on?(coarse?1:7):-1);
     d.im.visible=!n&&q<d.see*SEE;
     if(d.hi)d.hi.visible=!!n
   }
@@ -377,7 +379,7 @@ function size(){
   mHalo.uniforms.px.value=h*dpr/(2*Math.tan(cam.fov*PI/360))
 }
 addEventListener('resize',size);
-let FINE=coarse?52:85,SEE=coarse?.7:1;let last=0,acc=0,fT=0,fN=0,run=true;
+let FINE=coarse?52:85,SEE=coarse?.7:1;let last=0,acc=0,run=true;
 function frame(n){
   if(!run)return;
   requestAnimationFrame(frame);
@@ -390,40 +392,43 @@ function frame(n){
   step(dt);
   fx.draw();
   fpsTick(raw);
-  if(raw<.5){
-    fT+=raw;
-    if(++fN==90){
-      if(fT/90>1/32&&dpr>1){dpr=Math.max(1,dpr-.35);size();for(const q of[lawn,meadow])q.geometry.instanceCount=Math.max(3000,q.geometry.instanceCount*.7|0)}else if(fT/90>1/28&&FINE>30){FINE=30;SEE=.5;fx.samples(2);fx.ao(0)}
-      fT=fN=0
-    }
-  }
+  tune(raw)
 }
 let sv=setInterval(save,8000);document.addEventListener('visibilitychange',()=>document.hidden&&save());
 
-function start(d){
-  thumbs();
+async function start(d){
   if(innerWidth<innerHeight){V.gd=V.d=88}
   const begun=()=>{
     menuUp=false;
     document.body.classList.remove('menu');
     SAVES.hideMenu()
   };
-  const open1=s=>{try{load(s)}catch(e){console.error(e);load(START)}};
+  const mine=d&&d.b;
+  setQuality(startLevel());
+  boot(.52,'Building your base');
+  await breathe();
+  SAVES.backdrop(mine&&d);
+  boot(.56,'Waking up the fish');
+  await breathe();
+  for(let i=0;i<60;i++)step(.05);
+  await warm(k=>boot(.6+.38*k,'Lighting the water'));
   size();
-  if(d&&d.b){open1(d);begun()}else{
-    SAVES.backdrop();
-    $('bootmsg').textContent='Build a city under the sea, then swim through it.';
+  boot(1,'Ready');
+  fx.draw();
+  if(mine)begun();else{
+    $('bootmsg').textContent=SOLO?'Dive in, gather, and build a home of your own.':'Build a city under the sea, then swim through it.';
     $('modes').hidden=false;
     $('boot').className='ready';
     SAVES.menu(begun)
   }
-  for(let i=0;i<60;i++)step(.05);
-  requestAnimationFrame(frame)
+  FATHOM.ready=true;
+  requestAnimationFrame(frame);
+  thumbs()
 }
 const hot=window.claude&&window.claude.hot;hot&&hot.snapshot&&hot.snapshot(()=>menuUp?{}:dump());
-hot&&hot.ready?hot.ready(start):start(hot&&hot.data);
 // Small handle for testing and tinkering from the console.
 window.FATHOM={
+  ready:false,
   POWER,
   city,
   V,
@@ -505,3 +510,4 @@ window.FATHOM={
   tap,
   get ride(){return ride}
 };
+hot&&hot.ready?hot.ready(start):start(hot&&hot.data);
