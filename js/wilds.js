@@ -22,6 +22,24 @@ const R=[
 {id:'ember',name:'Ember Ridge',sub:'Warm rock, black sand and plenty of iron',dir:[.7,-.72],grass:0,tint:[1.22,.76,.66],col:['#75504a','#46353b'],map:'#8c4a3c',h:(x,z)=>{const a=ridge(fb(x*.013+3,z*.013,6));return-19+a*a*46+fb(x*.05,z*.05,7)*6}},
 {id:'deep',name:'The Quiet Deep',sub:'Dark, still, and full of small lights',dir:[1,.1],grass:0,tint:[.5,.62,.95],col:['#40708c','#2c5272'],map:'#264d78',h:(x,z)=>{const c=Math.abs(fb(x*.0075+7,z*.0075,8)-.5);return-44-fb(x*.014,z*.014,9)*20-30*ss(.055,.012,c)}},
 {id:'mesa',name:'Table Reefs',sub:'Flat-topped rock, stacked like steps',dir:[.45,.89],grass:.4,tint:[1.1,.95,.9],col:['#dba57c','#b56a4e'],map:'#cf8a62',h:(x,z)=>{const n=fb(x*.0145+20,z*.0145,10);return-24+17*ss(.43,.47,n)+13*ss(.545,.58,n)+9*ss(.65,.68,n)+fb(x*.05,z*.05,11)*2.4}}];
+/* How the water feels in each region, so you know where you are from the light alone. It costs nothing to draw.
+   sea: the colour it leans to and how strongly, ray: sunbeams (colour, strength), dust: the specks drifting past */
+const MOOD={
+  sands:{sea:['#8fe6df',.25],ray:['#dff4ea',1.5],dust:'#fff3cf'},
+  kelp:{sea:['#6fae3f',.3],ray:['#cdf08a',2.1],dust:'#dcef96'},
+  meadow:{sea:['#8fdc92',.26],ray:['#fff0b0',1.5],dust:'#f4ffd0'},
+  ember:{sea:['#b8624a',.33],ray:['#ffa070',.5],dust:'#ff9a55'},
+  deep:{sea:['#3a56c0',.22],ray:['#7fa8ff',.12],dust:'#6ff2e6'},
+  mesa:{sea:['#c678c4',.27],ray:['#ffc9d8',1.3],dust:'#ffd6df'}
+};
+const LUM=c=>c.r*.2126+c.g*.7152+c.b*.0722;
+R.forEach(r=>{
+  const m=MOOD[r.id],c=new T.Color(m.sea[0]);
+  r.sea=c.multiplyScalar(1/LUM(c));
+  r.lean=m.sea[1];
+  r.ray=new T.Color(m.ray[0]).multiplyScalar(m.ray[1]);
+  r.dust=new T.Color(m.dust)
+});
 R.forEach(r=>{const l=Math.hypot(...r.dir);r.dir=[r.dir[0]/l,r.dir[1]/l];r.c=r.col.map(c=>new T.Color(c))});
 const W=new Float64Array(6);
 // past the old edge the regions swirl into each other, so the far sea is a patchwork instead of six long slices
@@ -79,8 +97,9 @@ const leafG=(L,w,n,cu)=>{const g=new T.PlaneGeometry(1,1,1,n),p=g.attributes.pos
 const lump=(d,sd,sx,sy,sz)=>{const g=new T.IcosahedronGeometry(1,d),p=g.attributes.position,m={},key=i=>p.getX(i).toFixed(3)+p.getY(i).toFixed(3)+p.getZ(i).toFixed(3);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=.66+n1(x*1.6+sd,z*1.6+y*2)*.55+n1(x*4+sd,z*4+y*4)*.2;p.setXYZ(i,x*f*sx,y*f*sy,z*f*sz)}g.computeVertexNormals();const n=g.attributes.normal;for(let i=0;i<p.count;i++){const a=m[key(i)]||(m[key(i)]=[0,0,0]);a[0]+=n.getX(i);a[1]+=n.getY(i);a[2]+=n.getZ(i)}for(let i=0;i<p.count;i++){const a=m[key(i)],l=Math.hypot(...a)||1;n.setXYZ(i,a[0]/l,a[1]/l,a[2]/l)}return g};
 const B={
  gkelp:{sway:.0011,mk(k){for(let q=0;q<3;q++){const a=q*2.1,X=S(a)*.5,Z=C(a)*.5,h=17+q*3;const pt=y=>[X*(1+y*.03)+S(y*.35+q)*.5,y,Z*(1+y*.03)+C(y*.29+q*2)*.5];for(let i=0;i<5;i++)k.st(pt(i*h/5-.4),pt((i+1)*h/5),.058,'#8d8a45',5);const n=X_small?15:24;for(let i=0;i<n;i++){const y=1.4+(h-1.6)*i/n,b=i*2.4+q,p=pt(y);k.sp(.11,p[0]+S(b)*.14,y,p[2]+C(b)*.14,'#cdbb57',.08,1,1.5,1,5);k.add(leafG(2.5-1*(i/n),.27,4,.7),'#ffffff',.05,k.m(p[0]+S(b)*.18,y+.05,p[2]+C(b)*.18,.8,b),X.kelpKind||19)}}}},
- rock:{solid:.92,mk(k){k.add(lump(X_small?2:4,3,1.15,.82,1),'#ffffff',0,null,8)}},
- slab:{solid:.8,mk(k){k.add(lump(X_small?2:3,8,1.35,.42,1.1),'#ffffff',0,null,8);k.add(lump(2,5,.7,.5,.8),'#ffffff',0,k.m(.5,.34,-.2,0,.6),8)}},
+ rock:{solid:.92,mk(k){k.add(CLIFFS.hew(X_small?2:4,3,[1.15,.85,1.02],16),'#ffffff',0,null,CLIFFS.ROCK)}},
+ slab:{solid:.8,mk(k){k.add(CLIFFS.hew(X_small?2:3,8,[1.4,.46,1.15]),'#ffffff',0,null,CLIFFS.ROCK);k.add(CLIFFS.hew(2,5,[.75,.4,.85]),'#ffffff',0,k.m(.4,.42,-.15,0,.6),CLIFFS.ROCK)}},
+ ...CLIFFS.B,
  basalt:{solid:1,mk(k){for(let i=0;i<19;i++){const a=i*2.4,r=Math.sqrt(i/19)*1.15,h=(2.9-r*1.7)*(.6+hs(i,2)*.7),g=new T.CylinderGeometry(.27,.29,h+1.5,6,1);k.add(g,(x,y,z)=>tmp.set('#ffffff').multiplyScalar(.7+hs(i,5)*.5),0,k.m(S(a)*r,(h-1.5)/2,C(a)*r,(hs(i,3)-.5)*.06,hs(i,4)*.4),8);if(i%5==2)k.cy(.2,.2,.05,S(a)*r,h/1+.02-.02,C(a)*r,'#ff7a35',.8,6)}}},
  table:{mk(k){for(const[x,y,z,r]of[[0,1.5,0,1.7],[1,2.3,.4,1.15],[-.8,.95,.6,1]]){k.cy(.14,.34,y+.3,x*.6,y/2,z*.6,'#ffffff',0,9);const g=new T.LatheGeometry([[0,-.12],[r*.5,-.06],[r*.85,.04],[r,.12],[r*.95,.19],[r*.6,.13],[0,.06]].map(p=>new T.Vector2(...p)),X_small?16:28),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),q=Math.hypot(p.getX(i),p.getZ(i))/r,f=1+q*(.1*S(a*5+x)+.05*S(a*11));p.setXYZ(i,p.getX(i)*f,p.getY(i)+q*q*.08*S(a*7+z*4),p.getZ(i)*f)}g.computeVertexNormals();k.add(g,'#ffffff',.04,k.m(x,y,z),10)}}},
  lumen:{sway:.004,mk(k){ // a glowing tree of the deep
@@ -102,24 +121,128 @@ const ORES={sands:['sand','sand','iron'],kelp:['iron','copper','sand'],meadow:['
 /* ---------- squares of ground ---------- */
 const CH=80,chunks=new Map,CELL=40,cells=new Map,GEO={},MAT={};let hAt=null;
 const g0={sand:col('#e6d6b0'),san2:col('#c4ab82'),rock:col('#54707a'),deep:col('#3b6f86')},k1=col('#fff'),k2=col('#fff'),k3=col('#fff');
-function ground(ci,cj,n){const st=CH/n,x0=ci*CH,z0=cj*CH,m=n+3,Y=new Float32Array(m*m);for(let j=0;j<m;j++)for(let i=0;i<m;i++){const x=x0+(i-1)*st,z=z0+(j-1)*st;Y[j*m+i]=hAt(x,z)+(n1(x*.6,z*.6)-.5)*.25}
-  const P=[],N=[],K=[],M=[],U=[],I=[];const w=new Float64Array(6);for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const x=x0+i*st,z=z0+j*st,q=(j+1)*m+i+1,y=Y[q],dx=(Y[q+1]-Y[q-1])/(2*st),dz=(Y[q+m]-Y[q-m])/(2*st),l=Math.hypot(dx,1,dz),sl=Math.hypot(dx,dz);P.push(x,y,z);N.push(-dx/l,1/l,-dz/l);U.push(0,0);
-    const v=ss(.35,.7,f1(x*.09,z*.09));k1.copy(g0.sand).lerp(g0.san2,v).lerp(g0.rock,ss(.42,.85,sl)).lerp(g0.deep,ss(-16,-34,y)*.8);weigh(x,z,w);k2.setRGB(0,0,0);let em=0;for(let r=0;r<6;r++){if(w[r]<.01)continue;k3.copy(R[r].c[0]).lerp(R[r].c[1],v);if(r==5)k3.multiplyScalar(.86+.2*S(y*2.1)*ss(.3,.9,sl));k2.r+=k3.r*w[r];k2.g+=k3.g*w[r];k2.b+=k3.b*w[r]}em=w[3];k3.copy(k2).multiplyScalar(.55);k2.lerp(k3,ss(.5,1.1,sl)*.8);
-    k1.lerp(k2,ss(158,215,Math.max(Math.abs(x),Math.abs(z),Math.hypot(x,z)*.86)));K.push(k1.r,k1.g,k1.b);const rk=sl>.72||em>.6&&sl>.3;M.push(rk?.004:0,rk?8:7,0)}
-  const id=(i,j)=>j*(n+1)+i;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=id(i,j),b=id(i+1,j),c=id(i,j+1),d=id(i+1,j+1);I.push(a,c,b,b,c,d)}
+// the colour of the ground here. sl: how steep it is. Leaves how much of each region is here in w
+const gw=new Float64Array(6);
+function paint(x,y,z,sl,out,w=gw){
+  const v=ss(.35,.7,f1(x*.09,z*.09));
+  out.copy(g0.sand).lerp(g0.san2,v).lerp(g0.rock,ss(.42,.85,sl)).lerp(g0.deep,ss(-16,-34,y)*.8);
+  weigh(x,z,w);
+  k2.setRGB(0,0,0);
+  for(let r=0;r<6;r++){
+    if(w[r]<.01)continue;
+    k3.copy(R[r].c[0]).lerp(R[r].c[1],v);
+    if(r==5)k3.multiplyScalar(.86+.2*S(y*2.1)*ss(.3,.9,sl));
+    k2.r+=k3.r*w[r];k2.g+=k3.g*w[r];k2.b+=k3.b*w[r]
+  }
+  k3.copy(k2).multiplyScalar(.55);
+  k2.lerp(k3,ss(.5,1.1,sl)*.8);
+  return out.lerp(k2,ss(158,215,Math.max(Math.abs(x),Math.abs(z),Math.hypot(x,z)*.86)))
+}
+// makes one square of ground, a row at a time: it pauses at each yield so a big square can be spread over several frames
+function*ground(ci,cj,n){
+  const st=CH/n,x0=ci*CH,z0=cj*CH,E=3,m=n+1+2*E;
+  let Y=new Float32Array(m*m),steep=0;
+  for(let j=0;j<m;j++){
+    for(let i=0;i<m;i++){const x=x0+(i-E)*st,z=z0+(j-E)*st;Y[j*m+i]=hAt(x,z)+(n1(x*.6,z*.6)-.5)*.25}
+    yield
+  }
+  // round off the lip of a sharp drop, or it comes out like saw teeth. Only ever down, so the ground never swallows a diver
+  for(let e=1;e<E;e++){
+    const Q=Y.slice();
+    for(let j=e;j<m-e;j++)for(let i=e;i<m-e;i++){
+      const q=j*m+i,y=Y[q],lo=Math.min(Y[q-1],Y[q+1],Y[q-m],Y[q+m]);
+      if(y-lo<st*1.5)continue;
+      steep++;
+      const a=(Y[q-1]+Y[q+1]+Y[q-m]+Y[q+m])*.17+(Y[q-m-1]+Y[q-m+1]+Y[q+m-1]+Y[q+m+1])*.08;
+      if(a<y)Q[q]=a
+    }
+    Y=Q
+  }
+  const P=[],N=[],K=[],M=[],U=[],I=[];
+  for(let j=0;j<=n;j++,yield)for(let i=0;i<=n;i++){
+    const x=x0+i*st,z=z0+j*st,q=(j+E)*m+i+E,y=Y[q],dx=(Y[q+1]-Y[q-1])/(2*st),dz=(Y[q+m]-Y[q-m])/(2*st),l=Math.hypot(dx,1,dz);
+    P.push(x,y,z);
+    N.push(-dx/l,1/l,-dz/l);
+    paint(x,y,z,Math.hypot(dx,dz),k1);
+    K.push(k1.r,k1.g,k1.b);
+    M.push(0,27,0);
+    const wild=ss(HOME,OUT,Math.hypot(x,z));
+    U.push(gw[3]*wild,gw[4]*wild)
+  }
+  const id=(i,j)=>j*(n+1)+i;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=id(i,j),b=id(i+1,j),c=id(i,j+1),d=id(i+1,j+1);
+    // split each square along its flatter diagonal, or steep edges come out like saw teeth
+    if(Math.abs(P[a*3+1]-P[d*3+1])<Math.abs(P[b*3+1]-P[c*3+1]))I.push(a,c,d,a,d,b);
+    else I.push(a,c,b,b,c,d)}
   // skirts hide the seam between fine and coarse squares
-  const e=[];for(let i=0;i<=n;i++)e.push([id(i,0),0],[id(i,n),1],[id(0,i),2],[id(n,i),3]);const sk={};for(const[a,s]of e){const b=P.length/3;P.push(P[a*3],P[a*3+1]-1.6,P[a*3+2]);N.push(N[a*3],N[a*3+1],N[a*3+2]);K.push(K[a*3],K[a*3+1],K[a*3+2]);M.push(0,7,0);U.push(0,0);(sk[s]||(sk[s]=[])).push([a,b])}for(const s in sk)for(let i=0;i<n;i++){const[a,b]=sk[s][i],[c,d]=sk[s][i+1];+s==0||+s==3?I.push(a,c,b,c,d,b):I.push(a,b,c,c,b,d)}
-  const g=new T.BufferGeometry,f=(k,a,z)=>g.setAttribute(k,new T.Float32BufferAttribute(a,z));f('position',P,3);f('normal',N,3);f('color',K,3);f('mk',M,3);f('uv',U,2);g.setIndex(I);const o=new T.Mesh(g,X.mRock);o.receiveShadow=true;g.computeBoundingSphere();return o}
-const geoOf=id=>{if(!GEO[id]){const k=new X.Kit;(B[id]||PLACES.species[id]).mk(k);GEO[id]=k.geo();GEO[id].computeBoundingSphere()}return GEO[id]},matOf=id=>{const w=(B[id]||PLACES.species[id]).sway||0;return MAT[w]||(MAT[w]=X.wet(X.std({side:T.DoubleSide,envMapIntensity:.35}),w?{sway:w}:{}))};
+  const e=[];for(let i=0;i<=n;i++)e.push([id(i,0),0],[id(i,n),1],[id(0,i),2],[id(n,i),3]);const sk={};for(const[a,s]of e){const b=P.length/3;P.push(P[a*3],P[a*3+1]-(steep?5:1.6),P[a*3+2]);N.push(N[a*3],N[a*3+1],N[a*3+2]);K.push(K[a*3],K[a*3+1],K[a*3+2]);M.push(0,27,0);U.push(U[a*2],U[a*2+1]);(sk[s]||(sk[s]=[])).push([a,b])}for(const s in sk)for(let i=0;i<n;i++){const[a,b]=sk[s][i],[c,d]=sk[s][i+1];+s==0||+s==3?I.push(a,c,b,c,d,b):I.push(a,b,c,c,b,d)}
+  const g=new T.BufferGeometry,f=(k,a,z)=>g.setAttribute(k,new T.Float32BufferAttribute(a,z));f('position',P,3);f('normal',N,3);f('color',K,3);f('mk',M,3);f('uv',U,2);g.setIndex(I);const o=new T.Mesh(g,X.mRock);o.receiveShadow=true;g.computeBoundingSphere();o.userData.steep=steep/(n*n);return o}
+// the square being made now. Work on it for at most ms milliseconds; true when it is finished
+let job=null;
+function dig(ms){
+  const t0=performance.now();
+  for(;;){
+    const q=job.it.next();
+    if(q.done){
+      const{c,k}=job;
+      job=null;
+      c[k]=q.value;
+      X.scene.add(q.value);
+      return true
+    }
+    if(performance.now()-t0>ms)return false
+  }
+}
+const geoOf=id=>{if(!GEO[id]){const k=new X.Kit;(B[id]||PLACES.species[id]).mk(k,X_small);GEO[id]=CLIFFS.B[id]||id=='rock'||id=='slab'?X.weld(k.geo()):k.geo();GEO[id].computeBoundingSphere()}return GEO[id]},matOf=id=>{const w=(B[id]||PLACES.species[id]).sway||0;return MAT[w]||(MAT[w]=X.wet(X.std({side:T.DoubleSide,envMapIntensity:.35}),w?{sway:w}:{}))};
 const O=new T.Object3D;
 function place(L){const m=L.im;L.a.forEach((o,i)=>{const off=X.taken(o.x,o.z,o.b);O.position.set(o.x,o.y,o.z);O.rotation.set(o.rx||0,o.r,o.rz||0);O.scale.setScalar(off?0:o.s);o.off=off;O.updateMatrix();m.setMatrixAt(i,O.matrix)});m.instanceMatrix.needsUpdate=true}
 function cell(i,j){const c={i,j,x:(i+.5)*CELL,z:(j+.5)*CELL,big:[],small:[],rocks:[],ore:[],on:false};const w=weigh(c.x,c.z,new Float64Array(6)),mn=X_small?.55:1;let sd=0;const rn=()=>hs(i*131+7,j*197+3,900+sd++);
   const put=(list,near)=>{const G={};for(let r=0;r<6;r++){if(w[r]<.08)continue;for(const[kd,n0,a,b,cs]of POOL[R[r].id][list]){const n=n0*w[r]*mn,cnt=Math.floor(n)+(rn()<n%1?1:0);for(let q=0;q<cnt;q++){const x=(i+rn())*CELL,z=(j+rn())*CELL,s=a+(b-a)*rn()*rn(),cc=cs[rn()*cs.length|0],ro=rn()*TAU,d=Math.hypot(x,z);if(d<118||d>EDGE+6)continue;const f=flat(x,z);if(f&&f[0]>.25&&(list=='big'||rn()<.8))continue;const y=hAt(x,z),sl=Math.hypot(hAt(x+.8,z)-y,hAt(x,z+.8)-y)/.8;if(sl>(kd=='rock'||kd=='basalt'?1.6:.95))continue;const sol=(B[kd]||{}).solid;const o={x,y:y-(sol?s*.18:.05),z,s,r:ro,c:cc,b:s*(sol||kd=='table'?1.2:.4),rx:(rn()-.5)*.16,rz:(rn()-.5)*.16};(G[kd]||(G[kd]=[])).push(o);if(sol&&s*sol>.9)c.rocks.push({o,q:s*sol*(kd=='slab'?1.05:1),h:kd=='slab'?.5:kd=='basalt'?1.7:.85})}}}
     for(const kd in G){const g=geoOf(kd),a=G[kd],m=new T.InstancedMesh(g,matOf(kd),a.length);a.forEach((o,n)=>m.setColorAt(n,tmp.set(o.c).offsetHSL((rn()-.5)*.04,0,(rn()-.5)*.1)));const L={im:m,a,kd};m.userData.kd=kd;place(L);m.computeBoundingSphere();m.receiveShadow=true;m.castShadow=list=='big'&&!X_small;c[list].push(L);X.scene.add(m)}};
-  c.make=()=>{sd=0;c.rocks=[];put('big');c.on=true};c.grow=()=>{sd=5000;put('small');c.fine=true};
+  c.make=()=>{sd=0;c.rocks=[];put('big');sd=20000;cliff(c,rn);c.on=true};c.grow=()=>{sd=5000;put('small');c.fine=true};
   // ore
   const d=Math.hypot(c.x,c.z);if(d>122&&d<EDGE-14){sd=9000;const k=top(w),n=1+(rn()<.62)+(rn()<.3);for(let q=0;q<n;q++){const x=(i+.1+.8*rn())*CELL,z=(j+.1+.8*rn())*CELL,y=hAt(x,z);if(Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118)continue;const P=ORES[R[k].id],o={k:P[rn()*P.length|0],x,z,y,s:.85+rn()*.75,r:rn()*TAU,hp:3,back:0,on:false,wild:1};c.ore.push(o);X.ores.L.push(o)}}
   return c}
+// rock shelves, ribs and wall life on steep ground, and fallen blocks below it. Runs in the home reef too
+function cliff(c,rn){
+  const G={},add=(kd,o)=>(G[kd]||(G[kd]=[])).push(o),mn=X_small?.4:1;
+  const all=X.ores.L.filter(o=>Math.abs(o.x-c.x)<CELL/2+3&&Math.abs(o.z-c.z)<CELL/2+3);
+  const d0=Math.hypot(c.x,c.z),id=d0<132?'home':R[top(weigh(c.x,c.z))].id;
+  for(const[list,wall]of[[CLIFFS.WALL[id],1],[CLIFFS.FOOT[id],0]])for(const[kd,n0,a,b,cs]of list){
+    const want=n0*mn,n=Math.floor(want)+(rn()<want%1?1:0);
+    let left=n;
+    for(let q=0;q<n*3&&left;q++){
+      const x=(c.i+rn())*CELL,z=(c.j+rn())*CELL,s=a+(b-a)*rn()*rn(),cc=cs?cs[rn()*cs.length|0]:0,tilt=rn(),d=Math.hypot(x,z);
+      if(d<45||d>EDGE+6)continue;
+      const y=hAt(x,z),gx=(hAt(x+1.2,z)-hAt(x-1.2,z))/2.4,gz=(hAt(x,z+1.2)-hAt(x,z-1.2))/2.4,sl=Math.hypot(gx,gz)||1e-6;
+      // a shelf needs wall above it, or it ends up balancing on the rim
+      if(wall&&B[kd].solid&&hAt(x+gx/sl*1.6*s,z+gz/sl*1.6*s)-y<s*.7)continue;
+      if(wall?sl<.8:sl>.5||hAt(x+gx/sl*5,z+gz/sl*5)-y<3.6)continue;
+      if(all.some(o=>Math.hypot(o.x-x,o.z-z)<s*1.5+1.6))continue;
+      left--;
+      // half buried in the wall, facing away from it
+      const o={x,y:y+(wall?.1:-.1)*s,z,s,r:Math.atan2(-gx,-gz)+(tilt-.5)*(wall?.5:6),c:cc,b:s,rx:wall?(tilt-.5)*.2:0,rz:(rn()-.5)*.24};
+      add(kd,o);
+      const sol=B[kd].solid;
+      if(sol&&s*sol>.8)c.rocks.push({o,q:s*sol,h:kd=='crag'?.55:kd=='rib'?2:.85})
+    }
+  }
+  for(const kd in G){
+    const a=G[kd],m=new T.InstancedMesh(geoOf(kd),matOf(kd),a.length);
+    a.forEach((o,n)=>{
+      // rock takes the colour of the cliff it belongs to
+      if(o.c)tmp.set(o.c);else paint(o.x,o.y,o.z,.75,tmp);
+      m.setColorAt(n,tmp.offsetHSL((rn()-.5)*.02,0,(rn()-.5)*.07))
+    });
+    const L={im:m,a,kd,far:B[kd].solid?1e9:85};
+    m.userData.kd=kd;
+    place(L);
+    m.computeBoundingSphere();
+    m.receiveShadow=true;
+    m.castShadow=!X_small&&!!B[kd].solid;
+    c.big.push(L);
+    X.scene.add(m)
+  }
+}
 const drop=(c,l)=>{for(const L of c[l]){X.scene.remove(L.im);L.im.dispose()}c[l]=[]};
 /* ore models near the player */
 const OG={},OM={};let oreDirty=true;
@@ -157,19 +280,41 @@ api.install=ctx=>{X=ctx;X_small=!!ctx.small;hAt=ctx.H;if(ctx.saved)api.load(ctx.
   const h=new T.Points(ctx.haloGeo(api.breath.map(b=>[b.x,b.y+2.3*b.s,b.z,'#5ff5e6',9])),ctx.mHalo);ctx.scene.add(h);mapUI()};
 api.tidy=()=>{for(const c of cells.values()){c.big.forEach(place);c.small.forEach(place)}oreDirty=true;api.redo=true};
 const near=[];
+// blend the moods of the regions around you (W must be fresh). k: 0 at home, 1 out in the wilds
+const sea={r:1,g:1,b:1,a:0},lean=1,ray0=col('#8fdcea'),dust0=col('#d8fbff');
+api.ray=ray0.clone();
+function mood(k){
+  sea.r=sea.g=sea.b=sea.a=0;
+  k1.setRGB(0,0,0);
+  k2.setRGB(0,0,0);
+  for(let i=0;i<6;i++){
+    const w=W[i],r=R[i];
+    sea.r+=r.sea.r*w;sea.g+=r.sea.g*w;sea.b+=r.sea.b*w;sea.a+=r.lean*w*k;
+    k1.r+=r.ray.r*w;k1.g+=r.ray.g*w;k1.b+=r.ray.b*w;
+    k2.r+=r.dust.r*w;k2.g+=r.dust.g*w;k2.b+=r.dust.b*w
+  }
+  api.ray.copy(ray0).lerp(k1,k);
+  X.specks.material.color.copy(dust0).lerp(k2,k)
+}
 api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;let made=0;
   // ground
   const ci=Math.floor(x/CH),cj=Math.floor(z/CH),n=Math.ceil(FAR/CH);const want=[];for(let i=ci-n;i<=ci+n;i++)for(let j=cj-n;j<=cj+n;j++){if(i>=-2&&i<2&&j>=-2&&j<2)continue;const dx=Math.max(i*CH-x,0,x-(i+1)*CH),dz=Math.max(j*CH-z,0,z-(j+1)*CH),d=Math.hypot(dx,dz);if(d<FAR&&Math.hypot((i+.5)*CH,(j+.5)*CH)<EDGE+100)want.push([d,i,j])}want.sort((a,b)=>a[0]-b[0]);const keep=new Set;
-  for(const[d,i,j]of want){const id=i+','+j,hi=d<HI;keep.add(id);let c=chunks.get(id);if(!c){if(made>=(o.fast?99:1))continue;c={};chunks.set(id,c);c.lo=ground(i,j,X_small?12:20);X.scene.add(c.lo);made++}if(hi&&!c.hi&&made<(o.fast?99:1)){c.hi=ground(i,j,X_small?32:50);X.scene.add(c.hi);made++}if(c.hi){c.hi.visible=hi;c.lo.visible=!hi}else c.lo.visible=true}
-  for(const[id,c]of chunks)if(!keep.has(id)){for(const q of[c.lo,c.hi])if(q){X.scene.remove(q);q.geometry.dispose()}chunks.delete(id)}
+  for(const[d,i,j]of want){const id=i+','+j,hi=d<HI;keep.add(id);let c=chunks.get(id);if(!c)chunks.set(id,c={});
+    if(!c.lo&&!job)job={c,k:'lo',it:ground(i,j,X_small?12:20)};
+    if(c.lo&&hi&&!c.hi&&!job)job={c,k:'hi',it:ground(i,j,X_small?32:c.lo.userData.steep>.12?80:50)};
+    if(job&&job.c==c&&!made){if(o.fast)while(job)dig(1e9);else{dig(2.5);made=1}}
+    if(!c.lo)continue;
+    if(c.hi){c.hi.visible=hi;c.lo.visible=!hi}else c.lo.visible=true}
+  for(const[id,c]of chunks)if(!keep.has(id)){for(const q of[c.lo,c.hi])if(q){X.scene.remove(q);q.geometry.dispose()}c.gone=true;chunks.delete(id)}
+  if(job&&job.c.gone)job=null; // left behind before it was finished
   // plants
   const BIG=X_small?92:165,SM=o.on?(X_small?34:62):0,a=Math.floor(x/CELL),b=Math.floor(z/CELL),q=Math.ceil(BIG/CELL);near.length=0;let mk=0;const lim=o.fast?999:1;
-  for(let i=a-q;i<=a+q;i++)for(let j=b-q;j<=b+q;j++){const X0=(i+.5)*CELL,Z0=(j+.5)*CELL,d=Math.hypot(X0-x,Z0-z),r=Math.hypot(X0,Z0);if(d>BIG||r<98||r>EDGE+30)continue;const id=i+','+j;let c=cells.get(id);if(!c){if(mk>=lim)continue;c=cell(i,j);cells.set(id,c);oreDirty=true}if(!c.on){if(mk>=lim)continue;c.make();mk++}if(d<SM&&!c.fine&&mk<lim){c.grow();mk++}if(d<44)near.push(c);const sv=d<SM+10;for(const L of c.small)L.im.visible=sv}
+  for(let i=a-q;i<=a+q;i++)for(let j=b-q;j<=b+q;j++){const X0=(i+.5)*CELL,Z0=(j+.5)*CELL,d=Math.hypot(X0-x,Z0-z),r=Math.hypot(X0,Z0);if(d>BIG||r<40||r>EDGE+30)continue;const id=i+','+j;let c=cells.get(id);if(!c){if(mk>=lim)continue;c=cell(i,j);cells.set(id,c);oreDirty=true}if(!c.on){if(mk>=lim)continue;c.make();mk++}if(d<SM&&!c.fine&&mk<lim){c.grow();mk++}if(d<44)near.push(c);const sv=d<SM+10,far=d>(X_small?60:95),lv=X.level();for(const L of c.big){if(L.far<1e9)L.im.visible=d<L.far*(lv>2?.6:1);if(CLIFFS.B[L.kd])L.im.count=lv>2?Math.ceil(L.a.length*(far?.4:.7)):L.a.length}for(const L of c.small)L.im.visible=sv}
   for(const c of cells.values()){const d=Math.hypot(c.x-x,c.z-z);if(c.on&&d>BIG+34){drop(c,'big');drop(c,'small');c.on=c.fine=false}else if(c.fine&&d>SM+60){drop(c,'small');c.fine=false}}
   const mv=Math.hypot(x-(api.ox??1e9),z-(api.oz??1e9))>18;if(oreDirty||mv){api.ox=x;api.oz=z;drawOre(x,z);drawAir(x,z);if(cells.size>220)forget(x,z)}
   lawn(p);
   // the water takes on the mood of the place
-  const r=Math.hypot(x,z),k=ss(112,190,r)*(o.on?1:0);weigh(x,z);let R0=0,G0=0,B0=0;for(let i=0;i<6;i++){R0+=W[i]*R[i].tint[0];G0+=W[i]*R[i].tint[1];B0+=W[i]*R[i].tint[2]}const dk=o.on?mix(1,.2,ss(-22,-66,p.y)):1,tr=mix(1,R0,k)*dk,tg=mix(1,G0,k)*mix(1,dk,.95),tb=mix(1,B0,k)*mix(1,dk,.85);for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value]){c.r*=tr;c.g*=tg;c.b*=tb}if(dk<1){X.U.uGlow.value*=1+(1-dk)*1.3;X.sun.intensity*=mix(1,dk,.85);X.hemi.intensity*=mix(1,dk,.6);X.U.uSun.value*=dk}if(k>0)X.scene.fog.density*=1+k*(W[1]*.7+W[4]*.35);
+  const r=Math.hypot(x,z),k=ss(112,190,r)*(o.on?1:0);weigh(x,z);let R0=0,G0=0,B0=0;for(let i=0;i<6;i++){R0+=W[i]*R[i].tint[0];G0+=W[i]*R[i].tint[1];B0+=W[i]*R[i].tint[2]}const dk=o.on?mix(1,.2,ss(-22,-66,p.y)):1,tr=mix(1,R0,k)*dk,tg=mix(1,G0,k)*mix(1,dk,.95),tb=mix(1,B0,k)*mix(1,dk,.85);mood(k);for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value]){const l=LUM(c)*lean;c.r=mix(c.r,sea.r*l,sea.a);c.g=mix(c.g,sea.g*l,sea.a);c.b=mix(c.b,sea.b*l,sea.a);c.r*=tr;c.g*=tg;c.b*=tb}if(dk<1){X.U.uGlow.value*=1+(1-dk)*1.3;X.sun.intensity*=mix(1,dk,.85);X.hemi.intensity*=mix(1,dk,.6);X.U.uSun.value*=dk}if(k>0)X.scene.fog.density*=1+k*(W[1]*.7+W[4]*.35);
   // fish and jellies move with you once you are far from home
   if(o.on&&r>120&&X.schools&&(inView-=dt)<0){inView=1.5;for(const s of X.schools)if(Math.hypot((s.x??s.cx)-x,(s.z??s.cz)-z)>s.R+85){const a=Math.random()*TAU;s.cx=x+S(a)*(s.R+38);s.cz=z+C(a)*(s.R+38);s.x=s.z=null;s.y=Math.max(p.y-4,hAt(s.cx,s.cz)+7)+Math.random()*9}for(const s of X.jelly){if(Math.hypot(s.x-x,s.z-z)>95){const a=Math.random()*TAU,d=50+Math.random()*30;s.x=x+S(a)*d;s.z=z+C(a)*d;s.y=hAt(s.x,s.z)+8+Math.random()*16}}}
   // air plants

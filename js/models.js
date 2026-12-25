@@ -237,10 +237,11 @@ dome:{name:'Garden dome',r:10,h:16,pow:-18,air:24,joy:1,joyR:42,need:260,txt:'A 
 var GREENPIPE;function j2(i){return i==7?'#3f9b4b':'#e48bb0'}
 /* fish used inside the aquarium and out on the reef: nose toward +z */
 function fishShape(k,c,s=1,opt={}){const K=new T.Color(c),w=opt.stripe||'#ffffff',f=(x,y,z)=>{const a=Math.abs(((z*3.200+.4)%1+1)%1-.5)<.16&&opt.stripe?new T.Color(w):K.clone();return a.lerp(new T.Color('#ffffff'),Math.max(0,-y*1.100)).lerp(new T.Color('#10303c'),Math.max(0,y-.12)*.9)};
-  const g=new T.LatheGeometry([[0,-.75],[.09,-.68],[.2,-.4],[.34,0],[.36,.28],[.26,.58],[.1,.75],[0,.79]].map(p=>new T.Vector2(p[0]*s,p[1]*s)),opt.hi?22:12).rotateX(PI/2);g.scale(.5,opt.tall||1,1);k.add(g,(x,y,z)=>f(x/s,y/s,z/s),.05,null,11);
+  // enough rings from nose to tail for the body to bend smoothly when it swims
+  const g=new T.LatheGeometry([[0,-.76],[.085,-.7],[.11,-.6],[.165,-.46],[.24,-.29],[.31,-.1],[.35,.1],[.36,.28],[.32,.45],[.23,.62],[.12,.73],[0,.79]].map(p=>new T.Vector2(p[0]*s,p[1]*s)),opt.hi?13:9).rotateX(PI/2);g.scale(.5,opt.tall||1,1);k.add(g,(x,y,z)=>{const q=f(x/s,y/s,z/s),e=Math.abs(z/s-.36+Math.abs(y/s)*.25);return e<.05?q.multiplyScalar(.72):q},.05,null,11);
   const fin=(pts,c2)=>{const a=[];for(let i=1;i<pts.length-1;i++)a.push(0,pts[0][0],pts[0][1],0,pts[i][0],pts[i][1],0,pts[i+1][0],pts[i+1][1],0,pts[0][0],pts[0][1],0,pts[i+1][0],pts[i+1][1],0,pts[i][0],pts[i][1]);const q=new T.BufferGeometry;q.setAttribute('position',new T.Float32BufferAttribute(a.map(v=>v*s),3));q.computeVertexNormals();k.add(q,c2||c,.12,null,12)};
   fin([[0,-.66],[.36,-1.150],[.1,-1],[-.1,-1],[-.36,-1.150]]);const t=opt.tall||1;fin([[.3*t,.3],[.56*t,-.1],[.3*t,-.42]]);for(const e of[-1,1]){const a=[0,0,.12,0,-.16,-.2,e*.3,-.1,-.24,0,0,.12,e*.3,-.1,-.24,0,-.16,-.2].map((v,i)=>v*s+(i%3==0?e*.13*s:0)),q=new T.BufferGeometry;q.setAttribute('position',new T.Float32BufferAttribute(a,3));q.computeVertexNormals();k.add(q,c,.12,null,12)}fin([[-.3*t,.05],[-.5*t,-.25],[-.24*t,-.4]]);
-  for(const e of[-1,1]){k.add(new T.SphereGeometry(.06*s,7,5),'#ffffff',0,k.m(e*.1*s,.08*s,.55*s));k.add(new T.SphereGeometry(.035*s,6,4),'#06202a',0,k.m(e*.145*s,.085*s,.57*s))}}
+  for(const e of[-1,1]){k.add(new T.SphereGeometry(.06*s,6,4),'#ffffff',0,k.m(e*.1*s,.08*s,.55*s));k.add(new T.SphereGeometry(.035*s,5,3),'#06202a',0,k.m(e*.145*s,.085*s,.57*s))}}
 
 /* ---------- Vehicles, all facing +z ---------- */
 const hullL=(k,p,x,y,z,c,sx=1,sy=1,kd=1)=>k.add(new T.LatheGeometry(p.map(a=>new T.Vector2(a[0],a[1])),30),c,0,k.m(x,y,z,PI/2,0,0,sx,1,sy),kd);
