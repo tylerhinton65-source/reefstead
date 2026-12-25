@@ -27,5 +27,9 @@ Made in code. `SOUND.tick` and `SOUND.update` run each frame; `SOUND.play(name)`
 ## Arms (`arms.js`)
 `ARMS.mk(k,{suit,trim,glove})` takes colors, so new dive suits can recolor them.
 
+## Saved games and pausing (`game/saves.js`)
+Each game is one entry in browser storage and saves itself every 8 seconds, when paused and when leaving. "Save game" also makes a save point (`point:1`), which never changes: opening it carries on as a new game. Names and times are stored inside the save (`name`, `at`). A save that will not open is left alone.
+Escape, P or the pause button pauses. Losing the mouse (Escape or switching windows while swimming) pauses too, unless the game called `document.exitPointerLock()` itself.
+
 ## History
 Built December 24 2026 in several Claude chats, then combined here from game version 1798178959-4bd3 plus the bigger map, new sound and arms.

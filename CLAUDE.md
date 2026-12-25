@@ -31,12 +31,13 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 - Plain scripts, loaded in the order listed in `index.html`. The order matters: a file can use what earlier files define while it loads, and anything at all once the game is running.
 - Files in `js/` each make one global (`MODELS ROOMS CREATURES PLACES SURFACE WILDS ARMS PLAYERSUB MORESUBS SOUND`).
 - Files in `js/game/` used to be one script and share their top-level names, so a name can only be declared once across all of them.
+- `saves.js` (`SAVES`) holds saved games, the main menu and pausing. The game is paused whenever `#menu` is open, so a new menu button only has to hide `#menu` to carry on. To start or switch a game use `SAVES.fresh(data)` or `SAVES.open(key)`, never `load()` alone, or it will save over another game.
 - `main.js` holds `step(dt)`, which runs everything each frame, plus saving and the day cycle. `window.FATHOM` is the handle for tests and the console.
 - If a desktop app wrapper sets `window.desktop` (`full()`, `quit()`), the menu shows Full screen and Save and quit.
 - three.js r160 is in `lib/`. Keep it local so the game works offline.
 
 ## Rules that protect players
-- Never rename the save keys `fathom-city-1`, `fathom-story-1` or `fathom-sound`, or saves are lost. Old saves must still load: add new fields as optional.
+- Never rename the save keys `fathom-city-1`, `fathom-story-1`, `fathom-game-…` or `fathom-sound`, or saves are lost. Old saves must still load: add new fields as optional.
 - Everything is modelled in code. No image or model files for the world.
 - Watch the cost on phones: hide fine detail at a distance (`k.fine`) and build big things only when needed.
 
