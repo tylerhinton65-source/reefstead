@@ -61,9 +61,9 @@ const PART={
     for(let i=0;i<6;i++){const a=i*PI/3;k.st([Math.sin(a)*.045,Math.cos(a)*.045,.19],[Math.sin(a)*.02,Math.cos(a)*.02,.25],.005,PALE,6)}
   },
   lamp(k){
-    k.cy(.034,.026,.07,0,.098,.05,'#26343a',0,24,PI/2);
-    k.cy(.029,.029,.006,0,.098,.087,'#fff3c4',.9,24,PI/2);
-    k.to(.033,.005,0,.098,.086,STEEL,0,0)
+    k.cy(.024,.018,.06,0,.078,.05,'#26343a',0,24,PI/2);
+    k.cy(.02,.02,.006,0,.078,.082,'#fff3c4',.9,24,PI/2);
+    k.to(.023,.004,0,.078,.081,STEEL,0,0)
   }
 };
 // the same parts for the pictures in the build list, stood up and bigger
@@ -118,6 +118,13 @@ const grapes=(()=>{
     if(LOOT.near(x,z,1)||decor.some(d=>d.rock&&d.L.some(o=>o.s>1.4&&Math.hypot(o.x-x,o.z-z)<o.s*1.3+.8)))continue;
     L.push({x,y,z,id:L.length,s:.85+hash(x,z)*.5,back:0})
   }
+  // keep tall grass off them, so they can be seen
+  const bare0=PLACES.bare;
+  PLACES.bare=(x,z)=>{
+    let v=bare0(x,z);
+    for(const o of L)v*=ss(1.1,2.4,Math.hypot(o.x-x,o.z-z));
+    return v
+  };
   const k=new Kit,n=coarse?6:10,m=coarse?7:11;
   for(let i=0;i<n;i++){
     const a=i*2.4,b=.12+.24*Math.sqrt(i/n),h=.55+hash(i,3)*.45,tx=Math.sin(a)*(b+.22),tz=Math.cos(a)*(b+.22),x0=Math.sin(a)*b*.5,z0=Math.cos(a)*b*.5;
@@ -264,7 +271,7 @@ const rig=(()=>{
   const tip=new T.Object3D;
   tip.position.z=.25;
   g.add(tip);
-  g.position.set(0,.235,-.2);
+  g.position.set(0,.2,-.2);
   g.rotation.y=PI;
   scoot.add(g);
   return{g,P,tip}
@@ -344,7 +351,7 @@ css.textContent=`#needs{grid-column:1/3;display:grid;grid-template-columns:1fr 1
 #needs .l2,#needs .l3{color:#ff9a80}#needs .l2 i,#needs .l3 i{background:#ff6a4d88}
 #nCarry{grid-column:1/3;color:#a9d3d2}#nCarry:empty,#bite[hidden]{display:none}
 #bite{grid-column:1/3;pointer-events:auto;min-height:40px;border-radius:10px;background:#1d6a78;color:#fff;font-size:14px;font-weight:700}#bite:hover{background:#25808f}
-@media(max-width:760px){#needs{margin-top:6px;font-size:12px}}@media(max-height:480px){#nCarry{display:none}#bite{min-height:34px}}`;
+@media(max-width:760px){#needs{margin-top:6px;font-size:12px}}@media(max-width:420px){#dock #tabs{gap:1px}#dock #tabs button{padding:0 6px;font-size:14px}}@media(max-height:480px){#nCarry{display:none}#bite{min-height:34px}}`;
 document.head.append(css);
 const el=document.createElement('div');
 el.id='needs';
