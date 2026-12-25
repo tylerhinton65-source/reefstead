@@ -52,6 +52,7 @@ function subYard(b){
   if(nx)
     A.push([`Build the ${nx.d.name}`,()=>{
       if(!canPay(nx.cost))return;
+      if(!POWER.on(b))return say('The dock needs power to build a sub');
       quick(()=>{
         const e=launch(nx.i,b);
         if(!e)return;
