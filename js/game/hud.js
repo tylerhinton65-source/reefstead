@@ -134,7 +134,7 @@ function hudDraw(dt,t){
   const marks=[];
   if(G.story||feetL.length||city.b.length){const[d,b]=homeOf(p);if(b&&!b.top&&!inn&&d>4)marks.push([b.x,b.z,'#ff8a5c',Math.round(d)+' m',1])}
   for(const e of fleet)if(e!=D.sub){const q=e.s.p,d=p.distanceTo(q);if(d>e.d.body.l+3)marks.push([q.x,q.z,'#6ff5e2',Math.round(d)+' m',0])}
-  for(const q of PLACES.sites)if(q.seen){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d>12)marks.push([q.x,q.z,'#ffe08a',d<45?Math.round(d)+' m':'',0])}
+  for(const q of PLACES.sites)if(q.seen||G.dev){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d>12)marks.push([q.x,q.z,'#ffe08a',d<45?Math.round(d)+' m':'',0])}
   const used=[];
   for(const[a,b,c,l,hm]of marks){
     const[q,f]=X(Math.atan2(a-p.x,-(b-p.z))*180/PI),qx=clamp(q,8,w-8);
@@ -166,7 +166,7 @@ let pop=0,pow=0,air=0,lights=1;
 const linked=(x,z)=>city.b.some(b=>(b.t=='dock'||b.t=='station'&&city.l.some(l=>l.a==b||l.b==b))&&Math.hypot(b.x-x,b.z-z)<REACH);
 const cheer=(x,z)=>city.b.some(b=>TYPES[b.t].joy&&Math.hypot(b.x-x,b.z-z)<(TYPES[b.t].joyR||JOY));
 const room=b=>{const h=TYPES[b.t].home||0;return Math.round(h*(linked(b.x,b.z)?1:.5)*(cheer(b.x,b.z)?1.25:1))};
-const open=t=>G.dev&&G.story||city.all&&!G.story||!(need(t)>best);let best=0,lastOpen='';
+const open=t=>G.dev||city.all&&!G.story||!(need(t)>best);let best=0,lastOpen='';
 function tick(){
   pow=air=0;
   for(const b of city.b){pow+=TYPES[b.t].pow||0;air+=TYPES[b.t].air||0}

@@ -42,7 +42,7 @@ function unstick(p){
   }
 }
 
-// Dev mode: building is free, everything is unlocked and air never runs out. Remembered on this device, not in the save.
+// Dev mode: building is free, everything is unlocked, the whole map shows and air never runs out. Remembered on this device, not in the save.
 const DEVKEY='reefstead-dev';
 function setDev(on){
   G.dev=on;
@@ -55,5 +55,5 @@ $('mDev').onclick=()=>{
   $('menu').hidden=true;
   resHud();
   save();
-  say(G.dev?'Dev mode is on. Building is free, everything is unlocked and air stays full.':'Dev mode is off. Your own supplies are back.')
+  say(G.dev?'Dev mode is on. Building is free, the whole map is showing and air stays full.':'Dev mode is off. Your own supplies are back.')
 };
