@@ -31,7 +31,7 @@ class Kit{
   cap(r,l,x,y,z,c,g=0,rx=0,ry=0,rz=0){return this.add(new T.CapsuleGeometry(r,l,6,18),c,g,this.m(x,y,z,rx,ry,rz))}
   la(p,x,y,z,c,g=0,n=40,kd){return this.add(new T.LatheGeometry(p.map(q=>new T.Vector2(q[0],q[1])),n),c,g,this.m(x,y,z),kd)}
   st(a,b,r,c=GRY,n=7,g=0){const A=V(...a),d=V(...b).sub(A),L=d.length(),q=new T.Quaternion().setFromUnitVectors(V(0,1,0),d.clone().normalize());return this.add(new T.CylinderGeometry(r,r,L,n),c,g,new T.Matrix4().compose(A.addScaledVector(d,.5),q,V(1,1,1)))}
-  pipe(p,r,c=GRY,g=0){const cv=new T.CatmullRomCurve3(p.map(a=>V(...a)),false,'centripetal');return this.add(new T.TubeGeometry(cv,p.length*7,r,8),c,g)}
+  pipe(p,r,c=GRY,g=0){const cv=new T.CatmullRomCurve3(p.map(a=>V(...a)),false,'centripetal');const thin=r<.05;return this.add(new T.TubeGeometry(cv,p.length*(thin?4:7),r,thin?5:8),c,g)}
   /* windows */
   pane(w,h,x,y,z,ry=0,rx=0,nx=1){const g=new T.PlaneGeometry(w,h),u=g.attributes.uv;for(let i=0;i<4;i++)u.setX(i,u.getX(i)*nx);return this.add(g,AMB,1,this.m(x,y,z,rx,ry),3)}
   win(r,y,n,w,h,x=0,z=0,skip=0,off=0){for(let i=0;i<n;i++){if(skip&&hash(i+y*3,r+n)<skip)continue;const a=(i+off)/n*TAU,s=S(a),c=C(a);this.bx(w+.2,h+.2,.5,x+s*(r-.16),y,z+c*(r-.16),DRK,0,a);this.pane(w,h,x+s*(r+.1),y,z+c*(r+.1),a);this.fine(()=>this.bx(w+.34,.07,.24,x+s*(r+.12),y-h/2-.12,z+c*(r+.12),GRY,0,a))}return this}

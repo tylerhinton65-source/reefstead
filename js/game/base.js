@@ -291,7 +291,7 @@ function hatchGo(q){
       D.p.set(hx+DX[q.d]*s,y+EYE,hz+DZ[q.d]*s);
       D.yaw=Math.atan2(DX[q.d],DZ[q.d]);
       D.pit=-.04;
-      if(!G.told2){G.told2=1;say(coarse?'You\'re inside and dry. Walk with your left thumb.':'You\'re inside and dry. WASD to walk, Shift to hurry.')}
+      if(!G.told2){G.told2=1;say(coarse?'You\'re inside and dry. Walk with your left thumb.':'You\'re inside and dry. WASD to walk, Shift to hurry, Space to jump.')}
     }
     else{D.dry=false;D.p.set(hx+DX[q.d]*o,Math.max(y+1.5,H(hx+DX[q.d]*o,hz+DZ[q.d]*o)+1.1),hz+DZ[q.d]*o);D.yaw=Math.atan2(-DX[q.d],-DZ[q.d]);D.pit=0;snack()}
     diveUI()
@@ -308,7 +308,7 @@ function walk(dt){
     p.set(mix(c.lx,c.x,q),y+EYE,mix(c.lz,c.z,q));
     if(e>=1){D.climb=null;D.feet=c.dn?c.y0:c.y1;p.set(c.dn?c.lx:c.x,D.feet+EYE,c.dn?c.lz:c.z)}
   }
-  else if(D.sit){if(Math.hypot(f,r)>.35){p.copy(D.sit.back);D.sit=null}else p.set(D.sit.x,D.sit.y,D.sit.z)}
+  else if(D.sit){if(Math.hypot(f,r)>.35||keys.Space||hopAsk){p.copy(D.sit.back);D.sit=null}else p.set(D.sit.x,D.sit.y,D.sit.z)}
   else{
     const s=Math.sin(D.yaw),c=Math.cos(D.yaw),v=kk('ShiftLeft','ShiftRight')?6.2:3.7;
     wish.set(c*r-s*f,0,-s*r-c*f);
@@ -316,7 +316,7 @@ function walk(dt){
     wish.multiplyScalar(v);
     D.v.y=0;
     D.v.lerp(wish,1-Math.exp(-dt*11));
-    if(!canStand(p.x,p.z,D.feet)){const q=cellAt(p.x,D.feet+.2,p.z);if(q){p.x-=Math.sign(q.x)*Math.min(Math.abs(q.x),dt*2);p.z-=Math.sign(q.z)*Math.min(Math.abs(q.z),dt*2)}}
+    if(!canStand(p.x,p.z,D.feet))unstick(p);
     const n=Math.max(1,Math.ceil(D.v.length()*dt/.08));
     for(let i=0;i<n;i++)for(const a of['x','z']){
       const o=p[a];
@@ -325,9 +325,10 @@ function walk(dt){
     }
     const g=floorAt(p.x,p.z,D.feet);
     if(g!=null)D.feet=mix(D.feet,g,Math.min(1,dt*14));
-    p.y=D.feet+EYE;
+    const up=hopStep(dt,true);
+    p.y=D.feet+EYE+up;
     sp=D.v.length();
-    D.stride=(D.stride||0)+sp*dt
+    if(!up)D.stride=(D.stride||0)+sp*dt
   }
   cam.position.copy(p);
   cam.position.y+=Math.abs(Math.sin((D.stride||0)*1.75))*.035*Math.min(1,sp/3)-.01;
@@ -827,7 +828,7 @@ function drawParts(){
         const e=document.createElement('span'),o=document.createElement('i');
         o.style.background=RCOL[q];
         e.append(o,''+n);
-        if(G.res[q]<n)e.className='no';
+        if(!G.dev&&G.res[q]<n)e.className='no';
         c.append(e)
       });
       b.append(c)
