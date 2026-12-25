@@ -281,18 +281,19 @@ function drawMap(p,yaw){
     g.font=`${b} ${fs}px Saira,"Segoe UI",sans-serif`;g.lineWidth=fs*.28;g.strokeStyle='#04212ccc';g.lineJoin='round';
     g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)
   };
-  const said=[];
+  // keep region names clear of the names of places
+  const M=X.marks(),said=M.filter(m=>m.n).map(m=>[X0(m.x),Z0(m.z)-fs]);
   for(const q of names){
     const x=cl(X0(q.x),fs*4,w-fs*4),y=Z0(q.z);
     if(y<fs*3||y>w-fs||Math.hypot(X0(q.x)-w/2,y-w/2)>w*.47||q.n*(CELL*f)**2<fs*fs*20)continue;
     if(said.some(s=>Math.abs(s[0]-x)<fs*8&&Math.abs(s[1]-y)<fs*1.6))continue;
     said.push([x,y]);txt(q.name,x,y,'#fff',700)
   }
-  const tags=[],pin=(x,z,c,s,n)=>{if(X0(x)<0||X0(x)>w||Z0(z)<0||Z0(z)>w)return;g.fillStyle=c;g.strokeStyle='#04212c';g.lineWidth=1.5*dpr;g.beginPath();g.arc(X0(x),Z0(z),s*dpr,0,TAU);g.fill();g.stroke();if(n){
+  const tags=[],pin=(x,z,c,s,n)=>{if(Math.hypot(X0(x)-w/2,Z0(z)-w/2)>w*.49)return;g.fillStyle=c;g.strokeStyle='#04212c';g.lineWidth=1.5*dpr;g.beginPath();g.arc(X0(x),Z0(z),s*dpr,0,TAU);g.fill();g.stroke();if(n){
     // try above, below, then further out, so close neighbours don't write over each other
     const X1=cl(X0(x),fs*4,w-fs*4),Y1=Z0(z);g.font=`600 ${fs}px Saira,"Segoe UI",sans-serif`;const hw=g.measureText(n).width/2+fs*.2,up=s*dpr+fs*.45,dn=s*dpr+fs*1.05;
     const y=[-up,dn,-up-fs*1.1,dn+fs*1.1,-up-fs*2.2,dn+fs*2.2].map(o=>Y1+o).find(y=>!tags.some(t=>Math.abs(t[0]-X1)<t[2]+hw&&Math.abs(t[1]-y)<fs*1.05))??Y1-up;tags.push([X1,y,hw]);txt(n,X1,y)}};
-  for(const m of X.marks())pin(m.x,m.z,m.c||'#f3faf8',m.s||4,m.n);for(const b of api.breath)if(shown(Math.floor(b.x/CELL)+','+Math.floor(b.z/CELL)))pin(b.x,b.z,'#5ff5e6',VR>NEAR*2?1.3:2.6);
+  for(const m of M)pin(m.x,m.z,m.c||'#f3faf8',m.s||4,m.n);if(VR<NEAR*2)for(const b of api.breath)if(shown(Math.floor(b.x/CELL)+','+Math.floor(b.z/CELL)))pin(b.x,b.z,'#5ff5e6',2.6);
   g.save();g.translate(X0(p.x),Z0(p.z));g.rotate(-yaw);g.fillStyle='#ff5a36';g.strokeStyle='#fff';g.lineWidth=2*dpr;const s=9*dpr;g.beginPath();g.moveTo(0,-s);g.lineTo(s*.75,s*.8);g.lineTo(0,s*.35);g.lineTo(-s*.75,s*.8);g.closePath();g.fill();g.stroke();g.restore();txt('N',w/2,fs*1.5,'#bfeeea',700)}
 api.dump=()=>({seen:[...seen]});api.load=d=>{seen=new Set(d&&d.seen||[]);cur=null};
 api.pads=pads;api.CORE=CORE;api.stats=()=>({chunks:chunks.size,cells:cells.size});

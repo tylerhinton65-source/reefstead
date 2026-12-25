@@ -46,7 +46,9 @@ for(const b of PLACES.sites)b.g.traverse(o=>{if(o.userData)o.userData.site=1});
 const mBeam=new T.MeshStandardMaterial({color:0xdfe9e7,roughness:.45,envMapIntensity:.5}),mLine=new T.MeshBasicMaterial({color:0x3df0dc}),mPyl=new T.MeshStandardMaterial({color:0x1c5061,roughness:.6});
 const pylG=new T.BoxGeometry(1.7,.35,.6),footG=new T.CylinderGeometry(.9,1.2,.5,14),bandG=new T.TorusGeometry(.3,.06,6,16);
 function route(a,b,floor){ // grid search around buildings, then rounded corners
-  const near0=[a.x,a.z,b.x,b.z].every(v=>Math.abs(v)<108),ox=near0?0:Math.round((a.x+b.x)/6)*3,oz=near0?0:Math.round((a.z+b.z)/6)*3,C=3,N=76,o=v=>Math.round(v/C)+N/2,w=i=>(i-N/2)*C,ob=city.b.filter(q=>q!=a&&q!=b).map(q=>[q.x,q.z,TYPES[q.t].r+2.6]).concat(feetL.map(q=>[q.x,q.z,q.r+1.4]));
+  const near0=[a.x,a.z,b.x,b.z].every(v=>Math.abs(v)<108),ox=near0?0:Math.round((a.x+b.x)/6)*3,oz=near0?0:Math.round((a.z+b.z)/6)*3,
+    C=Math.max(3,Math.ceil(Math.max(Math.abs(a.x-b.x),Math.abs(a.z-b.z))/66)),N=76, // bigger steps for a long line, so both ends fit the grid
+    o=v=>Math.round(v/C)+N/2,w=i=>(i-N/2)*C,ob=city.b.filter(q=>q!=a&&q!=b).map(q=>[q.x,q.z,TYPES[q.t].r+2.6]).concat(feetL.map(q=>[q.x,q.z,q.r+1.4]));
   const free=(x,z)=>!ob.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]);
   const s=o(a.x-ox)+o(a.z-oz)*N,e=o(b.x-ox)+o(b.z-oz)*N,G=new Float32Array(N*N).fill(1e9),F=new Int32Array(N*N).fill(-1),done=new Uint8Array(N*N),open=[[0,s]];
   G[s]=0;
