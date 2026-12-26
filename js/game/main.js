@@ -467,7 +467,7 @@ function frame(n){
   fpsTick(raw);
   tune(raw)
 }
-let sv=setInterval(save,8000);document.addEventListener('visibilitychange',()=>document.hidden&&save());
+let sv=setInterval(()=>{if(!menuUp)SAVES.auto()},8000);document.addEventListener('visibilitychange',()=>document.hidden&&save());
 
 async function start(d){
   if(innerWidth<innerHeight){V.gd=V.d=88}

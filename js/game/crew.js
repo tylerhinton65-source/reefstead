@@ -37,7 +37,7 @@ function build(){
   x.onclick=()=>toggle(false);
   head.append(el('h2','','Your people'),x);
   tip=el('p','tip');
-  card.append(head,names,tip);
+  card.append(head,tip);
   rows=COLONY.JOBS.map(j=>{
     const r=el('div','job'),t=el('div'),p=el('p'),num=el('div','num'),n=el('b'),less=el('button','','−'),more=el('button','','+');
     less.setAttribute('aria-label',`One fewer: ${j.n}`);
@@ -65,7 +65,7 @@ function build(){
     li.append(el('b','',c.w.n),d,bars);
     names.append(li);
     return{c,d,B}});
-  card.append(r);
+  card.append(r,names);
   box.replaceChildren(card)
 }
 function set(j,n){
@@ -121,7 +121,7 @@ function step(dt){
   if(!show)return toggle(false);
   if((wait-=dt)>0)return;
   wait=.4;
-  if(who.some(q=>!COLONY.L.includes(q.c)))build();
+  if(who.length!=COLONY.L.length||who.some(q=>!COLONY.L.includes(q.c)))build();
   draw()
 }
 return{toggle,step,get open(){return open}}
