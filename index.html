@@ -162,6 +162,8 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
   <div id="msg" role="status" hidden><span id="msgT"></span><button id="msgB" hidden>Undo</button></div>
   <div id="goal"><span id="goalT"></span><i><b id="goalB"></b></i></div>
   <div id="card" class="metal small" hidden></div>
+  <div id="train" class="metal small" hidden><div class="at"><b></b><p></p><span><i></i></span></div>
+    <div class="row"><button data-k="down" aria-label="Slower"><u></u></button><button data-k="up" aria-label="Faster"><u></u></button><button data-k="auto" aria-pressed="true">Drives itself</button><button data-k="horn">Horn</button><button data-k="view">Outside</button><button data-k="out">Hop out</button></div></div>
   <div id="build" class="metal">
     <div id="tabs" class="plate" hidden></div>
     <div id="fixrow" hidden><button>Move something</button><button>Take something apart</button></div>
@@ -178,6 +180,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/life.js"></script>
 <script src="js/station.js"></script>
 <script src="js/quay.js"></script>
+<script src="js/traincab.js"></script>
 <script src="js/pod.js"></script>
 <script src="js/power.js"></script>
 <script src="js/mine.js"></script>
@@ -214,6 +217,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/game/mines.js"></script>
 <script src="js/game/mono.js"></script>
 <script src="js/game/quay.js"></script>
+<script src="js/game/train.js"></script>
 <script src="js/game/life.js"></script>
 <script src="js/game/hud.js"></script>
 <script src="js/game/minimap.js"></script>

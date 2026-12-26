@@ -11,6 +11,7 @@ function startRide(o,kind){
   card(kind=='train'?'Riding the monorail':'Riding along in a sub','Drag to look around.',[['Stop riding',stopRide,'go']])
 }
 function stopRide(){
+  TRAIN.end();
   ride=null;
   $('tray').hidden=$('goal').hidden=$('side').hidden=false;
   $('card').hidden=true;

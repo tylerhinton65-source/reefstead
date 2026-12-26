@@ -263,6 +263,7 @@ function step(dt){
   movePeople(dt,t);
   if(G.story)survive(dt);
   city.l.forEach(l=>moveTrain(l,dt));
+  TRAIN.step(dt);
   VENTS.forEach(v=>{if(R()<dt*3)bubble(v.x,H(v.x,v.z)+4,v.z,1,1)});
   for(let i=0;i<NB;i++)if(bub.p[i*3+1]>-900){bub.p[i*3+1]+=bub.v[i]*dt;bub.p[i*3]+=Math.sin(t*3+i)*dt*.5;if(bub.p[i*3+1]>62)bub.p[i*3+1]=-999}
   bub.m.geometry.attributes.position.needsUpdate=true;
@@ -454,7 +455,7 @@ function size(){
   gl.setSize(w,h,false);
   fx.size(w*dpr|0,h*dpr|0);
   cam.aspect=w/h;
-  cam.fov=D.on&&D.sub?(D.sm=='out'?(w<h?58:50):w<h?82:D.sm=='seat'&&D.sub.i?70:75):D.on?(w<h?80:68):w<h?58:46;
+  cam.fov=TRAIN.c&&TRAIN.c.cab?(w<h?86:72):D.on&&D.sub?(D.sm=='out'?(w<h?58:50):w<h?82:D.sm=='seat'&&D.sub.i?70:75):D.on?(w<h?80:68):w<h?58:46;
   cam.updateProjectionMatrix();
   mHalo.uniforms.px.value=h*dpr/(2*Math.tan(cam.fov*PI/360))
 }
@@ -521,6 +522,7 @@ window.FATHOM={
   NEAR,
   MONO,
   QUAY,
+  TRAIN,
   SUPPORT,
   city,
   V,

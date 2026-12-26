@@ -26,7 +26,7 @@ function feet(on,p){
   if(step0>(D.climb?1:STRIDE)){step0=0;SOUND.play(D.climb?'rung':'step')}
 }
 function step(dt){
-  if(!D.on||ride||menuUp){was=null;SOUND.near(null);return}
+  if(!D.on||ride||menuUp){was=null;SOUND.near(TRAIN.c&&!menuUp?{sub:TRAIN.c.cab?.8:.4,push:TRAIN.speed,dull:TRAIN.c.cab}:null);return}
   const s=D.sub,walks=!!s&&D.sm=='walk',home=!!(D.dry||D.in),grids=POWER.grids.filter(g=>g.rooms),
     n={home,sub:s,held:TOOLBAR.held,out:G.out,dark:grids.some(g=>!g.on),rooms:base.m.length,
       air:G.story&&!G.dev&&!home&&!s?G.air:99,high:D.dry&&D.p.y-D.feet>1.95};

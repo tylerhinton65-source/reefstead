@@ -267,7 +267,8 @@ function travel(){
       quick(()=>{
         if(!trip)return;
         startRide(l,'train');
-        card('Riding to '+name(to),'Drag to look around. You get off by yourself at the other end.',[['Hop out here',stopRide]]);
+        TRAIN.begin(l,b,to);
+        if(!rode)say(coarse?'It drives itself. Hold the arrows to drive it, drag to look around':'It drives itself. Hold W or S to drive it yourself, drag to look around');
         l.wait=.8;
         trip.st='ride';
         rode=1
@@ -281,6 +282,7 @@ function travel(){
   }
   if(trip.st=='ride'){
     if(!ride||ride.o!=l){trip=null;return}
+    if(TRAIN.drives(l))return;
     l.wait=l.wait>0&&!parked(l,to)?Math.min(l.wait,.8):l.wait;
     if(parked(l,to)){
       trip.st='off';
@@ -390,6 +392,6 @@ function loadM(s){
   city.l.forEach((l,i)=>{const q=s.mono&&s.mono.l&&s.mono.l[i];if(q&&q[2])l.paid=q[2]});
   link()
 }
-return{step,dump:dumpM,load:loadM,fit,fill,whole,upper,adopt,doors,clash,blockedTrack,berth,slot,held,stand,solid,tall,buttons,tracks,lay,cost,name,board,goUp,link,open,
+return{step,dump:dumpM,load:loadM,fit,fill,whole,upper,adopt,doors,clash,blockedTrack,berth,slot,held,stand,solid,tall,buttons,tracks,lay,cost,name,board,goUp,link,open,off,
   get trip(){return trip},get rode(){return rode}}
 })();
