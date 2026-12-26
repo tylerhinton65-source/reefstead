@@ -164,7 +164,7 @@ function light(dt){
   U.uDay.value=day;
   const ev=mix(.16,.36,day);
   mHull.envMapIntensity=ev;
-  mRock.envMapIntensity=mFish.envMapIntensity=mKelp.envMapIntensity=mFarm.envMapIntensity=mFlap.envMapIntensity=mCrab.envMapIntensity=mWhale.envMapIntensity=ev*.6;
+  mRock.envMapIntensity=mFish.envMapIntensity=mKelp.envMapIntensity=mFarm.envMapIntensity=mFlap.envMapIntensity=mCrab.envMapIntensity=mWhale.envMapIntensity=mDolphin.envMapIntensity=mShark.envMapIntensity=ev*.6;
   mGlass.envMapIntensity=mix(.7,2,day);
   sun.color.set(day>.5?0xfff1d0:0x8fc4ff);
   lights=mix(lights,pow<0?.3:1,Math.min(1,dt*2));

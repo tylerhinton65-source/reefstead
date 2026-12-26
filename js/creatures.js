@@ -55,12 +55,123 @@ function manta(hi){const k=new Kit,n=hi?96:48,m=hi?34:18;const lead=a=>1.55-.35*
    sheet(k,12,20,(u,v)=>{const a=u*TAU,w=Math.max(0,v*1.3-.3),r=.17*(1-w*.55)*Math.sqrt(Math.max(0,1-Math.pow(1-Math.min(1,v*5),2)))*Math.sqrt(Math.max(0,1-Math.pow(v,8)));return[S(a)*r*.42-s*.22*w*w,C(a)*r-.12*w*w,v*1.2]},(u,v)=>mixc('#172836','#e6edee',s*S(u*TAU)<0?.7:.05),24);k.o=o;k.sp(.07,s*.93,.02,1.5,'#0a141b',0,1,.8,1,16);k.sp(.016,s*.97,.045,1.555,'#ffffff',.6,1,1,1,8)}
   sheet(k,18,3,(u,v)=>{const x=(u-.5)*1.1,z=1.52-.06*Math.abs(x)-.1*v*(1-Math.pow(u*2-1,2));return[x,under(x,z)-.006,z]},()=>K('#0c1a24'),24);sheet(k,8,24,(u,v)=>{const a=u*TAU,r=.045*Math.pow(1-v,.8)+.004;return[S(a)*r+.22*S(v*3.4)*v,.03+C(a)*r+.1*v*v,-1.35-v*3.1]},()=>K('#1b2c3a'),24);fin2(k,0,.2,-1.15,.28,.34);return k}
 const fin2=(k,x,y,z,h,l,c='#22384a')=>sheet(k,10,10,(u,v)=>{const a=u*TAU,q=1-v*.93;return[x+S(a)*.035*q,y+h*v,z+C(a)*l*.5*q-l*.75*v*v]},()=>K(c),24);
+/* A body to build on. A: cross sections [z, y, halfWidth, halfHeight] from tail to nose, shape(s, c, z, y, w, h, a) returns [x, y] on the skin.
+   at(v) the section, skin(a, v) a point (a = 0 is the top), on(a, z) the same by length, aOf(y, z, side) the angle at a height. */
+function torso(A,shape){
+  const cr=(a,b,c,d,t)=>.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t),n=A.length-1;
+  const at=v=>{const s=v*n,i=Math.min(n-1,Math.floor(s)),q=e=>A[Math.max(0,Math.min(n,e))];return[0,1,2,3].map(j=>cr(q(i-1)[j],q(i)[j],q(i+1)[j],q(i+2)[j],s-i))};
+  const skin=(a,v)=>{const[z,y,w,h]=at(v),q=shape(S(a),C(a),z,y,Math.max(0,w),Math.max(0,h),a);return[q[0],q[1],z]};
+  const vOf=z=>{let a=0,b=1;for(let i=0;i<22;i++){const m=(a+b)/2;at(m)[0]<z?a=m:b=m}return(a+b)/2};
+  const on=(a,z)=>skin(a,vOf(z));
+  const aOf=(y,z,s)=>{let a=.03,b=PI-.03;const v=vOf(z);for(let i=0;i<20;i++){const m=(a+b)/2;skin(m,v)[1]>y?a=m:b=m}return s>0?a:TAU-a};
+  return{at,skin,vOf,on,aOf}
+}
+// how near (y, z) is to the line from a to b: 1 on it, 0 beyond w. Points are [y, z]
+const streak=(y,z,a,b,w)=>{const dy=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((y-a[0])*dy+(z-a[1])*dz)/(dy*dy+dz*dz)));return sst(w,w*.25,Math.hypot(y-a[0]-dy*t,z-a[1]-dz*t))};
 /* ---------- bottlenose dolphin, 3 long ---------- */
-function dolphin(hi){const k=new Kit;loft(k,[[-1.5,.02,.002,.002],[-1.42,.02,.03,.05],[-1.2,.02,.055,.12],[-.8,.015,.13,.2],[-.3,0,.25,.29],[.2,0,.315,.33],[.62,.0,.29,.3],[.93,.0,.235,.25],[1.12,.0,.185,.215],[1.25,-.045,.1,.105],[1.42,-.075,.066,.056],[1.6,-.085,.045,.038],[1.67,-.085,.002,.002]],hi?44:24,hi?64:30,(u,v,x,y,z)=>{const h=y+.03*S(z*2.2),t=sst(-.1,.06,h),c=mixc('#eef3f3','#5d7888',t);c.lerp(K('#3d5564'),sst(.1,.28,h)*.8);const cape=sst(.1,.02,Math.abs(h-.04-.09*S(z*1.4+.6)));return c.lerp(K('#8fa7b2'),cape*.45)},24);
-  for(const s of[-1,1]){k.sp(.032,s*.186,-.008,1.09,'#0a1216',0,.7,1,1.15,14);k.sp(.008,s*.207,.006,1.1,'#ffffff',.6,1,1,1,8);k.pipe([[s*.158,-.055,1.16],[s*.11,-.085,1.26],[s*.066,-.088,1.42],[s*.036,-.088,1.62]],.006,'#33474f');const o=k.o;k.o=o.clone().multiply(k.m(s*.2,-.17,.56,0,s*.5,s*-.55));
-   fin(k,.56,t=>.15-.08*t-.2*t*t,t=>-.13+.02*t-.18*t*t,.038,()=>K('#4a6373'),24,14,7,s,.3);k.o=o.clone().multiply(k.m(0,.02,-1.36));
-   fin(k,.5,t=>.2-.38*Math.pow(t,1.2),t=>-.13-.16*S(Math.min(1,t*1.6)*PI/2)-.2*t*t,.04,()=>K('#4a6373'),24,14,7,s,.12);k.o=o}
-  const o=k.o;k.o=o.clone().multiply(k.m(0,.27,-.02));sheet(k,14,14,(u,v)=>{const a=u*TAU,q=Math.pow(1-v,.75);return[S(a)*.035*(1-v*.8),v*.36,C(a)*.24*q-.36*v*v]},()=>K('#48616f'),24);k.o=o;return k}
+function dolphin(hi){
+  const k=new Kit,lip=z=>-.088+.05*sst(1.24,1.07,z);
+  const B=torso([[-1.5,.02,.002,.002],[-1.42,.02,.03,.05],[-1.2,.02,.052,.12],[-.8,.015,.125,.2],[-.3,0,.245,.285],[.2,0,.312,.325],[.62,0,.288,.297],[.9,0,.237,.252],[1.07,.004,.195,.222],[1.18,-.008,.148,.17],[1.26,-.045,.095,.103],[1.4,-.075,.068,.057],[1.56,-.085,.052,.043],[1.65,-.087,.032,.029],[1.685,-.087,.002,.002]],(s,c,z,y,w,h)=>{
+    const Y=y+c*h,d=Y-lip(z),j=sst(1.05,1.12,z)*sst(1.69,1.66,z),r=1-.075*j*Math.exp(-d*d*9000);
+    // a ridge along the tail, above and below, and a crease where the beak meets the forehead
+    const thin=1-.35*sst(-.7,-1.2,z)*Math.pow(Math.abs(c),3),crease=1-.07*Math.exp(-Math.pow((z-1.245)/.02,2))*sst(-.2,.5,c);
+    return[s*w*r*thin*crease,y+c*h*r*crease]
+  });
+  const CAPE=K('#33495a'),SIDE=K('#718d9c'),LIGHT=K('#a9bfc8'),BELLY=K('#f4f1ec'),PINK=K('#f0d6cf'),INK=K('#1c2a34');
+  sheet(k,hi?64:26,hi?84:34,(u,v)=>B.skin(u*TAU,v),(u,v,x,y,z)=>{
+    const m=nz(z*3+40,y*7+x*3+9),f=nz(z*14+5,y*16+x*8+30),h=y+.035*(m-.5)+.012*(f-.5);
+    const c=SIDE.clone().lerp(LIGHT,sst(.06,-.07,h)*.75);
+    c.lerp(CAPE,sst(.09+.05*S(z*1.5+.5),.21+.03*S(z*2),h));                                    // the dark cape over the back
+    c.lerp(LIGHT,streak(y,z,[.03,.95],[.2,.1],.075)*.55+streak(y,z,[.2,.1],[.13,-.5],.06)*.35); // a pale sweep up behind the eye
+    c.lerp(BELLY,sst(-.085,-.165,h+.09*sst(-.4,-1.2,z)-.05*sst(1.05,1.25,z)));
+    c.lerp(PINK,sst(-.2,-.32,y)*sst(-.8,0,z)*.55);
+    c.lerp(CAPE,(streak(y,z,[-.02,1.05],[-.16,.68],.03)*.8+streak(y,z,[0,1.1],[-.03,1.25],.022)*.7)*sst(.02,.08,Math.abs(x))); // eye to flipper, eye to beak
+    c.lerp(CAPE,sst(-.062,-.04,y)*sst(1.25,1.33,z)*.65);
+    c.lerp(LIGHT,sst(.9,.94,nz(z*3.2+9,y*42+x*20+3))*.3*sst(-.1,.05,h));                        // thin old scratches
+    const d=y-lip(z);
+    return c.lerp(INK,sst(1.05,1.1,z)*Math.exp(-d*d*16000)*.9)
+  },24);
+  for(const s of[-1,1]){
+    const[ex,ey,ez]=B.on(B.aOf(-.004,1.085,s),1.085);
+    k.sp(.044,ex-s*.022,ey,ez,'#2c3f4d',0,.7,.72,1.15,hi?16:10);
+    k.sp(.027,ex-s*.001,ey-.001,ez+.003,'#070b0e',0,.8,.92,1.1,hi?16:10);
+    k.sp(.0075,ex+s*.019,ey+.01,ez+.013,'#ffffff',.7,1,1,1,8);
+    const o=k.o,tone=(u,v)=>{const up=S(u*TAU);return CAPE.clone().lerp(SIDE,.55*sst(.45,0,v)+.25*nz(v*9,u*6)).lerp(LIGHT,sst(.1,-.5,up)*.35)};
+    k.o=o.clone().multiply(k.m(s*.2,-.17,.57,0,s*.5,s*-.55));
+    fin(k,.56,t=>.15-.06*t-.23*t*t,t=>-.13+.03*S(t*PI)-.18*t*t,.038,tone,24,hi?18:9,hi?8:5,s,.3);
+    k.o=o.clone().multiply(k.m(0,.02,-1.36));
+    fin(k,.5,t=>.2-.38*Math.pow(t,1.2),t=>-.13-.16*S(Math.min(1,t*1.6)*PI/2)-.2*t*t,.04,tone,24,hi?18:9,hi?8:5,s,.12);
+    k.o=o
+  }
+  const o=k.o,q=t=>Math.pow(1-t,.75);
+  k.o=o.clone().multiply(k.m(0,.29,-.02,0,0,PI/2));
+  fin(k,.36,t=>.25*q(t)-.36*t*t,t=>-.23*q(t)-.36*t*t-.02*S(t*PI),.04,(u,v)=>CAPE.clone().lerp(SIDE,.3*nz(v*8,u*5)),24,hi?18:9,hi?8:5,1,.2);
+  k.o=o;
+  const[bx,by,bz]=B.on(0,.93);
+  k.sp(.026,bx,by-.006,bz,'#16222b',0,1.15,.35,.7,12);
+  k.sp(.022,bx,by-.002,bz+.013,'#4d6574',0,1.2,.4,.55,10);
+  return k
+}
+/* ---------- sharks, built 3.4 long ---------- kind: 'hammer' a scalloped hammerhead, 'reef' a blacktip reef shark */
+function shark(kind,hi){
+  const k=new Kit,H=kind=='hammer',nose=H?1.42:1.68;
+  const P=[[-1.32,.075,.004,.004],[-1.24,.07,.034,.05],[-1.05,.055,.062,.08],[-.75,.035,.112,.14],[-.35,.01,.178,.215],[.1,0,.23,.272],[.5,-.004,.24,.272],[.85,0,.212,.228]];
+  const B=torso(P.concat(H?[[1.08,.004,.165,.165],[1.24,.004,.13,.112],[1.36,.004,.1,.07],[1.42,.004,.01,.01]]:[[1.12,.006,.172,.17],[1.34,.012,.128,.118],[1.53,.016,.08,.066],[1.64,.016,.036,.03],[1.68,.016,.002,.002]]),(s,c,z,y,w,h)=>{
+    const keel=1+.25*sst(-.95,-1.15,z)*Math.pow(Math.abs(s),6);
+    return[s*w*keel,y+c*h*(c<0?1-.16*sst(.3,1.1,z):1)]
+  });
+  const TOP=K(H?'#5f6457':'#6f6a60'),SIDE=K(H?'#8f9180':'#a39a86'),BELLY=K('#f5f3ec'),INK=K('#15181b');
+  const skin=(u,v,x,y,z)=>{
+    const m=nz(z*3.4+60,y*6+x*4+12),f=nz(z*18+8,y*20+x*14+44),h=y+.05*(m-.5)+.016*(f-.5),c=TOP.clone().lerp(SIDE,sst(.22,-.02,h));
+    c.multiplyScalar(.92+.16*f);
+    c.lerp(BELLY,sst(-.03,-.085,h-.05*sst(.5,-.6,z)));
+    if(!H)c.lerp(BELLY,streak(y,z,[-.03,.1],[.06,-.75],.05)*.75);      // the reef shark's white flash
+    return c
+  };
+  sheet(k,hi?60:26,hi?78:32,(u,v)=>B.skin(u*TAU,v),skin,24);
+  const tip=(t0,ink)=>(u,v,x,y,z)=>{const up=S(u*TAU),c=TOP.clone().lerp(SIDE,.5*nz(v*9+3,u*7));if(ink=='under')c.lerp(BELLY,sst(.1,-.35,up)*.9);return c.lerp(INK,sst(t0,t0+.07,v+.03*(nz(u*9,v*12)-.5))*(H?.55:.95))};
+  const put=(x,y,z,ry,rz,L,lead,trail,th,col,side=1,root=.2)=>{const o=k.o;k.o=o.clone().multiply(k.m(x,y,z,0,ry,rz));fin(k,L,lead,trail,th,col,24,hi?16:8,hi?7:5,side,root);k.o=o};
+  // the tall fin on the back, a small one behind it, one below, and the tail with its long upper half
+  const D0=H?.56:.4;
+  put(0,.235,.36,0,PI/2,D0,t=>.24-.32*t-.2*t*t,t=>-.2-.05*t+.09*S(t*PI)-.33*t*t,.036,tip(H?.93:.62));
+  put(0,.1,-.8,0,PI/2,H?.13:.15,t=>.1-.16*t,t=>-.09-.16*t,.018,tip(.7),1,.35);
+  put(0,-.02,-.78,0,-PI/2,.17,t=>.1-.16*t,t=>-.08-.15*t,.018,tip(.7),1,.4);
+  put(0,.06,-1.2,0,PI/2,.74,t=>.13-.86*t,t=>-.07-.62*t-.24*S(Math.min(1,t*1.25)*PI)*(1-t)-.17*t*t,.034,tip(.9),1,.12);
+  put(0,.08,-1.2,0,-PI/2,.36,t=>.12-.5*t,t=>-.1-.16*t-.24*t*t-.08*S(t*PI),.032,tip(.72),1,.2);
+  for(const s of[-1,1]){
+    put(s*.17,-.1,.62,s*.38,s*-.36,H?.52:.6,t=>.17-.18*t-.27*t*t,t=>-.15+.1*S(t*PI)-.3*t*t,.034,tip(H?.95:.82,'under'),s,.25);
+    put(s*.08,-.14,-.42,s*.4,s*-.5,.2,t=>.1-.14*t,t=>-.1-.13*t,.02,tip(H?.98:.8,'under'),s,.35);
+    // five gill slits
+    for(let i=0;i<5;i++){
+      const z=.98-i*.062,p=[.085,.035,-.02,-.07].map((y,q)=>B.on(B.aOf(y-(i==0||i==4?.008:0),z-Math.abs(q-1.5)*.007,s),z-Math.abs(q-1.5)*.007));
+      k.pipe(p.map(([x,y,q])=>[x-s*.002,y,q]),.0055,'#2f3230')
+    }
+    if(!H){
+      const[ex,ey,ez]=B.on(B.aOf(.036,1.36,s),1.36);
+      k.sp(.03,ex-s*.011,ey,ez,'#d9d3b8',0,.6,.85,1.1,hi?16:10);
+      k.sp(.021,ex-s*.001,ey,ez+.001,'#0b0e10',0,.6,.9,1.02,hi?16:10);
+      k.sp(.006,ex+s*.013,ey+.008,ez+.009,'#ffffff',.7,1,1,1,8);
+      k.sp(.009,...B.on(B.aOf(-.03,1.57,s),1.57),'#2b2c2a',0,.7,.6,1.3,8)
+    }
+  }
+  if(H){
+    // the hammer: a wing across the front, scalloped along its edge, an eye at each end
+    const lead=t=>1.6-.2*t*t+.02*C(t*PI*4)*(1-Math.pow(Math.abs(t),6))-.022*Math.exp(-t*t*260),back=t=>1.2+.06*Math.abs(t)-.05*Math.exp(-t*t*9);
+    sheet(k,hi?22:12,hi?56:26,(u,v)=>{const a=u*TAU,t=v*2-1,e=Math.pow(Math.max(0,1-Math.pow(Math.abs(t),10)),.5),l=lead(t),b=back(t),c=C(a);return[t*.56,.006+S(a)*(.056-.012*Math.abs(t))*e*(1-.25*c),(l+b)/2+c*(l-b)/2*e]},(u,v,x,y,z)=>{const c=skin(u,v,x,y>0?y+.06:y-.1,z);return c.multiplyScalar(1)},24);
+    for(const s of[-1,1]){
+      k.sp(.045,s*.545,.004,1.365,SIDE.getStyle(),0,.75,.85,1.2,hi?16:10);
+      k.sp(.03,s*.566,.006,1.37,'#e2dcc0',0,.6,.9,1.05,hi?16:10);
+      k.sp(.021,s*.575,.006,1.372,'#0b0e10',0,.6,.95,1,hi?16:10);
+      k.sp(.006,s*.587,.014,1.381,'#ffffff',.7,1,1,1,8);
+      k.sp(.01,s*.4,-.004,1.572,'#2b2c2a',0,1.5,.5,.6,8)
+    }
+  }
+  // a mouth that turns up at the corners
+  const mz=H?1.12:1.36,mw=H?.1:.1,pts=[];
+  for(let i=0;i<=8;i++){const t=i/4-1,z=mz+(1-t*t)*.1,a=PI-t*(H?.75:.95);pts.push(B.on(a,z).map((q,j)=>j==1?q-.001:q))}
+  k.pipe(pts,.0065,'#3a2f2d');
+  return k
+}
 /* ---------- crab, shell .37 wide ----------
    A rock crab with a grooved shell, jointed legs and one claw bigger than the other. geo.lg tells the graphics card what
    each point belongs to: (1 leg, how far down the leg, its turn in the walk), (2 claw), (3 moving finger, hinge y, hinge z). */
@@ -202,4 +313,4 @@ function jelly(hi){const P=[],U=[],Q=[],I=[];let b=0;const add=(nu,nv,f,id)=>{fo
   for(let i=0;i<5;i++){const a0=i/5*TAU;add(6,hi?26:12,(u,v)=>{const w=(.16+.1*S(v*PI))*(1-v*.55),e=(u-.5)*2,a=a0+v*.9,r=.16+.1*v;return[S(a)*r+C(a)*e*w,.3-v*2.5,C(a)*r-S(a)*e*w+.06*S(v*34+u*5)*Math.abs(e)]},1)}
   const m=hi?22:10;for(let i=0;i<m;i++){const a=i/m*TAU,L=1.7+hash(i,3)*2.1;add(1,hi?18:8,(u,v)=>[S(a)*.94+(u-.5)*.022*C(a),-.08-v*L,C(a)*.94-(u-.5)*.022*S(a)],2)}
   const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('part',new T.Float32BufferAttribute(Q,1));g.setIndex(I);g.computeVertexNormals();return g}
-return{turtle,manta,dolphin,whale,crab,eel,jelly,sheet,loft,fin}})();
+return{turtle,manta,dolphin,shark,whale,crab,eel,jelly,sheet,loft,fin}})();
