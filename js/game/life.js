@@ -14,7 +14,7 @@ let wait=0;
 
 /* ---- who has what ---- */
 const runs=(g,t)=>!!g&&g.on&&g.own.some(q=>q.t==t);
-const beds=g=>g?g.own.filter(q=>q.crop):[];
+const beds=g=>g?g.own.filter(q=>q.crop||FISHFARM.isFarm(q)):[];
 const airMake=t=>t=='oxygen'?OXYGEN:0;
 // one base (POWER's q.hb): how many people it makes air for, how many live there (the colonists at your first base, and you), and its level
 function air(h){
@@ -104,6 +104,7 @@ const TEXT={
   filter:'Clean water to drink, and for every bed on the same power.'
 };
 function itemText(q){
+  if(FISHFARM.isFarm(q))return FISHFARM.text(q);
   const t=TEXT[q.t];
   return t?t+(POWER.on(q)?' It\'s running.':' It has no power, so it\'s switched off.'):''
 }
@@ -111,7 +112,8 @@ const ABOUT={
   farmdome:'Comes with four beds, already planted.',
   bigdome:'Comes with twelve beds and four fruit trees, already planted.',
   oxygen:`Makes air for ${OXYGEN} people.`,
-  filter:'Water to drink, and beds grow three times faster.'
+  filter:'Water to drink, and beds grow three times faster.',
+  fishfarm:'Raises fish for the kitchen. Goes on the sea floor outside.'
 };
 const note=t=>G.story&&ABOUT[t]?' '+ABOUT[t]:'';
 
