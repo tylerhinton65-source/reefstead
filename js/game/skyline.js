@@ -1,0 +1,381 @@
+/* ---------- Towers, the grand dome and the elevator: where they fit, where you can walk, and rides ----------
+   Models and sizes are in js/skyline.js. Every floor of a tower is a base piece of its own, so rooms, corridors, furniture, power and
+   air work in it like anywhere else. What is different is here:
+   - The walls are round. Only a few sides of the squares can be joined (`port`), and `stand` and `solid` know the round shape.
+   - Floors stack: the same tower on top of itself (`fits`), and nothing else goes on a tower.
+   - The grand dome is one piece you place, `grand`, with two balconies that come and go with it (`fit`, m.parts, and p.main back to it).
+   - An elevator is one item in the lowest room of a column. It reaches every full room above it by itself (`spans`, q.lo to q.hi). */
+const SKY=(()=>{
+const{LIFT,VOID,CAP,GARDEN}=SKYKIT;
+const GRAND=['grand','grand1','grand2'],TREE=GARDEN[2]+.75;
+const isLift=q=>!!ITEMS[q.t].lift;
+const lifts=()=>base.it.filter(isLift);
+const same=(p,q)=>Math.abs(p-q)<.05;
+
+/* ---- the shape ---- */
+const mid=m=>{const[w,d]=dims(m.t,m.r);return[(m.i+(w-1)/2)*CE,(m.k+(d-1)/2)*CE]};
+// from the world to the building's own space, where x is the long way, and back
+const own=(m,x,z)=>{const[X,Z]=mid(m);return m.r%2?[Z-z,x-X]:[x-X,z-Z]};
+const world=(m,u,v)=>{const[X,Z]=mid(m);return m.r%2?[X+v,Z-u]:[X+u,Z+v]};
+const out=(s,u,v)=>Math.hypot(Math.max(0,Math.abs(u)-s.a),v)-s.R; // how far outside the outline
+const has=(m,i,k)=>{
+  const[w,d]=dims(m.t,m.r),a=i-m.i,b=k-m.k;
+  return a>=0&&b>=0&&a<w&&b<d&&!(SKYP(m.t).cut&&(a==0||a==w-1)&&(b==0||b==d-1))
+};
+// can side d of this square be joined? Inside sides always, outside only where the wall comes close to the square's edge
+function port(m,i,k,d){
+  if(has(m,i+DX[d],k+DZ[d]))return true;
+  const s=SKYP(m.t);
+  if(s.shut)return false;
+  const[u,v]=own(m,i*CE,k*CE),D=m.r%2?(d+3)%4:d;
+  return D%2?Math.abs(v)<.1:Math.abs(u)<=s.a+.1
+}
+const ports=m=>cellsOf(m).flatMap(([i,k])=>[0,1,2,3].filter(d=>!has(m,i+DX[d],k+DZ[d])&&port(m,i,k,d)).map(d=>({i,k,d,x:i*CE+DX[d]*2.35,z:k*CE+DZ[d]*2.35})));
+// the doorway or window nearest to a point, if it is within `reach`
+function face(m,x,z,reach=99){
+  let b=null,v=reach;
+  for(const p of ports(m)){const d=Math.hypot(p.x-x,p.z-z);if(d<v){v=d;b=p}}
+  return b&&{i:b.i,k:b.k,d:b.d}
+}
+const solid=(m,x,z)=>{const[u,v]=own(m,x,z);return out(SKYP(m.t),u,v)<.3};
+// is there floor here, `pad` in from the glass and the railings?
+function floor(m,x,z,pad){
+  const s=SKYP(m.t),[u,v]=own(m,x,z);
+  if(out(s,u,v)>-pad)return false;
+  if(s.in){const d=Math.hypot(u,v);if(d<s.in+pad*.5)return Math.abs(u)<.95-pad*.4&&v<-5&&v>-s.in-1}
+  return s.grand!==0||Math.hypot(u-GARDEN[0],v-GARDEN[1])>TREE+pad*.5
+}
+function stand(m,x,z){
+  if(!SKYP(m.t))return true;
+  if(floor(m,x,z,.55))return true;
+  const s=SKYP(m.t),[u,v]=own(m,x,z);
+  return out(s,u,v)>-.6&&ports(m).some(p=>Math.abs((x-p.i*CE)*DZ[p.d]-(z-p.k*CE)*DX[p.d])<.58&&(x-p.i*CE)*DX[p.d]+(z-p.k*CE)*DZ[p.d]>1&&edge(m,p.i,p.k,p.d)=='door')
+}
+const holds=(m,x,z)=>!SKYP(m.t)||floor(m,x,z,.4);
+// the great glass bowl of the dome, from outside
+function bowl(x,y,z){
+  for(const m of base.m)if(m.t=='grand2'){
+    const[X,Z]=mid(m),h=y-m.y0-m.l*LV;
+    if(h>0&&Math.hypot((x-X)/(12.6),(z-Z)/12.6,h/(CAP+.7))<1)return true
+  }
+  return false
+}
+// flooded: a sheet of water in the shape of the floor
+function water(m){
+  const s=SKYP(m.t),g=new T.Shape,R=s.R-.1;
+  g.absarc(s.a,0,R,-PI/2,PI/2,false);
+  g.absarc(-s.a,0,R,PI/2,PI*1.5,false);
+  if(s.in){const o=new T.Path;o.absarc(0,0,s.in,0,PI*2,true);g.holes.push(o)}
+  return new T.ShapeGeometry(g,20).rotateX(-PI/2)
+}
+
+/* ---- the dome's balconies come with it, like a station's platform ---- */
+function fit(){
+  const mine=new Set;
+  for(const m of base.m.filter(m=>m.t=='grand')){
+    m.parts=GRAND.slice(1).map((t,n)=>{
+      const l=m.l+n+1,ok=p=>p.t==t&&p.i==m.i&&p.k==m.k&&p.l==l&&same(p.y0,m.y0);
+      let p=m.parts&&base.m.includes(m.parts[n])?m.parts[n]:base.m.find(p=>ok(p)&&!mine.has(p));
+      if(!p)base.m.push(p={t,w:{},o2:m.o2,i:m.i,k:m.k});
+      if(!ok(p)||p.r!=m.r){
+        // it moved: its doors and windows go along
+        const w={};
+        if(p.r==null||p.r==m.r)for(const j in p.w){const[i,k,d]=j.split(',').map(Number);w[(i+m.i-p.i)+','+(k+m.k-p.k)+','+d]=p.w[j]}
+        Object.assign(p,{i:m.i,k:m.k,l,y0:m.y0,r:m.r,w});
+        p.j=''
+      }
+      p.main=m;
+      mine.add(p);
+      return p
+    })
+  }
+  for(const p of base.m.filter(q=>SKYP(q.t)&&SKYP(q.t).grand>0&&!mine.has(q))){
+    if(p.g){scene.remove(p.g);freeB(p.B)}
+    base.m.splice(base.m.indexOf(p),1)
+  }
+}
+// which floors each elevator reaches, now that every piece is on the map
+const full=(i,k,l,y0)=>{const m=at3(i,k,l,y0);return m&&!HALL(m.t)&&!RAMP(m.t)&&!DOME(m.t)&&m.t!='stop'&&m.t!='plat'&&m.t!='quay'?m:null};
+function spans(){
+  for(const q of lifts()){
+    if(!full(q.i,q.k,q.l,q.y0)){q.lo=q.hi=q.l;continue}
+    let a=q.l,b=q.l;
+    while(full(q.i,q.k,a-1,q.y0))a--;
+    while(full(q.i,q.k,b+1,q.y0))b++;
+    q.l=q.lo=a;
+    q.hi=b;
+    q.y=q.y0+a*LV;
+    if(q.at==null)q.at=0;
+    q.at=clamp(q.at,0,(b-a)*LV);
+    q.g.position.y=q.y+q.at
+  }
+}
+const liftAt=(i,k,l,y0)=>base.it.find(q=>isLift(q)&&q.i==i&&q.k==k&&q.lo<=l&&l<q.hi&&same(q.y0,y0));
+
+/* ---- where a new one may go. '' is fine ---- */
+function fits(t,cells,l,r,skip){
+  const s=SKYP(t),mine=q=>!q||q==skip||q.main&&q.main==skip;
+  if(s){
+    if(s.grand===0){
+      if(l)return'The grand dome stands on the seafloor';
+      return cells.some(([i,k])=>[1,2,3,4,5].some(q=>!mine(cm.get(key(i,k,q)))))?'The grand dome needs open water above it':''
+    }
+    const B=new Set(cells.map(([i,k])=>cm.get(key(i,k,l-1))).filter(q=>!mine(q))),b=[...B][0],i=Math.min(...cells.map(c=>c[0])),k=Math.min(...cells.map(c=>c[1]));
+    if(B.size?B.size>1||b.t!=t||b.i!=i||b.k!=k||b.r%2!=r%2:l>0)return'Aim at the top of a tower like this one, or at open ground';
+    if(cells.some(([i,k])=>!mine(cm.get(key(i,k,l+1)))))return'Something is already there';
+    return''
+  }
+  if(t!='found')for(const[i,k]of cells)for(let q=LOW;q<=HIGH;q++){
+    const m=cm.get(key(i,k,q));
+    if(m&&!mine(m)&&SKYP(m.t))return q<l?'Only another floor of the same tower goes on top':'Something is already there'
+  }
+  return''
+}
+const tall=t=>SKYP(t)?SKYP(t).grand===0?17+LV*2:7:0;
+const topOf=m=>{let q=m;for(;;){const n=at3(m.i+1,m.k+1,q.l+1,m.y0);if(!n||n.t!=m.t)return q;q=n}};
+// one more floor on this tower, from its card
+function grow(m){
+  const no=short(m.t);
+  if(no)return say(no);
+  const q=topOf(m),f=fitStruct(m.t,m.i,m.k,q.l+1,m.r);
+  if(f.bad)return say(f.bad);
+  if(q.l+1>=HIGH)return say('This tower is as tall as it can be');
+  SOUND.place();
+  LEVEL.apply(f.lift);
+  pay(m.t,1);
+  newRoom({t:m.t,i:m.i,k:m.k,l:q.l+1,y0:f.y0,r:m.r,w:walls(m)});
+  after();
+  say(`Floor ${q.l+2-lowest(m)} is up. The elevator goes there already`)
+}
+const lowest=m=>{let l=m.l;while(at3(m.i+1,m.k+1,l-1,m.y0)?.t==m.t)l--;return l};
+// new pieces start with glass at every place a door could go
+const walls=m=>{const w={};for(const p of ports(m))w[p.i+','+p.k+','+p.d]='pano';return w};
+
+/* ---- what comes with them ---- */
+function furnish(m){
+  const s=SKYP(m.t),y=m.y0+m.l*LV,[u,v,d]=s.lift,[x,z]=world(m,u,v),i=Math.round(x/CE),k=Math.round(z/CE);
+  if(!lifts().some(q=>q.i==i&&q.k==k&&same(q.y0,m.y0)&&q.lo<=m.l&&m.l<=q.hi)){
+    const D=(d+(m.r%2?1:0))%4;
+    addItem({t:'lift0',x:i*CE,y,z:k*CE,r:D*PI/2,out:0,crop:0,age:0,link:1,i,k,l:m.l,y0:m.y0,d:D})
+  }
+  if(s.grand!==0)return;
+  const[X,Z]=mid(m),[a,b]=world(m,GARDEN[0],GARDEN[1]);
+  addItem({t:'bigtree',x:a,y,z:b,r:0,out:0,crop:0,age:0});
+  for(const n of[1,2])addItem({t:'vines',x:X,y:y+n*LV,z:Z,r:n,out:0,crop:0,age:0})
+}
+function aimLift(b,c,p){
+  const{i,k,m}=c,y0=m.y0;
+  Object.assign(b,{i,k,l:m.l,y0,x:i*CE,z:k*CE,y:y0+m.l*LV});
+  b.d=((Math.round(Math.atan2(p.x-b.x,p.z-b.z)/(PI/2))+b.r)%4+4)%4;
+  b.a=b.d*PI/2;
+  if(!full(i,k,m.l,y0))return'Needs a full room';
+  let lo=m.l,hi=m.l;
+  while(full(i,k,lo-1,y0))lo--;
+  while(full(i,k,hi+1,y0))hi++;
+  b.l=lo;
+  if(lo==hi)return'Build a room above this one first';
+  if(SKYP(m.t)&&SKYP(m.t).grand>=0)return'The dome has its own elevator';
+  for(let l=lo;l<=hi;l++){
+    if(l<hi&&linkAt(i,k,l,y0))return'There is already a way up here';
+    const y=y0+l*LV;
+    if(base.it.some(o=>!o.link&&!ITEMS[o.t].flat&&!ITEMS[o.t].wall&&Math.abs(o.y-y)<.3&&Math.hypot(o.x-b.x,o.z-b.z)<1.35+Math.min(ITEMS[o.t].w,ITEMS[o.t].d)/2))return`Move the furniture on floor ${l-lo+1} first`
+  }
+  if(Math.hypot(p.x-b.x,p.z-b.z)<1.5)return'Back up a little';
+  return''
+}
+
+/* ---- furniture for a whole floor at once. A theme is a list of corners: what stands in each, seen from the elevator.
+   [what, across, further out, turn, what grows]. The middle of a corner is `r` from the middle of the floor ---- */
+const H=PI/2,BED=[['bunk',0,1,PI],['nights',1.05,1.75,PI],['rug',0,-.6,0],['monst',-1.75,1,0],['armch',1.75,.1,-H]],
+  SOFA=[['sofa',0,-1.15,0],['rug2',0,.35,0],['coffee',0,.3,0],['armch',-1.7,.7,H],['monst',1.75,1.2,0],['lampf',-1.75,-.7,0]],
+  TABLE=[['ltable',0,.45,0],['palm',1.9,1.1,0],['snake',-1.9,1.1,0]],DESK=[['desk',-1.05,.9,0],['desk',1.05,.9,0],['shelf',0,-1.2,PI],['snake',0,1.9,0]],
+  CAFE=[['table',-.1,.9,0],['table',0,-.9,0],['fern',1.75,.9,0]],
+  GREEN=[['bedgrow',-1.15,-.3,0,'tomato'],['bedgrow',1.15,-.3,0,'lettuce'],['bedgrow',-1.15,.95,0,'berry'],['bedgrow',1.15,.95,0,'pepper'],['ftree',0,2,0,'orange']];
+const THEME={
+  homes:['Homes',[BED,SOFA,BED,BED]],
+  lounge:['Lounge',[SOFA,[['tank',0,1.6,PI],['rug2',0,.2,0],['armch',-1.1,-.7,.5],['armch',1.1,-.7,-.5],['palm',-1.8,1,0]],SOFA,CAFE]],
+  canteen:['Canteen',[[['kitchen',0,1.6,PI],['kfrid',1.95,1.15,PI],['kisl',0,-.4,0]],TABLE,TABLE,TABLE]],
+  bar:['Bar',[[['barc',0,.4,PI],['juke',-2.1,.6,PI-.4],['palm',2.1,.8,0]],SOFA,CAFE,SOFA]],
+  garden:['Garden',[GREEN,GREEN,GREEN,GREEN]],
+  office:['Offices',[DESK,SOFA,DESK,DESK]],
+  gym:['Gym',[[['tread',-1.1,.5,0],['tread',0,.5,0],['tread',1.1,.5,0]],[['pbag',-.9,.5,0],['pbag',.9,.5,0],['dumb',0,1.9,PI]],SOFA,[['dumb',0,1.7,PI],['pbag',0,0,0],['towels',1.5,.9,PI]]]]
+};
+const MARKET=[
+  [['shflo',0,1,PI],['fern',-1.9,.8,0],['fern',1.9,.8,0]],[['table',-1.3,.9,.3],['table',1.3,.9,-.3],['table',0,-.7,0]],[['shgift',0,1,PI],['palm',1.9,.8,0]],
+  [['sofa',0,-.9,0],['rug2',0,.5,0],['coffee',0,.4,0],['monst',1.8,1.2,0],['monst',-1.8,1.2,0]],[['sofa',0,-.9,0],['rug2',0,.5,0],['coffee',0,.4,0],['palm',1.8,1.2,0],['palm',-1.8,1.2,0]],
+  [['ltable',0,.6,0],['snake',-1.8,1,0]],[['shclo',0,1,PI],['palm',-1.9,.8,0]],[['table',-1.3,.9,.3],['table',1.3,.9,-.3],['fern',0,1.4,0]]];
+const VIEW=[[['sofa',0,.05,0],['monst',1.7,.3,0]],[['lounge',-.55,.1,0],['lounge',.55,.1,0],['fern',1.5,.5,0]],[['table',0,.1,0],['palm',1.6,.3,0]]];
+// everything a theme puts on this floor: [piece, what, x, z, turn, crop]
+function layout(m,id){
+  const s=SKYP(m.t),L=[],put=(o,ang,r,u0,list)=>{
+    for(const[t,a,b,q,crop]of list){
+      const R=r+b,u=u0+S1(ang)*R+C1(ang)*a,v=C1(ang)*R-S1(ang)*a,[x,z]=world(o,u,v);
+      L.push([o,t,x,z,ang+q+(o.r%2?H:0),crop||0])
+    }
+  };
+  if(s.grand===0){
+    MARKET.forEach((c,i)=>put(m,(i+.5)*PI/4,8.9,0,c));
+    (m.parts||[]).forEach((p,n)=>{for(let i=0;i<12;i++)put(p,(i+.5)*PI/6,10.3,0,VIEW[(i+n)%3])});
+    return L
+  }
+  THEME[id][1].forEach((c,i)=>put(m,PI/4+i*H,4.45,i==0||i==1?s.a:-s.a,c));
+  if(s.a)for(const e of[0,1])put(m,e*PI,4.6,0,e?[['monst',0,.6,0],['rug2',0,-1.2,0]]:[['palm',-.4,.6,0],['fern',.4,.9,0]]);
+  return L
+}
+const S1=Math.sin,C1=Math.cos;
+function clearFor(m,t,x,z,r){
+  const d=ITEMS[t],me={t,x,z,r},y=m.y0+m.l*LV,pts=(o,n=2)=>{
+    const e=ITEMS[o.t],c=C1(o.r),s=S1(o.r),P=[];
+    for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){const u=a/n*e.w*.48,v=b/n*e.d*.48;P.push([o.x+u*c+v*s,o.z-u*s+v*c])}
+    return P
+  },P=pts(me);
+  if(P.some(([a,b])=>!floor(m,a,b,d.flat?.3:.36)||lifts().some(q=>Math.hypot(q.x-a,q.z-b)<(d.flat?1.45:1.7)&&y>q.y-1&&y<q.y0+q.hi*LV+1)))return false;
+  if(!d.flat&&P.some(([a,b])=>ports(m).some(p=>Math.hypot(p.x-a,p.z-b)<1.25)))return false;
+  if(D.dry&&!d.flat&&Math.abs(D.feet-y)<1&&inRect(me,D.p.x,D.p.z,.35))return false;
+  return!base.it.some(o=>!o.link&&Math.abs(o.y-y)<1&&!ITEMS[o.t].wall&&!!ITEMS[o.t].flat==!!d.flat&&Math.hypot(o.x-x,o.z-z)<6&&(P.some(([a,b])=>inRect(o,a,b))||pts(o).some(([a,b])=>inRect(me,a,b))))
+}
+function fill(m,id){
+  let n=0,left=0;
+  for(const[o,t,x,z,r,crop]of layout(m,id)){
+    if(!clearFor(o,t,x,z,r))continue;
+    if(short(t)){left++;continue}
+    pay(t,1);
+    addItem({t,x,z,y:o.y0+o.l*LV,r,out:0,crop,age:crop?CROPS[crop].time*.7:0});
+    n++
+  }
+  return[n,left]
+}
+function themes(m){
+  const A=SKYP(m.t).grand===0?[['Shops, tables and seats','plaza']]:Object.keys(THEME).map(k=>[THEME[k][0],k]);
+  unlock();
+  D.card={sky:m};
+  card('Fill this floor','Pick what this floor is for. You pay for each piece, and get it all back when you take it apart.',[
+    ...A.map(([n,id])=>[n,()=>{
+      const[k,left]=fill(m,id);
+      if(k)SOUND.place();
+      closeCard();
+      save();
+      lock();
+      say(k?`${k} pieces placed${left?`. Not enough materials for ${left} more`:''}`:left?'Not enough materials for this':'There is no room left on this floor')
+    },'go']),
+    ['Back',()=>{closeCard();lock()}]
+  ])
+}
+
+/* ---- rides ---- */
+const levelOf=(q,y)=>clamp(Math.round((y-q.y0)/LV),q.lo,q.hi);
+const doorOf=q=>[q.x+DX[q.d]*(LIFT+.62),q.z+DZ[q.d]*(LIFT+.62)];
+function go(q,L){
+  const a=levelOf(q,D.feet),n=Math.abs(L-a),[x,z]=doorOf(q);
+  if(!n)return;
+  // in the dark a little battery still takes you down, so nobody is ever stuck upstairs
+  if(!POWER.on(at3(q.i,q.k,q.lo,q.y0))){
+    if(L>a)return say('The elevator has no power. It can only go down');
+    say('No power. Going down on the battery')
+  }
+  SOUND.door();
+  D.v.set(0,0,0);
+  D.look=null;
+  D.climb={t:0,T:1.5+n*.75,dn:L<a,y0:q.y0+Math.min(a,L)*LV,y1:q.y0+Math.max(a,L)*LV,lx:q.x,lz:q.z,x:q.x,z:q.z,lift:q,from:{x:D.p.x,z:D.p.z},to:{x,z},
+    end(){D.p.x=x;D.p.z=z;SOUND.door()}}
+}
+const floorName=(q,l)=>l==q.lo?'Ground floor':`Floor ${l-q.lo+1}`;
+function ask(q){
+  const a=levelOf(q,D.feet);
+  if(q.hi-q.lo==1)return go(q,a==q.lo?q.hi:q.lo);
+  unlock();
+  D.card={sky:q};
+  card('Elevator','Where to?',[
+    ...Array.from({length:q.hi-q.lo+1},(_,n)=>q.hi-n).map(l=>[floorName(q,l)+(l==a?' (here)':''),()=>{closeCard();lock();go(q,l)},l==a?'on':'go']),
+    ['Close',()=>{closeCard();lock()}]
+  ])
+}
+NEAR.L.push(()=>{
+  if(!D.dry||D.climb||D.sit)return null;
+  let b=null;
+  for(const q of lifts()){
+    if(q.lo==q.hi||Math.hypot(q.x-D.p.x,q.z-D.p.z)>3||D.feet<q.y-1||D.feet>q.y0+q.hi*LV+1)continue;
+    const v=NEAR.score(q.x,D.feet+1.2,q.z,3);
+    if(v>0&&(!b||v>b.v))b={v,n:q.hi-q.lo>1?'Elevator':levelOf(q,D.feet)==q.lo?'Elevator up':'Elevator down',f:()=>ask(q)}
+  }
+  return b
+});
+/* a colonist's ride: true when they are out on the other floor. to.lift is the elevator, to.y the floor */
+function ride1(c,to,dt){
+  const q=to.lift,[x,z]=doorOf(q),r=c.ride||(c.ride={t:0});
+  c.speed=0;
+  c.pose='stand';
+  r.t+=dt;
+  if(!r.in){
+    // wait for the cab, then step in
+    q.call={y:c.p.y,by:c};
+    if(Math.abs(q.y+q.at-c.p.y)>.1&&r.t<9)return false;
+    r.in=1;
+    r.t=0
+  }
+  const k=Math.min(1,r.t/.8);
+  if(r.in==1){
+    c.p.x=mix(x,q.x,k);
+    c.p.z=mix(z,q.z,k);
+    c.pose='walk';
+    c.speed=1;
+    c.yaw=Math.atan2(q.x-x,q.z-z);
+    if(k>=1){r.in=2;r.t=0;c.yaw+=PI}
+    return false
+  }
+  if(r.in==2){
+    const s=Math.sign(to.y-c.p.y)*2.6*dt;
+    c.p.y=Math.abs(to.y-c.p.y)<=Math.abs(s)?to.y:c.p.y+s;
+    q.call={y:c.p.y,by:c,now:1};
+    if(c.p.y==to.y){r.in=3;r.t=0}
+    return false
+  }
+  c.p.x=mix(q.x,x,k);
+  c.p.z=mix(q.z,z,k);
+  c.pose='walk';
+  c.speed=1;
+  if(k<1)return false;
+  c.ride=null;
+  return true
+}
+function step(dt){
+  for(const q of lifts()){
+    if(q.lo==q.hi)continue;
+    const top=(q.hi-q.lo)*LV;
+    if(D.climb&&D.climb.lift==q){q.at=clamp(D.p.y-EYE-q.y,0,top);q.call=null}
+    else{
+      if(q.call&&q.call.by&&!q.call.by.ride)q.call=null;
+      // it comes to the floor you are waiting on
+      const me=D.on&&D.dry&&Math.hypot(D.p.x-q.x,D.p.z-q.z)<6&&D.feet>q.y-1&&D.feet<q.y+top+1,y=q.call?q.call.y-q.y:me?levelOf(q,D.feet)*LV+q.y0-q.y:null;
+      if(y==null)continue;
+      if(q.call&&q.call.now)q.at=y;else q.at+=clamp(y-q.at,-4*dt,4*dt)
+    }
+    q.g.position.y=q.y+q.at
+  }
+}
+/* ---- long bridges in the air: corridors upstairs need no legs when a building holds them close by ---- */
+function held(m){
+  const seen=new Set([m]);
+  let Q=[m];
+  for(let n=0;n<4;n++){
+    const N=[];
+    for(const q of Q)for(const[i,k]of cellsOf(q))for(let d=0;d<4;d++){
+      const o=mateOf(q,i,k,d);
+      if(!o||seen.has(o))continue;
+      if(!HALL(o.t))return true;
+      seen.add(o);
+      N.push(o)
+    }
+    Q=N
+  }
+  return false
+}
+// the build list picture of the dome shows the tree
+function sample(g,t){
+  if(t!='grand')return;
+  const o=itemG('bigtree');
+  o.position.set(GARDEN[0],0,GARDEN[1]);
+  g.add(o)
+}
+return{THEME,fill,themes,port,ports,face,solid,stand,holds,bowl,water,fit,spans,liftAt,lifts,isLift,fits,tall,topOf,grow,walls,furnish,aimLift,go,ask,levelOf,doorOf,ride:ride1,step,held,sample,mid,world,has}
+})();

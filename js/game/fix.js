@@ -181,7 +181,7 @@ function stuck(m){
   const C=cellsOf(m);
   if(D.dry&&MONO.whole(cellAt(D.p.x,D.p.y-.6,D.p.z)?.m)==m)return'Step out of this room first';
   if(onTop(m))return'Move the room above first';
-  if(base.it.some(o=>o.link&&C.some(([i,k])=>o.i==i&&o.k==k&&(o.l==m.l||o.l==m.l-1))))return'Take out the stairs or ladder first';
+  if(base.it.some(o=>o.link&&!ITEMS[o.t].lift&&C.some(([i,k])=>o.i==i&&o.k==k&&(o.l==m.l||o.l==m.l-1))))return'Take out the stairs or ladder first';
   return''
 }
 /* the whole base up or down on its legs */
@@ -197,8 +197,8 @@ function raise(q,n){
 /* put a room somewhere else, with everything in it. turns: quarter turns */
 function carry(m,to,turns){
   const[w0,d0]=dims(m.t,m.r),x0=(m.i+(w0-1)/2)*CE,z0=(m.k+(d0-1)/2)*CE,y0=m.y0+m.l*LV,
-    items=base.it.filter(o=>onRoof(o,m)||!o.out&&!o.link&&cellAt(o.x,o.y+.5,o.z)?.m==m),walls=RAMP(m.t)?[]:Object.entries(m.w),n=(turns%4+4)%4,
-    crew=COLONY.L.filter(c=>c.p&&!c.out&&cellAt(c.p.x,c.p.y+.6,c.p.z)?.m==m),
+    items=base.it.filter(o=>onRoof(o,m)||!o.out&&(!o.link||ITEMS[o.t].lift&&o.l==m.l)&&MONO.whole(cellAt(o.x,o.y+.5,o.z)?.m)==m),walls=RAMP(m.t)?[]:Object.entries(m.w),n=(turns%4+4)%4,
+    crew=COLONY.L.filter(c=>c.p&&!c.out&&MONO.whole(cellAt(c.p.x,c.p.y+.6,c.p.z)?.m)==m),
     spin=(x,z)=>{for(let q=0;q<n;q++)[x,z]=[z,-x];return[x,z]};
   Object.assign(m,{i:to.i,k:to.k,l:to.l,y0:to.y0,r:HALL(m.t)||RAMP(m.t)?to.r:to.r%(m.t=='quay'?4:2),w:{}});
   const[w,d]=dims(m.t,m.r),x1=(m.i+(w-1)/2)*CE,z1=(m.k+(d-1)/2)*CE,dy=m.y0+m.l*LV-y0;
@@ -212,6 +212,7 @@ function carry(m,to,turns){
     o.z=z+z1;
     o.y+=dy;
     o.r+=n*PI/2;
+    if(o.link)Object.assign(o,{i:Math.round(o.x/CE),k:Math.round(o.z/CE),l:to.l,y0:to.y0,d:(o.d+n)%4});
     o.g.position.set(o.x,o.y,o.z);
     o.g.rotation.y=o.r
   }
