@@ -1,7 +1,7 @@
 /* Fathom City: the surface. Load after models.js. One global: SURFACE.
    Real waves you can swim up through, the water's skin seen from below, open sky, clouds, islands, a marker buoy,
    gulls and a pod of dolphins. The sea level is y = 62, the same number the depth gauge uses.
-   SURFACE.install(ctx)            build it once. ctx: {scene,cam,U,dome,shafts,specks,hemi,sun,Kit,build,bakeKit,H,bubble,small}
+   SURFACE.install(ctx)            build it once. ctx: {scene,cam,U,dome,specks,hemi,sun,Kit,build,bakeKit,H,bubble,small}
    SURFACE.level(x,z,t)            height of the water at a spot
    SURFACE.float(p,v,dt,t,want)    keeps a swimmer in the water: bobbing, breaching, falling back. want = upward wish
    SURFACE.update(dt,t,o)          call after the camera moves. o: {on, time (0..1), day (0..1)}
@@ -112,11 +112,11 @@ api.float=(p,v,dt,t,want=0)=>{const y=level(p.x,p.z,t);let h=p.y-y;
   else if(h>-1.2&&want>-.18&&v.y<3.5){const f=ss(-1.2,-.2,h);p.y+=(.42-h)*f*Math.min(1,dt*6.5);v.y*=1-f*Math.min(1,dt*7)} // ride the waves with your eyes just clear
   h=p.y-y;if(h>2.6){p.y=y+2.6;v.y=Math.min(v.y,0)}return h};
 const e1=new T.Vector3;
-api.update=(dt,t,o)=>{const{scene,cam,U,dome,shafts,specks,hemi,sun}=X,c=cam.position,near=o.on&&c.y>SEA-46;api.active=near;time=o.time;
+api.update=(dt,t,o)=>{const{scene,cam,U,dome,specks,hemi,sun}=X,c=cam.position,near=o.on&&c.y>SEA-46;api.active=near;time=o.time;
   // a sun that really rises and sets, for the sky
   const a=o.time,k=cl((a-.165)/.61,-.12,1.12),el=S(k*PI)*1.05;uni.uSD.value.set(C(k*PI)*.92,Math.max(el,-.25),.38).normalize();uni.uDusk.value=cl(Math.max(1-Math.abs(a-.725)/.085,1-Math.abs(a-.195)/.07),0,1);
   // on the boat you are above the water, also down in the cabin
-  const lv=o.on?level(c.x,c.z,t):1e9,out=o.on&&(c.y>lv||!!o.above);api.air=o.on&&(c.y>lv-.12||!!o.above);uni.uUnder.value=out?0:1;sea.visible=near;dome2.visible=out;dome.visible=!out;for(const m of shafts)m.visible=!out;specks.visible=!out;
+  const lv=o.on?level(c.x,c.z,t):1e9,out=o.on&&(c.y>lv||!!o.above);api.air=o.on&&(c.y>lv-.12||!!o.above);uni.uUnder.value=out?0:1;sea.visible=near;dome2.visible=out;dome.visible=!out;specks.visible=!out;
   if(near){sea.position.set(c.x,0,c.z);dome2.position.copy(c);sea.material.transparent=!out;sea.material.depthWrite=out||c.y>SEA-20}
   if(o.on&&o.above&&!was)was=true; // woke up aboard: no splash
   if(o.on&&out!=was){const sp=Math.abs(c.y-lastY)/Math.max(dt,.001);splash(c.x-S(cam.rotation.y)*1.1,c.z-C(cam.rotation.y)*1.1,Math.min(46,12+sp*4|0),1.3+Math.min(3,sp*.28),t);if(out)wet=1;else X.bubble&&X.bubble(c.x,c.y-.6,c.z,14,.7);was=out}lastY=c.y;

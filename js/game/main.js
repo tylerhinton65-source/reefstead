@@ -105,7 +105,7 @@ const START={
 };
 
 /* ---------- Day, night and the frame loop ---------- */
-const DAY={fog:col('#2fb0c4'),top:col('#74dde8'),deep:col('#0d5572'),hemi:col('#c4f6ff')},NIT={fog:col('#07304c'),top:col('#124a70'),deep:col('#031a30'),hemi:col('#5c9fd8')},DUS={fog:col('#2f7f9c'),top:col('#f7b58c'),deep:col('#123f63')};
+const DAY={fog:col('#269fb8'),top:col('#5cc8dc'),deep:col('#0d5572'),hemi:col('#c4f6ff')},NIT={fog:col('#07304c'),top:col('#124a70'),deep:col('#031a30'),hemi:col('#5c9fd8')},DUS={fog:col('#2f7f9c'),top:col('#f0889c'),deep:col('#123f63')};
 const c1=new T.Color;
 let day=1;
 LOOT.install({
@@ -160,7 +160,6 @@ SURFACE.install({
   cam,
   U,
   dome,
-  shafts,
   specks,
   hemi,
   sun,
@@ -451,25 +450,14 @@ function step(dt){
     cut:beam.m.visible,
     whaleNear:WHALE.near
   });
-  shafts.forEach(m=>{
-    // the same few sunbeams are moved along with you, so there are some everywhere
-    const q=m.position,B=170;
-    q.x+=Math.round((cam.position.x-q.x)/B)*B;
-    q.z+=Math.round((cam.position.z-q.z)/B)*B;
-    m.material.color.copy(WILDS.ray);
-    m.rotation.y=Math.atan2(cam.position.x-m.position.x,cam.position.z-m.position.z);
-    m.rotation.z=.16;
-    // indoors the near ones would shine through the walls
-    m.visible=!D.dry||Math.hypot(cam.position.x-q.x,cam.position.z-q.z)>24;
-    m.material.opacity=(.075+.055*Math.sin(t*.35+m.userData.o))*day*ss(85,55,Math.max(Math.abs(cam.position.x-q.x),Math.abs(cam.position.z-q.z)))
-  });
+  sparks(t);
   if(D.on&&!ride){
     const a=specks.geometry.attributes.position,b=specks.userData.b||(specks.userData.b=a.array.slice()),B=44;
     specks.position.copy(cam.position);
     const c=[cam.position.x-t*.35,cam.position.y,cam.position.z-t*.12];
     for(let i=0;i<a.array.length;i++)a.array[i]=(((b[i]-c[i%3]+B/2)%B)+B)%B-B/2;
     a.needsUpdate=true;
-    specks.material.size=.11;
+    specks.material.size=mix(.17,.11,day);
     specks.visible=!D.dry&&!SURFACE.air;
     if(dryS()||D.sub&&D.sub.i==2){
       const B2=D.sub.d.cut;
