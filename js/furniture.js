@@ -721,13 +721,22 @@ ITEMS.clock={n:'Porthole clock',w:.6,d:.08,h:.6,wall:1,mk(k){
   k.fine(()=>{for(let i=0;i<12;i++){const a=i/12*TAU;k.bx(i%3?.007:.013,i%3?.025:.045,.004,S(a)*.195,C(a)*.195,.038,i?INK:CLAY,0,0,0,-a);if(i%2)k.sp(.013,S(a)*.256,C(a)*.256,.066,'#a8823c',0,1,1,.6,8)}disc(k,.07,0,-.09,.0365,'#cfe3de')})
 },dyn:[[.115,.014,12],[.175,.009,24*12]].map(([L,w,q],i)=>({mk(k){k.bx(w,L,.004,0,L/2-.015,.046+i*.006,INK);if(i)k.cy(.013,.013,.008,0,0,.056,CLAY,0,14,PI/2)},an(o){o.rotation.z=-(typeof city=='undefined'?.42:city.time)*TAU*(i?24:2)}}))};
 
+/* the picture for "Fill this room" (js/game/furnish.js). It is never placed itself */
+ITEMS.auto={n:'Fill this room',w:2.4,d:2,h:1.5,mk(k){
+  k.cy(1.35,1.35,.05,0,0,.1,OAT,0,48);
+  k.at(-.1,.03,-.35,0,()=>ITEMS.sofa2.mk(k));
+  k.at(.98,.03,-.2,0,()=>ITEMS.lampf.mk(k));
+  k.at(-.1,.03,.6,0,()=>ITEMS.coffee.mk(k));
+  k.at(-1.05,.03,0,0,()=>{ITEMS.snake.mk(k);ITEMS.snake.pl(k)})
+}};
+
 /* what shows where in the build list (js/game/base.js), and what each costs in iron, sand and copper */
 const TABS={
-  home:['Furniture','twin','bunk','bunks','nights','sofa','sofa2','sofal','armch','coffee','table','desk','shelf','locker','tv','tank','lampf'],
+  home:['Furniture','auto','twin','bunk','bunks','nights','sofa','sofa2','sofal','armch','coffee','table','desk','shelf','locker','tv','tank','lampf'],
   cook:['Kitchen','kitchen','kcount','kdoors','ksink','kstove','kcorn','kfrid','kwall','kshel','kisl'],
   decor:['Plants and decor','plantp','monst','snake','palm','fern','cactus','ftree','rug','rug2','art','artw','artp','artc','artm','clock']
 };
-const COST={twin:[1,1,0],bunks:[3,1,0],nights:[1,0,0],sofa2:[1,1,0],sofal:[3,1,0],armch:[1,1,0],coffee:[1,0,0],tv:[1,2,2],kcount:[1,1,0],kdoors:[1,1,0],ksink:[1,1,1],kstove:[2,0,1],kcorn:[1,1,0],kfrid:[2,0,1],kwall:[1,0,0],kshel:[1,0,0],kisl:[2,1,0],
+const COST={auto:[0,0,0],twin:[1,1,0],bunks:[3,1,0],nights:[1,0,0],sofa2:[1,1,0],sofal:[3,1,0],armch:[1,1,0],coffee:[1,0,0],tv:[1,2,2],kcount:[1,1,0],kdoors:[1,1,0],ksink:[1,1,1],kstove:[2,0,1],kcorn:[1,1,0],kfrid:[2,0,1],kwall:[1,0,0],kshel:[1,0,0],kisl:[2,1,0],
   monst:[0,2,0],snake:[0,2,0],palm:[0,2,0],fern:[1,1,0],cactus:[0,2,0],ftree:[1,4,0],rug2:[0,2,0],artw:[0,1,0],artp:[1,1,0],artc:[1,1,0],artm:[0,2,0],clock:[1,1,1]};
 return{TV,TABS,COST,soft,cloth}
 })();
