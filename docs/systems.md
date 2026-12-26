@@ -141,6 +141,7 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - Grass comes in three rings: the lawn (to about 11), the meadow (to about 43) and big simple tufts (`game/pasture.js`, to about 110). The far ring has its own coarse height picture that follows the player. Past a few metres blades are lit like the ground and lose their dark roots (`kd(6.)` in `graphics.js`), otherwise they read as dark specks on bare ground.
 - Rocks of the home reef carry corals, barnacles, weed and loose stones (`game/rocklife.js`, table `KINDS`). Each sits on a real spot of the rock's surface, so if a rock's shape or place changes they follow by themselves. A base over the rock hides them with it. Grain, cracks and pale crusts on stone are painted in `graphics.js` and only show up close.
 - Crabs, eels and lumps of ore (`ores.look`) out of view are not drawn. Skipping them pays for what grows on the rocks.
+- Black dots or dashes along far edges mean a color fell below zero or broke. On a thin edge the card guesses past the end of the shape, so any value passed to a fragment effect can leave its range there. Clamp it before `pow` and at the end of the effect. The last picture step (`co` in `graphics.js`) also gives a broken dot the color of its neighbors.
 - `MOOD` in `wilds.js` gives each region its water color, sunbeams and drifting specks. It costs nothing to draw, so change it freely.
 
 ## Fish (`game/fish.js`)

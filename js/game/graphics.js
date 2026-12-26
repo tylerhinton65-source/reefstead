@@ -175,7 +175,7 @@ function wet(m,o={}){
         wq=instanceMatrix*wq;
         #endif
         vW=(modelMatrix*wq).xyz;`);
-    s.fragmentShader=(o.sway||o.carpet?'uniform mat4 uSubM;uniform vec3 uSubR;\n':'')+FSH+s.fragmentShader.replace('#include <color_fragment>',(o.sway||o.carpet?'{vec3 q=(uSubM*vec4(vW,1.)).xyz/uSubR;if(abs(q.z)<1.&&dot(q.xy,q.xy)<1.)discard;}\n':'')+(o.fade?'float cd=distance(vW,cameraPosition);if(cd<uFade.y&&h1(floor(gl_FragCoord.xy*.5))>smoothstep(uFade.x,uFade.y,cd))discard;\n':'')+'#include <color_fragment>\n surf(diffuseColor.rgb);')
+    s.fragmentShader=(o.sway||o.carpet?'uniform mat4 uSubM;uniform vec3 uSubR;\n':'')+FSH+s.fragmentShader.replace('#include <color_fragment>',(o.sway||o.carpet?'{vec3 q=(uSubM*vec4(vW,1.)).xyz/uSubR;if(abs(q.z)<1.&&dot(q.xy,q.xy)<1.)discard;}\n':'')+(o.fade?'float cd=distance(vW,cameraPosition);if(cd<uFade.y&&h1(floor(gl_FragCoord.xy*.5))>smoothstep(uFade.x,uFade.y,cd))discard;\n':'')+'#include <color_fragment>\n diffuseColor.rgb=clamp(diffuseColor.rgb,0.,9.);surf(diffuseColor.rgb);diffuseColor.rgb=clamp(diffuseColor.rgb,0.,9.);')
      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=kd(1.)?.34:kd(2.)?.38:kd(3.)?.08:kd(0.)?.5:kd(15.)?.46:kd(16.)?.4:kd(17.)?.95:kd(18.)?.75:kd(19.)?.42:kd(20.)?1.:kd(21.)?.2+.16*v3(vO*4.):kd(22.)?.36:kd(23.)?.55:kd(24.)?.4:kd(25.)?.7:kd(13.)?.36:kd(14.)?.22:kd(11.)?.32:kd(10.)||kd(9.)?.6:kd(7.)?.86:.95;')
      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       // grass further off is lit like the ground it stands on, or every second blade shows a dark back
@@ -187,7 +187,7 @@ function wet(m,o={}){
       if(kd(3.)){outgoingLight+=room()*uGlow*.95;}
       else{outgoingLight+=diffuseColor.rgb*ca(vW.xz*.2+vW.y*.06,uT*.8)*uSun*dep*(vMk.z<0.&&!kd(1.)?0.:1.)*(.22+.78*clamp(vUp,0.,1.))*(1.-min(vMk.x,1.));outgoingLight+=diffuseColor.rgb*vMk.x*(vMk.z<0.?.62*uCab+uRoom*1.6:uGlow)*(kd(5.)?1.7:1.);
         // light from the ceiling lamps, everywhere in your base at once. Costs nothing, and is 0 unless you are inside
-        if(vMk.z<0.&&!kd(1.))outgoingLight+=diffuseColor.rgb*vec3(1.,.94,.84)*uRoom*(.65+.35*vUp);if(kd(21.)){float f=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.);outgoingLight+=vec3(.35,.8,.85)*f*.35*uDay*(vMk.z<0.?.3:1.);}
+        if(vMk.z<0.&&!kd(1.))outgoingLight+=diffuseColor.rgb*vec3(1.,.94,.84)*uRoom*(.65+.35*vUp);if(kd(21.)){float f=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),4.);outgoingLight+=vec3(.35,.8,.85)*f*.35*uDay*(vMk.z<0.?.3:1.);}
         float rm=1.-abs(dot(normal,normalize(vViewPosition)));
         if(kd(6.)||kd(25.)||kd(26.)){float bk=pow(max(0.,dot(normalize(vW-cameraPosition),normalize(vec3(.355,.5,.215)))),3.);outgoingLight+=diffuseColor.rgb*vec3(.85,1.,.4)*uDay*(.2+1.5*bk)*smoothstep(.05,1.,vU.y);if(!kd(26.))outgoingLight*=mix(mix(.42,.95,smoothstep(7.,24.,distance(vW,cameraPosition))),1.,smoothstep(0.,.42,vU.y));}
         else if(kd(24.)||kd(22.))outgoingLight+=vec3(.5,.85,.9)*rm*rm*rm*.3*mix(.2,1.,uDay);
@@ -201,6 +201,9 @@ function wet(m,o={}){
           if(vU.y>.3&&n>.01){vec3 q=vW*3.1,i=floor(q);float s=h3(i);if(s>.93)outgoingLight+=mix(vec3(.1,1.,.85),vec3(.45,.4,1.),fract(s*171.))*smoothstep(.3,.05,length(fract(q)-.5))*smoothstep(.45,.7,v3(vW*.2+9.))*vU.y*n*uGlow*1.5*(.6+.4*sin(uT*1.3+s*400.));}}
         else if(kd(7.)||kd(27.)){vec2 gq=vW.xz*46.;float g=h1(floor(gq));outgoingLight+=vec3(1.,.95,.8)*step(.9965,g)*smoothstep(.34,.06,length(fract(gq)-.5))*uSun*2.6*(1.-smoothstep(.004,.02,fwidth(vW.x)));}}
       if(any(isnan(outgoingLight))||any(isinf(outgoingLight)))outgoingLight=diffuseColor.rgb*.3;
+      // On the thin edge of a far shape the card guesses past its end, and a color can fall below zero: a black dot.
+      // Some cards skip the check above, so this clamp is needed too
+      outgoingLight=clamp(outgoingLight,0.,60.);
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey=()=>key;return m;
@@ -218,8 +221,23 @@ const fx=(()=>{const cam2=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(n
   const RT=(o)=>new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,...o}),main=RT({samples:4,...(coarse?{}:{depthTexture:(()=>{const d=new T.DepthTexture(4,4);d.type=T.UnsignedIntType;return d})()})}),o1=RT({depthBuffer:false,type:T.UnsignedByteType}),o2=RT({depthBuffer:false,type:T.UnsignedByteType}),a=RT({depthBuffer:false}),b=RT({depthBuffer:false}),c=RT({depthBuffer:false}),d=RT({depthBuffer:false});
   const br=M('uniform sampler2D t;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(float(i%2)*2.-1.,float(i/2)*2.-1.)*px;vec3 q=ok(texture2D(t,v+o).rgb,6.);c+=q*smoothstep(1.15,2.1,max(q.r,max(q.g,q.b)));}gl_FragColor=vec4(c*.25,1.);}',{t:{value:null},px:{value:new T.Vector2}});
   const bl=M('uniform sampler2D t;uniform vec2 px;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+px*1.385).rgb+texture2D(t,v-px*1.385).rgb)*.316;c+=(texture2D(t,v+px*3.231).rgb+texture2D(t,v-px*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}',{t:{value:null},px:{value:new T.Vector2}});
-  const co=M(`uniform sampler2D t,g1,g2,g3,oc;uniform vec2 sx;uniform float a,uT,ri,oa;vec3 sh(vec3 x){const float k=.62;return mix(x,k+(1.-k)*(1.-exp(-(x-k)/(1.-k))),step(k,x));}
-   void main(){vec2 p=v-.5;vec2 w=vec2(sin(v.y*18.+uT*1.1),cos(v.x*16.+uT*.9))*.0009*smoothstep(.25,.7,length(p));vec3 c=ok(texture2D(t,v+w).rgb,60.);vec3 nb=min(texture2D(t,v+w+vec2(sx.x,0.)).rgb+texture2D(t,v+w-vec2(sx.x,0.)).rgb+texture2D(t,v+w+vec2(0.,sx.y)).rgb+texture2D(t,v+w-vec2(0.,sx.y)).rgb,vec3(8.));c=max(c+clamp((c-nb*.25)*.42,-.09,.09),0.);if(oa>0.){float q=texture2D(oc,v+w).r;float hi=smoothstep(.9,1.6,max(c.r,max(c.g,c.b)));c*=mix(vec3(1.),mix(vec3(.05,.13,.2),vec3(1.),q),oa*(1.-hi));}c+=texture2D(g1,v).rgb*.55+texture2D(g2,v).rgb*.75;c+=texture2D(g3,v).rgb*ri;c*=1.-.34*smoothstep(.35,.85,length(p*vec2(1.,.9)));float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.14),0.)*vec3(.9,1.04,1.1);c=sh(c);c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(.41667))-.055,step(.0031308,c));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;gl_FragColor=vec4(c,1.);}`,{t:{value:main.texture},g1:{value:a.texture},g2:{value:c.texture},g3:{value:d.texture},ri:{value:0},uT:U.uT,oc:{value:o1.texture},oa:{value:coarse?0:.85},sx:{value:new T.Vector2}});
+  const co=M(`bool fine(vec3 c){return !(any(isnan(c))||any(isinf(c)))&&min(c.r,min(c.g,c.b))>-.0005;}
+   uniform sampler2D t,g1,g2,g3,oc;uniform vec2 sx;uniform float a,uT,ri,oa;vec3 sh(vec3 x){const float k=.62;return mix(x,k+(1.-k)*(1.-exp(-(x-k)/(1.-k))),step(k,x));}
+   void main(){vec2 p=v-.5;vec2 w=vec2(sin(v.y*18.+uT*1.1),cos(v.x*16.+uT*.9))*.0009*smoothstep(.25,.7,length(p));vec3 c=texture2D(t,v+w).rgb;
+    vec3 nb=ok(texture2D(t,v+w+vec2(sx.x,0.)).rgb,8.)+ok(texture2D(t,v+w-vec2(sx.x,0.)).rgb,8.)+ok(texture2D(t,v+w+vec2(0.,sx.y)).rgb,8.)+ok(texture2D(t,v+w-vec2(0.,sx.y)).rgb,8.);
+    // a broken dot takes the color of the healthy dots around it, so it never shows as black
+    if(!fine(c)){
+      vec4 k=vec4(0.);
+      for(int i=0;i<8;i++){
+        float an=float(i)*.7854;
+        vec3 q=textureLod(t,v+w+vec2(cos(an),sin(an))*sx*2.,0.).rgb;
+        if(fine(q))k+=vec4(min(q,vec3(8.)),1.);
+      }
+      c=k.rgb/max(k.a,1.);
+      nb=c*4.;
+    }
+    c=clamp(c,0.,60.);
+    c=max(c+clamp((c-nb*.25)*.42,-.09,.09),0.);if(oa>0.){float q=texture2D(oc,v+w).r;float hi=smoothstep(.9,1.6,max(c.r,max(c.g,c.b)));c*=mix(vec3(1.),mix(vec3(.05,.13,.2),vec3(1.),q),oa*(1.-hi));}c+=texture2D(g1,v).rgb*.55+texture2D(g2,v).rgb*.75;c+=texture2D(g3,v).rgb*ri;c*=1.-.34*smoothstep(.35,.85,length(p*vec2(1.,.9)));float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.14),0.)*vec3(.9,1.04,1.1);c=sh(c);c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(.41667))-.055,step(.0031308,c));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;gl_FragColor=vec4(c,1.);}`,{t:{value:main.texture},g1:{value:a.texture},g2:{value:c.texture},g3:{value:d.texture},ri:{value:0},uT:U.uT,oc:{value:o1.texture},oa:{value:coarse?0:.85},sx:{value:new T.Vector2}});
   const AOH='uniform sampler2D dp;uniform vec2 px,nf;uniform vec4 pr;float lz(vec2 p){float d=texture2D(dp,p).x*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x));}vec3 vp(vec2 p){float z=lz(p);return vec3((p*2.-1.)*pr.xy*z,-z);}';
   const ao=M(AOH+`uniform float uT;float hs(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
    void main(){vec3 P=vp(v);float z=-P.z;if(z>140.){gl_FragColor=vec4(1.);return;}vec3 a=vp(v+vec2(px.x,0.))-P,b=P-vp(v-vec2(px.x,0.)),c=vp(v+vec2(0.,px.y))-P,d=P-vp(v-vec2(0.,px.y));vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));
