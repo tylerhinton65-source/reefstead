@@ -23,7 +23,11 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 | Area | Files |
 |---|---|
 | World | `js/places.js js/loot.js js/cliffs.js js/wilds.js js/surface.js js/creatures.js js/game/reef.js js/game/fish.js` |
+<<<<<<< HEAD
 | Building and survival | `js/rooms.js js/pod.js js/power.js js/mine.js js/game/mines.js js/game/podwalk.js js/game/base.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/city.js js/game/hud.js` |
+=======
+| Building and survival | `js/rooms.js js/pod.js js/power.js js/game/podwalk.js js/game/base.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/city.js js/game/hud.js` |
+>>>>>>> origin/main
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js js/game/aboard.js` |
 | Player and controls | `js/arms.js js/game/player.js js/game/hands.js js/game/controls.js js/game/moves.js` |
 | Sound | `js/sound.js` |
@@ -42,7 +46,7 @@ In `js/game/`, write one statement per line and keep lines under about 150 chara
 - The survival pod is modelled in `js/pod.js` and walked in `js/game/podwalk.js`. `D.in` is true the whole time you are inside. Its lamplight is painted into the colours (`lamplight`), so it needs no real lights. Things to use are in `podUse`, their places in `POD.spots`, and where you can stand is `POD.free`. If you move furniture, update both.
 - If a desktop app wrapper sets `window.desktop` (`full()`, `quit()`), the menu shows Full screen and Save and quit.
 - `loading.js` prepares every effect before the menu shows, then makes the build menu pictures one at a time. `FATHOM.ready` turns true when the menu is up.
-- **Picture quality** has five levels in `loading.js` (`LEVELS`). The game drops a level when frames are slow, and the player can pick one in the menu. New scenery should draw less at `level` 2 and up. Aim for under 6 million triangles while diving at level 0, and under 2.5 million at level 3.
+- **Picture quality** has five levels in `loading.js` (`LEVELS`). On automatic the game drops a level when frames stay slow, climbs back when they are smooth, and starts fresh on a different graphics card (`tune`). The player can also pick one in the menu. New scenery should draw less at `level` 2 and up. Aim for under 6 million triangles while diving at level 0, and under 2.5 million at level 3.
 - `Kit` stores corners once and lists triangles in `i`. Code that pushes straight into a Kit's buffers must fill `i` too.
 - Keep the number of lights in the scene the same while playing. Adding, removing or hiding one makes every effect get prepared again, which freezes the game. Set its `intensity` to 0 instead.
 - A material that first appears later in play belongs in `SPARE` in `loading.js`.

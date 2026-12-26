@@ -2,8 +2,8 @@
    Survival only. 1 is the multitool, 2 is the builder (B works too). Taking the builder out opens the build list;
    pick a piece, aim, click to place. The builder stays out until you go back to the multitool, and cutting ore does that by itself.
    New tools go in SLOTS. TOOLBAR.held says what is out: 'multi' or 'build'.
-   A crate in the pod (KIT) holds enough for a first room and the turbine that powers it. It opens once, saved as `kit`. */
-const KIT={iron:10,sand:4,copper:5};
+   A crate in the pod (KIT) holds enough for a first room, the turbine that powers it and an oxygen generator. It opens once, saved as `kit`. */
+const KIT={iron:14,sand:5,copper:8};
 const TOOLBAR=(()=>{
 const SLOTS=[
   {id:'multi',n:'Multitool',pic:'multi'},
@@ -168,7 +168,7 @@ function crate(){
   for(const k of RK)G.res[k]+=KIT[k];
   SOUND.store();
   got(RK.map(k=>`+${KIT[k]} ${k}`).join('  '));
-  say(coarse?'Enough for a room and a turbine. Swim out and tap Builder.':'Enough for a room and a turbine. Swim out and press 2 for your builder.');
+  say(coarse?'Enough to start a base. Swim out and tap Builder.':'Enough to start a base. Swim out and press 2 for your builder.');
   resHud();
   save()
 }
