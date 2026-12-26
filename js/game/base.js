@@ -52,8 +52,10 @@ const at3=(i,k,l,y0)=>{const m=cm.get(key(i,k,l));return m&&(y0==null||Math.abs(
 const edge=(m,i,k,d)=>{const n=cm.get(key(i+DX[d],k+DZ[d],m.l));if(n==m)return'open';if(n&&Math.abs(n.y0-m.y0)<.05)return'door';return m.w[i+','+k+','+d]||plain(m.t)};
 const linkAt=(i,k,l,y0)=>base.it.find(q=>(q.t=='stairs'||q.t=='ladder')&&q.i==i&&q.k==k&&q.l==l&&Math.abs(q.y0-y0)<.05);
 const holeSpec=q=>q&&(q.t=='stairs'?{t:'stairs'}:{t:'ladder',x:DX[q.d]*1.5,z:DZ[q.d]*1.5});
-const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3.4,y:m.y0+m.l*LV,h:m.t=='farmdome'?8:4}))),...base.f.map(f=>({x:f.i*CE,z:f.k*CE,r:3.4,y:f.y0-1,h:.8})),...base.it.filter(q=>q.out).map(q=>({x:q.x,z:q.z,r:Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.62,y:q.y,h:ITEMS[q.t].h}))];
+const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3.4,sq:1,y:m.y0+m.l*LV,h:m.t=='farmdome'?8:4}))),...base.f.map(f=>({x:f.i*CE,z:f.k*CE,r:3.4,sq:1,y:f.y0-1,h:.8})),...base.it.filter(q=>q.out).map(q=>({x:q.x,z:q.z,r:Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.62,y:q.y,h:ITEMS[q.t].h}))];
 let feetL=[];
+// how far a point is from a room or foundation (squares, not circles, so things can stand close along a wall)
+const offCell=(cx,cz,x,z)=>Math.hypot(Math.max(0,Math.abs(cx-x)-2.6),Math.max(0,Math.abs(cz-z)-2.6));
 const mPane=new T.ShaderMaterial({
   transparent:true,
   depthWrite:false,
@@ -93,6 +95,7 @@ function refreshBase(){
   for(const m of base.m)for(const[i,k]of cellsOf(m))cm.set(key(i,k,m.l),m);
   y0s=[...new Set([...base.m,...base.f].map(q=>q.y0))];
   feetL=feet();
+  LEVEL.stale();
   for(const m of base.m){
     const s=specOf(m),j=JSON.stringify(s);
     if(j==m.j)continue;
@@ -354,7 +357,7 @@ function walk(dt){
   const c=cellAt(p.x,p.y-.6,p.z);
   if(c){
     lampR.position.lerp(va.set(c.i*CE,c.m.y0+c.l*LV+2.55,c.k*CE),Math.min(1,dt*5));
-    lampR.intensity=mix(lampR.intensity,mix(17,13,day)*(POWER.on(c.m)?1:.06)*(c.m.t=='hall'?.5:1),Math.min(1,dt*4))
+    lampR.intensity=mix(lampR.intensity,mix(11,12,day)*(POWER.on(c.m)?1:.06)*(c.m.t=='hall'?.5:1),Math.min(1,dt*4))
   }
   $('sDep').textContent=Math.max(1,Math.round(62-p.y))+' m';
   HANDS.step(dt,t,0,innerWidth<innerHeight);
@@ -426,43 +429,55 @@ function itemCard(q){
     p=q.t=='battery'?POWER.itemText(q):SUPPORT.itemText(q)?SUPPORT.itemText(q):q.link?'Joins this room to the one above.':verb({it:q})=='Sleep'?'Sleep until morning. Plants keep growing.':'';
   if(verb({it:q})&&!d.grow)A.push([verb({it:q}),()=>{closeCard();D.look={it:q};act()},'go']);
   if(!q.link&&!d.fixed)A.push(['Move',()=>beginPart(q.t,q)]);
-  if(!d.fixed)A.push(['Remove',()=>{dropItem(q);refund(q.t);closeCard();save();say(d.n+' removed',()=>{pay(q.t,1);addItem(q);save()});lock()},'bad']);
+  if(!d.fixed)A.push(['Take apart',()=>takeItem(q),'bad']);
   A.push(['Close',()=>{closeCard();lock()}]);
   card(d.n,p,A)
+}
+function takeItem(q){
+  const n=ITEMS[q.t].n;
+  dropItem(q);
+  refund(q.t);
+  closeCard();
+  save();
+  say(n+' taken apart',()=>{pay(q.t,1);addItem(q);save()});
+  lock()
+}
+function dropFound(f){
+  if(at3(f.i,f.k,0,f.y0))return say('Take apart the room on top first');
+  scene.remove(f.g);
+  base.f.splice(base.f.indexOf(f),1);
+  base.it.filter(o=>o.out&&Math.round(o.x/CE)==f.i&&Math.round(o.z/CE)==f.k).forEach(o=>{dropItem(o);refund(o.t)});
+  refund('found');
+  after();
+  say('Foundation taken apart')
 }
 function modCard(q){
   unlock();
   D.card=q;
   if(q.f){
-    card('Foundation','',[['Remove',()=>{
-      const f=q.f;
-      if(at3(f.i,f.k,0,f.y0))return say('Remove the room on top first');
-      scene.remove(f.g);
-      base.f.splice(base.f.indexOf(f),1);
-      base.it.filter(o=>o.out&&Math.round(o.x/CE)==f.i&&Math.round(o.z/CE)==f.k).forEach(o=>{dropItem(o);refund(o.t)});
-      refund('found');
-      after()
-    },'bad'],['Close',()=>{closeCard();lock()}]]);
+    card('Foundation','',[['Take apart',()=>dropFound(q.f),'bad'],['Close',()=>{closeCard();lock()}]]);
     return
   }
   const m=q.m,A=[];
   if(q.wall&&q.e!='door'&&q.e!='open')for(const t in WALLS)if(t!=q.e)A.push([WALLS[t].n,()=>setWall(q,t)]);
-  A.push(['Remove room',()=>dropModule(m),'bad'],['Close',()=>{closeCard();lock()}]);
-  card(PIECES[m.t].n,q.wall&&WALLS[q.e]?'Swap this wall, or remove the whole piece.':'',A)
+  A.push(['Move',()=>FIX.move({m})],['Take apart',()=>dropModule(m),'bad'],['Close',()=>{closeCard();lock()}]);
+  card(PIECES[m.t].n,q.wall&&WALLS[q.e]?'Swap this wall, or move the whole piece with everything in it.':'',A)
 }
 const after=()=>{refreshBase();tidyDecor();ores.draw();closeCard();hud();save();lock()};
 function setWall(q,t){const s=short(t);if(s)return say(s);if(q.e==t)return say('That wall already has one');pay(t,1);refund(q.e);q.m.w[q.i+','+q.k+','+q.d]=t;after()}
 function dropModule(m){
   if(D.dry&&cellAt(D.p.x,D.p.y-.6,D.p.z)?.m==m)return say('Step out of this room first');
   const C=cellsOf(m);
-  if(C.some(([i,k])=>at3(i,k,m.l+1,m.y0)))return say('Remove the room above first');
+  if(C.some(([i,k])=>at3(i,k,m.l+1,m.y0)))return say('Take apart the room above first');
   base.it.filter(o=>!o.out&&(o.link?C.some(([i,k])=>o.i==i&&o.k==k&&(o.l==m.l||o.l==m.l-1)):cellAt(o.x,o.y+.5,o.z)?.m==m)).forEach(o=>{dropItem(o);refund(o.t)});
   scene.remove(m.g);
   freeB(m.B);
   base.m.splice(base.m.indexOf(m),1);
   refund(m.t);
+  refreshBase();
+  FIX.waysIn();
   after();
-  say(PIECES[m.t].n+' removed')
+  say(PIECES[m.t].n+' taken apart. You got everything back')
 }
 /* aiming a new piece */
 const mGhost=new T.MeshBasicMaterial({color:0x3df0dc,transparent:true,opacity:.34,depthWrite:false,fog:false}),
@@ -503,8 +518,9 @@ function beginPart(t,from){
   cancel();
   closeCard();
   const q=from;
-  bp={t,from,r:0,g:ghostOf(t),bad:'Aim where you want it'};
-  if(q){q.g.visible=false;if(q.cg);}
+  const mod=q&&PIECES[t]?q:null; // moving a whole room: its own shape is the ghost, so you see where the hatch will be
+  bp={t,from,mod,r:mod?mod.r:0,g:mod&&t!='hall'?holo(build(mod.B)):ghostOf(t),bad:'Aim where you want it'};
+  if(q){q.g.visible=false;if(mod)for(const o of roomItems(mod))o.g.visible=false}
   scene.add(bp.g);
   D.menu=false;
   diveUI();
@@ -513,52 +529,77 @@ function beginPart(t,from){
   aimPart();
   partCard()
 }
-function endPart(){if(!bp)return;scene.remove(bp.g);if(bp.from)bp.from.g.visible=true;bp=null}
+const roomItems=m=>base.it.filter(o=>!o.out&&!o.link&&cellAt(o.x,o.y+.5,o.z)?.m==m);
+function endPart(){
+  if(!bp)return;
+  scene.remove(bp.g);
+  if(bp.from)bp.from.g.visible=true;
+  if(bp.mod)for(const o of roomItems(bp.mod))o.g.visible=true;
+  bp=null
+}
+const turns=b=>b.mod?b.t!='hall':b.t=='roomM'||!PIECES[b.t]&&!WALLS[b.t]&&!['stairs','ladder','art'].includes(b.t); // can R turn it?
 const partCard=()=>{
   if(!bp)return;
-  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(bp.l?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?'Snaps to your base.':'Your base starts here.'):'Looks good here.')+SUPPORT.note(bp.t)+POWER.note(bp.t),[['Cancel',()=>{cancel();lock()}],...(WALLS[bp.t]||bp.t=='stairs'||bp.t=='found'||bp.t=='roomS'||bp.t=='roomL'||bp.t=='farmdome'||bp.t=='hall'||bp.t=='ladder'||bp.t=='art'?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
+  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(bp.l?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?'Snaps to your base.':'Your base starts here.')+LEVEL.note(bp.lift):'Looks good here.')+SUPPORT.note(bp.t)+POWER.note(bp.t),[['Cancel',()=>{cancel();lock()}],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
 };
-function seatY(i,k){let a=-1e9,b=1e9;for(let x=-2.5;x<=2.5;x+=1.25)for(let z=-2.5;z<=2.5;z+=1.25){const h=H(i*CE+x,k*CE+z);a=Math.max(a,h);b=Math.min(b,h)}return[a,b]}
-function fitStruct(t,i,k,l,r){
-  const[w,d]=dims(t,r),L=[];
+function fitStruct(t,i,k,l,r,skip){
+  const[w,d]=dims(t,r),L=[],touch=[],near=q=>q&&q!=skip&&touch.push(q);
   for(let a=0;a<w;a++)for(let b=0;b<d;b++)L.push([i+a,k+b]);
-  let hi=-1e9,lo=1e9;
-  for(const[a,b]of L){const s=seatY(a,b);hi=Math.max(hi,s[0]);lo=Math.min(lo,s[1])}
-  const ys=new Set;
   let side=false,under=false;
   for(const[a,b]of L){
-    if(t=='found'?fm.has(a+','+b):cm.has(key(a,b,l)))return{bad:'Something is already there'};
-    for(let q=0;q<5;q++){const m=cm.get(key(a,b,q));if(m){
-      ys.add(m.y0);
+    const o=t=='found'?fm.get(a+','+b):cm.get(key(a,b,l));
+    if(o&&o!=skip)return{bad:'Something is already there'};
+    for(let q=0;q<5;q++){const m=cm.get(key(a,b,q));if(m&&m!=skip){
+      touch.push(m);
       if(q==l-1)under=m.t!='hall';
       if(q==l-1&&m.t=='farmdome'||q>l&&t=='farmdome')return{bad:'A farm dome needs open water above its glass'}
     }}
-    const f=fm.get(a+','+b);
-    if(f)ys.add(f.y0);
+    near(fm.get(a+','+b));
     for(let q=0;q<4;q++){
-      const n=fm.get((a+DX[q])+','+(b+DZ[q]));
-      if(n)ys.add(n.y0);
-      for(let e=0;e<5;e++){const m=cm.get(key(a+DX[q],b+DZ[q],e));if(m){ys.add(m.y0);if(e==l)side=true}}
+      near(fm.get((a+DX[q])+','+(b+DZ[q])));
+      for(let e=0;e<5;e++){const m=cm.get(key(a+DX[q],b+DZ[q],e));if(m&&m!=skip){touch.push(m);if(e==l)side=true}}
     }
   }
-  if(ys.size>1)return{bad:'These two bases sit at different heights'};
-  let y0=ys.size?[...ys][0]:hi+(t=='found'?.95:.5);
-  if(t=='found'){if(hi>y0-.45)return{bad:'The seafloor is too high here'};if(y0-lo>9)return{bad:'Too steep here'}}
-  else{
-    if(l&&!under&&!side)return{bad:'Needs a room below or beside it'};
-    if(hi>y0+l*LV-.12)return{bad:'The seafloor is in the way'};
-    if(!l&&y0-lo>9)return{bad:'Too steep here'}
-  }
-  const Y=y0+l*LV;
+  if(t!='found'&&l&&!under&&!side)return{bad:'Needs a room below or beside it'};
   for(const[a,b]of L){
     const x=a*CE,z=b*CE;
     if(Math.hypot(x,z)>WILDS.EDGE-20)return{bad:'Too close to the edge of the sea'};
-    for(const c of[...city.b,...PLACES.sites])if(Math.hypot(c.x-x,c.z-z)<TYPES[c.t].r+3.1)return{bad:'Too close to the '+TYPES[c.t].name.toLowerCase()};
-    if(VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<6))return{bad:'Leave the hot vent clear'};
+    for(const c of[...city.b,...PLACES.sites])if(offCell(x,z,c.x,c.z)<TYPES[c.t].r+.3)return{bad:'Too close to the '+TYPES[c.t].name.toLowerCase()};
+    if(VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<6))return{bad:'Leave the hot vent clear'}
+  }
+  const f=LEVEL.plan(t,L,l,touch,skip);
+  if(f.bad)return f;
+  const Y=f.y0+l*LV;
+  for(const[a,b]of L){
+    const x=a*CE,z=b*CE;
     for(const c of city.l)for(const q of c.pts)if(Math.abs(q.x-x)<3.6&&Math.abs(q.z-z)<3.6&&q.y>Y-1&&q.y<Y+(t=='farmdome'?9:5))return{bad:'A monorail track runs through here'};
     if(!D.dry&&Math.abs(D.p.x-x)<3.1&&Math.abs(D.p.z-z)<3.1&&D.p.y>Y-1&&D.p.y<Y+4.4)return{bad:'Back up a little'}
   }
-  return{y0,bad:''}
+  return{...f,side,under}
+}
+/* where you are pointing. Aim at a room and it is the place on that side of it, or on its roof */
+function pointAt(w,d,skip){
+  const p=cam.position,max=D.dry?26:8+(w+d)*1.4;
+  let far=D.dry?3.4+(w+d)*.9:max,out=false;
+  for(let q=1;q<max+(D.dry?0:8);q+=.25){
+    const x=p.x+fw.x*q,y=p.y+fw.y*q,z=p.z+fw.z*q,c=cellAt(x,y,z),m=c&&c.m!=skip&&c.m;
+    if(D.dry){
+      // from inside: the first open water past your own rooms
+      if(c)continue;
+      far=q+1.5;
+      break
+    }
+    if(m){
+      const Y=m.y0+c.l*LV,X=c.i*CE,Z=c.k*CE;
+      if(p.y>Y+LV&&c.y>LV-.9)return{X,Y:Y+LV+1.7,Z,hit:1};
+      const bx=p.x-X,bz=p.z-Z,e=Math.abs(c.x)>Math.abs(c.z)?(c.x>0?1:3):c.z>0?0:2,s=DX[e]?w:d;
+      if(bx*DX[e]+bz*DZ[e]>0)return{X:X+DX[e]*CE*(s+1)/2,Y:Y+1.7,Z:Z+DZ[e]*CE*(s+1)/2,hit:1}
+    }
+    const f=fm.get(Math.round(x/CE)+','+Math.round(z/CE));
+    if(f&&y<f.y0&&y>f.y0-1)return{X:f.i*CE,Y:f.y0+1.7,Z:f.k*CE,hit:1};
+    if(y<H(x,z)){far=Math.max(Math.min(q,max),4.5);break}
+  }
+  return{X:p.x+fw.x*far,Y:p.y+fw.y*far,Z:p.z+fw.z*far}
 }
 function aimPart(){
   const b=bp,t=b.t,p=cam.position;
@@ -566,22 +607,20 @@ function aimPart(){
   b.g.visible=true;
   if(PIECES[t]){
     const[w,d]=dims(t,b.r);
-    let far=D.dry?3.4+(w+d)*.9:8+(w+d)*1.4;
-    for(let q=1;q<far;q+=.4)if(p.y+fw.y*q<H(p.x+fw.x*q,p.z+fw.z*q)){far=Math.max(q,4.5);break}
-    const X=p.x+fw.x*far,Y=p.y+fw.y*far,Z=p.z+fw.z*far,I=Math.round(X/CE-(w-1)/2),K=Math.round(Z/CE-(d-1)/2);
+    const{X,Y,Z}=pointAt(w,d,b.mod),I=Math.round(X/CE-(w-1)/2),K=Math.round(Z/CE-(d-1)/2);
     let best=null,bv=1e9;
-    const seen=new Map;
     for(let a=-2;a<3;a++)for(let c=-2;c<3;c++)for(let l=0;l<(t=='found'||!base.m.length?1:4);l++){
-      const f=fitStruct(t,I+a,K+c,l,b.r);
+      const f=fitStruct(t,I+a,K+c,l,b.r,b.mod);
       if(f.bad){if(!a&&!c&&!l)bad=f.bad;continue}
       const cx=(I+a+(w-1)/2)*CE-X,cz=(K+c+(d-1)/2)*CE-Z,cy=(f.y0+l*LV+1.7-Y)*(base.m.length?1.15:.15),
-        // a dome upstairs needs stairs to get in, so it goes beside your rooms unless you aim well up
-        v=cx*cx+cz*cz+cy*cy+(t=='farmdome'?l*45:0);
-      if(v<bv){bv=v;best={i:I+a,k:K+c,l,y0:f.y0}}
+        // a dome upstairs needs stairs to get in, so it goes beside your rooms unless you aim well up.
+        // a spot that joins your rooms beats one that leaves a gap
+        v=cx*cx+cz*cz+cy*cy+(t=='farmdome'?l*45:0)-(f.side?25:0)+(l&&!f.under?12:0)+f.lift.reduce((q,g)=>q+Math.abs(g[1])*2,0);
+      if(v<bv){bv=v;best={i:I+a,k:K+c,l,y0:f.y0,lift:f.lift}}
     }
-    if(best&&bv<110){bad='';Object.assign(b,best);b.g.position.set((b.i+(w-1)/2)*CE,b.y0+b.l*LV,(b.k+(d-1)/2)*CE);b.g.rotation.y=t=='roomM'&&b.r%2?PI/2:0}else{b.g.visible=false;bad=bad||'Aim at open space'}
+    if(best&&bv<110){bad='';Object.assign(b,best);b.g.position.set((b.i+(w-1)/2)*CE,b.y0+b.l*LV,(b.k+(d-1)/2)*CE);b.g.rotation.y=b.mod?(b.r-b.mod.r)*PI/2:t=='roomM'&&b.r%2?PI/2:0}else{b.g.visible=false;bad=bad||'Aim at open space'}
     if(t=='hall'&&!bad){
-      const n=[0,1,2,3].map(q=>{const m=cm.get(key(b.i+DX[q],b.k+DZ[q],b.l));return m&&Math.abs(m.y0-b.y0)<.05});
+      const n=[0,1,2,3].map(q=>{const m=cm.get(key(b.i+DX[q],b.k+DZ[q],b.l));return!!m&&m!=b.mod});
       b.g.rotation.y=(n[1]||n[3])&&!n[0]&&!n[2]?PI/2:0
     }
   }
@@ -599,7 +638,8 @@ function aimPart(){
   else{const I=ITEMS[t],q=look3(9);bad=aimItem(b,I,q)}
   if(!bad&&!b.from)bad=short(t);
   mGhost.color.set(bad?0xff5a36:0x3df0dc);
-  if(b.bad!=bad||b.cl!=b.l||b.pw!=POWER.aimText){b.bad=bad;b.cl=b.l;b.pw=POWER.aimText;partCard()}
+  const sh=LEVEL.note(b.lift);
+  if(b.bad!=bad||b.cl!=b.l||b.sh!=sh||b.pw!=POWER.aimText){b.bad=bad;b.cl=b.l;b.sh=sh;b.pw=POWER.aimText;partCard()}
 }
 function aimItem(b,I,q){
   const p=cam.position,no=m=>{b.g.visible=false;return m};
@@ -735,6 +775,16 @@ function placePart(){
   const t=b.t;
   SOUND.place();
   TOOLBAR.made(b.g.position.x,b.g.position.y+(PIECES[t]?1.7:.5),b.g.position.z);
+  if(PIECES[t])LEVEL.apply(b.lift);
+  if(b.mod){
+    const m=b.mod,to={i:b.i,k:b.k,l:b.l,y0:b.y0,r:b.r};
+    endPart();
+    FIX.carry(m,to,to.r-m.r);
+    FIX.waysIn();
+    cancel();
+    after();
+    return
+  }
   if(t=='found'){pay(t,1);base.f.push({i:b.i,k:b.k,y0:b.y0});after()}
   else if(PIECES[t]){
     pay(t,1);
@@ -743,20 +793,7 @@ function placePart(){
     base.m.push(m);
     refreshBase();
     if(t=='farmdome')SUPPORT.furnish(m);
-    const L=cellsOf(m),seen=new Set([m]),Q=[m];
-    while(Q.length){
-      const q=Q.pop();
-      for(const[i,k]of cellsOf(q))for(const n of[...[0,1,2,3].map(d=>cm.get(key(i+DX[d],k+DZ[d],q.l))),cm.get(key(i,k,q.l+1)),cm.get(key(i,k,q.l-1))])if(n&&!seen.has(n)&&Math.abs(n.y0-m.y0)<.05){seen.add(n);Q.push(n)}
-    }
-    if(![...seen].some(q=>Object.entries(q.w).some(([j,v])=>v=='hatch'&&(([i,k,d])=>edge(q,i,k,d)=='hatch')(j.split(',').map(Number))))){
-      let bv=-9,bj=null;
-      for(const[i,k]of L)for(let d=0;d<4;d++){
-        if(!WALLS[edge(m,i,k,d)])continue;
-        const dx=D.p.x-i*CE,dz=D.p.z-k*CE,v=(dx*DX[d]+dz*DZ[d])/(Math.hypot(dx,dz)||1)-Math.hypot(dx,dz)*.02;
-        if(v>bv){bv=v;bj=i+','+k+','+d}
-      }
-      if(bj){m.w[bj]='hatch';say(coarse?'Swim to the hatch and tap Go inside':'Aim at the hatch and press E to go inside')}
-    }
+    if(FIX.wayIn(m))say(coarse?'Swim to the hatch and tap Go inside':'Aim at the hatch and press E to go inside');
     after();
     bubble(b.g.position.x,b.y0+1,b.g.position.z,40,3)
   }
@@ -798,7 +835,10 @@ function baseStep(dt,t){
     if((q.t=='filter'||q.t=='oxygen'&&POWER.on(q))&&!D.dry&&q.out&&R()<dt)bubble(q.x,q.y+2,q.z,1,.2)
   }
   for(const m of[...base.m,...base.f]){const d=p.distanceTo(m.g.position);m.g.traverse(o=>{if(o.userData.fine)o.visible=d<(coarse?20:48)})}
-  if(!D.dry||!D.on)lampR.intensity*=1-Math.min(1,dt*4)
+  if(!D.dry||!D.on)lampR.intensity*=1-Math.min(1,dt*4);
+  // the ceiling lamps: brighter as it gets dark outside
+  U.uRoom.value=mix(U.uRoom.value,D.dry&&D.on?mix(.42,.16,day):0,Math.min(1,dt*6));
+  if(U.uRoom.value<.002)U.uRoom.value=0
 }
 const dumpBase=()=>({
   m:base.m.map(m=>[m.t,m.i,m.k,m.l,+m.y0.toFixed(3),m.r,{...m.w}]),
@@ -807,6 +847,7 @@ const dumpBase=()=>({
   food:base.food
 });
 function loadBase(s){
+  LEVEL.clear();
   endPart();
   for(const m of[...base.m,...base.f]){scene.remove(m.g);freeB(m.B)}
   base.it.forEach(q=>scene.remove(q.g));

@@ -187,6 +187,7 @@ function draw(){
   })
 }
 function step(dt){
+  FIX.step(dt);
   rig.visible=out();
   draw();
   zap-=dt;

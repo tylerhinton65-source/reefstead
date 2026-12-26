@@ -2,7 +2,7 @@
    The rules (where it goes, how fast it digs) live in js/game/mines.js. MINEKIT.STAND is where a worker stands. */
 const MINEKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
-const {Kit,TYPES,C:{WHT,GRY,STL,DRK,PET,COR,TEA,AMB,YEL}}=MODELS;
+const {Kit,TYPES,C:{HUL,GRY,STL,DRK,PET,COR,TEA,AMB,YEL}}=MODELS;
 const STAND=[0,.5,2.55],BIN=[2.35,.62,0];
 
 function rig(k){
@@ -26,7 +26,7 @@ function rig(k){
   }
   /* the crown: motor, belt wheel and a warning light */
   k.cy(.62,.72,.24,0,5.15,0,DRK,0,28);
-  k.rb(.95,.62,.8,.12,0,5.55,0,WHT);
+  k.rb(.95,.62,.8,.12,0,5.55,0,HUL);
   k.bx(.97,.1,.82,0,5.42,0,YEL,0,0,0,0,4);
   k.cy(.27,.27,.5,.55,5.55,0,PET,0,24,0,0,PI/2);
   k.fine(()=>{
@@ -38,7 +38,7 @@ function rig(k){
   /* two work lights that look down at the ore */
   for(const s of[-1,1]){
     k.st([s*.62,3.3,1.05],[s*.62,3.3,1.35],.035,DRK);
-    k.cy(.09,.16,.18,s*.62,3.22,1.35,WHT,0,18,.7);
+    k.cy(.09,.16,.18,s*.62,3.22,1.35,HUL,0,18,.7);
     k.sp(.09,s*.62,3.13,1.28,'#fff3c4',1)
   }
   /* safety ring around the hole */
@@ -56,7 +56,7 @@ function rig(k){
     k.o=o});
   /* the bin, open at the top, with a chute */
   const[bx,by]=BIN;
-  for(const s of[-1,1]){k.bx(1.2,1.05,.07,bx,by+.55,s*.68,WHT);k.bx(.07,1.05,1.36,bx+s*.6,by+.55,0,WHT);k.bx(1.34,.09,.12,bx,by+1.1,s*.7,YEL,0,0,0,0,4);k.bx(.12,.09,1.5,bx+s*.62,by+1.1,0,YEL,0,0,0,0,4)}
+  for(const s of[-1,1]){k.bx(1.2,1.05,.07,bx,by+.55,s*.68,HUL);k.bx(.07,1.05,1.36,bx+s*.6,by+.55,0,HUL);k.bx(1.34,.09,.12,bx,by+1.1,s*.7,YEL,0,0,0,0,4);k.bx(.12,.09,1.5,bx+s*.62,by+1.1,0,YEL,0,0,0,0,4)}
   k.bx(1.2,.07,1.36,bx,by+.04,0,DRK);
   for(const x of[-.48,.48])for(const z of[-.55,.55])k.cy(.07,.09,3,bx+x,by-1.46,z,PET,0,12);
   k.fine(()=>{
@@ -73,7 +73,7 @@ function rig(k){
   k.rb(1.15,.78,.36,.08,0,.86,1.86,PET);
   const o=k.o;
   k.o=o.clone().multiply(k.m(0,1.3,1.9,.5));
-  k.rb(1.2,.09,.5,.06,0,0,0,WHT);
+  k.rb(1.2,.09,.5,.06,0,0,0,HUL);
   k.bx(.5,.02,.3,-.26,.05,0,'#0a4450',.55);
   k.fine(()=>{
     for(let i=0;i<4;i++)k.bx(.07,.012,.05+i*.045,-.43+i*.11,.062,.1-i*.022,i==3?AMB:TEA,1);

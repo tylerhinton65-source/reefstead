@@ -612,5 +612,13 @@ function loadC(s){
   for(const j of JOBS)want[j.id]=clamp(o.want&&o.want[j.id]|0,0,L.length);
   roles()
 }
-return{TUNE,JOBS,step,goal,doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
+// the rooms these people stand in moved: find their feet again
+function settleIn(who){
+  for(const c of who){
+    c.legs=[];
+    if(!hatches().length||!cellAt(c.p.x,c.p.y+.6,c.p.z))place(c);
+    goHome(c)
+  }
+}
+return{settle:settleIn,TUNE,JOBS,step,goal,doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
 })();
