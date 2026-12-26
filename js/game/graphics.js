@@ -70,8 +70,10 @@ float maze(vec3 o){
 }
 float ridge(float z){return smoothstep(.08,.85,z);}
 bool kd(float k){return abs(vMk.y-k)<.4;}
-// SHELLFX: floors and ceilings made by SHELL.slab carry a code in vU: which sides have a wall, and which lamp hangs above
+// SHELLFX: floors and ceilings made by SHELL.slab carry a code in vU: which sides have a wall, and which lamp hangs above.
+// Round buildings (SKYKIT.dry) carry 600 plus the distance to the wall, and in vU.y whether there is water above
 bool shell(){return vU.x>299.;}
+bool ringy(){return vU.x>599.;}
 vec2 inCell(){float o=floor(vU.y+.1),l=mod(o,4.);o=(o-l)/4.;return fract((vO.xz-vec2(mod(o,2.),floor(o/2.))*2.5)/5.+.5)*5.-2.5;}
 float side(int d){return mod(floor((vU.x-299.9)/pow(4.,float(d))),4.);}
 vec2 dirOf(int d){return d==0?vec2(0.,1.):d==1?vec2(1.,0.):d==2?vec2(0.,-1.):vec2(-1.,0.);}
@@ -83,8 +85,15 @@ vec3 around(vec3 r,float e){
   c+=vec3(1.,.86,.62)*.9*smoothstep(.05+e,0.,abs(r.y-.42))/(1.+e*9.);
   float a=abs(fract(atan(r.x,r.z)*.31831+.2)-.5);c=mix(c,mix(vec3(.03,.12,.17),vec3(.35,.85,.95),uDay),.85*smoothstep(.17+e*.3,.17-e*.3,a)*smoothstep(-.18-e,-.12+e,r.y)*smoothstep(.34+e,.28-e,r.y));
   return c;}
+// the same for a round room with glass all the way round: water, the light line on top of it, and the ceiling or more water
+vec3 mirrorRound(vec3 r){
+  float y=r.y/max(length(r.xz),.05);vec3 water=mix(vec3(.02,.09,.13),vec3(.2,.72,.82),uDay);
+  vec3 c=mix(vec3(.1,.15,.17),water*(.7+.5*min(y,1.)),smoothstep(.02,.1,y));
+  if(vU.y>.5)return c+vec3(1.,.8,.5)*.5*smoothstep(.07,0.,abs(y-.42));
+  c=mix(c,vec3(.42,.42,.4),smoothstep(.44,.54,y));return c+vec3(1.,.8,.5)*1.5*smoothstep(.07,0.,abs(y-.49));}
 // what a polished floor mirrors: the lamps, the windows and the walls of its own square
 vec3 mirror(vec3 r){
+  if(ringy())return mirrorRound(r);
   vec2 q=inCell();float lamp=mod(floor(vU.y+.1),4.),t=2.9/max(r.y,.02),b=.05+.06*t;vec3 water=mix(vec3(.02,.09,.13),vec3(.2,.72,.82),uDay);
   vec2 h=q+r.xz*t;vec3 c=vec3(.42,.42,.4);bool hit=false;float first=t;
   for(int d=0;d<4;d++){float s=side(d);if(s<.5)continue;vec2 n=dirOf(d);float k=dot(r.xz,n);if(k<.001)continue;float u=(2.2-dot(q,n))/k;if(u>first)continue;
@@ -203,7 +212,8 @@ void surf(inout vec3 c){
   if(kd(14.))c*=.85+.3*v3(vO*18.);
   if(kd(12.))c*=.72+.5*abs(sin(atan(vO.y+.02,vO.z+.45)*26.));
   // the dark edge where a floor or ceiling meets a wall, and a border laid into wooden floors
-  if(dryk&&shell()&&abs(vNo.y)>.6){vec2 q=inCell();float a=1.,near=9.;for(int d=0;d<4;d++){float s=side(d);if(s<.5)continue;float x=2.2-dot(q,dirOf(d));near=min(near,x);a*=1.-(vNo.y>0.?.42:.26)*exp(-max(x,0.)*(vNo.y>0.?3.4:2.6));}
+  if(dryk&&shell()&&abs(vNo.y)>.6){vec2 q=inCell();float a=1.,near=9.;if(ringy()){near=vU.x-600.;a=1.-(vNo.y>0.?.42:.26)*exp(-near*(vNo.y>0.?3.4:2.6));}
+    else for(int d=0;d<4;d++){float s=side(d);if(s<.5)continue;float x=2.2-dot(q,dirOf(d));near=min(near,x);a*=1.-(vNo.y>0.?.42:.26)*exp(-max(x,0.)*(vNo.y>0.?3.4:2.6));}
     if(kd(16.)){float f=fwidth(near)+1e-4;c=mix(c,c*vec3(.44,.38,.36),smoothstep(.255-f,.255,near)*smoothstep(.325+f,.325,near));}c*=a;}
   if(kd(3.))c=vec3(.02,.07,.09);
 }
@@ -308,7 +318,7 @@ function wet(m,o={}){
         // It comes from the middle of each square, so walls and furniture have a bright and a dark side
         if(vMk.z<0.&&!kd(1.)&&uRoom>0.){vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz);vec2 q=fract(vW.xz/5.+.5)*5.-2.5;q*=1.-smoothstep(1.2,2.5,max(abs(q.x),abs(q.y)));
           float nl=.5+.5*dot(wn,normalize(vec3(-q.x,1.5,-q.y)));outgoingLight*=mix(.8,.3,clamp(-wn.y,0.,1.));outgoingLight+=diffuseColor.rgb*(vec3(1.,.93,.82)*uRoom*1.4*(.2+nl*nl/(1.+.09*dot(q,q)))+vec3(.95,.8,.62)*uRoom*.45*max(0.,-wn.y));
-          if(shell()&&vNo.y>.6&&!kd(17.)){vec3 vd=normalize(vW-cameraPosition),r=reflect(vd,normalize(mix(vec3(0.,1.,0.),wn,.14)));float f=pow(1.-max(0.,-vd.y),4.);outgoingLight+=mirror(r)*(.035+.5*f)*(kd(18.)?.35:1.)*(.8+.4*uRoom);}
+          if(shell()&&vNo.y>.6&&!kd(17.)){vec3 vd=normalize(vW-cameraPosition),r=reflect(vd,normalize(mix(vec3(0.,1.,0.),wn,.14)));float f=pow(1.-max(0.,-vd.y),4.);outgoingLight+=mirror(r)*(.035+(ringy()?.34:.5)*f)*(kd(18.)?.35:1.)*(.8+.4*uRoom);}
           // close to a lamp pale things would turn into white glare
           float top=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(vMk.x<.3&&top>.55)outgoingLight*=(.55+.42*(1.-exp((.55-top)/.42)))/top;
           // shine on metal, ceramic, paint and varnish
