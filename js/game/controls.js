@@ -101,24 +101,37 @@ function place(){
     if(lost)say('One track had no way through and was removed')
   }
   else{
-    b=addB(h.t,h.x,h.z,h.r);
-    if(h.t=='station'){
-      const o=city.b.filter(q=>q!=b&&q.t=='station').sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z))[0];
-      if(o)addL(b,o)?say(`Track laid to ${MONO.name(o)}. Press E at the station to ride.`):say('No clear way for a track from here. Try moving the station')
-    }
+    if(SITES.on()){
+      SITES.building(h.t,h.x,h.z,h.r);
+      COLONY.call()
+    }else b=raise(h.t,h.x,h.z,h.r)
   }
-  if(b.t=='dock')b.subs.forEach(s=>s.wait+=3);
-  bubble(b.x,b.y+2,b.z,40,TYPES[b.t].r*.7);
+  if(from){
+    if(b.t=='dock')b.subs.forEach(s=>s.wait+=3);
+    bubble(b.x,b.y+2,b.z,40,TYPES[b.t].r*.7);
+    MINES.placed(b)
+  }
   tidyDecor();
-  MINES.placed(b);
-  TOOLBAR.made(b.x,b.y+TYPES[b.t].h*.4,b.z);
+  TOOLBAR.made(h.x,seat(h.t,h.x,h.z).y+TYPES[h.t].h*.4,h.z);
   const again=!from&&lastPtr=='mouse'&&!short(h.t)&&!TYPES[h.t].one;
   if(G.story)ores.draw();
   hold.from=null;
   cancel();
   tick();
   save();
-  if(again)begin(b.t)
+  if(again)begin(h.t)
+}
+// a new building, ready to use
+function raise(t,x,z,r){
+  const b=addB(t,x,z,r);
+  if(t=='station'){
+    const o=city.b.filter(q=>q!=b&&q.t=='station').sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z))[0];
+    if(o)addL(b,o)?say(`Track laid to ${MONO.name(o)}. ${coarse?'Swim to the station and tap Ride':'Press E at the station to ride'}`):say('No clear way for a track from here. Try moving the station')
+  }
+  if(t=='dock')b.subs.forEach(s=>s.wait+=3);
+  bubble(b.x,b.y+2,b.z,40,TYPES[t].r*.7);
+  MINES.placed(b);
+  return b
 }
 function cancel(){
   endPart();

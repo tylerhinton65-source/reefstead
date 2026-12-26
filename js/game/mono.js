@@ -36,7 +36,8 @@ function clear(cv,b){
     if(far>5&&H(p.x,p.z)>p.y+1.1)return false;
     if(low.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<Math.max(ITEMS[q.t].w,ITEMS[q.t].d)/2+1.5))return false;
     for(const c of[...city.b,...PLACES.sites])if(c!=b&&Math.hypot(c.x-p.x,c.z-p.z)<TYPES[c.t].r*.75+1.4)return false;
-    if(VENTS.some(v=>Math.hypot(v.x-p.x,v.z-p.z)<4))return false
+    if(VENTS.some(v=>Math.hypot(v.x-p.x,v.z-p.z)<4))return false;
+    if(i>3&&SITES.hits(p.x,p.z,1.2))return false // rooms still to be built
   }
   return true
 }
@@ -141,7 +142,7 @@ function model(t){
 }
 
 /* ---- keep them up to date ---- */
-const setKey=()=>JSON.stringify([stations().map(b=>[b.id,b.y]),base.m.map(m=>[m.i,m.k,m.l,m.y0,m.r,m.t,Object.values(m.w).filter(w=>w=='hatch').length]),base.it.filter(q=>q.out).length,city.b.length]);
+const setKey=()=>JSON.stringify([stations().map(b=>[b.id,b.y]),base.m.map(m=>[m.i,m.k,m.l,m.y0,m.r,m.t,Object.values(m.w).filter(w=>w=='hatch').length]),base.it.filter(q=>q.out).length,city.b.length,SITES.all().length]);
 const at=t=>[t.i,t.k,t.l,t.d];
 const toKeep=a=>a&&{i:a[0],k:a[1],l:a[2],d:a[3]};
 function drop(t){
@@ -329,7 +330,7 @@ function off(b,l){
     D.pit=-.15;
     diveUI()
   }
-  say(t?`${name(b)}. Follow the tunnel to your rooms.`:`${name(b)}. Swim up to the station and press E to ride again.`)
+  say(t?`${name(b)}. Follow the tunnel to your rooms.`:`${name(b)}. Swim up to the station ${coarse?'and tap Ride':'and press E'} to go again.`)
 }
 
 /* ---- things to use with E ---- */

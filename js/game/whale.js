@@ -1,0 +1,133 @@
+/* ---------- A whale that swims by ----------
+   Every few minutes a humpback and her calf come out of the blue, pass near the player, sing, and are gone again.
+   WHALE.step(dt,t,labs) every frame. WHALE.come() brings them now. WHALE.near is 0 to 1, for the sound. */
+const WHALE=(()=>{
+const im=new T.InstancedMesh(CREATURES.whale(!coarse),mWhale,2);
+const wv=new T.InstancedBufferAttribute(new Float32Array(6),3);
+wv.setUsage(T.DynamicDrawUsage);
+im.geometry.setAttribute('wv',wv);
+im.frustumCulled=false;
+im.visible=false;
+scene.add(im);
+const FAR=235,PACE=4.6; // metres away when they appear (hidden by the water), and metres a second
+const p=new T.Vector3,q=new T.Vector3,calf=new T.Vector3,o=new T.Matrix4,e=new T.Euler(0,0,0,'YXZ'),r=new T.Quaternion,size=new T.Vector3;
+const api={near:0,im,p};
+let on=false,wait=75,yaw=0,turn=0,pitch=0,vy=0,phase=0,small=1,side=1,off=26,passed=false,song=0;
+// how high to swim here to clear the ground, buildings and landmarks
+function clear(x,z){
+  let y=H(x,z)+7;
+  for(const L of[city.b,PLACES.sites])for(const b of L){
+    const k=TYPES[b.t];
+    if(Math.hypot(b.x-x,b.z-z)<k.r+12)y=Math.max(y,b.y+k.h+4)
+  }
+  for(const b of feetL)if(Math.hypot(b.x-x,b.z-z)<b.r+12)y=Math.max(y,b.y+b.h+4);
+  return y
+}
+api.come=()=>{
+  // of a few ways past, take the one over the lowest ground
+  const c=cam.position,look=D.on?D.yaw+PI:0;
+  let best=1e9;
+  for(let i=0;i<8;i++){
+    const a=look+(i<4?1:-1)*(PI/2+(i%4-1.5)*.35),s=Math.sin(a),k=Math.cos(a);
+    let top=0;
+    for(let d=-FAR;d<=FAR;d+=20)top=Math.max(top,H(c.x+s*d,c.z+k*d));
+    if(top<best-2){best=top;yaw=a}
+  }
+  // pass on the side the player is looking
+  side=Math.sin(look)*Math.cos(yaw)-Math.cos(look)*Math.sin(yaw)>0?1:-1;
+  off=14+R()*9;
+  p.set(c.x-Math.sin(yaw)*FAR+side*Math.cos(yaw)*off,0,c.z-Math.cos(yaw)*FAR-side*Math.sin(yaw)*off);
+  p.y=Math.min(54,Math.max(clear(p.x,p.z),c.y+4));
+  turn=pitch=vy=0;
+  passed=false;
+  song=3;
+  on=true
+};
+const angleTo=(x,z)=>angle(Math.atan2(x-p.x,z-p.z)-yaw);
+function put(i,at,yw,pit,roll,s,ph,hard,bend){
+  e.set(pit,yw,roll);
+  o.compose(at,r.setFromEuler(e),size.setScalar(s));
+  im.setMatrixAt(i,o);
+  wv.setXYZ(i,ph%(4*PI),hard,bend)
+}
+api.step=(dt,t,labs)=>{
+  const under=D.on||!!ride,c=cam.position;
+  if(!under&&labs){
+    // the city view keeps its whale, circling once there is a lab
+    const a=t*.035;
+    p.set(Math.sin(a)*82,38+Math.sin(a*4)*4,Math.cos(a)*74);
+    phase+=dt*1.1;
+    put(0,p,a+PI/2,0,-.06,1.4,phase,.8,.1);
+    im.count=1;
+    im.visible=true;
+    on=false;
+    wv.needsUpdate=im.instanceMatrix.needsUpdate=true;
+    api.near=0;
+    return
+  }
+  if(!on){
+    im.visible=false;
+    api.near=0;
+    if(under&&(wait-=dt)<0)api.come();
+    if(!on)return
+  }
+  const d=p.distanceTo(c);
+  // steer to pass beside the player, then carry straight on
+  const fx=Math.sin(yaw),fz=Math.cos(yaw),ahead=(c.x-p.x)*fx+(c.z-p.z)*fz;
+  if(ahead<4)passed=true;
+  let want=0;
+  if(!passed)want=clamp(angleTo(c.x+side*fz*off,c.z-side*fx*off)*.5,-.09,.09);
+  turn=mix(turn,want,Math.min(1,dt*.5));
+  yaw+=turn*dt;
+  const effort=.5+.5*Math.sin(t*.23),pace=PACE*(.85+.3*effort);
+  p.x+=fx*pace*dt;
+  p.z+=fz*pace*dt;
+  // look ahead for rising ground, stay under the surface, and come down or up near the player's height
+  const safe=Math.max(clear(p.x,p.z),clear(p.x+fx*16,p.z+fz*16),clear(p.x+fx*32,p.z+fz*32)),high=Math.min(55,Math.max(safe,c.y+3+Math.sin(t*.09)*2.5));
+  vy=mix(vy,clamp((high-p.y)*.25,-1.3,1.6),Math.min(1,dt*.8));
+  p.y+=vy*dt;
+  pitch=mix(pitch,-Math.atan2(vy,pace),Math.min(1,dt));
+  phase+=dt*(.75+.5*effort);
+  small+=dt*(1.25+.7*effort);
+  api.near=ss(120,20,d);
+  // the calf keeps to the far side of her, a little above and behind
+  const sx=side*(5.2+Math.sin(t*.17)*.8),bz=-1.5+Math.sin(t*.11)*2;
+  q.set(p.x+fz*sx+fx*bz,p.y+1.4+Math.sin(t*.3)*.7,p.z-fx*sx+fz*bz);
+  if(calf.distanceTo(q)>30)calf.copy(q);
+  calf.lerp(q,Math.min(1,dt*1.5));
+  // singing: once on the way in, once close by, once on the way out
+  if(song==3&&d<150||song==2&&d<48||song==1&&passed&&d>70){
+    song--;
+    const a=Math.atan2(p.x-c.x,p.z-c.z)-(D.on?D.yaw+PI:0),muffled=D.in||D.dry?.6:1;
+    SOUND.whale(mix(.55,1.15,api.near)*muffled,clamp(-Math.sin(a),-1,1)*.8,api.near*muffled)
+  }
+  // too far to see: gone, and back in a few minutes
+  if(passed&&d>FAR+10){
+    on=false;
+    im.visible=false;
+    api.near=0;
+    wait=170+R()*200;
+    return
+  }
+  ball.center.copy(p);
+  ball.radius=14;
+  im.visible=viewF.intersectsSphere(ball);
+  // a diver can come right up to her, but not inside
+  if(D.on&&!D.dry&&!D.sub&&!D.in&&d<12)for(const[w,s]of[[p,1],[calf,.42]]){
+    const dx=D.p.x-w.x,dy=D.p.y-w.y,dz=D.p.z-w.z,along=dx*fx+dz*fz,over=dx*fz-dz*fx,g=.6;
+    const u=Math.hypot(over/(1.7*s+g),dy/(1.7*s+g),along/(7.4*s+g));
+    if(u<1&&u>.02){
+      const m=1/u-1;
+      D.p.x+=over*fz*m;
+      D.p.z-=over*fx*m;
+      D.p.y+=dy*m
+    }
+  }
+  if(!im.visible)return;
+  const bend=clamp(turn*5,-.5,.5);
+  put(0,p,yaw,pitch,-turn*2.2,1,phase,.55+.45*effort,-bend);
+  put(1,calf,yaw+Math.sin(t*.4)*.07,pitch-Math.cos(t*.3)*.06,Math.sin(t*.35)*.14,.42,small,.7+.3*effort,-bend);
+  im.count=2;
+  wv.needsUpdate=im.instanceMatrix.needsUpdate=true
+};
+return api})();
