@@ -8,7 +8,8 @@
 const VOICE=(()=>{
 const QUIET=50; // seconds between small talk
 const WHEN={
-  airlast:[3,40],leak:[3,60],seam:[3,60],patched:[2,60],air:[3,60],blackout:[3,5],nopower:[3,150],
+  airlast:[3,40],leak:[3,60],seam:[3,60],patched:[2,60],mended:[2,60],battery:[3,200],
+  fusewarn:[3,60],fuse:[3,60],clogwarn:[3,60],clog:[3,60],currentwarn:[3,60],current:[3,60],air:[3,60],blackout:[3,5],nopower:[3,150],
   thirsty:[2,240],hungry:[2,240],thin:[2,600],nofood:[2,600],power:[2,60],
   first:[2,5],start:[2,60],colonists:[2,60],alive:[2,60],
   join:[2,60],train:[1,1200],station:[2,300],dock:[2,300],
@@ -137,7 +138,7 @@ function step(dt){
     if(n.air<10&&o.air>=10)say('airlast');
     else if(n.air<=30&&o.air>30)say('air')
   }
-  if(n.dark&&!o.dark&&o.lit&&n.rooms==o.rooms)say('nopower');
+  if(n.dark&&!o.dark&&o.lit&&n.rooms==o.rooms&&!TROUBLE.busy())say('nopower');
   if(!n.dark&&o.dark&&told.nopower!=null)say('power');
   if(n.water>o.water)say('thirsty');
   if(n.food>o.food)say('hungry');

@@ -187,20 +187,23 @@ function show(t){
 const floorOf=q=>q.m.y0+q.m.l*LV;
 
 /* ---- where one starts ---- */
-function find(near){
+function find(near,wall=/^(solid|win)$/){
   const L=[];
   for(const m of base.m){
     if(m.todo||!/^room[SML]$/.test(m.t))continue;
     for(const[i,k]of cellsOf(m))for(let d=0;d<4;d++){
-      if(!/^(solid|win)$/.test(edge(m,i,k,d)))continue;
-      const x=i*CE+DX[d]*2.15,z=k*CE+DZ[d]*2.15,sx=i*CE+DX[d]*1.35,sz=k*CE+DZ[d]*1.35,y=m.y0+m.l*LV;
+      if(!wall.test(edge(m,i,k,d)))continue;
+      const q=spotOn(m,i,k,d),{x,z,sx,sz}=q,y=m.y0+m.l*LV;
       if(Math.hypot(x-near.x,z-near.z)>70||!canStand(sx,sz,y))continue;
-      if(base.it.some(q=>ITEMS[q.t].wall&&Math.hypot(q.x-x,q.z-z)<1.3&&Math.abs(q.y-y)<3))continue;
-      L.push({m,i,k,d,x,z,sx,sz})
+      if(base.it.some(o=>ITEMS[o.t].wall&&Math.hypot(o.x-x,o.z-z)<1.3&&Math.abs(o.y-y)<3))continue;
+      L.push(q)
     }
   }
   return L.length?L[R()*L.length|0]:null
 }
+// one wall as a place for trouble: the wall itself, and where you stand for it
+const spotOn=(m,i,k,d)=>({m,i,k,d,x:i*CE+DX[d]*2.15,z:k*CE+DZ[d]*2.15,sx:i*CE+DX[d]*1.35,sz:k*CE+DZ[d]*1.35});
+const rest=()=>{next=TUNE.every[0]+R()*(TUNE.every[1]-TUNE.every[0])};
 const roomName=()=>PIECES[leak.m.t].n.toLowerCase();
 function start(now){
   const q=find(D.p);
@@ -224,7 +227,7 @@ function burst(){
 function mended(who){
   const was=leak.state;
   leak=null;
-  next=TUNE.every[0]+R()*(TUNE.every[1]-TUNE.every[0]);
+  rest();
   SOUND.play('stored');
   if(was=='warn')say(who?who+' tightened the seam in time':'Tight again. Not a drop came in');
   else{VOICE.say('patched');say((who?who+' patched the leak':'Patched')+'. The pumps are clearing the water')}
@@ -336,9 +339,9 @@ function step(dt){
     doors()
   }
   if(leak&&(!base.m.includes(leak.m)||!/^(solid|win|pano)$/.test(edge(leak.m,leak.i,leak.k,leak.d)))){leak=null;next=TUNE.every[0]} // that wall is gone
-  if(!leak&&!G.dev&&D.on&&!menuUp&&base.m.length>=TUNE.rooms&&(next-=dt)<0&&!W.size){
+  if(!leak&&!G.dev&&D.on&&!menuUp&&!TROUBLE.busy()&&base.m.length>=TUNE.rooms&&(next-=dt)<0&&!W.size){
     // only when you are close enough to do something about it
-    if(D.in||D.sub||!base.m.some(m=>Math.hypot(m.i*CE-D.p.x,m.k*CE-D.p.z)<45)||!start())next=30
+    if(D.in||D.sub||!base.m.some(m=>Math.hypot(m.i*CE-D.p.x,m.k*CE-D.p.z)<45)||!TROUBLE.turn(start))next=30
   }
   if(leak){
     leak.t+=dt;
@@ -372,12 +375,14 @@ const wade=()=>{
   return c?1-.45*depth(c.m)/TUNE.max:1
 };
 /* the goal line: what, and which way */
+function way(x,z){
+  const dx=x-D.p.x,dz=z-D.p.z,n=Math.hypot(dx,dz),s=Math.sin(D.yaw),c=Math.cos(D.yaw),f=-dx*s-dz*c,r=dx*c-dz*s;
+  return n<4?'':`, ${Math.round(n)} m ${Math.abs(r)>Math.abs(f)?r>0?'to your right':'to your left':f>0?'ahead':'behind you'}`
+}
 function goal(){
   if(!leak)return null;
-  const dx=leak.x-D.p.x,dz=leak.z-D.p.z,n=Math.hypot(dx,dz),s=Math.sin(D.yaw),c=Math.cos(D.yaw),f=-dx*s-dz*c,r=dx*c-dz*s,
-    way=n<4?'':`, ${Math.round(n)} m ${Math.abs(r)>Math.abs(f)?r>0?'to your right':'to your left':f>0?'ahead':'behind you'}`;
-  return leak.state=='warn'?[`Tighten the creaking seam in the ${roomName()}${way}`,Math.max(0,100-leak.t/TUNE.warn*100)]
-    :[`Patch the leak in the ${roomName()}${way}`,100-depth(leak.m)/TUNE.max*100]
+  return leak.state=='warn'?[`Tighten the creaking seam in the ${roomName()}${way(leak.x,leak.z)}`,Math.max(0,100-leak.t/TUNE.warn*100)]
+    :[`Patch the leak in the ${roomName()}${way(leak.x,leak.z)}`,100-depth(leak.m)/TUNE.max*100]
 }
 
 /* ---- saves ---- */
@@ -402,8 +407,8 @@ function load(s){
   for(const[i,v]of q.w||[])if(base.m[i])W.set(base.m[i],{v,g:null,j:''});
   if(q.l&&base.m[q.l[0]]){
     const[a,i,k,d,on,t]=q.l,m=base.m[a];
-    leak={m,i,k,d,x:i*CE+DX[d]*2.15,z:k*CE+DZ[d]*2.15,sx:i*CE+DX[d]*1.35,sz:k*CE+DZ[d]*1.35,state:on?'leak':'warn',t,fix:null}
+    leak={...spotOn(m,i,k,d),state:on?'leak':'warn',t,fix:null}
   }
 }
-return{TUNE,step,start,aim,wet,wade,goal,itemText,dump,load,depth,mats:[mWater,mDim],get leak(){return leak},get water(){return W}}
+return{TUNE,step,start,find,rest,way,spot:spotOn,aim,wet,wade,goal,itemText,dump,load,depth,mats:[mWater,mDim],get leak(){return leak},get water(){return W}}
 })();
