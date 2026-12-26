@@ -1,4 +1,4 @@
-/* ---------- Bare hands: what you see while the hand scooter is put away ----------
+/* ---------- Bare hands: what you see while the dive scooter is put away ----------
    One hand carries the multitool, the other swims. The scooter is a blueprint ('scooter' in js/loot.js), found at
    Outpost 7. The sandbox, dev mode and saves from before Dec 25 2026 have it from the start. */
 const hasScooter=()=>!G.story||G.dev||LOOT.made.has('scooter');
