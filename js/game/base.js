@@ -535,7 +535,7 @@ function walk(dt){
   torch.intensity=0;
   const c=cellAt(p.x,p.y-.6,p.z);
   if(c){
-    lampR.position.lerp(RAMP(c.m.t)?va.set(p.x,p.y+.6,p.z):va.set(c.i*CE,c.m.y0+c.l*LV+2.55,c.k*CE),Math.min(1,dt*5));
+    lampR.position.lerp(RAMP(c.m.t)?va.set(p.x,p.y+.6,p.z):va.set(c.i*CE,c.m.y0+c.l*LV+2.1,c.k*CE),Math.min(1,dt*5));
     lampR.intensity=mix(lampR.intensity,mix(11,12,day)*(POWER.on(c.m)?1:.06)*(HALL(c.m.t)?.5:1),Math.min(1,dt*4))
   }
   $('sDep').textContent=Math.max(1,Math.round(62-p.y))+' m';
@@ -1041,7 +1041,7 @@ function aimItem(b,I,q){
     };
     if(!c){
       if(top&&!pts(me).every(([X,Z])=>roofAt(X,Z,y)))return'Needs flat roof all the way round';
-      if(!top&&b.steep&&y!=null&&!fm.get(Math.round(x/CE)+','+Math.round(z/CE)))return'Too steep here';
+      if(!top&&b.steep&&y!=null&&!fm.get(Math.round(x/CE)+','+Math.round(z/CE)))return'Too steep here. Put a foundation under it';
       if(pts(me).some(([X,Z])=>baseSolid(X,y+.4,Z)))return'Something is in the way';
       for(const o of city.b)if(Math.hypot(o.x-x,o.z-z)<TYPES[o.t].r+Math.max(hx,hz))return'Too close to the '+TYPES[o.t].name.toLowerCase()
     }
@@ -1183,7 +1183,7 @@ function baseStep(dt,t){
   for(const m of[...base.m,...base.f]){const d=p.distanceTo(m.g.position);m.g.traverse(o=>{if(o.userData.fine)o.visible=d<(coarse?20:48)*less})}
   if(!D.dry||!D.on)OUTSIDE.lend(dt);
   // the ceiling lamps: brighter as it gets dark outside
-  U.uRoom.value=mix(U.uRoom.value,D.dry&&D.on?mix(.42,.16,day):0,Math.min(1,dt*6));
+  U.uRoom.value=mix(U.uRoom.value,D.dry&&D.on?mix(.42,.26,day):0,Math.min(1,dt*6));
   if(U.uRoom.value<.002)U.uRoom.value=0;
   // lamplight you see through the windows from outside: a warm glow at night
   U.uHome.value=mix(U.uHome.value,D.in||D.sub?0:D.dry&&D.on?.1:mix(1,.16,day),Math.min(1,dt*6))

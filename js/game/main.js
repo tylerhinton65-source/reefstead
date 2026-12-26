@@ -18,6 +18,21 @@ const dump=()=>({
   ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),res:{...G.res},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello}:{})
 });
 function save(){if(!menuUp)SAVES.write()}
+/* Older saves were made when hills stood round the home reef. Rooms keep their height and get longer legs, buildings find the ground
+   by themselves, and this brings down what stood on the sand. */
+function settleItems(){
+  const top=(q,h)=>{
+    const I=ITEMS[q.t],C=Math.abs(Math.cos(q.r)),S=Math.abs(Math.sin(q.r)),w=(C*I.w+S*I.d)/2,d=(S*I.w+C*I.d)/2;
+    let a=-1e9;
+    for(const u of[-1,0,1])for(const v of[-1,0,1])a=Math.max(a,h(q.x+u*w,q.z+v*d));
+    return a
+  };
+  for(const q of base.it){
+    if(q.out!=1||q.link||fm.get(Math.round(q.x/CE)+','+Math.round(q.z/CE)))continue; // what is on a foundation stays there
+    q.y+=top(q,H)-top(q,groundBefore);
+    q.g.position.y=q.y
+  }
+}
 function load(s){
   G.story=!!s.story;
   G.out=0;
@@ -44,6 +59,7 @@ function load(s){
   ores.L.forEach(o=>o.hp=3);
   while(city.b.length)dropB(city.b[0]);
   loadBase(s.base);
+  if(!(s.wl&&s.wl.low))settleItems();
   PLACES.load(s.pl||{seen:[],got:[]});
   WILDS.load(s.wl);
   LOOT.load(s.lt||s.p&&{got:[]});
@@ -418,6 +434,8 @@ function step(dt){
     m.material.color.copy(WILDS.ray);
     m.rotation.y=Math.atan2(cam.position.x-m.position.x,cam.position.z-m.position.z);
     m.rotation.z=.16;
+    // indoors the near ones would shine through the walls
+    m.visible=!D.dry||Math.hypot(cam.position.x-q.x,cam.position.z-q.z)>24;
     m.material.opacity=(.075+.055*Math.sin(t*.35+m.userData.o))*day*ss(85,55,Math.max(Math.abs(cam.position.x-q.x),Math.abs(cam.position.z-q.z)))
   });
   if(D.on&&!ride){

@@ -51,6 +51,8 @@ const SAND=[
   ['lampp',-22,36,0],['lampp',-26,38,0],['lampp',-34,38,0],['lampp',-38,36,0],
   ['gpot',-20,35,0],['gpot',-40,35,0],['gbed',-14,28,1.2],['gbed',-46,28,-1.2],['gbed',-46,12,1.2],
   ['flood',-30,37,0],['flood',-12,-6,-1.2],['flood',-48,4,1.2],
+  // air for each town, and water
+  ['oxygen',-46,2,1.5],['oxygen',-46,34,1.5],['oxygen',18,55,1.5],['oxygen',-2,-38,0],['filter',-50,34,1.5],['filter',-49,2,1.5],
   ['billt',14,6,.6],['bill',-26,64,-.8],['tvt',-50,-28,0]
 ];
 let busy=false;
@@ -93,10 +95,11 @@ function build(){
   for(const m of base.m.filter(m=>!m.of&&!m.main)){
     const f=FILL[m.i+','+m.k];
     if(m.t=='grand')SKY.fill(m);else if(f&&SKYP(m.t))SKY.fill(m,f[m.l]);
-    if(DOME(m.t))farm(m)
+    if(DOME(m.t))SUPPORT.furnish(m)
   }
   // every floor brings its own power, so the city shines without a forest of turbines in the picture
   for(const q of[...base.m,...base.it])q.old=POWER.uses(q.t);
+  for(const m of base.m)m.o2=1;
   for(const[x,z]of TURBINES)if(!blockedAt(x,z))addB('turbine',x,z,0,0,false);
   for(const q of SAND)put(...q);
   MONO.link();
@@ -106,15 +109,6 @@ function build(){
   for(const[a,b]of[[0,1],[0,2],[1,2]])if(S[a]&&S[b])addL(S[a],S[b])
 }
 const blockedAt=(x,z)=>base.m.some(m=>squares(m).some(([i,k])=>Math.hypot(i*CE-x,k*CE-z)<7));
-function farm(m){
-  const[w,d]=dims(m.t,m.r),x0=(m.i+(w-1)/2)*CE,z0=(m.k+(d-1)/2)*CE,R=w>2?4.2:2.6,C=['tomato','lettuce','berry','pepper'];
-  let n=0;
-  for(let x=-R;x<=R;x+=2.6)for(let z=-R;z<=R;z+=1.7){
-    if(Math.hypot(x,z)>R+.4||Math.abs(x)<.9&&Math.hypot(x,z)>R-1||Math.abs(z)<.9)continue;
-    const crop=C[n++%4];
-    addItem({t:'bedgrow',x:x0+x,z:z0+z,y:m.y0,r:0,out:0,crop,age:CROPS[crop].time*.8})
-  }
-}
 /* where you start: swimming in front of the city, looking at the dome */
 const EYE_AT=[-72,26,80],LOOK=[-24,12,6];
 function view(){
