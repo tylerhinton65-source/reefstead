@@ -125,6 +125,9 @@ function sheet(m){
         add(rect(-1.5,1.5,-1.5,1.5),x,z);
         for(let d=0;d<4;d++)if(way(d))add(rect(-1.1,1.1,1.5,2.5),x,z,d*PI/2)
       }
+    }else if(SKYP(m.t)){
+      const[X,Z]=SKY.mid(m);
+      if(!g.children.length)add(SKY.water(m),X,Z,m.r%2*PI/2)
     }else{
       const e=d=>edge(m,i,k,d)=='open'?2.5:2.2;
       add(rect(-e(3),e(1),-e(2),e(0)),x,z);

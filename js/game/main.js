@@ -530,6 +530,7 @@ window.FATHOM={
   QUAY,
   TRAIN,
   SUPPORT,
+  SKY,
   city,
   V,
   TYPES,
