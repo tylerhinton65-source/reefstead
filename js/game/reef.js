@@ -205,10 +205,67 @@ const eels=(()=>{const G=CREATURES.eel(!coarse).geo(),L=[];for(let c=0,g=0;c<(co
   O.scale.setScalar(1);
   scene.add(all);
   return all})();
-const crabs=(()=>{const n=coarse?5:8,im=new T.InstancedMesh(CREATURES.crab().geo(),mBeast,n);im.frustumCulled=false;scene.add(im);im.userData.L=Array.from({length:n},()=>({x:(rnd()-.5)*40,z:(rnd()-.5)*40,r:rnd()*6,g:0,w:rnd()*4,v:0}));return im})();
-function scuttle(dt,t){crabs.visible=D.on&&!D.dry||!!ride;if(!crabs.visible)return;const B=42,c=cam.position;let seen=0;crabs.userData.L.forEach((q,i)=>{if(i>=crabs.userData.L.length*LIFE[level])return;q.x=c.x+(((q.x-c.x+B/2)%B)+B)%B-B/2;q.z=c.z+(((q.z-c.z+B/2)%B)+B)%B-B/2;const dx=q.x-c.x,dz=q.z-c.z,d=Math.hypot(dx,dz);if(d<3.2){q.g=2.6;q.r=Math.atan2(dx,dz)-PI/2}else if((q.w-=dt)<0){q.w=1+R()*5;q.g=R()<.55?(R()<.5?-1:1)*.7:0;q.r+=(R()-.5)*1.4}q.v=mix(q.v,q.g,Math.min(1,dt*6));if(d>3.4&&Math.abs(q.g)>1)q.g=0;const X=q.x+Math.cos(q.r)*q.v*dt,Z=q.z-Math.sin(q.r)*q.v*dt,y=H(X,Z);if(!solidAt(X,y+.5,Z)&&!(feetL.length&&baseSolid(X,y+.6,Z))){q.x=X;q.z=Z}O.position.set(q.x,H(q.x,q.z)+.01+Math.abs(Math.sin(t*17+i))*.02*Math.min(1,Math.abs(q.v)),q.z);O.rotation.set(0,q.r,Math.sin(t*17+i)*.06*Math.min(1,Math.abs(q.v)));O.scale.setScalar((.85+(i%5)*.12)*ss(20,17,d));O.updateMatrix();ball.center.copy(O.position);ball.radius=2;
-  // only the crabs near enough and in view are drawn: each one is a detailed model
-  if(d<20&&viewF.intersectsSphere(ball))crabs.setMatrixAt(seen++,O.matrix)});crabs.count=seen;O.scale.setScalar(1);crabs.instanceMatrix.needsUpdate=true}
+const crabs=(()=>{
+  const n=coarse?5:8,im=new T.InstancedMesh(CREATURES.crab(!coarse),mCrab,n);
+  im.frustumCulled=false;
+  im.userData.cw=new T.InstancedBufferAttribute(new Float32Array(n*3),3);
+  im.userData.cw.setUsage(T.DynamicDrawUsage);
+  im.geometry.setAttribute('cw',im.userData.cw);
+  im.userData.L=Array.from({length:n},()=>({x:(rnd()-.5)*40,z:(rnd()-.5)*40,r:rnd()*6,g:0,w:rnd()*4,v:0,s:0,up:0}));
+  scene.add(im);
+  return im
+})();
+// Crabs walk sideways. Come close and one turns to face you with its claws up; closer still and it runs.
+function scuttle(dt,t){
+  crabs.visible=D.on&&!D.dry||!!ride;
+  if(!crabs.visible)return;
+  const B=42,c=cam.position,{L,cw}=crabs.userData;
+  let seen=0;
+  O.rotation.order='YXZ';
+  L.forEach((q,i)=>{
+    if(i>=L.length*LIFE[level])return;
+    q.x=c.x+(((q.x-c.x+B/2)%B)+B)%B-B/2;
+    q.z=c.z+(((q.z-c.z+B/2)%B)+B)%B-B/2;
+    const dx=q.x-c.x,dz=q.z-c.z,d=Math.hypot(dx,dz,(H(q.x,q.z)-c.y)*.6),flee=d<2.3,wary=!flee&&d<5.5&&q.g<2;
+    if(flee){
+      q.g=2.6;
+      q.to=Math.atan2(dx,dz)-PI/2;
+      q.w=1
+    }else if(wary){
+      q.g=0;
+      q.to=Math.atan2(-dx,-dz)
+    }else if((q.w-=dt)<0){
+      q.w=1+R()*5;
+      q.g=R()<.55?(R()<.5?-1:1)*.5:0;
+      q.to=q.r+(R()-.5)*1.4
+    }
+    if(q.to!=null)q.r+=angle(q.to-q.r)*Math.min(1,dt*(flee?12:3.5));
+    q.v=mix(q.v,q.g,Math.min(1,dt*6));
+    q.up=mix(q.up,wary?1:0,Math.min(1,dt*5));
+    const X=q.x+Math.cos(q.r)*q.v*dt,Z=q.z-Math.sin(q.r)*q.v*dt,y=H(X,Z);
+    if(!solidAt(X,y+.5,Z)&&!(feetL.length&&baseSolid(X,y+.6,Z))){q.x=X;q.z=Z}
+    const far=Math.hypot(q.x-c.x,q.z-c.z);
+    ball.center.set(q.x,y,q.z);
+    ball.radius=2;
+    // only the crabs near enough and in view are drawn: each one is a detailed model
+    if(far>=20||!viewF.intersectsSphere(ball))return;
+    // the legs keep pace with the ground, and the body lies along the slope
+    const s=(1.05+(i%5)*.14)*ss(20,17,far),e=.25,cs=Math.cos(q.r),sn=Math.sin(q.r),turning=wary?Math.min(1,Math.abs(angle(q.to-q.r))*2):0;
+    q.s=(q.s+clamp(q.v/(.036*s+.001),-32,32)*dt+turning*9*dt)%(2*PI);
+    const h0=H(q.x,q.z),roll=Math.atan2(H(q.x+cs*e,q.z-sn*e)-H(q.x-cs*e,q.z+sn*e),2*e),pitch=-Math.atan2(H(q.x+sn*e,q.z+cs*e)-H(q.x-sn*e,q.z-cs*e),2*e);
+    O.position.set(q.x,h0+.005,q.z);
+    O.rotation.set(clamp(pitch,-.8,.8)-q.up*.12,q.r,clamp(roll,-.8,.8));
+    O.scale.setScalar(s);
+    O.updateMatrix();
+    cw.setXYZ(seen,q.s,Math.min(1,Math.abs(q.v)*2.2+turning*.6),q.up);
+    crabs.setMatrixAt(seen++,O.matrix)
+  });
+  crabs.count=seen;
+  O.scale.setScalar(1);
+  O.rotation.order='XYZ';
+  crabs.instanceMatrix.needsUpdate=true;
+  cw.needsUpdate=true
+}
 const liner=vehicle('liner');scene.add(liner);
 /* ---------- People in the water, drones, rovers ---------- */
 const ND=54,crew=(()=>{const g=VK.diver.a,b=VK.diver.b,im=new T.InstancedMesh(g,mHull,ND);im.frustumCulled=false;scene.add(im);im.userData.L=Array.from({length:ND},()=>({b:null,a:R()*6,r:0,y:0,s:.12+R()*.16,d:R()<.5?-1:1,o:R()*9}));return im})();

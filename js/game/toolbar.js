@@ -197,7 +197,7 @@ function step(dt){
     ray3.lookAt(spot);
     ray3.scale.set(1.6,1.6,va.distanceTo(spot))
   }
-  if(held=='build'&&!bp&&!hold&&!D.in&&!D.card&&!D.menu&&locked()&&!$('aimT').textContent)$('aimT').textContent='Click to pick what to build'
+  if(on()&&held=='build'&&!bp&&!hold&&!D.in&&!D.card&&!D.menu&&locked()&&!$('aimT').textContent)$('aimT').textContent='Click to pick what to build'
 }
 
 /* ---- the crate in the pod ---- */
