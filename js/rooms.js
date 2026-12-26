@@ -32,7 +32,21 @@ function wall(k,type,W=CELL,Z=0,seed=0){const w=W-.02,zi=2.2+Z,zo=2.36+Z;
   if(type=='pano'){const ww=w-.7,o={w:ww,h:2.62,r:.3,y:1.5};both(o);k.bx(w,.1,.07,0,3.18,zo+.16,TEA,1);k.bx(w,.24,.1,0,-.16,zo+.16,PET);ring(k,0,1.5,zi-.04,ww-.02,2.6,.3,.09,.1,PET);ring(k,0,1.5,zo+.1,ww-.02,2.6,.3,.13,.12,STL);bolts(k,22,ww+.12,2.72,0,1.5,zo+.22);k.gl(ext(rr(new T.Shape,0,0,ww+.04,2.66,.3),.012,6),k.m(0,1.5,zi+.14));for(const s of[-1,1])k.bx(.05,2.6,.07,s*ww/6,1.5,zi+.14,HUL,0,0,0,0,0);k.pipe([[-ww/2+.2,1.02,zi-.1],[ww/2-.2,1.02,zi-.1]],.026,GRY);k.fine(()=>{for(let i=0;i<5;i++)k.st([-ww/2+.35+i*(ww-.7)/4,.18,zi-.09],[-ww/2+.35+i*(ww-.7)/4,1.02,zi-.1],.014,GRY,6)});return}
   both(null);trim();
   if(type=='hatch')hatch(k,zi,zo);
-  else k.fine(()=>{const q=(seed*7|0)%3;if(q==0){k.rb(1.5,.9,.1,.06,-.6,1.75,zi-.05,STL,0,0,15);for(let i=0;i<6;i++)k.bx(1.2,.03,.02,-.6,1.5+i*.1,zi-.11,DRK);k.pipe([[.5,3,zi-.07],[.5,1.4,zi-.07],[1.2,1.2,zi-.07],[1.2,0,zi-.07]],.05,COR)}else if(q==1){for(let i=0;i<3;i++){pill(k,.62,.62,.12,.05,-.9+i*.85,1.7,zi-.05,[NAV,'#0d3a44',NAV][i],0);k.bx(.4,.03,.01,-.9+i*.85,1.8,zi-.055,i==1?COR:TEA,1);k.bx(.26,.03,.01,-.96+i*.85,1.7,zi-.055,TEA,1)}}else{k.pipe([[-1.7,2.6,zi-.08],[1.7,2.6,zi-.08]],.07,GRY);k.pipe([[-1.7,2.42,zi-.07],[.6,2.42,zi-.07],[.9,2.1,zi-.07],[.9,1.5,zi-.07]],.035,COR);k.to(.11,.02,.9,1.45,zi-.11,RED,0,0,0,TAU,20)}});
+  // fittings stay above and below the band where pictures and cupboards hang (0.9 to 2.4)
+  else k.fine(()=>{
+    const q=(seed*7|0)%3;
+    if(q==0){
+      k.rb(1.5,.3,.08,.04,-.6,2.62,zi-.04,STL,0,0,15);
+      for(let i=0;i<4;i++)k.bx(1.3,.025,.02,-.6,2.53+i*.06,zi-.085,DRK);
+      k.pipe([[.4,2.62,zi-.07],[1.5,2.62,zi-.07],[1.86,2.45,zi-.07],[1.86,.3,zi-.07],[1.86,0,zi-.07]],.04,COR)
+    }else if(q==1){
+      for(let i=0;i<3;i++){pill(k,.42,.3,.08,.04,-.6+i*.6,2.6,zi-.04,[NAV,'#0d3a44',NAV][i],0);k.bx(.26,.022,.01,-.6+i*.6,2.64,zi-.045,i==1?COR:TEA,1);k.bx(.16,.022,.01,-.65+i*.6,2.57,zi-.045,TEA,1)}
+    }else{
+      k.pipe([[-1.7,2.68,zi-.08],[1.7,2.68,zi-.08]],.06,GRY);
+      k.pipe([[-1.7,2.53,zi-.06],[1.5,2.53,zi-.06],[1.86,2.36,zi-.06],[1.86,.75,zi-.06]],.03,COR);
+      k.to(.09,.017,1.86,.7,zi-.1,RED,0,0,0,TAU,20)
+    }
+  });
 }
 /* small plants for sills and pots */
 function leaf(k,x,y,z,len,w,ry,up,droop,c,seg=5){const p=[],u=[],n=seg;const at=(t,s)=>{const r=len*t,wd=w*S(PI*Math.min(1,t*.92+.08))*(1-t*.15),yy=y+r*S(up)-droop*t*t*len+Math.abs(s)*wd*.3,h=r*C(up);return[x+S(ry)*h+C(ry)*s*wd,yy,z+C(ry)*h-S(ry)*s*wd]};for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n;for(const[s0,s1]of[[-1,0],[0,1]]){const q=[[a,s0],[a,s1],[b,s1],[a,s0],[b,s1],[b,s0]];for(const[t,s]of q){p.push(...at(t,s));u.push(s*.5+.5,t)}}}
