@@ -97,7 +97,7 @@ function enterSub(e,walkIn){
   if(lastPtr!='touch')lock();
   if(!G.toldS||G.toldS<e.i+1){
     G.toldS=e.i+1;
-    say(walkIn?'Walk to the glass nose and take the helm.':coarse?'Left thumb drives, right thumb looks, and the nose follows where you look.':'W and S to drive, the nose follows your mouse. Space and C for up and down. V looks from outside, F for lights, E gets out.')
+    say(walkIn?'Walk to the glass nose and take the helm.':coarse?'Left thumb drives, right thumb looks, and the nose follows where you look.':'W and S to drive, the nose follows your mouse. Space and C for up and down.')
   }
 }
 const foot={x:0,z:0,bob:0};function subFoot(x,z,yaw){D.sm='walk';foot.x=x;foot.z=z;D.yaw=D.sub.s.yaw+yaw-PI;D.pit=-.04}
@@ -134,7 +134,7 @@ function subLabel(){
   const e=D.sub;
   if(e){
     if(D.sm=='walk'){const n=e.d.walk.near(foot.x,foot.z);return n=='helm'?'Take the helm':n=='pool'?'Swim out':n=='bunk'&&G.story?'Sleep':''}
-    return D.sm=='out'?'':e.d.walk?'Stand up':'Swim out'
+    return e.d.walk?'Stand up':'Swim out'
   }
   if(D.in||D.dry||hold||bp||sel)return'';
   if(LOOT.label())return LOOT.label();
