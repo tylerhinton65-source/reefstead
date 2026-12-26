@@ -468,7 +468,8 @@ function goal(cost){
   if(!city.b.some(b=>isGen(b.t))&&!base.m.some(m=>m.old))return cost('turbine');
   if(grids.some(g=>g.rooms&&!g.on))return['A base has no power. Add a turbine, solar raft or battery nearby.',50];
   if(!base.it.some(q=>ITEMS[q.t].grow))return cost('farmdome');
-  if(!has('dock'))return cost('quay');
+  if(!has('dock')&&!TECH.no('quay'))return cost('quay');
+  if(TECH.no('stop'))return['Explore, or build whatever you like',100];
   if(!has('station'))return cost('stop');
   if(has('station')<2)return['Build a second Monorail station somewhere far off',50];
   if(!city.l.length)return['Go up to a station platform and connect a track',75];
