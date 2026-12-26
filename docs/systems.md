@@ -154,8 +154,17 @@ For players who don't want to decorate every corner. "Fill this room" is a butto
 - If materials run out, the rest is left out and the card says how many.
 - `FURNISH.plan(m,style,seed)` only makes the list. The same seed gives the same room.
 
+
 ### Name signs (`js/game/signs.js`, `SIGNS`)
 A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens a card to write on as soon as it is placed (up to 20 letters, with a first idea taken from the furniture in the room). E writes on it again. The words are `name` on the piece, the optional tenth value of a piece in a save, and moving a sign keeps them. While you type, the text box keeps every key from the game.
+
+## Things for the outside (`js/yard.js` shapes, `js/ads.js` ads, `js/game/outside.js` lights and screens)
+- Path light, sea lamp, floodlight, garden bed, round planter, radar dish, billboard, screen tower and TV tower, in the Outside tab. The marks each one can have are listed at the top of `yard.js`.
+- **Where:** the sea floor, a foundation, or the flat roof of a room (`roofAt`, saved as `out` 2). What stands on a roof moves, rises and is taken apart with its room, shares its power, and stops a room being put on top.
+- **Lamps are not real lights.** Their bright patches and beams are one mesh for the whole base, drawn at night only. The one real light that lights rooms while you are inside is lent to the lamp nearest you outside (`OUTSIDE.lend`), so the number of lights never changes.
+- **Screens** share one picture, drawn once, and one effect that moves the ads. Add an ad as a line in `ADS.L`. Made-up brands only.
+- Click a lamp with the builder to change its color, a billboard to change its ad. The choice is saved as the item's age.
+- Lamps and garden beds need no power (`free`). The rest use 1 or 2 kW and stop or go dark without it. A piece marked `gap` can be swum under or around higher up.
 
 ## Fitting pieces together, moving and taking apart (`js/game/fix.js`, aiming in `js/game/base.js`)
 - **One height:** `LEVEL.plan` finds a height that suits a new piece and everything it touches. If the sea floor is too high for it, or it joins two bases at different heights, the bases move (up to 5) with everything and everyone in them. A new piece within 8 squares of a base starts at that base's height when it can.
