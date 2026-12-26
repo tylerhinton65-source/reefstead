@@ -34,7 +34,7 @@ const canPay=c=>!G.story||G.dev||RK.every(k=>G.res[k]>=c[k]),costT=c=>RK.map(k=>
 const nearDock=()=>D.on&&!D.in&&!D.dry&&!D.sub&&city.b.find(b=>b.t=='dock'&&Math.hypot(b.x-D.p.x,b.z-D.p.z)<TYPES.dock.r+7);
 function launch(i,b){
   const o=fleet.find(e=>e.i==i),d=SUBS[i].d,t={i,d};
-  let at=null;
+  let at=b.m?QUAY.park(d,b,(x,y,z,a)=>subHit(o||t,x,y,z,a)):null;
   for(let r=TYPES.dock.r+d.body.l+2;r<70&&!at;r+=3)for(let j=0;j<12&&!at;j++){
     const a=b.r+j*2.4,x=b.x+Math.sin(a)*r,z=b.z+Math.cos(a)*r,y=H(x,z)+d.near+2.2;
     if(62-y<d.handling.limit-3&&Math.hypot(x,z)<WILDS.EDGE-20&&!subHit(o||t,x,y,z,a+PI/2))at=[x,y,z,a+PI/2]
@@ -134,8 +134,9 @@ function nearSub(){
 function subLabel(){
   const e=D.sub;
   if(e){
-    if(D.sm=='walk'){const n=e.d.walk.near(foot.x,foot.z);return n=='helm'?'Take the helm':n=='pool'?'Swim out':n=='bunk'&&G.story?'Sleep':''}
-    return e.d.walk?'Stand up':'Swim out'
+    const ashore=QUAY.at(e);
+    if(D.sm=='walk'){const n=e.d.walk.near(foot.x,foot.z);return n=='helm'?'Take the helm':n=='pool'?ashore?'Go into the dock':'Swim out':n=='bunk'&&G.story?'Sleep':''}
+    return e.d.walk?'Stand up':ashore?'Go into the dock':'Swim out'
   }
   if(D.in||D.dry||hold||bp||sel)return'';
   if(LOOT.label())return LOOT.label();
@@ -152,7 +153,7 @@ function subAct(){
   if(a=='Sleep'){ABOARD.sleep();return true}
   if(a=='Climb in'){const n=nearSub();quick(()=>enterSub(n,!!n.d.walk));return true}
   quick(()=>{
-    if(a=='Stand up'){subFoot(...e.d.walk.spawn,PI);size();diveUI()}else if(a=='Take the helm'){D.sm='seat';D.yaw=e.s.yaw-PI;D.pit=0;size();diveUI()}else swimOut(e)
+    if(a=='Stand up'){subFoot(...e.d.walk.spawn,PI);size();diveUI()}else if(a=='Take the helm'){D.sm='seat';D.yaw=e.s.yaw-PI;D.pit=0;size();diveUI()}else if(QUAY.at(e))QUAY.ashore(e,QUAY.at(e));else swimOut(e)
   });
   return true
 }

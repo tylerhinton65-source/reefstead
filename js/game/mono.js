@@ -143,7 +143,7 @@ const lane=(m,i,k)=>{
   const[x,z]=mid(m),[a,l]=sideOf(m,i*CE-x,k*CE-z);
   return Math.abs(a)<CE*1.4&&Math.abs(l)<CE*3.4&&!(Math.abs(a)<1&&Math.abs(l)<CE*1.4)
 };
-const tall=t=>t=='farmdome'||RAMP(t)?8:t=='stop'?11:3.9;
+const tall=t=>DOME(t)?DOME(t).high:RAMP(t)||t=='quay'?8:t=='stop'?11:3.9;
 function clash(t,cells,l,y0,r,skip){
   if(t=='stop'){
     if(l)return'A station stands on the seafloor';
@@ -361,7 +361,7 @@ function stand(c,x,z){
 const solid=(x,y,z)=>{
   for(const y0 of y0s){
     const m=cm.get(key(Math.round(x/CE),Math.round(z/CE),Math.floor((y-y0+.3)/LV)));
-    if(m&&m.of&&near(m.y0,y0))return true
+    if(m&&m.of&&m.of.t=='stop'&&near(m.y0,y0))return true
   }
   return false
 };

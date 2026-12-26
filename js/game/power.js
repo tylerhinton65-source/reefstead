@@ -8,11 +8,12 @@ const POWER=(()=>{
 const RANGE=REACH,FAR=60, // how far anything passes power on, and how far a pylon does
   HOUR=420/24,STORE=70*HOUR; // one power is 1 kW. HOUR: seconds in an hour of the game's day (main.js, light). STORE: one battery, 70 kWh
 const kwh=v=>Math.round(v/HOUR);
-const USE={hall:1,turn:1,ramp:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,farmdome:2,fishfarm:2,dorm:3,bath:2,canteen:3,bar:3,gym:3,oxygen:2,kitchen:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2};
+const USE={hall:1,turn:1,ramp:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,farmdome:2,bigdome:4,fishfarm:2,dorm:3,bath:2,canteen:3,bar:3,gym:3,oxygen:2,kitchen:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2};
 const ABOUT={
   station:'Connect two stations and trains run between them. Tracks carry power too.',
   stop:'A hall you can walk into, with a lift to the platform. Join it to your rooms with corridors.',
   dock:'Build submarines here and park them.',
+  quay:'A room with a harbour in front, for building and parking submarines. Join it with a corridor.',
   turbine:'Turns in the current, day and night.',
   solar:'Floats in the sun. Makes nothing at night, so pair it with a battery.',
   mine:'Digs this deposit by itself, straight into your stores.'
@@ -407,7 +408,7 @@ function goal(cost){
   if(!has('turbine')&&!has('solar')&&!base.m.some(m=>m.old))return cost('turbine');
   if(grids.some(g=>g.rooms&&!g.on))return['A base has no power. Add a turbine, solar raft or battery nearby.',50];
   if(!base.it.some(q=>ITEMS[q.t].grow))return cost('farmdome');
-  if(!has('dock'))return cost('dock');
+  if(!has('dock'))return cost('quay');
   if(!has('station'))return cost('stop');
   if(has('station')<2)return['Build a second Monorail station somewhere far off',50];
   if(!city.l.length)return['Go up to a station platform and connect a track',75];
