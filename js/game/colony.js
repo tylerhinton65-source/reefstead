@@ -1,4 +1,4 @@
-/* ---------- Colonists: three people who move in once a room has power, and help where they are needed ----------
+/* ---------- Colonists: three people who move in once a base has power, oxygen and water, and help where they are needed ----------
    Survival only. By day each takes a task from JOBS and does it. What they get goes straight into your stores.
    At night they sleep, in a bed if there is a free one. They eat, drink and get air by themselves (care.js) and can't be hurt.
    A job is {id,n,t,room,find(c)}. n and t are its name and what it does, room() is how many people it has work for. find returns the best task for that person right now, or null:
@@ -7,7 +7,7 @@
    Another building can offer work with COLONY.JOBS.push({...}). Saved as `co`. */
 const COLONY=(()=>{
 const TUNE={
-  wait:12,      // seconds from the first room with power until they arrive
+  wait:12,      // seconds from when the base is ready until they arrive
   swim:3.3,     // metres a second
   walk:1.35,
   trip:10,      // pieces they dig by hand before heading home
@@ -585,6 +585,9 @@ const doing=c=>c.legs.some(g=>g.k!='walk')&&c.home?'Heading home':c.task?c.task.
 /* ---- arriving, and every frame ---- */
 const newOne=i=>({w:WHO[i],i,p:null,v:new T.Vector3,yaw:0,out:true,pose:'swim',legs:[],task:null,spot:null,n:0,t:0,rest:1+i*2,total:0,think:0,role:''});
 const lit=()=>POWER.grids.some(g=>g.rooms&&g.on);
+// a base with a way in, power, oxygen and water is ready for people
+const runs=(g,t)=>g.own.some(q=>q.t==t);
+const ready=()=>hatches().length>0&&POWER.grids.some(g=>g.rooms&&g.on&&runs(g,'filter')&&(G.easy||runs(g,'oxygen')));
 function arrive(){
   const h=hatches()[0];
   if(!h)return;
@@ -613,7 +616,7 @@ function step(dt,t){
   if(!G.story){if(L.length)clearAll();return}
   clock+=dt;
   if(!here){
-    if(menuUp||!D.on||night()||!lit()||!hatches().length){timer=0;return}
+    if(menuUp||!D.on||night()||!ready()){timer=0;return}
     WHO.every(made);
     if((timer+=dt)>TUNE.wait)arrive();
     return
@@ -672,6 +675,21 @@ function goal(w){
   return short('mine')?w('mine'):[`${coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`}, then Mining: put a mine on the big sand deposit`,100]
 }
 
+// before they come: what the base still needs. Goes ahead of the other goals
+function soon(w){
+  if(G.dev||here||!base.m.length||Math.min(NEEDS.S.food,NEEDS.S.water)<NEEDS.TUNE.low)return null;
+  if(!POWER.grids.some(g=>g.rooms)||POWER.grids.some(g=>g.rooms&&!g.on))return null; // power comes first, SUPPORT and TOOLBAR say so
+  const press=coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()}`;
+  if(!hatches().length)return[`${press}, then add a hatch to a room, so there is a way in`,100];
+  if(ready())return[night()?'Your base is ready for people. They\'ll swim down in the morning':'Your base is ready. People are on their way down',100];
+  for(const[t,n]of[['oxygen','an oxygen generator'],['filter','a water filter']]){
+    if(t=='oxygen'&&G.easy)continue;
+    if(!base.it.some(q=>q.t==t))return short(t)?w(t):[`${press}, then Life support: add ${n}, so people can live here`,100];
+    if(!POWER.grids.some(g=>g.rooms&&runs(g,t)))return[`Your ${PN(t).toLowerCase()} is too far from your rooms to share their power. Look at it with your builder and press R to move it closer`,80]
+  }
+  return null
+}
+
 /* ---- saves ---- */
 const dumpC=()=>here?{co:{v:1,tot:L.map(c=>c.total),nd:L.map(CARE.dump),want:{...want}}}:{};
 function loadC(s){
@@ -697,5 +715,5 @@ function settleIn(who){
     goHome(c)
   }
 }
-return{settle:settleIn,standBy,TUNE,JOBS,step,goal,doing,roles,call,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
+return{settle:settleIn,standBy,TUNE,JOBS,step,goal,soon,ready,doing,roles,call,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
 })();
