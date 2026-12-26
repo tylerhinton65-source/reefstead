@@ -4,7 +4,7 @@
    `apply` does it. Nothing in a room is lost or left behind.
    FIX is what the builder does to things you aim at: R moves, holding X takes apart. */
 const LEVEL=(()=>{
-const CLEAR=.12,LEGS=26,TOP=54,ALIKE=8,MOST=5; // room under a floor, how long legs can be, the highest floor, how far from the sand a new piece still copies
+const CLEAR=.12,LEGS=40,TOP=54,ALIKE=8,MOST=5; // room under a floor, how long legs can be, the highest floor, how far from the sand a new piece still copies
   // a base close by, and the most a base may move by itself to fit something
 const seats=new Map;
 let groups=null;
