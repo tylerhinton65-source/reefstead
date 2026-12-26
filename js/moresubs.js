@@ -86,7 +86,7 @@ const tadParts=[
   {at:[.175,1.27,-.885],mk(k){const g=new T.PlaneGeometry(.3,.17,14,4).translate(-.15,0,0),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=-p.getX(i)/.3;p.setY(i,p.getY(i)*(1-x*.85));p.setZ(i,S(x*7)*.022*x)}g.computeVertexNormals();for(const f of[0,PI])k.add(g.clone(),'#ff8a4d',.06,f?k.m(0,0,-.002,0,0,0,1,1,1).multiply(new T.Matrix4().makeRotationY(0)):null,K.FAB);const b=g.clone().toNonIndexed(),q=b.attributes.position.array,n=b.attributes.normal.array;for(let i=0;i<q.length;i+=9)for(let j=0;j<3;j++){const a=q[i+3+j];q[i+3+j]=q[i+6+j];q[i+6+j]=a}for(let i=0;i<n.length;i++)n[i]*=-1;k.add(b,'#ff8a4d',.06,null,K.FAB)},an:(o,t,v=0)=>{o.rotation.y=PI/2*-1+S(t*1.7)*.22+S(t*4.1)*.07*Math.min(1,Math.abs(v))}},
 ];
 const tadpole={name:'Tadpole',hull:tadHull,cockpit:tadIn,pilot:k=>within(k,k.m(0,.35,-.74),()=>pilot(k,{wet:1,suit:COR,hands:[.13,-.02,-.19]})),parts:tadParts,screens:[],lamps:[TL],beam:.75,bubble:null,seat:[0,.72,-.07],
-  handling:{top:3.6,fast:4.8,drag:.95,turn:1.25,quick:3,push:2.6,bank:.75,tilt:.45,lift:3.2,slip:1.6,limit:68},wet:true,cam:4.9,near:1.15,body:{w:1.15,h:.95,l:1.7},cut:[.7,.62,1.2],bow:1.3,
+  handling:{top:3.6,fast:4.8,drag:.95,turn:1.25,quick:3,push:2.6,bank:.26,tilt:.45,lift:3.2,slip:1.6,limit:68},wet:true,cam:4.9,near:1.15,body:{w:1.15,h:.95,l:1.7},cut:[.7,.62,1.2],bow:1.3,
   prop:[[0,.1,-1.5]],size:{length:3.2,width:2.1,height:1.7}};
 
 /* =====================================================================================
@@ -266,7 +266,7 @@ const near=(x,z)=>Math.hypot(x,z-4.1)<.95&&z<4.7?'helm':Math.hypot(x,z-POOL.z)<P
 const manatee={name:'Manatee',hull:manHull,cockpit:manIn,pilot:k=>within(k,k.m(...OFF),()=>pilot(k,{suit:SEA})),parts:manParts,
   screens:[...LS.map(s=>({...s,m:new T.Matrix4().makeTranslation(...OFF).multiply(s.m)})),{id:'map',w:.84,h:.5145,px:[640,392],m:mats(new T.Matrix4().makeTranslation(1.42,FL+.868,-.08),new T.Matrix4().makeRotationY(-PI/2),new T.Matrix4().makeRotationX(-PI/2))}],
   lamps:ML,beam:1.7,bubble:{at:[0,NB.y,NB.z],r:NB.r,cap:NB.cap},extra:pool,seat:[0,.36+OFF[1],.8+OFF[2]],
-  handling:{top:4.6,fast:6.4,drag:.2,turn:.33,quick:.6,push:.55,bank:.3,tilt:.2,lift:1.0,slip:.5,limit:130},cam:19,near:2.95,body:{w:2.3,h:2.15,l:5.6},cut:[2.24,2.1,6.4],bow:6.2,
+  handling:{top:4.6,fast:6.4,drag:.34,turn:.33,quick:.6,push:1,bank:.3,tilt:.2,lift:1.0,slip:.5,limit:130},cam:19,near:2.95,body:{w:2.3,h:2.15,l:5.6},cut:[2.24,2.1,6.4],bow:6.2,
   prop:[[JET.x,JET.y,JET.z-.7],[-JET.x,JET.y,JET.z-.7]],
   walk:{floor:FL,eye:1.62,spawn:[.0,3.6],ok,near,pool:[0,POOL.z],out:[0,-3.3,POOL.z]},
   lights:[{at:[0,1.45,3.3],c:0xffdcae,i:3,d:4.6},{at:[0,1.4,1.0],c:0xffd4a0,i:3.4,d:4.8},{at:[0,1.4,-2.5],c:0xfff0dc,i:3.4,d:5}],size:{length:14.4,width:6,height:6.2}};
