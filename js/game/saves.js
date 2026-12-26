@@ -199,7 +199,7 @@ const SAVES=(()=>{
     if(!menuUp||home)write();
     const n=list().length;
     if(!n)return note('There are no saved games to back up yet.');
-    const file=`Reefstead saves ${new Date().toLocaleDateString('sv')}.json`,b=new File([pack()],file,{type:'application/json'});
+    const file=`Gone to Atlantis saves ${new Date().toLocaleDateString('sv')}.json`,b=new File([pack()],file,{type:'application/json'});
     // phones hand files to the share sheet, computers download them
     if(coarse&&navigator.canShare&&navigator.canShare({files:[b]}))
       try{await navigator.share({files:[b]});return note('Backup made.')}catch(e){if(e.name=='AbortError')return}
@@ -216,7 +216,7 @@ const SAVES=(()=>{
   function restore(text){
     let L;
     try{const f=JSON.parse(text);L=f.reefstead&&f.games.filter(g=>g&&g.s&&g.s.v==1&&Array.isArray(g.s.b)&&Array.isArray(g.s.l))}catch(e){}
-    if(!L||!L.length)return note('That file is not a Reefstead backup.');
+    if(!L||!L.length)return note('That file is not a backup from this game.');
     let added=0,same=0;
     for(const{k,s}of L){
       if(typeof s.name!='string')delete s.name;
