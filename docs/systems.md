@@ -73,7 +73,7 @@ Survival only. Mines only go on the big deposits in `js/deposits.js`: sand 64 fr
 - `b.p` is what it digs, `b.part` how far along the next piece is. A worker keeps `b.busy` above 0 and stands at `MINEKIT.STAND`. Old saves had a bin (`mn`); it is added to the stores on load.
 - Two sea drones per mine, eight at most, carry the ore home (`js/game/drones.js`, drawn with `bots`). They are for show; the ore is already in the stores. The tractors (`moveRovers`) only drive in the hidden city.
 - They bring it to a **collection box** beside a hatch. It comes by itself with the first mine, is never saved, and `free` picks another side or door when something is in its way. Without a hatch they use the nearest roof, or the pod.
-- Only one drone fits on a pad (`pad.q`): the others line up beside it, and `apart` keeps any two from touching. They fly over rooms (`height`) and round thin tall things such as masts, turbines and solar cables (`round`).
+- Only one drone fits on a pad (`pad.q`): the others line up beside it, at most three for one box (`line`), and the rest wait at their mine. `holds` says whose turn it is, and `apart` keeps any two from touching. They fly over rooms (`height`) and round thin tall things such as masts, turbines and solar cables (`round`).
 - `NEAR` (top of `mines.js`) is for anything in the sea you use with E: push a function that returns `{v,n,f}` onto `NEAR.L`.
 
 ## Building goes up right away
@@ -149,6 +149,14 @@ A round map under the top bar while you swim or drive a sub, 115 m in each direc
 - It shows in the view from above too, and the sandbox has the builder alone. Its slot glows until you use it or have a room.
 - **One pool:** `G.res` is the only place iron, sand and copper are kept. Everything gathered or dug goes straight in from anywhere, and building spends from it (`pay`). Nobody carries ore (Tyler, Dec 26 2026). `load` in `main.js` moves what old saves had in a bag or a sub's hold into it.
 - First goals: open the crate, build a small room, power it. Then the ones in `needs.js` and `power.js`.
+
+## Inside the rooms (`js/shell.js` shapes, `SHELLFX` in `js/game/graphics.js` light)
+The look every room and new building shares: pearl white frames, panels with real edges, a dark blue skirting, warm oak floors, thin aqua and warm white light lines. Orange only as a small accent.
+- `SHELL.wall(k,type,w,zi)` dresses a wall, `frame` goes round a window, `ceiling` and `column` do one square. Nearly all of it is `k.fine`, so it isn't drawn from far away. Between .9 and 2.4 high keep it flatter than .06, because pictures hang .07 in front of the wall.
+- `SHELL.slab` makes a floor or ceiling of one 5 by 5 square that knows its walls and its lamp (a code in the uv). The surface effect uses that for dark edges, the border in the wood, and lamps and windows mirrored in the floor (`mirror`). It is worked out per dot, with no extra lights or pictures. Anything else keeps the plain look. It only works for squares on the building grid.
+- `uRoom` is the room's soft light. It comes from the middle of each square, so things have a bright and a dark side. The one real lamp (`lampR`) hangs at 2.1 and barely touches ceilings, or they turn white.
+- Skylights are open: the ceiling has a hole and you see the water. Indoors, sunbeams near you are hidden and lamp glows are smaller, because walls cut them into hard streaks.
+- `HOME.fit` puts a soft shadow under every piece of furniture that stands on the floor.
 
 ## Furniture (`js/furniture.js` models, `js/game/home.js` television)
 - Every piece is a line in `ITEMS`, and its place in the build list (`TABS`) and price (`COST`) are at the end of `furniture.js`. **Never change the name or floor size (`w`, `d`) of a piece that players already have**, or saved bases end up with things inside each other. `bunk` is the full bed, `bunks` the bunk bed.

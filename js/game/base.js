@@ -533,7 +533,7 @@ function walk(dt){
   torch.intensity=0;
   const c=cellAt(p.x,p.y-.6,p.z);
   if(c){
-    lampR.position.lerp(RAMP(c.m.t)?va.set(p.x,p.y+.6,p.z):va.set(c.i*CE,c.m.y0+c.l*LV+2.55,c.k*CE),Math.min(1,dt*5));
+    lampR.position.lerp(RAMP(c.m.t)?va.set(p.x,p.y+.6,p.z):va.set(c.i*CE,c.m.y0+c.l*LV+2.1,c.k*CE),Math.min(1,dt*5));
     lampR.intensity=mix(lampR.intensity,mix(11,12,day)*(POWER.on(c.m)?1:.06)*(HALL(c.m.t)?.5:1),Math.min(1,dt*4))
   }
   $('sDep').textContent=Math.max(1,Math.round(62-p.y))+' m';
@@ -1180,7 +1180,7 @@ function baseStep(dt,t){
   for(const m of[...base.m,...base.f]){const d=p.distanceTo(m.g.position);m.g.traverse(o=>{if(o.userData.fine)o.visible=d<(coarse?20:48)*less})}
   if(!D.dry||!D.on)OUTSIDE.lend(dt);
   // the ceiling lamps: brighter as it gets dark outside
-  U.uRoom.value=mix(U.uRoom.value,D.dry&&D.on?mix(.42,.16,day):0,Math.min(1,dt*6));
+  U.uRoom.value=mix(U.uRoom.value,D.dry&&D.on?mix(.42,.26,day):0,Math.min(1,dt*6));
   if(U.uRoom.value<.002)U.uRoom.value=0;
   // lamplight you see through the windows from outside: a warm glow at night
   U.uHome.value=mix(U.uHome.value,D.in||D.sub?0:D.dry&&D.on?.1:mix(1,.16,day),Math.min(1,dt*6))

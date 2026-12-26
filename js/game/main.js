@@ -418,6 +418,8 @@ function step(dt){
     m.material.color.copy(WILDS.ray);
     m.rotation.y=Math.atan2(cam.position.x-m.position.x,cam.position.z-m.position.z);
     m.rotation.z=.16;
+    // indoors the near ones would shine through the walls
+    m.visible=!D.dry||Math.hypot(cam.position.x-q.x,cam.position.z-q.z)>24;
     m.material.opacity=(.075+.055*Math.sin(t*.35+m.userData.o))*day*ss(85,55,Math.max(Math.abs(cam.position.x-q.x),Math.abs(cam.position.z-q.z)))
   });
   if(D.on&&!ride){

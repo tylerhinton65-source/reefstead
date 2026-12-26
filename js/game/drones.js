@@ -10,6 +10,7 @@ const TUNE={
   gap:3.8,   // how far apart their middles stay
   tall:2.2,  // and how far one has to be above another to pass over it: the ore hangs below
   over:2.6,  // how far above rooms and buildings they fly
+  line:3,    // how many may be on their way to one box; the rest wait at their mine
   lane:2.4,  // empty ones fly this much higher than full ones, so they never meet head on
   rest:2.2,  // seconds on a pad
   sink:9     // seconds until the ore in a box is gone
@@ -165,7 +166,12 @@ function round(c,w){
 
 /* ---- the drones ---- */
 const crews=[],w={x:0,z:0};
-const leave=c=>{if(c.pad){const i=c.pad.q.indexOf(c);if(i>=0)c.pad.q.splice(i,1);c.pad=null}};
+// c.pad is where it is going, c.from the pad it is still leaving. It stands in line for both
+const quit=(c,p)=>{const i=p?p.q.indexOf(c):-1;if(i>=0)p.q.splice(i,1)};
+const leave=c=>{quit(c,c.pad);quit(c,c.from);c.pad=c.from=null};
+const away=(c,p)=>Math.hypot(c.p.x-p.x,c.p.z-p.z);
+// is this its turn, and is it there?
+const holds=c=>!!c.from&&c.from.q[0]==c||!!c.pad&&c.pad.q[0]==c&&away(c,c.pad)<TUNE.gap*1.5;
 function fly(dt,t){
   const M=MINES.list().slice(0,4),n=M.length*2;
   plan(M);
@@ -175,7 +181,7 @@ function fly(dt,t){
     load.scale.setScalar(.62);
     load.visible=false;
     scene.add(load);
-    crews.push({p:new T.Vector3(0,-90,0),v:new T.Vector3,y:0,load,k:'',full:false,wait:0,m:null,pad:null,look:0,high:0})
+    crews.push({p:new T.Vector3(0,-90,0),v:new T.Vector3,y:0,load,k:'',full:false,wait:0,m:null,pad:null,from:null,look:0,high:0})
   }
   bots.count=n;
   crews.forEach((c,i)=>{
@@ -195,11 +201,14 @@ function fly(dt,t){
     }
     if(!home)c.full=false;
     const to=c.full?home:mine;
+    if(c.pad!=to){leave(c);c.pad=to;to.q.push(c)}
     // the pad it leaves stays taken until it is well clear
-    if(c.pad&&c.pad!=to&&(c.p.y>c.pad.y+3.4||Math.hypot(c.p.x-c.pad.x,c.p.z-c.pad.z)>TUNE.gap))leave(c);
+    if(c.from&&away(c,c.from)>TUNE.gap){quit(c,c.from);c.from=null}
     let dx=to.x-c.p.x,dz=to.z-c.p.z,h=Math.hypot(dx,dz);
-    if(!c.pad&&h<15){c.pad=to;to.q.push(c)}
-    const turn=c.pad==to?to.q.indexOf(c):-1,go=turn==0;
+    // first there, first served
+    const first=to.q[0];
+    if(first!=c&&h<12&&first.from!=to&&away(first,to)>12){quit(c,to);to.q.unshift(c)}
+    const turn=to.q.indexOf(c),go=turn==0;
     if(turn>0){
       // not its turn yet: hold still beside the pad, on alternating sides
       const o=home||mine,ax=m.x-o.x,az=m.z-o.z,l=Math.hypot(ax,az)||1,ux=ax/l,uz=az/l,s=(turn%2?1:-1)*TUNE.gap*1.5*Math.ceil(turn/2);
@@ -217,6 +226,13 @@ function fly(dt,t){
     let y=down?to.y:cruise;
     // a diver right underneath: wait
     if(down&&D.on&&!D.dry&&!D.in&&D.p.y<c.p.y&&Math.hypot(D.p.x-to.x,D.p.z-to.z)<2.2)y=Math.max(to.y,D.p.y+3);
+    // never down onto another drone, or up into one
+    for(const o of crews){
+      if(o==c||!o.m||Math.hypot(o.p.x-c.p.x,o.p.z-c.p.z)>TUNE.gap+.3)continue;
+      const e=c.p.y-o.p.y,g=TUNE.tall+.5;
+      if(Math.abs(e)>g+2)continue;
+      if(e>0)y=Math.max(y,Math.min(c.p.y,o.p.y+g));else y=Math.min(y,Math.max(c.p.y,o.p.y-g))
+    }
     // it does not set off across before it is high enough
     const v=Math.min(TUNE.speed,h*.9)*(h<.9?1:clamp(1-(c.high-c.p.y-.4)/1.6,0,1)),k=Math.min(1,dt*1.8);
     w.x=ux*v;
@@ -231,15 +247,18 @@ function fly(dt,t){
       const l=vb.length()||.01;
       if(l<3)c.p.addScaledVector(vb,(3-l)/l*Math.min(1,dt*4))
     }
-    if(down&&Math.abs(c.p.y-to.y)<.5&&(c.wait-=dt)<=0){
+    if(down&&Math.abs(c.p.y-to.y)<.5&&(c.wait-=dt)<=0&&home&&(c.full||home.q.length<TUNE.line)){
       if(c.full&&m.box){m.box.left=1;m.box.k=MINES.kind(m)}
       c.full=!c.full;
+      c.from=to;
+      c.pad=c.full?home:mine;
+      c.pad.q.push(c);
       c.wait=TUNE.rest;
       c.look=0;
       if(cam.position.distanceTo(c.p)<40)bubble(c.p.x,c.p.y-1.4,c.p.z,6,.3)
     }
   });
-  apart(n);
+  apart(n,dt);
   for(let i=0;i<n;i++)draw(crews[i],i,dt,t);
   bots.instanceMatrix.needsUpdate=true;
   for(const b of boxes){
@@ -251,25 +270,30 @@ function fly(dt,t){
     b.heap.position.y=.62-.2*(1-b.left)
   }
 }
-// two drones never share a place. The one that has the pad keeps its way, the other gives room
-function apart(n){
-  for(let q=0;q<2;q++)for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
-    const a=crews[i],b=crews[j];
-    let dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,d=Math.hypot(dx,dz);
-    if(d>=TUNE.gap||Math.abs(a.p.y-b.p.y)>=TUNE.tall)continue;
-    if(d<.05){dx=1;dz=0;d=1}
-    const A=a.pad&&a.pad.q[0]==a,B=b.pad&&b.pad.q[0]==b,l=(TUNE.gap-d)/d,s=A==B?.5:A?0:1;
-    a.p.x-=dx*l*s;
-    a.p.z-=dz*l*s;
-    b.p.x+=dx*l*(1-s);
-    b.p.z+=dz*l*(1-s)
-  }
-  // and nobody gets pushed into a mast
-  for(let i=0;i<n;i++){
-    const p=crews[i].p;
-    for(const o of thin){
-      const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||.01;
-      if(d<o.r&&p.y<o.top+2){p.x=o.x+dx/d*o.r;p.z=o.z+dz/d*o.r}
+// two drones never share a place. The one that has the pad keeps its way, the other gives room, a little every frame
+function apart(n,dt){
+  const most=dt*4;
+  for(let q=0;q<4;q++){
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+      const a=crews[i],b=crews[j];
+      let dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,d=Math.hypot(dx,dz);
+      const A=holds(a),B=holds(b);
+      // whoever has the pad also gets a free way up and down
+      if(d>=TUNE.gap||Math.abs(a.p.y-b.p.y)>=TUNE.tall+(A==B?0:4))continue;
+      if(d<.05){dx=1;dz=0;d=1}
+      const l=Math.min(TUNE.gap-d,most)/d,s=A==B?.5:A?0:1;
+      a.p.x-=dx*l*s;
+      a.p.z-=dz*l*s;
+      b.p.x+=dx*l*(1-s);
+      b.p.z+=dz*l*(1-s)
+    }
+    // and nobody gets pushed into a mast
+    for(let i=0;i<n;i++){
+      const p=crews[i].p;
+      for(const o of thin){
+        const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||.01;
+        if(d<o.r&&p.y<o.top+2){const r=Math.min(o.r,d+most);p.x=o.x+dx/d*r;p.z=o.z+dz/d*r}
+      }
     }
   }
 }
