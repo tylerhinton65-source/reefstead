@@ -56,6 +56,7 @@ function sprig(k,x,y,z,s,seed=0){for(let i=0;i<9;i++)leaf(k,x,y,z,s*(.7+hash(i,s
 /* ---------- a whole room or corridor from its cell list ---------- */
 function buildModule(sp){const k=new Kit;k.indoor=true;
   if(sp.t=='farmdome'){LIFEKIT.dome(k,sp);return k}
+  if(sp.t=='ramp'){ramp(k,sp);return k}
   for(const c of sp.cells)k.at(c.x*CELL,0,c.z*CELL,0,()=>sp.t=='hall'||sp.t=='turn'?hall(k,c,sp):cell(k,c,sp));return k}
 const holeOf=h=>h?[h.t=='stairs'?{x:0,z:0,r:1.36}:{x:h.x,z:h.z,w:1.05,d:1.05}]:[];
 // len: how long the legs are. Tall ones get more bracing on the way down
@@ -138,13 +139,36 @@ function bend(k){
   for(const a of[.5,PI/2,PI-.5])line(C(a)*1.34,1.38+S(a)*1.34,.04,HUL);
   for(let i=0;i<=3;i++){const a=PI+i/3*PI/2;hoop(k,X+S(a)*X,X+C(a)*X,a-PI/2,i%3?HUL:COR)}
 }
+/* a straight piece of glass tube along z */
+const tube=(k,z0,z1)=>{const L=z1-z0,z=(z0+z1)/2;k.bx(2.7,.24,L,0,-.18,z,HUL,0,0,0,0,1);k.bx(2.3,.06,L,0,-.03,z,'#46606a',0,0,0,0,18);for(const s of[-1,1]){k.bx(.05,.03,L,s*1,.015,z,TEA,1);k.bx(.18,.82,L,s*1.24,.33,z,HUL,0,0,0,0,1);k.bx(.05,.76,L,s*1.13,.37,z,WAL2,0,0,0,0,15);k.bx(.12,.07,L,s*1.15,.77,z,PET);k.pipe([[s*1.13,1,z0],[s*1.13,1,z1]],.028,GRY)}
+    k.gl(new T.CylinderGeometry(1.32,1.32,L,26,1,true,-PI*.68,PI*1.36).rotateX(PI/2).rotateZ(PI/2*0),k.m(0,1.38,z,0,0,PI));const m=Math.max(1,Math.round(L/1.2));for(let i=0;i<=m;i++){const q=z0+L*i/m;hoop(k,0,q,0,i%2&&i<m?HUL:COR)}for(const a of[.5,PI/2,PI-.5])k.st([C(a)*1.34,1.38+S(a)*1.34,z0],[C(a)*1.34,1.38+S(a)*1.34,z1],.04,HUL,8);k.bx(.5,.04,L*.8,0,2.62,z,WARM,.95)};
+/* a corridor that climbs one storey over two squares, from the low end at -z to the high end at +z. sp.cells: low, high.
+   The slope is a slant, not a turn, so both ends stand upright and meet the next piece exactly */
+function ramp(k,sp){
+  const on=sp.cells.map((c,n)=>c.e[(sp.r+(n?0:2))%4]),z0=on[0]=='door'?-5:-4.75,z1=on[1]=='door'?5:4.75;
+  k.at(0,0,0,sp.r*PI/2,()=>{
+    const o=k.o;
+    tube(k,z0,-4.5);
+    k.o=o.clone().multiply(new T.Matrix4().set(1,0,0,0, 0,1,LVL/9,LVL/2, 0,0,1,0, 0,0,0,1));
+    tube(k,-4.5,4.5);
+    k.fine(()=>{for(let z=-4.2;z<4.4;z+=.6)k.bx(1.7,.03,.06,0,.012,z,YEL)});
+    k.o=o;
+    k.at(0,LVL,0,0,()=>tube(k,4.5,z1));
+    if(on[0]!='door')k.at(0,0,-2.5,PI,()=>cap(k,on[0],sp.i));
+    if(on[1]!='door')k.at(0,LVL,2.5,0,()=>cap(k,on[1],sp.k));
+    sp.cells.forEach((c,n)=>{
+      if(!c.legs)return;
+      const z=n?2.5:-2.5,top=LVL/2+z*LVL/9-.3,len=c.legs===true?8:c.legs+top+.3;
+      for(const x of[-.8,.8])k.cy(.15,.22,len,x,top-len/2,z,PET,0,12);
+      k.fine(()=>k.st([-.8,top-.5,z],[.8,top-2.2,z],.05,STL,6))
+    })
+  })
+}
 function hall(k,c,sp){const on=c.e.map(e=>e=='door'),sh=hallShape(c.e,sp.r,sp.t=='turn');
-  const tube=(z0,z1)=>{const L=z1-z0,z=(z0+z1)/2;k.bx(2.7,.24,L,0,-.18,z,HUL,0,0,0,0,1);k.bx(2.3,.06,L,0,-.03,z,'#46606a',0,0,0,0,18);for(const s of[-1,1]){k.bx(.05,.03,L,s*1,.015,z,TEA,1);k.bx(.18,.82,L,s*1.24,.33,z,HUL,0,0,0,0,1);k.bx(.05,.76,L,s*1.13,.37,z,WAL2,0,0,0,0,15);k.bx(.12,.07,L,s*1.15,.77,z,PET);k.pipe([[s*1.13,1,z0],[s*1.13,1,z1]],.028,GRY)}
-    k.gl(new T.CylinderGeometry(1.32,1.32,L,26,1,true,-PI*.68,PI*1.36).rotateX(PI/2).rotateZ(PI/2*0),k.m(0,1.38,z,0,0,PI));const m=Math.max(1,Math.round(L/1.2));for(let i=0;i<=m;i++){const q=z0+L*i/m;hoop(k,0,q,0,i%2&&Math.abs(q)<2.4?HUL:COR)}for(const a of[.5,PI/2,PI-.5])k.st([C(a)*1.34,1.38+S(a)*1.34,z0],[C(a)*1.34,1.38+S(a)*1.34,z1],.04,HUL,8);k.bx(.5,.04,L*.8,0,2.62,z,WARM,.95)};
-  if(sh.k=='line')k.at(0,0,0,sh.d*PI/2,()=>tube(on[(sh.d+2)%4]?-2.5:-2.25,on[sh.d]?2.5:2.25));
+  if(sh.k=='line')k.at(0,0,0,sh.d*PI/2,()=>tube(k,on[(sh.d+2)%4]?-2.5:-2.25,on[sh.d]?2.5:2.25));
   else if(sh.k=='bend')k.at(0,0,0,sh.d*PI/2,()=>bend(k));
   else{plate(k,3.3,3.3,.24,0,-.3,0,[],HUL,1);plate(k,3.1,3.1,.06,0,-.06,0,[],'#46606a',18);k.gl(new T.BoxGeometry(3,.03,3),k.m(0,2.98,0));const s=box(3.5,3.5);s.holes.push(rr(new T.Path,0,0,2.7,2.7,.3));k.add(ext(s,.3).rotateX(-PI/2),HUL,0,k.m(0,2.9,0),1);for(const q of[-1,1]){k.st([q*.9,3,-1.4],[q*.9,3,1.4],.05,HUL,8)}k.to(.5,.04,0,2.9,0,WARM,.95,PI/2,0,TAU,34);k.to(.5,.06,0,2.96,0,STL,0,PI/2,0,TAU,34);for(const x of[-1.55,1.55])for(const z of[-1.55,1.55]){k.cy(.17,.17,3.5,x,1.45,z,HUL,0,18);k.cy(.19,.19,.1,x,3.08,z,COR,0,18)}
-    c.e.forEach((e,d)=>k.at(0,0,0,d*PI/2,()=>{if(on[d]){tube(1.6,2.5);arch(k);k.pipe([[-.98,0,1.56],[-1.2,1.3,1.56],[-.7,2.45,1.56],[.7,2.45,1.56],[1.2,1.3,1.56],[.98,0,1.56]],.08,COR)}else wall(k,e=='win'?'pano':e,3.12,-.95,d+sp.i)}))}
+    c.e.forEach((e,d)=>k.at(0,0,0,d*PI/2,()=>{if(on[d]){tube(k,1.6,2.5);arch(k);k.pipe([[-.98,0,1.56],[-1.2,1.3,1.56],[-.7,2.45,1.56],[.7,2.45,1.56],[1.2,1.3,1.56],[.98,0,1.56]],.08,COR)}else wall(k,e=='win'?'pano':e,3.12,-.95,d+sp.i)}))}
   if(sh.k!='hub')for(const d of sh.ends)if(!on[d])k.at(0,0,0,d*PI/2,()=>cap(k,c.e[d],d+sp.i));
   if(c.legs){const L=sh.k=='bend'?[[.73,.73],[1.6,.1],[.1,1.6]]:sh.k=='line'?[[.8,0],[-.8,0]]:[[.8,.8],[-.8,-.8]];
     k.at(0,0,0,sh.d*PI/2,()=>{for(const[x,z]of L)k.cy(.15,.22,c.legs===true?8:c.legs,x,-.3-(c.legs===true?8:c.legs)/2,z,PET,0,12)})}}
@@ -158,14 +182,14 @@ const cush=(k,w,h,d,x,y,z,c,ry=0,rx=0)=>{const g=new T.BoxGeometry(w,h,d,8,4,8),
 const mug=(k,x,y,z,c=COR)=>{k.cy(.04,.034,.09,x,y+.045,z,c,0,20);k.to(.026,.008,x+.045,y+.045,z,c,0,0,0,TAU,14);k.cy(.034,.034,.004,x,y+.084,z,'#4a2a18',0,16)};
 const bookRow=(k,x,y,z,w,seed)=>{let q=x;for(let i=0;q<x+w-.05;i++){const t=.028+hash(i,seed)*.035,h=.2+hash(seed,i)*.1;k.bx(t*.92,h,.17,q+t/2,y+h/2,z,[NAV,COR,MOS,YEL,LIN,PET,PNK,VIO,WAL][(hash(i*3,seed)*9)|0],0,0,0,hash(i,seed*2)>.93?.14:0,17);q+=t}};
 const trough=(k,w,d,h)=>{const s=rr(new T.Shape,0,0,w,d,.14);s.holes.push(rr(new T.Path,0,0,w-.14,d-.14,.1));k.add(new T.ExtrudeGeometry(s,{depth:h-.04,bevelEnabled:true,bevelSize:.02,bevelThickness:.02,bevelSegments:2,curveSegments:8}).rotateX(-PI/2),WHT,0,k.m(0,.12,0),15);k.rb(w-.1,.1,d-.1,.08,0,.13,0,PET);const g=new T.PlaneGeometry(w-.13,d-.13,30,16).rotateX(-PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,.03*S(p.getX(i)*23)*C(p.getZ(i)*19)+.025*hash(p.getX(i)*9,p.getZ(i)*7));g.computeVertexNormals();k.add(g,'#4a3022',0,k.m(0,h+.04,0),20)};
-const STEPOFF=4.4; // how far round the spiral stairs you can step off onto the floor above
+const STEPOFF=4.4,STEPON=.9; // how far round the spiral stairs the handrail runs: on below STEPON at the foot, off past STEPOFF at the top. base.js keeps you inside it
 const ITEMS={
  bedgrow:{n:'Grow bed',w:1.9,d:.95,h:2,grow:[[-.68,-.18],[0,-.18],[.68,-.18],[-.34,.2],[.34,.2]],gy:.6,mk(k){trough(k,1.9,.95,.56);k.bx(1.7,.03,.02,0,.34,.478,TEA,1);k.pipe([[-.86,.6,-.36],[.86,.6,-.36]],.022,DRK);k.fine(()=>{for(let i=0;i<6;i++){k.pipe([[-.72+i*.29,.6,-.36],[-.72+i*.29,.68,-.3],[-.72+i*.29,.62,-.24]],.01,DRK)}k.rb(.3,.2,.06,.03,.66,.36,.48,DRK);k.bx(.2,.05,.01,.66,.38,.515,LIM,1)});for(const s of[-1,1])k.pipe([[s*.88,.55,-.4],[s*.88,1.7,-.4],[s*.86,1.92,-.25],[s*.84,1.95,0]],.028,GRY);k.rb(1.85,.07,.34,.08,0,1.94,0,WHT,0,0,15);k.bx(1.65,.02,.2,0,1.9,0,'#ffd6ec',.95)}},
  plot:{n:'Farm plot',w:3.6,d:3.6,h:1.6,out:1,grow:[-1.2,-.4,.4,1.2].flatMap(z=>[-1.25,-.42,.42,1.25].map(x=>[x,z])),gy:.44,mk(k){const s=rr(new T.Shape,0,0,3.6,3.6,.3);s.holes.push(rr(new T.Path,0,0,3.3,3.3,.2));k.add(new T.ExtrudeGeometry(s,{depth:.36,bevelEnabled:true,bevelSize:.04,bevelThickness:.04,bevelSegments:2,curveSegments:8}).rotateX(-PI/2),HUL,0,k.m(0,.04,0),1);const g=new T.PlaneGeometry(3.32,3.32,50,50).rotateX(-PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,.06*C(p.getZ(i)*TAU/.8)+.03*hash(p.getX(i)*9,p.getZ(i)*7));g.computeVertexNormals();k.add(g,'#4a3022',0,k.m(0,.38,0),20);k.bx(3.4,.05,.03,0,.2,1.83,TEA,1);k.bx(3.4,.05,.03,0,.2,-1.83,TEA,1);
    for(const z of[-1.6,0,1.6]){k.pipe([[-1.7,.4,z],[-1.68,1.2,z],[-1.2,1.6,z],[0,1.72,z],[1.2,1.6,z],[1.68,1.2,z],[1.7,.4,z]],.04,z?HUL:COR);k.fine(()=>{for(const x of[-1,-.3,.3,1]){k.cy(.03,.05,.07,x,1.62,z,STL,0,10)}})}k.pipe([[0,1.72,-1.6],[0,1.72,1.6]],.03,GRY);for(const x of[-1.72,1.72])for(const z of[-1.72,1.72])k.lamp(x,.52,z,WARM,1.5);k.fine(()=>{for(let i=0;i<4;i++){k.cy(.012,.012,.4,-1.5,.55,-1.2+i*.8,PALE,0,6);k.bx(.02,.12,.18,-1.5,.72,-1.2+i*.8,[COR,LIM,YEL,PNK][i])}})}},
  filter:{n:'Water filter',w:1.5,d:.95,h:2.1,out:1,mk(k){k.rb(1.5,.16,.95,.1,0,.08,0,PET);k.cy(.33,.33,1.35,-.36,.86,0,HUL,0,34);k.sp(.33,-.36,1.53,0,HUL,0,1,.5,1,28);for(const y of[.34,.95,1.4])k.to(.335,.022,-.36,y,0,y==.95?COR:STL,0,PI/2,0,TAU,34);k.cy(.2,.2,1.15,.38,.86,0,'#63d8ff',.5,28);k.gl(new T.CylinderGeometry(.27,.27,1.25,30,1,true),k.m(.38,.86,0));k.cy(.31,.31,.12,.38,.25,0,STL,0,30);k.cy(.31,.31,.14,.38,1.5,0,STL,0,30);k.pipe([[-.36,1.65,0],[-.34,1.92,0],[.1,1.98,0],[.38,1.9,0],[.38,1.55,0]],.05,COR);k.pipe([[.6,.2,.2],[.68,.6,.25],[.68,1.4,.2],[.6,1.6,.05]],.03,GRY);k.pipe([[-.7,.18,-.2],[-.74,1,-.25],[-.6,1.4,-.1]],.04,TEA);
    k.rb(.42,.32,.08,.04,-.36,1.12,.34,DRK);k.bx(.34,.22,.02,-.36,1.12,.385,'#073a40',.4);k.fine(()=>{for(let i=0;i<4;i++)k.bx(.05,.04+i*.035,.01,-.46+i*.07,1.05+i*.017,.4,TEA,1);k.to(.09,.012,-.36,.62,.35,GRY,0,0,0,TAU,24);k.cy(.085,.085,.02,-.36,.62,.335,'#f2f2ea',0,24,PI/2);k.st([-.36,.62,.352],[-.31,.67,.352],.006,RED,6);for(let i=0;i<9;i++)k.sp(.02+hash(i,2)*.02,.38+S(i*2)*.12,.4+i*.12,C(i*2)*.12,'#e8fbff',.7,1,1,1,8);for(let i=0;i<4;i++)k.cy(.03,.03,.04,-.62+i*.18,.18,.4,STL,0,6)});k.lamp(.38,1.62,0,'#63d8ff',2.2)}},
- stairs:{n:'Spiral stairs',w:2.8,d:2.8,h:3.6,snap:1,mk(k){k.cy(.11,.11,4.6,0,2.3,0,WHT,0,26);k.cy(.42,.46,.06,0,.03,0,STL,0,34);k.sp(.15,0,4.62,0,COR,0,1,1,1,22);const N=16,A=TAU*.88;for(let i=0;i<N;i++){const a=(i+.5)/N*A,y=(i+1)/N*3.6-.05,da=A/N*.62,g=new T.BoxGeometry(1,.055,1.16,4,1,2),p=g.attributes.position;for(let j=0;j<p.count;j++){const r=.1+p.getZ(j)+.58,u=p.getX(j)*2*da;p.setXYZ(j,S(u)*r,p.getY(j),C(u)*r)}g.computeVertexNormals();k.add(g,OAK,0,k.m(0,y+.0,0,0,a),16);k.fine(()=>{k.add(new T.CylinderGeometry(1.255,1.255,.018,6,1,true,a-da,da*2),TEA,1,k.m(0,y-.035,0));if(a<STEPOFF)k.st([S(a)*1.2,y,C(a)*1.2],[S(a)*1.2,y+.92,C(a)*1.2],.014,GRY,8)})}const R=[],B=[];for(let i=0;i<=40;i++){const a=i/40*A,y=i/40*3.6+.88;if(a<STEPOFF-.1)R.push([S(a)*1.2,y+.06,C(a)*1.2]);B.push([S(a)*1.26,y-1.02+.06,C(a)*1.26])}R.push([S(STEPOFF)*1.3,4.25,C(STEPOFF)*1.3],[S(STEPOFF)*1.38,4.5,C(STEPOFF)*1.38]);k.add(new T.TubeGeometry(new T.CatmullRomCurve3(R.map(a=>new T.Vector3(...a))),90,.032,10),WAL,0,null,16);k.add(new T.TubeGeometry(new T.CatmullRomCurve3(B.map(a=>new T.Vector3(...a))),90,.03,8),WHT,0,null,0);
+ stairs:{n:'Spiral stairs',w:2.8,d:2.8,h:3.6,snap:1,mk(k){k.cy(.11,.11,4.6,0,2.3,0,WHT,0,26);k.cy(.42,.46,.06,0,.03,0,STL,0,34);k.sp(.15,0,4.62,0,COR,0,1,1,1,22);const N=16,A=TAU*.88;for(let i=0;i<N;i++){const a=(i+.5)/N*A,y=(i+1)/N*3.6-.05,da=A/N*.62,g=new T.BoxGeometry(1,.055,1.16,4,1,2),p=g.attributes.position;for(let j=0;j<p.count;j++){const r=.1+p.getZ(j)+.58,u=p.getX(j)*2*da;p.setXYZ(j,S(u)*r,p.getY(j),C(u)*r)}g.computeVertexNormals();k.add(g,OAK,0,k.m(0,y+.0,0,0,a),16);k.fine(()=>{k.add(new T.CylinderGeometry(1.255,1.255,.018,6,1,true,a-da,da*2),TEA,1,k.m(0,y-.035,0));if(a>STEPON&&a<STEPOFF)k.st([S(a)*1.2,y,C(a)*1.2],[S(a)*1.2,y+.92,C(a)*1.2],.014,GRY,8)})}const R=[],B=[];for(let i=0;i<=40;i++){const a=i/40*A,y=i/40*3.6+.88;if(a>STEPON&&a<STEPOFF-.1)R.push([S(a)*1.2,y+.06,C(a)*1.2]);B.push([S(a)*1.26,y-1.02+.06,C(a)*1.26])}R.push([S(STEPOFF)*1.3,4.25,C(STEPOFF)*1.3],[S(STEPOFF)*1.38,4.5,C(STEPOFF)*1.38]);k.add(new T.TubeGeometry(new T.CatmullRomCurve3(R.map(a=>new T.Vector3(...a))),90,.032,10),WAL,0,null,16);k.add(new T.TubeGeometry(new T.CatmullRomCurve3(B.map(a=>new T.Vector3(...a))),90,.03,8),WHT,0,null,0);
    // a landing over the last gap, so you walk straight off the top step. The rail round the hole leaves the last third open
    const land=new T.Shape,at=(r,a)=>[S(a)*r,C(a)*r];land.moveTo(...at(.1,A-.05));for(let i=0;i<=8;i++)land.lineTo(...at(1.36,A-.05+i/8*(TAU-A+.05)));land.lineTo(...at(.1,TAU));land.closePath();
    k.add(ext(land,.07).rotateX(PI/2),OAK,0,k.m(0,3.6,0),16);
@@ -204,6 +228,6 @@ const CROPS={
 };
 const PAL2='#c8a878';
 /* ghosted pieces shown while you aim */
-const PIECES={found:{n:'Foundation',w:1,d:1},hall:{n:'Corridor',w:1,d:1},turn:{n:'Curved corridor',w:1,d:1},roomS:{n:'Small room',w:1,d:1},roomM:{n:'Long room',w:2,d:1},roomL:{n:'Large room',w:2,d:2}};
+const PIECES={found:{n:'Foundation',w:1,d:1},hall:{n:'Corridor',w:1,d:1},turn:{n:'Curved corridor',w:1,d:1},ramp:{n:'Sloping corridor',w:1,d:2},roomS:{n:'Small room',w:1,d:1},roomM:{n:'Long room',w:2,d:1},roomL:{n:'Large room',w:2,d:2}};
 const WALLS={hatch:{n:'Hatch'},pano:{n:'Tall window'},win:{n:'Window'},solid:{n:'Solid wall'}};
-return{CELL,LVL,PIECES,WALLS,ITEMS,CROPS,buildModule,hallShape,foundation,wall,leaf,bits:{ring,pill,cush,mug,bookRow,sprig,plate,legs,rr,holeOf}}})();
+return{CELL,LVL,PIECES,WALLS,ITEMS,CROPS,buildModule,hallShape,foundation,wall,leaf,bits:{ring,pill,cush,mug,bookRow,sprig,plate,legs,rr,holeOf,STEPON,STEPOFF}}})();
