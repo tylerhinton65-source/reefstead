@@ -52,6 +52,7 @@ function lush(x,z){
   const[a,b]=toLocal(x,z),d=Math.hypot(a,b),e=rim(a,b);
   if(d>e)return-1;
   let v=ss(.42,.7,soft(a*.07+40,b*.07,5)*.7+soft(a*.2,b*.2,6)*.3)*.75;
+  if(wayAt(a,b))return 0;
   v*=ss(61,66,d)*ss(7,10.5,Math.abs(a)+(b<60?99:0))*(1-ss(e-14,e,d));
   for(const p of paved)if(Math.abs(p[0]-a)<p[2]+2&&Math.abs(p[1]-b)<p[2]+2)v*=ss(p[2],p[2]+1.6,Math.hypot(p[0]-a,p[1]-b));
   return v
@@ -205,15 +206,33 @@ function light(k,P,w,o={}){
 }
 const glowRing=(k,R,y,seg)=>{const g=sweep([[R+.17,y],[R-.17,y]],0,TAU,seg),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,(i>>1)%(seg+1)/seg*Math.round(TAU*R/11.424)*11.424,1);put(k,g,GLOW,45,0,0,0,0,0,0,.8)};
 // a paved side way over the sand with a line of light down the middle, from a door to the avenue
-const VILLA=[11.5,10,5.4],ROADS=[[[-99,64.7],[-85,75.5],[-64,83],[-44,81.5],[-26,84.5],[-13,86.7],[-4.58,86.7]],[[103.9,61.3],[85,66.5],[67,69.5],[52,75.5],[38,82.3],[25,86.2],[13,86.7],[4.58,86.7]]];
+const ROADEND=([x,z,R],a,d)=>[x+S(a)*(R+d),z+C(a)*(R+d)]; // where the round steps meet the sand
+const VILLA=[11.5,10,5.4],ROADS=[[ROADEND(PLAN.arena,3/20*TAU,5.2),[-85,75.5],[-64,83],[-44,81.5],[-26,84.5],[-13,86.7],[-4.58,86.7]],[ROADEND(PLAN.sky,-PI/3,5.75),[85,66.5],[67,69.5],[52,75.5],[38,82.3],[25,86.2],[13,86.7],[4.58,86.7]]];
 const along=(P,d)=>{const c=new T.CatmullRomCurve3(P.map(q=>new T.Vector3(q[0],0,q[1]))),n=Math.max(2,Math.round(c.getLength()/d));return c.getSpacedPoints(n)};
-function way(k,P){
+const house0=([x,z])=>[x-Math.sign(x)*(VILLA[1]/2+1.2),z]; // the step in front of a house by the avenue
+// every side way as points a metre or so apart, and the squares they cross, so nothing grows there
+const ways=()=>[...ROADS.map(P=>along(P,1.2).map(q=>[q.x,q.z])),...PLAN.villas.map(v=>{const[a,z]=house0(v),b=Math.sign(a)*4.6,n=24;return[...Array(n+1)].map((_,i)=>[mix(a,b,i/n),z])})];
+let onWay=null;
+const wayAt=(a,b)=>{
+  if(!onWay){onWay=new Set;for(const P of ways())for(const q of P)for(let i=-2;i<3;i++)for(let j=-2;j<3;j++)onWay.add(Math.round(q[0]/.8+i)+','+Math.round(q[1]/.8+j))}
+  return onWay.has(Math.round(a/.8)+','+Math.round(b/.8))
+};
+// how high its line lies: on the sand, rising to the height of the avenue where they meet
+const lie=(x,z)=>mix(level(x,z)+.29,.325,ss(12,8.4,Math.abs(x)));
+// lead: where the line comes from, inside the building, down to the paving, whose first point it stands in for
+function way(k,P,lead){
   const Q=along(P,2);
   for(let i=1;i<Q.length;i++){
-    const a=Q[i-1],b=Q[i],x=(a.x+b.x)/2,z=(a.z+b.z)/2,l=a.distanceTo(b),ya=level(a.x,a.z),yb=level(b.x,b.z);
-    blk(k,2.1+.5*hash(i,x),.6,l-.05,x,(ya+yb)/2-.08,z,hash(z,i)>.5?STONE:PALE,Math.asin(cl((ya-yb)/l,-.5,.5)),Math.atan2(b.x-a.x,b.z-a.z),0,.07)
+    const a=Q[i-1],b=Q[i],x=(a.x+b.x)/2,z=(a.z+b.z)/2,l=a.distanceTo(b),ya=lie(a.x,a.z),yb=lie(b.x,b.z);
+    blk(k,2.1+.5*hash(i,x),.8,l-.05,x,(ya+yb)/2-.47,z,hash(z,i)>.5?STONE:PALE,Math.asin(cl((ya-yb)/l,-.5,.5)),Math.atan2(b.x-a.x,b.z-a.z),0,.07)
   }
-  light(k,Q.map(q=>[q.x,level(q.x,q.z)+.29,q.z]),.15,{fade0:3})
+  light(k,[...lead,...Q.slice(1).map(q=>[q.x,lie(q.x,q.z),q.z])],.15)
+}
+// a smooth stone strip that carries a line down round steps, from r0 to r1 out from the middle, where the paving starts
+function chute(k,x,z,a,r0,y0,r1){
+  const y1=lie(x+S(a)*r1,z+C(a)*r1)-.05;
+  const t=Math.atan2(y0-y1,r1-r0),l=Math.hypot(r1-r0,y0-y1);
+  k.at(x,0,z,a,()=>put(k,hewn(1.1,.5,l,.05),PALE,47,0,(y0+y1)/2-.25/C(t),(r0+r1)/2,t))
 }
 
 /* ---------- buildings ---------- */
@@ -444,7 +463,7 @@ function hall(k,Y1,Y2,Y3,R2,sg){
   for(const[y,r]of[[Y3+.05,.3],[Y2-1,.22]])k.add(new T.TorusGeometry(HALL.o+.1,r,8,small?32:64),GOLD,0,k.m(0,y,0,PI/2),43);
   for(let i=0;i<12;i++){const a=(i+.5)/12*TAU;column(k,S(a)*17,Y1,C(a)*17,.72,Y2-2.1-Y1,{ry:a})}
   // pictures on the wall between the columns
-  for(let i=0;i<12;i++){const a=i/12*TAU;if(side(a)<.3)continue;k.at(S(a)*(R-.12),Y1+3.9,C(a)*(R-.12),a+PI,()=>mural(k,2.3,i%4))}
+  for(let i=0;i<12;i++){const a=i/12*TAU;if(side(a)<.3||i%6==1||i%6==5)continue;k.at(S(a)*(R-.12),Y1+3.9,C(a)*(R-.12),a+PI,()=>mural(k,2.3,i%4))}
   // under the opening: a round basin with crystals, where the light comes down
   put(k,sweep([[4.6,0],[4.6,.3],[4.1,.3],[4.1,.6],[3.6,.6],[3.6,1.05],[3.2,1.05],[3.1,.6],[0,.6]],0,TAU,small?24:48),PALE,47,0,Y1,0);
   k.add(new T.TorusGeometry(3.4,.13,6,small?24:48),GOLD,0,k.m(0,Y1+1.07,0,PI/2),43);
@@ -467,7 +486,7 @@ function hall(k,Y1,Y2,Y3,R2,sg){
       })
     });
     for(const e of[-1,1])post(s*41.9,e*5.3,.8,Y1-1,Y2);
-    light(k,[[s*42.2,Y1+.05,0],[s*6.4,Y1+.05,0]],.17);
+    light(k,[[s*(PLAN.t1[0]-6.6),Y1+.05,0],[s*6.4,Y1+.05,0]],.17);
     for(const e of[-1,1])brazier(k,s*11.3,Y1,e*9,.8,17,EMBER)
   }
 }
@@ -515,7 +534,7 @@ function arena(k,x,z,R){
   post(x,z,3,0,6);lamp(x,5,z,13,30,AQUA,1.5);
   for(let i=0;i<6;i++){const a=a0+(i+.5)/6*TAU;brazier(k,x+S(a)*9.4,.9,z+C(a)*9.4,.8,12,EMBER,1.8)}
   glowRing2(k,x,z,6,.94);
-  const c=S(a0),e=C(a0);light(k,[[x+c*(R+4),.42,z+e*(R+4)],[x+c*(R+2.6),.96,z+e*(R+2.6)],[x+c*6,.96,z+e*6]],.17);
+  chute(k,x,z,a0,R+3.1,.93,R+5.2);
   for(let i=0;i<n;i++)if(hash(i,31)>.3){const a=(i+hash(i,8)*.6)/n*TAU;grow('vine',x+S(a)*(R+1.2),fell(i)<1?9.6:i%7==4?9.6:16.4,z+C(a)*(R+1.2),1+hash(i,3)*1.6,i%2?'#7fa84a':'#5f8f4a')}
   rubble(k,x+S(13.9/n*TAU)*(R+4),z+C(13.9/n*TAU)*(R+4),16,4.5,1.7);
   paved.push([x,z,R+5]);domes.push([x,z,R,17])
@@ -546,7 +565,7 @@ function observatory(k,x,z,R){
   for(let i=0;i<4;i++){const a=(i+.5)/4*TAU;brazier(k,x+S(a)*8.4,y0,z+C(a)*8.4,.75,13,EMBER)}
   for(let i=0;i<n;i++)if(hash(i,41)>.35){const a=(i+hash(i,8)*.6)/n*TAU;grow('vine',x+S(a)*(R+1.2),y1,z+C(a)*(R+1.2),.9+hash(i,3)*1.3,i%2?'#7fa84a':'#93ad52')}
   glowRing2(k,x,z,4.2,y0+.04);
-  const q=-PI/3,c=S(q),e=C(q);light(k,[[x+c*(R+4.6),.35,z+e*(R+4.6)],[x+c*(R+2),y0+.05,z+e*(R+2)],[x+c*4.2,y0+.05,z+e*4.2]],.17);
+  chute(k,x,z,-PI/3,R+2.75,y0+.03,R+5.75);
   paved.push([x,z,R+5]);domes.push([x,z,R,y2+4])
 }
 
@@ -603,6 +622,137 @@ function villa(k,x,z,ry,id){
   paved.push([x,z,W*.75]);domes.push([x,z,W*.6,top+1])
 }
 
+/* ---------- things to look at: statues, treasure, lanterns, books ---------- */
+// a leaping dolphin, nose to +x, about 3 long, the top of its jump at 0
+function dolphinD(x,y,z){
+  const a=Math.abs(z),P=[[1.45,-.62,.07],[1.08,-.3,.2],[.55,-.05,.34],[-.05,.02,.36],[-.65,-.16,.25],[-1.15,-.52,.12],[-1.45,-.9,.07]];let d=9;
+  for(let i=1;i<P.length;i++){const p=P[i-1],q=P[i];d=smin(d,lim(x,y,z,p,q,p[2],q[2]),.12)}
+  d=smin(d,lim(x,y,z,[1.35,-.52,0],[1.72,-.86,0],.09,.05),.06);
+  d=smin(d,Math.max(lim(x,y,z,[.05,.3,0],[-.3,.72,0],.16,.03),a-.05),.06);
+  d=smin(d,Math.max(lim(x,y,a,[.6,-.28,.25],[.25,-.72,.62],.13,.03),Math.abs(y+.28+(a-.25)*1.18)-.07),.05);
+  return smin(d,Math.max(lim(x,y,a,[-1.42,-.86,0],[-1.8,-1.12,.5],.14,.04),Math.abs(y+.86-(x+1.42)*.68)-.06),.05)
+}
+const stand=(k,x,y,z,w,h,ry=0)=>{k.at(x,y,z,ry,()=>{blk(k,w*1.3,.3,w*1.3,0,.15,0,PALE,0,0,0,.06,47);blk(k,w,h-.5,w,0,h/2,0,STONE,0,0,0,.06,47);blk(k,w*1.25,.24,w*1.25,0,h-.12,0,PALE,0,0,0,.06,47);const g=hewn(w+.03,.5,w+.03,.01),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/.5,cl(u.getY(i)/.5,0,1));put(k,g,PALE,42,0,h-.6,0)});post(x,z,w*.75,y,y+h)};
+const jar=(k,x,y,z,s,q,tip)=>put(k,sweep([[0,0],[.16,0],[.42,.5],[.46,.85],[.3,1.25],[.15,1.42],[.15,1.6],[.25,1.7],[.17,1.7]],0,TAU,small?10:18,{round:1}).scale(s,s,s),q%3?tone(['#c08a62','#7fb3ad'][q%2],q,.15):GOLD,q%3?47:43,x,tip?y+.42*s:y,z,tip?1.45:0,q*1.3,0);
+// an open chest with gold in it, and coins that spilled
+function chest(k,x,y,z,ry){
+  k.at(x,y,z,ry,()=>{
+    blk(k,1.9,.8,1.1,0,.4,0,'#8a6a4a',0,0,0,.06,47);
+    for(const s of[-.75,0,.75])blk(k,.16,.84,1.16,s,.41,0,GOLD,0,0,0,.02,43);
+    k.at(0,.85,-.55,0,()=>{const g=new T.CylinderGeometry(.56,.56,1.9,small?10:18,1,false,0,PI);put(k,g,'#8a6a4a',47,0,.4,-.25,-1.1,0,PI/2)});
+    const g=new T.SphereGeometry(.8,small?12:22,8,0,TAU,0,PI/2);put(k,g.scale(1.05,.5,.58),GOLD,43,0,.76,0);
+    for(let i=0;i<(small?14:34);i++){const a=hash(i,x)*TAU,r=.7+hash(z,i)*1.1,up=i%4==0;put(k,new T.CylinderGeometry(.11,.11,.03,10),GOLD,43,S(a)*r*(up?.6:1),up?1.02+hash(i,1)*.12:.03+hash(i,5)*.03,up?C(a)*.25:.75+Math.abs(C(a))*r*.7,(hash(i,2)-.5)*(up?1.6:.4),0,(hash(i,3)-.5)*(up?1.6:.4))}
+  });
+  post(x,z,.95,y,y+1.1)
+}
+// a stone rack full of scrolls
+function scrolls(k,x,y,z,ry,id){
+  k.at(x,y,z,ry,()=>{
+    for(const s of[-1,1])blk(k,.22,2.7,.8,s*1.6,1.35,0,STONE,0,0,0,.04,47);
+    for(let j=0;j<4;j++)blk(k,3.2,.14,.8,0,.12+j*.82,0,PALE,0,0,0,.03,47);
+    for(let j=0;j<3;j++)for(let i=0;i<9;i++){if(hash(i+j*9,id)<.25)continue;const h=.2+j*.82+.13+(i%3==1?.2:0);
+      k.add(new T.CylinderGeometry(.115,.115,.72,8),tone('#d8c090',i+j*5+id,.2),0,k.m(-1.3+i*.32,h,.02,PI/2),47);k.add(new T.CylinderGeometry(.05,.05,.86,6),GOLD,0,k.m(-1.3+i*.32,h,.02,PI/2),43)}
+  });
+  const c=C(ry),s=S(ry);block(x,z,3.4,.9,y,y+2.8,ry)
+}
+// a golden lantern on a chain
+function lantern(k,x,y,z,drop,c=EMBER){
+  k.add(new T.CylinderGeometry(.035,.035,drop,5),GOLD,0,k.m(x,y-drop/2,z),43);
+  k.at(x,y-drop,z,0,()=>{
+    put(k,sweep([[.05,.1],[.5,-.15],[.55,-.25],[.05,-.2]],0,TAU,small?8:14),GOLD,43);
+    put(k,sweep([[0,-1.25],[.3,-1.2],[.5,-1.05],[.42,-1]],0,TAU,small?8:14),GOLD,43);
+    for(let i=0;i<6;i++){const a=i/6*TAU;put(k,new T.CylinderGeometry(.03,.03,.86,4),GOLD,43,S(a)*.46,-.62,C(a)*.46)}
+    shard(k,0,-.66,0,.24,.75,0,0,c)
+  });
+  lamps.push({x,y:y-drop-.6,z,s:4,reach:0,c})
+}
+// the great shell throne, facing +z
+function throne(k,x,y,z){
+  k.at(x,y,z,0,()=>{
+    for(let i=0;i<3;i++)blk(k,7-i*1.3,.35,5.4-i*1.1,0,.17+i*.35,-.2*i,PALE,0,0,0,.07,47);
+    blk(k,2.6,.9,1.7,0,1.5,-.7,STONE,0,0,0,.1,47);
+    for(const s of[-1,1]){blk(k,.5,1.7,1.9,s*1.5,1.9,-.7,PALE,0,0,0,.1,47);k.sp(.3,s*1.5,2.9,.1,AQUA,.6,1,1,1,small?8:12)}
+    // the back is a fan of golden ribs
+    const n=13;for(let i=0;i<n;i++){const t=(i-(n-1)/2)/((n-1)/2),a=t*1.15,L=3.9-.9*t*t;put(k,sweep([[.1,0],[.2,L*.5],[.3,L*.86],[.2,L],[0,L+.08]],0,TAU,small?6:10,{round:1}),i%2?PALE:GOLD,i%2?47:43,0,1.6,-1.5,0,0,-a)}
+    k.sp(.42,0,2,-1.3,GOLD,0,1,1,.6,small?8:14)
+  });
+  block(x,z-.3,6.6,4.8,y,y+1);block(x,z-1.2,3.6,1.6,y,y+5)
+}
+// the whole city, small, on a round table
+function model(k,x,y,z){
+  put(k,sweep([[1.5,0],[1.1,.3],[1,.9],[2.5,1.15],[2.7,1.2],[2.7,1.4],[0,1.4]],0,TAU,small?20:40),PALE,47,x,y,z);
+  k.add(new T.TorusGeometry(2.7,.08,6,small?24:48),GOLD,0,k.m(x,y+1.38,z,PI/2),43);
+  k.at(x,y+1.4,z,0,()=>{
+    for(const[r,a,b]of[[1.05,0,.16],[.72,.16,.36],[.5,.36,.42]])put(k,sweep([[r,a],[r,b],[0,b]],0,TAU,28),PALE,47);
+    for(let i=0;i<12;i++){const a=i/12*TAU;put(k,new T.CylinderGeometry(.03,.03,.26,6),PALE,47,S(a)*.36,.55,C(a)*.36)}
+    put(k,new T.CylinderGeometry(.42,.42,.05,24),PALE,47,0,.7,0);put(k,new T.SphereGeometry(.36,20,8,0,TAU,0,PI/2),GOLD,43,0,.72,0);
+    blk(k,.4,.03,.75,0,.1,1.3,PALE,.24,0,0,.005,47);
+    for(let i=0;i<(small?46:110);i++){const a=hash(i,3)*TAU,d=1.25+hash(i,4)*1.2;if(Math.abs(S(a)*d)<.24&&C(a)>0)continue;const t=i%3==0,h=t?.4+hash(i,6)*.45:.14+hash(i,6)*.16,w=t?.07:.1+hash(i,7)*.07;
+      t?(put(k,new T.CylinderGeometry(w*.7,w,h,8),PALE,47,S(a)*d,h/2,C(a)*d),put(k,new T.SphereGeometry(w*.8,8,5,0,TAU,0,PI/2),GOLD,43,S(a)*d,h,C(a)*d)):blk(k,w*2,h,w*1.7,S(a)*d,h/2,C(a)*d,i%2?PALE:STONE,0,a,0,.01,47)}
+    shard(k,0,1.25,0,.06,.34)
+  });
+  post(x,z,2.6,y,y+1.6)
+}
+// a golden spyglass on a stand, pointing up and away
+function telescope(k,x,y,z,ry){
+  k.at(x,y,z,ry,()=>{
+    for(let i=0;i<3;i++){const a=i/3*TAU;k.dk=43;k.st([S(a)*1.1,0,C(a)*1.1],[0,2.1,0],.09,GOLD,8);k.dk=undefined}
+    k.sp(.3,0,2.2,0,AQUA,.6,1,1,1,12);
+    k.o=k.o.clone().multiply(k.m(0,2.5,0,-.62));
+    put(k,sweep([[0,-1.9],[.2,-1.9],[.2,-1.2],[.27,-1.15],[.27,.4],[.34,.45],[.34,2],[.46,2.1],[.46,2.4],[.38,2.4],[.38,2.2],[0,2.2]],0,TAU,small?12:22),GOLD,43,0,0,0,PI/2)
+  });
+  post(x,z,.9,y,y+3.4)
+}
+// a coloured globe with a golden hoop, on a stand
+const planet=(k,x,y,z,r,c,id)=>{stand(k,x,y,z,.9,1.5);k.add(new T.SphereGeometry(r,small?14:26,small?9:16),c,0,k.m(x,y+1.6+r,z),47);k.add(new T.TorusGeometry(r*1.45,.05,6,small?20:40),GOLD,0,k.m(x,y+1.6+r,z,PI/2+.4*(id%3-1),0,.3),43)};
+/* everything that stands about in the temple, its hall, the arena and the observatory. bust, dolphin: the two carved shapes */
+function*things(open){
+  const[R1,Y1]=PLAN.t1,Y2=PLAN.t2[1],Y3=PLAN.pod[1];
+  const bust=yield*skinOf(headD,[-.85,6.45,-.75],[.85,8.35,.85],small?.08:.052),dol=yield*skinOf(dolphinD,[-2,-1.4,-.8],[1.95,.95,.8],small?.1:.062);
+  const face=(k,x,y,z,ry,s,crowned)=>{stand(k,x,y,z,s*1.05,1.7,ry);k.at(x,y+1.7,z,ry,()=>{k.add(bust.clone(),PALE,0,k.m(0,-6.62*s,0,0,0,0,s,s,s),47);if(crowned)crown(k,0,-6.62*s,0,s)});post(x,z,s*.7,y,y+1.7+s*1.8)};
+  const leap=(k,x,y,z,ry,s,c=GOLD)=>k.add(dol.clone(),c,0,k.m(x,y,z,0,ry,0,s,s,s),c==GOLD?43:47);
+  let[k,part]=open('hall things',[0,13,0],24,95);
+  // three golden dolphins leap out of the basin
+  for(let i=0;i<3;i++){const a=i/3*TAU+.5;leap(k,S(a)*3,Y1+3.5,C(a)*3,a-PI/2,1.1);k.add(new T.CylinderGeometry(.09,.16,2.3,8),GOLD,0,k.m(S(a)*3,Y1+2.1,C(a)*3),43)}
+  for(const[i,a]of[[0,1],[1,5],[2,7],[3,11]].map(([i,q])=>[i,q/12*TAU]))face(k,S(a)*20.6,Y1,C(a)*20.6,a+PI,1.35,i%2);
+  throne(k,0,Y1,-13.2);model(k,0,Y1,12.6);
+  for(const s of[-1,1]){chest(k,s*5.4,Y1,-13.6,-s*.5);chest(k,s*7.6,Y1,-16.2,-s*.9)}
+  for(let i=0;i<8;i++){const a=(i+.5)/8*TAU;lantern(k,S(a)*11,Y2-1.25,C(a)*11,1.7+(i%2)*.8)}
+  for(const[a,n]of[[.34,4],[-.34,3],[2.8,3],[-2.8,4],[1.02,2],[-2.1,2]])for(let i=0;i<n;i++)jar(k,S(a+i*.055)*(21.6-i%2*.9),Y1,C(a+i*.055)*(21.6-i%2*.9),.8+hash(i,a)*.5,i+Math.round(a*9)+30,i==2);
+  for(const s of[-1,1])for(const e of[-1,1])scrolls(k,s*14.6,Y1,e*15.6,Math.atan2(-s*14.6,-e*15.6),s+e*3+9);
+  yield part;
+  [k,part]=open('temple things',[0,24,0],16,120);
+  // on the temple floor: a ring of light, four dolphins on stands, golden bowls and gifts
+  glowRing(k,8.6,Y3+.04,small?40:80);
+  for(let i=0;i<4;i++){const a=(i+.5)/4*TAU;light(k,[[S(a)*8.6,Y3+.04,C(a)*8.6],[S(a)*4.9,Y3+.04,C(a)*4.9]],.13);
+    stand(k,S(a)*10.4,Y3,C(a)*10.4,1.5,1.6,a);k.add(new T.CylinderGeometry(.1,.2,1.6,8),GOLD,0,k.m(S(a)*10.4,Y3+2.2,C(a)*10.4),43);leap(k,S(a)*10.4,Y3+3.2,C(a)*10.4,a+PI/2,1.15,i%2?PALE:GOLD)}
+  for(let i=0;i<4;i++){const a=i/4*TAU;brazier(k,S(a)*10.6,Y3,C(a)*10.6,.7,9,EMBER,1.6);for(let j=0;j<3;j++)jar(k,S(a+.16+j*.07)*(11.4-j%2*.8),Y3,C(a+.16+j*.07)*(11.4-j%2*.8),.6+j*.14,i*4+j,j==2)}
+  for(const s of[-1,1])chest(k,s*7.2,Y3,-9.4,-s*.6);
+  yield part;
+  // the arena: four kings watch, dolphins play round the crystal, and a shell chariot waits
+  {const[X,Z,R]=PLAN.arena,a0=3/20*TAU;[k,part]=open('arena things',[X,5,Z],R,130);
+    for(let i=0;i<4;i++){const a=a0+[.42,-.42,PI+.42,PI-.42][i];face(k,X+S(a)*11.6,.9,Z+C(a)*11.6,i<2?a:a+PI,1.5,1)}
+    for(let i=0;i<4;i++){const a=a0+(i+.5)/4*TAU;leap(k,X+S(a)*3,4+(i%2)*.7,Z+C(a)*3,a-PI/2,1.2);k.add(new T.CylinderGeometry(.09,.18,2.6+(i%2)*.7,8),GOLD,0,k.m(X+S(a)*3,2.4+(i%2)*.35,Z+C(a)*3),43)}
+    const c=a0+PI/2,cx=X+S(c)*8.4,cz=Z+C(c)*8.4;k.at(cx,.9,cz,c-PI/2,()=>{
+      for(const s of[-1,1])k.at(0,1.05,s*1.35,0,()=>{k.add(new T.TorusGeometry(1,.1,6,small?20:36),GOLD,0,null,43);k.add(new T.CylinderGeometry(.18,.18,.4,10),GOLD,0,k.m(0,0,0,PI/2),43);for(let i=0;i<4;i++)k.add(new T.CylinderGeometry(.05,.05,1.95,5),GOLD,0,k.m(0,0,0,0,0,i*PI/4),43)});
+      k.add(new T.CylinderGeometry(.08,.08,2.8,8),GOLD,0,k.m(0,1.05,0,PI/2),43);blk(k,2.4,.2,2,-.1,1.3,0,PALE,0,0,0,.05,47);
+      for(let i=0;i<11;i++){const a=(i-5)*.3,l=1.9-Math.abs(i-5)*.09;put(k,sweep([[.12,0],[.24,l*.6],[.2,l],[0,l+.1]],0,TAU,small?6:9,{round:1}),i%2?PALE:GOLD,i%2?47:43,C(a)*1.05,1.35,S(a)*.95,0,-a,-.3)}
+      k.add(new T.CylinderGeometry(.07,.07,3.2,6),GOLD,0,k.m(2.6,1.3,0,0,0,PI/2),43);
+      for(const s of[-1,1])leap(k,4.6,2.2,s*.85,0,1.15,PALE);for(const s of[-1,1])k.add(new T.CylinderGeometry(.1,.2,1.8,8),PALE,0,k.m(4.6,.95,s*.85),47)});
+    block(cx,cz,3,3,.9,3.2,c-PI/2);
+    for(const s of[-1,1])chest(k,X+S(c+PI+s*.35)*9.6,.9,Z+C(c+PI+s*.35)*9.6,c+s*.35);
+    yield part}
+  // the observatory: scrolls and star globes below, a great spyglass and the planets above
+  {const[X,Z,R]=PLAN.sky,y0=1.2,y1=12.1;[k,part]=open('observatory things',[X,8,Z],R,130);
+    for(let i=0;i<6;i++){const a=(i*2+1)/12*TAU;scrolls(k,X+S(a)*11.4,y0,Z+C(a)*11.4,a+PI,i+20)}
+    for(let i=0;i<4;i++){const a=i/4*TAU+.2;planet(k,X+S(a)*6.2,y0,Z+C(a)*6.2,.55+.12*(i%3),['#c8643c','#3f8fb0','#d9b45a','#6f9a7a'][i],i)}
+    for(let i=0;i<6;i++){const a=(i+.5)/6*TAU;lantern(k,X+S(a)*7.2,y1-.7,Z+C(a)*7.2,1.5+(i%2)*.7)}
+    for(let i=0;i<5;i++){const a=(i+1)/6*TAU-PI/3;planet(k,X+S(a)*7.4,y1,Z+C(a)*7.4,.5+.14*(i%4),['#4f7fc0','#c98a4a','#9a6fb0','#5fb0a0','#c05a5a'][i],i+1)}
+    telescope(k,X+S(-PI/3)*7.6,y1,Z+C(-PI/3)*7.6,-PI/3);
+    for(let i=0;i<6;i++)jar(k,X+S(i*.12+2.4)*(8.9-i%2*.5),y1,Z+C(i*.12+2.4)*(8.9-i%2*.5),.6+hash(i,2)*.4,i+3);
+    yield part}
+}
+
 /* ---------- the city, piece by piece ---------- */
 const tilt=(k,p,r,s,f)=>{const o=k.o;k.o=o.clone().multiply(k.m(p[0],p[1],p[2],r[0],r[1],r[2],s,s,s));f();k.o=o};
 function*parts(low){
@@ -634,7 +784,7 @@ function*parts(low){
   }
   put(k,ringTop(R2-1,R1+.2,Y1,sg),STONE,44);put(k,ringTop(R3-1,R2+.2,Y2,sg),STONE,44);
   // lines of light run from ring to ring: round the foot of the temple, and round the edge of each terrace
-  const G0=R3+1.9,G1=R2-1.6,G2=R2+2.2,G3=R1-1.6;
+  const G0=R3+1.9,G1=R2-4.2,G2=R2+5.8,G3=R1-6.6;
   for(const[r0,r1,y]of[[G0,G1,Y2],[G2,G3,Y1]]){
     for(const R of[r0,r1])glowRing(k,R,y+.04,sg);
     for(let i=0;i<8;i++){const a=(i+.5)/8*TAU;light(k,[[S(a)*r1,y+.04,C(a)*r1],[S(a)*r0,y+.04,C(a)*r0]],.17)}
@@ -701,9 +851,9 @@ function*parts(low){
 
   /* what fell from it */
   open('fallen',[8,6,20],46,150);
-  fallen(k,11,30,.7,.9,4,2.4,Y2);fallen(k,-9.5,-31,2.7,.9,3,2.4,Y2);fallen(k,19,43,1.2,.9,3,2.3,Y1);
-  rubble(k,15,27.5,14,7,1.5,Y2);rubble(k,21,44,9,5,1.4,Y1);rubble(k,10,11,7,3,1,Y3);
-  for(const[x,y,z,a,b]of[[17,Y2+.6,30,.5,.2],[23,Y1+.7,40.5,-.4,1.1]])tilt(k,[x,y,z],[.35,a,b],1,()=>put(k,sweep([[RC-1,0],[RC+1,0],[RC+1,1],[RC+1.8,1.5],[RC+1.8,2],[RC-1,2],[RC-1,0]],-.09,.1,4,{ends:1}),PALE,47,0,0,-RC));
+  fallen(k,22,23.5,2.3,.9,2,2.2,Y2);fallen(k,-9.5,-31,1.87,.9,2,2.2,Y2);fallen(k,33,39,2.3,.9,3,2.3,Y1);
+  rubble(k,17.4,27.6,9,2.2,1.2,Y2);rubble(k,29.5,41.5,8,2.4,1.2,Y1);rubble(k,16.5,8.5,6,1.8,.9,Y3);
+  for(const[x,y,z,a,b]of[[17,Y2+.6,28,.5,.2],[26,Y1+.7,44,-.4,1.1]])tilt(k,[x,y,z],[.35,a,b],1,()=>put(k,sweep([[RC-1,0],[RC+1,0],[RC+1,1],[RC+1.8,1.5],[RC+1.8,2],[RC-1,2],[RC-1,0]],-.09,.1,4,{ends:1}),PALE,47,0,0,-RC));
   tilt(k,[-7,Y3+.5,9],[1.9,.4,.3],1,()=>put(k,sweep(DP.slice(4,10).map(p=>[p[0],p[1]-y6-6]),0,.55,8,{round:1}),GOLD,43,0,0,-RD*.8));
   yield part;
 
@@ -740,13 +890,21 @@ function*parts(low){
   }
   // two lines of light come out of the sand, follow the avenue, climb both stairs and join the ring round the temple
   for(const s of[-1,1]){
-    const x=s*4.58,za=R1-.6+r1,zb=R1-.6+n1*r1,zc=R2-.6+r2,zd=R2-.6+n2*r2,ramp=(z0,y0,z1,y1)=>{const t=Math.atan2(y0-y1,z1-z0),l=Math.hypot(z1-z0,y0-y1);put(k,hewn(.9,.5,l+.6,.06),PALE,47,x,(y0+y1)/2-.25/C(t),(z0+z1)/2,t)};
+    const x=s*4.58,za=R1-.6+r1,zb=R1-.6+n1*r1,zc=R2-.6+r2,zd=R2-.6+(n2+1)*r2,ramp=(z0,y0,z1,y1)=>{const t=Math.atan2(y0-y1,z1-z0),l=Math.hypot(z1-z0,y0-y1);put(k,hewn(.9,.5,l,.05),PALE,47,x,(y0+y1)/2-.25/C(t),(z0+z1)/2,t)};
     for(let z=zb+.9;z<169;z+=3.05)blk(k,.62,.7,3.02,x,-.06,z+1.5,PALE,0,0,0,.06,47);
-    ramp(za,Y1+.03,zb,.28);ramp(zc,Y2+.03,zd,Y1+.03);
-    light(k,[[x,.32,170],[x,.32,zb+.5],[x,.32,zb],[x,Y1+.07,za],[x,Y1+.07,zd],[x,Y2+.07,zc],[x,Y2+.07,Math.sqrt(G0*G0-x*x)]],.15,{fade0:26});
+    ramp(za,Y1+.03,zb+r1,.03);ramp(zc,Y2+.03,zd,Y1+.03);
+    light(k,[[x,.32,170],[x,.32,zb+.9],[x,.33,zb],[x,Y1+.07,za],[x,Y1+.07,zd],[x,Y2+.07,zc],[x,Y2+.07,Math.sqrt(G0*G0-x*x)]],.15,{fade0:26});
     // side ways run to the houses you can go into, and on to the arena and the observatory
-    for(const[vx,vz]of PLAN.villas)if(vx*s>0)way(k,[[vx-s*(VILLA[0]/2+1.2),vz],[(vx+x)/2,vz],[x,vz]]);
-    way(k,s<0?ROADS[0]:ROADS[1])
+    const y=.54;
+    for(const v of PLAN.villas)if(v[0]*s>0){
+      const[a,z]=house0(v);
+      // a small ramp takes it down the front step
+      const x0=a+s*.95,x1=a-s*1.75,y1=lie(x1,z),t=Math.atan2(y-y1,2.7),l=Math.hypot(2.7,y-y1);
+      put(k,hewn(1,.5,l,.05),PALE,47,(x0+x1)/2,(y+y1)/2-.05-.25/C(t),z,t,-s*Math.PI/2);
+      way(k,[[a,z],[(a+x)/2,z],[x,z]],[[v[0]-s*.7,y,z],[x0,y,z],[x1,y1,z]])
+    }
+    const[[X,Z,R],a,h,d,r]=s<0?[PLAN.arena,3/20*TAU,.9,3.1,6]:[PLAN.sky,-PI/3,1.2,2.75,4.2],at=(q,y)=>[X+S(a)*q,y,Z+C(a)*q];
+    way(k,s<0?ROADS[0]:ROADS[1],[at(r,h+.05),at(R+d,h+.07),(e=>[e[0],lie(...e),e[1]])(ROADEND([X,Z,R],a,s<0?5.2:5.75))])
   }
   const brk={1:.45,4:.7,7:.3,10:.55,13:.8};
   for(let j=0;j<8;j++)for(const s of[-1,1]){
@@ -818,6 +976,8 @@ function*parts(low){
   yield part;
   for(const[i,[x,z,ry]]of PLAN.villas.entries()){open('villa',[x,5,z],12);villa(k,x,z,ry,i);yield part}
 
+  yield*things((...a)=>[open(...a),part]);
+
   const taken=T0.map(t=>[t[0],t[1],t[3]*1.5]);
   for(const[x,z,R]of[PLAN.arena,PLAN.sky])taken.push([x,z,R+3]);
   for(const[x,z]of PLAN.villas)taken.push([x,z,9.5]);
@@ -845,10 +1005,10 @@ function*parts(low){
   /* gardens: corals and weed on everything flat, thickest by the water's warm lights */
   const pinks=['#ff7fa6','#ff8a5c','#ffc04d','#b98cff','#5fd0e6','#ff5f8a','#f2e07a'],greens=['#7fa84a','#5f8f4a','#a3b352'];
   const spots=(n,sd,f)=>{for(let i=0;i<n;i++)f(i,hash(i,sd),hash(i,sd+1),hash(i,sd+2))};
-  const walk=[...ROADS.flatMap(P=>along(P,2).map(q=>[q.x,q.z])),...PLAN.villas.flatMap(([x,z])=>[...Array(12)].map((_,i)=>[mix(x,0,i/11),z]))];
+  const walk=ways().flat();
   const sprig=(x,y,z,r,q)=>{if(y<0&&walk.some(w=>Math.abs(w[0]-x)<2.6&&Math.abs(w[1]-z)<2.6))return;const t=q*13%1;t<.2?grow('stag',x,y,z,.5+r*1,pinks[r*70%7|0]):t<.36?grow('fanc',x,y,z,.7+r*1.4,pinks[r*50%7|0]):t<.5?grow('anem',x,y,z,1.1+r*1.6,pinks[r*90%7|0]):t<.64?grow('frill',x,y,z,1+r*1.6,pinks[r*30%7|0]):t<.74?grow('tubes',x,y,z,1+r*1.2,'#e8503c'):t<.88?grow('fern',x,y,z,1+r*1.4,greens[r*60%3|0]):grow('kelp',x,y,z,.6+r*.7,'#8a9c3c')};
   // in clumps along the foot of the walls and the edges of the terraces
-  spots(small?120:330,81,(i,a,b,c)=>{const g=Math.floor(a*46)/46*TAU+(b-.5)*.1,d=[R1+1.4+c*4,R1-1.6-c*3.5,R2+1.6+c*3.5,R2-1.6-c*3][i%4],y=[-.25,Y1,Y1,Y2][i%4];if(Math.abs(S(g)*d)<13.5&&C(g)>0||i%4==2&&Math.abs(C(g)*d)<9)return;sprig(S(g)*d,y,C(g)*d,b,c)});
+  spots(small?120:330,81,(i,a,b,c)=>{const g=Math.floor(a*46)/46*TAU+(b-.5)*.1,d=[R1+1.4+c*4,R1-1.6-c*3.5,R2+1.6+c*3.5,R2-1-c*1.8][i%4],y=[-.25,Y1,Y1,Y2][i%4];if(Math.abs(S(g)*d)<13.5&&C(g)>0||i%4==2&&Math.abs(C(g)*d)<9)return;sprig(S(g)*d,y,C(g)*d,b,c)});
   spots(small?60:170,85,(i,a,b,c)=>{const s=i%2?1:-1,z=R1+18+Math.floor(a*16)/16*84+b*4;sprig(s*(9+c*6),-.25,z,b,c)});
   spots(small?60:220,89,(i,a,b,c)=>{const q=taken[Math.floor(a*taken.length)],g=b*TAU;sprig(q[0]+S(g)*(q[2]+.8+c*1.6),-.25,q[1]+C(g)*(q[2]+.8+c*1.6),c,b)});
   spots(small?20:64,93,(i,a,b,c)=>{const g=a*TAU,d=66+b*76,x=S(g)*d,z=C(g)*d;if(Math.abs(x)<15&&z>0||!rim1(x,z)||taken.some(t=>Math.hypot(t[0]-x,t[1]-z)<t[2]+1.5))return;for(let j=0;j<4;j++)grow('gkelp',x+S(j*2.4)*1.7*j**.5,-.4,z+C(j*2.4)*1.7*j**.5,.65+c*.55+j*.04,['#8c9e3d','#a3a83f','#6f8f3f'][j%3])});
