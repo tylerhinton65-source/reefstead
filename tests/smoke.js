@@ -176,6 +176,16 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('pause',`D.p.y+=3;SAVES.pause();const h=SAVES.held(),a=SAVES.paused();SAVES.resume();return{fail:h&&a&&!SAVES.held()?0:'pause did not hold and let go'}`);
   await run('pause menu',`LOOT.toggle(true);SAVES.pause();SAVES.held();return{fail:document.getElementById('jr').hidden?0:'the journal covers the pause menu'}`);
   await run('saved games',`document.getElementById('mSave').click();const n=SAVES.list().length,first=SAVES.cur;SAVES.fresh({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]});F.G.res.iron=77;const k=SAVES.cur;SAVES.open(first);const other=F.G.res.iron;SAVES.open(k);const back=F.G.res.iron;const p=SAVES.list().find(g=>g.s.point),was=localStorage.getItem(p.k);SAVES.open(p.k);const kept=localStorage.getItem(p.k)==was&&SAVES.cur!=p.k;SAVES.goHome();document.getElementById('bSaved').click();return{games:SAVES.list().length,fail:other==77||back!=77?'games got mixed up':!kept?'a save point changed':SAVES.list().length!=n+2?'wrong number of games':0}`);
+  // the base computer says hello once, greets you after that, warns about air, shows the words and stays quiet when switched off
+  await run('voice',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,G=F.G;
+    F.load({v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,kit:1,ox:1,res:{iron:20,sand:20,copper:20},base:{m:[['roomL',-6,2,0,y0,0,{'-6,2,2':'hatch'}]],f:[],it:[],food:9}});
+    F.podOut();const sea=()=>{D.dry=false;D.p.set(-20,y0+6,-8);D.v.set(0,0,0);G.air=99},room=()=>{D.dry=true;D.feet=y0;D.p.set(-24,y0+1.62,14);D.v.set(0,0,0)};
+    sea();go(1);room();go(1);const a=VOICE.text;if(!LINES.first.includes(a))return{fail:'no hello: '+a};
+    if(!F.dump().hello)return{fail:'the hello is not saved'};
+    sea();for(let i=0;i<70;i++){sea();go(1)}room();go(.6);const b=VOICE.text;if(![...LINES.enter,...LINES.gasp,...LINES.night].includes(b))return{fail:'no greeting: '+b};
+    go(12);const c=VOICE.text;sea();go(.6);G.air=30.2;go(1);const d=VOICE.text;if(!LINES.air.includes(d))return{fail:'no word about air: '+d};
+    const n=document.getElementById('mVoice');n.click();n.click();if(VOICE.say('blackout')||VOICE.text)return{fail:'it talks when switched off'};n.click();
+    const long=Object.values(LINES).flat().filter(t=>t.length>125);G.air=99;VOICE.say('blackout');return{a,b,c,d,fail:long.length?'too long: '+long[0]:VOICE.mode!='on'?'it did not come back on':0}`);
   await run('backup',`const n=SAVES.list().length,f=SAVES.pack();SAVES.restore(f);const again=SAVES.list().length;for(const g of SAVES.list())if(g.k!=SAVES.cur)localStorage.removeItem(g.k);SAVES.restore(f);const back=SAVES.list().length;SAVES.restore('{"x":1}');const bad=SAVES.list().length;return{games:back,fail:again!=n?'a backup made doubles':back!=n||SAVES.pack().length!=f.length?'games did not come back':bad!=n?'a wrong file changed the saves':0}`);
   await run('main menu',`document.getElementById('svClose').click();const q=document.getElementById('goStory').textContent;document.getElementById('boot').style.display='';return{q,fail:SAVES.held()?0:'the game runs behind the main menu'}`);
   }finally{await b.close()}}));

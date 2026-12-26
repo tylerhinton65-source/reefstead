@@ -2,7 +2,8 @@
    SOUND.start()          call on the first tap or key press (browsers only allow sound after one).
    SOUND.toggle(on)       on or off. Remembers the choice in 'fathom-sound', as the game's first sound file did.
    SOUND.update(dt,s)     every frame. s: {on, out, depth, speed, day, region, ring, cave, wreck, buoy, dry, rise, motor}
-   SOUND.play(name)       place, note, grab, stored, build, remove, splash, low, map, tap, hatch
+   SOUND.play(name)       place, note, grab, stored, build, remove, splash, low, map, tap, hatch, comm
+   SOUND.duck(on)         turns the sea and music down while the base computer speaks
    It also answers every call of the first sound file: tick hide bubble breath pick store place door found warn whale clicks tone.
    Volumes: SOUND.level({music, sea, fx}) each 0..1. */
 const SOUND=(()=>{
@@ -88,6 +89,8 @@ api.toggle=v=>{on=v??!on;if(on&&!A)api.start();if(A){if(on)A.resume();to(N.maste
 api.hide=h=>{if(A&&on&&A.suspend)h?A.suspend():A.resume()};
 api.tick=(dt,s)=>{ex=s||{}};
 api.level=o=>{Object.assign(vol,o);if(A)for(const k in o)to(N[k].gain,vol[k],.1)};
+// turn the sea and the music down while someone speaks
+api.duck=v=>{if(A)for(const k of['music','sea'])to(N[k].gain,vol[k]*(v?.35:1),v?.12:.6)};
 api.update=(dt,s)=>{if(!A||!on)return;const t=now();to(N.cut.gain,ex.cut?.16:0,.04);const out=!!s.out,dry=!!s.dry,u=s.on&&!out&&!dry,dp=cl((s.depth||0)/140,0,1);
   to(N.under.gain,u?.5:dry?.1:s.on?.04:.3,.18);to(N.uf.frequency,mix(520,190,dp),.8);to(N.drone.gain,u?mix(.008,.085,dp):0,1.5);to(N.over.gain,out?.62:u&&s.depth<12?.13*(1-s.depth/12):0,.16);to(N.dry.gain,dry?.6:0,.3);
   const sp=s.on&&!dry?cl(s.speed/17,0,1):0;to(N.rush.gain,sp*sp*.42+sp*.05,.12);to(N.rf.frequency,mix(260,1050,sp)*(out?1.6:1),.12);to(N.motor.gain,s.on&&!dry&&s.motor!==false?.01+sp*.04:0,.1);const mf=46+sp*62;to(N.m1.frequency,mf,.15);to(N.m2.frequency,mf*2.01,.15);to(N.m3.frequency,mf*4,.15);
@@ -108,6 +111,7 @@ api.play=n=>{if(!A||!on)return;const t=now()+.01;
   else if(n=='splash'){puff(t,.55,900,.5,N.fx,380);puff(t+.03,.9,2600,.16,N.fx,1200);for(let i=0;i<12;i++)bub(t+.1+rnd(0,.5),rnd(260,900),.035,rnd(-.7,.7))}
   else if(n=='low')[0,.28].forEach(d=>soft(t+d,nt(64),.07,.4,N.fx));
   else if(n=='map'){puff(t,.18,1800,.08,N.fx,2600);soft(t+.05,nt(72),.04,.8,N.fx)}
+  else if(n=='comm'){puff(t,.12,2400,.05,N.fx,3200);[74,81].forEach((m,i)=>soft(t+.06+i*.11,nt(m),.06,.5,N.fx))}
   else if(n=='tap')soft(t,nt(79),.03,.14,N.fx);
   else if(n=='hatch'){puff(t,.7,700,.22,N.fx,240);bell(t+.5,130,.09,N.fx,[[1,1,.4],[1.6,.6,.3],[2.7,.3,.2]],.8)}};
 const live=f=>(...a)=>{if(A&&on)f(now()+.01,...a)};
