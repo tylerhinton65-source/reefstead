@@ -182,11 +182,13 @@ function survive(dt){
   NEEDS.step(dt);
   if(G.out)return;
   const p=D.p,mx=airMax()+(G.snack||0),
-    full=SURFACE.air||WILDS.air||inS()||D.in||ride||city.b.some(b=>POWER.on(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+4.5&&p.y<b.y+TYPES[b.t].h+5),
-    near=full||D.dry||nearBase(p);
+    // a turbine or solar raft makes power, not air, so it only fills half a tank
+    by=gen=>city.b.some(b=>gen==(!G.easy&&POWER.isGen(b.t))&&POWER.on(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+4.5&&p.y<b.y+TYPES[b.t].h+5),
+    full=SURFACE.air||WILDS.air||inS()||D.in||ride||by(false),
+    near=full||D.dry||nearBase(p)||by(true);
   if(near){
-    // a base without power keeps you safe, but only fills half a tank
-    G.air=Math.min(mx,Math.max(G.air,Math.min(full||POWER.roomOn(p)?mx:mx/2,G.air+dt*32)));
+    // a base without power, or without an oxygen generator, keeps you safe but only fills half a tank
+    G.air=Math.min(mx,Math.max(G.air,Math.min(full||SUPPORT.airOn(p)?mx:mx/2,G.air+dt*32)));
     G.warn=0;
     if(bagN()&&!ride&&!D.sub){ // in a sub it goes in the hold, see aboard.js
       const t=RK.filter(k=>G.bag[k]).map(k=>`${G.bag[k]} ${k}`).join(', ');
@@ -238,7 +240,7 @@ function storyGoal(){
       const c=COST[t],have=k=>G.res[k]+G.bag[k]+ABOARD.cargo(k),L=RK.map((k,i)=>[k,c[i]]).filter(a=>a[1]),n=L.reduce((a,[k,q])=>a+Math.min(q,have(k)),0),q=L.reduce((a,x)=>a+x[1],0),nm=TYPES[t]?TYPES[t].name:PN(t);
       return[!short(t)?`You can build ${nm} now`:n>=q?`Head home, then build ${nm}`:`For ${nm}: `+L.map(([k,q])=>`${k} ${Math.min(q,have(k))}/${q}`).join(', '),n/q*100]
     };
-  if(SOLO)return TOOLBAR.goal(w)||NEEDS.goal(w)||POWER.goal(w);
+  if(SOLO)return TOOLBAR.goal(w)||SUPPORT.goal(w)||NEEDS.goal(w)||POWER.goal(w);
   for(const t of['pods','turbine','kelp','terrace'])if(!has(t))return w(t);
   if(!has('spire'))return best>=20?w('spire'):[`Command Spire at 20 residents`,pop/20*100];
   return null
