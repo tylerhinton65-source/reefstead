@@ -93,7 +93,8 @@ function step(dt){
       if(q.batt>.1)told.flat=0
     }
   }
-  panel()
+  panel();
+  keyHint()
 }
 function warn(k,v,lim,t){
   if(v<lim&&!told[k]){told[k]=1;SOUND.warn();say(t)}
@@ -180,6 +181,35 @@ function panel(){
     u.style.width=clamp(k,0,1)*100+'%';
     if(k<lo)i.className='low';
     return[mk('p','',mk('span',n),mk('span',v)),i]
+  }))
+}
+/* ---- a reminder along the bottom of which key does what, most of all how to get out ---- */
+const keyBar=document.createElement('div'),keyCss=document.createElement('style');
+keyCss.textContent=`#subKeys{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;padding:7px 14px;border-radius:12px;color:#e9fbf8;background:#06212ce0;font-size:15px;font-weight:600;pointer-events:none!important}
+#subKeys[hidden]{display:none}#subKeys kbd{display:inline-block;min-width:21px;margin-right:6px;padding:4px 0;text-align:center;font:700 14px/1 Saira,sans-serif;color:#0b2f3a;background:#e8f7f4;border-radius:4px}`;
+keyBar.id='subKeys';
+keyBar.hidden=true;
+document.head.append(keyCss);
+$('dock').append(keyBar);
+let keysShown='';
+function keyHint(){
+  const e=D.sub,L=[];
+  if(e&&D.on&&!ride&&!menuUp){
+    const l=subLabel(),walk=D.sm=='walk';
+    // on a phone the buttons already say all this, except where the way out of the Manatee is
+    if(l&&!coarse)L.push(['E',l]);
+    if(!l)L.push(['',`Way out: the round pool at the back${coarse?'':', then press E'}`]);
+    if(!walk&&!coarse)L.push(['V',D.sm=='out'?'Look from inside':'Look from outside'],['F','Lights'])
+  }
+  const sig=L.join('|');
+  if(sig==keysShown)return;
+  keysShown=sig;
+  keyBar.hidden=!L.length;
+  keyBar.replaceChildren(...L.map(([k,t])=>{
+    const s=document.createElement('span');
+    if(k){const b=document.createElement('kbd');b.textContent=k;s.append(b)}
+    s.append(t);
+    return s
   }))
 }
 return{
