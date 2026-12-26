@@ -144,7 +144,7 @@ const lane=(m,i,k)=>{
   const[x,z]=mid(m),[a,l]=sideOf(m,i*CE-x,k*CE-z);
   return Math.abs(a)<CE*1.4&&Math.abs(l)<CE*3.4&&!(Math.abs(a)<1&&Math.abs(l)<CE*1.4)
 };
-const tall=t=>t=='farmdome'?8:t=='stop'?11:3.9;
+const tall=t=>t=='farmdome'||RAMP(t)?8:t=='stop'?11:3.9;
 function clash(t,cells,l,y0,r,skip){
   if(t=='stop'){
     if(l)return'A station stands on the seafloor';
@@ -295,11 +295,8 @@ function open(m){
   const Q=[m],seen=new Set(Q);
   while(Q.length){
     const q=Q.pop();
-    for(const[i,k]of cellsOf(q)){
-      if([0,1,2,3].some(d=>edge(q,i,k,d)=='hatch'))return true;
-      for(const n of[...[0,1,2,3].map(d=>at3(i+DX[d],k+DZ[d],q.l,q.y0)),at3(i,k,q.l+1,q.y0),at3(i,k,q.l-1,q.y0),q.t=='plat'&&whole(q),q.up])
-        if(n&&!seen.has(n)){seen.add(n);Q.push(n)}
-    }
+    if(cellsOf(q).some(([i,k])=>[0,1,2,3].some(d=>edge(q,i,k,d)=='hatch')))return true;
+    for(const n of joined(q))if(!seen.has(n)){seen.add(n);Q.push(n)}
   }
   return false
 }

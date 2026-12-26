@@ -26,11 +26,11 @@ function seat(i,k){
 // the lowest and highest this piece could stand, as a height for floor 0
 function range(t,cells,l){
   let lo=-1e9,hi=1e9;
-  for(const[i,k]of cells){
+  for(const[i,k,up=0]of cells){
     const[a,b]=seat(i,k);
-    lo=Math.max(lo,t=='found'?a+.45:a+CLEAR-l*LV);
+    lo=Math.max(lo,t=='found'?a+.45:a+CLEAR-l*LV-up);
     hi=Math.min(hi,TOP-l*LV-(t=='stop'?7:0));
-    if(!l)hi=Math.min(hi,b+LEGS)
+    if(l<=0)hi=Math.min(hi,b+LEGS-l*LV)
   }
   return[lo,hi]
 }
@@ -51,7 +51,7 @@ function of(q){
         g.hi=Math.min(g.hi,hi);
         for(const[i,k]of spots(o))for(const[a,b]of[[0,0],[0,1],[1,0],[0,-1],[-1,0]]){
           const N=[fm.get((i+a)+','+(k+b))];
-          for(let l=0;l<5;l++)N.push(cm.get(key(i+a,k+b,l)));
+          for(let l=LOW;l<=HIGH;l++)N.push(cm.get(key(i+a,k+b,l)));
           for(const n of N)if(n&&!groups.has(n)&&Math.abs(n.y0-s.y0)<.05){groups.set(n,g);Q.push(n)}
         }
       }
@@ -65,7 +65,7 @@ function of(q){
 const legs=(i,k,y0)=>Math.max(8,Math.ceil((y0-seat(i,k)[1]+1)/2)*2);
 // would these pieces run into a monorail track at a new height?
 const track=(g,y0)=>city.l.some(c=>!MONO.blockedTrack(g,c)&&c.pts.some(p=>
-  g.L.some(q=>spots(q).some(([i,k])=>Math.abs(p.x-i*CE)<3.6&&Math.abs(p.z-k*CE)<3.6&&p.y>Math.min(g.y0,y0)-2&&p.y<y0+(q.l||0)*LV+9))));
+  g.L.some(q=>spots(q).some(([i,k])=>Math.abs(p.x-i*CE)<3.6&&Math.abs(p.z-k*CE)<3.6&&p.y>Math.min(g.y0,y0)+Math.min(0,q.l||0)*LV-2&&p.y<y0+(q.l||0)*LV+9))));
 /* touch: the pieces a new one would join. up: how much higher you asked for.
    Gives its height, which bases have to move for it, and how much of `up` there was room for */
 function plan(t,cells,l,touch,skip,up=0){
@@ -182,7 +182,7 @@ function apart(q=at){
 function stuck(m){
   const C=cellsOf(m);
   if(D.dry&&MONO.whole(cellAt(D.p.x,D.p.y-.6,D.p.z)?.m)==m)return'Step out of this room first';
-  if(!MONO.upper(m)&&C.some(([i,k])=>cm.get(key(i,k,m.l+1))))return'Move the room above first';
+  if(onTop(m))return'Move the room above first';
   if(base.it.some(o=>o.link&&C.some(([i,k])=>o.i==i&&o.k==k&&(o.l==m.l||o.l==m.l-1))))return'Take out the stairs or ladder first';
   return''
 }
@@ -199,10 +199,10 @@ function raise(q,n){
 /* put a room somewhere else, with everything in it. turns: quarter turns */
 function carry(m,to,turns){
   const[w0,d0]=dims(m.t,m.r),x0=(m.i+(w0-1)/2)*CE,z0=(m.k+(d0-1)/2)*CE,y0=m.y0+m.l*LV,
-    items=base.it.filter(o=>!o.out&&!o.link&&cellAt(o.x,o.y+.5,o.z)?.m==m),walls=Object.entries(m.w),n=(turns%4+4)%4,
+    items=base.it.filter(o=>!o.out&&!o.link&&cellAt(o.x,o.y+.5,o.z)?.m==m),walls=RAMP(m.t)?[]:Object.entries(m.w),n=(turns%4+4)%4,
     crew=COLONY.L.filter(c=>c.p&&!c.out&&cellAt(c.p.x,c.p.y+.6,c.p.z)?.m==m),
     spin=(x,z)=>{for(let q=0;q<n;q++)[x,z]=[z,-x];return[x,z]};
-  Object.assign(m,{i:to.i,k:to.k,l:to.l,y0:to.y0,r:HALL(m.t)?to.r:to.r%2,w:{}});
+  Object.assign(m,{i:to.i,k:to.k,l:to.l,y0:to.y0,r:HALL(m.t)||RAMP(m.t)?to.r:to.r%2,w:{}});
   const[w,d]=dims(m.t,m.r),x1=(m.i+(w-1)/2)*CE,z1=(m.k+(d-1)/2)*CE,dy=m.y0+m.l*LV-y0;
   for(const[j,v]of walls){
     const[i,k,e]=j.split(',').map(Number),[x,z]=spin(i*CE-x0,k*CE-z0);
@@ -233,9 +233,7 @@ function sealed(){
     seen.add(m);
     while(Q.length){
       const q=Q.pop();
-      for(const[i,k]of cellsOf(q))
-        for(const n of[...[0,1,2,3].map(d=>at3(i+DX[d],k+DZ[d],q.l,q.y0)),at3(i,k,q.l+1,q.y0),at3(i,k,q.l-1,q.y0),q.up,q.t=='plat'&&MONO.whole(q)])
-          if(n&&!seen.has(n)){seen.add(n);Q.push(n);G.push(n)}
+      for(const n of joined(q))if(!seen.has(n)){seen.add(n);Q.push(n);G.push(n)}
     }
     if(!G.some(q=>cellsOf(q).some(([i,k])=>[0,1,2,3].some(d=>edge(q,i,k,d)=='hatch'))))shut.push(m)
   }

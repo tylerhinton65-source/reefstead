@@ -5,6 +5,7 @@ Object.assign(COST,{
   found:[4,0,0],
   hall:[3,4,0],
   turn:[3,4,0],
+  ramp:[6,8,0],
   roomS:[5,4,1],
   roomM:[8,6,2],
   roomL:[14,10,3],
@@ -41,7 +42,7 @@ Object.assign(COST,{
 const TABS={
   city:['City'],
   tools:['Tools','multi','blade','claw','flask','tin'],
-  rooms:['Rooms','found','hall','turn','roomS','roomM','roomL','hatch','pano','win','solid','stairs','ladder'],
+  rooms:['Rooms','found','hall','turn','ramp','roomS','roomM','roomL','hatch','pano','win','solid','stairs','ladder'],
   power:['Power','turbine','solar','battery','pylon'],
   farm:['Life support','oxygen','filter','farmdome','bedgrow','ftree','plot'],
   ...FURNITURE.TABS,
@@ -50,20 +51,64 @@ const TABS={
 };
 const PN=t=>TYPES[t]?TYPES[t].name:(PIECES[t]||WALLS[t]||ITEMS[t]).n,mLeaf=wet(std({side:T.DoubleSide,envMapIntensity:.4}),{sway:.006});
 const key=(i,k,l)=>i+','+k+','+l,dims=(t,r)=>r%2?[PIECES[t].d,PIECES[t].w]:[PIECES[t].w,PIECES[t].d];
-const cellsOf=m=>{const[w,d]=dims(m.t,m.r),L=[];for(let a=0;a<w;a++)for(let b=0;b<d;b++)L.push([m.i+a,m.k+b]);return L};
+const cellsOf=m=>{
+  if(RAMP(m.t))return rampEnds(m);
+  const[w,d]=dims(m.t,m.r),L=[];
+  for(let a=0;a<w;a++)for(let b=0;b<d;b++)L.push([m.i+a,m.k+b]);
+  return L
+};
+/* a sloping corridor: two squares long, from level l up to l+1 the way r points (0 +z, 1 +x, 2 -z, 3 -x). It fills both
+   squares on both levels, and only opens at its two ends. Levels run from LOW, below where the base began, to HIGH */
+const RAMP=t=>t=='ramp',LOW=-3,HIGH=4;
+// its squares, the low one first. The third number is how far the floor has climbed where the square begins
+const rampEnds=m=>[[m.i+(m.r==3?1:0),m.k+(m.r==2?1:0),0],[m.i+(m.r==1?1:0),m.k+(m.r==0?1:0),1.7]];
+// the level on which side d of this square opens, or null if it never does
+function portOf(m,i,k,d){
+  if(!RAMP(m.t))return m.l;
+  const[a,b]=rampEnds(m);
+  return d==m.r&&i==b[0]&&k==b[1]?m.l+1:d==(m.r+2)%4&&i==a[0]&&k==a[1]?m.l:null
+}
+// the floor by side d, as a height in the world
+const sideY=(m,d)=>m.y0+(m.l+(RAMP(m.t)&&d==m.r?1:0))*LV;
+// a point in a sloping corridor: s along it from the low end (0 to 10), u across, h the floor there
+function onRamp(m,x,z){
+  const[a]=rampEnds(m),X=x-a[0]*CE,Z=z-a[1]*CE,s=X*DX[m.r]+Z*DZ[m.r]+CE/2;
+  return{s,u:X*DZ[m.r]-Z*DX[m.r],h:m.y0+(m.l+clamp((s-.5)/9,0,1))*LV}
+}
+// the end nearest to s: its square, side and what is there
+function rampSide(m,s){
+  const n=s>CE?1:0,[i,k]=rampEnds(m)[n],d=n?m.r:(m.r+2)%4;
+  return{i,k,d,e:edge(m,i,k,d)}
+}
+// the piece on side d of a square, if the two could open into each other
+function mateOf(m,i,k,d){
+  const l=portOf(m,i,k,d),a=i+DX[d],b=k+DZ[d],n=l!=null&&cm.get(key(a,b,l));
+  return n&&(n==m||portOf(n,a,b,(d+2)%4)==l)?n:null
+}
+// every finished piece you can walk or climb to from this one
+const joined=m=>cellsOf(m).flatMap(([i,k])=>[
+  ...[0,1,2,3].map(d=>mateOf(m,i,k,d)),
+  ...RAMP(m.t)?[]:[at3(i,k,m.l+1,m.y0),at3(i,k,m.l-1,m.y0)].filter(n=>n&&!RAMP(n.t))
+]).concat(m.up,MONO.whole(m)).filter(n=>n&&n!=m&&!n.todo&&Math.abs(n.y0-m.y0)<.05);
 const plain=t=>t=='farmdome'?'pano':'win'; // a wall with nothing saved for it: rooms from before Dec 26 2026 had windows all round
 const HALL=t=>t=='hall'||t=='turn';
-const first=t=>t=='farmdome'?'pano':HALL(t)?'win':'solid'; // what a new one starts with: solid walls, easy to put things against
+const first=t=>t=='farmdome'?'pano':HALL(t)||RAMP(t)?'win':'solid'; // what a new one starts with: solid walls, easy to put things against
 const at3=(i,k,l,y0)=>{const m=cm.get(key(i,k,l));return m&&!m.todo&&(y0==null||Math.abs(m.y0-y0)<.05)?m:null};
-const edge=(m,i,k,d)=>{const n=cm.get(key(i+DX[d],k+DZ[d],m.l));if(n==m)return'open';if(n&&!n.todo&&Math.abs(n.y0-m.y0)<.05)return'door';return m.w[i+','+k+','+d]||plain(m.t)};
+const edge=(m,i,k,d)=>{
+  if(portOf(m,i,k,d)==null)return'tube';
+  const n=mateOf(m,i,k,d);
+  if(n==m)return'open';
+  if(n&&!n.todo&&Math.abs(n.y0-m.y0)<.05)return'door';
+  return m.w[i+','+k+','+d]||plain(m.t)
+};
 // a corridor's shape where it stands, and the sides of a piece that have a real wall
 const shapeAt=(m,i,k)=>hallShape([0,1,2,3].map(d=>edge(m,i,k,d)),m.r,m.t=='turn');
 const facesOf=(m,i,k)=>HALL(m.t)?shapeAt(m,i,k).ends:[0,1,2,3];
 // how far a hatch is from the middle of its square: where you stand inside, and where you come out
-const hatchOff=(m,i,k)=>HALL(m.t)?shapeAt(m,i,k).k=='hub'?[.3,3.3]:[1.2,4.1]:[1.35,4.1];
+const hatchOff=(m,i,k)=>RAMP(m.t)?[1.2,4.1]:HALL(m.t)?shapeAt(m,i,k).k=='hub'?[.3,3.3]:[1.2,4.1]:[1.35,4.1];
 const linkAt=(i,k,l,y0)=>base.it.find(q=>(q.t=='stairs'||q.t=='ladder')&&q.i==i&&q.k==k&&q.l==l&&Math.abs(q.y0-y0)<.05);
 const holeSpec=q=>q&&(q.t=='stairs'?{t:'stairs'}:{t:'ladder',x:DX[q.d]*1.5,z:DZ[q.d]*1.5});
-const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3.4,sq:1,y:m.y0+m.l*LV,h:m.t=='farmdome'?8:m.t=='stop'?7:4}))),...base.f.map(f=>({x:f.i*CE,z:f.k*CE,r:3.4,sq:1,y:f.y0-1,h:.8})),...base.it.filter(q=>q.out).map(q=>({x:q.x,z:q.z,r:Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.62,y:q.y,h:ITEMS[q.t].h}))];
+const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3.4,sq:1,y:m.y0+m.l*LV,h:m.t=='farmdome'||RAMP(m.t)?8:m.t=='stop'?7:4}))),...base.f.map(f=>({x:f.i*CE,z:f.k*CE,r:3.4,sq:1,y:f.y0-1,h:.8})),...base.it.filter(q=>q.out).map(q=>({x:q.x,z:q.z,r:Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.62,y:q.y,h:ITEMS[q.t].h}))];
 let feetL=[];
 // how far a point is from a room or foundation (squares, not circles, so things can stand close along a wall)
 const offCell=(cx,cz,x,z)=>Math.hypot(Math.max(0,Math.abs(cx-x)-2.6),Math.max(0,Math.abs(cz-z)-2.6));
@@ -78,6 +123,8 @@ const mPane=new T.ShaderMaterial({
 const panes=g=>{g.traverse(o=>{if(o.material==mGlass)o.material=mPane});return g};
 const kitB=k=>({a:k.geo(),b:k.B.p.length?k.geo(k.B):null,g:k.glass(),h:k.lamps.length?haloGeo(k.lamps):null,s:k.signs});
 function freeB(B){for(const q of['a','b','g','h'])B[q]&&B[q].dispose()}
+// is there a room, or a foundation, somewhere under this square to stand on?
+const below=(i,k,l)=>{for(let q=l-1;q>=LOW;q--)if(cm.has(key(i,k,q)))return true;return l==0&&fm.has(i+','+k)};
 function specOf(m){
   const[w,d]=dims(m.t,m.r);
   return{
@@ -95,7 +142,7 @@ function specOf(m){
         hu:holeSpec(up&&linkAt(i,k,m.l,m.y0))||0,
         hd:holeSpec(linkAt(i,k,m.l-1,m.y0))||0,
         top:!!up,
-        legs:!m.l&&!fm.has(i+','+k)&&LEVEL.legs(i,k,m.y0)
+        legs:!below(i,k,m.l)&&LEVEL.legs(i,k,m.y0+m.l*LV)
       }
     })
   }
@@ -105,7 +152,8 @@ function refreshBase(){
   cm=new Map;
   fm=new Map;
   for(const f of base.f)fm.set(f.i+','+f.k,f);
-  for(const m of[...base.m,...SITES.M])for(const[i,k]of cellsOf(m))cm.set(key(i,k,m.l),m);
+  for(const m of[...base.m,...SITES.M])for(const[i,k]of cellsOf(m)){cm.set(key(i,k,m.l),m);if(RAMP(m.t))cm.set(key(i,k,m.l+1),m)}
+  base.low=Math.min(0,...[...base.m,...SITES.M].map(m=>m.l));
   MONO.fill(cm);
   y0s=[...new Set([...base.m,...base.f].map(q=>q.y0))];
   feetL=feet();
@@ -192,7 +240,7 @@ const watered=q=>base.it.some(f=>f.t=='filter'&&POWER.on(f)&&(f.pg&&f.pg==q.pg||
 /* where am I */
 const cellAt=(x,y,z)=>{
   const i=Math.round(x/CE),k=Math.round(z/CE);
-  for(const y0 of y0s){const l=Math.floor((y-y0+.3)/LV),m=l>=0&&at3(i,k,l,y0);if(m)return{m,i,k,l,x:x-i*CE,z:z-k*CE,y:y-y0-l*LV}}
+  for(const y0 of y0s){const l=Math.floor((y-y0+.3)/LV),m=l>=LOW&&at3(i,k,l,y0);if(m)return{m,i,k,l,x:x-i*CE,z:z-k*CE,y:y-y0-l*LV}}
   return null
 };
 const inHall=(c,h,a)=>{
@@ -219,7 +267,10 @@ const inRect=(q,x,z,g=0)=>{const c=Math.cos(q.r),s=Math.sin(q.r),dx=x-q.x,dz=z-q
 function baseSolid(x,y,z){
   if(!y0s.length)return false;
   const c=cellAt(x,y,z);
-  if(c&&(!HALL(c.m.t)||inHall(c,1.75,1.42,0)))return true;
+  if(c&&RAMP(c.m.t)){
+    const q=onRamp(c.m,x,z);
+    if(Math.abs(q.u)<1.42&&y>q.h-.45&&y<q.h+2.85)return true
+  }else if(c&&(!HALL(c.m.t)||inHall(c,1.75,1.42,0)))return true;
   if(SUPPORT.roof(x,y,z)||MONO.solid(x,y,z))return true;
   const f=fm.get(Math.round(x/CE)+','+Math.round(z/CE));
   if(f&&y>f.y0-.8&&y<f.y0-.28)return true;
@@ -232,12 +283,34 @@ function stepH(q,x,z){
   const a=((Math.atan2(dx,dz)-q.r)%(PI*2)+PI*2)%(PI*2),A=PI*2*.88;
   return{r,h:a<=A?a/A*LV:LV,land:a>A} // the last gap is a landing at the top
 }
+// does a step from a to b, with your feet at y, go through the railing of some spiral stairs?
+function railing(ax,az,bx,bz,y){
+  for(const q of base.it){
+    if(q.t!='stairs'||y<q.y-.3||y>q.y+LV+.9)continue;
+    const ra=Math.hypot(ax-q.x,az-q.z),rb=Math.hypot(bx-q.x,bz-q.z);
+    if(ra>1.9&&rb>1.9)continue;
+    const turn=(x,z)=>((Math.atan2(x-q.x,z-q.z)-q.r)%(PI*2)+PI*2)%(PI*2),a=turn(ax,az),b=turn(bx,bz),h=y-q.y,up=h>1.9;
+    // the rail across the landing, from the pole outward
+    if(up&&Math.min(ra,rb)<1.38&&Math.abs(a-b)>PI)return true;
+    if(ra<1.3==rb<1.3)continue;
+    // round the hole upstairs, then along the steps
+    if(up&&b<ROOMS.STEPOFF)return true;
+    const Y=b/(PI*2*.88)*LV;
+    if(b>ROOMS.STEPON&&b<ROOMS.STEPOFF&&h<Y+.94&&h+1.7>Y)return true
+  }
+  return false
+}
 function floorAt(x,z,y){
   const i=Math.round(x/CE),k=Math.round(z/CE);
   let best=null;
-  for(const y0 of y0s)for(let l=Math.min(4,Math.floor((y+.65-y0)/LV));l>=0;l--){
+  for(const y0 of y0s)for(let l=Math.min(HIGH,Math.floor((y+.65-y0)/LV));l>=LOW;l--){
     const m=at3(i,k,l,y0);
     if(!m)break;
+    if(RAMP(m.t)){
+      const h=onRamp(m,x,z).h;
+      if(h<=y+.65&&(best==null||h>best))best=h;
+      break
+    }
     const f=y0+l*LV,dn=linkAt(i,k,l-1,y0);
     for(const q of[linkAt(i,k,l,y0),dn])if(q&&q.t=='stairs'){const s=stepH(q,x,z);if(s){const Y=q.y+s.h;if(Y<=y+.65&&(best==null||Y>best))best=Y}}
     if(dn&&dn.t=='stairs'&&Math.hypot(x-dn.x,z-dn.z)<1.33)continue;
@@ -250,6 +323,11 @@ function canStand(x,z,y){
   const c=cellAt(x,y+.2,z);
   if(!c||!MONO.stand(c,x,z))return false;
   const{m}=c;
+  if(RAMP(m.t)){
+    const q=onRamp(m,x,z);
+    if(Math.abs(q.u)>.82||q.h<y-.95||q.h>y+.65)return false;
+    return q.s>.6&&q.s<9.4||rampSide(m,q.s).e=='door'
+  }
   if(HALL(m.t)){if(!inHall(c,1.18,.82,0))return false}else
     for(let d=0;d<4;d++){
       const al=c.x*DX[d]+c.z*DZ[d];
@@ -288,7 +366,16 @@ function look3(reach){
       if(d.wall?Math.hypot(x-q.x,z-q.z)<.6&&Math.abs(Y)<.45:Y>-.02&&Y<Math.max(.08,q.t=='stairs'?3.4:q.t=='ladder'?4.7:d.h)&&(q.t=='stairs'?Math.hypot(x-q.x,z-q.z)<.35:inRect(q,x,z,q.t=='ladder'?.1:0)))return{it:q,t}
     }
     const c=cellAt(x,y,z);
-    if(D.dry){
+    if(c&&RAMP(c.m.t)){
+      const q=onRamp(c.m,x,z),dy=y-q.h,o=rampSide(c.m,q.s),end=o.e!='door'&&(q.s<.3||q.s>9.7);
+      if(D.dry){
+        if(dy<0)return{t,m:c.m,floor:1};
+        if(end||Math.abs(q.u)>1.25||dy>2.6)return{t,m:c.m,...o,e:end||o.e!='door'&&(q.s<1.5||q.s>8.5)?o.e:'tube',wall:1};
+        continue
+      }
+      if(Math.abs(q.u)<1.35&&dy>-.4&&dy<2.7)return{t,m:c.m,...o,e:q.s<1.2||q.s>8.8?o.e:'tube',wall:1}
+    }
+    else if(D.dry){
       if(!c)return{t};
       if(c.y<0||c.y>2.98)return{t,m:c.m,floor:c.y<0};
       if(HALL(c.m.t)){
@@ -322,7 +409,7 @@ const quick=f=>{
 };
 const snack=()=>{if(NEEDS.well()&&!G.snack){G.snack=25;G.air=airMax();say('Well fed: 25 more seconds of air')}};
 function hatchGo(q){
-  const y=q.m.y0+q.m.l*LV,hx=q.i*CE,hz=q.k*CE,out=!D.dry,[s,o]=hatchOff(q.m,q.i,q.k);
+  const y=sideY(q.m,q.d),hx=q.i*CE,hz=q.k*CE,out=!D.dry,[s,o]=hatchOff(q.m,q.i,q.k);
   if(!out){const X=hx+DX[q.d]*o,Z=hz+DZ[q.d]*o;let Y=Math.max(y+1.5,H(X,Z)+1.1);if(blocked(X,Y,Z))return say('Something is blocking this hatch')}
   SOUND.door();
   quick(()=>{
@@ -367,10 +454,10 @@ function walk(dt){
     for(let i=0;i<n;i++)for(const a of['x','z']){
       const o=p[a];
       p[a]+=D.v[a]*dt/n;
-      if(!canStand(p.x,p.z,D.feet)){p[a]=o;D.v[a]*=.2}else{const g=floorAt(p.x,p.z,D.feet);if(g!=null)D.feet=mix(D.feet,g,Math.min(1,dt/n*14))}
+      if(!canStand(p.x,p.z,D.feet)||railing(a=='x'?o:p.x,a=='z'?o:p.z,p.x,p.z,D.feet)){p[a]=o;D.v[a]*=.2}else{const g=floorAt(p.x,p.z,D.feet);if(g!=null)D.feet=clamp(mix(D.feet,g,Math.min(1,dt/n*14)),g-.2,g+.8)}
     }
     const g=floorAt(p.x,p.z,D.feet);
-    if(g!=null)D.feet=mix(D.feet,g,Math.min(1,dt*14));
+    if(g!=null)D.feet=clamp(mix(D.feet,g,Math.min(1,dt*14)),g-.2,g+.8); // never far behind on steep steps
     const up=hopStep(dt,true);
     p.y=D.feet+EYE+up;
     sp=D.v.length();
@@ -388,7 +475,7 @@ function walk(dt){
   torch.intensity=0;
   const c=cellAt(p.x,p.y-.6,p.z);
   if(c){
-    lampR.position.lerp(va.set(c.i*CE,c.m.y0+c.l*LV+2.55,c.k*CE),Math.min(1,dt*5));
+    lampR.position.lerp(RAMP(c.m.t)?va.set(p.x,p.y+.6,p.z):va.set(c.i*CE,c.m.y0+c.l*LV+2.55,c.k*CE),Math.min(1,dt*5));
     lampR.intensity=mix(lampR.intensity,mix(11,12,day)*(POWER.on(c.m)?1:.06)*(HALL(c.m.t)?.5:1),Math.min(1,dt*4))
   }
   $('sDep').textContent=Math.max(1,Math.round(62-p.y))+' m';
@@ -499,11 +586,12 @@ function modCard(q){
 }
 const after=()=>{refreshBase();tidyDecor();ores.draw();closeCard();hud();save();lock()};
 function setWall(q,t){const s=short(t);if(s)return say(s);if(q.e==t)return say('That wall already has one');pay(t,1);refund(q.e);q.m.w[q.i+','+q.k+','+q.d]=t;after()}
+const onTop=m=>!MONO.upper(m)&&cellsOf(m).some(([i,k])=>cm.get(key(i,k,m.l+(RAMP(m.t)?2:1))));
 function dropModule(m){
   m=MONO.whole(m);
   if(D.dry&&MONO.whole(cellAt(D.p.x,D.p.y-.6,D.p.z)?.m)==m)return say('Step out of this room first');
   const C=cellsOf(m);
-  if(!MONO.upper(m)&&C.some(([i,k])=>cm.get(key(i,k,m.l+1))))return say('Take apart the room above first');
+  if(onTop(m))return say('Take apart the room above first');
   base.it.filter(o=>!o.out&&(o.link?C.some(([i,k])=>o.i==i&&o.k==k&&(o.l==m.l||o.l==m.l-1)):cellAt(o.x,o.y+.5,o.z)?.m==m)).forEach(o=>{dropItem(o);refund(o.t)});
   scene.remove(m.g);
   freeB(m.B);
@@ -529,13 +617,14 @@ function ghostOf(t){
       const m={t,i:0,k:0,l:0,r:0,w:{}},w=PIECES[t].w,d=PIECES[t].d,L=cellsOf(m);
       r=build(kitB(buildModule({
         t,
+        r:0,
         i:0,
         k:0,
         l:0,
         cells:L.map(([i,k])=>({
           x:i-(w-1)/2,
           z:k-(d-1)/2,
-          e:[0,1,2,3].map(q=>t=='hall'?(q%2?'win':'door'):t=='turn'?(q<2?'door':'win'):L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':first(t)),
+          e:[0,1,2,3].map(q=>t=='hall'?(q%2?'win':'door'):t=='turn'?(q<2?'door':'win'):RAMP(t)?'door':L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':first(t)),
           hu:0,
           hd:0,
           top:false,
@@ -549,7 +638,7 @@ function ghostOf(t){
 }
 /* a corridor's outline is the real thing: it bends and opens towards what it would join */
 function hallGhost(b){
-  const n=[0,1,2,3].map(q=>{const m=cm.get(key(b.i+DX[q],b.k+DZ[q],b.l));return!!m&&m!=b.mod}),e=n.map(q=>q?'door':'win');
+  const n=[0,1,2,3].map(q=>{const x=b.i+DX[q],z=b.k+DZ[q],m=cm.get(key(x,z,b.l));return!!m&&m!=b.mod&&portOf(m,x,z,(q+2)%4)==b.l}),e=n.map(q=>q?'door':'win');
   let r=b.r%4;
   if(b.t=='turn'){
     // one end meets your base, and R goes through the ways to do that
@@ -576,7 +665,7 @@ function beginPart(t,from){
   closeCard();
   const q=from;
   const mod=q&&PIECES[t]?q:null; // moving a whole room: its own shape is the ghost, so you see where the hatch will be
-  bp={t,from,mod,r:mod?mod.r:0,g:mod&&!HALL(t)?holo(build(mod.B)):ghostOf(t),bad:'Aim where you want it'};
+  bp={t,from,mod,r:mod&&!RAMP(t)?mod.r:0,g:mod&&!HALL(t)&&!RAMP(t)?holo(build(mod.B)):ghostOf(t),bad:'Aim where you want it'};
   if(q){q.g.visible=false;if(mod)for(const o of roomItems(mod))o.g.visible=false}
   scene.add(bp.g);
   D.menu=false;
@@ -594,29 +683,35 @@ function endPart(){
   if(bp.mod)for(const o of roomItems(bp.mod))o.g.visible=true;
   bp=null
 }
-const turns=b=>b.mod||HALL(b.t)||b.t=='roomM'||b.t=='stop'||!PIECES[b.t]&&!WALLS[b.t]&&!['stairs','ladder','art'].includes(b.t); // can R turn it?
+const turns=b=>b.mod||HALL(b.t)||RAMP(b.t)||b.t=='roomM'||b.t=='stop'||!PIECES[b.t]&&!WALLS[b.t]&&!['stairs','ladder','art'].includes(b.t); // can R turn it?
 // a piece can stand higher or lower on its legs, a metre at a time. If it joins your base, the base comes along
 function hoist(n){if(!bp||!PIECES[bp.t])return;bp.up=(bp.used??bp.up??0)+n;aimPart()}
 const partCard=()=>{
   if(!bp)return;
-  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(bp.l?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?'Snaps to your base.':'Your base starts here.')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+POWER.note(bp.t),[[bp.from||bp.mod?'Cancel':'Back',()=>TOOLBAR.back()],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
+  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(RAMP(bp.t)?(bp.down?'Goes down one level from here.':'Goes up one level from here.')+(coarse?' Rotate switches between up and down.':' The wheel or R switches between up and down.'):bp.l>0&&bp.under?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?'Snaps to your base.':'Your base starts here.')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+POWER.note(bp.t),[[bp.from||bp.mod?'Cancel':'Back',()=>TOOLBAR.back()],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
 };
 function fitStruct(t,i,k,l,r,skip,up=0){
-  const[w,d]=dims(t,r),L=[],touch=[],near=q=>q&&q!=skip&&touch.push(q);
-  for(let a=0;a<w;a++)for(let b=0;b<d;b++)L.push([i+a,k+b]);
+  const me={t,i,k,l,r:r%4},L=cellsOf(me),touch=[],near=q=>q&&q!=skip&&touch.push(q);
   let side=false,under=false;
   for(const[a,b]of L){
     const o=t=='found'?fm.get(a+','+b):cm.get(key(a,b,l));
-    if(o&&o!=skip)return{bad:'Something is already there'};
-    for(let q=0;q<5;q++){const m=cm.get(key(a,b,q));if(m&&m!=skip){
+    if(o&&o!=skip||RAMP(t)&&cm.has(key(a,b,l+1))&&cm.get(key(a,b,l+1))!=skip||l<0&&fm.has(a+','+b))return{bad:'Something is already there'};
+    for(let q=LOW;q<=HIGH;q++){const m=cm.get(key(a,b,q));if(m&&m!=skip){
+      if(t=='found'&&q<0)return{bad:'Something is already there'};
       touch.push(m);
-      if(q==l-1)under=!HALL(m.t);
+      if(q==l-1)under=!HALL(m.t)&&!RAMP(m.t);
       if(q==l-1&&m.t=='farmdome'||q>l&&t=='farmdome')return{bad:'A farm dome needs open water above its glass'}
     }}
     near(fm.get(a+','+b));
     for(let q=0;q<4;q++){
       near(fm.get((a+DX[q])+','+(b+DZ[q])));
-      for(let e=0;e<5;e++){const m=cm.get(key(a+DX[q],b+DZ[q],e));if(m&&m!=skip){touch.push(m);if(e==l)side=true}}
+      const at=portOf(me,a,b,q);
+      for(let e=LOW;e<=HIGH;e++){
+        const m=cm.get(key(a+DX[q],b+DZ[q],e));
+        if(!m||m==skip)continue;
+        touch.push(m);
+        if(e==at&&portOf(m,a+DX[q],b+DZ[q],(q+2)%4)==e)side=true
+      }
     }
   }
   if(t!='found'&&l&&!under&&!side)return{bad:'Needs a room below or beside it'};
@@ -634,9 +729,9 @@ function fitStruct(t,i,k,l,r,skip,up=0){
   const Y=f.y0+l*LV;
   for(const[a,b]of L){
     const x=a*CE,z=b*CE;
-    for(const q of base.it)if(q.out&&q.y>Y-2.5&&q.y<Y+3.5&&offCell(x,z,q.x,q.z)<Math.min(ITEMS[q.t].w,ITEMS[q.t].d)/2)return{bad:`The ${ITEMS[q.t].n.toLowerCase()} is in the way`};
-    for(const c of city.l)for(const q of c.pts)if(Math.abs(q.x-x)<3.6&&Math.abs(q.z-z)<3.6&&q.y>Y-1&&q.y<Y+(t=='farmdome'?9:5))return{bad:'A monorail track runs through here'};
-    if(!D.dry&&Math.abs(D.p.x-x)<3.1&&Math.abs(D.p.z-z)<3.1&&D.p.y>Y-1&&D.p.y<Y+4.4)return{bad:'Back up a little'}
+    for(const q of base.it)if(q.out&&q.y>Y-2.5&&q.y<Y+(RAMP(t)?7:3.5)&&offCell(x,z,q.x,q.z)<Math.min(ITEMS[q.t].w,ITEMS[q.t].d)/2)return{bad:`The ${ITEMS[q.t].n.toLowerCase()} is in the way`};
+    for(const c of city.l)for(const q of c.pts)if(Math.abs(q.x-x)<3.6&&Math.abs(q.z-z)<3.6&&q.y>Y-1&&q.y<Y+(t=='farmdome'||RAMP(t)?9:5))return{bad:'A monorail track runs through here'};
+    if(!D.dry&&Math.abs(D.p.x-x)<3.1&&Math.abs(D.p.z-z)<3.1&&D.p.y>Y-1&&D.p.y<Y+(RAMP(t)?8:4.4))return{bad:'Back up a little'}
   }
   return{...f,side,under}
 }
@@ -652,7 +747,15 @@ function pointAt(w,d,skip){
       far=q+1.5;
       break
     }
-    if(m){
+    if(m&&RAMP(m.t)){
+      // whichever end is nearer
+      const o=onRamp(m,x,z);
+      if(Math.abs(o.u)<1.5&&y>o.h-.4&&y<o.h+2.8){
+        const e=rampSide(m,o.s),s=DX[e.d]?w:d;
+        return{X:(e.i+DX[e.d]*(s+1)/2)*CE,Y:sideY(m,e.d)+1.7,Z:(e.k+DZ[e.d]*(s+1)/2)*CE,hit:1}
+      }
+    }
+    else if(m){
       const Y=m.y0+c.l*LV,X=c.i*CE,Z=c.k*CE;
       if(p.y>Y+LV&&c.y>LV-.9)return{X,Y:Y+LV+1.7,Z,hit:1};
       const bx=p.x-X,bz=p.z-Z,e=Math.abs(c.x)>Math.abs(c.z)?(c.x>0?1:3):c.z>0?0:2,s=DX[e]?w:d;
@@ -664,22 +767,59 @@ function pointAt(w,d,skip){
   }
   return{X:p.x+fw.x*far,Y:p.y+fw.y*far,Z:p.z+fw.z*far}
 }
+/* a sloping corridor always starts at a side of your base. An even turn goes up from there, an odd one down */
+function aimRamp(b){
+  if(!base.m.length&&!SITES.M.length)return b.g.visible=false,'Build a room first';
+  const{X,Y,Z}=pointAt(1,1,b.mod),I=Math.round(X/CE),K=Math.round(Z/CE);
+  let best=null,bv=1e9,bad='';
+  b.down=b.r%2==1;
+  for(let a=-1;a<2;a++)for(let c=-1;c<2;c++)for(let q=0;q<4;q++)for(let l=base.low;l<=HIGH;l++){
+    // this end's square, and the piece on its side q
+    const i=I+a,k=K+c,n=cm.get(key(i+DX[q],k+DZ[q],l));
+    if(!n||n==b.mod||portOf(n,i+DX[q],k+DZ[q],(q+2)%4)!=l)continue;
+    const r=b.down?q:(q+2)%4,L=b.down?l-1:l;
+    if(L<LOW||L>=HIGH)continue;
+    // the square given is the corner of the two
+    const back=(q+2)%4,i0=Math.min(i,i+DX[back]),k0=Math.min(k,k+DZ[back]),dx=i*CE-X,dz=k*CE-Z,v=dx*dx+dz*dz+((n.y0+l*LV+1.7-Y)*1.15)**2;
+    if(v>90||v>=bv)continue;
+    const f=fitStruct(b.t,i0,k0,L,r,b.mod,b.up||0);
+    if(f.bad){if(!a&&!c)bad=f.bad;continue}
+    bv=v;
+    best={i:i0,k:k0,l:L,rr:r,y0:f.y0,lift:f.lift,used:f.up,under:false}
+  }
+  if(!best){b.lift=null;b.g.visible=false;return bad||'Aim at a side of a room or the end of a corridor'}
+  Object.assign(b,best);
+  const m={t:b.t,i:b.i,k:b.k,l:b.l,r:b.rr,w:{},y0:b.y0},[w,d]=dims(b.t,b.rr),
+    e=rampEnds(m).map(([i,k])=>[0,1,2,3].map(q=>{const n=mateOf(m,i,k,q);return n&&n!=b.mod?'door':'win'})),j=b.t+b.rr+e.join();
+  if(b.gk!=j){
+    b.gk=j;
+    if(!GB[j])GB[j]=holo(build(kitB(buildModule({t:b.t,r:b.rr,i:0,k:0,l:0,cells:e.map(e=>({e,legs:false}))}))));
+    scene.remove(b.g);
+    b.g=GB[j];
+    scene.add(b.g)
+  }
+  b.g.visible=true;
+  b.g.rotation.y=0;
+  b.g.position.set((b.i+(w-1)/2)*CE,b.y0+b.l*LV,(b.k+(d-1)/2)*CE);
+  return''
+}
 function aimPart(){
   const b=bp,t=b.t,p=cam.position;
   let bad='';
   b.g.visible=true;
-  if(PIECES[t]){
+  if(RAMP(t))bad=aimRamp(b);
+  else if(PIECES[t]){
     const[w,d]=dims(t,b.r);
     const{X,Y,Z}=pointAt(w,d,b.mod),I=Math.round(X/CE-(w-1)/2),K=Math.round(Z/CE-(d-1)/2);
     let best=null,bv=1e9;
-    for(let a=-2;a<3;a++)for(let c=-2;c<3;c++)for(let l=0;l<(t=='found'||!base.m.length?1:4);l++){
+    for(let a=-2;a<3;a++)for(let c=-2;c<3;c++)for(let l=t=='found'?0:base.low;l<(t=='found'||!base.m.length&&!SITES.M.length?1:HIGH);l++){
       const f=fitStruct(t,I+a,K+c,l,b.r,b.mod,b.up||0);
       if(f.bad){if(!a&&!c&&!l)bad=f.bad;continue}
       const cx=(I+a+(w-1)/2)*CE-X,cz=(K+c+(d-1)/2)*CE-Z,cy=(f.y0-f.up+l*LV+1.7-Y)*(base.m.length?1.15:.15),
         // a dome upstairs needs stairs to get in, so it goes beside your rooms unless you aim well up.
         // a spot that joins your rooms beats one that leaves a gap
         v=cx*cx+cz*cz+cy*cy+(t=='farmdome'?l*45:0)-(f.side?t=='farmdome'?110:60:0)+(l&&!f.under?12:0)+f.lift.reduce((q,g)=>q+Math.abs(g[1]-f.up)*2,0);
-      if(v<bv){bv=v;best={i:I+a,k:K+c,l,y0:f.y0,lift:f.lift,used:f.up}}
+      if(v<bv){bv=v;best={i:I+a,k:K+c,l,y0:f.y0,lift:f.lift,used:f.up,under:f.under}}
     }
     if(best&&bv<110){bad='';Object.assign(b,best);b.g.position.set((b.i+(w-1)/2)*CE,b.y0+b.l*LV,(b.k+(d-1)/2)*CE);b.g.rotation.y=b.mod?(b.r-b.mod.r)*PI/2:(t=='roomM'||t=='stop')&&b.r%2?PI/2:0}else{b.g.visible=false;bad=bad||'Aim at open space'}
     if(HALL(t)&&!bad)hallGhost(b)
@@ -688,8 +828,8 @@ function aimPart(){
     const q=look3(14);
     if(q&&q.wall&&WALLS[q.e]&&q.m.t!='plat'){
       b.q=q;
-      const h=HALL(q.m.t)?(shapeAt(q.m,q.i,q.k).k=='hub'?-.95:.01):0;
-      b.g.position.set(q.i*CE+DX[q.d]*h,q.m.y0+q.m.l*LV,q.k*CE+DZ[q.d]*h);
+      const h=RAMP(q.m.t)?.01:HALL(q.m.t)?(shapeAt(q.m,q.i,q.k).k=='hub'?-.95:.01):0;
+      b.g.position.set(q.i*CE+DX[q.d]*h,sideY(q.m,q.d),q.k*CE+DZ[q.d]*h);
       b.g.rotation.y=q.d*PI/2;
       b.g.scale.set(h?.62:1.004,1.004,1.004);
       if(q.e==t)bad='That wall already has one'
@@ -699,13 +839,13 @@ function aimPart(){
   if(!bad&&!b.from)bad=short(t);
   mGhost.color.set(bad?0xff5a36:0x3df0dc);
   const sh=LEVEL.note(b.lift,b.used);
-  if(b.bad!=bad||b.cl!=b.l||b.sh!=sh||b.pw!=POWER.aimText){b.bad=bad;b.cl=b.l;b.sh=sh;b.pw=POWER.aimText;partCard()}
+  if(b.bad!=bad||b.cl!=b.l+(b.down?.5:0)||b.sh!=sh||b.pw!=POWER.aimText){b.bad=bad;b.cl=b.l+(b.down?.5:0);b.sh=sh;b.pw=POWER.aimText;partCard()}
 }
 function aimItem(b,I,q){
   const p=cam.position,no=m=>{b.g.visible=false;return m};
   if(I.wall){
     if(!q||!q.wall||!D.dry)return no('Aim at a solid wall inside');
-    if(HALL(q.m.t)||q.m.t=='plat')return no('Hang this in a room');
+    if(HALL(q.m.t)||RAMP(q.m.t)||q.m.t=='plat')return no('Hang this in a room');
     if(q.e!='solid')return no('Hang this on a solid wall');
     // kitchen cupboards hang at one height and line up with each other, right into the corner
     const m=I.row?2.12-I.w/2:clamp(2-I.w/2,.5,1.5),s=clamp(Math.round(q.s*4)/4,-m,m),y=I.at||clamp(q.y,1.1,2.2);
@@ -741,12 +881,13 @@ function aimItem(b,I,q){
       x=p.x+fw.x*t;
       z=p.z+fw.z*t
     }
+    if(c&&RAMP(c.m.t))return no('The floor slopes here');
     if(I.snap){
       if(!c)return no('This goes inside a room');
       let{m,i,k}=c;
       // look down at the floor of an upper room and it goes down from here
       const low=at3(i,k,m.l-1,m.y0),above=at3(i,k,m.l+1,m.y0),
-        dn=low&&!HALL(low.t)&&!linkAt(i,k,low.l,m.y0)&&(!above||HALL(above.t)||fw.y<-.35);
+        dn=low&&!HALL(low.t)&&!RAMP(low.t)&&!linkAt(i,k,low.l,m.y0)&&(!above||HALL(above.t)||RAMP(above.t)||fw.y<-.35);
       if(dn)m=low;
       b.i=i;
       b.k=k;
@@ -756,7 +897,7 @@ function aimItem(b,I,q){
       b.y=m.y0+m.l*LV;
       let bad='';
       const up=at3(i,k,m.l+1,m.y0);
-      if(!up||HALL(up.t))bad=m.l?'Needs a room above or below':'Build a room above this one first';else if(linkAt(i,k,m.l,m.y0))bad='There is already a way up here';else if(linkAt(i,k,m.l-1,m.y0))bad='Stairs come up here already';
+      if(!up||HALL(up.t)||RAMP(up.t))bad=m.l?'Needs a room above or below':'Build a room above this one first';else if(linkAt(i,k,m.l,m.y0))bad='There is already a way up here';else if(linkAt(i,k,m.l-1,m.y0))bad='Stairs come up here already';
       if(t0(b)=='stairs'){b.x=i*CE;b.z=k*CE;b.a=(Math.round(Math.atan2(p.x-b.x,p.z-b.z)/(PI/2))+(dn?1:0))*PI/2}else{ // the top step faces you when it goes down
 
         let D0=0,v=-9;
@@ -848,17 +989,18 @@ function placePart(){
   TOOLBAR.made(b.g.position.x,b.g.position.y+(PIECES[t]?1.7:.5),b.g.position.z);
   if(PIECES[t])LEVEL.apply(b.lift);
   if(b.mod){
-    const m=b.mod,to={i:b.i,k:b.k,l:b.l,y0:b.y0,r:HALL(t)?b.rr:b.r};
+    const m=b.mod,to={i:b.i,k:b.k,l:b.l,y0:b.y0,r:HALL(t)||RAMP(t)?b.rr:b.r};
     endPart();
-    FIX.carry(m,to,HALL(t)?0:to.r-m.r);
+    FIX.carry(m,to,HALL(t)||RAMP(t)?0:to.r-m.r);
     cancel();
     after();
     return
   }
   if(t=='found'){pay(t,1);base.f.push({i:b.i,k:b.k,y0:b.y0});after()}
   else if(PIECES[t]){
+    const shut=FIX.sealed().length;
     pay(t,1);
-    const m={t,i:b.i,k:b.k,l:b.l,y0:b.y0,r:HALL(t)?b.rr:b.r%2,w:{}};
+    const m={t,i:b.i,k:b.k,l:b.l,y0:b.y0,r:HALL(t)||RAMP(t)?b.rr:b.r%2,w:{}};
     if(t=='stop')m.w=MONO.doors(t,m);
     else if(first(t)!=plain(t))for(const[i,k]of cellsOf(m))for(let d=0;d<4;d++)m.w[i+','+k+','+d]=first(t);
     if(SITES.on()){
@@ -869,7 +1011,13 @@ function placePart(){
       base.m.push(m);
       refreshBase();
       if(t=='farmdome')SUPPORT.furnish(m);
-      if(FIX.sealed().length)say(FIX.HOWDOOR())
+      if(FIX.sealed().length>shut){
+        // a new base: next you pick where its door goes
+        after();
+        cancel();
+        if(!FIX.door(m))lock();
+        return
+      }
     }
     after();
     bubble(b.g.position.x,b.y0+1,b.g.position.z,40,3)
@@ -1047,13 +1195,14 @@ function partThumb(t){
       const L=cellsOf({t,i:0,k:0,r:0});
       g=build(kitB(buildModule({
         t,
+        r:0,
         i:0,
         k:0,
         l:0,
         cells:L.map(([i,k])=>({
           x:i-(w-1)/2,
           z:k-(d-1)/2,
-          e:[0,1,2,3].map(q=>t=='hall'?(q%2?'win':'door'):t=='turn'?(q<2?'door':'win'):L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':q==0&&i==0?'hatch':first(t)),
+          e:[0,1,2,3].map(q=>t=='hall'?(q%2?'win':'door'):t=='turn'?(q<2?'door':'win'):RAMP(t)?'door':L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':q==0&&i==0?'hatch':first(t)),
           hu:0,
           hd:0,
           top:false,

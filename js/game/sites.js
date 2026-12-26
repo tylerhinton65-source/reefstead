@@ -19,7 +19,7 @@ function box(s){
 }
 const off=(b,p,m=0)=>Math.hypot(Math.max(0,Math.abs(p.x-b.x)-b.w-m),Math.max(0,p.y-b.y-b.h-m,b.y-m-p.y),Math.max(0,Math.abs(p.z-b.z)-b.d-m));
 // upstairs waits for the room that holds it up
-const ready=s=>!s.l||!PIECES[s.t]||cellsOf(s).some(([i,k])=>[[0,0,-1],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0]].some(([a,b,l])=>at3(i+a,k+b,s.l+l,s.y0)));
+const ready=s=>!s.l||!PIECES[s.t]||RAMP(s.t)&&joined(s).length>0||cellsOf(s).some(([i,k])=>[[0,0,-1],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0]].some(([a,b,l])=>at3(i+a,k+b,s.l+l,s.y0)));
 
 /* ---- a new one ---- */
 const on=()=>G.story;
