@@ -106,9 +106,11 @@ function head(w,x,Y,z){
   d=smin(d,egg(e,y,z,0,-.053,.0735,.031,.02,.019),.02);
   d=smin(d,cone(e,y,z,.003,-.0492,.0925,.019,-.0505,.081,.0046,.0024),.005);
   d=smin(d,cone(e,y,z,0,-.0582,.091,.0145,-.0562,.082,.0056,.0032),.004);
-  let q=egg(e+.35*(z+.012),y,z,.0855,-.004,-.014,.0085,.031,.019);                               // ears
-  q=smax(q,-egg(e+.35*(z+.012),y,z,.0935,.0,-.011,.0075,.0195,.011),.005);
-  d=smin(d,q,.008);
+  if(w.style!='scarf'){
+    let q=egg(e+.35*(z+.012),y,z,.0855,-.004,-.014,.0085,.031,.019);                               // ears
+    q=smax(q,-egg(e+.35*(z+.012),y,z,.0935,.0,-.011,.0075,.0195,.011),.005);
+    d=smin(d,q,.008)
+  }
   return smin(d,cone(e,y,z,0,-.215,-.02,0,-.05,-.022,.0485*j,.0465*j),.026)
 }
 // a gloved hand, relaxed. u down the arm from the wrist, v away from the body, thumb towards +z

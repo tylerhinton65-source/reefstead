@@ -19,7 +19,7 @@ void suit(inout vec3 c){
   if(arm){
     // the shoulder carries on from the yoke, a dark strip runs inside the arm, a patch covers the elbow
     float in1=aa(v+.012+.012*sin(u*9.))*step(.042,u);c=mix(c,dk,in1*aa(.05-u));
-    float yk=max(u-.062-.25*z*z*40.,-u-.05);c=mix(c,uTrim,aa(u-.052));s+=seam(u-.054,.0014);
+    float yk=max(u-.062-.25*z*z*40.,-u-.05);c=mix(c,uTrim,aa(u-.052));s+=seam(u-.054,.0014);c=mix(c,dk*1.15,aa(max(y-.398,v+.025)));
     float el=length(vec2((u-.262)/.056,(z+.052)/.04))-1.;c=mix(c,dk*1.5,aa(el));s+=seam(el,.035);
     c=mix(c,uTrim,aa(abs(u-.392)-.007));c=mix(c,uTrim,aa(abs(u-.41)-.003));
     s+=seam(v-.004+.012*sin(u*9.),.0012)*step(.06,u)*0.;
