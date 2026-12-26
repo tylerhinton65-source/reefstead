@@ -17,7 +17,7 @@ Built in that order at a sub dock. Too deep and the sub floats back up. The Quie
 - Batteries charge in 40 s near anything with power, or in 6 minutes just drifting. Empty means about half speed, never stranded. Hard bumps and pushing at the depth limit wear the hull; under 30% there is no fast speed, and it mends by itself.
 - Each sub's numbers are `e.kit`, saved after its place in `subs`. Saves without them load full. The Manatee's bunk sleeps until morning.
 - A bar along the bottom (`keyHint` in `aboard.js`) shows the keys while you are in a sub, taken from `subLabel()`, so E always says what it will do. Phones have buttons instead.
-- **Dev mode** lends every sub you haven't built, parked by the pod (`ABOARD.lend`, `e.loan`) and lets the subs go faster (`PACE.dev`; the Tadpole only a little). Turning dev mode off takes back only the loaned ones.
+- **Dev mode** lends the Minnow and the Manatee if you haven't built them, parked by the pod, and never the Tadpole, which is too close to the hand scooter; one you built yourself stays (`ABOARD.lend`, `e.loan`) and lets the subs go faster (`PACE.dev`; the Tadpole only a little). Turning dev mode off takes back only the loaned ones.
 - A parked sub more than 14 away doesn't redraw its screens (`still`), and its cabin and small parts go sooner at lower quality.
 - Ideas: craft at the workbench, wear the suits on the rack, cook in the galley.
 
