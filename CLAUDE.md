@@ -23,7 +23,7 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 | Area | Files |
 |---|---|
 | World | `js/places.js js/loot.js js/cliffs.js js/wilds.js js/surface.js js/creatures.js js/game/reef.js js/game/rocklife.js js/game/pasture.js js/game/fish.js js/game/whale.js js/game/swimmers.js` |
-| Building and survival | `js/rooms.js js/life.js js/pod.js js/power.js js/mine.js js/deposits.js js/people.js js/game/life.js js/game/mines.js js/game/mono.js js/game/sites.js js/game/care.js js/game/colony.js js/game/crew.js js/game/podwalk.js js/game/base.js js/game/fix.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/inventory.js js/game/city.js js/game/hud.js js/game/minimap.js js/furniture.js js/game/home.js` |
+| Building and survival | `js/rooms.js js/life.js js/pod.js js/power.js js/mine.js js/deposits.js js/people.js js/game/life.js js/game/mines.js js/game/mono.js js/game/sites.js js/game/care.js js/game/colony.js js/game/folk.js js/game/crew.js js/game/podwalk.js js/game/base.js js/game/fix.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/inventory.js js/game/city.js js/game/hud.js js/game/minimap.js js/furniture.js js/game/home.js` |
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js js/game/aboard.js` |
 | Player and controls | `js/arms.js js/game/player.js js/game/hands.js js/game/controls.js js/game/moves.js` |
 | Sound | `js/sound.js` |
@@ -43,7 +43,7 @@ In `js/game/`, write one statement per line and keep lines under about 150 chara
 - If a desktop app wrapper sets `window.desktop` (`full()`, `quit()`), the menu shows Full screen and Save and quit.
 - Never commit test pictures: the Windows app downloaded ten of them on every update, and gave up. `.gitignore` now skips `*.png` outside `icon/`.
 - `js/fresh.js` shows the version in the menus and makes sure the web version is the newest one: it fetches every file again after an update, and offers "Save and update" to a tab left open.
-- `js/boot.js` and `css/boot.css` are the loading screen: the gliding bar and the coral garden. Only whole boxes move, with `transform` and `opacity`, because those keep going while the game is busy. If you add a script tag, raise `FILES` there.
+- `js/boot.js` and `css/boot.css` are the loading screen: the gliding bar over the reef, with the Minnow passing by. The three pictures in `art/` were taken in the game with the screen cleared (170 KB together, keep it near that); take them again if the reef or the Minnow changes a lot. Only whole boxes move, with `transform` and `opacity`, because those keep going while the game is busy. If you add a script tag, raise `FILES` there.
 - Every different effect costs loading time. When plants or models differ only by a number, pass the number in as a uniform (like `uSway` in `wet`), don't write it into the effect.
 - `loading.js` prepares every effect before the menu shows, then makes the build menu pictures one at a time. `FATHOM.ready` turns true when the menu is up.
 - **Picture quality** has five levels in `loading.js` (`LEVELS`). On automatic the game drops a level when frames stay slow, climbs back when they are smooth, and starts fresh on a different graphics card (`tune`). The player can also pick one in the menu. New scenery should draw less at `level` 2 and up. Aim for under 6 million triangles while diving at level 0, and under 2.5 million at level 3.
@@ -54,6 +54,9 @@ In `js/game/`, write one statement per line and keep lines under about 150 chara
 
 ## Menus and panels
 `css/metal.css` is the shared look: riveted metal around dark glass. Give a new panel `class="metal"` with a `<div class="plate"><h2>` title, or `class="metal small"` for something that stays on screen. Buttons inside are styled already (`.go .on .bad`). Use the color names at the top of that file, not your own. Keys 1 to 8 are the quick slots, I the inventory, B the builder.
+
+## People
+`js/people.js` models them, `js/game/folk.js` paints and moves them (`docs/systems.md`, Colonists). They are the only things in the game with joints inside one mesh, so they have their own effect.
 
 ## Rules that protect players
 - Never rename the save keys `fathom-city-1`, `fathom-story-1`, `fathom-game-…` or `fathom-sound`, or saves are lost. Old saves must still load: add new fields as optional.
