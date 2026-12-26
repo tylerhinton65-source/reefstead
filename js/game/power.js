@@ -198,7 +198,7 @@ function planText(t){
 }
 
 /* ---- the glowing line on the sand: how far power reaches, growing as you aim something new ---- */
-const edge=new T.Points(new T.BufferGeometry,new T.PointsMaterial({color:0x5ff0dc,size:.5,map:dot,transparent:true,depthWrite:false,fog:false,blending:T.AdditiveBlending}));
+const edge=new T.Mesh(new T.BufferGeometry,new T.MeshBasicMaterial({color:0x3df0dc,transparent:true,opacity:.9,depthWrite:false,fog:false,side:T.DoubleSide}));
 edge.visible=false;
 edge.frustumCulled=false;
 scene.add(edge);
@@ -219,7 +219,11 @@ function reach(dt){
     if(Math.hypot(x-cam.position.x,z-cam.position.z)>RANGE*4)return;
     for(let n=0;n<150;n++){
       const q=n/150*PI*2,X=x+Math.sin(q)*RANGE,Z=z+Math.cos(q)*RANGE;
-      if(!C.some((c,k)=>k!=i&&(c[0]!=x||c[1]!=z||k<i)&&Math.hypot(c[0]-X,c[1]-Z)<RANGE-.01))P.push(X,H(X,Z)+.4,Z)
+      if(!C.some((c,k)=>k!=i&&(c[0]!=x||c[1]!=z||k<i)&&Math.hypot(c[0]-X,c[1]-Z)<RANGE-.01)){
+        // one dash, bent to the sand
+        const v=(s,r)=>{const u=q+s*.013,a=x+Math.sin(u)*r,b=z+Math.cos(u)*r;return[a,H(a,b)+.5,b]},A=v(-1,RANGE-.25),B=v(1,RANGE-.25),E=v(1,RANGE+.25),F=v(-1,RANGE+.25);
+        P.push(...A,...B,...E,...A,...E,...F)
+      }
     }
   });
   edge.geometry.dispose();
