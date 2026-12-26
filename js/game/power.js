@@ -285,7 +285,7 @@ function show(){
   txt(PL,SUPPORT.status(h));
   txt(PT,tonight(g));
   const rest=bases.filter(q=>q!=h&&q.rooms);
-  txt(PA,rest.slice(0,3).map(q=>{const o=SUPPORT.air(q);return`${q.name}: ${q.g==g?'shares this power by track':q.g.on?`power ${q.g.use} of ${q.g.make}`:'no power'}${o.free?'':`, oxygen ${o.use} of ${o.make}`}`}).join('\n'));
+  txt(PA,rest.slice(0,3).map(q=>{const o=SUPPORT.air(q);return`${q.name}: ${q.g==g?'shares this power by track':q.g.on?`power ${q.g.use} of ${q.g.make}`:'no power'}${o.free?'':o.make?`, oxygen ${o.use} of ${o.make}`:', no oxygen generator'}`}).join('\n'));
   if(!g.on&&told!=g&&!bp&&!hold){
     if(!told)say(g.gen.length?'The power is out here. Add a turbine, a solar raft or a battery.':'No power here yet. Build a turbine or a solar raft nearby.');
     told=g
