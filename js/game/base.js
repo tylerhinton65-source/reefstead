@@ -231,6 +231,7 @@ function addItem(q){
   scene.add(q.g);
   base.it.push(q);
   if(q.crop)showCrop(q);
+  if(q.name)SIGNS.draw(q);
   if(q.link)refreshBase();else feetL=feet();
   dirtyShadow=true;
   return q
@@ -491,6 +492,7 @@ function verb(q){
     const t=q.it,d=ITEMS[t.t];
     if(NEEDS.verb(t))return NEEDS.verb(t);
     if(HOME.verb(t))return HOME.verb(t);
+    if(d.sign)return D.dry?'Write on the sign':'';
     if(d.grow)return!t.crop?'Plant':stage(t)==3?'Harvest':'';
     if(t.t=='ladder')return D.dry?(cellAt(D.p.x,D.p.y-.6,D.p.z)?.l>t.l?'Climb down':'Climb up'):'';
     return D.dry?d.act||'':''
@@ -505,7 +507,8 @@ function act(){
   if(q.wall){hatchGo(q);return true}
   const t=q.it,d=ITEMS[t.t];
   if(NEEDS.act(t)||HOME.act(t))return true;
-  if(d.grow){if(!t.crop)itemCard(t);else harvest(t)}
+  if(d.sign)SIGNS.edit(t);
+  else if(d.grow){if(!t.crop)itemCard(t);else harvest(t)}
   else if(t.t=='ladder'){
     const c=cellAt(D.p.x,D.p.y-.6,D.p.z),X=t.i*CE,Z=t.k*CE,dn=c.l>t.l;
     D.climb={t:0,dn,y0:t.y,y1:t.y+LV,lx:X+DX[t.d]*1.4,lz:Z+DZ[t.d]*1.4,x:X+DX[t.d]*.5,z:Z+DZ[t.d]*.5};
@@ -848,9 +851,11 @@ function aimItem(b,I,q){
   if(I.wall){
     if(!q||!q.wall||!D.dry)return no('Aim at a solid wall inside');
     if(HALL(q.m.t)||RAMP(q.m.t)||q.m.t=='plat')return no('Hang this in a room');
-    if(q.e!='solid')return no('Hang this on a solid wall');
+    // a sign also goes above a door
+    const over=I.sign&&(q.e=='door'||q.e=='hatch');
+    if(q.e!='solid'&&!over)return no('Hang this on a solid wall');
     // kitchen cupboards hang at one height and line up with each other, right into the corner
-    const m=I.row?2.12-I.w/2:clamp(2-I.w/2,.5,1.5),s=clamp(Math.round(q.s*4)/4,-m,m),y=I.at||clamp(q.y,1.1,2.2);
+    const m=I.row?2.12-I.w/2:clamp(2-I.w/2,.5,1.5),s=over?0:clamp(Math.round(q.s*4)/4,-m,m),y=over?SIGNS.OVER:I.at||clamp(q.y,1.1,2.2);
     b.x=q.i*CE+DX[q.d]*2.13+DZ[q.d]*s;
     b.z=q.k*CE+DZ[q.d]*2.13-DX[q.d]*s;
     b.y=q.m.y0+q.m.l*LV+y;
@@ -1039,11 +1044,13 @@ function placePart(){
   else{
     const from=b.from,q={t,x:b.x,y:b.y,z:b.z,r:b.a,out:ITEMS[t].out&&!D.dry?1:0,crop:from?from.crop:0,age:from?from.age:0,old:from?from.old:0};
     if(ITEMS[t].snap)Object.assign(q,{link:1,i:b.i,k:b.k,l:b.l,y0:b.y0,d:b.d});
+    if(from&&from.name)q.name=from.name;
     if(from){from.g.visible=true;dropItem(from);b.from=null}else pay(t,1);
     addItem(q);
     if(q.out){tidyDecor();ores.draw()}
     save();
     if(from){cancel();lock();return}
+    if(ITEMS[t].sign){cancel();return SIGNS.edit(q)}
   }
   if(lastPtr!='mouse'||short(t)||ITEMS[t]?.snap){cancel();lock()}else{b.bad='.';b.up=b.used=0;lock()}
 }
@@ -1090,7 +1097,7 @@ function baseStep(dt,t){
 const dumpBase=()=>({
   m:base.m.map(m=>[m.t,m.i,m.k,m.l,+m.y0.toFixed(3),m.r,{...m.w}]),
   f:base.f.map(f=>[f.i,f.k,+f.y0.toFixed(3)]),
-  it:base.it.map(q=>[q.t,+q.x.toFixed(3),+q.y.toFixed(3),+q.z.toFixed(3),+q.r.toFixed(4),q.crop||0,Math.round(q.age||0),q.out||0,q.link?[q.i,q.k,q.l,+q.y0.toFixed(3),q.d??0]:0]),
+  it:base.it.map(q=>[q.t,+q.x.toFixed(3),+q.y.toFixed(3),+q.z.toFixed(3),+q.r.toFixed(4),q.crop||0,Math.round(q.age||0),q.out||0,q.link?[q.i,q.k,q.l,+q.y0.toFixed(3),q.d??0]:0,...(q.name?[q.name]:[])]),
   food:base.food
 });
 function loadBase(s){
@@ -1112,7 +1119,7 @@ function loadBase(s){
   }
   refreshBase();
   if(s)
-    for(const[t,x,y,z,r,crop,age,out,K]of s.it||[])if(ITEMS[t])addItem({t,x,y,z,r,crop:CROPS[crop]?crop:0,age,out,...(K?{link:1,i:K[0],k:K[1],l:K[2],y0:K[3],d:K[4]}:{})})
+    for(const[t,x,y,z,r,crop,age,out,K,name]of s.it||[])if(ITEMS[t])addItem({t,x,y,z,r,crop:CROPS[crop]?crop:0,age,out,...(SIGNS.clean(name)?{name:SIGNS.clean(name)}:{}),...(K?{link:1,i:K[0],k:K[1],l:K[2],y0:K[3],d:K[4]}:{})})
 }
 function drawTabs(){
   const e=$('tabs');
