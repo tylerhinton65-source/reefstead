@@ -135,6 +135,8 @@ const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3
 let feetL=[];
 // how far a point is from a room or foundation (squares, not circles, so things can stand close along a wall)
 const offCell=(cx,cz,x,z)=>Math.hypot(Math.max(0,Math.abs(cx-x)-2.6),Math.max(0,Math.abs(cz-z)-2.6));
+// is this point on something you built, or within m of it? Rooms are square, so a circle would leave grass in their corners
+const onFeet=(b,x,z,m)=>b.sq?offCell(b.x,b.z,x,z)<m:Math.hypot(b.x-x,b.z-z)<b.r+m;
 const mPane=new T.ShaderMaterial({
   transparent:true,
   depthWrite:false,
