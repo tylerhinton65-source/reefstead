@@ -48,7 +48,7 @@ function pick(b,keep){
     const e=edge(m,i,k,d);
     if(!WALLS[e])continue;
     if(e=='hatch')doors++;
-    if(m.t=='farmdome')continue;
+    if(m.t=='farmdome'||RAMP(m.t))continue;
     const x=i*CE+DX[d]*2.45-b.x,z=k*CE+DZ[d]*2.45-b.z,D=Math.hypot(x,z),face=-(x*DX[d]+z*DZ[d])/D;
     if(D>REACH_T||face<.2)continue;
     const same=keep&&keep.i==i&&keep.k==k&&keep.l==m.l&&keep.d==d,wx=i*CE+DX[d]*1.7,wz=k*CE+DZ[d]*1.7,fy=m.y0+m.l*LV;

@@ -27,7 +27,7 @@ const {made,rig,wear,pose}=FOLK;
 
 /* ---- where home is: the hatches, and spots to stand on indoors ---- */
 const hatches=()=>base.m.flatMap(m=>cellsOf(m).flatMap(([i,k])=>[0,1,2,3].filter(d=>edge(m,i,k,d)=='hatch'&&!MONO.door({m,i,k,d})).map(d=>({m,i,k,d}))));
-const cell=h=>[h.i*CE,h.m.y0+h.m.l*LV,h.k*CE];
+const cell=h=>[h.i*CE,sideY(h.m,h.d),h.k*CE];
 function doorIn(h,v){const[x,y,z]=cell(h),s=hatchOff(h.m,h.i,h.k)[0];return v.set(x+DX[h.d]*s,y,z+DZ[h.d]*s)}
 function doorOut(h,v){
   const[x,y,z]=cell(h),o=hatchOff(h.m,h.i,h.k)[1],X=x+DX[h.d]*o,Z=z+DZ[h.d]*o;
@@ -52,7 +52,7 @@ function standBy(x,z,y,r=.3,face){
 const clear=(a,b,y)=>{
   const d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(d/.16);
   for(let i=1;i<=n;i++)if(!canStand(mix(a.x,b.x,i/n),mix(a.z,b.z,i/n),y))return false;
-  return true
+  return!railing(a.x,a.z,b.x,b.z,y)
 };
 function* seek(a,b){
   const ST=.4,open=[{x:a.x,y:a.y,z:a.z,g:0,f:0,up:null}],seen=new Set;
@@ -79,7 +79,7 @@ function* seek(a,b){
     }
     for(let i=0;i<8;i++){
       const s=i%2?ST*1.4142:ST,X=q.x+DIR[i][0]*ST,Z=q.z+DIR[i][1]*ST;
-      if(!canStand(X,Z,q.y))continue;
+      if(!canStand(X,Z,q.y)||railing(q.x,q.z,X,Z,q.y))continue;
       const Y=floorAt(X,Z,q.y);
       if(Y==null)continue;
       const g=q.g+s;
@@ -447,7 +447,7 @@ function join(){
   save()
 }
 function place(c){ // after loading a game
-  const h=hatches()[0],p=h&&(standBy(h.i*CE,h.k*CE,h.m.y0+h.m.l*LV,.4+c.i*.45,c.i*2.1)||doorIn(h,new T.Vector3));
+  const h=hatches()[0],p=h&&(standBy(h.i*CE,h.k*CE,sideY(h.m,h.d),.4+c.i*.45,c.i*2.1)||doorIn(h,new T.Vector3));
   c.p=new T.Vector3;
   c.out=!p;
   if(p){c.p.copy(p);c.spot={pose:'stand'};c.pose='stand'}else camp(c,c.p)
