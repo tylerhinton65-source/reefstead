@@ -1037,7 +1037,7 @@ function aimItem(b,I,q){
     };
     if(!c){
       if(top&&!pts(me).every(([X,Z])=>roofAt(X,Z,y)))return'Needs flat roof all the way round';
-      if(!top&&b.steep&&y!=null&&!fm.get(Math.round(x/CE)+','+Math.round(z/CE)))return'Too steep here';
+      if(!top&&b.steep&&y!=null&&!fm.get(Math.round(x/CE)+','+Math.round(z/CE)))return'Too steep here. Put a foundation under it';
       if(pts(me).some(([X,Z])=>baseSolid(X,y+.4,Z)))return'Something is in the way';
       for(const o of city.b)if(Math.hypot(o.x-x,o.z-z)<TYPES[o.t].r+Math.max(hx,hz))return'Too close to the '+TYPES[o.t].name.toLowerCase()
     }
