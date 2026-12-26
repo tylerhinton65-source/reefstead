@@ -122,9 +122,10 @@ function place(){
 // a new building, ready to use
 function raise(t,x,z,r){
   const b=addB(t,x,z,r);
-  if(t=='station'){
+  if(t=='station'&&G.story)MONO.adopt([b]);
+  else if(t=='station'){
     const o=city.b.filter(q=>q!=b&&q.t=='station').sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z))[0];
-    if(o)addL(b,o)?say(`Track laid to ${MONO.name(o)}. ${coarse?'Swim to the station and tap Ride':'Press E at the station to ride'}`):say('No clear way for a track from here. Try moving the station')
+    if(o)addL(b,o)?say(`Track laid to ${MONO.name(o)}`):say('No clear way for a track from here. Try moving the station')
   }
   if(t=='dock')b.subs.forEach(s=>s.wait+=3);
   bubble(b.x,b.y+2,b.z,40,TYPES[t].r*.7);

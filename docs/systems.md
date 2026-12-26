@@ -40,13 +40,16 @@ Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, oxyge
 - Cables plug into each building at the places in `PORT` (`socket`). A new building that uses or makes power should get a line there.
 - `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
 
-## Monorails and bases (`js/game/mono.js`)
-Survival only. A station within 26 m of a room's wall is joined to it by a glass tunnel you walk through. It is not something you place: `pick` chooses the wall (it turns into a hatch, free) and `path` the line, and both run again whenever rooms, stations or heights change, so building code need not know about it. No clear way means no tunnel.
-- The only hatch of a base is never used up. Chosen walls are saved in `mono`; if one is gone, another is picked.
-- The tunnel is dry. `canStand`, `floorAt` and `baseSolid` in `base.js` ask `MONO` about places outside the rooms.
-- A new station lays a track to the nearest one. Tracks to others are under Tracks on its card.
-- E at the train door, or at a station from the water, calls the train (`board`). The ride ends by itself in the tunnel at the other end, or in the water beside a station without one.
-- Stations are named after the base they join: `MONO.name(b)`.
+## Monorails and bases (`js/station.js` models, `js/game/mono.js` rules)
+Survival only. A station is a building you walk into, made of two base pieces: `stop`, the two-storey hall (1 by 3 squares) that rooms and corridors join like any room, and `plat`, the glass platform on top. You only ever place, move or take apart the `stop`; `MONO.fit` keeps the platform with it, and `MONO.whole(m)` turns a platform into its hall. Any code that looks at `base.m` meets both.
+- Tracks, power and saves still work with a building in `city.b`: `b.m` is the hall and `m.b` the building, and `link` keeps the two together. Skip buildings with `b.m` when you check what is in the way, because the pieces already are.
+- The upper half of the hall is in `cm` as a stub with `todo` and `of`, so nothing can be built or walked there. `clash` keeps tall rooms out of the way of the trains; low rooms and corridors may pass under the track.
+- The lift is `D.climb` with its own time `T` and an `end`. No furniture and no wall changes on the platform.
+- Tracks are laid by hand from the platform (E at the doors, or Tracks on the card). `PRICE` is iron and sand per metre; the track remembers what was paid (`l.paid`) and gives it back.
+- A track runs along one side of the platform and out past one end: `slot` picks one of four, `berth` gives the points, `route` in `city.js` does the rest and passes over rooms. Trains stop with their middle at the doors. When two tracks share a side, the second train waits outside (`held`).
+- Rides end on the platform, or in the water beside a station nobody can get out of.
+- Stations from older saves become halls where they stand, with a hatch (`adopt`), and keep their tracks for free.
+- Stations are named after the base they are part of: `MONO.name(b)`.
 
 ## Mines (`js/mine.js` model, `js/deposits.js` where, `js/game/mines.js` rules)
 Survival only. Mines only go on the big deposits in `js/deposits.js`: sand 64 from the pod, copper 75 and iron 76, so the ground round home stays free. Each has three spots, listed in `DEPOSITS.L`, and never runs out. A mine digs one piece in 45 seconds, three times faster with power (it uses 2), twice as fast with a worker. What it digs goes straight into `G.res`. Numbers are in `TUNE`.
@@ -139,6 +142,9 @@ For players who don't want to decorate every corner. "Fill this room" is a butto
 - What is already in the room stays. Doors, stairs, people and the way between them stay clear: `reach` floods the floor to check. Tall things avoid windows, and pictures and wall cupboards need a solid wall.
 - If materials run out, the rest is left out and the card says how many.
 - `FURNISH.plan(m,style,seed)` only makes the list. The same seed gives the same room.
+
+### Name signs (`js/game/signs.js`, `SIGNS`)
+A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens a card to write on as soon as it is placed (up to 20 letters, with a first idea taken from the furniture in the room). E writes on it again. The words are `name` on the piece, the optional tenth value of a piece in a save, and moving a sign keeps them. While you type, the text box keeps every key from the game.
 
 ## Fitting pieces together, moving and taking apart (`js/game/fix.js`, aiming in `js/game/base.js`)
 - **One height:** `LEVEL.plan` finds a height that suits a new piece and everything it touches. If the sea floor is too high for it, or it joins two bases at different heights, the bases move (up to 5) with everything and everyone in them. A new piece within 8 squares of a base starts at that base's height when it can.

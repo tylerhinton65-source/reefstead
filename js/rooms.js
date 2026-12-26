@@ -56,6 +56,7 @@ function sprig(k,x,y,z,s,seed=0){for(let i=0;i<9;i++)leaf(k,x,y,z,s*(.7+hash(i,s
 /* ---------- a whole room or corridor from its cell list ---------- */
 function buildModule(sp){const k=new Kit;k.indoor=true;
   if(sp.t=='farmdome'){LIFEKIT.dome(k,sp);return k}
+  if(ROOMS.MORE&&ROOMS.MORE[sp.t]){ROOMS.MORE[sp.t](k,sp);return k}
   if(sp.t=='ramp'){ramp(k,sp);return k}
   for(const c of sp.cells)k.at(c.x*CELL,0,c.z*CELL,0,()=>sp.t=='hall'||sp.t=='turn'?hall(k,c,sp):cell(k,c,sp));return k}
 const holeOf=h=>h?[h.t=='stairs'?{x:0,z:0,r:1.36}:{x:h.x,z:h.z,w:1.05,d:1.05}]:[];
