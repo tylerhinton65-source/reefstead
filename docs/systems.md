@@ -49,10 +49,10 @@ Survival only. A station within 26 m of a room's wall is joined to it by a glass
 - Stations are named after the base they join: `MONO.name(b)`.
 
 ## Mines (`js/mine.js` model, `js/deposits.js` where, `js/game/mines.js` rules)
-Survival only. Mines only go on the big deposits in `js/deposits.js`: sand and iron about 30 from the pod, copper about 57. Each has three spots, listed in `DEPOSITS.L`, and never runs out. A mine digs one piece in 45 seconds, three times faster with power (it uses 2), twice as fast with a worker. What it digs goes straight into `G.res`. Numbers are in `TUNE`.
+Survival only. Mines only go on the big deposits in `js/deposits.js`: sand 64 from the pod, copper 75 and iron 76, so the ground round home stays free. Each has three spots, listed in `DEPOSITS.L`, and never runs out. A mine digs one piece in 45 seconds, three times faster with power (it uses 2), twice as fast with a worker. What it digs goes straight into `G.res`. Numbers are in `TUNE`.
 - The deposits' lumps are in `decor` with `ore:true`: solid when big, hidden under a building. Other plants and small ore lumps stay off them. The compass points to them while you hold a mine, and until you have one. Mines from older saves that stand elsewhere keep digging.
 - `b.p` is what it digs, `b.part` how far along the next piece is. A worker keeps `b.busy` above 0 and stands at `MINEKIT.STAND`. Old saves had a bin (`mn`); it is added to the stores on load.
-- In survival the little tractors belong to the mines (`moveRovers` in `city.js`): one per mine, four at most, going to the pod and back with a load (`MINES.haul`). They are for show; the ore is already in the stores.
+- Two sea drones per mine, eight at most, carry the ore to the roof of the nearest room, or to the pod (`MINES.fly`, drawn with `bots`). They are for show; the ore is already in the stores. The tractors (`moveRovers`) only drive in the hidden city.
 - `NEAR` (top of `mines.js`) is for anything in the sea you use with E: push a function that returns `{v,n,f}` onto `NEAR.L`.
 
 
@@ -62,14 +62,17 @@ Survival only. A new room or building is paid for at once and starts as an outli
 - R moves an outline and holding X calls it off. Saved as `todo`.
 - In tests, `SITES.finish` builds one at once. The smoke test does that for every step but its own.
 
-## Colonists (`js/people.js` model, `js/game/colony.js` what they do)
+## Colonists (`js/people.js` shapes, `js/game/folk.js` paint and movement, `js/game/colony.js` what they do)
 Survival only. Wren, Juno and Otto swim down by day, 12 seconds after a base has a hatch, power, a running oxygen generator and a running water filter (`COLONY.ready`). Until then `COLONY.soon` puts what is missing on screen as the goal. They look after themselves (below) and can't be hurt. Numbers are in `TUNE`.
 - By day each takes the best task from `COLONY.JOBS`: `build` (what you have outlined), `farm` (pick what is ripe, plant again), `mine` (one person per mine, twice as fast), `dig` (lumps of ore by hand, only while you have 30 or less of that kind, never beside the pod or next to you). What they get goes straight into `G.res`.
 - A new building offers work with `COLONY.JOBS.push({id,n,t,room,find(c)})`. The top of `colony.js` says what `find` returns.
 - `js/game/crew.js` is the panel (T, or the people button): plus and minus for how many people each job must have, kept in `COLONY.want` through `COLONY.assign`. Everyone else helps where they are needed most, and so does someone whose own job has no work right now. A new entry in `JOBS` gets its own row.
 - **Air, water and food** (`js/game/care.js`, `CARE`): each has three bars, shown in the panel. When one gets low they see to it before any job. They eat and drink in a kitchen with power if there is one (a drink there also needs a water filter with power), else at the filter, straight from a ripe bed or from the stores, else at the pod, which is free but only fills them to 60%. A meal costs one food, and they leave the last two for you. Air drops in the sea and fills in rooms with power, as far as yours would. Bars never do harm. Saved in `co.nd`.
 - At night they sleep in a free bed, or sit on the floor. Indoors they find a way a few steps a frame (`seek`), outside they swim over rooms and round buildings.
-- The bodies are made one part a frame before anyone shows (`made`), they add no lights, and they only show within 75 m (45 on a phone). Saved as `co`.
+- The bodies are made one step a frame before anyone shows (`FOLK.made`), the far version first. They add no lights, and only show within 75 m (45 on a phone). Saved as `co`.
+- Each body is one mesh with 19 joints inside (`BONES`), plus one mesh for the diving gear and the helmet glass: 1 draw call indoors, 3 in the water. Past 7.5 m (6 on a phone, 5 at low quality) a version with a quarter of the triangles takes over.
+- Everything flat on the suit and face is painted by the effect in `folk.js` (`PAINT`), worked out from the place on the body, so it stays sharp. Colours and builds are in `WHO`. If you change `LINE`, `EYE`, `SH` or `ARM` in `people.js` the paint follows by itself; other shapes (belt, knee pads, boots) have their heights written in both files.
+- A new pose is one more branch in `FOLK.pose`: name the angles you want and the rest stay relaxed. They blink, look at you when you are near, and wave the first time in a while.
 ## Swimming and the hand scooter (`js/game/hands.js`)
 A new survival game starts with bare hands: one holds the multitool, the other swims, at 4, or 5 with Shift. Made, it is a tool in the quick slots: its key takes it out and puts it away (`scooterOut()`), saved as `o` in `inv`. The hand scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and goes 5, fast 6.5; every sub is quicker. `hasScooter()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves). The first tank holds 120 seconds (`AIR` in `survival.js`).
 
@@ -103,13 +106,13 @@ Eight slots along the bottom, keys 1 to 8. A new game has the multitool in 1 and
 - Saved as `inv`; saves without it start with the two tools and whatever was made. The sandbox has no inventory, only the builder.
 
 ## The bar along the top (`css/topbar.css`)
-One bar for everything you keep an eye on: your air, water and food, the shared supplies, then the base, or the sub you are in. Don't add another readout to the screen, add a cell: the top of `css/topbar.css` says how. Anything hanging under it uses `--bar`, the height where it ends. Two or three rows on a phone.
+One bar for everything you keep an eye on: your air, water and food, the shared supplies, then the base, or the sub you are in. Don't add another readout to the screen, add a cell: the top of `css/topbar.css` says how. Anything hanging under it uses `--bar`, the height where it ends. Two or three rows on a phone. The icon and color of a cell come from its class (`--i`, `--c` at the end of the file).
 
 ## The small map (`js/game/minimap.js`)
 A round map under the top bar while you swim or drive a sub, 115 m in each direction, north up. It shows the sea floor, bases, places you have found, your subs, and home, which stays on the rim when it is out of sight. Tap it (or press M) for the big map. It hides inside the pod and on phones held sideways. The floor picture is painted half a millisecond a frame and only again after 30 m.
 
 ## The builder (`js/game/toolbar.js`)
-- Taking the builder out opens the build list. Pick a piece, aim, click to place, or right click to go back to the list. With nothing picked, a click or right click opens the list again; Escape or clicking the sea closes it. The list only shows while it is open (`D.menu`).
+- Taking the builder out opens the build list. Pick a piece, aim, click to place, or right click to go back to the list. With nothing picked, a click or right click opens the list again; Escape, clicking the sea, the Back button or a right click anywhere closes it (`leave`). A right click, B or Back always goes one step back: piece, list, sea. The list only shows while it is open (`D.menu`).
 - Cutting ore or sea grapes brings the multitool back by itself. `TOOLBAR.out()` says if the builder is in hand. It takes the hand scooter's place on screen, and shows indoors too.
 - The supply crate in the pod holds `KIT`: a small room, a turbine and an oxygen generator. The player gathers the rest. It opens once (`G.kit`, saved as `kit`); older saves get it too.
 - It shows in the view from above too, and the sandbox has the builder alone. Its slot glows until you use it or have a room.
@@ -165,6 +168,7 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 
 ## Cliffs, rocks and grass (`cliffs.js`, `wilds.js`, `game/reef.js`)
 - The sea floor is one surface kind, 27. It turns from sand to layered rock by itself where it is steep (`cliff` and `crag` in `graphics.js`), so cliff detail costs no model points. Rocks and ledges use kind 28, which carries the same layers on.
+- **Glow at night:** lamps, windows and signs follow `U.uGlow`, which rises at night. Plants, corals, crystals and ore follow `U.uWild`, which falls, so they show softly without lighting up the sea. Give a new plant or resource material `wild:1` in `wet`, and use `mHaloWild` for its soft light.
 - `uv` on kind 27 holds how much Ember Ridge and Quiet Deep is there: glowing veins in one, small lights in the other.
 - `CLIFFS.WALL` and `CLIFFS.FOOT` list what grows on steep walls and lies below them, by region. `cliff()` in `wilds.js` places it near the player, the home reef included. Looks only: the ground itself keeps its shape.
 - The drawn edge of a sharp drop is rounded slightly downward to avoid saw teeth. Collisions still use the exact height.
@@ -186,6 +190,8 @@ The dolphin, rays, turtles and fish have fins that start inside the body (`root`
 Crabs (`crab` in `creatures.js`, `scuttle` in `reef.js`): `lg` on the model says which points are legs, claws and moving fingers, and `cw` on each crab says where it is in its walk, how big its steps are and how alarmed it is. The graphics card does the rest (`CRAB` in `graphics.js`). One turns to face you with its claws up inside 5.5 m and runs inside 2.3 m.
 
 A humpback and her calf (`game/whale.js`, `whale` in `creatures.js`) pass 14 to 23 m from the player, the first time after 75 seconds, then every 3 to 6 minutes. They come and go beyond where the water hides them, cost one draw and nothing at all in between, and sing three times on the way. `WHALE.come()` in the console brings them now. Songs are in `sound.js` (`WSONG`); a faint one is also heard every minute or three.
+
+Dolphins, hammerheads and blacktip reef sharks live in `game/swimmers.js` (`dolphin` and `shark` in `creatures.js`), and all are friendly. Each has a goal and swims the way it points: `go` turns it, bends it in the turn and beats the tail faster with speed. The dolphins play around a diver for about 33 of every 95 seconds and sometimes roll over. The sharks wander 18 to 58 m away, and every 45 to 95 seconds one glides past about five metres to the side (`SWIMMERS.visit()` in the console sends one now). They follow the player across the map: one left far behind comes back from where you are not looking. Up close they use a detailed mesh and further off a light one, so each kind costs one or two draws, and those out of view cost none. The whale, dolphins and sharks share one swimming effect (`WHALEBEND` in `graphics.js`); size and the way the tail beats are the numbers in `uSwim`.
 
 Big animals call `big()` once a frame to say where they are, and jellyfish drift aside for them (`giveWay`). Patterns on anything that moves must not use the `vO` offset in `wet`: it follows the place, so the pattern would slide over the body.
 

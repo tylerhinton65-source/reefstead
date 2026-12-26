@@ -176,7 +176,7 @@ function panel(){
   el.replaceChildren(mk('h3',e.d.name),...L.map(([n,v,k,lo])=>{
     const u=mk('u'),c=mk('section','',mk('b',n),mk('span',v),mk('i','',u));
     u.style.width=clamp(k,0,1)*100+'%';
-    if(k<lo)c.className='low';
+    c.className=({Hull:'h','Spare air':'o'}[n]||'b')+(k<lo?' low':'');
     return c
   }))
 }

@@ -13,7 +13,7 @@ sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun
 Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:10,far:260});
 scene.add(hemi,sun,sun.target);
 
-const U={uT:{value:0},uWide:{value:1},uFine:{value:.06},uThin:{value:new T.Vector3(14,1,0)},uSun:{value:1},uGlow:{value:.3},uCab:{value:1},uRoom:{value:0},uSubM:{value:new T.Matrix4},uSubR:{value:new T.Vector3(.001,.001,.001)},uC:{value:new T.Vector3},uDay:{value:1},uFade:{value:new T.Vector2(9,26)},uFog:{value:new T.Color()},uTop:{value:new T.Color()},uDeep:{value:new T.Color()}};
+const U={uT:{value:0},uWide:{value:1},uFine:{value:.06},uThin:{value:new T.Vector3(14,1,0)},uSun:{value:1},uGlow:{value:.3},uWild:{value:.3},uCab:{value:1},uRoom:{value:0},uSubM:{value:new T.Matrix4},uSubR:{value:new T.Vector3(.001,.001,.001)},uC:{value:new T.Vector3},uDay:{value:1},uFade:{value:new T.Vector2(9,26)},uFog:{value:new T.Color()},uTop:{value:new T.Color()},uDeep:{value:new T.Color()}};
 const CA=`uniform float uT,uSun,uGlow,uCab,uRoom;
 float ca(vec2 p,float t){vec2 q=p;float s=0.;for(int i=0;i<3;i++){float f=float(i);q+=vec2(sin(q.y*1.25+t+f*1.7),cos(q.x*1.15-t*.83+f*2.3))*.62;s+=pow(1.-abs(sin(q.x*.9+f)*cos(q.y*.9-f*.6)),7.);}return s*.55;}
 `;
@@ -159,22 +159,32 @@ const CRAB=['attribute vec3 lg,cw;\nvec2 turn(vec2 p,vec2 c,float a){p-=c;return
   if(lg.x>1.5){float a=.1*idle+cw.z*(.62+.08*sin(uT*2.3+sd*2.));transformed.yz=turn(transformed.yz,vec2(.095,.075),a);transformed.x+=(1.-2.*sd)*cw.z*.35*max(0.,position.z-.1);}
   if(lg.x<.5||lg.x>1.5)transformed.y+=sin(cw.x*2.)*.004*cw.y;
 }`];
-// how the whale swims. wv: where it is in its slow stroke, how hard it swims, how far it bends in a turn
+// how whales, dolphins and sharks swim. wv: where each is in its stroke, how hard it swims, how far it bends in a turn.
+// uSwim: how many times smaller than the whale it is, and 0 to beat up and down or 1 to beat side to side like a shark
 const WHALEBEND=`{
-  float z=position.z,u=max(0.,(2.-z)/9.),hd=max(0.,z-2.)/5.5,w=max(0.,abs(position.x)-1.7)*step(-3.,z);
-  transformed.y+=wv.y*(1.25*u*u*sin(wv.x-u*1.4)-.16*hd*sin(wv.x+.5)+.42*max(0.,-6.-z)*cos(wv.x-1.9));
-  transformed.y+=(w*.13+w*w*.045)*sin(wv.x*.5+.6);
-  transformed.z-=w*w*.03*cos(wv.x*.5+.6);
-  transformed.x+=wv.z*(1.9*u*u+.9*hd*hd);
+  vec3 b=position*uSwim.x;
+  float z=b.z,u=max(0.,(2.-z)/9.),hd=max(0.,z-2.)/5.5,w=max(0.,abs(b.x)-1.7)*step(-3.,z)*step(z,5.),up=1.-uSwim.y;
+  float beat=wv.y*(1.25*u*u*sin(wv.x-u*(1.4+uSwim.y*1.3))-.16*hd*sin(wv.x+.5)+.42*max(0.,-6.-z)*cos(wv.x-1.9-uSwim.y));
+  b=vec3(beat*uSwim.y,beat*up,0.);
+  b.y+=(w*.13+w*w*.045)*sin(wv.x*.5+.6)*(.2+.8*up);
+  b.z-=w*w*.03*cos(wv.x*.5+.6)*up;
+  b.x+=wv.z*(1.9*u*u+.9*hd*hd);
+  transformed+=b/uSwim.x;
 }`;
 function wet(m,o={}){
   // how far a plant sways is a number handed to the effect, so all plants can share one effect. Baked in, every plant needed its own and loading took far longer
-  const uSway={value:o.sway||0};
-  const {sway,far,...rest}=o;
+  const uSway={value:o.sway||0},uSwim={value:new T.Vector2(o.whale||1,o.side||0)};
+  // wild: plants, rocks and resources, whose glow follows uWild. Lamps and windows follow uGlow, which rises at night
+  const {sway,far,wild,...rest}=o;
+  // the same goes for how big a swimmer is and which way it beats
+  if(o.whale){
+    rest.whale=1;
+    delete rest.side
+  }
   const key='wet'+JSON.stringify(sway?{...rest,sway:1}:rest);
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{uSway,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uThin:U.uThin,uFine:U.uFine,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
-    s.vertexShader=(o.sway?'uniform float uSway;\n':'')+(o.swim?'attribute vec3 fi;\n':'')+(o.crab?CRAB[0]:'')+(o.whale?'attribute vec3 wv;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC,uThin;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    Object.assign(s.uniforms,{uSway,uSwim,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uThin:U.uThin,uFine:U.uFine,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:wild?U.uWild:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
+    s.vertexShader=(o.sway?'uniform float uSway;\n':'')+(o.swim?'attribute vec3 fi;\n':'')+(o.crab?CRAB[0]:'')+(o.whale?'attribute vec3 wv;uniform vec2 uSwim;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC,uThin;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
         vMk=vec3(mk.x,mk.y,floor(mk.z*50.+.5)/50.);vU=uv;vO=position;vNo=objectNormal;vec3 nq=objectNormal;float ph=position.x*.4;
         #ifdef USE_INSTANCING
         ph=instanceMatrix[3][0]*.3+instanceMatrix[3][2]*.2;nq=mat3(instanceMatrix)*nq;${o.swim||o.crab||o.whale?'':'vO+=vec3(ph*9.);'}
@@ -229,7 +239,7 @@ const std=o=>new T.MeshStandardMaterial({vertexColors:true,...o});
 // one field of grass, drawn from two pictures of the ground: a fine one close by, a coarse one beyond
 const PASTURE_W=coarse?120:220;
 const [mPasture,mPastureFar]=[0,1].map(far=>wet(std({side:T.DoubleSide,envMapIntensity:.18}),{carpet:PASTURE_W,thin:1,far}));
-const mHull=wet(std()),mRock=wet(std({envMapIntensity:.4})),mFern=wet(std({side:T.DoubleSide,envMapIntensity:.25}),{carpet:coarse?24:38,fern:1}),mBeast=wet(std({envMapIntensity:.6})),mWave=wet(std({envMapIntensity:.6}),{wave:1}),mCrab=wet(std({envMapIntensity:.6}),{crab:1}),mWhale=wet(std({envMapIntensity:.6}),{whale:1}),mEel=wet(std({envMapIntensity:.4}),{eel:1}),mShell=wet(std({envMapIntensity:.3}),{carpet:coarse?20:26,inv:1}),mAnem=wet(std({envMapIntensity:.3}),{sway:.16}),mKelp=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.012,fade:1}),mFarm=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.004}),mFish=wet(std({envMapIntensity:.7}),{swim:1}),mFlap=wet(std({envMapIntensity:.5}),{flap:1.4});
+const mHull=wet(std()),mRock=wet(std({envMapIntensity:.4}),{wild:1}),mFern=wet(std({side:T.DoubleSide,envMapIntensity:.25}),{carpet:coarse?24:38,fern:1,wild:1}),mBeast=wet(std({envMapIntensity:.6})),mWave=wet(std({envMapIntensity:.6}),{wave:1}),mCrab=wet(std({envMapIntensity:.6}),{crab:1}),mWhale=wet(std({envMapIntensity:.6}),{whale:1}),mDolphin=wet(std({envMapIntensity:.6}),{whale:4.7}),mShark=wet(std({envMapIntensity:.6}),{whale:4.3,side:1}),mEel=wet(std({envMapIntensity:.4}),{eel:1}),mShell=wet(std({envMapIntensity:.3}),{carpet:coarse?20:26,inv:1,wild:1}),mAnem=wet(std({envMapIntensity:.3}),{sway:.16,wild:1}),mKelp=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.012,fade:1,wild:1}),mFarm=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.004,wild:1}),mFish=wet(std({envMapIntensity:.7}),{swim:1}),mFlap=wet(std({envMapIntensity:.5}),{flap:1.4});
 const mGlass=new T.MeshStandardMaterial({color:0x8fe3ee,transparent:true,opacity:.17,roughness:.04,metalness:.25,envMapIntensity:2.4,depthWrite:false,side:T.DoubleSide});
 // soft underwater reflections
 {const s=new T.Scene,m=new T.Mesh(new T.SphereGeometry(50,32,20),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=mix(vec3(.09,.42,.5),vec3(.75,1.25,1.25),smoothstep(0.,.9,n.y));c=mix(c,vec3(.42,.42,.3),smoothstep(-.05,-.5,n.y));c+=vec3(3.,2.9,2.4)*smoothstep(.93,1.,dot(n,normalize(vec3(.4,.85,.3))));gl_FragColor=vec4(c,1.);}'}));s.add(m);const g=new T.PMREMGenerator(gl);scene.environment=g.fromScene(s,.03).texture;g.dispose()}
@@ -296,6 +306,9 @@ const dot=(()=>{const c=document.createElement('canvas');c.width=c.height=64;con
 const mHalo=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{map:{value:dot},g:U.uGlow,px:{value:1}},
   vertexShader:'attribute vec3 color;attribute float size;varying vec3 vC;varying float vF;uniform float px;void main(){vC=color;vec4 p=modelViewMatrix*vec4(position,1.);vF=exp(-p.z*p.z*.00006);gl_PointSize=min(size*px/-p.z,260.);gl_Position=projectionMatrix*p;}',
   fragmentShader:'uniform sampler2D map;uniform float g;varying vec3 vC;varying float vF;void main(){float a=texture2D(map,gl_PointCoord).a;gl_FragColor=vec4(vC*a*vF*min(g*.8,1.1),1.);}'});
+// the same soft light, for things that grow or lie on the sea floor
+const mHaloWild=mHalo.clone();
+mHaloWild.uniforms={map:mHalo.uniforms.map,g:U.uWild,px:mHalo.uniforms.px};
 function haloGeo(l){const g=new T.BufferGeometry(),c=[];l.forEach(a=>{const k=col(a[3]);c.push(k.r,k.g,k.b)});g.setAttribute('position',new T.Float32BufferAttribute(l.flatMap(a=>a.slice(0,3)),3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('size',new T.Float32BufferAttribute(l.map(a=>a[4]),1));return g}
 const signTex={};
 function signMesh(s){const key=s.t+s.c+s.bg;let e=signTex[key];if(!e){const c=document.createElement('canvas');c.height=96;const x=c.getContext('2d'),f='700 62px Saira,"Arial Narrow",Arial,sans-serif';x.font=f;c.width=Math.ceil(x.measureText(s.t).width+56);const p=()=>{x.fillStyle=s.bg;x.beginPath();x.roundRect?x.roundRect(0,0,c.width,96,18):x.rect(0,0,c.width,96);x.fill();x.fillStyle=s.c;x.font=f;x.textBaseline='middle';x.textAlign='center';x.fillText(s.t,c.width/2,51)};p();const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;e=signTex[key]={m:new T.MeshBasicMaterial({map:t,transparent:true}),a:96/c.width};if(document.fonts)document.fonts.load(f).then(()=>{p();t.needsUpdate=true}).catch(()=>{})}

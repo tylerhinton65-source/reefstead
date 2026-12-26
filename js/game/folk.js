@@ -1,0 +1,412 @@
+/* ---------- Colonists: how their bodies are painted, put together and moved ----------
+   The shapes come from js/people.js. FOLK.made(w) builds one step a frame, FOLK.rig(w) gives a body, FOLK.wear puts the diving gear on or off,
+   FOLK.pose(c,dt,clock) moves it. A new pose is one more branch in pose(). Each body has a detailed and a far version. */
+const FOLK=(()=>{
+const {HIP,AT,ARM,SH,HEAD,EYE,LINE,BONES}=PEOPLE,f3=v=>v.toFixed(4);
+
+/* ---- paint: sharp lines worked out from the place on the body as it was modelled (vO) ----
+   Surface kinds only used here: 40 suit, 41 face, 42 hair, 43 eye, 44 rubber, 45 fin */
+const PAINT=`
+uniform vec3 uSuit,uTrim,uSkin,uHair,uIris,uLip;uniform vec4 uFace;uniform vec4 uMood;uniform float uDry;
+float gCloth,gSkin,gGloss;varying vec3 vHT;
+float aa(float d){float w=fwidth(d)+1e-5;return smoothstep(w,-w,d);}           // 1 inside, with a clean edge
+float seam(float d,float t){float w=fwidth(d)+1e-5;return smoothstep(t+w,t-w,abs(d))*min(1.,t*2.5/w);}
+vec2 armUV(vec3 p){vec2 d=vec2(abs(p.x)-${f3(SH[0])},${f3(SH[1])}-p.y);return vec2(d.x*${f3(Math.sin(ARM))}+d.y*${f3(Math.cos(ARM))},d.x*${f3(Math.cos(ARM))}-d.y*${f3(Math.sin(ARM))});}
+float hairline(float f){f=abs(f)*57.29578;float r=${f3(LINE[0][1])};${LINE.slice(1).map((q,i)=>`r=f>${f3(LINE[i][0])}?mix(${f3(LINE[i][1])},${f3(q[1])},clamp((f-${f3(LINE[i][0])})/${f3(q[0]-LINE[i][0])},0.,1.)):r;`).join('')}return r;}
+void suit(inout vec3 c){
+  vec3 p=vO;float e=abs(p.x),y=p.y,z=p.z;vec2 a=armUV(p);float u=a.x,v=a.y;bool arm=u>-.03&&v>-.075&&y>-.1;
+  vec3 dk=vec3(.021,.036,.045),pale=vec3(.78,.83,.8);float s=0.,g=0.;c=uSuit;
+  if(arm){
+    // the shoulder carries on from the yoke, a dark strip runs inside the arm, a patch covers the elbow
+    float in1=aa(v+.012+.012*sin(u*9.))*step(.042,u);c=mix(c,dk,in1*aa(.05-u));
+    float yk=max(u-.062-.25*z*z*40.,-u-.05);c=mix(c,uTrim,aa(u-.052));s+=seam(u-.054,.0014);
+    float el=length(vec2((u-.262)/.056,(z+.052)/.04))-1.;c=mix(c,dk*1.5,aa(el));s+=seam(el,.035);
+    c=mix(c,uTrim,aa(abs(u-.392)-.007));c=mix(c,uTrim,aa(abs(u-.41)-.003));
+    s+=seam(v-.004+.012*sin(u*9.),.0012)*step(.06,u)*0.;
+    if(u>.434){c=dk*1.25;g=.4;s+=seam(u-.4365,.0018);}
+  }else if(y>-.695){
+    float side=e-.098-.03*cos((y-.13)*9.)-.35*abs(z);                      // dark side panels, following the waist
+    if(y>-.06){float d=max(-side,y-.395);c=mix(c,dk*1.15,aa(d));s+=seam(side,.0013)*step(y,.395);}
+    // yoke: a trim colour over the shoulders with a point in the middle
+    float yk=.405-.2*max(0.,.07-e)-y;if(z<0.)yk=.41-y;c=mix(c,uTrim,aa(yk));s+=seam(yk,.0016);
+    c=mix(c,dk*1.15,aa(abs(yk-.011)-.0032));
+    if(y<.0){ // legs
+      float lx=e-.088,t=smoothstep(.0,-.12,y);
+      float inn=lx+.026+.02*t-.25*abs(z)*0.;c=mix(c,dk*1.15,aa(inn)*step(y,-.03));s+=seam(inn,.0013)*step(y,-.03);
+      float st=max(abs(z+.004)-.0065,-lx);c=mix(c,uTrim,aa(st)*step(y,-.05));
+      float kn=length(vec2(lx/.05,(y+.457)/.068))-1.;if(z>0.){c=mix(c,dk*1.4,aa(kn));s+=seam(kn,.03);
+        float rb=abs(fract((y+.457)*44.)-.5);s+=.55*aa(kn+.22)*smoothstep(.14,.05,rb);g=max(g,.35*aa(kn));}
+      float pk=max(abs(lx-.012)-.034,abs(y+.215)-.045);if(z>.01){s+=seam(pk,.0013);s+=seam(y+.19,.0011)*aa(pk);}
+      s+=seam(y+.012+.55*max(0.,.1-e)*step(0.,z),.0012)*0.;
+    }
+    // zip with a covering strip on each side
+    if(z>0.&&y>.055){float zp=e-.0045;c=mix(c,dk,aa(e-.0125));c=mix(c,vec3(.42,.46,.47)*(.55+.6*step(.5,fract(y*190.+step(0.,p.x)*.5))),aa(e-.0032));s+=seam(e-.0125,.0011);}
+    // a badge on the chest: a wave under a rising sun
+    if(z>0.&&p.x>.02){vec2 b=vec2(p.x-.073,y-.357)/.021;float r=length(b)-1.;if(r<.4){vec3 q=mix(vec3(.02,.12,.17),uTrim,aa(max(length(b-vec2(0.,.1))-.42,-b.y+.0)));
+        q=mix(q,vec3(.1,.55,.6),aa(b.y+.12-.12*sin(b.x*7.)));q=mix(q,vec3(.02,.12,.17),aa(abs(b.y+.45-.1*sin(b.x*7.+1.))-.07));c=mix(c,uTrim,aa(r-.2));c=mix(c,q,aa(r));s+=seam(r-.2,.05);}}
+    // the same badge big on the back, just its ring and wave
+    if(z<0.){vec2 b=vec2(p.x,y-.29)/.055;float r=length(b)-1.;if(r<.2)c=mix(c,uTrim,max(aa(abs(r+.08)-.08),aa(max(abs(b.y+.1-.16*sin(b.x*6.))-.1,r+.1))));s+=seam(p.x,.001)*step(y,.2)*step(.06,y);}
+    float bl=abs(y-.036)-.0135;c=mix(c,dk*.9,aa(bl));g=max(g,.4*aa(bl));s+=seam(bl,.0014);
+    if(y>.52){c=mix(c,dk*1.2,aa(.527-y));c=mix(c,uTrim,aa(abs(y-.571)-.0035));s+=seam(y-.527,.0015);for(int i=0;i<1;i++)s+=.35*smoothstep(.12,.04,abs(fract(y*95.)-.5))*step(.53,y)*step(y,.562);}
+  }else{ // boots
+    c=dk*1.35;g=.5;float so=y+.903;c=mix(c,pale,aa(so));s+=seam(so,.0016);c=mix(c,uTrim,aa(abs(y+.7285)-.0055));
+    c=mix(c,dk*.8,aa(max(abs(y+.79+.35*z)-.012,-.0)));s+=seam(abs(y+.79+.35*z)-.012,.0013);
+    float toe=.105-z+.25*max(0.,y+.89);c=mix(c,dk*2.,aa(toe)*step(-.9,y));s+=seam(toe,.0014)*step(-.9,y);
+    if(y<-.915)s+=.5*smoothstep(.2,.1,abs(fract(z*48.)-.5));
+  }
+  float q=1.-smoothstep(.0008,.004,fwidth(z)+fwidth(e)),n=vn(p.xy*21.+p.z*13.);
+  c*=1.-.55*min(s,1.);c*=.93+.12*n;c*=1.+q*(1.-g)*.07*sin(p.y*2300.)*sin((p.x+p.z)*2300.);
+  gCloth=1.-g;gGloss=g;
+}
+// height of the cloth: folds where it bends, and soft creases
+float folds(vec3 p){
+  vec2 a=armUV(p);float w=p.y>-.1?smoothstep(-.02,.07,a.x)*smoothstep(-.085,-.05,a.y):0.,m=.25+exp(-pow((a.x-.262)/.055,2.))+.9*exp(-pow((a.x-.06)/.05,2.))+.5*exp(-pow((a.x-.42)/.03,2.)),n=0.;
+  float m2=.16+.9*exp(-pow((p.y+.455)/.07,2.))*smoothstep(.03,.01,p.z)+.9*exp(-pow((p.y+.03)/.06,2.))+.8*exp(-pow((p.y-.12)/.07,2.))+.8*exp(-pow((p.y+.67)/.035,2.));
+  if(w>0.)n=w*v3(vec3(a.x*62.+p.z*26.,a.y*17.,p.z*15.));
+  if(w<1.)n+=(1.-w)*v3(vec3(p.x*17.,p.y*58.+abs(p.x)*22.,p.z*15.));
+  m=mix(m2,m,w);
+  if(p.y<-.695||p.y>.52)m=0.;
+  n=1.-abs(2.*n-1.);return n*n*.0036*min(m,1.)+.0012*v3(p*31.)*step(-.695,p.y);
+}
+void face(inout vec3 c){
+  vec3 p=vO;float e=abs(p.x),y=p.y-.76,z=p.z;c=uSkin;gSkin=1.;
+  // blood under the skin: cheeks, nose, ears and lips are warmer, the brow and jaw are not
+  vec3 warm=c*vec3(1.22,.74,.66);float ck=exp(-(pow((e-.047)/.022,2.)+pow((y+.018)/.017,2.)))*step(0.,z),ns=exp(-(pow(e/.013,2.)+pow((y+.024)/.014,2.)))*step(.085,z);
+  c=mix(c,warm,clamp(ck*.75+ns*.6+smoothstep(.08,.088,e)*.7*step(z,.02),0.,1.));
+  c*=.95+.09*v3(p*38.)+.05*(v3(p*260.)-.5);
+  c*=1.-.14*exp(-(pow((e-.0335)/.021,2.)+pow((y-.0165)/.0135,2.)))*step(.04,z);          // the hollow round the eye
+  if(uFace.x>.5){vec2 q=vec2(p.x,p.y)*330.;vec2 i=floor(q);float r=h1(i),r2=h1(i+31.);c=mix(c,c*vec3(.72,.5,.4),step(.72,r)*smoothstep(.12+.2*r2,.06,length(fract(q)-.5-.5*(vec2(r2,h1(i+77.))-.5)))*.75*max(ck,ns*.8+.6*exp(-(pow(e/.05,2.)+pow((y+.012)/.014,2.)))*step(.05,z)));}
+  if(z>.05){ // the mouth: two lips and the line between them, with the corners up
+    float cu=uFace.z,my=-.0535+cu*7.5*e*e,op=uMood.w*.006*max(0.,1.-e*e/.00034),w=.0235;
+    float ed=clamp(1.-pow(e/w,2.),0.,1.),up=.0062*sqrt(ed)*(1.-.22*exp(-e*e/.000012))+.0004,lo=.0078*sqrt(ed);
+    float d=y-my,lp=max(aa(d-up)*aa(-d),aa(-d-lo-op)*aa(d));
+    vec3 l=uLip*(d>0.?.82:1.08+.25*exp(-pow((d+.004)/.0018,2.)));c=mix(c,l,lp*step(e,w)*(uFace.y>.5?.8:.92));
+    float ln=smoothstep(.0013,.0,abs(d+op*.5)-op*.5)*step(e,w+.0015);c=mix(c,vec3(.12,.03,.025),ln*.85);
+    c*=1.-.22*exp(-(pow(e/.012,2.)+pow((y+.071)/.004,2.)));
+    c*=1.-.2*smoothstep(.0025,.0,abs(e-.0185-.32*(-.022-y)-.004))*step(y,-.024)*step(-.047,y)*(.5+cu*.5);
+    c=mix(c,vec3(.09,.03,.025),.75*(1.-smoothstep(.0022,.0042,length(vec2(e-.0062,(y+.0332)*1.3)))));
+  }
+  vec3 h=normalize(p-vec3(${HEAD.map(f3)}));float f=atan(h.x,h.z),el=asin(clamp(h.y,-1.,1.))*57.29578;
+  if(e<.0845||y>.03){float t=el-hairline(f)+(vn(vec2(f*70.,el*.3))-.5)*5.;float k=smoothstep(-2.5,2.,t);c=mix(c,uHair*.42,k);gSkin*=1.-k;}
+  if(uFace.y>.5){ // stubble under the beard
+    float b=smoothstep(-6.,-13.,el+.0*f)*smoothstep(1.42,1.25,abs(f))*smoothstep(-66.,-56.,el);b*=1.-(1.-smoothstep(.75,1.15,length(vec2(e/.03,(y+.0545)/.0125))));
+    c=mix(c,mix(c,uHair,.5)*.55,b*.75);gSkin*=1.-.7*b;}
+  c*=1.-.36*smoothstep(.668,.642,p.y)*smoothstep(.06,.03,z)*smoothstep(-.075,.0,z);
+  if(p.y<.625)c*=mix(.62,1.,smoothstep(.585,.625,p.y));
+}
+void eye(inout vec3 c){
+  float sd=vO.x<0.?-1.:1.;vec3 n=normalize(vO-vec3(sd*${f3(EYE[0])},${f3(EYE[1])},${f3(EYE[2])}));
+  vec3 g=normalize(vec3(uMood.y+sd*.045,uMood.z,1.));float a=acos(clamp(dot(n,g),-1.,1.)),w=fwidth(a)+1e-4;
+  vec3 t=normalize(cross(g,vec3(0.,1.,0.)));float an=atan(dot(n-g,cross(t,g)),dot(n-g,t));
+  vec3 wh=vec3(.86,.84,.81);wh=mix(wh,vec3(.78,.5,.44),.45*smoothstep(.55,1.,abs(n.x)));
+  float st=vn(vec2(an*9.,a*4.))*.6+vn(vec2(an*23.,2.))*.4;vec3 ir=uIris*(.55+1.1*st)*(1.+1.3*smoothstep(.0,-.4,n.y-g.y));
+  ir=mix(ir,uIris*.12,smoothstep(.40,.53,a));c=mix(wh,ir,smoothstep(.53+w,.53-w,a));c=mix(c,vec3(.006),smoothstep(.225+w,.225-w,a));
+  float x=n.x*sd,bl=uMood.x,top=mix(.45-.62*x*x+.07*x,-.3+.1*x*x,bl),bot=mix(-.42+.42*x*x+.1*x,-.33+.1*x*x,bl)+uFace.z*.05,dt=top-n.y,db=n.y-bot;
+  c*=mix(.36,1.,smoothstep(0.,.42,dt));c*=mix(.75,1.,smoothstep(0.,.12,db));                 // the lid's shade
+  gGloss=1.;float lid=max(aa(dt),aa(db));
+  c=mix(c,vec3(.02,.012,.01),smoothstep(.10+.05*max(x,0.),.03,dt)*(1.-lid));
+  vec3 sk=uSkin*vec3(1.,.86,.82)*(dt<0.?mix(.93,.7,smoothstep(-.42,-.05,n.y-top-.42)):.95);sk*=1.-.4*smoothstep(.05,.0,abs(dt+.3))*(1.-bl);
+  c=mix(c,sk,lid);if(lid>.5){gGloss=0.;gSkin=1.;}
+}
+void hair(inout vec3 c){
+  float s=vn(vec2(vU.x*22.+vMk.z*31.,vU.y*2.))*.6+vn(vec2(vU.x*51.+vMk.z*7.,vU.y*3.))*.4,q=1.-smoothstep(.05,.3,fwidth(vU.x));
+  c=uHair*mix(1.,.45+1.1*s,q)*(.86+.28*fract(vMk.z*7.7))*mix(.6,1.12,smoothstep(0.,.5,vU.y));
+}
+void rubber(inout vec3 c){
+  vec3 p=vO;if(dot(c,vec3(1.))>2.9){ // gloves
+    vec2 a=armUV(p);float u=a.x-.5,z=p.z+.008;c=vec3(.024,.04,.05);
+    float back=step(0.,a.y+.002);
+    c=mix(c,uSuit*.9,back*aa(length(vec2((u-.043)/.034,z/.027))-1.)*step(.004,a.y));                       // a pad on the back of the hand
+    c=mix(c,vec3(.06,.085,.095),(1.-back)*step(u,.2));c*=.9+.2*v3(p*120.);
+    float kn=smoothstep(.0022,.0,abs(u-.112)-.0004)+smoothstep(.0022,.0,abs(u-.079));c*=1.-.35*kn;
+  }else c*=.86+.26*v3(p*70.);
+  gGloss=.45;
+}
+void fin(inout vec3 c){float u=(vO.z-.11)/.44,x=abs(vO.x)-.093-.02*u;c=mix(uSuit,uTrim,aa(.72+.9*abs(x)-u));c=mix(c,vec3(.03,.05,.06),aa(u-.2-.6*abs(x)));
+  c*=1.-.4*smoothstep(.3,.12,abs(fract(x*46.+.5)-.5))*step(.2,u);c*=.9+.15*v3(vO*40.);gGloss=.6;}
+`;
+const VIEW=`vec3 vV=normalize(vViewPosition);float fr=1.-clamp(dot(normal,vV),0.,1.);vec3 Lk=normalize((viewMatrix*vec4(.3,.9,.35,0.)).xyz);float wr=dot(normal,Lk);`;
+const look=w=>{
+  const c=n=>new T.Color(n),m=wet(std()),base=m.onBeforeCompile;
+  const u={uSuit:{value:c(w.suit)},uTrim:{value:c(w.trim)},uSkin:{value:c(w.skin)},uHair:{value:c(w.hair)},uIris:{value:c(w.iris)},uLip:{value:c(w.lip)},
+    uFace:{value:new T.Vector4(w.freckles||0,w.beard||0,w.smile,w.lines||0)},uMood:{value:new T.Vector4(0,0,0,0)},uDry:{value:0}}; // uMood: blink, look x, look y, mouth open
+  m.onBeforeCompile=s=>{
+    base(s);
+    Object.assign(s.uniforms,u);
+    // indoors is a switch here, not a second copy of the shape
+    s.vertexShader='uniform float uDry;varying vec3 vHT;\n'+s.vertexShader.replace('vU=uv;vO=position;','if(uDry>.5)vMk.z=-1.-abs(vMk.z);vHT=normalMatrix*(color*2.-1.);vU=uv;vO=position;');
+    s.fragmentShader=s.fragmentShader.replace('void main() {',PAINT+'\nvoid main() {\n gCloth=0.;gSkin=0.;gGloss=0.;')
+      .replace('surf(diffuseColor.rgb);','surf(diffuseColor.rgb);\n if(kd(40.))suit(diffuseColor.rgb);else if(kd(41.))face(diffuseColor.rgb);else if(kd(42.))hair(diffuseColor.rgb);else if(kd(43.))eye(diffuseColor.rgb);else if(kd(44.))rubber(diffuseColor.rgb);else if(kd(45.))fin(diffuseColor.rgb);')
+      .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+        if(vMk.y>39.)roughnessFactor=kd(43.)?mix(.5,.06,gGloss):kd(41.)?mix(.8,.5,gSkin):kd(42.)?.55:mix(.82,.42,gGloss);`)
+      .replace('// grass further off',`if(kd(40.)&&gCloth>.5){float fz=1.-smoothstep(.002,.014,length(dFdx(vO))+length(dFdy(vO)));if(fz>.01){vec3 ox=dFdx(vO),oy=dFdy(vO);float st=max(1.,.0016/max(1e-6,min(length(ox),length(oy)))),b0=folds(vO),bx=(folds(vO+ox*st)-b0)/st,by=(folds(vO+oy*st)-b0)/st;
+          vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}
+      // grass further off`)
+      .replace('float rm=1.-abs(dot(normal,normalize(vViewPosition)));',`float rm=1.-abs(dot(normal,normalize(vViewPosition)));
+        if(vMk.y>39.){${VIEW}float day=mix(.35,1.,uDay),amb=uDry>.5?.55:day;
+          if(gSkin>.0){ // light that goes into the skin and comes out red, and a soft edge
+            outgoingLight+=diffuseColor.rgb*vec3(1.,.36,.24)*gSkin*(.2*smoothstep(-.55,.25,wr)*smoothstep(.75,.1,wr)+.16*fr*fr)*amb;
+            if(uDry<.5)outgoingLight+=diffuseColor.rgb*vec3(1.,.82,.62)*gSkin*.5*clamp(.55+.45*normal.z,0.,1.);} // the lamp inside the helmet
+          if(kd(43.)&&gGloss>.5){vec3 h=normalize(vV+normalize((viewMatrix*vec4(.35,.75,.3,0.)).xyz+vec3(0.,0.,.9)));outgoingLight+=vec3(1.)*smoothstep(.972,.985,dot(normal,h))*.95*amb+vec3(.5,.8,.85)*smoothstep(.975,.99,dot(normal,normalize(vV+vec3(-.45,-.35,.4))))*.22*amb;}
+          if(kd(42.)){vec3 tg=normalize(vHT),h=normalize(vV+Lk);float sh=vn(vec2(vU.x*19.+vMk.z*13.,3.))*.25-.12,th=dot(normalize(tg+normal*sh),h);
+            float sp=pow(sqrt(max(0.,1.-th*th)),55.)*smoothstep(-.2,.4,wr);outgoingLight+=(uHair*1.6+.05)*sp*.75*amb+diffuseColor.rgb*fr*fr*.5*amb;}
+          if(gCloth>.5&&kd(40.))outgoingLight+=diffuseColor.rgb*fr*fr*fr*.4*amb;
+          else if(uDry<.5)outgoingLight+=vec3(.4,.85,.9)*fr*fr*fr*.12*day;}`)
+  };
+  m.customProgramCacheKey=()=>'folk';
+  m.userData.u=u;
+  return m
+};
+const looks={};
+const mVisor=new T.MeshStandardMaterial({color:0xcff6fb,transparent:true,opacity:.1,roughness:.03,metalness:.1,envMapIntensity:2.2,depthWrite:false});
+mVisor.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`float vf=1.-abs(dot(normalize(normal),normalize(vViewPosition)));diffuseColor.a=.03+.5*vf*vf*vf;\n#include <opaque_fragment>`)};
+// one of each look, for loading.js to prepare before the menu
+function spare(g){
+  const n=g.attributes.position.count,q=g.clone();
+  q.setAttribute('skinIndex',new T.Uint16BufferAttribute(new Uint16Array(n*4),4));
+  q.setAttribute('skinWeight',new T.Float32BufferAttribute(Float32Array.from({length:n*4},(_,i)=>i%4?0:1),4));
+  const m=new T.SkinnedMesh(q,looks.wren=looks.wren||look(PEOPLE.WHO[0])),b=new T.Bone;
+  m.receiveShadow=true;
+  m.add(b);
+  m.bind(new T.Skeleton([b]));
+  return[m,new T.Mesh(g,mVisor)]
+}
+
+/* ---- building: one step a frame, so meeting them never holds up the game. True when this person is ready to show ---- */
+const geos={},FAR=()=>coarse||level>2?5:7.5;
+function made(w){
+  const Q=geos[w.id]=geos[w.id]||{n:0,far:PEOPLE.parts(w,true)};
+  if(Q.done)return true;
+  // the far version first, so there is something to show soon
+  if(!Q.near){
+    if(Q.n<Q.far.length)Q.far[Q.n++]();
+    else{Q[1]=PEOPLE.finish(w,true);Q.near=PEOPLE.parts(w,false);Q.n=0}
+    return false
+  }
+  if(Q.n<Q.near.length)Q.near[Q.n++]();
+  else{Q[0]=PEOPLE.finish(w,false);Q.done=true;delete Q.far;delete Q.near}
+  return !!Q.done
+}
+const BALL=new T.Sphere(new T.Vector3(0,0,0),1.35);
+function rig(w){
+  const Q=geos[w.id],g=new T.Group,mat=looks[w.id]=looks[w.id]||look(w),j={},rest={},L=[];
+  g.rotation.order='YXZ';
+  g.scale.setScalar(w.size);
+  for(const[n,up,at]of BONES){
+    const b=j[n]=new T.Bone,o=up<0?[0,0,0]:BONES[up][2],e=n[n.length-1]=='L'?1:-1;
+    b.rotation.order='YXZ';
+    b.position.set(at[0]-o[0],at[1]-o[1],at[2]-o[2]);
+    // the arms were modelled held out: turn them down so that no turn at all means straight down
+    if(/^(elbow|hand|grip)/.test(n))b.position.set(0,-Math.hypot(at[0]-o[0],at[1]-o[1]),0);
+    if(/^arm/.test(n))b.rotation.z=ARM*e;
+    rest[n]=b.position.clone();
+    (up<0?g:L[up]).add(b);
+    L.push(b)
+  }
+  g.updateMatrixWorld(true);
+  const sk=new T.Skeleton(L),id=new T.Matrix4;
+  const mesh=geo=>{const m=new T.SkinnedMesh(geo,mat);m.receiveShadow=true;m.boundingSphere=BALL;g.add(m);m.updateMatrixWorld(true);m.bind(sk,m.matrixWorld);return m};
+  const body=mesh(Q[1].body),gear=mesh(Q[1].gear),visor=new T.Mesh(Q[1].glass,mVisor);
+  visor.renderOrder=2;
+  visor.position.set(0,-.16,0);
+  j.chest.add(visor);
+  // a slightly bigger head, closer to the shoulders, reads better from across a room
+  j.head.position.y-=.024;
+  j.head.position.z+=.004;
+  j.head.scale.setScalar(1.08);
+  const tool=NEEDS.model();
+  tool.scale.setScalar(.75);
+  tool.position.set(-.012,-.062,.075);
+  tool.rotation.x=PI/2;
+  tool.visible=false;
+  tool.traverse(o=>{o.castShadow=false});
+  j.handR.add(tool);
+  const[bowl,mug]=dishes();
+  bowl.visible=mug.visible=false;
+  j.handL.add(bowl);
+  j.handR.add(mug);
+  g.visible=false;
+  scene.add(g);
+  return{g,j,rest,body,gear,visor,tool,bowl,mug,w,Q,u:mat.userData.u,wet:true,far:1,a:{},look:[0,0],blink:1+R()*4,mood:0}
+}
+// a bowl of greens for meals and a mug for a drink
+let dishGeo=null;
+function dishes(){
+  if(!dishGeo){
+    const k=new Kit,m=new Kit;
+    k.indoor=m.indoor=true;
+    k.la([[0,0],[.04,0],[.044,.01],[.072,.042],[.078,.064],[.072,.064],[.063,.042],[0,.026]],0,0,0,'#e9efe9',0,28);
+    for(let i=0;i<9;i++)k.sp(.019,Math.sin(i*2.4)*.042*(i%3)/2,.053,Math.cos(i*2.4)*.042*(i%3)/2,i%3?'#8fc24c':'#d9402f',0,1.2,.7,1,10);
+    m.la([[0,0],[.032,0],[.036,.008],[.036,.09],[.031,.09],[.031,.012],[0,.012]],0,-.045,0,'#ff9b7d',0,24);
+    m.to(.024,.006,.045,0,0,'#ff9b7d',0,0);
+    dishGeo=[k.geo(),m.geo()]
+  }
+  const[a,b]=dishGeo.map(g=>new T.Mesh(g,mHull));
+  a.position.set(-.024,-.062,.004);
+  b.position.set(.05,-.072,.026);
+  return[a,b]
+}
+// whatever the hand does, the bowl stays level. The mug tips up at the mouth
+const lev=new T.Quaternion,tip=new T.Quaternion,eul=new T.Euler(0,0,0,'YXZ');
+function level3(o,yaw,x){
+  o.parent.getWorldQuaternion(lev).invert();
+  o.quaternion.copy(lev).multiply(tip.setFromEuler(eul.set(x,yaw,0)))
+}
+function wear(r,wet){
+  if(r.wet==wet)return;
+  r.wet=wet;
+  r.gear.visible=r.visor.visible=wet;
+  r.u.uDry.value=wet?0:1
+}
+// the detailed shape up close, the simple one further off
+function detail(r,d){
+  const f=d>FAR()+(r.far?-.5:.5)?1:0;
+  if(f==r.far)return;
+  r.far=f;
+  r.body.geometry=r.Q[f].body;
+  r.gear.geometry=r.Q[f].gear;
+  r.visor.geometry=r.Q[f].glass
+}
+
+/* ---- moving ----
+   Angles for each pose, L and R: a arm forward(-) and back, o arm out, w arm turned in, e elbow, p hand, r hand turned over, g grip, l leg, s leg out, k knee, f foot.
+   lean and up are the whole body, bx by bz the chest, hx hy hz the head. */
+const zero=()=>({aL:.05,aR:.05,oL:.13,oR:.13,wL:.25,wR:.25,eL:-.24,eR:-.24,pL:0,pR:0,rL:0,rR:0,gL:.1,gR:.1,lL:0,lR:0,sL:.035,sR:.035,kL:.03,kR:.03,fL:0,fR:0,lean:0,up:HIP,bx:0,by:0,bz:0,hx:0,hy:0,hz:0,tilt:0});
+const wob=(t,a,b=0)=>Math.sin(t*a+b)*.6+Math.sin(t*a*1.73+b*2.1)*.4;
+const face=new T.Vector3;
+function pose(c,dt,clock){
+  const r=c.r,t=clock+c.i*7.7,q=zero(),go=clamp((c.speed||0)/(c.out?2:1),0,1),p=c.pose,d=c.p.distanceTo(cam.position);
+  const br=Math.sin(t*1.55);                                                     // breathing
+  let quick=6;
+  detail(r,d);
+  if(p=='swim'){
+    const w=r.kick=(r.kick||c.i)+dt*(2.6+go*4.4),f=Math.sin(w),k=mix(.16,.34,go),up=Math.sin(t*1.5);
+    q.lean=mix(.22,1.3,go);
+    // the kick starts at the hip and runs down: knee, foot and fin each follow a little later
+    q.lL=f*k-.06;q.lR=-f*k-.06;
+    q.kL=.16+k*(.5+.7*Math.sin(w-1.3));q.kR=.16+k*(.5-.7*Math.sin(w-1.3));
+    q.fL=1.02+k*.6*Math.sin(w-2.1);q.fR=1.02-k*.6*Math.sin(w-2.1);
+    q.bz=f*.05*go;q.by=f*.09*go;q.bx=mix(-.05,-.34,go);
+    // treading water the hands scull; under way the arms trail
+    q.aL=mix(-.55+.16*up,.2,go);q.aR=mix(-.55-.16*up,.2,go);
+    q.oL=mix(.62+.2*Math.sin(t*1.9),.16+.03*up,go);q.oR=mix(.62+.2*Math.sin(t*1.9+.5),.16-.03*up,go);
+    q.wL=mix(.35+.3*Math.sin(t*1.9+1.2),.1,go);q.wR=mix(.35+.3*Math.sin(t*1.9+1.7),.1,go);
+    q.eL=q.eR=mix(-.8,-.2,go);
+    q.pL=q.pR=mix(.25*Math.sin(t*1.9+2),0,go);
+    q.gL=q.gR=.05;
+    q.hx=-q.lean*.5;
+    q.tilt=clamp(-(r.turn||0)*.35,-.45,.45)*go
+  }else if(p=='walk'&&go>.05){
+    // one leg swings through with a bent knee while the other carries: heel first, then off the toes
+    const w=(c.stride||0)*3.9,f=Math.sin(w),g=Math.cos(w),leg=s=>{const a=w+(s>0?0:PI),x=Math.sin(a),v=Math.cos(a);return[-(.44*x+.06)*go,(.1+.74*Math.pow(Math.max(0,Math.cos(a+.45)),1.5)+.16*Math.max(0,-v)*Math.max(0,x))*go,(-.22*Math.max(0,x)*Math.max(0,x)+.3*Math.max(0,-Math.sin(a+.35))*Math.max(0,v+.55))*go]};
+    [q.lL,q.kL,q.fL]=leg(1);[q.lR,q.kR,q.fR]=leg(-1);
+    q.aL=(.42*f+.04)*go;q.aR=(-.42*f+.04)*go;
+    q.eL=-.32-.22*Math.max(0,-f);q.eR=-.32-.22*Math.max(0,f);
+    q.oL=q.oR=.1;q.wL=q.wR=.3;
+    q.by=f*.13*go;q.bz=-g*.03*go;q.bx=.03;q.hy=-f*.1*go;q.hx=.02+.02*Math.cos(w*2);
+    q.lean=.035;q.up=.7;q.tilt=g*.018*go;
+    quick=16
+  }else if(p=='desk'){
+    q.aL=-.8+.1*wob(t,2.1);q.aR=-.88+.14*wob(t,2.7,1);q.wL=q.wR=.35;
+    q.eL=-.75-.1*wob(t,1.7);q.eR=-.7-.15*wob(t,2.7);q.pL=.2+.15*wob(t,3.1);q.pR=.2+.2*wob(t,3.7,2);q.gL=.35+.25*wob(t,4);q.gR=.35+.25*wob(t,4.4,1);
+    q.lean=.05;q.hx=.24+.06*wob(t,.7);q.hy=.16*wob(t,.45);q.kL=.09
+  }else if(p=='bed'){ // tending plants, bent a little forward
+    q.aL=-.95+.15*wob(t,1.6);q.aR=-1.02+.2*wob(t,2.2,2);q.wL=q.wR=.3;
+    q.eL=-.62+.1*wob(t,1.6,1);q.eR=-.55+.14*wob(t,2.2,3);q.pL=.35;q.pR=.35+.2*wob(t,2.2,3);q.gL=.5+.3*wob(t,1.9);q.gR=.5+.35*wob(t,2.4,1);
+    q.lean=.1;q.bx=.34+.04*wob(t,.8);q.by=.1*wob(t,.6);q.hx=.3;q.hy=.14*wob(t,.5,1);q.lL=q.lR=-.16;q.kL=q.kR=.14;q.fL=q.fR=-.08
+  }else if(p=='eat'){ // a bowl in the left hand and the right one going up to the mouth, or a mug
+    const u=r.sip=ss(-.2,.8,Math.sin(t*(r.mug.visible?1.1:2.3)));
+    if(!r.mug.visible){q.aL=-.38;q.oL=.12;q.wL=.62;q.eL=-1.3;q.rL=1.35;q.gL=.25}
+    q.aR=mix(-.42,-1.22,u);q.oR=mix(.16,.3,u);q.wR=mix(.6,.72,u);q.eR=mix(-1.35,-2.12,u);q.gR=.75;q.pR=mix(.1,.45,u)*(r.mug.visible?.3:1);
+    q.hx=r.mug.visible?mix(.08,-.14,u):.2-.1*u;q.kL=.1
+  }else if(p=='cut'){
+    const w=t*2.4;
+    q.lean=.3;q.bx=.08;q.aR=-1.2+.04*wob(t,6);q.eR=-.3;q.oR=.02;q.wR=.1;q.gR=.95;q.pR=0;q.aL=-.75;q.oL=.42+.08*wob(t,1.3);q.wL=.4;q.eL=-.7;q.gL=.1;
+    q.lL=.12+.12*Math.sin(w);q.lR=.12-.12*Math.sin(w);q.kL=.42+.1*Math.sin(w-1.2);q.kR=.42-.1*Math.sin(w-1.2);q.fL=.9+.15*Math.sin(w-2);q.fR=.9-.15*Math.sin(w-2);q.hx=.02
+  }else if(p=='floor'){
+    // knees up, feet flat on the floor, arms resting on the knees
+    q.up=.13;q.lL=q.lR=-2.06;q.kL=q.kR=1.29;q.fL=q.fR=.89;q.sL=q.sR=.09;q.oL=q.oR=.1;q.aL=q.aR=-1.02;q.wL=q.wR=.35;q.eL=q.eR=-.35;q.gL=q.gR=.35;q.pL=q.pR=.3;
+    q.lean=-.14;q.bx=.26+.02*br;q.hx=.2+.05*wob(t,.23);q.hz=.05*wob(t,.17)
+  }else if(p=='sleep'){
+    q.lean=-PI/2;q.up=.15;q.aL=-.05;q.aR=-.3;q.oL=.16;q.oR=.12;q.wR=1.4;q.eL=-.15;q.eR=-1.4;q.lL=-.02;q.lR=-.1;q.kR=.2;q.sL=q.sR=.06;q.fL=q.fR=.45;
+    q.bx=.012*br;q.hy=.35*(c.i%2?1:-1);q.hx=.08;q.gL=q.gR=.4
+  }else{
+    // weight on one leg, then the other, and now and then something to do with the hands
+    const n=t*.09+c.i*.37,k=Math.floor(n),u=n-k,s=ss(.0,.1,u),side=mix(k%2?-1:1,k%2?1:-1,s),act=[0,1,0,2,0,3][((k+c.i*2)%6+6)%6],h=ss(.15,.24,u)*ss(.95,.86,u);
+    q.tilt=side*.022;q.bz=-side*.05;q.hz=side*.025;q.sL=.05+.03*side;q.sR=.05-.03*side;q.kL=.05+.13*Math.max(0,-side);q.kR=.05+.13*Math.max(0,side);q.lL=-q.kL*.55;q.lR=-q.kR*.55;q.fL=-q.kL*.45;q.fR=-q.kR*.45;
+    q.by=.05*side+.03*wob(t,.31);q.hy=.32*ss(-.2,.2,wob(t,.21,c.i))-.16;q.hx=.03+.04*wob(t,.27);
+    q.aL+=.025*br;q.aR+=.025*br;
+    const to=(o)=>{for(const m in o)q[m]=mix(q[m],o[m],h)};
+    if(act==1)to({aL:.42,oL:.74,wL:1.15,eL:-1.62,pL:.2,gL:.5,aR:.42,oR:.74,wR:1.15,eR:-1.62,pR:.2,gR:.5});            // hands on hips
+    if(act==2)to({aL:-.72,oL:.06,wL:.95,eL:-1.35,pL:.1,gL:.4,hx:.42,hy:.2,aR:-.4,oR:.1,wR:.95,eR:-1.4+.06*wob(t,5),gR:.35}); // a look at the watch
+    if(act==3)to({aL:-.5,oL:.06,wL:1.12,eL:-1.5,gL:.6,pL:.1,aR:-.62,oR:.04,wR:1.2,eR:-1.42,gR:.6,pR:.1})                    // arms folded
+  }
+  if(p!='sleep'){q.bx+=.012*br;q.oL+=.012*br;q.oR+=.012*br}
+  // hello: a wave the first time you come close in a while
+  const still=!c.out&&(p=='stand'||p=='walk'&&go<.05);
+  face.set(cam.position.x-c.p.x,0,cam.position.z-c.p.z);
+  const at=angle(Math.atan2(face.x,face.z)-c.yaw),near=D.on&&d<(c.out?6:4.5)&&Math.abs(at)<1.25&&p!='sleep';
+  if(still&&near&&d<3.6&&!(c.hello>clock)){c.hello=clock+90;c.wave=clock+2.3}
+  if(near)c.hello=Math.max(c.hello||0,clock+40);
+  if(c.wave>clock&&still){const h=ss(0,.35,c.wave-clock);q.aR=mix(q.aR,-.35,h);q.oR=mix(q.oR,1.15,h);q.wR=mix(q.wR,-1.3,h);q.eR=mix(q.eR,-1.95,h);q.pR=0;q.gR=0;q.wR+=Math.sin(clock*9)*.3*h;q.hz+=.07*h}
+  const a=r.a,k=a.up==null?1:Math.min(1,dt*quick);
+  // the head turns to you, the eyes get there first
+  if(near&&p!='desk'&&p!='cut'&&p!='eat'){
+    const up=Math.atan2(cam.position.y-(c.p.y+(c.out?.6:p=='floor'?.75:1.62)),Math.hypot(face.x,face.z));
+    q.hy=clamp(at*.75,-.95,.95)-q.by;q.hx=clamp(-up*.7,-.5,.5)-q.bx-q.lean*(c.out?.62:.9)
+  }
+  for(const n in q)a[n]=mix(a[n]??q[n],q[n],k);
+  if(p=='sleep')a.lean=q.lean,a.up=q.up;
+  const J=r.j;
+  for(const e of['L','R']){
+    const s=e=='L'?1:-1;
+    J['arm'+e].rotation.set(a['a'+e],0,a['o'+e]*s);
+    J['elbow'+e].rotation.set(a['e'+e],-a['w'+e]*s,0);
+    J['hand'+e].rotation.set(0,a['r'+e]*s,-a['p'+e]*s);
+    J['grip'+e].rotation.z=-a['g'+e]*1.1*s;
+    J['leg'+e].rotation.set(a['l'+e],0,a['s'+e]*s-a.tilt);
+    J['knee'+e].rotation.x=a['k'+e];
+    J['foot'+e].rotation.set(a['f'+e],0,-a['s'+e]*s)
+  }
+  J.chest.rotation.set(a.bx,a.by,a.bz);
+  J.head.rotation.set(a.hx,a.hy,a.hz);
+  // in the helmet the head turns about its own middle, or it would come out through the glass
+  const hz=r.head0||(r.head0=J.head.position.clone());
+  J.head.position.set(hz.x+(r.wet?.13*Math.sin(a.hz):0),hz.y+(r.wet?.13*(1-Math.cos(a.hx)):0),hz.z-(r.wet?.16*Math.sin(a.hx):0));
+  // the fins and the ponytail drag behind
+  const turn=angle(c.yaw-(r.yaw??c.yaw))/Math.max(dt,.001);
+  r.yaw=c.yaw;
+  r.turn=mix(r.turn||0,clamp(turn,-3,3),Math.min(1,dt*4));
+  if(r.wet)for(const e of['L','R']){const v=(a['l'+e]+a['k'+e]-(r['o'+e]??0))/Math.max(dt,.001);r['o'+e]=a['l'+e]+a['k'+e];r['f'+e]=mix(r['f'+e]||0,clamp(v*.16,-.55,.55),Math.min(1,dt*9));J['fin'+e].rotation.x=-r['f'+e]+.08}
+  J.tail.rotation.set(-a.hx*.5-(c.out?a.lean*.3:0)+.03*Math.sin(t*3.1)*(1+go),clamp(-r.turn*.12,-.3,.3)*.5,clamp(-r.turn*.1+a.by*.6,-.35,.35));
+  blink(r,dt,c,at,near,clock);
+  r.g.position.copy(c.p);
+  if(!c.out){
+    // the lower foot never goes under the floor, not even halfway into sitting down
+    const foot=e=>.05-AT.hip[1]*Math.cos(a.lean)-AT.knee*Math.cos(a.lean+a['l'+e])-AT.ankle*Math.cos(a.lean+a['l'+e]+a['k'+e])+.13*Math.max(0,Math.sin(a.lean+a['l'+e]+a['k'+e]+a['f'+e]))*(p=='floor'?0:1);
+    r.g.position.y+=Math.max(a.up,p=='sleep'?0:foot('L'),p=='sleep'?0:foot('R'))*r.w.size
+  }
+  r.g.rotation.set(a.lean,c.yaw,a.tilt);
+  if(p=='eat'){
+    r.g.updateMatrixWorld(true);
+    level3(r.bowl,c.yaw,0);
+    level3(r.mug,c.yaw+.6,-1.1*(r.sip||0))
+  }
+}
+// eyes: they blink, glance about, and meet yours. The mouth moves while they talk
+function blink(r,dt,c,at,near,clock){
+  const u=r.u.uMood.value;
+  if(r.far)return;
+  r.blink-=dt;
+  if(r.blink<-.16)r.blink=1.6+R()*4.2;
+  u.x=c.pose=='sleep'?1:r.blink<0?Math.sin(clamp(-r.blink/.16,0,1)*PI):0;
+  if((r.dart=(r.dart||0)-dt)<0){r.dart=.5+R()*2.2;r.to=near?[(R()-.5)*.05,(R()-.5)*.04]:[(R()-.5)*.55,(R()-.6)*.22]}
+  const ex=near?clamp(at-r.a.hy-r.a.by,-.4,.4)+r.to[0]:r.to[0];
+  r.look[0]=mix(r.look[0],ex,Math.min(1,dt*16));
+  r.look[1]=mix(r.look[1],r.to[1],Math.min(1,dt*16));
+  u.y=r.look[0];
+  u.z=r.look[1];
+  u.w=mix(u.w,c.talk>clock?Math.max(0,.55+.45*Math.sin(clock*13)*Math.sin(clock*7.3)):0,Math.min(1,dt*14))
+}
+return{made,rig,wear,pose,spare,look}
+})();
