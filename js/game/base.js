@@ -599,7 +599,7 @@ const turns=b=>b.mod||HALL(b.t)||b.t=='roomM'||b.t=='stop'||!PIECES[b.t]&&!WALLS
 function hoist(n){if(!bp||!PIECES[bp.t])return;bp.up=(bp.used??bp.up??0)+n;aimPart()}
 const partCard=()=>{
   if(!bp)return;
-  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(bp.l?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?'Snaps to your base.':'Your base starts here.')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+POWER.note(bp.t),[['Cancel',()=>{cancel();lock()}],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
+  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(bp.l?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?'Snaps to your base.':'Your base starts here.')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+POWER.note(bp.t),[[bp.from||bp.mod?'Cancel':'Back',()=>TOOLBAR.back()],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
 };
 function fitStruct(t,i,k,l,r,skip,up=0){
   const[w,d]=dims(t,r),L=[],touch=[],near=q=>q&&q!=skip&&touch.push(q);
@@ -897,7 +897,7 @@ function placePart(){
   }
   if(lastPtr!='mouse'||short(t)||ITEMS[t]?.snap){cancel();lock()}else{b.bad='.';b.up=b.used=0;lock()}
 }
-const placeHint=()=>`Click to place${turns(bp)?', wheel or R to turn':''}${PIECES[bp.t]?', E higher, Q lower':''}, right click for the menu`;
+const placeHint=()=>`Click to place${turns(bp)?', wheel or R to turn':''}${PIECES[bp.t]?', E higher, Q lower':''}, right click or B to go back`;
 /* shared by swimming, walking and the pod */
 function baseAim(dt){
   if(bp)aimPart();
@@ -977,7 +977,14 @@ function drawTabs(){
     b.setAttribute('aria-pressed',k==tab);
     b.onclick=()=>{tab=k;$('tray').scrollLeft=0;drawTray()};
     return b
-  }))
+  }));
+  if(!D.on)return;
+  const b=document.createElement('button');
+  b.className='back';
+  b.textContent='Back';
+  b.title='Or right click';
+  b.onclick=()=>TOOLBAR.leave();
+  e.prepend(b)
 }
 function drawParts(){
   const f=$('fixrow');

@@ -55,7 +55,7 @@ function route(a,b,floor,sa,sb){ // grid search around buildings, then rounded c
   const near0=[a.x,a.z,b.x,b.z].every(v=>Math.abs(v)<108),ox=near0?0:Math.round((a.x+b.x)/6)*3,oz=near0?0:Math.round((a.z+b.z)/6)*3,
     C=Math.max(3,Math.ceil(Math.max(Math.abs(a.x-b.x),Math.abs(a.z-b.z))/66)),N=76, // bigger steps for a long line, so both ends fit the grid
     o=v=>Math.round(v/C)+N/2,w=i=>(i-N/2)*C,ob=city.b.filter(q=>q.m||q!=a0&&q!=b0).map(q=>[q.x,q.z,TYPES[q.t].r+2.6])
-      .concat(feetL.filter(q=>floor||q.y+q.h>H(q.x,q.z)+9).map(q=>[q.x,q.z,q.r+1.4]),floor&&solo()?MINES.lumps:[]);
+      .concat(feetL.filter(q=>floor||q.y+q.h>H(q.x,q.z)+9).map(q=>[q.x,q.z,q.r+1.4]));
   const free=(x,z)=>!ob.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]);
   const s=o(a.x-ox)+o(a.z-oz)*N,e=o(b.x-ox)+o(b.z-oz)*N,G=new Float32Array(N*N).fill(1e9),F=new Int32Array(N*N).fill(-1),done=new Uint8Array(N*N),open=[[0,s]];
   G[s]=0;
@@ -259,9 +259,8 @@ function moveSub(s,dt){
 /* ---------- Rovers, divers, drones ---------- */
 const rovers=[];
 function moveRovers(dt){
-  // in survival they haul for the mines: one each, back and forth to the pod
-  const digs=G.story?city.b.filter(b=>b.t=='mine').slice(0,4):[],pod=G.story&&city.b.find(b=>b.t=='pod');
-  const want=G.story?pod?digs.length:0:city.b.length<4?0:Math.min(7,1+(city.b.length/4|0));
+  // only in the city: in survival sea drones carry the ore (MINES.fly)
+  const want=G.story?0:city.b.length<4?0:Math.min(7,1+(city.b.length/4|0));
   while(rovers.length<want){
     const m=vehicle('rover');
     m.traverse(o=>o.castShadow=false);
@@ -272,14 +271,14 @@ function moveRovers(dt){
     rovers.push(r)
   }
   while(rovers.length>want)scene.remove(rovers.pop().m);
-  rovers.forEach((r,n)=>{
+  rovers.forEach(r=>{
     const m=r.m;
     if(!r.cv){
       r.wait-=dt;
       if(r.wait>0)return;
       const L=city.b.filter(b=>b.t!='vent');
-      if(!r.at||!city.b.includes(r.at)||digs.length&&r.at!=digs[n]&&r.at!=pod)r.at=digs[n]||L[R()*L.length|0];
-      const o=L.filter(b=>b!=r.at).sort((p,q)=>Math.hypot(p.x-r.at.x,p.z-r.at.z)-Math.hypot(q.x-r.at.x,q.z-r.at.z)).slice(0,5),b=digs.length?r.at==pod?digs[n]:pod:o[R()*o.length|0];
+      if(!r.at||!city.b.includes(r.at))r.at=L[R()*L.length|0];
+      const o=L.filter(b=>b!=r.at).sort((p,q)=>Math.hypot(p.x-r.at.x,p.z-r.at.z)-Math.hypot(q.x-r.at.x,q.z-r.at.z)).slice(0,5),b=o[R()*o.length|0];
       if(!b)return;
       const A=r.at;
       r.wait=3;
@@ -291,8 +290,7 @@ function moveRovers(dt){
       r.len=r.cv.getLength();
       r.t=0;
       r.to=b;
-      m.visible=true;
-      MINES.haul(r,b==pod&&digs[n])
+      m.visible=true
     }
     const u=r.t/r.len;
     r.t+=dt*4.200*clamp(Math.min(u,1-u)*10+.15,.15,1);
@@ -330,7 +328,9 @@ function movePeople(dt,t){
   });
   O.rotation.order='XYZ';
   crew.instanceMatrix.needsUpdate=true;
-  const nb=Math.min(14,G.story?Math.max(0,city.b.length-2):city.b.length);
+  if(G.story)return MINES.fly(dt,t);
+  MINES.ground();
+  const nb=Math.min(14,city.b.length);
   bots.count=nb;
   bots.userData.L.forEach((d,i)=>{
     if(i>=nb)return;
