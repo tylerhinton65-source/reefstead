@@ -183,13 +183,13 @@ function room(k,sp){
         plate(k,5,5,.3,0,3.03,0,[],HUL,1);
         e.forEach((q,d)=>{if(q!='open')k.at(0,0,0,d*PI/2,()=>wall(k,q,5,0,x*3+d+5))});
         // ribs across the ceiling with a light between them
-        for(const s of[-1,1])k.bx(.16,.14,4.6,s*2.42,2.9,0,PET);
+        for(const s of[-1,1])k.bx(.15,.14,4.6,s*2.42,2.9,0,PET);
         k.rb(2.9,.06,.5,.03,0,2.93,-.2,GLOW,1);
         k.bx(4.4,.012,.06,0,.004,-.75,TEA,.9);
         if(c.legs)legs(k,2.1,-.3,c.legs)
       })
     }
-    for(const x of[-1,1])for(const z of[-1,1]){k.cy(.3,.3,3.7,x*7.36,1.45,z*2.36,HUL,0,24);for(const y of[-.1,3.1])k.cy(.34,.34,.12,x*7.36,y,z*2.36,COR,0,24)}
+    for(const x of[-1,1])for(const z of[-1,1]){k.cy(.3,.3,3.7,x*7.36,1.45,z*2.36,HUL,0,24);for(const y of[-.115,3.1])k.cy(.34,.34,.12,x*7.36,y,z*2.36,COR,0,24)}
     // a painted ring where you come in from the water
     k.to(1,.03,0,.006,1.1,YEL,.2,PI/2,0,TAU,48);
     k.fine(()=>{for(let i=0;i<3;i++)k.bx(.5-i*.12,.01,.08,0,.004,.75+i*.2,YEL,.2)});
