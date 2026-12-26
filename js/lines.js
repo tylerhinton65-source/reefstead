@@ -12,6 +12,9 @@ const LINES={
 first:[
   'Hello again. Same computer, bigger walls. I came with the pod, and no, you can\'t return me.'
 ],
+firstboat:[
+  'Hello. I\'m the computer from the boat. I have moved in here too. I take up very little space.'
+],
 enter:[
   'Welcome home. You have zero meetings today.',
   'Welcome back. Please drip on the mat.',
@@ -55,6 +58,15 @@ pod:[
   'Welcome to the pod. The kitchen, bedroom and office are all where you\'re standing.',
   'Pod sealed. Population, one. Just how you like it.',
   'Welcome back. The pod has missed you. It told me so. Quietly.'
+],
+boat:[
+  'Welcome aboard. Please drip on the mat. It has seen worse.',
+  'Back on the boat. The kettle and I are both still here.',
+  'You\'re back at the surface. Everything up here is louder and has more gulls.',
+  'Welcome aboard, captain. I say that to everyone. There is only you.'
+],
+startboat:[
+  'Good morning. You have quit your job, bought an old boat and gone looking for Atlantis. I have no follow up questions.'
 ],
 start:[
   'Good morning. You have quit your job, bought a used pod and moved to the sea floor. I have no follow up questions.'
