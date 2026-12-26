@@ -68,7 +68,7 @@ In `js/game/`, write one statement per line and keep lines under about 150 chara
 - three.js r160 is in `lib/`. Keep it local so the game works offline.
 
 ## Menus and panels
-`css/metal.css` is the shared look: riveted metal around dark glass. Give a new panel `class="metal"` with a `<div class="plate"><h2>` title, or `class="metal small"` for something that stays on screen. Buttons inside are styled already (`.go .on .bad`). Use the color names at the top of that file, not your own. Keys 1 to 8 are the quick slots, I the inventory, B the builder.
+`css/metal.css` is the shared look: a smooth steel frame around deep glass, with a thin gold line under titles. Give a new panel `class="metal"` with a `<div class="plate"><h2>` title, or `class="metal small"` for something that stays on screen. Buttons inside are styled already (`.go .on .bad`). Use the color names at the top of that file, not your own. Keys 1 to 8 are the quick slots, I the inventory, B the builder.
 
 ## People
 `js/people.js` models them, `js/game/folk.js` paints and moves them (`docs/systems.md`, Colonists). They are the only things in the game with joints inside one mesh, so they have their own effect.

@@ -7,6 +7,24 @@
    The sandbox has no inventory, so its bar shows only the builder.
    A crate in the pod (KIT) holds enough for a first room, the turbine that powers it and an oxygen generator. It opens once, saved as `kit`. */
 const KIT={iron:14,sand:5,copper:8};
+// a line picture for each tab of the build list
+const TABPIC={
+  back:'M14 5l-7 7 7 7',
+  city:'M4 20V9l5-3v14M9 20V4h6v16M15 20v-9l5 3v6',
+  tools:'M14.5 6.5a4 4 0 0 1 5-2.500l-2.500 2.500.5 2 2 .5 2.500-2.500a4 4 0 0 1-5.500 4.500L8 20l-3.500-3.500 9-9z',
+  rooms:'M4 18v-6a8 8 0 0 1 16 0v6zM9 18v-5h6v5M3 21h18',
+  tall:'M8 21V7a4 4 0 0 1 8 0v14M8 11h8M8 15h8M4 21h16M12 3V1',
+  power:'M13 2L5 13.500h6L9.500 22 19 9.500h-6.500z',
+  farm:'M12 21v-9M12 14C6.500 14 4 11 4 6c5.500 0 8 3 8 8zM12 11c0-4.500 2.500-7 8-7 0 5-2.500 7.500-8 8',
+  town:'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c0-3.500 2.900-6 6.500-6s6.500 2.500 6.500 6M16 11a3.200 3.200 0 1 0-1-6.200M18 14.400c2.100.7 3.500 2.700 3.500 5.600',
+  home:'M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM6 18v2M18 18v2',
+  cook:'M5 10h14v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM2.500 12H5M19 12h2.500M9 6.500c0-1.500 1.500-1.500 1.500-3M13.500 6.500c0-1.500 1.500-1.500 1.500-3',
+  decor:'M7 14h10l-1.500 7h-7zM12 14V8M12 10C8 10 6 8 6 4c4 0 6 2 6 6zM12 9c0-3 2-5 6-5 0 3.500-2 5.500-6 6',
+  out:'M12 21V9M8 21h8M9 9h6l-1.200-4.500h-3.600zM5 8L3 7M5 4.500l-1-1.500M19 8l2-1M19 4.500l1-1.500',
+  mine:'M4 9c5-5 11-5 16 0M12 5.500V21M9.500 21h5M12 5.500V3',
+  travel:'M6 4h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2zM4 11h16M8 14.500v.01M16 14.500v.01M8 18l-2 3M16 18l2 3'
+};
+const tabPic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TABPIC[k]||TABPIC.rooms}"/></svg>`;
 const TOOLBAR=(()=>{
 let held='multi',zap=0,used=false; // used: the player has found the builder
 
@@ -152,7 +170,7 @@ css.textContent=`#tools{display:flex;gap:5px;padding:5px}
 #tools button[hidden]{display:none}#tools .free{background:var(--well);box-shadow:inset 0 1px 4px #000c,0 1px #ffffff1c;}
 #tools .new{animation:toolnew 1.4s ease-in-out infinite}@keyframes toolnew{50%{background:#a8691c;box-shadow:inset 0 0 0 2px #ffb14d,0 0 18px #ffb14dcc}}
 @media(prefers-reduced-motion:reduce){#tools .new{background:#a8691c}}
-#tools img{width:60px;height:42px;object-fit:contain;display:block;margin:auto 0}#tools img.big{transform:translateX(4px) scale(1.4)}#tools span,#tools kbd,#tools em{z-index:1}#tools .out img{opacity:.4}
+#tools img{width:60px;height:42px;object-fit:contain;display:block;margin:auto 0;transform:scale(1.15)}#tools img.big{transform:translateX(5px) scale(1.9)}#tools span,#tools kbd,#tools em{z-index:1}#tools .out img{opacity:.4}
 #tools kbd{position:absolute;left:4px;top:4px;min-width:19px;padding:3px 0;text-align:center;font:700 13px/1 Saira,sans-serif;color:#0b2f3a;background:#e8f7f4;border-radius:4px}#tools .free kbd{opacity:.45}
 #tools em{position:absolute;right:6px;top:4px;font:700 14px/1.2 Saira,sans-serif}#tools .bag svg{width:32px;height:32px;margin:auto 0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#tools .s{display:none}
 #pick{display:none}

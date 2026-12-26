@@ -315,8 +315,8 @@ const panel=document.createElement('div'),PE={};
 panel.id='pwr';
 panel.hidden=true;
 panel.innerHTML='<h3><span></span><small></small></h3>'+[['p','Power'],['b','Battery'],['o','Oxygen']].map(([c,n])=>
-  `<section class="${c}"><b>${n}</b><span></span><i><u></u><s></s></i><small></small></section>`).join('');
-for(const c of['p','b','o']){const s=panel.querySelector('.'+c);PE[c]={s,v:s.querySelector('span'),u:s.querySelector('u'),x:s.querySelector('s'),t:s.querySelector('small')}}
+  `<section class="${c}"><b>${n}</b><span></span><i></i><small></small></section>`).join('');
+for(const c of['p','b','o']){const s=panel.querySelector('.'+c);PE[c]={s,v:s.querySelector('span'),t:s.querySelector('small')}}
 const PH=panel.querySelector('h3 span'),PL=panel.querySelector('h3 small'),PT=document.createElement('p');
 $('pack').append(panel);
 $('under').prepend(PT);
@@ -325,8 +325,7 @@ const txt=(e,s)=>{if(e.textContent!=s)e.textContent=s};
 // bad: 'low' is red and needs you, 'bat' is yellow, running on battery
 function cell(e,v,used,more,top,bad,note){
   txt(e.v,v);
-  e.u.style.width=clamp(used/top,0,1)*100+'%';
-  e.x.style.width=clamp(more/top,0,1-used/top)*100+'%';
+  dial(e.s,used/top,more/top);
   txt(e.t,note);
   e.s.className=e.s.className[0]+(bad?' '+bad:'')
 }
@@ -359,7 +358,7 @@ function show(){
   panel.className=g.on?'':'off';
   txt(PH,h.name||'Outpost');
   txt(PL,g.on?SUPPORT.status(h):TROUBLE.cut(g)?'Fuse blown':'No power');
-  // the numbers are what is there now. What the piece in your hand would change is the striped part and the note
+  // the numbers are what is there now. What the piece in your hand would change is the white part of the gauge and the note
   cell(PE.p,g.make||bat?`${g.use}/${g.make} kW`:`Needs ${g.use} kW`,g.use,more,Math.max(use,make,1),bat?'bat':use>make?'low':'',
     adds?use>make?`${use-make} kW short with this`:`${make-use} kW to spare with this`:
     bat?'Running on battery':!make?'Add a turbine or solar raft':use>make?`Needs ${use-make} kW more`:`${make-use} kW to spare`);
@@ -375,7 +374,7 @@ function show(){
     const then=mine&&pl.moreMake?`, ${a.make+pl.moreMake} with this`:'';
     cell(PE.o,Math.floor(a.level*100+.01)+'%',a.level,0,1,!a.free&&a.make<a.use?'low':'',
       a.free?'Full tank in every room':!g.on&&h.own.some(q=>q.t=='oxygen')?'Off without power':!a.make&&!then?'Add a generator':
-      then?`For ${a.make}${then}`:a.make<a.use?`For ${a.make} of ${a.use} people`:`${a.level<.995?'Rising, for':'Enough for'} ${a.make} people`)
+      then?`For ${a.make}${then}`:a.make<a.use?`For ${a.make} of ${a.use} people`:`${a.level<.995?'Rising, for':'Air for'} ${a.make} people`)
   }
   // trouble elsewhere, and trouble tonight
   const dark=bases.filter(q=>q!=h&&q.rooms&&!q.g.on).map(q=>q.name+' has no power.');

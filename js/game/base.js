@@ -1219,7 +1219,8 @@ function drawTabs(){
   if(D.on&&tab=='city'&&solo())tab='rooms';
   e.replaceChildren(...Object.keys(TABS).filter(k=>solo()?k!='city':!['travel','power','tools','mine'].includes(k)).map(k=>{
     const b=document.createElement('button');
-    b.textContent=TABS[k][0];
+    b.innerHTML=tabPic(k);
+    b.append(TABS[k][0]);
     b.className=k==tab?'on':'';
     b.setAttribute('aria-pressed',k==tab);
     b.onclick=()=>{tab=k;$('tray').scrollLeft=0;drawTray()};
@@ -1228,7 +1229,8 @@ function drawTabs(){
   if(!D.on)return;
   const b=document.createElement('button');
   b.className='back';
-  b.textContent='Back';
+  b.innerHTML=tabPic('back');
+  b.append('Back');
   b.title='Or right click';
   b.onclick=()=>TOOLBAR.leave();
   e.prepend(b)

@@ -175,8 +175,8 @@ function panel(){
   shown=sig;
   const mk=(t,x,...c)=>{const q=document.createElement(t);if(x)q.textContent=x;q.append(...c);return q};
   el.replaceChildren(mk('h3',e.d.name),...L.map(([n,v,k,lo])=>{
-    const u=mk('u'),c=mk('section','',mk('b',n),mk('span',v),mk('i','',u));
-    u.style.width=clamp(k,0,1)*100+'%';
+    const c=mk('section','',mk('b',n),mk('span',v),mk('i'));
+    dial(c,k);
     c.className=({Hull:'h','Spare air':'o'}[n]||'b')+(k<lo?' low':'');
     return c
   }))
