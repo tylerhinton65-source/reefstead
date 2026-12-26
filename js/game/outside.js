@@ -189,7 +189,7 @@ function choices(q){
   const d=ITEMS[q.t],n=d.glow?TINT.length:d.scr?ADS.rows:0;
   if(!n)return[];
   const at=(q.age||0)%n;
-  return[[d.glow?'Light: '+TINT[at][0].toLowerCase():'Next ad',()=>{q.age=(at+1)%n;stale();save();itemCard(q)},'go']]
+  return[[d.glow?'Color: '+TINT[at][0].toLowerCase():'Next ad',()=>{q.age=(at+1)%n;stale();save();itemCard(q)},'go']]
 }
 const stale=()=>{dirty=true};
 return{leaf,spare:[leaf,mScreen,mGlow],fit,step,lend,text,choices,stale,TINT}

@@ -130,6 +130,13 @@ A round map under the top bar while you swim or drive a sub, 115 m in each direc
 - Small parts disappear beyond 14 (7 on a phone) and cast no shadow, and furniture is not drawn beyond 48 (28). Keep a piece under about 10,000 triangles.
 - Fittings on solid walls stay out of the band from .9 to 2.4 high, where pictures and cupboards hang.
 
+### Fill this room (`js/game/furnish.js`, `FURNISH`)
+For players who don't want to decorate every corner. "Fill this room" is a button on a room's card and the first picture in the Furniture tab. Pick a style, and the pieces go in one by one, paid for like any other. Then: Keep it, Try another look, Another style, or Take it all back for a full refund.
+- A style in `STYLES` is a list of steps for a room of n squares: a group against a wall (`SETS`: a bed with a nightstand, a kitchen row, a television with a couch facing it), a single piece, a rug, a pot or a picture. New furniture only shows up here if you add it to a style, `POTS` or `PICS`.
+- What is already in the room stays. Doors, stairs, people and the way between them stay clear: `reach` floods the floor to check. Tall things avoid windows, and pictures and wall cupboards need a solid wall.
+- If materials run out, the rest is left out and the card says how many.
+- `FURNISH.plan(m,style,seed)` only makes the list. The same seed gives the same room.
+
 ## Things for the outside (`js/yard.js` shapes, `js/ads.js` ads, `js/game/outside.js` lights and screens)
 - Path light, sea lamp, floodlight, garden bed, round planter, radar dish, billboard, screen tower and TV tower, in the Outside tab. The marks each one can have are listed at the top of `yard.js`.
 - **Where:** the sea floor, a foundation, or the flat roof of a room (`roofAt`, saved as `out` 2). What stands on a roof moves, rises and is taken apart with its room, shares its power, and stops a room being put on top.
@@ -217,7 +224,7 @@ A dry, kind computer that greets you when you come in, warns about air, power, h
 `ARMS.mk(k,{suit,trim,glove})` takes colors, so new dive suits can recolor them.
 
 ## Saved games and pausing (`game/saves.js`)
-Each game is one entry in browser storage and saves itself every 8 seconds, when paused and when leaving. "Save game" also makes a save point (`point:1`), which never changes: opening it carries on as a new game. Names and times are stored inside the save (`name`, `at`). A save that will not open is left alone. "Back up to a file" puts every game in one `.json` file and "Open a backup" adds those games beside the ones already there.
+Each game is one entry in browser storage and saves itself every 8 seconds, when paused and when leaving. A small "Saved" sign shows about once a minute (`SAVES.auto`), and every time if a save fails. "Save game" also makes a save point (`point:1`), which never changes: opening it carries on as a new game. Names and times are stored inside the save (`name`, `at`). A save that will not open is left alone. "Back up to a file" puts every game in one `.json` file and "Open a backup" adds those games beside the ones already there.
 Escape, P or the pause button pauses. Losing the mouse (Escape or switching windows while swimming) pauses too, unless the game called `document.exitPointerLock()` itself.
 
 ## History
