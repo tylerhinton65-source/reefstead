@@ -126,6 +126,7 @@ function place(){
 function raise(t,x,z,r){
   const b=addB(t,x,z,r);
   if(t=='station'&&G.story)MONO.adopt([b]);
+  else if(t=='dock'&&G.story)QUAY.adopt([b]);
   else if(t=='station'){
     const o=city.b.filter(q=>q!=b&&q.t=='station').sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z))[0];
     if(o)addL(b,o)?say(`Track laid to ${MONO.name(o)}`):say('No clear way for a track from here. Try moving the station')

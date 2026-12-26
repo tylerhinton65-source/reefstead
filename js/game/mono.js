@@ -144,7 +144,7 @@ const lane=(m,i,k)=>{
   const[x,z]=mid(m),[a,l]=sideOf(m,i*CE-x,k*CE-z);
   return Math.abs(a)<CE*1.4&&Math.abs(l)<CE*3.4&&!(Math.abs(a)<1&&Math.abs(l)<CE*1.4)
 };
-const tall=t=>t=='farmdome'||RAMP(t)?8:t=='stop'?11:3.9;
+const tall=t=>t=='farmdome'||t=='quay'||RAMP(t)?8:t=='stop'?11:3.9;
 function clash(t,cells,l,y0,r,skip){
   if(t=='stop'){
     if(l)return'A station stands on the seafloor';

@@ -34,7 +34,7 @@ function range(t,cells,l){
   }
   return[lo,hi]
 }
-const spots=q=>q.t?cellsOf(q):[[q.i,q.k]];
+const spots=q=>q.t=='quay'&&!q.of?[...cellsOf(q),...QUAY.slip(q)]:q.t?cellsOf(q):[[q.i,q.k]];
 /* rooms and foundations that already share a height and touch each other */
 function of(q){
   if(!groups){
@@ -202,7 +202,7 @@ function carry(m,to,turns){
     items=base.it.filter(o=>!o.out&&!o.link&&cellAt(o.x,o.y+.5,o.z)?.m==m),walls=RAMP(m.t)?[]:Object.entries(m.w),n=(turns%4+4)%4,
     crew=COLONY.L.filter(c=>c.p&&!c.out&&cellAt(c.p.x,c.p.y+.6,c.p.z)?.m==m),
     spin=(x,z)=>{for(let q=0;q<n;q++)[x,z]=[z,-x];return[x,z]};
-  Object.assign(m,{i:to.i,k:to.k,l:to.l,y0:to.y0,r:HALL(m.t)||RAMP(m.t)?to.r:to.r%2,w:{}});
+  Object.assign(m,{i:to.i,k:to.k,l:to.l,y0:to.y0,r:HALL(m.t)||RAMP(m.t)?to.r:to.r%(m.t=='quay'?4:2),w:{}});
   const[w,d]=dims(m.t,m.r),x1=(m.i+(w-1)/2)*CE,z1=(m.k+(d-1)/2)*CE,dy=m.y0+m.l*LV-y0;
   for(const[j,v]of walls){
     const[i,k,e]=j.split(',').map(Number),[x,z]=spin(i*CE-x0,k*CE-z0);

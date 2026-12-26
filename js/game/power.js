@@ -13,6 +13,7 @@ const ABOUT={
   station:'Connect two stations and trains run between them. Tracks carry power too.',
   stop:'A hall you can walk into, with a lift to the platform. Join it to your rooms with corridors.',
   dock:'Build submarines here and park them.',
+  quay:'A room with a harbour in front, for building and parking submarines. Join it with a corridor.',
   turbine:'Turns in the current, day and night.',
   solar:'Floats in the sun. Makes nothing at night, so pair it with a battery.',
   mine:'Digs this deposit by itself, straight into your stores.'
@@ -406,7 +407,7 @@ function goal(cost){
   if(!has('turbine')&&!has('solar')&&!base.m.some(m=>m.old))return cost('turbine');
   if(grids.some(g=>g.rooms&&!g.on))return['A base has no power. Add a turbine, solar raft or battery nearby.',50];
   if(!base.it.some(q=>ITEMS[q.t].grow))return cost('farmdome');
-  if(!has('dock'))return cost('dock');
+  if(!has('dock'))return cost('quay');
   if(!has('station'))return cost('stop');
   if(has('station')<2)return['Build a second Monorail station somewhere far off',50];
   if(!city.l.length)return['Go up to a station platform and connect a track',75];
