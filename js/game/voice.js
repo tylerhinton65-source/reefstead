@@ -3,7 +3,8 @@
    VOICE.say(name)  says a line from LINES[name], unless something more important is being said or it is too soon.
    WHEN gives each occasion a rank (3 cuts in, 2 waits its turn, 1 is small talk and only comes after a quiet spell)
    and how many seconds must pass before the same occasion is mentioned again. A new occasion without a row is rank 2.
-   It speaks with the computer's own built-in voice, which works offline. The words always show on screen as well.
+   Every line is recorded in voice/, one small file each (tools/record-voice.py). A line without a recording is said by the
+   voice built into the computer. Both work offline. The words always show on screen as well.
    Three settings in the pause menu: on, words only, off. Kept per device under `reefstead-voice`, not in saves. */
 const VOICE=(()=>{
 const QUIET=50; // seconds between small talk
@@ -46,25 +47,50 @@ function done(u){
   speaking=null;
   SOUND.duck(false)
 }
+// the recording of a line: the same sum as name() in tools/record-voice.py
+function clip(text){
+  let h=7;
+  for(let i=0;i<text.length;i++)h=(h*31+text.charCodeAt(i))%4294967296;
+  return'voice/'+h.toString(16).padStart(8,'0')+'.mp3'
+}
+let player=null;
 function talk(text){
-  if(!synth||mode!='on'||!SOUND.on)return;
-  const u=new SpeechSynthesisUtterance(text),v=pickVoice();
-  if(!v)return;
-  u.voice=v;
-  u.lang=v.lang;
-  u.rate=1;
-  u.pitch=.85;
-  u.volume=1;
-  u.onend=u.onerror=()=>done(u);
-  synth.cancel();
-  speaking=u;
+  if(mode!='on'||!SOUND.on)return;
+  still();
+  const u=speaking={text}; // whoever speaks now. Anything that finishes later than the next line is ignored
+  const a=player=player||new Audio;
+  let failed=false;
+  const other=()=>{if(speaking==u&&!failed){failed=true;builtin(u)}};
+  a.onended=()=>done(u);
+  a.onerror=other;
+  a.volume=1;
+  a.src=clip(text);
   SOUND.duck(true);
   SOUND.play('comm');
-  setTimeout(()=>{if(speaking==u)synth.speak(u)},420) // after the chime
+  setTimeout(()=>{
+    if(speaking!=u)return;
+    const p=a.play();
+    if(p)p.catch(other)
+  },420) // after the chime
+}
+function builtin(u){
+  const v=synth&&pickVoice();
+  if(!v)return done(u);
+  const s=new SpeechSynthesisUtterance(u.text);
+  s.voice=v;
+  s.lang=v.lang;
+  s.pitch=.85;
+  s.onend=s.onerror=()=>done(u);
+  u.s=s;
+  synth.speak(s)
+}
+function still(){
+  speaking=null;
+  if(player)player.pause();
+  if(synth)synth.cancel()
 }
 function hush(){
-  if(synth)synth.cancel();
-  speaking=null;
+  still();
   SOUND.duck(false);
   el.hidden=true;
   free=now
@@ -90,7 +116,7 @@ function say(n){
   rank=r;
   queue=null;
   const t=line(n);
-  free=now+1.6+t.length*.068;
+  free=now+2.2+t.length*.068;
   el.lastChild.textContent=t;
   el.hidden=false;
   talk(t);
@@ -190,5 +216,5 @@ const hide=SOUND.hide;
 SOUND.hide=h=>{hide(h);if(h)hush()};
 const toggle=SOUND.toggle;
 SOUND.toggle=v=>{const on=toggle(v);if(!on)hush();return on};
-return{say,step,hush,reset,WHEN,get mode(){return mode},get text(){return el.hidden?'':el.lastChild.textContent}}
+return{clip,say,step,hush,reset,WHEN,get mode(){return mode},get text(){return el.hidden?'':el.lastChild.textContent}}
 })();
