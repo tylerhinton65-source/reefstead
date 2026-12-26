@@ -60,10 +60,11 @@ Survival only. A new room or building is paid for at once and starts as an outli
 - In tests, `SITES.finish` builds one at once. The smoke test does that for every step but its own.
 
 ## Colonists (`js/people.js` model, `js/game/colony.js` what they do)
-Survival only. Wren, Juno and Otto swim down 12 seconds after the first room with a hatch has power, by day. They need nothing and can't be hurt. Numbers are in `TUNE`.
+Survival only. Wren, Juno and Otto swim down 12 seconds after the first room with a hatch has power, by day. They look after themselves (below) and can't be hurt. Numbers are in `TUNE`.
 - By day each takes the best task from `COLONY.JOBS`: `build` (what you have outlined), `farm` (pick what is ripe, plant again), `mine` (one person per mine, twice as fast), `dig` (lumps of ore by hand, only while you have 30 or less of that kind, never beside the pod or next to you). What they get goes straight into `G.res`.
 - A new building offers work with `COLONY.JOBS.push({id,n,t,room,find(c)})`. The top of `colony.js` says what `find` returns.
 - `js/game/crew.js` is the panel (T, or the people button): plus and minus for how many people each job must have, kept in `COLONY.want` through `COLONY.assign`. Everyone else helps where they are needed most, and so does someone whose own job has no work right now. A new entry in `JOBS` gets its own row.
+- **Air, water and food** (`js/game/care.js`, `CARE`): each has three bars, shown in the panel. When one gets low they see to it before any job. They eat and drink in a kitchen with power if there is one (a drink there also needs a water filter with power), else at the filter, straight from a ripe bed or from the stores, else at the pod, which is free but only fills them to 60%. A meal costs one food, and they leave the last two for you. Air drops in the sea and fills in rooms with power, as far as yours would. Bars never do harm. Saved in `co.nd`.
 - At night they sleep in a free bed, or sit on the floor. Indoors they find a way a few steps a frame (`seek`), outside they swim over rooms and round buildings.
 - The bodies are made one part a frame before anyone shows (`made`), they add no lights, and they only show within 75 m (45 on a phone). Saved as `co`.
 ## Swimming and the hand scooter (`js/game/hands.js`)
