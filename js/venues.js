@@ -5,7 +5,7 @@
    What people do with them is in js/game/town.js. */
 const VENUES=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{hash}=MODELS,{ITEMS,PIECES,leaf}=ROOMS,{soft}=FURNITURE;
-const OAK='#c0925f',WALNUT='#75503a',BIRCH='#dcc39c',CREAM='#efe7d8',OAT='#d6c6ab',CLAY='#c65f3f',OCHRE='#dba441',SAGE='#7d9a83',PINE='#446b5c',NAVY='#2d485c',BLUSH='#dda491',INK='#2a363c',BRASS='#d0a556',STEEL='#a9b6ba',WHITE='#f1f0ea',GLOW='#ffdfa8',AQUA='#8fc7c4',GLASS='#cfe8ea',VELVET='#a63a42';
+const OAK='#c0925f',WALNUT='#75503a',BIRCH='#dcc39c',CREAM='#efe7d8',OAT='#d6c6ab',CLAY='#c65f3f',OCHRE='#dba441',SAGE='#7d9a83',PINE='#446b5c',NAVY='#2d485c',BLUSH='#dda491',INK='#2a363c',BRASS='#d0a556',STEEL='#a9b6ba',WHITE='#f1f0ea',GLOW='#ffdfa8',AQUA='#8fc7c4',GLASS='#cfe8ea',VELVET='#a63a42',STONE='#c4bba8';
 const WOOD=29,CLOTH=17,SATIN=0,METAL=2,GLOSS=21,RUBBER=18,TILE=15;
 const mug=(k,x,y,z,c)=>{k.la([[0,.003],[.03,.003],[.036,.02],[.037,.088],[.032,.088],[.031,.07],[0,.07]],x,y,z,c,0,16,SATIN);k.to(.024,.006,x+.045,y+.046,z,c,0,0,0,TAU,10)};
 const plate=(k,x,y,z,c)=>k.la([[0,0],[.09,.002],[.125,.018],[.12,.021],[.085,.009],[0,.008]],x,y,z,c,0,26,SATIN);
@@ -278,8 +278,8 @@ ITEMS.pool={n:'Swimming pool',w:5.6,d:4,h:1.05,act:'Sit',seat:[-2.12,.42,0,PI/2]
   for(const s of[-1,1]){
     k.bx(w,.84,t,0,.42,s*(d/2-t/2),AQUA,0,0,0,0,TILE);
     k.bx(t,.84,d-t*2,s*(w/2-t/2),.42,0,AQUA,0,0,0,0,TILE);
-    k.rb(w,.08,t+.06,.035,0,.88,s*(d/2-t/2-.02),CREAM);
-    k.rb(t+.06,.08,d-t*2+.02,.035,s*(w/2-t/2-.02),.88,0,CREAM);
+    k.rb(w,.08,t+.06,.035,0,.88,s*(d/2-t/2-.02),STONE);
+    k.rb(t+.06,.08,d-t*2+.02,.035,s*(w/2-t/2-.02),.88,0,STONE);
     // the benches under the water
     k.rb(.5,.34,d-t*2,.03,s*(w/2-t-.25),.17,0,'#a9dad6')
   }

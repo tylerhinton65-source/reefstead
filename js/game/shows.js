@@ -152,8 +152,8 @@ function film(t){
     words('a very short film',H/2+32,17,o*ease(2,3,t))
   }else{
     const near=ease(24,31,t),away=ease(42,47,t),spin=ease(33,41,t)*Math.PI*2,joy=ease(29,32,t);
-    const ax=-90+ease(6,11,t)*(W*.42+90)-near*50+away*W*.95+(1-Math.cos(spin))*70,ay=138+Math.sin(spin)*26-away*24;
-    const sx=W+110-near*(W*.34+110)+away*W*.6-(1-Math.cos(spin))*50,sy=128-Math.sin(spin)*26-away*24;
+    const ax=-90+ease(6,11,t)*(W*.42+90)-near*50+away*W*.95+Math.sin(spin)*20,ay=138-(1-Math.cos(spin))*17-away*24;
+    const sx=W+110-near*(W*.34+110)+away*W*.95-Math.sin(spin)*20,sy=124+(1-Math.cos(spin))*17-away*24;
     if(t>17&&t<31)glow(W+30-near*140,128,60+near*90,`rgba(255,240,190,${.5*ease(17,21,t)})`);
     if(t>23)sub(sx,sy,.95,t);
     angler(ax,ay,1.02,t,t<13?.2+Math.sin(t*1.4)*.9:1,joy);
