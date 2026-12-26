@@ -91,7 +91,7 @@ function arrayRaft(k){
     k.rb(.8,.75,.5,.1,0,.38,0,HUL);
     k.bx(.5,.26,.02,0,.5,.255,'#0a4450',.6);
     k.cy(.04,.055,2.2,.55,1.1,0,HUL,0,14);
-    k.lamp(.55,2.3,0,AMB,3);
+    k.beacon(.55,2.18,0,AMB,2.4,.9);
     k.fine(()=>{
       for(let i=0;i<5;i++)k.bx(.06,.05+i*.035,.02,-.17+i*.085,.42+i*.017,.268,i==4?LIM:TEA,1);
       k.rb(.86,.07,.56,.03,0,.77,0,COR)
@@ -177,7 +177,7 @@ ROOMS.ITEMS.battery={n:'Battery',w:1.2,d:.7,h:1.6,out:1,gauge:1,mk(k){
     for(const x of[-.5,.5])for(const z of[-.26,.26])k.cy(.03,.03,.02,x,.255,z,DRK,0,6);
     k.bx(.12,.12,.01,.43,1.44,.332,YEL)
   });
-  k.lamp(0,1.18,.13,LIM,1.2)
+  k.lamps.push([0,1.04,.14,LIM,.8])
 },dyn:[{gauge:.34,mk(k){fill(k,[-.29,.29],.13,.165,.89)},an(){}}]};
 
 const CELLX=[-1.5,-.75,0,.75,1.5];
@@ -223,8 +223,7 @@ ROOMS.ITEMS.batbig={n:'Battery bank',w:4.6,d:2,h:3,out:1,sea:1,stop:1,gauge:1,st
     k.bx(.05,.16,.014,2,1.32,.49,DRK);
     k.bx(.05,.04,.014,2,1.2,.49,DRK)
   });
-  k.lamp(-2,2.72,.5,TEA,2);
-  k.lamp(2,2.72,.5,TEA,2)
+  for(const s of[-1,1])k.beacon(s*1.92,2.55,.45,TEA,1.8,.7)
 },dyn:[
   {gauge:.53,mk(k){fill(k,CELLX,.32,.26,1.62)},an(){}},
   ...[-1.1,1.1].map(x=>({mk(k){
