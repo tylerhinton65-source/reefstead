@@ -7,7 +7,22 @@ const sizeC=(c,x)=>{
   return[c.clientWidth,c.clientHeight]
 };
 const wx=$('wayC').getContext('2d');
-const TANK={s:$('pack').querySelector('.air'),u:$('pack').querySelector('.air u'),home:$('pack').querySelector('.air em')};
+// fills a gauge in the top bar: v is how full, m what would be added, both 0 to 1
+const dial=(e,v,m=0)=>{
+  const a=clamp(v,0,1).toFixed(3),b=clamp(m,0,1-a).toFixed(3);
+  if(e.dv==a&&e.dm==b)return;
+  e.style.setProperty('--fill',e.dv=a);
+  e.style.setProperty('--add',e.dm=b)
+};
+// an option in the pause menu: its name, and what it is set to
+function option(id,name,v){
+  const u=document.createElement('u'),b=document.createElement('b');
+  u.textContent=': ';
+  b.textContent=v;
+  b.className=v=='off'?'':'yes';
+  $(id).replaceChildren(name,u,b)
+}
+const TANK={s:$('pack').querySelector('.air'),home:$('pack').querySelector('.air em')};
 // what hangs under the bar follows its height
 new ResizeObserver(()=>{
   const b=$('pack').getBoundingClientRect().bottom;
@@ -35,9 +50,9 @@ function hudDraw(dt,t){
     TANK.s.className='air'+(bad?' bad':lo?' warn':'');
     const nt=inn?(SURFACE.air&&!D.sub?'Fresh air':ABOARD.airing()?'Breathing spare air':'Breathing cabin air'):d<1?'Refilling':bad?'Head for air now':lo?a<nd+6?'Time to turn back':'Air is getting low':`Air is ${nd<60?Math.ceil(nd)+' s':clock(nd)} away`;
     if($('pNote').textContent!=nt)$('pNote').textContent=nt;
-    TANK.u.style.width=airS*100+'%';
+    dial(TANK.s,airS);
     TANK.home.hidden=!(nd>1&&!inn);
-    TANK.home.style.left=Math.min(1,nd/mx)*100+'%';
+    TANK.home.style.setProperty('--home',Math.min(1,nd/mx).toFixed(3));
     const k=RK.map(k=>G.res[k]).join()+base.food+G.dev;
     if(k!=packKey){
       packKey=k;

@@ -202,7 +202,7 @@ I.billt={n:'Screen tower',w:5.2,d:2,h:12.4,out:1,sea:1,stop:1,steep:1.6,
 }};
 
 /* what shows where in the build list, and what each costs in iron, sand and copper */
-const TABS={out:['Outside','lampp','lampo','flood','gbed','gpot','radar','bill','billt','tvt']};
+const TABS={out:['Lights and gardens','lampp','lampo','flood','gbed','gpot'],show:['Signs and masts','bill','billt','tvt','radar']};
 const COST={lampp:[1,1,0],lampo:[1,1,1],flood:[1,1,1],gbed:[1,3,0],gpot:[1,2,0],radar:[4,1,3],bill:[5,3,3],billt:[9,6,6],tvt:[12,2,4]};
 return{TABS,COST}
 })();
