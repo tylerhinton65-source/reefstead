@@ -293,7 +293,7 @@ const KINDS={
   grass:[6],
   fern:[25],
   shells:[0,8],
-  fish:[0,5,11,12],
+  fish:[0,5,11,12,24],
   beast:[0,5,24],                                                     // crabs, whales, sharks
   shelled:[0,5,22,23,24],                                             // turtles and slow swimmers with a shell
   stone:[0,5],                                                        // Atlantis, drawn in game/atlantis.js
