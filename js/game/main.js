@@ -154,8 +154,7 @@ WILDS.install({
     }))
   ]
 });
-RUINS.button();
-MAGPIE.button();
+TRAVEL.install();
 SURFACE.install({
   scene,
   cam,
