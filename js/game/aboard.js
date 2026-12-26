@@ -55,7 +55,7 @@ function lend(){
 }
 // how a sub handles right now: in dev mode they all race
 const fast={};
-const handling=e=>G.story&&G.dev?fast[e.k]??={...e.d.handling,top:PACE.dev[0],fast:PACE.dev[1]}:e.d.handling;
+const handling=e=>G.story&&G.dev?fast[e.k]??={...e.d.handling,top:PACE.dev[e.k][0],fast:PACE.dev[e.k][1]}:e.d.handling;
 
 /* ---- near home ---- */
 // 0: out at sea, 1: close enough to mend faster, 2: there is power to charge from as well

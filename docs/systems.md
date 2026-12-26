@@ -3,7 +3,7 @@
 ## Submarines (`playersub.js`, `moresubs.js`, `game/subs.js`, `game/aboard.js`)
 | Sub | Length | Deepest | Speed | Character |
 |---|---|---|---|---|
-| Tadpole | 3.2 | 68 m | 7, fast 9 | open to the water, with 150 s of spare air |
+| Tadpole | 3.2 | 68 m | 6.7, fast 8 | open to the water, with 150 s of spare air |
 | Minnow | 5.7 | no limit | 10, fast 14 | dry cabin, sonar, arms |
 | Manatee | 14.4 | 130 m | 8, fast 11 | bridge, cabin, workshop, moon pool to swim out of |
 
@@ -16,7 +16,7 @@ Built in that order at a sub dock. Too deep and the sub floats back up. The Quie
 - Batteries charge in 40 s near anything with power, or in 6 minutes just drifting. Empty means about half speed, never stranded. Hard bumps and pushing at the depth limit wear the hull; under 30% there is no fast speed, and it mends by itself.
 - Each sub's numbers are `e.kit`, saved after its place in `subs`. Saves without them load full. The Manatee's bunk sleeps until morning.
 - A bar along the bottom (`keyHint` in `aboard.js`) shows the keys while you are in a sub, taken from `subLabel()`, so E always says what it will do. Phones have buttons instead.
-- **Dev mode** lends every sub you haven't built, parked by the pod (`ABOARD.lend`, `e.loan`) and lets every sub race at `PACE.dev`. Turning dev mode off takes back only the loaned ones.
+- **Dev mode** lends every sub you haven't built, parked by the pod (`ABOARD.lend`, `e.loan`) and lets the subs go faster (`PACE.dev`; the Tadpole only a little). Turning dev mode off takes back only the loaned ones.
 - Ideas: craft at the workbench, wear the suits on the rack, cook in the galley.
 
 ## Power (`js/power.js` models, `js/game/power.js` rules)
@@ -148,8 +148,8 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - Squares of ground are made a few rows per frame (`ground` is a generator, `dig` runs it).
 - Grass, ferns and shells (`carpet` in `reef.js`) are split into patches, and `carpetStep` draws only those in view with something growing. This cut the points drawn by a third to nearly three quarters (Dec 25 2026).
 - Sand (`ripples`, `pebble`, `sandy` in `graphics.js`) is painted per dot: swells far off, ripples nearer, small ripples and pebbles up close. Each fades out before it can shimmer. The modelled shells gather on the same pebbly ground.
-- Grass grows in thick patches with bare sand between (`grass` in `wilds.js`). `turf` tints the ground green under them, so a patch still shows past the last blades. Lower quality draws fewer, wider blades (`uWide`).
-- Grass comes in three rings: the lawn (to about 11), the meadow (to about 43) and big simple tufts (`game/pasture.js`, to about 110). The far ring has its own coarse height picture that follows the player. Past a few metres blades are lit like the ground and lose their dark roots (`kd(6.)` in `graphics.js`), otherwise they read as dark specks on bare ground.
+- Grass grows in thick patches with bare sand between (`grass` in `wilds.js`). `turf` tints the ground green under them, so a patch still shows past the last blades. Lower quality draws fewer, wider blades.
+- All grass is one even field (`game/pasture.js`), about 110 far. Clumps thin out little by little with distance and the ones left get wider (`kp` and `big` in `CARPET`, `kept` in `pasture.js`: keep the two sums the same). Nothing special is drawn close by, apart from rounder blades in the same places. Close squares read the fine height picture, far ones a coarse one that follows the player. Height above the ground counts as distance too. Blades are lit like the ground and lose their dark roots as they get further away (`kd(6.)` in `graphics.js`), otherwise they read as dark specks.
 - Rocks of the home reef carry corals, barnacles, weed and loose stones (`game/rocklife.js`, table `KINDS`). Each sits on a real spot of the rock's surface, so if a rock's shape or place changes they follow by themselves. A base over the rock hides them with it. Grain, cracks and pale crusts on stone are painted in `graphics.js` and only show up close.
 - Crabs, eels and lumps of ore (`ores.look`) out of view are not drawn. Skipping them pays for what grows on the rocks.
 - Black dots or dashes along far edges mean a color fell below zero or broke. On a thin edge the card guesses past the end of the shape, so any value passed to a fragment effect can leave its range there. Clamp it before `pow` and at the end of the effect. The last picture step (`co` in `graphics.js`) also gives a broken dot the color of its neighbors.
