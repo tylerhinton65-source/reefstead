@@ -116,7 +116,7 @@ void ruin(inout vec3 c){
         if(length(ux)+length(uy)>2.){ux=vec2(0.);uy=vec2(0.);} // the seam where a round thing closes
         float st=max(1.,.012/max(1e-6,min(length(wx),length(wy))));
         float b0=stoneH(vW,vU,px),bx=(stoneH(vW+wx*st,vU+ux*st,px)-b0)/st,by=(stoneH(vW+wy*st,vU+uy*st,px)-b0)/st;
-        vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);
+        vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);
         normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}
       #include <lights_physical_fragment>`)
     .replace('if(broken(outgoingLight))',`
