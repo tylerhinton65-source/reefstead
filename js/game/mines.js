@@ -131,7 +131,7 @@ function dropAt(m,v){
   }
   if(o)return o;
   const b=podB();
-  return b?v.set(b.x,b.y+TYPES.pod.h+.8,b.z):null
+  return b?v.set(b.x,b.t=='boat'?H(b.x,b.z)+9:b.y+TYPES.pod.h+.8,b.z):null
 }
 // how high to fly here: over the ground and the rooms ahead
 function clearY(x,z,ux,uz){

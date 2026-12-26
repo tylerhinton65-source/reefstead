@@ -251,6 +251,14 @@ Sea life goes round the pod, rooms, city buildings and parked subs. `bulks()` li
 ## The surface (`surface.js`)
 Waves, sky, stars, gulls, a buoy. `SURFACE.air` is true when your head is out. `SURFACE.level(x,z,t)` gives the water height.
 
+## The starting boat (`js/boat.js` model, `js/game/boat.js` rules)
+`BOAT` is the model, `SHIP` what it does. New games start in its cabin, at the surface over the home reef (`AT`), and it does everything the pod did: air, food, water, sleep, workbench, supply crate, charging subs, feeding colonists. Saves with `boat:1` have it; older ones keep the pod.
+- **Its own directions:** +z is the bow, +x the left side facing the bow, y = 0 the waterline. You walk in these (`SHIP.me`), so the swell carries you along. `BOAT.floor` says where you can stand and how high, `BOAT.spots` where things are used, `BOAT.solid` what stops a diver. If you move furniture, update them.
+- **In and out:** `dive()` and `climb()` glide you along a curve at the ladder. A lamp-lit line runs from there down to the reef.
+- **The sea** leaves a hole where the hull is and foams along it (`hullW` in `surface.js`, which must match `hull` in `js/boat.js`).
+- **Light:** `SHIP.shade()` turns the sunlight to where the sun stands in the sky and draws small sharp shadows round the boat, on every other frame. The shadow box stops just under the water, so the reef costs nothing.
+- A thing that has to look clean near the waterline goes in `dry()`, or the hull paint grows algae on it.
+
 ## Sound (`sound.js`)
 Made in code. `SOUND.tick` and `SOUND.update` run each frame; `SOUND.play(name)` for one-off sounds. A volume slider in the menu would be a good addition.
 
