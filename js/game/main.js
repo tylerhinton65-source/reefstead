@@ -235,6 +235,7 @@ function step(dt){
   POWER.step(dt,t);
   MINES.step(dt);
   COLONY.step(dt,t);
+  CREW.step(dt);
   NEAR.step();
   podStep(dt);
   if(D.on||ride)U.uC.value.copy(cam.position);else U.uC.value.set(V.x,900,V.z);
@@ -470,6 +471,7 @@ window.FATHOM={
   POWER,
   MINES,
   COLONY,
+  CREW,
   NEAR,
   SUPPORT,
   city,
