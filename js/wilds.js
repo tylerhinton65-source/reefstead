@@ -88,9 +88,21 @@ const clears=[];for(let i=-CN;i<CN;i++)for(let j=-CN;j<CN;j++){const c=clr(i,j);
 clears.sort((a,b)=>b.old-a.old); // the first ones stay first, so vents and air plants keep their places
 function H(x,z,h0){const q=Math.hypot(x,z);if(q<=HOME)return h0;let h=raw(x,z);const f=flat(x,z);if(f)h=mix(h,f[1].y+(no(x*.09,z*.09,40)-.5)*.5,f[0]);if(q>CORE)h=pad(x,z,h);if(q>EDGE-22)h+=ss(EDGE-22,EDGE+46,q)*(50-Math.min(h,20)*.5)*(.7+.6*fb(x*.03,z*.03,41));return q<OUT?mix(h0,h,ss(HOME,OUT,q)):h}
 const embers=clears.filter(c=>R[c.k].id=='ember'),vents=embers.filter(c=>c.old).slice(0,4).concat(embers.filter((c,i)=>!c.old&&i%3==0)).map(c=>({x:Math.round(c.x+c.r*.35),z:Math.round(c.z-c.r*.3)}));
-const grass=(x,z,y,v)=>{const q=Math.hypot(x,z);if(q<HOME)return v;weigh(x,z);let g=0;for(let i=0;i<6;i++)g+=W[i]*R[i].grass;const f=flat(x,z);let n=ss(.62-g*.42,.8-g*.42,f1(x*.045+60,z*.045))*Math.min(1,g*1.1);if(g>.9)n=Math.max(n,.55+.4*no(x*.08,z*.08,42));if(f)n*=1-.72*f[0];n*=ss(-34,-20,y)*(1-ss(20,30,y));return mix(v,n,ss(HOME,OUT-10,q))};
+// grass grows in thick patches with bare sand between, never as a thin sprinkle
+const grass=(x,z,y,v)=>ss(.3,.52,lush(x,z,y,v)+(no(x*.45,z*.45,44)-.5)*.16);
+// how grassy the home reef is
+const homeGrass=(x,z,y)=>ss(.4,.62,f1(x*.045+60,z*.045))*ss(-26,-14,y)*(1-ss(9,16,y));
+// the ground is green under a patch, so it still shows where the blades are too far away to draw
+const turf=(c,x,z,y,sl,w)=>{
+  if(sl>.8||y<-34||y>30)return c;
+  if(w&&Math.hypot(x,z)>OUT){let g=0;for(let i=0;i<R.length;i++)g+=w[i]*R[i].grass;if(g<.06)return c}
+  const v=grass(x,z,y,homeGrass(x,z,y))*(1-ss(.5,.8,sl));
+  return v>0?c.lerp(GREEN,v*.68):c
+};
+const GREEN=new T.Color('#5c7434');
+const lush=(x,z,y,v)=>{const q=Math.hypot(x,z);if(q<HOME)return v;weigh(x,z);let g=0;for(let i=0;i<6;i++)g+=W[i]*R[i].grass;const f=flat(x,z);let n=ss(.62-g*.42,.8-g*.42,f1(x*.045+60,z*.045))*Math.min(1,g*1.1);if(g>.9)n=Math.max(n,.2+.78*no(x*.06,z*.06,42));if(f)n*=1-.72*f[0];n*=ss(-34,-20,y)*(1-ss(20,30,y));return mix(v,n,ss(HOME,OUT-10,q))};
 
-const api={H,R,regionAt,grass,clears,vents,EDGE,air:false,region:null};let X=null,seen=new Set,cur=null,said=0,inView=0;
+const api={H,R,regionAt,grass,homeGrass,turf,clears,vents,EDGE,air:false,region:null};let X=null,seen=new Set,cur=null,said=0,inView=0;
 const col=c=>new T.Color(c),tmp=col('#fff');
 /* ---------- plants and rocks ---------- */
 const leafG=(L,w,n,cu)=>{const g=new T.PlaneGeometry(1,1,1,n),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)*2,t=p.getY(i)+.5;p.setXYZ(i,u*w*Math.pow(S(Math.min(1,t+.08)*PI*.92),.7),t*L*C(cu*t*.6),t*t*L*cu*.7+S(t*11+u)*w*.35)}g.computeVertexNormals();return g};
@@ -136,7 +148,7 @@ function paint(x,y,z,sl,out,w=gw){
   }
   k3.copy(k2).multiplyScalar(.55);
   k2.lerp(k3,ss(.5,1.1,sl)*.8);
-  return out.lerp(k2,ss(158,215,Math.max(Math.abs(x),Math.abs(z),Math.hypot(x,z)*.86)))
+  return turf(out.lerp(k2,ss(158,215,Math.max(Math.abs(x),Math.abs(z),Math.hypot(x,z)*.86))),x,z,y,sl,w)
 }
 // makes one square of ground, a row at a time: it pauses at each yield so a big square can be spread over several frames
 function*ground(ci,cj,n){
@@ -254,7 +266,7 @@ const GN=101,GS=1.6;let gA=null,gB=null,gj=null;
 const gtex=()=>{const d=new Uint16Array(GN*GN*2),t=new T.DataTexture(d,GN,GN,T.RGFormat,T.HalfFloatType);t.minFilter=t.magFilter=T.LinearFilter;return{d,t,x:1e9,z:1e9}};
 function lawn(p){const U=X.U,home=Math.hypot(p.x,p.z)<104;if(home){if(U.uH.value!=X.ground2.tex){U.uH.value=X.ground2.tex;U.uG.value.set(0,0,320,201)}gj=null;return}
   if(!gA){gA=gtex();gB=gtex()}const act=U.uH.value==gA.t?gA:U.uH.value==gB.t?gB:null;if(!gj&&(!act||Math.hypot(p.x-act.x,p.z-act.z)>22||api.redo)){api.redo=false;gj={b:act==gA?gB:gA,j:0};gj.b.x=Math.round(p.x/GS)*GS;gj.b.z=Math.round(p.z/GS)*GS}
-  if(gj){const F=T.DataUtils.toHalfFloat,b=gj.b;for(let r=0;r<(act?5:GN)&&gj.j<GN;r++,gj.j++)for(let i=0;i<GN;i++){const x=b.x+(i-(GN-1)/2)*GS,z=b.z+(gj.j-(GN-1)/2)*GS,y=hAt(x,z)+(n1(x*.6,z*.6)-.5)*.25,q=(gj.j*GN+i)*2;let v=grass(x,z,y,ss(.4,.62,f1(x*.045+60,z*.045))*ss(-26,-14,y)*(1-ss(9,16,y)));if(X.bareAt(x,z))v=0;b.d[q]=F(y);b.d[q+1]=F(v*PLACES.bare(x,z))}if(gj.j>=GN){b.t.needsUpdate=true;U.uH.value=b.t;U.uG.value.set(b.x,b.z,(GN-1)*GS,GN);gj=null}}}
+  if(gj){const F=T.DataUtils.toHalfFloat,b=gj.b;for(let r=0;r<(act?5:GN)&&gj.j<GN;r++,gj.j++)for(let i=0;i<GN;i++){const x=b.x+(i-(GN-1)/2)*GS,z=b.z+(gj.j-(GN-1)/2)*GS,y=hAt(x,z)+(n1(x*.6,z*.6)-.5)*.25,q=(gj.j*GN+i)*2;let v=grass(x,z,y,homeGrass(x,z,y));if(X.bareAt(x,z))v=0;b.d[q]=F(y);b.d[q+1]=F(v*PLACES.bare(x,z))}if(gj.j>=GN){b.t.needsUpdate=true;U.uH.value=b.t;U.uG.value.set(b.x,b.z,(GN-1)*GS,GN);gj=null}}}
 /* ---------- air plants: only the ones near the player are drawn ---------- */
 const AIRN=16;let airM=null;
 function drawAir(x,z){
