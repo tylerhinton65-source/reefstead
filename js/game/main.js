@@ -500,6 +500,7 @@ window.FATHOM={
   POWER,
   MINES,
   COLONY,
+  CARE,
   SITES,
   cancel,
   CREW,
