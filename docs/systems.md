@@ -29,6 +29,12 @@ Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, oxyge
 - Saves from before power (no `pw` in the save) give each old room, station and dock its own supply, `q.old`, so old bases stay lit.
 - `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
 
+## Mines (`js/mine.js` model, `js/game/mines.js` rules)
+Survival only. A mine snaps onto a lump of iron, sand or copper and digs it forever: one piece in 45 seconds, three times faster with power (it uses 2), twice as fast with a worker. The bin holds 24, then the drill waits. Numbers are in `TUNE`.
+- E, a click or the button empties the bin straight into the stores. Removing a mine does too, so nothing is lost.
+- `b.p` is what it digs, `b.stock` the bin (saved as `mn`). A worker keeps `b.busy` above 0 and stands at `MINEKIT.STAND`.
+- `NEAR` (top of `mines.js`) is for anything in the sea you use with E: push a function that returns `{v,n,f}` onto `NEAR.L`.
+
 ## Swimming and the hand scooter (`js/game/hands.js`)
 A new survival game starts with bare hands: one holds the multitool, the other swims, at 4 with no fast speed. The hand scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and adds a fast speed of 6; every sub is quicker. `hasScooter()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves). The first tank holds 120 seconds (`AIR` in `survival.js`).
 
