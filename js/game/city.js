@@ -36,6 +36,7 @@ function why(t,x,z,skip){
   if(s.slope>5.5)return'Too steep here';
   if(feetL.some(b=>b.sq?offCell(b.x,b.z,x,z)<d.r+.3:Math.hypot(b.x-x,b.z-z)<d.r+b.r))return'Too close to your base';
   for(const b of[...city.b,...PLACES.sites])if(b!=skip&&Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+d.r+.6)return'Too close to the '+TYPES[b.t].name.toLowerCase();
+  if(SITES.hits(x,z,d.r+.6))return SITES.hits(x,z,d.r+.6);
   for(const l of city.l)if(l.a!=skip&&l.b!=skip)for(const q of l.pts)if(Math.hypot(q.x-x,q.z-z)<d.r+1)return'A monorail track runs through here';
   return''
 }
@@ -49,7 +50,7 @@ const pylG=new T.BoxGeometry(1.7,.35,.6),footG=new T.CylinderGeometry(.9,1.2,.5,
 function route(a,b,floor){ // grid search around buildings, then rounded corners
   const near0=[a.x,a.z,b.x,b.z].every(v=>Math.abs(v)<108),ox=near0?0:Math.round((a.x+b.x)/6)*3,oz=near0?0:Math.round((a.z+b.z)/6)*3,
     C=Math.max(3,Math.ceil(Math.max(Math.abs(a.x-b.x),Math.abs(a.z-b.z))/66)),N=76, // bigger steps for a long line, so both ends fit the grid
-    o=v=>Math.round(v/C)+N/2,w=i=>(i-N/2)*C,ob=city.b.filter(q=>q!=a&&q!=b).map(q=>[q.x,q.z,TYPES[q.t].r+2.6]).concat(feetL.map(q=>[q.x,q.z,q.r+1.4]));
+    o=v=>Math.round(v/C)+N/2,w=i=>(i-N/2)*C,ob=city.b.filter(q=>q!=a&&q!=b).map(q=>[q.x,q.z,TYPES[q.t].r+2.6]).concat(feetL.map(q=>[q.x,q.z,q.r+1.4]),floor&&solo()?MINES.lumps:[]);
   const free=(x,z)=>!ob.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]);
   const s=o(a.x-ox)+o(a.z-oz)*N,e=o(b.x-ox)+o(b.z-oz)*N,G=new Float32Array(N*N).fill(1e9),F=new Int32Array(N*N).fill(-1),done=new Uint8Array(N*N),open=[[0,s]];
   G[s]=0;
@@ -248,7 +249,9 @@ function moveSub(s,dt){
 /* ---------- Rovers, divers, drones ---------- */
 const rovers=[];
 function moveRovers(dt){
-  const want=city.b.length<4?0:Math.min(7,1+(city.b.length/4|0));
+  // in survival they haul for the mines: one each, back and forth to the pod
+  const digs=G.story?city.b.filter(b=>b.t=='mine').slice(0,4):[],pod=G.story&&city.b.find(b=>b.t=='pod');
+  const want=G.story?pod?digs.length:0:city.b.length<4?0:Math.min(7,1+(city.b.length/4|0));
   while(rovers.length<want){
     const m=vehicle('rover');
     m.traverse(o=>o.castShadow=false);
@@ -259,30 +262,31 @@ function moveRovers(dt){
     rovers.push(r)
   }
   while(rovers.length>want)scene.remove(rovers.pop().m);
-  for(const r of rovers){
+  rovers.forEach((r,n)=>{
     const m=r.m;
     if(!r.cv){
       r.wait-=dt;
-      if(r.wait>0)continue;
+      if(r.wait>0)return;
       const L=city.b.filter(b=>b.t!='vent');
-      if(!r.at||!city.b.includes(r.at))r.at=L[R()*L.length|0];
-      const o=L.filter(b=>b!=r.at).sort((p,q)=>Math.hypot(p.x-r.at.x,p.z-r.at.z)-Math.hypot(q.x-r.at.x,q.z-r.at.z)).slice(0,5),b=o[R()*o.length|0];
-      if(!b)continue;
+      if(!r.at||!city.b.includes(r.at)||digs.length&&r.at!=digs[n]&&r.at!=pod)r.at=digs[n]||L[R()*L.length|0];
+      const o=L.filter(b=>b!=r.at).sort((p,q)=>Math.hypot(p.x-r.at.x,p.z-r.at.z)-Math.hypot(q.x-r.at.x,q.z-r.at.z)).slice(0,5),b=digs.length?r.at==pod?digs[n]:pod:o[R()*o.length|0];
+      if(!b)return;
       const A=r.at;
       r.wait=3;
       let p=route(A,b,1);
-      if(!p)continue;
+      if(!p)return;
       p=p.filter(q=>Math.hypot(q.x-A.x,q.z-A.z)>TYPES[A.t].r+1&&Math.hypot(q.x-b.x,q.z-b.z)>TYPES[b.t].r+1);
-      if(p.length<4||p.some(q=>q.y<-19))continue;
+      if(p.length<4||p.some(q=>q.y<-19))return;
       r.cv=new T.CatmullRomCurve3(p);
       r.len=r.cv.getLength();
       r.t=0;
       r.to=b;
-      m.visible=true
+      m.visible=true;
+      MINES.haul(r,b==pod&&digs[n])
     }
     const u=r.t/r.len;
     r.t+=dt*4.200*clamp(Math.min(u,1-u)*10+.15,.15,1);
-    if(u>=1){r.cv=null;r.at=r.to;r.wait=4+R()*7;continue}
+    if(u>=1){r.cv=null;r.at=r.to;r.wait=4+R()*7;return}
     r.cv.getPointAt(Math.min(u,1),va);
     r.cv.getTangentAt(Math.min(u,1),vb);
     const x=va.x,z=va.z,l=Math.hypot(vb.x,vb.z)||1,fx=vb.x/l,fz=vb.z/l,y=H(x,z);
@@ -292,7 +296,7 @@ function moveRovers(dt){
     mt.makeBasis(S,Y,F);
     m.quaternion.setFromRotationMatrix(mt);
     if(R()<dt*2)bubble(x,y+.4,z,1,.6)
-  }
+  })
 }
 const mt=new T.Matrix4,keepOff=p=>{if(!D.on||ride)return;push(p,.8);vb.copy(p).sub(D.p);const l=vb.length()||.01;if(l<4.5)p.addScaledVector(vb,(4.5-l)/l)};
 function movePeople(dt,t){

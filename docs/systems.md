@@ -41,12 +41,19 @@ Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, oxyge
 Survival only. Mines only go on the big deposits in `js/deposits.js`: sand and iron about 30 from the pod, copper about 57. Each has three spots, listed in `DEPOSITS.L`, and never runs out. A mine digs one piece in 45 seconds, three times faster with power (it uses 2), twice as fast with a worker. What it digs goes straight into `G.res`. Numbers are in `TUNE`.
 - The deposits' lumps are in `decor` with `ore:true`: solid when big, hidden under a building. Other plants and small ore lumps stay off them. The compass points to them while you hold a mine, and until you have one. Mines from older saves that stand elsewhere keep digging.
 - `b.p` is what it digs, `b.part` how far along the next piece is. A worker keeps `b.busy` above 0 and stands at `MINEKIT.STAND`. Old saves had a bin (`mn`); it is added to the stores on load.
+- In survival the little tractors belong to the mines (`moveRovers` in `city.js`): one per mine, four at most, going to the pod and back with a load (`MINES.haul`). They are for show; the ore is already in the stores.
 - `NEAR` (top of `mines.js`) is for anything in the sea you use with E: push a function that returns `{v,n,f}` onto `NEAR.L`.
 
 
+## Building sites (`js/game/sites.js`)
+Survival only. A new room or building is paid for at once and starts as an outline (`SITES`). You build the nearest one by staying within 9 m of it; colonists swim over and build the rest (the `build` job, first on their list). It takes 3 seconds plus a little for its price, three times faster in dev mode. Furniture, walls, foundations and moving things are instant.
+- Outlined rooms (`SITES.M`) sit in the room map `cm` with `todo` set, so new pieces join on to them, but `at3`, `cellAt` and `edge` leave them out: no air, no floor, no door until they are real. Outlined buildings are `SITES.B`. `finish(s)` puts the real thing in, `cancel(s)` gives everything back.
+- R moves an outline and holding X calls it off. Saved as `todo`.
+- In tests, `SITES.finish` builds one at once. The smoke test does that for every step but its own.
+
 ## Colonists (`js/people.js` model, `js/game/colony.js` what they do)
 Survival only. Wren, Juno and Otto swim down 12 seconds after the first room with a hatch has power, by day. They need nothing and can't be hurt. Numbers are in `TUNE`.
-- By day each takes the best task from `COLONY.JOBS`: `farm` (pick what is ripe, plant again), `mine` (one person per mine, twice as fast), `dig` (lumps of ore by hand, only while you have 30 or less of that kind, never beside the pod or next to you). What they get goes straight into `G.res`.
+- By day each takes the best task from `COLONY.JOBS`: `build` (what you have outlined), `farm` (pick what is ripe, plant again), `mine` (one person per mine, twice as fast), `dig` (lumps of ore by hand, only while you have 30 or less of that kind, never beside the pod or next to you). What they get goes straight into `G.res`.
 - A new building offers work with `COLONY.JOBS.push({id,n,t,room,find(c)})`. The top of `colony.js` says what `find` returns.
 - `js/game/crew.js` is the panel (T, or the people button): plus and minus for how many people each job must have, kept in `COLONY.want` through `COLONY.assign`. Everyone else helps where they are needed most, and so does someone whose own job has no work right now. A new entry in `JOBS` gets its own row.
 - At night they sleep in a free bed, or sit on the floor. Indoors they find a way a few steps a frame (`seek`), outside they swim over rooms and round buildings.
