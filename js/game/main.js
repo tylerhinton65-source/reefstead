@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...SITES.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...SITES.dump(),...MONO.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -56,6 +56,7 @@ function load(s){
   COLONY.load(s);
   SITES.load(s);
   SUPPORT.load(s);
+  MONO.load(s);
   NEEDS.load(s.nd);
   tidyDecor();
   ores.draw();
@@ -243,6 +244,7 @@ function step(dt){
   MINES.step(dt);
   SITES.step(dt);
   COLONY.step(dt,t);
+  MONO.step(dt);
   CREW.step(dt);
   NEAR.step();
   podStep(dt);
@@ -295,6 +297,7 @@ function step(dt){
     L.fi.needsUpdate=true;
     L.im.instanceMatrix.needsUpdate=true
   });
+  BIG.length=0;
   for(const m of[...rays,...turtles]){
     const q=m.userData;
     q.a+=dt*q.sp*q.d;
@@ -302,7 +305,8 @@ function step(dt){
     swim(m,x,Math.max(q.y,H(x,z)+5)+Math.sin(t*.3+q.R)*1.500,z,3.500,q.a+q.d*PI/2,-q.d*.1,dt);
     hold1(m.position,q.p?1.2:3);
     m.scale.setScalar(q.s);
-    if(q.p)paddle(m,t,dt)
+    if(q.p)paddle(m,t,dt);
+    big(m.position,q.s*(q.p?1.1:2.9),q.p?.5:1.2,m.rotation.y)
   }
   dolphins(dt,t);
   scuttle(dt,t);
@@ -312,6 +316,7 @@ function step(dt){
     liner.position.set(Math.sin(a)*112,25+Math.sin(a*3)*3,Math.cos(a)*104);
     liner.rotation.set(0,a+PI/2,-.06)
   }
+  WHALE.step(dt,t,labs);
   // jellies out of view are left out of the picture
   let seen=0;
   O.rotation.order='XYZ';
@@ -319,6 +324,7 @@ function step(dt){
     if(i>=jelly.userData.most)break;
     const p=Math.sin(t*1.6+j.o);
     O.position.set(j.x+Math.sin(t*.07+j.o)*9,j.y+Math.sin(t*.2+j.o)*3+p*.2,j.z+Math.cos(t*.06+j.o)*9);
+    giveWay(j,O.position,dt);
     partWays(domes,O.position,j.s+.4);
     ball.center.copy(O.position);
     ball.radius=j.s*4+3;
@@ -335,7 +341,6 @@ function step(dt){
   jelly.instanceColor.needsUpdate=true;
   jelly.instanceMatrix.needsUpdate=true;
   jelly.material.uniforms.fd.value=scene.fog.density;
-  WHALE.step(dt,t,labs);
   camera(dt);
   {
     const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp});
@@ -502,6 +507,7 @@ window.FATHOM={
   cancel,
   CREW,
   NEAR,
+  MONO,
   SUPPORT,
   city,
   V,

@@ -90,6 +90,7 @@ api.step=(dt,t,labs)=>{
   phase+=dt*(.75+.5*effort);
   small+=dt*(1.25+.7*effort);
   api.near=ss(120,20,d);
+  big(p,2.3,6.5,yaw);
   // the calf keeps to the far side of her, a little above and behind
   const sx=side*(5.2+Math.sin(t*.17)*.8),bz=-1.5+Math.sin(t*.11)*2;
   q.set(p.x+fz*sx+fx*bz,p.y+1.4+Math.sin(t*.3)*.7,p.z-fx*sx+fz*bz);
