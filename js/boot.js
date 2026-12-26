@@ -1,47 +1,62 @@
-/* The loading screen: a bar that keeps gliding, and the reef behind it, with a submarine passing by.
+/* The loading screen: a bar that shows how far along it really is, and the reef behind it, with a submarine passing by.
    Everything that moves here is a plain CSS or Web animation of whole boxes, because the browser keeps those
    going by itself while the game is busy. Anything redrawn by a script would freeze along with it. */
-const BOOT_KEY='reefstead-load'; // how many seconds the long part took last time on this device
-let bootGlide=null,bootT0=0;
-// k: how far along, 0 to 1. While the bar is gliding it only listens to the message
-function boot(k,t){
-  const $=i=>document.getElementById(i),b=$('bar'),i=b.firstChild;
+const BOOT_KEY='reefstead-ready'; // the version this device last got ready. A new one has to prepare its graphics again
+let bootAt=0,bootMove=null,bootWait=false,bootFrom=0,bootTo=0;
+const BOOT_CREEP=24000;
+let bootSlide=700; // how long the slide takes, in thousandths of a second
+const bootEnd=()=>bootTo<1?bootTo+(1-bootTo)*.08:1;
+// where the bar is on the screen right now. The browser moves it while the game is busy, so work it out from the clock
+function bootShown(){
+  if(!bootMove||bootMove.startTime===null)return bootFrom;
+  const t=performance.now()-bootMove.startTime,mix=(a,b,u)=>a+(b-a)*Math.max(0,Math.min(1,u));
+  return t<bootSlide?mix(bootFrom,bootTo,t/bootSlide):mix(bootTo,bootEnd(),(t-bootSlide)/BOOT_CREEP)
+}
+// k: how far along, 0 to 1. The bar slides there softly, then creeps on a little, so it never stands still and never goes back
+function boot(k,t,slide=700){
+  const $=i=>document.getElementById(i),b=$('bar'),i=b.firstChild,at=v=>({transform:`translateX(${(v*100-100).toFixed(2)}%)`});
   if(t)$('bootmsg').textContent=t;
-  b.setAttribute('aria-valuenow',Math.round(k*100));
-  if(bootGlide&&k<1)return;
-  if(bootGlide){
-    i.style.transform=getComputedStyle(i).transform;
-    bootGlide.cancel();
-    bootGlide=null;
-    i.getBoundingClientRect();
-    try{localStorage.setItem(BOOT_KEY,((performance.now()-bootT0)/1000).toFixed(1))}catch(e){}
+  if(k<=bootAt)return;
+  // a slide that has not reached the screen yet must not be replaced, or a quick row of steps would hold the bar still
+  if(bootMove&&bootMove.startTime===null&&k<1){
+    if(!bootWait)bootMove.ready.then(()=>boot(bootWait),()=>{}).then(()=>{bootWait=false});
+    bootWait=k;
+    return
   }
-  i.style.transform=`translateX(${k*100-100}%)`
+  bootAt=k;
+  b.setAttribute('aria-valuenow',Math.round(k*100));
+  if(!i.animate){
+    i.style.transform=at(k).transform;
+    return
+  }
+  bootFrom=bootShown();
+  bootTo=Math.max(bootFrom,k);
+  bootSlide=slide;
+  if(bootMove)bootMove.cancel();
+  const long=slide+BOOT_CREEP;
+  bootMove=i.animate([at(bootFrom),{...at(bootTo),offset:slide/long},at(bootEnd())],{duration:long,fill:'forwards'})
 }
-// the long part: glide from k at the pace of last time, then ever slower, so it never stops and never arrives early
-function bootAlong(k){
-  let s=9;
-  try{s=Math.min(90,Math.max(1.5,+localStorage.getItem(BOOT_KEY)||s))}catch(e){}
-  const i=document.getElementById('bar').firstChild,at=v=>({transform:`translateX(${v*100-100}%)`});
-  bootT0=performance.now();
-  if(!i.animate)return;
-  bootGlide=i.animate([
-    at(k),
-    {...at(k+(1-k)*.86),offset:.2},
-    {...at(k+(1-k)*.95),offset:.45},
-    at(.995)
-  ],{duration:s*5000,fill:'forwards'})
+// a second, smaller line: why this start takes longer than usual
+function bootNote(t){document.getElementById('bootnote').textContent=t}
+const bootVersion=()=>(location.pathname.match(/\/versions\/([0-9a-f]{40})\//)||[])[1]||document.lastModified;
+function bootDone(){
+  boot(1,'Ready');
+  try{localStorage.setItem(BOOT_KEY,bootVersion())}catch(e){}
 }
+try{
+  if(localStorage.getItem(BOOT_KEY)!=bootVersion())bootNote(Object.keys(localStorage).some(k=>/^(fathom|reefstead)-/.test(k))
+    ?'Getting the new version ready. This takes longer only the first time after an update.'
+    :'Getting ready for this computer. This takes longer only the first time.')
+}catch(e){}
 {
-  // the first half follows the files as each one finishes
+  // the first third, while the files arrive, is one long slide: starting a new one for each file would hold the bar still
+  boot(.3,'',3500);
   const say={three:'Shaping rooms and buildings',models:'Hiding a wreck and a cave',places:'Filling the wide sea',arms:'Assembling the submarines',core:'Preparing the light',graphics:'Planting the corals',reef:'Placing the landmarks',city:'Setting up your base'};
-  const FILES=94;
-  let n=0;
   document.addEventListener('load',e=>{
     const s=e.target;
     if(s.tagName!='SCRIPT')return;
-    n++;
-    boot(Math.min(.5,n/FILES*.5),say[s.src.split('/').pop().split('.')[0]])
+    const t=say[s.src.split('/').pop().split('.')[0]];
+    if(t)document.getElementById('bootmsg').textContent=t
   },true);
 
   // the sea behind it: pictures taken in the game itself. They fade in as they arrive and hold nothing up

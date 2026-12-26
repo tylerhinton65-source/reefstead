@@ -181,7 +181,7 @@ const VIEW=`vec3 vV=normalize(vViewPosition);float fr=1.-clamp(dot(normal,vV),0.
 // where the strands meet, and whether it curls
 const pole=w=>{const[f,l]=POLE[w.style].map(v=>v*PI/180);return new T.Vector4(Math.sin(f)*Math.cos(l),Math.sin(l),Math.cos(f)*Math.cos(l),/afro|curls/.test(w.style)?1:0)};
 const look=w=>{
-  const c=n=>new T.Color(n),m=wet(std()),base=m.onBeforeCompile;
+  const c=n=>new T.Color(n),m=wet(std(),{kinds:'paint'}),base=m.onBeforeCompile;
   const u={uSuit:{value:c(w.suit)},uTrim:{value:c(w.trim)},uSkin:{value:c(w.skin)},uHair:{value:c(w.hair)},uIris:{value:c(w.iris)},uLip:{value:c(w.lip)},
     uFace:{value:new T.Vector4(w.freckles||0,w.beard||0,w.smile,/bald|scarf/.test(w.style)?0:1)},uMood:{value:new T.Vector4(0,0,0,0)},uDry:{value:0},uPole:{value:pole(w)},uLid:{value:new T.Vector3(...lids(w),w.bust?1:.6)}}; // uMood: blink, look x, look y, mouth open
   m.onBeforeCompile=s=>{
@@ -195,10 +195,12 @@ const look=w=>{
         if(vMk.y>39.)roughnessFactor=kd(43.)?mix(.5,.06,gGloss):kd(41.)?mix(.8,.52-.2*gGloss,gSkin):kd(42.)||kd(46.)||kd(47.)?.5:mix(.82,.42,gGloss);`)
       .replace('// grass further off',`if(kd(40.)||kd(44.)){float fz=1.-smoothstep(.0014,.0055,gW);if(fz>.01){float bx=dFdx(gH),by=dFdy(gH),m=.8*gW;bx=clamp(bx,-m,m);by=clamp(by,-m,m);
           vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}
-      if(kd(40.)&&gCloth>.5){float fz=1.-smoothstep(.002,.014,length(dFdx(vO))+length(dFdy(vO)));if(fz>.01){vec3 ox=dFdx(vO),oy=dFdy(vO);float st=max(1.,.0016/max(1e-6,min(length(ox),length(oy)))),b0=folds(vO),bx=(folds(vO+ox*st)-b0)/st,by=(folds(vO+oy*st)-b0)/st;
+      if(kd(40.)&&gCloth>.5){float fz=1.-smoothstep(.002,.014,length(dFdx(vO))+length(dFdy(vO)));if(fz>.01){vec3 ox=dFdx(vO),oy=dFdy(vO);float st=max(1.,.0016/max(1e-6,min(length(ox),length(oy))));
+          vec3 bh=vec3(0.);for(int i=0;i<uTri;i++)bh[i]=folds(vO+(i==1?ox*st:i==2?oy*st:vec3(0.)));float bx=(bh.y-bh.x)/st,by=(bh.z-bh.x)/st;
           vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}
       if(kd(42.)||kd(46.)||kd(47.)){float fz=1.-smoothstep(.0012,.006,length(fwidth(vO)));if(fz>.01){vec3 ox=dFdx(vO),oy=dFdy(vO);vec2 ux=dFdx(vU),uy=dFdy(vU);
-          float A=uPole.w>.5?.0011:.0007,b0=strands(vO,vU),bx=(strands(vO+ox,vU+ux)-b0)*A,by=(strands(vO+oy,vU+uy)-b0)*A;
+          vec3 bh=vec3(0.);for(int i=0;i<uTri;i++){float ax=i==1?1.:0.,ay=i==2?1.:0.;bh[i]=strands(vO+ox*ax+oy*ay,vU+ux*ax+uy*ay);}
+          float A=uPole.w>.5?.0011:.0007,bx=(bh.y-bh.x)*A,by=(bh.z-bh.x)*A;
           vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}
       // grass further off`)
       .replace('float rm=1.-abs(dot(normal,normalize(vViewPosition)));',`float rm=1.-abs(dot(normal,normalize(vViewPosition)));
