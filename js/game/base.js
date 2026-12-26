@@ -191,7 +191,7 @@ function baseSolid(x,y,z){
   if(f&&y>f.y0-.8&&y<f.y0-.28)return true;
   return base.it.some(q=>q.out&&y>q.y&&y<q.y+(q.t=='plot'?.5:ITEMS[q.t].h)&&inRect(q,x,z))
 }
-const nearBase=p=>feetL.some(b=>Math.hypot(b.x-p.x,b.z-p.z)<b.r+4&&p.y<b.y+b.h+5);
+const nearBase=(p,m=4)=>feetL.some(b=>Math.hypot(b.x-p.x,b.z-p.z)<b.r+m&&p.y<b.y+b.h+m+1);
 function stepH(q,x,z){
   const dx=x-q.x,dz=z-q.z,r=Math.hypot(dx,dz);
   if(r>1.33)return null;

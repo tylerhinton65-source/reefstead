@@ -24,6 +24,8 @@ const COST={
   mine:[8,4,2]
 };
 const AIR=300; // seconds of air in the first tank
+const AIRBY=2;   // how close to the pod or a room you must be to breathe from it
+const givesAir=b=>(b.t=='pod'||b.t=='airplant')&&POWER.on(b);
 const LOWAIR=90; // the first warning, at a minute and a half
 const clock=s=>{s=Math.max(0,Math.ceil(s));return(s/60|0)+':'+(s%60+'').padStart(2,'0')};
 // G.res is the one shared pool: everything gathered or dug goes straight in, everything built comes out of it
@@ -199,10 +201,9 @@ function survive(dt){
   NEEDS.step(dt);
   if(G.out)return;
   const p=D.p,mx=airMax()+(G.snack||0),
-    // a turbine or solar raft makes power, not air, so it only fills half a tank
-    by=gen=>city.b.some(b=>gen==(!G.easy&&POWER.isGen(b.t))&&POWER.on(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+4.5&&p.y<b.y+TYPES[b.t].h+5),
-    full=SURFACE.air||WILDS.air||inS()||D.in||ride||by(false),
-    near=full||D.dry||nearBase(p)||by(true);
+    // outside, only right beside the pod, an air plant or your rooms: power, stations and docks give no air
+    full=SURFACE.air||WILDS.air||inS()||D.in||ride||city.b.some(b=>givesAir(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+AIRBY&&p.y<b.y+TYPES[b.t].h+AIRBY),
+    near=full||D.dry||nearBase(p,AIRBY);
   if(near){
     // a base without power, or without an oxygen generator, keeps you safe but only fills half a tank
     G.air=Math.min(mx,Math.max(G.air,Math.min(full?mx:mx*SUPPORT.airOn(p),G.air+dt*60)));

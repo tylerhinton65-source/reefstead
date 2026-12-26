@@ -10,10 +10,10 @@ const tx=$('tankC').getContext('2d'),wx=$('wayC').getContext('2d'),fiz=Array.fro
 let hudT=0,airS=1,packKey='';
 function homeOf(p){
   let d=1e9,b=null;
-  for(const q of city.b){if(!POWER.on(q))continue;const l=Math.max(0,Math.hypot(q.x-p.x,q.z-p.z)-TYPES[q.t].r-3);if(l<d){d=l;b=q}}
+  for(const q of city.b){if(G.story?!givesAir(q):!POWER.on(q))continue;const l=Math.max(0,Math.hypot(q.x-p.x,q.z-p.z)-TYPES[q.t].r-AIRBY);if(l<d){d=l;b=q}}
   for(const e of fleet)if(!e.d.wet&&e!=D.sub){const l=Math.max(0,p.distanceTo(e.s.p)-e.d.body.l);if(l<d){d=l;b={x:e.s.p.x,z:e.s.p.z}}}
   {const l=62-p.y;if(l<d-4){d=l;b=b&&{...b,top:1}}}
-  for(const q of feetL){const l=Math.max(0,Math.hypot(q.x-p.x,q.z-p.z)-q.r-3);if(l<d){d=l;b=q}}
+  for(const q of feetL){const l=Math.max(0,Math.hypot(q.x-p.x,q.z-p.z)-q.r-AIRBY);if(l<d){d=l;b=q}}
   return[d,b]
 }
 function hudDraw(dt,t){
