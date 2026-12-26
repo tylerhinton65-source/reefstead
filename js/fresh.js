@@ -27,7 +27,7 @@ function notice(v){
   const e=document.createElement('div'),b=document.createElement('button');
   e.id='fresh';
   e.style.cssText='position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:9;display:flex;gap:12px;align-items:center;padding:8px 8px 8px 16px;border-radius:12px;background:#f3faf8;color:#0b2f3a;font-weight:600;box-shadow:0 4px 18px #04212c88';
-  e.append('A newer Reefstead is ready.',b);
+  e.append('A newer version is ready.',b);
   b.textContent='Save and update';
   b.style.cssText='padding:0 14px;border-radius:9px;background:#0f7f78;color:#fff;font-weight:700;min-height:40px';
   b.onclick=()=>{
