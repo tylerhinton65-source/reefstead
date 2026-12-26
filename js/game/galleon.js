@@ -3,7 +3,8 @@
    Nothing is made until you come within MAKE metres; then it is made a few milliseconds a frame.
    MAGPIE.step(dt,t) every frame. MAGPIE.go() takes you there (a button on the map in dev mode).
    The relic is a find like the others (LOOT, key galleon-relic), so it is saved with them. Bring it to a workbench and MAGPIE.bench()
-   turns it into the reward: the pieces in js/game/everlight.js. MAGPIE.known(piece) says if a piece may be in the build list yet. */
+   turns it into the reward: a choice in new games (js/game/tech.js), and the pieces in js/game/everlight.js in older ones.
+   MAGPIE.known(piece) says if a piece may be in the build list yet. */
 const MAGPIE=(()=>{
 const A=GALLEON,P=A.PLAN,MAKE=330,SEEN=265,ID='everlight';
 const g=new T.Group,relic=new T.Group;
@@ -33,7 +34,7 @@ function turn(L,t){L.forEach((m,i)=>i?m.rotation.set(.6*i+t*(.32-.09*i),t*(.42+.
 const item=()=>LOOT.items.find(q=>q.d.t=='relic');
 const got=()=>{const q=item();return!!q&&q.got};
 const home=()=>LOOT.made.has(ID);
-const carrying=()=>G.story&&got()&&!home();
+const carrying=()=>TECH.tree()?TECH.left()>0:G.story&&got()&&!home();
 
 /* the Jolly Roger, by how far each spot is from the edge of the drawing. x and y in metres from the middle of the skull.
    Gives how much of the spot is bone, and how much is the one gold tooth */
@@ -169,7 +170,7 @@ function fishStep(dt,t){
 /* ---- every frame ---- */
 const local=new T.Vector3,at=new T.Vector3(...A.relic).applyMatrix4(A.worldM);
 let away=1e9,drawn=-1;
-const api={g,pieces,beds,known:k=>!ITEMS[k]||!ITEMS[k].relic||!G.story||G.dev||LOOT.made.has(ITEMS[k].relic),
+const api={g,pieces,beds,known:k=>TECH.tree()||!ITEMS[k]||!ITEMS[k].relic||!G.story||G.dev||LOOT.made.has(ITEMS[k].relic),
   spare:[mSail],now:false,got,carrying,
   get made(){return made}};
 api.step=(dt,t)=>{
@@ -218,11 +219,12 @@ api.creak=()=>away<70?away*.35:1e9;
 /* ---- bringing it home ---- */
 api.taken=()=>{
   VOICE.say('relic');
-  if(!G.story||G.dev){LOOT.made.add(ID);say('New in the build list, under Outside and Furniture: the everlight')}
+  if(!TECH.tree()&&(!G.story||G.dev)){LOOT.made.add(ID);say('New in the build list, under Outside and Furniture: the everlight')}
   else say(`Take it to the workbench ${SHIP.b?'on your boat':'in the pod'}`)
 };
 // the workbench asks this first. True: something was made
 api.bench=()=>{
+  if(TECH.tree())return TECH.choose();
   if(!carrying())return false;
   LOOT.made.add(ID);
   SOUND.play('place');
