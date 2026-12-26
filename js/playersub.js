@@ -350,7 +350,7 @@ function assemble(d,build,o={}){const g=new T.Group,mk=f=>{const k=new MODELS.Ki
     place(s){g.position.copy(s.p);g.rotation.set(-s.pitch,s.yaw,s.roll)},
     update(t,dt,st,inside){B.visible=!inside;H.traverse(q=>{if(q.isPoints)q.visible=!inside});bub.visible=!inside&&!!bw;for(const m of shine)if(m.userData.flare)m.visible=!inside;for(const[m,p]of mv){if(p.me)m.visible=!!inside;p.an(m,t,st.speed,st)}if(ex)ex(t,dt,st,inside);
       // one screen per call, so the cost is spread out
-      const L=first?scr:(n++%3?[]:[scr[(n/3|0)%scr.length]].filter(Boolean));first=false;for(const e of L){e.x.setTransform(e.q,0,0,e.q,0,0);const[W,Hh]=e.s.px;e.x.globalAlpha=1;e.x.fillStyle='#04161c';e.x.fillRect(0,0,W,Hh);draw[e.s.id](e.x,W,Hh,st,t);e.t.needsUpdate=true}},
+      const L=first?scr:(st.still||n++%3?[]:[scr[(n/3|0)%scr.length]].filter(Boolean));first=false;for(const e of L){e.x.setTransform(e.q,0,0,e.q,0,0);const[W,Hh]=e.s.px;e.x.globalAlpha=1;e.x.fillStyle='#04161c';e.x.fillRect(0,0,W,Hh);draw[e.s.id](e.x,W,Hh,st,t);e.t.needsUpdate=true}},
     redraw(){first=true}}}
 
 const make=(build,o)=>assemble(MINNOW,build,o);

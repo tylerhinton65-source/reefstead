@@ -51,19 +51,61 @@ function standBy(x,z,y,r=.3,face){
 /* ---- walking indoors: look for a way a few steps at a time, so it never holds up a frame ---- */
 const clear=(a,b,y)=>{
   const d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(d/.16);
-  for(let i=1;i<=n;i++)if(!canStand(mix(a.x,b.x,i/n),mix(a.z,b.z,i/n),y))return false;
+  for(let i=1;i<=n;i++)if(looks++,!canStand(mix(a.x,b.x,i/n),mix(a.z,b.z,i/n),y))return false;
   return!railing(a.x,a.z,b.x,b.z,y)
 };
+// each frame has a set amount of looking around to share between everyone. What is left over waits for the next frame
+let looks=0;
+const LOOKS=260;
 function* seek(a,b){
-  const ST=.4,open=[{x:a.x,y:a.y,z:a.z,g:0,f:0,up:null}],seen=new Set;
+  const ST=.4,heap=[],seen=new Set,floor=new Map;
   let n=0;
-  while(open.length&&n<5000){
-    let m=0;
-    for(let i=1;i<open.length;i++)if(open[i].f<open[m].f)m=i;
-    const q=open.splice(m,1)[0],id=Math.round((q.x-a.x)/ST)+','+Math.round((q.z-a.z)/ST)+','+Math.round(q.y/1.1);
+  // the open ends, the most promising one always at the front
+  const put=q=>{
+    let i=heap.push(q)-1;
+    while(i>0){
+      const u=i-1>>1;
+      if(heap[u].f<=q.f)break;
+      heap[i]=heap[u];
+      i=u
+    }
+    heap[i]=q
+  };
+  const take=()=>{
+    const q=heap[0],e=heap.pop(),l=heap.length;
+    if(!l)return q;
+    let i=0;
+    for(;;){
+      let c=i*2+1;
+      if(c>=l)break;
+      if(c+1<l&&heap[c+1].f<heap[c].f)c++;
+      if(heap[c].f>=e.f)break;
+      heap[i]=heap[c];
+      i=c
+    }
+    heap[i]=e;
+    return q
+  };
+  // the floor at a spot, or null if nobody can stand there. Asked from up to eight sides, worked out once
+  const at=(i,k,y)=>{
+    const j=i+','+k+','+Math.round(y*8);
+    let f=floor.get(j);
+    if(f===undefined){
+      const X=a.x+i*ST,Z=a.z+k*ST;
+      looks++;
+      f=canStand(X,Z,y)?floorAt(X,Z,y):null;
+      floor.set(j,f)
+    }
+    return f
+  };
+  const name=(i,k,y)=>i+','+k+','+Math.round(y/1.1);
+  put({x:a.x,y:a.y,z:a.z,i:0,k:0,g:0,f:0,up:null});
+  while(heap.length&&n<5000){
+    const q=take(),id=name(q.i,q.k,q.y);
     if(seen.has(id))continue;
     seen.add(id);
-    if(++n%50==0)yield null;
+    n++;
+    if(looks>LOOKS)yield null;
     if(Math.hypot(q.x-b.x,q.z-b.z)<.5&&Math.abs(q.y-b.y)<.9){
       const P=[b.clone()];
       for(let o=q;o;o=o.up)P.unshift(new T.Vector3(o.x,o.y,o.z));
@@ -71,19 +113,22 @@ function* seek(a,b){
       const W=[P[0]];
       for(let i=0;i<P.length-1;){
         let j=i+1;
-        for(let e=Math.min(P.length-1,i+16);e>j;e--)if(Math.abs(P[e].y-P[i].y)<.03&&clear(P[i],P[e],P[i].y)){j=e;break}
+        for(let e=Math.min(P.length-1,i+16);e>j;e--){
+          if(looks>LOOKS)yield null;
+          if(Math.abs(P[e].y-P[i].y)<.03&&clear(P[i],P[e],P[i].y)){j=e;break}
+        }
         W.push(P[j]);
         i=j
       }
       return W
     }
-    for(let i=0;i<8;i++){
-      const s=i%2?ST*1.4142:ST,X=q.x+DIR[i][0]*ST,Z=q.z+DIR[i][1]*ST;
-      if(!canStand(X,Z,q.y)||railing(q.x,q.z,X,Z,q.y))continue;
-      const Y=floorAt(X,Z,q.y);
-      if(Y==null)continue;
-      const g=q.g+s;
-      open.push({x:X,y:Y,z:Z,g,f:g+Math.hypot(X-b.x,Z-b.z)+Math.abs(Y-b.y),up:q})
+    for(let d=0;d<8;d++){
+      const i=q.i+DIR[d][0],k=q.k+DIR[d][1],Y=at(i,k,q.y);
+      if(Y==null||seen.has(name(i,k,Y)))continue;
+      const X=a.x+i*ST,Z=a.z+k*ST;
+      if(railing(q.x,q.z,X,Z,q.y))continue;
+      const g=q.g+(d%2?ST*1.4142:ST);
+      put({x:X,y:Y,z:Z,i,k,g,f:g+Math.hypot(X-b.x,Z-b.z)+Math.abs(Y-b.y),up:q})
     }
   }
   return[]
@@ -93,8 +138,9 @@ const turnTo=(c,yaw,dt,s=5)=>{c.yaw+=angle(yaw-c.yaw)*Math.min(1,dt*s)};
 function walkLeg(c,g,dt){
   if(!g.path){
     if(!g.find)g.find=seek(c.p,g.to);
-    const q=g.find.next();
     c.speed=0;
+    if(looks>LOOKS)return false;
+    const q=g.find.next();
     if(!q.done)return false;
     // no way to walk there (a ladder, or a room of its own): they are simply there
     if(!q.value.length){c.p.copy(g.to);return true}
@@ -461,6 +507,7 @@ function place(c){ // after loading a game
 function step(dt,t){
   if(!G.story){if(L.length)clearAll();return}
   clock+=dt;
+  looks=0;
   if(!here){
     if(menuUp||!D.on||night()||!ready()){timer=0;return}
     WHO.slice(0,FIRST).every(FOLK.ready);

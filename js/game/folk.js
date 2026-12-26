@@ -181,8 +181,12 @@ function build(w,far){
   if(Q[n])return true;
   const t=performance.now();
   if(t-last<12)return false;
-  const L=Q.L&&Q.of==n?Q.L:(Q.of=n,Q.i=0,Q.L=PEOPLE.parts(w,far));
-  if(Q.i<L.length)L[Q.i++]();
+  const L=Q.L&&Q.of==n?Q.L:(Q.of=n,Q.i=0,Q.go=null,Q.L=PEOPLE.parts(w,far));
+  if(Q.go){if(Q.go.next().done)Q.go=null}
+  else if(Q.i<L.length){
+    const s=L[Q.i++]();
+    if(s&&s.next&&!s.next().done)Q.go=s
+  }
   else{Q[n]=PEOPLE.finish(w,far);Q.L=null}
   last=performance.now();
   return !!Q[n]

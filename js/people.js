@@ -1,5 +1,5 @@
 /* The people who come to live with you: their shapes. One global: PEOPLE.
-   PEOPLE.WHO lists them. PEOPLE.parts(w,far) lists the steps that build one of them: call one a frame. PEOPLE.finish(w,far) joins them.
+   PEOPLE.WHO lists them. PEOPLE.parts(w,far) lists the steps that build one of them: call one a frame. A step that gives back an iterator takes a few frames. PEOPLE.finish(w,far) joins them.
    Each person is one smooth body that bends at the joints in BONES, so there are no gaps. It is modelled standing with the arms out a little (ARM).
    What is painted on (seams, stripes, pads, eyes, lips) is drawn by the effect in js/game/folk.js, sharp from any distance, and how they move is there too.
    What they do all day lives in js/game/colony.js. About 1.8 tall, facing +z. 0 is between the hips, HIP above the floor. */
@@ -126,16 +126,27 @@ function hand(v,u,z){
   return smin(d,cone(v,u,z,-.014,.05,.05,-.02,.083,.054,.011,.0092),.005)
 }
 
-/* ---- a solid shape as one mesh whose corners are shared. Only looks close to the surface, so it is quick ---- */
+/* ---- a solid shape as one mesh whose corners are shared. Only looks close to the surface, so it is quick ----
+   carving(...) stops to rest every few thousandths of a second, for people who are made while you play. */
 function carve(f,a,b,st){
+  const g=carving(f,a,b,st);
+  let q;
+  while(!(q=g.next()).done);
+  return q.value
+}
+function* carving(f,a,b,st){
+  let since=performance.now();
+  const tired=()=>performance.now()-since>3;
   const N=[0,1,2].map(i=>Math.ceil((b[i]-a[i])/st)+1),[nx,ny,nz]=N,D=new Float32Array(nx*ny*nz),id=(i,j,k)=>i+nx*(j+ny*k),Q=5,far=Q*st*.87+2*st;
   for(let k=0;k<nz;k+=Q)for(let j=0;j<ny;j+=Q)for(let i=0;i<nx;i+=Q){
+    if(!i&&tired()){yield;since=performance.now()}
     const h=(Q-1)/2*st,c=f(a[0]+i*st+h,a[1]+j*st+h,a[2]+k*st+h),skip=Math.abs(c)>far;
     for(let r=k;r<k+Q&&r<nz;r++)for(let q=j;q<j+Q&&q<ny;q++)for(let p=i;p<i+Q&&p<nx;p++)D[id(p,q,r)]=skip?c:f(a[0]+p*st,a[1]+q*st,a[2]+r*st)
   }
   const vi=new Int32Array(nx*ny*nz).fill(-1),P=[],M=[],I=[],q=new Float32Array(8),e=st*.12;
   const E=[[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]];
   for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
+    if(!i&&tired()){yield;since=performance.now()}
     let m=0;
     for(let c=0;c<8;c++)if((q[c]=D[id(i+(c&1),j+(c>>1&1),k+(c>>2))])<0)m++;
     if(!m||m==8)continue;
@@ -367,8 +378,8 @@ function beard(k,w,far,L){
   }
   return k.on('head')
 }
-function faceKit(k,w,far){
-  const g=carve((x,y,z)=>head(w,x,y,z),[-.115,.545,-.14],[.115,.9,.135],far?.0155:small?.0088:.0073);
+function* faceKit(k,w,far){
+  const g=yield*carving((x,y,z)=>head(w,x,y,z),[-.115,.545,-.14],[.115,.9,.135],far?.0155:small?.0088:.0073);
   k.add(g,'#ffffff',0,null,41);
   k.on((x,y)=>{const n=ss(.56,.64,y);return[B.chest,1-n,B.head,n]});
   for(const s of[-1,1]){
@@ -378,8 +389,8 @@ function faceKit(k,w,far){
   }
   return k.on('head')
 }
-function handKit(k,far){
-  const g=carve(hand,[-.046,-.034,-.052],[.034,.166,.078],far?.0125:small?.0078:.0067),o=k.o;
+function* handKit(k,far){
+  const g=yield*carving(hand,[-.046,-.034,-.052],[.034,.166,.078],far?.0125:small?.0078:.0067),o=k.o;
   for(const s of[1,-1]){
     const q=g.clone(),p=q.attributes.position,n=q.attributes.normal;
     // the shape has u pointing down the arm: turn it over, and mirror it for the other hand
@@ -505,10 +516,10 @@ const made={};
 function parts(w,far){
   const id=w.id+(far?1:0),M=made[id]=made[id]||{k:new Folk,g:new Folk},st=far?.027:small?.021:.0185,k=M.k;
   M.k.far=M.g.far=far;
-  const half=(a,b,wide)=>()=>{const X=Math.ceil(wide/st)*st,g=carve((x,y,z)=>body(w,x,y,z),[-X,a,-.17],[X,b,.24],st);k.add(g,'#ffffff',0,null,40);k.on(bend)};
+  const half=(a,b,wide)=>function*(){const X=Math.ceil(wide/st)*st,g=yield*carving((x,y,z)=>body(w,x,y,z),[-X,a,-.17],[X,b,.24],st);k.add(g,'#ffffff',0,null,40);k.on(bend)};
   // the two halves meet on the same grid line, a cell over each other
   const cut=-.16,Y0=cut-Math.ceil((.96+cut)/st)*st;
-  return[half(Y0,cut+st*2,.22),half(cut,.64,.49),()=>faceKit(k,w,far),()=>hairKit(k,w,far),()=>{handKit(k,far);if(!far){beltKit(k,w);zip(k,w)}},()=>gearKit(M.g,w,far)]
+  return[half(Y0,cut+st*2,.22),half(cut,.64,.49),()=>faceKit(k,w,far),()=>hairKit(k,w,far),()=>handKit(k,far),()=>{if(!far){beltKit(k,w);zip(k,w)}},()=>gearKit(M.g,w,far)]
 }
 function finish(w,far){
   const id=w.id+(far?1:0),M=made[id],o={body:M.k.geo(),gear:M.g.geo(),glass:M.g.glass()};

@@ -140,6 +140,8 @@ const LEVELS=[ // sharpest picture, smooth edges, share of grass, how far fine d
 ];
 const jellies=jelly.count,lifeN=eels.children.map(m=>[m,m.count]),LIFE=[1,.85,.65,.5,.35];
 let level=0,choice='auto',tSkip=0,known=false;
+// from the third level down, small parts of rooms, furniture and parked subs are left out sooner
+const closer=()=>[1,1,.75,.5,.35][level];
 try{const q=JSON.parse(localStorage.getItem(QK));if(q&&QN[q.c])choice=q.c;level=q&&q.l||0;known=!!q&&q.g===gpu}catch(e){}
 const keepQ=()=>{try{localStorage.setItem(QK,JSON.stringify({c:choice,l:level,g:gpu}))}catch(e){}};
 // a chip built into the processor starts low, a real card starts high. After that, carry on from last time,
