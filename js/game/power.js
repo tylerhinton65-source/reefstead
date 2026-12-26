@@ -5,7 +5,7 @@
    Only survival uses power. Rooms from saves made before power existed bring their own supply (q.old). */
 const POWER=(()=>{
 const RANGE=REACH,STORE=1200; // STORE: power times seconds in one battery, about one night for a small base
-const USE={hall:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,kitchen:1,desk:1,tank:1,station:6,dock:4,mine:2};
+const USE={hall:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,farmdome:2,oxygen:2,kitchen:1,desk:1,tank:1,station:6,dock:4,mine:2};
 const ABOUT={
   station:'Link two stations and trains run between them. Tracks carry power too.',
   dock:'Build submarines here and park them.',
@@ -159,6 +159,9 @@ function float(g,x,y,z,t){
 const pill=document.createElement('div');
 pill.id='pwr';
 pill.hidden=true;
+const line=document.createElement('div'),life=document.createElement('div');
+life.id='lifeS';
+pill.append(line,life);
 $('dive').append(pill);
 function here(){
   const p=D.p,c=D.dry&&cellAt(p.x,p.y-.6,p.z);
@@ -175,7 +178,9 @@ function show(){
   pill.hidden=!g;
   if(!g){told=null;return}
   const s=(g.on?`Power: using ${g.use} of ${g.make}`:g.make?`No power: needs ${g.use}, has ${g.make}`:`No power: needs ${g.use}`)+(g.full==null?'':`, battery ${Math.round(g.full*100)}%`);
-  if(pill.textContent!=s)pill.textContent=s;
+  if(line.textContent!=s)line.textContent=s;
+  const l=SUPPORT.status(g);
+  if(life.textContent!=l)life.textContent=l;
   pill.className=g.on?'':'off';
   if(!g.on&&told!=g&&!bp&&!hold){
     if(!told)say(g.gen.length?'The power is out here. Add a turbine, a solar raft or a battery.':'No power here yet. Build a turbine or a solar raft nearby.');
@@ -197,6 +202,7 @@ function cardText(b){
 }
 const itemText=q=>q.t=='battery'?`${Math.round((q.age||0)/STORE*100)}% full. Fills from spare power and keeps the lights on at night.`:'';
 const roomNear=p=>{let d=1e9,r=null;for(const m of base.m){const v=Math.hypot(m.i*CE-p.x,m.k*CE-p.z);if(v<d){d=v;r=m}}return r};
+const gridAt=p=>{const c=cellAt(p.x,p.y-.6,p.z),m=c?c.m:roomNear(p);return m?m.pg:null};
 const roomOn=p=>{const c=cellAt(p.x,p.y-.6,p.z),m=c?c.m:roomNear(p);return!m||on(m)};
 
 /* ---- the next thing to aim for, shown above the build list ---- */
@@ -205,7 +211,7 @@ function goal(cost){
   if(!base.m.length)return cost('roomS');
   if(!has('turbine')&&!has('solar')&&!base.m.some(m=>m.old))return cost('turbine');
   if(grids.some(g=>g.rooms&&!g.on))return['A base has no power. Add a turbine, solar raft or battery nearby.',50];
-  if(!base.it.some(q=>ITEMS[q.t].grow))return cost('bedgrow');
+  if(!base.it.some(q=>ITEMS[q.t].grow))return cost('farmdome');
   if(!has('dock'))return cost('dock');
   if(!has('station'))return cost('station');
   if(has('station')<2)return['Build a second Monorail station to run a train',50];
@@ -223,5 +229,5 @@ function loadP(s,B){
   set(B,s&&s.b)
 }
 document.body.classList.toggle('solo',SOLO);
-return{step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,goal,dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,goal,dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();

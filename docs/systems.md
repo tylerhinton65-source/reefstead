@@ -24,7 +24,7 @@ Survival only. Things within 36 of each other share power through seafloor cable
 | Solar raft | up to 14 by day, 0 at night |
 | Battery | stores spare power, about one night for a small base |
 
-Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, grow bed, kitchen, desk and fish tank 1 each, station 6, sub dock 4. Change them in `USE` and `makes`.
+Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, oxygen generator 2, farm dome 2 with its beds, grow bed, kitchen, desk and fish tank 1 each, station 6, sub dock 4. Change them in `USE` and `makes`.
 - Too little power never breaks anything: rooms go dark and only fill half a tank of air, trains wait at the platform, the dock can't build subs, plants grow at a third of the speed.
 - Saves from before power (no `pw` in the save) give each old room, station and dock its own supply, `q.old`, so old bases stay lit.
 - `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
@@ -37,6 +37,15 @@ Survival only. A mine snaps onto a lump of iron, sand or copper and digs it fore
 
 ## Swimming and the hand scooter (`js/game/hands.js`)
 A new survival game starts with bare hands: one holds the multitool, the other swims, at 4 with no fast speed. The hand scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and adds a fast speed of 6; every sub is quicker. `hasScooter()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves). The first tank holds 120 seconds (`AIR` in `survival.js`).
+
+## Air, water and food for a base (`js/life.js` models, `js/game/life.js` rules)
+Survival only. One small room, an oxygen generator, a water filter and a farm dome use 8 power together, which is what a turbine makes in the calmest water. The three cost 13 iron, 11 sand and 8 copper.
+- **Oxygen generator** (`oxygen`): rooms on the same power fill the whole tank; without one they fill half. Outside, it fills your tank within 7. A turbine or solar raft on its own fills half.
+- **Water filter** (`filter`): drinking water, and every bed on the same power grows three times faster.
+- **Farm dome** (`farmdome`): a 2 by 2 room with tall windows and a glass roof, so nothing can be built on top. `SUPPORT.furnish` gives it four round beds (`domebed`), planted and 40% grown. They are part of the dome: free, and can't be moved or removed. `yield` on an item multiplies its harvest.
+- None of this can hurt you. A base without them stays dry and safe.
+- `SUPPORT.goal` sets the goals after the first room and turbine: air, water, food. The line under the power readout is `SUPPORT.status`. When all three run, the game says so once (`G.life`).
+- Saves from before this (no `ox` in the save) with a base already built keep full air for free: `G.easy`.
 
 ## Hunger, thirst and tools (`js/game/needs.js`)
 Survival only. Tyler: "it can kill you but i want it to be very forgiving". Every number is in `TUNE` at the top of the file.
