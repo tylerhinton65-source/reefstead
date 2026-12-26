@@ -29,7 +29,7 @@ A calm, first-person 3D city builder under the sea. You swim, build rooms piece 
 2. Stay in your area's files (below). If you need a change in someone else's, keep it to a few lines and say so in the pull request.
 3. Put new things in a new file with one global, like `js/wilds.js`, and hook it in with a line or two. Don't add to `js/game/base.js` when a new file will do.
 4. Before merging: bring in the newest `main`, run the smoke test, then merge. Small merges, often.
-5. A new file goes in `index.html`, in the table below, and raises `FILES` in `js/boot.js`.
+5. A new file goes in `index.html` and in the table below.
 6. If you change how something works, update this file or `docs/systems.md` in the same change.
 
 | Area | Files |
