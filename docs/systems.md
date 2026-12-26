@@ -295,12 +295,22 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - Black dots or dashes along far edges mean a color fell below zero or broke. On a thin edge the card guesses past the end of the shape, so any value passed to a fragment effect can leave its range there. Clamp it before `pow` and at the end of the effect. The last picture step (`co` in `graphics.js`) also gives a broken dot the color of its neighbors. Test with `broken()`, which reads the raw bits: a graphics driver may throw away `isnan`. In dev mode F4 turns picture steps off one at a time, and the last one paints broken dots pink. F3 shows the version and which test is on.
 - `MOOD` in `wilds.js` gives each region its water color, sunbeams and drifting specks. It costs nothing to draw, so change it freely.
 
+## Coral gardens (`js/game/gardens.js`, `GARDENS` in `game/reef.js`)
+- Six places in the home reef where coral grows thick, with calm sand and grass between. Each has three colors that go together and one that stands out. `PLAN` says what grows where.
+- Half of the single corals in `reef.js` were taken out to pay for them (the last number in each `scatter`).
+- `gardenBare` keeps grass out of them. Everything in them is ordinary decor, so a base built over one hides it. Only the big rocks are solid.
+
 ## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome and specks in `game/reef.js`)
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.
 - The beams are drawn in the quarter-size glow pass, 14 short steps a pixel, stopped by the depth picture so hills and buildings cut them. Phones have no depth picture, so theirs reach less far and are fainter. Light close to you is left out, or your hands turn milky. In that loop use `textureLod`: Windows gets slow to prepare plain texture reads in loops.
 - `haze(fog,n)` is the color of far water in a direction: brighter up and toward the sun, deeper below. The dome and every wet material share it, so far hills melt into the water. Red fades with distance first.
 - `sunbeams(c)` tints them by hour and region (`MOOD`), with cool moonbeams at night. `sparks(t)` makes every other speck glow at night, more while you swim.
 - No effects and no drawing passes were added: the 13 flat sunbeam sheets made room for it.
+
+## Far ground and the things on it (`wilds.js`)
+- Far squares of ground have fewer corners, which cuts the tops off peaks. `sink(x,z)` says how much lower the ground you see is, and `settle` puts rocks and plants back on it whenever a square changes, so nothing hangs in the water.
+- Glowing trees are `glowtree`: `lumen` is a plain one, `lumenfine` the detailed one that takes its place within 40 m.
+- In effects, ask for `dFdx` and `fwidth` outside any `if`. Inside one, some graphics cards answer 0: that made the black dashes on far ridges.
 
 ## Fish (`game/fish.js`)
 Each school leaves a trail and every fish follows it a little behind the first. `fi` on each fish tells the graphics card where its tail is in the stroke, how hard it swims and how far it bends. Schools and jellyfish out of view are not drawn.

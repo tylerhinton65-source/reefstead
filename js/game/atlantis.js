@@ -119,7 +119,7 @@ void ruin(inout vec3 c){
         vec3 bh=vec3(0.);
         for(int i=0;i<uTri;i++){float ax=i==1?st:0.,ay=i==2?st:0.;bh[i]=stoneH(vW+wx*ax+wy*ay,vU+ux*ax+uy*ay,px);}
         float bx=(bh.y-bh.x)/st,by=(bh.z-bh.x)/st;
-        vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);
+        vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);
         normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}
       #include <lights_physical_fragment>`)
     .replace('if(broken(outgoingLight))',`

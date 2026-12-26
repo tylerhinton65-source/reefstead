@@ -121,6 +121,77 @@ const col=c=>new T.Color(c),tmp=col('#fff');
 /* ---------- plants and rocks ---------- */
 const leafG=(L,w,n,cu)=>{const g=new T.PlaneGeometry(1,1,1,n),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)*2,t=p.getY(i)+.5;p.setXYZ(i,u*w*Math.pow(S(Math.min(1,t+.08)*PI*.92),.7),t*L*C(cu*t*.6),t*t*L*cu*.7+S(t*11+u)*w*.35)}g.computeVertexNormals();return g};
 const lump=(d,sd,sx,sy,sz)=>{const g=new T.IcosahedronGeometry(1,d),p=g.attributes.position,m={},key=i=>p.getX(i).toFixed(3)+p.getY(i).toFixed(3)+p.getZ(i).toFixed(3);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=.66+n1(x*1.6+sd,z*1.6+y*2)*.55+n1(x*4+sd,z*4+y*4)*.2;p.setXYZ(i,x*f*sx,y*f*sy,z*f*sz)}g.computeVertexNormals();const n=g.attributes.normal;for(let i=0;i<p.count;i++){const a=m[key(i)]||(m[key(i)]=[0,0,0]);a[0]+=n.getX(i);a[1]+=n.getY(i);a[2]+=n.getZ(i)}for(let i=0;i<p.count;i++){const a=m[key(i)],l=Math.hypot(...a)||1;n.setXYZ(i,a[0]/l,a[1]/l,a[2]/l)}return g};
+/* The glowing trees of the deep: a twisted trunk on roots, forked branches and hanging lanterns.
+   fine: 0 a plain one for further off, 1 the one near you, with tendrils, fronds and beads of light */
+function limb(k,pts,r0,r1,seg,sides,c,glow=0,kind){
+  // a round limb that gets thinner, a little knobbly
+  const cv=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),g=new T.TubeGeometry(cv,seg,1,sides),p=g.attributes.position,n=g.attributes.normal;
+  for(let i=0;i<p.count;i++){
+    const t=Math.floor(i/(sides+1))/seg,r=mix(r0,r1,Math.pow(t,.7))*(1+.16*S(t*19+i%(sides+1)%sides*2.1));
+    p.setXYZ(i,p.getX(i)+n.getX(i)*(r-1),p.getY(i)+n.getY(i)*(r-1),p.getZ(i)+n.getZ(i)*(r-1))
+  }
+  return k.add(g,c,glow,null,kind)
+}
+function glowtree(k,fine){
+  const hue=new T.Color,bark=(x,y,z)=>hue.set('#1d2f40').lerp(tmp.set('#6d8fa0'),ss(-.2,5.4,y)*.75+.25*n1(x*7+y*3,z*7+y*2));
+  const trunk=y=>[S(y*1.25)*.2+.05*y*S(1),y,C(y*1.05)*.2-.2];
+  const r=fine?8:5,tips=[],forks=[];
+  {
+    limb(k,[-.5,.4,1.3,2.3,3.4,4.5,5.3].map(trunk),.27,.05,fine?20:9,r,bark,0,10);
+    for(let i=0;i<6;i++){
+      const a=i*TAU/6+hs(i,31)*.7,l=.65+hs(i,32)*.6,b=trunk(.5),o=[b[0]*.6,0,b[2]*.6];
+      limb(k,[[o[0],.75,o[2]],[o[0]+S(a)*.24,.3,o[2]+C(a)*.24],[o[0]+S(a+.2)*l*.7,.04,o[2]+C(a+.2)*l*.7],[o[0]+S(a+.5)*l*1.15,-.3,o[2]+C(a+.5)*l*1.15]],.13,.04,fine?6:4,fine?5:3,bark,0,10)
+    }
+  }
+  const arms=10;
+  for(let i=0;i<arms;i++){
+    const a=i*2.4,y=1.35+i*.38,l=1.55-.085*i,s=trunk(y),up=.75+.35*hs(i,33);
+    const at=(t,h)=>[s[0]+S(a+t*.5)*l*t,y+h,s[2]+C(a+t*.5)*l*t],m=at(.55,up*.5),e=at(1,up);
+    limb(k,[s,at(.28,.12),m,at(.82,up*.92),e],.085-.004*i,.022,fine?7:4,fine?5:3,bark,0,10);
+    forks.push([m,a]);
+    tips.push([e,1,i]);
+    for(const d of[-1,1]){
+      const q=a+d*.95,w=.42+.25*hs(i,34+d),f=[m[0]+S(q)*w,m[1]+.3+.2*hs(i,37+d),m[2]+C(q)*w];
+      limb(k,[m,[(m[0]+f[0])/2,m[1]+.24,(m[2]+f[2])/2],f],.036,.014,fine?3:2,fine?4:3,bark);
+      tips.push([f,.68,i+d*20])
+    }
+  }
+  tips.push([trunk(5.3),1.15,50]);
+  const cap=new T.Color('#24404f'),pale=new T.Color('#ffffff'),deep=new T.Color('#2f3a58');
+  for(const[e,z,id]of tips){
+    const s=z*(.128+.05*hs(id+60,41)),n=fine?14:7,drop=s*1.5;
+    {
+      // a lantern: a dark cap, a ribbed skin and a bright belly
+      const g=new T.LatheGeometry([[0,-1.5],[.5,-1.36],[.93,-.85],[1,-.3],[.72,.25],[.42,.5],[.2,.95]].map(p=>new T.Vector2(p[0]*s,p[1]*s)),n);
+      k.add(g,(x,y,w)=>{const t=y/s,rib=.5+.5*C(Math.atan2(x,w)*7)*fine;return hue.copy(pale).lerp(deep,ss(-1.35,.15,t)*(fine?.7:.4)+rib*.3).lerp(cap,ss(.2,.5,t))},1.15,k.m(e[0],e[1]-s*.9,e[2],0,id),24)
+    }
+    if(fine){
+      for(let q=0;q<3;q++){
+        const a=q*2.1+id,L=.24+.34*hs(id+60,42+q),y=e[1]-s*.9-drop,b=[e[0]+S(a)*s*.35,y+.05,e[2]+C(a)*s*.35],c=[b[0]+S(a)*.05,y-L*.5,b[2]+C(a)*.05],d=[b[0]+S(a+1.5)*.08,y-L,b[2]+C(a+1.5)*.08];
+        k.st(b,c,.007,'#cfe0ff',3,.35);
+        k.st(c,d,.005,'#cfe0ff',3,.5);
+        k.sp(.021,...d,'#ffffff',.85,1,1.4,1,5)
+      }
+      // little petals round the cap
+      for(let q=0;q<5;q++){const a=q*TAU/5+id;k.add(leafG(s*1.15,s*.3,2,-1.2),'#8fb4c4',.1,k.m(e[0]+S(a)*s*.3,e[1]-s*.45,e[2]+C(a)*s*.3,1.75,a,0),24)}
+    }
+  }
+  if(!fine)return;
+  // feathery fronds at the forks
+  for(const[m,a]of forks)for(let q=0;q<4;q++){
+    const L=.3+.22*hs(q,a*3);
+    k.add(leafG(L,.05,4,.9),(x,y)=>hue.set('#28505c').lerp(pale,ss(.3,1,y/L)*.8),.3,k.m(m[0],m[1],m[2],-.5-.25*q,a+q*1.57,0),19)
+  }
+  // beads of light winding up the trunk, and small shelves that glow at the rim
+  for(let i=0;i<34;i++){
+    const y=.35+i*.13,p=trunk(y),a=i*.62,w=mix(.27,.05,Math.pow((y+.5)/5.8,.7))*1.02;
+    k.sp(.017+.014*hs(i,45),p[0]+S(a)*w,y,p[2]+C(a)*w,'#ffffff',.8,1,1,1,5)
+  }
+  for(let i=0;i<7;i++){
+    const y=.5+i*.36,p=trunk(y),a=i*2.2+1,R=.17-.012*i,g=new T.LatheGeometry([[.02,-.05],[R*.7,-.01],[R,.035],[R*.93,.05],[.02,.02]].map(q=>new T.Vector2(...q)),14),w=.17-.012*i;
+    k.add(g,(x,Y,z)=>hue.set('#2c4a58').lerp(pale,ss(.7,1,Math.hypot(x,z)/R)*.9),.3,k.m(p[0]+S(a)*w,y,p[2]+C(a)*w,.12,a,0),10)
+  }
+}
 const B={
  gkelp:{sway:.0011,mk(k){for(let q=0;q<3;q++){const a=q*2.1,X=S(a)*.5,Z=C(a)*.5,h=17+q*3;const pt=y=>[X*(1+y*.03)+S(y*.35+q)*.5,y,Z*(1+y*.03)+C(y*.29+q*2)*.5];for(let i=0;i<5;i++)k.st(pt(i*h/5-.4),pt((i+1)*h/5),.058,'#8d8a45',5);const n=X_small?15:24;for(let i=0;i<n;i++){const y=1.4+(h-1.6)*i/n,b=i*2.4+q,p=pt(y);k.sp(.11,p[0]+S(b)*.14,y,p[2]+C(b)*.14,'#cdbb57',.08,1,1.5,1,5);k.add(leafG(2.5-1*(i/n),.27,4,.7),'#ffffff',.05,k.m(p[0]+S(b)*.18,y+.05,p[2]+C(b)*.18,.8,b),X.kelpKind||19)}}}},
  rock:{solid:.92,mk(k){k.add(CLIFFS.hew(X_small?2:4,3,[1.15,.85,1.02],16),'#ffffff',0,null,CLIFFS.ROCK)}},
@@ -128,8 +199,8 @@ const B={
  ...CLIFFS.B,
  basalt:{solid:1,mk(k){for(let i=0;i<19;i++){const a=i*2.4,r=Math.sqrt(i/19)*1.15,h=(2.9-r*1.7)*(.6+hs(i,2)*.7),g=new T.CylinderGeometry(.27,.29,h+1.5,6,1);k.add(g,(x,y,z)=>tmp.set('#ffffff').multiplyScalar(.7+hs(i,5)*.5),0,k.m(S(a)*r,(h-1.5)/2,C(a)*r,(hs(i,3)-.5)*.06,hs(i,4)*.4),8);if(i%5==2)k.cy(.2,.2,.05,S(a)*r,h/1+.02-.02,C(a)*r,'#ff7a35',.8,6)}}},
  table:{mk(k){for(const[x,y,z,r]of[[0,1.5,0,1.7],[1,2.3,.4,1.15],[-.8,.95,.6,1]]){k.cy(.14,.34,y+.3,x*.6,y/2,z*.6,'#ffffff',0,9);const g=new T.LatheGeometry([[0,-.12],[r*.5,-.06],[r*.85,.04],[r,.12],[r*.95,.19],[r*.6,.13],[0,.06]].map(p=>new T.Vector2(...p)),X_small?16:28),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),q=Math.hypot(p.getX(i),p.getZ(i))/r,f=1+q*(.1*S(a*5+x)+.05*S(a*11));p.setXYZ(i,p.getX(i)*f,p.getY(i)+q*q*.08*S(a*7+z*4),p.getZ(i)*f)}g.computeVertexNormals();k.add(g,'#ffffff',.04,k.m(x,y,z),10)}}},
- lumen:{sway:.004,mk(k){ // a glowing tree of the deep
-   k.pipe([[0,-.3,0],[.2,1.5,.1],[-.1,3.2,.2],[.15,4.8,0]],.1,'#2c4658');for(let i=0;i<13;i++){const a=i*2.4,y=1.5+i*.27,l=1.5-.07*i,e=[S(a)*l,y+.55+l*.25,C(a)*l],m=[S(a)*l*.55,y+.12,C(a)*l*.55];k.st([.05,y,.1],m,.035,'#2c4658',5);k.st(m,e,.024,'#2c4658',5);k.sp(.13,...e,'#ffffff',.78,1,1.25,1,9);k.sp(.07,m[0],m[1]-.12,m[2],'#ffffff',.8,1,1,1,6)}k.sp(.18,.15,5,0,'#ffffff',.8,1,1.3,1,12)}},
+ lumen:{sway:.004,mk(k){glowtree(k,0)}},
+ lumenfine:{sway:.004,mk(k){glowtree(k,1)}},
  whip:{sway:.02,mk(k){for(let i=0;i<9;i++){const a=i*2.4,h=1.6+hs(i,1)*1.9,q=.18+hs(i,2)*.3,p=t=>[S(a)*q*(1+t*1.6)+S(t*4+i)*.12,t*h,C(a)*q*(1+t*1.6)+C(t*3+i)*.12];for(let j=0;j<4;j++)k.st(p(j/4),p((j+1)/4),.024,'#ffffff',5,.08);k.sp(.035,...p(1),'#fff3df',.6,1,1.4,1,5)}}},
  pen:{sway:.03,mk(k){k.pipe([[0,-.1,0],[.05,.8,.05],[0,1.9,.3]],.045,'#e8c79a');for(let i=0;i<11;i++)for(const s of[-1,1]){const t=i/11,L=.62*S((t*.9+.1)*PI);k.add(leafG(L,.07,3,.5),(x,y)=>tmp.setScalar(.5+.6*cl(y/L,0,1)),.12,k.m(0,.5+t*1.35,.03+t*t*.25,.25,s*1.25,-s*.9),12)}}},
  breath:{mk(k){ // air plant: fat tubes that puff out bubbles
@@ -212,7 +283,7 @@ function*ground(ci,cj,n){
     else I.push(a,c,b,b,c,d)}
   // skirts hide the seam between fine and coarse squares
   const e=[];for(let i=0;i<=n;i++)e.push([id(i,0),0],[id(i,n),1],[id(0,i),2],[id(n,i),3]);const sk={};for(const[a,s]of e){const b=P.length/3;P.push(P[a*3],P[a*3+1]-(steep?5:1.6),P[a*3+2]);N.push(N[a*3],N[a*3+1],N[a*3+2]);K.push(K[a*3],K[a*3+1],K[a*3+2]);M.push(0,27,0);U.push(U[a*2],U[a*2+1]);(sk[s]||(sk[s]=[])).push([a,b])}for(const s in sk)for(let i=0;i<n;i++){const[a,b]=sk[s][i],[c,d]=sk[s][i+1];+s==0||+s==3?I.push(a,c,b,c,d,b):I.push(a,b,c,c,b,d)}
-  const g=new T.BufferGeometry,f=(k,a,z)=>g.setAttribute(k,new T.Float32BufferAttribute(a,z));f('position',P,3);f('normal',N,3);f('color',K,3);f('mk',M,3);f('uv',U,2);g.setIndex(I);const o=new T.Mesh(g,X.mRock);o.receiveShadow=true;g.computeBoundingSphere();o.userData.steep=steep/(n*n);return o}
+  const g=new T.BufferGeometry,f=(k,a,z)=>g.setAttribute(k,new T.Float32BufferAttribute(a,z));f('position',P,3);f('normal',N,3);f('color',K,3);f('mk',M,3);f('uv',U,2);g.setIndex(I);const o=new T.Mesh(g,X.mRock);o.receiveShadow=true;g.computeBoundingSphere();o.userData.n=n;o.userData.steep=steep/(n*n);return o}
 // the square being made now. Work on it for at most ms milliseconds; true when it is finished
 let job=null;
 function dig(ms){
@@ -231,10 +302,55 @@ function dig(ms){
 }
 const geoOf=id=>{if(!GEO[id]){const k=new X.Kit;(B[id]||PLACES.species[id]).mk(k,X_small);GEO[id]=CLIFFS.B[id]||id=='rock'||id=='slab'?X.weld(k.geo()):k.geo();GEO[id].computeBoundingSphere()}return GEO[id]},matOf=id=>{const w=(B[id]||PLACES.species[id]).sway||0;return MAT[w]||(MAT[w]=X.wet(X.std({side:T.DoubleSide,envMapIntensity:.35}),w?{sway:w,wild:1}:{wild:1}))};
 const O=new T.Object3D;
-function place(L){const m=L.im;L.a.forEach((o,i)=>{const off=X.taken(o.x,o.z,o.b);O.position.set(o.x,o.y,o.z);O.rotation.set(o.rx||0,o.r,o.rz||0);O.scale.setScalar(off?0:o.s);o.off=off;O.updateMatrix();m.setMatrixAt(i,O.matrix)});m.instanceMatrix.needsUpdate=true}
+// Far squares of ground are drawn with fewer corners, which cuts the tops off peaks. sink() says how far below the real
+// ground the one you see is at a spot, so rocks and plants can settle on it instead of hanging in the water
+function sink(x,z){
+  const c=chunks.get(Math.floor(x/CH)+','+Math.floor(z/CH)),g=c&&c.now;
+  if(!g)return 0;
+  const p=g.geometry.attributes.position.array,n=g.userData.n,u=(x/CH-Math.floor(x/CH))*n,v=(z/CH-Math.floor(z/CH))*n,i=Math.floor(u),j=Math.floor(v),f=u-i,h=v-j;
+  const q=j*(n+1)+i,y=(p[q*3+1]*(1-f)+p[q*3+4]*f)*(1-h)+(p[(q+n+1)*3+1]*(1-f)+p[(q+n+2)*3+1]*f)*h;
+  return Math.max(0,hAt(x,z)-y-.12)
+}
+// ground square i,j now shows another version of itself: settle the four plant squares on it again
+function settle(i,j){
+  for(let a=0;a<2;a++)for(let b=0;b<2;b++){
+    const c=cells.get((i*2+a)+','+(j*2+b));
+    if(!c||!c.on)continue;
+    for(const l of['big','small'])for(const L of c[l]){
+      place(L);
+      L.im.computeBoundingSphere()
+    }
+  }
+}
+function place(L){
+  const m=L.im;
+  L.a.forEach((o,i)=>{
+    const off=X.taken(o.x,o.z,o.b);
+    o.low=sink(o.x,o.z);
+    O.position.set(o.x,o.y-o.low,o.z);
+    O.rotation.set(o.rx||0,o.r,o.rz||0);
+    O.scale.setScalar(off?0:o.s);
+    o.off=off;
+    O.updateMatrix();
+    m.setMatrixAt(i,O.matrix)
+  });
+  m.instanceMatrix.needsUpdate=true
+}
+// the detailed glowing trees, drawn near you in place of the plain ones
+function closeup(c,tree,a){
+  const m=new T.InstancedMesh(geoOf('lumenfine'),matOf('lumenfine'),a.length),L={im:m,a,kd:'lumenfine',far:40};
+  m.instanceColor=tree.instanceColor;
+  m.userData.kd='lumenfine';
+  place(L);
+  m.computeBoundingSphere();
+  m.castShadow=m.receiveShadow=true;
+  c.big.at(-1).near=L.far;
+  c.big.push(L);
+  X.scene.add(m)
+}
 function cell(i,j){const c={i,j,x:(i+.5)*CELL,z:(j+.5)*CELL,big:[],small:[],rocks:[],ore:[],on:false};const w=weigh(c.x,c.z,new Float64Array(6)),mn=X_small?.55:1;let sd=0;const rn=()=>hs(i*131+7,j*197+3,900+sd++);
   const put=(list,near)=>{const G={};for(let r=0;r<6;r++){if(w[r]<.08)continue;for(const[kd,n0,a,b,cs]of POOL[R[r].id][list]){const n=n0*w[r]*mn,cnt=Math.floor(n)+(rn()<n%1?1:0);for(let q=0;q<cnt;q++){const x=(i+rn())*CELL,z=(j+rn())*CELL,s=a+(b-a)*rn()*rn(),cc=cs[rn()*cs.length|0],ro=rn()*TAU,d=Math.hypot(x,z);if(d<118||d>EDGE+6)continue;const f=flat(x,z);if(f&&f[0]>.25&&(list=='big'||rn()<.8))continue;const y=hAt(x,z),sl=Math.hypot(hAt(x+.8,z)-y,hAt(x,z+.8)-y)/.8;if(sl>(kd=='rock'||kd=='basalt'?1.6:.95))continue;const sol=(B[kd]||{}).solid;const o={x,y:y-(sol?s*.18:.05),z,s,r:ro,c:cc,b:s*(sol||kd=='table'?1.2:.4),rx:(rn()-.5)*.16,rz:(rn()-.5)*.16};(G[kd]||(G[kd]=[])).push(o);if(sol&&s*sol>.9)c.rocks.push({o,q:s*sol*(kd=='slab'?1.05:1),h:kd=='slab'?.5:kd=='basalt'?1.7:.85})}}}
-    for(const kd in G){const g=geoOf(kd),a=G[kd],m=new T.InstancedMesh(g,matOf(kd),a.length);a.forEach((o,n)=>m.setColorAt(n,tmp.set(o.c).offsetHSL((rn()-.5)*.04,0,(rn()-.5)*.1)));const L={im:m,a,kd};m.userData.kd=kd;place(L);m.computeBoundingSphere();m.receiveShadow=true;m.castShadow=list=='big'&&!X_small;c[list].push(L);X.scene.add(m)}};
+    for(const kd in G){const g=geoOf(kd),a=G[kd],m=new T.InstancedMesh(g,matOf(kd),a.length);a.forEach((o,n)=>m.setColorAt(n,tmp.set(o.c).offsetHSL((rn()-.5)*.04,0,(rn()-.5)*.1)));const L={im:m,a,kd};m.userData.kd=kd;place(L);m.computeBoundingSphere();m.receiveShadow=true;m.castShadow=list=='big'&&!X_small;c[list].push(L);X.scene.add(m);if(kd=='lumen'&&!X_small)closeup(c,m,a)}};
   c.make=()=>{sd=0;c.rocks=[];put('big');sd=20000;cliff(c,rn);c.on=true};c.grow=()=>{sd=5000;put('small');c.fine=true};
   // ore
   const d=Math.hypot(c.x,c.z);if(d>122&&d<EDGE-14){sd=9000;const k=top(w),n=1+(rn()<.62)+(rn()<.3);for(let q=0;q<n;q++){const x=(i+.1+.8*rn())*CELL,z=(j+.1+.8*rn())*CELL,y=hAt(x,z);if(Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118)continue;const P=ORES[R[k].id],o={k:P[rn()*P.length|0],x,z,y,s:.85+rn()*.75,r:rn()*TAU,hp:3,back:0,on:false,wild:1};c.ore.push(o);X.ores.L.push(o)}}
@@ -367,12 +483,14 @@ api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;
     if(c.lo&&hi&&!c.hi&&!job)job={c,k:'hi',it:ground(i,j,X_small?32:c.lo.userData.steep>.12?80:50)};
     if(job&&job.c==c&&!made){if(o.fast)while(job)dig(1e9);else{dig(2.5);made=1}}
     if(!c.lo)continue;
-    if(c.hi){c.hi.visible=hi;c.lo.visible=!hi}else c.lo.visible=true}
+    if(c.hi){c.hi.visible=hi;c.lo.visible=!hi}else c.lo.visible=true;
+    const now=c.hi&&hi?c.hi:c.lo;
+    if(now!=c.now){c.now=now;settle(i,j)}}
   for(const[id,c]of chunks)if(!keep.has(id)){for(const q of[c.lo,c.hi])if(q){X.scene.remove(q);q.geometry.dispose()}c.gone=true;chunks.delete(id)}
   if(job&&job.c.gone)job=null; // left behind before it was finished
   // plants
   const BIG=X_small?92:165,SM=o.on?(X_small?34:62):0,a=Math.floor(x/CELL),b=Math.floor(z/CELL),q=Math.ceil(BIG/CELL);near.length=0;let mk=0;const lim=o.fast?999:1;
-  for(let i=a-q;i<=a+q;i++)for(let j=b-q;j<=b+q;j++){const X0=(i+.5)*CELL,Z0=(j+.5)*CELL,d=Math.hypot(X0-x,Z0-z),r=Math.hypot(X0,Z0);if(d>BIG||r<40||r>EDGE+30)continue;const id=i+','+j;let c=cells.get(id);if(!c){if(mk>=lim)continue;c=cell(i,j);cells.set(id,c);oreDirty=true}if(!c.on){if(mk>=lim)continue;c.make();mk++}if(d<SM&&!c.fine&&mk<lim){c.grow();mk++}if(d<44)near.push(c);const sv=d<SM+10,far=d>(X_small?60:95),lv=X.level();for(const L of c.big){if(L.far<1e9)L.im.visible=d<L.far*(lv>2?.6:1);if(CLIFFS.B[L.kd])L.im.count=lv>2?Math.ceil(L.a.length*(far?.4:.7)):L.a.length}for(const L of c.small)L.im.visible=sv}
+  for(let i=a-q;i<=a+q;i++)for(let j=b-q;j<=b+q;j++){const X0=(i+.5)*CELL,Z0=(j+.5)*CELL,d=Math.hypot(X0-x,Z0-z),r=Math.hypot(X0,Z0);if(d>BIG||r<40||r>EDGE+30)continue;const id=i+','+j;let c=cells.get(id);if(!c){if(mk>=lim)continue;c=cell(i,j);cells.set(id,c);oreDirty=true}if(!c.on){if(mk>=lim)continue;c.make();mk++}if(d<SM&&!c.fine&&mk<lim){c.grow();mk++}if(d<44)near.push(c);const sv=d<SM+10,far=d>(X_small?60:95),lv=X.level();for(const L of c.big){if(L.far<1e9)L.im.visible=d<L.far*(lv>2?.6:1);if(L.near)L.im.visible=d>=L.near*(lv>2?.6:1);if(CLIFFS.B[L.kd])L.im.count=lv>2?Math.ceil(L.a.length*(far?.4:.7)):L.a.length}for(const L of c.small)L.im.visible=sv}
   for(const c of cells.values()){const d=Math.hypot(c.x-x,c.z-z);if(c.on&&d>BIG+34){drop(c,'big');drop(c,'small');c.on=c.fine=false}else if(c.fine&&d>SM+60){drop(c,'small');c.fine=false}}
   const mv=Math.hypot(x-(api.ox??1e9),z-(api.oz??1e9))>18;if(oreDirty||mv){api.ox=x;api.oz=z;drawOre(x,z);drawAir(x,z);if(cells.size>220)forget(x,z)}
   lawn(p);
@@ -386,7 +504,7 @@ api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;
   let ev=null;if(o.on){const i=Math.floor(x/CELL),j=Math.floor(z/CELL),s0=seen.size;for(let a=-2;a<3;a++)for(let b=-2;b<3;b++)if(a*a+b*b<6)seen.add((i+a)+','+(j+b));if(seen.size!=s0)api.dirty=true;const g=r<128?-1:top(W);said-=dt;if(g!=cur&&(g<0||W[g]>.62)&&said<0&&ATLANTIS.near(x,z)<.2){const was=cur;cur=g;if(g>=0){said=7;ev={region:R[g]};api.region=R[g].id}else api.region=was==null?null:'home'}}
   if(api.open)drawMap(p,o.yaw||0);else bake(1);return ev};
 const e3=new T.Vector3;
-api.push=(p,ex=.5)=>{for(const c of near)for(const{o,q,h}of c.rocks){if(o.off)continue;const dx=p.x-o.x,dy=(p.y-o.y)/h,dz=p.z-o.z,d=Math.hypot(dx,dy,dz),g=q+ex;if(d<g){const f=(g-d)/(d||1);p.x+=dx*f;p.z+=dz*f;p.y+=Math.max(0,dy*f*.7)}}};
+api.push=(p,ex=.5)=>{for(const c of near)for(const{o,q,h}of c.rocks){if(o.off)continue;const dx=p.x-o.x,dy=(p.y-o.y+(o.low||0))/h,dz=p.z-o.z,d=Math.hypot(dx,dy,dz),g=q+ex;if(d<g){const f=(g-d)/(d||1);p.x+=dx*f;p.z+=dz*f;p.y+=Math.max(0,dy*f*.7)}}};
 /* ---------- the map ---------- */
 const MR=EDGE+30,NEAR=330,MC=Math.ceil(MR/CELL);
 let mc=null,mpx=0,el=null,cx=null,VR=NEAR,want=NEAR,fogC=null,fogK='',names=[],namesK='';
