@@ -157,8 +157,7 @@ function tidyDecor(){
     d.im.instanceMatrix.needsUpdate=true
   }
 }
-// Hot vents
-{const k=new Kit,lam=[];VENTS.forEach(v=>{const y=H(v.x,v.z);for(let i=0;i<5;i++){const a=i*1.4,r=i?1.9:0,h=i?1.6+hash(i,v.x)*1.6:3.4;k.la([[1.5,0],[1.1,h*.3],[.75,h*.7],[.6,h],[.4,h]],v.x+Math.sin(a)*r,y-.3,v.z+Math.cos(a)*r,'#6b5f66',0,12,8);k.cy(.42,.42,.1,v.x+Math.sin(a)*r,y+h-.28,v.z+Math.cos(a)*r,'#ff7a2c',1,9)}lam.push([v.x,y+3.5,v.z,'#ff7a2c',16])});scene.add(new T.Mesh(k.geo(),mRock),new T.Points(haloGeo(lam),mHalo))}
+// Hot vents are in vents.js
 
 /* ---------- Water: sky dome, sunbeams, specks, bubbles ---------- */
 const dome=new T.Mesh(new T.SphereGeometry(380,32,24),new T.ShaderMaterial({
@@ -206,7 +205,21 @@ function sparks(t){
   }
   C.needsUpdate=true
 }
-const NB=260,bub={p:new Float32Array(NB*3).fill(-999),v:new Float32Array(NB),i:0};{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(bub.p,3));bub.m=new T.Points(g,new T.PointsMaterial({map:dot,size:.75,transparent:true,opacity:.75,depthWrite:false,color:0xeaffff}));bub.m.frustumCulled=false;scene.add(bub.m)}
+// a bubble: a clear middle, a bright rim, and the sky caught in its upper left
+const round=(()=>{
+  const c=document.createElement('canvas'),x=c.getContext('2d'),ring=(X,Y,r,L)=>{
+    const g=x.createRadialGradient(X,Y,0,X,Y,r);
+    for(const[a,v]of L)g.addColorStop(a,`rgba(255,255,255,${v})`);
+    x.fillStyle=g;
+    x.fillRect(0,0,64,64)
+  };
+  c.width=c.height=64;
+  ring(32,32,31,[[0,.1],[.62,.16],[.84,.55],[.93,.85],[1,0]]);
+  ring(22,21,9,[[0,1],[.4,.8],[1,0]]);
+  ring(42,45,8,[[0,.45],[1,0]]);
+  return new T.CanvasTexture(c)
+})();
+const NB=260,bub={p:new Float32Array(NB*3).fill(-999),v:new Float32Array(NB),i:0};{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(bub.p,3));bub.m=new T.Points(g,new T.PointsMaterial({map:round,size:.24,transparent:true,opacity:.75,depthWrite:false,color:0xeaffff}));bub.m.frustumCulled=false;scene.add(bub.m)}
 function bubble(x,y,z,n=1,s=.6){while(n--){const i=bub.i=(bub.i+1)%NB;bub.p.set([x+(R()-.5)*s*2,y+R()*s,z+(R()-.5)*s*2],i*3);bub.v[i]=2.5+R()*3}}
 
 /* ---------- Sea life ---------- */
