@@ -1,4 +1,4 @@
-/* ---------- The dive pack: a real tank that empties, with a mark for the swim home ---------- */
+/* ---------- The bar along the top (css/topbar.css): your air, with a mark for the swim home, and the supplies ---------- */
 const sizeC=(c,x)=>{
   const r=Math.min(devicePixelRatio||1,2),w=c.clientWidth*r|0,h=c.clientHeight*r|0;
   if(c.width!=w||c.height!=h){c.width=w;c.height=h}
@@ -6,7 +6,13 @@ const sizeC=(c,x)=>{
   x.clearRect(0,0,w,h);
   return[c.clientWidth,c.clientHeight]
 };
-const tx=$('tankC').getContext('2d'),wx=$('wayC').getContext('2d'),fiz=Array.from({length:9},(_,i)=>({x:hash(i,1),y:hash(i,2),s:.5+hash(i,3)}));
+const wx=$('wayC').getContext('2d');
+const TANK={s:$('pack').querySelector('.air'),u:$('pack').querySelector('.air u'),home:$('pack').querySelector('.air em')};
+// what hangs under the bar follows its height
+new ResizeObserver(()=>{
+  const b=$('pack').getBoundingClientRect().bottom;
+  document.documentElement.style.setProperty('--bar',Math.round(b)+'px')
+}).observe($('pack'),{box:'border-box'});
 let hudT=0,airS=1,packKey='';
 function homeOf(p){
   let d=1e9,b=null;
@@ -26,87 +32,18 @@ function hudDraw(dt,t){
     const mx=airMax()+(G.snack||0),[d]=homeOf(p),nd=inn?0:(d/(swimPace()[0]*LOOT.n.swim*NEEDS.slow())*1.15+(d>1?2:0))*LOOT.n.use,a=Math.max(0,G.air),lo=!inn&&!G.dev&&(a<nd+6||a<=LOWAIR),bad=!inn&&!G.dev&&(a<nd||a<10);
     airS=mix(airS,a/mx,.25);
     $('pAir').textContent=clock(a);
-    $('pack').className=bad?'bad':lo?'low':'';
+    TANK.s.className='air'+(bad?' bad':lo?' warn':'');
     const nt=inn?(SURFACE.air&&!D.sub?'Fresh air':ABOARD.airing()?'Breathing spare air':'Breathing cabin air'):d<1?'Refilling':bad?'Head for air now':lo?a<nd+6?'Time to turn back':'Air is getting low':`Air is ${nd<60?Math.ceil(nd)+' s':clock(nd)} away`;
     if($('pNote').textContent!=nt)$('pNote').textContent=nt;
-    const[w,h]=sizeC($('tankC'),tx),x=tx,m=w*.13,T0=h*.13,B0=h-3,rr=(w-m*2)/2,
-      body=()=>{
-        x.beginPath();
-        x.moveTo(m,T0+rr);
-        x.arc(m+rr,T0+rr,rr,PI,0);
-        x.lineTo(w-m,B0-9);
-        x.quadraticCurveTo(w-m,B0,w-m-9,B0);
-        x.lineTo(m+9,B0);
-        x.quadraticCurveTo(m,B0,m,B0-9);
-        x.closePath()
-      },
-      Y=v=>mix(B0-4,T0+5,v);
-    x.fillStyle='#8fb3b6';
-    x.fillRect(w/2-4,3,8,T0-1);
-    x.fillStyle='#ff7a4d';
-    x.beginPath();
-    x.arc(w/2,5,5,0,7);
-    x.fill();
-    x.strokeStyle='#8fb3b6';
-    x.lineWidth=2.5;
-    x.beginPath();
-    x.moveTo(w/2+3,T0*.55);
-    x.quadraticCurveTo(w-2,T0*.5,w-3,T0+rr*1.3);
-    x.stroke();
-    body();
-    x.fillStyle='#02151d';
-    x.fill();
-    x.save();
-    body();
-    x.clip();
-    const c=bad?['#ff8a5c','#c73a1e']:lo?['#ffd27a','#d98516']:['#7ff7e6','#128f97'],yy=Y(airS),g=x.createLinearGradient(0,yy,0,B0);
-    g.addColorStop(0,c[0]);
-    g.addColorStop(1,c[1]);
-    x.fillStyle=g;
-    x.beginPath();
-    x.moveTo(0,h);
-    for(let i=0;i<=w;i+=3)x.lineTo(i,yy+Math.sin(i*.16+t*2.4)*1.7+Math.sin(i*.09-t*1.5)*1.3);
-    x.lineTo(w,h);
-    x.fill();
-    x.fillStyle='#ffffff90';
-    for(const f of fiz){
-      f.y-=dt*0+.006*f.s;
-      if(f.y<0){f.y=1;f.x=R()}
-      const by=mix(yy+4,B0,f.y);
-      if(by>yy+3&&airS>.04){x.beginPath();x.arc(m+4+f.x*(w-m*2-8)+Math.sin(t*3+f.s*9)*1.5,by,.9+f.s*1.1,0,7);x.fill()}
-    }
-    x.fillStyle='#ffffff2c';
-    x.fillRect(m+rr*.32,T0+rr*.7,rr*.26,B0-T0-rr*1.1);
-    x.restore();
-    x.strokeStyle='#b9dcdb';
-    x.lineWidth=2;
-    body();
-    x.stroke();
-    x.fillStyle='#b9dcdb';
-    for(let i=1;i<4;i++)x.fillRect(m,Y(i/4),i==2?9:6,1.5);
-    if(nd>1&&!inn){
-      const q=Y(Math.min(1,nd/mx));
-      x.strokeStyle='#fff';
-      x.lineWidth=2;
-      x.setLineDash([4,3]);
-      x.beginPath();
-      x.moveTo(m-3,q);
-      x.lineTo(w-m+3,q);
-      x.stroke();
-      x.setLineDash([]);
-      x.fillStyle='#fff';
-      x.beginPath();
-      x.moveTo(m-6,q-6);
-      x.lineTo(m+2,q);
-      x.lineTo(m-6,q+6);
-      x.fill()
-    }
+    TANK.u.style.width=airS*100+'%';
+    TANK.home.hidden=!(nd>1&&!inn);
+    TANK.home.style.left=Math.min(1,nd/mx)*100+'%';
     const k=RK.map(k=>G.res[k]).join()+base.food+G.dev;
     if(k!=packKey){
       packKey=k;
       const L=[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],RCOL[k]]),...(base.food?[['Food',base.food,'#8fd14f']]:[])];
       $('pRes').replaceChildren(...L.map(([n,v,c])=>{
-        const l=document.createElement('li'),i=document.createElement('i'),u=document.createElement('u');
+        const l=document.createElement('li'),i=document.createElement('i'),u=document.createElement('strong');
         i.style.background=c;
         u.textContent=v;
         l.append(i,n,u);
