@@ -74,7 +74,7 @@ void ruin(inout vec3 c){
     c=mix(c,c*vec3(.50,.60,.50),smoothstep(.5,.78,streak)*(1.-abs(vUp))*.75);                 // dark runs down the walls
     float foot=smoothstep(3.5,.0,vW.y+${(-P.y).toFixed(1)});
     // green on whatever faces up, and thick at the foot of the walls
-    gB=smoothstep(.52,.74,mid*.5+big*.5+.2*vUp+.16*foot-.06*gA)*smoothstep(-.45,.35,vUp+foot*.5)*(kd(44.)?.55:1.);
+    gB=smoothstep(.52,.74,mid*.5+big*.5+.2*vUp+.16*foot-.06*gA)*smoothstep(-.45,.35,vUp+foot*.5)*(kd(44.)?.55:kd(42.)?.3:1.);
     c=mix(c,mix(vec3(.055,.13,.07),vec3(.20,.30,.09),fine)*(.8+.5*v3(vW*9.)),gB*.82);
     // crusts of living colour: rose, orange and violet
     float cr=v3(vW*.42+41.),hue=v3(vW*.21+70.),sp=smoothstep(.665,.70,cr*.72+mid*.3+(fine-.5)*.22)*(kd(44.)?.25:kd(47.)?.45:1.);
@@ -104,10 +104,10 @@ void ruin(inout vec3 c){
     .replace('if(broken(outgoingLight))',`
       vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz),vd=normalize(cameraPosition-vW);
       if(kd(46.)){float f=pow(1.-abs(dot(wn,vd)),2.),q=v3(vO*1.7+vec3(0.,-uT*.25,0.));outgoingLight=outgoingLight*.25+vColor.rgb*(.28+.7*q+1.5*f)*uPulse*mix(1.35,.95,uDay);}
-      else if(kd(45.)){float w=.5+.5*sin(vU.x*.55-uT*1.6);outgoingLight=vColor.rgb*(.35+1.5*w*w*w)*smoothstep(.35,.5,v3(vW*.3+4.)+.12)*uPulse;}
+      else if(kd(45.)){float w=.5+.5*sin(vU.x*.55-uT*1.6);float on=smoothstep(.35,.5,v3(vW*.3+4.)+.12);outgoingLight=mix(vec3(dot(outgoingLight,vec3(.13))),vColor.rgb*(.35+1.5*w*w*w)*uPulse,on);}
       else if(kd(48.)){float a=h1(vec2(floor(vMk.z*50.),7.));float g=vU.y;outgoingLight+=mix(vec3(.02,.22,.22),vec3(.5,.26,.07),step(.6,a))*(.25+.9*(1.-g))*step(.3,a)*(.8+.2*sin(uT*.7+a*40.))*uPulse;}
       else for(int i=0;i<${NL};i++){vec3 L=uL[i].xyz-vW;float d=length(L),r=uL[i].w,q=max(0.,1.-d/r);
-        outgoingLight+=diffuseColor.rgb*mix(uLc[i],vec3(1.,.84,.6)*dot(uLc[i],vec3(.4)),gG*.8)*q*q/(1.+d*d*.012)*(.12+.88*max(0.,dot(wn,L/max(d,.01))))*(1.-.5*gA);}
+        outgoingLight+=diffuseColor.rgb*mix(uLc[i],vec3(1.,.84,.6)*dot(uLc[i],vec3(.27)),gG*.8)*q*q/(1.+d*d*.012)*(.12+.88*max(0.,dot(wn,L/max(d,.01))))*(1.-.5*gA);}
       if(!kd(45.)&&!kd(46.)&&!kd(48.))outgoingLight*=mix(1.75,1.12,smoothstep(-40.,5.,vW.y)); // the sun reaches the old stone
       if(broken(outgoingLight))`)
 };

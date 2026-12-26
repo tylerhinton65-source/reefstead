@@ -353,15 +353,15 @@ function handD(x,y,z){
 /* turns a solid shape into a smooth mesh. Only looks closely where the surface can be. Pauses often, so it can be spread out */
 function*skinOf(f,a,b,st){
   const N=[0,1,2].map(i=>Math.ceil((b[i]-a[i])/st)+1),[nx,ny,nz]=N,D=new Float32Array(nx*ny*nz).fill(9),B=6,id=(i,j,k)=>i+nx*(j+ny*k),on=[];
-  for(let k=0;k<nz-1;k+=B){for(let j=0;j<ny-1;j+=B)for(let i=0;i<nx-1;i+=B){
+  for(let k=0;k<nz-1;k+=B){for(let j=0;j<ny-1;j+=B){for(let i=0;i<nx-1;i+=B){
     const v=f(a[0]+(i+B/2)*st,a[1]+(j+B/2)*st,a[2]+(k+B/2)*st);if(Math.abs(v)>B*st*1.35)continue;on.push([i,j,k]);
     for(let z=k;z<=Math.min(k+B,nz-1);z++)for(let y=j;y<=Math.min(j+B,ny-1);y++)for(let x=i;x<=Math.min(i+B,nx-1);x++){const q=id(x,y,z);if(D[q]==9)D[q]=f(a[0]+x*st,a[1]+y*st,a[2]+z*st)}
-  }yield}
+  }yield}}
   const vi=new Int32Array(nx*ny*nz).fill(-1),p=[],n=[],u=[],ix=[],e=st*.5,E=[];for(let c=0;c<8;c++)for(const d of[1,2,4])if(!(c&d))E.push([c,c|d]);
   const Q=new Float32Array(8);let w=0;
   const cells=function*(){for(const[i0,j0,k0]of on)for(let k=k0;k<Math.min(k0+B,nz-1);k++)for(let j=j0;j<Math.min(j0+B,ny-1);j++)for(let i=i0;i<Math.min(i0+B,nx-1);i++)yield[i,j,k]};
   for(const[i,j,k]of cells()){
-    if(++w%3000==0)yield;
+    if(++w%800==0)yield;
     let m=0;for(let c=0;c<8;c++){const v=Q[c]=D[id(i+(c&1),j+(c>>1&1),k+(c>>2&1))];if(v<0)m++}if(!m||m==8)continue;
     let X=0,Y=0,Z=0,s=0;for(const[c,d]of E){if(Q[c]<0==Q[d]<0)continue;const t=Q[c]/(Q[c]-Q[d]);X+=(c&1)+((d&1)-(c&1))*t;Y+=(c>>1&1)+((d>>1&1)-(c>>1&1))*t;Z+=(c>>2&1)+((d>>2&1)-(c>>2&1))*t;s++}
     const x=a[0]+(i+X/s)*st,y=a[1]+(j+Y/s)*st,z=a[2]+(k+Z/s)*st,gx=f(x+e,y,z)-f(x-e,y,z),gy=f(x,y+e,z)-f(x,y-e,z),gz=f(x,y,z+e)-f(x,y,z-e),l=Math.hypot(gx,gy,gz)||1;
@@ -369,7 +369,7 @@ function*skinOf(f,a,b,st){
   }
   const quad=(q,s)=>{if(q.some(v=>v<0))return;s?ix.push(q[0],q[1],q[2],q[0],q[2],q[3]):ix.push(q[0],q[2],q[1],q[0],q[3],q[2])};
   for(const[i,j,k]of cells()){
-    if(++w%6000==0)yield;
+    if(++w%3000==0)yield;
     if(!i||!j||!k)continue;const s=D[id(i,j,k)]<0;
     if(s!=D[id(i+1,j,k)]<0)quad([vi[id(i,j-1,k-1)],vi[id(i,j,k-1)],vi[id(i,j,k)],vi[id(i,j-1,k)]],s);
     if(s!=D[id(i,j+1,k)]<0)quad([vi[id(i-1,j,k-1)],vi[id(i-1,j,k)],vi[id(i,j,k)],vi[id(i,j,k-1)]],s);
@@ -603,7 +603,7 @@ const api={PLAN,ground,near,calm,street,lush,solid,parts,toWorld,toLocal,lamps,p
   heart:[0,PLAN.pod[1]+8.5,0]};
 PLACES.list.atlantis={
   name:'Atlantis',sub:'It was real. It was here all along.',
-  r:PLAN.r,h:66,at:PLAN.at,ry:PLAN.ry,
+  r:PLAN.r,h:90,at:PLAN.at,ry:PLAN.ry,
   own:1,    // it shapes its own ground and is drawn by game/atlantis.js
   secret:1, // the neighbors' chart does not show it
   mk(){},finds:[]

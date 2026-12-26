@@ -353,7 +353,7 @@ api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;
   // air plants
   api.air=false;if(o.on)for(const b of api.breath){const d=Math.hypot(b.x-x,b.z-z);if(d>70)continue;if(Math.random()<dt*7)X.bubble(b.x,b.y+2*b.s,b.z,1,.4);if(d<3.4&&p.y<b.y+7)api.air=true}
   // what have we found
-  let ev=null;if(o.on){const i=Math.floor(x/CELL),j=Math.floor(z/CELL),s0=seen.size;for(let a=-2;a<3;a++)for(let b=-2;b<3;b++)if(a*a+b*b<6)seen.add((i+a)+','+(j+b));if(seen.size!=s0)api.dirty=true;const g=r<128?-1:top(W);said-=dt;if(g!=cur&&(g<0||W[g]>.62)&&said<0){const was=cur;cur=g;if(g>=0){said=7;ev={region:R[g]};api.region=R[g].id}else api.region=was==null?null:'home'}}
+  let ev=null;if(o.on){const i=Math.floor(x/CELL),j=Math.floor(z/CELL),s0=seen.size;for(let a=-2;a<3;a++)for(let b=-2;b<3;b++)if(a*a+b*b<6)seen.add((i+a)+','+(j+b));if(seen.size!=s0)api.dirty=true;const g=r<128?-1:top(W);said-=dt;if(g!=cur&&(g<0||W[g]>.62)&&said<0&&ATLANTIS.near(x,z)<.2){const was=cur;cur=g;if(g>=0){said=7;ev={region:R[g]};api.region=R[g].id}else api.region=was==null?null:'home'}}
   if(api.open)drawMap(p,o.yaw||0);else bake(1);return ev};
 const e3=new T.Vector3;
 api.push=(p,ex=.5)=>{for(const c of near)for(const{o,q,h}of c.rocks){if(o.off)continue;const dx=p.x-o.x,dy=(p.y-o.y)/h,dz=p.z-o.z,d=Math.hypot(dx,dy,dz),g=q+ex;if(d<g){const f=(g-d)/(d||1);p.x+=dx*f;p.z+=dz*f;p.y+=Math.max(0,dy*f*.7)}}};
