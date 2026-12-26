@@ -205,7 +205,7 @@ A dry, kind computer that greets you when you come in, warns about air, power, h
 `ARMS.mk(k,{suit,trim,glove})` takes colors, so new dive suits can recolor them.
 
 ## Saved games and pausing (`game/saves.js`)
-Each game is one entry in browser storage and saves itself every 8 seconds, when paused and when leaving. "Save game" also makes a save point (`point:1`), which never changes: opening it carries on as a new game. Names and times are stored inside the save (`name`, `at`). A save that will not open is left alone. "Back up to a file" puts every game in one `.json` file and "Open a backup" adds those games beside the ones already there.
+Each game is one entry in browser storage and saves itself every 8 seconds, when paused and when leaving. A small "Saved" sign shows about once a minute (`SAVES.auto`), and every time if a save fails. "Save game" also makes a save point (`point:1`), which never changes: opening it carries on as a new game. Names and times are stored inside the save (`name`, `at`). A save that will not open is left alone. "Back up to a file" puts every game in one `.json` file and "Open a backup" adds those games beside the ones already there.
 Escape, P or the pause button pauses. Losing the mouse (Escape or switching windows while swimming) pauses too, unless the game called `document.exitPointerLock()` itself.
 
 ## History

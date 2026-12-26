@@ -35,7 +35,7 @@ const PART={
   body(k){
     const DARK='#1d2b31',GLOW='#8ff5e4',
       worn=(x,y,z)=>new T.Color(hash(Math.round(x*70),Math.round(z*50+y*90))>.88?'#9aa4a6':'#e08a2c').multiplyScalar(.88+.18*hash(Math.round(z*24),Math.round(x*24)));
-    k.la([[0,-.142],[.026,-.14],[.04,-.13],[.044,-.11],[.044,.1],[.04,.125],[.028,.15],[0,.152]].map(([r,y])=>[r,y]),0,0,0,DARK,0,28,2,PI/2);
+    k.add(new T.LatheGeometry([[0,-.142],[.026,-.14],[.04,-.13],[.044,-.11],[.044,.1],[.04,.125],[.028,.15],[0,.152]].map(p=>new T.Vector2(...p)),28).rotateX(PI/2),DARK,0,null,2);
     // the shell: a rear half and a front collar, with the cell between them
     k.add(new T.LatheGeometry([[.044,-.128],[.052,-.122],[.0555,-.108],[.0555,-.034],[.052,-.026],[.045,-.026]].map(p=>new T.Vector2(...p)),36).rotateX(PI/2),worn,0,null,0);
     k.add(new T.LatheGeometry([[.045,.036],[.052,.036],[.0555,.044],[.053,.085],[.044,.112]].map(p=>new T.Vector2(...p)),36).rotateX(PI/2),worn,0,null,0);
@@ -47,9 +47,9 @@ const PART={
     k.to(.026,.0035,0,0,-.151,GLOW,1,0,0,PI*2,32);
     k.cy(.016,.016,.012,0,0,-.152,DARK,0,6,PI/2);
     // cooling fins down both sides
-    for(const s of[-1,1])for(let i=0;i<5;i++)k.rb(.007,.034,.007,.002,s*.057,0,-.105+i*.015,DARK);
+    for(const s of[-1,1])for(let i=0;i<5;i++)k.bx(.007,.034,.007,s*.057,0,-.105+i*.015,DARK);
     // a sight rail and a little tilted screen on top
-    k.rb(.024,.016,.15,.005,0,.06,-.03,DARK);
+    k.bx(.022,.014,.15,0,.06,-.03,DARK);
     k.add(new T.BoxGeometry(.046,.006,.046),DARK,0,k.m(0,.075,-.085,.42),0);
     k.add(new T.BoxGeometry(.038,.002,.038),'#0b4a55',.4,k.m(0,.0785,-.0865,.42),0);
     for(let i=0;i<4;i++)k.add(new T.BoxGeometry(.005,.002,.008+i*.006),i<3?'#38ecd8':'#ff9a4a',1,k.m(-.0125+i*.0083,.0799,-.087,.42));
