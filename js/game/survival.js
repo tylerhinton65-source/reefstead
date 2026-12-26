@@ -1,7 +1,5 @@
 /* ---------- Survival: three materials, a tank of air, and a pod to come home to ---------- */
 const RK=['iron','sand','copper'],RN={iron:'Iron',sand:'Sand',copper:'Copper'},RCOL={iron:'#c2552f',sand:'#e3c67c',copper:'#2a9f83'};
-// how much the bag holds; the big satchel blueprint raises it
-Object.defineProperty(window,'BAG',{get:()=>LOOT.n.bag,configurable:true});
 /* The game is a solo survival builder now. true hides the city: the sandbox town, and in survival every city
    building except the ones in KEEP. Nothing is deleted; set it to false and the whole city is back. */
 const SOLO=true,KEEP=['station','dock','turbine','solar','mine'],solo=()=>SOLO&&G.story;
@@ -26,8 +24,9 @@ const COST={
   mine:[8,4,2]
 };
 const AIR=120; // seconds of air in the first tank
-const G={story:false,res:{iron:0,sand:0,copper:0},bag:{iron:0,sand:0,copper:0},air:AIR,tgt:null,grab:false,pulse:false,cool:0,warn:0,out:0};
-const bagN=()=>RK.reduce((a,k)=>a+G.bag[k],0),airMax=()=>AIR+LOOT.n.air+5*Math.min(city.b.length-1+(SOLO?base.m.length:0),15);
+// G.res is the one shared pool: everything gathered or dug goes straight in, everything built comes out of it
+const G={story:false,res:{iron:0,sand:0,copper:0},air:AIR,tgt:null,grab:false,pulse:false,cool:0,warn:0,out:0};
+const airMax=()=>AIR+LOOT.n.air+5*Math.min(city.b.length-1+(SOLO?base.m.length:0),15);
 const short=t=>{
   if(!G.story||G.dev||!COST[t])return'';
   const L=RK.map((k,i)=>[COST[t][i]-G.res[k],k]).filter(a=>a[0]>0);
@@ -42,11 +41,8 @@ function resHud(){
     const d=document.createElement('span'),i=document.createElement('i');
     i.style.background=RCOL[k]||SEAMKIT.STAR;
     d.append(i,`${RN[k]||'Starstone'} ${G.dev?'∞':G.res[k]}`);
-    if(G.bag[k]){const e=document.createElement('em');e.textContent=' +'+G.bag[k];d.append(e)}
     return d
   }),...(base.food?[(()=>{const d=document.createElement('span'),i=document.createElement('i');i.style.background='#6bb33a';d.append(i,`Food ${base.food}`);return d})()]:[]));
-  $('sBag').textContent=`${bagN()}/${BAG}`;
-  $('dBag').className=bagN()>=BAG?'low':'';
   if(!hold)drawTray();
   hud()
 }
@@ -149,22 +145,20 @@ function gather(dt){
     if(R()<dt*22)bubble(vb.x,vb.y,vb.z,1,.15);
     if(G.cool<=0){
       G.pulse=false;
-      if(bagN()>=BAG){got('Bag is full. Head home.');G.cool=1.2}else{
-        G.cool=.42/LOOT.n.cut;
-        best.hp--;
-        const n=best.hp<=0&&NEEDS.has('claw')&&bagN()<BAG-1?2:1;
-        G.bag[best.k]+=n;
-        const m=bits[best.k].find(m=>m.userData.t>=1)||bits[best.k][0];
-        m.position.copy(vb);
-        m.userData.t=0;
-        m.visible=true;
-        bubble(vb.x,vb.y,vb.z,5,.35);
-        got(`+${n} ${best.k}`);
-        SOUND.pick();
-        if(best.hp<=0)best.back=240;
-        ores.draw();
-        resHud()
-      }
+      G.cool=.42/LOOT.n.cut;
+      best.hp--;
+      const n=best.hp<=0?1+(NEEDS.has('claw')?1:0)+LOOT.n.lump:1;
+      G.res[best.k]+=n;
+      const m=bits[best.k].find(m=>m.userData.t>=1)||bits[best.k][0];
+      m.position.copy(vb);
+      m.userData.t=0;
+      m.visible=true;
+      bubble(vb.x,vb.y,vb.z,5,.35);
+      got(`+${n} ${best.k}`);
+      SOUND.pick();
+      if(best.hp<=0)best.back=240;
+      ores.draw();
+      resHud()
     }
   }
   else G.pulse=false
@@ -194,14 +188,6 @@ function survive(dt){
     // a base without power, or without an oxygen generator, keeps you safe but only fills half a tank
     G.air=Math.min(mx,Math.max(G.air,Math.min(full||SUPPORT.airOn(p)?mx:mx/2,G.air+dt*32)));
     G.warn=0;
-    if(bagN()&&!ride&&!D.sub){ // in a sub it goes in the hold, see aboard.js
-      const t=RK.filter(k=>G.bag[k]).map(k=>`${G.bag[k]} ${k}`).join(', ');
-      RK.forEach(k=>{G.res[k]+=G.bag[k];G.bag[k]=0});
-      got('Stored '+t);
-      SOUND.store();
-      resHud();
-      save()
-    }
   }
   else{
     if(G.dev)G.air=mx;else if(!ABOARD.breathe(dt,mx))G.air-=dt*LOOT.n.use;
@@ -213,7 +199,7 @@ function survive(dt){
   $('dTank').className=G.air<25?'low':'';
   $('red').style.opacity=clamp((16-G.air)/16,0,1)*(.6+.25*Math.sin(U.uT.value*5))
 }
-function blackout(why='You blacked out. The pod reeled you in, and your bag is safe.'){
+function blackout(why='You blacked out. The pod reeled you in, and nothing is lost.'){
   G.out=1;
   G.grab=false;
   cancel();
@@ -241,8 +227,8 @@ function homeMark(){
 function storyGoal(){
   const has=t=>city.b.some(b=>b.t==t),
     w=t=>{
-      const c=COST[t],have=k=>G.res[k]+G.bag[k]+ABOARD.cargo(k),L=RK.map((k,i)=>[k,c[i]]).filter(a=>a[1]),n=L.reduce((a,[k,q])=>a+Math.min(q,have(k)),0),q=L.reduce((a,x)=>a+x[1],0),nm=TYPES[t]?TYPES[t].name:PN(t);
-      return[!short(t)?`You can build ${nm} now`:n>=q?`Head home, then build ${nm}`:`For ${nm}: `+L.map(([k,q])=>`${k} ${Math.min(q,have(k))}/${q}`).join(', '),n/q*100]
+      const c=COST[t],have=k=>G.res[k],L=RK.map((k,i)=>[k,c[i]]).filter(a=>a[1]),n=L.reduce((a,[k,q])=>a+Math.min(q,have(k)),0),q=L.reduce((a,x)=>a+x[1],0),nm=TYPES[t]?TYPES[t].name:PN(t);
+      return[!short(t)?`You can build ${nm}: ${coarse?'tap Builder':'press 2'}`:`For ${nm}: `+L.map(([k,q])=>`${k} ${Math.min(q,have(k))}/${q}`).join(', '),n/q*100]
     };
   if(SOLO)return TOOLBAR.goal(w)||SUPPORT.goal(w)||COLONY.goal(w)||NEEDS.goal(w)||POWER.goal(w);
   for(const t of['pods','turbine','kelp','terrace'])if(!has(t))return w(t);

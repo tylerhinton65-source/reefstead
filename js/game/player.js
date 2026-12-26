@@ -99,10 +99,10 @@ const torch=new T.SpotLight(0xfff0cf,0,60,.52,.7,1);
 torch.position.set(0,-.35,-1.800);
 torch.target.position.set(0,-.3,-10);
 cam.add(torch,torch.target);
-const quiet=()=>document.body.classList.toggle('quiet',D.on&&!ride&&(coarse||G.story?!D.menu:document.pointerLockElement==cv));
+const quiet=()=>document.body.classList.toggle('quiet',D.on&&!ride&&!D.menu);
 document.addEventListener('pointerlockchange',()=>{
   // taking the mouse back shuts the build list
-  if(G.story&&D.menu&&document.pointerLockElement==cv){D.menu=false;diveUI()}else quiet()
+  if(D.menu&&document.pointerLockElement==cv){D.menu=false;diveUI()}else quiet()
 });
 function diveUI(){
   const o=D.on&&!ride;
@@ -177,7 +177,7 @@ function diveOut(){
   G.grab=false;
   G.tgt=null;
   beam.m.visible=beam.b.visible=false;
-  D.on=false;
+  D.on=D.menu=false;
   cancel();
   V.gx=V.x=D.p.x;
   V.gz=V.z=D.p.z;
@@ -275,7 +275,7 @@ function dive(dt){
     let b=null;
     if(!hold&&!sel&&!bp)for(let i=1;i<30&&!b;i+=.45)b=solidAt(p.x+fw.x*i,p.y+fw.y*i,p.z+fw.z*i);
     if(!verb(D.look)||hold||G.tgt)
-      $('aimT').textContent=bp?bp.bad||(coarse?'':'Click to place, R to turn'):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, R to turn')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):D.nearPod?(coarse?'':'E: Open the hatch'):b?(b.t=='pod'?'Life pod. The hatch is round the back':TYPES[b.t].name):'';
+      $('aimT').textContent=bp?bp.bad||(coarse?'':'Click to place, R to turn, right click for the menu'):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, R to turn, right click for the menu')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):D.nearPod?(coarse?'':'E: Open the hatch'):b?(b.t=='pod'?'Life pod. The hatch is round the back':TYPES[b.t].name):'';
     if(D.subL&&!coarse)$('aimT').textContent='E: '+D.subL;
     if(!coarse&&!locked()&&!hold&&!bp&&!sel&&!D.card&&!D.menu)$('aimT').textContent='Click to look around'
   }

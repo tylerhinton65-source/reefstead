@@ -16,6 +16,56 @@ function back(s,lag){
   mark[4]=a[4]+(b[4]-a[4])*f;
   return mark
 }
+/* ---------- Keeping sea life out of the pod, rooms and parked subs ---------- */
+// Everything solid is treated as a dome with its middle low down. Whatever would pass through is parted round and over it,
+// like water round a stone, so nothing has to vanish or jump. bulks() lists the domes once a frame.
+let domes=[];
+function bulks(){
+  domes=[];
+  const add=(x,z,r,y,h)=>domes.push({x,z,r,y:y-1.5,h:h+1.5});
+  for(const b of city.b)add(b.x,b.z,TYPES[b.t].r,b.y,TYPES[b.t].h);
+  for(const b of feetL)add(b.x,b.z,b.r,b.y,b.h);
+  for(const e of fleet)if(e!=D.sub){const b=e.d.body,q=e.s.p;add(q.x,q.z,b.l,q.y-b.h,b.h*2)}
+}
+const domesBy=(x,y,z,R)=>domes.filter(b=>Math.hypot(b.x-x,b.z-z)<b.r*2+R&&y-R<b.y+b.h*2);
+// how far out a point is: 1 is right on the dome, less is inside. gap widens it.
+const depth=(b,x,y,z,gap)=>{
+  const h=Math.hypot(x-b.x,z-b.z)/(b.r+gap),v=(y-b.y)/(b.h+gap);
+  return v<0?9:Math.sqrt(Math.sqrt(h*h*h*h+v*v*v*v))
+};
+// parts small fish: p moves smoothly outward, most near the middle and not at all at SPAN times the size
+const SPAN=1.7;
+function partWays(L,p,gap){
+  let hit=false;
+  for(const b of L){
+    const u=Math.max(.05,depth(b,p.x,p.y,p.z,gap));
+    if(u>=SPAN)continue;
+    const k=1/u+(SPAN-1)/SPAN;
+    p.x=b.x+(p.x-b.x)*k;
+    p.y=b.y+(p.y-b.y)*k;
+    p.z=b.z+(p.z-b.z)*k;
+    hit=true
+  }
+  return hit
+}
+// 0 to 1: shrinks a fish that is still squeezed against a big base, where there is no way round
+function squeeze(L,p){
+  let k=1;
+  for(const b of L)k=Math.min(k,ss(.8,1.02,depth(b,p.x,p.y,p.z,0)));
+  return k
+}
+// holds one big animal outside: it slides along the dome instead of cutting through
+function hold1(p,gap){
+  for(let n=0;n<2;n++)for(const b of domes){
+    const u=depth(b,p.x,p.y,p.z,gap);
+    if(u>=1)continue;
+    const k=1/Math.max(.05,u);
+    p.x=b.x+(p.x-b.x)*k;
+    p.y=b.y+(p.y-b.y)*k;
+    p.z=b.z+(p.z-b.z)*k
+  }
+}
+const ahead=new T.Vector3;
 function moveSchool(s,on,dt,t){
   s.im.visible=on;
   if(!on)return;
@@ -49,7 +99,7 @@ function moveSchool(s,on,dt,t){
   ball.center.fromArray(back(s,5/speed));
   ball.radius=17;
   if(!viewF.intersectsSphere(ball)||ball.center.distanceTo(cam.position)>210){s.im.visible=false;return}
-  const swimmer=D.on&&!D.dry,A=D.sub?D.sub.s.p:cam.position,Q=D.sub?5+D.sub.d.body.l*1.1:7,walls=feetL.length;
+  const swimmer=D.on&&!D.dry,A=D.sub?D.sub.s.p:cam.position,Q=D.sub?5+D.sub.d.body.l*1.1:7,L=domesBy(...ball.center,ball.radius);
   O.rotation.order='YXZ';
   for(let j=0;j<PERS;j++){
     const f=s.f[j],w=t*.6+f[3],lx=f[0]+Math.sin(w)*1.1,ly=f[1]+Math.cos(w*1.3)*.7,lz=5-f[2]-Math.sin(w*.7)*1.6;
@@ -60,12 +110,24 @@ function moveSchool(s,on,dt,t){
       const ex=O.position.x-A.x,ey=O.position.y-A.y,ez=O.position.z-A.z,e=Math.hypot(ex,ey,ez)||1;
       if(e<Q){const g=(Q-e)*(Q-e)*.075/e;fear=1-e/Q;O.position.x+=ex*g;O.position.y+=ey*g;O.position.z+=ez*g}
     }
+    // round the pod and rooms, facing the way it really goes
+    let face=yaw,tip=0,size=1;
+    if(L.length){
+      ahead.set(O.position.x+q*.3,O.position.y,O.position.z+c*.3);
+      if(partWays(L,O.position,.6)){
+        partWays(L,ahead,.6);
+        ahead.sub(O.position);
+        face=Math.atan2(ahead.x,ahead.z);
+        tip=clamp(-Math.atan2(ahead.y,Math.hypot(ahead.x,ahead.z)),-1,1);
+        size=squeeze(L,O.position)
+      }
+    }
     // a few strong strokes, then a glide
     const push=ss(-.5,.5,Math.sin(t*(.7+f[3]*.06)+f[3]*9)),hard=clamp(.22+push*.55+Math.abs(turn)*.3+fear*.7,0,1.25);
     f[4]=(f[4]??f[3]*7)+dt*(3+hard*7+speed*.6);
     s.fi.setXYZ(j,f[4]%(4*PI),hard,clamp(turn*.45+Math.cos(w)*.16,-.7,.7));
-    O.rotation.set(Math.sin(w*1.3)*.13,yaw+Math.cos(w)*.22,-turn*.35-Math.cos(w)*.06);
-    O.scale.setScalar(walls&&baseSolid(O.position.x,O.position.y,O.position.z)?0:s.s*(.75+f[3]*.07));
+    O.rotation.set(tip+Math.sin(w*1.3)*.13,face+Math.cos(w)*.22,-turn*.35-Math.cos(w)*.06);
+    O.scale.setScalar(size*s.s*(.75+f[3]*.07));
     O.updateMatrix();
     s.im.setMatrixAt(j,O.matrix)
   }

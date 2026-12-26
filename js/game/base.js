@@ -46,7 +46,8 @@ const TABS={
 const PN=t=>TYPES[t]?TYPES[t].name:(PIECES[t]||WALLS[t]||ITEMS[t]).n,mLeaf=wet(std({side:T.DoubleSide,envMapIntensity:.4}),{sway:.006});
 const key=(i,k,l)=>i+','+k+','+l,dims=(t,r)=>r%2?[PIECES[t].d,PIECES[t].w]:[PIECES[t].w,PIECES[t].d];
 const cellsOf=m=>{const[w,d]=dims(m.t,m.r),L=[];for(let a=0;a<w;a++)for(let b=0;b<d;b++)L.push([m.i+a,m.k+b]);return L};
-const plain=t=>t=='farmdome'?'pano':'win'; // the wall a new room starts with
+const plain=t=>t=='farmdome'?'pano':'win'; // a wall with nothing saved for it: rooms from before Dec 26 2026 had windows all round
+const first=t=>t=='farmdome'?'pano':t=='hall'?'win':'solid'; // what a new one starts with: solid walls, easy to put things against
 const at3=(i,k,l,y0)=>{const m=cm.get(key(i,k,l));return m&&(y0==null||Math.abs(m.y0-y0)<.05)?m:null};
 const edge=(m,i,k,d)=>{const n=cm.get(key(i+DX[d],k+DZ[d],m.l));if(n==m)return'open';if(n&&Math.abs(n.y0-m.y0)<.05)return'door';return m.w[i+','+k+','+d]||plain(m.t)};
 const linkAt=(i,k,l,y0)=>base.it.find(q=>(q.t=='stairs'||q.t=='ladder')&&q.i==i&&q.k==k&&q.l==l&&Math.abs(q.y0-y0)<.05);
@@ -485,7 +486,7 @@ function ghostOf(t){
         cells:L.map(([i,k])=>({
           x:i-(w-1)/2,
           z:k-(d-1)/2,
-          e:[0,1,2,3].map(q=>t=='hall'?(q%2?'win':'door'):L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':plain(t)),
+          e:[0,1,2,3].map(q=>t=='hall'?(q%2?'win':'door'):L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':first(t)),
           hu:0,
           hd:0,
           top:false,
@@ -739,6 +740,7 @@ function placePart(){
   else if(PIECES[t]){
     pay(t,1);
     const m={t,i:b.i,k:b.k,l:b.l,y0:b.y0,r:b.r%2,w:{}};
+    if(first(t)!=plain(t))for(const[i,k]of cellsOf(m))for(let d=0;d<4;d++)m.w[i+','+k+','+d]=first(t);
     base.m.push(m);
     refreshBase();
     if(t=='farmdome')SUPPORT.furnish(m);
@@ -780,7 +782,7 @@ function baseAim(dt){
     D.look=bp||hold||D.climb?null:look3(D.dry?3.3:6);
     const v=verb(D.look);
     if(D.dry||v){
-      $('aimT').textContent=bp?bp.bad||(coarse?'':'Click to place, R to turn'):v?(coarse?v:'E: '+v):D.look&&D.look.it?ITEMS[D.look.it.t].n:'';
+      $('aimT').textContent=bp?bp.bad||(coarse?'':'Click to place, R to turn, right click for the menu'):v?(coarse?v:'E: '+v):D.look&&D.look.it?ITEMS[D.look.it.t].n:'';
       if(D.dry){const a=$('act');if(v)a.textContent=v.replace('Climb ','').replace('Go inside','Go in');a.hidden=!v}
     }
   }
@@ -883,7 +885,7 @@ function partThumb(t){
         cells:L.map(([i,k])=>({
           x:i-(w-1)/2,
           z:k-(d-1)/2,
-          e:[0,1,2,3].map(q=>t=='hall'?(q%2?'win':'door'):L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':q==0&&i==0?'hatch':plain(t)),
+          e:[0,1,2,3].map(q=>t=='hall'?(q%2?'win':'door'):L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':q==0&&i==0?'hatch':first(t)),
           hu:0,
           hd:0,
           top:false,

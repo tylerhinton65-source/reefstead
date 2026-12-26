@@ -15,7 +15,7 @@ const dump=()=>({
   ...(G.story?{nd:NEEDS.dump(),...SUPPORT.dump()}:{}),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
-  ...(G.story?{story:1,res:{...G.res},bag:{...G.bag},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit}:{})
+  ...(G.story?{story:1,res:{...G.res},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit}:{})
 });
 function save(){if(!menuUp)SAVES.write()}
 function load(s){
@@ -28,7 +28,12 @@ function load(s){
   (s.subs||[]).forEach(a=>SUBS[a[0]]&&addSub(...a));
   G.toldS=s.subs&&s.subs.length||0;
   Object.assign(G.res,{iron:0,sand:0,copper:0,star:0},s.res);
-  Object.assign(G.bag,{iron:0,sand:0,copper:0},s.bag);
+  // older saves had ore in the bag and in the subs' holds: it all goes in the pool
+  RK.forEach((k,i)=>{
+    G.res[k]+=s.bag&&+s.bag[k]||0;
+    for(const a of s.subs||[])G.res[k]+=Math.round(a[8+i])||0
+  });
+  packKey='';
   G.air=s.air??AIR;
   G.told=s.told;
   G.told3=s.told3;
@@ -251,7 +256,9 @@ function step(dt){
   for(let i=0;i<NB;i++)if(bub.p[i*3+1]>-900){bub.p[i*3+1]+=bub.v[i]*dt;bub.p[i*3]+=Math.sin(t*3+i)*dt*.5;if(bub.p[i*3+1]>62)bub.p[i*3+1]=-999}
   bub.m.geometry.attributes.position.needsUpdate=true;
   const labs=city.b.filter(b=>b.t=='lab').length,nS=Math.min(MAXS,6+labs*2);
+  bulks();
   schools.forEach((s,i)=>moveSchool(s,i<nS,dt,t));
+  const close=low?domesBy(cam.position.x,cam.position.y,cam.position.z,22):[];
   minnows.forEach((L,q)=>{
     L.im.visible=low;
     if(!low)return;
@@ -263,14 +270,24 @@ function step(dt){
       x+=rx*k;
       z+=rz*k;
       O.position.set(x,y,z);
-      const vx=Math.cos(w)*4+Math.cos(w*2.3+f[4])*2.8,vz=-Math.sin(w*.83)*3.3,yaw=Math.atan2(vx,vz),go=Math.hypot(vx,vz)*pace*.35;
+      const vx=Math.cos(w)*4+Math.cos(w*2.3+f[4])*2.8,vz=-Math.sin(w*.83)*3.3,go=Math.hypot(vx,vz)*pace*.35;
+      let yaw=Math.atan2(vx,vz),size=1;
+      if(close.length){
+        ahead.set(x+Math.sin(yaw)*.3,y,z+Math.cos(yaw)*.3);
+        if(partWays(close,O.position,.4)){
+          partWays(close,ahead,.4);
+          ahead.sub(O.position);
+          yaw=Math.atan2(ahead.x,ahead.z);
+          size=squeeze(close,O.position)
+        }
+      }
       const turn=dt>0&&f[6]!=null?clamp(angle(yaw-f[6])/dt,-3,3):0;
       f[6]=yaw;
       f[7]=mix(f[7]||0,turn,Math.min(1,dt*5));
       f[8]=(f[8]||f[4])+dt*(5+go*4+Math.abs(f[7])*2);
       L.fi.setXYZ(j,f[8]%(4*PI),clamp(.35+go*.3+Math.abs(f[7])*.2,.3,1.1),f[7]*.28);
       O.rotation.set(0,yaw,-f[7]*.12);
-      O.scale.setScalar(L.s*(.7+f[5]*.6)*ss(17,14,e)*(feetL.length&&baseSolid(x,y,z)?0:1));
+      O.scale.setScalar(L.s*(.7+f[5]*.6)*ss(17,14,e)*size);
       O.updateMatrix();
       L.im.setMatrixAt(j,O.matrix)
     });
@@ -282,6 +299,7 @@ function step(dt){
     q.a+=dt*q.sp*q.d;
     const x=Math.sin(q.a)*q.R,z=Math.cos(q.a)*q.R*.85;
     swim(m,x,Math.max(q.y,H(x,z)+5)+Math.sin(t*.3+q.R)*1.500,z,3.500,q.a+q.d*PI/2,-q.d*.1,dt);
+    hold1(m.position,q.p?1.2:3);
     m.scale.setScalar(q.s);
     if(q.p)paddle(m,t,dt)
   }
@@ -300,6 +318,7 @@ function step(dt){
     if(i>=jelly.userData.most)break;
     const p=Math.sin(t*1.6+j.o);
     O.position.set(j.x+Math.sin(t*.07+j.o)*9,j.y+Math.sin(t*.2+j.o)*3+p*.2,j.z+Math.cos(t*.06+j.o)*9);
+    partWays(domes,O.position,j.s+.4);
     ball.center.copy(O.position);
     ball.radius=j.s*4+3;
     if(!viewF.intersectsSphere(ball))continue;
