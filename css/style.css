@@ -7,10 +7,8 @@ button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 svg{display:block}[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-/* stand-in until css/metal.css sets the real look; :where() lets any other rule win */
-:where(.metal){--ink:#e9fbf8;--soft:#a9d3d2;--lit:#5ff0dc;--coral:#ffa25c;--well:#ffffff24;background:#06212ce6;color:var(--ink);border-radius:14px}
 /* the base panel (power.js). Classes: off = no power, mini = swimming by, low on a row = needs more */
-#pwr{position:absolute;right:66px;top:84px;width:236px;padding:11px 14px 12px;font-size:14px;line-height:1.3}
+#pwr{position:absolute;right:66px;top:84px;width:240px;padding:3px 7px 5px;box-sizing:border-box;font-size:14px;line-height:1.3}
 #pwr h3{margin:0 0 7px;font-size:19px;line-height:1.15;font-weight:700}#pwr.off h3{color:var(--coral)}
 #pwr section{display:grid;grid-template-columns:1fr auto;align-items:baseline;margin-top:8px}#pwr section b{font-weight:600}#pwr section span{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
 #pwr section i{grid-column:1/3;display:flex;height:11px;border-radius:4px;overflow:hidden;background:var(--well);margin:3px 0 2px}
@@ -18,7 +16,7 @@ svg{display:block}[hidden]{display:none!important}
 #pwr s{background:repeating-linear-gradient(135deg,#ffffffd0 0 4px,#ffffff50 4px 8px)}
 #pwr small{grid-column:1/3;font-size:13px;color:var(--soft)}#pwr .low u{background:var(--coral)}#pwr .low small,#pwr .low span,#pwr .tip{color:var(--coral)}
 #pwr p{margin:8px 0 0;font-size:13px;white-space:pre-wrap}#pwr p:empty{display:none}#pwr .all{color:var(--soft);border-top:1px solid var(--well);padding-top:7px}
-#pwr.mini{width:186px;padding:8px 12px 10px}#pwr.mini h3{font-size:16px;margin:0}#pwr.mini section{margin-top:3px}#pwr.mini section span{font-size:14px}#pwr.mini i{height:7px}#pwr.mini small,#pwr.mini p,#pwr.mini .b{display:none}
-@media(max-width:760px){#pwr,#pwr.mini{left:174px;right:62px;width:auto;top:72px;padding:8px 10px;font-size:13px}#pwr h3{font-size:16px;margin:0}#pwr section{margin-top:4px}#pwr section span{font-size:14px}#pwr i{height:8px}#pwr small,#pwr p{font-size:12px;line-height:1.25}#pwr p{margin-top:5px}}
+#pwr.mini{width:190px;padding:0 5px 2px}#pwr.mini h3{font-size:16px;margin:0}#pwr.mini section{margin-top:3px}#pwr.mini section span{font-size:14px}#pwr.mini i{height:7px}#pwr.mini small,#pwr.mini p,#pwr.mini .b{display:none}
+@media(max-width:760px){#pwr,#pwr.mini{left:174px;right:62px;width:auto;top:72px;padding:0 5px 2px;font-size:13px}#pwr h3{font-size:16px;margin:0}#pwr section{margin-top:4px}#pwr section span{font-size:14px}#pwr i{height:8px}#pwr small,#pwr p{font-size:12px;line-height:1.25}#pwr p{margin-top:5px}}
 @media(max-height:480px){#pwr{top:62px}#pwr p,#pwr small{display:none}}
 .solo #goSand,.solo #svSand,.solo #mMode,.solo.story #stats,.solo.story:not(.diving) .cty{display:none!important}
