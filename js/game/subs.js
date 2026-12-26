@@ -292,7 +292,7 @@ function fleetStep(dt,t){
     e.sub.g.visible=dc<170;
     if(!e.sub.g.visible)continue;
     if(!me)subPose(e,t);
-    const f=me||dc<30,c=me||dc<45;
+    const f=me||dc<30*closer(),c=me||dc<45*closer();
     e.sub.g.traverse(o=>{if(o.userData.fine)o.visible=f});
     e.sub.cabin.visible=c;
     if(!me&&dc>70)continue;
@@ -310,7 +310,8 @@ function fleetStep(dt,t){
       y:s.p.y,
       z:s.p.z,
       ...ABOARD.state(e),
-      lights:me&&e.st.lights
+      lights:me&&e.st.lights,
+      still:!me&&dc>14 // too far off to read its screens, so they are not redrawn
     });
     if(me&&subF%60==1)
       e.st.marks=[...city.b.filter(b=>b.t=='pod'||b.t=='dock'||b.t=='spire').map(b=>({x:b.x,z:b.z,name:TYPES[b.t].name})),...PLACES.sites.filter(b=>b.seen).map(b=>({x:b.x,z:b.z,name:TYPES[b.t].name}))];

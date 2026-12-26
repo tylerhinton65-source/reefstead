@@ -349,6 +349,7 @@ function floorAt(x,z,y){
   }
   return best
 }
+const NEAR_IT=Math.max(5,...Object.values(ITEMS).map(d=>Math.hypot(d.w||0,d.d||0)/2+.3)); // nothing reaches further than this
 function canStand(x,z,y){
   const c=cellAt(x,y+.2,z);
   if(!c||!MONO.stand(c,x,z)||!QUAY.stand(c.m,x,z))return false;
@@ -367,7 +368,7 @@ function canStand(x,z,y){
       if(e=='door'){if(Math.abs(c.x*DZ[d]-c.z*DX[d])>.58)return false}else return false
     }
   for(const q of base.it){
-    if(Math.abs(q.y-y)>1.2&&!q.link)continue;
+    if(Math.abs(q.x-x)>NEAR_IT||Math.abs(q.z-z)>NEAR_IT||Math.abs(q.y-y)>1.2&&!q.link)continue;
     const d=ITEMS[q.t];
     if(q.t=='stairs'){
       const s=stepH(q,x,z);
@@ -1108,7 +1109,7 @@ let growT=0;
 function baseStep(dt,t){
   growT+=dt;
   if(growT>2){grow(growT);growT=0}
-  const p=cam.position;
+  const p=cam.position,less=closer();
   HOME.step(t);
   OUTSIDE.step(dt);
   FISHFARM.step(t);
@@ -1116,7 +1117,7 @@ function baseStep(dt,t){
     if(q.t!='oxygen'&&!ITEMS[q.t].stop||POWER.on(q))for(const[m,f]of q.g.userData.an)f(m,t);
     const d=p.distanceTo(q.g.position);
     // furniture leaves out its small parts sooner than things in the sea, and is not drawn at all from far off
-    const far=!q.out&&d>(coarse?28:48),fine=!far&&d<(coarse?7:q.out?22:14);
+    const far=!q.out&&d>(coarse?28:48)*less,fine=!far&&d<(coarse?7:q.out?22:14)*less;
     if(q.far!=far||q.fine!=fine){
       q.far=far;
       q.fine=fine;
@@ -1125,7 +1126,7 @@ function baseStep(dt,t){
     }
     if((q.t=='filter'||q.t=='oxygen'&&POWER.on(q))&&!D.dry&&q.out&&R()<dt)bubble(q.x,q.y+2,q.z,1,.2)
   }
-  for(const m of[...base.m,...base.f]){const d=p.distanceTo(m.g.position);m.g.traverse(o=>{if(o.userData.fine)o.visible=d<(coarse?20:48)})}
+  for(const m of[...base.m,...base.f]){const d=p.distanceTo(m.g.position);m.g.traverse(o=>{if(o.userData.fine)o.visible=d<(coarse?20:48)*less})}
   if(!D.dry||!D.on)OUTSIDE.lend(dt);
   // the ceiling lamps: brighter as it gets dark outside
   U.uRoom.value=mix(U.uRoom.value,D.dry&&D.on?mix(.42,.16,day):0,Math.min(1,dt*6));
