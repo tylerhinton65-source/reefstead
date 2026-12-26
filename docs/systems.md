@@ -59,14 +59,17 @@ Survival only. A new room or building is paid for at once and starts as an outli
 - R moves an outline and holding X calls it off. Saved as `todo`.
 - In tests, `SITES.finish` builds one at once. The smoke test does that for every step but its own.
 
-## Colonists (`js/people.js` model, `js/game/colony.js` what they do)
+## Colonists (`js/people.js` shapes, `js/game/folk.js` paint and movement, `js/game/colony.js` what they do)
 Survival only. Wren, Juno and Otto swim down 12 seconds after the first room with a hatch has power, by day. They look after themselves (below) and can't be hurt. Numbers are in `TUNE`.
 - By day each takes the best task from `COLONY.JOBS`: `build` (what you have outlined), `farm` (pick what is ripe, plant again), `mine` (one person per mine, twice as fast), `dig` (lumps of ore by hand, only while you have 30 or less of that kind, never beside the pod or next to you). What they get goes straight into `G.res`.
 - A new building offers work with `COLONY.JOBS.push({id,n,t,room,find(c)})`. The top of `colony.js` says what `find` returns.
 - `js/game/crew.js` is the panel (T, or the people button): plus and minus for how many people each job must have, kept in `COLONY.want` through `COLONY.assign`. Everyone else helps where they are needed most, and so does someone whose own job has no work right now. A new entry in `JOBS` gets its own row.
 - **Air, water and food** (`js/game/care.js`, `CARE`): each has three bars, shown in the panel. When one gets low they see to it before any job. They eat and drink in a kitchen with power if there is one (a drink there also needs a water filter with power), else at the filter, straight from a ripe bed or from the stores, else at the pod, which is free but only fills them to 60%. A meal costs one food, and they leave the last two for you. Air drops in the sea and fills in rooms with power, as far as yours would. Bars never do harm. Saved in `co.nd`.
 - At night they sleep in a free bed, or sit on the floor. Indoors they find a way a few steps a frame (`seek`), outside they swim over rooms and round buildings.
-- The bodies are made one part a frame before anyone shows (`made`), they add no lights, and they only show within 75 m (45 on a phone). Saved as `co`.
+- The bodies are made one step a frame before anyone shows (`FOLK.made`), the far version first. They add no lights, and only show within 75 m (45 on a phone). Saved as `co`.
+- Each body is one mesh with 19 joints inside (`BONES`), plus one mesh for the diving gear and the helmet glass: 1 draw call indoors, 3 in the water. Past 7.5 m (6 on a phone, 5 at low quality) a version with a quarter of the triangles takes over.
+- Everything flat on the suit and face is painted by the effect in `folk.js` (`PAINT`), worked out from the place on the body, so it stays sharp. Colours and builds are in `WHO`. If you change `LINE`, `EYE`, `SH` or `ARM` in `people.js` the paint follows by itself; other shapes (belt, knee pads, boots) have their heights written in both files.
+- A new pose is one more branch in `FOLK.pose`: name the angles you want and the rest stay relaxed. They blink, look at you when you are near, and wave the first time in a while.
 ## Swimming and the hand scooter (`js/game/hands.js`)
 A new survival game starts with bare hands: one holds the multitool, the other swims, at 4, or 5 with Shift. Made, it is a tool in the quick slots: its key takes it out and puts it away (`scooterOut()`), saved as `o` in `inv`. The hand scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and goes 5, fast 6.5; every sub is quicker. `hasScooter()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves). The first tank holds 120 seconds (`AIR` in `survival.js`).
 

@@ -316,8 +316,8 @@ function pose(c,dt,clock){
     q.lean=.1;q.bx=.34+.04*wob(t,.8);q.by=.1*wob(t,.6);q.hx=.3;q.hy=.14*wob(t,.5,1);q.lL=q.lR=-.16;q.kL=q.kR=.14;q.fL=q.fR=-.08
   }else if(p=='eat'){ // a bowl in the left hand and the right one going up to the mouth, or a mug
     const u=r.sip=ss(-.2,.8,Math.sin(t*(r.mug.visible?1.1:2.3)));
-    q.aL=-.38;q.oL=.12;q.wL=.62;q.eL=-1.3;q.rL=1.35;q.gL=.25;
-    q.aR=mix(-.42,-.95,u);q.oR=mix(.16,.3,u);q.wR=mix(.6,.72,u);q.eR=mix(-1.35,-2.12,u);q.gR=.75;q.pR=mix(.1,.45,u)*(r.mug.visible?.3:1);
+    if(!r.mug.visible){q.aL=-.38;q.oL=.12;q.wL=.62;q.eL=-1.3;q.rL=1.35;q.gL=.25}
+    q.aR=mix(-.42,-1.22,u);q.oR=mix(.16,.3,u);q.wR=mix(.6,.72,u);q.eR=mix(-1.35,-2.12,u);q.gR=.75;q.pR=mix(.1,.45,u)*(r.mug.visible?.3:1);
     q.hx=r.mug.visible?mix(.08,-.14,u):.2-.1*u;q.kL=.1
   }else if(p=='cut'){
     const w=t*2.4;
