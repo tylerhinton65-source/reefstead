@@ -20,7 +20,7 @@ function fin(k,L,lead,trail,th,col,kind,n=22,m=10,side=1,root=0){
   sheet(k,m*2,n+(root?4:0),(u,v)=>{
     const a=u*TAU,q=v*(1+root)-root,t=Math.max(0,q),z0=lead(t),z1=trail(t),c=(z0+z1)/2,h=(z0-z1)/2;
     const e=Math.sqrt(Math.max(0,q<0?1-q*q/root/root:1-Math.pow(t,9)));
-    return[side*L*q,S(a)*th*(1-t*.8)*e,c+C(a)*h*e]
+    return[side*L*q,S(a)*(th.call?th(t):th*(1-t*.8))*e,c+C(a)*h*e]
   },col,kind,0,side<0)
 }
 const K=c=>new T.Color(c),mixc=(a,b,t)=>K(a).lerp(K(b),t);
@@ -35,14 +35,14 @@ function turtle(hi){const parts={},N=hi?120:64,M=hi?44:24;
     (u,v)=>{const{r,x,z,q}=info(u,v),an=Math.atan2(q.dx,q.dz+.16),d=Math.hypot(q.dx,q.dz),st=nz(an*9+q.id*7,d*3+q.id),st2=nz(an*22+q.id*3,d*5),c=mixc('#3a2714','#7a5222',st);c.lerp(K('#c9963f'),sst(.55,.85,st)*.75);c.lerp(K('#22170d'),sst(.62,.9,st2)*.55);if(q.m)c.lerp(K('#d8bd78'),sst(.02,.0,q.edge)*.5+sst(.96,1,r)*.6);return c.lerp(K('#e6d29a'),(1-sst(0,.017,q.edge))*.62).multiplyScalar(.85+.3*nz(x*7+9,z*7))},22);
    sheet(k,N,hi?18:10,(u,v)=>{const a=u*TAU,r=.99*(1-v*.999),z0=C(a),x=S(a)*W(z0)*r,z=z0*r;return[x,.02-.21*(1-Math.pow(r/.99,3.8)),z]},(u,v,x,y,z)=>{const e=Math.min(Math.abs(x),Math.abs(((z*3.1+9.5)%1)-.5)*.3);return mixc('#efdfae','#b99a5a',(1-sst(0,.02,e))*.5+.25*nz(x*5+3,z*5))},24);
    // shoulders, hips and tail under the shell
-   loft(k,[[.55,-.03,.02,.02],[.7,-.03,.42,.12],[.95,-.02,.34,.15],[1.08,.0,.22,.14],[1.2,.03,.15,.12]],hi?30:18,hi?16:8,()=>K('#d9c98d'),23);loft(k,[[-.55,-.04,.02,.02],[-.75,-.04,.36,.09],[-.98,-.05,.16,.06],[-1.14,-.06,.05,.03],[-1.24,-.07,.004,.004]],18,10,()=>K('#d2c388'),23);
-   // round shoulders and hips that the flippers turn in
-   for(const s of[-1,1]){k.add(new T.SphereGeometry(1,16,10),'#d9c98d',0,k.m(s*.45,-.06,.71,0,0,0,.17,.1,.21),23);k.add(new T.SphereGeometry(1,14,8),'#d2c388',0,k.m(s*.33,-.07,-.77,0,0,0,.14,.075,.17),23)}}
+   loft(k,[[.42,-.04,.02,.02],[.56,-.045,.4,.09],[.74,-.04,.5,.125],[.92,-.025,.38,.145],[1.07,.0,.23,.14],[1.2,.03,.15,.12]],hi?30:18,hi?16:8,()=>K('#d9c98d'),23);loft(k,[[-.5,-.05,.02,.02],[-.64,-.055,.34,.08],[-.8,-.055,.38,.09],[-.98,-.05,.19,.065],[-1.14,-.06,.05,.03],[-1.24,-.07,.004,.004]],18,10,()=>K('#d2c388'),23);}
   {const k=parts.head=new Kit;loft(k,[[-.16,-.02,.12,.1],[0,0,.135,.115],[.14,.03,.165,.145],[.27,.045,.172,.15],[.39,.03,.135,.118],[.48,.004,.075,.074],[.53,-.022,.022,.03],[.54,-.03,.001,.001]],hi?36:20,hi?30:14,(u,v,x,y,z)=>{const top=sst(-.02,.09,y-.02),c=mixc('#e5d8a6','#6b5a33',top);return c.lerp(K('#d9c48a'),sst(.46,.52,z)*.7)},23);
    for(const s of[-1,1]){k.sp(.044,s*.136,.075,.315,'#0d1512',0,.75,1,1,16);k.sp(.012,s*.166,.09,.325,'#ffffff',.6,1,1,1,8);k.add(new T.TorusGeometry(.044,.013,8,20),'#cdbb82',0,k.m(s*.142,.075,.315,0,s*(PI/2-.25)),23);k.sp(.008,s*.03,.028,.507,'#2a2016',0,1,1,1,6)}k.pipe([[-.1,-.042,.35],[-.06,-.04,.45],[0,-.036,.515],[.06,-.04,.45],[.1,-.042,.35]],.007,'#5a4426')}
   const skin=(u,v)=>{const c=mixc('#5b4a28','#6d5b34',nz(v*9,u*7));return c.lerp(K('#dccb94'),sst(.86,1,Math.abs(C(u*TAU)))*.55+(S(u*TAU)<-.1?.55:0))};
-  {const k=parts.fl=new Kit;fin(k,1.12,t=>.17+.05*S(t*PI*.9)-.62*Math.pow(t,1.7),t=>-.17-.13*S(Math.min(1,t*1.7)*PI)-.66*Math.pow(t,1.35),.062,skin,23,hi?34:18,hi?12:7,1,.17)}
-  {const k=parts.rl=new Kit;fin(k,.5,t=>.09+.03*S(t*PI)-.24*t*t,t=>-.1-.13*S(t*PI*.8)-.3*t*t,.045,skin,23,hi?18:10,8,1,.3)}
+  // each flipper grows out of its own shoulder: thick and pale where it leaves the shell, thinning into the blade
+  const arm=(root,to)=>(u,v)=>skin(u,v).lerp(K('#d9c98d'),sst(to,0,v*(1+root)-root+.05*(nz(u*8,v*14)-.5))*.9),swell=(t,w)=>Math.exp(-t*t/w/w);
+  {const k=parts.fl=new Kit;fin(k,1.12,t=>.17+.05*S(t*PI*.9)-.62*Math.pow(t,1.7),t=>-.17-.13*S(Math.min(1,t*1.7)*PI)-.66*Math.pow(t,1.35),t=>.055*(1-t*.8)+.055*swell(t,.2),arm(.09,.3),23,hi?38:20,hi?14:8,1,.09)}
+  {const k=parts.rl=new Kit;fin(k,.5,t=>.1+.03*S(t*PI)-.24*t*t+.03*swell(t,.25),t=>-.11-.13*S(t*PI*.8)-.3*t*t,t=>.038*(1-t*.8)+.042*swell(t,.3),arm(.24,.5),23,hi?22:12,hi?10:8,1,.24)}
   return parts}
 /* ---------- manta ray, 6.8 across ---------- */
 function manta(hi){const k=new Kit,n=hi?96:48,m=hi?34:18;const lead=a=>1.55-.35*a*a-1.55*Math.pow(a,2.2)+.18*S(a*PI),trail=a=>-1.5+1.05*Math.pow(a,.75)-.75*Math.pow(a,3)-.1*S(a*PI*2),top=(x,q)=>{const a=Math.abs(x);return(.5*Math.pow(1-a,1.7)+.035*(1-a*a))*Math.pow(Math.max(0,1-Math.pow(Math.abs(q),2.4)),.6)};
