@@ -404,7 +404,7 @@ function fpsTick(raw){
   fpT+=raw;
   if(++fpN<30)return;
   fpsE.textContent=`${Math.round(fpN/fpT)} frames a second
-${innerWidth*dpr|0} x ${innerHeight*dpr|0}
+${innerWidth*dpr|0} x ${innerHeight*dpr|0}, picture ${['best','high','medium','low','lowest'][level]} (${QN[choice]})
 ${gpu}`;
   fpN=fpT=0
 }
