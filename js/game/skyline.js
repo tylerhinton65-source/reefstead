@@ -308,6 +308,12 @@ function ride1(c,to,dt){
   r.t+=dt;
   if(!r.in){
     // wait for the cab, then step in
+    // one at a time: whoever came first rides first
+    const o=q.call&&q.call.by;
+    if(o&&o!=c&&o.ride&&(o.ride.in||r.t<20)){
+      if(o.ride.in)r.t=0;
+      return false
+    }
     q.call={y:c.p.y,by:c};
     if(Math.abs(q.y+q.at-c.p.y)>.1&&r.t<9)return false;
     r.in=1;
