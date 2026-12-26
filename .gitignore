@@ -1,2 +1,4 @@
 node_modules/
 shots/
+*.png
+!icon/*.png

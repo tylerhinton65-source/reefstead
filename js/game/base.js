@@ -1,9 +1,10 @@
 /* ---------- Your base: rooms on a 5 x 5 grid, 3.6 a storey, dry inside ---------- */
-const {PIECES,WALLS,ITEMS,CROPS,buildModule,foundation}=ROOMS,CE=5,LV=3.6,DX=[0,1,0,-1],DZ=[1,0,-1,0],EYE=1.62;
+const {PIECES,WALLS,ITEMS,CROPS,buildModule,hallShape,foundation}=ROOMS,CE=5,LV=3.6,DX=[0,1,0,-1],DZ=[1,0,-1,0],EYE=1.62;
 const base={m:[],f:[],it:[],food:0};let cm=new Map,fm=new Map,y0s=[],bp=null,tab='city';
 Object.assign(COST,{
   found:[4,0,0],
   hall:[3,4,0],
+  turn:[3,4,0],
   roomS:[5,4,1],
   roomM:[8,6,2],
   roomL:[14,10,3],
@@ -36,7 +37,7 @@ Object.assign(COST,{
 const TABS={
   city:['City'],
   tools:['Tools','multi','blade','claw','flask','tin'],
-  rooms:['Rooms','found','hall','roomS','roomM','roomL','hatch','pano','win','solid','stairs','ladder'],
+  rooms:['Rooms','found','hall','turn','roomS','roomM','roomL','hatch','pano','win','solid','stairs','ladder'],
   power:['Power','turbine','solar','battery'],
   farm:['Life support','oxygen','filter','farmdome','bedgrow','plot'],
   home:['Furniture','bunk','sofa','table','kitchen','desk','shelf','locker','tank','lampf','rug','plantp','art'],
@@ -47,9 +48,15 @@ const PN=t=>TYPES[t]?TYPES[t].name:(PIECES[t]||WALLS[t]||ITEMS[t]).n,mLeaf=wet(s
 const key=(i,k,l)=>i+','+k+','+l,dims=(t,r)=>r%2?[PIECES[t].d,PIECES[t].w]:[PIECES[t].w,PIECES[t].d];
 const cellsOf=m=>{const[w,d]=dims(m.t,m.r),L=[];for(let a=0;a<w;a++)for(let b=0;b<d;b++)L.push([m.i+a,m.k+b]);return L};
 const plain=t=>t=='farmdome'?'pano':'win'; // a wall with nothing saved for it: rooms from before Dec 26 2026 had windows all round
-const first=t=>t=='farmdome'?'pano':t=='hall'?'win':'solid'; // what a new one starts with: solid walls, easy to put things against
+const HALL=t=>t=='hall'||t=='turn';
+const first=t=>t=='farmdome'?'pano':HALL(t)?'win':'solid'; // what a new one starts with: solid walls, easy to put things against
 const at3=(i,k,l,y0)=>{const m=cm.get(key(i,k,l));return m&&(y0==null||Math.abs(m.y0-y0)<.05)?m:null};
 const edge=(m,i,k,d)=>{const n=cm.get(key(i+DX[d],k+DZ[d],m.l));if(n==m)return'open';if(n&&Math.abs(n.y0-m.y0)<.05)return'door';return m.w[i+','+k+','+d]||plain(m.t)};
+// a corridor's shape where it stands, and the sides of a piece that have a real wall
+const shapeAt=(m,i,k)=>hallShape([0,1,2,3].map(d=>edge(m,i,k,d)),m.r,m.t=='turn');
+const facesOf=(m,i,k)=>HALL(m.t)?shapeAt(m,i,k).ends:[0,1,2,3];
+// how far a hatch is from the middle of its square: where you stand inside, and where you come out
+const hatchOff=(m,i,k)=>HALL(m.t)?shapeAt(m,i,k).k=='hub'?[.3,3.3]:[1.2,4.1]:[1.35,4.1];
 const linkAt=(i,k,l,y0)=>base.it.find(q=>(q.t=='stairs'||q.t=='ladder')&&q.i==i&&q.k==k&&q.l==l&&Math.abs(q.y0-y0)<.05);
 const holeSpec=q=>q&&(q.t=='stairs'?{t:'stairs'}:{t:'ladder',x:DX[q.d]*1.5,z:DZ[q.d]*1.5});
 const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3.4,sq:1,y:m.y0+m.l*LV,h:m.t=='farmdome'?8:4}))),...base.f.map(f=>({x:f.i*CE,z:f.k*CE,r:3.4,sq:1,y:f.y0-1,h:.8})),...base.it.filter(q=>q.out).map(q=>({x:q.x,z:q.z,r:Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.62,y:q.y,h:ITEMS[q.t].h}))];
@@ -71,6 +78,7 @@ function specOf(m){
   const[w,d]=dims(m.t,m.r);
   return{
     t:m.t,
+    r:m.r,
     i:m.i,
     k:m.k,
     l:m.l,
@@ -176,16 +184,31 @@ const cellAt=(x,y,z)=>{
   for(const y0 of y0s){const l=Math.floor((y-y0+.3)/LV),m=l>=0&&at3(i,k,l,y0);if(m)return{m,i,k,l,x:x-i*CE,z:z-k*CE,y:y-y0-l*LV}}
   return null
 };
-const inHall=(c,h,a,b)=>{
-  const on=[0,1,2,3].map(d=>edge(c.m,c.i,c.k,d)=='door'),line=on.filter(Boolean).length==2&&(on[0]&&on[2]||on[1]&&on[3]);
-  if(!line&&Math.abs(c.x)<h&&Math.abs(c.z)<h)return true;
-  return on.some((o,d)=>{if(!o)return false;const al=c.x*DX[d]+c.z*DZ[d],pe=Math.abs(c.x*DZ[d]-c.z*DX[d]);return al>=(-(line?.1:0))&&pe<a+(al>b?0:0)})
+const inHall=(c,h,a)=>{
+  const E=[0,1,2,3].map(d=>edge(c.m,c.i,c.k,d)),s=hallShape(E,c.m.r,c.m.t=='turn'),
+    al=d=>c.x*DX[d]+c.z*DZ[d],
+    stop=h<1.3?1.95:h<1.55?2.2:2.6; // a closed end is a wall
+  if(s.ends.some(d=>E[d]!='door'&&al(d)>stop)&&s.k!='hub')return false;
+  if(s.k=='line')return Math.abs(al(s.d+1))<a;
+  if(s.k=='bend')return Math.abs(Math.hypot(CE/2-al(s.d),CE/2-al((s.d+1)%4))-CE/2)<a;
+  if(Math.abs(c.x)<h&&Math.abs(c.z)<h)return true;
+  return E.some((o,d)=>o=='door'&&al(d)>=0&&Math.abs(c.x*DZ[d]-c.z*DX[d])<a)
+};
+// which end of a corridor a point on its skin belongs to; the sides are only glass
+const hallSide=(c,out)=>{
+  const s=shapeAt(c.m,c.i,c.k);
+  let b=0,bv=-9;
+  for(let d=0;d<4;d++){
+    const v=c.x*DX[d]+c.z*DZ[d],e=edge(c.m,c.i,c.k,d);
+    if(v>bv&&s.ends.includes(d)&&(out||e!='door')){bv=v;b=d}
+  }
+  return{d:b,e:s.k=='hub'||bv>1.6?edge(c.m,c.i,c.k,b):'tube'}
 };
 const inRect=(q,x,z,g=0)=>{const c=Math.cos(q.r),s=Math.sin(q.r),dx=x-q.x,dz=z-q.z,d=ITEMS[q.t];return Math.abs(dx*c-dz*s)<d.w/2+g&&Math.abs(dx*s+dz*c)<d.d/2+g};
 function baseSolid(x,y,z){
   if(!y0s.length)return false;
   const c=cellAt(x,y,z);
-  if(c&&(c.m.t!='hall'||inHall(c,1.75,1.42,0)))return true;
+  if(c&&(!HALL(c.m.t)||inHall(c,1.75,1.42,0)))return true;
   if(SUPPORT.roof(x,y,z))return true;
   const f=fm.get(Math.round(x/CE)+','+Math.round(z/CE));
   if(f&&y>f.y0-.8&&y<f.y0-.28)return true;
@@ -216,7 +239,7 @@ function canStand(x,z,y){
   const c=cellAt(x,y+.2,z);
   if(!c)return false;
   const{m}=c;
-  if(m.t=='hall'){if(!inHall(c,1.18,.82,0))return false}else
+  if(HALL(m.t)){if(!inHall(c,1.18,.82,0))return false}else
     for(let d=0;d<4;d++){
       const al=c.x*DX[d]+c.z*DZ[d];
       if(al<1.86)continue;
@@ -256,12 +279,8 @@ function look3(reach){
     if(D.dry){
       if(!c)return{t};
       if(c.y<0||c.y>2.98)return{t,m:c.m,floor:c.y<0};
-      if(c.m.t=='hall'){
-        if(!inHall(c,1.5,1.25,0)){
-          let b=0,bv=-9;
-          for(let d=0;d<4;d++){const v=c.x*DX[d]+c.z*DZ[d];if(v>bv&&edge(c.m,c.i,c.k,d)!='door'){bv=v;b=d}}
-          return{t,m:c.m,i:c.i,k:c.k,d:b,e:edge(c.m,c.i,c.k,b),wall:1}
-        }
+      if(HALL(c.m.t)){
+        if(!inHall(c,1.5,1.25))return{t,m:c.m,i:c.i,k:c.k,...hallSide(c),wall:1}
       }
       else
         for(let d=0;d<4;d++){
@@ -272,7 +291,8 @@ function look3(reach){
           }
         }
     }
-    else if(c&&(c.m.t!='hall'||inHall(c,1.6,1.32,0))){
+    else if(c&&(!HALL(c.m.t)||inHall(c,1.6,1.32,0))){
+      if(HALL(c.m.t))return{t,m:c.m,i:c.i,k:c.k,...hallSide(c,true),wall:c.y>0&&c.y<3.3?1:0};
       let b=0,bv=-9;
       for(let d=0;d<4;d++){const v=c.x*DX[d]+c.z*DZ[d];if(v>bv){bv=v;b=d}}
       return{t,m:c.m,i:c.i,k:c.k,d:b,e:edge(c.m,c.i,c.k,b),wall:c.y>0&&c.y<3.3?1:0}
@@ -290,7 +310,7 @@ const quick=f=>{
 };
 const snack=()=>{if(NEEDS.well()&&!G.snack){G.snack=25;G.air=airMax();say('Well fed: 25 more seconds of air')}};
 function hatchGo(q){
-  const y=q.m.y0+q.m.l*LV,hx=q.i*CE,hz=q.k*CE,out=!D.dry,s=q.m.t=='hall'?.3:1.35,o=q.m.t=='hall'?3.3:4.1;
+  const y=q.m.y0+q.m.l*LV,hx=q.i*CE,hz=q.k*CE,out=!D.dry,[s,o]=hatchOff(q.m,q.i,q.k);
   if(!out){const X=hx+DX[q.d]*o,Z=hz+DZ[q.d]*o;let Y=Math.max(y+1.5,H(X,Z)+1.1);if(blocked(X,Y,Z))return say('Something is blocking this hatch')}
   SOUND.door();
   quick(()=>{
@@ -357,7 +377,7 @@ function walk(dt){
   const c=cellAt(p.x,p.y-.6,p.z);
   if(c){
     lampR.position.lerp(va.set(c.i*CE,c.m.y0+c.l*LV+2.55,c.k*CE),Math.min(1,dt*5));
-    lampR.intensity=mix(lampR.intensity,mix(11,12,day)*(POWER.on(c.m)?1:.06)*(c.m.t=='hall'?.5:1),Math.min(1,dt*4))
+    lampR.intensity=mix(lampR.intensity,mix(11,12,day)*(POWER.on(c.m)?1:.06)*(HALL(c.m.t)?.5:1),Math.min(1,dt*4))
   }
   $('sDep').textContent=Math.max(1,Math.round(62-p.y))+' m';
   HANDS.step(dt,t,0,innerWidth<innerHeight);
@@ -459,7 +479,7 @@ function modCard(q){
     return
   }
   const m=q.m,A=[];
-  if(q.wall&&q.e!='door'&&q.e!='open')for(const t in WALLS)if(t!=q.e)A.push([WALLS[t].n,()=>setWall(q,t)]);
+  if(q.wall&&WALLS[q.e])for(const t in WALLS)if(t!=q.e)A.push([WALLS[t].n,()=>setWall(q,t)]);
   A.push(['Move',()=>FIX.move({m})],['Take apart',()=>dropModule(m),'bad'],['Close',()=>{closeCard();lock()}]);
   card(PIECES[m.t].n,q.wall&&WALLS[q.e]?'Swap this wall, or move the whole piece with everything in it.':'',A)
 }
@@ -501,7 +521,7 @@ function ghostOf(t){
         cells:L.map(([i,k])=>({
           x:i-(w-1)/2,
           z:k-(d-1)/2,
-          e:[0,1,2,3].map(q=>t=='hall'?(q%2?'win':'door'):L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':first(t)),
+          e:[0,1,2,3].map(q=>t=='hall'?(q%2?'win':'door'):t=='turn'?(q<2?'door':'win'):L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':first(t)),
           hu:0,
           hd:0,
           top:false,
@@ -513,13 +533,36 @@ function ghostOf(t){
   else if(WALLS[t]){const k=new Kit;ROOMS.wall(k,t,CE,0,1);r=build(kitB(k))}else r=itemG(t);
   return GB[t]=holo(r)
 }
+/* a corridor's outline is the real thing: it bends and opens towards what it would join */
+function hallGhost(b){
+  const n=[0,1,2,3].map(q=>{const m=cm.get(key(b.i+DX[q],b.k+DZ[q],b.l));return!!m&&m!=b.mod}),e=n.map(q=>q?'door':'win');
+  let r=b.r%4;
+  if(b.t=='turn'){
+    // one end meets your base, and R goes through the ways to do that
+    const fit=[0,1,2,3].filter(q=>n[q]||n[(q+1)%4]);
+    if(fit.length)r=fit[b.r%fit.length]
+  }
+  else r%=2;
+  b.rr=r;
+  const j=b.t+e.join()+r;
+  if(b.gk==j)return;
+  b.gk=j;
+  if(!GB[j])GB[j]=holo(build(kitB(buildModule({t:b.t,r,i:0,k:0,l:0,cells:[{x:0,z:0,e,hu:0,hd:0,top:false,legs:false}]}))));
+  const p=b.g.position.clone();
+  scene.remove(b.g);
+  b.g=GB[j];
+  b.g.position.copy(p);
+  b.g.rotation.y=0;
+  b.g.visible=true;
+  scene.add(b.g)
+}
 function beginPart(t,from){
   select(null);
   cancel();
   closeCard();
   const q=from;
   const mod=q&&PIECES[t]?q:null; // moving a whole room: its own shape is the ghost, so you see where the hatch will be
-  bp={t,from,mod,r:mod?mod.r:0,g:mod&&t!='hall'?holo(build(mod.B)):ghostOf(t),bad:'Aim where you want it'};
+  bp={t,from,mod,r:mod?mod.r:0,g:mod&&!HALL(t)?holo(build(mod.B)):ghostOf(t),bad:'Aim where you want it'};
   if(q){q.g.visible=false;if(mod)for(const o of roomItems(mod))o.g.visible=false}
   scene.add(bp.g);
   D.menu=false;
@@ -537,7 +580,7 @@ function endPart(){
   if(bp.mod)for(const o of roomItems(bp.mod))o.g.visible=true;
   bp=null
 }
-const turns=b=>b.mod?b.t!='hall':b.t=='roomM'||!PIECES[b.t]&&!WALLS[b.t]&&!['stairs','ladder','art'].includes(b.t); // can R turn it?
+const turns=b=>b.mod||HALL(b.t)||b.t=='roomM'||!PIECES[b.t]&&!WALLS[b.t]&&!['stairs','ladder','art'].includes(b.t); // can R turn it?
 const partCard=()=>{
   if(!bp)return;
   card(PN(bp.t),bp.bad||(PIECES[bp.t]?(bp.l?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?'Snaps to your base.':'Your base starts here.')+LEVEL.note(bp.lift):'Looks good here.')+SUPPORT.note(bp.t)+POWER.note(bp.t),[['Cancel',()=>{cancel();lock()}],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
@@ -551,7 +594,7 @@ function fitStruct(t,i,k,l,r,skip){
     if(o&&o!=skip)return{bad:'Something is already there'};
     for(let q=0;q<5;q++){const m=cm.get(key(a,b,q));if(m&&m!=skip){
       touch.push(m);
-      if(q==l-1)under=m.t!='hall';
+      if(q==l-1)under=!HALL(m.t);
       if(q==l-1&&m.t=='farmdome'||q>l&&t=='farmdome')return{bad:'A farm dome needs open water above its glass'}
     }}
     near(fm.get(a+','+b));
@@ -620,21 +663,18 @@ function aimPart(){
       if(v<bv){bv=v;best={i:I+a,k:K+c,l,y0:f.y0,lift:f.lift}}
     }
     if(best&&bv<110){bad='';Object.assign(b,best);b.g.position.set((b.i+(w-1)/2)*CE,b.y0+b.l*LV,(b.k+(d-1)/2)*CE);b.g.rotation.y=b.mod?(b.r-b.mod.r)*PI/2:t=='roomM'&&b.r%2?PI/2:0}else{b.g.visible=false;bad=bad||'Aim at open space'}
-    if(t=='hall'&&!bad){
-      const n=[0,1,2,3].map(q=>{const m=cm.get(key(b.i+DX[q],b.k+DZ[q],b.l));return!!m&&m!=b.mod});
-      b.g.rotation.y=(n[1]||n[3])&&!n[0]&&!n[2]?PI/2:0
-    }
+    if(HALL(t)&&!bad)hallGhost(b)
   }
   else if(WALLS[t]){
     const q=look3(14);
-    if(q&&q.wall&&q.e!='door'&&q.e!='open'){
+    if(q&&q.wall&&WALLS[q.e]){
       b.q=q;
-      const h=q.m.t=='hall'?-.95:0;
+      const h=HALL(q.m.t)?(shapeAt(q.m,q.i,q.k).k=='hub'?-.95:.01):0;
       b.g.position.set(q.i*CE+DX[q.d]*h,q.m.y0+q.m.l*LV,q.k*CE+DZ[q.d]*h);
       b.g.rotation.y=q.d*PI/2;
       b.g.scale.set(h?.62:1.004,1.004,1.004);
       if(q.e==t)bad='That wall already has one'
-    }else{b.g.visible=false;bad=base.m.length?'Aim at an outside wall':'Build a room first'}
+    }else{b.g.visible=false;bad=q&&q.e=='tube'?'Corridor sides are glass. This goes on a room or at the end of a corridor':base.m.length?'Aim at an outside wall':'Build a room first'}
   }
   else{const I=ITEMS[t],q=look3(9);bad=aimItem(b,I,q)}
   if(!bad&&!b.from)bad=short(t);
@@ -646,6 +686,7 @@ function aimItem(b,I,q){
   const p=cam.position,no=m=>{b.g.visible=false;return m};
   if(I.wall){
     if(!q||!q.wall||!D.dry)return no('Aim at a solid wall inside');
+    if(HALL(q.m.t))return no('Hang this in a room');
     if(q.e!='solid')return no('Hang this on a solid wall');
     const s=clamp(Math.round(q.s*4)/4,-1.5,1.5),y=clamp(q.y,1.1,2.2);
     b.x=q.i*CE+DX[q.d]*2.13+DZ[q.d]*s;
@@ -686,11 +727,11 @@ function aimItem(b,I,q){
       b.k=k;
       b.l=m.l;
       b.y0=m.y0;
-      if(m.t=='hall')return no('Needs a full room');
+      if(HALL(m.t))return no('Needs a full room');
       b.y=m.y0+m.l*LV;
       let bad='';
       const up=at3(i,k,m.l+1,m.y0);
-      if(!up||up.t=='hall')bad='Build a room above this one first';else if(linkAt(i,k,m.l,m.y0))bad='There is already a way up here';else if(linkAt(i,k,m.l-1,m.y0))bad='Stairs come up here already';
+      if(!up||HALL(up.t))bad='Build a room above this one first';else if(linkAt(i,k,m.l,m.y0))bad='There is already a way up here';else if(linkAt(i,k,m.l-1,m.y0))bad='Stairs come up here already';
       if(t0(b)=='stairs'){b.x=i*CE;b.z=k*CE;b.a=Math.round(Math.atan2(p.x-b.x,p.z-b.z)/(PI/2))*PI/2}else{
         let D0=0,v=-9;
         const lx=x-i*CE,lz=z-k*CE;
@@ -721,7 +762,7 @@ function aimItem(b,I,q){
     if(c){
       const{m,i,k}=c;
       let lx=x-i*CE,lz=z-k*CE;
-      const lim=m.t=='hall'?1.15:2.12;
+      const lim=HALL(m.t)?1.15:2.12;
       for(let d=0;d<4;d++){if(edge(m,i,k,d)=='open')continue;const e=DX[d]?hx:hz,al=lx*DX[d]+lz*DZ[d];if(al+e>lim){const o=lim-e-al;lx+=DX[d]*o;lz+=DZ[d]*o}}
       x=i*CE+lx;
       z=k*CE+lz
@@ -778,9 +819,9 @@ function placePart(){
   TOOLBAR.made(b.g.position.x,b.g.position.y+(PIECES[t]?1.7:.5),b.g.position.z);
   if(PIECES[t])LEVEL.apply(b.lift);
   if(b.mod){
-    const m=b.mod,to={i:b.i,k:b.k,l:b.l,y0:b.y0,r:b.r};
+    const m=b.mod,to={i:b.i,k:b.k,l:b.l,y0:b.y0,r:HALL(t)?b.rr:b.r};
     endPart();
-    FIX.carry(m,to,to.r-m.r);
+    FIX.carry(m,to,HALL(t)?0:to.r-m.r);
     FIX.waysIn();
     cancel();
     after();
@@ -789,7 +830,7 @@ function placePart(){
   if(t=='found'){pay(t,1);base.f.push({i:b.i,k:b.k,y0:b.y0});after()}
   else if(PIECES[t]){
     pay(t,1);
-    const m={t,i:b.i,k:b.k,l:b.l,y0:b.y0,r:b.r%2,w:{}};
+    const m={t,i:b.i,k:b.k,l:b.l,y0:b.y0,r:HALL(t)?b.rr:b.r%2,w:{}};
     if(first(t)!=plain(t))for(const[i,k]of cellsOf(m))for(let d=0;d<4;d++)m.w[i+','+k+','+d]=first(t);
     base.m.push(m);
     refreshBase();
@@ -925,7 +966,7 @@ function partThumb(t){
         cells:L.map(([i,k])=>({
           x:i-(w-1)/2,
           z:k-(d-1)/2,
-          e:[0,1,2,3].map(q=>t=='hall'?(q%2?'win':'door'):L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':q==0&&i==0?'hatch':first(t)),
+          e:[0,1,2,3].map(q=>t=='hall'?(q%2?'win':'door'):t=='turn'?(q<2?'door':'win'):L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':q==0&&i==0?'hatch':first(t)),
           hu:0,
           hd:0,
           top:false,
