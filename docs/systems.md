@@ -148,6 +148,14 @@ A round map under the top bar while you swim or drive a sub, 115 m in each direc
 - **One pool:** `G.res` is the only place iron, sand and copper are kept. Everything gathered or dug goes straight in from anywhere, and building spends from it (`pay`). Nobody carries ore (Tyler, Dec 26 2026). `load` in `main.js` moves what old saves had in a bag or a sub's hold into it.
 - First goals: open the crate, build a small room, power it. Then the ones in `needs.js` and `power.js`.
 
+## Inside the rooms (`js/shell.js` shapes, `SHELLFX` in `js/game/graphics.js` light)
+The look every room and new building shares: pearl white frames, panels with real edges, a dark blue skirting, warm oak floors, thin aqua and warm white light lines. Orange only as a small accent.
+- `SHELL.wall(k,type,w,zi)` dresses a wall, `frame` goes round a window, `ceiling` and `column` do one square. Nearly all of it is `k.fine`, so it isn't drawn from far away. Between .9 and 2.4 high keep it flatter than .06, because pictures hang .07 in front of the wall.
+- `SHELL.slab` makes a floor or ceiling of one 5 by 5 square that knows its walls and its lamp (a code in the uv). The surface effect uses that for dark edges, the border in the wood, and lamps and windows mirrored in the floor (`mirror`). It is worked out per dot, with no extra lights or pictures. Anything else keeps the plain look. It only works for squares on the building grid.
+- `uRoom` is the room's soft light. It comes from the middle of each square, so things have a bright and a dark side. The one real lamp (`lampR`) hangs at 2.1 and barely touches ceilings, or they turn white.
+- Skylights are open: the ceiling has a hole and you see the water. Indoors, sunbeams near you are hidden and lamp glows are smaller, because walls cut them into hard streaks.
+- `HOME.fit` puts a soft shadow under every piece of furniture that stands on the floor.
+
 ## Furniture (`js/furniture.js` models, `js/game/home.js` television)
 - Every piece is a line in `ITEMS`, and its place in the build list (`TABS`) and price (`COST`) are at the end of `furniture.js`. **Never change the name or floor size (`w`, `d`) of a piece that players already have**, or saved bases end up with things inside each other. `bunk` is the full bed, `bunks` the bunk bed.
 - Marks on a piece: `beds` lists where people lie (a bunk bed has two places), `seat` where you sit, `cook` means meals can be made there, `wall` hangs on a wall, `flat` can be walked on, `tree` holds a fruit tree. Use the marks, not the names.

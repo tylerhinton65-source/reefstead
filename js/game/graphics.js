@@ -41,6 +41,24 @@ float maze(vec3 o){
 }
 float ridge(float z){return smoothstep(.08,.85,z);}
 bool kd(float k){return abs(vMk.y-k)<.4;}
+// SHELLFX: floors and ceilings made by SHELL.slab carry a code in vU: which sides have a wall, and which lamp hangs above
+bool shell(){return vU.x>299.;}
+vec2 inCell(){float o=floor(vU.y+.1),l=mod(o,4.);o=(o-l)/4.;return fract((vO.xz-vec2(mod(o,2.),floor(o/2.))*2.5)/5.+.5)*5.-2.5;}
+float side(int d){return mod(floor((vU.x-299.9)/pow(4.,float(d))),4.);}
+vec2 dirOf(int d){return d==0?vec2(0.,1.):d==1?vec2(1.,0.):d==2?vec2(0.,-1.):vec2(-1.,0.);}
+// what a polished floor mirrors: the lamps, the windows and the walls of its own square
+vec3 mirror(vec3 r){
+  vec2 q=inCell();float lamp=mod(floor(vU.y+.1),4.),t=2.9/max(r.y,.02),b=.05+.06*t;vec3 water=mix(vec3(.02,.09,.13),vec3(.2,.72,.82),uDay);
+  vec2 h=q+r.xz*t;vec3 c=vec3(.42,.42,.4);bool hit=false;float first=t;
+  for(int d=0;d<4;d++){float s=side(d);if(s<.5)continue;vec2 n=dirOf(d);float k=dot(r.xz,n);if(k<.001)continue;float u=(2.2-dot(q,n))/k;if(u>first)continue;
+    float y=r.y*u,x=dot(q+r.xz*u,n.yx),e=.05+.06*u;x=fract(x/5.+.5)*5.-2.5;hit=true;first=u;
+    vec3 w=vec3(.36,.38,.38)*(.55+.45*smoothstep(0.,1.4,y));
+    if(s>1.5){vec2 z=s>2.5?vec2(2.12,1.3):vec2(1.62,.84);float yc=s>2.5?1.5:1.72;w=mix(w,water*(.75+.35*y/3.),smoothstep(z.x+e,z.x-e,abs(x))*smoothstep(z.y+e,z.y-e,abs(y-yc)));}
+    w+=vec3(1.,.8,.5)*1.3*smoothstep(e+.03,0.,abs(y-2.78));c=w;}
+  if(!hit){h=fract(h/5.+.5)*5.-2.5;float m=max(abs(h.x),abs(h.y));
+    if(lamp>1.5){c=mix(c,water*1.15+.25,smoothstep(1.1+b,1.1-b,m));c+=vec3(1.,.8,.5)*1.7*smoothstep(b+.05,0.,abs(m-1.32));}
+    else if(lamp>.5)c+=vec3(1.,.84,.58)*2.1*smoothstep(.6+b,.6-b,length(h));}
+  return c;}
 vec2 flat2(){vec3 a=abs(vNo);return a.y>.62?vO.xz:(a.x>a.z?vO.zy:vO.xy);}
 // the ground (27) turns from sand to cliff as it gets steep; loose rock (28) is all cliff. Set once in surf, used again in relief
 float gRk,gWp;
@@ -62,9 +80,10 @@ float relief(vec3 w,vec3 o){
   if(kd(7.)){vec2 p=w.xz;float n=vn(p*.16)*6.+vn(p*.5)*1.6;return .05*sin(p.x*1.1+p.y*2.3+n)+.016*sin(p.x*3.1+p.y*5.7+n*2.)+.012*vn(p*7.)+.005*vn(p*26.);}
   if(kd(8.)){return .3*v3(o*1.4)+.12*v3(o*4.)+.035*v3(o*13.)-.05*smoothstep(.55,.62,v3(o*2.6+9.));}
   if(kd(9.)){float z=maze(o);return .034*z*(2.-z);}if(kd(10.))return .017*polyp(o)+.03*v3(o*4.);if(kd(13.))return .05*v3(o*9.)+.03*v3(o*23.);if(kd(14.))return .012*v3(o*22.);
-  if(kd(16.)){vec3 p=o*vec3(1.);float g=abs(vNo.y)>.6?v3(vec3(o.x*34.,o.y,o.z*1.8)):v3(vec3((o.x+o.z)*2.,o.y*30.,o.z*2.));float e=abs(vNo.y)>.6?smoothstep(.47,.5,abs(fract(o.x*2.6)-.5)):0.;return .0016*g-.004*e;}
+  if(kd(16.)){vec3 p=o*vec3(1.);float g=abs(vNo.y)>.6?v3(vec3(o.x*34.,o.y,o.z*1.8)):v3(vec3((o.x+o.z)*2.,o.y*30.,o.z*2.));float e=abs(vNo.y)>.6?smoothstep(.465,.5,abs(fract(o.x*4.6)-.5)):0.;return .0007*g-.0028*e;}
   if(kd(17.)){vec2 q=abs(vNo.y)>.6?o.xz:abs(vNo.x)>.6?o.zy:o.xy;return .0004*sin(q.x*560.)*sin(q.y*560.)+.005*v3(o*9.);}
   if(kd(18.)){vec2 q=fract(o.xz*7.)-.5;return .006*(1.-smoothstep(.2,.3,length(q)));}
+  if(kd(15.))return .00035*v3(o*70.);
   if(kd(22.))return .006*v3(o*vec3(26.,8.,26.))+.004*v3(o*60.);
   if(kd(24.))return .0035*v3(o*18.);
   if(kd(20.))return .03*v3(o*22.)+.015*v3(o*60.);return 0.;}
@@ -131,9 +150,13 @@ void surf(inout vec3 c){
     float line=smoothstep(.84-w,.97,d);
     c*=mix(1.,(.86+.36*smoothstep(.1,.8,d)+.12*(h1(vec2(i,n))-.5))*(1.-.36*line),q);
   }
-  if(kd(15.)){vec2 p=flat2();float gr=vn(p*1.6+vMk.z);c*=.95+.08*gr;vec2 e=abs(fract(p*vec2(.8,1.))-.5),w=fwidth(p)+1e-4;c*=1.-.12*max(smoothstep(.492-w.x,.498,e.x),smoothstep(.49-w.y,.497,e.y))*(1.-smoothstep(.02,.12,max(w.x,w.y)));}
-  if(kd(16.)){bool fl=abs(vNo.y)>.6;vec3 q=fl?vec3(vO.x*30.,vO.y*3.,vO.z*1.5):abs(vNo.x)>.6?vec3(vO.z*1.8,vO.y*24.,vO.x):vec3(vO.x*1.8,vO.y*24.,vO.z);float id=fl?floor(vO.x*2.6):0.,bd=fl?floor(vO.z*.42+h1(vec2(id,3.))*3.):0.;q.z+=id*7.3+bd*3.1;float g=v3(q),k=v3(q*vec3(.25,.25,1.)+11.);c*=.72+.34*g+.22*k;c*=.86+.26*h1(vec2(id+vMk.z,bd));
-    if(fl){vec2 e=vec2(abs(fract(vO.x*2.6)-.5),abs(fract(vO.z*.42+h1(vec2(id,3.))*3.)-.5)),w=fwidth(vO.xz)*vec2(2.6,.42)+1e-4;c*=1.-.6*max(smoothstep(.485-w.x,.497,e.x),smoothstep(.496-w.y,.4995,e.y))*(1.-smoothstep(.05,.3,w.x));}}
+  // wall panels: satin paint with a breath of unevenness. The seams are real edges now (js/shell.js)
+  if(kd(15.)){vec2 p=flat2();c*=.965+.05*vn(p*1.3+vMk.z)+.02*vn(p*31.);if(dryk&&abs(vNo.y)<.5&&vO.y>-.01&&vO.y<3.)c*=1.-.3*exp(-vO.y*5.)-.16*exp(-(2.98-vO.y)*6.);}
+  // wood: planks on floors, long grain on everything else
+  if(kd(16.)){bool fl=abs(vNo.y)>.6;float id=fl?floor(vO.x*4.6):0.,j=h1(vec2(id,3.))*3.,bd=fl?floor(vO.z*.52+j):0.;vec3 q=fl?vec3(vO.x*52.,vO.y*3.,vO.z*2.2):abs(vNo.x)>.6?vec3(vO.z*1.8,vO.y*24.,vO.x):vec3(vO.x*1.8,vO.y*24.,vO.z);q.z+=id*7.3+bd*3.1;
+    float w=max(fwidth(vO.x),fwidth(vO.z)),fd=1.-smoothstep(.006,.03,w),g=mix(.5,v3(q),fd),k=v3(q*vec3(.16,.25,.8)+11.),ring=.5+.5*sin((q.x*.16+k*5.)*3.1);
+    c*=.78+.2*g+.16*k+.1*ring;c*=.88+.24*h1(vec2(id+3.7,bd));c=mix(c,c*vec3(1.06,.95,.84),h1(vec2(id,bd+9.))*.7);
+    if(fl){vec2 e=vec2(abs(fract(vO.x*4.6)-.5),abs(fract(vO.z*.52+j)-.5)),f=fwidth(vO.xz)*vec2(4.6,.52)+1e-4;c*=1.-.62*max(smoothstep(.484-f.x,.499,e.x),smoothstep(.4965-f.y,.4995,e.y))*(1.-smoothstep(.1,.5,f.x));}}
   if(kd(17.)){vec2 q=abs(vNo.y)>.6?vO.xz:abs(vNo.x)>.6?vO.zy:vO.xy;float fw=max(fwidth(q.x),fwidth(q.y)),fd=1.-smoothstep(.0012,.0045,fw);c*=.9+.12*vn(q*7.)+.1*vn(q*vec2(150.,38.))*(1.-smoothstep(.002,.01,fw))+.13*sin(q.x*560.)*sin(q.y*560.)*fd;}
   if(kd(29.)){vec3 q=abs(vNo.y)>.6?vO.xzy:abs(vNo.x)>.6?vO.zyx:vO.xyz;q=vec3(q.x*1.6,q.y*17.,q.z*4.)+vMk.z*5.3;float n=v3(q*.45),g=v3(q*vec3(1.4,4.,1.)),r=.5+.5*sin(q.y*1.1+n*11.);c*=.8+.16*g+.16*r+.08*n;c=mix(c,c*c*1.25,.18*(1.-r));}
   if(kd(18.)){vec2 q=fract(vO.xz*7.)-.5;c*=mix(1.,.86+.3*(1.-smoothstep(.2,.3,length(q))),1.-smoothstep(.03,.2,fwidth(vO.x)*7.));}
@@ -142,6 +165,9 @@ void surf(inout vec3 c){
   if(kd(13.))c*=.7+.7*v3(vO*7.);
   if(kd(14.))c*=.85+.3*v3(vO*18.);
   if(kd(12.))c*=.72+.5*abs(sin(atan(vO.y+.02,vO.z+.45)*26.));
+  // the dark edge where a floor or ceiling meets a wall, and a border laid into wooden floors
+  if(dryk&&shell()&&abs(vNo.y)>.6){vec2 q=inCell();float a=1.,near=9.;for(int d=0;d<4;d++){float s=side(d);if(s<.5)continue;float x=2.2-dot(q,dirOf(d));near=min(near,x);a*=1.-(vNo.y>0.?.42:.26)*exp(-max(x,0.)*(vNo.y>0.?3.4:2.6));}
+    if(kd(16.)){float f=fwidth(near)+1e-4;c=mix(c,c*vec3(.44,.38,.36),smoothstep(.255-f,.255,near)*smoothstep(.325+f,.325,near));}c*=a;}
   if(kd(3.))c=vec3(.02,.07,.09);
 }
 vec3 room(){
@@ -218,7 +244,7 @@ function wet(m,o={}){
         #endif
         vW=(modelMatrix*wq).xyz;`);
     s.fragmentShader=(o.sway||o.carpet?'uniform mat4 uSubM;uniform vec3 uSubR;\n':'')+FSH+s.fragmentShader.replace('#include <color_fragment>',(o.sway||o.carpet?'{vec3 q=(uSubM*vec4(vW,1.)).xyz/uSubR;if(abs(q.z)<1.&&dot(q.xy,q.xy)<1.)discard;}\n':'')+(o.fade?'float cd=distance(vW,cameraPosition);if(cd<uFade.y&&h1(floor(gl_FragCoord.xy*.5))>smoothstep(uFade.x,uFade.y,cd))discard;\n':'')+'#include <color_fragment>\n diffuseColor.rgb=clamp(diffuseColor.rgb,0.,9.);surf(diffuseColor.rgb);diffuseColor.rgb=clamp(diffuseColor.rgb,0.,9.);')
-     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=kd(1.)?.34:kd(2.)?.38:kd(3.)?.08:kd(0.)?.5:kd(15.)?.46:kd(16.)?.4:kd(17.)?.95:kd(29.)?.46:kd(18.)?.75:kd(19.)?.42:kd(20.)?1.:kd(21.)?.2+.16*v3(vO*4.):kd(22.)?.36:kd(23.)?.55:kd(24.)?.4:kd(25.)?.7:kd(13.)?.36:kd(14.)?.22:kd(11.)?.32:kd(10.)||kd(9.)?.6:kd(7.)?.86:.95;')
+     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=kd(1.)?.34:kd(2.)?.38:kd(3.)?.08:kd(0.)?.5:kd(15.)?.4:kd(16.)?.34+.12*vn(vO.xz*3.):kd(17.)?.95:kd(29.)?.46:kd(18.)?.75:kd(19.)?.42:kd(20.)?1.:kd(21.)?.2+.16*v3(vO*4.):kd(22.)?.36:kd(23.)?.55:kd(24.)?.4:kd(25.)?.7:kd(13.)?.36:kd(14.)?.22:kd(11.)?.32:kd(10.)||kd(9.)?.6:kd(7.)?.86:.95;')
      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       // grass further off is lit like the ground it stands on, or every second blade shows a dark back
       if(kd(6.))normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,(.5+.42*smoothstep(1.,14.,distance(vW,cameraPosition)))));
@@ -229,7 +255,12 @@ function wet(m,o={}){
       if(kd(3.)){outgoingLight+=room()*uGlow*.95;}
       else{outgoingLight+=diffuseColor.rgb*ca(vW.xz*.2+vW.y*.06,uT*.8)*uSun*dep*(vMk.z<0.&&!kd(1.)?0.:1.)*(.22+.78*clamp(vUp,0.,1.))*(1.-min(vMk.x,1.));outgoingLight+=diffuseColor.rgb*vMk.x*(vMk.z<0.?.62*uCab+uRoom*1.6:uGlow)*(kd(5.)?1.7:1.);
         // light from the ceiling lamps, everywhere in your base at once. Costs nothing, and is 0 unless you are inside
-        if(vMk.z<0.&&!kd(1.))outgoingLight+=diffuseColor.rgb*(vec3(1.,.94,.84)*uRoom+vec3(1.15,.74,.4)*uHome)*(.65+.35*vUp);if(kd(21.)){float f=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),4.);outgoingLight+=vec3(.35,.8,.85)*f*.35*uDay*(vMk.z<0.?.3:1.);}
+        if(vMk.z<0.&&!kd(1.))outgoingLight+=diffuseColor.rgb*vec3(1.15,.74,.4)*uHome*(.65+.35*vUp);
+        // It comes from the middle of each square, so walls and furniture have a bright and a dark side
+        if(vMk.z<0.&&!kd(1.)&&uRoom>0.){vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz);vec2 q=fract(vW.xz/5.+.5)*5.-2.5;q*=1.-smoothstep(1.2,2.5,max(abs(q.x),abs(q.y)));
+          float nl=.5+.5*dot(wn,normalize(vec3(-q.x,1.5,-q.y)));outgoingLight*=mix(.8,.3,clamp(-wn.y,0.,1.));outgoingLight+=diffuseColor.rgb*(vec3(1.,.93,.82)*uRoom*1.4*(.2+nl*nl/(1.+.09*dot(q,q)))+vec3(.95,.8,.62)*uRoom*.45*max(0.,-wn.y));
+          if(shell()&&vNo.y>.6&&!kd(17.)){vec3 vd=normalize(vW-cameraPosition),r=reflect(vd,normalize(mix(vec3(0.,1.,0.),wn,.14)));float f=pow(1.-max(0.,-vd.y),4.);outgoingLight+=mirror(r)*(.035+.5*f)*(kd(18.)?.35:1.)*(.8+.4*uRoom);}}
+        if(kd(21.)){float f=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),4.);outgoingLight+=vec3(.35,.8,.85)*f*.35*uDay*(vMk.z<0.?.3:1.);}
         float rm=1.-abs(dot(normal,normalize(vViewPosition)));
         if(kd(6.)||kd(25.)||kd(26.)){float bk=pow(max(0.,dot(normalize(vW-cameraPosition),normalize(vec3(.355,.5,.215)))),3.);outgoingLight+=diffuseColor.rgb*vec3(.85,1.,.4)*uDay*(.2+1.5*bk)*smoothstep(.05,1.,vU.y);if(!kd(26.))outgoingLight*=mix(mix(.42,.95,(.45+.55*smoothstep(2.,20.,distance(vW,cameraPosition)))),1.,smoothstep(0.,.42,vU.y));}
         else if(kd(24.)||kd(22.))outgoingLight+=vec3(.5,.85,.9)*rm*rm*rm*.3*mix(.2,1.,uDay);
@@ -319,16 +350,16 @@ const fx=(()=>{const cam2=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(n
      G.readPixels(0,0,1,1,G.RGBA,G.UNSIGNED_BYTE,px) // wait for it, so the work can't pile up into one long freeze
    },
    warmEnd(){gl.setRenderTarget(main);for(const m of[br,bl,ry2,...(coarse?[]:[ao,ab])]){q.material=m;gl.compile(sc,cam2)}gl.setRenderTarget(null);q.material=co;gl.compile(sc,cam2)},
-   draw(){gl.setRenderTarget(main);gl.render(scene,cam);if(co.uniforms.oa.value>0){const ty=Math.tan(cam.fov*PI/360);for(const q of[ao,ab]){q.uniforms.dp.value=main.depthTexture;q.uniforms.nf.value.set(cam.near,cam.far);q.uniforms.pr.value.set(ty*cam.aspect,ty,0,0)}pass(ao,o2,null,1/o2.width,1/o2.height);pass(ab,o1,o2,1/o1.width,1/o1.height)}pass(br,a,main,1/main.width,1/main.height);for(let i=0;i<2;i++){pass(bl,b,a,(1+i)/a.width,0);pass(bl,a,b,0,(1+i)/a.height)}pass(bl,c,a,1/c.width,0);for(let i=0;i<2;i++){pass(bl,d,c,(1+i)/c.width,0);pass(bl,c,d,0,(1+i)/c.height)}let ri=0;cam.getWorldDirection(fd);sv.set(.355,.91,.215).normalize();const up=fd.dot(sv);if(up>-.25&&(D.on||ride)&&!SURFACE.air){sv.multiplyScalar(200).add(cam.position).project(cam);if(sv.z<1){ry2.uniforms.su.value.set(sv.x*.5+.5,sv.y*.5+.5);pass(ry2,b,main);pass(bl,a2,b,1.2/b.width,0);pass(bl,e,a2,0,1.2/b.height);ri=1.1*U.uDay.value*ss(-.25,.35,up)}}co.uniforms.ri.value=ri;pass(co,null)}}})();
+   draw(){gl.setRenderTarget(main);gl.render(scene,cam);if(co.uniforms.oa.value>0){const ty=Math.tan(cam.fov*PI/360);for(const q of[ao,ab]){q.uniforms.dp.value=main.depthTexture;q.uniforms.nf.value.set(cam.near,cam.far);q.uniforms.pr.value.set(ty*cam.aspect,ty,0,0)}pass(ao,o2,null,1/o2.width,1/o2.height);pass(ab,o1,o2,1/o1.width,1/o1.height)}pass(br,a,main,1/main.width,1/main.height);for(let i=0;i<2;i++){pass(bl,b,a,(1+i)/a.width,0);pass(bl,a,b,0,(1+i)/a.height)}pass(bl,c,a,1/c.width,0);for(let i=0;i<2;i++){pass(bl,d,c,(1+i)/c.width,0);pass(bl,c,d,0,(1+i)/c.height)}let ri=0;cam.getWorldDirection(fd);sv.set(.355,.91,.215).normalize();const up=fd.dot(sv);if(up>-.25&&(D.on||ride)&&!SURFACE.air){sv.multiplyScalar(200).add(cam.position).project(cam);if(sv.z<1){ry2.uniforms.su.value.set(sv.x*.5+.5,sv.y*.5+.5);pass(ry2,b,main);pass(bl,a2,b,1.2/b.width,0);pass(bl,e,a2,0,1.2/b.height);ri=(D.dry?.12:1.1)*U.uDay.value*ss(-.25,.35,up)}}co.uniforms.ri.value=ri;pass(co,null)}}})();
 
 const REACH=36,JOY=26,col=c=>new T.Color(c);
 const dot=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
-const mHalo=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{map:{value:dot},g:U.uGlow,px:{value:1}},
-  vertexShader:'attribute vec3 color;attribute float size;varying vec3 vC;varying float vF;uniform float px;void main(){vC=color;vec4 p=modelViewMatrix*vec4(position,1.);vF=exp(-p.z*p.z*.00006);gl_PointSize=min(size*px/-p.z,260.);gl_Position=projectionMatrix*p;}',
+const mHalo=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{map:{value:dot},g:U.uGlow,px:{value:1},uRoom:U.uRoom},
+  vertexShader:'attribute vec3 color;attribute float size;varying vec3 vC;varying float vF;uniform float px,uRoom;void main(){vC=color;vec4 p=modelViewMatrix*vec4(position,1.);vF=exp(-p.z*p.z*.00006);/* small indoors, or the walls cut the glow into hard wedges */gl_PointSize=min(size*px/-p.z,260.)*(uRoom>0.?.4:1.);gl_Position=projectionMatrix*p;}',
   fragmentShader:'uniform sampler2D map;uniform float g;varying vec3 vC;varying float vF;void main(){float a=texture2D(map,gl_PointCoord).a;gl_FragColor=vec4(vC*a*vF*min(g*.8,1.1),1.);}'});
 // the same soft light, for things that grow or lie on the sea floor
 const mHaloWild=mHalo.clone();
-mHaloWild.uniforms={map:mHalo.uniforms.map,g:U.uWild,px:mHalo.uniforms.px};
+mHaloWild.uniforms={map:mHalo.uniforms.map,g:U.uWild,px:mHalo.uniforms.px,uRoom:U.uRoom};
 function haloGeo(l){const g=new T.BufferGeometry(),c=[];l.forEach(a=>{const k=col(a[3]);c.push(k.r,k.g,k.b)});g.setAttribute('position',new T.Float32BufferAttribute(l.flatMap(a=>a.slice(0,3)),3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('size',new T.Float32BufferAttribute(l.map(a=>a[4]),1));return g}
 const signTex={};
 function signMesh(s){const key=s.t+s.c+s.bg;let e=signTex[key];if(!e){const c=document.createElement('canvas');c.height=96;const x=c.getContext('2d'),f='700 62px Saira,"Arial Narrow",Arial,sans-serif';x.font=f;c.width=Math.ceil(x.measureText(s.t).width+56);const p=()=>{x.fillStyle=s.bg;x.beginPath();x.roundRect?x.roundRect(0,0,c.width,96,18):x.rect(0,0,c.width,96);x.fill();x.fillStyle=s.c;x.font=f;x.textBaseline='middle';x.textAlign='center';x.fillText(s.t,c.width/2,51)};p();const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;e=signTex[key]={m:new T.MeshBasicMaterial({map:t,transparent:true}),a:96/c.width};if(document.fonts)document.fonts.load(f).then(()=>{p();t.needsUpdate=true}).catch(()=>{})}
