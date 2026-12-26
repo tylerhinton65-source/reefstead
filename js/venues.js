@@ -11,7 +11,19 @@ const mug=(k,x,y,z,c)=>{k.la([[0,.003],[.03,.003],[.036,.02],[.037,.088],[.032,.
 const plate=(k,x,y,z,c)=>k.la([[0,0],[.09,.002],[.125,.018],[.12,.021],[.085,.009],[0,.008]],x,y,z,c,0,26,SATIN);
 const greens=(k,x,y,z,sd)=>{for(let i=0;i<7;i++)k.sp(.02,x+S(i*2.4)*.045*(i%3)/2,y+.014,z+C(i*2.4)*.045*(i%3)/2,[SAGE,'#8fc24c','#d9402f'][(i+sd)%3],0,1.2,.7,1,9)};
 const towel=(k,x,y,z,c)=>{k.cy(.055,.055,.34,x,y,z,c,0,16,PI/2,0,0);k.fine(()=>k.cy(.056,.056,.03,x,y,z+.1,CREAM,0,16,PI/2))};
-const bottle=(k,x,y,z,c,h=.27)=>{k.la([[0,0],[.034,0],[.037,.01],[.037,h*.55],[.013,h*.75],[.013,h*.95],[.016,h*.96],[.016,h],[0,h]],x,y,z,c,.05,14,GLOSS);k.cy(.0375,.0375,h*.22,x,y+h*.28,z,CREAM,0,14)};
+const bottle=(k,x,y,z,c,h=.27)=>{k.la([[0,0],[.034,0],[.037,.01],[.037,h*.55],[.013,h*.75],[.013,h*.95],[.016,h*.96],[.016,h],[0,h]],x,y,z,c,.05,14,GLOSS);k.cy(.0392,.0392,h*.22,x,y+h*.28,z,CREAM,0,14)};
+// a filled glass: a wine glass, or a tumbler. Clear glass alone nearly vanishes when you look straight at it,
+// so the base, the stem and the rim are solid, and the drink reaches the wall
+const drink=(k,x,y,z,c,wine)=>{
+  const wall=wine?[[.004,.082],[.026,.092],[.04,.115],[.043,.14],[.038,.172],[.033,.192]]:[[.029,.012],[.036,.13]],
+    fill=wine?[[0,.084],[.025,.0935],[.0385,.1155],[.0412,.138],[0,.138]]:[[0,.013],[.0282,.013],[.0326,.092],[0,.092]],
+    [rim,top]=wall[wall.length-1];
+  if(wine)k.la([[0,0],[.034,0],[.035,.003],[.012,.008],[.005,.018],[.004,.07],[.009,.086],[0,.086]],x,y,z,GLASS,.12,18,GLOSS);
+  else k.la([[0,0],[.028,0],[.03,.003],[.03,.012],[0,.012]],x,y,z,GLASS,.12,18,GLOSS);
+  k.la(fill,x,y,z,c,.06,18,GLOSS);
+  k.gl(new T.LatheGeometry(wall.map(q=>new T.Vector2(q[0],q[1])),24),k.m(x,y,z));
+  k.to(rim,.0014,x,y+top,z,GLASS,.25,PI/2,0,TAU,24)
+};
 const stool=(k,x,z,h,c)=>{
   k.la([[0,0],[.19,0],[.19,.015],[.05,.04],[.028,.07],[.028,h-.09],[.06,h-.06],[0,h-.06]],x,0,z,STEEL,0,24,METAL);
   k.to(.14,.012,x,h*.36,z,STEEL,0,PI/2,0,TAU,24);
@@ -160,13 +172,13 @@ ITEMS.barc={n:'Bar',w:3,d:1.75,h:2.2,act:'Sit',seat:[0,.75,.64,PI],
   k.rb(2.9,1,.42,.04,0,.5,.12,PINE);
   k.rb(3,.06,.56,.05,0,1.05,.14,WALNUT,0,0,GLOSS);
   k.pipe([[-1.4,.2,.42],[1.4,.2,.42]],.02,BRASS);
+  [['#8e2f45',1],['#e6c76a',1],[OCHRE,0],['#7fbf6a',0]].forEach(([c,wine],i)=>drink(k,-1.27+i*.12,1.08,.03+(i%2)*.05,c,wine));
   k.fine(()=>{
     for(let i=0;i<7;i++)k.rb(.34,.72,.02,.02,-1.2+i*.4,.52,.335,SAGE);
     for(const s of[-1,1])k.cy(.012,.012,.1,s*1.3,.2,.37,BRASS,0,10,PI/2);
     // taps, glasses and a shell of snacks
     k.rb(.34,.05,.14,.02,.95,1.1,.05,BRASS,0,0,METAL);
     for(let i=0;i<3;i++){k.cy(.014,.014,.26,.84+i*.11,1.24,.05,BRASS,0,12);k.rb(.03,.13,.03,.01,.84+i*.11,1.42,.05,[CLAY,PINE,OCHRE][i])}
-    for(let i=0;i<4;i++){k.gl(new T.CylinderGeometry(.036,.03,.13,16,1,true),k.m(-1.25+i*.1,1.15,.02));k.cy(.029,.027,.07,-1.25+i*.1,1.12,.02,cs[i*2],.1,16)}
     k.la([[0,0],[.06,0],[.12,.045],[.115,.05],[.05,.012],[0,.012]],.25,1.08,.2,BLUSH,0,24,GLOSS);
     greens(k,.25,1.1,.2,1)
   });
