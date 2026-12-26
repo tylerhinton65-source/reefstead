@@ -32,15 +32,16 @@ Object.assign(COST,{
   rug:[0,2,0],
   plantp:[1,2,0],
   art:[1,1,0],
-  battery:[4,2,4]
+  battery:[4,2,4],
+  ...FURNITURE.COST
 });
 const TABS={
   city:['City'],
   tools:['Tools','multi','blade','claw','flask','tin'],
   rooms:['Rooms','found','hall','turn','roomS','roomM','roomL','hatch','pano','win','solid','stairs','ladder'],
   power:['Power','turbine','solar','battery'],
-  farm:['Life support','oxygen','filter','farmdome','bedgrow','plot'],
-  home:['Furniture','bunk','sofa','table','kitchen','desk','shelf','locker','tank','lampf','rug','plantp','art'],
+  farm:['Life support','oxygen','filter','farmdome','bedgrow','ftree','plot'],
+  ...FURNITURE.TABS,
   mine:['Mining','mine'],
   travel:['Travel','station','dock']
 };
@@ -144,6 +145,9 @@ function itemG(t){
   if(B.pl){const m=new T.Mesh(B.pl,mLeaf);m.castShadow=m.receiveShadow=true;g.add(m)}
   B.d.forEach(q=>{const m=build(q.B,false);g.add(m);an.push([m,q.an])});
   g.userData.an=an;
+  // small things indoors are drawn, but not a second time for their shadow
+  if(!ITEMS[t].out)g.traverse(o=>{if(o.userData.fine)o.castShadow=false});
+  HOME.fit(t,g);
   return panes(g)
 }
 function cropB(t,c,s){
@@ -159,6 +163,7 @@ function showCrop(q){
   if(q.cg){q.g.remove(q.cg);q.cg=null}
   if(!q.crop)return;
   q.st=stage(q);
+  q.fine=null; // the new plant has small parts to hide or show
   const B=cropB(q.t,q.crop,q.st),g=new T.Group;
   for(const n of['a','b'])if(B[n]){const m=new T.Mesh(B[n],mLeaf);m.castShadow=m.receiveShadow=true;if(n=='b')m.userData.fine=1;g.add(m)}
   q.cg=g;
@@ -391,6 +396,7 @@ function verb(q){
   if(q.it){
     const t=q.it,d=ITEMS[t.t];
     if(NEEDS.verb(t))return NEEDS.verb(t);
+    if(HOME.verb(t))return HOME.verb(t);
     if(d.grow)return!t.crop?'Plant':stage(t)==3?'Harvest':'';
     if(t.t=='ladder')return D.dry?(cellAt(D.p.x,D.p.y-.6,D.p.z)?.l>t.l?'Climb down':'Climb up'):'';
     return D.dry?d.act||'':''
@@ -404,7 +410,7 @@ function act(){
   if(!q||!verb(q))return false;
   if(q.wall){hatchGo(q);return true}
   const t=q.it,d=ITEMS[t.t];
-  if(NEEDS.act(t))return true;
+  if(NEEDS.act(t)||HOME.act(t))return true;
   if(d.grow){if(!t.crop)itemCard(t);else harvest(t)}
   else if(t.t=='ladder'){
     const c=cellAt(D.p.x,D.p.y-.6,D.p.z),X=t.i*CE,Z=t.k*CE,dn=c.l>t.l;
@@ -427,7 +433,7 @@ function sleepNow(){
   setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
 }
 function grow(s){for(const q of base.it)if(q.crop&&q.st<3){q.age=Math.min(CROPS[q.crop].time,q.age+s*(watered(q)&&POWER.on(q)?1:1/3));if(stage(q)!=q.st)showCrop(q)}}
-function harvest(q){const c=CROPS[q.crop],n=c.food*(ITEMS[q.t].yield||(q.t=='plot'?3:1));base.food+=n;q.age=0;showCrop(q);got(`+${n} food`);bubble(q.x,q.y+1,q.z,D.dry?0:8);resHud();save()}
+function harvest(q){const c=CROPS[q.crop],n=c.food*(ITEMS[q.t].yield||(q.t=='plot'?3:1));base.food+=n;q.age=c.back||0;showCrop(q);got(`+${n} food`);bubble(q.x,q.y+1,q.z,D.dry?0:8);resHud();save()}
 /* cards for things you built */
 const closeCard=()=>{D.card=null;if(!ride&&!hold&&!bp&&!sel)$('card').hidden=true;$('goal').hidden=false};
 const refund=t=>pay(t,-1);
@@ -437,12 +443,12 @@ function itemCard(q){
   const d=ITEMS[q.t],A=[];
   let p='';
   if(d.grow){
-    if(!q.crop){p='Pick something to grow.';for(const c in CROPS)A.push([CROPS[c].n,()=>{q.crop=c;q.age=0;showCrop(q);closeCard();save();lock()}])}else{
+    if(!q.crop){p='Pick something to grow.';for(const c in CROPS)if(!CROPS[c].tree==!d.tree)A.push([CROPS[c].n,()=>{q.crop=c;q.age=0;showCrop(q);closeCard();save();lock()}])}else{
       const s=stage(q);
       p=s==3?`${CROPS[q.crop].n} are ready.`:`${CROPS[q.crop].n}, ${Math.round(q.age/CROPS[q.crop].time*100)}% grown. `+(watered(q)?'Watered.':'A water filter nearby makes them grow three times faster.');
       if(s==3)A.push(['Harvest',()=>{harvest(q);closeCard();lock()},'go']);
       else if(!POWER.on(q))p+=' There is no power, so it grows slowly.';
-      A.push(['Clear bed',()=>{q.crop=0;showCrop(q);itemCard(q)}])
+      A.push([d.tree?'Dig it up':'Clear bed',()=>{q.crop=0;showCrop(q);itemCard(q)}])
     }
   }
   else
@@ -689,7 +695,8 @@ function aimItem(b,I,q){
     if(!q||!q.wall||!D.dry)return no('Aim at a solid wall inside');
     if(HALL(q.m.t))return no('Hang this in a room');
     if(q.e!='solid')return no('Hang this on a solid wall');
-    const s=clamp(Math.round(q.s*4)/4,-1.5,1.5),y=clamp(q.y,1.1,2.2);
+    // kitchen cupboards hang at one height and line up with each other, right into the corner
+    const m=I.row?2.12-I.w/2:clamp(2-I.w/2,.5,1.5),s=clamp(Math.round(q.s*4)/4,-m,m),y=I.at||clamp(q.y,1.1,2.2);
     b.x=q.i*CE+DX[q.d]*2.13+DZ[q.d]*s;
     b.z=q.k*CE+DZ[q.d]*2.13-DX[q.d]*s;
     b.y=q.m.y0+q.m.l*LV+y;
@@ -810,7 +817,8 @@ function aimItem(b,I,q){
   }
   b.g.position.set(b.x,b.y,b.z);
   b.g.rotation.y=b.a;
-  return base.it.some(o=>o!=b.from&&ITEMS[o.t].wall&&Math.hypot(o.x-b.x,o.z-b.z)<1.2&&Math.abs(o.y-b.y)<.9)?'Something hangs there':''
+  const near=(o,w)=>Math.min(w=='w'?1.2:.9,(ITEMS[o.t][w]+I[w])/2-.02);
+  return base.it.some(o=>o!=b.from&&ITEMS[o.t].wall&&Math.hypot(o.x-b.x,o.z-b.z)<near(o,'w')&&Math.abs(o.y-b.y)<near(o,'h'))?'Something hangs there':''
 }
 const t0=b=>b.t;
 function placePart(){
@@ -880,10 +888,18 @@ function baseStep(dt,t){
   growT+=dt;
   if(growT>2){grow(growT);growT=0}
   const p=cam.position;
+  HOME.step(t);
   for(const q of base.it){
     if(q.t!='oxygen'||POWER.on(q))for(const[m,f]of q.g.userData.an)f(m,t);
     const d=p.distanceTo(q.g.position);
-    q.g.traverse(o=>{if(o.userData.fine)o.visible=d<(coarse?7:22)});
+    // furniture leaves out its small parts sooner than things in the sea, and is not drawn at all from far off
+    const far=!q.out&&d>(coarse?28:48),fine=!far&&d<(coarse?7:q.out?22:14);
+    if(q.far!=far||q.fine!=fine){
+      q.far=far;
+      q.fine=fine;
+      for(const o of q.g.children)if(!o.userData.fine)o.visible=!far;
+      q.g.traverse(o=>{if(o.userData.fine)o.visible=fine})
+    }
     if((q.t=='filter'||q.t=='oxygen'&&POWER.on(q))&&!D.dry&&q.out&&R()<dt)bubble(q.x,q.y+2,q.z,1,.2)
   }
   for(const m of[...base.m,...base.f]){const d=p.distanceTo(m.g.position);m.g.traverse(o=>{if(o.userData.fine)o.visible=d<(coarse?20:48)})}
@@ -937,7 +953,8 @@ function drawParts(){
   const t=$('tray'),x=t.scrollLeft;
   t.replaceChildren(...TABS[tab].slice(1).map(k=>{
     const b=document.createElement('button'),i=new Image,s=document.createElement('span');
-    i.src=thumb[k]||(TYPES[k]?'':thumb[k]=partThumb(k));
+    i.dataset.t=k;
+    if(thumb[k])i.src=thumb[k];else if(!TYPES[k])picture(k);
     i.alt='';
     s.textContent=PN(k);
     b.append(i,s);
@@ -963,6 +980,19 @@ function drawParts(){
   }));
   t.scrollLeft=x
 }
+// the pictures are made one at a time, so a long list opens at once
+const wantPic=new Set;
+function picture(k){
+  if(wantPic.size==0)setTimeout(nextPic,10);
+  wantPic.add(k)
+}
+function nextPic(){
+  const[k]=wantPic;
+  if(!thumb[k])thumb[k]=partThumb(k);
+  wantPic.delete(k);
+  for(const i of document.querySelectorAll('#tray img'))if(i.dataset.t==k)i.src=thumb[k];
+  if(wantPic.size)setTimeout(nextPic,10)
+}
 function partThumb(t){
   let g;
   if(PIECES[t]){
@@ -987,7 +1017,7 @@ function partThumb(t){
     }
   }else if(WALLS[t]){const k=new Kit;ROOMS.wall(k,t,CE,-2.35,1);g=build(kitB(k))}else g=itemG(t);
   if(t=='farmdome')SUPPORT.sample(g);
-  if(ITEMS[t]&&ITEMS[t].grow){const B=cropB(t,t=='plot'?'pumpkin':'tomato',3),m=new T.Mesh(B.a,mLeaf);g.add(m)}
+  if(ITEMS[t]&&ITEMS[t].grow){const B=cropB(t,ITEMS[t].tree?'orange':t=='plot'?'pumpkin':'tomato',3),m=new T.Mesh(B.a,mLeaf);g.add(m)}
   g.rotation.y=WALLS[t]?-.45:ITEMS[t]&&ITEMS[t].wall?-.3:.55;
   g.updateMatrixWorld(true);
   const bb=new T.Box3;
