@@ -4,7 +4,8 @@
    `apply` does it. Nothing in a room is lost or left behind.
    FIX is what the builder does to things you aim at: R moves, holding X takes apart. */
 const LEVEL=(()=>{
-const CLEAR=.12,LEGS=9,MOST=5; // room under a floor, how long legs can be, and the most a base may rise in one go
+const CLEAR=.12,LEGS=26,TOP=54,ALIKE=8,MOST=5; // room under a floor, how long legs can be, the highest floor, how far from the sand a new piece still copies
+  // a base close by, and the most a base may move by itself to fit something
 const seats=new Map;
 let groups=null;
 // highest and lowest sea floor under one square
@@ -28,6 +29,7 @@ function range(t,cells,l){
   for(const[i,k]of cells){
     const[a,b]=seat(i,k);
     lo=Math.max(lo,t=='found'?a+.45:a+CLEAR-l*LV);
+    hi=Math.min(hi,TOP-l*LV);
     if(!l)hi=Math.min(hi,b+LEGS)
   }
   return[lo,hi]
@@ -60,8 +62,13 @@ function of(q){
   }
   return groups.get(q)
 }
-/* touch: the pieces a new one would join. Gives its height, and which bases have to move for it */
-function plan(t,cells,l,touch,skip){
+const legs=(i,k,y0)=>Math.max(8,Math.ceil((y0-seat(i,k)[1]+1)/2)*2);
+// would these pieces run into a monorail track at a new height?
+const track=(g,y0)=>city.l.some(c=>c.pts.some(p=>
+  g.L.some(q=>spots(q).some(([i,k])=>Math.abs(p.x-i*CE)<3.6&&Math.abs(p.z-k*CE)<3.6&&p.y>Math.min(g.y0,y0)-2&&p.y<y0+(q.l||0)*LV+9))));
+/* touch: the pieces a new one would join. up: how much higher you asked for.
+   Gives its height, which bases have to move for it, and how much of `up` there was room for */
+function plan(t,cells,l,touch,skip,up=0){
   const[lo,hi]=range(t,cells,l),S=[...new Set(touch.map(of))].sort((a,b)=>b.L.length-a.L.length);
   if(!S.length){
     if(l)return{bad:'Needs a room below or beside it'};
@@ -69,18 +76,19 @@ function plan(t,cells,l,touch,skip){
     // near a base, start at its height, so that they can be joined later
     let y0=lo+(t=='found'?.5:.68),d=8;
     for(const q of[...base.m,...SITES.M,...base.f]){
-      if(q==skip||q.y0<lo||q.y0>hi)continue;
+      if(q==skip||q.y0<lo||q.y0>Math.min(hi,lo+ALIKE))continue;
       for(const[i,k]of spots(q)){const e=Math.hypot(i-cells[0][0],k-cells[0][1]);if(e<d){d=e;y0=q.y0}}
     }
-    return{y0,bad:'',lift:[]}
+    const y=clamp(y0+up,lo,hi);
+    return{y0:y,up:up?y-y0:0,bad:'',lift:[]}
   }
   const a=Math.max(lo,...S.map(g=>g.lo)),b=Math.min(hi,...S.map(g=>g.hi));
   if(a>b)return{bad:lo>S[0].hi?'The seafloor is too high here':'Too steep here'};
-  const y0=S.map(g=>g.y0).find(y=>y>=a-.001&&y<=b+.001)??(S[0].y0<a?a:b),lift=S.map(g=>[g,y0-g.y0]).filter(q=>Math.abs(q[1])>.01);
-  if(lift.some(q=>Math.abs(q[1])>MOST))return{bad:'The seafloor is too different in height here'};
-  for(const[g,dy]of lift)for(const c of city.l)for(const p of c.pts)
-    if(g.L.some(q=>spots(q).some(([i,k])=>Math.abs(p.x-i*CE)<3.6&&Math.abs(p.z-k*CE)<3.6&&p.y>g.y0-2&&p.y<y0+(q.l||0)*LV+9)))return{bad:'A monorail track is in the way'};
-  return{y0,bad:'',lift}
+  const y=S.map(g=>g.y0).find(y=>y>=a-.001&&y<=b+.001)??(S[0].y0<a?a:b),y0=up?clamp(y+up,a,b):y,
+    lift=S.map(g=>[g,y0-g.y0]).filter(q=>Math.abs(q[1])>.01);
+  if(lift.some(q=>Math.abs(y-q[0].y0)>MOST))return{bad:'The seafloor is too different in height here'};
+  if(lift.some(q=>track(q[0],y0)))return{bad:'A monorail track is in the way'};
+  return{y0,up:y0-y,bad:'',lift}
 }
 function apply(lift){
   if(!lift||!lift.length)return;
@@ -108,8 +116,12 @@ function apply(lift){
   }
   refreshBase()
 }
-const note=L=>{const d=L&&L.length?Math.max(...L.map(q=>Math.abs(q[1]))):0;return d>.05?` Your base shifts ${d<1?'a little':Math.round(d)+' m'} to line up.`:''};
-return{plan,apply,note,seat,stale(){groups=null},clear(){groups=null;seats.clear()}}
+const note=(L,up)=>{
+  const d=L&&L.length?Math.max(...L.map(q=>Math.abs(q[1]))):0,m=v=>Math.abs(v)<1?'a little':Math.round(Math.abs(v))+' m',way=up>0?'higher':'lower';
+  if(Math.abs(up||0)>.05)return d>.05?` Your whole base goes ${m(up)} ${way}.`:` ${m(up)} ${way} than usual.`.replace(' a',' A');
+  return d>.05?` Your base shifts ${m(d)} to line up.`:''
+};
+return{plan,apply,note,seat,of,legs,track,stale(){groups=null},clear(){groups=null;seats.clear()}}
 })();
 
 const FIX=(()=>{
@@ -144,11 +156,26 @@ function move(q=at){
   if(!q)return;
   if(q.s){SITES.cancel(q.s);return PIECES[q.s.t]?beginPart(q.s.t):begin(q.s.t)}
   if(q.b)return begin(q.b.t,q.b);
-  if(q.f)return say('Foundations stay where they are. Take it apart and place a new one');
-  if(q.it)return q.it.link?say('Stairs and ladders can\'t be moved. Take them apart and place new ones'):beginPart(q.it.t,q.it);
+  if(q.f){dropFound(q.f);if(!base.f.includes(q.f))beginPart('found');return}
+  if(q.it&&q.it.link){const t=q.it.t;takeItem(q.it);return beginPart(t)}
+  if(q.it)return beginPart(q.it.t,q.it);
   const no=stuck(q.m);
   if(no)return say(no);
   beginPart(q.m.t,q.m)
+}
+/* Move and Take apart in the build list: the next click on a piece does it. Moving is for one piece, taking apart goes on until you stop */
+let mode='';
+function start(m){
+  TOOLBAR.list(false);
+  mode=m;
+  if(coarse)say(m=='move'?'Look at a piece and tap to pick it up':'Look at a piece and tap to take it apart. Open the build list when you are done')
+}
+function go(){
+  const q=at,m=mode;
+  if(!q)return say('Look straight at a piece, from closer by');
+  if(m=='move')mode='';
+  at=null;
+  m=='move'?move(q):apart(q)
 }
 function apart(q=at){
   if(!q)return;
@@ -165,6 +192,16 @@ function stuck(m){
   if(C.some(([i,k])=>cm.get(key(i,k,m.l+1))))return'Move the room above first';
   if(base.it.some(o=>o.link&&C.some(([i,k])=>o.i==i&&o.k==k&&(o.l==m.l||o.l==m.l-1))))return'Take out the stairs or ladder first';
   return''
+}
+/* the whole base up or down on its legs */
+function raise(q,n){
+  const g=LEVEL.of(q),y=g&&clamp(g.y0+n,g.lo,g.hi);
+  if(!g||Math.abs(y-g.y0)<.02)return say(n>0?'This is as high as it goes':'The seafloor is in the way');
+  if(LEVEL.track(g,y))return say('A monorail track is in the way');
+  LEVEL.apply([[g,y-g.y0]]);
+  SOUND.place();
+  tidyDecor();
+  save()
 }
 /* put a room somewhere else, with everything in it. turns: quarter turns */
 function carry(m,to,turns){
@@ -216,6 +253,7 @@ const waysIn=()=>{let n=0;for(const m of base.m)if(wayIn(m))n++;if(n)refreshBase
 
 function step(dt){
   wait-=dt;
+  if(mode&&(D.menu||bp||hold||!D.on||TOOLBAR.held!='build'))mode='';
   if(!able()){at=null;held=0;frame.visible=false;return}
   if(wait<0||at&&(at.s?!SITES.has(at.s):at.b?!city.b.includes(at.b):at.it?!base.it.includes(at.it):at.f?!base.f.includes(at.f):!base.m.includes(at.m))){
     wait=.1;
@@ -227,6 +265,7 @@ function step(dt){
   else if(at&&!done&&(held+=dt)>HOLD){done=true;held=0;const q=at;at=null;apart(q)}
   // no frame round the room you are standing in
   frame.visible=!!at&&!(at.m&&D.dry);
+  if(mode&&!coarse&&locked()){const t=mode=='move'?'move':'take apart';$('aimT').textContent=at?`Click to ${t}: ${at.n}`:`Point at what you want to ${t}, right click to stop`}
   if(!at)return;
   if(at.s){const b=SITES.box(at.s);frame.position.set(b.x,b.y+b.h/2,b.z);frame.rotation.y=0;frame.scale.set(b.w*2+.2,b.h,b.d*2+.2)}
   else if(at.it){const q=at.it,d=ITEMS[q.t];frame.position.set(q.x,q.y+(d.wall?0:d.h/2),q.z);frame.rotation.y=q.r;frame.scale.set(d.w+.06,d.h+.06,d.d+.06)}
@@ -238,10 +277,10 @@ function step(dt){
     frame.rotation.y=0;
     frame.scale.set(w*CE+.3,4.1,d*CE+.3)
   }
-  if(coarse)return;
+  if(coarse||mode)return;
   const e=$('aimT'),v=verb(D.look),s=held?`Taking apart ${'■'.repeat(1+(held/HOLD*5|0))}`:
     `${v?`E: ${v}   `:''}${at.n}: ${at.f||at.it&&at.it.link?'':'R to move, '}hold X to take apart`;
   if(locked()&&e.textContent!=s)e.textContent=s
 }
-return{step,move,apart,carry,stuck,wayIn,waysIn,mEdge,get at(){return at}}
+return{step,move,apart,start,go,stop(){mode=''},get mode(){return mode},raise,carry,stuck,wayIn,waysIn,mEdge,get at(){return at}}
 })();

@@ -289,7 +289,7 @@ function dive(dt){
     let b=null;
     if(!hold&&!sel&&!bp)for(let i=1;i<30&&!b;i+=.45)b=solidAt(p.x+fw.x*i,p.y+fw.y*i,p.z+fw.z*i);
     if(!verb(D.look)||hold||G.tgt)
-      $('aimT').textContent=bp?bp.bad||(coarse?'':'Click to place, wheel or R to turn, right click for the menu'):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, wheel or R to turn, right click for the menu')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):D.nearPod?(coarse?'':'E: Open the hatch'):b?(b.t=='pod'?'Life pod. The hatch is round the back':TYPES[b.t].name):'';
+      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, wheel or R to turn, right click for the menu')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):D.nearPod?(coarse?'':'E: Open the hatch'):b?(b.t=='pod'?'Life pod. The hatch is round the back':TYPES[b.t].name):'';
     if(D.subL&&!coarse)$('aimT').textContent='E: '+D.subL;
   }
 }
