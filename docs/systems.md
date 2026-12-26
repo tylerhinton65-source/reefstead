@@ -255,6 +255,8 @@ Waves, sky, stars, gulls, a buoy. `SURFACE.air` is true when your head is out. `
 ## Sound (`sound.js`)
 Made in code. `SOUND.tick` and `SOUND.update` run each frame; `SOUND.play(name)` for one-off sounds. A volume slider in the menu would be a good addition.
 
+Music is made up in `js/sound.js`: `MODE` moods that wander, and written `SONGS`. A new song goes in `SONGS` and `TRACKS`, and in `INDOORS` if it should play in rooms by itself. The player in the pause menu (`js/game/jukebox.js`) lists `TRACKS`. While it plays, only the music runs (`SOUND.listen`) and the game stays paused. The chosen song is kept under `reefstead-track` and its volume under `reefstead-music`, per device.
+
 Hatches, footsteps, building, switching tools, power going out and coming back, machines nearby and submarine engines are in `js/game/noises.js`, which watches the game each frame and calls `SOUND.play` or `SOUND.near`. A new machine that hums goes in `KIND` there. Leaks, passing trains, the dock crane and the station lift are measured there too, in `machines` and `step`. Tests can't hear, so check loudness by rendering through `SOUND._offline`: small sounds peak around 0.05 to 0.2, the sea with music around 0.4.
 
 ## The base computer's voice (`js/lines.js` what it says, `js/game/voice.js` when)
