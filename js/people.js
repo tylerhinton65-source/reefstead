@@ -241,7 +241,7 @@ const rnd=(a,b=1)=>MODELS.hash(a*1.37+.31,b*2.11+.7);
 // a lock that follows the skull from one direction to another
 const over=(w,a,b,up,n=5)=>Array.from({length:n+1},(_,i)=>{const u=i/n;return onHead(w,a.clone().lerp(b,u).normalize(),typeof up=='function'?up(u):up)});
 function hairKit(k,w,far){
-  const n=far?4:9,m=far?4:6,L=(p,W,h,sh,c)=>lock(k,p,W,h,c||HC,n,m,sh);
+  const n=far?4:7,m=far?4:5,L=(p,W,h,sh,c)=>lock(k,p,W,h,c||HC,n,m,sh);
   if(w.id=='wren'){ // rows of twists, all gathered in a bun
     const g=dir(180,52),N=far?17:27,rope=u=>(.75+.25*Math.abs(S(u*PI*9)))*mix(1,.8,u);
     for(let i=0;i<N;i++){
@@ -304,18 +304,18 @@ function hairKit(k,w,far){
   return k.on('head')
 }
 function faceKit(k,w,far){
-  const g=carve((x,y,z)=>head(w,x,y,z),[-.115,.545,-.14],[.115,.9,.135],far?.0155:small?.0085:.0062);
+  const g=carve((x,y,z)=>head(w,x,y,z),[-.115,.545,-.14],[.115,.9,.135],far?.0155:small?.0088:.0073);
   k.add(g,'#ffffff',0,null,41);
   k.on((x,y)=>{const n=ss(.56,.64,y);return[B.chest,1-n,B.head,n]});
   for(const s of[-1,1]){
-    k.add(new T.SphereGeometry(EYE[3],far?8:22,far?6:16).rotateX(PI/2),'#ffffff',0,k.m(s*EYE[0],EYE[1],EYE[2]),43);
+    k.add(new T.SphereGeometry(EYE[3],far?8:18,far?6:12).rotateX(PI/2),'#ffffff',0,k.m(s*EYE[0],EYE[1],EYE[2]),43);
     const o=w.beard?.0062:.0042,p=[[.0135,.7985],[.027,.8035],[.041,.8025],[.054,.794]].map(([x,y])=>{let z=.13;for(let i=0;i<9;i++)z-=head(w,x,y,z);return V(s*x,y,z+.0012)});
     lock(k,p,o,.0034,HC,far?3:9,far?4:6,u=>Math.pow(S(PI*(.17+.8*u)),.55)*(1.1-.35*u))
   }
   return k.on('head')
 }
 function handKit(k,far){
-  const g=carve(hand,[-.046,-.034,-.052],[.034,.166,.078],far?.0125:small?.0072:.0057),o=k.o;
+  const g=carve(hand,[-.046,-.034,-.052],[.034,.166,.078],far?.0125:small?.0078:.0067),o=k.o;
   for(const s of[1,-1]){
     const q=g.clone(),p=q.attributes.position,n=q.attributes.normal;
     // the shape has u pointing down the arm: turn it over, and mirror it for the other hand
@@ -361,11 +361,11 @@ function gearKit(k,w,far){
   const n=far?14:40,y0=.596;
   k.la([[.098,.5],[.127,.512],[.139,.536],[.139,.552],[.13,.562],[.13,.574],[.142,.582],[.145,.594],[.138,.604],[.126,.6],[.12,.57],[.098,.5]].map(([r,y])=>[r,y+.012]),0,0,-.006,PALE,0,n,0);
   k.to(.1415,.0045,0,.563,-.006,w.suit,0,PI/2,0,TAU,n);
-  if(!far)for(let i=0;i<10;i++){const a=(i+.5)/10*TAU;k.sp(.0065,S(a)*.141,.545,C(a)*.141-.006,'#aebbc0',0,1,1,1,8)}
+  if(!far)for(let i=0;i<10;i++){const a=(i+.5)/10*TAU;k.sp(.0065,S(a)*.141,.545,C(a)*.141-.006,'#aebbc0',0,1,1,1,6)}
   for(const s of[-1,1])k.rb(.03,.034,.03,.006,s*.146,.588,-.006,DARK);
-  k.gl(new T.SphereGeometry(.186,far?18:40,far?12:28,0,TAU,0,2.55),k.m(0,.752,-.006));
+  k.gl(new T.SphereGeometry(.186,far?18:32,far?12:22,0,TAU,0,2.55),k.m(0,.752,-.006));
   // the lamp on top, on its own band
-  k.to(.1885,.0055,0,.752,-.03,PALE,0,-.13,0,TAU,far?20:56);
+  k.to(.1885,.0055,0,.752,-.03,PALE,0,-.13,0,TAU,far?20:40);
   k.rb(.058,.03,.07,.012,0,.953,-.004,DARK);
   for(const s of far?[0]:[-1,1]){k.cy(.0125,.0145,.018,s*.0145,.953,.036,'#aebbc0',0,12,PI/2);k.sp(.011,s*.0145,.953,.044,'#fff3c4',1.6,1,1,.5,10)}
   k.on('chest');
@@ -381,7 +381,7 @@ function gearKit(k,w,far){
   for(const s of[-1,1]){
     strap([[s*wide,.505,-1],[s*wide,.515,1],[s*wide,.45,1],[s*.09*w.chest,.36,1],[s*.105*w.waist,.24,1],[s*.112*w.waist,.17,1]],.0165);
     const z=onBody(w,s*.094*w.chest,.3);
-    k.rb(.044,.03,.012,.005,s*.094*w.chest,.29,z+.003,'#aebbc0')
+    k.bx(.044,.03,.012,s*.094*w.chest,.29,z+.003,'#aebbc0')
   }
   strap([[-.1*w.waist,.255,1],[0,.255,1],[.1*w.waist,.255,1]],.011);
   // the box on the chest, with a gauge that glows
@@ -395,7 +395,7 @@ function gearKit(k,w,far){
   const b=onBody(w,0,.33,-1);
   k.rb(.2,.35,.075,.045,0,.3,b-.028,PALE,0,0,21);
   k.rb(.11,.2,.04,.03,0,.31,b-.066,w.suit,0,0,21);
-  k.rb(.05,.012,.012,.004,0,.375,b-.088,'#58e6d2',0,.9);
+  k.bx(.05,.012,.012,0,.375,b-.088,'#58e6d2',.9);
   for(const s of[-1,1]){
     const x=s*.077,z=b-.088;
     k.cap(.052,.27,x,.27,z,w.trim,0,0,0,0);
@@ -403,7 +403,7 @@ function gearKit(k,w,far){
     k.cy(.019,.024,.03,x,.468,z,'#aebbc0',0,14);
     k.cy(.027,.027,.016,x,.492,z,DARK,0,10);
     k.pipe([[x,.485,z+.008],[s*.1,.535,z+.03],[s*.125,.56,-.075],[s*.128,.558,-.045]],.0095,DARK);
-    if(!far)for(let i=0;i<5;i++){const u=i/4;k.to(.0105,.0028,mix(x,s*.12,u),.5+.05*u,mix(z+.012,-.09,u),'#aebbc0',0,.9,s*.6,TAU,10)}
+    if(!far)for(let i=0;i<4;i++){const u=i/3;k.to(.0105,.0028,mix(x,s*.12,u),.5+.05*u,mix(z+.012,-.09,u),'#aebbc0',0,.9,s*.6,TAU,8)}
   }
   k.pipe([[.077,.49,b-.09],[.185,.47,b-.05],[.2,.36,.04],[.12,.28,cz+.02],[.04,.25,cz+.018]],.0085,DARK);
   k.on('chest');
@@ -412,7 +412,7 @@ function gearKit(k,w,far){
 }
 // a fin over the boot: a rubber pocket, a blade that bends, and a rib along each edge
 function finKit(k,w,s,far){
-  const e=s>0?'L':'R',x0=s*.093,m=far?6:14,n=far?6:20;
+  const e=s>0?'L':'R',x0=s*.093,m=far?6:10,n=far?6:12;
   const at=(u,q)=>{const h=mix(.055,.112,ss(0,.75,u))*(1-.1*u*u);return[x0+q*h+s*u*.02,-.915-u*.012-.012*(1-q*q)*S(u*PI)+.0035*C(q*PI*5)*ss(.1,.4,u),.11+u*.44-.05*q*q*ss(.6,1,u)*1.2]};
   for(const f of[1,-1]){
     const P=[],I=[],c=[];
@@ -430,16 +430,16 @@ function finKit(k,w,s,far){
   for(const q of[-1,1])k.pipe([0,.25,.5,.75,.97].map(u=>{const p=at(u,q*.98);return[p[0],p[1]+.002,p[2]]}),.0085,DARK);
   k.on((x,y,z)=>{const f=ss(.17,.36,z);return[B['foot'+e],1-f,B['fin'+e],f]});
   // the pocket
-  k.add(new T.SphereGeometry(1,far?10:24,far?8:16),DARK,0,k.m(s*.0935,-.893,.075,.06,0,0,.058,.05,.115),44);
+  k.add(new T.SphereGeometry(1,far?10:18,far?8:12),DARK,0,k.m(s*.0935,-.893,.075,.06,0,0,.058,.05,.115),44);
   k.to(.052,.0075,s*.09,-.868,-.012,DARK,0,1.05,0,TAU,far?10:26);
-  k.rb(.02,.024,.014,.004,s*.145,-.875,.0,'#aebbc0');
+  k.bx(.016,.022,.012,s*.145,-.875,.0,'#aebbc0');
   return k.on('foot'+e)
 }
 
 /* ---- put together a step at a time ---- */
 const made={};
 function parts(w,far){
-  const id=w.id+(far?1:0),M=made[id]=made[id]||{k:new Folk,g:new Folk},st=far?.027:small?.02:.016,k=M.k;
+  const id=w.id+(far?1:0),M=made[id]=made[id]||{k:new Folk,g:new Folk},st=far?.027:small?.021:.0185,k=M.k;
   M.k.far=M.g.far=far;
   const half=(a,b,wide)=>()=>{const X=Math.ceil(wide/st)*st,g=carve((x,y,z)=>body(w,x,y,z),[-X,a,-.17],[X,b,.24],st);k.add(g,'#ffffff',0,null,40);k.on(bend)};
   // the two halves meet on the same grid line, a cell over each other

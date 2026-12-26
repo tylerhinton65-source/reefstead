@@ -173,7 +173,7 @@ function spare(g){
 }
 
 /* ---- building: one step a frame, so meeting them never holds up the game. True when this person is ready to show ---- */
-const geos={},FAR=()=>coarse||level>2?6:9;
+const geos={},FAR=()=>coarse||level>2?5:7.5;
 function made(w){
   const Q=geos[w.id]=geos[w.id]||{n:0,far:PEOPLE.parts(w,true)};
   if(Q.done)return true;
