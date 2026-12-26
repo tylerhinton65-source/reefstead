@@ -15,7 +15,7 @@ let tick0=0,mine=null,no='';
 function box(s){
   if(!PIECES[s.t]){const d=TYPES[s.t];return{x:s.x,z:s.z,w:d.r*.75,d:d.r*.75,y:s.y,h:d.h}}
   const[w,d]=dims(s.t,s.r);
-  return{x:(s.i+(w-1)/2)*CE,z:(s.k+(d-1)/2)*CE,w:w*CE/2,d:d*CE/2,y:s.y0+s.l*LV,h:s.t=='farmdome'||RAMP(s.t)?8:4}
+  return{x:(s.i+(w-1)/2)*CE,z:(s.k+(d-1)/2)*CE,w:w*CE/2,d:d*CE/2,y:s.y0+s.l*LV,h:MONO.tall(s.t)}
 }
 const off=(b,p,m=0)=>Math.hypot(Math.max(0,Math.abs(p.x-b.x)-b.w-m),Math.max(0,p.y-b.y-b.h-m,b.y-m-p.y),Math.max(0,Math.abs(p.z-b.z)-b.d-m));
 // upstairs waits for the room that holds it up

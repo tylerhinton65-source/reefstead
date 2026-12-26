@@ -18,6 +18,23 @@ const SAVES=(()=>{
   const newName=st=>{const w=st?'Survival ':'Sandbox ',L=list().map(g=>nameOf(g.s));let n=1;while(L.includes(w+n))n++;return w+n};
   const write=()=>!busy&&!!cur&&put(cur,{...dump(),name,at:Date.now()});
 
+  // The game saving by itself. A small sign says so, about once a minute; a save that fails says so every time
+  const sign=document.createElement('div');
+  sign.id='saved';
+  sign.setAttribute('aria-hidden','true');
+  document.body.append(sign);
+  let shown=0,hide=0;
+  function auto(){
+    if(busy||!cur||paused())return;
+    const ok=write(),now=performance.now();
+    if(ok&&now-shown<60000)return;
+    shown=ok?now:0;
+    sign.textContent=ok?'Saved':'Not saved: storage is full';
+    sign.className=ok?'on':'on bad';
+    clearTimeout(hide);
+    hide=setTimeout(()=>sign.className=ok?'':'bad',ok?2200:6000)
+  }
+
   const journal=()=>{const j=$('jr');return!!j&&!j.hidden};
   const shut=()=>{INV.toggle(false,true);if(WILDS.open)WILDS.toggle(false);if(journal())LOOT.toggle(false);if(CREW.open)CREW.toggle(false)};
   // Put a game on screen. If it will not open, its save is left alone and play goes on in a new one.
@@ -285,5 +302,5 @@ const SAVES=(()=>{
     if(esc)listUp?$('saves').hidden=true:home||resume();
     else if(e.code=='KeyP'&&!listUp&&!home)resume()
   },true);
-  return{pack,restore,write,play,fresh,open,list,menu,hideMenu,backdrop,held,paused,pause,resume,goHome,get cur(){return cur}}
+  return{auto,pack,restore,write,play,fresh,open,list,menu,hideMenu,backdrop,held,paused,pause,resume,goHome,get cur(){return cur}}
 })();

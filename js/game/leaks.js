@@ -190,7 +190,7 @@ const floorOf=q=>q.m.y0+q.m.l*LV;
 function find(near){
   const L=[];
   for(const m of base.m){
-    if(!/^room[SML]$/.test(m.t))continue;
+    if(m.todo||!/^room[SML]$/.test(m.t))continue;
     for(const[i,k]of cellsOf(m))for(let d=0;d<4;d++){
       if(!/^(solid|win)$/.test(edge(m,i,k,d)))continue;
       const x=i*CE+DX[d]*2.15,z=k*CE+DZ[d]*2.15,sx=i*CE+DX[d]*1.35,sz=k*CE+DZ[d]*1.35,y=m.y0+m.l*LV;

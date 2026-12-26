@@ -51,7 +51,11 @@ function load(s){
   city.all=!!s.all;
   city.time=s.time??.3;
   const B=s.b.map(a=>TYPES[a[0]]?addB(...a,false):null);
-  s.l.forEach(([i,j])=>B[i]&&B[j]&&addL(B[i],B[j]));
+  MONO.adopt(B);
+  s.l.forEach(([i,j],n)=>{
+    const q=s.mono&&s.mono.l&&s.mono.l[n]||[];
+    if(B[i]&&B[j])addL(B[i],B[j],q[0],q[1])
+  });
   POWER.load(s.pw,B);
   MINES.load(s.mn,B);
   COLONY.load(s);
@@ -470,7 +474,7 @@ function frame(n){
   fpsTick(raw);
   tune(raw)
 }
-let sv=setInterval(save,8000);document.addEventListener('visibilitychange',()=>document.hidden&&save());
+let sv=setInterval(()=>{if(!menuUp)SAVES.auto()},8000);document.addEventListener('visibilitychange',()=>document.hidden&&save());
 
 async function start(d){
   if(innerWidth<innerHeight){V.gd=V.d=88}

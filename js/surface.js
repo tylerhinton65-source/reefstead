@@ -31,8 +31,9 @@ vec3 orb(vec3 d){float s=dot(d,uSD);vec3 c=vec3(0.);float up=max(uDay,uDusk);c+=
 const FOAM=`float foamy(vec2 p){float a=vn(p*1.3+vec2(uT*.12,0.)),b=vn(p*3.1-vec2(0.,uT*.2)),c=vn(p*8.7+uT*.1);return smoothstep(.42,.8,abs(a-.5)*-2.+1.)*(.45+.55*b)*(.5+.5*c);}
 vec2 rip(vec2 p,float t){float e=.09;vec2 g=vec2(0.);for(int i=0;i<3;i++){float f=float(i),s=1.15+f*1.75;vec2 q=p*s+vec2(t*(.55+f*.2),-t*(.4-f*.33))+f*7.;float a=vn(q);g+=vec2(vn(q+vec2(e,0.))-a,vn(q+vec2(0.,e))-a)/e*(.17-.035*f);}return g;}
 `;
-let X=null,sea,dome2,lens,buoy,gulls=[],pod=[],spl,was=false,wet=0,lastY=0,time=.4,ao0=null;
+let X=null,sea,dome2,lens,buoy,tie,gulls=[],pod=[],spl,was=false,wet=0,lastY=0,time=.4,ao0=null;
 const uni={uSD:{value:new T.Vector3(0,1,0)},uDusk:{value:0},uUnder:{value:1},uHaze:{value:new T.Color},uSeen:{value:1}};
+const end=new T.Vector3,UP=new T.Vector3(0,1,0);
 const api={SEA,level,air:false,active:false,uni};
 
 api.install=ctx=>{X=ctx;const{scene,cam,U,Kit,build,bakeKit,H,small}=ctx,un={uT:U.uT,uDay:U.uDay,uFog:U.uFog,uDeep:U.uDeep,uTop:U.uTop,...uni};
@@ -79,7 +80,14 @@ void main(){vec3 V=cameraPosition-vP;float d=length(V);V/=d;float nr=1./(1.+d*d*
   {const P=MODELS.C,k=new Kit;k.la([[0,-1.5],[.35,-1.45],[.5,-1],[1.1,-.55],[1.5,-.1],[1.55,.25],[1.35,.5],[.7,.62]],0,0,0,P.COR,0,40);k.to(1.56,.12,0,.08,0,'#23343c',0,PI/2,0,TAU,48);for(let i=0;i<4;i++){const a=i*PI/2+PI/4;k.st([S(a)*1.05,.5,C(a)*1.05],[S(a)*.32,3.5,C(a)*.32],.055,P.YEL,10);k.st([S(a)*.82,1.45,C(a)*.82],[S(a+PI/2)*.82,1.45,C(a+PI/2)*.82],.035,P.YEL,8);k.st([S(a)*.58,2.45,C(a)*.58],[S(a+PI/2)*.58,2.45,C(a+PI/2)*.58],.035,P.YEL,8)}
    k.cy(.5,.5,.1,0,3.52,0,P.DRK,0,24);k.cy(.2,.24,.38,0,3.78,0,P.TEA,1,20);k.la([[.3,3.96],[.2,4.12],[0,4.18]],0,0,0,P.DRK,0,20);k.la([[0,2.5],[.1,2.48],[.17,2.3],[.21,2.05],[.31,1.9],[.29,1.88]],0,0,0,'#d8a54a',0,26);k.sp(.07,0,1.9,0,'#8a6a32');k.st([0,2.5,0],[0,3.5,0],.025,P.STL);
    for(const s of[-1,1]){k.at(0,0,0,s>0?0:PI,()=>{k.sign('FATHOM CITY',1.5,0,1.42,.86,0,'#ffffff','#1c5061')})}k.ladder(1.4,0,-.9,.7,PI/2);k.fine(()=>{for(let i=0;i<26;i++){const a=i*2.4;k.cy(.02,.07,.09,S(a)*(1.1+.35*((i%5)/5)),-.62+.1*(i%4),C(a)*1.3,'#d9d2bd',0,7)}for(let i=0;i<14;i++){const a=i*.45,q=S(i*3)*.2;k.pipe([[S(a)*1.2,-.5,C(a)*1.2],[S(a)*1.25,-1.1,C(a)*1.25],[S(a)*1.2+q,-1.9,C(a)*1.2]],.03,'#5f7a3a')}});k.lamp(0,3.8,0,P.TEA,6);
-   buoy=build(bakeKit(k),false);const bx=-14,bz=46,by=H(bx,bz);buoy.position.set(bx,SEA,bz);scene.add(buoy);const q=new Kit,L=SEA-1.6-by;q.pipe(Array.from({length:14},(_,i)=>[S(i*.9)*.5*S(i/13*PI),by-.2+L*i/13,C(i*.7)*.5*S(i/13*PI)]),.05,'#6d5a48');for(let i=1;i<6;i++){const y=by+L*i/6;q.sp(.26,0,y,0,i%2?P.COR:P.WHT,0,1,.8,1,18)}q.rb(1.6,.8,1.6,.15,0,by+.3,0,'#8d979a',.4,0,8);const m=build(bakeKit(q),false);m.position.set(bx,0,bz);scene.add(m);api.buoy=buoy}
+   buoy=build(bakeKit(k),false);const bx=-14,bz=46,by=H(bx,bz);buoy.position.set(bx,SEA,bz);scene.add(buoy);
+   // its rope: a slack curve with floats threaded on it, up to a joint, then a taut end that follows the buoy (tie)
+   const q=new Kit,top=SEA-6,L=top-by-.6,at=u=>[S(u*11.7)*.5*S(u*PI),by+.6+L*u,C(u*9.1)*.5*S(u*PI)];
+   q.pipe(Array.from({length:22},(_,i)=>at(i/21)),.05,'#8a765c');
+   for(let i=1;i<=6;i++){const p=at(i/6);q.sp(.26,...p,i%2?P.COR:P.WHT,0,1,.8,1,18);for(const e of[-1,1])q.cy(.08,.08,.07,p[0],p[1]+e*.21,p[2],'#23343c',0,12)}
+   q.rb(1.6,.8,1.6,.15,0,by+.3,0,'#8d979a',.4,0,8);q.to(.16,.05,0,by+.74,0,'#23343c',0,0,0,TAU,20);
+   const m=build(bakeKit(q),false);m.position.set(bx,0,bz);scene.add(m);
+   const e=new Kit;e.cy(.05,.05,1,0,.5,0,'#8a765c',0,10);tie=build(bakeKit(e),false);tie.position.set(bx,top,bz);scene.add(tie);api.buoy=buoy}
   /* ---- gulls ---- */
   const wing=s=>{const k=new Kit,g=new T.BufferGeometry,p=[],A=[[0,.17,.0],[.34,.15,.07],[.66,.02,.04],[.98,-.2,-.03]],B=[[0,-.13,0],[.34,-.13,.07],[.66,-.16,.04],[.98,-.24,-.03]];for(let i=0;i<3;i++){const f=(a)=>[s*a[0],a[2],a[1]],q=[A[i],A[i+1],B[i+1],A[i],B[i+1],B[i]].map(f);for(const v of[...q,...q.slice().reverse()])p.push(...v)}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals();k.add(g,(x)=>Math.abs(x)>.8?'#2a3034':Math.abs(x)>.1?'#c9d3d8':'#ffffff',.25,null,0);return build(bakeKit(k),false)};
   for(let i=0;i<7;i++){const k=new Kit;k.add(new T.LatheGeometry([[0,-.42],[.05,-.36],[.1,-.1],[.105,.08],[.07,.24],[.065,.3],[.05,.37],[0,.4]].map(p=>new T.Vector2(...p)),14).rotateX(PI/2),'#f7fafa',.3,null,0);k.add(new T.ConeGeometry(.022,.13,7),'#f0a63a',.2,k.m(0,-.015,.45,PI/2));for(const e of[-1,1])k.sp(.012,e*.045,.02,.34,'#10181c');k.add(new T.ConeGeometry(.09,.2,4),'#ffffff',.25,k.m(0,0,-.46,PI/2,0,0,1,1,.2));const g=new T.Group,b=build(bakeKit(k),false),l=wing(-1),r=wing(1);g.add(b,l,r);g.scale.setScalar(1.15);g.visible=false;scene.add(g);gulls.push({g,l,r,o:i*1.7,R:13+i*4.5,h:6+i*2.1,d:i%3?1:-1,x:0,z:0})}
@@ -107,7 +115,8 @@ api.update=(dt,t,o)=>{const{scene,cam,U,dome,shafts,specks,hemi,sun}=X,c=cam.pos
   if(X.fx&&X.fx.ao){if(near&&ao0==null)ao0=X.fx.aoOn;if(ao0){X.fx.ao(near?ao0*ss(-14,-34,c.y-SEA):ao0);if(!near)ao0=null}}
   wet=Math.max(0,wet-dt/3.4);lens.visible=out&&wet>0;lens.material.uniforms.k.value=wet;lens.material.uniforms.as.value=cam.aspect;
   // buoy rides the waves
-  {const b=buoy.position,y=level(b.x,b.z,t),e=1.3,dx=(level(b.x+e,b.z,t)-level(b.x-e,b.z,t))/(2*e),dz=(level(b.x,b.z+e,t)-level(b.x,b.z-e,t))/(2*e);b.y=mix(b.y,y-.1,Math.min(1,dt*5));buoy.rotation.set(dz*.9+S(t*.9)*.05,S(t*.1)*.6,-dx*.9+C(t*.7)*.05)}
+  {const b=buoy.position,y=level(b.x,b.z,t),e=1.3,dx=(level(b.x+e,b.z,t)-level(b.x-e,b.z,t))/(2*e),dz=(level(b.x,b.z+e,t)-level(b.x,b.z-e,t))/(2*e);b.y=mix(b.y,y-.1,Math.min(1,dt*5));buoy.rotation.set(dz*.9+S(t*.9)*.05,S(t*.1)*.6,-dx*.9+C(t*.7)*.05);
+   end.set(0,-1.45,0).applyEuler(buoy.rotation).add(b).sub(tie.position);tie.scale.y=end.length();tie.quaternion.setFromUnitVectors(UP,end.normalize())}
   for(const g of gulls){g.g.visible=near&&(out||c.y>SEA-9)&&U.uDay.value>.25;if(!g.g.visible)continue;const b=t*.22*g.d*(12/g.R+.35)+g.o,cx=c.x*.25-6+S(g.o)*14,cz=c.z*.25+20+C(g.o)*14,x=cx+S(b)*g.R,z=cz+C(b)*g.R;g.g.position.set(x,SEA+g.h+S(t*.37+g.o)*1.6,z);g.g.rotation.set(0,b+g.d*PI/2,-g.d*.3);const f=S(t*7+g.o*3)*ss(-.1,.5,S(t*.45+g.o*2))*.65+.12;g.l.rotation.z=-f;g.r.rotation.z=f}
   // the pod swims in a wide loop and leaps in turn
   for(const q of pod){const m=q.m;m.visible=near;if(!near)continue;const b=t*.075-q.o*.05,R=27+q.o*1.7,x=c.x*.35+S(b)*R,z=c.z*.35+C(b)*R*1.15,T0=8.5,ph=((t-q.o*.55)%T0)/T0,J=.2,j=ph<J?ph/J:-1,base=level(x,z,t),y=j>=0?base-1.1+S(j*PI)*3:base-1.1-.5*S((ph-J)/(1-J)*PI),sl=j>=0?C(j*PI)*1.05:.12*S(t*2+q.o);

@@ -1,251 +1,221 @@
-/* ---------- The monorail and your bases: a walk-through tunnel from a room to the station, and riding from base to base ----------
-   Survival only. A station within REACH_T of a room is joined to it by a glass tunnel that finds its own way: `pick` chooses the
-   wall, `path` the line. The wall it starts from becomes a hatch. At the far end E takes the train, and the ride ends inside the
-   base at the other station, or in the water beside it when that station has no tunnel.
-   It is worked out again whenever rooms, stations or their heights change, so nothing in the building code has to know about it. */
+/* ---------- Monorail stations as part of your base, tracks you lay yourself, and riding from base to base ----------
+   Survival only. A station is two base pieces: `stop`, the hall that rooms and corridors join, and `plat`, the platform two storeys
+   up, which `fit` adds and removes by itself. `link` keeps the matching building in city.b (b.m is the hall), because tracks, power
+   and saves work with buildings. The models are in js/station.js.
+   Tracks run along the two long sides of a platform. Each end of each side is one of four places (`slot`) a track can leave from. */
 const MONO=(()=>{
-const REACH_T=26,   // how far a room's wall can be from the middle of the station
-  END=2.3,          // where the tunnel meets the station's core
-  LIFT_R=2.75;      // where the train door stands
-const tubes=new Map; // station -> its tunnel: {b,m,i,k,l,d,cv,len,P,g}
-let sig='',wait=0,trip=null,rode=0,saved=null,fresh=true,wasIn=false,ghost=null,ghostKey='';
+const {UP,RAIL,HALF,LIFT,R:LR,SEATS}=STATIONKIT,
+  LEAD=17,            // a track runs straight this far from the middle before it turns
+  RISE=2.6,           // seconds in the lift
+  PRICE=[1/8,1/5];    // iron and sand for a metre of track
+let wait=0,trip=null,rode=0,told=false,fixed=0;
+const stops=()=>base.m.filter(m=>m.t=='stop');
 const stations=()=>city.b.filter(b=>b.t=='station');
-const v1=new T.Vector3,v2=new T.Vector3;
+const mid=m=>{const[w,d]=dims(m.t,m.r);return[(m.i+(w-1)/2)*CE,(m.k+(d-1)/2)*CE]};
+const sideOf=(m,x,z)=>m.r%2?[-z,x]:[x,z];                 // from the world to along (second) and across (first) the station
+const world=(m,a,l)=>m.r%2?[l,-a]:[a,l];                  // and back
+const near=(p,q)=>Math.abs(p-q)<.05;
 
-/* ---- where it can go ---- */
-function path(s,b){
-  const nx=DX[s.d],nz=DZ[s.d],x=s.i*CE+nx*2.45,z=s.k*CE+nz*2.45,y=s.m.y0+s.l*LV;
-  // the station's six legs leave six ways in: take the one nearest to the room
-  const want=Math.atan2(x+nx*2.5-b.x,z+nz*2.5-b.z);
-  let a=0,best=9;
-  for(let q=0;q<6;q++){
-    const c=b.r+q*PI/3,off=Math.abs(Math.atan2(Math.sin(c-want),Math.cos(c-want)));
-    if(off<best){best=off;a=c}
+/* ---- the pieces that belong together ---- */
+const partOf=(m,p)=>p.t=='plat'&&p.i==m.i&&p.k==m.k&&p.r%2==m.r%2&&near(p.y0,m.y0)&&p.l==m.l+2;
+function fit(){
+  if(!G.story)return;
+  const S=stops(),mine=new Set;
+  for(const m of S){
+    let p=m.up&&base.m.includes(m.up)?m.up:base.m.find(q=>partOf(m,q)&&!mine.has(q));
+    if(!p)base.m.push(p={t:'plat',w:{},old:m.old||0,o2:m.o2});
+    if(!partOf(m,p)){Object.assign(p,{i:m.i,k:m.k,l:m.l+2,y0:m.y0,r:m.r%2});p.j=''}
+    p.w={};
+    m.up=p;
+    mine.add(p)
   }
-  const ux=Math.sin(a),uz=Math.cos(a),end=clamp(y,b.y+.15,b.y+1.15),D=Math.hypot(x-b.x,z-b.z);
-  if(Math.abs(end-y)>(D-6)*.55)return null; // too steep to walk
-  const p=(X,Y,Z)=>new T.Vector3(X,Y,Z);
-  return new T.CatmullRomCurve3([p(x,y,z),p(x+nx*1.6,y,z+nz*1.6),p(b.x+ux*6.4,end,b.z+uz*6.4),p(b.x+ux*4,end,b.z+uz*4),p(b.x+ux*END,end,b.z+uz*END)],false,'centripetal')
+  for(const p of base.m.filter(q=>q.t=='plat'&&!mine.has(q))){
+    if(p.g){scene.remove(p.g);freeB(p.B)}
+    base.m.splice(base.m.indexOf(p),1)
+  }
 }
-function clear(cv,b){
-  const n=Math.ceil(cv.getLength()/.7),low=base.it.filter(q=>q.out);
-  for(let i=0;i<=n;i++){
-    const p=cv.getPointAt(i/n),far=Math.hypot(p.x-b.x,p.z-b.z);
-    const side=i/n*cv.getLength()>2.4?[[0,0],[1.4,0],[-1.4,0],[0,1.4],[0,-1.4]]:i>1?[[0,0]]:[];
-    if(side.some(([x,z])=>cellAt(p.x+x,p.y+1,p.z+z)))return false;
-    if(far>5&&H(p.x,p.z)>p.y+1.1)return false;
-    if(low.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<Math.max(ITEMS[q.t].w,ITEMS[q.t].d)/2+1.5))return false;
-    for(const c of[...city.b,...PLACES.sites])if(c!=b&&Math.hypot(c.x-p.x,c.z-p.z)<TYPES[c.t].r*.75+1.4)return false;
-    if(VENTS.some(v=>Math.hypot(v.x-p.x,v.z-p.z)<4))return false;
-    if(i>3&&SITES.hits(p.x,p.z,1.2))return false // rooms still to be built
-  }
-  return true
+// the upper storey of the hall fills its squares, but nothing can join it there
+function fill(map){
+  for(const m of[...base.m,...SITES.M])if(m.t=='stop')for(const[i,k]of cellsOf(m))
+    for(const l of m.todo?[1,2]:[1])map.set(key(i,k,m.l+l),{t:'stop',i:m.i,k:m.k,l:m.l+l,r:m.r,y0:m.y0,w:{},todo:1,of:m})
 }
-const taken=(i,k,l,d,b)=>[...tubes.values()].some(t=>t.b!=b&&t.i==i&&t.k==k&&t.l==l&&t.d==d);
-function pick(b,keep){
-  const L=[];
-  let doors=0;
-  for(const m of base.m)for(const[i,k]of cellsOf(m))for(const d of facesOf(m,i,k)){
-    const e=edge(m,i,k,d);
-    if(!WALLS[e])continue;
-    if(e=='hatch')doors++;
-    if(m.t=='farmdome'||RAMP(m.t))continue;
-    const x=i*CE+DX[d]*2.45-b.x,z=k*CE+DZ[d]*2.45-b.z,D=Math.hypot(x,z),face=-(x*DX[d]+z*DZ[d])/D;
-    if(D>REACH_T||face<.2)continue;
-    const same=keep&&keep.i==i&&keep.k==k&&keep.l==m.l&&keep.d==d,wx=i*CE+DX[d]*1.7,wz=k*CE+DZ[d]*1.7,fy=m.y0+m.l*LV;
-    // furniture and pictures by that wall count against it
-    const busy=base.it.some(q=>!q.out&&!q.link&&!ITEMS[q.t].flat&&Math.abs(q.y-fy)<3&&Math.hypot(q.x-wx,q.z-wz)<1.5);
-    L.push({m,i,k,l:m.l,d,e,v:D+(1-face)*9+m.l*6+(busy?14:0)-(same?40:0)-(HALL(m.t)?3:0)})
-  }
-  L.sort((p,q)=>p.v-q.v);
-  for(const s of L){
-    const same=keep&&keep.i==s.i&&keep.k==s.k&&keep.l==s.l&&keep.d==s.d;
-    if(s.e=='hatch'&&doors<2&&!same||taken(s.i,s.k,s.l,s.d,b))continue; // leave the way out to the sea alone
-    const cv=path(s,b);
-    if(cv&&clear(cv,b))return{...s,b,cv}
-  }
-  return null
-}
+const whole=m=>m&&m.t=='plat'?base.m.find(q=>q.up==m)||m:m;
+const upper=m=>m.t=='stop';                                // it brings its own rooms above
 
-/* ---- the tunnel itself: the same round glass as a corridor, swept along the line ---- */
-function model(t){
-  const k=new Kit,n=Math.max(8,Math.ceil(t.len/.7)),o=t.P[0],W='#ffe2b4',{HUL,GRY,STL,DRK,PET,COR,TEA,AMB}=MODELS.C,F=[];
-  for(let i=0;i<=n;i++){
-    const p=t.cv.getPointAt(i/n),q=t.cv.getTangentAt(i/n),l=Math.hypot(q.x,q.z)||1;
-    F.push([p.x-o.x,p.y-o.y,p.z-o.z,q.x/l,q.z/l])
+/* ---- the building that goes with it ---- */
+BK.stop={a:null,d:[]};
+{
+  const k=new Kit;
+  k.sp(.01,0,UP+3,0,GRY,0,1,1,1,4);
+  Object.assign(BK.stop,bakeKit(k));
+  const q=new Kit;
+  STATIONKIT.lift(q);
+  BK.stop.d=[{B:bakeKit(q),d:{at:[LIFT[0],0,LIFT[1]],an(){}}}]
+}
+function dress(b,m){
+  scene.remove(b.g);
+  b.g=model('stop');
+  b.g.traverse(o=>o.userData.b=b);
+  scene.add(b.g);
+  b.m=m;
+  m.b=b;
+  seatIt(b)
+}
+function seatIt(b){
+  const m=b.m,[x,z]=mid(m);
+  Object.assign(b,{x,z,y:m.y0+m.l*LV,r:m.r%2*PI/2,age:9});
+  b.at=[x,b.y,z,m.r%2].join();
+  b.g.scale.set(1,1,1);
+  b.g.position.set(x,b.y,z);
+  b.g.rotation.y=b.r
+}
+const lines=b=>city.l.filter(l=>l.a==b||l.b==b).map(l=>({l,to:l.a==b?l.b:l.a}));
+// the same track again, after a station moved
+function relay(b){
+  for(const{l}of lines(b)){
+    const paid=l.paid;
+    dropL(l);
+    const n=addL(l.a,l.b);
+    if(n)n.paid=paid;else{refund(paid);say('One track had no clear way any more and was taken up. You got its iron and sand back')}
   }
-  const sweep=pr=>{
-    const p=[],ix=[],uv=[],w=pr.length;
-    F.forEach(([x,y,z,tx,tz],j)=>pr.forEach(([a,h],i)=>{p.push(x+tz*a,y+h,z-tx*a);uv.push(i/(w-1),j)}));
-    for(let j=0;j<n;j++)for(let i=0;i<w-1;i++){const a=j*w+i;ix.push(a,a+1,a+w,a+1,a+w+1,a+w)}
-    const g=new T.BufferGeometry;
-    g.setAttribute('position',new T.Float32BufferAttribute(p,3));
-    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    g.setIndex(ix);
-    g.computeVertexNormals();
-    return g
-  };
-  const bar=(x0,y0,x1,y1,c,g,kind)=>k.add(sweep([[x0,y0],[x1,y0],[x1,y0],[x1,y1],[x1,y1],[x0,y1],[x0,y1],[x0,y0]]),c,g||0,null,kind);
-  bar(-1.35,-.32,1.35,-.06,HUL,0,1);
-  bar(-1.15,-.06,1.15,0,'#46606a',0,18);
-  bar(-.06,2.6,.06,2.64,W,.95);
-  for(const s of[-1,1]){
-    bar(s*.72-.025,0,s*.72+.025,.02,TEA,1);
-    bar(s*1.24-.09,-.08,s*1.24+.09,.74,HUL,0,1);
-    bar(s*1.15-.06,.735,s*1.15+.06,.805,PET);
-    bar(s*1.12-.03,1.02,s*1.12+.03,1.07,GRY)
-  }
-  const arc=[];
-  for(let i=0;i<=22;i++){const a=-PI*.15+i/22*PI*1.3;arc.push([Math.cos(a)*1.32,1.38+Math.sin(a)*1.32])}
-  k.gl(sweep(arc),new T.Matrix4);
-  const at=(s,f)=>{const i=s/t.len*n|0,[x,y,z,tx,tz]=F[clamp(i,0,n)];k.at(x,y,z,Math.atan2(tx,tz),f)};
-  const hoop=(R,r,c)=>k.add(new T.TorusGeometry(R,r,8,40,PI*1.36),c,0,k.m(0,1.38,0,0,0,-PI*.18));
-  at(.02,()=>hoop(1.42,.13,COR));
-  const ribs=Math.max(2,Math.round(t.len/2.6));
-  for(let i=1;i<ribs;i++)at(i/ribs*t.len,()=>{
-    hoop(1.36,.065,HUL);
-    k.bx(2.8,.3,.22,0,-.2,0,PET)
-  });
-  // legs where it stands clear of the sand
-  for(let s=3;s<t.len-4;s+=5.2){
-    const p=t.cv.getPointAt(s/t.len),h=p.y-H(p.x,p.z);
-    if(h<.5)continue;
-    at(s,()=>{
-      for(const e of[-1,1]){k.cy(.13,.17,h+.8,e*.85,-.3-(h+.2)/2,0,PET,0,14);k.cy(.34,.46,.24,e*.85,-h+.08,0,GRY,0,18)}
-      k.st([-.85,-.5,0],[.85,-Math.min(h,2),0],.05,STL,8)
-    })
-  }
-  // the train doors, set into a round end wall
-  const[x,y,z,tx,tz]=F[n],back=LIFT_R-END;
-  k.at(x-tx*back,y,z-tz*back,Math.atan2(-tx,-tz),()=>{
-    k.cy(1.42,1.42,.24,0,1.38,-.2,HUL,0,40,PI/2);
-    k.add(new T.TorusGeometry(1.36,.1,8,44),COR,0,k.m(0,1.38,-.05));
-    k.rb(1.9,2.3,.14,.2,0,1.2,-.05,PET);
-    for(const s of[-1,1]){
-      k.rb(.72,2,.1,.06,s*.38,1.1,.04,GRY);
-      k.rb(.34,.8,.05,.05,s*.38,1.42,.085,'#0d3a44')
+}
+function link(){
+  for(const m of stops()){
+    const b=m.b;
+    if(!b||!city.b.includes(b)){
+      const[x,z]=mid(m);
+      dress(addB('station',x,z,m.r%2*PI/2,0,false),m);
+      if(told)fresh(m.b);
+      tick()
     }
-    k.bx(.03,2,.05,0,1.1,.075,DRK);
-    k.bx(1.4,.09,.06,0,2.2,.05,TEA,1);
-    k.fine(()=>{
-      for(const s of[-1,1])k.bx(.05,.7,.06,s*.12,1.05,.1,STL);
-      for(let q=0;q<4;q++)k.bx(.34,.035,.02,0,2.32+q*.0001,.03,AMB,1)
-    });
-    k.sign('MONORAIL',1.1,0,2.42,.1,0,'#ffffff','#d2461f')
-  });
-  // a collar where it goes into the core of the station
-  k.at(x,y,z,Math.atan2(tx,tz),()=>{hoop(1.5,.16,COR);k.rb(3,.5,.8,.12,0,-.28,.2,PET)});
-  const g=build(kitB(k));
-  g.position.copy(o);
-  panes(g);
-  return g
-}
-
-/* ---- keep them up to date ---- */
-const setKey=()=>JSON.stringify([stations().map(b=>[b.id,b.y]),base.m.map(m=>[m.i,m.k,m.l,m.y0,m.r,m.t,Object.values(m.w).filter(w=>w=='hatch').length]),base.it.filter(q=>q.out).length,city.b.length,SITES.all().length]);
-const at=t=>[t.i,t.k,t.l,t.d];
-const toKeep=a=>a&&{i:a[0],k:a[1],l:a[2],d:a[3]};
-function drop(t){
-  scene.remove(t.g);
-  t.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});
-  tubes.delete(t.b);
-  dirtyShadow=true
-}
-function refresh(){
-  const L=stations(),S=saved;
-  saved=null;
-  let turned=false;
-  for(const t of[...tubes.values()])if(!L.includes(t.b))drop(t);
-  L.forEach((b,n)=>{
-    const old=tubes.get(b),s=pick(b,old||S&&toKeep(S[n]));
-    if(!s){if(old)drop(old);return}
-    const j=[...at(s),s.m.y0,b.x,b.y,b.z,b.r].join();
-    if(!old||old.j!=j){
-      if(old)drop(old);
-      s.cv.arcLengthDivisions=120;
-      s.len=s.cv.getLength();
-      s.P=s.cv.getSpacedPoints(Math.ceil(s.len/.35));
-      s.j=j;
-      s.g=model(s);
-      s.g.traverse(o=>{if(o.isMesh&&o.userData.fine==null)o.castShadow=true});
-      scene.add(s.g);
-      tubes.set(b,s);
-      dirtyShadow=true
-    }
-    const w=s.i+','+s.k+','+s.d;
-    if(edge(s.m,s.i,s.k,s.d)!='hatch'){s.m.w[w]='hatch';turned=true}
-  });
-  if(turned){refreshBase();tidyDecor()}
-  sig=setKey()
-}
-
-/* ---- walking in it ---- */
-// the tunnel a point is in: how far along, and how far off the middle
-function spot(x,y,z){
-  for(const t of tubes.values()){
-    const n=t.P.length-1;
-    let b=0,bv=1e9;
-    for(let i=0;i<=n;i++){const p=t.P[i],v=(p.x-x)**2+(p.z-z)**2;if(v<bv){bv=v;b=i}}
-    if(bv>9)continue;
-    const p=t.P[b],q=t.P[Math.min(n,b+1)],o=t.P[Math.max(0,b-1)],l=Math.hypot(q.x-o.x,q.z-o.z)||1,tx=(q.x-o.x)/l,tz=(q.z-o.z)/l,
-      u=(x-p.x)*tx+(z-p.z)*tz,s=b/n*t.len+u;
-    if(Math.abs(y-p.y-1.3)>2.2)continue;
-    return{t,s,side:(x-p.x)*tz-(z-p.z)*tx,y:p.y+(q.y-o.y)/l*u}
+    else if(b.at!=[...mid(m).slice(0,1),m.y0+m.l*LV,mid(m)[1],m.r%2].join()){seatIt(b);relay(b)}
   }
-  return null
+  for(const b of stations())if(b.m&&!base.m.includes(b.m)){
+    for(const{l}of lines(b))refund(l.paid);
+    dropB(b);
+    tick()
+  }
+  told=true
 }
-const inside=(x,y,z)=>{const q=spot(x,y+.9,z);return q&&q.s>.4&&q.s<q.t.len-1.2&&Math.abs(q.side)<.8?q:null};
-const stand=(x,z,y)=>!!inside(x,y,z);
-const floor=(x,z,y)=>{const q=inside(x,y,z);return q?q.y:null};
-const solid=(x,y,z)=>{if(!tubes.size)return false;const q=spot(x,y,z);return!!q&&q.s>-.3&&q.s<q.t.len+.5&&Math.hypot(q.side,y-q.y-1.3)<1.62};
-// is this wall the way to a station?
-const door=q=>{for(const t of tubes.values())if(t.m==q.m&&t.i==q.i&&t.k==q.k&&t.d==q.d)return t;return null};
-function put(t,s,toStation){
-  const p=t.cv.getPointAt(clamp(s/t.len,0,1)),q=t.cv.getTangentAt(clamp(s/t.len,0,1)),f=toStation?1:-1;
-  D.in=false;
-  D.dry=true;
-  D.sit=D.climb=null;
-  D.cruise=false;
-  D.v.set(0,0,0);
-  D.feet=p.y;
-  D.p.set(p.x,p.y+EYE,p.z);
-  D.yaw=Math.atan2(-q.x*f,-q.z*f);
-  D.pit=-.04;
-  diveUI()
+const fresh=b=>say(!open(b.m)?'Your station is ready. Join it to your rooms with corridors, or give it a hatch of its own':
+  stations().length>1?`Your station is ready. Go up to the platform to connect a track to ${name(others(b)[0])}`:'Your station is ready. The lift goes up to the platform');
+
+/* ---- stations from before they had a hall: set them on the nearest squares and give them one ---- */
+function adopt(L){
+  if(!G.story)return;
+  for(const b of L){
+    if(!b||b.t!='station'||b.m)continue;
+    const own=stops().find(m=>!m.b&&Math.hypot(mid(m)[0]-b.x,mid(m)[1]-b.z)<1);
+    if(own){dress(b,own);continue}
+    let best=null,bv=1e9;
+    const r0=Math.abs(Math.sin(b.r))>.72?1:0,rest=city.b.splice(city.b.indexOf(b),1);
+    for(const r of[r0,1-r0]){
+      const[w,d]=dims('stop',r),I=Math.round(b.x/CE-(w-1)/2),K=Math.round(b.z/CE-(d-1)/2);
+      for(let i=-2;i<3;i++)for(let k=-2;k<3;k++){
+        const f=fitStruct('stop',I+i,K+k,0,r),v=Math.hypot(i,k)+(r!=r0?.6:0)+(f.lift&&f.lift.length?9:0);
+        if((!f.bad||/^Back up/.test(f.bad))&&f.y0!=null&&v<bv){bv=v;best={i:I+i,k:K+k,r,y0:f.y0}}
+      }
+    }
+    if(!best){
+      const[w,d]=dims('stop',r0),i=Math.round(b.x/CE-(w-1)/2),k=Math.round(b.z/CE-(d-1)/2);
+      let y=-1e9;
+      for(let a=0;a<w;a++)for(let c=0;c<d;c++)y=Math.max(y,LEVEL.seat(i+a,k+c)[0]);
+      best={i,k,r:r0,y0:y+.68}
+    }
+    city.b.push(...rest);
+    const m={t:'stop',...best,l:0,w:doors('stop',best,1),old:b.old||0};
+    base.m.push(m);
+    refreshBase();
+    dress(b,m);
+    fixed++
+  }
 }
-const go=(f)=>{SOUND.door();quick(()=>{closeCard();f()})};
-const through=t=>go(()=>put(t,1,true));
-function toRoom(t){
-  go(()=>{
-    const s=hatchOff(t.m,t.i,t.k)[0];
-    D.dry=true;
-    D.v.set(0,0,0);
-    D.feet=t.m.y0+t.l*LV;
-    D.p.set(t.i*CE+DX[t.d]*s,D.feet+EYE,t.k*CE+DZ[t.d]*s);
-    D.yaw=Math.atan2(DX[t.d],DZ[t.d]);
-    D.pit=-.04;
-    diveUI()
-  })
+// a new one starts with windows all round and no door, like any room. One from an old save gets a hatch, at the end away from the lift
+function doors(t,m,hatch){
+  const w={};
+  for(const[i,k]of cellsOf({t,...m}))for(let d=0;d<4;d++)w[i+','+k+','+d]='win';
+  if(hatch)w[m.r%2?m.i+2+','+m.k+',1':m.i+','+(m.k+2)+',0']='hatch';
+  return w
+}
+
+/* ---- room for the trains ---- */
+// is this square beside a platform, or just past its end, where trains run?
+const lane=(m,i,k)=>{
+  const[x,z]=mid(m),[a,l]=sideOf(m,i*CE-x,k*CE-z);
+  return Math.abs(a)<CE*1.4&&Math.abs(l)<CE*3.4&&!(Math.abs(a)<1&&Math.abs(l)<CE*1.4)
+};
+const tall=t=>t=='farmdome'||RAMP(t)?8:t=='stop'?11:3.9;
+function clash(t,cells,l,y0,r,skip){
+  if(t=='stop'){
+    if(l)return'A station stands on the seafloor';
+    const me={t,i:Math.min(...cells.map(c=>c[0])),k:Math.min(...cells.map(c=>c[1])),r};
+    for(const m of[...base.m,...SITES.M])
+      if(m!=skip&&whole(m)!=skip&&m.y0+m.l*LV+tall(m.t)>y0+UP-2&&cellsOf(m).some(([i,k])=>lane(me,i,k)))return'Too close to a tall room. The trains need open water on both sides'
+  }
+  for(const m of[...stops(),...SITES.M.filter(q=>q.t=='stop')])
+    if(m!=skip&&y0+l*LV+tall(t)>m.y0+UP-2&&cells.some(([i,k])=>lane(m,i,k)))return'Keep this clear for the trains';
+  return''
+}
+const blockedTrack=(g,c)=>[c.a,c.b].some(b=>b.m&&g.L.includes(b.m)); // its own track goes up and down with it
+
+/* ---- where a track leaves a platform. slot: 0 and 1 are the two sides, and 2 is added for the far end ---- */
+function berth(b,s){
+  if(!b.m)return null;
+  const a=(s&1?1:-1)*RAIL,e=s&2?-1:1,at=l=>{const[x,z]=world(b.m,a,l);return{x:b.x+x,z:b.z+z}};
+  return{in:at(-e*HALF),out:at(e*HALF),lead:at(e*LEAD),y:b.y+STATIONKIT.BEAM}
+}
+function slot(b,to){
+  if(!b.m)return 0;
+  const used=lines(b).map(({l})=>l.a==b?l.sa:l.sb);
+  let best=0,bv=1e9;
+  for(let s=0;s<4;s++){
+    const q=berth(b,s),ax=q.lead.x-q.out.x,az=q.lead.z-q.out.z,dx=to.x-q.lead.x,dz=to.z-q.lead.z,
+      v=Math.hypot(dx,dz)-(ax*dx+az*dz)/(Math.hypot(ax,az)*(Math.hypot(dx,dz)||1))*14
+        +(used.includes(s)?400:used.includes(s^2)?60:0)+Math.max(0,H(q.lead.x,q.lead.z)+1.5-q.y)*20
+        +(city.b.some(o=>o!=b&&o!=to&&Math.hypot(o.x-q.lead.x,o.z-q.lead.z)<TYPES[o.t].r+3)?200:0);
+    if(v<bv){bv=v;best=s}
+  }
+  return best
+}
+// two tracks can share a side. The second train waits outside until the first has left
+const shares=(b,l,o)=>o!=l&&(o.a==b?o.sa&1:o.b==b?o.sb&1:-1)==(l.a==b?l.sa&1:l.sb&1);
+function held(l,b){
+  if(!b.m)return false;
+  return city.l.some(o=>shares(b,l,o)&&gap(o,b)<LEAD+HALF+9&&(gap(o,b)<gap(l,b)||o.wait>0&&gap(o,b)<HALF+1))
 }
 
 /* ---- names and tracks ---- */
+const home=b=>b.m?b.m.hb:b.hb;
 function name(b){
-  const plain=q=>{const t=tubes.get(q),h=t?t.m.hb:q.hb;return h&&h.name||''},n=plain(b);
-  const L=stations().filter(q=>plain(q)==n),i=L.indexOf(b);
+  const plain=q=>{const h=home(q);return h&&h.name||''},n=plain(b),L=stations().filter(q=>plain(q)==n),i=L.indexOf(b);
   return n?n+(i?', station '+(i+1):''):'Station '+(stations().indexOf(b)+1)
 }
-const lines=b=>city.l.filter(l=>l.a==b||l.b==b).map(l=>({l,to:l.a==b?l.b:l.a}));
 const away=(a,b)=>Math.round(Math.hypot(a.x-b.x,a.z-b.z));
+const others=b=>stations().filter(q=>q!=b).sort((p,q)=>away(p,b)-away(q,b));
+const cost=(a,b)=>PRICE.map(v=>Math.ceil(away(a,b)*v));
+const lack=c=>G.dev?[]:c.map((n,i)=>[n-G.res[RK[i]],RK[i]]).filter(q=>q[0]>0);
+const pays=(c,s)=>{if(c&&!(G.dev&&s<0)){c.forEach((n,i)=>G.res[RK[i]]+=n*s);resHud()}};
+const refund=c=>pays(c,1);
+function lay(a,b){
+  const c=cost(a,b),no=lack(c);
+  if(no.length)return say(`This track needs ${no.map(q=>q[0]+' more '+q[1]).join(' and ')}`);
+  const l=addL(a,b);
+  if(!l)return say('No clear way through. Try moving one of the stations');
+  if(!G.dev){pays(c,-1);l.paid=c}
+  SOUND.place();
+  say(`Track laid to ${name(b)}. A train is on its way`)
+}
 function tracks(b){
-  const L=stations().filter(q=>q!=b).sort((p,q)=>away(p,b)-away(q,b)).slice(0,4);
+  const L=others(b).slice(0,4);
   select(null);
   unlock();
   D.card={mono:1};
-  card('Tracks from '+name(b),L.length?'Trains run on every track. Tracks carry power too.':'Build another monorail station first. A track joins them by itself.',[
+  card('Tracks from '+name(b),L.length?'Longer tracks cost more. They carry power too, and you get everything back when you take one up.':
+    'Build a second station somewhere else first. Then connect the two from here.',[
     ...L.map(o=>{
-      const l=city.l.find(l=>l.a==b&&l.b==o||l.b==b&&l.a==o);
-      return[(l?'Remove track to ':'Track to ')+name(o)+', '+away(b,o)+' m',()=>{
-        if(l){dropL(l);say('Track removed')}else say(addL(b,o)?'Track added':'No clear way through. Try moving one of the stations');
+      const l=city.l.find(l=>l.a==b&&l.b==o||l.b==b&&l.a==o),c=cost(b,o);
+      return[l?`Take up the track to ${name(o)}`:`Connect to ${name(o)}, ${away(b,o)} m: ${c[0]} iron, ${c[1]} sand`,()=>{
+        if(l){refund(l.paid);dropL(l);say('Track taken up')}else lay(b,o);
         tick();
         save();
         tracks(b)
@@ -254,7 +224,7 @@ function tracks(b){
     ['Done',()=>{closeCard();lock()}]
   ])
 }
-// what a station's card offers
+// what a station's card offers when you tap it from above
 function buttons(b){
   const A=lines(b).slice(0,3).map(({l,to})=>['Ride to '+name(to),()=>board(b,l),'go']);
   A.push(['Tracks',D.on?()=>tracks(b):()=>{mode='link';card('Connect a track','Tap another station to add or remove a track.',[['Done',()=>select(null)]])}]);
@@ -262,15 +232,16 @@ function buttons(b){
 }
 function atDoor(b){
   const L=lines(b);
-  if(L.length==1)return board(b,L[0].l);
+  if(!L.length)return tracks(b);
   unlock();
   D.card={mono:1};
-  card('Monorail, '+name(b),L.length?'Where to?':'No track yet. Build a second monorail station anywhere, and a track joins them by itself.',[
+  card('Monorail, '+name(b),'Where to?',[
     ...L.slice(0,4).map(({l,to})=>['Ride to '+name(to),()=>board(b,l),'go']),
+    ['Tracks',()=>tracks(b)],
     ['Close',()=>{closeCard();lock()}]
   ])
 }
-const doorText=b=>{const L=lines(b);return L.length==1?'Ride to '+name(L[0].to):L.length?'Take the train':'Monorail'};
+const doorText=b=>{const L=lines(b);return L.length==1?'Ride to '+name(L[0].to):L.length?'Take the train':others(b).length?'Connect a track':'Monorail'};
 
 /* ---- riding from one station to the other ---- */
 function board(b,l){
@@ -319,93 +290,107 @@ function travel(){
     }
   }
 }
-function off(b,l){
-  const t=tubes.get(b);
-  if(t)put(t,t.len-2,false);
-  else{
-    // beside the platform, on the side away from the track
-    const p=l.cv.getPointAt(atB(l,b)?.96:.04),a=Math.atan2(b.x-p.x,b.z-p.z);
-    D.p.set(b.x+Math.sin(a)*9.2,Math.max(b.y+8,H(b.x+Math.sin(a)*9.2,b.z+Math.cos(a)*9.2)+2),b.z+Math.cos(a)*9.2);
-    D.yaw=a+PI;
-    D.pit=-.15;
-    diveUI()
+// can you get out of this station on foot?
+function open(m){
+  const Q=[m],seen=new Set(Q);
+  while(Q.length){
+    const q=Q.pop();
+    if(cellsOf(q).some(([i,k])=>[0,1,2,3].some(d=>edge(q,i,k,d)=='hatch')))return true;
+    for(const n of joined(q))if(!seen.has(n)){seen.add(n);Q.push(n)}
   }
-  say(t?`${name(b)}. Follow the tunnel to your rooms.`:`${name(b)}. Swim up to the station ${coarse?'and tap Ride':'and press E'} to go again.`)
+  return false
+}
+const across=(b,l)=>((l.a==b?l.sa:l.sb)&1?1:-1);
+function off(b,l){
+  if(b.m&&open(b.m)){
+    const s=across(b,l),[x,z]=world(b.m,s*1.35,0),[u,v]=world(b.m,s,0);
+    D.in=false;
+    D.dry=true;
+    D.sit=D.climb=null;
+    D.v.set(0,0,0);
+    D.feet=b.y+UP;
+    D.p.set(b.x+x,D.feet+EYE,b.z+z);
+    D.yaw=Math.atan2(u,v);
+    D.pit=-.05;
+    diveUI();
+    say(`${name(b)}. The lift takes you down`)
+  }else{
+    const[x,z]=b.m?world(b.m,0,HALF+4):[9.2,0];
+    D.p.set(b.x+x,Math.max(b.y+8,H(b.x+x,b.z+z)+2),b.z+z);
+    D.yaw=Math.atan2(x,z);
+    D.pit=-.15;
+    diveUI();
+    say(`${name(b)}. It has no hatch, so you're in the water beside it`)
+  }
 }
 
-/* ---- things to use with E ---- */
+/* ---- the lift, and things to use with E ---- */
+function goUp(m,up){
+  const b=m.b,[x,z]=world(m,LIFT[0],LIFT[1]),[a,c]=world(m,LIFT[0]-1.5,LIFT[1]+1.5),X=b.x+x,Z=b.z+z;
+  SOUND.door();
+  D.v.set(0,0,0);
+  D.climb={t:0,T:RISE,dn:!up,y0:b.y,y1:b.y+UP,lx:X,lz:Z,x:X,z:Z,lift:b,end(){D.p.x=b.x+a;D.p.z=b.z+c;D.yaw=Math.atan2(-(a-x),-(c-z));SOUND.door()}}
+}
 NEAR.L.push(()=>{
   let q=null;
   const add=(v,n,f)=>{if(v>0&&(!q||v>q.v))q={v,n,f}};
   if(D.dry){
-    const s=inside(D.p.x,D.feet,D.p.z);
-    if(!s)return null;
-    const a=s.t.P[0],b=s.t.P[s.t.P.length-1];
-    add(NEAR.score(a.x,a.y+1.2,a.z,2.6),'Go into '+(s.t.m.hb&&s.t.m.hb.name||'your base'),()=>toRoom(s.t));
-    add(NEAR.score(b.x,b.y+1.2,b.z,2.8),doorText(s.t.b),()=>atDoor(s.t.b));
+    const c=cellAt(D.p.x,D.feet+.6,D.p.z),m=c&&whole(c.m);
+    if(!m||m.t!='stop'||!m.b)return null;
+    const up=c.m.t=='plat',b=m.b,[x,z]=world(m,LIFT[0],LIFT[1]);
+    add(NEAR.score(b.x+x,D.feet+1.2,b.z+z,2.6),up?'Take the lift down':'Take the lift up',()=>goUp(m,!up));
+    if(up)for(const s of[-1,1]){
+      const[u,v]=world(m,s*2.3,0),L=lines(b).filter(({l})=>across(b,l)==s);
+      add(NEAR.score(b.x+u,D.feet+1.3,b.z+v,3),L.length==1?'Ride to '+name(L[0].to):L.length?'Take the train':others(b).length?'Connect a track':'Monorail',
+        ()=>L.length==1?board(b,L[0].l):L.length?atDoor(b):tracks(b))
+    }
     return q
   }
   for(const b of stations())
-    if(Math.hypot(b.x-D.p.x,b.z-D.p.z)<18&&!FIX.at)
-      add(NEAR.score(b.x,clamp(D.p.y,b.y+2,b.y+11),b.z,18),doorText(b),()=>lines(b).length==1?board(b,lines(b)[0].l):select(b));
+    if(Math.hypot(b.x-D.p.x,b.z-D.p.z)<14&&D.p.y>b.y+5&&!FIX.at)
+      add(NEAR.score(b.x,clamp(D.p.y,b.y+6,b.y+11),b.z,14),doorText(b),()=>lines(b).length==1?board(b,lines(b)[0].l):atDoor(b));
   return q
 });
-
-/* ---- while you place a station: will a tunnel reach, and where ---- */
-function holdText(h){
-  const s=ghostFor(h);
-  return s?` A tunnel will join it to ${s.m.hb&&s.m.hb.name||'your base'}.`:base.m.length?` No tunnel from here. Put it within ${REACH_T} m of a room to walk to the train.`:''
+// things that stand on the floor of a station
+function stand(c,x,z){
+  const m=c.m;
+  if(m.t!='stop'&&m.t!='plat')return true;
+  const[X,Z]=mid(m),[a,l]=sideOf(m,x-X,z-Z);
+  if(Math.hypot(a-LIFT[0],l-LIFT[1])<LR+.26||Math.hypot(a-.41,l+5.42)<.3)return false;
+  return m.t!='plat'||!SEATS.some(([u,v])=>Math.abs(a-u)<.42+.22&&Math.abs(l-v)<.85+.22)
 }
-function ghostFor(h){
-  if(!ghost){ghost=new T.Mesh(new T.BufferGeometry,mGhost.clone());ghost.material.color.set(0x3df0dc);ghost.material.opacity=.5;ghost.renderOrder=4;scene.add(ghost)}
-  const k=[h.x,h.z,h.r,sig].join();
-  if(k!=ghostKey){
-    ghostKey=k;
-    ghost.s=pick({x:h.x,z:h.z,r:h.r,y:seat('station',h.x,h.z).y,t:'station'});
-    ghost.geometry.dispose();
-    ghost.geometry=ghost.s?new T.TubeGeometry(ghost.s.cv,30,1.3,14).translate(0,1.3,0):new T.BufferGeometry
+const solid=(x,y,z)=>{
+  for(const y0 of y0s){
+    const m=cm.get(key(Math.round(x/CE),Math.round(z/CE),Math.floor((y-y0+.3)/LV)));
+    if(m&&m.of&&!m.of.todo&&near(m.y0,y0))return true
   }
-  return ghost.s
-}
+  return false
+};
 
 function step(dt){
-  if(ghost)ghost.visible=!!(hold&&hold.t=='station'&&!hold.bad&&ghost.s);
-  if(!G.story){
-    if(tubes.size)for(const t of[...tubes.values()])drop(t);
-    sig='';
-    trip=null;
-    return
+  if(!G.story){trip=null;return}
+  if((wait-=dt)<0){
+    wait=.25;
+    link();
+    if(fixed){fixed=0;if(D.on&&!menuUp)say('Your monorail stations are real buildings now. Walk in, and join them to your rooms with corridors')}
   }
-  if((wait-=dt)<0&&!bp&&!hold){
-    wait=.4;
-    if(setKey()!=sig)refresh()
+  for(const m of stops())if(m.b){
+    const up=D.climb&&D.climb.lift==m.b,o=m.b.g.userData.an[0][0],y=up?D.p.y-EYE:null;
+    if(up)o.position.y=y;
+    else if(D.dry&&D.on&&Math.hypot(D.p.x-m.b.x,D.p.z-m.b.z)<9)o.position.y=mix(o.position.y,D.feet>m.b.y+4?UP:0,Math.min(1,dt*2))
   }
-  for(const t of tubes.values())t.g.traverse(o=>{if(o.userData.fine)o.visible=cam.position.distanceTo(t.g.position)<t.len+(coarse?12:30)});
-  if(trip)travel();
-  if(!D.on||ride||D.in)return;
-  const q=inside(D.p.x,D.p.y-(D.dry?EYE:1.3),D.p.z);
-  if(fresh){fresh=false;if(q&&!D.dry&&!D.sub){D.dry=true;D.feet=q.y;diveUI()}} // a game saved while standing in a tunnel
-  if(D.dry&&q){
-    v1.set(D.p.x,q.y+2.3,D.p.z);
-    lampR.position.lerp(v1,Math.min(1,dt*5));
-    lampR.intensity=mix(lampR.intensity,6*(POWER.on(q.t.m)?1:.08),Math.min(1,dt*4))
-  }
-  // the tunnel you stood in was taken away
-  if(wasIn&&D.dry&&!q&&!D.climb&&!cellAt(D.p.x,D.p.y-.6,D.p.z)){D.dry=false;diveUI()}
-  wasIn=D.dry&&!!q
+  if(trip)travel()
 }
-const dumpM=()=>({mono:{s:stations().map(b=>tubes.has(b)?at(tubes.get(b)):0),rode}});
+const dumpM=()=>({mono:{v:2,rode,l:city.l.map(l=>[l.sa||0,l.sb||0,l.paid||0])}});
 function loadM(s){
-  for(const t of[...tubes.values()])drop(t);
   trip=null;
-  sig='';
+  told=false;
   wait=0;
-  fresh=true;
-  wasIn=false;
-  ghostKey='';
-  saved=s.mono&&s.mono.s||null;
   rode=s.mono&&s.mono.rode||0;
-  if(G.story&&stations().length&&base.m.length)refresh()
+  if(!G.story)return;
+  city.l.forEach((l,i)=>{const q=s.mono&&s.mono.l&&s.mono.l[i];if(q&&q[2])l.paid=q[2]});
+  link()
 }
-return{step,dump:dumpM,load:loadM,door,through,stand,floor,solid,buttons,holdText,name,refresh,board,get tubes(){return tubes},get trip(){return trip},get rode(){return rode}}
+return{step,dump:dumpM,load:loadM,fit,fill,whole,upper,adopt,doors,clash,blockedTrack,berth,slot,held,stand,solid,tall,buttons,tracks,lay,cost,name,board,goUp,link,open,
+  get trip(){return trip},get rode(){return rode}}
 })();
