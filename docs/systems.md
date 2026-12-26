@@ -261,6 +261,8 @@ Big animals call `big()` once a frame to say where they are, and jellyfish drift
 
 Sea life goes round the pod, rooms, city buildings and parked subs. `bulks()` lists them as domes once a frame, `partWays` bends the path of small fish and jellies smoothly round and over them, and `hold1` keeps rays, turtles and dolphins outside. Landmarks are left out, so fish still swim through wrecks and arches.
 
+Big animals also steer round thin and tall things (`AROUND` in `game/fish.js`): solar cables, the boat's hull, dive line and anchor rope, the buoy's rope, towers, corals, rocks, monorail tracks and the ruins of Atlantis. `AROUND.lines` lists the ropes, once a second: a new rope needs a line there. `AROUND.top` says how high corals, rocks, tracks and ruins reach, so animals pass over them. `AROUND.course` picks the nearest free heading a few times a second (the whale looks 75 m ahead, because she turns slowly), and `AROUND.slip` is a slow slide when that was not enough. Where it is narrow the calf falls in line behind its mother. Kelp does not count, and small fish still go through ropes.
+
 ## The surface (`surface.js`)
 Waves, sky, stars, gulls, a buoy. `SURFACE.air` is true when your head is out. `SURFACE.level(x,z,t)` gives the water height.
 

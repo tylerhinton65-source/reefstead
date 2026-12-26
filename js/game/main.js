@@ -318,7 +318,14 @@ function step(dt){
     const q=m.userData;
     q.a+=dt*q.sp*q.d;
     const x=Math.sin(q.a)*q.R,z=Math.cos(q.a)*q.R*.85;
-    swim(m,x,Math.max(q.y,H(x,z)+5)+Math.sin(t*.3+q.R)*1.500,z,3.500,q.a+q.d*PI/2,-q.d*.1,dt);
+    if(!((q.look=(q.look||0)-dt)>0)){
+      q.look=.5;
+      q.low=Math.max(H(x,z)+5,AROUND.top(x,z,3)+3)
+    }
+    va0.set(x,Math.max(q.y,q.low)+Math.sin(t*.3+q.R)*1.500,z);
+    AROUND.detour(va0,Math.sin(q.a),Math.cos(q.a),q.p?1.8:4);
+    swim(m,va0.x,va0.y,va0.z,3.500,q.a+q.d*PI/2,-q.d*.1,dt);
+    AROUND.slip(m.position,q.p?1.2:3,dt*4);
     hold1(m.position,q.p?1.2:3);
     m.scale.setScalar(q.s);
     if(q.p)paddle(m,t,dt);
