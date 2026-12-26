@@ -40,12 +40,16 @@ function nearHatch(x,z){
 }
 // without a hatch, home is the water beside the pod
 const camp=(c,v)=>{const b=podB()||{x:0,z:0},a=c.i*.5+2.6,x=b.x+Math.sin(a)*8.5,z=b.z+Math.cos(a)*8.5;return v.set(x,H(x,z)+1.8,z)};
+let asking=null; // who is looking for a place to stand
 function standBy(x,z,y,r=.3,face){
+  let full=null;
   for(;r<2.6;r+=.2)for(let i=0;i<12;i++){
     const a=i*PI/6+(face||0),X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r;
-    if(cellAt(X,y+.3,Z)&&canStand(X,Z,y))return new T.Vector3(X,y,Z)
+    if(!cellAt(X,y+.3,Z)||!canStand(X,Z,y))continue;
+    if(MANNERS.free(asking,X,Z,y))return new T.Vector3(X,y,Z);
+    full=full||new T.Vector3(X,y,Z)
   }
-  return null
+  return full
 }
 
 /* ---- walking indoors: look for a way a few steps at a time, so it never holds up a frame ---- */
@@ -146,7 +150,8 @@ function* seek(a,b){
 }
 const DIR=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]];
 const turnTo=(c,yaw,dt,s=5)=>{c.yaw+=angle(yaw-c.yaw)*Math.min(1,dt*s)};
-function walkLeg(c,g,dt){
+const walkLeg=(c,g,dt)=>MANNERS.walk(c,()=>walkOn(c,g,dt));
+function walkOn(c,g,dt){
   if(!g.path){
     if(!g.find)g.find=seek(c.p,g.to);
     c.speed=0;
@@ -163,18 +168,14 @@ function walkLeg(c,g,dt){
   if(!to)return true;
   if(to.lift){
     if(!base.it.includes(to.lift)){c.ride=null;return true} // it was taken out
+    if(!c.ride||!c.ride.in)MANNERS.pass(c,Math.sin(c.yaw),Math.cos(c.yaw),dt);
+    else{c.off.x*=1-Math.min(1,dt*5);c.off.z*=1-Math.min(1,dt*5)}
     if(SKY.ride(c,to,dt))g.i++;
     return g.i>=g.path.length
   }
   const dx=to.x-c.p.x,dz=to.z-c.p.z,d=Math.hypot(dx,dz);
-  // wait a moment if you are in the way
-  if(D.on&&D.dry&&d>.01&&(c.held||0)<2.5&&Math.abs(D.feet-c.p.y)<1){
-    const X=D.p.x-c.p.x,Z=D.p.z-c.p.z,l=Math.hypot(X,Z);
-    if(l<.95&&(X*dx+Z*dz)/(l*d)>.3){c.held=(c.held||0)+dt;c.speed=0;return false}
-  }
-  c.held=Math.max(0,(c.held||0)-dt*.3);
-  c.speed=TUNE.walk;
-  const s=Math.min(d,TUNE.walk*dt);
+  const v=TUNE.walk*(d>.01?MANNERS.pass(c,dx/d,dz/d,dt):1),s=Math.min(d,v*dt);
+  c.speed=v;
   if(d>.01){c.p.x+=dx/d*s;c.p.z+=dz/d*s;turnTo(c,Math.atan2(dx,dz),dt,8)}
   c.stride=(c.stride||0)+s;
   const f=floorAt(c.p.x,c.p.z,c.p.y);
@@ -241,6 +242,8 @@ function hatchLeg(c,g,dt){
   g.t=(g.t||0)+dt;
   c.hide=true;
   if(g.t<.9)return false;
+  // someone is still standing inside the door
+  if(!g.out&&g.t<5&&L.some(o=>o!=c&&o.p&&!o.out&&!o.hide&&o.p.distanceTo(doorIn(g.h,v1))<.6))return false;
   c.hide=false;
   c.out=g.out;
   c.v.set(0,0,0);
@@ -396,6 +399,7 @@ function choose(c){
 
 /* ---- what they do next ---- */
 function goHome(c,sleep){
+  asking=c;
   c.task=null;
   c.t=0;
   c.home=true;
@@ -420,6 +424,10 @@ function settle(c,dt){
   c.speed=0;
   if(!s){c.pose=c.out?'swim':'stand';c.n=0;return}
   c.pose=s.pose;
+  if(!c.out&&MANNERS.apart(c,dt)){
+    c.pose='walk';
+    c.speed=.6
+  }
   if(s.q&&base.it.includes(s.q)){
     const q=s.q,l=.93,[x,y,z]=ITEMS[q.t].beds[s.b],co=Math.cos(q.r),si=Math.sin(q.r);
     c.p.set(q.x+x*co+z*si,q.y+y,q.z-x*si+z*co);
@@ -429,6 +437,7 @@ function settle(c,dt){
   else if(s.yaw!=null)turnTo(c,s.yaw,dt,4)
 }
 function live(c,dt){
+  asking=c;
   c.t+=dt;
   CARE.tick(c,dt);
   TOWN.tick(c,dt);
@@ -449,6 +458,7 @@ function live(c,dt){
     c.speed=0;
     c.pose=k.pose;
     turnTo(c,k.yaw,dt);
+    if(!k.out&&!c.out)MANNERS.apart(c,dt);
     if(k.out)c.p.lerp(v0.set(k.x,k.y,k.z),Math.min(1,dt*3));
     if(!k.step(c,dt))return;
     c.task=null;
@@ -516,6 +526,7 @@ function join(){
   save()
 }
 function place(c){ // after loading a game
+  asking=c;
   const h=hatches()[0],p=h&&(standBy(h.i*CE,h.k*CE,sideY(h.m,h.d),.4+c.i*.45,c.i*2.1)||doorIn(h,new T.Vector3));
   c.p=new T.Vector3;
   c.out=!p;

@@ -47,7 +47,7 @@ function subYard(b){
   unlock();
   sel=null;
   ringG.visible=false;
-  const nx=SUBS.find(S=>!fleet.some(e=>e.i==S.i)),A=[];
+  const nx=SUBS.find(S=>!(G.story&&G.dev&&!S.i)&&!fleet.some(e=>e.i==S.i)),A=[];
   for(const S of SUBS)
     if(fleet.some(e=>e.i==S.i))
       A.push([D.on?`Get in the ${S.d.name}`:`Swim to the ${S.d.name}`,()=>{quick(()=>{closeCard();const e=launch(S.i,b);if(!e)return;if(!D.on)diveIn();if(D.in)podOut();D.dry=false;enterSub(e)})}]);
@@ -71,7 +71,7 @@ function subYard(b){
     },'go',!canPay(nx.cost)]);
   A.push(['Close',()=>{closeCard();lock()}]);
   D.card={yard:1};
-  card('Sub yard',nx?`${nx.d.name}: ${nx.txt}${G.story?` Costs ${costT(nx.cost)}.`:''}`:'All three are yours. Pick one and it will be waiting here.',A)
+  card('Sub yard',nx?`${nx.d.name}: ${nx.txt}${G.story?` Costs ${costT(nx.cost)}.`:''}`:'Every sub is yours. Pick one and it will be waiting here.',A)
 }
 function enterSub(e,walkIn){
   SOUND.door();

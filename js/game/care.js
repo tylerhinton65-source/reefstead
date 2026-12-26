@@ -47,8 +47,12 @@ const low=c=>c.out&&c.nd&&c.nd.air<TUNE.gasp&&!c.fresh;
 const inside=q=>!q.out&&cellAt(q.x,q.y+.5,q.z);
 // a place at the counter for each of them, with their backs to the room
 function counter(c,q){
-  const f=ITEMS[q.t].d/2+.42,s=(c.i-1)*.75,x=q.x+Math.sin(q.r)*f+Math.cos(q.r)*s,z=q.z+Math.cos(q.r)*f-Math.sin(q.r)*s;
-  return canStand(x,z,q.y)?new T.Vector3(x,q.y,z):COLONY.standBy(q.x,q.z,q.y,.9,q.r)
+  const f=ITEMS[q.t].d/2+.42;
+  for(const s of[0,-.75,.75]){
+    const x=q.x+Math.sin(q.r)*f+Math.cos(q.r)*s,z=q.z+Math.cos(q.r)*f-Math.sin(q.r)*s;
+    if(canStand(x,z,q.y)&&MANNERS.free(c,x,z,q.y))return new T.Vector3(x,q.y,z)
+  }
+  return COLONY.standBy(q.x,q.z,q.y,.9,q.r)
 }
 const kitchen=()=>base.it.find(q=>(q.t=='kitchen'||ITEMS[q.t].cook)&&inside(q)&&POWER.on(q));
 const filter=()=>base.it.find(q=>q.t=='filter'&&POWER.on(q));
