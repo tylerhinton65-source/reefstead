@@ -54,7 +54,7 @@ Survival only. A station is a building you walk into, made of two base pieces: `
 ## Driving a train (`js/traincab.js` cab, `js/game/train.js` rules)
 Survival rides (`MONO.board`) put you in a cab that stands in for the front car. The train drives itself (`moveTrain` in `city.js`) until you hold W or S or the arrows on the screen; then `TRAIN.drive` moves it instead.
 - The lever stays where you leave it: up to 17 m/s forward, slower backward. The train always slows down in time for the end of the track or for a train that holds the platform (`room`), so nothing can go wrong.
-- V is the outside view, H the horn, X stops, E or Escape gets off: onto the platform at a station, into the water anywhere else.
+- V is the outside view, H the horn (`SOUND.play('horn')`), X stops, E or Escape gets off: onto the platform at a station, into the water anywhere else.
 - `TRAIN.c` is the ride, or null. `TRAIN.end` runs inside `stopRide`, so ending a ride any other way is safe too.
 
 ## Sub docks (`js/quay.js` model, `js/game/quay.js` rules)
@@ -242,7 +242,7 @@ Waves, sky, stars, gulls, a buoy. `SURFACE.air` is true when your head is out. `
 ## Sound (`sound.js`)
 Made in code. `SOUND.tick` and `SOUND.update` run each frame; `SOUND.play(name)` for one-off sounds. A volume slider in the menu would be a good addition.
 
-Hatches, footsteps, building, switching tools, power going out and coming back, machines nearby and submarine engines are in `js/game/noises.js`, which watches the game each frame and calls `SOUND.play` or `SOUND.near`. A new machine that hums goes in `KIND` there. Tests can't hear, so check loudness by rendering through `SOUND._offline`: small sounds peak around 0.05 to 0.2, the sea with music around 0.4.
+Hatches, footsteps, building, switching tools, power going out and coming back, machines nearby and submarine engines are in `js/game/noises.js`, which watches the game each frame and calls `SOUND.play` or `SOUND.near`. A new machine that hums goes in `KIND` there. Leaks, passing trains, the dock crane and the station lift are measured there too, in `machines` and `step`. Tests can't hear, so check loudness by rendering through `SOUND._offline`: small sounds peak around 0.05 to 0.2, the sea with music around 0.4.
 
 ## The base computer's voice (`js/lines.js` what it says, `js/game/voice.js` when)
 A dry, kind computer that greets you when you come in, warns about air, power, hunger and thirst, and now and then says something. It watches the game itself, so most things need no hook. To add an occasion: a list in `LINES`, a row in `WHEN` (rank and seconds before it may come up again), then `VOICE.say('name')` where it happens. It speaks with the voices built into Windows, the browser or the phone, so nothing is downloaded and it works offline. The words also show on screen. The pause menu switches between on, words only and off (`reefstead-voice`, per device). Its hello is saved as `hello`.

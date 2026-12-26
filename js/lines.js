@@ -117,7 +117,28 @@ nofood:[
 ],
 /* things that happen */
 colonists:[
-  'Three people have arrived. So much for being alone.'
+  'Three people have arrived. So much for being alone.',
+  'We have company. Three of them. I\'ve hidden the good towels.'
+],
+join:[
+  'Somebody new has moved in. You came here to get away from people, and they followed.',
+  'A new neighbor. They seem nice. I\'ve already read their file. There is no file.',
+  'One more person wants to live here. I checked twice. They\'ve seen the place and still want to.',
+  'New arrival. Please wave. I would, but, as we\'ve covered, no arms.'
+],
+station:[
+  'We have a train station. You left the city, and now you\'re building one.',
+  'Station ready. The next train is whenever you like. That is already better than most.'
+],
+train:[
+  'You are now a train. Mind the fish.',
+  'All aboard. That\'s you. You are all of them.',
+  'You have a commute again. At least this one has turtles.',
+  'There is a horn. I know you\'ve found the horn.'
+],
+dock:[
+  'The sub dock is open. Parking is free. For now.',
+  'We have a harbour. The submarines finally have somewhere to be, unlike you.'
 ],
 room:[
   'New room complete. I can feel it. It tickles.',

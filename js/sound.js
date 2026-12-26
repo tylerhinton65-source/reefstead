@@ -3,8 +3,9 @@
    SOUND.toggle(on)       on or off. Remembers the choice in 'fathom-sound', as the game's first sound file did.
    SOUND.update(dt,s)     every frame. s: {on, out, depth, speed, day, region, ring, cave, wreck, buoy, dry, rise, motor}
    SOUND.play(name)       place, note, grab, stored, build, remove, splash, low, map, tap, hatch, comm,
-                          alarm, plunge (out into the sea), drain (in from the sea), step, rung, land, weld, switch, powerdown, powerup
+                          alarm, gate, gateup, burst, groan, drip, horn, ding, lower, plunge (out into the sea), drain (in from the sea), step, rung, land, weld, switch, powerdown, powerup
    SOUND.near({air, spin, dig, sub})  0 to 1 each: how close a pump, a turbine, a mine and your submarine's engine are. dull: heard through a wall
+             leak, rail (a train passing; run: its speed), lift, crane, the same way
    SOUND.duck(on)         turns the sea and music down while the base computer speaks
    It also answers every call of the first sound file: tick hide bubble breath pick store place door found warn whale clicks tone.
    Volumes: SOUND.level({music, sea, fx}) each 0..1. */
@@ -40,6 +41,11 @@ function make(ctx){A=ctx;const lim=A.createDynamicsCompressor();lim.threshold.va
   mach('air',o=>{osc('sine',98,gain(.3,o),0);osc('sine',196.6,gain(.1,o),0);const g=gain(.35,o);loop(pk,filt('bandpass',900,.8,g),.9);osc('sine',.42,gain(.3,g.gain),0)});
   mach('spin',o=>{const g=gain(.45,o);loop(br,filt('bandpass',210,.8,g),1.2);osc('sine',.85,gain(.38,g.gain),0);osc('sine',61,gain(.12,o),0)});
   mach('dig',o=>{const g=gain(.3,o);loop(br,filt('bandpass',330,1.4,g),1.7);osc('square',5.5,gain(.26,g.gain),0);osc('sawtooth',52,gain(.13,filt('lowpass',260,1,o)),0)});
+  // water spraying in through a wall, a train on its beam, the lift, the crane over the dock
+  mach('leak',o=>{const g=gain(.5,o);loop(N.wh,filt('bandpass',1900,.5,gain(.16,g)));loop(pk,filt('bandpass',620,.8,g),1.2);osc('sine',3.1,gain(.1,g.gain),0)});
+  mach('rail',o=>{const g=gain(.5,o);loop(br,filt('bandpass',170,.9,g),1.5);N.r1=osc('triangle',150,gain(.12,o),0);N.r2=osc('sine',303,gain(.07,o),0);osc('sine',6.3,gain(.16,g.gain),0)});
+  mach('lift',o=>{osc('sine',118,gain(.4,o),0);osc('triangle',236.8,gain(.14,o),0);const g=gain(.2,o);loop(br,filt('bandpass',420,1,g),1.3);osc('sine',7,gain(.09,g.gain),0)});
+  mach('crane',o=>{osc('triangle',88,gain(.34,o),0);osc('sine',177,gain(.12,o),0);const g=gain(.25,o);loop(pk,filt('bandpass',700,2,g),.7);osc('square',3.4,gain(.12,g.gain),0)});
   mach('sub',o=>{N.s1=osc('sawtooth',31,gain(.3,filt('lowpass',240,1,o)),0);N.s2=osc('sine',62.4,gain(.4,o),0);N.s3=osc('triangle',124,gain(.12,o),0);N.sw=gain(0,o);loop(pk,filt('bandpass',520,.5,N.sw),.8)});
   T0={mus:now()+1.5,crack:0,whale:now()+rnd(25,50),gull:now()+3,bell:now()+2,drip:now()+1,creak:now()+4,bub:0,rel:now()+3}}
 let T0={};
@@ -95,6 +101,14 @@ function phrase(t,M,day){const c=M.ch[bar++%4],len=9;pad(t,c[0],.07,len);if(c[0]
       if(!i)soft(t+at,nt(m-12),.05,3.2,N.mus)
     })
   }
+  // and at times a slow run up or down the chord in the left hand, with one high note over it
+  if(bar%7==5){
+    const up=Math.random()<.6,a=c.slice(1);
+    if(!up)a.reverse();
+    a.forEach((m,i)=>soft(t+.6+i*.5+rnd(0,.03),nt(m),.085-i*.008,2.8,N.mus));
+    soft(t+.6+a.length*.5+.25,nt(a[a.length-1]+12),.06,3.4,N.mus);
+    if(Math.random()<.5)a.slice(0,3).forEach((m,i)=>soft(t+5.4+i*.5,nt(m+12),.05-i*.006,3,N.mus))
+  }
   return len}
 /* ---------- each frame ---------- */
 let was={},bp=9,mac={};
@@ -113,7 +127,10 @@ api.update=(dt,s)=>{if(!A||!on)return;const t=now();to(N.cut.gain,ex.cut?.16:0,.
   const sp=s.on&&!dry?cl(s.speed/17,0,1):0;to(N.rush.gain,sp*sp*.42+sp*.05,.12);to(N.rf.frequency,mix(260,1050,sp)*(out?1.6:1),.12);{
     // sounds from behind a wall lose their top
     const f=mac.dull?420:2400;
-    for(const[k,v]of[['air',.075],['spin',.16],['dig',.32]]){const x=s.on?mac[k]||0:0;to(N[k].gain,x*x*v,.25);to(N[k+'F'].frequency,k=='air'?1900:f,.2)}
+    for(const[k,v]of[['air',.075],['spin',.16],['dig',.32],['leak',.4],['rail',.36],['lift',.09],['crane',.1]]){const x=s.on?mac[k]||0:0;to(N[k].gain,x*x*v,.25);to(N[k+'F'].frequency,k=='air'?1900:f,.2)}
+    const ru=cl(mac.run||0,0,1);
+    to(N.r1.frequency,110+ru*130,.4);
+    to(N.r2.frequency,222+ru*265,.4);
     const e=s.on?mac.sub||0:0,q=cl(mac.push||0,0,1);
     to(N.sub.gain,e*(.08+q*.15),.25);to(N.s1.frequency,31+q*24,.5);to(N.s2.frequency,62.4+q*48,.5);to(N.s3.frequency,124+q*97,.5);to(N.sw.gain,q*.8,.3)
   }
@@ -173,6 +190,52 @@ api.play=n=>{if(!A||!on)return;const t=now()+.01;
     env(g,t,up?.7:.02,.1,.3,up?.8:1.4);
     puff(t+(up?1.1:0),.05,1500,.2,N.fx,600);
     if(up)[67,74].forEach((m,i)=>soft(t+1.2+i*.12,nt(m),.05,1,N.fx))
+  }
+  // a bulkhead door: a motor pushes it across, and it lands heavily. Open is the same the other way round, and lighter
+  else if(n=='gate'||n=='gateup'){
+    const shut=n=='gate',g=gain(0,filt('lowpass',700,.8,N.fx)),o=osc('sawtooth',70,g,t,t+.9);
+    o.frequency.setValueAtTime(shut?62:86,t);
+    o.frequency.linearRampToValueAtTime(shut?92:60,t+.6);
+    env(g,t,.05,.1,.42,.14);
+    puff(t,.6,900,.08,N.fx,1500);
+    if(shut){puff(t+.58,.16,170,.5,N.fx,70);bell(t+.58,96,.1,N.fx,[[1,1,.6],[1.6,.6,.45],[2.7,.35,.3],[4.3,.15,.2]],1.3)}
+    else puff(t+.02,.1,420,.2,N.fx,200)
+  }
+  // a wall gives way
+  else if(n=='burst'){
+    puff(t,.12,300,.55,N.fx,110);
+    bell(t,122,.08,N.fx,[[1,1,.5],[1.7,.6,.4],[2.9,.4,.25]],.9);
+    puff(t+.06,1.3,1500,.26,N.fx,900)
+  }
+  else if(n=='groan'){
+    const g=gain(0,N.wet),b=filt('bandpass',rnd(210,300),5,g),o=osc('sawtooth',34,b,t,t+1.4);
+    g.connect(gain(.6,N.fx));
+    o.frequency.setValueAtTime(rnd(30,38),t);
+    o.frequency.linearRampToValueAtTime(rnd(52,66),t+.8);
+    o.frequency.linearRampToValueAtTime(28,t+1.3);
+    env(g,t,.3,.8,.3,.6);
+    for(let i=0;i<4;i++)bub(t+.9+i*.33+rnd(0,.1),rnd(1000,1700),.05,rnd(-.4,.4))
+  }
+  else if(n=='drip')for(let i=0;i<2;i++)bub(t+i*rnd(.2,.4),rnd(900,1700),.11,rnd(-.5,.5));
+  // the train's horn: two reeds that swell, then ring away through the water
+  else if(n=='horn')for(const[f,v]of[[185,.09],[233.1,.075],[277.2,.04]]){
+    const g=gain(0,N.fx),b=filt('lowpass',900,.9,g),o=osc('sawtooth',f*.97,b,t,t+1.9);
+    g.connect(gain(.5,N.wet));
+    osc('square',f*1.003,gain(.3,b),t,t+1.9);
+    o.frequency.setValueAtTime(f*.97,t);
+    o.frequency.linearRampToValueAtTime(f,t+.12);
+    env(g,t,.09,v,.75,.8)
+  }
+  else if(n=='ding')[79,84].forEach((m,i)=>bell(t+i*.16,nt(m),.05,N.fx,[[1,1,1],[2,.3,.5],[3,.12,.3]],1.1));
+  // the crane sets a new submarine down in the water
+  else if(n=='lower'){
+    const g=gain(0,filt('lowpass',800,.7,N.fx)),o=osc('sawtooth',96,g,t,t+1.6);
+    o.frequency.setValueAtTime(96,t);
+    o.frequency.linearRampToValueAtTime(58,t+1.3);
+    env(g,t,.1,.09,1,.3);
+    for(let i=0;i<6;i++)puff(t+i*.2,.04,1300,.12,N.fx,700);
+    puff(t+1.3,.9,420,.4,N.fx,130);
+    for(let i=0;i<16;i++)bub(t+1.35+i*.07,rnd(180,460),.08*(1-i/20),rnd(-.8,.8))
   }
   else if(n=='alarm')[0,.34,.68].forEach(d=>{soft(t+d,nt(69),.08,.3,N.fx);soft(t+d+.14,nt(65),.08,.3,N.fx)});
   else if(n=='comm'){puff(t,.12,2400,.05,N.fx,3200);[74,81].forEach((m,i)=>soft(t+.06+i*.11,nt(m),.06,.5,N.fx))}
