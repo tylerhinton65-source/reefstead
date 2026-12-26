@@ -269,7 +269,7 @@ const SAVES=(()=>{
     ours=had=false;
     if(!asked&&D.on&&!ride){relock=true;pause()}
   });
-  const busyScreen=()=>ride||hold||bp||sel||mode||D.card||G.story&&D.on&&D.menu||WILDS.open||journal()||CREW.open||$('top').style.visibility=='hidden';
+  const busyScreen=()=>ride||hold||bp||sel||mode||D.card||D.on&&D.menu||WILDS.open||journal()||CREW.open||$('top').style.visibility=='hidden';
   addEventListener('keydown',e=>{
     const esc=e.code=='Escape',listUp=!$('saves').hidden;
     if(!listUp&&!paused()){
