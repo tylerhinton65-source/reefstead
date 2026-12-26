@@ -110,10 +110,7 @@ function place(){
   if(b.t=='dock')b.subs.forEach(s=>s.wait+=3);
   bubble(b.x,b.y+2,b.z,40,TYPES[b.t].r*.7);
   tidyDecor();
-<<<<<<< HEAD
   MINES.placed(b,from);
-=======
->>>>>>> origin/main
   TOOLBAR.made(b.x,b.y+TYPES[b.t].h*.4,b.z);
   const again=!from&&lastPtr=='mouse'&&!short(h.t)&&!TYPES[h.t].one;
   if(G.story)ores.draw();

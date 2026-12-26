@@ -53,11 +53,7 @@ Survival only. Tyler: "it can kill you but i want it to be very forgiving". Ever
 Survival only. 1 is the multitool, 2 (or B) is the builder; on a phone, tap them. New tools go in `SLOTS`.
 - Taking the builder out opens the build list. Pick a piece, aim, click to place. With nothing picked, a click or right click opens the list again; Escape or clicking the sea closes it. The list only shows while it is open (`D.menu`).
 - Cutting ore or sea grapes brings the multitool back by itself. `TOOLBAR.out()` says if the builder is in hand. It takes the hand scooter's place on screen, and shows indoors too.
-<<<<<<< HEAD
-- The supply crate in the pod holds `KIT`: exactly a small room and a turbine. It opens once (`G.kit`, saved as `kit`); older saves get it too.
-=======
 - The supply crate in the pod holds `KIT`: a small room, a turbine and an oxygen generator. The player gathers the rest. It opens once (`G.kit`, saved as `kit`); older saves get it too.
->>>>>>> origin/main
 - First goals: open the crate, build a small room, power it. Then the ones in `needs.js` and `power.js`.
 
 ## The hidden city
