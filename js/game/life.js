@@ -96,7 +96,7 @@ function goal(w){
   if(thin)return[`${thin.name} is ${(a=>a.use-a.make)(air(thin))} short of oxygen. Add an oxygen generator.`,80];
   if(!t)return null;
   if(short(t))return w(t);
-  return[`${coarse?'Tap Builder':'Press 2 for your builder'}, then Life support: ${PN(t)}`,100]
+  return[`${coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`}, then Life support: ${PN(t)}`,100]
 }
 function step(dt){
   if(!G.story||menuUp||(wait-=dt)>0)return;

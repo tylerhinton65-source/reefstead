@@ -69,8 +69,14 @@ Survival only. Tyler: "it can kill you but i want it to be very forgiving". Ever
 - `NEEDS.has('blade')` says if you have a part; dev mode counts as having all. `NEEDS.podDrink()`, `podEat()` and `bench()` are for the fittings inside the pod.
 - Saved as `nd`; saves without it start with both bars full.
 
-## The toolbar and the builder (`js/game/toolbar.js`)
-1 is the multitool, 2 (or B) is the builder; on a phone, tap them. New tools go in `SLOTS`.
+## Inventory and quick slots (`js/game/inventory.js`, bar in `js/game/toolbar.js`)
+Eight slots along the bottom, keys 1 to 8. A new game has the multitool in 1 and the builder in 2. I, or the backpack button, opens the inventory.
+- Everything the player can carry is a line in `THINGS`. Tools stay in the hand; flask, lunch tin and sea grapes are used at once. A new thing takes the first empty slot by itself, once. A slot whose thing ran out stays, dimmed.
+- In the window: pick a thing, then a slot, or drag it, or press 1 to 8. Building materials are in the shared stores, so the window only shows them. Gear and keepsakes are shown too (`LOOT.gear()`, `LOOT.kept()`).
+- `TOOLBAR.builderKey()` gives the key for hints on screen, because the builder can be moved. B always works.
+- Saved as `inv`; saves without it start with the two tools and whatever was made. The sandbox has no inventory, only the builder.
+
+## The builder (`js/game/toolbar.js`)
 - Taking the builder out opens the build list. Pick a piece, aim, click to place, or right click to go back to the list. With nothing picked, a click or right click opens the list again; Escape or clicking the sea closes it. The list only shows while it is open (`D.menu`).
 - Cutting ore or sea grapes brings the multitool back by itself. `TOOLBAR.out()` says if the builder is in hand. It takes the hand scooter's place on screen, and shows indoors too.
 - The supply crate in the pod holds `KIT`: a small room, a turbine and an oxygen generator. The player gathers the rest. It opens once (`G.kit`, saved as `kit`); older saves get it too.

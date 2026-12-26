@@ -108,6 +108,17 @@ function make(t){
 }
 
 /* ---- sea grapes: food that grows wild on the home reef ---- */
+function bunch(k,n,m){
+  for(let i=0;i<n;i++){
+    const a=i*2.4,b=.12+.24*Math.sqrt(i/n),h=.55+hash(i,3)*.45,tx=Math.sin(a)*(b+.22),tz=Math.cos(a)*(b+.22),x0=Math.sin(a)*b*.5,z0=Math.cos(a)*b*.5;
+    k.pipe([[x0,-.05,z0],[mix(x0,tx,.35),h*.55,mix(z0,tz,.35)],[tx,h,tz]],.016,'#3f8f3a');
+    for(let j=0;j<m;j++){
+      const u=.25+.75*j/m,g=j*2.4,w=.055*(1.25-u*.6);
+      k.sp(w,mix(x0,tx,u*u)+Math.sin(g)*w,h*(u*1.1-u*u*.1),mix(z0,tz,u*u)+Math.cos(g)*w,j%3?'#8fdc3f':'#c4f06a',.18,1,1.15,1,7)
+    }
+  }
+}
+ITEMS.grapes={n:'Sea grapes',w:1,d:1,h:1.1,mk:k=>bunch(k,8,9)}; // its picture in the inventory
 const grapes=(()=>{
   const L=[];
   for(let i=0;i<900&&L.length<TUNE.patches;i++){
@@ -125,15 +136,8 @@ const grapes=(()=>{
     for(const o of L)v*=ss(1.1,2.4,Math.hypot(o.x-x,o.z-z));
     return v
   };
-  const k=new Kit,n=coarse?6:10,m=coarse?7:11;
-  for(let i=0;i<n;i++){
-    const a=i*2.4,b=.12+.24*Math.sqrt(i/n),h=.55+hash(i,3)*.45,tx=Math.sin(a)*(b+.22),tz=Math.cos(a)*(b+.22),x0=Math.sin(a)*b*.5,z0=Math.cos(a)*b*.5;
-    k.pipe([[x0,-.05,z0],[mix(x0,tx,.35),h*.55,mix(z0,tz,.35)],[tx,h,tz]],.016,'#3f8f3a');
-    for(let j=0;j<m;j++){
-      const u=.25+.75*j/m,g=j*2.4,w=.055*(1.25-u*.6);
-      k.sp(w,mix(x0,tx,u*u)+Math.sin(g)*w,h*(u*1.1-u*u*.1),mix(z0,tz,u*u)+Math.cos(g)*w,j%3?'#8fdc3f':'#c4f06a',.18,1,1.15,1,7)
-    }
-  }
+  const k=new Kit;
+  bunch(k,coarse?6:10,coarse?7:11);
   const im=new T.InstancedMesh(k.geo(),mLeaf,L.length),halo=new T.Points(haloGeo(L.map(o=>[o.x,o.y+.6*o.s,o.z,'#9be84a',2])),mHalo);
   im.castShadow=im.receiveShadow=true;
   im.frustumCulled=halo.frustumCulled=false;
@@ -233,6 +237,21 @@ function bite(){
   while(canEat()&&oneFood()){eat(TUNE.meal);b=1}
   if(!a&&!b)return say(Math.min(S.food,S.water)>.75?'You\'re not hungry or thirsty.':'Nothing with you to eat or drink. The pod always has some.');
   got(a&&b?'You ate and drank':a?'You had a drink':'You had a bite');
+  SOUND.pick();
+  resHud();
+  show();
+  save()
+}
+// one drink or one bite from a quick slot
+function take(k){
+  const drinks=k=='flask',key=drinks?'sips':k=='tin'?'tin':'forage';
+  if(!G.story||!D.on||G.out)return;
+  if(!S[key])return say(drinks?'The flask is empty. It fills itself at home.':k=='tin'?'The lunch tin is empty. It packs itself from your stores at home.':'You have no sea grapes. Cut some on the reef.');
+  if(S[drinks?'water':'food']>.85)return say(drinks?'You\'re not thirsty.':'You\'re not hungry.');
+  S[key]--;
+  if(drinks)fill('water',TUNE.sip);
+  else eat(TUNE.meal);
+  got(drinks?'You had a drink':'You had a bite');
   SOUND.pick();
   resHud();
   show();
@@ -436,5 +455,5 @@ function load(s){
   grapes.draw();
   show()
 }
-return{tip,model,podDrink,podEat,bench,TUNE,TOOLS,S,has,make,tool:t=>!!TOOLS[t],label,cut,verb,act,bite,step,slow,well,goal,dump,load,draw:grapes.draw,grapes:grapes.L}
+return{tip,model,podDrink,podEat,bench,TUNE,TOOLS,S,has,make,tool:t=>!!TOOLS[t],label,cut,verb,act,bite,take,step,slow,well,goal,dump,load,draw:grapes.draw,grapes:grapes.L}
 })();
