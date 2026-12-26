@@ -180,6 +180,7 @@ function diveOut(){
   }
   unlock();
   G.grab=false;
+  G.fire=0;
   G.tgt=null;
   beam.m.visible=beam.b.visible=false;
   D.on=D.menu=false;

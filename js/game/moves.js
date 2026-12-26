@@ -4,7 +4,7 @@
 const PACE={
   swim:[4,5],       // survival, with just your hands
   scooter:[4.6,5.8], // survival, with the dive scooter
-  free:[8.5,17],    // dev mode and the sandbox
+  free:[8.5,11],    // dev mode and the sandbox, fast was 17 until Dec 26
   // the subs in dev mode, to cross the map quickly. The Tadpole stays the slow one
   dev:{tadpole:[8.5,13],minnow:[16,38],manatee:[16,34]},
   tadpole:[6.7,8],  // keep the first number above the scooter's fast one
@@ -26,7 +26,7 @@ function keyDown(e){
 }
 function keyUp(e){if(tapped.has(e.code))letGo.add(e.code);else keys[e.code]=0}
 function keysSeen(){for(const c of letGo)keys[c]=0;letGo.clear();tapped.clear()}
-function keysOff(){for(const k in keys)keys[k]=0;letGo.clear();tapped.clear()}
+function keysOff(){G.grab=false;G.fire=0;for(const k in keys)keys[k]=0;letGo.clear();tapped.clear()}
 
 // A small hop. Returns how far off the floor you are.
 let hopY=0,hopV=0,hopAsk=false;

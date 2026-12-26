@@ -70,7 +70,7 @@ const PASTURE=(()=>{
     for(let r=0;r<count&&job.j<n;r++,job.j++)for(let i=0;i<n;i++){
       const x=next.x+(i-(n-1)/2)*step,z=next.z+(job.j-(n-1)/2)*step,y=H(x,z),q=(job.j*n+i)*2;
       let v=WILDS.grass(x,z,y,WILDS.homeGrass(x,z,y))*PLACES.bare(x,z);
-      if(v&&near.some(b=>(b.sq?Math.max(Math.abs(b.x-x),Math.abs(b.z-z)):Math.hypot(b.x-x,b.z-z))<b.r+step*.7))v=0;
+      if(v&&near.some(b=>onFeet(b,x,z,step*.75)))v=0;
       next.d[q]=F(y);
       next.d[q+1]=F(v)
     }
