@@ -72,6 +72,7 @@ Survival only. Wren, Juno and Otto swim down by day, 12 seconds after a base has
 - The bodies are made one step a frame before anyone shows (`FOLK.made`), the far version first. They add no lights, and only show within 75 m (45 on a phone). Saved as `co`.
 - Each body is one mesh with 19 joints inside (`BONES`), plus one mesh for the diving gear and the helmet glass: 1 draw call indoors, 3 in the water. Past 7.5 m (6 on a phone, 5 at low quality) a version with a quarter of the triangles takes over.
 - Everything flat on the suit and face is painted by the effect in `folk.js` (`PAINT`), worked out from the place on the body, so it stays sharp. Colours and builds are in `WHO`. If you change `LINE`, `EYE`, `SH` or `ARM` in `people.js` the paint follows by itself; other shapes (belt, knee pads, boots) have their heights written in both files.
+- `PEOPLE.MORE` holds nine more people for when others move in. Saves name people by their place in the list, so only add to its end. A hair style is a branch in `hairKit`, picked with `style`. The detailed version of a person is only made once you are close.
 - A new pose is one more branch in `FOLK.pose`: name the angles you want and the rest stay relaxed. They blink, look at you when you are near, and wave the first time in a while.
 ## Swimming and the hand scooter (`js/game/hands.js`)
 A new survival game starts with bare hands: one holds the multitool, the other swims, at 4, or 5 with Shift. Made, it is a tool in the quick slots: its key takes it out and puts it away (`scooterOut()`), saved as `o` in `inv`. The hand scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and goes 5, fast 6.5; every sub is quicker. `hasScooter()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves). The first tank holds 120 seconds (`AIR` in `survival.js`).
@@ -129,6 +130,14 @@ A round map under the top bar while you swim or drive a sub, 115 m in each direc
 - Small parts disappear beyond 14 (7 on a phone) and cast no shadow, and furniture is not drawn beyond 48 (28). Keep a piece under about 10,000 triangles.
 - Fittings on solid walls stay out of the band from .9 to 2.4 high, where pictures and cupboards hang.
 
+## Things for the outside (`js/yard.js` shapes, `js/ads.js` ads, `js/game/outside.js` lights and screens)
+- Path light, sea lamp, floodlight, garden bed, round planter, radar dish, billboard, screen tower and TV tower, in the Outside tab. The marks each one can have are listed at the top of `yard.js`.
+- **Where:** the sea floor, a foundation, or the flat roof of a room (`roofAt`, saved as `out` 2). What stands on a roof moves, rises and is taken apart with its room, shares its power, and stops a room being put on top.
+- **Lamps are not real lights.** Their bright patches and beams are one mesh for the whole base, drawn at night only. The one real light that lights rooms while you are inside is lent to the lamp nearest you outside (`OUTSIDE.lend`), so the number of lights never changes.
+- **Screens** share one picture, drawn once, and one effect that moves the ads. Add an ad as a line in `ADS.L`. Made-up brands only.
+- Click a lamp with the builder to change its color, a billboard to change its ad. The choice is saved as the item's age.
+- Lamps and garden beds need no power (`free`). The rest use 1 or 2 kW and stop or go dark without it. A piece marked `gap` can be swum under or around higher up.
+
 ## Fitting pieces together, moving and taking apart (`js/game/fix.js`, aiming in `js/game/base.js`)
 - **One height:** `LEVEL.plan` finds a height that suits a new piece and everything it touches. If the sea floor is too high for it, or it joins two bases at different heights, the bases move (up to 5) with everything and everyone in them. A new piece within 8 squares of a base starts at that base's height when it can.
 - **Height:** E and Q (or Raise and Lower on the card, or the wheel for pieces that don't turn) put a new piece a metre higher or lower. If it joins a base, the whole base comes along. The card of a room or foundation has the same two buttons. Legs are up to 26 long (`LEVEL.legs`).
@@ -139,7 +148,10 @@ A round map under the top bar while you swim or drive a sub, 115 m in each direc
 - **Light indoors:** `uRoom` in the shader lights everything dry while you are inside, more at night, so it needs no extra lamps. Rooms without power use `mDark` and stay dark.
 
 ## Stairs and ladders
-Aim at the floor of an upper room and they go down to the room below; anywhere else they go up. The spiral stairs end in a landing over the last gap (`stepH`, `STEPOFF`), and the rail leaves that side open.
+Aim at the floor of an upper room and they go down to the room below; anywhere else they go up. The spiral stairs end in a landing over the last gap (`stepH`, `STEPOFF`), and the rail leaves that side open. `railing` keeps you and the colonists from walking through the rails; you get on below `STEPON` and off past `STEPOFF`.
+
+## Sloping corridors
+`ramp` is two squares long and joins one level to the next. It starts at a side of your base (`aimRamp`); the wheel or R switches between up and down. It fills both squares on both levels in `cm` and opens only at its ends: use `portOf`, `mateOf`, `joined`, `sideY` and `onRamp` rather than comparing levels yourself. Levels run from `LOW` (-3) to `HIGH` (4), so a base can go below where it started; it rises by itself to make room. A room with nothing under it gets legs down to the sand (`below`).
 
 ## Corridors
 A corridor square takes its shape from what it joins (`hallShape` in `rooms.js`): a straight tube, a round bend, or a crossing where three or four meet. A closed end is round, with a porthole, plate or hatch (`cap`). `turn` is a corridor that always bends; R picks which way (saved in `r`). Use `HALL(t)` for both kinds, `facesOf` for the sides that can hold a hatch or window, and `hatchOff` for where a hatch stands.
