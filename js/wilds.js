@@ -51,7 +51,7 @@ const top=w=>{let b=0;for(let i=1;i<6;i++)if(w[i]>w[b])b=i;return b};
 const regionAt=(x,z)=>Math.hypot(x,z)<HOME+30?null:R[top(weigh(x,z))];
 const w2=new Float64Array(6),raw=(x,z)=>{weigh(x,z,w2);let h=0;for(let i=0;i<6;i++)if(w2[i]>.015)h+=w2[i]*R[i].h(x,z);return h+swell(x,z)};
 /* ---------- level ground under the landmarks that lie far out ---------- */
-const pads=Object.values(PLACES.list).filter(d=>Math.hypot(...d.at)>CORE).map(d=>d.own?{own:1,x:d.at[0],z:d.at[1],r:210,R:280}:({x:d.at[0],z:d.at[1],r:d.r+3,R:d.r*1.8+16,y:raw(...d.at)}));
+const pads=Object.values(PLACES.list).filter(d=>Math.hypot(...d.at)>CORE).map(d=>d.own?{own:1,x:d.at[0],z:d.at[1],r:220,R:300}:({x:d.at[0],z:d.at[1],r:d.r+3,R:d.r*1.8+16,y:raw(...d.at)}));
 function pad(x,z,h){for(const p of pads){const dx=x-p.x,dz=z-p.z;if(Math.abs(dx)>p.R||Math.abs(dz)>p.R)continue;if(p.own){h=ATLANTIS.ground(x,z,h);continue}const f=1-ss(p.r,p.R,Math.hypot(dx,dz));if(f>0)h=mix(h,p.y+(no(x*.07,z*.07,43)-.5)*1.4,f)}return h}
 /* ---------- clearings: flat ground with room to build ---------- */
 const CG=92,CN=Math.ceil(EDGE/CG)+1,cc=new Map;
@@ -86,7 +86,19 @@ function flat(x,z){
 }
 const clears=[];for(let i=-CN;i<CN;i++)for(let j=-CN;j<CN;j++){const c=clr(i,j);if(c)clears.push(c)}
 clears.sort((a,b)=>b.old-a.old); // the first ones stay first, so vents and air plants keep their places
-function H(x,z,h0){const q=Math.hypot(x,z);if(q<=HOME)return h0;let h=raw(x,z);const f=flat(x,z);if(f)h=mix(h,f[1].y+(no(x*.09,z*.09,40)-.5)*.5,f[0]);if(q>CORE)h=pad(x,z,h);if(q>EDGE-22)h+=ss(EDGE-22,EDGE+46,q)*(50-Math.min(h,20)*.5)*(.7+.6*fb(x*.03,z*.03,41));return q<OUT?mix(h0,h,ss(HOME,OUT,q)):h}
+/* Room to build (Tyler, Dec 26 2026: "we need more build space in our starter zone"). A ring of hills up to 19 high used to stand
+   round the home reef, 80 to 150 out. Now it is low, open ground, a few metres of gentle rise at most. Only high ground was changed and
+   it only ever went down, so no saved base is buried: its legs just get longer. The tall peaks to the north-east stay, as a view.
+   heightBefore is the ground as it was, to bring things along that stood on it in older saves (SEAT in main.js). */
+const LOWER={from:55,full:85,to:155,end:205,above:.3,soft:1.3,left:.1};
+function lower(x,z,h){
+  const q=Math.hypot(x,z),t=h-LOWER.above;
+  if(t<=0||q<LOWER.from||q>LOWER.end)return h;
+  const peaks=ss(.45,.8,(x*.5-z*.866)/q)*ss(98,122,q),w=ss(LOWER.from,LOWER.full,q)*(1-ss(LOWER.to,LOWER.end,q))*(1-peaks),L=LOWER;
+  return mix(h,L.above+t*L.left+(1-L.left)*L.soft*(1-Math.exp(-t/L.soft)),w)
+}
+const H=(x,z,h0)=>lower(x,z,heightBefore(x,z,h0));
+function heightBefore(x,z,h0){const q=Math.hypot(x,z);if(q<=HOME)return h0;let h=raw(x,z);const f=flat(x,z);if(f)h=mix(h,f[1].y+(no(x*.09,z*.09,40)-.5)*.5,f[0]);if(q>CORE)h=pad(x,z,h);if(q>EDGE-22)h+=ss(EDGE-22,EDGE+46,q)*(50-Math.min(h,20)*.5)*(.7+.6*fb(x*.03,z*.03,41));return q<OUT?mix(h0,h,ss(HOME,OUT,q)):h}
 const embers=clears.filter(c=>R[c.k].id=='ember'),vents=embers.filter(c=>c.old).slice(0,4).concat(embers.filter((c,i)=>!c.old&&i%3==0)).map(c=>({x:Math.round(c.x+c.r*.35),z:Math.round(c.z-c.r*.3)}));
 // grass grows in thick patches with bare sand between, never as a thin sprinkle
 const grass=(x,z,y,v)=>ss(.3,.52,lush(x,z,y,v)+(no(x*.45,z*.45,44)-.5)*.16);
@@ -102,7 +114,7 @@ const turf=(c,x,z,y,sl,w)=>{
 const GREEN=new T.Color('#6c8a34'),PALE=new T.Color('#d9cda6');
 const lush=(x,z,y,v)=>{const q=Math.hypot(x,z);if(q<HOME)return v;const c=ATLANTIS.lush(x,z);if(c>=0)return c;weigh(x,z);let g=0;for(let i=0;i<6;i++)g+=W[i]*R[i].grass;const f=flat(x,z);let n=ss(.62-g*.42,.8-g*.42,f1(x*.045+60,z*.045))*Math.min(1,g*1.1);if(g>.9)n=Math.max(n,.2+.78*no(x*.06,z*.06,42));if(f)n*=1-.72*f[0];n*=ss(-34,-20,y)*(1-ss(20,30,y));return mix(v,n,ss(HOME,OUT-10,q))};
 
-const api={H,R,regionAt,grass,homeGrass,turf,clears,vents,EDGE,air:false,region:null};let X=null,seen=new Set,cur=null,said=0,inView=0;
+const api={H,heightBefore,R,regionAt,grass,homeGrass,turf,clears,vents,EDGE,air:false,region:null};let X=null,seen=new Set,cur=null,said=0,inView=0;
 const col=c=>new T.Color(c),tmp=col('#fff');
 /* ---------- plants and rocks ---------- */
 const leafG=(L,w,n,cu)=>{const g=new T.PlaneGeometry(1,1,1,n),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)*2,t=p.getY(i)+.5;p.setXYZ(i,u*w*Math.pow(S(Math.min(1,t+.08)*PI*.92),.7),t*L*C(cu*t*.6),t*t*L*cu*.7+S(t*11+u)*w*.35)}g.computeVertexNormals();return g};
@@ -498,6 +510,6 @@ function drawMap(p,yaw){
     const y=[-up,dn,-up-fs*1.1,dn+fs*1.1,-up-fs*2.2,dn+fs*2.2].map(o=>Y1+o).find(y=>!tags.some(t=>Math.abs(t[0]-X1)<t[2]+hw&&Math.abs(t[1]-y)<fs*1.05))??Y1-up;tags.push([X1,y,hw]);txt(n,X1,y)}};
   for(const m of M)pin(m.x,m.z,m.c||'#f3faf8',m.s||4,m.n);if(VR<NEAR*2)for(const b of api.breath)if(shown(Math.floor(b.x/CELL)+','+Math.floor(b.z/CELL)))pin(b.x,b.z,'#5ff5e6',2.6);
   g.save();g.translate(X0(p.x),Z0(p.z));g.rotate(-yaw);g.fillStyle='#ff5a36';g.strokeStyle='#fff';g.lineWidth=2*dpr;const s=9*dpr;g.beginPath();g.moveTo(0,-s);g.lineTo(s*.75,s*.8);g.lineTo(0,s*.35);g.lineTo(-s*.75,s*.8);g.closePath();g.fill();g.stroke();g.restore();txt('N',w/2,fs*1.5,'#bfeeea',700)}
-api.dump=()=>({seen:[...seen]});api.load=d=>{seen=new Set(d&&d.seen||[]);cur=null};
+api.dump=()=>({seen:[...seen],low:1});api.load=d=>{seen=new Set(d&&d.seen||[]);cur=null};
 api.pads=pads;api.CORE=CORE;api.stats=()=>({chunks:chunks.size,cells:cells.size});
 return api})();

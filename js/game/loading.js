@@ -1,7 +1,7 @@
 /* ---------- Getting ready: effects first, then the menu, then the small pictures ---------- */
 // The graphics card has to prepare every effect before the first picture. Doing that inside a frame freezes
 // the whole browser, so ask for all of them at once and let the page breathe until they are done.
-const SPARE=[mLeaf,mPane,mGhost,...OUTSIDE.spare,...LEAKS.mats,...TROUBLE.mats,...RUINS.spare]; // looks that only turn up later in play
+const SPARE=[mLeaf,mPane,mGhost,...HOME.spare,...OUTSIDE.spare,...LEAKS.mats,...TROUBLE.mats,...RUINS.spare]; // looks that only turn up later in play
 const spareG=(()=>{const k=new Kit;k.bx(1,1,1,0,0,0,'#ffffff');return k.geo()})();
 const breathe=()=>new Promise(r=>setTimeout(r,30));
 async function warm(tell){
@@ -246,7 +246,7 @@ cv.addEventListener('webglcontextlost',e=>{
   try{n=+sessionStorage.getItem('again')||0;sessionStorage.setItem('again',n+1)}catch(_){n=9}
   const p=document.createElement('div');
   p.id='gone';
-  p.textContent=n<2?'The graphics had to restart. Your game is saved. Reopening…':'The graphics keep stopping on this computer. Your game is saved. Close other games and programs, then reopen Reefstead.';
+  p.textContent=n<2?'The graphics had to restart. Your game is saved. Reopening…':'The graphics keep stopping on this computer. Your game is saved. Close other games and programs, then reopen Gone to Atlantis.';
   document.body.append(p);
   if(n<2)setTimeout(()=>location.reload(),1800)
 });
