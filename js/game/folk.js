@@ -19,7 +19,7 @@ void suit(inout vec3 c){
   if(arm){
     // the shoulder carries on from the yoke, a dark strip runs inside the arm, a patch covers the elbow
     float in1=aa(v+.012+.012*sin(u*9.))*step(.042,u);c=mix(c,dk,in1*aa(.05-u));
-    float yk=max(u-.062-.25*z*z*40.,-u-.05);c=mix(c,uTrim,aa(u-.052));s+=seam(u-.054,.0014);
+    float yk=max(u-.062-.25*z*z*40.,-u-.05);c=mix(c,uTrim,aa(u-.052));s+=seam(u-.054,.0014);c=mix(c,dk*1.15,aa(max(y-.398,v+.025)));
     float el=length(vec2((u-.262)/.056,(z+.052)/.04))-1.;c=mix(c,dk*1.5,aa(el));s+=seam(el,.035);
     c=mix(c,uTrim,aa(abs(u-.392)-.007));c=mix(c,uTrim,aa(abs(u-.41)-.003));
     s+=seam(v-.004+.012*sin(u*9.),.0012)*step(.06,u)*0.;
@@ -87,10 +87,10 @@ void face(inout vec3 c){
     c=mix(c,vec3(.09,.03,.025),.75*(1.-smoothstep(.0022,.0042,length(vec2(e-.0062,(y+.0332)*1.3)))));
   }
   vec3 h=normalize(p-vec3(${HEAD.map(f3)}));float f=atan(h.x,h.z),el=asin(clamp(h.y,-1.,1.))*57.29578;
-  if(e<.0845||y>.03){float t=el-hairline(f)+(vn(vec2(f*70.,el*.3))-.5)*5.;float k=smoothstep(-2.5,2.,t);c=mix(c,uHair*.42,k);gSkin*=1.-k;}
-  if(uFace.y>.5){ // stubble under the beard
+  if(e<.0845||y>.03){float t=el-hairline(f)+(vn(vec2(f*70.,el*.3))-.5)*5.;float k=smoothstep(-2.5,2.,t)*uFace.w;c=mix(c,uHair*.42,k);gSkin*=1.-k;}
+  if(uFace.y>.3){ // stubble under the beard
     float b=smoothstep(-6.,-13.,el+.0*f)*smoothstep(1.42,1.25,abs(f))*smoothstep(-66.,-56.,el);b*=1.-(1.-smoothstep(.75,1.15,length(vec2(e/.03,(y+.0545)/.0125))));
-    c=mix(c,mix(c,uHair,.5)*.55,b*.75);gSkin*=1.-.7*b;}
+    c=mix(c,mix(c,uHair,.5)*.55,b*(uFace.y<.5?.4:.75));gSkin*=1.-.7*b;}
   c*=1.-.36*smoothstep(.668,.642,p.y)*smoothstep(.06,.03,z)*smoothstep(-.075,.0,z);
   if(p.y<.625)c*=mix(.62,1.,smoothstep(.585,.625,p.y));
 }
@@ -129,7 +129,7 @@ const VIEW=`vec3 vV=normalize(vViewPosition);float fr=1.-clamp(dot(normal,vV),0.
 const look=w=>{
   const c=n=>new T.Color(n),m=wet(std()),base=m.onBeforeCompile;
   const u={uSuit:{value:c(w.suit)},uTrim:{value:c(w.trim)},uSkin:{value:c(w.skin)},uHair:{value:c(w.hair)},uIris:{value:c(w.iris)},uLip:{value:c(w.lip)},
-    uFace:{value:new T.Vector4(w.freckles||0,w.beard||0,w.smile,w.lines||0)},uMood:{value:new T.Vector4(0,0,0,0)},uDry:{value:0}}; // uMood: blink, look x, look y, mouth open
+    uFace:{value:new T.Vector4(w.freckles||0,w.beard||0,w.smile,/bald|scarf/.test(w.style)?0:1)},uMood:{value:new T.Vector4(0,0,0,0)},uDry:{value:0}}; // uMood: blink, look x, look y, mouth open
   m.onBeforeCompile=s=>{
     base(s);
     Object.assign(s.uniforms,u);
@@ -172,21 +172,23 @@ function spare(g){
   return[m,new T.Mesh(g,mVisor)]
 }
 
-/* ---- building: one step a frame, so meeting them never holds up the game. True when this person is ready to show ---- */
-const geos={},FAR=()=>coarse||level>2?5:7.5;
-function made(w){
-  const Q=geos[w.id]=geos[w.id]||{n:0,far:PEOPLE.parts(w,true)};
-  if(Q.done)return true;
-  // the far version first, so there is something to show soon
-  if(!Q.near){
-    if(Q.n<Q.far.length)Q.far[Q.n++]();
-    else{Q[1]=PEOPLE.finish(w,true);Q.near=PEOPLE.parts(w,false);Q.n=0}
-    return false
-  }
-  if(Q.n<Q.near.length)Q.near[Q.n++]();
-  else{Q[0]=PEOPLE.finish(w,false);Q.done=true;delete Q.far;delete Q.near}
-  return !!Q.done
+/* ---- building: one step at a time with a rest in between, so meeting them never holds up the game ----
+   True when there is something to show. The far version comes first, the detailed one when it is needed. */
+const geos={},FAR=()=>coarse?6:level>2?5:7.5;
+let last=0;
+function build(w,far){
+  const n=far?1:0,Q=geos[w.id]=geos[w.id]||{};
+  if(Q[n])return true;
+  const t=performance.now();
+  if(t-last<12)return false;
+  const L=Q.L&&Q.of==n?Q.L:(Q.of=n,Q.i=0,Q.L=PEOPLE.parts(w,far));
+  if(Q.i<L.length)L[Q.i++]();
+  else{Q[n]=PEOPLE.finish(w,far);Q.L=null}
+  last=performance.now();
+  return !!Q[n]
 }
+const made=w=>build(w,true);
+const ready=w=>build(w,true)&&build(w,false); // both versions, for whoever is about to arrive
 const BALL=new T.Sphere(new T.Vector3(0,0,0),1.35);
 function rig(w){
   const Q=geos[w.id],g=new T.Group,mat=looks[w.id]=looks[w.id]||look(w),j={},rest={},L=[];
@@ -283,7 +285,8 @@ function wear(r,wet){
 }
 // the detailed shape up close, the simple one further off
 function detail(r,d){
-  const f=d>FAR()+(r.far?-.5:.5)?1:0;
+  let f=d>FAR()+(r.far?-.5:.5)?1:0;
+  if(!r.Q[0]&&(d>FAR()+7||!build(r.w,false)))f=1;
   if(f==r.far)return;
   r.far=f;
   r.body.geometry=r.Q[f].body;
@@ -461,5 +464,5 @@ function blink(r,dt,c,at,near,clock){
   u.z=r.look[1];
   u.w=mix(u.w,c.talk>clock?Math.max(0,.55+.45*Math.sin(clock*13)*Math.sin(clock*7.3)):0,Math.min(1,dt*14))
 }
-return{made,rig,wear,pose,spare,look}
+return{made,ready,rig,wear,pose,spare,look}
 })();

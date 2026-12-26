@@ -457,7 +457,7 @@ function step(dt,t){
   clock+=dt;
   if(!here){
     if(menuUp||!D.on||night()||!ready()){timer=0;return}
-    WHO.slice(0,FIRST).every(made);
+    WHO.slice(0,FIRST).every(FOLK.ready);
     if((timer+=dt)>TUNE.wait)arrive();
     return
   }

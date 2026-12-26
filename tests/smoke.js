@@ -96,8 +96,8 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const k of['clean','fun','food','clean','fun','fun']){C.L.forEach(c=>{c.nd.food=c.nd.water=c.nd.clean=c.nd.fun=1;c.nd[k]=.2});F.city.time=.3;play(60)}F.city.time=.82;play(60);
     const did=[...seen].join();for(const t of['shower','the bar','Working out','Eating at the table','in bed'])want(did.includes(t),'nobody: '+t);want(O.all()>.8,'they are not happy: '+O.all());
     const s=JSON.parse(JSON.stringify(F.dump())),n=C.L.length;F.load(s);want(C.L.length==n&&O.all()>.75,'happiness was not saved');F.city.time=.3;
-    // somebody new comes when there is room for one more
-    let more=0;if(C.MOST>n){play(O.TUNE.wait+5);more=C.L.length-n;want(more==1,'nobody new came: '+O.next());const q=JSON.parse(JSON.stringify(F.dump()));F.load(q);want(C.L.length==n+more,'the new one was not saved')}
+    // a dorm has four beds: a happy base gets exactly one more person, who is in the save too
+    want(n==4,'three people and a free bed made '+n+': '+O.next());const more=n-3;
     D.dry=true;D.feet=y0;D.p.set(-23.6,y0+1.62,21.3);D.yaw=1.1;D.pit=-.2;go(.2);return{more,did,fail:wrong.join('; ')}`);
   await run('old save',world('')+`${ride};F.G.air=5;go(8);return{on:g.on,make:g.make,use:g.use,air:Math.round(F.G.air),fail:!g.on?'an old base went dark':F.G.air<115?'an old base lost its air':0}`);
   // the grid grows piece by piece past a turbine's own reach, far bases keep their own numbers, and more rooms need more oxygen
