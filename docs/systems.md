@@ -161,6 +161,7 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 
 ## Cliffs, rocks and grass (`cliffs.js`, `wilds.js`, `game/reef.js`)
 - The sea floor is one surface kind, 27. It turns from sand to layered rock by itself where it is steep (`cliff` and `crag` in `graphics.js`), so cliff detail costs no model points. Rocks and ledges use kind 28, which carries the same layers on.
+- **Glow at night:** lamps, windows and signs follow `U.uGlow`, which rises at night. Plants, corals, crystals and ore follow `U.uWild`, which falls, so they show softly without lighting up the sea. Give a new plant or resource material `wild:1` in `wet`, and use `mHaloWild` for its soft light.
 - `uv` on kind 27 holds how much Ember Ridge and Quiet Deep is there: glowing veins in one, small lights in the other.
 - `CLIFFS.WALL` and `CLIFFS.FOOT` list what grows on steep walls and lies below them, by region. `cliff()` in `wilds.js` places it near the player, the home reef included. Looks only: the ground itself keeps its shape.
 - The drawn edge of a sharp drop is rounded slightly downward to avoid saw teeth. Collisions still use the exact height.
