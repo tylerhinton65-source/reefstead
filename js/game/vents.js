@@ -171,5 +171,20 @@ function solid(x,y,z){
   }
   return false
 }
-return{step,solid,list:L}
+// vents nobody has built on yet, nearest first
+const open=()=>{
+  const p=D.on?D.p:cam.position;
+  return VENTS.filter(v=>!city.b.some(b=>TYPES[b.t].vent&&Math.hypot(b.x-v.x,b.z-v.z)<4)).map(v=>({...v,d:Math.hypot(v.x-p.x,v.z-p.z)})).sort((a,b)=>a.d-b.d)
+};
+const WAY=['north','northeast','east','southeast','south','southwest','west','northwest'];
+// what to say when you hold a vent plant anywhere else
+function where(){
+  const v=open()[0],p=D.on?D.p:cam.position;
+  if(!v)return'This goes on a hot vent, and they are all taken';
+  const n=Math.round(Math.atan2(v.x-p.x,p.z-v.z)/(PI/4));
+  return`This goes on a hot vent. The nearest is ${Math.round(v.d)} m ${WAY[(n+8)%8]}`
+}
+// marks on the compass while you hold one
+const marks=()=>hold&&TYPES[hold.t].vent?open().filter(v=>v.d>9&&v.d<700).slice(0,4).map(v=>[v.x,v.z,'#ff8a3c',Math.round(v.d)+' m',0]):[];
+return{step,solid,open,where,marks,list:L}
 })();

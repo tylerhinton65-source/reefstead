@@ -2,7 +2,7 @@
 const RK=['iron','sand','copper'],RN={iron:'Iron',sand:'Sand',copper:'Copper'},RCOL={iron:'#c2552f',sand:'#e3c67c',copper:'#2a9f83'};
 /* The game is a solo survival builder now. true hides the city: the sandbox town, and in survival every city
    building except the ones in KEEP. Nothing is deleted; set it to false and the whole city is back. */
-const SOLO=true,KEEP=['station','dock','turbine','solar','solarbig','mine'],solo=()=>SOLO&&G.story;
+const SOLO=true,KEEP=['station','dock','turbine','solar','solarbig','geo','mine'],solo=()=>SOLO&&G.story;
 const COST={
   pods:[6,3,0],
   turbine:[5,0,4],
@@ -22,6 +22,7 @@ const COST={
   dome:[20,50,8],
   solar:[4,6,3],
   solarbig:[12,18,9],
+  geo:[24,8,16],
   mine:[8,4,2]
 };
 const AIR=300; // seconds of air in the first tank

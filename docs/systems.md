@@ -30,6 +30,7 @@ Survival only. The grid grows with the base: every room, building, battery and o
 | Current turbine | 8 to 16, steady, depending on the current at that spot |
 | Solar raft | up to 14 by day, 0 at night |
 | Solar array | up to 48 by day, 0 at night. Its panels turn to the sun (`float`) |
+| Geothermal plant | 60, day and night, but only over a hot vent |
 | Power pylon | nothing. It passes power on up to 60 away |
 | Battery | stores 70 kWh of spare power, about one night for a small base |
 | Battery bank | stores 350 kWh. Outside only |
@@ -59,6 +60,7 @@ Survival only. A station is a building you walk into, made of two base pieces: `
 ## Driving a train (`js/traincab.js` cab, `js/game/train.js` rules)
 Survival rides (`MONO.board`) put you in a cab that stands in for the front car. The train drives itself (`moveTrain` in `city.js`) until you hold W or S or the arrows on the screen; then `TRAIN.drive` moves it instead.
 - The lever stays where you leave it: up to 17 m/s forward, slower backward. The train always slows down in time for the end of the track or for a train that holds the platform (`room`), so nothing can go wrong.
+- Every way onto a train ends in the cab: `MONO.board` from a platform, `MONO.hop` when you click a train. Never call `startRide(l,'train')` alone, it leaves you following from outside.
 - V is the outside view, H the horn (`SOUND.play('horn')`), X stops, E or Escape gets off: onto the platform at a station, into the water anywhere else.
 - `TRAIN.c` is the ride, or null. `TRAIN.end` runs inside `stopRide`, so ending a ride any other way is safe too.
 
@@ -198,6 +200,8 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 - `VENTS` in `core.js` says where they are. Three looks are shared by all of them; only the hot ground is made for each vent, because it follows the sand.
 - Two small effects: `mLava` (seams in the ground and on the chimneys) and `mSmoke` (smoke and sparks). The graphics card moves everything, nothing is worked out per frame.
 - Chimneys are solid for the player (`SMOKERS.solid`). `WILDS.hot` keeps grass off the hot ground.
+
+- A geothermal plant (`geo`, `vent:1` in `TYPES`) stands over a vent without hiding it. `SMOKERS.open()` lists the free vents, `where()` is the hint with distance and direction, `marks()` puts them on the compass while you hold a plant. `vent`, the old city's power plant, does hide the vent.
 
 ## Ship's lights
 `k.beacon(x,y,z,color,glow,size)` is the caged light on roofs, docks, stations, turbines and antennas: green on one side, red on the other. Its glow breathes (a size below 0 in `k.lamps`, read by `mHalo`). `k.lamp` is still the plain small ball.

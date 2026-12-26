@@ -30,7 +30,7 @@ function dropB(b){
 }
 function why(t,x,z,skip){
   const d=TYPES[t],s=seat(t,x,z);
-  if(d.vent&&!VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<3))return'Place this on a glowing vent, down on the eastern ledge';
+  if(d.vent&&!VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<3))return SMOKERS.where();
   if(!d.vent&&VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<d.r+3))return'Leave the hot vent clear';
   if(d.node&&MINES.bad(x,z))return MINES.bad(x,z);
   if(Math.hypot(x,z)>WILDS.EDGE-20)return'Too close to the edge of the sea';
