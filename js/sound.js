@@ -149,9 +149,24 @@ const TRACKS=[
  {id:'mesa',n:'Mesa',t:'High and glassy'},{id:'top',n:'Above water',t:'Sun on the surface'},
  {id:'waltz',n:'No meetings today',t:'New: a small piano waltz'},{id:'lantern',n:'Slow lantern',t:'New: rolling piano for building'},{id:'blue',n:'Bar at the bottom of the sea',t:'New: late and jazzy'},
  {id:'bubbles',n:'Crab with a plan',t:'New: bouncy and silly'},{id:'home2',s:'home',n:'The long way home',t:'New: slow, like a hymn'}];
-// INDOORS: what automatic plays in your rooms, a couple of times through each
-const INDOORS=['lantern','waltz','home2','blue'];
-let track='auto',heard='',at4=0,inside=0;
+let track='auto',heard='',at4=0;
+// the shuffle: every song once, in a new random order each time round, and never the same one twice in a row
+const TURN=150; // seconds for one song, and then to the end of its tune
+let order=[],turn=0,since0=0;
+function deal(){
+  const last=order[order.length-1],L=TRACKS.map(q=>q.id);
+  for(let i=L.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}
+  if(L[0]==last)L.push(L.shift());
+  order=L;
+  turn=0
+}
+deal();
+function skip(n){
+  since0=0;
+  turn+=n;
+  if(turn<0)turn=0;
+  if(turn>=order.length)deal()
+}
 function song(t,id){
   const S=SONGS[id],n=S.ch.length,round=at4/n|0,rest=round%3==1,high=round%3==2,L=S.n*S.beat;
   const i=at4%n;
@@ -163,16 +178,19 @@ function song(t,id){
   }
   return L
 }
+const songOf=id=>{const q=TRACKS.find(q=>q.id==id);return q&&(q.s||SONGS[id]&&id)};
 function music(t,s){
-  let id=track;
-  if(id=='auto'){
-    id=s.out?'top':MODE[s.region]?s.region:'home';
-    if(s.dry)id=INDOORS[(inside/16|0)%INDOORS.length]; // sixteen bars each
-    if(s.dry)inside++
+  let gap=0;
+  if(track=='auto'){
+    // change over between two rounds of a tune, with a breath in between
+    const id=order[turn],k=songOf(id);
+    if(id==heard&&since0>=TURN&&(!k||at4%SONGS[k].ch.length==0)){skip(1);gap=4}
   }
-  if(id!=heard){heard=id;at4=0}
-  const q=TRACKS.find(q=>q.id==id),k=q&&q.s||id;
-  return q&&(q.s||!MODE[id])?song(t,k):phrase(t,MODE[id]||MODE.home,s.day??1)
+  const id=track=='auto'?order[turn]:track,k=songOf(id);
+  if(id!=heard){heard=id;at4=0;since0=0}
+  const L=gap+(k?song(t+gap,k):phrase(t+gap,MODE[id]||MODE.home,s.day??1));
+  since0+=L;
+  return L
 }
 /* ---------- each frame ---------- */
 let was={},bp=9,mac={};
@@ -183,10 +201,13 @@ api.toggle=v=>{on=v??!on;if(on&&!A)api.start();if(A){if(on)A.resume();to(N.maste
 let hidden=false,solo=false,solot=0;
 const rest=()=>{if(A&&on&&A.suspend)hidden&&!solo?A.suspend():A.resume()};
 api.hide=h=>{hidden=h;if(solo&&(!h||document.hidden))api.listen(false);rest()};
-/* the music player (js/game/jukebox.js). SOUND.track(id) picks a song or 'auto', which follows where you are.
+/* the music player (js/game/jukebox.js). SOUND.track(id) picks a song or 'auto', which shuffles through all of them.
+   SOUND.skip(1) goes to the next one in the shuffle, SOUND.song is the one playing.
    SOUND.listen(on) plays just the music while the game is paused */
 const cut=()=>{if(!A)return;tape();T0.mus=now()+.12;at4=0;heard=''};
 api.tracks=TRACKS;
+api.skip=n=>{skip(n);cut()};
+Object.defineProperty(api,'song',{get:()=>track=='auto'?order[turn]:track});
 api.track=id=>{
   if(id!=null&&id!=track&&(id=='auto'||TRACKS.some(q=>q.id==id))){
     track=id;

@@ -1,7 +1,12 @@
 /* Everything the base computer says. One global: LINES. The rules for when are in js/game/voice.js.
    To add a line, put it in a list. To add an occasion, add a list here and call VOICE.say('its name') where it happens.
    Each list is shuffled and used up before a line comes round again. Keep lines short, dry and kind, with no names or
-   numbers that change, so that every one can be recorded. The computer teases, but it is on your side. */
+   numbers that change, so that every one can be recorded. The computer teases, but it is on your side.
+   After changing lines run tools/record-voice.py, which records the new ones into voice/. Until then the computer's own voice says them.
+   RULE (Tyler, Dec 26 2026): it must never sound like the computer in Subnautica. That one is cold, formal and reports facts.
+   Ours is a person with a dry sense of humor who happens to be a building: it has opinions, feelings about crabs, and no arms.
+   So no "welcome aboard", no "captain", no "warning", "detecting" or "oxygen" as an opening, no survival tips, no countdowns.
+   A warning says what is wrong and what helps in everyday words, then makes the joke. */
 const LINES={
 /* coming home */
 first:[
@@ -74,10 +79,10 @@ leave:[
 ],
 /* warnings: useful first, funny second */
 air:[
-  'Oxygen is low. I don\'t breathe, but I thought you\'d like to know.',
+  'You\'re short of air. I don\'t breathe, but I thought you\'d like to know.',
   'Your air is running out. Now would be a good time to be somewhere else.',
-  'Low oxygen. Please come home. I\'ve just got used to you.',
-  'Low oxygen. The surface has plenty, and it\'s free.'
+  'Your tank is nearly empty. Please come home. I\'ve just got used to you.',
+  'You\'re low on air. The surface has plenty, and it\'s free.'
 ],
 airlast:[
   'Ten seconds of air. I\'ll skip the joke.',
@@ -176,7 +181,7 @@ station:[
 ],
 train:[
   'You are now a train. Mind the fish.',
-  'All aboard. That\'s you. You are all of them.',
+  'Tickets, please. I\'m joking. You own the train.',
   'You have a commute again. At least this one has turtles.',
   'There is a horn. I know you\'ve found the horn.'
 ],
