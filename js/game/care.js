@@ -143,7 +143,7 @@ function mood(c){
   return TOWN.happy(c)>.82?' I love it here!':n.food<.5?' Getting a bit hungry.':n.water<.5?' I could use a drink soon.':''
 }
 // the three bars, then what counts for happiness (town.js)
-const MORE=['clean','fun','table','bed'];
+const MORE=['clean','fun','table','bed','treat'];
 const dump=c=>c.nd?[...NAMES.map(([k])=>k),...MORE].map(k=>+(c.nd[k]||0).toFixed(2)):0;
 const load=a=>Array.isArray(a)?{air:clamp(+a[0]||0,0,1),water:clamp(+a[1]||0,0,1),food:clamp(+a[2]||0,0,1),...Object.fromEntries(MORE.map((k,i)=>[k,a[i+3]]).filter(q=>q[1]!=null))}:null;
 return{TUNE,NAMES,tick,low,find,mood,dump,load,fresh:()=>told.clear()}

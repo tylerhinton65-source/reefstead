@@ -8,7 +8,7 @@ const POWER=(()=>{
 const RANGE=REACH,FAR=60, // how far anything passes power on, and how far a pylon does
   HOUR=420/24,STORE=70*HOUR; // one power is 1 kW. HOUR: seconds in an hour of the game's day (main.js, light). STORE: one battery, 70 kWh
 const kwh=v=>Math.round(v/HOUR);
-const USE={hall:1,turn:1,ramp:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,farmdome:2,bigdome:4,fishfarm:2,dorm:3,bath:2,canteen:3,bar:3,gym:3,oxygen:2,kitchen:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2};
+const USE={hall:1,turn:1,ramp:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,farmdome:2,bigdome:4,fishfarm:2,dorm:3,bath:2,canteen:3,bar:3,gym:3,cinema:4,swim:4,shops:4,oxygen:2,kitchen:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2};
 const ABOUT={
   station:'Connect two stations and trains run between them. Tracks carry power too.',
   stop:'A hall you can walk into, with a lift to the platform. Join it to your rooms with corridors.',
@@ -26,8 +26,9 @@ const HEAD=.8; // the way every turbine faces: into the one current that runs th
 const flow=(x,z)=>ss(.32,.68,fbm(x*.021+50,z*.021+9));   // 0 calm water, 1 strong current
 const makes=(t,x,z,d=day)=>t=='turbine'?Math.round(8+8*flow(x,z)):t=='solar'?Math.round(14*d):0;
 const isGen=t=>t=='turbine'||t=='solar';
+const made=b=>TROUBLE.broken(b)?0:makes(b.t,b.x,b.z); // what this one makes right now
 const uses=t=>USE[t]||0;
-const on=o=>!G.story||!LEAKS.wet(o)&&(!o.pg||o.pg.on||!!o.out&&!uses(o.t)&&o.t!='battery');
+const on=o=>!G.story||!LEAKS.wet(o)&&!TROUBLE.off(o)&&(!o.pg||o.pg.on||!!o.out&&!uses(o.t)&&o.t!='battery');
 
 /* ---- who shares with whom ---- */
 function nodes(){
@@ -83,7 +84,7 @@ function wire(){
     const h=local.get(l);
     h.pts.push(...n.pts);
     for(const q of n.own){
-      if(q.pg)g.on=g.on&&q.pg.on; // keep the lights as they were while the wiring changes
+      if(q.pg){g.on=g.on&&q.pg.on;g.keep=g.keep||q.pg.keep} // keep the lights as they were while the wiring changes
       q.pg=g;
       q.hb=h;
       h.own.push(q);
@@ -210,10 +211,13 @@ function dress(g,v){
 
 /* ---- every frame ---- */
 function flowOf(g,dt){
-  g.make=g.old+g.gen.reduce((a,b)=>a+makes(b.t,b.x,b.z),0);
+  g.make=g.old+g.gen.reduce((a,b)=>a+made(b),0);
+  const cut=TROUBLE.cut(g);
+  if(g.keep&&!cut){g.on=true;g.keep=false} // the fuse is back in
   const cap=g.bat.length*STORE,had=g.bat.reduce((a,q)=>a+(q.age||0),0);
   let have=clamp(had+(g.make-(g.on?g.use:0))*dt,0,cap);
   g.on=g.make>0&&g.make>=g.use||(g.on?have>0:have>cap*.15);
+  if(cut){g.keep=g.keep||g.on;g.on=false}
   g.full=cap?have/cap:null;
   for(const q of g.bat)q.age=have/g.bat.length;          // a battery keeps its charge in the save slot plants use for age
 }
@@ -354,7 +358,7 @@ function show(){
     adds=mine&&(more||make!=g.make),bat=g.on&&g.make<g.use;
   panel.className=g.on?'':'off';
   txt(PH,h.name||'Outpost');
-  txt(PL,g.on?SUPPORT.status(h):'No power');
+  txt(PL,g.on?SUPPORT.status(h):TROUBLE.cut(g)?'Fuse blown':'No power');
   // the numbers are what is there now. What the piece in your hand would change is the striped part and the note
   cell(PE.p,g.make||bat?`${g.use}/${g.make} kW`:`Needs ${g.use} kW`,g.use,more,Math.max(use,make,1),bat?'bat':use>make?'low':'',
     adds?use>make?`${use-make} kW short with this`:`${make-use} kW to spare with this`:
@@ -377,7 +381,7 @@ function show(){
   const dark=bases.filter(q=>q!=h&&q.rooms&&!q.g.on).map(q=>q.name+' has no power.');
   txt(PT,[at?tonight(g):'',...dark.slice(0,2)].filter(Boolean).join('\n'));
   if(!at){told=null;return}
-  if(!g.on&&told!=g&&!bp&&!hold){
+  if(!g.on&&told!=g&&!bp&&!hold&&!TROUBLE.cut(g)){
     if(!told)say(g.gen.length?'The power is out here. Add a turbine, a solar raft or a battery.':'No power here yet. Build a turbine or a solar raft nearby.');
     told=g
   }
@@ -392,7 +396,7 @@ function holdText(h){
 function cardText(b){
   if(!ABOUT[b.t])return'';
   if(b.t=='mine')return MINES.text(b);
-  if(isGen(b.t))return`${ABOUT[b.t]} Making ${makes(b.t,b.x,b.z)} kW now.`;
+  if(isGen(b.t))return`${ABOUT[b.t]} ${TROUBLE.broken(b)?'The current damaged it, so it makes nothing until it is mended.':`Making ${makes(b.t,b.x,b.z)} kW now.`}`;
   return on(b)?`${ABOUT[b.t]} Uses ${uses(b.t)} kW.`:`No power, so it's switched off. It needs ${uses(b.t)} kW from a turbine or solar raft nearby.`
 }
 const itemText=q=>q.t=='battery'?`${Math.round((q.age||0)/STORE*100)}% full, ${kwh(q.age||0)} of ${kwh(STORE)} kWh. Fills from spare power and keeps the lights on at night.`:'';

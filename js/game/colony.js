@@ -401,7 +401,7 @@ function goHome(c,sleep){
 function settle(c,dt){
   const s=c.spot;
   c.speed=0;
-  if(!s){c.pose='swim';c.n=0;return}
+  if(!s){c.pose=c.out?'swim':'stand';c.n=0;return}
   c.pose=s.pose;
   if(s.q&&base.it.includes(s.q)){
     const q=s.q,l=.93,[x,y,z]=ITEMS[q.t].beds[s.b],co=Math.cos(q.r),si=Math.sin(q.r);
@@ -533,6 +533,7 @@ function step(dt,t){
     c.r.bowl.visible=c.pose=='eat'&&!c.task?.mug||c.pose=='sit'&&!!c.task?.bowl;
     c.r.mug.visible=(c.pose=='eat'||c.pose=='sit')&&!!c.task?.mug;
     c.r.lift(c.pose=='curl');
+    c.r.carry(c.bag>0&&!c.out&&(c.pose=='walk'||c.pose=='stand'));
     if(cut&&!c.beam){c.beam=new T.Mesh(beam.m.geometry,beam.m.material);c.beam.frustumCulled=false;scene.add(c.beam)}
     if(c.beam)c.beam.visible=!!cut;
     if(cut){

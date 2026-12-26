@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...MONO.dump(),...LEAKS.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -64,6 +64,7 @@ function load(s){
   SUPPORT.load(s);
   MONO.load(s);
   LEAKS.load(s);
+  TROUBLE.load(s,B);
   QUAY.load();
   NEEDS.load(s.nd);
   tidyDecor();
@@ -233,7 +234,7 @@ function step(dt){
     }
     {
       const q=b.g.userData;
-      for(const[m,f]of q.an)f(m,t+q.ph);
+      if(!TROUBLE.broken(b))for(const[m,f]of q.an)f(m,t+q.ph);
       const D=cam.position.distanceTo(b.g.position)-TYPES[b.t].r;
       b.g.traverse(o=>{if(o.userData.fine)o.visible=D<FINE})
     }
@@ -253,6 +254,7 @@ function step(dt){
   MINES.step(dt);
   COLONY.step(dt,t);
   LEAKS.step(dt);
+  TROUBLE.step(dt);
   MONO.step(dt);
   QUAY.step(dt);
   CREW.step(dt);
@@ -523,6 +525,7 @@ window.FATHOM={
   CREW,
   NEAR,
   LEAKS,
+  TROUBLE,
   MONO,
   QUAY,
   TRAIN,

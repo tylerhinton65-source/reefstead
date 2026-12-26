@@ -217,6 +217,7 @@ function itemG(t){
   // small things indoors are drawn, but not a second time for their shadow
   if(!ITEMS[t].out)g.traverse(o=>{if(o.userData.fine)o.castShadow=false});
   HOME.fit(t,g);
+  SHOWS.fit(t,g);
   OUTSIDE.fit(t,g);
   return panes(g)
 }
@@ -1111,6 +1112,7 @@ function baseStep(dt,t){
   if(growT>2){grow(growT);growT=0}
   const p=cam.position,less=closer();
   HOME.step(t);
+  SHOWS.step(t);
   OUTSIDE.step(dt);
   FISHFARM.step(t);
   for(const q of base.it){

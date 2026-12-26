@@ -85,6 +85,38 @@ patched:[
   'Leak patched. I\'m pumping the water out. You may keep any fish.',
   'Nicely done. The ocean is outside again, where I like it.'
 ],
+fusewarn:[
+  'A fuse box is throwing sparks. It\'s pretty. It\'s also bad. Please go and reset it.',
+  'The lights are flickering. I\'d love to call it mood lighting. It\'s the fuse box.'
+],
+fuse:[
+  'The fuse blew. I\'m running on my own little battery. Please find the box and reset it.',
+  'And there go the lights. There\'s a fuse box on the wall that owes you an apology.'
+],
+clogwarn:[
+  'The oxygen generator is rattling. Its filter is full of ocean. Please clean it.',
+  'That rattle is the oxygen generator asking for a wash.'
+],
+clog:[
+  'The oxygen generator has stopped. We have plenty of air for now. I\'ll let you know when I\'m lying.',
+  'No fresh air until that filter is clean. Breathe casually.'
+],
+currentwarn:[
+  'A strong current is coming. Now would be a nice time to tie something down.',
+  'The sea is about to be in a hurry. Please check that everything is attached.'
+],
+current:[
+  'The current broke something. Nobody is hurt. The something disagrees.',
+  'That was the current. It didn\'t knock. We have something to mend.'
+],
+mended:[
+  'Fixed. I\'ll pretend I was never worried.',
+  'All working again. You\'re very handy for someone with only two hands.'
+],
+battery:[
+  'The batteries are nearly empty. The lights go out in about a minute. I thought you\'d like to know.',
+  'About a minute of battery left. After that we\'ll be cozy, but dark.'
+],
 blackout:[
   'You passed out, so I reeled you in. We don\'t have to talk about it.',
   'Welcome back. You ran out. I didn\'t.',
@@ -117,7 +149,28 @@ nofood:[
 ],
 /* things that happen */
 colonists:[
-  'Three people have arrived. So much for being alone.'
+  'Three people have arrived. So much for being alone.',
+  'We have company. Three of them. I\'ve hidden the good towels.'
+],
+join:[
+  'Somebody new has moved in. You came here to get away from people, and they followed.',
+  'A new neighbor. They seem nice. I\'ve already read their file. There is no file.',
+  'One more person wants to live here. I checked twice. They\'ve seen the place and still want to.',
+  'New arrival. Please wave. I would, but, as we\'ve covered, no arms.'
+],
+station:[
+  'We have a train station. You left the city, and now you\'re building one.',
+  'Station ready. The next train is whenever you like. That is already better than most.'
+],
+train:[
+  'You are now a train. Mind the fish.',
+  'All aboard. That\'s you. You are all of them.',
+  'You have a commute again. At least this one has turtles.',
+  'There is a horn. I know you\'ve found the horn.'
+],
+dock:[
+  'The sub dock is open. Parking is free. For now.',
+  'We have a harbour. The submarines finally have somewhere to be, unlike you.'
 ],
 room:[
   'New room complete. I can feel it. It tickles.',

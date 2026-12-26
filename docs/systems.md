@@ -54,7 +54,7 @@ Survival only. A station is a building you walk into, made of two base pieces: `
 ## Driving a train (`js/traincab.js` cab, `js/game/train.js` rules)
 Survival rides (`MONO.board`) put you in a cab that stands in for the front car. The train drives itself (`moveTrain` in `city.js`) until you hold W or S or the arrows on the screen; then `TRAIN.drive` moves it instead.
 - The lever stays where you leave it: up to 17 m/s forward, slower backward. The train always slows down in time for the end of the track or for a train that holds the platform (`room`), so nothing can go wrong.
-- V is the outside view, H the horn, X stops, E or Escape gets off: onto the platform at a station, into the water anywhere else.
+- V is the outside view, H the horn (`SOUND.play('horn')`), X stops, E or Escape gets off: onto the platform at a station, into the water anywhere else.
 - `TRAIN.c` is the ride, or null. `TRAIN.end` runs inside `stopRide`, so ending a ride any other way is safe too.
 
 ## Sub docks (`js/quay.js` model, `js/game/quay.js` rules)
@@ -88,10 +88,12 @@ Survival only. Wren, Juno and Otto swim down by day, 12 seconds after a base has
 - `PEOPLE.MORE` holds nine more people for when others move in. Saves name people by their place in the list, so only add to its end. A hair style is a branch in `hairKit`, picked with `style`. The detailed version of a person is only made once you are close.
 - A new pose is one more branch in `FOLK.pose`: name the angles you want and the rest stay relaxed. They blink, look at you when you are near, and wave the first time in a while.
 ## Rooms for your people (`js/venues.js` models, `js/game/town.js` rules)
-Survival only. The dorm, bathroom, canteen, bar and gym are ordinary rooms (`shell` in `PIECES` says which size) that come furnished: `kit` lists the furniture, `TOWN.furnish` puts it in. The price is the empty room plus every piece, and `refund` gives back the empty room, so taking everything apart pays back exactly what it cost. All of it can also be built piece by piece, and works the same.
-- **Using things:** `uses` on an item lists the places people use it: `[x, height, z, turn, pose, hips]`. `does` says what for (`TOWN.DOES`): being clean or having fun. `eat` is a table to eat at. `TOWN.use` walks somebody there, onto it, and off again (`c.back` is where they get off). A new pose goes in `pose()` in `folk.js`.
+Survival only. The dorm, bathroom, canteen, bar, gym, movie theater (`cinema`), pool (`swim`) and shops are ordinary rooms (`shell` in `PIECES` says which size) that come furnished: `kit` lists the furniture, `TOWN.furnish` puts it in. The price is the empty room plus every piece, and `refund` gives back the empty room, so taking everything apart pays back exactly what it cost. All of it can also be built piece by piece, and works the same.
+- **Using things:** `uses` on an item lists the places people use it: `[x, height, z, turn, pose, hips]`. `does` says what for (`TOWN.DOES`): being clean, having fun, or a treat from the shops. `eat` is a table to eat at. `TOWN.use` walks somebody there, onto it, and off again (`c.back` is where they get off). A new pose goes in `pose()` in `folk.js`.
 - **Leave the doorways free** in a `kit`: nothing within 0.8 of the middle of a wall square.
 - **Happiness** (`TOWN.happy`) is 0 to 1: a bed, being clean, fun and meals at a table. Being unhappy has no cost: nobody leaves or works less. The panel shows a word for it, and one line on what would help next.
+- **Movie theater, pool, shops** (`js/game/shows.js`, `SHOWS`): the film is drawn in code, 48 seconds round, 12 pictures a second and only while you are near. The pool's water is two sliding sheets of one drawn pattern. Neither has an effect of its own. A film is the most fun; the pool is fun and gets people clean; the shops give a treat, which comes on top (`TUNE.nice`) and makes up for something missing. Shoppers pay one piece of whatever you have least of (`bought`) and walk off with a bag (`c.bag`).
+- `dark` on a room in `PIECES` leaves out the skylight and dims its ceiling lamps.
 - **New people:** by day, when the average is over 0.7 and there is a free bed and oxygen for one more, `COLONY.join` brings the next one from `PEOPLE.MORE`, one a day at most.
 
 ## Swimming and the hand scooter (`js/game/hands.js`)
@@ -242,7 +244,7 @@ Waves, sky, stars, gulls, a buoy. `SURFACE.air` is true when your head is out. `
 ## Sound (`sound.js`)
 Made in code. `SOUND.tick` and `SOUND.update` run each frame; `SOUND.play(name)` for one-off sounds. A volume slider in the menu would be a good addition.
 
-Hatches, footsteps, building, switching tools, power going out and coming back, machines nearby and submarine engines are in `js/game/noises.js`, which watches the game each frame and calls `SOUND.play` or `SOUND.near`. A new machine that hums goes in `KIND` there. Tests can't hear, so check loudness by rendering through `SOUND._offline`: small sounds peak around 0.05 to 0.2, the sea with music around 0.4.
+Hatches, footsteps, building, switching tools, power going out and coming back, machines nearby and submarine engines are in `js/game/noises.js`, which watches the game each frame and calls `SOUND.play` or `SOUND.near`. A new machine that hums goes in `KIND` there. Leaks, passing trains, the dock crane and the station lift are measured there too, in `machines` and `step`. Tests can't hear, so check loudness by rendering through `SOUND._offline`: small sounds peak around 0.05 to 0.2, the sea with music around 0.4.
 
 ## The base computer's voice (`js/lines.js` what it says, `js/game/voice.js` when)
 A dry, kind computer that greets you when you come in, warns about air, power, hunger and thirst, and now and then says something. It watches the game itself, so most things need no hook. To add an occasion: a list in `LINES`, a row in `WHEN` (rank and seconds before it may come up again), then `VOICE.say('name')` where it happens. It speaks with the voices built into Windows, the browser or the phone, so nothing is downloaded and it works offline. The words also show on screen. The pause menu switches between on, words only and off (`reefstead-voice`, per device). Its hello is saved as `hello`.
@@ -264,3 +266,11 @@ Built December 24 2026 in several Claude chats, then combined here from game ver
 - **Repair:** E, two seconds, free. Then every room dries by itself. After 45 seconds the nearest colonist comes if you are not there. Nobody is hurt and nothing is ever lost.
 - **Bulkhead door** (`ITEMS.bulkhead`, Rooms tab): place it by looking at a doorway from inside. It is an item in `base.it` with `gate:1`. It stands open, shuts by itself while there is a leak or water, slides open for people and always blocks water. If its doorway goes away, you get its price back.
 - Saved as `lk`, optional. For a test: `FATHOM.LEAKS.start()` for the warning, `start(true)` for the leak.
+
+## Trouble: fuses, clogs and currents
+`js/game/trouble.js` (`TROUBLE`), numbers in `TUNE`. The other dangers, on the same clock as the leaks (`LEAKS.TUNE.first` and `every`), so only one thing goes wrong at a time and never the same kind twice in a row (`turn`). A warning first (E puts it right for free), then trouble (E, two seconds), and after 45 seconds the nearest colonist does it. Nobody is hurt, no building is lost.
+- **fuse:** a box on a solid room wall sparks and that room's lights flicker. When it blows, its whole grid is off (`cut`, asked in `flowOf`) until it is reset.
+- **clog:** an oxygen generator stops (`off`), so the base's oxygen sinks over four minutes. A base at 0% still fills half a tank.
+- **current:** aims at a turbine, solar raft or mine. Tied down in time (`held`), it only blows past. Otherwise that building is `broken` until mended for 2 iron (solar raft: and 1 sand), or whatever is left of that.
+- Batteries about to run empty get a warning a minute before (`batteries`).
+- Saved as `tr`, optional. For a test: `FATHOM.TROUBLE.start('fuse')` for the warning, `start('fuse',true)` for the trouble.
