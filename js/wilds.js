@@ -97,9 +97,9 @@ const turf=(c,x,z,y,sl,w)=>{
   if(sl>.8||y<-34||y>30)return c;
   if(w&&Math.hypot(x,z)>OUT){let g=0;for(let i=0;i<R.length;i++)g+=w[i]*R[i].grass;if(g<.06)return c}
   const v=grass(x,z,y,homeGrass(x,z,y))*(1-ss(.5,.8,sl));
-  return v>0?c.lerp(GREEN,v*.68):c
+  return v>0?c.lerp(GREEN,v*.76):c
 };
-const GREEN=new T.Color('#5c7434');
+const GREEN=new T.Color('#6c8a34');
 const lush=(x,z,y,v)=>{const q=Math.hypot(x,z);if(q<HOME)return v;weigh(x,z);let g=0;for(let i=0;i<6;i++)g+=W[i]*R[i].grass;const f=flat(x,z);let n=ss(.62-g*.42,.8-g*.42,f1(x*.045+60,z*.045))*Math.min(1,g*1.1);if(g>.9)n=Math.max(n,.2+.78*no(x*.06,z*.06,42));if(f)n*=1-.72*f[0];n*=ss(-34,-20,y)*(1-ss(20,30,y));return mix(v,n,ss(HOME,OUT-10,q))};
 
 const api={H,R,regionAt,grass,homeGrass,turf,clears,vents,EDGE,air:false,region:null};let X=null,seen=new Set,cur=null,said=0,inView=0;
