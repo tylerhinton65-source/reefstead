@@ -122,9 +122,22 @@ function click(){
 // right click with a piece on show: back to the build list. Moving something you already built just stops
 function back(){
   if(!bp&&!hold)return false;
-  if(bp&&bp.from||hold&&hold.from){cancel();lock()}else list(true);
+  if(bp&&(bp.from||bp.mod)||hold&&hold.from){cancel();lock()}else list(true);
   return true
 }
+// one step out of whatever is open on the way to a new piece: the choices for something built, or the build list
+function leave(){
+  if(!D.on||menuUp||ride||!D.menu&&!D.card)return false;
+  if(D.card){closeCard();lock()}else list(false);
+  return true
+}
+// right click anywhere, also on the list itself. It swallows the press, or letting go would open the list again
+addEventListener('pointerdown',e=>{
+  if(e.button!=2||e.target!=cv&&!$('dock').contains(e.target)||!leave())return;
+  e.preventDefault();
+  e.stopImmediatePropagation()
+},true);
+$('dock').addEventListener('contextmenu',e=>e.preventDefault());
 // a flash from the builder to what it just made
 function made(x,y,z){
   if(!on())return;
@@ -235,5 +248,5 @@ function goal(w){
   if(!base.m.some(m=>m.old)&&!city.b.some(b=>POWER.isGen(b.t)))return short('turbine')?w('turbine'):[up(how('Power, then the turbine')),100];
   return null
 }
-return{builderKey,key,click,back,use,list,made,step,goal,crate,out,pick,get held(){return held},reset(){held='multi';used=false}}
+return{builderKey,key,click,back,leave,use,list,made,step,goal,crate,out,pick,get held(){return held},reset(){held='multi';used=false}}
 })();

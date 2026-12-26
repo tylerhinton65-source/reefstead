@@ -56,3 +56,40 @@
 }
 @media(max-width:900px){#pack #pwr .p{flex-grow:1.7}}
 @media(max-height:480px) and (max-width:900px){#me,#pRes,#pack #pwr,#pack #kit{gap:9px}#pack{column-gap:11px}#pack section{column-gap:4px}#pack #pwr .p{flex-grow:1.4}}
+
+/* ---- the finish: a small picture on each name, glass over each bar, bubbles in the tank, a pulse in the wires ---- */
+#pack section b{display:flex;align-items:center;gap:5px}
+#pack section b::before{content:"";flex:none;width:15px;height:15px;background:var(--c,var(--soft));-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#pack .air{--c:#7ff7e6;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 1h6v3h-2v1.500a5 5 0 0 1 4 5V21a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V10.500a5 5 0 0 1 4-5V4H9z'/%3E%3C/svg%3E")}
+#pack .water{--c:#5cc8ff;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.500C15.500 6.500 19.500 11 19.500 15.500a7.500 7.500 0 0 1-15 0C4.500 11 8.500 6.500 12 1.500z'/%3E%3C/svg%3E")}
+#pack .food{--c:#a5e05a;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.800 6.200C13 3.800 14.500 2 17 1.500c.2 2.600-1.300 4.600-3.300 5 4-1 7.300 1.600 7.300 6.300C21 18 17.800 23 15 23c-1.300 0-1.800-.7-3-.7S10.300 23 9 23c-2.800 0-6-5-6-10.200 0-5.300 4.600-7.800 9.800-6.600z'/%3E%3C/svg%3E")}
+#pack .p{--c:#ffd15c;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14 1 4 13.500h6.500L9 23l11-13.500h-7z'/%3E%3C/svg%3E")}
+#pack .b{--c:#a5e05a;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 7.500A2.500 2.500 0 0 1 4.500 5h13A2.500 2.500 0 0 1 20 7.500V9h2v6h-2v1.500a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 2 16.500zM5 8v8h3V8zm4.500 0v8h3V8zM14 8v8h3V8z' fill-rule='evenodd'/%3E%3C/svg%3E")}
+#pack .o{--c:#5ff0dc;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='14.500' r='6.500'/%3E%3Ccircle cx='18.500' cy='7' r='3.500'/%3E%3Cpath d='M18 17.500v.01'/%3E%3C/g%3E%3C/svg%3E")}
+#pack .h{--c:#c4d6da;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.500 21 5v7c0 5.500-4 9-9 10.500C7 21 3 17.500 3 12V5z'/%3E%3C/svg%3E")}
+#pack .low,#pack .l2,#pack .l3{--c:var(--coral)}#pack .l1,#pack .warn{--c:#ffb14d}#pack .bad{--c:#ff8a6d}
+#pack section i{height:11px;box-shadow:inset 0 1px 3px #000c,0 0 0 1.5px #0a2b35,0 0 0 2.5px #7f999e99}
+#pack section i::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;background:linear-gradient(#ffffff80,#ffffff1f 42%,#fff0 46%,#0000 60%,#00131b66)}
+#pack .b i::before{background:repeating-linear-gradient(90deg,#0000 0 calc(10% - 2px),#04212c calc(10% - 2px) 10%),linear-gradient(#ffffff80,#ffffff1f 42%,#fff0 46%,#00131b66)}
+#pack .air i{height:15px;box-shadow:inset 0 1px 3px #000c,0 0 0 2px #b9dcdb,0 2px 5px #00131b}#pack .air i::after{top:4px;height:7px}
+#pack .air u,#pack .p u{position:relative;overflow:hidden}
+#pack .air u::after{content:"";position:absolute;inset:0 0 0 -60px;background:radial-gradient(circle at 10px 10px,#fff0 1.6px,#fffc 1.8px 2.6px,#fff0 2.9px),radial-gradient(circle at 34px 5px,#fffb 1.3px,#fff0 1.8px),radial-gradient(circle at 48px 11px,#fff0 1px,#fffb 1.2px 1.9px,#fff0 2.2px);background-size:60px 15px;animation:fizz 5s linear infinite}
+#pack .p u::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#fff0 30%,#fffc 50%,#fff0 70%);animation:surge 2.8s ease-in-out infinite}
+#pack .p.low u::after,#pwr.off .p u::after{display:none}
+#pack .bad span,#pack .bad small{animation:alarm 1s ease-in-out infinite alternate}
+@keyframes fizz{to{transform:translateX(60px)}}@keyframes surge{from{transform:translateX(-100%)}60%,to{transform:translateX(100%)}}@keyframes alarm{to{opacity:.45}}
+@media(prefers-reduced-motion:reduce){#pack *::after,#pack .bad *{animation:none!important}#pack .p u::after{display:none}}
+/* supplies: a cut stone in each colour. A groove in the metal between the groups */
+#pack #pRes i{width:14px;height:14px;transform:none;border-radius:0;clip-path:polygon(50% 0,100% 30%,86% 100%,14% 100%,0 30%);box-shadow:inset 5px 5px 0 -1px #ffffff59,inset -4px -5px 0 -1px #00131b59}
+#pack #pRes strong,#pack section span{text-shadow:0 1px 2px #00131b}
+#pwr:not([hidden]),#kit:not([hidden]){border-left:2px solid #03171f;box-shadow:inset 1px 0 #ffffff26;padding-left:16px}
+#pRes{border-left:2px solid #03171f;box-shadow:inset 1px 0 #ffffff26;padding-left:16px}
+@media(max-width:760px),(max-height:480px){
+  #pack section b{font-size:0;gap:0}#pack section b::before{width:14px;height:14px}#pack section i{height:8px}#pack .air i{height:11px}#pack .air i::after{top:2.5px;height:6px}
+  #pack .l0 span,#pack .l1 span{display:inline}
+}
+@media(max-width:760px){#pwr:not([hidden]),#kit:not([hidden]),#pRes{border:0;box-shadow:none;padding:0}}
+@media(max-height:480px){#pwr:not([hidden]),#kit:not([hidden]),#pRes{padding-left:9px}#pack #pRes li{font-size:0}#pack #pRes i{width:12px;height:12px}#pack #pRes li{display:flex;column-gap:5px;align-items:center}}
+#me{max-width:470px}#pack #pwr .p{flex-grow:1.25}
+@media(max-width:1500px){#pack .water b,#pack .food b{font-size:0;gap:0}}
+@media(max-width:900px){#pack #pwr .p{flex-grow:1.6}}

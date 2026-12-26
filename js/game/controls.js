@@ -82,7 +82,7 @@ function holdCard(){
     else if(d.home)
       p=linked(h.x,h.z)?(cheer(h.x,h.z)?'Near transit and something fun. Extra people will move in.':'Near transit. This will fill up.'):'Out of reach of transit, so only half will move in.';else if(d.link)p='Homes inside the white ring count as connected.';else if(d.joy)p='Homes inside the white ring attract more people.';else p=stat(d)||d.txt
   }
-  card(d.name,p,[['Cancel',cancel],['Rotate',()=>{h.r+=PI/4;moveHold(h.x,h.z)}],[h.from?'Move here':'Place',place,'go',!!h.bad]])
+  card(d.name,p,[[D.on&&!h.from?'Back':'Cancel',()=>D.on?TOOLBAR.back():cancel()],['Rotate',()=>{h.r+=PI/4;moveHold(h.x,h.z)}],[h.from?'Move here':'Place',place,'go',!!h.bad]])
 }
 const stat=d=>[d.pow?`${d.pow>0?'Makes':'Uses'} ${Math.abs(d.pow)} power`:'',d.air?`${d.air>0?'makes':'uses'} ${Math.abs(d.air)} air`:''].filter(Boolean).join(', ');
 function place(){
