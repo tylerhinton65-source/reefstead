@@ -88,11 +88,30 @@ const ores=(()=>{
           im.setMatrixAt(i,O.matrix);
           z.array[i]=o.on?2.6:0
         });
+        S[k].all=im.instanceMatrix.array.slice(); // where they all are; look() draws the ones in view
         im.instanceMatrix.needsUpdate=z.needsUpdate=true;
         im.visible=h.visible=G.story
       }
       NEEDS.draw();
       dirtyShadow=true
+    },
+    // each frame: only draw ore that is close enough and in view, or just behind you where its shadow may show
+    look(){
+      for(const k of RK){
+        const{N,im,all}=S[k];
+        if(!all||!im.visible)continue;
+        let n=0;
+        N.forEach((o,i)=>{
+          if(!o.on)return;
+          ball.center.set(o.x,o.y+.5,o.z);
+          ball.radius=4;
+          const d=ball.center.distanceTo(cam.position);
+          if(d>130||d>14&&!viewF.intersectsSphere(ball))return;
+          im.instanceMatrix.array.set(all.subarray(i*16,i*16+16),n++*16)
+        });
+        im.count=n;
+        im.instanceMatrix.needsUpdate=true
+      }
     }
   }
 })();

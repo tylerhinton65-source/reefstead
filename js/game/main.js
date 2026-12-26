@@ -345,6 +345,7 @@ function step(dt){
     const near=Math.hypot(cam.position.x,cam.position.z);
     eels.visible=near<190;
     for(const k of RK){const o=ores.S[k];o.im.visible=o.h.visible=G.story&&near<240}
+    ores.look();
   }
   {
     const dw=id=>{const b=PLACES.sites.find(b=>b.t==id);return b?Math.hypot(b.x-cam.position.x,(b.y+(id=="ring"?10:3)-cam.position.y),b.z-cam.position.z):1e9},bu=SURFACE.buoy.position;
