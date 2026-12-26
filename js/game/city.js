@@ -260,7 +260,7 @@ function moveSub(s,dt){
 /* ---------- Rovers, divers, drones ---------- */
 const rovers=[];
 function moveRovers(dt){
-  // only in the city: in survival sea drones carry the ore (MINES.fly)
+  // only in the city: in survival sea drones carry the ore (js/game/drones.js)
   const want=G.story?0:city.b.length<4?0:Math.min(7,1+(city.b.length/4|0));
   while(rovers.length<want){
     const m=vehicle('rover');
@@ -329,8 +329,8 @@ function movePeople(dt,t){
   });
   O.rotation.order='XYZ';
   crew.instanceMatrix.needsUpdate=true;
-  if(G.story)return MINES.fly(dt,t);
-  MINES.ground();
+  if(G.story)return DRONES.fly(dt,t);
+  DRONES.ground();
   const nb=Math.min(14,city.b.length);
   bots.count=nb;
   bots.userData.L.forEach((d,i)=>{

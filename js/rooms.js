@@ -123,7 +123,9 @@ function cell(k,c,sp){const dn=holeOf(c.hd),up=holeOf(c.hu),big=sp.t!='roomS'&&s
   }if(c.hd&&c.hd.t=='ladder')ring(k,0,0,0,0,0,0,0,.01,STL)});
   c.e.forEach((e,d)=>k.at(0,0,0,d*PI/2,()=>{if(e!='open')wall(k,e,CELL,0,sp.i*3+sp.k*5+d+c.x*7+c.z*11+sp.l*13)}));
   for(const[d,x,z]of[[0,1,1],[1,1,-1],[2,-1,-1],[3,-1,1]]){const a=c.e[d],b=c.e[(d+1)%4===0?0:(d+1)%4],pr=d==0?c.e[1]:d==1?c.e[2]:d==2?c.e[3]:c.e[0];if(a!='open'||pr!='open'){k.cy(.33,.33,3.9,x*2.36,1.65,z*2.36,HUL,0,24,0,0,0);k.cy(.36,.36,.12,x*2.36,3.3,z*2.36,COR,0,24);k.cy(.06,.06,2.9,x*2.62,1.6,z*2.62,TEA,1,10);k.cy(.37,.4,.21,x*2.36,-.205,z*2.36,PET,0,24);SHELL.column(k,x*2.36,z*2.36)}}
-  if(c.legs)legs(k,2.1,-.3,c.legs);if(!c.top)for(const[s,q]of[[1,1],[-1,-1]])if(hash(sp.i*7+c.x+s,sp.k)>.4)k.lamp(s*2.2,3.72,q*2.2,s>0?COR:TEA,2.6)}
+  if(c.legs)legs(k,2.1,-.3,c.legs);
+  // ship's lights on the outside corners of the roof: red on one side, green on the other
+  if(!c.top)for(const[x,z,a,b]of[[1,1,0,1],[1,-1,1,2],[-1,-1,2,3],[-1,1,3,0]])if(![c.e[a],c.e[b]].some(e=>e=='open'||e=='door')&&(sp.cells.length>1||x==z))k.beacon(x*2.24,3.62,z*2.24,x>0?'#3cf08c':RED)}
 /* the wall round the way into a corridor, so a crossing is closed in right to the floor */
 // a true circle round the way into a junction, down to the floor on both sides
 const HOOP=[[-1.1,-.02,1.53],[-1.1,.35,1.53]];
