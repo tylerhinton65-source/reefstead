@@ -329,7 +329,7 @@ function off(b,l){
 
 /* ---- the lift, and things to use with E ---- */
 function goUp(m,up){
-  const b=m.b,[x,z]=world(m,LIFT[0],LIFT[1]),[a,c]=world(m,LIFT[0]-1.05,LIFT[1]+1.05),X=b.x+x,Z=b.z+z;
+  const b=m.b,[x,z]=world(m,LIFT[0],LIFT[1]),[a,c]=world(m,LIFT[0]-1.5,LIFT[1]+1.5),X=b.x+x,Z=b.z+z;
   SOUND.door();
   D.v.set(0,0,0);
   D.climb={t:0,T:RISE,dn:!up,y0:b.y,y1:b.y+UP,lx:X,lz:Z,x:X,z:Z,lift:b,end(){D.p.x=b.x+a;D.p.z=b.z+c;D.yaw=Math.atan2(-(a-x),-(c-z));SOUND.door()}}
