@@ -37,7 +37,7 @@ const spots=q=>q.t?cellsOf(q):[[q.i,q.k]];
 function of(q){
   if(!groups){
     groups=new Map;
-    for(const s of[...base.m,...base.f]){
+    for(const s of[...base.m,...SITES.M,...base.f]){
       if(groups.has(s))continue;
       const g={L:[],y0:s.y0,lo:-1e9,hi:1e9},Q=[s];
       groups.set(s,g);
@@ -68,7 +68,7 @@ function plan(t,cells,l,touch,skip){
     if(lo>hi)return{bad:'Too steep here'};
     // near a base, start at its height, so that they can be joined later
     let y0=lo+(t=='found'?.5:.68),d=8;
-    for(const q of[...base.m,...base.f]){
+    for(const q of[...base.m,...SITES.M,...base.f]){
       if(q==skip||q.y0<lo||q.y0>hi)continue;
       for(const[i,k]of spots(q)){const e=Math.hypot(i-cells[0][0],k-cells[0][1]);if(e<d){d=e;y0=q.y0}}
     }
@@ -127,6 +127,8 @@ const able=()=>D.on&&!D.in&&!D.sub&&!ride&&!bp&&!hold&&!D.menu&&!D.climb&&!menuU
 function look(){
   const reach=D.dry?5:16,q=look3(reach),p=cam.position;
   let b=null,far=q?q.t:reach;
+  const s=SITES.look(far);
+  if(s)return{s,n:SITES.name(s)+', not built yet'};
   if(!D.dry)for(let t=1;t<far&&!b;t+=.3){
     const x=p.x+fw.x*t,y=p.y+fw.y*t,z=p.z+fw.z*t;
     b=city.b.find(o=>y>o.y-1&&y<o.y+TYPES[o.t].h&&Math.hypot(o.x-x,o.z-z)<TYPES[o.t].r*.7)
@@ -140,6 +142,7 @@ function look(){
 }
 function move(q=at){
   if(!q)return;
+  if(q.s){SITES.cancel(q.s);return PIECES[q.s.t]?beginPart(q.s.t):begin(q.s.t)}
   if(q.b)return begin(q.b.t,q.b);
   if(q.f)return say('Foundations stay where they are. Take it apart and place a new one');
   if(q.it)return q.it.link?say('Stairs and ladders can\'t be moved. Take them apart and place new ones'):beginPart(q.it.t,q.it);
@@ -149,6 +152,7 @@ function move(q=at){
 }
 function apart(q=at){
   if(!q)return;
+  if(q.s){SITES.cancel(q.s);return say('Not built after all. You got everything back')}
   if(q.b)return dropCity(q.b);
   if(q.f)return dropFound(q.f);
   if(q.it)return takeItem(q.it);
@@ -158,7 +162,7 @@ function apart(q=at){
 function stuck(m){
   const C=cellsOf(m);
   if(D.dry&&cellAt(D.p.x,D.p.y-.6,D.p.z)?.m==m)return'Step out of this room first';
-  if(C.some(([i,k])=>at3(i,k,m.l+1,m.y0)))return'Move the room above first';
+  if(C.some(([i,k])=>cm.get(key(i,k,m.l+1))))return'Move the room above first';
   if(base.it.some(o=>o.link&&C.some(([i,k])=>o.i==i&&o.k==k&&(o.l==m.l||o.l==m.l-1))))return'Take out the stairs or ladder first';
   return''
 }
@@ -194,7 +198,7 @@ function wayIn(m,from=D.p){
     const q=Q.pop();
     for(const[i,k]of cellsOf(q))
       for(const n of[...[0,1,2,3].map(d=>cm.get(key(i+DX[d],k+DZ[d],q.l))),cm.get(key(i,k,q.l+1)),cm.get(key(i,k,q.l-1))])
-        if(n&&!seen.has(n)&&Math.abs(n.y0-m.y0)<.05){seen.add(n);Q.push(n)}
+        if(n&&!seen.has(n)&&(m.todo||!n.todo)&&Math.abs(n.y0-m.y0)<.05){seen.add(n);Q.push(n)}
   }
   if([...seen].some(q=>cellsOf(q).some(([i,k])=>[0,1,2,3].some(d=>edge(q,i,k,d)=='hatch'))))return false;
   let bv=-9,bj=null;
@@ -213,9 +217,9 @@ const waysIn=()=>{let n=0;for(const m of base.m)if(wayIn(m))n++;if(n)refreshBase
 function step(dt){
   wait-=dt;
   if(!able()){at=null;held=0;frame.visible=false;return}
-  if(wait<0||at&&(at.b?!city.b.includes(at.b):at.it?!base.it.includes(at.it):at.f?!base.f.includes(at.f):!base.m.includes(at.m))){
+  if(wait<0||at&&(at.s?!SITES.has(at.s):at.b?!city.b.includes(at.b):at.it?!base.it.includes(at.it):at.f?!base.f.includes(at.f):!base.m.includes(at.m))){
     wait=.1;
-    const q=D.card||G.tgt?null:look(),s=o=>o&&(o.b||o.it||o.f||o.m);
+    const q=D.card||G.tgt?null:look(),s=o=>o&&(o.s||o.b||o.it||o.f||o.m);
     if(s(q)!=s(at))held=0;
     at=q
   }
@@ -224,7 +228,8 @@ function step(dt){
   // no frame round the room you are standing in
   frame.visible=!!at&&!(at.m&&D.dry);
   if(!at)return;
-  if(at.it){const q=at.it,d=ITEMS[q.t];frame.position.set(q.x,q.y+(d.wall?0:d.h/2),q.z);frame.rotation.y=q.r;frame.scale.set(d.w+.06,d.h+.06,d.d+.06)}
+  if(at.s){const b=SITES.box(at.s);frame.position.set(b.x,b.y+b.h/2,b.z);frame.rotation.y=0;frame.scale.set(b.w*2+.2,b.h,b.d*2+.2)}
+  else if(at.it){const q=at.it,d=ITEMS[q.t];frame.position.set(q.x,q.y+(d.wall?0:d.h/2),q.z);frame.rotation.y=q.r;frame.scale.set(d.w+.06,d.h+.06,d.d+.06)}
   else if(at.b){const b=at.b,d=TYPES[b.t];frame.position.set(b.x,b.y+d.h/2,b.z);frame.rotation.y=b.r;frame.scale.set(d.r*1.5,d.h,d.r*1.5)}
   else if(at.f){frame.position.set(at.f.i*CE,at.f.y0-.55,at.f.k*CE);frame.rotation.y=0;frame.scale.set(5.1,.6,5.1)}
   else{
