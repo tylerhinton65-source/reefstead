@@ -227,20 +227,26 @@ const JOBS=[
     const y=Math.max(H(x,z)+1.2,Math.min(q.y+1.6,H(x,z)+6)),ore={x:q.x+(x-q.x)*.35,y:q.y+1,z:q.z+(z-q.z)*.35,s:1};
     return{key:'site'+q.x+','+q.z+','+q.y,x,y,z,yaw:Math.atan2(q.x-x,q.z-z),out:true,pose:'cut',score:6,ore,text:`Building the ${SITES.name(b).toLowerCase()}`,step:(c,dt)=>SITES.work(b,dt)}
   }},
-  {id:'farm',n:'Farm',t:'Pick, plant again and look after the plants, so they grow twice as fast.',none:'Nothing to grow in yet. Build a farm dome or a grow bed.',room:()=>base.it.filter(q=>ITEMS[q.t].grow).length,find(c){
+  {id:'farm',n:'Farm',t:'Pick, plant again and look after the plants, so they grow twice as fast.',none:'Nothing to grow in yet. Build a farm dome, a grow bed or a fish farm.',room:()=>base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q)).length,find(c){
     let b=null,bs=0;
     for(const q of base.it){
       const d=ITEMS[q.t];
-      if(!d.grow)continue;
+      const fish=FISHFARM.ready(q);
+      if(!d.grow&&!fish)continue;
       const key='farm'+Math.round(q.x*4)+','+Math.round(q.z*4)+','+Math.round(q.y);
       if(taken(c,key))continue;
-      const ripe=!q.crop||stage(q)>2,s=(ripe?10:c.role=='farm'?2-q.age/CROPS[q.crop].time:0);
+      const ripe=fish||!q.crop||stage(q)>2,s=(ripe?10:c.role=='farm'?2-q.age/CROPS[q.crop].time:0);
       if(s<=bs)continue;
       const w=Math.max(d.w,d.d)/2,p=q.out?new T.Vector3(q.x+Math.sin(q.r)*(d.d/2+.7),q.y+HIP+.2,q.z+Math.cos(q.r)*(d.d/2+.7)):standBy(q.x,q.z,q.y,w*.7+.3,q.r);
       if(!p)continue;
       bs=s;
-      b={key,x:p.x,y:p.y,z:p.z,yaw:Math.atan2(q.x-p.x,q.z-p.z),out:!!q.out,pose:'bed',score:ripe?3:.4,text:ripe?'Picking what\'s ready':'Looking after the plants',step(c,dt){
+      b={key,x:p.x,y:p.y,z:p.z,yaw:Math.atan2(q.x-p.x,q.z-p.z),out:!!q.out,pose:'bed',score:ripe?3:.4,text:fish?'Bringing in the fish':ripe?'Picking what\'s ready':'Looking after the plants',step(c,dt){
         if(!base.it.includes(q))return true;
+        if(fish){
+          if(c.t<2.5)return false;
+          FISHFARM.collect(q,c);
+          return true
+        }
         if(!q.crop){if(c.t<2)return false;q.crop=ITEMS[q.t].tree?'orange':'lettuce';q.age=0;showCrop(q);return true}
         if(stage(q)>2){
           if(c.t<2.5)return false;
