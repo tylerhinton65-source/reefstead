@@ -118,6 +118,8 @@ Each school leaves a trail and every fish follows it a little behind the first. 
 
 The dolphin, rays, turtles and fish have fins that start inside the body (`root` in `fin`, `creatures.js`), so nothing shows a gap when they move.
 
+Crabs (`crab` in `creatures.js`, `scuttle` in `reef.js`): `lg` on the model says which points are legs, claws and moving fingers, and `cw` on each crab says where it is in its walk, how big its steps are and how alarmed it is. The graphics card does the rest (`CRAB` in `graphics.js`). One turns to face you with its claws up inside 5.5 m and runs inside 2.3 m.
+
 Sea life goes round the pod, rooms, city buildings and parked subs. `bulks()` lists them as domes once a frame, `partWays` bends the path of small fish and jellies smoothly round and over them, and `hold1` keeps rays, turtles and dolphins outside. Landmarks are left out, so fish still swim through wrecks and arches.
 
 ## The surface (`surface.js`)
