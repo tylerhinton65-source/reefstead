@@ -66,7 +66,7 @@
 </div>
 <div id="menu" class="metal" role="dialog" aria-label="Paused" hidden>
   <div class="plate"><h2>Paused</h2></div>
-  <div class="body">
+  <div class="body"><div>
     <button id="mResume" class="go">Resume</button>
     <div class="two">
       <button id="mSave">Save game</button>
@@ -75,24 +75,28 @@
       <button id="mQuit" hidden>Save and quit</button>
     </div>
     <h3>Options</h3>
-    <div class="two">
-      <button id="mSound">Sound: on</button>
-      <button id="mVoice">Base computer: on</button>
-      <button id="mQual">Picture quality: automatic</button>
+    <div class="opts">
+      <button id="mSound"></button>
+      <button id="mVoice"></button>
+      <button id="mQual"></button>
+      <button id="mDev"></button>
+    </div>
+    <div class="two" style="margin-top:8px">
       <button id="mFull" hidden>Full screen (F11)</button>
       <button id="mUI">Hide buttons for a photo</button>
-      <button id="mDev">Dev mode: off</button>
       <button id="mMode">Go to survival</button>
       <button id="mAgain" class="storyless">New survival game</button>
       <button id="mAll" class="sandy">Unlock every building</button>
       <button id="mNew" class="sandy">Start on an empty reef</button>
       <button id="mDemo" class="sandy">Reload the starter town</button>
     </div>
+    </div><div>
     <h3>Music</h3>
     <div id="juke"></div>
+    </div><div class="how">
     <h3>How to play</h3>
-    <p id="help"></p>
-  </div>
+    <div id="help"></div>
+  </div></div>
 </div>
 <div id="shade"></div>
 <div id="saves" role="dialog" aria-label="Saved games" hidden><div class="metal">
@@ -168,7 +172,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
     <div class="row"><button data-k="down" aria-label="Slower"><u></u></button><button data-k="up" aria-label="Faster"><u></u></button><button data-k="auto" aria-pressed="true">Drives itself</button><button data-k="horn">Horn</button><button data-k="view">Outside</button><button data-k="out">Hop out</button></div></div>
   <div id="build" class="metal">
     <div id="tabs" class="plate" hidden></div>
-    <div id="fixrow" hidden><button>Move something</button><button>Take something apart</button></div>
+    <div id="subrow"><div id="chips" hidden></div><div id="fixrow" hidden><button>Move something</button><button>Take something apart</button></div></div>
     <div id="tray"></div>
   </div>
 </div>
@@ -250,6 +254,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/game/crew.js"></script>
 <script src="js/game/inventory.js"></script>
 <script src="js/game/toolbar.js"></script>
+<script src="js/game/catalog.js"></script>
 <script src="js/game/subs.js"></script>
 <script src="js/game/aboard.js"></script>
 <script src="js/game/moves.js"></script>

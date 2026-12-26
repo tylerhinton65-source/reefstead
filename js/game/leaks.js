@@ -57,7 +57,7 @@ ITEMS.bulkhead={n:'Bulkhead door',w:2.4,d:.3,h:2.5,flat:1,gate:1,mk(k){
   o.scale.y=.03+o.userData.y*.97
 }}]};
 COST.bulkhead=[3,0,1];
-TABS.rooms.push('bulkhead');
+TABS.join.splice(TABS.join.indexOf('hatch')+1,0,'bulkhead');
 const gates=()=>base.it.filter(q=>q.t=='bulkhead');
 const spot=(x,y,z)=>Math.round(x*4)+','+Math.round(y*4)+','+Math.round(z*4);
 // every open doorway: the piece, its square and side, and where it is

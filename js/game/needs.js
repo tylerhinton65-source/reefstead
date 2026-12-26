@@ -404,7 +404,7 @@ document.head.append(css);
 const cells={};
 for(const k of KINDS){
   const e=cells[k]=document.createElement('section');
-  e.innerHTML='<b></b><span></span><i><u></u></i><small></small>'
+  e.innerHTML='<b></b><span></span><i></i><small></small>'
 }
 $('me').append(cells.water,cells.food);
 {const b=document.createElement('button');b.id='bite';b.className='steel';b.hidden=true;$('under').append(b)}
@@ -417,11 +417,11 @@ function show(){
     food:[S.made.has('tin')?`Tin ${S.tin} of ${TUNE.tin}`:'',S.forage?`Grapes ${S.forage}`:''].filter(Boolean).join(', ')
   };
   for(const k of KINDS){
-    const e=cells[k],l=S[k]>=TUNE.low?0:S[k]>0?1:S.e[k]<TUNE.slow?2:3,[b,v,i,n]=e.children;
+    const e=cells[k],l=S[k]>=TUNE.low?0:S[k]>0?1:S.e[k]<TUNE.slow?2:3,[b,v,,n]=e.children;
     put(e,'className',k+' l'+l);
     put(b,'textContent',k=='water'?'Water':'Food');
     put(v,'textContent',l==3&&!rest()?left(k)+' s':Math.round(S[k]*100)+'%');
-    put(i.firstChild.style,'width',Math.round(S[k]*100)+'%');
+    dial(e,S[k]);
     put(n,'textContent',carry[k])
   }
   put($('bite'),'hidden',!(canEat()||canDrink()))

@@ -55,11 +55,14 @@ Object.assign(COST,{
   ...VENUES.COST,
   ...YARD.COST
 });
+// one line per short list. Which big tab each belongs to is in GROUPS (js/game/catalog.js)
 const TABS={
   city:['City'],
   tools:['Tools','multi','blade','claw','flask','tin'],
-  rooms:['Rooms','found','hall','turn','ramp','roomS','roomM','roomL','hatch','pano','win','solid','stairs','ladder','lift'],
-  tall:['Towers','round','long','grand','lift'],
+  rooms:['Rooms','roomS','roomM','roomL','found'],
+  join:['Corridors, doors and stairs','hall','turn','ramp','hatch','stairs','ladder','lift'],
+  walls:['Walls and windows','pano','win','solid'],
+  tall:['Towers and dome','round','long','grand','lift'],
   power:['Power','turbine','solar','battery','pylon'],
   farm:['Life support','oxygen','filter','farmdome','bigdome','bedgrow','ftree','plot'],
   ...VENUES.TABS,
@@ -1211,36 +1214,15 @@ function loadBase(s){
   if(s)
     for(const[t,x,y,z,r,crop,age,out,K,name]of s.it||[])if(ITEMS[t])addItem({t,x,y,z,r,crop:CROPS[crop]?crop:0,age,out,...(SIGNS.clean(name)?{name:SIGNS.clean(name)}:{}),...(K?{link:1,i:K[0],k:K[1],l:K[2],y0:K[3],d:K[4]}:{})})
 }
-function drawTabs(){
-  const e=$('tabs');
-  e.hidden=!D.on;
-  $('fixrow').hidden=true;
-  if(!D.on&&tab!='city')tab='city';
-  if(D.on&&tab=='city'&&solo())tab='rooms';
-  e.replaceChildren(...Object.keys(TABS).filter(k=>solo()?k!='city':!['travel','power','tools','mine'].includes(k)).map(k=>{
-    const b=document.createElement('button');
-    b.textContent=TABS[k][0];
-    b.className=k==tab?'on':'';
-    b.setAttribute('aria-pressed',k==tab);
-    b.onclick=()=>{tab=k;$('tray').scrollLeft=0;drawTray()};
-    return b
-  }));
-  if(!D.on)return;
-  const b=document.createElement('button');
-  b.className='back';
-  b.textContent='Back';
-  b.title='Or right click';
-  b.onclick=()=>TOOLBAR.leave();
-  e.prepend(b)
-}
 function drawParts(){
-  const f=$('fixrow');
+  const f=$('fixrow'),L=CATALOG.list();
   f.hidden=D.in||!(base.m.length||base.f.length||base.it.length);
   f.children[0].onclick=()=>FIX.start('move');
   f.children[1].onclick=()=>FIX.start('apart');
   const t=$('tray'),x=t.scrollLeft;
   wantPic.clear(); // the tab you are looking at comes first
-  t.replaceChildren(...TABS[tab].slice(1).map(k=>{
+  CATALOG.none(!L.length);
+  t.replaceChildren(...L.map(k=>{
     const b=document.createElement('button'),i=new Image,s=document.createElement('span');
     i.dataset.t=k;
     if(thumb[k])i.src=thumb[k];else if(!TYPES[k])picture(k);
