@@ -1,6 +1,6 @@
 /* ---------- The music player in the pause menu ----------
    Lists SOUND.tracks. Picking one plays it right away while the game stays paused, and it keeps playing when you go back.
-   Automatic follows where you are, as the game always did. The songs are in js/sound.js. */
+   Shuffle, the normal setting, starts on a random song and plays every one before any comes back. The songs are in js/sound.js. */
 const JUKE=(()=>{
 const box=$('juke');
 box.innerHTML=`<div class="now">
@@ -10,17 +10,18 @@ box.innerHTML=`<div class="now">
   <p role="status"><b></b><span></span></p></div>
   <label>Music volume<input type="range" min="0" max="1.5" step=".05"></label>
   <div class="songs"></div>`;
-const q=s=>box.querySelector(s),L=[{id:'auto',n:'Automatic',t:'Changes with where you are'},...SOUND.tracks],
+const q=s=>box.querySelector(s),L=[{id:'auto',n:'Shuffle all',t:''},...SOUND.tracks],
   PLAY='<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',STOP='<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
-let playing=false;
+let playing=false,shown='';
 const at=()=>Math.max(0,L.findIndex(s=>s.id==SOUND.track()));
 function draw(){
-  const s=L[at()],b=q('.play');
+  const all=!at(),s=L.find(s=>s.id==SOUND.song),b=q('.play');
   q('b').textContent=s.n;
-  q('span').textContent=s.t;
+  q('span').textContent=(all?'Shuffle. ':'')+s.t;
+  shown=SOUND.song;
   b.innerHTML=playing?STOP:PLAY;
   b.setAttribute('aria-label',playing?'Stop listening':'Listen');
-  [...q('.songs').children].forEach((e,i)=>e.setAttribute('aria-pressed',i==at()))
+  [...q('.songs').children].forEach((e,i)=>{e.setAttribute('aria-pressed',i==at());e.classList.toggle('now',!!i&&L[i].id==SOUND.song)})
 }
 function listen(v){
   playing=SOUND.listen(v);
@@ -37,8 +38,15 @@ L.forEach((s,i)=>{
   b.onclick=()=>pick(i);
   q('.songs').append(b)
 });
-q('.prev').onclick=()=>pick(at()-1);
-q('.next').onclick=()=>pick(at()+1);
+// in the shuffle they step through its order, otherwise through the list
+const go=n=>{
+  if(at())return pick((at()-1+n+L.length-1)%(L.length-1)+1);
+  SOUND.skip(n);
+  listen(true)
+};
+q('.prev').onclick=()=>go(-1);
+q('.next').onclick=()=>go(1);
+setInterval(()=>{if(SOUND.song!=shown)draw()},700);
 q('.play').onclick=()=>listen(!playing);
 const v=q('input');
 v.value=SOUND.loud();

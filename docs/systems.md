@@ -12,7 +12,7 @@ Built in that order at a sub dock. Too deep and the sub floats back up. The Quie
 - `PLAYERSUB.assemble(d,build)` makes one from its description; `PLAYERSUB.drive(s,input,dt,d.handling)` moves it.
 - `d.walk` says where you can stand in the Manatee. `near(x,z)` names what is in reach: helm, pool or bunk.
 - After a turn the sub glides out of it and stays there: `PLAYERSUB.coast` works out how far it still swings, and `pilot` lets the view swing along. The view, outside and at the helm, stays right behind the nose. Holding the right button looks around (`free`, `D.fy`), and letting go brings it back.
-- **Speeds** of swimming and every sub are in one table, `PACE` in `js/game/moves.js`, with the old numbers beside it. Survival swims at 4, fast 5, and with the dive scooter at 4.6, fast 5.8; dev mode and the sandbox keep 8.5 and 17. Every sub's normal speed should stay above fast swimming.
+- **Speeds** of swimming and every sub are in one table, `PACE` in `js/game/moves.js`, with the old numbers beside it. Survival swims at 4, fast 5, and with the dive scooter at 4.6, fast 5.8; dev mode and the sandbox swim at 8.5, fast 11. Swimming fast makes no sound, only subs do (`speed` in `main.js`). Every sub's normal speed should stay above fast swimming.
 - **Life aboard** (`aboard.js`, survival only, numbers at the top in `FIT`): within about 45 of the pod, a base or a building a sub mends and charges. The Minnow drives 15 minutes on a battery and the Manatee 40; fast driving uses 1.7 times as much. The Tadpole has pedals and never runs out.
 - Batteries charge in 40 s near anything with power, or in 6 minutes just drifting. Empty means about half speed, never stranded. Hard bumps and pushing at the depth limit wear the hull; under 30% there is no fast speed, and it mends by itself.
 - Each sub's numbers are `e.kit`, saved after its place in `subs`. Saves without them load full. The Manatee's bunk sleeps until morning.
@@ -104,7 +104,7 @@ A new survival game starts with bare hands: one holds the multitool, the other s
 
 ## Air, water and food for a base (`js/life.js` models, `js/game/life.js` rules)
 - The first tank holds 5 minutes (`AIR` in `survival.js`), with warnings at 1:30, 30 and 10 seconds. Outside, it refills only within 2 m (`AIRBY`) of the pod or a room, close to a running oxygen generator that stands by one, at the surface, or in the sea's own air vents. Turbines, stations and docks give none.
-- The multitool reaches 3 m (`TOOLREACH`).
+- The multitool reaches 3 m (`TOOLREACH`). A picked building or an open card never stops it: cutting closes them. Holding the button with nothing in reach (`G.fire`, `miss` in `survival.js`) still shows the beam and says why, and cuts as soon as ore comes in reach.
 Survival only. One small room, an oxygen generator, a water filter and a farm dome use 8 power together, which is what a turbine makes in the calmest water. The three cost 13 iron, 11 sand and 8 copper.
 - **Oxygen generator** (`oxygen`): each one with power supports 6 people in its own base (`OXYGEN`), however many rooms it has. You and the colonists (at the first base) count. The base's oxygen level climbs slowly while it runs (`breathe`, `FILL`), dips when you add a room, and sinks over 4 minutes without power. Rooms fill half a tank at 0% and the whole tank at 100%. The level is kept per room in `m.o2`, saved in `pw.o`. Outside, it fills your tank within 7. A turbine or solar raft on its own fills half.
 - **Water filter** (`filter`): drinking water, and every bed on the same power grows three times faster.
@@ -186,6 +186,18 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 - Buildings are light gray (`HUL` in `models.js`); vehicles and furniture keep the brighter white.
 - **Light indoors:** `uRoom` in the shader lights everything dry while you are inside, more at night, so it needs no extra lamps. Rooms without power use `mDark` and stay dark.
 
+## Towers, the grand dome and the elevator (`js/skyline.js` models, `js/game/skyline.js` rules, `SKY`)
+- The look for new buildings: smooth and futuristic, pearl white, big glass, thin light lines, wood floors and plants. Everything can be walked in.
+- `PIECES[t].sky` marks them: `round` (3 by 3 squares), `long` (4 by 3) and `grand` (5 by 5 without corners). The outline is a circle of radius `R`, pulled apart by `a` along its length.
+- A tower goes up floor by floor. Each floor is a piece of its own, and only the same tower stands on it ("Add a floor" on its card, `SKY.grow`). `HIGH` is 8 floors.
+- The dome is one building of three floors: `grand1` and `grand2` (the balconies), the great tree, the hanging plants and its elevator come and go with it (`SKY.fit`). Never save or sell those apart.
+- Doors are only where `SKY.ports` says: the middle of each side. They line up with rooms and corridors at every floor, so corridors can run between towers. One held by a building within four pieces gets no legs.
+- The elevator (`lift`, or `lift0`, which comes with a building) serves every floor straight above it: `SKY.spans` sets `lo` and `hi`. Without power it still goes down. Colonists wait for the cab and ride (`seek` in `colony.js`, `SKY.ride`).
+- "Fill this floor" (`THEME`, `MARKET`, `VIEW`) places furniture in four corners seen from the elevator, skips what does not fit, and costs the normal price.
+- While you aim one, it keeps its place and says "Back up a little" if you are in the way.
+- `U.uHome` lights dry surfaces warmly when seen from outside at night. It is off indoors and in a base without power.
+- Cost: a furnished dome, a three floor tower and a two floor tower together draw 5.1 to 5.4 million triangles with the reef at the best quality.
+
 ## Stairs and ladders
 Aim at the floor of an upper room and they go down to the room below; anywhere else they go up. The spiral stairs end in a landing over the last gap (`stepH`, `STEPOFF`), and the rail leaves that side open. `railing` keeps you and the colonists from walking through the rails; you get on below `STEPON` and off past `STEPOFF`.
 
@@ -228,6 +240,7 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - Squares of ground are made a few rows per frame (`ground` is a generator, `dig` runs it).
 - Grass, ferns and shells (`carpet` in `reef.js`) are split into patches, and `carpetStep` draws only those in view with something growing. This cut the points drawn by a third to nearly three quarters (Dec 25 2026).
 - Sand (`ripples`, `pebble`, `sandy` in `graphics.js`) is painted per dot: swells far off, ripples nearer, small ripples and pebbles up close. Each fades out before it can shimmer. The modelled shells gather on the same pebbly ground.
+- Grass keeps clear of rooms by their square shape (`onFeet` in `base.js`). The pictures it is read from have a dot every 1.6, so stay at least that far off or it leans in through a corner.
 - Grass grows in thick patches with bare sand between (`grass` in `wilds.js`). `turf` tints the ground green under them, so a patch still shows past the last blades. Lower quality draws fewer, wider blades.
 - All grass is one even field (`game/pasture.js`), about 110 far. Clumps thin out little by little with distance and the ones left get wider (`kp` and `big` in `CARPET`, `kept` in `pasture.js`: keep the two sums the same). Nothing special is drawn close by, apart from rounder blades in the same places. Close squares read the fine height picture, far ones a coarse one that follows the player. Height above the ground counts as distance too. Blades are lit like the ground and lose their dark roots as they get further away (`kd(6.)` in `graphics.js`), otherwise they read as dark specks.
 - Rocks of the home reef carry corals, barnacles, weed and loose stones (`game/rocklife.js`, table `KINDS`). Each sits on a real spot of the rock's surface, so if a rock's shape or place changes they follow by themselves. A base over the rock hides them with it. Grain, cracks and pale crusts on stone are painted in `graphics.js` and only show up close.
@@ -262,14 +275,14 @@ Waves, sky, stars, gulls, a buoy. `SURFACE.air` is true when your head is out. `
 - A thing that has to look clean near the waterline goes in `dry()`, or the hull paint grows algae on it.
 
 ## Sound (`sound.js`)
-Made in code. `SOUND.tick` and `SOUND.update` run each frame; `SOUND.play(name)` for one-off sounds. A volume slider in the menu would be a good addition.
+Made in code. `SOUND.tick` and `SOUND.update` run each frame; `SOUND.play(name)` for one-off sounds. 
 
-Music is made up in `js/sound.js`: `MODE` moods that wander, and written `SONGS`. A new song goes in `SONGS` and `TRACKS`, and in `INDOORS` if it should play in rooms by itself. The player in the pause menu (`js/game/jukebox.js`) lists `TRACKS`. While it plays, only the music runs (`SOUND.listen`) and the game stays paused. The chosen song is kept under `reefstead-track` and its volume under `reefstead-music`, per device.
+Music is made up in `js/sound.js`: `MODE` moods that wander, and written `SONGS`. A new song goes in `SONGS` and `TRACKS`. By itself the game shuffles: a random first song, then every one for about two and a half minutes (`TURN`) before any repeats. The player in the pause menu (`js/game/jukebox.js`) lists `TRACKS`. While it plays, only the music runs (`SOUND.listen`) and the game stays paused. The chosen song is kept under `reefstead-track` and its volume under `reefstead-music`, per device.
 
 Hatches, footsteps, building, switching tools, power going out and coming back, machines nearby and submarine engines are in `js/game/noises.js`, which watches the game each frame and calls `SOUND.play` or `SOUND.near`. A new machine that hums goes in `KIND` there. Leaks, passing trains, the dock crane and the station lift are measured there too, in `machines` and `step`. Tests can't hear, so check loudness by rendering through `SOUND._offline`: small sounds peak around 0.05 to 0.2, the sea with music around 0.4.
 
 ## The base computer's voice (`js/lines.js` what it says, `js/game/voice.js` when)
-A dry, kind computer that greets you when you come in, warns about air, power, hunger and thirst, and now and then says something. It watches the game itself, so most things need no hook. To add an occasion: a list in `LINES`, a row in `WHEN` (rank and seconds before it may come up again), then `VOICE.say('name')` where it happens. It speaks with the voices built into Windows, the browser or the phone, so nothing is downloaded and it works offline. The words also show on screen. The pause menu switches between on, words only and off (`reefstead-voice`, per device). Its hello is saved as `hello`.
+A dry, kind computer that greets you when you come in, warns about air, power, hunger and thirst, and now and then says something. It watches the game itself, so most things need no hook. To add an occasion: a list in `LINES`, a row in `WHEN` (rank and seconds before it may come up again), then `VOICE.say('name')` where it happens. Every line is recorded in `voice/` (one small mp3 file a line, 3 MB, British woman, Kokoro, Apache 2.0). After adding or changing lines, run `tools/record-voice.py`, which records only the new ones; its first lines say how. Until then the voice built into Windows, the browser or the phone says them. The rule at the top of `js/lines.js` keeps it from sounding like Subnautica's computer. The words also show on screen. The pause menu switches between on, words only and off (`reefstead-voice`, per device). Its hello is saved as `hello`.
 
 ## Arms (`arms.js`)
 `ARMS.mk(k,{suit,trim,glove})` takes colors, so new dive suits can recolor them.

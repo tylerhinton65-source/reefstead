@@ -29,7 +29,7 @@ const givesAir=b=>(b.t=='pod'||b.t=='airplant')&&POWER.on(b);
 const LOWAIR=90; // the first warning, at a minute and a half
 const clock=s=>{s=Math.max(0,Math.ceil(s));return(s/60|0)+':'+(s%60+'').padStart(2,'0')};
 // G.res is the one shared pool: everything gathered or dug goes straight in, everything built comes out of it
-const G={story:false,res:{iron:0,sand:0,copper:0},air:AIR,tgt:null,grab:false,pulse:false,cool:0,warn:0,out:0};
+const G={story:false,res:{iron:0,sand:0,copper:0},air:AIR,tgt:null,grab:false,pulse:false,cool:0,fire:0,warn:0,out:0};
 const airMax=()=>AIR+LOOT.n.air+5*Math.min(city.b.length-(SHIP.b?0:1)+(SOLO?base.m.length:0),15);
 const short=t=>{
   if(!G.story||G.dev||!COST[t])return'';
@@ -139,11 +139,37 @@ const bits=RK.reduce((a,k)=>{
   return a
 },{});
 const TOOLREACH=3; // how far the multitool cuts, in metres
+// holding the button with nothing in reach: the beam still comes on, and once per press you hear why nothing happens
+const HINTFAR=9;
+function miss(dt){
+  const was=G.fire,p=D.p;
+  G.fire+=dt;
+  if(G.fire<.25)return false;
+  NEEDS.tip(va);
+  vb.copy(p).addScaledVector(fw,TOOLREACH);
+  if(was>=.25)return true;
+  let k='',bs=.9;
+  for(const o of ores.L){
+    if(!o.on)continue;
+    const x=o.x-p.x,y=o.y+.4*o.s-p.y,z=o.z-p.z,d=Math.hypot(x,y,z),c=(x*fw.x+y*fw.y+z*fw.z)/d;
+    if(d<HINTFAR&&c>bs){bs=c;k=o.k}
+  }
+  if(k)say(`Swim closer to cut the ${k}`);
+  else if(DEPOSITS.at(p.x+fw.x*4,p.z+fw.z*4,2))say('This deposit is too big for the multitool. Put a mine on it.');
+  return true
+}
+function shine(){
+  beam.m.position.copy(va);
+  beam.m.lookAt(vb);
+  beam.m.scale.set(1,1,va.distanceTo(vb));
+  beam.b.position.copy(vb);
+  beam.b.scale.setScalar(.7+R()*.7)
+}
 function gather(dt){
   const p=D.p;
   G.cool-=dt;
   let best=null,bs=0;
-  if(!hold&&!sel&&!bp&&!D.card)
+  if(!hold&&!bp)
     for(const o of ores.L){
       if(!o.on)continue;
       const x=o.x-p.x,y=o.y+.4*o.s-p.y,z=o.z-p.z,d=Math.hypot(x,y,z);
@@ -153,17 +179,17 @@ function gather(dt){
     }
   if(best&&NEAR.beats(bs))best=null;
   G.tgt=best;
-  const busy=best&&(G.grab||keys.KeyE||G.pulse);
-  beam.m.visible=beam.b.visible=!!busy;
+  const busy=best&&(G.grab||keys.KeyE||G.pulse||G.fire),dud=!busy&&G.fire&&!hold&&!bp&&miss(dt);
+  beam.m.visible=beam.b.visible=!!(busy||dud);
+  if(dud)shine();
   if(busy){
+    // something still picked, like a building, must never keep the tool from working
+    if(sel)select(null);
+    if(D.card)closeCard();
     if(TOOLBAR.held=='build')TOOLBAR.use('multi');
     NEEDS.tip(va);
     vb.set(best.x+Math.sin(U.uT.value*31)*.12,best.y+.4*best.s,best.z+Math.cos(U.uT.value*27)*.12);
-    beam.m.position.copy(va);
-    beam.m.lookAt(vb);
-    beam.m.scale.set(1,1,va.distanceTo(vb));
-    beam.b.position.copy(vb);
-    beam.b.scale.setScalar(.7+R()*.7);
+    shine();
     if(R()<dt*22)bubble(vb.x,vb.y,vb.z,1,.15);
     if(G.cool<=0){
       G.pulse=false;
