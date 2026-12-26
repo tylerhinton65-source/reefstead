@@ -45,7 +45,7 @@ function standBy(x,z,y,r=.3,face){
   let full=null;
   for(;r<2.6;r+=.2)for(let i=0;i<12;i++){
     const a=i*PI/6+(face||0),X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r;
-    if(!cellAt(X,y+.3,Z)||!canStand(X,Z,y))continue;
+    if(!cellAt(X,y+.3,Z)||!canStand(X,Z,y)||HOMES.between(x,z,X,Z,y))continue;
     if(MANNERS.free(asking,X,Z,y))return new T.Vector3(X,y,Z);
     full=full||new T.Vector3(X,y,Z)
   }
@@ -148,6 +148,15 @@ function* seek(a,b){
   }
   return[]
 }
+// the whole way at once, for tests
+const route=(a,b)=>{
+  const g=seek(a,b);
+  for(;;){
+    looks=0;
+    const q=g.next();
+    if(q.done)return q.value
+  }
+};
 const DIR=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]];
 const turnTo=(c,yaw,dt,s=5)=>{c.yaw+=angle(yaw-c.yaw)*Math.min(1,dt*s)};
 const walkLeg=(c,g,dt)=>MANNERS.walk(c,()=>walkOn(c,g,dt));
@@ -640,5 +649,5 @@ function settleIn(who){
     goHome(c)
   }
 }
-return{start,night,join,MOST:WHO.length,settle:settleIn,standBy,TUNE,JOBS,step,goal,soon,ready,doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
+return{start,night,join,MOST:WHO.length,settle:settleIn,standBy,route,TUNE,JOBS,step,goal,soon,ready,doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
 })();
