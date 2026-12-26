@@ -3,6 +3,7 @@
 const CREW=(()=>{
 let open=false,wait=0,rows=[],who=[],spare=null;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const COLOR={air:'#5ff0dc',water:'#5bb4ff',food:'#8fd14f'};
 const st=el('style');
 st.textContent=`#crew{position:fixed;inset:0;z-index:7;background:#03202cb0;display:grid;place-items:center;padding:12px}#crew[hidden]{display:none}
 #crew>div{width:min(520px,100%);max-height:100%;overflow:auto}
@@ -10,7 +11,10 @@ st.textContent=`#crew{position:fixed;inset:0;z-index:7;background:#03202cb0;disp
 #crew h3{margin:0;font-size:18px;line-height:1.2;color:var(--ink)}#crew p{margin:2px 0 0;font-size:15px;line-height:1.3;color:var(--soft)}
 #crew .num{display:flex;align-items:center;gap:4px}#crew .num b{min-width:30px;text-align:center;font-size:22px}
 #crew .num button{width:46px;height:46px;font-size:26px;font-weight:700;line-height:1}
-#crew ul{list-style:none;margin:12px 0;padding:0 16px;font-size:16px;line-height:1.5}#crew li b{display:inline-block;min-width:60px}
+#crew ul{list-style:none;margin:4px 0 12px;padding:0 16px;font-size:16px;line-height:1.5}#crew li{display:grid;grid-template-columns:60px 1fr;gap:0 8px;margin-top:8px}
+#crew .bars{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:14px;line-height:1.3;color:var(--soft)}
+#crew .bars i{display:block;height:7px;border-radius:4px;background:var(--well);overflow:hidden;box-shadow:inset 0 1px 2px #000a}
+#crew .bars i:after{content:'';display:block;height:100%;width:var(--v,0%);background:var(--c)}
 @media(max-width:480px){#crew{padding:8px}}`;
 document.head.append(st);
 const box=el('div');
@@ -31,7 +35,7 @@ function build(){
   const card=el('div','metal'),head=el('div','plate'),x=el('button','x','Close'),names=el('ul');
   x.onclick=()=>toggle(false);
   head.append(el('h2','','Your people'),x);
-  card.append(head);
+  card.append(head,names);
   rows=COLONY.JOBS.map(j=>{
     const r=el('div','job'),t=el('div'),p=el('p'),num=el('div','num'),n=el('b'),less=el('button','','−'),more=el('button','','+');
     less.setAttribute('aria-label',`One fewer: ${j.n}`);
@@ -49,8 +53,17 @@ function build(){
   t.append(el('h3','','Help where needed'),el('p','','Everyone without a job does whatever matters most.'));
   num.append(spare);
   r.append(t,num);
-  who=COLONY.L.map(c=>{const li=el('li'),d=el('span');li.append(el('b','',c.w.n),d);names.append(li);return{c,d}});
-  card.append(r,names);
+  who=COLONY.L.map(c=>{const li=el('li'),d=el('span');const bars=el('div','bars'),B=CARE.NAMES.map(([k,n])=>{
+      const q=el('div','',n),i=el('i');
+      i.style.setProperty('--c',COLOR[k]);
+      q.append(i);
+      bars.append(q);
+      return{k,i,v:-1}
+    });
+    li.append(el('b','',c.w.n),d,bars);
+    names.append(li);
+    return{c,d,B}});
+  card.append(r);
   box.replaceChildren(card)
 }
 function set(j,n){
@@ -70,7 +83,16 @@ function draw(){
     more.disabled=!f
   }
   put(spare,f);
-  for(const{c,d}of who)put(d,COLONY.doing(c))
+  for(const{c,d,B}of who){
+    put(d,COLONY.doing(c));
+    for(const b of B){
+      const v=Math.round((c.nd?c.nd[b.k]:1)*100);
+      if(v==b.v)continue;
+      b.v=v;
+      b.i.style.setProperty('--v',v+'%');
+      b.i.parentNode.setAttribute('aria-label',`${b.k} ${v} percent`)
+    }
+  }
 }
 function toggle(v=!open){
   if(v&&!COLONY.here)return;
