@@ -127,7 +127,7 @@ function draw(lines){
 
 /* ---- lights on, lights off ---- */
 const mDark=wet(std({color:0x9aa6ad})),lit=mDark.onBeforeCompile,mLineOff=new T.MeshBasicMaterial({color:0x24464a});
-mDark.onBeforeCompile=s=>{lit(s);s.uniforms.uGlow={value:.03};s.uniforms.uCab={value:.1}};
+mDark.onBeforeCompile=s=>{lit(s);s.uniforms.uGlow={value:.03};s.uniforms.uCab={value:.1};s.uniforms.uRoom={value:0}};
 function dress(g,v){
   if((g.userData.lit??true)==v)return;
   g.userData.lit=v;

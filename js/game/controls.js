@@ -145,6 +145,27 @@ function select(b){
   dropRings(b.x,b.z);
   selCard()
 }
+function dropCity(b){
+  const{t,x,z,r,p}=b,d=TYPES[t],mates=city.l.filter(q=>q.a==b||q.b==b).map(q=>q.a==b?q.b:q.a);
+  dropB(b);
+  pay(t,-1);
+  select(null);
+  tidyDecor();
+  ores.draw();
+  tick();
+  save();
+  say(d.name+' taken apart',()=>{
+    if(why(t,x,z))return say('Something else is there now');
+    pay(t,1);
+    const n=addB(t,x,z,r,p);
+    n.old=b.old;
+    mates.forEach(m=>city.b.includes(m)&&addL(n,m));
+    tidyDecor();
+    tick();
+    save()
+  });
+  if(D.on)lock()
+}
 function selCard(){
   const b=sel,d=TYPES[b.t],A=[];
   let p=d.txt;
@@ -163,27 +184,7 @@ function selCard(){
   if(b.t=='dock')A.push(['Sub yard',()=>subYard(b),'go']);
   if(b.t=='pod')A.push(['Go inside',podIn,'go']);
   A.push(['Move',()=>begin(b.t,b)]);
-  if(!d.one)
-    A.push(['Remove',()=>{
-      const mates=l.map(q=>q.a==b?q.b:q.a),{t,x,z,r,p}=b;
-      dropB(b);
-      pay(t,-1);
-      select(null);
-      tidyDecor();
-      ores.draw();
-      tick();
-      save();
-      say(d.name+' removed',()=>{
-        if(why(t,x,z))return say('Something else is there now');
-        pay(t,1);
-        const n=addB(t,x,z,r,p);
-        n.old=b.old;
-        mates.forEach(m=>city.b.includes(m)&&addL(n,m));
-        tidyDecor();
-        tick();
-        save()
-      })
-    },'bad']);
+  if(!d.one)A.push(['Take apart',()=>dropCity(b),'bad']);
   card(d.name,p,A)
 }
 function card(t,p,btns){
@@ -225,6 +226,7 @@ function tap(x,y,click){
   if(D.on&&!hold&&G.tgt){G.pulse=true;return}
   if(D.in&&!hold)return void(click&&podAct());
   if(D.on&&!hold&&D.nearPod)return hatchIn();
+  if(click&&FIX.at&&FIX.at.b)return select(FIX.at.b);
   if(click&&TOOLBAR.click())return;
   if(hold&&D.on){if(lastPtr=='mouse')place();return}
   if(hold){const g=ground(x,y);if(g)moveHold(g.x,g.z);if(lastPtr=='mouse')place();return}
@@ -352,7 +354,8 @@ addEventListener('keydown',e=>{
   keyDown(e);
   if(e.repeat)return;
   if(e.code=='Escape'){document.body.classList.remove('photo');showUI(true);ride?stopRide():hold||bp?cancel():D.on&&D.menu?TOOLBAR.list(false):D.card?closeCard():select(null);$('goal').hidden=false}
-  if(e.code=='KeyR'&&bp&&(!PIECES[bp.t]||bp.t=='roomM')&&!WALLS[bp.t]){bp.r++;aimPart()}
+  if(e.code=='KeyR'&&!bp&&!hold&&FIX.at&&!menuUp){FIX.move();return}
+  if(e.code=='KeyR'&&bp&&turns(bp)){bp.r++;aimPart()}
   if(e.code=='KeyR'&&hold){hold.r+=PI/4;moveHold(hold.x,hold.z)}
   if(e.code=='Enter'&&bp&&document.activeElement.tagName!='BUTTON')placePart();
   if(e.code=='Enter'&&hold&&document.activeElement.tagName!='BUTTON')place()

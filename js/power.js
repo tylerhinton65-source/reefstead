@@ -2,14 +2,14 @@
    The rules for power live in js/game/power.js. */
 const POWERKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
-const {Kit,TYPES,C:{WHT,GRY,STL,DRK,PET,COR,TEA,AMB,YEL,LIM}}=MODELS;
+const {Kit,TYPES,C:{HUL,GRY,STL,DRK,PET,COR,TEA,AMB,YEL,LIM}}=MODELS;
 const CELLS='#12305e',CELLS2='#1b4480';
 
 /* one framed panel, lying flat, w by d */
 function panel(k,x,y,z,w,d,tilt){
   const o=k.o;
   k.o=o.clone().multiply(k.m(x,y,z,tilt));
-  k.rb(w,.09,d,.05,0,0,0,WHT);
+  k.rb(w,.09,d,.05,0,0,0,HUL);
   k.bx(w-.14,.03,d-.14,0,.05,0,CELLS,0,0,0,0,21);
   k.fine(()=>{
     const nx=6,nz=4,cw=(w-.2)/nx,cd=(d-.2)/nz;
@@ -25,7 +25,7 @@ function panel(k,x,y,z,w,d,tilt){
 function raft(k){
   for(const s of[-1,1]){
     k.cap(.36,4.6,s*1.9,.02,0,COR,0,PI/2);
-    k.fine(()=>{for(const z of[-1.7,0,1.7])k.to(.375,.035,s*1.9,.02,z,WHT,0,0)})
+    k.fine(()=>{for(const z of[-1.7,0,1.7])k.to(.375,.035,s*1.9,.02,z,HUL,0,0)})
   }
   for(const z of[-2,-.66,.66,2])k.rb(4.5,.12,.2,.05,0,.42,z,STL);
   k.rb(.7,.07,5,.04,0,.52,0,DRK);
@@ -37,7 +37,7 @@ function raft(k){
   /* junction box, mast with a light, and the cable drum below */
   k.rb(.5,.5,.4,.06,0,.8,0,YEL);
   k.bx(.3,.06,.02,0,.88,.21,LIM,1);
-  k.cy(.035,.05,1.7,0,1.85,0,WHT,0,12);
+  k.cy(.035,.05,1.7,0,1.85,0,HUL,0,12);
   k.lamp(0,2.75,0,AMB,3);
   k.cy(.3,.3,.5,0,-.25,0,PET,0,20);
   k.to(.3,.05,0,-.4,0,COR)
@@ -46,7 +46,7 @@ function raft(k){
 TYPES.solar={name:'Solar raft',r:3.2,h:7,txt:'Panels float in the sun and send power down a cable. They make nothing at night.',mk(k){
   k.la([[0,1.1],[1.5,1.05],[2,.7],[2.4,.2],[2.5,-1]],0,0,0,GRY,0,34);
   k.to(1.95,.09,0,.75,0,COR);
-  k.cy(.75,.95,.9,0,1.4,0,WHT,0,28);
+  k.cy(.75,.95,.9,0,1.4,0,HUL,0,28);
   k.to(.82,.05,0,1.5,0,TEA,1);
   /* cable winch */
   for(const s of[-1,1])k.rb(.14,1.1,.7,.06,s*.55,2.2,0,PET);
@@ -55,7 +55,7 @@ TYPES.solar={name:'Solar raft',r:3.2,h:7,txt:'Panels float in the sun and send p
   for(const s of[-1,1])k.cy(.5,.5,.06,s*.46,2.35,0,STL,0,28,0,0,PI/2);
   /* battery cabinet and gauge */
   k.at(0,0,0,PI/5,()=>{
-    k.rb(.9,1.1,.6,.08,0,1.55,1.4,WHT);
+    k.rb(.9,1.1,.6,.08,0,1.55,1.4,HUL);
     k.bx(.6,.36,.02,0,1.75,1.71,'#0a4450',.6);
     k.fine(()=>{for(let i=0;i<5;i++)k.bx(.07,.06+i*.05,.02,-.2+i*.1,1.64+i*.025,1.722,i==4?LIM:TEA,1)});
     k.lamp(.6,2.2,1.4,TEA,2.4)
@@ -70,7 +70,7 @@ TYPES.solar={name:'Solar raft',r:3.2,h:7,txt:'Panels float in the sun and send p
 
 ROOMS.ITEMS.battery={n:'Battery',w:1.2,d:.7,h:1.6,out:1,mk(k){
   k.rb(1.2,.14,.7,.08,0,.07,0,PET);
-  k.rb(1.1,1.36,.58,.1,0,.82,0,WHT,0,0,15);
+  k.rb(1.1,1.36,.58,.1,0,.82,0,HUL,0,0,15);
   for(const s of[-1,1]){
     k.cy(.17,.17,.92,s*.28,.78,.24,'#0d3a44',0,24);
     for(let i=0;i<4;i++)k.cy(.176,.176,.13,s*.28,.45+i*.21,.24,i<3?TEA:LIM,.95,24);

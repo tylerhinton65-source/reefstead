@@ -88,6 +88,13 @@ A round map under the dive pack while you swim or drive a sub, 115 m in each dir
 - **One pool:** `G.res` is the only place iron, sand and copper are kept. Everything gathered or dug goes straight in from anywhere, and building spends from it (`pay`). Nobody carries ore (Tyler, Dec 26 2026). `load` in `main.js` moves what old saves had in a bag or a sub's hold into it.
 - First goals: open the crate, build a small room, power it. Then the ones in `needs.js` and `power.js`.
 
+## Fitting pieces together, moving and taking apart (`js/game/fix.js`, aiming in `js/game/base.js`)
+- **One height:** `LEVEL.plan` finds a height that suits a new piece and everything it touches. If the sea floor is too high for it, or it joins two bases at different heights, the bases move (up to 5) with everything and everyone in them. A new piece within 8 squares of a base starts at that base's height when it can.
+- **Aiming:** point at a side of a room and the new piece goes on that side; point at the roof and it goes on top (`pointAt`). Spots that touch your rooms win over spots that leave a gap.
+- **Move and take apart:** with the builder out, aim at a room, furniture or building. R moves it, holding X takes it apart and gives everything back. A click opens the same choices as buttons, which is how it works on a phone. A room moves with its walls, furniture and plants (`FIX.carry`), and R turns it. Every set of joined rooms always keeps a hatch (`FIX.wayIn`).
+- Buildings are light gray (`HUL` in `models.js`); vehicles and furniture keep the brighter white.
+- **Light indoors:** `uRoom` in the shader lights everything dry while you are inside, more at night, so it needs no extra lamps. Rooms without power use `mDark` and stay dark.
+
 ## Walls
 New rooms start with solid walls, so things fit against them; windows go in one wall at a time from the Rooms tab, or by clicking a wall. Domes start with tall windows and corridors with glass (`first` in `base.js`). A wall with nothing saved is a window (`plain`), which keeps rooms from older saves as they were.
 

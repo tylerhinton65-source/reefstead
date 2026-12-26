@@ -565,6 +565,8 @@ window.FATHOM={
   canStand,
   floorAt,
   fitStruct,
+  FIX,
+  LEVEL,
   baseSolid,
   grow,
   hatchGo,
