@@ -208,6 +208,25 @@ const homeAt=()=>{const h=hatches()[0];return h?doorOut(h,v1):camp({i:0},v1)};
 
 /* ---- the jobs ---- */
 const JOBS=[
+  {id:'build',n:'Build',t:'Swim to the outlines you place and build them.',none:'Nothing to build right now.',room:()=>SITES.all().length*2,find(c){
+    let b=null,bd=TUNE.far;
+    for(const s of SITES.all()){
+      const q=SITES.box(s),d=Math.hypot(q.x-c.p.x,q.z-c.p.z);
+      if(d<bd&&SITES.ready(s)&&!taken(c,'site'+q.x+','+q.z+','+q.y)){bd=d;b=s}
+    }
+    if(!b)return null;
+    // in the open water beside it, on the side they come from
+    const q=SITES.box(b),n=Math.atan2(c.p.x-q.x,c.p.z-q.z);
+    let x,z;
+    for(const t of[0,.7,-.7,1.4,-1.4,2.1,-2.1,3.1]){
+      const a=n+t,r=Math.hypot(q.w,q.d)+1.6;
+      x=q.x+Math.sin(a)*r;
+      z=q.z+Math.cos(a)*r;
+      if(!feetL.some(f=>Math.hypot(f.x-x,f.z-z)<f.r+.4)&&!city.b.some(f=>Math.hypot(f.x-x,f.z-z)<TYPES[f.t].r+.4))break
+    }
+    const y=Math.max(H(x,z)+1.2,Math.min(q.y+1.6,H(x,z)+6)),ore={x:q.x+(x-q.x)*.35,y:q.y+1,z:q.z+(z-q.z)*.35,s:1};
+    return{key:'site'+q.x+','+q.z+','+q.y,x,y,z,yaw:Math.atan2(q.x-x,q.z-z),out:true,pose:'cut',score:6,ore,text:`Building the ${SITES.name(b).toLowerCase()}`,step:(c,dt)=>SITES.work(b,dt)}
+  }},
   {id:'farm',n:'Farm',t:'Pick, plant again and look after the plants, so they grow twice as fast.',none:'Nothing to grow in yet. Build a farm dome or a grow bed.',room:()=>base.it.filter(q=>ITEMS[q.t].grow).length,find(c){
     let b=null,bs=0;
     for(const q of base.it){
@@ -296,6 +315,16 @@ function roles(){
     c.role=j.id;
     left[j.id]--;
     if(c.task&&c.task.job!=j.id){c.task=null;c.legs=[];c.hide=false;c.t=99}
+    c.think=0
+  }
+}
+// something new to build: whoever is free drops what they are doing
+function call(){
+  if(night())return;
+  for(const c of L)if(!c.role||c.role=='build'){
+    if(c.task&&c.task.job=='build')continue;
+    if(c.task){c.task=null;c.legs=[];c.hide=false}
+    c.t=99;
     c.think=0
   }
 }
@@ -500,5 +529,5 @@ function settleIn(who){
     goHome(c)
   }
 }
-return{settle:settleIn,TUNE,JOBS,step,goal,doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
+return{settle:settleIn,TUNE,JOBS,step,goal,doing,roles,call,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
 })();

@@ -91,9 +91,7 @@ function dig(b,s){
 
 /* ---- every frame ---- */
 const oreG={},pileG={};
-function dress(b){
-  b.look=b.p||1;
-  const k=kind(b),q=b.g.userData;
+function shapes(k){
   if(!oreG[k]){
     let K=new Kit;
     ORE[k](K,!coarse);
@@ -107,6 +105,11 @@ function dress(b){
     K.bx(1.08,.7,1.26,0,.38,0,RCOL[k]);
     pileG[k]=K.geo()
   }
+}
+function dress(b){
+  b.look=b.p||1;
+  const k=kind(b),q=b.g.userData;
+  shapes(k);
   for(const m of[q.ore,q.pile])if(m)b.g.remove(m);
   q.ore=new T.Mesh(oreG[k],mRock);
   q.ore.position.y=-.1;
@@ -116,6 +119,21 @@ function dress(b){
   for(const m of[q.ore,q.pile]){m.receiveShadow=true;m.userData.b=b;b.g.add(m)}
   dirtyShadow=true
 }
+// a tractor on its way home from mine b with a load on its back, or empty
+function haul(r,b){
+  if(!r.load){
+    r.load=new T.Mesh(undefined,mRock);
+    r.load.position.set(0,1.05,-.95);
+    r.load.scale.set(1.15,.75,1.05);
+    r.m.add(r.load)
+  }
+  r.load.visible=!!b;
+  if(!b)return;
+  shapes(kind(b));
+  r.load.geometry=pileG[kind(b)]
+}
+// the big lumps a tractor has to drive round
+const lumps=DEPOSITS.L.flatMap(d=>DEPOSITS.pieces(d).filter(o=>o.s>1.6).map(o=>[o.x,o.z,o.s+.6]));
 function step(dt){
   for(const b of city.b){
     if(b.t!='mine')continue;
@@ -143,5 +161,5 @@ const perMin=b=>Math.round(rate(b)*60*10)/10;
 const text=b=>`Digs ${perMin(b)} ${kind(b)} a minute into your stores.`+(b.busy>0?' Someone is working here, so it goes twice as fast.':'')+(POWER.on(b)?'':' With power it digs three times faster.');
 // older saves had a bin to empty: what was in it goes to the stores
 function load(s,B){for(const[i,n]of s||[])if(B[i]&&B[i].t=='mine'&&n>0)G.res[kind(B[i])]+=Math.floor(n)}
-return{TUNE,list,kind,rate,bad,marks,snapTo,placed,step,skip,text,load}
+return{TUNE,list,kind,rate,bad,marks,snapTo,placed,haul,lumps,step,skip,text,load}
 })();
