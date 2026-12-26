@@ -385,6 +385,7 @@ function step(dt){
   TOOLBAR.step(dt);
   SUPPORT.step(dt);
   VOICE.step(dt);
+  NOISES.step(dt);
   SOUND.tick(dt,{
     swim:D.on&&!D.dry&&!D.in,
     dry:D.on&&(D.dry||D.in||!!dryS())||SURFACE.air,

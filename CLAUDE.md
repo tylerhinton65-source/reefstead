@@ -26,7 +26,7 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 | Building and survival | `js/rooms.js js/life.js js/pod.js js/power.js js/mine.js js/deposits.js js/people.js js/game/life.js js/game/mines.js js/game/mono.js js/game/sites.js js/game/care.js js/game/colony.js js/game/crew.js js/game/podwalk.js js/game/base.js js/game/fix.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/inventory.js js/game/city.js js/game/hud.js js/game/minimap.js js/furniture.js js/game/home.js` |
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js js/game/aboard.js` |
 | Player and controls | `js/arms.js js/game/player.js js/game/hands.js js/game/controls.js js/game/moves.js` |
-| Sound | `js/sound.js js/lines.js js/game/voice.js` |
+| Sound | `js/sound.js js/lines.js js/game/voice.js js/game/noises.js` |
 | Shared: change with care, one agent at a time | `index.html js/boot.js css/boot.css css/style.css css/metal.css css/topbar.css js/models.js js/game/core.js js/game/graphics.js js/game/loading.js js/game/main.js` |
 
 ## Keep edits easy to combine

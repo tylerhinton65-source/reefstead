@@ -219,6 +219,13 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     go(12);const c=VOICE.text;sea();go(.6);G.air=30.2;go(1);const d=VOICE.text;if(!LINES.air.includes(d))return{fail:'no word about air: '+d};
     const n=document.getElementById('mVoice');n.click();n.click();if(VOICE.say('blackout')||VOICE.text)return{fail:'it talks when switched off'};n.click();
     const long=Object.values(LINES).flat().filter(t=>t.length>125);G.air=99;VOICE.say('blackout');return{a,b,c,d,fail:long.length?'too long: '+long[0]:VOICE.mode!='on'?'it did not come back on':0}`);
+  // the sounds that follow what you do: the sea at the hatch, footsteps, a machine close by. Nobody can hear them here, so count the calls
+  await run('noises',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,G=F.G,n={},old=SOUND.play,near=SOUND.near;let dig=0,spin=0;
+    SOUND.play=k=>{n[k]=(n[k]||0)+1;old(k)};SOUND.near=q=>{if(q){spin=Math.max(spin,q.spin)}near(q)};
+    F.load({v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,kit:1,ox:1,hello:1,res:{iron:20,sand:20,copper:20},base:{m:[['roomL',-6,2,0,y0,0,{'-6,2,2':'hatch'}]],f:[],it:[],food:9}});
+    F.podOut();D.dry=false;D.p.set(-20,y0+6,-8);G.air=99;go(1);D.dry=true;D.feet=y0;D.p.set(-24,y0+1.62,14);D.v.set(0,0,0);go(.3);
+    F.keys.KeyW=1;go(2);F.keys.KeyW=0;D.yaw+=Math.PI;F.keys.KeyW=1;go(2);F.keys.KeyW=0;go(.2);D.dry=false;D.p.set(-46,F.H(-46,-2)+6,-2);D.v.set(0,0,0);go(1);
+    SOUND.play=old;SOUND.near=near;return{...n,spin:+spin.toFixed(2),fail:!n.drain?'no sound coming in':!n.step?'no footsteps':!n.plunge?'no sound going out':!spin?'the turbine is silent':0}`);
   await run('pause',`D.p.y+=3;SAVES.pause();const h=SAVES.held(),a=SAVES.paused();SAVES.resume();return{fail:h&&a&&!SAVES.held()?0:'pause did not hold and let go'}`);
   await run('pause menu',`LOOT.toggle(true);SAVES.pause();SAVES.held();return{fail:document.getElementById('jr').hidden?0:'the journal covers the pause menu'}`);
   await run('saved games',`document.getElementById('mSave').click();const n=SAVES.list().length,first=SAVES.cur;SAVES.fresh({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]});F.G.res.iron=77;const k=SAVES.cur;SAVES.open(first);const other=F.G.res.iron;SAVES.open(k);const back=F.G.res.iron;const p=SAVES.list().find(g=>g.s.point),was=localStorage.getItem(p.k);SAVES.open(p.k);const kept=localStorage.getItem(p.k)==was&&SAVES.cur!=p.k;SAVES.goHome();document.getElementById('bSaved').click();return{games:SAVES.list().length,fail:other==77||back!=77?'games got mixed up':!kept?'a save point changed':SAVES.list().length!=n+2?'wrong number of games':0}`);
