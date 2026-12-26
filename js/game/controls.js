@@ -295,13 +295,14 @@ function diveUp(e){
   if(p.grab){G.grab=false;return}
   if(p.joy){D.jx=D.jy=0;$('joy').hidden=true}
   if(e.type!='pointerup'||p.moved||performance.now()-p.t>450)return;
-  if(p.b==2)return hold||bp?cancel():TOOLBAR.click()||select(null);
+  if(p.b==2)return TOOLBAR.back()||TOOLBAR.click()||select(null);
   if(e.pointerType=='mouse'){if(p.was||hold||bp)tap(innerWidth/2,innerHeight/2,true)}else tap(p.x,p.y)
 }
 addEventListener('keydown',e=>{
   if(menuUp||e.target.closest&&e.target.closest('#menu'))return;
   if(D.sub&&!e.repeat&&!ride){if(e.code=='KeyV')return subView();if(e.code=='KeyF')return subLamp();if(e.code=='KeyE')return void subAct()}
   if(D.sub){if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();return}
+  if(!D.on&&!ride&&!e.repeat&&TOOLBAR.key(e.code))return;
   if(e.code=='KeyV'&&!e.repeat){D.on?diveOut():diveIn();return}
   if(!D.on||ride)return;
   if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();
@@ -309,7 +310,6 @@ addEventListener('keydown',e=>{
   if(e.code=='KeyE'&&D.in)return void podAct();
   if(e.code=='KeyE'&&!bp){if(D.subL&&!G.tgt&&subAct())return;if(G.tgt||!act())if(!D.dry&&!(D.look&&(D.look.it||D.look.m)))tap(innerWidth/2,innerHeight/2)}
   if(TOOLBAR.key(e.code))return;
-  if(e.code=='KeyB'){unlock();say('Pick a building, then aim where you want it')}
 });
 cv.addEventListener('pointerdown',e=>{
   if(D.on&&!ride)return diveDown(e);
@@ -351,7 +351,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();if(!D.on)zoom(Math.exp(clamp(
 addEventListener('keydown',e=>{
   keyDown(e);
   if(e.repeat)return;
-  if(e.code=='Escape'){document.body.classList.remove('photo');showUI(true);ride?stopRide():hold||bp?cancel():G.story&&D.menu?TOOLBAR.list(false):D.card?closeCard():select(null);$('goal').hidden=false}
+  if(e.code=='Escape'){document.body.classList.remove('photo');showUI(true);ride?stopRide():hold||bp?cancel():D.on&&D.menu?TOOLBAR.list(false):D.card?closeCard():select(null);$('goal').hidden=false}
   if(e.code=='KeyR'&&bp&&(!PIECES[bp.t]||bp.t=='roomM')&&!WALLS[bp.t]){bp.r++;aimPart()}
   if(e.code=='KeyR'&&hold){hold.r+=PI/4;moveHold(hold.x,hold.z)}
   if(e.code=='Enter'&&bp&&document.activeElement.tagName!='BUTTON')placePart();
