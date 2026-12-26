@@ -257,7 +257,7 @@ function wet(m,o={}){
         // light from the ceiling lamps, everywhere in your base at once. Costs nothing, and is 0 unless you are inside
         // It comes from the middle of each square, so walls and furniture have a bright and a dark side
         if(vMk.z<0.&&!kd(1.)&&uRoom>0.){vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz);vec2 q=fract(vW.xz/5.+.5)*5.-2.5;q*=1.-smoothstep(1.2,2.5,max(abs(q.x),abs(q.y)));
-          float nl=.5+.5*dot(wn,normalize(vec3(-q.x,1.5,-q.y)));outgoingLight*=mix(.8,.3,clamp(-wn.y,0.,1.));outgoingLight+=diffuseColor.rgb*(vec3(1.,.93,.82)*uRoom*1.7*(.16+nl*nl/(1.+.09*dot(q,q)))+vec3(.95,.8,.62)*uRoom*.45*max(0.,-wn.y));
+          float nl=.5+.5*dot(wn,normalize(vec3(-q.x,1.5,-q.y)));outgoingLight*=mix(.8,.3,clamp(-wn.y,0.,1.));outgoingLight+=diffuseColor.rgb*(vec3(1.,.93,.82)*uRoom*1.4*(.2+nl*nl/(1.+.09*dot(q,q)))+vec3(.95,.8,.62)*uRoom*.45*max(0.,-wn.y));
           if(shell()&&vNo.y>.6&&!kd(17.)){vec3 vd=normalize(vW-cameraPosition),r=reflect(vd,normalize(mix(vec3(0.,1.,0.),wn,.14)));float f=pow(1.-max(0.,-vd.y),4.);outgoingLight+=mirror(r)*(.035+.5*f)*(kd(18.)?.35:1.)*(.8+.4*uRoom);}}
         if(kd(21.)){float f=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),4.);outgoingLight+=vec3(.35,.8,.85)*f*.35*uDay*(vMk.z<0.?.3:1.);}
         float rm=1.-abs(dot(normal,normalize(vViewPosition)));
