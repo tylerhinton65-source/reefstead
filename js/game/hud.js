@@ -86,6 +86,7 @@ function hudDraw(dt,t){
   for(const e of fleet)if(e!=D.sub){const q=e.s.p,d=p.distanceTo(q);if(d>e.d.body.l+3)marks.push([q.x,q.z,'#6ff5e2',Math.round(d)+' m',0])}
   for(const q of PLACES.sites)if(q.seen||G.dev){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d>12)marks.push([q.x,q.z,'#ffe08a',Math.round(d)+' m',0])}
   marks.push(...MINES.marks(p));
+  marks.push(...SMOKERS.marks());
   marks.push(...LOOT.marks(p));
   const used=[];
   for(const[a,b,c,l,hm]of marks){

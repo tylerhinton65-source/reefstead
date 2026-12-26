@@ -106,7 +106,7 @@ function horn(){
 function out(){
   if(!c)return;
   const b=here(),l=c.l;
-  if(!b){stopRide();return}
+  if(!b||!D.on){stopRide();return}
   SOUND.door();
   quick(()=>{
     if(!ride||ride.o!=l)return;
@@ -124,7 +124,16 @@ function step(dt){
   if(!c)return;
   if(!ride||ride.o!=c.l){end();return}
   c.t+=dt;
-  if(c.auto&&c.l.d*c.dir<0&&!(c.l.wait>0))c.l.d=c.dir;
+  if(c.auto&&c.l.d*c.dir<0&&!(c.l.wait>0)){
+    // seen from above, the train keeps going back and forth with you in it
+    if(D.on)c.l.d=c.dir;
+    else{
+      c.dir=c.l.d;
+      [c.from,c.to]=[c.to,c.from];
+      for(const q of c.l.cars)q.visible=true;
+      look()
+    }
+  }
   const u=(keys.KeyW||keys.ArrowUp||held.up?1:0)-(keys.KeyS||keys.ArrowDown||held.down?1:0);
   if(u){
     take();

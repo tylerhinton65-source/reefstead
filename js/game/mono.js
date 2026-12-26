@@ -245,12 +245,19 @@ const doorText=b=>{const L=lines(b);return L.length==1?'Ride to '+name(L[0].to):
 /* ---- riding from one station to the other ---- */
 function board(b,l){
   if(!POWER.on(l.a))return say('The monorail has no power. Add a turbine, solar raft or battery nearby.');
-  if(!D.on)return startRide(l,'train');
+  if(!D.on)return hop(l);
   select(null);
   unlock();
   trip={b,l,to:l.a==b?l.b:l.a,st:'call'};
   D.card=trip;
   card('Monorail to '+name(trip.to),'The train is on its way.',[['Cancel',()=>{trip=null;closeCard();lock()}]])
+}
+// straight into the cab of a train you click on, wherever it is
+function hop(l){
+  const to=l.d>0?l.b:l.a,b=to==l.a?l.b:l.a;
+  startRide(l,'train');
+  TRAIN.begin(l,b,to);
+  trip=D.on?{b,l,to,st:'ride'}:null
 }
 const atB=(l,b)=>l.b==b;                              // the track runs from a to b
 const gap=(l,b)=>atB(l,b)?l.len-l.s:l.s;
@@ -392,6 +399,6 @@ function loadM(s){
   city.l.forEach((l,i)=>{const q=s.mono&&s.mono.l&&s.mono.l[i];if(q&&q[2])l.paid=q[2]});
   link()
 }
-return{step,dump:dumpM,load:loadM,fit,fill,whole,upper,adopt,doors,clash,blockedTrack,berth,slot,held,stand,solid,tall,buttons,tracks,lay,cost,name,board,goUp,link,open,off,
+return{hop,step,dump:dumpM,load:loadM,fit,fill,whole,upper,adopt,doors,clash,blockedTrack,berth,slot,held,stand,solid,tall,buttons,tracks,lay,cost,name,board,goUp,link,open,off,
   get trip(){return trip},get rode(){return rode}}
 })();
