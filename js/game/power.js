@@ -12,7 +12,7 @@ const ABOUT={
   dock:'Build submarines here and park them.',
   turbine:'Turns in the current, day and night.',
   solar:'Floats in the sun. Makes nothing at night, so pair it with a battery.',
-  mine:'Digs this ore by itself. Swim by to collect it.'
+  mine:'Digs this deposit by itself, straight into your stores.'
 };
 const NIGHT=190; // seconds without enough sun for a solar raft
 let grids=[],bases=[],sig='',feetWas=null,wait=0,cables=null,told=null;
@@ -47,10 +47,10 @@ function nodes(){
   for(const q of base.it){
     const c=!q.out&&cellAt(q.x,q.y+.5,q.z),n=c&&of.get(c.m);
     q.pg=null;
-    if(n)n.own.push(q);else N.push({pts:[[q.x,q.z]],own:[q]})
+    if(n)n.own.push(q);else N.push({pts:[[q.x,q.z]],own:[q],q:q.out&&q})
   }
   for(const f of base.f)N.push({pts:[[f.i*CE,f.k*CE]],own:[],low:f.y0-1,cell:1});
-  for(const b of city.b)if(uses(b.t)||isGen(b.t))N.push({pts:[[b.x,b.z]],own:[b],r:TYPES[b.t].r*.55,b});
+  for(const b of city.b)if(uses(b.t)||isGen(b.t))N.push({pts:[[b.x,b.z]],own:[b],b});
   return N
 }
 function wire(){
@@ -101,18 +101,56 @@ function wire(){
   bases.sort((a,b)=>(a.name||'z').localeCompare(b.name||'z',undefined,{numeric:true}));
   draw(lines)
 }
+// where cables plug in: [how far out, how high] all the way round, or a list of places [x, y, z] on the building
+const PORT={turbine:[2,1.95],solar:[2.2,.45],station:[2.35,1.1],
+  dock:[[-6.4,1.4,5.6],[6.4,1.4,5.6],[-6.4,1.4,-.5],[6.4,1.4,-.5],[-5,1.4,-6],[5,1.4,-6]],
+  mine:[[1.6,.42,1.6],[-1.6,.42,1.6],[1.6,.42,-1.6],[-1.6,.42,-1.6]]};
+// the plug on n that faces the point `to`: i inside the building, o outside it, g where the cable meets the sand
+function socket(n,to){
+  const o=n.b||n.q,t=o&&(PORT[o.t]||[1,.4]);
+  if(!o)return null;
+  let x=o.x,z=o.z,far=t[0],y=t[1],co=Math.cos(o.r||0),si=Math.sin(o.r||0);
+  if(Array.isArray(far)){
+    const at=t.map(([a,h,b])=>[o.x+a*co+b*si,h,o.z-a*si+b*co]),D=v=>Math.hypot(v[0]-to[0],v[2]-to[1]);
+    at.sort((a,b)=>D(a)-D(b));
+    [x,y,z]=at[0];
+    far=.3
+  }
+  let dx=to[0]-x,dz=to[1]-z;
+  const l=Math.hypot(dx,dz)||1;
+  dx/=l;
+  dz/=l;
+  if(n.q){
+    // the edge of the item's own box
+    const d=ITEMS[o.t],a=Math.abs(dx*co-dz*si),b=Math.abs(dx*si+dz*co);
+    far=Math.min(d.w/2/Math.max(a,1e-3),d.d/2/Math.max(b,1e-3))
+  }
+  y+=o.y;
+  const p=(r,h)=>[x+dx*r,h,z+dz*r];
+  return{i:p(far-.25,y),p:p(far-.1,y),o:p(far+.2,y),g:[x+dx*(far+1.1),z+dz*(far+1.1)]}
+}
 function draw(lines){
   if(cables){scene.remove(cables);cables.geometry.dispose();cables=null}
   if(!lines.length)return;
   const k=new Kit;
   for(const[[a,b],A,B]of lines){
     const d=Math.hypot(b[0]-a[0],b[1]-a[1]);
-    if(d<1)continue;
-    const dx=(b[0]-a[0])/d,dz=(b[1]-a[1])/d,s=A.r||0,e=d-(B.r||0),n=Math.max(2,Math.round((e-s)/2)),P=[];
-    if(e<=s)continue;
-    for(let i=0;i<=n;i++){
-      const u=mix(s,e,i/n),w=Math.sin(i/n*PI)*Math.sin(a[0]+b[1])*1.2,x=a[0]+dx*u-dz*w,z=a[1]+dz*u+dx*w;
+    if(d<2)continue;
+    const pa=socket(A,b),pb=socket(B,a),s=pa?pa.g:a,e=pb?pb.g:b,L=Math.hypot(e[0]-s[0],e[1]-s[1]),P=[];
+    const n=Math.max(2,Math.round(L/1.5)),dx=(b[0]-a[0])/d,dz=(b[1]-a[1])/d,bend=Math.min(1.2,L*.12)*Math.sin(a[0]+b[1]);
+    // side by side: straight from plug to plug
+    const close=(e[0]-s[0])*dx+(e[1]-s[1])*dz<.5;
+    if(close){const x=(s[0]+e[0])/2,z=(s[1]+e[1])/2;P.push([x,H(x,z)+.12,z])}
+    else for(let i=0;i<=n;i++){
+      const w=Math.sin(i/n*PI)*bend,x=mix(s[0],e[0],i/n)-dz*w,z=mix(s[1],e[1],i/n)+dx*w;
       P.push([x,H(x,z)+.12,z])
+    }
+    // up off the sand and into a plug on each building
+    if(pa)P.unshift(pa.p,pa.o);
+    if(pb)P.push(pb.o,pb.p);
+    for(const t of[pa,pb])if(t){
+      k.st(t.i,t.o,.2,GRY,16);
+      k.st(t.o,t.o.map((v,i)=>v+(t.o[i]-t.i[i])*.35),.15,YEL,16)
     }
     if(A.low!=null)P.unshift([P[0][0],A.low,P[0][2]]);
     if(B.low!=null)P.push([P[P.length-1][0],B.low,P[P.length-1][2]]);
