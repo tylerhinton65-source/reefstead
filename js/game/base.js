@@ -581,6 +581,7 @@ function modCard(q){
   }
   const m=MONO.whole(q.m),A=[];
   if(q.wall&&q.m.t!='plat'&&WALLS[q.e])for(const t in WALLS)if(t!=q.e)A.push([WALLS[t].n,()=>setWall(q,t)]);
+  if(FURNISH.fits(m))A.push(['Fill this room',()=>FURNISH.open(m),'go']);
   A.push(['Lower',()=>FIX.raise(m,-1)],['Raise',()=>FIX.raise(m,1)],['Move',()=>FIX.move({m})],['Take apart',()=>dropModule(m),'bad'],['Close',()=>{closeCard();lock()}]);
   card(PIECES[m.t].n,q.wall&&WALLS[q.e]?'Swap this wall, move this piece with everything in it, or raise and lower the whole base.':'Raise and lower move the whole base.',A)
 }
@@ -660,6 +661,7 @@ function hallGhost(b){
   scene.add(b.g)
 }
 function beginPart(t,from){
+  if(t=='auto')return FURNISH.open();
   select(null);
   cancel();
   closeCard();
