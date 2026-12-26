@@ -29,6 +29,7 @@ function room(m){
   M.push(m)
 }
 function building(t,x,z,r,done=0){
+  if(t=='turbine')r=POWER.HEAD;
   const s={t,x,z,r,done,todo:1,y:seat(t,x,z).y,g:holo(model(t))};
   s.g.position.set(x,s.y,z);
   s.g.rotation.y=r;
