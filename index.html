@@ -185,7 +185,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 // The loading bar. The first half follows the files below as each one finishes; loading.js does the rest.
 function boot(k,t){const n=Math.round(k*100),$=i=>document.getElementById(i),b=$('bar');b.firstChild.style.transform=`translateX(${n-100}%)`;b.setAttribute('aria-valuenow',n);$('barN').textContent=n+'%';if(t)$('bootmsg').textContent=t}
 {const say={three:'Shaping rooms and buildings',models:'Hiding a wreck and a cave',places:'Filling the wide sea',arms:'Assembling the submarines',core:'Preparing the light',graphics:'Planting the corals',reef:'Placing the landmarks',city:'Setting up your base'};let n=0;
- document.addEventListener('load',e=>{const s=e.target;if(s.tagName!='SCRIPT')return;n++;boot(Math.min(.5,n/37*.5),say[s.src.split('/').pop().split('.')[0]])},true)}
+ document.addEventListener('load',e=>{const s=e.target;if(s.tagName!='SCRIPT')return;n++;boot(Math.min(.5,n/43*.5),say[s.src.split('/').pop().split('.')[0]])},true)}
 </script>
 <script src="js/fresh.js"></script>
 <script src="lib/three.min.js"></script>
