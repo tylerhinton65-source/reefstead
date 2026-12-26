@@ -11,6 +11,7 @@ const WHEN={
   airlast:[3,40],leak:[3,60],seam:[3,60],patched:[2,60],air:[3,60],blackout:[3,5],nopower:[3,150],
   thirsty:[2,240],hungry:[2,240],thin:[2,600],nofood:[2,600],power:[2,60],
   first:[2,5],start:[2,60],colonists:[2,60],alive:[2,60],
+  join:[2,60],train:[1,1200],station:[2,300],dock:[2,300],
   mine:[2,240],sub:[2,60],room:[1,300],machine:[1,240],whale:[1,900],ripe:[1,900],dusk:[1,900],dawn:[1,400],
   enter:[2,60],long:[2,60],night:[2,200],gasp:[2,60],dark:[2,120],pod:[2,240],leave:[1,420],idle:[1,200]
 };
@@ -109,7 +110,7 @@ function look(){
     mines:city.b.filter(b=>b.t=='mine').length,subs:fleet.length,
     dark:rooms.some(g=>!g.on),lit:rooms.some(g=>g.on),
     thin:!G.easy&&POWER.bases.some(h=>{const a=h.g.on&&SUPPORT.air(h);return a&&a.make&&a.use>a.make}),
-    here:COLONY.here,life:!!G.life,starved:c.some(q=>q.nd.food<.25)&&base.food<1,
+    here:COLONY.here,folk:COLONY.L.length,stops:city.b.filter(b=>b.t=='station').length,docks:city.b.filter(b=>b.t=='dock').length,life:!!G.life,starved:c.some(q=>q.nd.food<.25)&&base.food<1,
     ripe:base.it.some(q=>q.crop&&q.st>2),whale:WHALE.near>.45,night:night(),
     food:S.lvl.food,water:S.lvl.water
   }
@@ -119,6 +120,7 @@ function step(dt){
   now+=dt;
   if(!el.hidden&&now>free+.6)el.hidden=true;
   if(speaking&&now>free+10)done(speaking); // some browsers never say that they have finished
+  if(G.story&&TRAIN.c&&TRAIN.c.t>3&&!menuUp)say('train');
   if(!G.story||!D.on||ride||menuUp){was=null;return}
   if(queue&&now>=free){const[n,t]=queue;queue=null;if(now<t)say(n)}
   if(D.dry||D.in){since+=dt;away=0}else{away+=dt;since=0;low=Math.min(low,G.air)}
@@ -143,6 +145,9 @@ function step(dt){
   if(n.starved&&!o.starved)say('nofood');
   // good news
   if(n.here&&!o.here)say('colonists');
+  if(n.folk>o.folk&&o.here)say('join');
+  if(n.stops>o.stops)say('station');
+  if(n.docks>o.docks)say('dock');
   if(n.life&&!o.life)say('alive');
   if(n.mines>o.mines)say('mine');
   if(n.subs>o.subs&&!G.dev)say('sub');
