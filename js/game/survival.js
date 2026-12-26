@@ -51,7 +51,7 @@ function resHud(){
 let gotT;const got=t=>{$('got').textContent=t;$('got').style.opacity=1;clearTimeout(gotT);gotT=setTimeout(()=>$('got').style.opacity=0,1100)};
 // ore scattered over the reef; the first few sit close to the pod
 const ores=(()=>{
-  const L=[],add=(k,x,z,s)=>L.push({k,x,z,y:H(x,z),s,r:hash(x,z)*6.3,hp:3,back:0});
+  const L=[],add=(k,x,z,s)=>DEPOSITS.at(x,z,3)||L.push({k,x,z,y:H(x,z),s,r:hash(x,z)*6.3,hp:3,back:0});
   [['iron',10,7],['iron',-11,9],['iron',4,-14],['sand',12,-6],['sand',-5,14],['sand',-14,-4],['copper',23,11],['copper',-21,-15],['copper',5,27],['iron',17,17],['sand',20,-12],['iron',-18,18]].forEach(a=>add(a[0],a[1],a[2],1));
   const C={iron:[78,16,104],sand:[66,16,92],copper:[62,30,106]};
   for(const k in C){
@@ -252,7 +252,7 @@ function storyGoal(){
       const c=COST[t],have=k=>G.res[k],L=RK.map((k,i)=>[k,c[i]]).filter(a=>a[1]),n=L.reduce((a,[k,q])=>a+Math.min(q,have(k)),0),q=L.reduce((a,x)=>a+x[1],0),nm=TYPES[t]?TYPES[t].name:PN(t);
       return[!short(t)?`You can build ${nm}: ${coarse?'tap Builder':'press '+TOOLBAR.builderKey()}`:`For ${nm}: `+L.map(([k,q])=>`${k} ${Math.min(q,have(k))}/${q}`).join(', '),n/q*100]
     };
-  if(SOLO)return TOOLBAR.goal(w)||SUPPORT.goal(w)||COLONY.goal(w)||NEEDS.goal(w)||POWER.goal(w);
+  if(SOLO)return SITES.goal()||TOOLBAR.goal(w)||SUPPORT.goal(w)||COLONY.goal(w)||NEEDS.goal(w)||POWER.goal(w);
   for(const t of['pods','turbine','kelp','terrace'])if(!has(t))return w(t);
   if(!has('spire'))return best>=20?w('spire'):[`Command Spire at 20 residents`,pop/20*100];
   return null

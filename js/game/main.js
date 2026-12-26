@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...COLONY.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...SITES.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -54,6 +54,7 @@ function load(s){
   POWER.load(s.pw,B);
   MINES.load(s.mn,B);
   COLONY.load(s);
+  SITES.load(s);
   SUPPORT.load(s);
   NEEDS.load(s.nd);
   tidyDecor();
@@ -62,7 +63,7 @@ function load(s){
   resHud();
   tick();
   if(G.story){cancel();select(null);if(s.p&&!s.in){D.p.fromArray(s.p);D.yaw=s.p[3];D.in=false;diveIn()}else podIn()}else if(D.on||D.in){D.in=false;diveOut()}
-  if(ABOARD.lend())say('Dev mode: a fast Minnow is parked by the pod');
+  if(ABOARD.lend())say('Dev mode: your subs are parked by the pod');
 }
 const START_STORY={v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
 const go=st=>SAVES.play(st);
@@ -118,6 +119,7 @@ WILDS.install({
   bareAt:(x,z)=>city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r),
   all:()=>G.dev,
   marks:()=>[...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
+    ...(G.story?DEPOSITS.L:[]).map(d=>({x:d.x,z:d.z,s:4.6,c:d.c,n:d.n})),
     ...PLACES.sites.filter(b=>b.seen||G.dev||charted()).map(b=>({
       x:b.x,z:b.z,s:5,
       c:b.seen||G.dev?'#ffd15c':'#d9c89a',
@@ -241,6 +243,7 @@ function step(dt){
   baseStep(dt,t);
   POWER.step(dt,t);
   MINES.step(dt);
+  SITES.step(dt);
   COLONY.step(dt,t);
   CREW.step(dt);
   NEAR.step();
@@ -497,6 +500,8 @@ window.FATHOM={
   POWER,
   MINES,
   COLONY,
+  SITES,
+  cancel,
   CREW,
   NEAR,
   SUPPORT,

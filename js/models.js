@@ -3,7 +3,7 @@
    k.kind: 0 paint, 1 panelled hull, 2 metal, 3 window with a room behind it, 4 hazard stripes, 5 light, 7 sand, 8 rock.
    Parts added inside k.fine(...) go in a second mesh that is only drawn up close. */
 const MODELS=(()=>{
-const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,mix=(a,b,t)=>a+(b-a)*t;
+const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 const V=(x,y,z)=>new T.Vector3(x,y,z),hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)};
 const WHT='#eaf1ee',HUL='#a9b3b5',CRM='#f1e4c8',GRY='#aebfc4',STL='#8b9ca3',DRK='#23343c',PET='#1a5166',COR='#f8653c',TEA='#38ecd8',AMB='#ffc877',GRN='#4aa353',LIM='#8cc63f',PNK='#ff7fa6',YEL='#ffc21f',VIO='#a77bf0',SND='#dcc08a',RED='#ff4a3a';
 const KIND={[WHT]:1,[CRM]:1,[GRY]:2,[STL]:2};
@@ -68,6 +68,55 @@ function tree(k,x,y,z,s,c='#3f9b4b'){k.pipe([[x,y,z],[x+.15*s,y+1.1*s,z],[x,y+2.
 const loop=(R,lobe,n=60,rot=0)=>Array.from({length:n},(_,i)=>{const a=i/n*TAU,r=R*(1+lobe*C(a*3));return[S(a+rot)*r,C(a+rot)*r]});
 function wall(k,P,y,h,nw,kind=3,c=AMB){const n=P.length,p=[],u=[];for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],A=i/n*nw,B=(i+1)/n*nw;p.push(a[0],y,a[1],b[0],y,b[1],b[0],y+h,b[1],a[0],y,a[1],b[0],y+h,b[1],a[0],y+h,a[1]);u.push(A,0,B,0,B,1,A,0,B,1,A,1)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.computeVertexNormals();k.add(g,c,kind==3?1:0,null,kind)}
 function slab(k,P,y,h,c,g=0){const s=new T.Shape(P.map(a=>new T.Vector2(a[0],-a[1]))),q=new T.ExtrudeGeometry(s,{depth:h-.12,bevelEnabled:true,bevelSize:.06,bevelThickness:.06,bevelSegments:1});q.rotateX(-PI/2).translate(0,y+.06,0);k.add(q,c,g)}
+/* one propeller of the current turbine, turning around z. s is the way it turns */
+function rotor(k,s){
+  const o=k.o;
+  k.o=o.clone().multiply(k.m(0,0,0,PI/2)); // lathes stand along y, so tip the nose cone forward
+  k.la([[.5,-.46],[.86,-.46],[.9,-.38],[.9,-.26],[.84,-.22]],0,0,0,DRK);
+  k.la([[.84,-.24],[.84,.2],[.76,.5],[.58,.78],[.32,.97],[.12,1.04],[0,1.05]],0,0,0,HUL);
+  k.to(.79,.035,0,.42,0,COR,0,PI/2);
+  k.o=o;
+  // each blade starts as a round shank inside a collar, then flattens and twists
+  const N=20,at=(t,i)=>{
+    const q=i/N*TAU,e=ss(.02,.26,t),chord=mix(.2,1.02-.62*Math.max(0,t-.26)/.74,e),
+      thick=mix(.2,.12-.085*t,e),round=t>.93?Math.sqrt(Math.max(.02,1-((t-.93)/.075)**2)):1,tw=s*mix(1.05,.42,t);
+    const x=C(q)*chord*.5*(e<.01?2:mix(2,1,e))*round-s*.1*e,z=S(q)*thick*(1-.45*e*C(q)*s);
+    return[x*C(tw)+z*S(tw),.5+t*3.9,z*C(tw)-x*S(tw)]
+  };
+  const skin=(t0,t1,n,c,m)=>{
+    const p=[],ix=[];
+    for(let j=0;j<=n;j++)for(let i=0;i<N;i++)p.push(...at(mix(t0,t1,j/n),i));
+    for(let j=0;j<n;j++)for(let i=0;i<N;i++){const a=j*N+i,b=j*N+(i+1)%N;ix.push(a,a+N,b,b,a+N,b+N)}
+    if(t1==1){const c0=p.length/3;p.push(...at(1,0).map((v,q)=>(v+at(1,N/2)[q])/2));for(let i=0;i<N;i++)ix.push(n*N+i,c0,n*N+(i+1)%N)}
+    const g=new T.BufferGeometry;
+    g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+    g.setIndex(ix);
+    g.computeVertexNormals();
+    k.add(g,c,0,m,0)
+  };
+  for(let i=0;i<3;i++){
+    const m=new T.Matrix4().makeRotationZ(i/3*TAU);
+    skin(0,.8,20,'#eaf1ee',m);
+    skin(.8,.84,1,DRK,m);
+    skin(.84,1,9,COR,m);
+    k.o=o.clone().multiply(m);
+    k.cy(.29,.34,.34,0,.86,0,STL,0,24);
+    k.to(.29,.035,0,1.03,0,DRK,0,PI/2,0,TAU,24);
+    k.fine(()=>{for(let j=0;j<8;j++){const a=j/8*TAU;k.cy(.03,.03,.05,S(a)*.31,.98,C(a)*.31,DRK,0,6)}});
+    k.o=o
+  }
+}
+/* flanges and painted bands up the turbine's tower, modelled so they stay sharp from far away */
+function towerBands(k){
+  const R=y=>y<5?mix(1.2,.95,(y-2.4)/2.6):y<11?mix(.95,.7,(y-5)/6):mix(.7,.62,(y-11)/6);
+  for(const y of[4.4,8.8,12.6]){
+    k.cy(R(y)+.09,R(y)+.09,.12,0,y-.075,0,STL,0,36);
+    k.cy(R(y)+.09,R(y)+.09,.12,0,y+.075,0,HUL,0,36);
+    k.fine(()=>{for(let i=0;i<12;i++){const a=i/12*TAU;k.cy(.028,.028,.36,S(a)*(R(y)+.06),y,C(a)*(R(y)+.06),DRK,0,6)}})
+  }
+  for(const y of[13.6,14.1])k.la([[R(y+.12)+.012,y+.12],[R(y-.12)+.012,y-.12]],0,0,0,COR,0,36);
+}
+
 function stall(k,x,y,z,ry,c){k.at(x,y,z,ry,()=>{k.bx(2.1,.75,.8,0,.38,0,'#9a6b45');k.bx(2.2,.08,.95,0,.78,0,CRM);for(const s of[-1,1])k.st([s*1,.7,.4],[s*1,2.05,.4],.05),k.st([s*1,.7,-.5],[s*1,2.3,-.5],.05);for(let i=0;i<6;i++)k.bx(.37,.06,1.5,-.92+i*.37,2.2,.05,i%2?CRM:c,0,0,.2);k.fine(()=>{for(let i=0;i<9;i++)k.sp(.13,-.8+(i%5)*.4,.92,(i/5|0)*.32-.12,[YEL,COR,LIM,PNK][i%4],0,1,1,1,7)});k.lamp(0,1.95,.2,AMB,2.4)});k.man(x-S(ry)*.75,y,z-C(ry)*.75,ry,CRM)}
 
 const TYPES={
@@ -117,7 +166,6 @@ station:{name:'Monorail station',r:7.6,h:14,pow:-4,link:1,txt:'Homes within reac
   k.la([[1.9,9.6],[2.15,9.7],[2.3,10.2],[2.2,11.6],[1.5,12.4],[.5,12.700],[0,12.750]],0,0,0,HUL,0,36,1);k.to(2.32,.12,0,10.2,0,COR);k.fine(()=>{k.vent(.9,12,.3,.8);k.cy(.5,.6,.4,-.7,12.500,.2,STL,0,14)});k.to(7.3,.16,0,11.1,0,COR);k.to(4.6,.08,0,11.150,0,HUL);k.gl(new T.LatheGeometry([[2.2,10.2],[3.6,11],[5.6,11.45],[7.25,11.2]].map(p=>new T.Vector2(...p)),48));k.to(3.4,.07,0,10.5,0,AMB,1);
   k.pano(2.02,2.02,7.600,2.2,10);k.ring(6.95,6.05,1);
   k.fine(()=>{for(let i=0;i<6;i++){const a=i/6*TAU+.52;k.at(S(a)*3.600,6.06,C(a)*3.6,a,()=>{k.bx(1.7,.09,.45,0,.45,0,'#b98552');k.bx(1.7,.4,.07,0,.7,-.24,'#b98552');for(const s of[-.7,.7])k.bx(.08,.45,.4,s,.22,0,DRK)});k.at(S(a+.5)*5.9,6.06,C(a+.5)*5.9,a+.5,()=>{k.cy(.06,.08,2.5,0,1.25,0,GRY,0,8);k.bx(.9,.5,.1,0,2.4,0,DRK);k.bx(.78,.38,.12,0,2.4,0,i%2?TEA:AMB,1)})}for(let i=0;i<24;i++){const a=i/24*TAU;k.bx(.5,.02,.09,S(a)*6.3,6.08,C(a)*6.3,CRM,0,a)}});
-  k.fine(()=>{for(let i=0;i<9;i++){const a=i*.7+.3,r=3+hash(i,2)*2.6;k.man(S(a)*r,6.07,C(a)*r,hash(i,7)*6,[COR,YEL,TEA,PNK,CRM,GRN][i%6])}});
   for(let i=0;i<4;i++){const a=i/4*TAU+.78;k.at(S(a)*7.32,11.1,C(a)*7.32,a,()=>k.sign('MONORAIL',3.4,0,.05,.18,0,'#ffffff','#d2461f'))}k.lamp(0,13.100,0,COR,3.500)},
   dyn:[{at:[0,8.8,0],mk(k){for(let i=0;i<4;i++){const a=i*PI/2;k.bx(1.5,.6,.1,S(a)*2.350,0,C(a)*2.35,DRK,0,a);k.bx(1.3,.42,.12,S(a)*2.36,0,C(a)*2.36,TEA,1,a)}},an:(o,t)=>o.rotation.y=t*.25}]},
 
@@ -132,15 +180,16 @@ dock:{name:'Sub dock',r:9,h:14,pow:-6,link:1,txt:'Two subs run errands around to
   // control tower
   k.at(-6.200,0,-5,0,()=>{k.cy(1.1,1.4,6,0,6.600,0,HUL,0,24);k.win(1.18,6.300,4,.6,.7);k.la([[1,9.300],[2,10],[2.1,10.2]],0,0,0,HUL);k.pano(2.3,2,10.900,1.5,12);k.la([[2.3,11.600],[2.6,11.700],[2.5,12],[.5,12.5],[0,12.5]],0,0,0,PET,0,30,1);k.to(2.6,.08,0,11.8,0,COR);k.ant(.6,12.300,0,2,RED);k.ladder(1.45,0,4,9.600,PI/2)});k.dish(-6.7,12.200,-5.5,.8,-.6);
   k.pipe([[7,4,-4],[7.5,4.9,-2],[7,4.200,0],[6.300,4.200,2]],.12,COR);k.pipe([[3,1.4,-6.5],[0,1.2,-6.5],[-5,1.4,-6.5]],.25,STL);
-  [[6.7,5.9,COR],[6,4.5,TEA],[6.9,3.1,YEL],[-6.7,4.900,PET],[-6.2,3.4,COR]].forEach(([x,z,c],i)=>k.crate(x,4.050,z,.85,c,i*.13));k.crate(6.7,4.9,5.900,.85,PET,.2);k.man(5.700,4.050,1.400,-1,YEL);k.man(-5.700,4.050,.6,1.2,COR);k.man(-5.800,4.050,6.3,.6,PNK);k.man(1,4.050,-3.200,.2,YEL);k.sign('SUB DOCK',4.4,0,7.100,-2.2,0,AMB)},
+  [[6.7,5.9,COR],[6,4.5,TEA],[6.9,3.1,YEL],[-6.7,4.900,PET],[-6.2,3.4,COR]].forEach(([x,z,c],i)=>k.crate(x,4.050,z,.85,c,i*.13));k.crate(6.7,4.9,5.900,.85,PET,.2);k.sign('SUB DOCK',4.4,0,7.100,-2.2,0,AMB)},
   dyn:[{at:[0,0,0],mk(k){for(const s of[-1,1]){k.bx(.45,6.500,.45,s*6.3,7.300,0,COR);k.fine(()=>{for(let i=0;i<6;i++)k.st([s*6.3,4.300+i,-.2],[s*6.3,5.300+i,.3],.05,YEL,4)})}k.bx(13.200,.55,.7,0,10.600,0,COR);k.bx(12.500,.1,.75,0,10.3,0,YEL,0,0,0,0,4);k.bx(1.200,.5,1,0,10.2,0,DRK);k.lamp(2,10.2,0,AMB,3)},an:(o,t)=>o.position.z=2.500+S(t*.21)*3},{at:[0,8.400,0],mk(k){k.cy(.05,.05,3,0,.4,0,DRK,0,6);k.bx(1.4,.3,.5,0,-1.100,0,YEL);for(const s of[-1,1])k.st([s*.6,-1.2,0],[s*.5,-1.8,0],.07,DRK)},an:(o,t)=>{o.position.z=2.500+S(t*.21)*3;o.position.y=8.500+S(t*.5)*.5;o.position.x=S(t*.13)*2}}]},
 
 turbine:{name:'Current turbine',r:6,h:22,pow:32,txt:'Ocean currents turn into power.',mk(k){
   k.legs(3,3.700,.5,1.600);k.cy(1.500,2.7,1.200,0,1.900,0,GRY,0,26);k.fine(()=>{for(let i=0;i<14;i++){const a=i/14*TAU;k.cy(.1,.1,.2,S(a)*2.200,2.400,C(a)*2.2,DRK,0,6)}});
   k.la([[1.2,2.4],[.95,5],[.7,11],[.62,17]],0,0,0,HUL,0,26);k.to(.85,.08,0,7.200,0,TEA,1);k.to(.74,.14,0,10.3,0,COR);k.ladder(0,.95,2.500,15.800);
   k.rb(1.200,1.300,.9,.3,0,16.900,0,PET);for(const s of[-1,1]){k.pipe([[0,16.900,0],[s*2,17.500,0],[s*4.2,17.200,0]],.36,HUL);k.st([0,14,0],[s*3,17.200,0],.13,STL);k.cap(.8,2.300,s*4.4,17.200,.1,HUL,0,PI/2);for(const z of[-.8,-.3,.2])k.to(.82,.07,s*4.4,17.200,z,STL,0,0,0,TAU,22);k.to(.83,.13,s*4.4,17.200,.9,COR,0,0,0,TAU,22);k.bx(.12,1.300,1.200,s*4.4,18.300,-1.300,COR);k.lamp(s*4.4,18.200,.1,s>0?'#5dff8a':RED,3);k.pane(.5,.35,s*5.200,17.300,.1,s*PI/2)}
-  k.at(2.700,0,-1.900,.9,()=>{k.rb(2.200,1.700,1.500,.2,0,1.500,0,HUL);k.bx(.7,1.150,.1,-.4,1.3,.76,PET);k.pane(.5,.45,.55,1.600,.78);k.bx(.9,.1,.12,0,2.150,.78,TEA,1)});k.pipe([[1.2,3,-.6],[1.900,3.100,-1.200],[2.500,2.200,-1.700]],.16,COR);k.man(1.500,2.500,1.200,.7,YEL)},
-  dyn:[-1,1].map(s=>({at:[s*4.4,17.200,1.900],mk(k){k.la([[0,.9],[.3,.75],[.6,.35],[.72,-.2],[.72,-.5]].map(p=>[p[0],p[1]]),0,0,0,COR);const M=k.o;k.o=M;for(let i=0;i<3;i++){const a=i/3*TAU,o=k.o;const g=new T.BoxGeometry(1.050,4,.14,2,10,1),p=g.attributes.position;for(let j=0;j<p.count;j++){const t=(p.getY(j)+2)/4,w=(1-t*.55)*(p.getX(j)*s),r=.85-t*.65;p.setXYZ(j,w*C(r)+p.getZ(j)*S(r)*.6,p.getY(j)+2.300,p.getZ(j)*C(r)*(1-t*.5)-w*S(r))}g.computeVertexNormals();k.add(g,(x,y)=>y>3.700?COR:'#eaf1ee',0,new T.Matrix4().makeRotationZ(a))}},spin:s,an:(o,t)=>o.rotation.z=s*t*.95,hub:1}))},
+  k.at(2.700,0,-1.900,.9,()=>{k.rb(2.200,1.700,1.500,.2,0,1.500,0,HUL);k.bx(.7,1.150,.1,-.4,1.3,.76,PET);k.pane(.5,.45,.55,1.600,.78);k.bx(.9,.1,.12,0,2.150,.78,TEA,1)});k.pipe([[1.2,3,-.6],[1.900,3.100,-1.200],[2.500,2.200,-1.700]],.16,COR);
+  towerBands(k)},
+  dyn:[-1,1].map(s=>({at:[s*4.4,17.200,2],mk:k=>rotor(k,s),spin:s,an:(o,t)=>o.rotation.z=s*t*.95}))},
 
 kelp:{name:'Kelp farm',r:9,h:12,pow:-3,air:44,txt:'Grows food and makes air.',mk(k){
   for(const x of[-6.500,6.500])for(const z of[-6,0,6]){k.legs(1,0,.36,1.600,x,z)}

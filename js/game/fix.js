@@ -4,7 +4,7 @@
    `apply` does it. Nothing in a room is lost or left behind.
    FIX is what the builder does to things you aim at: R moves, holding X takes apart. */
 const LEVEL=(()=>{
-const CLEAR=.12,LEGS=26,TOP=54,NEAR9=8,MOST=5; // room under a floor, how long legs can be, the highest floor, how far from the sand a new piece still copies
+const CLEAR=.12,LEGS=26,TOP=54,ALIKE=8,MOST=5; // room under a floor, how long legs can be, the highest floor, how far from the sand a new piece still copies
   // a base close by, and the most a base may move by itself to fit something
 const seats=new Map;
 let groups=null;
@@ -39,7 +39,7 @@ const spots=q=>q.t?cellsOf(q):[[q.i,q.k]];
 function of(q){
   if(!groups){
     groups=new Map;
-    for(const s of[...base.m,...base.f]){
+    for(const s of[...base.m,...SITES.M,...base.f]){
       if(groups.has(s))continue;
       const g={L:[],y0:s.y0,lo:-1e9,hi:1e9},Q=[s];
       groups.set(s,g);
@@ -75,8 +75,8 @@ function plan(t,cells,l,touch,skip,up=0){
     if(lo>hi)return{bad:'Too steep here'};
     // near a base, start at its height, so that they can be joined later
     let y0=lo+(t=='found'?.5:.68),d=8;
-    for(const q of[...base.m,...base.f]){
-      if(q==skip||q.y0<lo||q.y0>Math.min(hi,lo+NEAR9))continue;
+    for(const q of[...base.m,...SITES.M,...base.f]){
+      if(q==skip||q.y0<lo||q.y0>Math.min(hi,lo+ALIKE))continue;
       for(const[i,k]of spots(q)){const e=Math.hypot(i-cells[0][0],k-cells[0][1]);if(e<d){d=e;y0=q.y0}}
     }
     const y=clamp(y0+up,lo,hi);
@@ -139,6 +139,8 @@ const able=()=>D.on&&!D.in&&!D.sub&&!ride&&!bp&&!hold&&!D.menu&&!D.climb&&!menuU
 function look(){
   const reach=D.dry?5:16,q=look3(reach),p=cam.position;
   let b=null,far=q?q.t:reach;
+  const s=SITES.look(far);
+  if(s)return{s,n:SITES.name(s)+', not built yet'};
   if(!D.dry)for(let t=1;t<far&&!b;t+=.3){
     const x=p.x+fw.x*t,y=p.y+fw.y*t,z=p.z+fw.z*t;
     b=city.b.find(o=>y>o.y-1&&y<o.y+TYPES[o.t].h&&Math.hypot(o.x-x,o.z-z)<TYPES[o.t].r*.7)
@@ -152,15 +154,32 @@ function look(){
 }
 function move(q=at){
   if(!q)return;
+  if(q.s){SITES.cancel(q.s);return PIECES[q.s.t]?beginPart(q.s.t):begin(q.s.t)}
   if(q.b)return begin(q.b.t,q.b);
-  if(q.f)return say('Foundations stay where they are. Take it apart and place a new one');
-  if(q.it)return q.it.link?say('Stairs and ladders can\'t be moved. Take them apart and place new ones'):beginPart(q.it.t,q.it);
+  if(q.f){dropFound(q.f);if(!base.f.includes(q.f))beginPart('found');return}
+  if(q.it&&q.it.link){const t=q.it.t;takeItem(q.it);return beginPart(t)}
+  if(q.it)return beginPart(q.it.t,q.it);
   const no=stuck(q.m);
   if(no)return say(no);
   beginPart(q.m.t,q.m)
 }
+/* Move and Take apart in the build list: the next click on a piece does it. Moving is for one piece, taking apart goes on until you stop */
+let mode='';
+function start(m){
+  TOOLBAR.list(false);
+  mode=m;
+  if(coarse)say(m=='move'?'Look at a piece and tap to pick it up':'Look at a piece and tap to take it apart. Open the build list when you are done')
+}
+function go(){
+  const q=at,m=mode;
+  if(!q)return say('Look straight at a piece, from closer by');
+  if(m=='move')mode='';
+  at=null;
+  m=='move'?move(q):apart(q)
+}
 function apart(q=at){
   if(!q)return;
+  if(q.s){SITES.cancel(q.s);return say('Not built after all. You got everything back')}
   if(q.b)return dropCity(q.b);
   if(q.f)return dropFound(q.f);
   if(q.it)return takeItem(q.it);
@@ -170,7 +189,7 @@ function apart(q=at){
 function stuck(m){
   const C=cellsOf(m);
   if(D.dry&&cellAt(D.p.x,D.p.y-.6,D.p.z)?.m==m)return'Step out of this room first';
-  if(C.some(([i,k])=>at3(i,k,m.l+1,m.y0)))return'Move the room above first';
+  if(C.some(([i,k])=>cm.get(key(i,k,m.l+1))))return'Move the room above first';
   if(base.it.some(o=>o.link&&C.some(([i,k])=>o.i==i&&o.k==k&&(o.l==m.l||o.l==m.l-1))))return'Take out the stairs or ladder first';
   return''
 }
@@ -216,7 +235,7 @@ function wayIn(m,from=D.p){
     const q=Q.pop();
     for(const[i,k]of cellsOf(q))
       for(const n of[...[0,1,2,3].map(d=>cm.get(key(i+DX[d],k+DZ[d],q.l))),cm.get(key(i,k,q.l+1)),cm.get(key(i,k,q.l-1))])
-        if(n&&!seen.has(n)&&Math.abs(n.y0-m.y0)<.05){seen.add(n);Q.push(n)}
+        if(n&&!seen.has(n)&&(m.todo||!n.todo)&&Math.abs(n.y0-m.y0)<.05){seen.add(n);Q.push(n)}
   }
   if([...seen].some(q=>cellsOf(q).some(([i,k])=>[0,1,2,3].some(d=>edge(q,i,k,d)=='hatch'))))return false;
   let bv=-9,bj=null;
@@ -234,10 +253,11 @@ const waysIn=()=>{let n=0;for(const m of base.m)if(wayIn(m))n++;if(n)refreshBase
 
 function step(dt){
   wait-=dt;
+  if(mode&&(D.menu||bp||hold||!D.on||TOOLBAR.held!='build'))mode='';
   if(!able()){at=null;held=0;frame.visible=false;return}
-  if(wait<0||at&&(at.b?!city.b.includes(at.b):at.it?!base.it.includes(at.it):at.f?!base.f.includes(at.f):!base.m.includes(at.m))){
+  if(wait<0||at&&(at.s?!SITES.has(at.s):at.b?!city.b.includes(at.b):at.it?!base.it.includes(at.it):at.f?!base.f.includes(at.f):!base.m.includes(at.m))){
     wait=.1;
-    const q=D.card||G.tgt?null:look(),s=o=>o&&(o.b||o.it||o.f||o.m);
+    const q=D.card||G.tgt?null:look(),s=o=>o&&(o.s||o.b||o.it||o.f||o.m);
     if(s(q)!=s(at))held=0;
     at=q
   }
@@ -245,8 +265,10 @@ function step(dt){
   else if(at&&!done&&(held+=dt)>HOLD){done=true;held=0;const q=at;at=null;apart(q)}
   // no frame round the room you are standing in
   frame.visible=!!at&&!(at.m&&D.dry);
+  if(mode&&!coarse&&locked()){const t=mode=='move'?'move':'take apart';$('aimT').textContent=at?`Click to ${t}: ${at.n}`:`Point at what you want to ${t}, right click to stop`}
   if(!at)return;
-  if(at.it){const q=at.it,d=ITEMS[q.t];frame.position.set(q.x,q.y+(d.wall?0:d.h/2),q.z);frame.rotation.y=q.r;frame.scale.set(d.w+.06,d.h+.06,d.d+.06)}
+  if(at.s){const b=SITES.box(at.s);frame.position.set(b.x,b.y+b.h/2,b.z);frame.rotation.y=0;frame.scale.set(b.w*2+.2,b.h,b.d*2+.2)}
+  else if(at.it){const q=at.it,d=ITEMS[q.t];frame.position.set(q.x,q.y+(d.wall?0:d.h/2),q.z);frame.rotation.y=q.r;frame.scale.set(d.w+.06,d.h+.06,d.d+.06)}
   else if(at.b){const b=at.b,d=TYPES[b.t];frame.position.set(b.x,b.y+d.h/2,b.z);frame.rotation.y=b.r;frame.scale.set(d.r*1.5,d.h,d.r*1.5)}
   else if(at.f){frame.position.set(at.f.i*CE,at.f.y0-.55,at.f.k*CE);frame.rotation.y=0;frame.scale.set(5.1,.6,5.1)}
   else{
@@ -255,10 +277,10 @@ function step(dt){
     frame.rotation.y=0;
     frame.scale.set(w*CE+.3,4.1,d*CE+.3)
   }
-  if(coarse)return;
+  if(coarse||mode)return;
   const e=$('aimT'),v=verb(D.look),s=held?`Taking apart ${'■'.repeat(1+(held/HOLD*5|0))}`:
     `${v?`E: ${v}   `:''}${at.n}: ${at.f||at.it&&at.it.link?'':'R to move, '}hold X to take apart`;
   if(locked()&&e.textContent!=s)e.textContent=s
 }
-return{step,move,apart,raise,carry,stuck,wayIn,waysIn,mEdge,get at(){return at}}
+return{step,move,apart,start,go,stop(){mode=''},get mode(){return mode},raise,carry,stuck,wayIn,waysIn,mEdge,get at(){return at}}
 })();

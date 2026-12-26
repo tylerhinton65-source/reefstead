@@ -71,7 +71,7 @@ function status(h){
   ].map(s=>s.replace(/ /g,'\u00a0')).join('  ')
 }
 const TEXT={
-  oxygen:`Makes ${OXYGEN} oxygen for the rooms of this base. Close by, it fills your tank outside too.`,
+  oxygen:`Makes air for ${OXYGEN} small rooms of this base. Close by, it fills your tank outside too.`,
   filter:'Clean water to drink, and for every bed on the same power.'
 };
 function itemText(q){
@@ -80,7 +80,7 @@ function itemText(q){
 }
 const ABOUT={
   farmdome:'Comes with four beds, already planted.',
-  oxygen:`Makes ${OXYGEN} oxygen, so your rooms fill a whole tank.`,
+  oxygen:`Makes air for ${OXYGEN} small rooms, so they fill a whole tank.`,
   filter:'Water to drink, and beds grow three times faster.'
 };
 const note=t=>G.story&&ABOUT[t]?' '+ABOUT[t]:'';
