@@ -32,7 +32,7 @@ let timer=0,last=-1,day0=0,was=0;
 /* ---- the rooms ---- */
 const kitOf=t=>PIECES[t]&&PIECES[t].kit||[];
 for(const t in PIECES){
-  if(!PIECES[t].kit)continue;
+  if(!PIECES[t].kit||!PIECES[t].shell)continue;
   COST[t]=COST[PIECES[t].shell].map((n,i)=>PIECES[t].kit.reduce((a,[q])=>a+COST[q][i],n))
 }
 // from the middle of the room to the sea floor, however it is turned
