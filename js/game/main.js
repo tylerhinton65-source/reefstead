@@ -505,6 +505,7 @@ window.FATHOM={
   MINES,
   COLONY,
   CARE,
+  TOWN,
   addItem,
   SITES,
   cancel,

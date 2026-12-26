@@ -1,7 +1,7 @@
 /* ---------- Your people: who is doing what, and plus and minus for how many do each job ----------
    Opens with T or the button at the side once they have moved in. The jobs and the rules are in colony.js. */
 const CREW=(()=>{
-let open=false,wait=0,rows=[],who=[],spare=null;
+let open=false,wait=0,rows=[],who=[],spare=null,tip=null;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const COLOR={air:'#5ff0dc',water:'#5bb4ff',food:'#8fd14f'};
 const st=el('style');
@@ -9,6 +9,7 @@ st.textContent=`#crew{position:fixed;inset:0;z-index:7;background:#03202cb0;disp
 #crew>div{width:min(520px,100%);max-height:100%;overflow:auto}
 #crew .job{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;border-radius:9px;padding:10px 12px;margin:8px 12px 0;background:var(--well);box-shadow:inset 0 1px 3px #000a,0 1px #ffffff1c}
 #crew h3{margin:0;font-size:18px;line-height:1.2;color:var(--ink)}#crew p{margin:2px 0 0;font-size:15px;line-height:1.3;color:var(--soft)}
+#crew .tip{margin:0 16px 4px;color:var(--ink);font-weight:600}
 #crew .num{display:flex;align-items:center;gap:4px}#crew .num b{min-width:30px;text-align:center;font-size:22px}
 #crew .num button{width:46px;height:46px;font-size:26px;font-weight:700;line-height:1}
 #crew ul{list-style:none;margin:4px 0 12px;padding:0 16px;font-size:16px;line-height:1.5}#crew li{display:grid;grid-template-columns:60px 1fr;gap:0 8px;margin-top:8px}
@@ -35,7 +36,8 @@ function build(){
   const card=el('div','metal'),head=el('div','plate'),x=el('button','x','Close'),names=el('ul');
   x.onclick=()=>toggle(false);
   head.append(el('h2','','Your people'),x);
-  card.append(head,names);
+  tip=el('p','tip');
+  card.append(head,names,tip);
   rows=COLONY.JOBS.map(j=>{
     const r=el('div','job'),t=el('div'),p=el('p'),num=el('div','num'),n=el('b'),less=el('button','','−'),more=el('button','','+');
     less.setAttribute('aria-label',`One fewer: ${j.n}`);
@@ -83,8 +85,9 @@ function draw(){
     more.disabled=!f
   }
   put(spare,f);
+  put(tip,TOWN.next());
   for(const{c,d,B}of who){
-    put(d,COLONY.doing(c));
+    put(d,`${COLONY.doing(c)} · ${TOWN.word(TOWN.happy(c))}`);
     for(const b of B){
       const v=Math.round((c.nd?c.nd[b.k]:1)*100);
       if(v==b.v)continue;

@@ -34,7 +34,8 @@ Object.assign(COST,{
   art:[1,1,0],
   battery:[4,2,4],
   pylon:[2,0,1],
-  ...FURNITURE.COST
+  ...FURNITURE.COST,
+  ...VENUES.COST
 });
 const TABS={
   city:['City'],
@@ -42,6 +43,7 @@ const TABS={
   rooms:['Rooms','found','hall','turn','roomS','roomM','roomL','hatch','pano','win','solid','stairs','ladder'],
   power:['Power','turbine','solar','battery','pylon'],
   farm:['Life support','oxygen','filter','farmdome','bedgrow','ftree','plot'],
+  ...VENUES.TABS,
   ...FURNITURE.TABS,
   mine:['Mining','mine'],
   travel:['Travel','station','dock']
@@ -441,7 +443,7 @@ const yieldOf=q=>CROPS[q.crop].food*(ITEMS[q.t].yield||(q.t=='plot'?3:1));
 function harvest(q){const n=yieldOf(q);base.food+=n;q.age=CROPS[q.crop].back||0;showCrop(q);got(`+${n} food`);bubble(q.x,q.y+1,q.z,D.dry?0:8);resHud();save()}
 /* cards for things you built */
 const closeCard=()=>{D.card=null;if(!ride&&!hold&&!bp&&!sel)$('card').hidden=true;$('goal').hidden=false};
-const refund=t=>pay(t,-1);
+const refund=t=>pay(PIECES[t]&&PIECES[t].shell||t,-1); // a furnished room gives back its furniture piece by piece
 function itemCard(q){
   unlock();
   D.card=q;
@@ -590,12 +592,12 @@ function endPart(){
   if(bp.mod)for(const o of roomItems(bp.mod))o.g.visible=true;
   bp=null
 }
-const turns=b=>b.mod||HALL(b.t)||b.t=='roomM'||!PIECES[b.t]&&!WALLS[b.t]&&!['stairs','ladder','art'].includes(b.t); // can R turn it?
+const turns=b=>b.mod||HALL(b.t)||PIECES[b.t]&&PIECES[b.t].w!=PIECES[b.t].d||!PIECES[b.t]&&!WALLS[b.t]&&!['stairs','ladder','art'].includes(b.t); // can R turn it?
 // a piece can stand higher or lower on its legs, a metre at a time. If it joins your base, the base comes along
 function hoist(n){if(!bp||!PIECES[bp.t])return;bp.up=(bp.used??bp.up??0)+n;aimPart()}
 const partCard=()=>{
   if(!bp)return;
-  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(bp.l?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?'Snaps to your base.':'Your base starts here.')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+POWER.note(bp.t),[[bp.from||bp.mod?'Cancel':'Back',()=>TOOLBAR.back()],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
+  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(bp.l?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?'Snaps to your base.':'Your base starts here.')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+TOWN.note(bp.t)+POWER.note(bp.t),[[bp.from||bp.mod?'Cancel':'Back',()=>TOOLBAR.back()],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
 };
 function fitStruct(t,i,k,l,r,skip,up=0){
   const[w,d]=dims(t,r),L=[],touch=[],near=q=>q&&q!=skip&&touch.push(q);
@@ -675,7 +677,7 @@ function aimPart(){
         v=cx*cx+cz*cz+cy*cy+(t=='farmdome'?l*45:0)-(f.side?t=='farmdome'?110:60:0)+(l&&!f.under?12:0)+f.lift.reduce((q,g)=>q+Math.abs(g[1]-f.up)*2,0);
       if(v<bv){bv=v;best={i:I+a,k:K+c,l,y0:f.y0,lift:f.lift,used:f.up}}
     }
-    if(best&&bv<110){bad='';Object.assign(b,best);b.g.position.set((b.i+(w-1)/2)*CE,b.y0+b.l*LV,(b.k+(d-1)/2)*CE);b.g.rotation.y=b.mod?(b.r-b.mod.r)*PI/2:t=='roomM'&&b.r%2?PI/2:0}else{b.g.visible=false;bad=bad||'Aim at open space'}
+    if(best&&bv<110){bad='';Object.assign(b,best);b.g.position.set((b.i+(w-1)/2)*CE,b.y0+b.l*LV,(b.k+(d-1)/2)*CE);b.g.rotation.y=b.mod?(b.r-b.mod.r)*PI/2:PIECES[t].w!=PIECES[t].d&&b.r%2?PI/2:0}else{b.g.visible=false;bad=bad||'Aim at open space'}
     if(HALL(t)&&!bad)hallGhost(b)
   }
   else if(WALLS[t]){
@@ -861,6 +863,7 @@ function placePart(){
       base.m.push(m);
       refreshBase();
       if(t=='farmdome')SUPPORT.furnish(m);
+      if(PIECES[t].kit)TOWN.furnish(m);
       if(FIX.sealed().length)say(FIX.HOWDOOR())
     }
     after();
@@ -1055,6 +1058,7 @@ function partThumb(t){
     }
   }else if(WALLS[t]){const k=new Kit;ROOMS.wall(k,t,CE,-2.35,1);g=build(kitB(k))}else g=itemG(t);
   if(t=='farmdome')SUPPORT.sample(g);
+  if(PIECES[t]&&PIECES[t].kit)TOWN.sample(g,t);
   if(ITEMS[t]&&ITEMS[t].grow){const B=cropB(t,ITEMS[t].tree?'orange':t=='plot'?'pumpkin':'tomato',3),m=new T.Mesh(B.a,mLeaf);g.add(m)}
   g.rotation.y=WALLS[t]?-.45:ITEMS[t]&&ITEMS[t].wall?-.3:.55;
   g.updateMatrixWorld(true);

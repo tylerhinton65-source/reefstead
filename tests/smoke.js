@@ -87,6 +87,22 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     C.L[0].nd.food=.33;const s=JSON.parse(JSON.stringify(F.dump()));F.load(s);if(C.L[0].nd.food!=.33)wrong.push('their needs were not saved');delete s.co.nd;F.load(s);go(.3);if(!(C.L[0].nd.food>.4))wrong.push('a save without needs broke');
     F.CREW.toggle(true);go(.5);F.draw();return{ate,fail:[...new Set(wrong)].slice(0,3).join('; ')}`);
   await p.evaluate("FATHOM.CREW.toggle(false)");
+  // the furnished rooms: each comes with its furniture, turned either way, gives back exactly its price, and people use everything in them
+  await run('town',`const h=(x,z)=>{let a=-99;for(let i=-10;i<20;i+=2)for(let j=-10;j<14;j+=2)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-25,12)+.6,C=F.COLONY,O=F.TOWN,G=F.G,B=F.base,wrong=[],want=(ok,t)=>ok||wrong.push(t),all=['dorm','bath','canteen','bar','gym'];
+    const world=(m,it=[])=>{F.load({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0],['turbine',-50,20,0,0],['turbine',-52,30,0,0]],l:[],told:1,kit:1,ox:1,res:{iron:200,sand:200,copper:200},base:{m,f:[],it,food:60},pw:{v:1}});F.podOut()},sum=()=>G.res.iron+','+G.res.sand+','+G.res.copper;
+    // built by hand, then taken apart
+    world([]);D.p.set(-20,y0+3,2);D.v.set(0,0,0);D.yaw=Math.atan2(6,-10);D.pit=-.12;const r0=sum();F.beginPart('gym');go(.2);const no=F.bp.bad;F.placePart();F.cancel();want(B.m.length==1&&B.it.length==PIECES.gym.kit.length,'the gym came with '+B.it.length+' things '+no);const paid=sum();want(paid!=r0,'the gym was free');
+    if(B.m.length)F.dropModule(B.m[0]);want(!B.it.length&&sum()==r0,'taking the gym apart gave '+sum()+' for '+r0);
+    // the same furniture fits when the room is turned
+    world([['bar',-6,2,0,y0,1,{}]]);B.m.forEach(O.furnish);want(B.it.every(q=>F.cellAt(q.x,q.y+.5,q.z)),'furniture sticks out of a turned room');
+    world([['dorm',-6,2,0,y0,0,{'-6,2,2':'hatch'}],['bath',-4,2,0,y0,0,{}],['canteen',-6,3,0,y0,0,{}],['bar',-6,4,0,y0,0,{}],['gym',-6,5,0,y0,0,{}]],[['oxygen',-20,F.H(-20,-2)+.1,-2,0,0,0,1,0],['filter',-16,F.H(-16,-2)+.1,-2,0,0,0,1,0]]);B.m.forEach(O.furnish);C.arrive();go(.2);
+    const seen=new Set,play=s=>{for(let i=0;i<s*10;i++){D.p.set(-8,y0+9,-4);D.v.set(0,0,0);G.air=99;F.city.time=(F.city.time+.1/420)%1;C.step(.1,i*.1);for(const c of C.L)seen.add(C.doing(c)+(c.pose=='sleep'?' in bed':''))}};
+    for(const k of['clean','fun','food','clean','fun','fun']){C.L.forEach(c=>{c.nd.food=c.nd.water=c.nd.clean=c.nd.fun=1;c.nd[k]=.2});F.city.time=.3;play(60)}F.city.time=.82;play(60);
+    const did=[...seen].join();for(const t of['shower','the bar','Working out','Eating at the table','in bed'])want(did.includes(t),'nobody: '+t);want(O.all()>.8,'they are not happy: '+O.all());
+    const s=JSON.parse(JSON.stringify(F.dump())),n=C.L.length;F.load(s);want(C.L.length==n&&O.all()>.75,'happiness was not saved');F.city.time=.3;
+    // somebody new comes when there is room for one more
+    let more=0;if(C.MOST>n){play(O.TUNE.wait+5);more=C.L.length-n;want(more==1,'nobody new came: '+O.next());const q=JSON.parse(JSON.stringify(F.dump()));F.load(q);want(C.L.length==n+more,'the new one was not saved')}
+    D.dry=true;D.feet=y0;D.p.set(-23.6,y0+1.62,21.3);D.yaw=1.1;D.pit=-.2;go(.2);return{more,did,fail:wrong.join('; ')}`);
   await run('old save',world('')+`${ride};F.G.air=5;go(8);return{on:g.on,make:g.make,use:g.use,air:Math.round(F.G.air),fail:!g.on?'an old base went dark':F.G.air<115?'an old base lost its air':0}`);
   // the grid grows piece by piece past a turbine's own reach, far bases keep their own numbers, and more rooms need more oxygen
   await run('grid grows',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},P=F.POWER,G=F.G,A=h(-27.5,12.5)+.6,B=h(60,60)+.6,out=(t,x,z)=>[t,x,F.H(x,z)+.1,z,0,0,0,1,0];

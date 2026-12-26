@@ -73,6 +73,13 @@ Survival only. Wren, Juno and Otto swim down by day, 12 seconds after a base has
 - Each body is one mesh with 19 joints inside (`BONES`), plus one mesh for the diving gear and the helmet glass: 1 draw call indoors, 3 in the water. Past 7.5 m (6 on a phone, 5 at low quality) a version with a quarter of the triangles takes over.
 - Everything flat on the suit and face is painted by the effect in `folk.js` (`PAINT`), worked out from the place on the body, so it stays sharp. Colours and builds are in `WHO`. If you change `LINE`, `EYE`, `SH` or `ARM` in `people.js` the paint follows by itself; other shapes (belt, knee pads, boots) have their heights written in both files.
 - A new pose is one more branch in `FOLK.pose`: name the angles you want and the rest stay relaxed. They blink, look at you when you are near, and wave the first time in a while.
+## Rooms for your people (`js/venues.js` models, `js/game/town.js` rules)
+Survival only. The dorm, bathroom, canteen, bar and gym are ordinary rooms (`shell` in `PIECES` says which size) that come furnished: `kit` lists the furniture, `TOWN.furnish` puts it in. The price is the empty room plus every piece, and `refund` gives back the empty room, so taking everything apart pays back exactly what it cost. All of it can also be built piece by piece, and works the same.
+- **Using things:** `uses` on an item lists the places people use it: `[x, height, z, turn, pose, hips]`. `does` says what for (`TOWN.DOES`): being clean or having fun. `eat` is a table to eat at. `TOWN.use` walks somebody there, onto it, and off again (`c.back` is where they get off). A new pose goes in `pose()` in `folk.js`.
+- **Leave the doorways free** in a `kit`: nothing within 0.8 of the middle of a wall square.
+- **Happiness** (`TOWN.happy`) is 0 to 1: a bed, being clean, fun and meals at a table. Being unhappy has no cost: nobody leaves or works less. The panel shows a word for it, and one line on what would help next.
+- **New people:** by day, when the average is over 0.7 and there is a free bed and oxygen for one more, `COLONY.join` brings the next one from `PEOPLE.MORE`, one a day at most.
+
 ## Swimming and the hand scooter (`js/game/hands.js`)
 A new survival game starts with bare hands: one holds the multitool, the other swims, at 4, or 5 with Shift. Made, it is a tool in the quick slots: its key takes it out and puts it away (`scooterOut()`), saved as `o` in `inv`. The hand scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and goes 5, fast 6.5; every sub is quicker. `hasScooter()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves). The first tank holds 120 seconds (`AIR` in `survival.js`).
 

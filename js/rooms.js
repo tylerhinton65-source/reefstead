@@ -61,8 +61,8 @@ const holeOf=h=>h?[h.t=='stairs'?{x:0,z:0,r:1.36}:{x:h.x,z:h.z,w:1.05,d:1.05}]:[
 // len: how long the legs are. Tall ones get more bracing on the way down
 function legs(k,r,top,len=8){len=len===true?8:len;for(const x of[-r,r])for(const z of[-r,r]){k.cy(.17,.24,len,x,top-len/2,z,PET,0,14);k.cy(.3,.3,.16,x,top-.1,z,GRY,0,16)}k.fine(()=>{for(const s of[-1,1]){k.st([-r,top-.3,s*r],[r,top-2.6,s*r],.05,STL,6);k.st([r,top-.3,s*r],[-r,top-2.6,s*r],.05,STL,6);k.st([s*r,top-.3,-r],[s*r,top-2.6,r],.05,STL,6)}brace(k,r,top,len)})}
 function brace(k,r,top,len){for(let y=top-5;y>top-len+1.5;y-=4)for(const s of[-1,1]){k.st([-r,y,s*r],[r,y,s*r],.07,STL,6);k.st([s*r,y,-r],[s*r,y,r],.07,STL,6);k.st([-r,y,s*r],[r,y-3,s*r],.05,STL,6);k.st([s*r,y,r],[s*r,y-3,-r],.05,STL,6)}}
-function cell(k,c,sp){const dn=holeOf(c.hd),up=holeOf(c.hu),big=sp.t!='roomS';
-  plate(k,5,5,.24,0,-.3,0,dn,HUL,1);plate(k,5,5,.06,0,-.06,0,dn,sp.t=='roomL'?'#c9c2b2':OAK,sp.t=='roomL'?18:16);plate(k,5,5,.05,0,2.98,0,up,CEI,15);
+function cell(k,c,sp){const dn=holeOf(c.hd),up=holeOf(c.hu),big=sp.t!='roomS'&&sp.t!='bath',[fc,fk]=typeof VENUES!='undefined'&&VENUES.FLOOR[sp.t]||(sp.t=='roomL'?['#c9c2b2',18]:[OAK,16]);
+  plate(k,5,5,.24,0,-.3,0,dn,HUL,1);plate(k,5,5,.06,0,-.06,0,dn,fc,fk);plate(k,5,5,.05,0,2.98,0,up,CEI,15);
   const sky=!c.top&&big&&!c.hu;plate(k,5,5,.3,0,3.03,0,sky?[{x:0,z:0,w:2.2,d:2.2}]:up,HUL,1);
   if(c.hd&&c.hd.t=='stairs')k.to(1.36,.045,0,.01,0,STL,0,PI/2,0,TAU,50);
   if(!c.top){if(sky){k.gl(new T.BoxGeometry(2.24,.03,2.24),k.m(0,3.5,0));}

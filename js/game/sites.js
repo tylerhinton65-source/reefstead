@@ -53,6 +53,7 @@ function finish(s){
     base.m.push(s);
     refreshBase();
     if(s.t=='farmdome')SUPPORT.furnish(s);
+    if(PIECES[s.t].kit)TOWN.furnish(s);
     FIX.door(s)
   }else{
     B.splice(B.indexOf(s),1);
