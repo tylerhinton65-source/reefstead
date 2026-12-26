@@ -21,6 +21,7 @@ const podUse=[
   {at:POD.spots.hatch,n:'Open the hatch',f:()=>hatchOut()}
 ];
 function podAct(){
+  if(D.boat)return SHIP.act();
   if(podGo||!D.in||!podLook||hold||bp)return false;
   podLook.f();
   return true
@@ -62,6 +63,7 @@ function glide(b,out,pts,yaw,end){
   POD.want=1
 }
 function hatchIn(){
+  if(SHIP.b)return SHIP.climb();
   const b=podB();
   if(!b||podGo)return;
   leaveSub();
@@ -69,6 +71,7 @@ function hatchIn(){
   glide(b,false,[D.p.clone(),PORCH,HATCH,MAT],b.r+PI,()=>podIn(true))
 }
 function hatchOut(){
+  if(SHIP.b)return SHIP.dive();
   const b=podB();
   if(!b||podGo)return;
   glide(b,true,[D.p.clone(),MAT,HATCH,PORCH,[0,3.4,-6]],b.r,()=>podOut(true))
@@ -101,6 +104,7 @@ function podCam(sway){
 
 /* inside or out in one go: starting a game, waking up, or at the end of the glide */
 function podIn(walked){
+  if(SHIP.b)return SHIP.board();
   const b=podB();
   if(!b)return;
   podGo=null;
@@ -129,6 +133,7 @@ function podIn(walked){
   if(!G.told3){G.told3=1;say(coarse?'Walk with your left thumb. The hatch is behind you.':'WASD to walk, E to use things. The hatch is behind you.')}
 }
 function podOut(swum){
+  if(SHIP.b)return SHIP.leave();
   const b=podB();
   snack();
   podGo=null;
@@ -184,7 +189,7 @@ function podStep(dt){
   POD.lid+=clamp((G.story&&G.kit?1:0)-POD.lid,-dt*2,dt*2);
   // while you are home your multitool hangs between the workbench and the hatch
   const b=podB();
-  if(!b)return;
+  if(!b||SHIP.b)return;
   if(!b.tool){
     b.tool=NEEDS.model();
     b.tool.rotation.set(PI/2,2.79+PI,0,'YXZ');

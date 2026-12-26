@@ -15,7 +15,7 @@ const dump=()=>({
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
-  ...(G.story?{story:1,res:{...G.res},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello}:{})
+  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),res:{...G.res},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello}:{})
 });
 function save(){if(!menuUp)SAVES.write()}
 function load(s){
@@ -50,6 +50,7 @@ function load(s){
   best=s.best||0;
   city.all=!!s.all;
   city.time=s.time??.3;
+  SHIP.set(G.story&&s.boat);
   const B=s.b.map(a=>TYPES[a[0]]?addB(...a,false):null);
   MONO.adopt(B);
   QUAY.adopt(B);
@@ -73,9 +74,9 @@ function load(s){
   resHud();
   tick();
   if(G.story){cancel();select(null);if(s.p&&!s.in){D.p.fromArray(s.p);D.yaw=s.p[3];D.in=false;diveIn()}else podIn()}else if(D.on||D.in){D.in=false;diveOut()}
-  if(ABOARD.lend())say('Dev mode: your subs are parked by the pod');
+  if(ABOARD.lend())say(`Dev mode: your subs are parked ${SHIP.b?'on the reef under the boat':'by the pod'}`);
 }
-const START_STORY={v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
+const START_STORY={v:1,story:1,boat:1,time:.3,best:0,b:[],l:[]};
 const go=st=>SAVES.play(st);
 // behind the start screen: the pod on its reef, which is quick to load
 const BACKDROP={v:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
@@ -128,7 +129,7 @@ WILDS.install({
   taken:(x,z,r)=>LOOT.near(x,z,r)||ATLANTIS.street(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<4+r),
   bareAt:(x,z)=>city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>onFeet(b,x,z,1.6)),
   all:()=>G.dev,
-  marks:()=>[...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
+  marks:()=>[...(SHIP.b?[{x:SHIP.b.x,z:SHIP.b.z,s:3.4,c:'#ff8a5c',n:'Boat'}]:[]),...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
     ...(G.story?DEPOSITS.L:[]).map(d=>({x:d.x,z:d.z,s:4.6,c:d.c,n:d.n})),
     ...PLACES.sites.filter(b=>b.seen||G.dev||charted()&&!TYPES[b.t].secret).map(b=>({
       x:b.x,z:b.z,s:5,
@@ -261,6 +262,7 @@ function step(dt){
   CREW.step(dt);
   NEAR.step();
   podStep(dt);
+  SHIP.step(dt,t);
   if(D.on||ride)U.uC.value.copy(cam.position);else U.uC.value.set(V.x,900,V.z);
   if(hold)for(const[m,f]of hold.g.userData.an)f(m,t);
   if(netDirty)wireUp();
@@ -375,7 +377,7 @@ function step(dt){
     SOUND.update(dt,{
       on:D.on&&!ride,
       out:SURFACE.out,
-      dry:D.dry||D.in||!!dryS(),
+      dry:D.dry||D.in&&!D.deck||!!dryS(),
       depth:62-cam.position.y,
       speed:D.v.length(),
       motor:!!D.sub||scooterOut(),
@@ -392,7 +394,7 @@ function step(dt){
   LOOT.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry&&!D.sub&&!menuUp,p:D.p,fw});
   ABOARD.step(dt);
   fleetStep(dt,t);
-  SURFACE.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry,time:city.time,day});
+  SURFACE.update(dt,t,{on:D.on&&!ride&&(!D.in||D.boat)&&!D.dry,above:D.boat,time:city.time,day});
   hudDraw(dt,t);
   MINI.tick(dt);
   INV.step();
@@ -453,6 +455,7 @@ function step(dt){
     dirtyShadow=true
   }
   if(dirtyShadow){sun.target.position.set(sx,0,sz);sun.position.set(sx+42,110,sz+26);sun.target.updateMatrixWorld();gl.shadowMap.needsUpdate=true;dirtyShadow=false}
+  SHIP.shade();
   keysSeen()
 }
 function size(){
@@ -516,6 +519,7 @@ async function start(d){
 const hot=window.claude&&window.claude.hot;hot&&hot.snapshot&&hot.snapshot(()=>menuUp?{}:dump());
 // Small handle for testing and tinkering from the console.
 window.FATHOM={
+  SHIP,
   ready:false,
   POWER,
   MINES,

@@ -314,7 +314,7 @@ function fleetStep(dt,t){
       still:!me&&dc>14 // too far off to read its screens, so they are not redrawn
     });
     if(me&&subF%60==1)
-      e.st.marks=[...city.b.filter(b=>b.t=='pod'||b.t=='dock'||b.t=='spire').map(b=>({x:b.x,z:b.z,name:TYPES[b.t].name})),...PLACES.sites.filter(b=>b.seen).map(b=>({x:b.x,z:b.z,name:TYPES[b.t].name}))];
+      e.st.marks=[...(SHIP.b?[{x:SHIP.b.x,z:SHIP.b.z,name:'Boat'}]:[]),...city.b.filter(b=>b.t=='pod'||b.t=='dock'||b.t=='spire').map(b=>({x:b.x,z:b.z,name:TYPES[b.t].name})),...PLACES.sites.filter(b=>b.seen).map(b=>({x:b.x,z:b.z,name:TYPES[b.t].name}))];
     e.sub.update(t,dt,e.st,me&&D.sm!='out');
     e.sub.sheen.value=mix(.3,1,day)
   }

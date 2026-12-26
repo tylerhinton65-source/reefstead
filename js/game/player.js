@@ -48,7 +48,7 @@ function solidMap(id){
   }
   return VX[id]={a,W,Hh}
 }
-function solidAt(x,y,z){return solidIn(PLACES.sites,x,y,z)||solidIn(city.b,x,y,z)||ATLANTIS.solid(x,y,z)}
+function solidAt(x,y,z){return SHIP.solid(x,y,z)&&SHIP.b||solidIn(PLACES.sites,x,y,z)||solidIn(city.b,x,y,z)||ATLANTIS.solid(x,y,z)}
 function solidIn(L,x,y,z){
   for(const b of L){
     if(b.m||TYPES[b.t].own)continue; // a base piece: baseSolid knows it. Atlantis: ATLANTIS.solid
@@ -228,6 +228,8 @@ function aimSpot(){
 }
 function dive(dt){
   if(podGo)return podGlide(dt);
+  if(SHIP.go)return SHIP.glide(dt);
+  if(D.boat)return SHIP.walk(dt);
   if(D.in){inPod(dt);if(bp){aimPart()}return}
   if(D.dry)return walk(dt);
   const k=(...c)=>c.some(q=>keys[q])?1:0,f=clamp(k('KeyW','ArrowUp')-k('KeyS','ArrowDown')+D.jy+(D.cruise?1:0),-1,1),r=clamp(k('KeyD','ArrowRight')-k('KeyA','ArrowLeft')+D.jx,-1,1),u=k('Space')-k('KeyC','ControlLeft'),fast=k('ShiftLeft','ShiftRight')||D.cruise&&D.jy>.5;
@@ -278,9 +280,9 @@ function dive(dt){
   if(G.story)gather(dt);
   homeMark();
   {
-    const a=$('act'),pb=G.story&&!G.tgt&&!hold&&!sel&&podB(),nr=pb&&atHatch(pb);
+    const a=$('act'),pb=G.story&&!G.tgt&&!hold&&!sel&&podB(),nr=pb&&(SHIP.b?SHIP.near():atHatch(pb)),inT=SHIP.b?'Climb aboard':'Open the hatch';
     D.nearPod=nr;
-    const vb2=!G.tgt&&!bp&&verb(D.look),l=G.tgt?'Grab':bp?'':!vb2&&nr?'Open the hatch':vb2?vb2.replace('Go inside','Go in'):'';
+    const vb2=!G.tgt&&!bp&&verb(D.look),l=G.tgt?'Grab':bp?'':!vb2&&nr?inT:vb2?vb2.replace('Go inside','Go in'):'';
     if(a.textContent!=l&&l)a.textContent=l;
     if(a.hidden!=!l)a.hidden=!l
   }
@@ -292,7 +294,7 @@ function dive(dt){
     let b=null;
     if(!hold&&!sel&&!bp)for(let i=1;i<30&&!b;i+=.45)b=solidAt(p.x+fw.x*i,p.y+fw.y*i,p.z+fw.z*i);
     if(!verb(D.look)||hold||G.tgt)
-      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, wheel or R to turn, right click or B to go back')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):D.nearPod?(coarse?'':'E: Open the hatch'):b?(b.t=='pod'?'Life pod. The hatch is round the back':TYPES[b.t].name):'';
+      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, wheel or R to turn, right click or B to go back')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):D.nearPod?(coarse?'':SHIP.b?'E: Climb aboard':'E: Open the hatch'):!b&&SHIP.seen()||b&&b.t=='boat'?'Your boat. The ladder is at the back':b?(b.t=='pod'?'Life pod. The hatch is round the back':TYPES[b.t].name):'';
     if(D.subL&&!coarse)$('aimT').textContent='E: '+D.subL;
   }
 }
