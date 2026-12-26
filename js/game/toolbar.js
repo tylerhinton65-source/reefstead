@@ -104,6 +104,12 @@ function click(){
   list(true);
   return true
 }
+// right click with a piece on show: back to the build list. Moving something you already built just stops
+function back(){
+  if(!bp&&!hold)return false;
+  if(bp&&bp.from||hold&&hold.from){cancel();lock()}else list(true);
+  return true
+}
 // a flash from the builder to what it just made
 function made(x,y,z){
   if(!on())return;
@@ -193,5 +199,5 @@ function goal(w){
   if(!base.m.some(m=>m.old)&&!city.b.some(b=>POWER.isGen(b.t)))return short('turbine')?w('turbine'):[up(how('Power, then the turbine')),100];
   return null
 }
-return{key,click,use,list,made,step,goal,crate,out,pick,get held(){return held},reset(){held='multi';used=false}}
+return{key,click,back,use,list,made,step,goal,crate,out,pick,get held(){return held},reset(){held='multi';used=false}}
 })();

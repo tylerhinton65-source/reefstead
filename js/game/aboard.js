@@ -20,14 +20,39 @@ const fit=e=>FIT[e.k];
 const fresh=e=>({batt:1,hull:1,spare:fit(e).spare});
 let calm=0,told={},shown='';
 
-/* ---- saving: three more numbers after each sub's place. Older saves have none and start full ---- */
-const dump=e=>[e.kit.batt,e.kit.hull,e.kit.spare];
+/* ---- saving: after each sub's place, its battery, hull and spare air, three empty places (old saves had ore there; load in main.js moves it to
+   the pool) and whether it is on loan. Older saves have none and start full ---- */
+const dump=e=>[e.kit.batt,e.kit.hull,e.kit.spare,0,0,0,e.loan?1:0];
 function load(e,a=[]){
   const q=e.kit=fresh(e),n=(v,d,m)=>Number.isFinite(v)?clamp(v,0,m):d;
   q.batt=n(a[0],1,1);
   q.hull=n(a[1],1,1);
-  q.spare=n(a[2],q.spare,q.spare)
+  q.spare=n(a[2],q.spare,q.spare);
+  e.loan=!!a[6]
 }
+
+/* ---- dev mode lends you a Minnow, parked by the pod. Turning dev mode off takes it back; subs you built stay ---- */
+function lend(){
+  if(!G.story)return false;
+  if(G.dev){
+    const b=podB();
+    if(!b||fleet.some(e=>e.i==1))return false;
+    const e=launch(1,b);
+    if(e)e.loan=true;
+    return !!e
+  }
+  for(const e of fleet.filter(e=>e.loan)){
+    if(D.sub==e)swimOut(e);
+    // the lights ride with the last sub you drove, and must not be hidden with it
+    if(headL&&headL.parent==e.sub.g)scene.add(...cabL,headL,headL.target);
+    e.sub.g.visible=false;
+    fleet.splice(fleet.indexOf(e),1)
+  }
+  return false
+}
+// how a sub handles right now: in dev mode they all race
+const fast={};
+const handling=e=>G.story&&G.dev?fast[e.k]??={...e.d.handling,top:PACE.dev[0],fast:PACE.dev[1]}:e.d.handling;
 
 /* ---- near home ---- */
 // 0: out at sea, 1: close enough to mend faster, 2: there is power to charge from as well
@@ -105,7 +130,7 @@ function state(e){
     batt:r?q.batt:1,
     hull:r?q.hull:1,
     air:r?clamp(G.air/airMax(),0,1):1,
-    top:e.d.handling.fast,
+    top:handling(e).fast,
     hold:null
   }
 }
@@ -158,6 +183,6 @@ function panel(){
   }))
 }
 return{
-  FIT,load,dump,step,drive,bump,breathe,airing,state,sleep
+  FIT,lend,handling,load,dump,step,drive,bump,breathe,airing,state,sleep
 }
 })();

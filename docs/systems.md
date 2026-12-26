@@ -14,6 +14,7 @@ Built in that order at a sub dock. Too deep and the sub floats back up. The Quie
 - **Life aboard** (`aboard.js`, survival only, numbers at the top in `FIT`): within about 45 of the pod, a base or a building a sub mends and charges. The Minnow drives 15 minutes on a battery and the Manatee 40; fast driving uses 1.7 times as much. The Tadpole has pedals and never runs out.
 - Batteries charge in 40 s near anything with power, or in 6 minutes just drifting. Empty means about half speed, never stranded. Hard bumps and pushing at the depth limit wear the hull; under 30% there is no fast speed, and it mends by itself.
 - Each sub's numbers are `e.kit`, saved after its place in `subs`. Saves without them load full. The Manatee's bunk sleeps until morning.
+- **Dev mode** lends a Minnow parked by the pod (`ABOARD.lend`, `e.loan`) and lets every sub race at `PACE.dev`. Turning dev mode off takes back only the loaned one, and anything in its hold goes to your stores.
 - Ideas: craft at the workbench, wear the suits on the rack, cook in the galley.
 
 ## Power (`js/power.js` models, `js/game/power.js` rules)
@@ -60,12 +61,15 @@ Survival only. Tyler: "it can kill you but i want it to be very forgiving". Ever
 
 ## The toolbar and the builder (`js/game/toolbar.js`)
 1 is the multitool, 2 (or B) is the builder; on a phone, tap them. New tools go in `SLOTS`.
-- Taking the builder out opens the build list. Pick a piece, aim, click to place. With nothing picked, a click or right click opens the list again; Escape or clicking the sea closes it. The list only shows while it is open (`D.menu`).
+- Taking the builder out opens the build list. Pick a piece, aim, click to place, or right click to go back to the list. With nothing picked, a click or right click opens the list again; Escape or clicking the sea closes it. The list only shows while it is open (`D.menu`).
 - Cutting ore or sea grapes brings the multitool back by itself. `TOOLBAR.out()` says if the builder is in hand. It takes the hand scooter's place on screen, and shows indoors too.
 - The supply crate in the pod holds `KIT`: a small room, a turbine and an oxygen generator. The player gathers the rest. It opens once (`G.kit`, saved as `kit`); older saves get it too.
 - It shows in the view from above too, and the sandbox has the builder alone. Its slot glows until you use it or have a room.
 - **One pool:** `G.res` is the only place iron, sand and copper are kept. Everything gathered or dug goes straight in from anywhere, and building spends from it (`pay`). Nobody carries ore (Tyler, Dec 26 2026). `load` in `main.js` moves what old saves had in a bag or a sub's hold into it.
 - First goals: open the crate, build a small room, power it. Then the ones in `needs.js` and `power.js`.
+
+## Walls
+New rooms start with solid walls, so things fit against them; windows go in one wall at a time from the Rooms tab, or by clicking a wall. Domes start with tall windows and corridors with glass (`first` in `base.js`). A wall with nothing saved is a window (`plain`), which keeps rooms from older saves as they were.
 
 ## The hidden city
 `SOLO=true` in `js/game/survival.js` hides the sandbox town and every city building except `KEEP` (station, dock, turbine, solar raft). Set it to `false` to bring the whole city back. City buildings in old saves stay where they are. Rooms now make the air tank bigger, as city buildings did.

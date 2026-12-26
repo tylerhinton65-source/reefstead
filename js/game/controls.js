@@ -296,7 +296,7 @@ function diveUp(e){
   if(p.grab){G.grab=false;return}
   if(p.joy){D.jx=D.jy=0;$('joy').hidden=true}
   if(e.type!='pointerup'||p.moved||performance.now()-p.t>450)return;
-  if(p.b==2)return hold||bp?cancel():TOOLBAR.click()||select(null);
+  if(p.b==2)return TOOLBAR.back()||TOOLBAR.click()||select(null);
   if(e.pointerType=='mouse'){if(p.was||hold||bp)tap(innerWidth/2,innerHeight/2,true)}else tap(p.x,p.y)
 }
 addEventListener('keydown',e=>{

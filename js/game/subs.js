@@ -182,7 +182,7 @@ function pilot(dt){
   const y0=s.yaw,p0=s.pitch;
   q1.copy(s.p);
   const bad0=subHit(e,s.p.x,s.p.y,s.p.z,s.yaw),aimed=!wk&&go>0&&Math.abs(lr)<.25;
-  PLAYERSUB.drive(s,wk?{go:0,turn:0,rise:0}:ABOARD.drive(e,{go,turn:aimed?0:-lr,rise:up,fast,aim:aimed?[D.yaw+PI,D.pit]:null}),dt,d.handling);
+  PLAYERSUB.drive(s,wk?{go:0,turn:0,rise:0}:ABOARD.drive(e,{go,turn:aimed?0:-lr,rise:up,fast,aim:aimed?[D.yaw+PI,D.pit]:null}),dt,ABOARD.handling(e));
   if(bad0){s.p.y+=dt*2.4}else if(subHit(e,s.p.x,s.p.y,s.p.z,s.yaw)){const hit=s.v.length();s.p.copy(q1);s.yaw=y0;s.wy*=-.3;s.v.multiplyScalar(-.22);s.thr*=.4;ABOARD.bump(e,hit);if(hit>1.6)SOUND.tone(70,.12,.005,.3,{to:42,wet:.5})}
   let lift=0;
   for(const[a,w]of[[0,0],[b.l*.92,0],[-b.l*.92,0],[0,b.w],[0,-b.w],[b.l*1.55,0]]){
