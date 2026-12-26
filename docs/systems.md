@@ -31,11 +31,18 @@ Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, oxyge
 - `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
 
 ## Mines (`js/mine.js` model, `js/game/mines.js` rules)
-Survival only. A mine snaps onto a lump of iron, sand or copper and digs it forever: one piece in 45 seconds, three times faster with power (it uses 2), twice as fast with a worker. The bin holds 24, then the drill waits. Numbers are in `TUNE`.
-- E, a click or the button empties the bin straight into the stores. Removing a mine does too, so nothing is lost.
-- `b.p` is what it digs, `b.stock` the bin (saved as `mn`). A worker keeps `b.busy` above 0 and stands at `MINEKIT.STAND`.
+Survival only. A mine snaps onto a lump of iron, sand or copper and digs it forever: one piece in 45 seconds, three times faster with power (it uses 2), twice as fast with a worker. What it digs goes straight into `G.res`. Numbers are in `TUNE`.
+- `b.p` is what it digs, `b.part` how far along the next piece is. A worker keeps `b.busy` above 0 and stands at `MINEKIT.STAND`. Old saves had a bin (`mn`); it is added to the stores on load.
 - `NEAR` (top of `mines.js`) is for anything in the sea you use with E: push a function that returns `{v,n,f}` onto `NEAR.L`.
 
+
+## Colonists (`js/people.js` model, `js/game/colony.js` what they do)
+Survival only. Wren, Juno and Otto swim down 12 seconds after the first room with a hatch has power, by day. They need nothing and can't be hurt. Numbers are in `TUNE`.
+- By day each takes the best task from `COLONY.JOBS`: `farm` (pick what is ripe, plant again), `mine` (one person per mine, twice as fast), `dig` (lumps of ore by hand, only while you have 30 or less of that kind, never beside the pod or next to you). What they get goes straight into `G.res`.
+- A new building offers work with `COLONY.JOBS.push({id,n,find(c)})`. The top of `colony.js` says what `find` returns.
+- `COLONY.want` holds how many people each job must have (`roles()` applies it). Everyone else helps wherever they are needed most.
+- At night they sleep in a free bed, or sit on the floor. Indoors they find a way a few steps a frame (`seek`), outside they swim over rooms and round buildings.
+- The bodies are made one part a frame before anyone shows (`made`), they add no lights, and they only show within 75 m (45 on a phone). Saved as `co`.
 ## Swimming and the hand scooter (`js/game/hands.js`)
 A new survival game starts with bare hands: one holds the multitool, the other swims, at 4 with no fast speed. The hand scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and adds a fast speed of 6; every sub is quicker. `hasScooter()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves). The first tank holds 120 seconds (`AIR` in `survival.js`).
 
