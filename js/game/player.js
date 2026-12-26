@@ -190,7 +190,7 @@ function diveOut(){
   size();
   diveUI()
 }
-const look=(dx,dy,k)=>{D.yaw-=dx*k;D.pit=clamp(D.pit-dy*k,-1.45,1.45);D.lx=clamp(D.lx+dx*k,-.3,.3);D.ly=clamp(D.ly+dy*k,-.3,.3)};
+const look=(dx,dy,k)=>{D.still=0;D.yaw-=dx*k;D.pit=clamp(D.pit-dy*k,-1.45,1.45);D.lx=clamp(D.lx+dx*k,-.3,.3);D.ly=clamp(D.ly+dy*k,-.3,.3)};
 const fw=new T.Vector3,wish=new T.Vector3;
 function aimSpot(){
   const h=hold,r=TYPES[h.t].r,d=fw,L=Math.hypot(d.x,d.z)||.01;

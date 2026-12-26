@@ -182,7 +182,17 @@ function pilot(dt){
   const y0=s.yaw,p0=s.pitch;
   q1.copy(s.p);
   const bad0=subHit(e,s.p.x,s.p.y,s.p.z,s.yaw),aimed=!wk&&go>0&&Math.abs(lr)<.25;
-  PLAYERSUB.drive(s,wk?{go:0,turn:0,rise:0}:ABOARD.drive(e,{go,turn:aimed?0:-lr,rise:up,fast,aim:aimed?[D.yaw+PI,D.pit]:null}),dt,ABOARD.handling(e));
+  const hd=ABOARD.handling(e);
+  // After a turn the view swings on together with the sub (e.co copies its leftover turn), so the sub never has to come back
+  if(!aimed)e.co=null;
+  else{
+    const c=e.co??={turn:s.turn,wy:s.wy};
+    c.turn-=c.turn*Math.min(1,dt*2.2);
+    c.wy+=(c.turn*hd.turn-c.wy)*Math.min(1,dt*hd.quick);
+    D.yaw+=c.wy*dt
+  }
+  const aim=aimed?[D.yaw+PI+PLAYERSUB.coast(e.co,hd),D.pit]:null;
+  PLAYERSUB.drive(s,wk?{go:0,turn:0,rise:0}:ABOARD.drive(e,{go,turn:aimed?0:-lr,rise:up,fast,aim}),dt,hd);
   if(bad0){s.p.y+=dt*2.4}else if(subHit(e,s.p.x,s.p.y,s.p.z,s.yaw)){const hit=s.v.length();s.p.copy(q1);s.yaw=y0;s.wy*=-.3;s.v.multiplyScalar(-.22);s.thr*=.4;ABOARD.bump(e,hit);if(hit>1.6)SOUND.tone(70,.12,.005,.3,{to:42,wet:.5})}
   let lift=0;
   for(const[a,w]of[[0,0],[b.l*.92,0],[-b.l*.92,0],[0,b.w],[0,-b.w],[b.l*1.55,0]]){
@@ -206,6 +216,13 @@ function pilot(dt){
   subPose(e,t);
   U.uSubM.value.copy(e.sub.g.matrixWorld).invert();
   if(!aimed){D.yaw+=s.yaw-y0;D.pit=clamp(D.pit+s.pitch-p0,-1.35,1.35)}
+  // the outside camera drifts back behind a moving sub once you stop looking around
+  D.still=(D.still||0)+dt;
+  if(D.sm=='out'&&!aimed&&D.still>1.2&&(Math.abs(s.speed)>.5||Math.abs(s.wy)>.05)){
+    const k=Math.min(1,dt*1.6);
+    D.yaw+=wrapA(s.yaw-PI-D.yaw)*k;
+    D.pit+=(s.pitch-D.pit)*k
+  }
   if(wk){
     const v=(fast?3.1:1.9)*dt,a=D.yaw+PI-s.yaw,f=go*v,r=lr*v,c=Math.cos(a),q=Math.sin(a),dx=q*f-c*r,dz=c*f+q*r;
     let m=0;
