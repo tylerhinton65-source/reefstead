@@ -10,7 +10,7 @@ const QUIET=50; // seconds between small talk
 const WHEN={
   airlast:[3,40],air:[3,60],blackout:[3,5],nopower:[3,150],
   thirsty:[2,240],hungry:[2,240],thin:[2,600],nofood:[2,600],power:[2,60],
-  first:[2,1e9],start:[2,1e9],colonists:[2,1e9],alive:[2,1e9],
+  first:[2,5],start:[2,60],colonists:[2,60],alive:[2,60],
   mine:[2,240],sub:[2,60],room:[1,300],machine:[1,240],whale:[1,900],ripe:[1,900],dusk:[1,900],dawn:[1,400],
   enter:[1,60],long:[1,60],night:[1,200],gasp:[1,60],dark:[1,120],pod:[1,240],leave:[1,420],idle:[1,200]
 };
@@ -25,7 +25,7 @@ el.className='metal small';
 el.setAttribute('role','status');
 el.hidden=true;
 el.innerHTML='<b>Base computer</b><span></span>';
-document.body.append(el);
+$('msg').before(el);
 
 /* ---- the voice ---- */
 const synth=window.speechSynthesis;
@@ -84,6 +84,7 @@ function say(n){
   if(r==1&&(now-lastTalk<QUIET||now<free))return false;
   if(now<free&&r<=rank){queue=[n,now+12];return false} // wait for the line before it, but not so long that it is old news
   told[n]=lastTalk=now;
+  if(n=='first')G.hello=1;
   rank=r;
   queue=null;
   const t=line(n);
@@ -146,7 +147,7 @@ function step(dt){
   // coming and going
   if(n.in&&!o.in&&!o.pod){
     const b=POWER.baseAt(D.p);
-    if(!G.hello){G.hello=1;say('first')}
+    if(!G.hello)say('first')
     else say(b&&b.g&&!b.g.on?'dark':low<20?'gasp':gone>240?'long':n.night&&R()<.6?'night':'enter')
   }
   if(n.pod&&!o.pod&&!o.out)say(low<20?'gasp':'pod');
