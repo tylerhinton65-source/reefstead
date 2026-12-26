@@ -134,6 +134,7 @@ function gather(dt){
   const busy=best&&(G.grab||keys.KeyE||G.pulse);
   beam.m.visible=beam.b.visible=!!busy;
   if(busy){
+    if(TOOLBAR.held!='multi')TOOLBAR.use('multi');
     NEEDS.tip(va);
     vb.set(best.x+Math.sin(U.uT.value*31)*.12,best.y+.4*best.s,best.z+Math.cos(U.uT.value*27)*.12);
     beam.m.position.copy(va);
@@ -237,7 +238,7 @@ function storyGoal(){
       const c=COST[t],have=k=>G.res[k]+G.bag[k]+ABOARD.cargo(k),L=RK.map((k,i)=>[k,c[i]]).filter(a=>a[1]),n=L.reduce((a,[k,q])=>a+Math.min(q,have(k)),0),q=L.reduce((a,x)=>a+x[1],0),nm=TYPES[t]?TYPES[t].name:PN(t);
       return[!short(t)?`You can build ${nm} now`:n>=q?`Head home, then build ${nm}`:`For ${nm}: `+L.map(([k,q])=>`${k} ${Math.min(q,have(k))}/${q}`).join(', '),n/q*100]
     };
-  if(SOLO)return NEEDS.goal(w)||POWER.goal(w);
+  if(SOLO)return TOOLBAR.goal(w)||NEEDS.goal(w)||POWER.goal(w);
   for(const t of['pods','turbine','kelp','terrace'])if(!has(t))return w(t);
   if(!has('spire'))return best>=20?w('spire'):[`Command Spire at 20 residents`,pop/20*100];
   return null

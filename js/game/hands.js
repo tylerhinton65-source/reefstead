@@ -26,7 +26,8 @@ grip.position.set(-.285,.078,.055);
 right.m.add(grip);
 let ph=0,go=0;
 function step(dt,t,sp,narrow){
-  const own=hasScooter(),busy=beam.m.visible,on=D.on&&!ride&&!D.in&&!D.dry&&!D.sub;
+  // the builder takes both hands off the scooter, and can be out indoors too
+  const build=TOOLBAR.out(),own=hasScooter()&&!build,busy=beam.m.visible,on=D.on&&!ride&&!D.in&&(!D.dry||build)&&!D.sub;
   scoot.visible=on&&own;
   root.visible=on&&!own;
   if(!root.visible)return;
@@ -38,7 +39,9 @@ function step(dt,t,sp,narrow){
   right.g.rotation.set(.015*Math.sin(t*1.1)+(busy?0:go*.05*(1+Math.sin(a))),busy?-.06:go*.05*Math.sin(a),0,'YXZ');
   root.scale.setScalar(narrow?.82:1.12);
   root.position.set(-D.lx*.35,(narrow?-.36:-.4)+D.ly*.25+Math.sin(t*1.3)*.008,narrow?-1.02:-.98);
-  root.rotation.set(.1-D.ly*.5,-D.lx*.7,-D.lx*.4)
+  root.rotation.set(.1-D.ly*.5,-D.lx*.7,-D.lx*.4);
+  // indoors: smaller and closer looks the same, and stays out of the walls
+  if(D.dry){root.scale.multiplyScalar(.4);root.position.multiplyScalar(.4)}
 }
 return{step,grip,root}
 })();
