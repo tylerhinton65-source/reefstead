@@ -52,6 +52,7 @@ function load(s){
   city.time=s.time??.3;
   const B=s.b.map(a=>TYPES[a[0]]?addB(...a,false):null);
   MONO.adopt(B);
+  QUAY.adopt(B);
   s.l.forEach(([i,j],n)=>{
     const q=s.mono&&s.mono.l&&s.mono.l[n]||[];
     if(B[i]&&B[j])addL(B[i],B[j],q[0],q[1])
@@ -62,6 +63,7 @@ function load(s){
   oldOutlines(s.todo);
   SUPPORT.load(s);
   MONO.load(s);
+  QUAY.load();
   NEEDS.load(s.nd);
   tidyDecor();
   ores.draw();
@@ -250,6 +252,7 @@ function step(dt){
   MINES.step(dt);
   COLONY.step(dt,t);
   MONO.step(dt);
+  QUAY.step(dt);
   CREW.step(dt);
   NEAR.step();
   podStep(dt);
@@ -517,6 +520,7 @@ window.FATHOM={
   CREW,
   NEAR,
   MONO,
+  QUAY,
   SUPPORT,
   city,
   V,
