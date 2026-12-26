@@ -599,7 +599,7 @@ function villa(k,x,z,ry,id){
   }
   solidBox(0,D/2-t/2,3,t,y+3.8,top);solidBox(0,-D/2+t/2,W,t,0,top);solidBox(0,0,W+2.4,D+2.4,-2,y-.02);
   solidBox(-2.9,1.5,2.6,1.3,0,y+.95);solidBox(3.9,-2.1,2.1,4,0,y+.7);solidBox(0,D/2+1.2,8.4,2.7,y+4.5,y+4.95);
-  for(let i=0;i<7;i++){const[a,b]=to((i-3)*1.7,i%2?D/2+.4:-D/2-.8);grow('vine',a,y+H+.4,b,.7+hash(i,id)*.9,i%3?'#7fa84a':'#93ad52')}
+  for(let i=0;i<7;i++){if(i==3)continue;const[a,b]=to((i-3)*1.7,i%2?D/2+.4:-D/2-.8);grow('vine',a,y+H+.4,b,.7+hash(i,id)*.9,i%3?'#7fa84a':'#93ad52')}
   paved.push([x,z,W*.75]);domes.push([x,z,W*.6,top+1])
 }
 
@@ -845,7 +845,8 @@ function*parts(low){
   /* gardens: corals and weed on everything flat, thickest by the water's warm lights */
   const pinks=['#ff7fa6','#ff8a5c','#ffc04d','#b98cff','#5fd0e6','#ff5f8a','#f2e07a'],greens=['#7fa84a','#5f8f4a','#a3b352'];
   const spots=(n,sd,f)=>{for(let i=0;i<n;i++)f(i,hash(i,sd),hash(i,sd+1),hash(i,sd+2))};
-  const sprig=(x,y,z,r,q)=>{const t=q*13%1;t<.2?grow('stag',x,y,z,.5+r*1,pinks[r*70%7|0]):t<.36?grow('fanc',x,y,z,.7+r*1.4,pinks[r*50%7|0]):t<.5?grow('anem',x,y,z,1.1+r*1.6,pinks[r*90%7|0]):t<.64?grow('frill',x,y,z,1+r*1.6,pinks[r*30%7|0]):t<.74?grow('tubes',x,y,z,1+r*1.2,'#e8503c'):t<.88?grow('fern',x,y,z,1+r*1.4,greens[r*60%3|0]):grow('kelp',x,y,z,.6+r*.7,'#8a9c3c')};
+  const walk=[...ROADS.flatMap(P=>along(P,2).map(q=>[q.x,q.z])),...PLAN.villas.flatMap(([x,z])=>[...Array(12)].map((_,i)=>[mix(x,0,i/11),z]))];
+  const sprig=(x,y,z,r,q)=>{if(y<0&&walk.some(w=>Math.abs(w[0]-x)<2.6&&Math.abs(w[1]-z)<2.6))return;const t=q*13%1;t<.2?grow('stag',x,y,z,.5+r*1,pinks[r*70%7|0]):t<.36?grow('fanc',x,y,z,.7+r*1.4,pinks[r*50%7|0]):t<.5?grow('anem',x,y,z,1.1+r*1.6,pinks[r*90%7|0]):t<.64?grow('frill',x,y,z,1+r*1.6,pinks[r*30%7|0]):t<.74?grow('tubes',x,y,z,1+r*1.2,'#e8503c'):t<.88?grow('fern',x,y,z,1+r*1.4,greens[r*60%3|0]):grow('kelp',x,y,z,.6+r*.7,'#8a9c3c')};
   // in clumps along the foot of the walls and the edges of the terraces
   spots(small?120:330,81,(i,a,b,c)=>{const g=Math.floor(a*46)/46*TAU+(b-.5)*.1,d=[R1+1.4+c*4,R1-1.6-c*3.5,R2+1.6+c*3.5,R2-1.6-c*3][i%4],y=[-.25,Y1,Y1,Y2][i%4];if(Math.abs(S(g)*d)<13.5&&C(g)>0||i%4==2&&Math.abs(C(g)*d)<9)return;sprig(S(g)*d,y,C(g)*d,b,c)});
   spots(small?60:170,85,(i,a,b,c)=>{const s=i%2?1:-1,z=R1+18+Math.floor(a*16)/16*84+b*4;sprig(s*(9+c*6),-.25,z,b,c)});
