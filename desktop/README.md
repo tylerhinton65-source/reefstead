@@ -3,6 +3,7 @@
 The app is a small shell (Electron 45.8.2). The game itself is **not** inside it: each time the app opens, it checks the `main` branch of this repo and downloads the newest game files. So pushing to `main` is all it takes to update the PC. If there is no internet, it plays the last version it has.
 
 - F5 checks for a newer version, F11 is full screen, F3 shows the frame rate, F12 opens developer tools.
+- Open it from a shortcut. `Reefstead.exe` copied out of its folder does nothing at all when opened, because the files beside it are missing.
 - Saves and `log.txt` (errors, update results) are in `%APPDATA%\Reefstead`.
 - If `main` is broken, fix or revert it and press F5.
 
