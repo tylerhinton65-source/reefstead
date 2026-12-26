@@ -176,8 +176,9 @@ const label=()=>aimAt?'Cut sea grapes':'';
 function cut(){
   const o=aimAt;
   if(!o)return false;
-  if(!has('blade')){say('Your multitool needs a blade to cut this. Make one in the build list, under Tools.');return true}
+  if(!has('blade')){say('Your multitool needs a blade to cut this. Make one with your builder, under Tools.');return true}
   if(S.forage>=TUNE.forage){say('Your hands are full of sea grapes. Eat some, or take them home.');return true}
+  TOOLBAR.use('multi');
   S.forage++;
   o.back=TUNE.regrow;
   aimAt=null;
@@ -286,7 +287,7 @@ function tool(t){
   P.cutter.visible=LOOT.made.has('cutter');
   P.lamp.visible=LOOT.made.has('lamp');
   g.position.x=busy?Math.sin(t*70)*.0025:0;
-  g.visible=G.story
+  g.visible=G.story&&!TOOLBAR.out()
 }
 // a separate copy to hang on a wall: the body, 0.5 long, pointing along +z
 const model=()=>{const g=new T.Group,m=new T.Mesh(rig.P.body.geometry,mHull);m.castShadow=true;g.add(m);return g};
@@ -383,7 +384,7 @@ addEventListener('keydown',e=>{
 function goal(w){
   const g=t=>{
     const C=COST[t],n=RK.reduce((a,k,i)=>a+Math.min(C[i],G.res[k]+G.bag[k]+ABOARD.cargo(k)),0),q=C.reduce((a,b)=>a+b,0),nm=TOOLS[t].n.toLowerCase();
-    if(!short(t))return[`Make a ${nm}: Build, then Tools`,100];
+    if(!short(t))return[`Make a ${nm}: Builder, then Tools`,100];
     if(n>=q)return[`Head home, then make a ${nm}`,100];
     return[`For a ${nm}: `+RK.map((k,i)=>C[i]?`${k} ${Math.min(C[i],G.res[k]+G.bag[k]+ABOARD.cargo(k))}/${C[i]}`:'').filter(Boolean).join(', '),n/q*100]
   };

@@ -99,8 +99,11 @@ const torch=new T.SpotLight(0xfff0cf,0,60,.52,.7,1);
 torch.position.set(0,-.35,-1.800);
 torch.target.position.set(0,-.3,-10);
 cam.add(torch,torch.target);
-const quiet=()=>document.body.classList.toggle('quiet',D.on&&!ride&&(coarse?!D.menu:document.pointerLockElement==cv));
-document.addEventListener('pointerlockchange',()=>quiet());
+const quiet=()=>document.body.classList.toggle('quiet',D.on&&!ride&&(coarse||G.story?!D.menu:document.pointerLockElement==cv));
+document.addEventListener('pointerlockchange',()=>{
+  // taking the mouse back shuts the build list
+  if(G.story&&D.menu&&document.pointerLockElement==cv){D.menu=false;diveUI()}else quiet()
+});
 function diveUI(){
   const o=D.on&&!ride;
   document.body.classList.toggle('diving',D.on);

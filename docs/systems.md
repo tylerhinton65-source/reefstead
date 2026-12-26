@@ -43,6 +43,13 @@ Survival only. Tyler: "it can kill you but i want it to be very forgiving". Ever
 - `NEEDS.has('blade')` says if you have a part; dev mode counts as having all. `NEEDS.podDrink()`, `podEat()` and `bench()` are for the fittings inside the pod.
 - Saved as `nd`; saves without it start with both bars full.
 
+## The toolbar and the builder (`js/game/toolbar.js`)
+Survival only. 1 is the multitool, 2 (or B) is the builder; on a phone, tap them. New tools go in `SLOTS`.
+- Taking the builder out opens the build list. Pick a piece, aim, click to place. With nothing picked, a click or right click opens the list again; Escape or clicking the sea closes it. The list only shows while it is open (`D.menu`).
+- Cutting ore or sea grapes brings the multitool back by itself. `TOOLBAR.out()` says if the builder is in hand. It takes the hand scooter's place on screen, and shows indoors too.
+- The supply crate in the pod holds `KIT`: a small room, a turbine and an oxygen generator. The player gathers the rest. It opens once (`G.kit`, saved as `kit`); older saves get it too.
+- First goals: open the crate, build a small room, power it. Then the ones in `needs.js` and `power.js`.
+
 ## The hidden city
 `SOLO=true` in `js/game/survival.js` hides the sandbox town and every city building except `KEEP` (station, dock, turbine, solar raft). Set it to `false` to bring the whole city back. City buildings in old saves stay where they are. Rooms now make the air tank bigger, as city buildings did.
 

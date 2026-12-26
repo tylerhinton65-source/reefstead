@@ -754,7 +754,24 @@ const HINGE=[.54,3.02],wheel=(k,y,z)=>{
   k.cy(.035,.05,.1,0,y,z+.05,DRK,0,10,PI/2);
   for(let i=0;i<3;i++)k.st([0,y,z+.1],[S(i*2.094)*.18,y+C(i*2.094)*.18,z+.1],.013,BRASS,6)
 };
+// the supply crate on the bench by the hatch: box, lid and what is inside. P.lid is 0 shut to 1 open
+const CR=[-2.42,-.2,2.19,2.32],crateAt=(y,z)=>[CR[1]*C(CR[0])+z*S(CR[0]),y,-CR[1]*S(CR[0])+z*C(CR[0])],still=o=>{o.rotation.y=CR[0]+PI};
+P.lid=0;
 const dyn=[
+  moving(crateAt(CR[2],CR[3]),k=>{
+    rb(k,.52,.03,.34,.012,0,.02,0,'#d9622f');
+    for(const s of[-1,1]){rb(k,.52,.26,.025,.01,0,.14,s*.16,'#d9622f');rb(k,.025,.26,.34,.01,s*.25,.14,0,'#d9622f')}
+    for(const s of[-1,1])rb(k,.05,.28,.35,.012,s*.15,.14,0,'#e9efe9');
+    rb(k,.09,.07,.02,.01,0,.2,.175,DRK);
+    k.bx(.05,.012,.006,0,.21,.187,'#8ff5e4',1)
+  },still),
+  moving(crateAt(CR[2]+.28,CR[3]+.17),k=>{
+    rb(k,.54,.05,.36,.02,0,.025,.17,'#c4532a');
+    for(const s of[-1,1])rb(k,.05,.056,.365,.012,s*.15,.025,.17,'#e9efe9')
+  },o=>{still(o);o.rotation.order='YXZ';o.rotation.x=-1.75*P.lid*P.lid*(3-2*P.lid)}),
+  moving(crateAt(CR[2],CR[3]),k=>{
+    for(let i=0;i<14;i++)k.sp(.05,-.19+(i%7)*.063,.13+.05*(i%3),i<7?-.07:.07,['#c2552f','#e3c67c','#2a9f83'][i%3],0,1.1,.9,1,6)
+  },o=>{still(o);o.visible=P.lid<.8}),
   // sonar sweep
   moving(SONAR,k=>{
     const g=new T.CircleGeometry(.132,8,0,.7);
@@ -825,7 +842,8 @@ Object.assign(P,{FLOOR,free,spots:{
   sink:spot(-SA,.62,2.6,2.2),
   food:spot(-SA,-.72,2.6,2.1),
   bench:spot(2.42,0,2.95,2.2),
-  hatch:[0,2.95,-2.8]
+  hatch:[0,2.95,-2.8],
+  crate:spot(-2.42,-.2,2.4,2.25)
 }});
 return P
 })();

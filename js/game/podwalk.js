@@ -17,6 +17,7 @@ const podUse=[
   {at:POD.spots.bench,n:'Use the workbench',f:()=>NEEDS.bench()},
   {at:POD.spots.sink,n:'Drink',f:()=>NEEDS.podDrink()},
   {at:POD.spots.food,n:'Eat',f:()=>NEEDS.podEat()},
+  {at:POD.spots.crate,n:'Open the supply crate',on:()=>!G.kit,f:()=>TOOLBAR.crate()},
   {at:POD.spots.hatch,n:'Open the hatch',f:()=>hatchOut()}
 ];
 function podAct(){
@@ -28,6 +29,7 @@ function podAct(){
 function podAim(b){
   let best=null,most=.86;
   for(const q of podUse){
+    if(q.on&&!q.on())continue;
     podOf(b,...q.at,va).sub(D.p);
     const d=va.length(),k=va.dot(fw)/d;
     if(d<2.6&&k>most){most=k;best=q}
@@ -179,6 +181,7 @@ function podStep(dt){
   const w=POD.want,o=POD.open;
   POD.open=w>o?Math.min(w,o+dt*2.2):Math.max(w,o-dt*1.7);
   if(o>0&&!POD.open)SOUND.place()
+  POD.lid+=clamp((G.story&&G.kit?1:0)-POD.lid,-dt*2,dt*2);
   // while you are home your multitool hangs between the workbench and the hatch
   const b=podB();
   if(!b)return;
