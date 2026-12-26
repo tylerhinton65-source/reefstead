@@ -6,7 +6,7 @@
    Only survival uses power. Rooms from saves made before power existed bring their own supply (q.old). */
 const POWER=(()=>{
 const RANGE=REACH,STORE=1200; // STORE: power times seconds in one battery, about one night for a small base
-const USE={hall:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,farmdome:2,oxygen:2,kitchen:1,desk:1,tank:1,station:6,dock:4,mine:2};
+const USE={hall:1,turn:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,farmdome:2,oxygen:2,kitchen:1,desk:1,tank:1,station:6,dock:4,mine:2};
 const ABOUT={
   station:'Link two stations and trains run between them. Tracks carry power too.',
   dock:'Build submarines here and park them.',

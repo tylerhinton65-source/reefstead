@@ -7,7 +7,7 @@
    Nothing here can hurt you: a base without them is still dry and safe. Bases from saves made before this (G.easy) keep their air for free. */
 const SUPPORT=(()=>{
 const CROP=['lettuce','tomato','carrot','berry'],HEAD=.4; // what a new dome grows, and how far along it starts
-const OXYGEN=12,BREATHE={hall:1,roomS:1,roomM:2,roomL:4}; // a farm dome looks after its own air
+const OXYGEN=12,BREATHE={hall:1,turn:1,roomS:1,roomM:2,roomL:4}; // a farm dome looks after its own air
 const NEAR=7;                                              // a generator outside also fills your tank this close
 let wait=0;
 
