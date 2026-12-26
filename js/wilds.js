@@ -51,7 +51,7 @@ const top=w=>{let b=0;for(let i=1;i<6;i++)if(w[i]>w[b])b=i;return b};
 const regionAt=(x,z)=>Math.hypot(x,z)<HOME+30?null:R[top(weigh(x,z))];
 const w2=new Float64Array(6),raw=(x,z)=>{weigh(x,z,w2);let h=0;for(let i=0;i<6;i++)if(w2[i]>.015)h+=w2[i]*R[i].h(x,z);return h+swell(x,z)};
 /* ---------- level ground under the landmarks that lie far out ---------- */
-const pads=Object.values(PLACES.list).filter(d=>Math.hypot(...d.at)>CORE).map(d=>d.own?{own:1,x:d.at[0],z:d.at[1],r:210,R:280}:({x:d.at[0],z:d.at[1],r:d.r+3,R:d.r*1.8+16,y:raw(...d.at)}));
+const pads=Object.values(PLACES.list).filter(d=>Math.hypot(...d.at)>CORE).map(d=>d.own?{own:1,x:d.at[0],z:d.at[1],r:220,R:300}:({x:d.at[0],z:d.at[1],r:d.r+3,R:d.r*1.8+16,y:raw(...d.at)}));
 function pad(x,z,h){for(const p of pads){const dx=x-p.x,dz=z-p.z;if(Math.abs(dx)>p.R||Math.abs(dz)>p.R)continue;if(p.own){h=ATLANTIS.ground(x,z,h);continue}const f=1-ss(p.r,p.R,Math.hypot(dx,dz));if(f>0)h=mix(h,p.y+(no(x*.07,z*.07,43)-.5)*1.4,f)}return h}
 /* ---------- clearings: flat ground with room to build ---------- */
 const CG=92,CN=Math.ceil(EDGE/CG)+1,cc=new Map;
