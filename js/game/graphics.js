@@ -46,6 +46,14 @@ bool shell(){return vU.x>299.;}
 vec2 inCell(){float o=floor(vU.y+.1),l=mod(o,4.);o=(o-l)/4.;return fract((vO.xz-vec2(mod(o,2.),floor(o/2.))*2.5)/5.+.5)*5.-2.5;}
 float side(int d){return mod(floor((vU.x-299.9)/pow(4.,float(d))),4.);}
 vec2 dirOf(int d){return d==0?vec2(0.,1.):d==1?vec2(1.,0.):d==2?vec2(0.,-1.):vec2(-1.,0.);}
+// what shiny furniture mirrors: a made-up room with a lamp overhead, a line of light high on the walls, blue windows and an oak floor.
+// e: how blurred
+vec3 around(vec3 r,float e){
+  vec3 c=mix(vec3(.3,.19,.11),vec3(.5,.51,.49),smoothstep(-.12-e,.06+e,r.y));c=mix(c,vec3(.36,.37,.36),smoothstep(.45-e,.6+e,r.y));
+  vec2 p=r.xz/max(r.y,.05);float m=max(abs(p.x),abs(p.y));c+=vec3(1.,.9,.72)*2.3*smoothstep(.5+e*1.6,.5-e*1.2,m)*step(.05,r.y)/(1.+e*2.);
+  c+=vec3(1.,.86,.62)*.9*smoothstep(.05+e,0.,abs(r.y-.42))/(1.+e*9.);
+  float a=abs(fract(atan(r.x,r.z)*.31831+.2)-.5);c=mix(c,mix(vec3(.03,.12,.17),vec3(.35,.85,.95),uDay),.85*smoothstep(.17+e*.3,.17-e*.3,a)*smoothstep(-.18-e,-.12+e,r.y)*smoothstep(.34+e,.28-e,r.y));
+  return c;}
 // what a polished floor mirrors: the lamps, the windows and the walls of its own square
 vec3 mirror(vec3 r){
   vec2 q=inCell();float lamp=mod(floor(vU.y+.1),4.),t=2.9/max(r.y,.02),b=.05+.06*t;vec3 water=mix(vec3(.02,.09,.13),vec3(.2,.72,.82),uDay);
@@ -268,7 +276,13 @@ function wet(m,o={}){
         // It comes from the middle of each square, so walls and furniture have a bright and a dark side
         if(vMk.z<0.&&!kd(1.)&&uRoom>0.){vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz);vec2 q=fract(vW.xz/5.+.5)*5.-2.5;q*=1.-smoothstep(1.2,2.5,max(abs(q.x),abs(q.y)));
           float nl=.5+.5*dot(wn,normalize(vec3(-q.x,1.5,-q.y)));outgoingLight*=mix(.8,.3,clamp(-wn.y,0.,1.));outgoingLight+=diffuseColor.rgb*(vec3(1.,.93,.82)*uRoom*1.4*(.2+nl*nl/(1.+.09*dot(q,q)))+vec3(.95,.8,.62)*uRoom*.45*max(0.,-wn.y));
-          if(shell()&&vNo.y>.6&&!kd(17.)){vec3 vd=normalize(vW-cameraPosition),r=reflect(vd,normalize(mix(vec3(0.,1.,0.),wn,.14)));float f=pow(1.-max(0.,-vd.y),4.);outgoingLight+=mirror(r)*(.035+.5*f)*(kd(18.)?.35:1.)*(.8+.4*uRoom);}}
+          if(shell()&&vNo.y>.6&&!kd(17.)){vec3 vd=normalize(vW-cameraPosition),r=reflect(vd,normalize(mix(vec3(0.,1.,0.),wn,.14)));float f=pow(1.-max(0.,-vd.y),4.);outgoingLight+=mirror(r)*(.035+.5*f)*(kd(18.)?.35:1.)*(.8+.4*uRoom);}
+          // close to a lamp pale things would turn into white glare
+          float top=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(vMk.x<.3&&top>.55)outgoingLight*=(.55+.42*(1.-exp((.55-top)/.42)))/top;
+          // shine on metal, ceramic, paint and varnish
+          bool mt=kd(2.),gz=kd(21.);if((mt||gz||kd(0.)||kd(29.))&&vMk.x<.3){vec3 vd=normalize(vW-cameraPosition),r=reflect(vd,wn);float f=pow(1.-max(0.,dot(-vd,wn)),4.),on=.45+1.3*uRoom;
+            if(mt)outgoingLight=outgoingLight*.3+diffuseColor.rgb*around(r,.1)*1.5*on;
+            else outgoingLight+=around(r,gz?.03:.16)*(gz?.07+.55*f:kd(29.)?.025+.22*f:.03+.25*f)*on;}}
         if(kd(21.)){float f=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),4.);outgoingLight+=vec3(.35,.8,.85)*f*.35*uDay*(vMk.z<0.?.3:1.);}
         float rm=1.-abs(dot(normal,normalize(vViewPosition)));
         if(kd(6.)||kd(25.)||kd(26.)){float bk=pow(max(0.,dot(normalize(vW-cameraPosition),normalize(vec3(.355,.5,.215)))),3.);outgoingLight+=diffuseColor.rgb*vec3(.85,1.,.4)*uDay*(.2+1.5*bk)*smoothstep(.05,1.,vU.y);if(!kd(26.))outgoingLight*=mix(mix(.42,.95,(.45+.55*smoothstep(2.,20.,distance(vW,cameraPosition)))),1.,smoothstep(0.,.42,vU.y));}
