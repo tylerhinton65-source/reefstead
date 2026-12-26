@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...SITES.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...SITES.dump(),...MONO.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -56,6 +56,7 @@ function load(s){
   COLONY.load(s);
   SITES.load(s);
   SUPPORT.load(s);
+  MONO.load(s);
   NEEDS.load(s.nd);
   tidyDecor();
   ores.draw();
@@ -236,14 +237,14 @@ function step(dt){
     if(d.hi)d.hi.visible=!!n
   }
   const low=D.on||!!ride;
-  lawn.visible=shells.visible=ferns.visible=low;
-  meadow.visible=low||!coarse;
-  PASTURE.g.visible=low;
+  shells.visible=ferns.visible=low;
+  PASTURE.g.visible=low||!coarse;
   baseStep(dt,t);
   POWER.step(dt,t);
   MINES.step(dt);
   SITES.step(dt);
   COLONY.step(dt,t);
+  MONO.step(dt);
   CREW.step(dt);
   NEAR.step();
   podStep(dt);
@@ -347,6 +348,7 @@ function step(dt){
   }
   PASTURE.step(U.uC.value.x,U.uC.value.z);
   carpetStep();
+  PASTURE.draw();
   {
     // what only lives in the home reef is not worth drawing from far away
     const near=Math.hypot(cam.position.x,cam.position.z);
@@ -501,10 +503,12 @@ window.FATHOM={
   POWER,
   MINES,
   COLONY,
+  CARE,
   SITES,
   cancel,
   CREW,
   NEAR,
+  MONO,
   SUPPORT,
   city,
   V,

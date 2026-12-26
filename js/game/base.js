@@ -209,7 +209,7 @@ function baseSolid(x,y,z){
   if(!y0s.length)return false;
   const c=cellAt(x,y,z);
   if(c&&(!HALL(c.m.t)||inHall(c,1.75,1.42,0)))return true;
-  if(SUPPORT.roof(x,y,z))return true;
+  if(SUPPORT.roof(x,y,z)||MONO.solid(x,y,z))return true;
   const f=fm.get(Math.round(x/CE)+','+Math.round(z/CE));
   if(f&&y>f.y0-.8&&y<f.y0-.28)return true;
   return base.it.some(q=>q.out&&y>q.y&&y<q.y+(q.t=='plot'?.5:ITEMS[q.t].h)&&inRect(q,x,z))
@@ -233,11 +233,11 @@ function floorAt(x,z,y){
     if(best==null||f>best)best=f;
     break
   }
-  return best
+  return best??MONO.floor(x,z,y)
 }
 function canStand(x,z,y){
   const c=cellAt(x,y+.2,z);
-  if(!c)return false;
+  if(!c)return MONO.stand(x,z,y);
   const{m}=c;
   if(HALL(m.t)){if(!inHall(c,1.18,.82,0))return false}else
     for(let d=0;d<4;d++){
@@ -310,6 +310,7 @@ const quick=f=>{
 };
 const snack=()=>{if(NEEDS.well()&&!G.snack){G.snack=25;G.air=airMax();say('Well fed: 25 more seconds of air')}};
 function hatchGo(q){
+  if(D.dry&&MONO.door(q))return MONO.through(MONO.door(q));
   const y=q.m.y0+q.m.l*LV,hx=q.i*CE,hz=q.k*CE,out=!D.dry,[s,o]=hatchOff(q.m,q.i,q.k);
   if(!out){const X=hx+DX[q.d]*o,Z=hz+DZ[q.d]*o;let Y=Math.max(y+1.5,H(X,Z)+1.1);if(blocked(X,Y,Z))return say('Something is blocking this hatch')}
   SOUND.door();
@@ -395,7 +396,7 @@ function verb(q){
     if(t.t=='ladder')return D.dry?(cellAt(D.p.x,D.p.y-.6,D.p.z)?.l>t.l?'Climb down':'Climb up'):'';
     return D.dry?d.act||'':''
   }
-  if(q.wall&&q.e=='hatch')return D.dry?'Go out':'Go inside';
+  if(q.wall&&q.e=='hatch')return D.dry?MONO.door(q)?'To the monorail':'Go out':'Go inside';
   return''
 }
 function act(){
@@ -427,7 +428,8 @@ function sleepNow(){
   setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
 }
 function grow(s){for(const q of base.it)if(q.crop&&q.st<3){q.age=Math.min(CROPS[q.crop].time,q.age+s*(watered(q)&&POWER.on(q)?1:1/3));if(stage(q)!=q.st)showCrop(q)}}
-function harvest(q){const c=CROPS[q.crop],n=c.food*(ITEMS[q.t].yield||(q.t=='plot'?3:1));base.food+=n;q.age=0;showCrop(q);got(`+${n} food`);bubble(q.x,q.y+1,q.z,D.dry?0:8);resHud();save()}
+const yieldOf=q=>CROPS[q.crop].food*(ITEMS[q.t].yield||(q.t=='plot'?3:1));
+function harvest(q){const n=yieldOf(q);base.food+=n;q.age=0;showCrop(q);got(`+${n} food`);bubble(q.x,q.y+1,q.z,D.dry?0:8);resHud();save()}
 /* cards for things you built */
 const closeCard=()=>{D.card=null;if(!ride&&!hold&&!bp&&!sel)$('card').hidden=true;$('goal').hidden=false};
 const refund=t=>pay(t,-1);
