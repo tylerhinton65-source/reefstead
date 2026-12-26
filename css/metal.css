@@ -57,6 +57,8 @@
 #svList input{font:inherit;font-size:17px;font-weight:600;color:inherit;border:1px solid transparent;border-radius:7px;background:none;padding:5px 6px;margin-left:-7px;width:100%;user-select:text;-webkit-user-select:text}#svList input:hover,#svList input:focus{border-color:var(--soft);background:#0d3a48}
 #svList span{font-size:14px;color:var(--soft);grid-column:1}#svList .row{grid-column:2;grid-row:1/3;flex-wrap:nowrap}
 @media(max-width:480px){#svList article{grid-template-columns:1fr}#svList .row{grid-column:1;grid-row:auto;margin-top:6px}}
+/* writing on a sign. 17px, or phones zoom in */
+#signIn{font:inherit;font-size:17px;font-weight:600;color:inherit;border:1px solid var(--soft);border-radius:7px;background:#0d3a48;padding:8px 10px;margin:0 0 10px;width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text}
 /* the little things around the screen */
 #stats,#res,#goal{box-shadow:inset 0 0 0 1px #ffffff2e,0 2px 8px #00131b66}
 #goal i{background:var(--well)}#goal i b{background:var(--lit)}
