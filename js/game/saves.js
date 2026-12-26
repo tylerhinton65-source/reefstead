@@ -260,11 +260,13 @@ const SAVES=(()=>{
   document.addEventListener('visibilitychange',()=>stale=true);
   // Escape gives the mouse back without telling the page, so losing the mouse when the game did not ask for it means pause.
   const letGo=document.exitPointerLock;
+  let had=false;
   if(letGo)document.exitPointerLock=()=>{ours=!!document.pointerLockElement;return letGo.call(document)};
   document.addEventListener('pointerlockchange',()=>{
-    if(locked()){ours=false;return}
-    const asked=ours;
-    ours=false;
+    if(locked()){ours=false;had=true;return}
+    // a request for the mouse that fell through is not the same as losing it
+    const asked=ours||!had;
+    ours=had=false;
     if(!asked&&D.on&&!ride){relock=true;pause()}
   });
   const busyScreen=()=>ride||hold||bp||sel||mode||D.card||G.story&&D.on&&D.menu||WILDS.open||journal()||$('top').style.visibility=='hidden';

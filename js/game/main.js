@@ -56,6 +56,7 @@ function load(s){
   resHud();
   tick();
   if(G.story){cancel();select(null);if(s.p&&!s.in){D.p.fromArray(s.p);D.yaw=s.p[3];D.in=false;diveIn()}else podIn()}else if(D.on||D.in){D.in=false;diveOut()}
+  if(ABOARD.lend())say('Dev mode: a fast Minnow is parked by the pod');
 }
 const START_STORY={v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
 const go=st=>SAVES.play(st);

@@ -4,6 +4,7 @@ const PACE={
   swim:[4,4],       // survival, with just your hands
   scooter:[4,6],    // survival, with the hand scooter
   free:[8.5,17],    // dev mode and the sandbox
+  dev:[16,38],      // every sub in dev mode, to cross the map quickly
   tadpole:[7,9],
   minnow:[10,14],
   manatee:[8,11]
@@ -56,8 +57,9 @@ function setDev(on){
 try{setDev(localStorage.getItem(DEVKEY)=='1')}catch(e){setDev(false)}
 $('mDev').onclick=()=>{
   setDev(!G.dev);
+  ABOARD.lend();
   $('menu').hidden=true;
   resHud();
   save();
-  say(G.dev?'Dev mode is on. Building is free, the whole map is showing and air stays full.':'Dev mode is off. Your own supplies are back.')
+  say(G.dev?'Dev mode is on. Building is free, the whole map is showing, air stays full and a fast Minnow is parked by the pod.':'Dev mode is off. Your own supplies are back.')
 };

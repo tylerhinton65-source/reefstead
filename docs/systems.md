@@ -14,6 +14,7 @@ Built in that order at a sub dock. Too deep and the sub floats back up. The Quie
 - **Life aboard** (`aboard.js`, survival only, numbers at the top in `FIT`): the bag empties into the sub's hold (12, 36, 120 ore), and the hold unloads by itself within about 45 of the pod, a base or a building. The Minnow drives 15 minutes on a battery and the Manatee 40; fast driving uses 1.7 times as much. The Tadpole has pedals and never runs out.
 - Batteries charge in 40 s near anything with power, or in 6 minutes just drifting. Empty means about half speed, never stranded. Hard bumps and pushing at the depth limit wear the hull; under 30% there is no fast speed, and it mends by itself.
 - Each sub's numbers are `e.kit`, saved after its place in `subs`. Saves without them load full. The Manatee's bunk sleeps until morning.
+- **Dev mode** lends a Minnow parked by the pod (`ABOARD.lend`, `e.loan`) and lets every sub race at `PACE.dev`. Turning dev mode off takes back only the loaned one, and anything in its hold goes to your stores.
 - Ideas: craft at the workbench, wear the suits on the rack, cook in the galley.
 
 ## Power (`js/power.js` models, `js/game/power.js` rules)
