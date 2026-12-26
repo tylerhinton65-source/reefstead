@@ -599,7 +599,7 @@ function aimPart(){
   else{const I=ITEMS[t],q=look3(9);bad=aimItem(b,I,q)}
   if(!bad&&!b.from)bad=short(t);
   mGhost.color.set(bad?0xff5a36:0x3df0dc);
-  if(b.bad!=bad||b.cl!=b.l){b.bad=bad;b.cl=b.l;partCard()}
+  if(b.bad!=bad||b.cl!=b.l||b.pw!=POWER.aimText){b.bad=bad;b.cl=b.l;b.pw=POWER.aimText;partCard()}
 }
 function aimItem(b,I,q){
   const p=cam.position,no=m=>{b.g.visible=false;return m};

@@ -23,11 +23,11 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 | Area | Files |
 |---|---|
 | World | `js/places.js js/loot.js js/cliffs.js js/wilds.js js/surface.js js/creatures.js js/game/reef.js js/game/fish.js` |
-| Building and survival | `js/rooms.js js/life.js js/pod.js js/power.js js/mine.js js/people.js js/game/life.js js/game/mines.js js/game/colony.js js/game/crew.js js/game/podwalk.js js/game/base.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/city.js js/game/hud.js` |
+| Building and survival | `js/rooms.js js/life.js js/pod.js js/power.js js/mine.js js/people.js js/game/life.js js/game/mines.js js/game/colony.js js/game/crew.js js/game/podwalk.js js/game/base.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/inventory.js js/game/city.js js/game/hud.js` |
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js js/game/aboard.js` |
 | Player and controls | `js/arms.js js/game/player.js js/game/hands.js js/game/controls.js js/game/moves.js` |
 | Sound | `js/sound.js` |
-| Shared: change with care, one agent at a time | `index.html css/style.css js/models.js js/game/core.js js/game/graphics.js js/game/loading.js js/game/main.js` |
+| Shared: change with care, one agent at a time | `index.html css/style.css css/metal.css js/models.js js/game/core.js js/game/graphics.js js/game/loading.js js/game/main.js` |
 
 ## Keep edits easy to combine
 In `js/game/`, write one statement per line and keep lines under about 150 characters where you can. Agents clash when they change the same line.
@@ -48,6 +48,9 @@ In `js/game/`, write one statement per line and keep lines under about 150 chara
 - Keep the number of lights in the scene the same while playing. Adding, removing or hiding one makes every effect get prepared again, which freezes the game. Set its `intensity` to 0 instead.
 - A material that first appears later in play belongs in `SPARE` in `loading.js`.
 - three.js r160 is in `lib/`. Keep it local so the game works offline.
+
+## Menus and panels
+`css/metal.css` is the shared look: riveted metal around dark glass. Give a new panel `class="metal"` with a `<div class="plate"><h2>` title, or `class="metal small"` for something that stays on screen. Buttons inside are styled already (`.go .on .bad`). Use the color names at the top of that file, not your own. Keys 1 to 8 are the quick slots, I the inventory, B the builder.
 
 ## Rules that protect players
 - Never rename the save keys `fathom-city-1`, `fathom-story-1`, `fathom-game-…` or `fathom-sound`, or saves are lost. Old saves must still load: add new fields as optional.
