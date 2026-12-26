@@ -1,2 +1,2 @@
 const {contextBridge,ipcRenderer}=require('electron');
-contextBridge.exposeInMainWorld('desktop',{full:()=>ipcRenderer.send('full'),quit:()=>ipcRenderer.send('quit')});
+contextBridge.exposeInMainWorld('desktop',{full:()=>ipcRenderer.send('full'),quit:()=>ipcRenderer.send('quit'),update:()=>ipcRenderer.send('update')});

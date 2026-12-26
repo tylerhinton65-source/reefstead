@@ -2,7 +2,8 @@
    Browsers hold on to game files for a while, so after an update a refresh could mix old files with new ones, and a tab
    left open never changes. The site stamps every file with the time it went live. When that moves on, fetch every
    file again and reopen: at once while the game is still loading, or when the player presses the button in the notice.
-   The Windows app updates itself (desktop/update.js), so this stays out of its way. */
+   The Windows app updates itself when it opens (desktop/update.js). Here it only gets told when a newer one is out.
+   Both show which version is running in the corner of the menus. */
 const FRESH=(()=>{
 const KEY='reefstead-version',web=/^https?:$/.test(location.protocol)&&!window.desktop&&!/^(localhost|127\.)/.test(location.hostname);
 const here=document.lastModified&&Date.parse(document.lastModified)||0;
@@ -53,10 +54,33 @@ async function look(){
   put(KEY+'-tried',v);
   reopen(v).catch(()=>{})
 }
+/* ---------- Which version is this? Shown on the main menu and the pause menu ---------- */
+const mine=window.desktop&&(location.pathname.match(/\/versions\/([0-9a-f]{40})\//)||[])[1],label=document.createElement('div');
+const when=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+label.id='version';
+label.textContent=mine?'Version '+mine.slice(0,7):here?'Version from '+when(here):'';
+document.body.append(label);
+let checked=0;
+// the app keeps each version in a folder named after it, so compare that with the newest one
+async function compare(){
+  if(!mine||Date.now()-checked<240000)return;
+  checked=Date.now();
+  try{
+    const r=await fetch('https://api.github.com/repos/tylerhinton65-source/reefstead/commits/main',{cache:'no-store'});
+    if(!r.ok)return;
+    const c=await r.json(),newer=c.sha!=mine;
+    label.textContent=newer?`Version ${mine.slice(0,7)}, not the newest. Press F5 to update`:`Newest version, from ${when(c.commit.committer.date)}`;
+    label.classList.toggle('old',newer)
+  }catch(e){} // offline: keep the plain label
+}
+if(mine){
+  compare();
+  setInterval(()=>{if(!document.hidden)compare()},300000)
+}
 if(web){
   look();
   setInterval(()=>{if(!document.hidden)look()},300000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()})
 }
-return{look}
+return{look,compare}
 })();

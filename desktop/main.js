@@ -8,9 +8,10 @@ app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
 if(!app.requestSingleInstanceLock()){app.quit();process.exit(0)}
 const root=()=>path.join(app.getPath('userData'),'versions'),bundled=path.join(__dirname,'game');let win,busy=false;
 const log=t=>{try{fs.appendFileSync(path.join(app.getPath('userData'),'log.txt'),new Date().toISOString()+' '+t+'\n')}catch(e){}};
-const wait=t=>win.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(`<title>Reefstead</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b3a4a;color:#e9fbf8;font:600 20px Segoe UI,sans-serif">${t}`));
+const wait=t=>win.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(`<title>Reefstead</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b3a4a;color:#e9fbf8;font:600 20px Segoe UI,sans-serif"><div id=t>${t}</div>`));
+const say=t=>win.webContents.executeJavaScript(`document.getElementById('t').textContent=${JSON.stringify(t)}`).catch(()=>{});
 async function play(){if(busy)return;busy=true;await wait('Checking for a newer version').catch(()=>{});let v=null;
-  try{v=await update(root(),__dirname);if(v.fresh)log('updated to '+v.sha)}catch(e){log('update skipped: '+(e.name==='AbortError'?'too slow':e.message));v=current(root())}
+  const t0=Date.now();try{v=await update(root(),__dirname,(n,all)=>say(`Getting the newest version: ${n} of ${all}`));if(v.fresh)log(`updated to ${v.sha}, ${v.count} files, ${Date.now()-t0} ms`)}catch(e){log('update skipped: '+e.message);v=current(root())}
   const dir=v?v.dir:bundled;busy=false;if(!fs.existsSync(path.join(dir,'index.html')))return wait('The first start needs internet to download the game. Connect, then press F5.');
   win.loadFile(path.join(dir,'index.html')).then(()=>win.setTitle('Reefstead')).catch(e=>log('load: '+e.message))}
 app.whenReady().then(()=>{
@@ -24,7 +25,7 @@ app.whenReady().then(()=>{
   win.webContents.on('before-input-event',(e,i)=>{if(i.type!=='keyDown')return;if(i.key==='F11'||i.alt&&i.key==='Enter'){full();e.preventDefault()}if(i.key==='F5'){e.preventDefault();play()}if(i.key==='F12')win.webContents.toggleDevTools()});
   win.webContents.on('console-message',e=>{if(e.level==='error')log(e.message+' '+e.sourceId+':'+e.lineNumber)});
   win.webContents.on('render-process-gone',(e,d)=>{log('stopped: '+d.reason);if(d.reason!=='clean-exit')win.reload()});
-  ipcMain.on('full',full);ipcMain.on('quit',()=>{session.defaultSession.flushStorageData();app.quit();stop()}); // see stop()
+  ipcMain.on('full',full);ipcMain.on('update',play);ipcMain.on('quit',()=>{session.defaultSession.flushStorageData();app.quit();stop()}); // see stop()
   play();
 });
 app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.focus()}});

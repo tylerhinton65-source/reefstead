@@ -26,3 +26,6 @@ svg{display:block}[hidden]{display:none!important}
 #mini[hidden]{display:none}#pack #mini canvas{display:block;width:100%;height:100%}
 @media(max-width:760px){#mini{width:104px;height:104px}}
 @media(max-height:480px){#mini{display:none}}
+/* which version is running, in the corner while a menu is open */
+#version{display:none;position:fixed;right:12px;bottom:10px;z-index:60;padding:4px 10px;border-radius:8px;background:#06212cd0;color:#e9fbf8;font-size:13px;pointer-events:none}
+body.menu #version,#menu:not([hidden])~#version{display:block}#version.old{background:#ffe08a;color:#07323e}#version:empty{display:none!important}
