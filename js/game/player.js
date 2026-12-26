@@ -174,7 +174,7 @@ function diveOut(){
     const m=[...base.m].map(m=>cellsOf(m).map(([i,k])=>[0,1,2,3].filter(d=>edge(m,i,k,d)=='hatch').map(d=>({m,i,k,d}))).flat()).flat()[0];
     D.dry=false;
     D.sit=D.climb=null;
-    if(m){D.p.set(m.i*CE+DX[m.d]*4.2,m.m.y0+m.m.l*LV+1.5,m.k*CE+DZ[m.d]*4.2)}
+    if(m){D.p.set(m.i*CE+DX[m.d]*4.2,sideY(m.m,m.d)+1.5,m.k*CE+DZ[m.d]*4.2)}
   }
   unlock();
   G.grab=false;
