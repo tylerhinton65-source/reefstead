@@ -55,3 +55,4 @@
   #way{width:min(300px,calc(100vw - 580px))}.story.diving #side{top:calc(var(--bar) + 8px)}#under{left:0}
 }
 @media(max-width:900px){#pack #pwr .p{flex-grow:1.7}}
+@media(max-height:480px) and (max-width:900px){#me,#pRes,#pack #pwr,#pack #kit{gap:9px}#pack{column-gap:11px}#pack section{column-gap:4px}#pack #pwr .p{flex-grow:1.4}}
