@@ -1,0 +1,215 @@
+/* ---------- The inventory: what you carry, and the 8 quick slots along the bottom of the screen ----------
+   Survival only. I opens it, or the backpack button. Pick a thing, then a slot; or drag it; or press 1 to 8 while it is picked.
+   Building materials are not in here: they are in the shared stores, which the window shows but you never carry.
+   To add something: a line in THINGS. `have` says if the player owns it, `n` how many are left (leave it out for tools),
+   `tool` is what TOOLBAR.use() takes, and anything else needs `use`. New things find an empty slot by themselves, once.
+   Saved as `inv`; older saves start with the multitool, the builder and whatever they had made. */
+const INV=(()=>{
+const N=8,S=NEEDS.S;
+const THINGS={
+  multi:{n:'Multitool',s:'Tool',pic:'multi',tool:'multi',have:()=>true,txt:'Cuts iron, sand and copper loose.'},
+  build:{n:'Builder',s:'Build',pic:'builder',tool:'build',have:()=>true,txt:'Opens the build menu. B does the same.'},
+  flask:{n:'Flask',pic:'flask',have:()=>S.made.has('flask'),n1:()=>S.sips,use:()=>NEEDS.take('flask'),txt:'Holds two drinks. Fills itself at home.'},
+  tin:{n:'Lunch tin',s:'Lunch',pic:'tin',have:()=>S.made.has('tin'),n1:()=>S.tin,use:()=>NEEDS.take('tin'),txt:'Holds three meals. Packs itself from your stores.'},
+  grapes:{n:'Sea grapes',s:'Grapes',pic:'grapes',have:()=>S.forage>0,n1:()=>S.forage,use:()=>NEEDS.take('grapes'),txt:'Eat them now, or carry them home to your stores.'}
+};
+let slots=[],known=new Set,pick=null,last='';
+const at=id=>slots.indexOf(id);
+const owned=()=>Object.keys(THINGS).filter(id=>THINGS[id].have());
+function reset(d){
+  const q=d&&Array.isArray(d.q)?d.q:['multi','build'];
+  slots=Array.from({length:N},(_,i)=>THINGS[q[i]]&&q.indexOf(q[i])==i?q[i]:null);
+  known=new Set(d&&d.k||['multi','build']);
+  pick=null;
+  last='';
+  toggle(false,true)
+}
+const dump=()=>({q:slots,k:[...known]});
+// something new goes in the first empty slot, but never comes back by itself after the player takes it off
+function sync(){
+  for(const id of owned())if(!known.has(id)){
+    known.add(id);
+    const i=slots.indexOf(null);
+    if(i>=0&&at(id)<0)slots[i]=id
+  }
+}
+function put(id,i){
+  if(!THINGS[id])return;
+  const from=at(id);
+  if(from>=0)slots[from]=slots[i];
+  slots[i]=id;
+  SOUND.pick();
+  pick=null;
+  changed()
+}
+function off(id){
+  const i=at(id);
+  if(i<0)return;
+  slots[i]=null;
+  pick=null;
+  changed()
+}
+function changed(){
+  draw();
+  save()
+}
+const count=id=>THINGS[id].n1?THINGS[id].n1():null;
+const picOf=id=>{const p=THINGS[id].pic;return thumb[p]||(thumb[p]=partThumb(p))};
+
+/* ---- the window ---- */
+const css=document.createElement('style');
+css.textContent=`#inv{position:fixed;inset:0;z-index:7;display:grid;place-items:center;grid-template-rows:100%;padding:12px;background:#03202cb8}
+#inv>div{width:min(760px,100%);max-height:100%;display:flex;flex-direction:column}
+#inv h3:first-child{margin-top:0}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.cell{position:relative;min-height:96px;padding:4px 4px 7px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:14px;line-height:1.15;text-align:center;overflow:hidden}
+.cell img{width:72px;height:54px;object-fit:contain;margin:auto 0;pointer-events:none}.cell img.big{transform:scale(1.55)}.cell span{z-index:1}
+.cell svg{width:42px;height:42px;margin:auto 0;fill:none;stroke:#7cc6ff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.cell em{position:absolute;right:6px;top:5px;font-style:normal;font-weight:700;font-size:14px;z-index:1}.cell.out img{opacity:.4}
+.cell.worn{background:var(--well);border-radius:9px;box-shadow:inset 0 1px 3px #000a}
+#invQ{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;padding:10px 14px 12px;border-top:2px solid #031a23;background:#031a2380}
+#inv #invQ button{min-height:72px;padding:4px 2px 5px;font-size:12px}#inv #invQ button.free{background:var(--well);box-shadow:inset 0 1px 4px #000c,0 1px #ffffff1c}
+#inv #invQ button.free:hover,#inv #invQ button.over{box-shadow:inset 0 0 0 2px var(--lit)}#invQ img{width:56px;height:42px}
+#invQ kbd{position:absolute;left:6px;top:5px;font:700 14px/1 Saira,sans-serif;color:var(--soft);z-index:1}
+#invT{min-height:44px;margin-top:12px;display:flex;align-items:center;gap:10px;font-size:15px;color:var(--soft)}#invT p{margin:0;flex:1}#invT b{color:var(--ink)}#invT button{padding:0 14px}
+#invR{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:600}#invR i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;transform:rotate(45deg)}
+@media(max-width:560px){#inv{padding:6px}.cells{grid-template-columns:repeat(3,1fr)}#invQ{grid-template-columns:repeat(4,1fr);padding:8px 10px}#inv #invQ button{min-height:58px}#invQ kbd{display:none}#invT{align-items:flex-start}}
+@media(max-height:480px){.cell{min-height:70px}.cell img{height:36px}#inv #invQ button{min-height:46px}#invQ span{display:none}#invQ img{height:32px}}`;
+document.head.append(css);
+const mk=(t,c,...x)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...x);return e};
+const win=mk('div'),box=mk('div','metal'),body=mk('div','body'),row=mk('div'),shut=mk('button','x','Close');
+win.id='inv';
+win.hidden=true;
+win.setAttribute('role','dialog');
+win.setAttribute('aria-label','Inventory');
+row.id='invQ';
+shut.onclick=()=>toggle(false);
+box.append(mk('div','plate',mk('h2','','Inventory'),shut),body,row);
+win.append(box);
+document.body.append(win);
+win.addEventListener('pointerdown',e=>{if(e.target==win)toggle(false)});
+
+const btn=mk('button','ico');
+btn.id='bInv';
+btn.setAttribute('aria-label','Open your inventory');
+btn.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 20.500V10a6 6 0 0 1 12 0v10.500zM9.500 4.500V3h5v1.500M9 20.500V15h6v5.500M9.500 10h5"/></svg>';
+btn.onclick=()=>{toggle();btn.blur()};
+$('side').append(btn);
+
+function face(id,b){
+  const p=new Image,n=count(id);
+  p.src=picOf(id);
+  p.alt='';
+  if(THINGS[id].tool)p.className='big';
+  b.append(p,mk('span','',THINGS[id].n));
+  if(n!=null)b.append(mk('em','',n));
+  b.classList.toggle('out',n===0);
+  b.classList.toggle('on',pick==id);
+  b.setAttribute('aria-pressed',pick==id);
+  b.draggable=true;
+  b.ondragstart=e=>e.dataTransfer.setData('text/plain',id);
+  return b
+}
+const choose=id=>{pick=pick==id?null:id;draw()};
+function draw(){
+  if(win.hidden)return;
+  sync();
+  const L=[mk('h3','','You carry')],C=mk('div','cells');
+  for(const id of owned()){
+    const b=face(id,mk('button','cell'));
+    b.onclick=()=>choose(id);
+    C.append(b)
+  }
+  L.push(C);
+  // what the picked thing is, and what to do with it
+  const t=mk('div'),q=THINGS[pick];
+  t.id='invT';
+  if(q){
+    t.append(mk('p','',mk('b','',q.n+'. '),`${q.txt} ${coarse?'Tap':'Click'} a slot below to put it there.`));
+    if(at(pick)>=0){const b=mk('button','','Take off the bar'),id=pick;b.onclick=()=>off(id);t.append(b)}
+  }else t.append(mk('p','',coarse?'Tap something, then tap a slot below.':'Click something, then a slot below. You can also drag it, or press 1 to 8.'));
+  L.push(t);
+  const G1=LOOT.gear();
+  if(G1.length){
+    const W=mk('div','cells');
+    for(const g of G1){
+      const e=mk('div','cell worn');
+      e.innerHTML=`<svg viewBox="0 0 64 68"><path d="${g.icon}"/></svg>`;
+      e.append(mk('span','',g.name));
+      e.title=g.txt;
+      W.append(e)
+    }
+    L.push(mk('h3','','Gear, always on'),W)
+  }
+  const K=LOOT.kept();
+  if(K.length){
+    const W=mk('div','cells');
+    for(const k of K){
+      const e=mk('div','cell worn'),p=new Image;
+      p.src=k.pic;
+      p.alt='';
+      e.append(p,mk('span','',k.name));
+      e.title=k.txt;
+      W.append(e)
+    }
+    L.push(mk('h3','','Keepsakes you found'),W)
+  }
+  const R=mk('div');
+  R.id='invR';
+  for(const[n,v,c]of[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],RCOL[k]]),['Food',base.food,'#8fd14f']]){
+    const i=mk('i');
+    i.style.background=c;
+    R.append(mk('span','',i,`${n} ${v}`))
+  }
+  L.push(mk('h3','','In your stores, for building anywhere'),R);
+  const y=body.scrollTop;
+  body.replaceChildren(...L);
+  body.scrollTop=y;
+  row.replaceChildren(...slots.map((id,i)=>{
+    const b=mk('button','cell'+(id?'':' free'),mk('kbd','',i+1));
+    if(id)face(id,b);
+    b.setAttribute('aria-label',`Slot ${i+1}: ${id?THINGS[id].n:'empty'}`);
+    b.onclick=()=>pick&&pick!=id?put(pick,i):id&&choose(id);
+    b.ondragover=e=>{e.preventDefault();b.classList.add('over')};
+    b.ondragleave=()=>b.classList.remove('over');
+    b.ondrop=e=>{e.preventDefault();put(e.dataTransfer.getData('text/plain'),i)};
+    return b
+  }))
+}
+// quietly: pausing closes it without taking the mouse back
+function toggle(v=win.hidden,quietly){
+  if(v==!win.hidden)return;
+  if(v&&(!G.story||menuUp||ride))return;
+  if(v){
+    if(WILDS.open)WILDS.toggle(false);
+    LOOT.toggle(false);
+    if(bp||hold)cancel();
+    if(D.menu)TOOLBAR.list(false);
+    unlock();
+    keysOff()
+  }
+  pick=null;
+  win.hidden=!v;
+  draw();
+  if(!v&&!quietly&&!menuUp&&$('menu').hidden&&lastPtr=='mouse')lock()
+}
+addEventListener('keydown',e=>{
+  if(e.repeat||menuUp||!$('menu').hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.code=='KeyI')return toggle();
+  if(win.hidden)return;
+  const n=/^Digit([1-8])$/.exec(e.code);
+  if(e.code=='Escape'||n)e.stopImmediatePropagation();
+  if(e.code=='Escape')toggle(false);
+  if(n&&pick)put(pick,n[1]-1)
+},true);
+// every frame: redraw only when a number changed
+function step(){
+  btn.hidden=!G.story;
+  if(!G.story)return;
+  sync();
+  if(win.hidden)return;
+  const k=owned().map(id=>id+count(id)).join()+RK.map(q=>G.res[q]).join()+base.food+G.dev;
+  if(k!=last){last=k;draw()}
+}
+return{THINGS,N,step,toggle,put,off,at,count,picOf,reset,dump,get slots(){return slots},get open(){return !win.hidden}}
+})();
