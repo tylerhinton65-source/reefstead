@@ -37,6 +37,14 @@ Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, oxyge
 - Cables plug into each building at the places in `PORT` (`socket`). A new building that uses or makes power should get a line there.
 - `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
 
+## Monorails and bases (`js/game/mono.js`)
+Survival only. A station within 26 m of a room's wall is joined to it by a glass tunnel you walk through. It is not something you place: `pick` chooses the wall (it turns into a hatch, free) and `path` the line, and both run again whenever rooms, stations or heights change, so building code need not know about it. No clear way means no tunnel.
+- The only hatch of a base is never used up. Chosen walls are saved in `mono`; if one is gone, another is picked.
+- The tunnel is dry. `canStand`, `floorAt` and `baseSolid` in `base.js` ask `MONO` about places outside the rooms.
+- A new station lays a track to the nearest one. Tracks to others are under Tracks on its card.
+- E at the train door, or at a station from the water, calls the train (`board`). The ride ends by itself in the tunnel at the other end, or in the water beside a station without one.
+- Stations are named after the base they join: `MONO.name(b)`.
+
 ## Mines (`js/mine.js` model, `js/deposits.js` where, `js/game/mines.js` rules)
 Survival only. Mines only go on the big deposits in `js/deposits.js`: sand and iron about 30 from the pod, copper about 57. Each has three spots, listed in `DEPOSITS.L`, and never runs out. A mine digs one piece in 45 seconds, three times faster with power (it uses 2), twice as fast with a worker. What it digs goes straight into `G.res`. Numbers are in `TUNE`.
 - The deposits' lumps are in `decor` with `ore:true`: solid when big, hidden under a building. Other plants and small ore lumps stay off them. The compass points to them while you hold a mine, and until you have one. Mines from older saves that stand elsewhere keep digging.

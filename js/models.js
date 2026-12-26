@@ -51,8 +51,8 @@ class Kit{
   gl(g,m){if(m)g.applyMatrix4(this.o.clone().multiply(m));else g.applyMatrix4(this.o);this.G.push(g.index?g.toNonIndexed():g);return this}
   plant(x,y,z,s=1,c=GRN){return this.fine(()=>{for(let i=0;i<5;i++)blade(this,x+S(i*2.3)*.16*s,y,z+C(i*2.3)*.16*s,.2*s,(.7+hash(i,x)*.6)*s,i*1.3,c)})}
   /* foundations: braced legs with feet, plus the pipework under a deck */
-  legs(n,r,w,top,x=0,z=0,off=.5){const P=[];for(let i=0;i<n;i++){const a=(i+off)/n*TAU,X=x+S(a)*r,Z=z+C(a)*r;P.push([X,Z]);this.cy(w*.75,w,top+7,X,(top-7)/2,Z,PET,0,12);this.cy(w*1.15,w*1.15,.35,X,top-.5,Z,GRY,0,12);this.cy(w*2,w*2.6,.5,X,.1,Z,GRY,0,14);this.cy(w*1.3,w*1.9,.45,X,.5,Z,PET,0,12);this.fine(()=>{this.to(w*.95,.07,X,1.35,Z,YEL,0,PI/2,0,TAU,16);this.st([X*.94+x*.06,1.200,Z*.94+z*.06],[mix(X,x,.55),top-.1,mix(Z,z,.55)],w*.24,STL,7)})}
-    if(n>2)this.fine(()=>{for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];this.st([a[0],1,a[1]],[b[0],top-.6,b[1]],.09,STL,5);this.st([a[0],top-.6,a[1]],[b[0],1,b[1]],.09,STL,5)}});return this}
+  legs(n,r,w,top,x=0,z=0,off=.5,cross=true){const P=[];for(let i=0;i<n;i++){const a=(i+off)/n*TAU,X=x+S(a)*r,Z=z+C(a)*r;P.push([X,Z]);this.cy(w*.75,w,top+7,X,(top-7)/2,Z,PET,0,12);this.cy(w*1.15,w*1.15,.35,X,top-.5,Z,GRY,0,12);this.cy(w*2,w*2.6,.5,X,.1,Z,GRY,0,14);this.cy(w*1.3,w*1.9,.45,X,.5,Z,PET,0,12);this.fine(()=>{this.to(w*.95,.07,X,1.35,Z,YEL,0,PI/2,0,TAU,16);this.st([X*.94+x*.06,1.200,Z*.94+z*.06],[mix(X,x,.55),top-.1,mix(Z,z,.55)],w*.24,STL,7)})}
+    if(n>2&&cross)this.fine(()=>{for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];this.st([a[0],1,a[1]],[b[0],top-.6,b[1]],.09,STL,5);this.st([a[0],top-.6,a[1]],[b[0],1,b[1]],.09,STL,5)}});return this}
   geo(b=this.A){const g=new T.BufferGeometry(),f=(n,a,k)=>g.setAttribute(n,new T.Float32BufferAttribute(a,k));f('position',b.p,3);f('normal',b.n,3);f('color',b.c,3);f('mk',b.m,3);f('uv',b.u,2);g.setIndex(b.i);return g}
   glass(){if(!this.G.length)return null;const p=[],n=[];this.G.forEach(g=>{for(const v of g.attributes.position.array)p.push(v);for(const v of g.attributes.normal.array)n.push(v)});const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));return g}
 }
@@ -160,7 +160,7 @@ terrace:{name:'Terrace homes',r:7.4,h:19,pow:-8,air:-16,home:32,txt:'Stacked dec
   k.at(0,0,0,.5,()=>{k.cy(.75,.75,13,4.800,8.400,0,HUL,0,18);k.pano(.78,.78,8.400,12,1,4.8,0,16);k.la([[.8,0],[.95,.2],[0,.9]],4.8,14.800,0,PET);k.lamp(4.8,15.900,0,COR,3)})}},
 
 station:{name:'Monorail station',r:7.6,h:14,pow:-4,link:1,txt:'Homes within reach fill up all the way.',mk(k){
-  k.legs(6,4.900,.55,4.300);k.cy(1.9,2.5,13,0,5,0,HUL,0,28);k.pano(2.02,2.2,3.3,1.5,8);
+  k.legs(6,4.900,.55,4.300,0,0,.5,false);k.cy(1.9,2.5,13,0,5,0,HUL,0,28);k.pano(2.02,2.2,3.3,1.5,8);
   k.la([[2,3.9],[5.2,4.3],[7,5],[7.2,5.5],[7.1,5.9],[6.900,6.02],[1.9,6.05]],0,0,0,HUL);k.to(7.22,.09,0,5.5,0,TEA,1);k.la([[6.5,6.06],[6.85,6.06]],0,0,0,YEL,.25);k.la([[2.5,6.07],[6.1,6.07]],0,0,0,'#5d7680',0,48,2);
   for(let i=0;i<12;i++){const a=i/12*TAU+PI/12,s=S(a),c=C(a);k.pipe([[s*1.9,9.4,c*1.9],[s*3.5,10.800,c*3.5],[s*5.6,11.300,c*5.6],[s*7.3,11.100,c*7.3]],.14,HUL)}
   k.la([[1.9,9.6],[2.15,9.7],[2.3,10.2],[2.2,11.6],[1.5,12.4],[.5,12.700],[0,12.750]],0,0,0,HUL,0,36,1);k.to(2.32,.12,0,10.2,0,COR);k.fine(()=>{k.vent(.9,12,.3,.8);k.cy(.5,.6,.4,-.7,12.500,.2,STL,0,14)});k.to(7.3,.16,0,11.1,0,COR);k.to(4.6,.08,0,11.150,0,HUL);k.gl(new T.LatheGeometry([[2.2,10.2],[3.6,11],[5.6,11.45],[7.25,11.2]].map(p=>new T.Vector2(...p)),48));k.to(3.4,.07,0,10.5,0,AMB,1);
