@@ -415,12 +415,29 @@ for(const q of['pointerup','pointercancel','pointerleave'])$('act').addEventList
 $('pick').onclick=()=>{if(hold)cancel();else if(sel)select(null);D.menu=!D.menu;diveUI()};$('swim').onclick=()=>{if(D.dry||D.in||D.sm=='walk')return hop();D.cruise=!D.cruise;diveUI()};
 $('bIn').onclick=()=>zoom(.75);$('bOut').onclick=()=>zoom(1.33);$('bTurn').onclick=()=>turn(PI/4,0);
 $('bNight').onclick=()=>{jump=city.time>.22&&city.time<.72?.86:.3};let jump=null;
+// how to play, in the pause menu: a picture of each key on a computer, a few sentences elsewhere
+const KEYS=[['WASD','Swim or walk'],['Mouse','Look around'],['Space','Up, or jump indoors'],['C','Down'],['Shift','Fast, with a dive scooter'],['E','Use what you aim at'],
+  ['Click','Options for a building'],['B','Builder'],['1 to 8','Quick slots'],['I','Inventory'],['T','Your people'],['J','Journal'],['M','Map'],['Q','Eat and drink'],['P','Pause']];
+function helpText(){
+  const h=$('help'),p=document.createElement('p');
+  h.replaceChildren(p);
+  if(D.on&&!coarse){
+    p.textContent='Click the water to look around. At a sub dock, press E to build a submarine.';
+    h.append(...KEYS.map(([k,t])=>{
+      const s=document.createElement('span'),b=document.createElement('kbd');
+      b.textContent=k;
+      s.append(b,t);
+      return s
+    }))
+  }else if(D.on)p.textContent='Left thumb swims, right thumb looks. Tap Swim to keep moving and steer with one thumb. Tap Builder, pick something, aim, then tap Place. Tap Eat and drink when it shows. In a room, tap a wall or a piece of furniture to change it.';
+  else p.textContent=matchMedia('(pointer:coarse)').matches?'Drag to move, pinch to zoom, twist two fingers to turn. Tap a building for options, or tap a train or sub to ride it. The mask button dives in.':'Drag or WASD to move, right-drag or Q and E to turn, scroll to zoom. R rotates a building. Click a train or sub to ride it. V dives in.'
+}
 $('menuBtn').onclick=()=>{
   $('menu').hidden=!$('menu').hidden;
-  $('help').textContent=D.on?(coarse?'Left thumb swims, right thumb looks. Tap Swim to keep moving and steer with one thumb. Tap Builder, pick something, aim, then tap Place. Tap Eat and drink when it shows. In a room, tap a wall or a piece of furniture to change it.':'Click the water to look around. At a sub dock, press E to build a submarine. WASD to swim, Space and C for up and down. With a dive scooter, Shift goes fast. Indoors, Space jumps. 1 to 8 use what is in your quick slots, and I opens your inventory. B is the builder: pick a piece, aim and click. E uses what you aim at, J opens your journal, Q eats and drinks. Click something you built for its options.'):matchMedia('(pointer:coarse)').matches?'Drag to move, pinch to zoom, twist two fingers to turn. Tap a building for options, or tap a train or sub to ride it. The mask button dives in.':'Drag or WASD to move, right-drag or Q and E to turn, scroll to zoom. R rotates a building. Click a train or sub to ride it. V dives in.'
+  helpText()
 };
 const showUI=v=>{for(const i of['top','side','dock'])$(i).style.visibility=v?'':'hidden'};
-const sndT=()=>$('mSound').textContent='Sound: '+(SOUND.on?'on':'off');
+const sndT=()=>option('mSound','Sound',SOUND.on?'on':'off');
 sndT();
 $('mSound').onclick=()=>{SOUND.toggle();sndT()};
 for(const e of['pointerup','keydown'])addEventListener(e,()=>SOUND.start(),{once:true,capture:true});
@@ -473,7 +490,7 @@ $('mNew').onclick=()=>SAVES.fresh({v:1,b:[['spire',0,0,0,0]],l:[],time:.3,best:0
 
 /* ---------- Tray (its pictures are made in loading.js) ---------- */
 function drawTray(){
-  drawTabs();
+  CATALOG.draw();
   if(tab!='city'&&D.on)return drawParts();
   const t=$('tray'),x=t.scrollLeft;
   t.replaceChildren(...Object.keys(TYPES).filter(k=>solo()?KEEP.includes(k):!TYPES[k].node&&!TYPES[k].one||k=='spire'&&G.story&&!city.b.some(b=>b.t=='spire')).map(k=>{

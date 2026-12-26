@@ -71,14 +71,14 @@ css.textContent=`#inv{position:fixed;inset:0;z-index:7;display:grid;place-items:
 #inv h3:first-child{margin-top:0}
 .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .cell{position:relative;min-height:96px;padding:4px 4px 7px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:14px;line-height:1.15;text-align:center;overflow:hidden}
-.cell img{width:72px;height:54px;object-fit:contain;margin:auto 0;pointer-events:none}.cell img.big{transform:scale(1.55)}.cell span{z-index:1}
+.cell img{width:72px;height:54px;transform:scale(1.3);object-fit:contain;margin:auto 0;pointer-events:none}.cell img.big{transform:scale(2.1)}.cell span{z-index:1}
 .cell svg{width:42px;height:42px;margin:auto 0;fill:none;stroke:#7cc6ff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .cell em{position:absolute;right:6px;top:5px;font-style:normal;font-weight:700;font-size:14px;z-index:1}.cell.out img{opacity:.4}
 .cell.worn{background:var(--well);border-radius:9px;box-shadow:inset 0 1px 3px #000a}
 #invQ{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;padding:10px 14px 12px;border-top:2px solid #031a23;background:#031a2380}
 #inv #invQ button{min-height:72px;padding:4px 2px 5px;font-size:12px}#inv #invQ button.free{background:var(--well);box-shadow:inset 0 1px 4px #000c,0 1px #ffffff1c}
-#inv #invQ button.free:hover,#inv #invQ button.over{box-shadow:inset 0 0 0 2px var(--lit)}#invQ img{width:56px;height:42px}
-#invQ kbd{position:absolute;left:6px;top:5px;font:700 14px/1 Saira,sans-serif;color:var(--soft);z-index:1}
+#inv #invQ button.free:hover,#inv #invQ button.over{box-shadow:inset 0 0 0 2px var(--lit)}#invQ .cell img{width:56px;height:42px;transform:scale(1.15)}#invQ .cell img.big{transform:translateX(3px) scale(1.7)}
+#invQ kbd{position:absolute;left:6px;top:5px;min-width:20px;padding:3px 0;z-index:1}
 #invT{min-height:44px;margin-top:12px;display:flex;align-items:center;gap:10px;font-size:15px;color:var(--soft)}#invT p{margin:0;flex:1}#invT b{color:var(--ink)}#invT button{padding:0 14px}
 #invR{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:600}#invR i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;transform:rotate(45deg)}
 @media(max-width:560px){#inv{padding:6px}.cells{grid-template-columns:repeat(3,1fr)}#invQ{grid-template-columns:repeat(4,1fr);padding:8px 10px}#inv #invQ button{min-height:58px}#invQ kbd{display:none}#invT{align-items:flex-start}}

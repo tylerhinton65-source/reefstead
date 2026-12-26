@@ -54,7 +54,7 @@ const DEVKEY='reefstead-dev';
 function setDev(on){
   G.dev=on;
   try{on?localStorage.setItem(DEVKEY,'1'):localStorage.removeItem(DEVKEY)}catch(e){}
-  $('mDev').textContent='Dev mode: '+(on?'on':'off')
+  option('mDev','Dev mode',on?'on':'off')
 }
 try{setDev(localStorage.getItem(DEVKEY)=='1')}catch(e){setDev(false)}
 $('mDev').onclick=()=>{
@@ -63,5 +63,5 @@ $('mDev').onclick=()=>{
   $('menu').hidden=true;
   resHud();
   save();
-  say(G.dev?`Dev mode is on. Building is free, the whole map is showing, air stays full and all three subs are parked ${SHIP.b?'on the reef under the boat':'by the pod'}.`:'Dev mode is off. Your own supplies are back.')
+  say(G.dev?`Dev mode is on. Building is free, the whole map is showing, air stays full and the Minnow and the Manatee are parked ${SHIP.b?'on the reef under the boat':'by the pod'}.`:'Dev mode is off. Your own supplies are back.')
 };

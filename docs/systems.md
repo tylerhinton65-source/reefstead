@@ -17,7 +17,7 @@ Built in that order at a sub dock. Too deep and the sub floats back up. The Quie
 - Batteries charge in 40 s near anything with power, or in 6 minutes just drifting. Empty means about half speed, never stranded. Hard bumps and pushing at the depth limit wear the hull; under 30% there is no fast speed, and it mends by itself.
 - Each sub's numbers are `e.kit`, saved after its place in `subs`. Saves without them load full. The Manatee's bunk sleeps until morning.
 - A bar along the bottom (`keyHint` in `aboard.js`) shows the keys while you are in a sub, taken from `subLabel()`, so E always says what it will do. Phones have buttons instead.
-- **Dev mode** lends every sub you haven't built, parked by the pod (`ABOARD.lend`, `e.loan`) and lets the subs go faster (`PACE.dev`; the Tadpole only a little). Turning dev mode off takes back only the loaned ones.
+- **Dev mode** lends the Minnow and the Manatee if you haven't built them, parked by the pod, and never the Tadpole, which is too close to the hand scooter; one you built yourself stays (`ABOARD.lend`, `e.loan`) and lets the subs go faster (`PACE.dev`; the Tadpole only a little). Turning dev mode off takes back only the loaned ones.
 - A parked sub more than 14 away doesn't redraw its screens (`still`), and its cabin and small parts go sooner at lower quality.
 - Ideas: craft at the workbench, wear the suits on the rack, cook in the galley.
 
@@ -37,7 +37,7 @@ What everything uses is one list, `USE` in `power.js`: a corridor 1, rooms 2 to 
 - Saves from before power (no `pw` in the save) give each old room, station and dock its own supply, `q.old`, so old bases stay lit.
 - One power is 1 kW. A battery holds 70 kWh, counted in hours of the game's own day (`HOUR`, 17.5 seconds).
 - The base's part of the top bar (`#pwr`, `show()`) is the base you are at, or else the nearest: power, battery, and its oxygen level with how many people it supports. The numbers never count the piece in your hand; the striped part and the note do. Yellow means running on battery, red needs you. Trouble (another base without power, too little for tonight) hangs under the bar in `#under`.
-- A **power pylon** (item `pylon`, `FAR`) joins anything within 60 with a cable hung from its arm. It carries power only, like a track, so a far room is its own base with its own oxygen.
+- A **power pylon** (item `pylon`, `FAR`) joins anything within 60 with a cable hung from its arm. It carries power only, like a track, so a far room is its own base with its own oxygen. The cable goes to the nearest room; a corridor only gets it when it is over 25 nearer (`CLOSER`). `top` feels for the real roof from above, so new shapes of building work by themselves.
 - Every turbine faces `POWER.HEAD`, into the one current, whatever way it was turned when saved.
 - Cables plug into each building at the places in `PORT` (`socket`). A new building that uses or makes power should get a line there.
 - `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
@@ -71,7 +71,9 @@ Survival only. A dock is one base piece, `quay`: a control room of 3 by 1 square
 Survival only. Mines only go on the big deposits in `js/deposits.js`: sand 64 from the pod, copper 75 and iron 76, so the ground round home stays free. Each has three spots, listed in `DEPOSITS.L`, and never runs out. A mine digs one piece in 45 seconds, three times faster with power (it uses 2), twice as fast with a worker. What it digs goes straight into `G.res`. Numbers are in `TUNE`.
 - The deposits' lumps are in `decor` with `ore:true`: solid when big, hidden under a building. Other plants and small ore lumps stay off them. The compass points to them while you hold a mine, and until you have one. Mines from older saves that stand elsewhere keep digging.
 - `b.p` is what it digs, `b.part` how far along the next piece is. A worker keeps `b.busy` above 0 and stands at `MINEKIT.STAND`. Old saves had a bin (`mn`); it is added to the stores on load.
-- Two sea drones per mine, eight at most, carry the ore to the roof of the nearest room, or to the pod (`MINES.fly`, drawn with `bots`). They are for show; the ore is already in the stores. The tractors (`moveRovers`) only drive in the hidden city.
+- Two sea drones per mine, eight at most, carry the ore home (`js/game/drones.js`, drawn with `bots`). They are for show; the ore is already in the stores. The tractors (`moveRovers`) only drive in the hidden city.
+- They bring it to a **collection box** beside a hatch. It comes by itself with the first mine, is never saved, and `free` picks another side or door when something is in its way. Without a hatch they use the nearest roof, or the pod.
+- Only one drone fits on a pad (`pad.q`): the others line up beside it, at most three for one box (`line`), and the rest wait at their mine. `holds` says whose turn it is, and `apart` keeps any two from touching. They fly over rooms (`height`) and round thin tall things such as masts, turbines and solar cables (`round`).
 - `NEAR` (top of `mines.js`) is for anything in the sea you use with E: push a function that returns `{v,n,f}` onto `NEAR.L`.
 
 ## Building goes up right away
@@ -139,10 +141,15 @@ Eight slots along the bottom, keys 1 to 8. A new game has the multitool in 1 and
 - Saved as `inv`; saves without it start with the two tools and whatever was made. The sandbox has no inventory, only the builder.
 
 ## The bar along the top (`css/topbar.css`)
-One bar for everything you keep an eye on: your air, water and food, the shared supplies, then the base, or the sub you are in. Don't add another readout to the screen, add a cell: the top of `css/topbar.css` says how. Anything hanging under it uses `--bar`, the height where it ends. Two or three rows on a phone. The icon and color of a cell come from its class (`--i`, `--c` at the end of the file).
+One bar for everything you keep an eye on: your air, water and food, the shared supplies, then the base, or the sub you are in. Don't add another readout to the screen, add a cell: the top of `css/topbar.css` says how. Anything hanging under it uses `--bar`, the height where it ends. Two or three rows on a phone. Each cell is a round gauge with its picture in the middle: `dial(cell, how full, what would be added)` in `hud.js` fills it. The picture and color come from the cell's class (`--i`, `--c`). A cell is as wide as its words, so text can't overlap; on smaller windows the least needed words go first, then the base moves to a second row.
 
 ## The small map (`js/game/minimap.js`)
 A round map under the top bar while you swim or drive a sub, 115 m in each direction, north up. It shows the sea floor, bases, places you have found, your subs, and home, which stays on the rim when it is out of sight. Tap it (or press M) for the big map. It hides inside the pod and on phones held sideways. The floor picture is painted half a millisecond a frame and only again after 30 m.
+
+## Finding pieces in the build list (`js/game/catalog.js`, `CATALOG`)
+Seven big tabs, and under each a few short lists, so there is little to scroll. "Find a piece" searches every name, plus everyday words in `ALSO` ("electricity" finds the turbine).
+- `TABS` (in `base.js`, with lines from `furniture.js`, `venues.js` and `yard.js`) holds the short lists. `GROUPS` says which big tab each is in: a new short list must be added there, and the `build list` smoke step checks that nothing is left out.
+- Keep a short list to two rows, about 16 pieces. Split it when it grows past that.
 
 ## The builder (`js/game/toolbar.js`)
 - Taking the builder out opens the build list. Pick a piece, aim, click to place, or right click to go back to the list. With nothing picked, a click or right click opens the list again; Escape, clicking the sea, the Back button or a right click anywhere closes it (`leave`). A right click, B or Back always goes one step back: piece, list, sea. The list only shows while it is open (`D.menu`).
@@ -180,6 +187,14 @@ For players who don't want to decorate every corner. "Fill this room" is a butto
 
 ### Name signs (`js/game/signs.js`, `SIGNS`)
 A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens a card to write on as soon as it is placed (up to 20 letters, with a first idea taken from the furniture in the room). E writes on it again. The words are `name` on the piece, the optional tenth value of a piece in a save, and moving a sign keeps them. While you type, the text box keeps every key from the game.
+
+## Hot vents (`js/vents.js` shapes, `js/game/vents.js` lava, smoke and rules, `SMOKERS`)
+- `VENTS` in `core.js` says where they are. Three looks are shared by all of them; only the hot ground is made for each vent, because it follows the sand.
+- Two small effects: `mLava` (seams in the ground and on the chimneys) and `mSmoke` (smoke and sparks). The graphics card moves everything, nothing is worked out per frame.
+- Chimneys are solid for the player (`SMOKERS.solid`). `WILDS.hot` keeps grass off the hot ground.
+
+## Ship's lights
+`k.beacon(x,y,z,color,glow,size)` is the caged light on roofs, docks, stations, turbines and antennas: green on one side, red on the other. Its glow breathes (a size below 0 in `k.lamps`, read by `mHalo`). `k.lamp` is still the plain small ball.
 
 ## Things for the outside (`js/yard.js` shapes, `js/ads.js` ads, `js/game/outside.js` lights and screens)
 - Path light, sea lamp, floodlight, garden bed, round planter, radar dish, billboard, screen tower and TV tower, in the Outside tab. The marks each one can have are listed at the top of `yard.js`.
@@ -220,7 +235,7 @@ Aim at the floor of an upper room and they go down to the room below; anywhere e
 A corridor square takes its shape from what it joins (`hallShape` in `rooms.js`): a straight tube, a round bend, or a crossing where three or four meet. A closed end is round, with a porthole, plate or hatch (`cap`). `turn` is a corridor that always bends; R picks which way (saved in `r`). Use `HALL(t)` for both kinds, `facesOf` for the sides that can hold a hatch or window, and `hatchOff` for where a hatch stands.
 
 ## Walls
-New rooms start with solid walls, so things fit against them; windows go in one wall at a time from the Rooms tab, or by clicking a wall. Domes start with tall windows and corridors with glass (`first` in `base.js`). A wall with nothing saved is a window (`plain`), which keeps rooms from older saves as they were.
+New rooms start with solid walls, so things fit against them; windows go in one wall at a time from Walls and windows in the Base tab, or by clicking a wall. Domes start with tall windows and corridors with glass (`first` in `base.js`). A wall with nothing saved is a window (`plain`), which keeps rooms from older saves as they were.
 
 ## The hidden city
 `SOLO=true` in `js/game/survival.js` hides the sandbox town and every city building except `KEEP` (station, dock, turbine, solar raft). Set it to `false` to bring the whole city back. City buildings in old saves stay where they are. Rooms now make the air tank bigger, as city buildings did.
