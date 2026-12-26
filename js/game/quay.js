@@ -16,7 +16,7 @@ const middle=m=>{const[x,z]=mid(m);return[x+DX[m.r%4]*OUT,z+DZ[m.r%4]*OUT]};
 const slip=m=>cellsOf(m).flatMap(([i,k])=>[1,2].map(n=>[i+DX[m.r%4]*n,k+DZ[m.r%4]*n]));
 
 function fill(map){
-  for(const m of[...base.m,...SITES.M])if(m.t=='quay'){
+  for(const m of base.m)if(m.t=='quay'){
     const put=(i,k,l)=>map.has(key(i,k,l))||map.set(key(i,k,l),{t:'quay',i:m.i,k:m.k,l,r:m.r,y0:m.y0,w:{},todo:1,of:m});
     for(const[i,k]of cellsOf(m))put(i,k,m.l+1);
     for(const[i,k]of slip(m))for(let l=0;l<HIGH_;l++)put(i,k,m.l+l)

@@ -4,7 +4,7 @@ const NOISES=(()=>{
 const STRIDE=1.55;                                  // metres between footsteps
 const EAR={air:9,spin:26,dig:34};                   // how far off each kind of machine can be heard
 const KIND={oxygen:'air',filter:'air',turbine:'spin',mine:'dig'};
-let was=null,step0=0,wait=0,weld=0,near={air:0,spin:0,dig:0};
+let was=null,step0=0,wait=0,near={air:0,spin:0,dig:0};
 const last=new T.Vector3;
 
 // loudest machine of each kind that has power
@@ -29,7 +29,7 @@ function step(dt){
   if(!D.on||ride||menuUp){was=null;SOUND.near(null);return}
   const s=D.sub,walks=!!s&&D.sm=='walk',home=!!(D.dry||D.in),grids=POWER.grids.filter(g=>g.rooms),
     n={home,sub:s,held:TOOLBAR.held,out:G.out,dark:grids.some(g=>!g.on),rooms:base.m.length,
-      done:SITES.all().reduce((a,q)=>a+q.done,0),air:G.story&&!G.dev&&!home&&!s?G.air:99,high:D.dry&&D.p.y-D.feet>1.95};
+      air:G.story&&!G.dev&&!home&&!s?G.air:99,high:D.dry&&D.p.y-D.feet>1.95};
   const o=was;
   was=n;
   if((wait-=dt)<0){wait=.3;machines()}
@@ -46,11 +46,6 @@ function step(dt){
   if(n.held!=o.held)SOUND.play('switch');
   if(n.rooms==o.rooms&&n.dark!=o.dark&&grids.length)SOUND.play(n.dark?'powerdown':'powerup');
   if(n.air<=10&&o.air>10)SOUND.alarm();
-  // someone is building within earshot
-  if((weld-=dt)<0&&n.done>o.done){
-    weld=.32+R()*.25;
-    if(SITES.all().some(q=>{const b=SITES.box(q);return q.done>0&&Math.hypot(b.x-cam.position.x,b.z-cam.position.z)<22}))SOUND.play('weld')
-  }
 }
 return{step}
 })();

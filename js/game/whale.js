@@ -1,5 +1,5 @@
 /* ---------- A whale that swims by ----------
-   Every few minutes a humpback and her calf come out of the blue, pass near the player, sing, and are gone again.
+   Every few minutes a humpback and her calf come out of the blue, pass near the player, call twice, and are gone again.
    WHALE.step(dt,t,labs) every frame. WHALE.come() brings them now. WHALE.near is 0 to 1, for the sound. */
 const WHALE=(()=>{
 const im=new T.InstancedMesh(CREATURES.whale(!coarse),mWhale,2);
@@ -40,7 +40,7 @@ api.come=()=>{
   p.y=Math.min(54,Math.max(clear(p.x,p.z),c.y+4));
   turn=pitch=vy=0;
   passed=false;
-  song=3;
+  song=2;
   on=true
 };
 const angleTo=(x,z)=>angle(Math.atan2(x-p.x,z-p.z)-yaw);
@@ -96,8 +96,8 @@ api.step=(dt,t,labs)=>{
   q.set(p.x+fz*sx+fx*bz,p.y+1.4+Math.sin(t*.3)*.7,p.z-fx*sx+fz*bz);
   if(calf.distanceTo(q)>30)calf.copy(q);
   calf.lerp(q,Math.min(1,dt*1.5));
-  // singing: once on the way in, once close by, once on the way out
-  if(song==3&&d<150||song==2&&d<48||song==1&&passed&&d>70){
+  // she calls twice: once on the way in, once close by
+  if(song==2&&d<130||song==1&&d<40){
     song--;
     const a=Math.atan2(p.x-c.x,p.z-c.z)-(D.on?D.yaw+PI:0),muffled=D.in||D.dry?.6:1;
     SOUND.whale(mix(.55,1.15,api.near)*muffled,clamp(-Math.sin(a),-1,1)*.8,api.near*muffled)
