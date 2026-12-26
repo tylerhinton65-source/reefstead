@@ -213,11 +213,21 @@ const fx=(()=>{const cam2=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(n
   const RT=(o)=>new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,...o}),main=RT({samples:4,...(coarse?{}:{depthTexture:(()=>{const d=new T.DepthTexture(4,4);d.type=T.UnsignedIntType;return d})()})}),o1=RT({depthBuffer:false,type:T.UnsignedByteType}),o2=RT({depthBuffer:false,type:T.UnsignedByteType}),a=RT({depthBuffer:false}),b=RT({depthBuffer:false}),c=RT({depthBuffer:false}),d=RT({depthBuffer:false});
   const br=M('uniform sampler2D t;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(float(i%2)*2.-1.,float(i/2)*2.-1.)*px;vec3 q=ok(texture2D(t,v+o).rgb,6.);c+=q*smoothstep(1.15,2.1,max(q.r,max(q.g,q.b)));}gl_FragColor=vec4(c*.25,1.);}',{t:{value:null},px:{value:new T.Vector2}});
   const bl=M('uniform sampler2D t;uniform vec2 px;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+px*1.385).rgb+texture2D(t,v-px*1.385).rgb)*.316;c+=(texture2D(t,v+px*3.231).rgb+texture2D(t,v-px*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}',{t:{value:null},px:{value:new T.Vector2}});
-  const co=M(`uniform sampler2D t,g1,g2,g3,oc;uniform vec2 sx;uniform float a,uT,ri,oa;vec3 sh(vec3 x){const float k=.62;return mix(x,k+(1.-k)*(1.-exp(-(x-k)/(1.-k))),step(k,x));}
+  const co=M(`bool fine(vec3 c){return !(any(isnan(c))||any(isinf(c)))&&min(c.r,min(c.g,c.b))>-.0005;}
+   uniform sampler2D t,g1,g2,g3,oc;uniform vec2 sx;uniform float a,uT,ri,oa;vec3 sh(vec3 x){const float k=.62;return mix(x,k+(1.-k)*(1.-exp(-(x-k)/(1.-k))),step(k,x));}
    void main(){vec2 p=v-.5;vec2 w=vec2(sin(v.y*18.+uT*1.1),cos(v.x*16.+uT*.9))*.0009*smoothstep(.25,.7,length(p));vec3 c=texture2D(t,v+w).rgb;
     vec3 nb=ok(texture2D(t,v+w+vec2(sx.x,0.)).rgb,8.)+ok(texture2D(t,v+w-vec2(sx.x,0.)).rgb,8.)+ok(texture2D(t,v+w+vec2(0.,sx.y)).rgb,8.)+ok(texture2D(t,v+w-vec2(0.,sx.y)).rgb,8.);
-    // a broken dot takes the color of the dots around it, so it never shows as black
-    if(any(isnan(c))||any(isinf(c))||!(min(c.r,min(c.g,c.b))>-.0005))c=nb*.25;
+    // a broken dot takes the color of the healthy dots around it, so it never shows as black
+    if(!fine(c)){
+      vec4 k=vec4(0.);
+      for(int i=0;i<8;i++){
+        float an=float(i)*.7854;
+        vec3 q=textureLod(t,v+w+vec2(cos(an),sin(an))*sx*2.,0.).rgb;
+        if(fine(q))k+=vec4(min(q,vec3(8.)),1.);
+      }
+      c=k.rgb/max(k.a,1.);
+      nb=c*4.;
+    }
     c=clamp(c,0.,60.);
     c=max(c+clamp((c-nb*.25)*.42,-.09,.09),0.);if(oa>0.){float q=texture2D(oc,v+w).r;float hi=smoothstep(.9,1.6,max(c.r,max(c.g,c.b)));c*=mix(vec3(1.),mix(vec3(.05,.13,.2),vec3(1.),q),oa*(1.-hi));}c+=texture2D(g1,v).rgb*.55+texture2D(g2,v).rgb*.75;c+=texture2D(g3,v).rgb*ri;c*=1.-.34*smoothstep(.35,.85,length(p*vec2(1.,.9)));float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.14),0.)*vec3(.9,1.04,1.1);c=sh(c);c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(.41667))-.055,step(.0031308,c));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;gl_FragColor=vec4(c,1.);}`,{t:{value:main.texture},g1:{value:a.texture},g2:{value:c.texture},g3:{value:d.texture},ri:{value:0},uT:U.uT,oc:{value:o1.texture},oa:{value:coarse?0:.85},sx:{value:new T.Vector2}});
   const AOH='uniform sampler2D dp;uniform vec2 px,nf;uniform vec4 pr;float lz(vec2 p){float d=texture2D(dp,p).x*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x));}vec3 vp(vec2 p){float z=lz(p);return vec3((p*2.-1.)*pr.xy*z,-z);}';
