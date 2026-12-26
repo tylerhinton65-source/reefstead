@@ -8,7 +8,7 @@ const POWER=(()=>{
 const RANGE=REACH,FAR=60, // how far anything passes power on, and how far a pylon does
   HOUR=420/24,STORE=70*HOUR; // one power is 1 kW. HOUR: seconds in an hour of the game's day (main.js, light). STORE: one battery, 70 kWh
 const kwh=v=>Math.round(v/HOUR);
-const USE={hall:1,turn:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,farmdome:2,oxygen:2,kitchen:1,kstove:1,desk:1,tank:1,tv:1,station:6,dock:4,mine:2};
+const USE={hall:1,turn:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,farmdome:2,oxygen:2,kitchen:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2};
 const ABOUT={
   station:'Link two stations and trains run between them. Tracks carry power too.',
   dock:'Build submarines here and park them.',
@@ -48,8 +48,9 @@ function nodes(){
     N.push(n)
   }
   for(const q of base.it){
-    const c=!q.out&&cellAt(q.x,q.y+.5,q.z),n=c&&of.get(c.m);
+    const c=q.out==2?roofAt(q.x,q.z,q.y):!q.out&&cellAt(q.x,q.y+.5,q.z),n=c&&of.get(c.m); // on a roof it is part of the room
     q.pg=null;
+    if(ITEMS[q.t].free)continue; // lamps and garden beds need no cable
     if(n)n.own.push(q);else N.push({pts:[q.t=='pylon'?[q.x,q.z,FAR]:[q.x,q.z]],own:[q],q:q.out&&q,pole:q.t=='pylon'})
   }
   for(const f of base.f)N.push({pts:[[f.i*CE,f.k*CE]],own:[],low:f.y0-1,cell:1});
@@ -249,7 +250,7 @@ function float(g,x,y,z,t){
 // a pylon or a far battery has no name of its own: the base it shares power with
 const kin=h=>h.name?h:bases.find(b=>b.name&&b.g==h.g)||h;
 const aimed=()=>hold?{t:hold.t,x:hold.x,z:hold.z,from:hold.from}
-  :bp&&bp.g.visible&&!WALLS[bp.t]&&!ITEMS[bp.t]?.wall?{t:bp.t,from:bp.from,...(PIECES[bp.t]?{x:bp.i*CE,z:bp.k*CE}:{x:bp.x,z:bp.z})}:null;
+  :bp&&bp.g.visible&&!WALLS[bp.t]&&!ITEMS[bp.t]?.wall&&!ITEMS[bp.t]?.free?{t:bp.t,from:bp.from,...(PIECES[bp.t]?{x:bp.i*CE,z:bp.k*CE}:{x:bp.x,z:bp.z})}:null;
 function plan(a=aimed()){
   if(!G.story||!a||a.x==null)return null;
   const my=a.t=='pylon'?FAR:RANGE,near=bases.map(h=>[h,Math.min(...h.pts.map(p=>{const d=Math.hypot(p[0]-a.x,p[1]-a.z);return d<=Math.max(my,p[2]||RANGE)?d:1e9}))]).filter(q=>q[1]<1e9).sort((p,q)=>p[1]-q[1]).map(q=>q[0]),

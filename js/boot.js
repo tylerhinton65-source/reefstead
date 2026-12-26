@@ -35,7 +35,7 @@ function bootAlong(k){
 {
   // the first half follows the files as each one finishes
   const say={three:'Shaping rooms and buildings',models:'Hiding a wreck and a cave',places:'Filling the wide sea',arms:'Assembling the submarines',core:'Preparing the light',graphics:'Planting the corals',reef:'Placing the landmarks',city:'Setting up your base'};
-  const FILES=62;
+  const FILES=65;
   let n=0;
   document.addEventListener('load',e=>{
     const s=e.target;

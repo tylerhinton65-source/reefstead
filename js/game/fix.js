@@ -98,6 +98,7 @@ function apply(lift){
       items=base.it.filter(q=>{
         if(q.link)return has.has(cm.get(key(q.i,q.k,q.l)));
         if(!q.out)return inside(q.x,q.y+.5,q.z);
+        if(q.out==2)return has.has(roofAt(q.x,q.z,q.y)?.m);
         const f=fm.get(Math.round(q.x/CE)+','+Math.round(q.z/CE));
         return!!f&&has.has(f)&&Math.abs(q.y-(f.y0-.32))<.3
       }),
@@ -114,6 +115,7 @@ function apply(lift){
     for(const c of crew)c.p.y+=dy;
     COLONY.settle(crew)
   }
+  OUTSIDE.stale();
   refreshBase()
 }
 const note=(L,up)=>{
@@ -199,7 +201,7 @@ function raise(q,n){
 /* put a room somewhere else, with everything in it. turns: quarter turns */
 function carry(m,to,turns){
   const[w0,d0]=dims(m.t,m.r),x0=(m.i+(w0-1)/2)*CE,z0=(m.k+(d0-1)/2)*CE,y0=m.y0+m.l*LV,
-    items=base.it.filter(o=>!o.out&&!o.link&&cellAt(o.x,o.y+.5,o.z)?.m==m),walls=Object.entries(m.w),n=(turns%4+4)%4,
+    items=base.it.filter(o=>onRoof(o,m)||!o.out&&!o.link&&cellAt(o.x,o.y+.5,o.z)?.m==m),walls=Object.entries(m.w),n=(turns%4+4)%4,
     crew=COLONY.L.filter(c=>c.p&&!c.out&&cellAt(c.p.x,c.p.y+.6,c.p.z)?.m==m),
     spin=(x,z)=>{for(let q=0;q<n;q++)[x,z]=[z,-x];return[x,z]};
   Object.assign(m,{i:to.i,k:to.k,l:to.l,y0:to.y0,r:HALL(m.t)?to.r:to.r%2,w:{}});
@@ -218,6 +220,7 @@ function carry(m,to,turns){
     o.g.rotation.y=o.r
   }
   m.j='';
+  OUTSIDE.stale();
   refreshBase();
   COLONY.settle(crew)
 }

@@ -34,7 +34,8 @@ Object.assign(COST,{
   art:[1,1,0],
   battery:[4,2,4],
   pylon:[2,0,1],
-  ...FURNITURE.COST
+  ...FURNITURE.COST,
+  ...YARD.COST
 });
 const TABS={
   city:['City'],
@@ -43,6 +44,7 @@ const TABS={
   power:['Power','turbine','solar','battery','pylon'],
   farm:['Life support','oxygen','filter','farmdome','bedgrow','ftree','plot'],
   ...FURNITURE.TABS,
+  ...YARD.TABS,
   mine:['Mining','mine'],
   travel:['Travel','station','dock']
 };
@@ -138,18 +140,19 @@ function itemB(t){
   k.indoor=!d.out;
   d.mk(k);
   const B=IB[t]=kitB(k);
-  if(d.pl){const q=new Kit;q.indoor=true;d.pl(q);B.pl=q.geo()}
-  B.d=(d.dyn||[]).map(q=>{const k=new Kit;k.indoor=true;q.mk(k);return{B:kitB(k),an:q.an}});
+  if(d.pl){const q=new Kit;q.indoor=!d.sea;d.pl(q);B.pl=q.geo()}
+  B.d=(d.dyn||[]).map(q=>{const k=new Kit;k.indoor=!d.sea;q.mk(k);return{B:kitB(k),an:q.an}});
   return B
 }
 function itemG(t){
   const B=itemB(t),g=build(B),an=[];
-  if(B.pl){const m=new T.Mesh(B.pl,mLeaf);m.castShadow=m.receiveShadow=true;g.add(m)}
+  if(B.pl){const m=new T.Mesh(B.pl,ITEMS[t].sea?OUTSIDE.leaf:mLeaf);m.castShadow=m.receiveShadow=true;g.add(m)}
   B.d.forEach(q=>{const m=build(q.B,false);g.add(m);an.push([m,q.an])});
   g.userData.an=an;
   // small things indoors are drawn, but not a second time for their shadow
   if(!ITEMS[t].out)g.traverse(o=>{if(o.userData.fine)o.castShadow=false});
   HOME.fit(t,g);
+  OUTSIDE.fit(t,g);
   return panes(g)
 }
 function cropB(t,c,s){
@@ -177,13 +180,14 @@ function addItem(q){
   q.g.position.set(q.x,q.y,q.z);
   q.g.rotation.y=q.r;
   scene.add(q.g);
+  OUTSIDE.stale();
   base.it.push(q);
   if(q.crop)showCrop(q);
   if(q.link)refreshBase();else feetL=feet();
   dirtyShadow=true;
   return q
 }
-function dropItem(q){scene.remove(q.g);base.it.splice(base.it.indexOf(q),1);if(q.link)refreshBase();else feetL=feet();dirtyShadow=true}
+function dropItem(q){OUTSIDE.stale();scene.remove(q.g);base.it.splice(base.it.indexOf(q),1);if(q.link)refreshBase();else feetL=feet();dirtyShadow=true}
 const watered=q=>base.it.some(f=>f.t=='filter'&&POWER.on(f)&&(f.pg&&f.pg==q.pg||Math.hypot(f.x-q.x,f.z-q.z)<15&&Math.abs(f.y-q.y)<9));
 /* where am I */
 const cellAt=(x,y,z)=>{
@@ -211,6 +215,17 @@ const hallSide=(c,out)=>{
   }
   return{d:b,e:s.k=='hub'||bv>1.6?edge(c.m,c.i,c.k,b):'tube'}
 };
+// the flat roof under a point: how high it is and whose, or null. Things from the Outside tab may stand on it (out is 2)
+const ROOF=3.5;
+function roofAt(x,z,y){
+  const i=Math.round(x/CE),k=Math.round(z/CE);
+  for(const y0 of y0s)for(let l=4;l>=0;l--){
+    const m=at3(i,k,l,y0),Y=y0+l*LV+ROOF;
+    if(m&&Math.abs(Y-y)<.3)return HALL(m.t)||m.t=='farmdome'||cm.get(key(i,k,l+1))?null:{m,y:Y}
+  }
+  return null
+}
+const onRoof=(q,m)=>q.out==2&&roofAt(q.x,q.z,q.y)?.m==m;
 const inRect=(q,x,z,g=0)=>{const c=Math.cos(q.r),s=Math.sin(q.r),dx=x-q.x,dz=z-q.z,d=ITEMS[q.t];return Math.abs(dx*c-dz*s)<d.w/2+g&&Math.abs(dx*s+dz*c)<d.d/2+g};
 function baseSolid(x,y,z){
   if(!y0s.length)return false;
@@ -219,7 +234,7 @@ function baseSolid(x,y,z){
   if(SUPPORT.roof(x,y,z)||MONO.solid(x,y,z))return true;
   const f=fm.get(Math.round(x/CE)+','+Math.round(z/CE));
   if(f&&y>f.y0-.8&&y<f.y0-.28)return true;
-  return base.it.some(q=>q.out&&y>q.y&&y<q.y+(q.t=='plot'?.5:ITEMS[q.t].h)&&inRect(q,x,z))
+  return base.it.some(q=>q.out&&y>q.y&&y<q.y+(q.t=='plot'?.5:ITEMS[q.t].h)&&inRect(q,x,z,ITEMS[q.t].gap?-ITEMS[q.t].gap(y-q.y):0))
 }
 const nearBase=(p,m=4)=>feetL.some(b=>Math.hypot(b.x-p.x,b.z-p.z)<b.r+m&&p.y<b.y+b.h+m+1);
 function stepH(q,x,z){
@@ -457,8 +472,9 @@ function itemCard(q){
     }
   }
   else
-    p=q.t=='battery'?POWER.itemText(q):SUPPORT.itemText(q)?SUPPORT.itemText(q):q.link?'Joins this room to the one above.':verb({it:q})=='Sleep'?'Sleep until morning. Plants keep growing.':'';
+    p=q.t=='battery'?POWER.itemText(q):SUPPORT.itemText(q)?SUPPORT.itemText(q):d.sea?OUTSIDE.text(q):q.link?'Joins this room to the one above.':verb({it:q})=='Sleep'?'Sleep until morning. Plants keep growing.':'';
   if(verb({it:q})&&!d.grow)A.push([verb({it:q}),()=>{closeCard();D.look={it:q};act()},'go']);
+  if(d.sea)A.push(...OUTSIDE.choices(q));
   if(!q.link&&!d.fixed)A.push(['Move',()=>beginPart(q.t,q)]);
   if(!d.fixed)A.push(['Take apart',()=>takeItem(q),'bad']);
   A.push(['Close',()=>{closeCard();lock()}]);
@@ -500,7 +516,7 @@ function dropModule(m){
   if(D.dry&&cellAt(D.p.x,D.p.y-.6,D.p.z)?.m==m)return say('Step out of this room first');
   const C=cellsOf(m);
   if(C.some(([i,k])=>cm.get(key(i,k,m.l+1))))return say('Take apart the room above first');
-  base.it.filter(o=>!o.out&&(o.link?C.some(([i,k])=>o.i==i&&o.k==k&&(o.l==m.l||o.l==m.l-1)):cellAt(o.x,o.y+.5,o.z)?.m==m)).forEach(o=>{dropItem(o);refund(o.t)});
+  base.it.filter(o=>onRoof(o,m)||!o.out&&(o.link?C.some(([i,k])=>o.i==i&&o.k==k&&(o.l==m.l||o.l==m.l-1)):cellAt(o.x,o.y+.5,o.z)?.m==m)).forEach(o=>{dropItem(o);refund(o.t)});
   scene.remove(m.g);
   freeB(m.B);
   base.m.splice(base.m.indexOf(m),1);
@@ -582,7 +598,7 @@ function beginPart(t,from){
   aimPart();
   partCard()
 }
-const roomItems=m=>base.it.filter(o=>!o.out&&!o.link&&cellAt(o.x,o.y+.5,o.z)?.m==m);
+const roomItems=m=>base.it.filter(o=>onRoof(o,m)||!o.out&&!o.link&&cellAt(o.x,o.y+.5,o.z)?.m==m);
 function endPart(){
   if(!bp)return;
   scene.remove(bp.g);
@@ -628,7 +644,7 @@ function fitStruct(t,i,k,l,r,skip,up=0){
   const Y=f.y0+l*LV;
   for(const[a,b]of L){
     const x=a*CE,z=b*CE;
-    for(const q of base.it)if(q.out&&q.y>Y-2.5&&q.y<Y+3.5&&offCell(x,z,q.x,q.z)<Math.min(ITEMS[q.t].w,ITEMS[q.t].d)/2)return{bad:`The ${ITEMS[q.t].n.toLowerCase()} is in the way`};
+    for(const q of base.it)if(q.out&&!(skip&&onRoof(q,skip))&&q.y>Y-2.5&&q.y<Y+3.5&&offCell(x,z,q.x,q.z)<Math.min(ITEMS[q.t].w,ITEMS[q.t].d)/2)return{bad:`The ${ITEMS[q.t].n.toLowerCase()} is in the way`};
     for(const c of city.l)for(const q of c.pts)if(Math.abs(q.x-x)<3.6&&Math.abs(q.z-z)<3.6&&q.y>Y-1&&q.y<Y+(t=='farmdome'?9:5))return{bad:'A monorail track runs through here'};
     if(!D.dry&&Math.abs(D.p.x-x)<3.1&&Math.abs(D.p.z-z)<3.1&&D.p.y>Y-1&&D.p.y<Y+4.4)return{bad:'Back up a little'}
   }
@@ -709,8 +725,9 @@ function aimItem(b,I,q){
     b.a=q.d*PI/2+PI
   }
   else{
-    let x,y,z,c=null;
+    let x,y,z,c=null,top=null;
     const dist=q&&q.t?Math.max(1,q.t-.1):4.5;
+    if(D.dry&&I.sea)return no('This goes outside. Swim out to place it');
     if(D.dry){
       const l=D.feet;
       let t=dist;
@@ -728,9 +745,11 @@ function aimItem(b,I,q){
       for(;t<16;t+=.15){
         const X=p.x+fw.x*t,Y=p.y+fw.y*t,Z=p.z+fw.z*t,f=fm.get(Math.round(X/CE)+','+Math.round(Z/CE));
         if(f&&Y<f.y0-.3&&Y>f.y0-1){y=f.y0-.32;break}
+        if(I.sea&&fw.y<0&&(top=roofAt(X,Z,Y))&&Y<top.y){y=top.y;break}
+        top=null;
         if(Y<H(X,Z)){y=null;break}
       }
-      if(t>=16)return no('Aim at a foundation or the seafloor');
+      if(t>=16)return no(I.sea?'Aim at the seafloor, a foundation or a flat roof':'Aim at a foundation or the seafloor');
       x=p.x+fw.x*t;
       z=p.z+fw.z*t
     }
@@ -786,10 +805,11 @@ function aimItem(b,I,q){
       x=i*CE+lx;
       z=k*CE+lz
     }
-    else if(y==null){let a=-1e9,l=1e9;for(const u of[-1,0,1])for(const v of[-1,0,1]){const h=H(x+u*hx,z+v*hz);a=Math.max(a,h);l=Math.min(l,h)}y=a-.02;b.steep=a-l>.8}
+    else if(y==null){let a=-1e9,l=1e9;for(const u of[-1,0,1])for(const v of[-1,0,1]){const h=H(x+u*hx,z+v*hz);a=Math.max(a,h);l=Math.min(l,h)}y=a-.02;b.steep=a-l>(I.steep||.8)}
     b.x=x;
     b.y=y;
     b.z=z;
+    b.top=top?2:1;
     const me={t:b.t,x,z,r:b.a};
     b.g.position.set(x,y,z);
     b.g.rotation.y=b.a;
@@ -799,7 +819,8 @@ function aimItem(b,I,q){
       return L
     };
     if(!c){
-      if(b.steep&&y!=null&&!fm.get(Math.round(x/CE)+','+Math.round(z/CE)))return'Too steep here';
+      if(top&&!pts(me).every(([X,Z])=>roofAt(X,Z,y)))return'Needs flat roof all the way round';
+      if(!top&&b.steep&&y!=null&&!fm.get(Math.round(x/CE)+','+Math.round(z/CE)))return'Too steep here';
       if(pts(me).some(([X,Z])=>baseSolid(X,y+.4,Z)))return'Something is in the way';
       for(const o of city.b)if(Math.hypot(o.x-x,o.z-z)<TYPES[o.t].r+Math.max(hx,hz))return'Too close to the '+TYPES[o.t].name.toLowerCase();
       const s=SITES.hits(x,z,Math.max(hx,hz));
@@ -879,7 +900,7 @@ function placePart(){
     }
   }
   else{
-    const from=b.from,q={t,x:b.x,y:b.y,z:b.z,r:b.a,out:ITEMS[t].out&&!D.dry?1:0,crop:from?from.crop:0,age:from?from.age:0,old:from?from.old:0};
+    const from=b.from,q={t,x:b.x,y:b.y,z:b.z,r:b.a,out:ITEMS[t].out&&!D.dry?ITEMS[t].sea?b.top:1:0,crop:from?from.crop:0,age:from?from.age:0,old:from?from.old:0};
     if(ITEMS[t].snap)Object.assign(q,{link:1,i:b.i,k:b.k,l:b.l,y0:b.y0,d:b.d});
     if(from){from.g.visible=true;dropItem(from);b.from=null}else pay(t,1);
     addItem(q);
@@ -910,8 +931,9 @@ function baseStep(dt,t){
   if(growT>2){grow(growT);growT=0}
   const p=cam.position;
   HOME.step(t);
+  OUTSIDE.step(dt);
   for(const q of base.it){
-    if(q.t!='oxygen'||POWER.on(q))for(const[m,f]of q.g.userData.an)f(m,t);
+    if(q.t!='oxygen'&&!ITEMS[q.t].stop||POWER.on(q))for(const[m,f]of q.g.userData.an)f(m,t);
     const d=p.distanceTo(q.g.position);
     // furniture leaves out its small parts sooner than things in the sea, and is not drawn at all from far off
     const far=!q.out&&d>(coarse?28:48),fine=!far&&d<(coarse?7:q.out?22:14);
@@ -924,7 +946,7 @@ function baseStep(dt,t){
     if((q.t=='filter'||q.t=='oxygen'&&POWER.on(q))&&!D.dry&&q.out&&R()<dt)bubble(q.x,q.y+2,q.z,1,.2)
   }
   for(const m of[...base.m,...base.f]){const d=p.distanceTo(m.g.position);m.g.traverse(o=>{if(o.userData.fine)o.visible=d<(coarse?20:48)})}
-  if(!D.dry||!D.on)lampR.intensity*=1-Math.min(1,dt*4);
+  if(!D.dry||!D.on)OUTSIDE.lend(dt);
   // the ceiling lamps: brighter as it gets dark outside
   U.uRoom.value=mix(U.uRoom.value,D.dry&&D.on?mix(.42,.16,day):0,Math.min(1,dt*6));
   if(U.uRoom.value<.002)U.uRoom.value=0
