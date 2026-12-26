@@ -853,6 +853,7 @@ function placePart(){
   }
   if(lastPtr!='mouse'||short(t)||ITEMS[t]?.snap){cancel();lock()}else{b.bad='.';b.up=b.used=0;lock()}
 }
+const placeHint=()=>`Click to place${turns(bp)?', wheel or R to turn':''}${PIECES[bp.t]?', E higher, Q lower':''}, right click for the menu`;
 /* shared by swimming, walking and the pod */
 function baseAim(dt){
   if(bp)aimPart();
@@ -862,7 +863,7 @@ function baseAim(dt){
     D.look=bp||hold||D.climb?null:look3(D.dry?3.3:6);
     const v=verb(D.look);
     if(D.dry||v){
-      $('aimT').textContent=bp?bp.bad||(coarse?'':'Click to place, wheel or R to turn, right click for the menu'):v?(coarse?v:'E: '+v):D.look&&D.look.it?ITEMS[D.look.it.t].n:'';
+      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):v?(coarse?v:'E: '+v):D.look&&D.look.it?ITEMS[D.look.it.t].n:'';
       if(D.dry){const a=$('act');if(v)a.textContent=v.replace('Climb ','').replace('Go inside','Go in');a.hidden=!v}
     }
   }

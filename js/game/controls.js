@@ -351,7 +351,7 @@ const up=e=>{
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 // Turn the piece in your hand one step, forward (1) or back (-1)
 function spin(n){
-  if(bp){if(turns(bp)){bp.r+=n>0?1:7;aimPart()}} // 7 forward is 1 back, and r never goes below 0
+  if(bp){if(turns(bp)){bp.r+=n>0?1:7;aimPart()}else if(PIECES[bp.t])raise(-n)} // 7 forward is 1 back, and r never goes below 0
   else if(hold){hold.r+=n*PI/4;moveHold(hold.x,hold.z)}
 }
 // One notch of a mouse wheel is one step. A touch pad sends many small moves, so they are added up first.
@@ -372,6 +372,7 @@ addEventListener('keydown',e=>{
   if(e.repeat)return;
   if(e.code=='Escape'){document.body.classList.remove('photo');showUI(true);ride?stopRide():hold||bp?cancel():D.on&&D.menu?TOOLBAR.list(false):D.card?closeCard():select(null);$('goal').hidden=false}
   if(e.code=='KeyR'&&!bp&&!hold&&FIX.at&&!menuUp){FIX.move();return}
+  if((e.code=='KeyQ'||e.code=='KeyE')&&bp&&!menuUp)raise(e.code=='KeyE'?1:-1);
   if(e.code=='KeyR')spin(1);
   if(e.code=='Enter'&&bp&&document.activeElement.tagName!='BUTTON')placePart();
   if(e.code=='Enter'&&hold&&document.activeElement.tagName!='BUTTON')place()
