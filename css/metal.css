@@ -113,3 +113,4 @@
 #juke input{flex:1;min-width:0;accent-color:var(--lit);height:28px}
 #juke .songs{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:6px}
 #juke .songs button{min-height:40px;font-size:14px}
+#juke .songs .now{box-shadow:inset 0 0 0 2px var(--soft)}
