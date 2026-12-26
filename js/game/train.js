@@ -100,8 +100,7 @@ function self(){
 function horn(){
   if(!c||c.t-blew<.9)return;
   blew=c.t;
-  SOUND.tone(277,.09,.04,.9);
-  SOUND.tone(349,.08,.04,.9)
+  SOUND.play('horn')
 }
 // get off: at a station onto its platform, anywhere else into the water
 function out(){

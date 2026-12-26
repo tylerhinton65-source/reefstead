@@ -60,7 +60,7 @@ function subYard(b){
         if(!e)return;
         if(G.story&&!G.dev){for(const k of RK)G.res[k]-=nx.cost[k];resHud()}
         bubble(e.s.p.x,e.s.p.y,e.s.p.z,50,e.d.body.l);
-        SOUND.found();
+        SOUND.play('lower');
         closeCard();
         if(!D.on)diveIn();
         if(D.in)podOut();

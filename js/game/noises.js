@@ -4,7 +4,8 @@ const NOISES=(()=>{
 const STRIDE=1.55;                                  // metres between footsteps
 const EAR={air:9,spin:26,dig:34};                   // how far off each kind of machine can be heard
 const KIND={oxygen:'air',filter:'air',turbine:'spin',mine:'dig'};
-let was=null,step0=0,wait=0,near={air:0,spin:0,dig:0};
+const FAR={rail:38,crane:22,leak:20};               // a passing train, the crane over a dock, water coming in
+let was=null,step0=0,wait=0,lifted=false,near={air:0,spin:0,dig:0};
 const last=new T.Vector3;
 
 // loudest machine of each kind that has power
@@ -16,6 +17,17 @@ function machines(){
     const v=1-Math.hypot(q.x-p.x,q.y+1-p.y,q.z-p.z)/EAR[k];
     if(v>n[k])n[k]=v
   }
+  // the nearest moving train that you are not on, and how fast it goes
+  n.rail=n.run=n.crane=n.leak=0;
+  for(const l of city.l){
+    if(!(l.v>.3)||l.wait>0||TRAIN.c&&TRAIN.c.l==l)continue;
+    for(const c of l.cars){const v=1-c.position.distanceTo(p)/FAR.rail;if(v>n.rail){n.rail=v;n.run=l.v/17}}
+  }
+  // its trolley slows down and stops at each end of the beam (quay.js)
+  const pace=Math.min(1,Math.abs(Math.cos(U.uT.value*.09))*1.6);
+  for(const b of city.b)if(b.t=='dock'&&b.m&&POWER.on(b))n.crane=Math.max(n.crane,(1-Math.hypot(b.x-p.x,b.y+7-p.y,b.z-p.z)/FAR.crane)*pace);
+  const q=LEAKS.leak;
+  if(q&&q.state=='leak')n.leak=Math.max(0,1-Math.hypot(q.x-p.x,q.m.y0+q.m.l*3.6+1.5-p.y,q.z-p.z)/FAR.leak);
   near=n
 }
 function feet(on,p){
@@ -26,15 +38,17 @@ function feet(on,p){
   if(step0>(D.climb?1:STRIDE)){step0=0;SOUND.play(D.climb?'rung':'step')}
 }
 function step(dt){
-  if(!D.on||ride||menuUp){was=null;SOUND.near(TRAIN.c&&!menuUp?{sub:TRAIN.c.cab?.8:.4,push:TRAIN.speed,dull:TRAIN.c.cab}:null);return}
+  if(!D.on||ride||menuUp){was=null;SOUND.near(TRAIN.c&&!menuUp?{sub:TRAIN.c.cab?.5:.3,push:TRAIN.speed,rail:TRAIN.speed>.02?TRAIN.c.cab?.75:.9:0,run:TRAIN.speed,dull:TRAIN.c.cab}:null);return}
   const s=D.sub,walks=!!s&&D.sm=='walk',home=!!(D.dry||D.in),grids=POWER.grids.filter(g=>g.rooms),
     n={home,sub:s,held:TOOLBAR.held,out:G.out,dark:grids.some(g=>!g.on),rooms:base.m.length,
       air:G.story&&!G.dev&&!home&&!s?G.air:99,high:D.dry&&D.p.y-D.feet>1.95};
   const o=was;
   was=n;
   if((wait-=dt)<0){wait=.3;machines()}
-  SOUND.near({...near,dull:home,sub:s?1:0,push:s?Math.abs(s.s.thr):0});
-  const flat=!D.sit&&!podGo;
+  const up=!!(D.climb&&D.climb.lift);
+  if(up!=lifted){lifted=up;if(!up)SOUND.play('ding')}
+  SOUND.near({...near,lift:up?1:0,dull:home,sub:s?1:0,push:s?Math.abs(s.s.thr):0});
+  const flat=!D.sit&&!podGo&&!up;
   feet(home&&flat&&!n.high||walks,walks?foot:D.p);
   if(!o)return;
   // through a hatch, but not when you wake up in the pod or change from one dry place to another
