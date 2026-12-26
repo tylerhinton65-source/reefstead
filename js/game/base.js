@@ -264,7 +264,7 @@ const hallSide=(c,out)=>{
   }
   return{d:b,e:s.k=='hub'||bv>1.6?edge(c.m,c.i,c.k,b):'tube'}
 };
-const inRect=(q,x,z,g=0)=>{const c=Math.cos(q.r),s=Math.sin(q.r),dx=x-q.x,dz=z-q.z,d=ITEMS[q.t];return Math.abs(dx*c-dz*s)<d.w/2+g&&Math.abs(dx*s+dz*c)<d.d/2+g};
+const inRect=(q,x,z,g=0)=>{const c=Math.cos(q.r),s=Math.sin(q.r),dx=x-q.x,dz=z-q.z,d=ITEMS[q.t];if(d.round)return Math.hypot(dx,dz)<d.w/2+g;return Math.abs(dx*c-dz*s)<d.w/2+g&&Math.abs(dx*s+dz*c)<d.d/2+g};
 function baseSolid(x,y,z){
   if(!y0s.length)return false;
   const c=cellAt(x,y,z);
@@ -492,6 +492,7 @@ function verb(q){
     const t=q.it,d=ITEMS[t.t];
     if(NEEDS.verb(t))return NEEDS.verb(t);
     if(HOME.verb(t))return HOME.verb(t);
+    if(FISHFARM.isFarm(t))return FISHFARM.verb(t);
     if(d.sign)return D.dry?'Write on the sign':'';
     if(d.grow)return!t.crop?'Plant':stage(t)==3?'Harvest':'';
     if(t.t=='ladder')return D.dry?(cellAt(D.p.x,D.p.y-.6,D.p.z)?.l>t.l?'Climb down':'Climb up'):'';
@@ -507,6 +508,7 @@ function act(){
   if(q.wall){hatchGo(q);return true}
   const t=q.it,d=ITEMS[t.t];
   if(NEEDS.act(t)||HOME.act(t))return true;
+  if(FISHFARM.isFarm(t)){if(FISHFARM.ready(t))FISHFARM.collect(t);else itemCard(t);return true}
   if(d.sign)SIGNS.edit(t);
   else if(d.grow){if(!t.crop)itemCard(t);else harvest(t)}
   else if(t.t=='ladder'){
@@ -529,7 +531,7 @@ function sleepNow(){
   $('fade').style.opacity=1;
   setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
 }
-function grow(s){for(const q of base.it)if(q.crop&&q.st<3){q.age=Math.min(CROPS[q.crop].time,q.age+s*(watered(q)&&POWER.on(q)?1:1/3));if(stage(q)!=q.st)showCrop(q)}}
+function grow(s){FISHFARM.grow(s);for(const q of base.it)if(q.crop&&q.st<3){q.age=Math.min(CROPS[q.crop].time,q.age+s*(watered(q)&&POWER.on(q)?1:1/3));if(stage(q)!=q.st)showCrop(q)}}
 const yieldOf=q=>CROPS[q.crop].food*(ITEMS[q.t].yield||(q.t=='plot'?3:1));
 function harvest(q){const n=yieldOf(q);base.food+=n;q.age=CROPS[q.crop].back||0;showCrop(q);got(`+${n} food`);bubble(q.x,q.y+1,q.z,D.dry?0:8);resHud();save()}
 /* cards for things you built */
@@ -941,7 +943,7 @@ function aimItem(b,I,q){
       x=i*CE+lx;
       z=k*CE+lz
     }
-    else if(y==null){let a=-1e9,l=1e9;for(const u of[-1,0,1])for(const v of[-1,0,1]){const h=H(x+u*hx,z+v*hz);a=Math.max(a,h);l=Math.min(l,h)}y=a-.02;b.steep=a-l>.8}
+    else if(y==null){let a=-1e9,l=1e9;for(const u of[-1,0,1])for(const v of[-1,0,1]){const h=H(x+u*hx,z+v*hz);a=Math.max(a,h);l=Math.min(l,h)}y=a-.02;b.steep=a-l>(I.legs||.8)}
     b.x=x;
     b.y=y;
     b.z=z;
@@ -1075,6 +1077,7 @@ function baseStep(dt,t){
   if(growT>2){grow(growT);growT=0}
   const p=cam.position;
   HOME.step(t);
+  FISHFARM.step(t);
   for(const q of base.it){
     if(q.t!='oxygen'||POWER.on(q))for(const[m,f]of q.g.userData.an)f(m,t);
     const d=p.distanceTo(q.g.position);

@@ -122,14 +122,14 @@ void surf(inout vec3 c){
     }
     c=mix(pit,top,h)*mix(.55,1.,smoothstep(-.35,.35,vUp));}
   if(kd(10.)){float z=polyp(vO),q=1.-smoothstep(.05,.35,fwidth(vO.y)*13.);c*=mix(1.,mix(.74,1.35,z),q)*(.8+.4*v3(vO*2.));}
-  // fish scales: rounded, each overlapping the one behind it, with a dark outline that fades out with distance
+  // fish scales: rounded, each overlapping the one behind it, with a soft outline, a deeper shade of the fish's own color, that fades out with distance
   if(kd(11.)){
     vec2 p=vec2(vO.z*15.,vO.y*15.);
     float w=max(fwidth(p.x),fwidth(p.y)),q=1.-smoothstep(.12,.6,w),i=floor(p.x)+1.,y=p.y+.5*mod(i,2.);
     float d=length(vec2((i-p.x)/1.12,(fract(y)-.5)/.56)),n=floor(y);
     if(d>1.){i-=1.;y=p.y+.5*mod(i,2.);n=floor(y);d=length(vec2((i-p.x)/1.12,(fract(y)-.5)/.56));}
-    float line=smoothstep(.8-w,.93,d);
-    c*=mix(.93,(.82+.36*smoothstep(.1,.8,d)+.12*(h1(vec2(i,n))-.5))*(1.-.78*line),q);
+    float line=smoothstep(.84-w,.97,d);
+    c*=mix(1.,(.86+.36*smoothstep(.1,.8,d)+.12*(h1(vec2(i,n))-.5))*(1.-.36*line),q);
   }
   if(kd(15.)){vec2 p=flat2();float gr=vn(p*1.6+vMk.z);c*=.95+.08*gr;vec2 e=abs(fract(p*vec2(.8,1.))-.5),w=fwidth(p)+1e-4;c*=1.-.12*max(smoothstep(.492-w.x,.498,e.x),smoothstep(.49-w.y,.497,e.y))*(1.-smoothstep(.02,.12,max(w.x,w.y)));}
   if(kd(16.)){bool fl=abs(vNo.y)>.6;vec3 q=fl?vec3(vO.x*30.,vO.y*3.,vO.z*1.5):abs(vNo.x)>.6?vec3(vO.z*1.8,vO.y*24.,vO.x):vec3(vO.x*1.8,vO.y*24.,vO.z);float id=fl?floor(vO.x*2.6):0.,bd=fl?floor(vO.z*.42+h1(vec2(id,3.))*3.):0.;q.z+=id*7.3+bd*3.1;float g=v3(q),k=v3(q*vec3(.25,.25,1.)+11.);c*=.72+.34*g+.22*k;c*=.86+.26*h1(vec2(id+vMk.z,bd));
