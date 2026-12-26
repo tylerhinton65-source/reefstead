@@ -1,0 +1,150 @@
+/* ---------- Finding your way in the build list ----------
+   Seven big tabs, each with a few short lists, so there is little to scroll, and a box that finds a piece by name.
+   What is in a short list is a line in TABS (base.js, and the files that add to it). A new short list needs its key in GROUPS here.
+   `tab`, in base.js, is the short list on show. */
+const GROUPS=[
+  ['city','City','city'],
+  ['base','Base','rooms','join','walls','tall'],
+  ['life','Power and air','power','farm','mine'],
+  ['town','For your people','town','wash','fun'],
+  ['home','Furniture','home','sleep','cook','plants','decor'],
+  ['out','Outside','out','show'],
+  ['travel','Travel','travel'],
+  ['tools','Tools','tools']
+];
+// a line picture for each big tab
+const TABPIC={
+  back:'M14 5l-7 7 7 7',
+  city:'M4 20V9l5-3v14M9 20V4h6v16M15 20v-9l5 3v6',
+  tools:'M14.5 6.5a4 4 0 0 1 5-2.500l-2.500 2.500.5 2 2 .5 2.500-2.500a4 4 0 0 1-5.500 4.500L8 20l-3.500-3.500 9-9z',
+  base:'M4 18v-6a8 8 0 0 1 16 0v6zM9 18v-5h6v5M3 21h18',
+  find:'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L21 21',
+  life:'M13 2L5 13.500h6L9.500 22 19 9.500h-6.500z',
+  town:'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c0-3.500 2.900-6 6.500-6s6.500 2.500 6.500 6M16 11a3.200 3.200 0 1 0-1-6.200M18 14.400c2.100.7 3.500 2.700 3.500 5.600',
+  home:'M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM6 18v2M18 18v2',
+  out:'M12 21V9M8 21h8M9 9h6l-1.200-4.500h-3.600zM5 8L3 7M5 4.500l-1-1.500M19 8l2-1M19 4.500l1-1.500',
+  travel:'M6 4h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2zM4 11h16M8 14.500v.01M16 14.500v.01M8 18l-2 3M16 18l2 3'
+};
+const tabPic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TABPIC[k]||TABPIC.base}"/></svg>`;
+const CATALOG=(()=>{
+const last={}; // the short list you had open in each big tab
+let find='';
+// other words people may type
+const ALSO={roomS:'house',roomM:'house',roomL:'house',grand:'skyline glass',round:'skyscraper skyline',long:'skyscraper skyline',lift:'lift',hatch:'door',bulkhead:'door',
+  turbine:'electricity',solar:'electricity',solarbig:'electricity panels',battery:'electricity storage',batbig:'electricity storage',pylon:'electricity cable',oxygen:'air',filter:'drink',farmdome:'food grow',bigdome:'food grow',bedgrow:'food',plot:'food',fishfarm:'food',
+  wc:'bathroom',tv:'screen',tank:'aquarium',stop:'train',quay:'submarine',lampf:'light',lampp:'light',lampo:'light',flood:'light',stairs:'steps',found:'floor platform',
+  dorm:'beds sleep',canteen:'eat food',gym:'fitness',cinema:'film',juke:'music',bill:'ad sign',billt:'ad sign'};
+const shows=k=>solo()?k!='city':!['travel','power','tools','mine'].includes(k);
+const lists=g=>g.slice(2).filter(shows);
+const group=()=>GROUPS.find(g=>g.includes(tab,2))||GROUPS[1];
+const words=s=>s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+// every word typed must begin a word of the piece's name, its lists, or the extra words above
+function search(){
+  const q=words(find),hit=new Map;
+  for(const g of GROUPS)for(const l of lists(g)){
+    if(l=='city')continue;
+    for(const k of TABS[l].slice(1)){
+      const name=words(PN(k)),all=[...name,...words(TABS[l][0]+' '+g[1]+' '+(ALSO[k]||''))];
+      if(!q.every(w=>all.some(a=>a.startsWith(w))))continue;
+      hit.set(k,Math.max(hit.get(k)||0,q.every(w=>name.some(a=>a.startsWith(w)))?2:1))
+    }
+  }
+  return[...hit.keys()].sort((a,b)=>hit.get(b)-hit.get(a))
+}
+const list=()=>words(find).length?search():TABS[tab].slice(1);
+
+const box=document.createElement('label'),inp=document.createElement('input'),chips=$('chips'),empty=document.createElement('p');
+box.id='find';
+box.innerHTML=tabPic('find');
+inp.type='search';
+inp.placeholder='Find a piece';
+inp.setAttribute('aria-label','Find a piece to build');
+inp.autocomplete='off';
+inp.maxLength=30;
+box.append(inp);
+empty.id='nofind';
+empty.hidden=true;
+empty.textContent='Nothing by that name. Try a shorter word, like "bed" or "light".';
+$('tray').before(empty);
+inp.oninput=()=>{
+  find=inp.value;
+  $('tray').scrollLeft=$('tray').scrollTop=0;
+  marks();
+  drawParts()
+};
+// typing is for the box, not for the game. Escape empties it first, then leaves it
+inp.onkeydown=e=>{
+  e.stopPropagation();
+  if(e.code=='Enter'){const b=$('tray').querySelector('button');if(find&&b){inp.blur();b.click()}}
+  if(e.code!='Escape')return;
+  e.preventDefault();
+  find?clear():inp.blur()
+};
+inp.onkeyup=e=>e.stopPropagation();
+function clear(){
+  inp.value='';
+  inp.oninput()
+}
+function go(k){
+  tab=k;
+  last[group()[0]]=k;
+  find=inp.value='';
+  inp.blur();
+  $('tray').scrollLeft=$('tray').scrollTop=0;
+  drawTray()
+}
+let tabsL=[],chipsL=[];
+function marks(){
+  const on=!words(find).length;
+  for(const[b,g]of tabsL){
+    const v=on&&g==group();
+    b.classList.toggle('on',v);
+    b.setAttribute('aria-pressed',v)
+  }
+  for(const[b,k]of chipsL){
+    b.classList.toggle('on',on&&k==tab);
+    b.setAttribute('aria-pressed',on&&k==tab)
+  }
+}
+let shown='';
+function draw(){
+  const e=$('tabs');
+  e.hidden=chips.hidden=!D.on;
+  $('fixrow').hidden=true;
+  if(!D.on&&tab!='city')tab='city';
+  if(D.on&&tab=='city'&&solo())tab='rooms';
+  if(!D.on||!D.menu)find=inp.value='';
+  if(!D.on)none(false);
+  const g=group(),L=lists(g),sig=[D.on,solo(),g[0]].join();
+  if(sig!=shown){
+    // only made again when it changes, so the box keeps what you are typing
+    if(!tabsL.length||shown.split(',')[1]!=''+solo()){
+      const back=document.createElement('button');
+      back.className='back';
+      back.innerHTML=tabPic('back');
+      back.append('Back');
+      back.title='Or right click';
+      back.onclick=()=>TOOLBAR.leave();
+      tabsL=GROUPS.filter(g=>lists(g).length).map(g=>{
+        const b=document.createElement('button');
+        b.innerHTML=tabPic(g[0]);
+        b.append(g[1]);
+        b.onclick=()=>go(last[g[0]]||lists(g)[0]);
+        return[b,g]
+      });
+      e.replaceChildren(back,...tabsL.map(t=>t[0]),box)
+    }
+    chipsL=L.length<2?[]:L.map(k=>{
+      const b=document.createElement('button');
+      b.textContent=TABS[k][0];
+      b.onclick=()=>go(k);
+      return[b,k]
+    });
+    chips.replaceChildren(...chipsL.map(t=>t[0]));
+    shown=sig
+  }
+  marks()
+}
+function none(v){empty.hidden=!v}
+return{draw,list,none,go,search:s=>{find=inp.value=s;return list()}}
+})();

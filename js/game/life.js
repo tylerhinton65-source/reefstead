@@ -128,7 +128,7 @@ function goal(w){
   if(thin)return[`${thin.name} makes air for ${air(thin).make} people, and ${air(thin).use} live there. Add an oxygen generator.`,80];
   if(!t)return null;
   if(short(t))return w(t);
-  return[`${coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`}, then Life support: ${PN(t)}`,100]
+  return[`${coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`}, then Power and air, Life support: ${PN(t)}`,100]
 }
 function step(dt){
   if(!G.story||menuUp)return;

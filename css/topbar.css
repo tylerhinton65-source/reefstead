@@ -1,65 +1,48 @@
 /* The bar along the top while you swim, walk or drive: you on the left, supplies, then your base or the sub you are in.
    Filled by hud.js (air, supplies), needs.js (water, food), power.js (#pwr) and aboard.js (#kit).
-   A cell is <section><b>name</b><span>number</span><i><u>bar</u></i><small>note</small></section>, with class low when it needs you.
+   A cell is <section><b>name</b><span>number</span><i><u></u></i><small>note</small></section>, with class low when it needs you.
+   The <i> is a round gauge with the cell's picture in it. dial() in hud.js fills it: --fill is how full, 0 to 1, and --add what the piece in your hand would add.
+   Its color and picture come from the cell's class: --c and --i, further down.
+   Text can't overlap: every cell is as wide as its words, and a group that doesn't fit goes to the next row.
    --bar is where the bar ends, set in hud.js, so whatever hangs under it follows its height */
+@property --fill{syntax:"<number>";inherits:true;initial-value:0}
+@property --add{syntax:"<number>";inherits:true;initial-value:0}
 :root{--bar:0px}
-#pack{position:fixed;left:10px;right:66px;top:8px;max-width:1360px;display:none;flex-wrap:wrap;gap:8px 20px;padding:0 5px;font-size:14px;line-height:1.25;pointer-events:none}
+#pack{position:fixed;left:10px;top:8px;width:max-content;max-width:calc(100vw - 76px);display:none;flex-wrap:wrap;align-items:center;gap:8px 0;padding:5px 2px 6px;font-size:13px;line-height:1.2;pointer-events:none}
 .story.diving #pack{display:flex}.story.diving #stats,.story.diving #res,.diving:not(.story) #stats{display:none!important}
-#me{display:flex;gap:16px;flex:1 1 300px;max-width:420px}
-#pack section{flex:1 1 0;display:grid;grid-template-columns:auto 1fr;align-content:start;align-items:baseline;column-gap:8px}
-#pack section b{font-weight:600;color:var(--soft)}
-#pack section span{font-size:16px;font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-#pack section i{grid-column:1/3;display:flex;position:relative;height:9px;border-radius:5px;overflow:hidden;background:var(--well);margin:2px 0 3px}
-#pack u,#pack s{height:100%;transition:width .3s}#pack u{background:var(--lit)}
-#pack s{background:repeating-linear-gradient(135deg,#ffffffd0 0 4px,#ffffff50 4px 8px)}
-#pack small{grid-column:1/3;font-size:13px;line-height:1.2;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pack .low u{background:var(--coral)}#pack .low small,#pack .low span{color:var(--coral)}
-/* your tank lies on its side, valve and all. The white mark is the air you need to get back */
-#pack .air{flex-grow:2}#pack .air span{font-size:20px;line-height:1}
-#pack .air i{height:12px;border-radius:6px 4px 4px 6px;margin-right:9px;overflow:visible;box-shadow:0 0 0 1.5px #b9dcdb}
-#pack .air i::after{content:"";position:absolute;left:100%;top:3px;width:8px;height:6px;margin-left:2px;border-radius:0 3px 3px 0;background:#ff7a4d}
-#pack .air u{border-radius:5px 3px 3px 5px;background:linear-gradient(#7ff7e6,#128f97)}
-#pack .air em{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px #04212c}
-#pack .warn span,#pack .warn small{color:#ffb14d}#pack .warn u{background:linear-gradient(#ffd27a,#d98516)}
-#pack .bad span,#pack .bad small{color:#ff8a6d}#pack .bad u{background:linear-gradient(#ff8a5c,#c73a1e)}
-#pack .water u{background:#5cc8ff}#pack .food u{background:#8fd14f}#pack .water.l1 u,#pack .food.l1 u{background:#ffb14d}
-#pack .l1 b{color:#ffcf8f}#pack .l2 b,#pack .l3 b,#pack .l2 span,#pack .l3 span{color:#ff9a80}#pack .l2 i,#pack .l3 i{background:#ff6a4d88}
-#pRes{list-style:none;display:flex;gap:14px;margin:0;padding:0}
-#pRes li{display:grid;grid-template-columns:auto auto;justify-content:start;align-content:start;align-items:center;column-gap:6px;color:var(--soft);font-weight:600}
-#pRes i{width:10px;height:10px;transform:rotate(45deg);border-radius:2px}
-#pRes strong{grid-column:1/3;font-size:20px;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
-#pwr,#kit{flex:2 1 430px;display:flex;gap:16px}
-#pack h3{flex:0 1 auto;margin:0;font-size:17px;line-height:1.15;font-weight:700;color:var(--ink);white-space:nowrap}#pack h3 small{display:block;margin-top:4px;font-weight:500;white-space:normal}
-#pwr.off h3{color:var(--coral)}#pwr .p u{background:#ffd15c}#pwr .b u{background:#a5e05a}#pwr .low u{background:var(--coral)}#pwr .bat span,#pwr .bat small{color:#ffd15c}#pwr .bat u{background:#ffd15c}
-/* under the bar: what needs your attention, and a meal within reach */
-#under{position:absolute;left:180px;right:0;top:calc(100% + 76px);display:grid;justify-items:start;gap:6px}
-#under p{margin:0;padding:4px 10px;border-radius:8px;background:#06212ce0;color:#ffb9a3;font-size:14px;font-weight:600;white-space:pre-line}#under p:empty{display:none}
-#bite{pointer-events:auto;min-height:40px;padding:0 14px;font-size:14px}
-#way{position:fixed;top:calc(var(--bar) + 10px);left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 460px));height:62px;display:none;pointer-events:none}.diving #way{display:block}#way canvas{position:static;width:100%;height:100%}
-.story.diving #side{top:max(66px,calc(var(--bar) + 8px))}
-@media(max-width:1400px){#pack h3 small{width:min-content;min-width:78px}}
-@media(max-width:760px){
-  #pack{left:8px;right:62px;gap:5px 14px;padding:0 2px;font-size:12px}
-  #pack section span{font-size:13px}#pack .air span{font-size:16px}#pack section{column-gap:5px}#pack section i{height:7px}#pack .air i{height:9px}#pack .air i::after{top:2px;height:5px}
-  #me{gap:10px;flex-basis:100%}#pack small{font-size:11.5px}#pwr section small{display:none}
-  #pRes{flex-basis:100%;gap:12px}#pRes li{display:flex;column-gap:5px}#pRes strong{font-size:14px}
-  #pwr,#kit{flex:1 1 100%;flex-wrap:wrap;gap:3px 10px}#pack h3{flex:1 0 100%;display:flex;align-items:baseline;gap:8px;font-size:14px}#pack h3 small{margin:0;width:auto;white-space:nowrap}
-  #way{left:124px;right:62px;width:auto;transform:none}.diving:not(.story) #way{left:8px}
-  #pack .l0 span,#pack .l1 span{display:none}
-  #under{left:122px;top:calc(100% + 84px)}#under p{font-size:13px}
-  #place:not(.find){top:36%}
-}
-@media(max-height:480px){
-  #pack{gap:4px 14px;font-size:12px}#pack small,#pack h3 small{display:none}#pack .l0 span,#pack .l1 span{display:none}#pack section span{font-size:13px}#pack h3{font-size:14px}#pRes strong{font-size:15px}#pack .air span{font-size:16px}
-  #me{flex-basis:210px}#pwr,#kit{flex-basis:300px}
-  #way{width:min(300px,calc(100vw - 580px))}.story.diving #side{top:calc(var(--bar) + 8px)}#under{left:0}
-}
-@media(max-width:900px){#pack #pwr .p{flex-grow:1.7}}
-@media(max-height:480px) and (max-width:900px){#me,#pRes,#pack #pwr,#pack #kit{gap:9px}#pack{column-gap:11px}#pack section{column-gap:4px}#pack #pwr .p{flex-grow:1.4}}
-
-/* ---- the finish: a small picture on each name, glass over each bar, bubbles in the tank, a pulse in the wires ---- */
-#pack section b{display:flex;align-items:center;gap:5px}
-#pack section b::before{content:"";flex:none;width:15px;height:15px;background:var(--c,var(--soft));-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+/* groups, with a groove in the glass between them */
+#me,#pRes,#pwr,#kit{display:flex;align-items:center;gap:18px;padding:0 16px}
+#pack>*+*:not(#under,#mini){box-shadow:inset 1.5px 0 #021119,inset 2.5px 0 #ffffff1f}
+/* a cell: the gauge, and beside it the name, the number and a note */
+#pack section{display:grid;grid-template-columns:auto auto;align-content:center;column-gap:9px;min-width:max-content;transition:--fill .5s,--add .3s}
+#pack section>*{min-width:max-content;white-space:nowrap}
+#pack section b{grid-column:2;font-weight:600;color:var(--soft)}
+#pack section span{grid-column:2;font-size:19px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);text-shadow:0 1px 2px #00131b}
+#pack small{grid-column:2;font-size:13px;color:var(--soft);min-height:1.2em}
+#pack section i{--w:46px;grid-column:1;grid-row:1/4;align-self:center;position:relative;width:var(--w);height:var(--w);min-width:0;border-radius:50%;
+  background:radial-gradient(circle at 50% 30%,#12475a,#041c26 64%) content-box,
+    conic-gradient(var(--c) calc(var(--fill)*1turn),#ffffffb8 0 calc((var(--fill) + var(--add))*1turn),#0000 0),#02141c;
+  padding:5px;background-clip:content-box,border-box,border-box;box-shadow:0 0 0 1.5px #02141c,0 0 0 2.5px #9fb9be8c,0 0 14px -2px var(--c)}
+#pack section i::after{content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;background:var(--c);-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#pack section u,#pack section s{display:none}
+/* air matters most: a bigger porthole that empties as you breathe. The white mark is the air you need to get back */
+#pack .air{column-gap:11px}#pack .air span{font-size:25px;line-height:1;min-width:2.6em}
+#pack .air i{--w:56px;isolation:isolate}#pack .air i::after{width:22px;height:22px;background:#fff;filter:drop-shadow(0 1px 2px #04303f)}
+#pack .air u{display:block;position:absolute;inset:6px;border-radius:50%;overflow:hidden;z-index:-1;background:none}
+#pack .air u::before{content:"";position:absolute;inset:0 -100% 0 0;transform:translateY(calc((1 - var(--fill))*100%));
+  background:radial-gradient(circle at 12px 14px,#fff0 1.4px,#fff9 1.7px 2.3px,#fff0 2.6px),radial-gradient(circle at 30px 26px,#fff8 1.2px,#fff0 1.7px),linear-gradient(#5fe9dc,#0f7f8d 80%);background-size:44px 44px,44px 44px,auto;border-top:2px solid #d5fffa;animation:fizz 6s linear infinite}
+#pack .air em{position:absolute;inset:-2px;transform:rotate(calc(var(--home,0)*1turn));transition:transform .4s}
+#pack .air em::before{content:"";position:absolute;left:50%;top:0;width:4px;height:10px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px #04212c}
+@keyframes fizz{to{margin-left:-44px}}
+/* supplies: a cut stone in each color, two and two */
+#pRes{list-style:none;margin:0;display:grid;grid-template-columns:auto auto;gap:5px 18px;font-size:14px}
+#pRes li{display:flex;align-items:center;gap:7px;min-width:max-content;color:var(--soft);font-weight:600}
+#pRes i{flex:none;width:14px;height:14px;clip-path:polygon(50% 0,100% 30%,86% 100%,14% 100%,0 30%);box-shadow:inset 5px 5px 0 -1px #ffffff59,inset -4px -5px 0 -1px #00131b59}
+#pRes strong{margin-left:auto;min-width:2.4ch;font-size:18px;line-height:1.15;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #00131b}
+/* the base or the sub you are in */
+#pack h3{margin:0;min-width:max-content;font-size:18px;line-height:1.15;font-weight:700;color:var(--ink);white-space:nowrap}
+#pack h3 small{display:block;margin-top:3px;width:min-content;min-width:78px;font-weight:500;white-space:normal}
+/* the pictures and their colors */
 #pack .air{--c:#7ff7e6;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 1h6v3h-2v1.500a5 5 0 0 1 4 5V21a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V10.500a5 5 0 0 1 4-5V4H9z'/%3E%3C/svg%3E")}
 #pack .water{--c:#5cc8ff;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.500C15.500 6.500 19.500 11 19.500 15.500a7.500 7.500 0 0 1-15 0C4.500 11 8.500 6.500 12 1.500z'/%3E%3C/svg%3E")}
 #pack .food{--c:#a5e05a;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.800 6.200C13 3.800 14.500 2 17 1.500c.2 2.600-1.300 4.600-3.300 5 4-1 7.300 1.600 7.300 6.300C21 18 17.800 23 15 23c-1.300 0-1.800-.7-3-.7S10.300 23 9 23c-2.800 0-6-5-6-10.200 0-5.300 4.600-7.800 9.800-6.600z'/%3E%3C/svg%3E")}
@@ -67,29 +50,50 @@
 #pack .b{--c:#a5e05a;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 7.500A2.500 2.500 0 0 1 4.500 5h13A2.500 2.500 0 0 1 20 7.500V9h2v6h-2v1.500a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 2 16.500zM5 8v8h3V8zm4.500 0v8h3V8zM14 8v8h3V8z' fill-rule='evenodd'/%3E%3C/svg%3E")}
 #pack .o{--c:#5ff0dc;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='14.500' r='6.500'/%3E%3Ccircle cx='18.500' cy='7' r='3.500'/%3E%3Cpath d='M18 17.500v.01'/%3E%3C/g%3E%3C/svg%3E")}
 #pack .h{--c:#c4d6da;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.500 21 5v7c0 5.500-4 9-9 10.500C7 21 3 17.500 3 12V5z'/%3E%3C/svg%3E")}
-#pack .low,#pack .l2,#pack .l3{--c:var(--coral)}#pack .l1,#pack .warn{--c:#ffb14d}#pack .bad{--c:#ff8a6d}
-#pack section i{height:11px;box-shadow:inset 0 1px 3px #000c,0 0 0 1.5px #0a2b35,0 0 0 2.5px #7f999e99}
-#pack section i::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;background:linear-gradient(#ffffff80,#ffffff1f 42%,#fff0 46%,#0000 60%,#00131b66)}
-#pack .b i::before{background:repeating-linear-gradient(90deg,#0000 0 calc(10% - 2px),#04212c calc(10% - 2px) 10%),linear-gradient(#ffffff80,#ffffff1f 42%,#fff0 46%,#00131b66)}
-#pack .air i{height:15px;box-shadow:inset 0 1px 3px #000c,0 0 0 2px #b9dcdb,0 2px 5px #00131b}#pack .air i::after{top:4px;height:7px}
-#pack .air u,#pack .p u{position:relative;overflow:hidden}
-#pack .air u::after{content:"";position:absolute;inset:0 0 0 -60px;background:radial-gradient(circle at 10px 10px,#fff0 1.6px,#fffc 1.8px 2.6px,#fff0 2.9px),radial-gradient(circle at 34px 5px,#fffb 1.3px,#fff0 1.8px),radial-gradient(circle at 48px 11px,#fff0 1px,#fffb 1.2px 1.9px,#fff0 2.2px);background-size:60px 15px;animation:fizz 5s linear infinite}
-#pack .p u::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#fff0 30%,#fffc 50%,#fff0 70%);animation:surge 2.8s ease-in-out infinite}
-#pack .p.low u::after,#pwr.off .p u::after{display:none}
-#pack .bad span,#pack .bad small{animation:alarm 1s ease-in-out infinite alternate}
-@keyframes fizz{to{transform:translateX(60px)}}@keyframes surge{from{transform:translateX(-100%)}60%,to{transform:translateX(100%)}}@keyframes alarm{to{opacity:.45}}
-@media(prefers-reduced-motion:reduce){#pack *::after,#pack .bad *{animation:none!important}#pack .p u::after{display:none}}
-/* supplies: a cut stone in each colour. A groove in the metal between the groups */
-#pack #pRes i{width:14px;height:14px;transform:none;border-radius:0;clip-path:polygon(50% 0,100% 30%,86% 100%,14% 100%,0 30%);box-shadow:inset 5px 5px 0 -1px #ffffff59,inset -4px -5px 0 -1px #00131b59}
-#pack #pRes strong,#pack section span{text-shadow:0 1px 2px #00131b}
-#pwr:not([hidden]),#kit:not([hidden]){border-left:2px solid #03171f;box-shadow:inset 1px 0 #ffffff26;padding-left:16px}
-#pRes{border-left:2px solid #03171f;box-shadow:inset 1px 0 #ffffff26;padding-left:16px}
+/* states */
+#pack .low,#pack .bad,#pack .l2,#pack .l3{--c:#ff8a6d}#pack .warn,#pack .l1{--c:#ffb14d}#pack .bat{--c:#ffd15c}
+#pack :is(.low,.bad,.l2,.l3,.warn,.l1,.bat) :is(span,small){color:var(--c)}#pwr.off h3,#pwr.off h3 small{color:#ff8a6d}
+#pack .bad u::before{background:linear-gradient(#ff9a72,#b8341b)}#pack .warn u::before{background:linear-gradient(#ffd27a,#b86f10)}
+#pack :is(.bad,.l3) i{animation:alarm 1s ease-in-out infinite alternate}@keyframes alarm{to{opacity:.5}}
+/* under the bar: what needs your attention, and a meal within reach */
+#under{position:absolute;left:180px;width:max-content;max-width:calc(100vw - 260px);top:calc(100% + 78px);display:grid;justify-items:start;gap:6px}
+#under p{margin:0;padding:5px 12px;border-radius:9px;background:#04202be6;box-shadow:inset 3px 0 #ff8a6d;color:#ffc3b0;font-size:14px;font-weight:600;white-space:pre-line}#under p:empty{display:none}
+#bite{pointer-events:auto;min-height:40px;padding:0 16px;font-size:14px}
+/* the small map hangs in the same steel ring */
+#mini{box-shadow:0 0 0 2px #02141c,0 0 0 6px #a9bdc1,0 0 0 7px #02141c,0 0 0 8px #5ff0dc55,0 6px 18px #00131b99}
+/* compass: a strip of dark glass that fades out at both ends */
+#way{position:fixed;top:calc(var(--bar) + 10px);left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 460px));height:62px;display:none;pointer-events:none;
+  background:linear-gradient(90deg,#04202b00,#04202b8c 28% 72%,#04202b00) 0 0/100% 40px no-repeat}
+.diving #way{display:block}#way canvas{position:static;width:100%;height:100%}
+.story.diving #side{top:max(66px,calc(var(--bar) + 8px))}
+
+/* less room: first the words you can do without, then a second row */
+@media(max-width:1640px){#pack :is(.water,.food) :is(b,small){display:none}#pack :is(.water,.food) span{align-self:center;grid-row:1/4}#pack :is(.water,.food){column-gap:8px}#me,#pRes,#pwr,#kit{gap:14px;padding:0 13px}#pRes{gap:5px 14px}}
+@media(max-width:1500px){#pRes li{font-size:0}#pRes li strong{margin-left:0}#pack section i{--w:42px}#pack .air i{--w:52px}}
+@media(max-width:1330px){#pack :is(#pwr,#kit) :is(b,small){display:none}#pack :is(#pwr,#kit) section span{align-self:center;grid-row:1/4}#me,#pRes,#pwr,#kit{gap:12px;padding:0 11px}#pRes{gap:5px 12px}#pack section{column-gap:7px}}
+/* two rows. Each group spreads out, so the bar has no empty end */
+@media(max-width:1180px) and (min-width:761px) and (min-height:481px){#pack{width:660px}#me,#pwr,#kit{flex:1 0 auto;justify-content:space-between}#pack>*+*:not(#under,#mini,#pRes){box-shadow:none}}
 @media(max-width:760px),(max-height:480px){
-  #pack section b{font-size:0;gap:0}#pack section b::before{width:14px;height:14px}#pack section i{height:8px}#pack .air i{height:11px}#pack .air i::after{top:2.5px;height:6px}
-  #pack .l0 span,#pack .l1 span{display:inline}
+  #pack{left:8px;max-width:calc(100vw - 72px);padding:3px 0;gap:6px 0;font-size:12px}
+  #pack section{column-gap:6px}#pack section i{--w:30px;padding:4px}#pack section i::after{width:13px;height:13px}
+  #pack .air i{--w:38px}#pack .air u{inset:5px}#pack .air i::after{width:16px;height:16px}#pack .air em::before{width:3px;height:8px}
+  #pack section b,#pack section:not(.air) small{display:none}#pack section:not(.air) span{align-self:center;grid-row:1/4}
+  #pack section span{font-size:14px}#pack .air span{font-size:19px;align-self:end}#pack small{font-size:11.5px}
+  #me,#pRes,#pwr,#kit{gap:10px;padding:0 7px}
+  #pRes{display:flex;gap:3px 10px}#pRes li{gap:5px}#pRes strong{font-size:14px;min-width:0}#pRes i{width:12px;height:12px}
+  #pack h3{font-size:14px}
 }
-@media(max-width:760px){#pwr:not([hidden]),#kit:not([hidden]),#pRes{border:0;box-shadow:none;padding:0}}
-@media(max-height:480px){#pwr:not([hidden]),#kit:not([hidden]),#pRes{padding-left:9px}#pack #pRes li{font-size:0}#pack #pRes i{width:12px;height:12px}#pack #pRes li{display:flex;column-gap:5px;align-items:center}}
-#me{max-width:470px}#pack #pwr .p{flex-grow:1.25}
-@media(max-width:1500px){#pack .water b,#pack .food b{font-size:0;gap:0}}
-@media(max-width:900px){#pack #pwr .p{flex-grow:1.6}}
+@media(max-width:760px){
+  #pack{width:calc(100vw - 72px)}#me,#pRes,#pwr,#kit{flex:1 0 100%;justify-content:space-between;gap:5px 6px}#pack section{column-gap:5px}#pack>*+*:not(#under,#mini){box-shadow:none}#pwr,#kit{flex-wrap:wrap}
+  #pack h3{flex:1 0 100%;display:flex;align-items:baseline;gap:8px}#pack h3 small{margin:0;width:auto;white-space:nowrap}
+  #way{left:134px;right:66px;width:auto;transform:none}.diving:not(.story) #way{left:8px}
+  #under{left:122px;top:calc(100% + 84px);max-width:calc(100vw - 200px)}#under p{font-size:13px}
+  #place:not(.find){top:36%}
+}
+@media(max-height:480px){
+  #pack{width:560px}
+  #me,#pRes,#pwr,#kit{gap:8px;padding:0 6px}#pRes{gap:3px 7px;flex-wrap:nowrap}#pack #pwr:not(.off) h3{display:none}#pack section{column-gap:4px}
+  #pack h3 small,#pack .air small{display:none}
+  #way{width:min(300px,calc(100vw - 580px))}.story.diving #side{top:calc(var(--bar) + 8px)}#under{left:0}
+}
+@media(prefers-reduced-motion:reduce){#pack *::before,#pack i{animation:none!important}#pack section{transition:none}}

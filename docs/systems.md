@@ -141,10 +141,15 @@ Eight slots along the bottom, keys 1 to 8. A new game has the multitool in 1 and
 - Saved as `inv`; saves without it start with the two tools and whatever was made. The sandbox has no inventory, only the builder.
 
 ## The bar along the top (`css/topbar.css`)
-One bar for everything you keep an eye on: your air, water and food, the shared supplies, then the base, or the sub you are in. Don't add another readout to the screen, add a cell: the top of `css/topbar.css` says how. Anything hanging under it uses `--bar`, the height where it ends. Two or three rows on a phone. The icon and color of a cell come from its class (`--i`, `--c` at the end of the file).
+One bar for everything you keep an eye on: your air, water and food, the shared supplies, then the base, or the sub you are in. Don't add another readout to the screen, add a cell: the top of `css/topbar.css` says how. Anything hanging under it uses `--bar`, the height where it ends. Two or three rows on a phone. Each cell is a round gauge with its picture in the middle: `dial(cell, how full, what would be added)` in `hud.js` fills it. The picture and color come from the cell's class (`--i`, `--c`). A cell is as wide as its words, so text can't overlap; on smaller windows the least needed words go first, then the base moves to a second row.
 
 ## The small map (`js/game/minimap.js`)
 A round map under the top bar while you swim or drive a sub, 115 m in each direction, north up. It shows the sea floor, bases, places you have found, your subs, and home, which stays on the rim when it is out of sight. Tap it (or press M) for the big map. It hides inside the pod and on phones held sideways. The floor picture is painted half a millisecond a frame and only again after 30 m.
+
+## Finding pieces in the build list (`js/game/catalog.js`, `CATALOG`)
+Seven big tabs, and under each a few short lists, so there is little to scroll. "Find a piece" searches every name, plus everyday words in `ALSO` ("electricity" finds the turbine).
+- `TABS` (in `base.js`, with lines from `furniture.js`, `venues.js` and `yard.js`) holds the short lists. `GROUPS` says which big tab each is in: a new short list must be added there, and the `build list` smoke step checks that nothing is left out.
+- Keep a short list to two rows, about 16 pieces. Split it when it grows past that.
 
 ## The builder (`js/game/toolbar.js`)
 - Taking the builder out opens the build list. Pick a piece, aim, click to place, or right click to go back to the list. With nothing picked, a click or right click opens the list again; Escape, clicking the sea, the Back button or a right click anywhere closes it (`leave`). A right click, B or Back always goes one step back: piece, list, sea. The list only shows while it is open (`D.menu`).
@@ -169,6 +174,9 @@ The look every room and new building shares: pearl white frames, panels with rea
 - **Fruit tree** (`ftree`): apples, oranges or lemons. After picking, a tree goes back to `back` in `CROPS` instead of to a seedling, so it bears again without planting.
 - **Television:** all sets share one drawn picture, 12 times a second, only with somebody near. E turns one off (saved as age 1).
 - Shapes to build with: `soft` (cushions), `cloth` (blankets that hang over an edge), `board` (soft-edged planks), `trim` (door frames; `ring` costs ten times as much).
+- Finer shapes, exported by `FURNITURE` and used by `js/venues.js` too: `tube` (round pipes, also thin ones), `slabOf` (any outline with soft edges), `facet` (crisp flat faces), `kernel` and `tub` (popcorn), `canopy` (a striped cloth roof that sags). Avoid `k.rb` for big bodies: its edges are cut off wide and look plain. Use `board` or `soft`.
+- **Shine:** indoors, metal (2, and the BRASS and STEEL colors on their own), glossy (21), paint (0) and varnished wood (29) mirror a made-up room (`around` in `js/game/graphics.js`). Use 21 for ceramic, enamel and lacquer. Pale things close to a lamp are held back, so they no longer glare.
+- **Clear glass** (`k.gl`) nearly vanishes when you look straight at it. Give it a solid rim and base, and let what is inside touch the wall (`drink` in `js/venues.js`). Labels and stripes need 2 mm of air or they flicker from afar.
 - Small parts disappear beyond 14 (7 on a phone) and cast no shadow, and furniture is not drawn beyond 48 (28). Lower picture quality shortens both (`closer()` in `loading.js`). Keep a piece under about 10,000 triangles.
 - Fittings on solid walls stay out of the band from .9 to 2.4 high, where pictures and cupboards hang.
 
@@ -230,7 +238,7 @@ Aim at the floor of an upper room and they go down to the room below; anywhere e
 A corridor square takes its shape from what it joins (`hallShape` in `rooms.js`): a straight tube, a round bend, or a crossing where three or four meet. A closed end is round, with a porthole, plate or hatch (`cap`). `turn` is a corridor that always bends; R picks which way (saved in `r`). Use `HALL(t)` for both kinds, `facesOf` for the sides that can hold a hatch or window, and `hatchOff` for where a hatch stands.
 
 ## Walls
-New rooms start with solid walls, so things fit against them; windows go in one wall at a time from the Rooms tab, or by clicking a wall. Domes start with tall windows and corridors with glass (`first` in `base.js`). A wall with nothing saved is a window (`plain`), which keeps rooms from older saves as they were.
+New rooms start with solid walls, so things fit against them; windows go in one wall at a time from Walls and windows in the Base tab, or by clicking a wall. Domes start with tall windows and corridors with glass (`first` in `base.js`). A wall with nothing saved is a window (`plain`), which keeps rooms from older saves as they were.
 
 ## The hidden city
 `SOLO=true` in `js/game/survival.js` hides the sandbox town and every city building except `KEEP` (station, dock, turbine, solar raft). Set it to `false` to bring the whole city back. City buildings in old saves stay where they are. Rooms now make the air tank bigger, as city buildings did.
