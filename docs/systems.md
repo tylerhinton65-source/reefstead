@@ -121,9 +121,12 @@ A round map under the top bar while you swim or drive a sub, 115 m in each direc
 - **Height:** E and Q (or Raise and Lower on the card, or the wheel for pieces that don't turn) put a new piece a metre higher or lower. If it joins a base, the whole base comes along. The card of a room or foundation has the same two buttons. Legs are up to 26 long (`LEVEL.legs`).
 - **Aiming:** point at a side of a room and the new piece goes on that side; point at the roof and it goes on top (`pointAt`). Spots that touch your rooms win over spots that leave a gap.
 - **Move something, Take something apart:** two buttons on top of the build list, once there is something built. The next click on a piece does it (`FIX.start`, `FIX.go`).
-- **Move and take apart:** with the builder out, aim at a room, furniture or building. While you place something, the mouse wheel or R turns it (`spin`). R moves a finished piece, holding X takes it apart and gives everything back. A click opens the same choices as buttons, which is how it works on a phone. A room moves with its walls, furniture and plants (`FIX.carry`), and R turns it. Every set of joined rooms always keeps a hatch (`FIX.wayIn`).
+- **Move and take apart:** with the builder out, aim at a room, furniture or building. While you place something, the mouse wheel or R turns it (`spin`). R moves a finished piece, holding X takes it apart and gives everything back. A click opens the same choices as buttons, which is how it works on a phone. A room moves with its walls, furniture and plants (`FIX.carry`), and R turns it. Doors are placed by the player (Tyler, Dec 26 2026): a set of joined rooms with no hatch is `FIX.sealed`, the goal line says so, and with the builder in hand you get a hatch to place as soon as the room is ready (`FIX.door`). Hatches and solid walls are free.
 - Buildings are light gray (`HUL` in `models.js`); vehicles and furniture keep the brighter white.
 - **Light indoors:** `uRoom` in the shader lights everything dry while you are inside, more at night, so it needs no extra lamps. Rooms without power use `mDark` and stay dark.
+
+## Stairs and ladders
+Aim at the floor of an upper room and they go down to the room below; anywhere else they go up. The spiral stairs end in a landing over the last gap (`stepH`, `STEPOFF`), and the rail leaves that side open.
 
 ## Corridors
 A corridor square takes its shape from what it joins (`hallShape` in `rooms.js`): a straight tube, a round bend, or a crossing where three or four meet. A closed end is round, with a porthole, plate or hatch (`cap`). `turn` is a corridor that always bends; R picks which way (saved in `r`). Use `HALL(t)` for both kinds, `facesOf` for the sides that can hold a hatch or window, and `hatchOff` for where a hatch stands.
