@@ -363,6 +363,17 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     LEVEL.apply([[LEVEL.of(B.m[0]),1]]);want(Math.abs(r.y-y0-ROOF-1)<.01&&Math.abs(l.y-y0-ROOF-1)<.01,'the roof went up without the dish');
     const s=JSON.stringify(F.dump().base.it);F.load(JSON.parse(JSON.stringify(F.dump())));want(JSON.stringify(F.dump().base.it)==s,'they changed when loading');
     const n=B.it.length;dropModule(B.m[0]);want(n==3&&B.it.length==1&&B.it[0].t=='bill','taking the room apart left things floating');F.G.mods=0;go(.3);return{made:L.length,fail:bad.join('; ')||0}`);
+  // a pylon's cable: onto the room even when a corridor is a little nearer, and onto the real roof of a curved corridor when that is all there is
+  await run('cable ends',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},A=h(-20,10)+.6,B=F.base,bad=[],want=(q,t)=>q||bad.push(t),O=[];
+    const put=m=>{F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m,f:[],it:[['pylon',4,F.H(4,22),22,0,0,0,1,0]]},pw:{v:1}});F.podOut();go(1);return POWER.ends.find(p=>Math.hypot(p[0]-4,p[2]-22)>1)};
+    const gap=p=>{const r=new THREE.Raycaster(new THREE.Vector3(p[0],p[1],p[2]),new THREE.Vector3(0,-1,0));let d=99;for(const m of B.m){m.g.updateMatrixWorld(true);for(const q of r.intersectObject(m.g,true))if(q.object.isMesh)d=Math.min(d,q.distance)}return d};
+    let p=put([['roomS',-4,2,0,A,0,{}],['hall',-3,2,0,A,1,{}],['turn',-2,2,0,A,2,{}]]);want(p&&Math.abs(p[0]+20)<2.6&&Math.abs(p[2]-10)<2.6,'not on the room: '+p);O.push(p&&+gap(p).toFixed(2));want(p&&gap(p)<.7,'floats over the room');
+    for(let r=0;r<4;r++){p=put([['turn',-2,2,0,A,r,{}]]);const g=p?gap(p):99;O.push(+g.toFixed(2));want(g<.7,'floats over the bend '+r)}
+    p=put([['round',-5,1,0,A,0,{}],['round',-5,1,1,A,0,{}]]);O.push(p&&+gap(p).toFixed(2));want(p&&gap(p)<.7,'floats over the tower');return{O,fail:bad.join('; ')||0}`);
+  // hot vents: the chimneys are solid, the water between them is not, no grass on the hot ground, and mine bubbles start beside the rig
+  await run('hot vents',`F.load({v:1,story:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1});F.podOut();const L=SMOKERS.list,o=L[0],q=o.tubes[0],bad=[],want=(q,t)=>q||bad.push(t);D.p.set(o.v.x,o.y+9,o.v.z+9);D.v.set(0,0,0);D.pit=-.4;D.yaw=0;go(.7);want(o.g.visible&&o.b.visible,'the nearest vent is hidden');
+    const X=o.v.x+q.x*o.c+q.z*o.s,Z=o.v.z-q.x*o.s+q.z*o.c;want(SMOKERS.solid(X,o.y+1,Z),'you can swim through a chimney');want(!SMOKERS.solid(X,o.y+q.h+1,Z)&&!SMOKERS.solid(o.v.x+5,o.y+1,o.v.z),'the water beside it is solid');want(WILDS.grass(o.v.x+3,o.v.z,o.y,1)==0,'grass on the lava');
+    D.p.set(o.v.x+230,20,o.v.z-230);go(.7);want(!o.g.visible,'drawn from far off');return{vents:L.length,fail:bad.join('; ')||0}`);
   // fill this room: every style in every size, nothing overlaps, what was there stays, and taking it back returns the price
   await run('fill room',`const h=(x,z)=>{let a=-99;for(let i=-8;i<9;i++)for(let j=-8;j<9;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,B=F.base,bad=[],want=(q,t)=>q||bad.push(t),n={};
     for(const size of['roomS','roomM','roomL']){const w={};for(const i of[-6,-5])for(const k of[2,3])for(let d=0;d<4;d++)w[i+','+k+','+d]=k==2&&d==2?'hatch':d==1?'win':'solid';
