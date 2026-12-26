@@ -1,0 +1,162 @@
+/* Everything the base computer says. One global: LINES. The rules for when are in js/game/voice.js.
+   To add a line, put it in a list. To add an occasion, add a list here and call VOICE.say('its name') where it happens.
+   Each list is shuffled and used up before a line comes round again. Keep lines short, dry and kind, with no names or
+   numbers that change, so that every one can be recorded. The computer teases, but it is on your side. */
+const LINES={
+/* coming home */
+first:[
+  'Hello again. Same computer, bigger walls. I came with the pod, and no, you can\'t return me.'
+],
+enter:[
+  'Welcome home. You have zero meetings today.',
+  'Welcome back. Please drip on the mat.',
+  'Oh good, it\'s you. It\'s always you.',
+  'Welcome home. No messages. No missed calls. Perfect.',
+  'You\'re back. I kept the walls up while you were out.',
+  'Welcome home. I\'ve told the fish you\'re not taking visitors.',
+  'Door closed. Ocean outside. Everything is where it should be.',
+  'Welcome back. I counted the walls again. Still enough.',
+  'Welcome home. Your inbox is empty, because you don\'t have one.',
+  'You\'re wet. I\'m not judging. I\'m recording.',
+  'Ah, the management has returned.',
+  'Welcome in. I would take your coat, but I have no arms, and you have no coat.',
+  'Hatch sealed. You may now stop holding your breath.',
+  'Welcome home. Today\'s forecast is water.',
+  'You\'re back. I was just talking about you. To the water filter.',
+  'Welcome home. I practiced a warmer greeting, but this is the one you get.'
+],
+long:[
+  'There you are. I was about to rent out your room.',
+  'You were gone a while. I named a crab. We\'ve grown close.',
+  'Welcome back. I didn\'t worry. I ran the worry program and it finished early.',
+  'Long trip. I hope you brought me something. It\'s fine. I\'m fine.'
+],
+night:[
+  'You\'re up late. No early start tomorrow, though. Or ever again.',
+  'Welcome home. It\'s dark out. It was also fairly dark at noon.',
+  'Good evening. I\'ve dimmed nothing, because you never told me to.'
+],
+gasp:[
+  'Welcome home. Next time, consider bringing more air.',
+  'That was close. I\'d have written you a lovely error message.',
+  'Breathe in. Breathe out. There, you\'ve remembered how it works.'
+],
+dark:[
+  'Welcome home. It\'s dark because there is no power. I\'m running on spite.',
+  'Mind your step. The lights are off, and so, nearly, am I.'
+],
+pod:[
+  'Back in the pod. Cozy. That is the polite word for small.',
+  'Welcome to the pod. The kitchen, bedroom and office are all where you\'re standing.',
+  'Pod sealed. Population, one. Just how you like it.',
+  'Welcome back. The pod has missed you. It told me so. Quietly.'
+],
+start:[
+  'Good morning. You have quit your job, bought a used pod and moved to the sea floor. I have no follow up questions.'
+],
+leave:[
+  'Have fun. I\'ll be here. I\'m bolted down.',
+  'Off you go. Try not to breathe the outside part.',
+  'Goodbye. I\'ll guard the furniture.',
+  'Enjoy your swim. I\'ll do nothing, but very attentively.'
+],
+/* warnings: useful first, funny second */
+air:[
+  'Oxygen is low. I don\'t breathe, but I thought you\'d like to know.',
+  'Your air is running out. Now would be a good time to be somewhere else.',
+  'Low oxygen. Please come home. I\'ve just got used to you.',
+  'Low oxygen. The surface has plenty, and it\'s free.'
+],
+airlast:[
+  'Ten seconds of air. I\'ll skip the joke.',
+  'Air. Now. Please.'
+],
+blackout:[
+  'You passed out, so I reeled you in. We don\'t have to talk about it.',
+  'Welcome back. You ran out. I didn\'t.',
+  'Good news, you\'re alive. Other news, you swim like a sofa.'
+],
+thirsty:[
+  'You\'re thirsty. Yes, surrounded by water. I also see the irony.',
+  'You need a drink. Not the ocean. We\'ve discussed the ocean.'
+],
+hungry:[
+  'You\'re hungry. I can tell, because your stomach is louder than the pumps.',
+  'You should eat something. I recommend food.'
+],
+nopower:[
+  'Power is out. I\'m on my own little battery, so let\'s not chat for long.',
+  'The base has no power. Add a turbine, or learn to love the dark.',
+  'Lights out. If this is a surprise party, I\'m touched. If not, we need more power.'
+],
+power:[
+  'Power is back. I saw things in the dark. Mostly dark.',
+  'We have power again. Everyone act natural.'
+],
+thin:[
+  'This base is short of oxygen. Build another generator, or take turns inhaling.',
+  'We have more room than air. An oxygen generator would fix that.'
+],
+nofood:[
+  'Your colonists are hungry and the shelves are empty. I\'ve hidden the lettuce drawings.',
+  'We\'re out of food. Somebody is looking at the furniture.'
+],
+/* things that happen */
+colonists:[
+  'Three people have arrived. So much for being alone.'
+],
+room:[
+  'New room complete. I can feel it. It tickles.',
+  'Another room. At this rate you\'ll need a map, or fewer rooms.',
+  'Construction finished. Nothing is leaking. I\'m as surprised as you are.',
+  'The base just got bigger. I\'ve updated my self image.'
+],
+machine:[
+  'New machine online. We\'ve been introduced. It hums. I\'m being patient.',
+  'That\'s working. Well done. I\'ve added it to the short list of things that work.'
+],
+mine:[
+  'The mine is running. It digs, you watch. That is called management. Sorry.',
+  'Mine online. Rocks, delivered. What a time to be alive. For you, I mean.'
+],
+alive:[
+  'This base now makes its own air, water and food. You may never have to talk to a shop again.'
+],
+ripe:[
+  'Something in the garden is ready. It has been very brave.',
+  'The plants are ready to pick. I\'d do it, but, again, no arms.'
+],
+sub:[
+  'New submarine ready. Please bring it back the same shape.',
+  'Your submarine is ready. I\'ve adjusted the mirrors. It has no mirrors.'
+],
+whale:[
+  'There is a whale outside. It didn\'t call ahead, but I\'ll allow it.',
+  'Large visitor. Friendly. Will not fit through the hatch. I checked.'
+],
+dusk:[
+  'It\'s getting dark. The fish are clocking off.',
+  'Night is falling. Slowly, because of the water.'
+],
+dawn:[
+  'Good morning. There is nowhere you have to be.',
+  'It\'s morning. In your old life, you\'d be in traffic.'
+],
+/* now and then, while you are inside */
+idle:[
+  'I\'ve been thinking. It was mostly about pipes.',
+  'Fun fact. You haven\'t been in a meeting since you moved here. That\'s it. That\'s the fun fact.',
+  'A fish looked in the window. I looked back. Neither of us won.',
+  'All systems normal. I only mention it because nobody ever asks.',
+  'The current is calm. The walls are holding. I\'m doing great, thank you.',
+  'If you hear a creak, that\'s normal. If you hear a splash, that\'s less normal.',
+  'I ran a full check of the base. You left a light on. You left all of the lights on.',
+  'I wrote a poem about bolts. I won\'t read it. Unless you ask. You can\'t ask. Never mind.',
+  'Somewhere up there, it\'s a Monday.',
+  'You could sit down, you know. The chairs are not decorative. Well, one of them is.',
+  'I tried to order us a pizza. The driver has questions.',
+  'Reminder. You have no reminders.',
+  'The crab outside has moved four inches. I\'ll keep you posted.',
+  'I like what you\'ve done with the place. It used to be mostly water.'
+]
+};
