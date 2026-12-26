@@ -1,0 +1,15 @@
+/* The loading screen's coral garden (js/boot.js). Only transform and opacity move, so it stays smooth while the game loads */
+#boot>:not(#garden){position:relative}
+#garden{position:absolute;inset:0;overflow:hidden;transition:opacity .7s}
+#boot.ready #garden{opacity:0;visibility:hidden;transition:opacity .7s,visibility 0s .7s}
+#garden svg{position:absolute;bottom:3vh;aspect-ratio:200/210;margin-left:-18vmin;fill:none;stroke:currentColor;stroke-linecap:round;overflow:visible;transform-origin:50% 100%;animation:sway 6s ease-in-out infinite alternate}
+#garden svg.near{bottom:1vh}
+#garden svg .fill{fill:currentColor;stroke:none}
+#garden svg .in{stroke:#04303f66;fill:none}
+#garden svg ellipse.in{fill:#04303f88;stroke:none}
+#garden svg.brain{animation:none}
+#garden .sand{position:absolute;left:-10%;right:-10%;bottom:-9vh;height:16vh;border-radius:50% 50% 0 0/40% 60% 0 0;background:linear-gradient(#d9c79a,#7d9a8c)}
+#garden i{position:absolute;bottom:-20px;width:var(--s);height:var(--s);border-radius:50%;border:1.5px solid #ffffffa0;background:#ffffff22;animation:rise 9s linear infinite}
+@keyframes sway{from{transform:rotate(-2.2deg)}to{transform:rotate(2.2deg)}}
+@keyframes rise{from{transform:translate(0,0);opacity:0}12%{opacity:.9}85%{opacity:.7}to{transform:translate(18px,-105vh);opacity:0}}
+@media(prefers-reduced-motion:reduce){#garden svg,#garden i{animation:none}#garden i{display:none}}

@@ -373,6 +373,7 @@ function step(dt){
   fleetStep(dt,t);
   SURFACE.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry,time:city.time,day});
   hudDraw(dt,t);
+  MINI.tick(dt);
   INV.step();
   TOOLBAR.step(dt);
   SUPPORT.step(dt);
@@ -468,7 +469,8 @@ async function start(d){
   };
   const mine=d&&d.b;
   setQuality(startLevel());
-  boot(.52,'Building your base');
+  boot(.5,'Building your base');
+  bootAlong(.5);
   await breathe();
   SAVES.backdrop(mine&&d);
   boot(.56,'Waking up the fish');

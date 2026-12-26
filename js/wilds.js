@@ -340,6 +340,24 @@ api.push=(p,ex=.5)=>{for(const c of near)for(const{o,q,h}of c.rocks){if(o.off)co
 const MR=EDGE+30,NEAR=330,MC=Math.ceil(MR/CELL);
 let mc=null,mpx=0,el=null,cx=null,VR=NEAR,want=NEAR,fogC=null,fogK='',names=[],namesK='';
 const MCOL=R.map(r=>col(r.map)),MSEA=col('#5fbfb4');
+// one dot of a map picture: the colour of the region, lighter on slopes that rise to the east. Dots go left to right, st metres apart
+let hWas=0,xWas=1e9;
+api.shade=(x,z,st,d,o)=>{
+  const q=Math.hypot(x,z);
+  if(q>EDGE+14){d[o+3]=0;return}
+  const h=hAt(x,z),s=Math.abs(x-xWas-st)<.01?(h-hWas)*.2/st:0;
+  hWas=h;
+  xWas=x;
+  weigh(x,z);
+  k1.setRGB(0,0,0);
+  for(let r=0;r<6;r++){k1.r+=MCOL[r].r*W[r];k1.g+=MCOL[r].g*W[r];k1.b+=MCOL[r].b*W[r]}
+  k1.lerp(MSEA,1-ss(100,150,q)).multiplyScalar(cl(.95+s+h*.007,.3,1.5)).convertLinearToSRGB();
+  d[o]=k1.r*255;
+  d[o+1]=k1.g*255;
+  d[o+2]=k1.b*255;
+  d[o+3]=255
+};
+api.marks=()=>X.marks();
 // the picture of the sea floor is painted a little each frame, for at most ms milliseconds
 function bake(ms){
   if(mc&&mc.done)return;
@@ -350,16 +368,7 @@ function bake(ms){
   const n=mc.n,st=2*MR/n,d=mc.im.data,t0=performance.now();
   for(;mpx<n*n;mpx++){
     if(mpx%16==0&&performance.now()-t0>ms)break;
-    const i=mpx%n,x=(i+.5)*st-MR,z=((mpx/n|0)+.5)*st-MR,q=Math.hypot(x,z);
-    if(q>EDGE+14)continue;
-    const h=hAt(x,z),s=i&&mc.h!=null?(h-mc.h)*.2/st:0;
-    mc.h=h;
-    weigh(x,z);
-    k1.setRGB(0,0,0);
-    for(let r=0;r<6;r++){k1.r+=MCOL[r].r*W[r];k1.g+=MCOL[r].g*W[r];k1.b+=MCOL[r].b*W[r]}
-    k1.lerp(MSEA,1-ss(100,150,q)).multiplyScalar(cl(.95+s+h*.007,.3,1.5)).convertLinearToSRGB();
-    const o=mpx*4;
-    d[o]=k1.r*255;d[o+1]=k1.g*255;d[o+2]=k1.b*255;d[o+3]=255
+    api.shade((mpx%n+.5)*st-MR,((mpx/n|0)+.5)*st-MR,st,d,mpx*4)
   }
   mc.done=mpx>=n*n;
   if(mc.done||api.open)mc.x.putImageData(mc.im,0,0)
