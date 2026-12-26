@@ -1,7 +1,12 @@
 # Reefstead
 
-Make a home on the reef. A cozy 3D underwater game: gather, build rooms and a city, and explore in three submarines.
+Build a city under the sea. A calm 3D builder in first person: put up rooms you can walk around in, look after the people who move in, connect it all with trains, and explore a living ocean in three submarines.
 
 Play it: https://tylerhinton65-source.github.io/reefstead/ (PC or phone)
 
-Working on it? Start with `CLAUDE.md`.
+It saves in your browser by itself. There is a Windows app too: see `desktop/README.md`.
+
+Working on it?
+- `CLAUDE.md`: where the game is going, the rules, and which file does what
+- `docs/systems.md`: how each part works, one section per system
+- `tests/smoke.js`: plays the game by itself and reports anything broken

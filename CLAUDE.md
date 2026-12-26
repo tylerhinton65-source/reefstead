@@ -1,29 +1,41 @@
 # Reefstead
 
-A cozy 3D game: Subnautica meets an underwater city builder. You start in a small pod, gather iron, sand and copper, build rooms and a city, and explore in three submarines. Made by Tyler, who doesn't write code: explain things in plain words. It was called Fathom City; the city inside the game still is.
+A calm, first-person 3D city builder under the sea. You swim, build rooms piece by piece and walk around inside them, colonists move in and help, trains and three submarines connect it all, and there is a wide sea to explore. Made by Tyler, who doesn't write code: explain things in plain words. It was called Fathom City, and Tyler is looking for a new name, so keep the name out of new code and file names.
 
-**Newest direction (Tyler, Dec 24 2026):** "This is going to be more of a solo survival builder." Then (Dec 26 2026): "kind of planetbase but you get to help your colonists as needed". Three colonists live with you and help out (`docs/systems.md`, Colonists). No townspeople with requests. New work should reward the player directly: gear, supplies, places and a base of your own. The city side is hidden, not deleted (Tyler, Dec 25 2026): `SOLO` in `js/game/survival.js` is the switch. Monorails stay buildable in survival, and bases run on electricity (`docs/systems.md`, Power).
+**Where it is going (Tyler, Dec 26 2026).** This replaces older notes about a solo survival game.
+- **A futuristic skyline is the goal:** smooth, tall, beautiful, "the screenshot or video that sells this game". Build up as well as out, but not one giant tower. Big glass domes and buildings of several floors are welcome.
+- **Everything can be walked inside**, "since this is a first person builder". No building that is only a shell.
+- **Calmer than Subnautica.** Building comes first; gathering is light. "Kind of planetbase but you get to help your colonists as needed." Trouble hits the base, never the diver, always with a warning, and is quick to fix.
+- **The story:** you left corporate life on a small boat to find Atlantis, which is really out there and has designs for your colony. The boat becomes the start of new games in place of the pod; old saves keep the pod. Boat, Atlantis and taller buildings are being made now: check the newest `main` for what is there. Other story details are not settled.
+- **The living sea is the charm.** Improve it bit by bit, with rare, special animals. Don't crowd it. The fish are the bar for all graphics.
+- The old sandbox town is hidden, not deleted: `SOLO` in `js/game/survival.js` is the switch.
 
-**Always:** nothing is ever lost, little to balance, rich detail in plants, places and vehicles. Not many domes; monorails and subs instead. PC first, maybe Steam later, and it must keep working on a phone.
+**Always:** nothing is ever lost, little to balance, rich detail in plants, places and vehicles. Speed comes before new detail. PC first, maybe Steam later, and it must keep working on a phone.
 
-**Save tokens:** never open or search `lib/three.min.js` or `desktop/offline/three.min.js`. They are the same 3D library, both copies are needed, and each is bigger than all the game code. Search with `grep -r --exclude='*.min.js'`. In `js/`, some lines are very long, so cut them (`| cut -c1-300`).
+**Save tokens:**
+- `docs/systems.md` explains every system and is long. Don't read it whole: list the headings with `grep -n '^##' docs/systems.md`, then read the sections you need with `sed -n`.
+- Find the function first (`grep -n`), then read only that part of a file. The longest are `js/game/base.js` and `js/places.js`.
+- Never open or search `lib/three.min.js` or `desktop/offline/three.min.js`. They are the same 3D library, both copies are needed, and each is bigger than all the game code. Search with `grep -r --exclude='*.min.js'`.
+- In `js/` and `tests/smoke.js` some lines are very long, so cut them (`| cut -c1-300`).
+- While you work, run only the smoke test steps that touch your change. Run all of it once, before merging.
 
 ## Run and test
 - No build step. Open `index.html` through any web server, for example `python3 -m http.server`.
-- `node tests/smoke.js shots` plays the PC and phone versions without a graphics card and fails on any error. Run it before every push, and look at the pictures it saves in `shots/`.  Add `pc` or `phone` at the end to run just one; the two can run side by side. A word after that runs only the steps with it in their name (`node tests/smoke.js shots pc life`).
+- `node tests/smoke.js shots` plays the PC and phone versions without a graphics card and fails on any error. Run it before every merge, and look at the pictures it saves in `shots/`. Add `pc` or `phone` at the end to run just one; the two can run side by side. A word after that runs only the steps with it in their name (`node tests/smoke.js shots pc life`).
 - GitHub Pages serves the `main` branch, so whatever is on `main` is live.
 
 ## Working at the same time as other agents
 1. Start from the newest `main`, on your own branch, named for the area: `world/kelp-caves`, `subs/dock-unlock`.
 2. Stay in your area's files (below). If you need a change in someone else's, keep it to a few lines and say so in the pull request.
-3. Put new things in a new file with one global, like `js/wilds.js`, and hook it in with a line or two.
+3. Put new things in a new file with one global, like `js/wilds.js`, and hook it in with a line or two. Don't add to `js/game/base.js` when a new file will do.
 4. Before merging: bring in the newest `main`, run the smoke test, then merge. Small merges, often.
-5. If you change how something works, update this file or `docs/systems.md` in the same change.
+5. A new file goes in `index.html`, in the table below, and raises `FILES` in `js/boot.js`.
+6. If you change how something works, update this file or `docs/systems.md` in the same change.
 
 | Area | Files |
 |---|---|
 | World | `js/places.js js/loot.js js/cliffs.js js/wilds.js js/surface.js js/creatures.js js/game/reef.js js/game/rocklife.js js/game/pasture.js js/game/fish.js js/game/whale.js js/game/swimmers.js` |
-| Building and survival | `js/rooms.js js/life.js js/station.js js/quay.js js/traincab.js js/pod.js js/power.js js/mine.js js/deposits.js js/people.js js/game/life.js js/game/fishfarm.js js/game/mines.js js/game/mono.js js/game/quay.js js/game/train.js js/venues.js js/game/town.js js/game/care.js js/game/colony.js js/game/folk.js js/game/crew.js js/game/leaks.js js/game/trouble.js js/game/podwalk.js js/game/base.js js/game/fix.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/inventory.js js/game/city.js js/game/hud.js js/game/minimap.js js/furniture.js js/game/home.js js/game/shows.js js/yard.js js/ads.js js/game/outside.js js/game/furnish.js js/game/signs.js` |
+| Building and survival | `js/rooms.js js/life.js js/station.js js/quay.js js/traincab.js js/pod.js js/power.js js/mine.js js/deposits.js js/people.js js/game/life.js js/game/fishfarm.js js/game/mines.js js/game/mono.js js/game/quay.js js/game/train.js js/venues.js js/game/town.js js/game/care.js js/game/colony.js js/game/folk.js js/game/crew.js js/game/leaks.js js/game/trouble.js js/game/podwalk.js js/game/base.js js/game/fix.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/inventory.js js/game/city.js js/game/saves.js js/game/hud.js js/game/minimap.js js/furniture.js js/game/home.js js/game/shows.js js/yard.js js/ads.js js/game/outside.js js/game/furnish.js js/game/signs.js` |
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js js/game/aboard.js` |
 | Player and controls | `js/arms.js js/game/player.js js/game/hands.js js/game/controls.js js/game/moves.js` |
 | Sound | `js/sound.js js/lines.js js/game/voice.js js/game/noises.js` |
@@ -41,6 +53,7 @@ In `js/game/`, write one statement per line and keep lines under about 150 chara
 - `moves.js` holds the key latch (a tap always lasts one frame), the indoor jump and dev mode. `G.dev` means free building, everything unlocked, the whole map showing and air that stays full: respect it in anything new that costs or runs out. It is remembered per device under `reefstead-dev`, not in saves.
 - The survival pod is modelled in `js/pod.js` and walked in `js/game/podwalk.js`. `D.in` is true the whole time you are inside. Its lamplight is painted into the colours (`lamplight`), so it needs no real lights. Things to use are in `podUse`, their places in `POD.spots`, and where you can stand is `POD.free`. If you move furniture, update both.
 - If a desktop app wrapper sets `window.desktop` (`full()`, `quit()`), the menu shows Full screen and Save and quit.
+- Nobody has a graphics card when testing, so say so when speed or looks still need Tyler's eyes. Never run the game in the browser on Tyler's PC: it froze the Claude app.
 - Never commit test pictures: the Windows app downloaded ten of them on every update, and gave up. `.gitignore` now skips `*.png` outside `icon/`.
 - `js/fresh.js` shows the version in the menus and makes sure the web version is the newest one: it fetches every file again after an update, and offers "Save and update" to a tab left open.
 - `js/boot.js` and `css/boot.css` are the loading screen: the gliding bar over the reef, with the Minnow passing by. The three pictures in `art/` were taken in the game with the screen cleared (170 KB together, keep it near that); take them again if the reef or the Minnow changes a lot. Only whole boxes move, with `transform` and `opacity`, because those keep going while the game is busy. If you add a script tag, raise `FILES` there.
