@@ -237,9 +237,8 @@ function step(dt){
     if(d.hi)d.hi.visible=!!n
   }
   const low=D.on||!!ride;
-  lawn.visible=shells.visible=ferns.visible=low;
-  meadow.visible=low||!coarse;
-  PASTURE.g.visible=low;
+  shells.visible=ferns.visible=low;
+  PASTURE.g.visible=low||!coarse;
   baseStep(dt,t);
   POWER.step(dt,t);
   MINES.step(dt);
@@ -349,6 +348,7 @@ function step(dt){
   }
   PASTURE.step(U.uC.value.x,U.uC.value.z);
   carpetStep();
+  PASTURE.draw();
   {
     // what only lives in the home reef is not worth drawing from far away
     const near=Math.hypot(cam.position.x,cam.position.z);
