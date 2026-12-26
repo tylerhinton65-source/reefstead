@@ -235,6 +235,14 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 - `U.uHome` lights dry surfaces warmly when seen from outside at night. It is off indoors and in a base without power.
 - Cost: a furnished dome, a three floor tower and a two floor tower together draw 5.1 to 5.4 million triangles with the reef at the best quality.
 
+## Furniture and buildings seen from far off (`js/game/faraway.js`, `FARAWAY`)
+- Every room also has one shape with all its furniture in it, with about a tenth of the triangles, which takes over 30 m out and shows up to 230 m (90 on a phone). It is one draw for a whole floor. New furniture needs nothing extra: `thin` joins corners that lie close together.
+- The richest buildings (over 20,000 triangles: stations, docks, farm domes) get a light version the same way, made a little at a time.
+- Anything that adds, drops or moves things indoors without `addItem`, `dropItem` or `refreshBase` must call `FARAWAY.stale()`.
+
+## The finished city (`js/game/showcase.js`, `SHOWCASE`)
+Dev mode only: "Open the finished city" in the pause menu starts a new game called Finished city, for pictures and film. It is made of ordinary pieces with the ordinary functions: `TOWNS` is the plan in squares, `FILL` what each floor is for, `SAND` the things around it. Heights are measured when it opens, so it still fits after the ground changes. Its rooms bring their own power (`old`). It never touches another save.
+
 ## Stairs and ladders
 Aim at the floor of an upper room and they go down to the room below; anywhere else they go up. The spiral stairs end in a landing over the last gap (`stepH`, `STEPOFF`), and the rail leaves that side open. `railing` keeps you and the colonists from walking through the rails; you get on below `STEPON` and off past `STEPOFF`.
 

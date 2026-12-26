@@ -54,9 +54,11 @@ const DEVKEY='reefstead-dev';
 function setDev(on){
   G.dev=on;
   try{on?localStorage.setItem(DEVKEY,'1'):localStorage.removeItem(DEVKEY)}catch(e){}
-  option('mDev','Dev mode',on?'on':'off')
+  option('mDev','Dev mode',on?'on':'off');
+  $('mShow').hidden=!on
 }
 try{setDev(localStorage.getItem(DEVKEY)=='1')}catch(e){setDev(false)}
+$('mShow').onclick=()=>SHOWCASE.open();
 $('mDev').onclick=()=>{
   setDev(!G.dev);
   ABOARD.lend();

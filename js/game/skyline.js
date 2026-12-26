@@ -377,8 +377,17 @@ function held(m){
   return false
 }
 // the build list picture of the dome shows the tree
-function sample(g,t){
+// and the ghost you place shows all three floors
+function sample(g,t,ghost){
   if(t!='grand')return;
+  if(ghost)for(const[n,q]of GRAND.slice(1).entries()){
+    const m={t:q,i:0,k:0,l:0,r:0,w:{}},L=cellsOf(m),has=(i,k)=>L.some(c=>c[0]==i&&c[1]==k),o=build(kitB(ROOMS.buildModule({
+      t:q,r:0,i:0,k:0,l:n+1,
+      cells:L.map(([i,k])=>({x:i-2,z:k-2,e:[0,1,2,3].map(d=>has(i+DX[d],k+DZ[d])?'open':'pano'),hu:0,hd:0,top:false,legs:false}))
+    })));
+    o.position.y=(n+1)*LV;
+    g.add(o)
+  }
   const o=itemG('bigtree');
   o.position.set(GARDEN[0],0,GARDEN[1]);
   g.add(o)
