@@ -23,11 +23,11 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 | Area | Files |
 |---|---|
 | World | `js/places.js js/loot.js js/cliffs.js js/wilds.js js/surface.js js/creatures.js js/game/reef.js js/game/rocklife.js js/game/fish.js` |
-| Building and survival | `js/rooms.js js/life.js js/pod.js js/power.js js/mine.js js/people.js js/game/life.js js/game/mines.js js/game/colony.js js/game/crew.js js/game/podwalk.js js/game/base.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/inventory.js js/game/city.js js/game/hud.js` |
+| Building and survival | `js/rooms.js js/life.js js/pod.js js/power.js js/mine.js js/people.js js/game/life.js js/game/mines.js js/game/colony.js js/game/crew.js js/game/podwalk.js js/game/base.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/inventory.js js/game/city.js js/game/hud.js js/game/minimap.js` |
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js js/game/aboard.js` |
 | Player and controls | `js/arms.js js/game/player.js js/game/hands.js js/game/controls.js js/game/moves.js` |
 | Sound | `js/sound.js` |
-| Shared: change with care, one agent at a time | `index.html css/style.css css/metal.css js/models.js js/game/core.js js/game/graphics.js js/game/loading.js js/game/main.js` |
+| Shared: change with care, one agent at a time | `index.html js/boot.js css/boot.css css/style.css css/metal.css js/models.js js/game/core.js js/game/graphics.js js/game/loading.js js/game/main.js` |
 
 ## Keep edits easy to combine
 In `js/game/`, write one statement per line and keep lines under about 150 characters where you can. Agents clash when they change the same line.
@@ -42,6 +42,8 @@ In `js/game/`, write one statement per line and keep lines under about 150 chara
 - The survival pod is modelled in `js/pod.js` and walked in `js/game/podwalk.js`. `D.in` is true the whole time you are inside. Its lamplight is painted into the colours (`lamplight`), so it needs no real lights. Things to use are in `podUse`, their places in `POD.spots`, and where you can stand is `POD.free`. If you move furniture, update both.
 - If a desktop app wrapper sets `window.desktop` (`full()`, `quit()`), the menu shows Full screen and Save and quit.
 - `js/fresh.js` makes sure the web version is the newest one: it fetches every file again after an update, and offers "Save and update" to a tab left open.
+- `js/boot.js` and `css/boot.css` are the loading screen: the gliding bar and the coral garden. Only whole boxes move, with `transform` and `opacity`, because those keep going while the game is busy. If you add a script tag, raise `FILES` there.
+- Every different effect costs loading time. When plants or models differ only by a number, pass the number in as a uniform (like `uSway` in `wet`), don't write it into the effect.
 - `loading.js` prepares every effect before the menu shows, then makes the build menu pictures one at a time. `FATHOM.ready` turns true when the menu is up.
 - **Picture quality** has five levels in `loading.js` (`LEVELS`). On automatic the game drops a level when frames stay slow, climbs back when they are smooth, and starts fresh on a different graphics card (`tune`). The player can also pick one in the menu. New scenery should draw less at `level` 2 and up. Aim for under 6 million triangles while diving at level 0, and under 2.5 million at level 3.
 - `Kit` stores corners once and lists triangles in `i`. Code that pushes straight into a Kit's buffers must fill `i` too.
