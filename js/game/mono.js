@@ -36,8 +36,7 @@ function fit(){
 }
 // the upper storey of the hall fills its squares, but nothing can join it there
 function fill(map){
-  for(const m of[...base.m,...SITES.M])if(m.t=='stop')for(const[i,k]of cellsOf(m))
-    for(const l of m.todo?[1,2]:[1])map.set(key(i,k,m.l+l),{t:'stop',i:m.i,k:m.k,l:m.l+l,r:m.r,y0:m.y0,w:{},todo:1,of:m})
+  for(const m of stops())for(const[i,k]of cellsOf(m))map.set(key(i,k,m.l+1),{t:'stop',i:m.i,k:m.k,l:m.l+1,r:m.r,y0:m.y0,w:{},todo:1,of:m})
 }
 const whole=m=>m&&m.t=='plat'?base.m.find(q=>q.up==m)||m:m;
 const upper=m=>m.t=='stop';                                // it brings its own rooms above
@@ -149,10 +148,10 @@ function clash(t,cells,l,y0,r,skip){
   if(t=='stop'){
     if(l)return'A station stands on the seafloor';
     const me={t,i:Math.min(...cells.map(c=>c[0])),k:Math.min(...cells.map(c=>c[1])),r};
-    for(const m of[...base.m,...SITES.M])
+    for(const m of base.m)
       if(m!=skip&&whole(m)!=skip&&m.y0+m.l*LV+tall(m.t)>y0+UP-2&&cellsOf(m).some(([i,k])=>lane(me,i,k)))return'Too close to a tall room. The trains need open water on both sides'
   }
-  for(const m of[...stops(),...SITES.M.filter(q=>q.t=='stop')])
+  for(const m of stops())
     if(m!=skip&&y0+l*LV+tall(t)>m.y0+UP-2&&cells.some(([i,k])=>lane(m,i,k)))return'Keep this clear for the trains';
   return''
 }
@@ -362,7 +361,7 @@ function stand(c,x,z){
 const solid=(x,y,z)=>{
   for(const y0 of y0s){
     const m=cm.get(key(Math.round(x/CE),Math.round(z/CE),Math.floor((y-y0+.3)/LV)));
-    if(m&&m.of&&!m.of.todo&&near(m.y0,y0))return true
+    if(m&&m.of&&near(m.y0,y0))return true
   }
   return false
 };

@@ -39,7 +39,7 @@ const spots=q=>q.t?cellsOf(q):[[q.i,q.k]];
 function of(q){
   if(!groups){
     groups=new Map;
-    for(const s of[...base.m,...SITES.M,...base.f]){
+    for(const s of[...base.m,...base.f]){
       if(groups.has(s))continue;
       const g={L:[],y0:s.y0,lo:-1e9,hi:1e9},Q=[s];
       groups.set(s,g);
@@ -75,7 +75,7 @@ function plan(t,cells,l,touch,skip,up=0){
     if(lo>hi)return{bad:'Too steep here'};
     // near a base, start at its height, so that they can be joined later
     let y0=lo+(t=='found'?.5:.68),d=8;
-    for(const q of[...base.m,...SITES.M,...base.f]){
+    for(const q of[...base.m,...base.f]){
       if(q==skip||q.y0<lo||q.y0>Math.min(hi,lo+ALIKE))continue;
       for(const[i,k]of spots(q)){const e=Math.hypot(i-cells[0][0],k-cells[0][1]);if(e<d){d=e;y0=q.y0}}
     }
@@ -132,8 +132,6 @@ const able=()=>D.on&&!D.in&&!D.sub&&!ride&&!bp&&!hold&&!D.menu&&!D.climb&&!menuU
 function look(){
   const reach=D.dry?5:16,q=look3(reach),p=cam.position;
   let b=null,far=q?q.t:reach;
-  const s=SITES.look(far);
-  if(s)return{s,n:SITES.name(s)+', not built yet'};
   if(!D.dry)for(let t=1;t<far&&!b;t+=.3){
     const x=p.x+fw.x*t,y=p.y+fw.y*t,z=p.z+fw.z*t;
     b=city.b.find(o=>!o.m&&y>o.y-1&&y<o.y+TYPES[o.t].h&&Math.hypot(o.x-x,o.z-z)<TYPES[o.t].r*.7)
@@ -147,7 +145,6 @@ function look(){
 }
 function move(q=at){
   if(!q)return;
-  if(q.s){SITES.cancel(q.s);return PIECES[q.s.t]?beginPart(q.s.t):begin(q.s.t)}
   if(q.b)return begin(q.b.t,q.b);
   if(q.f){dropFound(q.f);if(!base.f.includes(q.f))beginPart('found');return}
   if(q.it&&q.it.link){const t=q.it.t;takeItem(q.it);return beginPart(t)}
@@ -172,7 +169,6 @@ function go(){
 }
 function apart(q=at){
   if(!q)return;
-  if(q.s){SITES.cancel(q.s);return say('Not built after all. You got everything back')}
   if(q.b)return dropCity(q.b);
   if(q.f)return dropFound(q.f);
   if(q.it)return takeItem(q.it);
@@ -253,9 +249,9 @@ function step(dt){
   wait-=dt;
   if(mode&&(D.menu||bp||hold||!D.on||TOOLBAR.held!='build'))mode='';
   if(!able()){at=null;held=0;return}
-  if(wait<0||at&&(at.s?!SITES.has(at.s):at.b?!city.b.includes(at.b):at.it?!base.it.includes(at.it):at.f?!base.f.includes(at.f):!base.m.includes(at.m))){
+  if(wait<0||at&&(at.b?!city.b.includes(at.b):at.it?!base.it.includes(at.it):at.f?!base.f.includes(at.f):!base.m.includes(at.m))){
     wait=.1;
-    const q=D.card||G.tgt?null:look(),s=o=>o&&(o.s||o.b||o.it||o.f||o.m);
+    const q=D.card||G.tgt?null:look(),s=o=>o&&(o.b||o.it||o.f||o.m);
     if(s(q)!=s(at))held=0;
     at=q
   }
