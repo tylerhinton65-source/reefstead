@@ -123,7 +123,8 @@ function pose(c,dt){
     q.lean=.35;q.aR=-1.45+.05*Math.sin(t*6);q.eR=-.15;q.oR=0;q.aL=-.5;q.oL=.5;q.eL=-.6;
     q.lL=.1+.1*Math.sin(t*2.4);q.lR=.1-.1*Math.sin(t*2.4);q.kL=q.kR=.45;q.fL=q.fR=.9
   }else if(p=='floor'){
-    q.up=.13;q.lL=q.lR=-1.35;q.kL=q.kR=.45;q.oL=q.oR=.3;q.aL=q.aR=.35;q.eL=q.eR=-.1;q.lean=-.12+.02*Math.sin(t)
+    // knees up, feet flat on the floor, arms resting on the knees
+    q.up=.13;q.lL=q.lR=-2.06;q.kL=q.kR=1.29;q.fL=q.fR=.89;q.oL=q.oR=.08;q.aL=q.aR=-.92;q.eL=q.eR=-.45;q.lean=-.12+.012*Math.sin(t)
   }else if(p=='sleep'){
     q.lean=-PI/2;q.up=.13;q.aL=q.aR=0;q.oL=q.oR=.14;q.eL=q.eR=-.15;q.lL=q.lR=0
   }else{
@@ -140,7 +141,11 @@ function pose(c,dt){
     J['foot'+e].rotation.x=a['f'+e]
   }
   r.g.position.copy(c.p);
-  if(!c.out)r.g.position.y+=a.up;
+  if(!c.out){
+    // the lower foot never goes under the floor, not even halfway into sitting down
+    const foot=e=>.05-AT.hip[1]*Math.cos(a.lean)-AT.knee*Math.cos(a.lean+a['l'+e])-AT.ankle*Math.cos(a.lean+a['l'+e]+a['k'+e]);
+    r.g.position.y+=Math.max(a.up,p=='sleep'?0:foot('L'),p=='sleep'?0:foot('R'))
+  }
   else if(p=='desk')r.g.position.y+=0;
   r.g.rotation.set(a.lean,c.yaw,0)
 }
