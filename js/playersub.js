@@ -319,8 +319,10 @@ const wrap=a=>((a+PI)%TAU+TAU)%TAU-PI;
 const fresh=(x,y,z,yaw=0)=>({p:V(x,y,z),v:V(0,0,0),yaw,pitch:0,roll:0,wy:0,thr:0,turn:0,rise:0,speed:0});
 // h: how a particular sub handles. limit is the deepest it can go, in metres; past it the sub floats back up.
 const HANDLE={top:6,fast:9,drag:.5,turn:.72,quick:1.35,push:1.3,bank:.5,tilt:.34,lift:2.3,slip:1.05,limit:88};
+// how much further a sub swings by itself once nobody is steering
+const coast=(s,h=HANDLE)=>s.wy/h.quick+s.turn*h.turn/2.2;
 function drive(s,i,dt,h=HANDLE){const top=i.fast?h.fast:h.top;
-  s.thr+=(i.go-s.thr)*Math.min(1,dt*h.push);let tn=i.turn,pt=i.rise*h.tilt;if(i.aim){const d=wrap(i.aim[0]-s.yaw);tn=clamp(tn+clamp(d*1.5,-1,1)*Math.min(1,Math.abs(s.thr)*1.4),-1,1);if(!i.rise)pt=clamp(i.aim[1],-.62,.62)*Math.min(1,Math.abs(s.thr)*1.4)*(s.thr<0?0:1)}
+  s.thr+=(i.go-s.thr)*Math.min(1,dt*h.push);let tn=i.turn,pt=i.rise*h.tilt;if(i.aim){const d=wrap(i.aim[0]-s.yaw-coast(s,h));tn=clamp(tn+clamp(d*2,-1,1)*Math.min(1,Math.abs(s.thr)*1.4),-1,1);if(!i.rise)pt=clamp(i.aim[1],-.62,.62)*Math.min(1,Math.abs(s.thr)*1.4)*(s.thr<0?0:1)}
   s.turn+=(tn-s.turn)*Math.min(1,dt*2.2);s.rise+=(clamp(i.rise+(i.aim?pt*1.2:0),-1,1)-s.rise)*Math.min(1,dt*2);
   s.wy+=(s.turn*h.turn-s.wy)*Math.min(1,dt*h.quick);s.yaw+=s.wy*dt;s.pitch+=(pt-s.pitch)*Math.min(1,dt*1.05);
   const f=V(S(s.yaw)*C(s.pitch),S(s.pitch),C(s.yaw)*C(s.pitch)),fw=s.v.dot(f);const side=s.v.clone().addScaledVector(f,-fw);
@@ -353,6 +355,6 @@ function assemble(d,build,o={}){const g=new T.Group,mk=f=>{const k=new MODELS.Ki
 
 const make=(build,o)=>assemble(MINNOW,build,o);
 
-return{hull,cockpit,pilot,seat:EYE,parts,screens:SCR,draw,beams:LAMPS,drive,fresh,make,assemble,MINNOW,HANDLE,paint:K,
+return{hull,cockpit,pilot,seat:EYE,parts,screens:SCR,draw,beams:LAMPS,drive,coast,fresh,make,assemble,MINNOW,HANDLE,paint:K,
   tools:{K,shell,skin,on,within,tube,turn,ringZ,disc,foil,smooth,pad,bolt,glowDot,text,gauge,knob,toggle,button,duct,lampAt,propeller,helm,chair,pilot,parts,LS,BLK,PAD,LEA,WOOD,WARM,LENS,EYE,FLOOR},size:{length:5.7,width:2.75,height:2.6}};
 })();

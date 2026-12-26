@@ -49,9 +49,10 @@ const KEEP={
 /* ---------- where things are ----------
    at: spot inside a place, in its own space. sand: y counts from the seafloor. base: y counts from the ring's platform. w: far region. */
 const BOX=(at,kind,g,o={})=>({t:'box',at,kind,g,...o}),BPR=(at,id,o={})=>({t:'print',at,id,...o}),KP=(at,id,o={})=>({t:'keep',at,id,...o});
+// off: taken out of the game (its balloon went through the cave roof), but it keeps its number, because saves use it
 const IN={
  wreck:[BOX([.35,.66,-6.3],'chest',{iron:5,copper:3},{ry:.5,rz:.13}),BOX([-.3,.62,-11],'case',{iron:8,copper:2},{ry:-.4,rz:.13}),BOX([-7.5,0,-9],'chest',{sand:6,iron:3},{sand:1,ry:1.2}),BPR([-2.4,10.35,-15.6],'tank'),BPR([-.2,3.5,-16.8],'satchel'),KP([1.1,1.35,-4.7],'teacup')],
- cave:[BOX([4.9,0,-5.2],'shell',{sand:6,copper:4},{sand:1,ry:-.7}),BOX([-3.8,0,3.4],'case',{copper:6,iron:2},{sand:1,ry:2}),BPR([2.4,3.6,-3.2],'lamp')],
+ cave:[BOX([4.9,0,-5.2],'shell',{sand:6,copper:4},{sand:1,ry:-.7,off:1}),BOX([-3.8,0,3.4],'case',{copper:6,iron:2},{sand:1,ry:2,off:1}),BPR([2.4,3.6,-3.2],'lamp')],
  ring:[BOX([6.4,.62,2.4],'chest',{copper:7,sand:4},{base:1,ry:-1.2}),BOX([-6.2,.62,3.6],'chest',{iron:4,copper:4},{base:1,ry:1.1}),BPR([0,6.6,-5.4],'scan',{base:1}),BPR([0,2.1,7.6],'reb',{base:1}),KP([3.1,1.2,-1.6],'bowl',{base:1})],
  arch:[BOX([3.4,0,6.6],'shell',{sand:8},{sand:1,ry:.4}),BPR([0,3.6,.4],'fins')],
  outpost:[BOX([-7.2,3.38,.25],'case',{iron:6,sand:4,copper:2},{ry:1.2}),BOX([10.6,3.36,2.4],'case',{sand:5,copper:3},{ry:-2.2}),BPR([-2.2,4.9,.1],'tank'),KP([-1.4,4.3,.25],'musicbox'),BPR([8.2,5,2.3],'scooter'),BPR([1.7,1.4,10.6],'scooter',{sand:1})],
@@ -64,7 +65,7 @@ const OUT={
  deep:[BOX(0,'case',{copper:14}),BOX(0,'chest',{copper:9,iron:7}),BOX(0,'shell',{sand:8,copper:8}),BPR(0,'reb'),KP(0,'diver')],
  mesa:[BOX(0,'chest',{sand:9,copper:5}),BOX(0,'case',{iron:8,copper:6}),BOX(0,'shell',{sand:11}),BPR(0,'scan'),KP(0,'jar')]};
 /* keep tall grass off the finds that lie on the sand at the old places */
-const bare0=PLACES.bare;PLACES.bare=(x,z)=>{let v=bare0(x,z);for(const b of PLACES.sites)for(const d of IN[b.t]||[])if(d.sand){const c=C(b.r),s=S(b.r);v*=ss(1,2.3,Math.hypot(b.x+d.at[0]*c+d.at[2]*s-x,b.z-d.at[0]*s+d.at[2]*c-z))}return v};
+const bare0=PLACES.bare;PLACES.bare=(x,z)=>{let v=bare0(x,z);for(const b of PLACES.sites)for(const d of IN[b.t]||[])if(d.sand&&!d.off){const c=C(b.r),s=S(b.r);v*=ss(1,2.3,Math.hypot(b.x+d.at[0]*c+d.at[2]*s-x,b.z-d.at[0]*s+d.at[2]*c-z))}return v};
 /* more crates, all of them far out: a long trip should pay */
 const FAROUT={
  sands:[BOX(0,'chest',{iron:14,copper:8}),BOX(0,'shell',{sand:24}),BOX(0,'case',{iron:12,copper:12})],
@@ -84,7 +85,7 @@ function spread(){const used=[],W=wilds(),H=X.H,ok=(x,z,g,lim)=>{const y=H(x,z),
   let r=0;for(const id in OUT){r++;OUT[id].forEach((d,n)=>{let at=null;for(let i=0;i<900&&!at;i++){const a=hs(i,n,r*7)*TAU,q=W?ring(n,hs(i,n,r*7+1)):58+hs(i,n,r*7+1)*42,x=S(a)*q,z=C(a)*q;if(W){const g=W.regionAt(x,z);if(!g||g.id!=id||W.clears.some(c=>Math.hypot(c.x-x,c.z-z)<c.r*.8))continue}if(ok(x,z,W?(i<500?42:20):i<500?13:7,i<500?.3:.6))at=[x,z]}if(!at)at=[S(n+r)*70,C(n+r)*70];used.push(at);items.push({key:id+n,d,x:at[0],z:at[1],y:H(...at)+(d.t=='print'?1.5:d.t=='keep'?.55:d.kind=='shell'?-.13:-.03),ry:hs(n,r,3)*TAU,where:id})})}}
 const mesh=(id,f)=>{if(!B[id]){const k=new X.Kit;f(k);B[id]=X.bakeKit(k)}return X.build(B[id])};
 api.install=ctx=>{X=ctx;const H=ctx.H;
-  for(const id in IN){const b=PLACES.sites.find(b=>b.t==id);if(!b)continue;const c=C(b.r),s=S(b.r);IN[id].forEach((d,n)=>{const[a,h,e]=d.at,x=b.x+a*c+e*s,z=b.z-a*s+e*c;items.push({key:id+n,d,x,z,y:(d.sand?H(x,z)-(d.kind=='shell'?.13:0):b.y+(d.base?PLACES.list[id].Y||0:0))+h,ry:b.r+(d.ry||0),rz:d.rz||0,where:id})})}
+  for(const id in IN){const b=PLACES.sites.find(b=>b.t==id);if(!b)continue;const c=C(b.r),s=S(b.r);IN[id].forEach((d,n)=>{if(d.off)return;const[a,h,e]=d.at,x=b.x+a*c+e*s,z=b.z-a*s+e*c;items.push({key:id+n,d,x,z,y:(d.sand?H(x,z)-(d.kind=='shell'?.13:0):b.y+(d.base?PLACES.list[id].Y||0:0))+h,ry:b.r+(d.ry||0),rz:d.rz||0,where:id})})}
   spread();
   for(const q of items){const g=new T.Group,d=q.d;if(d.t=='box'){const m=M[d.kind];g.add(mesh(d.kind+'B',m.base));const l=q.lid=new T.Group;l.position.set(0,m.hinge,m.back);l.add(mesh(d.kind+'L',m.lid));g.add(l)}else{const s=q.spin=new T.Group;s.add(mesh(d.t=='print'?'print':d.id,d.t=='print'?M.print:KEEP[d.id].mk));if(d.t=='keep')s.scale.setScalar(1.35);g.add(s)}
     g.position.set(q.x,q.y,q.z);g.rotation.set(0,q.ry,q.rz||0,'YXZ');g.traverse(o=>{if(o.isMesh)o.castShadow=!ctx.small});ctx.scene.add(g);q.g=g;q.got=false;q.a=0}
