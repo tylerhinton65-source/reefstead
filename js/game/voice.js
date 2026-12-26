@@ -1,0 +1,188 @@
+/* ---------- The base computer: a dry voice that greets you, warns you and now and then says something ----------
+   What it says is in js/lines.js. This file watches the game and decides when, so other files need no hooks for it.
+   VOICE.say(name)  says a line from LINES[name], unless something more important is being said or it is too soon.
+   WHEN gives each occasion a rank (3 cuts in, 2 waits its turn, 1 is small talk and only comes after a quiet spell)
+   and how many seconds must pass before the same occasion is mentioned again. A new occasion without a row is rank 2.
+   It speaks with the computer's own built-in voice, which works offline. The words always show on screen as well.
+   Three settings in the pause menu: on, words only, off. Kept per device under `reefstead-voice`, not in saves. */
+const VOICE=(()=>{
+const QUIET=50; // seconds between small talk
+const WHEN={
+  airlast:[3,40],air:[3,60],blackout:[3,5],nopower:[3,150],
+  thirsty:[2,240],hungry:[2,240],thin:[2,600],nofood:[2,600],power:[2,60],
+  first:[2,5],start:[2,60],colonists:[2,60],alive:[2,60],
+  mine:[2,240],sub:[2,60],room:[1,300],machine:[1,240],whale:[1,900],ripe:[1,900],dusk:[1,900],dawn:[1,400],
+  enter:[2,60],long:[2,60],night:[2,200],gasp:[2,60],dark:[2,120],pod:[2,240],leave:[1,420],idle:[1,200]
+};
+const NAMES={on:'on',text:'words only',off:'off'},KEY='reefstead-voice';
+let mode='on',now=0,free=0,lastTalk=-99,queue=null,bags={},told={},was=null,game=null,rank=0,speaking=null;
+try{const v=localStorage.getItem(KEY);if(NAMES[v])mode=v}catch(e){}
+
+/* ---- the words on screen ---- */
+const el=document.createElement('div');
+el.id='vox';
+el.className='metal small';
+el.setAttribute('role','status');
+el.hidden=true;
+el.innerHTML='<b>Base computer</b><span></span>';
+$('msg').before(el);
+
+/* ---- the voice ---- */
+const synth=window.speechSynthesis;
+// a voice that is on this computer, so it works offline. The British ones have the driest delivery
+function pickVoice(){
+  const L=synth.getVoices().filter(v=>/^en/i.test(v.lang)),home=L.filter(v=>v.localService),A=home.length?home:L;
+  for(const n of[/george/i,/hazel|susan/i,/daniel/i,/en[-_]GB/i,/zira/i,/samantha/i]){
+    const v=A.find(v=>n.test(v.name)||n.test(v.lang));
+    if(v)return v
+  }
+  return A[0]||null
+}
+if(synth)synth.getVoices(); // the list fills in a moment after it is first asked for
+function done(u){
+  if(u!=speaking)return;
+  speaking=null;
+  SOUND.duck(false)
+}
+function talk(text){
+  if(!synth||mode!='on'||!SOUND.on)return;
+  const u=new SpeechSynthesisUtterance(text),v=pickVoice();
+  if(!v)return;
+  u.voice=v;
+  u.lang=v.lang;
+  u.rate=1;
+  u.pitch=.85;
+  u.volume=1;
+  u.onend=u.onerror=()=>done(u);
+  synth.cancel();
+  speaking=u;
+  SOUND.duck(true);
+  SOUND.play('comm');
+  setTimeout(()=>{if(speaking==u)synth.speak(u)},420) // after the chime
+}
+function hush(){
+  if(synth)synth.cancel();
+  speaking=null;
+  SOUND.duck(false);
+  el.hidden=true;
+  free=now
+}
+
+/* ---- choosing a line ---- */
+function line(n){
+  if(!bags[n]||!bags[n].length){
+    const a=bags[n]=LINES[n].map((_,i)=>i);
+    for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}
+    if(a.length>1&&a[a.length-1]==bags[n].last)a.reverse()
+  }
+  return LINES[n][bags[n].pop()]
+}
+function say(n){
+  if(mode=='off'||!LINES[n])return false;
+  const[r,gap]=WHEN[n]||[2,60];
+  if(told[n]!=null&&now-told[n]<gap)return false;
+  if(r==1&&(now-lastTalk<QUIET||now<free))return false;
+  if(now<free&&r<=rank){queue=[n,now+12];return false} // wait for the line before it, but not so long that it is old news
+  told[n]=lastTalk=now;
+  if(n=='first')G.hello=1;
+  rank=r;
+  queue=null;
+  const t=line(n);
+  free=now+1.6+t.length*.068;
+  el.lastChild.textContent=t;
+  el.hidden=false;
+  talk(t);
+  return true
+}
+
+// a greeting, unless you only just had one
+let lastHi=-99;
+function hi(n){if(now-lastHi>45){lastHi=now;say(n)}}
+
+/* ---- watching the game ---- */
+const night=()=>city.time<.2||city.time>.78;
+function look(){
+  const rooms=POWER.grids.filter(g=>g.rooms),S=NEEDS.S,c=COLONY.L.filter(q=>q.nd);
+  return{
+    in:D.dry,pod:!!D.in,out:!!G.out,air:G.air,
+    rooms:base.m.length,machines:base.it.filter(q=>q.t=='oxygen'||q.t=='filter').length,
+    mines:city.b.filter(b=>b.t=='mine').length,subs:fleet.length,
+    dark:rooms.some(g=>!g.on),lit:rooms.some(g=>g.on),
+    thin:!G.easy&&POWER.bases.some(h=>{const a=h.g.on&&SUPPORT.air(h);return a&&a.make&&a.use>a.make}),
+    here:COLONY.here,life:!!G.life,starved:c.some(q=>q.nd.food<.25)&&base.food<1,
+    ripe:base.it.some(q=>q.crop&&q.st>2),whale:WHALE.near>.45,night:night(),
+    food:S.lvl.food,water:S.lvl.water
+  }
+}
+let away=0,low=99,wait=0,since=0,idle=140;
+function step(dt){
+  now+=dt;
+  if(!el.hidden&&now>free+.6)el.hidden=true;
+  if(speaking&&now>free+10)done(speaking); // some browsers never say that they have finished
+  if(!G.story||!D.on||ride||menuUp){was=null;return}
+  if(queue&&now>=free){const[n,t]=queue;queue=null;if(now<t)say(n)}
+  if(D.dry||D.in){since+=dt;away=0}else{away+=dt;since=0;low=Math.min(low,G.air)}
+  if((wait-=dt)>0)return;
+  wait=.25;
+  const n=look(),o=was,home=n.in||n.pod;
+  was=n;
+  if(game!=SAVES.cur){game=SAVES.cur;reset();return}
+  if(!o)return;
+  // danger first
+  if(n.out&&!o.out){queue=['blackout',now+12];free=Math.max(free,now+2.6);return}
+  if(n.out)return;
+  if(!home&&!G.dev){
+    if(n.air<10&&o.air>=10)say('airlast');
+    else if(n.air<=30&&o.air>30)say('air')
+  }
+  if(n.dark&&!o.dark&&o.lit&&n.rooms==o.rooms)say('nopower');
+  if(!n.dark&&o.dark&&told.nopower!=null)say('power');
+  if(n.water>o.water)say('thirsty');
+  if(n.food>o.food)say('hungry');
+  if(n.thin&&!o.thin)say('thin');
+  if(n.starved&&!o.starved)say('nofood');
+  // good news
+  if(n.here&&!o.here)say('colonists');
+  if(n.life&&!o.life)say('alive');
+  if(n.mines>o.mines)say('mine');
+  if(n.subs>o.subs&&!G.dev)say('sub');
+  if(n.machines>o.machines)say('machine');
+  if(n.rooms>o.rooms&&n.rooms>1)say('room');
+  // coming and going
+  if(n.in&&!o.in&&!o.pod){
+    const b=POWER.baseAt(D.p);
+    if(!G.hello)say('first')
+    else hi(b&&b.g&&!b.g.on?'dark':low<20?'gasp':gone>240?'long':n.night&&R()<.6?'night':'enter')
+  }
+  if(n.pod&&!o.pod&&!o.out)hi(low<20?'gasp':'pod');
+  if(o.in&&!home&&R()<.4)say('leave');
+  if(home)low=99;else gone=away;
+  // small talk
+  if(n.whale&&!o.whale)say('whale');
+  if(home){
+    if(n.night!=o.night)say(n.night?'dusk':'dawn');
+    if(n.ripe&&!o.ripe)say('ripe');
+    if(n.pod&&!G.kit&&!base.m.length&&since>3&&told.start==null)say('start');
+    if(n.in&&since>idle&&say('idle'))idle=since+240+R()*200
+  }else idle=140
+}
+let gone=0;
+// a different game: nothing said yet
+function reset(){hush();bags={};told={};queue=null;lastTalk=now-QUIET;lastHi=-99;idle=140;low=99;away=gone=0}
+
+/* ---- settings ---- */
+const btn=$('mVoice'),label=()=>btn.textContent='Base computer: '+NAMES[mode];
+label();
+btn.onclick=()=>{
+  mode={on:'text',text:'off',off:'on'}[mode];
+  try{localStorage.setItem(KEY,mode)}catch(e){}
+  label();
+  if(mode!='on')hush()
+};
+// quiet while the game is paused or out of sight
+const hide=SOUND.hide;
+SOUND.hide=h=>{hide(h);if(h)hush()};
+const toggle=SOUND.toggle;
+SOUND.toggle=v=>{const on=toggle(v);if(!on)hush();return on};
+return{say,step,hush,reset,WHEN,get mode(){return mode},get text(){return el.hidden?'':el.lastChild.textContent}}
+})();
