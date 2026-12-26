@@ -18,7 +18,9 @@ Built in that order at a sub dock. Too deep and the sub floats back up. The Quie
 - Ideas: craft at the workbench, wear the suits on the rack, cook in the galley.
 
 ## Power (`js/power.js` models, `js/game/power.js` rules)
-Survival only. Things within 36 of each other share power through seafloor cables that appear by themselves, and monorail tracks carry power any distance.
+Survival only. The grid grows with the base: every room, building, battery and outdoor item reaches 36 further, and anything placed inside that reach joins by itself, with a seafloor cable. Monorail tracks carry power any distance.
+- A **base** (`q.hb`) is everything joined without counting tracks, called Base 1, Base 2 in the order they were built. A **grid** (`q.pg`) is what shares power, so two bases joined by a track share one grid but keep their own oxygen.
+- While you place something, a dotted line on the sea floor (`reach`) shows how far the base reaches, and the card says what the piece does to the base's power (`plan`, `planText`).
 | Makes | Power |
 |---|---|
 | Current turbine | 8 to 16, steady, depending on the current at that spot |
@@ -28,6 +30,7 @@ Survival only. Things within 36 of each other share power through seafloor cable
 Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, oxygen generator 2, farm dome 2 with its beds, grow bed, kitchen, desk and fish tank 1 each, station 6, sub dock 4. Change them in `USE` and `makes`.
 - Too little power never breaks anything: rooms go dark and only fill half a tank of air, trains wait at the platform, the dock can't build subs, plants grow at a third of the speed.
 - Saves from before power (no `pw` in the save) give each old room, station and dock its own supply, `q.old`, so old bases stay lit.
+- The panel `#pwr` shows power, battery and oxygen for the base you are in or near: what is used, what is made, and what is to spare or missing. A striped part shows the piece you are about to place. Other bases get one line each. It shrinks when you only swim past.
 - `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
 
 ## Mines (`js/mine.js` model, `js/game/mines.js` rules)
@@ -48,11 +51,11 @@ A new survival game starts with bare hands: one holds the multitool, the other s
 
 ## Air, water and food for a base (`js/life.js` models, `js/game/life.js` rules)
 Survival only. One small room, an oxygen generator, a water filter and a farm dome use 8 power together, which is what a turbine makes in the calmest water. The three cost 13 iron, 11 sand and 8 copper.
-- **Oxygen generator** (`oxygen`): rooms on the same power fill the whole tank; without one they fill half. Outside, it fills your tank within 7. A turbine or solar raft on its own fills half.
+- **Oxygen generator** (`oxygen`): each one with power makes 12 oxygen for its own base. A corridor or small room uses 1, a long room 2, a large room 4, a farm dome 0 (`OXYGEN`, `BREATHE`). With enough, rooms fill the whole tank; with none, half; in between, part of the way. Outside, it fills your tank within 7. A turbine or solar raft on its own fills half.
 - **Water filter** (`filter`): drinking water, and every bed on the same power grows three times faster.
 - **Farm dome** (`farmdome`): a 2 by 2 room with tall windows and a glass roof, so nothing can be built on top. `SUPPORT.furnish` gives it four round beds (`domebed`), planted and 40% grown. They are part of the dome: free, and can't be moved or removed. `yield` on an item multiplies its harvest.
 - None of this can hurt you. A base without them stays dry and safe.
-- `SUPPORT.goal` sets the goals after the first room and turbine: air, water, food. The line under the power readout is `SUPPORT.status`. When all three run, the game says so once (`G.life`).
+- `SUPPORT.goal` sets the goals after the first room and turbine: air, water, food. The water and food line in the power panel is `SUPPORT.status`. When all three run, the game says so once (`G.life`).
 - Saves from before this (no `ox` in the save) with a base already built keep full air for free: `G.easy`.
 
 ## Hunger, thirst and tools (`js/game/needs.js`)
