@@ -434,7 +434,8 @@ function sleepNow(){
   setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
 }
 function grow(s){for(const q of base.it)if(q.crop&&q.st<3){q.age=Math.min(CROPS[q.crop].time,q.age+s*(watered(q)&&POWER.on(q)?1:1/3));if(stage(q)!=q.st)showCrop(q)}}
-function harvest(q){const c=CROPS[q.crop],n=c.food*(ITEMS[q.t].yield||(q.t=='plot'?3:1));base.food+=n;q.age=c.back||0;showCrop(q);got(`+${n} food`);bubble(q.x,q.y+1,q.z,D.dry?0:8);resHud();save()}
+const yieldOf=q=>CROPS[q.crop].food*(ITEMS[q.t].yield||(q.t=='plot'?3:1));
+function harvest(q){const n=yieldOf(q);base.food+=n;q.age=CROPS[q.crop].back||0;showCrop(q);got(`+${n} food`);bubble(q.x,q.y+1,q.z,D.dry?0:8);resHud();save()}
 /* cards for things you built */
 const closeCard=()=>{D.card=null;if(!ride&&!hold&&!bp&&!sel)$('card').hidden=true;$('goal').hidden=false};
 const refund=t=>pay(t,-1);

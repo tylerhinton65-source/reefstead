@@ -1,6 +1,6 @@
 /* ---------- Colonists: three people who move in once a room has power, and help where they are needed ----------
    Survival only. By day each takes a task from JOBS and does it. What they get goes straight into your stores.
-   At night they sleep, in a bed if there is a free one. They need nothing from you and can't be hurt.
+   At night they sleep, in a bed if there is a free one. They eat, drink and get air by themselves (care.js) and can't be hurt.
    A job is {id,n,t,room,find(c)}. n and t are its name and what it does, room() is how many people it has work for. find returns the best task for that person right now, or null:
      {key,x,y,z,yaw,out,pose,text,score,step(c,dt)}   key: one person per key. out: in the sea or in a room.
      step runs while they are there and returns true when the task is done. text is what they say they are doing.
@@ -80,9 +80,32 @@ function rig(w){
   tool.visible=false;
   tool.traverse(o=>{o.castShadow=false});
   j.elbowR.add(tool);
+  const[bowl,mug]=dishes();
+  bowl.visible=mug.visible=false;
+  j.elbowL.add(bowl);
+  j.elbowR.add(mug);
   g.visible=false;
   scene.add(g);
-  return{g,j,all,gear,fins,tool,wet:true,a:{}}
+  return{g,j,all,gear,fins,tool,bowl,mug,wet:true,a:{}}
+}
+// a bowl of greens for meals and a mug for a drink
+let dishGeo=null;
+function dishes(){
+  if(!dishGeo){
+    const k=new Kit,m=new Kit;
+    k.indoor=m.indoor=true;
+    k.la([[0,0],[.04,0],[.044,.01],[.072,.042],[.078,.064],[.072,.064],[.063,.042],[0,.026]],0,0,0,'#e9efe9',0,28);
+    for(let i=0;i<9;i++)k.sp(.019,Math.sin(i*2.4)*.042*(i%3)/2,.053,Math.cos(i*2.4)*.042*(i%3)/2,i%3?'#8fc24c':'#d9402f',0,1.2,.7,1,10);
+    m.la([[0,0],[.032,0],[.036,.008],[.036,.09],[.031,.09],[.031,.012],[0,.012]],0,0,0,'#ff9b7d',0,24);
+    m.to(.024,.006,.045,.045,0,'#ff9b7d',0,0);
+    dishGeo=[k.geo(),m.geo()]
+  }
+  const[a,b]=dishGeo.map(g=>new T.Mesh(g,mHull));
+  a.position.set(-.02,-.31,.03);
+  a.rotation.x=1.8;
+  b.position.set(.03,-.32,.02);
+  b.rotation.x=1.9;
+  return[a,b]
 }
 function wear(r,wet){
   if(r.wet==wet)return;
@@ -116,6 +139,10 @@ function pose(c,dt){
     q.aL=-.85+.1*Math.sin(t*2.1);q.aR=-.95+.16*Math.sin(t*2.7+1);
     q.eL=-.6;q.eR=-.55-.15*Math.sin(t*2.7);
     q.oL=q.oR=.1;q.lean=.08
+  }else if(p=='eat'){ // a bowl in the left hand, the right one going up to the mouth and back
+    const u=ss(-.2,.8,Math.sin(t*2.3));
+    q.aL=-.55;q.eL=-1.25;q.oL=-.05;
+    q.aR=mix(-.55,-.95,u);q.eR=mix(-1.3,-2.05,u);q.oR=mix(-.25,-.62,u);q.lean=.03
   }else if(p=='bed'){ // tending plants, bent a little forward
     q.aL=-.75+.15*Math.sin(t*1.6);q.aR=-.85+.2*Math.sin(t*2.2+2);
     q.eL=-.7;q.eR=-.6;q.lean=.28;q.lL=q.lR=-.26
@@ -369,7 +396,7 @@ const JOBS=[
         if(!q.crop){if(c.t<2)return false;q.crop=ITEMS[q.t].tree?'orange':'lettuce';q.age=0;showCrop(q);return true}
         if(stage(q)>2){
           if(c.t<2.5)return false;
-          const n=CROPS[q.crop].food*(q.t=='plot'?3:1);
+          const n=yieldOf(q);
           base.food+=n;
           q.age=CROPS[q.crop].back||0;
           showCrop(q);
@@ -439,7 +466,7 @@ function roles(){
   for(const j of JOBS)for(const c of L)if(!c.role&&left[j.id]>0){
     c.role=j.id;
     left[j.id]--;
-    if(c.task&&c.task.job!=j.id){c.task=null;c.legs=[];c.hide=false;c.t=99}
+    if(c.task&&c.task.job!=j.id&&c.task.job!='care'){c.task=null;c.legs=[];c.hide=false;c.t=99}
     c.think=0
   }
 }
@@ -447,7 +474,7 @@ function roles(){
 function call(){
   if(night())return;
   for(const c of L)if(!c.role||c.role=='build'){
-    if(c.task&&c.task.job=='build')continue;
+    if(c.task&&(c.task.job=='build'||c.task.job=='care'))continue;
     if(c.task){c.task=null;c.legs=[];c.hide=false}
     c.t=99;
     c.think=0
@@ -510,6 +537,12 @@ function settle(c,dt){
 }
 function live(c,dt){
   c.t+=dt;
+  CARE.tick(c,dt);
+  // the tank comes first, whatever they are doing
+  if(CARE.low(c)&&!c.home&&!(c.task&&c.task.job=='care')&&!(c.legs[0]&&c.legs[0].k=='hatch')){
+    if(lit()&&hatches().length)return goHome(c,night());
+    return start(c,CARE.find(c))
+  }
   if(c.legs.length){
     const g=c.legs[0];
     if(LEG[g.k](c,g,dt)){c.legs.shift();c.t=0;c.pick=0}
@@ -533,7 +566,7 @@ function live(c,dt){
   if(night()){if(!c.spot||c.spot.pose=='stand')goHome(c,true);return}
   if(c.t<(c.rest||0)||c.think>clock)return;
   c.think=clock+1.5+R();
-  const up=c.spot&&c.spot.pose!='stand',q=choose(c);
+  const up=c.spot&&c.spot.pose!='stand',q=CARE.find(c)||choose(c);
   if(q)return start(c,q);
   if(up||c.t>25)goHome(c)
 }
@@ -600,6 +633,8 @@ function step(dt,t){
     // the cutting beam while they dig by hand
     const cut=c.pose=='cut'&&c.task&&c.task.ore&&!c.legs.length;
     c.r.tool.visible=c.pose=='cut';
+    c.r.bowl.visible=c.pose=='eat'&&!c.task?.mug;
+    c.r.mug.visible=c.pose=='eat'&&!!c.task?.mug;
     if(cut&&!c.beam){c.beam=new T.Mesh(beam.m.geometry,beam.m.material);c.beam.frustumCulled=false;scene.add(c.beam)}
     if(c.beam)c.beam.visible=!!cut;
     if(cut){
@@ -626,7 +661,7 @@ NEAR.L.push(()=>{
   for(const c of L){
     if(!c.p||c.hide||!c.r||c.out==D.dry)continue;
     const v=NEAR.score(c.p.x,c.p.y+(c.out?.4:c.pose=='sleep'?.1:1.35),c.p.z,3.2);
-    if(v>.88&&(!q||v>q.v))q={v,n:c.spot&&c.spot.pose=='sleep'?'':`Talk to ${c.w.n}`,f:()=>{turnTo(c,Math.atan2(D.p.x-c.p.x,D.p.z-c.p.z),1,9);say(`${c.w.n}: ${doing(c)}.`)}}
+    if(v>.88&&(!q||v>q.v))q={v,n:c.spot&&c.spot.pose=='sleep'?'':`Talk to ${c.w.n}`,f:()=>{turnTo(c,Math.atan2(D.p.x-c.p.x,D.p.z-c.p.z),1,9);say(`${c.w.n}: ${doing(c)}.${CARE.mood(c)}`)}}
   }
   return q&&q.n?q:null
 });
@@ -638,15 +673,19 @@ function goal(w){
 }
 
 /* ---- saves ---- */
-const dumpC=()=>here?{co:{v:1,tot:L.map(c=>c.total),want:{...want}}}:{};
+const dumpC=()=>here?{co:{v:1,tot:L.map(c=>c.total),nd:L.map(CARE.dump),want:{...want}}}:{};
 function loadC(s){
   clearAll();
+  CARE.fresh();
   want={};
   const o=s.co;
   if(!o||!G.story)return;
   here=true;
   L=WHO.map((_,i)=>newOne(i));
-  L.forEach((c,i)=>{c.total=o.tot&&o.tot[i]||0});
+  L.forEach((c,i)=>{
+    c.total=o.tot&&o.tot[i]||0;
+    c.nd=CARE.load(o.nd&&o.nd[i])
+  });
   for(const j of JOBS)want[j.id]=clamp(o.want&&o.want[j.id]|0,0,L.length);
   roles()
 }
@@ -658,5 +697,5 @@ function settleIn(who){
     goHome(c)
   }
 }
-return{settle:settleIn,TUNE,JOBS,step,goal,doing,roles,call,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
+return{settle:settleIn,standBy,TUNE,JOBS,step,goal,doing,roles,call,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
 })();
