@@ -31,8 +31,25 @@ const CORALS=[],keepCoral=()=>{const d=decor.at(-1);CORALS.push([d.im.geometry,d
  scatter(table(14),mRock,140,(x,z,y)=>y>-12&&fbm(x*.06+15,z*.06+3)>.56,[.6,1.7],['#d9a45f','#c4738a','#7aa6a0','#b7a24c'],1,260,table(34));
  const fanG=q=>kit(k=>{const fan=(x,y,a,l,d)=>{const X=x+Math.sin(a)*l,Y=y+Math.cos(a)*l;k.st([x,y,0],[X,Y,Math.sin(d*3+a)*.08],q?.007+.009*d:.02+.018*d,W,q?6:3,.12);if(d)for(const e of[-.5,0,.5])fan(X,Y,a+e*(.9+hash(d,e)*.3),l*.7,d-1)};fan(0,0,-.35,.8,q?4:3);fan(0,0,.35,.8,q?4:3);fan(0,0,0,.95,q?4:3)},10);
  scatter(fanG(0),mRock,130,(x,z,y)=>fbm(x*.08+40,z*.08)>.58,[.7,1.6],['#ff6fa0','#a56bf0','#ff8a4d','#e8d35a'],1,230,fanG(1));keepCoral();
- const brain=n=>kit(k=>{const g=new T.SphereGeometry(1,n,n*.6|0),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=.9+.2*noise(x*1.5+4,z*1.5+y);p.setXYZ(i,x*f,y*f*.78,z*f)}g.computeVertexNormals();k.add(g,W,.03,k.m(0,.3,0))},9);
- scatter(brain(14),mRock,130,(x,z,y)=>y>-14&&fbm(x*.07+70,z*.07)>.5,[.45,1.9],['#c98f4e','#7fa65a','#b56a7c','#5fa39a','#d8b45a'],1,230,brain(44));keepCoral();
+ // a lumpy dome that flares a little at the foot, with a few young ones beside it
+ const brain=n=>kit(k=>{
+  const dome=(x,y,z,s,sd,m)=>{
+   const g=new T.SphereGeometry(1,m,m*.6|0),p=g.attributes.position;
+   for(let i=0;i<p.count;i++){
+    const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i),a=Math.atan2(X,Z),side=Math.sqrt(Math.max(0,1-Y*Y));
+    const lobes=side*(.075*Math.sin(a*3+sd)+.05*Math.sin(a*5+sd*2.3)*(1-Y));
+    const f=.9+.2*noise(X*1.5+4+sd,Z*1.5+Y)+lobes,foot=1+.16*ss(.1,-.35,Y)*ss(-1,-.45,Y);
+    p.setXYZ(i,X*f*foot,Y*f*.8,Z*f*foot)
+   }
+   g.computeVertexNormals();
+   k.add(g,W,.03,k.m(x,y,z,0,sd,0,s,s,s))
+  };
+  dome(0,.3,0,1,0,n);
+  dome(1.02,.06,.38,.36,2,n*.5|0);
+  dome(-.62,.02,.95,.27,4,n*.45|0);
+  dome(.3,0,-1.1,.22,5,n*.4|0)
+ },9);
+ scatter(brain(14),mRock,130,(x,z,y)=>y>-14&&fbm(x*.07+70,z*.07)>.5,[.45,1.9],['#c98f4e','#7fa65a','#b56a7c','#5fa39a','#d8b45a'],1,230,brain(48));keepCoral();
  const anem=n=>kit(k=>{k.cy(.34,.42,.4,0,.15,0,W,.05,12);for(let i=0;i<n;i++){const a=i*2.4,r=Math.sqrt(i/n)*.36,h=.75+hash(i,5)*.4,t=r*1.5;k.add(new T.CylinderGeometry(.03,.05,h,5,3),W,.12,k.m(Math.sin(a)*(r+t*h*.35),.35+h*.42,Math.cos(a)*(r+t*h*.35),t*Math.cos(a),0,-t*Math.sin(a)),0);k.add(new T.SphereGeometry(.052,6,4),'#ffe9f4',.7,k.m(Math.sin(a)*(r+t*h*.72),.35+h*.86,Math.cos(a)*(r+t*h*.72)),0)}},10);
  scatter(anem(16),mAnem,120,(x,z,y)=>y>-16&&fbm(x*.09+22,z*.09+60)>.55,[.7,1.7],['#ff7fb0','#8fe07a','#b98cff','#ffa25c','#6fd8e8'],0,110,anem(70));
  k=new Kit;k.sp(.3,0,.2,0,'#2a1c33',0,1,.8,1,12);for(let i=0;i<70;i++){const y=1-i/70*1.25,r=Math.sqrt(Math.max(0,1-y*y)),a=i*2.4;k.st([Math.sin(a)*r*.25,.2+y*.2,Math.cos(a)*r*.25],[Math.sin(a)*r*.85,.2+y*.75,Math.cos(a)*r*.85],.013,'#4a2a58',3)}scatter(k.geo(),mRock,110,(x,z,y)=>y>-22&&rnd()<.4,[.4,1],['#ffffff','#ffb3a0','#b0a0ff'],0,55,null,3);
