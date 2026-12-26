@@ -13,6 +13,8 @@
 /* a glass tube in a steel frame, like the bar along the top of the game */
 #boot #bar{height:16px;border-radius:9px;background:#03202be0;box-shadow:0 0 0 2px #0b2a34,0 0 0 4px #8fa5aa,0 0 0 5px #0b2a34,0 6px 18px #00131b99;isolation:isolate}
 #boot #bar i{border-radius:9px;background:linear-gradient(#a5fff0,#2cc4bb 45%,#128f97)}
+/* on a tall screen, show the side where the giant of Atlantis stands */
+@media(max-aspect-ratio:3/4){#garden .reef{object-position:80% 100%}}
 @keyframes drift{from{transform:translate(-1.2%,.6%)}to{transform:translate(1.2%,-.6%)}}
 @keyframes sway{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg)}}
 @keyframes pass{from{transform:translateX(-32vw) translateX(-210px)}to{transform:translateX(112vw)}}
