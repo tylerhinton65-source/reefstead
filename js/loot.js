@@ -3,7 +3,7 @@
    LOOT.install(ctx)   once. ctx: {scene,H,Kit,build,bakeKit,U,gl,small,bubble, story(), has(cost), take(cost), give(goods), changed(), sound(name)}
    LOOT.update(dt,t,o) every frame. o: {on, p, fw}. on = swimming freely.
    LOOT.label()/open() what the action button says, and doing it.
-   LOOT.n              what your gear does right now: {air,swim,bag,use,lamp,cut,scan}. The game reads these numbers.
+   LOOT.n              what your gear does right now: {air,swim,lump,use,lamp,cut,scan}. The game reads these numbers.
    LOOT.marks(p)       compass marks from the scanner. LOOT.dump()/load(d) for the save.
    Works without wilds.js: finds meant for the far regions are then hidden around the home reef instead. */
 const LOOT=(()=>{
@@ -14,7 +14,7 @@ const V2=(x,y)=>new T.Vector2(x,y),tilt=(k,p,r,f)=>{const o=k.o;k.o=o.clone().mu
 /* ---------- blueprints: find the pieces, make it once, keep it for good ---------- cost: iron, sand, copper */
 const BP=[
 {id:'fins',name:'Long fins',n:2,cost:[4,6,0],txt:'Swim a quarter faster.',fx:{swim:1.25}},
-{id:'satchel',name:'Big satchel',n:2,cost:[3,8,2],txt:'Your bag holds 20 instead of 12.',fx:{bag:20}},
+{id:'satchel',name:'Big satchel',n:2,cost:[3,8,2],txt:'One more piece from every lump of ore you clear.',fx:{lump:1}},
 {id:'lamp',name:'Lamp head',n:2,cost:[4,6,6],txt:'Fits your multitool. A much stronger light for caves, wrecks and the deep.',fx:{lamp:2.1}},
 {id:'cutter',name:'Cutter head',n:2,cost:[10,2,6],txt:'Fits your multitool. Cuts ore loose twice as fast.',fx:{cut:2}},
 {id:'tank',name:'Twin tank',n:3,cost:[12,4,8],txt:'45 more seconds of air on every dive.',fx:{air:45}},
@@ -75,7 +75,7 @@ const FAROUT={
  mesa:[BOX(0,'chest',{sand:18,copper:12}),BOX(0,'case',{iron:18,copper:10}),BOX(0,'shell',{sand:24,iron:6})]};
 for(const id in OUT)OUT[id].push(...FAROUT[id]); // always add at the end: saves remember finds by their number
 const items=[],api={BP,KEEP,items,n:{},made:new Set,ready:false};let X=null,tgt=null,B={},toastT=0,el=null,tab='print',shots={},lift=[];
-const calc=()=>{const n={air:0,swim:1,bag:12,use:1,lamp:1,cut:1,scan:0};for(const b of BP)if(api.made.has(b.id))Object.assign(n,b.fx);Object.assign(api.n,n)};calc();
+const calc=()=>{const n={air:0,swim:1,lump:0,use:1,lamp:1,cut:1,scan:0};for(const b of BP)if(api.made.has(b.id))Object.assign(n,b.fx);Object.assign(api.n,n)};calc();
 const wilds=()=>typeof WILDS!='undefined'&&WILDS;
 /* pick quiet, level spots in each region, far enough from each other */
 // every other find lies near enough to swim or take the Tadpole, the rest are spread over the far sea
@@ -138,7 +138,7 @@ function ui(){const st=mk('style');st.textContent=`#ltoast{position:fixed;left:5
   const toast=mk('div');toast.id='ltoast';toast.setAttribute('role','status');toast.append(mk('b'),mk('span'));const jr=mk('div');jr.id='jr';jr.hidden=true;const box=mk('div','metal'),nav=mk('nav','plate'),main=mk('main');box.append(nav,main);jr.append(box);document.body.append(toast,jr);
   const btn=mk('button','ico');btn.id='bLog';btn.setAttribute('aria-label','Open your journal');btn.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3.500h12.500v17H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM4 17.500h14.500M9 8h6M9 11.500h4"/></svg>';btn.onclick=()=>{api.toggle();btn.blur()};const sd=document.getElementById('side');sd&&sd.append(btn);el={toast,jr,nav,main,btn};
   jr.addEventListener('pointerdown',e=>{if(e.target==jr)api.toggle(false)});addEventListener('keydown',e=>{if(e.code=='KeyJ'&&!e.repeat&&!document.body.classList.contains('menu'))api.toggle();if(e.code=='Escape'&&!jr.hidden)api.toggle(false)})}
-api.toggle=v=>{const o=v??el.jr.hidden;el.jr.hidden=!o;if(o){if(document.pointerLockElement)document.exitPointerLock();draw()}X.sound('map')};
+api.toggle=v=>{const o=v??el.jr.hidden;if(!o&&el.jr.hidden)return;if(o&&typeof INV!='undefined')INV.toggle(false,true);el.jr.hidden=!o;if(o){if(document.pointerLockElement)document.exitPointerLock();draw()}X.sound('map')};
 const ICON={scooter:'M8 32h34a10 10 0 0 1 0 20H8zM20 32V18h16v14M50 36h6M50 48h6M14 18h28',fins:'M10 34c0-14 4-26 10-26s7 12 6 26c-1 14-4 30-9 30S10 48 10 34zM36 34c0-14 4-26 10-26s7 12 6 26c-1 14-4 30-9 30S36 48 36 34z',satchel:'M12 28h40v28a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6zM20 28v-8a12 12 0 0 1 24 0v8M12 40h40M29 37h6v8h-6z',lamp:'M8 26h26v16H8zM34 22l10-4v32l-10-4zM50 26l8-4M51 34h9M50 42l8 4',cutter:'M10 54l22-22M28 22l14 14M35 15l14 14-7 7-14-14zM48 12v6M56 20h-6M55 11l-5 5',tank:'M14 22a8 8 0 0 1 16 0v34a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4zM34 22a8 8 0 0 1 16 0v34a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4zM22 14V8h20v6M32 8V4',scan:'M32 56a24 24 0 1 1 24-24M32 44a12 12 0 1 1 12-12M32 32l18-18M46 50l6 6M52 50l-6 6',reb:'M14 24h36v14a18 18 0 0 1-36 0zM24 38h16M14 28C6 28 6 48 16 50M50 28c8 0 8 20-2 22'};
 function draw(){const{nav,main}=el,T3=[['print','Blueprints'],['keep','Keepsakes'],['note','Notes']];nav.replaceChildren(...T3.map(([k,n])=>{const b=mk('button','',n);b.setAttribute('aria-pressed',tab==k);b.onclick=()=>{tab=k;draw()};return b}));const x=mk('button','x','Close');x.onclick=()=>api.toggle(false);nav.append(x);const L=[];
   if(tab=='print')for(const b of BP){const n=pieces(b.id),a=mk('article'),on=api.made.has(b.id),known=n>0;a.className=on?'done':known?'':'none';a.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 64 68" fill="none" stroke="${known?'#7cc6ff':'#5f8289'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[b.id]}"/></svg>`);a.append(mk('h3','',known?b.name:'Unknown blueprint'),mk('p','',known?b.txt:'Look for glowing blue sheets.'));const r=mk('div','pc');

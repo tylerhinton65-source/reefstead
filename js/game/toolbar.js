@@ -1,15 +1,13 @@
-/* ---------- The toolbar: what is in your hand, and the builder that makes your base ----------
-   Survival only. 1 is the multitool, 2 is the builder (B works too). Taking the builder out opens the build list;
-   pick a piece, aim, click to place. The builder stays out until you go back to the multitool, and cutting ore does that by itself.
-   New tools go in SLOTS. TOOLBAR.held says what is out: 'multi' or 'build'.
+/* ---------- The quick slots, what is in your hand, and the builder that makes your base ----------
+   Eight slots along the bottom, keys 1 to 8. What is in them comes from js/game/inventory.js: the multitool and the builder
+   to begin with. A tool stays in your hand; a drink or a bite is used at once. B is always the builder.
+   Taking the builder out opens the build list; pick a piece, aim, click to place. The builder stays out until you go back to the
+   multitool, and cutting ore does that by itself. TOOLBAR.held says what is out: 'multi' or 'build'.
+   The sandbox has no inventory, so its bar shows only the builder.
    A crate in the pod (KIT) holds enough for a first room, the turbine that powers it and an oxygen generator. It opens once, saved as `kit`. */
 const KIT={iron:14,sand:5,copper:8};
 const TOOLBAR=(()=>{
-const SLOTS=[
-  {id:'multi',n:'Multitool',pic:'multi'},
-  {id:'build',n:'Builder',pic:'builder'}
-];
-let held='multi',zap=0;
+let held='multi',zap=0,used=false; // used: the player has found the builder
 
 /* ---- the builder itself: same size and grip as the multitool, pointing along +z ---- */
 function mk(k){
@@ -58,16 +56,18 @@ ray3.frustumCulled=false;
 scene.add(ray3);
 const spot=new T.Vector3;
 
-const on=()=>G.story&&D.on&&!ride&&!D.sub;
+const on=()=>D.on&&!ride&&!D.sub;
+// survival also shows it in the view from above, where a press dives back in
+const seen=()=>!menuUp&&!ride&&!D.sub&&(D.on||G.story);
 // a piece being placed is always held by the builder, however it was picked
-const out=()=>G.story&&(held=='build'||!!bp||!!hold);
+const out=()=>D.on&&(held=='build'||!!bp||!!hold);
 
 /* ---- the build list ---- */
 function list(v=!D.menu){
   if(v){
     if(D.card)closeCard();
     if(bp||hold)cancel();
-    if(!base.m.length)tab='rooms';
+    if(G.story&&!base.m.length)tab='rooms';
     unlock()
   }
   D.menu=v;
@@ -81,23 +81,39 @@ function use(id){
   draw()
 }
 function pick(id){
-  if(!on())return;
+  if(!seen())return;
+  if(!D.on)diveIn();
+  used=true;
   if(id!='build')return use(id);
   const was=held=='build';
   use(id);
   list(!was||!!(bp||hold)||!D.menu)
 }
+function slot(i){
+  const id=G.story?INV.slots[i]:i==1?'build':null,q=INV.THINGS[id];
+  if(!q)return;
+  q.tool?pick(q.tool):D.on&&seen()&&q.use()
+}
 function key(c){
-  if(!on())return false;
-  const i=SLOTS.findIndex((s,i)=>c=='Digit'+(i+1));
-  if(i<0&&c!='KeyB')return false;
-  pick(i<0?'build':SLOTS[i].id);
+  if(!seen()||!D.on&&!G.story)return false;
+  const n=/^Digit([1-8])$/.exec(c);
+  if(n)slot(n[1]-1);
+  else if(c=='KeyB')pick('build');
+  else return false;
   return true
 }
+// the key that brings the builder out, for hints on screen
+const builderKey=()=>G.story&&INV.at('build')>=0?INV.at('build')+1:G.story?'B':2;
 // a click with the builder out and nothing picked yet
 function click(){
   if(!on()||D.in||held!='build'||bp||hold||D.menu)return false;
   list(true);
+  return true
+}
+// right click with a piece on show: back to the build list. Moving something you already built just stops
+function back(){
+  if(!bp&&!hold)return false;
+  if(bp&&bp.from||hold&&hold.from){cancel();lock()}else list(true);
   return true
 }
 // a flash from the builder to what it just made
@@ -109,43 +125,66 @@ function made(x,y,z){
 
 /* ---- the bar on the screen ---- */
 const css=document.createElement('style');
-css.textContent=`#tools{display:flex;gap:6px;background:linear-gradient(160deg,#0a3a49e0,#06212ce0);border-radius:14px;padding:5px}#tools[hidden]{display:none}
-#tools button{position:relative;width:86px;border-radius:10px;padding:2px 4px 5px;color:#d5efec;font-size:13px;line-height:1.15;font-weight:600;display:flex;flex-direction:column;align-items:center;border:2px solid transparent}
-#tools button:hover{background:#ffffff14}#tools button.on{background:#1d6a78;border-color:#5ff0dc;color:#fff}
-#tools button{overflow:hidden}#tools img{width:60px;height:44px;object-fit:contain;display:block;transform:scale(1.7)}#tools span,#tools kbd{z-index:1}#tools kbd{position:absolute;left:6px;top:4px;font:700 13px/1 Saira,sans-serif;color:#fff}
-body.story #pick{display:none}
-@media(pointer:coarse){#tools kbd{display:none}}
-@media(max-width:760px){#tools button{width:78px;font-size:12px}#tools img{height:36px}}
-@media(max-height:480px){#tools button{padding:2px 4px}#tools img{height:28px}#tools span{display:none}}`;
+css.textContent=`#tools{display:flex;gap:5px;padding:5px}
+#tools button{position:relative;width:76px;min-height:66px;padding:2px 3px 5px;font-size:13px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden}
+#tools button[hidden]{display:none}#tools .free{background:var(--well);box-shadow:inset 0 1px 4px #000c,0 1px #ffffff1c;}
+#tools .new{animation:toolnew 1.4s ease-in-out infinite}@keyframes toolnew{50%{background:#a8691c;box-shadow:inset 0 0 0 2px #ffb14d,0 0 18px #ffb14dcc}}
+@media(prefers-reduced-motion:reduce){#tools .new{background:#a8691c}}
+#tools img{width:60px;height:42px;object-fit:contain;display:block;margin:auto 0}#tools img.big{transform:translateX(4px) scale(1.4)}#tools span,#tools kbd,#tools em{z-index:1}#tools .out img{opacity:.4}
+#tools kbd{position:absolute;left:4px;top:4px;min-width:19px;padding:3px 0;text-align:center;font:700 13px/1 Saira,sans-serif;color:#0b2f3a;background:#e8f7f4;border-radius:4px}#tools .free kbd{opacity:.45}
+#tools em{position:absolute;right:6px;top:4px;font:700 14px/1.2 Saira,sans-serif}#tools .bag svg{width:32px;height:32px;margin:auto 0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#tools .s{display:none}
+#pick{display:none}
+@media(pointer:coarse){#tools kbd,#tools .bag{display:none}}@media(pointer:fine){.diving #bInv{display:none}}
+@media(max-width:800px){#tools{gap:3px;padding:3px;width:100%}#tools button{width:auto;flex:1 1 0;min-height:54px;padding:1px 1px 4px;font-size:11px}#tools img{width:100%;height:30px}#tools .l{display:none}#tools .s{display:inline}.sandbar{max-width:120px!important}}
+@media(max-height:480px){#tools button{min-height:44px;padding:2px}#tools img{height:28px}#tools span{display:none}}`;
 document.head.append(css);
-const bar=document.createElement('div'),B={};
+const bar=document.createElement('div');
 bar.id='tools';
+bar.className='metal small';
 bar.hidden=true;
 bar.setAttribute('role','toolbar');
-bar.setAttribute('aria-label','Tools');
-SLOTS.forEach((s,i)=>{
-  const b=B[s.id]=document.createElement('button'),k=document.createElement('kbd'),p=new Image,t=document.createElement('span');
-  k.textContent=i+1;
-  p.alt='';
-  t.textContent=s.n;
-  b.append(k,p,t);
-  b.onclick=()=>{b.blur();pick(s.id)};
-  bar.append(b)
+bar.setAttribute('aria-label','Quick slots');
+const add=(b,t,x,c)=>{const e=document.createElement(t);if(c)e.className=c;e.textContent=x;b.append(e);return e};
+const B=Array.from({length:INV.N},(_,i)=>{
+  const b=document.createElement('button');
+  b.onclick=()=>{b.blur();G.story&&!INV.slots[i]?INV.toggle(true):slot(i)};
+  bar.append(b);
+  return b
 });
+const bag=document.createElement('button');
+bag.className='bag';
+bag.innerHTML='<kbd>I</kbd><svg viewBox="0 0 24 24"><path d="M6 20.500V10a6 6 0 0 1 12 0v10.500zM9.500 4.500V3h5v1.500M9 20.500V15h6v5.500M9.500 10h5"/></svg><span>Inventory</span>';
+bag.onclick=()=>{bag.blur();INV.toggle()};
+bar.append(bag);
 $('dock').append(bar);
 let shown='';
 function draw(){
-  const v=on()&&!menuUp,j=v+'|'+out();
+  const v=seen(),fresh=!used&&!base.m.length,L=G.story?INV.slots:[null,'build'],
+    j=[v,out(),D.on,G.story,fresh,L.map(id=>id+(id?INV.count(id):''))].join();
   if(j==shown)return;
   shown=j;
   bar.hidden=!v;
   if(!v)return;
-  for(const s of SLOTS){
-    const b=B[s.id],a=(s.id=='build')==out(),p=b.querySelector('img');
-    b.className=a?'on':'';
-    b.setAttribute('aria-pressed',a);
-    if(!p.src)p.src=thumb[s.pic]||(thumb[s.pic]=partThumb(s.pic))
-  }
+  bag.hidden=!G.story;
+  bar.classList.toggle('sandbar',!G.story);
+  B.forEach((b,i)=>{
+    const id=L[i],q=INV.THINGS[id],on=!!q&&D.on&&(q.tool=='build'?out():q.tool=='multi'&&!out());
+    b.hidden=!G.story&&!q;
+    b.replaceChildren();
+    add(b,'kbd',i+1);
+    b.className=!q?'free':on?'on':q.tool=='build'&&fresh?'new':'';
+    b.setAttribute('aria-pressed',on);
+    b.setAttribute('aria-label',`Slot ${i+1}: ${q?q.n:'empty'}`);
+    if(!q)return;
+    const p=new Image,n=INV.count(id);
+    p.src=INV.picOf(id);
+    p.alt='';
+    if(q.tool)p.className='big';
+    b.append(p);
+    add(b,'span',q.n,'l');
+    add(b,'span',q.s||q.n,'s');
+    if(n!=null){add(b,'em',n);b.classList.toggle('out',!n)}
+  })
 }
 function step(dt){
   rig.visible=out();
@@ -168,14 +207,14 @@ function crate(){
   for(const k of RK)G.res[k]+=KIT[k];
   SOUND.store();
   got(RK.map(k=>`+${KIT[k]} ${k}`).join('  '));
-  say(coarse?'Enough to start a base. Swim out and tap Builder.':'Enough to start a base. Swim out and press 2 for your builder.');
+  say(coarse?'Enough to start a base. Swim out and tap Builder.':`Enough to start a base. Swim out and press ${builderKey()} for your builder.`);
   resHud();
   save()
 }
 
 /* ---- the first goals: a room, then power for it. Hunger and thirst come first ---- */
 function goal(w){
-  const low=NEEDS.TUNE.low,how=t=>`${D.in?'Swim out, ':''}${coarse?'tap Builder':'press 2'}${D.in||coarse?'':' for your builder'} and pick ${t}`,up=s=>s[0].toUpperCase()+s.slice(1);
+  const low=NEEDS.TUNE.low,how=t=>`${D.in?'Swim out, ':''}${coarse?'tap Builder':'press '+builderKey()}${D.in||coarse?'':' for your builder'} and pick ${t}`,up=s=>s[0].toUpperCase()+s.slice(1);
   if(G.dev||Math.min(NEEDS.S.food,NEEDS.S.water)<low)return null;
   if(!base.m.length){
     if(!short('roomS'))return[up(how('a Small room')),100];
@@ -184,5 +223,5 @@ function goal(w){
   if(!base.m.some(m=>m.old)&&!city.b.some(b=>POWER.isGen(b.t)))return short('turbine')?w('turbine'):[up(how('Power, then the turbine')),100];
   return null
 }
-return{key,click,use,list,made,step,goal,crate,out,pick,get held(){return held},reset(){held='multi'}}
+return{builderKey,key,click,back,use,list,made,step,goal,crate,out,pick,get held(){return held},reset(){held='multi';used=false}}
 })();

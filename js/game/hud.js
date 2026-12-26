@@ -101,20 +101,17 @@ function hudDraw(dt,t){
       x.lineTo(m-6,q+6);
       x.fill()
     }
-    const k=RK.map(k=>G.res[k]+'+'+G.bag[k]).join()+base.food+G.dev;
-    if(k!=packKey||!$('slots').firstChild){
+    const k=RK.map(k=>G.res[k]).join()+base.food+G.dev;
+    if(k!=packKey){
       packKey=k;
-      const L=[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],G.bag[k],RCOL[k]]),...(base.food?[['Food',base.food,0,'#8fd14f']]:[])];
-      $('pRes').replaceChildren(...L.map(([n,v,b,c])=>{
+      const L=[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],RCOL[k]]),...(base.food?[['Food',base.food,'#8fd14f']]:[])];
+      $('pRes').replaceChildren(...L.map(([n,v,c])=>{
         const l=document.createElement('li'),i=document.createElement('i'),u=document.createElement('u');
         i.style.background=c;
         u.textContent=v;
         l.append(i,n,u);
         return l
       }));
-      $('pBag').textContent=bagN()>=BAG?'Bag full':`Bag ${bagN()} of ${BAG}`;
-      const S=RK.flatMap(k=>Array(G.bag[k]).fill(RCOL[k]));
-      $('slots').replaceChildren(...Array.from({length:BAG},(_,i)=>{const e=document.createElement('i');if(S[i])e.style.background=S[i];return e}))
     }
   }
   // heading strip: where north, home and the places you have found are

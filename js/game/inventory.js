@@ -129,6 +129,14 @@ function draw(){
     if(at(pick)>=0){const b=mk('button','','Take off the bar'),id=pick;b.onclick=()=>off(id);t.append(b)}
   }else t.append(mk('p','',coarse?'Tap something, then tap a slot below.':'Click something, then a slot below. You can also drag it, or press 1 to 8.'));
   L.push(t);
+  const R=mk('div');
+  R.id='invR';
+  for(const[n,v,c]of[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],RCOL[k]]),['Food',base.food,'#8fd14f']]){
+    const i=mk('i');
+    i.style.background=c;
+    R.append(mk('span','',i,`${n} ${v}`))
+  }
+  L.push(mk('h3','','In your stores, for building anywhere'),R);
   const G1=LOOT.gear();
   if(G1.length){
     const W=mk('div','cells');
@@ -154,14 +162,6 @@ function draw(){
     }
     L.push(mk('h3','','Keepsakes you found'),W)
   }
-  const R=mk('div');
-  R.id='invR';
-  for(const[n,v,c]of[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],RCOL[k]]),['Food',base.food,'#8fd14f']]){
-    const i=mk('i');
-    i.style.background=c;
-    R.append(mk('span','',i,`${n} ${v}`))
-  }
-  L.push(mk('h3','','In your stores, for building anywhere'),R);
   const y=body.scrollTop;
   body.replaceChildren(...L);
   body.scrollTop=y;

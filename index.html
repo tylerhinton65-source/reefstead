@@ -45,7 +45,6 @@
 <div id="top">
   <div id="stats">
     <div id="dTank"><b id="sTank">75 s</b><span>Air</span></div>
-    <div id="dBag"><b id="sBag">0/12</b><span>Bag</span></div>
     <div id="dDep" hidden><b id="sDep">0 m</b><span>Depth</span></div>
     <div class="cty"><b id="sPop">0</b><span>Residents</span></div>
     <div id="dPow" class="cty"><b id="sPow">0</b><span>Power left</span></div>
@@ -54,7 +53,7 @@
   <button class="ico" id="menuBtn" aria-label="Pause and menu"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
 </div>
 <div id="res" aria-live="off"></div>
-<div id="pack" role="img" aria-label="Dive pack: air, bag and materials"><canvas id="tankC"></canvas><div><b id="pAir">120</b><small id="pNote"></small><ul id="pRes"></ul></div><p id="pBag"></p><div id="slots"></div></div>
+<div id="pack" role="img" aria-label="Dive pack: air and materials"><canvas id="tankC"></canvas><div><b id="pAir">120</b><small id="pNote"></small><ul id="pRes"></ul></div></div>
 <div id="way" role="img" aria-label="Compass and depth"><canvas id="wayC"></canvas></div>
 <div id="side">
   <button class="ico" id="bDive" aria-label="Dive in and swim"><svg viewBox="0 0 24 24"><path d="M3 8.500a2.500 2.500 0 0 1 2.500-2.500h13a2.500 2.500 0 0 1 2.500 2.500v3a4.500 4.500 0 0 1-4.500 4.500c-2.300 0-2.800-2.500-4.500-2.500S9.800 16 7.500 16A4.500 4.500 0 0 1 3 11.500zM17 19.500h4V4"/></svg></button>
@@ -131,7 +130,7 @@ body.menu #pack,body.menu #way,body.menu #dive,body.menu #ltoast{display:none!im
 #swim{justify-self:end;width:76px;height:76px;border-radius:50%;background:var(--hull);font-weight:700;font-size:15px}
 #swim.on{background:var(--teal);color:#fff}
 .quiet #build,.quiet #goal{display:none!important}
-#dTank,#dBag{display:none}.story.diving #dTank,.story.diving #dBag{display:block}.story.diving .cty{display:none}
+#dTank{display:none}.story.diving #dTank{display:block}.story.diving .cty{display:none}
 #res{position:fixed;left:10px;top:74px;max-width:calc(100vw - 86px);flex-wrap:wrap;display:none;gap:2px 12px;background:var(--hull);border-radius:10px;padding:5px 12px;font-size:14px;font-weight:600}.story #res{display:flex}
 #res i,.cost i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;transform:rotate(45deg)}#res em{font-style:normal;color:var(--teal)}
 .cost{display:flex;gap:7px;font-size:13px;margin-top:3px;justify-content:center}.cost span.no{color:var(--coral)}.cost i{width:8px;height:8px;margin-right:4px}
@@ -151,10 +150,9 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 .story.diving #pack{display:grid}.story.diving #stats,.story.diving #res,.diving:not(.story) #stats .cty{display:none!important}.diving:not(.story) #stats{display:none}
 #pack canvas{position:static;width:58px;height:172px;grid-row:1/3}#pack b{font-size:34px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}#pack small{display:block;font-size:13px;line-height:1.25;color:#a9d3d2;margin-top:2px;min-height:33px}
 #pack ul{list-style:none;margin:8px 0 0;padding:0;font-size:14px;font-weight:600;line-height:1.5}#pack li{display:flex;align-items:center;gap:6px}#pack li i{width:10px;height:10px;transform:rotate(45deg);border-radius:2px;flex:none}#pack li u{text-decoration:none;margin-left:auto;font-variant-numeric:tabular-nums}#pack li em{font-style:normal;color:#5ff0dc}
-#pBag{grid-column:1/3;margin:9px 0 0 2px;font-size:13px;font-weight:600;line-height:1.2}#slots{grid-column:1/3;display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:4px}#slots i{height:9px;border-radius:3px;background:#ffffff22}
 #pack.low b{color:#ffb14d}#pack.bad b{color:#ff6a4d}
 #way{position:fixed;top:10px;left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 460px));height:62px;display:none;pointer-events:none}.diving #way{display:block}#way canvas{position:static;width:100%;height:100%}
-@media(max-width:760px){#pack{left:8px;top:8px;width:160px;grid-template-columns:46px 1fr;column-gap:8px;padding:9px 9px 9px 7px;border-radius:25px 12px 12px 25px}#pack canvas{width:46px;height:134px}#pack b{font-size:27px}#pack small{min-height:32px}#pack ul{margin-top:3px;font-size:13px;line-height:1.38}#pBag{margin-top:5px}#place:not(.find){top:33%}#way{left:174px;right:62px;width:auto;transform:none;top:8px;height:62px}.diving:not(.story) #way{left:8px}}
+@media(max-width:760px){#pack{left:8px;top:8px;width:160px;grid-template-columns:46px 1fr;column-gap:8px;padding:9px 9px 9px 7px;border-radius:25px 12px 12px 25px}#pack canvas{width:46px;height:134px}#pack b{font-size:27px}#pack small{min-height:32px}#pack ul{margin-top:3px;font-size:13px;line-height:1.38}#place:not(.find){top:33%}#way{left:174px;right:62px;width:auto;transform:none;top:8px;height:62px}.diving:not(.story) #way{left:8px}}
 @media(max-height:480px){#pack canvas{height:120px}}
 #cut{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;opacity:0;transition:opacity .2s;transform:rotate(-90deg)}#cut circle{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:126;stroke-dashoffset:126;stroke-linecap:round}
 #subV,#subL{min-width:70px;height:76px;border-radius:38px;background:var(--hull);font-weight:700;font-size:14px;padding:0 9px}#subL[aria-pressed=true]{background:#ffe08a}.insub #build,.insub.story #goal:not([hidden]),.insub #goal,.insub #aim,.insub #home{display:none!important}.insub #hand{gap:7px}#hand{justify-self:end;display:flex;gap:10px}#fps{position:fixed;left:12px;top:45%;padding:6px 10px;background:#06212ce0;color:#e9fbf8;border-radius:8px;font-size:14px;pointer-events:none;z-index:9;white-space:pre}#pick{width:76px;height:76px;border-radius:50%;background:var(--hull);font-weight:700;font-size:15px}
@@ -178,8 +176,9 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 // The loading bar. The first half follows the files below as each one finishes; loading.js does the rest.
 function boot(k,t){const n=Math.round(k*100),$=i=>document.getElementById(i),b=$('bar');b.firstChild.style.transform=`translateX(${n-100}%)`;b.setAttribute('aria-valuenow',n);$('barN').textContent=n+'%';if(t)$('bootmsg').textContent=t}
 {const say={three:'Shaping rooms and buildings',models:'Hiding a wreck and a cave',places:'Filling the wide sea',arms:'Assembling the submarines',core:'Preparing the light',graphics:'Planting the corals',reef:'Placing the landmarks',city:'Setting up your base'};let n=0;
- document.addEventListener('load',e=>{const s=e.target;if(s.tagName!='SCRIPT')return;n++;boot(Math.min(.5,n/36*.5),say[s.src.split('/').pop().split('.')[0]])},true)}
+ document.addEventListener('load',e=>{const s=e.target;if(s.tagName!='SCRIPT')return;n++;boot(Math.min(.5,n/44*.5),say[s.src.split('/').pop().split('.')[0]])},true)}
 </script>
+<script src="js/fresh.js"></script>
 <script src="lib/three.min.js"></script>
 <script src="js/models.js"></script>
 <script src="js/rooms.js"></script>
@@ -214,6 +213,7 @@ function boot(k,t){const n=Math.round(k*100),$=i=>document.getElementById(i),b=$
 <script src="js/game/podwalk.js"></script>
 <script src="js/game/needs.js"></script>
 <script src="js/game/colony.js"></script>
+<script src="js/game/inventory.js"></script>
 <script src="js/game/toolbar.js"></script>
 <script src="js/game/subs.js"></script>
 <script src="js/game/aboard.js"></script>

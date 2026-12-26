@@ -295,13 +295,14 @@ function diveUp(e){
   if(p.grab){G.grab=false;return}
   if(p.joy){D.jx=D.jy=0;$('joy').hidden=true}
   if(e.type!='pointerup'||p.moved||performance.now()-p.t>450)return;
-  if(p.b==2)return hold||bp?cancel():TOOLBAR.click()||select(null);
+  if(p.b==2)return TOOLBAR.back()||TOOLBAR.click()||select(null);
   if(e.pointerType=='mouse'){if(p.was||hold||bp)tap(innerWidth/2,innerHeight/2,true)}else tap(p.x,p.y)
 }
 addEventListener('keydown',e=>{
   if(menuUp||e.target.closest&&e.target.closest('#menu'))return;
   if(D.sub&&!e.repeat&&!ride){if(e.code=='KeyV')return subView();if(e.code=='KeyF')return subLamp();if(e.code=='KeyE')return void subAct()}
   if(D.sub){if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();return}
+  if(!D.on&&!ride&&!e.repeat&&TOOLBAR.key(e.code))return;
   if(e.code=='KeyV'&&!e.repeat){D.on?diveOut():diveIn();return}
   if(!D.on||ride)return;
   if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();
@@ -309,7 +310,6 @@ addEventListener('keydown',e=>{
   if(e.code=='KeyE'&&D.in)return void podAct();
   if(e.code=='KeyE'&&!bp){if(D.subL&&!G.tgt&&subAct())return;if(G.tgt||!act())if(!D.dry&&!(D.look&&(D.look.it||D.look.m)))tap(innerWidth/2,innerHeight/2)}
   if(TOOLBAR.key(e.code))return;
-  if(e.code=='KeyB'){unlock();say('Pick a building, then aim where you want it')}
 });
 cv.addEventListener('pointerdown',e=>{
   if(D.on&&!ride)return diveDown(e);
@@ -351,7 +351,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();if(!D.on)zoom(Math.exp(clamp(
 addEventListener('keydown',e=>{
   keyDown(e);
   if(e.repeat)return;
-  if(e.code=='Escape'){document.body.classList.remove('photo');showUI(true);ride?stopRide():hold||bp?cancel():G.story&&D.menu?TOOLBAR.list(false):D.card?closeCard():select(null);$('goal').hidden=false}
+  if(e.code=='Escape'){document.body.classList.remove('photo');showUI(true);ride?stopRide():hold||bp?cancel():D.on&&D.menu?TOOLBAR.list(false):D.card?closeCard():select(null);$('goal').hidden=false}
   if(e.code=='KeyR'&&bp&&(!PIECES[bp.t]||bp.t=='roomM')&&!WALLS[bp.t]){bp.r++;aimPart()}
   if(e.code=='KeyR'&&hold){hold.r+=PI/4;moveHold(hold.x,hold.z)}
   if(e.code=='Enter'&&bp&&document.activeElement.tagName!='BUTTON')placePart();
@@ -376,7 +376,7 @@ $('bIn').onclick=()=>zoom(.75);$('bOut').onclick=()=>zoom(1.33);$('bTurn').oncli
 $('bNight').onclick=()=>{jump=city.time>.22&&city.time<.72?.86:.3};let jump=null;
 $('menuBtn').onclick=()=>{
   $('menu').hidden=!$('menu').hidden;
-  $('help').textContent=D.on?(coarse?'Left thumb swims, right thumb looks. Tap Swim to keep moving and steer with one thumb. Tap Builder, pick something, aim, then tap Place. Tap Eat and drink when it shows. In a room, tap a wall or a piece of furniture to change it.':'Click the water to look around. At a sub dock, press E to build a submarine. WASD to swim, Space and C for up and down. With a hand scooter, Shift goes fast. Indoors, Space jumps. 1 is the multitool and 2 is the builder: pick a piece, aim and click. E uses what you aim at, J opens your journal, Q eats and drinks. Click something you built for its options.'):matchMedia('(pointer:coarse)').matches?'Drag to move, pinch to zoom, twist two fingers to turn. Tap a building for options, or tap a train or sub to ride it. The mask button dives in.':'Drag or WASD to move, right-drag or Q and E to turn, scroll to zoom. R rotates a building. Click a train or sub to ride it. V dives in.'
+  $('help').textContent=D.on?(coarse?'Left thumb swims, right thumb looks. Tap Swim to keep moving and steer with one thumb. Tap Builder, pick something, aim, then tap Place. Tap Eat and drink when it shows. In a room, tap a wall or a piece of furniture to change it.':'Click the water to look around. At a sub dock, press E to build a submarine. WASD to swim, Space and C for up and down. With a hand scooter, Shift goes fast. Indoors, Space jumps. 1 to 8 use what is in your quick slots, and I opens your inventory. B is the builder: pick a piece, aim and click. E uses what you aim at, J opens your journal, Q eats and drinks. Click something you built for its options.'):matchMedia('(pointer:coarse)').matches?'Drag to move, pinch to zoom, twist two fingers to turn. Tap a building for options, or tap a train or sub to ride it. The mask button dives in.':'Drag or WASD to move, right-drag or Q and E to turn, scroll to zoom. R rotates a building. Click a train or sub to ride it. V dives in.'
 };
 const showUI=v=>{for(const i of['top','side','dock'])$(i).style.visibility=v?'':'hidden'};
 const sndT=()=>$('mSound').textContent='Sound: '+(SOUND.on?'on':'off');

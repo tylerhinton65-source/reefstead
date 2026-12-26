@@ -12,10 +12,10 @@ const dump=()=>({
   ...(G.story?{pw:POWER.dump(),...COLONY.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
-  ...(G.story?{nd:NEEDS.dump(),...SUPPORT.dump()}:{}),
+  ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
-  ...(G.story?{story:1,res:{...G.res},bag:{...G.bag},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit}:{})
+  ...(G.story?{story:1,res:{...G.res},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit}:{})
 });
 function save(){if(!menuUp)SAVES.write()}
 function load(s){
@@ -28,12 +28,18 @@ function load(s){
   (s.subs||[]).forEach(a=>SUBS[a[0]]&&addSub(...a));
   G.toldS=s.subs&&s.subs.length||0;
   Object.assign(G.res,{iron:0,sand:0,copper:0},s.res);
-  Object.assign(G.bag,{iron:0,sand:0,copper:0},s.bag);
+  // older saves had ore in the bag and in the subs' holds: it all goes in the pool
+  RK.forEach((k,i)=>{
+    G.res[k]+=s.bag&&+s.bag[k]||0;
+    for(const a of s.subs||[])G.res[k]+=Math.round(a[8+i])||0
+  });
+  packKey='';
   G.air=s.air??AIR;
   G.told=s.told;
   G.told3=s.told3;
   G.kit=s.kit;
   TOOLBAR.reset();
+  INV.reset(s.inv);
   ores.L.forEach(o=>o.hp=3);
   while(city.b.length)dropB(city.b[0]);
   loadBase(s.base);
@@ -363,6 +369,7 @@ function step(dt){
   fleetStep(dt,t);
   SURFACE.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry,time:city.time,day});
   hudDraw(dt,t);
+  INV.step();
   TOOLBAR.step(dt);
   SUPPORT.step(dt);
   SOUND.tick(dt,{
