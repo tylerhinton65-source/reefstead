@@ -6,7 +6,8 @@
 const SKYKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
 const{Kit,hash,C:{GRY,STL,DRK,PET,COR,TEA,AMB,RED}}=MODELS,{ITEMS,PIECES,wall,leaf}=ROOMS;
-const PEARL='#dfe6e5',SILVER='#b4c0c3',WARM='#ffd9a0',GLOW='#fff0d4',ICE='#a8f4ff',OAK='#b98350',STONE='#d3cec0',CEIL='#e6e4dc';
+const PEARL='#dfe6e5',SILVER='#b4c0c3',WARM='#ffd9a0',GLOW='#fff0d4',ICE='#a8f4ff',OAK='#b98350',STONE='#d3cec0',PLAZA='#b9b4a6',CEIL='#eceae3';
+const{INK,AQUA,PEARL:TRIM}=SHELL;
 const LV=3.6,DOOR=1.2,       // a storey, and half the width of the flat bit of wall round a door
   LIFT=1.15,                 // how wide the glass tube of an elevator is
   VOID=8.1,                  // the open middle of the grand dome, seen from its balconies
@@ -166,6 +167,47 @@ function doors(k,p,seed){
   })
 }
 
+/* ---- the inside every round building shares: a floor and ceiling that know how far the wall is, a dark skirting and light lines ----
+   s: the outline's sizes, L: its points, cuts: the doorways. up, dn: round holes in the ceiling and floor. o: {c, kd: the floor's
+   color and kind, mid: how wide the open middle is, sky: 1 where you see water above, ceil: false for none, trim: false for no ring} */
+const near=(g,d,sky=0)=>{
+  // the surface effect reads this: 600 and up means a round room, plus the distance to the skirting (graphics.js, SHELLFX)
+  const u=g.attributes.uv;
+  for(let i=0;i<u.count;i++)u.setXY(i,600+Math.max(0,typeof d=='function'?d(i):d),sky);
+  return g
+};
+function dry(k,s,L,cuts,up=[],dn=[],o={}){
+  const IN=.22,sky=o.sky||0;
+  // the outer ring stops short of stairs and elevators
+  const wide=H=>H.reduce((w,[x,z,r])=>Math.min(w,s.R-Math.hypot(Math.max(0,Math.abs(x)-s.a),z)-r-.06),1.7);
+  // corners come four at a time: two on the near side of a strip, two on the far side
+  const flat=(P,y,H,h,c,g,kd,at)=>{
+    const w=wide(H),e=P>0?[[-.12,y],[-w,y]]:[[-w,y],[-.12,y]];
+    k.add(near(sheet(s,-w,h,H,o.mid),w-IN,sky),c,g,k.m(0,at,0),kd);
+    k.add(near(band(L,e),i=>-e[i%4<2?0:1][0]-IN,sky),c,g,null,kd)
+  };
+  flat(1,0,dn,.06,o.c||OAK,0,o.kd||16,-.06);
+  // a pearl sill under the glass, the dark skirting, and a hair of light between them
+  k.add(band(L,[[-.12,.4],[-.21,.38],[-.22,.35],[-.22,.2]],cuts),TRIM,0,null,15);
+  k.add(band(L,[[-.22,.2],[-.245,.17],[-.245,0]],cuts),INK,0,null,15);
+  k.add(band(L,[[-.232,.216],[-.232,.198]],cuts),AQUA,.95,null,5);
+  if(o.ceil===false)return;
+  flat(-1,2.98,up,.04,CEIL,.12,15,2.98);
+  k.add(band(L,[[-.95,2.98],[-.95,2.93],[-.8,2.93],[-.8,2.98]]),GLOW,.95,null,5);
+  // a raised ring round the ceiling, only drawn from close by
+  if(o.trim!==false&&wide(up)>=1.7)k.fine(()=>{
+    k.add(band(L,[[-2.9,2.98],[-2.88,2.93],[-1.92,2.93],[-1.9,2.98]],[],{round:1}),TRIM,0,null,15);
+    k.add(band(L,[[-2.96,2.975],[-2.9,2.975]]),WARM,.95,null,5)
+  })
+}
+// a slim column with a dark foot and a ring of light. The ring is flat: a round one costs four times as much
+function post(k,x,z){
+  k.cy(.1,.1,2.98,x,1.49,z,TRIM,0,14,0,0,0);
+  k.cy(.15,.16,.16,x,.08,z,INK,0,16);
+  k.cy(.152,.152,.014,x,.172,z,AQUA,.95,16);
+  k.cy(.112,.112,.03,x,2.4,z,GLOW,.95,14)
+}
+
 /* ---- one floor of a tower ---- */
 function tower(k,sp){
   const p=plan(sp),{s,cuts,top,lift}=p,L=outline(s,cuts,s.a?56:64),per=TAU*s.R+4*s.a,own=sp.t=='long';
@@ -175,11 +217,7 @@ function tower(k,sp){
   k.at(0,0,0,sp.r%2*PI/2,()=>{
     // floor and ceiling
     k.indoor=true;
-    k.add(sheet(s,-.12,.06,dn),own?'#c9b79a':OAK,0,k.m(0,-.06,0),16);
-    k.add(sheet(s,-.12,.04,up),'#f2f0ea',.22,k.m(0,2.98,0),15);
-    k.add(band(L,[[-.12,.4],[-.2,.34],[-.2,.02],[-.42,.02],[-.42,-.001]],cuts),SILVER,0,null,0);
-    k.add(band(L,[[-.95,2.98],[-.95,2.93],[-.8,2.93],[-.8,2.98]],[]),GLOW,.95,null,5);
-    k.add(band(L,[[-.36,.022],[-.3,.022]].reverse(),cuts),WARM,.95,null,5);
+    dry(k,s,L,cuts,up,dn);
     if(lift){
       shaft(k,lift.x,lift.z,lift.d,!lift.up);
       // a round of paler wood and a light where you step out
@@ -188,7 +226,7 @@ function tower(k,sp){
     }
     // slim columns just inside the glass carry the floor above
     const n=own?10:8;
-    for(let i=0;i<n;i++){const[x,z]=round(s,(i+.5)/n,-.75);k.cy(.1,.1,2.98,x,1.49,z,PEARL,0,14);k.cy(.17,.17,.03,x,.015,z,SILVER,0,18);k.to(.115,.02,x,2.4,z,GLOW,.95,PI/2,0,TAU,18)}
+    for(let i=0;i<n;i++){const[x,z]=round(s,(i+.5)/n,-.75);post(k,x,z)}
     k.indoor=false;
     // the hull: a soft white rim you can see from afar, then glass all the way round
     k.add(band(L,[[-.6,-.08],[-.6,-.5],[-.25,-.5],[.1,-.44],[.32,-.26],[.38,-.04],[.32,.18],[.12,.36],[-.12,.42]],cuts),PEARL,0,null,0);
@@ -280,18 +318,22 @@ function grand(k,sp){
   const p=plan(sp),{s,cuts,lift}=p,n=s.grand,L=outline(s,cuts,96),R=s.R,RIBS=16;
   k.indoor=true;
   if(!n){
-    k.add(sheet(s,-.12,.06),STONE,0,k.m(0,-.06,0),15);
+    // oak where the market stands, pale stone round the garden
+    dry(k,s,L,cuts,[],[],{ceil:false,mid:8.5,sky:1});
+    k.add(near(sheet({R:8.5,a:0},0,.06),9,1),PLAZA,0,k.m(0,-.06,0),15);
     // inlaid rings and rays, and the garden in the middle
-    for(const[a,b,c,g,kd]of[[11.2,11.26,TEA,.9,5],[8,8.5,'#b9a789',0,16],[5.15,5.2,WARM,.9,5]])k.add(new T.RingGeometry(a,b,96).rotateX(-PI/2),c,g,k.m(0,.006,0),kd);
+    for(const[a,b,c,g,kd]of[[11.2,11.26,TEA,.9,5],[8.3,8.5,'#8a6a48',0,2],[8.24,8.3,WARM,.9,5],[5.15,5.2,WARM,.9,5]])k.add(new T.RingGeometry(a,b,96).rotateX(-PI/2),c,g,k.m(0,.006,0),kd);
+    // thin brass rays run out from the garden
+    for(let i=0;i<20;i++){const a=(i+.5)/20*TAU;k.bx(.035,.012,2.7,S(a)*6.75,.001,C(a)*6.75,'#8a6a48',0,a,0,0,2)}
     garden(k)
   }else{
     // a balcony all the way round, with a bridge to the elevator
-    k.add(sheet(s,-.12,.06,[],VOID),OAK,0,k.m(0,-.06,0),16);
+    dry(k,s,L,cuts,[],[],{ceil:false,mid:VOID,sky:n==2?1:0});
     k.add(sheet(s,-.12,.2,[],VOID),PEARL,0,k.m(0,-.27,0),0);
     const E=outline({R:VOID,a:0},[],80),gate=[{d:2,at:0}];
     k.add(band(E,[[.02,.02],[-.22,-.02],[-.3,-.14],[-.22,-.3],[.02,-.36]].reverse(),gate),PEARL,0,null,0);
     k.add(band(E,[[-.22,-.33],[-.1,-.37]],[]),WARM,.95,null,5);
-    k.add(sheet({R:R-1.4,a:0},0,.03,[],VOID+1.2),'#f2f0ea',.22,k.m(0,-.3,0),15);
+    k.add(sheet({R:R-1.4,a:0},0,.03,[],VOID+1.2),CEIL,.12,k.m(0,-.3,0),15);
     k.add(band(outline({R:10.1,a:0},[],80),[[-.12,-.33],[.12,-.33]]),GLOW,.95,null,5);
     // glass railing
     k.gl(band(E,[[.12,.06],[.12,.98]],gate));
@@ -307,7 +349,6 @@ function grand(k,sp){
       }
     });
   }
-  k.add(band(L,[[-.12,.4],[-.2,.34],[-.2,.02],[-.42,.02],[-.42,0]],cuts),SILVER,0,null,0);
   if(lift)shaft(k,lift.x,lift.z,lift.d,!lift.up);
   k.indoor=false;
   // the white rim at every floor
@@ -411,5 +452,5 @@ ITEMS.bigtree={n:'Great tree',w:6.6,d:6.6,h:9,round:1,fixed:1,seen:1,mk(k){
 const ARMS=[[.3,2,4.9,.17,1.6],[1.55,2.2,4.5,.16,1.5],[2.8,2,5.1,.17,1.6],[4.05,2.2,4.6,.16,1.55],[5.3,2,5.3,.16,1.55],[.9,.35,6.5,.2,1.9]];
 
 ROOMS.MORE={...ROOMS.MORE,round:tower,long:tower,grand,grand1:grand,grand2:grand};
-return{LIFT,VOID,CAP,GARDEN,round,cab}
+return{LIFT,VOID,CAP,GARDEN,round,cab,dry,post}
 })();
