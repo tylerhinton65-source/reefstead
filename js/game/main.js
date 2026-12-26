@@ -237,6 +237,7 @@ function step(dt){
   const low=D.on||!!ride;
   lawn.visible=shells.visible=ferns.visible=low;
   meadow.visible=low||!coarse;
+  PASTURE.g.visible=low;
   baseStep(dt,t);
   POWER.step(dt,t);
   MINES.step(dt);
@@ -340,6 +341,7 @@ function step(dt){
     const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp});
     if(e&&e.region)placeCard(e)
   }
+  PASTURE.step(U.uC.value.x,U.uC.value.z);
   carpetStep();
   {
     // what only lives in the home reef is not worth drawing from far away
@@ -371,6 +373,7 @@ function step(dt){
   fleetStep(dt,t);
   SURFACE.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry,time:city.time,day});
   hudDraw(dt,t);
+  MINI.tick(dt);
   INV.step();
   TOOLBAR.step(dt);
   SUPPORT.step(dt);
@@ -466,7 +469,8 @@ async function start(d){
   };
   const mine=d&&d.b;
   setQuality(startLevel());
-  boot(.52,'Building your base');
+  boot(.5,'Building your base');
+  bootAlong(.5);
   await breathe();
   SAVES.backdrop(mine&&d);
   boot(.56,'Waking up the fish');
