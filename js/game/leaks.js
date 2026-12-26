@@ -211,7 +211,7 @@ function start(now){
   leak={...q,state:now?'leak':'warn',t:0,fix:null};
   if(now)burst();else{
     VOICE.say('seam');
-    SOUND.play('low');
+    SOUND.play('groan');
     say(`A seam in the ${roomName()} is creaking. Go in and tighten it before it leaks`)
   }
   return true
@@ -220,6 +220,7 @@ function burst(){
   leak.state='leak';
   leak.t=0;
   VOICE.say('leak');
+  SOUND.play('burst');
   SOUND.play('alarm');
   say(`The ${roomName()} is leaking! Go in and patch the wall`+(gates().length?'. Your bulkhead doors are shut':''))
 }
@@ -299,7 +300,7 @@ function doors(){
       shut=on&&!(D.dry&&near(D.p))&&!COLONY.L.some(c=>c.p&&!c.out&&near(c.p))?1:0;
     if((o.userData.shut||0)!=shut){
       o.userData.shut=shut;
-      if(D.dry&&Math.hypot(D.p.x-q.x,D.p.z-q.z)<14)SOUND.play('switch')
+      if(D.dry&&Math.hypot(D.p.x-q.x,D.p.z-q.z)<14)SOUND.play(shut?'gate':'gateup')
     }
   }
 }
@@ -344,7 +345,7 @@ function step(dt){
   }
   if(leak){
     leak.t+=dt;
-    if((creak-=dt)<0){creak=leak.state=='warn'?9:14;if(Math.hypot(leak.x-D.p.x,leak.z-D.p.z)<40)SOUND.play(leak.state=='warn'?'rung':'splash')}
+    if((creak-=dt)<0){creak=leak.state=='warn'?9:14;if(Math.hypot(leak.x-D.p.x,leak.z-D.p.z)<40)SOUND.play(leak.state=='warn'?'groan':'drip')}
     if(leak.fix!=null){
       if(!D.dry||Math.hypot(leak.x-D.p.x,leak.z-D.p.z)>3.2)leak.fix=null;
       else if((leak.fix+=dt)>=TUNE.work)mended()
