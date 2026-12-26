@@ -1,4 +1,4 @@
-/* Fathom City: the diver's arms on the hand scooter. Load after models.js and places.js. One global: ARMS.
+/* Fathom City: the diver's arms on the dive scooter. Load after models.js and places.js. One global: ARMS.
    ARMS.mk(k,{suit,trim,glove}) adds both arms to the scooter's Kit, in the scooter's own space (+z is forward).
    side: 1 or -1 makes just one arm. open:true makes a flat, swimming hand instead of a fist around a bar.
    The gloves are sculpted as one smooth shape around the scooter's grips, so fingers really close on them. */
