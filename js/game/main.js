@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...MONO.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...MONO.dump(),...LEAKS.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -63,6 +63,7 @@ function load(s){
   oldOutlines(s.todo);
   SUPPORT.load(s);
   MONO.load(s);
+  LEAKS.load(s);
   QUAY.load();
   NEEDS.load(s.nd);
   tidyDecor();
@@ -251,6 +252,7 @@ function step(dt){
   POWER.step(dt,t);
   MINES.step(dt);
   COLONY.step(dt,t);
+  LEAKS.step(dt);
   MONO.step(dt);
   QUAY.step(dt);
   CREW.step(dt);
@@ -519,6 +521,7 @@ window.FATHOM={
   cancel,
   CREW,
   NEAR,
+  LEAKS,
   MONO,
   QUAY,
   SUPPORT,

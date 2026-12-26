@@ -564,5 +564,5 @@ function settleIn(who){
     goHome(c)
   }
 }
-return{night,join,MOST:WHO.length,settle:settleIn,standBy,TUNE,JOBS,step,goal,soon,ready,doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
+return{start,night,join,MOST:WHO.length,settle:settleIn,standBy,TUNE,JOBS,step,goal,soon,ready,doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
 })();

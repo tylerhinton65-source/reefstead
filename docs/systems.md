@@ -250,3 +250,11 @@ Escape, P or the pause button pauses. Losing the mouse (Escape or switching wind
 
 ## History
 Built December 24 2026 in several Claude chats, then combined here from game version 1798178959-4bd3 plus the bigger map, new sound and arms.
+
+## Leaks and bulkhead doors
+`js/game/leaks.js` (`LEAKS`), all numbers in `TUNE`. Danger hits the base, never the diver, and it is rare: from four pieces on, the first after 15 minutes of play, then every 25 to 45. Never in dev mode, and only while the player is near the base and not in a sub or the pod.
+- **Warning:** a seam in an outside wall of a room drips for 75 seconds, with the base voice, a message and a goal line that says which room and which way. E tightens it, and that is all.
+- **Leak:** water rises to .7 m at most. It evens out through open doorways and runs down stairs, ladders and sloping corridors, never up. No water is lost on the way, so a big base fills slowly. A room deeper than `wet` has no lights and its machines stop (`LEAKS.wet`, asked in `power.js` and `life.js`); wading is slower.
+- **Repair:** E, two seconds, free. Then every room dries by itself. After 45 seconds the nearest colonist comes if you are not there. Nobody is hurt and nothing is ever lost.
+- **Bulkhead door** (`ITEMS.bulkhead`, Rooms tab): place it by looking at a doorway from inside. It is an item in `base.it` with `gate:1`. It stands open, shuts by itself while there is a leak or water, slides open for people and always blocks water. If its doorway goes away, you get its price back.
+- Saved as `lk`, optional. For a test: `FATHOM.LEAKS.start()` for the warning, `start(true)` for the leak.

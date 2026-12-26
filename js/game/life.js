@@ -20,7 +20,7 @@ const airMake=t=>t=='oxygen'?OXYGEN:0;
 function air(h){
   if(h.o2==null){h.o2=0;breathe(h,0)} // the wiring just changed
   let make=0;
-  if(h.g.on)for(const q of h.own)make+=airMake(q.t);
+  if(h.g.on)for(const q of h.own)if(!LEAKS.wet(q))make+=airMake(q.t);
   const use=1+(h.own.includes(base.m[0])?COLONY.L.length:0),free=G.easy&&h.g.on;
   return{make,use,free,aim:free?1:Math.min(1,make/use),level:free?1:h.o2||0}
 }
