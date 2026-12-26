@@ -734,9 +734,11 @@ ITEMS.auto={n:'Fill this room',w:2.4,d:2,h:1.5,mk(k){
 
 /* what shows where in the build list (js/game/base.js), and what each costs in iron, sand and copper */
 const TABS={
-  home:['Furniture','auto','twin','bunk','bunks','nights','sofa','sofa2','sofal','armch','coffee','table','desk','shelf','locker','tv','tank','lampf'],
+  home:['Living room','auto','sofa','sofa2','sofal','armch','coffee','table','tv','tank','shelf','lampf'],
+  sleep:['Bedroom','twin','bunk','bunks','nights','locker','desk','lampf'],
   cook:['Kitchen','kitchen','kcount','kdoors','ksink','kstove','kcorn','kfrid','kwall','kshel','kisl'],
-  decor:['Plants and decor','sign','plantp','monst','snake','palm','fern','cactus','ftree','rug','rug2','art','artw','artp','artc','artm','clock']
+  plants:['Plants','plantp','monst','snake','palm','fern','cactus','ftree'],
+  decor:['Rugs, art and signs','sign','rug','rug2','art','artw','artp','artc','artm','clock']
 };
 const COST={auto:[0,0,0],sign:[0,0,1],twin:[1,1,0],bunks:[3,1,0],nights:[1,0,0],sofa2:[1,1,0],sofal:[3,1,0],armch:[1,1,0],coffee:[1,0,0],tv:[1,2,2],kcount:[1,1,0],kdoors:[1,1,0],ksink:[1,1,1],kstove:[2,0,1],kcorn:[1,1,0],kfrid:[2,0,1],kwall:[1,0,0],kshel:[1,0,0],kisl:[2,1,0],
   monst:[0,2,0],snake:[0,2,0],palm:[0,2,0],fern:[1,1,0],cactus:[0,2,0],ftree:[1,4,0],rug2:[0,2,0],artw:[0,1,0],artp:[1,1,0],artc:[1,1,0],artm:[0,2,0],clock:[1,1,1]};

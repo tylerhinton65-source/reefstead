@@ -490,7 +490,7 @@ $('mNew').onclick=()=>SAVES.fresh({v:1,b:[['spire',0,0,0,0]],l:[],time:.3,best:0
 
 /* ---------- Tray (its pictures are made in loading.js) ---------- */
 function drawTray(){
-  drawTabs();
+  CATALOG.draw();
   if(tab!='city'&&D.on)return drawParts();
   const t=$('tray'),x=t.scrollLeft;
   t.replaceChildren(...Object.keys(TYPES).filter(k=>solo()?KEEP.includes(k):!TYPES[k].node&&!TYPES[k].one||k=='spire'&&G.story&&!city.b.some(b=>b.t=='spire')).map(k=>{
