@@ -1,23 +1,23 @@
-// Reefstead desktop shell: gets the newest game from GitHub, then opens it in its own window. Works offline with the last version.
+// Gone to Atlantis, the desktop shell: gets the newest game from GitHub, then opens it in its own window. Works offline with the last version.
 const {app,BrowserWindow,Menu,ipcMain,session}=require('electron'),path=require('path'),fs=require('fs'),{update,current}=require('./update');
 app.commandLine.appendSwitch('force_high_performance_gpu');
 app.commandLine.appendSwitch('disable-gpu-watchdog'); // building the first view can take a while; without this Windows may restart the graphics
 app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
-// saves live here. The first builds were called Fathom City, so bring those saves along once
+// saves live here, so this folder keeps its old name. The first builds were called Fathom City, so bring those saves along once
 {const a=app.getPath('appData'),n=path.join(a,'Reefstead'),o=path.join(a,'Fathom City');if(!process.argv.some(x=>x.startsWith('--user-data-dir'))){try{if(!fs.existsSync(n)&&fs.existsSync(path.join(o,'Local Storage')))fs.cpSync(path.join(o,'Local Storage'),path.join(n,'Local Storage'),{recursive:true})}catch(e){}app.setPath('userData',n)}}
 if(!app.requestSingleInstanceLock()){app.quit();process.exit(0)}
 const root=()=>path.join(app.getPath('userData'),'versions'),bundled=path.join(__dirname,'game');let win,busy=false;
 const log=t=>{try{fs.appendFileSync(path.join(app.getPath('userData'),'log.txt'),new Date().toISOString()+' '+t+'\n')}catch(e){}};
-const wait=t=>win.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(`<title>Reefstead</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b3a4a;color:#e9fbf8;font:600 20px Segoe UI,sans-serif"><div id=t>${t}</div>`));
+const wait=t=>win.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(`<title>Gone to Atlantis</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b3a4a;color:#e9fbf8;font:600 20px Segoe UI,sans-serif"><div id=t>${t}</div>`));
 const say=t=>win.webContents.executeJavaScript(`document.getElementById('t').textContent=${JSON.stringify(t)}`).catch(()=>{});
 async function play(){if(busy)return;busy=true;await wait('Checking for a newer version').catch(()=>{});let v=null;
   const t0=Date.now();try{v=await update(root(),__dirname,(n,all)=>say(`Getting the newest version: ${n} of ${all}`));if(v.fresh)log(`updated to ${v.sha}, ${v.count} files, ${Date.now()-t0} ms`)}catch(e){log('update skipped: '+e.message);v=current(root())}
   const dir=v?v.dir:bundled;busy=false;if(!fs.existsSync(path.join(dir,'index.html')))return wait('The first start needs internet to download the game. Connect, then press F5.');
-  win.loadFile(path.join(dir,'index.html')).then(()=>win.setTitle('Reefstead')).catch(e=>log('load: '+e.message))}
+  win.loadFile(path.join(dir,'index.html')).then(()=>win.setTitle('Gone to Atlantis')).catch(e=>log('load: '+e.message))}
 app.whenReady().then(()=>{
   Menu.setApplicationMenu(null);
   session.defaultSession.setPermissionRequestHandler((w,p,cb)=>cb(p==='pointerLock'||p==='fullscreen'));
-  win=new BrowserWindow({width:1600,height:900,minWidth:800,minHeight:560,backgroundColor:'#0b3a4a',title:'Reefstead',show:false,icon:path.join(__dirname,'icon.ico'),webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+  win=new BrowserWindow({width:1600,height:900,minWidth:800,minHeight:560,backgroundColor:'#0b3a4a',title:'Gone to Atlantis',show:false,icon:path.join(__dirname,'icon.ico'),webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
   win.once('ready-to-show',()=>{win.maximize();win.show()});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',e=>e.preventDefault());
