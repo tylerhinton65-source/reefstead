@@ -63,7 +63,7 @@ def trim(x):
     """cut the silence the voice puts at both ends"""
     loud=np.flatnonzero(np.convolve(np.abs(x),np.ones(240)/240,'same')>.012*np.abs(x).max()/.6)
     if not len(loud):return x
-    a,b=max(0,loud[0]-480),min(len(x),loud[-1]+1200)
+    a,b=max(0,loud[0]-2400),min(len(x),loud[-1]+1200)
     x=x[a:b].copy()
     x[:240]*=np.linspace(0,1,240)
     x[-960:]*=np.linspace(1,0,960)
