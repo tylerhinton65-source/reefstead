@@ -350,6 +350,7 @@ function walk(dt){
     lampR.intensity=mix(lampR.intensity,mix(17,13,day)*(POWER.on(c.m)?1:.06)*(c.m.t=='hall'?.5:1),Math.min(1,dt*4))
   }
   $('sDep').textContent=Math.max(1,Math.round(62-p.y))+' m';
+  HANDS.step(dt,t,0,innerWidth<innerHeight);
   baseAim(dt);
   homeMark()
 }
@@ -439,7 +440,7 @@ function modCard(q){
   A.push(['Remove room',()=>dropModule(m),'bad'],['Close',()=>{closeCard();lock()}]);
   card(PIECES[m.t].n,q.wall&&WALLS[q.e]?'Swap this wall, or remove the whole piece.':'',A)
 }
-const after=()=>{refreshBase();tidyDecor();ores.draw();closeCard();save();lock()};
+const after=()=>{refreshBase();tidyDecor();ores.draw();closeCard();hud();save();lock()};
 function setWall(q,t){const s=short(t);if(s)return say(s);if(q.e==t)return say('That wall already has one');pay(t,1);refund(q.e);q.m.w[q.i+','+q.k+','+q.d]=t;after()}
 function dropModule(m){
   if(D.dry&&cellAt(D.p.x,D.p.y-.6,D.p.z)?.m==m)return say('Step out of this room first');
@@ -505,7 +506,7 @@ function beginPart(t,from){
 function endPart(){if(!bp)return;scene.remove(bp.g);if(bp.from)bp.from.g.visible=true;bp=null}
 const partCard=()=>{
   if(!bp)return;
-  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(bp.l?'Upstairs. Add stairs or a ladder to reach it.':'Snaps to your base.'):'Looks good here.')+POWER.note(bp.t),[['Cancel',()=>{cancel();lock()}],...(WALLS[bp.t]||bp.t=='stairs'||bp.t=='found'||bp.t=='roomS'||bp.t=='roomL'||bp.t=='hall'||bp.t=='ladder'||bp.t=='art'?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
+  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(bp.l?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?'Snaps to your base.':'Your base starts here.'):'Looks good here.')+POWER.note(bp.t),[['Cancel',()=>{cancel();lock()}],...(WALLS[bp.t]||bp.t=='stairs'||bp.t=='found'||bp.t=='roomS'||bp.t=='roomL'||bp.t=='hall'||bp.t=='ladder'||bp.t=='art'?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
 };
 function seatY(i,k){let a=-1e9,b=1e9;for(let x=-2.5;x<=2.5;x+=1.25)for(let z=-2.5;z<=2.5;z+=1.25){const h=H(i*CE+x,k*CE+z);a=Math.max(a,h);b=Math.min(b,h)}return[a,b]}
 function fitStruct(t,i,k,l,r){
@@ -717,6 +718,7 @@ function placePart(){
   if(b.bad)return say(b.bad);
   const t=b.t;
   SOUND.place();
+  TOOLBAR.made(b.g.position.x,b.g.position.y+(PIECES[t]?1.7:.5),b.g.position.z);
   if(t=='found'){pay(t,1);base.f.push({i:b.i,k:b.k,y0:b.y0});after()}
   else if(PIECES[t]){
     pay(t,1);
@@ -844,7 +846,7 @@ function drawParts(){
     }
     b.className=bp&&bp.t==k||hold&&hold.t==k?'on':'';
     b.setAttribute('aria-label',PN(k)+(G.story?', costs '+RK.map((q,j)=>COST[k][j]+' '+q).join(', '):''));
-    b.onclick=()=>bp&&bp.t==k?(cancel(),lock()):TYPES[k]?hold&&hold.t==k?cancel():D.dry?say('Swim outside to build this'):begin(k):NEEDS.tool(k)?NEEDS.make(k):beginPart(k);
+    b.onclick=()=>bp&&bp.t==k?(cancel(),lock()):TYPES[k]?hold&&hold.t==k?cancel():D.dry||D.in?say('Swim outside to build this'):begin(k):NEEDS.tool(k)?NEEDS.make(k):D.in?say('Swim outside to build this'):beginPart(k);
     return b
   }));
   t.scrollLeft=x
