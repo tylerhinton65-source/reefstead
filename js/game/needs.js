@@ -230,7 +230,7 @@ function tap(){
   const c=D.dry&&cellAt(D.p.x,D.p.y-.6,D.p.z),g=c&&c.m.pg;
   return base.it.some(q=>q.t=='filter'&&POWER.on(q)&&(near(q,9)||g&&q.pg==g))
 }
-const byPod=()=>{const b=podB();return D.in||!!b&&near(b,9.5)};
+const byPod=()=>{const b=podB();return D.in||!!b&&near(b,9.5)&&(b.t!='boat'||D.p.y>56)};
 const home=()=>D.in||D.dry;
 const rest=()=>D.in||D.dry&&POWER.roomOn(D.p);
 // put what you picked in the stores, and fill the flask and the tin
@@ -264,7 +264,7 @@ function bite(){
   let a=0,b=0;
   if(canDrink()){if(tap())drink();else{S.sips--;fill('water',TUNE.sip)}a=1}
   while(canEat()&&oneFood()){eat(TUNE.meal);b=1}
-  if(!a&&!b)return say(Math.min(S.food,S.water)>.75?'You\'re not hungry or thirsty.':'Nothing with you to eat or drink. The pod always has some.');
+  if(!a&&!b)return say(Math.min(S.food,S.water)>.75?'You\'re not hungry or thirsty.':`Nothing with you to eat or drink. The ${podWord()} always has some.`);
   got(a&&b?'You ate and drank':a?'You had a drink':'You had a bite');
   SOUND.pick();
   resHud();
@@ -377,7 +377,7 @@ function step(dt){
       warn(k);
       if(S.e[k]>TUNE.slow+TUNE.last){
         S.e.food=S.e.water=0;
-        return blackout(`You were too ${WORD[k]} to go on. The pod reeled you in, and nothing is lost.`)
+        return blackout(`You were too ${WORD[k]} to go on. ${reeled()}`)
       }
     }
     if(S.food<.5)S.fed=false
@@ -390,7 +390,7 @@ function warn(k){
   if(l<=S.lvl[k])return;
   S.lvl[k]=l;
   SOUND.warn();
-  const fix=(k=='water'?canDrink():canEat())?(coarse?'Tap Eat and drink.':'Press Q.'):'The pod always has food and water.';
+  const fix=(k=='water'?canDrink():canEat())?(coarse?'Tap Eat and drink.':'Press Q.'):`The ${podWord()} always has food and water.`;
   say(l==1?`You're getting ${WORD[k]}. ${fix}`:l==2?`You're very ${WORD[k]}, so you swim slower. ${fix}`:`You'll black out soon. ${fix}`)
 }
 const slow=()=>G.story&&!G.dev&&!(S.food&&S.water)?TUNE.swim:1;
@@ -439,7 +439,7 @@ function goal(w){
     return[`For a ${nm}: `+RK.map((k,i)=>C[i]?`${k} ${Math.min(C[i],G.res[k])}/${C[i]}`:'').filter(Boolean).join(', '),n/q*100]
   };
   for(const k of KINDS)if(S[k]<TUNE.low&&!G.dev){
-    return[k=='water'?'You need water. Go to the pod, or a water filter with power.':'You need food. Go to the pod, eat what you grew, or cut sea grapes.',S[k]*100]
+    return[k=='water'?`You need water. Go to the ${podWord()}, or a water filter with power.`:`You need food. Go to the ${podWord()}, eat what you grew, or cut sea grapes.`,S[k]*100]
   }
   if(G.dev)return null;
   if(!S.made.has('blade'))return g('blade');

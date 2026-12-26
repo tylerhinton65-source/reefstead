@@ -6,7 +6,7 @@ A calm, first-person 3D city builder under the sea. You swim, build rooms piece 
 - **A futuristic skyline is the goal:** smooth, tall, beautiful, "the screenshot or video that sells this game". Build up as well as out, but not one giant tower. Big glass domes and buildings of several floors are welcome.
 - **Everything can be walked inside**, "since this is a first person builder". No building that is only a shell.
 - **Calmer than Subnautica.** Building comes first; gathering is light. "Kind of planetbase but you get to help your colonists as needed." Trouble hits the base, never the diver, always with a warning, and is quick to fix.
-- **The story:** you left corporate life on a small boat to find Atlantis, which is really out there and has designs for your colony. The boat becomes the start of new games in place of the pod; old saves keep the pod. Boat, Atlantis and taller buildings are being made now: check the newest `main` for what is there. Other story details are not settled.
+- **The story:** you left corporate life on a small boat to find Atlantis, which is really out there and has designs for your colony. New games start on the boat (`docs/systems.md`, The starting boat); old saves keep the pod. Atlantis and taller buildings are being made now: check the newest `main` for what is there. Other story details are not settled.
 - **The living sea is the charm.** Improve it bit by bit, with rare, special animals. Don't crowd it. The fish are the bar for all graphics.
 - The old sandbox town is hidden, not deleted: `SOLO` in `js/game/survival.js` is the switch.
 
@@ -35,7 +35,7 @@ A calm, first-person 3D city builder under the sea. You swim, build rooms piece 
 | Area | Files |
 |---|---|
 | World | `js/places.js js/loot.js js/cliffs.js js/wilds.js js/surface.js js/creatures.js js/game/reef.js js/game/rocklife.js js/game/pasture.js js/game/fish.js js/game/whale.js js/game/swimmers.js` |
-| Building and survival | `js/rooms.js js/life.js js/station.js js/quay.js js/traincab.js js/pod.js js/power.js js/mine.js js/deposits.js js/people.js js/game/life.js js/game/fishfarm.js js/game/mines.js js/game/mono.js js/game/quay.js js/game/train.js js/venues.js js/game/town.js js/game/care.js js/game/colony.js js/game/folk.js js/game/crew.js js/game/leaks.js js/game/trouble.js js/game/podwalk.js js/game/base.js js/game/fix.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/inventory.js js/game/city.js js/game/saves.js js/game/hud.js js/game/minimap.js js/furniture.js js/game/home.js js/game/shows.js js/yard.js js/ads.js js/game/outside.js js/game/furnish.js js/game/signs.js` |
+| Building and survival | `js/rooms.js js/life.js js/station.js js/quay.js js/traincab.js js/pod.js js/boat.js js/game/boat.js js/power.js js/mine.js js/deposits.js js/people.js js/game/life.js js/game/fishfarm.js js/game/mines.js js/game/mono.js js/game/quay.js js/game/train.js js/venues.js js/game/town.js js/game/care.js js/game/colony.js js/game/folk.js js/game/crew.js js/game/leaks.js js/game/trouble.js js/game/podwalk.js js/game/base.js js/game/fix.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/inventory.js js/game/city.js js/game/saves.js js/game/hud.js js/game/minimap.js js/furniture.js js/game/home.js js/game/shows.js js/yard.js js/ads.js js/game/outside.js js/game/furnish.js js/game/signs.js` |
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js js/game/aboard.js` |
 | Player and controls | `js/arms.js js/game/player.js js/game/hands.js js/game/controls.js js/game/moves.js` |
 | Sound | `js/sound.js js/lines.js js/game/voice.js js/game/noises.js` |
@@ -46,12 +46,13 @@ In `js/game/`, write one statement per line and keep lines under about 150 chara
 
 ## How the code fits together
 - Plain scripts, loaded in the order listed in `index.html`. The order matters: a file can use what earlier files define while it loads, and anything at all once the game is running.
-- Files in `js/` each make one global (`MODELS ROOMS CREATURES CLIFFS PLACES POWERKIT MINEKIT LIFEKIT SURFACE WILDS ARMS PLAYERSUB MORESUBS SOUND LINES LOOT POD PEOPLE DEPOSITS FURNITURE VENUES STATIONKIT QUAYKIT CABKIT YARD ADS`).
+- Files in `js/` each make one global (`MODELS ROOMS CREATURES CLIFFS PLACES POWERKIT MINEKIT LIFEKIT SURFACE WILDS ARMS PLAYERSUB MORESUBS SOUND LINES LOOT POD PEOPLE DEPOSITS FURNITURE VENUES STATIONKIT QUAYKIT CABKIT YARD ADS BOAT`).
 - Files in `js/game/` used to be one script and share their top-level names, so a name can only be declared once across all of them.
 - `saves.js` (`SAVES`) holds saved games, the main menu and pausing. The game is paused whenever `#menu` is open, so a new menu button only has to hide `#menu` to carry on. To start or switch a game use `SAVES.fresh(data)` or `SAVES.open(key)`, never `load()` alone, or it will save over another game.
 - `main.js` holds `step(dt)`, which runs everything each frame, plus saving and the day cycle. `window.FATHOM` is the handle for tests and the console.
 - `moves.js` holds the key latch (a tap always lasts one frame), the indoor jump and dev mode. `G.dev` means free building, everything unlocked, the whole map showing and air that stays full: respect it in anything new that costs or runs out. It is remembered per device under `reefstead-dev`, not in saves.
 - The survival pod is modelled in `js/pod.js` and walked in `js/game/podwalk.js`. `D.in` is true the whole time you are inside. Its lamplight is painted into the colours (`lamplight`), so it needs no real lights. Things to use are in `podUse`, their places in `POD.spots`, and where you can stand is `POD.free`. If you move furniture, update both.
+- New games have the boat instead of a pod, so never look for a pod directly: `podB()` gives whichever home there is and `podWord()` its name (`survival.js`). `D.in` is true aboard as well, `D.boat` says it is the boat, `D.deck` that you are on the open deck.
 - If a desktop app wrapper sets `window.desktop` (`full()`, `quit()`), the menu shows Full screen and Save and quit.
 - Nobody has a graphics card when testing, so say so when speed or looks still need Tyler's eyes. Never run the game in the browser on Tyler's PC: it froze the Claude app.
 - Never commit test pictures: the Windows app downloaded ten of them on every update, and gave up. `.gitignore` now skips `*.png` outside `icon/`.

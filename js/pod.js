@@ -130,16 +130,17 @@ const LAMPS=[ // place, strength, colour
   [polar(0,2.2,2.9),.25,'#7feee0'],
   [polar(PI,2.3,4.2),.35,'#ffd9a0']
 ].map(([p,s,c])=>[V(...p),s,new T.Color(c)]);
-function lamplight(b,from,dx=0,dy=0,dz=0){
+// L and floor: another place's lamps and floor height, for the boat (js/boat.js)
+function lamplight(b,from,dx=0,dy=0,dz=0,L=LAMPS,floor=FLOOR){
   const p=V(),n=V(),l=V();
   for(let i=from;i<b.p.length;i+=3){
     if(b.m[i]>.35)continue; // already a light
     p.set(b.p[i]+dx,b.p[i+1]+dy,b.p[i+2]+dz);
     n.set(b.n[i],b.n[i+1],b.n[i+2]);
     // corners by the floor and under the ceiling are darker
-    const low=Math.min(1,(p.y-FLOOR)/.9),K=.32+.16*Math.max(0,low);
+    const low=Math.min(1,(p.y-floor)/.9),K=.32+.16*Math.max(0,low);
     let r=K*.97,g=K*.93,u=K*.93;
-    for(const[q,s,c]of LAMPS){
+    for(const[q,s,c]of L){
       l.copy(q).sub(p);
       const d=l.length(),f=s*Math.max(0,n.dot(l)/(d+.01)*.62+.38)/(.55+d*d*.32);
       r+=c.r*f*1.14;g+=c.g*f*1.06;u+=c.b*f*1.06
@@ -837,6 +838,8 @@ function free(x,z){
   return!BLOCKS.some(([m,w,d])=>Math.abs(x*C(m)-z*S(m))<w+BODY*.6&&x*S(m)+z*C(m)>d-BODY)
 }
 const spot=(m,x,y,z)=>[x*C(m)+z*S(m),y,-x*S(m)+z*C(m)];
+// shapes the boat borrows
+P.bits={rb,cap,tip,pot,greens,hollow,knob,maker,helmet,lamplight};
 Object.assign(P,{FLOOR,free,spots:{
   bed:spot(SA,0,2.25,1.9),
   sink:spot(-SA,.62,2.6,2.2),

@@ -231,18 +231,18 @@ function crate(){
   for(const k of RK)G.res[k]+=KIT[k];
   SOUND.store();
   got(RK.map(k=>`+${KIT[k]} ${k}`).join('  '));
-  say(coarse?'Enough to start a base. Swim out and tap Builder.':`Enough to start a base. Swim out and press ${builderKey()} for your builder.`);
+  say(coarse?'Enough to start a base. '+(SHIP.b?'Dive in':'Swim out')+' and tap Builder.':`Enough to start a base. ${SHIP.b?'Dive in':'Swim out'} and press ${builderKey()} for your builder.`);
   resHud();
   save()
 }
 
 /* ---- the first goals: a room, then power for it. Hunger and thirst come first ---- */
 function goal(w){
-  const low=NEEDS.TUNE.low,how=t=>`${D.in?'Swim out, ':''}${coarse?'tap Builder':'press '+builderKey()}${D.in||coarse?'':' for your builder'} and pick ${t}`,up=s=>s[0].toUpperCase()+s.slice(1);
+  const low=NEEDS.TUNE.low,how=t=>`${D.in?SHIP.b?'Dive in, ':'Swim out, ':''}${coarse?'tap Builder':'press '+builderKey()}${D.in||coarse?'':' for your builder'} and pick ${t}`,up=s=>s[0].toUpperCase()+s.slice(1);
   if(G.dev||Math.min(NEEDS.S.food,NEEDS.S.water)<low)return null;
   if(!base.m.length){
     if(!short('roomS'))return[up(how('a Small room')),100];
-    return G.kit?w('roomS'):['Open the supply crate in your pod, on the bench beside the hatch',0]
+    return G.kit?w('roomS'):[SHIP.b?'Open the supply crate, up on deck at the back':'Open the supply crate in your pod, on the bench beside the hatch',0]
   }
   if(FIX.sealed().length)return['Your room needs a door. '+FIX.HOWDOOR(),100];
   if(!base.m.some(m=>m.old)&&!city.b.some(b=>POWER.isGen(b.t)))return short('turbine')?w('turbine'):[up(how('Power, then the turbine')),100];
