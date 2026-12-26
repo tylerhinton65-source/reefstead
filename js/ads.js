@@ -130,7 +130,7 @@ const L=[
   text('FOR PEOPLE',352,172,30,'#0d3d66',290);
   text('SURROUNDED BY IT',352,208,30,'#0d3d66',290)
 }},
-{name:'Whale FM',paint(f){
+{name:'Radio Blubber',paint(f){
   sky('#5b2ea6','#25104f');
   for(let i=0;i<2;i++)line(`rgba(255,127,190,${(i+f)%2?.75:.3})`,7,()=>x.arc(196,132,56+i*24,-.6,.6));
   fill('#7fc4ff',()=>{x.moveTo(26,150);x.quadraticCurveTo(24,70,120,68);x.quadraticCurveTo(206,70,212,150);x.quadraticCurveTo(200,214,112,212);x.quadraticCurveTo(34,210,26,150)});
@@ -141,7 +141,7 @@ const L=[
   box('#ffd23f',88,112,34,54,14);
   box('#ffb01f',94,120,22,38,10);
   if(f)text('♪',238,70,44,'#ffd23f');else text('♫',250,54,44,'#ffd23f');
-  text('WHALE FM',384,82,56,'#fff',236,{line:'#e0348a',lw:12});
+  text('RADIO BLUBBER',384,82,56,'#fff',236,{line:'#e0348a',lw:12});
   text('ONE SONG.',384,146,34,'#ffd23f',220);
   text('SIX HOURS.',384,186,34,'#ffd23f',220);
   text('NOW ON HOUR '+(f?'FOUR':'THREE'),384,224,16,'#d8c4ff',210)
@@ -163,7 +163,7 @@ const L=[
   text('YOUR PEARLS.',374,160,30,'#fff',232);
   text('OUR LIPS ARE SEALED.',374,196,30,'#fff',232)
 }},
-{name:'Crab Cabs',paint(f){
+{name:'Sidle Taxis',paint(f){
   sky('#23262e','#0f1116');
   for(let i=0;i<17;i++){box((i+f)%2?'#ffc21f':'#0f1116',i*32,0,32,16);box((i+f)%2?'#0f1116':'#ffc21f',i*32,240,32,16)}
   const a=132+(f?8:-8);
@@ -175,7 +175,7 @@ const L=[
   line('#6b150a',5,()=>x.arc(a,166,20,.2,PI-.2));
   box('#ffc21f',a-34,52,68,26,6);
   text('TAXI',a,66,20,'#16191f',60);
-  text('CRAB CABS',382,86,54,'#ffc21f',236);
+  text('SIDLE TAXIS',382,86,54,'#ffc21f',236);
   text('WE ONLY GO',382,142,32,'#fff',230);
   text(f?'SIDEWAYS →':'← SIDEWAYS',382,182,32,'#ff8464',230)
 }}

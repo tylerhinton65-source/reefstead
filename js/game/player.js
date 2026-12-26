@@ -50,6 +50,7 @@ function solidMap(id){
 function solidAt(x,y,z){return solidIn(PLACES.sites,x,y,z)||solidIn(city.b,x,y,z)}
 function solidIn(L,x,y,z){
   for(const b of L){
+    if(b.m)continue; // a base piece: baseSolid knows it
     const dx=x-b.x,dz=z-b.z,R=TYPES[b.t].r+5;
     if(dx*dx+dz*dz>R*R)continue;
     const m=solidMap(b.t),c=Math.cos(b.r),s=Math.sin(b.r),X=Math.floor((dx*c-dz*s)/CS)+m.W/2,Z=Math.floor((dx*s+dz*c)/CS)+m.W/2,Y=Math.floor((y-b.y+2)/CS);
