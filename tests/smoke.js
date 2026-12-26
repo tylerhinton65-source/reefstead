@@ -259,6 +259,17 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     D.p.set(-24,y0+1.62,11);const a=put('kcount',b=>b.z<8.3&&Math.abs(b.x+25)<1),b=put('kstove',b=>Math.abs(Math.abs(b.x-a.x)-.75)<.01);want(Math.abs(a.z-b.z)<.01,'the counters do not line up: '+[a.x,a.z,a.r,b.x,b.z,b.r].map(n=>n.toFixed(3)));
     const s=JSON.stringify(F.dump().base.it);F.load(JSON.parse(JSON.stringify(F.dump())));want(JSON.stringify(F.dump().base.it)==s,'furniture changed when loading');
     return{pieces:B.it.length,fail:bad.join('; ')||0}`);
+  // things for the outside: on the sand and on a roof, a lamp's color, what a moved or removed room does with them, and saving
+  await run('outside',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,B=F.base,bad=[],want=(q,t)=>q||bad.push(t);
+    F.load({v:1,story:1,ox:1,kit:1,time:.02,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m:[['roomL',-6,2,0,y0,0,{'-6,2,3':'hatch'}]],f:[],it:[]},pw:{v:1}});F.setDev(false);F.podOut();D.dry=false;
+    const put=(t,x,y,z,p,out)=>{D.p.set(x,y,z);D.v.set(0,0,0);D.pit=p;F.beginPart(t);for(let a=0;a<6.3;a+=.13){D.yaw=a;D.p.set(x,y,z);D.v.set(0,0,0);go(.04);if(!F.bp.bad&&F.bp.top==out){F.placePart();cancel();go(.1);return B.it[B.it.length-1]}}want(0,'no place for '+t+' ('+F.bp.bad+')');cancel();return{g:{userData:{}}}};
+    const gx=-27.5,gz=30,gy=F.H(gx,gz)+4,L=TABS.out.slice(1).filter(t=>t!='radar'&&t!='lampp').map(t=>{const q=put(t,gx,gy,gz,-.5,1);if(q.t){base.it.splice(B.it.indexOf(q),1);scene.remove(q.g)}return q.t});
+    const r=put('radar',-27.5,y0+7,12.5,-1.1,2),l=put('lampp',-26,y0+6.5,11,-1.1,2),bb=put('bill',gx,gy,gz,-.5,1);want(Math.abs(r.y-y0-ROOF)<.01,'the dish is not on the roof');
+    go(1);want(r.pg&&r.pg==B.m[0].pg&&r.pg.on,'the dish has no power');want(bb.g.userData.ads&&bb.g.userData.ads.visible,'the billboard is dark');const a0=r.g.userData.an[0][0].rotation.y;go(.5);want(r.g.userData.an[0][0].rotation.y!=a0,'the dish does not turn');
+    want(lampR.intensity>.5,'the lamp gives no light');OUTSIDE.choices(l)[0][1]();want(l.age==1,'the light did not change color');closeCard();
+    LEVEL.apply([[LEVEL.of(B.m[0]),1]]);want(Math.abs(r.y-y0-ROOF-1)<.01&&Math.abs(l.y-y0-ROOF-1)<.01,'the roof went up without the dish');
+    const s=JSON.stringify(F.dump().base.it);F.load(JSON.parse(JSON.stringify(F.dump())));want(JSON.stringify(F.dump().base.it)==s,'they changed when loading');
+    const n=B.it.length;dropModule(B.m[0]);want(n==3&&B.it.length==1&&B.it[0].t=='bill','taking the room apart left things floating');F.G.mods=0;go(.3);return{made:L.length,fail:bad.join('; ')||0}`);
   // fill this room: every style in every size, nothing overlaps, what was there stays, and taking it back returns the price
   await run('fill room',`const h=(x,z)=>{let a=-99;for(let i=-8;i<9;i++)for(let j=-8;j<9;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,B=F.base,bad=[],want=(q,t)=>q||bad.push(t),n={};
     for(const size of['roomS','roomM','roomL']){const w={};for(const i of[-6,-5])for(const k of[2,3])for(let d=0;d<4;d++)w[i+','+k+','+d]=k==2&&d==2?'hatch':d==1?'win':'solid';
