@@ -72,6 +72,7 @@ Survival only. Wren, Juno and Otto swim down by day, 12 seconds after a base has
 - The bodies are made one step a frame before anyone shows (`FOLK.made`), the far version first. They add no lights, and only show within 75 m (45 on a phone). Saved as `co`.
 - Each body is one mesh with 19 joints inside (`BONES`), plus one mesh for the diving gear and the helmet glass: 1 draw call indoors, 3 in the water. Past 7.5 m (6 on a phone, 5 at low quality) a version with a quarter of the triangles takes over.
 - Everything flat on the suit and face is painted by the effect in `folk.js` (`PAINT`), worked out from the place on the body, so it stays sharp. Colours and builds are in `WHO`. If you change `LINE`, `EYE`, `SH` or `ARM` in `people.js` the paint follows by itself; other shapes (belt, knee pads, boots) have their heights written in both files.
+- `PEOPLE.MORE` holds nine more people for when others move in. Saves name people by their place in the list, so only add to its end. A hair style is a branch in `hairKit`, picked with `style`. The detailed version of a person is only made once you are close.
 - A new pose is one more branch in `FOLK.pose`: name the angles you want and the rest stay relaxed. They blink, look at you when you are near, and wave the first time in a while.
 ## Swimming and the hand scooter (`js/game/hands.js`)
 A new survival game starts with bare hands: one holds the multitool, the other swims, at 4, or 5 with Shift. Made, it is a tool in the quick slots: its key takes it out and puts it away (`scooterOut()`), saved as `o` in `inv`. The hand scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and goes 5, fast 6.5; every sub is quicker. `hasScooter()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves). The first tank holds 120 seconds (`AIR` in `survival.js`).
@@ -213,3 +214,11 @@ Escape, P or the pause button pauses. Losing the mouse (Escape or switching wind
 
 ## History
 Built December 24 2026 in several Claude chats, then combined here from game version 1798178959-4bd3 plus the bigger map, new sound and arms.
+
+## Leaks and bulkhead doors
+`js/game/leaks.js` (`LEAKS`), all numbers in `TUNE`. Danger hits the base, never the diver, and it is rare: from four pieces on, the first after 15 minutes of play, then every 25 to 45. Never in dev mode, and only while the player is near the base and not in a sub or the pod.
+- **Warning:** a seam in an outside wall of a room drips for 75 seconds, with the base voice, a message and a goal line that says which room and which way. E tightens it, and that is all.
+- **Leak:** water rises to .7 m at most. It evens out through open doorways and runs down stairs, ladders and sloping corridors, never up. No water is lost on the way, so a big base fills slowly. A room deeper than `wet` has no lights and its machines stop (`LEAKS.wet`, asked in `power.js` and `life.js`); wading is slower.
+- **Repair:** E, two seconds, free. Then every room dries by itself. After 45 seconds the nearest colonist comes if you are not there. Nobody is hurt and nothing is ever lost.
+- **Bulkhead door** (`ITEMS.bulkhead`, Rooms tab): place it by looking at a doorway from inside. It is an item in `base.it` with `gate:1`. It stands open, shuts by itself while there is a leak or water, slides open for people and always blocks water. If its doorway goes away, you get its price back.
+- Saved as `lk`, optional. For a test: `FATHOM.LEAKS.start()` for the warning, `start(true)` for the leak.

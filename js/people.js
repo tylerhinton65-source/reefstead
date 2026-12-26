@@ -10,9 +10,21 @@ const {Kit}=MODELS,small=matchMedia('(pointer:coarse)').matches,V=(x,y,z)=>new T
 const HIP=.93,ARM=.55,SH=[.172,.462,-.008],HEAD=[0,.765,-.01],EYE=[.0335,.7745,.0652,.0212],DARK='#26343a',PALE='#e9efe9';
 // size: how tall. hip, waist, chest, belly, limb: how broad each part is. bust, jaw: a little shape
 const WHO=[
-  {id:'wren',n:'Wren',suit:'#e2603a',trim:'#f2e9d8',skin:'#8a5638',hair:'#2a1d1a',iris:'#5a3418',lip:'#7d3a35',size:.975,hip:1.02,waist:.86,chest:.93,belly:0,limb:.94,bust:1,jaw:.93,smile:.9},
-  {id:'juno',n:'Juno',suit:'#2a8f96',trim:'#ffc65a',skin:'#efbf9d',hair:'#b5502a',iris:'#3f8a63',lip:'#c4605a',size:.95,hip:1,waist:.84,chest:.9,belly:0,limb:.9,bust:.85,jaw:.9,smile:1,freckles:1},
-  {id:'otto',n:'Otto',suit:'#d9a427',trim:'#2b4a58',skin:'#c48a62',hair:'#7f868a',iris:'#3f6f94',lip:'#a5604e',size:1.02,hip:1,waist:1.12,chest:1.07,belly:1,limb:1.08,bust:0,jaw:1.1,smile:.6,beard:1,lines:1}
+  {id:'wren',n:'Wren',style:'twists',suit:'#e2603a',trim:'#f2e9d8',skin:'#8a5638',hair:'#2a1d1a',iris:'#5a3418',lip:'#7d3a35',size:.975,hip:1.02,waist:.86,chest:.93,belly:0,limb:.94,bust:1,jaw:.93,smile:.9},
+  {id:'juno',n:'Juno',style:'tail',suit:'#2a8f96',trim:'#ffc65a',skin:'#efbf9d',hair:'#b5502a',iris:'#3f8a63',lip:'#c4605a',size:.95,hip:1,waist:.84,chest:.9,belly:0,limb:.9,bust:.85,jaw:.9,smile:1,freckles:1},
+  {id:'otto',n:'Otto',style:'swept',suit:'#d9a427',trim:'#2b4a58',skin:'#c48a62',hair:'#7f868a',iris:'#3f6f94',lip:'#a5604e',size:1.02,hip:1,waist:1.12,chest:1.07,belly:1,limb:1.08,bust:0,jaw:1.1,smile:.6,beard:1}
+];
+// people who can move in later. Saves name colonists by their place in the list, so only ever add to the end
+const MORE=[
+  {id:'mara',n:'Mara',style:'afro',suit:'#7d56b8',trim:'#f3cfa2',skin:'#5f3a28',hair:'#1a1311',iris:'#3a2214',lip:'#6b2f33',size:.99,hip:1.06,waist:.94,chest:.97,belly:0,limb:1,bust:1.05,jaw:.95,nose:1.12,smile:1},
+  {id:'theo',n:'Theo',style:'crop',suit:'#3f72bd',trim:'#f3f0e6',skin:'#e9b592',hair:'#c79a55',iris:'#4a7fa8',lip:'#b96a5e',size:1.03,hip:.96,waist:.96,chest:1.04,belly:0,limb:1.02,bust:0,jaw:1.06,smile:.8,beard:.4},
+  {id:'ines',n:'Ines',style:'bob',suit:'#c8435f',trim:'#ffe0b0',skin:'#c99570',hair:'#3a231a',iris:'#5d6b2c',lip:'#a8434a',size:.96,hip:1.04,waist:.88,chest:.93,belly:0,limb:.95,bust:.95,jaw:.94,smile:.9},
+  {id:'kofi',n:'Kofi',style:'crop',suit:'#3f9a5c',trim:'#f4e7c4',skin:'#4e3022',hair:'#14100f',iris:'#2e1b10',lip:'#5b3230',size:1.05,hip:.98,waist:1,chest:1.1,belly:0,limb:1.08,bust:0,jaw:1.08,nose:1.18,smile:1,beard:.7},
+  {id:'yuki',n:'Yuki',style:'bangs',suit:'#e6e0d2',trim:'#d9534a',skin:'#f0cba8',hair:'#1d1c24',iris:'#33221a',lip:'#c4666a',size:.93,hip:.95,waist:.84,chest:.88,belly:0,limb:.88,bust:.7,jaw:.88,nose:.92,smile:.8},
+  {id:'samir',n:'Samir',style:'curls',suit:'#31456e',trim:'#f0a63c',skin:'#a8714b',hair:'#241914',iris:'#4a2f1a',lip:'#8f4f45',size:1,hip:.98,waist:1.02,chest:1.02,belly:0,limb:1,bust:0,jaw:1.04,nose:1.1,smile:.9,beard:.7},
+  {id:'freya',n:'Freya',style:'bun',suit:'#8fae3f',trim:'#37474f',skin:'#f0c8ad',hair:'#b9b4aa',iris:'#5f8f9a',lip:'#b5645e',size:.97,hip:1.08,waist:1.02,chest:.98,belly:0,limb:1,bust:1,jaw:.98,smile:1},
+  {id:'amina',n:'Amina',style:'scarf',suit:'#1f7f78',trim:'#f2b8a0',skin:'#96603f',hair:'#1c1412',iris:'#432a18',lip:'#8a3f41',size:.95,hip:1.03,waist:.9,chest:.93,belly:0,limb:.94,bust:.9,jaw:.92,smile:1},
+  {id:'bo',n:'Bo',style:'bald',suit:'#c06c2e',trim:'#2d3a42',skin:'#dba57f',hair:'#8a4526',iris:'#6b8a4a',lip:'#a85f50',size:1.06,hip:1.06,waist:1.2,chest:1.15,belly:1,limb:1.16,bust:0,jaw:1.14,nose:1.15,smile:.9,beard:1}
 ];
 /* ---- joints: name, the one it hangs from, and where it is ---- */
 const sA=S(ARM),cA=C(ARM),out=(s,u)=>[s*(SH[0]+u*sA),SH[1]-u*cA,SH[2]];
@@ -80,7 +92,7 @@ function body(w,x,y,z){
   return d
 }
 function head(w,x,Y,z){
-  const e=Math.abs(x),y=Y-.76,j=w.jaw;
+  const e=Math.abs(x),y=Y-.76,j=w.jaw,o=w.nose||1;
   let d=egg(e,y,z,0,.034,-.02,.0815,.098,.1);
   d=smin(d,egg(e,y,z,0,-.03,.014,.064,.086,.071),.04);
   d=smin(d,cone(e,y,z,.05*j,-.045,-.012,.014,-.09,.05,.022,.0215),.035);
@@ -89,14 +101,16 @@ function head(w,x,Y,z){
   d=smin(d,cone(e,y,z,.012,.04,.077,.052,.036,.056,.0125,.01),.022);
   d=smax(d,-egg(e,y,z,EYE[0]+.001,EYE[1]-.76,.0905,.024,.0138,.0165),.013);                    // eye sockets
   d=smin(d,cone(e,y,z,0,.022,.076,0,-.02,.1,.0085,.0095),.014);
-  d=smin(d,egg(e,y,z,0,-.0235,.1015,.0122,.011,.0125),.008);
-  d=smin(d,egg(e,y,z,.0112,-.0255,.0925,.0078,.0078,.0098),.007);
+  d=smin(d,egg(e,y,z,0,-.0235,.1015,.0122*o,.011,.0125),.008);
+  d=smin(d,egg(e,y,z,.0112*o,-.0255,.0925,.0078*o,.0078,.0098),.007);
   d=smin(d,egg(e,y,z,0,-.053,.0735,.031,.02,.019),.02);
   d=smin(d,cone(e,y,z,.003,-.0492,.0925,.019,-.0505,.081,.0046,.0024),.005);
   d=smin(d,cone(e,y,z,0,-.0582,.091,.0145,-.0562,.082,.0056,.0032),.004);
-  let q=egg(e+.35*(z+.012),y,z,.0855,-.004,-.014,.0085,.031,.019);                               // ears
-  q=smax(q,-egg(e+.35*(z+.012),y,z,.0935,.0,-.011,.0075,.0195,.011),.005);
-  d=smin(d,q,.008);
+  if(w.style!='scarf'){
+    let q=egg(e+.35*(z+.012),y,z,.0855,-.004,-.014,.0085,.031,.019);                               // ears
+    q=smax(q,-egg(e+.35*(z+.012),y,z,.0935,.0,-.011,.0075,.0195,.011),.005);
+    d=smin(d,q,.008)
+  }
   return smin(d,cone(e,y,z,0,-.215,-.02,0,-.05,-.022,.0485*j,.0465*j),.026)
 }
 // a gloved hand, relaxed. u down the arm from the wrist, v away from the body, thumb towards +z
@@ -241,28 +255,73 @@ const rnd=(a,b=1)=>MODELS.hash(a*1.37+.31,b*2.11+.7);
 const over=(w,a,b,up,n=5)=>Array.from({length:n+1},(_,i)=>{const u=i/n;return onHead(w,a.clone().lerp(b,u).normalize(),typeof up=='function'?up(u):up)});
 function hairKit(k,w,far){
   const n=far?4:7,m=far?4:5,L=(p,W,h,sh,c)=>lock(k,p,W,h,c||HC,n,m,sh);
-  if(w.id=='wren'){ // rows of twists, all gathered in a bun
+  // a knot of hair at c, on the axis ax
+  const knot=(c,ax,q,sh)=>{
+    k.on('head');
+    k.sp(.036*q,c.x,c.y,c.z,'#ffffff',0,1,1,1,far?8:14);
+    k.A.m.forEach((v,i,a)=>{if(i%3==1&&i/3>=k.done)a[i]=42});
+    const X=V(1,0,0),Y=V(0,0,0).crossVectors(ax,X);
+    for(let i=0;i<(far?0:9);i++){
+      const p=[];
+      for(let j=0;j<=6;j++){const u=i/9*TAU+j*.36,r=(.012+.031*S(j/6*PI*.9+.25))*q;p.push(c.clone().addScaledVector(X,C(u)*r).addScaledVector(Y,S(u)*r).addScaledVector(ax,(-.03+.068*j/6)*q))}
+      L(p,.0125*q,.0085,sh,c)
+    }
+    k.on('head')
+  };
+  // one solid head of hair: f gives its surface, and it stops at the hairline
+  const mop=(f,st)=>{
+    const q=(x,y,z)=>{const X=x,Y=y-HC.y,Z=z-HC.z,l=Math.hypot(X,Y,Z)||1e-4,el=Math.asin(cl(Y/l,-1,1))*57.3,a=Math.abs(Math.atan2(X,Z))*57.3;return smax(f(x,y,z),(line(a)-el)*.0016*Math.min(1,l*12),.006)};
+    const g=carve(q,[-.17,.68,-.18],[.17,.97,.16],far?.018:st),P=g.attributes.position,n=P.count,U=new Float32Array(n*2);
+    for(let i=0;i<n;i++){U[i*2]=(P.getX(i)+P.getZ(i)*.7)*4;U[i*2+1]=.55+P.getY(i)*.2}
+    g.setAttribute('uv',new T.BufferAttribute(U,2));
+    const c0=k.A.c.length;
+    k.add(g,'#ffffff',0,null,42);
+    for(let i=c0;i<k.A.c.length;i+=3){k.A.c[i]=.5;k.A.c[i+1]=1;k.A.c[i+2]=.5}
+    k.on('head')
+  };
+  const curl=(x,y,z,f)=>S(x*f+S(y*f*.7)*.9)*S(y*f+S(z*f*.6))*S(z*f+S(x*f*.8)*.9);
+  if(w.style=='afro')return mop((x,y,z)=>egg(x,y,z,0,.816,-.026,.137,.128,.137)+(far?0:.0065*curl(x,y,z,125)),.0088),beard(k,w,far,L);
+  if(w.style=='curls')return mop((x,y,z)=>egg(x,y,z,0,.808,-.018,.1,.111,.117)+(far?0:.012*curl(x,y,z,78)),.0082),beard(k,w,far,L);
+  if(w.style=='crop')return mop((x,y,z)=>head(w,x,y,z)-.0065-.004*ss(.83,.88,y)+(far?0:.0016*curl(x,y,z,210)),.0085),beard(k,w,far,L);
+  if(w.style=='bald')return beard(k,w,far,L);
+  if(w.style=='scarf'){
+    const f=(x,y,z)=>{
+      let d=egg(x,y,z,0,.794,-.02,.1,.119,.119);
+      d=smin(d,cone(x,y,z,0,.68,-.012,0,.55,-.006,.076,.104),.05);
+      d+=.0028*S((y+Math.abs(x)*.5-z*.35)*105+S(x*22))*ss(.75,.66,y)+.0016*S((y-z*.5)*75+x*18)*ss(.72,.8,y);
+      return smax(smax(d,-egg(x,y,z,0,.755,.1,.066,.0845,.096),.01),.545-y,.006)
+    };
+    k.add(carve(f,[-.15,.52,-.17],[.15,.94,.17],far?.018:.0095),w.trim,0,null,17);
+    return k.on((x,y)=>{const n=ss(.555,.66,y);return[B.chest,1-n,B.head,n]})
+  }
+  if(w.style=='bob'||w.style=='bangs'){ // straight down from the parting to the jaw
+    const P=w.style=='bob'?22:0,lo=w.style=='bob'?.655:.678;
+    for(const[N,W,t]of far?[[22,.024,0]]:[[46,.0125,0],[36,.0135,1]])for(let i=0;i<N;i++){
+      const f=(w.style=='bob'?58:52)+(i+t*.5)/(N-1)*(360-2*(w.style=='bob'?58:52)),F=f>180?f-360:f,s=dir(F>0?P+20:P-20,F>150||F<-150?74:80),e=onHead(w,dir(F*1.0,10),.012+t*.004),y=lo+.012*rnd(i,t)+t*.03;
+      const p=[0,.3,.6,.85].map(u=>onHead(w,s.clone().lerp(dir(F,14),u).normalize(),.006+t*.003+.008*S(u*PI*.6)));
+      p.push(e,V(e.x*1.07,(e.y+y)/2,(e.z-HC.z)*1.05+HC.z),V(e.x*.97,y,(e.z-HC.z)*.95+HC.z));
+      L(p,W,.0065,u=>Math.pow(S(PI*(.2+.7*u)),.45),V(0,.72,HC.z))
+    }
+    const N=far?8:18;
+    for(let i=0;i<N;i++){
+      const q=i/(N-1)*2-1,f=w.style=='bangs'?q*56:mix(P,q>0?72:-68,Math.abs(q)),l=w.style=='bangs'?25-4*rnd(i,1)-Math.abs(q)*9:mix(40,8,Math.abs(q));
+      L(over(w,dir(w.style=='bangs'?q*30:P+q*8,72),dir(f,l),u=>.011+.009*S(u*PI)-.003*u),far?.022:.0125,.0065,u=>Math.pow(S(PI*(.22+.68*u)),.45))
+    }
+    return k.on('head')
+  }
+  if(w.style=='twists'){ // rows of twists, all gathered in a bun
     const g=dir(180,52),N=far?17:27,rope=u=>(.75+.25*Math.abs(S(u*PI*9)))*mix(1,.8,u);
     for(let i=0;i<N;i++){
       const f=-176+352*i/(N-1);
       L(over(w,dir(f,line(f)+1),g,u=>.004+.005*S(u*PI)),far?.015:.0112,.0085,far?null:rope)
     }
-    k.on('head');
     const c=onHead(w,g,.03);
-    k.sp(.036,c.x,c.y,c.z,'#ffffff',0,1,1,1,far?8:14);
-    k.A.m.forEach((v,i,a)=>{if(i%3==1&&i/3>=k.done)a[i]=42});
-    const ax=g.clone(),X=V(1,0,0),Y=V(0,0,0).crossVectors(ax,X);
-    for(let i=0;i<(far?0:9);i++){
-      const p=[];
-      for(let j=0;j<=6;j++){const q=i/9*TAU+j*.36,r=.012+.031*S(j/6*PI*.9+.25);p.push(c.clone().addScaledVector(X,C(q)*r).addScaledVector(Y,S(q)*r).addScaledVector(ax,-.03+.068*j/6))}
-      L(p,.0125,.0085,rope,c)
-    }
-    k.on('head');
+    knot(c,g,1,rope);
     k.to(.03,.008,...c.clone().addScaledVector(g,-.03).toArray(),w.suit,0,-38*PI/180-.05,0,TAU,far?10:22);
     return k.on('head')
   }
-  if(w.id=='juno'){ // swept back from a side parting into a ponytail
-    const g=dir(180,22);
+  if(w.style=='tail'||w.style=='bun'){ // swept back from a side parting into a ponytail
+    const g=dir(180,w.style=='bun'?40:22);
     // three layers, all running back to the band: from the hairline, from higher up, and over the crown
     for(const[h,N,W,F]of far?[[0,16,.025,150],[24,9,.028,130]]:[[0,34,.0145,158],[13,28,.0155,150],[28,19,.017,150]])for(let i=0;i<N;i++){
       const f=-F+2*F*(i+.3*rnd(i,h))/(N-1),l=Math.min(80,line(f)-1+h),a=dir(f,l),mid=dir(f*1.12,Math.max(l+22-Math.abs(f)*.15,18));
@@ -272,6 +331,7 @@ function hairKit(k,w,far){
     // the fringe
     for(const[f0,f1,l1,W]of[[25,-10,38,.013],[25,-23,34,.014],[24,-35,28,.014],[23,-46,20,.013],[21,-56,11,.011],[29,42,27,.013],[31,53,15,.012],[33,63,5,.01]])
       L(over(w,dir(f0,58),dir(f1,l1),u=>.012+.011*S(u*PI)-.004*u),W,.007,u=>(1-u*u*.8)*ss(-.1,.25,u));
+    if(w.style=='bun'){knot(onHead(w,g,.026),g,1.08);return k.on('head')}
     k.on('head');
     const c=onHead(w,g,.006);
     for(let i=0;i<(far?5:14);i++){
@@ -289,11 +349,16 @@ function hairKit(k,w,far){
     const p=[0,.17,.34,.5,.66,.83,1].map(u=>onHead(w,a.clone().multiplyScalar((1-u)*(1-u)).addScaledVector(m,2*u*(1-u)).addScaledVector(b,u*u).normalize(),.002+l0*.0025+(.0105+.004*rnd(i,l0+4))*S(PI*Math.min(1,.16+u*.8))*(1-Math.abs(q)*.45)));
     L(p,W,.0075,u=>Math.pow(S(PI*(.14+.78*u)),.55))
   }
+  return beard(k,w,far,L)
+}
+function beard(k,w,far,L){
+  if(!(w.beard>.5))return k.on('head');
+  const long=w.beard==1?1:.42;
   const rowsB=far?[[-30,9,1]]:[[-9,19,.85],[-17,21,1],[-26,21,1.1],[-34,19,1.2],[-43,15,1.25]];
   rowsB.forEach(([l0,c,s],r)=>{for(let i=0;i<c;i++){
     const f=mix(-74,74,(i+.5*(r%2))/(c-.5)),A=Math.abs(f),l=l0-(1-A/74)*(r?10:30)-(r==4?4:0);
     if(!r&&A<30)continue;
-    const p=onHead(w,dir(f,l),.0005),o=dir(f,-22),q=(.034+.012*rnd(i,r))*s*(1.25-A/110);
+    const p=onHead(w,dir(f,l),.0005),o=dir(f,-22),q=(.034+.012*rnd(i,r))*s*(1.25-A/110)*(long<1?Math.max(long,.016/(.04*s)):1);
     L([p,p.clone().addScaledVector(o,.0085).add(V(0,-q*.45,0)),p.clone().addScaledVector(o,.007).add(V(-p.x*.14,-q,0))],far?.02:.0098-.002*rnd(i,r+5),.0068,u=>Math.pow(S(PI*(.26+.68*u)),.6))
   }});
   for(const s of[-1,1])for(let i=0;i<(far?1:3);i++){ // moustache
@@ -308,7 +373,7 @@ function faceKit(k,w,far){
   k.on((x,y)=>{const n=ss(.56,.64,y);return[B.chest,1-n,B.head,n]});
   for(const s of[-1,1]){
     k.add(new T.SphereGeometry(EYE[3],far?8:18,far?6:12).rotateX(PI/2),'#ffffff',0,k.m(s*EYE[0],EYE[1],EYE[2]),43);
-    const o=w.beard?.0062:.0042,p=[[.0135,.7985],[.027,.8035],[.041,.8025],[.054,.794]].map(([x,y])=>{let z=.13;for(let i=0;i<9;i++)z-=head(w,x,y,z);return V(s*x,y,z+.0012)});
+    const o=w.bust?.0042:.0062,p=[[.0135,.7985],[.027,.8035],[.041,.8025],[.054,.794]].map(([x,y])=>{let z=.13;for(let i=0;i<9;i++)z-=head(w,x,y,z);return V(s*x,y,z+.0012)});
     lock(k,p,o,.0034,HC,far?3:9,far?4:6,u=>Math.pow(S(PI*(.17+.8*u)),.55)*(1.1-.35*u))
   }
   return k.on('head')
@@ -452,5 +517,5 @@ function finish(w,far){
 }
 // where the joints are, from the hips
 const AT={shoulder:SH,elbow:-.26,hip:[.088,-.04,0],knee:-.42,ankle:-.42};
-return{WHO,HIP,AT,ARM,SH,HEAD,EYE,LINE,BONES,parts,finish}
+return{WHO,MORE,HIP,AT,ARM,SH,HEAD,EYE,LINE,BONES,parts,finish}
 })();
