@@ -452,28 +452,7 @@ function step(dt){
     cut:beam.m.visible,
     whaleNear:WHALE.near
   });
-  sparks(t);
-  if(D.on&&!ride){
-    const a=specks.geometry.attributes.position,b=specks.userData.b||(specks.userData.b=a.array.slice()),B=44;
-    specks.position.copy(cam.position);
-    const c=[cam.position.x-t*.35,cam.position.y,cam.position.z-t*.12];
-    for(let i=0;i<a.array.length;i++)a.array[i]=(((b[i]-c[i%3]+B/2)%B)+B)%B-B/2;
-    a.needsUpdate=true;
-    specks.material.size=mix(.17,.11,day);
-    specks.visible=!D.dry&&!SURFACE.air;
-    if(dryS()||D.sub&&D.sub.i==2){
-      const B2=D.sub.d.cut;
-      for(let i=0;i<a.array.length;i+=3){
-        q1.set(a.array[i]+cam.position.x,a.array[i+1]+cam.position.y,a.array[i+2]+cam.position.z).applyMatrix4(U.uSubM.value);
-        if(Math.hypot(q1.x/B2[0],q1.y/B2[1])<1.08&&Math.abs(q1.z)<B2[2]*1.12)a.array[i+1]=-900
-      }
-    }
-  }else{
-    if(specks.userData.b){specks.geometry.attributes.position.array.set(specks.userData.b);specks.geometry.attributes.position.needsUpdate=true;specks.userData.b=null}
-    specks.visible=true;
-    specks.material.size=.34;
-    specks.position.set(Math.round(cam.position.x/45)*0+cam.position.x-((cam.position.x*.6+t*.5)%30),cam.position.y+Math.sin(t*.1)*3,cam.position.z-((cam.position.z*.6)%30))
-  }
+  specks.userData.step(t,dt);
   dome.position.copy(cam.position);
   const fx=ride?cam.position.x:V.x,fz=ride?cam.position.z:V.z;
   if(Math.hypot(fx-sx,fz-sz)>(D.on?5:9)||shR!=(D.on?38:75)){

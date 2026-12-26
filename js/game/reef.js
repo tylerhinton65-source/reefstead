@@ -195,7 +195,7 @@ void main(){
     float up=smoothstep(.1,.6,n.y),w=ca(q*4.,uT*.9)*(.35+2.2*beam(vec3(q.x*62.,62.,q.y*62.)+vec3(cameraPosition.x,0.,cameraPosition.z),uT));
     float s=max(0.,dot(n,${SUND}));
     c+=uTop*w*.55*up;
-    c+=(vec3(1.,.97,.85)*pow(s,300.)*5.+vec3(.55,.95,.9)*pow(s,18.)*.5)*(.5+w*1.2)*uSun*(uRoom>0.?1.1:3.);
+    c+=(vec3(1.,.97,.85)*pow(s,300.)*5.+vec3(.55,.95,.9)*pow(s,18.)*.3)*(.5+w*1.2)*uSun*(uRoom>0.?1.1:3.);
   }
   gl_FragColor=vec4(c,1.);
 }`}));
@@ -203,29 +203,15 @@ dome.renderOrder=-1;scene.add(dome);
 // the color and strength of the beams: the region's own by day, gold at dusk, thin moonlight at night
 const duskC=col('#ffb070'),moonC=col('#5f8fe0');
 const sunbeams=c=>{
-  const d=day*(D.dry?.5:1);
-  c.copy(WILDS.ray).lerp(duskC,Math.min(1,SURFACE.uni.uDusk.value)*.6).multiplyScalar(d);
+  const dusk=Math.min(1,SURFACE.uni.uDusk.value),d=day*(D.dry?.5:1)*mix(.6,1,dusk); // full daylight is held back, sunrise is not
+  c.copy(WILDS.ray).lerp(duskC,dusk*.6).multiplyScalar(d);
   const m=(1-day)*.2;
   c.r+=moonC.r*m;
   c.g+=moonC.g*m;
   c.b+=moonC.b*m;
   return c
 };
-const specks=(()=>{const n=500,p=new Float32Array(n*3);for(let i=0;i<n*3;i++)p[i]=(rnd()-.5)*90;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('color',new T.BufferAttribute(new Float32Array(n*3).fill(1),3));const m=new T.Points(g,new T.PointsMaterial({map:dot,vertexColors:true,size:.34,transparent:true,opacity:.5,depthWrite:false,color:0xd8fbff}));m.frustumCulled=false;scene.add(m);return m})();
-// At night every other speck is a tiny living spark. They pulse slowly, and swimming through them stirs them brighter
-function sparks(t){
-  const C=specks.geometry.attributes.color,a=C.array,night=D.on?1-day:0;
-  if(!night&&!specks.userData.lit)return;
-  specks.userData.lit=night;
-  const stir=specks.userData.stir=mix(specks.userData.stir||0,clamp(D.v.length()/6,0,1),.04);
-  for(let i=0;i<a.length;i+=3){
-    const j=i/3,on=j%2?0:Math.pow(.5+.5*Math.sin(t*(.5+hash(j,1)*.9)+j),5)*(1.1+stir*2.6)+.12;
-    a[i]=mix(1,j%2?.45:.8*on,night);
-    a[i+1]=mix(1,j%2?.6:4.5*on,night);
-    a[i+2]=mix(1,j%2?.8:5*on,night)
-  }
-  C.needsUpdate=true
-}
+// Dust, flakes and bubbles in the water are in drift.js
 // a bubble: a clear middle, a bright rim, and the sky caught in its upper left
 const round=(()=>{
   const c=document.createElement('canvas'),x=c.getContext('2d'),ring=(X,Y,r,L)=>{
