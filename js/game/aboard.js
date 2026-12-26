@@ -1,14 +1,14 @@
 /* ---------- Life aboard: what your subs carry, and how they hold up ----------
    Survival only; the sandbox and dev mode keep every sub full and fresh.
    Nothing here can strand you. An empty battery means slow, a battered hull means no fast speed, and both
-   mend by themselves. Near the pod, a base or a building everything refills and the hold unloads itself.
-   Each sub keeps its own numbers in e.kit: {batt 0..1, hull 0..1, spare seconds of air, hold:{iron,sand,copper}}. */
+   mend by themselves. Near the pod, a base or a building everything refills. Ore goes straight to your stores, so nothing is carried.
+   Each sub keeps its own numbers in e.kit: {batt 0..1, hull 0..1, spare seconds of air}. */
 const ABOARD=(()=>{
-// run: seconds of normal driving on a full battery (0: pedals, never runs out). spare: seconds of air carried. hold: how much ore fits.
+// run: seconds of normal driving on a full battery (0: pedals, never runs out). spare: seconds of air carried.
 const FIT={
-  tadpole:{run:0,spare:150,hold:12},
-  minnow:{run:900,spare:0,hold:36},
-  manatee:{run:2400,spare:0,hold:120}
+  tadpole:{run:0,spare:150},
+  minnow:{run:900,spare:0},
+  manatee:{run:2400,spare:0}
 };
 const HOME=45;                                   // how close to home counts as home
 const FAST=1.7;                                  // fast driving uses this much more power
@@ -17,22 +17,20 @@ const MEND=25,HEAL=240;                          // the same for the hull
 const WEAR=.1;                                   // the hull never gets worse than this
 const real=()=>G.story&&!G.dev;
 const fit=e=>FIT[e.k];
-const fresh=e=>({batt:1,hull:1,spare:fit(e).spare,hold:{iron:0,sand:0,copper:0}});
-const held=e=>RK.reduce((a,k)=>a+e.kit.hold[k],0);
+const fresh=e=>({batt:1,hull:1,spare:fit(e).spare});
 let calm=0,told={},shown='';
 
-/* ---- saving: seven more numbers after each sub's place. Older saves have none and start full ---- */
-const dump=e=>[e.kit.batt,e.kit.hull,e.kit.spare,...RK.map(k=>e.kit.hold[k])];
+/* ---- saving: three more numbers after each sub's place. Older saves have none and start full ---- */
+const dump=e=>[e.kit.batt,e.kit.hull,e.kit.spare];
 function load(e,a=[]){
   const q=e.kit=fresh(e),n=(v,d,m)=>Number.isFinite(v)?clamp(v,0,m):d;
   q.batt=n(a[0],1,1);
   q.hull=n(a[1],1,1);
-  q.spare=n(a[2],q.spare,q.spare);
-  RK.forEach((k,i)=>q.hold[k]=n(a[3+i],0,999))
+  q.spare=n(a[2],q.spare,q.spare)
 }
 
 /* ---- near home ---- */
-// 0: out at sea, 1: close enough to unload, 2: there is power to charge from as well
+// 0: out at sea, 1: close enough to mend faster, 2: there is power to charge from as well
 function home(e){
   const p=e.s.p,r=HOME+e.d.body.l;
   let h=0;
@@ -48,37 +46,6 @@ function home(e){
     }
   return h
 }
-const list=o=>RK.filter(k=>o[k]).map(k=>`${o[k]} ${k}`).join(', ');
-function stow(e){
-  let room=fit(e).hold-held(e);
-  const put={};
-  for(const k of RK){
-    const n=Math.min(room,G.bag[k]);
-    if(!n)continue;
-    put[k]=n;
-    room-=n;
-    G.bag[k]-=n;
-    e.kit.hold[k]+=n
-  }
-  if(!list(put)){
-    if(!told.full){told.full=1;say('The hold is full. Take it home to unload.')}
-    return
-  }
-  got('In the hold: '+list(put));
-  SOUND.store();
-  resHud();
-  save()
-}
-function unload(e){
-  const t=list(e.kit.hold);
-  if(!t)return;
-  for(const k of RK){G.res[k]+=e.kit.hold[k];e.kit.hold[k]=0}
-  told.full=0;
-  got(`${e.d.name} unloaded ${t}`);
-  SOUND.store();
-  resHud();
-  save()
-}
 
 /* ---- every frame ---- */
 function step(dt){
@@ -86,7 +53,7 @@ function step(dt){
   if(G.story)for(const e of fleet){
     const q=e.kit,f=fit(e),me=D.sub==e,go=me?Math.abs(e.s.thr):0;
     // looking for home twice a second is plenty
-    if((e.look=(e.look??0)-dt)<0){e.look=.5;e.home=home(e);if(e.home)unload(e)}
+    if((e.look=(e.look??0)-dt)<0){e.look=.5;e.home=home(e)}
     if(f.run&&go>.08)q.batt-=dt*go*(e.quick?FAST:1)/f.run;
     if(e.home==2)q.batt+=dt/CHARGE;else if(go<=.08)q.batt+=dt/DRIFT;
     q.batt=f.run?clamp(q.batt,0,1):1;
@@ -95,7 +62,6 @@ function step(dt){
     if(f.spare&&(e.home||me&&SURFACE.air||e.s.p.y>62-e.d.body.h*1.5))q.spare=Math.min(f.spare,q.spare+dt*15);
     if(G.dev)Object.assign(q,{batt:1,hull:1,spare:f.spare});
     if(me){
-      if(bagN())stow(e);
       if(f.run)warn('batt',q.batt,.2,`${e.d.name}: power is low. Park near the pod or a powered base to charge.`);
       warn('hull',q.hull,.3,'The hull took a beating, so no fast speed for a bit. It mends by itself, quicker at home.');
       if(q.batt<=0&&!told.flat){told.flat=1;say('Out of power, so it runs slowly. Let it drift and the battery fills again.')}
@@ -140,7 +106,7 @@ function state(e){
     hull:r?q.hull:1,
     air:r?clamp(G.air/airMax(),0,1):1,
     top:e.d.handling.fast,
-    hold:G.story?[held(e),fit(e).hold]:null
+    hold:null
   }
 }
 
@@ -179,7 +145,7 @@ function panel(){
   const s=state(e),f=fit(e),pc=v=>Math.round(v*100)+'%',L=[];
   if(f.spare)L.push(['Spare air',G.dev?'full':Math.ceil(e.kit.spare)+' s',G.dev?1:e.kit.spare/f.spare,.25]);
   if(f.run)L.push([e.home==2&&s.batt<.995?'Charging':'Power',pc(s.batt),s.batt,.2]);
-  L.push(['Hull',pc(s.hull),s.hull,.3],['Hold',`${s.hold[0]} of ${s.hold[1]}`,s.hold[0]/s.hold[1],-1]);
+  L.push(['Hull',pc(s.hull),s.hull,.3]);
   const sig=e.k+L.map(a=>a[0]+a[1]).join();
   if(sig==shown)return;
   shown=sig;
@@ -191,9 +157,7 @@ function panel(){
     return[mk('p','',mk('span',n),mk('span',v)),i]
   }))
 }
-// ore riding in the holds, so goals can count it
-const cargo=k=>fleet.reduce((a,e)=>a+e.kit.hold[k],0);
 return{
-  FIT,load,dump,step,drive,bump,breathe,airing,state,sleep,cargo,held
+  FIT,load,dump,step,drive,bump,breathe,airing,state,sleep
 }
 })();

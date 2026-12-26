@@ -1,5 +1,5 @@
 /* ---------- The toolbar: what is in your hand, and the builder that makes your base ----------
-   Survival only. 1 is the multitool, 2 is the builder (B works too). Taking the builder out opens the build list;
+   1 is the multitool, 2 is the builder (B works too). Taking the builder out opens the build list;
    pick a piece, aim, click to place. The builder stays out until you go back to the multitool, and cutting ore does that by itself.
    New tools go in SLOTS. TOOLBAR.held says what is out: 'multi' or 'build'.
    A crate in the pod (KIT) holds enough for a first room, the turbine that powers it and an oxygen generator. It opens once, saved as `kit`. */
@@ -7,9 +7,9 @@ const KIT={iron:14,sand:5,copper:8};
 const TOOLBAR=(()=>{
 const SLOTS=[
   {id:'multi',n:'Multitool',pic:'multi'},
-  {id:'build',n:'Builder',pic:'builder'}
+  {id:'build',n:'Builder',sub:'Build menu',pic:'builder'}
 ];
-let held='multi',zap=0;
+let held='multi',zap=0,used=false; // used: the player has found the builder
 
 /* ---- the builder itself: same size and grip as the multitool, pointing along +z ---- */
 function mk(k){
@@ -58,16 +58,18 @@ ray3.frustumCulled=false;
 scene.add(ray3);
 const spot=new T.Vector3;
 
-const on=()=>G.story&&D.on&&!ride&&!D.sub;
+const on=()=>D.on&&!ride&&!D.sub;
+// survival also shows it in the view from above, where a press dives back in
+const seen=()=>!menuUp&&!ride&&!D.sub&&(D.on||G.story);
 // a piece being placed is always held by the builder, however it was picked
-const out=()=>G.story&&(held=='build'||!!bp||!!hold);
+const out=()=>D.on&&(held=='build'||!!bp||!!hold);
 
 /* ---- the build list ---- */
 function list(v=!D.menu){
   if(v){
     if(D.card)closeCard();
     if(bp||hold)cancel();
-    if(!base.m.length)tab='rooms';
+    if(G.story&&!base.m.length)tab='rooms';
     unlock()
   }
   D.menu=v;
@@ -81,16 +83,18 @@ function use(id){
   draw()
 }
 function pick(id){
-  if(!on())return;
+  if(!seen())return;
+  if(!D.on)diveIn();
+  used=true;
   if(id!='build')return use(id);
   const was=held=='build';
   use(id);
   list(!was||!!(bp||hold)||!D.menu)
 }
 function key(c){
-  if(!on())return false;
+  if(!seen()||!D.on&&!G.story)return false;
   const i=SLOTS.findIndex((s,i)=>c=='Digit'+(i+1));
-  if(i<0&&c!='KeyB')return false;
+  if(i<0&&c!='KeyB'||SLOTS[i]&&!G.story&&SLOTS[i].id!='build')return false;
   pick(i<0?'build':SLOTS[i].id);
   return true
 }
@@ -110,12 +114,15 @@ function made(x,y,z){
 /* ---- the bar on the screen ---- */
 const css=document.createElement('style');
 css.textContent=`#tools{display:flex;gap:6px;background:linear-gradient(160deg,#0a3a49e0,#06212ce0);border-radius:14px;padding:5px}#tools[hidden]{display:none}
-#tools button{position:relative;width:86px;border-radius:10px;padding:2px 4px 5px;color:#d5efec;font-size:13px;line-height:1.15;font-weight:600;display:flex;flex-direction:column;align-items:center;border:2px solid transparent}
+#tools button[hidden]{display:none}#tools small{display:block;font-size:12px;font-weight:500;color:#a9d3d2}
+#tools .new{border-color:#ffb14d;animation:toolnew 1.4s ease-in-out infinite}@keyframes toolnew{50%{background:#ffb14d55;box-shadow:0 0 18px #ffb14dcc}}
+@media(prefers-reduced-motion:reduce){#tools .new{animation:none;background:#ffb14d44}}
+#tools button{position:relative;width:104px;border-radius:10px;padding:2px 4px 5px;color:#d5efec;font-size:13px;line-height:1.15;font-weight:600;display:flex;flex-direction:column;align-items:center;border:2px solid transparent}
 #tools button:hover{background:#ffffff14}#tools button.on{background:#1d6a78;border-color:#5ff0dc;color:#fff}
-#tools button{overflow:hidden}#tools img{width:60px;height:44px;object-fit:contain;display:block;transform:scale(1.7)}#tools span,#tools kbd{z-index:1}#tools kbd{position:absolute;left:6px;top:4px;font:700 13px/1 Saira,sans-serif;color:#fff}
-body.story #pick{display:none}
+#tools button{overflow:hidden}#tools img{width:60px;height:44px;object-fit:contain;display:block;transform:scale(1.7)}#tools span,#tools kbd{z-index:1}#tools kbd{position:absolute;left:5px;top:5px;min-width:22px;padding:4px 0;text-align:center;font:700 15px/1 Saira,sans-serif;color:#0b2f3a;background:#f3faf8;border-radius:5px}
+#pick{display:none}
 @media(pointer:coarse){#tools kbd{display:none}}
-@media(max-width:760px){#tools button{width:78px;font-size:12px}#tools img{height:36px}}
+@media(max-width:760px){#tools button{width:92px}#tools img{height:36px}}
 @media(max-height:480px){#tools button{padding:2px 4px}#tools img{height:28px}#tools span{display:none}}`;
 document.head.append(css);
 const bar=document.createElement('div'),B={};
@@ -128,6 +135,7 @@ SLOTS.forEach((s,i)=>{
   k.textContent=i+1;
   p.alt='';
   t.textContent=s.n;
+  if(s.sub){const e=document.createElement('small');e.textContent=s.sub;t.append(e)}
   b.append(k,p,t);
   b.onclick=()=>{b.blur();pick(s.id)};
   bar.append(b)
@@ -135,14 +143,15 @@ SLOTS.forEach((s,i)=>{
 $('dock').append(bar);
 let shown='';
 function draw(){
-  const v=on()&&!menuUp,j=v+'|'+out();
+  const v=seen(),j=[v,out(),D.on,G.story,used||base.m.length>0].join();
   if(j==shown)return;
   shown=j;
   bar.hidden=!v;
   if(!v)return;
   for(const s of SLOTS){
-    const b=B[s.id],a=(s.id=='build')==out(),p=b.querySelector('img');
-    b.className=a?'on':'';
+    const b=B[s.id],a=D.on&&(s.id=='build')==out(),p=b.querySelector('img');
+    b.hidden=s.id!='build'&&!G.story;
+    b.className=a?'on':s.id=='build'&&!used&&!base.m.length?'new':'';
     b.setAttribute('aria-pressed',a);
     if(!p.src)p.src=thumb[s.pic]||(thumb[s.pic]=partThumb(s.pic))
   }
@@ -184,5 +193,5 @@ function goal(w){
   if(!base.m.some(m=>m.old)&&!city.b.some(b=>POWER.isGen(b.t)))return short('turbine')?w('turbine'):[up(how('Power, then the turbine')),100];
   return null
 }
-return{key,click,use,list,made,step,goal,crate,out,pick,get held(){return held},reset(){held='multi'}}
+return{key,click,use,list,made,step,goal,crate,out,pick,get held(){return held},reset(){held='multi';used=false}}
 })();
