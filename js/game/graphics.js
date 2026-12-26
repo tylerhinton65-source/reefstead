@@ -54,7 +54,7 @@ float relief(vec3 w,vec3 o){
   if(kd(8.)){return .3*v3(o*1.4)+.12*v3(o*4.)+.035*v3(o*13.)-.05*smoothstep(.55,.62,v3(o*2.6+9.));}
   if(kd(9.))return .045*maze(o);if(kd(10.))return .017*polyp(o)+.03*v3(o*4.);if(kd(13.))return .05*v3(o*9.)+.03*v3(o*23.);if(kd(14.))return .012*v3(o*22.);
   if(kd(16.)){vec3 p=o*vec3(1.);float g=abs(vNo.y)>.6?v3(vec3(o.x*34.,o.y,o.z*1.8)):v3(vec3((o.x+o.z)*2.,o.y*30.,o.z*2.));float e=abs(vNo.y)>.6?smoothstep(.47,.5,abs(fract(o.x*2.6)-.5)):0.;return .0016*g-.004*e;}
-  if(kd(17.)){vec2 q=abs(vNo.y)>.6?o.xz:abs(vNo.x)>.6?o.zy:o.xy;return .0022*sin(q.x*190.)*sin(q.y*190.)+.004*v3(o*14.);}
+  if(kd(17.)){vec2 q=abs(vNo.y)>.6?o.xz:abs(vNo.x)>.6?o.zy:o.xy;return .0004*sin(q.x*560.)*sin(q.y*560.)+.005*v3(o*9.);}
   if(kd(18.)){vec2 q=fract(o.xz*7.)-.5;return .006*(1.-smoothstep(.2,.3,length(q)));}
   if(kd(22.))return .006*v3(o*vec3(26.,8.,26.))+.004*v3(o*60.);
   if(kd(24.))return .0035*v3(o*18.);
@@ -114,7 +114,8 @@ void surf(inout vec3 c){
   if(kd(15.)){vec2 p=flat2();float gr=vn(p*1.6+vMk.z);c*=.95+.08*gr;vec2 e=abs(fract(p*vec2(.8,1.))-.5),w=fwidth(p)+1e-4;c*=1.-.12*max(smoothstep(.492-w.x,.498,e.x),smoothstep(.49-w.y,.497,e.y))*(1.-smoothstep(.02,.12,max(w.x,w.y)));}
   if(kd(16.)){bool fl=abs(vNo.y)>.6;vec3 q=fl?vec3(vO.x*30.,vO.y*3.,vO.z*1.5):abs(vNo.x)>.6?vec3(vO.z*1.8,vO.y*24.,vO.x):vec3(vO.x*1.8,vO.y*24.,vO.z);float id=fl?floor(vO.x*2.6):0.,bd=fl?floor(vO.z*.42+h1(vec2(id,3.))*3.):0.;q.z+=id*7.3+bd*3.1;float g=v3(q),k=v3(q*vec3(.25,.25,1.)+11.);c*=.72+.34*g+.22*k;c*=.86+.26*h1(vec2(id+vMk.z,bd));
     if(fl){vec2 e=vec2(abs(fract(vO.x*2.6)-.5),abs(fract(vO.z*.42+h1(vec2(id,3.))*3.)-.5)),w=fwidth(vO.xz)*vec2(2.6,.42)+1e-4;c*=1.-.6*max(smoothstep(.485-w.x,.497,e.x),smoothstep(.496-w.y,.4995,e.y))*(1.-smoothstep(.05,.3,w.x));}}
-  if(kd(17.)){vec2 q=abs(vNo.y)>.6?vO.xz:abs(vNo.x)>.6?vO.zy:vO.xy;float fd=1.-smoothstep(.002,.012,max(fwidth(q.x),fwidth(q.y)));c*=.94+.1*vn(q*9.)+.1*sin(q.x*190.)*sin(q.y*190.)*fd;}
+  if(kd(17.)){vec2 q=abs(vNo.y)>.6?vO.xz:abs(vNo.x)>.6?vO.zy:vO.xy;float fw=max(fwidth(q.x),fwidth(q.y)),fd=1.-smoothstep(.0012,.0045,fw);c*=.9+.12*vn(q*7.)+.1*vn(q*vec2(150.,38.))*(1.-smoothstep(.002,.01,fw))+.13*sin(q.x*560.)*sin(q.y*560.)*fd;}
+  if(kd(29.)){vec3 q=abs(vNo.y)>.6?vO.xzy:abs(vNo.x)>.6?vO.zyx:vO.xyz;q=vec3(q.x*1.6,q.y*17.,q.z*4.)+vMk.z*5.3;float n=v3(q*.45),g=v3(q*vec3(1.4,4.,1.)),r=.5+.5*sin(q.y*1.1+n*11.);c*=.8+.16*g+.16*r+.08*n;c=mix(c,c*c*1.25,.18*(1.-r));}
   if(kd(18.)){vec2 q=fract(vO.xz*7.)-.5;c*=mix(1.,.86+.3*(1.-smoothstep(.2,.3,length(q))),1.-smoothstep(.03,.2,fwidth(vO.x)*7.));}
   if(kd(19.)){float md=abs(vU.x-.5),vn2=abs(fract(vU.y*7.-md*3.2)-.5);c*=.8+.32*vU.y;c=mix(c,c*1.55+.03,smoothstep(.035,.01,md)+.35*smoothstep(.12,.02,vn2)*(1.-smoothstep(.1,.5,fwidth(vU.y)*7.)));}
   if(kd(20.))c*=.55+.8*v3(vO*18.)*v3(vO*5.+3.);
@@ -187,7 +188,7 @@ function wet(m,o={}){
         #endif
         vW=(modelMatrix*wq).xyz;`);
     s.fragmentShader=(o.sway||o.carpet?'uniform mat4 uSubM;uniform vec3 uSubR;\n':'')+FSH+s.fragmentShader.replace('#include <color_fragment>',(o.sway||o.carpet?'{vec3 q=(uSubM*vec4(vW,1.)).xyz/uSubR;if(abs(q.z)<1.&&dot(q.xy,q.xy)<1.)discard;}\n':'')+(o.fade?'float cd=distance(vW,cameraPosition);if(cd<uFade.y&&h1(floor(gl_FragCoord.xy*.5))>smoothstep(uFade.x,uFade.y,cd))discard;\n':'')+'#include <color_fragment>\n diffuseColor.rgb=clamp(diffuseColor.rgb,0.,9.);surf(diffuseColor.rgb);diffuseColor.rgb=clamp(diffuseColor.rgb,0.,9.);')
-     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=kd(1.)?.34:kd(2.)?.38:kd(3.)?.08:kd(0.)?.5:kd(15.)?.46:kd(16.)?.4:kd(17.)?.95:kd(18.)?.75:kd(19.)?.42:kd(20.)?1.:kd(21.)?.2+.16*v3(vO*4.):kd(22.)?.36:kd(23.)?.55:kd(24.)?.4:kd(25.)?.7:kd(13.)?.36:kd(14.)?.22:kd(11.)?.32:kd(10.)||kd(9.)?.6:kd(7.)?.86:.95;')
+     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=kd(1.)?.34:kd(2.)?.38:kd(3.)?.08:kd(0.)?.5:kd(15.)?.46:kd(16.)?.4:kd(17.)?.95:kd(29.)?.46:kd(18.)?.75:kd(19.)?.42:kd(20.)?1.:kd(21.)?.2+.16*v3(vO*4.):kd(22.)?.36:kd(23.)?.55:kd(24.)?.4:kd(25.)?.7:kd(13.)?.36:kd(14.)?.22:kd(11.)?.32:kd(10.)||kd(9.)?.6:kd(7.)?.86:.95;')
      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       // grass further off is lit like the ground it stands on, or every second blade shows a dark back
       if(kd(6.))normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,(.5+.42*smoothstep(1.,14.,distance(vW,cameraPosition)))));

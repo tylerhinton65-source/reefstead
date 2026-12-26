@@ -127,13 +127,6 @@ return{plan,apply,note,seat,of,legs,track,stale(){groups=null},clear(){groups=nu
 const FIX=(()=>{
 const HOLD=.6;
 let at=null,wait=0,held=0,done=false;
-/* the frame drawn round what you are aiming at */
-const mEdge=new T.LineBasicMaterial({color:0xffc877,transparent:true,opacity:.95,fog:false,depthTest:false}),
-  frame=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1,1,1)),mEdge);
-frame.visible=false;
-frame.renderOrder=6;
-scene.add(frame);
-
 const able=()=>D.on&&!D.in&&!D.sub&&!ride&&!bp&&!hold&&!D.menu&&!D.climb&&!menuUp&&TOOLBAR.held=='build';
 /* what is straight ahead: a piece of furniture, a room, a foundation or a building */
 function look(){
@@ -228,33 +221,40 @@ function carry(m,to,turns){
   refreshBase();
   COLONY.settle(crew)
 }
-/* every set of joined rooms needs a way in */
-function wayIn(m,from=D.p){
-  const L=cellsOf(m),seen=new Set([m]),Q=[m];
-  while(Q.length){
-    const q=Q.pop();
-    for(const[i,k]of cellsOf(q))
-      for(const n of[...[0,1,2,3].map(d=>cm.get(key(i+DX[d],k+DZ[d],q.l))),cm.get(key(i,k,q.l+1)),cm.get(key(i,k,q.l-1))])
-        if(n&&!seen.has(n)&&(m.todo||!n.todo)&&Math.abs(n.y0-m.y0)<.05){seen.add(n);Q.push(n)}
+/* you put the doors in yourself. Which rooms can nobody get into yet? One hatch is enough for all the rooms joined to it */
+let shut=null;
+function sealed(){
+  if(shut)return shut;
+  shut=[];
+  const seen=new Set;
+  for(const m of base.m){
+    if(seen.has(m))continue;
+    const Q=[m],G=[m];
+    seen.add(m);
+    while(Q.length){
+      const q=Q.pop();
+      for(const[i,k]of cellsOf(q))
+        for(const n of[...[0,1,2,3].map(d=>at3(i+DX[d],k+DZ[d],q.l,q.y0)),at3(i,k,q.l+1,q.y0),at3(i,k,q.l-1,q.y0)])
+          if(n&&!seen.has(n)){seen.add(n);Q.push(n);G.push(n)}
+    }
+    if(!G.some(q=>cellsOf(q).some(([i,k])=>[0,1,2,3].some(d=>edge(q,i,k,d)=='hatch'))))shut.push(m)
   }
-  if([...seen].some(q=>cellsOf(q).some(([i,k])=>[0,1,2,3].some(d=>edge(q,i,k,d)=='hatch'))))return false;
-  let bv=-9,bj=null;
-  // this piece first, on the side nearest to you. Any other piece will do if it has no free wall
-  for(const q of[m,...seen])if(!bj)for(const[i,k]of cellsOf(q))for(const d of facesOf(q,i,k)){
-    if(!WALLS[edge(q,i,k,d)])continue;
-    const dx=from.x-i*CE,dz=from.z-k*CE,v=(dx*DX[d]+dz*DZ[d])/(Math.hypot(dx,dz)||1)-Math.hypot(dx,dz)*.02;
-    if(v>bv){bv=v;bj=[q,i+','+k+','+d]}
-  }
-  if(!bj)return false;
-  bj[0].w[bj[1]]='hatch';
+  return shut
+}
+const HOWDOOR=()=>coarse?'Pick Hatch in the Rooms list and look at the wall where you want the door':'Pick Hatch in the Rooms list and click the wall where you want the door';
+/* a room is finished and has no way in. With the builder in hand you get the hatch to place right away */
+function door(m){
+  if(!sealed().length)return false;
+  const near=Math.hypot(m.i*CE-D.p.x,m.k*CE-D.p.z)<16;
+  if(near&&able()&&!D.dry&&!D.card){beginPart('hatch');say('Your room is ready. Pick a wall for the door')}
+  else say('Your room is ready, but it has no door yet. '+HOWDOOR());
   return true
 }
-const waysIn=()=>{let n=0;for(const m of base.m)if(wayIn(m))n++;if(n)refreshBase();return n};
 
 function step(dt){
   wait-=dt;
   if(mode&&(D.menu||bp||hold||!D.on||TOOLBAR.held!='build'))mode='';
-  if(!able()){at=null;held=0;frame.visible=false;return}
+  if(!able()){at=null;held=0;return}
   if(wait<0||at&&(at.s?!SITES.has(at.s):at.b?!city.b.includes(at.b):at.it?!base.it.includes(at.it):at.f?!base.f.includes(at.f):!base.m.includes(at.m))){
     wait=.1;
     const q=D.card||G.tgt?null:look(),s=o=>o&&(o.s||o.b||o.it||o.f||o.m);
@@ -263,24 +263,12 @@ function step(dt){
   }
   if(!keys.KeyX){held=0;done=false}
   else if(at&&!done&&(held+=dt)>HOLD){done=true;held=0;const q=at;at=null;apart(q)}
-  // no frame round the room you are standing in
-  frame.visible=!!at&&!(at.m&&D.dry);
   if(mode&&!coarse&&locked()){const t=mode=='move'?'move':'take apart';$('aimT').textContent=at?`Click to ${t}: ${at.n}`:`Point at what you want to ${t}, right click to stop`}
   if(!at)return;
-  if(at.s){const b=SITES.box(at.s);frame.position.set(b.x,b.y+b.h/2,b.z);frame.rotation.y=0;frame.scale.set(b.w*2+.2,b.h,b.d*2+.2)}
-  else if(at.it){const q=at.it,d=ITEMS[q.t];frame.position.set(q.x,q.y+(d.wall?0:d.h/2),q.z);frame.rotation.y=q.r;frame.scale.set(d.w+.06,d.h+.06,d.d+.06)}
-  else if(at.b){const b=at.b,d=TYPES[b.t];frame.position.set(b.x,b.y+d.h/2,b.z);frame.rotation.y=b.r;frame.scale.set(d.r*1.5,d.h,d.r*1.5)}
-  else if(at.f){frame.position.set(at.f.i*CE,at.f.y0-.55,at.f.k*CE);frame.rotation.y=0;frame.scale.set(5.1,.6,5.1)}
-  else{
-    const m=at.m,[w,d]=dims(m.t,m.r);
-    frame.position.set((m.i+(w-1)/2)*CE,m.y0+m.l*LV+1.65,(m.k+(d-1)/2)*CE);
-    frame.rotation.y=0;
-    frame.scale.set(w*CE+.3,4.1,d*CE+.3)
-  }
   if(coarse||mode)return;
   const e=$('aimT'),v=verb(D.look),s=held?`Taking apart ${'■'.repeat(1+(held/HOLD*5|0))}`:
     `${v?`E: ${v}   `:''}${at.n}: ${at.f||at.it&&at.it.link?'':'R to move, '}hold X to take apart`;
   if(locked()&&e.textContent!=s)e.textContent=s
 }
-return{step,move,apart,start,go,stop(){mode=''},get mode(){return mode},raise,carry,stuck,wayIn,waysIn,mEdge,get at(){return at}}
+return{step,move,apart,start,go,stop(){mode=''},get mode(){return mode},raise,carry,stuck,sealed,door,HOWDOOR,stale(){shut=null},get at(){return at}}
 })();

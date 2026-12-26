@@ -53,8 +53,7 @@ function finish(s){
     base.m.push(s);
     refreshBase();
     if(s.t=='farmdome')SUPPORT.furnish(s);
-    FIX.waysIn();
-    if(base.m.length==1)say(coarse?'Your room is ready. Swim to the hatch and tap Go inside':'Your room is ready. Aim at the hatch and press E to go inside')
+    FIX.door(s)
   }else{
     B.splice(B.indexOf(s),1);
     scene.remove(s.g);
