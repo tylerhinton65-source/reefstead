@@ -125,7 +125,7 @@ const grapes=(()=>{
     const q=hash(i*3.1,41)*PI*2,r=(L.length<4?11:20)+(L.length<4?14:66)*Math.sqrt(hash(i*1.9,87)),x=Math.sin(q)*r,z=Math.cos(q)*r,y=H(x,z);
     if(y<-18||Math.abs(H(x+1,z)-y)+Math.abs(H(x,z+1)-y)>1.1)continue;
     if(L.some(o=>Math.hypot(o.x-x,o.z-z)<9)||ores.L.some(o=>Math.hypot(o.x-x,o.z-z)<3))continue;
-    if(PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+2)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<6))continue;
+    if(DEPOSITS.at(x,z,1)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+2)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<6))continue;
     if(LOOT.near(x,z,1)||decor.some(d=>d.rock&&d.L.some(o=>o.s>1.4&&Math.hypot(o.x-x,o.z-z)<o.s*1.3+.8)))continue;
     L.push({x,y,z,id:L.length,s:.85+hash(x,z)*.5,back:0})
   }

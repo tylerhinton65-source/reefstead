@@ -51,7 +51,7 @@ function resHud(){
 let gotT;const got=t=>{$('got').textContent=t;$('got').style.opacity=1;clearTimeout(gotT);gotT=setTimeout(()=>$('got').style.opacity=0,1100)};
 // ore scattered over the reef; the first few sit close to the pod
 const ores=(()=>{
-  const L=[],add=(k,x,z,s)=>L.push({k,x,z,y:H(x,z),s,r:hash(x,z)*6.3,hp:3,back:0});
+  const L=[],add=(k,x,z,s)=>DEPOSITS.at(x,z,3)||L.push({k,x,z,y:H(x,z),s,r:hash(x,z)*6.3,hp:3,back:0});
   [['iron',10,7],['iron',-11,9],['iron',4,-14],['sand',12,-6],['sand',-5,14],['sand',-14,-4],['copper',23,11],['copper',-21,-15],['copper',5,27],['iron',17,17],['sand',20,-12],['iron',-18,18]].forEach(a=>add(a[0],a[1],a[2],1));
   const C={iron:[78,16,104],sand:[66,16,92],copper:[62,30,106]};
   for(const k in C){
