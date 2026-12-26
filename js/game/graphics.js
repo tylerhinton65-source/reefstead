@@ -287,8 +287,8 @@ const FLAP=f=>`{
 // took 80 seconds on Windows. A kind that is missing here shows as plain paint, and the smoke test (kinds) complains.
 const KINDS={
   build:[0,1,2,3,4,5,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,24,29], // rooms, furniture, vehicles
-  land:[0,5,7,8,9,10,12,13,14,19,27,28],                              // sea floor, rock, coral
-  plant:[0,5,8,9,10,12,13,19,26,28],
+  land:[0,5,7,8,9,10,12,13,14,19,20,27,28],                            // sea floor, rock, coral
+  plant:[0,5,8,9,10,12,13,19,24,26,28],
   kelp:[0,5,19,26],
   grass:[6],
   fern:[25],
