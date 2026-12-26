@@ -32,7 +32,7 @@ const FOAM=`float foamy(vec2 p){float a=vn(p*1.3+vec2(uT*.12,0.)),b=vn(p*3.1-vec
 vec2 rip(vec2 p,float t){float e=.09;vec2 g=vec2(0.);for(int i=0;i<3;i++){float f=float(i),s=1.15+f*1.75;vec2 q=p*s+vec2(t*(.55+f*.2),-t*(.4-f*.33))+f*7.;float a=vn(q);g+=vec2(vn(q+vec2(e,0.))-a,vn(q+vec2(0.,e))-a)/e*(.17-.035*f);}return g;}
 `;
 let X=null,sea,dome2,lens,buoy,tie,gulls=[],pod=[],spl,was=false,wet=0,lastY=0,time=.4,ao0=null;
-const uni={uSD:{value:new T.Vector3(0,1,0)},uDusk:{value:0},uUnder:{value:1},uHaze:{value:new T.Color},uSeen:{value:1}};
+const uni={uSD:{value:new T.Vector3(0,1,0)},uDusk:{value:0},uUnder:{value:1},uHaze:{value:new T.Color},uSeen:{value:1},uShip:{value:0},uBoat:{value:new T.Matrix4}};
 const end=new T.Vector3,UP=new T.Vector3(0,1,0);
 const api={SEA,level,air:false,active:false,uni};
 
@@ -46,15 +46,22 @@ api.install=ctx=>{X=ctx;const{scene,cam,U,Kit,build,bakeKit,H,small}=ctx,un={uT:
 void wv(vec2 p,vec2 d,float a,float k,float w,float q,inout vec3 o,inout vec3 tx,inout vec3 tz){float f=k*dot(d,p)-w*uT,s=sin(f),c=cos(f),h=k*a;o+=vec3(q*a*d.x*c,a*s,q*a*d.y*c);tx+=vec3(-q*d.x*d.x*h*s,d.x*h*c,-q*d.x*d.y*h*s);tz+=vec3(-q*d.x*d.y*h*s,d.y*h*c,-q*d.y*d.y*h*s);}
 void main(){vec2 p=(modelMatrix*vec4(position,1.)).xz;vec3 o=vec3(0.),tx=vec3(1.,0.,0.),tz=vec3(0.,0.,1.);${glW}
   vec3 w=vec3(p.x,${SEA.toFixed(1)},p.y)+o;vP=w;vN=normalize(cross(tz,tx));vH=o.y;vJ=tx.x*tz.z-tx.z*tz.x;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-   fragmentShader:SKY+FOAM+`uniform float uUnder,uSeen;uniform vec3 uFog,uDeep,uTop,uHaze;varying vec3 vP,vN;varying float vH,vJ;
-void main(){vec3 V=cameraPosition-vP;float d=length(V);V/=d;float nr=1./(1.+d*d*.0006);vec2 rp=rip(vP.xz,uT)*mix(.35,1.,nr)+rip(vP.xz*.21+40.,uT*.6)*.55;vec3 N=normalize(vN+vec3(-rp.x,0.,-rp.y)*(.62*mix(.4,1.,nr)));
+   fragmentShader:SKY+FOAM+`uniform float uUnder,uSeen,uShip;uniform mat4 uBoat;uniform vec3 uFog,uDeep,uTop,uHaze;varying vec3 vP,vN;varying float vH,vJ;
+// half the width of the boat at the waterline, the same sum as hull() in js/boat.js
+float hullW(float z,float y){float e=6.25+1.15*clamp((y+1.15)/2.4,0.,1.1),u=clamp((z+6.2)/(e+6.2),0.,1.);
+  return 2.2*pow(clamp((y+1.15)/1.9,0.,1.4),.28)*(u<.45?1.-.1*pow((.45-u)/.45,2.):pow(max(0.,1.-pow((u-.45)/.55,2.4)),.9));}
+void main(){float sd=9.; // how far this bit of sea is from the boat
+  if(uShip>.5){vec3 q=(uBoat*vec4(vP,1.)).xyz;if(abs(q.x)<12.&&abs(q.z)<15.){float w=hullW(q.z,q.y),ex=max(0.,max(-6.2-q.z,q.z-7.));if(ex<=0.&&abs(q.x)<w-.02)discard;sd=length(vec2(max(0.,abs(q.x)-w),ex));}}
+  vec3 V=cameraPosition-vP;float d=length(V);V/=d;float nr=1./(1.+d*d*.0006);vec2 rp=rip(vP.xz,uT)*mix(.35,1.,nr)+rip(vP.xz*.21+40.,uT*.6)*.55;vec3 N=normalize(vN+vec3(-rp.x,0.,-rp.y)*(.62*mix(.4,1.,nr)));
   if(uUnder<.5){ // from above
     if(dot(N,V)<.02)N=normalize(N+V*(.03-dot(N,V)));float nv=max(dot(N,V),0.),F=.02+.98*pow(1.-nv,5.);F*=mix(.72,1.,nr);vec3 R=reflect(-V,N);R.y=abs(R.y)+.015;R=normalize(R);
-    vec3 rf=sky(R,2);float day=max(uDay,uDusk*.55);vec3 body=mix(vec3(.001,.008,.016),vec3(.002,.085,.135),day),lit=mix(vec3(.004,.03,.04),vec3(.015,.46,.44),day);
-    float bk=pow(max(dot(-V,normalize(uSD*vec3(1.,.25,1.))),0.),2.5);float cr=smoothstep(-.35,1.05,vH);body=mix(body,lit,cr*(.16+.62*bk)+.1*nv);body+=lit*vec3(1.4,.5,.4)*uDusk*bk*cr*.35;
+    vec3 rf=sky(R,2);float day=max(uDay,uDusk*.55);vec3 body=mix(vec3(.001,.008,.016),vec3(.002,.115,.165),day),lit=mix(vec3(.004,.03,.04),vec3(.02,.56,.52),day);
+    float bk=pow(max(dot(-V,normalize(uSD*vec3(1.,.25,1.))),0.),2.5);float cr=smoothstep(-.35,1.05,vH);body=mix(body,lit,cr*(.2+.62*bk)+.2*nv*nv);body+=lit*vec3(1.4,.5,.4)*uDusk*bk*cr*.35;
     vec3 c=mix(body,rf,F);
-    vec3 HV=normalize(uSD+V);float sp=pow(max(dot(N,HV),0.),mix(190.,620.,nr));c+=mix(vec3(1.,.93,.78),vec3(1.,.5,.2),uDusk)*sp*6.*max(uDay,uDusk)*smoothstep(-.02,.06,uSD.y);c+=vec3(.6,.7,.85)*pow(max(dot(N,normalize(normalize(vec3(-.45,.42,-.6))+V)),0.),300.)*1.6*(1.-day);
+    vec3 HV=normalize(uSD+V);float sp=pow(max(dot(N,HV),0.),mix(190.,620.,nr));c+=mix(vec3(1.,.93,.78),vec3(1.,.5,.2),uDusk)*sp*3.6*max(uDay,uDusk)*smoothstep(-.02,.06,uSD.y);c+=vec3(.6,.7,.85)*pow(max(dot(N,normalize(normalize(vec3(-.45,.42,-.6))+V)),0.),300.)*1.6*(1.-day);
     float fm=smoothstep(.72,.36,vJ)*smoothstep(.1,.9,vH);float fo=foamy(vP.xz)*(fm*1.5+.07*smoothstep(.2,.9,vH));c=mix(c,mix(vec3(.05,.07,.1),vec3(.74,.82,.83),uDay)+vec3(.3,.12,.03)*uDusk,clamp(fo,0.,.85));
+    // the boat darkens the water beside it, and a little foam laps at the planks
+    if(sd<4.){c*=mix(.55,1.,smoothstep(0.,1.9,sd));float lap=smoothstep(.42,.05,sd+.16*sin(vP.x*3.+uT*1.7)*sin(vP.z*2.7-uT*1.3))*(.35+.65*vn(vP.xz*7.+uT*.4));c=mix(c,mix(vec3(.06,.08,.11),vec3(.8,.88,.88),uDay),lap*.7);}
     vec3 far=normalize(vec3(-V.x,.012,-V.z));c=mix(c,sky(far,0)*mix(vec3(.82,.92,.96),vec3(1.),.2),1.-exp(-d*d*.000022));gl_FragColor=vec4(c,1.);
   }else{ // from below: a bright window straight up, a mirror of the reef light around it
     vec3 n=-N;if(dot(n,V)<.02)n=normalize(n+V*(.03-dot(n,V)));vec3 rr=refract(-V,n,1.333);float nv=max(dot(n,V),0.);
@@ -108,8 +115,10 @@ const e1=new T.Vector3;
 api.update=(dt,t,o)=>{const{scene,cam,U,dome,shafts,specks,hemi,sun}=X,c=cam.position,near=o.on&&c.y>SEA-46;api.active=near;time=o.time;
   // a sun that really rises and sets, for the sky
   const a=o.time,k=cl((a-.165)/.61,-.12,1.12),el=S(k*PI)*1.05;uni.uSD.value.set(C(k*PI)*.92,Math.max(el,-.25),.38).normalize();uni.uDusk.value=cl(Math.max(1-Math.abs(a-.725)/.085,1-Math.abs(a-.195)/.07),0,1);
-  const lv=o.on?level(c.x,c.z,t):1e9,out=o.on&&c.y>lv;api.air=o.on&&c.y>lv-.12;uni.uUnder.value=out?0:1;sea.visible=near;dome2.visible=out;dome.visible=!out;for(const m of shafts)m.visible=!out;specks.visible=!out;
+  // on the boat you are above the water, also down in the cabin
+  const lv=o.on?level(c.x,c.z,t):1e9,out=o.on&&(c.y>lv||!!o.above);api.air=o.on&&(c.y>lv-.12||!!o.above);uni.uUnder.value=out?0:1;sea.visible=near;dome2.visible=out;dome.visible=!out;for(const m of shafts)m.visible=!out;specks.visible=!out;
   if(near){sea.position.set(c.x,0,c.z);dome2.position.copy(c);sea.material.transparent=!out;sea.material.depthWrite=out||c.y>SEA-20}
+  if(o.on&&o.above&&!was)was=true; // woke up aboard: no splash
   if(o.on&&out!=was){const sp=Math.abs(c.y-lastY)/Math.max(dt,.001);splash(c.x-S(cam.rotation.y)*1.1,c.z-C(cam.rotation.y)*1.1,Math.min(46,12+sp*4|0),1.3+Math.min(3,sp*.28),t);if(out)wet=1;else X.bubble&&X.bubble(c.x,c.y-.6,c.z,14,.7);was=out}lastY=c.y;
   if(out){const d=U.uDay.value,q=uni.uDusk.value;U.uSun.value=.015;scene.fog.density=.0022;scene.fog.color.setRGB(mix(.03,.46,d)+.3*q,mix(.06,.66,d)*(1-.25*q),mix(.1,.74,d)*(1-.35*q));hemi.intensity*=1.5;sun.intensity*=1.12}
   if(X.fx&&X.fx.ao){if(near&&ao0==null)ao0=X.fx.aoOn;if(ao0){X.fx.ao(near?ao0*ss(-14,-34,c.y-SEA):ao0);if(!near)ao0=null}}

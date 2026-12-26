@@ -62,6 +62,7 @@ const handling=e=>G.story&&G.dev?fast[e.k]??={...e.d.handling,top:PACE.dev[e.k][
 function home(e){
   const p=e.s.p,r=HOME+e.d.body.l;
   let h=0;
+  if(SHIP.b&&p.y>40&&Math.hypot(SHIP.b.x-p.x,SHIP.b.z-p.z)<r)return 2; // the boat's solar panels
   for(const b of city.b)
     if(Math.hypot(b.x-p.x,b.z-p.z)<r+TYPES[b.t].r){
       if(POWER.on(b))return 2;
@@ -90,7 +91,7 @@ function step(dt){
     if(f.spare&&(e.home||me&&SURFACE.air||e.s.p.y>62-e.d.body.h*1.5))q.spare=Math.min(f.spare,q.spare+dt*15);
     if(G.dev)Object.assign(q,{batt:1,hull:1,spare:f.spare});
     if(me){
-      if(f.run)warn('batt',q.batt,.2,`${e.d.name}: power is low. Park near the pod or a powered base to charge.`);
+      if(f.run)warn('batt',q.batt,.2,`${e.d.name}: power is low. Park near the ${podWord()} or a powered base to charge.`);
       warn('hull',q.hull,.3,'The hull took a beating, so no fast speed for a bit. It mends by itself, quicker at home.');
       if(q.batt<=0&&!told.flat){told.flat=1;say('Out of power, so it runs slowly. Let it drift and the battery fills again.')}
       if(q.batt>.1)told.flat=0

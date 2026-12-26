@@ -14,7 +14,7 @@ const WHEN={
   first:[2,5],start:[2,60],colonists:[2,60],alive:[2,60],
   join:[2,60],train:[1,1200],station:[2,300],dock:[2,300],
   mine:[2,240],sub:[2,60],room:[1,300],machine:[1,240],whale:[1,900],ripe:[1,900],dusk:[1,900],dawn:[1,400],
-  enter:[2,60],long:[2,60],night:[2,200],gasp:[2,60],dark:[2,120],pod:[2,240],leave:[1,420],idle:[1,200]
+  enter:[2,60],long:[2,60],night:[2,200],gasp:[2,60],dark:[2,120],pod:[2,240],boat:[2,240],leave:[1,420],idle:[1,200]
 };
 const NAMES={on:'on',text:'words only',off:'off'},KEY='reefstead-voice';
 let mode='on',now=0,free=0,lastTalk=-99,queue=null,bags={},told={},was=null,game=null,rank=0,speaking=null;
@@ -157,10 +157,10 @@ function step(dt){
   // coming and going
   if(n.in&&!o.in&&!o.pod){
     const b=POWER.baseAt(D.p);
-    if(!G.hello)say('first')
+    if(!G.hello)say(SHIP.b?'firstboat':'first')
     else hi(b&&b.g&&!b.g.on?'dark':low<20?'gasp':gone>240?'long':n.night&&R()<.6?'night':'enter')
   }
-  if(n.pod&&!o.pod&&!o.out)hi(low<20?'gasp':'pod');
+  if(n.pod&&!o.pod&&!o.out)hi(low<20?'gasp':D.boat?'boat':'pod');
   if(o.in&&!home&&R()<.4)say('leave');
   if(home)low=99;else gone=away;
   // small talk
@@ -168,7 +168,7 @@ function step(dt){
   if(home){
     if(n.night!=o.night)say(n.night?'dusk':'dawn');
     if(n.ripe&&!o.ripe)say('ripe');
-    if(n.pod&&!G.kit&&!base.m.length&&since>3&&told.start==null)say('start');
+    if(n.pod&&!G.kit&&!base.m.length&&since>3&&told.start==null)say(D.boat?'startboat':'start');
     if(n.in&&since>idle&&say('idle'))idle=since+240+R()*200
   }else idle=140
 }
