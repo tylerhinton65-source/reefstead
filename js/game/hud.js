@@ -10,10 +10,10 @@ const tx=$('tankC').getContext('2d'),wx=$('wayC').getContext('2d'),fiz=Array.fro
 let hudT=0,airS=1,packKey='';
 function homeOf(p){
   let d=1e9,b=null;
-  for(const q of city.b){if(!POWER.on(q))continue;const l=Math.max(0,Math.hypot(q.x-p.x,q.z-p.z)-TYPES[q.t].r-3);if(l<d){d=l;b=q}}
+  for(const q of city.b){if(G.story?!givesAir(q):!POWER.on(q))continue;const l=Math.max(0,Math.hypot(q.x-p.x,q.z-p.z)-TYPES[q.t].r-AIRBY);if(l<d){d=l;b=q}}
   for(const e of fleet)if(!e.d.wet&&e!=D.sub){const l=Math.max(0,p.distanceTo(e.s.p)-e.d.body.l);if(l<d){d=l;b={x:e.s.p.x,z:e.s.p.z}}}
   {const l=62-p.y;if(l<d-4){d=l;b=b&&{...b,top:1}}}
-  for(const q of feetL){const l=Math.max(0,Math.hypot(q.x-p.x,q.z-p.z)-q.r-3);if(l<d){d=l;b=q}}
+  for(const q of feetL){const l=Math.max(0,Math.hypot(q.x-p.x,q.z-p.z)-q.r-AIRBY);if(l<d){d=l;b=q}}
   return[d,b]
 }
 function hudDraw(dt,t){
@@ -23,11 +23,11 @@ function hudDraw(dt,t){
   hudT=.045;
   const p=D.p,inn=D.in||D.dry||inS()||SURFACE.air||ABOARD.airing();
   if(G.story){
-    const mx=airMax()+(G.snack||0),[d]=homeOf(p),nd=inn?0:(d/(swimPace()[0]*LOOT.n.swim*NEEDS.slow())*1.15+(d>1?2:0))*LOOT.n.use,a=Math.max(0,G.air),lo=!inn&&!G.dev&&(a<nd+6||a<20),bad=!inn&&!G.dev&&(a<nd||a<10);
+    const mx=airMax()+(G.snack||0),[d]=homeOf(p),nd=inn?0:(d/(swimPace()[0]*LOOT.n.swim*NEEDS.slow())*1.15+(d>1?2:0))*LOOT.n.use,a=Math.max(0,G.air),lo=!inn&&!G.dev&&(a<nd+6||a<=LOWAIR),bad=!inn&&!G.dev&&(a<nd||a<10);
     airS=mix(airS,a/mx,.25);
-    $('pAir').textContent=Math.ceil(a);
+    $('pAir').textContent=clock(a);
     $('pack').className=bad?'bad':lo?'low':'';
-    const nt=inn?(SURFACE.air&&!D.sub?'Fresh air':ABOARD.airing()?'Breathing spare air':'Breathing cabin air'):d<1?'Refilling':bad?'Head for air now':lo?'Time to turn back':`Air is ${Math.ceil(nd)} s away`;
+    const nt=inn?(SURFACE.air&&!D.sub?'Fresh air':ABOARD.airing()?'Breathing spare air':'Breathing cabin air'):d<1?'Refilling':bad?'Head for air now':lo?a<nd+6?'Time to turn back':'Air is getting low':`Air is ${nd<60?Math.ceil(nd)+' s':clock(nd)} away`;
     if($('pNote').textContent!=nt)$('pNote').textContent=nt;
     const[w,h]=sizeC($('tankC'),tx),x=tx,m=w*.13,T0=h*.13,B0=h-3,rr=(w-m*2)/2,
       body=()=>{

@@ -17,10 +17,10 @@ const BP=[
 {id:'satchel',name:'Big satchel',n:2,cost:[3,8,2],txt:'One more piece from every lump of ore you clear.',fx:{lump:1}},
 {id:'lamp',name:'Lamp head',n:2,cost:[4,6,6],txt:'Fits your multitool. A much stronger light for caves, wrecks and the deep.',fx:{lamp:2.1}},
 {id:'cutter',name:'Cutter head',n:2,cost:[10,2,6],txt:'Fits your multitool. Cuts ore loose twice as fast.',fx:{cut:2}},
-{id:'tank',name:'Twin tank',n:3,cost:[12,4,8],txt:'45 more seconds of air on every dive.',fx:{air:45}},
+{id:'tank',name:'Twin tank',n:3,cost:[12,4,8],txt:'A minute and a half more air on every dive.',fx:{air:90}},
 {id:'scan',name:'Finder',n:3,cost:[6,8,12],txt:'Your compass points at crates, blueprints and keepsakes nearby.',fx:{scan:95}},
 {id:'reb',name:'Rebreather',n:3,cost:[14,10,16],txt:'Your air lasts half again as long, and you make fewer bubbles.',fx:{use:.66}},
-{id:'scooter',name:'Hand scooter',n:2,cost:[8,3,6],txt:'Pulls you along. Hold Shift to go half again as fast.',fx:{}}];
+{id:'scooter',name:'Hand scooter',n:2,cost:[8,3,6],txt:'Pulls you along, quicker than swimming. Hold Shift to go faster still.',fx:{}}];
 /* ---------- models ---------- */
 const wood=(b=1)=>(x,y,z)=>new T.Color('#8a6540').multiplyScalar(b*(.72+.4*hs(x*9,y*22,z*4)));
 const M={

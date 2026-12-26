@@ -23,7 +23,11 @@ const COST={
   solar:[4,6,3],
   mine:[8,4,2]
 };
-const AIR=120; // seconds of air in the first tank
+const AIR=300; // seconds of air in the first tank
+const AIRBY=2;   // how close to the pod or a room you must be to breathe from it
+const givesAir=b=>(b.t=='pod'||b.t=='airplant')&&POWER.on(b);
+const LOWAIR=90; // the first warning, at a minute and a half
+const clock=s=>{s=Math.max(0,Math.ceil(s));return(s/60|0)+':'+(s%60+'').padStart(2,'0')};
 // G.res is the one shared pool: everything gathered or dug goes straight in, everything built comes out of it
 const G={story:false,res:{iron:0,sand:0,copper:0},air:AIR,tgt:null,grab:false,pulse:false,cool:0,warn:0,out:0};
 const airMax=()=>AIR+LOOT.n.air+5*Math.min(city.b.length-1+(SOLO?base.m.length:0),15);
@@ -134,6 +138,7 @@ const bits=RK.reduce((a,k)=>{
   });
   return a
 },{});
+const TOOLREACH=3; // how far the multitool cuts, in metres
 function gather(dt){
   const p=D.p;
   G.cool-=dt;
@@ -142,9 +147,9 @@ function gather(dt){
     for(const o of ores.L){
       if(!o.on)continue;
       const x=o.x-p.x,y=o.y+.4*o.s-p.y,z=o.z-p.z,d=Math.hypot(x,y,z);
-      if(d>6.2)continue;
+      if(d>TOOLREACH+.5*o.s)continue;
       const c=(x*fw.x+y*fw.y+z*fw.z)/d,v=c-d*.03;
-      if(c>(d<2.5?.2:.72)&&v>bs){bs=v;best=o}
+      if(c>(d<1.8?.6:.86)&&v>bs){bs=v;best=o}
     }
   if(best&&NEAR.beats(bs))best=null;
   G.tgt=best;
@@ -197,23 +202,23 @@ function survive(dt){
   NEEDS.step(dt);
   if(G.out)return;
   const p=D.p,mx=airMax()+(G.snack||0),
-    // a turbine or solar raft makes power, not air, so it only fills half a tank
-    by=gen=>city.b.some(b=>gen==(!G.easy&&POWER.isGen(b.t))&&POWER.on(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+4.5&&p.y<b.y+TYPES[b.t].h+5),
-    full=SURFACE.air||WILDS.air||inS()||D.in||ride||by(false),
-    near=full||D.dry||nearBase(p)||by(true);
+    // outside, only right beside the pod, an air plant or your rooms: power, stations and docks give no air
+    full=SURFACE.air||WILDS.air||inS()||D.in||ride||city.b.some(b=>givesAir(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+AIRBY&&p.y<b.y+TYPES[b.t].h+AIRBY),
+    near=full||D.dry||nearBase(p,AIRBY);
   if(near){
     // a base without power, or without an oxygen generator, keeps you safe but only fills half a tank
-    G.air=Math.min(mx,Math.max(G.air,Math.min(full?mx:mx*SUPPORT.airOn(p),G.air+dt*32)));
+    G.air=Math.min(mx,Math.max(G.air,Math.min(full?mx:mx*SUPPORT.airOn(p),G.air+dt*60)));
     G.warn=0;
   }
   else{
     if(G.dev)G.air=mx;else if(!ABOARD.breathe(dt,mx))G.air-=dt*LOOT.n.use;
-    if(G.air<25&&G.warn<1){G.warn=1;SOUND.warn();say('Air is getting low. A building, an air plant or the surface refills it.')}
-    if(G.air<10&&G.warn<2){G.warn=2;SOUND.warn();say('Ten seconds of air left')}
+    if(G.air<=LOWAIR&&G.warn<1){G.warn=1;SOUND.warn();say(`${clock(G.air)} of air left. Your pod, your base or the surface refills it.`)}
+    if(G.air<=30&&G.warn<2){G.warn=2;SOUND.warn();say('30 seconds of air left')}
+    if(G.air<10&&G.warn<3){G.warn=3;SOUND.warn();say('Ten seconds of air left')}
     if(G.air<=0)blackout()
   }
-  $('sTank').textContent=Math.max(0,Math.ceil(G.air))+' s';
-  $('dTank').className=G.air<25?'low':'';
+  $('sTank').textContent=clock(G.air);
+  $('dTank').className=G.air<=LOWAIR?'low':'';
   $('red').style.opacity=clamp((16-G.air)/16,0,1)*(.6+.25*Math.sin(U.uT.value*5))
 }
 function blackout(why='You blacked out. The pod reeled you in, and nothing is lost.'){

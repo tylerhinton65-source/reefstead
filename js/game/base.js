@@ -191,7 +191,7 @@ function baseSolid(x,y,z){
   if(f&&y>f.y0-.8&&y<f.y0-.28)return true;
   return base.it.some(q=>q.out&&y>q.y&&y<q.y+(q.t=='plot'?.5:ITEMS[q.t].h)&&inRect(q,x,z))
 }
-const nearBase=p=>feetL.some(b=>Math.hypot(b.x-p.x,b.z-p.z)<b.r+4&&p.y<b.y+b.h+5);
+const nearBase=(p,m=4)=>feetL.some(b=>Math.hypot(b.x-p.x,b.z-p.z)<b.r+m&&p.y<b.y+b.h+m+1);
 function stepH(q,x,z){
   const dx=x-q.x,dz=z-q.z,r=Math.hypot(dx,dz);
   if(r>1.33)return null;
@@ -819,7 +819,7 @@ function baseAim(dt){
     D.look=bp||hold||D.climb?null:look3(D.dry?3.3:6);
     const v=verb(D.look);
     if(D.dry||v){
-      $('aimT').textContent=bp?bp.bad||(coarse?'':'Click to place, R to turn, right click for the menu'):v?(coarse?v:'E: '+v):D.look&&D.look.it?ITEMS[D.look.it.t].n:'';
+      $('aimT').textContent=bp?bp.bad||(coarse?'':'Click to place, wheel or R to turn, right click for the menu'):v?(coarse?v:'E: '+v):D.look&&D.look.it?ITEMS[D.look.it.t].n:'';
       if(D.dry){const a=$('act');if(v)a.textContent=v.replace('Climb ','').replace('Go inside','Go in');a.hidden=!v}
     }
   }
