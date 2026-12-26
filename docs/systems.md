@@ -153,6 +153,8 @@ Crabs (`crab` in `creatures.js`, `scuttle` in `reef.js`): `lg` on the model says
 
 A humpback and her calf (`game/whale.js`, `whale` in `creatures.js`) pass 14 to 23 m from the player, the first time after 75 seconds, then every 3 to 6 minutes. They come and go beyond where the water hides them, cost one draw and nothing at all in between, and sing three times on the way. `WHALE.come()` in the console brings them now. Songs are in `sound.js` (`WSONG`); a faint one is also heard every minute or three.
 
+Big animals call `big()` once a frame to say where they are, and jellyfish drift aside for them (`giveWay`). Patterns on anything that moves must not use the `vO` offset in `wet`: it follows the place, so the pattern would slide over the body.
+
 Sea life goes round the pod, rooms, city buildings and parked subs. `bulks()` lists them as domes once a frame, `partWays` bends the path of small fish and jellies smoothly round and over them, and `hold1` keeps rays, turtles and dolphins outside. Landmarks are left out, so fish still swim through wrecks and arches.
 
 ## The surface (`surface.js`)
