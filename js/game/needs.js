@@ -366,32 +366,33 @@ const slow=()=>G.story&&!G.dev&&!(S.food&&S.water)?TUNE.swim:1;
 // a good meal of your own food before a dive is worth some extra air
 const well=()=>G.story&&S.fed&&S.food>.5&&S.water>.5;
 
-/* ---- the two bars, inside the dive pack ---- */
+/* ---- the two cells in the top bar ---- */
 const css=document.createElement('style');
-css.textContent=`#needs{grid-column:1/3;display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;margin-top:9px;font-size:13px;font-weight:600;line-height:1.2}
-#needs div i{display:block;height:7px;margin-top:3px;border-radius:4px;background:#ffffff22;overflow:hidden}#needs div i b{display:block;height:100%;border-radius:4px;transition:width .4s}
-#needs .water b{background:#5cc8ff}#needs .food b{background:#8fd14f}#needs .l1 b{background:#ffb14d}#needs .l1{color:#ffcf8f}
-#needs .l2,#needs .l3{color:#ff9a80}#needs .l2 i,#needs .l3 i{background:#ff6a4d88}
-#nCarry{grid-column:1/3;color:#a9d3d2}#nCarry:empty,#bite[hidden]{display:none}
-#bite{grid-column:1/3;pointer-events:auto;min-height:40px;border-radius:10px;background:#1d6a78;color:#fff;font-size:14px;font-weight:700}#bite:hover{background:#25808f}
-@media(max-width:760px){#needs{margin-top:6px;font-size:12px}}@media(max-width:420px){#dock #tabs{gap:1px}#dock #tabs button{padding:0 6px;font-size:14px}}@media(max-height:480px){#nCarry{display:none}#bite{min-height:34px}}`;
+css.textContent='@media(max-width:420px){#dock #tabs{gap:1px}#dock #tabs button{padding:0 6px;font-size:14px}}';
 document.head.append(css);
-const el=document.createElement('div');
-el.id='needs';
-el.innerHTML='<div class="water"><span>Water</span><i><b></b></i></div><div class="food"><span>Food</span><i><b></b></i></div><span id="nCarry"></span><button id="bite" hidden></button>';
-$('pack').append(el);
+const cells={};
+for(const k of KINDS){
+  const e=cells[k]=document.createElement('section');
+  e.innerHTML='<b></b><span></span><i><u></u></i><small></small>'
+}
+$('me').append(cells.water,cells.food);
+{const b=document.createElement('button');b.id='bite';b.className='steel';b.hidden=true;$('under').append(b)}
 $('bite').textContent=coarse?'Eat and drink':'Q: Eat and drink';
 $('bite').onclick=e=>{bite();e.currentTarget.blur()};
 const put=(e,k,v)=>{if(e[k]!=v)e[k]=v};
 function show(){
+  const carry={
+    water:S.made.has('flask')?`Flask ${S.sips} of ${TUNE.sips}`:'',
+    food:[S.made.has('tin')?`Tin ${S.tin} of ${TUNE.tin}`:'',S.forage?`Grapes ${S.forage}`:''].filter(Boolean).join(', ')
+  };
   for(const k of KINDS){
-    const e=el.querySelector('.'+k),l=S[k]>=TUNE.low?0:S[k]>0?1:S.e[k]<TUNE.slow?2:3,n=k=='water'?'Water':'Food';
+    const e=cells[k],l=S[k]>=TUNE.low?0:S[k]>0?1:S.e[k]<TUNE.slow?2:3,[b,v,i,n]=e.children;
     put(e,'className',k+' l'+l);
-    put(e.firstChild,'textContent',l==3&&!rest()?`${n}: ${left(k)} s`:n);
-    put(e.lastChild.firstChild.style,'width',Math.round(S[k]*100)+'%')
+    put(b,'textContent',k=='water'?'Water':'Food');
+    put(v,'textContent',l==3&&!rest()?left(k)+' s':Math.round(S[k]*100)+'%');
+    put(i.firstChild.style,'width',Math.round(S[k]*100)+'%');
+    put(n,'textContent',carry[k])
   }
-  const c=[S.made.has('flask')?`Flask ${S.sips} of ${TUNE.sips}`:'',S.made.has('tin')?`Tin ${S.tin} of ${TUNE.tin}`:'',S.forage?`Grapes ${S.forage}`:''];
-  put($('nCarry'),'textContent',c.filter(Boolean).join(', '));
   put($('bite'),'hidden',!(canEat()||canDrink()))
 }
 addEventListener('keydown',e=>{
