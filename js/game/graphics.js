@@ -100,7 +100,15 @@ void surf(inout vec3 c){
   if(kd(24.))c*=.88+.2*v3(vO*2.3)+.06*v3(vO*21.);
   if(kd(9.)){float z=maze(vO);c*=mix(.42,1.25,z);}
   if(kd(10.)){float z=polyp(vO),q=1.-smoothstep(.05,.35,fwidth(vO.y)*13.);c*=mix(1.,mix(.74,1.35,z),q)*(.8+.4*v3(vO*2.));}
-  if(kd(11.)){vec2 p=vec2(vO.z*16.,vO.y*18.);p.x+=.5*mod(floor(p.y),2.);vec2 f=fract(p)-vec2(.5,.5);float z=smoothstep(.62,.3,length(f+vec2(.2,0.))),q=1.-smoothstep(.2,.8,fwidth(p.x));c*=mix(1.,mix(.72,1.18,z),q);}
+  // fish scales: rounded, each overlapping the one behind it, with a dark outline that fades out with distance
+  if(kd(11.)){
+    vec2 p=vec2(vO.z*15.,vO.y*15.);
+    float w=max(fwidth(p.x),fwidth(p.y)),q=1.-smoothstep(.12,.6,w),i=floor(p.x)+1.,y=p.y+.5*mod(i,2.);
+    float d=length(vec2((i-p.x)/1.12,(fract(y)-.5)/.56)),n=floor(y);
+    if(d>1.){i-=1.;y=p.y+.5*mod(i,2.);n=floor(y);d=length(vec2((i-p.x)/1.12,(fract(y)-.5)/.56));}
+    float line=smoothstep(.8-w,.93,d);
+    c*=mix(.93,(.82+.36*smoothstep(.1,.8,d)+.12*(h1(vec2(i,n))-.5))*(1.-.78*line),q);
+  }
   if(kd(15.)){vec2 p=flat2();float gr=vn(p*1.6+vMk.z);c*=.95+.08*gr;vec2 e=abs(fract(p*vec2(.8,1.))-.5),w=fwidth(p)+1e-4;c*=1.-.12*max(smoothstep(.492-w.x,.498,e.x),smoothstep(.49-w.y,.497,e.y))*(1.-smoothstep(.02,.12,max(w.x,w.y)));}
   if(kd(16.)){bool fl=abs(vNo.y)>.6;vec3 q=fl?vec3(vO.x*30.,vO.y*3.,vO.z*1.5):abs(vNo.x)>.6?vec3(vO.z*1.8,vO.y*24.,vO.x):vec3(vO.x*1.8,vO.y*24.,vO.z);float id=fl?floor(vO.x*2.6):0.,bd=fl?floor(vO.z*.42+h1(vec2(id,3.))*3.):0.;q.z+=id*7.3+bd*3.1;float g=v3(q),k=v3(q*vec3(.25,.25,1.)+11.);c*=.72+.34*g+.22*k;c*=.86+.26*h1(vec2(id+vMk.z,bd));
     if(fl){vec2 e=vec2(abs(fract(vO.x*2.6)-.5),abs(fract(vO.z*.42+h1(vec2(id,3.))*3.)-.5)),w=fwidth(vO.xz)*vec2(2.6,.42)+1e-4;c*=1.-.6*max(smoothstep(.485-w.x,.497,e.x),smoothstep(.496-w.y,.4995,e.y))*(1.-smoothstep(.05,.3,w.x));}}
@@ -165,7 +173,7 @@ function wet(m,o={}){
     s.vertexShader=(o.sway?'uniform float uSway;\n':'')+(o.swim?'attribute vec3 fi;\n':'')+(o.crab?CRAB[0]:'')+(o.whale?'attribute vec3 wv;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
         vMk=vec3(mk.x,mk.y,floor(mk.z*50.+.5)/50.);vU=uv;vO=position;vNo=objectNormal;vec3 nq=objectNormal;float ph=position.x*.4;
         #ifdef USE_INSTANCING
-        ph=instanceMatrix[3][0]*.3+instanceMatrix[3][2]*.2;nq=mat3(instanceMatrix)*nq;vO+=vec3(ph*9.);
+        ph=instanceMatrix[3][0]*.3+instanceMatrix[3][2]*.2;nq=mat3(instanceMatrix)*nq;${o.swim||o.crab||o.whale?'':'vO+=vec3(ph*9.);'}
         #endif
         vUp=normalize(mat3(modelMatrix)*nq).y;`+(o.sway?`float k=position.y*position.y*uSway;transformed.x+=sin(uT*1.1+ph+position.y*.35)*k;transformed.z+=cos(uT*.8+ph)*k*.6;`:'')
         +(o.swim?`{float u=clamp((.62-position.z)/1.77,0.,1.),w=max(0.,abs(position.x)-.17);transformed.x+=fi.y*(.02+.32*u*u)*sin(fi.x-u*3.9)-fi.y*.03*(1.-u)*sin(fi.x)+fi.z*u*u*.5;transformed.y+=w*sin(fi.x*.5+position.z*3.)*.9;}`:'')+(o.wave?`float wz=position.z;transformed.y+=sin(uT*5.2+modelMatrix[3][0]*.7+wz*1.25)*(.03+.075*(1.2-wz)*(1.2-wz)*.36);`:'')+(o.eel?`{vec2 eb=instanceMatrix[3].xz;float dd=length(eb-uC.xz)+max(0.,uC.y-instanceMatrix[3].y-3.)*.5,ou=smoothstep(1.8,5.2,dd+sin(eb.x*3.)*.5)*smoothstep(.02,.25,1.),yy=position.y;transformed.y=yy-(1.-ou)*.66;float bn=yy*yy*2.2;transformed.x+=(sin(uT*1.3+ph+yy*4.)*.1+.16)*bn;transformed.z+=cos(uT*.9+ph*1.7+yy*3.)*.09*bn+smoothstep(.45,.62,yy)*.05;}`:'')+(o.crab?CRAB[1]:'')+(o.whale?WHALEBEND:'')+(o.carpet?CARPET(o):'')+(o.flap?`transformed.y+=sin(uT*${o.flap.toFixed(2)}-abs(position.x)*.45)*position.x*position.x*.06;`:''))
