@@ -38,8 +38,8 @@ function fit(){
 function fill(map){
   for(const m of stops())for(const[i,k]of cellsOf(m))map.set(key(i,k,m.l+1),{t:'stop',i:m.i,k:m.k,l:m.l+1,r:m.r,y0:m.y0,w:{},todo:1,of:m})
 }
-const whole=m=>m&&m.t=='plat'?base.m.find(q=>q.up==m)||m:m;
-const upper=m=>m.t=='stop';                                // it brings its own rooms above
+const whole=m=>m&&m.main?m.main:m&&m.t=='plat'?base.m.find(q=>q.up==m)||m:m;
+const upper=m=>m.t=='stop'||m.t=='grand';                                // it brings its own rooms above
 
 /* ---- the building that goes with it ---- */
 BK.stop={a:null,d:[]};
@@ -143,7 +143,7 @@ const lane=(m,i,k)=>{
   const[x,z]=mid(m),[a,l]=sideOf(m,i*CE-x,k*CE-z);
   return Math.abs(a)<CE*1.4&&Math.abs(l)<CE*3.4&&!(Math.abs(a)<1&&Math.abs(l)<CE*1.4)
 };
-const tall=t=>DOME(t)?DOME(t).high:RAMP(t)||t=='quay'?8:t=='stop'?11:3.9;
+const tall=t=>SKYP(t)?SKY.tall(t):DOME(t)?DOME(t).high:RAMP(t)||t=='quay'?8:t=='stop'?11:3.9;
 function clash(t,cells,l,y0,r,skip){
   if(t=='stop'){
     if(l)return'A station stands on the seafloor';

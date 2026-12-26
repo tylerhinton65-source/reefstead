@@ -13,8 +13,8 @@ sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun
 Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:10,far:260});
 scene.add(hemi,sun,sun.target);
 
-const U={uT:{value:0},uWide:{value:1},uFine:{value:.06},uThin:{value:new T.Vector3(14,1,0)},uSun:{value:1},uGlow:{value:.3},uWild:{value:.3},uCab:{value:1},uRoom:{value:0},uSubM:{value:new T.Matrix4},uSubR:{value:new T.Vector3(.001,.001,.001)},uC:{value:new T.Vector3},uDay:{value:1},uFade:{value:new T.Vector2(9,26)},uFog:{value:new T.Color()},uTop:{value:new T.Color()},uDeep:{value:new T.Color()}};
-const CA=`uniform float uT,uSun,uGlow,uCab,uRoom;
+const U={uT:{value:0},uWide:{value:1},uFine:{value:.06},uThin:{value:new T.Vector3(14,1,0)},uSun:{value:1},uGlow:{value:.3},uWild:{value:.3},uCab:{value:1},uRoom:{value:0},uHome:{value:0},uSubM:{value:new T.Matrix4},uSubR:{value:new T.Vector3(.001,.001,.001)},uC:{value:new T.Vector3},uDay:{value:1},uFade:{value:new T.Vector2(9,26)},uFog:{value:new T.Color()},uTop:{value:new T.Color()},uDeep:{value:new T.Color()}};
+const CA=`uniform float uT,uSun,uGlow,uCab,uRoom,uHome;
 float ca(vec2 p,float t){vec2 q=p;float s=0.;for(int i=0;i<3;i++){float f=float(i);q+=vec2(sin(q.y*1.25+t+f*1.7),cos(q.x*1.15-t*.83+f*2.3))*.62;s+=pow(1.-abs(sin(q.x*.9+f)*cos(q.y*.9-f*.6)),7.);}return s*.55;}
 `;
 const VSH=`attribute vec3 mk;flat varying vec3 vMk;varying vec3 vW,vO,vNo;varying vec2 vU;varying float vUp;uniform float uT;
@@ -229,7 +229,7 @@ function wet(m,o={}){
   }
   const key='wet'+JSON.stringify(sway?{...rest,sway:1}:rest);
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{uSway,uSwim,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uThin:U.uThin,uFine:U.uFine,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:wild?U.uWild:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
+    Object.assign(s.uniforms,{uSway,uSwim,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uThin:U.uThin,uFine:U.uFine,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:wild?U.uWild:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uHome:U.uHome,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
     s.vertexShader=(o.sway?'uniform float uSway;\n':'')+(o.swim?'attribute vec3 fi;\n':'')+(o.crab?CRAB[0]:'')+(o.whale?'attribute vec3 wv;uniform vec2 uSwim;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC,uThin;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
         vMk=vec3(mk.x,mk.y,floor(mk.z*50.+.5)/50.);vU=uv;vO=position;vNo=objectNormal;vec3 nq=objectNormal;float ph=position.x*.4;
         #ifdef USE_INSTANCING
@@ -255,6 +255,7 @@ function wet(m,o={}){
       if(kd(3.)){outgoingLight+=room()*uGlow*.95;}
       else{outgoingLight+=diffuseColor.rgb*ca(vW.xz*.2+vW.y*.06,uT*.8)*uSun*dep*(vMk.z<0.&&!kd(1.)?0.:1.)*(.22+.78*clamp(vUp,0.,1.))*(1.-min(vMk.x,1.));outgoingLight+=diffuseColor.rgb*vMk.x*(vMk.z<0.?.62*uCab+uRoom*1.6:uGlow)*(kd(5.)?1.7:1.);
         // light from the ceiling lamps, everywhere in your base at once. Costs nothing, and is 0 unless you are inside
+        if(vMk.z<0.&&!kd(1.))outgoingLight+=diffuseColor.rgb*vec3(1.15,.74,.4)*uHome*(.65+.35*vUp);
         // It comes from the middle of each square, so walls and furniture have a bright and a dark side
         if(vMk.z<0.&&!kd(1.)&&uRoom>0.){vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz);vec2 q=fract(vW.xz/5.+.5)*5.-2.5;q*=1.-smoothstep(1.2,2.5,max(abs(q.x),abs(q.y)));
           float nl=.5+.5*dot(wn,normalize(vec3(-q.x,1.5,-q.y)));outgoingLight*=mix(.8,.3,clamp(-wn.y,0.,1.));outgoingLight+=diffuseColor.rgb*(vec3(1.,.93,.82)*uRoom*1.4*(.2+nl*nl/(1.+.09*dot(q,q)))+vec3(.95,.8,.62)*uRoom*.45*max(0.,-wn.y));

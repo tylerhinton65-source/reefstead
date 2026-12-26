@@ -58,7 +58,7 @@ const clear=(a,b,y)=>{
 let looks=0;
 const LOOKS=260;
 function* seek(a,b){
-  const ST=.4,heap=[],seen=new Set,floor=new Map;
+  const ST=.4,heap=[],seen=new Set,floor=new Map,lifts=SKY.lifts().filter(q=>q.hi>q.lo);
   let n=0;
   // the open ends, the most promising one always at the front
   const put=q=>{
@@ -108,19 +108,30 @@ function* seek(a,b){
     if(looks>LOOKS)yield null;
     if(Math.hypot(q.x-b.x,q.z-b.z)<.5&&Math.abs(q.y-b.y)<.9){
       const P=[b.clone()];
-      for(let o=q;o;o=o.up)P.unshift(new T.Vector3(o.x,o.y,o.z));
+      for(let o=q;o;o=o.up){const v=new T.Vector3(o.x,o.y,o.z);v.lift=o.lift;P.unshift(v)}
       // cut the corners where the floor is flat and free
       const W=[P[0]];
       for(let i=0;i<P.length-1;){
         let j=i+1;
         for(let e=Math.min(P.length-1,i+16);e>j;e--){
           if(looks>LOOKS)yield null;
-          if(Math.abs(P[e].y-P[i].y)<.03&&clear(P[i],P[e],P[i].y)){j=e;break}
+          if(!P[e].lift&&Math.abs(P[e].y-P[i].y)<.03&&clear(P[i],P[e],P[i].y)){j=e;break}
         }
         W.push(P[j]);
         i=j
       }
       return W
+    }
+    // out of an elevator on every other floor
+    for(const e of lifts){
+      const[X,Z]=SKY.doorOf(e);
+      if(Math.hypot(X-q.x,Z-q.z)>.45||q.y<e.y-.5||q.y>e.y0+e.hi*LV+.5)continue;
+      for(let l=e.lo;l<=e.hi;l++){
+        const Y=e.y0+l*LV;
+        if(Math.abs(Y-q.y)<1||at(q.i,q.k,Y)==null||seen.has(name(q.i,q.k,Y)))continue;
+        const g=q.g+5+Math.abs(Y-q.y);
+        put({x:q.x,y:Y,z:q.z,i:q.i,k:q.k,g,f:g+Math.hypot(q.x-b.x,q.z-b.z)+Math.abs(Y-b.y),up:q,lift:e})
+      }
     }
     for(let d=0;d<8;d++){
       const i=q.i+DIR[d][0],k=q.k+DIR[d][1],Y=at(i,k,q.y);
@@ -150,6 +161,11 @@ function walkLeg(c,g,dt){
   c.pose='walk';
   const to=g.path[g.i];
   if(!to)return true;
+  if(to.lift){
+    if(!base.it.includes(to.lift)){c.ride=null;return true} // it was taken out
+    if(SKY.ride(c,to,dt))g.i++;
+    return g.i>=g.path.length
+  }
   const dx=to.x-c.p.x,dz=to.z-c.p.z,d=Math.hypot(dx,dz);
   // wait a moment if you are in the way
   if(D.on&&D.dry&&d>.01&&(c.held||0)<2.5&&Math.abs(D.feet-c.p.y)<1){
@@ -236,6 +252,7 @@ function hatchLeg(c,g,dt){
 }
 const LEG={walk:walkLeg,swim:swimLeg,hatch:hatchLeg};
 function travel(c,to,out){
+  c.ride=null;
   // called away from a chair or a treadmill: off it first
   if(c.back){
     c.p.copy(c.back);

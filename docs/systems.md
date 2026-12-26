@@ -195,6 +195,18 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 - Buildings are light gray (`HUL` in `models.js`); vehicles and furniture keep the brighter white.
 - **Light indoors:** `uRoom` in the shader lights everything dry while you are inside, more at night, so it needs no extra lamps. Rooms without power use `mDark` and stay dark.
 
+## Towers, the grand dome and the elevator (`js/skyline.js` models, `js/game/skyline.js` rules, `SKY`)
+- The look for new buildings: smooth and futuristic, pearl white, big glass, thin light lines, wood floors and plants. Everything can be walked in.
+- `PIECES[t].sky` marks them: `round` (3 by 3 squares), `long` (4 by 3) and `grand` (5 by 5 without corners). The outline is a circle of radius `R`, pulled apart by `a` along its length.
+- A tower goes up floor by floor. Each floor is a piece of its own, and only the same tower stands on it ("Add a floor" on its card, `SKY.grow`). `HIGH` is 8 floors.
+- The dome is one building of three floors: `grand1` and `grand2` (the balconies), the great tree, the hanging plants and its elevator come and go with it (`SKY.fit`). Never save or sell those apart.
+- Doors are only where `SKY.ports` says: the middle of each side. They line up with rooms and corridors at every floor, so corridors can run between towers. One held by a building within four pieces gets no legs.
+- The elevator (`lift`, or `lift0`, which comes with a building) serves every floor straight above it: `SKY.spans` sets `lo` and `hi`. Without power it still goes down. Colonists wait for the cab and ride (`seek` in `colony.js`, `SKY.ride`).
+- "Fill this floor" (`THEME`, `MARKET`, `VIEW`) places furniture in four corners seen from the elevator, skips what does not fit, and costs the normal price.
+- While you aim one, it keeps its place and says "Back up a little" if you are in the way.
+- `U.uHome` lights dry surfaces warmly when seen from outside at night. It is off indoors and in a base without power.
+- Cost: a furnished dome, a three floor tower and a two floor tower together draw 5.1 to 5.4 million triangles with the reef at the best quality.
+
 ## Stairs and ladders
 Aim at the floor of an upper room and they go down to the room below; anywhere else they go up. The spiral stairs end in a landing over the last gap (`stepH`, `STEPOFF`), and the rail leaves that side open. `railing` keeps you and the colonists from walking through the rails; you get on below `STEPON` and off past `STEPOFF`.
 
