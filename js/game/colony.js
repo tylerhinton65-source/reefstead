@@ -17,7 +17,7 @@ const TUNE={
   far:170,      // how far from home they will work
   tend:1        // extra growing speed while someone looks after a bed
 };
-const {WHO,HIP}=PEOPLE;
+const WHO=[...PEOPLE.WHO,...PEOPLE.MORE||[]],FIRST=PEOPLE.WHO.length,{HIP}=PEOPLE;
 let L=[],want={},here=false,timer=0,clock=0;
 const v0=new T.Vector3,v1=new T.Vector3;
 const night=()=>city.time<.2||city.time>.78;
@@ -190,6 +190,11 @@ function hatchLeg(c,g,dt){
 }
 const LEG={walk:walkLeg,swim:swimLeg,hatch:hatchLeg};
 function travel(c,to,out){
+  // called away from a chair or a treadmill: off it first
+  if(c.back){
+    c.p.copy(c.back);
+    c.back=null
+  }
   const G1=[];
   if(!c.out&&!out)G1.push({k:'walk',to});
   else if(c.out&&out)G1.push({k:'swim',to});
@@ -208,25 +213,6 @@ const homeAt=()=>{const h=hatches()[0];return h?doorOut(h,v1):camp({i:0},v1)};
 
 /* ---- the jobs ---- */
 const JOBS=[
-  {id:'build',n:'Build',t:'Swim to the outlines you place and build them.',none:'Nothing to build right now.',room:()=>SITES.all().length*2,find(c){
-    let b=null,bd=TUNE.far;
-    for(const s of SITES.all()){
-      const q=SITES.box(s),d=Math.hypot(q.x-c.p.x,q.z-c.p.z);
-      if(d<bd&&SITES.ready(s)&&!taken(c,'site'+q.x+','+q.z+','+q.y)){bd=d;b=s}
-    }
-    if(!b)return null;
-    // in the open water beside it, on the side they come from
-    const q=SITES.box(b),n=Math.atan2(c.p.x-q.x,c.p.z-q.z);
-    let x,z;
-    for(const t of[0,.7,-.7,1.4,-1.4,2.1,-2.1,3.1]){
-      const a=n+t,r=Math.hypot(q.w,q.d)+1.6;
-      x=q.x+Math.sin(a)*r;
-      z=q.z+Math.cos(a)*r;
-      if(!feetL.some(f=>Math.hypot(f.x-x,f.z-z)<f.r+.4)&&!city.b.some(f=>Math.hypot(f.x-x,f.z-z)<TYPES[f.t].r+.4))break
-    }
-    const y=Math.max(H(x,z)+1.2,Math.min(q.y+1.6,H(x,z)+6)),ore={x:q.x+(x-q.x)*.35,y:q.y+1,z:q.z+(z-q.z)*.35,s:1};
-    return{key:'site'+q.x+','+q.z+','+q.y,x,y,z,yaw:Math.atan2(q.x-x,q.z-z),out:true,pose:'cut',score:6,ore,text:`Building the ${SITES.name(b).toLowerCase()}`,step:(c,dt)=>SITES.work(b,dt)}
-  }},
   {id:'farm',n:'Farm',t:'Pick, plant again and look after the plants, so they grow twice as fast.',none:'Nothing to grow in yet. Build a farm dome, a grow bed or a fish farm.',room:()=>base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q)).length,find(c){
     let b=null,bs=0;
     for(const q of base.it){
@@ -324,16 +310,6 @@ function roles(){
     c.think=0
   }
 }
-// something new to build: whoever is free drops what they are doing
-function call(){
-  if(night())return;
-  for(const c of L)if(!c.role||c.role=='build'){
-    if(c.task&&(c.task.job=='build'||c.task.job=='care'))continue;
-    if(c.task){c.task=null;c.legs=[];c.hide=false}
-    c.t=99;
-    c.think=0
-  }
-}
 const free=()=>L.length-JOBS.reduce((n,j)=>n+(want[j.id]||0),0);
 function assign(id,n){
   const v=(want[id]||0)+n;
@@ -392,6 +368,7 @@ function settle(c,dt){
 function live(c,dt){
   c.t+=dt;
   CARE.tick(c,dt);
+  TOWN.tick(c,dt);
   // the tank comes first, whatever they are doing
   if(CARE.low(c)&&!c.home&&!(c.task&&c.task.job=='care')&&!(c.legs[0]&&c.legs[0].k=='hatch')){
     if(lit()&&hatches().length)return goHome(c,night());
@@ -420,7 +397,7 @@ function live(c,dt){
   if(night()){if(!c.spot||c.spot.pose=='stand')goHome(c,true);return}
   if(c.t<(c.rest||0)||c.think>clock)return;
   c.think=clock+1.5+R();
-  const up=c.spot&&c.spot.pose!='stand',q=CARE.find(c)||choose(c);
+  const up=c.spot&&c.spot.pose!='stand',q=CARE.find(c)||TOWN.find(c)||choose(c);
   if(q)return start(c,q);
   if(up||c.t>25)goHome(c)
 }
@@ -446,7 +423,7 @@ function arrive(){
   const h=hatches()[0];
   if(!h)return;
   here=true;
-  L=WHO.map((_,i)=>newOne(i));
+  L=WHO.slice(0,FIRST).map((_,i)=>newOne(i));
   roles();
   for(const c of L){
     doorOut(h,c.p=new T.Vector3);
@@ -460,6 +437,21 @@ function arrive(){
   say(`Wren, Juno and Otto swam down to join you. They\'ll help where they\'re needed. ${coarse?'Tap the people button':'Press T'} to give them jobs.`);
   save()
 }
+// one more person, when it is a good place to live (TOWN)
+function join(){
+  const h=hatches()[0],i=L.length;
+  if(!h||i>=WHO.length)return;
+  const c=newOne(i),a=Math.atan2(DX[h.d],DZ[h.d]);
+  L.push(c);
+  doorOut(h,c.p=new T.Vector3);
+  c.p.x+=Math.sin(a)*14;
+  c.p.z+=Math.cos(a)*14;
+  c.p.y=Math.min(60,c.p.y+16);
+  goHome(c);
+  SOUND.found();
+  say(`${c.w.n} heard this is a good place to live, and swam down to join you.`);
+  save()
+}
 function place(c){ // after loading a game
   const h=hatches()[0],p=h&&(standBy(h.i*CE,h.k*CE,sideY(h.m,h.d),.4+c.i*.45,c.i*2.1)||doorIn(h,new T.Vector3));
   c.p=new T.Vector3;
@@ -471,10 +463,11 @@ function step(dt,t){
   clock+=dt;
   if(!here){
     if(menuUp||!D.on||night()||!ready()){timer=0;return}
-    WHO.every(FOLK.ready);
+    WHO.slice(0,FIRST).every(FOLK.ready);
     if((timer+=dt)>TUNE.wait)arrive();
     return
   }
+  TOWN.step(dt);
   const see=coarse?45:75;
   let room=true; // for one new part this frame
   for(const c of L){
@@ -490,8 +483,9 @@ function step(dt,t){
     // the cutting beam while they dig by hand
     const cut=c.pose=='cut'&&c.task&&c.task.ore&&!c.legs.length;
     c.r.tool.visible=c.pose=='cut';
-    c.r.bowl.visible=c.pose=='eat'&&!c.task?.mug;
-    c.r.mug.visible=c.pose=='eat'&&!!c.task?.mug;
+    c.r.bowl.visible=c.pose=='eat'&&!c.task?.mug||c.pose=='sit'&&!!c.task?.bowl;
+    c.r.mug.visible=(c.pose=='eat'||c.pose=='sit')&&!!c.task?.mug;
+    c.r.lift(c.pose=='curl');
     if(cut&&!c.beam){c.beam=new T.Mesh(beam.m.geometry,beam.m.material);c.beam.frustumCulled=false;scene.add(c.beam)}
     if(c.beam)c.beam.visible=!!cut;
     if(cut){
@@ -549,11 +543,12 @@ const dumpC=()=>here?{co:{v:1,tot:L.map(c=>c.total),nd:L.map(CARE.dump),want:{..
 function loadC(s){
   clearAll();
   CARE.fresh();
+  TOWN.load();
   want={};
   const o=s.co;
   if(!o||!G.story)return;
   here=true;
-  L=WHO.map((_,i)=>newOne(i));
+  L=WHO.slice(0,Math.max(FIRST,(o.tot||[]).length)).map((_,i)=>newOne(i));
   L.forEach((c,i)=>{
     c.total=o.tot&&o.tot[i]||0;
     c.nd=CARE.load(o.nd&&o.nd[i])
@@ -569,5 +564,5 @@ function settleIn(who){
     goHome(c)
   }
 }
-return{settle:settleIn,standBy,TUNE,JOBS,step,goal,soon,ready,doing,roles,call,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
+return{night,join,MOST:WHO.length,settle:settleIn,standBy,TUNE,JOBS,step,goal,soon,ready,doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
 })();

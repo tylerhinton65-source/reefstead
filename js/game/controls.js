@@ -102,10 +102,7 @@ function place(){
     if(lost)say('One track had no way through and was removed')
   }
   else{
-    if(SITES.on()){
-      SITES.building(h.t,h.x,h.z,h.r);
-      COLONY.call()
-    }else b=raise(h.t,h.x,h.z,h.r)
+    b=raise(h.t,h.x,h.z,h.r)
   }
   if(from){
     if(b.t=='dock')b.subs.forEach(s=>s.wait+=3);
@@ -134,6 +131,12 @@ function raise(t,x,z,r){
   bubble(b.x,b.y+2,b.z,40,TYPES[t].r*.7);
   MINES.placed(b);
   return b
+}
+// new pieces used to wait as outlines until somebody built them. A save from then gets the real thing: they are paid for
+function oldOutlines(q){
+  if(!q||!G.story)return;
+  for(const[t,i,k,l,y0,r,w]of(q.m||[]).sort((a,b)=>a[3]-b[3]))if(PIECES[t])newRoom({t,i,k,l,y0,r,w:w||{}});
+  for(const[t,x,z,r]of q.b||[])if(TYPES[t])raise(t,x,z,r)
 }
 function cancel(){
   endPart();
