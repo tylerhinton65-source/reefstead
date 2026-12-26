@@ -110,7 +110,7 @@ function place(){
   if(b.t=='dock')b.subs.forEach(s=>s.wait+=3);
   bubble(b.x,b.y+2,b.z,40,TYPES[b.t].r*.7);
   tidyDecor();
-  MINES.placed(b,from);
+  MINES.placed(b);
   TOOLBAR.made(b.x,b.y+TYPES[b.t].h*.4,b.z);
   const again=!from&&lastPtr=='mouse'&&!short(h.t)&&!TYPES[h.t].one;
   if(G.story)ores.draw();
@@ -166,7 +166,6 @@ function selCard(){
   if(!d.one)
     A.push(['Remove',()=>{
       const mates=l.map(q=>q.a==b?q.b:q.a),{t,x,z,r,p}=b;
-      if(t=='mine')MINES.empty(b);
       dropB(b);
       pay(t,-1);
       select(null);
