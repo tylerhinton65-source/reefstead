@@ -108,21 +108,16 @@ function route(a,b,floor,sa,sb){ // grid search around buildings, then rounded c
     pts.push(new T.Vector3(mix(W[j].x,W[j+1].x,t),0,mix(W[j].z,W[j+1].z,t)))
   }
   if(floor){pts.forEach(p=>p.y=H(p.x,p.z));return pts}
-  // level along a platform, and high enough to pass over the rooms on the way
-  const ya=deck(a0),yb=deck(b0),fa=A?Math.ceil(21/len*n):1,fb=B?Math.ceil(21/len*n):1,
-    low=pts.map(p=>feetL.reduce((h,q)=>Math.abs(q.x-p.x)<q.r+1.2&&Math.abs(q.z-p.z)<q.r+1.2?Math.max(h,q.y+q.h+1.6):h,H(p.x,p.z)+5)),
-    Y=pts.map((p,i)=>Math.max(low[i]+1,mix(ya,yb,i/n)));
-  for(let i=0;i<=n;i++)if(i<=fa)Y[i]=ya;else if(i>=n-fb)Y[i]=yb;
-  for(let k=0;k<60;k++)for(let i=fa+1;i<n-fb;i++)Y[i]=Math.max(low[i],(Y[i-1]+Y[i+1])/2*.7+Y[i]*.3);
-  pts.forEach((p,i)=>p.y=Y[i]);
-  return pts
+  pts.len=len;
+  return TRACK.rise(pts,deck(a0),deck(b0))
 }
-function addL(a,b,sa,sb){
+// hard: only if it is not too steep. If it is, you get {steep} back and no track
+function addL(a,b,sa,sb,hard){
   if(a==b||city.l.some(l=>l.a==a&&l.b==b||l.a==b&&l.b==a))return null;
-  sa??=MONO.slot(a,b);
-  sb??=MONO.slot(b,a);
-  const pts=route(a,b,0,sa,sb);
-  if(!pts)return null;
+  const way=TRACK.pick(a,b,sa,sb);
+  if(!way||hard&&way.pts.steep>TRACK.STEEP+.005)return hard&&way?{steep:way.pts.steep}:null;
+  ({sa,sb}=way);
+  const pts=way.pts;
   const g=new T.Group(),cv=new T.CatmullRomCurve3(pts),n=pts.length*2;
   const beam=new T.Mesh(new T.TubeGeometry(cv,n,.44,8),mBeam);
   beam.castShadow=beam.receiveShadow=true;
@@ -156,7 +151,7 @@ function addL(a,b,sa,sb){
   const len=cv.getLength(),nc=clamp(Math.floor((len-7)/6.500),2,a.m||b.m?3:4),cars=Array.from({length:nc},(_,i)=>{const m=vehicle(i&&i<nc-1?'trainMid':'trainNose');m.traverse(o=>{o.castShadow=false});g.add(m);return m});
   cv.arcLengthDivisions=Math.max(200,n*2);
   cv.updateArcLengths();
-  const l={a,b,sa,sb,pts,g,cv,len,cars,s:len*R(),d:1,v:0,wait:0};
+  const l={a,b,sa,sb,pts,pace:TRACK.pace(pts,pts.len),g,cv,len,cars,s:len*R(),d:1,v:0,wait:0};
   cars.forEach(c=>c.traverse(o=>o.userData.train=l));
   scene.add(g);
   city.l.push(l);
@@ -176,7 +171,7 @@ function moveTrain(l,dt){
     e0=far(l.a),e1=far(l.b),stay=MONO.held(l,l.d>0?l.b:l.a)?24:0,end=Math.max(0,(l.d>0?l.len-e1-l.s:l.s-e0)-stay);
   if(TRAIN.drives(l))TRAIN.drive(l,dt);
   else if(l.wait>0&&!POWER.on(l.a))return; // no power: wait at the platform
-  else if(l.wait>0){l.wait-=dt;if(l.wait<=0)l.d*=-1}else{const want=clamp(end*.8+.5,.5,13);l.v+=clamp(want-l.v,-14*dt,5*dt);l.s+=l.d*l.v*dt;if(end<.15){l.v=0;if(!stay)l.wait=4}}
+  else if(l.wait>0){l.wait-=dt;if(l.wait<=0)l.d*=-1}else{const want=clamp(end*.8+.5,.5,Math.min(13,TRACK.fast(l)));l.v+=clamp(want-l.v,-14*dt,5*dt);l.s+=l.d*l.v*dt;if(end<.15){l.v=0;if(!stay)l.wait=4}}
   l.s=clamp(l.s,e0,l.len-e1);
   l.cars.forEach((c,i)=>{
     const u=clamp((l.s+((nc-1)/2-i)*L)/l.len,.001,.999);

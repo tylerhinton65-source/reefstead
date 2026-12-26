@@ -105,9 +105,9 @@ function build(){
   for(const q of SAND)put(...q);
   MONO.link();
   QUAY.link();
-  // the trains, all the way round
+  // the trains. The first two stations are a short walk apart, so both lines go to the third
   const S=base.m.filter(m=>m.t=='stop').map(m=>m.b);
-  for(const[a,b]of[[0,1],[0,2],[1,2]])if(S[a]&&S[b])addL(S[a],S[b])
+  for(const[a,b]of[[0,2],[1,2]])if(S[a]&&S[b])addL(S[a],S[b])
 }
 const blockedAt=(x,z)=>base.m.some(m=>squares(m).some(([i,k])=>Math.hypot(i*CE-x,k*CE-z)<7));
 /* where you start: swimming in front of the city, looking at the dome */
