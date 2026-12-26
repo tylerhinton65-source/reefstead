@@ -164,7 +164,7 @@ The look every room and new building shares: pearl white frames, panels with rea
 - `SHELL.wall(k,type,w,zi)` dresses a wall, `frame` goes round a window, `ceiling` and `column` do one square. Nearly all of it is `k.fine`, so it isn't drawn from far away. Between .9 and 2.4 high keep it flatter than .06, because pictures hang .07 in front of the wall.
 - `SHELL.slab` makes a floor or ceiling of one 5 by 5 square that knows its walls and its lamp (a code in the uv). The surface effect uses that for dark edges, the border in the wood, and lamps and windows mirrored in the floor (`mirror`). It is worked out per dot, with no extra lights or pictures. Anything else keeps the plain look. It only works for squares on the building grid.
 - `uRoom` is the room's soft light. It comes from the middle of each square, so things have a bright and a dark side. The one real lamp (`lampR`) hangs at 2.1 and barely touches ceilings, or they turn white.
-- Skylights are open: the ceiling has a hole and you see the water. Indoors, sunbeams near you are hidden and lamp glows are smaller, because walls cut them into hard streaks.
+- Skylights are open: the ceiling has a hole and you see the water. Indoors, sunbeams within 5 m of you are left out and lamp glows are smaller, because walls cut them into hard streaks.
 - `HOME.fit` puts a soft shadow under every piece of furniture that stands on the floor.
 
 ## Furniture (`js/furniture.js` models, `js/game/home.js` television)
@@ -278,6 +278,13 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - Crabs, eels and lumps of ore (`ores.look`) out of view are not drawn. Skipping them pays for what grows on the rocks.
 - Black dots or dashes along far edges mean a color fell below zero or broke. On a thin edge the card guesses past the end of the shape, so any value passed to a fragment effect can leave its range there. Clamp it before `pow` and at the end of the effect. The last picture step (`co` in `graphics.js`) also gives a broken dot the color of its neighbors. Test with `broken()`, which reads the raw bits: a graphics driver may throw away `isnan`. In dev mode F4 turns picture steps off one at a time, and the last one paints broken dots pink. F3 shows the version and which test is on.
 - `MOOD` in `wilds.js` gives each region its water color, sunbeams and drifting specks. It costs nothing to draw, so change it freely.
+
+## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome and specks in `game/reef.js`)
+- `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.
+- The beams are drawn in the quarter-size glow pass, 14 short steps a pixel, stopped by the depth picture so hills and buildings cut them. Phones have no depth picture, so theirs reach less far and are fainter. Light close to you is left out, or your hands turn milky. In that loop use `textureLod`: Windows gets slow to prepare plain texture reads in loops.
+- `haze(fog,n)` is the color of far water in a direction: brighter up and toward the sun, deeper below. The dome and every wet material share it, so far hills melt into the water. Red fades with distance first.
+- `sunbeams(c)` tints them by hour and region (`MOOD`), with cool moonbeams at night. `sparks(t)` makes every other speck glow at night, more while you swim.
+- No effects and no drawing passes were added: the 13 flat sunbeam sheets made room for it.
 
 ## Fish (`game/fish.js`)
 Each school leaves a trail and every fish follows it a little behind the first. `fi` on each fish tells the graphics card where its tail is in the stroke, how hard it swims and how far it bends. Schools and jellyfish out of view are not drawn.
