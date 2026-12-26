@@ -71,7 +71,9 @@ Survival only. A dock is one base piece, `quay`: a control room of 3 by 1 square
 Survival only. Mines only go on the big deposits in `js/deposits.js`: sand 64 from the pod, copper 75 and iron 76, so the ground round home stays free. Each has three spots, listed in `DEPOSITS.L`, and never runs out. A mine digs one piece in 45 seconds, three times faster with power (it uses 2), twice as fast with a worker. What it digs goes straight into `G.res`. Numbers are in `TUNE`.
 - The deposits' lumps are in `decor` with `ore:true`: solid when big, hidden under a building. Other plants and small ore lumps stay off them. The compass points to them while you hold a mine, and until you have one. Mines from older saves that stand elsewhere keep digging.
 - `b.p` is what it digs, `b.part` how far along the next piece is. A worker keeps `b.busy` above 0 and stands at `MINEKIT.STAND`. Old saves had a bin (`mn`); it is added to the stores on load.
-- Two sea drones per mine, eight at most, carry the ore to the roof of the nearest room, or to the pod (`MINES.fly`, drawn with `bots`). They are for show; the ore is already in the stores. The tractors (`moveRovers`) only drive in the hidden city.
+- Two sea drones per mine, eight at most, carry the ore home (`js/game/drones.js`, drawn with `bots`). They are for show; the ore is already in the stores. The tractors (`moveRovers`) only drive in the hidden city.
+- They bring it to a **collection box** beside a hatch. It comes by itself with the first mine, is never saved, and `free` picks another side or door when something is in its way. Without a hatch they use the nearest roof, or the pod.
+- Only one drone fits on a pad (`pad.q`): the others line up beside it, at most three for one box (`line`), and the rest wait at their mine. `holds` says whose turn it is, and `apart` keeps any two from touching. They fly over rooms (`height`) and round thin tall things such as masts, turbines and solar cables (`round`).
 - `NEAR` (top of `mines.js`) is for anything in the sea you use with E: push a function that returns `{v,n,f}` onto `NEAR.L`.
 
 ## Building goes up right away
