@@ -27,7 +27,7 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js js/game/aboard.js` |
 | Player and controls | `js/arms.js js/game/player.js js/game/hands.js js/game/controls.js js/game/moves.js` |
 | Sound | `js/sound.js` |
-| Shared: change with care, one agent at a time | `index.html js/boot.js css/boot.css css/style.css css/metal.css js/models.js js/game/core.js js/game/graphics.js js/game/loading.js js/game/main.js` |
+| Shared: change with care, one agent at a time | `index.html js/boot.js css/boot.css css/style.css css/metal.css css/topbar.css js/models.js js/game/core.js js/game/graphics.js js/game/loading.js js/game/main.js` |
 
 ## Keep edits easy to combine
 In `js/game/`, write one statement per line and keep lines under about 150 characters where you can. Agents clash when they change the same line.
