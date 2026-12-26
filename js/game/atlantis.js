@@ -1,0 +1,340 @@
+/* ---------- The ruins of Atlantis: how they look, and when they are made ----------
+   js/atlantis.js has the shapes. Here: the old stone and gold (one effect), the crystals' light, the great light in the
+   temple, the ring of fish round it, and everything that grows on the ruins.
+   Nothing is made until you come within MAKE metres; then it is made a few milliseconds a frame.
+   RUINS.step(dt,t) every frame. RUINS.go() takes you there (the button on the map in dev mode). */
+const RUINS=(()=>{
+const A=ATLANTIS,P=A.PLAN,MAKE=460,SEEN=310;
+const g=new T.Group,moving=new T.Group;
+g.position.set(P.at[0],P.y,P.at[1]);
+g.rotation.y=P.ry;
+g.visible=false;
+g.add(moving);
+scene.add(g);
+
+/* ---------- old stone, old gold, mosaics and crystals ---------- */
+const NL=coarse?3:6;
+const uL={value:Array.from({length:NL},()=>new T.Vector4(0,-900,0,1))},uLc={value:Array.from({length:NL},()=>new T.Vector3)},uPulse={value:1};
+const mRuin=wet(std({envMapIntensity:.4}),{});
+{
+const first=mRuin.onBeforeCompile;
+mRuin.onBeforeCompile=s=>{
+  first(s);
+  Object.assign(s.uniforms,{uL,uLc,uPulse});
+  const LOOK=`
+uniform vec4 uL[${NL}];uniform vec3 uLc[${NL}];uniform float uPulse;
+float gA,gB,gG; // how deep in a groove this dot is, how overgrown, how golden
+float seg2(vec2 p,vec2 a,vec2 b){vec2 q=p-a,d=b-a;return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.));}
+// the carved key pattern: how far from its line
+float keyed(vec2 u){u.x=fract(u.x/1.15)*1.15;u.y=(u.y-.17)/.66;
+  float d=min(seg2(u,vec2(.0,.0),vec2(1.15,.0)),seg2(u,vec2(.12,.0),vec2(.12,1.)));
+  d=min(d,seg2(u,vec2(.12,1.),vec2(.96,1.)));d=min(d,seg2(u,vec2(.96,1.),vec2(.96,.32)));
+  d=min(d,seg2(u,vec2(.96,.32),vec2(.42,.32)));return min(d,seg2(u,vec2(.42,.32),vec2(.42,.68)));}
+// lines between the blocks: 1 in a joint
+float joints(vec2 u,vec2 size,float w){vec2 g=u/size;g.x+=.5*mod(floor(g.y),2.)+.13*h1(vec2(floor(g.y),3.));vec2 e=(.5-abs(fract(g)-.5))*size;return 1.-smoothstep(w*.35,w,min(e.x,e.y));}
+float stoneH(vec3 w,vec2 u,float px){
+  float n=v3(w*1.25),h=.11*n+.035*v3(w*4.7),nr=1.-smoothstep(.015,.07,px);
+  if(nr>.01)h+=nr*(.014*v3(w*17.)-.012*smoothstep(.55,.95,v3(w*vec3(7.,13.,7.)+3.)));
+  if(kd(40.))h-=.08*joints(u,vec2(3.4,1.55),.09)*(1.-smoothstep(.05,.3,px));
+  if(kd(44.))h-=.05*joints(u,vec2(1.5,1.5),.06)*(1.-smoothstep(.05,.25,px));
+  if(kd(41.)){float x=fract(u.x*20.)*2.-1.,f=1.-smoothstep(.12,.4,fwidth(u.x*20.));h-=.085*(1.-x*x)*f+.05*(1.-smoothstep(.02,.05,abs(fract(u.y/2.6)-.02)*2.6));}
+  if(kd(42.))h+=.13*smoothstep(.13,.07,keyed(u)*.66)+.1*smoothstep(.07,.03,min(u.y,1.-u.y));
+  if(kd(43.)){vec2 q=u*vec2(1.,1.15);q.x+=.5*mod(floor(q.y),2.);vec2 f=fract(q);h=.08*f.y-.09*smoothstep(.42,.5,abs(f.x-.5))+.03*n+.02*v3(w*6.);}
+  if(kd(47.))h-=.035*smoothstep(.022,.0,abs(v3(w*vec3(.6,.35,.6)+7.)+.12*v3(w*2.3)-.56))*smoothstep(.5,.66,v3(w*.23+2.));
+  return h;}
+void ruin(inout vec3 c){
+  float px=max(fwidth(vW.x),max(fwidth(vW.y),fwidth(vW.z)));
+  float big=v3(vW*.17+3.),mid=v3(vW*.8),fine=v3(vW*4.1),near=1.-smoothstep(.02,.1,px);
+  gA=0.;gB=0.;gG=0.;
+  if(kd(46.)||kd(45.))return;
+  if(kd(48.)){vec2 f=vU;c=mix(vec3(.012,.035,.045),vec3(.03,.16,.17),h1(floor(vO.xz*.7)));return;}
+  vec3 base=c;
+  c*=.72+.34*mid+.22*(fine-.5);
+  c=mix(c,c*vec3(1.1,.95,.78),smoothstep(.45,.8,v3(vW*.33+20.))*.7);          // warmer veins
+  if(kd(40.)){vec2 q=vU/vec2(3.4,1.55);float r=floor(q.y);q.x+=.5*mod(r,2.)+.13*h1(vec2(r,3.));c*=.9+.2*h1(vec2(floor(q.x),r)+floor(vMk.z*50.));gA=.62*joints(vU,vec2(3.4,1.55),.11)*(1.-smoothstep(.06,.4,px));}
+  if(kd(41.)){float x=fract(vU.x*20.)*2.-1.;gA=.7*(1.-x*x)*(1.-smoothstep(.12,.5,fwidth(vU.x*20.)));}
+  if(kd(42.)){float d=keyed(vU)*.66,k=1.-smoothstep(.09,.12,d);gA=(1.-k)*.6;gG=k*smoothstep(.42,.55,v3(vW*1.1+5.))*.9;c=mix(c,vec3(.10,.27,.33)*(.6+.8*mid),(1.-k)*.55*smoothstep(.6,.35,big));}
+  if(kd(44.)){
+    // mosaics: rings and rays of blue, sea green and gold round the temple, half lost under the sand
+    vec2 q=vU;float r=length(q),a=atan(q.x,q.y),tile=h1(floor(q*3.4));
+    float w1=step(.5,fract(r*.24)),wave=smoothstep(.12,.0,abs(fract(r*.36+.09*sin(a*24.))-.5)-.14);
+    float star=smoothstep(.0,.08,cos(a*16.)*.5+.5-fract(r*.12));
+    if(r<56.&&!(r>24.&&r<29.||r>36.&&r<46.)){vec3 m=mix(vec3(.08,.24,.38),vec3(.12,.42,.42),star);m=mix(m,base*.95,wave);float gold=smoothstep(.035,.02,abs(fract(r*.12)-.5));m=mix(m,vec3(.75,.48,.13),gold);
+      c=mix(c,m*(.65+.6*tile)*(.8+.3*mid),smoothstep(.3,.5,big+.2*mid)*.85*(r<24.?1.:smoothstep(.0,.6,min(r-29.,36.-r))+smoothstep(.0,.6,min(r-46.,54.-r))));
+      gA=(1.-smoothstep(.04,.12,min(min(fract(q.x*3.4),1.-fract(q.x*3.4)),min(fract(q.y*3.4),1.-fract(q.y*3.4)))))*.5*near;}
+    gA=max(gA,joints(vU,vec2(1.5,1.5),.07)*(1.-smoothstep(.06,.4,px)));}
+  if(kd(43.)){
+    float old=smoothstep(.38,.62,v3(vW*.55+11.)*.6+big*.25+fine*.2-.12*vUp);
+    vec2 q=vU*vec2(1.,1.15);q.x+=.5*mod(floor(q.y),2.);float ed=smoothstep(.36,.5,abs(fract(q.x)-.5))*.7+smoothstep(.14,.0,fract(q.y))*.7;ed*=1.-smoothstep(.15,.6,fwidth(q.x)+fwidth(q.y));
+    vec3 au=mix(vec3(.95,.58,.16),vec3(1.,.74,.32),fine)*(.75+.4*h1(floor(q)));
+    c=mix(au,mix(vec3(.10,.42,.38),vec3(.26,.62,.52),fine)*(.55+.6*mid),old);gG=1.-old;gA=ed*.7;}
+  float streak=v3(vec3(vW.x*1.7,vW.y*.13,vW.z*1.7)+9.);
+  if(!kd(43.)){
+    c*=mix(1.,.42,gA);
+    c=mix(c,c*vec3(.50,.60,.50),smoothstep(.5,.78,streak)*(1.-abs(vUp))*.75);                 // dark runs down the walls
+    float foot=smoothstep(3.5,.0,vW.y+${(-P.y).toFixed(1)});
+    // green on whatever faces up, and thick at the foot of the walls
+    gB=smoothstep(.52,.74,mid*.5+big*.5+.2*vUp+.16*foot-.06*gA)*smoothstep(-.45,.35,vUp+foot*.5)*(kd(44.)?.55:1.);
+    c=mix(c,mix(vec3(.055,.13,.07),vec3(.20,.30,.09),fine)*(.8+.5*v3(vW*9.)),gB*.82);
+    // crusts of living colour: rose, orange and violet
+    float cr=v3(vW*.42+41.),hue=v3(vW*.21+70.),sp=smoothstep(.665,.70,cr*.72+mid*.3+(fine-.5)*.22)*(kd(44.)?.25:kd(47.)?.45:1.);
+    vec3 liv=hue<.44?vec3(.62,.15,.22):hue<.62?vec3(.74,.34,.1):vec3(.34,.17,.46);
+    c=mix(c,liv*(.55+.9*fine),sp*.7);
+    if(near>.02){float b=polyp(vW*.38);c=mix(c,vec3(.72,.68,.58)*(.45+.7*b),near*smoothstep(.55,.75,v3(vW*1.1+15.))*smoothstep(.25,.6,b)*.75);}
+    // sand that settled on the floors
+    float sd=smoothstep(.75,.95,vUp)*smoothstep(.5,.72,v3(vW*vec3(.23,.4,.23)+50.)+.15*foot);c=mix(c,vec3(.72,.62,.44)*(.8+.25*fine),sd*.85);}
+  if(gG>0.&&!kd(43.))c=mix(c,vec3(.92,.58,.17)*(.7+.5*fine),gG);
+}
+`;
+  s.fragmentShader=s.fragmentShader
+    .replace('void main() {',LOOK+'void main() {')
+    .replace('surf(diffuseColor.rgb);','ruin(diffuseColor.rgb);')
+    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n')
+    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n if(gG>.01){roughnessFactor=mix(roughnessFactor,.34,gG);}else roughnessFactor=kd(46.)?.12:.88;')
+    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n metalnessFactor=gG*.72;')
+    .replace('#include <lights_physical_fragment>',`{
+      vec3 wx=dFdx(vW),wy=dFdy(vW);vec2 ux=dFdx(vU),uy=dFdy(vU);float px=max(length(wx),length(wy)),fz=1.-smoothstep(.08,.6,px);
+      if(fz>.01&&vMk.y>39.&&vMk.y<44.5||kd(47.)&&fz>.01){
+        if(length(ux)+length(uy)>2.){ux=vec2(0.);uy=vec2(0.);} // the seam where a round thing closes
+        float st=max(1.,.012/max(1e-6,min(length(wx),length(wy))));
+        float b0=stoneH(vW,vU,px),bx=(stoneH(vW+wx*st,vU+ux*st,px)-b0)/st,by=(stoneH(vW+wy*st,vU+uy*st,px)-b0)/st;
+        vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);
+        normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}
+      #include <lights_physical_fragment>`)
+    .replace('if(broken(outgoingLight))',`
+      vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz),vd=normalize(cameraPosition-vW);
+      if(kd(46.)){float f=pow(1.-abs(dot(wn,vd)),2.),q=v3(vO*1.7+vec3(0.,-uT*.25,0.));outgoingLight=outgoingLight*.25+vColor.rgb*(.28+.7*q+1.5*f)*uPulse*mix(1.35,.95,uDay);}
+      else if(kd(45.)){float w=.5+.5*sin(vU.x*.55-uT*1.6);outgoingLight=vColor.rgb*(.35+1.5*w*w*w)*smoothstep(.35,.5,v3(vW*.3+4.)+.12)*uPulse;}
+      else if(kd(48.)){float a=h1(vec2(floor(vMk.z*50.),7.));float g=vU.y;outgoingLight+=mix(vec3(.02,.22,.22),vec3(.5,.26,.07),step(.6,a))*(.25+.9*(1.-g))*step(.3,a)*(.8+.2*sin(uT*.7+a*40.))*uPulse;}
+      else for(int i=0;i<${NL};i++){vec3 L=uL[i].xyz-vW;float d=length(L),r=uL[i].w,q=max(0.,1.-d/r);
+        outgoingLight+=diffuseColor.rgb*mix(uLc[i],vec3(1.,.84,.6)*dot(uLc[i],vec3(.4)),gG*.8)*q*q/(1.+d*d*.012)*(.12+.88*max(0.,dot(wn,L/max(d,.01))))*(1.-.5*gA);}
+      if(!kd(45.)&&!kd(46.)&&!kd(48.))outgoingLight*=mix(1.75,1.12,smoothstep(-40.,5.,vW.y)); // the sun reaches the old stone
+      if(broken(outgoingLight))`)
+};
+mRuin.customProgramCacheKey=()=>'ruin'+NL;
+}
+// the pillar of light over the temple, and the soft glow inside it
+const mBeam=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{uT:U.uT,uDay:U.uDay,fd:{value:.005},k:{value:1}},
+  vertexShader:'varying vec2 v;varying vec3 n,p;void main(){v=uv;vec4 q=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;p=q.xyz;gl_Position=projectionMatrix*q;}',
+  fragmentShader:`uniform float uT,uDay,fd,k;varying vec2 v;varying vec3 n,p;
+  void main(){float e=pow(abs(dot(normalize(n),normalize(p))),3.2),d=length(p);
+    float s=.62+.38*sin(v.x*50.3+sin(uT*.3+v.x*12.57)*1.5+v.y*2.)*sin(v.x*18.85-uT*.5);
+    float up=.75+.25*sin(v.y*26.-uT*1.9);
+    float f=exp(-fd*fd*d*d*.55)*smoothstep(2.,9.,d);
+    gl_FragColor=vec4(mix(vec3(.25,.95,.85),vec3(1.,.86,.55),smoothstep(.35,.0,v.y)*.35)*e*s*up*f*k*smoothstep(0.,.05,v.y)*pow(1.-v.y,1.9)*mix(1.1,.62,uDay),1.);}`});
+
+/* ---------- the parts that turn ---------- */
+let heart=null,beam=null,rings=[],fish=null,gliders=[];
+const [HX,HY,HZ]=A.heart;
+function heartOf(){
+  const add=(k,o={})=>{const m=new T.Mesh(k.geo(),mRuin);m.position.set(HX,HY,HZ);m.castShadow=!!o.shadow;moving.add(m);return m};
+  const shardK=(k,r,h,x,y,z,rx,rz)=>{const q=new T.CylinderGeometry(r*.62,r,h*.5,6,1).toNonIndexed(),a=new T.ConeGeometry(r*.62,h*.42,6,1).toNonIndexed(),b=new T.CylinderGeometry(r,r*.1,h*.4,6,1).toNonIndexed();
+    for(const[e,Y]of[[q,0],[a,h*.46],[b,-h*.45]]){e.computeVertexNormals();e.translate(0,Y,0);k.add(e,'#5ff5e2',.6,k.m(x,y,z,rx,0,rz),46)}};
+  const c=new Kit;
+  shardK(c,1.15,6.4,0,0,0,0,0);
+  for(let i=0;i<6;i++){const a=i/6*PI*2;shardK(c,.42,2.5+(i%2)*.9,Math.sin(a)*1.15,-.4+(i%3)*.35,Math.cos(a)*1.15,Math.cos(a)*.35,-Math.sin(a)*.35)}
+  heart=add(c);
+  for(const[R,w,n]of[[4.1,.2,24],[5.1,.24,30],[6.2,.28,36]]){
+    const k=new Kit;
+    k.add(new T.TorusGeometry(R,w*.55,6,coarse?48:96),'#d8a13c',0,null,43);
+    const band=new T.CylinderGeometry(R,R,w*3,coarse?48:96,1,true);
+    band.rotateX(PI/2);
+    const u=band.attributes.uv;for(let i=0;i<u.count;i++)u.setX(i,u.getX(i)*n);
+    k.add(band.clone(),'#d8a13c',0,null,42);
+    const inn=band;inn.index.array.reverse();const q=inn.attributes.normal.array;for(let i=0;i<q.length;i++)q[i]*=-1;
+    k.add(inn,'#d8a13c',0,k.m(0,0,0,0,0,0,.985,.985,1),42);
+    for(let i=0;i<8;i++){const a=i/8*PI*2;k.sp(w*.62,Math.sin(a)*R,Math.cos(a)*R,w*1.6,'#7dfbe8',.6,1,1,.5,8)}
+    k.A.m.forEach((v,i)=>{if(i%3==1&&v==5)k.A.m[i]=46});
+    rings.push(add(k))
+  }
+  const b=new T.CylinderGeometry(7.5,3,66,48,1,true);
+  b.translate(0,33,0);
+  beam=new T.Mesh(b,mBeam);
+  beam.position.set(HX,HY-2,HZ);
+  beam.renderOrder=3;
+  moving.add(beam);
+  const b2=new T.Mesh(new T.CylinderGeometry(2.4,1.3,66,24,1,true).translate(0,33,0),mBeam);
+  b2.position.copy(beam.position);b2.renderOrder=3;
+  moving.add(b2)
+}
+/* a great ring of fish that turns slowly round the light */
+function fishOf(){
+  const n=coarse?110:460,from=schools[3].im.geometry,geo=new T.BufferGeometry;
+  for(const k in from.attributes)if(k!='fi')geo.setAttribute(k,from.attributes[k]);
+  geo.setIndex(from.index);
+  const im=new T.InstancedMesh(geo,mFish,n);
+  im.frustumCulled=false;
+  moving.add(im);
+  fish={im,fi:strokes(im,n),n,f:Array.from({length:n},(_,i)=>{const h=(i+R())/n;return{a:R()*PI*2,h,r:R(),w:R()*PI*2,s:.62+R()*.5,p:R()*20}})};
+  const from2=rays[0];
+  for(let i=0;i<3;i++){const m=new T.Mesh(from2.geometry,mFlap);const f=new T.Mesh(from2.children[0].geometry,mFlap);m.add(f);m.scale.setScalar(1.15+i*.3);moving.add(m);gliders.push(m)}
+}
+const fo=new T.Object3D;
+fo.rotation.order='YXZ';
+function fishStep(dt,t){
+  for(const[i,f]of fish.f.entries()){
+    // a loose ribbon round the columns, that climbs and thins toward the light
+    const up=f.h,wide=mix(31,11,ss(.55,1,up))+(f.r-.5)*5+Math.sin(t*.23+up*5)*1.6,pace=mix(3.6,2.8,f.r);
+    f.a+=dt*pace/wide;
+    const y=HY-2+ss(.4,1,up)*25+Math.sin(f.a*2+up*2)*2.6+(Math.sin(f.w)+Math.sin(t*.5+f.w))*1.5,x=Math.sin(f.a)*wide,z=Math.cos(f.a)*wide;
+    fo.position.set(HX+x,y,HZ+z);
+    fo.rotation.set(Math.sin(t*.5+f.w)*.08,f.a+PI/2,-.28);
+    fo.scale.setScalar(f.s);
+    fo.updateMatrix();
+    fish.im.setMatrixAt(i,fo.matrix);
+    f.p+=dt*(6+pace*1.6);
+    fish.fi.setXYZ(i,f.p%(4*PI),.62,.3)
+  }
+  fish.im.instanceMatrix.needsUpdate=true;
+  fish.fi.needsUpdate=true;
+  for(const[i,m]of gliders.entries()){
+    const a=-t*(.075-.012*i)+i*2.2,r=34+i*11;
+    m.rotation.order='YXZ';
+    m.position.set(Math.sin(a)*r,48+i*9+Math.sin(t*.2+i*2)*3,Math.cos(a)*r-8);
+    m.rotation.set(0,a-PI/2,.24)
+  }
+}
+
+/* ---------- everything that grows there ---------- */
+const beds=[],leafG=(L,w,cu)=>{const q=new T.PlaneGeometry(w,L,2,5),p=q.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)/L+.5,x=p.getX(i);p.setXYZ(i,x*Math.sin(Math.min(1,y*.9+.1)*PI),y*L,y*y*L*cu)}q.computeVertexNormals();return q};
+const KINDS={
+  // weed that hangs over an edge
+  vine:{sway:.012,see:120,mk(k){for(let i=0;i<5;i++){const x=(i-2)*.34,L=1.5+hash(i,2)*2.4,q=i*1.3;k.pipe([[x,0,0],[x+.06,-L*.4,.13],[x-.05,-L*.8,.1],[x,-L,.16]],.022,'#6a7a40');const n=coarse?5:11;for(let j=0;j<n;j++){const y=-L*(j+.4)/n;k.add(leafG(.42-.012*j,.2,.5),'#ffffff',.02,k.m(x+Math.sin(j*2.4+q)*.05,y,.12,1.9+Math.sin(j)*.4,j*2.4+q),19)}}}},
+  stag:{see:130,mk(k){coral(k,0,0,0,'#ffffff',2.4,3,coarse,10)}},
+  fanc:{see:120,mk(k){const f=(x,y,a,l,d)=>{const X=x+Math.sin(a)*l,Y=y+Math.cos(a)*l;k.st([x,y,Math.sin(x*3)*.05],[X,Y,Math.sin(X*3)*.05],.011+.012*d,'#ffffff',d>1?5:3,.1);if(d)for(const e of[-.5,0,.5])f(X,Y,a+e*(.85+hash(d,e)*.3),l*.72,d-1)};for(const a of[-.4,0,.4])f(0,0,a,.55,3)}},
+  gkelp:{sway:.0011,see:105,kind:'kelp',mk(k){for(let q=0;q<2;q++){const h=15+q*5,pt=y=>[q*.6+Math.sin(y*.35+q)*.5,y,Math.cos(y*.29+q*2)*.5];for(let i=0;i<6;i++)k.st(pt(i*h/6-.4),pt((i+1)*h/6),.055,'#8d8a45',5);const n=coarse?12:24;for(let i=0;i<n;i++){const y=1.4+(h-1.6)*i/n,b=i*2.4+q,p=pt(y);k.add(leafG(2.4-i/n,.5,.55),'#ffffff',.04,k.m(p[0]+Math.sin(b)*.12,y,p[2]+Math.cos(b)*.12,.8,b),26)}}}}
+};
+const plantM={};
+function*plantAll(){
+  const L={};
+  for(const q of A.plants)(L[q.kd+','+Math.floor(q.x/45)+','+Math.floor(q.z/45)]||=[]).push(q);
+  const G={},c=new T.Color;
+  for(const id in L){
+    const kd=id.split(',')[0],K=KINDS[kd]||PLACES.species[kd],sw=K.sway||0;
+    if(!G[kd]){const k=new Kit;K.mk(k);G[kd]=weld(k.geo())}
+    const m=plantM[sw]||=wet(std({side:T.DoubleSide,envMapIntensity:.35}),sw?{sway:sw,wild:1}:{wild:1});
+    const l=L[id],im=new T.InstancedMesh(G[kd],m,l.length);
+    l.forEach((q,i)=>{
+      O.position.set(q.x,q.y,q.z);
+      O.rotation.set((hash(q.x,i)-.5)*.2,kd=='vine'?Math.atan2(q.x,q.z)+(hash(q.z,i)-.5)*.6:hash(q.x,q.z)*6.3,(hash(i,q.z)-.5)*.2);
+      O.scale.setScalar(q.s);
+      O.updateMatrix();
+      im.setMatrixAt(i,O.matrix);
+      im.setColorAt(i,c.set(q.c).offsetHSL((hash(q.z,q.x)-.5)*.05,0,(hash(q.x+1,q.z)-.5)*.12))
+    });
+    O.rotation.set(0,0,0);
+    im.computeBoundingSphere();
+    im.receiveShadow=true;
+    im.castShadow=!coarse&&kd!='vine'&&kd!='gkelp';
+    g.add(im);
+    beds.push({im,see:K.see||62,at:im.boundingSphere});
+    yield
+  }
+}
+
+/* ---------- making it ---------- */
+const pieces=[],local=new T.Vector3;
+let glow=null;
+function*make(){
+  for(const q of A.parts(coarse)){
+    if(!q){yield;continue}
+    const m=new T.Mesh(q.kit.geo(),mRuin);
+    if(!q.kit.A.i.length)continue;
+    m.name=q.n;
+    m.castShadow=m.receiveShadow=true;
+    g.add(m);
+    pieces.push({m,at:q.at,r:q.r,see:q.see||1e9});
+    q.kit.A=q.kit.B=null;
+    yield
+  }
+  yield*plantAll();
+  heartOf();
+  yield;
+  fishOf();
+  glow=new T.Points(haloGeo([[HX,HY,HZ,'#5ff5e2',26],[HX,HY+3,HZ,'#ffe0a0',12],...A.lamps.map(l=>[l.x,l.y,l.z,l.c,l.s])]),mHalo);
+  glow.frustumCulled=false;
+  g.add(glow)
+}
+let work=null,made=false;
+const toCity=(p,o)=>{const[a,b]=A.toLocal(p.x,p.z);return o.set(a,p.y-P.y,b)};
+
+/* ---------- the crystals light what is near them ---------- */
+const lamps=[];
+function lampsStep(t){
+  if(!lamps.length){
+    lamps.push({x:HX,y:HY,z:HZ,reach:58,k:7,c:new T.Color('#48f0dc')});
+    for(const l of A.lamps)lamps.push({x:l.x,y:l.y,z:l.z,reach:l.reach,k:3.4,c:new T.Color(l.c)});
+    for(const l of lamps){const[x,z]=A.toWorld(l.x,l.z);l.w=new T.Vector3(x,l.y+P.y,z)}
+  }
+  const big=lamps[0],L=lamps.slice(1);
+  for(const l of L)l.d=l.w.distanceTo(cam.position)/(l.reach+30);
+  L.sort((a,b)=>a.d-b.d);
+  // the first one left out sets where the others fade, so none of them ever pops on or off
+  const last=Math.max(.01,L[NL-1].d),night=mix(1.7,1,U.uDay.value);
+  [big,...L.slice(0,NL-1)].forEach((l,i)=>{
+    const k=(i?1-ss(.72,1,l.d/last):1)*l.k*night*(.92+.08*Math.sin(t*1.1+l.x));
+    uL.value[i].set(l.w.x,l.w.y,l.w.z,l.reach);
+    uLc.value[i].set(l.c.r*k,l.c.g*k,l.c.b*k)
+  })
+}
+
+const api={
+  g,pieces,beds,lamps,spare:[mRuin,mBeam],
+  get made(){return made},
+  // how much of the city's own light and water there is here, 0 to 1
+  now:false
+};
+api.step=(dt,t)=>{
+  const p=cam.position,d=Math.hypot(p.x-P.at[0],p.z-P.at[1]);
+  if(!made){
+    if(d>MAKE||menuUp)return;
+    if(!work)work=make();
+    const t0=performance.now(),ms=api.now?1e9:d<200?9:4;
+    while(performance.now()-t0<ms)if(work.next().done){made=true;work=null;dirtyShadow=true;break}
+    if(d<SEEN)g.visible=true;
+    if(!made)return
+  }
+  g.visible=d<SEEN+P.r;
+  if(!g.visible)return;
+  toCity(p,local);
+  const less=[1,1,.75,.55,.4][level];
+  for(const q of pieces)if(q.see<1e9)q.m.visible=Math.hypot(q.at[0]-local.x,q.at[2]-local.z)-q.r<q.see*less;
+  for(const q of beds)q.im.visible=q.at.center.distanceTo(local)-q.at.radius<q.see*less*(coarse?.6:1);
+  uPulse.value=.93+.07*Math.sin(t*.9);
+  heart.rotation.y=t*.12;
+  heart.position.y=HY+Math.sin(t*.45)*.35;
+  rings.forEach((r,i)=>{r.rotation.set(.5+t*(.11-.05*i),t*(.16+.04*i)*(i%2?-1:1),i*.9)});
+  mBeam.uniforms.fd.value=scene.fog.density;
+  fish.im.visible=d<230;
+  if(d<230)fishStep(dt,t);
+  lampsStep(t)
+};
+/* Dev mode: straight to the start of the avenue, looking at the temple. */
+api.go=()=>{
+  const[x,z]=A.toWorld(2,168);
+  if(ride)stopRide();
+  if(D.sub)leaveSub();
+  if(D.in)podOut();
+  D.dry=false;
+  if(!D.on)diveIn();
+  D.p.set(x,P.y+9,z);
+  D.v.set(0,0,0);
+  D.yaw=P.ry;
+  D.pit=.09;
+  D.cruise=false;
+  api.now=true;
+  say('Welcome to Atlantis')
+};
+return api
+})();
+// a shortcut on the map, only there in dev mode
+RUINS.button=()=>{
+  const b=document.createElement('button');
+  b.id='wmapA';
+  b.className='steel';
+  b.textContent='Go to Atlantis';
+  b.onclick=()=>{WILDS.toggle(false);RUINS.go()};
+  $('wmap').append(b);
+  const was=WILDS.toggle;
+  WILDS.toggle=v=>{was(v);b.hidden=!G.dev}
+};
