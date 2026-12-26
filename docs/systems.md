@@ -30,7 +30,7 @@ Survival only. The grid grows with the base: every room, building, battery and o
 | Power pylon | nothing. It passes power on up to 60 away |
 | Battery | stores spare power, about one night for a small base |
 
-Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, oxygen generator 2, farm dome 2 with its beds, grow bed, kitchen, desk and fish tank 1 each, station 6, sub dock 4. Change them in `USE` and `makes`.
+Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, oxygen generator 2, farm dome 2 with its beds, grow bed, kitchen wall, stove, television, desk and fish tank 1 each, station 6, sub dock 4. Change them in `USE` and `makes`.
 - Too little power never breaks anything: rooms go dark and only fill half a tank of air, trains wait at the platform, the dock can't build subs, plants grow at a third of the speed.
 - Saves from before power (no `pw` in the save) give each old room, station and dock its own supply, `q.old`, so old bases stay lit.
 - One power is 1 kW. A battery holds 70 kWh, counted in hours of the game's own day (`HOUR`, 17.5 seconds).
@@ -116,14 +116,27 @@ A round map under the top bar while you swim or drive a sub, 115 m in each direc
 - **One pool:** `G.res` is the only place iron, sand and copper are kept. Everything gathered or dug goes straight in from anywhere, and building spends from it (`pay`). Nobody carries ore (Tyler, Dec 26 2026). `load` in `main.js` moves what old saves had in a bag or a sub's hold into it.
 - First goals: open the crate, build a small room, power it. Then the ones in `needs.js` and `power.js`.
 
+## Furniture (`js/furniture.js` models, `js/game/home.js` television)
+- Every piece is a line in `ITEMS`, and its place in the build list (`TABS`) and price (`COST`) are at the end of `furniture.js`. **Never change the name or floor size (`w`, `d`) of a piece that players already have**, or saved bases end up with things inside each other. `bunk` is the full bed, `bunks` the bunk bed.
+- Marks on a piece: `beds` lists where people lie (a bunk bed has two places), `seat` where you sit, `cook` means meals can be made there, `wall` hangs on a wall, `flat` can be walked on, `tree` holds a fruit tree. Use the marks, not the names.
+- **Kitchen pieces** are .75 wide, which is a whole number of placing steps (.125), so they line up on their own. Wall cupboards (`row`) all hang at one height (`at`).
+- **Fruit tree** (`ftree`): apples, oranges or lemons. After picking, a tree goes back to `back` in `CROPS` instead of to a seedling, so it bears again without planting.
+- **Television:** all sets share one drawn picture, 12 times a second, only with somebody near. E turns one off (saved as age 1).
+- Shapes to build with: `soft` (cushions), `cloth` (blankets that hang over an edge), `board` (soft-edged planks), `trim` (door frames; `ring` costs ten times as much).
+- Small parts disappear beyond 14 (7 on a phone) and cast no shadow, and furniture is not drawn beyond 48 (28). Keep a piece under about 10,000 triangles.
+- Fittings on solid walls stay out of the band from .9 to 2.4 high, where pictures and cupboards hang.
+
 ## Fitting pieces together, moving and taking apart (`js/game/fix.js`, aiming in `js/game/base.js`)
 - **One height:** `LEVEL.plan` finds a height that suits a new piece and everything it touches. If the sea floor is too high for it, or it joins two bases at different heights, the bases move (up to 5) with everything and everyone in them. A new piece within 8 squares of a base starts at that base's height when it can.
 - **Height:** E and Q (or Raise and Lower on the card, or the wheel for pieces that don't turn) put a new piece a metre higher or lower. If it joins a base, the whole base comes along. The card of a room or foundation has the same two buttons. Legs are up to 26 long (`LEVEL.legs`).
 - **Aiming:** point at a side of a room and the new piece goes on that side; point at the roof and it goes on top (`pointAt`). Spots that touch your rooms win over spots that leave a gap.
 - **Move something, Take something apart:** two buttons on top of the build list, once there is something built. The next click on a piece does it (`FIX.start`, `FIX.go`).
-- **Move and take apart:** with the builder out, aim at a room, furniture or building. While you place something, the mouse wheel or R turns it (`spin`). R moves a finished piece, holding X takes it apart and gives everything back. A click opens the same choices as buttons, which is how it works on a phone. A room moves with its walls, furniture and plants (`FIX.carry`), and R turns it. Every set of joined rooms always keeps a hatch (`FIX.wayIn`).
+- **Move and take apart:** with the builder out, aim at a room, furniture or building. While you place something, the mouse wheel or R turns it (`spin`). R moves a finished piece, holding X takes it apart and gives everything back. A click opens the same choices as buttons, which is how it works on a phone. A room moves with its walls, furniture and plants (`FIX.carry`), and R turns it. Doors are placed by the player (Tyler, Dec 26 2026): a set of joined rooms with no hatch is `FIX.sealed`, the goal line says so, and with the builder in hand you get a hatch to place as soon as the room is ready (`FIX.door`). Hatches and solid walls are free.
 - Buildings are light gray (`HUL` in `models.js`); vehicles and furniture keep the brighter white.
 - **Light indoors:** `uRoom` in the shader lights everything dry while you are inside, more at night, so it needs no extra lamps. Rooms without power use `mDark` and stay dark.
+
+## Stairs and ladders
+Aim at the floor of an upper room and they go down to the room below; anywhere else they go up. The spiral stairs end in a landing over the last gap (`stepH`, `STEPOFF`), and the rail leaves that side open.
 
 ## Corridors
 A corridor square takes its shape from what it joins (`hallShape` in `rooms.js`): a straight tube, a round bend, or a crossing where three or four meet. A closed end is round, with a porthole, plate or hatch (`cap`). `turn` is a corridor that always bends; R picks which way (saved in `r`). Use `HALL(t)` for both kinds, `facesOf` for the sides that can hold a hatch or window, and `hatchOff` for where a hatch stands.
