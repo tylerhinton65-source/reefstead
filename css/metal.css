@@ -67,6 +67,7 @@
 /* the build list: rows on a computer, one row to swipe on a phone */
 #build{display:flex;flex-direction:column;width:min(960px,100%)}#build:has(#tray[hidden]){display:none}
 #tabs{flex-wrap:wrap;padding:7px 8px;gap:6px}#tabs button{padding:0 14px;min-height:38px;font-size:15px}
+#fixrow{display:flex;gap:7px;padding:9px 10px 0}#fixrow[hidden]{display:none}#fixrow button{flex:1;padding:8px;font-size:14px}
 #tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px;padding:10px;overflow:auto;max-height:min(330px,44vh)}
 #tray button{padding:3px 4px 7px;font-size:13px;line-height:1.15;text-align:center;display:flex;flex-direction:column;align-items:center}
 #tray img{width:86px;height:66px;object-fit:contain;display:block}#tray img:not([src]){visibility:hidden}

@@ -91,7 +91,7 @@ function specOf(m){
         hu:holeSpec(up&&linkAt(i,k,m.l,m.y0))||0,
         hd:holeSpec(linkAt(i,k,m.l-1,m.y0))||0,
         top:!!up,
-        legs:!m.l&&!fm.has(i+','+k)
+        legs:!m.l&&!fm.has(i+','+k)&&LEVEL.legs(i,k,m.y0)
       }
     })
   }
@@ -116,11 +116,11 @@ function refreshBase(){
     scene.add(m.g)
   }
   for(const f of base.f){
-    const e=[0,1,2,3].map(d=>{const n=fm.get((f.i+DX[d])+','+(f.k+DZ[d]));return!!n&&Math.abs(n.y0-f.y0)<.05}),j=e.join();
+    const e=[0,1,2,3].map(d=>{const n=fm.get((f.i+DX[d])+','+(f.k+DZ[d]));return!!n&&Math.abs(n.y0-f.y0)<.05}),len=LEVEL.legs(f.i,f.k,f.y0),j=e.join()+len;
     if(j==f.j)continue;
     f.j=j;
     if(f.g){scene.remove(f.g);freeB(f.B)}
-    f.B=kitB(foundation(e));
+    f.B=kitB(foundation(e,len));
     f.g=build(f.B);
     f.g.position.set(f.i*CE,f.y0,f.k*CE);
     scene.add(f.g)
@@ -475,13 +475,13 @@ function modCard(q){
   unlock();
   D.card=q;
   if(q.f){
-    card('Foundation','',[['Take apart',()=>dropFound(q.f),'bad'],['Close',()=>{closeCard();lock()}]]);
+    card('Foundation','Raise or lower it, and everything joined to it moves along.',[['Lower',()=>FIX.raise(q.f,-1)],['Raise',()=>FIX.raise(q.f,1)],['Take apart',()=>dropFound(q.f),'bad'],['Close',()=>{closeCard();lock()}]]);
     return
   }
   const m=q.m,A=[];
   if(q.wall&&WALLS[q.e])for(const t in WALLS)if(t!=q.e)A.push([WALLS[t].n,()=>setWall(q,t)]);
-  A.push(['Move',()=>FIX.move({m})],['Take apart',()=>dropModule(m),'bad'],['Close',()=>{closeCard();lock()}]);
-  card(PIECES[m.t].n,q.wall&&WALLS[q.e]?'Swap this wall, or move the whole piece with everything in it.':'',A)
+  A.push(['Lower',()=>FIX.raise(m,-1)],['Raise',()=>FIX.raise(m,1)],['Move',()=>FIX.move({m})],['Take apart',()=>dropModule(m),'bad'],['Close',()=>{closeCard();lock()}]);
+  card(PIECES[m.t].n,q.wall&&WALLS[q.e]?'Swap this wall, move this piece with everything in it, or raise and lower the whole base.':'Raise and lower move the whole base.',A)
 }
 const after=()=>{refreshBase();tidyDecor();ores.draw();closeCard();hud();save();lock()};
 function setWall(q,t){const s=short(t);if(s)return say(s);if(q.e==t)return say('That wall already has one');pay(t,1);refund(q.e);q.m.w[q.i+','+q.k+','+q.d]=t;after()}
@@ -581,11 +581,13 @@ function endPart(){
   bp=null
 }
 const turns=b=>b.mod||HALL(b.t)||b.t=='roomM'||!PIECES[b.t]&&!WALLS[b.t]&&!['stairs','ladder','art'].includes(b.t); // can R turn it?
+// a piece can stand higher or lower on its legs, a metre at a time. If it joins your base, the base comes along
+function hoist(n){if(!bp||!PIECES[bp.t])return;bp.up=(bp.used??bp.up??0)+n;aimPart()}
 const partCard=()=>{
   if(!bp)return;
-  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(bp.l?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?'Snaps to your base.':'Your base starts here.')+LEVEL.note(bp.lift):'Looks good here.')+SUPPORT.note(bp.t)+POWER.note(bp.t),[['Cancel',()=>{cancel();lock()}],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
+  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(bp.l?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?'Snaps to your base.':'Your base starts here.')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+POWER.note(bp.t),[['Cancel',()=>{cancel();lock()}],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
 };
-function fitStruct(t,i,k,l,r,skip){
+function fitStruct(t,i,k,l,r,skip,up=0){
   const[w,d]=dims(t,r),L=[],touch=[],near=q=>q&&q!=skip&&touch.push(q);
   for(let a=0;a<w;a++)for(let b=0;b<d;b++)L.push([i+a,k+b]);
   let side=false,under=false;
@@ -611,7 +613,7 @@ function fitStruct(t,i,k,l,r,skip){
     if(SITES.B.some(c=>offCell(x,z,c.x,c.z)<TYPES[c.t].r+.3))return{bad:'Too close to something you planned'};
     if(VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<6))return{bad:'Leave the hot vent clear'}
   }
-  const f=LEVEL.plan(t,L,l,touch,skip);
+  const f=LEVEL.plan(t,L,l,touch,skip,up);
   if(f.bad)return f;
   const Y=f.y0+l*LV;
   for(const[a,b]of L){
@@ -655,13 +657,13 @@ function aimPart(){
     const{X,Y,Z}=pointAt(w,d,b.mod),I=Math.round(X/CE-(w-1)/2),K=Math.round(Z/CE-(d-1)/2);
     let best=null,bv=1e9;
     for(let a=-2;a<3;a++)for(let c=-2;c<3;c++)for(let l=0;l<(t=='found'||!base.m.length?1:4);l++){
-      const f=fitStruct(t,I+a,K+c,l,b.r,b.mod);
+      const f=fitStruct(t,I+a,K+c,l,b.r,b.mod,b.up||0);
       if(f.bad){if(!a&&!c&&!l)bad=f.bad;continue}
-      const cx=(I+a+(w-1)/2)*CE-X,cz=(K+c+(d-1)/2)*CE-Z,cy=(f.y0+l*LV+1.7-Y)*(base.m.length?1.15:.15),
+      const cx=(I+a+(w-1)/2)*CE-X,cz=(K+c+(d-1)/2)*CE-Z,cy=(f.y0-f.up+l*LV+1.7-Y)*(base.m.length?1.15:.15),
         // a dome upstairs needs stairs to get in, so it goes beside your rooms unless you aim well up.
         // a spot that joins your rooms beats one that leaves a gap
-        v=cx*cx+cz*cz+cy*cy+(t=='farmdome'?l*45:0)-(f.side?t=='farmdome'?110:60:0)+(l&&!f.under?12:0)+f.lift.reduce((q,g)=>q+Math.abs(g[1])*2,0);
-      if(v<bv){bv=v;best={i:I+a,k:K+c,l,y0:f.y0,lift:f.lift}}
+        v=cx*cx+cz*cz+cy*cy+(t=='farmdome'?l*45:0)-(f.side?t=='farmdome'?110:60:0)+(l&&!f.under?12:0)+f.lift.reduce((q,g)=>q+Math.abs(g[1]-f.up)*2,0);
+      if(v<bv){bv=v;best={i:I+a,k:K+c,l,y0:f.y0,lift:f.lift,used:f.up}}
     }
     if(best&&bv<110){bad='';Object.assign(b,best);b.g.position.set((b.i+(w-1)/2)*CE,b.y0+b.l*LV,(b.k+(d-1)/2)*CE);b.g.rotation.y=b.mod?(b.r-b.mod.r)*PI/2:t=='roomM'&&b.r%2?PI/2:0}else{b.g.visible=false;bad=bad||'Aim at open space'}
     if(HALL(t)&&!bad)hallGhost(b)
@@ -680,7 +682,7 @@ function aimPart(){
   else{const I=ITEMS[t],q=look3(9);bad=aimItem(b,I,q)}
   if(!bad&&!b.from)bad=short(t);
   mGhost.color.set(bad?0xff5a36:0x3df0dc);
-  const sh=LEVEL.note(b.lift);
+  const sh=LEVEL.note(b.lift,b.used);
   if(b.bad!=bad||b.cl!=b.l||b.sh!=sh||b.pw!=POWER.aimText){b.bad=bad;b.cl=b.l;b.sh=sh;b.pw=POWER.aimText;partCard()}
 }
 function aimItem(b,I,q){
@@ -859,8 +861,9 @@ function placePart(){
     save();
     if(from){cancel();lock();return}
   }
-  if(lastPtr!='mouse'||short(t)||ITEMS[t]?.snap){cancel();lock()}else{b.bad='.';lock()}
+  if(lastPtr!='mouse'||short(t)||ITEMS[t]?.snap){cancel();lock()}else{b.bad='.';b.up=b.used=0;lock()}
 }
+const placeHint=()=>`Click to place${turns(bp)?', wheel or R to turn':''}${PIECES[bp.t]?', E higher, Q lower':''}, right click for the menu`;
 /* shared by swimming, walking and the pod */
 function baseAim(dt){
   if(bp)aimPart();
@@ -870,7 +873,7 @@ function baseAim(dt){
     D.look=bp||hold||D.climb?null:look3(D.dry?3.3:6);
     const v=verb(D.look);
     if(D.dry||v){
-      $('aimT').textContent=bp?bp.bad||(coarse?'':'Click to place, wheel or R to turn, right click for the menu'):v?(coarse?v:'E: '+v):D.look&&D.look.it?ITEMS[D.look.it.t].n:'';
+      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):v?(coarse?v:'E: '+v):D.look&&D.look.it?ITEMS[D.look.it.t].n:'';
       if(D.dry){const a=$('act');if(v)a.textContent=v.replace('Climb ','').replace('Go inside','Go in');a.hidden=!v}
     }
   }
@@ -922,6 +925,7 @@ function loadBase(s){
 function drawTabs(){
   const e=$('tabs');
   e.hidden=!D.on;
+  $('fixrow').hidden=true;
   if(!D.on&&tab!='city')tab='city';
   if(D.on&&tab=='city'&&solo())tab='rooms';
   e.replaceChildren(...Object.keys(TABS).filter(k=>solo()?k!='city':!['travel','power','tools','mine'].includes(k)).map(k=>{
@@ -934,6 +938,10 @@ function drawTabs(){
   }))
 }
 function drawParts(){
+  const f=$('fixrow');
+  f.hidden=D.in||!(base.m.length||base.f.length||base.it.length||SITES.all().length);
+  f.children[0].onclick=()=>FIX.start('move');
+  f.children[1].onclick=()=>FIX.start('apart');
   const t=$('tray'),x=t.scrollLeft;
   t.replaceChildren(...TABS[tab].slice(1).map(k=>{
     const b=document.createElement('button'),i=new Image,s=document.createElement('span');
