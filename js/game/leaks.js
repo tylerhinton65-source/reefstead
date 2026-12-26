@@ -47,7 +47,7 @@ ITEMS.bulkhead={n:'Bulkhead door',w:2.4,d:.3,h:2.5,flat:1,gate:1,mk(k){
   })
 },dyn:[{at:[0,0,0],mk(k){
   // a shutter that rolls down from the top
-  for(let i=0;i<8;i++)k.rb(1.6,.262,.07,.03,0,-.135-i*.27,0,i%2?'#d9dfe0':'#c3ccce',0,0,2);
+  for(let i=0;i<8;i++)k.rb(1.6,.274,.07,.02,0,-.135-i*.27,0,i%2?'#d9dfe0':'#c3ccce',0,0,2);
   k.bx(1.6,.1,.09,0,-2.12,0,YELLOW,0,0,0,0,4);
   for(const z of[-1,1])k.cy(.17,.17,.02,0,-.75,z*.045,DARK,0,20,PI/2)
 },an(o){
