@@ -31,27 +31,31 @@ function load(e,a=[]){
   e.loan=!!a[6]
 }
 
-/* ---- dev mode lends you whichever subs you don't have, parked by the pod. Turning dev mode off takes them back; subs you built stay ---- */
+/* ---- dev mode lends you the Minnow and the Manatee if you don't have them, parked by the pod. Not the Tadpole: it is too much like
+   the hand scooter (Tyler, Dec 26 2026). Turning dev mode off takes them back; subs you built stay ---- */
 function lend(){
   if(!G.story)return false;
+  takeBack(e=>!G.dev||!e.i); // older dev saves still hold a loaned Tadpole
   if(G.dev){
     const b=podB();
     let n=0;
-    if(b)for(const i of[1,0,2]){ // the Minnow gets the nearest spot
+    if(b)for(const i of[1,2]){ // the Minnow gets the nearest spot
       if(fleet.some(e=>e.i==i))continue;
       const e=launch(i,b);
       if(e){e.loan=true;n++}
     }
     return n>0
   }
-  for(const e of fleet.filter(e=>e.loan)){
+  return false
+}
+function takeBack(which){
+  for(const e of fleet.filter(e=>e.loan&&which(e))){
     if(D.sub==e)swimOut(e);
     // the lights ride with the last sub you drove, and must not be hidden with it
     if(headL&&headL.parent==e.sub.g)scene.add(...cabL,headL,headL.target);
     e.sub.g.visible=false;
     fleet.splice(fleet.indexOf(e),1)
   }
-  return false
 }
 // how a sub handles right now: in dev mode they all race
 const fast={};
