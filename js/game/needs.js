@@ -451,8 +451,8 @@ function goal(w){
   if(!S.made.has('tin'))return g('tin');
   if(!LOOT.made.has('scooter')){
     const n=LOOT.pieces('scooter');
-    if(n>1)return[`Make the hand scooter: ${LOOT.hint().toLowerCase().replace(' j',' J')}`,100];
-    if(base.it.some(q=>q.t=='filter'))return[n?'Find the other half of the scooter plans at Outpost 7':'Swim northwest to Outpost 7. Someone left plans for a hand scooter.',n*50]
+    if(n>1)return[`Make the dive scooter: ${LOOT.hint().toLowerCase().replace(' j',' J')}`,100];
+    if(base.it.some(q=>q.t=='filter'))return[n?'Find the other half of the scooter plans at Outpost 7':'Swim northwest to Outpost 7. Someone left plans for a dive scooter.',n*50]
   }
   return S.made.has('claw')?null:g('claw')
 }
