@@ -64,7 +64,7 @@ const TABS={
   join:['Corridors, doors and stairs','hall','turn','ramp','hatch','stairs','ladder','lift'],
   walls:['Walls and windows','pano','win','solid'],
   tall:['Towers and dome','round','long','grand','lift'],
-  power:['Power','turbine','solar','solarbig','battery','batbig','pylon'],
+  power:['Power','turbine','solar','solarbig','geo','battery','batbig','pylon'],
   farm:['Life support','oxygen','filter','farmdome','bigdome','bedgrow','ftree','plot'],
   ...VENUES.TABS,
   ...FURNITURE.TABS,

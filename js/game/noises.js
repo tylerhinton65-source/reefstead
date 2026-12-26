@@ -3,7 +3,7 @@
 const NOISES=(()=>{
 const STRIDE=1.55;                                  // metres between footsteps
 const EAR={air:9,spin:26,dig:34};                   // how far off each kind of machine can be heard
-const KIND={oxygen:'air',filter:'air',turbine:'spin',mine:'dig'};
+const KIND={oxygen:'air',filter:'air',turbine:'spin',geo:'spin',mine:'dig'};
 const FAR={rail:38,crane:22,leak:20};               // a passing train, the crane over a dock, water coming in
 let was=null,step0=0,wait=0,lifted=false,near={air:0,spin:0,dig:0};
 const last=new T.Vector3;

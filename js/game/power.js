@@ -19,6 +19,7 @@ const ABOUT={
   turbine:'Turns in the current, day and night.',
   solar:'Floats in the sun. Makes nothing at night, so pair it with a battery.',
   solarbig:'Turns to the sun all day. Makes nothing at night, so pair it with a battery bank.',
+  geo:'Runs on the heat of the vent, day and night.',
   mine:'Digs this deposit by itself, straight into your stores.'
 };
 const NIGHT=190; // seconds without enough sun for a solar raft
@@ -27,8 +28,9 @@ let grids=[],bases=[],sig='',feetWas=null,wait=0,cables=null,told=null,ends=[]; 
 /* ---- how much ---- */
 const HEAD=.8; // the way every turbine faces: into the one current that runs through this sea
 const flow=(x,z)=>ss(.32,.68,fbm(x*.021+50,z*.021+9));   // 0 calm water, 1 strong current
-const makes=(t,x,z,d=day)=>t=='turbine'?Math.round(8+8*flow(x,z)):SUN[t]?Math.round(SUN[t]*d):0;
-const isGen=t=>t=='turbine'||!!SUN[t];
+const HEAT=60; // a geothermal plant, day and night
+const makes=(t,x,z,d=day)=>t=='geo'?HEAT:t=='turbine'?Math.round(8+8*flow(x,z)):SUN[t]?Math.round(SUN[t]*d):0;
+const isGen=t=>t=='turbine'||t=='geo'||!!SUN[t];
 const made=b=>TROUBLE.broken(b)?0:makes(b.t,b.x,b.z); // what this one makes right now
 const uses=t=>USE[t]||0;
 const on=o=>!G.story||!LEAKS.wet(o)&&!TROUBLE.off(o)&&(!o.pg||o.pg.on||!!o.out&&!uses(o.t)&&!isBat(o.t));
@@ -109,7 +111,7 @@ function wire(){
   draw(lines)
 }
 // where cables plug in: [how far out, how high] all the way round, or a list of places [x, y, z] on the building
-const PORT={turbine:[2,1.95],solar:[2.2,.45],solarbig:[3,.6],station:[2.35,1.1],
+const PORT={turbine:[2,1.95],solar:[2.2,.45],solarbig:[3,.6],geo:[7.2,1.4],station:[2.35,1.1],
   dock:[[-6.4,1.4,5.6],[6.4,1.4,5.6],[-6.4,1.4,-.5],[6.4,1.4,-.5],[-5,1.4,-6],[5,1.4,-6]],
   mine:[[1.6,.42,1.6],[-1.6,.42,1.6],[1.6,.42,-1.6],[-1.6,.42,-1.6]]};
 // the plug on n that faces the point `to`: i inside the building, o outside it, g where the cable meets the sand
@@ -443,6 +445,7 @@ function show(){
 const note=t=>!G.story?'':planText(t);
 function holdText(h){
   if(h.t=='turbine'){const c=flow(h.x,h.z);return`${c>.7?'Strong':c>.3?'Good':'Gentle'} current here. Makes ${makes(h.t,h.x,h.z)} kW.`+planText(h.t)}
+  if(h.t=='geo')return`Makes ${HEAT} kW, day and night.`+planText(h.t);
   if(SUN[h.t])return`Makes up to ${makes(h.t,0,0,1)} kW by day.`+planText(h.t);
   return(ABOUT[h.t]||TYPES[h.t].txt)+note(h.t)
 }

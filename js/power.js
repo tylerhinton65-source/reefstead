@@ -1,8 +1,8 @@
-/* Power gear models: the solar raft and the bigger solar array (they float, tied to an anchor on the seabed), the batteries and the pylon.
+/* Power gear models: the solar raft and the bigger solar array (they float, tied to an anchor on the seabed), the geothermal plant, the batteries and the pylon.
    The rules for power live in js/game/power.js. */
 const POWERKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
-const {Kit,TYPES,C:{HUL,GRY,STL,DRK,PET,COR,TEA,AMB,YEL,LIM}}=MODELS;
+const {Kit,TYPES,C:{HUL,GRY,STL,DRK,PET,COR,TEA,AMB,YEL,LIM,RED}}=MODELS;
 const CELLS='#12305e',CELLS2='#1b4480';
 
 /* one framed panel, lying flat, w by d */
@@ -126,6 +126,88 @@ TYPES.solarbig={name:'Solar array',r:6.2,h:9,txt:'Rows of panels on a round raft
   {at:[0,5.4,0],mk:arrayRaft,an(){}},
   {at:[0,5.4,0],mk:arrayTop,an(){}}
 ]};
+
+/* ---- the geothermal plant: a ring on legs round a hot vent. Four arms hold a crown over the chimneys that catches the heat, and copper
+   pipes bring it down to four turbine halls. Everything in the middle is open, so the vent itself stays in view ---- */
+const HOT='#ff8a3c',COP='#c8773a',GR=6.1;
+TYPES.geo={name:'Geothermal plant',r:7.4,h:14,vent:1,txt:'Stands over a hot vent and turns its heat into power, day and night.',mk(k){
+  // the ring, with a glowing seam and a deck
+  k.la([[5.1,1.62],[5.02,1.4],[5.1,1.15],[5.4,.95],[6.7,.95],[7.05,1.15],[7.15,1.4],[7.05,1.62]],0,0,0,HUL,0,96);
+  k.la([[5.1,1.62],[5.14,1.7],[7.01,1.7],[7.05,1.62]],0,0,0,PET,0,96);
+  k.to(7.12,.045,0,1.4,0,HOT,1,PI/2,0,TAU,96);
+  k.to(5.04,.045,0,1.4,0,HOT,1,PI/2,0,TAU,80);
+  k.to(7.04,.05,0,1.68,0,COR,0,PI/2,0,TAU,96);
+  // legs long enough for a slope
+  for(let i=0;i<8;i++){
+    const a=(i+.5)/8*TAU,x=S(a)*GR,z=C(a)*GR;
+    k.cy(.2,.24,8.4,x,-3.1,z,STL,0,20);
+    k.cy(.34,.42,.3,x,.86,z,HUL,0,24);
+    k.to(.24,.05,x,.35,z,COR,0,PI/2,0,TAU,24)
+  }
+  for(let i=0;i<4;i++){
+    // an arm, with a copper pipe along its inside
+    k.at(0,0,0,(i+.5)/4*TAU,()=>{
+      k.la([[0,2.3],[.42,2.25],[.52,2],[.56,1.66]],0,0,GR,HUL,0,28);
+      k.pipe([[0,1.9,6.1],[0,4,6.25],[0,6.4,5.6],[0,8.3,4.1],[0,9.3,2.45]],.26,HUL);
+      k.pipe([[0,1.9,5.7],[0,4,5.82],[0,6.2,5.2],[0,7.95,3.8],[0,8.8,2.5]],.09,COP);
+      for(const[y,z]of[[3.2,6.24],[5.4,6]])k.to(.29,.05,0,y,z,COR,0,PI/2+(y>5?-.32:.02),0,TAU,26);
+      k.fine(()=>{for(const[y,z,Y,Z]of[[4,5.82,4,6.2],[6.2,5.2,6.4,5.6],[7.95,3.8,8.3,4.1]])k.st([0,y,z],[0,Y,Z],.05,STL,10)})
+    });
+    // a turbine hall on the ring, with the heat glowing behind its windows
+    k.at(0,0,0,i/4*TAU,()=>{
+      k.la([[0,4.02],[.5,3.98],[.95,3.76],[1.2,3.36],[1.26,3.02]],0,0,GR,HUL,0,44);
+      k.la([[1.2,3.02],[1.2,2.5]],0,0,GR,HOT,.55,44);
+      k.la([[1.26,2.5],[1.32,2.2],[1.34,1.66]],0,0,GR,HUL,0,44);
+      for(const y of[3.02,2.5])k.to(1.25,.05,0,y,GR,STL,0,PI/2,0,TAU,44);
+      k.to(1.35,.06,0,1.76,GR,COR,0,PI/2,0,TAU,44);
+      for(let j=0;j<12;j++){const a=j/12*TAU;k.bx(.09,.52,.07,S(a)*1.22,2.76,GR+C(a)*1.22,STL,0,a)}
+      // the hot pipe from the crown
+      k.pipe([[0,9.15,2.1],[0,8.9,3.2],[0,7.6,4.5],[0,5.6,5.6],[0,4.3,6],[0,3.9,GR]],.17,COP);
+      k.cy(.3,.36,.3,0,4.05,GR,STL,0,26);
+      for(const[y,z,t]of[[8.3,3.95,.75],[6.5,5.17,.45]])k.to(.2,.05,0,y,z,HOT,.9,PI/2-t,0,TAU,22);
+      k.fine(()=>{
+        for(let j=0;j<8;j++){const a=(j+.5)/8*TAU;k.cy(.04,.04,.04,S(a)*1.12,3.6,GR+C(a)*1.12,DRK,0,6)}
+        k.to(.2,.028,.42,5,5.86,RED,0,0,PI/2,TAU,20);
+        k.st([.05,5,5.86],[.42,5,5.86],.03,STL,8);
+        for(let j=0;j<2;j++)k.st([.42,4.8,5.86],[.42,5.2,5.86],.018,RED,6,0)
+      })
+    })
+  }
+  // the crown: a bell over the chimneys that narrows to a throat, open at the top
+  k.la([[2.62,8.25],[2.95,8.4],[2.95,8.75],[2.6,9.5],[1.95,10.3],[1.62,11.1],[1.6,12],[1.85,12.75],[1.8,12.9],[1.62,12.85],[1.4,12],[1.42,11.1],[1.75,10.2],[2.4,9.4],[2.7,8.7],[2.62,8.25]],0,0,0,HUL,0,72);
+  k.to(2.97,.06,0,8.58,0,COR,0,PI/2,0,TAU,72);
+  k.to(1.72,.05,0,10.85,0,COR,0,PI/2,0,TAU,56);
+  k.to(1.86,.05,0,12.82,0,HOT,1,PI/2,0,TAU,56);
+  k.to(2.9,.05,0,8.34,0,HOT,1,PI/2,0,TAU,72);
+  for(let i=0;i<4;i++)k.to(2.3-i*.27,.09,0,8.8+i*.34,0,HOT,.8,PI/2,0,TAU,48);
+  for(const s of[-1,1])k.beacon(s*1.72,12.85,0,s>0?RED:LIM,2.6,.8);
+  // the control cabin, a walkway and a ladder down
+  k.at(0,0,0,PI/4+.36,()=>{
+    k.rb(1.5,1.15,1.1,.22,0,2.28,GR,HUL);
+    k.bx(1.1,.46,.03,0,2.45,GR+.555,'#ffd9a0',.75);
+    k.rb(1.6,.1,1.2,.2,0,2.9,GR,COR);
+    k.fine(()=>{
+      for(const x of[-.18,.18])k.bx(.05,.5,.05,x,2.45,GR+.57,STL);
+      k.cy(.02,.03,1.1,.5,3.45,GR-.3,STL,0,8);
+      k.ladder(0,GR+1.14,-1.2,1.75)
+    })
+  });
+  k.fine(()=>{
+    for(let i=0;i<8;i++){
+      const P=[];
+      for(let j=0;j<=5;j++){const a=(i+(i%2?.17:.36)+j/5*.47)/8*TAU; // clear of the halls
+        P.push([S(a)*6.98,2.4,C(a)*6.98]);if(j%2)k.cy(.025,.025,.72,S(a)*6.98,2.05,C(a)*6.98,GRY,0,8)}
+      k.pipe(P,.03,YEL)
+    }
+    for(let i=0;i<64;i++){const a=i/64*TAU;k.cy(.035,.035,.03,S(a)*5.2,1.72,C(a)*5.2,DRK,0,6)}
+    for(let i=0;i<16;i++){const a=i/16*TAU;k.bx(.12,.9,.05,S(a)*1.68,11.6,C(a)*1.68,GRY,0,a)}
+  })
+},dyn:[{at:[0,11.75,0],mk(k){
+  // the fan the hot water drives on its way out
+  k.la([[0,.42],[.16,.36],[.3,.1],[.3,-.2],[0,-.3]],0,0,0,HUL,0,28);
+  k.to(.3,.03,0,.02,0,COR,0,PI/2,0,TAU,28);
+  for(let i=0;i<9;i++)k.at(0,0,0,i/9*TAU,()=>k.bx(.36,.035,1.02,0,0,.8,STL,0,0,0,.6))
+},an:(o,t)=>o.rotation.y=t*2.2}]};
 
 /* ---- batteries ----
    The glowing columns in the glass are how full it is: gauge is [height of the bottom], and js/game/power.js stretches them */
