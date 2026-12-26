@@ -101,7 +101,7 @@ WILDS.install({
   U,
   ground2,
   mRock,
-  mHalo,
+  mHalo:mHaloWild,
   haloGeo,
   RCOL,
   specks,
@@ -145,7 +145,7 @@ SURFACE.install({
   dot,
   fx,
   small:coarse,
-  dolphin:i=>{const m=new T.Mesh(pod3[0].geometry,mWave);m.scale.setScalar(.95-.12*i);return m}
+  dolphin:i=>{const m=new T.Mesh(SWIMMERS.leaper,mWave);m.scale.setScalar(.95-.12*i);return m}
 });
 function light(dt){
   if(jump!=null){let d=((jump-city.time)%1+1)%1;const s=dt*.22;if(d<s||d>1-1e-6){city.time=jump;jump=null}else city.time=(city.time+s)%1}else city.time=(city.time+dt/420)%1;
@@ -165,12 +165,13 @@ function light(dt){
   U.uDay.value=day;
   const ev=mix(.16,.36,day);
   mHull.envMapIntensity=ev;
-  mRock.envMapIntensity=mFish.envMapIntensity=mKelp.envMapIntensity=mFarm.envMapIntensity=mFlap.envMapIntensity=mCrab.envMapIntensity=mWhale.envMapIntensity=ev*.6;
+  mRock.envMapIntensity=mFish.envMapIntensity=mKelp.envMapIntensity=mFarm.envMapIntensity=mFlap.envMapIntensity=mCrab.envMapIntensity=mWhale.envMapIntensity=mDolphin.envMapIntensity=mShark.envMapIntensity=ev*.6;
   mGlass.envMapIntensity=mix(.7,2,day);
   sun.color.set(day>.5?0xfff1d0:0x8fc4ff);
   lights=mix(lights,pow<0?.3:1,Math.min(1,dt*2));
   U.uSun.value=mix(.07,.34,day);
   U.uGlow.value=mix(1.500,.62,day)*lights;
+  U.uWild.value=mix(.36,.62,day);
   mLine.color.set(0x3df0dc).multiplyScalar(mix(1.7,.9,day)*lights)
 }
 let sx=1e9,sz=1e9;
@@ -308,7 +309,6 @@ function step(dt){
     if(q.p)paddle(m,t,dt);
     big(m.position,q.s*(q.p?1.1:2.9),q.p?.5:1.2,m.rotation.y)
   }
-  dolphins(dt,t);
   scuttle(dt,t);
   {
     liner.visible=!G.story||city.b.some(b=>b.t=='yard');
@@ -317,6 +317,7 @@ function step(dt){
     liner.rotation.set(0,a+PI/2,-.06)
   }
   WHALE.step(dt,t,labs);
+  SWIMMERS.step(dt,t);
   // jellies out of view are left out of the picture
   let seen=0;
   O.rotation.order='XYZ';
@@ -537,7 +538,7 @@ window.FATHOM={
   stats:()=>gl.info.render,
   turtles,
   rays,
-  pod3,
+  SWIMMERS,
   podC,
   jelly,
   eels,

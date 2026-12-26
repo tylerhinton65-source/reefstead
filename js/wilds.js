@@ -204,7 +204,7 @@ function dig(ms){
     if(performance.now()-t0>ms)return false
   }
 }
-const geoOf=id=>{if(!GEO[id]){const k=new X.Kit;(B[id]||PLACES.species[id]).mk(k,X_small);GEO[id]=CLIFFS.B[id]||id=='rock'||id=='slab'?X.weld(k.geo()):k.geo();GEO[id].computeBoundingSphere()}return GEO[id]},matOf=id=>{const w=(B[id]||PLACES.species[id]).sway||0;return MAT[w]||(MAT[w]=X.wet(X.std({side:T.DoubleSide,envMapIntensity:.35}),w?{sway:w}:{}))};
+const geoOf=id=>{if(!GEO[id]){const k=new X.Kit;(B[id]||PLACES.species[id]).mk(k,X_small);GEO[id]=CLIFFS.B[id]||id=='rock'||id=='slab'?X.weld(k.geo()):k.geo();GEO[id].computeBoundingSphere()}return GEO[id]},matOf=id=>{const w=(B[id]||PLACES.species[id]).sway||0;return MAT[w]||(MAT[w]=X.wet(X.std({side:T.DoubleSide,envMapIntensity:.35}),w?{sway:w,wild:1}:{wild:1}))};
 const O=new T.Object3D;
 function place(L){const m=L.im;L.a.forEach((o,i)=>{const off=X.taken(o.x,o.z,o.b);O.position.set(o.x,o.y,o.z);O.rotation.set(o.rx||0,o.r,o.rz||0);O.scale.setScalar(off?0:o.s);o.off=off;O.updateMatrix();m.setMatrixAt(i,O.matrix)});m.instanceMatrix.needsUpdate=true}
 function cell(i,j){const c={i,j,x:(i+.5)*CELL,z:(j+.5)*CELL,big:[],small:[],rocks:[],ore:[],on:false};const w=weigh(c.x,c.z,new Float64Array(6)),mn=X_small?.55:1;let sd=0;const rn=()=>hs(i*131+7,j*197+3,900+sd++);

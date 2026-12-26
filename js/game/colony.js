@@ -17,165 +17,13 @@ const TUNE={
   far:170,      // how far from home they will work
   tend:1        // extra growing speed while someone looks after a bed
 };
-const {WHO,HIP,AT}=PEOPLE;
+const {WHO,HIP}=PEOPLE;
 let L=[],want={},here=false,timer=0,clock=0;
 const v0=new T.Vector3,v1=new T.Vector3;
 const night=()=>city.time<.2||city.time>.78;
 
-/* ---- the model: joints that ease from one pose to the next ---- */
-const geos={},inside={};
-// the same shape marked as indoors, so sunlight ripples stay outside
-function dry(g){
-  if(!inside[g.uuid]){
-    const q=new T.BufferGeometry,m=g.attributes.mk.array.slice();
-    for(let i=2;i<m.length;i+=3)m[i]=-1-Math.abs(m[i]);
-    for(const n in g.attributes)q.setAttribute(n,n=='mk'?new T.BufferAttribute(m,3):g.attributes[n]);
-    q.setIndex(g.index);
-    q.boundingSphere=g.boundingSphere;
-    inside[g.uuid]=q
-  }
-  return inside[g.uuid]
-}
-// one part a frame, so meeting them never holds up the game. True when this person is ready to show
-function made(w){
-  const Q=geos[w.id]=geos[w.id]||{};
-  for(const n in PEOPLE.make){
-    if(n in Q)continue;
-    const k=PEOPLE.make[n](w);
-    Q[n]=k?k.geo():null;
-    if(n=='gear')Q.glass=k.glass();
-    return false
-  }
-  return true
-}
-function rig(w){
-  const Q=geos[w.id],g=new T.Group,j={},all=[];
-  const mesh=(geo,p)=>{const m=new T.Mesh(geo,mHull);m.userData.wet=geo;m.receiveShadow=true;all.push(m);p.add(m);return m};
-  const joint=(n,p,x,y,z)=>{const o=j[n]=new T.Group;o.position.set(x,y,z);o.rotation.order='YXZ';p.add(o);return o};
-  g.rotation.order='YXZ';
-  mesh(Q.body,g);
-  const gear=new T.Group;
-  mesh(Q.gear,gear);
-  const gl=new T.Mesh(Q.glass,mGlass);
-  gl.renderOrder=2;
-  gear.add(gl);
-  g.add(gear);
-  const fins=[];
-  for(const s of[-1,1]){
-    const e=s<0?'R':'L',a=joint('arm'+e,g,AT.shoulder[0]*s,AT.shoulder[1],AT.shoulder[2]);
-    mesh(Q.arm,a);
-    mesh(Q['fore'+e],joint('elbow'+e,a,0,AT.elbow,0));
-    const h=joint('leg'+e,g,AT.hip[0]*s,AT.hip[1],0);
-    mesh(Q.thigh,h);
-    const k=joint('knee'+e,h,0,AT.knee,0);
-    mesh(Q.shin,k);
-    const f=joint('foot'+e,k,0,AT.ankle,0);
-    mesh(Q.boot,f);
-    fins.push(mesh(Q.fin,f))
-  }
-  const tool=NEEDS.model();
-  tool.scale.setScalar(.75);
-  tool.position.set(0,-.3,.09);
-  tool.rotation.x=PI/2;
-  tool.visible=false;
-  tool.traverse(o=>{o.castShadow=false});
-  j.elbowR.add(tool);
-  const[bowl,mug]=dishes();
-  bowl.visible=mug.visible=false;
-  j.elbowL.add(bowl);
-  j.elbowR.add(mug);
-  g.visible=false;
-  scene.add(g);
-  return{g,j,all,gear,fins,tool,bowl,mug,wet:true,a:{}}
-}
-// a bowl of greens for meals and a mug for a drink
-let dishGeo=null;
-function dishes(){
-  if(!dishGeo){
-    const k=new Kit,m=new Kit;
-    k.indoor=m.indoor=true;
-    k.la([[0,0],[.04,0],[.044,.01],[.072,.042],[.078,.064],[.072,.064],[.063,.042],[0,.026]],0,0,0,'#e9efe9',0,28);
-    for(let i=0;i<9;i++)k.sp(.019,Math.sin(i*2.4)*.042*(i%3)/2,.053,Math.cos(i*2.4)*.042*(i%3)/2,i%3?'#8fc24c':'#d9402f',0,1.2,.7,1,10);
-    m.la([[0,0],[.032,0],[.036,.008],[.036,.09],[.031,.09],[.031,.012],[0,.012]],0,0,0,'#ff9b7d',0,24);
-    m.to(.024,.006,.045,.045,0,'#ff9b7d',0,0);
-    dishGeo=[k.geo(),m.geo()]
-  }
-  const[a,b]=dishGeo.map(g=>new T.Mesh(g,mHull));
-  a.position.set(-.02,-.31,.03);
-  a.rotation.x=1.8;
-  b.position.set(.03,-.32,.02);
-  b.rotation.x=1.9;
-  return[a,b]
-}
-function wear(r,wet){
-  if(r.wet==wet)return;
-  r.wet=wet;
-  r.gear.visible=wet;
-  for(const f of r.fins)f.visible=wet;
-  for(const m of r.all)m.geometry=wet?m.userData.wet:dry(m.userData.wet)
-}
-// angles for each pose: arm, elbow, leg, knee, foot for L and R, then how far the body leans and how high the hips are
-function pose(c,dt){
-  const t=clock+c.i*1.7,r=c.r,q={aL:.06,aR:.06,oL:.12,oR:.12,eL:-.2,eR:-.2,lL:0,lR:0,kL:.03,kR:.03,fL:0,fR:0,lean:0,up:HIP},w=c.stride||0,go=clamp((c.speed||0)/(c.out?2:1),0,1);
-  let p=c.pose;
-  if(p=='swim'){
-    const f=Math.sin(t*(3+go*3.5)),k=.12+.2*go,up=.5+.5*Math.sin(t*1.7);
-    q.lean=mix(.25,1.28,go);
-    q.lL=f*k;q.lR=-f*k;
-    q.kL=.2+k*Math.max(0,-Math.sin(t*(3+go*3.5)-.9));q.kR=.2+k*Math.max(0,Math.sin(t*(3+go*3.5)-.9));
-    q.fL=q.fR=1.15;
-    q.aL=q.aR=mix(-.5-.25*up,.25+.1*up,go);
-    q.oL=q.oR=mix(.55+.25*up,.22,go);
-    q.eL=q.eR=mix(-.55,-.25,go)
-  }else if(p=='walk'&&go>.05){
-    const f=Math.sin(w*3.9);
-    q.lL=-f*.52*go;q.lR=f*.52*go;
-    q.kL=.08+Math.max(0,Math.sin(w*3.9-1.9))*.75*go;q.kR=.08+Math.max(0,-Math.sin(w*3.9-1.9))*.75*go;
-    q.aL=f*.4*go;q.aR=-f*.4*go;
-    q.eL=q.eR=-.35;
-    q.lean=.04;
-    q.up-=.02*Math.abs(f)
-  }else if(p=='desk'){
-    q.aL=-.85+.1*Math.sin(t*2.1);q.aR=-.95+.16*Math.sin(t*2.7+1);
-    q.eL=-.6;q.eR=-.55-.15*Math.sin(t*2.7);
-    q.oL=q.oR=.1;q.lean=.08
-  }else if(p=='eat'){ // a bowl in the left hand, the right one going up to the mouth and back
-    const u=ss(-.2,.8,Math.sin(t*2.3));
-    q.aL=-.55;q.eL=-1.25;q.oL=-.05;
-    q.aR=mix(-.55,-.95,u);q.eR=mix(-1.3,-2.05,u);q.oR=mix(-.25,-.62,u);q.lean=.03
-  }else if(p=='bed'){ // tending plants, bent a little forward
-    q.aL=-.75+.15*Math.sin(t*1.6);q.aR=-.85+.2*Math.sin(t*2.2+2);
-    q.eL=-.7;q.eR=-.6;q.lean=.28;q.lL=q.lR=-.26
-  }else if(p=='cut'){
-    q.lean=.35;q.aR=-1.45+.05*Math.sin(t*6);q.eR=-.15;q.oR=0;q.aL=-.5;q.oL=.5;q.eL=-.6;
-    q.lL=.1+.1*Math.sin(t*2.4);q.lR=.1-.1*Math.sin(t*2.4);q.kL=q.kR=.45;q.fL=q.fR=.9
-  }else if(p=='floor'){
-    // knees up, feet flat on the floor, arms resting on the knees
-    q.up=.13;q.lL=q.lR=-2.06;q.kL=q.kR=1.29;q.fL=q.fR=.89;q.oL=q.oR=.08;q.aL=q.aR=-.92;q.eL=q.eR=-.45;q.lean=-.12+.012*Math.sin(t)
-  }else if(p=='sleep'){
-    q.lean=-PI/2;q.up=.13;q.aL=q.aR=0;q.oL=q.oR=.14;q.eL=q.eR=-.15;q.lL=q.lR=0
-  }else{
-    q.aL+=.03*Math.sin(t*1.1);q.aR-=.03*Math.sin(t*1.1);q.up-=.004*Math.sin(t*1.6)
-  }
-  const a=r.a,k=a.up==null||p=='sleep'?1:Math.min(1,dt*(p=='walk'?14:6));
-  for(const n in q)a[n]=mix(a[n]??q[n],q[n],k);
-  for(const e of['L','R']){
-    const s=e=='L'?1:-1,J=r.j;
-    J['arm'+e].rotation.set(a['a'+e],0,a['o'+e]*s);
-    J['elbow'+e].rotation.x=a['e'+e];
-    J['leg'+e].rotation.set(a['l'+e],0,.03*s);
-    J['knee'+e].rotation.x=a['k'+e];
-    J['foot'+e].rotation.x=a['f'+e]
-  }
-  r.g.position.copy(c.p);
-  if(!c.out){
-    // the lower foot never goes under the floor, not even halfway into sitting down
-    const foot=e=>.05-AT.hip[1]*Math.cos(a.lean)-AT.knee*Math.cos(a.lean+a['l'+e])-AT.ankle*Math.cos(a.lean+a['l'+e]+a['k'+e]);
-    r.g.position.y+=Math.max(a.up,p=='sleep'?0:foot('L'),p=='sleep'?0:foot('R'))
-  }
-  else if(p=='desk')r.g.position.y+=0;
-  r.g.rotation.set(a.lean,c.yaw,0)
-}
+// how they look and move: js/game/folk.js
+const {made,rig,wear,pose}=FOLK;
 
 /* ---- where home is: the hatches, and spots to stand on indoors ---- */
 const hatches=()=>base.m.flatMap(m=>cellsOf(m).flatMap(([i,k])=>[0,1,2,3].filter(d=>edge(m,i,k,d)=='hatch'&&!MONO.door({m,i,k,d})).map(d=>({m,i,k,d}))));
@@ -632,7 +480,7 @@ function step(dt,t){
     c.r.g.visible=show;
     if(!show)continue;
     wear(c.r,c.out);
-    pose(c,dt);
+    pose(c,dt,clock);
     // the cutting beam while they dig by hand
     const cut=c.pose=='cut'&&c.task&&c.task.ore&&!c.legs.length;
     c.r.tool.visible=c.pose=='cut';
@@ -664,7 +512,7 @@ NEAR.L.push(()=>{
   for(const c of L){
     if(!c.p||c.hide||!c.r||c.out==D.dry)continue;
     const v=NEAR.score(c.p.x,c.p.y+(c.out?.4:c.pose=='sleep'?.1:1.35),c.p.z,3.2);
-    if(v>.88&&(!q||v>q.v))q={v,n:c.spot&&c.spot.pose=='sleep'?'':`Talk to ${c.w.n}`,f:()=>{turnTo(c,Math.atan2(D.p.x-c.p.x,D.p.z-c.p.z),1,9);say(`${c.w.n}: ${doing(c)}.${CARE.mood(c)}`)}}
+    if(v>.88&&(!q||v>q.v))q={v,n:c.spot&&c.spot.pose=='sleep'?'':`Talk to ${c.w.n}`,f:()=>{turnTo(c,Math.atan2(D.p.x-c.p.x,D.p.z-c.p.z),1,9);c.talk=clock+2.4;say(`${c.w.n}: ${doing(c)}.${CARE.mood(c)}`)}}
   }
   return q&&q.n?q:null
 });

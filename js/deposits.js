@@ -1,11 +1,12 @@
-/* The big ore deposits near home, the only places a mine can stand. Rules for mines are in js/game/mines.js.
+/* The big ore deposits, far enough out (64 to 76 from the pod) to leave the ground round home free to build on. They are
+   the only places a mine can stand. Rules for mines are in js/game/mines.js.
    DEPOSITS.L: what each one is, where it is and how far it reaches. spots are where a mine fits, three on each.
    pieces(d) lists its lumps, model(kind,hi) is one lump about a metre across. Add a new deposit by adding a line to L:
    it needs fairly level ground, clear of big rocks, vents and landmarks. */
 const DEPOSITS=(()=>{
 const T=THREE,S=Math.sin,C=Math.cos,{Kit,ORE,hash}=MODELS;
 const NAME={iron:'Iron deposit',sand:'Sand deposit',copper:'Copper deposit'},COL={iron:'#ff8a5c',sand:'#ffe6a0',copper:'#4fd6b0'};
-const L=[['sand',31,4],['iron',-5,-30],['copper',-52,-24]].map(([k,x,z])=>({
+const L=[['sand',40,-50],['iron',-2,76],['copper',-74,10]].map(([k,x,z])=>({
   k,x,z,r:9,
   n:NAME[k],
   c:COL[k],

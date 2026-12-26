@@ -684,7 +684,7 @@ const turns=b=>b.mod||HALL(b.t)||RAMP(b.t)||b.t=='roomM'||!PIECES[b.t]&&!WALLS[b
 function hoist(n){if(!bp||!PIECES[bp.t])return;bp.up=(bp.used??bp.up??0)+n;aimPart()}
 const partCard=()=>{
   if(!bp)return;
-  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(RAMP(bp.t)?(bp.down?'Goes down one level from here.':'Goes up one level from here.')+(coarse?' Rotate switches between up and down.':' The wheel or R switches between up and down.'):bp.l>0&&bp.under?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?'Snaps to your base.':'Your base starts here.')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+POWER.note(bp.t),[['Cancel',()=>{cancel();lock()}],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
+  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(RAMP(bp.t)?(bp.down?'Goes down one level from here.':'Goes up one level from here.')+(coarse?' Rotate switches between up and down.':' The wheel or R switches between up and down.'):bp.l>0&&bp.under?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?'Snaps to your base.':'Your base starts here.')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+POWER.note(bp.t),[[bp.from||bp.mod?'Cancel':'Back',()=>TOOLBAR.back()],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
 };
 function fitStruct(t,i,k,l,r,skip,up=0){
   const me={t,i,k,l,r:r%4},L=cellsOf(me),touch=[],near=q=>q&&q!=skip&&touch.push(q);
@@ -991,6 +991,7 @@ function placePart(){
   }
   if(t=='found'){pay(t,1);base.f.push({i:b.i,k:b.k,y0:b.y0});after()}
   else if(PIECES[t]){
+    const shut=FIX.sealed().length;
     pay(t,1);
     const m={t,i:b.i,k:b.k,l:b.l,y0:b.y0,r:HALL(t)||RAMP(t)?b.rr:b.r%2,w:{}};
     if(first(t)!=plain(t))for(const[i,k]of cellsOf(m))for(let d=0;d<4;d++)m.w[i+','+k+','+d]=first(t);
@@ -1002,7 +1003,13 @@ function placePart(){
       base.m.push(m);
       refreshBase();
       if(t=='farmdome')SUPPORT.furnish(m);
-      if(FIX.sealed().length)say(FIX.HOWDOOR())
+      if(FIX.sealed().length>shut){
+        // a new base: next you pick where its door goes
+        after();
+        cancel();
+        if(!FIX.door(m))lock();
+        return
+      }
     }
     after();
     bubble(b.g.position.x,b.y0+1,b.g.position.z,40,3)
@@ -1030,7 +1037,7 @@ function placePart(){
   }
   if(lastPtr!='mouse'||short(t)||ITEMS[t]?.snap){cancel();lock()}else{b.bad='.';b.up=b.used=0;lock()}
 }
-const placeHint=()=>`Click to place${turns(bp)?', wheel or R to turn':''}${PIECES[bp.t]?', E higher, Q lower':''}, right click for the menu`;
+const placeHint=()=>`Click to place${turns(bp)?', wheel or R to turn':''}${PIECES[bp.t]?', E higher, Q lower':''}, right click or B to go back`;
 /* shared by swimming, walking and the pod */
 function baseAim(dt){
   if(bp)aimPart();
@@ -1110,7 +1117,14 @@ function drawTabs(){
     b.setAttribute('aria-pressed',k==tab);
     b.onclick=()=>{tab=k;$('tray').scrollLeft=0;drawTray()};
     return b
-  }))
+  }));
+  if(!D.on)return;
+  const b=document.createElement('button');
+  b.className='back';
+  b.textContent='Back';
+  b.title='Or right click';
+  b.onclick=()=>TOOLBAR.leave();
+  e.prepend(b)
 }
 function drawParts(){
   const f=$('fixrow');

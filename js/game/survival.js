@@ -72,7 +72,7 @@ const ores=(()=>{
     im.castShadow=im.receiveShadow=true;
     im.frustumCulled=false;
     scene.add(im);
-    const h=new T.Points(haloGeo(N.map(o=>[o.x,o.y+.7*o.s,o.z,RCOL[k],2.6])),mHalo);
+    const h=new T.Points(haloGeo(N.map(o=>[o.x,o.y+.7*o.s,o.z,RCOL[k],2.6])),mHaloWild);
     h.frustumCulled=false;
     scene.add(h);
     S[k]={N,im,h}

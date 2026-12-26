@@ -8,6 +8,7 @@ async function warm(tell){
   const G=gl.getContext(),side=G.getExtension('KHR_parallel_shader_compile'),t0=performance.now(),wait=ms=>new Promise(r=>setTimeout(r,ms)),seen=new Set,looks=[];
   const extra=new T.Group;
   for(const m of SPARE)extra.add(new T.Mesh(spareG,m));
+  extra.add(...FOLK.spare(spareG));
   scene.add(extra);
   // one example of each look: many things share the same one
   scene.traverse(o=>{

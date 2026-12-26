@@ -138,7 +138,7 @@ const grapes=(()=>{
   };
   const k=new Kit;
   bunch(k,coarse?6:10,coarse?7:11);
-  const im=new T.InstancedMesh(k.geo(),mLeaf,L.length),halo=new T.Points(haloGeo(L.map(o=>[o.x,o.y+.6*o.s,o.z,'#9be84a',2])),mHalo);
+  const im=new T.InstancedMesh(k.geo(),mLeaf,L.length),halo=new T.Points(haloGeo(L.map(o=>[o.x,o.y+.6*o.s,o.z,'#9be84a',2])),mHaloWild);
   im.castShadow=im.receiveShadow=true;
   im.frustumCulled=halo.frustumCulled=false;
   im.visible=halo.visible=false;
