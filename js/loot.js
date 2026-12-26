@@ -3,7 +3,7 @@
    LOOT.install(ctx)   once. ctx: {scene,H,Kit,build,bakeKit,U,gl,small,bubble, story(), has(cost), take(cost), give(goods), changed(), sound(name)}
    LOOT.update(dt,t,o) every frame. o: {on, p, fw}. on = swimming freely.
    LOOT.label()/open() what the action button says, and doing it.
-   LOOT.n              what your gear does right now: {air,swim,bag,use,lamp,cut,scan}. The game reads these numbers.
+   LOOT.n              what your gear does right now: {air,swim,lump,use,lamp,cut,scan}. The game reads these numbers.
    LOOT.marks(p)       compass marks from the scanner. LOOT.dump()/load(d) for the save.
    Works without wilds.js: finds meant for the far regions are then hidden around the home reef instead. */
 const LOOT=(()=>{
@@ -14,7 +14,7 @@ const V2=(x,y)=>new T.Vector2(x,y),tilt=(k,p,r,f)=>{const o=k.o;k.o=o.clone().mu
 /* ---------- blueprints: find the pieces, make it once, keep it for good ---------- cost: iron, sand, copper */
 const BP=[
 {id:'fins',name:'Long fins',n:2,cost:[4,6,0],txt:'Swim a quarter faster.',fx:{swim:1.25}},
-{id:'satchel',name:'Big satchel',n:2,cost:[3,8,2],txt:'Your bag holds 20 instead of 12.',fx:{bag:20}},
+{id:'satchel',name:'Big satchel',n:2,cost:[3,8,2],txt:'One more piece from every lump of ore you clear.',fx:{lump:1}},
 {id:'lamp',name:'Lamp head',n:2,cost:[4,6,6],txt:'Fits your multitool. A much stronger light for caves, wrecks and the deep.',fx:{lamp:2.1}},
 {id:'cutter',name:'Cutter head',n:2,cost:[10,2,6],txt:'Fits your multitool. Cuts ore loose twice as fast.',fx:{cut:2}},
 {id:'tank',name:'Twin tank',n:3,cost:[12,4,8],txt:'45 more seconds of air on every dive.',fx:{air:45}},
@@ -75,7 +75,7 @@ const FAROUT={
  mesa:[BOX(0,'chest',{sand:18,copper:12}),BOX(0,'case',{iron:18,copper:10}),BOX(0,'shell',{sand:24,iron:6})]};
 for(const id in OUT)OUT[id].push(...FAROUT[id]); // always add at the end: saves remember finds by their number
 const items=[],api={BP,KEEP,items,n:{},made:new Set,ready:false};let X=null,tgt=null,B={},toastT=0,el=null,tab='print',shots={},lift=[];
-const calc=()=>{const n={air:0,swim:1,bag:12,use:1,lamp:1,cut:1,scan:0};for(const b of BP)if(api.made.has(b.id))Object.assign(n,b.fx);Object.assign(api.n,n)};calc();
+const calc=()=>{const n={air:0,swim:1,lump:0,use:1,lamp:1,cut:1,scan:0};for(const b of BP)if(api.made.has(b.id))Object.assign(n,b.fx);Object.assign(api.n,n)};calc();
 const wilds=()=>typeof WILDS!='undefined'&&WILDS;
 /* pick quiet, level spots in each region, far enough from each other */
 // every other find lies near enough to swim or take the Tadpole, the rest are spread over the far sea
