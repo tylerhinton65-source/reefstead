@@ -1,15 +1,21 @@
-/* The loading screen's coral garden (js/boot.js). Only transform and opacity move, so it stays smooth while the game loads */
+/* The loading screen's picture of the reef (js/boot.js). Only transform and opacity move, so it stays smooth while the game loads */
 #boot>:not(#garden){position:relative}
+#boot:not(.ready) h1{text-shadow:0 3px 20px #03222ecc,0 1px 3px #03222e}#boot:not(.ready) p{text-shadow:0 1px 6px #03222e,0 0 2px #03222e;font-weight:600}
 #garden{position:absolute;inset:0;overflow:hidden;transition:opacity .7s}
 #boot.ready #garden{opacity:0;visibility:hidden;transition:opacity .7s,visibility 0s .7s}
-#garden svg{position:absolute;bottom:3vh;aspect-ratio:200/210;margin-left:-18vmin;fill:none;stroke:currentColor;stroke-linecap:round;overflow:visible;transform-origin:50% 100%;animation:sway 6s ease-in-out infinite alternate}
-#garden svg.near{bottom:1vh}
-#garden svg .fill{fill:currentColor;stroke:none}
-#garden svg .in{stroke:#04303f66;fill:none}
-#garden svg ellipse.in{fill:#04303f88;stroke:none}
-#garden svg.brain{animation:none}
-#garden .sand{position:absolute;left:-10%;right:-10%;bottom:-9vh;height:16vh;border-radius:50% 50% 0 0/40% 60% 0 0;background:linear-gradient(#d9c79a,#7d9a8c)}
+#garden img{display:block;opacity:0;transition:opacity .6s}#garden img.in{opacity:1}
+#garden .reef{position:absolute;left:-3%;top:-3%;width:106%;height:106%;object-fit:cover;object-position:38% 100%;animation:drift 26s ease-in-out infinite alternate}
+#garden .shade{position:absolute;inset:0;background:radial-gradient(ellipse 60% 34% at 50% 50%,#04303f8c,#04303f00),linear-gradient(#04303f22,#04303f00 40%,#021c2699)}
+#garden .kelp{position:absolute;bottom:-6vh;transform-origin:50% 100%;animation:sway 7s ease-in-out infinite alternate}#garden .kelp img{height:100%;filter:brightness(.62)}
+#garden .sub{position:absolute;left:0;top:9%;width:clamp(170px,min(27vw,46vh),460px);animation:pass 44s linear -13s infinite}
+#garden .sub>div{animation:bob 5s ease-in-out infinite alternate}#garden .sub img{width:100%}
 #garden i{position:absolute;bottom:-20px;width:var(--s);height:var(--s);border-radius:50%;border:1.5px solid #ffffffa0;background:#ffffff22;animation:rise 9s linear infinite}
-@keyframes sway{from{transform:rotate(-2.2deg)}to{transform:rotate(2.2deg)}}
+/* a glass tube in a steel frame, like the bar along the top of the game */
+#boot #bar{height:16px;border-radius:9px;background:#03202be0;box-shadow:0 0 0 2px #0b2a34,0 0 0 4px #8fa5aa,0 0 0 5px #0b2a34,0 6px 18px #00131b99;isolation:isolate}
+#boot #bar i{border-radius:9px;background:linear-gradient(#a5fff0,#2cc4bb 45%,#128f97)}
+@keyframes drift{from{transform:translate(-1.2%,.6%)}to{transform:translate(1.2%,-.6%)}}
+@keyframes sway{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg)}}
+@keyframes pass{from{transform:translateX(-32vw) translateX(-210px)}to{transform:translateX(112vw)}}
+@keyframes bob{from{transform:translateY(-7px) rotate(-1.2deg)}to{transform:translateY(7px) rotate(1.2deg)}}
 @keyframes rise{from{transform:translate(0,0);opacity:0}12%{opacity:.9}85%{opacity:.7}to{transform:translate(18px,-105vh);opacity:0}}
-@media(prefers-reduced-motion:reduce){#garden svg,#garden i{animation:none}#garden i{display:none}}
+@media(prefers-reduced-motion:reduce){#garden *{animation:none!important}#garden .sub{left:8%}#garden i{display:none}}
