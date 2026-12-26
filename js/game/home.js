@@ -4,6 +4,36 @@
 const HOME=(()=>{
 const W=320,H=180,LOOP=9,NEAR=13,TV=FURNITURE.TV; // LOOP: seconds until the film starts again
 let c=null,x=null,tex=null,mat=null,last=-1;
+// a soft shadow on the floor under every piece, so furniture stands on the floor instead of floating above it
+const shade=new THREE.ShaderMaterial({
+  transparent:true,
+  depthWrite:false,
+  polygonOffset:true,
+  polygonOffsetFactor:-1,
+  polygonOffsetUnits:-2,
+  vertexShader:`varying vec2 p,s;
+    void main(){
+      s=vec2(length(modelMatrix[0].xyz),length(modelMatrix[2].xyz));
+      p=position.xz*s;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`,
+  fragmentShader:`varying vec2 p,s;
+    void main(){
+      vec2 q=abs(p)-s*.5+.48;
+      float d=length(max(q,0.))+min(max(q.x,q.y),0.);
+      float a=1.-smoothstep(-.05,.48,d);
+      gl_FragColor=vec4(.05,.035,.03,.5*a*a);
+    }`
+}),flat=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+function ground(t,g){
+  const d=ITEMS[t];
+  if(d.out||d.wall||d.flat||d.at||t=='stairs'||t=='ladder')return;
+  const m=new THREE.Mesh(flat,shade);
+  m.scale.set(d.w+.42,1,d.d+.42);
+  m.position.y=.034;
+  m.userData.fine=1;
+  g.add(m)
+}
 const wave=(t,n,p=0)=>Math.sin((t/LOOP*n+p)*Math.PI*2); // n whole swings in every loop, so the end meets the start
 const oval=(a,b,r,s,turn=0)=>{x.beginPath();x.ellipse(a,b,r,s,turn,0,7);x.fill()};
 function hills(t,y,h,n,laps,color){
@@ -144,7 +174,9 @@ function start(){
 const isOn=q=>POWER.on(q)&&!q.age; // age 1 means switched off; it is saved with every item
 return{
   // the screen, added to each television as it is put together
+  spare:[shade],
   fit(t,g){
+    ground(t,g);
     if(t!='tv')return;
     if(!c)start();
     const m=new T.Mesh(new T.PlaneGeometry(TV.w,TV.h),mat);
