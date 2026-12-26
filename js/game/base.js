@@ -738,6 +738,7 @@ function hallGhost(b){
 }
 function beginPart(t,from){
   if(t=='auto')return FURNISH.open();
+  if(!from&&TECH.no(t))return say(TECH.no(t));
   select(null);
   cancel();
   closeCard();
@@ -1239,7 +1240,9 @@ function drawParts(){
     i.alt='';
     s.textContent=PN(k);
     b.append(i,s);
-    if(NEEDS.has(k)){const c=document.createElement('div');c.className='cost';c.textContent='Made';b.append(c)}
+    const shut=TECH.no(k);
+    if(shut){const c=document.createElement('div');c.className='cost';c.textContent='Locked';b.append(c)}
+    else if(NEEDS.has(k)){const c=document.createElement('div');c.className='cost';c.textContent='Made';b.append(c)}
     else if(G.story){
       const c=document.createElement('div');
       c.className='cost';
@@ -1255,9 +1258,9 @@ function drawParts(){
       });
       b.append(c)
     }
-    b.className=bp&&bp.t==k||hold&&hold.t==k?'on':'';
-    b.setAttribute('aria-label',PN(k)+(G.story?', costs '+RK.map((q,j)=>COST[k][j]+' '+q).join(', '):''));
-    b.onclick=()=>bp&&bp.t==k?(cancel(),lock()):TYPES[k]?hold&&hold.t==k?cancel():D.dry||D.in?say('Swim outside to build this'):begin(k):NEEDS.tool(k)?NEEDS.make(k):D.in?say('Swim outside to build this'):beginPart(k);
+    b.className=shut?'lock':bp&&bp.t==k||hold&&hold.t==k?'on':'';
+    b.setAttribute('aria-label',PN(k)+(shut?', locked':G.story?', costs '+RK.map((q,j)=>COST[k][j]+' '+q).join(', '):''));
+    b.onclick=()=>shut?say(shut):bp&&bp.t==k?(cancel(),lock()):TYPES[k]?hold&&hold.t==k?cancel():D.dry||D.in?say('Swim outside to build this'):begin(k):NEEDS.tool(k)?NEEDS.make(k):D.in?say('Swim outside to build this'):beginPart(k);
     return b
   }));
   t.scrollLeft=x
