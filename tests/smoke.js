@@ -24,7 +24,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     let frames=0,worst=0;put(0,30,290);while(!RUINS.made&&frames++<3000){put(0,30,290);const t=performance.now();RUINS.step(1/60,frames/60);worst=Math.max(worst,performance.now()-t);F.cam.position.copy(D.p)}
     F.G.dev=false;WILDS.toggle(true);const shut=b.hidden;F.G.dev=true;WILDS.toggle(true);const open=!b.hidden;b.click();F.G.dev=dev;go(1);const at=A.toLocal(D.p.x,D.p.z);
     put(70,3,5);D.yaw=Math.atan2(-(A.toWorld(0,5)[0]-D.p.x),-(A.toWorld(0,5)[1]-D.p.z));D.pit=0;F.keys.KeyW=1;go(6);F.keys.KeyW=0;const wall=A.toLocal(D.p.x,D.p.z)[0];RUINS.go();go(1);
-    return{frames,worst:Math.round(worst),wall:+wall.toFixed(1),fail:!RUINS.made?'the city was never finished':!shut?'the shortcut shows outside dev mode':!open?'no shortcut in dev mode':Math.hypot(at[0]-2,at[1]-168)>6?'the shortcut went to '+at:wall<58?'swam through the terrace':lights()!=n0?'the number of lights changed':0}`);
+    // through the doors: the temple hall, up through its round opening, a house, the arena and the observatory
+    const shutOut=[];for(const[n,a,t]of[['the hall',[52,12,0],[10,12,0]],['the round opening',[0,13,2],[0,25,2]],['a house',[-18,2.8,96.1],[-27,2.8,96.1]],['the arena',[-96,3,66.5],[-112,3,55]],['the observatory',[100,3,63.5],[113,4,56]]]){
+      put(...a);const q=A.toWorld(t[0],t[2]);let near=99;for(let i=0;i<480&&near>1;i++){const x=q[0]-D.p.x,y=t[1]+P.y-D.p.y,z=q[1]-D.p.z;near=Math.hypot(x,y,z);D.yaw=Math.atan2(-x,-z);D.pit=Math.atan2(y,Math.hypot(x,z));F.keys.KeyW=1;F.G.air=99;F.step(1/30)}
+      F.keys.KeyW=0;if(near>1)shutOut.push(n)}
+    RUINS.go();go(1);
+    return{frames,worst:Math.round(worst),wall:+wall.toFixed(1),fail:!RUINS.made?'the city was never finished':!shut?'the shortcut shows outside dev mode':!open?'no shortcut in dev mode':Math.hypot(at[0]-2,at[1]-168)>6?'the shortcut went to '+at:wall<58?'swam through the terrace':shutOut.length?'could not swim into '+shutOut:lights()!=n0?'the number of lights changed':0}`);
   await run('surface',`D.p.set(20,60.5,40);D.v.set(0,4,0);go(2);return{air:SURFACE.air,y:+D.p.y.toFixed(1),fail:SURFACE.air?0:'no air at the surface'}`);
   for(const i of[0,1,2])await run('sub '+i,`F.leaveSub();const d=F.city.b.find(b=>b.t=='dock');D.p.set(d.x+12,d.y+8,d.z);const e=F.launch(${i},d);if(!e)return{fail:'could not launch'};F.enterSub(e);F.keys.KeyW=1;const x=e.s.p.clone();go(3);F.keys.KeyW=0;const m=e.s.p.distanceTo(x);return{moved:+m.toFixed(1),act:F.subLabel(),fail:m<.5?'it did not move':0}`);
   await run('stand up',`F.subAct()`);await p.waitForTimeout(600);
