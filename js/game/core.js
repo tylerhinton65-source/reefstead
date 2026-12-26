@@ -21,3 +21,4 @@ function H0(x,z){
   return h;
 }
 const VENTS=[[62,40],[74,-6],[66,-44]].map(([x,z])=>({x,z})).concat(WILDS.vents);
+WILDS.hot=VENTS;
