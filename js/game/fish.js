@@ -123,7 +123,7 @@ api.top=(x,z,w)=>{
   return y
 };
 // how high a building or landmark reaches here. Atlantis is a whole city, so there it is asked spot by spot
-api.over=(b,x,z)=>TYPES[b.t].own&&RUINS.made?-999:b.y+TYPES[b.t].h;
+api.over=(b,x,z)=>b.t=='galleon'?(GALLEON.near(x,z,3)?b.y+29:-999):TYPES[b.t].own&&RUINS.made?-999:b.y+TYPES[b.t].h;
 // list the ropes again now and then: buildings come and go
 api.step=t=>{
   if(Math.abs(t-when)<1)return;
