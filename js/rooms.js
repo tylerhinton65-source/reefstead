@@ -46,7 +46,7 @@ function wall(k,type,W=CELL,Z=0,seed=0){const w=W-.02,zi=2.2+Z,zo=2.36+Z;
     const sh=new T.Shape;sh.moveTo(-w/2,-1.5);sh.lineTo(-.85,-1.5);sh.lineTo(-.85,.35);sh.absarc(-.35,.35,.5,PI,PI/2,true);sh.lineTo(.35,.85);sh.absarc(.35,.35,.5,PI/2,0,true);sh.lineTo(.85,-1.5);sh.lineTo(w/2,-1.5);sh.lineTo(w/2,1.5);sh.lineTo(-w/2,1.5);sh.closePath();k.add(ext(sh,.29,20),WAL2,0,k.m(0,1.5,zi),15);
     k.bx(w,.6,.14,0,3.3,zo+.07,HUL,0,0,0,0,1);
     // pale lining through the wall, a thin line of light, and a coral frame round it
-    doorFrame(k,1.64,2.32,.47,.05,zi-.05,.35,'#e3e6e1',0);
+    doorFrame(k,1.64,2.32,.47,.05,zi-.05,.35,'#dfe6e5',0);
     doorFrame(k,1.74,2.37,.53,.03,zi-.045,.05,TEA,5,1);
     doorFrame(k,1.8,2.4,.56,.1,zi-.075,.09,COR,0,0,.022);
     k.bx(1.7,.03,.34,0,.012,zi+.14,STL);k.bx(w,.14,.05,0,-.2,zi,NAV);k.bx(.5,.14,.05,0,2.66,zi-.03,TEA,1);for(const s of[-1,1])k.bx(w/2-1,.14,.05,s*(w/4+.5),.07,zi-.02,NAV,0,0,0,0,15);return}
