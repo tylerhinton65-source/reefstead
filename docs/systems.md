@@ -85,13 +85,14 @@ Survival only. One small room, an oxygen generator, a water filter and a farm do
 - **Farm dome** (`farmdome`): a 2 by 2 room with tall windows and a glass roof, so nothing can be built on top. `SUPPORT.furnish` gives it four round beds (`domebed`), planted and 40% grown. They are part of the dome: free, and can't be moved or removed. `yield` on an item multiplies its harvest.
 - None of this can hurt you. A base without them stays dry and safe.
 - `SUPPORT.goal` sets the goals after the first room and turbine: air, water, food. The water and food line in the power panel is `SUPPORT.status`. When all three run, the game says so once (`G.life`).
+- **Fish farm** (`js/game/fishfarm.js`, `FISHFARM`): a round net pen for the sea floor outside, 2 power. A batch of fish takes 7 minutes with power and three times as long without, then waits until you or a colonist on the Farm job brings it in: 10 food into `base.food`, and the next batch starts by itself. How grown it is sits in the item's `age`. All pens share one mesh of fish. `round` on an item makes it solid as a circle, `legs` is how uneven the ground under it may be.
 - Saves from before this (no `ox` in the save) with a base already built keep full air for free: `G.easy`.
 
 ## Hunger, thirst and tools (`js/game/needs.js`)
 Survival only. Tyler: "it can kill you but i want it to be very forgiving". Every number is in `TUNE` at the top of the file.
 - A full stomach lasts 30 minutes, a full drink 20. Neither drops in the first 15 minutes, in the pod, or in a room with power.
 - Warnings at a quarter left, at empty (you swim slower for 5 minutes) and for the last 2 minutes. Then you wake in the pod with everything you had.
-- The pod fills both bars to half, free, forever. A water filter with power fills water. Food comes from grow beds and wild sea grapes, and counts double from a kitchen with power. Plants only, never fish.
+- The pod fills both bars to half, free, forever. A water filter with power fills water. Food comes from grow beds and wild sea grapes, and counts double from a kitchen with power. Fish come from the fish farm, never from hunting.
 - Q (or the button in the dive pack) eats and drinks what you need. Leaving home well fed gives 25 more seconds of air.
 - The multitool comes with the pod and cuts ore from the start. It is in your hand (`js/game/hands.js`), or on the scooter's nose once you have one, and shows its parts (`PART`). The blade (cuts sea grapes) and claw (one more piece per lump) are made in the build list under Tools, with the water flask (two drinks) and lunch tin (three meals). The cutter head and lamp head are blueprints in `loot.js`.
 - How designs unlock (Tyler agreed, Dec 25 2026): simple things from the start, better gear from blueprint pieces found exploring, the best from the story. No scanning.

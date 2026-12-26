@@ -542,6 +542,7 @@ window.FATHOM={
   turtles,
   rays,
   SWIMMERS,
+  FISHFARM,
   podC,
   jelly,
   eels,
