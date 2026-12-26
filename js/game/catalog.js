@@ -31,7 +31,7 @@ const last={}; // the short list you had open in each big tab
 let find='';
 // other words people may type
 const ALSO={roomS:'house',roomM:'house',roomL:'house',grand:'skyline glass',round:'skyscraper skyline',long:'skyscraper skyline',lift:'lift',hatch:'door',bulkhead:'door',
-  turbine:'electricity',solar:'electricity',pylon:'electricity cable',oxygen:'air',filter:'drink',farmdome:'food grow',bigdome:'food grow',bedgrow:'food',plot:'food',fishfarm:'food',
+  turbine:'electricity',solar:'electricity',solarbig:'electricity panels',battery:'electricity storage',batbig:'electricity storage',pylon:'electricity cable',oxygen:'air',filter:'drink',farmdome:'food grow',bigdome:'food grow',bedgrow:'food',plot:'food',fishfarm:'food',
   wc:'bathroom',tv:'screen',tank:'aquarium',stop:'train',quay:'submarine',lampf:'light',lampp:'light',lampo:'light',flood:'light',stairs:'steps',found:'floor platform',
   dorm:'beds sleep',canteen:'eat food',gym:'fitness',cinema:'film',juke:'music',bill:'ad sign',billt:'ad sign'};
 const shows=k=>solo()?k!='city':!['travel','power','tools','mine'].includes(k);
