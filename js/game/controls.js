@@ -68,6 +68,7 @@ function moveHold(x,z,no){
   h.z=Math.round(z);
   h.bad=why(h.t,h.x,h.z,h.from)||(no?'Aim at some open sand':'')||(h.from?'':short(h.t));
   h.g.position.set(h.x,seat(h.t,h.x,h.z).y,h.z);
+  if(h.t=='turbine')h.r=POWER.HEAD;
   h.g.rotation.y=h.r;
   mRing.color.set(h.bad?0xff5a36:0x3df0dc);
   dropRings(h.x,h.z);
