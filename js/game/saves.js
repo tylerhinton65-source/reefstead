@@ -290,6 +290,7 @@ const SAVES=(()=>{
   addEventListener('keydown',e=>{
     const esc=e.code=='Escape',listUp=!$('saves').hidden;
     if(!listUp&&!paused()){
+      if(e.target.tagName=='INPUT')return; // writing on a sign
       if(menuUp||e.repeat||!(e.code=='KeyP'||e.code=='Pause'||esc&&!busyScreen()))return;
       e.stopImmediatePropagation();
       return pause()
