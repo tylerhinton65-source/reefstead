@@ -2,7 +2,8 @@
    Eight slots along the bottom, keys 1 to 8. What is in them comes from js/game/inventory.js: the multitool and the builder
    to begin with. A tool stays in your hand; a drink or a bite is used at once. B is always the builder.
    Taking the builder out opens the build list; pick a piece, aim, click to place. The builder stays out until you go back to the
-   multitool, and cutting ore does that by itself. TOOLBAR.held says what is out: 'multi' or 'build'.
+   multitool, and cutting ore does that by itself. The hand scooter has the multitool on its nose, so it can stay out
+   while you cut; its key puts it away again. TOOLBAR.held says what is out: 'multi', 'build' or 'scoot'.
    The sandbox has no inventory, so its bar shows only the builder.
    A crate in the pod (KIT) holds enough for a first room, the turbine that powers it and an oxygen generator. It opens once, saved as `kit`. */
 const KIT={iron:14,sand:5,copper:8};
@@ -84,6 +85,7 @@ function pick(id){
   if(!seen())return;
   if(!D.on)diveIn();
   used=true;
+  if(id=='scoot'&&held=='scoot'&&!out())id='multi'; // the same key puts it away
   if(id!='build')return use(id);
   const was=held=='build';
   use(id);
@@ -160,7 +162,7 @@ $('dock').append(bar);
 let shown='';
 function draw(){
   const v=seen(),fresh=!used&&!base.m.length,L=G.story?INV.slots:[null,'build'],
-    j=[v,out(),D.on,G.story,fresh,L.map(id=>id+(id?INV.count(id):''))].join();
+    j=[v,out(),held,D.on,G.story,fresh,L.map(id=>id+(id?INV.count(id):''))].join();
   if(j==shown)return;
   shown=j;
   bar.hidden=!v;
@@ -168,7 +170,7 @@ function draw(){
   bag.hidden=!G.story;
   bar.classList.toggle('sandbar',!G.story);
   B.forEach((b,i)=>{
-    const id=L[i],q=INV.THINGS[id],on=!!q&&D.on&&(q.tool=='build'?out():q.tool=='multi'&&!out());
+    const id=L[i],q=INV.THINGS[id],on=!!q&&D.on&&(q.tool=='build'?out():q.tool==held&&!out());
     b.hidden=!G.story&&!q;
     b.replaceChildren();
     add(b,'kbd',i+1);
@@ -188,6 +190,7 @@ function draw(){
 }
 function step(dt){
   FIX.step(dt);
+  if(held=='scoot'&&G.story&&!hasScooter())use('multi');
   rig.visible=out();
   draw();
   zap-=dt;

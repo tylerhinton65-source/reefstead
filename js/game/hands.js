@@ -1,7 +1,9 @@
-/* ---------- Bare hands: what you see before you have the hand scooter ----------
+/* ---------- Bare hands: what you see while the hand scooter is put away ----------
    One hand carries the multitool, the other swims. The scooter is a blueprint ('scooter' in js/loot.js), found at
    Outpost 7. The sandbox, dev mode and saves from before Dec 25 2026 have it from the start. */
 const hasScooter=()=>!G.story||G.dev||LOOT.made.has('scooter');
+// owning it is one thing, holding it another: it is a tool in the quick slots. The sandbox always has it out
+const scooterOut=()=>hasScooter()&&(!G.story||TOOLBAR.held=='scoot')&&!TOOLBAR.out();
 const HANDS=(()=>{
 const root=new T.Group,body=new T.Group,AT=[.47,-.27,-.9]; // AT: about where the elbow bends, so an arm swings from there
 root.visible=false;
@@ -27,7 +29,7 @@ right.m.add(grip);
 let ph=0,go=0;
 function step(dt,t,sp,narrow){
   // the builder takes both hands off the scooter, and can be out indoors too
-  const build=TOOLBAR.out(),own=hasScooter()&&!build,busy=beam.m.visible,on=D.on&&!ride&&!D.in&&(!D.dry||build)&&!D.sub;
+  const build=TOOLBAR.out(),own=scooterOut(),busy=beam.m.visible,on=D.on&&!ride&&!D.in&&(!D.dry||build)&&!D.sub;
   scoot.visible=on&&own;
   root.visible=on&&!own;
   if(!root.visible)return;

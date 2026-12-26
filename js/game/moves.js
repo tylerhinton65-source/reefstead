@@ -9,7 +9,7 @@ const PACE={
   minnow:[10,14],
   manatee:[8,11]
 };
-const swimPace=()=>G.story&&!G.dev?hasScooter()?PACE.scooter:PACE.swim:PACE.free;
+const swimPace=()=>G.story&&!G.dev?scooterOut()?PACE.scooter:PACE.swim:PACE.free;
 for(const S of SUBS)[S.d.handling.top,S.d.handling.fast]=PACE[S.k];
 
 /* ---------- Key presses that never get lost, jumping indoors, and dev mode ---------- */

@@ -9,6 +9,7 @@ const N=8,S=NEEDS.S;
 const THINGS={
   multi:{n:'Multitool',s:'Tool',pic:'multi',tool:'multi',have:()=>true,txt:'Cuts iron, sand and copper loose.'},
   build:{n:'Builder',s:'Build',pic:'builder',tool:'build',have:()=>true,txt:'Opens the build menu. B does the same.'},
+  scoot:{n:'Hand scooter',s:'Scooter',pic:'scooter',tool:'scoot',have:()=>hasScooter(),txt:'Pulls you along, quicker than swimming. Press its slot again to put it away.'},
   flask:{n:'Flask',pic:'flask',have:()=>S.made.has('flask'),n1:()=>S.sips,use:()=>NEEDS.take('flask'),txt:'Holds two drinks. Fills itself at home.'},
   tin:{n:'Lunch tin',s:'Lunch',pic:'tin',have:()=>S.made.has('tin'),n1:()=>S.tin,use:()=>NEEDS.take('tin'),txt:'Holds three meals. Packs itself from your stores.'},
   grapes:{n:'Sea grapes',s:'Grapes',pic:'grapes',have:()=>S.forage>0,n1:()=>S.forage,use:()=>NEEDS.take('grapes'),txt:'Eat them now, or carry them home to your stores.'}
@@ -22,15 +23,22 @@ function reset(d){
   known=new Set(d&&d.k||['multi','build']);
   pick=null;
   last='';
+  if(d&&d.o)TOOLBAR.use('scoot'); // it was out when this was saved
   toggle(false,true)
 }
-const dump=()=>({q:slots,k:[...known]});
+const dump=()=>({q:slots,k:[...known],...(TOOLBAR.held=='scoot'?{o:1}:{})});
 // something new goes in the first empty slot, but never comes back by itself after the player takes it off
 function sync(){
+  // dev mode only lends the scooter
+  if(known.has('scoot')&&!THINGS.scoot.have()){
+    known.delete('scoot');
+    if(at('scoot')>=0)slots[at('scoot')]=null
+  }
   for(const id of owned())if(!known.has(id)){
     known.add(id);
     const i=slots.indexOf(null);
-    if(i>=0&&at(id)<0)slots[i]=id
+    if(i>=0&&at(id)<0)slots[i]=id;
+    if(id=='scoot'&&TOOLBAR.held=='multi')TOOLBAR.use('scoot') // new, or from a save where it was always out
   }
 }
 function put(id,i){

@@ -156,7 +156,7 @@ function gather(dt){
   const busy=best&&(G.grab||keys.KeyE||G.pulse);
   beam.m.visible=beam.b.visible=!!busy;
   if(busy){
-    if(TOOLBAR.held!='multi')TOOLBAR.use('multi');
+    if(TOOLBAR.held=='build')TOOLBAR.use('multi');
     NEEDS.tip(va);
     vb.set(best.x+Math.sin(U.uT.value*31)*.12,best.y+.4*best.s,best.z+Math.cos(U.uT.value*27)*.12);
     beam.m.position.copy(va);

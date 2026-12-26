@@ -358,7 +358,7 @@ function step(dt){
       dry:D.dry||D.in||!!dryS(),
       depth:62-cam.position.y,
       speed:D.v.length(),
-      motor:!!D.sub||hasScooter(),
+      motor:!!D.sub||scooterOut(),
       day,
       region:WILDS.region||"home",
       ring:dw("ring"),
