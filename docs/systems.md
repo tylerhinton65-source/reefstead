@@ -264,3 +264,11 @@ Built December 24 2026 in several Claude chats, then combined here from game ver
 - **Repair:** E, two seconds, free. Then every room dries by itself. After 45 seconds the nearest colonist comes if you are not there. Nobody is hurt and nothing is ever lost.
 - **Bulkhead door** (`ITEMS.bulkhead`, Rooms tab): place it by looking at a doorway from inside. It is an item in `base.it` with `gate:1`. It stands open, shuts by itself while there is a leak or water, slides open for people and always blocks water. If its doorway goes away, you get its price back.
 - Saved as `lk`, optional. For a test: `FATHOM.LEAKS.start()` for the warning, `start(true)` for the leak.
+
+## Trouble: fuses, clogs and currents
+`js/game/trouble.js` (`TROUBLE`), numbers in `TUNE`. The other dangers, on the same clock as the leaks (`LEAKS.TUNE.first` and `every`), so only one thing goes wrong at a time and never the same kind twice in a row (`turn`). A warning first (E puts it right for free), then trouble (E, two seconds), and after 45 seconds the nearest colonist does it. Nobody is hurt, no building is lost.
+- **fuse:** a box on a solid room wall sparks and that room's lights flicker. When it blows, its whole grid is off (`cut`, asked in `flowOf`) until it is reset.
+- **clog:** an oxygen generator stops (`off`), so the base's oxygen sinks over four minutes. A base at 0% still fills half a tank.
+- **current:** aims at a turbine, solar raft or mine. Tied down in time (`held`), it only blows past. Otherwise that building is `broken` until mended for 2 iron (solar raft: and 1 sand), or whatever is left of that.
+- Batteries about to run empty get a warning a minute before (`batteries`).
+- Saved as `tr`, optional. For a test: `FATHOM.TROUBLE.start('fuse')` for the warning, `start('fuse',true)` for the trouble.
