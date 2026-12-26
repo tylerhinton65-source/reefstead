@@ -60,7 +60,7 @@ function solidIn(L,x,y,z){
   return null
 }
 const BODY=[[0,0,0],[.42,0,0],[-.42,0,0],[0,0,.42],[0,0,-.42],[0,.42,0],[0,-.5,0]];
-const blocked=(x,y,z)=>BODY.some(o=>solidAt(x+o[0],y+o[1],z+o[2])||baseSolid(x+o[0],y+o[1],z+o[2]))||city.l.some(l=>l.pts.some(q=>Math.abs(q.y-y-.1)<1&&Math.hypot(q.x-x,q.z-z)<1.35));
+const blocked=(x,y,z)=>BODY.some(o=>solidAt(x+o[0],y+o[1],z+o[2])||SMOKERS.solid(x+o[0],y+o[1],z+o[2])||baseSolid(x+o[0],y+o[1],z+o[2]))||city.l.some(l=>l.pts.some(q=>Math.abs(q.y-y-.1)<1&&Math.hypot(q.x-x,q.z-z)<1.35));
 function scootBody(k){
   k.add(new T.LatheGeometry([[0,-.24],[.09,-.23],[.135,-.15],[.15,0],[.145,.14],[.1,.26],[.055,.31],[0,.315]].map(p=>new T.Vector2(...p)),40).rotateX(PI/2),YEL,0,null,1);
   for(const z of[-.12,.12])k.to(.15,.008,0,0,z,DRKC,0,0,0,PI*2,40);
