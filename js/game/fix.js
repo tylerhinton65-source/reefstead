@@ -168,7 +168,7 @@ function carry(m,to,turns){
     items=base.it.filter(o=>!o.out&&!o.link&&cellAt(o.x,o.y+.5,o.z)?.m==m),walls=Object.entries(m.w),n=(turns%4+4)%4,
     crew=COLONY.L.filter(c=>c.p&&!c.out&&cellAt(c.p.x,c.p.y+.6,c.p.z)?.m==m),
     spin=(x,z)=>{for(let q=0;q<n;q++)[x,z]=[z,-x];return[x,z]};
-  Object.assign(m,{i:to.i,k:to.k,l:to.l,y0:to.y0,r:to.r%2,w:{}});
+  Object.assign(m,{i:to.i,k:to.k,l:to.l,y0:to.y0,r:HALL(m.t)?to.r:to.r%2,w:{}});
   const[w,d]=dims(m.t,m.r),x1=(m.i+(w-1)/2)*CE,z1=(m.k+(d-1)/2)*CE,dy=m.y0+m.l*LV-y0;
   for(const[j,v]of walls){
     const[i,k,e]=j.split(',').map(Number),[x,z]=spin(i*CE-x0,k*CE-z0);
@@ -199,7 +199,7 @@ function wayIn(m,from=D.p){
   if([...seen].some(q=>cellsOf(q).some(([i,k])=>[0,1,2,3].some(d=>edge(q,i,k,d)=='hatch'))))return false;
   let bv=-9,bj=null;
   // this piece first, on the side nearest to you. Any other piece will do if it has no free wall
-  for(const q of[m,...seen])if(!bj)for(const[i,k]of cellsOf(q))for(let d=0;d<4;d++){
+  for(const q of[m,...seen])if(!bj)for(const[i,k]of cellsOf(q))for(const d of facesOf(q,i,k)){
     if(!WALLS[edge(q,i,k,d)])continue;
     const dx=from.x-i*CE,dz=from.z-k*CE,v=(dx*DX[d]+dz*DZ[d])/(Math.hypot(dx,dz)||1)-Math.hypot(dx,dz)*.02;
     if(v>bv){bv=v;bj=[q,i+','+k+','+d]}

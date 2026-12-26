@@ -17,6 +17,9 @@ function ring(k,x,y,z,w,h,r,t,d,c,kind){const s=rr(new T.Shape,0,0,w+t*2,h+t*2,r
 const pill=(k,w,h,r,d,x,y,z,c,kind,ry=0,g=0)=>k.add(ext(rr(new T.Shape,0,0,w,h,r),d,8),c,g,k.m(x,y,z,0,ry),kind);
 const bolts=(k,n,w,h,x,y,z)=>k.fine(()=>{for(let i=0;i<n;i++){const t=i/n*2*(w+h);let a,b;if(t<w){a=-w/2+t;b=-h/2}else if(t<w+h){a=w/2;b=-h/2+t-w}else if(t<2*w+h){a=w/2-(t-w-h);b=h/2}else{a=-w/2;b=h/2-(t-2*w-h)}k.sp(.032,x+a,y+b,z,STL,0,1,1,.6,8)}});
 
+/* the door to the sea, seen from both sides */
+function hatch(k,zi,zo){for(const q of[1,-1]){const z=q>0?zo+.12:zi+.02,ry=q>0?0:PI;k.at(0,0,z,ry,()=>{ring(k,0,1.2,0,1.32,2.16,.5,.2,.16,PET);pill(k,1.34,2.18,.5,.12,0,1.2,0,q>0?COR:HUL,q>0?0:15);pill(k,1.02,1.86,.38,.03,0,1.2,.12,q>0?'#ff8259':WAL2,0);k.cy(.27,.27,.05,0,1.68,.14,'#1f9fbd',.45,30,PI/2);k.to(.29,.055,0,1.68,.16,STL,0,0,0,TAU,32);k.to(.21,.028,0,.98,.27,YEL,0,0,0,TAU,28);k.cy(.045,.06,.16,0,.98,.2,DRK,0,14,PI/2);for(let i=0;i<3;i++)k.st([0,.98,.27],[S(i*2.094)*.2,.98+C(i*2.094)*.2,.27],.016,YEL,8);k.fine(()=>{for(let i=0;i<18;i++){const a=i/18*TAU;k.sp(.026,C(a)*(.72+.02*C(2*a)),1.2+S(a)*1.12,.15,GRY,0,1,1,.6,8)}for(const y of[.45,1.95])k.cap(.045,.2,-.74,y,.08,STL)});k.bx(.62,.09,.05,0,2.52,.06,TEA,1)})}
+    k.bx(1.7,.09,1,0,-.06,zo+.6,STL,0,0,0,0,18);k.bx(1.7,.1,.06,0,-.05,zo+1.1,YEL,0,0,0,0,4);for(const s of[-1,1]){k.st([s*.8,-.1,zo+1],[s*.8,-1.1,zo+.15],.045,STL,8);k.pipe([[s*.98,.1,zo+.18],[s*.98,1.1,zo+.42],[s*.98,2.3,zo+.18]],.032,YEL);k.lamp(s*1.2,2.4,zo+.24,WARM,2.4)}}
 /* ---------- one wall, facing +z, inner face at 2.2, outer at 2.5 ---------- */
 function wall(k,type,W=CELL,Z=0,seed=0){const w=W-.02,zi=2.2+Z,zo=2.36+Z;
   const both=(o,c1=WAL2)=>{skin(k,w,0,3,zi,.16,o,c1,15);skin(k,w,-.3,3.6,zo,.14,o&&{...o},HUL,1)};
@@ -28,8 +31,7 @@ function wall(k,type,W=CELL,Z=0,seed=0){const w=W-.02,zi=2.2+Z,zo=2.36+Z;
     k.fine(()=>{const q=hash(seed,3);if(q<.35){k.cy(.09,.07,.14,.8,.92,zi-.13,COR,0,20);sprig(k,.8,.98,zi-.13,.32,seed)}else if(q<.6){for(let i=0;i<4;i++)k.bx(.05,.24+hash(i,seed)*.07,.17,-1+i*.058,.98,zi-.13,[NAV,COR,MOS,YEL][i],0,0,0,0,17)}else if(q<.8){k.cy(.04,.034,.09,-.7,.9,zi-.12,LIN,0,18);k.sp(.1,.9,.92,zi-.13,'#f0c9b4',0,1,.6,1,14)}});return}
   if(type=='pano'){const ww=w-.7,o={w:ww,h:2.62,r:.3,y:1.5};both(o);k.bx(w,.1,.07,0,3.18,zo+.16,TEA,1);k.bx(w,.24,.1,0,-.16,zo+.16,PET);ring(k,0,1.5,zi-.04,ww-.02,2.6,.3,.09,.1,PET);ring(k,0,1.5,zo+.1,ww-.02,2.6,.3,.13,.12,STL);bolts(k,22,ww+.12,2.72,0,1.5,zo+.22);k.gl(ext(rr(new T.Shape,0,0,ww+.04,2.66,.3),.012,6),k.m(0,1.5,zi+.14));for(const s of[-1,1])k.bx(.05,2.6,.07,s*ww/6,1.5,zi+.14,HUL,0,0,0,0,0);k.pipe([[-ww/2+.2,1.02,zi-.1],[ww/2-.2,1.02,zi-.1]],.026,GRY);k.fine(()=>{for(let i=0;i<5;i++)k.st([-ww/2+.35+i*(ww-.7)/4,.18,zi-.09],[-ww/2+.35+i*(ww-.7)/4,1.02,zi-.1],.014,GRY,6)});return}
   both(null);trim();
-  if(type=='hatch'){for(const q of[1,-1]){const z=q>0?zo+.12:zi+.02,ry=q>0?0:PI;k.at(0,0,z,ry,()=>{ring(k,0,1.2,0,1.32,2.16,.5,.2,.16,PET);pill(k,1.34,2.18,.5,.12,0,1.2,0,q>0?COR:HUL,q>0?0:15);pill(k,1.02,1.86,.38,.03,0,1.2,.12,q>0?'#ff8259':WAL2,0);k.cy(.27,.27,.05,0,1.68,.14,'#1f9fbd',.45,30,PI/2);k.to(.29,.055,0,1.68,.16,STL,0,0,0,TAU,32);k.to(.21,.028,0,.98,.27,YEL,0,0,0,TAU,28);k.cy(.045,.06,.16,0,.98,.2,DRK,0,14,PI/2);for(let i=0;i<3;i++)k.st([0,.98,.27],[S(i*2.094)*.2,.98+C(i*2.094)*.2,.27],.016,YEL,8);k.fine(()=>{for(let i=0;i<18;i++){const a=i/18*TAU;k.sp(.026,C(a)*(.72+.02*C(2*a)),1.2+S(a)*1.12,.15,GRY,0,1,1,.6,8)}for(const y of[.45,1.95])k.cap(.045,.2,-.74,y,.08,STL)});k.bx(.62,.09,.05,0,2.52,.06,TEA,1)})}
-    k.bx(1.7,.09,1,0,-.06,zo+.6,STL,0,0,0,0,18);k.bx(1.7,.1,.06,0,-.05,zo+1.1,YEL,0,0,0,0,4);for(const s of[-1,1]){k.st([s*.8,-.1,zo+1],[s*.8,-1.1,zo+.15],.045,STL,8);k.pipe([[s*.98,.1,zo+.18],[s*.98,1.1,zo+.42],[s*.98,2.3,zo+.18]],.032,YEL);k.lamp(s*1.2,2.4,zo+.24,WARM,2.4)}}
+  if(type=='hatch')hatch(k,zi,zo);
   else k.fine(()=>{const q=(seed*7|0)%3;if(q==0){k.rb(1.5,.9,.1,.06,-.6,1.75,zi-.05,STL,0,0,15);for(let i=0;i<6;i++)k.bx(1.2,.03,.02,-.6,1.5+i*.1,zi-.11,DRK);k.pipe([[.5,3,zi-.07],[.5,1.4,zi-.07],[1.2,1.2,zi-.07],[1.2,0,zi-.07]],.05,COR)}else if(q==1){for(let i=0;i<3;i++){pill(k,.62,.62,.12,.05,-.9+i*.85,1.7,zi-.05,[NAV,'#0d3a44',NAV][i],0);k.bx(.4,.03,.01,-.9+i*.85,1.8,zi-.055,i==1?COR:TEA,1);k.bx(.26,.03,.01,-.96+i*.85,1.7,zi-.055,TEA,1)}}else{k.pipe([[-1.7,2.6,zi-.08],[1.7,2.6,zi-.08]],.07,GRY);k.pipe([[-1.7,2.42,zi-.07],[.6,2.42,zi-.07],[.9,2.1,zi-.07],[.9,1.5,zi-.07]],.035,COR);k.to(.11,.02,.9,1.45,zi-.11,RED,0,0,0,TAU,20)}});
 }
 /* small plants for sills and pots */
@@ -40,7 +42,7 @@ function sprig(k,x,y,z,s,seed=0){for(let i=0;i<9;i++)leaf(k,x,y,z,s*(.7+hash(i,s
 /* ---------- a whole room or corridor from its cell list ---------- */
 function buildModule(sp){const k=new Kit;k.indoor=true;
   if(sp.t=='farmdome'){LIFEKIT.dome(k,sp);return k}
-  for(const c of sp.cells)k.at(c.x*CELL,0,c.z*CELL,0,()=>sp.t=='hall'?hall(k,c,sp):cell(k,c,sp));return k}
+  for(const c of sp.cells)k.at(c.x*CELL,0,c.z*CELL,0,()=>sp.t=='hall'||sp.t=='turn'?hall(k,c,sp):cell(k,c,sp));return k}
 const holeOf=h=>h?[h.t=='stairs'?{x:0,z:0,r:1.36}:{x:h.x,z:h.z,w:1.05,d:1.05}]:[];
 function legs(k,r,top){for(const x of[-r,r])for(const z of[-r,r]){k.cy(.17,.24,8,x,top-4,z,PET,0,14);k.cy(.3,.3,.16,x,top-.1,z,GRY,0,16)}k.fine(()=>{for(const s of[-1,1]){k.st([-r,top-.3,s*r],[r,top-2.6,s*r],.05,STL,6);k.st([r,top-.3,s*r],[-r,top-2.6,s*r],.05,STL,6);k.st([s*r,top-.3,-r],[s*r,top-2.6,r],.05,STL,6)}})}
 function cell(k,c,sp){const dn=holeOf(c.hd),up=holeOf(c.hu),big=sp.t!='roomS';
@@ -59,13 +61,65 @@ function cell(k,c,sp){const dn=holeOf(c.hd),up=holeOf(c.hu),big=sp.t!='roomS';
   if(c.legs)legs(k,2.1,-.3);if(!c.top)for(const[s,q]of[[1,1],[-1,-1]])if(hash(sp.i*7+c.x+s,sp.k)>.4)k.lamp(s*2.2,3.72,q*2.2,s>0?COR:TEA,2.6)}
 /* the wall round the way into a corridor, so a crossing is closed in right to the floor */
 function arch(k){const s=new T.Shape;s.moveTo(-1.6,-.05);s.lineTo(-1.1,-.05);s.lineTo(-1.1,.7);s.absarc(0,1.38,1.29,PI+.555,-.555,true);s.lineTo(1.1,-.05);s.lineTo(1.6,-.05);s.lineTo(1.6,3);s.lineTo(-1.6,3);s.closePath();k.add(ext(s,.1,18),WAL2,0,k.m(0,0,1.53),15);k.add(ext(s,.06,18),HUL,0,k.m(0,0,1.63),1)}
-function hall(k,c,sp){const on=c.e.map(e=>e=='door'),n=on.filter(Boolean).length,line=n==2&&(on[0]&&on[2]||on[1]&&on[3]);
+/* what a corridor looks like depends on what it joins: a straight tube, a bend, or a crossing where three or four meet.
+   e: what is on each side. A turn piece always bends from side r to the next. ends: the sides that have an end to walk to */
+function hallShape(e,r=0,turn=false){
+  const on=e.map((q,d)=>q=='door'||q=='hatch'||turn&&(d==r%4||d==(r+1)%4)),n=on.filter(Boolean).length;
+  if(!n)return{k:'line',d:r%2,ends:[r%2,r%2+2]};
+  if(n==1||n==2&&(on[0]&&on[2]||on[1]&&on[3])){const d=on.indexOf(true)%2;return{k:'line',d,ends:[d,d+2]}}
+  if(n==2){const d=on[0]&&on[3]?3:on.indexOf(true);return{k:'bend',d,ends:[d,(d+1)%4]}}
+  return{k:'hub',d:0,ends:[0,1,2,3]}
+}
+/* the round end of a corridor: a porthole, a plain plate or a hatch */
+function cap(k,type,seed){
+  const out=R=>{const s=new T.Shape,a=Math.asin(1.43/R);s.moveTo(-Math.cos(a)*R,-.05);s.absarc(0,1.38,R,PI+a,-a,true);s.closePath();return s},
+    plate2=(o,R,d,z,c,kind)=>{const s=out(R);if(o)s.holes.push(rr(new T.Path,0,o.y,o.w,o.h,o.r));k.add(ext(s,d,24),c,0,k.m(0,0,z),kind)},
+    win=type=='win'||type=='pano',o=win&&{w:1.5,h:1.5,r:.74,y:1.55};
+  plate2(o,1.46,.14,2.2,WAL2,15);
+  plate2(o,1.5,.14,2.34,HUL,1);
+  k.add(new T.TorusGeometry(1.47,.085,8,40,PI*1.42),COR,0,k.m(0,1.38,2.42,0,0,-PI*.21));
+  k.bx(2.6,.12,.3,0,-.1,2.36,PET);
+  if(win){
+    ring(k,0,1.55,2.15,1.48,1.48,.73,.12,.1,PET);
+    ring(k,0,1.55,2.46,1.48,1.48,.73,.14,.1,STL);
+    bolts(k,14,1.25,1.25,0,1.55,2.57);
+    k.gl(ext(rr(new T.Shape,0,0,1.52,1.52,.75),.012,20),k.m(0,1.55,2.36))
+  }else if(type=='hatch')hatch(k,2.2,2.36);
+  else k.fine(()=>{for(const y of[.75,1.38,2])k.bx(1.9-Math.abs(y-1.38)*.5,.07,.06,0,y,2.19,PET);k.to(.34,.04,0,1.38,2.15,COR,0,0,0,TAU,30)})
+}
+/* a quarter turn, from the +z side to the +x side, spun round the corner between them so that it is truly round */
+function bend(k){
+  const X=2.5,G=[],spin=(P,seg=14)=>new T.LatheGeometry(P.map(([x,y])=>new T.Vector2(X+x,y)),seg,PI,PI/2),at=k.m(X,0,X),
+    // corners are doubled, so edges stay sharp
+    box2=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y0],[x1,y1],[x1,y1],[x0,y1],[x0,y1],[x0,y0]],
+    put=(x0,y0,x1,y1,c,g,kind)=>k.add(spin(box2(x0,y0,x1,y1)),c,g,at,kind),
+    line=(x,y,r,c)=>k.pipe(Array.from({length:9},(_,i)=>{const a=PI+i/8*PI/2;return[X+S(a)*(X+x),y,X+C(a)*(X+x)]}),r,c),
+    arc=[];
+  put(-1.35,-.3,1.35,-.06,HUL,0,1);
+  put(-1.15,-.06,1.15,0,'#46606a',0,18);
+  put(-.25,2.6,.25,2.64,WARM,.95);
+  for(const s of[-1,1]){
+    put(s-.025,0,s+.025,.03,TEA,1);
+    put(s*1.24-.09,-.08,s*1.24+.09,.74,HUL,0,1);
+    put(s*1.13-.025,-.01,s*1.13+.025,.75,WAL2,0,15);
+    put(s*1.15-.06,.735,s*1.15+.06,.805,PET);
+    line(s*1.13,1,.028,GRY)
+  }
+  for(let i=0;i<=26;i++){const a=-PI*.18+i/26*PI*1.36;arc.push([C(a)*1.32,1.38+S(a)*1.32])}
+  k.gl(spin(arc),at);
+  for(const a of[.5,PI/2,PI-.5])line(C(a)*1.34,1.38+S(a)*1.34,.04,HUL);
+  for(let i=0;i<=3;i++){const a=PI+i/3*PI/2;k.add(new T.TorusGeometry(1.32,.075,8,30,PI*1.27),i%3?HUL:COR,0,k.m(X+S(a)*X,1.38,X+C(a)*X,0,a-PI/2,-PI*.135))}
+}
+function hall(k,c,sp){const on=c.e.map(e=>e=='door'),sh=hallShape(c.e,sp.r,sp.t=='turn');
   const tube=(z0,z1)=>{const L=z1-z0,z=(z0+z1)/2;k.bx(2.7,.24,L,0,-.18,z,HUL,0,0,0,0,1);k.bx(2.3,.06,L,0,-.03,z,'#46606a',0,0,0,0,18);for(const s of[-1,1]){k.bx(.05,.03,L,s*1,.015,z,TEA,1);k.bx(.18,.82,L,s*1.24,.33,z,HUL,0,0,0,0,1);k.bx(.05,.76,L,s*1.13,.37,z,WAL2,0,0,0,0,15);k.bx(.12,.07,L,s*1.15,.77,z,PET);k.pipe([[s*1.13,1,z0],[s*1.13,1,z1]],.028,GRY)}
     k.gl(new T.CylinderGeometry(1.32,1.32,L,26,1,true,-PI*.68,PI*1.36).rotateX(PI/2).rotateZ(PI/2*0),k.m(0,1.38,z,0,0,PI));const m=Math.max(1,Math.round(L/1.2));for(let i=0;i<=m;i++){const q=z0+L*i/m;k.add(new T.TorusGeometry(1.32,.075,8,30,PI*1.27),i%2&&Math.abs(q)<2.4?HUL:COR,0,k.m(0,1.38,q,0,0,-PI*.135))}for(const a of[.5,PI/2,PI-.5])k.st([C(a)*1.34,1.38+S(a)*1.34,z0],[C(a)*1.34,1.38+S(a)*1.34,z1],.04,HUL,8);k.bx(.5,.04,L*.8,0,2.62,z,WARM,.95)};
-  if(line)k.at(0,0,0,on[0]?0:PI/2,()=>tube(-2.5,2.5));
+  if(sh.k=='line')k.at(0,0,0,sh.d*PI/2,()=>tube(on[(sh.d+2)%4]?-2.5:-2.25,on[sh.d]?2.5:2.25));
+  else if(sh.k=='bend')k.at(0,0,0,sh.d*PI/2,()=>bend(k));
   else{plate(k,3.3,3.3,.24,0,-.3,0,[],HUL,1);plate(k,3.1,3.1,.06,0,-.06,0,[],'#46606a',18);k.gl(new T.BoxGeometry(3,.03,3),k.m(0,2.98,0));const s=box(3.5,3.5);s.holes.push(rr(new T.Path,0,0,2.7,2.7,.3));k.add(ext(s,.3).rotateX(-PI/2),HUL,0,k.m(0,2.9,0),1);for(const q of[-1,1]){k.st([q*.9,3,-1.4],[q*.9,3,1.4],.05,HUL,8)}k.to(.5,.04,0,2.9,0,WARM,.95,PI/2,0,TAU,34);k.to(.5,.06,0,2.96,0,STL,0,PI/2,0,TAU,34);for(const x of[-1.55,1.55])for(const z of[-1.55,1.55]){k.cy(.17,.17,3.5,x,1.45,z,HUL,0,18);k.cy(.19,.19,.1,x,3.08,z,COR,0,18)}
     c.e.forEach((e,d)=>k.at(0,0,0,d*PI/2,()=>{if(on[d]){tube(1.6,2.5);arch(k);k.pipe([[-.98,0,1.56],[-1.2,1.3,1.56],[-.7,2.45,1.56],[.7,2.45,1.56],[1.2,1.3,1.56],[.98,0,1.56]],.08,COR)}else wall(k,e=='win'?'pano':e,3.12,-.95,d+sp.i)}))}
-  if(c.legs)k.at(0,0,0,0,()=>{for(const s of[-1,1]){k.cy(.15,.22,8,s*.8*(on[1]&&line?0:1),-4.3,s*.8*(on[1]&&line?1:0),PET,0,12)}})}
+  if(sh.k!='hub')for(const d of sh.ends)if(!on[d])k.at(0,0,0,d*PI/2,()=>cap(k,c.e[d],d+sp.i));
+  if(c.legs){const L=sh.k=='bend'?[[.73,.73],[1.6,.1],[.1,1.6]]:sh.k=='line'?[[.8,0],[-.8,0]]:[[.8,.8],[-.8,-.8]];
+    k.at(0,0,0,sh.d*PI/2,()=>{for(const[x,z]of L)k.cy(.15,.22,8,x,-4.3,z,PET,0,12)})}}
 /* ---------- foundation deck ---------- */
 function foundation(e){const k=new Kit;const y=-.32;k.rb(5.02,.42,5.02,.25,0,y-.24,0,HUL);plate(k,4.7,4.7,.05,0,y-.03,0,[],'#4d646c',18);k.fine(()=>{for(let i=-3;i<4;i++)k.bx(4.6,.02,.05,0,y+.03,i*.65,STL);for(const x of[-1,1])for(const z of[-1,1])k.cy(.09,.09,.05,x*2.2,y+.03,z*2.2,STL,0,6)});
   k.at(0,0,0,0,()=>{for(const x of[-1.9,1.9])for(const z of[-1.9,1.9]){k.cy(.26,.36,8,x,y-4.4,z,PET,0,18);k.cy(.42,.42,.22,x,y-.55,z,GRY,0,20);k.fine(()=>k.to(.33,.05,x,y-1,z,YEL,0,PI/2,0,TAU,24))}k.fine(()=>{for(const s of[-1.9,1.9]){k.st([-1.9,y-.6,s],[1.9,y-2.6,s],.07,STL,8);k.st([1.9,y-.6,s],[-1.9,y-2.6,s],.07,STL,8);k.st([s,y-.6,-1.9],[s,y-2.6,1.9],.07,STL,8)}});k.pipe([[-2.3,y-.62,-.6],[2.3,y-.62,-.6]],.13,COR);k.pipe([[-2.3,y-.6,.3],[2.3,y-.6,.3]],.09,GRY)});
@@ -117,6 +171,6 @@ const CROPS={
 };
 const PAL2='#c8a878';
 /* ghosted pieces shown while you aim */
-const PIECES={found:{n:'Foundation',w:1,d:1},hall:{n:'Corridor',w:1,d:1},roomS:{n:'Small room',w:1,d:1},roomM:{n:'Long room',w:2,d:1},roomL:{n:'Large room',w:2,d:2}};
+const PIECES={found:{n:'Foundation',w:1,d:1},hall:{n:'Corridor',w:1,d:1},turn:{n:'Corridor turn',w:1,d:1},roomS:{n:'Small room',w:1,d:1},roomM:{n:'Long room',w:2,d:1},roomL:{n:'Large room',w:2,d:2}};
 const WALLS={hatch:{n:'Hatch'},pano:{n:'Tall window'},win:{n:'Window'},solid:{n:'Solid wall'}};
-return{CELL,LVL,PIECES,WALLS,ITEMS,CROPS,buildModule,foundation,wall,leaf,bits:{ring,pill,cush,mug,bookRow,sprig,plate,legs,rr,holeOf}}})();
+return{CELL,LVL,PIECES,WALLS,ITEMS,CROPS,buildModule,hallShape,foundation,wall,leaf,bits:{ring,pill,cush,mug,bookRow,sprig,plate,legs,rr,holeOf}}})();
