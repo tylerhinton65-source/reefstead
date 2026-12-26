@@ -23,7 +23,7 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 | Area | Files |
 |---|---|
 | World | `js/places.js js/loot.js js/cliffs.js js/wilds.js js/surface.js js/creatures.js js/game/reef.js js/game/rocklife.js js/game/pasture.js js/game/fish.js js/game/whale.js js/game/swimmers.js` |
-| Building and survival | `js/rooms.js js/life.js js/pod.js js/power.js js/mine.js js/deposits.js js/people.js js/game/life.js js/game/fishfarm.js js/game/mines.js js/game/mono.js js/game/sites.js js/game/care.js js/game/colony.js js/game/folk.js js/game/crew.js js/game/podwalk.js js/game/base.js js/game/fix.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/inventory.js js/game/city.js js/game/hud.js js/game/minimap.js js/furniture.js js/game/home.js js/game/furnish.js` |
+| Building and survival | `js/rooms.js js/life.js js/station.js js/pod.js js/power.js js/mine.js js/deposits.js js/people.js js/game/life.js js/game/fishfarm.js js/game/mines.js js/game/mono.js js/game/sites.js js/game/care.js js/game/colony.js js/game/folk.js js/game/crew.js js/game/podwalk.js js/game/base.js js/game/fix.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/inventory.js js/game/city.js js/game/hud.js js/game/minimap.js js/furniture.js js/game/home.js js/game/furnish.js` |
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js js/game/aboard.js` |
 | Player and controls | `js/arms.js js/game/player.js js/game/hands.js js/game/controls.js js/game/moves.js` |
 | Sound | `js/sound.js js/lines.js js/game/voice.js js/game/noises.js` |
@@ -34,7 +34,7 @@ In `js/game/`, write one statement per line and keep lines under about 150 chara
 
 ## How the code fits together
 - Plain scripts, loaded in the order listed in `index.html`. The order matters: a file can use what earlier files define while it loads, and anything at all once the game is running.
-- Files in `js/` each make one global (`MODELS ROOMS CREATURES CLIFFS PLACES POWERKIT MINEKIT LIFEKIT SURFACE WILDS ARMS PLAYERSUB MORESUBS SOUND LINES LOOT POD PEOPLE DEPOSITS FURNITURE`).
+- Files in `js/` each make one global (`MODELS ROOMS CREATURES CLIFFS PLACES POWERKIT MINEKIT LIFEKIT SURFACE WILDS ARMS PLAYERSUB MORESUBS SOUND LINES LOOT POD PEOPLE DEPOSITS FURNITURE STATIONKIT`).
 - Files in `js/game/` used to be one script and share their top-level names, so a name can only be declared once across all of them.
 - `saves.js` (`SAVES`) holds saved games, the main menu and pausing. The game is paused whenever `#menu` is open, so a new menu button only has to hide `#menu` to carry on. To start or switch a game use `SAVES.fresh(data)` or `SAVES.open(key)`, never `load()` alone, or it will save over another game.
 - `main.js` holds `step(dt)`, which runs everything each frame, plus saving and the day cycle. `window.FATHOM` is the handle for tests and the console.
