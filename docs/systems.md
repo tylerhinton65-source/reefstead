@@ -1,4 +1,5 @@
 # Systems
+How each part of the game works, one section each. Read only the ones you need: `grep -n '^##' docs/systems.md` lists them. Where a number here and in the code differ, the code is right: please fix it here.
 
 ## Submarines (`playersub.js`, `moresubs.js`, `game/subs.js`, `game/aboard.js`)
 | Sub | Length | Deepest | Speed | Character |
@@ -17,6 +18,7 @@ Built in that order at a sub dock. Too deep and the sub floats back up. The Quie
 - Each sub's numbers are `e.kit`, saved after its place in `subs`. Saves without them load full. The Manatee's bunk sleeps until morning.
 - A bar along the bottom (`keyHint` in `aboard.js`) shows the keys while you are in a sub, taken from `subLabel()`, so E always says what it will do. Phones have buttons instead.
 - **Dev mode** lends every sub you haven't built, parked by the pod (`ABOARD.lend`, `e.loan`) and lets the subs go faster (`PACE.dev`; the Tadpole only a little). Turning dev mode off takes back only the loaned ones.
+- A parked sub more than 14 away doesn't redraw its screens (`still`), and its cabin and small parts go sooner at lower quality.
 - Ideas: craft at the workbench, wear the suits on the rack, cook in the galley.
 
 ## Power (`js/power.js` models, `js/game/power.js` rules)
@@ -30,7 +32,7 @@ Survival only. The grid grows with the base: every room, building, battery and o
 | Power pylon | nothing. It passes power on up to 60 away |
 | Battery | stores spare power, about one night for a small base |
 
-Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, oxygen generator 2, farm dome 2 with its beds, grow bed, kitchen wall, stove, television, desk and fish tank 1 each, station 6, sub dock 4. Change them in `USE` and `makes`.
+What everything uses is one list, `USE` in `power.js`: a corridor 1, rooms 2 to 5, most machines 1 or 2, a sub dock 4, a station 6. Anything new that needs power gets an entry there. `makes` says what turbines and rafts give.
 - Too little power never breaks anything: rooms go dark and only fill half a tank of air, trains wait at the platform, the dock can't build subs, plants grow at a third of the speed.
 - Saves from before power (no `pw` in the save) give each old room, station and dock its own supply, `q.old`, so old bases stay lit.
 - One power is 1 kW. A battery holds 70 kWh, counted in hours of the game's own day (`HOUR`, 17.5 seconds).
@@ -72,21 +74,22 @@ Survival only. Mines only go on the big deposits in `js/deposits.js`: sand 64 fr
 - Two sea drones per mine, eight at most, carry the ore to the roof of the nearest room, or to the pod (`MINES.fly`, drawn with `bots`). They are for show; the ore is already in the stores. The tractors (`moveRovers`) only drive in the hidden city.
 - `NEAR` (top of `mines.js`) is for anything in the sea you use with E: push a function that returns `{v,n,f}` onto `NEAR.L`.
 
-
+## Building goes up right away
 Everything you place is there at once, paid from the stores (Tyler, Dec 25 2026). For a while it started as an outline that somebody had to build; `oldOutlines` in `controls.js` turns those in old saves into the real thing.
 
 ## Colonists (`js/people.js` shapes, `js/game/folk.js` paint and movement, `js/game/colony.js` what they do)
-Survival only. Wren, Juno and Otto swim down by day, 12 seconds after a base has a hatch, power, a running oxygen generator and a running water filter (`COLONY.ready`). Until then `COLONY.soon` puts what is missing on screen as the goal. They look after themselves (below) and can't be hurt. Numbers are in `TUNE`.
+Survival only. The first three, Wren, Juno and Otto, swim down by day, 12 seconds after a base has a hatch, power, a running oxygen generator and a running water filter (`COLONY.ready`). Until then `COLONY.soon` puts what is missing on screen as the goal. They look after themselves (below) and can't be hurt. Numbers are in `TUNE`.
 - By day each takes the best task from `COLONY.JOBS`: `farm` (pick what is ripe, plant again), `mine` (one person per mine, twice as fast), `dig` (lumps of ore by hand, only while you have 30 or less of that kind, never beside the pod or next to you). What they get goes straight into `G.res`.
 - A new building offers work with `COLONY.JOBS.push({id,n,t,room,find(c)})`. The top of `colony.js` says what `find` returns.
 - `js/game/crew.js` is the panel (T, or the people button): plus and minus for how many people each job must have, kept in `COLONY.want` through `COLONY.assign`. Everyone else helps where they are needed most, and so does someone whose own job has no work right now. A new entry in `JOBS` gets its own row.
 - **Air, water and food** (`js/game/care.js`, `CARE`): each has three bars, shown in the panel. When one gets low they see to it before any job. They eat and drink in a kitchen with power if there is one (a drink there also needs a water filter with power), else at the filter, straight from a ripe bed or from the stores, else at the pod, which is free but only fills them to 60%. A meal costs one food, and they leave the last two for you. Air drops in the sea and fills in rooms with power, as far as yours would. Bars never do harm. Saved in `co.nd`.
-- At night they sleep in a free bed, or sit on the floor. Indoors they find a way a few steps a frame (`seek`), outside they swim over rooms and round buildings.
-- The bodies are made one step a frame before anyone shows (`FOLK.made`), the far version first. They add no lights, and only show within 75 m (45 on a phone). Saved as `co`.
+- At night they sleep in a free bed, or sit on the floor. Indoors they find a way with `seek`, which shares a set number of looks a frame between everyone (`LOOKS`), because `canStand` is slow in a big base, outside they swim over rooms and round buildings.
+- The bodies are made a few thousandths of a second at a time (`FOLK.made`), the far version first, before anyone shows. They add no lights, and only show within 75 m (45 on a phone). Saved as `co`.
 - Each body is one mesh with 19 joints inside (`BONES`), plus one mesh for the diving gear and the helmet glass: 1 draw call indoors, 3 in the water. Past 7.5 m (6 on a phone, 5 at low quality) a version with a quarter of the triangles takes over.
 - Everything flat on the suit and face is painted by the effect in `folk.js` (`PAINT`), worked out from the place on the body, so it stays sharp. Colours and builds are in `WHO`. If you change `LINE`, `EYE`, `SH` or `ARM` in `people.js` the paint follows by itself; other shapes (belt, knee pads, boots) have their heights written in both files.
 - `PEOPLE.MORE` holds nine more people for when others move in. Saves name people by their place in the list, so only add to its end. A hair style is a branch in `hairKit`, picked with `style`. The detailed version of a person is only made once you are close.
 - A new pose is one more branch in `FOLK.pose`: name the angles you want and the rest stay relaxed. They blink, look at you when you are near, and wave the first time in a while.
+
 ## Rooms for your people (`js/venues.js` models, `js/game/town.js` rules)
 Survival only. The dorm, bathroom, canteen, bar, gym, movie theater (`cinema`), pool (`swim`) and shops are ordinary rooms (`shell` in `PIECES` says which size) that come furnished: `kit` lists the furniture, `TOWN.furnish` puts it in. The price is the empty room plus every piece, and `refund` gives back the empty room, so taking everything apart pays back exactly what it cost. All of it can also be built piece by piece, and works the same.
 - **Using things:** `uses` on an item lists the places people use it: `[x, height, z, turn, pose, hips]`. `does` says what for (`TOWN.DOES`): being clean, having fun, or a treat from the shops. `eat` is a table to eat at. `TOWN.use` walks somebody there, onto it, and off again (`c.back` is where they get off). A new pose goes in `pose()` in `folk.js`.
@@ -97,7 +100,7 @@ Survival only. The dorm, bathroom, canteen, bar, gym, movie theater (`cinema`), 
 - **New people:** by day, when the average is over 0.7 and there is a free bed and oxygen for one more, `COLONY.join` brings the next one from `PEOPLE.MORE`, one a day at most.
 
 ## Swimming and the hand scooter (`js/game/hands.js`)
-A new survival game starts with bare hands: one holds the multitool, the other swims, at 4, or 5 with Shift. Made, it is a tool in the quick slots: its key takes it out and puts it away (`scooterOut()`), saved as `o` in `inv`. The hand scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and goes 5, fast 6.5; every sub is quicker. `hasScooter()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves). The first tank holds 120 seconds (`AIR` in `survival.js`).
+A new survival game starts with bare hands: one holds the multitool, the other swims, at 4, or 5 with Shift. Made, it is a tool in the quick slots: its key takes it out and puts it away (`scooterOut()`), saved as `o` in `inv`. The hand scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and goes 5, fast 6.5; every sub is quicker. `hasScooter()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves).
 
 ## Air, water and food for a base (`js/life.js` models, `js/game/life.js` rules)
 - The first tank holds 5 minutes (`AIR` in `survival.js`), with warnings at 1:30, 30 and 10 seconds. Outside, it refills only within 2 m (`AIRBY`) of the pod or a room, close to a running oxygen generator that stands by one, at the surface, or in the sea's own air vents. Turbines, stations and docks give none.
@@ -152,7 +155,7 @@ A round map under the top bar while you swim or drive a sub, 115 m in each direc
 - **Fruit tree** (`ftree`): apples, oranges or lemons. After picking, a tree goes back to `back` in `CROPS` instead of to a seedling, so it bears again without planting.
 - **Television:** all sets share one drawn picture, 12 times a second, only with somebody near. E turns one off (saved as age 1).
 - Shapes to build with: `soft` (cushions), `cloth` (blankets that hang over an edge), `board` (soft-edged planks), `trim` (door frames; `ring` costs ten times as much).
-- Small parts disappear beyond 14 (7 on a phone) and cast no shadow, and furniture is not drawn beyond 48 (28). Keep a piece under about 10,000 triangles.
+- Small parts disappear beyond 14 (7 on a phone) and cast no shadow, and furniture is not drawn beyond 48 (28). Lower picture quality shortens both (`closer()` in `loading.js`). Keep a piece under about 10,000 triangles.
 - Fittings on solid walls stay out of the band from .9 to 2.4 high, where pictures and cupboards hang.
 
 ### Fill this room (`js/game/furnish.js`, `FURNISH`)
