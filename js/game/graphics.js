@@ -13,7 +13,7 @@ sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun
 Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:10,far:260});
 scene.add(hemi,sun,sun.target);
 
-const U={uT:{value:0},uWide:{value:1},uFine:{value:.06},uSun:{value:1},uGlow:{value:.3},uCab:{value:1},uRoom:{value:0},uSubM:{value:new T.Matrix4},uSubR:{value:new T.Vector3(.001,.001,.001)},uC:{value:new T.Vector3},uDay:{value:1},uFade:{value:new T.Vector2(9,26)},uFog:{value:new T.Color()},uTop:{value:new T.Color()},uDeep:{value:new T.Color()}};
+const U={uT:{value:0},uWide:{value:1},uFine:{value:.06},uThin:{value:new T.Vector3(14,1,0)},uSun:{value:1},uGlow:{value:.3},uCab:{value:1},uRoom:{value:0},uSubM:{value:new T.Matrix4},uSubR:{value:new T.Vector3(.001,.001,.001)},uC:{value:new T.Vector3},uDay:{value:1},uFade:{value:new T.Vector2(9,26)},uFog:{value:new T.Color()},uTop:{value:new T.Color()},uDeep:{value:new T.Color()}};
 const CA=`uniform float uT,uSun,uGlow,uCab,uRoom;
 float ca(vec2 p,float t){vec2 q=p;float s=0.;for(int i=0;i<3;i++){float f=float(i);q+=vec2(sin(q.y*1.25+t+f*1.7),cos(q.x*1.15-t*.83+f*2.3))*.62;s+=pow(1.-abs(sin(q.x*.9+f)*cos(q.y*.9-f*.6)),7.);}return s*.55;}
 `;
@@ -90,7 +90,7 @@ void surf(inout vec3 c){
   }
   else if(kd(8.)&&vMk.x>.003&&vMk.x<.005){float a=v3(vW*vec3(.16,.42,.16)),b=v3(vW*vec3(.9,1.6,.9)+7.),e=v3(vW*4.3);c*=.5+.55*a+.38*b+.2*e;c*=.93+.11*sin(vW.y*1.7+a*7.);c=mix(c,c*vec3(.62,.8,.6),smoothstep(.55,.9,b)*smoothstep(.2,.8,vUp)*.6);}
   else if(kd(8.)){vec2 p=vW.xz+vW.y*.7;float a=vn(p*1.3),b=vn(p*4.7+8.);c*=.7+.6*b*a+.15;c=mix(c,vec3(.42,.2,.36),smoothstep(.55,.8,vn(p*.8+19.))*.55*smoothstep(-.1,.7,vUp));c=mix(c,vec3(.25,.4,.16),smoothstep(.5,.85,a)*.6*smoothstep(.2,.9,vUp));}
-  if(kd(6.)){c=mix(c,vec3(.2,.36,.085)*(.55+.6*vU.y),.85*smoothstep(7.,24.,distance(vW,cameraPosition))); // far blades are mostly sunlit tips
+  if(kd(6.)){c=mix(c,vec3(.2,.36,.085)*(.55+.6*vU.y),.85*(.45+.55*smoothstep(2.,20.,distance(vW,cameraPosition)))); // far blades are mostly sunlit tips
     float hue=vNo.y,pt=vNo.z,tp=vU.y;c*=mix(vec3(.62,.95,.86),vec3(1.32,1.06,.56),smoothstep(.15,.9,pt*.65+hue*.4));c*=.72+.42*h1(vec2(floor(hue*91.),3.));
     c=mix(c,vec3(.36,.24,.09)*(.6+tp),smoothstep(.72,1.,tp)*smoothstep(.62,.8,hue)*.75);c*=1.+.3*(1.-smoothstep(.03,.13,abs(vU.x-.5)))*tp;float sp=vn(vec2(vU.x*9.+hue*40.,tp*34.));c=mix(c,vec3(.62,.6,.42),smoothstep(.72,.86,sp)*.4*smoothstep(.25,.6,tp));c*=1.+.42*smoothstep(.45,.9,vNo.x)*tp;}
   if(kd(26.)){float e=abs(vU.x-.5)*2.;c*=.62+.5*vU.y+.25*e;c*=1.+.35*(1.-smoothstep(.04,.16,e));c*=.86+.28*vn(vec2(vU.x*7.+vNo.z*0.,vU.y*22.));}\n  if(kd(25.)){float q=vNo.y*4.;vec3 a=q<1.?vec3(.45,.09,.08):q<2.?vec3(.5,.24,.05):q<3.?vec3(.24,.3,.08):vec3(.42,.12,.26);c=a*(.35+1.25*vU.y)*(.8+.4*vNo.z);}
@@ -133,10 +133,11 @@ U.uH={value:ground2.tex};U.uG={value:new T.Vector4(0,0,320,201)};
 U.uFarH={value:ground2.tex};
 U.uFarG={value:new T.Vector4(0,0,320,201)};
 const CARPET=o=>`{const float ts=${o.carpet.toFixed(1)};vec2 w=uC.xz+mod(ia.xy*ts-uC.xz+ts*.5,ts)-ts*.5;vec2 hd=texture2D(uH,((w-uG.xy)/uG.z+.5)*((uG.w-1.)/uG.w)+.5/uG.w).xy;float dm=length(w-uC.xz),ds=dm/ts,pt=gn(w*.11+7.)${o.fern?',p2=gn(w*.31+40.)':''};
-  float q=${o.inv?'(1.-hd.y)*(.04+.7*smoothstep(.5,.68,gn(w*.1+17.)+.16*(gn(w*.21+30.)-.5)))':o.fern?'hd.y*(.25+.75*p2)':'hd.y'},s=smoothstep(ia.w,ia.w+.1,q*${o.fern?'.8':'1.7'})*(1.-smoothstep(.36,.49,ds))${o.from?`*smoothstep(${(o.from*.74).toFixed(1)},${o.from.toFixed(1)},dm+ia.z*2.)`:''};float an=ia.z*47.;mat2 ro=mat2(cos(an),sin(an),-sin(an),cos(an));
+  ${o.thin?'// how many of the clumps are kept this far away. The ones left are wider, so it looks equally full\n  float kp=min(1.3,1.3*pow(uThin.x/max(1.,length(vec2(dm,uThin.z))),1.15))*uThin.y,big=min(pow(1.3/kp,.62),5.);':''}
+  float q=${o.inv?'(1.-hd.y)*(.04+.7*smoothstep(.5,.68,gn(w*.1+17.)+.16*(gn(w*.21+30.)-.5)))':o.fern?'hd.y*(.25+.75*p2)':'hd.y'},s=smoothstep(ia.w,ia.w+.1,q*${o.fern?'.8':'1.7'})*(1.-smoothstep(.36,.49,ds))${o.thin?'*(1.-smoothstep(kp*.8,kp,fract(ia.z*61.)))':''};float an=ia.z*47.;mat2 ro=mat2(cos(an),sin(an),-sin(an),cos(an));
   if(s<.03)transformed=vec3(0.,-400.,0.);else{ // nothing grows here: skip the rest
-  float hh=${o.inv?'(.5+ia.z*.9)':o.fern?'(.5+ia.z*.8)':'(.36+ia.z*.32+smoothstep(.34,.72,pt)*(.42+ia.z*.7))*(.5+q*.65)'}*s;vec3 p=position;p.xz=ro*p.xz*${o.inv?'hh':o.fern?'hh':'uWide*(.5+.5*s)*(.75+hh*.55)'+(o.wide?'*'+o.wide.toFixed(1):'')};p.y*=hh${o.wide?'*1.35':''};
-  ${o.inv?'vNo=vec3(0.,1.,0.);':`float y=position.y,gu=gn(w*.085-vec2(uT*.42,uT*.17)),g2=${o.wide?'.5':'gn(w*.4-vec2(uT*.9,uT*.35))'};vec2 wv=vec2(.86,.42)*(gu*1.15-.18+g2*.25)+vec2(sin(uT*1.7+an+w.x),cos(uT*1.4+an*1.3))*.1;vec2 aw=w-uC.xz;float cl=length(vec3(aw,(hd.x+.5-uC.y)*.8));wv+=normalize(aw+1e-3)*1.5*(1.-smoothstep(.3,2.1,cl));wv*=${o.fern?'.45':'1.'};
+  float hh=${o.inv?'(.5+ia.z*.9)':o.fern?'(.5+ia.z*.8)':'(.36+ia.z*.32+smoothstep(.34,.72,pt)*(.42+ia.z*.7))*(.5+q*.65)'}*s;vec3 p=position;p.xz=ro*p.xz*${o.inv?'hh':o.fern?'hh':'uWide*(.5+.5*s)*(.75+hh*.55)'+(o.thin?'*2.6*big':'')};p.y*=hh${o.thin?'*(1.05+.08*big)':''};
+  ${o.inv?'vNo=vec3(0.,1.,0.);':`float y=position.y,gu=gn(w*.085-vec2(uT*.42,uT*.17)),g2=${o.thin?'.5':'gn(w*.4-vec2(uT*.9,uT*.35))'};vec2 wv=vec2(.86,.42)*(gu*1.15-.18+g2*.25)+vec2(sin(uT*1.7+an+w.x),cos(uT*1.4+an*1.3))*.1;vec2 aw=w-uC.xz;float cl=length(vec3(aw,(hd.x+.5-uC.y)*.8));wv+=normalize(aw+1e-3)*1.5*(1.-smoothstep(.3,2.1,cl));wv*=${o.fern?'.45':'1.'};
   float k=min(length(wv),1.5);vec2 dr=wv/max(k,1e-3);float a1=k*y*1.15;p.xz+=dr*hh*(1.-cos(a1))/max(k*1.15,.05);p.y=k>.05?hh*sin(a1)/(k*1.15)+(position.y<1e-4?0.:0.):p.y;vNormal=normalize(normalMatrix*normalize(vec3(ro*position.xz,0.).xzy*0.+vec3(dr.x*sin(a1),cos(a1)*1.3+.25,dr.y*sin(a1))+vec3(ro[0].x,0.,ro[0].y)*(uv.x-.5)*1.1));vNo=vec3(gu,ia.z,pt);`}
   transformed=vec3(w.x+p.x,hd.x+p.y-.03,w.y+p.z);vO=position+ia.z*20.;}}`;
 // how a crab moves. cw on each crab: where it is in its walk, how big its steps are, how alarmed it is (claws up and open)
@@ -158,11 +159,11 @@ const WHALEBEND=`{
 function wet(m,o={}){
   // how far a plant sways is a number handed to the effect, so all plants can share one effect. Baked in, every plant needed its own and loading took far longer
   const uSway={value:o.sway||0};
-  const {sway,...rest}=o;
+  const {sway,far,...rest}=o;
   const key='wet'+JSON.stringify(sway?{...rest,sway:1}:rest);
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{uSway,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uFine:U.uFine,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
-    s.vertexShader=(o.sway?'uniform float uSway;\n':'')+(o.swim?'attribute vec3 fi;\n':'')+(o.crab?CRAB[0]:'')+(o.whale?'attribute vec3 wv;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    Object.assign(s.uniforms,{uSway,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uThin:U.uThin,uFine:U.uFine,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
+    s.vertexShader=(o.sway?'uniform float uSway;\n':'')+(o.swim?'attribute vec3 fi;\n':'')+(o.crab?CRAB[0]:'')+(o.whale?'attribute vec3 wv;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC,uThin;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
         vMk=vec3(mk.x,mk.y,floor(mk.z*50.+.5)/50.);vU=uv;vO=position;vNo=objectNormal;vec3 nq=objectNormal;float ph=position.x*.4;
         #ifdef USE_INSTANCING
         ph=instanceMatrix[3][0]*.3+instanceMatrix[3][2]*.2;nq=mat3(instanceMatrix)*nq;vO+=vec3(ph*9.);
@@ -179,7 +180,7 @@ function wet(m,o={}){
      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=kd(1.)?.34:kd(2.)?.38:kd(3.)?.08:kd(0.)?.5:kd(15.)?.46:kd(16.)?.4:kd(17.)?.95:kd(18.)?.75:kd(19.)?.42:kd(20.)?1.:kd(21.)?.2+.16*v3(vO*4.):kd(22.)?.36:kd(23.)?.55:kd(24.)?.4:kd(25.)?.7:kd(13.)?.36:kd(14.)?.22:kd(11.)?.32:kd(10.)||kd(9.)?.6:kd(7.)?.86:.95;')
      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       // grass further off is lit like the ground it stands on, or every second blade shows a dark back
-      if(kd(6.))normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,.92*smoothstep(3.,14.,distance(vW,cameraPosition))));
+      if(kd(6.))normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,(.5+.42*smoothstep(1.,14.,distance(vW,cameraPosition)))));
       if(vMk.y>6.5&&vMk.y<28.5){vec3 wx=dFdx(vW),wy=dFdy(vW),ox=dFdx(vO),oy=dFdy(vO);float fz=1.-smoothstep(.04,.45,(length(wx)+length(wy))*(kd(27.)?mix(.4,1.,gRk):1.));if(fz>.01){float st=max(1.,.012/max(1e-6,min(length(wx),length(wy))));if(vMk.y<26.5)st=1.;float b0=relief(vW,vO),bx=(relief(vW+wx*st,vO+ox*st)-b0)/st,by=(relief(vW+wy*st,vO+oy*st)-b0)/st;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}`)
      .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n metalnessFactor=kd(2.)?.78:kd(21.)?.12:kd(13.)?.45:kd(1.)?.05:0.;')
      .replace('#include <opaque_fragment>',`
@@ -189,7 +190,7 @@ function wet(m,o={}){
         // light from the ceiling lamps, everywhere in your base at once. Costs nothing, and is 0 unless you are inside
         if(vMk.z<0.&&!kd(1.))outgoingLight+=diffuseColor.rgb*vec3(1.,.94,.84)*uRoom*(.65+.35*vUp);if(kd(21.)){float f=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),4.);outgoingLight+=vec3(.35,.8,.85)*f*.35*uDay*(vMk.z<0.?.3:1.);}
         float rm=1.-abs(dot(normal,normalize(vViewPosition)));
-        if(kd(6.)||kd(25.)||kd(26.)){float bk=pow(max(0.,dot(normalize(vW-cameraPosition),normalize(vec3(.355,.5,.215)))),3.);outgoingLight+=diffuseColor.rgb*vec3(.85,1.,.4)*uDay*(.2+1.5*bk)*smoothstep(.05,1.,vU.y);if(!kd(26.))outgoingLight*=mix(mix(.42,.95,smoothstep(7.,24.,distance(vW,cameraPosition))),1.,smoothstep(0.,.42,vU.y));}
+        if(kd(6.)||kd(25.)||kd(26.)){float bk=pow(max(0.,dot(normalize(vW-cameraPosition),normalize(vec3(.355,.5,.215)))),3.);outgoingLight+=diffuseColor.rgb*vec3(.85,1.,.4)*uDay*(.2+1.5*bk)*smoothstep(.05,1.,vU.y);if(!kd(26.))outgoingLight*=mix(mix(.42,.95,(.45+.55*smoothstep(2.,20.,distance(vW,cameraPosition)))),1.,smoothstep(0.,.42,vU.y));}
         else if(kd(24.)||kd(22.))outgoingLight+=vec3(.5,.85,.9)*rm*rm*rm*.3*mix(.2,1.,uDay);
         else if(kd(19.))outgoingLight+=diffuseColor.rgb*vec3(.75,1.,.4)*(.16+.3*rm)*mix(.45,1.,uDay);
         else if(kd(17.))outgoingLight+=diffuseColor.rgb*rm*rm*.22;
@@ -209,8 +210,10 @@ function wet(m,o={}){
   m.customProgramCacheKey=()=>key;return m;
 }
 const std=o=>new T.MeshStandardMaterial({vertexColors:true,...o});
-const mPasture=wet(std({side:T.DoubleSide,envMapIntensity:.15}),{carpet:coarse?120:220,from:coarse?22:30,wide:6,far:1});
-const mHull=wet(std()),mRock=wet(std({envMapIntensity:.4})),mGrass=wet(std({side:T.DoubleSide,envMapIntensity:.2}),{carpet:coarse?22:26}),mGrassFar=wet(std({side:T.DoubleSide,envMapIntensity:.15}),{carpet:coarse?60:88,from:coarse?8:9.5,wide:2.5}),mFern=wet(std({side:T.DoubleSide,envMapIntensity:.25}),{carpet:coarse?24:38,fern:1}),mBeast=wet(std({envMapIntensity:.6})),mWave=wet(std({envMapIntensity:.6}),{wave:1}),mCrab=wet(std({envMapIntensity:.6}),{crab:1}),mWhale=wet(std({envMapIntensity:.6}),{whale:1}),mEel=wet(std({envMapIntensity:.4}),{eel:1}),mShell=wet(std({envMapIntensity:.3}),{carpet:coarse?20:26,inv:1}),mAnem=wet(std({envMapIntensity:.3}),{sway:.16}),mKelp=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.012,fade:1}),mFarm=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.004}),mFish=wet(std({envMapIntensity:.7}),{swim:1}),mFlap=wet(std({envMapIntensity:.5}),{flap:1.4});
+// one field of grass, drawn from two pictures of the ground: a fine one close by, a coarse one beyond
+const PASTURE_W=coarse?120:220;
+const [mPasture,mPastureFar]=[0,1].map(far=>wet(std({side:T.DoubleSide,envMapIntensity:.18}),{carpet:PASTURE_W,thin:1,far}));
+const mHull=wet(std()),mRock=wet(std({envMapIntensity:.4})),mFern=wet(std({side:T.DoubleSide,envMapIntensity:.25}),{carpet:coarse?24:38,fern:1}),mBeast=wet(std({envMapIntensity:.6})),mWave=wet(std({envMapIntensity:.6}),{wave:1}),mCrab=wet(std({envMapIntensity:.6}),{crab:1}),mWhale=wet(std({envMapIntensity:.6}),{whale:1}),mEel=wet(std({envMapIntensity:.4}),{eel:1}),mShell=wet(std({envMapIntensity:.3}),{carpet:coarse?20:26,inv:1}),mAnem=wet(std({envMapIntensity:.3}),{sway:.16}),mKelp=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.012,fade:1}),mFarm=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.004}),mFish=wet(std({envMapIntensity:.7}),{swim:1}),mFlap=wet(std({envMapIntensity:.5}),{flap:1.4});
 const mGlass=new T.MeshStandardMaterial({color:0x8fe3ee,transparent:true,opacity:.17,roughness:.04,metalness:.25,envMapIntensity:2.4,depthWrite:false,side:T.DoubleSide});
 // soft underwater reflections
 {const s=new T.Scene,m=new T.Mesh(new T.SphereGeometry(50,32,20),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=mix(vec3(.09,.42,.5),vec3(.75,1.25,1.25),smoothstep(0.,.9,n.y));c=mix(c,vec3(.42,.42,.3),smoothstep(-.05,-.5,n.y));c+=vec3(3.,2.9,2.4)*smoothstep(.93,1.,dot(n,normalize(vec3(.4,.85,.3))));gl_FragColor=vec4(c,1.);}'}));s.add(m);const g=new T.PMREMGenerator(gl);scene.environment=g.fromScene(s,.03).texture;g.dispose()}
