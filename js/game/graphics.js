@@ -70,8 +70,10 @@ float maze(vec3 o){
 }
 float ridge(float z){return smoothstep(.08,.85,z);}
 bool kd(float k){return abs(vMk.y-k)<.4;}
-// SHELLFX: floors and ceilings made by SHELL.slab carry a code in vU: which sides have a wall, and which lamp hangs above
+// SHELLFX: floors and ceilings made by SHELL.slab carry a code in vU: which sides have a wall, and which lamp hangs above.
+// Round buildings (SKYKIT.dry) carry 600 plus the distance to the wall, and in vU.y whether there is water above
 bool shell(){return vU.x>299.;}
+bool ringy(){return vU.x>599.;}
 vec2 inCell(){float o=floor(vU.y+.1),l=mod(o,4.);o=(o-l)/4.;return fract((vO.xz-vec2(mod(o,2.),floor(o/2.))*2.5)/5.+.5)*5.-2.5;}
 float side(int d){return mod(floor((vU.x-299.9)/pow(4.,float(d))),4.);}
 vec2 dirOf(int d){return d==0?vec2(0.,1.):d==1?vec2(1.,0.):d==2?vec2(0.,-1.):vec2(-1.,0.);}
@@ -83,8 +85,15 @@ vec3 around(vec3 r,float e){
   c+=vec3(1.,.86,.62)*.9*smoothstep(.05+e,0.,abs(r.y-.42))/(1.+e*9.);
   float a=abs(fract(atan(r.x,r.z)*.31831+.2)-.5);c=mix(c,mix(vec3(.03,.12,.17),vec3(.35,.85,.95),uDay),.85*smoothstep(.17+e*.3,.17-e*.3,a)*smoothstep(-.18-e,-.12+e,r.y)*smoothstep(.34+e,.28-e,r.y));
   return c;}
+// the same for a round room with glass all the way round: water, the light line on top of it, and the ceiling or more water
+vec3 mirrorRound(vec3 r){
+  float y=r.y/max(length(r.xz),.05);vec3 water=mix(vec3(.02,.09,.13),vec3(.2,.72,.82),uDay);
+  vec3 c=mix(vec3(.1,.15,.17),water*(.7+.5*min(y,1.)),smoothstep(.02,.1,y));
+  if(vU.y>.5)return c+vec3(1.,.8,.5)*.5*smoothstep(.07,0.,abs(y-.42));
+  c=mix(c,vec3(.42,.42,.4),smoothstep(.44,.54,y));return c+vec3(1.,.8,.5)*1.5*smoothstep(.07,0.,abs(y-.49));}
 // what a polished floor mirrors: the lamps, the windows and the walls of its own square
 vec3 mirror(vec3 r){
+  if(ringy())return mirrorRound(r);
   vec2 q=inCell();float lamp=mod(floor(vU.y+.1),4.),t=2.9/max(r.y,.02),b=.05+.06*t;vec3 water=mix(vec3(.02,.09,.13),vec3(.2,.72,.82),uDay);
   vec2 h=q+r.xz*t;vec3 c=vec3(.42,.42,.4);bool hit=false;float first=t;
   for(int d=0;d<4;d++){float s=side(d);if(s<.5)continue;vec2 n=dirOf(d);float k=dot(r.xz,n);if(k<.001)continue;float u=(2.2-dot(q,n))/k;if(u>first)continue;
@@ -98,7 +107,7 @@ vec3 mirror(vec3 r){
   return c;}
 vec2 flat2(){vec3 a=abs(vNo);return a.y>.62?vO.xz:(a.x>a.z?vO.zy:vO.xy);}
 // the ground (27) turns from sand to cliff as it gets steep; loose rock (28) is all cliff. Set once in surf, used again in relief
-float gRk,gWp;
+float gRk,gWp;vec3 gWide;
 // sand: broad swells you see from afar, ripples, and small ripples and pebbles close by. Each fades out before it can shimmer
 float gPw,gPeb; // how much sea floor one dot on the screen covers, and how pebbly it is here
 vec2 pebble(vec2 p,float s){p=p*s+vec2(s*.37*vn(floor(p.yx*s)+s),0.);vec2 i=floor(p);float a=h1(i+s),r=.12+.22*h1(i+s+7.3);
@@ -203,7 +212,8 @@ void surf(inout vec3 c){
   if(kd(14.))c*=.85+.3*v3(vO*18.);
   if(kd(12.))c*=.72+.5*abs(sin(atan(vO.y+.02,vO.z+.45)*26.));
   // the dark edge where a floor or ceiling meets a wall, and a border laid into wooden floors
-  if(dryk&&shell()&&abs(vNo.y)>.6){vec2 q=inCell();float a=1.,near=9.;for(int d=0;d<4;d++){float s=side(d);if(s<.5)continue;float x=2.2-dot(q,dirOf(d));near=min(near,x);a*=1.-(vNo.y>0.?.42:.26)*exp(-max(x,0.)*(vNo.y>0.?3.4:2.6));}
+  if(dryk&&shell()&&abs(vNo.y)>.6){vec2 q=inCell();float a=1.,near=9.;if(ringy()){near=vU.x-600.;a=1.-(vNo.y>0.?.42:.26)*exp(-near*(vNo.y>0.?3.4:2.6));}
+    else for(int d=0;d<4;d++){float s=side(d);if(s<.5)continue;float x=2.2-dot(q,dirOf(d));near=min(near,x);a*=1.-(vNo.y>0.?.42:.26)*exp(-max(x,0.)*(vNo.y>0.?3.4:2.6));}
     if(kd(16.)){float f=fwidth(near)+1e-4;c=mix(c,c*vec3(.44,.38,.36),smoothstep(.255-f,.255,near)*smoothstep(.325+f,.325,near));}c*=a;}
   if(kd(3.))c=vec3(.02,.07,.09);
 }
@@ -292,9 +302,12 @@ function wet(m,o={}){
     s.fragmentShader=(o.sway||o.carpet?'uniform mat4 uSubM;uniform vec3 uSubR;\n':'')+FSH+s.fragmentShader.replace('#include <color_fragment>',(o.sway||o.carpet?'{vec3 q=(uSubM*vec4(vW,1.)).xyz/uSubR;if(abs(q.z)<1.&&dot(q.xy,q.xy)<1.)discard;}\n':'')+(o.fade?'float cd=distance(vW,cameraPosition);if(cd<uFade.y&&h1(floor(gl_FragCoord.xy*.5))>smoothstep(uFade.x,uFade.y,cd))discard;\n':'')+'#include <color_fragment>\n diffuseColor.rgb=clamp(diffuseColor.rgb,0.,9.);surf(diffuseColor.rgb);diffuseColor.rgb=clamp(diffuseColor.rgb,0.,9.);')
      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=kd(1.)?.34:kd(2.)?.38:kd(3.)?.08:kd(0.)?.5:kd(15.)?.4:kd(16.)?.34+.12*vn(vO.xz*3.):kd(17.)?.95:kd(29.)?.46:kd(18.)?.75:kd(19.)?.42:kd(20.)?1.:kd(21.)?.2+.16*v3(vO*4.):kd(22.)?.36:kd(23.)?.55:kd(24.)?.4:kd(25.)?.7:kd(13.)?.36:kd(14.)?.22:kd(11.)?.32:kd(10.)||kd(9.)?.6:kd(7.)?.86:.95;')
      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      // how things change from dot to dot must be asked for out here. Inside an 'if' that a neighbouring dot skips, some cards
+      // answer 0, the normal comes out broken, and far ridges get short black dashes where sand turns to rock
+      vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);gWide=fwidth(vW);
       // grass further off is lit like the ground it stands on, or every second blade shows a dark back
       if(kd(6.))normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,(.5+.42*smoothstep(1.,14.,distance(vW,cameraPosition)))));
-      if(vMk.y>6.5&&vMk.y<28.5){vec3 wx=dFdx(vW),wy=dFdy(vW),ox=dFdx(vO),oy=dFdy(vO);float fz=1.-smoothstep(.04,.45,(length(wx)+length(wy))*(kd(27.)?mix(.4,1.,gRk):1.));if(fz>.01){float st=max(1.,.012/max(1e-6,min(length(wx),length(wy))));if(vMk.y<26.5)st=1.;float b0=relief(vW,vO),bx=(relief(vW+wx*st,vO+ox*st)-b0)/st,by=(relief(vW+wy*st,vO+oy*st)-b0)/st;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}`)
+      if(vMk.y>6.5&&vMk.y<28.5){vec3 wx=dFdx(vW),wy=dFdy(vW),ox=dFdx(vO),oy=dFdy(vO);float fz=1.-smoothstep(.04,.45,(length(wx)+length(wy))*(kd(27.)?mix(.4,1.,gRk):1.));if(fz>.01){float st=max(1.,.012/max(1e-6,min(length(wx),length(wy))));if(vMk.y<26.5)st=1.;float b0=relief(vW,vO),bx=(relief(vW+wx*st,vO+ox*st)-b0)/st,by=(relief(vW+wy*st,vO+oy*st)-b0)/st;vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);if(abs(dt)>1e-12)normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}`)
      .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n metalnessFactor=kd(2.)?.78:kd(21.)?.12:kd(13.)?.45:kd(1.)?.05:0.;')
      .replace('#include <opaque_fragment>',`
       float dep=mix(.42,1.,smoothstep(-42.,2.,vW.y));outgoingLight*=dep;
@@ -305,7 +318,7 @@ function wet(m,o={}){
         // It comes from the middle of each square, so walls and furniture have a bright and a dark side
         if(vMk.z<0.&&!kd(1.)&&uRoom>0.){vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz);vec2 q=fract(vW.xz/5.+.5)*5.-2.5;q*=1.-smoothstep(1.2,2.5,max(abs(q.x),abs(q.y)));
           float nl=.5+.5*dot(wn,normalize(vec3(-q.x,1.5,-q.y)));outgoingLight*=mix(.8,.3,clamp(-wn.y,0.,1.));outgoingLight+=diffuseColor.rgb*(vec3(1.,.93,.82)*uRoom*1.4*(.2+nl*nl/(1.+.09*dot(q,q)))+vec3(.95,.8,.62)*uRoom*.45*max(0.,-wn.y));
-          if(shell()&&vNo.y>.6&&!kd(17.)){vec3 vd=normalize(vW-cameraPosition),r=reflect(vd,normalize(mix(vec3(0.,1.,0.),wn,.14)));float f=pow(1.-max(0.,-vd.y),4.);outgoingLight+=mirror(r)*(.035+.5*f)*(kd(18.)?.35:1.)*(.8+.4*uRoom);}
+          if(shell()&&vNo.y>.6&&!kd(17.)){vec3 vd=normalize(vW-cameraPosition),r=reflect(vd,normalize(mix(vec3(0.,1.,0.),wn,.14)));float f=pow(1.-max(0.,-vd.y),4.);outgoingLight+=mirror(r)*(.035+(ringy()?.34:.5)*f)*(kd(18.)?.35:1.)*(.8+.4*uRoom);}
           // close to a lamp pale things would turn into white glare
           float top=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(vMk.x<.3&&top>.55)outgoingLight*=(.55+.42*(1.-exp((.55-top)/.42)))/top;
           // shine on metal, ceramic, paint and varnish
@@ -321,10 +334,10 @@ function wet(m,o={}){
         else if(kd(9.)||kd(10.)||kd(12.))outgoingLight+=diffuseColor.rgb*(.1+.5*rm*rm)*mix(.35,1.,uDay);
         else if(kd(11.))outgoingLight+=(.5+.5*cos(6.283*(rm*1.2+vec3(0.,.33,.67))))*rm*rm*.35*mix(.25,1.,uDay);
         else if(kd(14.)){float g=h3(floor(vO*34.));outgoingLight+=vec3(1.,.97,.88)*step(.965,g)*(.25+uSun*2.)*(1.-smoothstep(.01,.05,fwidth(vO.x)+fwidth(vO.y)));}
-        else if(kd(27.)&&gRk>.3&&vU.x+vU.y>.3){float n=1.-smoothstep(.1,.6,fwidth(vW.x)+fwidth(vW.y));
+        else if(kd(27.)&&gRk>.3&&vU.x+vU.y>.3){float n=1.-smoothstep(.1,.6,gWide.x+gWide.y);
           float hot=smoothstep(.024,.0,crack(vW+.5*v3(vW*1.7)))*smoothstep(.4,.7,v3(vW*.9))*smoothstep(.55,.78,v3(vW*.13+3.))*smoothstep(.45,.8,vU.x)*smoothstep(.93,.7,vUp)*(.7+.3*sin(uT*.9+vW.x*.4));outgoingLight+=vec3(2.6,.62,.12)*hot*gRk*uGlow;
           if(vU.y>.3&&n>.01){vec3 q=vW*3.1,i=floor(q);float s=h3(i);if(s>.93)outgoingLight+=mix(vec3(.1,1.,.85),vec3(.45,.4,1.),fract(s*171.))*smoothstep(.3,.05,length(fract(q)-.5))*smoothstep(.45,.7,v3(vW*.2+9.))*vU.y*n*uGlow*1.5*(.6+.4*sin(uT*1.3+s*400.));}}
-        else if(kd(7.)||kd(27.)){vec2 gq=vW.xz*46.;float g=h1(floor(gq));outgoingLight+=vec3(1.,.95,.8)*step(.9965,g)*smoothstep(.34,.06,length(fract(gq)-.5))*uSun*2.6*(1.-smoothstep(.004,.02,fwidth(vW.x)));}}
+        else if(kd(7.)||kd(27.)){vec2 gq=vW.xz*46.;float g=h1(floor(gq));outgoingLight+=vec3(1.,.95,.8)*step(.9965,g)*smoothstep(.34,.06,length(fract(gq)-.5))*uSun*2.6*(1.-smoothstep(.004,.02,gWide.x));}}
       if(broken(outgoingLight))outgoingLight=broken(diffuseColor.rgb)?vec3(0.):diffuseColor.rgb*.3;
       // On the thin edge of a far shape the card guesses past its end, and a color can fall below zero: a black dot.
       // Some cards skip the check above, so this clamp is needed too
@@ -379,8 +392,11 @@ const fx=(()=>{const cam2=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(n
     }
     c=clamp(c,0.,60.);
     if(look!=3.)c=max(c+clamp((c-nb*.25)*.42,-.09,.09),0.);if(oa>0.){float q=texture2D(oc,v+w).r;float hi=smoothstep(.9,1.6,max(c.r,max(c.g,c.b)));c*=mix(vec3(1.),mix(vec3(.05,.13,.2),vec3(1.),q),oa*(1.-hi));}c+=texture2D(g1,v).rgb*.55+texture2D(g2,v).rgb*.75;c+=texture2D(g3,v).rgb*ri;c*=1.-.34*smoothstep(.35,.85,length(p*vec2(1.,.9)));float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.14),0.)*vec3(.9,1.04,1.1);c=sh(c);c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(.41667))-.055,step(.0031308,c));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;if(look==4.&&bad)c=vec3(1.,0.,.8);gl_FragColor=vec4(c,1.);}`,{look:{value:0},t:{value:main.texture},g1:{value:a.texture},g2:{value:c.texture},g3:{value:d.texture},ri:{value:0},uT:U.uT,oc:{value:o1.texture},oa:{value:coarse?0:.85},sx:{value:new T.Vector2}});
-  const AOH='uniform sampler2D dp;uniform vec2 px,nf;uniform vec4 pr;float lz(vec2 p){float d=texture2D(dp,p).x*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x));}vec3 vp(vec2 p){float z=lz(p);return vec3((p*2.-1.)*pr.xy*z,-z);}';
-  const ao=M(AOH+`uniform float uT;float hs(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+  // read the depth picture in the middle of a dot (px*.25), not on the border of four, or smooth sand gets faint stripes
+  const AOH='uniform sampler2D dp;uniform vec2 px,nf;uniform vec4 pr;float lz(vec2 p){float d=texture2D(dp,p+px*.25).x*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x));}vec3 vp(vec2 p){float z=lz(p);return vec3((p*2.-1.)*pr.xy*z,-z);}';
+  const ao=M(AOH+`uniform float uT;
+   // a 4 by 4 pattern: the next step averages exactly 4 by 4 dots, so nothing of it is left
+   float hs(vec2 p){vec2 o=mod(floor(p),4.);return(mod(4.*o.x+8.*mod(o.y,2.)+o.y,16.)+.5)/16.;}
    void main(){vec3 P=vp(v);float z=-P.z;if(z>140.){gl_FragColor=vec4(1.);return;}vec3 a=vp(v+vec2(px.x,0.))-P,b=P-vp(v-vec2(px.x,0.)),c=vp(v+vec2(0.,px.y))-P,d=P-vp(v-vec2(0.,px.y));vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));
    float R=clamp(z*.09,.45,2.2),rs=R/z/pr.y*.5,o=0.,rn=hs(gl_FragCoord.xy)*6.283;rs=min(rs,.22);for(int i=0;i<14;i++){float f=(float(i)+.5)/14.,an=rn+float(i)*2.39996;vec2 q=v+vec2(cos(an)*pr.y/pr.x,sin(an))*rs*f;vec3 D=vp(q)-P;float l=length(D)+1e-4;o+=max(0.,dot(n,D)/l-.12)*smoothstep(R*1.6,R*.3,l);}
    gl_FragColor=vec4(vec3(clamp(1.-o/14.*2.7,0.,1.)),1.);}`,{dp:{value:null},px:{value:new T.Vector2},nf:{value:new T.Vector2},pr:{value:new T.Vector4},uT:U.uT}),
@@ -391,7 +407,8 @@ const fx=(()=>{const cam2=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(n
    void main(){float z=far;${coarse?'':'float d=texture2D(dp,v).x*2.-1.;z=min(z,2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x)));'}
    vec3 e=cw[3].xyz,r=mat3(cw)*vec3((v*2.-1.)*pr.xy,-1.);float k=length(r);r/=k;z=min(z*k,far);
    if(r.y>.001)z=min(z,(61.-e.y)/r.y);
-   float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),s=0.,l=max(z-from,0.);
+   // a 4 by 4 pattern of starts, which the blur afterwards evens out completely
+   vec2 o=mod(floor(gl_FragCoord.xy),4.);float g=(mod(4.*o.x+8.*mod(o.y,2.)+o.y,16.)+.5)/16.,s=0.,l=max(z-from,0.);
    for(int i=0;i<14;i++){float f=(float(i)+g)/14.,x=from+l*f*f;vec3 p=e+r*x;s+=beam(p,uT)*smoothstep(1.,16.,x)*2.*f*exp(-x*.018-(62.-p.y)*.011);}
    float a=max(dot(r,${SUND}),0.);gl_FragColor=vec4(sunC*max(s*l/14.-.5,0.)*(.2+.2*a*a),1.);}`,{t:{value:null},dp:{value:null},uBeam,uTop:U.uTop,uDeep:U.uDeep,uT:U.uT,far:{value:coarse?55:95},from:{value:.6},nf:{value:new T.Vector2},pr:{value:new T.Vector4},cw:{value:new T.Matrix4},sunC:{value:new T.Color}}),e=RT({depthBuffer:false}),a2=RT({depthBuffer:false});co.uniforms.g3.value=e.texture;
   const pass=(m,to,src,x,y)=>{q.material=m;if(src)m.uniforms.t.value=src.texture;if(m.uniforms.px)m.uniforms.px.value.set(x,y);gl.setRenderTarget(to);gl.render(sc,cam2)};

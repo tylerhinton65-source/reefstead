@@ -223,21 +223,25 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 - Buildings are light gray (`HUL` in `models.js`); vehicles and furniture keep the brighter white.
 - **Light indoors:** `uRoom` in the shader lights everything dry while you are inside, more at night, so it needs no extra lamps. Rooms without power use `mDark` and stay dark.
 
-## Towers, the grand dome and the elevator (`js/skyline.js` models, `js/game/skyline.js` rules, `SKY`)
+## Towers, the grand dome and the elevator (`js/skyline.js` and `js/spires.js` models, `js/game/skyline.js` rules, `SKY`)
 - The look for new buildings: smooth and futuristic, pearl white, big glass, thin light lines, wood floors and plants. Everything can be walked in.
 - `PIECES[t].sky` marks them: `round` (3 by 3 squares), `long` (4 by 3) and `grand` (5 by 5 without corners). The outline is a circle of radius `R`, pulled apart by `a` along its length.
-- A tower goes up floor by floor. Each floor is a piece of its own, and only the same tower stands on it ("Add a floor" on its card, `SKY.grow`). `HIGH` is 8 floors.
+- **Inside a new round building**, call `SKYKIT.dry(k,s,L,cuts,up,dn,o)`: oak floor, ceiling, dark skirting, pearl sill and light lines for any outline, with holes for stairs and elevators and an open middle (`o.mid`). `SKYKIT.post` is a column. The floor carries its distance to the wall in the uv (600 and up), which the surface effect uses for the dark edge, the laid border and the sea mirrored in the floor (`mirrorRound`). List the points of a `band` from top to bottom if it should face into the room.
+- `js/spires.js` has the other shapes: `wide` (5 by 5 without corners, a base with a roof garden), `twist` (an oval that turns a bit on every floor) and `spire` (slimmer on every floor, with a glowing needle). What makes a tower look like itself is in `SKYKIT.STYLE` (`frame`, `roof`, `line`). A shape that is not round has `sky.rad(angle, floor)`; `rho` bends its glass out to every door, so doorways always meet the next piece. `rim` in `SKY` is the same line for walking.
+- A tower goes up floor by floor. Each floor is a piece of its own. Any tower stands on any other that is as big or bigger, as long as the elevators are in line (`SKY.fits`, `pit`). With one in hand, aim at the upper half of the top floor to go on top, lower to go beside it (`SKY.above`). `HIGH` is 10 floors.
+- Where a smaller tower leaves part of a roof free there is a garden terrace; same squares but another shape gives a white ledge (`SKY.spec` tells the model what stands above and below).
+- "Add a floor on top" is on the card of every tower and on the elevator's (`SKY.raise`). You pick what the floor is, with the full price, or an empty one. The use is kept in `m.use` (last in the saved piece, optional) and names the elevator's buttons.
 - The dome is one building of three floors: `grand1` and `grand2` (the balconies), the great tree, the hanging plants and its elevator come and go with it (`SKY.fit`). Never save or sell those apart.
 - Doors are only where `SKY.ports` says: the middle of each side. They line up with rooms and corridors at every floor, so corridors can run between towers. One held by a building within four pieces gets no legs.
 - The elevator (`lift`, or `lift0`, which comes with a building) serves every floor straight above it: `SKY.spans` sets `lo` and `hi`. Without power it still goes down. Colonists wait for the cab and ride (`seek` in `colony.js`, `SKY.ride`).
-- "Fill this floor" (`THEME`, `MARKET`, `VIEW`) places furniture in four corners seen from the elevator, skips what does not fit, and costs the normal price.
+- "Fill this floor" (`THEME`, `MARKET`, `VIEW`) places furniture in four corners seen from the elevator, skips what does not fit, and costs the normal price. A wide floor has eight more corners, and the third entry of a theme can plan bigger floors its own way (`THEATER`).
 - While you aim one, it keeps its place and says "Back up a little" if you are in the way.
 - `U.uHome` lights dry surfaces warmly when seen from outside at night. It is off indoors and in a base without power.
 - Cost: a furnished dome, a three floor tower and a two floor tower together draw 5.1 to 5.4 million triangles with the reef at the best quality.
 
 ## Furniture and buildings seen from far off (`js/game/faraway.js`, `FARAWAY`)
 - Every room also has one shape with all its furniture in it, with about a tenth of the triangles, which takes over 30 m out and shows up to 230 m (90 on a phone). It is one draw for a whole floor. New furniture needs nothing extra: `thin` joins corners that lie close together.
-- The richest buildings (over 20,000 triangles: stations, docks, farm domes) get a light version the same way, made a little at a time.
+- The richer buildings (over 9,000 triangles: tower floors, stations, docks, farm domes) get a light version the same way, made a little at a time.
 - Anything that adds, drops or moves things indoors without `addItem`, `dropItem` or `refreshBase` must call `FARAWAY.stale()`.
 
 ## The finished city (`js/game/showcase.js`, `SHOWCASE`)
@@ -264,11 +268,12 @@ Six landmarks and 14 notes: Wreck of the Marigold, Lantern Cave, The Listening R
 
 ## Atlantis (`js/atlantis.js` shapes, `js/game/atlantis.js` looks and light)
 The ruins stand on a flat rock in a round chasm at (1150, -60), past The Listening Ring, floor 100 m down. `ATLANTIS.PLAN` holds the layout; everything is in the city's own space (0,0 is the temple, y 0 the ground, the avenue runs along +z), and `toWorld`/`toLocal` go between. Two terraces, the temple with the crystal heart, the giant with the trident, the avenue with a broken gate, a second fallen giant (head and hand), aqueducts, 28 towers, about 130 houses, an arena (`arena`) and an observatory with a turning golden globe (`observatory`). No finds, blueprints or story yet, on purpose.
-- **Going in:** the hall under the temple (`hall`, doors on both sides of the upper terrace, or down through the round opening under the crystal), four houses by the avenue (`villa`, places in `PLAN.villas`), the arena and the observatory. They are empty of finds: good places for blueprints later.
-- **Lines of light:** `light` draws a ribbon that can fade in and out, `way` a paved side way with one down the middle. They all lead to the temple: from the sand up the avenue and both stairs, with branches to each door you can go through (`ROADS`).
+- **Going in:** the hall under the temple (`hall`, doors on both sides of the upper terrace, or down through the round opening under the crystal), four houses by the avenue (`villa`, places in `PLAN.villas`), the arena and the observatory. No finds in them yet: good places for blueprints later.
+- **What stands inside:** `things` places it all: throne, model of the city, chests, scrolls, busts and golden dolphins in the hall; busts, dolphins and a ring of light round the crystal; a shell chariot in the arena; a spyglass and planets in the observatory. Small fish circle in the hall (`fish.low`). Keep new things off the lines and out of the doorways.
+- **Lines of light:** `light` draws a ribbon that can fade in and out, `way` a paved side way with one down the middle. They all lead to the temple: from the sand up the avenue and both stairs, with branches to each door you can go through (`ROADS`). A line never stops at a step: give `way` a `lead`, the points from inside the building down to the paving, and put a `chute` or small ramp under it. `lie` is the height of the line on the paving, `wayAt` keeps plants and rubble off.
 - **Finding it:** it is `secret`, so the neighbors' chart does not mark it. In dev mode the map (M) has a **Go to Atlantis** button (`RUINS.button`).
 - **Making it:** nothing exists until you are within 460 m. Then `ATLANTIS.parts` is a generator that makes one piece at a time, 4 ms a frame (9 when close). The giants are made from distance formulas by `skinOf`. Phones get fewer houses and coarser statues. Houses are joined into 16 slices of the city, so there are few things to draw.
-- **Look:** one effect, `mRuin`, with its own surface kinds: 40 blocks, 41 fluted column, 42 key pattern, 43 old gold, 44 mosaic floor, 45 line of light, 46 crystal, 47 statue stone, 48 window, 49 round picture. Crystal light is worked out in that effect for the nearest few lamps (`lampsStep`), so no real lights are added.
+- **Look:** one effect, `mRuin`, with its own surface kinds: 40 blocks, 41 fluted column, 42 key pattern, 43 old gold, 44 mosaic floor, 45 line of light, 46 crystal, 47 statue stone, 48 window, 49 round picture. Crystal light is worked out in that effect for the nearest few lamps (`lampsStep`), so no real lights are added. A lamp with `reach:0` is only a soft halo and costs none of those places.
 - **Water and ground:** `ATLANTIS.calm` makes the water clearer and sunnier there, `ground` shapes the rock, `near` colours it and `street` keeps wild plants off the avenue. `wilds.js` calls these. Walls are simple shapes in `ATLANTIS.solid`, asked by `solidAt` in `player.js`: a new building needs its `block` or `bar` too.
 
 ## Finds, blueprints and the journal (`loot.js`)
@@ -294,12 +299,22 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - Black dots or dashes along far edges mean a color fell below zero or broke. On a thin edge the card guesses past the end of the shape, so any value passed to a fragment effect can leave its range there. Clamp it before `pow` and at the end of the effect. The last picture step (`co` in `graphics.js`) also gives a broken dot the color of its neighbors. Test with `broken()`, which reads the raw bits: a graphics driver may throw away `isnan`. In dev mode F4 turns picture steps off one at a time, and the last one paints broken dots pink. F3 shows the version and which test is on.
 - `MOOD` in `wilds.js` gives each region its water color, sunbeams and drifting specks. It costs nothing to draw, so change it freely.
 
+## Coral gardens (`js/game/gardens.js`, `GARDENS` in `game/reef.js`)
+- Six places in the home reef where coral grows thick, with calm sand and grass between. Each has three colors that go together and one that stands out. `PLAN` says what grows where.
+- Half of the single corals in `reef.js` were taken out to pay for them (the last number in each `scatter`).
+- `gardenBare` keeps grass out of them. Everything in them is ordinary decor, so a base built over one hides it. Only the big rocks are solid.
+
 ## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome and specks in `game/reef.js`)
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.
 - The beams are drawn in the quarter-size glow pass, 14 short steps a pixel, stopped by the depth picture so hills and buildings cut them. Phones have no depth picture, so theirs reach less far and are fainter. Light close to you is left out, or your hands turn milky. In that loop use `textureLod`: Windows gets slow to prepare plain texture reads in loops.
 - `haze(fog,n)` is the color of far water in a direction: brighter up and toward the sun, deeper below. The dome and every wet material share it, so far hills melt into the water. Red fades with distance first.
 - `sunbeams(c)` tints them by hour and region (`MOOD`), with cool moonbeams at night. `sparks(t)` makes every other speck glow at night, more while you swim.
 - No effects and no drawing passes were added: the 13 flat sunbeam sheets made room for it.
+
+## Far ground and the things on it (`wilds.js`)
+- Far squares of ground have fewer corners, which cuts the tops off peaks. `sink(x,z)` says how much lower the ground you see is, and `settle` puts rocks and plants back on it whenever a square changes, so nothing hangs in the water.
+- Glowing trees are `glowtree`: `lumen` is a plain one, `lumenfine` the detailed one that takes its place within 40 m.
+- In effects, ask for `dFdx` and `fwidth` outside any `if`. Inside one, some graphics cards answer 0: that made the black dashes on far ridges.
 
 ## Fish (`game/fish.js`)
 Each school leaves a trail and every fish follows it a little behind the first. `fi` on each fish tells the graphics card where its tail is in the stroke, how hard it swims and how far it bends. Schools and jellyfish out of view are not drawn.

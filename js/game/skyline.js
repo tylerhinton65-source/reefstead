@@ -330,7 +330,7 @@ function clearFor(m,t,x,z,r,more=[]){
     for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){const u=a/n*e.w*.48,v=b/n*e.d*.48;P.push([o.x+u*c+v*s,o.z-u*s+v*c])}
     return P
   },P=pts(me);
-  if(P.some(([a,b])=>!floor(m,a,b,d.flat?.3:.36)||lifts().some(q=>Math.hypot(q.x-a,q.z-b)<(d.flat?1.45:1.7)&&y>q.y-1&&y<q.y0+q.hi*LV+1)))return false;
+  if(P.some(([a,b])=>!floor(m,a,b,d.flat?.3:.36)||lifts().some(q=>Math.hypot(q.x-a,q.z-b)<(d.flat?1.45:1.7)&&y>q.y-1&&y<q.y0+(q.hi+1)*LV+1)))return false;
   if(!d.flat&&P.some(([a,b])=>ports(m).some(p=>Math.hypot(p.x-a,p.z-b)<1.25)))return false;
   if(D.dry&&!d.flat&&Math.abs(D.feet-y)<1&&inRect(me,D.p.x,D.p.z,.35))return false;
   return![...base.it,...more].some(o=>!o.link&&Math.abs(o.y-y)<1&&!ITEMS[o.t].wall&&!!ITEMS[o.t].flat==!!d.flat&&Math.hypot(o.x-x,o.z-z)<6&&(P.some(([a,b])=>inRect(o,a,b))||pts(o).some(([a,b])=>inRect(me,a,b))))
