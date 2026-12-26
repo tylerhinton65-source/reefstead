@@ -1,7 +1,7 @@
 /* ---------- Getting ready: effects first, then the menu, then the small pictures ---------- */
 // The graphics card has to prepare every effect before the first picture. Doing that inside a frame freezes
 // the whole browser, so ask for all of them at once and let the page breathe until they are done.
-const SPARE=[mLeaf,mPane,mGhost]; // looks that only turn up later in play
+const SPARE=[mLeaf,mPane,mGhost,...LEAKS.mats]; // looks that only turn up later in play
 const spareG=(()=>{const k=new Kit;k.bx(1,1,1,0,0,0,'#ffffff');return k.geo()})();
 const breathe=()=>new Promise(r=>setTimeout(r,30));
 async function warm(tell){

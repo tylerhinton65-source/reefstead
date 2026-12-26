@@ -25,7 +25,7 @@ const flow=(x,z)=>ss(.32,.68,fbm(x*.021+50,z*.021+9));   // 0 calm water, 1 stro
 const makes=(t,x,z,d=day)=>t=='turbine'?Math.round(8+8*flow(x,z)):t=='solar'?Math.round(14*d):0;
 const isGen=t=>t=='turbine'||t=='solar';
 const uses=t=>USE[t]||0;
-const on=o=>!G.story||!o.pg||o.pg.on||!!o.out&&!uses(o.t)&&o.t!='battery';
+const on=o=>!G.story||!LEAKS.wet(o)&&(!o.pg||o.pg.on||!!o.out&&!uses(o.t)&&o.t!='battery');
 
 /* ---- who shares with whom ---- */
 function nodes(){

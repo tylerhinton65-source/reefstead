@@ -8,7 +8,7 @@
 const VOICE=(()=>{
 const QUIET=50; // seconds between small talk
 const WHEN={
-  airlast:[3,40],air:[3,60],blackout:[3,5],nopower:[3,150],
+  airlast:[3,40],leak:[3,60],seam:[3,60],patched:[2,60],air:[3,60],blackout:[3,5],nopower:[3,150],
   thirsty:[2,240],hungry:[2,240],thin:[2,600],nofood:[2,600],power:[2,60],
   first:[2,5],start:[2,60],colonists:[2,60],alive:[2,60],
   mine:[2,240],sub:[2,60],room:[1,300],machine:[1,240],whale:[1,900],ripe:[1,900],dusk:[1,900],dawn:[1,400],

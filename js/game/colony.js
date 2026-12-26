@@ -563,5 +563,5 @@ function settleIn(who){
     goHome(c)
   }
 }
-return{settle:settleIn,standBy,TUNE,JOBS,step,goal,soon,ready,doing,roles,call,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
+return{start,settle:settleIn,standBy,TUNE,JOBS,step,goal,soon,ready,doing,roles,call,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
 })();

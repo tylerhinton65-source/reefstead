@@ -440,7 +440,7 @@ function walk(dt){
   }
   else if(D.sit){if(Math.hypot(f,r)>.35||keys.Space||hopAsk){p.copy(D.sit.back);D.sit=null}else p.set(D.sit.x,D.sit.y,D.sit.z)}
   else{
-    const s=Math.sin(D.yaw),c=Math.cos(D.yaw),v=kk('ShiftLeft','ShiftRight')?6.2:3.7;
+    const s=Math.sin(D.yaw),c=Math.cos(D.yaw),v=(kk('ShiftLeft','ShiftRight')?6.2:3.7)*LEAKS.wade();
     wish.set(c*r-s*f,0,-s*r-c*f);
     if(wish.lengthSq()>1)wish.normalize();
     wish.multiplyScalar(v);
@@ -544,7 +544,7 @@ function itemCard(q){
     }
   }
   else
-    p=q.t=='battery'?POWER.itemText(q):SUPPORT.itemText(q)?SUPPORT.itemText(q):q.link?'Joins this room to the one above.':verb({it:q})=='Sleep'?'Sleep until morning. Plants keep growing.':'';
+    p=ITEMS[q.t].gate?LEAKS.itemText():q.t=='battery'?POWER.itemText(q):SUPPORT.itemText(q)?SUPPORT.itemText(q):q.link?'Joins this room to the one above.':verb({it:q})=='Sleep'?'Sleep until morning. Plants keep growing.':'';
   if(verb({it:q})&&!d.grow)A.push([verb({it:q}),()=>{closeCard();D.look={it:q};act()},'go']);
   if(!q.link&&!d.fixed)A.push(['Move',()=>beginPart(q.t,q)]);
   if(!d.fixed)A.push(['Take apart',()=>takeItem(q),'bad']);
@@ -836,6 +836,7 @@ function aimPart(){
   if(b.bad!=bad||b.cl!=b.l+(b.down?.5:0)||b.sh!=sh||b.pw!=POWER.aimText){b.bad=bad;b.cl=b.l+(b.down?.5:0);b.sh=sh;b.pw=POWER.aimText;partCard()}
 }
 function aimItem(b,I,q){
+  if(I.gate)return LEAKS.aim(b);
   const p=cam.position,no=m=>{b.g.visible=false;return m};
   if(I.wall){
     if(!q||!q.wall||!D.dry)return no('Aim at a solid wall inside');
