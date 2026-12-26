@@ -172,8 +172,9 @@ const va=new T.Vector3,vb=new T.Vector3,vc=new T.Vector3;
 function moveTrain(l,dt){
   const L=5.150,nc=l.cars.length,far=b=>Math.min(b.m?STATIONKIT.HALF:nc*L/2+.4,l.len*.49), // the train stops with its middle at the platform doors
     e0=far(l.a),e1=far(l.b),stay=MONO.held(l,l.d>0?l.b:l.a)?24:0,end=Math.max(0,(l.d>0?l.len-e1-l.s:l.s-e0)-stay);
-  if(l.wait>0&&!POWER.on(l.a))return; // no power: wait at the platform
-  if(l.wait>0){l.wait-=dt;if(l.wait<=0)l.d*=-1}else{const want=clamp(end*.8+.5,.5,13);l.v+=clamp(want-l.v,-14*dt,5*dt);l.s+=l.d*l.v*dt;if(end<.15){l.v=0;if(!stay)l.wait=4}}
+  if(TRAIN.drives(l))TRAIN.drive(l,dt);
+  else if(l.wait>0&&!POWER.on(l.a))return; // no power: wait at the platform
+  else if(l.wait>0){l.wait-=dt;if(l.wait<=0)l.d*=-1}else{const want=clamp(end*.8+.5,.5,13);l.v+=clamp(want-l.v,-14*dt,5*dt);l.s+=l.d*l.v*dt;if(end<.15){l.v=0;if(!stay)l.wait=4}}
   l.s=clamp(l.s,e0,l.len-e1);
   l.cars.forEach((c,i)=>{
     const u=clamp((l.s+((nc-1)/2-i)*L)/l.len,.001,.999);

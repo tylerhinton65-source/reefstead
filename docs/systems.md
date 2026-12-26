@@ -51,6 +51,12 @@ Survival only. A station is a building you walk into, made of two base pieces: `
 - Stations from older saves become halls where they stand, with a hatch (`adopt`), and keep their tracks for free.
 - Stations are named after the base they are part of: `MONO.name(b)`.
 
+## Driving a train (`js/traincab.js` cab, `js/game/train.js` rules)
+Survival rides (`MONO.board`) put you in a cab that stands in for the front car. The train drives itself (`moveTrain` in `city.js`) until you hold W or S or the arrows on the screen; then `TRAIN.drive` moves it instead.
+- The lever stays where you leave it: up to 17 m/s forward, slower backward. The train always slows down in time for the end of the track or for a train that holds the platform (`room`), so nothing can go wrong.
+- V is the outside view, H the horn, X stops, E or Escape gets off: onto the platform at a station, into the water anywhere else.
+- `TRAIN.c` is the ride, or null. `TRAIN.end` runs inside `stopRide`, so ending a ride any other way is safe too.
+
 ## Sub docks (`js/quay.js` model, `js/game/quay.js` rules)
 Survival only. A dock is one base piece, `quay`: a control room of 3 by 1 squares that corridors and rooms join, and a harbour of 3 by 2 squares in front of it. `r` runs from 0 to 3 and points the way the harbour looks.
 - Like stations, it has a building in `city.b` (`t:'dock'`, `b.m` is the piece). The middle of the building is the middle of the harbour. `QUAY.link` keeps them together.

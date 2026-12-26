@@ -321,6 +321,7 @@ addEventListener('keydown',e=>{
   if(D.sub&&!e.repeat&&!ride){if(e.code=='KeyV')return subView();if(e.code=='KeyF')return subLamp();if(e.code=='KeyE')return void subAct()}
   if(D.sub){if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();return}
   if(!D.on&&!ride&&!e.repeat&&TOOLBAR.key(e.code))return;
+  if(ride&&TRAIN.c){if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();return}
   if(e.code=='KeyV'&&!e.repeat){D.on?diveOut():diveIn();return}
   if(!D.on||ride)return;
   if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();
@@ -386,7 +387,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();if(!D.on)zoom(Math.exp(clamp(
 addEventListener('keydown',e=>{
   keyDown(e);
   if(e.repeat)return;
-  if(e.code=='Escape'){FIX.stop();document.body.classList.remove('photo');showUI(true);ride?stopRide():hold||bp?cancel():D.on&&D.menu?TOOLBAR.list(false):D.card?closeCard():select(null);$('goal').hidden=false}
+  if(e.code=='Escape'){FIX.stop();document.body.classList.remove('photo');showUI(true);ride?TRAIN.c?TRAIN.out():stopRide():hold||bp?cancel():D.on&&D.menu?TOOLBAR.list(false):D.card?closeCard():select(null);$('goal').hidden=false}
   if(e.code=='KeyR'&&!bp&&!hold&&FIX.at&&!menuUp){FIX.move();return}
   if((e.code=='KeyQ'||e.code=='KeyE')&&bp&&!menuUp)hoist(e.code=='KeyE'?1:-1);
   if(e.code=='KeyR')spin(1);

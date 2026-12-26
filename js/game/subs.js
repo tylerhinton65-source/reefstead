@@ -333,6 +333,7 @@ $('subV').onclick=subView;$('subL').onclick=subLamp;
 function camera(dt){
   if(D.on&&!ride){D.sub?pilot(dt):dive(dt);return}
   if(ride){
+    if(TRAIN.camera(dt))return;
     const m=ride.kind=='train'?ride.o.cars[ride.o.d>0?0:ride.o.cars.length-1]:ride.o.m;
     va.set(0,0,1).applyQuaternion(m.quaternion);
     const a=Math.atan2(va.x,va.z)+rx,big=ride.o.f&&/cargo|manta/.test(ride.o.f.v),D=ride.kind=='train'?14:big?19:ride.o.f?10:8;
