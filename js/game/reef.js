@@ -47,7 +47,7 @@ function bakeGround(){const{n,d,half,tex}=ground2,F=T.DataUtils.toHalfFloat;for(
    places on the sea floor, and only patches that are in view and have something growing on them are drawn.
    side: how many patches along each edge. all: also draw where no grass grows. */
 const carpets=[];
-const carpet=(geo,mat,n,ts,side,all)=>{
+const carpet=(geo,mat,n,ts,side,all,ground={h:U.uH,g:U.uG})=>{
   geo=weld(geo);
   const a=new Float32Array(n*4),lists=Array.from({length:side*side},()=>[]),g=new T.Group;
   for(let i=0;i<a.length;i++)a[i]=rnd();
@@ -68,13 +68,13 @@ const carpet=(geo,mat,n,ts,side,all)=>{
   // share: how much of it to draw, 0 to 1
   g.userData.share=s=>{for(const m of g.children)m.geometry.instanceCount=Math.ceil(m.userData.n*s)};
   scene.add(g);
-  carpets.push({g,ts,side,all,on:new Uint8Array(side*side),seen:new Map,key:''});
+  carpets.push({g,ts,side,all,ground,on:new Uint8Array(side*side),seen:new Map,key:''});
   return g
 };
 const viewF=new T.Frustum,viewM=new T.Matrix4,viewB=new T.Box3;
 // how high the ground lies in one patch, and whether anything grows there, read from the picture the grass itself uses
-function patch(x0,z0,w,all){
-  const{x:cx,y:cz,z:size,w:n}=U.uG.value,d=U.uH.value.image.data,st=size/(n-1),F=T.DataUtils.fromHalfFloat;
+function patch(x0,z0,w,all,ground){
+  const{x:cx,y:cz,z:size,w:n}=ground.g.value,d=ground.h.value.image.data,st=size/(n-1),F=T.DataUtils.fromHalfFloat;
   const at=(v,c)=>clamp((v-c)/st+(n-1)/2,0,n-1);
   const i0=Math.floor(at(x0,cx)),i1=Math.ceil(at(x0+w,cx)),j0=Math.floor(at(z0,cz)),j1=Math.ceil(at(z0+w,cz));
   let lo=1e9,hi=-1e9,any=!!all;
@@ -89,9 +89,10 @@ function patch(x0,z0,w,all){
 function carpetStep(){
   cam.updateMatrixWorld();
   viewF.setFromProjectionMatrix(viewM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
-  const X=U.uC.value.x,Z=U.uC.value.z,key=U.uH.value.uuid+U.uH.value.version;
+  const X=U.uC.value.x,Z=U.uC.value.z;
   for(const c of carpets){
     if(!c.g.visible)continue;
+    const key=c.ground.h.value.uuid+c.ground.h.value.version;
     if(c.key!=key||c.seen.size>900){c.key=key;c.seen.clear()}
     const{side,ts,on}=c,w=ts/side,R=ts*.49;
     on.fill(0);
@@ -100,7 +101,7 @@ function carpetStep(){
       if(dx*dx+dz*dz>R*R)continue;
       const id=i+','+j;
       let p=c.seen.get(id);
-      if(p===undefined)c.seen.set(id,p=patch(x,z,w,c.all));
+      if(p===undefined)c.seen.set(id,p=patch(x,z,w,c.all,c.ground));
       if(!p)continue;
       viewB.min.set(x-1,p[0],z-1);
       viewB.max.set(x+w+1,p[1],z+w+1);
@@ -111,13 +112,15 @@ function carpetStep(){
 }
 const blades=(n,seg,w0)=>{const p=[],nn=[],c=[],mk=[],uv=[],A=col('#0d2c1f'),B=col('#7fae55'),q=new T.Color;for(let b=0;b<n;b++){const a=b*2.4+.6,r=.035+.05*Math.sqrt(b),x=Math.sin(a)*r,z=Math.cos(a)*r,h=.55+.45*hash(b,3),w=w0*(.75+.5*hash(b,7)),l=.1+.16*hash(b,9),d=a+hash(b,5);const P=(t,s)=>{const k=w*Math.min(1,.55+t*1.6)*Math.sqrt(Math.max(0,1-Math.pow(t,seg>3?7:3)));return[x+Math.sin(d)*l*t*t+Math.cos(d)*s*k,t*h,z+Math.cos(d)*l*t*t-Math.sin(d)*s*k]};for(let i=0;i<seg;i++){const t0=Math.pow(i/seg,.85),t1=Math.pow((i+1)/seg,.85),T3=i==seg-1?[[t0,-1],[t0,1],[t1,0]]:[[t0,-1],[t0,1],[t1,1],[t0,-1],[t1,1],[t1,-1]];for(const[t,s]of T3){p.push(...P(t,s));nn.push(0,1,0);q.copy(A).lerp(B,Math.pow(t,1.1));c.push(q.r,q.g,q.b);mk.push(0,6,b);uv.push(s*.5+.5,t)}}}
  const g=new T.BufferGeometry,f=(k,a,z)=>g.setAttribute(k,new T.Float32BufferAttribute(a,z));f('position',p,3);f('normal',nn,3);f('color',c,3);f('mk',mk,3);f('uv',uv,2);return g};
-const lawn=carpet(blades(coarse?4:6,coarse?3:6,.02),mGrass,coarse?6500:17000,coarse?22:26,4),meadow=carpet(blades(4,2,.024),mGrassFar,coarse?9000:36000,coarse?60:88,8);
+const lawn=carpet(blades(coarse?4:6,coarse?3:6,.02),mGrass,coarse?5000:12500,coarse?22:26,4),meadow=carpet(blades(6,2,.02),mGrassFar,coarse?9000:36000,coarse?60:88,8);
 const ferns=(()=>{const p=[],nn=[],c=[],mk=[],uv=[],tri=(...v)=>{for(const[x,y,z,u,t]of v){p.push(x,y,z);nn.push(0,1,0);c.push(1,1,1);mk.push(0,25,0);uv.push(u,t)}};for(let b=0;b<7;b++){const a=b/7*6.283+.3,S=Math.sin(a),C=Math.cos(a),n=coarse?6:11,L=.62+.2*hash(b,2),at=t=>[S*L*.62*t*t,L*(1.15*t-.35*t*t),C*L*.62*t*t];for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,q=at(t0),r=at(t1),w=.17*Math.sin(Math.min(1,t0+.12)*PI)*(1-t0*.4)+.012;tri([q[0]-C*.006,q[1],q[2]+S*.006,.5,t0],[q[0]+C*.006,q[1],q[2]-S*.006,.5,t0],[...r,.5,t1]);for(const s of[-1,1])tri([...q,.5,t0],[q[0]+s*C*w+S*.05,q[1]+w*.55,q[2]-s*S*w+C*.05,s*.5+.5,t0+.12],[r[0],r[1],r[2],.5,t1])}}
  const g=new T.BufferGeometry,f=(k,a,z)=>g.setAttribute(k,new T.Float32BufferAttribute(a,z));f('position',p,3);f('normal',nn,3);f('color',c,3);f('mk',mk,3);f('uv',uv,2);return carpet(g,mFern,coarse?260:900,coarse?24:38,4)})();
 const shells=(()=>{const k=new Kit;const st=new T.IcosahedronGeometry(.09,1);st.scale(1,.55,.8);k.add(st,'#a59a86',0,k.m(0,.02,0),8);k.add(new T.SphereGeometry(.05,7,5),'#cfc3ab',0,k.m(.3,.015,.12,0,0,0,1.2,.5,1),8);k.add(new T.SphereGeometry(.075,9,5,0,PI*2,0,PI/2),'#f0c9b4',0,k.m(-.24,.0,.22,0,.6,0,1,.45,1.15),0);k.add(new T.ConeGeometry(.035,.16,8),'#e9dcc4',0,k.m(-.1,.03,-.3,PI/2-.2,1.1),0);return carpet(k.geo(),mShell,coarse?700:2200,coarse?20:26,3,true)})();
+let farGrass=null; // set by pasture.js
 function tidyDecor(){
   bakeGround();
   WILDS.tidy();
+  farGrass?.redo();
   for(const d of decor){
     d.L.forEach((q,i)=>{
       const o=q.host||q; // what grows on a rock comes and goes with it

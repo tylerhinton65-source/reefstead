@@ -237,6 +237,7 @@ function step(dt){
   const low=D.on||!!ride;
   lawn.visible=shells.visible=ferns.visible=low;
   meadow.visible=low||!coarse;
+  PASTURE.g.visible=low;
   baseStep(dt,t);
   POWER.step(dt,t);
   MINES.step(dt);
@@ -340,6 +341,7 @@ function step(dt){
     const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp});
     if(e&&e.region)placeCard(e)
   }
+  PASTURE.step(U.uC.value.x,U.uC.value.z);
   carpetStep();
   {
     // what only lives in the home reef is not worth drawing from far away
