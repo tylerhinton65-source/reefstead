@@ -41,7 +41,8 @@ In `js/game/`, write one statement per line and keep lines under about 150 chara
 - `moves.js` holds the key latch (a tap always lasts one frame), the indoor jump and dev mode. `G.dev` means free building, everything unlocked, the whole map showing and air that stays full: respect it in anything new that costs or runs out. It is remembered per device under `reefstead-dev`, not in saves.
 - The survival pod is modelled in `js/pod.js` and walked in `js/game/podwalk.js`. `D.in` is true the whole time you are inside. Its lamplight is painted into the colours (`lamplight`), so it needs no real lights. Things to use are in `podUse`, their places in `POD.spots`, and where you can stand is `POD.free`. If you move furniture, update both.
 - If a desktop app wrapper sets `window.desktop` (`full()`, `quit()`), the menu shows Full screen and Save and quit.
-- `js/fresh.js` makes sure the web version is the newest one: it fetches every file again after an update, and offers "Save and update" to a tab left open.
+- Never commit test pictures: the Windows app downloaded ten of them on every update, and gave up. `.gitignore` now skips `*.png` outside `icon/`.
+- `js/fresh.js` shows the version in the menus and makes sure the web version is the newest one: it fetches every file again after an update, and offers "Save and update" to a tab left open.
 - `js/boot.js` and `css/boot.css` are the loading screen: the gliding bar and the coral garden. Only whole boxes move, with `transform` and `opacity`, because those keep going while the game is busy. If you add a script tag, raise `FILES` there.
 - Every different effect costs loading time. When plants or models differ only by a number, pass the number in as a uniform (like `uSway` in `wet`), don't write it into the effect.
 - `loading.js` prepares every effect before the menu shows, then makes the build menu pictures one at a time. `FATHOM.ready` turns true when the menu is up.
