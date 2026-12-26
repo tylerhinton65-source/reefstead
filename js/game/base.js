@@ -40,6 +40,7 @@ const TABS={
   power:['Power','turbine','solar','battery'],
   farm:['Life support','oxygen','filter','farmdome','bedgrow','plot'],
   home:['Furniture','bunk','sofa','table','kitchen','desk','shelf','locker','tank','lampf','rug','plantp','art'],
+  mine:['Mining','mine'],
   travel:['Travel','station','dock']
 };
 const PN=t=>TYPES[t]?TYPES[t].name:(PIECES[t]||WALLS[t]||ITEMS[t]).n,mLeaf=wet(std({side:T.DoubleSide,envMapIntensity:.4}),{sway:.006});
@@ -361,6 +362,7 @@ function walk(dt){
 }
 /* what the action button and E do */
 function verb(q){
+  if(q==D.look&&NEAR.label())return NEAR.label();
   if(!q)return'';
   if(q.it){
     const t=q.it,d=ITEMS[t.t];
@@ -373,6 +375,7 @@ function verb(q){
   return''
 }
 function act(){
+  if(NEAR.act())return true;
   const q=D.look;
   if(!q||!verb(q))return false;
   if(q.wall){hatchGo(q);return true}
@@ -397,7 +400,7 @@ function act(){
 }
 function sleepNow(){
   $('fade').style.opacity=1;
-  setTimeout(()=>{city.time=.3;jump=null;grow(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
+  setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
 }
 function grow(s){for(const q of base.it)if(q.crop&&q.st<3){q.age=Math.min(CROPS[q.crop].time,q.age+s*(watered(q)&&POWER.on(q)?1:1/3));if(stage(q)!=q.st)showCrop(q)}}
 function harvest(q){const c=CROPS[q.crop],n=c.food*(ITEMS[q.t].yield||(q.t=='plot'?3:1));base.food+=n;q.age=0;showCrop(q);got(`+${n} food`);bubble(q.x,q.y+1,q.z,D.dry?0:8);resHud();save()}
@@ -825,7 +828,7 @@ function drawTabs(){
   e.hidden=!D.on;
   if(!D.on&&tab!='city')tab='city';
   if(D.on&&tab=='city'&&solo())tab='rooms';
-  e.replaceChildren(...Object.keys(TABS).filter(k=>solo()?k!='city':!['travel','power','tools'].includes(k)).map(k=>{
+  e.replaceChildren(...Object.keys(TABS).filter(k=>solo()?k!='city':!['travel','power','tools','mine'].includes(k)).map(k=>{
     const b=document.createElement('button');
     b.textContent=TABS[k][0];
     b.className=k==tab?'on':'';

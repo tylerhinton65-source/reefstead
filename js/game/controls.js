@@ -63,6 +63,7 @@ function moveHold(x,z,no){
   h.no=no;
   const d=TYPES[h.t];
   if(d.vent){const v=VENTS.find(v=>Math.hypot(v.x-x,v.z-z)<9);if(v){x=v.x;z=v.z}}
+  if(d.node){const v=MINES.snapTo(x,z,h.from);if(v){x=v.x;z=v.z}}
   h.x=Math.round(x);
   h.z=Math.round(z);
   h.bad=why(h.t,h.x,h.z,h.from)||(no?'Aim at some open sand':'')||(h.from?'':short(h.t));
@@ -109,6 +110,7 @@ function place(){
   if(b.t=='dock')b.subs.forEach(s=>s.wait+=3);
   bubble(b.x,b.y+2,b.z,40,TYPES[b.t].r*.7);
   tidyDecor();
+  MINES.placed(b,from);
   TOOLBAR.made(b.x,b.y+TYPES[b.t].h*.4,b.z);
   const again=!from&&lastPtr=='mouse'&&!short(h.t)&&!TYPES[h.t].one;
   if(G.story)ores.draw();
@@ -164,6 +166,7 @@ function selCard(){
   if(!d.one)
     A.push(['Remove',()=>{
       const mates=l.map(q=>q.a==b?q.b:q.a),{t,x,z,r,p}=b;
+      if(t=='mine')MINES.empty(b);
       dropB(b);
       pay(t,-1);
       select(null);
@@ -209,6 +212,7 @@ function say(t,undo){
 }
 function tap(x,y,click){
   if(D.sub)return;
+  if(D.on&&!hold&&!bp&&!G.tgt&&NEAR.act())return;
   if(D.on&&!D.in&&!D.dry&&!hold&&!bp&&!G.tgt&&(LOOT.label()||NEEDS.label())){LOOT.label()?LOOT.open():NEEDS.cut();return}
   if(bp){if(lastPtr=='mouse')placePart();return}
   if(D.on&&!hold&&!G.tgt&&!D.in){
@@ -418,7 +422,7 @@ function drawTray(){
   drawTabs();
   if(tab!='city'&&D.on)return drawParts();
   const t=$('tray'),x=t.scrollLeft;
-  t.replaceChildren(...Object.keys(TYPES).filter(k=>solo()?KEEP.includes(k):!TYPES[k].one||k=='spire'&&G.story&&!city.b.some(b=>b.t=='spire')).map(k=>{
+  t.replaceChildren(...Object.keys(TYPES).filter(k=>solo()?KEEP.includes(k):!TYPES[k].node&&!TYPES[k].one||k=='spire'&&G.story&&!city.b.some(b=>b.t=='spire')).map(k=>{
     const d={name:TYPES[k].name,need:need(k)},b=document.createElement('button'),i=new Image,s=document.createElement('span');
     i.dataset.t=k;
     if(thumb[k])i.src=thumb[k];
