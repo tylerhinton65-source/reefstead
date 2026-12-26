@@ -102,6 +102,10 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 ## Fish (`game/fish.js`)
 Each school leaves a trail and every fish follows it a little behind the first. `fi` on each fish tells the graphics card where its tail is in the stroke, how hard it swims and how far it bends. Schools and jellyfish out of view are not drawn.
 
+The dolphin, rays, turtles and fish have fins that start inside the body (`root` in `fin`, `creatures.js`), so nothing shows a gap when they move.
+
+Sea life goes round the pod, rooms, city buildings and parked subs. `bulks()` lists them as domes once a frame, `partWays` bends the path of small fish and jellies smoothly round and over them, and `hold1` keeps rays, turtles and dolphins outside. Landmarks are left out, so fish still swim through wrecks and arches.
+
 ## The surface (`surface.js`)
 Waves, sky, stars, gulls, a buoy. `SURFACE.air` is true when your head is out. `SURFACE.level(x,z,t)` gives the water height.
 
