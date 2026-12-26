@@ -5,7 +5,8 @@
    rooms stay dry and give half a tank of air, trains wait at the platform, plants grow slowly.
    Only survival uses power. Rooms from saves made before power existed bring their own supply (q.old). */
 const POWER=(()=>{
-const RANGE=REACH,STORE=1200; // STORE: power times seconds in one battery, about one night for a small base
+const RANGE=REACH,HOUR=420/24,STORE=70*HOUR; // one power is 1 kW. HOUR: seconds in an hour of the game's day (main.js, light). STORE: one battery, 70 kWh
+const kwh=v=>Math.round(v/HOUR);
 const USE={hall:1,turn:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,farmdome:2,oxygen:2,kitchen:1,desk:1,tank:1,station:6,dock:4,mine:2};
 const ABOUT={
   station:'Link two stations and trains run between them. Tracks carry power too.',
@@ -226,13 +227,13 @@ function plan(a=aimed()){
 }
 function planText(t){
   const p=plan();
-  if(!p||p.a.t!=t||p.a.from)return uses(t)?` Uses ${uses(t)} power.`:t=='battery'?' Stores spare power for the night.':'';
+  if(!p||p.a.t!=t||p.a.from)return uses(t)?` Uses ${uses(t)} kW.`:t=='battery'?' Stores 70 kWh of spare power for the night.':'';
   const n=p.h&&(p.h.name||'This grid'),both=p.named.length>1?` Joins ${p.named[0].name} and ${p.named[1].name}.`:'';
-  if(isGen(t))return(n?` ${n} goes from ${p.had} to ${p.make} power.`:base.m.length?' Too far from your base to join it.':' Everything you build near it grows its reach.')+both;
-  if(t=='battery')return(n?` Joins ${n} and stores its spare power for the night.`:' Too far from your base to join it.')+both;
+  if(isGen(t))return(n?` ${n} goes from ${p.had} to ${p.make} kW.`:base.m.length?' Too far from your base to join it.':' Everything you build near it grows its reach.')+both;
+  if(t=='battery')return(n?` Joins ${n} and stores 70 kWh of spare power for the night.`:' Too far from your base to join it.')+both;
   if(!uses(t))return both;
-  if(!p.near.length)return base.m.length?` Uses ${uses(t)} power. Too far from your base to join it.`:` Uses ${uses(t)} power.`;
-  return(p.use>p.make?` ${n} will need ${p.use-p.make} more power.`:` ${n} will use ${p.use} of ${p.make} power.`)+both
+  if(!p.near.length)return base.m.length?` Uses ${uses(t)} kW. Too far from your base to join it.`:` Uses ${uses(t)} kW.`;
+  return(p.use>p.make?` ${n} will need ${p.use-p.make} kW more.`:` ${n} will use ${p.use} of ${p.make} kW.`)+both
 }
 
 /* ---- the glowing line on the sand: how far power reaches, growing as you aim something new ---- */
@@ -268,24 +269,26 @@ function reach(dt){
   edge.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(P,3))
 }
 
-/* ---- the base panel: large inside a base or while building, two bars when you swim by ---- */
+/* ---- the base's part of the top bar: the base you are at, or else the nearest one ---- */
 const panel=document.createElement('div'),PE={};
 panel.id='pwr';
 panel.hidden=true;
-panel.innerHTML='<h3></h3><section class="p"><b>Power</b><span></span><i><u></u><s></s></i><small></small></section><section class="b"><b>Battery</b><span></span><i><u></u></i><small></small></section><section class="o"><b>Oxygen</b><span></span><i><u></u><s></s></i><small></small></section><p id="lifeS"></p><p class="tip"></p><p class="all"></p>';
+panel.innerHTML='<h3><span></span><small></small></h3>'+[['p','Power'],['b','Battery'],['o','Oxygen']].map(([c,n])=>
+  `<section class="${c}"><b>${n}</b><span></span><i><u></u><s></s></i><small></small></section>`).join('');
 for(const c of['p','b','o']){const s=panel.querySelector('.'+c);PE[c]={s,v:s.querySelector('span'),u:s.querySelector('u'),x:s.querySelector('s'),t:s.querySelector('small')}}
-const PH=panel.querySelector('h3'),PL=panel.querySelector('#lifeS'),PT=panel.querySelector('.tip'),PA=panel.querySelector('.all');
-$('dive').append(panel);
+const PH=panel.querySelector('h3 span'),PL=panel.querySelector('h3 small'),PT=document.createElement('p');
+$('pack').append(panel);
+$('under').prepend(PT);
 const txt=(e,s)=>{if(e.textContent!=s)e.textContent=s};
-function row(e,used,has,more,note,none){
-  const top=Math.max(used+more,has,1),bad=used+more>has;
-  txt(e.v,none||(has?`${used+more} of ${has}`:`needs ${used+more}`));
-  e.u.style.width=used/top*100+'%';
-  if(e.x)e.x.style.width=more/top*100+'%';
-  txt(e.t,note||(bad?`Needs ${used+more-has} more`:`${has-used-more} to spare`));
+// used and more are what is there and what the piece in your hand would add
+function cell(e,v,used,more,top,bad,note){
+  txt(e.v,v);
+  e.u.style.width=clamp(used/top,0,1)*100+'%';
+  e.x.style.width=clamp(more/top,0,1-used/top)*100+'%';
+  txt(e.t,note);
   e.s.className=e.s.className[0]+(bad?' low':'')
 }
-const mins=s=>s<90?`${Math.max(1,Math.round(s/10)*10)} seconds`:`${Math.round(s/60)} minutes`;
+const rooms=n=>n?`Room for ${n} more`:'Just enough';
 function here(){
   const p=D.p,c=D.dry&&cellAt(p.x,p.y-.6,p.z);
   if(c)return c.m.hb;
@@ -299,31 +302,40 @@ function tonight(g){
   const lack=g.use-g.old-g.gen.reduce((a,b)=>a+(b.t=='solar'?0:makes(b.t,b.x,b.z)),0),miss=lack*NIGHT-g.bat.length*STORE;
   if(lack<=0||miss<=0)return'';
   const n=Math.ceil(miss/STORE);
-  return`Tonight you'll be ${lack} short. ${n==1?'One more battery':n+' more batteries'} would cover it.`
+  return`Tonight you'll be ${lack} kW short. ${n==1?'One more battery':n+' more batteries'} would cover it.`
+}
+function nearest(){
+  let d=1e9,b=null;
+  for(const h of bases)if(h.name)for(const q of h.pts){const v=Math.hypot(q[0]-D.p.x,q[1]-D.p.z);if(v<d){d=v;b=h}}
+  return b
 }
 function show(){
-  const on1=D.on&&!D.in&&!D.sub&&!ride,pl=on1&&(bp||hold)?plan():null,h=on1?pl&&pl.h||here():null;
+  const on1=D.on&&!D.in&&!D.sub&&!ride,pl=on1&&(bp||hold)?plan():null,at=on1?pl&&pl.h||here():null,h=at||(D.on&&!D.sub&&!ride?nearest():null);
   panel.hidden=!h;
-  if(!h){told=null;return}
-  const g=h.g,a=SUPPORT.air(h),mine=pl&&pl.h==h;
-  panel.className='metal small'+(g.on?'':' off')+(D.dry||bp||hold||D.menu?'':' mini');
-  txt(PH,(h.name||'Outpost')+(g.on?'':': no power'));
-  row(PE.p,g.use,mine?pl.make:g.make,mine?pl.use-g.use:0,(mine?pl.make:g.make)?'':'Add a turbine or a solar raft');
+  if(!h){told=null;txt(PT,'');return}
+  const g=h.g,a=SUPPORT.air(h),mine=pl&&pl.h==h,make=mine?pl.make:g.make,more=mine?pl.use-g.use:0,use=g.use+more;
+  panel.className=g.on?'':'off';
+  txt(PH,h.name||'Outpost');
+  txt(PL,g.on?SUPPORT.status(h):'No power');
+  cell(PE.p,make?`${use}/${make} kW`:`Needs ${use} kW`,g.use,more,Math.max(use,make,1),use>make,
+    !make?'Add a turbine or solar raft':use>make?`Needs ${use-make} kW more`:`${make-use} kW to spare`);
   PE.b.s.hidden=g.full==null;
   if(g.full!=null){
-    const d=g.make-g.use,left=g.full*g.bat.length*STORE;
-    txt(PE.b.v,Math.round(g.full*100)+'%');
-    PE.b.u.style.width=g.full*100+'%';
-    txt(PE.b.t,d<0&&g.on?`Lasts ${mins(left/-d)}`:g.full>.995?'Full':d>0||!g.on&&g.make?'Filling':'Holding')
+    const d=g.make-g.use,cap=g.bat.length*STORE,left=g.full*cap;
+    cell(PE.b,Math.round(g.full*100)+'%',g.full,0,1,g.full<.15&&d<0,
+      `${kwh(left)}/${kwh(cap)} kWh`+(d<0&&g.on?`, ${Math.max(1,Math.round(left/-d/HOUR))} h left`:g.full<.995&&(d>0||!g.on&&g.make)?', filling':''))
   }
   PE.o.s.hidden=!h.rooms;
-  if(h.rooms)
-    if(a.free)row(PE.o,0,1,0,'Full tank in every room','Free');
-    else row(PE.o,a.use,a.make+(mine?pl.moreMake*(g.on||pl.make>=pl.use):0),mine?pl.moreAir:0,!g.on?h.own.some(q=>q.t=='oxygen')?'Off without power':'Build an oxygen generator':a.make?'':'Build an oxygen generator');
-  txt(PL,SUPPORT.status(h));
-  txt(PT,tonight(g));
-  const rest=bases.filter(q=>q!=h&&q.rooms);
-  txt(PA,rest.slice(0,3).map(q=>{const o=SUPPORT.air(q);return`${q.name}: ${q.g==g?'shares this power by track':q.g.on?`power ${q.g.use} of ${q.g.make}`:'no power'}${o.free?'':o.make?`, oxygen ${o.use} of ${o.make}`:', no oxygen generator'}`}).join('\n'));
+  if(h.rooms){
+    // how much of what the rooms need is being made
+    const need=a.use+(mine?pl.moreAir:0),gives=a.make+(mine?pl.moreMake*(g.on||make>=use):0),k=a.free||!need?1:Math.min(1,gives/need);
+    cell(PE.o,Math.round(k*100)+'%',k,0,1,k<1,
+      a.free?'Full tank in every room':!g.on&&h.own.some(q=>q.t=='oxygen')?'Off without power':k<1?'Add a generator':rooms(gives-need))
+  }
+  // trouble elsewhere, and trouble tonight
+  const dark=bases.filter(q=>q!=h&&q.rooms&&!q.g.on).map(q=>q.name+' has no power.');
+  txt(PT,[at?tonight(g):'',...dark.slice(0,2)].filter(Boolean).join('\n'));
+  if(!at){told=null;return}
   if(!g.on&&told!=g&&!bp&&!hold){
     if(!told)say(g.gen.length?'The power is out here. Add a turbine, a solar raft or a battery.':'No power here yet. Build a turbine or a solar raft nearby.');
     told=g
@@ -332,18 +344,18 @@ function show(){
 }
 const note=t=>!G.story?'':planText(t);
 function holdText(h){
-  if(h.t=='turbine'){const c=flow(h.x,h.z);return`${c>.7?'Strong':c>.3?'Good':'Gentle'} current here. Makes ${makes(h.t,h.x,h.z)} power.`+planText(h.t)}
-  if(h.t=='solar')return`Makes up to ${makes(h.t,0,0,1)} power by day.`+planText(h.t);
+  if(h.t=='turbine'){const c=flow(h.x,h.z);return`${c>.7?'Strong':c>.3?'Good':'Gentle'} current here. Makes ${makes(h.t,h.x,h.z)} kW.`+planText(h.t)}
+  if(h.t=='solar')return`Makes up to ${makes(h.t,0,0,1)} kW by day.`+planText(h.t);
   if(h.t=='station')return ABOUT.station+MONO.holdText(h)+note(h.t);
   return(ABOUT[h.t]||TYPES[h.t].txt)+note(h.t)
 }
 function cardText(b){
   if(!ABOUT[b.t])return'';
   if(b.t=='mine')return MINES.text(b);
-  if(isGen(b.t))return`${ABOUT[b.t]} Making ${makes(b.t,b.x,b.z)} power now.`;
-  return on(b)?`${ABOUT[b.t]} Uses ${uses(b.t)} power.`:`No power, so it's switched off. It needs ${uses(b.t)} power from a turbine or solar raft nearby.`
+  if(isGen(b.t))return`${ABOUT[b.t]} Making ${makes(b.t,b.x,b.z)} kW now.`;
+  return on(b)?`${ABOUT[b.t]} Uses ${uses(b.t)} kW.`:`No power, so it's switched off. It needs ${uses(b.t)} kW from a turbine or solar raft nearby.`
 }
-const itemText=q=>q.t=='battery'?`${Math.round((q.age||0)/STORE*100)}% full. Fills from spare power and keeps the lights on at night.`:'';
+const itemText=q=>q.t=='battery'?`${Math.round((q.age||0)/STORE*100)}% full, ${kwh(q.age||0)} of ${kwh(STORE)} kWh. Fills from spare power and keeps the lights on at night.`:'';
 const roomNear=p=>{let d=1e9,r=null;for(const m of base.m){const v=Math.hypot(m.i*CE-p.x,m.k*CE-p.z);if(v<d){d=v;r=m}}return r};
 const gridAt=p=>{const c=cellAt(p.x,p.y-.6,p.z),m=c?c.m:roomNear(p);return m?m.pg:null};
 const baseAt=p=>{const c=cellAt(p.x,p.y-.6,p.z),m=c?c.m:roomNear(p);return m?m.hb:null};

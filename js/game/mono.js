@@ -345,8 +345,8 @@ NEAR.L.push(()=>{
     return q
   }
   for(const b of stations())
-    if(Math.hypot(b.x-D.p.x,b.z-D.p.z)<13&&!FIX.at)
-      add(NEAR.score(b.x,clamp(D.p.y,b.y+2,b.y+11),b.z,13),doorText(b),()=>lines(b).length==1?board(b,lines(b)[0].l):select(b));
+    if(Math.hypot(b.x-D.p.x,b.z-D.p.z)<18&&!FIX.at)
+      add(NEAR.score(b.x,clamp(D.p.y,b.y+2,b.y+11),b.z,18),doorText(b),()=>lines(b).length==1?board(b,lines(b)[0].l):select(b));
   return q
 });
 
@@ -356,7 +356,7 @@ function holdText(h){
   return s?` A tunnel will join it to ${s.m.hb&&s.m.hb.name||'your base'}.`:base.m.length?` No tunnel from here. Put it within ${REACH_T} m of a room to walk to the train.`:''
 }
 function ghostFor(h){
-  if(!ghost){ghost=new T.Mesh(new T.BufferGeometry,mGhost);ghost.renderOrder=4;scene.add(ghost)}
+  if(!ghost){ghost=new T.Mesh(new T.BufferGeometry,mGhost.clone());ghost.material.color.set(0x3df0dc);ghost.material.opacity=.5;ghost.renderOrder=4;scene.add(ghost)}
   const k=[h.x,h.z,h.r,sig].join();
   if(k!=ghostKey){
     ghostKey=k;

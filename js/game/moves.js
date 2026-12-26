@@ -61,5 +61,5 @@ $('mDev').onclick=()=>{
   $('menu').hidden=true;
   resHud();
   save();
-  say(G.dev?'Dev mode is on. Building is free, the whole map is showing, air stays full and a fast Minnow is parked by the pod.':'Dev mode is off. Your own supplies are back.')
+  say(G.dev?'Dev mode is on. Building is free, the whole map is showing, air stays full and all three subs are parked by the pod.':'Dev mode is off. Your own supplies are back.')
 };
