@@ -1,6 +1,6 @@
 # Gone to Atlantis
 
-A calm, first-person 3D city builder under the sea. You swim, build rooms piece by piece and walk around inside them, colonists move in and help, trains and three submarines connect it all, and there is a wide sea to explore. Made by Tyler, who doesn't write code: explain things in plain words. The name players see is **Gone to Atlantis** (Tyler, Dec 26 2026), with "An Underwater Colony" under it as a first try. It was called Fathom City, then Reefstead: the repo, web address, Windows app folder, save keys and file names keep the old names so nothing is lost. Keep the name out of new code and file names.
+A calm, first-person 3D city builder under the sea. You swim, build rooms piece by piece and walk around inside them, colonists move in and help, trains and three submarines connect it all, and there is a wide sea to explore. Made by Tyler, who doesn't write code: explain things in plain words. The name players see is **Gone to Atlantis** (Tyler, Dec 26 2026), with "An Underwater Colony Builder" under it (Tyler's pick). It was called Fathom City, then Reefstead: the repo, web address, Windows app folder, save keys and file names keep the old names so nothing is lost. Keep the name out of new code and file names.
 
 **Where it is going (Tyler, Dec 26 2026).** This replaces older notes about a solo survival game.
 - **A futuristic skyline is the goal:** smooth, tall, beautiful, "the screenshot or video that sells this game". Build up as well as out, but not one giant tower. Big glass domes and buildings of several floors are welcome.
