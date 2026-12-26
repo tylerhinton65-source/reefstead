@@ -66,6 +66,13 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const ok=()=>{for(const a of O.pts)for(let i=0;i<a.length;i++)if(!isFinite(a[i]))bad++;for(let i=3;i<O.pts[0].length;i+=3)len=Math.max(len,Math.hypot(O.pts[0][i]-O.pts[0][i-3],O.pts[0][i+1]-O.pts[0][i-2],O.pts[0][i+2]-O.pts[0][i-1]))};
     for(let i=0;i<60;i++){keep(18,y,22);F.step(1/30);ok()}const sat=O.state,at=O.p.clone(),lit=L.im.visible;keep(at.x+1.5,at.y+1,at.z+1.5);for(let i=0;i<360;i++){F.step(1/30);keep(at.x+1.5,at.y+1,at.z+1.5);if(O.state=='jet')jet++;ok()}
     const far=O.p.distanceTo(at);F.load(was);go(.2);return{jet,far:+far.toFixed(1),len:+len.toFixed(2),fail:bad?'an arm was lost':sat!='sit'?'it fled from far away':!jet||far<5?'the octopus did not flee':len>.2?'an arm tore: '+len:!lit?'no lionfish':0}`);
+  await run('jellyfish swim',`const was=F.dump(),J=F.jelly.userData.L.slice(0,F.jelly.userData.most),keep=()=>{D.on=true;D.in=false;D.p.set(18,F.H(18,22)+3,22);D.v.set(0,0,0);F.G.air=99};
+    let bad=0,lions=0;keep();F.step(1/30);const from=J.map(j=>j.p.clone());J[0].x=GALLEON.PLAN.at[0];J[0].z=GALLEON.PLAN.at[1];
+    for(let i=0;i<600;i++){keep();F.step(1/30);for(const j of J)if(!isFinite(j.p.x+j.q.x+j.dx)||GALLEON.near(j.p.x,j.p.z,0))bad++;lions=Math.max(lions,SHY.lions.filter(l=>l.on).length)}
+    const still=J.filter((j,i)=>j.p.distanceTo(from[i])<.5).length;F.load(was);
+    if(bad||still)throw Error('jellyfish: '+bad+' in the galleon or lost, '+still+' of '+J.length+' never moved');
+    if(!lions)throw Error('no lionfish came');
+    return J.length+' swim, '+lions+' lionfish near'`);
   await run('steer round',`const S=SWIMMERS,W=WHALE,was=F.dump();F.load({v:1,story:1,boat:1,time:.3,best:0,b:[['solar',-10,24,0,0],['solarbig',14,22,0,0]],l:[],told:1,kit:1});const wires=F.city.b.filter(b=>/^solar/.test(b.t));let hits=0,least=1e9,secs=0;W.come();
     for(let i=0;i<1400;i++){D.on=true;D.in=D.boat=D.deck=false;D.p.set(-2,F.H(-2,14)+9,14);D.v.set(0,0,0);F.G.air=99;F.step(1/20);secs+=1/20;const L=[...S.pod.L,...S.sharks].filter(q=>q.on).map(q=>[q.p,.25]);if(W.im.visible)L.push([W.p,1.5]);for(const[p,r]of L)for(const b of wires){const d=Math.hypot(p.x-b.x,p.z-b.z);least=Math.min(least,d-r);if(p.y>b.y&&d<r)hits++}}
     const n=AROUND.lines.length;F.load(was);return{ropes:n,least:+least.toFixed(1),fail:n<8?'some ropes are not known: '+n:hits>3?'swam through a wire '+hits+' times':0}`);
