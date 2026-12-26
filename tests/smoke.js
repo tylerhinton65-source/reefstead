@@ -189,6 +189,16 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     look([-58,y0+7,58],[e[0],y0+6,e[1]]);go(.2);dropModule(M);want(B.m.length==1&&!B.it.some(q=>ITEMS[q.t].fixed),'the dome left something behind');want(pile()>=was,'materials were lost');
     fresh();look([-60,y0+6,34],[-32.6,y0+1.7,20]);F.beginPart('grand');F.step(.02);F.placePart();F.cancel();SKY.fill(B.m.find(m=>m.t=='grand'));look([-58,y0+7,58],[e[0],y0+6,e[1]]);go(.3);return{rode,fail:wrong.join('; ')}`);
   // every tower on every other: aimed at the top, floors with a use, terraces, ovals and spires you can walk to the glass of
+  // the bar and the shop that are part of the building: they fit on every shape of floor, you can walk in, and people reach every seat and shelf
+  await run('built-in shops',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),B=F.base,K=F.keys;let y0=-99;for(let i=-16;i<3;i++)for(let k=0;k<12;k++)y0=Math.max(y0,LEVEL.seat(i,k)[0]);y0+=.4;const seen=[];
+    for(const t of['round','long','wide','twist','spire'])for(const use of['bar','shops']){
+      F.load({v:1,story:1,time:.42,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,kit:1,ox:1,pw:{v:1},res:{iron:999,sand:999,copper:999},base:{m:[],f:[],it:[],food:60}});F.podOut();
+      const m={t,i:-9,k:2,l:0,y0,r:0,w:{}};B.m.push(m);refreshBase();SKY.fill(m,use);const q=B.it.find(q=>ITEMS[q.t].built),name=t+' '+use;if(!q){wrong.push(name+': nothing built in');continue}
+      const c=Math.cos(q.r),s=Math.sin(q.r),to=(u,v)=>[q.x+u*c+v*s,q.z-u*s+v*c];seen.push(q.t);
+      for(const[i,u]of ITEMS[q.t].uses.entries()){const[x,z]=to(u[0],u[2]);want(F.COLONY.standBy(x,z,q.y,.05,q.r+u[3]),name+': nobody can reach place '+i)}
+      if(use=='shops'){const d=ITEMS[q.t].d/2,out=to(0,d+.5),end=to(0,-.3);D.dry=true;D.feet=q.y;D.p.set(out[0],q.y+1.62,out[1]);D.v.set(0,0,0);D.pit=0;F.step(.02);
+        for(let n=0;n<200&&Math.hypot(D.p.x-end[0],D.p.z-end[1])>.3;n++){D.yaw=Math.atan2(D.p.x-end[0],D.p.z-end[1]);K.KeyW=1;F.step(1/30)}K.KeyW=0;F.step(.02);want(Math.hypot(D.p.x-end[0],D.p.z-end[1])<.6,name+': you cannot walk in')}
+    }D.dry=false;return{seen:seen.join(' '),fail:wrong.join('; ')}`);
   await run('tower shapes',`let y0=-99;for(let i=-16;i<3;i++)for(let k=0;k<12;k++)y0=Math.max(y0,LEVEL.seat(i,k)[0]);y0+=.4;const C=F.COLONY,G=F.G,B=F.base,K=F.keys,wrong=[],want=(ok,t)=>ok||wrong.push(t),pile=()=>G.res.iron+G.res.sand+G.res.copper;
     const S={v:1,story:1,time:.42,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-4,0,0],['turbine',-62,-4,0,0],['turbine',-10,46,0,0]],l:[],told:1,kit:1,ox:1,pw:{v:1},res:{iron:999,sand:999,copper:999},base:{m:[['roomL',-6,4,0,y0,0,{'-6,4,2':'hatch'}]],f:[],it:[['oxygen',-20,F.H(-20,-2)+.1,-2,0,0,0,1,0],['filter',-16,F.H(-16,-2)+.1,-2,0,0,0,1,0]],food:60}},fresh=()=>{F.load(JSON.parse(JSON.stringify(S)));F.podOut()};
     const look=(e,t)=>{D.dry=false;D.p.set(...e);D.v.set(0,0,0);const x=t[0]-e[0],y=t[1]-e[1],z=t[2]-e[2];D.yaw=Math.atan2(-x,-z);D.pit=Math.atan2(y,Math.hypot(x,z));G.air=99;F.step(.02)},at=(x,z)=>{D.dry=true;D.feet=y0;D.p.set(x,y0+1.62,z);D.v.set(0,0,0);D.pit=0;F.step(.02)};

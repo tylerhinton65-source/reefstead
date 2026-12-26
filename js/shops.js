@@ -430,6 +430,8 @@ const KINDS={
     solid:o=>[[-1.68,1.68,-1.15,-.56],[-1.1,1.6,-.14,.54],...[-1,1].flatMap(s=>[[1.68,1.82],[3.4,3.54]].map(([a,b])=>s>0?[a,b,-1.15,-.57]:[-b,-a,-1.15,-.57])),[-4.68,-3.54,-1.15,-.36],[3.54,4.68,-1.15,-.36]]},
   bar7:{n:'Curved bar',mk:bar,does:'bar',act:'Sit',o:{R:R7,W:7.1,D:2.7,counter:.5,gap:.9,seats:[-2.2,-1.1,0,1.1,2.2,3.0].map(x=>x-.1),lamps:[-2.1,-.7,.7,2.1]},
     solid:o=>[[-3.55,3.55,-1.35,-.92],[-2.55,3.55,-.06,.62],...ends(7.1,-1.35,1.35)]},
+  bar3:{n:'Small bar, built in',mk:bar,does:'bar',act:'Sit',o:{W:3.36,D:2.3,back:.16,counter:.42,gap:.5,seats:[-.62,.1,.82].map(x=>x-.12),lamps:[-.7,.35]},
+    solid:o=>[[-1.68,1.68,-1.15,-.56],[-1.1,1.6,-.14,.54],...ends(3.36,-1.15,1.15)]},
   clothes1:{n:'Clothes shop',mk:clothes,does:'shop',o:{W:3.36,D:2.6,back:.16,open:1.3,bays:['hang','fold','hang'],show:[[-1.1,CLAY,NAVY],[1.1,OCHRE,PINE]],extra:[],till:[1.22,-.0,-PI/2]},
     solid:o=>[[-1.68,1.68,-1.3,-.68],...ends(3.36,-1.3,1.3),[-1.68,-.63,.68,1.3],[.63,1.68,.68,1.3],[.94,1.55,-.54,.54]]},
   clothes7:{n:'Curved clothes shop',mk:clothes,does:'shop',o:{R:R7,W:7.1,D:2.7,open:2.9,bays:['fold','hang','fold','mirror','fold','hang','fold'],
@@ -456,7 +458,7 @@ for(const t in KINDS){
     mk:k=>q.mk(k,o)};
   if(q.act){ITEMS[t].act=q.act;const m=at[1];ITEMS[t].seat=[m[0],.75,m[2],m[3]]}
 }
-const COST={bar1:[8,6,2],bar7:[9,7,2],clothes1:[6,5,1],clothes7:[9,8,2]};
+const COST={bar1:[8,6,2],bar3:[5,4,1],bar7:[9,7,2],clothes1:[6,5,1],clothes7:[9,8,2]};
 Object.assign(VENUES.COST,COST);
 VENUES.TABS.fun.push(...Object.keys(COST));
 return{COST,KINDS,spot}
