@@ -1,7 +1,7 @@
 /* ---------- Getting ready: effects first, then the menu, then the small pictures ---------- */
 // The graphics card has to prepare every effect before the first picture. Doing that inside a frame freezes
 // the whole browser, so ask for all of them at once and let the page breathe until they are done.
-const SPARE=[mLeaf,mPane,mGhost,FIX.mEdge]; // looks that only turn up later in play
+const SPARE=[mLeaf,mPane,mGhost]; // looks that only turn up later in play
 const spareG=(()=>{const k=new Kit;k.bx(1,1,1,0,0,0,'#ffffff');return k.geo()})();
 const breathe=()=>new Promise(r=>setTimeout(r,30));
 async function warm(tell){
@@ -152,7 +152,8 @@ function setQuality(l){
   dpr=Math.min(devicePixelRatio||1,q.dpr);
   FINE=coarse?q.fine*.6:q.fine;
   SEE=coarse?q.see*.7:q.see;
-  for(const c of carpets)c.g.userData.share(c.g.userData.far?Math.sqrt(q.grass):q.grass); // far tufts cost little
+  for(const c of carpets)c.g.userData.share(q.grass);
+  PASTURE.share(q.grass);
   U.uFine.value=level<2?.06:0; // the finest bumps on stone
   U.uWide.value=Math.min(1.8,Math.pow(q.grass,-.32)); // fewer blades, but wider, so patches stay full
   jelly.userData.most=Math.ceil(jellies*LIFE[level]);

@@ -3,7 +3,7 @@
 ## Submarines (`playersub.js`, `moresubs.js`, `game/subs.js`, `game/aboard.js`)
 | Sub | Length | Deepest | Speed | Character |
 |---|---|---|---|---|
-| Tadpole | 3.2 | 68 m | 7, fast 9 | open to the water, with 150 s of spare air |
+| Tadpole | 3.2 | 68 m | 6.7, fast 8 | open to the water, with 150 s of spare air |
 | Minnow | 5.7 | no limit | 10, fast 14 | dry cabin, sonar, arms |
 | Manatee | 14.4 | 130 m | 8, fast 11 | bridge, cabin, workshop, moon pool to swim out of |
 
@@ -16,7 +16,7 @@ Built in that order at a sub dock. Too deep and the sub floats back up. The Quie
 - Batteries charge in 40 s near anything with power, or in 6 minutes just drifting. Empty means about half speed, never stranded. Hard bumps and pushing at the depth limit wear the hull; under 30% there is no fast speed, and it mends by itself.
 - Each sub's numbers are `e.kit`, saved after its place in `subs`. Saves without them load full. The Manatee's bunk sleeps until morning.
 - A bar along the bottom (`keyHint` in `aboard.js`) shows the keys while you are in a sub, taken from `subLabel()`, so E always says what it will do. Phones have buttons instead.
-- **Dev mode** lends every sub you haven't built, parked by the pod (`ABOARD.lend`, `e.loan`) and lets every sub race at `PACE.dev`. Turning dev mode off takes back only the loaned ones.
+- **Dev mode** lends every sub you haven't built, parked by the pod (`ABOARD.lend`, `e.loan`) and lets the subs go faster (`PACE.dev`; the Tadpole only a little). Turning dev mode off takes back only the loaned ones.
 - Ideas: craft at the workbench, wear the suits on the rack, cook in the galley.
 
 ## Power (`js/power.js` models, `js/game/power.js` rules)
@@ -27,13 +27,16 @@ Survival only. The grid grows with the base: every room, building, battery and o
 |---|---|
 | Current turbine | 8 to 16, steady, depending on the current at that spot |
 | Solar raft | up to 14 by day, 0 at night |
+| Power pylon | nothing. It passes power on up to 60 away |
 | Battery | stores spare power, about one night for a small base |
 
-Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, oxygen generator 2, farm dome 2 with its beds, grow bed, kitchen, desk and fish tank 1 each, station 6, sub dock 4. Change them in `USE` and `makes`.
+Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, oxygen generator 2, farm dome 2 with its beds, grow bed, kitchen wall, stove, television, desk and fish tank 1 each, station 6, sub dock 4. Change them in `USE` and `makes`.
 - Too little power never breaks anything: rooms go dark and only fill half a tank of air, trains wait at the platform, the dock can't build subs, plants grow at a third of the speed.
 - Saves from before power (no `pw` in the save) give each old room, station and dock its own supply, `q.old`, so old bases stay lit.
 - One power is 1 kW. A battery holds 70 kWh, counted in hours of the game's own day (`HOUR`, 17.5 seconds).
-- The base's part of the top bar (`#pwr`, `show()`) is the base you are at, or else the nearest: power, battery, and oxygen as a percentage of what its rooms need. A striped part shows the piece you are about to place. Trouble (another base without power, too little for tonight) hangs under the bar in `#under`.
+- The base's part of the top bar (`#pwr`, `show()`) is the base you are at, or else the nearest: power, battery, and its oxygen level with how many people it supports. The numbers never count the piece in your hand; the striped part and the note do. Yellow means running on battery, red needs you. Trouble (another base without power, too little for tonight) hangs under the bar in `#under`.
+- A **power pylon** (item `pylon`, `FAR`) joins anything within 60 with a cable hung from its arm. It carries power only, like a track, so a far room is its own base with its own oxygen.
+- Every turbine faces `POWER.HEAD`, into the one current, whatever way it was turned when saved.
 - Cables plug into each building at the places in `PORT` (`socket`). A new building that uses or makes power should get a line there.
 - `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
 
@@ -60,7 +63,7 @@ Survival only. A new room or building is paid for at once and starts as an outli
 - In tests, `SITES.finish` builds one at once. The smoke test does that for every step but its own.
 
 ## Colonists (`js/people.js` shapes, `js/game/folk.js` paint and movement, `js/game/colony.js` what they do)
-Survival only. Wren, Juno and Otto swim down 12 seconds after the first room with a hatch has power, by day. They look after themselves (below) and can't be hurt. Numbers are in `TUNE`.
+Survival only. Wren, Juno and Otto swim down by day, 12 seconds after a base has a hatch, power, a running oxygen generator and a running water filter (`COLONY.ready`). Until then `COLONY.soon` puts what is missing on screen as the goal. They look after themselves (below) and can't be hurt. Numbers are in `TUNE`.
 - By day each takes the best task from `COLONY.JOBS`: `build` (what you have outlined), `farm` (pick what is ripe, plant again), `mine` (one person per mine, twice as fast), `dig` (lumps of ore by hand, only while you have 30 or less of that kind, never beside the pod or next to you). What they get goes straight into `G.res`.
 - A new building offers work with `COLONY.JOBS.push({id,n,t,room,find(c)})`. The top of `colony.js` says what `find` returns.
 - `js/game/crew.js` is the panel (T, or the people button): plus and minus for how many people each job must have, kept in `COLONY.want` through `COLONY.assign`. Everyone else helps where they are needed most, and so does someone whose own job has no work right now. A new entry in `JOBS` gets its own row.
@@ -77,7 +80,7 @@ A new survival game starts with bare hands: one holds the multitool, the other s
 - The first tank holds 5 minutes (`AIR` in `survival.js`), with warnings at 1:30, 30 and 10 seconds. Outside, it refills only within 2 m (`AIRBY`) of the pod or a room, close to a running oxygen generator that stands by one, at the surface, or in the sea's own air vents. Turbines, stations and docks give none.
 - The multitool reaches 3 m (`TOOLREACH`).
 Survival only. One small room, an oxygen generator, a water filter and a farm dome use 8 power together, which is what a turbine makes in the calmest water. The three cost 13 iron, 11 sand and 8 copper.
-- **Oxygen generator** (`oxygen`): each one with power makes 12 oxygen for its own base. A corridor or small room uses 1, a long room 2, a large room 4, a farm dome 0 (`OXYGEN`, `BREATHE`). With enough, rooms fill the whole tank; with none, half; in between, part of the way. Outside, it fills your tank within 7. A turbine or solar raft on its own fills half.
+- **Oxygen generator** (`oxygen`): each one with power supports 6 people in its own base (`OXYGEN`), however many rooms it has. You and the colonists (at the first base) count. The base's oxygen level climbs slowly while it runs (`breathe`, `FILL`), dips when you add a room, and sinks over 4 minutes without power. Rooms fill half a tank at 0% and the whole tank at 100%. The level is kept per room in `m.o2`, saved in `pw.o`. Outside, it fills your tank within 7. A turbine or solar raft on its own fills half.
 - **Water filter** (`filter`): drinking water, and every bed on the same power grows three times faster.
 - **Farm dome** (`farmdome`): a 2 by 2 room with tall windows and a glass roof, so nothing can be built on top. `SUPPORT.furnish` gives it four round beds (`domebed`), planted and 40% grown. They are part of the dome: free, and can't be moved or removed. `yield` on an item multiplies its harvest.
 - None of this can hurt you. A base without them stays dry and safe.
@@ -116,14 +119,27 @@ A round map under the top bar while you swim or drive a sub, 115 m in each direc
 - **One pool:** `G.res` is the only place iron, sand and copper are kept. Everything gathered or dug goes straight in from anywhere, and building spends from it (`pay`). Nobody carries ore (Tyler, Dec 26 2026). `load` in `main.js` moves what old saves had in a bag or a sub's hold into it.
 - First goals: open the crate, build a small room, power it. Then the ones in `needs.js` and `power.js`.
 
+## Furniture (`js/furniture.js` models, `js/game/home.js` television)
+- Every piece is a line in `ITEMS`, and its place in the build list (`TABS`) and price (`COST`) are at the end of `furniture.js`. **Never change the name or floor size (`w`, `d`) of a piece that players already have**, or saved bases end up with things inside each other. `bunk` is the full bed, `bunks` the bunk bed.
+- Marks on a piece: `beds` lists where people lie (a bunk bed has two places), `seat` where you sit, `cook` means meals can be made there, `wall` hangs on a wall, `flat` can be walked on, `tree` holds a fruit tree. Use the marks, not the names.
+- **Kitchen pieces** are .75 wide, which is a whole number of placing steps (.125), so they line up on their own. Wall cupboards (`row`) all hang at one height (`at`).
+- **Fruit tree** (`ftree`): apples, oranges or lemons. After picking, a tree goes back to `back` in `CROPS` instead of to a seedling, so it bears again without planting.
+- **Television:** all sets share one drawn picture, 12 times a second, only with somebody near. E turns one off (saved as age 1).
+- Shapes to build with: `soft` (cushions), `cloth` (blankets that hang over an edge), `board` (soft-edged planks), `trim` (door frames; `ring` costs ten times as much).
+- Small parts disappear beyond 14 (7 on a phone) and cast no shadow, and furniture is not drawn beyond 48 (28). Keep a piece under about 10,000 triangles.
+- Fittings on solid walls stay out of the band from .9 to 2.4 high, where pictures and cupboards hang.
+
 ## Fitting pieces together, moving and taking apart (`js/game/fix.js`, aiming in `js/game/base.js`)
 - **One height:** `LEVEL.plan` finds a height that suits a new piece and everything it touches. If the sea floor is too high for it, or it joins two bases at different heights, the bases move (up to 5) with everything and everyone in them. A new piece within 8 squares of a base starts at that base's height when it can.
 - **Height:** E and Q (or Raise and Lower on the card, or the wheel for pieces that don't turn) put a new piece a metre higher or lower. If it joins a base, the whole base comes along. The card of a room or foundation has the same two buttons. Legs are up to 26 long (`LEVEL.legs`).
 - **Aiming:** point at a side of a room and the new piece goes on that side; point at the roof and it goes on top (`pointAt`). Spots that touch your rooms win over spots that leave a gap.
 - **Move something, Take something apart:** two buttons on top of the build list, once there is something built. The next click on a piece does it (`FIX.start`, `FIX.go`).
-- **Move and take apart:** with the builder out, aim at a room, furniture or building. While you place something, the mouse wheel or R turns it (`spin`). R moves a finished piece, holding X takes it apart and gives everything back. A click opens the same choices as buttons, which is how it works on a phone. A room moves with its walls, furniture and plants (`FIX.carry`), and R turns it. Every set of joined rooms always keeps a hatch (`FIX.wayIn`).
+- **Move and take apart:** with the builder out, aim at a room, furniture or building. While you place something, the mouse wheel or R turns it (`spin`). R moves a finished piece, holding X takes it apart and gives everything back. A click opens the same choices as buttons, which is how it works on a phone. A room moves with its walls, furniture and plants (`FIX.carry`), and R turns it. Doors are placed by the player (Tyler, Dec 26 2026): a set of joined rooms with no hatch is `FIX.sealed`, the goal line says so, and with the builder in hand you get a hatch to place as soon as the room is ready (`FIX.door`). Hatches and solid walls are free.
 - Buildings are light gray (`HUL` in `models.js`); vehicles and furniture keep the brighter white.
 - **Light indoors:** `uRoom` in the shader lights everything dry while you are inside, more at night, so it needs no extra lamps. Rooms without power use `mDark` and stay dark.
+
+## Stairs and ladders
+Aim at the floor of an upper room and they go down to the room below; anywhere else they go up. The spiral stairs end in a landing over the last gap (`stepH`, `STEPOFF`), and the rail leaves that side open.
 
 ## Corridors
 A corridor square takes its shape from what it joins (`hallShape` in `rooms.js`): a straight tube, a round bend, or a crossing where three or four meet. A closed end is round, with a porthole, plate or hatch (`cap`). `turn` is a corridor that always bends; R picks which way (saved in `r`). Use `HALL(t)` for both kinds, `facesOf` for the sides that can hold a hatch or window, and `hatchOff` for where a hatch stands.
@@ -151,11 +167,11 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - Squares of ground are made a few rows per frame (`ground` is a generator, `dig` runs it).
 - Grass, ferns and shells (`carpet` in `reef.js`) are split into patches, and `carpetStep` draws only those in view with something growing. This cut the points drawn by a third to nearly three quarters (Dec 25 2026).
 - Sand (`ripples`, `pebble`, `sandy` in `graphics.js`) is painted per dot: swells far off, ripples nearer, small ripples and pebbles up close. Each fades out before it can shimmer. The modelled shells gather on the same pebbly ground.
-- Grass grows in thick patches with bare sand between (`grass` in `wilds.js`). `turf` tints the ground green under them, so a patch still shows past the last blades. Lower quality draws fewer, wider blades (`uWide`).
-- Grass comes in three rings: the lawn (to about 11), the meadow (to about 43) and big simple tufts (`game/pasture.js`, to about 110). The far ring has its own coarse height picture that follows the player. Past a few metres blades are lit like the ground and lose their dark roots (`kd(6.)` in `graphics.js`), otherwise they read as dark specks on bare ground.
+- Grass grows in thick patches with bare sand between (`grass` in `wilds.js`). `turf` tints the ground green under them, so a patch still shows past the last blades. Lower quality draws fewer, wider blades.
+- All grass is one even field (`game/pasture.js`), about 110 far. Clumps thin out little by little with distance and the ones left get wider (`kp` and `big` in `CARPET`, `kept` in `pasture.js`: keep the two sums the same). Nothing special is drawn close by, apart from rounder blades in the same places. Close squares read the fine height picture, far ones a coarse one that follows the player. Height above the ground counts as distance too. Blades are lit like the ground and lose their dark roots as they get further away (`kd(6.)` in `graphics.js`), otherwise they read as dark specks.
 - Rocks of the home reef carry corals, barnacles, weed and loose stones (`game/rocklife.js`, table `KINDS`). Each sits on a real spot of the rock's surface, so if a rock's shape or place changes they follow by themselves. A base over the rock hides them with it. Grain, cracks and pale crusts on stone are painted in `graphics.js` and only show up close.
 - Crabs, eels and lumps of ore (`ores.look`) out of view are not drawn. Skipping them pays for what grows on the rocks.
-- Black dots or dashes along far edges mean a color fell below zero or broke. On a thin edge the card guesses past the end of the shape, so any value passed to a fragment effect can leave its range there. Clamp it before `pow` and at the end of the effect. The last picture step (`co` in `graphics.js`) also gives a broken dot the color of its neighbors.
+- Black dots or dashes along far edges mean a color fell below zero or broke. On a thin edge the card guesses past the end of the shape, so any value passed to a fragment effect can leave its range there. Clamp it before `pow` and at the end of the effect. The last picture step (`co` in `graphics.js`) also gives a broken dot the color of its neighbors. Test with `broken()`, which reads the raw bits: a graphics driver may throw away `isnan`. In dev mode F4 turns picture steps off one at a time, and the last one paints broken dots pink. F3 shows the version and which test is on.
 - `MOOD` in `wilds.js` gives each region its water color, sunbeams and drifting specks. It costs nothing to draw, so change it freely.
 
 ## Fish (`game/fish.js`)

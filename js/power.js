@@ -85,5 +85,31 @@ ROOMS.ITEMS.battery={n:'Battery',w:1.2,d:.7,h:1.6,out:1,mk(k){
   });
   k.lamp(0,1.42,.3,LIM,1.4)
 }};
-return{raft}
+
+/* the pylon: a slim mast on three feet. Power cables hang from its arm, at POLE metres up */
+const POLE=5.2;
+ROOMS.ITEMS.pylon={n:'Power pylon',w:1.3,d:1.3,h:5.6,out:1,mk(k){
+  for(let i=0;i<3;i++){
+    const a=i/3*TAU;
+    k.st([S(a)*.12,1.15,C(a)*.12],[S(a)*.6,.08,C(a)*.6],.07,HUL,14);
+    k.cy(.17,.2,.1,S(a)*.6,.06,C(a)*.6,DRK,0,20)
+  }
+  k.la([[0,.75],[.16,.78],[.2,.9],[.2,1.25],[.12,1.4],[.075,1.6],[.055,POLE],[0,POLE+.02]],0,0,0,HUL,0,24);
+  k.to(.2,.028,0,1.07,0,COR);
+  k.la([[.079,1.9],[.079,2.25]],0,0,0,YEL,0,20);
+  // the arm, with a glass insulator on each side
+  k.rb(1.05,.09,.12,.04,0,POLE-.32,0,STL);
+  for(const s of[-1,1]){
+    k.st([0,POLE-.75,0],[s*.36,POLE-.35,0],.03,STL);
+    for(let i=0;i<3;i++)k.cy(.1-.012*i,.115-.012*i,.055,s*.45,POLE-.23+i*.075,0,TEA,.25,20);
+    k.cy(.035,.035,.08,s*.45,POLE-.02,0,DRK,0,12)
+  }
+  k.fine(()=>{
+    k.rb(.2,.34,.14,.04,0,2.6,.1,PET);
+    k.bx(.1,.05,.01,0,2.68,.175,LIM,1);
+    for(let i=0;i<6;i++)k.to(.062,.01,0,2.95+i*.09,0,DRK,0,PI/2)
+  });
+  k.lamp(0,POLE+.13,0,AMB,1.6)
+}};
+return{raft,POLE}
 })();

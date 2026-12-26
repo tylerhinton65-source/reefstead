@@ -29,6 +29,7 @@ function room(m){
   M.push(m)
 }
 function building(t,x,z,r,done=0){
+  if(t=='turbine')r=POWER.HEAD;
   const s={t,x,z,r,done,todo:1,y:seat(t,x,z).y,g:holo(model(t))};
   s.g.position.set(x,s.y,z);
   s.g.rotation.y=r;
@@ -52,8 +53,7 @@ function finish(s){
     base.m.push(s);
     refreshBase();
     if(s.t=='farmdome')SUPPORT.furnish(s);
-    FIX.waysIn();
-    if(base.m.length==1)say(coarse?'Your room is ready. Swim to the hatch and tap Go inside':'Your room is ready. Aim at the hatch and press E to go inside')
+    FIX.door(s)
   }else{
     B.splice(B.indexOf(s),1);
     scene.remove(s.g);

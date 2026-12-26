@@ -68,6 +68,7 @@ function moveHold(x,z,no){
   h.z=Math.round(z);
   h.bad=why(h.t,h.x,h.z,h.from)||(no?'Aim at some open sand':'')||(h.from?'':short(h.t));
   h.g.position.set(h.x,seat(h.t,h.x,h.z).y,h.z);
+  if(h.t=='turbine')h.r=POWER.HEAD;
   h.g.rotation.y=h.r;
   mRing.color.set(h.bad?0xff5a36:0x3df0dc);
   dropRings(h.x,h.z);
@@ -425,6 +426,19 @@ addEventListener('keydown',e=>{
   e.preventDefault();
   if(fpsE){fpsE.remove();fpsE=null}else{fpsE=document.createElement('div');fpsE.id='fps';document.body.append(fpsE)}
 });
+// Dev mode only: F4 turns the picture steps off one at a time, to find out which one causes something odd
+const LOOKS=['everything on','soft shading off','smooth edges off','sharpening off','broken dots in pink'];
+let looking=0;
+addEventListener('keydown',e=>{
+  if(e.code!='F4'||!G.dev||e.altKey)return;
+  e.preventDefault();
+  looking=(looking+1)%LOOKS.length;
+  const q=LEVELS[level];
+  fx.ao(coarse||looking==1?0:q.ao);
+  fx.samples(looking==2?0:q.aa);
+  fx.look(looking);
+  say(`Picture test ${looking} of ${LOOKS.length-1}: ${LOOKS[looking]}. F4 for the next one.`)
+});
 let fpN=0,fpT=0;
 const gpu=(()=>{
   try{
@@ -438,7 +452,8 @@ function fpsTick(raw){
   if(++fpN<30)return;
   fpsE.textContent=`${Math.round(fpN/fpT)} frames a second
 ${innerWidth*dpr|0} x ${innerHeight*dpr|0}, picture ${['best','high','medium','low','lowest'][level]} (${QN[choice]})
-${gpu}`;
+${gpu}
+${$('version')?.textContent||''}${looking?'\nPicture test: '+LOOKS[looking]:''}`;
   fpN=fpT=0
 }
 $('mUI').onclick=()=>{$('menu').hidden=true;showUI(false);setTimeout(()=>cv.addEventListener('pointerdown',()=>showUI(true),{once:true}),50)};
