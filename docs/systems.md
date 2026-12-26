@@ -108,6 +108,8 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - Grass, ferns and shells (`carpet` in `reef.js`) are split into patches, and `carpetStep` draws only those in view with something growing. This cut the points drawn by a third to nearly three quarters (Dec 25 2026).
 - Sand (`ripples`, `pebble`, `sandy` in `graphics.js`) is painted per dot: swells far off, ripples nearer, small ripples and pebbles up close. Each fades out before it can shimmer. The modelled shells gather on the same pebbly ground.
 - Grass grows in thick patches with bare sand between (`grass` in `wilds.js`). `turf` tints the ground green under them, so a patch still shows past the 40 or so where blades stop. Lower quality draws fewer, wider blades (`uWide`).
+- Rocks of the home reef carry corals, barnacles, weed and loose stones (`game/rocklife.js`, table `KINDS`). Each sits on a real spot of the rock's surface, so if a rock's shape or place changes they follow by themselves. A base over the rock hides them with it. Grain, cracks and pale crusts on stone are painted in `graphics.js` and only show up close.
+- Crabs, eels and lumps of ore (`ores.look`) out of view are not drawn. Skipping them pays for what grows on the rocks.
 - `MOOD` in `wilds.js` gives each region its water color, sunbeams and drifting specks. It costs nothing to draw, so change it freely.
 
 ## Fish (`game/fish.js`)

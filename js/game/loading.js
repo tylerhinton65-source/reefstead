@@ -152,6 +152,7 @@ function setQuality(l){
   FINE=coarse?q.fine*.6:q.fine;
   SEE=coarse?q.see*.7:q.see;
   for(const c of carpets)c.g.userData.share(q.grass);
+  U.uFine.value=level<2?.06:0; // the finest bumps on stone
   U.uWide.value=Math.min(1.8,Math.pow(q.grass,-.32)); // fewer blades, but wider, so patches stay full
   jelly.userData.most=Math.ceil(jellies*LIFE[level]);
   for(const[m,n]of lifeN)m.count=Math.ceil(n*LIFE[level]);
