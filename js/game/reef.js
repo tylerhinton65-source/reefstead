@@ -18,19 +18,21 @@ function scatter(geo,mat,n,cond,size,cols,cast,see=260,hi,every=1){ // every=3 k
   geo.computeBoundingSphere();const gr=geo.boundingSphere.radius+geo.boundingSphere.center.length();
   for(const k in cells){const L=cells[k],im=new T.InstancedMesh(geo,mat,L.length),b=new T.Box3;L.forEach((o,i)=>{im.setColorAt(i,o.c);b.expandByPoint(va0.set(o.x,o.y,o.z))});im.boundingSphere=b.getBoundingSphere(new T.Sphere);im.boundingSphere.radius+=gr*size[1]+1;im.castShadow=!!cast;im.receiveShadow=true;scene.add(im);let hm=null;if(hi){hm=new T.InstancedMesh(hi,mat,L.length);hm.instanceColor=im.instanceColor;hm.instanceMatrix=im.instanceMatrix;hm.boundingSphere=im.boundingSphere;hm.receiveShadow=true;hm.visible=false;scene.add(hm)}decor.push({im,L,see,hi:hm})}}
 const va0=new T.Vector3;
+// corals that rocklife.js also grows on the rocks: [far model, near model, colours]
+const CORALS=[],keepCoral=()=>{const d=decor.at(-1);CORALS.push([d.im.geometry,d.hi&&d.hi.geometry,d.L.slice(0,9).map(o=>'#'+o.c.getHexString())])};
 {const rock=(d,sd)=>{const k=new Kit;k.add(CLIFFS.hew(d,sd,[1.2,.9,1],17),'#ffffff',0,null,CLIFFS.ROCK);return weld(k.geo())};
  const RC=['#8b9c9e','#74888d','#9ba6a0','#98907f'];
  scatter(rock(5,5),mRock,110,(x,z)=>Math.hypot(x,z)>30&&(fbm(x*.05,z*.05)>.52||rnd()<.05),[1.5,7],RC,1);decor.forEach(d=>d.rock=1);scatter(rock(2,9),mRock,420,(x,z)=>fbm(x*.05,z*.05)>.44,[.15,1.3],RC,1,150);
  const kit=(f,d)=>{const k=new Kit;k.dk=d;f(k);return k.geo()},W='#ffffff';let k;
- const stag=lo=>kit(k=>coral(k,0,0,0,W,3,2,lo,10),10);scatter(stag(1),mRock,260,(x,z,y)=>y>-9&&fbm(x*.06+8,z*.06)>.53,[.5,1.7],[PNK,COR,YEL,'#b58cff','#ff9d6c','#ff5f8a'],1,260,stag(0));
+ const stag=lo=>kit(k=>coral(k,0,0,0,W,3,2,lo,10),10);scatter(stag(1),mRock,260,(x,z,y)=>y>-9&&fbm(x*.06+8,z*.06)>.53,[.5,1.7],[PNK,COR,YEL,'#b58cff','#ff9d6c','#ff5f8a'],1,260,stag(0));keepCoral();
  const tubes=n=>kit(k=>{for(let i=0;i<9;i++){const a=i*2.4,r=.35+i*.13,h=1+hash(i,3)*1.7,S=Math.sin(a),C=Math.cos(a),M=k.m(S*r,-.1,C*r,C*.15,0,-S*.15);k.add(new T.LatheGeometry([[.17,0],[.2,h*.4],[.27,h*.8],[.33,h],[.3,h+.05],[.24,h],[.2,h*.75],[.1,h*.5]].map(p=>new T.Vector2(...p)),n),W,.05,M,10);if(n>10)k.add(new T.TorusGeometry(.3,.035,5,n),W,.5,M.clone().multiply(k.m(0,h+.03,0,PI/2)),10)}},10);
- scatter(tubes(8),mRock,200,(x,z)=>fbm(x*.07,z*.07+30)>.55,[.5,1.7],['#5fd0e6','#8f7bf0','#ffb14d','#58d3a4','#e86fd0'],1,230,tubes(20));
+ scatter(tubes(8),mRock,200,(x,z)=>fbm(x*.07,z*.07+30)>.55,[.5,1.7],['#5fd0e6','#8f7bf0','#ffb14d','#58d3a4','#e86fd0'],1,230,tubes(20));keepCoral();
  const table=n=>kit(k=>{for(const[x,y,z,r]of[[0,1.3,0,1.5],[.9,2,.4,1.05],[-.7,.8,.6,.95]]){k.cy(.13,.3,y+.2,x*.6,y/2,z*.6,W,0,n>16?12:7);const g=new T.LatheGeometry([[0,-.12],[r*.5,-.06],[r*.8,.02],[r,.1],[r*1.03,.16],[r*.95,.19],[r*.6,.12],[0,.06]].map(p=>new T.Vector2(...p)),n),p=g.attributes.position;for(let i=0;i<p.count;i++){const X=p.getX(i),Z=p.getZ(i),a=Math.atan2(X,Z),q=Math.hypot(X,Z)/r,f=1+q*(.1*Math.sin(a*5+x)+.05*Math.sin(a*11));p.setX(i,X*f);p.setZ(i,Z*f);p.setY(i,p.getY(i)+q*q*.07*Math.sin(a*7+z*4))}g.computeVertexNormals();k.add(g,W,.05,k.m(x,y,z));if(n>16)for(let i=0;i<46;i++){const t=Math.sqrt(i/46)*r*.92;k.add(new T.ConeGeometry(.045,.17,5),W,.25,k.m(x+Math.sin(i*2.4)*t,y+.17,z+Math.cos(i*2.4)*t))}}},10);
  scatter(table(14),mRock,140,(x,z,y)=>y>-12&&fbm(x*.06+15,z*.06+3)>.56,[.6,1.7],['#d9a45f','#c4738a','#7aa6a0','#b7a24c'],1,260,table(34));
  const fanG=q=>kit(k=>{const fan=(x,y,a,l,d)=>{const X=x+Math.sin(a)*l,Y=y+Math.cos(a)*l;k.st([x,y,0],[X,Y,Math.sin(d*3+a)*.08],q?.007+.009*d:.02+.018*d,W,q?6:3,.12);if(d)for(const e of[-.5,0,.5])fan(X,Y,a+e*(.9+hash(d,e)*.3),l*.7,d-1)};fan(0,0,-.35,.8,q?4:3);fan(0,0,.35,.8,q?4:3);fan(0,0,0,.95,q?4:3)},10);
- scatter(fanG(0),mRock,130,(x,z,y)=>fbm(x*.08+40,z*.08)>.58,[.7,1.6],['#ff6fa0','#a56bf0','#ff8a4d','#e8d35a'],1,230,fanG(1));
+ scatter(fanG(0),mRock,130,(x,z,y)=>fbm(x*.08+40,z*.08)>.58,[.7,1.6],['#ff6fa0','#a56bf0','#ff8a4d','#e8d35a'],1,230,fanG(1));keepCoral();
  const brain=n=>kit(k=>{const g=new T.SphereGeometry(1,n,n*.6|0),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=.9+.2*noise(x*1.5+4,z*1.5+y);p.setXYZ(i,x*f,y*f*.78,z*f)}g.computeVertexNormals();k.add(g,W,.03,k.m(0,.3,0))},9);
- scatter(brain(14),mRock,130,(x,z,y)=>y>-14&&fbm(x*.07+70,z*.07)>.5,[.45,1.9],['#c98f4e','#7fa65a','#b56a7c','#5fa39a','#d8b45a'],1,230,brain(44));
+ scatter(brain(14),mRock,130,(x,z,y)=>y>-14&&fbm(x*.07+70,z*.07)>.5,[.45,1.9],['#c98f4e','#7fa65a','#b56a7c','#5fa39a','#d8b45a'],1,230,brain(44));keepCoral();
  const anem=n=>kit(k=>{k.cy(.34,.42,.4,0,.15,0,W,.05,12);for(let i=0;i<n;i++){const a=i*2.4,r=Math.sqrt(i/n)*.36,h=.75+hash(i,5)*.4,t=r*1.5;k.add(new T.CylinderGeometry(.03,.05,h,5,3),W,.12,k.m(Math.sin(a)*(r+t*h*.35),.35+h*.42,Math.cos(a)*(r+t*h*.35),t*Math.cos(a),0,-t*Math.sin(a)),0);k.add(new T.SphereGeometry(.052,6,4),'#ffe9f4',.7,k.m(Math.sin(a)*(r+t*h*.72),.35+h*.86,Math.cos(a)*(r+t*h*.72)),0)}},10);
  scatter(anem(16),mAnem,120,(x,z,y)=>y>-16&&fbm(x*.09+22,z*.09+60)>.55,[.7,1.7],['#ff7fb0','#8fe07a','#b98cff','#ffa25c','#6fd8e8'],0,110,anem(70));
  k=new Kit;k.sp(.3,0,.2,0,'#2a1c33',0,1,.8,1,12);for(let i=0;i<70;i++){const y=1-i/70*1.25,r=Math.sqrt(Math.max(0,1-y*y)),a=i*2.4;k.st([Math.sin(a)*r*.25,.2+y*.2,Math.cos(a)*r*.25],[Math.sin(a)*r*.85,.2+y*.75,Math.cos(a)*r*.85],.013,'#4a2a58',3)}scatter(k.geo(),mRock,110,(x,z,y)=>y>-22&&rnd()<.4,[.4,1],['#ffffff','#ffb3a0','#b0a0ff'],0,55,null,3);
@@ -113,7 +115,28 @@ const lawn=carpet(blades(coarse?4:6,coarse?3:6,.02),mGrass,coarse?6500:17000,coa
 const ferns=(()=>{const p=[],nn=[],c=[],mk=[],uv=[],tri=(...v)=>{for(const[x,y,z,u,t]of v){p.push(x,y,z);nn.push(0,1,0);c.push(1,1,1);mk.push(0,25,0);uv.push(u,t)}};for(let b=0;b<7;b++){const a=b/7*6.283+.3,S=Math.sin(a),C=Math.cos(a),n=coarse?6:11,L=.62+.2*hash(b,2),at=t=>[S*L*.62*t*t,L*(1.15*t-.35*t*t),C*L*.62*t*t];for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,q=at(t0),r=at(t1),w=.17*Math.sin(Math.min(1,t0+.12)*PI)*(1-t0*.4)+.012;tri([q[0]-C*.006,q[1],q[2]+S*.006,.5,t0],[q[0]+C*.006,q[1],q[2]-S*.006,.5,t0],[...r,.5,t1]);for(const s of[-1,1])tri([...q,.5,t0],[q[0]+s*C*w+S*.05,q[1]+w*.55,q[2]-s*S*w+C*.05,s*.5+.5,t0+.12],[r[0],r[1],r[2],.5,t1])}}
  const g=new T.BufferGeometry,f=(k,a,z)=>g.setAttribute(k,new T.Float32BufferAttribute(a,z));f('position',p,3);f('normal',nn,3);f('color',c,3);f('mk',mk,3);f('uv',uv,2);return carpet(g,mFern,coarse?260:900,coarse?24:38,4)})();
 const shells=(()=>{const k=new Kit;const st=new T.IcosahedronGeometry(.09,1);st.scale(1,.55,.8);k.add(st,'#a59a86',0,k.m(0,.02,0),8);k.add(new T.SphereGeometry(.05,7,5),'#cfc3ab',0,k.m(.3,.015,.12,0,0,0,1.2,.5,1),8);k.add(new T.SphereGeometry(.075,9,5,0,PI*2,0,PI/2),'#f0c9b4',0,k.m(-.24,.0,.22,0,.6,0,1,.45,1.15),0);k.add(new T.ConeGeometry(.035,.16,8),'#e9dcc4',0,k.m(-.1,.03,-.3,PI/2-.2,1.1),0);return carpet(k.geo(),mShell,coarse?700:2200,coarse?20:26,3,true)})();
-function tidyDecor(){bakeGround();WILDS.tidy();for(const d of decor){d.L.forEach((o,i)=>{const hide=G.story&&o.s<3&&ores.L.some(q=>Math.abs(q.x-o.x)<1.7&&Math.abs(q.z-o.z)<1.7)||[...city.b,...PLACES.sites].some(b=>Math.hypot(b.x-o.x,b.z-o.z)<TYPES[b.t].r+o.s*.9)||feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r+o.s*.9);O.position.set(o.x,o.y-.15,o.z);O.rotation.set(0,o.r,0);O.scale.setScalar(hide?0:o.s);O.updateMatrix();d.im.setMatrixAt(i,O.matrix)});d.im.instanceMatrix.needsUpdate=true}}
+function tidyDecor(){
+  bakeGround();
+  WILDS.tidy();
+  for(const d of decor){
+    d.L.forEach((q,i)=>{
+      const o=q.host||q; // what grows on a rock comes and goes with it
+      const hide=G.story&&o.s<3&&ores.L.some(q=>Math.abs(q.x-o.x)<1.7&&Math.abs(q.z-o.z)<1.7)
+        ||[...city.b,...PLACES.sites].some(b=>Math.hypot(b.x-o.x,b.z-o.z)<TYPES[b.t].r+o.s*.9)
+        ||feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r+o.s*.9);
+      if(q.m)O.matrix.copy(q.m);
+      else{
+        O.position.set(o.x,o.y-.15,o.z);
+        O.rotation.set(0,o.r,0);
+        O.scale.setScalar(o.s);
+        O.updateMatrix()
+      }
+      if(hide)O.matrix.makeScale(0,0,0);
+      d.im.setMatrixAt(i,O.matrix)
+    });
+    d.im.instanceMatrix.needsUpdate=true
+  }
+}
 // Hot vents
 {const k=new Kit,lam=[];VENTS.forEach(v=>{const y=H(v.x,v.z);for(let i=0;i<5;i++){const a=i*1.4,r=i?1.9:0,h=i?1.6+hash(i,v.x)*1.6:3.4;k.la([[1.5,0],[1.1,h*.3],[.75,h*.7],[.6,h],[.4,h]],v.x+Math.sin(a)*r,y-.3,v.z+Math.cos(a)*r,'#6b5f66',0,12,8);k.cy(.42,.42,.1,v.x+Math.sin(a)*r,y+h-.28,v.z+Math.cos(a)*r,'#ff7a2c',1,9)}lam.push([v.x,y+3.5,v.z,'#ff7a2c',16])});scene.add(new T.Mesh(k.geo(),mRock),new T.Points(haloGeo(lam),mHalo))}
 
@@ -165,9 +188,24 @@ function paddle(m,t,dt){
 }
 const pod3=(()=>{const G=CREATURES.dolphin(!coarse).geo();return Array.from({length:coarse?3:5},(_,i)=>{const m=new T.Mesh(G,mWave);m.userData={i,o:i*1.9};m.scale.setScalar(i==4?.62:.92+.06*i);m.position.set(60,24,60);m.rotation.order='YXZ';scene.add(m);return m})})(),podC={p:new T.Vector3(60,24,60),v:new T.Vector3,t:0,near:0};
 function dolphins(dt,t){podC.t+=dt;const vis=D.on&&!D.dry&&!D.in&&cam.position.y<50&&podC.t%95>62;if(vis&&!podC.near)SOUND.clicks();podC.near=vis;const a=t*.075,c=vis?cam.position:null;pod3.forEach((m,i)=>{const q=m.userData,b=vis?t*(.62+i*.03)+i*1.35:a-i*.055,R=vis?7.5+Math.sin(t*.3+i*2)*2.2:62+Math.sin(a*3)*9+(i%2)*3.4;if(vis)goal.set(c.x+Math.sin(b)*R,c.y+1.2+Math.sin(t*.55+i*1.7)*2.6,c.z+Math.cos(b)*R);else goal.set(Math.sin(b)*R,27+Math.sin(a*7-i*.5)*7+(i%3)*1.4,Math.cos(b)*R);goal.y=Math.max(goal.y,H(goal.x,goal.z)+1.6);push(goal,1.6);if(!q.on){q.on=1;m.position.copy(goal)}va.copy(goal).sub(m.position);const L=va.length(),sp=Math.min(L*1.4,vis?11:15);if(L>.01)m.position.addScaledVector(va,Math.min(1,sp*dt/L));hold1(m.position,1.3);if(L>.12){const w=Math.atan2(va.x,va.z),d=((w-m.rotation.y+PI)%(2*PI)+2*PI)%(2*PI)-PI;m.rotation.y+=d*Math.min(1,dt*2.6);m.rotation.x=mix(m.rotation.x,clamp(-Math.atan2(va.y,Math.hypot(va.x,va.z)),-.8,.8),Math.min(1,dt*2));m.rotation.z=mix(m.rotation.z,clamp(-d*.9,-.7,.7),Math.min(1,dt*2))}})}
-const eels=(()=>{const G=CREATURES.eel(!coarse).geo(),L=[];for(let c=0,g=0;c<(coarse?7:15)&&g++<900;){const x=(rnd()-.5)*150,z=(rnd()-.5)*150,y=H(x,z);if(y<-16||y>5||fbm(x*.045+60,z*.045)>.42||Math.hypot(x,z)<14||Math.abs(H(x+1.5,z)-y)>.35)continue;c++;const n=14+rnd()*16|0;for(let i=0;i<n;i++){const a=rnd()*6.28,r=Math.sqrt(rnd())*2.4;const e=[x+Math.sin(a)*r,z+Math.cos(a)*r,1.1+rnd()*.7];if(c%3==0&&i%2)L.push(e)}}const im=new T.InstancedMesh(G,mEel,L.length);L.forEach(([x,z,s],i)=>{O.position.set(x,H(x,z)-.03,z);O.rotation.set(0,(rnd()-.5)*.7,0);O.scale.setScalar(s);O.updateMatrix();im.setMatrixAt(i,O.matrix)});O.scale.setScalar(1);im.frustumCulled=false;scene.add(im);return im})();
+const eels=(()=>{const G=CREATURES.eel(!coarse).geo(),L=[];for(let c=0,g=0;c<(coarse?7:15)&&g++<900;){const x=(rnd()-.5)*150,z=(rnd()-.5)*150,y=H(x,z);if(y<-16||y>5||fbm(x*.045+60,z*.045)>.42||Math.hypot(x,z)<14||Math.abs(H(x+1.5,z)-y)>.35)continue;c++;const n=14+rnd()*16|0;for(let i=0;i<n;i++){const a=rnd()*6.28,r=Math.sqrt(rnd())*2.4;const e=[x+Math.sin(a)*r,z+Math.cos(a)*r,1.1+rnd()*.7];if(c%3==0&&i%2)L.push(e)}}
+  // a mesh for each part of the reef, so eels out of view cost nothing
+  const parts={},all=new T.Group;
+  for(const e of L)(parts[Math.floor(e[0]/30)+','+Math.floor(e[1]/30)]||=[]).push(e);
+  for(const k in parts){
+    const im=new T.InstancedMesh(G,mEel,parts[k].length);
+    parts[k].forEach(([x,z,s],i)=>{O.position.set(x,H(x,z)-.03,z);O.rotation.set(0,(rnd()-.5)*.7,0);O.scale.setScalar(s);O.updateMatrix();im.setMatrixAt(i,O.matrix)});
+    im.computeBoundingSphere();
+    im.boundingSphere.radius+=1;
+    all.add(im)
+  }
+  O.scale.setScalar(1);
+  scene.add(all);
+  return all})();
 const crabs=(()=>{const n=coarse?5:8,im=new T.InstancedMesh(CREATURES.crab().geo(),mBeast,n);im.frustumCulled=false;scene.add(im);im.userData.L=Array.from({length:n},()=>({x:(rnd()-.5)*40,z:(rnd()-.5)*40,r:rnd()*6,g:0,w:rnd()*4,v:0}));return im})();
-function scuttle(dt,t){crabs.visible=D.on&&!D.dry||!!ride;if(!crabs.visible)return;const B=42,c=cam.position;crabs.userData.L.forEach((q,i)=>{q.x=c.x+(((q.x-c.x+B/2)%B)+B)%B-B/2;q.z=c.z+(((q.z-c.z+B/2)%B)+B)%B-B/2;const dx=q.x-c.x,dz=q.z-c.z,d=Math.hypot(dx,dz);if(d<3.2){q.g=2.6;q.r=Math.atan2(dx,dz)-PI/2}else if((q.w-=dt)<0){q.w=1+R()*5;q.g=R()<.55?(R()<.5?-1:1)*.7:0;q.r+=(R()-.5)*1.4}q.v=mix(q.v,q.g,Math.min(1,dt*6));if(d>3.4&&Math.abs(q.g)>1)q.g=0;const X=q.x+Math.cos(q.r)*q.v*dt,Z=q.z-Math.sin(q.r)*q.v*dt,y=H(X,Z);if(!solidAt(X,y+.5,Z)&&!(feetL.length&&baseSolid(X,y+.6,Z))){q.x=X;q.z=Z}O.position.set(q.x,H(q.x,q.z)+.01+Math.abs(Math.sin(t*17+i))*.02*Math.min(1,Math.abs(q.v)),q.z);O.rotation.set(0,q.r,Math.sin(t*17+i)*.06*Math.min(1,Math.abs(q.v)));O.scale.setScalar((.85+(i%5)*.12)*ss(20,17,d));O.updateMatrix();crabs.setMatrixAt(i,O.matrix)});O.scale.setScalar(1);crabs.instanceMatrix.needsUpdate=true}
+function scuttle(dt,t){crabs.visible=D.on&&!D.dry||!!ride;if(!crabs.visible)return;const B=42,c=cam.position;let seen=0;crabs.userData.L.forEach((q,i)=>{if(i>=crabs.userData.L.length*LIFE[level])return;q.x=c.x+(((q.x-c.x+B/2)%B)+B)%B-B/2;q.z=c.z+(((q.z-c.z+B/2)%B)+B)%B-B/2;const dx=q.x-c.x,dz=q.z-c.z,d=Math.hypot(dx,dz);if(d<3.2){q.g=2.6;q.r=Math.atan2(dx,dz)-PI/2}else if((q.w-=dt)<0){q.w=1+R()*5;q.g=R()<.55?(R()<.5?-1:1)*.7:0;q.r+=(R()-.5)*1.4}q.v=mix(q.v,q.g,Math.min(1,dt*6));if(d>3.4&&Math.abs(q.g)>1)q.g=0;const X=q.x+Math.cos(q.r)*q.v*dt,Z=q.z-Math.sin(q.r)*q.v*dt,y=H(X,Z);if(!solidAt(X,y+.5,Z)&&!(feetL.length&&baseSolid(X,y+.6,Z))){q.x=X;q.z=Z}O.position.set(q.x,H(q.x,q.z)+.01+Math.abs(Math.sin(t*17+i))*.02*Math.min(1,Math.abs(q.v)),q.z);O.rotation.set(0,q.r,Math.sin(t*17+i)*.06*Math.min(1,Math.abs(q.v)));O.scale.setScalar((.85+(i%5)*.12)*ss(20,17,d));O.updateMatrix();ball.center.copy(O.position);ball.radius=2;
+  // only the crabs near enough and in view are drawn: each one is a detailed model
+  if(d<20&&viewF.intersectsSphere(ball))crabs.setMatrixAt(seen++,O.matrix)});crabs.count=seen;O.scale.setScalar(1);crabs.instanceMatrix.needsUpdate=true}
 const liner=vehicle('liner');scene.add(liner);
 /* ---------- People in the water, drones, rovers ---------- */
 const ND=54,crew=(()=>{const g=VK.diver.a,b=VK.diver.b,im=new T.InstancedMesh(g,mHull,ND);im.frustumCulled=false;scene.add(im);im.userData.L=Array.from({length:ND},()=>({b:null,a:R()*6,r:0,y:0,s:.12+R()*.16,d:R()<.5?-1:1,o:R()*9}));return im})();

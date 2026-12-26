@@ -13,13 +13,13 @@ sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun
 Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:10,far:260});
 scene.add(hemi,sun,sun.target);
 
-const U={uT:{value:0},uWide:{value:1},uSun:{value:1},uGlow:{value:.3},uCab:{value:1},uSubM:{value:new T.Matrix4},uSubR:{value:new T.Vector3(.001,.001,.001)},uC:{value:new T.Vector3},uDay:{value:1},uFade:{value:new T.Vector2(9,26)},uFog:{value:new T.Color()},uTop:{value:new T.Color()},uDeep:{value:new T.Color()}};
+const U={uT:{value:0},uWide:{value:1},uFine:{value:.06},uSun:{value:1},uGlow:{value:.3},uCab:{value:1},uSubM:{value:new T.Matrix4},uSubR:{value:new T.Vector3(.001,.001,.001)},uC:{value:new T.Vector3},uDay:{value:1},uFade:{value:new T.Vector2(9,26)},uFog:{value:new T.Color()},uTop:{value:new T.Color()},uDeep:{value:new T.Color()}};
 const CA=`uniform float uT,uSun,uGlow,uCab;
 float ca(vec2 p,float t){vec2 q=p;float s=0.;for(int i=0;i<3;i++){float f=float(i);q+=vec2(sin(q.y*1.25+t+f*1.7),cos(q.x*1.15-t*.83+f*2.3))*.62;s+=pow(1.-abs(sin(q.x*.9+f)*cos(q.y*.9-f*.6)),7.);}return s*.55;}
 `;
 const VSH=`attribute vec3 mk;flat varying vec3 vMk;varying vec3 vW,vO,vNo;varying vec2 vU;varying float vUp;uniform float uT;
 `;
-const FSH=`flat varying vec3 vMk;varying vec3 vW,vO,vNo;varying vec2 vU;varying float vUp;uniform float uDay;uniform vec2 uFade;
+const FSH=`flat varying vec3 vMk;varying vec3 vW,vO,vNo;varying vec2 vU;varying float vUp;uniform float uDay,uFine;uniform vec2 uFade;
 ${CA}
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
@@ -45,7 +45,7 @@ float edge(float n){return 1.-abs(n*2.-1.);}
 // x: big crags, y: small ones. Stretched sideways, so they read as layers
 vec2 crag(vec3 w){float a=edge(v3(w*vec3(.3,.85,.3)+gWp));return vec2(a*a,edge(v3(w*vec3(.95,2.3,.95)+a*.5)));}
 float cliff(vec3 w){vec2 g=crag(w);float L=w.y*.42+gWp,f=fract(L);
-  return .6*g.x+.24*g.y+.045*v3(w*vec3(4.2,6.,4.2))+.3*h1(vec2(floor(L),3.))*smoothstep(0.,.3,f)*smoothstep(1.,.45,f)*smoothstep(.95,.7,vUp);}
+  return .6*g.x+.24*g.y+.045*v3(w*vec3(4.2,6.,4.2))+.3*h1(vec2(floor(L),3.))*smoothstep(0.,.3,f)*smoothstep(1.,.45,f)*smoothstep(.95,.7,vUp)+(gPw<uFine?(1.-smoothstep(.02,.06,gPw))*(.05*edge(v3(w*3.1+g.x))+.024*v3(w*13.)):0.);}
 float relief(vec3 w,vec3 o){
   if(kd(27.)||kd(28.))return(gRk>.01?gRk*cliff(w):0.)+(gRk<.99?(1.-gRk)*sandy(w.xz):0.);
   if(kd(7.)){vec2 p=w.xz;float n=vn(p*.16)*6.+vn(p*.5)*1.6;return .05*sin(p.x*1.1+p.y*2.3+n)+.016*sin(p.x*3.1+p.y*5.7+n*2.)+.012*vn(p*7.)+.005*vn(p*26.);}
@@ -80,6 +80,10 @@ void surf(inout vec3 c){
       b*=mix(1.,.42+1.15*hi,fd);
       b=mix(b,c*1.2,fd*(1.-dp)*(1.-em)*smoothstep(.55,.85,vUp)*smoothstep(.55,.25,hi)*.6);
       float live=smoothstep(-34.,-8.,vW.y)*(1.-em)*(1.-dp);
+      if(pw<.06){float near=1.-smoothstep(.02,.06,pw),gt=v3(vW*13.),sp=v3(vW*5.3+3.);
+        b*=1.+near*(.55*(gt-.5)+.22*(v3(vW*37.)-.5));                                          // grain
+        b*=1.-near*.5*smoothstep(.05,.0,abs(v3(vW*vec3(1.7,2.6,1.7)+gt*.12)-.5))*smoothstep(.4,.6,big); // hairline cracks
+        b=mix(b,c*vec3(1.35,1.32,1.12),near*live*.6*smoothstep(.69,.74,sp+.1*(gt-.5)));}         // pale crusts
       b=mix(b,b*vec3(.62,.95,.5)+vec3(.0,.015,.0),smoothstep(.45,.75,big*.7+g.y*.3)*smoothstep(.3,.9,vUp)*live*.8);
       b=mix(b,vec3(.34,.15,.23)*(.5+.9*hi),smoothstep(.6,.78,v3(vW*.45+31.)+g.y*.08)*live*.45);
       c=mix(c,b,gRk);}
@@ -133,7 +137,7 @@ const CARPET=o=>`{const float ts=${o.carpet.toFixed(1)};vec2 w=uC.xz+mod(ia.xy*t
   transformed=s<.03?vec3(0.,-400.,0.):vec3(w.x+p.x,hd.x+p.y-.03,w.y+p.z);vO=position+ia.z*20.;}`;
 function wet(m,o={}){
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{uH:U.uH,uG:U.uG,uWide:U.uWide,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:U.uGlow,uCab:U.uCab,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
+    Object.assign(s.uniforms,{uH:U.uH,uG:U.uG,uWide:U.uWide,uFine:U.uFine,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:U.uGlow,uCab:U.uCab,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
     s.vertexShader=(o.swim?'attribute vec3 fi;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
         vMk=vec3(mk.x,mk.y,floor(mk.z*50.+.5)/50.);vU=uv;vO=position;vNo=objectNormal;vec3 nq=objectNormal;float ph=position.x*.4;
         #ifdef USE_INSTANCING
@@ -150,7 +154,7 @@ function wet(m,o={}){
     s.fragmentShader=(o.sway||o.carpet?'uniform mat4 uSubM;uniform vec3 uSubR;\n':'')+FSH+s.fragmentShader.replace('#include <color_fragment>',(o.sway||o.carpet?'{vec3 q=(uSubM*vec4(vW,1.)).xyz/uSubR;if(abs(q.z)<1.&&dot(q.xy,q.xy)<1.)discard;}\n':'')+(o.fade?'float cd=distance(vW,cameraPosition);if(cd<uFade.y&&h1(floor(gl_FragCoord.xy*.5))>smoothstep(uFade.x,uFade.y,cd))discard;\n':'')+'#include <color_fragment>\n surf(diffuseColor.rgb);')
      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=kd(1.)?.34:kd(2.)?.38:kd(3.)?.08:kd(0.)?.5:kd(15.)?.46:kd(16.)?.4:kd(17.)?.95:kd(18.)?.75:kd(19.)?.42:kd(20.)?1.:kd(21.)?.2+.16*v3(vO*4.):kd(22.)?.36:kd(23.)?.55:kd(24.)?.4:kd(25.)?.7:kd(13.)?.36:kd(14.)?.22:kd(11.)?.32:kd(10.)||kd(9.)?.6:kd(7.)?.86:.95;')
      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-      if(vMk.y>6.5&&vMk.y<28.5){vec3 wx=dFdx(vW),wy=dFdy(vW),ox=dFdx(vO),oy=dFdy(vO);float fz=1.-smoothstep(.04,.45,(length(wx)+length(wy))*(kd(27.)?mix(.4,1.,gRk):1.));if(fz>.01){float b0=relief(vW,vO),bx=relief(vW+wx,vO+ox)-b0,by=relief(vW+wy,vO+oy)-b0;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}`)
+      if(vMk.y>6.5&&vMk.y<28.5){vec3 wx=dFdx(vW),wy=dFdy(vW),ox=dFdx(vO),oy=dFdy(vO);float fz=1.-smoothstep(.04,.45,(length(wx)+length(wy))*(kd(27.)?mix(.4,1.,gRk):1.));if(fz>.01){float st=max(1.,.012/max(1e-6,min(length(wx),length(wy))));if(vMk.y<26.5)st=1.;float b0=relief(vW,vO),bx=(relief(vW+wx*st,vO+ox*st)-b0)/st,by=(relief(vW+wy*st,vO+oy*st)-b0)/st;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}`)
      .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n metalnessFactor=kd(2.)?.78:kd(21.)?.12:kd(13.)?.45:kd(1.)?.05:0.;')
      .replace('#include <opaque_fragment>',`
       float dep=mix(.42,1.,smoothstep(-42.,2.,vW.y));outgoingLight*=dep;
