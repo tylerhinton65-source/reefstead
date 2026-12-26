@@ -33,13 +33,14 @@ Object.assign(COST,{
   plantp:[1,2,0],
   art:[1,1,0],
   battery:[4,2,4],
+  pylon:[2,0,1],
   ...FURNITURE.COST
 });
 const TABS={
   city:['City'],
   tools:['Tools','multi','blade','claw','flask','tin'],
   rooms:['Rooms','found','hall','turn','roomS','roomM','roomL','hatch','pano','win','solid','stairs','ladder'],
-  power:['Power','turbine','solar','battery'],
+  power:['Power','turbine','solar','battery','pylon'],
   farm:['Life support','oxygen','filter','farmdome','bedgrow','ftree','plot'],
   ...FURNITURE.TABS,
   mine:['Mining','mine'],

@@ -8,6 +8,7 @@ function seat(t,x,z){
   return{y:hi,slope:hi-lo}
 }
 function addB(t,x,z,r=0,p=0,pop=true){
+  if(t=='turbine')r=POWER.HEAD;
   const b={id:uid++,t,x,z,r,p,y:seat(t,x,z).y,g:model(t),age:pop?0:9,near:0};
   b.g.position.set(x,b.y,z);
   b.g.rotation.y=r;

@@ -27,13 +27,16 @@ Survival only. The grid grows with the base: every room, building, battery and o
 |---|---|
 | Current turbine | 8 to 16, steady, depending on the current at that spot |
 | Solar raft | up to 14 by day, 0 at night |
+| Power pylon | nothing. It passes power on up to 60 away |
 | Battery | stores spare power, about one night for a small base |
 
 Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, oxygen generator 2, farm dome 2 with its beds, grow bed, kitchen wall, stove, television, desk and fish tank 1 each, station 6, sub dock 4. Change them in `USE` and `makes`.
 - Too little power never breaks anything: rooms go dark and only fill half a tank of air, trains wait at the platform, the dock can't build subs, plants grow at a third of the speed.
 - Saves from before power (no `pw` in the save) give each old room, station and dock its own supply, `q.old`, so old bases stay lit.
 - One power is 1 kW. A battery holds 70 kWh, counted in hours of the game's own day (`HOUR`, 17.5 seconds).
-- The base's part of the top bar (`#pwr`, `show()`) is the base you are at, or else the nearest: power, battery, and oxygen as a percentage of what its rooms need. A striped part shows the piece you are about to place. Trouble (another base without power, too little for tonight) hangs under the bar in `#under`.
+- The base's part of the top bar (`#pwr`, `show()`) is the base you are at, or else the nearest: power, battery, and its oxygen level with how many people it supports. The numbers never count the piece in your hand; the striped part and the note do. Yellow means running on battery, red needs you. Trouble (another base without power, too little for tonight) hangs under the bar in `#under`.
+- A **power pylon** (item `pylon`, `FAR`) joins anything within 60 with a cable hung from its arm. It carries power only, like a track, so a far room is its own base with its own oxygen.
+- Every turbine faces `POWER.HEAD`, into the one current, whatever way it was turned when saved.
 - Cables plug into each building at the places in `PORT` (`socket`). A new building that uses or makes power should get a line there.
 - `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
 
@@ -74,7 +77,7 @@ A new survival game starts with bare hands: one holds the multitool, the other s
 - The first tank holds 5 minutes (`AIR` in `survival.js`), with warnings at 1:30, 30 and 10 seconds. Outside, it refills only within 2 m (`AIRBY`) of the pod or a room, close to a running oxygen generator that stands by one, at the surface, or in the sea's own air vents. Turbines, stations and docks give none.
 - The multitool reaches 3 m (`TOOLREACH`).
 Survival only. One small room, an oxygen generator, a water filter and a farm dome use 8 power together, which is what a turbine makes in the calmest water. The three cost 13 iron, 11 sand and 8 copper.
-- **Oxygen generator** (`oxygen`): each one with power makes 12 oxygen for its own base. A corridor or small room uses 1, a long room 2, a large room 4, a farm dome 0 (`OXYGEN`, `BREATHE`). With enough, rooms fill the whole tank; with none, half; in between, part of the way. Outside, it fills your tank within 7. A turbine or solar raft on its own fills half.
+- **Oxygen generator** (`oxygen`): each one with power supports 6 people in its own base (`OXYGEN`), however many rooms it has. You and the colonists (at the first base) count. The base's oxygen level climbs slowly while it runs (`breathe`, `FILL`), dips when you add a room, and sinks over 4 minutes without power. Rooms fill half a tank at 0% and the whole tank at 100%. The level is kept per room in `m.o2`, saved in `pw.o`. Outside, it fills your tank within 7. A turbine or solar raft on its own fills half.
 - **Water filter** (`filter`): drinking water, and every bed on the same power grows three times faster.
 - **Farm dome** (`farmdome`): a 2 by 2 room with tall windows and a glass roof, so nothing can be built on top. `SUPPORT.furnish` gives it four round beds (`domebed`), planted and 40% grown. They are part of the dome: free, and can't be moved or removed. `yield` on an item multiplies its harvest.
 - None of this can hurt you. A base without them stays dry and safe.
