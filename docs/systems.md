@@ -76,6 +76,9 @@ Eight slots along the bottom, keys 1 to 8. A new game has the multitool in 1 and
 - `TOOLBAR.builderKey()` gives the key for hints on screen, because the builder can be moved. B always works.
 - Saved as `inv`; saves without it start with the two tools and whatever was made. The sandbox has no inventory, only the builder.
 
+## The small map (`js/game/minimap.js`)
+A round map under the dive pack while you swim or drive a sub, 115 m in each direction, north up. It shows the sea floor, bases, places you have found, your subs, and home, which stays on the rim when it is out of sight. Tap it (or press M) for the big map. It hides inside the pod and on phones held sideways. The floor picture is painted half a millisecond a frame and only again after 30 m.
+
 ## The builder (`js/game/toolbar.js`)
 - Taking the builder out opens the build list. Pick a piece, aim, click to place, or right click to go back to the list. With nothing picked, a click or right click opens the list again; Escape or clicking the sea closes it. The list only shows while it is open (`D.menu`).
 - Cutting ore or sea grapes brings the multitool back by itself. `TOOLBAR.out()` says if the builder is in hand. It takes the hand scooter's place on screen, and shows indoors too.
