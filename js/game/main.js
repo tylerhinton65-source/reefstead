@@ -102,7 +102,7 @@ WILDS.install({
   U,
   ground2,
   mRock,
-  mHalo,
+  mHalo:mHaloWild,
   haloGeo,
   RCOL,
   specks,
@@ -172,6 +172,7 @@ function light(dt){
   lights=mix(lights,pow<0?.3:1,Math.min(1,dt*2));
   U.uSun.value=mix(.07,.34,day);
   U.uGlow.value=mix(1.500,.62,day)*lights;
+  U.uWild.value=mix(.36,.62,day);
   mLine.color.set(0x3df0dc).multiplyScalar(mix(1.7,.9,day)*lights)
 }
 let sx=1e9,sz=1e9;
