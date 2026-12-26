@@ -42,10 +42,26 @@ class Kit{
   ring(R,y,n=20,x=0,z=0,c=GRY,h=.62){return this.rail(Array.from({length:n},(_,i)=>[x+S(i/n*TAU)*R,y,z+C(i/n*TAU)*R]),h,c,1)}
   ladder(x,z,y0,y1,ry=0){this.fine(()=>this.at(x,0,z,ry,()=>{for(const s of[-1,1])this.st([s*.2,y0,0],[s*.2,y1,0],.035,GRY,4);for(let y=y0+.2;y<y1;y+=.34)this.bx(.4,.04,.04,0,y,0,GRY)}));return this}
   lamp(x,y,z,c=TEA,s=5){const p=V(x,y,z).applyMatrix4(this.o);this.lamps.push([p.x,p.y,p.z,c,s]);return this.sp(.17,x,y,z,c,1,1,1,1,14)}
+  /* a ship's light: a flange, a ribbed glass in a cage, and a cap. Its glow breathes slowly (a size below 0 says so, see mHalo) */
+  beacon(x,y,z,c=RED,s=2.6,b=1){
+    const p=V(x,y+.3*b,z).applyMatrix4(this.o),L=q=>q.map(([r,h])=>[r*b,h*b]);
+    this.lamps.push([p.x,p.y,p.z,c,-s]);
+    this.la(L([[0,.09],[.13,.09],[.15,.07],[.23,.05],[.24,.03],[.24,-.02]]),x,y,z,DRK,0,24);
+    this.la(L([[.135,.08],[.15,.1],[.15,.14],[.135,.16]]),x,y,z,STL,0,24);
+    // the glass bulges out in rings, with the lamp shining through its middle
+    this.la(L([[.115,.15],[.14,.17],[.14,.2],[.125,.215],[.15,.235],[.15,.27]]),x,y,z,c,1.9,24,21);
+    this.la(L([[.15,.27],[.157,.285],[.157,.325],[.15,.34]]),x,y,z,rgb(c).clone().lerp(rgb('#ffffff'),.45),1,24);
+    this.la(L([[.15,.34],[.15,.375],[.125,.395],[.14,.41],[.13,.44],[.1,.46]]),x,y,z,c,1.9,24,21);
+    this.la(L([[.165,.445],[.17,.47],[.12,.52],[.04,.55],[0,.555]]),x,y,z,STL,0,24);
+    return this.fine(()=>{
+      for(let i=0;i<4;i++){const a=i/4*TAU+PI/4,X=x+S(a)*.185*b,Z=z+C(a)*.185*b;this.pipe([[x+S(a)*.2*b,y+.05*b,z+C(a)*.2*b],[X,y+.13*b,Z],[X,y+.42*b,Z],[x+S(a)*.13*b,y+.49*b,z+C(a)*.13*b]],.012*b,STL);this.sp(.022*b,x+S(a+.78)*.2*b,y+.055*b,z+C(a+.78)*.2*b,STL,0,1,.6,1,8)}
+      this.to(.187*b,.011*b,x,y+.305*b,z,STL,0,PI/2,0,TAU,24)
+    })
+  }
   crate(x,y,z,s,c,ry=0){return this.fine(()=>{this.bx(s*1.5,s,s,x,y+s/2,z,c,0,ry);for(const q of[.1,.9])this.bx(s*1.55,s*.09,s*1.05,x,y+s*q,z,DRK,0,ry);this.at(x,y,z,ry,()=>{for(const q of[-.5,0,.5])this.bx(s*.08,s*.9,s*1.04,q*s,s/2,0,DRK)})})}
   man(x,y,z,ry=0,c=COR){return this.fine(()=>this.at(x,y,z,ry,()=>figure(this,c)))}
   vent(x,y,z,s=1,ry=0){return this.fine(()=>this.at(x,y,z,ry,()=>{this.bx(1.1*s,.55*s,.8*s,0,.28*s,0,GRY);for(let i=0;i<4;i++)this.bx(.9*s,.05*s,.1*s,0,(.12+i*.11)*s,.4*s,DRK);this.cy(.28*s,.28*s,.08*s,0,.58*s,0,DRK,0,12)}))}
-  ant(x,y,z,h,c=RED){this.fine(()=>{this.cy(.03,.08,h,x,y+h/2,z,GRY,0,6);for(const t of[.45,.65])this.bx(.7*(1.2-t),.03,.03,x,y+h*t,z,GRY)});return this.lamp(x,y+h,z,c,3.4)}
+  ant(x,y,z,h,c=RED){this.fine(()=>{this.cy(.03,.08,h,x,y+h/2,z,GRY,0,6);for(const t of[.45,.65])this.bx(.7*(1.2-t),.03,.03,x,y+h*t,z,GRY)});return this.beacon(x,y+h-.06,z,c,3.4,.6)}
   dish(x,y,z,r,ry=0){return this.at(x,y,z,ry,()=>{this.cy(.09,.14,.9,0,.45,0,GRY,0,8);this.add(new T.LatheGeometry([[0,0],[.5,.06],[.85,.22],[1,.4],[.96,.4],[.8,.26],[0,.05]].map(p=>new T.Vector2(p[0]*r,p[1]*r)),24),WHT,0,this.m(0,.95,0,.8));this.fine(()=>{this.st([0,.95,0],[0,.95+r*.62*.7,r*.62*.72],.03);this.sp(.09,0,.95+r*.43,r*.45,COR,0,1,1,1,8)})})}
   sign(t,w,x,y,z,ry=0,c=TEA,bg='#0c3441'){this.signs.push({t,w,c,bg,m:this.o.clone().multiply(this.m(x,y,z,0,ry))});return this}
   gl(g,m){if(m)g.applyMatrix4(this.o.clone().multiply(m));else g.applyMatrix4(this.o);this.G.push(g.index?g.toNonIndexed():g);return this}
@@ -186,7 +202,7 @@ dock:{name:'Sub dock',r:9,h:14,pow:-6,link:1,txt:'Two subs run errands around to
 turbine:{name:'Current turbine',r:6,h:22,pow:32,txt:'Ocean currents turn into power.',mk(k){
   k.legs(3,3.700,.5,1.600);k.cy(1.500,2.7,1.200,0,1.900,0,GRY,0,26);k.fine(()=>{for(let i=0;i<14;i++){const a=i/14*TAU;k.cy(.1,.1,.2,S(a)*2.200,2.400,C(a)*2.2,DRK,0,6)}});
   k.la([[1.2,2.4],[.95,5],[.7,11],[.62,17]],0,0,0,HUL,0,26);k.to(.85,.08,0,7.200,0,TEA,1);k.to(.74,.14,0,10.3,0,COR);k.ladder(0,.95,2.500,15.800);
-  k.rb(1.200,1.300,.9,.3,0,16.900,0,PET);for(const s of[-1,1]){k.pipe([[0,16.900,0],[s*2,17.500,0],[s*4.2,17.200,0]],.36,HUL);k.st([0,14,0],[s*3,17.200,0],.13,STL);k.cap(.8,2.300,s*4.4,17.200,.1,HUL,0,PI/2);for(const z of[-.8,-.3,.2])k.to(.82,.07,s*4.4,17.200,z,STL,0,0,0,TAU,22);k.to(.83,.13,s*4.4,17.200,.9,COR,0,0,0,TAU,22);k.bx(.12,1.300,1.200,s*4.4,18.300,-1.300,COR);k.lamp(s*4.4,18.200,.1,s>0?'#5dff8a':RED,3);k.pane(.5,.35,s*5.200,17.300,.1,s*PI/2)}
+  k.rb(1.200,1.300,.9,.3,0,16.900,0,PET);for(const s of[-1,1]){k.pipe([[0,16.900,0],[s*2,17.500,0],[s*4.2,17.200,0]],.36,HUL);k.st([0,14,0],[s*3,17.200,0],.13,STL);k.cap(.8,2.300,s*4.4,17.200,.1,HUL,0,PI/2);for(const z of[-.8,-.3,.2])k.to(.82,.07,s*4.4,17.200,z,STL,0,0,0,TAU,22);k.to(.83,.13,s*4.4,17.200,.9,COR,0,0,0,TAU,22);k.bx(.12,1.300,1.200,s*4.4,18.300,-1.300,COR);k.beacon(s*4.4,17.9,.1,s>0?'#3cf08c':RED,4.2,1.7);k.pane(.5,.35,s*5.200,17.300,.1,s*PI/2)}
   k.at(2.700,0,-1.900,.9,()=>{k.rb(2.200,1.700,1.500,.2,0,1.500,0,HUL);k.bx(.7,1.150,.1,-.4,1.3,.76,PET);k.pane(.5,.45,.55,1.600,.78);k.bx(.9,.1,.12,0,2.150,.78,TEA,1)});k.pipe([[1.2,3,-.6],[1.900,3.100,-1.200],[2.500,2.200,-1.700]],.16,COR);
   towerBands(k)},
   dyn:[-1,1].map(s=>({at:[s*4.4,17.200,2],mk:k=>rotor(k,1),an:(o,t)=>o.rotation.z=t*.95}))},

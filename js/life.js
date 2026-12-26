@@ -2,7 +2,7 @@
    The water filter and the small grow bed are in js/rooms.js. The rules live in js/game/life.js. */
 const LIFEKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
-const {Kit,hash,C:{HUL,CRM,GRY,STL,DRK,PET,COR,TEA,AMB,LIM}}=MODELS;
+const {Kit,hash,C:{HUL,CRM,GRY,STL,DRK,PET,COR,TEA,AMB,LIM,RED}}=MODELS;
 const {ITEMS,PIECES,wall,leaf,bits:{plate,legs,holeOf}}=ROOMS;
 const GROW='#ffd6ec',ICE='#8cf5ff';
 const R=4.35,RIM=3.7,TALL=.8; // the glass: how wide, how high it starts, and how much it is flattened
@@ -26,7 +26,7 @@ function dome(k,sp){
       k.cy(.36,.36,.12,x*2.36,3.3,z*2.36,COR,0,24);
       k.cy(.06,.06,2.9,x*2.62,1.6,z*2.62,TEA,1,10);
       k.cy(.37,.4,.2,x*2.36,-.2,z*2.36,PET,0,24);
-      k.lamp(x*2.2,3.72,z*2.2,x*z>0?AMB:TEA,2.6)
+      if(x==z)k.beacon(x*2.24,3.62,z*2.24,x>0?'#3cf08c':RED)
     }
     if(c.legs)legs(k,2.1,-.3,c.legs)
   });
@@ -47,7 +47,7 @@ function dome(k,sp){
   for(const q of big?[1.12,.78,.4]:[.98,.55]){const[r,y]=top(q);k.to(r,.055,0,y,0,HUL,0,PI/2,0,TAU,56)}
   const hub=RIM+R*TALL;
   k.la([[0,-.16],[.42,-.1],[.5,.02],[.36,.16],[.14,.24],[0,.25]],0,hub,0,PET,0,28);
-  k.lamp(0,hub+.36,0,LIM,3.4);
+  k.beacon(0,hub+.2,0,'#3cf08c',3.4,.9);
   // the grow light hangs over the beds
   k.to(1.5,.09,0,4.25,0,HUL,0,PI/2,0,TAU,52);
   k.to(1.5,.05,0,4.16,0,GROW,.95,PI/2,0,TAU,52);
