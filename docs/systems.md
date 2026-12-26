@@ -29,18 +29,21 @@ Survival only. The grid grows with the base: every room, building, battery and o
 |---|---|
 | Current turbine | 8 to 16, steady, depending on the current at that spot |
 | Solar raft | up to 14 by day, 0 at night |
+| Solar array | up to 48 by day, 0 at night. Its panels turn to the sun (`float`) |
 | Power pylon | nothing. It passes power on up to 60 away |
-| Battery | stores spare power, about one night for a small base |
+| Battery | stores 70 kWh of spare power, about one night for a small base |
+| Battery bank | stores 350 kWh. Outside only |
 
 What everything uses is one list, `USE` in `power.js`: a corridor 1, rooms 2 to 5, most machines 1 or 2, a sub dock 4, a station 6. Anything new that needs power gets an entry there. `makes` says what turbines and rafts give.
 - Too little power never breaks anything: rooms go dark and only fill half a tank of air, trains wait at the platform, the dock can't build subs, plants grow at a third of the speed.
 - Saves from before power (no `pw` in the save) give each old room, station and dock its own supply, `q.old`, so old bases stay lit.
-- One power is 1 kW. A battery holds 70 kWh, counted in hours of the game's own day (`HOUR`, 17.5 seconds).
+- One power is 1 kW. `HOLDS` is what each battery holds, `SUN` what each raft makes at noon, counted in hours of the game's own day (`HOUR`, 17.5 seconds).
 - The base's part of the top bar (`#pwr`, `show()`) is the base you are at, or else the nearest: power, battery, and its oxygen level with how many people it supports. The numbers never count the piece in your hand; the striped part and the note do. Yellow means running on battery, red needs you. Trouble (another base without power, too little for tonight) hangs under the bar in `#under`.
 - A **power pylon** (item `pylon`, `FAR`) joins anything within 60 with a cable hung from its arm. It carries power only, like a track, so a far room is its own base with its own oxygen. The cable goes to the nearest room; a corridor only gets it when it is over 25 nearer (`CLOSER`). `top` feels for the real roof from above, so new shapes of building work by themselves.
 - Every turbine faces `POWER.HEAD`, into the one current, whatever way it was turned when saved.
 - Cables plug into each building at the places in `PORT` (`socket`). A new building that uses or makes power should get a line there.
-- `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
+- `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`, and all batteries in a grid are equally full. An item part with `gauge` (its bottom height) is stretched to show the charge.
+- Going dark: `dress` swaps each material for its dark twin in `OFF` (hull, glass, indoor plants, track lines). A new material that glows with `uGlow`, `uRoom` or `uHome` on something that uses power needs a twin there.
 
 ## Monorails and bases (`js/station.js` models, `js/game/mono.js` rules)
 Survival only. A station is a building you walk into, made of two base pieces: `stop`, the two-storey hall (1 by 3 squares) that rooms and corridors join like any room, and `plat`, the glass platform on top. You only ever place, move or take apart the `stop`; `MONO.fit` keeps the platform with it, and `MONO.whole(m)` turns a platform into its hall. Any code that looks at `base.m` meets both.
