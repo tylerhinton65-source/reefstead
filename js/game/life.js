@@ -45,31 +45,44 @@ function airOn(p){
   return a?.5+.5*a.level:.5
 }
 
-/* ---- the dome's own beds: four around the mast, standing on its floor ---- */
-const mid=m=>[(m.i+.5)*CE,m.y0+m.l*LV,(m.k+.5)*CE];
-function furnish(m){
-  const[X,Y,Z]=mid(m),b=LIFEKIT.BED;
+/* ---- what a dome comes with: four beds around the mast. A big one has eight long beds around those, and a fruit tree in each corner ---- */
+const PI=Math.PI;
+const mid=m=>[(m.i+(PIECES[m.t].w-1)/2)*CE,m.y0+m.l*LV,(m.k+(PIECES[m.t].d-1)/2)*CE];
+const OUTER=['corn','tomato','pumpkin','pepper','sun','berry','carrot','lettuce'],TREES=['orange','apple','lemon','apple'];
+// [what, x and z from the middle, turn, what grows]
+function kit(t){
+  const b=LIFEKIT.BED,A=LIFEKIT.ARC,L=[];
   CROP.forEach((crop,i)=>{
     const r=i*PI/2,c=Math.cos(r),s=Math.sin(r);
-    addItem({t:'domebed',x:X+b*c+b*s,y:Y,z:Z-b*s+b*c,r,out:0,crop,age:CROPS[crop].time*HEAD})
-  })
+    L.push(['domebed',b*c+b*s,-b*s+b*c,r,crop])
+  });
+  if(t!='bigdome')return L;
+  OUTER.forEach((crop,i)=>{
+    const r=(i>>1)*PI/2+(i%2?PI/2-LIFEKIT.TILT:LIFEKIT.TILT);
+    L.push([i%2?'archbed2':'archbed',Math.sin(r)*A,Math.cos(r)*A,r,crop])
+  });
+  TREES.forEach((crop,i)=>L.push(['dometree',i<2?6.4:-6.4,i%3?6.4:-6.4,0,crop]));
+  return L
+}
+function furnish(m){
+  const[X,Y,Z]=mid(m);
+  for(const[t,x,z,r,crop]of kit(m.t))addItem({t,x:X+x,y:Y,z:Z+z,r,out:0,crop,age:CROPS[crop].time*HEAD})
 }
 // the glass roof is solid from outside
 function roof(x,y,z){
   for(const m of base.m){
-    if(m.t!='farmdome')continue;
-    const[X,Y,Z]=mid(m),h=y-Y-3.4;
-    if(h<0||h>4.2)continue;
-    const r=LIFEKIT.R+.35;
-    if(Math.hypot((x-X)/r,(z-Z)/r,h/(r*LIFEKIT.TALL+.3))<1)return true
+    if(!DOME(m.t))continue;
+    const[X,Y,Z]=mid(m),h=y-Y-3.4,r=DOME(m.t).r+.35,up=r*LIFEKIT.TALL+.3;
+    if(h<0||h>up+.5)continue;
+    if(Math.hypot((x-X)/r,(z-Z)/r,h/up)<1)return true
   }
   return false
 }
-// the build list picture shows the beds too
-function sample(g){
-  for(let i=0;i<4;i++){
-    const r=i*PI/2,c=Math.cos(r),s=Math.sin(r),b=LIFEKIT.BED,o=itemG('domebed'),B=cropB('domebed',CROP[i],3);
-    o.position.set(b*c+b*s,0,-b*s+b*c);
+// the build list picture shows what grows there too
+function sample(g,d){
+  for(const[t,x,z,r,crop]of kit(d)){
+    const o=itemG(t),B=cropB(t,crop,3);
+    o.position.set(x,0,z);
     o.rotation.y=r;
     o.add(new T.Mesh(B.a,mLeaf));
     g.add(o)
@@ -96,6 +109,7 @@ function itemText(q){
 }
 const ABOUT={
   farmdome:'Comes with four beds, already planted.',
+  bigdome:'Comes with twelve beds and four fruit trees, already planted.',
   oxygen:`Makes air for ${OXYGEN} people.`,
   filter:'Water to drink, and beds grow three times faster.'
 };

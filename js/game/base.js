@@ -22,7 +22,11 @@ Object.assign(COST,{
   farmdome:[6,8,2],
   stop:[14,10,5],
   plat:[0,0,0],
+  bigdome:[14,18,5],
   domebed:[0,0,0],
+  archbed:[0,0,0],
+  archbed2:[0,0,0],
+  dometree:[0,0,0],
   bunk:[2,1,0],
   sofa:[2,1,0],
   table:[2,1,0],
@@ -44,7 +48,7 @@ const TABS={
   tools:['Tools','multi','blade','claw','flask','tin'],
   rooms:['Rooms','found','hall','turn','ramp','roomS','roomM','roomL','hatch','pano','win','solid','stairs','ladder'],
   power:['Power','turbine','solar','battery','pylon'],
-  farm:['Life support','oxygen','filter','farmdome','bedgrow','ftree','plot'],
+  farm:['Life support','oxygen','filter','farmdome','bigdome','bedgrow','ftree','plot'],
   ...FURNITURE.TABS,
   mine:['Mining','mine'],
   travel:['Travel','stop','dock']
@@ -90,9 +94,10 @@ const joined=m=>cellsOf(m).flatMap(([i,k])=>[
   ...[0,1,2,3].map(d=>mateOf(m,i,k,d)),
   ...RAMP(m.t)?[]:[at3(i,k,m.l+1,m.y0),at3(i,k,m.l-1,m.y0)].filter(n=>n&&!RAMP(n.t))
 ]).concat(m.up,MONO.whole(m)).filter(n=>n&&n!=m&&!n.todo&&Math.abs(n.y0-m.y0)<.05);
-const plain=t=>t=='farmdome'?'pano':'win'; // a wall with nothing saved for it: rooms from before Dec 26 2026 had windows all round
+const DOME=t=>PIECES[t]?.dome; // farm domes: what is known about their glass, or nothing
+const plain=t=>DOME(t)?'pano':'win'; // a wall with nothing saved for it: rooms from before Dec 26 2026 had windows all round
 const HALL=t=>t=='hall'||t=='turn';
-const first=t=>t=='farmdome'?'pano':HALL(t)||RAMP(t)?'win':'solid'; // what a new one starts with: solid walls, easy to put things against
+const first=t=>DOME(t)?'pano':HALL(t)||RAMP(t)?'win':'solid'; // what a new one starts with: solid walls, easy to put things against
 const at3=(i,k,l,y0)=>{const m=cm.get(key(i,k,l));return m&&!m.todo&&(y0==null||Math.abs(m.y0-y0)<.05)?m:null};
 const edge=(m,i,k,d)=>{
   if(portOf(m,i,k,d)==null)return'tube';
@@ -108,7 +113,7 @@ const facesOf=(m,i,k)=>HALL(m.t)?shapeAt(m,i,k).ends:[0,1,2,3];
 const hatchOff=(m,i,k)=>RAMP(m.t)?[1.2,4.1]:HALL(m.t)?shapeAt(m,i,k).k=='hub'?[.3,3.3]:[1.2,4.1]:[1.35,4.1];
 const linkAt=(i,k,l,y0)=>base.it.find(q=>(q.t=='stairs'||q.t=='ladder')&&q.i==i&&q.k==k&&q.l==l&&Math.abs(q.y0-y0)<.05);
 const holeSpec=q=>q&&(q.t=='stairs'?{t:'stairs'}:{t:'ladder',x:DX[q.d]*1.5,z:DZ[q.d]*1.5});
-const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3.4,sq:1,y:m.y0+m.l*LV,h:m.t=='farmdome'||RAMP(m.t)?8:m.t=='stop'?7:4}))),...base.f.map(f=>({x:f.i*CE,z:f.k*CE,r:3.4,sq:1,y:f.y0-1,h:.8})),...base.it.filter(q=>q.out).map(q=>({x:q.x,z:q.z,r:Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.62,y:q.y,h:ITEMS[q.t].h}))];
+const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3.4,sq:1,y:m.y0+m.l*LV,h:DOME(m.t)?.high||(RAMP(m.t)?8:m.t=='stop'?7:4)}))),...base.f.map(f=>({x:f.i*CE,z:f.k*CE,r:3.4,sq:1,y:f.y0-1,h:.8})),...base.it.filter(q=>q.out).map(q=>({x:q.x,z:q.z,r:Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.62,y:q.y,h:ITEMS[q.t].h}))];
 let feetL=[];
 // how far a point is from a room or foundation (squares, not circles, so things can stand close along a wall)
 const offCell=(cx,cz,x,z)=>Math.hypot(Math.max(0,Math.abs(cx-x)-2.6),Math.max(0,Math.abs(cz-z)-2.6));
@@ -209,7 +214,8 @@ function cropB(t,c,s){
   if(CB[j])return CB[j];
   const k=new Kit,d=ITEMS[t],z=d.out?1.55:1;
   k.indoor=!d.out;
-  d.grow.forEach(([x,y],i)=>{const o=k.o;k.o=k.m(x,d.gy,y,0,0,0,z,z,z);CROPS[c].mk(k,s,i*1.3+1);k.o=o});
+  const wide=CROPS[c].wide&&d.grow.length>8;
+  d.grow.forEach(([x,y],i)=>{if(wide&&i%2)return;const o=k.o;k.o=k.m(x,d.gy,y,0,0,0,z,z,z);CROPS[c].mk(k,s,i*1.3+1);k.o=o});
   return CB[j]={a:k.geo(),b:k.B.p.length?k.geo(k.B):null}
 }
 const stage=q=>Math.min(3,Math.floor(q.age/CROPS[q.crop].time*3+.0001));
@@ -264,7 +270,7 @@ const hallSide=(c,out)=>{
   }
   return{d:b,e:s.k=='hub'||bv>1.6?edge(c.m,c.i,c.k,b):'tube'}
 };
-const inRect=(q,x,z,g=0)=>{const c=Math.cos(q.r),s=Math.sin(q.r),dx=x-q.x,dz=z-q.z,d=ITEMS[q.t];return Math.abs(dx*c-dz*s)<d.w/2+g&&Math.abs(dx*s+dz*c)<d.d/2+g};
+const inRect=(q,x,z,g=0)=>{const c=Math.cos(q.r),s=Math.sin(q.r),dx=x-q.x,dz=z-q.z,d=ITEMS[q.t];if(d.arc)return d.arc(dx*c-dz*s,dx*s+dz*c,g);return Math.abs(dx*c-dz*s)<d.w/2+g&&Math.abs(dx*s+dz*c)<d.d/2+g};
 function baseSolid(x,y,z){
   if(!y0s.length)return false;
   const c=cellAt(x,y,z);
@@ -705,7 +711,7 @@ function fitStruct(t,i,k,l,r,skip,up=0){
       if(t=='found'&&q<0)return{bad:'Something is already there'};
       touch.push(m);
       if(q==l-1)under=!HALL(m.t)&&!RAMP(m.t);
-      if(q==l-1&&m.t=='farmdome'||q>l&&t=='farmdome')return{bad:'A farm dome needs open water above its glass'}
+      if(q==l-1&&DOME(m.t)||q>l&&DOME(t))return{bad:'A farm dome needs open water above its glass'}
     }}
     near(fm.get(a+','+b));
     for(let q=0;q<4;q++){
@@ -735,7 +741,7 @@ function fitStruct(t,i,k,l,r,skip,up=0){
   for(const[a,b]of L){
     const x=a*CE,z=b*CE;
     for(const q of base.it)if(q.out&&q.y>Y-2.5&&q.y<Y+(RAMP(t)?7:3.5)&&offCell(x,z,q.x,q.z)<Math.min(ITEMS[q.t].w,ITEMS[q.t].d)/2)return{bad:`The ${ITEMS[q.t].n.toLowerCase()} is in the way`};
-    for(const c of city.l)for(const q of c.pts)if(Math.abs(q.x-x)<3.6&&Math.abs(q.z-z)<3.6&&q.y>Y-1&&q.y<Y+(t=='farmdome'||RAMP(t)?9:5))return{bad:'A monorail track runs through here'};
+    for(const c of city.l)for(const q of c.pts)if(Math.abs(q.x-x)<3.6&&Math.abs(q.z-z)<3.6&&q.y>Y-1&&q.y<Y+(DOME(t)?DOME(t).high+1:RAMP(t)?9:5))return{bad:'A monorail track runs through here'};
     if(!D.dry&&Math.abs(D.p.x-x)<3.1&&Math.abs(D.p.z-z)<3.1&&D.p.y>Y-1&&D.p.y<Y+(RAMP(t)?8:4.4))return{bad:'Back up a little'}
   }
   return{...f,side,under}
@@ -823,7 +829,7 @@ function aimPart(){
       const cx=(I+a+(w-1)/2)*CE-X,cz=(K+c+(d-1)/2)*CE-Z,cy=(f.y0-f.up+l*LV+1.7-Y)*(base.m.length?1.15:.15),
         // a dome upstairs needs stairs to get in, so it goes beside your rooms unless you aim well up.
         // a spot that joins your rooms beats one that leaves a gap
-        v=cx*cx+cz*cz+cy*cy+(t=='farmdome'?l*45:0)-(f.side?t=='farmdome'?110:60:0)+(l&&!f.under?12:0)+f.lift.reduce((q,g)=>q+Math.abs(g[1]-f.up)*2,0);
+        v=cx*cx+cz*cz+cy*cy+(DOME(t)?l*45:0)-(f.side?DOME(t)?110:60:0)+(l&&!f.under?12:0)+f.lift.reduce((q,g)=>q+Math.abs(g[1]-f.up)*2,0);
       if(v<bv){bv=v;best={i:I+a,k:K+c,l,y0:f.y0,lift:f.lift,used:f.up,under:f.under}}
     }
     if(best&&bv<110){bad='';Object.assign(b,best);b.g.position.set((b.i+(w-1)/2)*CE,b.y0+b.l*LV,(b.k+(d-1)/2)*CE);b.g.rotation.y=b.mod?(b.r-b.mod.r)*PI/2:(t=='roomM'||t=='stop')&&b.r%2?PI/2:0}else{b.g.visible=false;bad=bad||'Aim at open space'}
@@ -1017,7 +1023,7 @@ function placePart(){
     }else{
       base.m.push(m);
       refreshBase();
-      if(t=='farmdome')SUPPORT.furnish(m);
+      if(DOME(t))SUPPORT.furnish(m);
       if(FIX.sealed().length>shut){
         // a new base: next you pick where its door goes
         after();
@@ -1220,7 +1226,7 @@ function partThumb(t){
       })))
     }
   }else if(WALLS[t]){const k=new Kit;ROOMS.wall(k,t,CE,-2.35,1);g=build(kitB(k))}else g=itemG(t);
-  if(t=='farmdome')SUPPORT.sample(g);
+  if(DOME(t))SUPPORT.sample(g,t);
   if(ITEMS[t]&&ITEMS[t].grow){const B=cropB(t,ITEMS[t].tree?'orange':t=='plot'?'pumpkin':'tomato',3),m=new T.Mesh(B.a,mLeaf);g.add(m)}
   g.rotation.y=WALLS[t]?-.45:ITEMS[t]&&ITEMS[t].wall?-.3:.55;
   g.updateMatrixWorld(true);

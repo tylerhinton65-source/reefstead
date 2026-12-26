@@ -52,7 +52,7 @@ function finish(s){
     s.j='';
     base.m.push(s);
     refreshBase();
-    if(s.t=='farmdome')SUPPORT.furnish(s);
+    if(DOME(s.t))SUPPORT.furnish(s);
     FIX.door(s)
   }else{
     B.splice(B.indexOf(s),1);

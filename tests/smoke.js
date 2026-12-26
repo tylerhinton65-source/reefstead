@@ -234,6 +234,17 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.beginPart('auto');const L=[...document.querySelectorAll('#card button')].map(b=>b.textContent);want(L.includes('Kitchen')&&L.includes('Close'),'no styles to pick from: '+L);closeCard();
     return{most:JSON.stringify(n),fail:[...new Set(bad)].slice(0,5).join('; ')||0}`);
   // signs: hang one over the door, write on it with real keys, and find it again after moving and loading
+  // the big farm dome: comes planted, joins a small room, every bed can be reached, and a small dome from an old save is still the same
+  await run('big dome',`const h=(x,z)=>{let a=-99;for(let i=-18;i<13;i+=2)for(let j=-12;j<13;j+=2)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-25,15)+.6,B=F.base,bad=[],want=(q,t)=>q||bad.push(t);
+    F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,res:{iron:20,sand:20,copper:9},base:{m:[['bigdome',-6,2,0,y0,0,{'-5,2,2':'hatch'}],['farmdome',-8,2,0,y0,0,{}]],f:[],it:[['domebed',-36.55,y0,13.45,0,'berry',50,0]]}});
+    F.podOut();const small=JSON.stringify(F.dump().base.it);SUPPORT.furnish(B.m[0]);const it=B.it.slice(1),n=t=>it.filter(q=>q.t.startsWith(t)).length;
+    want(n('domebed')==4&&n('archbed')==8&&n('dometree')==4,'it came with '+it.map(q=>q.t));want(it.every(q=>q.crop&&cellAt(q.x,y0+.5,q.z)?.m==B.m[0]),'something is outside or not planted');
+    want(JSON.stringify(F.dump().base.it.slice(0,1))==small,'the old bed changed');want(edge(B.m[0],-6,3,3)=='door','it does not join the small dome');
+    D.dry=true;D.feet=y0;D.p.set(-25,y0+1.62,8.6);D.v.set(0,0,0);D.pit=0;
+    const to=(x,z)=>{for(let i=0;i<200&&Math.hypot(D.p.x-x,D.p.z-z)>.2;i++){D.yaw=Math.atan2(D.p.x-x,D.p.z-z);F.keys.KeyW=1;F.step(1/30)}F.keys.KeyW=0;want(Math.hypot(D.p.x-x,D.p.z-z)<.4,'stuck on the way to '+x+','+z)};
+    for(const a of[180,157,135,112,90,67,45,22,0,-45,-90])to(-25+Math.sin(a*Math.PI/180)*2.35,15+Math.cos(a*Math.PI/180)*2.35);to(-30.1,15);to(-30.1,20.1);to(-25,20.1);
+    const s=JSON.stringify(F.dump().base);F.load(JSON.parse(JSON.stringify(F.dump())));want(JSON.stringify(F.dump().base)==s,'changed when loading');
+    return{items:it.length,fail:bad.join('; ')||0}`);
   await run('sign',`const h=(x,z)=>{let a=-99;for(let i=-8;i<9;i++)for(let j=-8;j<9;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,w={};for(let d=0;d<4;d++)w['-6,2,'+d]=d==2?'hatch':'solid';
     F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:9,sand:9,copper:9},base:{m:[['roomS',-6,2,0,y0,0,w]],f:[],it:[['bunk',-31.3,y0,11.2,0,0,0,0]]}});
         F.podOut();D.dry=true;D.feet=y0;D.p.set(-30,y0+1.62,10.8);D.yaw=0;D.pit=.35;F.beginPart('sign');go(.1);const bad=F.bp.bad;F.placePart();const i=document.getElementById('signIn');
