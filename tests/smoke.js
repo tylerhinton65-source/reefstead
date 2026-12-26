@@ -64,6 +64,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     if(F.base.m.length!=2)return{fail:'staying close did not build the room'};if(!S.B.length)return{fail:'the turbine out of reach got built'};
     F.COLONY.arrive();for(let i=0;i<240&&S.B.length;i++){D.p.set(-8,y0+4,0);D.v.set(0,0,0);G.air=90;go(.5)}
     if(S.B.length||F.city.b.filter(q=>q.t=='turbine').length!=2)return{fail:'nobody came to build the turbine: '+F.COLONY.L.map(F.COLONY.doing)};if(lights()!=n0)return{fail:'the number of lights changed'};return{say}`);
+  // a mine from before the deposits moved still digs, no tractors, and two drones take its ore to the pod and come back
+  await run('ore drones',`F.load({v:1,story:1,time:.5,best:0,b:[['pod',0,0,.7,0],['mine',36,4,0,2]],l:[],told:1,kit:1,res:{iron:0,sand:0,copper:0}});F.podOut();const c=F.MINES.crews,n=[0,0];let was=[];
+    for(let i=0;i<1800;i++){F.MINES.fly(.05,i*.05);c.slice(0,2).forEach((q,j)=>{if(was[j]!=q.full){n[j]++;was[j]=q.full}})}const near=DEPOSITS.L.filter(d=>Math.hypot(d.x,d.z)<60).length;D.p.set(30,F.H(30,14)+4,14);D.v.set(0,0,0);D.yaw=-.5;D.pit=-.1;go(.3);const t=F.MINES.text(F.city.b[1]);
+    return{n,t,fail:Math.min(...n)<4?'the drones are stuck: '+n:!/sand/.test(t)?'the old mine stopped':near?'a deposit is close to home':0}`);
   await run('people',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,C=F.COLONY,G=F.G,lights=()=>{let k=0;F.scene.traverse(o=>k+=o.isLight?1:0);return k};
     F.load({v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0],['turbine',-50,20,0,0]],l:[],told:1,kit:1,ox:1,res:{iron:20,sand:20,copper:20},base:{m:[['roomL',-6,2,0,y0,0,{'-6,2,2':'hatch'}]],f:[],it:[['bunk',-31.2,y0,14,0,0,0,0,0],['bedgrow',-26,y0,16.6,3.14,'lettuce',1e6,0,0]],food:0},pw:{v:1}});F.podOut();
     const stay=()=>{D.p.set(-20,y0+6,-8);D.v.set(0,0,0);G.air=99},quick=s=>{for(let i=0;i<s*20;i++){stay();C.step(.05,i*.05)}},n0=lights();stay();go(1);
