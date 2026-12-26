@@ -95,17 +95,20 @@ const itemText=()=>busy()?'Shut, to keep the water out. It slides open when you 
 const mWater=new T.ShaderMaterial({
   transparent:true,
   depthWrite:false,
-  uniforms:{uT:U.uT,uDay:U.uDay},
+  uniforms:{uT:U.uT,uDay:U.uDay,uLit:{value:1}},
   vertexShader:'varying vec3 w,v;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;v=cameraPosition-q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
-  fragmentShader:`varying vec3 w,v;uniform float uT,uDay;
+  fragmentShader:`varying vec3 w,v;uniform float uT,uDay,uLit;
   void main(){
     vec2 p=w.xz;
     float a=sin(p.x*3.1+uT*1.3+sin(p.y*2.3-uT))+sin(p.y*3.7-uT*1.1+sin(p.x*1.9+uT*.7)),s=pow(max(0.,1.-abs(a)*.6),6.);
     float f=pow(1.-abs(normalize(v).y),3.);
     vec3 c=mix(vec3(.05,.3,.38),vec3(.13,.55,.62),.35+.65*uDay)+s*.28+f*.2;
-    gl_FragColor=vec4(c,.62+f*.25);
+    gl_FragColor=vec4(c*uLit,.62+f*.25);
   }`
 });
+// the same water in a room with its lights out
+const mDim=mWater.clone();
+mDim.uniforms={...mWater.uniforms,uLit:{value:.3}};
 const rect=(x0,x1,z0,z1)=>new T.PlaneGeometry(x1-x0,z1-z0).rotateX(-PI/2).translate((x0+x1)/2,0,(z0+z1)/2);
 function sheet(m){
   const g=new T.Group,add=(q,x,z,r=0)=>{const o=new T.Mesh(q,mWater);o.position.set(x,0,z);o.rotation.y=r;o.renderOrder=2;g.add(o)};
@@ -277,6 +280,8 @@ function draw(){
       w.g=sheet(m);
       w.j=m.j
     }
+    const u=POWER.on(m)?mWater:mDim;
+    if(w.g.children[0].material!=u){for(const o of w.g.children)o.material=u}
     w.g.position.y=m.y0+m.l*LV+.015+w.v
   }
 }
@@ -399,5 +404,5 @@ function load(s){
     leak={m,i,k,d,x:i*CE+DX[d]*2.15,z:k*CE+DZ[d]*2.15,sx:i*CE+DX[d]*1.35,sz:k*CE+DZ[d]*1.35,state:on?'leak':'warn',t,fix:null}
   }
 }
-return{TUNE,step,start,aim,wet,wade,goal,itemText,dump,load,depth,mats:[mWater],get leak(){return leak},get water(){return W}}
+return{TUNE,step,start,aim,wet,wade,goal,itemText,dump,load,depth,mats:[mWater,mDim],get leak(){return leak},get water(){return W}}
 })();
