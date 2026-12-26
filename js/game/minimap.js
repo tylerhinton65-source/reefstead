@@ -10,6 +10,7 @@ const MINI=(()=>{
     WILDS.toggle(true);
     el.blur()
   };
+  el.hidden=true;
   $('pack').append(el);
   const c=el.firstChild,x=c.getContext('2d');
   const sheet=()=>{
