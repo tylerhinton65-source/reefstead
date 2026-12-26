@@ -79,7 +79,7 @@ function drink(c){
     if(c.nd.food<TUNE.also&&base.food>TUNE.keep)meal(c,TUNE.cooked);
     return true
   }});
-  if(!f)return atPod(c,'Getting a drink from your pod');
+  if(!f)return atPod(c,'Getting a drink from your '+podWord());
   const r=ITEMS.filter.d/2+.8,q=f.out?{x:f.x+Math.sin(f.r)*r,y:f.y+1.2,z:f.z+Math.cos(f.r)*r}:COLONY.standBy(f.x,f.z,f.y,r,f.r);
   return q&&task(c,q,Math.atan2(f.x-q.x,f.z-q.z),{out:!!f.out,pose:'desk',text:'Getting a drink at the water filter',step(){
     if(c.t<4)return false;
@@ -115,23 +115,23 @@ function eat(c){
     meal(c,TUNE.fresh);
     return true
   }});
-  return atPod(c,'Getting food from your pod')
+  return atPod(c,'Getting food from your '+podWord())
 }
 // once per game: why they keep swimming to the pod
 function hint(c,k){
   if(told.has(k)||!D.on)return;
   told.add(k);
-  const why=k=='food'?'hungry, so the pod is sharing its food. Grow some and they\'ll eat at home':'thirsty, so the pod is sharing its water. A water filter with power lets them drink at home';
+  const why=k=='food'?'hungry, so the '+podWord()+' is sharing its food. Grow some and they\'ll eat at home':'thirsty, so the '+podWord()+' is sharing its water. A water filter with power lets them drink at home';
   say(`${c.w.n} is ${why}.`)
 }
 function find(c){
   const n=c.nd;
   if(!n)return null;
-  if(n.air<TUNE.gasp)return c.out||!c.fresh?atPod(c,'Getting air from your pod'):null;
+  if(n.air<TUNE.gasp)return c.out||!c.fresh?atPod(c,'Getting air from your '+podWord()):null;
   for(const k of n.water<n.food?['water','food']:['food','water']){
     if(n[k]>TUNE.low)continue;
     const q=k=='food'?eat(c):drink(c);
-    if(q&&/pod$/.test(q.text))hint(c,k);
+    if(q&&/(pod|boat)$/.test(q.text))hint(c,k);
     if(q)return q
   }
   return null
