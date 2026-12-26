@@ -31,15 +31,18 @@ function load(e,a=[]){
   e.loan=!!a[6]
 }
 
-/* ---- dev mode lends you a Minnow, parked by the pod. Turning dev mode off takes it back; subs you built stay ---- */
+/* ---- dev mode lends you whichever subs you don't have, parked by the pod. Turning dev mode off takes them back; subs you built stay ---- */
 function lend(){
   if(!G.story)return false;
   if(G.dev){
     const b=podB();
-    if(!b||fleet.some(e=>e.i==1))return false;
-    const e=launch(1,b);
-    if(e)e.loan=true;
-    return !!e
+    let n=0;
+    if(b)for(const i of[1,0,2]){ // the Minnow gets the nearest spot
+      if(fleet.some(e=>e.i==i))continue;
+      const e=launch(i,b);
+      if(e){e.loan=true;n++}
+    }
+    return n>0
   }
   for(const e of fleet.filter(e=>e.loan)){
     if(D.sub==e)swimOut(e);
@@ -151,17 +154,11 @@ function sleep(){
   },1000)
 }
 
-/* ---- the little display beside your air ---- */
-const st=document.createElement('style'),el=document.createElement('div');
-st.textContent=`#kit{position:fixed;left:214px;top:12px;width:176px;padding:9px 12px 11px;color:#e9fbf8;background:linear-gradient(160deg,#0a3a49e0,#06212ce0);border-radius:14px;font-size:14px;font-weight:600;line-height:1.3}
-#kit b{display:block;font-size:15px;margin-bottom:2px}#kit p{margin:5px 0 0;display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
-#kit i{display:block;height:6px;border-radius:3px;background:#ffffff22;overflow:hidden;margin-top:2px}#kit i u{display:block;height:100%;border-radius:3px;background:#58f0dc}#kit .low u{background:#ff8a5c}
-@media(max-width:1000px){#kit{left:12px;top:auto;bottom:12px}}
-@media(max-width:760px){#kit{left:174px;right:62px;top:74px;bottom:auto;width:auto;font-size:13px;padding:7px 10px 9px}}`;
+/* ---- the sub's own part of the top bar, in place of the base's ---- */
+const el=document.createElement('div');
 el.id='kit';
 el.hidden=true;
-document.head.append(st);
-$('dive').append(el);
+$('pack').append(el);
 let wait=0;
 function panel(){
   const e=D.sub;
@@ -170,17 +167,17 @@ function panel(){
   wait=8;
   const s=state(e),f=fit(e),pc=v=>Math.round(v*100)+'%',L=[];
   if(f.spare)L.push(['Spare air',G.dev?'full':Math.ceil(e.kit.spare)+' s',G.dev?1:e.kit.spare/f.spare,.25]);
-  if(f.run)L.push([e.home==2&&s.batt<.995?'Charging':'Power',pc(s.batt),s.batt,.2]);
+  if(f.run)L.push([e.home==2&&s.batt<.995?'Charging':'Battery',pc(s.batt),s.batt,.2]);
   L.push(['Hull',pc(s.hull),s.hull,.3]);
   const sig=e.k+L.map(a=>a[0]+a[1]).join();
   if(sig==shown)return;
   shown=sig;
   const mk=(t,x,...c)=>{const q=document.createElement(t);if(x)q.textContent=x;q.append(...c);return q};
-  el.replaceChildren(mk('b',e.d.name),...L.flatMap(([n,v,k,lo])=>{
-    const u=mk('u'),i=mk('i','',u);
+  el.replaceChildren(mk('h3',e.d.name),...L.map(([n,v,k,lo])=>{
+    const u=mk('u'),c=mk('section','',mk('b',n),mk('span',v),mk('i','',u));
     u.style.width=clamp(k,0,1)*100+'%';
-    if(k<lo)i.className='low';
-    return[mk('p','',mk('span',n),mk('span',v)),i]
+    if(k<lo)c.className='low';
+    return c
   }))
 }
 /* ---- a reminder along the bottom of which key does what, most of all how to get out ---- */
