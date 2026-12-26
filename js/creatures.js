@@ -21,7 +21,7 @@ function fin(k,L,lead,trail,th,col,kind,n=22,m=10,side=1,root=0){
     const a=u*TAU,q=v*(1+root)-root,t=Math.max(0,q),z0=lead(t),z1=trail(t),c=(z0+z1)/2,h=(z0-z1)/2;
     const e=Math.sqrt(Math.max(0,q<0?1-q*q/root/root:1-Math.pow(t,9)));
     return[side*L*q,S(a)*th*(1-t*.8)*e,c+C(a)*h*e]
-  },col,kind,0,side>0)
+  },col,kind,0,side<0)
 }
 const K=c=>new T.Color(c),mixc=(a,b,t)=>K(a).lerp(K(b),t);
 
@@ -128,6 +128,72 @@ function crab(hi=true){
   g.setAttribute('lg',new T.Float32BufferAttribute(L,3));
   return g
 }
+/* ---------- humpback whale, 14.6 long ----------
+   Long white-edged flippers, grooves under the throat, knobs on the head. The graphics card bends it (`whale` in graphics.js). */
+function whale(hi=true){
+  const k=new Kit,TAIL=-6.9,A=[[-6.9,.25,.02,.02],[-6.7,.25,.11,.3],[-6,.22,.18,.42],[-5,.15,.34,.58],[-3.6,.05,.68,.86],[-2,-.02,1.1,1.18],[0,-.05,1.46,1.48],[1.8,-.08,1.62,1.6],[3.4,-.14,1.55,1.48],[4.8,-.2,1.32,1.2],[6,-.22,1,.88],[6.9,-.2,.6,.5],[7.3,-.18,.26,.21],[7.42,-.18,.01,.01]];
+  const cr=(a,b,c,d,t)=>.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t),n=A.length-1;
+  const at=v=>{const s=v*n,i=Math.min(n-1,Math.floor(s)),q=e=>A[Math.max(0,Math.min(n,e))];return[0,1,2,3].map(j=>cr(q(i-1)[j],q(i)[j],q(i+1)[j],q(i+2)[j],s-i))};
+  const lip=z=>-.28-.34*sst(6.4,3.9,z)-.25*sst(4.6,3.7,z); // height of the mouth line
+  const groove=(a,z)=>{const f=Math.abs(a>PI?a-TAU:a);return sst(1.95,2.15,f)*sst(-.9,.4,z)*sst(7,6.2,z)*(.5-.5*C(f*30))}; // 0 on a ridge, 1 deep in a pleat
+  const skinAt=(a,v)=>{
+    let[z,y,w,h]=at(v),c=C(a),s=S(a),X=s*Math.max(0,w),Y=c*Math.max(0,h);
+    if(c>0)Y*=1-.3*sst(3.6,5.6,z);                                  // a flat top to the head
+    else Y*=1+.1*sst(1,3.5,z)*sst(7,5.4,z);                         // and a full throat
+    Y+=.05*Math.max(0,c)*sst(-2.7,-3.2,z)*sst(-6.3,-5.7,z)*Math.abs(S(z*4.6)); // knuckles along the tail
+    const d=y+Y-lip(z),j=sst(3.6,4.3,z);
+    X*=1+.07*j*sst(.04,-.12,d);                                     // the lower jaw is the wider one
+    const r=1-.032*groove(a,z)-.03*j*Math.exp(-d*d*260);
+    return[X*r,y+Y*r,z]
+  };
+  const DARK=K('#22333f'),SIDE=K('#41596a'),PALE=K('#e6ebe6'),LINE=K('#5f7780');
+  const hide=(u,v,x,y,z)=>{
+    const a=u*TAU,m=nz(x*1.7+z*.9+20,y*1.7+z*.6+9),f=nz(z*4.1+30,y*5+x*2+11),c=DARK.clone().lerp(SIDE,sst(1.2,-.7,y)*.8+.3*(m-.5));
+    const w=sst(-.42,-.72,y+.5*(m-.5)+.18*(f-.5)-.25*sst(1,-3,z)+.12*sst(3,6,z));
+    c.lerp(PALE,w*.94);
+    c.lerp(LINE,groove(a,z)*(.35+.45*w));
+    c.lerp(PALE,sst(.88,.93,nz(z*1.1+x*5+50,y*8+z*3))*.28*(1-w));      // old scratches
+    c.lerp(PALE,sst(.9,.95,nz(z*4.5+7,x*5+y*5+70))*.3);
+    const d=y-lip(z);
+    return c.lerp(K('#0f1a21'),sst(3.7,4.2,z)*Math.exp(-d*d*700)*.8)
+  };
+  sheet(k,hi?168:64,hi?96:44,(u,v)=>skinAt(u*TAU,v),hide,24);
+  // a point on the skin at length z, for things that sit on it
+  const vOf=z=>{let a=0,b=1;for(let i=0;i<22;i++){const m=(a+b)/2;at(m)[0]<z?a=m:b=m}return a},on=(a,z)=>skinAt(a,vOf(z));
+  const aOf=(y,z,s)=>{let a=.05,b=PI-.05;const v=vOf(z);for(let i=0;i<20;i++){const m=(a+b)/2;skinAt(m,v)[1]>y?a=m:b=m}return s>0?a:TAU-a};
+  // knobs: a row down the middle of the head, one each side, and some along the jaw
+  const knob=(a,z,r)=>{const[x,y,q]=on(a,z);k.sp(r,x,y,q,'#34495a',0,1,.8,1.1,hi?9:6)};
+  for(let i=0;i<8;i++)knob(0,4.7+i*.31,.055+.02*hash(i,1));
+  for(const s of[-1,1]){
+    for(let i=0;i<8;i++)knob(s>0?.72+.05*hash(i,4):TAU-.72-.05*hash(i,5),4.6+i*.29,.05+.025*hash(i,2));
+    for(let i=0;i<9;i++)knob(aOf(lip(4.7+i*.27)-.17-.12*hash(i,s+7),4.7+i*.27,s),4.7+i*.27,.045+.025*hash(i,3));
+    // the eye, low on the side just behind the mouth
+    const ea=aOf(-.62,3.95,s),[ex,ey,ez]=on(ea,3.95);
+    k.sp(.15,ex-s*.075,ey,ez,'#2c404d',0,1,.72,1.25,14);
+    k.sp(.08,ex+s*.022,ey-.005,ez+.01,'#0a1013',0,.8,.9,1.15,14);
+    k.sp(.017,ex+s*.082,ey+.03,ez+.035,'#ffffff',.6,1,1,1,8);
+    k.sp(.13,...on(s>0?.09:TAU-.09,4.05).map((q,i)=>i==1?q-.012:q),'#0f1a21',0,.38,.22,1.3,10);
+    // barnacles
+    if(hi)for(let i=0;i<11;i++){const z=6.1+.85*hash(i,s+20)-(i>6?1.6:0),a=aOf(lip(z)-.22-.4*hash(i,s+30),z,s),[x,y,q]=on(a,z);k.sp(.035+.03*hash(i,9),x,y,q,'#d8d4c4',0,1,1,1,6)}
+    // flippers a third as long as the whale, knobbly in front and white below
+    const o=k.o;
+    k.o=o.clone().multiply(k.m(s*1.22,-.78,2.75,0,s*.5,s*-.3));
+    fin(k,4.7,t=>.6-.12*t-1.05*Math.pow(t,2.6)+.075*Math.abs(S(t*19))*sst(.06,.2,t)*sst(1,.9,t),t=>-.55+.16*S(t*PI)-.75*Math.pow(t,2.4),.17,(u,v,x,y,z)=>{
+      const up=S(u*TAU),e=nz(x*2.4+40,z*3+12),c=PALE.clone().lerp(LINE,.3*nz(x*4,z*5+30));
+      return up>.05?c.lerp(DARK,sst(.05,.25,up)*sst(.25,.45,e+.35-.12*v*3)):c},24,hi?46:20,hi?12:6,s,.16);
+    k.o=o.clone().multiply(k.m(0,.25,-6.35,0,0,s*.04));
+    fin(k,2.55,t=>.85-1.75*Math.pow(t,1.25),t=>-.4-.5*S(Math.min(1,t*1.7)*PI/2)-.62*t*t+.035*S(t*40)*sst(.1,.3,t),.13,(u,v,x,y,z)=>{
+      const up=S(u*TAU),e=nz(x*2+4,z*2.4+60),c=DARK.clone().lerp(SIDE,.5*e);
+      return up<-.05?c.lerp(PALE,sst(-.05,-.3,up)*sst(.28,.5,e+.12)*sst(.99,.85,Math.abs(C(u*TAU)))):c},24,hi?36:16,hi?10:6,s,.1);
+    k.o=o
+  }
+  // the small hooked fin on its hump
+  const o=k.o;
+  k.o=o.clone().multiply(k.m(0,.92,-2.35));
+  sheet(k,16,14,(u,v)=>{const a=u*TAU,q=Math.pow(1-v,.7);return[S(a)*.17*(1-v*.85),v*.62-.12,C(a)*.75*q-.62*v*v-.1]},(u,v)=>DARK.clone().lerp(SIDE,.3*v),24);
+  k.o=o;
+  return k.geo()
+}
 /* ---------- garden eel: a wiggly tube the shader lifts out of the sand ---------- */
 function eel(hi){const k=new Kit;sheet(k,hi?9:6,hi?18:9,(u,v)=>{const a=u*TAU,r=.021*(v>.93?Math.sqrt(Math.max(0,1-Math.pow((v-.93)/.07,2)))*1.15+.0001:1+.18*sst(.8,.93,v));return[S(a)*r,v*.62,C(a)*r]},(u,v)=>{const d=hash(Math.floor(v*26),Math.floor(u*6));return d>.8&&v<.88?K('#4a3b34'):mixc('#f3efe2','#e9c56a',S(v*40)>.3?.55:0)},24);for(const s of[-1,1])k.sp(.008,s*.019,.595,.012,'#101010',0,1,1,1,6);return k}
 /* ---------- jellyfish: bell, frilly arms and tentacles; part id sits in uv2 (x) ---------- */
@@ -136,4 +202,4 @@ function jelly(hi){const P=[],U=[],Q=[],I=[];let b=0;const add=(nu,nv,f,id)=>{fo
   for(let i=0;i<5;i++){const a0=i/5*TAU;add(6,hi?26:12,(u,v)=>{const w=(.16+.1*S(v*PI))*(1-v*.55),e=(u-.5)*2,a=a0+v*.9,r=.16+.1*v;return[S(a)*r+C(a)*e*w,.3-v*2.5,C(a)*r-S(a)*e*w+.06*S(v*34+u*5)*Math.abs(e)]},1)}
   const m=hi?22:10;for(let i=0;i<m;i++){const a=i/m*TAU,L=1.7+hash(i,3)*2.1;add(1,hi?18:8,(u,v)=>[S(a)*.94+(u-.5)*.022*C(a),-.08-v*L,C(a)*.94-(u-.5)*.022*S(a)],2)}
   const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('part',new T.Float32BufferAttribute(Q,1));g.setIndex(I);g.computeVertexNormals();return g}
-return{turtle,manta,dolphin,crab,eel,jelly,sheet,loft,fin}})();
+return{turtle,manta,dolphin,whale,crab,eel,jelly,sheet,loft,fin}})();

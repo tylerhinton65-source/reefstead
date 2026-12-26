@@ -164,7 +164,7 @@ function light(dt){
   U.uDay.value=day;
   const ev=mix(.16,.36,day);
   mHull.envMapIntensity=ev;
-  mRock.envMapIntensity=mFish.envMapIntensity=mKelp.envMapIntensity=mFarm.envMapIntensity=mFlap.envMapIntensity=mCrab.envMapIntensity=ev*.6;
+  mRock.envMapIntensity=mFish.envMapIntensity=mKelp.envMapIntensity=mFarm.envMapIntensity=mFlap.envMapIntensity=mCrab.envMapIntensity=mWhale.envMapIntensity=ev*.6;
   mGlass.envMapIntensity=mix(.7,2,day);
   sun.color.set(day>.5?0xfff1d0:0x8fc4ff);
   lights=mix(lights,pow<0?.3:1,Math.min(1,dt*2));
@@ -199,7 +199,6 @@ const swim=(m,x,y,z,r,yaw,roll,dt)=>{
   goal.set(x,y,z);
   push(goal,r);
   push(goal,r);
-  if(m==whale&&!ride){const dx=goal.x-cam.position.x,dz=goal.z-cam.position.z,d=Math.hypot(dx,dz)||1;if(d<46){goal.x+=dx/d*(46-d);goal.z+=dz/d*(46-d)}}
   if(!m.userData.on){m.position.copy(goal);m.userData.on=1}
   va.copy(goal).sub(m.position);
   m.position.addScaledVector(va,Math.min(1,dt*.9));
@@ -337,8 +336,7 @@ function step(dt){
   jelly.instanceColor.needsUpdate=true;
   jelly.instanceMatrix.needsUpdate=true;
   jelly.material.uniforms.fd.value=scene.fog.density;
-  whale.visible=labs>0;
-  if(labs){const a=t*.035;swim(whale,Math.sin(a)*82,38+Math.sin(a*4)*4,Math.cos(a)*74,11,a+PI/2,Math.sin(t*.4)*.05,dt)}
+  WHALE.step(dt,t,labs);
   camera(dt);
   {
     const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp});
@@ -386,7 +384,7 @@ function step(dt){
     speed:D.on?D.v.length():0,
     night:day<.4,
     cut:beam.m.visible,
-    whaleNear:whale.visible?ss(70,20,whale.position.distanceTo(cam.position)):0
+    whaleNear:WHALE.near
   });
   shafts.forEach(m=>{
     // the same few sunbeams are moved along with you, so there are some everywhere
