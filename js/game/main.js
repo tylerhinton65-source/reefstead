@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...SITES.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...SITES.dump(),...MONO.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -56,6 +56,7 @@ function load(s){
   COLONY.load(s);
   SITES.load(s);
   SUPPORT.load(s);
+  MONO.load(s);
   NEEDS.load(s.nd);
   tidyDecor();
   ores.draw();
@@ -244,6 +245,7 @@ function step(dt){
   MINES.step(dt);
   SITES.step(dt);
   COLONY.step(dt,t);
+  MONO.step(dt);
   CREW.step(dt);
   NEAR.step();
   podStep(dt);
@@ -506,6 +508,7 @@ window.FATHOM={
   cancel,
   CREW,
   NEAR,
+  MONO,
   SUPPORT,
   city,
   V,

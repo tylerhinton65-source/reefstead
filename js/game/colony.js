@@ -178,7 +178,7 @@ function pose(c,dt){
 }
 
 /* ---- where home is: the hatches, and spots to stand on indoors ---- */
-const hatches=()=>base.m.flatMap(m=>cellsOf(m).flatMap(([i,k])=>[0,1,2,3].filter(d=>edge(m,i,k,d)=='hatch').map(d=>({m,i,k,d}))));
+const hatches=()=>base.m.flatMap(m=>cellsOf(m).flatMap(([i,k])=>[0,1,2,3].filter(d=>edge(m,i,k,d)=='hatch'&&!MONO.door({m,i,k,d})).map(d=>({m,i,k,d}))));
 const cell=h=>[h.i*CE,h.m.y0+h.m.l*LV,h.k*CE];
 function doorIn(h,v){const[x,y,z]=cell(h),s=hatchOff(h.m,h.i,h.k)[0];return v.set(x+DX[h.d]*s,y,z+DZ[h.d]*s)}
 function doorOut(h,v){
