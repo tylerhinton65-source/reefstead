@@ -11,7 +11,7 @@ Built in that order at a sub dock. Too deep and the sub floats back up. The Quie
 - `PLAYERSUB.assemble(d,build)` makes one from its description; `PLAYERSUB.drive(s,input,dt,d.handling)` moves it.
 - `d.walk` says where you can stand in the Manatee. `near(x,z)` names what is in reach: helm, pool or bunk.
 - After a turn the sub glides out of it and stays there: `PLAYERSUB.coast` works out how far it still swings, and `pilot` lets the view swing along. The outside camera drifts back behind a moving sub about a second after you stop looking around.
-- **Speeds** of swimming and every sub are in one table, `PACE` in `js/game/moves.js`, with the old numbers beside it. Survival swims at 4, fast 6; dev mode and the sandbox keep 8.5 and 17. Every sub's normal speed should stay above fast swimming.
+- **Speeds** of swimming and every sub are in one table, `PACE` in `js/game/moves.js`, with the old numbers beside it. Survival swims at 4, fast 5, and with the scooter at 5, fast 6.5; dev mode and the sandbox keep 8.5 and 17. Every sub's normal speed should stay above fast swimming.
 - **Life aboard** (`aboard.js`, survival only, numbers at the top in `FIT`): within about 45 of the pod, a base or a building a sub mends and charges. The Minnow drives 15 minutes on a battery and the Manatee 40; fast driving uses 1.7 times as much. The Tadpole has pedals and never runs out.
 - Batteries charge in 40 s near anything with power, or in 6 minutes just drifting. Empty means about half speed, never stranded. Hard bumps and pushing at the depth limit wear the hull; under 30% there is no fast speed, and it mends by itself.
 - Each sub's numbers are `e.kit`, saved after its place in `subs`. Saves without them load full. The Manatee's bunk sleeps until morning.
@@ -49,9 +49,11 @@ Survival only. Wren, Juno and Otto swim down 12 seconds after the first room wit
 - At night they sleep in a free bed, or sit on the floor. Indoors they find a way a few steps a frame (`seek`), outside they swim over rooms and round buildings.
 - The bodies are made one part a frame before anyone shows (`made`), they add no lights, and they only show within 75 m (45 on a phone). Saved as `co`.
 ## Swimming and the hand scooter (`js/game/hands.js`)
-A new survival game starts with bare hands: one holds the multitool, the other swims, at 4 with no fast speed. The hand scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and adds a fast speed of 6; every sub is quicker. `hasScooter()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves). The first tank holds 120 seconds (`AIR` in `survival.js`).
+A new survival game starts with bare hands: one holds the multitool, the other swims, at 4, or 5 with Shift. The hand scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and goes 5, fast 6.5; every sub is quicker. `hasScooter()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves). The first tank holds 120 seconds (`AIR` in `survival.js`).
 
 ## Air, water and food for a base (`js/life.js` models, `js/game/life.js` rules)
+- The first tank holds 5 minutes (`AIR` in `survival.js`), with warnings at 1:30, 30 and 10 seconds. Outside, it refills only within 2 m (`AIRBY`) of the pod or a room, close to a running oxygen generator that stands by one, at the surface, or in the sea's own air vents. Turbines, stations and docks give none.
+- The multitool reaches 3 m (`TOOLREACH`).
 Survival only. One small room, an oxygen generator, a water filter and a farm dome use 8 power together, which is what a turbine makes in the calmest water. The three cost 13 iron, 11 sand and 8 copper.
 - **Oxygen generator** (`oxygen`): each one with power makes 12 oxygen for its own base. A corridor or small room uses 1, a long room 2, a large room 4, a farm dome 0 (`OXYGEN`, `BREATHE`). With enough, rooms fill the whole tank; with none, half; in between, part of the way. Outside, it fills your tank within 7. A turbine or solar raft on its own fills half.
 - **Water filter** (`filter`): drinking water, and every bed on the same power grows three times faster.
@@ -92,7 +94,7 @@ A round map under the dive pack while you swim or drive a sub, 115 m in each dir
 ## Fitting pieces together, moving and taking apart (`js/game/fix.js`, aiming in `js/game/base.js`)
 - **One height:** `LEVEL.plan` finds a height that suits a new piece and everything it touches. If the sea floor is too high for it, or it joins two bases at different heights, the bases move (up to 5) with everything and everyone in them. A new piece within 8 squares of a base starts at that base's height when it can.
 - **Aiming:** point at a side of a room and the new piece goes on that side; point at the roof and it goes on top (`pointAt`). Spots that touch your rooms win over spots that leave a gap.
-- **Move and take apart:** with the builder out, aim at a room, furniture or building. R moves it, holding X takes it apart and gives everything back. A click opens the same choices as buttons, which is how it works on a phone. A room moves with its walls, furniture and plants (`FIX.carry`), and R turns it. Every set of joined rooms always keeps a hatch (`FIX.wayIn`).
+- **Move and take apart:** with the builder out, aim at a room, furniture or building. While you place something, the mouse wheel or R turns it (`spin`). R moves a finished piece, holding X takes it apart and gives everything back. A click opens the same choices as buttons, which is how it works on a phone. A room moves with its walls, furniture and plants (`FIX.carry`), and R turns it. Every set of joined rooms always keeps a hatch (`FIX.wayIn`).
 - Buildings are light gray (`HUL` in `models.js`); vehicles and furniture keep the brighter white.
 - **Light indoors:** `uRoom` in the shader lights everything dry while you are inside, more at night, so it needs no extra lamps. Rooms without power use `mDark` and stay dark.
 
