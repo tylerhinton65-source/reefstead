@@ -2,7 +2,9 @@
    The water filter and the small grow bed are in js/rooms.js. The rules live in js/game/life.js. */
 const LIFEKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
-const {Kit,hash,C:{HUL,CRM,GRY,STL,DRK,PET,COR,TEA,AMB,LIM}}=MODELS;
+const {Kit,hash,C:{CRM,GRY,STL,DRK,COR,TEA,AMB,LIM}}=MODELS;
+// the outside of every building: pearl white, with soft gray for frames and legs
+const HUL='#dbe3e2',PET='#8399a0';
 const {ITEMS,PIECES,wall,leaf,bits:{plate,legs,holeOf}}=ROOMS;
 const GROW='#ffd6ec',ICE='#8cf5ff';
 const R=4.35,RIM=3.7,TALL=.8; // the glass: how wide, how high it starts, and how much it is flattened

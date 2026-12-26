@@ -147,7 +147,7 @@ const mPane=new T.ShaderMaterial({
 });
 const panes=g=>{g.traverse(o=>{if(o.material==mGlass)o.material=mPane});return g};
 const kitB=k=>({a:k.geo(),b:k.B.p.length?k.geo(k.B):null,g:k.glass(),h:k.lamps.length?haloGeo(k.lamps):null,s:k.signs});
-function freeB(B){for(const q of['a','b','g','h'])B[q]&&B[q].dispose()}
+function freeB(B){for(const q of['a','b','g','h','t'])B[q]&&B[q].dispose()}
 // is there a room, or a foundation, somewhere under this square to stand on?
 const below=(i,k,l)=>{for(let q=l-1;q>=LOW;q--)if(cm.has(key(i,k,q)))return true;return l==0&&fm.has(i+','+k)};
 function specOf(m){
@@ -174,6 +174,7 @@ function specOf(m){
   }
 }
 function refreshBase(){
+  FARAWAY.stale();
   MONO.fit();
   SKY.fit();
   cm=new Map;
@@ -265,6 +266,7 @@ function addItem(q){
   q.g.rotation.y=q.r;
   scene.add(q.g);
   OUTSIDE.stale();
+  FARAWAY.stale();
   base.it.push(q);
   if(q.crop)showCrop(q);
   if(q.name)SIGNS.draw(q);
@@ -272,7 +274,7 @@ function addItem(q){
   dirtyShadow=true;
   return q
 }
-function dropItem(q){OUTSIDE.stale();scene.remove(q.g);base.it.splice(base.it.indexOf(q),1);if(q.link)refreshBase();else feetL=feet();dirtyShadow=true}
+function dropItem(q){OUTSIDE.stale();FARAWAY.stale();scene.remove(q.g);base.it.splice(base.it.indexOf(q),1);if(q.link)refreshBase();else feetL=feet();dirtyShadow=true}
 const watered=q=>base.it.some(f=>f.t=='filter'&&POWER.on(f)&&(f.pg&&f.pg==q.pg||Math.hypot(f.x-q.x,f.z-q.z)<15&&Math.abs(f.y-q.y)<9));
 /* where am I */
 const cellAt=(x,y,z)=>{
@@ -1163,12 +1165,13 @@ function baseStep(dt,t){
   SHOWS.step(t);
   OUTSIDE.step(dt);
   SKY.step(dt);
+  FARAWAY.step(dt);
   FISHFARM.step(t);
   for(const q of base.it){
     if(q.t!='oxygen'&&!ITEMS[q.t].stop||POWER.on(q))for(const[m,f]of q.g.userData.an)f(m,t);
     const d=p.distanceTo(q.g.position);
     // furniture leaves out its small parts sooner than things in the sea, and is not drawn at all from far off
-    const far=!q.out&&d>(ITEMS[q.t].seen?400:coarse?28:48)*less,fine=!far&&d<(coarse?7:q.out?22:14)*less;
+    const far=FARAWAY.away(q)||!q.out&&d>(ITEMS[q.t].seen?400:coarse?28:48)*less,fine=!far&&d<(coarse?7:q.out?22:14)*less;
     if(q.far!=far||q.fine!=fine){
       q.far=far;
       q.fine=fine;

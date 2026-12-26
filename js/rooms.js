@@ -2,7 +2,7 @@
    Real-world sizes: one cell is 5 x 5, one storey is 3.6 high, the floor surface is y=0.
    Extra surface kinds: 15 wall panel, 16 wood, 17 fabric, 18 studded rubber, 19 leaf, 20 soil. */
 const ROOMS=(()=>{
-const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{Kit,hash,C:{HUL,WHT,CRM,GRY,STL,DRK,PET,COR,TEA,AMB,GRN,LIM,PNK,YEL,VIO,RED}}=MODELS;
+const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{Kit,hash,C:{WHT,CRM,GRY,STL,DRK,COR,TEA,AMB,GRN,LIM,PNK,YEL,VIO,RED}}=MODELS,HUL='#dbe3e2',PET='#8399a0'; // the outside of every building: pearl white, with soft gray for frames and legs
 // buildings are light gray (HUL) with soft gray walls (Tyler, Dec 26 2026). Vehicles and furniture keep the brighter white (WHT)
 const WAL2='#cfcdc4';
 const CELL=5,LVL=3.6,OAK='#b98350',WAL='#7d5236',PALE='#d9b98c',CEI='#d9dbd6',MOS='#5d7f6c',NAV='#27465a',RST='#c4623f',LIN='#e4dccb',WARM='#ffdfa8';

@@ -1,0 +1,166 @@
+/* ---------- Furniture seen from far off ----------
+   A furnished tower holds hundreds of things, far too many to draw one by one when you look at the whole city. So every room and floor
+   also has one single shape with all its furniture in it, made of far fewer triangles, which takes over once you are a little way off.
+   `thin` makes the light version of a piece by itself: corners that lie close together become one. New furniture needs nothing extra.
+   FARAWAY.stale() after anything indoors came, went or moved. baseStep asks FARAWAY.away(item). */
+const FARAWAY=(()=>{
+const CELL=.115,       // corners closer together than this become one
+  NEAR=30,             // the real things are drawn up to here, measured from the edge of the room
+  SEEN=coarse?90:230;  // and the light version up to here
+const light={};
+let old=true,wait=0,L=[],queue=[];
+/* cell: how close corners must be to become one. It stops now and then, so that a big shape can be made a little at a time */
+function* thinning(g,cell){
+  const P=g.attributes.position.array,N=g.attributes.normal.array,C=g.attributes.color.array,M=g.attributes.mk.array,U=g.attributes.uv.array,
+    I=g.index?g.index.array:null,n=I?I.length:P.length/3,spot=new Map,at=new Int32Array(P.length/3),sum=[];
+  for(let v=0;v<at.length;v++){
+    if(v%3000==2999)yield;
+    const k=Math.round(P[v*3]/cell)+','+Math.round(P[v*3+1]/cell)+','+Math.round(P[v*3+2]/cell);
+    let s=spot.get(k);
+    if(s==null){spot.set(k,s=sum.length);sum.push([0,0,0,0])}
+    const q=sum[s];
+    q[0]+=P[v*3];
+    q[1]+=P[v*3+1];
+    q[2]+=P[v*3+2];
+    q[3]++;
+    at[v]=s
+  }
+  const o={p:[],n:[],c:[],m:[],u:[],i:[]},have=new Set,made=new Map;
+  const corner=v=>{
+    // one corner for each color and rough direction, so edges stay crisp
+    const k=at[v]+'|'+Math.round(C[v*3]*9)+','+Math.round(C[v*3+1]*9)+','+Math.round(C[v*3+2]*9)+'|'+Math.round(N[v*3])+Math.round(N[v*3+1])+Math.round(N[v*3+2]);
+    let i=made.get(k);
+    if(i!=null)return i;
+    made.set(k,i=o.p.length/3);
+    const q=sum[at[v]];
+    o.p.push(q[0]/q[3],q[1]/q[3],q[2]/q[3]);
+    o.n.push(N[v*3],N[v*3+1],N[v*3+2]);
+    o.c.push(C[v*3],C[v*3+1],C[v*3+2]);
+    o.m.push(M[v*3],M[v*3+1],M[v*3+2]);
+    o.u.push(U[v*2],U[v*2+1]);
+    return i
+  };
+  for(let t=0;t<n;t+=3){
+    if(t%9000==8997)yield;
+    const a=I?I[t]:t,b=I?I[t+1]:t+1,c=I?I[t+2]:t+2,A=at[a],B=at[b],D=at[c];
+    if(A==B||B==D||A==D)continue;
+    const k=[A,B,D].sort((x,y)=>x-y).join();
+    if(have.has(k))continue;
+    have.add(k);
+    o.i.push(corner(a),corner(b),corner(c))
+  }
+  return o
+}
+function thin(g,cell=CELL){
+  const w=thinning(g,cell);
+  let s=w.next();
+  while(!s.done)s=w.next();
+  return s.value
+}
+function shape(o){
+  const g=new T.BufferGeometry;
+  for(const[n,a,k]of[['position',o.p,3],['normal',o.n,3],['color',o.c,3],['mk',o.m,3],['uv',o.u,2]])g.setAttribute(n,new T.Float32BufferAttribute(a,k));
+  g.setIndex(o.i);
+  return g
+}
+const lightOf=t=>{
+  if(light[t])return light[t];
+  const B=itemB(t);
+  return light[t]=[thin(B.a),...(B.pl?[thin(B.pl,CELL*1.3)]:[])]
+};
+// all the furniture of one room as one shape
+function join(e){
+  const o={p:[],n:[],c:[],m:[],u:[],i:[]};
+  for(const q of e.items){
+    const s=Math.sin(q.r),c=Math.cos(q.r);
+    for(const k of lightOf(q.t)){
+      const v0=o.p.length/3;
+      for(let i=0;i<k.p.length;i+=3){
+        const x=k.p[i],z=k.p[i+2],a=k.n[i],b=k.n[i+2];
+        o.p.push(q.x+x*c+z*s-e.x,q.y+k.p[i+1]-e.y,q.z-x*s+z*c-e.z);
+        o.n.push(a*c+b*s,k.n[i+1],-a*s+b*c)
+      }
+      for(const v of k.c)o.c.push(v);
+      for(const v of k.m)o.m.push(v);
+      for(const v of k.u)o.u.push(v);
+      for(const v of k.i)o.i.push(v0+v)
+    }
+  }
+  const m=new T.Mesh(shape(o),mHull);
+  m.position.set(e.x,e.y,e.z);
+  m.visible=false;
+  scene.add(m);
+  return m
+}
+function sort(){
+  const by=new Map;
+  for(const q of base.it){
+    q.room=null;
+    if(q.out||q.link||ITEMS[q.t].seen||ITEMS[q.t].wall)continue;
+    const c=cellAt(q.x,q.y+.5,q.z),m=c&&c.m;
+    if(!m||HALL(m.t))continue;
+    let e=by.get(m);
+    if(!e){
+      const[w,d]=dims(m.t,m.r);
+      by.set(m,e={m,items:[],x:(m.i+(w-1)/2)*CE,y:m.y0+m.l*LV,z:(m.k+(d-1)/2)*CE,r:Math.max(w,d)*CE/2,sig:'',far:false})
+    }
+    e.items.push(q);
+    e.sig+=q.t+q.x.toFixed(2)+q.z.toFixed(2)+q.y.toFixed(2)+q.r.toFixed(2);
+    q.room=e
+  }
+  // rooms where nothing changed keep their shape
+  const was=new Map(L.map(e=>[e.m,e]));
+  L=[...by.values()];
+  for(const e of L){
+    const o=was.get(e.m);
+    if(o&&o.sig==e.sig&&o.mesh){e.mesh=o.mesh;e.far=o.far;o.mesh=null}
+  }
+  for(const o of was.values())if(o.mesh){scene.remove(o.mesh);o.mesh.geometry.dispose()}
+  old=false
+}
+/* ---- the buildings themselves: the richest ones (stations, docks, farm domes) also get a light version ---- */
+const RICH=20000,SHELL=.1,AFAR=34; // triangles that make it worth it, how close corners join, and from how far it shows
+let job=null;
+const count=g=>(g.index?g.index.count:g.attributes.position.count)/3;
+function shells(p,less){
+  for(const m of base.m){
+    const B=m.B,a=m.g&&m.g.children[0];
+    if(!B||!a||count(B.a)<RICH)continue;
+    const[w,d]=dims(m.t,m.r),far=p.distanceTo(m.g.position)-Math.max(w,d)*CE/2>AFAR*less;
+    if(far&&!B.t&&!job)job={B,w:thinning(B.a,SHELL)};
+    const g=far&&B.t||B.a;
+    if(a.geometry!=g)a.geometry=g
+  }
+}
+function work(){
+  const t0=performance.now();
+  while(performance.now()-t0<2){
+    const s=job.w.next();
+    if(!s.done)continue;
+    if(base.m.some(m=>m.B==job.B))job.B.t=shape(s.value);
+    job=null;
+    return
+  }
+}
+function step(dt){
+  if(job)work();
+  if((wait-=dt)>0)return;
+  wait=.15;
+  if(bp)return;
+  if(old)sort();
+  const p=cam.position,less=closer();
+  let made=0;
+  shells(p,less);
+  for(const e of L){
+    const d=Math.hypot(p.x-e.x,p.y-e.y,p.z-e.z)-e.r,far=d>(coarse?16:NEAR)*less;
+    // one new shape at a time, and the real furniture stays until it is there
+    if(far&&!e.mesh&&d<SEEN*less&&!made++)e.mesh=join(e);
+    e.far=far&&(!!e.mesh||d>(coarse?28:48)*less);
+    if(e.mesh){
+      e.mesh.visible=e.far&&d<SEEN*less;
+      e.mesh.material=POWER.on(e.m)?mHull:POWER.dark
+    }
+  }
+}
+return{step,stale:()=>{old=true},away:q=>!!q.room&&q.room.far,thin,get L(){return L}}
+})();

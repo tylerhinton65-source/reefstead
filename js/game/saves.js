@@ -16,6 +16,8 @@ const SAVES=(()=>{
   const newest=st=>list().find(g=>!!g.s.story==!!st&&!g.s.point);
   const newKey=()=>{let n=Date.now();while(localStorage.getItem('fathom-game-'+n))n++;return'fathom-game-'+n};
   const newName=st=>{const w=st?'Survival ':'Sandbox ',L=list().map(g=>nameOf(g.s));let n=1;while(L.includes(w+n))n++;return w+n};
+  // a name nobody has yet: Finished city, Finished city 2
+  const own=n=>{const L=list().map(g=>nameOf(g.s));let q=n,i=2;while(L.includes(q))q=n+' '+i++;return q};
   const write=()=>!busy&&!!cur&&put(cur,{...dump(),name,at:Date.now()});
 
   // The game saving by itself. A small sign says so, about once a minute; a save that fails says so every time
@@ -71,10 +73,11 @@ const SAVES=(()=>{
       if(!ok)say('That save would not open. It is still in your list, and this is a new game.')
     }else enter()
   }
-  function fresh(s){
+  function fresh(s,n){
     save();
     const had=list().length;
     show(s);
+    if(n)name=own(n);
     enter();
     save();
     if(had)say('New game started. Your others are in Saved games.');else if(s.story)say('Drag to look around. Swim out when you\'re ready.')

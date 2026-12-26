@@ -432,5 +432,5 @@ function loadP(s,B){
   set(B,s&&s.b)
 }
 document.body.classList.toggle('solo',SOLO);
-return{HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{HEAD,dark:mDark,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();

@@ -1,0 +1,148 @@
+/* ---------- A finished city to look at, film and walk through ----------
+   Dev mode only: "Open the finished city" in the pause menu. It is an ordinary game made of ordinary pieces, under a name and key of
+   its own, so no other save is touched. The plan below is squares and floors; how high everything stands is measured on the sea floor
+   when it opens, so it still fits after the ground changes. Everything goes through the same functions as building by hand. */
+const SHOWCASE=(()=>{
+const NAME='Finished city';
+/* Each town is one group of pieces that share a height: [piece, i, k, floor, turn, walls]. `up` lists the floors of a tower. */
+const run=(a,b,k,l=0)=>Array.from({length:b-a+1},(_,n)=>['hall',a+n,k,l,1]);
+const down=(i,a,b,l=0)=>Array.from({length:b-a+1},(_,n)=>['hall',i,a+n,l,0]);
+const up=(t,i,k,n,r=0)=>Array.from({length:n},(_,l)=>[t,i,k,l,r]);
+const TOWNS=[
+  [
+    ['grand',-8,2,0,0],
+    // east: the tall round tower, the dock behind it and the station
+    ...run(-3,-2,4),...run(-3,-2,4,1),...up('round',-1,3,4),
+    ...run(2,3,4),['quay',4,3,0,1],
+    ...down(0,6,7),['stop',0,8,0,0],
+    // north: the highest building, and a smaller tower joined to it in the air
+    ...down(-6,0,1),...up('long',-8,-3,5),
+    ...run(-10,-9,-2),...run(-10,-9,-2,2),...up('round',-13,-3,4),
+    // west: homes, with a bridge north on the third floor
+    ...run(-10,-9,4),...run(-10,-9,4,1),...up('round',-13,3,6),
+    ...down(-12,0,2,2),
+    // south: offices and shops between two farm domes
+    ...down(-6,7,8),...up('long',-8,9,2),
+    ...run(-10,-9,10),['bigdome',-13,9,0,0],
+    ...run(-4,-3,10),['farmdome',-2,10,0,0]
+  ],
+  // a tower on long legs where the reef drops away
+  [...up('round',5,12,3),...run(3,4,13),['stop',2,12,0,0]],
+  // a small place to the north, by the rocks
+  [...up('round',1,-11,2),...run(-1,0,-10),['stop',-2,-11,0,0]]
+];
+// where each town has its door to the sea, besides the dock's
+const WAY=['-4,10,2','7,13,1','3,-10,1'];
+// what each floor is for, from the ground up, by the corner of its building
+const FILL={
+  '-1,3':['canteen','lounge','bar','homes'],
+  '-8,-3':['lounge','office','office','homes','bar'],
+  '-13,-3':['garden','gym','lounge','homes'],
+  '-13,3':['lounge','gym','lounge','homes','homes','bar'],
+  '-8,9':['canteen','office'],
+  '5,12':['lounge','homes','bar'],
+  '1,-11':['garden','lounge']
+};
+// a few turbines, out where the current is strong. [x, z]
+const TURBINES=[[-96,-14],[-98,6],[-96,26],[-52,-36],[-34,-40]];
+// things on the sand: [what, x, z, turn]
+const SAND=[
+  ['lampo',-16,31,0],['lampo',-44,31,0],['lampo',-16,9,3.1],['lampo',-44,9,3.1],['lampo',-48,36,1.5],['lampo',-10,38,-1.5],['lampo',10,34,-1.5],
+  ['lampp',-22,36,0],['lampp',-26,38,0],['lampp',-34,38,0],['lampp',-38,36,0],
+  ['gpot',-20,35,0],['gpot',-40,35,0],['gbed',-14,28,1.2],['gbed',-46,28,-1.2],['gbed',-46,12,1.2],
+  ['flood',-30,37,0],['flood',-12,-6,-1.2],['flood',-48,4,1.2],
+  ['billt',14,6,.6],['bill',-26,64,-.8],['tvt',-50,-28,0]
+];
+let busy=false;
+
+const seat=(m,f)=>{
+  let y=-1e9;
+  for(const[i,k]of f)y=Math.max(y,LEVEL.seat(i,k)[0]);
+  return y
+};
+const squares=m=>[...cellsOf(m),...(m.t=='quay'?QUAY.slip(m):[])];
+const walls=m=>{
+  if(m.t=='stop')return MONO.doors(m.t,m);
+  if(m.t=='quay')return QUAY.doors(m);
+  if(SKYP(m.t))return SKY.walls(m);
+  const w={};
+  if(!HALL(m.t))for(const[i,k]of cellsOf(m))for(let d=0;d<4;d++)w[i+','+k+','+d]='pano';
+  return w
+};
+// a thing on the sand, if nothing is there already
+function put(t,x,z,r){
+  const e=ITEMS[t],R=Math.max(e.w,e.d)/2;
+  let y=1e9;
+  for(let a=0;a<8;a++)y=Math.min(y,H(x+Math.sin(a*PI/4)*R*.7,z+Math.cos(a*PI/4)*R*.7));
+  if(baseSolid(x,y+1,z,R*.7))return;
+  addItem({t,x,z,y,r,out:1})
+}
+function build(){
+  for(const[P,way]of TOWNS.map((P,i)=>[P,WAY[i]])){
+    const L=P.map(([t,i,k,l,r])=>({t,i,k,l,r,y0:0,w:{}})),y0=Math.max(...L.filter(m=>!m.l).map(m=>seat(m,squares(m))))+1.3;
+    for(const m of L){
+      m.y0=y0;
+      m.w=walls(m);
+      base.m.push(m)
+    }
+    if(way)L.find(m=>cellsOf(m).some(([i,k])=>way.startsWith(i+','+k+','))).w[way]='hatch'
+  }
+  refreshBase();
+  // the elevators, the great tree and the hanging plants
+  for(const m of base.m.filter(m=>SKYP(m.t)&&!m.main))SKY.furnish(m);
+  for(const m of base.m.filter(m=>!m.of&&!m.main)){
+    const f=FILL[m.i+','+m.k];
+    if(m.t=='grand')SKY.fill(m);else if(f&&SKYP(m.t))SKY.fill(m,f[m.l]);
+    if(DOME(m.t))farm(m)
+  }
+  // every floor brings its own power, so the city shines without a forest of turbines in the picture
+  for(const q of[...base.m,...base.it])q.old=POWER.uses(q.t);
+  for(const[x,z]of TURBINES)if(!blockedAt(x,z))addB('turbine',x,z,0,0,false);
+  for(const q of SAND)put(...q);
+  MONO.link();
+  QUAY.link();
+  // the trains, all the way round
+  const S=base.m.filter(m=>m.t=='stop').map(m=>m.b);
+  for(const[a,b]of[[0,1],[0,2],[1,2]])if(S[a]&&S[b])addL(S[a],S[b])
+}
+const blockedAt=(x,z)=>base.m.some(m=>squares(m).some(([i,k])=>Math.hypot(i*CE-x,k*CE-z)<7));
+function farm(m){
+  const[w,d]=dims(m.t,m.r),x0=(m.i+(w-1)/2)*CE,z0=(m.k+(d-1)/2)*CE,R=w>2?4.2:2.6,C=['tomato','lettuce','berry','pepper'];
+  let n=0;
+  for(let x=-R;x<=R;x+=2.6)for(let z=-R;z<=R;z+=1.7){
+    if(Math.hypot(x,z)>R+.4||Math.abs(x)<.9&&Math.hypot(x,z)>R-1||Math.abs(z)<.9)continue;
+    const crop=C[n++%4];
+    addItem({t:'bedgrow',x:x0+x,z:z0+z,y:m.y0,r:0,out:0,crop,age:CROPS[crop].time*.8})
+  }
+}
+/* where you start: swimming in front of the city, looking at the dome */
+const EYE_AT=[-72,26,80],LOOK=[-24,12,6];
+function view(){
+  if(ride)stopRide();
+  if(D.sub)leaveSub();
+  if(!D.on)diveIn();
+  if(D.in)podOut();
+  D.dry=false;
+  D.p.set(...EYE_AT);
+  D.v.set(0,0,0);
+  D.yaw=Math.atan2(EYE_AT[0]-LOOK[0],EYE_AT[2]-LOOK[2]);
+  D.pit=-.16;
+  D.cruise=false
+}
+function open(){
+  if(busy)return;
+  busy=true;
+  SAVES.fresh({
+    v:1,story:1,boat:1,time:.42,best:0,b:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
+    res:{iron:9999,sand:9999,copper:9999},base:{m:[],f:[],it:[],food:200},co:{v:1,tot:Array(COLONY.MOST).fill(0)}
+  },NAME);
+  try{
+    build();
+    after();
+    view();
+    save();
+    say('This city is a game of its own. Your other games are in Saved games')
+  }finally{busy=false}
+}
+return{open,build,view,TOWNS,NAME}
+})();

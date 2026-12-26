@@ -3,7 +3,9 @@
    time (0 +z, 1 +x, 2 -z, 3 -x). js/game/quay.js holds the rules. */
 const QUAYKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
-const {Kit,C:{HUL,CRM,GRY,STL,DRK,PET,COR,TEA,AMB,YEL,LIM}}=MODELS;
+const {Kit,C:{CRM,GRY,STL,DRK,COR,TEA,AMB,YEL,LIM}}=MODELS;
+// the outside of every building: pearl white, with soft gray for frames and legs
+const HUL='#dbe3e2',PET='#8399a0';
 const {PIECES,wall,bits:{plate,legs}}=ROOMS;
 const WARM='#ffdfa8',FLOOR='#5d6f77',GLOW='#fff1d2',NAVY='#0d3a44',WOOD='#b98552';
 const PIER=6.2,       // the middle of a pier, to the side
