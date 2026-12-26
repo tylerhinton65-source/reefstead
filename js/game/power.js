@@ -10,7 +10,8 @@ const RANGE=REACH,FAR=60, // how far anything passes power on, and how far a pyl
 const kwh=v=>Math.round(v/HOUR);
 const USE={hall:1,turn:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,farmdome:2,oxygen:2,kitchen:1,kstove:1,desk:1,tank:1,tv:1,station:6,dock:4,mine:2};
 const ABOUT={
-  station:'Link two stations and trains run between them. Tracks carry power too.',
+  station:'Connect two stations and trains run between them. Tracks carry power too.',
+  stop:'A hall you can walk into, with a lift to the platform. Join it to your rooms with corridors.',
   dock:'Build submarines here and park them.',
   turbine:'Turns in the current, day and night.',
   solar:'Floats in the sun. Makes nothing at night, so pair it with a battery.',
@@ -53,7 +54,7 @@ function nodes(){
     if(n)n.own.push(q);else N.push({pts:[q.t=='pylon'?[q.x,q.z,FAR]:[q.x,q.z]],own:[q],q:q.out&&q,pole:q.t=='pylon'})
   }
   for(const f of base.f)N.push({pts:[[f.i*CE,f.k*CE]],own:[],low:f.y0-1,cell:1});
-  for(const b of city.b)if(uses(b.t)||isGen(b.t))N.push({pts:[[b.x,b.z]],own:[b],b});
+  for(const b of city.b)if(b.m&&of.get(b.m))of.get(b.m).own.push(b);else if(uses(b.t)||isGen(b.t))N.push({pts:[[b.x,b.z]],own:[b],b});
   return N
 }
 function wire(){
@@ -387,7 +388,6 @@ const note=t=>!G.story?'':planText(t);
 function holdText(h){
   if(h.t=='turbine'){const c=flow(h.x,h.z);return`${c>.7?'Strong':c>.3?'Good':'Gentle'} current here. Makes ${makes(h.t,h.x,h.z)} kW.`+planText(h.t)}
   if(h.t=='solar')return`Makes up to ${makes(h.t,0,0,1)} kW by day.`+planText(h.t);
-  if(h.t=='station')return ABOUT.station+MONO.holdText(h)+note(h.t);
   return(ABOUT[h.t]||TYPES[h.t].txt)+note(h.t)
 }
 function cardText(b){
@@ -410,9 +410,10 @@ function goal(cost){
   if(grids.some(g=>g.rooms&&!g.on))return['A base has no power. Add a turbine, solar raft or battery nearby.',50];
   if(!base.it.some(q=>ITEMS[q.t].grow))return cost('farmdome');
   if(!has('dock'))return cost('dock');
-  if(!has('station'))return cost('station');
-  if(has('station')<2)return['Build a second Monorail station somewhere far off. A track joins them',50];
-  if(!MONO.rode)return[coarse?'Go to a monorail station and tap the button to ride':'Go to a monorail station and press E to ride',90];
+  if(!has('station'))return cost('stop');
+  if(has('station')<2)return['Build a second Monorail station somewhere far off',50];
+  if(!city.l.length)return['Go up to a station platform and connect a track',75];
+  if(!MONO.rode)return[coarse?'Take the lift up to a station platform and tap the button to ride':'Take the lift up to a station platform and press E at the doors to ride',90];
   return['Explore, or build whatever you like',100]
 }
 

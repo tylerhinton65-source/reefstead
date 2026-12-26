@@ -29,7 +29,7 @@ function range(t,cells,l){
   for(const[i,k]of cells){
     const[a,b]=seat(i,k);
     lo=Math.max(lo,t=='found'?a+.45:a+CLEAR-l*LV);
-    hi=Math.min(hi,TOP-l*LV);
+    hi=Math.min(hi,TOP-l*LV-(t=='stop'?7:0));
     if(!l)hi=Math.min(hi,b+LEGS)
   }
   return[lo,hi]
@@ -64,7 +64,7 @@ function of(q){
 }
 const legs=(i,k,y0)=>Math.max(8,Math.ceil((y0-seat(i,k)[1]+1)/2)*2);
 // would these pieces run into a monorail track at a new height?
-const track=(g,y0)=>city.l.some(c=>c.pts.some(p=>
+const track=(g,y0)=>city.l.some(c=>!MONO.blockedTrack(g,c)&&c.pts.some(p=>
   g.L.some(q=>spots(q).some(([i,k])=>Math.abs(p.x-i*CE)<3.6&&Math.abs(p.z-k*CE)<3.6&&p.y>Math.min(g.y0,y0)-2&&p.y<y0+(q.l||0)*LV+9))));
 /* touch: the pieces a new one would join. up: how much higher you asked for.
    Gives its height, which bases have to move for it, and how much of `up` there was room for */
@@ -136,14 +136,14 @@ function look(){
   if(s)return{s,n:SITES.name(s)+', not built yet'};
   if(!D.dry)for(let t=1;t<far&&!b;t+=.3){
     const x=p.x+fw.x*t,y=p.y+fw.y*t,z=p.z+fw.z*t;
-    b=city.b.find(o=>y>o.y-1&&y<o.y+TYPES[o.t].h&&Math.hypot(o.x-x,o.z-z)<TYPES[o.t].r*.7)
+    b=city.b.find(o=>!o.m&&y>o.y-1&&y<o.y+TYPES[o.t].h&&Math.hypot(o.x-x,o.z-z)<TYPES[o.t].r*.7)
   }
   if(b)return TYPES[b.t].one?null:{b,n:TYPES[b.t].name};
   if(!q)return null;
   if(q.it&&!ITEMS[q.it.t].fixed)return{it:q.it,n:ITEMS[q.it.t].n};
   if(q.f)return{f:q.f,n:'Foundation'};
   const m=q.m||q.it&&cellAt(q.it.x,q.it.y+.5,q.it.z)?.m;
-  return m&&(!D.dry||q.wall)?{m,n:PIECES[m.t].n}:null
+  return m&&(!D.dry||q.wall)?{m:MONO.whole(m),n:PIECES[MONO.whole(m).t].n}:null
 }
 function move(q=at){
   if(!q)return;
@@ -181,8 +181,8 @@ function apart(q=at){
 /* why a room can't be picked up right now */
 function stuck(m){
   const C=cellsOf(m);
-  if(D.dry&&cellAt(D.p.x,D.p.y-.6,D.p.z)?.m==m)return'Step out of this room first';
-  if(C.some(([i,k])=>cm.get(key(i,k,m.l+1))))return'Move the room above first';
+  if(D.dry&&MONO.whole(cellAt(D.p.x,D.p.y-.6,D.p.z)?.m)==m)return'Step out of this room first';
+  if(!MONO.upper(m)&&C.some(([i,k])=>cm.get(key(i,k,m.l+1))))return'Move the room above first';
   if(base.it.some(o=>o.link&&C.some(([i,k])=>o.i==i&&o.k==k&&(o.l==m.l||o.l==m.l-1))))return'Take out the stairs or ladder first';
   return''
 }
@@ -234,7 +234,7 @@ function sealed(){
     while(Q.length){
       const q=Q.pop();
       for(const[i,k]of cellsOf(q))
-        for(const n of[...[0,1,2,3].map(d=>at3(i+DX[d],k+DZ[d],q.l,q.y0)),at3(i,k,q.l+1,q.y0),at3(i,k,q.l-1,q.y0)])
+        for(const n of[...[0,1,2,3].map(d=>at3(i+DX[d],k+DZ[d],q.l,q.y0)),at3(i,k,q.l+1,q.y0),at3(i,k,q.l-1,q.y0),q.up,q.t=='plat'&&MONO.whole(q)])
           if(n&&!seen.has(n)){seen.add(n);Q.push(n);G.push(n)}
     }
     if(!G.some(q=>cellsOf(q).some(([i,k])=>[0,1,2,3].some(d=>edge(q,i,k,d)=='hatch'))))shut.push(m)

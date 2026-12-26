@@ -1,6 +1,6 @@
 /* ---------- City state ---------- */
 const city={b:[],l:[],time:.3,all:false};let hold=null,uid=1,dirtyShadow=true,netDirty=true;
-const deck=b=>b.y+6.55;
+const deck=b=>b.m?b.y+STATIONKIT.BEAM:b.y+6.55;
 function seat(t,x,z){
   const r=TYPES[t].r*.8;
   let hi=-1e9,lo=1e9;
@@ -48,10 +48,14 @@ for(const b of PLACES.sites)b.g.traverse(o=>{if(o.userData)o.userData.site=1});
 /* ---------- Monorail ---------- */
 const mBeam=new T.MeshStandardMaterial({color:0xdfe9e7,roughness:.45,envMapIntensity:.5}),mLine=new T.MeshBasicMaterial({color:0x3df0dc}),mPyl=new T.MeshStandardMaterial({color:0x1c5061,roughness:.6});
 const pylG=new T.BoxGeometry(1.7,.35,.6),footG=new T.CylinderGeometry(.9,1.2,.5,14),bandG=new T.TorusGeometry(.3,.06,6,16);
-function route(a,b,floor){ // grid search around buildings, then rounded corners
+function route(a,b,floor,sa,sb){ // grid search around buildings, then rounded corners
+  const A=!floor&&MONO.berth(a,sa),B=!floor&&MONO.berth(b,sb),a0=a,b0=b; // stations in a base: the track starts along the platform
+  if(A)a=A.lead;
+  if(B)b=B.lead;
   const near0=[a.x,a.z,b.x,b.z].every(v=>Math.abs(v)<108),ox=near0?0:Math.round((a.x+b.x)/6)*3,oz=near0?0:Math.round((a.z+b.z)/6)*3,
     C=Math.max(3,Math.ceil(Math.max(Math.abs(a.x-b.x),Math.abs(a.z-b.z))/66)),N=76, // bigger steps for a long line, so both ends fit the grid
-    o=v=>Math.round(v/C)+N/2,w=i=>(i-N/2)*C,ob=city.b.filter(q=>q!=a&&q!=b).map(q=>[q.x,q.z,TYPES[q.t].r+2.6]).concat(feetL.map(q=>[q.x,q.z,q.r+1.4]),floor&&solo()?MINES.lumps:[]);
+    o=v=>Math.round(v/C)+N/2,w=i=>(i-N/2)*C,ob=city.b.filter(q=>q.m||q!=a0&&q!=b0).map(q=>[q.x,q.z,TYPES[q.t].r+2.6])
+      .concat(feetL.filter(q=>floor||q.y+q.h>H(q.x,q.z)+9).map(q=>[q.x,q.z,q.r+1.4]),floor&&solo()?MINES.lumps:[]);
   const free=(x,z)=>!ob.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]);
   const s=o(a.x-ox)+o(a.z-oz)*N,e=o(b.x-ox)+o(b.z-oz)*N,G=new Float32Array(N*N).fill(1e9),F=new Int32Array(N*N).fill(-1),done=new Uint8Array(N*N),open=[[0,s]];
   G[s]=0;
@@ -83,8 +87,8 @@ function route(a,b,floor){ // grid search around buildings, then rounded corners
   for(let i=0;i<P.length-1;){let j=P.length-1;while(j>i+1&&!see(P[i],P[j]))j--;Q.push(P[j]);i=j}
   // step in from each platform's core
   const inn=(p,q)=>{const d=Math.hypot(q.x-p.x,q.z-p.z)||1;return{x:p.x+(q.x-p.x)/d*2.3,z:p.z+(q.z-p.z)/d*2.3}};
-  Q[0]=inn(Q[0],Q[1]);
-  Q[Q.length-1]=inn(Q[Q.length-1],Q[Q.length-2]);
+  if(A)Q.unshift(A.in,A.out);else Q[0]=inn(Q[0],Q[1]);
+  if(B)Q.push(B.out,B.in);else Q[Q.length-1]=inn(Q[Q.length-1],Q[Q.length-2]);
   let W=Q;
   for(let k=0;k<4;k++){
     const X=[W[0]];
@@ -103,16 +107,20 @@ function route(a,b,floor){ // grid search around buildings, then rounded corners
     pts.push(new T.Vector3(mix(W[j].x,W[j+1].x,t),0,mix(W[j].z,W[j+1].z,t)))
   }
   if(floor){pts.forEach(p=>p.y=H(p.x,p.z));return pts}
-  const ya=deck(a),yb=deck(b),low=pts.map(p=>H(p.x,p.z)+5),Y=pts.map((p,i)=>Math.max(low[i]+1,mix(ya,yb,i/n)));
-  Y[0]=Y[1]=ya;
-  Y[n]=Y[n-1]=yb;
-  for(let k=0;k<60;k++)for(let i=2;i<n-1;i++)Y[i]=Math.max(low[i],(Y[i-1]+Y[i+1])/2*.7+Y[i]*.3);
+  // level along a platform, and high enough to pass over the rooms on the way
+  const ya=deck(a0),yb=deck(b0),fa=A?Math.ceil(21/len*n):1,fb=B?Math.ceil(21/len*n):1,
+    low=pts.map(p=>feetL.reduce((h,q)=>Math.abs(q.x-p.x)<q.r+1.2&&Math.abs(q.z-p.z)<q.r+1.2?Math.max(h,q.y+q.h+1.6):h,H(p.x,p.z)+5)),
+    Y=pts.map((p,i)=>Math.max(low[i]+1,mix(ya,yb,i/n)));
+  for(let i=0;i<=n;i++)if(i<=fa)Y[i]=ya;else if(i>=n-fb)Y[i]=yb;
+  for(let k=0;k<60;k++)for(let i=fa+1;i<n-fb;i++)Y[i]=Math.max(low[i],(Y[i-1]+Y[i+1])/2*.7+Y[i]*.3);
   pts.forEach((p,i)=>p.y=Y[i]);
   return pts
 }
-function addL(a,b){
+function addL(a,b,sa,sb){
   if(a==b||city.l.some(l=>l.a==a&&l.b==b||l.a==b&&l.b==a))return null;
-  const pts=route(a,b);
+  sa??=MONO.slot(a,b);
+  sb??=MONO.slot(b,a);
+  const pts=route(a,b,0,sa,sb);
   if(!pts)return null;
   const g=new T.Group(),cv=new T.CatmullRomCurve3(pts),n=pts.length*2;
   const beam=new T.Mesh(new T.TubeGeometry(cv,n,.44,8),mBeam);
@@ -144,10 +152,10 @@ function addL(a,b){
     r.rotation.x=PI/2;
     g.add(r)
   }
-  const len=cv.getLength(),nc=clamp(Math.floor((len-7)/6.500),2,4),cars=Array.from({length:nc},(_,i)=>{const m=vehicle(i&&i<nc-1?'trainMid':'trainNose');m.traverse(o=>{o.castShadow=false});g.add(m);return m});
+  const len=cv.getLength(),nc=clamp(Math.floor((len-7)/6.500),2,a.m||b.m?3:4),cars=Array.from({length:nc},(_,i)=>{const m=vehicle(i&&i<nc-1?'trainMid':'trainNose');m.traverse(o=>{o.castShadow=false});g.add(m);return m});
   cv.arcLengthDivisions=Math.max(200,n*2);
   cv.updateArcLengths();
-  const l={a,b,pts,g,cv,len,cars,s:len*R(),d:1,v:0,wait:0};
+  const l={a,b,sa,sb,pts,g,cv,len,cars,s:len*R(),d:1,v:0,wait:0};
   cars.forEach(c=>c.traverse(o=>o.userData.train=l));
   scene.add(g);
   city.l.push(l);
@@ -163,10 +171,11 @@ function dropL(l){
 }
 const va=new T.Vector3,vb=new T.Vector3,vc=new T.Vector3;
 function moveTrain(l,dt){
-  const L=5.150,nc=l.cars.length,e=Math.min(nc*L/2+.4,l.len*.49),end=l.d>0?l.len-e-l.s:l.s-e;
+  const L=5.150,nc=l.cars.length,far=b=>Math.min(b.m?STATIONKIT.HALF:nc*L/2+.4,l.len*.49), // the train stops with its middle at the platform doors
+    e0=far(l.a),e1=far(l.b),stay=MONO.held(l,l.d>0?l.b:l.a)?24:0,end=Math.max(0,(l.d>0?l.len-e1-l.s:l.s-e0)-stay);
   if(l.wait>0&&!POWER.on(l.a))return; // no power: wait at the platform
-  if(l.wait>0){l.wait-=dt;if(l.wait<=0)l.d*=-1}else{const want=clamp(end*.8+.5,.5,13);l.v+=clamp(want-l.v,-14*dt,5*dt);l.s+=l.d*l.v*dt;if(end<.15){l.v=0;l.wait=4}}
-  l.s=clamp(l.s,e,l.len-e);
+  if(l.wait>0){l.wait-=dt;if(l.wait<=0)l.d*=-1}else{const want=clamp(end*.8+.5,.5,13);l.v+=clamp(want-l.v,-14*dt,5*dt);l.s+=l.d*l.v*dt;if(end<.15){l.v=0;if(!stay)l.wait=4}}
+  l.s=clamp(l.s,e0,l.len-e1);
   l.cars.forEach((c,i)=>{
     const u=clamp((l.s+((nc-1)/2-i)*L)/l.len,.001,.999);
     l.cv.getPointAt(u,va);
