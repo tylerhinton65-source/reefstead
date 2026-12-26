@@ -3,7 +3,7 @@
 ## Submarines (`playersub.js`, `moresubs.js`, `game/subs.js`, `game/aboard.js`)
 | Sub | Length | Deepest | Speed | Character |
 |---|---|---|---|---|
-| Tadpole | 3.2 | 68 m | 7, fast 9 | open to the water, with 150 s of spare air |
+| Tadpole | 3.2 | 68 m | 6.7, fast 8 | open to the water, with 150 s of spare air |
 | Minnow | 5.7 | no limit | 10, fast 14 | dry cabin, sonar, arms |
 | Manatee | 14.4 | 130 m | 8, fast 11 | bridge, cabin, workshop, moon pool to swim out of |
 
@@ -16,7 +16,7 @@ Built in that order at a sub dock. Too deep and the sub floats back up. The Quie
 - Batteries charge in 40 s near anything with power, or in 6 minutes just drifting. Empty means about half speed, never stranded. Hard bumps and pushing at the depth limit wear the hull; under 30% there is no fast speed, and it mends by itself.
 - Each sub's numbers are `e.kit`, saved after its place in `subs`. Saves without them load full. The Manatee's bunk sleeps until morning.
 - A bar along the bottom (`keyHint` in `aboard.js`) shows the keys while you are in a sub, taken from `subLabel()`, so E always says what it will do. Phones have buttons instead.
-- **Dev mode** lends every sub you haven't built, parked by the pod (`ABOARD.lend`, `e.loan`) and lets every sub race at `PACE.dev`. Turning dev mode off takes back only the loaned ones.
+- **Dev mode** lends every sub you haven't built, parked by the pod (`ABOARD.lend`, `e.loan`) and lets the subs go faster (`PACE.dev`; the Tadpole only a little). Turning dev mode off takes back only the loaned ones.
 - Ideas: craft at the workbench, wear the suits on the rack, cook in the galley.
 
 ## Power (`js/power.js` models, `js/game/power.js` rules)
@@ -60,7 +60,7 @@ Survival only. A new room or building is paid for at once and starts as an outli
 - In tests, `SITES.finish` builds one at once. The smoke test does that for every step but its own.
 
 ## Colonists (`js/people.js` model, `js/game/colony.js` what they do)
-Survival only. Wren, Juno and Otto swim down 12 seconds after the first room with a hatch has power, by day. They look after themselves (below) and can't be hurt. Numbers are in `TUNE`.
+Survival only. Wren, Juno and Otto swim down by day, 12 seconds after a base has a hatch, power, a running oxygen generator and a running water filter (`COLONY.ready`). Until then `COLONY.soon` puts what is missing on screen as the goal. They look after themselves (below) and can't be hurt. Numbers are in `TUNE`.
 - By day each takes the best task from `COLONY.JOBS`: `build` (what you have outlined), `farm` (pick what is ripe, plant again), `mine` (one person per mine, twice as fast), `dig` (lumps of ore by hand, only while you have 30 or less of that kind, never beside the pod or next to you). What they get goes straight into `G.res`.
 - A new building offers work with `COLONY.JOBS.push({id,n,t,room,find(c)})`. The top of `colony.js` says what `find` returns.
 - `js/game/crew.js` is the panel (T, or the people button): plus and minus for how many people each job must have, kept in `COLONY.want` through `COLONY.assign`. Everyone else helps where they are needed most, and so does someone whose own job has no work right now. A new entry in `JOBS` gets its own row.

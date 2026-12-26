@@ -1,11 +1,13 @@
 /* ---------- How fast everything goes: [normal, fast], in metres a second. This is the only place to change it ----------
-   Before Dec 25 2026: swimming 8.5 and 17 everywhere, Tadpole 3.6 and 4.8, Minnow 6 and 9, Manatee 4.6 and 6.4. */
+   Before Dec 25 2026: swimming 8.5 and 17 everywhere, Tadpole 3.6 and 4.8, Minnow 6 and 9, Manatee 4.6 and 6.4.
+   Before Dec 26: Tadpole 7 and 9, and every sub 16 and 38 in dev mode. */
 const PACE={
   swim:[4,5],       // survival, with just your hands
   scooter:[5,6.5],  // survival, with the hand scooter
   free:[8.5,17],    // dev mode and the sandbox
-  dev:[16,38],      // every sub in dev mode, to cross the map quickly
-  tadpole:[7,9],
+  // the subs in dev mode, to cross the map quickly. The Tadpole stays the slow one
+  dev:{tadpole:[8.5,13],minnow:[16,38],manatee:[16,34]},
+  tadpole:[6.7,8],  // keep the first number above the scooter's fast one
   minnow:[10,14],
   manatee:[8,11]
 };
