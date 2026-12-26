@@ -284,13 +284,13 @@ const THEME={
   homes:['Homes',[BED,SOFA,BED,BED]],
   lounge:['Lounge',[SOFA,[['tank',0,1.6,PI],['rug2',0,.2,0],['armch',-1.1,-.7,.5],['armch',1.1,-.7,-.5],['palm',-1.8,1,0]],SOFA,CAFE]],
   canteen:['Canteen',[[['kitchen',0,1.6,PI],['kfrid',1.95,1.15,PI],['kisl',0,-.4,0]],TABLE,TABLE,TABLE]],
-  bar:['Bar',[[['barc',0,.4,PI],['juke',-2.1,.6,PI-.4],['palm',2.1,.8,0]],SOFA,CAFE,SOFA]],
+  bar:['Bar',[[['bar7',0,1.15,PI]],SOFA,CAFE,[['juke',0,1.5,PI],['table',-1.3,.2,.4],['table',1.3,.2,-.4],['fern',1.9,1.2,0]]]],
   garden:['Garden',[GREEN,GREEN,GREEN,GREEN]],
   office:['Offices',[DESK,SOFA,DESK,DESK]],
   gym:['Gym',[[['tread',-1.1,.5,0],['tread',0,.5,0],['tread',1.1,.5,0]],[['pbag',-.9,.5,0],['pbag',.9,.5,0],['dumb',0,1.9,PI]],SOFA,[['dumb',0,1.7,PI],['pbag',0,0,0],['towels',1.5,.9,PI]]]],
   cinema:['Movie theater',[FILM,POPCORN,FILM,SOFA],THEATER],
   pool:['Swimming pool',[[['pool',0,-.05,0]],REST,[['monst',-1.6,.8,0],['towels',0,2,PI],['palm',1.6,.8,0]],REST]],
-  shops:['Shops',[[['shclo',0,1.1,PI],['fern',-1.9,.6,0]],[['shgift',0,1.1,PI],['palm',1.9,.6,0]],[['shflo',0,1.1,PI],['monst',-1.9,.6,0]],CAFE]]
+  shops:['Shops',[[['clothes7',0,1.15,PI]],[['shgift',0,1.1,PI],['palm',1.9,.6,0]],[['shflo',0,1.1,PI],['monst',-1.9,.6,0]],CAFE]]
 };
 const MARKET=[
   [['shflo',0,1,PI],['fern',-1.9,.8,0],['fern',1.9,.8,0]],[['table',-1.3,.9,.3],['table',1.3,.9,-.3],['table',0,-.7,0]],[['shgift',0,1,PI],['palm',1.9,.8,0]],
@@ -313,7 +313,7 @@ function layout(m,id){
   const Q=THEME[id][1],big=m.t=='wide',[own1,free]=THEME[id][2]?.(m)||[[],null];
   for(const[t,u,v,q]of own1){const[x,z]=world(m,u,v);L.push([m,t,x,z,q+(m.r%2?H:0),0])}
   // a wide floor has a ring of eight more places outside the first four
-  if(big)for(let i=0;i<8;i++)if(!free||free.includes(i))put(m,(i+.5)*H/2,9.3,0,free?[SOFA,POPCORN,CAFE][i%3]:Q[i%4]);
+  if(big)for(let i=0;i<8;i++)if(!free||free.includes(i))put(m,(i+.5)*H/2,9.3,0,free?[SOFA,POPCORN,CAFE][i%3]:Q[i%4].some(q=>ITEMS[q[0]].built)?[SOFA,CAFE][i>>2]:Q[i%4]);
   if(!(big&&free))Q.forEach((c,i)=>{
     if(free&&!free.includes(i))return;
     const a=PI/4+i*H;
@@ -327,6 +327,8 @@ const S1=Math.sin,C1=Math.cos;
 function clearFor(m,t,x,z,r,more=[]){
   const d=ITEMS[t],me={t,x,z,r},y=m.y0+m.l*LV,pts=(o,n=2)=>{
     const e=ITEMS[o.t],c=C1(o.r),s=S1(o.r),P=[];
+    // a built-in bar or shop is not a plain box
+    if(e.pts)return e.pts.map(([u,v])=>[o.x+u*c+v*s,o.z-u*s+v*c]);
     for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){const u=a/n*e.w*.48,v=b/n*e.d*.48;P.push([o.x+u*c+v*s,o.z-u*s+v*c])}
     return P
   },P=pts(me);

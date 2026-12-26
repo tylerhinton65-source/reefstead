@@ -1045,6 +1045,7 @@ function aimItem(b,I,q){
     b.g.rotation.y=b.a;
     const pts=o=>{
       const d=ITEMS[o.t],c=Math.cos(o.r),s=Math.sin(o.r),L=[];
+      if(d.pts)return d.pts.map(([u,v])=>[o.x+u*c+v*s,o.z-u*s+v*c]);
       for(const u of[-1,-.5,0,.5,1])for(const v of[-1,-.5,0,.5,1])L.push([o.x+u*d.w*.48*c+v*d.d*.48*s,o.z-u*d.w*.48*s+v*d.d*.48*c]);
       return L
     };
