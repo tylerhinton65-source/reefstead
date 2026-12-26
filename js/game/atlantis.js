@@ -206,7 +206,10 @@ function fishOf(){
   const im=new T.InstancedMesh(geo,mFish,n);
   im.frustumCulled=false;
   moving.add(im);
-  fish={im,fi:strokes(im,n),n,f:Array.from({length:n},(_,i)=>{const h=(i+R())/n;return{a:R()*PI*2,h,r:R(),w:R()*PI*2,s:.62+R()*.5,p:R()*20}})};
+  fish={im,fi:strokes(im,n),n,
+    // the first few swim round the hall under the temple instead
+    low:coarse?10:34,
+    f:Array.from({length:n},(_,i)=>{const h=(i+R())/n;return{a:R()*PI*2,h,r:R(),w:R()*PI*2,s:.62+R()*.5,p:R()*20}})};
   const from2=rays[0];
   for(let i=0;i<3;i++){const m=new T.Mesh(from2.geometry,mFlap);const f=new T.Mesh(from2.children[0].geometry,mFlap);m.add(f);m.scale.setScalar(1.15+i*.3);moving.add(m);gliders.push(m)}
 }
@@ -215,6 +218,18 @@ fo.rotation.order='YXZ';
 function fishStep(dt,t){
   for(const[i,f]of fish.f.entries()){
     // a loose ribbon round the columns, that climbs and thins toward the light
+    if(i<fish.low){
+      const q=9.4+f.r*4.6;
+      f.a-=dt*1.5/q;
+      fo.position.set(HX+Math.sin(f.a)*q,P.t1[1]+3+f.h*fish.n/fish.low*3+Math.sin(t*.4+f.w)*.5,HZ+Math.cos(f.a)*q);
+      fo.rotation.set(0,f.a-PI/2,.12);
+      fo.scale.setScalar(f.s*.5);
+      fo.updateMatrix();
+      fish.im.setMatrixAt(i,fo.matrix);
+      f.p+=dt*6;
+      fish.fi.setXYZ(i,f.p%(4*PI),.62,.3);
+      continue
+    }
     const up=f.h,wide=mix(31,11,ss(.55,1,up))+(f.r-.5)*5+Math.sin(t*.23+up*5)*1.6,pace=mix(3.6,2.8,f.r);
     f.a+=dt*pace/wide;
     const y=HY-2+ss(.4,1,up)*25+Math.sin(f.a*2+up*2)*2.6+(Math.sin(f.w)+Math.sin(t*.5+f.w))*1.5,x=Math.sin(f.a)*wide,z=Math.cos(f.a)*wide;
@@ -303,8 +318,8 @@ const toCity=(p,o)=>{const[a,b]=A.toLocal(p.x,p.z);return o.set(a,p.y-P.y,b)};
 const lamps=[];
 function lampsStep(t){
   if(!lamps.length){
-    lamps.push({x:HX,y:HY,z:HZ,reach:58,k:7,c:new T.Color('#48f0dc')});
-    for(const l of A.lamps)lamps.push({x:l.x,y:l.y,z:l.z,reach:l.reach,k:l.k,c:new T.Color(l.c)});
+    lamps.push({x:HX,y:HY,z:HZ,reach:58,k:5.4,c:new T.Color('#48f0dc')});
+    for(const l of A.lamps)if(l.reach)lamps.push({x:l.x,y:l.y,z:l.z,reach:l.reach,k:l.k,c:new T.Color(l.c)});
     for(const l of lamps){const[x,z]=A.toWorld(l.x,l.z);l.w=new T.Vector3(x,l.y+P.y,z)}
   }
   const big=lamps[0],L=lamps.slice(1);
