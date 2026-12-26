@@ -38,6 +38,7 @@ function nodes(){
     while(Q.length){
       const q=Q.pop();
       n.own.push(q);
+      if(q.up&&!of.has(q.up)){of.set(q.up,n);Q.push(q.up)}
       for(const[i,k]of cellsOf(q)){
         n.pts.push([i*CE,k*CE]);
         for(const[a,b,l]of[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){
@@ -62,7 +63,7 @@ function wire(){
     sets=()=>{const up=N.map((_,i)=>i),find=i=>up[i]==i?i:up[i]=find(up[i]);return[find,(i,j)=>{i=find(i);j=find(j);if(i==j)return false;up[i]=j;return true}]},
     [find,join]=sets(),[findB,joinB]=sets();
   for(const l of city.l){
-    const a=N.findIndex(n=>n.b==l.a),b=N.findIndex(n=>n.b==l.b);
+    const a=N.findIndex(n=>n.b==l.a||n.own.includes(l.a)),b=N.findIndex(n=>n.b==l.b||n.own.includes(l.b));
     if(a>=0&&b>=0)join(a,b)
   }
   for(let i=0;i<N.length;i++)for(let j=0;j<i;j++){

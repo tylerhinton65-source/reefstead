@@ -97,8 +97,8 @@ function link(){
   }
   told=true
 }
-const fresh=b=>say(stations().length>1?`Your station is ready. Go up to the platform to connect a track to ${name(others(b)[0])}`:
-  'Your station is ready. Join it to your rooms with corridors, or go in through its hatch');
+const fresh=b=>say(!open(b.m)?'Your station is ready. Join it to your rooms with corridors, or give it a hatch of its own':
+  stations().length>1?`Your station is ready. Go up to the platform to connect a track to ${name(others(b)[0])}`:'Your station is ready. The lift goes up to the platform');
 
 /* ---- stations from before they had a hall: set them on the nearest squares and give them one ---- */
 function adopt(L){
@@ -123,18 +123,18 @@ function adopt(L){
       best={i,k,r:r0,y0:y+.68}
     }
     city.b.push(...rest);
-    const m={t:'stop',...best,l:0,w:doors('stop',best),old:b.old||0};
+    const m={t:'stop',...best,l:0,w:doors('stop',best,1),old:b.old||0};
     base.m.push(m);
     refreshBase();
     dress(b,m);
     fixed++
   }
 }
-// a new one starts with solid walls and one hatch, at the end away from the lift
-function doors(t,m){
+// a new one starts with windows all round and no door, like any room. One from an old save gets a hatch, at the end away from the lift
+function doors(t,m,hatch){
   const w={};
   for(const[i,k]of cellsOf({t,...m}))for(let d=0;d<4;d++)w[i+','+k+','+d]='win';
-  w[m.r%2?m.i+2+','+m.k+',1':m.i+','+(m.k+2)+',0']='hatch';
+  if(hatch)w[m.r%2?m.i+2+','+m.k+',1':m.i+','+(m.k+2)+',0']='hatch';
   return w
 }
 
