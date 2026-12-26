@@ -151,6 +151,8 @@ The dolphin, rays, turtles and fish have fins that start inside the body (`root`
 
 Crabs (`crab` in `creatures.js`, `scuttle` in `reef.js`): `lg` on the model says which points are legs, claws and moving fingers, and `cw` on each crab says where it is in its walk, how big its steps are and how alarmed it is. The graphics card does the rest (`CRAB` in `graphics.js`). One turns to face you with its claws up inside 5.5 m and runs inside 2.3 m.
 
+A humpback and her calf (`game/whale.js`, `whale` in `creatures.js`) pass 14 to 23 m from the player, the first time after 75 seconds, then every 3 to 6 minutes. They come and go beyond where the water hides them, cost one draw and nothing at all in between, and sing three times on the way. `WHALE.come()` in the console brings them now. Songs are in `sound.js` (`WSONG`); a faint one is also heard every minute or three.
+
 Sea life goes round the pod, rooms, city buildings and parked subs. `bulks()` lists them as domes once a frame, `partWays` bends the path of small fish and jellies smoothly round and over them, and `hold1` keeps rays, turtles and dolphins outside. Landmarks are left out, so fish still swim through wrecks and arches.
 
 ## The surface (`surface.js`)

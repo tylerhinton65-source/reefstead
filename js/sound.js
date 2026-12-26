@@ -32,7 +32,7 @@ function make(ctx){A=ctx;const lim=A.createDynamicsCompressor();lim.threshold.va
   N.dry=gain(0,N.sea);loop(br,filt('lowpass',700,.2,gain(.35,N.dry)),1.4);osc('sine',120,gain(.02,N.dry),0);
   // the cutting beam
   N.cut=gain(0,N.fx);loop(noiseB(2,'white'),filt('bandpass',2100,5,gain(.5,N.cut)));osc('sawtooth',138,gain(.12,filt('lowpass',900,2,N.cut)),0);
-  T0={mus:now()+1.5,crack:0,whale:now()+rnd(14,30),gull:now()+3,bell:now()+2,drip:now()+1,creak:now()+4,bub:0,rel:now()+3}}
+  T0={mus:now()+1.5,crack:0,whale:now()+rnd(25,50),gull:now()+3,bell:now()+2,drip:now()+1,creak:now()+4,bub:0,rel:now()+3}}
 let T0={};
 /* ---------- small sounds ---------- */
 const bub=(t,f,v,p,out=N.fx)=>{const g=gain(0,pan(p,out)),o=osc('sine',f,g,t,t+.12);o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*rnd(1.5,2.3),t+.07);env(g,t,.005,v,.01,.07)};
@@ -40,7 +40,29 @@ const breath=t=>{for(let i=0;i<16;i++)bub(t+i*.055+rnd(0,.05),rnd(190,620),rnd(.
 const puff=(t,len,f,v,out=N.fx,f2=f)=>{const g=gain(0,out),b=filt('bandpass',f,.7,g),s=A.createBufferSource();s.buffer=N.pk;s.loop=true;b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(f2,t+len);s.connect(b);s.start(t,Math.random()*4);s.stop(t+len+.1);env(g,t,len*.25,v,len*.1,len*.6)};
 const bell=(t,f,v,out,p=[[1,1,1],[2.01,.5,.7],[2.76,.35,.5],[5.4,.16,.25],[8.9,.07,.12]],len=2.4)=>{for(const[r,a,l]of p){const g=gain(0,out);osc('sine',f*r,g,t,t+len*l+.2);env(g,t,.004,v*a,.01,len*l)}};
 const soft=(t,f,v,len,out)=>{const g=gain(0,out),g2=gain(.35,g);osc('triangle',f,g2,t,t+len+1);const o=osc('sine',f*2.002,gain(.16,g),t,t+len*.6);osc('sine',f,g,t,t+len+1);env(g,t,.012,v,.04,len)};
-const whale=(t,k=1)=>{const v=rnd(.11,.18)*k,p=pan(rnd(-.8,.8),N.wet);let x=t;const n=2+Math.random()*3|0;for(let i=0;i<n;i++){const f=rnd(85,190),l=rnd(1.6,3.4),g=gain(0,p),b=filt('lowpass',900,1,g),o=osc('sine',f,b,x,x+l+.3),o2=osc('triangle',f*2,gain(.2,b),x,x+l+.3),vb=osc('sine',rnd(4,6.5),gain(f*.012,o.frequency),x,x+l+.3);const e=f*pick([.62,.75,1.4,1.7]),m=f*rnd(.95,1.35);for(const[q,k]of[[o,1],[o2,2]]){q.frequency.setValueAtTime(f*k,x);q.frequency.exponentialRampToValueAtTime(m*k,x+l*.45);q.frequency.exponentialRampToValueAtTime(e*k,x+l)}env(g,x,l*.3,v,l*.2,l*.45);x+=l+rnd(.3,1.4)}};
+// A whale's song: a short tune of moans, cries and rising whoops, sung twice. k: how loud, at: left to right, close: 0 far to 1 near.
+// The higher voices on top of the deep ones let small speakers play it too.
+const WSONG=[[[150,215,165,3],[310,480,330,1.8],[170,540,610,1.3]],[[190,140,120,3.2],[190,520,600,1.2],[420,640,390,2]],[[260,390,280,2.6],[260,350,210,2.4],[130,175,120,3]],[[480,760,520,1.7],[330,500,620,1.4],[165,120,105,3.4]]];
+const whale=(t,k=1,at=rnd(-.8,.8),close=0)=>{
+  const song=pick(WSONG),low=rnd(.86,1.12),p=pan(at,N.wet),near=close>0?filt('lowpass',mix(500,1800,close),.3,gain(.5*close,pan(at,N.fx))):null;
+  let x=t;
+  for(let r=0;r<2;r++){
+    for(const[f0,f1,f2,l0]of song){
+      const l=l0*rnd(.9,1.15),g=gain(0,p),b=filt('lowpass',mix(950,2400,close),.8,g),v=.2*k*rnd(.8,1.1)*(f0>300?.7:1);
+      if(near)g.connect(near);
+      for(const[h,a,kind]of[[1,1,'sine'],[2,.34,'triangle'],[3,.16,'sine'],[4.02,.07,'sine']]){
+        const o=osc(kind,f0*low*h,gain(a,b),x,x+l+.3);
+        o.frequency.setValueAtTime(f0*low*h,x);
+        o.frequency.exponentialRampToValueAtTime(f1*low*h,x+l*.5);
+        o.frequency.exponentialRampToValueAtTime(f2*low*h,x+l);
+        osc('sine',5.2,gain(f0*h*.012,o.frequency),x,x+l+.3)
+      }
+      env(g,x,l*.28,v,l*.22,l*.45);
+      x+=l+rnd(.25,.9)
+    }
+    x+=rnd(.8,1.8)
+  }
+};
 const gull=t=>{const p=pan(rnd(-.9,.9),N.over),v=rnd(.02,.045),n=2+Math.random()*4|0,f0=rnd(1050,1450);for(let i=0;i<n;i++){const x=t+i*rnd(.26,.34),g=gain(0,p),b=filt('bandpass',f0*1.6,1.1,g);const o=osc('sawtooth',f0,b,x,x+.32);o.frequency.setValueAtTime(f0*.8,x);o.frequency.linearRampToValueAtTime(f0*1.22,x+.06);o.frequency.exponentialRampToValueAtTime(f0*.72,x+.25);env(g,x,.025,v*(1-i*.12),.06,.16)}};
 const creak=t=>{const g=gain(0,N.wet),b=filt('bandpass',rnd(240,420),7,g),o=osc('sawtooth',30,b,t,t+1.8);o.frequency.setValueAtTime(rnd(26,38),t);o.frequency.linearRampToValueAtTime(rnd(44,70),t+1.1);o.frequency.linearRampToValueAtTime(24,t+1.7);env(g,t,.5,.16,.3,.8)};
 /* ---------- music ---------- slow, made up as it goes. Each region has its own chords and scale. */
@@ -72,7 +94,7 @@ api.update=(dt,s)=>{if(!A||!on)return;const t=now();to(N.cut.gain,ex.cut?.16:0,.
   to(N.mus.frequency,out?5200:dry?3400:mix(3400,1800,dp),1);const rg=s.on?cl(1-(s.ring??1e9)/55,0,1):0;to(N.ring.gain,rg*rg*.2,.5);const half=s.day<.35?1.0595:1;N.rs.forEach((o,i)=>to(o.frequency,[110,110.45,165.2,220.7,329.4][i]*half,6));
   if(t>T0.mus-1){const M=out?MODE.top:MODE[s.region]||MODE.home;T0.mus+=phrase(Math.max(T0.mus,t+.05),M,s.day)}
   if(u){const cave=cl(1-(s.cave??1e9)/20,0,1);if(t>T0.crack){T0.crack=t+rnd(.05,.5)*(1+dp*3);const g=gain(0,pan(rnd(-1,1),N.under)),b=filt('bandpass',rnd(2400,5200),4,g),q=A.createBufferSource();q.buffer=N.wh;q.connect(b);q.start(t,Math.random()*2);q.stop(t+.03);env(g,t,.001,rnd(.03,.11)*(1-dp*.7),.001,.012)}
-    if(t>T0.whale){T0.whale=t+rnd(38,85);whale(t+.1,.5+.5*(ex.whaleNear||0))}if(cave>0&&t>T0.drip){T0.drip=t+rnd(.5,2.2);soft(t,nt(pick([74,77,79,81,84,86,89])),.035*cave,1.6,N.wet)}if((s.wreck??1e9)<26&&t>T0.creak){T0.creak=t+rnd(6,15);creak(t)}
+    if(t>T0.whale){T0.whale=t+rnd(70,170);if(!ex.whaleNear)whale(t+.1,.6)}if(cave>0&&t>T0.drip){T0.drip=t+rnd(.5,2.2);soft(t,nt(pick([74,77,79,81,84,86,89])),.035*cave,1.6,N.wet)}if((s.wreck??1e9)<26&&t>T0.creak){T0.creak=t+rnd(6,15);creak(t)}
     if(s.rise!=null&&s.rise>bp+.5)breath(t+.02)}bp=s.rise??bp;
   if(out){if(s.day>.35&&t>T0.gull){T0.gull=t+rnd(3,11);gull(t+.05)}}if((out||s.depth<6)&&(s.buoy??1e9)<70&&t>T0.bell){T0.bell=t+rnd(2.4,5.5);bell(t,392,.09*cl(1-s.buoy/70,0,1),out?N.fx:filt('lowpass',600,.5,N.fx))}
   if(s.on&&was.on&&out!=was.out)api.play('splash');was={on:s.on,out,dry}};
@@ -89,7 +111,7 @@ api.play=n=>{if(!A||!on)return;const t=now()+.01;
   else if(n=='tap')soft(t,nt(79),.03,.14,N.fx);
   else if(n=='hatch'){puff(t,.7,700,.22,N.fx,240);bell(t+.5,130,.09,N.fx,[[1,1,.4],[1.6,.6,.3],[2.7,.3,.2]],.8)}};
 const live=f=>(...a)=>{if(A&&on)f(now()+.01,...a)};
-Object.assign(api,{bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v=1)=>whale(t,v)),
+Object.assign(api,{bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
  clicks:live(t=>{for(let i=0;i<9;i++)bell(t+i*.05+rnd(0,.02),rnd(2400,3300),.02,N.wet,[[1,1,1]],.03);for(const[d,a,b]of[[.6,1300,3000],[.95,2600,1500]]){const g=gain(0,N.wet),o=osc('sine',a,g,t+d,t+d+.5);o.frequency.setValueAtTime(a,t+d);o.frequency.exponentialRampToValueAtTime(b,t+d+.3);env(g,t+d,.04,.035,.05,.3)}}),
  tone:live((t,f,v=.04,at=.01,dc=.4)=>soft(t,f,v,dc,N.fx)),pick:()=>api.play('grab'),store:()=>api.play('stored'),place:()=>api.play('build'),door:()=>api.play('hatch'),found:()=>api.play('place'),warn:()=>api.play('low')});
 // for tests: run it without a speaker
