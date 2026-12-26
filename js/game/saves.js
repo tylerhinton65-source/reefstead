@@ -278,7 +278,7 @@ const SAVES=(()=>{
       return pause()
     }
     // paused: the game hears no keys, but buttons and text boxes still work
-    if(e.code=='F3'||e.code=='F11')return;
+    if(e.code=='F3'||e.code=='F4'||e.code=='F11')return;
     e.stopImmediatePropagation();
     if(e.target.tagName=='INPUT'&&!esc)return void(e.code=='Enter'&&e.target.blur());
     if(e.repeat||performance.now()-since<300)return;
