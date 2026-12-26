@@ -39,7 +39,7 @@ function begin(t,from){
   if(from)from.g.visible=false;
   scene.add(hold.g);
   ringG.visible=true;
-  rings(d.r,d.link||G.story&&POWER.isGen(t)?REACH:d.joy?d.joyR||JOY:0);
+  rings(d.r,d.link&&!G.story?REACH:d.joy?d.joyR||JOY:0);
   if(D.on){
     D.menu=false;
     diveUI();
@@ -139,7 +139,7 @@ function select(b){
   ringG.visible=false;
   if(!b){if(!ride)$('card').hidden=true;return}
   const d=TYPES[b.t];
-  rings(d.r,d.link||G.story&&POWER.isGen(b.t)?REACH:d.joy?d.joyR||JOY:0);
+  rings(d.r,d.link&&!G.story?REACH:d.joy?d.joyR||JOY:0);
   ringG.visible=true;
   mRing.color.set(0x3df0dc);
   dropRings(b.x,b.z);

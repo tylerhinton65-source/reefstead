@@ -190,7 +190,7 @@ function survive(dt){
     near=full||D.dry||nearBase(p)||by(true);
   if(near){
     // a base without power, or without an oxygen generator, keeps you safe but only fills half a tank
-    G.air=Math.min(mx,Math.max(G.air,Math.min(full||SUPPORT.airOn(p)?mx:mx/2,G.air+dt*32)));
+    G.air=Math.min(mx,Math.max(G.air,Math.min(full?mx:mx*SUPPORT.airOn(p),G.air+dt*32)));
     G.warn=0;
     if(bagN()&&!ride&&!D.sub){ // in a sub it goes in the hold, see aboard.js
       const t=RK.filter(k=>G.bag[k]).map(k=>`${G.bag[k]} ${k}`).join(', ');

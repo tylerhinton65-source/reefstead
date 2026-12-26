@@ -1,6 +1,7 @@
 /* ---------- Power: what makes it, what uses it, and which things share it ----------
-   Anything within RANGE of something else shares power through a seafloor cable, and monorail tracks carry
-   power any distance. Each group that shares is a "grid". A grid with too little goes dark, never breaks:
+   Everything you build passes power on to whatever is within RANGE of it, so the grid grows with the base.
+   Cables appear by themselves, and monorail tracks carry power any distance. Things that share are a "grid" (q.pg).
+   Things joined without a track are a "base" (q.hb): Base 1, Base 2, in the order you built them. A grid with too little goes dark, never breaks:
    rooms stay dry and give half a tank of air, trains wait at the platform, plants grow slowly.
    Only survival uses power. Rooms from saves made before power existed bring their own supply (q.old). */
 const POWER=(()=>{
@@ -13,21 +14,22 @@ const ABOUT={
   solar:'Floats in the sun. Makes nothing at night, so pair it with a battery.',
   mine:'Digs this ore by itself. Swim by to collect it.'
 };
-let grids=[],sig='',feetWas=null,wait=0,cables=null,told=null,day0=1;
+const NIGHT=190; // seconds without enough sun for a solar raft
+let grids=[],bases=[],sig='',feetWas=null,wait=0,cables=null,told=null;
 
 /* ---- how much ---- */
 const flow=(x,z)=>ss(.32,.68,fbm(x*.021+50,z*.021+9));   // 0 calm water, 1 strong current
 const makes=(t,x,z,d=day)=>t=='turbine'?Math.round(8+8*flow(x,z)):t=='solar'?Math.round(14*d):0;
 const isGen=t=>t=='turbine'||t=='solar';
 const uses=t=>USE[t]||0;
-const on=o=>!G.story||!o.pg||o.pg.on;
+const on=o=>!G.story||!o.pg||o.pg.on||!!o.out&&!uses(o.t)&&o.t!='battery';
 
 /* ---- who shares with whom ---- */
 function nodes(){
   const N=[],of=new Map;
   for(const m of base.m){
     if(of.has(m))continue;
-    const n={pts:[],own:[],low:m.y0-.5},Q=[m];
+    const n={pts:[],own:[],low:m.y0-.5,cell:1},Q=[m];
     of.set(m,n);
     while(Q.length){
       const q=Q.pop();
@@ -45,16 +47,19 @@ function nodes(){
   for(const q of base.it){
     const c=!q.out&&cellAt(q.x,q.y+.5,q.z),n=c&&of.get(c.m);
     q.pg=null;
-    if(n)n.own.push(q);else if(uses(q.t)||q.t=='battery')N.push({pts:[[q.x,q.z]],own:[q]})
+    if(n)n.own.push(q);else N.push({pts:[[q.x,q.z]],own:[q]})
   }
+  for(const f of base.f)N.push({pts:[[f.i*CE,f.k*CE]],own:[],low:f.y0-1,cell:1});
   for(const b of city.b)if(uses(b.t)||isGen(b.t))N.push({pts:[[b.x,b.z]],own:[b],r:TYPES[b.t].r*.55,b});
   return N
 }
 function wire(){
-  const N=nodes(),up=N.map((_,i)=>i),find=i=>up[i]==i?i:up[i]=find(up[i]),E=[],lines=[];
+  const N=nodes(),E=[],lines=[],
+    sets=()=>{const up=N.map((_,i)=>i),find=i=>up[i]==i?i:up[i]=find(up[i]);return[find,(i,j)=>{i=find(i);j=find(j);if(i==j)return false;up[i]=j;return true}]},
+    [find,join]=sets(),[findB,joinB]=sets();
   for(const l of city.l){
     const a=N.findIndex(n=>n.b==l.a),b=N.findIndex(n=>n.b==l.b);
-    if(a>=0&&b>=0)up[find(a)]=find(b)
+    if(a>=0&&b>=0)join(a,b)
   }
   for(let i=0;i<N.length;i++)for(let j=0;j<i;j++){
     let d=1e9,e=null;
@@ -62,15 +67,25 @@ function wire(){
     if(d<=RANGE)E.push([d,i,j,e])
   }
   E.sort((a,b)=>a[0]-b[0]);
-  for(const[,i,j,e]of E)if(find(i)!=find(j)){up[find(i)]=find(j);lines.push([e,N[i],N[j]])}
-  const by=new Map;
+  for(const[d,i,j,e]of E){
+    joinB(i,j);
+    if(join(i,j)&&!(N[i].cell&&N[j].cell&&d<CE*1.5))lines.push([e,N[i],N[j]]) // pieces that touch need no cable
+  }
+  const by=new Map,local=new Map;
   N.forEach((n,i)=>{
     const r=find(i);
     if(!by.has(r))by.set(r,{gen:[],bat:[],own:[],use:0,old:0,rooms:0,make:0,on:true});
-    const g=by.get(r);
+    const g=by.get(r),l=findB(i);
+    if(!local.has(l))local.set(l,{own:[],pts:[],rooms:0,use:0,g});
+    const h=local.get(l);
+    h.pts.push(...n.pts);
     for(const q of n.own){
       if(q.pg)g.on=g.on&&q.pg.on; // keep the lights as they were while the wiring changes
       q.pg=g;
+      q.hb=h;
+      h.own.push(q);
+      h.use+=uses(q.t);
+      if(PIECES[q.t])h.rooms++;
       g.own.push(q);
       g.use+=uses(q.t);
       g.old+=q.old||0;
@@ -79,7 +94,11 @@ function wire(){
       if(q.t=='battery')g.bat.push(q)
     }
   });
-  grids=[...by.values()];
+  grids=[...by.values()].filter(g=>g.own.length);
+  bases=[...local.values()].filter(h=>h.own.length);
+  let c=0;
+  for(const m of base.m)if(!m.hb.name)m.hb.name=`Base ${++c}`;
+  bases.sort((a,b)=>(a.name||'z').localeCompare(b.name||'z',undefined,{numeric:true}));
   draw(lines)
 }
 function draw(lines){
@@ -131,7 +150,7 @@ function flowOf(g,dt){
 function step(dt,t){
   for(const b of city.b)if(b.t=='solar')float(b.g,b.x,b.y,b.z,t);
   if(hold&&hold.t=='solar')float(hold.g,hold.g.position.x,hold.g.position.y,hold.g.position.z,t);
-  if(!G.story){if(cables)draw([]);grids=[];sig='';pill.hidden=true;return}
+  if(!G.story){if(cables)draw([]);grids=[];bases=[];sig='';panel.hidden=true;edge.visible=false;return}
   mDark.envMapIntensity=mHull.envMapIntensity*.45;
   if((wait-=dt)<0){
     wait=.4;
@@ -139,7 +158,8 @@ function step(dt,t){
     if(s!=sig||feetL!=feetWas){sig=s;feetWas=feetL;wire();for(const g of grids)flowOf(g,0)}
     show()
   }
-  for(const g of grids){flowOf(g,dt);for(const q of g.own)if(q.g)dress(q.g,g.on)}
+  reach(dt);
+  for(const g of grids){flowOf(g,dt);for(const q of g.own)if(q.g)dress(q.g,on(q))}
   for(const l of city.l)dress(l.g,on(l.a))
 }
 function float(g,x,y,z,t){
@@ -155,54 +175,135 @@ function float(g,x,y,z,t){
   }
 }
 
-/* ---- what the player reads ---- */
-const pill=document.createElement('div');
-pill.id='pwr';
-pill.hidden=true;
-const line=document.createElement('div'),life=document.createElement('div');
-life.id='lifeS';
-pill.append(line,life);
-$('dive').append(pill);
+/* ---- adding something: what it joins, and what that leaves ---- */
+const aimed=()=>hold?{t:hold.t,x:hold.x,z:hold.z,from:hold.from}
+  :bp&&bp.g.visible&&!WALLS[bp.t]&&!ITEMS[bp.t]?.wall?{t:bp.t,from:bp.from,...(PIECES[bp.t]?{x:bp.i*CE,z:bp.k*CE}:{x:bp.x,z:bp.z})}:null;
+function plan(a=aimed()){
+  if(!G.story||!a||a.x==null)return null;
+  const near=bases.map(h=>[h,Math.min(...h.pts.map(p=>Math.hypot(p[0]-a.x,p[1]-a.z)))]).filter(q=>q[1]<=RANGE).sort((p,q)=>p[1]-q[1]).map(q=>q[0]),
+    named=near.filter(h=>h.name),g=[...new Set(near.map(h=>h.g))],sum=k=>g.reduce((n,q)=>n+q[k],0),add=a.from?0:1;
+  return{a,near,h:named[0]||near[0]||null,named,
+    use:sum('use')+add*uses(a.t),make:sum('make')+add*makes(a.t,a.x,a.z),had:sum('make'),
+    moreUse:add*uses(a.t),moreAir:add*SUPPORT.airUse(a.t),moreMake:add*SUPPORT.airMake(a.t)}
+}
+function planText(t){
+  const p=plan();
+  if(!p||p.a.t!=t||p.a.from)return uses(t)?` Uses ${uses(t)} power.`:t=='battery'?' Stores spare power for the night.':'';
+  const n=p.h&&(p.h.name||'This grid'),both=p.named.length>1?` Joins ${p.named[0].name} and ${p.named[1].name}.`:'';
+  if(isGen(t))return(n?` ${n} goes from ${p.had} to ${p.make} power.`:base.m.length?' Too far from your base to join it.':' Everything you build near it grows its reach.')+both;
+  if(t=='battery')return(n?` Joins ${n} and stores its spare power for the night.`:' Too far from your base to share power.')+both;
+  if(!uses(t))return both;
+  if(!p.near.length)return base.m.length?` Uses ${uses(t)} power. Too far from your base to share its power.`:` Uses ${uses(t)} power.`;
+  return(p.use>p.make?` ${n} will need ${p.use-p.make} more power.`:` ${n} will use ${p.use} of ${p.make} power.`)+both
+}
+
+/* ---- the glowing line on the sand: how far power reaches, growing as you aim something new ---- */
+const edge=new T.Points(new T.BufferGeometry,new T.PointsMaterial({color:0x5ff0dc,size:.5,map:dot,transparent:true,depthWrite:false,fog:false,blending:T.AdditiveBlending}));
+edge.visible=false;
+edge.frustumCulled=false;
+scene.add(edge);
+let edgeT=0,edgeKey='',aimText='';
+function reach(dt){
+  const v=!D.dry&&!ride&&(!!hold||!!bp&&!WALLS[bp.t]||!!sel&&!!sel.hb);
+  edge.visible=v;
+  if((edgeT-=dt)>0)return;
+  edgeT=.12;
+  aimText=bp?planText(bp.t):'';
+  if(!v)return;
+  const a=aimed(),j=(a?Math.round(a.x)+','+Math.round(a.z):'')+'|'+bases.map(h=>h.pts.length+':'+h.pts[0]).join();
+  if(j==edgeKey)return;
+  edgeKey=j;
+  const C=bases.flatMap(h=>h.pts),P=[];
+  if(a&&a.x!=null)C.push([a.x,a.z]);
+  C.forEach(([x,z],i)=>{
+    if(Math.hypot(x-cam.position.x,z-cam.position.z)>RANGE*4)return;
+    for(let n=0;n<150;n++){
+      const q=n/150*PI*2,X=x+Math.sin(q)*RANGE,Z=z+Math.cos(q)*RANGE;
+      if(!C.some((c,k)=>k!=i&&(c[0]!=x||c[1]!=z||k<i)&&Math.hypot(c[0]-X,c[1]-Z)<RANGE-.01))P.push(X,H(X,Z)+.4,Z)
+    }
+  });
+  edge.geometry.dispose();
+  edge.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(P,3))
+}
+
+/* ---- the base panel: large inside a base or while building, two bars when you swim by ---- */
+const panel=document.createElement('div'),PE={};
+panel.id='pwr';
+panel.hidden=true;
+panel.innerHTML='<h3></h3><section class="p"><b>Power</b><span></span><i><u></u><s></s></i><small></small></section><section class="b"><b>Battery</b><span></span><i><u></u></i><small></small></section><section class="o"><b>Oxygen</b><span></span><i><u></u><s></s></i><small></small></section><p id="lifeS"></p><p class="tip"></p><p class="all"></p>';
+for(const c of['p','b','o']){const s=panel.querySelector('.'+c);PE[c]={s,v:s.querySelector('span'),u:s.querySelector('u'),x:s.querySelector('s'),t:s.querySelector('small')}}
+const PH=panel.querySelector('h3'),PL=panel.querySelector('#lifeS'),PT=panel.querySelector('.tip'),PA=panel.querySelector('.all');
+$('dive').append(panel);
+const txt=(e,s)=>{if(e.textContent!=s)e.textContent=s};
+function row(e,used,has,more,note,none){
+  const top=Math.max(used+more,has,1),bad=used+more>has;
+  txt(e.v,none||(has?`${used+more} of ${has}`:`needs ${used+more}`));
+  e.u.style.width=used/top*100+'%';
+  if(e.x)e.x.style.width=more/top*100+'%';
+  txt(e.t,note||(bad?`Needs ${used+more-has} more`:`${has-used-more} to spare`));
+  e.s.className=e.s.className[0]+(bad?' low':'')
+}
+const mins=s=>s<90?`${Math.max(1,Math.round(s/10)*10)} seconds`:`${Math.round(s/60)} minutes`;
 function here(){
   const p=D.p,c=D.dry&&cellAt(p.x,p.y-.6,p.z);
-  if(c)return c.m.pg;
-  let d=18,g=null;
-  for(const q of grids)for(const o of q.own){
-    const m=PIECES[o.t],x=m?o.i*CE:o.x,z=m?o.k*CE:o.z,v=Math.hypot(x-p.x,z-p.z);
-    if(v<d){d=v;g=q}
-  }
-  return g
+  if(c)return c.m.hb;
+  let d=18,b=null;
+  for(const h of bases)for(const q of h.pts){const v=Math.hypot(q[0]-p.x,q[1]-p.z);if(v<d){d=v;b=h}}
+  return b
+}
+// what will go wrong tonight, if anything
+function tonight(g){
+  if(!g.gen.some(b=>b.t=='solar'))return'';
+  const lack=g.use-g.old-g.gen.reduce((a,b)=>a+(b.t=='solar'?0:makes(b.t,b.x,b.z)),0),miss=lack*NIGHT-g.bat.length*STORE;
+  if(lack<=0||miss<=0)return'';
+  const n=Math.ceil(miss/STORE);
+  return`Tonight you'll be ${lack} short. ${n==1?'One more battery':n+' more batteries'} would cover it.`
 }
 function show(){
-  const g=D.on&&!D.in&&!D.sub&&!ride?here():null;
-  pill.hidden=!g;
-  if(!g){told=null;return}
-  const s=(g.on?`Power: using ${g.use} of ${g.make}`:g.make?`No power: needs ${g.use}, has ${g.make}`:`No power: needs ${g.use}`)+(g.full==null?'':`, battery ${Math.round(g.full*100)}%`);
-  if(line.textContent!=s)line.textContent=s;
-  const l=SUPPORT.status(g);
-  if(life.textContent!=l)life.textContent=l;
-  pill.className=g.on?'':'off';
+  const on1=D.on&&!D.in&&!D.sub&&!ride,pl=on1&&(bp||hold)?plan():null,h=on1?pl&&pl.h||here():null;
+  panel.hidden=!h;
+  if(!h){told=null;return}
+  const g=h.g,a=SUPPORT.air(h),mine=pl&&pl.h==h;
+  panel.className='metal small'+(g.on?'':' off')+(D.dry||bp||hold||D.menu?'':' mini');
+  txt(PH,(h.name||'Outpost')+(g.on?'':': no power'));
+  row(PE.p,g.use,mine?pl.make:g.make,mine?pl.use-g.use:0,(mine?pl.make:g.make)?'':'Add a turbine or a solar raft');
+  PE.b.s.hidden=g.full==null;
+  if(g.full!=null){
+    const d=g.make-g.use,left=g.full*g.bat.length*STORE;
+    txt(PE.b.v,Math.round(g.full*100)+'%');
+    PE.b.u.style.width=g.full*100+'%';
+    txt(PE.b.t,d<0&&g.on?`Lasts ${mins(left/-d)}`:g.full>.995?'Full':d>0||!g.on&&g.make?'Filling':'Holding')
+  }
+  PE.o.s.hidden=!h.rooms;
+  if(h.rooms)
+    if(a.free)row(PE.o,0,1,0,'Full tank in every room','Free');
+    else row(PE.o,a.use,a.make+(mine?pl.moreMake*(g.on||pl.make>=pl.use):0),mine?pl.moreAir:0,!g.on?h.own.some(q=>q.t=='oxygen')?'Off without power':'Build an oxygen generator':a.make?'':'Build an oxygen generator');
+  txt(PL,SUPPORT.status(h));
+  txt(PT,tonight(g));
+  const rest=bases.filter(q=>q!=h&&q.rooms);
+  txt(PA,rest.slice(0,3).map(q=>{const o=SUPPORT.air(q);return`${q.name}: ${q.g==g?'shares this power by track':q.g.on?`power ${q.g.use} of ${q.g.make}`:'no power'}${o.free?'':`, oxygen ${o.use} of ${o.make}`}`}).join('\n'));
   if(!g.on&&told!=g&&!bp&&!hold){
     if(!told)say(g.gen.length?'The power is out here. Add a turbine, a solar raft or a battery.':'No power here yet. Build a turbine or a solar raft nearby.');
     told=g
   }
   if(g.on)told=null
 }
-const note=t=>!G.story?'':uses(t)?` Uses ${uses(t)} power.`:t=='battery'?' Stores spare power for the night.':'';
+const note=t=>!G.story?'':planText(t);
 function holdText(h){
-  if(h.t=='turbine'){const c=flow(h.x,h.z);return`${c>.7?'Strong':c>.3?'Good':'Gentle'} current here. Makes ${makes(h.t,h.x,h.z)} power for everything inside the white ring.`}
-  if(h.t=='solar')return`Makes ${makes(h.t,0,0,1)} power by day for everything inside the white ring.`;
+  if(h.t=='turbine'){const c=flow(h.x,h.z);return`${c>.7?'Strong':c>.3?'Good':'Gentle'} current here. Makes ${makes(h.t,h.x,h.z)} power.`+planText(h.t)}
+  if(h.t=='solar')return`Makes up to ${makes(h.t,0,0,1)} power by day.`+planText(h.t);
   return(ABOUT[h.t]||TYPES[h.t].txt)+note(h.t)
 }
 function cardText(b){
   if(!ABOUT[b.t])return'';
   if(b.t=='mine')return MINES.text(b);
   if(isGen(b.t))return`${ABOUT[b.t]} Making ${makes(b.t,b.x,b.z)} power now.`;
-  return on(b)?ABOUT[b.t]+note(b.t):`No power, so it's switched off. It needs ${uses(b.t)} power from a turbine or solar raft nearby.`
+  return on(b)?`${ABOUT[b.t]} Uses ${uses(b.t)} power.`:`No power, so it's switched off. It needs ${uses(b.t)} power from a turbine or solar raft nearby.`
 }
 const itemText=q=>q.t=='battery'?`${Math.round((q.age||0)/STORE*100)}% full. Fills from spare power and keeps the lights on at night.`:'';
 const roomNear=p=>{let d=1e9,r=null;for(const m of base.m){const v=Math.hypot(m.i*CE-p.x,m.k*CE-p.z);if(v<d){d=v;r=m}}return r};
 const gridAt=p=>{const c=cellAt(p.x,p.y-.6,p.z),m=c?c.m:roomNear(p);return m?m.pg:null};
+const baseAt=p=>{const c=cellAt(p.x,p.y-.6,p.z),m=c?c.m:roomNear(p);return m?m.hb:null};
 const roomOn=p=>{const c=cellAt(p.x,p.y-.6,p.z),m=c?c.m:roomNear(p);return!m||on(m)};
 
 /* ---- the next thing to aim for, shown above the build list ---- */
@@ -221,7 +322,7 @@ function goal(cost){
 /* ---- saves ---- */
 const dumpP=()=>({v:1,m:base.m.map(q=>q.old||0),i:base.it.map(q=>q.old||0),b:city.b.map(q=>q.old||0)});
 function loadP(s,B){
-  sig='';feetWas=null;wait=0;grids=[];told=null;
+  sig='';feetWas=null;wait=0;grids=[];bases=[];told=null;edgeKey='';
   if(!G.story)return;
   const set=(L,a)=>L.forEach((q,i)=>{if(q)q.old=s?a&&a[i]||0:uses(q.t)});
   set(base.m,s&&s.m);
@@ -229,5 +330,5 @@ function loadP(s,B){
   set(B,s&&s.b)
 }
 document.body.classList.toggle('solo',SOLO);
-return{step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,goal,dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();
