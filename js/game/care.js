@@ -50,7 +50,7 @@ function counter(c,q){
   const f=ITEMS[q.t].d/2+.42,s=(c.i-1)*.75,x=q.x+Math.sin(q.r)*f+Math.cos(q.r)*s,z=q.z+Math.cos(q.r)*f-Math.sin(q.r)*s;
   return canStand(x,z,q.y)?new T.Vector3(x,q.y,z):COLONY.standBy(q.x,q.z,q.y,.9,q.r)
 }
-const kitchen=()=>base.it.find(q=>q.t=='kitchen'&&inside(q)&&POWER.on(q));
+const kitchen=()=>base.it.find(q=>(q.t=='kitchen'||ITEMS[q.t].cook)&&inside(q)&&POWER.on(q));
 const filter=()=>base.it.find(q=>q.t=='filter'&&POWER.on(q));
 const task=(c,p,yaw,o)=>({key:'care'+c.i,job:'care',score:9,x:p.x,y:p.y,z:p.z,yaw,...o});
 const fill=(c,k,v)=>{c.nd[k]=Math.min(1,c.nd[k]+v)};
@@ -100,7 +100,7 @@ function eat(c){
   const w=ripe&&Math.max(ITEMS[ripe.t].w,ITEMS[ripe.t].d)/2,b=ripe&&COLONY.standBy(ripe.x,ripe.z,ripe.y,w*.7+.3,ripe.r);
   if(b)return task(c,b,Math.atan2(ripe.x-b.x,ripe.z-b.z),{bed:ripe,out:false,pose:'eat',text:`Eating fresh ${CROPS[ripe.crop].n.toLowerCase()}`,step(){
     if(c.t<7)return false;
-    if(base.it.includes(ripe)&&ripe.crop&&stage(ripe)>2){base.food+=yieldOf(ripe);ripe.age=0;showCrop(ripe)}
+    if(base.it.includes(ripe)&&ripe.crop&&stage(ripe)>2){base.food+=yieldOf(ripe);ripe.age=CROPS[ripe.crop].back||0;showCrop(ripe)}
     meal(c,TUNE.fresh);
     return true
   }});
