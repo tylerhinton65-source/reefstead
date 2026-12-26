@@ -12,7 +12,7 @@ const WHEN={
   thirsty:[2,240],hungry:[2,240],thin:[2,600],nofood:[2,600],power:[2,60],
   first:[2,5],start:[2,60],colonists:[2,60],alive:[2,60],
   mine:[2,240],sub:[2,60],room:[1,300],machine:[1,240],whale:[1,900],ripe:[1,900],dusk:[1,900],dawn:[1,400],
-  enter:[1,60],long:[1,60],night:[1,200],gasp:[1,60],dark:[1,120],pod:[1,240],leave:[1,420],idle:[1,200]
+  enter:[2,60],long:[2,60],night:[2,200],gasp:[2,60],dark:[2,120],pod:[2,240],leave:[1,420],idle:[1,200]
 };
 const NAMES={on:'on',text:'words only',off:'off'},KEY='reefstead-voice';
 let mode='on',now=0,free=0,lastTalk=-99,queue=null,bags={},told={},was=null,game=null,rank=0,speaking=null;
@@ -95,6 +95,10 @@ function say(n){
   return true
 }
 
+// a greeting, unless you only just had one
+let lastHi=-99;
+function hi(n){if(now-lastHi>45){lastHi=now;say(n)}}
+
 /* ---- watching the game ---- */
 const night=()=>city.time<.2||city.time>.78;
 function look(){
@@ -122,7 +126,7 @@ function step(dt){
   wait=.25;
   const n=look(),o=was,home=n.in||n.pod;
   was=n;
-  if(game!=SAVES.cur){game=SAVES.cur;bags={};told={};queue=null;lastTalk=now-QUIET;idle=140;low=99;return}
+  if(game!=SAVES.cur){game=SAVES.cur;reset();return}
   if(!o)return;
   // danger first
   if(n.out&&!o.out){queue=['blackout',now+12];free=Math.max(free,now+2.6);return}
@@ -148,9 +152,9 @@ function step(dt){
   if(n.in&&!o.in&&!o.pod){
     const b=POWER.baseAt(D.p);
     if(!G.hello)say('first')
-    else say(b&&b.g&&!b.g.on?'dark':low<20?'gasp':gone>240?'long':n.night&&R()<.6?'night':'enter')
+    else hi(b&&b.g&&!b.g.on?'dark':low<20?'gasp':gone>240?'long':n.night&&R()<.6?'night':'enter')
   }
-  if(n.pod&&!o.pod&&!o.out)say(low<20?'gasp':'pod');
+  if(n.pod&&!o.pod&&!o.out)hi(low<20?'gasp':'pod');
   if(o.in&&!home&&R()<.4)say('leave');
   if(home)low=99;else gone=away;
   // small talk
@@ -163,6 +167,8 @@ function step(dt){
   }else idle=140
 }
 let gone=0;
+// a different game: nothing said yet
+function reset(){hush();bags={};told={};queue=null;lastTalk=now-QUIET;lastHi=-99;idle=140;low=99;away=gone=0}
 
 /* ---- settings ---- */
 const btn=$('mVoice'),label=()=>btn.textContent='Base computer: '+NAMES[mode];
@@ -178,5 +184,5 @@ const hide=SOUND.hide;
 SOUND.hide=h=>{hide(h);if(h)hush()};
 const toggle=SOUND.toggle;
 SOUND.toggle=v=>{const on=toggle(v);if(!on)hush();return on};
-return{say,step,hush,WHEN,get mode(){return mode},get text(){return el.hidden?'':el.lastChild.textContent}}
+return{say,step,hush,reset,WHEN,get mode(){return mode},get text(){return el.hidden?'':el.lastChild.textContent}}
 })();
