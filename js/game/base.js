@@ -570,7 +570,9 @@ function aimPart(){
     for(let a=-2;a<3;a++)for(let c=-2;c<3;c++)for(let l=0;l<(t=='found'||!base.m.length?1:4);l++){
       const f=fitStruct(t,I+a,K+c,l,b.r);
       if(f.bad){if(!a&&!c&&!l)bad=f.bad;continue}
-      const cx=(I+a+(w-1)/2)*CE-X,cz=(K+c+(d-1)/2)*CE-Z,cy=(f.y0+l*LV+1.7-Y)*(base.m.length?1.15:.15),v=cx*cx+cz*cz+cy*cy;
+      const cx=(I+a+(w-1)/2)*CE-X,cz=(K+c+(d-1)/2)*CE-Z,cy=(f.y0+l*LV+1.7-Y)*(base.m.length?1.15:.15),
+        // a dome upstairs needs stairs to get in, so it goes beside your rooms unless you aim well up
+        v=cx*cx+cz*cz+cy*cy+(t=='farmdome'?l*45:0);
       if(v<bv){bv=v;best={i:I+a,k:K+c,l,y0:f.y0}}
     }
     if(best&&bv<110){bad='';Object.assign(b,best);b.g.position.set((b.i+(w-1)/2)*CE,b.y0+b.l*LV,(b.k+(d-1)/2)*CE);b.g.rotation.y=t=='roomM'&&b.r%2?PI/2:0}else{b.g.visible=false;bad=bad||'Aim at open space'}

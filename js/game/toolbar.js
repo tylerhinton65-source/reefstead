@@ -175,7 +175,7 @@ function crate(){
 
 /* ---- the first goals: a room, then power for it. Hunger and thirst come first ---- */
 function goal(w){
-  const low=NEEDS.TUNE.low,how=t=>`${D.in?'Swim out, ':''}${coarse?'tap Builder':'press 2'}${D.in?'':' for your builder'} and pick ${t}`,up=s=>s[0].toUpperCase()+s.slice(1);
+  const low=NEEDS.TUNE.low,how=t=>`${D.in?'Swim out, ':''}${coarse?'tap Builder':'press 2'}${D.in||coarse?'':' for your builder'} and pick ${t}`,up=s=>s[0].toUpperCase()+s.slice(1);
   if(G.dev||Math.min(NEEDS.S.food,NEEDS.S.water)<low)return null;
   if(!base.m.length){
     if(!short('roomS'))return[up(how('a Small room')),100];
