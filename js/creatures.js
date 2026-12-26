@@ -71,8 +71,8 @@ const streak=(y,z,a,b,w)=>{const dy=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min
 /* ---------- bottlenose dolphin, 3 long ---------- */
 function dolphin(hi){
   const k=new Kit,lip=z=>-.088+.05*sst(1.24,1.07,z);
-  const B=torso([[-1.5,.02,.002,.002],[-1.42,.02,.03,.05],[-1.2,.02,.052,.12],[-.8,.015,.125,.2],[-.3,0,.245,.285],[.2,0,.312,.325],[.62,0,.288,.297],[.9,0,.237,.252],[1.07,.004,.195,.222],[1.18,-.008,.148,.17],[1.26,-.045,.095,.103],[1.4,-.075,.068,.057],[1.56,-.085,.052,.043],[1.65,-.087,.032,.029],[1.685,-.087,.002,.002]],(s,c,z,y,w,h)=>{
-    const Y=y+c*h,d=Y-lip(z),j=sst(1.05,1.12,z)*sst(1.69,1.66,z),r=1-.075*j*Math.exp(-d*d*9000);
+  const B=torso([[-1.5,.02,.002,.002],[-1.42,.02,.03,.05],[-1.2,.02,.052,.12],[-.8,.015,.125,.2],[-.3,0,.245,.285],[.2,0,.312,.325],[.62,0,.288,.297],[.9,0,.237,.252],[1.07,.004,.195,.222],[1.18,-.008,.148,.17],[1.26,-.045,.095,.103],[1.36,-.075,.07,.059],[1.47,-.084,.056,.046],[1.54,-.087,.035,.031],[1.57,-.087,.002,.002]],(s,c,z,y,w,h)=>{
+    const Y=y+c*h,d=Y-lip(z),j=sst(1.05,1.12,z)*sst(1.575,1.545,z),r=1-.075*j*Math.exp(-d*d*9000);
     // a ridge along the tail, above and below, and a crease where the beak meets the forehead
     const thin=1-.35*sst(-.7,-1.2,z)*Math.pow(Math.abs(c),3),crease=1-.07*Math.exp(-Math.pow((z-1.245)/.02,2))*sst(-.2,.5,c);
     return[s*w*r*thin*crease,y+c*h*r*crease]
@@ -120,7 +120,7 @@ function shark(kind,hi){
     const keel=1+.25*sst(-.95,-1.15,z)*Math.pow(Math.abs(s),6);
     return[s*w*keel,y+c*h*(c<0?1-.16*sst(.3,1.1,z):1)]
   });
-  const TOP=K(H?'#5f6457':'#6f6a60'),SIDE=K(H?'#8f9180':'#a39a86'),BELLY=K('#f5f3ec'),INK=K('#15181b');
+  const TOP=K(H?'#59626a':'#6f6a60'),SIDE=K(H?'#8d979c':'#a39a86'),BELLY=K('#f5f3ec'),INK=K('#15181b');
   const skin=(u,v,x,y,z)=>{
     const m=nz(z*3.4+60,y*6+x*4+12),f=nz(z*18+8,y*20+x*14+44),h=y+.05*(m-.5)+.016*(f-.5),c=TOP.clone().lerp(SIDE,sst(.22,-.02,h));
     c.multiplyScalar(.92+.16*f);
@@ -163,7 +163,7 @@ function shark(kind,hi){
       k.sp(.03,s*.566,.006,1.37,'#e2dcc0',0,.6,.9,1.05,hi?16:10);
       k.sp(.021,s*.575,.006,1.372,'#0b0e10',0,.6,.95,1,hi?16:10);
       k.sp(.006,s*.587,.014,1.381,'#ffffff',.7,1,1,1,8);
-      k.sp(.01,s*.4,-.004,1.572,'#2b2c2a',0,1.5,.5,.6,8)
+      k.sp(.01,s*.4,-.004,1.468,'#2b2c2a',0,1.5,.5,.6,8)
     }
   }
   // a mouth that turns up at the corners

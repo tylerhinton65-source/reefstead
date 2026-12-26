@@ -171,6 +171,11 @@ function wet(m,o={}){
   // how far a plant sways is a number handed to the effect, so all plants can share one effect. Baked in, every plant needed its own and loading took far longer
   const uSway={value:o.sway||0},uSwim={value:new T.Vector2(o.whale||1,o.side||0)};
   const {sway,...rest}=o;
+  // the same goes for how big a swimmer is and which way it beats
+  if(o.whale){
+    rest.whale=1;
+    delete rest.side
+  }
   const key='wet'+JSON.stringify(sway?{...rest,sway:1}:rest);
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,{uSway,uSwim,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uFine:U.uFine,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
