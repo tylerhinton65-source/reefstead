@@ -127,8 +127,11 @@ const cab=k=>{
   k.cy(.6,.6,.02,0,2.15,0,GLOW,.95,30);
   for(let i=0;i<2;i++){const b=PI*.75+i*PI*.5;k.cy(.025,.025,2.1,S(b)*(R-.04),1.1,C(b)*(R-.04),SILVER,0,10)}
   const P=[];
-  for(let i=0;i<=12;i++){const b=PI*.6+i/12*PI*.8;P.push([S(b)*(R-.06),1,C(b)*(R-.06)])}
-  k.pipe(P,.03,SILVER)
+  // the hand rail runs from one side of the door all the way round to the other
+  for(let i=0;i<=24;i++){const b=.86+i/24*(TAU-1.72);P.push([S(b)*(R-.09),1,C(b)*(R-.09)])}
+  rod(k,P,.028,SILVER,60,8);
+  for(const q of[P[0],P[24]])k.sp(.04,...q,SILVER,0,1,1,1,10);
+  for(let i=1;i<24;i+=5.5){const b=.86+i/24*(TAU-1.72);k.cy(.016,.016,1,S(b)*(R-.09),.5,C(b)*(R-.09),SILVER,0,8)}
 };
 // `lift` is one you build yourself. `lift0` comes with a tower or the dome and stays with it
 ITEMS.lift={n:'Elevator',w:2.4,d:2.4,h:2.4,snap:1,lift:1,mk:cab};
@@ -174,8 +177,8 @@ function tower(k,sp){
     k.indoor=true;
     k.add(sheet(s,-.12,.06,dn),own?'#c9b79a':OAK,0,k.m(0,-.06,0),16);
     k.add(sheet(s,-.12,.04,up),'#f2f0ea',.22,k.m(0,2.98,0),15);
-    k.add(band(L,[[-.42,-.001],[-.42,.02],[-.2,.02],[-.2,.34],[-.12,.4]],cuts),SILVER,0,null,0);
-    k.add(band(L,[[-.95,2.98],[-.95,2.93],[-.8,2.93],[-.8,2.98]].reverse(),[]),GLOW,.95,null,5);
+    k.add(band(L,[[-.12,.4],[-.2,.34],[-.2,.02],[-.42,.02],[-.42,-.001]],cuts),SILVER,0,null,0);
+    k.add(band(L,[[-.95,2.98],[-.95,2.93],[-.8,2.93],[-.8,2.98]],[]),GLOW,.95,null,5);
     k.add(band(L,[[-.36,.022],[-.3,.022]].reverse(),cuts),WARM,.95,null,5);
     if(lift){
       shaft(k,lift.x,lift.z,lift.d,!lift.up);
@@ -188,7 +191,7 @@ function tower(k,sp){
     for(let i=0;i<n;i++){const[x,z]=round(s,(i+.5)/n,-.75);k.cy(.1,.1,2.98,x,1.49,z,PEARL,0,14);k.cy(.17,.17,.03,x,.015,z,SILVER,0,18);k.to(.115,.02,x,2.4,z,GLOW,.95,PI/2,0,TAU,18)}
     k.indoor=false;
     // the hull: a soft white rim you can see from afar, then glass all the way round
-    k.add(band(L,[[-.6,-.5],[-.25,-.5],[.1,-.44],[.32,-.26],[.38,-.04],[.32,.18],[.12,.36],[-.12,.42]],cuts),PEARL,0,null,0);
+    k.add(band(L,[[-.6,-.08],[-.6,-.5],[-.25,-.5],[.1,-.44],[.32,-.26],[.38,-.04],[.32,.18],[.12,.36],[-.12,.42]],cuts),PEARL,0,null,0);
     k.add(band(L,[[-.12,2.94],[.02,2.96],[.12,3.02],[.12,3.12]],cuts),SILVER,0,null,0);
     k.add(band(L,[[.1,3.04],[.17,3.04],[.17,3.1],[.1,3.1]],cuts),own?AMB:ICE,1,null,5);
     k.gl(band(L,[[-.02,.4],[-.02,2.95]],cuts));
@@ -287,12 +290,12 @@ function grand(k,sp){
     k.add(sheet(s,-.12,.2,[],VOID),PEARL,0,k.m(0,-.27,0),0);
     const E=outline({R:VOID,a:0},[],80),gate=[{d:2,at:0}];
     k.add(band(E,[[.02,.02],[-.22,-.02],[-.3,-.14],[-.22,-.3],[.02,-.36]].reverse(),gate),PEARL,0,null,0);
-    k.add(band(E,[[-.1,-.36],[-.22,-.33]],[]),WARM,.95,null,5);
+    k.add(band(E,[[-.22,-.33],[-.1,-.37]],[]),WARM,.95,null,5);
     k.add(sheet({R:R-1.4,a:0},0,.03,[],VOID+1.2),'#f2f0ea',.22,k.m(0,-.3,0),15);
-    k.add(band(outline({R:10.1,a:0},[],80),[[-.12,-.33],[.12,-.33]].reverse()),GLOW,.95,null,5);
+    k.add(band(outline({R:10.1,a:0},[],80),[[-.12,-.33],[.12,-.33]]),GLOW,.95,null,5);
     // glass railing
     k.gl(band(E,[[.12,.06],[.12,.98]],gate));
-    k.add(band(E,[[.07,1],[.07,1.06],[.17,1.06],[.17,1]].reverse(),gate),SILVER,0,null,0);
+    k.add(band(E,[[.17,1],[.17,1.06],[.07,1.06],[.07,1],[.17,1]],gate),SILVER,0,null,0);
     k.at(0,0,0,0,()=>{
       const z0=-VOID-.1,z1=-5-LIFT+.12,l=z1-z0;
       k.bx(1.9,.2,l,0,-.12,(z0+z1)/2,PEARL,0,0,0,0,0);
@@ -304,12 +307,12 @@ function grand(k,sp){
       }
     });
   }
-  k.add(band(L,[[-.42,.0],[-.42,.02],[-.2,.02],[-.2,.34],[-.12,.4]],cuts),SILVER,0,null,0);
+  k.add(band(L,[[-.12,.4],[-.2,.34],[-.2,.02],[-.42,.02],[-.42,0]],cuts),SILVER,0,null,0);
   if(lift)shaft(k,lift.x,lift.z,lift.d,!lift.up);
   k.indoor=false;
   // the white rim at every floor
   const big=n?1:1.25;
-  k.add(band(L,[[-.6,-.5],[-.2,-.52],[.2*big,-.46],[.46*big,-.28],[.54*big,-.04],[.46*big,.2],[.2,.38],[-.12,.44]],cuts),PEARL,0,null,0);
+  k.add(band(L,[[-.6,-.08],[-.6,-.5],[-.2,-.52],[.2*big,-.46],[.46*big,-.28],[.54*big,-.04],[.46*big,.2],[.2,.38],[-.12,.44]],cuts),PEARL,0,null,0);
   k.add(band(L,[[.44*big,.24],[.5*big,.15]].reverse(),cuts),ICE,1,null,5);
   const rib=(P,r)=>{
     for(let i=0;i<RIBS;i++){
@@ -369,8 +372,8 @@ ITEMS.vines={n:'Hanging plants',w:.1,d:.1,h:.1,flat:1,fixed:1,seen:1,mk(k){k.bx(
       const a=(i+hash(i,n)*.6)/26*TAU;
       if(Math.abs(((a-PI+PI*3)%TAU)-PI)<.22)continue;
       const l=.8+hash(i,n+4)*1.7,x=S(a)*(VOID-.34),z=C(a)*(VOID-.34);
-      k.pipe([[S(a)*(VOID-.1),.02,C(a)*(VOID-.1)],[x,-.15,z],[x+.05,-l*.6,z],[x,-l,z+.04]],.018,'#4f7f3c');
-      for(let j=0;j<l*7;j++){const y=-.1-j/7;leaf(k,x,y,z,.24,.09,a+PI+(j%3-1)*1.1,-.1,.5,['#5fa04a','#79b85a','#3f8a45'][(i+j)%3],2)}
+      k.pipe([[S(a)*(VOID-.1),.02,C(a)*(VOID-.1)],[x,-.15,z],[x+.05,-l*.6,z],[x,-l,z+.04]],.011,'#4f7f3c');
+      for(let j=0;j<l*11;j++){const y=-.08-j/11;leaf(k,x,y,z,.1+hash(i,j)*.07,.042,a+PI+(j%3-1)*1.25+hash(j,i),.15,.55,['#5fa04a','#79b85a','#3f8a45'][(i+j)%3],4)}
     }
 }};
 /* the great tree: a trunk that splits, and clouds of leaves */
@@ -380,12 +383,20 @@ ITEMS.bigtree={n:'Great tree',w:6.6,d:6.6,h:9,round:1,fixed:1,seen:1,mk(k){
   for(let i=0;i<7;i++){const a=i/7*TAU;k.pipe([[S(a)*.3,1.1,C(a)*.3],[S(a)*.75,.6,C(a)*.75],[S(a+.2)*1.5,.4,C(a+.2)*1.5]],.13,D)}
   for(const[a,r,y,w]of ARMS)rod(k,[[0,2.4,0],[S(a)*r*.35,3+y*.35,C(a)*r*.35],[S(a)*r,y,C(a)*r]],w,B)
 },pl(k){
+  // every cloud has a dark green heart, so there is leaf wherever you look from, and leaves all over it that point outwards
   let q=0;
   for(const[a,r,y,w,R]of ARMS){
-    const X=S(a)*r,Z=C(a)*r;
-    for(let i=0;i<340;i++){
-      const u=hash(i,q+1)*2-1,t=hash(i,q+2)*TAU,h=Math.sqrt(1-u*u),d=R*(.62+.42*hash(i,q+5)),c=.5+.5*u;
-      leaf(k,X+S(t)*h*d,y+.35+u*d*.62,Z+C(t)*h*d,.36,.15,t+hash(i,3)-.5,u*.9+.15,.5,c>.72?(i%3?'#a6d468':'#8cc655'):c>.35?(i%3?'#6fb04a':'#59a04a'):i%2?'#3f8646':'#33733f',2)
+    const X=S(a)*r,Z=C(a)*r,Y=y+.35,g=new T.IcosahedronGeometry(R*.8,3),p=g.attributes.position,n=Math.round(150*R);
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),h=p.getY(i),z=p.getZ(i),b=1+.13*S(x*4.1+q)*C(z*3.7-q)+.1*S(h*5.3+x*2);
+      p.setXYZ(i,x*b,h*b*.68,z*b)
+    }
+    g.computeVertexNormals();
+    k.add(g,'#2f6b35',.02,k.m(X,Y,Z),19);
+    for(let i=0;i<n;i++){
+      // evenly spread over the whole ball
+      const u=1-2*(i+.5)/n,t=i*2.39996,h=Math.sqrt(1-u*u),d=R*(.76+.26*hash(i,q+5)),c=.5+.5*u;
+      leaf(k,X+S(t)*h*d,Y+u*d*.68,Z+C(t)*h*d,.3+.12*hash(i,q),.13,t+(hash(i,3)-.5)*1.3,u*.8+.1,.45,c>.7?(i%3?'#a6d468':'#8cc655'):c>.35?(i%3?'#6fb04a':'#59a04a'):i%2?'#4a924c':'#3d8040',3)
     }
     q+=9
   }
@@ -396,7 +407,8 @@ ITEMS.bigtree={n:'Great tree',w:6.6,d:6.6,h:9,round:1,fixed:1,seen:1,mk(k){
     if(i%4==0)for(let j=0;j<5;j++)leaf(k,S(t)*d,1+hash(i,2)*.2-d*.07,C(t)*d,.12,.07,j*TAU/5,.3,0,['#ff8fb0','#ffd25a','#fff3e2'][i%3],2)
   }
 }};
-const ARMS=[[.3,1.9,5,.17,1.75],[1.6,2.2,4.4,.16,1.6],[2.9,1.7,5.4,.17,1.7],[4.2,2.2,4.7,.16,1.65],[5.3,1.8,5.9,.16,1.6],[.9,.5,6.9,.2,1.9]];
+// the big branches, each with a cloud of leaves at its end: [which way, how far out, how high, thickness, size of the cloud]
+const ARMS=[[.3,2,4.9,.17,1.6],[1.55,2.2,4.5,.16,1.5],[2.8,2,5.1,.17,1.6],[4.05,2.2,4.6,.16,1.55],[5.3,2,5.3,.16,1.55],[.9,.35,6.5,.2,1.9]];
 
 ROOMS.MORE={...ROOMS.MORE,round:tower,long:tower,grand,grand1:grand,grand2:grand};
 return{LIFT,VOID,CAP,GARDEN,round,cab}

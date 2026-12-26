@@ -262,7 +262,7 @@ function tap(x,y,click){
       }
       return
     }
-    if(u.train)return startRide(u.train,'train');
+    if(u.train)return MONO.hop(u.train);
     if(u.sub)return startRide(u.sub,'sub');
     if(u.b)return select(u.b)
   }
