@@ -221,9 +221,36 @@ function rig(w){
   tool.visible=false;
   tool.traverse(o=>{o.castShadow=false});
   j.handR.add(tool);
+  const[bowl,mug]=dishes();
+  bowl.visible=mug.visible=false;
+  j.handL.add(bowl);
+  j.handR.add(mug);
   g.visible=false;
   scene.add(g);
-  return{g,j,rest,body,gear,visor,tool,w,Q,u:mat.userData.u,wet:true,far:1,a:{},look:[0,0],blink:1+R()*4,mood:0}
+  return{g,j,rest,body,gear,visor,tool,bowl,mug,w,Q,u:mat.userData.u,wet:true,far:1,a:{},look:[0,0],blink:1+R()*4,mood:0}
+}
+// a bowl of greens for meals and a mug for a drink
+let dishGeo=null;
+function dishes(){
+  if(!dishGeo){
+    const k=new Kit,m=new Kit;
+    k.indoor=m.indoor=true;
+    k.la([[0,0],[.04,0],[.044,.01],[.072,.042],[.078,.064],[.072,.064],[.063,.042],[0,.026]],0,0,0,'#e9efe9',0,28);
+    for(let i=0;i<9;i++)k.sp(.019,Math.sin(i*2.4)*.042*(i%3)/2,.053,Math.cos(i*2.4)*.042*(i%3)/2,i%3?'#8fc24c':'#d9402f',0,1.2,.7,1,10);
+    m.la([[0,0],[.032,0],[.036,.008],[.036,.09],[.031,.09],[.031,.012],[0,.012]],0,-.045,0,'#ff9b7d',0,24);
+    m.to(.024,.006,.045,0,0,'#ff9b7d',0,0);
+    dishGeo=[k.geo(),m.geo()]
+  }
+  const[a,b]=dishGeo.map(g=>new T.Mesh(g,mHull));
+  a.position.set(-.024,-.062,.004);
+  b.position.set(.05,-.072,.026);
+  return[a,b]
+}
+// whatever the hand does, the bowl stays level. The mug tips up at the mouth
+const lev=new T.Quaternion,tip=new T.Quaternion,eul=new T.Euler(0,0,0,'YXZ');
+function level3(o,yaw,x){
+  o.parent.getWorldQuaternion(lev).invert();
+  o.quaternion.copy(lev).multiply(tip.setFromEuler(eul.set(x,yaw,0)))
 }
 function wear(r,wet){
   if(r.wet==wet)return;
@@ -242,9 +269,9 @@ function detail(r,d){
 }
 
 /* ---- moving ----
-   Angles for each pose, L and R: a arm forward(-) and back, o arm out, w arm turned in, e elbow, p hand, g grip, l leg, s leg out, k knee, f foot.
+   Angles for each pose, L and R: a arm forward(-) and back, o arm out, w arm turned in, e elbow, p hand, r hand turned over, g grip, l leg, s leg out, k knee, f foot.
    lean and up are the whole body, bx by bz the chest, hx hy hz the head. */
-const zero=()=>({aL:.05,aR:.05,oL:.13,oR:.13,wL:.25,wR:.25,eL:-.24,eR:-.24,pL:0,pR:0,gL:.1,gR:.1,lL:0,lR:0,sL:.035,sR:.035,kL:.03,kR:.03,fL:0,fR:0,lean:0,up:HIP,bx:0,by:0,bz:0,hx:0,hy:0,hz:0,tilt:0});
+const zero=()=>({aL:.05,aR:.05,oL:.13,oR:.13,wL:.25,wR:.25,eL:-.24,eR:-.24,pL:0,pR:0,rL:0,rR:0,gL:.1,gR:.1,lL:0,lR:0,sL:.035,sR:.035,kL:.03,kR:.03,fL:0,fR:0,lean:0,up:HIP,bx:0,by:0,bz:0,hx:0,hy:0,hz:0,tilt:0});
 const wob=(t,a,b=0)=>Math.sin(t*a+b)*.6+Math.sin(t*a*1.73+b*2.1)*.4;
 const face=new T.Vector3;
 function pose(c,dt,clock){
@@ -287,6 +314,11 @@ function pose(c,dt,clock){
     q.aL=-.95+.15*wob(t,1.6);q.aR=-1.02+.2*wob(t,2.2,2);q.wL=q.wR=.3;
     q.eL=-.62+.1*wob(t,1.6,1);q.eR=-.55+.14*wob(t,2.2,3);q.pL=.35;q.pR=.35+.2*wob(t,2.2,3);q.gL=.5+.3*wob(t,1.9);q.gR=.5+.35*wob(t,2.4,1);
     q.lean=.1;q.bx=.34+.04*wob(t,.8);q.by=.1*wob(t,.6);q.hx=.3;q.hy=.14*wob(t,.5,1);q.lL=q.lR=-.16;q.kL=q.kR=.14;q.fL=q.fR=-.08
+  }else if(p=='eat'){ // a bowl in the left hand and the right one going up to the mouth, or a mug
+    const u=r.sip=ss(-.2,.8,Math.sin(t*(r.mug.visible?1.1:2.3)));
+    q.aL=-.38;q.oL=.12;q.wL=.62;q.eL=-1.3;q.rL=1.35;q.gL=.25;
+    q.aR=mix(-.42,-.95,u);q.oR=mix(.16,.3,u);q.wR=mix(.6,.72,u);q.eR=mix(-1.35,-2.12,u);q.gR=.75;q.pR=mix(.1,.45,u)*(r.mug.visible?.3:1);
+    q.hx=r.mug.visible?mix(.08,-.14,u):.2-.1*u;q.kL=.1
   }else if(p=='cut'){
     const w=t*2.4;
     q.lean=.3;q.bx=.08;q.aR=-1.2+.04*wob(t,6);q.eR=-.3;q.oR=.02;q.wR=.1;q.gR=.95;q.pR=0;q.aL=-.75;q.oL=.42+.08*wob(t,1.3);q.wL=.4;q.eL=-.7;q.gL=.1;
@@ -319,7 +351,7 @@ function pose(c,dt,clock){
   if(c.wave>clock&&still){const h=ss(0,.35,c.wave-clock);q.aR=mix(q.aR,-.35,h);q.oR=mix(q.oR,1.15,h);q.wR=mix(q.wR,-1.3,h);q.eR=mix(q.eR,-1.95,h);q.pR=0;q.gR=0;q.wR+=Math.sin(clock*9)*.3*h;q.hz+=.07*h}
   const a=r.a,k=a.up==null?1:Math.min(1,dt*quick);
   // the head turns to you, the eyes get there first
-  if(near&&p!='desk'&&p!='cut'){
+  if(near&&p!='desk'&&p!='cut'&&p!='eat'){
     const up=Math.atan2(cam.position.y-(c.p.y+(c.out?.6:p=='floor'?.75:1.62)),Math.hypot(face.x,face.z));
     q.hy=clamp(at*.75,-.95,.95)-q.by;q.hx=clamp(-up*.7,-.5,.5)-q.bx-q.lean*(c.out?.62:.9)
   }
@@ -330,7 +362,7 @@ function pose(c,dt,clock){
     const s=e=='L'?1:-1;
     J['arm'+e].rotation.set(a['a'+e],0,a['o'+e]*s);
     J['elbow'+e].rotation.set(a['e'+e],-a['w'+e]*s,0);
-    J['hand'+e].rotation.set(0,0,-a['p'+e]*s);
+    J['hand'+e].rotation.set(0,a['r'+e]*s,-a['p'+e]*s);
     J['grip'+e].rotation.z=-a['g'+e]*1.1*s;
     J['leg'+e].rotation.set(a['l'+e],0,a['s'+e]*s-a.tilt);
     J['knee'+e].rotation.x=a['k'+e];
@@ -354,7 +386,12 @@ function pose(c,dt,clock){
     const foot=e=>.05-AT.hip[1]*Math.cos(a.lean)-AT.knee*Math.cos(a.lean+a['l'+e])-AT.ankle*Math.cos(a.lean+a['l'+e]+a['k'+e])+.13*Math.max(0,Math.sin(a.lean+a['l'+e]+a['k'+e]+a['f'+e]))*(p=='floor'?0:1);
     r.g.position.y+=Math.max(a.up,p=='sleep'?0:foot('L'),p=='sleep'?0:foot('R'))*r.w.size
   }
-  r.g.rotation.set(a.lean,c.yaw,a.tilt)
+  r.g.rotation.set(a.lean,c.yaw,a.tilt);
+  if(p=='eat'){
+    r.g.updateMatrixWorld(true);
+    level3(r.bowl,c.yaw,0);
+    level3(r.mug,c.yaw+.6,-1.1*(r.sip||0))
+  }
 }
 // eyes: they blink, glance about, and meet yours. The mouth moves while they talk
 function blink(r,dt,c,at,near,clock){
