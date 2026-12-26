@@ -33,6 +33,7 @@ Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, oxyge
 - Too little power never breaks anything: rooms go dark and only fill half a tank of air, trains wait at the platform, the dock can't build subs, plants grow at a third of the speed.
 - Saves from before power (no `pw` in the save) give each old room, station and dock its own supply, `q.old`, so old bases stay lit.
 - The panel `#pwr` shows power, battery and oxygen for the base you are in or near: what is used, what is made, and what is to spare or missing. A striped part shows the piece you are about to place. Other bases get one line each. It shrinks when you only swim past.
+- Cables plug into each building at the places in `PORT` (`socket`). A new building that uses or makes power should get a line there.
 - `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
 
 ## Mines (`js/mine.js` model, `js/game/mines.js` rules)
