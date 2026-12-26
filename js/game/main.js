@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),mn:MINES.dump(),...COLONY.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...COLONY.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...SUPPORT.dump()}:{}),

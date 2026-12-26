@@ -1,5 +1,5 @@
 /* The people who come to live with you: a diver with a real face, and arms and legs that bend.
-   One global: PEOPLE. PEOPLE.WHO lists them. PEOPLE.make(who) gives the parts as Kits, each around the joint it turns on.
+   One global: PEOPLE. PEOPLE.WHO lists them. PEOPLE.make has a function for each part, which gives a Kit, each around the joint it turns on.
    What they do all day lives in js/game/colony.js. About 1.75 tall, facing +z. HIP is how high the hips are when standing. */
 const PEOPLE=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,mix=(a,b,t)=>a+(b-a)*t,cl=(v,a,b)=>v<a?a:v>b?b:v;
@@ -20,10 +20,11 @@ const cap=(x,y,z,a,b,r)=>{
 const egg=(x,y,z,c,r)=>(Math.hypot((x-c[0])/r[0],(y-c[1])/r[1],(z-c[2])/r[2])-1)*Math.min(...r);
 function torso(x,y,z){
   z*=1.2;
-  let d=cap(x,y,z,[-.065,-.03,0],[.065,-.03,0],.112);
-  d=smin(d,cap(x,y,z,[0,.05,0],[0,.2,0],.118),.08);
-  d=smin(d,cap(x,y,z,[-.075,.355,.005],[.075,.355,.005],.135),.09);
-  d=smin(d,cap(x,y,z,[-.165,.455,-.01],[.165,.455,-.01],.066),.06);
+  let d=cap(x,y,z,[-.062,-.03,0],[.062,-.03,0],.108);
+  d=smin(d,cap(x,y,z,[-.035,.03,0],[.035,.2,0],.118),.09);
+  d=smin(d,cap(x,y,z,[.035,.03,0],[-.035,.2,0],.118),.02);
+  d=smin(d,cap(x,y,z,[-.085,.35,0],[.085,.35,0],.124),.12);
+  d=smin(d,cap(x,y,z,[-.16,.45,-.01],[.16,.45,-.01],.066),.1);
   return smin(d,cap(x,y,z,[0,.5,-.01],[0,.57,0],.066),.04)
 }
 function face(x,y,z){
@@ -67,7 +68,7 @@ function bodyKit(w){
     if(z>0&&e<.008&&y>.06)return dark;                              // zip
     if(y>.4&&y<.432)return trim;                                    // chest stripe
     return t.copy(suit).multiplyScalar(e>.125&&y<.36||y<.02?.72:1)
-  },0,null,17);
+  },0);
   const lip=new T.Color(w.skin).multiplyScalar(.62).lerp(new T.Color('#a8453c'),.35),blush=new T.Color('#e8604a');
   k.add(B.face.clone(),(x,y,z)=>{
     const e=Math.abs(x),q=Math.exp(-((e-.058)**2+(y-.722)**2)*1400)*(z>.03?1:0);
@@ -94,7 +95,7 @@ function gearKit(w){
   k.gl(new T.SphereGeometry(.182,28,20,0,TAU,0,2.38),k.m(0,.722,.004));
   k.rb(.075,.035,.07,.012,0,.915,.0,PALE);
   k.cy(.017,.022,.03,0,.915,.045,DARK,0,14,PI/2);
-  k.sp(.016,0,.915,.058,'#fff3c4',1,1,1,.6,10);
+  k.sp(.016,0,.915,.058,'#fff3c4',1.6,1,1,.6,10);
   for(const s of[-1,1]){
     k.cap(.068,.3,s*.076,.29,-.21,w.trim);
     k.to(.07,.008,s*.076,.38,-.21,DARK,0,PI/2,0,TAU,20);
@@ -104,13 +105,12 @@ function gearKit(w){
     k.pipe([[s*.105,.5,-.1],[s*.115,.53,.01],[s*.105,.45,.12],[s*.09,.25,.135],[s*.1,.12,.06]],.013,DARK)
   }
   k.rb(.2,.34,.05,.02,0,.29,-.14,DARK);
-  k.lamp(0,.93,.05,'#fff3c4',.55);
   return k
 }
 const tube=(k,L,r0,r1,c,swell=.12)=>{
   const p=[];
   for(let i=0;i<=10;i++){const u=i/10;p.push(new T.Vector2(mix(r0,r1,u)*(1+swell*S(u*PI)),-L*u))}
-  k.add(new T.LatheGeometry(p.reverse(),18),c,0,null,17)
+  k.add(new T.LatheGeometry(p.reverse(),18),c,0)
 };
 function armKit(w){
   const k=new Kit;
@@ -174,17 +174,19 @@ function finKit(w){
   k.to(.056,.012,0,-.01,.07,DARK,0,0,0,TAU,18);
   return k
 }
-// a net bag with what they carry
-function sackKit(color){
-  const k=new Kit;
-  for(let i=0;i<12;i++){const a=i*2.4,y=1-2*(i+.5)/12,r=Math.sqrt(1-y*y);k.add(new T.IcosahedronGeometry(.055,1),color,.1,k.m(C(a)*r*.07,-.12+y*.085,S(a)*r*.07,i,i*2),13)}
-  for(let i=0;i<4;i++)k.to(.135,.0045,0,-.12,0,PALE,0,0,i*PI/4,TAU,24);
-  for(const y of[-.17,-.06])k.to(.12,.0045,0,y,0,PALE,0,PI/2,0,TAU,24);
-  k.pipe([[0,.02,0],[0,.06,0],[.02,.09,0]],.01,DARK);
-  return k
-}
-const make=w=>({body:bodyKit(w),gear:gearKit(w),arm:armKit(w),foreL:foreKit(w,1),foreR:foreKit(w,-1),thigh:thighKit(w),shin:shinKit(w),boot:bootKit(w),fin:finKit(w)});
+const make={
+  torso:()=>void base(),   // the shapes they share, made before the first person
+  body:bodyKit,
+  gear:gearKit,
+  arm:armKit,
+  foreL:w=>foreKit(w,1),
+  foreR:w=>foreKit(w,-1),
+  thigh:thighKit,
+  shin:shinKit,
+  boot:bootKit,
+  fin:finKit
+};
 // where the joints are, from the hips
 const AT={shoulder:[.205,.455,-.008],elbow:-.26,hip:[.085,-.04,0],knee:-.42,ankle:-.42};
-return{WHO,HIP,AT,make,sackKit}
+return{WHO,HIP,AT,make}
 })();

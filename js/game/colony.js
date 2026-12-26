@@ -1,5 +1,5 @@
 /* ---------- Colonists: three people who move in once a room has power, and help where they are needed ----------
-   Survival only. By day each takes a task from JOBS, does it and carries what they get home to your stores.
+   Survival only. By day each takes a task from JOBS and does it. What they get goes straight into your stores.
    At night they sleep, in a bed if there is a free one. They need nothing from you and can't be hurt.
    A job is {id,n,find(c)}. find returns the best task for that person right now, or null:
      {key,x,y,z,yaw,out,pose,text,score,step(c,dt)}   key: one person per key. out: in the sea or in a room.
@@ -10,8 +10,8 @@ const TUNE={
   wait:12,      // seconds from the first room with power until they arrive
   swim:3.3,     // metres a second
   walk:1.35,
-  carry:10,     // pieces in the net bag
-  dig:1.7,      // seconds for one piece by hand
+  trip:10,      // pieces they dig by hand before heading home
+  dig:4,        // seconds for one piece by hand
   shift:75,     // longest stay at one task before heading home
   rest:7,       // seconds at home between trips
   far:170,      // how far from home they will work
@@ -23,7 +23,7 @@ const v0=new T.Vector3,v1=new T.Vector3;
 const night=()=>city.time<.2||city.time>.78;
 
 /* ---- the model: joints that ease from one pose to the next ---- */
-const geos={},inside={},sacks={};
+const geos={},inside={};
 // the same shape marked as indoors, so sunlight ripples stay outside
 function dry(g){
   if(!inside[g.uuid]){
@@ -36,13 +36,19 @@ function dry(g){
   }
   return inside[g.uuid]
 }
-function rig(w){
-  if(!geos[w.id]){
-    const P=PEOPLE.make(w),o=geos[w.id]={};
-    for(const n in P)o[n]=P[n].geo();
-    o.glass=P.gear.glass();
-    o.halo=haloGeo(P.gear.lamps)
+// one part a frame, so meeting them never holds up the game. True when this person is ready to show
+function made(w){
+  const Q=geos[w.id]=geos[w.id]||{};
+  for(const n in PEOPLE.make){
+    if(n in Q)continue;
+    const k=PEOPLE.make[n](w);
+    Q[n]=k?k.geo():null;
+    if(n=='gear')Q.glass=k.glass();
+    return false
   }
+  return true
+}
+function rig(w){
   const Q=geos[w.id],g=new T.Group,j={},all=[];
   const mesh=(geo,p)=>{const m=new T.Mesh(geo,mHull);m.userData.wet=geo;m.receiveShadow=true;all.push(m);p.add(m);return m};
   const joint=(n,p,x,y,z)=>{const o=j[n]=new T.Group;o.position.set(x,y,z);o.rotation.order='YXZ';p.add(o);return o};
@@ -52,7 +58,7 @@ function rig(w){
   mesh(Q.gear,gear);
   const gl=new T.Mesh(Q.glass,mGlass);
   gl.renderOrder=2;
-  gear.add(gl,new T.Points(Q.halo,mHalo));
+  gear.add(gl);
   g.add(gear);
   const fins=[];
   for(const s of[-1,1]){
@@ -67,10 +73,6 @@ function rig(w){
     mesh(Q.boot,f);
     fins.push(mesh(Q.fin,f))
   }
-  const sack=new T.Mesh(Q.arm,mRock);
-  sack.position.set(-.235,.04,-.06);
-  sack.visible=false;
-  g.add(sack);
   const tool=NEEDS.model();
   tool.scale.setScalar(.75);
   tool.position.set(0,-.3,.09);
@@ -80,7 +82,7 @@ function rig(w){
   j.elbowR.add(tool);
   g.visible=false;
   scene.add(g);
-  return{g,j,all,gear,fins,sack,tool,wet:true,a:{}}
+  return{g,j,all,gear,fins,tool,wet:true,a:{}}
 }
 function wear(r,wet){
   if(r.wet==wet)return;
@@ -303,7 +305,7 @@ function hatchLeg(c,g,dt){
   if(g.out)doorOut(g.h,c.p);else doorIn(g.h,c.p);
   c.yaw=Math.atan2(DX[g.h.d],DZ[g.h.d])+(g.out?0:PI);
   c.pose=g.out?'swim':'walk';
-  if(!g.out)store(c);
+  if(!g.out)c.n=0;
   return true
 }
 const LEG={walk:walkLeg,swim:swimLeg,hatch:hatchLeg};
@@ -320,16 +322,6 @@ function travel(c,to,out){
   c.legs=G1
 }
 
-/* ---- carrying things home ---- */
-function store(c){
-  if(!c.bag.n)return;
-  G.res[c.bag.k]+=c.bag.n;
-  c.total+=c.bag.n;
-  if(D.on&&!D.in&&c.p.distanceTo(D.p)<12)got(`${c.w.n} stored ${c.bag.n} ${c.bag.k}`);
-  c.bag.n=0;
-  resHud()
-}
-const room4=(c,k)=>!c.bag.n||c.bag.k==k&&c.bag.n<TUNE.carry;
 const short3=k=>1/(G.res[k]+8); // the less you have of something, the sooner they fetch it
 const taken=(c,key)=>L.some(o=>o!=c&&o.task&&o.task.key==key);
 const homeAt=()=>{const h=hatches()[0];return h?doorOut(h,v1):camp({i:0},v1)};
@@ -373,18 +365,15 @@ const JOBS=[
     for(const m of city.b){
       if(m.t!='mine'||taken(c,'mine'+m.id)||Math.hypot(m.x-h.x,m.z-h.z)>TUNE.far)continue;
       const k=MINES.kind(m);
-      if(!room4(c,k)||c.role!='mine'&&G.res[k]>300)continue;
-      const s=short3(k)*(1+(m.stock||0)/12);
+      if(c.role!='mine'&&G.res[k]>300)continue;
+      const s=short3(k);
       if(s<=bs)continue;
       bs=s;
       const[x,y,z]=MINEKIT.STAND,co=Math.cos(m.r),si=Math.sin(m.r);
       b={key:'mine'+m.id,x:m.x+x*co+z*si,y:m.y+y+HIP,z:m.z-x*si+z*co,yaw:m.r+PI,out:true,pose:'desk',score:2,text:`Working the ${k} mine`,step(c,dt){
         if(!city.b.includes(m))return true;
         m.busy=.5;
-        c.bag.k=k;
-        c.pick=(c.pick||0)-dt;
-        if(c.pick<=0&&c.bag.n<TUNE.carry&&MINES.take(m,1)){c.bag.n++;c.pick=.7}
-        return c.bag.n>=TUNE.carry||c.t>TUNE.shift
+        return c.t>TUNE.shift
       }}
     }
     return b
@@ -393,11 +382,11 @@ const JOBS=[
     let b=null,bs=0;
     const h=homeAt(),pd=podB();
     for(const o of ores.L){
-      if(!o.on||o.hp<=0||!room4(c,o.k)||c.role!='dig'&&G.res[o.k]>60)continue;
+      if(!o.on||o.hp<=0||c.role!='dig'&&G.res[o.k]>30)continue;
       const d=Math.hypot(o.x-h.x,o.z-h.z);
       // the lumps beside the pod, and any you are busy with, are yours
       if(d>80||pd&&Math.hypot(o.x-pd.x,o.z-pd.z)<13||D.on&&Math.hypot(o.x-D.p.x,o.z-D.p.z)<7||taken(c,'ore'+o.x+','+o.z))continue;
-      const s=short3(o.k)/(16+(c.bag.n?Math.hypot(o.x-c.p.x,o.z-c.p.z):d));
+      const s=short3(o.k)/(16+(c.n?Math.hypot(o.x-c.p.x,o.z-c.p.z):d));
       if(s<=bs)continue;
       bs=s;
       b=o
@@ -406,14 +395,16 @@ const JOBS=[
     const o=b,a=Math.atan2(h.x-o.x,h.z-o.z)+(hash(o.x,o.z)-.5),r=1.05+o.s*.4,x=o.x+Math.sin(a)*r,z=o.z+Math.cos(a)*r;
     return{key:'ore'+o.x+','+o.z,x,y:Math.max(o.y+1.15,H(x,z)+1.1),z,yaw:a+PI,out:true,pose:'cut',score:1,ore:o,text:`Digging ${o.k}`,step(c,dt){
       if(o.hp<=0||!o.on)return true;
-      c.bag.k=o.k;
       c.pick=(c.pick||0)+dt;
       if(c.pick<TUNE.dig)return false;
       c.pick=0;
-      c.bag.n++;
+      c.n++;
+      c.total++;
+      G.res[o.k]++;
+      resHud();
       o.hp--;
       if(o.hp<=0){o.back=240;ores.draw()}
-      return o.hp<=0||c.bag.n>=TUNE.carry
+      return o.hp<=0||c.n>=TUNE.trip
     }}
   }}
 ];
@@ -453,7 +444,7 @@ function goHome(c,sleep){
 function settle(c,dt){
   const s=c.spot;
   c.speed=0;
-  if(!s){c.pose='swim';store(c);return}
+  if(!s){c.pose='swim';c.n=0;return}
   c.pose=s.pose;
   if(s.q&&base.it.includes(s.q)){
     const q=s.q,l=.93;
@@ -481,7 +472,7 @@ function live(c,dt){
     if(!k.step(c,dt))return;
     c.task=null;
     c.t=0;
-    if(c.bag.n&&c.bag.n<TUNE.carry&&!night()){const q=choose(c);if(q&&q.out)return start(c,q)}
+    if(c.n&&c.n<TUNE.trip&&!night()){const q=choose(c);if(q&&q.out)return start(c,q)}
     return c.out||night()?goHome(c,night()):void(c.rest=2)
   }
   settle(c,dt);
@@ -502,10 +493,10 @@ function start(c,q){
   c.rest=TUNE.rest+R()*4;
   travel(c,new T.Vector3(q.x,q.y,q.z),q.out)
 }
-const doing=c=>c.legs.some(g=>g.k!='walk')&&c.home?(c.bag.n?`Bringing ${c.bag.n} ${c.bag.k} home`:'Heading home'):c.task?c.task.text:night()?'Getting some sleep':'Having a break';
+const doing=c=>c.legs.some(g=>g.k!='walk')&&c.home?'Heading home':c.task?c.task.text:night()?'Getting some sleep':'Having a break';
 
 /* ---- arriving, and every frame ---- */
-const newOne=i=>({w:WHO[i],i,p:null,v:new T.Vector3,yaw:0,out:true,pose:'swim',legs:[],task:null,spot:null,bag:{k:'iron',n:0},t:0,rest:1+i*2,total:0,think:0,role:''});
+const newOne=i=>({w:WHO[i],i,p:null,v:new T.Vector3,yaw:0,out:true,pose:'swim',legs:[],task:null,spot:null,n:0,t:0,rest:1+i*2,total:0,think:0,role:''});
 const lit=()=>POWER.grids.some(g=>g.rooms&&g.on);
 function arrive(){
   const h=hatches()[0];
@@ -536,24 +527,22 @@ function step(dt,t){
   clock+=dt;
   if(!here){
     if(menuUp||!D.on||night()||!lit()||!hatches().length){timer=0;return}
+    WHO.every(made);
     if((timer+=dt)>TUNE.wait)arrive();
     return
   }
   const see=coarse?45:75;
+  let room=true; // for one new part this frame
   for(const c of L){
     if(!c.p)place(c);
     live(c,Math.min(dt,.1));
     const d=c.p.distanceTo(cam.position),show=!c.hide&&d<see;
-    if(show&&!c.r)c.r=rig(c.w);
+    if(show&&!c.r&&room&&(room=made(c.w)))c.r=rig(c.w);
     if(!c.r)continue;
     c.r.g.visible=show;
     if(!show)continue;
     wear(c.r,c.out);
     pose(c,dt);
-    const s=c.r.sack;
-    s.visible=c.bag.n>0;
-    if(s.visible&&s.userData.k!=c.bag.k){s.userData.k=c.bag.k;s.geometry=sacks[c.bag.k]=sacks[c.bag.k]||PEOPLE.sackKit(RCOL[c.bag.k]).geo()}
-    if(s.visible)s.scale.setScalar(.55+.45*c.bag.n/TUNE.carry);
     // the cutting beam while they dig by hand
     const cut=c.pose=='cut'&&c.task&&c.task.ore&&!c.legs.length;
     c.r.tool.visible=c.pose=='cut';
@@ -591,11 +580,11 @@ NEAR.L.push(()=>{
 /* ---- the next thing to aim for: a mine, once air, water and food are there ---- */
 function goal(w){
   if(G.dev||!here||city.b.some(b=>b.t=='mine')||Math.min(NEEDS.S.food,NEEDS.S.water)<NEEDS.TUNE.low)return null;
-  return short('mine')?w('mine'):[`${coarse?'Tap Builder':'Press 2 for your builder'}, then Mining: put a mine on a lump of ore`,100]
+  return short('mine')?w('mine'):[`${coarse?'Tap Builder':'Press 2 for your builder'}, then Mining: put a mine on a patch of sand`,100]
 }
 
-/* ---- saves: what someone is carrying goes straight in the stores when the game is opened again ---- */
-const dumpC=()=>here?{co:{v:1,bag:L.map(c=>[c.bag.k,c.bag.n]),tot:L.map(c=>c.total),want:{...want}}}:{};
+/* ---- saves ---- */
+const dumpC=()=>here?{co:{v:1,tot:L.map(c=>c.total),want:{...want}}}:{};
 function loadC(s){
   clearAll();
   want={};
@@ -604,7 +593,6 @@ function loadC(s){
   here=true;
   L=WHO.map((_,i)=>newOne(i));
   L.forEach((c,i)=>{c.total=o.tot&&o.tot[i]||0});
-  for(const[k,n]of o.bag||[])if(RK.includes(k)&&n>0)G.res[k]+=n;
   for(const j of JOBS)want[j.id]=clamp(o.want&&o.want[j.id]|0,0,L.length);
   roles()
 }
