@@ -4,7 +4,8 @@
    `apply` does it. Nothing in a room is lost or left behind.
    FIX is what the builder does to things you aim at: R moves, holding X takes apart. */
 const LEVEL=(()=>{
-const CLEAR=.12,LEGS=9,MOST=5; // room under a floor, how long legs can be, and the most a base may rise in one go
+const CLEAR=.12,LEGS=26,TOP=54,NEAR9=8,MOST=5; // room under a floor, how long legs can be, the highest floor, how far from the sand a new piece still copies
+  // a base close by, and the most a base may move by itself to fit something
 const seats=new Map;
 let groups=null;
 // highest and lowest sea floor under one square
@@ -28,6 +29,7 @@ function range(t,cells,l){
   for(const[i,k]of cells){
     const[a,b]=seat(i,k);
     lo=Math.max(lo,t=='found'?a+.45:a+CLEAR-l*LV);
+    hi=Math.min(hi,TOP-l*LV);
     if(!l)hi=Math.min(hi,b+LEGS)
   }
   return[lo,hi]
@@ -60,8 +62,13 @@ function of(q){
   }
   return groups.get(q)
 }
-/* touch: the pieces a new one would join. Gives its height, and which bases have to move for it */
-function plan(t,cells,l,touch,skip){
+const legs=(i,k,y0)=>Math.max(8,Math.ceil((y0-seat(i,k)[1]+1)/2)*2);
+// would these pieces run into a monorail track at a new height?
+const track=(g,y0)=>city.l.some(c=>c.pts.some(p=>
+  g.L.some(q=>spots(q).some(([i,k])=>Math.abs(p.x-i*CE)<3.6&&Math.abs(p.z-k*CE)<3.6&&p.y>Math.min(g.y0,y0)-2&&p.y<y0+(q.l||0)*LV+9))));
+/* touch: the pieces a new one would join. up: how much higher you asked for.
+   Gives its height, which bases have to move for it, and how much of `up` there was room for */
+function plan(t,cells,l,touch,skip,up=0){
   const[lo,hi]=range(t,cells,l),S=[...new Set(touch.map(of))].sort((a,b)=>b.L.length-a.L.length);
   if(!S.length){
     if(l)return{bad:'Needs a room below or beside it'};
@@ -69,18 +76,19 @@ function plan(t,cells,l,touch,skip){
     // near a base, start at its height, so that they can be joined later
     let y0=lo+(t=='found'?.5:.68),d=8;
     for(const q of[...base.m,...base.f]){
-      if(q==skip||q.y0<lo||q.y0>hi)continue;
+      if(q==skip||q.y0<lo||q.y0>Math.min(hi,lo+NEAR9))continue;
       for(const[i,k]of spots(q)){const e=Math.hypot(i-cells[0][0],k-cells[0][1]);if(e<d){d=e;y0=q.y0}}
     }
-    return{y0,bad:'',lift:[]}
+    const y=clamp(y0+up,lo,hi);
+    return{y0:y,up:up?y-y0:0,bad:'',lift:[]}
   }
   const a=Math.max(lo,...S.map(g=>g.lo)),b=Math.min(hi,...S.map(g=>g.hi));
   if(a>b)return{bad:lo>S[0].hi?'The seafloor is too high here':'Too steep here'};
-  const y0=S.map(g=>g.y0).find(y=>y>=a-.001&&y<=b+.001)??(S[0].y0<a?a:b),lift=S.map(g=>[g,y0-g.y0]).filter(q=>Math.abs(q[1])>.01);
-  if(lift.some(q=>Math.abs(q[1])>MOST))return{bad:'The seafloor is too different in height here'};
-  for(const[g,dy]of lift)for(const c of city.l)for(const p of c.pts)
-    if(g.L.some(q=>spots(q).some(([i,k])=>Math.abs(p.x-i*CE)<3.6&&Math.abs(p.z-k*CE)<3.6&&p.y>g.y0-2&&p.y<y0+(q.l||0)*LV+9)))return{bad:'A monorail track is in the way'};
-  return{y0,bad:'',lift}
+  const y=S.map(g=>g.y0).find(y=>y>=a-.001&&y<=b+.001)??(S[0].y0<a?a:b),y0=up?clamp(y+up,a,b):y,
+    lift=S.map(g=>[g,y0-g.y0]).filter(q=>Math.abs(q[1])>.01);
+  if(lift.some(q=>Math.abs(y-q[0].y0)>MOST))return{bad:'The seafloor is too different in height here'};
+  if(lift.some(q=>track(q[0],y0)))return{bad:'A monorail track is in the way'};
+  return{y0,up:y0-y,bad:'',lift}
 }
 function apply(lift){
   if(!lift||!lift.length)return;
@@ -108,8 +116,12 @@ function apply(lift){
   }
   refreshBase()
 }
-const note=L=>{const d=L&&L.length?Math.max(...L.map(q=>Math.abs(q[1]))):0;return d>.05?` Your base shifts ${d<1?'a little':Math.round(d)+' m'} to line up.`:''};
-return{plan,apply,note,seat,stale(){groups=null},clear(){groups=null;seats.clear()}}
+const note=(L,up)=>{
+  const d=L&&L.length?Math.max(...L.map(q=>Math.abs(q[1]))):0,m=v=>Math.abs(v)<1?'a little':Math.round(Math.abs(v))+' m',way=up>0?'higher':'lower';
+  if(Math.abs(up||0)>.05)return d>.05?` Your whole base goes ${m(up)} ${way}.`:` ${m(up)} ${way} than usual.`.replace(' a',' A');
+  return d>.05?` Your base shifts ${m(d)} to line up.`:''
+};
+return{plan,apply,note,seat,of,legs,track,stale(){groups=null},clear(){groups=null;seats.clear()}}
 })();
 
 const FIX=(()=>{
@@ -161,6 +173,16 @@ function stuck(m){
   if(C.some(([i,k])=>at3(i,k,m.l+1,m.y0)))return'Move the room above first';
   if(base.it.some(o=>o.link&&C.some(([i,k])=>o.i==i&&o.k==k&&(o.l==m.l||o.l==m.l-1))))return'Take out the stairs or ladder first';
   return''
+}
+/* the whole base up or down on its legs */
+function raise(q,n){
+  const g=LEVEL.of(q),y=g&&clamp(g.y0+n,g.lo,g.hi);
+  if(!g||Math.abs(y-g.y0)<.02)return say(n>0?'This is as high as it goes':'The seafloor is in the way');
+  if(LEVEL.track(g,y))return say('A monorail track is in the way');
+  LEVEL.apply([[g,y-g.y0]]);
+  SOUND.place();
+  tidyDecor();
+  save()
 }
 /* put a room somewhere else, with everything in it. turns: quarter turns */
 function carry(m,to,turns){
@@ -238,5 +260,5 @@ function step(dt){
     `${v?`E: ${v}   `:''}${at.n}: ${at.f||at.it&&at.it.link?'':'R to move, '}hold X to take apart`;
   if(locked()&&e.textContent!=s)e.textContent=s
 }
-return{step,move,apart,carry,stuck,wayIn,waysIn,mEdge,get at(){return at}}
+return{step,move,apart,raise,carry,stuck,wayIn,waysIn,mEdge,get at(){return at}}
 })();
