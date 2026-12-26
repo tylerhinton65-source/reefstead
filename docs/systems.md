@@ -17,7 +17,7 @@ Built in that order at a sub dock. Too deep and the sub floats back up. The Quie
 - Batteries charge in 40 s near anything with power, or in 6 minutes just drifting. Empty means about half speed, never stranded. Hard bumps and pushing at the depth limit wear the hull; under 30% there is no fast speed, and it mends by itself.
 - Each sub's numbers are `e.kit`, saved after its place in `subs`. Saves without them load full. The Manatee's bunk sleeps until morning.
 - A bar along the bottom (`keyHint` in `aboard.js`) shows the keys while you are in a sub, taken from `subLabel()`, so E always says what it will do. Phones have buttons instead.
-- **Dev mode** lends every sub you haven't built, parked by the pod (`ABOARD.lend`, `e.loan`) and lets the subs go faster (`PACE.dev`; the Tadpole only a little). Turning dev mode off takes back only the loaned ones.
+- **Dev mode** lends the Minnow and the Manatee if you haven't built them, parked by the pod, and never the Tadpole, which is too close to the hand scooter; one you built yourself stays (`ABOARD.lend`, `e.loan`) and lets the subs go faster (`PACE.dev`; the Tadpole only a little). Turning dev mode off takes back only the loaned ones.
 - A parked sub more than 14 away doesn't redraw its screens (`still`), and its cabin and small parts go sooner at lower quality.
 - Ideas: craft at the workbench, wear the suits on the rack, cook in the galley.
 
@@ -37,7 +37,7 @@ What everything uses is one list, `USE` in `power.js`: a corridor 1, rooms 2 to 
 - Saves from before power (no `pw` in the save) give each old room, station and dock its own supply, `q.old`, so old bases stay lit.
 - One power is 1 kW. A battery holds 70 kWh, counted in hours of the game's own day (`HOUR`, 17.5 seconds).
 - The base's part of the top bar (`#pwr`, `show()`) is the base you are at, or else the nearest: power, battery, and its oxygen level with how many people it supports. The numbers never count the piece in your hand; the striped part and the note do. Yellow means running on battery, red needs you. Trouble (another base without power, too little for tonight) hangs under the bar in `#under`.
-- A **power pylon** (item `pylon`, `FAR`) joins anything within 60 with a cable hung from its arm. It carries power only, like a track, so a far room is its own base with its own oxygen.
+- A **power pylon** (item `pylon`, `FAR`) joins anything within 60 with a cable hung from its arm. It carries power only, like a track, so a far room is its own base with its own oxygen. The cable goes to the nearest room; a corridor only gets it when it is over 25 nearer (`CLOSER`). `top` feels for the real roof from above, so new shapes of building work by themselves.
 - Every turbine faces `POWER.HEAD`, into the one current, whatever way it was turned when saved.
 - Cables plug into each building at the places in `PORT` (`socket`). A new building that uses or makes power should get a line there.
 - `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
@@ -84,6 +84,7 @@ Survival only. The first three, Wren, Juno and Otto, swim down by day, 12 second
 - `js/game/crew.js` is the panel (T, or the people button): plus and minus for how many people each job must have, kept in `COLONY.want` through `COLONY.assign`. Everyone else helps where they are needed most, and so does someone whose own job has no work right now. A new entry in `JOBS` gets its own row.
 - **Air, water and food** (`js/game/care.js`, `CARE`): each has three bars, shown in the panel. When one gets low they see to it before any job. They eat and drink in a kitchen with power if there is one (a drink there also needs a water filter with power), else at the filter, straight from a ripe bed or from the stores, else at the pod, which is free but only fills them to 60%. A meal costs one food, and they leave the last two for you. Air drops in the sea and fills in rooms with power, as far as yours would. Bars never do harm. Saved in `co.nd`.
 - At night they sleep in a free bed, or sit on the floor. Indoors they find a way with `seek`, which shares a set number of looks a frame between everyone (`LOOKS`), because `canStand` is slow in a big base, outside they swim over rooms and round buildings.
+- **Room for each other** (`js/game/manners.js`, `MANNERS`): nobody picks a spot where someone else stands or is heading (`standBy` asks `MANNERS.free`). While walking they lean out of their way to pass someone, both to the same hand, keep behind whoever walks ahead, and wait up to 2.5 seconds where it is too narrow. They still follow the way they found, so nobody gets lost. An elevator takes one person at a time, whoever called it first.
 - The bodies are made a few thousandths of a second at a time (`FOLK.made`), the far version first, before anyone shows. They add no lights, and only show within 75 m (45 on a phone). Saved as `co`.
 - Each body is one mesh with 19 joints inside (`BONES`), plus one mesh for the diving gear and the helmet glass: 1 draw call indoors, 3 in the water. Past 7.5 m (6 on a phone, 5 at low quality) a version with a quarter of the triangles takes over.
 - Everything flat on the suit and face is painted by the effect in `folk.js` (`PAINT`), worked out from the place on the body, so it stays sharp. Colours and builds are in `WHO`. If you change `LINE`, `EYE`, `SH` or `ARM` in `people.js` the paint follows by itself; other shapes (belt, knee pads, boots) have their heights written in both files.
@@ -176,6 +177,14 @@ For players who don't want to decorate every corner. "Fill this room" is a butto
 
 ### Name signs (`js/game/signs.js`, `SIGNS`)
 A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens a card to write on as soon as it is placed (up to 20 letters, with a first idea taken from the furniture in the room). E writes on it again. The words are `name` on the piece, the optional tenth value of a piece in a save, and moving a sign keeps them. While you type, the text box keeps every key from the game.
+
+## Hot vents (`js/vents.js` shapes, `js/game/vents.js` lava, smoke and rules, `SMOKERS`)
+- `VENTS` in `core.js` says where they are. Three looks are shared by all of them; only the hot ground is made for each vent, because it follows the sand.
+- Two small effects: `mLava` (seams in the ground and on the chimneys) and `mSmoke` (smoke and sparks). The graphics card moves everything, nothing is worked out per frame.
+- Chimneys are solid for the player (`SMOKERS.solid`). `WILDS.hot` keeps grass off the hot ground.
+
+## Ship's lights
+`k.beacon(x,y,z,color,glow,size)` is the caged light on roofs, docks, stations, turbines and antennas: green on one side, red on the other. Its glow breathes (a size below 0 in `k.lamps`, read by `mHalo`). `k.lamp` is still the plain small ball.
 
 ## Things for the outside (`js/yard.js` shapes, `js/ads.js` ads, `js/game/outside.js` lights and screens)
 - Path light, sea lamp, floodlight, garden bed, round planter, radar dish, billboard, screen tower and TV tower, in the Outside tab. The marks each one can have are listed at the top of `yard.js`.
