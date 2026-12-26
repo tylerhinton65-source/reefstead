@@ -138,6 +138,7 @@ const bits=RK.reduce((a,k)=>{
   });
   return a
 },{});
+const REACH=3; // how far the multitool cuts, in metres
 function gather(dt){
   const p=D.p;
   G.cool-=dt;
@@ -146,9 +147,9 @@ function gather(dt){
     for(const o of ores.L){
       if(!o.on)continue;
       const x=o.x-p.x,y=o.y+.4*o.s-p.y,z=o.z-p.z,d=Math.hypot(x,y,z);
-      if(d>6.2)continue;
+      if(d>REACH+.5*o.s)continue;
       const c=(x*fw.x+y*fw.y+z*fw.z)/d,v=c-d*.03;
-      if(c>(d<2.5?.2:.72)&&v>bs){bs=v;best=o}
+      if(c>(d<1.8?.6:.86)&&v>bs){bs=v;best=o}
     }
   if(best&&NEAR.beats(bs))best=null;
   G.tgt=best;
