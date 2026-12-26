@@ -239,7 +239,27 @@ function rig(w){
     });
     if(bells)for(const m of bells)m.visible=on
   };
-  return{lift,g,j,rest,body,gear,visor,tool,bowl,mug,w,Q,u:mat.userData.u,wet:true,far:1,a:{},look:[0,0],blink:1+R()*4,mood:0}
+  // a paper bag from the shops
+  let bag=null;
+  const carry=on=>{
+    if(on&&!bag)j.handL.add(bag=shopBag());
+    if(bag)bag.visible=on
+  };
+  return{lift,carry,g,j,rest,body,gear,visor,tool,bowl,mug,w,Q,u:mat.userData.u,wet:true,far:1,a:{},look:[0,0],blink:1+R()*4,mood:0}
+}
+let bagGeo=null;
+function shopBag(){
+  if(!bagGeo){
+    const k=new Kit;
+    k.indoor=true;
+    k.rb(.2,.24,.11,.01,0,-.24,0,'#dcb98a');
+    k.rb(.205,.07,.115,.01,0,-.27,0,'#c65f3f');
+    for(const s of[-1,1])k.pipe([[-.05,-.13,s*.04],[-.045,-.02,s*.012],[.045,-.02,s*.012],[.05,-.13,s*.04]],.005,'#75503a');
+    k.sp(.035,-.04,-.11,0,'#7d9a83',0,1,1,1,8);
+    k.rb(.07,.06,.04,.01,.045,-.1,0,'#f1f0ea');
+    bagGeo=k.geo()
+  }
+  return new T.Mesh(bagGeo,mHull)
 }
 // a bowl of greens for meals and a mug for a drink
 let dishGeo=null;
@@ -375,6 +395,23 @@ function pose(c,dt,clock){
     const u=wob(t,5.2);
     q.aL=-2.3+.1*u;q.aR=-2.3-.1*u;q.oL=q.oR=.42;q.wL=q.wR=.85;q.eL=-1.95+.12*wob(t,4.6,1);q.eR=-1.95-.12*wob(t,4.9);q.gL=q.gR=.4;q.pL=q.pR=.3;
     q.hx=-.24+.06*wob(t,1.1);q.hy=.12*wob(t,.6);q.bx=-.05;q.sL=q.sR=.07;q.kL=q.kR=.08
+  }else if(p=='shop'){ // picking things up, and looking at them for a while
+    const u=ss(-.3,.5,wob(t,.55)),v=ss(.1,.8,wob(t,.55,2.4));
+    q.aR=mix(-.95,-.62,u);q.eR=mix(-.45,-1.5,u);q.oR=.14;q.wR=mix(.2,.55,u);q.gR=.2+.6*u;q.pR=.3;
+    q.aL=mix(-.2,-.85,v);q.eL=mix(-.5,-.6,v);q.oL=.14;q.wL=.3;q.gL=.4;
+    q.bx=.1+.08*(1-u);q.hx=mix(.3,.38,u);q.hy=mix(.3*wob(t,.3),-.12,u);q.by=.08*wob(t,.4);q.kL=.1;q.lL=-.05
+  }else if(p=='soak'){ // sitting in the pool, arms along the rim
+    q.up=c.task&&c.task.up||.42;q.lL=-1.42+.08*wob(t,.9);q.lR=-1.36+.08*wob(t,.9,2);q.kL=1.12;q.kR=1.2;q.fL=q.fR=.35;q.sL=q.sR=.16;
+    q.aL=q.aR=.12;q.oL=q.oR=1.18;q.wL=q.wR=-.1;q.eL=q.eR=-.3;q.gL=q.gR=.3;
+    q.bx=-.12+.02*br;q.hx=-.05+.05*wob(t,.4);q.hy=.35*wob(t,.27,c.i)
+  }else if(p=='crawl'){ // laps: one arm over, then the other, legs fluttering behind
+    const w=t*2.9,f=Math.sin(t*9),arm=a=>{const m=((a/(PI*2))%1+1)%1,e=m<.5?ss(0,.5,m)*.5:.5+ss(.5,1,m)*.5;return[-PI*1.02+e*PI*2,m<.5?-.25:-1.0*Math.sin((m-.5)*PI*2)]};
+    const[l,m]=[arm(w),arm(w+PI)];
+    q.up=c.task&&c.task.up||.7;q.lean=1.46;
+    q.aL=l[0];q.aR=m[0];q.eL=l[1];q.eR=m[1];q.oL=q.oR=.12;q.gL=q.gR=.1;
+    q.lL=.05+.2*f;q.lR=.05-.2*f;q.kL=.12+.16*Math.max(0,-f);q.kR=.12+.16*Math.max(0,f);q.fL=q.fR=1.1;
+    q.tilt=.22*Math.sin(w);q.hx=-.55;q.hy=.75*Math.pow(Math.max(0,Math.sin(w*.5)),6);q.bx=-.06;
+    quick=30
   }else if(p=='cut'){
     const w=t*2.4;
     q.lean=.3;q.bx=.08;q.aR=-1.2+.04*wob(t,6);q.eR=-.3;q.oR=.02;q.wR=.1;q.gR=.95;q.pR=0;q.aL=-.75;q.oL=.42+.08*wob(t,1.3);q.wL=.4;q.eL=-.7;q.gL=.1;
@@ -407,12 +444,13 @@ function pose(c,dt,clock){
   if(c.wave>clock&&still){const h=ss(0,.35,c.wave-clock);q.aR=mix(q.aR,-.35,h);q.oR=mix(q.oR,1.15,h);q.wR=mix(q.wR,-1.3,h);q.eR=mix(q.eR,-1.95,h);q.pR=0;q.gR=0;q.wR+=Math.sin(clock*9)*.3*h;q.hz+=.07*h}
   const a=r.a,k=a.up==null?1:Math.min(1,dt*quick);
   // the head turns to you, the eyes get there first
-  if(near&&!['desk','cut','eat','run','curl','punch','wash'].includes(p)&&!(p=='sit'&&(r.bowl.visible||r.mug.visible))){
+  if(near&&!['desk','cut','eat','run','curl','punch','wash','shop','crawl'].includes(p)&&!(p=='sit'&&(r.bowl.visible||r.mug.visible))){
     const up=Math.atan2(cam.position.y-(c.p.y+(c.out?.6:p=='floor'?.75:p=='sit'?1.2:1.62)),Math.hypot(face.x,face.z));
     q.hy=clamp(at*.75,-.95,.95)-q.by;q.hx=clamp(-up*.7,-.5,.5)-q.bx-q.lean*(c.out?.62:.9)
   }
   for(const n in q)a[n]=mix(a[n]??q[n],q[n],k);
   if(p=='sleep')a.lean=q.lean,a.up=q.up;
+  if(p=='crawl')a.aL=q.aL,a.aR=q.aR; // the arms go all the way round
   const J=r.j;
   for(const e of['L','R']){
     const s=e=='L'?1:-1;
@@ -438,9 +476,10 @@ function pose(c,dt,clock){
   blink(r,dt,c,at,near,clock);
   r.g.position.copy(c.p);
   if(!c.out){
+    const off=['sleep','sit','soak','crawl'].includes(p);
     // the lower foot never goes under the floor, not even halfway into sitting down
     const foot=e=>.05-AT.hip[1]*Math.cos(a.lean)-AT.knee*Math.cos(a.lean+a['l'+e])-AT.ankle*Math.cos(a.lean+a['l'+e]+a['k'+e])+.13*Math.max(0,Math.sin(a.lean+a['l'+e]+a['k'+e]+a['f'+e]))*(p=='floor'?0:1);
-    r.g.position.y+=Math.max(a.up,p=='sleep'||p=='sit'?0:foot('L'),p=='sleep'||p=='sit'?0:foot('R'))*r.w.size
+    r.g.position.y+=Math.max(a.up,off?0:foot('L'),off?0:foot('R'))*r.w.size
   }
   r.g.rotation.set(a.lean,c.yaw,a.tilt);
   if(p=='eat'||p=='sit'&&(r.bowl.visible||r.mug.visible)){

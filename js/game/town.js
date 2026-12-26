@@ -1,7 +1,7 @@
 /* ---------- A good place to live: rooms for your people, how happy they are, and who comes to join them ----------
    Survival only. The rooms and their furniture are modelled in js/venues.js.
    - furnish(m) puts a new room's furniture in. Its price is the empty room plus every piece, so taking it all apart gives back exactly that.
-   - Two more bars per person, in c.nd: clean and fun. Never a problem when low, they only count for happiness.
+   - Three more bars per person, in c.nd: clean, fun and treat (something nice from the shops). Never a problem when low, they only count for happiness.
    - find(c): what they do in a quiet moment, a task like the ones in COLONY.JOBS. seat(c): a free place at a long table.
    - Happiness (happy) runs from 0 to 1: a bed, being clean, fun, and meals at a table. Nobody ever leaves, falls ill or works less.
    - When everyone is happy, there is a free bed and oxygen for one more, somebody new swims down by day (COLONY.join). Numbers in TUNE. */
@@ -9,8 +9,10 @@ const TOWN=(()=>{
 const TUNE={
   clean:900,    // seconds from clean to not
   fun:660,
+  treat:1100,
   low:.45,      // they go and do something about it here
   share:{start:.3,bed:.2,clean:.15,fun:.2,table:.15}, // what makes them happy, adds up to 1
+  nice:.12,     // something nice from the shops comes on top, and makes up for what is missing
   move:.7,      // how happy everyone must be, on average, for somebody new to come
   wait:45,      // seconds of daylight before they do
   days:1        // and at most one a day
@@ -20,7 +22,10 @@ const DOES={
   wash2:['clean',.35,6,'Washing up'],
   wc:['clean',.3,8,'In the bathroom'],
   bar:['fun',.8,22,'Having a drink at the bar'],
-  gym:['fun',.55,20,'Working out']
+  gym:['fun',.55,20,'Working out'],
+  film:['fun',1,40,'Watching a film'],
+  pool:['fun',.7,34,'Swimming in the pool'],
+  shop:['treat',1,12,'Shopping']
 };
 let timer=0,last=-1,day0=0,was=0;
 
@@ -72,18 +77,28 @@ function rain(q,on){
 const at=(q,u)=>{const c=Math.cos(q.r),s=Math.sin(q.r);return new T.Vector3(q.x+u[0]*c+u[2]*s,q.y+u[1],q.z-u[0]*s+u[2]*c)};
 const busy=(c,q,i)=>COLONY.L.some(o=>o!=c&&o.task&&o.task.q==q&&o.task.n==i);
 const works=q=>!q.out&&cellAt(q.x,q.y+.5,q.z)&&POWER.on(q);
+// swimmers go round an oval this much narrower than it is long
+const LANE=.8/1.15,ss2=v=>{const u=Math.max(0,Math.min(1,v));return u*u*(3-2*u)};
 // one use of a piece of furniture: walk up to it, get on, and get off again at the end. secs, then done()
 function use(c,q,i,o,secs,done){
   const u=ITEMS[q.t].uses[i],to=at(q,u),p=COLONY.standBy(to.x,to.z,q.y,.05,q.r+u[3]);
   if(!p)return null;
+  const hop=ITEMS[q.t].does=='pool',yaw=q.r+u[3];
   return{key:'use'+q.x.toFixed(1)+','+q.z.toFixed(1)+','+q.y.toFixed(1)+','+i,job:'care',score:8,x:p.x,y:p.y,z:p.z,yaw:q.r+u[3],out:false,q,n:i,pose:u[4],up:u[5],...o,step(c,dt){
     if(!base.it.includes(q)){c.back=null;return true}
     c.back=p; // where they get off, also if something calls them away
     const end=c.t>secs;
     if(ITEMS[q.t].does=='wash')rain(q,!end);
-    c.p.lerp(end?p:to,Math.min(1,dt*(end?6:4.5)));
+    if(hop){
+      // over the rim, round and round if they swim, and out again
+      const w=u[4]=='crawl'?Math.max(0,Math.min(c.t,secs)-1)*.42:0,co=Math.cos(w),si=Math.sin(w),
+        g=ss2(end?1-(c.t-secs)/1.1:c.t),v=at(q,w?[u[0]*co+u[2]/LANE*si,u[1],(u[2]/LANE*co-u[0]*si)*LANE]:u);
+      this.yaw=yaw+w;
+      c.p.lerpVectors(p,v,g);
+      c.p.y+=Math.sin(g*Math.PI)*.75
+    }else c.p.lerp(end?p:to,Math.min(1,dt*(end?6:4.5)));
     if(end&&c.pose!='stand')c.pose='stand';
-    if(c.t<secs+.6)return false;
+    if(c.t<secs+(hop?1.1:.6))return false;
     c.p.copy(p);
     c.back=null;
     done();
@@ -106,14 +121,30 @@ function seat(c,o,secs,done){
   return s&&use(c,s[0],s[1],o,secs,()=>{c.nd.table=1;done()})
 }
 const has=k=>base.it.some(q=>{const d=ITEMS[q.t].does;return d&&DOES[d][0]==k&&works(q)});
+// they pay with something they found: one piece of what you have least of
+function bought(c){
+  const k=['iron','sand','copper'].reduce((a,b)=>G.res[b]<G.res[a]?b:a);
+  G.res[k]++;
+  c.bag=45;
+  resHud();
+  if(D.on&&c.p.distanceTo(D.p)<7)got(`${c.w.n} paid 1 ${k}`)
+}
 function find(c){
   const n=c.nd;
   if(!n)return null;
-  for(const k of n.clean<n.fun?['clean','fun']:['fun','clean']){
-    if(n[k]>TUNE.low)continue;
-    const s=pick(free(c,d=>d.does&&DOES[d.does][0]==k&&(k!='clean'||n.clean+DOES[d.does][1]>.6||d.does=='wash')));
+  for(const k of n.clean<n.fun?['clean','fun','treat']:['fun','clean','treat']){
+    if((n[k]??0)>TUNE.low)continue;
+    let L=free(c,d=>d.does&&DOES[d.does][0]==k&&(k!='clean'||n.clean+DOES[d.does][1]>.6||d.does=='wash'));
+    // a film is nicer together: go where somebody is watching
+    const full=L.filter(([q])=>ITEMS[q.t].does=='film'&&COLONY.L.some(o=>o!=c&&o.task&&o.task.q&&ITEMS[o.task.q.t].does=='film'));
+    if(full.length&&R()<.4)L=full;
+    const s=pick(L);
     if(!s)continue;
-    const[,v,secs,text]=DOES[ITEMS[s[0].t].does],t=use(c,s[0],s[1],{text,mug:ITEMS[s[0].t].does=='bar'},secs,()=>{n[k]=Math.min(1,n[k]+v)});
+    const[,v,secs,text]=DOES[ITEMS[s[0].t].does],t=use(c,s[0],s[1],{text,mug:ITEMS[s[0].t].does=='bar'},secs,()=>{
+      n[k]=Math.min(1,(n[k]||0)+v);
+      if(ITEMS[s[0].t].does=='pool')n.clean=Math.min(1,n.clean+.5);
+      if(k=='treat')bought(c)
+    });
     if(t)return t
   }
   return null
@@ -124,13 +155,15 @@ function tick(c,dt){
   const n=c.nd;
   n.clean=Math.max(0,(n.clean??.6)-dt/TUNE.clean);
   n.fun=Math.max(0,(n.fun??.6)-dt/TUNE.fun);
+  n.treat=Math.max(0,(n.treat||0)-dt/TUNE.treat);
+  c.bag=Math.max(0,(c.bag||0)-dt);
   n.table=Math.max(0,(n.table||0)-dt/900);
   if(c.pose=='sleep')n.bed=1;
   else if(c.pose=='floor')n.bed=0
 }
 const happy=c=>{
   const n=c.nd,s=TUNE.share,lot=v=>Math.min(1,(v||0)/.4);
-  return n?s.start+s.bed*(n.bed||0)+s.clean*lot(n.clean)+s.fun*lot(n.fun)+s.table*lot(n.table):s.start
+  return n?Math.min(1,s.start+s.bed*(n.bed||0)+s.clean*lot(n.clean)+s.fun*lot(n.fun)+s.table*lot(n.table)+TUNE.nice*lot(n.treat)):s.start
 };
 const word=v=>v>.82?'Very happy':v>.62?'Happy':v>.42?'Content':'Settling in';
 const all=()=>COLONY.L.length?COLONY.L.reduce((a,c)=>a+happy(c),0)/COLONY.L.length:0;
@@ -146,8 +179,8 @@ function next(){
   if(beds()<n)return`Build a dorm: ${n-beds()} of them sleep on the floor.`;
   if(!has('clean'))return'A bathroom would make them happier.';
   if(!base.it.some(q=>ITEMS[q.t].eat&&works(q)))return'A canteen would make them happier.';
-  if(!has('fun'))return'A bar or a gym would make them happier.';
-  if(n>=COLONY.MOST)return'Everyone who wanted to come is here.';
+  if(!has('fun'))return'A bar, a gym, a pool or a movie theater would make them happier.';
+  if(n>=COLONY.MOST)return has('treat')?'Everyone who wanted to come is here.':'Everyone is here. Shops would give them something nice to look forward to.';
   if(all()<TUNE.move)return'When they are happier, somebody new will come.';
   if(beds()<=n)return'One more free bed and somebody new will come.';
   if(!air())return'Add an oxygen generator and somebody new can come.';
@@ -173,7 +206,10 @@ const ABOUT={
   bath:'A shower, a toilet and a washstand.',
   canteen:'A kitchen and a table for six, so they can eat together.',
   bar:'Somewhere to go after work.',
-  gym:'Running, lifting and a punching bag.'
+  gym:'Running, lifting and a punching bag.',
+  cinema:'Twelve seats and a short film about a lonely fish. The most fun they can have in one evening.',
+  swim:'They swim laps, sit in the warm water, and come out clean.',
+  shops:'Clothes, toys and flowers. Shoppers pay you with something they found.'
 };
 const note=t=>ABOUT[t]?' '+ABOUT[t]:'';
 return{TUNE,DOES,furnish,sample,find,seat,tick,happy,word,all,beds,next,step,load,note,has}
