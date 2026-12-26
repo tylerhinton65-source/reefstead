@@ -2,7 +2,7 @@
    Eight slots along the bottom, keys 1 to 8. What is in them comes from js/game/inventory.js: the multitool and the builder
    to begin with. A tool stays in your hand; a drink or a bite is used at once. B is always the builder.
    Taking the builder out opens the build list; pick a piece, aim, click to place. The builder stays out until you go back to the
-   multitool, and cutting ore does that by itself. The hand scooter has the multitool on its nose, so it can stay out
+   multitool, and cutting ore does that by itself. The dive scooter has the multitool on its nose, so it can stay out
    while you cut; its key puts it away again. TOOLBAR.held says what is out: 'multi', 'build' or 'scoot'.
    The sandbox has no inventory, so its bar shows only the builder.
    A crate in the pod (KIT) holds enough for a first room, the turbine that powers it and an oxygen generator. It opens once, saved as `kit`. */
@@ -43,7 +43,7 @@ ITEMS.builder={n:'Builder',w:.7,d:.7,h:.6,mk(k){
   k.o=o
 }};
 // the scooter's picture for its slot
-ITEMS.scooter={n:'Hand scooter',w:.7,d:.7,h:.6,mk(k){
+ITEMS.scooter={n:'Dive scooter',w:.7,d:.7,h:.6,mk(k){
   const o=k.o;
   k.o=o.clone().multiply(k.m(0,.3,0,0,.9,0,1.05,1.05,1.05));
   scootBody(k);
