@@ -71,6 +71,20 @@ airlast:[
   'Ten seconds of air. I\'ll skip the joke.',
   'Air. Now. Please.'
 ],
+seam:[
+  'I hear creaking. It isn\'t me. A seam is coming loose. Please go and tighten it.',
+  'One of the walls is thinking about giving up. You have about a minute to change its mind.',
+  'Something is dripping. Drips are the ocean knocking. Please don\'t let it in.'
+],
+leak:[
+  'We have a leak. The outside is coming inside. Please send it back.',
+  'Water in the base. I didn\'t order that.',
+  'A wall has sprung a leak. Don\'t panic. Bring a patch.'
+],
+patched:[
+  'Leak patched. I\'m pumping the water out. You may keep any fish.',
+  'Nicely done. The ocean is outside again, where I like it.'
+],
 blackout:[
   'You passed out, so I reeled you in. We don\'t have to talk about it.',
   'Welcome back. You ran out. I didn\'t.',
