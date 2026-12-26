@@ -1,4 +1,4 @@
-/* Power gear models: the solar raft (floats on the surface, tied to an anchor on the seabed) and the battery.
+/* Power gear models: the solar raft and the bigger solar array (they float, tied to an anchor on the seabed), the batteries and the pylon.
    The rules for power live in js/game/power.js. */
 const POWERKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
@@ -68,23 +68,169 @@ TYPES.solar={name:'Solar raft',r:3.2,h:7,txt:'Panels float in the sun and send p
   {at:[0,3.9,0],mk:raft,an(){}}
 ]};
 
-ROOMS.ITEMS.battery={n:'Battery',w:1.2,d:.7,h:1.6,out:1,mk(k){
-  k.rb(1.2,.14,.7,.08,0,.07,0,PET);
-  k.rb(1.1,1.36,.58,.1,0,.82,0,HUL,0,0,15);
-  for(const s of[-1,1]){
-    k.cy(.17,.17,.92,s*.28,.78,.24,'#0d3a44',0,24);
-    for(let i=0;i<4;i++)k.cy(.176,.176,.13,s*.28,.45+i*.21,.24,i<3?TEA:LIM,.95,24);
-    k.cy(.19,.19,.07,s*.28,.3,.24,STL,0,24);
-    k.cy(.19,.19,.07,s*.28,1.25,.24,STL,0,24)
+/* ---- the solar array: rows of panels on a turntable, on a round raft you can swim around ---- */
+const ROWS=[-3.15,-1.58,0,1.58,3.15],RIM=4.55;
+function arrayRaft(k){
+  // the ring that floats, with a deck to stand on for whoever wipes the panels
+  k.to(5,.44,0,0,0,HUL,0,PI/2,0,TAU,72);
+  k.la([[4.5,.42],[4.52,.5],[5.42,.5],[5.44,.42]],0,0,0,PET,0,72);
+  k.to(5.45,.05,0,.47,0,COR,0,PI/2,0,TAU,72);
+  k.to(4.5,.05,0,.47,0,STL,0,PI/2,0,TAU,72);
+  k.to(5.42,.03,0,.24,0,TEA,.9,PI/2,0,TAU,72);
+  for(let i=0;i<8;i++){
+    const a=(i+.5)/8*TAU;
+    k.st([S(a)*.7,.12,C(a)*.7],[S(a)*4.7,.12,C(a)*4.7],.1,STL,12);
+    k.at(S(a)*5,0,C(a)*5,a+PI/2,()=>k.to(.47,.07,0,0,0,COR,0,0,PI/2,TAU,28));
   }
-  k.rb(.9,.1,.5,.05,0,1.52,0,COR);
-  k.fine(()=>{
-    for(const s of[-1,1]){k.cy(.05,.05,.1,s*.28,1.6,0,s>0?COR:DRK,0,14);k.pipe([[s*.28,1.62,0],[s*.5,1.66,-.1],[s*.58,1.4,-.2],[s*.58,.3,-.2]],.025,s>0?COR:DRK)}
-    for(let i=0;i<6;i++)k.bx(.02,.6,.03,-.3+i*.12,.8,-.3,GRY);
-    k.bx(.14,.14,.01,0,1.36,.295,YEL)
+  // the bearing in the middle, and the cable drum hanging under it
+  k.la([[0,.55],[.75,.55],[.9,.42],[.9,.05],[.62,-.3],[.4,-1.1],[.16,-1.35],[0,-1.35]],0,0,0,HUL,0,40);
+  k.to(.9,.05,0,.3,0,COR,0,PI/2,0,TAU,40);
+  k.to(.41,.05,0,-1.08,0,YEL,0,PI/2,0,TAU,30);
+  // a control box and a mast on the deck
+  k.at(0,.5,-4.97,PI,()=>{
+    k.rb(.8,.75,.5,.1,0,.38,0,HUL);
+    k.bx(.5,.26,.02,0,.5,.255,'#0a4450',.6);
+    k.cy(.04,.055,2.2,.55,1.1,0,HUL,0,14);
+    k.beacon(.55,2.18,0,AMB,2.4,.9);
+    k.fine(()=>{
+      for(let i=0;i<5;i++)k.bx(.06,.05+i*.035,.02,-.17+i*.085,.42+i*.017,.268,i==4?LIM:TEA,1);
+      k.rb(.86,.07,.56,.03,0,.77,0,COR)
+    })
   });
-  k.lamp(0,1.42,.3,LIM,1.4)
-}};
+  k.fine(()=>{
+    for(let i=0;i<72;i++){const a=i/72*TAU;k.bx(.05,.02,.8,S(a)*4.97,.51,C(a)*4.97,GRY,0,a)}
+    const P=[];
+    for(let i=0;i<=30;i++){const a=PI+.35+i/30*(TAU-.7);P.push([S(a)*5.34,1.15,C(a)*5.34]);if(i%3==0)k.cy(.025,.025,.66,S(a)*5.34,.83,C(a)*5.34,GRY,0,8)}
+    k.pipe(P,.03,HUL)
+  })
+}
+// the part that turns to the sun
+function arrayTop(k){
+  k.cy(.55,.62,.25,0,.66,0,DRK,0,32);
+  k.to(4.1,.07,0,.78,0,STL,0,PI/2,0,TAU,64);
+  for(const x of[-1.9,1.9])k.rb(.16,.16,7.4,.04,x,.86,0,STL);
+  k.rb(3.9,.14,.2,.04,0,.8,0,STL);
+  for(const z of ROWS){
+    const half=Math.sqrt(RIM*RIM-(Math.abs(z)+.55)**2),n=Math.floor(half*2/1.42),w=half*2/n;
+    for(let i=0;i<n;i++)panel(k,(i-(n-1)/2)*w,1.34,z,w-.05,1.5,.38);
+    k.st([-half+.1,1.24,z],[half-.1,1.24,z],.06,GRY,12);
+    for(const x of[-1.9,1.9])k.st([x,.9,z],[x,1.26,z],.06,STL,12);
+    k.fine(()=>{for(const x of[-1.9,1.9])for(const s of[-1,1])k.st([x,.95,z],[x+s*.5,1.22,z],.03,STL,8)})
+  }
+}
+function big(k,s,f){const o=k.o;k.o=o.clone().multiply(k.m(0,0,0,0,0,0,s,s,s));f();k.o=o}
+TYPES.solarbig={name:'Solar array',r:6.2,h:9,txt:'Rows of panels on a round raft that turns to the sun. It makes nothing at night.',mk(k){
+  big(k,1.35,()=>TYPES.solar.mk(k))
+},dyn:[
+  {at:[0,3.6,0],mk(k){k.cy(.08,.08,1,0,.5,0,DRK,0,12)},an(){}},
+  {at:[0,5.4,0],mk:arrayRaft,an(){}},
+  {at:[0,5.4,0],mk:arrayTop,an(){}}
+]};
+
+/* ---- batteries ----
+   The glowing columns in the glass are how full it is: gauge is [height of the bottom], and js/game/power.js stretches them */
+const CELL='#0b2f3a';
+// one glass cell from y to y+h: end caps, a dark core and marks to read the level by
+function tube(k,x,y,z,r,h){
+  k.cy(r*.3,r*.3,h,x,y+h/2,z,CELL,0,16);
+  k.gl(new T.CylinderGeometry(r,r,h,32,1,true),k.m(x,y+h/2,z));
+  for(const[a,s]of[[y,-1],[y+h,1]]){
+    k.cy(r*1.16,r*1.16,r*.34,x,a+s*r*.1,z,STL,0,32);
+    k.to(r*1.1,r*.1,x,a-s*r*.12,z,COR,0,PI/2,0,TAU,32)
+  }
+  k.fine(()=>{
+    for(let i=1;i<5;i++)k.to(r*1.01,r*.035,x,y+h*i/5,z,DRK,0,PI/2,0,TAU,30);
+    for(let i=0;i<3;i++){const a=i/3*TAU+.5;k.st([x+S(a)*r*1.06,y,z+C(a)*r*1.06],[x+S(a)*r*1.06,y+h,z+C(a)*r*1.06],r*.05,STL,8)}
+  })
+}
+const fill=(k,L,z,r,h)=>{
+  k.indoor=false;
+  for(const x of L){
+    k.cy(r*.8,r*.8,h,x,h/2,z,TEA,.8,28);
+    k.cy(r*.81,r*.81,h*.025,x,h*.99,z,'#d8fff4',1,28)
+  }
+};
+ROOMS.ITEMS.battery={n:'Battery',w:1.2,d:.7,h:1.6,out:1,gauge:1,mk(k){
+  k.rb(1.2,.12,.7,.12,0,.06,0,DRK);
+  k.rb(1.14,.14,.64,.12,0,.18,0,HUL);
+  // the cabinet at the back, and a hood that reaches over the cells
+  k.rb(1.1,1.2,.26,.1,0,.8,-.17,HUL,0,0,0);
+  k.rb(1.16,.17,.66,.14,0,1.44,0,HUL,0,0,0);
+  k.rb(1.17,.035,.67,.14,0,1.345,0,COR);
+  for(const s of[-1,1])k.rb(.09,1.1,.5,.04,s*.525,.8,.02,HUL,0,0,0);
+  for(const x of[-.29,.29])tube(k,x,.32,.13,.165,.93);
+  // the panel between the cells
+  k.rb(.17,.86,.1,.03,0,.8,.05,PET);
+  k.bx(.1,.16,.012,0,1.04,.106,'#0a4450',.7);
+  k.fine(()=>{
+    for(let i=0;i<4;i++)k.cy(.016,.016,.012,0,.5+i*.08,.106,[LIM,LIM,TEA,AMB][i],1,12,PI/2);
+    for(let i=0;i<3;i++)k.bx(.07,.012,.014,0,1+i*.04,.108,TEA,1);
+    for(let i=0;i<9;i++)k.bx(.03,.86,.05,-.4+i*.1,.82,-.32,GRY);
+    // a handle, the two poles and their cables
+    k.pipe([[-.2,1.52,0],[-.19,1.585,0],[.19,1.585,0],[.2,1.52,0]],.022,DRK);
+    for(const s of[-1,1]){
+      const c=s>0?COR:DRK;
+      k.cy(.045,.055,.06,s*.4,1.55,-.1,STL,0,18);
+      k.cy(.03,.03,.05,s*.4,1.59,-.1,c,0,14);
+      k.pipe([[s*.4,1.6,-.1],[s*.5,1.61,-.2],[s*.55,1.5,-.34],[s*.55,.9,-.34],[s*.5,.12,-.33]],.026,c)
+    }
+    for(const x of[-.5,.5])for(const z of[-.26,.26])k.cy(.03,.03,.02,x,.255,z,DRK,0,6);
+    k.bx(.12,.12,.01,.43,1.44,.332,YEL)
+  });
+  k.lamps.push([0,1.04,.14,LIM,.8])
+},dyn:[{gauge:.34,mk(k){fill(k,[-.29,.29],.13,.165,.89)},an(){}}]};
+
+const CELLX=[-1.5,-.75,0,.75,1.5];
+ROOMS.ITEMS.batbig={n:'Battery bank',w:4.6,d:2,h:3,out:1,sea:1,stop:1,gauge:1,steep:1.2,mk(k){
+  // a wide foot that reaches into the sand where the ground is uneven
+  k.rb(4.6,1,2,.5,0,-.34,0,PET);
+  k.rb(4.62,.06,2.02,.5,0,.13,0,COR);
+  k.rb(4.4,.22,1.84,.46,0,.27,0,HUL,0,0,0);
+  // back wall, round ends and the roof
+  k.rb(4,1.9,.62,.2,0,1.3,-.5,HUL,0,0,0);
+  for(const s of[-1,1]){
+    k.cap(.3,1.5,s*2,1.3,.18,HUL);
+    k.rb(.5,1.95,.9,.22,s*1.98,1.3,-.3,HUL,0,0,0);
+    k.to(.305,.03,s*2,.75,.18,COR,0,PI/2,0,TAU,32);
+    k.to(.305,.03,s*2,1.85,.18,TEA,.9,PI/2,0,TAU,32)
+  }
+  k.rb(4.5,.26,1.9,.5,0,2.42,0,HUL,0,0,0);
+  k.rb(4.52,.05,1.92,.5,0,2.3,0,TEA,0,.85);
+  k.rb(3.9,.14,1.4,.4,0,2.6,0,PET);
+  for(const x of CELLX)tube(k,x,.5,.32,.26,1.68);
+  // a cooling fan in the roof over each half
+  for(const x of[-1.1,1.1]){
+    k.la([[.5,2.6],[.5,2.82],[.56,2.86],[.62,2.82],[.66,2.6]],x,0,0,HUL,0,44);
+    k.cy(.5,.5,.03,x,2.69,0,DRK,0,36)
+  }
+  k.rb(.62,.13,.8,.06,0,2.72,0,HUL);
+  k.bx(.36,.02,.1,0,2.79,.16,LIM,1);
+  k.fine(()=>{
+    for(const x of[-1.1,1.1]){
+      for(const r of[.18,.34])k.to(r,.014,x,2.85,0,STL,0,PI/2,0,TAU,30);
+      for(let i=0;i<3;i++)k.bx(1.04,.022,.022,x,2.85,0,STL,0,i/3*PI)
+    }
+    // ribs behind, bus bars along the cells, bolts and cables
+    for(let i=0;i<19;i++)k.rb(.07,1.5,.14,.02,-1.8+i*.2,1.3,-.85,GRY);
+    for(const y of[.46,2.22])k.rb(3.6,.05,.08,.02,0,y,.64,'#c8773a');
+    for(const x of[-1.125,-.375,.375,1.125]){
+      k.rb(.12,1.5,.06,.02,x,1.34,-.16,PET);
+      for(let i=0;i<5;i++)k.bx(.05,.05,.012,x,.86+i*.24,-.126,i<4?TEA:LIM,.9)
+    }
+    for(let i=0;i<9;i++)k.cy(.04,.04,.03,-2+i*.5,.385,.8,DRK,0,6);
+    for(const s of[-1,1])for(let i=0;i<2;i++)k.pipe([[s*2.1,2.1-i*.16,-.6],[s*2.36,1.95-i*.16,-.66],[s*2.38,1,-.68-i*.12],[s*2.34,.1,-.7-i*.12],[s*2.42,-.3,-.7-i*.12]],.05,i?DRK:COR);
+    k.bx(.3,.3,.012,2,1.3,.486,YEL);
+    k.bx(.05,.16,.014,2,1.32,.49,DRK);
+    k.bx(.05,.04,.014,2,1.2,.49,DRK)
+  });
+  for(const s of[-1,1])k.beacon(s*1.92,2.55,.45,TEA,1.8,.7)
+},dyn:[
+  {gauge:.53,mk(k){fill(k,CELLX,.32,.26,1.62)},an(){}},
+  ...[-1.1,1.1].map(x=>({mk(k){
+    for(let i=0;i<7;i++)k.at(0,0,0,i/7*TAU,()=>k.bx(.16,.015,.4,0,0,.26,GRY,0,0,0,.45));
+    k.cy(.1,.12,.08,0,.01,0,COR,0,24)
+  },an(m,t){m.position.set(x,2.77,0);m.rotation.y=t*2.6*Math.sign(x)}}))
+]};
 
 /* the pylon: a slim mast on three feet. Power cables hang from its arm, at POLE metres up */
 const POLE=5.2;

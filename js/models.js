@@ -6,7 +6,7 @@ const MODELS=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 const V=(x,y,z)=>new T.Vector3(x,y,z),hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)};
 const WHT='#eaf1ee',HUL='#a9b3b5',CRM='#f1e4c8',GRY='#aebfc4',STL='#8b9ca3',DRK='#23343c',PET='#1a5166',COR='#f8653c',TEA='#38ecd8',AMB='#ffc877',GRN='#4aa353',LIM='#8cc63f',PNK='#ff7fa6',YEL='#ffc21f',VIO='#a77bf0',SND='#dcc08a',RED='#ff4a3a';
-const KIND={[WHT]:1,[CRM]:1,[GRY]:2,[STL]:2};
+const KIND={[WHT]:1,[CRM]:1,[GRY]:2,[STL]:2,'#d0a556':2,'#a9b6ba':2};
 // colours already worked out, so each one is only read from its text once
 const CC=new Map,rgb=c=>{if(c.isColor)return c;let k=CC.get(c);if(!k)CC.set(c,k=new T.Color(c));return k};
 class Kit{
@@ -31,7 +31,13 @@ class Kit{
   cap(r,l,x,y,z,c,g=0,rx=0,ry=0,rz=0){return this.add(new T.CapsuleGeometry(r,l,6,18),c,g,this.m(x,y,z,rx,ry,rz))}
   la(p,x,y,z,c,g=0,n=40,kd){return this.add(new T.LatheGeometry(p.map(q=>new T.Vector2(q[0],q[1])),n),c,g,this.m(x,y,z),kd)}
   st(a,b,r,c=GRY,n=7,g=0){const A=V(...a),d=V(...b).sub(A),L=d.length(),q=new T.Quaternion().setFromUnitVectors(V(0,1,0),d.clone().normalize());return this.add(new T.CylinderGeometry(r,r,L,n),c,g,new T.Matrix4().compose(A.addScaledVector(d,.5),q,V(1,1,1)))}
-  pipe(p,r,c=GRY,g=0){const cv=new T.CatmullRomCurve3(p.map(a=>V(...a)),false,'centripetal');const thin=r<.05;return this.add(new T.TubeGeometry(cv,p.length*(thin?4:7),r,thin?5:8),c,g)}
+  pipe(p,r,c=GRY,g=0){const cv=new T.CatmullRomCurve3(p.map(a=>V(...a)),false,'centripetal');const thin=r<.05,n=thin?5:8;
+    // a lid on both ends, or you look into a hollow tube
+    for(const t of[0,1]){
+      const q=new T.Quaternion().setFromUnitVectors(V(0,0,1),cv.getTangent(t).multiplyScalar(t?1:-1).normalize());
+      this.add(new T.CircleGeometry(r,n),c,g,new T.Matrix4().compose(cv.getPoint(t),q,V(1,1,1)))
+    }
+    return this.add(new T.TubeGeometry(cv,p.length*(thin?4:7),r,n),c,g)}
   /* windows */
   pane(w,h,x,y,z,ry=0,rx=0,nx=1){const g=new T.PlaneGeometry(w,h),u=g.attributes.uv;for(let i=0;i<4;i++)u.setX(i,u.getX(i)*nx);return this.add(g,AMB,1,this.m(x,y,z,rx,ry),3)}
   win(r,y,n,w,h,x=0,z=0,skip=0,off=0){for(let i=0;i<n;i++){if(skip&&hash(i+y*3,r+n)<skip)continue;const a=(i+off)/n*TAU,s=S(a),c=C(a);this.bx(w+.2,h+.2,.5,x+s*(r-.16),y,z+c*(r-.16),DRK,0,a);this.pane(w,h,x+s*(r+.1),y,z+c*(r+.1),a);this.fine(()=>this.bx(w+.34,.07,.24,x+s*(r+.12),y-h/2-.12,z+c*(r+.12),GRY,0,a))}return this}

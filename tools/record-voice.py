@@ -2,14 +2,14 @@
 """Records what the base computer says (js/lines.js) into voice/, one small mp3 a line, with a light machine effect.
 Run it after adding or changing lines: only new ones are recorded, and clips no line uses any more are deleted.
 
-  python3 -m venv /tmp/v && /tmp/v/bin/pip install kokoro-onnx soundfile scipy
+  python3 -m venv /tmp/v && /tmp/v/bin/pip install kokoro-onnx onnx soundfile scipy
   /tmp/v/bin/python tools/record-voice.py            (needs node and ffmpeg)
   add --all to record everything again, for example after changing VOICE
 
 The voice is Kokoro (Apache 2.0, fine in a game that is sold). Its 325 MB model is fetched once into /tmp and never
 goes in the repo. A line without a clip still works: the game falls back to the voice built into the computer."""
 import json,os,subprocess,sys,urllib.request
-import numpy as np,onnxruntime as ort,soundfile as sf
+import numpy as np,onnx,onnxruntime as ort,soundfile as sf
 from scipy import signal
 from kokoro_onnx.tokenizer import Tokenizer
 
@@ -28,11 +28,46 @@ def fetch(name):
         os.replace(p+'.part',p)
     return p
 
+def model():
+    """the voice, also telling how long each sound lasts: it works that out inside but doesn't hand it over"""
+    m=onnx.load(fetch('onnx/model.onnx'))
+    m.graph.output.append(onnx.helper.make_empty_tensor_value_info('/encoder/Clip_output_0'))
+    return ort.InferenceSession(m.SerializeToString(),providers=['CPUExecutionProvider'])
+
 def name(text):
     """the same sum as clip() in js/game/voice.js"""
     h=7
     for c in text:h=(h*31+ord(c))%4294967296
     return format(h,'08x')
+
+# she says one thought at a time and stops to think in between. In seconds:
+BEAT=.35        # added between two thoughts
+JOKE=.6         # added before the last one, which is mostly the joke
+HURRY=.75       # warnings that can't wait take this share of a pause
+URGENT=('air','airlast','leak','seam','blackout','nopower','fuse','fusewarn','clog','clogwarn','current','currentwarn')
+
+def cuts(tokens,spans,x):
+    """where one thought ends and the next begins: the quietest moment around each full stop inside the line.
+    The line is spoken in one go, because the voice adds a stray breath to a thought that is recorded alone"""
+    ends=np.cumsum(spans)*len(x)/np.sum(spans)
+    quiet=np.convolve(np.abs(x),np.ones(480)/480,'same')
+    out=[]
+    for i,c in enumerate(tokens):
+        if c not in '.!?' or not any(q.isalpha() for q in tokens[i:]):continue
+        a=int(ends[i-1]-.02*SR)
+        b=int(ends[min(i+1,len(ends)-1)]+.01*SR)
+        out.append(a+int(np.argmin(quiet[a:b])))
+    return out
+
+def trim(x):
+    """cut the silence the voice puts at both ends"""
+    loud=np.flatnonzero(np.convolve(np.abs(x),np.ones(240)/240,'same')>.012*np.abs(x).max()/.6)
+    if not len(loud):return x
+    a,b=max(0,loud[0]-2400),min(len(x),loud[-1]+1200)
+    x=x[a:b].copy()
+    x[:240]*=np.linspace(0,1,240)
+    x[-960:]*=np.linspace(1,0,960)
+    return x
 
 def effect(x):
     """two copies a hair off pitch, a very short metallic echo, clean top, no boom, and a small room"""
@@ -55,9 +90,11 @@ def effect(x):
     return np.tanh(y/loud*.17)*.95
 
 def main():
-    lines=json.loads(subprocess.check_output(['node','-e',
-        'const s=require("fs").readFileSync(process.argv[1],"utf8");console.log(JSON.stringify(Object.values(new Function(s+";return LINES")()).flat()))',
+    lists=json.loads(subprocess.check_output(['node','-e',
+        'const s=require("fs").readFileSync(process.argv[1],"utf8");console.log(JSON.stringify(new Function(s+";return LINES")()))',
         os.path.join(ROOT,'js/lines.js')]))
+    lines=[t for L in lists.values() for t in L]
+    urgent={t for n in URGENT for t in lists.get(n,[])}
     want={name(t):t for t in lines}
     assert len(want)==len(set(lines)),'two lines share a name: change a word in one'
     os.makedirs(OUT,exist_ok=True)
@@ -65,16 +102,26 @@ def main():
         if f.endswith('.mp3') and f[:-4] not in want:os.remove(os.path.join(OUT,f))
     todo={h:t for h,t in want.items() if '--all' in sys.argv or not os.path.exists(f'{OUT}/{h}.mp3')}
     if not todo:return print('nothing new to record')
-    run=ort.InferenceSession(fetch('onnx/model.onnx'),providers=['CPUExecutionProvider'])
+    run=model()
     key=[q.name for q in run.get_inputs()]
     vocab=json.load(open(fetch('tokenizer.json')))['model']['vocab']
     style=np.fromfile(fetch(f'voices/{VOICE}.bin'),dtype=np.float32).reshape(-1,1,256)
     speak=Tokenizer()
     for h,t in todo.items():
-        ids=[vocab[c] for c in speak.phonemize(t,lang='en-gb' if VOICE[0]=='b' else 'en-us') if c in vocab]
-        x=run.run(None,{key[0]:np.array([[0,*ids,0]],dtype=np.int64),key[1]:style[min(len(ids),509)],key[2]:np.array([SPEED],dtype=np.float32)})[0]
-        sf.write('/tmp/kokoro/line.wav',effect(np.squeeze(x).astype(np.float64)),SR)
-        subprocess.check_call(['ffmpeg','-loglevel','error','-y','-i','/tmp/kokoro/line.wav','-map_metadata','-1','-b:a','40k',f'{OUT}/{h}.mp3'])
+        said=[c for c in speak.phonemize(t,lang='en-gb' if VOICE[0]=='b' else 'en-us') if c in vocab]
+        ids=[0,*(vocab[c] for c in said),0]
+        x,spans=run.run(None,{key[0]:np.array([ids],dtype=np.int64),key[1]:style[min(len(said),509)],key[2]:np.array([SPEED],dtype=np.float32)})[:2]
+        x=np.squeeze(x).astype(np.float64)
+        at=cuts([' ',*said,' '],np.squeeze(spans),x)
+        parts=[]
+        for i,(a,b)in enumerate(zip([0,*at],[*at,len(x)])):
+            p=x[a:b].copy()
+            if i:p[:120]*=np.linspace(0,1,120)
+            if i<len(at):p[-240:]*=np.linspace(1,0,240)
+            parts.append(p)
+            if i<len(at):parts.append(np.zeros(int(SR*(HURRY if t in urgent else 1)*(JOKE if i==len(at)-1 else BEAT))))
+        sf.write(HERE+'line.wav',effect(trim(np.concatenate(parts))),SR)
+        subprocess.check_call(['ffmpeg','-loglevel','error','-y','-i',HERE+'line.wav','-map_metadata','-1','-b:a','40k',f'{OUT}/{h}.mp3'])
     print(len(todo),'recorded,',len(want),'in all')
 
 main()

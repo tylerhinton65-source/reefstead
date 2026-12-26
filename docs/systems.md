@@ -29,18 +29,21 @@ Survival only. The grid grows with the base: every room, building, battery and o
 |---|---|
 | Current turbine | 8 to 16, steady, depending on the current at that spot |
 | Solar raft | up to 14 by day, 0 at night |
+| Solar array | up to 48 by day, 0 at night. Its panels turn to the sun (`float`) |
 | Power pylon | nothing. It passes power on up to 60 away |
-| Battery | stores spare power, about one night for a small base |
+| Battery | stores 70 kWh of spare power, about one night for a small base |
+| Battery bank | stores 350 kWh. Outside only |
 
 What everything uses is one list, `USE` in `power.js`: a corridor 1, rooms 2 to 5, most machines 1 or 2, a sub dock 4, a station 6. Anything new that needs power gets an entry there. `makes` says what turbines and rafts give.
 - Too little power never breaks anything: rooms go dark and only fill half a tank of air, trains wait at the platform, the dock can't build subs, plants grow at a third of the speed.
 - Saves from before power (no `pw` in the save) give each old room, station and dock its own supply, `q.old`, so old bases stay lit.
-- One power is 1 kW. A battery holds 70 kWh, counted in hours of the game's own day (`HOUR`, 17.5 seconds).
+- One power is 1 kW. `HOLDS` is what each battery holds, `SUN` what each raft makes at noon, counted in hours of the game's own day (`HOUR`, 17.5 seconds).
 - The base's part of the top bar (`#pwr`, `show()`) is the base you are at, or else the nearest: power, battery, and its oxygen level with how many people it supports. The numbers never count the piece in your hand; the striped part and the note do. Yellow means running on battery, red needs you. Trouble (another base without power, too little for tonight) hangs under the bar in `#under`.
 - A **power pylon** (item `pylon`, `FAR`) joins anything within 60 with a cable hung from its arm. It carries power only, like a track, so a far room is its own base with its own oxygen. The cable goes to the nearest room; a corridor only gets it when it is over 25 nearer (`CLOSER`). `top` feels for the real roof from above, so new shapes of building work by themselves.
 - Every turbine faces `POWER.HEAD`, into the one current, whatever way it was turned when saved.
 - Cables plug into each building at the places in `PORT` (`socket`). A new building that uses or makes power should get a line there.
-- `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
+- `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`, and all batteries in a grid are equally full. An item part with `gauge` (its bottom height) is stretched to show the charge.
+- Going dark: `dress` swaps each material for its dark twin in `OFF` (hull, glass, indoor plants, track lines). A new material that glows with `uGlow`, `uRoom` or `uHome` on something that uses power needs a twin there.
 
 ## Monorails and bases (`js/station.js` models, `js/game/mono.js` rules)
 Survival only. A station is a building you walk into, made of two base pieces: `stop`, the two-storey hall (1 by 3 squares) that rooms and corridors join like any room, and `plat`, the glass platform on top. You only ever place, move or take apart the `stop`; `MONO.fit` keeps the platform with it, and `MONO.whole(m)` turns a platform into its hall. Any code that looks at `base.m` meets both.
@@ -174,6 +177,9 @@ The look every room and new building shares: pearl white frames, panels with rea
 - **Fruit tree** (`ftree`): apples, oranges or lemons. After picking, a tree goes back to `back` in `CROPS` instead of to a seedling, so it bears again without planting.
 - **Television:** all sets share one drawn picture, 12 times a second, only with somebody near. E turns one off (saved as age 1).
 - Shapes to build with: `soft` (cushions), `cloth` (blankets that hang over an edge), `board` (soft-edged planks), `trim` (door frames; `ring` costs ten times as much).
+- Finer shapes, exported by `FURNITURE` and used by `js/venues.js` too: `tube` (round pipes, also thin ones), `slabOf` (any outline with soft edges), `facet` (crisp flat faces), `kernel` and `tub` (popcorn), `canopy` (a striped cloth roof that sags). Avoid `k.rb` for big bodies: its edges are cut off wide and look plain. Use `board` or `soft`.
+- **Shine:** indoors, metal (2, and the BRASS and STEEL colors on their own), glossy (21), paint (0) and varnished wood (29) mirror a made-up room (`around` in `js/game/graphics.js`). Use 21 for ceramic, enamel and lacquer. Pale things close to a lamp are held back, so they no longer glare.
+- **Clear glass** (`k.gl`) nearly vanishes when you look straight at it. Give it a solid rim and base, and let what is inside touch the wall (`drink` in `js/venues.js`). Labels and stripes need 2 mm of air or they flicker from afar.
 - Small parts disappear beyond 14 (7 on a phone) and cast no shadow, and furniture is not drawn beyond 48 (28). Lower picture quality shortens both (`closer()` in `loading.js`). Keep a piece under about 10,000 triangles.
 - Fittings on solid walls stay out of the band from .9 to 2.4 high, where pictures and cupboards hang.
 
@@ -229,6 +235,7 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 Aim at the floor of an upper room and they go down to the room below; anywhere else they go up. The spiral stairs end in a landing over the last gap (`stepH`, `STEPOFF`), and the rail leaves that side open. `railing` keeps you and the colonists from walking through the rails; you get on below `STEPON` and off past `STEPOFF`.
 
 ## Sloping corridors
+- **Blinking** (two surfaces at exactly the same place): keep every face at least 3 mm off its neighbours. The outside of a room's wall stands 6 mm in front of its floor and ceiling edges, a corridor's hoops lie on the floor strip, and the yellow treads go between them. `k.pipe` closes both ends by itself, but a pipe on a wall should still go into something (`socket` in `rooms.js`).
 `ramp` is two squares long and joins one level to the next. It starts at a side of your base (`aimRamp`); the wheel or R switches between up and down. It fills both squares on both levels in `cm` and opens only at its ends: use `portOf`, `mateOf`, `joined`, `sideY` and `onRamp` rather than comparing levels yourself. Levels run from `LOW` (-3) to `HIGH` (4), so a base can go below where it started; it rises by itself to make room. A room with nothing under it gets legs down to the sand (`below`).
 
 ## Corridors
@@ -309,7 +316,7 @@ Music is made up in `js/sound.js`: `MODE` moods that wander, and written `SONGS`
 Hatches, footsteps, building, switching tools, power going out and coming back, machines nearby and submarine engines are in `js/game/noises.js`, which watches the game each frame and calls `SOUND.play` or `SOUND.near`. A new machine that hums goes in `KIND` there. Leaks, passing trains, the dock crane and the station lift are measured there too, in `machines` and `step`. Tests can't hear, so check loudness by rendering through `SOUND._offline`: small sounds peak around 0.05 to 0.2, the sea with music around 0.4.
 
 ## The base computer's voice (`js/lines.js` what it says, `js/game/voice.js` when)
-A dry, kind computer that greets you when you come in, warns about air, power, hunger and thirst, and now and then says something. It watches the game itself, so most things need no hook. To add an occasion: a list in `LINES`, a row in `WHEN` (rank and seconds before it may come up again), then `VOICE.say('name')` where it happens. Every line is recorded in `voice/` (one small mp3 file a line, 3 MB, British woman, Kokoro, Apache 2.0). After adding or changing lines, run `tools/record-voice.py`, which records only the new ones; its first lines say how. Until then the voice built into Windows, the browser or the phone says them. The rule at the top of `js/lines.js` keeps it from sounding like Subnautica's computer. The words also show on screen. The pause menu switches between on, words only and off (`reefstead-voice`, per device). Its hello is saved as `hello`.
+A dry, kind computer that greets you when you come in, warns about air, power, hunger and thirst, and now and then says something. It watches the game itself, so most things need no hook. To add an occasion: a list in `LINES`, a row in `WHEN` (rank and seconds before it may come up again), then `VOICE.say('name')` where it happens. Every line is recorded in `voice/` (one small mp3 file a line, 3 MB, British woman, Kokoro, Apache 2.0). After adding or changing lines, run `tools/record-voice.py`, which records only the new ones; its first lines say how. She pauses between thoughts, longest before the last one (`BEAT`, `JOKE`, and `HURRY` for warnings, in that file); each full stop in a line is a pause, so write with that in mind. Until then the voice built into Windows, the browser or the phone says them. The rule at the top of `js/lines.js` keeps it from sounding like Subnautica's computer. The words also show on screen. The pause menu switches between on, words only and off (`reefstead-voice`, per device). Its hello is saved as `hello`.
 
 ## Arms (`arms.js`)
 `ARMS.mk(k,{suit,trim,glove})` takes colors, so new dive suits can recolor them.
