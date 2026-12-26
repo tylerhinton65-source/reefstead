@@ -59,7 +59,7 @@ function status(g){
     G.easy||runs(g,'oxygen')?'Air: full tank':'Air: half a tank',
     runs(g,'filter')?'Water: on':'Water: none',
     ripe?`Food: ${ripe} ready`:L.length?'Food: growing':'Food: none'
-  ].join('  ')
+  ].map(s=>s.replace(/ /g,'\u00a0')).join('  ')
 }
 const TEXT={
   oxygen:'Rooms on the same power fill your whole tank. Close by, it fills your tank outside too.',
