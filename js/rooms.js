@@ -55,7 +55,7 @@ function sprig(k,x,y,z,s,seed=0){for(let i=0;i<9;i++)leaf(k,x,y,z,s*(.7+hash(i,s
 
 /* ---------- a whole room or corridor from its cell list ---------- */
 function buildModule(sp){const k=new Kit;k.indoor=true;
-  if(sp.t=='farmdome'){LIFEKIT.dome(k,sp);return k}
+  if(PIECES[sp.t].dome){LIFEKIT.dome(k,sp);return k}
   if(ROOMS.MORE&&ROOMS.MORE[sp.t]){ROOMS.MORE[sp.t](k,sp);return k}
   if(sp.t=='ramp'){ramp(k,sp);return k}
   for(const c of sp.cells)k.at(c.x*CELL,0,c.z*CELL,0,()=>sp.t=='hall'||sp.t=='turn'?hall(k,c,sp):cell(k,c,sp));return k}
@@ -228,6 +228,33 @@ const CROPS={
  sun:{n:'Sunflowers',c:'#ffc21f',time:220,food:3,mk(k,s,r){const h=[.1,.34,.7,.98][s];k.pipe([[0,0,0],[.015,h*.5,0],[0,h,.02]],.008+s*.003,'#5b8a3c');for(let i=0;i<[2,5,8,10][s];i++)leaf(k,0,h*(.12+i/[2,5,8,10][s]*.72),0,.1+s*.045,.045+s*.014,i*2.4+r,.35,.55,'#4c8c3c',5);if(s>1){const R=s==3?.1:.05,M=(x,y,z,...a)=>k.m(0,h,.03,.35).multiply(k.m(x,y,z,...a));k.add(new T.SphereGeometry(R*.72,24,12),'#5a3520',0,M(0,0,.01,0,0,0,1,1,.35),20);if(s==3){const o=k.o;k.o=o.clone().multiply(k.m(0,h,.035,PI/2+.35));for(let i=0;i<26;i++)leaf(k,S(i/26*TAU)*R*.55,(i%2)*.008,C(i/26*TAU)*R*.55,R*1.15,R*.2,i/26*TAU,.15,.1,i%3?'#ffc21f':'#ffa91a',3);k.o=o}else k.sp(R*.8,0,h,.02,'#7da23f',0,1,1,.8,14)}}},
 };
 const PAL2='#c8a878';
+CROPS.pumpkin.wide=CROPS.sun.wide=1; // big plants: every second place in a long bed stays free
+/* corn on tall stalks, and peppers in three colours */
+CROPS.corn={n:'Corn',c:'#f4c430',time:240,food:4,mk(k,s,r){
+  const h=[.12,.42,.85,1.08][s],n=[3,6,9,11][s];
+  k.st([0,0,0],[.012,h*.5,0],.007+.004*s,'#6f9a45',7);
+  k.st([.012,h*.5,0],[0,h,.01],.005+.003*s,'#7fa84e',6);
+  for(let i=0;i<n;i++)leaf(k,0,h*(.08+i/n*.8),0,.12+.09*s,.018+.007*s,i*2.7+r,.95,.55+.1*s,i%3?'#5b9a45':'#7db956',5);
+  if(s>1)for(let i=0;i<7;i++)leaf(k,0,h,0,.14,.01,i*.9+r,1.15,.25,'#d9c07a',2);
+  if(s>1)for(const j of[0,1]){
+    const a=r+j*2.9,y=h*(.42+j*.16),q=k.o,L=s>2?1:.7;
+    k.o=q.clone().multiply(k.m(S(a)*.035,y,C(a)*.035,.35,a,0,L,L,L));
+    if(s>2)k.sp(.03,0,.1,0,'#f4c430',0,1,2.9,1,9);
+    for(let i=0;i<5;i++)leaf(k,0,0,0,s>2?.17:.22,.035,i*1.26,1.35,s>2?-.05:.02,i%2?'#9cc45f':'#7fb04c',3);
+    k.o=q
+  }
+}};
+CROPS.pepper={n:'Peppers',c:'#e23d2e',time:180,food:3,mk(k,s,r){
+  const h=[.07,.2,.36,.44][s],n=[3,8,15,20][s];
+  k.st([0,0,0],[.004,h*.9,0],.005+.003*s,'#5b8a3c',6);
+  for(let i=0;i<n;i++)leaf(k,0,h*(.3+i/n*.7),0,.07+.035*s,.028+.01*s,i*2.4+r,.55,.4,i%3?'#3f8a3f':'#5fa850',3);
+  if(s>1)for(let i=0;i<(s>2?6:4);i++){
+    const a=i*2.4+r,q=.1+.03*(i%2),y=h*(.45+.09*(i%4)),c=s<3?'#6fa83f':['#e23d2e','#f6b21b','#ef7a1a'][(i+Math.round(r))%3];
+    k.sp(.038,S(a)*q,y,C(a)*q,c,0,1,1.35,1,10);
+    k.sp(.027,S(a)*q,y-.045,C(a)*q,c,0,1,1,1,8);
+    k.st([S(a)*q,y+.045,C(a)*q],[S(a)*q*.7,y+.08,C(a)*q*.7],.005,'#4f7a35',5)
+  }
+}};
 /* ghosted pieces shown while you aim */
 const PIECES={found:{n:'Foundation',w:1,d:1},hall:{n:'Corridor',w:1,d:1},turn:{n:'Curved corridor',w:1,d:1},ramp:{n:'Sloping corridor',w:1,d:2},roomS:{n:'Small room',w:1,d:1},roomM:{n:'Long room',w:2,d:1},roomL:{n:'Large room',w:2,d:2}};
 const WALLS={hatch:{n:'Hatch'},pano:{n:'Tall window'},win:{n:'Window'},solid:{n:'Solid wall'}};
