@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),mn:MINES.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump()}:{}),
@@ -46,6 +46,7 @@ function load(s){
   const B=s.b.map(a=>TYPES[a[0]]?addB(...a,false):null);
   s.l.forEach(([i,j])=>B[i]&&B[j]&&addL(B[i],B[j]));
   POWER.load(s.pw,B);
+  MINES.load(s.mn,B);
   NEEDS.load(s.nd);
   tidyDecor();
   ores.draw();
@@ -229,6 +230,8 @@ function step(dt){
   meadow.visible=low||!coarse;
   baseStep(dt,t);
   POWER.step(dt,t);
+  MINES.step(dt);
+  NEAR.step();
   podStep(dt);
   if(D.on||ride)U.uC.value.copy(cam.position);else U.uC.value.set(V.x,900,V.z);
   if(hold)for(const[m,f]of hold.g.userData.an)f(m,t);
@@ -460,6 +463,8 @@ const hot=window.claude&&window.claude.hot;hot&&hot.snapshot&&hot.snapshot(()=>m
 window.FATHOM={
   ready:false,
   POWER,
+  MINES,
+  NEAR,
   city,
   V,
   TYPES,

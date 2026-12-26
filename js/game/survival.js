@@ -4,7 +4,7 @@ const RK=['iron','sand','copper'],RN={iron:'Iron',sand:'Sand',copper:'Copper'},R
 Object.defineProperty(window,'BAG',{get:()=>LOOT.n.bag,configurable:true});
 /* The game is a solo survival builder now. true hides the city: the sandbox town, and in survival every city
    building except the ones in KEEP. Nothing is deleted; set it to false and the whole city is back. */
-const SOLO=true,KEEP=['station','dock','turbine','solar'],solo=()=>SOLO&&G.story;
+const SOLO=true,KEEP=['station','dock','turbine','solar','mine'],solo=()=>SOLO&&G.story;
 const COST={
   pods:[6,3,0],
   turbine:[5,0,4],
@@ -22,7 +22,8 @@ const COST={
   yard:[30,6,16],
   vent:[34,10,30],
   dome:[20,50,8],
-  solar:[4,6,3]
+  solar:[4,6,3],
+  mine:[8,4,2]
 };
 const AIR=120; // seconds of air in the first tank
 const G={story:false,res:{iron:0,sand:0,copper:0},bag:{iron:0,sand:0,copper:0},air:AIR,tgt:null,grab:false,pulse:false,cool:0,warn:0,out:0};
@@ -130,6 +131,7 @@ function gather(dt){
       const c=(x*fw.x+y*fw.y+z*fw.z)/d,v=c-d*.03;
       if(c>(d<2.5?.2:.72)&&v>bs){bs=v;best=o}
     }
+  if(best&&NEAR.beats(bs))best=null;
   G.tgt=best;
   const busy=best&&(G.grab||keys.KeyE||G.pulse);
   beam.m.visible=beam.b.visible=!!busy;

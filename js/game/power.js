@@ -5,12 +5,13 @@
    Only survival uses power. Rooms from saves made before power existed bring their own supply (q.old). */
 const POWER=(()=>{
 const RANGE=REACH,STORE=1200; // STORE: power times seconds in one battery, about one night for a small base
-const USE={hall:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,kitchen:1,desk:1,tank:1,station:6,dock:4};
+const USE={hall:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,kitchen:1,desk:1,tank:1,station:6,dock:4,mine:2};
 const ABOUT={
   station:'Link two stations and trains run between them. Tracks carry power too.',
   dock:'Build submarines here and park them.',
   turbine:'Turns in the current, day and night.',
-  solar:'Floats in the sun. Makes nothing at night, so pair it with a battery.'
+  solar:'Floats in the sun. Makes nothing at night, so pair it with a battery.',
+  mine:'Digs this ore by itself. Swim by to collect it.'
 };
 let grids=[],sig='',feetWas=null,wait=0,cables=null,told=null,day0=1;
 
@@ -190,6 +191,7 @@ function holdText(h){
 }
 function cardText(b){
   if(!ABOUT[b.t])return'';
+  if(b.t=='mine')return MINES.text(b);
   if(isGen(b.t))return`${ABOUT[b.t]} Making ${makes(b.t,b.x,b.z)} power now.`;
   return on(b)?ABOUT[b.t]+note(b.t):`No power, so it's switched off. It needs ${uses(b.t)} power from a turbine or solar raft nearby.`
 }
