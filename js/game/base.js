@@ -951,6 +951,7 @@ function drawTabs(){
 }
 function drawParts(){
   const t=$('tray'),x=t.scrollLeft;
+  wantPic.clear(); // the tab you are looking at comes first
   t.replaceChildren(...TABS[tab].slice(1).map(k=>{
     const b=document.createElement('button'),i=new Image,s=document.createElement('span');
     i.dataset.t=k;
@@ -982,16 +983,19 @@ function drawParts(){
 }
 // the pictures are made one at a time, so a long list opens at once
 const wantPic=new Set;
+let picT=0;
 function picture(k){
-  if(wantPic.size==0)setTimeout(nextPic,10);
-  wantPic.add(k)
+  wantPic.add(k);
+  if(!picT)picT=setTimeout(nextPic,10)
 }
 function nextPic(){
   const[k]=wantPic;
+  picT=0;
+  if(!k)return;
   if(!thumb[k])thumb[k]=partThumb(k);
   wantPic.delete(k);
   for(const i of document.querySelectorAll('#tray img'))if(i.dataset.t==k)i.src=thumb[k];
-  if(wantPic.size)setTimeout(nextPic,10)
+  if(wantPic.size)picT=setTimeout(nextPic,10)
 }
 function partThumb(t){
   let g;
