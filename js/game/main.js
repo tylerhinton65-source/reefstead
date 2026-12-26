@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),mn:MINES.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),mn:MINES.dump(),...COLONY.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...SUPPORT.dump()}:{}),
@@ -47,6 +47,7 @@ function load(s){
   s.l.forEach(([i,j])=>B[i]&&B[j]&&addL(B[i],B[j]));
   POWER.load(s.pw,B);
   MINES.load(s.mn,B);
+  COLONY.load(s);
   SUPPORT.load(s);
   NEEDS.load(s.nd);
   tidyDecor();
@@ -232,6 +233,7 @@ function step(dt){
   baseStep(dt,t);
   POWER.step(dt,t);
   MINES.step(dt);
+  COLONY.step(dt,t);
   NEAR.step();
   podStep(dt);
   if(D.on||ride)U.uC.value.copy(cam.position);else U.uC.value.set(V.x,900,V.z);
@@ -466,6 +468,7 @@ window.FATHOM={
   ready:false,
   POWER,
   MINES,
+  COLONY,
   NEAR,
   SUPPORT,
   city,

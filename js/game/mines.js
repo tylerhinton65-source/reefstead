@@ -74,6 +74,7 @@ function empty(b,quiet){
 }
 NEAR.L.push(()=>{
   let q=null;
+  if(D.dry)return q;
   for(const b of list()){
     const n=Math.floor(b.stock||0);
     if(!n||Math.hypot(b.x-D.p.x,b.z-D.p.z)>9)continue;
