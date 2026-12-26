@@ -214,6 +214,13 @@ sub:[
   'New submarine ready. Please bring it back the same shape.',
   'Your submarine is ready. I\'ve adjusted the mirrors. It has no mirrors.'
 ],
+/* the relic from the galleon: taking it, and what the workbench makes of it */
+relic:[
+  'You found something that glows, on a sunken pirate ship, and picked it up. Good. Nothing bad has ever started like that.'
+],
+relichome:[
+  'I have looked at your relic. It makes light forever, for free. Please don\'t tell the power company. Or the turbine. The turbine is sensitive.'
+],
 whale:[
   'There is a whale outside. It didn\'t call ahead, but I\'ll allow it.',
   'Large visitor. Friendly. Will not fit through the hatch. I checked.'

@@ -1,0 +1,253 @@
+/* ---------- The Greedy Magpie: how the galleon looks, when it is made, and the relic on the captain's desk ----------
+   js/galleon.js has the shapes. The wood, gold and glass are kinds of the same effect as Atlantis (RUINS.m), so nothing new has to be prepared.
+   Nothing is made until you come within MAKE metres; then it is made a few milliseconds a frame.
+   MAGPIE.step(dt,t) every frame. MAGPIE.go() takes you there (a button on the map in dev mode).
+   The relic is a find like the others (LOOT, key galleon-relic), so it is saved with them. Bring it to a workbench and MAGPIE.bench()
+   turns it into the reward: the pieces in js/game/everlight.js. MAGPIE.known(piece) says if a piece may be in the build list yet. */
+const MAGPIE=(()=>{
+const A=GALLEON,P=A.PLAN,MAKE=330,SEEN=265,ID='everlight';
+const g=new T.Group,relic=new T.Group;
+A.worldM.decompose(g.position,g.quaternion,g.scale);
+g.visible=false;
+scene.add(g);
+
+/* ---- the relic: a small sun of crystal in three golden rings ---- */
+let rings=[],core=null;
+function sun(into,q=1){
+  const add=k=>{const m=new T.Mesh(k.geo(),RUINS.m);m.scale.setScalar(q);into.add(m);return m},c=new Kit,L=[];
+  c.add(new T.IcosahedronGeometry(.24,0),'#ffd98a',.6,null,46);
+  for(let i=0;i<12;i++){
+    const y=1-(i+.5)/6,r=Math.sqrt(1-y*y),a=i*2.4,d=new T.Vector3(Math.sin(a)*r,y,Math.cos(a)*r);
+    c.add(new T.ConeGeometry(.05,.2,5),'#7dfbe8',.6,new T.Matrix4().compose(d.clone().multiplyScalar(.3),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d),new T.Vector3(1,1,1)),46)
+  }
+  L.push(add(c));
+  for(const[R0,w]of[[.42,.022],[.52,.026],[.62,.03]]){
+    const k=new Kit;
+    k.add(new T.TorusGeometry(R0,w,8,coarse?28:48),'#e0ab45',0,null,52);
+    for(let i=0;i<8;i++){const a=i/8*PI*2;k.add(new T.OctahedronGeometry(w*1.9),'#7dfbe8',.6,k.m(Math.cos(a)*R0,Math.sin(a)*R0,0),46)}
+    L.push(add(k))
+  }
+  return L
+}
+function turn(L,t){L.forEach((m,i)=>i?m.rotation.set(.6*i+t*(.32-.09*i),t*(.42+.1*i)*(i%2?-1:1),i*.9):m.rotation.y=t*.5)}
+const item=()=>LOOT.items.find(q=>q.d.t=='relic');
+const got=()=>{const q=item();return!!q&&q.got};
+const home=()=>LOOT.made.has(ID);
+const carrying=()=>G.story&&got()&&!home();
+
+/* ---- cloth ---- sails with holes, seams and faded red stripes, and the flag. They sway a little from where they hang */
+const mSail=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.0032});
+function cloth(q){
+  const n=coarse?14:44,m=coarse?12:30,p=[],c=[],mk=[],u=[],ix=[],a=new T.Color,W=q.w,Hh=q.h,flag=q.flag;
+  const N=(x,y)=>PLACES.n3(x*.55+q.sd*3,y*.55,q.sd)*.65+PLACES.n3(x*1.7,y*1.7,q.sd+4)*.35;
+  for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
+    // the net is pulled out of shape, so that holes and torn edges aren't square
+    const s=(i+(i%n?(R()-.5)*.75:0))/n,t=(j+(j%m?(R()-.5)*.75:0))/m;
+    if(flag){ // hangs sideways from the mast, so its far end droops
+      p.push(s*W,-t*Hh-s*s*1.5,Math.sin(s*7+t)*.35*s)
+    }else{
+      const w=W*(1+.12*t),x=(s-.5)*w*(1-.06*Math.sin(t*PI));
+      p.push(x,-t*Hh*(1-.1*Math.sin(s*PI)),Math.sin(t*PI*.8)*1.5*Math.sin(s*PI)**.6+.14*Math.sin(s*21))
+    }
+    if(flag)a.set('#1d232b').multiplyScalar(.8+.5*N(s*9,t*6));
+    else{
+      a.set(Math.floor(s*9)%2?'#a34a3c':'#d8ccb0').lerp(new T.Color('#8f9a78'),.25+.3*N(s*8,t*5));
+      a.multiplyScalar((.72+.5*N(s*12+4,t*7))*(Math.abs(s*18%1-.5)>.46?.7:1)*(t>.96||t<.03?.75:1))
+    }
+    c.push(a.r,a.g,a.b);
+    mk.push(.02,0,.3);
+    u.push(s,t)
+  }
+  const torn=(i,j)=>{
+    const s=(i+.5)/n,t=(j+.5)/m;
+    if(flag)return s>.82+.16*Math.sin(j*2.3)||N(i*.6+30,j*.6)<.2;
+    return t>.72+.3*N(s*6,1)||N(s*W*.9,t*Hh*.9)<.2+q.bad*.38*t
+  };
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++){
+    const v=j*(n+1)+i,w=v+n+1;
+    if(!torn(i-.17,j-.17))ix.push(v,w,v+1);
+    if(!torn(i+.17,j+.17))ix.push(v+1,w,w+1)
+  }
+  const geo=new T.BufferGeometry,f=(k,L,s)=>geo.setAttribute(k,new T.Float32BufferAttribute(L,s));
+  f('position',p,3);f('color',c,3);f('mk',mk,3);f('uv',u,2);
+  geo.setIndex(ix);
+  geo.computeVertexNormals();
+  const o=new T.Mesh(geo,mSail);
+  o.position.set(q.x,q.y,q.z);
+  o.rotation.set(0,q.ry,q.rz||0);
+  o.castShadow=!coarse;
+  o.receiveShadow=true;
+  g.add(o);
+  if(!flag)return;
+  // a bird with a ring in its beak, in pale cloth, on both sides
+  const k=new Kit,B='#d9d2bd',at=(G0,x,y,r=0,sx=1,sy=1,c=B)=>{for(const z of[1,-1])k.add(G0.clone(),c,.02,k.m(x,y-1.2,z*.42,z<0?PI:0,0,z<0?-r:r,sx,z<0?-sy:sy,1),0)};
+  at(new T.CircleGeometry(.62,20),3,-1.1,-.5,1.5,.9);
+  at(new T.CircleGeometry(.36,16),4.05,-.35);
+  at(new T.CircleGeometry(.3,3),4.6,-.36,0,1.3,.5,'#d8a13c');
+  at(new T.TorusGeometry(.2,.055,5,16),5.05,-.45,0,1,1,'#d8a13c');
+  at(new T.CircleGeometry(.5,3),1.65,-1.75,.55,2.1,.42);
+  at(new T.CircleGeometry(.5,3),2.6,-.3,-1,1.9,.7);
+  const e=new T.Mesh(k.geo(),mSail);
+  o.add(e)
+}
+
+/* ---- making it ---- */
+const pieces=[],beds=[],lamps=[];
+let work=null,made=false,fish=null,glow=null,shaft=null;
+function*make(){
+  for(const q of A.parts(coarse)){
+    if(!q.kit.A.i.length)continue;
+    const m=new T.Mesh(q.kit.geo(),RUINS.m);
+    m.name=q.n;
+    m.castShadow=m.receiveShadow=true;
+    g.add(m);
+    pieces.push({m,at:q.at,r:q.r,see:q.see||1e9});
+    q.kit.A=q.kit.B=null;
+    yield
+  }
+  for(const q of A.sails){cloth(q);yield}
+  yield*RUINS.plantAll(A.plants,g,beds);
+  const board=new Kit;
+  board.sign('GREEDY MAGPIE',8.4,0,0,0,PI,'#f3d089','#173f50');
+  const name=build(bakeKit(board));
+  name.position.set(...A.board);
+  name.rotation.x=A.rake;
+  g.add(name);
+  rings=sun(relic,1.15);
+  // the first lamp always shines: the relic
+  lamps.push({x:A.relic[0],y:A.relic[1],z:A.relic[2],reach:17,k:3.4,c:new T.Color('#ffd27a')});
+  for(const l of A.lamps)if(l.reach)lamps.push({...l,c:new T.Color(l.c)});
+  for(const l of lamps)l.w=A.toWorld(l.x,l.y,l.z);
+  glow=new T.Points(haloGeo(A.lamps.filter(l=>l.s).map(l=>[l.x,l.y,l.z,l.c,l.s])),mHalo);
+  glow.frustumCulled=false;
+  g.add(glow);
+  shaft=new T.Points(haloGeo([[...A.relic,'#ffd98a',9],[...A.relic,'#5ff5e2',4]]),mHalo);
+  shaft.frustumCulled=false;
+  g.add(shaft);
+  yield;
+  shoal()
+}
+/* the new crew: a slow ring of fish round the masts, and a few that live in the hold */
+function shoal(){
+  const n=coarse?50:190,from=schools[3].im.geometry,geo=new T.BufferGeometry;
+  for(const k in from.attributes)if(k!='fi')geo.setAttribute(k,from.attributes[k]);
+  geo.setIndex(from.index);
+  const im=new T.InstancedMesh(geo,mFish,n);
+  im.frustumCulled=false;
+  g.add(im);
+  fish={im,fi:strokes(im,n),low:coarse?8:26,f:Array.from({length:n},()=>({a:R()*PI*2,r:R(),h:R(),w:R()*6,s:.5+R()*.45,p:R()*20}))}
+}
+const fo=new T.Object3D;
+fo.rotation.order='YXZ';
+function fishStep(dt,t){
+  fish.f.forEach((f,i)=>{
+    const low=i<fish.low,wide=low?3.6+f.r*1.6:12+f.r*5+Math.sin(t*.2+f.h*6)*2,pace=low?1.2:2.6;
+    f.a+=dt*pace/wide*(low?-1:1);
+    fo.position.set(Math.sin(f.a)*wide*(low?.9:1),low?P.hold+3.4+f.h*1.4:29+f.h*16+Math.sin(f.a*2+f.w)*1.5,(low?-4:8)+Math.cos(f.a)*wide*(low?1:1.25));
+    fo.rotation.set(0,f.a+(low?-1:1)*PI/2,low?.1:-.2);
+    fo.scale.setScalar(f.s*(low?.5:1));
+    fo.updateMatrix();
+    fish.im.setMatrixAt(i,fo.matrix);
+    f.p+=dt*(5+pace);
+    fish.fi.setXYZ(i,f.p%(4*PI),.6,.25)
+  });
+  fish.im.instanceMatrix.needsUpdate=true;
+  fish.fi.needsUpdate=true
+}
+
+/* ---- every frame ---- */
+const local=new T.Vector3,at=new T.Vector3(...A.relic).applyMatrix4(A.worldM);
+let away=1e9,drawn=-1;
+const api={g,pieces,beds,known:k=>!ITEMS[k]||!ITEMS[k].relic||!G.story||G.dev||LOOT.made.has(ITEMS[k].relic),
+  spare:[mSail],now:false,got,carrying,
+  get made(){return made}};
+api.step=(dt,t)=>{
+  const p=cam.position,d=Math.hypot(p.x-P.at[0],p.z-P.at[1]);
+  away=d;
+  if(!made){
+    if(d>MAKE||menuUp)return;
+    if(!work)work=make();
+    const t0=performance.now(),ms=api.now?1e9:d<150?9:4;
+    while(performance.now()-t0<ms)if(work.next().done){made=true;work=null;dirtyShadow=true;break}
+    if(d<SEEN)g.visible=true;
+    if(!made)return
+  }
+  g.visible=d<SEEN;
+  if(!g.visible)return;
+  g.worldToLocal(local.copy(p));
+  const less=[1,1,.75,.55,.4][level];
+  for(const q of pieces)if(q.see<1e9)q.m.visible=Math.hypot(q.at[0]-local.x,q.at[1]-local.y,q.at[2]-local.z)-q.r<q.see*less;
+  if(drawn!=level){
+    // a slower card gets fewer corals and fish, and only the big ones throw a shadow
+    drawn=level;
+    for(const q of beds){
+      const all=q.im.instanceMatrix.count;
+      q.im.count=Math.ceil(all*[1,.9,.6,.45,.4][level]);
+      q.im.castShadow=!coarse&&level<2
+    }
+    fish.im.count=Math.ceil(fish.f.length*[1,.9,.6,.4,.3][level])
+  }
+  for(const q of beds)q.im.visible=q.at.center.distanceTo(local)-q.at.radius<q.see*less*(coarse?.6:1);
+  if(RUINS.g.visible)return; // both at once never happens in play: they are 1500 apart
+  RUINS.uFoot.value=-P.y;
+  RUINS.uPulse.value=.93+.07*Math.sin(t*.9);
+  const q=item(),here=q&&!q.got;
+  shaft.visible=here;
+  lamps[0].k=here?3.4+.5*Math.sin(t*1.3):0;
+  if(q&&relic.parent!=q.g)q.g.add(relic);
+  if(here)turn(rings,t);
+  fish.im.visible=d<150;
+  if(d<150)fishStep(dt,t);
+  RUINS.shine(lamps,t)
+};
+// how far off the humming is, for SOUND: the relic sings until somebody takes it
+api.hum=()=>got()||away>90?1e9:at.distanceTo(cam.position)*.9;
+api.creak=()=>away<70?away*.35:1e9;
+
+/* ---- bringing it home ---- */
+api.taken=()=>{
+  VOICE.say('relic');
+  if(!G.story||G.dev){LOOT.made.add(ID);say('New in the build list, under Outside and Furniture: the everlight')}
+  else say(`Take it to the workbench ${SHIP.b?'on your boat':'in the pod'}`)
+};
+// the workbench asks this first. True: something was made
+api.bench=()=>{
+  if(!carrying())return false;
+  LOOT.made.add(ID);
+  SOUND.play('place');
+  LOOT.toast('The everlight','You know how it works now. Everlights shine for good and never need power. Find them in the build list, under Outside and Furniture.');
+  VOICE.say('relichome');
+  save();
+  return true
+};
+api.goal=()=>carrying()?[`Take the relic to the workbench ${SHIP.b?'on your boat':'in the pod'}`,60]:null;
+
+/* Dev mode: straight to the ship, looking at the hole in its side. */
+api.go=()=>{
+  const v=new T.Vector3(66,30,58).applyMatrix4(A.worldM),to=A.toWorld(0,17,-2);
+  if(ride)stopRide();
+  if(D.sub)leaveSub();
+  if(D.in)podOut();
+  D.dry=false;
+  if(!D.on)diveIn();
+  D.p.copy(v);
+  D.v.set(0,0,0);
+  D.yaw=Math.atan2(v.x-to.x,v.z-to.z);
+  D.pit=Math.atan2(to.y-v.y,Math.hypot(v.x-to.x,v.z-to.z));
+  D.cruise=false;
+  api.now=true;
+  for(let i=0;i<40;i++)WILDS.update(1/60,0,D.p,{on:true,yaw:D.yaw,fast:true});
+  say('The Greedy Magpie')
+};
+api.button=()=>{
+  const b=document.createElement('button');
+  b.id='wmapG';
+  b.className='steel';
+  b.textContent='Go to the galleon';
+  b.onclick=()=>{WILDS.toggle(false);api.go()};
+  $('wmap').append(b);
+  const was=WILDS.toggle;
+  WILDS.toggle=v=>{was(v);b.hidden=!G.dev}
+};
+return api
+})();

@@ -14,15 +14,15 @@ scene.add(g);
 
 /* ---------- old stone, old gold, mosaics and crystals ---------- */
 const NL=coarse?3:6;
-const uL={value:Array.from({length:NL},()=>new T.Vector4(0,-900,0,1))},uLc={value:Array.from({length:NL},()=>new T.Vector3)},uPulse={value:1};
+const uL={value:Array.from({length:NL},()=>new T.Vector4(0,-900,0,1))},uLc={value:Array.from({length:NL},()=>new T.Vector3)},uPulse={value:1},uFoot={value:-P.y};
 const mRuin=wet(std({envMapIntensity:.4}),{kinds:'stone'});
 {
 const first=mRuin.onBeforeCompile;
 mRuin.onBeforeCompile=s=>{
   first(s);
-  Object.assign(s.uniforms,{uL,uLc,uPulse});
+  Object.assign(s.uniforms,{uL,uLc,uPulse,uFoot});
   const LOOK=`
-uniform vec4 uL[${NL}];uniform vec3 uLc[${NL}];uniform float uPulse;
+uniform vec4 uL[${NL}];uniform vec3 uLc[${NL}];uniform float uPulse,uFoot;
 float gA,gB,gG; // how deep in a groove this dot is, how overgrown, how golden
 float seg2(vec2 p,vec2 a,vec2 b){vec2 q=p-a,d=b-a;return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.));}
 // the carved key pattern: how far from its line
@@ -32,6 +32,13 @@ float keyed(vec2 u){u.x=fract(u.x/1.15)*1.15;u.y=(u.y-.17)/.66;
   d=min(d,seg2(u,vec2(.96,.32),vec2(.42,.32)));return min(d,seg2(u,vec2(.42,.32),vec2(.42,.68)));}
 // lines between the blocks: 1 in a joint
 float joints(vec2 u,vec2 size,float w){vec2 g=u/size;g.x+=.5*mod(floor(g.y),2.)+.13*h1(vec2(floor(g.y),3.));vec2 e=(.5-abs(fract(g)-.5))*size;return 1.-smoothstep(w*.35,w,min(e.x,e.y));}
+// old planks, for the galleon: 1 in the gap between two of them
+vec2 board(vec2 u){float r=floor(u.y/.46);return vec2(u.x/5.6+h1(vec2(r,5.))*7.,r);}
+float gaps(vec2 u,float w){vec2 b=board(u);float e=(.5-abs(fract(u.y/.46)-.5))*.46,x=(.5-abs(fract(b.x)-.5))*5.6;return 1.-smoothstep(w*.3,w,min(e,x));}
+// a heap of coins: which one is on top here (how high it lies, its number, how far from its middle)
+vec3 coin(vec2 u){vec2 i=floor(u),f=u-i;vec3 b=vec3(-1.,0.,1.);
+  for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(float(x),float(y));float a=h1(i+g),e=h1(i+g+17.);float l=length(g+.5+.6*(vec2(a,e)-.5)-f);if(l<.6&&e>b.x)b=vec3(e,a,l);}
+  return b;}
 float stoneH(vec3 w,vec2 u,float px){
   float n=v3(w*1.25),h=.11*n+.035*v3(w*4.7),nr=1.-smoothstep(.015,.07,px);
   if(nr>.01)h+=nr*(.014*v3(w*17.)-.012*smoothstep(.55,.95,v3(w*vec3(7.,13.,7.)+3.)));
@@ -41,6 +48,9 @@ float stoneH(vec3 w,vec2 u,float px){
   if(kd(42.))h+=.13*smoothstep(.13,.07,keyed(u)*.66)+.1*smoothstep(.07,.03,min(u.y,1.-u.y));
   if(kd(43.)){vec2 q=u*vec2(1.,1.15);q.x+=.5*mod(floor(q.y),2.);vec2 f=fract(q);h=.08*f.y-.09*smoothstep(.42,.5,abs(f.x-.5))+.03*n+.02*v3(w*6.);}
   if(kd(47.))h-=.035*smoothstep(.022,.0,abs(v3(w*vec3(.6,.35,.6)+7.)+.12*v3(w*2.3)-.56))*smoothstep(.5,.66,v3(w*.23+2.));
+  if(kd(50.)){vec2 b=board(u);h=.03*n-.045*gaps(u,.05)*(1.-smoothstep(.03,.2,px))+.02*h1(floor(b)+3.)+nr*.012*v3(vec3(u.x*1.1,u.y*26.,b.y*3.));}
+  if(kd(51.)){vec3 q=coin(u*5.2);h=.05*max(q.x,0.)+.012*smoothstep(.6,.5,q.z)-.008*smoothstep(.48,.42,q.z)+.06*n;}
+  if(kd(52.))h=.02*v3(w*4.)+nr*.008*v3(w*19.);
   return h;}
 void ruin(inout vec3 c){
   float px=max(dotW.x,max(dotW.y,dotW.z));
@@ -66,6 +76,11 @@ void ruin(inout vec3 c){
     vec2 g=min(f,1.-f);
     gA=(1.-smoothstep(.05,.14,min(g.x,g.y)))*.8*(1.-smoothstep(.3,.9,fwidth(q.x*26.)));
   }
+  if(kd(53.)){ // leaded glass: lit from behind, each little pane its own shade
+    vec2 q=vec2(vU.x+vU.y*.8,vU.x-vU.y*.8)/.46,f=abs(fract(q)-.5);float w=px/.46;
+    gA=smoothstep(.43-w,.45+w,max(f.x,f.y))*(1.-smoothstep(.15,.6,w)*.6);
+    c*=(.62+.6*h1(floor(q)))*mix(vec3(1.,.72,.4),vec3(1.),.6+.4*mid);return;}
+  float ins=vMk.x<-.01?.3:1.;
   vec3 base=c;
   c*=.72+.34*mid+.22*(fine-.5);
   c=mix(c,c*vec3(1.1,.95,.78),smoothstep(.45,.8,v3(vW*.33+20.))*.7);          // warmer veins
@@ -81,27 +96,31 @@ void ruin(inout vec3 c){
       c=mix(c,m*(.65+.6*tile)*(.8+.3*mid),smoothstep(.3,.5,big+.2*mid)*.85*(r<24.?1.:smoothstep(.0,.6,min(r-29.,36.-r))+smoothstep(.0,.6,min(r-46.,54.-r))));
       gA=(1.-smoothstep(.04,.12,min(min(fract(q.x*3.4),1.-fract(q.x*3.4)),min(fract(q.y*3.4),1.-fract(q.y*3.4)))))*.5*near;}
     gA=max(gA,joints(vU,vec2(1.5,1.5),.07)*(1.-smoothstep(.06,.4,px)));}
+  if(kd(50.)){vec2 b=floor(board(vU));float g=1.-smoothstep(.02,.14,px),gr=v3(vec3(vU.x*.7,vU.y*17.,b.y*3.));c*=(.66+.6*h1(b+9.))*mix(1.,.68+.6*gr,g);
+    gA=.85*gaps(vU,.055)*(1.-smoothstep(.04,.3,px));}
+  if(kd(51.)){vec3 q=coin(vU*5.2);float g=1.-smoothstep(.05,.2,px);c=mix(vec3(.9,.55,.15),q.y>.86?vec3(.75,.76,.74):mix(vec3(.95,.55,.13),vec3(1.,.76,.32),q.y),g)*(.55+.55*max(q.x,.1))*(1.-.45*g*smoothstep(.5,.6,q.z));gG=1.;}
+  if(kd(52.)){float old=smoothstep(.5,.72,v3(vW*.7+11.)*.5+mid*.3+fine*.25-.1*vUp);c=mix(base*mix(vec3(1.05,.92,.75),vec3(1.12,1.1,1.05),fine)*(.8+.35*mid),mix(vec3(.10,.40,.36),vec3(.24,.56,.47),fine)*(.55+.6*mid),old*.8*ins);gG=1.-old*.8*ins;}
   if(kd(43.)){
     float old=smoothstep(.38,.62,v3(vW*.55+11.)*.6+big*.25+fine*.2-.12*vUp);
     vec2 q=vU*vec2(1.,1.15);q.x+=.5*mod(floor(q.y),2.);float ed=smoothstep(.36,.5,abs(fract(q.x)-.5))*.7+smoothstep(.14,.0,fract(q.y))*.7;ed*=1.-smoothstep(.15,.6,dotU.x+dotU.y*1.15);
     vec3 au=mix(vec3(.95,.58,.16),vec3(1.,.74,.32),fine)*(.75+.4*h1(floor(q)));
     c=mix(au,mix(vec3(.10,.42,.38),vec3(.26,.62,.52),fine)*(.55+.6*mid),old);gG=1.-old;gA=ed*.7;}
   float streak=v3(vec3(vW.x*1.7,vW.y*.13,vW.z*1.7)+9.);
-  if(!kd(43.)){
+  if(!kd(43.)&&!kd(51.)&&!kd(52.)){
     c*=mix(1.,.42,gA);
     c=mix(c,c*vec3(.50,.60,.50),smoothstep(.5,.78,streak)*(1.-abs(vUp))*.75);                 // dark runs down the walls
-    float foot=smoothstep(3.5,.0,vW.y+${(-P.y).toFixed(1)});
+    float foot=smoothstep(3.5,.0,vW.y+uFoot);
     // green on whatever faces up, and thick at the foot of the walls
-    gB=smoothstep(.52,.74,mid*.5+big*.5+.2*vUp+.16*foot-.06*gA)*smoothstep(-.45,.35,vUp+foot*.5)*(kd(44.)?.55:kd(42.)?.3:1.);
+    gB=smoothstep(.52,.74,mid*.5+big*.5+.2*vUp+.16*foot-.06*gA)*smoothstep(-.45,.35,vUp+foot*.5)*(kd(44.)?.55:kd(42.)?.3:kd(50.)?.62*ins:ins);
     c=mix(c,mix(vec3(.055,.13,.07),vec3(.20,.30,.09),fine)*(.8+.5*v3(vW*9.)),gB*.82);
     // crusts of living colour: rose, orange and violet
-    float cr=v3(vW*.42+41.),hue=v3(vW*.21+70.),sp=smoothstep(.665,.70,cr*.72+mid*.3+(fine-.5)*.22)*(kd(44.)||kd(49.)?.25:kd(47.)?.45:1.);
+    float cr=v3(vW*.42+41.),hue=v3(vW*.21+70.),sp=smoothstep(.665,.70,cr*.72+mid*.3+(fine-.5)*.22)*(kd(44.)||kd(49.)?.25:kd(47.)?.45:1.)*ins*(kd(50.)?.8:1.);
     vec3 liv=hue<.44?vec3(.62,.15,.22):hue<.62?vec3(.74,.34,.1):vec3(.34,.17,.46);
     c=mix(c,liv*(.55+.9*fine),sp*.7);
-    if(near>.02&&!kd(49.)){float b=polyp(vW*.38);c=mix(c,vec3(.72,.68,.58)*(.45+.7*b),near*smoothstep(.55,.75,v3(vW*1.1+15.))*smoothstep(.25,.6,b)*.75);}
+    if(near>.02&&!kd(49.)&&ins>.5){float b=polyp(kd(50.)?vW*.95+.45*sin(vW.yzx*1.7):vW*.38);c=mix(c,vec3(.72,.68,.58)*(.45+.7*b),near*(kd(50.)?smoothstep(.62,.78,v3(vW*.9+15.))*(1.-smoothstep(.012,.04,px)):smoothstep(.55,.75,v3(vW*1.1+15.)))*smoothstep(.25,.6,b)*.75);}
     // sand that settled on the floors
-    float sd=smoothstep(.75,.95,vUp)*smoothstep(.5,.72,v3(vW*vec3(.23,.4,.23)+50.)+.15*foot);c=mix(c,vec3(.72,.62,.44)*(.8+.25*fine),sd*.85);}
-  if(gG>0.&&!kd(43.))c=mix(c,vec3(.92,.58,.17)*(.7+.5*fine),gG);
+    float sd=smoothstep(.75,.95,vUp)*smoothstep(.5,.72,v3(vW*vec3(.23,.4,.23)+50.)+.15*foot);c=mix(c,vec3(.72,.62,.44)*(.8+.25*fine),sd*.85*(kd(50.)?.6*ins:1.));}
+  if(gG>0.&&!kd(43.)&&!kd(51.)&&!kd(52.))c=mix(c,vec3(.92,.58,.17)*(.7+.5*fine),gG);
 }
 `;
   s.fragmentShader=s.fragmentShader
@@ -112,7 +131,7 @@ void ruin(inout vec3 c){
     .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n metalnessFactor=gG*.72;')
     .replace('#include <lights_physical_fragment>',`{
       vec3 wx=dFdx(vW),wy=dFdy(vW);vec2 ux=dFdx(vU),uy=dFdy(vU);float px=max(length(wx),length(wy)),fz=1.-smoothstep(.08,.6,px);
-      if(fz>.01&&vMk.y>39.&&vMk.y<44.5||kd(47.)&&fz>.01){
+      if(fz>.01&&vMk.y>39.&&(vMk.y<44.5||vMk.y>49.5&&vMk.y<52.5)||kd(47.)&&fz>.01){
         if(length(ux)+length(uy)>2.){ux=vec2(0.);uy=vec2(0.);} // the seam where a round thing closes
         float st=max(1.,.012/max(1e-6,min(length(wx),length(wy))));
         // one copy of stoneH, run three times (see uTri in graphics.js)
@@ -127,12 +146,14 @@ void ruin(inout vec3 c){
       // it is dim in the hall under the temple, so its own lamps show
       float hall=(1.-smoothstep(22.,23.3,length(vW.xz-vec2(${P.at[0].toFixed(1)},${P.at[1].toFixed(1)}))))*step(${(P.y+P.t1[1]-.1).toFixed(2)},vW.y)*step(vW.y,${(P.y+P.t2[1]-.6).toFixed(2)});
       if(vMk.y<44.5||kd(47.)||kd(49.))outgoingLight*=1.-.55*hall;
-      if(kd(46.)){float f=pow(1.-abs(dot(wn,vd)),2.),q=v3(vO*1.7+vec3(0.,-uT*.25,0.));outgoingLight=outgoingLight*.25+vColor.rgb*(.28+.7*q+1.5*f)*uPulse*mix(1.35,.95,uDay);}
+      if(vMk.x<-.01)outgoingLight=max(vec3(0.),outgoingLight-diffuseColor.rgb*vMk.x*uGlow)*(1.+vMk.x); // indoors in the galleon
+      if(kd(53.))outgoingLight=mix(diffuseColor.rgb*mix(2.1,1.35,uDay)*(.9+.1*sin(uT*1.3+floor(vMk.z*50.))),vec3(.03,.025,.02),gA);
+      else if(kd(46.)){float f=pow(1.-abs(dot(wn,vd)),2.),q=v3(vO*1.7+vec3(0.,-uT*.25,0.));outgoingLight=outgoingLight*.25+vColor.rgb*(.28+.7*q+1.5*f)*uPulse*mix(1.35,.95,uDay);}
       else if(kd(45.)){float w=.5+.5*sin(vU.x*.55-uT*1.6);outgoingLight=mix(outgoingLight*vec3(.9,.45,.4),vColor.rgb*(.62+.95*w*w)*uPulse,vU.y);}
       else if(kd(48.)){float a=h1(vec2(floor(vMk.z*50.),7.));float g=vU.y;outgoingLight+=mix(vec3(.02,.22,.22),vec3(.5,.26,.07),step(.6,a))*(.25+.9*(1.-g))*step(.3,a)*(.8+.2*sin(uT*.7+a*40.))*uPulse;}
       else for(int i=0;i<${NL};i++){vec3 L=uL[i].xyz-vW;float d=length(L),r=uL[i].w,q=max(0.,1.-d/r);if(i==0)q*=1.-.5*hall;
         outgoingLight+=diffuseColor.rgb*mix(uLc[i],vec3(1.,.84,.6)*dot(uLc[i],vec3(.27)),gG*.8)*q*q/(1.+d*d*.012)*(.12+.88*max(0.,dot(wn,L/max(d,.01))))*(1.-.5*gA);}
-      if(!kd(45.)&&!kd(46.)&&!kd(48.))outgoingLight*=mix(1.75,1.12,smoothstep(-40.,5.,vW.y)); // the sun reaches the old stone
+      if(!kd(45.)&&!kd(46.)&&!kd(48.)&&!kd(53.))outgoingLight*=mix(1.75,1.12,smoothstep(-40.,5.,vW.y)); // the sun reaches the old stone
       if(broken(outgoingLight))`)
 };
 mRuin.customProgramCacheKey=()=>'ruin'+NL;
@@ -261,9 +282,9 @@ const KINDS={
   gkelp:{sway:.0011,see:105,kind:'kelp',mk(k){for(let q=0;q<2;q++){const h=15+q*5,pt=y=>[q*.6+Math.sin(y*.35+q)*.5,y,Math.cos(y*.29+q*2)*.5];for(let i=0;i<6;i++)k.st(pt(i*h/6-.4),pt((i+1)*h/6),.055,'#8d8a45',5);const n=coarse?12:24;for(let i=0;i<n;i++){const y=1.4+(h-1.6)*i/n,b=i*2.4+q,p=pt(y);k.add(leafG(2.4-i/n,.5,.55),'#ffffff',.04,k.m(p[0]+Math.sin(b)*.12,y,p[2]+Math.cos(b)*.12,.8,b),26)}}}}
 };
 const plantM={};
-function*plantAll(){
+function*plantAll(all=A.plants,into=g,out=beds){
   const L={};
-  for(const q of A.plants)(L[q.kd+','+Math.floor(q.x/45)+','+Math.floor(q.z/45)]||=[]).push(q);
+  for(const q of all)(L[q.kd+','+Math.floor(q.x/45)+','+Math.floor(q.z/45)]||=[]).push(q);
   const G={},c=new T.Color;
   for(const id in L){
     const kd=id.split(',')[0],K=KINDS[kd]||PLACES.species[kd],sw=K.sway||0;
@@ -272,7 +293,7 @@ function*plantAll(){
     const l=L[id],im=new T.InstancedMesh(G[kd],m,l.length);
     l.forEach((q,i)=>{
       O.position.set(q.x,q.y,q.z);
-      O.rotation.set((hash(q.x,i)-.5)*.2,kd=='vine'?Math.atan2(q.x,q.z)+(hash(q.z,i)-.5)*.6:hash(q.x,q.z)*6.3,(hash(i,q.z)-.5)*.2);
+      O.rotation.set((hash(q.x,i)-.5)*.2,kd=='vine'?(q.ry??Math.atan2(q.x,q.z))+(hash(q.z,i)-.5)*.6:hash(q.x,q.z)*6.3,(hash(i,q.z)-.5)*.2);
       O.scale.setScalar(q.s);
       O.updateMatrix();
       im.setMatrixAt(i,O.matrix);
@@ -282,8 +303,8 @@ function*plantAll(){
     im.computeBoundingSphere();
     im.receiveShadow=true;
     im.castShadow=!coarse&&kd!='vine'&&kd!='gkelp';
-    g.add(im);
-    beds.push({im,see:K.see||62,at:im.boundingSphere});
+    into.add(im);
+    out.push({im,see:K.see||62,at:im.boundingSphere});
     yield
   }
 }
@@ -322,6 +343,10 @@ function lampsStep(t){
     for(const l of A.lamps)if(l.reach)lamps.push({x:l.x,y:l.y,z:l.z,reach:l.reach,k:l.k,c:new T.Color(l.c)});
     for(const l of lamps){const[x,z]=A.toWorld(l.x,l.z);l.w=new T.Vector3(x,l.y+P.y,z)}
   }
+  shine(lamps,t)
+}
+// the first in the list always shines, and the nearest of the others. Only one place at a time: Atlantis or the galleon
+function shine(lamps,t){
   const big=lamps[0],L=lamps.slice(1);
   for(const l of L)l.d=l.w.distanceTo(cam.position)/(l.reach+30);
   L.sort((a,b)=>a.d-b.d);
@@ -336,6 +361,8 @@ function lampsStep(t){
 
 const api={
   g,pieces,beds,lamps,spare:[mRuin,mBeam],
+  // js/game/galleon.js is made of the same stuff
+  m:mRuin,shine,uFoot,uPulse,plantAll,
   get made(){return made},
   // how much of the city's own light and water there is here, 0 to 1
   now:false
@@ -356,6 +383,7 @@ api.step=(dt,t)=>{
   const less=[1,1,.75,.55,.4][level];
   for(const q of pieces)if(q.see<1e9)q.m.visible=Math.hypot(q.at[0]-local.x,q.at[2]-local.z)-q.r<q.see*less;
   for(const q of beds)q.im.visible=q.at.center.distanceTo(local)-q.at.radius<q.see*less*(coarse?.6:1);
+  uFoot.value=-P.y;
   uPulse.value=.93+.07*Math.sin(t*.9);
   heart.rotation.y=t*.12;
   heart.position.y=HY+Math.sin(t*.45)*.35;

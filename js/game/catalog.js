@@ -32,6 +32,7 @@ let find='';
 // other words people may type
 const ALSO={roomS:'house',roomM:'house',roomL:'house',grand:'skyline glass',round:'skyscraper skyline',long:'skyscraper skyline',wide:'skyscraper skyline terrace',twist:'skyscraper skyline',spire:'skyscraper skyline',lift:'lift',hatch:'door',bulkhead:'door',
   turbine:'electricity',solar:'electricity',solarbig:'electricity panels',geo:'electricity vent heat lava volcano',battery:'electricity storage',batbig:'electricity storage',pylon:'electricity cable',oxygen:'air',filter:'drink',farmdome:'food grow',bigdome:'food grow',bedgrow:'food',plot:'food',fishfarm:'food',
+  everin:'light relic atlantis',everout:'light street relic atlantis',
   wc:'bathroom',tv:'screen',tank:'aquarium',stop:'train',quay:'submarine',lampf:'light',lampp:'light',lampo:'light',flood:'light',stairs:'steps',found:'floor platform',
   dorm:'beds sleep',canteen:'eat food',gym:'fitness',cinema:'film',juke:'music',bill:'ad sign',billt:'ad sign'};
 const shows=k=>solo()?k!='city':!['travel','power','tools','mine'].includes(k);
@@ -44,6 +45,7 @@ function search(){
   for(const g of GROUPS)for(const l of lists(g)){
     if(l=='city')continue;
     for(const k of TABS[l].slice(1)){
+      if(!MAGPIE.known(k))continue;
       const name=words(PN(k)),all=[...name,...words(TABS[l][0]+' '+g[1]+' '+(ALSO[k]||''))];
       if(!q.every(w=>all.some(a=>a.startsWith(w))))continue;
       hit.set(k,Math.max(hit.get(k)||0,q.every(w=>name.some(a=>a.startsWith(w)))?2:1))
@@ -51,7 +53,7 @@ function search(){
   }
   return[...hit.keys()].sort((a,b)=>hit.get(b)-hit.get(a))
 }
-const list=()=>words(find).length?search():TABS[tab].slice(1);
+const list=()=>words(find).length?search():TABS[tab].slice(1).filter(MAGPIE.known);
 
 const box=document.createElement('label'),inp=document.createElement('input'),chips=$('chips'),empty=document.createElement('p');
 box.id='find';

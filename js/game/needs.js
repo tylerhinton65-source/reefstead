@@ -358,7 +358,7 @@ function podEat(){
   if(canEat()){let n=0;while(canEat()&&oneFood()){eat(TUNE.meal);n++}if(n){got('You ate from your stores');SOUND.pick();resHud();show();return save()}}
   podFill('food','You had a plain meal')
 }
-function bench(){unlock();D.menu=true;tab='tools';diveUI()}
+function bench(){if(MAGPIE.bench())return;unlock();D.menu=true;tab='tools';diveUI()}
 
 /* ---- every frame ---- */
 let wait=0;
@@ -442,6 +442,7 @@ function goal(w){
     return[k=='water'?`You need water. Go to the ${podWord()}, or a water filter with power.`:`You need food. Go to the ${podWord()}, eat what you grew, or cut sea grapes.`,S[k]*100]
   }
   if(G.dev)return null;
+  if(MAGPIE.goal())return MAGPIE.goal();
   if(!S.made.has('blade'))return g('blade');
   const lit=base.m.length&&POWER.grids.some(q=>q.rooms)&&!POWER.grids.some(q=>q.rooms&&!q.on);
   if(!lit)return null;

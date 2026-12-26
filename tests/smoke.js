@@ -34,6 +34,22 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       F.keys.KeyW=0;if(near>1)shutOut.push(n)}
     RUINS.go();go(1);
     return{frames,worst:Math.round(worst),wall:+wall.toFixed(1),fail:!RUINS.made?'the city was never finished':!shut?'the shortcut shows outside dev mode':!open?'no shortcut in dev mode':Math.hypot(at[0]-2,at[1]-168)>6?'the shortcut went to '+at:wall<58?'swam through the terrace':shutOut.length?'could not swim into '+shutOut:lights()!=n0?'the number of lights changed':0}`);
+  // the galleon: made a little at a time, wood you can't swim through, a way into every deck, and a relic that opens the everlights
+  await run('galleon',`const A=GALLEON,P=A.PLAN,b=document.getElementById('wmapG'),lights=()=>{let n=0;F.scene.traverse(o=>{if(o.isLight)n++});return n},n0=lights(),dev=F.G.dev,story=F.G.story,res={...F.G.res},was=LOOT.dump();
+    const put=(...q)=>{D.p.copy(A.toWorld(...q));D.v.set(0,0,0);F.G.air=99};
+    let frames=0,worst=0;put(40,30,60);while(!MAGPIE.made&&frames++<3000){put(40,30,60);F.cam.position.copy(D.p);const t=performance.now();MAGPIE.step(1/60,frames/60);worst=Math.max(worst,performance.now()-t)}
+    F.G.dev=false;WILDS.toggle(true);const shut=b.hidden;F.G.dev=true;WILDS.toggle(true);const open=!b.hidden;b.click();F.G.dev=dev;go(1);const at=A.toShip(D.p.x,D.p.y,D.p.z);
+    const swim=(a,t,n=300)=>{put(...a);const q=A.toWorld(...t);let near=99;for(let i=0;i<n&&near>1;i++){const x=q.x-D.p.x,y=q.y-D.p.y,z=q.z-D.p.z;near=Math.hypot(x,y,z);D.yaw=Math.atan2(-x,-z);D.pit=Math.atan2(y,Math.hypot(x,z));F.keys.KeyW=1;F.G.air=99;F.step(1/30)}F.keys.KeyW=0;return near<=1};
+    const shutOut=[],thru=[];
+    for(const[n,a,t]of[['the hold',[30,8,1],[6,7,1]],['the vault',[0,5.6,-10],[0,5.6,-24]],['the brig',[0,6,13],[0,6,20]],['the gun deck',[0,7,9],[0,12.5,9]],['the cabins',[0,11.6,-12],[0,11.4,-36]],['the galley',[3.4,17.3,15],[3.4,17.3,25]],['the long room',[3.5,17.4,-9],[3.5,17.4,-18]],['the captain through the window',[0,18.8,-62],[0,18.8,-42]],['the bedroom',[0,22.8,-25],[0,22.8,-34]]])if(!swim(a,t))shutOut.push(n);
+    if(swim([-24,14,-10],[0,14,-10],200))thru.push('the side');if(swim([6,20,0],[6,12,0],200))thru.push('the deck');
+    // the relic: taken, carried to the workbench, and only then the everlights
+    F.G.dev=false;F.G.story=true;LOOT.made.delete('everlight');const q=LOOT.items.find(i=>i.d.t=='relic');q.got=false;q.g.visible=true;
+    const r=A.toWorld(...A.relic);put(0,18,-34.6);D.yaw=Math.atan2(D.p.x-r.x,D.p.z-r.z);D.pit=Math.atan2(r.y-D.p.y,2.4);const stay=D.p.clone();for(let i=0;i<30;i++){D.p.copy(stay);D.v.set(0,0,0);F.G.air=99;F.step(1/30)}
+    const label=LOOT.label(),hum=MAGPIE.hum(),k0=MAGPIE.known('everin');if(label)LOOT.open();go(.5);const k1=MAGPIE.known('everin'),goal=MAGPIE.goal();NEEDS.bench();const k2=MAGPIE.known('everin'),kept=JSON.stringify(LOOT.dump()).includes('everlight');
+    const e={t:'everin',x:0,y:0,z:0};base.it.push(e);const lit=EVERLIGHT.near({x:2,y:1.6,z:2})&&!EVERLIGHT.near({x:30,y:1.6,z:2});base.it.pop();
+    const n1=lights();LOOT.load(was);Object.assign(F.G.res,res);F.G.story=story;F.G.dev=dev;MAGPIE.go();go(1);
+    return{frames,worst:Math.round(worst),fail:!MAGPIE.made?'the ship was never finished':!shut?'the shortcut shows outside dev mode':!open?'no shortcut in dev mode':Math.hypot(at[0]-66,at[2]-58)>8?'the shortcut went to '+at:shutOut.length?'could not swim into '+shutOut:thru.length?'swam through '+thru:label!='Take the relic'?'could not take the relic, only '+label:hum>10?'the relic does not hum':k0||k1?'everlights before the workbench':!goal?'no hint to carry the relic home':!k2||!kept?'the workbench did not open the everlights':!lit?'an everlight lights the wrong rooms':n1!=n0?'the number of lights changed':0}`);
   await run('surface',`D.p.set(20,60.5,40);D.v.set(0,4,0);go(2);return{air:SURFACE.air,y:+D.p.y.toFixed(1),fail:SURFACE.air?0:'no air at the surface'}`);
   for(const i of[0,1,2])await run('sub '+i,`F.leaveSub();const d=F.city.b.find(b=>b.t=='dock');D.p.set(d.x+12,d.y+8,d.z);const e=F.launch(${i},d);if(!e)return{fail:'could not launch'};F.enterSub(e);F.keys.KeyW=1;const x=e.s.p.clone();go(3);F.keys.KeyW=0;const m=e.s.p.distanceTo(x);return{moved:+m.toFixed(1),act:F.subLabel(),fail:m<.5?'it did not move':0}`);
   await run('stand up',`F.subAct()`);await p.waitForTimeout(600);
