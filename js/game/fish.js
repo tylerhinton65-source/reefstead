@@ -21,6 +21,7 @@ function back(s,lag){
 // like water round a stone, so nothing has to vanish or jump. bulks() lists the domes once a frame.
 let domes=[];
 function bulks(){
+  AROUND.step(U.uT.value);
   domes=[];
   const add=(x,z,r,y,h)=>domes.push({x,z,r,y:y-1.5,h:h+1.5});
   for(const b of city.b)add(b.x,b.z,TYPES[b.t].r,b.y,TYPES[b.t].h);
@@ -65,6 +66,176 @@ function hold1(p,gap){
     p.z=b.z+(p.z-b.z)*k
   }
 }
+/* ---------- Steering round thin and tall things ----------
+   AROUND knows what the domes above leave out: ropes and cables, the boat's hull, towers, corals, rocks, tracks and the
+   ruins of Atlantis. Big animals look well ahead and bend their course early, so nothing has to jump.
+   AROUND.lines       ropes and hulls: {L: points from the bottom up, r: how thick}
+   AROUND.top(x,z,w)  how high corals, rocks, tracks and ruins reach within w metres of here (-999: nothing there)
+   AROUND.old(x,z)    are these the ruins of Atlantis?
+   AROUND.course(...) the nearest free heading to the one wanted
+   AROUND.slip(...)   the last resort: a slow slide away from a rope or a tower */
+const AROUND=(()=>{
+const api={lines:[]},HI=1.2,CELL=4; // how far above and below itself an animal looks for ropes
+const plants=new Map,rails=new Map,ruins=new Map;
+let planted=false,when=-9,ringed='';
+const key=(i,j)=>i*4096+j;
+const raise=(M,x,z,r,y)=>{
+  for(let i=Math.floor((x-r)/CELL);i<=Math.floor((x+r)/CELL);i++)for(let j=Math.floor((z-r)/CELL);j<=Math.floor((z+r)/CELL);j++){
+    const k=key(i,j);
+    if(!(M.get(k)>y))M.set(k,y)
+  }
+};
+// how wide and how tall a model is, so a list of copies says how high each one stands
+const size=g=>{
+  if(!g.boundingBox)g.computeBoundingBox();
+  const b=g.boundingBox;
+  return{r:Math.max(b.max.x,-b.min.x,b.max.z,-b.min.z),h:b.max.y}
+};
+// the home reef never changes. Soft things (kelp, grass) are left out: animals brush through those
+function plant(){
+  planted=true;
+  for(const d of decor){
+    if(d.im.material==mKelp||d.im.material==mFarm)continue;
+    const{r,h}=size(d.im.geometry);
+    for(const o of d.L)if(o.s>0&&h*o.s>.8)raise(plants,o.x,o.z,r*o.s,o.y+h*o.s)
+  }
+}
+// the ruins are only known as "is there stone at this spot", so feel down from above, once for each square
+function ruin(i,j){
+  const k=key(i,j);
+  let y=ruins.get(k);
+  if(y!=null)return y;
+  const x=(i+.5)*CELL,z=(j+.5)*CELL,low=H(x,z)+.6;
+  y=-999;
+  for(let h=low+66;h>low&&y<-900;h-=.9)for(const[a,b]of[[0,0],[1.3,1.3],[-1.3,1.3],[1.3,-1.3],[-1.3,-1.3]])if(ATLANTIS.solid(x+a,h,z+b)){y=h+.9;break}
+  ruins.set(k,y);
+  return y
+}
+api.old=(x,z)=>RUINS.made&&Math.hypot(x-ATLANTIS.PLAN.at[0],z-ATLANTIS.PLAN.at[1])<ATLANTIS.PLAN.r+20;
+api.top=(x,z,w)=>{
+  if(!planted)plant();
+  const old=api.old(x,z);
+  let y=WILDS.tallest(x,z,w);
+  for(let i=Math.floor((x-w)/CELL);i<=Math.floor((x+w)/CELL);i++)for(let j=Math.floor((z-w)/CELL);j<=Math.floor((z+w)/CELL);j++){
+    const k=key(i,j);
+    y=Math.max(y,plants.get(k)??-999,rails.get(k)??-999,old?ruin(i,j):-999)
+  }
+  return y
+};
+// how high a building or landmark reaches here. Atlantis is a whole city, so there it is asked spot by spot
+api.over=(b,x,z)=>TYPES[b.t].own&&RUINS.made?-999:b.y+TYPES[b.t].h;
+// list the ropes again now and then: buildings come and go
+api.step=t=>{
+  if(Math.abs(t-when)<1)return;
+  when=t;
+  const S=SURFACE.SEA,L=api.lines=[];
+  for(const b of city.b)if(b.t=='solar')L.push({L:[[b.x,b.y,b.z],[b.x,S,b.z]],r:.4});
+  for(const r of SHIP.ropes)L.push(r);
+  const u=SURFACE.buoy&&SURFACE.buoy.position;
+  if(u)L.push({L:[[u.x,H(u.x,u.z),u.z],[u.x,S,u.z]],r:.9});
+  const now=city.l.map(l=>l.pts.length+':'+l.pts[0].x+','+l.pts[0].z).join();
+  if(now==ringed)return;
+  ringed=now;
+  rails.clear();
+  for(const l of city.l)for(const q of l.pts)raise(rails,q.x,q.z,1.6,q.y+3) // a train fits under this
+};
+// where a rope is at one height, or null when it does not reach there
+const at=[0,0];
+function cross(o,y){
+  const L=o.L,n=L.length-1;
+  if(y<L[0][1]-HI||y>L[n][1]+HI)return null;
+  let i=0;
+  while(i<n-1&&L[i+1][1]<y)i++;
+  const a=L[i],b=L[i+1],f=clamp((y-a[1])/(b[1]-a[1]||1),0,1);
+  at[0]=mix(a[0],b[0],f);
+  at[1]=mix(a[2],b[2],f);
+  return at
+}
+// everything upright within reach, as circles at this height
+const near=[];
+function rings(p,reach){
+  near.length=0;
+  const add=(x,z,r)=>{if(Math.hypot(x-p.x,z-p.z)<reach+r)near.push(x-p.x,z-p.z,r)};
+  for(const o of api.lines){
+    const q=cross(o,p.y);
+    if(q)add(q[0],q[1],o.r)
+  }
+  // buildings that stand too high to pass over in a hurry
+  for(const b of city.b)if(TYPES[b.t].h>9&&p.y<b.y+TYPES[b.t].h+HI&&p.y>b.y-HI)add(b.x,b.z,TYPES[b.t].r);
+  for(const b of feetL)if(p.y<b.y+b.h+HI&&p.y>b.y-HI)add(b.x,b.z,b.r);
+  if(!api.old(p.x,p.z))return;
+  // stone that stands as high as this. Only a few new squares are felt out at a time
+  const w=Math.min(reach,22);
+  for(let i=Math.floor((p.x-w)/CELL),n=0;i<=Math.floor((p.x+w)/CELL);i++)for(let j=Math.floor((p.z-w)/CELL);j<=Math.floor((p.z+w)/CELL);j++){
+    if(!ruins.has(key(i,j))&&n++>25)continue;
+    if(ruin(i,j)>p.y-HI)add((i+.5)*CELL,(j+.5)*CELL,2.3)
+  }
+}
+// p: where, want: the heading it would like, reach: how far to look, l and r: room it needs to its two sides (r is where
+// (cos,-sin) of the heading points), span: how far it may turn away, was: the bend chosen last time, so it does not dither
+api.course=(p,want,reach,l,r,span,was=0)=>{
+  rings(p,reach);
+  if(!near.length)return 0;
+  let best=0,least=1e9;
+  for(let n=0;n<=12;n++)for(const e of n?[-1,1]:[1]){
+    const d=e*n/12*span,fx=Math.sin(want+d),fz=Math.cos(want+d);
+    let free=reach;
+    for(let i=0;i<near.length;i+=3){
+      const x=near[i],z=near[i+1],R=near[i+2]+(l+r)/2,along=x*fx+z*fz,side=x*fz-z*fx-(r-l)/2;
+      if(along<=0||Math.abs(side)>=R)continue;
+      free=Math.min(free,Math.max(0,along-Math.sqrt(R*R-side*side)))
+    }
+    const cost=Math.abs(d)/span+(reach-free)/reach*4+(d*was<0?.15:0);
+    if(cost<least){least=cost;best=d}
+  }
+  return best
+};
+// is something upright closer than gap?
+api.tight=(p,gap)=>{
+  rings(p,gap);
+  return near.length>0
+};
+// slides p away from ropes closer than gap (and from tall buildings with all), at most `most` metres
+api.slip=(p,gap,most,all)=>{
+  if(all){
+    rings(p,gap);
+    let x=0,z=0,deep=0;
+    for(let i=0;i<near.length;i+=3){
+      const d=Math.hypot(near[i],near[i+1])||.01,m=gap+near[i+2]-d;
+      x-=near[i]/d*m;
+      z-=near[i+1]/d*m;
+      deep=Math.max(deep,m)
+    }
+    const l=Math.hypot(x,z);
+    if(l>.01){
+      p.x+=x/l*Math.min(most,deep);
+      p.z+=z/l*Math.min(most,deep)
+    }
+    return
+  }
+  for(const o of api.lines){
+    const q=cross(o,p.y);
+    if(!q)continue;
+    const dx=p.x-q[0],dz=p.z-q[1],d=Math.hypot(dx,dz)||.01,R=gap+o.r;
+    if(d>=R)continue;
+    const m=Math.min(most,R-d);
+    p.x+=dx/d*m;
+    p.z+=dz/d*m
+  }
+};
+// for animals on a fixed round: bends the round itself aside where it would run through a rope. (nx,nz) points outward
+api.detour=(p,nx,nz,gap)=>{
+  for(let n=0;n<2;n++)for(const o of api.lines){
+    const q=cross(o,p.y);
+    if(!q)continue;
+    const dx=p.x-q[0],dz=p.z-q[1],side=dx*nx+dz*nz,along=Math.abs(dx*nz-dz*nx),R=gap+o.r;
+    if(Math.abs(side)>=R||along>R*4)continue;
+    const m=(R-Math.abs(side))*(side<0?-1:1)*ss(R*4,R*1.5,along);
+    p.x+=nx*m;
+    p.z+=nz*m
+  }
+};
+return api})();
 // big animals, listed again each frame: where, how far across, half how long, which way
 const BIG=[];
 const big=(p,r,l,yaw)=>BIG.push({x:p.x,y:p.y,z:p.z,r,l,s:Math.sin(yaw),c:Math.cos(yaw)});

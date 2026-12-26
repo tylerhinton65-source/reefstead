@@ -34,7 +34,7 @@ A calm, first-person 3D city builder under the sea. You swim, build rooms piece 
 
 | Area | Files |
 |---|---|
-| World | `js/places.js js/atlantis.js js/game/atlantis.js js/loot.js js/cliffs.js js/wilds.js js/surface.js js/vents.js js/game/vents.js js/creatures.js js/game/reef.js js/game/rocklife.js js/game/pasture.js js/game/fish.js js/game/whale.js js/game/swimmers.js` |
+| World | `js/places.js js/atlantis.js js/game/atlantis.js js/loot.js js/cliffs.js js/wilds.js js/surface.js js/vents.js js/game/vents.js js/creatures.js js/game/reef.js js/game/rocklife.js js/game/pasture.js js/game/fish.js js/game/whale.js js/game/swimmers.js js/game/shy.js` |
 | Building and survival | `js/shell.js js/rooms.js js/skyline.js js/game/skyline.js js/life.js js/station.js js/quay.js js/traincab.js js/pod.js js/boat.js js/game/boat.js js/power.js js/mine.js js/deposits.js js/people.js js/game/life.js js/game/fishfarm.js js/game/mines.js js/game/drones.js js/game/mono.js js/game/quay.js js/game/train.js js/venues.js js/game/town.js js/game/care.js js/game/colony.js js/game/manners.js js/game/folk.js js/game/crew.js js/game/leaks.js js/game/trouble.js js/game/podwalk.js js/game/base.js js/game/fix.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/catalog.js js/game/inventory.js js/game/city.js js/game/saves.js js/game/hud.js js/game/minimap.js js/furniture.js js/game/home.js js/game/shows.js js/yard.js js/ads.js js/game/outside.js js/game/furnish.js js/game/signs.js` |
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js js/game/aboard.js` |
 | Player and controls | `js/arms.js js/game/player.js js/game/hands.js js/game/controls.js js/game/moves.js` |
@@ -61,7 +61,7 @@ In `js/game/`, write one statement per line and keep lines under about 150 chara
 - Every different effect costs loading time. When plants or models differ only by a number, pass the number in as a uniform (like `uSway` in `wet`), don't write it into the effect.
 - **Windows is slow at preparing effects**, and does it again after every update that changes `wet` in `graphics.js`. It once took 80 seconds. So:
   - Each `wet` material gets only the surface kinds it can show (`KINDS` in `graphics.js`). A new kind on an old material goes in that list, or it shows as plain paint. The smoke test says which one is missing ("plant lacks 26").
-  - Don't call `fwidth` inside an `if`: use `gO`, `gW` and `gU`, worked out once at the start.
+  - Don't call `fwidth` inside an `if`: use `dotO`, `dotW` and `dotU`, worked out once at the start.
   - Something needed at three spots (bumps) goes in a `for(i<uTri)` loop with one call, never three calls in a row.
 - `loading.js` prepares every effect before the menu shows, then makes the build menu pictures one at a time. `FATHOM.ready` turns true when the menu is up.
 - **Picture quality** has five levels in `loading.js` (`LEVELS`). On automatic the game drops a level when frames stay slow, climbs back when they are smooth, and starts fresh on a different graphics card (`tune`). The player can also pick one in the menu. New scenery should draw less at `level` 2 and up. `closer()` says how much sooner small parts should be left out. Aim for under 6 million triangles while diving at level 0, and under 2.5 million at level 3.
