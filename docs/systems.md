@@ -163,6 +163,8 @@ The look every room and new building shares: pearl white frames, panels with rea
 - **Fruit tree** (`ftree`): apples, oranges or lemons. After picking, a tree goes back to `back` in `CROPS` instead of to a seedling, so it bears again without planting.
 - **Television:** all sets share one drawn picture, 12 times a second, only with somebody near. E turns one off (saved as age 1).
 - Shapes to build with: `soft` (cushions), `cloth` (blankets that hang over an edge), `board` (soft-edged planks), `trim` (door frames; `ring` costs ten times as much).
+- Finer shapes, exported by `FURNITURE` and used by `js/venues.js` too: `tube` (round pipes, also thin ones), `slabOf` (any outline with soft edges), `facet` (crisp flat faces), `kernel` and `tub` (popcorn), `canopy` (a striped cloth roof that sags). Avoid `k.rb` for big bodies: its edges are cut off wide and look plain. Use `board` or `soft`.
+- **Shine:** indoors, metal (2, and the BRASS and STEEL colors on their own), glossy (21), paint (0) and varnished wood (29) mirror a made-up room (`around` in `js/game/graphics.js`). Use 21 for ceramic, enamel and lacquer. Pale things close to a lamp are held back, so they no longer glare.
 - Small parts disappear beyond 14 (7 on a phone) and cast no shadow, and furniture is not drawn beyond 48 (28). Lower picture quality shortens both (`closer()` in `loading.js`). Keep a piece under about 10,000 triangles.
 - Fittings on solid walls stay out of the band from .9 to 2.4 high, where pictures and cupboards hang.
 

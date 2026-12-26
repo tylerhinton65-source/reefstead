@@ -62,6 +62,50 @@ const trim=(k,x,y,z,w,h,t,d,c,kind)=>{for(const s of[-1,1]){k.bx(w+t*2,t,d,x,y+s
 const handle=(k,x,y,z,w=.16)=>{k.pipe([[x-w/2,y,z],[x-w/2,y,z+.03],[x+w/2,y,z+.03],[x+w/2,y,z]],.007,BRASS)};
 const edgePipe=(k,w,d,x,y,z,c)=>{const P=[],r=.07;for(const[sx,sz,a]of[[1,1,0],[-1,1,1],[-1,-1,2],[1,-1,3]])for(let i=0;i<3;i++){const t=a*PI/2+i*PI/4;P.push([x+sx*(w/2-r)+C(t)*r,y,z+sz*(d/2-r)+S(t)*r])}P.push(P[0]);k.pipe(P,.009,c)};
 
+/* ---------- finer shapes, shared with js/venues.js ---------- */
+// a smooth round tube through points, also when thin. n: how round
+const tube=(k,p,r,c,o={})=>k.add(new T.TubeGeometry(new T.CatmullRomCurve3(p.map(a=>new T.Vector3(...a)),false,'centripetal'),o.seg||p.length*5,r,o.n||9),c,o.glow||0,k.m(0,0,0),o.kind);
+// flat faces with crisp edges, for nuts, dumbbells and cut glass
+const facet=g=>{const q=g.index?g.toNonIndexed():g;q.computeVertexNormals();return q};
+// a flat outline with soft edges, d thick, standing up and facing +z. P: points, or a shape
+const slabOf=(k,P,d,x,y,z,c,kind=SATIN,o={})=>{
+  const s=Array.isArray(P)?new T.Shape(P.map(a=>new T.Vector2(...a))):P,e=o.e??Math.min(.01,d*.3),
+    g=new T.ExtrudeGeometry(s,{depth:d-e*2,bevelEnabled:true,bevelSize:e,bevelThickness:e,bevelOffset:-e,bevelSegments:2,curveSegments:o.n||10});
+  g.translate(0,0,-d/2+e);
+  k.add(g,c,o.glow||0,k.m(x,y,z,o.rx||0,o.ry||0,o.rz||0),kind)
+};
+// one popped kernel is a few puffs grown together
+const kernel=(k,x,y,z,r,i)=>{
+  for(let j=0;j<2;j++){
+    const a=i*2.4+j*2.6;
+    k.sp(r*(j?.62:.8),x+S(a)*r*.5,y+(hash(i,j)-.5)*r,z+C(a)*r*.5,j&&i%3==0?'#f3c766':i%2?'#fff6dc':'#fdebbd',0,1,.88,1,6)
+  }
+};
+// a striped paper tub full of popcorn. y is its foot
+const tub=(k,x,y,z,s,c)=>{
+  const P=[[.036,0],[.038,.004],[.056,.125],[.058,.13]].map(q=>new T.Vector2(q[0]*s,q[1]*s)),n=16;
+  for(let i=0;i<n;i++)k.add(new T.LatheGeometry(P,2,i*TAU/n,TAU/n),i%2?CREAM:c,0,k.m(x,y,z));
+  k.cy(.05*s,.05*s,.004,x,y+.112*s,z,'#e9cf8f',0,16);
+  k.to(.058*s,.0022*s,x,y+.13*s,z,CREAM,0,PI/2,0,TAU,24);
+  for(let i=0;i<14;i++){const q=.043*s*Math.sqrt(i/14);kernel(k,x+S(i*2.4)*q,y+(.128+.022*(1-i/14)+hash(i,4)*.006)*s,z+C(i*2.4)*q,.0145*s,i)}
+};
+/* a cloth roof of striped lengths: it sags a little, turns over the front edge and ends in scallops.
+   w wide, from z0 (high, y0) to z1 (low, y1), n stripes */
+function canopy(k,w,y0,z0,y1,z1,drop,a,b,n){
+  const nx=8,nz=9,q=w/n;
+  for(let s=0;s<n;s++){
+    const p=[],ix=[],N=nx+1;
+    for(const back of[0,1])for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+      const u=i/nx*2-1,t=Math.min(1,j/5),v=Math.max(0,j-5)/(nz-5),hang=drop*.45+drop*.55*Math.sqrt(Math.max(0,1-u*u)),
+        x=-w/2+q*(s+.5)+u*q/2,sag=.03*S(t*PI)*(1+.25*C(u*PI/2)),turn=1-Math.pow(1-v,2);
+      p.push(x,y0+(y1-y0)*t-sag-hang*v+(back?-.012*(1-v):0),z0+(z1-z0)*t+.02*turn-(back?.012:0))
+    }
+    for(const back of[0,1])for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const A=back*N*(nz+1)+j*N+i,B=A+N;back?ix.push(A,A+1,B,A+1,B+1,B):ix.push(A,B,A+1,A+1,B,B+1)}
+    k.add(geom(p,ix),s%2?b:a,0,k.m(0,0,0),CLOTH)
+  }
+  for(const s of[-1,1])k.st([s*(w/2-.02),y0-.02,z0],[s*(w/2-.02),y1-.02,z1],.011,BRASS,8)
+}
+
 /* ---------- beds ---------- */
 /* a made-up bed on top of a frame: mattress, sheet, duvet, pillows. hw is half the mattress width, y the underside, l its length */
 function bedding(k,hw,y,l,o){
@@ -285,24 +329,49 @@ ITEMS.shelf={n:'Bookshelf',w:1.5,d:.36,h:2.1,mk(k){
   })
 }};
 ITEMS.locker={n:'Lockers',w:1.5,d:.5,h:2,mk(k){
-  board(k,1.5,1.9,.44,0,1.03,-.01,'#8d9ea3',15,.03);
-  k.bx(1.42,.08,.4,0,.04,-.01,INK);
-  for(let i=0;i<3;i++){
-    const x=-.49+i*.49,c=[CLAY,CREAM,'#4f8c8e'][i];
-    board(k,.462,1.82,.028,x,1.03,.222,c,SATIN,.02);
-    k.pipe([[x+.16,.94,.236],[x+.16,.95,.27],[x+.16,1.13,.27],[x+.16,1.14,.236]],.009,BRASS);
+  const BODY='#8d9ea3',DARK='#5f7177',zf=.215;
+  k.bx(1.4,.08,.38,0,.04,-.01,INK);
+  board(k,1.5,1.9,.02,0,1.03,-.22,DARK,SATIN,.01);
+  for(const y of[.1,1.965])board(k,1.5,.03,.45,0,y,-.005,BODY,SATIN,.01);
+  for(const x of[-.74,-.25,.25,.74])board(k,.02,1.87,.45,x,1.03,-.005,BODY,SATIN,.008);
+  for(const s of[-1,1]){
+    const x=s*.495,c=s<0?CLAY:'#4f8c8e';
+    board(k,.462,1.81,.024,x,1.03,zf,c,SATIN,.02);
+    // the middle of the door is pressed in
+    trim(k,x,1.03,zf+.011,.37,1.68,.008,.006,c,SATIN);
+    board(k,.055,.2,.012,x-s*.17,1.02,zf+.014,STEEL,METAL,.012);
+    tube(k,[[x-s*.17,.96,zf+.02],[x-s*.17,.965,zf+.045],[x-s*.17,1.075,zf+.045],[x-s*.17,1.08,zf+.02]],.008,BRASS);
     k.fine(()=>{
-      for(let j=0;j<5;j++)for(const y of[1.72,.2])board(k,.2,.012,.006,x,y+j*.032,.237,INK,SATIN,.004);
-      board(k,.15,.075,.008,x-.04,1.46,.238,BRASS,SATIN,.01);
-      k.bx(.125,.052,.004,x-.04,1.46,.243,WHITE);
-      for(let j=0;j<3;j++)k.bx(.02+hash(i,j)*.02,.022,.002,x-.08+j*.035,1.46,.246,INK)
+      // slanted air slots, hinges and a name card
+      for(const y of[1.66,.24])for(let j=0;j<5;j++){k.bx(.22,.016,.004,x,y+j*.036,zf+.0125,INK);k.bx(.226,.018,.004,x,y+.013+j*.036,zf+.02,c,0,0,.7)}
+      for(const y of[.35,1.03,1.71])k.cy(.008,.008,.07,x+s*.234,y,zf+.01,STEEL,0,8);
+      board(k,.15,.07,.006,x,1.5,zf+.015,BRASS,METAL,.01);
+      k.bx(.126,.048,.004,x,1.5,zf+.018,WHITE);
+      for(let j=0;j<3;j++)k.bx(.02+hash(j,s+2)*.02,.02,.002,x-.04+j*.036,1.5,zf+.021,INK)
     })
   }
+  // the one in the middle has no door: a wetsuit on a hanger, a mask, boots and a towel
+  board(k,.48,.018,.42,0,1.6,-.01,BODY,SATIN,.008);
+  k.cy(.009,.009,.48,0,1.54,-.03,STEEL,0,8,0,0,PI/2);
+  tube(k,[[.02,1.53,-.03],[.02,1.56,-.03],[0,1.565,-.03],[0,1.5,-.03]],.004,STEEL);
+  slabOf(k,[[-.07,0],[-.1,-.02],[-.17,-.12],[-.2,-.42],[-.15,-.43],[-.115,-.2],[-.11,-.52],[-.13,-.98],[-.055,-1],[-.01,-.6],[.01,-.6],[.055,-1],[.13,-.98],[.11,-.52],[.115,-.2],[.15,-.43],[.2,-.42],[.17,-.12],[.1,-.02],[.07,0]],.09,0,1.47,-.03,NAVY,CLOTH,{e:.028});
   k.fine(()=>{
-    k.at(-.42,1.98,0,.1,()=>{for(let i=0;i<4;i++)k.bx(.42,.045,.3,0,.03+i*.05,0,[OAT,NAVY,CREAM,SAGE][i],0,i*.04-.05,0,0,CLOTH)});
-    k.la([[0,0],[.15,0],[.17,.02],[.17,.2],[.18,.21],[.165,.215],[.155,.03],[0,.03]],.14,1.98,0,OAT,0,24,CLOTH);
-    k.sp(.14,.5,2.1,0,WHITE,0,1,.95,1,22);
-    k.sp(.1,.5,2.1,.07,'#16424d',0,1,.8,.8,16)
+    k.bx(.007,.42,.004,0,1.25,.017,OCHRE);
+    for(const s of[-1,1]){k.bx(.02,.36,.004,s*.085,1.2,.0165,CLAY,0,0,0,s*.03);k.bx(.018,.34,.004,s*.085,.7,.016,CLAY,0,0,0,-s*.03)}
+    for(const s of[-1,1]){soft(k,.1,.08,.25,s*.085,.16,0,INK,{r:.035,puff:.01,kind:SATIN});k.la([[0,0],[.045,0],[.05,.13],[.054,.14],[.044,.14],[0,.1]],s*.085,.18,-.07,INK,0,16,SATIN)}
+    soft(k,.17,.1,.09,-.1,1.665,.06,'#2f6f86',{r:.035,puff:.006,kind:21});
+    tube(k,[[-.18,1.66,.03],[-.16,1.66,-.1],[-.04,1.66,-.1],[-.02,1.66,.03]],.008,INK);
+    for(let i=0;i<3;i++)soft(k,.19,.045,.24,.12,1.632+i*.045,-.02,[CREAM,SAGE,BLUSH][i],{r:.02,puff:.004,n:2})
+  });
+  k.fine(()=>{
+    k.at(-.46,1.98,0,.1,()=>{for(let i=0;i<4;i++)soft(k,.42-i*.012,.048,.3,0,.025+i*.047,0,[OAT,NAVY,CREAM,SAGE][i],{r:.022,puff:.004,n:2,ry:i*.04-.05})});
+    k.la([[0,0],[.15,0],[.17,.02],[.17,.2],[.18,.21],[.165,.215],[.155,.03],[0,.03]],.1,1.98,0,OAT,0,24,CLOTH);
+    // an old diving helmet, with bolts round its window
+    k.sp(.13,.52,2.1,-.02,BRASS,0,1,.95,1,24);
+    k.la([[0,0],[.13,0],[.14,.015],[.12,.03],[0,.03]],.52,1.98,-.02,BRASS,0,24);
+    k.cy(.075,.075,.02,.52,2.11,.1,'#16424d',0,22,PI/2,0,0);
+    k.to(.075,.013,.52,2.11,.108,BRASS,0,0,0,TAU,24);
+    for(let i=0;i<8;i++)k.sp(.008,.52+S(i*TAU/8)*.075,2.11+C(i*TAU/8)*.075,.122,BRASS,0,1,1,1,6)
   })
 }};
 ITEMS.tank={n:'Fish tank',w:1.7,d:.62,h:1.5,mk(k){
@@ -330,14 +399,28 @@ ITEMS.tank={n:'Fish tank',w:1.7,d:.62,h:1.5,mk(k){
   })
 },dyn:ITEMS.tank.dyn};
 ITEMS.lampf={n:'Floor lamp',w:.5,d:.5,h:1.75,mk(k){
-  // three wooden legs under a linen shade
-  for(let i=0;i<3;i++){const a=i/3*TAU+.5;k.add(new T.CylinderGeometry(.012,.017,1.32,8),OAK,0,k.m(S(a)*.11,.65,C(a)*.11,-.15*C(a),0,.15*S(a)),WOOD)}
-  k.cy(.03,.03,.05,0,1.28,0,BRASS,0,14);
-  k.cy(.006,.006,.2,0,1.38,0,BRASS,0,6);
-  k.add(new T.CylinderGeometry(.18,.24,.3,32,1,true),'#ffe3b8',.55,k.m(0,1.55,0),5);
-  k.add(new T.CylinderGeometry(.175,.235,.3,32,1,true).scale(-1,1,1),'#fff0d2',.7,k.m(0,1.55,0),5);
-  for(const[r,y]of[[.24,1.4],[.18,1.7]])k.to(r,.005,0,y,0,BRASS,0,PI/2,0,TAU,30);
-  k.sp(.05,0,1.52,0,'#fff1cf',1,1,1,1,12);
+  // three turned legs with brass feet, a little shelf between them, and a pleated linen shade
+  for(let i=0;i<3;i++){
+    const a=i/3*TAU+.5,at=(q,y)=>[S(a)*q,y,C(a)*q],q=y=>.215-.17*y/1.28;
+    const leg=(y0,y1,r0,r1,c,kd)=>{const A=new T.Vector3(...at(q(y0),y0)),B=new T.Vector3(...at(q(y1),y1)),d=B.clone().sub(A);k.add(new T.CylinderGeometry(r1,r0,d.length(),12),c,0,new T.Matrix4().compose(A.addScaledVector(d,.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()),new T.Vector3(1,1,1)),kd)};
+    leg(.07,.7,.012,.019,OAK,WOOD);
+    leg(.7,1.28,.019,.013,OAK,WOOD);
+    leg(0,.075,.009,.0135,BRASS)
+  }
+  k.la([[0,0],[.128,0],[.136,.006],[.136,.016],[.13,.022],[0,.022]],0,.5,0,WALNUT,0,28,WOOD);
+  k.la([[0,0],[.05,0],[.056,.01],[.056,.04],[.03,.055],[.012,.06],[.01,.16],[0,.16]],0,1.25,0,BRASS,0,20);
+  const pleats=(r0,r1,h,flip)=>{const g=new T.CylinderGeometry(r1,r0,h,72,1,true),p=g.attributes.position;for(let i=0;i<p.count;i++){const s=i%73%2?.965:1;p.setX(i,p.getX(i)*s);p.setZ(i,p.getZ(i)*s)}if(flip)g.scale(-1,1,1);return g};
+  k.add(pleats(.24,.165,.31),'#ffdfae',.5,k.m(0,1.55,0),5);
+  k.add(pleats(.234,.159,.31,1),'#fff0d2',.7,k.m(0,1.55,0),5);
+  for(const[r,y]of[[.24,1.397],[.165,1.703]])k.to(r,.007,0,y,0,WALNUT,0,PI/2,0,TAU,32);
+  k.sp(.045,0,1.52,0,'#fff1cf',1,1,1.2,1,12);
+  k.fine(()=>{
+    for(let i=0;i<3;i++)k.st([0,1.42,0],[S(i*2.1)*.2,1.42,C(i*2.1)*.2],.003,BRASS,5);
+    for(let i=0;i<8;i++)k.sp(.004,.09,1.4-i*.013,.05,BRASS,0,1,1,1,6);
+    k.sp(.009,.09,1.29,.05,WALNUT,0,1,1.5,1,8);
+    board(k,.13,.022,.17,-.01,.533,0,CLAY,SATIN,.006,.4);
+    board(k,.11,.018,.15,0,.553,.01,CREAM,SATIN,.006,.15)
+  });
   k.lamp(0,1.52,0,GLOW,2.6)
 }};
 const rugs=(k,s,h,c)=>k.add(new T.ExtrudeGeometry(s,{depth:.006,bevelEnabled:false,curveSegments:24}).rotateX(-PI/2),c,0,k.m(0,h,0),CLOTH);
@@ -489,21 +572,34 @@ ITEMS.kcorn={n:'Corner counter',w:.75,d:KD,h:1.35,mk(k){
   })
 }};
 ITEMS.kfrid={n:'Fridge',w:.75,d:KD,h:2,mk(k){
-  board(k,.73,1.9,.64,0,1,-.04,'#dfe9e2',SATIN,.06);
-  k.bx(.66,.07,.56,0,.035,-.04,INK);
-  k.bx(.732,.012,.65,0,1.33,-.035,'#8fa39a');
-  k.fine(()=>k.bx(.6,.02,.004,0,1.86,.282,'#b9c9c0'));
-  for(const[a,b]of[[1.42,1.68],[.82,1.22]])k.pipe([[-.27,a,.28],[-.27,a+.01,.325],[-.27,b-.01,.325],[-.27,b,.28]],.013,STEEL);
+  // round shoulders and heavy chrome handles, the kind that lasts sixty years
+  const BODY='#cfe3da';
+  soft(k,.73,1.86,.56,0,1,-.08,BODY,{r:.07,puff:0,n:2,kind:21});
+  soft(k,.73,.5,.1,0,1.675,.232,BODY,{r:.045,puff:0,n:2,kind:21});
+  soft(k,.73,1.26,.1,0,.77,.232,BODY,{r:.045,puff:0,n:2,kind:21});
+  k.bx(.7,.05,.06,0,1.41,.2,'#7f948c');
+  k.bx(.66,.1,.5,0,.05,-.06,INK);
+  for(const[a,b]of[[1.48,1.7],[1.02,1.32]]){
+    tube(k,[[-.29,a,.28],[-.29,a+.015,.325],[-.29,a+.05,.338],[-.29,b-.05,.338],[-.29,b-.015,.325],[-.29,b,.28]],.015,STEEL,{n:10});
+    for(const y of[a,b])k.cy(.026,.026,.01,-.29,y,.284,STEEL,0,16,PI/2)
+  }
   k.fine(()=>{
-    // notes and magnets
-    k.bx(.15,.19,.003,.12,1.08,.283,WHITE,0,0,0,.06,0);
-    k.sp(.055,.12,1.09,.285,OCHRE,0,1,1,.04,14);
-    for(let i=0;i<7;i++)k.bx(.03,.006,.002,.12+S(i*.9)*.08,1.09+C(i*.9)*.08,.286,OCHRE,0,0,0,PI/2-i*.9);
-    k.bx(.11,.11,.003,.22,.88,.283,'#ffd76a',0,0,0,-.08,0);
-    for(let i=0;i<3;i++)k.bx(.07,.005,.002,.22,.905-i*.022,.286,INK,0,0,0,-.08);
-    [[.12,1.18,CLAY],[.22,.94,SAGE],[-.05,1.55,OCHRE],[.03,1.6,NAVY],[.1,1.53,CLAY]].forEach(([x,y,c])=>k.cy(.015,.015,.012,x,y,.287,c,0,10,PI/2));
-    k.la([[0,0],[.12,0],[.16,.1],[.15,.105],[.11,.015],[0,.01]],.12,1.95,-.06,OAT,0,20,CLOTH);
-    k.bx(.2,.16,.2,-.18,2.03,-.08,OAK,0,.1,0,0,WOOD)
+    for(let i=0;i<9;i++)k.bx(.03,.05,.01,-.26+i*.065,.055,.192,'#46545a');
+    for(const y of[1.82,1.5,1.33,.22])k.cy(.012,.012,.07,.36,y,.24,STEEL,0,10);
+    board(k,.17,.04,.012,.17,1.82,.284,STEEL,METAL,.018);
+    k.bx(.13,.012,.003,.17,1.82,.292,CLAY);
+    // notes, a drawing of the sun and magnets
+    k.bx(.15,.19,.003,.12,1.08,.284,WHITE,0,0,0,.06,0);
+    k.sp(.04,.12,1.09,.286,OCHRE,0,1,1,.04,14);
+    for(let i=0;i<8;i++)k.bx(.026,.006,.002,.12+S(i*PI/4)*.062,1.09+C(i*PI/4)*.062,.287,OCHRE,0,0,0,PI/2-i*PI/4);
+    k.bx(.11,.11,.003,.22,.86,.284,'#ffd76a',0,0,0,-.08,0);
+    for(let i=0;i<3;i++)k.bx(.07,.005,.002,.22,.885-i*.022,.287,INK,0,0,0,-.08);
+    [[.12,1.175,CLAY],[.22,.915,SAGE],[-.1,1.62,OCHRE],[-.03,1.7,NAVY],[.04,1.6,CLAY]].forEach(([x,y,c])=>k.sp(.016,x,y,.288,c,0,1,1,.6,10));
+    // on top: a bowl of lemons and a bread tin
+    k.la([[0,0],[.06,0],[.12,.03],[.16,.1],[.152,.1],[.11,.036],[0,.012]],.14,1.93,-.08,CREAM,0,28,21);
+    for(let i=0;i<5;i++)k.sp(.042,.14+S(i*1.6)*.06*(i<4),2.0+(i>3?.05:0),-.08+C(i*1.6)*.06*(i<4),'#f0cf3f',0,1.3,1,1,12,0,i);
+    soft(k,.24,.17,.2,-.2,2.015,-.08,CLAY,{r:.05,puff:0,n:2,kind:21});
+    k.cy(.014,.014,.1,-.2,2.05,.03,WALNUT,0,10,0,0,PI/2)
   })
 }};
 ITEMS.kwall={n:'Wall cupboard',w:.75,d:.34,h:.62,wall:1,row:1,at:1.9,mk(k){upper(k,.75,2,0,.155)}};
@@ -723,6 +819,40 @@ ITEMS.clock={n:'Porthole clock',w:.6,d:.08,h:.6,wall:1,mk(k){
   k.fine(()=>{for(let i=0;i<12;i++){const a=i/12*TAU;k.bx(i%3?.007:.013,i%3?.025:.045,.004,S(a)*.195,C(a)*.195,.038,i?INK:CLAY,0,0,0,-a);if(i%2)k.sp(.013,S(a)*.256,C(a)*.256,.066,'#a8823c',0,1,1,.6,8)}disc(k,.07,0,-.09,.0365,'#cfe3de')})
 },dyn:[[.115,.014,12],[.175,.009,24*12]].map(([L,w,q],i)=>({mk(k){k.bx(w,L,.004,0,L/2-.015,.046+i*.006,INK);if(i)k.cy(.013,.013,.008,0,0,.056,CLAY,0,14,PI/2)},an(o){o.rotation.z=-(typeof city=='undefined'?.42:city.time)*TAU*(i?24:2)}}))};
 
+/* the grow bed is grown in js/rooms.js; this gives it a timber jacket, feet, a drip line and proper lights */
+ITEMS.bedgrow.mk=k=>{
+  const W=1.9,D=.95,s=rr(new T.Shape,0,0,W-.03,D-.03,.05);
+  s.holes.push(rr(new T.Path,0,0,W-.15,D-.15,.04));
+  k.add(new T.ExtrudeGeometry(s,{depth:.02,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2,curveSegments:5}).rotateX(-PI/2),OAK,0,k.m(0,.585,0),WOOD);
+  k.bx(W-.1,.44,D-.1,0,.33,0,INK);
+  for(let i=0;i<4;i++)for(const q of[-1,1]){
+    board(k,W-.06,.108,.03,0,.165+i*.118,q*(D/2-.035),i%2?OAK:'#b98a58',WOOD,.012);
+    board(k,.03,.108,D-.08,q*(W/2-.035),.165+i*.118,0,i%2?'#b98a58':OAK,WOOD,.012)
+  }
+  for(const x of[-1,1])for(const z of[-1,1]){board(k,.06,.54,.06,x*(W/2-.03),.33,z*(D/2-.03),WALNUT,WOOD,.015);k.cy(.028,.02,.07,x*(W/2-.05),.035,z*(D/2-.05),BRASS,0,14)}
+  const g=new T.PlaneGeometry(W-.15,D-.15,34,18).rotateX(-PI/2),p=g.attributes.position;
+  for(let i=0;i<p.count;i++)p.setY(i,.022*S(p.getX(i)*21)*C(p.getZ(i)*17)+.03*hash(p.getX(i)*9,p.getZ(i)*7));
+  g.computeVertexNormals();
+  k.add(g,SOIL,0,k.m(0,.575,0),20);
+  // arms and the light bar, with its rows of small lamps
+  for(const q of[-1,1])tube(k,[[q*.86,.6,-.4],[q*.86,1.5,-.4],[q*.86,1.8,-.37],[q*.85,1.94,-.22],[q*.84,1.965,0]],.02,STEEL,{n:10,seg:24});
+  soft(k,1.84,.06,.3,0,1.965,0,WHITE,{r:.028,puff:.012,n:3,kind:21});
+  k.bx(1.7,.012,.2,0,1.932,0,STEEL,0,0,0,0,METAL);
+  for(const z of[-.055,.055])k.bx(1.62,.008,.045,0,1.925,z,z<0?'#ffd6ec':'#fff0d8',.95);
+  tube(k,[[-.86,.62,-.36],[.86,.62,-.36]],.013,INK);
+  k.fine(()=>{
+    for(let i=0;i<6;i++){tube(k,[[-.72+i*.29,.625,-.36],[-.72+i*.29,.7,-.3],[-.72+i*.29,.64,-.22]],.007,INK);k.cy(.011,.006,.03,-.72+i*.29,.63,-.22,TERRA,0,8)}
+    for(let i=0;i<13;i++)k.bx(.012,.03,.26,-.78+i*.13,2,0,'#d5dcda');
+    // the panel in front: how wet, how warm
+    board(k,.34,.2,.03,.62,.36,.465,INK,SATIN,.03);
+    k.bx(.16,.11,.004,.57,.37,.482,'#103a30',.1);
+    for(let i=0;i<5;i++)k.bx(.018,.02+hash(i,3)*.06,.003,.51+i*.029,.33+hash(i,3)*.03,.485,'#a5e06a',.9);
+    for(const y of[.41,.33])k.cy(.017,.019,.018,.72,y,.488,BRASS,0,14,PI/2);
+    k.bx(.2,.1,.004,-.6,.36,.459,CREAM);
+    for(let i=0;i<3;i++)leaf(k,-.6,.325,.463,.07,.03,(i-1)*1.1,.2,.05,PINE,3)
+  })
+};
+
 /* the picture for "Fill this room" (js/game/furnish.js). It is never placed itself */
 ITEMS.auto={n:'Fill this room',w:2.4,d:2,h:1.5,mk(k){
   k.cy(1.35,1.35,.05,0,0,.1,OAT,0,48);
@@ -740,5 +870,5 @@ const TABS={
 };
 const COST={auto:[0,0,0],sign:[0,0,1],twin:[1,1,0],bunks:[3,1,0],nights:[1,0,0],sofa2:[1,1,0],sofal:[3,1,0],armch:[1,1,0],coffee:[1,0,0],tv:[1,2,2],kcount:[1,1,0],kdoors:[1,1,0],ksink:[1,1,1],kstove:[2,0,1],kcorn:[1,1,0],kfrid:[2,0,1],kwall:[1,0,0],kshel:[1,0,0],kisl:[2,1,0],
   monst:[0,2,0],snake:[0,2,0],palm:[0,2,0],fern:[1,1,0],cactus:[0,2,0],ftree:[1,4,0],rug2:[0,2,0],artw:[0,1,0],artp:[1,1,0],artc:[1,1,0],artm:[0,2,0],clock:[1,1,1]};
-return{TV,TABS,COST,soft,cloth}
+return{TV,TABS,COST,soft,cloth,board,tube,facet,slabOf,kernel,tub,canopy,trim}
 })();
