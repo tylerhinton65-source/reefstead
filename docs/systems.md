@@ -126,6 +126,13 @@ A round map under the top bar while you swim or drive a sub, 115 m in each direc
 - Small parts disappear beyond 14 (7 on a phone) and cast no shadow, and furniture is not drawn beyond 48 (28). Keep a piece under about 10,000 triangles.
 - Fittings on solid walls stay out of the band from .9 to 2.4 high, where pictures and cupboards hang.
 
+### Fill this room (`js/game/furnish.js`, `FURNISH`)
+For players who don't want to decorate every corner. "Fill this room" is a button on a room's card and the first picture in the Furniture tab. Pick a style, and the pieces go in one by one, paid for like any other. Then: Keep it, Try another look, Another style, or Take it all back for a full refund.
+- A style in `STYLES` is a list of steps for a room of n squares: a group against a wall (`SETS`: a bed with a nightstand, a kitchen row, a television with a couch facing it), a single piece, a rug, a pot or a picture. New furniture only shows up here if you add it to a style, `POTS` or `PICS`.
+- What is already in the room stays. Doors, stairs, people and the way between them stay clear: `reach` floods the floor to check. Tall things avoid windows, and pictures and wall cupboards need a solid wall.
+- If materials run out, the rest is left out and the card says how many.
+- `FURNISH.plan(m,style,seed)` only makes the list. The same seed gives the same room.
+
 ## Fitting pieces together, moving and taking apart (`js/game/fix.js`, aiming in `js/game/base.js`)
 - **One height:** `LEVEL.plan` finds a height that suits a new piece and everything it touches. If the sea floor is too high for it, or it joins two bases at different heights, the bases move (up to 5) with everything and everyone in them. A new piece within 8 squares of a base starts at that base's height when it can.
 - **Height:** E and Q (or Raise and Lower on the card, or the wheel for pieces that don't turn) put a new piece a metre higher or lower. If it joins a base, the whole base comes along. The card of a room or foundation has the same two buttons. Legs are up to 26 long (`LEVEL.legs`).

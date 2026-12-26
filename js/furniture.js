@@ -173,7 +173,7 @@ ITEMS.sofal={n:'Corner couch',w:2.6,d:1.7,h:.9,act:'Sit',seat:[.45,.62,-.2],mk(k
   for(const q of[-1.08,-.43])post(k,q,.7,0,.12,.016,.024,WALNUT);
   soft(k,.9,.2,.82,x,.27,.43,c,{r:.05,puff:0});
   soft(k,.75,.17,.74,x+.03,.44,.46,s,{r:.055,puff:.026,n:4});
-  k.fine(()=>{edgePipe(k,.75,.74,x+.03,.49,.46,p);cloth(k,.2,.566,.34,.856,0,.2,OAT,{x:x+.06,nx:8,nz:12,puff:.016,wave:.002})})
+  k.fine(()=>{edgePipe(k,.75,.74,x+.03,.49,.46,p);cloth(k,.2,.566,.34,.87,0,.2,OAT,{x:x+.06,nx:8,nz:12,puff:.016,wave:.002})})
 }};
 ITEMS.armch={n:'Armchair',w:.95,d:.95,h:1,act:'Sit',seat:[0,.6,.1],mk(k){
   for(const x of[-.34,.34])for(const z of[-.32,.34])post(k,x,z,0,.22,.015,.024,WALNUT,WOOD,.12);

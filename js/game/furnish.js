@@ -1,5 +1,5 @@
 /* "Fill this room": picks furniture that suits the room, finds places for it, and pays for it like anything else you build.
-   One global: FURNISH. A style is a list of steps in STYLES; each step puts down one group from G, or one piece.
+   One global: FURNISH. A style is a list of steps in STYLES; each step puts down one group from SETS, or one piece.
    Doorways, stairs, whoever stands there and everything already in the room are kept clear, and every door
    and everything you use can always be walked to (`reach`). */
 const FURNISH=(()=>{
@@ -16,7 +16,7 @@ const run=L=>{ // kitchen pieces side by side, with cupboards above some of them
 };
 const bed=(t,x)=>[[t,0,ITEMS[t].d/2,0],['nights',x,.225,0]];
 const watch=(seat,z,o=[])=>[['tv',0,.25,0],[z>3.2?'rug2':'rug',0,z>3.2?1.7:1.5,0],['coffee',0,z-1.25,0],[seat,0,z,2],...o];
-const G={
+const SETS={
   full:[bed('bunk',1.05),bed('bunk',-1.05),[['bunk',0,1.075,0]]],
   twin:[bed('twin',.82),bed('twin',-.82),[['twin',0,1.05,0]]],
   bunks:[[['bunks',0,1.075,0]]],
@@ -31,24 +31,26 @@ const G={
   ],
   desk:[[['desk',0,.625,0]]]
 };
+// two armchairs around a coffee table, for the middle of a big room: [what, x, z, quarter turns]
+const CHAT=[['rug2',0,0,0],['coffee',0,0,0],['armch',0,1.3,2],['armch',0,-1.3,0]];
 /* Steps: ['group',name], ['wall',piece,wish], ['mid',piece], ['rug',piece], ['pot'], ['pic'].
    Wishes: corner, window. n is how many squares the room has */
 const some=(n,s)=>Array.from({length:n},()=>s);
 const extras=n=>[...some(n,['pot']),...some(n+1,['pic'])];
 const STYLES={
   bed:{n:'Bedroom',f:n=>[
-    ['group','full'],...(n>1?[['group','bunks'],['wall','locker']]:[]),...(n>2?[['group','twin'],['group','twin'],['wall','shelf']]:[]),
-    ['wall','lampf','corner'],['rug','rug2'],...(n>1?[['wall','armch','corner']]:[]),...extras(n)]},
+    ['group','full'],...(n>1?[['group','bunks'],['wall','locker']]:[]),...(n>2?[['group','twin'],['group','twin'],['chat'],['wall','shelf']]:[]),
+    ['wall','lampf','corner'],...(n>2?[]:[['rug','rug2']]),...(n>1?[['wall','armch','corner']]:[]),...extras(n)]},
   cook:{n:'Kitchen',f:n=>[
     ['group','kitchen'],['mid','table'],...(n>1?[['mid','kisl']]:[]),...(n>2?[['mid','table']]:[]),['clock'],...extras(n)]},
   live:{n:'Living room',f:n=>[
     ['group','living'],...(n>1?[['wall','shelf'],['wall','tank']]:[]),['wall','lampf','corner'],
-    ...(n>2?[['wall','sofal','corner'],['wall','shelf'],['wall','armch','corner'],['wall','lampf','corner']]:[]),...extras(n)]},
+    ...(n>2?[['wall','sofal','corner'],['chat'],['wall','shelf'],['wall','armch','corner'],['wall','lampf','corner']]:[]),...extras(n)]},
   study:{n:'Study',f:n=>[
     ['group','desk'],['wall','shelf'],...(n>1?[['group','desk'],['wall','shelf']]:[]),['wall','armch','corner'],['wall','lampf','corner'],
-    ...(n>2?[['wall','sofa2'],['wall','shelf'],['mid','table']]:[]),['rug','rug2'],['clock'],...extras(n)]},
+    ...(n>2?[['wall','sofa2'],['wall','shelf'],['chat']]:[['rug','rug2']]),['clock'],...extras(n)]},
   green:{n:'Garden',f:n=>[
-    ...some(n>2?3:n,['wall','ftree','window']),['wall','armch','corner'],...some(n*2,['pot']),['mid','coffee'],['rug','rug2'],...some(n,['pic'])]},
+    ...some(n>2?3:n,['wall','ftree','window']),['wall','armch','corner'],...some(n*2,['pot']),...(n>2?[['chat']]:[['mid','coffee'],['rug','rug2']]),...some(n,['pic'])]},
   home:{n:'Whole home',min:2,f:n=>[
     ['group','kitchen'],['group','full'],...(n>2?[['group','living'],['mid','table'],['group','desk'],['wall','shelf'],['wall','locker']]:[['mid','table'],['wall','sofa2']]),
     ['wall','lampf','corner'],['rug','rug2'],['clock'],...extras(n)]},
@@ -164,6 +166,8 @@ function planner(R,rnd){
     }
     return false
   };
+  const midX=R.cells.reduce((n,c)=>n+c[0],0)*CE/R.cells.length,midZ=R.cells.reduce((n,c)=>n+c[1],0)*CE/R.cells.length,
+    off=b=>Math.hypot(b.x-midX,b.z-midZ);
   const doors=(x,z)=>R.go.length?Math.min(...R.go.map(g=>Math.hypot(g[0]-x,g[1]-z))):3;
   const wallScore=(o,s,w,h,wish)=>{
     const glass=o.e=='win'||o.e=='pano',edgeGap=IN-w/2-Math.abs(s),corner=edgeGap<.13&&inCorner(o,s);
@@ -174,7 +178,7 @@ function planner(R,rnd){
     group(name){
       if(name=='kitchen'&&base.it.some(q=>ITEMS[q.t].cook&&cellAt(q.x,q.y+.5,q.z)?.m==R.m))return;
       if(name=='living'&&have('tv'))return;
-      for(const V of G[name]){
+      for(const V of SETS[name]){
         const F=V.filter(p=>p[4]==null),w=Math.max(...F.filter(p=>p[2]<=ITEMS[p[0]].d/2+.01).map(p=>Math.abs(p[1])*2+ITEMS[p[0]].w)),L=[];
         for(const{o,s}of along(R,Math.min(w,IN*2))){
           const B=F.map(([t,x,z,r])=>boxOf(t,...spot(o,s,x,z,r)));
@@ -202,20 +206,28 @@ function planner(R,rnd){
         if(!clear(R,b,.45))continue;
         const near=Math.min(1.1,...R.box.map(o=>Math.max(Math.abs(o.x-b.x)-o.hx-b.hx,Math.abs(o.z-b.z)-o.hz-b.hz))),
           cook=out.find(q=>ITEMS[q.t].cook);
-        L.push({L:[b],v:near*2+rnd()*.4-(cook?Math.hypot(cook.x-b.x,cook.z-b.z)*.35:0)})
+        L.push({L:[b],v:near*2+rnd()*.4-off(b)*.1-(cook?Math.hypot(cook.x-b.x,cook.z-b.z)*.35:0)})
       }
       if(!L.length&&t=='table'&&!have('table'))return step.wall(t);
       best(L,c=>put(t,c.L[0].x,c.L[0].z,c.L[0].r))
+    },
+    chat(){
+      const L=[];
+      for(let x=-2;x<2.01;x+=.25)for(let z=-2;z<2.01;z+=.25)for(const r of[0,1]){
+        const B=CHAT.map(([t,u,v,q])=>boxOf(t,midX+x+(r?v:u),midZ+z+(r?u:v),(q+r)%4*PI/2));
+        if(B.every(b=>clear(R,b,ITEMS[b.t].flat?0:.5)))L.push({L:B,v:rnd()*.6-Math.hypot(x,z)})
+      }
+      best(L,c=>c.L.forEach(b=>put(b.t,b.x,b.z,b.r)))
     },
     rug(t){
       const L=[];
       for(const[i,k]of R.cells)for(let x=-2.5;x<2.5;x+=.25)for(let z=-2.5;z<2.5;z+=.25){
         const b=boxOf(t,i*CE+x,k*CE+z,0);
         // on open floor, a little of it may go under things
-        if(clear(R,b))L.push({L:[b],v:rnd()*.3-R.box.reduce((n,o)=>n+(!o.soft&&hit(b,o)?Math.min(b.hx+o.hx-Math.abs(b.x-o.x),1)*Math.min(b.hz+o.hz-Math.abs(b.z-o.z),1):0),0)*2})
+        if(clear(R,b))L.push({L:[b],v:rnd()*.3-off(b)*.12-R.box.reduce((n,o)=>n+(!o.soft&&hit(b,o)?Math.min(b.hx+o.hx-Math.abs(b.x-o.x),1)*Math.min(b.hz+o.hz-Math.abs(b.z-o.z),1):0),0)*2})
       }
       L.sort((a,b)=>b.v-a.v);
-      if(L.length&&L[0].v>-1.6)put(t,L[0].L[0].x,L[0].L[0].z,0)
+      if(L.length&&L[0].v>-1.9)put(t,L[0].L[0].x,L[0].L[0].z,0)
     },
     pot(){
       const fresh=POTS.filter(t=>!have(t));
@@ -255,7 +267,7 @@ function plan(m,id,seed){
 let busy=null,seed=1;
 const canPay=t=>!G.story||G.dev||RK.every((k,i)=>G.res[k]>=COST[t][i]);
 const words=L=>RK.map((k,i)=>[L.reduce((n,q)=>n+COST[q.t][i],0),k]).filter(a=>a[0]).map(a=>a.join(' ')).join(', ');
-const fits=m=>!!m&&!m.todo&&/^room/.test(m.t);
+const fits=m=>!!m&&!m.todo&&/^room/.test(m.t)&&!PIECES[m.t].kit; // rooms with a kit come furnished
 const undo=L=>{for(const q of L)if(base.it.includes(q)){dropItem(q);refund(q.t)}};
 function fill(m,id,now){
   const L=plan(m,id,seed),done=[];
