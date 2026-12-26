@@ -191,9 +191,9 @@ function planText(t){
   if(!p||p.a.t!=t||p.a.from)return uses(t)?` Uses ${uses(t)} power.`:t=='battery'?' Stores spare power for the night.':'';
   const n=p.h&&(p.h.name||'This grid'),both=p.named.length>1?` Joins ${p.named[0].name} and ${p.named[1].name}.`:'';
   if(isGen(t))return(n?` ${n} goes from ${p.had} to ${p.make} power.`:base.m.length?' Too far from your base to join it.':' Everything you build near it grows its reach.')+both;
-  if(t=='battery')return(n?` Joins ${n} and stores its spare power for the night.`:' Too far from your base to share power.')+both;
+  if(t=='battery')return(n?` Joins ${n} and stores its spare power for the night.`:' Too far from your base to join it.')+both;
   if(!uses(t))return both;
-  if(!p.near.length)return base.m.length?` Uses ${uses(t)} power. Too far from your base to share its power.`:` Uses ${uses(t)} power.`;
+  if(!p.near.length)return base.m.length?` Uses ${uses(t)} power. Too far from your base to join it.`:` Uses ${uses(t)} power.`;
   return(p.use>p.make?` ${n} will need ${p.use-p.make} more power.`:` ${n} will use ${p.use} of ${p.make} power.`)+both
 }
 
