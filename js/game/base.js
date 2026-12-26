@@ -698,7 +698,8 @@ function ghostOf(t){
           top:false,
           legs:false
         }))
-      })))
+      })));
+      if(t=='grand')SKY.sample(r,t,1)
     }
   }
   else if(WALLS[t]){const k=new Kit;ROOMS.wall(k,t,CE,0,1);r=build(kitB(k))}else r=itemG(t);
