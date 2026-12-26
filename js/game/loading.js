@@ -224,7 +224,7 @@ function ceiling(l){
   T1.wait=T1.again;
   T1.again*=2
 }
-const qText=()=>$('mQual').textContent='Picture quality: '+QN[choice];
+const qText=()=>option('mQual','Picture quality',QN[choice]);
 qText();
 $('mQual').onclick=()=>{
   const K=Object.keys(QN);

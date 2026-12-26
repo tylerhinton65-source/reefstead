@@ -566,6 +566,7 @@ window.FATHOM={
   ready:false,
   POWER,
   MINES,
+  DRONES,
   COLONY,
   CARE,
   TOWN,

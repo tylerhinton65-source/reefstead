@@ -596,7 +596,7 @@ NEAR.L.push(()=>{
 /* ---- the next thing to aim for: a mine, once air, water and food are there ---- */
 function goal(w){
   if(G.dev||!here||city.b.some(b=>b.t=='mine')||Math.min(NEEDS.S.food,NEEDS.S.water)<NEEDS.TUNE.low)return null;
-  return short('mine')?w('mine'):[`${coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`}, then Mining: put a mine on the big sand deposit`,100]
+  return short('mine')?w('mine'):[`${coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`}, then Power and air, Mining: put a mine on the big sand deposit`,100]
 }
 
 // before they come: what the base still needs. Goes ahead of the other goals
@@ -608,7 +608,7 @@ function soon(w){
   if(ready())return[night()?'Your base is ready for people. They\'ll swim down in the morning':'Your base is ready. People are on their way down',100];
   for(const[t,n]of[['oxygen','an oxygen generator'],['filter','a water filter']]){
     if(t=='oxygen'&&G.easy)continue;
-    if(!base.it.some(q=>q.t==t))return short(t)?w(t):[`${press}, then Life support: add ${n}, so people can live here`,100];
+    if(!base.it.some(q=>q.t==t))return short(t)?w(t):[`${press}, then Power and air, Life support: add ${n}, so people can live here`,100];
     if(!POWER.grids.some(g=>g.rooms&&runs(g,t)))return[`Your ${PN(t).toLowerCase()} is too far from your rooms to share their power. Look at it with your builder and press R to move it closer`,80]
   }
   return null

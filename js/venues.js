@@ -395,7 +395,11 @@ Object.assign(PIECES,{
     ['palm',-4.1,4.1,0],['monst',4.05,4.05,0],['lampf',-4.2,-4.2,0],['lampf',4.2,-4.2,0]]}
 });
 const COST={shower:[2,2,2],wc:[1,2,1],basin:[1,2,1],towels:[1,1,0],ltable:[3,1,0],barc:[4,3,1],juke:[2,1,3],tread:[4,1,2],dumb:[3,0,0],pbag:[2,1,0],cscreen:[4,3,4],cseats:[3,2,0],popc:[2,1,1],cposter:[1,1,0],pool:[8,10,3],lounge:[1,1,0],shclo:[4,2,0],shgift:[4,2,1],shflo:[3,3,0]};
-const TABS={town:['For your people','dorm','bath','canteen','bar','gym','cinema','swim','shops',...Object.keys(COST)]};
+const TABS={
+  town:['Whole rooms','dorm','bath','canteen','bar','gym','cinema','swim','shops'],
+  wash:['Bathroom','shower','wc','basin','towels'],
+  fun:['Food, fun and shops',...Object.keys(COST).filter(k=>!['shower','wc','basin','towels'].includes(k))]
+};
 // what the floor is made of: [colour, surface]
 const FLOOR={bath:['#b9cfcd',TILE],gym:['#5d6b70',RUBBER],canteen:['#d8c9ae',WOOD],bar:['#8a5f42',WOOD],cinema:['#5a3238',CLOTH],swim:['#d9d2c0',TILE],shops:['#c9a87c',WOOD]};
 return{COST,TABS,FLOOR,SCREEN,POOL}

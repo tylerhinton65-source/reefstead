@@ -25,7 +25,7 @@ function draw(){
 }
 function listen(v){
   playing=SOUND.listen(v);
-  $('mSound').textContent='Sound: '+(SOUND.on?'on':'off'); // listening switches the sound on
+  option('mSound','Sound',SOUND.on?'on':'off'); // listening switches the sound on
   draw()
 }
 function pick(i){
