@@ -142,7 +142,7 @@ WILDS.install({
   hemi,
   kelpKind:26,
   story:()=>G.story,
-  taken:(x,z,r)=>LOOT.near(x,z,r)||ATLANTIS.street(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<4+r),
+  taken:(x,z,r)=>LOOT.near(x,z,r)||ATLANTIS.street(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<5.4+r),
   bareAt:(x,z)=>city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>onFeet(b,x,z,1.6)),
   all:()=>G.dev,
   marks:()=>[...(SHIP.b?[{x:SHIP.b.x,z:SHIP.b.z,s:3.4,c:'#ff8a5c',n:'Boat'}]:[]),...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
@@ -287,7 +287,7 @@ function step(dt){
   if(G.story)survive(dt);
   city.l.forEach(l=>moveTrain(l,dt));
   TRAIN.step(dt);
-  VENTS.forEach(v=>{if(R()<dt*3)bubble(v.x,H(v.x,v.z)+4,v.z,1,1)});
+  SMOKERS.step(dt);
   for(let i=0;i<NB;i++)if(bub.p[i*3+1]>-900){bub.p[i*3+1]+=bub.v[i]*dt;bub.p[i*3]+=Math.sin(t*3+i)*dt*.5;if(bub.p[i*3+1]>62)bub.p[i*3+1]=-999}
   bub.m.geometry.attributes.position.needsUpdate=true;
   const labs=city.b.filter(b=>b.t=='lab').length,nS=Math.min(MAXS,6+labs*2);
@@ -541,6 +541,7 @@ window.FATHOM={
   ready:false,
   POWER,
   MINES,
+  DRONES,
   COLONY,
   CARE,
   TOWN,

@@ -120,85 +120,8 @@ function dress(b){
   dirtyShadow=true
 }
 
-/* ---- sea drones carry the ore home: two for each mine, eight at most. For show, what a mine digs is already in your stores ---- */
-const crews=[];
-// over the roof of the nearest room, or over the pod
-function dropAt(m,v){
-  let o=null,d=1e9;
-  for(const r of base.m){
-    const x=r.i*CE,z=r.k*CE,q=Math.hypot(x-m.x,z-m.z);
-    if(q<d){d=q;o=v.set(x,r.y0+(r.l+1)*LV+.9,z)}
-  }
-  if(o)return o;
-  const b=podB();
-  return b?v.set(b.x,b.t=='boat'?H(b.x,b.z)+9:b.y+TYPES.pod.h+.8,b.z):null
-}
-// how high to fly here: over the ground and the rooms ahead
-function clearY(x,z,ux,uz){
-  let y=-99;
-  for(const s of[0,4,9])y=Math.max(y,H(x+ux*s,z+uz*s)+4.5);
-  for(const f of feetL)if(Math.hypot(f.x-x,f.z-z)<f.r+7)y=Math.max(y,f.y+f.h+2);
-  return y
-}
-function fly(dt,t){
-  const M=list().slice(0,4),n=M.length*2;
-  while(crews.length<n){
-    const load=new T.Mesh(undefined,mRock);
-    load.scale.setScalar(.62);
-    load.visible=false;
-    scene.add(load);
-    crews.push({p:new T.Vector3(0,-90,0),v:new T.Vector3,to:new T.Vector3,y:0,load,k:'',full:false,wait:0,m:null})
-  }
-  bots.count=n;
-  crews.forEach((c,i)=>{
-    const m=M[i>>1];
-    if(!m){c.load.visible=false;c.m=null;return}
-    // over the bin of the mine, where the ore comes out
-    const co=Math.cos(m.r),si=Math.sin(m.r),[bx,by]=MINEKIT.BIN,bz=i%2?.9:-.9,at=va.set(m.x+bx*co+bz*si,m.y+by+1.9,m.z-bx*si+bz*co);
-    if(c.m!=m){
-      c.m=m;
-      c.full=i%2>0;
-      c.wait=i%2?0:3;
-      c.p.copy(at);
-      if(i%2&&dropAt(m,c.to))c.p.lerp(c.to,.5);
-      c.p.y=Math.max(c.p.y,H(c.p.x,c.p.z)+5)
-    }
-    if(!c.full)c.to.copy(at);
-    else if(!dropAt(m,c.to))c.full=false;
-    const dx=c.to.x-c.p.x,dz=c.to.z-c.p.z,h=Math.hypot(dx,dz)||.01,ux=dx/h,uz=dz/h;
-    // up, across, and down only when it is nearly there
-    const near=1-ss(1.2,6,h),y=mix(Math.max(clearY(c.p.x,c.p.z,ux,uz),c.to.y),c.to.y+(c.wait>0?0:.4),near),v=Math.min(5.5,h*.9),k=Math.min(1,dt*1.8);
-    c.v.x=mix(c.v.x,ux*v,k);
-    c.v.z=mix(c.v.z,uz*v,k);
-    c.v.y=mix(c.v.y,clamp((y-c.p.y)*1.3,-2.5,3),k);
-    c.p.addScaledVector(c.v,dt);
-    // round the buildings on the way, but not where it picks up and drops
-    if(h>7)keepOff(c.p);
-    if(h<.7&&Math.abs(c.p.y-c.to.y)<.9){
-      if((c.wait-=dt)<=0){
-        c.full=!c.full;
-        c.wait=3;
-        if(cam.position.distanceTo(c.p)<40)bubble(c.p.x,c.p.y-.6,c.p.z,5,.3)
-      }
-    }
-    const s=Math.hypot(c.v.x,c.v.z);
-    if(s>.5)c.y+=wrapA(Math.atan2(c.v.x,c.v.z)-c.y)*Math.min(1,dt*2.5);
-    O.position.copy(c.p);
-    O.position.y+=Math.sin(t*2+i)*.1;
-    O.rotation.set(Math.min(.3,s*.05),c.y,0);
-    O.scale.setScalar(1.35);
-    O.updateMatrix();
-    bots.setMatrixAt(i,O.matrix);
-    c.load.visible=c.full&&cam.position.distanceTo(c.p)<110;
-    if(!c.load.visible)return;
-    if(c.k!=kind(m)){c.k=kind(m);shapes(c.k);c.load.geometry=pileG[c.k]}
-    c.load.position.set(c.p.x,O.position.y-1.05,c.p.z);
-    c.load.rotation.y=c.y
-  });
-  bots.instanceMatrix.needsUpdate=true
-}
-// no mines to work for outside survival
-function ground(){for(const c of crews){c.load.visible=false;c.m=null}}
+// a heap of loose ore, for the drones to carry (js/game/drones.js)
+const pile=k=>{shapes(k);return pileG[k]};
 function step(dt){
   for(const b of city.b){
     if(b.t!='mine')continue;
@@ -215,7 +138,11 @@ function step(dt){
     d.position.y=Math.sin(b.turn*.5)*.05*Math.min(1,b.spin);
     // the heap in the bin settles after each piece
     p.scale.y=.62+.2*(b.part||0);
-    if(v&&R()<dt*2*b.spin&&cam.position.distanceTo(b.g.position)<60)bubble(b.x,b.y+.6,b.z,2,.5)
+    if(v&&R()<dt*2*b.spin&&cam.position.distanceTo(b.g.position)<60){
+      // from under the ring, on the two sides where nothing stands above it, so they rise beside the rig and not through it
+      const a=b.g.rotation.y+(R()<.5?-Math.PI/2:Math.PI)+(R()-.5)*.5,r=1.75+R()*.25;
+      bubble(b.x+Math.sin(a)*r,b.y+.25,b.z+Math.cos(a)*r,2,.1)
+    }
   }
 }
 // time that passes while you sleep
@@ -226,5 +153,5 @@ const perMin=b=>Math.round(rate(b)*60*10)/10;
 const text=b=>`Digs ${perMin(b)} ${kind(b)} a minute into your stores.`+(b.busy>0?' Someone is working here, so it goes twice as fast.':'')+(POWER.on(b)?'':' With power it digs three times faster.');
 // older saves had a bin to empty: what was in it goes to the stores
 function load(s,B){for(const[i,n]of s||[])if(B[i]&&B[i].t=='mine'&&n>0)G.res[kind(B[i])]+=Math.floor(n)}
-return{TUNE,list,kind,rate,bad,marks,snapTo,placed,fly,ground,crews,step,skip,text,load}
+return{TUNE,list,kind,rate,bad,marks,snapTo,placed,pile,step,skip,text,load}
 })();
