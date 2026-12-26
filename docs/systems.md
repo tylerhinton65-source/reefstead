@@ -186,6 +186,18 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 - Buildings are light gray (`HUL` in `models.js`); vehicles and furniture keep the brighter white.
 - **Light indoors:** `uRoom` in the shader lights everything dry while you are inside, more at night, so it needs no extra lamps. Rooms without power use `mDark` and stay dark.
 
+## Towers, the grand dome and the elevator (`js/skyline.js` models, `js/game/skyline.js` rules, `SKY`)
+- The look for new buildings: smooth and futuristic, pearl white, big glass, thin light lines, wood floors and plants. Everything can be walked in.
+- `PIECES[t].sky` marks them: `round` (3 by 3 squares), `long` (4 by 3) and `grand` (5 by 5 without corners). The outline is a circle of radius `R`, pulled apart by `a` along its length.
+- A tower goes up floor by floor. Each floor is a piece of its own, and only the same tower stands on it ("Add a floor" on its card, `SKY.grow`). `HIGH` is 8 floors.
+- The dome is one building of three floors: `grand1` and `grand2` (the balconies), the great tree, the hanging plants and its elevator come and go with it (`SKY.fit`). Never save or sell those apart.
+- Doors are only where `SKY.ports` says: the middle of each side. They line up with rooms and corridors at every floor, so corridors can run between towers. One held by a building within four pieces gets no legs.
+- The elevator (`lift`, or `lift0`, which comes with a building) serves every floor straight above it: `SKY.spans` sets `lo` and `hi`. Without power it still goes down. Colonists wait for the cab and ride (`seek` in `colony.js`, `SKY.ride`).
+- "Fill this floor" (`THEME`, `MARKET`, `VIEW`) places furniture in four corners seen from the elevator, skips what does not fit, and costs the normal price.
+- While you aim one, it keeps its place and says "Back up a little" if you are in the way.
+- `U.uHome` lights dry surfaces warmly when seen from outside at night. It is off indoors and in a base without power.
+- Cost: a furnished dome, a three floor tower and a two floor tower together draw 5.1 to 5.4 million triangles with the reef at the best quality.
+
 ## Stairs and ladders
 Aim at the floor of an upper room and they go down to the room below; anywhere else they go up. The spiral stairs end in a landing over the last gap (`stepH`, `STEPOFF`), and the rail leaves that side open. `railing` keeps you and the colonists from walking through the rails; you get on below `STEPON` and off past `STEPOFF`.
 
@@ -261,14 +273,14 @@ Waves, sky, stars, gulls, a buoy. `SURFACE.air` is true when your head is out. `
 - A thing that has to look clean near the waterline goes in `dry()`, or the hull paint grows algae on it.
 
 ## Sound (`sound.js`)
-Made in code. `SOUND.tick` and `SOUND.update` run each frame; `SOUND.play(name)` for one-off sounds. A volume slider in the menu would be a good addition.
+Made in code. `SOUND.tick` and `SOUND.update` run each frame; `SOUND.play(name)` for one-off sounds. 
 
-Music is made up in `js/sound.js`: `MODE` moods that wander, and written `SONGS`. A new song goes in `SONGS` and `TRACKS`, and in `INDOORS` if it should play in rooms by itself. The player in the pause menu (`js/game/jukebox.js`) lists `TRACKS`. While it plays, only the music runs (`SOUND.listen`) and the game stays paused. The chosen song is kept under `reefstead-track` and its volume under `reefstead-music`, per device.
+Music is made up in `js/sound.js`: `MODE` moods that wander, and written `SONGS`. A new song goes in `SONGS` and `TRACKS`. By itself the game shuffles: a random first song, then every one for about two and a half minutes (`TURN`) before any repeats. The player in the pause menu (`js/game/jukebox.js`) lists `TRACKS`. While it plays, only the music runs (`SOUND.listen`) and the game stays paused. The chosen song is kept under `reefstead-track` and its volume under `reefstead-music`, per device.
 
 Hatches, footsteps, building, switching tools, power going out and coming back, machines nearby and submarine engines are in `js/game/noises.js`, which watches the game each frame and calls `SOUND.play` or `SOUND.near`. A new machine that hums goes in `KIND` there. Leaks, passing trains, the dock crane and the station lift are measured there too, in `machines` and `step`. Tests can't hear, so check loudness by rendering through `SOUND._offline`: small sounds peak around 0.05 to 0.2, the sea with music around 0.4.
 
 ## The base computer's voice (`js/lines.js` what it says, `js/game/voice.js` when)
-A dry, kind computer that greets you when you come in, warns about air, power, hunger and thirst, and now and then says something. It watches the game itself, so most things need no hook. To add an occasion: a list in `LINES`, a row in `WHEN` (rank and seconds before it may come up again), then `VOICE.say('name')` where it happens. It speaks with the voices built into Windows, the browser or the phone, so nothing is downloaded and it works offline. The words also show on screen. The pause menu switches between on, words only and off (`reefstead-voice`, per device). Its hello is saved as `hello`.
+A dry, kind computer that greets you when you come in, warns about air, power, hunger and thirst, and now and then says something. It watches the game itself, so most things need no hook. To add an occasion: a list in `LINES`, a row in `WHEN` (rank and seconds before it may come up again), then `VOICE.say('name')` where it happens. Every line is recorded in `voice/` (one small mp3 file a line, 3 MB, British woman, Kokoro, Apache 2.0). After adding or changing lines, run `tools/record-voice.py`, which records only the new ones; its first lines say how. Until then the voice built into Windows, the browser or the phone says them. The rule at the top of `js/lines.js` keeps it from sounding like Subnautica's computer. The words also show on screen. The pause menu switches between on, words only and off (`reefstead-voice`, per device). Its hello is saved as `hello`.
 
 ## Arms (`arms.js`)
 `ARMS.mk(k,{suit,trim,glove})` takes colors, so new dive suits can recolor them.
