@@ -51,6 +51,14 @@ Survival only. A station is a building you walk into, made of two base pieces: `
 - Stations from older saves become halls where they stand, with a hatch (`adopt`), and keep their tracks for free.
 - Stations are named after the base they are part of: `MONO.name(b)`.
 
+## Sub docks (`js/quay.js` model, `js/game/quay.js` rules)
+Survival only. A dock is one base piece, `quay`: a control room of 3 by 1 squares that corridors and rooms join, and a harbour of 3 by 2 squares in front of it. `r` runs from 0 to 3 and points the way the harbour looks.
+- Like stations, it has a building in `city.b` (`t:'dock'`, `b.m` is the piece). The middle of the building is the middle of the harbour. `QUAY.link` keeps them together.
+- The harbour is stubs in `cm` with `todo` and `of`, so nothing can be built there. `QUAY.own(q,m)` tells whether a stub or a platform belongs to a piece; use it instead of comparing pieces when something is being moved.
+- E at the console opens the sub yard. Subs park nose out (`park`). In the harbour, slow enough, leaving a sub puts you in the room (`at`, `ashore`).
+- What you walk round indoors and bump into outside are the lists `THINGS` and `BLOCKS` in the kit. If you move something in the model, change them too.
+- Docks from older saves get a room (`adopt`). Where none fits, the old dock stays and still works.
+
 ## Mines (`js/mine.js` model, `js/deposits.js` where, `js/game/mines.js` rules)
 Survival only. Mines only go on the big deposits in `js/deposits.js`: sand 64 from the pod, copper 75 and iron 76, so the ground round home stays free. Each has three spots, listed in `DEPOSITS.L`, and never runs out. A mine digs one piece in 45 seconds, three times faster with power (it uses 2), twice as fast with a worker. What it digs goes straight into `G.res`. Numbers are in `TUNE`.
 - The deposits' lumps are in `decor` with `ore:true`: solid when big, hidden under a building. Other plants and small ore lumps stay off them. The compass points to them while you hold a mine, and until you have one. Mines from older saves that stand elsewhere keep digging.

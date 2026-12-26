@@ -362,7 +362,7 @@ function stand(c,x,z){
 const solid=(x,y,z)=>{
   for(const y0 of y0s){
     const m=cm.get(key(Math.round(x/CE),Math.round(z/CE),Math.floor((y-y0+.3)/LV)));
-    if(m&&m.of&&!m.of.todo&&near(m.y0,y0))return true
+    if(m&&m.of&&m.of.t=='stop'&&!m.of.todo&&near(m.y0,y0))return true
   }
   return false
 };
