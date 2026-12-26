@@ -37,6 +37,7 @@ function sprig(k,x,y,z,s,seed=0){for(let i=0;i<9;i++)leaf(k,x,y,z,s*(.7+hash(i,s
 
 /* ---------- a whole room or corridor from its cell list ---------- */
 function buildModule(sp){const k=new Kit;k.indoor=true;
+  if(sp.t=='farmdome'){LIFEKIT.dome(k,sp);return k}
   for(const c of sp.cells)k.at(c.x*CELL,0,c.z*CELL,0,()=>sp.t=='hall'?hall(k,c,sp):cell(k,c,sp));return k}
 const holeOf=h=>h?[h.t=='stairs'?{x:0,z:0,r:1.36}:{x:h.x,z:h.z,w:1.05,d:1.05}]:[];
 function legs(k,r,top){for(const x of[-r,r])for(const z of[-r,r]){k.cy(.17,.24,8,x,top-4,z,PET,0,14);k.cy(.3,.3,.16,x,top-.1,z,GRY,0,16)}k.fine(()=>{for(const s of[-1,1]){k.st([-r,top-.3,s*r],[r,top-2.6,s*r],.05,STL,6);k.st([r,top-.3,s*r],[-r,top-2.6,s*r],.05,STL,6);k.st([s*r,top-.3,-r],[s*r,top-2.6,r],.05,STL,6)}})}
@@ -114,4 +115,4 @@ const PAL2='#c8a878';
 /* ghosted pieces shown while you aim */
 const PIECES={found:{n:'Foundation',w:1,d:1},hall:{n:'Corridor',w:1,d:1},roomS:{n:'Small room',w:1,d:1},roomM:{n:'Long room',w:2,d:1},roomL:{n:'Large room',w:2,d:2}};
 const WALLS={hatch:{n:'Hatch'},pano:{n:'Tall window'},win:{n:'Window'},solid:{n:'Solid wall'}};
-return{CELL,LVL,PIECES,WALLS,ITEMS,CROPS,buildModule,foundation,wall,leaf,bits:{ring,pill,cush,mug,bookRow,sprig}}})();
+return{CELL,LVL,PIECES,WALLS,ITEMS,CROPS,buildModule,foundation,wall,leaf,bits:{ring,pill,cush,mug,bookRow,sprig,plate,legs,rr,holeOf}}})();

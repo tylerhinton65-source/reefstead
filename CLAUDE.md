@@ -10,7 +10,7 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 
 ## Run and test
 - No build step. Open `index.html` through any web server, for example `python3 -m http.server`.
-- `node tests/smoke.js shots` plays the PC and phone versions without a graphics card and fails on any error. Run it before every push, and look at the pictures it saves in `shots/`.  Add `pc` or `phone` at the end to run just one; the two can run side by side.
+- `node tests/smoke.js shots` plays the PC and phone versions without a graphics card and fails on any error. Run it before every push, and look at the pictures it saves in `shots/`.  Add `pc` or `phone` at the end to run just one; the two can run side by side. A word after that runs only the steps with it in their name (`node tests/smoke.js shots pc life`).
 - GitHub Pages serves the `main` branch, so whatever is on `main` is live.
 
 ## Working at the same time as other agents
@@ -23,7 +23,7 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 | Area | Files |
 |---|---|
 | World | `js/places.js js/loot.js js/cliffs.js js/wilds.js js/surface.js js/creatures.js js/game/reef.js js/game/fish.js` |
-| Building and survival | `js/rooms.js js/pod.js js/power.js js/game/podwalk.js js/game/base.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/city.js js/game/hud.js` |
+| Building and survival | `js/rooms.js js/life.js js/pod.js js/power.js js/game/life.js js/game/podwalk.js js/game/base.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/city.js js/game/hud.js` |
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js js/game/aboard.js` |
 | Player and controls | `js/arms.js js/game/player.js js/game/hands.js js/game/controls.js js/game/moves.js` |
 | Sound | `js/sound.js` |
@@ -34,7 +34,7 @@ In `js/game/`, write one statement per line and keep lines under about 150 chara
 
 ## How the code fits together
 - Plain scripts, loaded in the order listed in `index.html`. The order matters: a file can use what earlier files define while it loads, and anything at all once the game is running.
-- Files in `js/` each make one global (`MODELS ROOMS CREATURES CLIFFS PLACES POWERKIT SURFACE WILDS ARMS PLAYERSUB MORESUBS SOUND LOOT POD`).
+- Files in `js/` each make one global (`MODELS ROOMS CREATURES CLIFFS PLACES POWERKIT LIFEKIT SURFACE WILDS ARMS PLAYERSUB MORESUBS SOUND LOOT POD`).
 - Files in `js/game/` used to be one script and share their top-level names, so a name can only be declared once across all of them.
 - `saves.js` (`SAVES`) holds saved games, the main menu and pausing. The game is paused whenever `#menu` is open, so a new menu button only has to hide `#menu` to carry on. To start or switch a game use `SAVES.fresh(data)` or `SAVES.open(key)`, never `load()` alone, or it will save over another game.
 - `main.js` holds `step(dt)`, which runs everything each frame, plus saving and the day cycle. `window.FATHOM` is the handle for tests and the console.
