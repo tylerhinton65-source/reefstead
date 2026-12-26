@@ -51,6 +51,14 @@ Survival only. A station is a building you walk into, made of two base pieces: `
 - Stations from older saves become halls where they stand, with a hatch (`adopt`), and keep their tracks for free.
 - Stations are named after the base they are part of: `MONO.name(b)`.
 
+## Sub docks (`js/quay.js` model, `js/game/quay.js` rules)
+Survival only. A dock is one base piece, `quay`: a control room of 3 by 1 squares that corridors and rooms join, and a harbour of 3 by 2 squares in front of it. `r` runs from 0 to 3 and points the way the harbour looks.
+- Like stations, it has a building in `city.b` (`t:'dock'`, `b.m` is the piece). The middle of the building is the middle of the harbour. `QUAY.link` keeps them together.
+- The harbour is stubs in `cm` with `todo` and `of`, so nothing can be built there. `QUAY.own(q,m)` tells whether a stub or a platform belongs to a piece; use it instead of comparing pieces when something is being moved.
+- E at the console opens the sub yard. Subs park nose out (`park`). In the harbour, slow enough, leaving a sub puts you in the room (`at`, `ashore`).
+- What you walk round indoors and bump into outside are the lists `THINGS` and `BLOCKS` in the kit. If you move something in the model, change them too.
+- Docks from older saves get a room (`adopt`). Where none fits, the old dock stays and still works.
+
 ## Mines (`js/mine.js` model, `js/deposits.js` where, `js/game/mines.js` rules)
 Survival only. Mines only go on the big deposits in `js/deposits.js`: sand 64 from the pod, copper 75 and iron 76, so the ground round home stays free. Each has three spots, listed in `DEPOSITS.L`, and never runs out. A mine digs one piece in 45 seconds, three times faster with power (it uses 2), twice as fast with a worker. What it digs goes straight into `G.res`. Numbers are in `TUNE`.
 - The deposits' lumps are in `decor` with `ore:true`: solid when big, hidden under a building. Other plants and small ore lumps stay off them. The compass points to them while you hold a mine, and until you have one. Mines from older saves that stand elsewhere keep digging.
@@ -90,6 +98,8 @@ Survival only. One small room, an oxygen generator, a water filter and a farm do
 - **Oxygen generator** (`oxygen`): each one with power supports 6 people in its own base (`OXYGEN`), however many rooms it has. You and the colonists (at the first base) count. The base's oxygen level climbs slowly while it runs (`breathe`, `FILL`), dips when you add a room, and sinks over 4 minutes without power. Rooms fill half a tank at 0% and the whole tank at 100%. The level is kept per room in `m.o2`, saved in `pw.o`. Outside, it fills your tank within 7. A turbine or solar raft on its own fills half.
 - **Water filter** (`filter`): drinking water, and every bed on the same power grows three times faster.
 - **Farm dome** (`farmdome`): a 2 by 2 room with tall windows and a glass roof, so nothing can be built on top. `SUPPORT.furnish` gives it four round beds (`domebed`), planted and 40% grown. They are part of the dome: free, and can't be moved or removed. `yield` on an item multiplies its harvest.
+- **Big farm dome** (`bigdome`): 3 by 3, three times the food for 14 iron, 18 sand and 5 copper, and 4 kW. The same four beds in the middle, eight long ones (`archbed`, `archbed2` is its mirror image) in a ring, and a fruit tree in each corner. `kit` in `js/game/life.js` lists what a dome comes with. Ask `DOME(t)` if something is a dome, never the name.
+- Crops: corn and peppers joined the list. Big plants (`wide`) use every second place in a long bed.
 - None of this can hurt you. A base without them stays dry and safe.
 - `SUPPORT.goal` sets the goals after the first room and turbine: air, water, food. The water and food line in the power panel is `SUPPORT.status`. When all three run, the game says so once (`G.life`).
 - **Fish farm** (`js/game/fishfarm.js`, `FISHFARM`): a round net pen for the sea floor outside, 2 power. A batch of fish takes 7 minutes with power and three times as long without, then waits until you or a colonist on the Farm job brings it in: 10 food into `base.food`, and the next batch starts by itself. How grown it is sits in the item's `age`. All pens share one mesh of fish. `round` on an item makes it solid as a circle, `legs` is how uneven the ground under it may be.

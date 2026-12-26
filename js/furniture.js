@@ -618,6 +618,8 @@ ITEMS.ftree={n:'Fruit tree',w:1.1,d:1.1,h:2.3,tree:1,grow:[[0,0]],gy:.44,mk(k){
   k.fine(()=>{for(let i=0;i<16;i++)k.sp(.025+hash(i,1)*.03,-.4+hash(i,2)*.8,.455,-.4+hash(i,3)*.8,i%3?'#5a3b2a':'#6f5240',0,1.3,.5,1,6)});
   k.bx(.7,.012,.01,0,.445,.495,GLOW,.9)
 }};
+// the same tree as part of a big farm dome
+ITEMS.dometree={...ITEMS.ftree,n:'Dome fruit tree',fixed:1};
 function tree(f){return(k,s,r)=>{
   const H=[.34,.72,1.02,1.02][s],R=[.12,.26,.44,.44][s],n=[16,70,190,190][s],w=[.012,.022,.036,.036][s];
   k.pipe([[0,0,0],[.03*s/3,H*.4,.01],[0,H*.72,0],[.01,H,0]],w,'#7a5a3e');
