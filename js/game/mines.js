@@ -215,7 +215,11 @@ function step(dt){
     d.position.y=Math.sin(b.turn*.5)*.05*Math.min(1,b.spin);
     // the heap in the bin settles after each piece
     p.scale.y=.62+.2*(b.part||0);
-    if(v&&R()<dt*2*b.spin&&cam.position.distanceTo(b.g.position)<60)bubble(b.x,b.y+.6,b.z,2,.5)
+    if(v&&R()<dt*2*b.spin&&cam.position.distanceTo(b.g.position)<60){
+      // from under the ring, on the two sides where nothing stands above it, so they rise beside the rig and not through it
+      const a=b.g.rotation.y+(R()<.5?-Math.PI/2:Math.PI)+(R()-.5)*.5,r=1.75+R()*.25;
+      bubble(b.x+Math.sin(a)*r,b.y+.25,b.z+Math.cos(a)*r,2,.1)
+    }
   }
 }
 // time that passes while you sleep

@@ -19,7 +19,7 @@ const ABOUT={
   mine:'Digs this deposit by itself, straight into your stores.'
 };
 const NIGHT=190; // seconds without enough sun for a solar raft
-let grids=[],bases=[],sig='',feetWas=null,wait=0,cables=null,told=null;
+let grids=[],bases=[],sig='',feetWas=null,wait=0,cables=null,told=null,ends=[]; // ends: where hanging cables were tied, for the tests
 
 /* ---- how much ---- */
 const HEAD=.8; // the way every turbine faces: into the one current that runs through this sea
@@ -133,22 +133,45 @@ function socket(n,to){
   const p=(r,h)=>[x+dx*r,h,z+dz*r];
   return{i:p(far-.25,y),p:p(far-.1,y),o:p(far+.2,y),g:[x+dx*(far+1.1),z+dz*(far+1.1)]}
 }
-// where a hanging cable ends on n, whose nearest point is `at`: a pylon's arm, a building's plug, or the edge of a room's roof
+// where a hanging cable from a pylon should land on a base: the nearest room, unless a corridor is much nearer
+const CLOSER=25;
+function landing(n,to){
+  let best=null,bd=1e9;
+  for(const m of n.own)if(PIECES[m.t])for(const[i,k]of cellsOf(m)){
+    const d=Math.hypot(i*CE-to[0],k*CE-to[1]),w=d+(HALL(m.t)||RAMP(m.t)?CLOSER:0);
+    if(d<=FAR&&w<bd){bd=w;best=[i,k]}
+  }
+  return best
+}
+// where a hanging cable ends on n, whose nearest point is `at`: a pylon's arm, a building's plug, or a post on a room's roof
+const ray=new T.Raycaster,DOWN=new T.Vector3(0,-1,0);
 function top(n,at,to){
   if(n.pole)return[at[0],n.q.y+POWERKIT.POLE+.02,at[1]];
   const s=socket(n,to);
   if(s)return s.o;
-  const l=Math.hypot(to[0]-at[0],to[1]-at[1])||1,r=CE*.36,i=Math.round(at[0]/CE),j=Math.round(at[1]/CE);
-  let y=n.low+1.1;
-  for(const m of n.own)if(PIECES[m.t]&&cellsOf(m).some(c=>c[0]==i&&c[1]==j))y=Math.max(y,m.y0+m.l*LV+LV+.35);
-  return[at[0]+(to[0]-at[0])/l*r,y,at[1]+(to[1]-at[1])/l*r]
+  const c=landing(n,to)||[Math.round(at[0]/CE),Math.round(at[1]/CE)],x=c[0]*CE,z=c[1]*CE,l=Math.hypot(to[0]-x,to[1]-z)||1,
+    L=n.own.filter(m=>PIECES[m.t]&&m.g&&cellsOf(m).some(q=>q[0]==c[0]&&q[1]==c[1])),
+    high=Math.max(n.low+1.1,...L.map(m=>m.y0+m.l*LV+LV+.35));
+  // feel for the real roof from above, near the edge first: a curved corridor or a round tower does not fill its square
+  const skin=[];
+  for(const m of L){m.g.updateMatrixWorld(true);m.g.traverse(o=>{if(o.isMesh&&!o.userData.fine)skin.push(o)})}
+  const spots=[1.8,1.35,.9,.45,0].map(r=>[x+(to[0]-x)/l*r,z+(to[1]-z)/l*r]);
+  // the middle line of a bend lies towards the corner it turns round
+  for(const m of L)if(HALL(m.t)){const q=shapeAt(m,c[0],c[1]);if(q.k=='bend'){const e=(q.d+1)%4;spots.unshift([x+(DX[q.d]+DX[e])*.73,z+(DZ[q.d]+DZ[e])*.73])}else spots.splice(0,4)}
+  for(const[X,Z]of spots){
+    ray.set(va.set(X,high+14,Z),DOWN);
+    const hit=ray.intersectObjects(skin,false)[0];
+    if(hit&&hit.point.y>high-LV+1)return[X,hit.point.y+.55,Z]
+  }
+  return[x,high,z]
 }
 // what holds that end up: a plug on a building, a short post on a roof
-function hang(k,n,at,to){
+function hang(k,n,p,to){
   if(n.pole)return;
   const s=socket(n,to);
   if(s){k.st(s.i,s.o,.2,GRY,16);return}
-  const[x,y,z]=top(n,at,to);
+  const[x,y,z]=p;
+  k.cy(.2,.24,.1,x,y-.53,z,DRKC,0,20);
   k.cy(.05,.09,.6,x,y-.3,z,GRY,0,14);
   k.cy(.09,.1,.12,x,y,z,TEA,.25,18)
 }
@@ -163,12 +186,13 @@ function strand(k,a,b){
 }
 function draw(lines){
   if(cables){scene.remove(cables);cables.geometry.dispose();cables=null}
+  ends=[];
   if(!lines.length)return;
   const k=new Kit;
   for(const[[a,b],A,B]of lines){
     const d=Math.hypot(b[0]-a[0],b[1]-a[1]);
     if(d<2)continue;
-    if(A.pole||B.pole){hang(k,A,a,b);hang(k,B,b,a);strand(k,top(A,a,b),top(B,b,a));continue}
+    if(A.pole||B.pole){const p=top(A,a,b),q=top(B,b,a);hang(k,A,p,b);hang(k,B,q,a);strand(k,p,q);ends.push(p,q);continue}
     const pa=socket(A,b),pb=socket(B,a),s=pa?pa.g:a,e=pb?pb.g:b,L=Math.hypot(e[0]-s[0],e[1]-s[1]),P=[];
     const n=Math.max(2,Math.round(L/1.5)),dx=(b[0]-a[0])/d,dz=(b[1]-a[1])/d,bend=Math.min(1.2,L*.12)*Math.sin(a[0]+b[1]);
     // side by side: straight from plug to plug
@@ -432,5 +456,5 @@ function loadP(s,B){
   set(B,s&&s.b)
 }
 document.body.classList.toggle('solo',SOLO);
-return{HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();

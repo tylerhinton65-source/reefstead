@@ -89,7 +89,9 @@ clears.sort((a,b)=>b.old-a.old); // the first ones stay first, so vents and air 
 function H(x,z,h0){const q=Math.hypot(x,z);if(q<=HOME)return h0;let h=raw(x,z);const f=flat(x,z);if(f)h=mix(h,f[1].y+(no(x*.09,z*.09,40)-.5)*.5,f[0]);if(q>CORE)h=pad(x,z,h);if(q>EDGE-22)h+=ss(EDGE-22,EDGE+46,q)*(50-Math.min(h,20)*.5)*(.7+.6*fb(x*.03,z*.03,41));return q<OUT?mix(h0,h,ss(HOME,OUT,q)):h}
 const embers=clears.filter(c=>R[c.k].id=='ember'),vents=embers.filter(c=>c.old).slice(0,4).concat(embers.filter((c,i)=>!c.old&&i%3==0)).map(c=>({x:Math.round(c.x+c.r*.35),z:Math.round(c.z-c.r*.3)}));
 // grass grows in thick patches with bare sand between, never as a thin sprinkle
-const grass=(x,z,y,v)=>ss(.3,.52,lush(x,z,y,v)+(no(x*.45,z*.45,44)-.5)*.16);
+const grass=(x,z,y,v)=>ss(.3,.52,lush(x,z,y,v)+(no(x*.45,z*.45,44)-.5)*.16)*cool(x,z);
+// nothing grows on the hot ground round a vent. core.js puts the full list of vents in api.hot
+const cool=(x,z)=>{for(const v of api.hot){const a=x-v.x,b=z-v.z;if(a*a+b*b<49)return ss(4.6,6.6,Math.hypot(a,b))}return 1};
 // how grassy the home reef is
 const homeGrass=(x,z,y)=>ss(.4,.62,f1(x*.045+60,z*.045))*ss(-26,-14,y)*(1-ss(9,16,y));
 // the ground is green under a patch, so it still shows where the blades are too far away to draw
@@ -102,7 +104,7 @@ const turf=(c,x,z,y,sl,w)=>{
 const GREEN=new T.Color('#6c8a34'),PALE=new T.Color('#d9cda6');
 const lush=(x,z,y,v)=>{const q=Math.hypot(x,z);if(q<HOME)return v;const c=ATLANTIS.lush(x,z);if(c>=0)return c;weigh(x,z);let g=0;for(let i=0;i<6;i++)g+=W[i]*R[i].grass;const f=flat(x,z);let n=ss(.62-g*.42,.8-g*.42,f1(x*.045+60,z*.045))*Math.min(1,g*1.1);if(g>.9)n=Math.max(n,.2+.78*no(x*.06,z*.06,42));if(f)n*=1-.72*f[0];n*=ss(-34,-20,y)*(1-ss(20,30,y));return mix(v,n,ss(HOME,OUT-10,q))};
 
-const api={H,R,regionAt,grass,homeGrass,turf,clears,vents,EDGE,air:false,region:null};let X=null,seen=new Set,cur=null,said=0,inView=0;
+const api={H,R,regionAt,grass,homeGrass,turf,clears,vents,hot:vents,EDGE,air:false,region:null};let X=null,seen=new Set,cur=null,said=0,inView=0;
 const col=c=>new T.Color(c),tmp=col('#fff');
 /* ---------- plants and rocks ---------- */
 const leafG=(L,w,n,cu)=>{const g=new T.PlaneGeometry(1,1,1,n),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)*2,t=p.getY(i)+.5;p.setXYZ(i,u*w*Math.pow(S(Math.min(1,t+.08)*PI*.92),.7),t*L*C(cu*t*.6),t*t*L*cu*.7+S(t*11+u)*w*.35)}g.computeVertexNormals();return g};
