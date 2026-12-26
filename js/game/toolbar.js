@@ -152,7 +152,7 @@ css.textContent=`#tools{display:flex;gap:5px;padding:5px}
 #tools button[hidden]{display:none}#tools .free{background:var(--well);box-shadow:inset 0 1px 4px #000c,0 1px #ffffff1c;}
 #tools .new{animation:toolnew 1.4s ease-in-out infinite}@keyframes toolnew{50%{background:#a8691c;box-shadow:inset 0 0 0 2px #ffb14d,0 0 18px #ffb14dcc}}
 @media(prefers-reduced-motion:reduce){#tools .new{background:#a8691c}}
-#tools img{width:60px;height:42px;object-fit:contain;display:block;margin:auto 0}#tools img.big{transform:translateX(4px) scale(1.4)}#tools span,#tools kbd,#tools em{z-index:1}#tools .out img{opacity:.4}
+#tools img{width:60px;height:42px;object-fit:contain;display:block;margin:auto 0;transform:scale(1.15)}#tools img.big{transform:translateX(5px) scale(1.9)}#tools span,#tools kbd,#tools em{z-index:1}#tools .out img{opacity:.4}
 #tools kbd{position:absolute;left:4px;top:4px;min-width:19px;padding:3px 0;text-align:center;font:700 13px/1 Saira,sans-serif;color:#0b2f3a;background:#e8f7f4;border-radius:4px}#tools .free kbd{opacity:.45}
 #tools em{position:absolute;right:6px;top:4px;font:700 14px/1.2 Saira,sans-serif}#tools .bag svg{width:32px;height:32px;margin:auto 0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#tools .s{display:none}
 #pick{display:none}
@@ -245,7 +245,7 @@ function goal(w){
     return G.kit?w('roomS'):[SHIP.b?'Open the supply crate, up on deck at the back':'Open the supply crate in your pod, on the bench beside the hatch',0]
   }
   if(FIX.sealed().length)return['Your room needs a door. '+FIX.HOWDOOR(),100];
-  if(!base.m.some(m=>m.old)&&!city.b.some(b=>POWER.isGen(b.t)))return short('turbine')?w('turbine'):[up(how('Power, then the turbine')),100];
+  if(!base.m.some(m=>m.old)&&!city.b.some(b=>POWER.isGen(b.t)))return short('turbine')?w('turbine'):[up(how('Power and air, then the turbine')),100];
   return null
 }
 return{builderKey,key,click,back,leave,use,list,made,step,goal,crate,out,pick,get held(){return held},reset(){held='multi';used=false}}

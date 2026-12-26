@@ -3,7 +3,7 @@
    Trains stop outside the glass on both long sides. Along the station is z here; js/game/mono.js holds the rules. */
 const STATIONKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
-const {Kit,C:{CRM,GRY,STL,DRK,COR,TEA,AMB,YEL,LIM}}=MODELS;
+const {Kit,C:{CRM,GRY,STL,DRK,COR,TEA,AMB,YEL,LIM,RED}}=MODELS;
 // the outside of every building: pearl white, with soft gray for frames and legs
 const HUL='#dbe3e2',PET='#8399a0';
 const {PIECES,wall,bits:{plate,legs}}=ROOMS;
@@ -177,7 +177,7 @@ function platform(k,sp){
       k.pipe([[s*6.32,3.02,-7.75],[s*6.32,3.02,7.75]],.09,HUL);
       k.bx(.05,.05,15,s*6.36,3.14,0,TEA,1);
       k.at(s*2.75,3.62,0,s*PI/2,()=>k.sign('MONORAIL',4.6,0,.42,.1,0,'#ffffff','#d2461f'));
-      for(const z of[-7.4,7.4])k.lamp(s*6.3,3.3,z,z>0?LIM:COR,2.4)
+      for(const z of[-7.4,7.4])k.beacon(s*6.3,3.1,z,z>0?'#3cf08c':RED,2.4,.9)
     }
     for(const z of[-1,1])k.at(0,3.62,z*7.5,z>0?0:PI,()=>k.sign('MONORAIL',2.6,0,.35,.1,0,'#ffffff','#d2461f'));
     k.rb(3.2,.36,11,.16,0,3.5,0,PET);

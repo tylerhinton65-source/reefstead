@@ -3,7 +3,7 @@
    time (0 +z, 1 +x, 2 -z, 3 -x). js/game/quay.js holds the rules. */
 const QUAYKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
-const {Kit,C:{CRM,GRY,STL,DRK,COR,TEA,AMB,YEL,LIM}}=MODELS;
+const {Kit,C:{CRM,GRY,STL,DRK,COR,TEA,AMB,YEL,LIM,RED}}=MODELS;
 // the outside of every building: pearl white, with soft gray for frames and legs
 const HUL='#dbe3e2',PET='#8399a0';
 const {PIECES,wall,bits:{plate,legs}}=ROOMS;
@@ -118,9 +118,7 @@ function pier(k,s,deep){
     });
     // light at the far end
     k.cy(.06,.09,2.1,o*.55,1.05,l/2-.4,GRY,0,14);
-    k.sp(.17,o*.55,2.2,l/2-.4,s>0?LIM:COR,1,1,1,1,20);
-    k.to(.19,.03,o*.55,2.08,l/2-.4,STL,0,PI/2,0,TAU,24);
-    k.lamp(o*.55,2.2,l/2-.4,s>0?LIM:COR,3.4)
+    k.beacon(o*.55,2.08,l/2-.4,s>0?'#3cf08c':RED,3.4,1.2)
   })
 }
 function crane(k){

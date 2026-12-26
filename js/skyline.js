@@ -244,7 +244,7 @@ function roofRound(k,s,L,sp){
   const h=1.6+Math.min(5,sp.l)*.7;
   k.la([[0,7.6],[.24,7.7],[.3,7.95],[.16,8.3],[.06,8.4+h],[0,8.42+h]],0,0,0,PEARL,0,20,0);
   k.to(.2,.03,0,8.35,0,TEA,1,PI/2,0,TAU,20);
-  k.lamp(0,8.55+h,0,RED,3.6)
+  k.beacon(0,8.4+h,0,RED,3.6,.9)
 }
 /* the roof of a long tower: a garden terrace under a raised ring */
 function roofLong(k,s,L,sp){

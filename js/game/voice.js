@@ -203,7 +203,7 @@ let gone=0;
 function reset(){hush();bags={};told={};queue=null;lastTalk=now-QUIET;lastHi=-99;idle=140;low=99;away=gone=0}
 
 /* ---- settings ---- */
-const btn=$('mVoice'),label=()=>btn.textContent='Base computer: '+NAMES[mode];
+const btn=$('mVoice'),label=()=>option('mVoice','Base computer',NAMES[mode]);
 label();
 btn.onclick=()=>{
   mode={on:'text',text:'off',off:'on'}[mode];
