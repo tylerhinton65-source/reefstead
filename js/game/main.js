@@ -125,18 +125,19 @@ WILDS.install({
   hemi,
   kelpKind:26,
   story:()=>G.story,
-  taken:(x,z,r)=>LOOT.near(x,z,r)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<4+r),
+  taken:(x,z,r)=>LOOT.near(x,z,r)||ATLANTIS.street(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<4+r),
   bareAt:(x,z)=>city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r),
   all:()=>G.dev,
   marks:()=>[...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
     ...(G.story?DEPOSITS.L:[]).map(d=>({x:d.x,z:d.z,s:4.6,c:d.c,n:d.n})),
-    ...PLACES.sites.filter(b=>b.seen||G.dev||charted()).map(b=>({
+    ...PLACES.sites.filter(b=>b.seen||G.dev||charted()&&!TYPES[b.t].secret).map(b=>({
       x:b.x,z:b.z,s:5,
       c:b.seen||G.dev?'#ffd15c':'#d9c89a',
       n:b.seen||G.dev?TYPES[b.t].name:'?'
     }))
   ]
 });
+RUINS.button();
 SURFACE.install({
   scene,
   cam,
@@ -203,7 +204,7 @@ function placeCard(e){
 const push=(p,r)=>{
   for(const e of fleet){const q=e.s.p,R=e.d.body.l+r,dx=p.x-q.x,dz=p.z-q.z,l=Math.hypot(dx,dz)||.01;if(l<R&&Math.abs(p.y-q.y)<e.d.body.h+r){p.x=q.x+dx/l*R;p.z=q.z+dz/l*R}}
   for(const b of feetL){const R=b.r+r;if(p.y-b.y>b.h+r*.6)continue;const dx=p.x-b.x,dz=p.z-b.z,d=Math.hypot(dx,dz)||.01;if(d<R){p.x=b.x+dx/d*R;p.z=b.z+dz/d*R}}
-  for(const b of[...city.b,...PLACES.sites]){const q=TYPES[b.t],R=q.r+r;if(p.y-b.y>q.h+r*.6)continue;const dx=p.x-b.x,dz=p.z-b.z,d=Math.hypot(dx,dz)||.01;if(d<R){p.x=b.x+dx/d*R;p.z=b.z+dz/d*R}}
+  for(const b of[...city.b,...PLACES.sites]){const q=TYPES[b.t],R=q.r+r;if(q.own||p.y-b.y>q.h+r*.6)continue;const dx=p.x-b.x,dz=p.z-b.z,d=Math.hypot(dx,dz)||.01;if(d<R){p.x=b.x+dx/d*R;p.z=b.z+dz/d*R}}
 };
 const goal=new T.Vector3;
 const swim=(m,x,y,z,r,yaw,roll,dt)=>{
@@ -387,6 +388,7 @@ function step(dt){
     })
   }
   {const q=D.on&&!ride&&!D.in&&!menuUp,e=PLACES.tick(q?D.p:{x:cam.position.x,y:1e4,z:cam.position.z},t);if(e)placeCard(e)}
+  RUINS.step(dt,t);
   LOOT.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry&&!D.sub&&!menuUp,p:D.p,fw});
   ABOARD.step(dt);
   fleetStep(dt,t);
@@ -560,6 +562,7 @@ window.FATHOM={
   rays,
   SWIMMERS,
   FISHFARM,
+  RUINS,
   podC,
   jelly,
   eels,

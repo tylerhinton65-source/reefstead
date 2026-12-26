@@ -24,7 +24,7 @@ const rr=(p,w,h,r)=>{
 /* a flat panel with rounded corners and a soft edge. Its back is at z, it is d thick and faces -z, into the room */
 function panel(k,x,y,z,w,h,r,d,c,kind=15,e=.012){
   const s=rr(new T.Shape,w-e*2,h-e*2,Math.max(.01,r-e)),
-    g=new T.ExtrudeGeometry(s,{depth:Math.max(.001,d-e),bevelEnabled:true,bevelSize:e,bevelThickness:e,bevelSegments:2,curveSegments:4});
+    g=new T.ExtrudeGeometry(s,{depth:Math.max(.001,d-e),bevelEnabled:true,bevelSize:e,bevelThickness:e,bevelSegments:1,curveSegments:3});
   // only the front can be seen, so the back and its edge are left out
   g.translate(0,0,-d);
   k.add(cut(g,p=>p[2]<-.0005),c,0,k.m(x,y,z),kind)
@@ -77,8 +77,11 @@ function slab(k,h,y,holes,col,kind,e,lamp,c){
 function wall(k,type,w,zi){
   const z=zi,W=w-.62; // the columns stand in the corners
   // skirting with a thin line of light, and a cornice that hides the lamps
-  mould(k,w,z,0,[[.045,0],[.045,.012],[.06,.02],[.06,.13],[.045,.145],[0,.15]],INK);
-  k.bx(W,.012,.012,0,.158,z-.006,AQUA,.95);
+  // a doorway leaves the middle free
+  for(const[x,l]of type=='door'?[[-1.7,1.56],[1.7,1.56]]:[[0,w]])k.at(x,0,0,0,()=>{
+    mould(k,l,z,0,[[.045,0],[.045,.012],[.06,.02],[.06,.13],[.045,.145],[0,.15]],INK);
+    k.bx(l-.04,.012,.012,0,.158,z-.006,AQUA,.95)
+  });
   mould(k,w,z,2.98,[[0,-.26],[.03,-.25],[.05,-.2],[.05,-.17],[.1,-.13],[.15,-.05],[.15,0]],PEARL);
   k.bx(w,.022,.03,0,2.785,z-.05,WARM,.95);
   if(type=='pano')return;
@@ -88,7 +91,7 @@ function wall(k,type,w,zi){
     for(const s of[-1,1])panel(k,s*.79,.46,z,1.5,.42,.05,.034,WAINS);
     return
   }
-  if(type=='hatch'){
+  if(type=='hatch'||type=='door'){
     for(const s of[-1,1]){panel(k,s*1.51,1.9,z,1.1,1.56,.07,.034,PANEL);panel(k,s*1.51,.6,z,1.1,.78,.07,.034,WAINS);rail(k,s*1.51,1.06,z,1.14)}
     return
   }
@@ -104,7 +107,7 @@ function rail(k,x,y,z,w){
 function frame(k,y,z,w,h,r,t=.13){
   const s=rr(new T.Shape,w+t*2,h+t*2,r+t);
   s.holes.push(rr(new T.Path,w,h,r));
-  const g=new T.ExtrudeGeometry(s,{depth:.04,bevelEnabled:true,bevelSize:.018,bevelThickness:.018,bevelSegments:2,curveSegments:8});
+  const g=new T.ExtrudeGeometry(s,{depth:.04,bevelEnabled:true,bevelSize:.018,bevelThickness:.018,bevelSegments:1,curveSegments:7});
   g.translate(0,0,-.058);
   k.add(cut(g,p=>p[2]<-.0005),PEARL,0,k.m(0,y,z),15);
   const l=rr(new T.Shape,w+.012,h+.012,r);
@@ -129,7 +132,7 @@ function ceiling(k,e,sky,open){
     if(sky){
       const s=rr(new T.Shape,2.92,2.92,.34);
       s.holes.push(rr(new T.Path,2.2,2.2,.25));
-      const g=new T.ExtrudeGeometry(s,{depth:.05,bevelEnabled:true,bevelSize:.02,bevelThickness:.02,bevelSegments:2,curveSegments:6});
+      const g=new T.ExtrudeGeometry(s,{depth:.05,bevelEnabled:true,bevelSize:.02,bevelThickness:.02,bevelSegments:1,curveSegments:5});
       g.translate(0,0,-.07);
       k.add(cut(g,p=>p[2]<-.0005),PEARL,0,k.m(0,0,0),15);
       // slim bars across the glass
@@ -145,5 +148,7 @@ function column(k,x,z){
   for(const[y,h,c]of[[.09,.18,INK],[2.8,.1,PEARL],[1.06,.05,PEARL]])k.cy(.36,.36,h,x,y,z,c,0,24);
   k.cy(.345,.345,.014,x,.2,z,AQUA,.95,24)
 }
-return{wall,frame,slab,ceiling,column,panel,mould,rail,PEARL,PANEL,WAINS,GAP,INK,AQUA,WARM,OAK}
+// only for looks, so none of it is drawn from far away
+const near=f=>(k,...a)=>k.fine(()=>f(k,...a));
+return{wall:near(wall),frame:near(frame),slab,ceiling:near(ceiling),column:near(column),panel,mould,rail,PEARL,PANEL,WAINS,GAP,INK,AQUA,WARM,OAK}
 })();

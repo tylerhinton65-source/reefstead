@@ -51,8 +51,8 @@ const top=w=>{let b=0;for(let i=1;i<6;i++)if(w[i]>w[b])b=i;return b};
 const regionAt=(x,z)=>Math.hypot(x,z)<HOME+30?null:R[top(weigh(x,z))];
 const w2=new Float64Array(6),raw=(x,z)=>{weigh(x,z,w2);let h=0;for(let i=0;i<6;i++)if(w2[i]>.015)h+=w2[i]*R[i].h(x,z);return h+swell(x,z)};
 /* ---------- level ground under the landmarks that lie far out ---------- */
-const pads=Object.values(PLACES.list).filter(d=>Math.hypot(...d.at)>CORE).map(d=>({x:d.at[0],z:d.at[1],r:d.r+3,R:d.r*1.8+16,y:raw(...d.at)}));
-function pad(x,z,h){for(const p of pads){const dx=x-p.x,dz=z-p.z;if(Math.abs(dx)>p.R||Math.abs(dz)>p.R)continue;const f=1-ss(p.r,p.R,Math.hypot(dx,dz));if(f>0)h=mix(h,p.y+(no(x*.07,z*.07,43)-.5)*1.4,f)}return h}
+const pads=Object.values(PLACES.list).filter(d=>Math.hypot(...d.at)>CORE).map(d=>d.own?{own:1,x:d.at[0],z:d.at[1],r:210,R:280}:({x:d.at[0],z:d.at[1],r:d.r+3,R:d.r*1.8+16,y:raw(...d.at)}));
+function pad(x,z,h){for(const p of pads){const dx=x-p.x,dz=z-p.z;if(Math.abs(dx)>p.R||Math.abs(dz)>p.R)continue;if(p.own){h=ATLANTIS.ground(x,z,h);continue}const f=1-ss(p.r,p.R,Math.hypot(dx,dz));if(f>0)h=mix(h,p.y+(no(x*.07,z*.07,43)-.5)*1.4,f)}return h}
 /* ---------- clearings: flat ground with room to build ---------- */
 const CG=92,CN=Math.ceil(EDGE/CG)+1,cc=new Map;
 function clr(i,j){
@@ -99,8 +99,8 @@ const turf=(c,x,z,y,sl,w)=>{
   const v=grass(x,z,y,homeGrass(x,z,y))*(1-ss(.5,.8,sl));
   return v>0?c.lerp(GREEN,v*.76):c
 };
-const GREEN=new T.Color('#6c8a34');
-const lush=(x,z,y,v)=>{const q=Math.hypot(x,z);if(q<HOME)return v;weigh(x,z);let g=0;for(let i=0;i<6;i++)g+=W[i]*R[i].grass;const f=flat(x,z);let n=ss(.62-g*.42,.8-g*.42,f1(x*.045+60,z*.045))*Math.min(1,g*1.1);if(g>.9)n=Math.max(n,.2+.78*no(x*.06,z*.06,42));if(f)n*=1-.72*f[0];n*=ss(-34,-20,y)*(1-ss(20,30,y));return mix(v,n,ss(HOME,OUT-10,q))};
+const GREEN=new T.Color('#6c8a34'),PALE=new T.Color('#d9cda6');
+const lush=(x,z,y,v)=>{const q=Math.hypot(x,z);if(q<HOME)return v;const c=ATLANTIS.lush(x,z);if(c>=0)return c;weigh(x,z);let g=0;for(let i=0;i<6;i++)g+=W[i]*R[i].grass;const f=flat(x,z);let n=ss(.62-g*.42,.8-g*.42,f1(x*.045+60,z*.045))*Math.min(1,g*1.1);if(g>.9)n=Math.max(n,.2+.78*no(x*.06,z*.06,42));if(f)n*=1-.72*f[0];n*=ss(-34,-20,y)*(1-ss(20,30,y));return mix(v,n,ss(HOME,OUT-10,q))};
 
 const api={H,R,regionAt,grass,homeGrass,turf,clears,vents,EDGE,air:false,region:null};let X=null,seen=new Set,cur=null,said=0,inView=0;
 const col=c=>new T.Color(c),tmp=col('#fff');
@@ -148,7 +148,18 @@ function paint(x,y,z,sl,out,w=gw){
   }
   k3.copy(k2).multiplyScalar(.55);
   k2.lerp(k3,ss(.5,1.1,sl)*.8);
-  return turf(out.lerp(k2,ss(158,215,Math.max(Math.abs(x),Math.abs(z),Math.hypot(x,z)*.86))),x,z,y,sl,w)
+  turf(out.lerp(k2,ss(158,215,Math.max(Math.abs(x),Math.abs(z),Math.hypot(x,z)*.86))),x,z,y,sl,w);
+  // pale sand and green lawns round Atlantis, in the middle of the dark
+  const at=ATLANTIS.near(x,z);
+  if(at>0){
+    const low=ss(-46,-62,y);
+    k3.copy(PALE).lerp(g0.rock,ss(.5,1,sl)*.6).lerp(R[4].c[1],low*.8);
+    if(sl<.8&&ATLANTIS.lush(x,z)>0)k3.lerp(GREEN,grass(x,z,y,0)*.7);
+    out.lerp(k3,at);
+    w[4]=mix(w[4],low,at);
+    w[3]*=1-at
+  }
+  return out
 }
 // makes one square of ground, a row at a time: it pauses at each yield so a big square can be spread over several frames
 function*ground(ci,cj,n){
@@ -308,6 +319,16 @@ function mood(k){
   api.ray.copy(ray0).lerp(k1,k);
   X.specks.material.color.copy(dust0).lerp(k2,k)
 }
+// Atlantis has clear water of its own, green and gold
+const HAVEN={r:.4,g:1.04,b:1.55},ray1=col('#ffeebc').multiplyScalar(1.9),dust1=col('#ffe9b0'),GILT=col('#ffd9a0');
+function haven(a){
+  sea.r=mix(sea.r,HAVEN.r,a);
+  sea.g=mix(sea.g,HAVEN.g,a);
+  sea.b=mix(sea.b,HAVEN.b,a);
+  sea.a=mix(sea.a,.3,a);
+  api.ray.lerp(ray1,a);
+  X.specks.material.color.lerp(dust1,a)
+}
 api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;let made=0;
   // ground
   const ci=Math.floor(x/CH),cj=Math.floor(z/CH),n=Math.ceil(FAR/CH);const want=[];for(let i=ci-n;i<=ci+n;i++)for(let j=cj-n;j<=cj+n;j++){if(i>=-2&&i<2&&j>=-2&&j<2)continue;const dx=Math.max(i*CH-x,0,x-(i+1)*CH),dz=Math.max(j*CH-z,0,z-(j+1)*CH),d=Math.hypot(dx,dz);if(d<FAR&&Math.hypot((i+.5)*CH,(j+.5)*CH)<EDGE+100)want.push([d,i,j])}want.sort((a,b)=>a[0]-b[0]);const keep=new Set;
@@ -326,13 +347,13 @@ api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;
   const mv=Math.hypot(x-(api.ox??1e9),z-(api.oz??1e9))>18;if(oreDirty||mv){api.ox=x;api.oz=z;drawOre(x,z);drawAir(x,z);if(cells.size>220)forget(x,z)}
   lawn(p);
   // the water takes on the mood of the place
-  const r=Math.hypot(x,z),k=ss(112,190,r)*(o.on?1:0);weigh(x,z);let R0=0,G0=0,B0=0;for(let i=0;i<6;i++){R0+=W[i]*R[i].tint[0];G0+=W[i]*R[i].tint[1];B0+=W[i]*R[i].tint[2]}const dk=o.on?mix(1,.2,ss(-22,-66,p.y)):1,tr=mix(1,R0,k)*dk,tg=mix(1,G0,k)*mix(1,dk,.95),tb=mix(1,B0,k)*mix(1,dk,.85);mood(k);for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value]){const l=LUM(c)*lean;c.r=mix(c.r,sea.r*l,sea.a);c.g=mix(c.g,sea.g*l,sea.a);c.b=mix(c.b,sea.b*l,sea.a);c.r*=tr;c.g*=tg;c.b*=tb}if(dk<1){X.U.uGlow.value*=1+(1-dk)*1.3;X.sun.intensity*=mix(1,dk,.85);X.hemi.intensity*=mix(1,dk,.6);X.U.uSun.value*=dk}if(k>0)X.scene.fog.density*=1+k*(W[1]*.7+W[4]*.35);
+  const r=Math.hypot(x,z),k=ss(112,190,r)*(o.on?1:0);weigh(x,z);let R0=0,G0=0,B0=0;for(let i=0;i<6;i++){R0+=W[i]*R[i].tint[0];G0+=W[i]*R[i].tint[1];B0+=W[i]*R[i].tint[2]}const at=o.on?ATLANTIS.calm(x,z):0,dk=o.on?mix(mix(1,.2,ss(-22,-66,p.y)),1,at*.8):1,tr=mix(1,R0,k*(1-at))*dk,tg=mix(1,G0,k*(1-at))*mix(1,dk,.95),tb=mix(1,B0,k*(1-at*.4))*mix(1,dk,.85);mood(k);if(at>0)haven(at);for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value]){const l=LUM(c)*lean;c.r=mix(c.r,sea.r*l,sea.a);c.g=mix(c.g,sea.g*l,sea.a);c.b=mix(c.b,sea.b*l,sea.a);c.r*=tr;c.g*=tg;c.b*=tb}if(at>0){X.sun.color.lerp(GILT,at*.6);X.sun.intensity*=1+.5*at;for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value])c.multiplyScalar(1-.4*at)}if(dk<1){X.U.uGlow.value*=1+(1-dk)*1.3;X.sun.intensity*=mix(1,dk,.85);X.hemi.intensity*=mix(1,dk,.6);X.U.uSun.value*=dk}if(k>0)X.scene.fog.density*=(1+k*(W[1]*.7+W[4]*.35)*(1-at))*(1-.56*at);
   // fish and jellies move with you once you are far from home
   if(o.on&&r>120&&X.schools&&(inView-=dt)<0){inView=1.5;for(const s of X.schools)if(Math.hypot((s.x??s.cx)-x,(s.z??s.cz)-z)>s.R+85){const a=Math.random()*TAU;s.cx=x+S(a)*(s.R+38);s.cz=z+C(a)*(s.R+38);s.x=s.z=null;s.y=Math.max(p.y-4,hAt(s.cx,s.cz)+7)+Math.random()*9}for(const s of X.jelly){if(Math.hypot(s.x-x,s.z-z)>95){const a=Math.random()*TAU,d=50+Math.random()*30;s.x=x+S(a)*d;s.z=z+C(a)*d;s.y=hAt(s.x,s.z)+8+Math.random()*16}}}
   // air plants
   api.air=false;if(o.on)for(const b of api.breath){const d=Math.hypot(b.x-x,b.z-z);if(d>70)continue;if(Math.random()<dt*7)X.bubble(b.x,b.y+2*b.s,b.z,1,.4);if(d<3.4&&p.y<b.y+7)api.air=true}
   // what have we found
-  let ev=null;if(o.on){const i=Math.floor(x/CELL),j=Math.floor(z/CELL),s0=seen.size;for(let a=-2;a<3;a++)for(let b=-2;b<3;b++)if(a*a+b*b<6)seen.add((i+a)+','+(j+b));if(seen.size!=s0)api.dirty=true;const g=r<128?-1:top(W);said-=dt;if(g!=cur&&(g<0||W[g]>.62)&&said<0){const was=cur;cur=g;if(g>=0){said=7;ev={region:R[g]};api.region=R[g].id}else api.region=was==null?null:'home'}}
+  let ev=null;if(o.on){const i=Math.floor(x/CELL),j=Math.floor(z/CELL),s0=seen.size;for(let a=-2;a<3;a++)for(let b=-2;b<3;b++)if(a*a+b*b<6)seen.add((i+a)+','+(j+b));if(seen.size!=s0)api.dirty=true;const g=r<128?-1:top(W);said-=dt;if(g!=cur&&(g<0||W[g]>.62)&&said<0&&ATLANTIS.near(x,z)<.2){const was=cur;cur=g;if(g>=0){said=7;ev={region:R[g]};api.region=R[g].id}else api.region=was==null?null:'home'}}
   if(api.open)drawMap(p,o.yaw||0);else bake(1);return ev};
 const e3=new T.Vector3;
 api.push=(p,ex=.5)=>{for(const c of near)for(const{o,q,h}of c.rocks){if(o.off)continue;const dx=p.x-o.x,dy=(p.y-o.y)/h,dz=p.z-o.z,d=Math.hypot(dx,dy,dz),g=q+ex;if(d<g){const f=(g-d)/(d||1);p.x+=dx*f;p.z+=dz*f;p.y+=Math.max(0,dy*f*.7)}}};
@@ -414,7 +435,7 @@ function nameOf(){
   }
   names.sort((a,b)=>b.n-a.n)
 }
-function mapUI(){const st=document.createElement('style');st.textContent='#wmap{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:#03202ce0}#wmap canvas{position:static;width:min(94vw,calc(100dvh - 90px));height:auto;aspect-ratio:1;touch-action:none}#wmapZ{left:12px}#wmapX{right:12px}#wmapX,#wmapZ{position:absolute;top:12px;padding:0 18px}';document.head.append(st);
+function mapUI(){const st=document.createElement('style');st.textContent='#wmap{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:#03202ce0}#wmap canvas{position:static;width:min(94vw,calc(100dvh - 90px));height:auto;aspect-ratio:1;touch-action:none}#wmapZ{left:12px}#wmapX{right:12px}#wmapX,#wmapZ,#wmapA{position:absolute;top:12px;padding:0 18px}#wmapA{top:auto;bottom:12px}#wmapA[hidden]{display:none}';document.head.append(st);
   el=document.createElement('div');el.id='wmap';el.hidden=true;el.innerHTML='<canvas aria-label="Map of the sea"></canvas><button id="wmapZ" class="steel"></button><button id="wmapX" class="steel">Close</button>';document.body.append(el);cx=el.firstChild.getContext('2d');el.lastChild.onclick=()=>api.toggle(false);
   const zb=el.children[1];api.zoom=v=>{want=cl(v,NEAR,MR);zb.textContent=want>NEAR*2?'Around me':'Whole sea'};api.zoom(NEAR);zb.onclick=()=>api.zoom(want>NEAR*2?NEAR:MR);
   el.addEventListener('wheel',e=>{e.preventDefault();api.zoom(want*Math.exp(e.deltaY*.0015))},{passive:false});

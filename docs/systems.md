@@ -148,6 +148,15 @@ A round map under the top bar while you swim or drive a sub, 115 m in each direc
 - **One pool:** `G.res` is the only place iron, sand and copper are kept. Everything gathered or dug goes straight in from anywhere, and building spends from it (`pay`). Nobody carries ore (Tyler, Dec 26 2026). `load` in `main.js` moves what old saves had in a bag or a sub's hold into it.
 - First goals: open the crate, build a small room, power it. Then the ones in `needs.js` and `power.js`.
 
+## Inside the rooms (`js/shell.js` shapes, `SHELLFX` in `js/game/graphics.js` light)
+The look every room and new building shares: pearl white frames, panels with real edges, a dark blue skirting, warm oak floors, thin aqua and warm white light lines. Orange only as a small accent.
+- `SHELL.wall(k,type,w,zi)` dresses a wall, `frame` goes round a window, `ceiling` and `column` do one square. Nearly all of it is `k.fine`, so it isn't drawn from far away. Between .9 and 2.4 high keep it flatter than .06, because pictures hang .07 in front of the wall.
+- `SHELL.slab` makes a floor or ceiling of one 5 by 5 square that knows its walls and its lamp (a code in the uv). The surface effect uses that for dark edges, the border in the wood, and lamps and windows mirrored in the floor (`mirror`). It is worked out per dot, with no extra lights or pictures. Anything else keeps the plain look. It only works for squares on the building grid.
+- `uRoom` is the room's soft light. It comes from the middle of each square, so things have a bright and a dark side. The one real lamp (`lampR`) hangs at 2.1 and barely touches ceilings, or they turn white.
+- Skylights are open: the ceiling has a hole and you see the water. Indoors, sunbeams near you are hidden and lamp glows are smaller, because walls cut them into hard streaks.
+- `HOME.fit` puts a soft shadow under every piece of furniture that stands on the floor.
+- Grass keeps clear of the whole square under a room, so blades don't poke through walls.
+
 ## Furniture (`js/furniture.js` models, `js/game/home.js` television)
 - Every piece is a line in `ITEMS`, and its place in the build list (`TABS`) and price (`COST`) are at the end of `furniture.js`. **Never change the name or floor size (`w`, `d`) of a piece that players already have**, or saved bases end up with things inside each other. `bunk` is the full bed, `bunks` the bunk bed.
 - Marks on a piece: `beds` lists where people lie (a bunk bed has two places), `seat` where you sit, `cook` means meals can be made there, `wall` hangs on a wall, `flat` can be walked on, `tree` holds a fruit tree. Use the marks, not the names.
@@ -204,6 +213,13 @@ New rooms start with solid walls, so things fit against them; windows go in one 
 ## Places (`places.js`)
 Six landmarks and 14 notes: Wreck of the Marigold, Lantern Cave, The Listening Ring, Painted Arch, Outpost 7, Old Grandfather. Only Outpost 7 is near home; the others are 500 to 1000 out, nearest first: Old Grandfather (Turtle Meadows, north), Painted Arch (Table Reefs, south-east), Wreck of the Marigold (Ember Ridge, north-east), Lantern Cave (south-west, by the kelp), The Listening Ring (edge of the Quiet Deep, east, 112 m down). Move one by changing its `at`; past 402 the ground under it levels itself. Reaching Outpost 7 gives you the neighbors' chart, which marks the rest with a ? on the map. A place farther than 230 away is not drawn. `PLACES.species` has 13 swaying plants and animals to use anywhere. Crates, blueprints and keepsakes lie around them, see `loot.js`. The Lantern Cave has no crates (their balloons went through its roof); they are marked `off` in `js/loot.js` so the finds after them keep their numbers in old saves.
 
+## Atlantis (`js/atlantis.js` shapes, `js/game/atlantis.js` looks and light)
+The ruins stand on a flat rock in a round chasm at (1150, -60), past The Listening Ring, floor 100 m down. `ATLANTIS.PLAN` holds the layout; everything is in the city's own space (0,0 is the temple, y 0 the ground, the avenue runs along +z), and `toWorld`/`toLocal` go between. Two terraces, the temple with the crystal heart, the giant with the trident, the avenue with a broken gate, a second fallen giant (head and hand), aqueducts, towers and houses. No finds, blueprints or story yet, on purpose.
+- **Finding it:** it is `secret`, so the neighbors' chart does not mark it. In dev mode the map (M) has a **Go to Atlantis** button (`RUINS.button`).
+- **Making it:** nothing exists until you are within 460 m. Then `ATLANTIS.parts` is a generator that makes one piece at a time, 4 ms a frame (9 when close). The giants are made from distance formulas by `skinOf`. Phones get fewer houses and coarser statues.
+- **Look:** one effect, `mRuin`, with its own surface kinds: 40 blocks, 41 fluted column, 42 key pattern, 43 old gold, 44 mosaic floor, 45 line of light, 46 crystal, 47 statue stone, 48 window. Crystal light is worked out in that effect for the nearest few lamps (`lampsStep`), so no real lights are added.
+- **Water and ground:** `ATLANTIS.calm` makes the water clearer and sunnier there, `ground` shapes the rock, `near` colours it and `street` keeps wild plants off the avenue. `wilds.js` calls these. Walls are simple shapes in `ATLANTIS.solid`, asked by `solidAt` in `player.js`: a new building needs its `block` or `bar` too.
+
 ## Finds, blueprints and the journal (`loot.js`)
 48 crates, 17 blueprint pieces and 10 keepsakes, at the six old places (`IN`, spots in the place's own space) and out in the six regions (`OUT`, level spots picked the same way every time). Every other region find lies within 375 of home and the rest are far out, with 18 richer crates (`FAROUT`). Add new finds at the end of a list, because saves remember them by number. Crates give iron, sand and copper straight to the stores. A blueprint (`BP`) needs all its pieces, then materials; making it changes the plain numbers in `LOOT.n` (`air swim bag use lamp cut scan`), which survival, player and hud read. New gear can add a line to `BP` and read its number, or change `LOOT.n` itself. The journal is J or the book button. Saved as `lt`; old saves simply start with nothing found.
 
@@ -246,6 +262,8 @@ Waves, sky, stars, gulls, a buoy. `SURFACE.air` is true when your head is out. `
 
 ## Sound (`sound.js`)
 Made in code. `SOUND.tick` and `SOUND.update` run each frame; `SOUND.play(name)` for one-off sounds. A volume slider in the menu would be a good addition.
+
+Music is made up in `js/sound.js`: `MODE` moods that wander, and written `SONGS`. A new song goes in `SONGS` and `TRACKS`, and in `INDOORS` if it should play in rooms by itself. The player in the pause menu (`js/game/jukebox.js`) lists `TRACKS`. While it plays, only the music runs (`SOUND.listen`) and the game stays paused. The chosen song is kept under `reefstead-track` and its volume under `reefstead-music`, per device.
 
 Hatches, footsteps, building, switching tools, power going out and coming back, machines nearby and submarine engines are in `js/game/noises.js`, which watches the game each frame and calls `SOUND.play` or `SOUND.near`. A new machine that hums goes in `KIND` there. Leaks, passing trains, the dock crane and the station lift are measured there too, in `machines` and `step`. Tests can't hear, so check loudness by rendering through `SOUND._offline`: small sounds peak around 0.05 to 0.2, the sea with music around 0.4.
 
