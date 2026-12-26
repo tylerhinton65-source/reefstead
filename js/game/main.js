@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...COLONY.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...SEAMS.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...SUPPORT.dump()}:{}),
@@ -27,7 +27,7 @@ function load(s){
   clearFleet();
   (s.subs||[]).forEach(a=>SUBS[a[0]]&&addSub(...a));
   G.toldS=s.subs&&s.subs.length||0;
-  Object.assign(G.res,{iron:0,sand:0,copper:0},s.res);
+  Object.assign(G.res,{iron:0,sand:0,copper:0,star:0},s.res);
   Object.assign(G.bag,{iron:0,sand:0,copper:0},s.bag);
   G.air=s.air??AIR;
   G.told=s.told;
@@ -35,6 +35,7 @@ function load(s){
   G.kit=s.kit;
   TOOLBAR.reset();
   ores.L.forEach(o=>o.hp=3);
+  SEAMS.clear();
   while(city.b.length)dropB(city.b[0]);
   loadBase(s.base);
   PLACES.load(s.pl||{seen:[],got:[]});
@@ -47,6 +48,7 @@ function load(s){
   s.l.forEach(([i,j])=>B[i]&&B[j]&&addL(B[i],B[j]));
   POWER.load(s.pw,B);
   MINES.load(s.mn,B);
+  SEAMS.load(s,B);
   COLONY.load(s);
   SUPPORT.load(s);
   NEEDS.load(s.nd);
@@ -108,10 +110,10 @@ WILDS.install({
   hemi,
   kelpKind:26,
   story:()=>G.story,
-  taken:(x,z,r)=>LOOT.near(x,z,r)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<4+r),
-  bareAt:(x,z)=>city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r),
+  taken:(x,z,r)=>LOOT.near(x,z,r)||SEAMS.near(x,z,r)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<4+r),
+  bareAt:(x,z)=>SEAMS.near(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r),
   all:()=>G.dev,
-  marks:()=>[...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
+  marks:()=>[...SEAMS.marks(),...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
     ...PLACES.sites.filter(b=>b.seen||G.dev||charted()).map(b=>({
       x:b.x,z:b.z,s:5,
       c:b.seen||G.dev?'#ffd15c':'#d9c89a',
@@ -234,6 +236,7 @@ function step(dt){
   baseStep(dt,t);
   POWER.step(dt,t);
   MINES.step(dt);
+  SEAMS.step(dt);
   COLONY.step(dt,t);
   NEAR.step();
   podStep(dt);
@@ -469,6 +472,7 @@ window.FATHOM={
   ready:false,
   POWER,
   MINES,
+  SEAMS,
   COLONY,
   NEAR,
   SUPPORT,

@@ -31,15 +31,17 @@ const bagN=()=>RK.reduce((a,k)=>a+G.bag[k],0),airMax=()=>AIR+LOOT.n.air+5*Math.m
 const short=t=>{
   if(!G.story||G.dev||!COST[t])return'';
   const L=RK.map((k,i)=>[COST[t][i]-G.res[k],k]).filter(a=>a[0]>0);
+  const st=(STARS[t]||0)-(G.res.star||0);
+  if(STARS[t]&&st>0)L.push([st,'starstone']);
   return L.length?'Needs '+L.map(a=>`${a[0]} more ${a[1]}`).join(' and '):''
 };
-const pay=(t,d)=>{if(G.story&&COST[t]&&!(G.dev&&d>0)){RK.forEach((k,i)=>G.res[k]=Math.max(0,G.res[k]-COST[t][i]*d));resHud()}};
+const pay=(t,d)=>{if(G.story&&COST[t]&&!(G.dev&&d>0)){RK.forEach((k,i)=>G.res[k]=Math.max(0,G.res[k]-COST[t][i]*d));if(STARS[t])G.res.star=Math.max(0,(G.res.star||0)-STARS[t]*d);resHud()}};
 const need=t=>solo()?0:G.story&&t=='spire'?20:TYPES[t].need;
 function resHud(){
-  $('res').replaceChildren(...RK.map(k=>{
+  $('res').replaceChildren(...(G.res.star?[...RK,'star']:RK).map(k=>{
     const d=document.createElement('span'),i=document.createElement('i');
-    i.style.background=RCOL[k];
-    d.append(i,`${RN[k]} ${G.dev?'∞':G.res[k]}`);
+    i.style.background=RCOL[k]||SEAMKIT.STAR;
+    d.append(i,`${RN[k]||'Starstone'} ${G.dev?'∞':G.res[k]}`);
     if(G.bag[k]){const e=document.createElement('em');e.textContent=' +'+G.bag[k];d.append(e)}
     return d
   }),...(base.food?[(()=>{const d=document.createElement('span'),i=document.createElement('i');i.style.background='#6bb33a';d.append(i,`Food ${base.food}`);return d})()]:[]));

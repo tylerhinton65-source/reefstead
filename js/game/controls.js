@@ -39,7 +39,7 @@ function begin(t,from){
   if(from)from.g.visible=false;
   scene.add(hold.g);
   ringG.visible=true;
-  rings(d.r,d.link||G.story&&POWER.isGen(t)?REACH:d.joy?d.joyR||JOY:0);
+  rings(d.r,d.link||d.node==2||G.story&&POWER.isGen(t)?REACH:d.joy?d.joyR||JOY:0);
   if(D.on){
     D.menu=false;
     diveUI();
@@ -63,7 +63,7 @@ function moveHold(x,z,no){
   h.no=no;
   const d=TYPES[h.t];
   if(d.vent){const v=VENTS.find(v=>Math.hypot(v.x-x,v.z-z)<9);if(v){x=v.x;z=v.z}}
-  if(d.node){const v=MINES.snapTo(x,z,h.from);if(v){x=v.x;z=v.z}}
+  if(d.node){const v=nodeOf(h.t).snapTo(x,z,h.from);if(v){x=v.x;z=v.z}}
   h.x=Math.round(x);
   h.z=Math.round(z);
   h.bad=why(h.t,h.x,h.z,h.from)||(no?'Aim at some open sand':'')||(h.from?'':short(h.t));
@@ -139,7 +139,7 @@ function select(b){
   ringG.visible=false;
   if(!b){if(!ride)$('card').hidden=true;return}
   const d=TYPES[b.t];
-  rings(d.r,d.link||G.story&&POWER.isGen(b.t)?REACH:d.joy?d.joyR||JOY:0);
+  rings(d.r,d.link||d.node==2||G.story&&POWER.isGen(b.t)?REACH:d.joy?d.joyR||JOY:0);
   ringG.visible=true;
   mRing.color.set(0x3df0dc);
   dropRings(b.x,b.z);
@@ -421,7 +421,7 @@ function drawTray(){
   drawTabs();
   if(tab!='city'&&D.on)return drawParts();
   const t=$('tray'),x=t.scrollLeft;
-  t.replaceChildren(...Object.keys(TYPES).filter(k=>solo()?KEEP.includes(k):!TYPES[k].node&&!TYPES[k].one||k=='spire'&&G.story&&!city.b.some(b=>b.t=='spire')).map(k=>{
+  t.replaceChildren(...Object.keys(TYPES).filter(k=>solo()?KEEP.includes(k):!TYPES[k].node&&!TYPES[k].one&&!STARS[k]||k=='spire'&&G.story&&!city.b.some(b=>b.t=='spire')).map(k=>{
     const d={name:TYPES[k].name,need:need(k)},b=document.createElement('button'),i=new Image,s=document.createElement('span');
     i.dataset.t=k;
     if(thumb[k])i.src=thumb[k];
@@ -440,6 +440,7 @@ function drawTray(){
         if(!G.dev&&G.res[q]<n)e.className='no';
         c.append(e)
       });
+      starTag(k,c);
       b.append(c)
     }
     b.className=open(k)?(hold&&hold.t==k?'on':''):'lock';

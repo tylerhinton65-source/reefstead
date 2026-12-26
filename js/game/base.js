@@ -37,10 +37,10 @@ const TABS={
   city:['City'],
   tools:['Tools','multi','blade','claw','flask','tin'],
   rooms:['Rooms','found','hall','roomS','roomM','roomL','hatch','pano','win','solid','stairs','ladder'],
-  power:['Power','turbine','solar','battery'],
+  power:['Power','turbine','solar','battery','starcore'],
   farm:['Life support','oxygen','filter','farmdome','bedgrow','plot'],
   home:['Furniture','bunk','sofa','table','kitchen','desk','shelf','locker','tank','lampf','rug','plantp','art'],
-  mine:['Mining','mine'],
+  mine:['Mining','mine','seamdrill'],
   travel:['Travel','station','dock']
 };
 const PN=t=>TYPES[t]?TYPES[t].name:(PIECES[t]||WALLS[t]||ITEMS[t]).n,mLeaf=wet(std({side:T.DoubleSide,envMapIntensity:.4}),{sway:.006});
@@ -400,7 +400,7 @@ function act(){
 }
 function sleepNow(){
   $('fade').style.opacity=1;
-  setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
+  setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);SEAMS.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
 }
 function grow(s){for(const q of base.it)if(q.crop&&q.st<3){q.age=Math.min(CROPS[q.crop].time,q.age+s*(watered(q)&&POWER.on(q)?1:1/3));if(stage(q)!=q.st)showCrop(q)}}
 function harvest(q){const c=CROPS[q.crop],n=c.food*(ITEMS[q.t].yield||(q.t=='plot'?3:1));base.food+=n;q.age=0;showCrop(q);got(`+${n} food`);bubble(q.x,q.y+1,q.z,D.dry?0:8);resHud();save()}
@@ -554,6 +554,7 @@ function fitStruct(t,i,k,l,r){
     if(Math.hypot(x,z)>WILDS.EDGE-20)return{bad:'Too close to the edge of the sea'};
     for(const c of[...city.b,...PLACES.sites])if(Math.hypot(c.x-x,c.z-z)<TYPES[c.t].r+3.1)return{bad:'Too close to the '+TYPES[c.t].name.toLowerCase()};
     if(VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<6))return{bad:'Leave the hot vent clear'};
+    if(G.story&&SEAMS.near(x,z,3))return{bad:'Too close to the rich seam'};
     for(const c of city.l)for(const q of c.pts)if(Math.abs(q.x-x)<3.6&&Math.abs(q.z-z)<3.6&&q.y>Y-1&&q.y<Y+(t=='farmdome'?9:5))return{bad:'A monorail track runs through here'};
     if(!D.dry&&Math.abs(D.p.x-x)<3.1&&Math.abs(D.p.z-z)<3.1&&D.p.y>Y-1&&D.p.y<Y+4.4)return{bad:'Back up a little'}
   }
@@ -858,6 +859,7 @@ function drawParts(){
         if(!G.dev&&G.res[q]<n)e.className='no';
         c.append(e)
       });
+      starTag(k,c);
       b.append(c)
     }
     b.className=bp&&bp.t==k||hold&&hold.t==k?'on':'';

@@ -35,6 +35,14 @@ Survival only. A mine snaps onto a lump of iron, sand or copper and digs it fore
 - `b.p` is what it digs, `b.part` how far along the next piece is. A worker keeps `b.busy` above 0 and stands at `MINEKIT.STAND`. Old saves had a bin (`mn`); it is added to the stores on load.
 - `NEAR` (top of `mines.js`) is for anything in the sea you use with E: push a function that returns `{v,n,f}` onto `NEAR.L`.
 
+## Rich seams and ore trains (`js/seams.js` models, `js/game/seams.js` rules)
+Survival only. Tyler: "maybe make some resources you have to build a monorail to". Twelve big seams lie 470 to 890 out (`SEAMS.L`, add new ones at the end). A seam drill (`node:2`) stands on one, needs power, and digs 15 pieces a minute with starstone among them. Numbers are in `TUNE`.
+- This is the one kind of ore that does **not** go straight into `G.res`. It waits in the drill (`b.ore`) for a station within 36, rides in the train's ore cars (`l.load`), and arrives at a station beside the pod or a base at least 200 from the drill. Lines can be chained: each train carries it one station closer to home, and stations hold it in between.
+- Moving or removing a drill, station or track sends what it held to the stores. So does loading a save made while a train was on its way.
+- Tracks carry power, so a line from home also runs the drill. A 480 m trip takes under a minute.
+- **Starstone** (`G.res.star`) comes only from seams. `STARS` says what costs it, on top of the usual three in `COST`. So far: the star core, 40 power day and night.
+- The nearest seam is on the map once you have a sub dock or a station, the others once you swim near. The goals after the sub dock lead through it (`SEAMS.goal`).
+- The posts of a track are joined into four meshes (`repeat` in `city.js`), so long lines are cheap to draw.
 
 ## Colonists (`js/people.js` model, `js/game/colony.js` what they do)
 Survival only. Wren, Juno and Otto swim down 12 seconds after the first room with a hatch has power, by day. They need nothing and can't be hurt. Numbers are in `TUNE`.

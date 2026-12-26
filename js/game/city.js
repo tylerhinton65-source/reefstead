@@ -20,6 +20,7 @@ function addB(t,x,z,r=0,p=0,pop=true){
   return b
 }
 function dropB(b){
+  SEAMS.drop(b);
   scene.remove(b.g);
   (b.subs||[]).forEach(s=>scene.remove(s.m));
   city.b.splice(city.b.indexOf(b),1);
@@ -31,7 +32,8 @@ function why(t,x,z,skip){
   const d=TYPES[t],s=seat(t,x,z);
   if(d.vent&&!VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<3))return'Place this on a glowing vent, down on the eastern ledge';
   if(!d.vent&&VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<d.r+3))return'Leave the hot vent clear';
-  if(d.node&&MINES.bad(x,z))return MINES.bad(x,z);
+  if(d.node&&nodeOf(t).bad(x,z))return nodeOf(t).bad(x,z);
+  if(d.node!=2&&G.story&&SEAMS.near(x,z,d.r))return'Too close to the rich seam';
   if(Math.hypot(x,z)>WILDS.EDGE-20)return'Too close to the edge of the sea';
   if(s.slope>5.5)return'Too steep here';
   if(feetL.some(b=>Math.hypot(b.x-x,b.z-z)<d.r+b.r))return'Too close to your base';
@@ -45,11 +47,24 @@ for(const b of PLACES.sites)b.g.traverse(o=>{if(o.userData)o.userData.site=1});
 
 /* ---------- Monorail ---------- */
 const mBeam=new T.MeshStandardMaterial({color:0xdfe9e7,roughness:.45,envMapIntensity:.5}),mLine=new T.MeshBasicMaterial({color:0x3df0dc}),mPyl=new T.MeshStandardMaterial({color:0x1c5061,roughness:.6});
-const pylG=new T.BoxGeometry(1.7,.35,.6),footG=new T.CylinderGeometry(.9,1.2,.5,14),bandG=new T.TorusGeometry(.3,.06,6,16);
+const pylG=new T.BoxGeometry(1.7,.35,.6),footG=new T.CylinderGeometry(.9,1.2,.5,14),bandG=new T.TorusGeometry(.3,.06,6,16),postG=new T.CylinderGeometry(.24,.42,1,12);
+// one shape copied to many places, as a single mesh
+function repeat(q,L){
+  const g=new T.BufferGeometry,n=q.attributes.position.count,I=[];
+  for(const k of['position','normal'])g.setAttribute(k,new T.BufferAttribute(new Float32Array(n*3*L.length),3));
+  L.forEach((m,i)=>{
+    const c=q.clone().applyMatrix4(m);
+    for(const k of['position','normal'])g.attributes[k].array.set(c.attributes[k].array,i*n*3);
+    for(const v of q.index.array)I.push(v+i*n)
+  });
+  g.setIndex(I);
+  g.userData.own=1;
+  return g
+}
 function route(a,b,floor){ // grid search around buildings, then rounded corners
   const near0=[a.x,a.z,b.x,b.z].every(v=>Math.abs(v)<108),ox=near0?0:Math.round((a.x+b.x)/6)*3,oz=near0?0:Math.round((a.z+b.z)/6)*3,
     C=Math.max(3,Math.ceil(Math.max(Math.abs(a.x-b.x),Math.abs(a.z-b.z))/66)),N=76, // bigger steps for a long line, so both ends fit the grid
-    o=v=>Math.round(v/C)+N/2,w=i=>(i-N/2)*C,ob=city.b.filter(q=>q!=a&&q!=b).map(q=>[q.x,q.z,TYPES[q.t].r+2.6]).concat(feetL.map(q=>[q.x,q.z,q.r+1.4]));
+    o=v=>Math.round(v/C)+N/2,w=i=>(i-N/2)*C,ob=city.b.filter(q=>q!=a&&q!=b).map(q=>[q.x,q.z,TYPES[q.t].r+2.6]).concat(feetL.map(q=>[q.x,q.z,q.r+1.4])).concat(SEAMS.obstacles());
   const free=(x,z)=>!ob.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]);
   const s=o(a.x-ox)+o(a.z-oz)*N,e=o(b.x-ox)+o(b.z-oz)*N,G=new Float32Array(N*N).fill(1e9),F=new Int32Array(N*N).fill(-1),done=new Uint8Array(N*N),open=[[0,s]];
   G[s]=0;
@@ -124,23 +139,21 @@ function addL(a,b){
     }));
     g.add(new T.Mesh(new T.TubeGeometry(side,n,.07,4),mLine))
   }
+  // the posts of a long line are joined into four meshes, so a track 500 long costs no more to draw than a short one
+  const post=[],arm=[],foot=[],band=[],m4=(p,y,ry=0,rx=0,sy=1)=>new T.Matrix4().compose(new T.Vector3(p.x,y,p.z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,0,'YXZ')),new T.Vector3(1,sy,1));
   for(let i=5;i<pts.length-4;i+=7){
-    const p=pts[i],h=p.y-H(p.x,p.z)+1,m=new T.Mesh(new T.CylinderGeometry(.24,.42,h,12),mBeam),q=pts[i+1];
-    m.position.set(p.x,p.y-h/2-.3,p.z);
-    m.castShadow=m.receiveShadow=true;
-    g.add(m);
-    const e=new T.Mesh(pylG,mPyl);
-    e.position.set(p.x,p.y-.35,p.z);
-    e.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);
-    g.add(e);
-    const f=new T.Mesh(footG,mPyl);
-    f.position.set(p.x,H(p.x,p.z)+.15,p.z);
-    f.receiveShadow=true;
-    g.add(f);
-    const r=new T.Mesh(bandG,mLine);
-    r.position.set(p.x,p.y-1.900,p.z);
-    r.rotation.x=PI/2;
-    g.add(r)
+    const p=pts[i],q=pts[i+1],h=p.y-H(p.x,p.z)+1;
+    post.push(m4(p,p.y-h/2-.3,0,0,h));
+    arm.push(m4(p,p.y-.35,Math.atan2(q.x-p.x,q.z-p.z)));
+    foot.push(m4(p,H(p.x,p.z)+.15));
+    band.push(m4(p,p.y-1.9,0,PI/2))
+  }
+  for(const[q,L,m]of[[postG,post,mBeam],[pylG,arm,mPyl],[footG,foot,mPyl],[bandG,band,mLine]]){
+    if(!L.length)continue;
+    const o=new T.Mesh(repeat(q,L),m);
+    o.castShadow=q==postG;
+    o.receiveShadow=q==postG||q==footG;
+    g.add(o)
   }
   const len=cv.getLength(),nc=clamp(Math.floor((len-7)/6.500),2,4),cars=Array.from({length:nc},(_,i)=>{const m=vehicle(i&&i<nc-1?'trainMid':'trainNose');m.traverse(o=>{o.castShadow=false});g.add(m);return m});
   cv.arcLengthDivisions=Math.max(200,n*2);
@@ -153,8 +166,9 @@ function addL(a,b){
   return l
 }
 function dropL(l){
+  SEAMS.drop(l);
   scene.remove(l.g);
-  l.g.traverse(o=>{if(o.geometry&&o.geometry.type=='TubeGeometry')o.geometry.dispose()});
+  l.g.traverse(o=>{if(o.geometry&&(o.geometry.type=='TubeGeometry'||o.geometry.userData.own))o.geometry.dispose()});
   city.l.splice(city.l.indexOf(l),1);
   if(ride&&ride.o==l)stopRide();
   dirtyShadow=true
@@ -163,7 +177,7 @@ const va=new T.Vector3,vb=new T.Vector3,vc=new T.Vector3;
 function moveTrain(l,dt){
   const L=5.150,nc=l.cars.length,e=Math.min(nc*L/2+.4,l.len*.49),end=l.d>0?l.len-e-l.s:l.s-e;
   if(l.wait>0&&!POWER.on(l.a))return; // no power: wait at the platform
-  if(l.wait>0){l.wait-=dt;if(l.wait<=0)l.d*=-1}else{const want=clamp(end*.8+.5,.5,13);l.v+=clamp(want-l.v,-14*dt,5*dt);l.s+=l.d*l.v*dt;if(end<.15){l.v=0;l.wait=4}}
+  if(l.wait>0){l.wait-=dt;if(l.wait<=0)l.d*=-1}else{const want=clamp(end*.8+.5,.5,13);l.v+=clamp(want-l.v,-14*dt,5*dt);l.s+=l.d*l.v*dt;if(end<.15){l.v=0;l.wait=4;SEAMS.stop(l,l.d>0?l.b:l.a)}}
   l.s=clamp(l.s,e,l.len-e);
   l.cars.forEach((c,i)=>{
     const u=clamp((l.s+((nc-1)/2-i)*L)/l.len,.001,.999);

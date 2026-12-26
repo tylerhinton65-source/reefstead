@@ -205,7 +205,7 @@ function aimSpot(){
       for(let i=2;i<56;i++)for(const w of[-.6,0,.6])if(i>(D.in?20:0)&&solidAt(mix(D.p.x,a.x-d.z/L*r*w,i/56),mix(D.p.y,y,i/56),mix(D.p.z,a.z+d.x/L*r*w,i/56)))return false;
       return true
     };
-  if(TYPES[h.t].node)return MINES.snapTo(at(far).x,at(far).z,h.from)||{...at(far),no:false};
+  if(TYPES[h.t].node)return nodeOf(h.t).snapTo(at(far).x,at(far).z,h.from)||{...at(far),no:false};
   if(!TYPES[h.t].vent)for(let o=0;o<40;o+=1.5){if(ok(far+o))return at(far+o);if(far-o>r+5&&ok(far-o))return at(far-o)}
   return{...at(far),no:!TYPES[h.t].vent}
 }

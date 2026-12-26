@@ -5,20 +5,22 @@
    Only survival uses power. Rooms from saves made before power existed bring their own supply (q.old). */
 const POWER=(()=>{
 const RANGE=REACH,STORE=1200; // STORE: power times seconds in one battery, about one night for a small base
-const USE={hall:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,farmdome:2,oxygen:2,kitchen:1,desk:1,tank:1,station:6,dock:4,mine:2};
+const USE={hall:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,farmdome:2,oxygen:2,kitchen:1,desk:1,tank:1,station:6,dock:4,mine:2,seamdrill:4};
 const ABOUT={
   station:'Link two stations and trains run between them. Tracks carry power too.',
   dock:'Build submarines here and park them.',
   turbine:'Turns in the current, day and night.',
   solar:'Floats in the sun. Makes nothing at night, so pair it with a battery.',
-  mine:'Digs this ore by itself. Swim by to collect it.'
+  mine:'Digs this ore by itself. Swim by to collect it.',
+  seamdrill:'Digs far more than a mine, and starstone too. It needs a station inside the white ring to take the ore home.',
+  starcore:'Starstone, humming quietly. Steady power, day and night.'
 };
 let grids=[],sig='',feetWas=null,wait=0,cables=null,told=null,day0=1;
 
 /* ---- how much ---- */
 const flow=(x,z)=>ss(.32,.68,fbm(x*.021+50,z*.021+9));   // 0 calm water, 1 strong current
-const makes=(t,x,z,d=day)=>t=='turbine'?Math.round(8+8*flow(x,z)):t=='solar'?Math.round(14*d):0;
-const isGen=t=>t=='turbine'||t=='solar';
+const makes=(t,x,z,d=day)=>t=='turbine'?Math.round(8+8*flow(x,z)):t=='solar'?Math.round(14*d):t=='starcore'?40:0;
+const isGen=t=>t=='turbine'||t=='solar'||t=='starcore';
 const uses=t=>USE[t]||0;
 const on=o=>!G.story||!o.pg||o.pg.on;
 
@@ -191,12 +193,14 @@ function show(){
 const note=t=>!G.story?'':uses(t)?` Uses ${uses(t)} power.`:t=='battery'?' Stores spare power for the night.':'';
 function holdText(h){
   if(h.t=='turbine'){const c=flow(h.x,h.z);return`${c>.7?'Strong':c>.3?'Good':'Gentle'} current here. Makes ${makes(h.t,h.x,h.z)} power for everything inside the white ring.`}
+  if(h.t=='starcore')return'Makes 40 power, day and night, for everything inside the white ring.';
   if(h.t=='solar')return`Makes ${makes(h.t,0,0,1)} power by day for everything inside the white ring.`;
   return(ABOUT[h.t]||TYPES[h.t].txt)+note(h.t)
 }
 function cardText(b){
   if(!ABOUT[b.t])return'';
   if(b.t=='mine')return MINES.text(b);
+  if(b.t=='seamdrill')return SEAMS.text(b);
   if(isGen(b.t))return`${ABOUT[b.t]} Making ${makes(b.t,b.x,b.z)} power now.`;
   return on(b)?ABOUT[b.t]+note(b.t):`No power, so it's switched off. It needs ${uses(b.t)} power from a turbine or solar raft nearby.`
 }
@@ -213,9 +217,7 @@ function goal(cost){
   if(grids.some(g=>g.rooms&&!g.on))return['A base has no power. Add a turbine, solar raft or battery nearby.',50];
   if(!base.it.some(q=>ITEMS[q.t].grow))return cost('farmdome');
   if(!has('dock'))return cost('dock');
-  if(!has('station'))return cost('station');
-  if(has('station')<2)return['Build a second Monorail station to run a train',50];
-  return['Explore, or build whatever you like',100]
+  return SEAMS.goal(cost)||['Explore, or build whatever you like',100]
 }
 
 /* ---- saves ---- */
