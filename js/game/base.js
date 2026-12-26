@@ -69,7 +69,7 @@ const mPane=new T.ShaderMaterial({
   side:T.DoubleSide,
   uniforms:{uDay:U.uDay},
   vertexShader:'varying vec3 n,p;void main(){vec4 q=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;p=q.xyz;gl_Position=projectionMatrix*q;}',
-  fragmentShader:'varying vec3 n,p;uniform float uDay;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(p))),3.);gl_FragColor=vec4(mix(vec3(.12,.3,.4),vec3(.6,.95,1.),uDay),.045+.42*f);}'
+  fragmentShader:'varying vec3 n,p;uniform float uDay;void main(){float f=pow(max(0.,1.-abs(dot(normalize(n),normalize(p)))),3.);gl_FragColor=vec4(mix(vec3(.12,.3,.4),vec3(.6,.95,1.),uDay),.045+.42*f);}'
 });
 const panes=g=>{g.traverse(o=>{if(o.material==mGlass)o.material=mPane});return g};
 const kitB=k=>({a:k.geo(),b:k.B.p.length?k.geo(k.B):null,g:k.glass(),h:k.lamps.length?haloGeo(k.lamps):null,s:k.signs});
