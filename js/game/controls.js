@@ -126,7 +126,7 @@ function raise(t,x,z,r){
   const b=addB(t,x,z,r);
   if(t=='station'){
     const o=city.b.filter(q=>q!=b&&q.t=='station').sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z))[0];
-    if(o)addL(b,o)?say('Track laid to the nearest station'):say('No clear way to another station from here')
+    if(o)addL(b,o)?say(`Track laid to ${MONO.name(o)}. ${coarse?'Swim to the station and tap Ride':'Press E at the station to ride'}`):say('No clear way for a track from here. Try moving the station')
   }
   if(t=='dock')b.subs.forEach(s=>s.wait+=3);
   bubble(b.x,b.y+2,b.z,40,TYPES[t].r*.7);
@@ -187,11 +187,7 @@ function selCard(){
     p+=!linked(b.x,b.z)?'Add a station or dock nearby to fill it up.':cheer(b.x,b.z)?'Happy spot.':'A garden or aquarium nearby would bring more.'
   }else if(stat(d))p+=' '+stat(d)+'.';
   if(solo())p=POWER.cardText(b)||p;
-  const l=city.l.filter(l=>l.a==b||l.b==b);
-  if(b.t=='station'){
-    if(l.length)A.push(['Ride',()=>startRide(l[R()*l.length|0],'train'),'go']);
-    A.push(['Tracks',()=>{mode='link';card('Connect a track','Tap another station to add or remove a track.',[['Done',()=>select(null)]])}])
-  }
+  if(b.t=='station')A.push(...MONO.buttons(b));
   if(b.subs)
     A.push([b.t=='aqua'?'Take the tour':b.t=='yard'?'Ride the hauler':'Ride a sub',()=>{const s=b.subs.find(s=>s.cv)||b.subs[0];if(!s.cv)sendSub(s);startRide(s,'sub')},'go']);
   if(b.t=='dock')A.push(['Sub yard',()=>subYard(b),'go']);
@@ -225,6 +221,7 @@ function say(t,undo){
 }
 function tap(x,y,click){
   if(D.sub)return;
+  if(FIX.mode)return FIX.go();
   if(D.on&&!hold&&!bp&&!G.tgt&&NEAR.act())return;
   if(D.on&&!D.in&&!D.dry&&!hold&&!bp&&!G.tgt&&(LOOT.label()||NEEDS.label())){LOOT.label()?LOOT.open():NEEDS.cut();return}
   if(bp){if(lastPtr=='mouse')placePart();return}
@@ -364,7 +361,7 @@ const up=e=>{
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 // Turn the piece in your hand one step, forward (1) or back (-1)
 function spin(n){
-  if(bp){if(turns(bp)){bp.r+=n>0?1:7;aimPart()}} // 7 forward is 1 back, and r never goes below 0
+  if(bp){if(turns(bp)){bp.r+=n>0?1:7;aimPart()}else if(PIECES[bp.t])hoist(-n)} // 7 forward is 1 back, and r never goes below 0
   else if(hold){hold.r+=n*PI/4;moveHold(hold.x,hold.z)}
 }
 // One notch of a mouse wheel is one step. A touch pad sends many small moves, so they are added up first.
@@ -383,8 +380,9 @@ cv.addEventListener('wheel',e=>{e.preventDefault();if(!D.on)zoom(Math.exp(clamp(
 addEventListener('keydown',e=>{
   keyDown(e);
   if(e.repeat)return;
-  if(e.code=='Escape'){document.body.classList.remove('photo');showUI(true);ride?stopRide():hold||bp?cancel():D.on&&D.menu?TOOLBAR.list(false):D.card?closeCard():select(null);$('goal').hidden=false}
+  if(e.code=='Escape'){FIX.stop();document.body.classList.remove('photo');showUI(true);ride?stopRide():hold||bp?cancel():D.on&&D.menu?TOOLBAR.list(false):D.card?closeCard():select(null);$('goal').hidden=false}
   if(e.code=='KeyR'&&!bp&&!hold&&FIX.at&&!menuUp){FIX.move();return}
+  if((e.code=='KeyQ'||e.code=='KeyE')&&bp&&!menuUp)hoist(e.code=='KeyE'?1:-1);
   if(e.code=='KeyR')spin(1);
   if(e.code=='Enter'&&bp&&document.activeElement.tagName!='BUTTON')placePart();
   if(e.code=='Enter'&&hold&&document.activeElement.tagName!='BUTTON')place()

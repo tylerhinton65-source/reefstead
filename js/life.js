@@ -26,7 +26,7 @@ function dome(k,sp){
       k.cy(.37,.4,.2,x*2.36,-.2,z*2.36,PET,0,24);
       k.lamp(x*2.2,3.72,z*2.2,x*z>0?AMB:TEA,2.6)
     }
-    if(c.legs)legs(k,2.1,-.3)
+    if(c.legs)legs(k,2.1,-.3,c.legs)
   });
   // flat roof with a round hole, and the ring the glass sits in
   const hole=[{x:0,z:0,r:R}];

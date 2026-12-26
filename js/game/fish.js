@@ -65,6 +65,27 @@ function hold1(p,gap){
     p.z=b.z+(p.z-b.z)*k
   }
 }
+// big animals, listed again each frame: where, how far across, half how long, which way
+const BIG=[];
+const big=(p,r,l,yaw)=>BIG.push({x:p.x,y:p.y,z:p.z,r,l,s:Math.sin(yaw),c:Math.cos(yaw)});
+// a jellyfish drifts aside for them, then slowly back. j.off is how far it has been moved
+function giveWay(j,p,dt){
+  const o=j.off||=new T.Vector3;
+  o.multiplyScalar(Math.max(0,1-dt*.25));
+  p.add(o);
+  for(const b of BIG){
+    const dx=p.x-b.x,dy=p.y-j.s*.9-b.y,dz=p.z-b.z,R=b.r+j.s*1.7+.4;
+    if(Math.abs(dx)>R+b.l||Math.abs(dz)>R+b.l||Math.abs(dy)>R)continue;
+    const a=clamp(dx*b.s+dz*b.c,-b.l,b.l),ex=dx-b.s*a,ez=dz-b.c*a,d=Math.hypot(ex,dy,ez)||.01;
+    if(d>R)continue;
+    const k=(R-d)*Math.min(1,dt*7);
+    // mostly sideways and up, out of the way of whatever is coming
+    const side=ex*b.c-ez*b.s<0?-1:1,m=k/Math.hypot(1,.6);
+    o.x+=side*b.c*m;
+    o.z-=side*b.s*m;
+    o.y+=(dy<-.3?-.6:.6)*m
+  }
+}
 const ahead=new T.Vector3;
 function moveSchool(s,on,dt,t){
   s.im.visible=on;

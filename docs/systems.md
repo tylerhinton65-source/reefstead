@@ -37,6 +37,14 @@ Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, oxyge
 - Cables plug into each building at the places in `PORT` (`socket`). A new building that uses or makes power should get a line there.
 - `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
 
+## Monorails and bases (`js/game/mono.js`)
+Survival only. A station within 26 m of a room's wall is joined to it by a glass tunnel you walk through. It is not something you place: `pick` chooses the wall (it turns into a hatch, free) and `path` the line, and both run again whenever rooms, stations or heights change, so building code need not know about it. No clear way means no tunnel.
+- The only hatch of a base is never used up. Chosen walls are saved in `mono`; if one is gone, another is picked.
+- The tunnel is dry. `canStand`, `floorAt` and `baseSolid` in `base.js` ask `MONO` about places outside the rooms.
+- A new station lays a track to the nearest one. Tracks to others are under Tracks on its card.
+- E at the train door, or at a station from the water, calls the train (`board`). The ride ends by itself in the tunnel at the other end, or in the water beside a station without one.
+- Stations are named after the base they join: `MONO.name(b)`.
+
 ## Mines (`js/mine.js` model, `js/deposits.js` where, `js/game/mines.js` rules)
 Survival only. Mines only go on the big deposits in `js/deposits.js`: sand and iron about 30 from the pod, copper about 57. Each has three spots, listed in `DEPOSITS.L`, and never runs out. A mine digs one piece in 45 seconds, three times faster with power (it uses 2), twice as fast with a worker. What it digs goes straight into `G.res`. Numbers are in `TUNE`.
 - The deposits' lumps are in `decor` with `ore:true`: solid when big, hidden under a building. Other plants and small ore lumps stay off them. The compass points to them while you hold a mine, and until you have one. Mines from older saves that stand elsewhere keep digging.
@@ -116,7 +124,9 @@ A round map under the top bar while you swim or drive a sub, 115 m in each direc
 
 ## Fitting pieces together, moving and taking apart (`js/game/fix.js`, aiming in `js/game/base.js`)
 - **One height:** `LEVEL.plan` finds a height that suits a new piece and everything it touches. If the sea floor is too high for it, or it joins two bases at different heights, the bases move (up to 5) with everything and everyone in them. A new piece within 8 squares of a base starts at that base's height when it can.
+- **Height:** E and Q (or Raise and Lower on the card, or the wheel for pieces that don't turn) put a new piece a metre higher or lower. If it joins a base, the whole base comes along. The card of a room or foundation has the same two buttons. Legs are up to 26 long (`LEVEL.legs`).
 - **Aiming:** point at a side of a room and the new piece goes on that side; point at the roof and it goes on top (`pointAt`). Spots that touch your rooms win over spots that leave a gap.
+- **Move something, Take something apart:** two buttons on top of the build list, once there is something built. The next click on a piece does it (`FIX.start`, `FIX.go`).
 - **Move and take apart:** with the builder out, aim at a room, furniture or building. While you place something, the mouse wheel or R turns it (`spin`). R moves a finished piece, holding X takes it apart and gives everything back. A click opens the same choices as buttons, which is how it works on a phone. A room moves with its walls, furniture and plants (`FIX.carry`), and R turns it. Every set of joined rooms always keeps a hatch (`FIX.wayIn`).
 - Buildings are light gray (`HUL` in `models.js`); vehicles and furniture keep the brighter white.
 - **Light indoors:** `uRoom` in the shader lights everything dry while you are inside, more at night, so it needs no extra lamps. Rooms without power use `mDark` and stay dark.
@@ -162,6 +172,8 @@ The dolphin, rays, turtles and fish have fins that start inside the body (`root`
 Crabs (`crab` in `creatures.js`, `scuttle` in `reef.js`): `lg` on the model says which points are legs, claws and moving fingers, and `cw` on each crab says where it is in its walk, how big its steps are and how alarmed it is. The graphics card does the rest (`CRAB` in `graphics.js`). One turns to face you with its claws up inside 5.5 m and runs inside 2.3 m.
 
 A humpback and her calf (`game/whale.js`, `whale` in `creatures.js`) pass 14 to 23 m from the player, the first time after 75 seconds, then every 3 to 6 minutes. They come and go beyond where the water hides them, cost one draw and nothing at all in between, and sing three times on the way. `WHALE.come()` in the console brings them now. Songs are in `sound.js` (`WSONG`); a faint one is also heard every minute or three.
+
+Big animals call `big()` once a frame to say where they are, and jellyfish drift aside for them (`giveWay`). Patterns on anything that moves must not use the `vO` offset in `wet`: it follows the place, so the pattern would slide over the body.
 
 Sea life goes round the pod, rooms, city buildings and parked subs. `bulks()` lists them as domes once a frame, `partWays` bends the path of small fish and jellies smoothly round and over them, and `hold1` keeps rays, turtles and dolphins outside. Landmarks are left out, so fish still swim through wrecks and arches.
 
