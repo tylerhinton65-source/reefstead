@@ -844,15 +844,10 @@ function aimItem(b,I,q){
   const p=cam.position,no=m=>{b.g.visible=false;return m};
   if(I.wall){
     if(!q||!q.wall||!D.dry)return no('Aim at a solid wall inside');
-<<<<<<< Updated upstream
     if(HALL(q.m.t)||RAMP(q.m.t))return no('Hang this in a room');
-    if(q.e!='solid')return no('Hang this on a solid wall');
-=======
-    if(HALL(q.m.t))return no('Hang this in a room');
     // a sign also goes above a door
     const over=I.sign&&(q.e=='door'||q.e=='hatch');
     if(q.e!='solid'&&!over)return no('Hang this on a solid wall');
->>>>>>> Stashed changes
     // kitchen cupboards hang at one height and line up with each other, right into the corner
     const m=I.row?2.12-I.w/2:clamp(2-I.w/2,.5,1.5),s=over?0:clamp(Math.round(q.s*4)/4,-m,m),y=over?SIGNS.OVER:I.at||clamp(q.y,1.1,2.2);
     b.x=q.i*CE+DX[q.d]*2.13+DZ[q.d]*s;
