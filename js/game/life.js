@@ -85,7 +85,7 @@ function goal(w){
   if(dark)return['A base has no power. Add a turbine, solar raft or battery nearby.',50];
   if(!t)return null;
   if(short(t))return w(t);
-  return[`${coarse?'Tap Builder':'Press 2 for your builder'}, then Life support: ${PN(t)}`,100]
+  return[`${coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`}, then Life support: ${PN(t)}`,100]
 }
 function step(dt){
   if(!G.story||menuUp||(wait-=dt)>0)return;
