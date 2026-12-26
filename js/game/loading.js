@@ -138,12 +138,13 @@ const LEVELS=[ // sharpest picture, smooth edges, share of grass, how far fine d
   {dpr:.65,aa:0,grass:.05,fine:18,see:.3,ao:0}
 ];
 const jellies=jelly.count,lifeN=[crabs,eels].map(m=>[m,m.count]),LIFE=[1,.85,.65,.5,.35];
-let level=0,choice='auto',tT=0,tN=0,tSkip=0;
-try{const q=JSON.parse(localStorage.getItem(QK));if(q&&QN[q.c])choice=q.c;level=q&&q.l||0}catch(e){}
-const keepQ=()=>{try{localStorage.setItem(QK,JSON.stringify({c:choice,l:level}))}catch(e){}};
-// a chip built into the processor starts low. Otherwise try one step better than last time
+let level=0,choice='auto',tSkip=0,known=false;
+try{const q=JSON.parse(localStorage.getItem(QK));if(q&&QN[q.c])choice=q.c;level=q&&q.l||0;known=!!q&&q.g===gpu}catch(e){}
+const keepQ=()=>{try{localStorage.setItem(QK,JSON.stringify({c:choice,l:level,g:gpu}))}catch(e){}};
+// a chip built into the processor starts low, a real card starts high. After that, carry on from last time,
+// unless the game is now on a different card: what the old one managed says nothing about this one
 const basicChip=/swiftshader|basic render|intel(?!.*\barc\b)/i.test(gpu);
-const startLevel=()=>choice!='auto'?QL[choice]:Math.max(basicChip?3:0,level-1);
+const startLevel=()=>choice!='auto'?QL[choice]:known?level:basicChip?3:0;
 function setQuality(l){
   level=clamp(l,0,LEVELS.length-1);
   const q=LEVELS[level];
@@ -156,25 +157,74 @@ function setQuality(l){
   fx.samples(q.aa);
   fx.ao(coarse?0:q.ao);
   size();
-  tT=tN=0;
+  T1.t=T1.n=T1.bad=0;
   tSkip=20;
   keepQ()
 }
-// called every frame: if the last second was slow, draw less
+/* Automatic quality, called every frame. Slow for two seconds in a row: draw less. Smooth for a while: try
+   drawing more, and step back at once if that costs smoothness. `top` is the best level worth trying, and it
+   opens up again after a wait that doubles each time, so one bad moment never leaves the picture dull for good. */
+const T1={t:0,n:0,bad:0,good:0,slow:0,top:0,wait:0,again:240,trial:0,from:-1,was:0,cap:false};
+try{if(+sessionStorage.getItem('again'))T1.top=known?level:0}catch(e){} // the graphics just gave up: don't climb back
 function tune(raw){
-  if(choice!='auto'||level==LEVELS.length-1||document.hidden||raw>4)return;
+  const q=T1,last=LEVELS.length-1;
+  if(choice!='auto'||document.hidden||raw>4)return;
   if(tSkip>0&&raw<.2){tSkip--;return}
-  tT+=raw;
-  tN++;
-  if(tT<1||tN<4)return;
-  if(tT/tN>1/38)setQuality(level+(tT/tN>.07?2:1));
-  tT=tN=0
+  if(q.wait>0&&(q.wait-=raw)<=0)q.top=0;
+  q.t+=raw;
+  q.n++;
+  if(raw>1/38)q.slow++;
+  if(q.t<1||q.n<4)return;
+  const f=q.t/q.n,slow=f>1/38&&q.slow>q.n/2; // one long hitch in a smooth second doesn't count
+  q.t=q.n=q.slow=0;
+  if(q.trial>0){
+    q.trial--;
+    if(f>1/50&&++q.bad>1){ // drawing more was too much here
+      q.trial=q.good=0;
+      ceiling(level+1);
+      return setQuality(level+1)
+    }
+    if(f<=1/50)q.bad=0;
+    return
+  }
+  q.good=f<1/55?q.good+1:0;
+  if(!slow){
+    q.bad=0;
+    if(f<1/38){q.from=-1;q.cap=false}
+    if(q.good>=5&&level>q.top){
+      q.good=0;
+      setQuality(level-1);
+      q.trial=4
+    }
+    return
+  }
+  if(q.cap&&f<.045||++q.bad<2)return;
+  if(q.from<0){q.from=level;q.was=f}
+  if(level<last){
+    const l=Math.min(last,level+(f>.07?2:1));
+    ceiling(level+1);
+    return setQuality(l)
+  }
+  // drawing the least didn't help, so something else sets the pace, such as a browser saving battery at 30 frames
+  if(q.from<last&&q.was<.045&&f>q.was*.9){
+    q.cap=true;
+    q.top=0;
+    q.wait=0;
+    setQuality(q.from)
+  }
+}
+function ceiling(l){
+  T1.top=Math.min(l,LEVELS.length-1);
+  T1.wait=T1.again;
+  T1.again*=2
 }
 const qText=()=>$('mQual').textContent='Picture quality: '+QN[choice];
 qText();
 $('mQual').onclick=()=>{
   const K=Object.keys(QN);
   choice=K[(K.indexOf(choice)+1)%K.length];
+  known=false; // choosing again starts fresh
+  T1.top=T1.wait=0;
   setQuality(startLevel());
   qText()
 };
