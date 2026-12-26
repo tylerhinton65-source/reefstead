@@ -147,6 +147,14 @@ const CRAB=['attribute vec3 lg,cw;\nvec2 turn(vec2 p,vec2 c,float a){p-=c;return
   if(lg.x>1.5){float a=.1*idle+cw.z*(.62+.08*sin(uT*2.3+sd*2.));transformed.yz=turn(transformed.yz,vec2(.095,.075),a);transformed.x+=(1.-2.*sd)*cw.z*.35*max(0.,position.z-.1);}
   if(lg.x<.5||lg.x>1.5)transformed.y+=sin(cw.x*2.)*.004*cw.y;
 }`];
+// how the whale swims. wv: where it is in its slow stroke, how hard it swims, how far it bends in a turn
+const WHALEBEND=`{
+  float z=position.z,u=max(0.,(2.-z)/9.),hd=max(0.,z-2.)/5.5,w=max(0.,abs(position.x)-1.7)*step(-3.,z);
+  transformed.y+=wv.y*(1.25*u*u*sin(wv.x-u*1.4)-.16*hd*sin(wv.x+.5)+.42*max(0.,-6.-z)*cos(wv.x-1.9));
+  transformed.y+=(w*.13+w*w*.045)*sin(wv.x*.5+.6);
+  transformed.z-=w*w*.03*cos(wv.x*.5+.6);
+  transformed.x+=wv.z*(1.9*u*u+.9*hd*hd);
+}`;
 function wet(m,o={}){
   // how far a plant sways is a number handed to the effect, so all plants can share one effect. Baked in, every plant needed its own and loading took far longer
   const uSway={value:o.sway||0};
@@ -154,13 +162,13 @@ function wet(m,o={}){
   const key='wet'+JSON.stringify(sway?{...rest,sway:1}:rest);
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,{uSway,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uFine:U.uFine,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
-    s.vertexShader=(o.sway?'uniform float uSway;\n':'')+(o.swim?'attribute vec3 fi;\n':'')+(o.crab?CRAB[0]:'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    s.vertexShader=(o.sway?'uniform float uSway;\n':'')+(o.swim?'attribute vec3 fi;\n':'')+(o.crab?CRAB[0]:'')+(o.whale?'attribute vec3 wv;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
         vMk=vec3(mk.x,mk.y,floor(mk.z*50.+.5)/50.);vU=uv;vO=position;vNo=objectNormal;vec3 nq=objectNormal;float ph=position.x*.4;
         #ifdef USE_INSTANCING
         ph=instanceMatrix[3][0]*.3+instanceMatrix[3][2]*.2;nq=mat3(instanceMatrix)*nq;vO+=vec3(ph*9.);
         #endif
         vUp=normalize(mat3(modelMatrix)*nq).y;`+(o.sway?`float k=position.y*position.y*uSway;transformed.x+=sin(uT*1.1+ph+position.y*.35)*k;transformed.z+=cos(uT*.8+ph)*k*.6;`:'')
-        +(o.swim?`{float u=clamp((.62-position.z)/1.77,0.,1.),w=max(0.,abs(position.x)-.17);transformed.x+=fi.y*(.02+.32*u*u)*sin(fi.x-u*3.9)-fi.y*.03*(1.-u)*sin(fi.x)+fi.z*u*u*.5;transformed.y+=w*sin(fi.x*.5+position.z*3.)*.9;}`:'')+(o.wave?`float wz=position.z;transformed.y+=sin(uT*5.2+modelMatrix[3][0]*.7+wz*1.25)*(.03+.075*(1.2-wz)*(1.2-wz)*.36);`:'')+(o.eel?`{vec2 eb=instanceMatrix[3].xz;float dd=length(eb-uC.xz)+max(0.,uC.y-instanceMatrix[3].y-3.)*.5,ou=smoothstep(1.8,5.2,dd+sin(eb.x*3.)*.5)*smoothstep(.02,.25,1.),yy=position.y;transformed.y=yy-(1.-ou)*.66;float bn=yy*yy*2.2;transformed.x+=(sin(uT*1.3+ph+yy*4.)*.1+.16)*bn;transformed.z+=cos(uT*.9+ph*1.7+yy*3.)*.09*bn+smoothstep(.45,.62,yy)*.05;}`:'')+(o.crab?CRAB[1]:'')+(o.carpet?CARPET(o):'')+(o.flap?`transformed.y+=sin(uT*${o.flap.toFixed(2)}-abs(position.x)*.45)*position.x*position.x*.06;`:''))
+        +(o.swim?`{float u=clamp((.62-position.z)/1.77,0.,1.),w=max(0.,abs(position.x)-.17);transformed.x+=fi.y*(.02+.32*u*u)*sin(fi.x-u*3.9)-fi.y*.03*(1.-u)*sin(fi.x)+fi.z*u*u*.5;transformed.y+=w*sin(fi.x*.5+position.z*3.)*.9;}`:'')+(o.wave?`float wz=position.z;transformed.y+=sin(uT*5.2+modelMatrix[3][0]*.7+wz*1.25)*(.03+.075*(1.2-wz)*(1.2-wz)*.36);`:'')+(o.eel?`{vec2 eb=instanceMatrix[3].xz;float dd=length(eb-uC.xz)+max(0.,uC.y-instanceMatrix[3].y-3.)*.5,ou=smoothstep(1.8,5.2,dd+sin(eb.x*3.)*.5)*smoothstep(.02,.25,1.),yy=position.y;transformed.y=yy-(1.-ou)*.66;float bn=yy*yy*2.2;transformed.x+=(sin(uT*1.3+ph+yy*4.)*.1+.16)*bn;transformed.z+=cos(uT*.9+ph*1.7+yy*3.)*.09*bn+smoothstep(.45,.62,yy)*.05;}`:'')+(o.crab?CRAB[1]:'')+(o.whale?WHALEBEND:'')+(o.carpet?CARPET(o):'')+(o.flap?`transformed.y+=sin(uT*${o.flap.toFixed(2)}-abs(position.x)*.45)*position.x*position.x*.06;`:''))
       .replace('#include <project_vertex>',`#include <project_vertex>
         vec4 wq=vec4(transformed,1.);
         #ifdef USE_INSTANCING
@@ -199,7 +207,7 @@ function wet(m,o={}){
 }
 const std=o=>new T.MeshStandardMaterial({vertexColors:true,...o});
 const mPasture=wet(std({side:T.DoubleSide,envMapIntensity:.15}),{carpet:coarse?120:220,from:coarse?22:30,wide:6,far:1});
-const mHull=wet(std()),mRock=wet(std({envMapIntensity:.4})),mGrass=wet(std({side:T.DoubleSide,envMapIntensity:.2}),{carpet:coarse?22:26}),mGrassFar=wet(std({side:T.DoubleSide,envMapIntensity:.15}),{carpet:coarse?60:88,from:coarse?8:9.5,wide:2.5}),mFern=wet(std({side:T.DoubleSide,envMapIntensity:.25}),{carpet:coarse?24:38,fern:1}),mBeast=wet(std({envMapIntensity:.6})),mWave=wet(std({envMapIntensity:.6}),{wave:1}),mCrab=wet(std({envMapIntensity:.6}),{crab:1}),mEel=wet(std({envMapIntensity:.4}),{eel:1}),mShell=wet(std({envMapIntensity:.3}),{carpet:coarse?20:26,inv:1}),mAnem=wet(std({envMapIntensity:.3}),{sway:.16}),mKelp=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.012,fade:1}),mFarm=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.004}),mFish=wet(std({envMapIntensity:.7}),{swim:1}),mFlap=wet(std({envMapIntensity:.5}),{flap:1.4});
+const mHull=wet(std()),mRock=wet(std({envMapIntensity:.4})),mGrass=wet(std({side:T.DoubleSide,envMapIntensity:.2}),{carpet:coarse?22:26}),mGrassFar=wet(std({side:T.DoubleSide,envMapIntensity:.15}),{carpet:coarse?60:88,from:coarse?8:9.5,wide:2.5}),mFern=wet(std({side:T.DoubleSide,envMapIntensity:.25}),{carpet:coarse?24:38,fern:1}),mBeast=wet(std({envMapIntensity:.6})),mWave=wet(std({envMapIntensity:.6}),{wave:1}),mCrab=wet(std({envMapIntensity:.6}),{crab:1}),mWhale=wet(std({envMapIntensity:.6}),{whale:1}),mEel=wet(std({envMapIntensity:.4}),{eel:1}),mShell=wet(std({envMapIntensity:.3}),{carpet:coarse?20:26,inv:1}),mAnem=wet(std({envMapIntensity:.3}),{sway:.16}),mKelp=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.012,fade:1}),mFarm=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.004}),mFish=wet(std({envMapIntensity:.7}),{swim:1}),mFlap=wet(std({envMapIntensity:.5}),{flap:1.4});
 const mGlass=new T.MeshStandardMaterial({color:0x8fe3ee,transparent:true,opacity:.17,roughness:.04,metalness:.25,envMapIntensity:2.4,depthWrite:false,side:T.DoubleSide});
 // soft underwater reflections
 {const s=new T.Scene,m=new T.Mesh(new T.SphereGeometry(50,32,20),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=mix(vec3(.09,.42,.5),vec3(.75,1.25,1.25),smoothstep(0.,.9,n.y));c=mix(c,vec3(.42,.42,.3),smoothstep(-.05,-.5,n.y));c+=vec3(3.,2.9,2.4)*smoothstep(.93,1.,dot(n,normalize(vec3(.4,.85,.3))));gl_FragColor=vec4(c,1.);}'}));s.add(m);const g=new T.PMREMGenerator(gl);scene.environment=g.fromScene(s,.03).texture;g.dispose()}
