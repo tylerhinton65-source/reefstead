@@ -1,0 +1,328 @@
+/* "Fill this room": picks furniture that suits the room, finds places for it, and pays for it like anything else you build.
+   One global: FURNISH. A style is a list of steps in STYLES; each step puts down one group from SETS, or one piece.
+   Doorways, stairs, whoever stands there and everything already in the room are kept clear, and every door
+   and everything you use can always be walked to (`reach`). */
+const FURNISH=(()=>{
+const IN=2.12,STEP=.25;
+const POTS=['plantp','monst','snake','palm','fern','cactus'],PICS=['art','artw','artp','artc','artm'];
+/* Groups stand against a wall. Each piece: [what, along the wall, out from the wall to its middle, quarter turns, height on the wall].
+   The first version that fits is used, so the best ones come first. */
+const run=L=>{ // kitchen pieces side by side, with cupboards above some of them
+  const w=(L.length-1)*.75/2;
+  return L.flatMap((t,i)=>{
+    const up={kcount:'kwall',kdoors:'kwall',ksink:'kshel'}[t],a=[[t,i*.75-w,.375,0]];
+    return up?[...a,[up,i*.75-w,0,0,1.9]]:a
+  })
+};
+const bed=(t,x)=>[[t,0,ITEMS[t].d/2,0],['nights',x,.225,0]];
+const watch=(seat,z,o=[])=>[['tv',0,.25,0],[z>3.2?'rug2':'rug',0,z>3.2?1.7:1.5,0],['coffee',0,z-1.25,0],[seat,0,z,2],...o];
+const SETS={
+  full:[bed('bunk',1.05),bed('bunk',-1.05),[['bunk',0,1.075,0]]],
+  twin:[bed('twin',.82),bed('twin',-.82),[['twin',0,1.05,0]]],
+  bunks:[[['bunks',0,1.075,0]]],
+  kitchen:[
+    run(['kfrid','kcount','ksink','kstove','kdoors']),run(['kdoors','kstove','ksink','kcount','kfrid']),
+    run(['kfrid','ksink','kstove','kcount']),run(['kcount','kstove','ksink','kfrid']),
+    run(['ksink','kstove','kcount']),run(['ksink','kstove'])
+  ],
+  living:[
+    watch('sofa',2.95,[['armch',1.75,1.6,3]]),watch('sofa',2.95,[['armch',-1.75,1.6,1]]),
+    watch('sofa',2.95),watch('sofa',3.74),watch('sofa',2.72),watch('sofa2',3.74),watch('sofa2',2.72)
+  ],
+  desk:[[['desk',0,.625,0]]]
+};
+// two armchairs around a coffee table, for the middle of a big room: [what, x, z, quarter turns]
+const CHAT=[['rug2',0,0,0],['coffee',0,0,0],['armch',0,1.3,2],['armch',0,-1.3,0]];
+/* Steps: ['group',name], ['wall',piece,wish], ['mid',piece], ['rug',piece], ['pot'], ['pic'].
+   Wishes: corner, window. n is how many squares the room has */
+const some=(n,s)=>Array.from({length:n},()=>s);
+const extras=n=>[...some(n,['pot']),...some(n+1,['pic'])];
+const STYLES={
+  bed:{n:'Bedroom',f:n=>[
+    ['group','full'],...(n>1?[['group','bunks'],['wall','locker']]:[]),...(n>2?[['group','twin'],['group','twin'],['chat'],['wall','shelf']]:[]),
+    ['wall','lampf','corner'],...(n>2?[]:[['rug','rug2']]),...(n>1?[['wall','armch','corner']]:[]),...extras(n)]},
+  cook:{n:'Kitchen',f:n=>[
+    ['group','kitchen'],['mid','table'],...(n>1?[['mid','kisl']]:[]),...(n>2?[['mid','table']]:[]),['clock'],...extras(n)]},
+  live:{n:'Living room',f:n=>[
+    ['group','living'],...(n>1?[['wall','shelf'],['wall','tank']]:[]),['wall','lampf','corner'],
+    ...(n>2?[['wall','sofal','corner'],['chat'],['wall','shelf'],['wall','armch','corner'],['wall','lampf','corner']]:[]),...extras(n)]},
+  study:{n:'Study',f:n=>[
+    ['group','desk'],['wall','shelf'],...(n>1?[['group','desk'],['wall','shelf']]:[]),['wall','armch','corner'],['wall','lampf','corner'],
+    ...(n>2?[['wall','sofa2'],['wall','shelf'],['chat']]:[['rug','rug2']]),['clock'],...extras(n)]},
+  green:{n:'Garden',f:n=>[
+    ...some(n>2?3:n,['wall','ftree','window']),['wall','armch','corner'],...some(n*2,['pot']),...(n>2?[['chat']]:[['mid','coffee'],['rug','rug2']]),...some(n,['pic'])]},
+  home:{n:'Whole home',min:2,f:n=>[
+    ['group','kitchen'],['group','full'],...(n>2?[['group','living'],['mid','table'],['group','desk'],['wall','shelf'],['wall','locker']]:[['mid','table'],['wall','sofa2']]),
+    ['wall','lampf','corner'],['rug','rug2'],['clock'],...extras(n)]},
+  gaps:{n:'Just plants and pictures',f:n=>[['wall','lampf','corner'],...some(n+1,['pot']),['clock'],...some(n+2,['pic']),['rug','rug2']]}
+};
+
+/* ---- what the room looks like ---- */
+function survey(m){
+  const R={m,y:m.y0+m.l*LV,cells:cellsOf(m),walls:[],box:[],flat:[],hung:[],go:[]};
+  const zone=(x,z,hx,hz)=>R.box.push({x,z,hx,hz,h:3,soft:true}); // must stay empty, but you can walk there
+  for(const[i,k]of R.cells){
+    for(let d=0;d<4;d++){
+      const e=edge(m,i,k,d);
+      if(e=='open')continue;
+      R.walls.push({i,k,d,e});
+      if(e!='door'&&e!='hatch')continue;
+      const x=i*CE,z=k*CE;
+      zone(x+DX[d]*1.75,z+DZ[d]*1.75,DX[d]?.6:.85,DX[d]?.85:.6);
+      R.go.push([x+DX[d]*1.6,z+DZ[d]*1.6])
+    }
+    for(const l of[m.l,m.l-1]){
+      const q=linkAt(i,k,l,m.y0);
+      if(!q)continue;
+      if(q.t=='stairs')R.box.push({x:q.x,z:q.z,hx:1.45,hz:1.45,h:3,stair:1});
+      else{zone(i*CE+DX[q.d]*1.5,k*CE+DZ[q.d]*1.5,.65,.65);R.go.push([i*CE+DX[q.d]*.9,k*CE+DZ[q.d]*.9])}
+    }
+  }
+  for(const q of base.it){
+    if(q.out||q.link||cellAt(q.x,R.y+.5,q.z)?.m!=m||q.y<R.y-.3||q.y>R.y+3)continue;
+    const d=ITEMS[q.t];
+    if(d.wall)R.hung.push({x:q.x,z:q.z,y:q.y-R.y,w:d.w,h:d.h});
+    else(d.flat?R.flat:R.box).push(boxOf(q.t,q.x,q.z,q.r))
+  }
+  for(const p of[D.dry?D.p:null,...COLONY.L.map(c=>c.p)])if(p&&cellAt(p.x,R.y+.5,p.z)?.m==m&&p.y>R.y&&p.y<R.y+3)zone(p.x,p.z,.42,.42);
+  return R
+}
+const boxOf=(t,x,z,r)=>{
+  const d=ITEMS[t],c=Math.abs(Math.cos(r)),s=Math.abs(Math.sin(r));
+  return{t,x,z,r,hx:(c*d.w+s*d.d)/2,hz:(s*d.w+c*d.d)/2,h:d.h}
+};
+const hit=(a,b,g=0)=>Math.abs(a.x-b.x)<a.hx+b.hx+g-.015&&Math.abs(a.z-b.z)<a.hz+b.hz+g-.015;
+// is this point inside the room, `pad` away from its walls?
+function inside(R,x,z,pad){
+  const i=Math.round(x/CE),k=Math.round(z/CE);
+  if(!R.cells.some(c=>c[0]==i&&c[1]==k))return false;
+  return R.walls.every(w=>w.i!=i||w.k!=k||(x-i*CE)*DX[w.d]+(z-k*CE)*DZ[w.d]<=2.2-pad)
+}
+const fitsIn=(R,b)=>[-1,0,1].every(u=>[-1,0,1].every(v=>inside(R,b.x+u*b.hx,b.z+v*b.hz,.07)));
+const clear=(R,b,g=0)=>fitsIn(R,b)&&!(ITEMS[b.t].flat?R.flat.some(o=>hit(b,o))||R.box.some(o=>o.stair&&hit(b,o)):R.box.some(o=>hit(b,o,g)));
+/* flood the floor from the first door: can you still get to every other door, and to everything you use? */
+function reach(R,add){
+  const L=[...R.box.filter(o=>!o.soft&&!o.stair),...add.filter(b=>!ITEMS[b.t].flat)],go=[...R.go];
+  for(const b of L)if(b.t&&(ITEMS[b.t].act||ITEMS[b.t].cook||ITEMS[b.t].grow))go.push({b});
+  if(!go.length)return true;
+  const can=new Map,at=(x,z)=>Math.round(x/STEP)+','+Math.round(z/STEP),
+    free=(a,c)=>{
+      const j=a+','+c;
+      if(!can.has(j)){const x=a*STEP,z=c*STEP;can.set(j,inside(R,x,z,.2)&&!L.some(o=>Math.abs(x-o.x)<o.hx+.24&&Math.abs(z-o.z)<o.hz+.24))}
+      return can.get(j)
+    };
+  const seen=new Set,p0=R.go[0]||[D.p.x,D.p.z],Q=[[Math.round(p0[0]/STEP),Math.round(p0[1]/STEP)]];
+  seen.add(Q[0].join());
+  while(Q.length){
+    const[a,c]=Q.pop();
+    for(let d=0;d<4;d++){
+      const u=a+DX[d],v=c+DZ[d],j=u+','+v;
+      if(!seen.has(j)&&free(u,v)){seen.add(j);Q.push([u,v])}
+    }
+  }
+  return go.every(g=>{
+    if(Array.isArray(g))return[-1,0,1].some(u=>[-1,0,1].some(v=>seen.has(at(g[0]+u*STEP,g[1]+v*STEP))));
+    // some spot right beside it
+    const b=g.b;
+    for(let a=-1;a<1.01;a+=.25)for(const s of[-1,1])if(seen.has(at(b.x+a*b.hx,b.z+s*(b.hz+.4)))||seen.has(at(b.x+s*(b.hx+.4),b.z+a*b.hz)))return true;
+    return false
+  })
+}
+
+/* ---- choosing places ---- */
+// every place along the walls for something w wide
+function* along(R,w){
+  for(const o of R.walls)for(let s=-IN+w/2;s<=IN-w/2+.001;s+=.125)yield{o,s:Math.min(s,IN-w/2)}
+}
+// a spot `out` from the wall and `x` along from s, turned r quarter turns from facing into the room
+function spot(o,s,x,out,r){
+  const a=o.d*PI/2+PI,c=Math.round(Math.cos(a)),n=Math.round(Math.sin(a)),X=o.i*CE+DX[o.d]*IN+DZ[o.d]*s,Z=o.k*CE+DZ[o.d]*IN-DX[o.d]*s;
+  return[X+x*c+out*n,Z-x*n+out*c,(a+r*PI/2)%(PI*2)]
+}
+// pictures and cupboards need a bare solid wall, and nothing tall in front
+function hangs(R,t,x,y,z,o){
+  const d=ITEMS[t],i=Math.round(x/CE),k=Math.round(z/CE),w=R.walls.find(q=>q.i==i&&q.k==k&&q.d==o.d);
+  if(!w||w.e!='solid'||Math.abs((x-i*CE)*DZ[o.d]-(z-k*CE)*DX[o.d])+d.w/2>IN)return false;
+  const b=boxOf(t,x-DX[o.d]*.15,z-DZ[o.d]*.15,o.d*PI/2);
+  return!R.box.some(q=>q.h>y-d.h/2-.04&&!q.soft&&hit(b,q))&&
+    !R.hung.some(q=>Math.abs(q.x-x)+Math.abs(q.z-z)<(q.w+d.w)/2+(d.row?-.02:.25)&&Math.abs(q.y-y)<(q.h+d.h)/2+.1)
+}
+function planner(R,rnd){
+  const out=[];
+  const put=(t,x,z,r,y=0)=>{
+    out.push({t,x,y:R.y+y,z,r});
+    if(y)R.hung.push({x,z,y,w:ITEMS[t].w,h:ITEMS[t].h});else(ITEMS[t].flat?R.flat:R.box).push(boxOf(t,x,z,r))
+  };
+  const have=t=>base.it.some(q=>q.t==t&&cellAt(q.x,q.y+.5,q.z)?.m==R.m)||out.some(q=>q.t==t);
+  const pick=L=>L[rnd()*L.length|0];
+  // the best few places, tried in turn until one leaves the way clear
+  const best=(L,use)=>{
+    L.sort((a,b)=>b.v-a.v);
+    let tries=0;
+    for(const c of L){
+      if(!reach(R,c.L)){if(++tries>24)return false;continue}
+      use(c);
+      return true
+    }
+    return false
+  };
+  const midX=R.cells.reduce((n,c)=>n+c[0],0)*CE/R.cells.length,midZ=R.cells.reduce((n,c)=>n+c[1],0)*CE/R.cells.length,
+    off=b=>Math.hypot(b.x-midX,b.z-midZ);
+  const doors=(x,z)=>R.go.length?Math.min(...R.go.map(g=>Math.hypot(g[0]-x,g[1]-z))):3;
+  const wallScore=(o,s,w,h,wish)=>{
+    const glass=o.e=='win'||o.e=='pano',edgeGap=IN-w/2-Math.abs(s),corner=edgeGap<.13&&inCorner(o,s);
+    return rnd()*.9+(h>(o.e=='win'?.95:.3)&&glass?wish=='window'?1.5:h>1.1?-3:-1:0)+(o.e=='door'||o.e=='hatch'?-.6:0)+(corner?wish=='corner'?2.5:.7:wish=='corner'?-.5:0)
+  };
+  const inCorner=(o,s)=>{const d=s>0?(o.d+1)%4:(o.d+3)%4;return R.walls.some(q=>q.i==o.i&&q.k==o.k&&q.d==d)};
+  const step={
+    group(name){
+      if(name=='kitchen'&&base.it.some(q=>ITEMS[q.t].cook&&cellAt(q.x,q.y+.5,q.z)?.m==R.m))return;
+      if(name=='living'&&have('tv'))return;
+      for(const V of SETS[name]){
+        const F=V.filter(p=>p[4]==null),w=Math.max(...F.filter(p=>p[2]<=ITEMS[p[0]].d/2+.01).map(p=>Math.abs(p[1])*2+ITEMS[p[0]].w)),L=[];
+        for(const{o,s}of along(R,Math.min(w,IN*2))){
+          const B=F.map(([t,x,z,r])=>boxOf(t,...spot(o,s,x,z,r)));
+          if(!B.every(b=>clear(R,b)))continue;
+          L.push({o,s,L:B,v:wallScore(o,s,w,name=='kitchen'?1.5:1,'')+(name=='kitchen'&&o.e=='solid'?1:0)+(Math.abs(s)<.07?.4:0)})
+        }
+        if(best(L,c=>{
+          c.L.forEach(b=>put(b.t,b.x,b.z,b.r));
+          for(const[t,x,,,y]of V)if(y!=null){const[X,Z,r]=spot(c.o,c.s,x,-.01,0);if(hangs(R,t,X,y,Z,c.o))put(t,X,Z,r,y)}
+        }))return
+      }
+    },
+    wall(t,wish){
+      const d=ITEMS[t],L=[];
+      for(const{o,s}of along(R,d.w)){
+        const b=boxOf(t,...spot(o,s,0,d.d/2,0));
+        if(clear(R,b,.06))L.push({L:[b],v:wallScore(o,s,d.w,d.h,wish)-(doors(b.x,b.z)<1.6?.5:0)})
+      }
+      best(L,c=>put(t,c.L[0].x,c.L[0].z,c.L[0].r))
+    },
+    mid(t){
+      const L=[];
+      for(const[i,k]of R.cells)for(let x=-2.5;x<2.5;x+=.25)for(let z=-2.5;z<2.5;z+=.25)for(const r of[0,1]){
+        const b=boxOf(t,i*CE+x,k*CE+z,r*PI/2);
+        if(!clear(R,b,.45))continue;
+        const near=Math.min(1.1,...R.box.map(o=>Math.max(Math.abs(o.x-b.x)-o.hx-b.hx,Math.abs(o.z-b.z)-o.hz-b.hz))),
+          cook=out.find(q=>ITEMS[q.t].cook);
+        L.push({L:[b],v:near*2+rnd()*.4-off(b)*.1-(cook?Math.hypot(cook.x-b.x,cook.z-b.z)*.35:0)})
+      }
+      if(!L.length&&t=='table'&&!have('table'))return step.wall(t);
+      best(L,c=>put(t,c.L[0].x,c.L[0].z,c.L[0].r))
+    },
+    chat(){
+      const L=[];
+      for(let x=-2;x<2.01;x+=.25)for(let z=-2;z<2.01;z+=.25)for(const r of[0,1]){
+        const B=CHAT.map(([t,u,v,q])=>boxOf(t,midX+x+(r?v:u),midZ+z+(r?u:v),(q+r)%4*PI/2));
+        if(B.every(b=>clear(R,b,ITEMS[b.t].flat?0:.5)))L.push({L:B,v:rnd()*.6-Math.hypot(x,z)})
+      }
+      best(L,c=>c.L.forEach(b=>put(b.t,b.x,b.z,b.r)))
+    },
+    rug(t){
+      const L=[];
+      for(const[i,k]of R.cells)for(let x=-2.5;x<2.5;x+=.25)for(let z=-2.5;z<2.5;z+=.25){
+        const b=boxOf(t,i*CE+x,k*CE+z,0);
+        // on open floor, a little of it may go under things
+        if(clear(R,b))L.push({L:[b],v:rnd()*.3-off(b)*.12-R.box.reduce((n,o)=>n+(!o.soft&&hit(b,o)?Math.min(b.hx+o.hx-Math.abs(b.x-o.x),1)*Math.min(b.hz+o.hz-Math.abs(b.z-o.z),1):0),0)*2})
+      }
+      L.sort((a,b)=>b.v-a.v);
+      if(L.length&&L[0].v>-1.9)put(t,L[0].L[0].x,L[0].L[0].z,0)
+    },
+    pot(){
+      const fresh=POTS.filter(t=>!have(t));
+      step.wall(pick(fresh.length?fresh:POTS),rnd()<.45?'window':'corner')
+    },
+    pic(){
+      const fresh=PICS.filter(t=>!have(t));
+      hang(pick(fresh.length?fresh:PICS),1.68)
+    },
+    clock(){if(!have('clock'))hang('clock',2)}
+  };
+  function hang(t,y){
+    const d=ITEMS[t],L=[];
+    for(const o of R.walls)for(let s=-1.25;s<1.26;s+=.25){
+      const[x,z,r]=spot(o,s,0,-.01,0);
+      if(!hangs(R,t,x,y,z,o))continue;
+      // nicest in the middle above a bed, a couch or a desk, and not crowded together
+      const under=R.box.find(b=>b.t&&/bunk$|twin|sofa|desk|armch|nights/.test(b.t)&&Math.hypot(b.x-x,b.z-z)<Math.min(b.hx,b.hz)+.25),
+        gap=Math.min(3,...R.hung.map(q=>Math.hypot(q.x-x,q.z-z)));
+      L.push({x,z,r,v:rnd()*.5+(under?2:0)+gap*.6+(Math.abs(s)<.01?.4:0)})
+    }
+    L.sort((a,b)=>b.v-a.v);
+    if(L.length)put(t,L[0].x,L[0].z,L[0].r,y)
+  }
+  return{out,step}
+}
+/* a list of pieces for this room in this style. The same seed always gives the same room */
+function plan(m,id,seed){
+  let s=seed*7919+13;
+  const rnd=()=>(s=(s*16807)%2147483647)/2147483647,R=survey(m),P=planner(R,rnd);
+  rnd();
+  for(const[k,...a]of STYLES[id].f(R.cells.length))P.step[k](...a);
+  return P.out
+}
+
+/* ---- putting it down, and the cards ---- */
+let busy=null,seed=1;
+const canPay=t=>!G.story||G.dev||RK.every((k,i)=>G.res[k]>=COST[t][i]);
+const words=L=>RK.map((k,i)=>[L.reduce((n,q)=>n+COST[q.t][i],0),k]).filter(a=>a[0]).map(a=>a.join(' ')).join(', ');
+const fits=m=>!!m&&!m.todo&&/^room/.test(m.t)&&!PIECES[m.t].kit; // rooms with a kit come furnished
+const undo=L=>{for(const q of L)if(base.it.includes(q)){dropItem(q);refund(q.t)}};
+function fill(m,id,now){
+  const L=plan(m,id,seed),done=[];
+  let short=0;
+  busy=done;
+  const one=()=>{
+    if(busy!=done||!base.m.includes(m))return;
+    const p=L.shift();
+    if(!p){
+      busy=null;
+      save();
+      if(!now)result(m,id,done,short);
+      return
+    }
+    if(!canPay(p.t))short++;
+    else{
+      pay(p.t,1);
+      done.push(addItem({...p,out:0,crop:0,age:0}));
+      if(!now)SOUND.place()
+    }
+    // one after the other: it looks nice, and never holds up the game
+    if(now)one();else setTimeout(one,p&&short?0:70)
+  };
+  one();
+  return{done,short}
+}
+function result(m,id,done,short){
+  unlock();
+  D.card={m};
+  const kw=done.reduce((n,q)=>n+POWER.uses(q.t),0),end=()=>{closeCard();lock()};
+  let p=done.length?`${done.length} pieces`+(G.story&&!G.dev?` for ${words(done)}. Taking them back returns all of it.`:'.'):short?'There aren\'t enough materials for this yet.':'There\'s no space left for more.';
+  if(done.length&&short)p+=` There wasn't enough for ${short} more.`;
+  if(G.story&&kw)p+=` Uses ${kw} kW.`;
+  card(STYLES[id].n,p,done.length?[
+    ['Keep it',end,'go'],
+    ['Try another look',()=>{undo(done);seed++;closeCard();fill(m,id)}],
+    ['Another style',()=>{undo(done);save();open(m)}],
+    ['Take it all back',()=>{undo(done);save();end()},'bad']
+  ]:[['Another style',()=>open(m)],['Close',end]])
+}
+function open(m){
+  if(busy)return;
+  m=m||D.dry&&cellAt(D.p.x,D.p.y-.6,D.p.z)?.m;
+  if(!m)return say('Go inside the room you want to fill');
+  if(!fits(m))return say('This works in rooms, not in corridors or domes');
+  D.menu=false;
+  diveUI();
+  unlock();
+  D.card={m};
+  seed=1+Math.floor(Math.random()*9999);
+  const n=cellsOf(m).length;
+  card('Fill this room','Pick a style. What is already here stays where it is, and you can move or take apart any piece later.',[
+    ...Object.keys(STYLES).filter(id=>n>=(STYLES[id].min||1)).map(id=>[STYLES[id].n,()=>{closeCard();fill(m,id)}]),
+    ['Close',()=>{closeCard();lock()}]
+  ])
+}
+return{open,fill,plan,fits,undo,STYLES,seed(n){seed=n}}
+})();
