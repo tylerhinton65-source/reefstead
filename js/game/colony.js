@@ -596,7 +596,7 @@ NEAR.L.push(()=>{
 /* ---- the next thing to aim for: a mine, once air, water and food are there ---- */
 function goal(w){
   if(G.dev||!here||city.b.some(b=>b.t=='mine')||Math.min(NEEDS.S.food,NEEDS.S.water)<NEEDS.TUNE.low)return null;
-  return short('mine')?w('mine'):[`${coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`}, then Mining: put a mine on the big sand deposit`,100]
+  return short('mine')?w('mine'):[`${coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`}, then Power and air, Mining: put a mine on the big sand deposit`,100]
 }
 
 // before they come: what the base still needs. Goes ahead of the other goals

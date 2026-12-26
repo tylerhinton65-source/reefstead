@@ -222,7 +222,7 @@ Aim at the floor of an upper room and they go down to the room below; anywhere e
 A corridor square takes its shape from what it joins (`hallShape` in `rooms.js`): a straight tube, a round bend, or a crossing where three or four meet. A closed end is round, with a porthole, plate or hatch (`cap`). `turn` is a corridor that always bends; R picks which way (saved in `r`). Use `HALL(t)` for both kinds, `facesOf` for the sides that can hold a hatch or window, and `hatchOff` for where a hatch stands.
 
 ## Walls
-New rooms start with solid walls, so things fit against them; windows go in one wall at a time from the Rooms tab, or by clicking a wall. Domes start with tall windows and corridors with glass (`first` in `base.js`). A wall with nothing saved is a window (`plain`), which keeps rooms from older saves as they were.
+New rooms start with solid walls, so things fit against them; windows go in one wall at a time from Walls and windows in the Base tab, or by clicking a wall. Domes start with tall windows and corridors with glass (`first` in `base.js`). A wall with nothing saved is a window (`plain`), which keeps rooms from older saves as they were.
 
 ## The hidden city
 `SOLO=true` in `js/game/survival.js` hides the sandbox town and every city building except `KEEP` (station, dock, turbine, solar raft). Set it to `false` to bring the whole city back. City buildings in old saves stay where they are. Rooms now make the air tank bigger, as city buildings did.

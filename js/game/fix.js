@@ -239,7 +239,7 @@ function sealed(){
   }
   return shut
 }
-const HOWDOOR=()=>coarse?'Pick Hatch in the Rooms list and look at the wall where you want the door':'Pick Hatch in the Rooms list and click the wall where you want the door';
+const HOWDOOR=()=>coarse?'Pick Hatch, under Base, Corridors, doors and stairs, and look at the wall where you want the door':'Pick Hatch in the Rooms list and click the wall where you want the door';
 /* a room is finished and has no way in. With the builder in hand you get the hatch to place right away */
 function door(m){
   if(!sealed().length)return false;
