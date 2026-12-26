@@ -103,3 +103,13 @@
 #train [data-k=down] u{transform:rotate(180deg)}
 #train .on{background:linear-gradient(#12a096,#0b7771)}
 @media(max-width:760px){#train{display:block}#train .at{margin:0 2px 9px}#train .row{flex-wrap:wrap}#train [data-k=up],#train [data-k=down]{flex:1 1 40%;min-height:56px}#train button{font-size:14px}}
+/* the music player in the pause menu (js/game/jukebox.js) */
+#juke .now{display:flex;gap:8px;align-items:center;background:var(--well);border-radius:9px;padding:8px}
+#juke .now button{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center}
+#juke svg{width:22px;height:22px;fill:currentColor;stroke:none}
+#juke p{flex:1;min-width:0;padding-left:6px;line-height:1.25}
+#juke p b{display:block;color:var(--ink);font-size:16px}
+#juke label{display:flex;align-items:center;gap:12px;margin:10px 2px;font-size:15px;color:var(--soft)}
+#juke input{flex:1;min-width:0;accent-color:var(--lit);height:28px}
+#juke .songs{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:6px}
+#juke .songs button{min-height:40px;font-size:14px}
