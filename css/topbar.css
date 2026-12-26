@@ -30,7 +30,7 @@
 #pRes strong{grid-column:1/3;font-size:20px;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
 #pwr,#kit{flex:2 1 430px;display:flex;gap:16px}
 #pack h3{flex:0 1 auto;margin:0;font-size:17px;line-height:1.15;font-weight:700;color:var(--ink);white-space:nowrap}#pack h3 small{display:block;margin-top:4px;font-weight:500;white-space:normal}
-#pwr.off h3{color:var(--coral)}#pwr .p u{background:#ffd15c}#pwr .b u{background:#a5e05a}#pwr .low u{background:var(--coral)}
+#pwr.off h3{color:var(--coral)}#pwr .p u{background:#ffd15c}#pwr .b u{background:#a5e05a}#pwr .low u{background:var(--coral)}#pwr .bat span,#pwr .bat small{color:#ffd15c}#pwr .bat u{background:#ffd15c}
 /* under the bar: what needs your attention, and a meal within reach */
 #under{position:absolute;left:180px;right:0;top:calc(100% + 76px);display:grid;justify-items:start;gap:6px}
 #under p{margin:0;padding:4px 10px;border-radius:8px;background:#06212ce0;color:#ffb9a3;font-size:14px;font-weight:600;white-space:pre-line}#under p:empty{display:none}

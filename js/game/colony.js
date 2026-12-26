@@ -393,12 +393,12 @@ const JOBS=[
       bs=s;
       b={key,x:p.x,y:p.y,z:p.z,yaw:Math.atan2(q.x-p.x,q.z-p.z),out:!!q.out,pose:'bed',score:ripe?3:.4,text:ripe?'Picking what\'s ready':'Looking after the plants',step(c,dt){
         if(!base.it.includes(q))return true;
-        if(!q.crop){if(c.t<2)return false;q.crop='lettuce';q.age=0;showCrop(q);return true}
+        if(!q.crop){if(c.t<2)return false;q.crop=ITEMS[q.t].tree?'orange':'lettuce';q.age=0;showCrop(q);return true}
         if(stage(q)>2){
           if(c.t<2.5)return false;
           const n=yieldOf(q);
           base.food+=n;
-          q.age=0;
+          q.age=CROPS[q.crop].back||0;
           showCrop(q);
           if(D.on&&c.p.distanceTo(D.p)<12){got(`${c.w.n} picked ${n} food`);SOUND.pick()}
           resHud();
@@ -509,8 +509,12 @@ function goHome(c,sleep){
   const h=nearHatch(c.p.x,c.p.z);
   if(!h){c.spot=null;return travel(c,camp(c,new T.Vector3),true)}
   if(sleep){
-    const q=base.it.find(q=>q.t=='bunk'&&!q.out&&!L.some(o=>o!=c&&o.spot&&o.spot.q==q)),p=q&&standBy(q.x,q.z,q.y,.9,q.r);
-    if(p){c.spot={q,pose:'sleep'};return travel(c,p,false)}
+    // a free place in any bed; a bunk bed has two (`beds` in furniture.js)
+    for(const q of base.it){
+      if(q.out||!ITEMS[q.t].beds)continue;
+      const b=ITEMS[q.t].beds.findIndex((_,i)=>!L.some(o=>o!=c&&o.spot&&o.spot.q==q&&o.spot.b==i)),p=b>=0&&standBy(q.x,q.z,q.y,.9,q.r);
+      if(p){c.spot={q,b,pose:'sleep'};return travel(c,p,false)}
+    }
   }
   // somewhere to be: beside a piece of furniture, or in the middle of the room
   const F=base.it.filter(q=>!q.out&&!q.link&&!ITEMS[q.t].flat&&!ITEMS[q.t].wall&&Math.abs(q.y-(h.m.y0+h.m.l*LV))<.3),q=F.length?F[R()*F.length|0]:null,[x,y,z]=cell(h);
@@ -524,8 +528,8 @@ function settle(c,dt){
   if(!s){c.pose='swim';c.n=0;return}
   c.pose=s.pose;
   if(s.q&&base.it.includes(s.q)){
-    const q=s.q,l=.93;
-    c.p.set(q.x+Math.sin(q.r)*.02,q.y+.62,q.z+Math.cos(q.r)*.02);
+    const q=s.q,l=.93,[x,y,z]=ITEMS[q.t].beds[s.b],co=Math.cos(q.r),si=Math.sin(q.r);
+    c.p.set(q.x+x*co+z*si,q.y+y,q.z-x*si+z*co);
     c.yaw=q.r;
     c.lying=l
   }else if(s.q)c.spot={pose:'floor'};

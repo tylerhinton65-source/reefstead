@@ -189,7 +189,7 @@ turbine:{name:'Current turbine',r:6,h:22,pow:32,txt:'Ocean currents turn into po
   k.rb(1.200,1.300,.9,.3,0,16.900,0,PET);for(const s of[-1,1]){k.pipe([[0,16.900,0],[s*2,17.500,0],[s*4.2,17.200,0]],.36,HUL);k.st([0,14,0],[s*3,17.200,0],.13,STL);k.cap(.8,2.300,s*4.4,17.200,.1,HUL,0,PI/2);for(const z of[-.8,-.3,.2])k.to(.82,.07,s*4.4,17.200,z,STL,0,0,0,TAU,22);k.to(.83,.13,s*4.4,17.200,.9,COR,0,0,0,TAU,22);k.bx(.12,1.300,1.200,s*4.4,18.300,-1.300,COR);k.lamp(s*4.4,18.200,.1,s>0?'#5dff8a':RED,3);k.pane(.5,.35,s*5.200,17.300,.1,s*PI/2)}
   k.at(2.700,0,-1.900,.9,()=>{k.rb(2.200,1.700,1.500,.2,0,1.500,0,HUL);k.bx(.7,1.150,.1,-.4,1.3,.76,PET);k.pane(.5,.45,.55,1.600,.78);k.bx(.9,.1,.12,0,2.150,.78,TEA,1)});k.pipe([[1.2,3,-.6],[1.900,3.100,-1.200],[2.500,2.200,-1.700]],.16,COR);
   towerBands(k)},
-  dyn:[-1,1].map(s=>({at:[s*4.4,17.200,2],mk:k=>rotor(k,s),spin:s,an:(o,t)=>o.rotation.z=s*t*.95}))},
+  dyn:[-1,1].map(s=>({at:[s*4.4,17.200,2],mk:k=>rotor(k,1),an:(o,t)=>o.rotation.z=t*.95}))},
 
 kelp:{name:'Kelp farm',r:9,h:12,pow:-3,air:44,txt:'Grows food and makes air.',mk(k){
   for(const x of[-6.500,6.500])for(const z of[-6,0,6]){k.legs(1,0,.36,1.600,x,z)}
