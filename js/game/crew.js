@@ -9,7 +9,7 @@ st.textContent=`#crew{position:fixed;inset:0;z-index:7;background:#03202cb0;disp
 #crew>div{width:min(520px,100%);max-height:100%;overflow:auto}
 #crew .job{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;border-radius:9px;padding:10px 12px;margin:8px 12px 0;background:var(--well);box-shadow:inset 0 1px 3px #000a,0 1px #ffffff1c}
 #crew h3{margin:0;font-size:18px;line-height:1.2;color:var(--ink)}#crew p{margin:2px 0 0;font-size:15px;line-height:1.3;color:var(--soft)}
-#crew .tip{margin:0 16px 4px;color:var(--ink);font-weight:600}
+#crew .tip{margin:12px 16px 4px;color:var(--ink);font-weight:600}
 #crew .num{display:flex;align-items:center;gap:4px}#crew .num b{min-width:30px;text-align:center;font-size:22px}
 #crew .num button{width:46px;height:46px;font-size:26px;font-weight:700;line-height:1}
 #crew ul{list-style:none;margin:4px 0 12px;padding:0 16px;font-size:16px;line-height:1.5}#crew li{display:grid;grid-template-columns:60px 1fr;gap:0 8px;margin-top:8px}
