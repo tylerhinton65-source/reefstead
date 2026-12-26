@@ -31,15 +31,18 @@ function load(e,a=[]){
   e.loan=!!a[6]
 }
 
-/* ---- dev mode lends you a Minnow, parked by the pod. Turning dev mode off takes it back; subs you built stay ---- */
+/* ---- dev mode lends you whichever subs you don't have, parked by the pod. Turning dev mode off takes them back; subs you built stay ---- */
 function lend(){
   if(!G.story)return false;
   if(G.dev){
     const b=podB();
-    if(!b||fleet.some(e=>e.i==1))return false;
-    const e=launch(1,b);
-    if(e)e.loan=true;
-    return !!e
+    let n=0;
+    if(b)for(const i of[1,0,2]){ // the Minnow gets the nearest spot
+      if(fleet.some(e=>e.i==i))continue;
+      const e=launch(i,b);
+      if(e){e.loan=true;n++}
+    }
+    return n>0
   }
   for(const e of fleet.filter(e=>e.loan)){
     if(D.sub==e)swimOut(e);
