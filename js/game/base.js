@@ -104,12 +104,12 @@ function refreshBase(){
   cm=new Map;
   fm=new Map;
   for(const f of base.f)fm.set(f.i+','+f.k,f);
-  for(const m ofbase.m)for(const[i,k]of cellsOf(m))cm.set(key(i,k,m.l),m);
+  for(const m of base.m)for(const[i,k]of cellsOf(m))cm.set(key(i,k,m.l),m);
   y0s=[...new Set([...base.m,...base.f].map(q=>q.y0))];
   feetL=feet();
   LEVEL.stale();
   FIX.stale();
-  for(const m ofbase.m){
+  for(const m of base.m){
     const s=specOf(m),j=JSON.stringify(s);
     if(j==m.j)continue;
     m.j=j;
