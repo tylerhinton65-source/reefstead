@@ -54,8 +54,8 @@ const cellsOf=m=>{const[w,d]=dims(m.t,m.r),L=[];for(let a=0;a<w;a++)for(let b=0;
 const plain=t=>t=='farmdome'?'pano':'win'; // a wall with nothing saved for it: rooms from before Dec 26 2026 had windows all round
 const HALL=t=>t=='hall'||t=='turn';
 const first=t=>t=='farmdome'?'pano':HALL(t)?'win':'solid'; // what a new one starts with: solid walls, easy to put things against
-const at3=(i,k,l,y0)=>{const m=cm.get(key(i,k,l));return m&&!m.todo&&(y0==null||Math.abs(m.y0-y0)<.05)?m:null};
-const edge=(m,i,k,d)=>{const n=cm.get(key(i+DX[d],k+DZ[d],m.l));if(n==m)return'open';if(n&&!n.todo&&Math.abs(n.y0-m.y0)<.05)return'door';return m.w[i+','+k+','+d]||plain(m.t)};
+const at3=(i,k,l,y0)=>{const m=cm.get(key(i,k,l));return m&&(y0==null||Math.abs(m.y0-y0)<.05)?m:null};
+const edge=(m,i,k,d)=>{const n=cm.get(key(i+DX[d],k+DZ[d],m.l));if(n==m)return'open';if(n&&Math.abs(n.y0-m.y0)<.05)return'door';return m.w[i+','+k+','+d]||plain(m.t)};
 // a corridor's shape where it stands, and the sides of a piece that have a real wall
 const shapeAt=(m,i,k)=>hallShape([0,1,2,3].map(d=>edge(m,i,k,d)),m.r,m.t=='turn');
 const facesOf=(m,i,k)=>HALL(m.t)?shapeAt(m,i,k).ends:[0,1,2,3];
@@ -104,18 +104,18 @@ function refreshBase(){
   cm=new Map;
   fm=new Map;
   for(const f of base.f)fm.set(f.i+','+f.k,f);
-  for(const m of[...base.m,...SITES.M])for(const[i,k]of cellsOf(m))cm.set(key(i,k,m.l),m);
+  for(const m ofbase.m)for(const[i,k]of cellsOf(m))cm.set(key(i,k,m.l),m);
   y0s=[...new Set([...base.m,...base.f].map(q=>q.y0))];
   feetL=feet();
   LEVEL.stale();
   FIX.stale();
-  for(const m of[...base.m,...SITES.M]){
+  for(const m ofbase.m){
     const s=specOf(m),j=JSON.stringify(s);
     if(j==m.j)continue;
     m.j=j;
     if(m.g){scene.remove(m.g);freeB(m.B)}
     m.B=kitB(buildModule(s));
-    m.g=m.todo?holo(build(m.B)):panes(build(m.B));
+    m.g=panes(build(m.B));
     const[w,d]=dims(m.t,m.r);
     m.g.position.set((m.i+(w-1)/2)*CE,m.y0+m.l*LV,(m.k+(d-1)/2)*CE);
     scene.add(m.g)
@@ -622,7 +622,6 @@ function fitStruct(t,i,k,l,r,skip,up=0){
     const x=a*CE,z=b*CE;
     if(Math.hypot(x,z)>WILDS.EDGE-20)return{bad:'Too close to the edge of the sea'};
     for(const c of[...city.b,...PLACES.sites])if(offCell(x,z,c.x,c.z)<TYPES[c.t].r+.3)return{bad:'Too close to the '+TYPES[c.t].name.toLowerCase()};
-    if(SITES.B.some(c=>offCell(x,z,c.x,c.z)<TYPES[c.t].r+.3))return{bad:'Too close to something you planned'};
     if(VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<6))return{bad:'Leave the hot vent clear'}
   }
   const f=LEVEL.plan(t,L,l,touch,skip,up);
@@ -803,9 +802,7 @@ function aimItem(b,I,q){
     if(!c){
       if(b.steep&&y!=null&&!fm.get(Math.round(x/CE)+','+Math.round(z/CE)))return'Too steep here';
       if(pts(me).some(([X,Z])=>baseSolid(X,y+.4,Z)))return'Something is in the way';
-      for(const o of city.b)if(Math.hypot(o.x-x,o.z-z)<TYPES[o.t].r+Math.max(hx,hz))return'Too close to the '+TYPES[o.t].name.toLowerCase();
-      const s=SITES.hits(x,z,Math.max(hx,hz));
-      if(s)return s
+      for(const o of city.b)if(Math.hypot(o.x-x,o.z-z)<TYPES[o.t].r+Math.max(hx,hz))return'Too close to the '+TYPES[o.t].name.toLowerCase()
     }
     const P=pts(me);
     for(const o of base.it){
@@ -834,6 +831,12 @@ function aimItem(b,I,q){
   return base.it.some(o=>o!=b.from&&ITEMS[o.t].wall&&Math.hypot(o.x-b.x,o.z-b.z)<near(o,'w')&&Math.abs(o.y-b.y)<near(o,'h'))?'Something hangs there':''
 }
 const t0=b=>b.t;
+function newRoom(m){
+  base.m.push(m);
+  refreshBase();
+  if(m.t=='farmdome')SUPPORT.furnish(m);
+  if(PIECES[m.t].kit)TOWN.furnish(m)
+}
 function placePart(){
   const b=bp;
   if(!b)return;
@@ -855,19 +858,11 @@ function placePart(){
     pay(t,1);
     const m={t,i:b.i,k:b.k,l:b.l,y0:b.y0,r:HALL(t)?b.rr:b.r%2,w:{}};
     if(first(t)!=plain(t))for(const[i,k]of cellsOf(m))for(let d=0;d<4;d++)m.w[i+','+k+','+d]=first(t);
-    if(SITES.on()){
-      SITES.room(m);
-      refreshBase();
-      COLONY.call()
-    }else{
-      base.m.push(m);
-      refreshBase();
-      if(t=='farmdome')SUPPORT.furnish(m);
-      if(PIECES[t].kit)TOWN.furnish(m);
-      if(FIX.sealed().length)say(FIX.HOWDOOR())
-    }
+    newRoom(m);
     after();
-    bubble(b.g.position.x,b.y0+1,b.g.position.z,40,3)
+    bubble(b.g.position.x,b.y0+1,b.g.position.z,40,3);
+    // the first room has no way in yet: straight on to choosing a wall for the door
+    if(!HALL(t)&&FIX.sealed().includes(m)){cancel();lock();FIX.door(m);return}
   }
   else if(WALLS[t]){
     const shut=FIX.sealed().length;
@@ -940,7 +935,6 @@ const dumpBase=()=>({
 });
 function loadBase(s){
   LEVEL.clear();
-  SITES.clear();
   endPart();
   for(const m of[...base.m,...base.f]){scene.remove(m.g);freeB(m.B)}
   base.it.forEach(q=>scene.remove(q.g));
@@ -983,7 +977,7 @@ function drawTabs(){
 }
 function drawParts(){
   const f=$('fixrow');
-  f.hidden=D.in||!(base.m.length||base.f.length||base.it.length||SITES.all().length);
+  f.hidden=D.in||!(base.m.length||base.f.length||base.it.length);
   f.children[0].onclick=()=>FIX.start('move');
   f.children[1].onclick=()=>FIX.start('apart');
   const t=$('tray'),x=t.scrollLeft;

@@ -37,7 +37,6 @@ function clear(cv,b){
     if(low.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<Math.max(ITEMS[q.t].w,ITEMS[q.t].d)/2+1.5))return false;
     for(const c of[...city.b,...PLACES.sites])if(c!=b&&Math.hypot(c.x-p.x,c.z-p.z)<TYPES[c.t].r*.75+1.4)return false;
     if(VENTS.some(v=>Math.hypot(v.x-p.x,v.z-p.z)<4))return false;
-    if(i>3&&SITES.hits(p.x,p.z,1.2))return false // rooms still to be built
   }
   return true
 }
@@ -142,7 +141,7 @@ function model(t){
 }
 
 /* ---- keep them up to date ---- */
-const setKey=()=>JSON.stringify([stations().map(b=>[b.id,b.y]),base.m.map(m=>[m.i,m.k,m.l,m.y0,m.r,m.t,Object.values(m.w).filter(w=>w=='hatch').length]),base.it.filter(q=>q.out).length,city.b.length,SITES.all().length]);
+const setKey=()=>JSON.stringify([stations().map(b=>[b.id,b.y]),base.m.map(m=>[m.i,m.k,m.l,m.y0,m.r,m.t,Object.values(m.w).filter(w=>w=='hatch').length]),base.it.filter(q=>q.out).length,city.b.length]);
 const at=t=>[t.i,t.k,t.l,t.d];
 const toKeep=a=>a&&{i:a[0],k:a[1],l:a[2],d:a[3]};
 function drop(t){

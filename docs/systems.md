@@ -56,15 +56,11 @@ Survival only. Mines only go on the big deposits in `js/deposits.js`: sand 64 fr
 - `NEAR` (top of `mines.js`) is for anything in the sea you use with E: push a function that returns `{v,n,f}` onto `NEAR.L`.
 
 
-## Building sites (`js/game/sites.js`)
-Survival only. A new room or building is paid for at once and starts as an outline (`SITES`). You build the nearest one by staying within 9 m of it; colonists swim over and build the rest (the `build` job, first on their list). It takes 3 seconds plus a little for its price, three times faster in dev mode. Furniture, walls, foundations and moving things are instant.
-- Outlined rooms (`SITES.M`) sit in the room map `cm` with `todo` set, so new pieces join on to them, but `at3`, `cellAt` and `edge` leave them out: no air, no floor, no door until they are real. Outlined buildings are `SITES.B`. `finish(s)` puts the real thing in, `cancel(s)` gives everything back.
-- R moves an outline and holding X calls it off. Saved as `todo`.
-- In tests, `SITES.finish` builds one at once. The smoke test does that for every step but its own.
+Everything you place is there at once, paid from the stores (Tyler, Dec 25 2026). For a while it started as an outline that somebody had to build; `oldOutlines` in `controls.js` turns those in old saves into the real thing.
 
 ## Colonists (`js/people.js` shapes, `js/game/folk.js` paint and movement, `js/game/colony.js` what they do)
 Survival only. Wren, Juno and Otto swim down by day, 12 seconds after a base has a hatch, power, a running oxygen generator and a running water filter (`COLONY.ready`). Until then `COLONY.soon` puts what is missing on screen as the goal. They look after themselves (below) and can't be hurt. Numbers are in `TUNE`.
-- By day each takes the best task from `COLONY.JOBS`: `build` (what you have outlined), `farm` (pick what is ripe, plant again), `mine` (one person per mine, twice as fast), `dig` (lumps of ore by hand, only while you have 30 or less of that kind, never beside the pod or next to you). What they get goes straight into `G.res`.
+- By day each takes the best task from `COLONY.JOBS`: `farm` (pick what is ripe, plant again), `mine` (one person per mine, twice as fast), `dig` (lumps of ore by hand, only while you have 30 or less of that kind, never beside the pod or next to you). What they get goes straight into `G.res`.
 - A new building offers work with `COLONY.JOBS.push({id,n,t,room,find(c)})`. The top of `colony.js` says what `find` returns.
 - `js/game/crew.js` is the panel (T, or the people button): plus and minus for how many people each job must have, kept in `COLONY.want` through `COLONY.assign`. Everyone else helps where they are needed most, and so does someone whose own job has no work right now. A new entry in `JOBS` gets its own row.
 - **Air, water and food** (`js/game/care.js`, `CARE`): each has three bars, shown in the panel. When one gets low they see to it before any job. They eat and drink in a kitchen with power if there is one (a drink there also needs a water filter with power), else at the filter, straight from a ripe bed or from the stores, else at the pod, which is free but only fills them to 60%. A meal costs one food, and they leave the last two for you. Air drops in the sea and fills in rooms with power, as far as yours would. Bars never do harm. Saved in `co.nd`.
@@ -202,6 +198,11 @@ Waves, sky, stars, gulls, a buoy. `SURFACE.air` is true when your head is out. `
 
 ## Sound (`sound.js`)
 Made in code. `SOUND.tick` and `SOUND.update` run each frame; `SOUND.play(name)` for one-off sounds. A volume slider in the menu would be a good addition.
+
+Hatches, footsteps, building, switching tools, power going out and coming back, machines nearby and submarine engines are in `js/game/noises.js`, which watches the game each frame and calls `SOUND.play` or `SOUND.near`. A new machine that hums goes in `KIND` there. Tests can't hear, so check loudness by rendering through `SOUND._offline`: small sounds peak around 0.05 to 0.2, the sea with music around 0.4.
+
+## The base computer's voice (`js/lines.js` what it says, `js/game/voice.js` when)
+A dry, kind computer that greets you when you come in, warns about air, power, hunger and thirst, and now and then says something. It watches the game itself, so most things need no hook. To add an occasion: a list in `LINES`, a row in `WHEN` (rank and seconds before it may come up again), then `VOICE.say('name')` where it happens. It speaks with the voices built into Windows, the browser or the phone, so nothing is downloaded and it works offline. The words also show on screen. The pause menu switches between on, words only and off (`reefstead-voice`, per device). Its hello is saved as `hello`.
 
 ## Arms (`arms.js`)
 `ARMS.mk(k,{suit,trim,glove})` takes colors, so new dive suits can recolor them.

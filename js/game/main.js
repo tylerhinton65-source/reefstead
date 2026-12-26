@@ -9,13 +9,13 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...SITES.dump(),...MONO.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...MONO.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
-  ...(G.story?{story:1,res:{...G.res},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit}:{})
+  ...(G.story?{story:1,res:{...G.res},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello}:{})
 });
 function save(){if(!menuUp)SAVES.write()}
 function load(s){
@@ -37,6 +37,7 @@ function load(s){
   G.air=s.air??AIR;
   G.told=s.told;
   G.told3=s.told3;
+  G.hello=s.hello; // the base computer has introduced itself
   G.kit=s.kit;
   TOOLBAR.reset();
   INV.reset(s.inv);
@@ -54,7 +55,7 @@ function load(s){
   POWER.load(s.pw,B);
   MINES.load(s.mn,B);
   COLONY.load(s);
-  SITES.load(s);
+  oldOutlines(s.todo);
   SUPPORT.load(s);
   MONO.load(s);
   NEEDS.load(s.nd);
@@ -243,7 +244,6 @@ function step(dt){
   baseStep(dt,t);
   POWER.step(dt,t);
   MINES.step(dt);
-  SITES.step(dt);
   COLONY.step(dt,t);
   MONO.step(dt);
   CREW.step(dt);
@@ -384,6 +384,8 @@ function step(dt){
   INV.step();
   TOOLBAR.step(dt);
   SUPPORT.step(dt);
+  VOICE.step(dt);
+  NOISES.step(dt);
   SOUND.tick(dt,{
     swim:D.on&&!D.dry&&!D.in,
     dry:D.on&&(D.dry||D.in||!!dryS())||SURFACE.air,
@@ -507,7 +509,6 @@ window.FATHOM={
   CARE,
   TOWN,
   addItem,
-  SITES,
   cancel,
   CREW,
   NEAR,
