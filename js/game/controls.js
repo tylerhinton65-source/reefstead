@@ -104,7 +104,7 @@ function place(){
     b=addB(h.t,h.x,h.z,h.r);
     if(h.t=='station'){
       const o=city.b.filter(q=>q!=b&&q.t=='station').sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z))[0];
-      if(o)addL(b,o)?say('Track laid to the nearest station'):say('No clear way to another station from here')
+      if(o)addL(b,o)?say(`Track laid to ${MONO.name(o)}. Press E at the station to ride.`):say('No clear way for a track from here. Try moving the station')
     }
   }
   if(b.t=='dock')b.subs.forEach(s=>s.wait+=3);
@@ -174,11 +174,7 @@ function selCard(){
     p+=!linked(b.x,b.z)?'Add a station or dock nearby to fill it up.':cheer(b.x,b.z)?'Happy spot.':'A garden or aquarium nearby would bring more.'
   }else if(stat(d))p+=' '+stat(d)+'.';
   if(solo())p=POWER.cardText(b)||p;
-  const l=city.l.filter(l=>l.a==b||l.b==b);
-  if(b.t=='station'){
-    if(l.length)A.push(['Ride',()=>startRide(l[R()*l.length|0],'train'),'go']);
-    A.push(['Tracks',()=>{mode='link';card('Connect a track','Tap another station to add or remove a track.',[['Done',()=>select(null)]])}])
-  }
+  if(b.t=='station')A.push(...MONO.buttons(b));
   if(b.subs)
     A.push([b.t=='aqua'?'Take the tour':b.t=='yard'?'Ride the hauler':'Ride a sub',()=>{const s=b.subs.find(s=>s.cv)||b.subs[0];if(!s.cv)sendSub(s);startRide(s,'sub')},'go']);
   if(b.t=='dock')A.push(['Sub yard',()=>subYard(b),'go']);

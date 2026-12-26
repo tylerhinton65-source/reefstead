@@ -334,6 +334,7 @@ const note=t=>!G.story?'':planText(t);
 function holdText(h){
   if(h.t=='turbine'){const c=flow(h.x,h.z);return`${c>.7?'Strong':c>.3?'Good':'Gentle'} current here. Makes ${makes(h.t,h.x,h.z)} power.`+planText(h.t)}
   if(h.t=='solar')return`Makes up to ${makes(h.t,0,0,1)} power by day.`+planText(h.t);
+  if(h.t=='station')return ABOUT.station+MONO.holdText(h)+note(h.t);
   return(ABOUT[h.t]||TYPES[h.t].txt)+note(h.t)
 }
 function cardText(b){
@@ -357,7 +358,8 @@ function goal(cost){
   if(!base.it.some(q=>ITEMS[q.t].grow))return cost('farmdome');
   if(!has('dock'))return cost('dock');
   if(!has('station'))return cost('station');
-  if(has('station')<2)return['Build a second Monorail station to run a train',50];
+  if(has('station')<2)return['Build a second Monorail station somewhere far off. A track joins them',50];
+  if(!MONO.rode)return[coarse?'Go to a monorail station and tap the button to ride':'Go to a monorail station and press E to ride',90];
   return['Explore, or build whatever you like',100]
 }
 
