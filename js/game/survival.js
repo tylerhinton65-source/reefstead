@@ -199,6 +199,7 @@ function gather(dt){
       best.hp--;
       const n=best.hp<=0?1+(NEEDS.has('claw')?1:0)+LOOT.n.lump:1;
       G.res[best.k]+=n;
+      GUIDE.note('cut',n);
       const m=bits[best.k].find(m=>m.userData.t>=1)||bits[best.k][0];
       m.position.copy(vb);
       m.userData.t=0;
@@ -283,7 +284,7 @@ function storyGoal(){
       const c=COST[t],have=k=>G.res[k],L=RK.map((k,i)=>[k,c[i]]).filter(a=>a[1]),n=L.reduce((a,[k,q])=>a+Math.min(q,have(k)),0),q=L.reduce((a,x)=>a+x[1],0),nm=TYPES[t]?TYPES[t].name:PN(t);
       return[!short(t)?`You can build ${nm}: ${coarse?'tap Builder':'press '+TOOLBAR.builderKey()}`:`For ${nm}: `+L.map(([k,q])=>`${k} ${Math.min(q,have(k))}/${q}`).join(', '),n/q*100]
     };
-  if(SOLO)return LEAKS.goal()||TROUBLE.goal()||TOOLBAR.goal(w)||COLONY.soon(w)||SUPPORT.goal(w)||COLONY.goal(w)||NEEDS.goal(w)||POWER.goal(w);
+  if(SOLO)return LEAKS.goal()||TROUBLE.goal()||NEEDS.urgent()||GUIDE.goal()||TOOLBAR.goal(w)||COLONY.soon(w)||SUPPORT.goal(w)||COLONY.goal(w)||NEEDS.goal(w)||POWER.goal(w);
   for(const t of['pods','turbine','kelp','terrace'])if(!has(t))return w(t);
   if(!has('spire'))return best>=20?w('spire'):[`Command Spire at 20 residents`,pop/20*100];
   return null

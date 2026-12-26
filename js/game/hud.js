@@ -88,6 +88,8 @@ function hudDraw(dt,t){
   marks.push(...MINES.marks(p));
   marks.push(...SMOKERS.marks());
   marks.push(...LOOT.marks(p));
+  const sig=GUIDE.signal();
+  if(sig)marks.unshift([sig.x,sig.z,'#d9a6ff',Math.round(Math.hypot(sig.x-p.x,sig.z-p.z))+' m',2]); // 2: stays on the strip, like home. First, so its distance is never left out
   const used=[];
   for(const[a,b,c,l,hm]of marks){
     const[q,f]=X(Math.atan2(a-p.x,-(b-p.z))*180/PI),qx=clamp(q,8,w-8);
@@ -95,7 +97,7 @@ function hudDraw(dt,t){
     x.globalAlpha=hm?1:fade(f);
     x.fillStyle=c;
     x.beginPath();
-    if(hm){x.moveTo(qx,25);x.lineTo(qx+7,31);x.lineTo(qx+5,31);x.lineTo(qx+5,38);x.lineTo(qx-5,38);x.lineTo(qx-5,31);x.lineTo(qx-7,31)}else{x.moveTo(qx,25);x.lineTo(qx+5.5,31.5);x.lineTo(qx,38);x.lineTo(qx-5.5,31.5)}
+    if(hm==1){x.moveTo(qx,25);x.lineTo(qx+7,31);x.lineTo(qx+5,31);x.lineTo(qx+5,38);x.lineTo(qx-5,38);x.lineTo(qx-5,31);x.lineTo(qx-7,31)}else{x.moveTo(qx,25);x.lineTo(qx+5.5,31.5);x.lineTo(qx,38);x.lineTo(qx-5.5,31.5)}
     x.fill();
     if(l&&Math.abs(qx-w/2)>(w<260?74:66)&&!used.some(u=>Math.abs(u-qx)<44)){used.push(qx);x.font='600 13px Saira,sans-serif';x.fillStyle='#fff';x.fillText(l,clamp(qx,18,w-18),52)}
   }
@@ -143,6 +145,7 @@ function hud(){
   if(pow<0)t='Lights are dim. Add a turbine for more power.';else if(air<0)t=G.story?'Homes are short on air. Add a kelp farm.':'Air is short. Add a kelp farm.';
   else if(G.story&&(sg=storyGoal())){t=sg[0];w=sg[1]}
   else if((!city.all||G.story)&&nx){t=`${nx.name} at ${nx.need} residents${free?'':'. Add homes to grow.'}`;w=pop/nx.need*100}else{t='The whole catalog is yours. Build whatever you like.'}
+  GUIDE.paint(sg);
   $('goalT').textContent=t;
   $('goalB').style.width=clamp(w,0,100)+'%';
   const key=Object.keys(TYPES).map(k=>+open(k)).join('');
