@@ -16,7 +16,7 @@ Built in that order at a sub dock. Too deep and the sub floats back up. The Quie
 - Batteries charge in 40 s near anything with power, or in 6 minutes just drifting. Empty means about half speed, never stranded. Hard bumps and pushing at the depth limit wear the hull; under 30% there is no fast speed, and it mends by itself.
 - Each sub's numbers are `e.kit`, saved after its place in `subs`. Saves without them load full. The Manatee's bunk sleeps until morning.
 - A bar along the bottom (`keyHint` in `aboard.js`) shows the keys while you are in a sub, taken from `subLabel()`, so E always says what it will do. Phones have buttons instead.
-- **Dev mode** lends a Minnow parked by the pod (`ABOARD.lend`, `e.loan`) and lets every sub race at `PACE.dev`. Turning dev mode off takes back only the loaned one, and anything in its hold goes to your stores.
+- **Dev mode** lends every sub you haven't built, parked by the pod (`ABOARD.lend`, `e.loan`) and lets every sub race at `PACE.dev`. Turning dev mode off takes back only the loaned ones.
 - Ideas: craft at the workbench, wear the suits on the rack, cook in the galley.
 
 ## Power (`js/power.js` models, `js/game/power.js` rules)
@@ -32,7 +32,8 @@ Survival only. The grid grows with the base: every room, building, battery and o
 Uses: corridor 1, small room 2, long room 3, large room 5, water filter 2, oxygen generator 2, farm dome 2 with its beds, grow bed, kitchen, desk and fish tank 1 each, station 6, sub dock 4. Change them in `USE` and `makes`.
 - Too little power never breaks anything: rooms go dark and only fill half a tank of air, trains wait at the platform, the dock can't build subs, plants grow at a third of the speed.
 - Saves from before power (no `pw` in the save) give each old room, station and dock its own supply, `q.old`, so old bases stay lit.
-- The panel `#pwr` shows power, battery and oxygen for the base you are in or near: what is used, what is made, and what is to spare or missing. A striped part shows the piece you are about to place. Other bases get one line each. It shrinks when you only swim past.
+- One power is 1 kW. A battery holds 70 kWh, counted in hours of the game's own day (`HOUR`, 17.5 seconds).
+- The base's part of the top bar (`#pwr`, `show()`) is the base you are at, or else the nearest: power, battery, and oxygen as a percentage of what its rooms need. A striped part shows the piece you are about to place. Trouble (another base without power, too little for tonight) hangs under the bar in `#under`.
 - Cables plug into each building at the places in `PORT` (`socket`). A new building that uses or makes power should get a line there.
 - `POWER.on(thing)` says if a room, item or building has power. A battery keeps its charge in `q.age`.
 
@@ -82,8 +83,11 @@ Eight slots along the bottom, keys 1 to 8. A new game has the multitool in 1 and
 - `TOOLBAR.builderKey()` gives the key for hints on screen, because the builder can be moved. B always works.
 - Saved as `inv`; saves without it start with the two tools and whatever was made. The sandbox has no inventory, only the builder.
 
+## The bar along the top (`css/topbar.css`)
+One bar for everything you keep an eye on: your air, water and food, the shared supplies, then the base, or the sub you are in. Don't add another readout to the screen, add a cell: the top of `css/topbar.css` says how. Anything hanging under it uses `--bar`, the height where it ends. Two or three rows on a phone.
+
 ## The small map (`js/game/minimap.js`)
-A round map under the dive pack while you swim or drive a sub, 115 m in each direction, north up. It shows the sea floor, bases, places you have found, your subs, and home, which stays on the rim when it is out of sight. Tap it (or press M) for the big map. It hides inside the pod and on phones held sideways. The floor picture is painted half a millisecond a frame and only again after 30 m.
+A round map under the top bar while you swim or drive a sub, 115 m in each direction, north up. It shows the sea floor, bases, places you have found, your subs, and home, which stays on the rim when it is out of sight. Tap it (or press M) for the big map. It hides inside the pod and on phones held sideways. The floor picture is painted half a millisecond a frame and only again after 30 m.
 
 ## The builder (`js/game/toolbar.js`)
 - Taking the builder out opens the build list. Pick a piece, aim, click to place, or right click to go back to the list. With nothing picked, a click or right click opens the list again; Escape or clicking the sea closes it. The list only shows while it is open (`D.menu`).
