@@ -217,6 +217,15 @@ const WHALEBEND=`{
   b.x+=wv.z*(1.9*u*u+.9*hd*hd);
   transformed+=b/uSwim.x;
 }`;
+// a manta's wings: a slow wave that runs out to the tips and back along the wing. Each size of ray keeps its own time
+const FLAP=f=>`{
+  float ax=abs(position.x),w=uT*${f.toFixed(2)}+length(modelMatrix[0].xyz)*23.-ax*.62+position.z*.38,a=.052*(.72+.28*sin(uT*.23+length(modelMatrix[0].xyz)*9.));
+  float dy=(sin(w)+.18)*ax*ax*a;
+  transformed.y+=dy;
+  transformed.x-=sign(position.x)*dy*dy*.16/max(ax,1.);
+  transformed.z-=max(0.,cos(w))*ax*ax*.018;
+  transformed.y+=.05*sin(w+2.6)*smoothstep(-1.6,-5.,position.z)*4.;
+}`;
 function wet(m,o={}){
   // how far a plant sways is a number handed to the effect, so all plants can share one effect. Baked in, every plant needed its own and loading took far longer
   const uSway={value:o.sway||0},uSwim={value:new T.Vector2(o.whale||1,o.side||0)};
@@ -236,7 +245,7 @@ function wet(m,o={}){
         ph=instanceMatrix[3][0]*.3+instanceMatrix[3][2]*.2;nq=mat3(instanceMatrix)*nq;${o.swim||o.crab||o.whale?'':'vO+=vec3(ph*9.);'}
         #endif
         vUp=normalize(mat3(modelMatrix)*nq).y;`+(o.sway?`float k=position.y*position.y*uSway;transformed.x+=sin(uT*1.1+ph+position.y*.35)*k;transformed.z+=cos(uT*.8+ph)*k*.6;`:'')
-        +(o.swim?`{float u=clamp((.62-position.z)/1.77,0.,1.),w=max(0.,abs(position.x)-.17);transformed.x+=fi.y*(.02+.32*u*u)*sin(fi.x-u*3.9)-fi.y*.03*(1.-u)*sin(fi.x)+fi.z*u*u*.5;transformed.y+=w*sin(fi.x*.5+position.z*3.)*.9;}`:'')+(o.wave?`float wz=position.z;transformed.y+=sin(uT*5.2+modelMatrix[3][0]*.7+wz*1.25)*(.03+.075*(1.2-wz)*(1.2-wz)*.36);`:'')+(o.eel?`{vec2 eb=instanceMatrix[3].xz;float dd=length(eb-uC.xz)+max(0.,uC.y-instanceMatrix[3].y-3.)*.5,ou=smoothstep(1.8,5.2,dd+sin(eb.x*3.)*.5)*smoothstep(.02,.25,1.),yy=position.y;transformed.y=yy-(1.-ou)*.66;float bn=yy*yy*2.2;transformed.x+=(sin(uT*1.3+ph+yy*4.)*.1+.16)*bn;transformed.z+=cos(uT*.9+ph*1.7+yy*3.)*.09*bn+smoothstep(.45,.62,yy)*.05;}`:'')+(o.crab?CRAB[1]:'')+(o.whale?WHALEBEND:'')+(o.carpet?CARPET(o):'')+(o.flap?`transformed.y+=sin(uT*${o.flap.toFixed(2)}-abs(position.x)*.45)*position.x*position.x*.06;`:''))
+        +(o.swim?`{float u=clamp((.62-position.z)/1.77,0.,1.),w=max(0.,abs(position.x)-.17);transformed.x+=fi.y*(.02+.32*u*u)*sin(fi.x-u*3.9)-fi.y*.03*(1.-u)*sin(fi.x)+fi.z*u*u*.5;transformed.y+=w*sin(fi.x*.5+position.z*3.)*.9;}`:'')+(o.wave?`float wz=position.z;transformed.y+=sin(uT*5.2+modelMatrix[3][0]*.7+wz*1.25)*(.03+.075*(1.2-wz)*(1.2-wz)*.36);`:'')+(o.eel?`{vec2 eb=instanceMatrix[3].xz;float dd=length(eb-uC.xz)+max(0.,uC.y-instanceMatrix[3].y-3.)*.5,ou=smoothstep(1.8,5.2,dd+sin(eb.x*3.)*.5)*smoothstep(.02,.25,1.),yy=position.y;transformed.y=yy-(1.-ou)*.66;float bn=yy*yy*2.2;transformed.x+=(sin(uT*1.3+ph+yy*4.)*.1+.16)*bn;transformed.z+=cos(uT*.9+ph*1.7+yy*3.)*.09*bn+smoothstep(.45,.62,yy)*.05;}`:'')+(o.crab?CRAB[1]:'')+(o.whale?WHALEBEND:'')+(o.carpet?CARPET(o):'')+(o.flap?FLAP(o.flap):''))
       .replace('#include <project_vertex>',`#include <project_vertex>
         vec4 wq=vec4(transformed,1.);
         #ifdef USE_INSTANCING

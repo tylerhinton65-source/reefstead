@@ -224,6 +224,21 @@ const push=(p,r)=>{
   for(const b of[...city.b,...PLACES.sites]){const q=TYPES[b.t],R=q.r+r;if(q.own||p.y-b.y>q.h+r*.6)continue;const dx=p.x-b.x,dz=p.z-b.z,d=Math.hypot(dx,dz)||.01;if(d<R){p.x=b.x+dx/d*R;p.z=b.z+dz/d*R}}
 };
 const goal=new T.Vector3;
+// now and then a ray near a diver turns a slow loop backward, belly to the light, the way mantas do when they feed
+const rayLoop=(m,q,t,dt)=>{
+  if(!q.flip){
+    m.rotation.x=0;
+    if(!D.on||D.dry||D.in||m.position.distanceTo(cam.position)>45||R()>dt*.05||m.position.y-q.low<-2||m.position.y>50)return;
+    q.flip=.001;
+    q.off=new T.Vector3
+  }
+  q.flip+=dt/6.5;
+  if(q.flip>=1){q.flip=0;m.rotation.x=0;return}
+  const k=q.flip,a=(k*k*(3-2*k))*2*PI,r=2.4*q.s,f=Math.sin(a)*r;
+  q.off.set(Math.sin(m.rotation.y)*f,(1-Math.cos(a))*r,Math.cos(m.rotation.y)*f);
+  m.position.add(q.off);
+  m.rotation.x=-a
+};
 const swim=(m,x,y,z,r,yaw,roll,dt)=>{
   goal.set(x,y,z);
   push(goal,r);
@@ -340,9 +355,11 @@ function step(dt){
     }
     va0.set(x,Math.max(q.y,q.low)+Math.sin(t*.3+q.R)*1.500,z);
     AROUND.detour(va0,Math.sin(q.a),Math.cos(q.a),q.p?1.8:4);
+    if(q.flip)m.position.sub(q.off);
     swim(m,va0.x,va0.y,va0.z,3.500,q.a+q.d*PI/2,-q.d*.1,dt);
     AROUND.slip(m.position,q.p?1.2:3,dt*4);
     hold1(m.position,q.p?1.2:3);
+    if(!q.p)rayLoop(m,q,t,dt);
     m.scale.setScalar(q.s);
     if(q.p)paddle(m,t,dt);
     big(m.position,q.s*(q.p?1.1:2.9),q.p?.5:1.2,m.rotation.y)
@@ -356,6 +373,7 @@ function step(dt){
   }
   WHALE.step(dt,t,labs);
   SWIMMERS.step(dt,t);
+  SHY.step(dt,t);
   // jellies out of view are left out of the picture
   let seen=0;
   O.rotation.order='XYZ';
@@ -589,6 +607,7 @@ window.FATHOM={
   turtles,
   rays,
   SWIMMERS,
+  SHY,
   FISHFARM,
   RUINS,
   podC,
