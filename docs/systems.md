@@ -211,6 +211,7 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 Aim at the floor of an upper room and they go down to the room below; anywhere else they go up. The spiral stairs end in a landing over the last gap (`stepH`, `STEPOFF`), and the rail leaves that side open. `railing` keeps you and the colonists from walking through the rails; you get on below `STEPON` and off past `STEPOFF`.
 
 ## Sloping corridors
+- **Blinking** (two surfaces at exactly the same place): keep every face at least 3 mm off its neighbours. The outside of a room's wall stands 6 mm in front of its floor and ceiling edges, a corridor's hoops lie on the floor strip, and the yellow treads go between them. `k.pipe` closes both ends by itself, but a pipe on a wall should still go into something (`socket` in `rooms.js`).
 `ramp` is two squares long and joins one level to the next. It starts at a side of your base (`aimRamp`); the wheel or R switches between up and down. It fills both squares on both levels in `cm` and opens only at its ends: use `portOf`, `mateOf`, `joined`, `sideY` and `onRamp` rather than comparing levels yourself. Levels run from `LOW` (-3) to `HIGH` (4), so a base can go below where it started; it rises by itself to make room. A room with nothing under it gets legs down to the sand (`below`).
 
 ## Corridors

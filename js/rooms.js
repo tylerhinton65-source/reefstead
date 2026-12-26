@@ -43,16 +43,20 @@ function doorFrame(k,w,h,r,t,z,d,c,kind,g=0,e=0){
   s.closePath();
   k.add(new T.ExtrudeGeometry(clean(s,20),{depth:d-e*2,bevelEnabled:e>0,bevelSize:e,bevelThickness:e,bevelOffset:-e,bevelSegments:3,curveSegments:20}),c,g,k.m(0,0,z+e),kind)
 }
+// a metal block on the wall that a pipe goes into, so that none of them just stops
+const socket=(k,x,y,z)=>k.rb(.13,.15,.15,.02,x,y,z-.065,STL,0,0,2);
 /* the door to the sea, seen from both sides */
 function hatch(k,zi,zo){for(const q of[1,-1]){const z=q>0?zo+.12:zi+.02,ry=q>0?0:PI;k.at(0,0,z,ry,()=>{ring(k,0,1.2,0,1.32,2.16,.5,.2,.16,PET);pill(k,1.34,2.18,.5,.12,0,1.2,0,q>0?COR:HUL,q>0?0:15);pill(k,1.02,1.86,.38,.03,0,1.2,.12,q>0?'#ff8259':WAL2,0);k.cy(.27,.27,.05,0,1.68,.14,'#1f9fbd',.45,30,PI/2);k.to(.29,.055,0,1.68,.16,STL,0,0,0,TAU,32);k.to(.21,.028,0,.98,.27,YEL,0,0,0,TAU,28);k.cy(.045,.06,.16,0,.98,.2,DRK,0,14,PI/2);for(let i=0;i<3;i++)k.st([0,.98,.27],[S(i*2.094)*.2,.98+C(i*2.094)*.2,.27],.016,YEL,8);k.fine(()=>{for(let i=0;i<18;i++){const a=i/18*TAU;k.sp(.026,C(a)*(.72+.02*C(2*a)),1.2+S(a)*1.12,.15,GRY,0,1,1,.6,8)}for(const y of[.45,1.95])k.cap(.045,.2,-.74,y,.08,STL)});k.bx(.62,.09,.05,0,2.52,.06,TEA,1)})}
-    k.bx(1.7,.09,1,0,-.06,zo+.6,STL,0,0,0,0,18);k.bx(1.7,.1,.06,0,-.05,zo+1.1,YEL,0,0,0,0,4);for(const s of[-1,1]){k.st([s*.8,-.1,zo+1],[s*.8,-1.1,zo+.15],.045,STL,8);k.pipe([[s*.98,.1,zo+.18],[s*.98,1.1,zo+.42],[s*.98,2.3,zo+.18]],.032,YEL);k.lamp(s*1.2,2.4,zo+.24,WARM,2.4)}}
+    k.bx(1.7,.09,1,0,-.06,zo+.6,STL,0,0,0,0,18);k.bx(1.71,.1,.06,0,-.05,zo+1.1,YEL,0,0,0,0,4);for(const s of[-1,1]){k.st([s*.8,-.1,zo+1],[s*.8,-1.1,zo+.15],.045,STL,8);k.pipe([[s*.98,.1,zo+.18],[s*.98,1.1,zo+.42],[s*.98,2.3,zo+.18]],.032,YEL);k.lamp(s*1.2,2.4,zo+.24,WARM,2.4)}}
 /* ---------- one wall, facing +z, inner face at 2.2, outer at 2.5 ---------- */
 function wall(k,type,W=CELL,Z=0,seed=0){const w=W-.02,zi=2.2+Z,zo=2.36+Z;
-  const both=(o,c1=SHELL.GAP)=>{skin(k,w,0,3,zi,.16,o,c1,15);skin(k,w,-.3,3.6,zo,.14,o&&{...o},HUL,1)};
-  const trim=()=>{SHELL.wall(k,type,w,zi);k.bx(w,.1,.07,0,3.18,zo+.16,TEA,1);k.bx(w,.24,.1,0,-.16,zo+.16,PET);};
+  // no two faces at the same place, or they flicker: the inside is a hair narrower, the outside stands a hair in front of the edges of
+  // the floor and ceiling, and the top stays under the floor upstairs
+  const both=(o,c1=SHELL.GAP)=>{skin(k,w-.01,0,3,zi,.16,o,c1,15);skin(k,w,-.3,3.59,zo,.146,o&&{...o},HUL,1)};
+  const trim=()=>{SHELL.wall(k,type,w,zi);k.bx(w-.01,.1,.07,0,3.18,zo+.16,TEA,1);k.bx(w-.01,.24,.1,0,-.16,zo+.16,PET);};
   if(type=='door'){
     const sh=new T.Shape;sh.moveTo(-w/2,-1.5);sh.lineTo(-.85,-1.5);sh.lineTo(-.85,.35);sh.absarc(-.35,.35,.5,PI,PI/2,true);sh.lineTo(.35,.85);sh.absarc(.35,.35,.5,PI/2,0,true);sh.lineTo(.85,-1.5);sh.lineTo(w/2,-1.5);sh.lineTo(w/2,1.5);sh.lineTo(-w/2,1.5);sh.closePath();k.add(ext(sh,.29,20),SHELL.GAP,0,k.m(0,1.5,zi),15);
-    k.bx(w,.6,.14,0,3.3,zo+.07,HUL,0,0,0,0,1);
+    k.bx(w,.59,.146,0,3.295,zo+.073,HUL,0,0,0,0,1);
     // pale lining through the wall, a thin line of light, and a coral frame round it
     doorFrame(k,1.64,2.32,.47,.05,zi-.05,.35,'#dfe6e5',0);
     doorFrame(k,1.74,2.37,.53,.03,zi-.045,.05,TEA,5,1);
@@ -60,7 +64,7 @@ function wall(k,type,W=CELL,Z=0,seed=0){const w=W-.02,zi=2.2+Z,zo=2.36+Z;
     k.bx(1.7,.03,.33,0,-.003,zi+.135,STL);k.bx(w,.14,.05,0,-.2,zi,NAV);k.bx(.5,.1,.05,0,2.6,zi-.03,TEA,1);SHELL.wall(k,type,w,zi);return}
   if(type=='win'){const ww=Math.min(3.3,w-1.2),o={w:ww,h:1.7,r:.42,y:1.72};both(o);trim();SHELL.frame(k,1.72,zi,ww-.02,1.68,.42);ring(k,0,1.72,zo+.1,ww-.02,1.68,.42,.16,.13,STL);bolts(k,18,ww+.16,1.86,0,1.72,zo+.24);k.gl(ext(rr(new T.Shape,0,0,ww+.04,1.74,.42),.012,8),k.m(0,1.72,zi+.14));k.rb(ww+.3,.07,.34,.05,0,.82,zi-.12,PALE,0,0,29);
     k.fine(()=>{const q=hash(seed,3);if(q<.35){k.cy(.09,.07,.14,.8,.92,zi-.13,COR,0,20);sprig(k,.8,.98,zi-.13,.32,seed)}else if(q<.6){for(let i=0;i<4;i++)k.bx(.05,.24+hash(i,seed)*.07,.17,-1+i*.058,.98,zi-.13,[NAV,COR,MOS,YEL][i],0,0,0,0,17)}else if(q<.8){k.cy(.04,.034,.09,-.7,.9,zi-.12,LIN,0,18);k.sp(.1,.9,.92,zi-.13,'#f0c9b4',0,1,.6,1,14)}});return}
-  if(type=='pano'){const ww=w-.7,o={w:ww,h:2.62,r:.3,y:1.5};both(o);SHELL.wall(k,type,w,zi);k.bx(w,.1,.07,0,3.18,zo+.16,TEA,1);k.bx(w,.24,.1,0,-.16,zo+.16,PET);SHELL.frame(k,1.5,zi,ww-.02,2.6,.3,.09);ring(k,0,1.5,zo+.1,ww-.02,2.6,.3,.13,.12,STL);bolts(k,22,ww+.12,2.72,0,1.5,zo+.22);k.gl(ext(rr(new T.Shape,0,0,ww+.04,2.66,.3),.012,6),k.m(0,1.5,zi+.14));for(const s of[-1,1])k.bx(.05,2.6,.07,s*ww/6,1.5,zi+.14,HUL,0,0,0,0,0);k.pipe([[-ww/2+.2,1.02,zi-.1],[ww/2-.2,1.02,zi-.1]],.026,GRY);k.fine(()=>{for(let i=0;i<5;i++)k.st([-ww/2+.35+i*(ww-.7)/4,.18,zi-.09],[-ww/2+.35+i*(ww-.7)/4,1.02,zi-.1],.014,GRY,6)});return}
+  if(type=='pano'){const ww=w-.7,o={w:ww,h:2.62,r:.3,y:1.5};both(o);SHELL.wall(k,type,w,zi);k.bx(w-.01,.1,.07,0,3.18,zo+.16,TEA,1);k.bx(w-.01,.24,.1,0,-.16,zo+.16,PET);SHELL.frame(k,1.5,zi,ww-.02,2.6,.3,.09);ring(k,0,1.5,zo+.1,ww-.02,2.6,.3,.13,.12,STL);bolts(k,22,ww+.12,2.72,0,1.5,zo+.22);k.gl(ext(rr(new T.Shape,0,0,ww+.04,2.66,.3),.012,6),k.m(0,1.5,zi+.14));for(const s of[-1,1])k.bx(.05,2.6,.07,s*ww/6,1.5,zi+.14,HUL,0,0,0,0,0);k.pipe([[-ww/2+.2,1.02,zi-.1],[ww/2-.2,1.02,zi-.1]],.026,GRY);k.fine(()=>{for(let i=0;i<5;i++)k.st([-ww/2+.35+i*(ww-.7)/4,.18,zi-.09],[-ww/2+.35+i*(ww-.7)/4,1.02,zi-.1],.014,GRY,6)});return}
   both(null);trim();
   if(type=='hatch')hatch(k,zi,zo);
   // fittings stay above and below the band where pictures and cupboards hang (0.9 to 2.4)
@@ -69,12 +73,19 @@ function wall(k,type,W=CELL,Z=0,seed=0){const w=W-.02,zi=2.2+Z,zo=2.36+Z;
     if(q==0){
       k.rb(1.5,.3,.08,.04,-.6,2.62,zi-.04,STL,0,0,15);
       for(let i=0;i<4;i++)k.bx(1.3,.025,.02,-.6,2.53+i*.06,zi-.085,DRK);
-      k.pipe([[.4,2.62,zi-.07],[1.5,2.62,zi-.07],[1.86,2.45,zi-.07],[1.86,.3,zi-.07],[1.86,0,zi-.07]],.04,COR)
+      // out of the side of the vent, round the corner and into the floor
+      k.pipe([[.1,2.62],[1.4,2.62],[1.68,2.59],[1.82,2.46],[1.86,2.2],[1.86,0]].map(([x,y])=>[x,y,zi-.07]),.04,COR);
+      socket(k,.2,2.62,zi);
+      k.cy(.065,.075,.08,1.86,.04,zi-.07,STL,0,14)
     }else if(q==1){
-      for(let i=0;i<3;i++){pill(k,.42,.3,.08,.04,-.6+i*.6,2.6,zi-.04,[NAV,'#0d3a44',NAV][i],0);k.bx(.26,.022,.01,-.6+i*.6,2.64,zi-.045,i==1?COR:TEA,1);k.bx(.16,.022,.01,-.65+i*.6,2.57,zi-.045,TEA,1)}
+      for(let i=0;i<3;i++){pill(k,.42,.3,.08,.085,-.6+i*.6,2.6,zi-.085,[NAV,'#0d3a44',NAV][i],0);k.bx(.26,.022,.01,-.6+i*.6,2.64,zi-.09,i==1?COR:TEA,1);k.bx(.16,.022,.01,-.65+i*.6,2.57,zi-.09,TEA,1)}
     }else{
-      k.pipe([[-1.7,2.68,zi-.08],[1.7,2.68,zi-.08]],.06,GRY);
-      k.pipe([[-1.7,2.53,zi-.06],[1.5,2.53,zi-.06],[1.86,2.36,zi-.06],[1.86,.75,zi-.06]],.03,COR);
+      // both come out of one box; the thick one goes into a second, the thin one down to its valve
+      k.pipe([[-1.75,2.68,zi-.08],[1.62,2.68,zi-.08]],.06,GRY);
+      k.rb(.2,.34,.17,.03,-1.76,2.61,zi-.08,STL,0,0,2);
+      k.rb(.16,.17,.17,.03,1.62,2.69,zi-.08,STL,0,0,2);
+      k.pipe([[-1.75,2.53],[1.4,2.53],[1.68,2.5],[1.82,2.37],[1.86,2.1],[1.86,.68]].map(([x,y])=>[x,y,zi-.06]),.03,COR);
+      socket(k,1.86,.7,zi);
       k.to(.09,.017,1.86,.7,zi-.1,RED,0,0,0,TAU,20)
     }
   });
@@ -105,9 +116,13 @@ function cell(k,c,sp){const dn=holeOf(c.hd),up=holeOf(c.hu),big=sp.t!='roomS'&&s
     else{k.fine(()=>{const q=hash(sp.i+c.x,sp.k+c.z);k.vent(-1.2,3.62,.9,1);k.cy(.5,.56,.22,1.1,3.72,-.9,PET,0,26);k.to(.5,.05,1.1,3.84,-.9,COR,0,PI/2,0,TAU,30);k.pipe([[-1.2,3.7,.2],[-.2,3.75,-.4],[.6,3.72,-.9]],.07,STL);k.pipe([[2.1,3.66,-2],[2.1,3.66,2]],.06,COR)});if(hash(sp.k*3+c.x,sp.i)>.62)k.ant(1.7,3.6,1.6,1.5,TEA);}}
   // ceiling light, beams and cables
   if(!c.hu&&c.hd.t!='lift'){if(!sky){k.to(.62,.05,0,2.92,0,STL,0,PI/2,0,TAU,40);PIECES[sp.t].dark?k.cy(.58,.58,.03,0,2.95,0,'#a8703f',.3,36):k.cy(.58,.58,.03,0,2.95,0,WARM,.95,36);k.fine(()=>{for(let i=0;i<4;i++)k.st([S(i*PI/2)*.62,2.92,C(i*PI/2)*.62],[S(i*PI/2)*.62,2.99,C(i*PI/2)*.62],.02,GRY,6)})}else for(const s of[-1,1]){k.bx(2.5,.04,.09,0,2.95,s*1.32,WARM,.95);k.bx(.09,.04,2.5,s*1.32,2.95,0,WARM,.95)}}
-  k.fine(()=>{for(const s of[-1,1])k.pipe([[s*1.95,2.88,-2.5],[s*1.95,2.88,2.5]],.045,s>0?GRY:COR);if(c.hd&&c.hd.t=='ladder')ring(k,0,0,0,0,0,0,0,.01,STL)});
+  k.fine(()=>{for(const s of[-1,1]){
+    // along the ceiling, on into the next square, or into a collar where there is a wall
+    k.pipe([[s*1.95,2.88,c.e[2]=='open'?-2.5:-2.2],[s*1.95,2.88,c.e[0]=='open'?2.5:2.2]],.045,s>0?GRY:COR);
+    for(const[d,q]of[[0,1],[2,-1]])if(c.e[d]!='open')k.cy(.075,.075,.1,s*1.95,2.88,q*2.03,STL,0,16,PI/2)
+  }if(c.hd&&c.hd.t=='ladder')ring(k,0,0,0,0,0,0,0,.01,STL)});
   c.e.forEach((e,d)=>k.at(0,0,0,d*PI/2,()=>{if(e!='open')wall(k,e,CELL,0,sp.i*3+sp.k*5+d+c.x*7+c.z*11+sp.l*13)}));
-  for(const[d,x,z]of[[0,1,1],[1,1,-1],[2,-1,-1],[3,-1,1]]){const a=c.e[d],b=c.e[(d+1)%4===0?0:(d+1)%4],pr=d==0?c.e[1]:d==1?c.e[2]:d==2?c.e[3]:c.e[0];if(a!='open'||pr!='open'){k.cy(.33,.33,3.9,x*2.36,1.65,z*2.36,HUL,0,24,0,0,0);k.cy(.36,.36,.12,x*2.36,3.3,z*2.36,COR,0,24);k.cy(.06,.06,2.9,x*2.62,1.6,z*2.62,TEA,1,10);k.cy(.37,.4,.2,x*2.36,-.2,z*2.36,PET,0,24);SHELL.column(k,x*2.36,z*2.36)}}
+  for(const[d,x,z]of[[0,1,1],[1,1,-1],[2,-1,-1],[3,-1,1]]){const a=c.e[d],b=c.e[(d+1)%4===0?0:(d+1)%4],pr=d==0?c.e[1]:d==1?c.e[2]:d==2?c.e[3]:c.e[0];if(a!='open'||pr!='open'){k.cy(.33,.33,3.9,x*2.36,1.65,z*2.36,HUL,0,24,0,0,0);k.cy(.36,.36,.12,x*2.36,3.3,z*2.36,COR,0,24);k.cy(.06,.06,2.9,x*2.62,1.6,z*2.62,TEA,1,10);k.cy(.37,.4,.21,x*2.36,-.205,z*2.36,PET,0,24);SHELL.column(k,x*2.36,z*2.36)}}
   if(c.legs)legs(k,2.1,-.3,c.legs);if(!c.top)for(const[s,q]of[[1,1],[-1,-1]])if(hash(sp.i*7+c.x+s,sp.k)>.4)k.lamp(s*2.2,3.72,q*2.2,s>0?COR:TEA,2.6)}
 /* the wall round the way into a corridor, so a crossing is closed in right to the floor */
 // a true circle round the way into a junction, down to the floor on both sides
@@ -188,7 +203,8 @@ function ramp(k,sp){
     tube(k,z0,-4.5);
     k.o=o.clone().multiply(new T.Matrix4().set(1,0,0,0, 0,1,LVL/9,LVL/2, 0,0,1,0, 0,0,0,1));
     tube(k,-4.5,4.5);
-    k.fine(()=>{for(let z=-4.2;z<4.4;z+=.6)k.bx(1.7,.03,.06,0,.012,z,YEL)});
+    // treads, two between each pair of hoops: on a hoop's floor strip they would lie at the same height and flicker
+    k.fine(()=>{for(let i=0;i<8;i++)for(const q of[.375,.75])k.bx(1.7,.03,.06,0,.012,-4.5+i*1.125+q,YEL)});
     k.o=o;
     k.at(0,LVL,0,0,()=>tube(k,4.5,z1));
     if(on[0]!='door')k.at(0,0,-2.5,PI,()=>cap(k,on[0],sp.i));
@@ -204,7 +220,7 @@ function ramp(k,sp){
 function hall(k,c,sp){const on=c.e.map(e=>e=='door'),sh=hallShape(c.e,sp.r,sp.t=='turn');
   if(sh.k=='line')k.at(0,0,0,sh.d*PI/2,()=>tube(k,on[(sh.d+2)%4]?-2.5:-2.25,on[sh.d]?2.5:2.25));
   else if(sh.k=='bend')k.at(0,0,0,sh.d*PI/2,()=>bend(k));
-  else{plate(k,3.3,3.3,.24,0,-.3,0,[],HUL,1);plate(k,3.1,3.1,.06,0,-.06,0,[],'#46606a',18);k.gl(new T.BoxGeometry(3,.03,3),k.m(0,2.98,0));const s=box(3.5,3.5);s.holes.push(rr(new T.Path,0,0,2.7,2.7,.3));k.add(ext(s,.3).rotateX(-PI/2),HUL,0,k.m(0,2.9,0),1);for(const q of[-1,1]){k.st([q*.9,3,-1.4],[q*.9,3,1.4],.05,HUL,8)}k.to(.5,.04,0,2.9,0,WARM,.95,PI/2,0,TAU,34);k.to(.5,.06,0,2.96,0,STL,0,PI/2,0,TAU,34);for(const x of[-1.55,1.55])for(const z of[-1.55,1.55]){k.cy(.17,.17,3.5,x,1.45,z,HUL,0,18);k.cy(.19,.19,.1,x,3.08,z,COR,0,18)}
+  else{plate(k,3.3,3.3,.24,0,-.3,0,[],HUL,1);plate(k,3.08,3.08,.06,0,-.06,0,[],'#46606a',18);k.gl(new T.BoxGeometry(3,.03,3),k.m(0,2.98,0));const s=box(3.5,3.5);s.holes.push(rr(new T.Path,0,0,2.7,2.7,.3));k.add(ext(s,.3).rotateX(-PI/2),HUL,0,k.m(0,2.9,0),1);for(const q of[-1,1]){k.st([q*.9,3,-1.4],[q*.9,3,1.4],.05,HUL,8)}k.to(.5,.04,0,2.9,0,WARM,.95,PI/2,0,TAU,34);k.to(.5,.06,0,2.96,0,STL,0,PI/2,0,TAU,34);for(const x of[-1.55,1.55])for(const z of[-1.55,1.55]){k.cy(.17,.17,3.5,x,1.45,z,HUL,0,18);k.cy(.19,.19,.1,x,3.08,z,COR,0,18)}
     c.e.forEach((e,d)=>k.at(0,0,0,d*PI/2,()=>{if(on[d]){tube(k,1.6,2.5);arch(k);k.pipe(HOOP,.07,COR)}else wall(k,e=='win'?'pano':e,3.12,-.95,d+sp.i)}))}
   if(sh.k!='hub')for(const d of sh.ends)if(!on[d])k.at(0,0,0,d*PI/2,()=>cap(k,c.e[d],d+sp.i));
   if(c.legs){const L=sh.k=='bend'?[[.73,.73],[1.6,.1],[.1,1.6]]:sh.k=='line'?[[.8,0],[-.8,0]]:[[.8,.8],[-.8,-.8]];
