@@ -21,7 +21,7 @@ const TUNE={
 };
 const NAMES=[['air','Air'],['water','Water'],['food','Food']];
 const FROM=[[1,.72,.52],[1,.55,.8],[1,.85,.62]]; // how they are when they arrive, so they don't all eat at once
-const news=i=>({air:FROM[i][0],water:FROM[i][1],food:FROM[i][2]});
+const news=i=>({air:FROM[i%3][0],water:FROM[i%3][1],food:FROM[i%3][2]});
 const told=new Set;
 const pod=()=>podB()||{x:0,z:0,y:H(0,0)};
 const byPod=p=>{const b=pod();return Math.hypot(p.x-b.x,p.z-b.z)<11};
@@ -88,7 +88,12 @@ function drink(c){
   }})
 }
 function eat(c){
-  const stock=base.food>TUNE.keep,k=stock&&kitchen(),p=k&&counter(c,k);
+  const stock=base.food>TUNE.keep,k=stock&&kitchen(),sit=k&&TOWN.seat(c,{text:'Eating at the table',bowl:true},14,()=>{
+    meal(c,TUNE.cooked);
+    if(filter())fill(c,'water',1)
+  });
+  if(sit)return sit;
+  const p=k&&counter(c,k);
   if(p)return task(c,p,k.r+PI,{out:false,pose:'eat',text:'Having a meal in the kitchen',step(){
     if(c.t<9)return false;
     meal(c,TUNE.cooked);
@@ -135,9 +140,11 @@ function find(c){
 function mood(c){
   const n=c.nd;
   if(!n||c.task&&c.task.job=='care')return'';
-  return n.food<.5?' Getting a bit hungry.':n.water<.5?' I could use a drink soon.':''
+  return TOWN.happy(c)>.82?' I love it here!':n.food<.5?' Getting a bit hungry.':n.water<.5?' I could use a drink soon.':''
 }
-const dump=c=>c.nd?NAMES.map(([k])=>+c.nd[k].toFixed(2)):0;
-const load=a=>Array.isArray(a)?{air:clamp(+a[0]||0,0,1),water:clamp(+a[1]||0,0,1),food:clamp(+a[2]||0,0,1)}:null;
+// the three bars, then what counts for happiness (town.js)
+const MORE=['clean','fun','table','bed'];
+const dump=c=>c.nd?[...NAMES.map(([k])=>k),...MORE].map(k=>+(c.nd[k]||0).toFixed(2)):0;
+const load=a=>Array.isArray(a)?{air:clamp(+a[0]||0,0,1),water:clamp(+a[1]||0,0,1),food:clamp(+a[2]||0,0,1),...Object.fromEntries(MORE.map((k,i)=>[k,a[i+3]]).filter(q=>q[1]!=null))}:null;
 return{TUNE,NAMES,tick,low,find,mood,dump,load,fresh:()=>told.clear()}
 })();

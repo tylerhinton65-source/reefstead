@@ -37,7 +37,6 @@ function why(t,x,z,skip){
   if(s.slope>5.5)return'Too steep here';
   if(feetL.some(b=>b.sq?offCell(b.x,b.z,x,z)<d.r+.3:Math.hypot(b.x-x,b.z-z)<d.r+b.r))return'Too close to your base';
   for(const b of[...city.b,...PLACES.sites])if(b!=skip&&Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+d.r+.6)return'Too close to the '+TYPES[b.t].name.toLowerCase();
-  if(SITES.hits(x,z,d.r+.6))return SITES.hits(x,z,d.r+.6);
   for(const l of city.l)if(l.a!=skip&&l.b!=skip)for(const q of l.pts)if(Math.hypot(q.x-x,q.z-z)<d.r+1)return'A monorail track runs through here';
   return''
 }

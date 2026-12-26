@@ -59,15 +59,11 @@ Survival only. Mines only go on the big deposits in `js/deposits.js`: sand 64 fr
 - `NEAR` (top of `mines.js`) is for anything in the sea you use with E: push a function that returns `{v,n,f}` onto `NEAR.L`.
 
 
-## Building sites (`js/game/sites.js`)
-Survival only. A new room or building is paid for at once and starts as an outline (`SITES`). You build the nearest one by staying within 9 m of it; colonists swim over and build the rest (the `build` job, first on their list). It takes 3 seconds plus a little for its price, three times faster in dev mode. Furniture, walls, foundations and moving things are instant.
-- Outlined rooms (`SITES.M`) sit in the room map `cm` with `todo` set, so new pieces join on to them, but `at3`, `cellAt` and `edge` leave them out: no air, no floor, no door until they are real. Outlined buildings are `SITES.B`. `finish(s)` puts the real thing in, `cancel(s)` gives everything back.
-- R moves an outline and holding X calls it off. Saved as `todo`.
-- In tests, `SITES.finish` builds one at once. The smoke test does that for every step but its own.
+Everything you place is there at once, paid from the stores (Tyler, Dec 25 2026). For a while it started as an outline that somebody had to build; `oldOutlines` in `controls.js` turns those in old saves into the real thing.
 
 ## Colonists (`js/people.js` shapes, `js/game/folk.js` paint and movement, `js/game/colony.js` what they do)
 Survival only. Wren, Juno and Otto swim down by day, 12 seconds after a base has a hatch, power, a running oxygen generator and a running water filter (`COLONY.ready`). Until then `COLONY.soon` puts what is missing on screen as the goal. They look after themselves (below) and can't be hurt. Numbers are in `TUNE`.
-- By day each takes the best task from `COLONY.JOBS`: `build` (what you have outlined), `farm` (pick what is ripe, plant again), `mine` (one person per mine, twice as fast), `dig` (lumps of ore by hand, only while you have 30 or less of that kind, never beside the pod or next to you). What they get goes straight into `G.res`.
+- By day each takes the best task from `COLONY.JOBS`: `farm` (pick what is ripe, plant again), `mine` (one person per mine, twice as fast), `dig` (lumps of ore by hand, only while you have 30 or less of that kind, never beside the pod or next to you). What they get goes straight into `G.res`.
 - A new building offers work with `COLONY.JOBS.push({id,n,t,room,find(c)})`. The top of `colony.js` says what `find` returns.
 - `js/game/crew.js` is the panel (T, or the people button): plus and minus for how many people each job must have, kept in `COLONY.want` through `COLONY.assign`. Everyone else helps where they are needed most, and so does someone whose own job has no work right now. A new entry in `JOBS` gets its own row.
 - **Air, water and food** (`js/game/care.js`, `CARE`): each has three bars, shown in the panel. When one gets low they see to it before any job. They eat and drink in a kitchen with power if there is one (a drink there also needs a water filter with power), else at the filter, straight from a ripe bed or from the stores, else at the pod, which is free but only fills them to 60%. A meal costs one food, and they leave the last two for you. Air drops in the sea and fills in rooms with power, as far as yours would. Bars never do harm. Saved in `co.nd`.
@@ -77,6 +73,13 @@ Survival only. Wren, Juno and Otto swim down by day, 12 seconds after a base has
 - Everything flat on the suit and face is painted by the effect in `folk.js` (`PAINT`), worked out from the place on the body, so it stays sharp. Colours and builds are in `WHO`. If you change `LINE`, `EYE`, `SH` or `ARM` in `people.js` the paint follows by itself; other shapes (belt, knee pads, boots) have their heights written in both files.
 - `PEOPLE.MORE` holds nine more people for when others move in. Saves name people by their place in the list, so only add to its end. A hair style is a branch in `hairKit`, picked with `style`. The detailed version of a person is only made once you are close.
 - A new pose is one more branch in `FOLK.pose`: name the angles you want and the rest stay relaxed. They blink, look at you when you are near, and wave the first time in a while.
+## Rooms for your people (`js/venues.js` models, `js/game/town.js` rules)
+Survival only. The dorm, bathroom, canteen, bar and gym are ordinary rooms (`shell` in `PIECES` says which size) that come furnished: `kit` lists the furniture, `TOWN.furnish` puts it in. The price is the empty room plus every piece, and `refund` gives back the empty room, so taking everything apart pays back exactly what it cost. All of it can also be built piece by piece, and works the same.
+- **Using things:** `uses` on an item lists the places people use it: `[x, height, z, turn, pose, hips]`. `does` says what for (`TOWN.DOES`): being clean or having fun. `eat` is a table to eat at. `TOWN.use` walks somebody there, onto it, and off again (`c.back` is where they get off). A new pose goes in `pose()` in `folk.js`.
+- **Leave the doorways free** in a `kit`: nothing within 0.8 of the middle of a wall square.
+- **Happiness** (`TOWN.happy`) is 0 to 1: a bed, being clean, fun and meals at a table. Being unhappy has no cost: nobody leaves or works less. The panel shows a word for it, and one line on what would help next.
+- **New people:** by day, when the average is over 0.7 and there is a free bed and oxygen for one more, `COLONY.join` brings the next one from `PEOPLE.MORE`, one a day at most.
+
 ## Swimming and the hand scooter (`js/game/hands.js`)
 A new survival game starts with bare hands: one holds the multitool, the other swims, at 4, or 5 with Shift. Made, it is a tool in the quick slots: its key takes it out and puts it away (`scooterOut()`), saved as `o` in `inv`. The hand scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and goes 5, fast 6.5; every sub is quicker. `hasScooter()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves). The first tank holds 120 seconds (`AIR` in `survival.js`).
 
