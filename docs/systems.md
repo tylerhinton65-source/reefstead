@@ -223,22 +223,25 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 - Buildings are light gray (`HUL` in `models.js`); vehicles and furniture keep the brighter white.
 - **Light indoors:** `uRoom` in the shader lights everything dry while you are inside, more at night, so it needs no extra lamps. Rooms without power use `mDark` and stay dark.
 
-## Towers, the grand dome and the elevator (`js/skyline.js` models, `js/game/skyline.js` rules, `SKY`)
+## Towers, the grand dome and the elevator (`js/skyline.js` and `js/spires.js` models, `js/game/skyline.js` rules, `SKY`)
 - The look for new buildings: smooth and futuristic, pearl white, big glass, thin light lines, wood floors and plants. Everything can be walked in.
 - `PIECES[t].sky` marks them: `round` (3 by 3 squares), `long` (4 by 3) and `grand` (5 by 5 without corners). The outline is a circle of radius `R`, pulled apart by `a` along its length.
 - **Inside a new round building**, call `SKYKIT.dry(k,s,L,cuts,up,dn,o)`: oak floor, ceiling, dark skirting, pearl sill and light lines for any outline, with holes for stairs and elevators and an open middle (`o.mid`). `SKYKIT.post` is a column. The floor carries its distance to the wall in the uv (600 and up), which the surface effect uses for the dark edge, the laid border and the sea mirrored in the floor (`mirrorRound`). List the points of a `band` from top to bottom if it should face into the room.
-- A tower goes up floor by floor. Each floor is a piece of its own, and only the same tower stands on it ("Add a floor" on its card, `SKY.grow`). `HIGH` is 8 floors.
+- `js/spires.js` has the other shapes: `wide` (5 by 5 without corners, a base with a roof garden), `twist` (an oval that turns a bit on every floor) and `spire` (slimmer on every floor, with a glowing needle). What makes a tower look like itself is in `SKYKIT.STYLE` (`frame`, `roof`, `line`). A shape that is not round has `sky.rad(angle, floor)`; `rho` bends its glass out to every door, so doorways always meet the next piece. `rim` in `SKY` is the same line for walking.
+- A tower goes up floor by floor. Each floor is a piece of its own. Any tower stands on any other that is as big or bigger, as long as the elevators are in line (`SKY.fits`, `pit`). With one in hand, aim at the upper half of the top floor to go on top, lower to go beside it (`SKY.above`). `HIGH` is 10 floors.
+- Where a smaller tower leaves part of a roof free there is a garden terrace; same squares but another shape gives a white ledge (`SKY.spec` tells the model what stands above and below).
+- "Add a floor on top" is on the card of every tower and on the elevator's (`SKY.raise`). You pick what the floor is, with the full price, or an empty one. The use is kept in `m.use` (last in the saved piece, optional) and names the elevator's buttons.
 - The dome is one building of three floors: `grand1` and `grand2` (the balconies), the great tree, the hanging plants and its elevator come and go with it (`SKY.fit`). Never save or sell those apart.
 - Doors are only where `SKY.ports` says: the middle of each side. They line up with rooms and corridors at every floor, so corridors can run between towers. One held by a building within four pieces gets no legs.
 - The elevator (`lift`, or `lift0`, which comes with a building) serves every floor straight above it: `SKY.spans` sets `lo` and `hi`. Without power it still goes down. Colonists wait for the cab and ride (`seek` in `colony.js`, `SKY.ride`).
-- "Fill this floor" (`THEME`, `MARKET`, `VIEW`) places furniture in four corners seen from the elevator, skips what does not fit, and costs the normal price.
+- "Fill this floor" (`THEME`, `MARKET`, `VIEW`) places furniture in four corners seen from the elevator, skips what does not fit, and costs the normal price. A wide floor has eight more corners, and the third entry of a theme can plan bigger floors its own way (`THEATER`).
 - While you aim one, it keeps its place and says "Back up a little" if you are in the way.
 - `U.uHome` lights dry surfaces warmly when seen from outside at night. It is off indoors and in a base without power.
 - Cost: a furnished dome, a three floor tower and a two floor tower together draw 5.1 to 5.4 million triangles with the reef at the best quality.
 
 ## Furniture and buildings seen from far off (`js/game/faraway.js`, `FARAWAY`)
 - Every room also has one shape with all its furniture in it, with about a tenth of the triangles, which takes over 30 m out and shows up to 230 m (90 on a phone). It is one draw for a whole floor. New furniture needs nothing extra: `thin` joins corners that lie close together.
-- The richest buildings (over 20,000 triangles: stations, docks, farm domes) get a light version the same way, made a little at a time.
+- The richer buildings (over 9,000 triangles: tower floors, stations, docks, farm domes) get a light version the same way, made a little at a time.
 - Anything that adds, drops or moves things indoors without `addItem`, `dropItem` or `refreshBase` must call `FARAWAY.stale()`.
 
 ## The finished city (`js/game/showcase.js`, `SHOWCASE`)

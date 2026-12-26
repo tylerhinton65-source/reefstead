@@ -25,6 +25,9 @@ Object.assign(COST,{
   quay:[14,8,7],
   round:[12,12,3],
   long:[14,14,4],
+  wide:[24,26,8],
+  twist:[13,16,4],
+  spire:[10,14,4],
   grand:[30,40,12],
   grand1:[0,0,0],
   grand2:[0,0,0],
@@ -63,7 +66,7 @@ const TABS={
   rooms:['Rooms','roomS','roomM','roomL','found'],
   join:['Corridors, doors and stairs','hall','turn','ramp','hatch','stairs','ladder','lift'],
   walls:['Walls and windows','pano','win','solid'],
-  tall:['Towers and dome','round','long','grand','lift'],
+  tall:['Towers and dome','round','long','wide','twist','spire','grand','lift'],
   power:['Power','turbine','solar','solarbig','geo','battery','batbig','pylon'],
   farm:['Life support','oxygen','filter','farmdome','bigdome','bedgrow','ftree','plot'],
   ...VENUES.TABS,
@@ -83,7 +86,7 @@ const cellsOf=m=>{
 };
 /* a sloping corridor: two squares long, from level l up to l+1 the way r points (0 +z, 1 +x, 2 -z, 3 -x). It fills both
    squares on both levels, and only opens at its two ends. Levels run from LOW, below where the base began, to HIGH */
-const RAMP=t=>t=='ramp',LOW=-3,HIGH=8;
+const RAMP=t=>t=='ramp',LOW=-3,HIGH=10;
 // its squares, the low one first. The third number is how far the floor has climbed where the square begins
 const rampEnds=m=>[[m.i+(m.r==3?1:0),m.k+(m.r==2?1:0),0],[m.i+(m.r==1?1:0),m.k+(m.r==0?1:0),1.7]];
 // the level on which side d of this square opens, or null if it never does
@@ -163,6 +166,7 @@ function specOf(m){
     i:m.i,
     k:m.k,
     l:m.l,
+    ...(SKYP(m.t)?SKY.spec(m):{}),
     cells:cellsOf(m).map(([i,k])=>{
       const up=at3(i,k,m.l+1,m.y0);
       return{
@@ -650,7 +654,7 @@ function modCard(q){
   }
   const m=MONO.whole(q.m),A=[];
   if(q.wall&&q.m.t!='plat'&&WALLS[q.e])for(const t in WALLS)if(t!=q.e)A.push([WALLS[t].n,()=>setWall(q,t)]);
-  if(SKYP(m.t)&&m.t!='grand')A.push([`Add a floor${G.dev?'':': '+RK.map((k,n)=>COST[m.t][n]+' '+k).join(', ')}`,()=>{closeCard();SKY.grow(m)},'go']);
+  if(SKYP(m.t)&&!(SKYP(m.t).grand>=0))A.push(['Add a floor on top',()=>{closeCard();SKY.raise(m)},'go']);
   if(SKYP(m.t))A.push(['Fill this floor',()=>{closeCard();SKY.themes(m)},'go']);
   if(FURNISH.fits(m))A.push(['Fill this room',()=>FURNISH.open(m),'go']);
   A.push(['Lower',()=>FIX.raise(m,-1)],['Raise',()=>FIX.raise(m,1)],['Move',()=>FIX.move({m})],['Take apart',()=>dropModule(m),'bad'],['Close',()=>{closeCard();lock()}]);
@@ -836,8 +840,8 @@ function pointAt(w,d,skip){
       const Y=m.y0+c.l*LV,X=c.i*CE,Z=c.k*CE;
       if(SKYP(m.t)){
         // the same tower in hand: its next floor. Anything else: the nearest side that can be joined
-        const[a,b]=SKY.mid(m);
-        if(bp&&bp.t==m.t&&!SKYP(m.t).grand&&m.t!='grand')return{X:a,Y:m.y0+(SKY.topOf(m).l+1)*LV+1.7,Z:b,hit:1};
+        const up=bp&&SKY.above(m,bp,y-Y);
+        if(up)return up;
         const f=SKY.face(m,p.x,p.z);
         if(f){const s=DX[f.d]?w:d;return{X:(f.i+DX[f.d]*(s+1)/2)*CE,Y:Y+1.7,Z:(f.k+DZ[f.d]*(s+1)/2)*CE,hit:1}}
       }
@@ -1194,7 +1198,7 @@ function baseStep(dt,t){
   U.uHome.value=mix(U.uHome.value,D.in||D.sub?0:D.dry&&D.on?.1:mix(1,.16,day),Math.min(1,dt*6))
 }
 const dumpBase=()=>({
-  m:base.m.map(m=>[m.t,m.i,m.k,m.l,+m.y0.toFixed(3),m.r,{...m.w}]),
+  m:base.m.map(m=>[m.t,m.i,m.k,m.l,+m.y0.toFixed(3),m.r,{...m.w},...(m.use?[m.use]:[])]),
   f:base.f.map(f=>[f.i,f.k,+f.y0.toFixed(3)]),
   it:base.it.map(q=>[q.t,+q.x.toFixed(3),+q.y.toFixed(3),+q.z.toFixed(3),+q.r.toFixed(4),q.crop||0,Math.round(q.age||0),q.out||0,q.link?[q.i,q.k,q.l,+q.y0.toFixed(3),q.d??0]:0,...(q.name?[q.name]:[])]),
   food:base.food
@@ -1212,7 +1216,7 @@ function loadBase(s){
   D.sit=D.climb=D.card=null;
   if(s){
     base.food=s.food||0;
-    base.m=(s.m||[]).filter(a=>PIECES[a[0]]).map(([t,i,k,l,y0,r,w])=>({t,i,k,l,y0,r,w:w||{}}));
+    base.m=(s.m||[]).filter(a=>PIECES[a[0]]).map(([t,i,k,l,y0,r,w,use])=>({t,i,k,l,y0,r,w:w||{},...(use?{use}:{})}));
     base.f=(s.f||[]).map(([i,k,y0])=>({i,k,y0}))
   }
   refreshBase();

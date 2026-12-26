@@ -119,7 +119,7 @@ function sort(){
   old=false
 }
 /* ---- the buildings themselves: the richest ones (stations, docks, farm domes) also get a light version ---- */
-const RICH=20000,SHELL=.1,AFAR=34; // triangles that make it worth it, how close corners join, and from how far it shows
+const RICH=9000,SHELL=.1,AFAR=34; // triangles that make it worth it, how close corners join, and from how far it shows
 let job=null;
 const count=g=>(g.index?g.index.count:g.attributes.position.count)/3;
 function shells(p,less){
