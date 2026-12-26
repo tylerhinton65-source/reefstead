@@ -14,6 +14,35 @@ Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:10,far
 scene.add(hemi,sun,sun.target);
 
 const U={uT:{value:0},uWide:{value:1},uFine:{value:.06},uThin:{value:new T.Vector3(14,1,0)},uSun:{value:1},uGlow:{value:.3},uWild:{value:.3},uCab:{value:1},uRoom:{value:0},uHome:{value:0},uSubM:{value:new T.Matrix4},uSubR:{value:new T.Vector3(.001,.001,.001)},uC:{value:new T.Vector3},uDay:{value:1},uFade:{value:new T.Vector2(9,26)},uFog:{value:new T.Color()},uTop:{value:new T.Color()},uDeep:{value:new T.Color()}};
+/* ---------- The light in the water ---------- */
+// One small picture of soft blotches says where the waves let the sun through. The beams in the water, the pools of light
+// on the sea floor and the glitter overhead all read it, so they line up and drift together.
+const uBeam={value:(()=>{
+  const n=128,d=new Uint8Array(n*n),v=new Float32Array(n*n);
+  let lo=9,hi=-9;
+  for(const[w,k]of[[5,1],[11,.75],[23,.4]]){
+    const G=Float32Array.from({length:w*w},(_,i)=>hash(i,w)),at=(i,j)=>G[(j%w)*w+i%w];
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+      const x=i/n*w,y=j/n*w,a=Math.floor(x),b=Math.floor(y),p=ss(0,1,x-a),q=ss(0,1,y-b);
+      v[j*n+i]+=k*mix(mix(at(a,b),at(a+1,b),p),mix(at(a,b+1),at(a+1,b+1),p),q)
+    }
+  }
+  for(const x of v){lo=Math.min(lo,x);hi=Math.max(hi,x)}
+  v.forEach((x,i)=>d[i]=(x-lo)/(hi-lo)*255);
+  const t=new T.DataTexture(d,n,n,T.RedFormat);
+  t.wrapS=t.wrapT=T.RepeatWrapping;
+  t.minFilter=t.magFilter=T.LinearFilter;
+  t.needsUpdate=true;
+  return t
+})()};
+const SUND='vec3(.3552,.9104,.2151)'; // toward the sun, and at night the moon
+// beam: how much light reaches a place, 0 to 1. haze: the color of far water in a direction, brighter toward the sun
+const SEA=`uniform sampler2D uBeam;uniform vec3 uTop,uDeep;
+float beam(vec3 p,float t){vec2 q=p.xz-(p.y-62.)*vec2(.39,.236);
+  return smoothstep(.5,.8,.5*textureLod(uBeam,q*.021+t*vec2(.0028,.0012),0.).r+.5*textureLod(uBeam,q*.037-t*vec2(.0019,.0034),0.).r);}
+vec3 haze(vec3 fog,vec3 n){float s=max(dot(n,${SUND}),0.);
+  return mix(mix(fog,uTop,smoothstep(.02,.75,n.y)),uDeep,smoothstep(0.,-.5,n.y))+uTop*.28*s*s*s;}
+`;
 const CA=`uniform float uT,uSun,uGlow,uCab,uRoom,uHome;
 float ca(vec2 p,float t){vec2 q=p;float s=0.;for(int i=0;i<3;i++){float f=float(i);q+=vec2(sin(q.y*1.25+t+f*1.7),cos(q.x*1.15-t*.83+f*2.3))*.62;s+=pow(1.-abs(sin(q.x*.9+f)*cos(q.y*.9-f*.6)),7.);}return s*.55;}
 `;
@@ -21,7 +50,7 @@ const VSH=`attribute vec3 mk;flat varying vec3 vMk;varying vec3 vW,vO,vNo;varyin
 `;
 // Is any part of a color broken? Looks at the raw bits: graphics drivers may throw away isnan() and comparisons that do the same job
 const BROKEN='bool broken(vec3 c){return any(equal(floatBitsToUint(c)&uvec3(0x7f800000u),uvec3(0x7f800000u)));}\n';
-const FSH=BROKEN+`flat varying vec3 vMk;varying vec3 vW,vO,vNo;varying vec2 vU;varying float vUp;uniform float uDay,uFine;uniform vec2 uFade;
+const FSH=BROKEN+SEA+`flat varying vec3 vMk;varying vec3 vW,vO,vNo;varying vec2 vU;varying float vUp;uniform float uDay,uFine;uniform vec2 uFade;
 ${CA}
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
@@ -229,7 +258,7 @@ function wet(m,o={}){
   }
   const key='wet'+JSON.stringify(sway?{...rest,sway:1}:rest);
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{uSway,uSwim,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uThin:U.uThin,uFine:U.uFine,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:wild?U.uWild:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uHome:U.uHome,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
+    Object.assign(s.uniforms,{uBeam,uTop:U.uTop,uDeep:U.uDeep,uSway,uSwim,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uThin:U.uThin,uFine:U.uFine,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:wild?U.uWild:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uHome:U.uHome,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
     s.vertexShader=(o.sway?'uniform float uSway;\n':'')+(o.swim?'attribute vec3 fi;\n':'')+(o.crab?CRAB[0]:'')+(o.whale?'attribute vec3 wv;uniform vec2 uSwim;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC,uThin;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
         vMk=vec3(mk.x,mk.y,floor(mk.z*50.+.5)/50.);vU=uv;vO=position;vNo=objectNormal;vec3 nq=objectNormal;float ph=position.x*.4;
         #ifdef USE_INSTANCING
@@ -253,7 +282,7 @@ function wet(m,o={}){
      .replace('#include <opaque_fragment>',`
       float dep=mix(.42,1.,smoothstep(-42.,2.,vW.y));outgoingLight*=dep;
       if(kd(3.)){outgoingLight+=room()*uGlow*.95;}
-      else{outgoingLight+=diffuseColor.rgb*ca(vW.xz*.2+vW.y*.06,uT*.8)*uSun*dep*(vMk.z<0.&&!kd(1.)?0.:1.)*(.22+.78*clamp(vUp,0.,1.))*(1.-min(vMk.x,1.));outgoingLight+=diffuseColor.rgb*vMk.x*(vMk.z<0.?.62*uCab+uRoom*1.6:uGlow)*(kd(5.)?1.7:1.);
+      else{outgoingLight+=diffuseColor.rgb*ca(vW.xz*.2+vW.y*.06,uT*.8)*(.5+2.4*beam(vW,uT))*uSun*dep*(vMk.z<0.&&!kd(1.)?0.:1.)*(.22+.78*clamp(vUp,0.,1.))*(1.-min(vMk.x,1.));outgoingLight+=diffuseColor.rgb*vMk.x*(vMk.z<0.?.62*uCab+uRoom*1.6:uGlow)*(kd(5.)?1.7:1.);
         // light from the ceiling lamps, everywhere in your base at once. Costs nothing, and is 0 unless you are inside
         if(vMk.z<0.&&!kd(1.))outgoingLight+=diffuseColor.rgb*vec3(1.15,.74,.4)*uHome*(.65+.35*vUp);
         // It comes from the middle of each square, so walls and furniture have a bright and a dark side
@@ -278,6 +307,14 @@ function wet(m,o={}){
       // Some cards skip the check above, so this clamp is needed too
       outgoingLight=clamp(outgoingLight,0.,60.);
       #include <opaque_fragment>`)
+     // water takes the red out of far things first, and what it hides them with is the color of the sea in that direction.
+     // Out in the air (uSun is almost 0 there) it is plain haze
+     .replace('#include <fog_fragment>',`
+      #ifdef USE_FOG
+      {vec3 v=vW-cameraPosition;float d=length(v),f=1.-exp(-fogDensity*fogDensity*d*d),wet=step(.02,uSun);
+      gl_FragColor.rgb*=exp(-max(d-12.,0.)*wet*vec3(.009,.0015,.0005));
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,haze(fogColor,v/max(d,.01)),wet),f);}
+      #endif`)
      .replace('#include <dithering_fragment>',`#include <dithering_fragment>
       // the last word on this dot: if anything above broke it, it takes the color of the water
       #ifdef USE_FOG
@@ -325,7 +362,15 @@ const fx=(()=>{const cam2=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(n
    float R=clamp(z*.09,.45,2.2),rs=R/z/pr.y*.5,o=0.,rn=hs(gl_FragCoord.xy)*6.283;rs=min(rs,.22);for(int i=0;i<14;i++){float f=(float(i)+.5)/14.,an=rn+float(i)*2.39996;vec2 q=v+vec2(cos(an)*pr.y/pr.x,sin(an))*rs*f;vec3 D=vp(q)-P;float l=length(D)+1e-4;o+=max(0.,dot(n,D)/l-.12)*smoothstep(R*1.6,R*.3,l);}
    gl_FragColor=vec4(vec3(clamp(1.-o/14.*2.7,0.,1.)),1.);}`,{dp:{value:null},px:{value:new T.Vector2},nf:{value:new T.Vector2},pr:{value:new T.Vector4},uT:U.uT}),
   ab=M(AOH+'uniform sampler2D t;void main(){float z=lz(v),w=0.,s=0.;for(int x=-2;x<2;x++)for(int y=-2;y<2;y++){vec2 p=v+(vec2(x,y)+.5)*px;float k=exp(-abs(lz(p)-z)/(.04*z+.02));s+=texture2D(t,p).r*k;w+=k;}gl_FragColor=vec4(vec3(s/max(w,1e-3)),1.);}',{t:{value:null},dp:{value:null},px:{value:new T.Vector2},nf:{value:new T.Vector2},pr:{value:new T.Vector4}});
-  const ry2=M('uniform sampler2D t;uniform vec2 su;void main(){vec2 p=v,st=(su-v)/26.*.85;float w=1.;vec3 c=vec3(0.);p+=st*fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5);for(int i=0;i<26;i++){vec3 q=ok(texture2D(t,clamp(p,.002,.998)).rgb,3.);c+=q*smoothstep(.82,1.5,min(q.g,q.b))*.55*w;w*=.94;p+=st;}gl_FragColor=vec4(c/11.*vec3(.75,1.,.95),1.);}',{t:{value:null},su:{value:new T.Vector2}}),e=RT({depthBuffer:false}),a2=RT({depthBuffer:false});co.uniforms.g3.value=e.texture;const sv=new T.Vector3,fd=new T.Vector3;
+  // beams of light: walk from the eye to whatever is there, and add up the light met on the way. A few steps with a
+  // little grain are enough, because the result is blurred. Light right in front of your eyes is left out, or it whitens everything. The phone has no depth picture, so it goes 55 m through everything, but fainter
+  const ry2=M(SEA+`uniform float uT,far,from;uniform vec2 nf;uniform vec4 pr;uniform mat4 cw;uniform vec3 sunC;${coarse?'':'uniform sampler2D dp;'}
+   void main(){float z=far;${coarse?'':'float d=texture2D(dp,v).x*2.-1.;z=min(z,2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x)));'}
+   vec3 e=cw[3].xyz,r=mat3(cw)*vec3((v*2.-1.)*pr.xy,-1.);float k=length(r);r/=k;z=min(z*k,far);
+   if(r.y>.001)z=min(z,(61.-e.y)/r.y);
+   float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),s=0.,l=max(z-from,0.);
+   for(int i=0;i<14;i++){float f=(float(i)+g)/14.,x=from+l*f*f;vec3 p=e+r*x;s+=beam(p,uT)*smoothstep(1.,16.,x)*2.*f*exp(-x*.018-(62.-p.y)*.011);}
+   float a=max(dot(r,${SUND}),0.);gl_FragColor=vec4(sunC*max(s*l/14.-.5,0.)*(.2+.2*a*a),1.);}`,{t:{value:null},dp:{value:null},uBeam,uTop:U.uTop,uDeep:U.uDeep,uT:U.uT,far:{value:coarse?55:95},from:{value:.6},nf:{value:new T.Vector2},pr:{value:new T.Vector4},cw:{value:new T.Matrix4},sunC:{value:new T.Color}}),e=RT({depthBuffer:false}),a2=RT({depthBuffer:false});co.uniforms.g3.value=e.texture;
   const pass=(m,to,src,x,y)=>{q.material=m;if(src)m.uniforms.t.value=src.texture;if(m.uniforms.px)m.uniforms.px.value.set(x,y);gl.setRenderTarget(to);gl.render(sc,cam2)};
   return{ao(v){co.uniforms.oa.value=v},look(v){co.uniforms.look.value=v},get aoOn(){return co.uniforms.oa.value},size(w,h){main.setSize(w,h);const s=(r,k)=>r.setSize(Math.max(4,w/k|0),Math.max(4,h/k|0));s(a,4);s(b,4);s(c,12);s(d,12);s(e,4);s(a2,4);if(!coarse){s(o1,2);s(o2,2)}co.uniforms.sx.value.set(1/w,1/h)},samples(n){main.samples=n;main.dispose()},
    // start preparing effects without drawing: the look of one thing in the sea, then the final image steps
@@ -350,7 +395,22 @@ const fx=(()=>{const cam2=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(n
      G.readPixels(0,0,1,1,G.RGBA,G.UNSIGNED_BYTE,px) // wait for it, so the work can't pile up into one long freeze
    },
    warmEnd(){gl.setRenderTarget(main);for(const m of[br,bl,ry2,...(coarse?[]:[ao,ab])]){q.material=m;gl.compile(sc,cam2)}gl.setRenderTarget(null);q.material=co;gl.compile(sc,cam2)},
-   draw(){gl.setRenderTarget(main);gl.render(scene,cam);if(co.uniforms.oa.value>0){const ty=Math.tan(cam.fov*PI/360);for(const q of[ao,ab]){q.uniforms.dp.value=main.depthTexture;q.uniforms.nf.value.set(cam.near,cam.far);q.uniforms.pr.value.set(ty*cam.aspect,ty,0,0)}pass(ao,o2,null,1/o2.width,1/o2.height);pass(ab,o1,o2,1/o1.width,1/o1.height)}pass(br,a,main,1/main.width,1/main.height);for(let i=0;i<2;i++){pass(bl,b,a,(1+i)/a.width,0);pass(bl,a,b,0,(1+i)/a.height)}pass(bl,c,a,1/c.width,0);for(let i=0;i<2;i++){pass(bl,d,c,(1+i)/c.width,0);pass(bl,c,d,0,(1+i)/c.height)}let ri=0;cam.getWorldDirection(fd);sv.set(.355,.91,.215).normalize();const up=fd.dot(sv);if(up>-.25&&(D.on||ride)&&!SURFACE.air){sv.multiplyScalar(200).add(cam.position).project(cam);if(sv.z<1){ry2.uniforms.su.value.set(sv.x*.5+.5,sv.y*.5+.5);pass(ry2,b,main);pass(bl,a2,b,1.2/b.width,0);pass(bl,e,a2,0,1.2/b.height);ri=(D.dry?.12:1.1)*U.uDay.value*ss(-.25,.35,up)}}co.uniforms.ri.value=ri;pass(co,null)}}})();
+   draw(){gl.setRenderTarget(main);gl.render(scene,cam);if(co.uniforms.oa.value>0){const ty=Math.tan(cam.fov*PI/360);for(const q of[ao,ab]){q.uniforms.dp.value=main.depthTexture;q.uniforms.nf.value.set(cam.near,cam.far);q.uniforms.pr.value.set(ty*cam.aspect,ty,0,0)}pass(ao,o2,null,1/o2.width,1/o2.height);pass(ab,o1,o2,1/o1.width,1/o1.height)}pass(br,a,main,1/main.width,1/main.height);for(let i=0;i<2;i++){pass(bl,b,a,(1+i)/a.width,0);pass(bl,a,b,0,(1+i)/a.height)}pass(bl,c,a,1/c.width,0);for(let i=0;i<2;i++){pass(bl,d,c,(1+i)/c.width,0);pass(bl,c,d,0,(1+i)/c.height)}
+     let ri=0;
+     if(!SURFACE.air&&cam.position.y<61){
+       const u=ry2.uniforms,ty=Math.tan(cam.fov*PI/360);
+       u.dp.value=main.depthTexture;
+       u.nf.value.set(cam.near,cam.far);
+       u.pr.value.set(ty*cam.aspect,ty,0,0);
+       u.cw.value.copy(cam.matrixWorld);
+       u.from.value=D.dry||D.in?5:.6;
+       sunbeams(u.sunC.value);
+       pass(ry2,b);
+       pass(bl,a2,b,1/b.width,0);
+       pass(bl,e,a2,0,1/b.height);
+       ri=(coarse?.6:1)*(D.on||ride?1:.5)
+     }
+     co.uniforms.ri.value=ri;pass(co,null)}}})();
 
 const REACH=36,JOY=26,col=c=>new T.Color(c);
 const dot=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();

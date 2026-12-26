@@ -160,13 +160,52 @@ function tidyDecor(){
 // Hot vents
 {const k=new Kit,lam=[];VENTS.forEach(v=>{const y=H(v.x,v.z);for(let i=0;i<5;i++){const a=i*1.4,r=i?1.9:0,h=i?1.6+hash(i,v.x)*1.6:3.4;k.la([[1.5,0],[1.1,h*.3],[.75,h*.7],[.6,h],[.4,h]],v.x+Math.sin(a)*r,y-.3,v.z+Math.cos(a)*r,'#6b5f66',0,12,8);k.cy(.42,.42,.1,v.x+Math.sin(a)*r,y+h-.28,v.z+Math.cos(a)*r,'#ff7a2c',1,9)}lam.push([v.x,y+3.5,v.z,'#ff7a2c',16])});scene.add(new T.Mesh(k.geo(),mRock),new T.Points(haloGeo(lam),mHalo))}
 
-/* ---------- Water: sky dome, sun shafts, specks, bubbles ---------- */
-const dome=new T.Mesh(new T.SphereGeometry(380,32,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:U,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:CA+'uniform vec3 uFog,uTop,uDeep;varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=mix(uFog,uTop,smoothstep(.02,.75,n.y));c=mix(c,uDeep,smoothstep(0.,-.5,n.y));if(n.y>.15){c+=ca(n.xz/n.y*3.,uT)*uTop*.3*smoothstep(.15,.6,n.y);float sd=max(0.,dot(n,normalize(vec3(.355,.91,.215))));vec2 q=n.xz/n.y*5.;float sh=.55+.9*ca(q,uT*1.4);c+=(vec3(1.,.97,.85)*pow(sd,260.)*5.+vec3(.55,.95,.9)*pow(sd,14.)*.55)*sh*uSun*(uRoom>0.?1.1:3.);}gl_FragColor=vec4(c,1.);}'}));
+/* ---------- Water: sky dome, sunbeams, specks, bubbles ---------- */
+const dome=new T.Mesh(new T.SphereGeometry(380,32,24),new T.ShaderMaterial({
+  side:T.BackSide,
+  depthWrite:false,
+  uniforms:{...U,uBeam},
+  vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  // looking up, the waves glitter: brighter where they let the sun through, and most of all around the sun itself
+  fragmentShader:CA+SEA+`uniform vec3 uFog;varying vec3 d;
+void main(){
+  vec3 n=normalize(d),c=haze(uFog,n);
+  if(n.y>.1){
+    vec2 q=n.xz/n.y;
+    float up=smoothstep(.1,.6,n.y),w=ca(q*4.,uT*.9)*(.35+2.2*beam(vec3(q.x*62.,62.,q.y*62.)+vec3(cameraPosition.x,0.,cameraPosition.z),uT));
+    float s=max(0.,dot(n,${SUND}));
+    c+=uTop*w*.55*up;
+    c+=(vec3(1.,.97,.85)*pow(s,300.)*5.+vec3(.55,.95,.9)*pow(s,18.)*.5)*(.5+w*1.2)*uSun*(uRoom>0.?1.1:3.);
+  }
+  gl_FragColor=vec4(c,1.);
+}`}));
 dome.renderOrder=-1;scene.add(dome);
-const shafts=[];{const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');for(let j=0;j<128;j++){const g=x.createLinearGradient(0,0,64,0),a=Math.pow(1-j/128,1.3)*Math.min(1,j/14);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,`rgba(255,255,255,${a})`);g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,j,64,1)}
- const tx=new T.CanvasTexture(c);for(let i=0;i<13;i++){const m=new T.Mesh(new T.PlaneGeometry(9+rnd()*13,80),new T.MeshBasicMaterial({map:tx,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,color:0x8fdcea}));m.position.set((rnd()-.5)*170,34,(rnd()-.5)*170);m.userData.o=rnd()*6;scene.add(m);shafts.push(m)}}
-const specks=(()=>{const n=500,p=new Float32Array(n*3);for(let i=0;i<n*3;i++)p[i]=(rnd()-.5)*90;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));const m=new T.Points(g,new T.PointsMaterial({map:dot,size:.34,transparent:true,opacity:.5,depthWrite:false,color:0xd8fbff}));m.frustumCulled=false;scene.add(m);return m})();
+// the color and strength of the beams: the region's own by day, gold at dusk, thin moonlight at night
+const duskC=col('#ffb070'),moonC=col('#5f8fe0');
+const sunbeams=c=>{
+  const d=day*(D.dry?.5:1);
+  c.copy(WILDS.ray).lerp(duskC,Math.min(1,SURFACE.uni.uDusk.value)*.6).multiplyScalar(d);
+  const m=(1-day)*.2;
+  c.r+=moonC.r*m;
+  c.g+=moonC.g*m;
+  c.b+=moonC.b*m;
+  return c
+};
+const specks=(()=>{const n=500,p=new Float32Array(n*3);for(let i=0;i<n*3;i++)p[i]=(rnd()-.5)*90;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('color',new T.BufferAttribute(new Float32Array(n*3).fill(1),3));const m=new T.Points(g,new T.PointsMaterial({map:dot,vertexColors:true,size:.34,transparent:true,opacity:.5,depthWrite:false,color:0xd8fbff}));m.frustumCulled=false;scene.add(m);return m})();
+// At night every other speck is a tiny living spark. They pulse slowly, and swimming through them stirs them brighter
+function sparks(t){
+  const C=specks.geometry.attributes.color,a=C.array,night=D.on?1-day:0;
+  if(!night&&!specks.userData.lit)return;
+  specks.userData.lit=night;
+  const stir=specks.userData.stir=mix(specks.userData.stir||0,clamp(D.v.length()/6,0,1),.04);
+  for(let i=0;i<a.length;i+=3){
+    const j=i/3,on=j%2?0:Math.pow(.5+.5*Math.sin(t*(.5+hash(j,1)*.9)+j),5)*(1.1+stir*2.6)+.12;
+    a[i]=mix(1,j%2?.45:.8*on,night);
+    a[i+1]=mix(1,j%2?.6:4.5*on,night);
+    a[i+2]=mix(1,j%2?.8:5*on,night)
+  }
+  C.needsUpdate=true
+}
 const NB=260,bub={p:new Float32Array(NB*3).fill(-999),v:new Float32Array(NB),i:0};{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(bub.p,3));bub.m=new T.Points(g,new T.PointsMaterial({map:dot,size:.75,transparent:true,opacity:.75,depthWrite:false,color:0xeaffff}));bub.m.frustumCulled=false;scene.add(bub.m)}
 function bubble(x,y,z,n=1,s=.6){while(n--){const i=bub.i=(bub.i+1)%NB;bub.p.set([x+(R()-.5)*s*2,y+R()*s,z+(R()-.5)*s*2],i*3);bub.v[i]=2.5+R()*3}}
 
