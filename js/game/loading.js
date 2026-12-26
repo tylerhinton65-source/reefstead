@@ -4,6 +4,9 @@
 const SPARE=[mLeaf,mPane,mGhost,...HOME.spare,...OUTSIDE.spare,...POWER.mats,...LEAKS.mats,...TROUBLE.mats,...RUINS.spare]; // looks that only turn up later in play
 const spareG=(()=>{const k=new Kit;k.bx(1,1,1,0,0,0,'#ffffff');return k.geo()})();
 const breathe=()=>new Promise(r=>setTimeout(r,30));
+// about how many times longer an effect takes than a small one, so the bar moves evenly. Measured with the Windows compiler
+const HEAVY={build:14,land:16,stone:10,paint:10,plant:9};
+const heavy=p=>HEAVY[(/"kinds":"(\w+)"/.exec(p.cacheKey)||/ruin/.test(p.cacheKey)&&[0,'stone']||/folk/.test(p.cacheKey)&&[0,'paint']||[])[1]]||1;
 async function warm(tell){
   const G=gl.getContext(),side=G.getExtension('KHR_parallel_shader_compile'),t0=performance.now(),wait=ms=>new Promise(r=>setTimeout(r,ms)),seen=new Set,looks=[];
   const extra=new T.Group;
@@ -17,13 +20,24 @@ async function warm(tell){
     if(!seen.has(j)){seen.add(j);looks.push(o)}
   });
   fx.size(64,40); // a tiny picture is enough to get them ready
-  for(const o of looks)fx.warm(o);
+  for(let i=0;i<looks.length;i++){
+    fx.warm(looks[i]);
+    if(i%6==5){
+      tell(i/looks.length*.05);
+      await wait(0)
+    }
+  }
   fx.warmEnd();
   // most browsers prepare effects in the background and can say how far along they are
   while(side&&performance.now()-t0<90000){
-    const L=gl.info.programs,n=L.filter(p=>p.isReady()).length;
-    tell(n/L.length*.5);
-    if(n>=L.length)break;
+    let all=0,done=0,left=0;
+    for(const p of gl.info.programs){
+      const k=heavy(p);
+      all+=k;
+      if(p.isReady())done+=k;else left++
+    }
+    tell(.05+done/all*.75);
+    if(!left||G.isContextLost())break;
     await wait(60)
   }
   // then use each one once, a few at a time, with a breath in between so the page never locks up for long
@@ -35,8 +49,8 @@ async function warm(tell){
   gl.shadowMap.needsUpdate=false;
   for(let i=0;i<looks.length;i+=3){
     fx.touch(looks.slice(i,i+3),c,px);
-    tell(.5+i/looks.length*.5);
-    await wait(0)
+    tell(.8+i/looks.length*.2);
+    await wait(i%9?0:20) // long enough now and then for the bar to move
   }
   gl.shadowMap.needsUpdate=shadow;
   for(const l of lit)l.layers.disable(9);

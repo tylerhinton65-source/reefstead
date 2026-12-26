@@ -17,7 +17,10 @@ async function reopen(v){
   // read the list from the new page: this one may still be loading, or be missing new files
   const page=await(await fetch('index.html',{cache:'reload'})).text(),L=['./',...[...page.matchAll(/(?:src|href)="((?:js|css|lib)\/[^"]+)"/g)].map(m=>m[1])];
   // the 3D library never changes and is most of the download
-  await Promise.all(L.filter(u=>!u.includes('three.min')).map(u=>fetch(u,{cache:'reload'})));
+  const need=L.filter(u=>!u.includes('three.min')),tell=()=>bootNote(`Downloading the new version: ${n} of ${need.length}`);
+  let n=0;
+  tell();
+  await Promise.all(need.map(u=>fetch(u,{cache:'reload'}).then(()=>{n++;tell()})));
   put(KEY,v);
   location.reload()
 }

@@ -29,7 +29,7 @@ A calm, first-person 3D city builder under the sea. You swim, build rooms piece 
 2. Stay in your area's files (below). If you need a change in someone else's, keep it to a few lines and say so in the pull request.
 3. Put new things in a new file with one global, like `js/wilds.js`, and hook it in with a line or two. Don't add to `js/game/base.js` when a new file will do.
 4. Before merging: bring in the newest `main`, run the smoke test, then merge. Small merges, often.
-5. A new file goes in `index.html`, in the table below, and raises `FILES` in `js/boot.js`.
+5. A new file goes in `index.html` and in the table below.
 6. If you change how something works, update this file or `docs/systems.md` in the same change.
 
 | Area | Files |
@@ -57,8 +57,12 @@ In `js/game/`, write one statement per line and keep lines under about 150 chara
 - Nobody has a graphics card when testing, so say so when speed or looks still need Tyler's eyes. Never run the game in the browser on Tyler's PC: it froze the Claude app.
 - Never commit test pictures: the Windows app downloaded ten of them on every update, and gave up. `.gitignore` now skips `*.png` outside `icon/`.
 - `js/fresh.js` shows the version in the menus and makes sure the web version is the newest one: it fetches every file again after an update, and offers "Save and update" to a tab left open.
-- `js/boot.js` and `css/boot.css` are the loading screen: the gliding bar over the reef, with the Minnow passing by. The three pictures in `art/` were taken in the game with the screen cleared (170 KB together, keep it near that); take them again if the reef or the Minnow changes a lot. The faint giant from Atlantis on the right of `reef.webp` was rendered by itself and blended in behind the hills. Only whole boxes move, with `transform` and `opacity`, because those keep going while the game is busy. If you add a script tag, raise `FILES` there.
+- `js/boot.js` and `css/boot.css` are the loading screen: a bar over the reef, with the Minnow passing by. The bar follows real progress (`boot(k,text)`), slides between steps and never goes back. A smaller line (`bootNote`) says when a start takes longer because the version is new. The three pictures in `art/` were taken in the game with the screen cleared (170 KB together, keep it near that); take them again if the reef or the Minnow changes a lot. The faint giant from Atlantis on the right of `reef.webp` was rendered by itself and blended in behind the hills. Only whole boxes move, with `transform` and `opacity`, because those keep going while the game is busy.
 - Every different effect costs loading time. When plants or models differ only by a number, pass the number in as a uniform (like `uSway` in `wet`), don't write it into the effect.
+- **Windows is slow at preparing effects**, and does it again after every update that changes `wet` in `graphics.js`. It once took 80 seconds. So:
+  - Each `wet` material gets only the surface kinds it can show (`KINDS` in `graphics.js`). A new kind on an old material goes in that list, or it shows as plain paint. The smoke test says which one is missing ("plant lacks 26").
+  - Don't call `fwidth` inside an `if`: use `dotO`, `dotW` and `dotU`, worked out once at the start.
+  - Something needed at three spots (bumps) goes in a `for(i<uTri)` loop with one call, never three calls in a row.
 - `loading.js` prepares every effect before the menu shows, then makes the build menu pictures one at a time. `FATHOM.ready` turns true when the menu is up.
 - **Picture quality** has five levels in `loading.js` (`LEVELS`). On automatic the game drops a level when frames stay slow, climbs back when they are smooth, and starts fresh on a different graphics card (`tune`). The player can also pick one in the menu. New scenery should draw less at `level` 2 and up. `closer()` says how much sooner small parts should be left out. Aim for under 6 million triangles while diving at level 0, and under 2.5 million at level 3.
 - `Kit` stores corners once and lists triangles in `i`. Code that pushes straight into a Kit's buffers must fill `i` too.
