@@ -5,14 +5,17 @@ let open=false,wait=0,rows=[],who=[],spare=null;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const st=el('style');
 st.textContent=`#crew{position:fixed;inset:0;z-index:7;background:#03202cb0;display:grid;place-items:center;padding:12px}#crew[hidden]{display:none}
-#crew>div{background:#f3faf8;color:#07323e;border-radius:18px;width:min(520px,100%);max-height:100%;overflow:auto;padding:14px 16px 16px}
-#crew header{display:flex;align-items:center;justify-content:space-between;gap:10px}#crew h2{margin:0;font-size:21px}#crew header button{background:#dcecea;border-radius:10px;padding:0 16px;font-weight:700}
-#crew .job{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;background:#e2f0ee;border-radius:14px;padding:10px 12px;margin-top:8px}
-#crew h3{margin:0;font-size:18px;line-height:1.2}#crew p{margin:2px 0 0;font-size:15px;line-height:1.3;color:#31545e}
+#crew>div{border-radius:18px;width:min(520px,100%);max-height:100%;overflow:auto;padding:14px 16px 16px}
+#crew .plate{display:flex;align-items:center;justify-content:space-between;gap:10px}#crew h2{margin:0;font-size:21px}#crew .plate button{border-radius:10px;padding:0 16px;font-weight:700}
+#crew .job{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;border-radius:14px;padding:10px 12px;margin-top:8px}
+#crew h3{margin:0;font-size:18px;line-height:1.2}#crew p{margin:2px 0 0;font-size:15px;line-height:1.3}
 #crew .num{display:flex;align-items:center;gap:4px}#crew .num b{min-width:30px;text-align:center;font-size:22px}
-#crew .num button{width:46px;height:46px;border-radius:12px;background:#0b7f7a;color:#fff;font-size:26px;font-weight:700;line-height:1}#crew .num button:disabled{background:#9dbcbc}
-#crew .rest{background:#d3efe0}#crew ul{list-style:none;margin:12px 0 0;padding:0;font-size:16px;line-height:1.5}#crew li b{display:inline-block;min-width:60px}
-@media(max-width:480px){#crew{padding:8px}}`;
+#crew .num button{width:46px;height:46px;border-radius:12px;font-size:26px;font-weight:700;line-height:1}
+#crew ul{list-style:none;margin:12px 0 0;padding:0;font-size:16px;line-height:1.5}#crew li b{display:inline-block;min-width:60px}
+@media(max-width:480px){#crew{padding:8px}}`
+// colours only: drop this once the shared menu style (.metal) is in
++`#crew>div{background:#f3faf8;color:#07323e}#crew .plate button{background:#dcecea}#crew .job{background:#e2f0ee}#crew .rest{background:#d3efe0}#crew p{color:#31545e}
+#crew .num button{background:#0b7f7a;color:#fff}#crew .num button:disabled{background:#9dbcbc}`;
 document.head.append(st);
 const box=el('div');
 box.id='crew';
@@ -29,7 +32,7 @@ btn.onclick=()=>{toggle();btn.blur()};
 $('side').append(btn);
 
 function build(){
-  const card=el('div'),head=el('header'),x=el('button','','Close'),names=el('ul');
+  const card=el('div','metal'),head=el('div','plate'),x=el('button','','Close'),names=el('ul');
   x.onclick=()=>toggle(false);
   head.append(el('h2','','Your people'),x);
   card.append(head);
