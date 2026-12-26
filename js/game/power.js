@@ -12,7 +12,7 @@ const ABOUT={
   dock:'Build submarines here and park them.',
   turbine:'Turns in the current, day and night.',
   solar:'Floats in the sun. Makes nothing at night, so pair it with a battery.',
-  mine:'Digs this ore by itself. Swim by to collect it.'
+  mine:'Digs this deposit by itself, straight into your stores.'
 };
 const NIGHT=190; // seconds without enough sun for a solar raft
 let grids=[],bases=[],sig='',feetWas=null,wait=0,cables=null,told=null;

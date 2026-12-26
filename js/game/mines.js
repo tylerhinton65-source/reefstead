@@ -1,6 +1,5 @@
 /* ---------- Mines: a rig on a lump of ore that digs by itself ----------
-   Survival only. It goes on any lump of iron, sand or copper, and the lump never runs out. What it digs
-   goes straight into your stores. Power makes it three times faster, a worker doubles that.
+   Survival only. It goes on one of the big deposits (js/deposits.js), which never run out. What it digs goes straight into your stores. Power makes it three times faster, a worker doubles that.
    b.p is what it digs (1 iron, 2 sand, 3 copper), saved with the building. b.part is how far along the next piece is. */
 
 // Things out in the sea you can use with E, a click or the button: each has find(), returning {v,n,f} or null.
@@ -32,26 +31,52 @@ const list=()=>city.b.filter(b=>b.t=='mine');
 const kind=b=>RK[clamp((b.p||1)-1,0,2)];
 const rate=b=>(POWER.on(b)?TUNE.power:1)*(b.busy>0?TUNE.work:1)/TUNE.each;
 
-/* ---- where it can go ---- */
-function node(x,z,far=1.3){
-  let d=far,n=null;
-  for(const o of ores.L){const v=Math.hypot(o.x-x,o.z-z);if(v<d){d=v;n=o}}
-  return n
+/* ---- the deposits, drawn like the rocks: solid when big, and gone where something is built ---- */
+for(const d of DEPOSITS.L){
+  const P=DEPOSITS.pieces(d).map(o=>({...o,y:H(o.x,o.z)})),far=DEPOSITS.model(d.k,false),near=coarse?null:DEPOSITS.model(d.k,true);
+  const im=new T.InstancedMesh(far,mRock,P.length),hi=near&&new T.InstancedMesh(near,mRock,P.length);
+  im.boundingSphere=new T.Sphere(new T.Vector3(d.x,H(d.x,d.z),d.z),d.r+6);
+  im.castShadow=im.receiveShadow=true;
+  scene.add(im);
+  if(hi){
+    hi.instanceMatrix=im.instanceMatrix;
+    hi.boundingSphere=im.boundingSphere;
+    hi.castShadow=hi.receiveShadow=true;
+    hi.visible=false;
+    scene.add(hi)
+  }
+  decor.push({im,hi,L:P,see:260,rock:true,ore:true})
 }
-// the lump you most likely mean: the nearest one with room for a mine
+
+/* ---- where it can go ---- */
+const spots=DEPOSITS.L.flatMap(d=>d.spots.map(s=>({...s,d})));
+const spot=(x,z)=>spots.find(s=>Math.hypot(s.x-x,s.z-z)<1);
+const openSpot=(s,skip)=>!why('mine',s.x,s.z,skip);
+// the spot you most likely mean: the nearest free one
 function snapTo(x,z,skip){
-  let d=14,n=null;
-  for(const o of ores.L){
-    const v=Math.hypot(o.x-x,o.z-z);
-    if(v<d&&!why('mine',Math.round(o.x),Math.round(o.z),skip)){d=v;n=o}
+  let d=16,n=null;
+  for(const s of spots){
+    const v=Math.hypot(s.x-x,s.z-z);
+    if(v<d&&openSpot(s,skip)){d=v;n=s}
   }
   return n
 }
-const bad=(x,z)=>node(x,z)?'':'Aim at a lump of ore. The mine stands on top of it.';
+const bad=(x,z)=>spot(x,z)?'':DEPOSITS.at(x,z)?'No room for another mine here. Try the other side of the deposit.':'Mines go on the big deposits. Follow the marks at the top of the screen.';
+// marks on the compass while you hold a mine, or while you have none and should build one
+const marks=p=>hold&&hold.t=='mine'||G.story&&COLONY.here&&!city.b.some(b=>b.t=='mine')?
+  DEPOSITS.L.filter(d=>Math.hypot(d.x-p.x,d.z-p.z)>d.r).map(d=>[d.x,d.z,d.c,Math.round(Math.hypot(d.x-p.x,d.z-p.z))+' m',0]):[];
+// look at a deposit and use it: a mine goes there
+NEAR.L.push(()=>{
+  if(D.dry)return null;
+  const d=DEPOSITS.at(D.p.x,D.p.z,6);
+  if(!d||!spots.some(s=>s.d==d&&openSpot(s)))return null;
+  const v=NEAR.score(d.x,H(d.x,d.z)+1,d.z,15);
+  return v>0?{v:v*.5,n:`${d.n}: build a mine`,f:()=>{const s=short('mine');s?say(`A mine: ${s.toLowerCase()}.`):begin('mine')}}:null
+});
 function placed(b){
   if(b.t!='mine')return;
-  const n=node(b.x,b.z,2);
-  b.p=n?RK.indexOf(n.k)+1:b.p||1;
+  const s=spot(b.x,b.z); // mines from before there were deposits keep digging what they did
+  b.p=s?RK.indexOf(s.d.k)+1:b.p||1;
   b.look=0
 }
 
@@ -118,5 +143,5 @@ const perMin=b=>Math.round(rate(b)*60*10)/10;
 const text=b=>`Digs ${perMin(b)} ${kind(b)} a minute into your stores.`+(b.busy>0?' Someone is working here, so it goes twice as fast.':'')+(POWER.on(b)?'':' With power it digs three times faster.');
 // older saves had a bin to empty: what was in it goes to the stores
 function load(s,B){for(const[i,n]of s||[])if(B[i]&&B[i].t=='mine'&&n>0)G.res[kind(B[i])]+=Math.floor(n)}
-return{TUNE,list,kind,rate,bad,snapTo,placed,step,skip,text,load}
+return{TUNE,list,kind,rate,bad,marks,snapTo,placed,step,skip,text,load}
 })();
