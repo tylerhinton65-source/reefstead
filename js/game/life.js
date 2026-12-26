@@ -1,32 +1,48 @@
 /* ---------- Life support: air, water and food for your base ----------
    Survival only. An oxygen generator, a water filter and a farm dome, each with power, make a base you can live in.
-   - Air: a room with power but no generator only fills half a tank. Each generator makes OXYGEN, each room in the same base uses some
-     (BREATHE). With enough, rooms fill the whole tank; a little short, they fill part of the second half.
+   - Air: each generator with power supports OXYGEN people, however many rooms there are. While it runs, the base's oxygen level climbs
+     bit by bit, and it sinks slowly when it stops. A base at 0% still fills half a tank, one at 100% the whole tank.
    - Water: a filter waters every bed on the same power, however far off. Drinking is in needs.js.
    - Food: a farm dome comes with four beds, already planted.
    Nothing here can hurt you: a base without them is still dry and safe. Bases from saves made before this (G.easy) keep their air for free. */
 const SUPPORT=(()=>{
 const CROP=['lettuce','tomato','carrot','berry'],HEAD=.4; // what a new dome grows, and how far along it starts
-const OXYGEN=12,BREATHE={hall:1,turn:1,roomS:1,roomM:2,roomL:4}; // a farm dome looks after its own air
+const OXYGEN=6;                                            // people one generator supports
+const FILL=[15,8],SINK=240;                                // seconds one generator needs to fill a base: to start with, and for each square of floor. Seconds to run empty
 const NEAR=7;                                              // a generator outside also fills your tank this close
 let wait=0;
 
 /* ---- who has what ---- */
 const runs=(g,t)=>!!g&&g.on&&g.own.some(q=>q.t==t);
 const beds=g=>g?g.own.filter(q=>q.crop):[];
-const airUse=t=>BREATHE[t]||0,airMake=t=>t=='oxygen'?OXYGEN:0;
-// what one base (POWER's q.hb) makes and uses
+const airMake=t=>t=='oxygen'?OXYGEN:0;
+// one base (POWER's q.hb): how many people it makes air for, how many live there (the colonists at your first base, and you), and its level
 function air(h){
-  let make=0,use=0;
-  for(const q of h.own){use+=airUse(q.t);if(h.g.on)make+=airMake(q.t)}
-  return{make,use,free:G.easy&&h.g.on}
+  if(h.o2==null){h.o2=0;breathe(h,0)} // the wiring just changed
+  let make=0;
+  if(h.g.on)for(const q of h.own)make+=airMake(q.t);
+  const use=1+(h.own.includes(base.m[0])?COLONY.L.length:0),free=G.easy&&h.g.on;
+  return{make,use,free,aim:free?1:Math.min(1,make/use),level:free?1:h.o2||0}
+}
+// air spreads through all the rooms of a base, so a new room thins it out until the generators catch up.
+// Each room keeps its share in m.o2: nothing yet for a new one, -1 for one from a saved game without a level, which starts where it belongs
+function breathe(h,dt){
+  const M=h.own.filter(q=>PIECES[q.t]);
+  if(!M.length)return;
+  let sum=0,n=0;
+  const a=air(h);
+  for(const m of M){const c=cellsOf(m).length;n+=c;sum+=c*(m.o2<0?a.aim:m.o2||0)}
+  let v=sum/n;
+  v=v<a.aim?Math.min(a.aim,v+dt*Math.max(1,a.make/OXYGEN)/(FILL[0]+FILL[1]*n)):Math.max(a.aim,v-dt/SINK);
+  h.o2=v;
+  for(const m of M)m.o2=v
 }
 // how much of your tank fills here, from half to all of it
 function airOn(p){
   if(!G.story||G.dev)return 1;
   if(base.it.some(q=>q.t=='oxygen'&&POWER.on(q)&&Math.hypot(q.x-p.x,q.z-p.z)<NEAR&&Math.abs(q.y-p.y)<6))return 1;
   const h=POWER.roomOn(p)&&POWER.baseAt(p),a=h&&air(h);
-  return!a?.5:a.free||a.make>=a.use?1:.5+.5*a.make/a.use
+  return a?.5+.5*a.level:.5
 }
 
 /* ---- the dome's own beds: four around the mast, standing on its floor ---- */
@@ -71,7 +87,7 @@ function status(h){
   ].map(s=>s.replace(/ /g,'\u00a0')).join('  ')
 }
 const TEXT={
-  oxygen:`Makes air for ${OXYGEN} small rooms of this base. Close by, it fills your tank outside too.`,
+  oxygen:`Makes air for ${OXYGEN} people in this base. Close by, it fills your tank outside too.`,
   filter:'Clean water to drink, and for every bed on the same power.'
 };
 function itemText(q){
@@ -80,7 +96,7 @@ function itemText(q){
 }
 const ABOUT={
   farmdome:'Comes with four beds, already planted.',
-  oxygen:`Makes air for ${OXYGEN} small rooms, so they fill a whole tank.`,
+  oxygen:`Makes air for ${OXYGEN} people.`,
   filter:'Water to drink, and beds grow three times faster.'
 };
 const note=t=>G.story&&ABOUT[t]?' '+ABOUT[t]:'';
@@ -93,13 +109,15 @@ function goal(w){
   const dark=POWER.grids.some(g=>g.rooms&&!g.on),
     thin=!G.easy&&POWER.bases.find(h=>{const a=h.g.on&&air(h);return a&&a.make&&a.use>a.make});
   if(dark)return['A base has no power. Add a turbine, solar raft or battery nearby.',50];
-  if(thin)return[`${thin.name} is ${(a=>a.use-a.make)(air(thin))} short of oxygen. Add an oxygen generator.`,80];
+  if(thin)return[`${thin.name} makes air for ${air(thin).make} people, and ${air(thin).use} live there. Add an oxygen generator.`,80];
   if(!t)return null;
   if(short(t))return w(t);
   return[`${coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`}, then Life support: ${PN(t)}`,100]
 }
 function step(dt){
-  if(!G.story||menuUp||(wait-=dt)>0)return;
+  if(!G.story||menuUp)return;
+  for(const h of POWER.bases)breathe(h,dt);
+  if((wait-=dt)>0)return;
   wait=1;
   if(G.life||G.dev||!D.on)return;
   if(POWER.grids.some(g=>g.rooms&&runs(g,'oxygen')&&runs(g,'filter')&&beds(g).length)){
@@ -116,5 +134,5 @@ function loadL(s){
   G.life=s.life?1:0;
   G.easy=s.ox===0||s.ox==null&&(base.m.length>0||city.b.some(b=>POWER.isGen(b.t)))
 }
-return{air,airOn,airUse,airMake,furnish,roof,sample,status,itemText,note,goal,step,dump:dumpL,load:loadL}
+return{air,airOn,airMake,furnish,roof,sample,status,itemText,note,goal,step,dump:dumpL,load:loadL}
 })();

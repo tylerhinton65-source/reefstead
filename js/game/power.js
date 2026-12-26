@@ -5,7 +5,8 @@
    rooms stay dry and give half a tank of air, trains wait at the platform, plants grow slowly.
    Only survival uses power. Rooms from saves made before power existed bring their own supply (q.old). */
 const POWER=(()=>{
-const RANGE=REACH,HOUR=420/24,STORE=70*HOUR; // one power is 1 kW. HOUR: seconds in an hour of the game's day (main.js, light). STORE: one battery, 70 kWh
+const RANGE=REACH,FAR=60, // how far anything passes power on, and how far a pylon does
+  HOUR=420/24,STORE=70*HOUR; // one power is 1 kW. HOUR: seconds in an hour of the game's day (main.js, light). STORE: one battery, 70 kWh
 const kwh=v=>Math.round(v/HOUR);
 const USE={hall:1,turn:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,farmdome:2,oxygen:2,kitchen:1,desk:1,tank:1,station:6,dock:4,mine:2};
 const ABOUT={
@@ -19,6 +20,7 @@ const NIGHT=190; // seconds without enough sun for a solar raft
 let grids=[],bases=[],sig='',feetWas=null,wait=0,cables=null,told=null;
 
 /* ---- how much ---- */
+const HEAD=.8; // the way every turbine faces: into the one current that runs through this sea
 const flow=(x,z)=>ss(.32,.68,fbm(x*.021+50,z*.021+9));   // 0 calm water, 1 strong current
 const makes=(t,x,z,d=day)=>t=='turbine'?Math.round(8+8*flow(x,z)):t=='solar'?Math.round(14*d):0;
 const isGen=t=>t=='turbine'||t=='solar';
@@ -48,7 +50,7 @@ function nodes(){
   for(const q of base.it){
     const c=!q.out&&cellAt(q.x,q.y+.5,q.z),n=c&&of.get(c.m);
     q.pg=null;
-    if(n)n.own.push(q);else N.push({pts:[[q.x,q.z]],own:[q],q:q.out&&q})
+    if(n)n.own.push(q);else N.push({pts:[q.t=='pylon'?[q.x,q.z,FAR]:[q.x,q.z]],own:[q],q:q.out&&q,pole:q.t=='pylon'})
   }
   for(const f of base.f)N.push({pts:[[f.i*CE,f.k*CE]],own:[],low:f.y0-1,cell:1});
   for(const b of city.b)if(uses(b.t)||isGen(b.t))N.push({pts:[[b.x,b.z]],own:[b],b});
@@ -65,11 +67,11 @@ function wire(){
   for(let i=0;i<N.length;i++)for(let j=0;j<i;j++){
     let d=1e9,e=null;
     for(const p of N[i].pts)for(const q of N[j].pts){const v=Math.hypot(p[0]-q[0],p[1]-q[1]);if(v<d){d=v;e=[p,q]}}
-    if(d<=RANGE)E.push([d,i,j,e])
+    if(d<=(N[i].pole||N[j].pole?FAR:RANGE))E.push([d,i,j,e])
   }
   E.sort((a,b)=>a[0]-b[0]);
   for(const[d,i,j,e]of E){
-    joinB(i,j);
+    if(!N[i].pole&&!N[j].pole)joinB(i,j); // a pylon carries power, like a track, but not air
     if(join(i,j)&&!(N[i].cell&&N[j].cell&&d<CE*1.5))lines.push([e,N[i],N[j]]) // pieces that touch need no cable
   }
   const by=new Map,local=new Map;
@@ -130,6 +132,34 @@ function socket(n,to){
   const p=(r,h)=>[x+dx*r,h,z+dz*r];
   return{i:p(far-.25,y),p:p(far-.1,y),o:p(far+.2,y),g:[x+dx*(far+1.1),z+dz*(far+1.1)]}
 }
+// where a hanging cable ends on n, whose nearest point is `at`: a pylon's arm, a building's plug, or the edge of a room's roof
+function top(n,at,to){
+  if(n.pole)return[at[0],n.q.y+POWERKIT.POLE+.02,at[1]];
+  const s=socket(n,to);
+  if(s)return s.o;
+  const l=Math.hypot(to[0]-at[0],to[1]-at[1])||1,r=CE*.36,i=Math.round(at[0]/CE),j=Math.round(at[1]/CE);
+  let y=n.low+1.1;
+  for(const m of n.own)if(PIECES[m.t]&&cellsOf(m).some(c=>c[0]==i&&c[1]==j))y=Math.max(y,m.y0+m.l*LV+LV+.35);
+  return[at[0]+(to[0]-at[0])/l*r,y,at[1]+(to[1]-at[1])/l*r]
+}
+// what holds that end up: a plug on a building, a short post on a roof
+function hang(k,n,at,to){
+  if(n.pole)return;
+  const s=socket(n,to);
+  if(s){k.st(s.i,s.o,.2,GRY,16);return}
+  const[x,y,z]=top(n,at,to);
+  k.cy(.05,.09,.6,x,y-.3,z,GRY,0,14);
+  k.cy(.09,.1,.12,x,y,z,TEA,.25,18)
+}
+function strand(k,a,b){
+  const L=Math.hypot(b[0]-a[0],b[2]-a[2]),n=Math.max(4,Math.round(L/2.5)),P=[];
+  for(let i=0;i<=n;i++){
+    const t=i/n,x=mix(a[0],b[0],t),z=mix(a[2],b[2],t),y=mix(a[1],b[1],t)-Math.min(2.2,L*.05)*4*t*(1-t);
+    P.push([x,i&&i<n?Math.max(y,H(x,z)+.5):y,z]) // over a rise in the sea floor, not through it
+  }
+  k.pipe(P,.055,DRKC);
+  P.forEach(([x,y,z],i)=>{if(i&&i<n&&i%3==0)k.sp(.1,x,y,z,YEL)})
+}
 function draw(lines){
   if(cables){scene.remove(cables);cables.geometry.dispose();cables=null}
   if(!lines.length)return;
@@ -137,6 +167,7 @@ function draw(lines){
   for(const[[a,b],A,B]of lines){
     const d=Math.hypot(b[0]-a[0],b[1]-a[1]);
     if(d<2)continue;
+    if(A.pole||B.pole){hang(k,A,a,b);hang(k,B,b,a);strand(k,top(A,a,b),top(B,b,a));continue}
     const pa=socket(A,b),pb=socket(B,a),s=pa?pa.g:a,e=pb?pb.g:b,L=Math.hypot(e[0]-s[0],e[1]-s[1]),P=[];
     const n=Math.max(2,Math.round(L/1.5)),dx=(b[0]-a[0])/d,dz=(b[1]-a[1])/d,bend=Math.min(1.2,L*.12)*Math.sin(a[0]+b[1]);
     // side by side: straight from plug to plug
@@ -215,18 +246,24 @@ function float(g,x,y,z,t){
 }
 
 /* ---- adding something: what it joins, and what that leaves ---- */
+// a pylon or a far battery has no name of its own: the base it shares power with
+const kin=h=>h.name?h:bases.find(b=>b.name&&b.g==h.g)||h;
 const aimed=()=>hold?{t:hold.t,x:hold.x,z:hold.z,from:hold.from}
   :bp&&bp.g.visible&&!WALLS[bp.t]&&!ITEMS[bp.t]?.wall?{t:bp.t,from:bp.from,...(PIECES[bp.t]?{x:bp.i*CE,z:bp.k*CE}:{x:bp.x,z:bp.z})}:null;
 function plan(a=aimed()){
   if(!G.story||!a||a.x==null)return null;
-  const near=bases.map(h=>[h,Math.min(...h.pts.map(p=>Math.hypot(p[0]-a.x,p[1]-a.z)))]).filter(q=>q[1]<=RANGE).sort((p,q)=>p[1]-q[1]).map(q=>q[0]),
+  const my=a.t=='pylon'?FAR:RANGE,near=bases.map(h=>[h,Math.min(...h.pts.map(p=>{const d=Math.hypot(p[0]-a.x,p[1]-a.z);return d<=Math.max(my,p[2]||RANGE)?d:1e9}))]).filter(q=>q[1]<1e9).sort((p,q)=>p[1]-q[1]).map(q=>q[0]),
     named=near.filter(h=>h.name),g=[...new Set(near.map(h=>h.g))],sum=k=>g.reduce((n,q)=>n+q[k],0),add=a.from?0:1;
-  return{a,near,h:named[0]||near[0]||null,named,
+  return{a,near,h:named[0]||near.map(kin).find(h=>h.name)||near[0]||null,named,
     use:sum('use')+add*uses(a.t),make:sum('make')+add*makes(a.t,a.x,a.z),had:sum('make'),
-    moreUse:add*uses(a.t),moreAir:add*SUPPORT.airUse(a.t),moreMake:add*SUPPORT.airMake(a.t)}
+    moreMake:named.length?add*SUPPORT.airMake(a.t):0}
 }
 function planText(t){
   const p=plan();
+  if(t=='pylon'){
+    const n=p&&p.a.t==t?[...new Set(p.near.map(kin).map(h=>h.name).filter(Boolean))]:[];
+    return` Carries power ${FAR} m.`+(n.length>1?` Joins ${n[0]} and ${n[1]}.`:n.length?` Joins ${n[0]}.`:p&&p.near.length?' Joins what is near.':bases.length?' Too far from your base to join it.':'')
+  }
   if(!p||p.a.t!=t||p.a.from)return uses(t)?` Uses ${uses(t)} kW.`:t=='battery'?' Stores 70 kWh of spare power for the night.':'';
   const n=p.h&&(p.h.name||'This grid'),both=p.named.length>1?` Joins ${p.named[0].name} and ${p.named[1].name}.`:'';
   if(isGen(t))return(n?` ${n} goes from ${p.had} to ${p.make} kW.`:base.m.length?' Too far from your base to join it.':' Everything you build near it grows its reach.')+both;
@@ -249,18 +286,18 @@ function reach(dt){
   edgeT=.12;
   aimText=bp?planText(bp.t):'';
   if(!v)return;
-  const a=aimed(),j=(a?Math.round(a.x)+','+Math.round(a.z):'')+'|'+bases.map(h=>h.pts.length+':'+h.pts[0]).join();
+  const a=aimed(),j=(a?Math.round(a.x)+','+Math.round(a.z):'')+(a?a.t=='pylon':'')+'|'+bases.map(h=>h.pts.length+':'+h.pts[0]).join();
   if(j==edgeKey)return;
   edgeKey=j;
   const C=bases.flatMap(h=>h.pts),P=[];
-  if(a&&a.x!=null)C.push([a.x,a.z]);
-  C.forEach(([x,z],i)=>{
+  if(a&&a.x!=null)C.push([a.x,a.z,a.t=='pylon'?FAR:RANGE]);
+  C.forEach(([x,z,w=RANGE],i)=>{
     if(Math.hypot(x-cam.position.x,z-cam.position.z)>RANGE*4)return;
     for(let n=0;n<150;n++){
-      const q=n/150*PI*2,X=x+Math.sin(q)*RANGE,Z=z+Math.cos(q)*RANGE;
-      if(!C.some((c,k)=>k!=i&&(c[0]!=x||c[1]!=z||k<i)&&Math.hypot(c[0]-X,c[1]-Z)<RANGE-.01)){
+      const q=n/150*PI*2,X=x+Math.sin(q)*w,Z=z+Math.cos(q)*w;
+      if(!C.some((c,k)=>k!=i&&(c[0]!=x||c[1]!=z||k<i)&&Math.hypot(c[0]-X,c[1]-Z)<(c[2]||RANGE)-.01)){
         // one dash, bent to the sand
-        const v=(s,r)=>{const u=q+s*.013,a=x+Math.sin(u)*r,b=z+Math.cos(u)*r;return[a,H(a,b)+.5,b]},A=v(-1,RANGE-.25),B=v(1,RANGE-.25),E=v(1,RANGE+.25),F=v(-1,RANGE+.25);
+        const v=(s,r)=>{const u=q+s*.013,a=x+Math.sin(u)*r,b=z+Math.cos(u)*r;return[a,H(a,b)+.5,b]},A=v(-1,w-.25),B=v(1,w-.25),E=v(1,w+.25),F=v(-1,w+.25);
         P.push(...A,...B,...E,...A,...E,...F)
       }
     }
@@ -281,14 +318,14 @@ $('pack').append(panel);
 $('under').prepend(PT);
 const txt=(e,s)=>{if(e.textContent!=s)e.textContent=s};
 // used and more are what is there and what the piece in your hand would add
+// bad: 'low' is red and needs you, 'bat' is yellow, running on battery
 function cell(e,v,used,more,top,bad,note){
   txt(e.v,v);
   e.u.style.width=clamp(used/top,0,1)*100+'%';
   e.x.style.width=clamp(more/top,0,1-used/top)*100+'%';
   txt(e.t,note);
-  e.s.className=e.s.className[0]+(bad?' low':'')
+  e.s.className=e.s.className[0]+(bad?' '+bad:'')
 }
-const rooms=n=>n?`Room for ${n} more`:'Just enough';
 function here(){
   const p=D.p,c=D.dry&&cellAt(p.x,p.y-.6,p.z);
   if(c)return c.m.hb;
@@ -310,27 +347,31 @@ function nearest(){
   return b
 }
 function show(){
-  const on1=D.on&&!D.in&&!D.sub&&!ride,pl=on1&&(bp||hold)?plan():null,at=on1?pl&&pl.h||here():null,h=at||(D.on&&!D.sub&&!ride?nearest():null);
+  const on1=D.on&&!D.in&&!D.sub&&!ride,pl=on1&&(bp||hold)?plan():null,at=on1?pl&&pl.h||(q=>q&&kin(q))(here()):null,h=at||(D.on&&!D.sub&&!ride?nearest():null);
   panel.hidden=!h;
   if(!h){told=null;txt(PT,'');return}
-  const g=h.g,a=SUPPORT.air(h),mine=pl&&pl.h==h,make=mine?pl.make:g.make,more=mine?pl.use-g.use:0,use=g.use+more;
+  const g=h.g,a=SUPPORT.air(h),mine=pl&&pl.h==h,make=mine?pl.make:g.make,more=mine?pl.use-g.use:0,use=g.use+more,
+    adds=mine&&(more||make!=g.make),bat=g.on&&g.make<g.use;
   panel.className=g.on?'':'off';
   txt(PH,h.name||'Outpost');
   txt(PL,g.on?SUPPORT.status(h):'No power');
-  cell(PE.p,make?`${use}/${make} kW`:`Needs ${use} kW`,g.use,more,Math.max(use,make,1),use>make,
-    !make?'Add a turbine or solar raft':use>make?`Needs ${use-make} kW more`:`${make-use} kW to spare`);
+  // the numbers are what is there now. What the piece in your hand would change is the striped part and the note
+  cell(PE.p,g.make||bat?`${g.use}/${g.make} kW`:`Needs ${g.use} kW`,g.use,more,Math.max(use,make,1),bat?'bat':use>make?'low':'',
+    adds?use>make?`${use-make} kW short with this`:`${make-use} kW to spare with this`:
+    bat?'Running on battery':!make?'Add a turbine or solar raft':use>make?`Needs ${use-make} kW more`:`${make-use} kW to spare`);
   PE.b.s.hidden=g.full==null;
   if(g.full!=null){
     const d=g.make-g.use,cap=g.bat.length*STORE,left=g.full*cap;
-    cell(PE.b,Math.round(g.full*100)+'%',g.full,0,1,g.full<.15&&d<0,
+    cell(PE.b,Math.round(g.full*100)+'%',g.full,0,1,d<0?g.full<.15?'low':'bat':'',
       `${kwh(left)}/${kwh(cap)} kWh`+(d<0&&g.on?`, ${Math.max(1,Math.round(left/-d/HOUR))} h left`:g.full<.995&&(d>0||!g.on&&g.make)?', filling':''))
   }
   PE.o.s.hidden=!h.rooms;
   if(h.rooms){
-    // how much of what the rooms need is being made
-    const need=a.use+(mine?pl.moreAir:0),gives=a.make+(mine?pl.moreMake*(g.on||make>=use):0),k=a.free||!need?1:Math.min(1,gives/need);
-    cell(PE.o,Math.round(k*100)+'%',k,0,1,k<1,
-      a.free?'Full tank in every room':!g.on&&h.own.some(q=>q.t=='oxygen')?'Off without power':k<1?'Add a generator':rooms(gives-need))
+    // how full of air the base is, and how many people its generators support
+    const then=mine&&pl.moreMake?`, ${a.make+pl.moreMake} with this`:'';
+    cell(PE.o,Math.floor(a.level*100+.01)+'%',a.level,0,1,!a.free&&a.make<a.use?'low':'',
+      a.free?'Full tank in every room':!g.on&&h.own.some(q=>q.t=='oxygen')?'Off without power':!a.make&&!then?'Add a generator':
+      then?`For ${a.make}${then}`:a.make<a.use?`For ${a.make} of ${a.use} people`:`${a.level<.995?'Rising, for':'Enough for'} ${a.make} people`)
   }
   // trouble elsewhere, and trouble tonight
   const dark=bases.filter(q=>q!=h&&q.rooms&&!q.g.on).map(q=>q.name+' has no power.');
@@ -376,15 +417,16 @@ function goal(cost){
 }
 
 /* ---- saves ---- */
-const dumpP=()=>({v:1,m:base.m.map(q=>q.old||0),i:base.it.map(q=>q.old||0),b:city.b.map(q=>q.old||0)});
+const dumpP=()=>({v:1,o:base.m.map(q=>+(q.o2||0).toFixed(3)),m:base.m.map(q=>q.old||0),i:base.it.map(q=>q.old||0),b:city.b.map(q=>q.old||0)});
 function loadP(s,B){
   sig='';feetWas=null;wait=0;grids=[];bases=[];told=null;edgeKey='';
   if(!G.story)return;
+  base.m.forEach((m,i)=>m.o2=s&&s.o?s.o[i]||0:-1);
   const set=(L,a)=>L.forEach((q,i)=>{if(q)q.old=s?a&&a[i]||0:uses(q.t)});
   set(base.m,s&&s.m);
   set(base.it,s&&s.i);
   set(B,s&&s.b)
 }
 document.body.classList.toggle('solo',SOLO);
-return{step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();
