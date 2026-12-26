@@ -44,16 +44,85 @@ function turtle(hi){const parts={},N=hi?120:64,M=hi?44:24;
   {const k=parts.fl=new Kit;fin(k,1.12,t=>.17+.05*S(t*PI*.9)-.62*Math.pow(t,1.7),t=>-.17-.13*S(Math.min(1,t*1.7)*PI)-.66*Math.pow(t,1.35),t=>.055*(1-t*.8)+.055*swell(t,.2),arm(.09,.3),23,hi?38:20,hi?14:8,1,.09)}
   {const k=parts.rl=new Kit;fin(k,.5,t=>.1+.03*S(t*PI)-.24*t*t+.03*swell(t,.25),t=>-.11-.13*S(t*PI*.8)-.3*t*t,t=>.038*(1-t*.8)+.042*swell(t,.3),arm(.24,.5),23,hi?22:12,hi?10:8,1,.24)}
   return parts}
-/* ---------- manta ray, 6.8 across ---------- */
-function manta(hi){const k=new Kit,n=hi?96:48,m=hi?34:18;const lead=a=>1.55-.35*a*a-1.55*Math.pow(a,2.2)+.18*S(a*PI),trail=a=>-1.5+1.05*Math.pow(a,.75)-.75*Math.pow(a,3)-.1*S(a*PI*2),top=(x,q)=>{const a=Math.abs(x);return(.5*Math.pow(1-a,1.7)+.035*(1-a*a))*Math.pow(Math.max(0,1-Math.pow(Math.abs(q),2.4)),.6)};
+/* ---------- manta ray, 6.8 across ----------
+   Pointed wings swept back, a thick body with a wide mouth, two paddles beside it, pale shoulders on a near black back,
+   and a white belly with spots. Two remoras ride along underneath. */
+function manta(hi){
+  const k=new Kit,n=hi?128:48,m=hi?40:18,W=3.4;
+  // a smooth curve through heights given at places along the wing, 0 the middle and 1 the tip
+  const curve=(X,Y)=>a=>{
+    let i=0;
+    while(i<X.length-2&&X[i+1]<a)i++;
+    const g=q=>Y[Math.max(0,Math.min(Y.length-1,q))],h=X[i+1]-X[i],t=(a-X[i])/h,sl=q=>{const l=Math.max(0,q-1),r=Math.min(Y.length-1,q+1);return(g(r)-g(l))/(X[r]-X[l])*h};
+    const t2=t*t,t3=t2*t;
+    return(2*t3-3*t2+1)*g(i)+(t3-2*t2+t)*sl(i)+(3*t2-2*t3)*g(i+1)+(t3-t2)*sl(i+1)
+  };
+  const lead=curve([0,.1,.19,.3,.48,.7,.88,1],[1.5,1.5,1.4,1.12,.72,.18,-.42,-1.02]);
+  const trail=curve([0,.06,.16,.32,.52,.72,.9,1],[-1.72,-1.6,-1.32,-.98,-.72,-.66,-.84,-1.06]);
+  const thick=a=>.4*Math.exp(-a*a/.045)+.17*Math.pow(1-a,1.3)+.012,lift=a=>.5*Math.pow(a,2.2);
+  const top=(a,q)=>thick(a)*Math.pow(Math.max(0,1-Math.pow(Math.abs(q),2.6)),.62)*(1-.18*q*(q<0?1:.4));
   // height of the belly at a point, so the mouth and gills lie on the skin
-  const under=(x,z)=>{const a=Math.abs(x)/3.4,L=lead(a),R=trail(a);return a*a*.12-.62*top(a,(z-R)/(L-R)*2-1)};
-  for(const s of[1,-1])sheet(k,n,m,(u,v)=>{const x=u*2-1,a=Math.abs(x),q=v*2-1,c=(lead(a)+trail(a))/2,h=(lead(a)-trail(a))/2*Math.sqrt(Math.max(0,1-Math.pow(a,14))),L=c+h,R=c-h,z=mix(R,L,v);return[x*3.4,s*top(x,q)*(s>0?1:.62)+a*a*.12,z]},(u,v,x,y,z)=>{const a=Math.abs(x);if(s>0){const p=sst(.5,.25,Math.hypot((a-.95)*.75,(z-.78)*1.1+.25*S(a*2)))*.95,c=mixc('#132230','#243a4b',nz(x*1.3+5,z*1.3));return c.lerp(K('#e3ebec'),p).lerp(K('#3b5566'),sst(2.6,3.4,a)*.5)}const c=mixc('#f2f5f3','#c9d3d4',sst(1.7,3.3,a));for(let i=0;i<14;i++)if(Math.hypot(x-(hash(i,2)-.5)*2.2,z-(hash(i,5)-.75)*1.6)<.06+hash(i,8)*.1)c.lerp(K('#33444e'),.85);return c.lerp(K('#4c5f69'),sst(-.1,-1.4,z)*.25)},24,0,s<0);
-  for(const s of[-1,1]){k.fine(()=>{for(let i=0;i<5;i++)k.pipe([[s*(.28+i*.02),.55-i*.2],[s*.5,.5-i*.2],[s*(.68-i*.04),.42-i*.2]].map(([x,z])=>[x,under(x,z)-.004,z]),.016,'#7d8e95')});
-   const o=k.o;k.o=o.clone().multiply(k.m(s*.66,-.01,1.12,0,s*-.12));
-   // the two head fins start deep inside the body and are closed at both ends
-   sheet(k,12,20,(u,v)=>{const a=u*TAU,w=Math.max(0,v*1.3-.3),r=.17*(1-w*.55)*Math.sqrt(Math.max(0,1-Math.pow(1-Math.min(1,v*5),2)))*Math.sqrt(Math.max(0,1-Math.pow(v,8)));return[S(a)*r*.42-s*.22*w*w,C(a)*r-.12*w*w,v*1.2]},(u,v)=>mixc('#172836','#e6edee',s*S(u*TAU)<0?.7:.05),24);k.o=o;k.sp(.07,s*.93,.02,1.5,'#0a141b',0,1,.8,1,16);k.sp(.016,s*.97,.045,1.555,'#ffffff',.6,1,1,1,8)}
-  sheet(k,18,3,(u,v)=>{const x=(u-.5)*1.1,z=1.52-.06*Math.abs(x)-.1*v*(1-Math.pow(u*2-1,2));return[x,under(x,z)-.006,z]},()=>K('#0c1a24'),24);sheet(k,8,24,(u,v)=>{const a=u*TAU,r=.045*Math.pow(1-v,.8)+.004;return[S(a)*r+.22*S(v*3.4)*v,.03+C(a)*r+.1*v*v,-1.35-v*3.1]},()=>K('#1b2c3a'),24);fin2(k,0,.2,-1.15,.28,.34);return k}
+  const under=(x,z)=>{const a=Math.abs(x)/W,L=lead(a),R=trail(a);return lift(a)-.6*top(a,Math.max(-1,Math.min(1,(z-R)/(L-R)*2-1)))};
+  const BACK=K('#10191f'),SLATE=K('#2b3b46'),PALE=K('#cdd6d6'),BELLY=K('#f3f4ef'),EDGE=K('#55636a'),SPOT=K('#20292e');
+  const spots=Array.from({length:22},(_,i)=>[(hash(i,2)-.5)*(i<12?1.25:3.4),-.25-hash(i,5)*(i<12?.95:.6),.035+hash(i,8)*(i<12?.075:.04),hash(i,9)*3]);
+  const back=(x,z)=>{
+    const a=Math.abs(x)/W,wob=nz(x*2.1+30,z*2.3+7)-.5,fine=nz(x*9+4,z*9+61)-.5,c=BACK.clone().lerp(SLATE,.22+.5*nz(x*.9+9,z*1.1+3)*(.5+a)+.12*fine);
+    // the shoulder patch: a crisp front edge that hooks in behind the head, fading out toward the tail
+    const front=1.06-1.5*Math.pow(Math.max(0,a-.1),1.15)+.09*wob,d=front-z,long=.62-.5*a+.3*wob;
+    const patch=sst(0,.07,d)*sst(long,long*.12,d)*sst(.105,.2,a+.03*wob)*sst(.66,.36,a+.06*wob);
+    c.lerp(PALE,.86*patch);
+    // paler wing tips along the back edge
+    return c.lerp(PALE,.5*sst(.86,.97,a)*sst(.1,.02,z-trail(a)))
+  };
+  const belly=(x,z)=>{
+    const a=Math.abs(x)/W,wob=nz(x*3+3,z*3+40)-.5,c=BELLY.clone().lerp(EDGE,.8*sst(.34,.02,z-trail(a)+.14*wob)*sst(.2,.5,a)+.6*sst(.82,1,a));
+    for(const[sx,sz,r,w]of spots)if(Math.hypot((x-sx)*(1+.4*S(w)),(z-sz)*(1+.4*C(w)))<r*(1+.5*(nz(x*14,z*14+w*9)-.5)))c.lerp(SPOT,.88);
+    return c.lerp(EDGE,.12*(wob+.5))
+  };
+  for(const s of[1,-1])sheet(k,n,m,(u,v)=>{
+    // more points where the body is thick
+    const e=u*2-1,x=Math.sign(e)*(.55*Math.abs(e)+.45*e*e),a=Math.abs(x),L=lead(a),R=trail(a),q=-C(v*PI);
+    return[x*W,lift(a)+s*top(a,q)*(s>0?1:.6),mix(R,L,(q+1)/2)]
+  },(u,v,x,y,z)=>s>0?back(x,z):belly(x,z),24,0,s<0);
+  for(const s of[-1,1]){
+    // five long curved gill slits
+    for(let i=0;i<5;i++){
+      const z=.62-i*.2,w=.34-i*.03;
+      k.pipe(Array.from({length:hi?7:4},(_,j)=>{const t=j/(hi?6:3),x=s*(.27+i*.012+w*t),Z=z-.1*t*t+.05*S(t*PI);return[x,under(x,Z)+.004,Z]}),.02,'#4c5960')
+    }
+    // the paddles beside the mouth: broad, curling inward, dark outside and pale inside. They start deep in the head
+    const o=k.o;
+    k.o=o.clone().multiply(k.m(s*.6,-.02,1.08,.1,s*-.06));
+    sheet(k,hi?16:10,hi?26:12,(u,v)=>{
+      const a=u*TAU,t=Math.max(0,v*1.25-.25),r=(.15+.1*S(Math.min(1,t*1.25)*PI))*Math.sqrt(Math.max(0,1-Math.pow(1-Math.min(1,v*5),2)))*Math.sqrt(Math.max(0,1-Math.pow(v,9)));
+      return[S(a)*r*.2-s*.34*t*t,C(a)*r-.2*t*t-.02,v*1.16-.1*t*t]
+    },(u,v)=>mixc('#121c23','#dfe5e2',s*S(u*TAU)<-.15?.82*sst(.1,.35,v):0),24);
+    k.o=o;
+    // eyes, out on the sides of the head
+    k.sp(.085,s*.7,.02,1.3,'#1a262d',0,1,.85,1.15,hi?18:10);
+    k.sp(.05,s*.752,.025,1.325,'#05090b',0,1,.95,1.1,14);
+    k.sp(.013,s*.795,.045,1.345,'#ffffff',.6,1,1,1,8)
+  }
+  // the mouth: a wide dark slot with a pale lip
+  sheet(k,hi?30:14,4,(u,v)=>{const e=u*2-1,x=e*.55,z=1.475-.05*e*e-.13*v*(1-e*e);return[x,under(x,z)-.007,z]},()=>K('#0b1318'),24);
+  k.pipe(Array.from({length:hi?15:7},(_,i)=>{const e=i/(hi?14:6)*2-1,x=e*.54,z=1.335+.08*e*e;return[x,under(x,z)+.002,z]}),.022,'#c3cbc9');
+  // a long thin whip of a tail
+  sheet(k,8,hi?30:14,(u,v)=>{const a=u*TAU,r=.055*Math.pow(1-v,.7)+.004;return[S(a)*r+.16*S(v*3.4)*v,.04+C(a)*r-.12*v*v,-1.5-v*3.5]},(u,v)=>mixc('#141e25','#2c3942',v),24);
+  fin2(k,0,.19,-1.32,.3,.36,'#141e25');
+  // two remoras holding on under the body
+  k.fine(()=>{
+    for(const[x,z,l]of[[.36,-.55,.62],[-.2,-.95,.45]]){
+      const o=k.o;
+      k.o=o.clone().multiply(k.m(x,under(x,z)-.055*l-.02,z,-.05,x*.2,0,l,l,l));
+      loft(k,[[-.5,0,.003,.012],[-.36,0,.03,.045],[0,0,.075,.08],[.32,.005,.07,.06],[.5,.01,.012,.01]],10,14,(u,v)=>mixc('#46545b','#a9b4b5',sst(.3,-.4,C(u*TAU))),24);
+      for(const s of[-1,1])fin(k,.17,t=>.05-.1*t,t=>-.05-.13*t,.01,()=>K('#5a686e'),24,5,4,s,.3);
+      k.o=o.clone().multiply(k.m(x,under(x,z)-.055*l-.02,z-.5*l,0,x*.2,PI/2,l,l,l));
+      for(const s of[-1,1])fin(k,.15,t=>.03-.1*t,t=>-.06-.1*t,.008,()=>K('#5a686e'),24,5,3,s,.2);
+      k.o=o
+    }
+  });
+  return k
+}
 const fin2=(k,x,y,z,h,l,c='#22384a')=>sheet(k,10,10,(u,v)=>{const a=u*TAU,q=1-v*.93;return[x+S(a)*.035*q,y+h*v,z+C(a)*l*.5*q-l*.75*v*v]},()=>K(c),24);
 /* A body to build on. A: cross sections [z, y, halfWidth, halfHeight] from tail to nose, shape(s, c, z, y, w, h, a) returns [x, y] on the skin.
    at(v) the section, skin(a, v) a point (a = 0 is the top), on(a, z) the same by length, aOf(y, z, side) the angle at a height. */
@@ -313,4 +382,93 @@ function jelly(hi){const P=[],U=[],Q=[],I=[];let b=0;const add=(nu,nv,f,id)=>{fo
   for(let i=0;i<5;i++){const a0=i/5*TAU;add(6,hi?26:12,(u,v)=>{const w=(.16+.1*S(v*PI))*(1-v*.55),e=(u-.5)*2,a=a0+v*.9,r=.16+.1*v;return[S(a)*r+C(a)*e*w,.3-v*2.5,C(a)*r-S(a)*e*w+.06*S(v*34+u*5)*Math.abs(e)]},1)}
   const m=hi?22:10;for(let i=0;i<m;i++){const a=i/m*TAU,L=1.7+hash(i,3)*2.1;add(1,hi?18:8,(u,v)=>[S(a)*.94+(u-.5)*.022*C(a),-.08-v*L,C(a)*.94-(u-.5)*.022*S(a)],2)}
   const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('part',new T.Float32BufferAttribute(Q,1));g.setIndex(I);g.computeVertexNormals();return g}
-return{turtle,manta,dolphin,shark,whale,crab,eel,jelly,sheet,loft,fin}})();
+/* ---------- lionfish, about as long as a reef fish but twice as wide and tall ----------
+   Striped like a sweet, with a crest of thirteen spines and two great feathered fans. It wears the fish effect, so what
+   reaches out sideways waves slowly. */
+function lionfish(hi){
+  const k=new Kit,RED=K('#7d1d14'),DEEP=K('#4a120f'),WHITE=K('#f8ecd9'),ROSE=K('#d98d72'),V=(x,y,z)=>new T.Vector3(x,y,z);
+  // broad dark stripes with a fine one between, a little ragged
+  const bands=f=>{f-=Math.floor(f);return f<.56?RED.clone().lerp(DEEP,.5*sst(.28,.02,Math.abs(f-.28))):f>.7&&f<.82?RED.clone().lerp(ROSE,.25):WHITE.clone()};
+  const A=[[-.74,.03,.012,.07],[-.6,.03,.042,.1],[-.32,.015,.1,.19],[0,0,.155,.275],[.3,0,.172,.275],[.5,-.01,.155,.235],[.66,-.035,.115,.17],[.765,-.055,.078,.105],[.815,-.065,.05,.056],[.835,-.068,.006,.01]];
+  loft(k,A,hi?44:14,hi?100:44,(u,v,x,y,z)=>{
+    const head=sst(.34,.5,z),c=bands(z*5.6+.16*(nz(y*4+30,z*3)-.5)*2+y*(.3+head*2.2)-.12);
+    return c.lerp(WHITE,.45*sst(-.12,-.26,y)*(1-head*.6))
+  },24);
+  // the mouth, turned down at the corners
+  k.pipe([[-.082,-.105,.735],[-.055,-.082,.79],[0,-.074,.828],[.055,-.082,.79],[.082,-.105,.735]],.008,'#3a0f0c');
+  // one thin blade from P along d, flat toward w. wide(t): half its width
+  const blade=(P,d,w,L,wide,col,bow=0,n=hi?10:6)=>{
+    const D=d.clone().normalize(),W=w.clone().addScaledVector(D,-w.dot(D)).normalize(),N=D.clone().cross(W);
+    sheet(k,hi?6:4,n,(u,v)=>{
+      const a=u*TAU,h=wide(v)*Math.sqrt(Math.max(0,1-Math.pow(v,8))),q=C(a)*h,e=S(a)*Math.min(.009,h),t=L*v,b=bow*v*v*L;
+      return[P.x+D.x*t+W.x*(q-b)+N.x*e,P.y+D.y*t+W.y*(q-b)+N.y*e,P.z+D.z*t+W.z*(q-b)+N.z*e]
+    },(u,v)=>col(v,C(u*TAU)),24)
+  };
+  const ringed=(q,e=0)=>(v,c)=>bands(v*q+.15+e).lerp(WHITE,.12);
+  // the crest: each spine stands free, with a flag of skin down its back
+  for(let i=0;i<13;i++){
+    const t=i/12,z=.4-t*.74,L=(.36+.24*S(Math.pow(t,.8)*PI))*(1-.25*t),P=V(0,.27-.32*Math.pow(z-.08,2)-.03,z),d=V((i%2?1:-1)*.05,1,-.2-t*.5),w=V(0,0,1);
+    blade(P,d,w,L,v=>.013*(1-v*.75),ringed(3.2,i*.13),.1);
+    blade(P.clone().add(V(0,0,-.02)),d,w,L*.8,v=>.032*(1-v)+.004,(v,c)=>bands(v*2.6+.15+i*.13).lerp(ROSE,.35),.16)
+  }
+  // a fan of rays from P. a and b span it, f0 to f1 is its sweep, web: how far out the skin between the rays goes
+  const fan=(P,a,b,f0,f1,n,len,web,wide,col,skin)=>{
+    const dir=f=>a.clone().multiplyScalar(C(f)).addScaledVector(b,S(f)),N=a.clone().cross(b).normalize();
+    for(let i=0;i<n;i++){const t=n>1?i/(n-1):.5,f=mix(f0,f1,t),d=dir(f),w=dir(f+PI/2);blade(P,d,w,len(t),wide,col,.06*(t-.5))}
+    for(const s of[1,-1])sheet(k,hi?n*2:n,hi?9:5,(u,v)=>{
+      const d=dir(mix(f0,f1,u)),r=len(u)*web*v*(1-.14*S(u*(n-1)*PI)*S(u*(n-1)*PI));
+      return[P.x+d.x*r+N.x*s*.004,P.y+d.y*r+N.y*s*.004,P.z+d.z*r+N.z*s*.004]
+    },(u,v)=>skin(v,u),24,0,s<0)
+  };
+  const spotted=(q,c0)=>(v,u)=>c0.clone().lerp(DEEP,.85*sst(.55,.85,S(v*q)*(.6+.4*S(u*37))));
+  for(const s of[-1,1]){
+    // the great side fans, spread out and back
+    fan(V(s*.13,-.03,.3),V(s*.9,.02,-.42),V(s*.1,1,.05),-1.15,1.2,hi?13:9,t=>.5+.26*S(t*PI*.9+.25),.56,v=>.012+.03*S(Math.pow(v,1.4)*PI),ringed(4.4,s*.1),spotted(24,K('#c9705a')));
+    // belly fins, dark with pale dots
+    fan(V(s*.06,-.22,.16),V(s*.28,-1,-.1),V(0,-.15,-1),-.25,.95,5,t=>.46-.1*t,.8,v=>.014*(1-v*.5),(v)=>DEEP.clone().lerp(WHITE,.8*sst(.6,.9,S(v*30))),(v,u)=>K('#5b1a16').lerp(WHITE,.85*sst(.72,.95,S(v*26)*S(u*22+v*3))));
+    // eyes, a stripe right through them, and a little horn of skin above
+    const ex=.135,ey=.075,ez=.52;
+    k.sp(.05,s*(ex-.012),ey,ez,'#a8583c',0,.7,1,1,hi?18:10);
+    k.sp(.036,s*(ex+.008),ey,ez+.004,'#160b0a',0,.7,1,1,14);
+    k.sp(.008,s*(ex+.033),ey+.016,ez+.014,'#ffffff',.6,1,1,1,8);
+    blade(V(s*.085,.13,.5),V(s*.35,1,.12),V(0,0,1),.21,v=>.012+.014*S(v*PI),ringed(3),.2);
+    for(let i=0;i<2;i++)blade(V(s*(.035+i*.04),-.12-i*.02,.72-i*.1),V(s*.4,-.7,.5),V(0,0,1),.09,v=>.013*(1-v*.6),()=>ROSE.clone(),.2)
+  }
+  const clear=K('#e9cdb0');
+  fan(V(0,.03,-.7),V(0,0,-1),V(0,1,0),-.62,.62,hi?9:6,t=>.4-.05*S(t*PI),.95,v=>.007,()=>K('#c98a6c'),spotted(38,clear));
+  fan(V(0,.16,-.36),V(0,.35,-1),V(0,1,.3),-.1,.95,hi?8:5,t=>.34,.95,v=>.007,()=>K('#c98a6c'),spotted(34,clear));
+  fan(V(0,-.12,-.34),V(0,-.35,-1),V(0,-1,.3),-.1,.95,hi?7:5,t=>.32,.95,v=>.007,()=>K('#c98a6c'),spotted(34,clear));
+  return k
+}
+/* ---------- octopus: the head and body only. +y runs from the arms to the end of the body, +z is where it looks ----------
+   The arms are bent afresh every frame by js/game/shy.js. Colours here are pale: the game tints the whole animal. */
+function octopus(hi){
+  const k=new Kit,rad=[[-.16,.2],[-.02,.225],[.1,.225],[.2,.235],[.34,.3],[.54,.37],[.76,.355],[.94,.255],[1.05,.12],[1.09,.001]];
+  const at=v=>{const s=v*(rad.length-1),i=Math.min(rad.length-2,Math.floor(s)),t=s-i,g=q=>rad[Math.max(0,Math.min(rad.length-1,q))];return[0,1].map(j=>.5*(2*g(i)[j]+(g(i+1)[j]-g(i-1)[j])*t+(2*g(i-1)[j]-5*g(i)[j]+4*g(i+1)[j]-g(i+2)[j])*t*t+(3*g(i)[j]-g(i-1)[j]-3*g(i+1)[j]+g(i+2)[j])*t*t*t))};
+  const LIGHT=K('#fff4e6'),DARK=K('#8a7468'),PALE=K('#ffffff');
+  const lump=(a,y)=>nz(S(a)*3+y*4+20,C(a)*3+y*3+9);
+  sheet(k,hi?44:20,hi?56:24,(u,v)=>{
+    const a=u*TAU,[y,r0]=at(v),b=sst(.2,.5,y)*sst(1.12,.9,y);
+    // soft folds and warts, a flatter back, and the body slumping backward
+    const wart=Math.pow(nz(S(a)*9+y*11+50,C(a)*9+y*9+3),5)*.075*sst(-.1,.1,y),r=Math.max(0,r0)*(1+.05*b*(lump(a,y)-.5)*2)+wart;
+    return[S(a)*r*(1+.06*b),y,C(a)*r-.62*Math.pow(Math.max(0,y-.1),1.5)]
+  },(u,v,x,y,z)=>{
+    const a=u*TAU,m=lump(a,y),f=nz(S(a)*8+y*9+50,C(a)*8+y*8+3),c=DARK.clone().lerp(LIGHT,sst(.25,.75,m*.6+f*.4));
+    return c.lerp(PALE,.6*sst(.72,.9,f)).multiplyScalar(1-.18*sst(.0,-.14,y))
+  },0);
+  for(const s of[-1,1]){
+    // eyes on two hills, with the sideways slit
+    const o=k.o;
+    k.sp(.105,s*.15,.1,.105,'#b8a294',0,1,1.05,1,hi?22:12);
+    k.o=o.clone().multiply(k.m(s*.205,.125,.15,0,s*.95,0));
+    k.sp(.066,0,0,0,'#f2c65a',.12,1,1,.75,hi?22:12);
+    k.sp(.05,0,0,.018,'#0d0a0a',0,1,.3,.72,16);
+    k.sp(.011,.022,.03,.047,'#ffffff',.7,1,1,1,8);
+    sheet(k,hi?20:10,8,(u,v)=>{const a=u*PI-PI/2,q=.02+v*.62;return[S(a)*.076,C(q)*.078*Math.pow(C(a),.4),.002+S(q)*.066*Math.pow(Math.max(0,C(a)),.6)]},()=>K('#a48e80'),0);
+    k.o=o
+  }
+  // the spout it swims with
+  k.pipe([[.1,.16,.08],[.2,.1,.13],[.24,.02,.2]],.045,'#d8c3b4');
+  return k
+}
+return{turtle,manta,lionfish,octopus,dolphin,shark,whale,crab,eel,jelly,sheet,loft,fin}})();

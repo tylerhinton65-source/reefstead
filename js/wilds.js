@@ -280,6 +280,22 @@ function cliff(c,rn){
     X.scene.add(m)
   }
 }
+// how high rocks and corals reach within w metres of here (-999: none). Soft tall plants do not count
+api.tallest=(x,z,w)=>{
+  let y=-999;
+  for(const c of cells.values()){
+    if(!c.on||Math.abs(c.x-x)>CELL/2+w+4||Math.abs(c.z-z)>CELL/2+w+4)continue;
+    for(const l of[c.big,c.small])for(const{im,a,kd}of l){
+      const p=B[kd]||PLACES.species[kd];
+      if(p.sway&&kd!='lumen')continue;
+      const g=im.geometry;
+      if(!g.boundingBox)g.computeBoundingBox();
+      const h=g.boundingBox.max.y,r=g.boundingBox.max.x;
+      for(const o of a)if(!o.off&&o.y+h*o.s>y&&Math.hypot(o.x-x,o.z-z)<w+r*o.s)y=o.y+h*o.s
+    }
+  }
+  return y
+};
 const drop=(c,l)=>{for(const L of c[l]){X.scene.remove(L.im);L.im.dispose()}c[l]=[]};
 /* ore models near the player */
 const OG={},OM={};let oreDirty=true;

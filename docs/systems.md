@@ -92,7 +92,10 @@ Survival only. The first three, Wren, Juno and Otto, swim down by day, 12 second
 - **Room for each other** (`js/game/manners.js`, `MANNERS`): nobody picks a spot where someone else stands or is heading (`standBy` asks `MANNERS.free`). While walking they lean out of their way to pass someone, both to the same hand, keep behind whoever walks ahead, and wait up to 2.5 seconds where it is too narrow. They still follow the way they found, so nobody gets lost. An elevator takes one person at a time, whoever called it first.
 - The bodies are made a few thousandths of a second at a time (`FOLK.made`), the far version first, before anyone shows. They add no lights, and only show within 75 m (45 on a phone). Saved as `co`.
 - Each body is one mesh with 19 joints inside (`BONES`), plus one mesh for the diving gear and the helmet glass: 1 draw call indoors, 3 in the water. Past 7.5 m (6 on a phone, 5 at low quality) a version with a quarter of the triangles takes over.
-- Everything flat on the suit and face is painted by the effect in `folk.js` (`PAINT`), worked out from the place on the body, so it stays sharp. Colours and builds are in `WHO`. If you change `LINE`, `EYE`, `SH` or `ARM` in `people.js` the paint follows by itself; other shapes (belt, knee pads, boots) have their heights written in both files.
+- Everything flat on the suit and face is painted by the effect in `folk.js` (`PAINT`), worked out from the place on the body, so it stays sharp. Colours and builds are in `WHO`. If you change `LINE`, `EYE`, `SH`, `ARM`, `POLE` or `lids` in `people.js` the paint follows by itself; other shapes (belt, knee pads, boots, the mouth, the curves of the eyelids in `LID`) are written in both files.
+- **Faces** are carved on a grid that is finer round the eyes and mouth (`lines` in `faceKit`). The eyelids and lips are modelled, and a painted lid behind them comes down to blink. Skin under hair or a collar is left out.
+- **Hair and beards** are one solid shape each (`cap` and `solid` in `hairKit`), thin at the hairline, with a few big loose locks. The strands are painted: they fan out from `POLE`, a point on the head for each style (`strands` in `folk.js`).
+- **Suits**: `sew` paints a stitched seam, `cord` a piped edge, `ribs` ribbed rubber. They also write a height (`gH`), which becomes real relief in the light. Give them distances in metres.
 - `PEOPLE.MORE` holds nine more people for when others move in. Saves name people by their place in the list, so only add to its end. A hair style is a branch in `hairKit`, picked with `style`. The detailed version of a person is only made once you are close.
 - A new pose is one more branch in `FOLK.pose`: name the angles you want and the rest stay relaxed. They blink, look at you when you are near, and wave the first time in a while.
 
@@ -164,7 +167,7 @@ The look every room and new building shares: pearl white frames, panels with rea
 - `SHELL.wall(k,type,w,zi)` dresses a wall, `frame` goes round a window, `ceiling` and `column` do one square. Nearly all of it is `k.fine`, so it isn't drawn from far away. Between .9 and 2.4 high keep it flatter than .06, because pictures hang .07 in front of the wall.
 - `SHELL.slab` makes a floor or ceiling of one 5 by 5 square that knows its walls and its lamp (a code in the uv). The surface effect uses that for dark edges, the border in the wood, and lamps and windows mirrored in the floor (`mirror`). It is worked out per dot, with no extra lights or pictures. Anything else keeps the plain look. It only works for squares on the building grid.
 - `uRoom` is the room's soft light. It comes from the middle of each square, so things have a bright and a dark side. The one real lamp (`lampR`) hangs at 2.1 and barely touches ceilings, or they turn white.
-- Skylights are open: the ceiling has a hole and you see the water. Indoors, sunbeams near you are hidden and lamp glows are smaller, because walls cut them into hard streaks.
+- Skylights are open: the ceiling has a hole and you see the water. Indoors, sunbeams within 5 m of you are left out and lamp glows are smaller, because walls cut them into hard streaks.
 - `HOME.fit` puts a soft shadow under every piece of furniture that stands on the floor.
 
 ## Furniture (`js/furniture.js` models, `js/game/home.js` television)
@@ -287,6 +290,13 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - Black dots or dashes along far edges mean a color fell below zero or broke. On a thin edge the card guesses past the end of the shape, so any value passed to a fragment effect can leave its range there. Clamp it before `pow` and at the end of the effect. The last picture step (`co` in `graphics.js`) also gives a broken dot the color of its neighbors. Test with `broken()`, which reads the raw bits: a graphics driver may throw away `isnan`. In dev mode F4 turns picture steps off one at a time, and the last one paints broken dots pink. F3 shows the version and which test is on.
 - `MOOD` in `wilds.js` gives each region its water color, sunbeams and drifting specks. It costs nothing to draw, so change it freely.
 
+## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome and specks in `game/reef.js`)
+- `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.
+- The beams are drawn in the quarter-size glow pass, 14 short steps a pixel, stopped by the depth picture so hills and buildings cut them. Phones have no depth picture, so theirs reach less far and are fainter. Light close to you is left out, or your hands turn milky. In that loop use `textureLod`: Windows gets slow to prepare plain texture reads in loops.
+- `haze(fog,n)` is the color of far water in a direction: brighter up and toward the sun, deeper below. The dome and every wet material share it, so far hills melt into the water. Red fades with distance first.
+- `sunbeams(c)` tints them by hour and region (`MOOD`), with cool moonbeams at night. `sparks(t)` makes every other speck glow at night, more while you swim.
+- No effects and no drawing passes were added: the 13 flat sunbeam sheets made room for it.
+
 ## Fish (`game/fish.js`)
 Each school leaves a trail and every fish follows it a little behind the first. `fi` on each fish tells the graphics card where its tail is in the stroke, how hard it swims and how far it bends. Schools and jellyfish out of view are not drawn.
 
@@ -298,9 +308,15 @@ A humpback and her calf (`game/whale.js`, `whale` in `creatures.js`) pass 14 to 
 
 Dolphins, hammerheads and blacktip reef sharks live in `game/swimmers.js` (`dolphin` and `shark` in `creatures.js`), and all are friendly. Each has a goal and swims the way it points: `go` turns it, bends it in the turn and beats the tail faster with speed. The dolphins play around a diver for about 33 of every 95 seconds and sometimes roll over. The sharks wander 18 to 58 m away, and every 45 to 95 seconds one glides past about five metres to the side (`SWIMMERS.visit()` in the console sends one now). They follow the player across the map: one left far behind comes back from where you are not looking. Up close they use a detailed mesh and further off a light one, so each kind costs one or two draws, and those out of view cost none. The whale, dolphins and sharks share one swimming effect (`WHALEBEND` in `graphics.js`); size and the way the tail beats are the numbers in `uSwim`.
 
+The manta rays (`manta` in `creatures.js`) beat their wings in the `FLAP` effect (`graphics.js`), and now and then one near a diver turns a slow loop backward (`rayLoop` in `main.js`).
+
+One octopus and one lionfish live in `game/shy.js` (models in `creatures.js`), and neither is always there (Tyler, Dec 26 2026: rare, and don't overdo sea life). The octopus takes the colour of the ground and sits on sand 20 to 42 m away. Inside 8 m it reddens, inside 2.7 m it leaves ink and jets to a new spot. Its arms are chains of points bent on the processor (about 0.3 ms, only within 45 m), so they lie along the ground and trail in the water. The lionfish hangs over a coral or stone and shows you its side. `SHY.octo.near()` and `SHY.lion.near()` in the console bring one in front of you.
+
 Big animals call `big()` once a frame to say where they are, and jellyfish drift aside for them (`giveWay`). Patterns on anything that moves must not use the `vO` offset in `wet`: it follows the place, so the pattern would slide over the body.
 
 Sea life goes round the pod, rooms, city buildings and parked subs. `bulks()` lists them as domes once a frame, `partWays` bends the path of small fish and jellies smoothly round and over them, and `hold1` keeps rays, turtles and dolphins outside. Landmarks are left out, so fish still swim through wrecks and arches.
+
+Big animals also steer round thin and tall things (`AROUND` in `game/fish.js`): solar cables, the boat's hull, dive line and anchor rope, the buoy's rope, towers, corals, rocks, monorail tracks and the ruins of Atlantis. `AROUND.lines` lists the ropes, once a second: a new rope needs a line there. `AROUND.top` says how high corals, rocks, tracks and ruins reach, so animals pass over them. `AROUND.course` picks the nearest free heading a few times a second (the whale looks 75 m ahead, because she turns slowly), and `AROUND.slip` is a slow slide when that was not enough. Where it is narrow the calf falls in line behind its mother. Kelp does not count, and small fish still go through ropes.
 
 ## The surface (`surface.js`)
 Waves, sky, stars, gulls, a buoy. `SURFACE.air` is true when your head is out. `SURFACE.level(x,z,t)` gives the water height.

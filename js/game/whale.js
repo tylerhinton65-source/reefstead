@@ -12,13 +12,13 @@ scene.add(im);
 const FAR=235,PACE=4.6; // metres away when they appear (hidden by the water), and metres a second
 const p=new T.Vector3,q=new T.Vector3,calf=new T.Vector3,o=new T.Matrix4,e=new T.Euler(0,0,0,'YXZ'),r=new T.Quaternion,size=new T.Vector3;
 const api={near:0,im,p};
-let on=false,wait=75,yaw=0,turn=0,pitch=0,vy=0,phase=0,small=1,side=1,off=26,passed=false,song=0;
+let on=false,wait=75,yaw=0,turn=0,pitch=0,vy=0,phase=0,small=1,side=1,off=26,passed=false,song=0,eye=0,dodge=0,safe=0,tuck=0,tucked=false;
 // how high to swim here to clear the ground, buildings and landmarks
 function clear(x,z){
-  let y=H(x,z)+7;
+  let y=Math.max(H(x,z)+7,AROUND.top(x,z,6)+4);
   for(const L of[city.b,PLACES.sites])for(const b of L){
     const k=TYPES[b.t];
-    if(Math.hypot(b.x-x,b.z-z)<k.r+12)y=Math.max(y,b.y+k.h+4)
+    if(Math.hypot(b.x-x,b.z-z)<k.r+12)y=Math.max(y,AROUND.over(b,x,z)+4)
   }
   for(const b of feetL)if(Math.hypot(b.x-x,b.z-z)<b.r+12)y=Math.max(y,b.y+b.h+4);
   return y
@@ -38,7 +38,7 @@ api.come=()=>{
   off=14+R()*9;
   p.set(c.x-Math.sin(yaw)*FAR+side*Math.cos(yaw)*off,0,c.z-Math.cos(yaw)*FAR-side*Math.sin(yaw)*off);
   p.y=Math.min(54,Math.max(clear(p.x,p.z),c.y+4));
-  turn=pitch=vy=0;
+  turn=pitch=vy=eye=dodge=0;
   passed=false;
   song=2;
   on=true
@@ -75,27 +75,37 @@ api.step=(dt,t,labs)=>{
   // steer to pass beside the player, then carry straight on
   const fx=Math.sin(yaw),fz=Math.cos(yaw),ahead=(c.x-p.x)*fx+(c.z-p.z)*fz;
   if(ahead<4)passed=true;
-  let want=0;
-  if(!passed)want=clamp(angleTo(c.x+side*fz*off,c.z-side*fx*off)*.5,-.09,.09);
+  const goal=passed?0:angleTo(c.x+side*fz*off,c.z-side*fx*off);
+  // a few times a second: ropes and towers far ahead (she needs room for the calf on one side), and rising ground
+  if((eye-=dt)<0){
+    eye=.25;
+    dodge=AROUND.course(p,yaw+goal,75,side<0?9.5:5.5,side<0?5.5:9.5,1.2,dodge);
+    tucked=[3,14,25].some(d=>AROUND.tight(q.set(p.x+fz*side*5.2+fx*d,p.y+1.4,p.z-fx*side*5.2+fz*d),3));
+    safe=Math.max(clear(p.x,p.z),clear(p.x+fx*16,p.z+fz*16),clear(p.x+fx*32,p.z+fz*32))
+  }
+  const want=clamp((goal+dodge)*.5,-.09,.09)*(dodge?1.5:1);
   turn=mix(turn,want,Math.min(1,dt*.5));
   yaw+=turn*dt;
   const effort=.5+.5*Math.sin(t*.23),pace=PACE*(.85+.3*effort);
   p.x+=fx*pace*dt;
   p.z+=fz*pace*dt;
   // look ahead for rising ground, stay under the surface, and come down or up near the player's height
-  const safe=Math.max(clear(p.x,p.z),clear(p.x+fx*16,p.z+fz*16),clear(p.x+fx*32,p.z+fz*32)),high=Math.min(55,Math.max(safe,c.y+3+Math.sin(t*.09)*2.5));
+  const high=Math.min(55,Math.max(safe,c.y+3+Math.sin(t*.09)*2.5));
   vy=mix(vy,clamp((high-p.y)*.25,-1.3,1.6),Math.min(1,dt*.8));
   p.y+=vy*dt;
   pitch=mix(pitch,-Math.atan2(vy,pace),Math.min(1,dt));
+  AROUND.slip(p,4.8,dt*1.2,true);
   phase+=dt*(.75+.5*effort);
   small+=dt*(1.25+.7*effort);
   api.near=ss(120,20,d);
   big(p,2.3,6.5,yaw);
-  // the calf keeps to the far side of her, a little above and behind
-  const sx=side*(5.2+Math.sin(t*.17)*.8),bz=-1.5+Math.sin(t*.11)*2;
+  // the calf keeps to the far side of her, a little above and behind. Where it is narrow it falls in line after her
+  tuck=mix(tuck,tucked?1:0,Math.min(1,dt*.5));
+  const sx=side*(5.2+Math.sin(t*.17)*.8)*(1-tuck),bz=(-1.5+Math.sin(t*.11)*2)*(1-tuck)-10.5*tuck;
   q.set(p.x+fz*sx+fx*bz,p.y+1.4+Math.sin(t*.3)*.7,p.z-fx*sx+fz*bz);
   if(calf.distanceTo(q)>30)calf.copy(q);
   calf.lerp(q,Math.min(1,dt*1.5));
+  AROUND.slip(calf,2.4,dt*3,true);
   // she calls twice: once on the way in, once close by
   if(song==2&&d<130||song==1&&d<40){
     song--;

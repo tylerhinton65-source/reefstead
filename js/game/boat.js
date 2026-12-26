@@ -4,6 +4,7 @@
    aboard, as it is in the pod. You walk in the boat's own directions (`me`), so the swell carries you along with it. */
 const SHIP=(()=>{
 const AT={x:3,z:-2,r:2.6},UP=new T.Vector3(0,1,0),TILT=.5; // where it lies, and how much of the swell it takes
+let ropes=[]; // for AROUND, so big animals keep clear
 let b=null,g=null,an=[],line=null,tie=null,go=null,look=null,steps=0,yaw0=0;
 const me={x:0,z:0,y:0,f:0},m4=new T.Matrix4,inv=new T.Matrix4,qa=new T.Quaternion,qb=new T.Quaternion,eu=new T.Euler(0,0,0,'YXZ'),v1=new T.Vector3,v2=new T.Vector3;
 const sway={y:0,p:0,r:0,w:0};
@@ -42,7 +43,10 @@ function make(){
   e.cy(.035,.035,1,0,.5,0,'#d8c79a',0,8);
   // the anchor rope from the bow slants away into the blue
   const bow=[Math.sin(AT.r),Math.cos(AT.r)],n=new Kit,fx=AT.x+bow[0]*7.7,fz=AT.z+bow[1]*7.7,ex=fx+bow[0]*26,ez=fz+bow[1]*26,ey=H(ex,ez);
-  n.pipe(Array.from({length:9},(_,i)=>{const t=i/8;return[mix(fx,ex,t*t*.35+t*.65),mix(SURFACE.SEA+.6,ey+.2,t),mix(fz,ez,t*t*.35+t*.65)]}),.03,'#8a765c');
+  const slant=Array.from({length:9},(_,i)=>{const t=i/8;return[mix(fx,ex,t*t*.35+t*.65),mix(SURFACE.SEA+.6,ey+.2,t),mix(fz,ez,t*t*.35+t*.65)]});
+  n.pipe(slant,.03,'#8a765c');
+  ropes=[{L:[[x,y,z],[x,SURFACE.SEA,z]],r:.6},{L:slant.slice().reverse(),r:.1}];
+  for(const d of[-5,0,5])ropes.push({L:[[AT.x+bow[0]*d,SURFACE.SEA-1.5,AT.z+bow[1]*d],[AT.x+bow[0]*d,SURFACE.SEA+2,AT.z+bow[1]*d]],r:3.2}); // the hull
   n.at(ex,ey,ez,AT.r,()=>{n.st([0,.15,-.3],[0,.3,1],.07,'#3c484c',10);for(const a of[-1,1])n.pipe([[0,.25,.95],[a*.35,.3,.8],[a*.55,.55,.45]],.07,'#3c484c');n.st([-.4,.2,-.25],[.4,.2,-.25],.045,'#3c484c',8)});
   tie=new T.Group;
   tie.add(build(bakeKit(n)));
@@ -348,5 +352,5 @@ const solid=(x,y,z)=>{
   inn(v2.set(x,y,z),v2);
   return BOAT.solid(v2.x,v2.y,v2.z)
 };
-return{set,step,shade,walk,glide,act,near,seen,solid,climb,dive,board,leave,below,me,get b(){return b},get go(){return go},get look(){return look}}
+return{set,step,shade,walk,glide,act,near,seen,solid,climb,dive,board,leave,below,me,get b(){return b},get ropes(){return b?ropes:[]},get go(){return go},get look(){return look}}
 })();

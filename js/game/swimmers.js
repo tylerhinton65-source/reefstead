@@ -30,15 +30,15 @@ function floor(x,z,gap,pad){
   let y=H(x,z)+gap;
   for(const L of[city.b,PLACES.sites])for(const b of L){
     const k=TYPES[b.t];
-    if(Math.hypot(b.x-x,b.z-z)<k.r+pad)y=Math.max(y,b.y+k.h+gap*.5+1)
+    if(Math.hypot(b.x-x,b.z-z)<k.r+pad)y=Math.max(y,AROUND.over(b,x,z)+gap*.5+1)
   }
   for(const b of feetL)if(Math.hypot(b.x-x,b.z-z)<b.r+pad)y=Math.max(y,b.y+b.h+gap*.5+1);
-  return y
+  return Math.max(y,AROUND.top(x,z,1.5)+1.3)
 }
 // turn toward the goal and swim on. pace: metres a second, agile: how fast it can turn
 function go(q,pace,agile,gap,dt){
   const p=q.p,dx=q.goal.x-p.x,dz=q.goal.z-p.z,flat=Math.hypot(dx,dz);
-  const want=flat>.5?clamp(angle(Math.atan2(dx,dz)-q.yaw)*1.4,-agile,agile):0;
+  const aim=Math.atan2(dx,dz),want=flat>.5?clamp(angle(aim+(q.dodge||0)-q.yaw)*1.4,-agile,agile):0;
   q.turn=mix(q.turn,want,Math.min(1,dt*2.5));
   q.yaw=angle(q.yaw+q.turn*dt);
   q.v=mix(q.v,pace,Math.min(1,dt*1.2));
@@ -46,6 +46,8 @@ function go(q,pace,agile,gap,dt){
   // what lies below and ahead is looked up a few times a second, not every frame
   if(!((q.look=(q.look||0)-dt)>0)){
     q.look=.15+R()*.06;
+    q.dodge=AROUND.course(p,aim,Math.min(flat+1,6+q.v*2.5),q.r*q.s+1,q.r*q.s+1,2,q.dodge);
+    q.under=AROUND.top(p.x,p.z,.6)+q.r*q.s+.3;
     q.base=Math.max(floor(p.x,p.z,gap,2),floor(p.x+fx*q.v*2,p.z+fz*q.v*2,gap,2))
   }
   const y=Math.min(57,Math.max(q.base,q.goal.y));
@@ -55,7 +57,9 @@ function go(q,pace,agile,gap,dt){
   p.z+=fz*c;
   p.y-=Math.sin(q.pitch)*q.v*dt;
   makeRoom(q,dt);
+  AROUND.slip(p,q.r*q.s+.8,dt*(1.5+q.v*.8),AROUND.old(p.x,p.z));
   hold1(p,q.r+.5);
+  if(p.y<q.under)p.y+=Math.min(q.under-p.y,dt*2.5); // up and over a coral
   p.y=Math.max(p.y,H(p.x,p.z)+q.r+.3);
   q.ph=(q.ph+dt*(2+q.v*q.beat+Math.abs(q.turn)*1.5))%(4*PI);
   big(p,q.r,q.l*q.s,q.yaw)
