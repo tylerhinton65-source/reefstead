@@ -19,7 +19,9 @@ float ca(vec2 p,float t){vec2 q=p;float s=0.;for(int i=0;i<3;i++){float f=float(
 `;
 const VSH=`attribute vec3 mk;flat varying vec3 vMk;varying vec3 vW,vO,vNo;varying vec2 vU;varying float vUp;uniform float uT;
 `;
-const FSH=`flat varying vec3 vMk;varying vec3 vW,vO,vNo;varying vec2 vU;varying float vUp;uniform float uDay,uFine;uniform vec2 uFade;
+// Is any part of a color broken? Looks at the raw bits: graphics drivers may throw away isnan() and comparisons that do the same job
+const BROKEN='bool broken(vec3 c){return any(equal(floatBitsToUint(c)&uvec3(0x7f800000u),uvec3(0x7f800000u)));}\n';
+const FSH=BROKEN+`flat varying vec3 vMk;varying vec3 vW,vO,vNo;varying vec2 vU;varying float vUp;uniform float uDay,uFine;uniform vec2 uFade;
 ${CA}
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
@@ -52,7 +54,7 @@ float relief(vec3 w,vec3 o){
   if(kd(8.)){return .3*v3(o*1.4)+.12*v3(o*4.)+.035*v3(o*13.)-.05*smoothstep(.55,.62,v3(o*2.6+9.));}
   if(kd(9.))return .045*maze(o);if(kd(10.))return .017*polyp(o)+.03*v3(o*4.);if(kd(13.))return .05*v3(o*9.)+.03*v3(o*23.);if(kd(14.))return .012*v3(o*22.);
   if(kd(16.)){vec3 p=o*vec3(1.);float g=abs(vNo.y)>.6?v3(vec3(o.x*34.,o.y,o.z*1.8)):v3(vec3((o.x+o.z)*2.,o.y*30.,o.z*2.));float e=abs(vNo.y)>.6?smoothstep(.47,.5,abs(fract(o.x*2.6)-.5)):0.;return .0016*g-.004*e;}
-  if(kd(17.)){vec2 q=abs(vNo.y)>.6?o.xz:abs(vNo.x)>.6?o.zy:o.xy;return .0022*sin(q.x*190.)*sin(q.y*190.)+.004*v3(o*14.);}
+  if(kd(17.)){vec2 q=abs(vNo.y)>.6?o.xz:abs(vNo.x)>.6?o.zy:o.xy;return .0004*sin(q.x*560.)*sin(q.y*560.)+.005*v3(o*9.);}
   if(kd(18.)){vec2 q=fract(o.xz*7.)-.5;return .006*(1.-smoothstep(.2,.3,length(q)));}
   if(kd(22.))return .006*v3(o*vec3(26.,8.,26.))+.004*v3(o*60.);
   if(kd(24.))return .0035*v3(o*18.);
@@ -112,7 +114,8 @@ void surf(inout vec3 c){
   if(kd(15.)){vec2 p=flat2();float gr=vn(p*1.6+vMk.z);c*=.95+.08*gr;vec2 e=abs(fract(p*vec2(.8,1.))-.5),w=fwidth(p)+1e-4;c*=1.-.12*max(smoothstep(.492-w.x,.498,e.x),smoothstep(.49-w.y,.497,e.y))*(1.-smoothstep(.02,.12,max(w.x,w.y)));}
   if(kd(16.)){bool fl=abs(vNo.y)>.6;vec3 q=fl?vec3(vO.x*30.,vO.y*3.,vO.z*1.5):abs(vNo.x)>.6?vec3(vO.z*1.8,vO.y*24.,vO.x):vec3(vO.x*1.8,vO.y*24.,vO.z);float id=fl?floor(vO.x*2.6):0.,bd=fl?floor(vO.z*.42+h1(vec2(id,3.))*3.):0.;q.z+=id*7.3+bd*3.1;float g=v3(q),k=v3(q*vec3(.25,.25,1.)+11.);c*=.72+.34*g+.22*k;c*=.86+.26*h1(vec2(id+vMk.z,bd));
     if(fl){vec2 e=vec2(abs(fract(vO.x*2.6)-.5),abs(fract(vO.z*.42+h1(vec2(id,3.))*3.)-.5)),w=fwidth(vO.xz)*vec2(2.6,.42)+1e-4;c*=1.-.6*max(smoothstep(.485-w.x,.497,e.x),smoothstep(.496-w.y,.4995,e.y))*(1.-smoothstep(.05,.3,w.x));}}
-  if(kd(17.)){vec2 q=abs(vNo.y)>.6?vO.xz:abs(vNo.x)>.6?vO.zy:vO.xy;float fd=1.-smoothstep(.002,.012,max(fwidth(q.x),fwidth(q.y)));c*=.94+.1*vn(q*9.)+.1*sin(q.x*190.)*sin(q.y*190.)*fd;}
+  if(kd(17.)){vec2 q=abs(vNo.y)>.6?vO.xz:abs(vNo.x)>.6?vO.zy:vO.xy;float fw=max(fwidth(q.x),fwidth(q.y)),fd=1.-smoothstep(.0012,.0045,fw);c*=.9+.12*vn(q*7.)+.1*vn(q*vec2(150.,38.))*(1.-smoothstep(.002,.01,fw))+.13*sin(q.x*560.)*sin(q.y*560.)*fd;}
+  if(kd(29.)){vec3 q=abs(vNo.y)>.6?vO.xzy:abs(vNo.x)>.6?vO.zyx:vO.xyz;q=vec3(q.x*1.6,q.y*17.,q.z*4.)+vMk.z*5.3;float n=v3(q*.45),g=v3(q*vec3(1.4,4.,1.)),r=.5+.5*sin(q.y*1.1+n*11.);c*=.8+.16*g+.16*r+.08*n;c=mix(c,c*c*1.25,.18*(1.-r));}
   if(kd(18.)){vec2 q=fract(vO.xz*7.)-.5;c*=mix(1.,.86+.3*(1.-smoothstep(.2,.3,length(q))),1.-smoothstep(.03,.2,fwidth(vO.x)*7.));}
   if(kd(19.)){float md=abs(vU.x-.5),vn2=abs(fract(vU.y*7.-md*3.2)-.5);c*=.8+.32*vU.y;c=mix(c,c*1.55+.03,smoothstep(.035,.01,md)+.35*smoothstep(.12,.02,vn2)*(1.-smoothstep(.1,.5,fwidth(vU.y)*7.)));}
   if(kd(20.))c*=.55+.8*v3(vO*18.)*v3(vO*5.+3.);
@@ -185,7 +188,7 @@ function wet(m,o={}){
         #endif
         vW=(modelMatrix*wq).xyz;`);
     s.fragmentShader=(o.sway||o.carpet?'uniform mat4 uSubM;uniform vec3 uSubR;\n':'')+FSH+s.fragmentShader.replace('#include <color_fragment>',(o.sway||o.carpet?'{vec3 q=(uSubM*vec4(vW,1.)).xyz/uSubR;if(abs(q.z)<1.&&dot(q.xy,q.xy)<1.)discard;}\n':'')+(o.fade?'float cd=distance(vW,cameraPosition);if(cd<uFade.y&&h1(floor(gl_FragCoord.xy*.5))>smoothstep(uFade.x,uFade.y,cd))discard;\n':'')+'#include <color_fragment>\n diffuseColor.rgb=clamp(diffuseColor.rgb,0.,9.);surf(diffuseColor.rgb);diffuseColor.rgb=clamp(diffuseColor.rgb,0.,9.);')
-     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=kd(1.)?.34:kd(2.)?.38:kd(3.)?.08:kd(0.)?.5:kd(15.)?.46:kd(16.)?.4:kd(17.)?.95:kd(18.)?.75:kd(19.)?.42:kd(20.)?1.:kd(21.)?.2+.16*v3(vO*4.):kd(22.)?.36:kd(23.)?.55:kd(24.)?.4:kd(25.)?.7:kd(13.)?.36:kd(14.)?.22:kd(11.)?.32:kd(10.)||kd(9.)?.6:kd(7.)?.86:.95;')
+     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=kd(1.)?.34:kd(2.)?.38:kd(3.)?.08:kd(0.)?.5:kd(15.)?.46:kd(16.)?.4:kd(17.)?.95:kd(29.)?.46:kd(18.)?.75:kd(19.)?.42:kd(20.)?1.:kd(21.)?.2+.16*v3(vO*4.):kd(22.)?.36:kd(23.)?.55:kd(24.)?.4:kd(25.)?.7:kd(13.)?.36:kd(14.)?.22:kd(11.)?.32:kd(10.)||kd(9.)?.6:kd(7.)?.86:.95;')
      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       // grass further off is lit like the ground it stands on, or every second blade shows a dark back
       if(kd(6.))normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,(.5+.42*smoothstep(1.,14.,distance(vW,cameraPosition)))));
@@ -209,11 +212,16 @@ function wet(m,o={}){
           float hot=smoothstep(.024,.0,crack(vW+.5*v3(vW*1.7)))*smoothstep(.4,.7,v3(vW*.9))*smoothstep(.55,.78,v3(vW*.13+3.))*smoothstep(.45,.8,vU.x)*smoothstep(.93,.7,vUp)*(.7+.3*sin(uT*.9+vW.x*.4));outgoingLight+=vec3(2.6,.62,.12)*hot*gRk*uGlow;
           if(vU.y>.3&&n>.01){vec3 q=vW*3.1,i=floor(q);float s=h3(i);if(s>.93)outgoingLight+=mix(vec3(.1,1.,.85),vec3(.45,.4,1.),fract(s*171.))*smoothstep(.3,.05,length(fract(q)-.5))*smoothstep(.45,.7,v3(vW*.2+9.))*vU.y*n*uGlow*1.5*(.6+.4*sin(uT*1.3+s*400.));}}
         else if(kd(7.)||kd(27.)){vec2 gq=vW.xz*46.;float g=h1(floor(gq));outgoingLight+=vec3(1.,.95,.8)*step(.9965,g)*smoothstep(.34,.06,length(fract(gq)-.5))*uSun*2.6*(1.-smoothstep(.004,.02,fwidth(vW.x)));}}
-      if(any(isnan(outgoingLight))||any(isinf(outgoingLight)))outgoingLight=diffuseColor.rgb*.3;
+      if(broken(outgoingLight))outgoingLight=broken(diffuseColor.rgb)?vec3(0.):diffuseColor.rgb*.3;
       // On the thin edge of a far shape the card guesses past its end, and a color can fall below zero: a black dot.
       // Some cards skip the check above, so this clamp is needed too
       outgoingLight=clamp(outgoingLight,0.,60.);
-      #include <opaque_fragment>`);
+      #include <opaque_fragment>`)
+     .replace('#include <dithering_fragment>',`#include <dithering_fragment>
+      // the last word on this dot: if anything above broke it, it takes the color of the water
+      #ifdef USE_FOG
+      if(broken(gl_FragColor.rgb))gl_FragColor=vec4(fogColor,1.);
+      #endif`);
   };
   m.customProgramCacheKey=()=>key;return m;
 }
@@ -228,16 +236,17 @@ const mGlass=new T.MeshStandardMaterial({color:0x8fe3ee,transparent:true,opacity
 
 /* ---------- Glow and final image ---------- */
 const fx=(()=>{const cam2=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(new T.PlaneGeometry(2,2)),sc=new T.Scene;sc.add(q);q.frustumCulled=false;
-  const M=(f,u)=>new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:u,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;vec3 ok(vec3 c,float m){return any(isnan(c))||any(isinf(c))?vec3(0.):clamp(c,0.,m);}'+f});
+  const M=(f,u)=>new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:u,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;'+BROKEN+'vec3 ok(vec3 c,float m){return broken(c)?vec3(0.):clamp(c,0.,m);}'+f});
   const RT=(o)=>new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,...o}),main=RT({samples:4,...(coarse?{}:{depthTexture:(()=>{const d=new T.DepthTexture(4,4);d.type=T.UnsignedIntType;return d})()})}),o1=RT({depthBuffer:false,type:T.UnsignedByteType}),o2=RT({depthBuffer:false,type:T.UnsignedByteType}),a=RT({depthBuffer:false}),b=RT({depthBuffer:false}),c=RT({depthBuffer:false}),d=RT({depthBuffer:false});
   const br=M('uniform sampler2D t;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(float(i%2)*2.-1.,float(i/2)*2.-1.)*px;vec3 q=ok(texture2D(t,v+o).rgb,6.);c+=q*smoothstep(1.15,2.1,max(q.r,max(q.g,q.b)));}gl_FragColor=vec4(c*.25,1.);}',{t:{value:null},px:{value:new T.Vector2}});
   const bl=M('uniform sampler2D t;uniform vec2 px;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+px*1.385).rgb+texture2D(t,v-px*1.385).rgb)*.316;c+=(texture2D(t,v+px*3.231).rgb+texture2D(t,v-px*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}',{t:{value:null},px:{value:new T.Vector2}});
-  const co=M(`bool fine(vec3 c){return !(any(isnan(c))||any(isinf(c)))&&min(c.r,min(c.g,c.b))>-.0005;}
+  const co=M(`uniform float look;bool fine(vec3 c){return !broken(c)&&min(c.r,min(c.g,c.b))>-.0005;}
    uniform sampler2D t,g1,g2,g3,oc;uniform vec2 sx;uniform float a,uT,ri,oa;vec3 sh(vec3 x){const float k=.62;return mix(x,k+(1.-k)*(1.-exp(-(x-k)/(1.-k))),step(k,x));}
    void main(){vec2 p=v-.5;vec2 w=vec2(sin(v.y*18.+uT*1.1),cos(v.x*16.+uT*.9))*.0009*smoothstep(.25,.7,length(p));vec3 c=texture2D(t,v+w).rgb;
     vec3 nb=ok(texture2D(t,v+w+vec2(sx.x,0.)).rgb,8.)+ok(texture2D(t,v+w-vec2(sx.x,0.)).rgb,8.)+ok(texture2D(t,v+w+vec2(0.,sx.y)).rgb,8.)+ok(texture2D(t,v+w-vec2(0.,sx.y)).rgb,8.);
     // a broken dot takes the color of the healthy dots around it, so it never shows as black
-    if(!fine(c)){
+    bool bad=!fine(c);
+    if(bad){
       vec4 k=vec4(0.);
       for(int i=0;i<8;i++){
         float an=float(i)*.7854;
@@ -248,7 +257,7 @@ const fx=(()=>{const cam2=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(n
       nb=c*4.;
     }
     c=clamp(c,0.,60.);
-    c=max(c+clamp((c-nb*.25)*.42,-.09,.09),0.);if(oa>0.){float q=texture2D(oc,v+w).r;float hi=smoothstep(.9,1.6,max(c.r,max(c.g,c.b)));c*=mix(vec3(1.),mix(vec3(.05,.13,.2),vec3(1.),q),oa*(1.-hi));}c+=texture2D(g1,v).rgb*.55+texture2D(g2,v).rgb*.75;c+=texture2D(g3,v).rgb*ri;c*=1.-.34*smoothstep(.35,.85,length(p*vec2(1.,.9)));float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.14),0.)*vec3(.9,1.04,1.1);c=sh(c);c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(.41667))-.055,step(.0031308,c));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;gl_FragColor=vec4(c,1.);}`,{t:{value:main.texture},g1:{value:a.texture},g2:{value:c.texture},g3:{value:d.texture},ri:{value:0},uT:U.uT,oc:{value:o1.texture},oa:{value:coarse?0:.85},sx:{value:new T.Vector2}});
+    if(look!=3.)c=max(c+clamp((c-nb*.25)*.42,-.09,.09),0.);if(oa>0.){float q=texture2D(oc,v+w).r;float hi=smoothstep(.9,1.6,max(c.r,max(c.g,c.b)));c*=mix(vec3(1.),mix(vec3(.05,.13,.2),vec3(1.),q),oa*(1.-hi));}c+=texture2D(g1,v).rgb*.55+texture2D(g2,v).rgb*.75;c+=texture2D(g3,v).rgb*ri;c*=1.-.34*smoothstep(.35,.85,length(p*vec2(1.,.9)));float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.14),0.)*vec3(.9,1.04,1.1);c=sh(c);c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(.41667))-.055,step(.0031308,c));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;if(look==4.&&bad)c=vec3(1.,0.,.8);gl_FragColor=vec4(c,1.);}`,{look:{value:0},t:{value:main.texture},g1:{value:a.texture},g2:{value:c.texture},g3:{value:d.texture},ri:{value:0},uT:U.uT,oc:{value:o1.texture},oa:{value:coarse?0:.85},sx:{value:new T.Vector2}});
   const AOH='uniform sampler2D dp;uniform vec2 px,nf;uniform vec4 pr;float lz(vec2 p){float d=texture2D(dp,p).x*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x));}vec3 vp(vec2 p){float z=lz(p);return vec3((p*2.-1.)*pr.xy*z,-z);}';
   const ao=M(AOH+`uniform float uT;float hs(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
    void main(){vec3 P=vp(v);float z=-P.z;if(z>140.){gl_FragColor=vec4(1.);return;}vec3 a=vp(v+vec2(px.x,0.))-P,b=P-vp(v-vec2(px.x,0.)),c=vp(v+vec2(0.,px.y))-P,d=P-vp(v-vec2(0.,px.y));vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));
@@ -257,7 +266,7 @@ const fx=(()=>{const cam2=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(n
   ab=M(AOH+'uniform sampler2D t;void main(){float z=lz(v),w=0.,s=0.;for(int x=-2;x<2;x++)for(int y=-2;y<2;y++){vec2 p=v+(vec2(x,y)+.5)*px;float k=exp(-abs(lz(p)-z)/(.04*z+.02));s+=texture2D(t,p).r*k;w+=k;}gl_FragColor=vec4(vec3(s/max(w,1e-3)),1.);}',{t:{value:null},dp:{value:null},px:{value:new T.Vector2},nf:{value:new T.Vector2},pr:{value:new T.Vector4}});
   const ry2=M('uniform sampler2D t;uniform vec2 su;void main(){vec2 p=v,st=(su-v)/26.*.85;float w=1.;vec3 c=vec3(0.);p+=st*fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5);for(int i=0;i<26;i++){vec3 q=ok(texture2D(t,clamp(p,.002,.998)).rgb,3.);c+=q*smoothstep(.82,1.5,min(q.g,q.b))*.55*w;w*=.94;p+=st;}gl_FragColor=vec4(c/11.*vec3(.75,1.,.95),1.);}',{t:{value:null},su:{value:new T.Vector2}}),e=RT({depthBuffer:false}),a2=RT({depthBuffer:false});co.uniforms.g3.value=e.texture;const sv=new T.Vector3,fd=new T.Vector3;
   const pass=(m,to,src,x,y)=>{q.material=m;if(src)m.uniforms.t.value=src.texture;if(m.uniforms.px)m.uniforms.px.value.set(x,y);gl.setRenderTarget(to);gl.render(sc,cam2)};
-  return{ao(v){co.uniforms.oa.value=v},get aoOn(){return co.uniforms.oa.value},size(w,h){main.setSize(w,h);const s=(r,k)=>r.setSize(Math.max(4,w/k|0),Math.max(4,h/k|0));s(a,4);s(b,4);s(c,12);s(d,12);s(e,4);s(a2,4);if(!coarse){s(o1,2);s(o2,2)}co.uniforms.sx.value.set(1/w,1/h)},samples(n){main.samples=n;main.dispose()},
+  return{ao(v){co.uniforms.oa.value=v},look(v){co.uniforms.look.value=v},get aoOn(){return co.uniforms.oa.value},size(w,h){main.setSize(w,h);const s=(r,k)=>r.setSize(Math.max(4,w/k|0),Math.max(4,h/k|0));s(a,4);s(b,4);s(c,12);s(d,12);s(e,4);s(a2,4);if(!coarse){s(o1,2);s(o2,2)}co.uniforms.sx.value.set(1/w,1/h)},samples(n){main.samples=n;main.dispose()},
    // start preparing effects without drawing: the look of one thing in the sea, then the final image steps
    warm(o){gl.setRenderTarget(main);gl.compile(o,cam,scene);gl.setRenderTarget(null)},
    // draw a few things on their own into a tiny corner. Some graphics drivers only finish preparing an effect once it is used

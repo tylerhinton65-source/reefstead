@@ -258,7 +258,7 @@ function take(k){
   save()
 }
 // the action button on things in your base
-const verb=q=>!G.story?'':q.t=='filter'?'Drink':q.t=='kitchen'&&D.dry?'Eat':'';
+const verb=q=>!G.story?'':q.t=='filter'?'Drink':ITEMS[q.t].cook&&D.dry?'Eat':'';
 function act(q){
   if(!verb(q))return false;
   if(q.t=='filter'){
