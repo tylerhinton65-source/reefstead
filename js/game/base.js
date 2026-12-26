@@ -50,6 +50,7 @@ Object.assign(COST,{
   plantp:[1,2,0],
   art:[1,1,0],
   battery:[4,2,4],
+  batbig:[14,8,14],
   pylon:[2,0,1],
   ...FURNITURE.COST,
   ...VENUES.COST,
@@ -60,7 +61,7 @@ const TABS={
   tools:['Tools','multi','blade','claw','flask','tin'],
   rooms:['Rooms','found','hall','turn','ramp','roomS','roomM','roomL','hatch','pano','win','solid','stairs','ladder','lift'],
   tall:['Towers','round','long','grand','lift'],
-  power:['Power','turbine','solar','battery','pylon'],
+  power:['Power','turbine','solar','solarbig','battery','batbig','pylon'],
   farm:['Life support','oxygen','filter','farmdome','bigdome','bedgrow','ftree','plot'],
   ...VENUES.TABS,
   ...FURNITURE.TABS,
@@ -609,7 +610,7 @@ function itemCard(q){
     }
   }
   else
-    p=ITEMS[q.t].gate?LEAKS.itemText():q.t=='battery'?POWER.itemText(q):SUPPORT.itemText(q)?SUPPORT.itemText(q):d.sea?OUTSIDE.text(q):q.link?'Joins this room to the one above.':verb({it:q})=='Sleep'?'Sleep until morning. Plants keep growing.':'';
+    p=ITEMS[q.t].gate?LEAKS.itemText():POWER.isBat(q.t)?POWER.itemText(q):SUPPORT.itemText(q)?SUPPORT.itemText(q):d.sea?OUTSIDE.text(q):q.link?'Joins this room to the one above.':verb({it:q})=='Sleep'?'Sleep until morning. Plants keep growing.':'';
   if(verb({it:q})&&!d.grow)A.push([verb({it:q}),()=>{closeCard();D.look={it:q};act()},'go']);
   if(d.sea)A.push(...OUTSIDE.choices(q));
   if(!q.link&&!d.fixed)A.push(['Move',()=>beginPart(q.t,q)]);
@@ -1172,7 +1173,7 @@ function baseStep(dt,t){
     if(q.far!=far||q.fine!=fine){
       q.far=far;
       q.fine=fine;
-      for(const o of q.g.children)if(!o.userData.fine)o.visible=!far;
+      for(const o of q.g.children)if(!o.userData.fine)o.visible=!far&&!(o.isPoints&&q.g.userData.lit===false); // no glow without power
       q.g.traverse(o=>{if(o.userData.fine)o.visible=fine})
     }
     if((q.t=='filter'||q.t=='oxygen'&&POWER.on(q))&&!D.dry&&q.out&&R()<dt)bubble(q.x,q.y+2,q.z,1,.2)

@@ -8,6 +8,8 @@ const POWER=(()=>{
 const RANGE=REACH,FAR=60, // how far anything passes power on, and how far a pylon does
   HOUR=420/24,STORE=70*HOUR; // one power is 1 kW. HOUR: seconds in an hour of the game's day (main.js, light). STORE: one battery, 70 kWh
 const kwh=v=>Math.round(v/HOUR);
+const SUN={solar:14,solarbig:48},HOLDS={battery:STORE,batbig:STORE*5}; // most a raft makes, and what a battery holds
+const isBat=t=>!!HOLDS[t],holds=L=>L.reduce((a,q)=>a+HOLDS[q.t],0);
 const USE={hall:1,turn:1,ramp:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,farmdome:2,bigdome:4,round:4,long:5,grand:8,fishfarm:2,dorm:3,bath:2,canteen:3,bar:3,gym:3,cinema:4,swim:4,shops:4,oxygen:2,kitchen:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2};
 const ABOUT={
   station:'Connect two stations and trains run between them. Tracks carry power too.',
@@ -16,6 +18,7 @@ const ABOUT={
   quay:'A room with a harbour in front, for building and parking submarines. Join it with a corridor.',
   turbine:'Turns in the current, day and night.',
   solar:'Floats in the sun. Makes nothing at night, so pair it with a battery.',
+  solarbig:'Turns to the sun all day. Makes nothing at night, so pair it with a battery bank.',
   mine:'Digs this deposit by itself, straight into your stores.'
 };
 const NIGHT=190; // seconds without enough sun for a solar raft
@@ -24,11 +27,11 @@ let grids=[],bases=[],sig='',feetWas=null,wait=0,cables=null,told=null;
 /* ---- how much ---- */
 const HEAD=.8; // the way every turbine faces: into the one current that runs through this sea
 const flow=(x,z)=>ss(.32,.68,fbm(x*.021+50,z*.021+9));   // 0 calm water, 1 strong current
-const makes=(t,x,z,d=day)=>t=='turbine'?Math.round(8+8*flow(x,z)):t=='solar'?Math.round(14*d):0;
-const isGen=t=>t=='turbine'||t=='solar';
+const makes=(t,x,z,d=day)=>t=='turbine'?Math.round(8+8*flow(x,z)):SUN[t]?Math.round(SUN[t]*d):0;
+const isGen=t=>t=='turbine'||!!SUN[t];
 const made=b=>TROUBLE.broken(b)?0:makes(b.t,b.x,b.z); // what this one makes right now
 const uses=t=>USE[t]||0;
-const on=o=>!G.story||!LEAKS.wet(o)&&!TROUBLE.off(o)&&(!o.pg||o.pg.on||!!o.out&&!uses(o.t)&&o.t!='battery');
+const on=o=>!G.story||!LEAKS.wet(o)&&!TROUBLE.off(o)&&(!o.pg||o.pg.on||!!o.out&&!uses(o.t)&&!isBat(o.t));
 
 /* ---- who shares with whom ---- */
 function nodes(){
@@ -95,7 +98,7 @@ function wire(){
       g.old+=q.old||0;
       if(PIECES[q.t])g.rooms++;
       if(isGen(q.t))g.gen.push(q);
-      if(q.t=='battery')g.bat.push(q)
+      if(isBat(q.t))g.bat.push(q)
     }
   });
   grids=[...by.values()].filter(g=>g.own.length);
@@ -106,7 +109,7 @@ function wire(){
   draw(lines)
 }
 // where cables plug in: [how far out, how high] all the way round, or a list of places [x, y, z] on the building
-const PORT={turbine:[2,1.95],solar:[2.2,.45],station:[2.35,1.1],
+const PORT={turbine:[2,1.95],solar:[2.2,.45],solarbig:[3,.6],station:[2.35,1.1],
   dock:[[-6.4,1.4,5.6],[6.4,1.4,5.6],[-6.4,1.4,-.5],[6.4,1.4,-.5],[-5,1.4,-6],[5,1.4,-6]],
   mine:[[1.6,.42,1.6],[-1.6,.42,1.6],[1.6,.42,-1.6],[-1.6,.42,-1.6]]};
 // the plug on n that faces the point `to`: i inside the building, o outside it, g where the cable meets the sand
@@ -199,31 +202,50 @@ function draw(lines){
 /* ---- lights on, lights off ---- */
 const mDark=wet(std({color:0x9aa6ad})),lit=mDark.onBeforeCompile,mLineOff=new T.MeshBasicMaterial({color:0x24464a});
 mDark.onBeforeCompile=s=>{lit(s);s.uniforms.uGlow={value:.03};s.uniforms.uCab={value:.1};s.uniforms.uRoom={value:0};s.uniforms.uHome={value:0}};
+// the same for window glass and for plants: without power there is no lamplight to see from outside
+const mPaneOff=mPane.clone(),mLeafOff=wet(std({side:T.DoubleSide,envMapIntensity:.4}),{sway:.006}),leafLit=mLeafOff.onBeforeCompile;
+mPaneOff.uniforms={...mPane.uniforms,uHome:{value:0}};
+mLeafOff.onBeforeCompile=s=>{leafLit(s);s.uniforms.uRoom={value:0};s.uniforms.uHome={value:0}};
+const OFF=new Map([[mHull,mDark],[mPane,mPaneOff],[mLeaf,mLeafOff],[mLine,mLineOff]]),LIT=new Map([...OFF].map(([a,b])=>[b,a]));
 function dress(g,v){
-  if((g.userData.lit??true)==v)return;
-  g.userData.lit=v;
+  const u=g.userData,n=g.children[g.children.length-1]?.id; // a new crop or a new part starts out lit
+  if((u.lit??true)==v&&(v||u.parts==n))return;
+  u.lit=v;
+  u.parts=n;
   g.traverse(o=>{
     if(o.isPoints)o.visible=v;
-    else if(o.material==(v?mDark:mHull))o.material=v?mHull:mDark;
-    else if(o.material==(v?mLineOff:mLine))o.material=v?mLine:mLineOff
+    else if(o.material)o.material=(v?LIT:OFF).get(o.material)||o.material
   })
 }
 
 /* ---- every frame ---- */
+// the glowing columns in a battery stand as high as its charge
+function gauge(q){
+  const d=ITEMS[q.t].dyn,v=clamp(q.age/HOLDS[q.t],0,1),A=q.g&&q.g.userData.an;
+  if(A)d.forEach((p,i)=>{
+    if(p.gauge==null)return;
+    A[i][0].position.y=p.gauge;
+    A[i][0].scale.y=Math.max(.004,v)
+  })
+}
 function flowOf(g,dt){
   g.make=g.old+g.gen.reduce((a,b)=>a+made(b),0);
   const cut=TROUBLE.cut(g);
   if(g.keep&&!cut){g.on=true;g.keep=false} // the fuse is back in
-  const cap=g.bat.length*STORE,had=g.bat.reduce((a,q)=>a+(q.age||0),0);
+  const cap=holds(g.bat),had=g.bat.reduce((a,q)=>a+(q.age||0),0);
   let have=clamp(had+(g.make-(g.on?g.use:0))*dt,0,cap);
   g.on=g.make>0&&g.make>=g.use||(g.on?have>0:have>cap*.15);
   if(cut){g.keep=g.keep||g.on;g.on=false}
   g.full=cap?have/cap:null;
-  for(const q of g.bat)q.age=have/g.bat.length;          // a battery keeps its charge in the save slot plants use for age
+  // a battery keeps its charge in the save slot plants use for age. All in one grid are equally full
+  for(const q of g.bat){
+    q.age=cap?have/cap*HOLDS[q.t]:0;
+    gauge(q)
+  }
 }
 function step(dt,t){
-  for(const b of city.b)if(b.t=='solar')float(b.g,b.x,b.y,b.z,t);
-  if(hold&&hold.t=='solar')float(hold.g,hold.g.position.x,hold.g.position.y,hold.g.position.z,t);
+  for(const b of city.b)if(SUN[b.t])float(b.g,b.x,b.y,b.z,t,b.t);
+  if(hold&&SUN[hold.t])float(hold.g,hold.g.position.x,hold.g.position.y,hold.g.position.z,t,hold.t);
   if(!G.story){if(cables)draw([]);grids=[];bases=[];sig='';panel.hidden=true;edge.visible=false;return}
   mDark.envMapIntensity=mHull.envMapIntensity*.45;
   if((wait-=dt)<0){
@@ -236,16 +258,24 @@ function step(dt,t){
   for(const g of grids){flowOf(g,dt);for(const q of g.own)if(q.g)dress(q.g,on(q))}
   for(const l of city.l)dress(l.g,on(l.a))
 }
-function float(g,x,y,z,t){
-  const[[c],[r]]=g.userData.an,h=SURFACE.level(x,z,t);
+const SUNWARD=Math.atan2(.355,.215); // where the sun stands (main.js)
+function float(g,x,y,z,t,type){
+  const[[c],[r],top]=g.userData.an,h=SURFACE.level(x,z,t),wide=type=='solarbig'?6:3.2,far=wide>4?70:45;
   r.position.y=h-y-.05;
-  r.rotation.set(Math.sin(t*.9+x)*.045,0,Math.sin(t*.7+z)*.045);
+  const rock=wide>4?.018:.045; // the bigger raft lies steadier
+  r.rotation.set(Math.sin(t*.9+x)*rock,0,Math.sin(t*.7+z)*rock);
+  if(top){
+    // the panels follow the sun and turn back overnight
+    top[0].position.copy(r.position);
+    top[0].quaternion.copy(r.quaternion);
+    top[0].rotateY(SUNWARD-g.rotation.y+(1-day)*1.3)
+  }
   c.scale.y=Math.max(.1,h-y-.4-c.position.y);
   const p=cam.position,d=Math.hypot(p.x-x,p.y-h,p.z-z);
-  r.traverse(o=>{if(o.userData.fine)o.visible=d<45});
+  for(const q of top?[r,top[0]]:[r])q.traverse(o=>{if(o.userData.fine)o.visible=d<far});
   if(D.on&&!ride&&!D.dry&&!D.sub&&Math.abs(D.p.y-h)<1.3){  // you can't swim through the raft
     const dx=D.p.x-x,dz=D.p.z-z,l=Math.hypot(dx,dz)||.01;
-    if(l<3.2){D.p.x=x+dx/l*3.2;D.p.z=z+dz/l*3.2}
+    if(l<wide){D.p.x=x+dx/l*wide;D.p.z=z+dz/l*wide}
   }
 }
 
@@ -268,10 +298,10 @@ function planText(t){
     const n=p&&p.a.t==t?[...new Set(p.near.map(kin).map(h=>h.name).filter(Boolean))]:[];
     return` Carries power ${FAR} m.`+(n.length>1?` Joins ${n[0]} and ${n[1]}.`:n.length?` Joins ${n[0]}.`:p&&p.near.length?' Joins what is near.':bases.length?' Too far from your base to join it.':'')
   }
-  if(!p||p.a.t!=t||p.a.from)return uses(t)?` Uses ${uses(t)} kW.`:t=='battery'?' Stores 70 kWh of spare power for the night.':'';
+  if(!p||p.a.t!=t||p.a.from)return uses(t)?` Uses ${uses(t)} kW.`:isBat(t)?` Stores ${kwh(HOLDS[t])} kWh of spare power for the night.`:'';
   const n=p.h&&(p.h.name||'This grid'),both=p.named.length>1?` Joins ${p.named[0].name} and ${p.named[1].name}.`:'';
   if(isGen(t))return(n?` ${n} goes from ${p.had} to ${p.make} kW.`:base.m.length?' Too far from your base to join it.':' Everything you build near it grows its reach.')+both;
-  if(t=='battery')return(n?` Joins ${n} and stores 70 kWh of spare power for the night.`:' Too far from your base to join it.')+both;
+  if(isBat(t))return(n?` Joins ${n} and stores ${kwh(HOLDS[t])} kWh of spare power for the night.`:' Too far from your base to join it.')+both;
   if(!uses(t))return both;
   if(!p.near.length)return base.m.length?` Uses ${uses(t)} kW. Too far from your base to join it.`:` Uses ${uses(t)} kW.`;
   return(p.use>p.make?` ${n} will need ${p.use-p.make} kW more.`:` ${n} will use ${p.use} of ${p.make} kW.`)+both
@@ -339,11 +369,11 @@ function here(){
 }
 // what will go wrong tonight, if anything
 function tonight(g){
-  if(!g.gen.some(b=>b.t=='solar'))return'';
-  const lack=g.use-g.old-g.gen.reduce((a,b)=>a+(b.t=='solar'?0:makes(b.t,b.x,b.z)),0),miss=lack*NIGHT-g.bat.length*STORE;
+  if(!g.gen.some(b=>SUN[b.t]))return'';
+  const lack=g.use-g.old-g.gen.reduce((a,b)=>a+(SUN[b.t]?0:makes(b.t,b.x,b.z)),0),miss=lack*NIGHT-holds(g.bat);
   if(lack<=0||miss<=0)return'';
-  const n=Math.ceil(miss/STORE);
-  return`Tonight you'll be ${lack} kW short. ${n==1?'One more battery':n+' more batteries'} would cover it.`
+  const n=Math.ceil(miss/STORE),b=Math.ceil(miss/HOLDS.batbig);
+  return`Tonight you'll be ${lack} kW short. ${n==1?'One more battery':n<4?n+' more batteries':b==1?'A battery bank':b+' battery banks'} would cover it.`
 }
 function nearest(){
   let d=1e9,b=null;
@@ -365,7 +395,7 @@ function show(){
     bat?'Running on battery':!make?'Add a turbine or solar raft':use>make?`Needs ${use-make} kW more`:`${make-use} kW to spare`);
   PE.b.s.hidden=g.full==null;
   if(g.full!=null){
-    const d=g.make-g.use,cap=g.bat.length*STORE,left=g.full*cap;
+    const d=g.make-g.use,cap=holds(g.bat),left=g.full*cap;
     cell(PE.b,Math.round(g.full*100)+'%',g.full,0,1,d<0?g.full<.15?'low':'bat':'',
       `${kwh(left)}/${kwh(cap)} kWh`+(d<0&&g.on?`, ${Math.max(1,Math.round(left/-d/HOUR))} h left`:g.full<.995&&(d>0||!g.on&&g.make)?', filling':''))
   }
@@ -390,7 +420,7 @@ function show(){
 const note=t=>!G.story?'':planText(t);
 function holdText(h){
   if(h.t=='turbine'){const c=flow(h.x,h.z);return`${c>.7?'Strong':c>.3?'Good':'Gentle'} current here. Makes ${makes(h.t,h.x,h.z)} kW.`+planText(h.t)}
-  if(h.t=='solar')return`Makes up to ${makes(h.t,0,0,1)} kW by day.`+planText(h.t);
+  if(SUN[h.t])return`Makes up to ${makes(h.t,0,0,1)} kW by day.`+planText(h.t);
   return(ABOUT[h.t]||TYPES[h.t].txt)+note(h.t)
 }
 function cardText(b){
@@ -399,7 +429,7 @@ function cardText(b){
   if(isGen(b.t))return`${ABOUT[b.t]} ${TROUBLE.broken(b)?'The current damaged it, so it makes nothing until it is mended.':`Making ${makes(b.t,b.x,b.z)} kW now.`}`;
   return on(b)?`${ABOUT[b.t]} Uses ${uses(b.t)} kW.`:`No power, so it's switched off. It needs ${uses(b.t)} kW from a turbine or solar raft nearby.`
 }
-const itemText=q=>q.t=='battery'?`${Math.round((q.age||0)/STORE*100)}% full, ${kwh(q.age||0)} of ${kwh(STORE)} kWh. Fills from spare power and keeps the lights on at night.`:'';
+const itemText=q=>isBat(q.t)?`${Math.round((q.age||0)/HOLDS[q.t]*100)}% full, ${kwh(q.age||0)} of ${kwh(HOLDS[q.t])} kWh. Fills from spare power and keeps the lights on at night.`:'';
 const roomNear=p=>{let d=1e9,r=null;for(const m of base.m){const v=Math.hypot(m.i*CE-p.x,m.k*CE-p.z);if(v<d){d=v;r=m}}return r};
 const gridAt=p=>{const c=cellAt(p.x,p.y-.6,p.z),m=c?c.m:roomNear(p);return m?m.pg:null};
 const baseAt=p=>{const c=cellAt(p.x,p.y-.6,p.z),m=c?c.m:roomNear(p);return m?m.hb:null};
@@ -409,7 +439,7 @@ const roomOn=p=>{const c=cellAt(p.x,p.y-.6,p.z),m=c?c.m:roomNear(p);return!m||on
 function goal(cost){
   const has=t=>city.b.filter(b=>b.t==t).length;
   if(!base.m.length)return cost('roomS');
-  if(!has('turbine')&&!has('solar')&&!base.m.some(m=>m.old))return cost('turbine');
+  if(!city.b.some(b=>isGen(b.t))&&!base.m.some(m=>m.old))return cost('turbine');
   if(grids.some(g=>g.rooms&&!g.on))return['A base has no power. Add a turbine, solar raft or battery nearby.',50];
   if(!base.it.some(q=>ITEMS[q.t].grow))return cost('farmdome');
   if(!has('dock'))return cost('quay');
@@ -432,5 +462,5 @@ function loadP(s,B){
   set(B,s&&s.b)
 }
 document.body.classList.toggle('solo',SOLO);
-return{HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{mats:[mPaneOff,mLeafOff],isBat,HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();

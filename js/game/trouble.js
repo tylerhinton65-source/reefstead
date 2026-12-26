@@ -12,11 +12,11 @@ const TUNE={
   help:45,                            // seconds before a colonist goes
   work:2,                             // seconds to put it right
   gust:26,                            // how long the current blows
-  mend:{turbine:[2,0,0],solar:[2,1,0],mine:[2,0,0]}, // iron, sand, copper to mend it, or whatever you have left of that
+  mend:{turbine:[2,0,0],solar:[2,1,0],solarbig:[4,2,1],mine:[2,0,0]}, // iron, sand, copper to mend it, or whatever you have left of that
   low:75                              // warn this many seconds before batteries run empty
 };
 let now=null,last='',gust=0,creak=0,shut=false;
-const NAME={turbine:'turbine',solar:'solar raft',mine:'mine'};
+const NAME={turbine:'turbine',solar:'solar raft',solarbig:'solar array',mine:'mine'};
 const hurt=()=>now&&now.state=='on';
 
 /* ---- what the rest of the game asks ---- */
