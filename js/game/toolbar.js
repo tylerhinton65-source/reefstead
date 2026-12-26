@@ -231,6 +231,7 @@ function goal(w){
     if(!short('roomS'))return[up(how('a Small room')),100];
     return G.kit?w('roomS'):['Open the supply crate in your pod, on the bench beside the hatch',0]
   }
+  if(FIX.sealed().length)return['Your room needs a door. '+FIX.HOWDOOR(),100];
   if(!base.m.some(m=>m.old)&&!city.b.some(b=>POWER.isGen(b.t)))return short('turbine')?w('turbine'):[up(how('Power, then the turbine')),100];
   return null
 }
