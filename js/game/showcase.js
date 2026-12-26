@@ -7,20 +7,20 @@ const NAME='Finished city';
 /* Each town is one group of pieces that share a height: [piece, i, k, floor, turn, walls]. `up` lists the floors of a tower. */
 const run=(a,b,k,l=0)=>Array.from({length:b-a+1},(_,n)=>['hall',a+n,k,l,1]);
 const down=(i,a,b,l=0)=>Array.from({length:b-a+1},(_,n)=>['hall',i,a+n,l,0]);
-const up=(t,i,k,n,r=0)=>Array.from({length:n},(_,l)=>[t,i,k,l,r]);
+const up=(t,i,k,n,r=0,from=0)=>Array.from({length:n},(_,l)=>[t,i,k,l+from,r]);
 const TOWNS=[
   [
     ['grand',-8,2,0,0],
     // east: the tall round tower, the dock behind it and the station
-    ...run(-3,-2,4),...run(-3,-2,4,1),...up('round',-1,3,4),
+    ...run(-3,-2,4),...run(-3,-2,4,1),...up('twist',-1,3,6),
     ...run(2,3,4),['quay',4,3,0,1],
     ...down(0,6,7),['stop',0,8,0,0],
-    // north: the highest building, and a smaller tower joined to it in the air
-    ...down(-6,0,1),...up('long',-8,-3,5),
-    ...run(-10,-9,-2),...run(-10,-9,-2,2),...up('round',-13,-3,4),
-    // west: homes, with a bridge north on the third floor
-    ...run(-10,-9,4),...run(-10,-9,4,1),...up('round',-13,3,6),
-    ...down(-12,0,2,2),
+    // north: the spire, the highest of all, and a smaller tower joined to it in the air
+    ...down(-6,0,1),...up('spire',-7,-3,8),
+    ...run(-11,-8,-2),...run(-11,-8,-2,2),...up('round',-14,-3,4),
+    // west: shops and a movie theater under two garden terraces, homes on top, and a bridge north on the second floor
+    ...run(-10,-9,4),...run(-10,-9,4,1),...up('wide',-15,2,2),...up('long',-14,3,3,0,2),...up('round',-14,3,2,0,5),
+    ...down(-13,0,1,1),
     // south: offices and shops between two farm domes
     ...down(-6,7,8),...up('long',-8,9,2),
     ...run(-10,-9,10),['bigdome',-13,9,0,0],
@@ -35,10 +35,11 @@ const TOWNS=[
 const WAY=['-4,10,2','7,13,1','3,-10,1'];
 // what each floor is for, from the ground up, by the corner of its building
 const FILL={
-  '-1,3':['canteen','lounge','bar','homes'],
-  '-8,-3':['lounge','office','office','homes','bar'],
-  '-13,-3':['garden','gym','lounge','homes'],
-  '-13,3':['lounge','gym','lounge','homes','homes','bar'],
+  '-1,3':['canteen','gym','lounge','homes','homes','bar'],
+  '-7,-3':['lounge','office','office','homes','homes','lounge','homes','bar'],
+  '-14,-3':['garden','pool','lounge','homes'],
+  '-15,2':['shops','cinema'],
+  '-14,3':[,,'canteen','office','homes','lounge','bar'],
   '-8,9':['canteen','office'],
   '5,12':['lounge','homes','bar'],
   '1,-11':['garden','lounge']

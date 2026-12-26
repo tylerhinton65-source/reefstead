@@ -19,8 +19,29 @@ PIECES.grand={n:'Grand dome',w:5,d:5,sky:{R:12.35,a:0,cut:1,grand:0,lift:[0,-5,2
 PIECES.grand1={n:'Grand dome',w:5,d:5,part:1,sky:{R:12.35,a:0,cut:1,grand:1,in:VOID,lift:[0,-5,2]}};
 PIECES.grand2={n:'Grand dome',w:5,d:5,part:1,sky:{R:12.35,a:0,cut:1,grand:2,in:VOID,lift:[0,-5,2],shut:1}};
 
+/* A tower that is not simply round (js/spires.js) has `rad`: how far out its glass is, by angle and by floor. `rho` bends that out to
+   the full radius wherever there is a door, so every doorway still meets the next piece. `at` are the angles of the doors */
+const rho=(s,n,at)=>t=>{
+  let r=s.rad(t,n);
+  for(const d of at){const q=Math.abs(((t-d)%TAU+TAU+PI)%TAU-PI),k=Math.min(1,Math.max(0,(.62-q)/.42));r+=(s.R-r)*k*k*(3-2*k)}
+  return r
+};
+function bent(s,cuts,n){
+  const f=s.rho,T=Array.from({length:n+1},(_,i)=>i/n*TAU),L=[];
+  for(const c of cuts)for(const q of[-1,1])T.push((c.d*PI/2+q*Math.asin(DOOR/s.R)+TAU)%TAU);
+  T.sort((a,b)=>a-b);
+  let l=0,o=null;
+  for(const t of T.filter((t,i)=>!i||t-T[i-1]>1e-4)){
+    const e=.01,p=t=>[S(t)*f(t),C(t)*f(t)],[x,z]=p(t),[a,b]=p(t-e),[c,d]=p(t+e),w=Math.hypot(c-a,d-b);
+    if(o)l+=Math.hypot(x-o[0],z-o[1]);
+    L.push([x,z,-(d-b)/w,(c-a)/w,l]);
+    o=[x,z]
+  }
+  return L
+}
 /* ---- outlines. Points run round the shape: x, z, the way they face, and how far along they are ---- */
 function outline(s,cuts=[],n=64){
+  if(s.rho)return bent(s,cuts,n);
   const L=[],per=TAU*s.R+4*s.a,arc=(x0,t0,l0)=>{for(let i=0;i<=n/2;i++){const t=t0+i/(n/2)*PI;L.push([x0+S(t)*s.R,C(t)*s.R,S(t),C(t),l0+(t-t0)*s.R])}};
   arc(s.a,0,0);
   if(s.a)arc(-s.a,PI,PI*s.R+2*s.a);else{L.pop();arc(0,PI,PI*s.R)}
@@ -74,14 +95,18 @@ function band(L,P,cuts=[],o={}){
 // a flat plate in the shape of the outline, `out` wider, with round holes and an open middle
 function sheet(s,out,h,holes=[],mid=0){
   const R=s.R+out,q=new T.Shape;
+  if(s.rho)q.setFromPoints(bent(s,[],72).slice(0,-1).map(([x,z,a,b])=>new T.Vector2(x+a*out,-z-b*out)));
+  else{
   q.absarc(s.a,0,R,-PI/2,PI/2,false);
-  if(s.a)q.absarc(-s.a,0,R,PI/2,PI*1.5,false);else q.absarc(0,0,R,PI/2,PI*1.5,false);
+  if(s.a)q.absarc(-s.a,0,R,PI/2,PI*1.5,false);else q.absarc(0,0,R,PI/2,PI*1.5,false)
+  }
   for(const[x,z,r]of holes){const o=new T.Path;o.absarc(x,-z,r,0,TAU,true);q.holes.push(o)}
   if(mid){const o=new T.Path;o.absarc(0,0,mid,0,TAU,true);q.holes.push(o)}
-  return new T.ExtrudeGeometry(q,{depth:h,bevelEnabled:false,curveSegments:32}).rotateX(-PI/2)
+  return new T.ExtrudeGeometry(q,{depth:h,bevelEnabled:false,curveSegments:s.R>9?22:14}).rotateX(-PI/2)
 }
 // a point on the outline, t from 0 to 1 all the way round
 function round(s,t,out=0){
+  if(s.rho){const a=t*TAU,r=s.rho((a%TAU+TAU)%TAU)+out;return[S(a)*r,C(a)*r,a]}
   const per=TAU*s.R+4*s.a;
   let l=((t%1+1)%1)*per;
   const H=PI*s.R;
@@ -103,15 +128,15 @@ function shaft(k,x,z,d,top){
     const a=.72,R=LIFT,D=2.25,h=top?3.02:LV;
     k.gl(new T.CylinderGeometry(R,R,D,30,1,true,a,TAU-a*2),k.m(0,D/2,0));
     k.gl(new T.CylinderGeometry(R,R,h-D,36,1,true),k.m(0,(D+h)/2,0));
-    k.to(R,.06,0,D,0,PEARL,0,PI/2,0,TAU,44);
-    k.to(R+.02,.03,0,D+.09,0,GLOW,.95,PI/2,0,TAU,44);
-    k.to(R+.02,.05,0,.03,0,SILVER,0,PI/2,0,TAU,44);
+    k.to(R,.06,0,D,0,PEARL,0,PI/2,0,TAU,28);
+    k.to(R+.02,.03,0,D+.09,0,GLOW,.95,PI/2,0,TAU,28);
+    k.to(R+.02,.05,0,.03,0,SILVER,0,PI/2,0,TAU,28);
     for(const s of[-1,1]){
       k.cy(.06,.06,D,S(s*a)*R,D/2,C(a)*R,PEARL,0,14);
       k.bx(.025,D-.3,.025,S(s*a)*(R+.07),D/2,C(a)*(R+.07),TEA,1)
     }
     for(let i=0;i<3;i++){const b=PI*.6+i*PI*.4;k.cy(.035,.035,h,S(b)*R,h/2,C(b)*R,SILVER,0,10)}
-    if(top){k.la([[R+.14,2.94],[R+.14,3.02],[R-.2,3.12],[0,3.14]],0,0,0,PEARL,0,40,0);k.to(R+.1,.03,0,2.95,0,TEA,1,PI/2,0,TAU,44)}
+    if(top){k.la([[R+.14,2.94],[R+.14,3.02],[R-.2,3.12],[0,3.14]],0,0,0,PEARL,0,40,0);k.to(R+.1,.03,0,2.95,0,TEA,1,PI/2,0,TAU,28)}
     // which floor this is, by the door
     k.rb(.2,.34,.05,.04,S(a)*R+.3,1.25,C(a)*R+.02,DRK);
     k.bx(.12,.05,.01,S(a)*R+.3,1.36,C(a)*R+.05,TEA,1);
@@ -168,7 +193,8 @@ function doors(k,p,seed){
 
 /* ---- one floor of a tower ---- */
 function tower(k,sp){
-  const p=plan(sp),{s,cuts,top,lift}=p,L=outline(s,cuts,s.a?56:64),per=TAU*s.R+4*s.a,own=sp.t=='long';
+  const p=plan(sp),{cuts,top,lift}=p,X=STYLE[sp.t]||{},own=sp.t=='long'||X.pale,
+    s=p.s.rad?{...p.s,rho:rho(p.s,sp.n||0,cuts.map(c=>c.d*PI/2))}:p.s,L=outline(s,cuts,X.sides||(s.a?56:64));
   const up=[],dn=[];
   if(lift){if(lift.up)up.push([lift.x,lift.z,LIFT+.05]);if(lift.dn)dn.push([lift.x,lift.z,LIFT+.05])}
   for(const q of p.st){const o=hole(q);if(o)(q.n?dn:up).push(o)}
@@ -187,17 +213,18 @@ function tower(k,sp){
       k.add(new T.RingGeometry(LIFT+.75,LIFT+.79,48).rotateX(-PI/2),TEA,.9,k.m(lift.x,.008,lift.z),5)
     }
     // slim columns just inside the glass carry the floor above
-    const n=own?10:8;
+    const n=X.posts||(own?10:8);
     for(let i=0;i<n;i++){const[x,z]=round(s,(i+.5)/n,-.75);k.cy(.1,.1,2.98,x,1.49,z,PEARL,0,14);k.cy(.17,.17,.03,x,.015,z,SILVER,0,18);k.to(.115,.02,x,2.4,z,GLOW,.95,PI/2,0,TAU,18)}
     k.indoor=false;
     // the hull: a soft white rim you can see from afar, then glass all the way round
     k.add(band(L,[[-.6,-.08],[-.6,-.5],[-.25,-.5],[.1,-.44],[.32,-.26],[.38,-.04],[.32,.18],[.12,.36],[-.12,.42]],cuts),PEARL,0,null,0);
     k.add(band(L,[[-.12,2.94],[.02,2.96],[.12,3.02],[.12,3.12]],cuts),SILVER,0,null,0);
-    k.add(band(L,[[.1,3.04],[.17,3.04],[.17,3.1],[.1,3.1]],cuts),own?AMB:ICE,1,null,5);
+    k.add(band(L,[[.1,3.04],[.17,3.04],[.17,3.1],[.1,3.1]],cuts),X.line||(own?AMB:ICE),1,null,5);
     k.gl(band(L,[[-.02,.4],[-.02,2.95]],cuts));
     // the frame outside: crossing diagonals on a round tower, tall fins on a long one
     const N=own?18:12;
-    for(let i=0;i<N;i++){
+    if(X.frame)X.frame(k,s,cuts,sp);
+    else for(let i=0;i<N;i++){
       if(own){
         const[x,z,a]=round(s,(i+.5)/N,.2);
         if(!inCut(cuts,x,z))k.bx(.1,3.62,.42,x,1.5,z,PEARL,0,a,0,0,0)
@@ -208,13 +235,41 @@ function tower(k,sp){
       }
     }
     k.fine(()=>{
-      const M=own?36:32;
+      const M=X.sides?Math.round(X.sides/2):own?36:32;
       for(let i=0;i<M;i++){const[x,z,a]=round(s,(i+.5)/M,-.02);if(!inCut(cuts,x,z))k.bx(.025,2.55,.05,x,1.68,z,SILVER,0,a)}
     });
-    if(top)own?roofLong(k,s,L,sp):roofRound(k,s,L,sp);
-    if(p.legs)foot(k,s,L,p.legs);
+    if(top&&!sp.over)(X.roof||(own?roofLong:roofRound))(k,s,L,sp);
+    // a floor of another shape stands on this one: a white ledge, or a garden terrace where there is room for one
+    else if(sp.over)sp.over.flush?0:sp.over.ledge?k.add(sheet(s,.05,.06,up),PEARL,0,k.m(0,3.1,0)):terrace(k,s,L,sp.over,up,X.line||(own?AMB:ICE));
+    if(sp.under)k.add(sheet(s,-.3,.05,dn),PEARL,0,k.m(0,-.47,0));
+    if(p.legs)foot(k,s.rho?{R:X.foot||5,a:0}:s,s.rho?outline({R:X.foot||5,a:0}):L,p.legs);
     doors(k,p,sp.i*3+sp.k*5+sp.l)
   })
+}
+/* a garden on a roof that has another tower standing on part of it. `o` is that tower's outline, seen from here: {x, z, R, a, turn} */
+const beyond=(o,x,z)=>{const u=x-o.x,v=z-o.z,[a,b]=o.turn?[Math.abs(v),u]:[Math.abs(u),v];return Math.hypot(Math.max(0,a-o.a),b)-o.R};
+const CORALS=['#ff7a9a','#ff9a5a','#b48cff','#5fd0b0','#ffd25a'];
+function terrace(k,s,L,o,up,line){
+  const free=(x,z,m)=>!o||beyond(o,x,z)>m,per=TAU*s.R+4*s.a,n=Math.round(per/.72);
+  k.add(band(L,[[.12,3.1],[.42,3.2],[.5,3.38],[.42,3.62],[.3,3.8],[.12,3.83],[.05,3.4]]),PEARL,0,null,0);
+  k.add(band(L,[[.45,3.22],[.53,3.35]]),line,1,null,5);
+  k.add(sheet(s,.1,.1,up),'#9a8468',0,k.m(0,3.3,0),16);
+  // beds all round the edge, a bench here and there, and low lights in the floor
+  for(let i=0;i<n;i++){
+    const t=(i+.5)/n,[x,z,a]=round(s,t,-.72);
+    if(!free(x,z,.9))continue;
+    const sit=i%9==4;
+    if(sit)k.bx(.72,.07,.44,x,3.78,z,OAK,0,a,0,0,29);
+    k.bx(.74,sit?.34:.42,sit?.36:.86,x,sit?3.58:3.6,z,sit?SILVER:'#7f8f93',0,a);
+    if(!sit)k.bx(.7,.02,.74,x,3.815,z,'#4a3a2c',0,a,0,0,20);
+    if(!sit)k.fine(()=>{
+      for(let q=0;q<3;q++){
+        const[X,Z]=round(s,t+(hash(i,q)-.5)*.6/n,-.72+(hash(q,i+3)-.5)*.6),h=.3+hash(i,q+9)*.55,c=CORALS[(i*2+q)%5];
+        for(let j=0;j<3;j++){const b=hash(i+q,j)*TAU;k.st([X,3.78,Z],[X+S(b)*h*.4,3.78+h*(.7+.15*j),Z+C(b)*h*.4],.05,c,4)}
+      }
+    });
+    if(i%3==1){const[X,Z]=round(s,t,-1.55);if(free(X,Z,.5))k.cy(.07,.07,.02,X,3.41,Z,GLOW,1,12)}
+  }
 }
 /* the underside: a smooth bowl that settles into the sand, on legs where the ground falls away */
 function foot(k,s,L,len){
@@ -410,6 +465,8 @@ ITEMS.bigtree={n:'Great tree',w:6.6,d:6.6,h:9,round:1,fixed:1,seen:1,mk(k){
 // the big branches, each with a cloud of leaves at its end: [which way, how far out, how high, thickness, size of the cloud]
 const ARMS=[[.3,2,4.9,.17,1.6],[1.55,2.2,4.5,.16,1.5],[2.8,2,5.1,.17,1.6],[4.05,2.2,4.6,.16,1.55],[5.3,2,5.3,.16,1.55],[.9,.35,6.5,.2,1.9]];
 
+// what makes the towers in js/spires.js look like themselves: {frame, roof, line, pale, sides, posts, foot}
+const STYLE={};
 ROOMS.MORE={...ROOMS.MORE,round:tower,long:tower,grand,grand1:grand,grand2:grand};
-return{LIFT,VOID,CAP,GARDEN,round,cab}
+return{LIFT,VOID,CAP,GARDEN,DOOR,STYLE,rho,outline,band,sheet,round,rod,inCut,terrace,tower,cab}
 })();
