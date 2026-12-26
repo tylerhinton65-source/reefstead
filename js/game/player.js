@@ -27,7 +27,7 @@ function stopRide(){
   }
 }
 /* ---------- Dive mode: first person swimming ---------- */
-const D={on:false,p:new T.Vector3,v:new T.Vector3,yaw:0,pit:0,jx:0,jy:0,cruise:false,lx:0,ly:0,breath:3,hint:0,menu:false};
+const D={on:false,p:new T.Vector3,v:new T.Vector3,yaw:0,pit:0,jx:0,jy:0,cruise:false,lx:0,ly:0,breath:3,hint:0,menu:false,fy:0,fp:0};
 // Coarse solid map of each building, so you can swim under decks and through open halls.
 const VX={},CS=.5;
 function solidMap(id){
@@ -59,8 +59,7 @@ function solidIn(L,x,y,z){
 }
 const BODY=[[0,0,0],[.42,0,0],[-.42,0,0],[0,0,.42],[0,0,-.42],[0,.42,0],[0,-.5,0]];
 const blocked=(x,y,z)=>BODY.some(o=>solidAt(x+o[0],y+o[1],z+o[2])||baseSolid(x+o[0],y+o[1],z+o[2]))||city.l.some(l=>l.pts.some(q=>Math.abs(q.y-y-.1)<1&&Math.hypot(q.x-x,q.z-z)<1.35));
-const scoot=(()=>{
-  const k=new Kit;
+function scootBody(k){
   k.add(new T.LatheGeometry([[0,-.24],[.09,-.23],[.135,-.15],[.15,0],[.145,.14],[.1,.26],[.055,.31],[0,.315]].map(p=>new T.Vector2(...p)),40).rotateX(PI/2),YEL,0,null,1);
   for(const z of[-.12,.12])k.to(.15,.008,0,0,z,DRKC,0,0,0,PI*2,40);
   k.add(new T.LatheGeometry([[.152,-.05],[.156,-.045],[.156,.045],[.152,.05]].map(p=>new T.Vector2(...p)),40).rotateX(PI/2),WHT,0,null,1);
@@ -78,6 +77,10 @@ const scoot=(()=>{
   k.cy(.012,.012,.02,.035,.19,.06,RED2,.95,12);
   for(let i=0;i<4;i++)k.bx(.07,.006,.012,0,.183,.05+i*.018,GRY);
   for(const s of[-1,1]){k.pipe([[s*.1,.05,.0],[s*.2,.075,-.02],[s*.215,.082,-.09],[s*.222,.078,-.155]],.013,DRKC);}
+}
+const scoot=(()=>{
+  const k=new Kit;
+  scootBody(k);
   ARMS.mk(k);
   const g=new T.Group,m=new T.Mesh(k.geo(),mHull);
   m.rotation.y=PI;
@@ -163,7 +166,7 @@ function diveIn(){
   diveUI();
   if(lastPtr=='mouse')lock();
   $('goal').hidden=false;
-  say(coarse?'Left thumb swims, right thumb looks. For one thumb, tap Swim and just steer.':'Click to look around. WASD to swim, Space and C for up and down, Shift to go fast.')
+  say(coarse?'Left thumb swims, right thumb looks. For one thumb, tap Swim and just steer.':'WASD to swim, Space and C for up and down, Shift to go fast.')
 }
 function diveOut(){
   if(D.sub){const p=D.sub.s.p;D.p.copy(p);leaveSub()}
@@ -190,7 +193,18 @@ function diveOut(){
   size();
   diveUI()
 }
-const look=(dx,dy,k)=>{D.still=0;D.yaw-=dx*k;D.pit=clamp(D.pit-dy*k,-1.45,1.45);D.lx=clamp(D.lx+dx*k,-.3,.3);D.ly=clamp(D.ly+dy*k,-.3,.3)};
+// In a sub the mouse steers. Holding the right button looks around instead (D.fy, D.fp); on a phone, so does dragging while you drift
+const free={on:false};
+addEventListener('mousedown',e=>{if(e.button==2)free.on=true});
+addEventListener('mouseup',e=>{if(e.button==2)free.on=false});
+addEventListener('blur',()=>free.on=false);
+const look=(dx,dy,k)=>{
+  if(D.sub&&D.sm!='walk'&&(free.on||lastPtr=='touch'&&!D.go)){
+    D.fy-=dx*k;
+    D.fp=clamp(D.fp-dy*k,-1.2,1.2);
+    return
+  }
+  D.yaw-=dx*k;D.pit=clamp(D.pit-dy*k,-1.45,1.45);D.lx=clamp(D.lx+dx*k,-.3,.3);D.ly=clamp(D.ly+dy*k,-.3,.3)};
 const fw=new T.Vector3,wish=new T.Vector3;
 function aimSpot(){
   const h=hold,r=TYPES[h.t].r,d=fw,L=Math.hypot(d.x,d.z)||.01;
@@ -277,6 +291,5 @@ function dive(dt){
     if(!verb(D.look)||hold||G.tgt)
       $('aimT').textContent=bp?bp.bad||(coarse?'':'Click to place, wheel or R to turn, right click for the menu'):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, wheel or R to turn, right click for the menu')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):D.nearPod?(coarse?'':'E: Open the hatch'):b?(b.t=='pod'?'Life pod. The hatch is round the back':TYPES[b.t].name):'';
     if(D.subL&&!coarse)$('aimT').textContent='E: '+D.subL;
-    if(!coarse&&!locked()&&!hold&&!bp&&!sel&&!D.card&&!D.menu)$('aimT').textContent='Click to look around'
   }
 }

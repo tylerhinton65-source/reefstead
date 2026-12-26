@@ -182,7 +182,7 @@ function cut(){
   if(!o)return false;
   if(!has('blade')){say('Your multitool needs a blade to cut this. Make one with your builder, under Tools.');return true}
   if(S.forage>=TUNE.forage){say('Your hands are full of sea grapes. Eat some, or take them home.');return true}
-  TOOLBAR.use('multi');
+  if(TOOLBAR.held=='build')TOOLBAR.use('multi');
   S.forage++;
   o.back=TUNE.regrow;
   aimAt=null;
@@ -278,7 +278,7 @@ function act(q){
   return true
 }
 
-/* ---- the multitool: in your hand, or on the scooter's nose once you have one ---- */
+/* ---- the multitool: in your hand, or on the scooter's nose while that is out ---- */
 const rig=(()=>{
   const g=new T.Group,P={};
   for(const p in PART){
@@ -299,7 +299,7 @@ const rig=(()=>{
   return{g,P,tip,nose}
 })();
 function tool(t){
-  const{g,P,nose}=rig,busy=beam.m.visible,on=hasScooter()?nose:HANDS.grip;
+  const{g,P,nose}=rig,busy=beam.m.visible,on=scooterOut()?nose:HANDS.grip;
   if(g.parent!=on)on.add(g);
   P.blade.visible=has('blade');
   P.claw.visible=has('claw');

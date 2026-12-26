@@ -317,8 +317,8 @@ const draw={
 /* ---------- Handling. i: {go:-1..1, turn:-1..1, rise:-1..1, fast, aim:[yaw,pitch] or null} ---------- */
 const wrap=a=>((a+PI)%TAU+TAU)%TAU-PI;
 const fresh=(x,y,z,yaw=0)=>({p:V(x,y,z),v:V(0,0,0),yaw,pitch:0,roll:0,wy:0,thr:0,turn:0,rise:0,speed:0});
-// h: how a particular sub handles. limit is the deepest it can go, in metres; past it the sub floats back up.
-const HANDLE={top:6,fast:9,drag:.5,turn:.72,quick:1.35,push:1.3,bank:.5,tilt:.34,lift:2.3,slip:1.05,limit:88};
+// h: how a particular sub handles. limit is the deepest it can go, in metres (999: no limit, for the Minnow); past it the sub floats back up.
+const HANDLE={top:6,fast:9,drag:.5,turn:.72,quick:1.35,push:1.3,bank:.5,tilt:.34,lift:2.3,slip:1.05,limit:999};
 // how much further a sub swings by itself once nobody is steering
 const coast=(s,h=HANDLE)=>s.wy/h.quick+s.turn*h.turn/2.2;
 function drive(s,i,dt,h=HANDLE){const top=i.fast?h.fast:h.top;

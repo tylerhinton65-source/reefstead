@@ -4,13 +4,13 @@
 | Sub | Length | Deepest | Speed | Character |
 |---|---|---|---|---|
 | Tadpole | 3.2 | 68 m | 7, fast 9 | open to the water, with 150 s of spare air |
-| Minnow | 5.7 | 88 m | 10, fast 14 | dry cabin, sonar, arms |
+| Minnow | 5.7 | no limit | 10, fast 14 | dry cabin, sonar, arms |
 | Manatee | 14.4 | 130 m | 8, fast 11 | bridge, cabin, workshop, moon pool to swim out of |
 
 Built in that order at a sub dock. Too deep and the sub floats back up. The Quiet Deep goes to about 150 m, deeper than any sub.
 - `PLAYERSUB.assemble(d,build)` makes one from its description; `PLAYERSUB.drive(s,input,dt,d.handling)` moves it.
 - `d.walk` says where you can stand in the Manatee. `near(x,z)` names what is in reach: helm, pool or bunk.
-- After a turn the sub glides out of it and stays there: `PLAYERSUB.coast` works out how far it still swings, and `pilot` lets the view swing along. The outside camera drifts back behind a moving sub about a second after you stop looking around.
+- After a turn the sub glides out of it and stays there: `PLAYERSUB.coast` works out how far it still swings, and `pilot` lets the view swing along. The view, outside and at the helm, stays right behind the nose. Holding the right button looks around (`free`, `D.fy`), and letting go brings it back.
 - **Speeds** of swimming and every sub are in one table, `PACE` in `js/game/moves.js`, with the old numbers beside it. Survival swims at 4, fast 5, and with the scooter at 5, fast 6.5; dev mode and the sandbox keep 8.5 and 17. Every sub's normal speed should stay above fast swimming.
 - **Life aboard** (`aboard.js`, survival only, numbers at the top in `FIT`): within about 45 of the pod, a base or a building a sub mends and charges. The Minnow drives 15 minutes on a battery and the Manatee 40; fast driving uses 1.7 times as much. The Tadpole has pedals and never runs out.
 - Batteries charge in 40 s near anything with power, or in 6 minutes just drifting. Empty means about half speed, never stranded. Hard bumps and pushing at the depth limit wear the hull; under 30% there is no fast speed, and it mends by itself.
@@ -49,7 +49,7 @@ Survival only. Wren, Juno and Otto swim down 12 seconds after the first room wit
 - At night they sleep in a free bed, or sit on the floor. Indoors they find a way a few steps a frame (`seek`), outside they swim over rooms and round buildings.
 - The bodies are made one part a frame before anyone shows (`made`), they add no lights, and they only show within 75 m (45 on a phone). Saved as `co`.
 ## Swimming and the hand scooter (`js/game/hands.js`)
-A new survival game starts with bare hands: one holds the multitool, the other swims, at 4, or 5 with Shift. The hand scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and goes 5, fast 6.5; every sub is quicker. `hasScooter()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves). The first tank holds 120 seconds (`AIR` in `survival.js`).
+A new survival game starts with bare hands: one holds the multitool, the other swims, at 4, or 5 with Shift. Made, it is a tool in the quick slots: its key takes it out and puts it away (`scooterOut()`), saved as `o` in `inv`. The hand scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and goes 5, fast 6.5; every sub is quicker. `hasScooter()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves). The first tank holds 120 seconds (`AIR` in `survival.js`).
 
 ## Air, water and food for a base (`js/life.js` models, `js/game/life.js` rules)
 - The first tank holds 5 minutes (`AIR` in `survival.js`), with warnings at 1:30, 30 and 10 seconds. Outside, it refills only within 2 m (`AIRBY`) of the pod or a room, close to a running oxygen generator that stands by one, at the surface, or in the sea's own air vents. Turbines, stations and docks give none.

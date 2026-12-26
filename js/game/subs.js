@@ -1,5 +1,5 @@
 /* ---------- Your submarines: built at a sub dock, parked wherever you leave them ---------- */
-const SUBS=[['tadpole',{iron:6,sand:4,copper:3},'Small, quick and open to the water, with 150 seconds of spare air. Goes to 68 m.'],['minnow',{iron:14,sand:8,copper:9},'A dry cabin that refills your air. The fastest one. Goes to 88 m, deep enough for the wreck and the cave.'],['manatee',{iron:30,sand:18,copper:20},'A home that moves, with rooms to walk around, a bunk and a pool to swim out of. Goes to 130 m.']].map(([k,cost,txt],i)=>({k,cost,txt,i,d:MORESUBS.all[i]}));
+const SUBS=[['tadpole',{iron:6,sand:4,copper:3},'Small, quick and open to the water, with 150 seconds of spare air. Goes to 68 m.'],['minnow',{iron:14,sand:8,copper:9},'A dry cabin that refills your air. The fastest one. No depth limit, deep enough for the wreck and the cave.'],['manatee',{iron:30,sand:18,copper:20},'A home that moves, with rooms to walk around, a bunk and a pool to swim out of. Goes to 130 m.']].map(([k,cost,txt],i)=>({k,cost,txt,i,d:MORESUBS.all[i]}));
 const fleet=[],made=[];let lampOn=null,lampK=0,deepT=0,subF=0;
 const cabL=coarse?[]:[0,1,2].map(()=>{const p=new T.PointLight(0xffffff,0,3,1.6);p.userData.i=0;scene.add(p);return p}),headL=coarse?null:new T.SpotLight(0xfff0cf,0,70,.5,.75,1);
 if(headL)scene.add(headL,headL.target);
@@ -92,12 +92,13 @@ function enterSub(e,walkIn){
   cam.near=.06;
   U.uFade.value.set(.4,1.6);
   if(walkIn)subFoot(0,e.d.walk.pool[1]+1.12,0);else{D.sm='seat';D.yaw=e.s.yaw-PI;D.pit=0}
+  D.fy=D.fp=0;
   size();
   diveUI();
   if(lastPtr!='touch')lock();
   if(!G.toldS||G.toldS<e.i+1){
     G.toldS=e.i+1;
-    say(walkIn?'Walk to the glass nose and take the helm.':coarse?'Left thumb drives, right thumb looks, and the nose follows where you look.':'W and S to drive, the nose follows your mouse. Space and C for up and down.')
+    say(walkIn?'Walk to the glass nose and take the helm.':coarse?'Left thumb drives, right thumb looks, and the nose follows where you look.':'W and S to drive, the nose follows your mouse. Hold right click to look around. Space and C for up and down.')
   }
 }
 const foot={x:0,z:0,bob:0};function subFoot(x,z,yaw){D.sm='walk';foot.x=x;foot.z=z;D.yaw=D.sub.s.yaw+yaw-PI;D.pit=-.04}
@@ -216,13 +217,15 @@ function pilot(dt){
   subPose(e,t);
   U.uSubM.value.copy(e.sub.g.matrixWorld).invert();
   if(!aimed){D.yaw+=s.yaw-y0;D.pit=clamp(D.pit+s.pitch-p0,-1.35,1.35)}
-  // the outside camera drifts back behind a moving sub once you stop looking around
-  D.still=(D.still||0)+dt;
-  if(D.sm=='out'&&!aimed&&D.still>1.2&&(Math.abs(s.speed)>.5||Math.abs(s.wy)>.05)){
-    const k=Math.min(1,dt*1.6);
-    D.yaw+=wrapA(s.yaw-PI-D.yaw)*k;
-    D.pit+=(s.pitch-D.pit)*k
+  // The view stays right behind the nose, leaning a little toward where you steer. Looking around ends when you let go
+  D.go=go||lr||up;
+  if(!wk){
+    const back=1-Math.exp(-dt*5);
+    if(!aimed){D.yaw+=wrapA(s.yaw-PI-D.yaw)*back;D.pit+=(s.pitch-D.pit)*back}
+    else D.yaw=s.yaw-PI+clamp(wrapA(D.yaw+PI-s.yaw),-1.2,1.2);
+    if(!free.on&&(lastPtr!='touch'||D.go)){D.fy=wrapA(D.fy)*(1-back);D.fp*=1-back}
   }
+  const vy=s.yaw-PI+wrapA(D.yaw+PI-s.yaw)*.3+D.fy,vp=s.pitch+(D.pit-s.pitch)*.3+D.fp;
   if(wk){
     const v=(fast?3.1:1.9)*dt,a=D.yaw+PI-s.yaw,f=go*v,r=lr*v,c=Math.cos(a),q=Math.sin(a),dx=q*f-c*r,dz=c*f+q*r;
     let m=0;
@@ -235,15 +238,14 @@ function pilot(dt){
     cam.quaternion.copy(e.sub.g.quaternion).multiply(sQ.setFromEuler(sE))
   }
   else if(D.sm=='seat'){
-    const ly=clamp(wrapA(D.yaw+PI-s.yaw),-2.75,2.75),lp=clamp(D.pit-s.pitch,-1.25,1.25),n=Math.sin(ly);
-    D.yaw=s.yaw+ly-PI;
+    const ly=clamp(wrapA(vy+PI-s.yaw),-2.75,2.75),lp=clamp(vp-s.pitch,-1.25,1.25),n=Math.sin(ly);
     q1.set(d.seat[0]+n*(.08+.2*ss(1.2,2.2,Math.abs(ly))),d.seat[1]+Math.sin(t*1.1)*.0035,d.seat[2]+.015-(1-Math.cos(ly))*.03-s.thr*.012);
     cam.position.copy(q1).applyMatrix4(e.sub.g.matrixWorld);
     sE.set(lp-(e.i?.115:.17),ly+PI,0);
     cam.quaternion.copy(e.sub.g.quaternion).multiply(sQ.setFromEuler(sE))
   }
   else{
-    const a=D.yaw+PI,pt=D.pit-.2,r=d.cam*(cam.aspect<1?1.37:1)*(1+clamp(s.speed,0,9)*.012);
+    const a=vy+PI,pt=clamp(vp-.2,-1.45,1.3),r=d.cam*(cam.aspect<1?1.37:1)*(1+clamp(s.speed,0,9)*.012);
     cam.position.set(s.p.x-Math.sin(a)*Math.cos(pt)*r,s.p.y-Math.sin(pt)*r+d.cam*.065,s.p.z-Math.cos(a)*Math.cos(pt)*r);
     cam.position.y=Math.max(cam.position.y,H(cam.position.x,cam.position.z)+.7);
     cam.up.set(0,1,0);

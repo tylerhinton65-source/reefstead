@@ -331,7 +331,8 @@ function movePeople(dt,t){
     const L=va.length();
     d.p.addScaledVector(va,Math.min(1,dt*4/(L+1.500)));
     keepOff(d.p);
-    if(L>1)d.y=Math.atan2(va.x,va.z);
+    // turn smoothly, and not at all when the way is nearly straight up or down
+    if(L>1&&Math.hypot(va.x,va.z)>.6)d.y+=wrapA(Math.atan2(va.x,va.z)-d.y)*Math.min(1,dt*2.5);
     O.position.copy(d.p);
     O.position.y+=Math.sin(t*2+i)*.15;
     O.rotation.set(Math.min(.35,L*.05),d.y,0);
