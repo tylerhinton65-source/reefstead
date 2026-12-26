@@ -42,6 +42,13 @@ ITEMS.builder={n:'Builder',w:.7,d:.7,h:.6,mk(k){
   mk(k);
   k.o=o
 }};
+// the scooter's picture for its slot
+ITEMS.scooter={n:'Hand scooter',w:.7,d:.7,h:.6,mk(k){
+  const o=k.o;
+  k.o=o.clone().multiply(k.m(0,.3,0,0,.9,0,1.05,1.05,1.05));
+  scootBody(k);
+  k.o=o
+}};
 const rig=(()=>{
   const k=new Kit;
   mk(k);

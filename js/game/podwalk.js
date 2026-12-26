@@ -36,7 +36,7 @@ function podAim(b){
   }
   podLook=hold||bp?null:best;
   const n=podLook?podLook.n:'',a=$('act');
-  if(!hold&&!bp)$('aimT').textContent=!coarse&&!locked()&&!D.menu?'Click to look around':n&&!coarse?'E: '+n:n;
+  if(!hold&&!bp)$('aimT').textContent=n&&!coarse?'E: '+n:n;
   if(n&&a.textContent!=n)a.textContent=n;
   a.hidden=!n
 }
