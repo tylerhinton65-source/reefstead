@@ -513,16 +513,17 @@ async function start(d){
   };
   const mine=d&&d.b;
   setQuality(startLevel());
-  boot(.5,'Building your base');
-  bootAlong(.5);
+  boot(.32,'Building your base');
   await breathe();
   SAVES.backdrop(mine&&d);
-  boot(.56,'Waking up the fish');
+  boot(.36,'Waking up the fish');
   await breathe();
   for(let i=0;i<60;i++)step(.05);
-  await warm(k=>boot(.6+.38*k,'Lighting the water'));
+  boot(.4,'Lighting the water');
+  // whatever goes wrong in there, carry on: things not prepared yet are prepared when they first come into view
+  await warm(k=>boot(.4+.59*k)).catch(e=>console.error('warm: '+(e.stack||e)));
   size();
-  boot(1,'Ready');
+  bootDone();
   fx.draw();
   if(mine)begun();else{
     $('bootmsg').textContent=SOLO?'Dive in, gather, and build a home of your own.':'Build a city under the sea, then swim through it.';

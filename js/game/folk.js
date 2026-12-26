@@ -127,7 +127,7 @@ void fin(inout vec3 c){float u=(vO.z-.11)/.44,x=abs(vO.x)-.093-.02*u;c=mix(uSuit
 `;
 const VIEW=`vec3 vV=normalize(vViewPosition);float fr=1.-clamp(dot(normal,vV),0.,1.);vec3 Lk=normalize((viewMatrix*vec4(.3,.9,.35,0.)).xyz);float wr=dot(normal,Lk);`;
 const look=w=>{
-  const c=n=>new T.Color(n),m=wet(std()),base=m.onBeforeCompile;
+  const c=n=>new T.Color(n),m=wet(std(),{kinds:'paint'}),base=m.onBeforeCompile;
   const u={uSuit:{value:c(w.suit)},uTrim:{value:c(w.trim)},uSkin:{value:c(w.skin)},uHair:{value:c(w.hair)},uIris:{value:c(w.iris)},uLip:{value:c(w.lip)},
     uFace:{value:new T.Vector4(w.freckles||0,w.beard||0,w.smile,/bald|scarf/.test(w.style)?0:1)},uMood:{value:new T.Vector4(0,0,0,0)},uDry:{value:0}}; // uMood: blink, look x, look y, mouth open
   m.onBeforeCompile=s=>{
@@ -139,7 +139,8 @@ const look=w=>{
       .replace('surf(diffuseColor.rgb);','surf(diffuseColor.rgb);\n if(kd(40.))suit(diffuseColor.rgb);else if(kd(41.))face(diffuseColor.rgb);else if(kd(42.))hair(diffuseColor.rgb);else if(kd(43.))eye(diffuseColor.rgb);else if(kd(44.))rubber(diffuseColor.rgb);else if(kd(45.))fin(diffuseColor.rgb);')
       .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
         if(vMk.y>39.)roughnessFactor=kd(43.)?mix(.5,.06,gGloss):kd(41.)?mix(.8,.5,gSkin):kd(42.)?.55:mix(.82,.42,gGloss);`)
-      .replace('// grass further off',`if(kd(40.)&&gCloth>.5){float fz=1.-smoothstep(.002,.014,length(dFdx(vO))+length(dFdy(vO)));if(fz>.01){vec3 ox=dFdx(vO),oy=dFdy(vO);float st=max(1.,.0016/max(1e-6,min(length(ox),length(oy)))),b0=folds(vO),bx=(folds(vO+ox*st)-b0)/st,by=(folds(vO+oy*st)-b0)/st;
+      .replace('// grass further off',`if(kd(40.)&&gCloth>.5){float fz=1.-smoothstep(.002,.014,length(dFdx(vO))+length(dFdy(vO)));if(fz>.01){vec3 ox=dFdx(vO),oy=dFdy(vO);float st=max(1.,.0016/max(1e-6,min(length(ox),length(oy))));
+          vec3 bh=vec3(0.);for(int i=0;i<uTri;i++)bh[i]=folds(vO+(i==1?ox*st:i==2?oy*st:vec3(0.)));float bx=(bh.y-bh.x)/st,by=(bh.z-bh.x)/st;
           vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}
       // grass further off`)
       .replace('float rm=1.-abs(dot(normal,normalize(vViewPosition)));',`float rm=1.-abs(dot(normal,normalize(vViewPosition)));

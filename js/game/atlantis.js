@@ -15,7 +15,7 @@ scene.add(g);
 /* ---------- old stone, old gold, mosaics and crystals ---------- */
 const NL=coarse?3:6;
 const uL={value:Array.from({length:NL},()=>new T.Vector4(0,-900,0,1))},uLc={value:Array.from({length:NL},()=>new T.Vector3)},uPulse={value:1};
-const mRuin=wet(std({envMapIntensity:.4}),{});
+const mRuin=wet(std({envMapIntensity:.4}),{kinds:'stone'});
 {
 const first=mRuin.onBeforeCompile;
 mRuin.onBeforeCompile=s=>{
@@ -37,13 +37,13 @@ float stoneH(vec3 w,vec2 u,float px){
   if(nr>.01)h+=nr*(.014*v3(w*17.)-.012*smoothstep(.55,.95,v3(w*vec3(7.,13.,7.)+3.)));
   if(kd(40.))h-=.08*joints(u,vec2(3.4,1.55),.09)*(1.-smoothstep(.05,.3,px));
   if(kd(44.))h-=.05*joints(u,vec2(1.5,1.5),.06)*(1.-smoothstep(.05,.25,px));
-  if(kd(41.)){float x=fract(u.x*20.)*2.-1.,f=1.-smoothstep(.12,.4,fwidth(u.x*20.));h-=.085*(1.-x*x)*f+.05*(1.-smoothstep(.02,.05,abs(fract(u.y/2.6)-.02)*2.6));}
+  if(kd(41.)){float x=fract(u.x*20.)*2.-1.,f=1.-smoothstep(.12,.4,gU.x*20.);h-=.085*(1.-x*x)*f+.05*(1.-smoothstep(.02,.05,abs(fract(u.y/2.6)-.02)*2.6));}
   if(kd(42.))h+=.13*smoothstep(.13,.07,keyed(u)*.66)+.1*smoothstep(.07,.03,min(u.y,1.-u.y));
   if(kd(43.)){vec2 q=u*vec2(1.,1.15);q.x+=.5*mod(floor(q.y),2.);vec2 f=fract(q);h=.08*f.y-.09*smoothstep(.42,.5,abs(f.x-.5))+.03*n+.02*v3(w*6.);}
   if(kd(47.))h-=.035*smoothstep(.022,.0,abs(v3(w*vec3(.6,.35,.6)+7.)+.12*v3(w*2.3)-.56))*smoothstep(.5,.66,v3(w*.23+2.));
   return h;}
 void ruin(inout vec3 c){
-  float px=max(fwidth(vW.x),max(fwidth(vW.y),fwidth(vW.z)));
+  float px=max(gW.x,max(gW.y,gW.z));
   float big=v3(vW*.17+3.),mid=v3(vW*.8),fine=v3(vW*4.1),near=1.-smoothstep(.02,.1,px);
   gA=0.;gB=0.;gG=0.;
   if(kd(46.)||kd(45.))return;
@@ -70,7 +70,7 @@ void ruin(inout vec3 c){
   c*=.72+.34*mid+.22*(fine-.5);
   c=mix(c,c*vec3(1.1,.95,.78),smoothstep(.45,.8,v3(vW*.33+20.))*.7);          // warmer veins
   if(kd(40.)){vec2 q=vU/vec2(3.4,1.55);float r=floor(q.y);q.x+=.5*mod(r,2.)+.13*h1(vec2(r,3.));c*=.9+.2*h1(vec2(floor(q.x),r)+floor(vMk.z*50.));gA=.62*joints(vU,vec2(3.4,1.55),.11)*(1.-smoothstep(.06,.4,px));}
-  if(kd(41.)){float x=fract(vU.x*20.)*2.-1.;gA=.7*(1.-x*x)*(1.-smoothstep(.12,.5,fwidth(vU.x*20.)));}
+  if(kd(41.)){float x=fract(vU.x*20.)*2.-1.;gA=.7*(1.-x*x)*(1.-smoothstep(.12,.5,gU.x*20.));}
   if(kd(42.)){float d=keyed(vU)*.66,k=1.-smoothstep(.09,.12,d);gA=(1.-k)*.6;gG=k*smoothstep(.42,.55,v3(vW*1.1+5.))*.9;c=mix(c,vec3(.10,.27,.33)*(.6+.8*mid),(1.-k)*.55*smoothstep(.6,.35,big));}
   if(kd(44.)){
     // mosaics: rings and rays of blue, sea green and gold round the temple, half lost under the sand
@@ -83,7 +83,7 @@ void ruin(inout vec3 c){
     gA=max(gA,joints(vU,vec2(1.5,1.5),.07)*(1.-smoothstep(.06,.4,px)));}
   if(kd(43.)){
     float old=smoothstep(.38,.62,v3(vW*.55+11.)*.6+big*.25+fine*.2-.12*vUp);
-    vec2 q=vU*vec2(1.,1.15);q.x+=.5*mod(floor(q.y),2.);float ed=smoothstep(.36,.5,abs(fract(q.x)-.5))*.7+smoothstep(.14,.0,fract(q.y))*.7;ed*=1.-smoothstep(.15,.6,fwidth(q.x)+fwidth(q.y));
+    vec2 q=vU*vec2(1.,1.15);q.x+=.5*mod(floor(q.y),2.);float ed=smoothstep(.36,.5,abs(fract(q.x)-.5))*.7+smoothstep(.14,.0,fract(q.y))*.7;ed*=1.-smoothstep(.15,.6,gU.x+gU.y*1.15);
     vec3 au=mix(vec3(.95,.58,.16),vec3(1.,.74,.32),fine)*(.75+.4*h1(floor(q)));
     c=mix(au,mix(vec3(.10,.42,.38),vec3(.26,.62,.52),fine)*(.55+.6*mid),old);gG=1.-old;gA=ed*.7;}
   float streak=v3(vec3(vW.x*1.7,vW.y*.13,vW.z*1.7)+9.);
@@ -115,7 +115,10 @@ void ruin(inout vec3 c){
       if(fz>.01&&vMk.y>39.&&vMk.y<44.5||kd(47.)&&fz>.01){
         if(length(ux)+length(uy)>2.){ux=vec2(0.);uy=vec2(0.);} // the seam where a round thing closes
         float st=max(1.,.012/max(1e-6,min(length(wx),length(wy))));
-        float b0=stoneH(vW,vU,px),bx=(stoneH(vW+wx*st,vU+ux*st,px)-b0)/st,by=(stoneH(vW+wy*st,vU+uy*st,px)-b0)/st;
+        // one copy of stoneH, run three times (see uTri in graphics.js)
+        vec3 bh=vec3(0.);
+        for(int i=0;i<uTri;i++){float ax=i==1?st:0.,ay=i==2?st:0.;bh[i]=stoneH(vW+wx*ax+wy*ay,vU+ux*ax+uy*ay,px);}
+        float bx=(bh.y-bh.x)/st,by=(bh.z-bh.x)/st;
         vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);
         normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}
       #include <lights_physical_fragment>`)
