@@ -19,7 +19,7 @@ const SAVES=(()=>{
   const write=()=>!busy&&!!cur&&put(cur,{...dump(),name,at:Date.now()});
 
   const journal=()=>{const j=$('jr');return!!j&&!j.hidden};
-  const shut=()=>{INV.toggle(false,true);if(WILDS.open)WILDS.toggle(false);if(journal())LOOT.toggle(false)};
+  const shut=()=>{INV.toggle(false,true);if(WILDS.open)WILDS.toggle(false);if(journal())LOOT.toggle(false);if(CREW.open)CREW.toggle(false)};
   // Put a game on screen. If it will not open, its save is left alone and play goes on in a new one.
   function show(s,k,n){
     busy=true;
@@ -269,7 +269,7 @@ const SAVES=(()=>{
     ours=had=false;
     if(!asked&&D.on&&!ride){relock=true;pause()}
   });
-  const busyScreen=()=>ride||hold||bp||sel||mode||D.card||D.on&&D.menu||WILDS.open||journal()||$('top').style.visibility=='hidden';
+  const busyScreen=()=>ride||hold||bp||sel||mode||D.card||D.on&&D.menu||WILDS.open||journal()||CREW.open||$('top').style.visibility=='hidden';
   addEventListener('keydown',e=>{
     const esc=e.code=='Escape',listUp=!$('saves').hidden;
     if(!listUp&&!paused()){

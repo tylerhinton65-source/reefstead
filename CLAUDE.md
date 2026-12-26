@@ -23,7 +23,7 @@ A cozy 3D game: Subnautica meets an underwater city builder. You start in a smal
 | Area | Files |
 |---|---|
 | World | `js/places.js js/loot.js js/cliffs.js js/wilds.js js/surface.js js/creatures.js js/game/reef.js js/game/fish.js` |
-| Building and survival | `js/rooms.js js/life.js js/pod.js js/power.js js/mine.js js/people.js js/game/life.js js/game/mines.js js/game/colony.js js/game/podwalk.js js/game/base.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/inventory.js js/game/city.js js/game/hud.js` |
+| Building and survival | `js/rooms.js js/life.js js/pod.js js/power.js js/mine.js js/people.js js/game/life.js js/game/mines.js js/game/colony.js js/game/crew.js js/game/podwalk.js js/game/base.js js/game/power.js js/game/needs.js js/game/survival.js js/game/toolbar.js js/game/inventory.js js/game/city.js js/game/hud.js` |
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js js/game/aboard.js` |
 | Player and controls | `js/arms.js js/game/player.js js/game/hands.js js/game/controls.js js/game/moves.js` |
 | Sound | `js/sound.js` |

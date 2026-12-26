@@ -1,7 +1,7 @@
 /* ---------- Colonists: three people who move in once a room has power, and help where they are needed ----------
    Survival only. By day each takes a task from JOBS and does it. What they get goes straight into your stores.
    At night they sleep, in a bed if there is a free one. They need nothing from you and can't be hurt.
-   A job is {id,n,find(c)}. find returns the best task for that person right now, or null:
+   A job is {id,n,t,room,find(c)}. n and t are its name and what it does, room() is how many people it has work for. find returns the best task for that person right now, or null:
      {key,x,y,z,yaw,out,pose,text,score,step(c,dt)}   key: one person per key. out: in the sea or in a room.
      step runs while they are there and returns true when the task is done. text is what they say they are doing.
    Another building can offer work with COLONY.JOBS.push({...}). Saved as `co`. */
@@ -328,7 +328,7 @@ const homeAt=()=>{const h=hatches()[0];return h?doorOut(h,v1):camp({i:0},v1)};
 
 /* ---- the jobs ---- */
 const JOBS=[
-  {id:'farm',n:'Farm',find(c){
+  {id:'farm',n:'Farm',t:'Pick, plant again and look after the plants, so they grow twice as fast.',none:'Nothing to grow in yet. Build a farm dome or a grow bed.',room:()=>base.it.filter(q=>ITEMS[q.t].grow).length,find(c){
     let b=null,bs=0;
     for(const q of base.it){
       const d=ITEMS[q.t];
@@ -359,7 +359,7 @@ const JOBS=[
     }
     return b
   }},
-  {id:'mine',n:'Mines',find(c){
+  {id:'mine',n:'Mine',t:'One person at each mine. It digs twice as fast.',none:'No mine yet. Build one from Mining.',room:()=>city.b.filter(b=>b.t=='mine').length,find(c){
     let b=null,bs=0;
     const h=homeAt();
     for(const m of city.b){
@@ -378,7 +378,7 @@ const JOBS=[
     }
     return b
   }},
-  {id:'dig',n:'Dig by hand',find(c){
+  {id:'dig',n:'Gather',t:'Cut ore by hand, whatever you have least of.',room:()=>99,find(c){
     let b=null,bs=0;
     const h=homeAt(),pd=podB();
     for(const o of ores.L){
@@ -408,20 +408,36 @@ const JOBS=[
     }}
   }}
 ];
-// people you gave a job come first, in order; the rest help wherever they are needed most
+// hand out the jobs you asked for. Whoever already has one keeps it; everyone else helps where they are needed most
 function roles(){
-  let i=0;
-  for(const c of L)c.role='';
-  for(const j of JOBS)for(let n=want[j.id]||0;n>0&&i<L.length;n--)L[i++].role=j.id
-}
-function choose(c){
-  let b=null;
-  for(const j of JOBS){
-    if(c.role&&c.role!=j.id)continue;
-    const q=j.find(c);
-    if(q&&(!b||q.score>b.score)){b=q;q.job=j.id}
+  const left={...want};
+  for(const c of L)if(left[c.role]>0)left[c.role]--;else c.role='';
+  for(const j of JOBS)for(const c of L)if(!c.role&&left[j.id]>0){
+    c.role=j.id;
+    left[j.id]--;
+    if(c.task&&c.task.job!=j.id){c.task=null;c.legs=[];c.hide=false;c.t=99}
+    c.think=0
   }
-  return b
+}
+const free=()=>L.length-JOBS.reduce((n,j)=>n+(want[j.id]||0),0);
+function assign(id,n){
+  const v=(want[id]||0)+n;
+  if(v<0||n>0&&free()<n)return false;
+  want[id]=v;
+  roles();
+  return true
+}
+// someone whose own job has no work right now helps out elsewhere
+function choose(c){
+  const pick=J=>{
+    let b=null;
+    for(const j of J){
+      const q=j.find(c);
+      if(q&&(!b||q.score>b.score)){b=q;q.job=j.id}
+    }
+    return b
+  };
+  return c.role&&pick(JOBS.filter(j=>j.id==c.role))||pick(JOBS)
 }
 
 /* ---- what they do next ---- */
@@ -513,7 +529,7 @@ function arrive(){
     goHome(c)
   }
   SOUND.found();
-  say('Three people swam down to join you: Wren, Juno and Otto. They\'ll help where they\'re needed.');
+  say(`Wren, Juno and Otto swam down to join you. They\'ll help where they\'re needed. ${coarse?'Tap the people button':'Press T'} to give them jobs.`);
   save()
 }
 function place(c){ // after loading a game
@@ -596,5 +612,5 @@ function loadC(s){
   for(const j of JOBS)want[j.id]=clamp(o.want&&o.want[j.id]|0,0,L.length);
   roles()
 }
-return{TUNE,JOBS,step,goal,doing,roles,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
+return{TUNE,JOBS,step,goal,doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
 })();

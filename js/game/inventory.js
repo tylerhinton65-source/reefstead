@@ -183,6 +183,7 @@ function toggle(v=win.hidden,quietly){
   if(v){
     if(WILDS.open)WILDS.toggle(false);
     LOOT.toggle(false);
+    if(CREW.open)CREW.toggle(false);
     if(bp||hold)cancel();
     if(D.menu)TOOLBAR.list(false);
     unlock();
