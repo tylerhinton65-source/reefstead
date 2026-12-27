@@ -296,8 +296,8 @@ const parts={
     k.bx(.34,.035,.02,.04,.165,-.196,'#14191c');rb(k,.34,.012,.12,.005,.04,.135,-.23,b,0,.15);
     k.bx(.4,.06,.012,0,.05,-.2,b);k.bx(.12,.012,.014,0,.07,-.206,DARK);
     rb(k,.3,.01,.22,.004,.02,.315,.12,PAPER);k.bx(.29,.2,.008,.02,.4,.21,b,0,0,.25);k.bx(.21,.24,.004,.02,.42,.2,PAPER,0,0,.25);
-    k.bx(.115,.016,.09,-.17,.252,-.13,DARK);
-    for(let i=0;i<4;i++)k.cy(.009,.009,.012,-.205+i*.023,.265,-.145,['#4fae5a','#d9b45a','#d9b45a','#e0463a'][i],i==3?1:.1,12);
+    k.bx(.115,.016,.09,-.17,.29,-.03,DARK);k.bx(.32,.088,.03,.0+.08*-1,.247,-.189,DARK);
+    for(let i=0;i<4;i++)k.cy(.009,.009,.012,-.205+i*.023,.303,-.045,['#4fae5a','#d9b45a','#d9b45a','#e0463a'][i],i==3?1:.1,12);
     both(s=>{k.bx(.05,.014,.05,s*.2,.007,.15,DARK);k.bx(.05,.014,.05,s*.2,.007,-.15,DARK)});
     k.pipe([[.2,.08,.2],[.24,.05,.25],[.25,.02,.2]],.008,DARK)
   }},
@@ -390,7 +390,13 @@ const pictures={
   plate:{at:[-1.45,.815,-10.692],w:.32,h:.055,px:[512,88],draw:(x,W,H)=>{x.fillStyle='#caa450';x.fillRect(0,0,W,H);text(x,'JERRY  ·  SENIOR VICE MANAGER',W/2,H*.68,H*.46,'#2a1d0a',700)}},
   chart:{at:[-1.35,1.75,BACK+.012],w:1.3,h:.8,px:[780,480],draw:(x,W,H)=>{x.fillStyle='#f6f3ea';x.fillRect(0,0,W,H);text(x,'JERRY\'S BONUS',W/2,H*.15,H*.1,'#23404f',700);x.strokeStyle='#8a9399';x.lineWidth=3;x.beginPath();x.moveTo(W*.1,H*.2);x.lineTo(W*.1,H*.88);x.lineTo(W*.93,H*.88);x.stroke();x.strokeStyle='#3b8a5a';x.lineWidth=12;x.beginPath();x.moveTo(W*.12,H*.8);x.lineTo(W*.35,H*.7);x.lineTo(W*.5,H*.62);x.lineTo(W*.7,H*.38);x.lineTo(W*.9,H*.22);x.stroke();x.strokeStyle='#b8492f';x.lineWidth=6;x.beginPath();x.moveTo(W*.12,H*.42);x.lineTo(W*.4,H*.6);x.lineTo(W*.65,H*.74);x.lineTo(W*.9,H*.84);x.stroke();text(x,'everyone else',W*.8,H*.72,H*.055,'#b8492f',500)}},
   boss:{at:[-2.25,1.105,-11.2],w:.5,h:.3,ry:PI-.5,px:[400,240],draw:(x,W,H)=>{x.fillStyle='#1d6b3a';x.fillRect(0,0,W,H);for(let i=0;i<7;i++){x.fillStyle='#fff';for(let j=0;j<=i;j++){x.fillStyle=j==i?'#fff':'#2f4f9a';x.fillRect(W*(.04+i*.135),H*(.3+j*.06),W*.11,H*.24);x.strokeStyle='#16502b';x.strokeRect(W*(.04+i*.135),H*(.3+j*.06),W*.11,H*.24)}}}},
-  jam:{at:[-.165,.25,-.203],w:.13,h:.042,ry:PI,px:[260,84],draw:(x,W,H)=>{x.fillStyle='#a8c46a';x.fillRect(0,0,W,H);text(x,'LOW ON CYAN',W/2,H*.46,H*.36,'#1d2a14',700);text(x,'(it only prints black)',W/2,H*.82,H*.27,'#1d2a14',500)}},
+  // what the printer has to say, and the page it had in it all along
+  jam:{at:[-.08,.247,-.2045],w:.3,h:.072,ry:PI,px:[600,144],live:1,say:(x,W,H,n)=>{
+    x.fillStyle='#b4d070';x.fillRect(0,0,W,H);
+    const[a,b]=[['Cannot print in black.','Please buy more yellow.'],['Thank you','for your feedback.'],['Now printing','1 of 400.']][n];
+    text(x,a,W/2,H*.44,H*.34,'#1d2a14',700);text(x,b,W/2,H*.84,H*.34,'#1d2a14',700)
+  }},
+  page:{at:[0,-9,0],w:.42,h:.297,px:[840,594],draw:(x,W,H)=>{slide()(x,W,H);x.fillStyle='#b8492f';x.fillRect(0,0,W,H*.12);text(x,'Q3 Synergy v15',W/2,H*.09,H*.085,'#fff',700)}},
   floor:{at:[0,2.48,END-.027],w:.28,h:.12,ry:PI,px:[224,96],live:1}
 };
 pictures.wall.forEach(q=>{if(q.i!=null)q.at=[-3.55+q.i*.5,1.75,GLASS+.082]});
