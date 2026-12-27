@@ -382,6 +382,92 @@ function jelly(hi){const P=[],U=[],Q=[],I=[];let b=0;const add=(nu,nv,f,id)=>{fo
   for(let i=0;i<5;i++){const a0=i/5*TAU;add(6,hi?26:12,(u,v)=>{const w=(.16+.1*S(v*PI))*(1-v*.55),e=(u-.5)*2,a=a0+v*.9,r=.16+.1*v;return[S(a)*r+C(a)*e*w,.3-v*2.5,C(a)*r-S(a)*e*w+.06*S(v*34+u*5)*Math.abs(e)]},1)}
   const m=hi?22:10;for(let i=0;i<m;i++){const a=i/m*TAU,L=1.7+hash(i,3)*2.1;add(1,hi?18:8,(u,v)=>[S(a)*.94+(u-.5)*.022*C(a),-.08-v*L,C(a)*.94-(u-.5)*.022*S(a)],2)}
   const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('part',new T.Float32BufferAttribute(Q,1));g.setIndex(I);g.computeVertexNormals();return g}
+/* ---------- lobster ----------
+   About 1.1 long from claws to tail, standing on y=0. It wears the crab effect: `lg` says 1.3 legs that step forward,
+   2 claws, 3 the finger that opens, 4 the tail, 5 feelers. blue: the rare coat. */
+function lobster(hi,blue){
+  const k=new Kit,L=[],tag=(f,build)=>{build();while(L.length<k.A.p.length)L.push(...f)};
+  const [MAIN,DEEP,SUN,PALE,TIP]=(blue?['#1c52a8','#0b1c46','#4fa3ea','#f6dcb4','#e8733a']:['#96311b','#3b1510','#e06a30','#f2d0a0','#2a1311']).map(K),FEEL=blue?K('#e8733a'):K('#d9542c');
+  const mottle=(c,x,y,z)=>{
+    c.lerp(DEEP,.8*sst(.4,.75,nz(x*32+20,z*30+y*20+9)));
+    c.lerp(SUN,.55*sst(.55,.8,nz(x*50+3,z*44+y*30+40)));
+    return c.lerp(PALE,.5*sst(.62,.86,nz(x*62+30,z*62+y*40+3)))
+  };
+  tag([0,0,0],()=>{
+    // the back shield: a groove down the middle, one across like a collar, and a spike between the eyes
+    loft(k,[[-.108,.088,.04,.036],[-.1,.09,.055,.05],[-.05,.094,.064,.057],[.02,.097,.067,.061],[.08,.099,.061,.056],[.125,.102,.047,.043],[.15,.106,.031,.027],[.175,.114,.012,.011],[.215,.126,.002,.002]],hi?36:16,hi?60:24,(u,v,x,y,z)=>{
+      const top=C(u*TAU),c=mottle(MAIN.clone(),x,y,z),collar=.035+.9*Math.abs(x)-.4*(y-.1);
+      c.lerp(DEEP,.85*sst(.006,.001,Math.abs(z-collar))*sst(-.2,.2,top)+.7*sst(.0035,.0005,Math.abs(x))*sst(.5,.9,top)*sst(.1,.06,z));
+      return c.lerp(PALE,.8*sst(-.35,-.8,top)).lerp(SUN,.7*sst(-.094,-.102,z))
+    },24);
+    for(const s of[-1,1]){
+      // small spines beside the spike, stalked eyes, mouth parts and the short inner feelers
+      for(let i=0;i<3;i++)limb(k,[[s*(.012+i*.012),.13-i*.004,.135-i*.02,.005],[s*(.013+i*.013),.139-i*.003,.152-i*.018,.0005]],6,2,()=>SUN,24);
+      limb(k,[[s*.018,.112,.138,.008],[s*.03,.122,.158,.0085],[s*.036,.126,.166,.004]],8,3,()=>SUN,24);
+      k.sp(.0135,s*.039,.128,.17,'#0c0f12',0,1,1,1,12);
+      k.sp(.004,s*.043,.135,.179,'#ffffff',.7,1,1,1,6);
+      limb(k,[[s*.016,.07,.12,.011],[s*.02,.062,.16,.009],[s*.012,.05,.185,.003]],8,3,()=>SUN.clone().lerp(PALE,.3),24)
+    }
+  });
+  // six rings of armour, each tucked under the one before, with a pointed skirt at the sides
+  tag([4,0,0],()=>{
+    const N=6,z0=-.09,z1=-.425;
+    sheet(k,hi?36:16,hi?96:36,(u,v)=>{
+      const a=u*TAU,c=C(a),q=v*N,i=Math.min(N-1,Math.floor(q)),f=q-i,w=mix(.06,.038,Math.pow(v,1.3)),step=1+.085*S(Math.pow(f,.6)*PI*.72)-.07*sst(.9,1,f),low=c<0;
+      const skirt=low?sst(0,.45,-c)*sst(1,.6,-c)*.016*S(f*PI):0,end=sst(1,.985,v)*sst(0,.015,v);
+      return[S(a)*w*step*(1+skirt*4)*end,.086-.016*v+(low?c*w*.55-skirt*1.6:c*w*.9*step)*end,mix(z0,z1,v)-skirt*.8]
+    },(u,v,x,y,z)=>{
+      const q=v*N,f=q-Math.floor(q),c=C(u*TAU),o=mottle(MAIN.clone(),x,y,z);
+      o.lerp(DEEP,.75*sst(.16,.0,f));
+      o.lerp(SUN,.85*sst(.74,.86,f)*sst(-.6,0,c));
+      return o.lerp(PALE,.8*sst(-.4,-.85,c)+.7*sst(.03,.0,Math.abs(f-.93))*sst(-.5,0,c))
+    },24,0,true);
+    // the fan: one plate in the middle and two on each side
+    for(const[a,len,w,y]of[[0,.13,.03,.084],[.42,.135,.034,.071],[-.42,.135,.034,.071],[.85,.125,.034,.058],[-.85,.125,.034,.058]])for(const d of[1,-1])sheet(k,hi?14:8,hi?14:7,(u,v)=>{
+      const x=(u-.5)*2,r=.012+(len-.012)*v,h=w*Math.pow(S(PI*(.12+.62*v)),.8)*Math.sqrt(1-Math.pow(v,7)*.8)*x,s=S(a),c=C(a);
+      return[s*r+c*h,y+d*.003*(1-x*x)*(1-v*.6)-.012*v+.007*x*x,-.418-c*r+s*h]
+    },(u,v)=>{const x=Math.abs(u-.5)*2;return MAIN.clone().lerp(DEEP,.6*sst(.3,.7,nz(u*7+a*9,v*8))).lerp(SUN,.7*sst(.12,.02,x)).lerp(SUN,.8*sst(.74,.82,v)).lerp(PALE,.9*sst(.9,.95,v)).multiplyScalar(1-.12*(S(u*50)*.5+.5))},24,0,d<0);
+    for(const s of[-1,1])for(let i=0;i<4;i++)limb(k,[[s*.028,.058,-.13-i*.055,.006],[s*.036,.04,-.145-i*.055,.0095],[s*.034,.022,-.165-i*.055,.002]],6,2,()=>SUN.clone().lerp(PALE,.4),24)
+  });
+  for(const s of[-1,1])for(let i=0;i<4;i++){
+    const t=[.62,.2,-.22,-.62][i],l=[.94,1,1,.95][i],c=C(t),q=S(t),x0=.045,z0=.07-i*.043,P=[[-.012,.078,.008],[.03,.09,.0105],[.075,.122,.009],[.1,.13,.0075],[.108,.13,.0085],[.135,.1,.0065],[.158,.062,.0052],[.164,.054,.0055],[.18,.02,.0035],[.188,-.004,.0008]].map(([d,y,r])=>[s*(x0+d*l*c),y,z0+d*l*q,r]);
+    const v0=L.length/3;
+    tag([1.3,0,0],()=>limb(k,P,hi?8:6,hi?2:1,(u,v)=>{const j=Math.min(...[3.4,6.6].map(e=>Math.abs(v*9-e)));return MAIN.clone().lerp(DEEP,.5*nz(v*24+i*5,u*6)).lerp(SUN,.35).lerp(PALE,sst(.7,.1,j)*.75).lerp(TIP,sst(.86,.94,v))},24,1.2));
+    for(let n=v0;n<L.length/3;n++)L[n*3+1]=sst(.02,.17,Math.hypot(k.A.p[n*3]-s*x0,k.A.p[n*3+2]-z0)),L[n*3+2]=((i+(s>0?0:1))%2)*PI+i*.4
+  }
+  // one heavy claw for crushing and a slimmer one for cutting
+  for(const s of[-1,1]){
+    const fat=s>0?1.18:.92,W=[s*.125,.1,.285],p=(x,y,z,r)=>[W[0]+s*x,W[1]+y*fat,W[2]+z,r*fat];
+    const skin=(u,v)=>{const a=u*TAU,c=mottle(MAIN.clone(),v*.3+s,S(a)*.05,C(a)*.05);return c.lerp(SUN,.35*sst(.3,-.2,C(a))).lerp(PALE,.7*sst(-.45,-.95,C(a)))};
+    const horn=(u,v)=>MAIN.clone().lerp(SUN,.5+.3*nz(v*20,u*6)).lerp(blue?TIP:PALE,sst(.62,.95,v));
+    tag([2,0,0],()=>{
+      limb(k,[[s*.035,.088,.095,.013],[s*.075,.092,.135,.017],[s*.11,.098,.175,.021],[s*.122,.1,.192,.015],[s*.127,.101,.205,.02],[s*.135,.102,.24,.027],[s*.13,.101,.268,.021],[s*.127,.1,.28,.014]],hi?14:7,hi?4:2,skin,24,1);
+      for(const[x,y,z]of[[.122,.12,.17],[.147,.122,.235],[.12,.127,.245]])limb(k,[[s*x,y-.006,z,.006],[s*x*1.02,y+.012,z+.01,.0005]],6,2,()=>PALE,24);
+      limb(k,[p(0,0,-.01,.012),p(.006,.002,.012,.03),p(.014,.002,.055,.047),p(.012,.002,.1,.05),p(.004,-.006,.14,.038),p(-.004,-.014,.165,.026),p(-.012,-.016,.2,.0185),p(-.022,-.012,.235,.0115),p(-.032,-.002,.26,.0015)],hi?20:9,hi?6:3,(u,v)=>v>.62?horn(u,(v-.62)/.38).lerp(skin(u,v),sst(.72,.62,v)):skin(u,v),24,1.18);
+      for(let i=0;i<5;i++)k.sp(.0055*fat,...p(-.008-i*.004,.004-i*.0005,.165+i*.016,0).slice(0,3),'#f6e2c0',0,1,.8,1,6)
+    });
+    const h=p(0,.03,.118,0);
+    tag([3,h[1],h[2]],()=>{
+      limb(k,[p(.002,.024,.108,.012),p(-.002,.034,.128,.0215),p(-.008,.037,.165,.0175),p(-.018,.031,.205,.0125),p(-.027,.017,.238,.0075),p(-.033,.004,.258,.001)],hi?14:7,hi?5:2,horn,24,1.05);
+      for(let i=0;i<4;i++)k.sp(.005*fat,...p(-.01-i*.004,.021-i*.002,.16+i*.017,0).slice(0,3),'#f6e2c0',0,1,.8,1,6)
+    });
+    // feelers: two long whips that sweep out and back, and two short pairs in front
+    const whip=(Q,r,n,ph)=>{
+      const v0=L.length/3;
+      tag([5,0,ph+s],()=>limb(k,Q.map((q,i)=>[s*q[0],q[1],q[2],mix(r,.0009,i/(Q.length-1))]),hi?6:4,n,(u,v)=>FEEL.clone().lerp(DEEP,.55*sst(.4,.8,S(v*150)*.5+.5)),24));
+      const a=Q[0],b=Q[Q.length-1],D=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
+      for(let n1=v0;n1<L.length/3;n1++)L[n1*3+1]=Math.min(1,Math.hypot(Math.abs(k.A.p[n1*3])-a[0],k.A.p[n1*3+1]-a[1],k.A.p[n1*3+2]-a[2])/D)
+    };
+    limb(k,[[s*.018,.096,.15,.011],[s*.034,.102,.18,.011],[s*.046,.112,.2,.007]],8,3,()=>FEEL,24);
+    while(L.length<k.A.p.length)L.push(0,0,0);
+    whip([[.044,.11,.196],[.075,.15,.262],[.15,.2,.29],[.255,.235,.22],[.35,.245,.08],[.42,.225,-.1],[.46,.19,-.28]],.0058,hi?7:3,0);
+    whip([[.01,.112,.18],[.022,.135,.235],[.05,.165,.285]],.0028,hi?4:2,2);
+    whip([[.01,.11,.18],[.034,.12,.235],[.08,.13,.28]],.0025,hi?4:2,4)
+  }
+  const g=k.geo();
+  g.setAttribute('lg',new T.Float32BufferAttribute(L,3));
+  return g
+}
 /* ---------- lionfish, about as long as a reef fish but twice as wide and tall ----------
    Striped like a sweet, with a crest of thirteen spines and two great feathered fans. It wears the fish effect, so what
    reaches out sideways waves slowly. */
@@ -576,4 +662,4 @@ function octopus(hi){
   k.pipe([[.1,.16,.08],[.2,.1,.13],[.24,.02,.2]],.045,'#d8c3b4');
   return k
 }
-return{turtle,manta,lionfish,grouper,GAPE,octopus,dolphin,shark,whale,crab,eel,jelly,sheet,loft,fin}})();
+return{turtle,manta,lobster,lionfish,grouper,GAPE,octopus,dolphin,shark,whale,crab,eel,jelly,sheet,loft,fin}})();

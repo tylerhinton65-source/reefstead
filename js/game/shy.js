@@ -1,6 +1,6 @@
 /* ---------- An octopus and lionfish ----------
-   One octopus, and three lionfish near you wherever you are. The octopus sits on the sea floor in the
-   colours of the ground. Come close and it blushes red, leaves a cloud of ink and jets off, arms trailing. The lionfish hangs
+   One octopus, and three lionfish near you wherever you are. The octopus sits on the sea floor near you in the
+   colours of the ground, and now and then swims to a new place. Come close and it blushes red, leaves a cloud of ink and jets off, arms trailing. The lionfish hangs
    beside a coral and spreads its fans.
    SHY.step(dt,t) every frame. SHY.octo.near() and SHY.lion.near() bring one in front of you now. */
 const SHY=(()=>{
@@ -13,15 +13,21 @@ const seen=(p,r)=>{
   ball.radius=r;
   return viewF.intersectsSphere(ball)
 };
+// Open sand, with no grass to hide in for a good step around. The grass is taller than an octopus: the first ones were never seen
+const grassy=(x,z)=>{
+  const y=H(x,z);
+  return WILDS.grass(x,z,y,WILDS.homeGrass(x,z,y))*PLACES.bare(x,z)>.1
+};
+const sandy=(x,z)=>!grassy(x,z)&&!grassy(x+1.3,z)&&!grassy(x-1.3,z)&&!grassy(x,z+1.3)&&!grassy(x,z-1.3)&&!ores.L.some(o=>o.hp>0&&Math.hypot(o.x-x,o.z-z)<1.7);
 // a quiet place on the sea floor, near to far metres from the player. perch: beside a coral or a stone
 function spot(near,far,perch,out){
   const c=cam.position;
-  for(let n=0;n<24;n++){
+  for(let n=0,most=perch?24:60;n<most;n++){
     const a=R()*2*PI,d=near+R()*(far-near),x=c.x+Math.sin(a)*d,z=c.z+Math.cos(a)*d,y=H(x,z);
     if(y>42||Math.hypot(H(x+.8,z)-y,H(x,z+.8)-y)>.5)continue;
+    if(!perch&&!sandy(x,z))continue;
     out.set(x,y+.6,z);
-    if(domes.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+2)||solidAt(x,y+.5,z)||AROUND.tight(out,1.5)||n<14&&seen(out,2))continue;
-    if(!perch&&n<18&&WILDS.grass(x,z,y,WILDS.homeGrass(x,z,y))>.3)continue; // sand, not deep in the grass
+    if(domes.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+2)||solidAt(x,y+.5,z)||AROUND.tight(out,1.5)||n<most*.6&&seen(out,2))continue;
     const top=AROUND.top(x,z,.5)-y;
     if(perch?top<.9||top>4.5:top>.3)continue;
     out.y=perch?y+top+.7:y;
@@ -71,7 +77,7 @@ for(const m of[body,limbs]){
   scene.add(m)
 }
 body.scale.setScalar(BIGNESS);
-const octo={p:new T.Vector3,to:new T.Vector3,v:new T.Vector3,on:false,wait:25,state:'sit',yaw:0,time:0,red:0,rest:0,
+const octo={p:new T.Vector3,to:new T.Vector3,v:new T.Vector3,on:false,wait:4,state:'sit',yaw:0,time:0,red:0,rest:0,stroll:15,calm:false,swim:0,q:new T.Quaternion,
   pts:Array.from({length:ARMS},()=>new Float32Array((NODES+1)*3)),low:Array.from({length:ARMS},()=>new Float32Array(NODES+1)),turn:0};
 const thick=s=>.115*Math.pow(1-s,.95)+.007;
 const CALM=new T.Color,RED=new T.Color('#e2482c'),WHITE=new T.Color('#ffffff'),mix3=new T.Color;
@@ -86,9 +92,9 @@ const outward=(j,o)=>{ // the way arm j leaves the body
 };
 const O=new T.Vector3,Tn=new T.Vector3,Sd=new T.Vector3,Un=new T.Vector3;
 function frame(){
-  U.set(0,1,0).applyQuaternion(body.quaternion);
-  Z.set(0,0,1).applyQuaternion(body.quaternion);
-  X.set(1,0,0).applyQuaternion(body.quaternion)
+  U.set(0,1,0).applyQuaternion(octo.q);
+  Z.set(0,0,1).applyQuaternion(octo.q);
+  X.set(1,0,0).applyQuaternion(octo.q)
 }
 // bends the arms. On the ground they lie along it and hold on; swimming they trail behind and snap shut with every push
 function bend(dt,t,fresh){
@@ -99,17 +105,19 @@ function bend(dt,t,fresh){
     outward(j,O);
     if(!jet)O.setY(O.y*.3).normalize();
     const a0=Math.atan2(O.x,O.z),curl=(j%2?1:-1)*(1.3+.9*Math.sin(j*2.3)),slow=t*.45+j*1.7;
-    L[0]=octo.p.x+O.x*.1-U.x*.05;
-    L[1]=octo.p.y+O.y*.1-U.y*.05;
-    L[2]=octo.p.z+O.z*.1-U.z*.05;
+    const wide0=mix(.1,.066,octo.swim),up0=mix(-.05,.03,octo.swim);
+    L[0]=octo.p.x+O.x*wide0+U.x*up0;
+    L[1]=octo.p.y+O.y*wide0+U.y*up0;
+    L[2]=octo.p.z+O.z*wide0+U.z*up0;
     for(let i=1;i<=NODES;i++){
       const n=i*3,s=i/NODES;
       let tx,ty,tz;
       if(jet){
-        const wide=(.1+1.25*push)*(1-s*.75),w=Math.sin(octo.time*3.4-i*.5+j)*.12*s;
-        tx=O.x*wide-U.x+X.x*w;
-        ty=O.y*wide-U.y+X.y*w;
-        tz=O.z*wide-U.z+X.z*w
+        // they swell out in the middle, come together at the tips, and a slow wave runs down each one
+        const wide=(.16+1.1*push)*Math.cos(s*2.3)+.03,w=Math.sin(octo.time*3.4-i*.62+j*1.9)*.42*s,w2=Math.cos(octo.time*2.6-i*.55+j*2.7)*.3*s;
+        tx=O.x*wide-U.x+X.x*w+Z.x*w2;
+        ty=O.y*wide-U.y+X.y*w+Z.y*w2;
+        tz=O.z*wide-U.z+X.z*w+Z.z*w2
       }else{
         const a=a0+curl*Math.pow(s,1.8)*1.5+.5*s*Math.sin(slow-i*.32);
         tx=Math.sin(a);
@@ -145,7 +153,7 @@ function flesh(){
   for(let j=0;j<ARMS;j++){
     outward(j,O);
     for(let i=0;i<=RINGS;i++){
-      const s=Math.pow(i/RINGS,.9),r=thick(s);
+      const s=Math.pow(i/RINGS,.9),cap=Math.max(0,1-s/.09),r=thick(s)*Math.sqrt(Math.max(.0001,1-cap*cap)); // the root is rounded off
       along(j,s,c0);
       Tn.copy(along(j,s+.03,c1)).sub(along(j,s-.03,c2)).normalize();
       // which side has the suckers: down on the ground, inward when the arms trail
@@ -231,32 +239,38 @@ function seat(x,z){
   octo.red=0;
   octo.yaw=R()*6;
   settle();
-  body.quaternion.setFromEuler(new T.Euler(-.62,octo.yaw,0,'YXZ'));
+  octo.swim=0;
+  body.quaternion.copy(octo.q.setFromEuler(new T.Euler(-.62,octo.yaw,0,'YXZ')));
   frame();
   bend(0,0,true);
   bend(0,0,true)
 }
-function flee(from){
+function flee(from,calm){
   // away from the player, a little to one side, to clear ground if there is any
-  const p=octo.p,a0=Math.atan2(p.x-from.x,p.z-from.z);
-  for(let n=0;n<14;n++){
-    const a=a0+(R()-.5)*(.6+n*.2),d=13+R()*9,x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;
+  const p=octo.p,a0=Math.atan2(p.x-from.x,p.z-from.z)+(calm?(R()<.5?-1.6:1.6):0);
+  for(let n=0;n<34;n++){
+    const a=a0+(R()-.5)*(.6+n*.14),d=9+R()*(calm?8:13),x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;
     octo.to.set(x,H(x,z),z);
-    if(octo.to.y<45&&AROUND.top(x,z,.8)-octo.to.y<.4&&!domes.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+1.5)&&!solidAt(x,octo.to.y+.5,z))break
+    if(octo.to.y<45&&(n>28||sandy(x,z))&&AROUND.top(x,z,.8)-octo.to.y<.4&&!domes.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+1.5)&&!solidAt(x,octo.to.y+.5,z))break
   }
   octo.state='jet';
   octo.time=0;
   octo.v.set(Math.sin(a0),.9,Math.cos(a0)).multiplyScalar(1.5);
-  puff(p,octo.v)
+  octo.calm=!!calm;
+  if(!calm)puff(p,octo.v)
 }
 function octoStep(dt,t){
   const p=octo.p,c=cam.position,d=p.distanceTo(c);
-  if(!octo.on||d>75&&!seen(p,2)){
+  if(!octo.on||d>52&&!seen(p,2)){
     octo.on=false;
     body.visible=limbs.visible=false;
     if((octo.wait-=dt)<0){
-      octo.wait=12;
-      if(spot(20,42,false,v)){seat(v.x,v.z);octo.wait=60+R()*120}
+      octo.wait=2;
+      if(spot(12,30,false,v)){
+        seat(v.x,v.z);
+        octo.wait=3+R()*6;
+        octo.stroll=8+R()*14
+      }
     }
     return
   }
@@ -278,9 +292,15 @@ function octoStep(dt,t){
     p.y=Math.max(p.y,H(p.x,p.z)+.2);
     if(octo.v.lengthSq()>.2)qa.setFromUnitVectors(v.set(0,1,0),U.copy(octo.v).normalize());
     if(far<.7&&p.y-octo.to.y<.6||octo.time>16)settle();
-    octo.red=mix(octo.red,far<6?.35:1,Math.min(1,dt*2))
+    octo.red=mix(octo.red,far<6?.35:octo.calm?.7:1,Math.min(1,dt*2))
   }else{
-    const wary=diver?ss(8,3.5,d):0;
+    // now and then it swims to a new place by itself, which gives it away: sitting still it is easy to pass by
+    if(diver&&d>7&&d<34&&(octo.stroll-=dt)<0){
+      octo.stroll=18+R()*22;
+      flee(c,true);
+      return
+    }
+    const wary=diver?ss(12,4,d):0;
     if(diver&&d<2.7||diver&&d<4.5&&D.v.length()>4){flee(c);return}
     // now and then it creeps a little way on, and it keeps an eye on you
     let want=octo.yaw;
@@ -293,15 +313,19 @@ function octoStep(dt,t){
     octo.yaw+=clamp(angle(want-octo.yaw),-1,1)*Math.min(1,dt*1.4);
     p.y=mix(p.y,H(p.x,p.z)+.2+.03*Math.sin(t*1.1)+wary*.08,Math.min(1,dt*4));
     qa.setFromEuler(eu.set(-.62+.06*Math.sin(t*.7)+wary*.25,octo.yaw,.06*Math.sin(t*.43),'YXZ'));
-    octo.red=mix(octo.red,wary*.55,Math.min(1,dt*2.5))
+    octo.red=mix(octo.red,.14+wary*.5,Math.min(1,dt*2.5))
   }
   body.visible=limbs.visible=d<SHOWN*1.6&&seen(p,2.2);
-  body.quaternion.slerp(qa,Math.min(1,dt*(octo.state=='jet'?6:3)));
+  octo.q.slerp(qa,Math.min(1,dt*(octo.state=='jet'?6:3)));
+  // sitting, the body slumps backward. Swimming, it straightens into a long smooth bag that leads the way
+  octo.swim=mix(octo.swim,octo.state=='jet'?1:0,Math.min(1,dt*3.5));
+  body.quaternion.copy(octo.q).multiply(qb.setFromAxisAngle(v.set(1,0,0),.55*octo.swim));
   if(d>SHOWN||!body.visible&&octo.state=='sit')return;
   frame();
   bend(Math.min(dt,.05),t,false);
   const breath=octo.state=='jet'?.1*Math.cos(octo.time*3.4):.025*Math.sin(t*1.9);
-  body.scale.set(BIGNESS*(1+breath),BIGNESS*(1-breath*.4),BIGNESS*(1+breath));
+  const slim=1-.2*octo.swim;
+  body.scale.set(BIGNESS*(1+breath)*slim,BIGNESS*(1-breath*.4)*(1+.42*octo.swim),BIGNESS*(1+breath)*slim);
   body.position.copy(p);
   limbs.position.copy(p);
   // blotches of colour run over it when it is upset
@@ -388,4 +412,4 @@ function step(dt,t){
   lionStep(dt,t);
   inkStep(dt)
 }
-return{step,spot,seen,octo,lion,lions,ink,skin,body,limbs}})();
+return{step,spot,seen,sandy,octo,lion,lions,ink,skin,body,limbs}})();
