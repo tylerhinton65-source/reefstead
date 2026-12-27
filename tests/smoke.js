@@ -809,7 +809,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const put=(t,x,z)=>{for(let r=14;r<40;r+=4){at(x,h(x,z,4)+9,z+r,0,-Math.atan2(8,r));F.beginPart(t);go(.1);if(!F.bp.bad)break}if(F.bp.bad){want(0,t+': '+F.bp.bad);cancel();return}const n=B.it.length;F.placePart();cancel();go(.1);want(B.it.length==n+1,t+' was not placed');return B.it[n]};
     F.beginPart('mjerry');at(-80,6,-232,0,-1.5);go(.1);want(F.bp.bad,'Jerry can stand on top of you');cancel();
     const was=G.res.iron,it={};for(const[t,x,z]of[['mdiver',-100,-240],['mjerry',-88,-238],['mfount',-76,-236],['mwhale',-60,-236],['mbill',-104,-262],['mpos',-110,-288]])it[t]=put(t,x,z);
-    want(was-G.res.iron==40+150+70+160+220+900,'the price was '+(was-G.res.iron));go(1.5);want(M.joy()==15&&M.list().length==7,'happiness '+M.joy()+', '+M.list().length+' kinds');
+    want(was-G.res.iron==40+150+70+160+220+900,'the price was '+(was-G.res.iron));go(1.5);want(MORALE.now.open.some(p=>p.id=='monuments'),'the base happiness does not know them');want(M.joy()==15&&M.list().length==7,'happiness '+M.joy()+', '+M.list().length+' kinds');
     // through the door, round the coffin, not through the coffin or the wall
     const K=F.keys,walk=(x,z,n=300)=>{while(n-->0&&Math.hypot(D.p.x-x,D.p.z-z)>.3){D.yaw=Math.atan2(D.p.x-x,D.p.z-z);K.KeyW=1;F.step(1/30)}K.KeyW=0;go(.1);return Math.hypot(D.p.x-x,D.p.z-z)<.6};
     D.dry=true;D.feet=y0;D.p.set(X,y0+1.62,Z+11);D.v.set(0,0,0);D.pit=0;F.step(.02);want(walk(X,Z+5),'no way in from the door');want(!walk(X,Z,60)&&D.p.z>Z+2.4,'walked through the coffin');want(walk(X+4,Z+4)&&walk(X+4,Z-4)&&walk(X-4,Z-4),'no way round the coffin');
