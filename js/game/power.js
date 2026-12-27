@@ -418,7 +418,9 @@ function show(){
   cell(PE.p,g.make||bat?`${g.use}/${g.make} kW`:`Needs ${g.use} kW`,g.use,more,Math.max(use,make,1),bat?'bat':use>make?'low':'',
     adds?use>make?`${use-make} kW short with this`:`${make-use} kW to spare with this`:
     bat?'Running on battery':!make?'Add a turbine or solar raft':use>make?`Needs ${use-make} kW more`:`${make-use} kW to spare`);
-  PE.b.s.hidden=g.full==null;
+  // it shows before there is one too, so you think of the night early
+  PE.b.s.hidden=g.full==null&&!h.rooms;
+  if(g.full==null)cell(PE.b,'None',0,0,1,'','Keeps power for the night');
   if(g.full!=null){
     const d=g.make-g.use,cap=holds(g.bat),left=g.full*cap;
     cell(PE.b,Math.round(g.full*100)+'%',g.full,0,1,d<0?g.full<.15?'low':'bat':'',

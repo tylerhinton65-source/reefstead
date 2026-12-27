@@ -8,6 +8,7 @@
              leak, rail (a train passing; run: its speed), lift, crane, the same way
    SOUND.duck(on)         turns the sea and music down while the base computer speaks
    It also answers every call of the first sound file: tick hide bubble breath pick store place door found warn whale clicks tone.
+   SOUND.mix('music' or 'fx',{on,v})  the player's switch and volume (0 to 1.5) for each, remembered per device
    Volumes: SOUND.level({music, sea, fx}) each 0..1. */
 const SOUND=(()=>{
 const cl=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
@@ -230,8 +231,23 @@ api.track=id=>{
   return track
 };
 try{const v=localStorage.getItem('reefstead-track');if(TRACKS.some(q=>q.id==v))track=v}catch(e){}
-try{const v=parseFloat(localStorage.getItem('reefstead-music'));if(v>=0&&v<=1.5)vol.music=v}catch(e){}
-api.loud=v=>{if(v!=null){api.level({music:v});try{localStorage.setItem('reefstead-music',v)}catch(e){}}return vol.music};
+// music and sound effects each have a switch and a volume of their own. The sea counts as an effect. Kept per device
+const MIX={music:{on:true,v:vol.music},fx:{on:true,v:1}},SEA=vol.sea,FX=vol.fx;
+const levels=()=>{const m=MIX.music,f=MIX.fx.on?MIX.fx.v:0;return{music:m.on?m.v:0,sea:SEA*f,fx:FX*f}};
+for(const k in MIX)try{
+  const v=parseFloat(localStorage.getItem('reefstead-'+k));
+  if(v>=0&&v<=1.5)MIX[k].v=v;
+  MIX[k].on=localStorage.getItem('reefstead-'+k+'-on')!=='0'
+}catch(e){}
+Object.assign(vol,levels());
+api.mix=(k,o)=>{
+  if(o){
+    Object.assign(MIX[k],o);
+    api.level(levels());
+    try{localStorage.setItem('reefstead-'+k,MIX[k].v);localStorage.setItem('reefstead-'+k+'-on',MIX[k].on?'1':'0')}catch(e){}
+  }
+  return{...MIX[k]}
+};
 api.listen=v=>{
   if(v&&!on)api.toggle(true);
   if(v&&!A)api.start();

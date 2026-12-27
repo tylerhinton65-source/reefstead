@@ -263,12 +263,12 @@ const SANDLIFE=(()=>{
   };
 
   // what a square of sand can be: how likely, then [kind, how many, from, to (metres from its middle), size from, to, colours]
-  const SHELLY=['#f2dcc0','#e8b89a','#fff0dc','#d9a58c'],PATCH=[
+  const SHELLY=['#f2dcc0','#e8b89a','#fff0dc','#d9a58c'],SPINY=['#8f7bb8','#5f5a78','#c0506a','#4a4560'],PATCH=[
     {p:.22,eels:3,L:[['s_dollar',7,2,16,.8,1.5,SHELLY]]},
-    {p:.16,L:[['s_dollar',12,0,11,.8,1.6,SHELLY],['s_conch',9,0,12,.8,1.7,SHELLY],['clam',4,1,11,.9,1.6,['#e6d6b4','#d9b0c8']],['sea5',6,0,13,.9,1.6,['#ff8a4d','#d65a8c','#ffb14d']]]},
-    {p:.18,L:[['pen',15,0,15,1,1.9,['#ff9d6c','#ffd06b','#ff8fb0']],['s_tube',13,0,14,1,1.8,['#c78bff','#7fd0e6','#ff9fc0','#ffd98a']],['s_dollar',5,2,15,.8,1.4,SHELLY]]},
-    {p:.2,rock:3,L:[['c_brain',3,1.5,5,.5,1],['c_rose',6,1.5,6,.5,1],['c_stag',4,2,6.5,.5,.9],['c_fan',3,1.5,5,.9,1.5],['anem',6,1.5,7,.9,1.6],['s_urchin',4,2,7,.9,1.4,['#8f7bb8','#5f5a78']]]},
-    {p:.12,rock:2,L:[['s_rope',11,1.5,10,1,2,['#ff7a3c','#ffc24d','#e8506a']],['s_urchin',8,1,11,.9,1.6,['#8f7bb8','#5f5a78','#c0506a']],['sea5',4,2,11,.9,1.5,['#ff8a4d','#d65a8c']]]}
+    {p:.16,L:[['s_dollar',12,0,11,.8,1.6,SHELLY],['s_urchin',5,1,12,.9,1.5,SPINY],['s_conch',9,0,12,.8,1.7,SHELLY],['clam',4,1,11,.9,1.6,['#e6d6b4','#d9b0c8']],['sea5',6,0,13,.9,1.6,['#ff8a4d','#d65a8c','#ffb14d']]]},
+    {p:.18,L:[['pen',15,0,15,1,1.9,['#ff9d6c','#ffd06b','#ff8fb0']],['s_tube',13,0,14,1,1.8,['#c78bff','#7fd0e6','#ff9fc0','#ffd98a']],['s_dollar',5,2,15,.8,1.4,SHELLY],['s_urchin',5,2,14,.9,1.5,SPINY]]},
+    {p:.2,rock:3,L:[['c_brain',3,1.5,5,.5,1],['c_rose',6,1.5,6,.5,1],['c_stag',4,2,6.5,.5,.9],['c_fan',3,1.5,5,.9,1.5],['anem',6,1.5,7,.9,1.6],['s_urchin',8,2,8,.9,1.5,SPINY]]},
+    {p:.12,rock:2,L:[['s_rope',11,1.5,10,1,2,['#ff7a3c','#ffc24d','#e8506a']],['s_urchin',12,1,11,.9,1.6,SPINY],['sea5',4,2,11,.9,1.5,['#ff8a4d','#d65a8c']]]}
   ];
   const lay=(x,z,o)=>({x,z,y:H(x,z)-.03*o.s,rx:(H(x,z+.6)-H(x,z-.6))/1.2*o.f,rz:-(H(x+.6,z)-H(x-.6,z))/1.2*o.f,s:o.s,r:o.r,b:o.s*.5,c:o.c});
 
