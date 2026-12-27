@@ -69,7 +69,42 @@ SP.tubes={sway:.02,mk(k){for(let i=0;i<8;i++){const a=i*2.4,r=.05+i*.032,h=.35+h
 SP.frill={sway:0,mk(k){for(let i=0;i<7;i++){const a=i*2.4,r=.05+i*.055,g=new T.CylinderGeometry(.42+hash(i,1)*.12,.1,.34+hash(i,4)*.12,16,3,true,0,3.3),p=g.attributes.position;for(let j=0;j<p.count;j++){const t=p.getY(j)+.2,x=p.getX(j),z=p.getZ(j),q=Math.atan2(x,z),f=1+Math.max(0,t)*(.5*S(q*7+i));p.setXYZ(j,x*f,p.getY(j)+.17+Math.max(0,t)*.22*S(q*9+i*2),z*f)}g.computeVertexNormals();const m=k.m(S(a)*r,0,C(a)*r,C(a)*.35,a,0),c=(x,y)=>tmp.setScalar(.42+.75*cl(y*2.1,0,1));k.add(g.clone(),c,.05,m,10);k.add(inside(g),c,.05,m,10)}}};
 SP.anem={sway:.35,mk(k){k.cy(.17,.21,.26,0,.08,0,'#d8b49a',0,14);for(let i=0;i<38;i++){const a=i*2.4,r=Math.sqrt(i/38)*.17,q=r*3.4,h=.3+hash(i,5)*.16;const A=[S(a)*r,.18,C(a)*r],B=[S(a)*(r+q*.12),.18+h*.6,C(a)*(r+q*.12)],D=[S(a)*(r+q*.36),.18+h,C(a)*(r+q*.36)];for(const[u,v,w]of[[A,B,.018],[B,D,.014]]){const L=new T.Vector3(...v).sub(new T.Vector3(...u)),l=L.length();k.add(new T.CylinderGeometry(w*.8,w,l,5,1,true),'#ffffff',.08,new T.Matrix4().compose(new T.Vector3(...u).addScaledVector(L,.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),L.normalize()),new T.Vector3(1,1,1)))}k.sp(.024,...D,'#fff2fa',.6,1,1,1,5)}}};
 SP.barrel={sway:0,mk(k){const g=new T.LatheGeometry([[.28,-.15],[.42,.2],[.5,.6],[.47,.95],[.4,1.12],[.34,1.1],[.3,.8],[.2,.45],[0,.4]].map(p=>V2(...p)),44),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),f=1+.07*Math.abs(S(a*9));p.setX(i,p.getX(i)*f);p.setZ(i,p.getZ(i)*f)}g.computeVertexNormals();k.add(g,(x,y,z)=>tmp.setScalar(y>.42&&Math.hypot(x,z)<.33?.28:.9),.03,null,9)}};
-SP.sea5={sway:0,mk(k){for(let i=0;i<5;i++){const a=i/5*TAU;k.add(new T.SphereGeometry(1,12,8),(x,y,z)=>tmp.setScalar(.75+.4*Math.abs(S(z*14))),.02,k.m(S(a)*.19,.03,C(a)*.19,0,a,0,.075,.05,.22),13)}k.sp(.1,0,.035,0,'#ffffff',.02,1,.55,1,12)}};
+/* A starfish lying on y=0. arms: how many, len: how long, wide: half as wide as an arm, tall: how plump, curl: how far the arms bend.
+   Each arm is a rounded ridge that meets its neighbours in a groove. fine: small knobs along the arms, for the model used up close.
+   The colours are light and dark only, because each one is tinted where it is put */
+function starfish(k,{arms=5,len=.42,wide=.105,tall=.085,curl=.07,fine=false}={}){
+  const T1=Math.tan(PI/arms),NU=fine?10:4,NV=fine?14:5,L=i=>len*(1+.1*S(i*2.7));
+  const out=(t)=>wide*Math.pow(Math.max(0,1-Math.pow(t,2.4)),.6)*(1.12-.42*t),up=t=>tall*(1-.72*t)*Math.pow(Math.max(0,1-Math.pow(t,6)),.5);
+  const at=(i,t,u,o)=>{ // t 0 to 1 along the arm, u -1 to 1 across it
+    const z=t*L(i),w=out(t),x=u*Math.min(w,z*T1),h=up(t)*Math.sqrt(Math.max(0,1-Math.pow(w>1e-5?x/w:u,2))),a=i/arms*TAU,b=curl*S(i*1.9+.6)*t*t*t,X=x+b;
+    return o.set(z*S(a)+X*C(a),h+.03*Math.max(0,t-.75)*(1+S(i*3.1))-.006,z*C(a)-X*S(a))
+  };
+  const o=new T.Vector3,o2=new T.Vector3;
+  for(let i=0;i<arms;i++){
+    const g=new T.PlaneGeometry(1,1,NU,NV),p=g.attributes.position,tone=[];
+    for(let n=0;n<p.count;n++){
+      const u=p.getX(n)*2,t=.5-p.getY(n);
+      at(i,t,Math.sign(u)*Math.pow(Math.abs(u),.8),o);
+      p.setXYZ(n,o.x,o.y,o.z);
+      const e=Math.abs(u),band=.5+.5*S(t*26+i);
+      tone.push(.44+.22*(1-e)+.75*Math.max(0,1-e*5)*(.5+.5*band)+.45*ss(.8,1,e)*ss(.25,.4,t)+.4*ss(.8,1,t))
+    }
+    g.computeVertexNormals();
+    let n=0;
+    k.add(g,()=>tmp.setScalar(tone[n++]),.02,null,10)
+  }
+  if(!fine)return;
+  // pale knobs: one row down the middle, one on each side, and a ring round the middle
+  for(let i=0;i<arms;i++)for(const[u,from,m]of[[0,.16,9],[-.55,.26,7],[.55,.26,7]])for(let q=0;q<m;q++){
+    const t=from+(.93-from)*q/m;
+    at(i,t,u,o);
+    at(i,t,u*1.05,o2);
+    const r=(u?.0085:.012)*(1.15-.5*t)*(len/.42);
+    k.add(new T.ConeGeometry(r,r*1.9,5,1,true),()=>tmp.setScalar(2.4),.05,k.m(o.x,o.y+r*.5,o.z,0,0,0),10)
+  }
+  k.add(new T.SphereGeometry(.013,7,5),()=>tmp.setScalar(2.4),.05,k.m(.03,tall,.02,0,0,0,1,.6,1),10)
+}
+SP.sea5={sway:0,mk(k){starfish(k)}};
 SP.clam={sway:0,mk(k){for(const s of[-1,1]){const g=new T.SphereGeometry(.5,34,14,0,TAU,0,PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=p.getY(i),a=Math.atan2(x,z),f=1+.09*S(a*8)*(1-y);p.setXYZ(i,x*f,y*.62,z*f*.66)}g.computeVertexNormals();k.add(g,(x,y)=>tmp.setScalar(.6+.35*Math.abs(S(y*34))),0,k.m(0,.26,0,s>0?-1.15:1.15+PI,0,0),8)}k.add(ruf(1,.13,20,{n:4,sh:t=>S(t*PI),f:26,r:.9}),'#38c8e8',.55,k.m(-.5,.36,0,PI/2,0,-PI/2),12);for(let i=0;i<9;i++)k.sp(.018,-.36+i*.09,.4,S(i*2.7)*.05,'#fff7b0',.9,1,1,1,6)}};
 SP.barn={sway:0,mk(k){for(let i=0;i<9;i++){const a=i*2.4,r=Math.sqrt(i/9)*.26,h=.07+hash(i,1)*.07,w=.045+hash(i,2)*.035;k.add(new T.LatheGeometry([[w,-.02],[w*.8,h*.6],[w*.45,h],[w*.32,h*.9],[0,h*.55]].map(p=>V2(...p)),9),(x,y)=>tmp.setScalar(y>h*.8&&Math.abs(x)<w*.2?.3:1),0,k.m(S(a)*r,0,C(a)*r,C(a)*.2,0,-S(a)*.2),8)}}};
 SP.muss={sway:0,mk(k){for(let i=0;i<12;i++){const a=i*2.4,r=Math.sqrt(i/12)*.24;k.add(new T.SphereGeometry(.1,10,7),i%5?'#28334c':'#4b4f7a',0,k.m(S(a)*r,.05,C(a)*r,hash(i,1)*1.2-.6,a*1.7,hash(i,2)-.5,.42,1.05,.6),13)}}};
@@ -250,5 +285,5 @@ function tick(p,t,near=95){let ev=null;for(const b of sites){const d=Math.hypot(
   for(const q of items){if(q.got||!(q.m.visible=q.site.g.visible))continue;q.m.position.y=q.y+S(t*1.6+q.y)*.08;q.m.rotation.y=t*.7;if(q.m.position.distanceTo(p)<1.9){q.got=true;q.m.visible=false;ev=ev||{find:q}}}return ev}
 // 0 where a floor or cave should have no grass, 1 elsewhere
 const bare=(x,z)=>{let v=1;for(const b of sites){const f=L[b.t].bare;if(!f)continue;const dx=x-b.x,dz=z-b.z;if(Math.abs(dx)+Math.abs(dz)>50)continue;const c=C(b.r),s=S(b.r);v*=cl(f(dx*c-dz*s,dx*s+dz*c),0,1)}return v};
-return{list:L,bare,species:SP,sites,items,install,tick,carve,n3,dump:()=>({seen:sites.filter(b=>b.seen).map(b=>b.t),got:items.filter(q=>q.got).map(q=>q.id)}),load(d){if(!d)return;sites.forEach(b=>b.seen=(d.seen||[]).includes(b.t));items.forEach(q=>{q.got=(d.got||[]).includes(q.id);q.m.visible=!q.got})}};
+return{list:L,bare,species:SP,starfish,sites,items,install,tick,carve,n3,dump:()=>({seen:sites.filter(b=>b.seen).map(b=>b.t),got:items.filter(q=>q.got).map(q=>q.id)}),load(d){if(!d)return;sites.forEach(b=>b.seen=(d.seen||[]).includes(b.t));items.forEach(q=>{q.got=(d.got||[]).includes(q.id);q.m.visible=!q.got})}};
 })();
