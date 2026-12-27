@@ -40,7 +40,7 @@ function hand(p){
 let G=null;
 const tint=new T.Color,red=new T.Color('#c4694f'),pale=new T.Color('#e8bda0');
 function mkHand(k,s){
-  G=G||PLACES.carve((x,y,z)=>hand([x,y,z])*12,[-.05,-.05,-.075],[.064,.04,.185],.0031)[0];
+  G=G||PLACES.carve((x,y,z)=>hand([x,y,z])*12,[-.06,-.064,-.1],[.066,.04,.185],.0031)[0];
   const g=G.clone(),P=g.attributes.position,N=g.attributes.normal;
   if(s<0){
     for(let i=0;i<P.count;i++){P.setX(i,-P.getX(i));N.setX(i,-N.getX(i))}
@@ -91,7 +91,7 @@ const PIECES={
   hand:s=>k=>mkHand(k,s),
   // the wrist and the bare end of the forearm, then the sleeve, rolled up twice
   fore:s=>k=>{
-    tube(k,[[-.01,.043,.041],[.07,.043,.039],[.14,.038,.033],[.2,.031,.026],[.255,.028,.0235],[.27,.016,.014],[.274,.004,.004]],SKIN,0);
+    tube(k,[[-.01,.043,.041],[.07,.043,.039],[.14,.038,.033],[.2,.031,.026],[.235,.0285,.024],[.262,.0215,.0185],[.29,.012,.01],[.292,.003,.003]],SKIN,0);
     tube(k,[[-.045,.05,.05],[.0,.056,.054],[.06,.053,.05],[.1,.05,.046]],SHIRT,17,.02,s);
     tube(k,[[.082,.047,.043],[.086,.055,.051],[.112,.054,.049],[.142,.0515,.0465],[.146,.044,.04]],'#c6d7e7',17,.008,s+2);
     if(s<0){ // a watch, to see how long until lunch
