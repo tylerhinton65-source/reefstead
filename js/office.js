@@ -121,10 +121,16 @@ function rooms(k){
     both(s=>k.bx(.05,t,.035,RT+.05,y,q.z+s*q.w/6,DARK));
     k.bx(.09,.05,q.w,RT+.05,HEAD-.02,q.z,DARK);
     k.gl(new T.PlaneGeometry(q.w,t),k.m(RT+.05,y,q.z,0,-PI/2));
-    // blinds, pulled all the way up and not quite straight. They have been like that for years
-    for(let i=0;i<7;i++)k.bx(.05,.006,q.w-.06,RT-.03,HEAD-.03-i*.013,q.z,PLAST,0,0,0,(i%2?.06:.03));
-    k.bx(.06,.03,q.w-.04,RT-.03,HEAD-.13,q.z,PLAST,0,.0,(q.z>0?.008:-.006));
-    k.st([RT-.05,HEAD-.05,q.z-q.w/2+.1],[RT-.05,1.3,q.z-q.w/2+.1],.004,PAPER,6)
+    // blinds, half open. One slat gave up years ago, and nobody has the budget code for a new one
+    const n=Math.floor((HEAD-SILL-.13)/.048);
+    rb(k,.07,.055,q.w-.04,.008,RT-.055,HEAD-.05,q.z,PLAST);
+    for(let i=0;i<n;i++){
+      const bad=q.z>0&&i==17||q.z<-6&&i==24;
+      k.bx(.054,.0035,q.w-.07,RT-.055,HEAD-.085-i*.048,q.z,'#efeade',.02,0,bad?.035:0,-.52)
+    }
+    rb(k,.05,.022,q.w-.06,.006,RT-.055,HEAD-.1-n*.048,q.z,PLAST);
+    for(const s of[-.86,-.3,.3,.86])for(const x of[-.028,.028])k.st([RT-.055+x,HEAD-.05,q.z+s*q.w/2],[RT-.055+x,HEAD-.1-n*.048,q.z+s*q.w/2],.0016,'#d5cfc0',4);
+    k.st([RT-.1,HEAD-.05,q.z-q.w/2+.12],[RT-.1,1.35,q.z-q.w/2+.12],.004,PAPER,6);k.sp(.011,RT-.1,1.34,q.z-q.w/2+.12,PAPER,0,1,1.6,1,8)
   }
   // skirting
   k.bx(.02,.12,len,L+.01,.06,mz,DESK,0,0,0,0,29);k.bx(.02,.12,len,RT-.01,.06,mz,DESK,0,0,0,0,29);k.bx(w,.12,.02,mx,.06,BACK+.01,DESK,0,0,0,0,29);
@@ -137,7 +143,8 @@ function rooms(k){
   both(s=>k.bx(.08,2.2,.18,s*.69,1.1,END+.05,STEEL,0,0,0,0,0));
   k.bx(1.46,.12,.18,0,2.17,END+.05,STEEL,0,0,0,0,0);
   k.bx(1.3,.012,.2,0,.004,END+.06,STEEL,0,0,0,0,2);
-  rb(k,.12,.24,.02,.01,.9,1.02,END-.035,STEEL,0,0,2);
+  rb(k,.13,.3,.02,.012,.9,.99,END-.04,STEEL,0,0,2);k.cy(.036,.036,.012,.9,1.14,END-.052,DARK,0,24,PI/2);
+  k.bx(.05,.006,.004,.9,1.245,END-.052,DARK);k.bx(.05,.006,.004,.9,1.035,END-.052,DARK);
   k.bx(.3,.14,.03,0,2.48,END-.01,DARK);
   // inside the elevator: wood panels, a rail, a mirror that has seen things
   k.bx(1.7,.06,1.7,0,-.025,END+.97,'#4b4038',0,0,0,0,17);
@@ -145,8 +152,24 @@ function rooms(k){
   k.bx(1.7,2.4,.06,0,1.2,END+1.82,WOOD,0,0,0,0,29);
   k.bx(1.3,1,.02,0,1.55,END+1.78,'#a9b9bd',0,0,0,0,0);
   k.st([-.7,.95,END+1.73],[.7,.95,END+1.73],.018,STEEL,12);
-  rb(k,.2,.42,.02,.01,-.62,1.02,END+.18,STEEL,0,0,2);
-  k.fine(()=>{for(let i=0;i<8;i++)k.cy(.016,.016,.012,-.66+i%2*.08,1.1+(i>>1)*.075,END+.2,i==6?'#ffcf86':PAPER,i==6?.8:0,14,PI/2)});
+  // the walls on both sides of the opening, where the doors slide away behind
+  both(s=>k.bx(.24,2.4,.05,s*.77,1.2,END+.165,'#a9b2b4',0,0,0,0,0));
+  k.bx(1.7,.3,.05,0,2.27,END+.165,'#a9b2b4',0,0,0,0,0);
+  // seams in the wood, a kick plate, and a tiled floor with a brass edge
+  both(s=>{for(const z of[.42,.97,1.52])k.bx(.004,2.3,.012,s*.819,1.2,END+z,DARK);k.bx(.006,.2,1.6,s*.818,.12,END+1,STEEL,0,0,0,0,2)});
+  k.bx(1.64,.2,.006,0,.12,END+1.788,STEEL,0,0,0,0,2);
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++)k.bx(.375,.006,.375,-.58+i*.386,.006,END+.41+j*.386,(i+j)%2?'#6b5d50':'#8b7a68',0,0,0,0,21);
+  // the panel with the floors: on the wall to your right, where a hand would look for it
+  k.at(-.818,1.28,END+.62,PI/2,()=>{
+    rb(k,.26,.62,.014,.012,0,-.31,0,STEEL,0,0,2);
+    k.bx(.17,.075,.008,0,.235,.008,'#10181b');
+    for(let i=0;i<5;i++)k.bx(.012,.03,.004,-.03+i*.015,.235,.013,'#ff8a4a',1);
+    k.fine(()=>{
+      for(let i=0;i<14;i++){const x=i%2?.05:-.05,y=.15-(i>>1)*.052;k.cy(.021,.021,.008,x,y,.009,DARK,0,20,PI/2);k.cy(.0175,.0175,.016,x,y,.011,i==12?'#ffcf86':PAPER,i==12?.8:0,20,PI/2)}
+      for(const[x,c]of[[-.05,'#c0463a'],[.05,'#d9b45a']])k.cy(.022,.022,.018,x,-.245,.011,c,0,20,PI/2);
+      for(let i=0;i<4;i++)k.sp(.006,(i%2?1:-1)*.115,(i>>1?1:-1)*.29,.014,DARK,0,1,1,.5,8)
+    })
+  });
 
   /* cubicles: yours, and two that are already empty */
   for(const z of[1.5,-1.5,-4.5,-7.5])partition(k,L+.02,z,-1.1,z);
@@ -177,6 +200,11 @@ function rooms(k){
     folderBox(k,-2,DESKY,z-1,z==-3?.3:-.4);
     k.at(z==-3?-2.2:-3.1,0,z+.4,z==-3?.6:2.4,()=>officeChair(k))
   }
+  // the printer's own little cabinet. It has seen three printers go
+  k.at(PRINTER[0],0,PRINTER[2],PI,()=>{
+    rb(k,.56,.4,.44,.015,0,.035,0,'#dcd7ca');both(s=>{rb(k,.255,.34,.015,.008,s*.133,.065,.222,'#e6e2d6');k.bx(.012,.08,.02,s*.03,.25,.235,STEEL)});
+    k.bx(.5,.035,.38,0,.018,0,DARK)
+  });
   // the corner by the elevator: a water cooler, a sad plant, the copier
   k.at(-1.5,0,3.65,PI,()=>{
     rb(k,.32,1,.32,.03,0,0,0,'#e8e6de');k.bx(.24,.2,.02,0,.72,.16,DARK);
@@ -203,6 +231,9 @@ function rooms(k){
     k.gl(new T.PlaneGeometry(b-a,2.1),k.m((a+b)/2,1.15,GLASS))
   }
   k.bx(1.1,.08,.09,0,2.2,GLASS,DARK);
+  // a cork board for the employee of the month, screwed to the frame, so they hang flat
+  rb(k,1.62,.68,.03,.008,-3.05,1.41,GLASS+.055,'#b98a58',0,0,17);frame(k,-3.05,1.75,GLASS+.06,0,1.6,.66,DESK);
+  for(let i=0;i<3;i++){k.sp(.011,-3.55+i*.5,1.965,GLASS+.09,['#c0463a','#d9b45a','#3b8a5a'][i],0,1,1,1,10)}
   // a proper frame: a post on each side, a strip the door closes against, and a threshold
   both(s=>{k.bx(.05,2.2,.1,s*.515,1.1,GLASS,DARK);k.bx(.05,2.2,.025,s*.475,1.1,GLASS+.037,DARK)});
   k.bx(1,.05,.025,0,2.145,GLASS+.037,DARK);
@@ -251,7 +282,26 @@ const half=s=>k=>{ // the keyboard is two halves, so it can break
   rb(k,.22,.02,.16,.012,s*.11,0,0,'#c9c6ba');
   for(const[x,z]of KEYS)if(x*s>0)k.bx(.025,.012,.023,x,.024,z,x<-.16||x>.18?'#9aa0a0':PAPER)
 };
+// thin brass lines on the elevator doors
+const leaf=(k,x,z)=>{for(const s of[-.21,.21])k.bx(.008,1.78,.004,x+s,1.09,z,'#c9a24b',0,0,0,0,2);for(const y of[.2,1.98])k.bx(.428,.008,.004,x,y,z,'#c9a24b',0,0,0,0,2)};
+const PRINTER=[-1.95,.44,1.2];
 const parts={
+  printer:{at:PRINTER,mk:k=>{ // faces your desk. The base of it is at 0
+    k.indoor=true;
+    const a='#d8d3c4',b='#c3bdac';
+    rb(k,.5,.19,.4,.025,0,.012,0,a);
+    rb(k,.5,.05,.4,.02,0,.2,0,b);
+    rb(k,.46,.06,.22,.02,0,.25,.08,a);rb(k,.4,.012,.3,.005,0,.31,.08,b,0,-.07);
+    // where the paper never comes out, and the tray it says is empty
+    k.bx(.34,.035,.02,.04,.165,-.196,'#14191c');rb(k,.34,.012,.12,.005,.04,.135,-.23,b,0,.15);
+    k.bx(.4,.06,.012,0,.05,-.2,b);k.bx(.12,.012,.014,0,.07,-.206,DARK);
+    rb(k,.3,.01,.22,.004,.02,.315,.12,PAPER);k.bx(.29,.2,.008,.02,.4,.21,b,0,0,.25);k.bx(.21,.24,.004,.02,.42,.2,PAPER,0,0,.25);
+    k.bx(.115,.016,.09,-.17,.252,-.13,DARK);
+    for(let i=0;i<4;i++)k.cy(.009,.009,.012,-.205+i*.023,.265,-.145,['#4fae5a','#d9b45a','#d9b45a','#e0463a'][i],i==3?1:.1,12);
+    both(s=>{k.bx(.05,.014,.05,s*.2,.007,.15,DARK);k.bx(.05,.014,.05,s*.2,.007,-.15,DARK)});
+    k.pipe([[.2,.08,.2],[.24,.05,.25],[.25,.02,.2]],.008,DARK)
+  }},
+  sheet:{mk:k=>{k.indoor=true;k.bx(.21,.0016,.297,0,0,0,'#f6f3ea');k.fine(()=>{for(const s of[1,-1])for(let i=0;i<7;i++)k.bx(.15-(i%3)*.03,.0004,.008,-(i%3)*.015,s*.001,-.1+i*.03,'#7d868a')})}},
   keyL:{at:[-2.5,DESKY,-.93],mk:half(-1)},
   keyR:{at:[-2.5,DESKY,-.93],mk:half(1)},
   cap:{mk:k=>{k.indoor=true;rb(k,.025,.014,.023,.004,0,-.006,0,PAPER)}},
@@ -280,9 +330,9 @@ const parts={
     })
   }},
   // the two halves overlap a little in the middle, so nothing shows between them
-  liftL:{at:[-.33,0,END+.05],mk:k=>{k.indoor=true;k.bx(.7,2.16,.025,0,1.08,0,'#b3bcbe',0,0,0,0,0);k.bx(.012,2.16,.03,.344,1.08,0,DARK);k.bx(.5,1.9,.006,-.02,1.09,-.014,'#c2cacb',0,0,0,0,0)}},
-  liftR:{at:[.33,0,END+.08],mk:k=>{k.indoor=true;k.bx(.7,2.16,.025,0,1.08,0,'#b3bcbe',0,0,0,0,0);k.bx(.5,1.9,.006,.04,1.09,-.014,'#c2cacb',0,0,0,0,0)}},
-  button:{at:[.9,1.14,END-.05],mk:k=>{k.indoor=true;k.cy(.028,.028,.016,0,0,0,'#fff3d8',.12,22,PI/2)}},
+  liftL:{at:[-.33,0,END+.05],mk:k=>{k.indoor=true;k.bx(.7,2.16,.025,0,1.08,0,'#b3bcbe',0,0,0,0,0);k.bx(.012,2.16,.03,.344,1.08,0,DARK);k.bx(.5,1.9,.006,-.02,1.09,-.014,'#c2cacb',0,0,0,0,0);leaf(k,-.02,-.018);leaf(k,.0,.0145)}},
+  liftR:{at:[.33,0,END+.08],mk:k=>{k.indoor=true;k.bx(.7,2.16,.025,0,1.08,0,'#b3bcbe',0,0,0,0,0);k.bx(.5,1.9,.006,.04,1.09,-.014,'#c2cacb',0,0,0,0,0);leaf(k,.04,-.018);leaf(k,.02,.0145)}},
+  button:{at:[.9,1.14,END-.058],mk:k=>{k.indoor=true;k.cy(.028,.028,.016,0,0,0,'#fff3d8',.12,22,PI/2)}},
   bossChair:{at:[-1.6,0,-12.05],mk:k=>{k.indoor=true;officeChair(k,'#4a2a22')}}
 };
 
@@ -331,16 +381,19 @@ const pictures={
     {at:[RT-.012,1.6,-.7],w:.6,h:.8,ry:-PI/2,px:[420,560],draw:poster('SYNERGY','It means there are|fewer of you now.',(x,W,H)=>{sky(x,W,H,'#e88f4a','#5b2f55');x.fillStyle='#1c1622';for(let i=0;i<7;i++){x.beginPath();x.moveTo(i*W/6-50,H);x.lineTo(i*W/6,H*(.45+.2*S(i*2)));x.lineTo(i*W/6+60,H);x.fill()}x.fillStyle='#ffe3a8';x.beginPath();x.arc(W*.6,H*.4,W*.08,0,TAU);x.fill()})},
     {at:[RT-.012,1.6,-4.5],w:.6,h:.8,ry:-PI/2,px:[420,560],draw:poster('TEAMWORK','Because someone has|to do Jerry\'s slides.',(x,W,H)=>{sky(x,W,H,'#6fb2c9','#1d4c66');x.fillStyle='#e9f1f2';for(let i=0;i<3;i++){const y=H*(.42+i*.17),X=W*(.3+i*.16);x.beginPath();x.ellipse(X,y,W*.17,H*.035,0,0,TAU);x.fill();for(let j=0;j<4;j++){x.fillRect(X-W*.12+j*W*.07,y-H*.07,4,H*.13)}}})},
     {at:[L+.012,1.95,2.7],w:.6,h:.8,ry:PI/2,px:[420,560],draw:poster('HANG IN THERE','Dental starts after|your first ten years.',(x,W,H)=>{sky(x,W,H,'#a7cfa0','#3f6b52');x.fillStyle='#5a3b26';x.fillRect(0,H*.3,W,H*.05);x.fillStyle='#e6913f';x.beginPath();x.ellipse(W/2,H*.62,W*.1,H*.2,0,0,TAU);x.fill();x.beginPath();x.arc(W/2,H*.42,W*.09,0,TAU);x.fill();both(s=>{x.fillRect(W/2+s*W*.07-6,H*.3,12,H*.22);x.beginPath();x.moveTo(W/2+s*W*.09,H*.42);x.lineTo(W/2+s*W*.085,H*.3);x.lineTo(W/2+s*W*.02,H*.36);x.fill()});x.fillStyle='#1d2422';both(s=>{x.beginPath();x.arc(W/2+s*W*.035,H*.42,5,0,TAU);x.fill()})})},
+    {at:[PRINTER[0]+.02,1.09,1.468],w:.36,h:.25,ry:PI,rz:.03,px:[504,350],draw:(x,W,H)=>{x.fillStyle='#f6f1dc';x.fillRect(0,0,W,H);x.fillStyle='#c0463a';x.fillRect(0,0,W,H*.2);text(x,'NOTICE',W/2,H*.15,H*.13,'#fff',700);text(x,'Do NOT kick the printer.',W/2,H*.42,H*.105,'#1c2226',700);text(x,'It can feel fear, and',W/2,H*.59,H*.085,'#1c2226',500);text(x,'then it prints in landscape.',W/2,H*.7,H*.085,'#1c2226',500);text(x,'— Facilities (outsourced)',W/2,H*.89,H*.07,'#6a7378',500)}},
+    {at:[.8175,1.5,END+1.245],w:.5,h:.66,ry:-PI/2,px:[420,560],draw:(x,W,H)=>{sky(x,W,H,'#23404f','#10202a');text(x,'THIS ELEVATOR',W/2,H*.16,W*.105,'#f4efe2',700);text(x,'IS GOING PLACES.',W/2,H*.25,W*.105,'#f4efe2',700);x.fillStyle='#e0a33c';for(let i=0;i<4;i++)x.fillRect(W*(.2+i*.16),H*(.62-i*.075),W*.12,H*(.05+i*.075));x.strokeStyle='#e0463a';x.lineWidth=W*.02;x.beginPath();x.moveTo(W*.18,H*.36);x.lineTo(W*.8,H*.62);x.stroke();text(x,'Ask your manager if you are, too.',W/2,H*.78,W*.056,'#cfd6d4',500);text(x,'Last inspected: we\'ll circle back.',W/2,H*.9,W*.045,'#8fa0a4',400)}},
     // the postcard over your desk
     {at:[-1.75,1.12,-1.468],w:.24,h:.16,ry:.0,rz:-.05,px:[360,240],draw:(x,W,H)=>{sky(x,W,H*.6,'#8fd0e6','#fbe7c0');x.fillStyle='#1f8f9c';x.fillRect(0,H*.55,W,H*.45);x.fillStyle='#157080';x.fillRect(0,H*.75,W,H*.25);x.fillStyle='#fff';x.beginPath();x.moveTo(W*.6,H*.55);x.lineTo(W*.6,H*.2);x.lineTo(W*.75,H*.52);x.fill();x.fillStyle='#c65f3f';x.fillRect(W*.52,H*.55,W*.22,H*.05);text(x,'Wish you were here',W*.5,H*.93,W*.075,'#fff',700)}},
-    ...['October','November','December'].map((m,i)=>({at:[L+.012+.0,1.75,-8.2],w:.34,h:.46,ry:PI/2,px:[300,406],draw:month(m,i),dz:i*.0,dx:0,i}))
+    ...['October','November','December'].map((m,i)=>({at:[L+.012+.0,1.75,-8.2],w:.34,h:.46,px:[300,406],draw:month(m,i),i}))
   ],
   plate:{at:[-1.45,.815,-10.692],w:.32,h:.055,px:[512,88],draw:(x,W,H)=>{x.fillStyle='#caa450';x.fillRect(0,0,W,H);text(x,'JERRY  ·  SENIOR VICE MANAGER',W/2,H*.68,H*.46,'#2a1d0a',700)}},
   chart:{at:[-1.35,1.75,BACK+.012],w:1.3,h:.8,px:[780,480],draw:(x,W,H)=>{x.fillStyle='#f6f3ea';x.fillRect(0,0,W,H);text(x,'JERRY\'S BONUS',W/2,H*.15,H*.1,'#23404f',700);x.strokeStyle='#8a9399';x.lineWidth=3;x.beginPath();x.moveTo(W*.1,H*.2);x.lineTo(W*.1,H*.88);x.lineTo(W*.93,H*.88);x.stroke();x.strokeStyle='#3b8a5a';x.lineWidth=12;x.beginPath();x.moveTo(W*.12,H*.8);x.lineTo(W*.35,H*.7);x.lineTo(W*.5,H*.62);x.lineTo(W*.7,H*.38);x.lineTo(W*.9,H*.22);x.stroke();x.strokeStyle='#b8492f';x.lineWidth=6;x.beginPath();x.moveTo(W*.12,H*.42);x.lineTo(W*.4,H*.6);x.lineTo(W*.65,H*.74);x.lineTo(W*.9,H*.84);x.stroke();text(x,'everyone else',W*.8,H*.72,H*.055,'#b8492f',500)}},
   boss:{at:[-2.25,1.105,-11.2],w:.5,h:.3,ry:PI-.5,px:[400,240],draw:(x,W,H)=>{x.fillStyle='#1d6b3a';x.fillRect(0,0,W,H);for(let i=0;i<7;i++){x.fillStyle='#fff';for(let j=0;j<=i;j++){x.fillStyle=j==i?'#fff':'#2f4f9a';x.fillRect(W*(.04+i*.135),H*(.3+j*.06),W*.11,H*.24);x.strokeStyle='#16502b';x.strokeRect(W*(.04+i*.135),H*(.3+j*.06),W*.11,H*.24)}}}},
+  jam:{at:[-.165,.25,-.203],w:.13,h:.042,ry:PI,px:[260,84],draw:(x,W,H)=>{x.fillStyle='#a8c46a';x.fillRect(0,0,W,H);text(x,'LOW ON CYAN',W/2,H*.46,H*.36,'#1d2a14',700);text(x,'(it only prints black)',W/2,H*.82,H*.27,'#1d2a14',500)}},
   floor:{at:[0,2.48,END-.027],w:.28,h:.12,ry:PI,px:[224,96],live:1}
 };
-pictures.wall.forEach(q=>{if(q.i!=null)q.at=[-3.55+q.i*.5,1.75,GLASS+.05]});
+pictures.wall.forEach(q=>{if(q.i!=null)q.at=[-3.55+q.i*.5,1.75,GLASS+.082]});
 
 /* ---- where you can't walk ---- */
 const walls=[
@@ -349,7 +402,7 @@ const walls=[
   [L,-1.1,1.47,1.53],[L,-1.1,-1.53,-1.47],[L,-1.1,-4.53,-4.47],[L,-1.1,-7.53,-7.47],
   [-1.13,-1.07,-1.48,0],[-1.13,-1.07,-4.48,-3],[-1.13,-1.07,-7.48,-6],
   [L,-1.15,-1.5,-.72],[L,-3.5,-.72,1.4],[L,-1.15,-4.5,-3.72],[L,-1.15,-7.5,-6.72], // desks
-  [L,-2,-8.95,-8.3],[-1.7,-1.3,3.45,END],[-3.8,-2.8,3.05,END],[.8,1.3,3.2,END],
+  [PRINTER[0]-.28,PRINTER[0]+.28,.96,1.5],[L,-2,-8.95,-8.3],[-1.7,-1.3,3.45,END],[-3.8,-2.8,3.05,END],[.8,1.3,3.2,END],
   [L,-.5,GLASS-.05,GLASS+.05],[.5,RT,GLASS-.05,GLASS+.05],[-2.65,-.55,-11.58,-10.6],[-4.1,-2.5,-13,-12.5],[-4,-3.5,-9.9,-9.3]
 ];
 const bits={rb,text,sky,frame,plantPot,both,screen}; // for the bank and the pier
