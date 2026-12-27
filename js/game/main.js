@@ -355,10 +355,11 @@ function step(dt){
     L.im.instanceMatrix.needsUpdate=true
   });
   BIG.length=0;
+  GATHER.step();
   for(const m of[...rays,...turtles]){
     const q=m.userData;
     q.a+=dt*q.sp*q.d;
-    const x=Math.sin(q.a)*q.R,z=Math.cos(q.a)*q.R*.85;
+    const x=GATHER.x+Math.sin(q.a)*q.R*GATHER.wide,z=GATHER.z+Math.cos(q.a)*q.R*.85*GATHER.wide;
     if(!((q.look=(q.look||0)-dt)>0)){
       q.look=.5;
       q.low=Math.max(H(x,z)+5,AROUND.top(x,z,3)+3)
@@ -576,6 +577,7 @@ window.FATHOM={
   SWIMMERS,
   SHY,
   JELLIES,
+  GATHER,
   GROUPERS,
   LOBSTERS,
   FISHFARM,
