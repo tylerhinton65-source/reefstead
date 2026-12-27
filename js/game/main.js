@@ -382,6 +382,7 @@ function step(dt){
   SWIMMERS.step(dt,t);
   SHY.step(dt,t);
   GROUPERS.step(dt,t);
+  LOBSTERS.step(dt,t);
   JELLIES.step(dt,t);
   camera(dt);
   {
@@ -571,6 +572,7 @@ window.FATHOM={
   SHY,
   JELLIES,
   GROUPERS,
+  LOBSTERS,
   FISHFARM,
   RUINS,
   MAGPIE,

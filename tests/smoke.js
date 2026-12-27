@@ -43,6 +43,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     RUINS.go();go(1);
     return{frames,worst:Math.round(worst),wall:+wall.toFixed(1),fail:!RUINS.made?'the city was never finished':!shut?'the shortcut shows outside dev mode':!open?'no shortcut in dev mode':Math.hypot(at[0]-2,at[1]-168)>6?'the shortcut went to '+at:wall<58?'swam through the terrace':shutOut.length?'could not swim into '+shutOut:lights()!=n0?'the number of lights changed':0}`);
   // the galleon: made a little at a time, wood you can't swim through, a way into every deck, and a relic that opens the everlights
+  await run('atlantis walls',`const was=F.dump(),A=ATLANTIS,P=A.PLAN,keep=b=>{const[X,Z]=A.toWorld(b[0],b[1]);D.on=true;D.in=false;D.boat=false;D.p.set(X,P.y+b[2]+4,Z);D.v.set(0,0,0);F.G.air=99};
+    for(let i=0;i<4000&&!RUINS.made;i++){keep(P.palace);F.step(1/30)}
+    let bad=0,near=99;for(const b of[P.palace,P.library])for(let i=0;i<400;i++){keep(b);F.step(1/20);if(i>60)for(const q of[...SWIMMERS.pod.L,...SWIMMERS.sharks])if(q.on){near=Math.min(near,q.p.distanceTo(D.p));if(A.solid(q.p.x,q.p.y,q.p.z))bad++}}
+    F.load(was);if(bad>20||near<8)throw Error('dolphins or sharks in the walls: '+bad+', nearest to a diver indoors '+near);return{bad,near}`);
   await run('galleon',`const A=GALLEON,P=A.PLAN,b={get hidden(){return TRAVEL.el.hidden},click(){TRAVEL.el.querySelector('[data-t=galleon]').click()}},lights=()=>{let n=0;F.scene.traverse(o=>{if(o.isLight)n++});return n},n0=lights(),dev=F.G.dev,story=F.G.story,res={...F.G.res},was=LOOT.dump();
     const put=(...q)=>{D.p.copy(A.toWorld(...q));D.v.set(0,0,0);F.G.air=99};
     let frames=0,worst=0;put(40,30,60);while(!MAGPIE.made&&frames++<3000){put(40,30,60);F.cam.position.copy(D.p);const t=performance.now();MAGPIE.step(1/60,frames/60);worst=Math.max(worst,performance.now()-t)}
@@ -94,6 +98,13 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const ok=()=>{for(const a of O.pts)for(let i=0;i<a.length;i++)if(!isFinite(a[i]))bad++;for(let i=3;i<O.pts[0].length;i+=3)len=Math.max(len,Math.hypot(O.pts[0][i]-O.pts[0][i-3],O.pts[0][i+1]-O.pts[0][i-2],O.pts[0][i+2]-O.pts[0][i-1]))};
     for(let i=0;i<60;i++){keep(18,y,22);F.step(1/30);ok()}const sat=O.state,at=O.p.clone(),lit=L.im.visible;keep(at.x+1.5,at.y+1,at.z+1.5);for(let i=0;i<360;i++){F.step(1/30);keep(at.x+1.5,at.y+1,at.z+1.5);if(O.state=='jet')jet++;ok()}
     const far=O.p.distanceTo(at);F.load(was);go(.2);return{jet,far:+far.toFixed(1),len:+len.toFixed(2),fail:bad?'an arm was lost':sat!='sit'?'it fled from far away':!jet||far<5?'the octopus did not flee':len>.2?'an arm tore: '+len:!lit?'no lionfish':0}`);
+  await run('lobsters',`const was=F.dump(),keep=(x,y,z)=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);F.G.air=99};let bad=0,up=0,curl=0,came=0,sat=0;
+    const x=18,z=22,y=F.H(x,z)+3;D.pit=0;for(let i=0;i<900;i++){keep(x,y,z);F.step(1/30);came=Math.max(came,LOBSTERS.L.filter(l=>l.on).length);if(SHY.octo.on)sat++}
+    const l=LOBSTERS.near(false,1.5),h=l.den.clone();l.yaw=l.to=Math.atan2(D.p.x-l.p.x,D.p.z-l.p.z);
+    for(let i=0;i<120;i++){keep(x,F.H(x,z)+1,z);F.step(1/30);up=Math.max(up,l.up);curl=Math.max(curl,l.curl);if(!isFinite(l.p.x+l.p.y+l.yaw)||Math.abs(l.p.y-F.H(l.p.x,l.p.z))>2.2)bad++}
+    const went=Math.hypot(l.p.x-h.x,l.p.z-h.z);F.load(was);
+    if(bad||!came||!sat||up<.2||curl<.4||went<1.5)throw Error('lobsters: '+JSON.stringify({bad,came,sat,up,curl,went}));
+    return{came,sat,up,curl,went}`);
   await run('groupers',`const was=F.dump(),keep=(x,y,z)=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);F.G.air=99};let gape=0,bad=0;
     keep(18,F.H(18,22)+3,22);D.pit=0;F.step(1/30);const g=GROUPERS.near(3.5),h=g.p.clone();
     for(let i=0;i<210;i++){keep(h.x+1.5,h.y+.2,h.z+.8);D.yaw=Math.atan2(D.p.x-g.p.x,D.p.z-g.p.z);F.step(1/30);gape=Math.max(gape,g.mouth);if(!isFinite(g.p.x+g.yaw+g.mouth))bad++}
@@ -132,7 +143,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   const boat=`const S=F.SHIP,wrong=[],want=(ok,t)=>{if(!ok)wrong.push(t)},key=c=>document.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true})),walk=(yaw,s)=>{D.yaw=S.b.r+yaw;D.pit=0;F.keys.KeyW=1;go(s);F.keys.KeyW=0},stand=(x,z,f)=>{S.me.x=x;S.me.z=z;S.me.f=f;go(.1)};`;
   await run('boat start',boat+`D.dry=false;SAVES.fresh(START_STORY);go(1);want(D.in&&D.boat&&!D.deck,'not in the cabin');want(!F.city.b.length,'there is a pod too');want(MINI.el.hidden,'the small map shows');want(SURFACE.out,'the sea is not drawn from above');return{fail:wrong.join(', ')}`);
   await run('boat travel',boat+`const was=JSON.parse(JSON.stringify(F.dump()));F.G.dev=true;for(const t of['ring','boat']){WILDS.toggle(true);want(!TRAVEL.el.querySelector('[data-t=base]'),'a base that is not there');TRAVEL.el.querySelector('[data-t='+t+']').click();go(.5);want(!D.in&&!D.boat&&D.p.y<62,'still aboard after '+t)}want(D.p.distanceTo(S.b.g.position)<22,'not back at the boat');F.G.dev=false;F.load(was);go(1);want(D.boat,'not aboard again');return{fail:wrong.join(', ')}`);
-  await run('boat walk',boat+`walk(0,3.6);want(D.deck,'did not get up the steps');want(S.me.z>-7&&Math.abs(S.me.x)<2,'walked off the boat: '+S.me.x+' '+S.me.z);const at=[S.me.x,S.me.z].map(v=>+v.toFixed(1));for(const x of[-1.6,0,1.6])for(let a=2;a<7;a++){stand(x,-4,.5);walk(a*Math.PI/4,3);want(D.boat,'fell overboard at '+x+', '+a)};stand(.93,-6.2,.13);D.yaw=S.b.r;D.pit=0;go(.2);want(S.look&&/crate|Dive/.test(S.look.n),'nothing to use at the back');return{at,look:S.look&&S.look.n,fail:wrong.join(', ')}`);
+  await run('boat walk',boat+`for(let i=0;i<18;i++)walk(S.me.x*.6,.2);want(D.deck,'did not get up the steps');want(S.me.z>-7&&Math.abs(S.me.x)<2,'walked off the boat: '+S.me.x+' '+S.me.z);const at=[S.me.x,S.me.z].map(v=>+v.toFixed(1));for(const x of[-1.6,0,1.6])for(let a=2;a<7;a++){stand(x,-4,.5);walk(a*Math.PI/4,3);want(D.boat,'fell overboard at '+x+', '+a)};stand(.93,-6.2,.13);D.yaw=S.b.r;D.pit=0;go(.2);want(S.look&&/crate|Dive/.test(S.look.n),'nothing to use at the back');return{at,look:S.look&&S.look.n,fail:wrong.join(', ')}`);
   // the opening at the office: the whole story, with somebody clicking and walking. The sea waits underneath, and no effect is made twice
   await run('office',`const wrong=[],want=(o,m)=>o||wrong.push(m),I=INTRO,$t=n=>document.getElementById(n).textContent,n0=gl.info.programs.length,L=s=>{let n=0;s.traverse(o=>{if(o.isLight)n++});return n};localStorage.removeItem('reefstead-office');
     const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.onerror&&this.onerror();return Promise.reject()};
