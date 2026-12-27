@@ -11,7 +11,7 @@ const INTRO=(()=>{
 const O=OFFICE,P=O.parts,UP=100,SEEN='reefstead-office',J=OFFICETALK.jerry; // UP: above sea level, where nothing grows algae
 const SETS={bank:ERRANDS.bank,pier:ERRANDS.pier};
 let on=false,due=false,back=null,sc=null,root=null,sun2=null,hemi2=null,it=null,m={},pic={},boss=null,ready=false,hands=null,lampM=null,city=null;
-let clock=0,shake=0,punch=0,flick=0,rage=0,red=0,hush=0,steps=0,foot=0;
+let clock=0,shake=0,punch=0,flick=0,rage=0,red=0,hush=0,steps=0;
 const me={x:0,z:0,y:1.2,eye:1.2,yaw:0,pit:0,v:new T.Vector3,sit:true,jx:0,jy:0};
 const K={},fly=[],blocks=new Set;
 let hits=0,focus=null,spots=[],heldM=null,here='office';
@@ -780,7 +780,7 @@ function begin(b){
   on=true;
   fx.of=sc;
   was=[U.uRoom.value,U.uHome.value];
-  clock=shake=punch=flick=rage=red=hits=grip=doorA=doorTo=lift=liftTo=foot=steps=0;
+  clock=shake=punch=flick=rage=red=hits=grip=doorA=doorTo=lift=liftTo=steps=0;
   temper.i=0;
   fly.length=caps.length=sheets.length=0;
   fall=rock=leaf=0;
@@ -952,7 +952,6 @@ function walk(dt){
   if(go.note&&clock>go.note){go.note=0;show()}
   const sp=me.v.length();
   steps+=sp*dt;
-  if(Math.floor(steps/.75)!=foot){foot=Math.floor(steps/.75);SOUND.play('pad')}
   me.eye=mix(me.eye,me.sit?1.2:1.62,Math.min(1,dt*5));
   me.y=me.eye+Math.abs(Math.sin(steps*4.2))*.022*Math.min(1,sp/2)
 }
