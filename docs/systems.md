@@ -4,7 +4,7 @@ How each part of the game works, one section each. Read only the ones you need: 
 ## Submarines (`playersub.js`, `moresubs.js`, `game/subs.js`, `game/aboard.js`)
 | Sub | Length | Deepest | Speed | Character |
 |---|---|---|---|---|
-| Tadpole | 3.2 | 68 m | 6.7, fast 8 | open to the water, with 150 s of spare air |
+| Tadpole | 3.2 | 68 m | 6.7, fast 8 | a dry cabin under a clear dome, pedals, two lamps for eyes |
 | Minnow | 5.7 | no limit | 10, fast 14 | dry cabin, sonar, arms |
 | Manatee | 14.4 | 130 m | 8, fast 11 | bridge, cabin, workshop, moon pool to swim out of |
 
@@ -17,8 +17,10 @@ Built in that order at a sub dock. Too deep and the sub floats back up. The Quie
 - Batteries charge in 40 s near anything with power, or in 6 minutes just drifting. Empty means about half speed, never stranded. Hard bumps and pushing at the depth limit wear the hull; under 30% there is no fast speed, and it mends by itself.
 - Each sub's numbers are `e.kit`, saved after its place in `subs`. Saves without them load full. The Manatee's bunk sleeps until morning.
 - A bar along the bottom (`keyHint` in `aboard.js`) shows the keys while you are in a sub, taken from `subLabel()`, so E always says what it will do. Phones have buttons instead.
-- **Dev mode** lends the Minnow and the Manatee if you haven't built them, parked by the pod, and never the Tadpole, which is too close to the hand scooter; one you built yourself stays (`ABOARD.lend`, `e.loan`) and lets the subs go faster (`PACE.dev`; the Tadpole only a little). Turning dev mode off takes back only the loaned ones.
+- **Dev mode** lends the Minnow and the Manatee if you haven't built them, parked by the pod, and never the Tadpole, which is too close to the hand scooter; you can build one at a dock, and one you built yourself stays (`ABOARD.lend`, `e.loan`) and lets the subs go faster (`PACE.dev`; the Tadpole only a little). Turning dev mode off takes back only the loaned ones.
 - A parked sub more than 14 away doesn't redraw its screens (`still`), and its cabin and small parts go sooner at lower quality.
+- Every sub has a dry cabin that keeps your air full (the Tadpole too since Dec 27 2026: Tyler wanted it enclosed). A dome that opens upward has `up:1` in `bubble`.
+- **Moving subs** (`js/game/wake.js`, `WAKE`): bubbles and froth from the screws, and a whoosh that is high while a sub comes closer and falls once it is by. Whatever moves like a sub calls `WAKE.pass(model,look,speed,mine)` every frame. Errand subs are found by themselves (`LOOKS`) and get light beams, a hint by day. The trail is one draw. The sound itself is `pass` in `sound.js`.
 - Ideas: craft at the workbench, wear the suits on the rack, cook in the galley.
 
 ## Power (`js/power.js` models, `js/game/power.js` rules)

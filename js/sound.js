@@ -4,7 +4,7 @@
    SOUND.update(dt,s)     every frame. s: {on, out, depth, speed, day, region, ring, cave, wreck, buoy, dry, rise, motor}
    SOUND.play(name)       place, note, grab, stored, build, remove, splash, low, map, tap, hatch, comm,
                           alarm, gate, gateup, burst, groan, drip, horn, ding, lower, plunge (out into the sea), drain (in from the sea), rung, land, weld, switch, powerdown, powerup
-   SOUND.near({air, spin, dig, sub})  0 to 1 each: how close a pump, a turbine, a mine and your submarine's engine are. dull: heard through a wall
+   SOUND.near({air, spin, dig, sub})  0 to 1 each: how close a pump, a turbine, a mine and your submarine's engine are. pass, drop, side: a sub going by (wake.js). dull: heard through a wall
              leak, rail (a train passing; run: its speed), lift, crane, the same way
    SOUND.duck(on)         turns the sea and music down while the base computer speaks
    It also answers every call of the first sound file: tick hide bubble breath pick store place door found warn whale clicks tone.
@@ -48,6 +48,15 @@ function make(ctx){A=ctx;const lim=A.createDynamicsCompressor();lim.threshold.va
   mach('rail',o=>{const g=gain(.5,o);loop(br,filt('bandpass',170,.9,g),1.5);N.r1=osc('triangle',150,gain(.12,o),0);N.r2=osc('sine',303,gain(.07,o),0);osc('sine',6.3,gain(.16,g.gain),0)});
   mach('lift',o=>{osc('sine',118,gain(.4,o),0);osc('triangle',236.8,gain(.14,o),0);const g=gain(.2,o);loop(br,filt('bandpass',420,1,g),1.3);osc('sine',7,gain(.09,g.gain),0)});
   mach('crane',o=>{osc('triangle',88,gain(.34,o),0);osc('sine',177,gain(.12,o),0);const g=gain(.25,o);loop(pk,filt('bandpass',700,2,g),.7);osc('square',3.4,gain(.12,g.gain),0)});
+  // a submarine going past: rushing water and its engine, both a little higher while it comes and lower once it is by
+  N.passAt=A.createStereoPanner?A.createStereoPanner():gain(1);
+  N.passAt.connect(N.fx);
+  N.pass=gain(0,N.passAt);
+  N.passF=filt('lowpass',2400,.3,N.pass);
+  N.pw=filt('bandpass',420,.7,gain(1,N.passF));
+  loop(pk,N.pw,1.1);
+  N.p1=osc('triangle',86,gain(.2,N.passF),0);
+  N.p2=osc('sine',173,gain(.12,N.passF),0);
   mach('sub',o=>{N.s1=osc('sawtooth',31,gain(.3,filt('lowpass',240,1,o)),0);N.s2=osc('sine',62.4,gain(.4,o),0);N.s3=osc('triangle',124,gain(.12,o),0);N.sw=gain(0,o);loop(pk,filt('bandpass',520,.5,N.sw),.8)});
   T0={mus:now()+1.5,crack:0,whale:now()+rnd(25,50),gull:now()+3,bell:now()+2,drip:now()+1,creak:now()+4,bub:0,rel:now()+3}}
 let T0={};
@@ -295,6 +304,15 @@ api.update=(dt,s)=>{if(!A||!on)return;const t=now();to(N.cut.gain,ex.cut?.16:0,.
     // sounds from behind a wall lose their top
     const f=mac.dull?420:2400;
     for(const[k,v]of[['air',.075],['spin',.16],['dig',.32],['leak',.4],['rail',.36],['lift',.09],['crane',.1]]){const x=s.on?mac[k]||0:0;to(N[k].gain,x*x*v,.25);to(N[k+'F'].frequency,k=='air'?1900:f,.2)}
+    {
+      const x=s.on?mac.pass||0:0,d=mac.drop||0,up=1+.3*d;
+      to(N.pass.gain,x*x*.36,.07);
+      to(N.passF.frequency,f,.2);
+      to(N.pw.frequency,(330+520*x)*up,.09);
+      to(N.p1.frequency,86*up,.09);
+      to(N.p2.frequency,173*up,.09);
+      if(N.passAt.pan)to(N.passAt.pan,(mac.side||0)*.8,.09)
+    }
     const ru=cl(mac.run||0,0,1);
     to(N.r1.frequency,110+ru*130,.4);
     to(N.r2.frequency,222+ru*265,.4);
