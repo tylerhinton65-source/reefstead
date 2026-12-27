@@ -336,6 +336,7 @@ const pictures={
   skiff:{at:[2.6,SEA+.2,17.012],w:.62,h:.15,px:[620,150],draw:(x,W,H)=>{board(x,W,H,'#8fa9a4');text(x,'SEVERANCE',W/2,H*.72,H*.62,'#fbf5e6',700,'center',W*.9)}},
   gas:gas(-.055,PI-.25),
   gas2:gas(.055,-.25),
+  bill:{at:[-2.3,.44,-.548],w:.46,h:.3,ry:.12,rx:-.02,px:[552,360],draw:(x,W,H)=>{board(x,W,H);text(x,'BILL',W/2,H*.42,H*.34,'#b3261e',700,'center',W*.8);text(x,'Head of Sales',W/2,H*.64,H*.15,'#23404f',600,'center',W*.8);text(x,'Do not haggle with Bill.',W/2,H*.86,H*.11,'#4c6a72',500,'center',W*.84)}},
   price:{at:[1.047,1.003,-1.584],w:.84,h:.66,ry:-.18,rx:-.13,px:[504,396],draw:price,sold:(p,on)=>{ // stamped, once it is yours
     const{x}=p,[W,H]=p.q.px;
     price(x,W,H);
