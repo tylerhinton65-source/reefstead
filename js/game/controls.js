@@ -393,7 +393,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();if(!D.on)zoom(Math.exp(clamp(
 addEventListener('keydown',e=>{
   keyDown(e);
   if(e.repeat)return;
-  if(e.code=='Escape'){FIX.stop();document.body.classList.remove('photo');showUI(true);ride?TRAIN.c?TRAIN.out():stopRide():hold||bp?cancel():D.on&&D.menu?TOOLBAR.list(false):D.card?closeCard():select(null);$('goal').hidden=false}
+  if(e.code=='Escape'){FIX.stop();document.body.classList.remove('photo');showUI(true);ride?TRAIN.c||stopRide():hold||bp?cancel():D.on&&D.menu?TOOLBAR.list(false):D.card?closeCard():select(null);$('goal').hidden=false}
   if(e.code=='KeyR'&&!bp&&!hold&&FIX.at&&!menuUp){FIX.move();return}
   if((e.code=='KeyQ'||e.code=='KeyE')&&bp&&!menuUp)hoist(e.code=='KeyE'?1:-1);
   if(e.code=='KeyR')spin(1);

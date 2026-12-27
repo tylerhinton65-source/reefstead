@@ -160,8 +160,8 @@ const mPane=new T.ShaderMaterial({
   fragmentShader:'varying vec3 n,p;uniform float uDay,uHome;void main(){float f=pow(max(0.,1.-abs(dot(normalize(n),normalize(p)))),3.),h=uHome*(1.-uDay);gl_FragColor=vec4(mix(mix(vec3(.12,.3,.4),vec3(.6,.95,1.),uDay),vec3(1.,.66,.34),h*.8),.045+.42*f*(1.-.5*h)+.1*h);}'
 });
 const panes=g=>{g.traverse(o=>{if(o.material==mGlass)o.material=mPane});return g};
-const kitB=k=>({a:k.geo(),b:k.B.p.length?k.geo(k.B):null,g:k.glass(),h:k.lamps.length?haloGeo(k.lamps):null,s:k.signs});
-function freeB(B){for(const q of['a','b','g','h','t'])B[q]&&B[q].dispose()}
+const kitB=k=>({a:k.geo(),b:k.B.p.length?k.geo(k.B):null,g:k.glass(),h:k.lamps.length?haloGeo(k.lamps):null,s:k.signs,pl:k.plants?k.plants.geo():null,soil:k.soil});
+function freeB(B){for(const q of['a','b','g','h','t','pl'])B[q]&&B[q].dispose()}
 // is there a room, or a foundation, somewhere under this square to stand on?
 const below=(i,k,l)=>{for(let q=l-1;q>=LOW;q--)if(cm.has(key(i,k,q)))return true;return l==0&&fm.has(i+','+k)};
 function specOf(m){
@@ -216,6 +216,14 @@ function refreshBase(){
     m.B=kitB(buildModule(s));
     m.g=panes(build(m.B));
     const[w,d]=dims(m.t,m.r);
+    if(m.B.pl){ // what grows on a terrace, only up close
+      const q=new T.Mesh(m.B.pl,OUTSIDE.leaf);
+      q.position.y=m.B.soil;
+      q.receiveShadow=true;
+      q.userData.fine=1;
+      q.userData.wide=Math.max(w,d)*CE/2; // they stand at the edge, not in the middle
+      m.g.add(q)
+    }
     m.g.position.set((m.i+(w-1)/2)*CE,m.y0+m.l*LV,(m.k+(d-1)/2)*CE);
     scene.add(m.g)
   }
@@ -1235,7 +1243,7 @@ function baseStep(dt,t){
     }
     if((q.t=='filter'||q.t=='oxygen'&&POWER.on(q))&&!D.dry&&q.out&&R()<dt)bubble(q.x,q.y+2,q.z,1,.2)
   }
-  for(const m of[...base.m,...base.f]){const d=p.distanceTo(m.g.position);m.g.traverse(o=>{if(o.userData.fine)o.visible=d<(coarse?20:48)*less})}
+  for(const m of[...base.m,...base.f]){const d=p.distanceTo(m.g.position);m.g.traverse(o=>{if(o.userData.fine)o.visible=d<(coarse?20:48)*less+(o.userData.wide||0)})}
   if(!D.dry||!D.on)OUTSIDE.lend(dt);
   // the ceiling lamps: brighter as it gets dark outside
   U.uRoom.value=mix(U.uRoom.value,D.dry&&D.on?mix(.42,.26,day):0,Math.min(1,dt*6));

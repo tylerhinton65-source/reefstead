@@ -53,21 +53,26 @@ function start(j){
   j.v.set(0,0,0)
 }
 function swimOn(j,dt,t){
-  const p=j.p,f0=j.ph;
+  const p=j.p;
   if(Math.hypot(p.x-j.x,p.z-j.z)>45)start(j); // wilds.js moved it to where the player is now
   if((j.look-=dt)<0){
     j.look=.3+R()*.1;
     choose(j,t)
   }
+  stroke(j,dt,t)
+}
+// the swimming itself. ease: below 1 for the calm little ones in the cave
+function stroke(j,dt,t,ease=1){
+  const p=j.p,f0=j.ph;
   // one stroke takes longer the bigger it is, and at rest it pulses slowly
   j.ph=(f0+dt*(j.rest?.45:1)*(j.shy?1.5:1)/(1.1+j.s*.75))%1;
   const lean=j.rest?.25:j.out?1.5:.75;
   u.set(Math.sin(j.head)*lean,j.rest?1:clamp((j.want-p.y)*.35+.25,-.15,1.3),Math.cos(j.head)*lean).normalize();
   j.u.lerp(u,Math.min(1,dt*(j.shy||j.out?.9:.4))).normalize();
-  if(j.ph<.3)j.v.addScaledVector(j.u,dt*(1.7+j.s*.6)*(j.rest?.25:1)*(j.shy?1.5:1));
+  if(j.ph<.3)j.v.addScaledVector(j.u,dt*(1.7+j.s*.6)*(j.rest?.25:1)*(j.shy?1.5:1)*ease);
   j.v.multiplyScalar(Math.exp(-dt*.85));
   p.addScaledVector(j.v,dt);
-  p.y-=dt*(j.rest?.42:.1);
+  p.y-=dt*(j.rest?.42:.1)*ease;
   p.y=Math.min(p.y,57);
   // tentacles hang back from where it swims, and sink straight down when it rests
   w.copy(j.v).multiplyScalar(-.55).addScaledVector(UP,-.12).applyQuaternion(q.copy(j.q).invert());
@@ -79,7 +84,58 @@ for(const j of jelly.userData.L){
   Object.assign(j,{p:new T.Vector3,v:new T.Vector3,u:new T.Vector3(0,1,0),q:new T.Quaternion,head:R()*6,ph:R(),look:R()*.3,turn:R()*20,dx:0,dz:0,want:j.y});
   j.p.set(1e6,0,0)
 }
+/* The small ones that live in the Lantern Cave: the same animal, about a quarter the size. Each follows a point that goes slowly
+   round the hall, under the dripstone and over the mushrooms */
+const FEW=coarse?4:8,tiny=jelly.geometry.clone(),tw=new T.InstancedBufferAttribute(new Float32Array(FEW*3),3);
+tiny.setAttribute('jw',tw);
+const kin=new T.InstancedMesh(tiny,jelly.material,FEW);
+kin.frustumCulled=false;
+kin.visible=false;
+kin.renderOrder=jelly.renderOrder;
+scene.add(kin);
+const cave=Array.from({length:FEW},(_,i)=>({
+  p:new T.Vector3,v:new T.Vector3,u:new T.Vector3(0,1,0),q:new T.Quaternion,head:i,ph:i*.37%1,o:i*2.1,dx:0,dz:0,want:0,
+  s:.2+.12*hash(i,7),r:2.2+i%4*1.05,h:3.4+i*.83%2.3,c:new T.Color(['#8ff5e8','#c9a7ff','#a8ffca','#ffb0dd'][i%4])
+}));
+cave.forEach((j,i)=>kin.setColorAt(i,j.c)); // from the start: without colours the effect is prepared wrong
+const was=new T.Vector3;
+let home=null,lit=false;
+function hall(dt,t){
+  home||=PLACES.sites.find(b=>b.t=='cave');
+  const c=cam.position,near=!!home&&Math.hypot(home.x-c.x,home.z-c.z)<48&&!D.dry;
+  kin.visible=near;
+  if(!near){
+    lit=false;
+    return
+  }
+  const sn=Math.sin(home.r),cs=Math.cos(home.r);
+  cave.forEach((j,i)=>{
+    const a=t*(.05+i%3*.012)*(i%2?-1:1)+i*2.4,X=Math.sin(a)*j.r,Z=Math.cos(a)*j.r-1,x=home.x+X*cs+Z*sn,z=home.z-X*sn+Z*cs,p=j.p;
+    j.want=home.y+j.h+.5*Math.sin(t*.17+i*2);
+    if(!lit){
+      p.set(x,j.want,z);
+      j.v.set(0,0,0)
+    }
+    if(p.y>j.want+.4)j.rest=true;
+    else if(p.y<j.want-.3)j.rest=false;
+    j.shy=D.on&&!D.in&&p.distanceTo(c)<1.3;
+    if(j.shy)j.rest=false;
+    j.head=j.shy?Math.atan2(p.x-c.x,p.z-c.z):Math.atan2(x-p.x,z-p.z);
+    was.copy(p);
+    stroke(j,dt,t,.42);
+    if(solidAt(p.x,p.y+.2,p.z)){
+      // off the rock, and back to the middle of the hall
+      p.copy(was).lerp(at.set(home.x,j.want,home.z),Math.min(1,dt*1.2));
+      j.v.multiplyScalar(.5)
+    }
+    kin.setMatrixAt(i,m.compose(p,j.q,size.setScalar(j.s)));
+    tw.setXYZ(i,j.ph,j.dx,j.dz)
+  });
+  lit=true;
+  kin.instanceMatrix.needsUpdate=tw.needsUpdate=true
+}
 function step(dt,t){
+  hall(dt,t);
   let seen=0;
   for(const[i,j]of jelly.userData.L.entries()){
     if(i>=jelly.userData.most)break;
@@ -102,4 +158,4 @@ function step(dt,t){
   jw.needsUpdate=true;
   jelly.material.uniforms.fd.value=scene.fog.density
 }
-return{step,shut}})();
+return{step,shut,cave,kin}})();

@@ -113,6 +113,16 @@ const needle=k=>{
   k.cy(.022,.022,.02,0,0,0,STL,0,18,PI/2)
 };
 
+// a low armchair: its back ends well below your eyes, so you see the sea all round
+function lounge(k,x,z,c,turn){
+  k.at(x,FLOOR,z,turn,()=>{
+    k.rb(.54,.15,.52,.06,0,.43,.01,c);
+    k.rb(.54,.36,.12,.05,0,.62,-.25,c);
+    k.rb(.56,.05,.14,.02,0,.8,-.25,WOOD,0,0,29);
+    k.cy(.05,.05,.36,0,.2,0,STL,0,14);
+    k.cy(.18,.21,.05,0,.025,0,DRK,0,24)
+  })
+}
 /* ---- a car for passengers, seen from inside. It stands in for the middle car while you ride along ----
    Four pairs of seats round four little tables, and windows from the armrest to the roof */
 const HALF=2.44;
@@ -140,18 +150,18 @@ function coach(k){
     k.rb(.14,.04,HALF*2,.015,s*.99,1.35,0,WOOD,0,0,29);
     k.bx(.02,.02,HALF*2,s*1,1.31,0,TEA,1);
     k.bx(.05,.03,HALF*2-.2,s*.43,Y+R-.13,0,WARM,1);
-    RAILKIT.rod(k,[[s*.3,2.33,-HALF+.1],[s*.3,2.33,0],[s*.3,2.33,HALF-.1]],.016,STL,4,0,10);
+    RAILKIT.rod(k,[[s*.42,2.27,-HALF+.7],[s*.42,2.27,0],[s*.42,2.27,HALF-.7]],.016,STL,4,0,10);
     k.fine(()=>{for(let i=0;i<6;i++){
       const z=-1.6+i*.64;
-      k.bx(.02,.12,.012,s*.3,2.27,z,CRM);
-      k.to(.045,.01,s*.3,2.17,z,CRM,0,0,PI/2,TAU,20)
+      k.bx(.02,.1,.012,s*.42,2.22,z,CRM);
+      k.to(.045,.01,s*.42,2.13,z,CRM,0,0,PI/2,TAU,20)
     }});
     // poles by the doors
     k.cy(.018,.018,Y+R-.12-FLOOR,s*.36,(Y+R-.12+FLOOR)/2,0,BRASS,0,14)
   }
   for(const s of[-1,1])for(const e of[-1,1]){
-    seat(k,s*.62,e*2.02,s*e>0?'#3f8f95':'#e0a94a',e>0?PI:0);
-    seat(k,s*.62,e*.5,s*e>0?'#e0a94a':'#3f8f95',e>0?0:PI);
+    lounge(k,s*.62,e*2.02,s*e>0?'#3f8f95':'#e0a94a',e>0?PI:0);
+    lounge(k,s*.62,e*.5,s*e>0?'#e0a94a':'#3f8f95',e>0?0:PI);
     // a table at the window with a lamp on it
     k.rb(.44,.035,.36,.015,s*.78,1.42,e*1.26,WOOD,0,0,29);
     k.cy(.02,.02,.46,s*.72,1.18,e*1.26,STL,0,12);
@@ -169,6 +179,12 @@ function coach(k){
     f.absarc(0,0,R+.02,0,TAU);
     f.holes.push(h);
     k.add(new T.ExtrudeGeometry(f,{depth:.06,bevelEnabled:false,curveSegments:40}),WALL,0,k.m(0,Y,0),15);
+    // a smooth collar outside it, in front of the ragged edge of the next car
+    const o=new T.Shape,q=new T.Path;
+    o.absellipse(0,.22,1.17,1.2,0,TAU);
+    q.absarc(0,0,R+.015,0,TAU);
+    o.holes.push(q);
+    k.add(new T.ExtrudeGeometry(o,{depth:.05,bevelEnabled:false,curveSegments:40}),PET,0,k.m(0,Y,-.045));
     k.gl(new T.BoxGeometry(.82,1.3,.02),k.m(0,1.62,.03));
     for(const s of[-1,1])k.rb(.04,1.36,.1,.015,s*.42,1.62,.04,HUL);
     k.rb(.7,.2,.05,.03,0,STRIP.y+.035,.05,DRK);
