@@ -38,9 +38,11 @@ const mScreen=new T.ShaderMaterial({
     dx=dFdx(v)*vec2(.84,TK/TALL);dy=dFdy(v)*vec2(.84,TK/TALL);
   }
   vec3 c=textureGrad(map,p,dx,dy).rgb;
-  // up close you see the little lamps it is made of
-  vec2 g=v*(a.x<.5?vec2(210.,105.):vec2(210.,20.)),w=fwidth(g);float fine=1.-smoothstep(.25,.7,max(w.x,w.y));
-  vec2 e=abs(fract(g)-.5);c*=mix(1.,1.25*(1.-.75*smoothstep(.28,.5,max(e.x,e.y))),fine);
+  // a band of light slides over it now and then
+  c+=.13*smoothstep(.1,0.,abs(v.x+v.y*.35-fract(uT*.11+a.y*.27)*4.))*step(a.x,.5);
+  // very close up you see the little lamps it is made of
+  vec2 g=v*(a.x<.5?vec2(640.,320.):vec2(640.,60.)),w=fwidth(g);float fine=1.-smoothstep(.25,.7,max(w.x,w.y));
+  vec2 e=abs(fract(g)-.5);c*=mix(1.,1.1*(1.-.45*smoothstep(.28,.5,max(e.x,e.y))),fine);
   gl_FragColor=vec4(c*uB,1.);
   #include <colorspace_fragment>
   #include <fog_fragment>
@@ -48,9 +50,9 @@ const mScreen=new T.ShaderMaterial({
 });
 function picture(){
   if(art)return;
-  art=new T.CanvasTexture(ADS.draw(coarse?.5:1));
+  art=new T.CanvasTexture(ADS.draw(coarse?1:2));
   art.colorSpace=T.SRGBColorSpace;
-  art.anisotropy=4;
+  art.anisotropy=coarse?4:8;
   mScreen.uniforms.map.value=art
 }
 // one mesh for all the screens on a piece. at: which ad it starts with

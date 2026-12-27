@@ -4,7 +4,7 @@
    Only shapes and sizes are here. Who can walk where, and when a door slides open, is in js/game/homes.js. */
 const HOMEKIT=(()=>{
 const PI=Math.PI,H=PI/2,S=Math.sin,C=Math.cos,{band}=SKYKIT;
-const WALL='#ece8de',PEARL='#dfe6e5',INK='#1d3a48',AQUA='#7feee2',WARM='#ffdfa8',OAK='#b98350',MILK='#e4f1f0',PANEL='#ccd5d6',TILE='#c3d8d6';
+const WALL='#ece8de',PEARL='#dfe6e5',INK='#1d3a48',AQUA='#7feee2',WARM='#ffdfa8',OAK='#b98350',MILK='#e4f1f0',PANEL='#f4f6f2',SEAM='#8fa3a8',TILE='#c3d8d6';
 const TOP=2.98,THICK=.12,GAP=1.15,TALL=2.2; // the ceiling, a wall, and how wide and high a doorway is
 /* light: strips in the hallway ceiling, [x, z, width, depth]. mirror: the four quarters are mirrored, not turned, on a floor that is
    longer than it is wide. walls: [x, z, x, z, where along it the middle of its door is, which way that door slides (0: two halves, both ways)] */
@@ -140,8 +140,9 @@ function leaves(plan){
   }
   return L
 }
-// light gray panels all round, each with a round window. The panels run from one doorway to the next
-function portholes(k,L,cuts){
+/* light gray panels all round, just outside the glass, so a floor reads as a solid building from afar. They run from one doorway to the next.
+   `tall`: each has a tall window, frosted up to your chest and clear above it. Otherwise a round one */
+function portholes(k,L,cuts,tall){
   const T=THREE,P=L.slice(0,-1),N=P.length,shut=i=>{const a=P[i%N],b=P[(i+1)%N];return SKYKIT.inCut(cuts,(a[0]+b[0])/2,(a[1]+b[1])/2)},
     from=Math.max(0,P.findIndex((p,i)=>shut((i+N-1)%N)&&!shut(i))),runs=[];
   let R=null;
@@ -163,19 +164,41 @@ function portholes(k,L,cuts){
     for(let i=0;i<n;i++){
       const a=at(all*i/n),b=at(all*(i+1)/n),w=Math.hypot(b[0]-a[0],b[1]-a[1]),s=new T.Shape,o=new T.Path;
       // the outline runs so that out is to the left of where it goes
-      const nx=-(b[1]-a[1])/w,nz=(b[0]-a[0])/w,x=(a[0]+b[0])/2-nx*.09,z=(a[1]+b[1])/2-nz*.09,y=Math.atan2(nx,nz);
+      const nx=-(b[1]-a[1])/w,nz=(b[0]-a[0])/w,x=(a[0]+b[0])/2-nx*.02,z=(a[1]+b[1])/2-nz*.02,y=Math.atan2(nx,nz);
       s.moveTo(-w/2-.01,.38);
       s.lineTo(w/2+.01,.38);
       s.lineTo(w/2+.01,2.96);
       s.lineTo(-w/2-.01,2.96);
       s.closePath();
-      if(w>1.3){o.absarc(0,1.62,.5,0,PI*2,true);s.holes.push(o)}
-      const g=new T.ShapeGeometry(s,12),h=g.clone();
+      const hole=w>1.3,e=Math.min(.42,w*.2);
+      if(hole){
+        if(tall){
+          const c=.16;
+          o.moveTo(-e+c,.62);
+          o.absarc(-e+c,.62+c,c,-PI/2,-PI,true);
+          o.absarc(-e+c,2.7-c,c,PI,PI/2,true);
+          o.absarc(e-c,2.7-c,c,PI/2,0,true);
+          o.absarc(e-c,.62+c,c,0,-PI/2,true)
+        }else o.absarc(0,1.62,.5,0,PI*2,true);
+        s.holes.push(o)
+      }
+      const g=new T.ShapeGeometry(s,tall?3:12),h=g.clone();
       k.indoor=true;
       k.add(g,WALL,0,k.m(x-nx*.05,0,z-nz*.05,0,y+PI),15);
       k.indoor=false;
-      k.add(h,PANEL,0,k.m(x+nx*.03,0,z+nz*.03,0,y),0);
-      if(w>1.3)k.at(x,0,z,y,()=>{
+      k.add(h,PANEL,.06,k.m(x+nx*.03,0,z+nz*.03,0,y),0);
+      if(hole&&tall)k.at(x,0,z,y,()=>{
+        // the frame, the frosted part, and a seam beside each panel
+        for(const q of[-1,1])k.bx(.05,2.08,.12,q*(e+.01),1.66,.03,PEARL,0,0,0,0,0);
+        // from outside it glows warm, so the building looks lived in at night
+        k.bx(e*2,.72,.02,0,.98,-.03,MILK,.3,0,0,0,15);
+        k.add(new T.PlaneGeometry(e*2,.72),WARM,.5,k.m(0,.98,-.012),5);
+        k.fine(()=>{
+          for(const q of[.62,1.35,2.7])k.bx(e*2+.07,.05,.1,0,q,.02,PEARL,0,0,0,0,0);
+          k.bx(.03,2.5,.03,w/2,1.67,.035,SEAM,0,0,0,0,2)
+        })
+      });
+      else if(hole)k.at(x,0,z,y,()=>{
         k.to(.54,.085,0,1.62,.02,PEARL,0,0,0,PI*2,28);
         k.fine(()=>k.to(.52,.018,0,1.62,-.07,WARM,1,0,0,Math.PI*2,28))
       })

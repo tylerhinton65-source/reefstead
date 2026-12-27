@@ -256,7 +256,8 @@ function tower(k,sp){
     for(let i=0;i<n;i++){const[x,z]=round(s,(i+.5)/n,-.75);post(k,x,z)}
     if(sp.plan)HOMEKIT.walls(k,sp.plan,s,sp.glass);
     if(sp.glass=='frost')HOMEKIT.frost(k,L,cuts);
-    if(sp.glass=='port')HOMEKIT.portholes(k,L,cuts);
+    const solid=sp.glass=='port'||sp.glass=='tall';
+    if(solid)HOMEKIT.portholes(k,L,cuts,sp.glass=='tall');
     k.indoor=false;
     // the hull: a soft white rim you can see from afar, then glass all the way round
     k.add(band(L,[[-.6,-.08],[-.6,-.5],[-.25,-.5],[.1,-.44],[.32,-.26],[.38,-.04],[.32,.18],[.12,.36],[-.12,.42]],cuts),PEARL,0,null,0);
@@ -276,7 +277,7 @@ function tower(k,sp){
         if(!P.some(q=>inCut(cuts.map(c=>c),q[0],q[2])))rod(k,P,.085,PEARL,6,6)
       }
     }
-    k.fine(()=>{
+    if(!solid)k.fine(()=>{
       const M=X.sides?Math.round(X.sides/2):own?36:32;
       for(let i=0;i<M;i++){const[x,z,a]=round(s,(i+.5)/M,-.02);if(!inCut(cuts,x,z))k.bx(.025,2.55,.05,x,1.68,z,SILVER,0,a)}
     });
