@@ -113,10 +113,11 @@ function free(c,ok){
   }
   return L
 }
-const pick=L=>L.length?L[R()*L.length|0]:null;
+// one of the places close by, so nobody crosses the whole city for a chair
+const pick=(c,L)=>L.length?COLONY.nearest(c,L,s=>s[0])[R()*Math.min(L.length,12)|0]:null;
 // a meal or a drink sitting down
 function seat(c,o,secs,done){
-  const s=pick(free(c,d=>d.eat));
+  const s=pick(c,free(c,d=>d.eat));
   return s&&use(c,s[0],s[1],o,secs,()=>{c.nd.table=1;done()})
 }
 const has=k=>base.it.some(q=>{const d=ITEMS[q.t].does;return d&&DOES[d][0]==k&&works(q)});
@@ -136,7 +137,7 @@ function find(c){
     // a film is nicer together: go where somebody is watching
     const full=L.filter(([q])=>ITEMS[q.t].does=='film'&&COLONY.L.some(o=>o!=c&&o.task&&o.task.q&&ITEMS[o.task.q.t].does=='film'));
     if(full.length&&R()<.4)L=full;
-    const s=pick(L);
+    const s=pick(c,L);
     if(!s)continue;
     const[,v,secs,text]=DOES[ITEMS[s[0].t].does],t=use(c,s[0],s[1],{text,mug:ITEMS[s[0].t].does=='bar'},secs,()=>{
       n[k]=Math.min(1,(n[k]||0)+v);
