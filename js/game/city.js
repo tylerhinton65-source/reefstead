@@ -44,6 +44,7 @@ function why(t,x,z,skip){
 PLACES.install({scene,H,Kit,TYPES,BK,build,bakeKit,wet,std,U,small:coarse});
 ATLANTIS.site=PLACES.sites.find(b=>b.t=="atlantis");
 GALLEON.site=PLACES.sites.find(b=>b.t=='galleon');
+CARRIER.site=PLACES.sites.find(b=>b.t=='wreck');
 for(const b of PLACES.sites)b.g.traverse(o=>{if(o.userData)o.userData.site=1});
 
 /* ---------- Monorail ---------- */

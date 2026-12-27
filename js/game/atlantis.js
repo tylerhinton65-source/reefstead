@@ -43,6 +43,9 @@ float barn(vec2 u){vec2 i=floor(u),f=u-i;float b=0.;
 vec3 coin(vec2 u){vec2 i=floor(u),f=u-i;vec3 b=vec3(-1.,0.,1.);
   for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(float(x),float(y));float a=h1(i+g),e=h1(i+g+17.);float l=length(g+.5+.6*(vec2(a,e)-.5)-f);if(l<.6&&e>b.x)b=vec3(e,a,l);}
   return b;}
+// steel plates, for the carrier: how far this spot is from the side and the top of its plate, and the plate's number
+vec3 plateAt(vec2 u,vec2 size){vec2 g=u/size;g.x+=.5*mod(floor(g.y),2.);vec2 e=(.5-abs(fract(g)-.5))*size;return vec3(e,h1(floor(g)+3.));}
+vec2 plateOf(){return kd(57.)?vec2(5.2,1.2):vec2(2.4,1.25);}
 float stoneH(vec3 w,vec2 u,float px){
   float n=v3(w*1.25),h=.11*n+.035*v3(w*4.7),nr=1.-smoothstep(.015,.07,px);
   if(nr>.01)h+=nr*(.014*v3(w*17.)-.012*smoothstep(.55,.95,v3(w*vec3(7.,13.,7.)+3.)));
@@ -55,12 +58,19 @@ float stoneH(vec3 w,vec2 u,float px){
   if(kd(50.)){vec2 b=board(u);h=.03*n-.045*gaps(u,.05)*(1.-smoothstep(.03,.2,px))-.03*pow(abs(fract(u.y/.46)-.5)*2.,5.)*nr+nr*.005*v3(vec3(u.x*5.,u.y*75.,b.y))+.02*h1(floor(b)+3.)+nr*.012*v3(vec3(u.x*1.1,u.y*26.,b.y*3.));}
   if(kd(51.)){vec3 q=coin(u*5.2);h=.05*max(q.x,0.)+.012*smoothstep(.6,.5,q.z)-.008*smoothstep(.48,.42,q.z)+.06*n;}
   if(kd(52.))h=.02*v3(w*4.)+nr*.008*v3(w*19.);
+  if(kd(54.)||kd(57.)){vec3 q=plateAt(u,plateOf());float e=min(q.x,q.y);
+    h=.012*n+.006*q.z-.018*(1.-smoothstep(.006,.02,e))*(1.-smoothstep(.02,.12,px));
+    if(kd(57.))h+=.02*cos(u.x*5.236)*smoothstep(0.,.3,q.y);                                      // the plates sag between the ribs
+    if(px<.03){vec2 r=vec2(abs(q.x-.07),(fract(u.y/.15)-.5)*.15),s=vec2(abs(q.y-.07),(fract(u.x/.15)-.5)*.15);h+=.011*smoothstep(.026,.012,min(length(r),length(s)))*(1.-smoothstep(.012,.03,px));}
+    h+=nr*.004*v3(w*21.);}
+  if(kd(55.))h=.035*n+nr*(.012*v3(w*9.)+.008*v3(w*26.));
   return h;}
 void ruin(inout vec3 c){
   float px=max(dotW.x,max(dotW.y,dotW.z));
   float big=v3(vW*.17+3.),mid=v3(vW*.8),fine=v3(vW*4.1),near=1.-smoothstep(.02,.1,px);
   gA=0.;gB=0.;gG=0.;
-  if(kd(46.)||kd(45.))return;
+  if(kd(46.)||kd(45.)||kd(56.))return;
+  bool steel=vMk.y>53.5&&vMk.y<57.5;
   if(kd(48.)){vec2 f=vU;c=mix(vec3(.012,.035,.045),vec3(.03,.16,.17),h1(floor(vO.xz*.7)));return;}
   if(kd(49.)){
     // pictures in small stones: a sun, fish, a trident and a ship, each with a border
@@ -87,7 +97,7 @@ void ruin(inout vec3 c){
   float ins=vMk.x<-.01?.3:1.;
   vec3 base=c;
   c*=.72+.34*mid+.22*(fine-.5);
-  c=mix(c,c*vec3(1.1,.95,.78),smoothstep(.45,.8,v3(vW*.33+20.))*.7);          // warmer veins
+  if(!steel)c=mix(c,c*vec3(1.1,.95,.78),smoothstep(.45,.8,v3(vW*.33+20.))*.7);          // warmer veins
   if(kd(40.)){vec2 q=vU/vec2(3.4,1.55);float r=floor(q.y);q.x+=.5*mod(r,2.)+.13*h1(vec2(r,3.));c*=.9+.2*h1(vec2(floor(q.x),r)+floor(vMk.z*50.));gA=.62*joints(vU,vec2(3.4,1.55),.11)*(1.-smoothstep(.06,.4,px));}
   if(kd(41.)){float x=fract(vU.x*20.)*2.-1.;gA=.7*(1.-x*x)*(1.-smoothstep(.12,.5,dotU.x*20.));}
   if(kd(42.)){float d=keyed(vU)*.66,k=1.-smoothstep(.09,.12,d);gA=(1.-k)*.6;gG=k*smoothstep(.42,.55,v3(vW*1.1+5.))*.9;c=mix(c,vec3(.10,.27,.33)*(.6+.8*mid),(1.-k)*.55*smoothstep(.6,.35,big));}
@@ -110,18 +120,31 @@ void ruin(inout vec3 c){
     vec3 au=mix(vec3(.95,.58,.16),vec3(1.,.74,.32),fine)*(.75+.4*h1(floor(q)));
     c=mix(au,mix(vec3(.10,.42,.38),vec3(.26,.62,.52),fine)*(.55+.6*mid),old);gG=1.-old;gA=ed*.7;}
   float streak=v3(vec3(vW.x*1.7,vW.y*.13,vW.z*1.7)+9.);
+  if(kd(57.)){ // dazzle paint: great slabs of light and dark, so that nobody could tell which way she was going
+    float w=px*.7+.02,a=fract((vU.x+vU.y*1.9)/31.),b=fract((vU.x-vU.y*2.6)/23.+.3);
+    float s1=smoothstep(0.,w/31.,a)*(1.-smoothstep(.40,.40+w/31.,a)),s2=smoothstep(0.,w/23.,b)*(1.-smoothstep(.34,.34+w/23.,b));
+    c*=mix(mix(vec3(1.),vec3(.27,.33,.42),s1),mix(vec3(1.75,1.72,1.66),vec3(.62,.72,.84),s1),s2);}
+  if(steel){
+    vec3 q=plateAt(vU,plateOf());float e=min(q.x,q.y),far1=1.-smoothstep(.06,.5,px),raw=kd(55.)?1.:0.;
+    c*=(raw>.5?1.:.93+.14*q.z);
+    float r=v3(vW*.47+31.)*.5+mid*.3+fine*.2+(1.-raw)*far1*.07*(1.-smoothstep(.0,.16,e))+.05*max(0.,vUp);
+    float rust=smoothstep(mix(.60,.50,raw),mix(.70,.66,raw),r)*(vMk.x<-.01?.6:.95);
+    float run=(1.-abs(vUp))*smoothstep(.55,.8,v3(vec3(vW.x*2.6,vW.y*.22,vW.z*2.6)+60.))*(vMk.x<-.01?.35:.6);
+    c=mix(c,c*vec3(.86,.58,.40),run);
+    c=mix(c,mix(vec3(.13,.055,.03),vec3(.36,.17,.075),fine)*(.7+.6*mid),rust*.88);
+    if(raw<.5)gA=.5*(1.-smoothstep(.006,.024,e))*(1.-smoothstep(.02,.16,px));}
   if(!kd(43.)&&!kd(51.)&&!kd(52.)){
     c*=mix(1.,.42,gA);
-    c=mix(c,c*vec3(.50,.60,.50),smoothstep(.5,.78,streak)*(1.-abs(vUp))*.75);                 // dark runs down the walls
+    c=mix(c,c*vec3(.50,.60,.50),smoothstep(.5,.78,streak)*(1.-abs(vUp))*(steel?.4:.75));                 // dark runs down the walls
     float foot=smoothstep(3.5,.0,vW.y+uFoot);
     // green on whatever faces up, and thick at the foot of the walls
-    gB=smoothstep(.52,.74,mid*.5+big*.5+.2*vUp+.16*foot-.06*gA)*smoothstep(-.45,.35,vUp+foot*.5)*(kd(44.)?.55:kd(42.)?.3:kd(50.)?.62*ins:ins);
+    gB=smoothstep(.52,.74,mid*.5+big*.5+.2*vUp+.16*foot-.06*gA)*smoothstep(-.45,.35,vUp+foot*.5)*(kd(44.)?.55:kd(42.)?.3:kd(50.)?.62*ins:steel?.38*ins:ins);
     c=mix(c,mix(vec3(.055,.13,.07),vec3(.20,.30,.09),fine)*(.8+.5*v3(vW*9.)),gB*.82);
     // crusts of living colour: rose, orange and violet
-    float cr=v3(vW*.42+41.),hue=v3(vW*.21+70.),sp=smoothstep(.665,.70,cr*.72+mid*.3+(fine-.5)*.22)*(kd(44.)||kd(49.)?.25:kd(47.)?.45:1.)*ins*(kd(50.)?.8:1.);
+    float cr=v3(vW*.42+41.),hue=v3(vW*.21+70.),sp=smoothstep(.665,.70,cr*.72+mid*.3+(fine-.5)*.22)*(kd(44.)||kd(49.)?.25:kd(47.)?.45:1.)*ins*(kd(50.)?.8:steel?.4:1.);
     vec3 liv=hue<.44?vec3(.62,.15,.22):hue<.62?vec3(.74,.34,.1):vec3(.34,.17,.46);
     c=mix(c,liv*(.55+.9*fine),sp*.7);
-    if(near>.02&&!kd(49.)&&ins>.5){float b=kd(50.)?barn(vU*7.):polyp(vW*.38);c=mix(c,vec3(.72,.68,.58)*(.45+.7*b),near*(kd(50.)?smoothstep(.62,.78,v3(vW*.9+15.))*(1.-smoothstep(.012,.04,px)):smoothstep(.55,.75,v3(vW*1.1+15.)))*smoothstep(.25,.6,b)*.75);}
+    if(near>.02&&!kd(49.)&&ins>.5){float b=kd(50.)||steel?barn(vU*7.):polyp(vW*.38);c=mix(c,vec3(.72,.68,.58)*(.45+.7*b),near*(kd(50.)||steel?smoothstep(.62,.78,v3(vW*.9+15.))*(1.-smoothstep(.012,.04,px)):smoothstep(.55,.75,v3(vW*1.1+15.)))*smoothstep(.25,.6,b)*.75);}
     // sand that settled on the floors
     float sd=smoothstep(.75,.95,vUp)*smoothstep(.5,.72,v3(vW*vec3(.23,.4,.23)+50.)+.15*foot);c=mix(c,vec3(.72,.62,.44)*(.8+.25*fine),sd*.85*(kd(50.)?.6*ins:1.));}
   if(gG>0.&&!kd(43.)&&!kd(51.)&&!kd(52.))c=mix(c,vec3(.92,.58,.17)*(.7+.5*fine),gG);
@@ -131,11 +154,11 @@ void ruin(inout vec3 c){
     .replace('void main() {',LOOK+'void main() {')
     .replace('surf(diffuseColor.rgb);','ruin(diffuseColor.rgb);')
     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n')
-    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n if(gG>.01){roughnessFactor=mix(roughnessFactor,.34,gG);}else roughnessFactor=kd(46.)?.12:.88;')
+    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n if(gG>.01){roughnessFactor=mix(roughnessFactor,.34,gG);}else roughnessFactor=kd(46.)||kd(56.)?.12:vMk.y>53.5?.6:.88;')
     .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n metalnessFactor=gG*.72;')
     .replace('#include <lights_physical_fragment>',`{
       vec3 wx=dFdx(vW),wy=dFdy(vW);vec2 ux=dFdx(vU),uy=dFdy(vU);float px=max(length(wx),length(wy)),fz=1.-smoothstep(.08,.6,px);
-      if(fz>.01&&vMk.y>39.&&(vMk.y<44.5||vMk.y>49.5&&vMk.y<52.5)||kd(47.)&&fz>.01){
+      if(fz>.01&&vMk.y>39.&&(vMk.y<44.5||vMk.y>49.5&&vMk.y<52.5||vMk.y>53.5&&vMk.y<57.5&&!kd(56.))||kd(47.)&&fz>.01){
         if(length(ux)+length(uy)>2.){ux=vec2(0.);uy=vec2(0.);} // the seam where a round thing closes
         float st=max(1.,.012/max(1e-6,min(length(wx),length(wy))));
         // one copy of stoneH, run three times (see uTri in graphics.js)
@@ -153,6 +176,7 @@ void ruin(inout vec3 c){
       if(vMk.x<-.01)outgoingLight=max(vec3(0.),outgoingLight-diffuseColor.rgb*vMk.x*uGlow)*(1.+vMk.x); // indoors in the galleon
       if(kd(53.))outgoingLight=mix(diffuseColor.rgb*mix(2.1,1.35,uDay)*(.9+.1*sin(uT*1.3+floor(vMk.z*50.))),vec3(.03,.025,.02),gA);
       else if(kd(46.)){float f=pow(1.-abs(dot(wn,vd)),2.),q=v3(vO*1.7+vec3(0.,-uT*.25,0.));outgoingLight=outgoingLight*.25+vColor.rgb*(.28+.7*q+1.5*f)*uPulse*mix(1.35,.95,uDay);}
+      else if(kd(56.))outgoingLight+=vec3(.10,.26,.32)*pow(1.-abs(dot(wn,vd)),2.5)*(vMk.x<-.01?.5:1.)*mix(.35,1.,uDay);
       else if(kd(45.)){float w=.5+.5*sin(vU.x*.55-uT*1.6);outgoingLight=mix(outgoingLight*vec3(.9,.45,.4),vColor.rgb*(.62+.95*w*w)*uPulse,vU.y);}
       else if(kd(48.)){float a=h1(vec2(floor(vMk.z*50.),7.));float g=vU.y;outgoingLight+=mix(vec3(.02,.22,.22),vec3(.5,.26,.07),step(.6,a))*(.25+.9*(1.-g))*step(.3,a)*(.8+.2*sin(uT*.7+a*40.))*uPulse;}
       else for(int i=0;i<${NL};i++){vec3 L=uL[i].xyz-vW;float d=length(L),r=uL[i].w,q=max(0.,1.-d/r);if(i==0)q*=1.-.5*hall;
