@@ -59,7 +59,7 @@ function counter(c,q){
   }
   return COLONY.standBy(q.x,q.z,q.y,.9,q.r)
 }
-const kitchen=()=>base.it.find(q=>(q.t=='kitchen'||ITEMS[q.t].cook)&&inside(q)&&POWER.on(q));
+const kitchen=c=>COLONY.nearest(c,base.it.filter(q=>(q.t=='kitchen'||ITEMS[q.t].cook)&&inside(q)&&POWER.on(q)))[0];
 const filter=()=>base.it.find(q=>q.t=='filter'&&POWER.on(q));
 const task=(c,p,yaw,o)=>({key:'care'+c.i,job:'care',score:9,x:p.x,y:p.y,z:p.z,yaw,...o});
 const fill=(c,k,v)=>{c.nd[k]=Math.min(1,c.nd[k]+v)};
@@ -81,7 +81,7 @@ function atPod(c,text){
   }})
 }
 function drink(c){
-  const f=filter(),k=f&&kitchen(),p=k&&counter(c,k);
+  const f=filter(),k=f&&kitchen(c),p=k&&counter(c,k);
   if(p)return task(c,p,k.r+PI,{out:false,pose:'eat',mug:true,text:'Having a drink in the kitchen',step(){
     if(c.t<4)return false;
     fill(c,'water',1);
@@ -97,7 +97,7 @@ function drink(c){
   }})
 }
 function eat(c){
-  const stock=base.food>TUNE.keep,k=stock&&kitchen(),sit=k&&TOWN.seat(c,{text:'Eating at the table',bowl:true},14,()=>{
+  const stock=base.food>TUNE.keep,k=stock&&kitchen(c),sit=k&&TOWN.seat(c,{text:'Eating at the table',bowl:true},14,()=>{
     meal(c,TUNE.cooked);
     if(filter())fill(c,'water',1)
   });

@@ -64,6 +64,36 @@ const clear=(a,b,y)=>{
 // each frame has a set amount of looking around to share between everyone. What is left over waits for the next frame
 let looks=0;
 const LOOKS=260;
+const FAR=30000; // the most spots a search looks at: enough to cross a big city
+// a spot squeezed between furniture can have no way out on the grid of a search. Is there room to walk away from here?
+function roomy(p){
+  const ST=.4,seen=new Set(['0,0']),Q=[[0,0,p.y]];
+  for(let n=0;n<Q.length;n++){
+    if(Q.length>30)return true;
+    const[i,k,y]=Q[n];
+    for(const[a,b]of DIR){
+      const u=i+a,w=k+b,X=p.x+u*ST,Z=p.z+w*ST;
+      if(seen.has(u+','+w))continue;
+      seen.add(u+','+w);
+      looks++;
+      if(canStand(X,Z,y)&&!railing(p.x+i*ST,p.z+k*ST,X,Z,y))Q.push([u,w,floorAt(X,Z,y)])
+    }
+  }
+  return false
+}
+// the nearest spot with room round it, in the same room: one straight step from a tight one
+function step1(p){
+  const m=cellAt(p.x,p.y+.3,p.z)?.m,v=new T.Vector3;
+  for(let r=.3;r<2.2;r+=.3)for(let i=0;i<12;i++){
+    v.set(p.x+Math.sin(i*PI/6)*r,p.y,p.z+Math.cos(i*PI/6)*r);
+    if(cellAt(v.x,v.y+.3,v.z)?.m!=m||HOMES.between(p.x,p.z,v.x,v.z,p.y)||railing(p.x,p.z,v.x,v.z,p.y))continue;
+    looks++;
+    if(canStand(v.x,v.z,p.y)&&roomy(v))return v
+  }
+  return null
+}
+// would the player see somebody vanish or appear here?
+const seenAt=p=>p.distanceTo(cam.position)<40;
 function* seek(a,b){
   const ST=.4,heap=[],seen=new Set,floor=new Map,lifts=SKY.lifts().filter(q=>q.hi>q.lo);
   let n=0;
@@ -107,7 +137,7 @@ function* seek(a,b){
   };
   const name=(i,k,y)=>i+','+k+','+Math.round(y/1.1);
   put({x:a.x,y:a.y,z:a.z,i:0,k:0,g:0,f:0,up:null});
-  while(heap.length&&n<5000){
+  while(heap.length&&n<FAR){
     const q=take(),id=name(q.i,q.k,q.y);
     if(seen.has(id))continue;
     seen.add(id);
@@ -165,14 +195,29 @@ const turnTo=(c,yaw,dt,s=5)=>{c.yaw+=angle(yaw-c.yaw)*Math.min(1,dt*s)};
 const walkLeg=(c,g,dt)=>MANNERS.walk(c,()=>walkOn(c,g,dt));
 function walkOn(c,g,dt){
   if(!g.path){
-    if(!g.find)g.find=seek(c.p,g.to);
     c.speed=0;
+    if(c.pose!='stand')c.pose='stand';
     if(looks>LOOKS)return false;
+    if(!g.find){
+      g.a=roomy(c.p)?null:step1(c.p);
+      g.b=roomy(g.to)?null:step1(g.to);
+      g.find=seek(g.a||c.p,g.b||g.to)
+    }
     const q=g.find.next();
     if(!q.done)return false;
-    // no way to walk there (a ladder, or a room of its own): they are simply there
-    if(!q.value.length){c.p.copy(g.to);return true}
+    // no way to walk there (a ladder, or a room of its own): they are simply there, but never while you could see it
+    if(!q.value.length){
+      if(!seenAt(c.p)&&!seenAt(g.to)){c.p.copy(g.to);return true}
+      c.legs=[];
+      c.task=null;
+      c.spot={pose:night()?'floor':'stand'};
+      c.t=0;
+      c.rest=6;
+      return false
+    }
     g.path=q.value;
+    if(g.a)g.path.unshift(c.p.clone());
+    if(g.b)g.path.push(g.to.clone());
     g.i=1
   }
   c.pose='walk';
@@ -409,6 +454,11 @@ function choose(c){
 }
 
 /* ---- what they do next ---- */
+// the nearest first; another floor counts as further. of(q) is the piece of furniture, if q is something else
+const nearest=(c,A,of=q=>q)=>{
+  const d=q=>{const o=of(q);return Math.hypot(o.x-c.p.x,o.z-c.p.z)+Math.abs(o.y-c.p.y)*3};
+  return A.map(q=>[d(q),q]).sort((a,b)=>a[0]-b[0]).map(a=>a[1])
+};
 function goHome(c,sleep){
   asking=c;
   c.task=null;
@@ -418,8 +468,7 @@ function goHome(c,sleep){
   if(!h){c.spot=null;return travel(c,camp(c,new T.Vector3),true)}
   if(sleep){
     // a free place in any bed; a bunk bed has two (`beds` in furniture.js)
-    for(const q of base.it){
-      if(q.out||!ITEMS[q.t].beds)continue;
+    for(const q of nearest(c,base.it.filter(q=>!q.out&&ITEMS[q.t].beds))){
       const b=ITEMS[q.t].beds.findIndex((_,i)=>!L.some(o=>o!=c&&o.spot&&o.spot.q==q&&o.spot.b==i)),p=b>=0&&standBy(q.x,q.z,q.y,.9,q.r);
       if(p){c.spot={q,b,pose:'sleep'};return travel(c,p,false)}
     }
@@ -674,5 +723,5 @@ function settleIn(who){
     goHome(c)
   }
 }
-return{start,night,land,MOST:WHO.length,settle:settleIn,standBy,route,TUNE,JOBS,step,goal,soon,ready,runs:t=>POWER.grids.some(g=>g.rooms&&runs(g,t)),doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
+return{start,nearest,night,land,MOST:WHO.length,settle:settleIn,standBy,route,TUNE,JOBS,step,goal,soon,ready,runs:t=>POWER.grids.some(g=>g.rooms&&runs(g,t)),doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
 })();
