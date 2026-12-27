@@ -190,8 +190,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     if(fail)throw Error('bone yard: '+fail);return{up,finds,flowers:A.garden.length}`);
   await run('sea lions and tuna',`const was=F.dump(),x=-60,z=40,y=F.H(x,z)+4,keep=()=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);D.pit=0;D.yaw=0;D.dry=false;F.G.air=99};for(let i=0;i<20;i++){keep();F.step(1/30)} // a moment, so it knows there is no roof here any more
     const q=SEALIFE.hello();let there=0,moved=0,close=99;SEALIFE.run();const last=q.p.clone();for(let i=0;i<500;i++){keep();F.step(1/30);moved=Math.max(moved,q.p.distanceTo(last));last.copy(q.p);close=Math.min(close,q.p.distanceTo(cam.position));if(q.there)there++}
-    const tuna=SEALIFE.tunas.lead.on;SEALIFE.run(1);let mahi=0;for(let i=0;i<400;i++){keep();F.step(1/30);if(SEALIFE.mahis.ims[0].im.visible)mahi++}SEALIFE.near();keep();F.step(1/30);const tangs=SEALIFE.groups[0].on;F.load(was);
+    const tuna=SEALIFE.tunas.lead.on;SEALIFE.run(1);let mahi=0;for(let i=0;i<400;i++){keep();F.step(1/30);if(SEALIFE.mahis.ims[0].im.visible)mahi++}const tangs=LOCALS.near('tang').on;F.load(was);
     if(!there||!tuna||!mahi||!tangs||moved>.9||close<1.2)throw Error('sea life: '+JSON.stringify({there,tuna,mahi,tangs,moved,close}));return{there,moved,close,mahi}`);
+  await run('fish of each region',`const was=F.dump(),out={},at={mesa:0,ember:0,sands:0,meadow:0,kelp:0,deep:0};let bad='';
+    for(let r=180;r<390;r+=15)for(let a=0;a<6.28;a+=.1){const x=Math.sin(a)*r,z=Math.cos(a)*r,q=WILDS.regionAt(x,z);if(q&&!at[q.id]&&WILDS.regionAt(x+25,z)==q&&WILDS.regionAt(x-25,z)==q&&!solidAt(x,F.H(x,z)+3,z))at[q.id]=[x,z]}
+    for(const k of LOCALS.KINDS){if(!k.at)continue;const[x,z]=at[k.at],y=F.H(x,z)+3,keep=()=>{D.on=true;D.in=false;D.dry=false;D.p.set(x,y,z);D.v.set(0,0,0);F.G.air=99};let n=0;
+      for(let i=0;i<460&&!n;i++){keep();D.yaw=i*.02;F.step(1/30);n=k.calm.im.count}out[k.id]=n;if(!n)bad+=' no '+k.id;if(LOCALS.KINDS.some(o=>o!=k&&o.calm.im.count&&o.G.some(g=>g.on&&!g.f.length)))bad+=' mixed';
+      if(k.id=='puffer'){const g=LOCALS.near('puffer',1.8);for(let i=0;i<20;i++){keep();F.step(1/30)}out.blown=g.f[0].blow;if(!(out.blown>.5))bad+=' puffer stays small'}}
+    F.load(was);if(bad)throw Error(bad+JSON.stringify(out));return out`);
   await run('cave jellies',`const was=F.dump(),b=PLACES.sites.find(b=>b.t=='cave'),C=JELLIES.cave;let bad=0,far=0;for(let i=0;i<300;i++){D.on=true;D.in=false;D.p.set(b.x,b.y+3,b.z);D.v.set(0,0,0);F.G.air=99;F.step(1/30);if(i>2)for(const j of C){if(!isFinite(j.p.x+j.q.x))bad++;far=Math.max(far,Math.hypot(j.p.x-b.x,j.p.z-b.z))}}
     const on=JELLIES.kin.visible;F.load(was);if(bad||!on||far>9)throw Error('cave jellies: '+JSON.stringify({bad,on,far}));return{n:C.length,far}`);
   await run('lobsters',`const was=F.dump(),keep=(x,y,z)=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);F.G.air=99};let bad=0,up=0,curl=0,came=0,sat=0;

@@ -3,7 +3,8 @@
    rays and turtles that live round the home reef move over while you are at the arch, the dolphins stay to play, and the whale and the
    sharks come by often. Everything goes by the camera, so it also works while a film camera flies free.
    GATHER.step() every frame. GATHER.on: you are there. GATHER.roll() a dolphin crosses the picture and rolls over. GATHER.whale()
-   brings the whale. In dev mode those two are on the keys J and K, and U calls a sea lion (sealife.js). */
+   brings the whale. In dev mode those two are on the keys J and K, and U calls a sea lion (sealife.js) and O brings
+   the fish that live in this region (localfish.js). */
 const GATHER=(()=>{
 const IN=80,OUT=140; // metres from the arch: when they come, and when they go home
 const api={on:false,x:0,z:0,wide:1};
@@ -46,6 +47,7 @@ document.addEventListener('keydown',e=>{
   if(e.repeat||menuUp||!G.dev||!(D.on||ride)||e.target.tagName=='INPUT')return;
   if(e.code=='KeyJ')api.roll();
   if(e.code=='KeyK')api.whale();
-  if(e.code=='KeyU')SEALIFE.hello()
+  if(e.code=='KeyU')SEALIFE.hello();
+  if(e.code=='KeyO')LOCALS.near()
 });
 return api})();

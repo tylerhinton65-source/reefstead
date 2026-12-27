@@ -411,6 +411,7 @@ function step(dt){
   LOBSTERS.step(dt,t);
   JELLIES.step(dt,t);
   SEALIFE.step(dt,t);
+  LOCALS.step(dt,t);
   camera(dt);
   FILM.tidy();
   {
@@ -612,6 +613,7 @@ window.FATHOM={
   JELLIES,
   GATHER,
   SEALIFE,
+  LOCALS,
   GROUPERS,
   LOBSTERS,
   FISHFARM,

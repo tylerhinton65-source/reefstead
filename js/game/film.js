@@ -54,7 +54,7 @@ function go(){
   held.clear();
   F.on=true;
   look();
-  tell('Film camera. W A S D to fly, mouse to look, Space up, C down, Shift faster.\nWheel changes the speed. G keeps gliding by itself. N day or night, T sunset. L lamp.\nV a sub swoops past, B a sub races the train, X another sub.'+(cues()?' J dolphin roll, K whale, U sea lion.':'')+'\nF8 when you are done. This text goes away before you record.',11)
+  tell('Film camera. W A S D to fly, mouse to look, Space up, C down, Shift faster.\nWheel changes the speed. G keeps gliding by itself. N day or night, T sunset. L lamp.\nV a sub swoops past, B a sub races the train, X another sub.'+(cues()?' J dolphin roll, K whale, U sea lion, O the fish that live here.':'')+'\nF8 when you are done. This text goes away before you record.',11)
 }
 function stop(){
   if(!F.on)return;
@@ -159,7 +159,8 @@ addEventListener('keydown',e=>{
   // animals on cue (js/game/gathering.js)
   if(e.code=='KeyJ'&&cues())GATHER.roll();
   if(e.code=='KeyK'&&cues())GATHER.whale();
-  if(e.code=='KeyU'&&cues())SEALIFE.hello()
+  if(e.code=='KeyU'&&cues())SEALIFE.hello();
+  if(e.code=='KeyO'&&cues())LOCALS.near()
 },true);
 addEventListener('keyup',e=>held.delete(e.code),true);
 addEventListener('blur',()=>held.clear());

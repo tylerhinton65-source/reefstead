@@ -192,4 +192,4 @@ function tang(hi){
   }
   return k
 }
-return{sealion,SHOULDER,tuna,mahi,tang}})();
+return{sealion,SHOULDER,tuna,mahi,tang,sail,edgeOf,eye,oval}})();
