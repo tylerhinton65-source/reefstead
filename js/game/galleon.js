@@ -36,7 +36,7 @@ const got=()=>{const q=item();return!!q&&q.got};
 const home=()=>LOOT.made.has(ID);
 // in games with the packs, got means all ten of the ship's finds (js/parts.js), the relic among them
 const done=()=>G.tree>1&&TECH.tree()?TECH.all('galleon'):got();
-const carrying=()=>TECH.tree()?TECH.left()>0:G.story&&got()&&!home();
+const carrying=()=>TECH.tree()?TECH.left()>0||!!TECH.ready():G.story&&got()&&!home();
 
 /* the Jolly Roger, by how far each spot is from the edge of the drawing. x and y in metres from the middle of the skull.
    Gives how much of the spot is bone, and how much is the one gold tooth */
@@ -151,14 +151,7 @@ function*make(){
   name.rotation.x=A.rake;
   g.add(name);
   rings=sun(relic,1.15);
-  // the other finds. LOOT turns them and hides them
-  for(const q of LOOT.items)if(q.where=='galleon'&&q.d.t=='part'){
-    const c=new Kit;
-    PARTS.galleon.L.find(d=>d.name==q.d.name).mk(c);
-    const m=new T.Mesh(c.geo(),RUINS.m);
-    m.scale.setScalar(1.25);
-    q.spin.add(m)
-  }
+  TECH.dress('galleon'); // the other finds
   yield;
   // the first lamp always shines: the relic
   lamps.push({x:A.relic[0],y:A.relic[1],z:A.relic[2],reach:17,k:3.4,c:new T.Color('#ffd27a')});
@@ -271,8 +264,9 @@ api.bench=()=>{
 api.goal=()=>{
   const at=`the workbench ${SHIP.b?'on your boat':'in the pod'}`;
   if(!carrying())return TECH.goal();
-  if(!TECH.tree()||!TECH.all('galleon'))return[`Take the relic to ${at}`,60];
-  return[TECH.opened('galleon')?`Pick your showpiece at ${at}`:`Take the ten shiny things to ${at}`,60]
+  const l=TECH.ready();
+  if(l)return[`Take the ${TECH.many(l)} ${PARTS[l].more} to ${at}`,60];
+  return[TECH.tree()&&G.tree>1?`Pick your showpiece at ${at}`:`Take the relic to ${at}`,60]
 };
 
 /* Dev mode: straight to the ship, looking at the hole in its side. */

@@ -88,7 +88,7 @@ function hudDraw(dt,t){
   marks.push(...MINES.marks(p));
   marks.push(...SMOKERS.marks());
   marks.push(...LOOT.marks(p));
-  const sig=GUIDE.signal();
+  const sig=GUIDE.signal()||TECH.signal();
   if(sig)marks.unshift([sig.x,sig.z,'#d9a6ff',Math.round(Math.hypot(sig.x-p.x,sig.z-p.z))+' m',2]); // 2: stays on the strip, like home. First, so its distance is never left out
   const used=[];
   for(const[a,b,c,l,hm]of marks){
