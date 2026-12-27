@@ -278,6 +278,7 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 - **Light indoors:** `uRoom` in the shader lights everything dry while you are inside, more at night, so it needs no extra lamps. Rooms without power use `mDark` and stay dark.
 
 ## Towers, the grand dome and the elevator (`js/skyline.js` and `js/spires.js` models, `js/game/skyline.js` rules, `SKY`)
+- **Terrace beds** are planted by `js/planting.js`: light cousins of the reef's corals and sea plants, about 350 triangles for each stretch of bed, in one mesh a floor (`B.pl`) that sways and only shows up close. Phones get about half.
 - The look for new buildings: smooth and futuristic, pearl white, big glass, thin light lines, wood floors and plants. Everything can be walked in.
 - `PIECES[t].sky` marks them: `round` (3 by 3 squares), `long` (4 by 3) and `grand` (5 by 5 without corners). The outline is a circle of radius `R`, pulled apart by `a` along its length.
 - **Inside a new round building**, call `SKYKIT.dry(k,s,L,cuts,up,dn,o)`: oak floor, ceiling, dark skirting, pearl sill and light lines for any outline, with holes for stairs and elevators and an open middle (`o.mid`). `SKYKIT.post` is a column. The floor carries its distance to the wall in the uv (600 and up), which the surface effect uses for the dark edge, the laid border and the sea mirrored in the floor (`mirrorRound`). List the points of a `band` from top to bottom if it should face into the room.
