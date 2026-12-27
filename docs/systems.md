@@ -280,6 +280,7 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 
 ## The finished city (`js/game/showcase.js`, `SHOWCASE`)
 Dev mode only: "Open the finished city" in the pause menu starts a new game called Finished city, for pictures and film. It is made of ordinary pieces with the ordinary functions: `TOWNS` is the plan in squares, `FILL` what each floor is for, `PANES` the windows of some floors, `SAND` the things around it. Heights are measured when it opens, so it still fits after the ground changes. Its rooms bring their own power (`old`). It never touches another save.
+- **It keeps itself up to date.** A city remembers its plan and what stood in it (`G.show`, saved as `city`). After you change the plan, a city nobody built on is made anew in the same save the next time it is opened, and keeps what the player found and carried. One with changes is left alone, and a line offers the newest. There is no version number to raise: `PLAN` is worked out from the plan itself.
 
 ## Stairs and ladders
 Aim at the floor of an upper room and they go down to the room below; anywhere else they go up. The spiral stairs end in a landing over the last gap (`stepH`, `STEPOFF`), and the rail leaves that side open. `railing` keeps you and the colonists from walking through the rails; you get on below `STEPON` and off past `STEPOFF`.
@@ -431,15 +432,17 @@ Ready-made people from the Microsoft Rocketbox library (MIT, the notice is in ev
 - One effect for everything (`paint`), ready before play through `CAST.spare()`. Raise `VERSION` when a file in `people/` changes, or browsers keep the old one.
 - Jerry is 6,700 triangles and Nora 9,800, against about 100,000 for the ones made in code.
 
-## The opening at the office (`js/office.js` shapes, `js/game/intro.js` the story, `INTRO`)
-Tyler's idea (Dec 26 2026), instead of an intro video: a cubicle, Jerry's talk, an anger bar that always runs out, the rage quit, "JERRY!", quitting, the elevator. About a minute and a quarter. It goes black at the elevator. The bank and the boat dealer come next, one small set each with black in between, in place of the card with `THEN`: no street (Tyler, Dec 26 2026). The whole opening should take about two minutes and stay politically neutral.
+## The opening at the office (`js/office.js` and `js/errands.js` shapes, `js/game/intro.js` the story, `INTRO`)
+Tyler's idea (Dec 26 2026), instead of an intro video: a cubicle, Jerry's talk, an anger bar that always runs out, the rage quit, "JERRY!", quitting, the elevator. Then black, the bank (all your savings), black, the boat dealer's pier, and the radio in the dark on the way out: the hum, the five million dollars, the volunteers. No street (Tyler, Dec 26 2026). The office takes about 70 seconds and the rest about 50; keep the whole opening near two minutes and politically neutral.
 - **The story** is `play()`, one long function from top to bottom. `yield` waits a frame, `yield*wait(s)`, `yield*until(f)`, `yield*says(line)` wait for longer. Add a step by adding a line.
+- **Places:** `stage(name)` shows `office`, `bank` or `pier`, builds it the first time, and sets its light. The boat at the pier is the real one, copied from `SHIP.model`. The news in the bank is drawn again a few times a second.
+- **People** are in `ROLES`, one line each, `real` for the ready-made ones: change the line to give someone another face. They get ready one after the other while you play.
 - **A scene of its own.** While `INTRO.on`, `frame()` in `main.js` runs `INTRO.step` instead of the sea, and `fx.of` is the scene to draw. It has copies of all the lights of the sea, so no effect is prepared twice: if a light is added to the game it is copied by itself. It stands at y = 100, above the water, so nothing grows algae.
 - **When it plays:** a save with `of:1` (`START_STORY`), until it is over. The game underneath is ready on the boat and nothing in it moves. Closing the game halfway starts the office again.
 - **Skipping:** never before you have quit on Jerry once (`reefstead-office`, per device), then with X or a button. Dev mode has "Play the office again" in the pause menu. "Play the office" on the main menu plays it without touching any game and goes back to the menu (`begin(back)`).
 - **Jerry and Nora** are the ready-made people (The cast, above). Nora stands by the water, comes over when you start breaking things, and has a word for you on your way out (Claude's idea). They are moved by a few fields only the office uses: `you` (who is being talked to), `says` (talking hands), `mood` (a fixed face). Jerry is not in `COLONY.L`.
 - **Words** are `OFFICETALK` in `js/lines.js`, recorded by `tools/record-voice.py` with voices of their own. Without a recording the words stay on screen long enough to read.
-- Keys and touches are heard here first (`take`) and never reach the game. Tests: `INTRO.use()` is a click, `INTRO.K` the keys, `INTRO.me` you.
+- Keys and touches are heard here first (`take`) and never reach the game. Tests: `INTRO.from('bank')` jumps to a later part, `INTRO.use()` is a click, `INTRO.K` the keys, `INTRO.me` you.
 
 ## The starting boat (`js/boat.js` model, `js/game/boat.js` rules)
 `BOAT` is the model, `SHIP` what it does. New games start in its cabin, at the surface over the home reef (`AT`), and it does everything the pod did: air, food, water, sleep, workbench, supply crate, charging subs, feeding colonists. Saves with `boat:1` have it; older ones keep the pod.

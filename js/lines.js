@@ -280,5 +280,22 @@ nora:{
   quit:'Fourteen versions. I would have quit at three.',
   bye:'Send me a postcard!'
 },
+teller:{
+  all:'All of it? Oh! Are you buying a house?',
+  boat:'Honestly? Smarter.',
+  fee:'There\'s a four dollar fee for having money.'
+},
+dealer:{
+  hey:'There she is. One owner. Quit an office, too. Ever driven a boat?',
+  close:'Close enough!',
+  where:'So, where are you headed?',
+  left:'Nice. Take a left at the gas dock.'
+},
+radio:{
+  hum:'And that strange hum is back. It comes from the deep sea, and nobody knows why.',
+  prize:'There\'s five million dollars for whoever finds out.',
+  colony:'Also wanted: volunteers for a colony on the sea floor. No experience. No dress code. No meetings.',
+  ad:'This news was brought to you by debt.'
+},
 yell:{jerry:'JERRY!'}
 };

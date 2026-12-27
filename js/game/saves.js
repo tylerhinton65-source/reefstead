@@ -65,19 +65,23 @@ const SAVES=(()=>{
   function open(k){
     const s=read(k);
     if(!s)return;
+    const age=SHOWCASE.age(s);
+    if(age==1&&(k!=cur||home))return SHOWCASE.renew(k,s);
     if(k!=cur){
       save();
       const ok=show(s,s.point?0:k,s.point?0:nameOf(s));
       enter();
       save();
       if(!ok)say('That save would not open. It is still in your list, and this is a new game.')
-    }else enter()
+    }else enter();
+    if(age)SHOWCASE.offer()
   }
-  function fresh(s,n){
+  // k: build it in this save, instead of a new one
+  function fresh(s,n,k){
     save();
     const had=list().length;
-    show(s);
-    if(n)name=own(n);
+    show(s,k,n);
+    if(n&&!k)name=own(n);
     enter();
     save();
     if(had)say('New game started. Your others are in Saved games.');else if(s.story)say('Drag to look around. Swim out when you\'re ready.')
@@ -86,6 +90,12 @@ const SAVES=(()=>{
     const g=newest(st);
     // the starter city may already be on screen behind the main menu
     if(!g&&!st&&cur&&!G.story&&menuUp&&!home){enter();save();return}
+    // a finished city from before they could update themselves: a new one opens, and the old one stays in the list
+    if(g&&SHOWCASE.age(g.s)==2){
+      put(g.k,{...g.s,city:{plan:1,sum:0}});
+      SHOWCASE.open();
+      return say('The finished city has new buildings, so this is a new one. Your old one is in Saved games')
+    }
     g?open(g.k):fresh(st?START_STORY:START)
   }
 

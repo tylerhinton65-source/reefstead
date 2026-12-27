@@ -17,7 +17,8 @@ from kokoro_onnx.tokenizer import Tokenizer
 VOICE,SPEED='bf_emma',.98
 # the people in the opening (OFFICETALK in js/lines.js): voice and speed. More than one voice is said together. They get a plain
 # room instead of the machine effect. yell: pushed until it cracks
-WHO={'jerry':(('am_michael',),1.04),'nora':(('af_heart',),1.0),'yell':(('am_fenrir','af_bella'),.86)}
+WHO={'jerry':(('am_michael',),1.04),'yell':(('am_fenrir','af_bella'),.86),
+     'nora':(('af_heart',),1.0),'teller':(('af_sarah',),1.02),'dealer':(('am_onyx',),1.0),'radio':(('am_puck',),1.05)}
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 OUT=os.path.join(ROOT,'voice')
 WEB='https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/'
@@ -93,6 +94,15 @@ def effect(x):
     loud=np.sqrt(np.mean(y[np.abs(y)>.05*np.abs(y).max()]**2))
     return np.tanh(y/loud*.17)*.95
 
+def radio(x):
+    """a small old speaker: no lows, no highs, a little overdriven, with some hiss"""
+    x=np.concatenate([np.zeros(int(SR*.05)),x,np.zeros(int(SR*.15))])
+    y=signal.sosfilt(signal.butter(4,(380,3100),'bandpass',fs=SR,output='sos'),x)
+    y=np.tanh(y/np.abs(y).max()*2.6)
+    y+=.012*signal.sosfilt(signal.butter(1,(900,5000),'bandpass',fs=SR,output='sos'),np.random.default_rng(4).standard_normal(len(y)))
+    loud=np.sqrt(np.mean(y[np.abs(y)>.05*np.abs(y).max()]**2))
+    return np.tanh(y/loud*.16)*.95
+
 def room(x,yell):
     """an ordinary voice in an ordinary office. A yell starts higher, breaks up a little and rings down the hall"""
     if yell:
@@ -137,7 +147,7 @@ def main():
             all=[trim(read(t,v,speed)[0]) for v in voices]
             x=np.zeros(max(map(len,all)))
             for a in all:x[:len(a)]+=a/np.abs(a).max()
-            sf.write(HERE+'line.wav',room(x,by[t]=='yell'),SR)
+            sf.write(HERE+'line.wav',radio(x) if by[t]=='radio' else room(x,by[t]=='yell'),SR)
             subprocess.check_call(['ffmpeg','-loglevel','error','-y','-i',HERE+'line.wav','-map_metadata','-1','-b:a','40k',f'{OUT}/{h}.mp3'])
             continue
         x,spans,said=read(t,VOICE,SPEED)
