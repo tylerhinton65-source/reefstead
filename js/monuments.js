@@ -253,9 +253,9 @@ function flat(k,P,out,c,g=0,kd=0,uv){
 }
 /* drawing on a sloping wall from the inside. u runs to the right, v up along the wall from height y. f gets a pen */
 const LEAN=Math.atan2(HB,HT);
-function onWall(k,d,y,f){
+function onWall(k,y,f){
   const o=k.o,b=at(y)-IN-.02;
-  k.o=o.clone().multiply(k.m(0,0,0,0,d*PI/2)).multiply(k.m(0,y,b,0,PI)).multiply(k.m(0,0,0,LEAN,0));
+  k.o=o.clone().multiply(k.m(0,y,b,0,PI)).multiply(k.m(0,0,0,LEAN,0));
   const put=(g,c,l,z)=>k.add(g,c,l,k.m(0,0,z),2);
   f({
     disc:(x,y,r,c=GOLD,s=1,z=.012)=>put(new T.CircleGeometry(r,18).scale(1,s,1).translate(x,y,0),c,.3,z),
@@ -403,10 +403,12 @@ function pyramid(k,sp){
       for(const y of[3.72,8.5])k.st([-B(y)+.05,y,B(y)-.04],[B(y)-.05,y,B(y)-.04],.035,AMB,6,1);
       for(const y of[G0,G1])k.st([-B(y),y,B(y)],[B(y),y,B(y)],.1,GOLD,8);
       // a bench of light along the foot of the wall
-      k.bx(20.6,.05,.05,0,.9,10.98,GLOW,1);
-      k.rb(20.6,.8,.5,.06,0,.4,11.2,NAVY,0,0,15);
-      onWall(k,d,4.1,STORY[d]);
-      k.fine(()=>onWall(k,d,8.95,p=>{for(let i=0;i<13;i++)SIGNS[(i*3+d*5)%8](p,(i-6)*.82,.3)}))
+      for(const[x,w]of gate(d)?[[-5.95,8.7],[5.95,8.7]]:[[0,20.6]]){
+        k.bx(w,.05,.05,x,.9,10.98,GLOW,1);
+        k.rb(w,.8,.5,.06,x,.4,11.2,NAVY,0,0,15)
+      }
+      onWall(k,4.1,STORY[d]);
+      k.fine(()=>onWall(k,8.95,p=>{for(let i=0;i<13;i++)SIGNS[(i*3+d*5)%8](p,(i-6)*.82,.3)}))
     });
     /* the floor: dark polished stone. Its corners carry how far the wall is, which gives it its soft edge and its mirror (graphics.js, SHELLFX) */
     const E=11.75,M=8.2;

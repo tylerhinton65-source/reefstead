@@ -772,6 +772,8 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const K=F.keys,walk=(x,z,n=300)=>{while(n-->0&&Math.hypot(D.p.x-x,D.p.z-z)>.3){D.yaw=Math.atan2(D.p.x-x,D.p.z-z);K.KeyW=1;F.step(1/30)}K.KeyW=0;go(.1);return Math.hypot(D.p.x-x,D.p.z-z)<.6};
     D.dry=true;D.feet=y0;D.p.set(X,y0+1.62,Z+11);D.v.set(0,0,0);D.pit=0;F.step(.02);want(walk(X,Z+5),'no way in from the door');want(!walk(X,Z,60)&&D.p.z>Z+2.4,'walked through the coffin');want(walk(X+4,Z+4)&&walk(X+4,Z-4)&&walk(X-4,Z-4),'no way round the coffin');
     for(let i=0;i<8;i++){const a=i*.785;D.p.set(X+Math.sin(a)*8,y0+1.62,Z+Math.cos(a)*8+(i%2?0:.1));walk(X+Math.sin(a)*20,Z+Math.cos(a)*20,90);want(D.dry&&Math.max(Math.abs(D.p.x-X),Math.abs(D.p.z-Z))<12.6,'walked out through the wall '+i)}
+    // no fish in the room with you
+    D.p.set(X-5,y0+1.62,Z-5);go(1);const m4=new THREE.Matrix4;let fish=0;for(const L of minnows)for(let i=0;i<L.im.count;i++){L.im.getMatrixAt(i,m4);const e=m4.elements;if(Math.hypot(e[0],e[1],e[2])>.03&&Math.abs(e[12]-X)<11&&Math.abs(e[14]-Z)<11&&e[13]<y0+12)fish++}want(!fish,fish+' fish swim in the pyramid');
     // from the water: solid at every height
     for(const y of[3,8,13]){at(X+22,y0+y,Z,Math.PI/2);K.KeyW=1;go(6);K.KeyW=0;want(D.p.x>X+12.3*(1-y/21)-.5,'swam into the pyramid at '+y)}
     // one of a kind counts most, and without power nothing

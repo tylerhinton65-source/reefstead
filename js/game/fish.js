@@ -31,6 +31,8 @@ function fishColumns(){
     if(a&&b.sq&&a.sq&&a.x==b.x&&a.z==b.z&&b.y<a.y+a.h+3)a.h=Math.max(a.h,b.y+b.h-a.y);
     else colL.push({x:b.x,z:b.z,r:b.r,y:b.y,h:b.h,sq:b.sq,air:b.y>H(b.x,b.z)+4})
   }
+  // the pyramid is so wide that fish got caught between its squares: one more column for all of it
+  for(const m of base.m)if(m.t=='pyr'){const[x,z]=SKY.mid(m);colL.push({x,z,r:14,y:m.y0,h:PIECES.pyr.high})}
   return colL
 }
 function bulks(){
@@ -52,7 +54,7 @@ const domeMid=(b,y)=>b.y+clamp(y-b.y,0,b.low);
 // A skybridge hangs in the open (air), so it is rounded underneath too: a fish that comes up from below is parted slowly, not in one jump
 const depth=(b,x,y,z,gap)=>{
   const h=Math.hypot(x-b.x,z-b.z)/(b.r+gap),v=(y-domeMid(b,y))/((y<b.y?1.6:b.h-b.low)+gap);
-  return v<0&&!b.air?9:Math.sqrt(Math.sqrt(h*h*h*h+v*v*v*v))
+  return v<-1e-6&&!b.air?9:Math.sqrt(Math.sqrt(h*h*h*h+v*v*v*v))
 };
 // parts small fish: p moves smoothly outward, most near the middle and not at all at SPAN times the size
 const SPAN=1.7;
