@@ -66,7 +66,18 @@ try{
   const g=document.createElement('div');
   g.id='garden';
   g.setAttribute('aria-hidden','true');
-  g.innerHTML=pic('reef','reef')
+  // the look of this screen and the main menu. 'notes' is the night city with sticky notes (css/notes.css), 'reef' the one before it
+  const LOOK='notes',notes=LOOK=='notes';
+  document.documentElement.classList.toggle('notes',notes);
+  if(notes){
+    let n=0;
+    try{n=+localStorage.getItem('reefstead-reply')||0;localStorage.setItem('reefstead-reply',(n+1)%REPLIES.length)}catch(e){}
+    const [about,lines,from]=REPLIES[n%REPLIES.length],b=document.createElement('b'),d=document.createElement('div');
+    b.textContent='Automatic reply: '+about;
+    d.append(...['To: Jerry',...lines,from].map(t=>{const p=document.createElement('p');p.textContent=t;return p}));
+    document.getElementById('reply').append(b,d)
+  }
+  g.innerHTML=notes?pic('city-night','city')+'<div class="shade"></div>':pic('reef','reef')
     +`<div class="sub"><div>${pic('sub','')}</div></div>`
     +KELP.map(([x,h,t,m],i)=>`<div class="kelp" style="left:calc(${x}% - ${(h*.22).toFixed(1)}vh);height:${h}vh;animation-duration:${t}s;animation-delay:-${i*2.3}s">${pic('kelp','',m?'transform:scaleX(-1)':'')}</div>`).join('')
     +'<div class="shade"></div>'
