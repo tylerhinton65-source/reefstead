@@ -336,8 +336,8 @@ function* hairKit(k,w,far){
   };
   // hair of a thickness t(el,az,front) on the skull, el and az in degrees. grooves: g(turn round the pole, distance from it)
   const cap=(t,g,edge=.0016)=>(x,y,z)=>{
-    const dy=y-HC.y,dz=z-HC.z,l=Math.hypot(x,dy,dz)||1e-4,el=Math.asin(cl(dy/l,-1,1))*57.3,a=Math.atan2(x,dz)*57.3,h=lineOf(w,a)+(w.real?2.2*S(a*.9+el*.31)+1.6*S(a*2.3+1):0),c=cl((x*G.x+dy*G.y+dz*G.z)/l,-1,1),s=Math.sqrt(1-c*c);
-    let d=head(w,x,y,z)-t(el,a)*ss(-3,w.real?34:15,el-h)-(w.real?.0004:.0012);
+    const dy=y-HC.y,dz=z-HC.z,l=Math.hypot(x,dy,dz)||1e-4,el=Math.asin(cl(dy/l,-1,1))*57.3,a=Math.atan2(x,dz)*57.3,h0=lineOf(w,a),h=h0+(w.real?2.2*S(a*.9+el*.31)+1.6*S(a*2.3+1):0),c=cl((x*G.x+dy*G.y+dz*G.z)/l,-1,1),s=Math.sqrt(1-c*c);
+    let d=head(w,x,y,z)-t(el,a)*ss(-3,w.real?34:15,el-h0)-(w.real?.0004:.0012);
     if(g&&!far)d+=g(Math.atan2(x*Y.x+dy*Y.y+dz*Y.z,x*X.x+dy*X.y+dz*X.z),Math.acos(c),s)*ss(0,14,el-h);
     return smax(d,(h-el)*edge*Math.min(1,l*12),.005)
   };
@@ -597,8 +597,8 @@ function* officeKit(k,w,far){
   k.on('chest');
   if(!far){
     const f=onBody(w,0,.045)+.004;
-    for(const s of[-1,1]){k.rb(.004,.036,.006,.0018,s*.022,.045,f,'#b4b8bc');k.rb(.048,.0045,.006,.0018,0,.045+s*.0165,f,'#b4b8bc')}
-    k.rb(.02,.004,.007,.0015,.012,.045,f+.001,'#b4b8bc');
+    for(const s of[-1,1]){k.rb(.004,.036,.006,.0018,s*.022,.045,f,'#6f6348');k.rb(.048,.0045,.006,.0018,0,.045+s*.0165,f,'#6f6348')}
+    k.rb(.02,.004,.007,.0015,.012,.045,f+.001,'#6f6348');
     k.on('hips')
   }
   // the lanyard: a ribbon from under the collar, and the card
