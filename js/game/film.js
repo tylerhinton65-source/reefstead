@@ -54,7 +54,7 @@ function go(){
   held.clear();
   F.on=true;
   look();
-  tell('Film camera. W A S D to fly, mouse to look, Space up, C down, Shift faster.\nWheel changes the speed. G keeps gliding by itself. N day or night. L lamp.\nF8 when you are done. This text goes away before you record.',9)
+  tell('Film camera. W A S D to fly, mouse to look, Space up, C down, Shift faster.\nWheel changes the speed. G keeps gliding by itself. N day or night. L lamp.'+(cues()?' J dolphin roll, K whale.':'')+'\nF8 when you are done. This text goes away before you record.',9)
 }
 function stop(){
   if(!F.on)return;
@@ -107,6 +107,7 @@ function camera(dt){
 // after the camera has moved: no hands or scooter in the picture
 function tidy(){if(F.on||clean)scoot.visible=HANDS.root.visible=false}
 
+const cues=()=>typeof GATHER!='undefined';
 function setGlide(){
   gliding=!gliding;
   if(!gliding)return;
@@ -136,7 +137,10 @@ addEventListener('keydown',e=>{
   if(e.code=='Escape')stop();
   if(e.code=='KeyG')setGlide();
   if(e.code=='KeyL')lamp=!lamp;
-  if(e.code=='KeyN')$('bNight').onclick()
+  if(e.code=='KeyN')$('bNight').onclick();
+  // animals on cue (js/game/gathering.js)
+  if(e.code=='KeyJ'&&cues())GATHER.roll();
+  if(e.code=='KeyK'&&cues())GATHER.whale()
 },true);
 addEventListener('keyup',e=>held.delete(e.code),true);
 addEventListener('blur',()=>held.clear());
