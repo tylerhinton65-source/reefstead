@@ -157,6 +157,7 @@ Survival only. Tyler: "it can kill you but i want it to be very forgiving". Ever
 ## Inventory and quick slots (`js/game/inventory.js`, bar in `js/game/toolbar.js`)
 Eight slots along the bottom, keys 1 to 8. A new game has the multitool in 1 and the builder in 2. I, or the backpack button, opens the inventory.
 - Everything the player can carry is a line in `THINGS`. Tools stay in the hand; flask, lunch tin and sea grapes are used at once. A new thing takes the first empty slot by itself, once. A slot whose thing ran out stays, dimmed.
+- "Empty hands" (`none`) puts the tools away: two open hands, no beam. Its key again, ore or sea grapes bring the multitool back. It shows in the inventory and takes a slot by itself, also in older saves.
 - In the window: pick a thing, then a slot, or drag it, or press 1 to 8. Building materials are in the shared stores, so the window only shows them. Gear and keepsakes are shown too (`LOOT.gear()`, `LOOT.kept()`).
 - `TOOLBAR.builderKey()` gives the key for hints on screen, because the builder can be moved. B always works.
 - Saved as `inv`; saves without it start with the two tools and whatever was made. The sandbox has no inventory, only the builder.
@@ -169,6 +170,9 @@ A round map under the top bar while you swim or drive a sub, 115 m in each direc
 
 ## Travelling in dev mode (`js/game/travel.js`, `TRAVEL`)
 In dev mode the big map has a list beside it: back to base, the boat or the pod, every landmark, the next coral garden (the home ones, then one of each kind from the far sea), the next find in the sands and the next hot vent. Tapping a landmark's dot works too. Normal games never show it. A new place in `PLACES` gets a button by itself, and new entries in `GARDENS` and `VENTS` join their buttons. `stand` finds an open spot that looks at the place; `FACE` can name the best side (an angle from the middle of the place). A big place can name its own spot instead, with `arrive:{at:[x,y,z],to:[x,y,z]}` on its entry in `PLACES`: where you swim and what you look at, in the place's own directions, with y above its floor.
+
+## Unstuck (`js/game/unstuck.js`, `UNSTUCK`)
+The "Unstuck" button on the pause menu. At a landmark (`EDGE` metres round it) it uses `TRAVEL.go`, so a new landmark works by itself. In your rooms you stand at the nearest hatch, aboard you are back in the cabin, and anywhere else it finds the nearest open water with nothing overhead. A sub you are driving is put in open water with you in it. Works in every game, not only in dev mode.
 
 ## Finding pieces in the build list (`js/game/catalog.js`, `CATALOG`)
 Seven big tabs, and under each a few short lists, so there is little to scroll. "Find a piece" searches every name, plus everyday words in `ALSO` ("electricity" finds the turbine).
@@ -189,6 +193,7 @@ One goal at a time for a new game, in the goal line that was always there: on th
 - `want` names a piece: the build list opens on its shelf and it glows until it is built.
 - The signal is a purple mark on the heading strip, the small map and the big map (`GUIDE.signal()`). After a while the usual goals show at home, so nobody has to go.
 - Leaks, trouble, hunger and thirst go before it. It works in dev mode too.
+- The steps before the signal are only on show within 140 m of home (`near` in `storyGoal`), so they don't follow you round a wreck. They come back when you do.
 - Tips on what to build next only show near home (`GUIDE.home`), and with nothing to suggest the goal line goes away. How to ride a train is said once (`MONO.hinted`).
 - Saved as `gd`, only while there are steps left. Saves without it never see it; new games get it from `START_STORY`.
 

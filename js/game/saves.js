@@ -292,7 +292,7 @@ const SAVES=(()=>{
       was=p;
       stale=true;
       SOUND.hide(p);
-      if(p){save();$('mSave').textContent='Save game'}else relock=false
+      if(p){save();$('mSave').textContent='Save game';$('mUnstuck').hidden=!D.on||INTRO.on}else relock=false
     }
     if(p&&stale){stale=false;fx.draw()}
     return p

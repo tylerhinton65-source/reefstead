@@ -211,7 +211,7 @@ function cut(){
   if(!o)return false;
   if(!has('blade')){say('Your multitool needs a blade to cut this. Make one with your builder, under Tools.');return true}
   if(S.forage>=TUNE.forage){say('Your hands are full of sea grapes. Eat some, or take them home.');return true}
-  if(TOOLBAR.held=='build')TOOLBAR.use('multi');
+  if(TOOLBAR.held=='build'||TOOLBAR.held=='none')TOOLBAR.use('multi');
   S.forage++;
   o.back=TUNE.regrow;
   aimAt=null;
@@ -337,7 +337,7 @@ function tool(t){
   P.lamp.visible=LOOT.made.has('lamp');
   P.spin.rotation.z=t*.5+(rig.turn+=busy?.35:0);
   g.position.x=busy?Math.sin(t*70)*.0025:0;
-  g.visible=G.story&&!TOOLBAR.out()
+  g.visible=G.story&&!TOOLBAR.out()&&TOOLBAR.held!='none'
 }
 // a separate copy to hang on a wall: the body, 0.5 long, pointing along +z
 const model=()=>{const g=new T.Group;for(const p of['body','nozzle','spin']){const m=new T.Mesh(rig.P[p].geometry,mHull);m.castShadow=true;g.add(m)}return g};
@@ -439,8 +439,10 @@ function urgent(){
   }
   return null
 }
-function goal(w){
+// near: not far from home. Out exploring, nothing asks you to make things
+function goal(w,near=true){
   const g=t=>{
+    if(!near)return null;
     const C=COST[t],n=RK.reduce((a,k,i)=>a+Math.min(C[i],G.res[k]),0),q=C.reduce((a,b)=>a+b,0),nm=TOOLS[t].n.toLowerCase();
     if(!short(t))return[`Make a ${nm}: Builder, then Tools`,100];
     return[`For a ${nm}: `+RK.map((k,i)=>C[i]?`${k} ${Math.min(C[i],G.res[k])}/${C[i]}`:'').filter(Boolean).join(', '),n/q*100]
@@ -453,7 +455,7 @@ function goal(w){
   if(!lit)return null;
   if(!S.made.has('flask'))return g('flask');
   if(!base.it.some(q=>ITEMS[q.t].grow))return null;
-  if(!base.it.some(q=>q.t=='filter'))return w('filter');
+  if(!base.it.some(q=>q.t=='filter'))return near?w('filter'):null;
   if(!S.made.has('tin'))return g('tin');
   if(!LOOT.made.has('scooter')){
     const n=LOOT.pieces('scooter');

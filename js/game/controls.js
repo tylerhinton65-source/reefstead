@@ -297,7 +297,7 @@ function diveDown(e){
   });
   if(m&&!hold&&!bp&&e.button==0){
     if(G.tgt)G.grab=true;
-    else if(locked()&&G.story&&!D.in&&!D.dry&&!D.sub&&TOOLBAR.held!='build')G.fire=.001
+    else if(locked()&&G.story&&!D.in&&!D.dry&&!D.sub&&TOOLBAR.held!='build'&&TOOLBAR.held!='none')G.fire=.001
   }
   if(m&&e.button==0&&!locked())lock()
 }
