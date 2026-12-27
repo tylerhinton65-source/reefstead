@@ -237,7 +237,7 @@ const schools=FC.map(([c,o],i)=>{const k=new Kit;fishShape(k,c,1,{...o,hi:!coars
 const minnows=[['#ff8a1f',{stripe:'#ffffff',tall:1.1},.2],['#2f7bff',{tall:1.25,stripe:'#ffd21f'},.24],['#ffd21f',{tall:1.55},.22],['#e86fd0',{stripe:'#ffc23d'},.19]].map(([c,o,z])=>{const n=coarse?6:11,k=new Kit;fishShape(k,c,1,{...o,hi:1});const im=new T.InstancedMesh(k.geo(),mFish,n);im.frustumCulled=false;im.visible=false;scene.add(im);return{im,fi:strokes(im,n),s:z,f:Array.from({length:n},()=>[rnd()*34,rnd()*34,1.2+rnd()*3.2,.6+rnd()*1.2,rnd()*50,rnd()])}});
 const beast=(geo,mat,r)=>{const m=new T.Mesh(geo,mat);m.castShadow=false;m.userData=r;scene.add(m);return m};
 const rays=(()=>{const k=CREATURES.manta(!coarse),G=k.geo(),F=k.geo(k.B);return[0,1,2].map(i=>{const m=beast(G,mFlap,{a:i*2.1,R:34+i*13,y:13+i*4,s:.75+i*.2,d:i%2?-1:1,sp:.075});const f=new T.Mesh(F,mFlap);f.userData.fine=1;m.add(f);return m})})();
-const turtles=(()=>{const P=CREATURES.turtle(!coarse),G={};for(const k in P)G[k]=P[k].geo();return[0,1,2,3].map(i=>{const g=new T.Group,q={a:i*1.7,R:17+i*10,y:4+i*2.3,s:.6+i*.09,d:i%2?1:-1,sp:.05,ph:i*2.7,p:{}};const add=(n,geo,x,y,z,fx=1)=>{const m=new T.Mesh(geo,mBeast);m.position.set(x,y,z);m.scale.x=fx;g.add(m);q.p[n]=m;return m};add('body',G.body,0,0,0);add('head',G.head,0,.035,1.16);add('fl',G.fl,.5,-.05,.72);add('fr',G.fl,-.5,-.05,.72,-1);add('rl',G.rl,.36,-.07,-.78);add('rr',G.rl,-.36,-.07,-.78,-1);g.userData=q;scene.add(g);return g})})();
+const turtles=(()=>{const P=CREATURES.turtle(!coarse),G={};for(const k in P)G[k]=P[k].geo();return[0,2].map(i=>{const g=new T.Group,q={a:i*1.7,R:17+i*10,y:4+i*2.3,s:.6+i*.09,d:i%2?1:-1,sp:.05,ph:i*2.7,p:{}};const add=(n,geo,x,y,z,fx=1)=>{const m=new T.Mesh(geo,mBeast);m.position.set(x,y,z);m.scale.x=fx;g.add(m);q.p[n]=m;return m};add('body',G.body,0,0,0);add('head',G.head,0,.035,1.16);add('fl',G.fl,.5,-.05,.72);add('fr',G.fl,-.5,-.05,.72,-1);add('rl',G.rl,.36,-.07,-.78);add('rr',G.rl,-.36,-.07,-.78,-1);g.userData=q;scene.add(g);return g})})();
 // Turtle stroke, called after swim() has placed the body. It never stops flapping: the old long
 // glides with still flippers looked like floating.
 function paddle(m,t,dt){
@@ -343,7 +343,27 @@ const liner=vehicle('liner');scene.add(liner);
 /* ---------- People in the water, drones, rovers ---------- */
 const ND=54,crew=(()=>{const g=VK.diver.a,b=VK.diver.b,im=new T.InstancedMesh(g,mHull,ND);im.frustumCulled=false;scene.add(im);im.userData.L=Array.from({length:ND},()=>({b:null,a:R()*6,r:0,y:0,s:.12+R()*.16,d:R()<.5?-1:1,o:R()*9}));return im})();
 const bots=(()=>{const im=new T.InstancedMesh(VK.drone.a,mHull,14);im.frustumCulled=false;scene.add(im);im.userData.L=Array.from({length:14},()=>({p:new T.Vector3(0,-90,0),t:new T.Vector3(),w:0,y:0}));return im})();
-const jelly=(()=>{const n=coarse?20:34,g=CREATURES.jelly(!coarse),m=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{uT:U.uT,uFog:U.uFog,uDay:U.uDay,uGlow:U.uGlow,uCab:U.uCab,uSubM:U.uSubM,uSubR:U.uSubR,fd:{value:.008}},vertexShader:`attribute float part;varying float vP,vZ;varying vec2 vU;varying vec3 vN,vV,vC;uniform float uT;void main(){vP=part;vU=uv;vC=instanceColor;float ph=instanceMatrix[3][0]*.7+instanceMatrix[3][2],w=uT*1.9+ph,pu=pow(.5+.5*sin(w),1.6);vec3 p=position;if(part<.7){float e=part<.25?uv.y:1.-uv.y;p.xz*=1.-pu*.26*e*e;p.y+=pu*.16*(1.-e*.4);}else{float d=uv.y;float lag=sin(w-1.2-d*2.6);p.xz*=1.-.2*pu*(1.-d);p.x+=sin(uT*.8+ph+d*4.)*.26*d*d*(part>1.5?1.7:1.);p.z+=cos(uT*.65+ph*1.3+d*3.4)*.24*d*d*(part>1.5?1.7:1.);p.y+=pu*.16+lag*.07*d;}
+const jelly=(()=>{const n=coarse?9:14,g=CREATURES.jelly(!coarse),m=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{uT:U.uT,uFog:U.uFog,uDay:U.uDay,uGlow:U.uGlow,uCab:U.uCab,uSubM:U.uSubM,uSubR:U.uSubR,fd:{value:.008}},vertexShader:`attribute float part;attribute vec3 jw;varying float vP,vZ;varying vec2 vU;varying vec3 vN,vV,vC;uniform float uT;
+  // one stroke: a quick squeeze, then a slow opening. jw: where in the stroke (0 to 1), and which way the tentacles drag
+  float squeeze(float f){f=fract(f);return f<.3?smoothstep(0.,.3,f):1.-smoothstep(.3,.95,f);}
+  void main(){
+  vP=part;vU=uv;vC=instanceColor;vec3 p=position;float ph=length(instanceMatrix[0].xyz)*43.;
+  if(part<.7){
+    // the squeeze runs down the bell to its rim, which snaps in last and flares out again
+    float e=part<.25?uv.y:1.-uv.y,k=squeeze(jw.x-e*.09);
+    p.xz*=1.+e*e*(.07-.42*k);
+    p.y+=k*(.17-.3*e*e);
+    p.y+=.035*e*e*e*sin(atan(position.x,position.z)*5.+uT*1.7+ph)*(1.-k);
+  }else{
+    // arms and tentacles follow later the further down they are
+    float d=uv.y,far=part>1.5?1.7:1.,k=squeeze(jw.x-.1),lag=squeeze(jw.x-.2-d*.45);
+    p.xz*=1.-.38*k*(1.-d)-.12*lag*d;
+    p.y*=1.+.2*lag*d;
+    p.y+=.17*k*(1.-d);
+    p.xz+=jw.yz*d*d*3.2*far;
+    p.x+=sin(uT*.8+ph+d*4.)*.22*d*d*far;
+    p.z+=cos(uT*.65+ph*1.3+d*3.4)*.2*d*d*far;
+  }
   vec4 q=modelViewMatrix*instanceMatrix*vec4(p,1.);vN=normalMatrix*mat3(instanceMatrix)*normal;vV=-q.xyz;vZ=-q.z;gl_Position=projectionMatrix*q;}`,
   fragmentShader:`varying float vP,vZ;varying vec2 vU;varying vec3 vN,vV,vC;uniform vec3 uFog;uniform float uDay,uGlow,fd,uT;void main(){float f=1.-abs(dot(normalize(vN),normalize(vV))),a;vec3 c=clamp(vC,0.,1.);if(vP<.25){float r=pow(abs(cos(vU.x*50.27)),14.)*smoothstep(.1,.5,vU.y),sp=smoothstep(.75,.95,sin(vU.x*100.5)*sin(vU.y*32.));a=.16+.62*f*f+.22*r+.16*sp+.3*smoothstep(.93,1.,vU.y);c=mix(c,vec3(1.),.25*f+.35*sp);}else if(vP<.7){a=.12+.2*f;c*=1.25;}else if(vP<1.5){a=(.2+.34*pow(abs(vU.x*2.-1.),3.))*(1.-vU.y*.75);c=mix(c,vec3(1.),.3);}else{a=.42*(1.-vU.y*.8);c=mix(c,vec3(1.),.35);}
-  float fo=1.-exp(-fd*fd*vZ*vZ);c*=mix(1.5,.95,uDay);c=mix(c,uFog,fo);gl_FragColor=vec4(clamp(c,0.,9.),clamp(a*(1.-fo*.75),0.,1.));}`});const im=new T.InstancedMesh(g,m,n);im.frustumCulled=false;im.renderOrder=3;im.userData.most=n;im.userData.L=Array.from({length:n},(_,i)=>{const c=col(['#ff9fd6','#9fd8ff','#ffc58a','#c7a2ff'][i%4]);im.setColorAt(i,c);return{c,x:(rnd()-.5)*150,z:(rnd()-.5)*150,y:8+rnd()*22,s:.45+rnd()*rnd()*1.3,o:rnd()*6}});scene.add(im);return im})();
+  float fo=1.-exp(-fd*fd*vZ*vZ);c*=mix(1.5,.95,uDay);c=mix(c,uFog,fo);gl_FragColor=vec4(clamp(c,0.,9.),clamp(a*(1.-fo*.75),0.,1.));}`});g.setAttribute('jw',new T.InstancedBufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage));const im=new T.InstancedMesh(g,m,n);im.frustumCulled=false;im.renderOrder=3;im.userData.most=n;im.userData.L=Array.from({length:n},(_,i)=>{const c=col(['#ff9fd6','#9fd8ff','#ffc58a','#c7a2ff'][i%4]);im.setColorAt(i,c);return{c,x:(rnd()-.5)*150,z:(rnd()-.5)*150,y:8+rnd()*22,s:.45+rnd()*rnd()*1.3,o:rnd()*6}});scene.add(im);return im})();

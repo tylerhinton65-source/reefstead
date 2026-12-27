@@ -15,7 +15,7 @@ const dump=()=>({
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
-  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),res:{...G.res},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello}:{})
+  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),res:{...G.res},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,...(G.tree?{tree:1}:{})}:{})
 });
 function save(){if(!menuUp)SAVES.write()}
 /* Older saves were made when hills stood round the home reef. Rooms keep their height and get longer legs, buildings find the ground
@@ -54,6 +54,7 @@ function load(s){
   G.told3=s.told3;
   G.hello=s.hello; // the base computer has introduced itself
   G.kit=s.kit;
+  G.tree=s.tree; // the bigger buildings start locked (tech.js)
   TOOLBAR.reset();
   INV.reset(s.inv);
   ores.L.forEach(o=>o.hp=3);
@@ -92,7 +93,7 @@ function load(s){
   if(G.story){cancel();select(null);if(s.p&&!s.in){D.p.fromArray(s.p);D.yaw=s.p[3];D.in=false;diveIn()}else podIn()}else if(D.on||D.in){D.in=false;diveOut()}
   if(ABOARD.lend())say(`Dev mode: your subs are parked ${SHIP.b?'on the reef under the boat':'by the pod'}`);
 }
-const START_STORY={v:1,story:1,boat:1,time:.3,best:0,b:[],l:[]};
+const START_STORY={v:1,story:1,boat:1,tree:1,time:.3,best:0,b:[],l:[]};
 const go=st=>SAVES.play(st);
 // behind the start screen: the pod on its reef, which is quick to load
 const BACKDROP={v:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
@@ -374,30 +375,7 @@ function step(dt){
   WHALE.step(dt,t,labs);
   SWIMMERS.step(dt,t);
   SHY.step(dt,t);
-  // jellies out of view are left out of the picture
-  let seen=0;
-  O.rotation.order='XYZ';
-  for(const[i,j]of jelly.userData.L.entries()){
-    if(i>=jelly.userData.most)break;
-    const p=Math.sin(t*1.6+j.o);
-    O.position.set(j.x+Math.sin(t*.07+j.o)*9,j.y+Math.sin(t*.2+j.o)*3+p*.2,j.z+Math.cos(t*.06+j.o)*9);
-    giveWay(j,O.position,dt);
-    partWays(domes,O.position,j.s+.4);
-    ball.center.copy(O.position);
-    ball.radius=j.s*4+3;
-    if(!viewF.intersectsSphere(ball))continue;
-    O.rotation.set(Math.sin(t*.3+j.o)*.2,j.o,0);
-    O.scale.setScalar(j.s);
-    O.updateMatrix();
-    jelly.setMatrixAt(seen,O.matrix);
-    jelly.setColorAt(seen,j.c);
-    seen++
-  }
-  jelly.count=seen;
-  jelly.visible=seen>0;
-  jelly.instanceColor.needsUpdate=true;
-  jelly.instanceMatrix.needsUpdate=true;
-  jelly.material.uniforms.fd.value=scene.fog.density;
+  JELLIES.step(dt,t);
   camera(dt);
   {
     const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp});
@@ -579,6 +557,7 @@ window.FATHOM={
   rays,
   SWIMMERS,
   SHY,
+  JELLIES,
   FISHFARM,
   RUINS,
   MAGPIE,

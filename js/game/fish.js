@@ -163,6 +163,11 @@ function rings(p,reach){
   // buildings that stand too high to pass over in a hurry
   for(const b of city.b)if(TYPES[b.t].h>9&&p.y<b.y+TYPES[b.t].h+HI&&p.y>b.y-HI)add(b.x,b.z,TYPES[b.t].r);
   for(const b of feetL)if(p.y<b.y+b.h+HI&&p.y>b.y-HI)add(b.x,b.z,b.r);
+  // the galleon with its masts and sails: big animals go round all of it
+  if(GALLEON.near(p.x,p.z,reach)&&p.y<GALLEON.PLAN.y+62)for(let i=-3;i<4;i++){
+    const g=GALLEON.PLAN;
+    add(g.at[0]+i*14*Math.sin(g.ry),g.at[1]+i*14*Math.cos(g.ry),13)
+  }
   if(!api.old(p.x,p.z))return;
   // stone that stands as high as this. Only a few new squares are felt out at a time
   const w=Math.min(reach,22);
