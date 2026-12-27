@@ -50,7 +50,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const swim=(a,t,n=300)=>{put(...a);const q=A.toWorld(...t);let near=99;for(let i=0;i<n&&near>1;i++){const x=q.x-D.p.x,y=q.y-D.p.y,z=q.z-D.p.z;near=Math.hypot(x,y,z);D.yaw=Math.atan2(-x,-z);D.pit=Math.atan2(y,Math.hypot(x,z));F.keys.KeyW=1;F.G.air=99;F.step(1/30)}F.keys.KeyW=0;return near<=1};
     const shutOut=[],thru=[];
     for(const[n,a,t]of[['the hold',[30,8,1],[6,7,1]],['the vault',[0,5.6,-10],[0,5.6,-24]],['the brig',[0,6,13],[0,6,20]],['the gun deck',[0,7,9],[0,12.5,9]],['the cabins',[0,11.6,-12],[0,11.4,-36]],['the galley',[3.4,17.3,15],[3.4,17.3,25]],['the long room',[3.5,17.4,-9],[3.5,17.4,-18]],['the captain through the window',[0,18.8,-62],[0,18.8,-42]],['the bedroom',[0,22.8,-25],[0,22.8,-34]]])if(!swim(a,t))shutOut.push(n);
-    if(swim([-24,14,-10],[0,14,-10],200))thru.push('the side');if(swim([6,20,0],[6,12,0],200))thru.push('the deck');
+    if(swim([-24,14,-10],[0,14,-10],200))thru.push('the side');if(swim([-6,20,0],[-6,12,0],200))thru.push('the deck');if(swim([-1.5,23.3,34.4],[4.6,23.3,34.4],200))thru.push('the chimney');
     // the relic: taken, carried to the workbench, and only then the everlights
     F.G.dev=false;F.G.story=true;LOOT.made.delete('everlight');const q=LOOT.items.find(i=>i.d.t=='relic');q.got=false;q.g.visible=true;
     const r=A.toWorld(...A.relic);put(0,18,-34.6);D.yaw=Math.atan2(D.p.x-r.x,D.p.z-r.z);D.pit=Math.atan2(r.y-D.p.y,2.4);const stay=D.p.clone();for(let i=0;i<30;i++){D.p.copy(stay);D.v.set(0,0,0);F.G.air=99;F.step(1/30)}
