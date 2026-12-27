@@ -484,7 +484,26 @@ const veil=t=>{
   puff(t,1.1,700,.12,N.fx,2400);
   [2,3,4,6].forEach((r,i)=>soft(t+i*.07,110*r*lift(),.035,2.4,N.wet))
 };
-Object.assign(api,{chime:live(chime),sing:live(sing),wake:live(wake),veil:live(veil),grunt:live(grunt),bark:live(bark),bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
+// The bone yard (js/game/bones.js): a slow, soft heart. The higher voice lets small speakers beat too
+const heartbeat=(t,k=1)=>{
+  for(const[d,v,f]of[[0,1,58],[.36,.62,49]]){
+    for(const[h,a]of[[1,1],[2,.42],[3.02,.13]]){
+      const g=gain(0,N.fx),o=osc('sine',f*h*1.5,g,t+d,t+d+.6);
+      o.frequency.setValueAtTime(f*h*1.5,t+d);
+      o.frequency.exponentialRampToValueAtTime(f*h,t+d+.09);
+      env(g,t+d,.012,.2*k*v*a,.03,.3)
+    }
+  }
+};
+// the heart is touched: warmth that swells and goes out over the yard
+const bones=t=>{
+  puff(t,3.2,180,.2,N.fx,620);
+  [[65.4,.1],[98,.09],[130.8,.08],[196,.06],[261.6,.05],[329.6,.045],[392,.035],[493.9,.025]].forEach(([f,v],i)=>{
+    soft(t+.15+i*.22,f,v,8-i*.3,N.fx);
+    soft(t+.3+i*.22,f,v*.7,9,N.wet)
+  })
+};
+Object.assign(api,{heart:live(heartbeat),bones:live(bones),chime:live(chime),sing:live(sing),wake:live(wake),veil:live(veil),grunt:live(grunt),bark:live(bark),bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
  clicks:live(t=>{for(let i=0;i<9;i++)bell(t+i*.05+rnd(0,.02),rnd(2400,3300),.02,N.wet,[[1,1,1]],.03);for(const[d,a,b]of[[.6,1300,3000],[.95,2600,1500]]){const g=gain(0,N.wet),o=osc('sine',a,g,t+d,t+d+.5);o.frequency.setValueAtTime(a,t+d);o.frequency.exponentialRampToValueAtTime(b,t+d+.3);env(g,t+d,.04,.035,.05,.3)}}),
  tone:live((t,f,v=.04,at=.01,dc=.4)=>soft(t,f,v,dc,N.fx)),pick:()=>api.play('grab'),store:()=>api.play('stored'),place:()=>api.play('build'),door:()=>api.play('hatch'),found:()=>api.play('place'),warn:()=>api.play('low'),alarm:()=>api.play('alarm')});
 // for tests: run it without a speaker

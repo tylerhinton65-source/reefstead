@@ -482,6 +482,14 @@ Five stone chimes stand round the ring, each with one of the five signs that are
 - All light is one effect, `mLight`; its kinds are listed at `Glow` in `js/chimes.js`. No real lights.
 - A find with `wait:()=>...` in `loot.js` stays hidden until that is true.
 
+### The bone yard round Old Grandfather (`js/bones.js` shapes, `BONEKIT`; `js/game/bones.js` in the sea, `BONES`)
+Tyler asked "Should we expand old grandfather into a bone yard?". A gate of two jawbones south of him, a trail of backbones past him, a mother and calf, a skull, a row of standing ribs, and north of him the First One: 80 m long, with ribs you swim through.
+- **The heart** hangs in a hollow stone in her chest. The way in is at her tail end, and a hole in the roof leads up. It beats (`BEAT`), and each beat runs out along her bones and the trail: every corner of the light knows how far it is from the heart (`a.y` in metres).
+- `Touch the heart` (action button): six ghost whales rise from the bones, swim one round and leave through the surface (`rise`, 46 seconds). The first touch is saved as `heart:1`, leaves the light brighter and a keepsake by the heart. It can be done again as often as you like, also with `BONES.rise()` in the console, for filming.
+- Every bone is a row of capsules (`block`), kept by squares of 5 m, so a new skeleton is solid by itself. `skeleton`, `head` and `tube` make new ones. Colours follow the height above the sand.
+- Spots are in the world's own metres. `PLACES.boneyard` turns them into Old Grandfather's space, for finds.
+- The ground keeps its height. Nothing glows with real lights.
+
 ## Finds, blueprints and the journal (`loot.js`)
 59 crates, 17 blueprint pieces, 12 keepsakes, a relic and 39 parts of the tech packs, at the old places and Atlantis (`IN`, spots in the place's own space) and out in the six regions (`OUT`, level spots picked the same way every time). Every other region find lies within 375 of home and the rest are far out, with 18 richer crates (`FAROUT`). Add new finds at the end of a list, because saves remember them by number. Crates give iron, sand and copper straight to the stores. A blueprint (`BP`) needs all its pieces, then materials; making it changes the plain numbers in `LOOT.n` (`air swim bag use lamp cut scan`), which survival, player and hud read. New gear can add a line to `BP` and read its number, or change `LOOT.n` itself. The journal is J or the book button. Saved as `lt`; old saves simply start with nothing found.
 

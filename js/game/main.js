@@ -15,7 +15,7 @@ const dump=()=>({
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
-  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump()}:{})
+  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump(),...BONES.dump()}:{})
 });
 function save(){if(!menuUp)SAVES.write()}
 /* Older saves were made when hills stood round the home reef. Rooms keep their height and get longer legs, buildings find the ground
@@ -59,6 +59,7 @@ function load(s){
   G.kit=s.kit;
   G.show=s.city; // which plan a finished city was built from (showcase.js)
   CHIMES.load(s);
+  BONES.load(s);
   G.tree=s.tree; // the bigger buildings start locked (tech.js)
   TOOLBAR.reset();
   INV.reset(s.inv);
@@ -449,6 +450,7 @@ function step(dt){
   MAGPIE.step(dt,t);
   PAINTED.step();
   CHIMES.step(dt,t);
+  BONES.step(dt,t);
   FLATTOP.step(dt,t);
   PORT.step(dt,t);
   LOOT.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry&&!D.sub&&!menuUp&&!FILM.on,p:D.p,fw});
