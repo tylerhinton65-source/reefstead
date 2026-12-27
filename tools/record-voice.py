@@ -48,7 +48,7 @@ def name(text):
 BEAT=.35        # added between two thoughts
 JOKE=.6         # added before the last one, which is mostly the joke
 HURRY=.75       # warnings that can't wait take this share of a pause
-URGENT=('air','airlast','leak','seam','blackout','nopower','fuse','fusewarn','clog','clogwarn','current','currentwarn')
+URGENT=('air','airmin','airlast','airend','leak','seam','blackout','nopower','fuse','fusewarn','clog','clogwarn','current','currentwarn')
 
 def cuts(tokens,spans,x):
     """where one thought ends and the next begins: the quietest moment around each full stop inside the line.
@@ -57,7 +57,7 @@ def cuts(tokens,spans,x):
     quiet=np.convolve(np.abs(x),np.ones(480)/480,'same')
     out=[]
     for i,c in enumerate(tokens):
-        if c not in '.!?' or not any(q.isalpha() for q in tokens[i:]):continue
+        if c not in '.!?…' or tokens[i+1] in '.!?…' or not any(q.isalpha() for q in tokens[i:]):continue
         a=int(ends[i-1]-.02*SR)
         b=int(ends[min(i+1,len(ends)-1)]+.01*SR)
         out.append(a+int(np.argmin(quiet[a:b])))

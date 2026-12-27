@@ -9,7 +9,7 @@
 const VOICE=(()=>{
 const QUIET=50; // seconds between small talk
 const WHEN={
-  airlast:[3,40],airmin:[3,60],leak:[3,60],seam:[3,60],patched:[2,60],mended:[2,60],battery:[3,200],
+  airlast:[3,40],airend:[3,40],airmin:[3,60],leak:[3,60],seam:[3,60],patched:[2,60],mended:[2,60],battery:[3,200],
   fusewarn:[3,60],fuse:[3,60],clogwarn:[3,60],clog:[3,60],currentwarn:[3,60],current:[3,60],air:[3,60],blackout:[3,5],nopower:[3,150],
   thirsty:[2,240],hungry:[2,240],thin:[2,600],nofood:[2,600],power:[2,60],
   first:[2,5],start:[2,60],colonists:[2,60],alive:[2,60],
@@ -166,7 +166,8 @@ function step(dt){
   if(n.out&&!o.out){queue=['blackout',now+12];free=Math.max(free,now+2.6);return}
   if(n.out)return;
   if(!home&&!G.dev){
-    if(n.air<10&&o.air>=10)say('airlast');
+    if(n.air<5&&o.air>=5)say('airend');
+    else if(n.air<10&&o.air>=10)say('airlast');
     else if(n.air<=30&&o.air>30)say('air');
     else if(n.air<=60&&o.air>60)say('airmin')
   }
@@ -205,7 +206,7 @@ function step(dt){
   }else idle=140
 }
 let gone=0;
-// iron you cut yourself, for a remark at the tenth piece. Its line, LINES.iron, waits for Tyler's word
+// iron you cut yourself, for a remark at the tenth piece.
 function dug(k,n){
   if(k!='iron')return;
   const q=G.said.dug=(G.said.dug||0)+n;
