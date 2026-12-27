@@ -111,10 +111,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(let i=0;i<560&&!rolled;i++){keep();F.step(1/30);if(q&&q.act&&q.act.done)rolled=(i+1)/30}
     GATHER.whale();seen=WHALE.p.distanceTo(D.p);F.load(was);for(let i=0;i<3;i++){D.on=true;D.p.set(18,F.H(18,22)+3,22);F.step(1/30)}
     if(!on||!near||!rolled||seen>130||GATHER.on)throw Error('gathering: '+JSON.stringify({on,near,rolled,seen,off:!GATHER.on}));return{near,rolled,seen}`);
-  await run('sea lions and tuna',`const was=F.dump(),x=-60,z=40,y=F.H(x,z)+4,keep=()=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);D.pit=0;D.yaw=0;D.dry=false;F.G.air=99};keep();F.step(1/30);
+  await run('sea lions and tuna',`const was=F.dump(),x=-60,z=40,y=F.H(x,z)+4,keep=()=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);D.pit=0;D.yaw=0;D.dry=false;F.G.air=99};for(let i=0;i<20;i++){keep();F.step(1/30)} // a moment, so it knows there is no roof here any more
     const q=SEALIFE.hello();let there=0,moved=0,close=99;SEALIFE.run();const last=q.p.clone();for(let i=0;i<500;i++){keep();F.step(1/30);moved=Math.max(moved,q.p.distanceTo(last));last.copy(q.p);close=Math.min(close,q.p.distanceTo(cam.position));if(q.there)there++}
-    const tuna=SEALIFE.lead.on;SEALIFE.near();keep();F.step(1/30);const tangs=SEALIFE.groups[0].on;F.load(was);
-    if(!there||!tuna||!tangs||moved>.9||close<1.2)throw Error('sea life: '+JSON.stringify({there,tuna,tangs,moved,close}));return{there,moved,close}`);
+    const tuna=SEALIFE.tunas.lead.on;SEALIFE.run(1);let mahi=0;for(let i=0;i<400;i++){keep();F.step(1/30);if(SEALIFE.mahis.ims[0].im.visible)mahi++}SEALIFE.near();keep();F.step(1/30);const tangs=SEALIFE.groups[0].on;F.load(was);
+    if(!there||!tuna||!mahi||!tangs||moved>.9||close<1.2)throw Error('sea life: '+JSON.stringify({there,tuna,mahi,tangs,moved,close}));return{there,moved,close,mahi}`);
   await run('cave jellies',`const was=F.dump(),b=PLACES.sites.find(b=>b.t=='cave'),C=JELLIES.cave;let bad=0,far=0;for(let i=0;i<300;i++){D.on=true;D.in=false;D.p.set(b.x,b.y+3,b.z);D.v.set(0,0,0);F.G.air=99;F.step(1/30);if(i>2)for(const j of C){if(!isFinite(j.p.x+j.q.x))bad++;far=Math.max(far,Math.hypot(j.p.x-b.x,j.p.z-b.z))}}
     const on=JELLIES.kin.visible;F.load(was);if(bad||!on||far>9)throw Error('cave jellies: '+JSON.stringify({bad,on,far}));return{n:C.length,far}`);
   await run('lobsters',`const was=F.dump(),keep=(x,y,z)=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);F.G.air=99};let bad=0,up=0,curl=0,came=0,sat=0;
