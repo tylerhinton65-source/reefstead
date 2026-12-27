@@ -1,7 +1,7 @@
 /* ---------- Your people: who is doing what, and plus and minus for how many do each job ----------
    Opens with T or the button at the side once they have moved in. The jobs and the rules are in colony.js. */
 const CREW=(()=>{
-let open=false,wait=0,rows=[],who=[],spare=null,tip=null;
+let open=false,wait=0,rows=[],who=[],spare=null,tip=null,life=null,told='';
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const COLOR={air:'#5ff0dc',water:'#5bb4ff',food:'#8fd14f'};
 const st=el('style');
@@ -37,7 +37,9 @@ function build(){
   x.onclick=()=>toggle(false);
   head.append(el('h2','','Your people'),x);
   tip=el('p','tip');
-  card.append(head,tip);
+  life=el('div');
+  told='';
+  card.append(head,tip,life);
   rows=COLONY.JOBS.map(j=>{
     const r=el('div','job'),t=el('div'),p=el('p'),num=el('div','num'),n=el('b'),less=el('button','','−'),more=el('button','','+');
     less.setAttribute('aria-label',`One fewer: ${j.n}`);
@@ -62,7 +64,10 @@ function build(){
       bars.append(q);
       return{k,i,v:-1}
     });
-    li.append(el('b','',c.w.n),d,bars);
+    const b=el('button','who',c.w.n);
+    b.setAttribute('aria-label',`About ${c.w.n}`);
+    b.onclick=()=>STORIES.page(c);
+    li.append(b,d,bars);
     names.append(li);
     return{c,d,B}});
   card.append(r,names);
@@ -84,6 +89,14 @@ function draw(){
     less.disabled=!v;
     more.disabled=!f
   }
+  // wishes and news, made again only when something changed (stories.js)
+  const now=STORIES.state();
+  if(now!=told){
+    told=now;
+    const p=STORIES.panel();
+    life.replaceWith(p);
+    life=p
+  }
   put(spare,f);
   put(tip,TOWN.next());
   for(const{c,d,B}of who){
@@ -101,6 +114,7 @@ function toggle(v=!open){
   if(v&&!COLONY.here)return;
   open=v;
   box.hidden=!v;
+  STORIES.shut();
   if(!v)return;
   INV.toggle(false,true);
   if(WILDS.open)WILDS.toggle(false);

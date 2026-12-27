@@ -139,6 +139,16 @@ Survival only. The dorm, bathroom, canteen, bar, gym, movie theater (`cinema`), 
 - `dark` on a room in `PIECES` leaves out the skylight and dims its ceiling lamps.
 - **New people:** by day, when the average is over 0.7, you can call the diving bell for the next ones from `PEOPLE.MORE`: as many as there are free beds and oxygen for, three at most, once a day (`TOWN.room`). Nobody comes without being called, except the first three.
 
+## Life in the city (`js/stories.js` words, `TALES`; `js/game/stories.js` rules, `STORIES`)
+Everybody has a past, a story in four parts, friends, and things they would love to have. It is all extra: a wish left alone goes away after four days, costs nothing and nobody minds. Numbers are in `TUNE`.
+- **Talking** (`STORIES.talk`) says one thing at a time: thanks for a wish, the answer to a message you bring, their wish, the next part of their story (one a day, when they know you well enough), then small talk. `mark` puts a small glowing speech bubble over whoever has something for you.
+- **Wishes:** about one every 0.8 days, at most one open with three people, two up to seven, three from eight. Only for things that aren't there yet and aren't locked (`TECH.no`). The kinds are explained at the top of `js/stories.js`: a piece, a place to have fun, a crop, a landmark to visit, ore to bring, a message to pass on. When it comes true they are happier for two days (`joy`) and give you a few pieces of what you have least of. The goal line mentions a wish only when nothing else needs doing.
+- **Friends:** time together counts up per pair, seen or not (`near`: a chat or the same fun in full, working side by side and sleeping in one room a little). Three friends each at most. Friends look each other up for a chat (`pal`, used in `goHome`).
+- **Overheard:** stand within 5.5 m of two people who chat and you read what they say (`CHATS`), every minute or two.
+- **Their page** opens from their name in the people panel (T), which also lists wishes and the latest news. The portrait is taken once with `snap`, in dry clothes.
+- Messages wait until you are home and nothing is wrong (`calm`). Saved as `lf`, people by their id. A new colonist needs an entry in `TALES.PEOPLE`; without one they use `PLAIN`. The smoke test checks every line against the rules.
+- The lines are not recorded: they only show on screen.
+
 ## The diving bell (`js/bell.js` models, `js/game/bell.js` rules, `BELL`)
 How people arrive (Tyler, Dec 26 2026: "Diving bell is perfect build it!"). A landing pad (`pad`, an item outside, open from the start) gets a visit from a boat, which lowers a bell on a cable. The door slides round, and up to three people walk out under the arch with suitcases, then swim to the nearest hatch.
 - `BELL.come(pad,n,first)` starts a trip. `trip.at` goes come, down, wait, open, shut, up, go. The way in is the clearest of sixteen directions (`heading`). Speeds are in `TUNE`.
