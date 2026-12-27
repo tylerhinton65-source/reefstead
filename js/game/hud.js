@@ -146,6 +146,7 @@ function hud(){
   else if(G.story&&(sg=storyGoal())){t=sg[0];w=sg[1]}
   else if((!city.all||G.story)&&nx){t=`${nx.name} at ${nx.need} residents${free?'':'. Add homes to grow.'}`;w=pop/nx.need*100}else{t='The whole catalog is yours. Build whatever you like.'}
   GUIDE.paint(sg);
+  $('goal').classList.toggle('idle',!t);
   $('goalT').textContent=t;
   $('goalB').style.width=clamp(w,0,100)+'%';
   const key=Object.keys(TYPES).map(k=>+open(k)).join('');

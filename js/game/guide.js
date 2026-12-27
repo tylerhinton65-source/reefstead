@@ -9,7 +9,7 @@ const GUIDE=(()=>{
 const CHAPTERS=['On the boat','Your first room','Power, air and water','Company','A strange signal'];
 const CUT=6;      // pieces to cut loose by hand before the first room
 const CLOSE=75;   // this near the ship you have found it
-let id='',cut=0,moved=false,met=false,shown=0,wait=0,lost=0,nudge=0,hum=0;
+let id='',cut=0,moved=false,met=false,shown=0,wait=0,lost=0,nudge=0,hum=0,ride1=0;
 
 const press=t=>D.menu?`Pick ${t}, the one that glows`:coarse?`Tap Builder and pick ${t}`:`Press ${TOOLBAR.builderKey()} for your builder and pick ${t}`;
 const ship=()=>PLACES.sites.find(b=>b.t=='galleon');
@@ -31,6 +31,9 @@ const needs=t=>{
   if(has(t)){const g=COLONY.soon(null,true);if(g)return g[0]}
   return make(t,press(t=='oxygen'?'the oxygen generator':'the water filter'))
 };
+
+// at home, or this close to it
+const home=d=>D.in||D.dry||[...feetL,...(podB()?[podB()]:[])].some(q=>far(q)<d);
 
 const STEPS=[
   {id:'deck',in:0,done:()=>!D.boat||D.deck||!!G.kit,
@@ -110,6 +113,8 @@ function next(){
   enter(s)
 }
 function step(dt){
+  // how to ride is worth saying once, not for the rest of the game
+  if(!MONO.hinted&&!menuUp&&D.on&&!box.hidden&&/to ride$/.test($('goalT').textContent)&&(ride1+=dt)>40)MONO.hinted=1;
   if(!on()||menuUp||!D.on||G.out)return;
   shown+=dt;
   // the shape won't fit anywhere they try: say what to look for
@@ -145,6 +150,7 @@ $('goalT').after(tip);
 const css=document.createElement('style');
 css.textContent=`#goal.guide{width:min(430px,100%);padding:8px 15px 11px}#goal.guide #goalT{display:block;font-size:17px;line-height:1.25;font-weight:600}
 #goalH{display:block;font-size:13px;line-height:1.3;font-weight:600;color:var(--gold)}#goalS{display:block;margin-top:3px;font-style:normal;font-size:14px;line-height:1.3;color:var(--soft)}
+#goal.idle.idle.idle.idle{display:none!important}
 /* a find is shown in the same place, so the goal waits behind it */
 body:has(#ltoast.on) #goal.guide{visibility:hidden}
 #goal:not(.guide) :is(#goalH,#goalS),#goalS:empty{display:none}
@@ -155,7 +161,7 @@ let line=null; // what goal() last gave, so that hud() can tell whether the line
 function goal(){
   const s=on()&&now();
   // no hurry: a while after the signal came, the usual goals show while you are at home. It stays on the strip and the maps
-  if(!s||id=='signal'&&shown>150&&(D.in||D.dry||homeOf(D.p)[0]<60))return line=null;
+  if(!s||id=='signal'&&shown>150&&home(60))return line=null;
   const L=STEPS.filter(q=>q.in==s.in),n=L.indexOf(s),k=s.k?clamp(s.k(),0,1):0;
   return line=[s.say(),(n+k)/L.length*100]
 }
@@ -187,8 +193,9 @@ function loadG(s){
   id=g?(STEPS.find(q=>q.id==g.s)||STEPS[0]).id:'';
   cut=g&&g.c||0;
   moved=met=false;
+  ride1=0;
   shown=wait=lost=nudge=hum=0;
   line=null
 }
-return{step,goal,paint,note,want,shelf,signal,dump:dumpG,load:loadG,STEPS,get at(){return id}}
+return{step,home,goal,paint,note,want,shelf,signal,dump:dumpG,load:loadG,STEPS,get at(){return id}}
 })();

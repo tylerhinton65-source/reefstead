@@ -8,7 +8,7 @@ const {UP,RAIL,HALF,LIFT,R:LR,SEATS}=STATIONKIT,
   LEAD=17,            // a track runs straight this far from the middle before it turns
   RISE=2.6,           // seconds in the lift
   PRICE=[1/8,1/5];    // iron and sand for a metre of track
-let wait=0,trip=null,rode=0,told=false,fixed=0;
+let wait=0,trip=null,rode=0,hinted=0,told=false,fixed=0;
 const stops=()=>base.m.filter(m=>m.t=='stop');
 const stations=()=>city.b.filter(b=>b.t=='station');
 const mid=m=>{const[w,d]=dims(m.t,m.r);return[(m.i+(w-1)/2)*CE,(m.k+(d-1)/2)*CE]};
@@ -389,16 +389,17 @@ function step(dt){
   }
   if(trip)travel()
 }
-const dumpM=()=>({mono:{v:2,rode,l:city.l.map(l=>[l.sa||0,l.sb||0,l.paid||0])}});
+const dumpM=()=>({mono:{v:2,rode,...(hinted?{hint:1}:{}),l:city.l.map(l=>[l.sa||0,l.sb||0,l.paid||0])}});
 function loadM(s){
   trip=null;
   told=false;
   wait=0;
   rode=s.mono&&s.mono.rode||0;
+  hinted=s.mono&&s.mono.hint||0;
   if(!G.story)return;
   city.l.forEach((l,i)=>{const q=s.mono&&s.mono.l&&s.mono.l[i];if(q&&q[2])l.paid=q[2]});
   link()
 }
 return{hop,step,dump:dumpM,load:loadM,fit,fill,whole,upper,adopt,doors,clash,blockedTrack,berth,slot,held,stand,solid,tall,buttons,tracks,lay,cost,name,board,goUp,link,open,off,
-  get trip(){return trip},get rode(){return rode}}
+  get trip(){return trip},get rode(){return rode},get hinted(){return hinted},set hinted(v){hinted=v}}
 })();
