@@ -4,7 +4,7 @@ How each part of the game works, one section each. Read only the ones you need: 
 ## Submarines (`playersub.js`, `moresubs.js`, `game/subs.js`, `game/aboard.js`)
 | Sub | Length | Deepest | Speed | Character |
 |---|---|---|---|---|
-| Tadpole | 3.2 | 68 m | 6.7, fast 8 | open to the water, with 150 s of spare air |
+| Tadpole | 3.2 | 68 m | 6.7, fast 8 | a dry cabin under a clear dome, pedals, two lamps for eyes |
 | Minnow | 5.7 | no limit | 10, fast 14 | dry cabin, sonar, arms |
 | Manatee | 14.4 | 130 m | 8, fast 11 | bridge, cabin, workshop, moon pool to swim out of |
 
@@ -17,8 +17,10 @@ Built in that order at a sub dock. Too deep and the sub floats back up. The Quie
 - Batteries charge in 40 s near anything with power, or in 6 minutes just drifting. Empty means about half speed, never stranded. Hard bumps and pushing at the depth limit wear the hull; under 30% there is no fast speed, and it mends by itself.
 - Each sub's numbers are `e.kit`, saved after its place in `subs`. Saves without them load full. The Manatee's bunk sleeps until morning.
 - A bar along the bottom (`keyHint` in `aboard.js`) shows the keys while you are in a sub, taken from `subLabel()`, so E always says what it will do. Phones have buttons instead.
-- **Dev mode** lends the Minnow and the Manatee if you haven't built them, parked by the pod, and never the Tadpole, which is too close to the hand scooter; one you built yourself stays (`ABOARD.lend`, `e.loan`) and lets the subs go faster (`PACE.dev`; the Tadpole only a little). Turning dev mode off takes back only the loaned ones.
+- **Dev mode** lends the Minnow and the Manatee if you haven't built them, parked by the pod, and never the Tadpole, which is too close to the hand scooter; you can build one at a dock, and one you built yourself stays (`ABOARD.lend`, `e.loan`) and lets the subs go faster (`PACE.dev`; the Tadpole only a little). Turning dev mode off takes back only the loaned ones.
 - A parked sub more than 14 away doesn't redraw its screens (`still`), and its cabin and small parts go sooner at lower quality.
+- Every sub has a dry cabin that keeps your air full (the Tadpole too since Dec 27 2026: Tyler wanted it enclosed). A dome that opens upward has `up:1` in `bubble`.
+- **Moving subs** (`js/game/wake.js`, `WAKE`): bubbles and froth from the screws, and a whoosh that is high while a sub comes closer and falls once it is by. Whatever moves like a sub calls `WAKE.pass(model,look,speed,mine)` every frame. Errand subs are found by themselves (`LOOKS`) and get light beams, a hint by day. The trail is one draw. The sound itself is `pass` in `sound.js`.
 - Ideas: craft at the workbench, wear the suits on the rack, cook in the galley.
 
 ## Power (`js/power.js` models, `js/game/power.js` rules)
@@ -507,12 +509,14 @@ Big animals also steer round thin and tall things (`AROUND` in `game/fish.js`): 
 ## The surface (`surface.js`)
 Waves, sky, stars, gulls, a buoy. No diving mask, no drops on the glass and no big bubbles over the view (Tyler, Dec 27 2026: nothing may cover the edges of the screen). `SURFACE.air` is true when your head is out. `SURFACE.level(x,z,t)` gives the water height.
 
-## The cast (`js/game/cast.js`): Jerry, Nora, the teller, the dealer and the eleven colonists
+## The cast (`js/game/cast.js`): Jerry, Nora, the teller, the dealer and the fifteen colonists
 Ready-made people from the Microsoft Rocketbox library (MIT, the notice is in every file in `people/`), repainted. Tyler picked them over the ones made in code, which only step in when a file can't be loaded.
 - `people/jerry.js`, `nora.js`, `teller.js` and `dealer.js` hold a body, its skeleton and its pictures (0.6 to 1.6 MB), `people/moves.js` ten seconds each of standing, talking, talking big, walking and sitting, for men and women. The pictures are inside the `.js` files because the Windows app opens the game from disk, where a loose picture can't go on a model. `tools/people/README.md` says how to make more.
 - They are fetched the first time `CAST.get(id)` is called: 0 while loading, 1 when there, -1 if it failed. Then the one from `people.js` steps in, except for Nora: the office goes on without her.
 - `CAST.pose(c,dt,clock)` takes the same `c` as `FOLK.pose`. The recordings fade into each other (`r.wt`). `c.says` brings in the talking hands, raised brows in `c.mood` the bigger ones. A walk follows `c.stride`, so the feet don't slide. On top of that: the head turns to `c.you`, the eyes get there first, blinking, a wave, and the mouth and moods from `feel.js`.
 - **Colonists** (`CAST.SUITED`): `people/<name>.js` is only a head (0.2 to 0.6 MB). The body is one of two suits everybody shares, `suitm` and `suitf`, sewn on when they load (`sew`) and dyed in the person's `suit`, `trim` and skin colour by the effect. `FOLK` still decides everything they do: `FOLK.rig` puts its joints where this body has them (`CAST.place`), and after `FOLK.pose` has turned them `CAST.follow` carries the angles over to the bones, bends the fingers and pins helmet, tank, fins, bowl, mug and tools back on. So a new pose is still one branch in `FOLK.pose`. Standing, talking and walking indoors are recordings instead, with a wave from `FOLK` on top. Only the diving gear is still made in code (`PEOPLE.gearOnly`); the helmet is a little smaller for heads of real size (`DOME`), and hair is kept inside the glass by the effect (`uDome`).
+- **Clothes** (`js/game/wardrobe.js`, `WARDROBE`; Tyler, Dec 27 2026): suits for work and outside, their own T-shirt or hoodie at home (`home` in `people.js`: which one, its color, a second color), pajamas in bed, and in the pool, hot tub and shower swimwear, kept plain and modest (Tyler): tank top and long shorts, or trunks. `CAST.wear` sews the head on the other clothes and dyes them. Only the suit and what they have on stay on the graphics card. Nobody changes while you watch, except getting into the water or into bed; stepping outside always puts the suit on. A new place to swim or wash needs a pose from `wet`.
+- **Who they are:** adults, some in their twenties, and roughly the mix of the USA (Tyler: match it, don't overdo it). Keep that in mind when adding somebody, always at the end of `MORE`.
 - One effect for everything (`paint`), ready before play through `CAST.spare()`. Raise `VERSION` when a file in `people/` changes, or browsers keep the old one.
 - They are 6,700 to 9,800 triangles each, against about 100,000 for the Jerry made in code. Moving one costs about 0.1 ms.
 

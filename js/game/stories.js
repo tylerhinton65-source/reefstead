@@ -325,6 +325,7 @@ function step(dt){
   const s=beat;
   beat=0;
   together(s);
+  if(shown&&!faces[shown.w.id]&&face(shown))page(shown);
   for(const w of[...wishes]){
     if(!who(w.id)||w.f&&!who(w.f)){wishes=wishes.filter(q=>q!=w);continue}
     if(!w.got&&there(w)){
@@ -360,13 +361,17 @@ box.id='folk';
 box.hidden=true;
 box.setAttribute('role','dialog');
 document.body.append(box);
-const faces={};
-// a picture of their face, taken once in dry clothes
+const faces={},tries={};
+// a picture of their face, taken once in the clothes they wear at home. Empty while those are still loading
 function face(c){
   const id=c.w.id;
   if(faces[id])return faces[id];
   if(!FOLK.ready(c.w))return'';
   const r=FOLK.rig(c.w),me={w:c.w,i:c.i,r,p:new T.Vector3,v:new T.Vector3,yaw:0,pose:'stand',legs:[],speed:0,out:false,mood:[.6,.15,0,0]},u=r.u.uDry.value,dry=r.skin&&r.skin.dry.value;
+  if(r.skin&&!CAST.wear(r.skin,c.w,c.w.home[0])&&(tries[id]=(tries[id]||0)+1)<6){
+    scene.remove(r.g);
+    return''
+  }
   FOLK.wear(r,false);
   for(let i=0;i<8;i++)FOLK.pose(me,.1,100+i*.1);
   r.g.position.set(0,0,0);

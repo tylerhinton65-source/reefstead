@@ -138,16 +138,13 @@ function step(dt){
   roll+=(clamp(-swing*3.2,-.6,.6)-roll)*(1-Math.exp(-dt*2.4)); // it leans into its turns
   A.m.place({p:at,yaw,pitch,roll});
   const lamps=ss(.75,.3,day);
-  A.m.beam.value=lamps*.2;
+  A.m.beam.value=mix(.06,.2,lamps); // a hint of light by day
   A.m.update(U.uT.value,dt,{batt:.93,air:.98,speed:SPEED[A.k],thr:1,turn:clamp(swing*2,-1,1),rise:pitch,depth:62-at.y,floor:at.y-H(at.x,at.z),heading:yaw,pitch,roll,x:at.x,y:at.y,z:at.z,
     ground:H,marks:[],lights:lamps>.5,still:true},false);
   A.m.sheen.value=mix(.3,1,day);
-  // a trail of bubbles from its screws
-  A.puff=(A.puff||0)+dt*22;
-  const back=SUBS[A.k].d.body.l;
-  while(A.puff>1){
-    A.puff--;
-    bubble(at.x-Math.sin(yaw)*back,at.y-.2,at.z-Math.cos(yaw)*back,1,.5)
-  }
+  // bubbles from its screws, and a whoosh as it goes by (wake.js)
+  g.updateMatrixWorld();
+  const d=SUBS[A.k].d;
+  WAKE.pass(g,A.look??={prop:d.prop,size:d.body.l},fast<90?fast:0,false)
 }
 return api})();
