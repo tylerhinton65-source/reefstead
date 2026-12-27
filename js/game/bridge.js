@@ -62,7 +62,7 @@ function ghost(b){
 }
 const note=b=>{
   const n=b.span?.length||1;
-  return n>1?` It reaches the building across: ${n} pieces${G.dev?'':', '+COST.bridge.map((v,i)=>v?v*n+' '+RK[i]:'').filter(Boolean).join(' and ')} in all.`:' Aim at a building with another one straight across, and it goes all the way over.'
+  return n>1?` It reaches the building across: ${n} pieces${G.dev?'':', '+[...COST.bridge.map((v,i)=>v?v*n+' '+RK[i]:''),HAUL.words(...Array(n).fill('bridge'))].filter(Boolean).join(' and ')} in all.`:' Aim at a building with another one straight across, and it goes all the way over.'
 };
 // the first piece is down: now the others, one by one, each checked like one you place yourself
 function finish(span,m){

@@ -459,10 +459,10 @@ function drawAir(x,z){
 function forget(x,z){
   const gone=new Set;
   for(const[id,c]of cells)if(!c.on&&Math.hypot(c.x-x,c.z-z)>420&&c.ore.every(o=>o.hp==3)){for(const o of c.ore)gone.add(o);cells.delete(id)}
-  if(gone.size)X.ores.L=X.ores.L.filter(o=>!gone.has(o))
+  if(gone.size){X.ores.L=X.ores.L.filter(o=>!gone.has(o));api.gone&&api.gone(gone)}
 }
 /* ---------- install and update ---------- */
-api.install=ctx=>{X=ctx;X_small=!!ctx.small;hAt=ctx.H;if(ctx.saved)api.load(ctx.saved);const d0=ctx.ores.draw;ctx.ores.draw=()=>{d0();oreDirty=true};
+api.install=ctx=>{X=ctx;api.taken=ctx.taken;X_small=!!ctx.small;hAt=ctx.H;if(ctx.saved)api.load(ctx.saved);const d0=ctx.ores.draw;ctx.ores.draw=()=>{d0();oreDirty=true};
   api.breath=clears.map((c,i)=>{const a=Math.atan2(c.x,c.z)+(hs(c.i,c.j,50)-.5)*2.4,x=c.x+S(a)*c.r*.95,z=c.z+C(a)*c.r*.95;return{x,z,y:hAt(x,z),s:1.25+hs(c.i,c.j,51)*.5}});api.breath.push(...FLATS.air.map((b,i)=>({...b,y:hAt(b.x,b.z),s:1.4+i%2*.3})));airM=new T.InstancedMesh(geoOf('breath'),matOf('breath'),AIRN);airM.count=0;
   const white=new T.Color('#ffffff');for(let i=0;i<AIRN;i++)airM.setColorAt(i,white);
   airM.frustumCulled=false;airM.castShadow=!X_small;airM.receiveShadow=true;ctx.scene.add(airM);

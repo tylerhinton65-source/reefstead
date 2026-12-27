@@ -5,38 +5,14 @@
    - By mine: Hearth Hollow has a deposit. A mine there keeps what it digs beside it (b.bin, CAP at most) until you take it, or a train does.
    - By train: a station within REACH60 of the mine, joined by track to one at least HOME away from it. The train takes all there is
      and it is in your stores when it stops there. Shorter tracks work as a chain: what waits at a station between is b.bin too.
-   - A new game asks for none of it until the galleon's pack is open (on). Games from before get GIFT to start with.
-   G.res.glass is what you have, G.spent what went into things you built. Taking something apart never gives back more than was ever paid,
-   because what older saves had built was built without it. `fg` in the save. */
+   - A new game asks for none of it until the galleon's pack is open (on). Paying, messages and marks are in haul.js, for all far materials.
+   `fg` in the save. */
 const GLASS=(()=>{
-const CAP=40,NEARBY=60,HOME=200,GIFT=40,BACK=600,SLOW=.5,OUT=330; // OUT: no clumps closer to home than this, or it would be no journey. BACK: seconds until a clump is there again. SLOW: how fast a mine digs it, next to ore
-const{PRICE,COL,NAME}=FIREGLASS,word=NAME.toLowerCase();
+const CAP=40,NEARBY=60,HOME=200,BACK=600,SLOW=.5,OUT=330; // OUT: no clumps closer to home than this, or it would be no journey. BACK: seconds until a clump is there again. SLOW: how fast a mine digs it, next to ore
+const word=FIREGLASS.NAME.toLowerCase();
 const DEP=DEPOSITS.L.find(d=>d.k=='glass');
 const on=()=>G.story&&(G.tree!==2||TECH.opened('galleon'));
-const need=t=>on()&&PRICE[t]||0;
-const lack=t=>G.dev?0:Math.max(0,need(t)-G.res.glass);
 const mines=()=>city.b.filter(b=>b.t=='mine'&&b.p==4);
-const total=()=>G.dev?'∞':G.res.glass;
-
-/* ---- paying ---- */
-function pay(t,d){
-  if(d>0){const n=Math.min(G.res.glass,need(t));G.res.glass-=n;G.spent+=n}
-  else{const n=Math.min(G.spent,PRICE[t]||0);G.res.glass+=n;G.spent-=n}
-}
-// the little price in the build lists
-function tag(t,box){
-  const n=need(t);
-  if(!n)return;
-  const e=document.createElement('span'),o=document.createElement('i');
-  o.style.background=COL;
-  e.append(o,''+n);
-  e.title=NAME;
-  if(lack(t)){e.className='no';G.said.glasswant=1}
-  box.append(e)
-}
-const words=t=>need(t)?`${need(t)} ${word}`:'';
-// for the lists of what you own: only once it means something to you
-const row=()=>G.res.glass||G.said.glassgot?[[NAME,total(),COL]]:[];
 
 /* ---- clumps by the lava: they belong to the squares of wilds.js, like all far ore ---- */
 const{CELL}=WILDS.kit;
@@ -78,11 +54,7 @@ WILDS.dress=c=>{
 /* ---- the pile at a mine, and the trains ---- */
 const full=b=>(b.bin||0)>=CAP;
 function dug(b,n){b.bin=Math.min(CAP,(b.bin||0)+n)}
-function earn(n){
-  G.res.glass+=n;
-  G.said.glassgot=1;
-  resHud()
-}
+const earn=n=>HAUL.earn('glass',n);
 function take(b){
   const n=b.bin||0;
   if(!n)return;
@@ -147,7 +119,7 @@ function lose(q){
 }
 
 /* ---- every frame ---- */
-let wait=0,hello=0;
+let wait=0;
 function step(dt){
   if((wait-=dt)>0||!G.story)return;
   wait=.25;
@@ -157,17 +129,9 @@ function step(dt){
     else if(l.at!=s&&Math.abs(l.v)<.3){l.at=s;arrive(l,s)}
     else if(l.at==s&&!l.load&&l.wait>0)arrive(l,s) // still standing there: a last piece may come
   }
-  if(!on()||!D.on||D.in||(hello-=.25)>0)return;
-  if(G.said.glassgift==1){G.said.glassgift=2;hello=9;return say(`New: ${word}, for the grandest things you can build. ${GIFT} are in your stores, the rest is out by the lava in Ember Ridge`)}
-  if(G.said.glasswant&&!G.said.glassmap){G.said.glassmap=1;hello=9;return say(`${NAME} is found by the lava in Ember Ridge, far to the northeast. It is on your map now`)}
-  if(!G.said.glassgot&&ores.L.some(o=>o.k=='glass'&&o.on&&Math.hypot(o.x-D.p.x,o.z-D.p.z)<16)&&!G.said.glassseen){
-    G.said.glassseen=1;
-    hello=9;
-    say(`${NAME}! Cut it with your multitool. The grandest buildings and the bigger subs need it`)
-  }
 }
-// on the heading strip from the moment you want some until you have your first
-const marks=p=>on()&&!G.dev&&G.said.glasswant&&!G.said.glassgot&&far(DEP,p)>DEP.r?[[DEP.x,DEP.z,COL,Math.round(far(DEP,p))+' m',0]]:[];
+// a clump you could cut now, within r metres
+const close=r=>ores.L.some(o=>o.k=='glass'&&o.on&&far(o,D.p)<r);
 // look at the mine: take what lies there
 NEAR.L.push(()=>{
   if(D.dry)return null;
@@ -187,21 +151,16 @@ const text=b=>{
 // another game opens: nothing from this one may end up in it
 function clear(){
   for(const l of city.l)l.load=0;
-  for(const b of city.b)b.bin=0;
-  G.spent=0;
-  hello=5
+  for(const b of city.b)b.bin=0
 }
 function dump(){
   const m=city.b.map((b,i)=>[i,b.bin||0]).filter(q=>q[1]),t=city.l.reduce((n,l)=>n+(l.load||0),0);
-  return G.spent||m.length||t?{fg:{s:G.spent,m,t}}:{}
+  return G.spent.glass||m.length||t?{fg:{s:G.spent.glass||0,m,t}}:{}
 }
 function load(s,B){
   const q=s.fg||{};
-  G.spent=q.s||0;
   for(const[i,n]of q.m||[])if(B[i])B[i].bin=n;
-  G.res.glass+=q.t||0; // what was on a train arrived while you were away
-  if(on()&&s.res&&s.res.glass===undefined&&!G.said.glassgift){G.res.glass=GIFT;G.said.glassgift=1}
+  G.res.glass+=q.t||0 // what was on a train arrived while you were away
 }
-return{CAP,BACK,SLOW,DEP,on,need,lack,pay,tag,words,row,full,dug,take,lose,step,marks,text,clear,dump,load,stuck,list:mines}
+return{CAP,BACK,SLOW,DEP,on,close,full,dug,take,lose,step,text,clear,dump,load,stuck,list:mines}
 })();
-const fireWords=GLASS.words; // for skyline.js, where GLASS is the kinds of window

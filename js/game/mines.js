@@ -189,7 +189,7 @@ const perMin=b=>Math.round(rate(b)*60*10)/10;
 const text=b=>`Level ${(b.lv||0)+1} of 3. Digs ${perMin(b)} ${named(b)} a minute${b.p==4?'.'+GLASS.text(b):' into your stores.'}`+(b.busy>0?' Someone is working here, so it goes twice as fast.':'')+(POWER.on(b)?'':' It has no power. With power it digs three times faster: put a pylon between it and your base, or a turbine beside it.')+more(b);
 const more=b=>{
   const n=b.lv||0,c=TUNE.up[n];
-  return c?` An upgrade takes it from ${perMin(b)} to ${Math.round(perMin(b)*TUNE.lv[n+1]/TUNE.lv[n]*10)/10} a minute, for ${c.map((v,i)=>v+' '+RK[i]).concat(n==1&&GLASS.words('mine2')||[]).join(', ').replace(/, (?=[^,]*$)/,' and ')}.`:' It is as big as mines get.'
+  return c?` An upgrade takes it from ${perMin(b)} to ${Math.round(perMin(b)*TUNE.lv[n+1]/TUNE.lv[n]*10)/10} a minute, for ${c.map((v,i)=>v+' '+RK[i]).concat(n==1&&HAUL.words('mine2')||[]).join(', ').replace(/, (?=[^,]*$)/,' and ')}.`:' It is as big as mines get.'
 };
 
 /* ---- upgrades ---- */
@@ -197,21 +197,21 @@ const more=b=>{
 function price(lv,s){
   if(!lv||!G.story||G.dev&&s<0)return;
   for(let n=0;n<lv;n++)RK.forEach((k,i)=>G.res[k]=Math.max(0,G.res[k]+TUNE.up[n][i]*s));
-  if(lv>1)GLASS.pay('mine2',-s);
+  if(lv>1)HAUL.pay('mine2',-s);
   resHud()
 }
-const lack=b=>G.dev?[]:RK.map((k,i)=>[TUNE.up[b.lv||0][i]-G.res[k],k]).concat(b.lv==1?[[GLASS.lack('mine2'),'fire glass from Ember Ridge']]:[]).filter(q=>q[0]>0);
+const lack=b=>G.dev?[]:RK.map((k,i)=>[TUNE.up[b.lv||0][i]-G.res[k],k]).concat(b.lv==1?HAUL.lack('mine2'):[]).filter(q=>q[0]>0);
 function upgrade(b){
   const n=b.lv||0,c=TUNE.up[n];
   if(!c||!city.b.includes(b))return false;
   const no=lack(b);
   if(no.length){
-    if(n==1&&GLASS.lack('mine2'))G.said.glasswant=1;
+    if(n==1)HAUL.want('mine2');
     say('The upgrade needs '+no.map(q=>`${q[0]} more ${q[1]}`).join(' and '));
     return false
   }
   if(!G.dev)RK.forEach((k,i)=>G.res[k]-=c[i]);
-  if(n==1&&!G.dev)GLASS.pay('mine2',1);
+  if(n==1&&!G.dev)HAUL.pay('mine2',1);
   b.lv=n+1;
   dress(b);
   SOUND.place();
