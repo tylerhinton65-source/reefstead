@@ -57,6 +57,28 @@ function roger(x,y){
 }
 /* ---- cloth ---- sails with holes, seams and faded red stripes, and the flag. They sway a little from where they hang */
 const mSail=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.0032});
+let flying=null;
+/* the flag in the current: waves run from the mast to its free end, and the whole of it swings slowly. Worked out per corner,
+   with which way each corner faces, so the light runs over it too */
+function wave(t){
+  const{o,uv,W,H,ry}=flying,P0=o.geometry.attributes.position,N0=o.geometry.attributes.normal,p=P0.array,N=N0.array;
+  const gust=.8+.2*Math.sin(t*.37)+.12*Math.sin(t*.91);
+  o.rotation.y=ry+.2*Math.sin(t*.31)+.07*Math.sin(t*.83);
+  for(let i=0,j=0;j<uv.length;i+=3,j+=2){
+    const s=uv[j],v=uv[j+1],a=s*7.5-t*1.9+v*1.3,b=s*13-t*2.9-v*2,A=.62*gust*s,B=.17*gust*s;
+    const f=Math.sin(a),g=Math.sin(b);
+    p[i]=s*W*(1-.05*gust*s);
+    p[i+1]=-v*H-s*s*(.5-.3*Math.sin(t*.45))+.1*s*Math.sin(s*5-t*1.3);
+    p[i+2]=A*f+B*g;
+    // how steep it is along and down
+    const x=(.62*gust*f+.17*gust*g+A*7.5*Math.cos(a)+B*13*Math.cos(b))/W,y=-(A*1.3*Math.cos(a)-B*2*Math.cos(b))/H,l=1/Math.sqrt(1+x*x+y*y);
+    N[i]=-x*l;
+    N[i+1]=-y*l;
+    N[i+2]=l
+  }
+  P0.needsUpdate=true;
+  N0.needsUpdate=true
+}
 function cloth(q){
   const n=q.flag?coarse?56:128:coarse?14:44,m=q.flag?coarse?36:80:coarse?12:30,p=[],c=[],mk=[],u=[],ix=[],a=new T.Color,W=q.w,Hh=q.h,flag=q.flag;
   const N=(x,y)=>PLACES.n3(x*.55+q.sd*3,y*.55,q.sd)*.65+PLACES.n3(x*1.7,y*1.7,q.sd+4)*.35;
@@ -99,6 +121,7 @@ function cloth(q){
   o.position.set(q.x,q.y,q.z);
   o.rotation.set(0,q.ry,q.rz||0);
   o.castShadow=!coarse;
+  if(flag){flying={o,uv:u,n:n+1,W,H:Hh,ry:q.ry};o.frustumCulled=false}
   o.receiveShadow=true;
   g.add(o);
 }
@@ -208,6 +231,7 @@ api.step=(dt,t)=>{
   lamps[0].k=here?3.4+.5*Math.sin(t*1.3):0;
   if(q&&relic.parent!=q.g)q.g.add(relic);
   if(here)turn(rings,t);
+  if(d<170&&flying)wave(t);
   fish.im.visible=d<150;
   if(d<150)fishStep(dt,t);
   RUINS.shine(lamps,t)
