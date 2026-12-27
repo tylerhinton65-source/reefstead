@@ -10,7 +10,7 @@
 const INTRO=(()=>{
 const O=OFFICE,P=O.parts,UP=100,SEEN='reefstead-office',J=OFFICETALK.jerry; // UP: above sea level, where nothing grows algae
 const SETS={bank:ERRANDS.bank,pier:ERRANDS.pier};
-let on=false,due=false,back=null,sc=null,root=null,sun2=null,hemi2=null,it=null,m={},pic={},boss=null,ready=false,hands=null,lampM=null;
+let on=false,due=false,back=null,sc=null,root=null,sun2=null,hemi2=null,it=null,m={},pic={},boss=null,ready=false,hands=null,lampM=null,city=null;
 let clock=0,shake=0,punch=0,flick=0,rage=0,red=0,hush=0,steps=0,foot=0;
 const me={x:0,z:0,y:1.2,eye:1.2,yaw:0,pit:0,v:new T.Vector3,sit:true,jx:0,jy:0};
 const K={},fly=[],blocks=new Set;
@@ -83,7 +83,7 @@ function make(){
   if(g)root.add(new T.Mesh(g,mGlass));
   const c=new Kit;
   O.ceiling(c);
-  root.add(solid(c,false));
+  root.add(solid(c)); // it does throw a shadow here, so the sun only comes in through the windows
   const l=new Kit;
   for(const[x,z]of O.lampAt)l.at(x,O.TOP-.03,z,0,()=>O.lamp(l));
   lampM=solid(l,false);
@@ -101,34 +101,25 @@ function make(){
   m.caps.frustumCulled=false;
   root.add(m.caps);
   for(const n in O.pictures)pic[n]=[].concat(O.pictures[n]).map(picture);
-  hands=new T.Group;
-  const body=new T.Group;
-  body.rotation.y=PI;
-  hands.add(body);
-  hands.arms=[1,-1].map(s=>{ // a pair of rolled-up sleeves
-    const k=new Kit,g=new T.Group,AT=[.47,-.27,-.9];
-    ARMS.mk(k,{side:1,open:true,suit:'#dfe5ec',trim:'#d5dce4',glove:'#c08a68'});
-    const o=new T.Mesh(k.geo(),mHull);
-    o.frustumCulled=false;
-    o.position.set(-AT[0],-AT[1],-AT[2]);
-    g.position.set(AT[0]*s,AT[1],AT[2]);
-    g.scale.x=s;
-    g.add(o);
-    body.add(g);
-    return g
-  });
-  sc.add(hands);
+  city=DOWNTOWN.build(picture);
+  root.add(city);
+  hands=LIMBS.body(solid);
+  hands.g.position.y=UP;
+  hands.lunge=(x,z)=>{if(free(me.x+x,me.z+z)){me.x+=x;me.z+=z}};
+  sc.add(hands.g);
+  // how things lie in your hand
+  m.stapler.lie=new T.Quaternion().setFromEuler(new T.Euler(0,PI/2,0));
   spots=[
     {id:'stapler',n:()=>heldM?'Throw it':'Grab the stapler',at:()=>heldM?null:m.stapler.position,f:staple},
     {id:'keys',n:()=>['Smash the keyboard','Again','One more time'][did.keys]||'',at:()=>[-2.5,.8,-.93],f:smash},
-    {id:'chair',n:()=>'Knock over the chair',at:()=>[m.chair.position.x,.6,m.chair.position.z],f:topple},
-    {id:'door',n:()=>'Open Jerry\'s door',at:()=>[0,1.3,O.GLASS],r:1.9,f:kick},
-    {id:'button',n:()=>'Call the elevator',at:()=>P.button.at,f:()=>{go.button=1;m.button.position.z+=.008;SOUND.play('switch')}}
+    {id:'chair',n:()=>'Kick the chair',at:()=>[m.chair.position.x,.6,m.chair.position.z],r:2,f:topple},
+    {id:'door',n:()=>'Kick Jerry\'s door open',at:()=>[0,1.3,O.GLASS],r:1.9,f:kick},
+    {id:'button',n:()=>'Call the elevator',at:()=>P.button.at,f:()=>{go.button=1;hands.reach(P.button.at);m.button.position.z+=.008;SOUND.play('switch')}}
   ]
 }
 
 /* ---- the other places ---- */
-const LIGHT={sun:[[.8,12,-3],[-1.4,0,-4.4],.95,'#fff6e2'],sky:['#f4f6ef','#b7ab98',.62],room:.42};
+const LIGHT={sun:[[10,8.6,-7.4],[-1.4,0,-3.6],9,'#ffe2b4'],sky:['#fff4e4','#e0c09a',1.25],room:.62};
 let glow=.42,air=null,sea=null;
 function stage(n){
   here=n;
@@ -295,8 +286,8 @@ function capStep(){
 }
 
 /* ---- the rage ---- */
-let did={},go={},slam=0,grip=0,tip=null;
-const RAGE=[['stapler','Throw the stapler',1],['keys','Smash the keyboard',3],['chair','Knock over the chair',1]];
+let did={},go={},grip=0,tip=null;
+const RAGE=[['stapler','Throw the stapler',1],['keys','Smash the keyboard',3],['chair','Kick over the chair',1]];
 function list(){
   $('ofList').replaceChildren(...RAGE.map(([k,t,n])=>{
     const e=document.createElement('li');
@@ -312,31 +303,35 @@ function staple(){
   heldM=null;
   o.position.set(me.x,me.y-.06,me.z).addScaledVector(f,.35);
   toss(o,f.multiplyScalar(8.5).add(new T.Vector3(0,1.4,0)),new T.Vector3(14,6,3),.02,1);
-  slam=.6;
+  hands.throws();
   SOUND.play('whoosh');
   did.stapler=1;
   list()
 }
 function smash(){
-  if(slam>.25)return;
-  slam=1;
+  if(!hands.grab(m.keyL,m.keyR,P.keyL.at,bang)){go.again=1;return} // still on the way down: once more after this one
   did.keys++;
-  go.bang=.12
+  SOUND.play('grab')
 }
+// the moment it lands. true: it is in two pieces, and out of your hands
 function bang(){
   shake=.35+did.keys*.15;
   pop(6+did.keys*4);
   SOUND.play('smash');
   if(did.keys>2)for(const[n,s]of[['keyL',-1],['keyR',1]])toss(m[n],new T.Vector3(s*(.8+R()),1.8,.5),new T.Vector3(R()*4-2,s*3,s*5),.012,1);
-  else for(const[n,s]of[['keyL',-1],['keyR',1]]){m[n].rotation.set(0,(R()-.5)*.1,s*.05*did.keys);m[n].position.y=O.DESKY+.012*did.keys}
-  list()
+  list();
+  return did.keys>2
 }
 function topple(){
-  const p=m.chair.position,a=Math.atan2(p.x-me.x,p.z-me.z);
-  tip={t:0,a,x:p.x,z:p.z,y:m.chair.rotation.y};
-  did.chair=1;
-  SOUND.play('whoosh');
-  list()
+  const p=m.chair.position;
+  if(!hands.kick([p.x,.66,p.z],()=>{
+    tip={t:0,a:Math.atan2(p.x-me.x,p.z-me.z),x:p.x,z:p.z,y:m.chair.rotation.y};
+    did.chair=1;
+    SOUND.play('clatter');
+    shake=.35;
+    list()
+  }))return;
+  SOUND.play('whoosh')
 }
 const qT=new T.Quaternion,qY=new T.Quaternion,ax=new T.Vector3,YY=new T.Vector3(0,1,0);
 function chairStep(dt){
@@ -350,7 +345,7 @@ function chairStep(dt){
   if(was<.6&&t>=.6){SOUND.play('crash');shake=.6}
 }
 let doorA=0,doorTo=0,lift=0,liftTo=0;
-function kick(){doorTo=-1.75;go.door=1;SOUND.play('crash');shake=.7}
+function kick(){hands.kick([.1,1.02,O.GLASS+.03],()=>{doorTo=-1.75;go.door=1;SOUND.play('crash');shake=.7})}
 
 /* ---- the story ---- */
 const wait=function*(s){for(let t=0;t<s;t+=go.dt)yield};
@@ -491,7 +486,7 @@ function*pier(){
   yield*until(()=>!go.line);
   goal('');
   heldM=null;
-  slam=1;
+  hands.reach(B.BARREL);
   m.cash.position.set(...B.BARREL);
   m.cash.rotation.set(0,.4,0);
   shake=.5;
@@ -663,13 +658,14 @@ function begin(b){
   on=true;
   fx.of=sc;
   was=[U.uRoom.value,U.uHome.value];
-  clock=shake=punch=flick=rage=red=hits=slam=grip=doorA=doorTo=lift=liftTo=foot=steps=0;
+  clock=shake=punch=flick=rage=red=hits=grip=doorA=doorTo=lift=liftTo=foot=steps=0;
   temper.i=0;
   fly.length=caps.length=0;
   blocks.clear();
   did={};
   go={dt:0,n:0};
   tip=heldM=focus=null;
+  hands.reset();
   for(const n in P)if(P[n].mk&&m[n]){m[n].position.set(...(P[n].at||[0,-9,0]));m[n].rotation.set(0,0,0);m[n].visible=true}
   m.stapler.rotation.y=.5;
   m.mug.rotation.y=.7;
@@ -740,7 +736,7 @@ function use(){
   hits++;
   if(go.yell==1){go.yell=2;return}
   if(go.line){if(near())go.line=null;return}
-  if(go.take){if(focus==go.take){m.cash.visible=false;go.take=null;SOUND.play('grab')}return}
+  if(go.take){if(focus==go.take){hands.reach(m.cash.position);m.cash.visible=false;go.take=null;SOUND.play('grab')}return}
   if(heldM==m.stapler&&heldM)return staple();
   if(focus)focus.f()
 }
@@ -863,7 +859,6 @@ function step(dt){
   flyStep(dt);
   capStep();
   chairStep(dt);
-  if(go.bang>0&&(go.bang-=dt)<=0)bang();
   const d0=doorA;
   doorA+=(doorTo-doorA)*Math.min(1,dt*9);
   m.door.rotation.y=-doorA;
@@ -874,31 +869,20 @@ function step(dt){
   shake=Math.max(0,shake-dt*1.6);
   punch=Math.max(0,punch-dt*1.4);
   flick=Math.max(0,flick-dt);
-  slam=Math.max(0,slam-dt*3);
   grip=Math.max(0,grip-dt*3);
   $('ofRed').style.opacity=Math.min(1,rage*.75*(go.up?0:1)+red*.35);
+  // your arms and your leg
+  hands.edge=$('ofBar').hidden||!me.sit?null:[-2.5,O.DESKY,-.74,rage+grip];
+  if(hands.hold!=heldM)hands.hold=heldM;
+  hands.step(dt,me);
+  if(go.again&&!hands.busy()){go.again=0;if(did.keys<3)smash()}
   // where you look from
   const s=shake*.035;
   cam.position.set(me.x+(R()-.5)*s,UP+me.y+(R()-.5)*s,me.z+(R()-.5)*s);
-  cam.rotation.set(me.pit+(R()-.5)*s*.5,me.yaw+(R()-.5)*s*.5,(R()-.5)*s*.8,'YXZ');
+  cam.rotation.set(me.pit+hands.nod+(R()-.5)*s*.5,me.yaw+(R()-.5)*s*.5,(R()-.5)*s*.8,'YXZ');
   const fov=(innerWidth<innerHeight?80:68)-punch*punch*16;
   if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
   cam.updateMatrixWorld();
-  // your hands: gripping the desk while you hold it in, then coming down on the keyboard
-  const held=!$('ofBar').hidden,down=slam>.62?1-(slam-.62)/.38:slam/.62,h=held?1:slam>0?1:0;
-  hands.visible=h>0;
-  hands.position.copy(cam.position);
-  hands.quaternion.copy(cam.quaternion);
-  hands.arms.forEach((a,i)=>{
-    a.rotation.set(held?.12+.05*grip:.75-1.0*Math.sin(down*PI/2),(i?-1:1)*(held?.1:-.3),0,'YXZ')
-  });
-  hands.children[0].position.set((R()-.5)*rage*.012*(held?1:0),held?-.41+.05*grip:-.3,held?-1.02:-1.12);
-  hands.children[0].scale.setScalar(.9);
-  if(heldM){
-    va.set(...heldM==m.cash?[.26,-.27,-.68]:[.19,-.15,-.42]).applyMatrix4(cam.matrixWorld);
-    heldM.position.set(va.x,va.y-UP,va.z);
-    heldM.rotation.set(.3,me.yaw+.5,.2,'YXZ')
-  }
   // light: fluorescent, and it flickers when you shout
   const f=flick>0&&Math.sin(clock*47)*Math.sin(clock*31)>.1?.35:1;
   U.uSun.value=0;
@@ -907,8 +891,9 @@ function step(dt){
   U.uGlow.value=.85*f;
   U.uRoom.value=glow*f;
   U.uHome.value=.05;
-  mHull.envMapIntensity=here=='pier'?.45:.22;
-  mGlass.envMapIntensity=.6;
+  mHull.envMapIntensity=here=='pier'?.45:.12;
+  mGlass.envMapIntensity=here=='bank'?.25:.5;
+  if(here=='office')city.step(clock);
   // the news doesn't stop, and neither does the sea
   if(here=='bank'&&(go.tv=(go.tv||0)-dt)<0){go.tv=coarse||level>2?.2:.1;const q=pic.tv[0];SETS.bank.news(q.x,...q.q.px,clock);q.t.needsUpdate=true}
   if(here=='pier'){
@@ -922,5 +907,6 @@ function step(dt){
   SOUND.near({})
 }
 const from=n=>{it=function*(){yield*{bank,pier,radio}[n]()}()}; // for tests: straight to a later part
-return{begin,from,end,step,folk,make,me,get on(){return on},get due(){return due},set due(v){if(on)halt();due=v},get scene(){return sc},get boss(){return boss},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
+const test=()=>blocks.add('cube'); // for tests: let the smashing start
+return{begin,from,test,end,step,folk,make,me,get on(){return on},get due(){return due},set due(v){if(on)halt();due=v},get scene(){return sc},get boss(){return boss},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
 })();

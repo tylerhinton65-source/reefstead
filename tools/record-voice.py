@@ -5,7 +5,7 @@ Run it after adding or changing lines: only new ones are recorded, and clips no 
 
   python3 -m venv /tmp/v && /tmp/v/bin/pip install kokoro-onnx onnx soundfile scipy
   /tmp/v/bin/python tools/record-voice.py            (needs node and ffmpeg)
-  add --all to record everything again, for example after changing VOICE
+  add --all to record everything again, for example after changing VOICE, or --office for just the people in the opening
 
 The voice is Kokoro (Apache 2.0, fine in a game that is sold). Its 325 MB model is fetched once into /tmp and never
 goes in the repo. A line without a clip still works: the game falls back to the voice built into the computer."""
@@ -15,10 +15,10 @@ from scipy import signal
 from kokoro_onnx.tokenizer import Tokenizer
 
 VOICE,SPEED='bf_emma',.98
-# the people in the opening (OFFICETALK in js/lines.js): voice and speed. More than one voice is said together. They get a plain
-# room instead of the machine effect. yell: pushed until it cracks
-WHO={'jerry':(('am_michael',),1.04),'yell':(('am_fenrir','af_bella'),.86),
-     'teller':(('af_sarah',),1.02),'dealer':(('am_onyx',),1.0),'radio':(('am_puck',),1.05)}
+# the people in the opening (OFFICETALK in js/lines.js): voice, speed, and how long they stop between two thoughts next to the
+# base computer. More than one voice is said together. They get a plain room instead of the machine effect. yell: pushed until it cracks
+WHO={'jerry':(('am_michael',),1.0,1),'yell':(('am_fenrir','af_bella'),.86,0),
+     'teller':(('af_sarah',),1.0,.9),'dealer':(('am_onyx',),1.0,.85),'radio':(('am_puck',),1.05,.6)}
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 OUT=os.path.join(ROOT,'voice')
 WEB='https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/'
@@ -63,6 +63,18 @@ def cuts(tokens,spans,x):
         b=int(ends[min(i+1,len(ends)-1)]+.01*SR)
         out.append(a+int(np.argmin(quiet[a:b])))
     return out
+
+def think(x,spans,said,share=1):
+    """the same line with the gaps between its thoughts made longer. share: how much of a pause this speaker takes"""
+    at=cuts([' ',*said,' '],np.squeeze(spans),x)
+    parts=[]
+    for i,(a,b)in enumerate(zip([0,*at],[*at,len(x)])):
+        p=x[a:b].copy()
+        if i:p[:120]*=np.linspace(0,1,120)
+        if i<len(at):p[-240:]*=np.linspace(1,0,240)
+        parts.append(p)
+        if i<len(at):parts.append(np.zeros(int(SR*share*(JOKE if i==len(at)-1 else BEAT))))
+    return trim(np.concatenate(parts))
 
 def trim(x):
     """cut the silence the voice puts at both ends"""
@@ -129,7 +141,7 @@ def main():
     os.makedirs(OUT,exist_ok=True)
     for f in os.listdir(OUT):
         if f.endswith('.mp3') and f[:-4] not in want:os.remove(os.path.join(OUT,f))
-    todo={h:t for h,t in want.items() if '--all' in sys.argv or not os.path.exists(f'{OUT}/{h}.mp3')}
+    todo={h:t for h,t in want.items() if '--all' in sys.argv or '--office' in sys.argv and t in by or not os.path.exists(f'{OUT}/{h}.mp3')}
     if not todo:return print('nothing new to record')
     run=model()
     key=[q.name for q in run.get_inputs()]
@@ -143,23 +155,15 @@ def main():
         return np.squeeze(x).astype(np.float64),spans,said
     for h,t in todo.items():
         if t in by:
-            voices,speed=WHO[by[t]]
-            all=[trim(read(t,v,speed)[0]) for v in voices]
+            voices,speed,share=WHO[by[t]]
+            all=[think(*read(t,v,speed),share) if share else trim(read(t,v,speed)[0]) for v in voices]
             x=np.zeros(max(map(len,all)))
             for a in all:x[:len(a)]+=a/np.abs(a).max()
             sf.write(HERE+'line.wav',radio(x) if by[t]=='radio' else room(x,by[t]=='yell'),SR)
             subprocess.check_call(['ffmpeg','-loglevel','error','-y','-i',HERE+'line.wav','-map_metadata','-1','-b:a','40k',f'{OUT}/{h}.mp3'])
             continue
         x,spans,said=read(t,VOICE,SPEED)
-        at=cuts([' ',*said,' '],np.squeeze(spans),x)
-        parts=[]
-        for i,(a,b)in enumerate(zip([0,*at],[*at,len(x)])):
-            p=x[a:b].copy()
-            if i:p[:120]*=np.linspace(0,1,120)
-            if i<len(at):p[-240:]*=np.linspace(1,0,240)
-            parts.append(p)
-            if i<len(at):parts.append(np.zeros(int(SR*(HURRY if t in urgent else 1)*(JOKE if i==len(at)-1 else BEAT))))
-        sf.write(HERE+'line.wav',effect(trim(np.concatenate(parts))),SR)
+        sf.write(HERE+'line.wav',effect(think(x,spans,said,HURRY if t in urgent else 1)),SR)
         subprocess.check_call(['ffmpeg','-loglevel','error','-y','-i',HERE+'line.wav','-map_metadata','-1','-b:a','40k',f'{OUT}/{h}.mp3'])
     print(len(todo),'recorded,',len(want),'in all')
 
