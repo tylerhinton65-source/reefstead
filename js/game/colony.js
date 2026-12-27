@@ -401,7 +401,7 @@ const JOBS=[
     let b=null,bs=0;
     const h=homeAt(),pd=podB();
     for(const o of ores.L){
-      if(!o.on||o.hp<=0||G.res[o.k]>(c.role=='dig'?TUNE.plenty:TUNE.help))continue;
+      if(!o.on||o.hp<=0||o.k=='glass'||G.res[o.k]>(c.role=='dig'?TUNE.plenty:TUNE.help))continue;
       const d=Math.hypot(o.x-h.x,o.z-h.z);
       // the lumps beside the pod, and any you are busy with, are yours
       if(d>80||pd&&Math.hypot(o.x-pd.x,o.z-pd.z)<13||D.on&&Math.hypot(o.x-D.p.x,o.z-D.p.z)<7||taken(c,'ore'+o.x+','+o.z))continue;

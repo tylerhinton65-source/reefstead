@@ -1313,10 +1313,11 @@ function drawParts(){
         if(!G.dev&&G.res[q]<n)e.className='no';
         c.append(e)
       });
+      GLASS.tag(k,c);
       b.append(c)
     }
     b.className=shut?'lock':bp&&bp.t==k||hold&&hold.t==k?'on':GUIDE.wants(k)?'want':'';
-    b.setAttribute('aria-label',PN(k)+(shut?', locked':G.story?', costs '+RK.map((q,j)=>COST[k][j]+' '+q).join(', '):''));
+    b.setAttribute('aria-label',PN(k)+(shut?', locked':G.story?', costs '+[...RK.map((q,j)=>COST[k][j]+' '+q),GLASS.words(k)].filter(Boolean).join(', '):''));
     b.onclick=()=>shut?say(shut):bp&&bp.t==k?(cancel(),lock()):TYPES[k]?hold&&hold.t==k?cancel():D.dry||D.in?say('Swim outside to build this'):begin(k):NEEDS.tool(k)?NEEDS.make(k):D.in?say('Swim outside to build this'):beginPart(k);
     return b
   };
