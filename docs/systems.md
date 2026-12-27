@@ -436,6 +436,14 @@ Tyler, Dec 27 2026: the arch "is dope but not a whole lot on the surrounding are
 - Both paths through the arch stay open for the animals and the film camera; the smoke test (`painted land`) checks that. `solid` and `top` are worked out from the same formulas as the shapes, so move a stone in one place and everything follows. `columns()` lets fish part round the pillars.
 - The ground keeps its height. Shapes are made when you come within 300 m, a piece at a time.
 
+### The secret of the Listening Ring (`js/chimes.js` shapes and light, `CHIMEKIT`; `js/game/chimes.js`, `CHIMES`)
+Five stone chimes stand round the ring, each with one of the five signs that are cut into it. The action button rings the one you look at (`Ring the chime`), and touching the floating light plays the tune (`Hear the tune`). The table in front of the light shows the tune as signs, so it also works with the sound off. While the ring sleeps it plays the tune softly by itself now and then.
+- The order is `CHIMEKIT.TUNE`. Only the last five notes count and a wrong one costs nothing. `sing` in `sound.js` has the same order (`TUNE5`): change both.
+- The right tune wakes the ring for good (`ring:1` in the save): a wave of light, a curtain in the great ring you can swim through, beams from the chimes, and a keepsake on the table. Then the whale comes (`WHALE.answer`) and sings the five notes back. Playing it again later calls her again.
+- The notes follow the ring's hum, dusk included (`lift` in `sound.js`).
+- All light is one effect, `mLight`; its kinds are listed at `Glow` in `js/chimes.js`. No real lights.
+- A find with `wait:()=>...` in `loot.js` stays hidden until that is true.
+
 ## Finds, blueprints and the journal (`loot.js`)
 59 crates, 17 blueprint pieces, 12 keepsakes, a relic and 39 parts of the tech packs, at the old places and Atlantis (`IN`, spots in the place's own space) and out in the six regions (`OUT`, level spots picked the same way every time). Every other region find lies within 375 of home and the rest are far out, with 18 richer crates (`FAROUT`). Add new finds at the end of a list, because saves remember them by number. Crates give iron, sand and copper straight to the stores. A blueprint (`BP`) needs all its pieces, then materials; making it changes the plain numbers in `LOOT.n` (`air swim bag use lamp cut scan`), which survival, player and hud read. New gear can add a line to `BP` and read its number, or change `LOOT.n` itself. The journal is J or the book button. Saved as `lt`; old saves simply start with nothing found.
 

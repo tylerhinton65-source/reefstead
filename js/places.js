@@ -178,7 +178,7 @@ L.ring={bare:(x,z)=>ss(11.5,13,Math.hypot(x,z)),name:'The Listening Ring',sub:'O
   k.gl(new T.SphereGeometry(.95,28,18),k.m(0,Y+3.4,1.2));k.cy(.9,1.2,1,0,Y+1.5,1.2,c2,0,24);k.lamp(0,Y+3.4,1.2,GLY,11)},
  // rings that turn around a floating light
  dyn:[0,1,2].map(i=>({at:[0,3.4,1.2],base:1,mk(k){k.to(1.35+i*.42,.075,0,0,0,'#d8a54a',0,0,0,TAU,56);k.fine(()=>{for(let j=0;j<12;j++){const a=j/12*TAU;k.sp(.085,C(a)*(1.35+i*.42),S(a)*(1.35+i*.42),0,j%3?'#b0793c':GLY,j%3?0:1,1,1,1,8)}});if(!i)k.sp(.48,0,0,0,GLY,1,1,1,1,22)},an:(o,t)=>{o.rotation.set(t*(.22+i*.09),t*(.31-i*.12)+i,i*.8)}})),
- finds:[{at:[0,1.7,-1.6],base:1,name:'Field notes',txt:'It hums one low note all day. At dusk it goes up by half a step. We have no idea who tuned it.'},{at:[-7.6,1.3,-1],base:1,name:'Clay tablet',txt:'Rows of little whales, then a ring, then more whales going the other way. A timetable, maybe?'}]};
+ finds:[{at:[0,1.7,-1.6],base:1,name:'Field notes',txt:'It hums one low note all day. At dusk it goes up by half a step. We have no idea who tuned it.'},{at:[-7.6,1.3,-1],base:1,name:'Clay tablet',txt:'Rows of little whales, then a ring, then more whales going the other way. A timetable, maybe?'},{at:[6.4,1.3,3.2],base:1,name:'Field notes, day nine',txt:'Touch the light and the ring hums its tune. The table shows the signs in order. I know exactly what to do. I play it like a man falling down the stairs.'}]};
 
 /* ================= 4. Painted Arch ================= */
 // a spot in the hideout of js/painted.js, in the arch's own space. y is the world's own height, and the arch stands at 5.289

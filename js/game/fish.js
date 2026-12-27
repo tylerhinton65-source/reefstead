@@ -40,6 +40,7 @@ function bulks(){
   for(const b of city.b)add(b.x,b.z,TYPES[b.t].r,b.y,TYPES[b.t].h);
   for(const b of fishColumns())add(b.x,b.z,b.r,b.y,b.h,b.air);
   for(const b of PAINTED.columns())add(b.x,b.z,b.r,b.y,b.h);
+  for(const b of CHIMES.columns())add(b.x,b.z,b.r,b.y,b.h);
   for(const l of city.l)for(const c of l.cars){
     const q=c.position;
     if(Math.hypot(q.x-cam.position.x,q.z-cam.position.z)<90)add(q.x,q.z,3.4,q.y-1,4.5)
@@ -144,7 +145,7 @@ api.indoors=p=>{
 api.top=(x,z,w)=>{
   if(!planted)plant();
   const old=api.old(x,z);
-  let y=Math.max(WILDS.tallest(x,z,w),PAINTED.top(x,z));
+  let y=Math.max(WILDS.tallest(x,z,w),PAINTED.top(x,z),CHIMES.top(x,z));
   for(let i=Math.floor((x-w)/CELL);i<=Math.floor((x+w)/CELL);i++)for(let j=Math.floor((z-w)/CELL);j<=Math.floor((z+w)/CELL);j++){
     const k=key(i,j);
     y=Math.max(y,plants.get(k)??-999,rails.get(k)??-999,old?ruin(i,j):-999)
@@ -193,6 +194,7 @@ function rings(p,reach){
   for(const b of city.b)if(TYPES[b.t].h>9&&p.y<b.y+TYPES[b.t].h+HI&&p.y>b.y-HI)add(b.x,b.z,TYPES[b.t].r);
   for(const b of feetL)if(p.y<b.y+b.h+HI&&p.y>b.y-HI)add(b.x,b.z,b.r);
   for(const b of PAINTED.columns())if(p.y<b.y+b.h+HI)add(b.x,b.z,b.r);
+  for(const b of CHIMES.columns())if(p.y<b.y+b.h+HI)add(b.x,b.z,b.r);
   // the galleon with its masts and sails: big animals go round all of it
   if(GALLEON.near(p.x,p.z,reach)&&p.y<GALLEON.PLAN.y+62)for(let i=-3;i<4;i++){
     const g=GALLEON.PLAN;

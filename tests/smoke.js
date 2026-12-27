@@ -136,6 +136,18 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(let i=0;i<20;i++){keep(R.x-1.6,R.y+2,R.z-.4);F.step(1/30)}const air=PAINTED.air,made=PAINTED.made;
     const finds=[...LOOT.items.filter(q=>/^arch[23]$/.test(q.key)),...PLACES.items.filter(q=>q.id=='arch2').map(q=>({x:q.m.position.x,y:q.y,z:q.m.position.z}))].filter(q=>A.inRoom(q.x,q.y+.1,q.z)).length;for(let i=0;i<70;i++){keep(18,F.H(18,22)+3,22);F.step(1/30)}F.load(was);
     return{air,finds,garden:A.garden.length,corals,fail:!made?'it was never made':shut.length?'the way through the hideout is shut at '+shut[0]:tight?'a stone stands on the path through the arch':!air?'no air in the hideout':finds!=3?'finds in the wrong place':0}`);
+  await run('ring chimes',`const was=F.dump(),K=CHIMES,b=PLACES.sites.find(b=>b.t=='ring'),c=Math.cos(b.r),s=Math.sin(b.r),W=(x,y,z)=>[b.x+x*c+z*s,b.y+y,b.z-x*s+z*c],Y=PLACES.list.ring.Y;K.now=true;
+    const stand=(from,at,n=3)=>{const e=W(...from),t=W(...at),d=t.map((v,i)=>v-e[i]);for(let i=0;i<n;i++){D.on=true;D.in=false;D.dry=false;D.p.set(...e);D.v.set(0,0,0);G.air=99;D.yaw=Math.atan2(-d[0],-d[2]);D.pit=Math.atan2(d[1],Math.hypot(d[0],d[2]));F.step(1/30)}return blocked(...e)};
+    K.load({});stand([0,Y+3,15],[0,Y+4,0],20);const labels=[],shut=[];
+    // stand before each chime in the wrong order, then in the right one, and use the action button
+    const go=i=>{const q=K.A.at[i],k=1-3.6/20,y=q.top+K.A.signAt(q);if(stand([q.x*k,y,q.z*k],[q.x,y,q.z]))shut.push(i);labels.push(subLabel());subAct()};
+    go(1);go(0);go(2);go(0);const half=K.right,early=K.awake;for(const i of CHIMEKIT.TUNE.slice(1))go(i);const woke=K.awake;
+    let came=1e9;const sung=WHALE.im.visible;for(let i=0;i<1100;i++){stand([0,Y+3,15],[0,Y+4,0],1);came=Math.min(came,WHALE.p.distanceTo(cam.position))}
+    stand([0,Y+3.4,4.4],[0,Y+3.4,1.2]);const light=subLabel(),way=[];for(let z=2;z>-13;z-=.5)if(blocked(...W(0,Y+6.6,z)))way.push(z);
+    const flute=LOOT.items.find(q=>q.d.id=='flute'),there=flute.g.visible,saved=F.dump().ring;
+    for(let i=0;i<70;i++){D.p.set(18,F.H(18,22)+3,22);D.v.set(0,0,0);F.step(1/30)}F.load(was);
+    const fail=!K.made?'never made':shut.length?'no room before chime '+shut:labels.some(l=>l!='Ring the chime')?'labels '+labels:half!=1||early?'wrong notes count '+half:!woke?'the tune did not wake it':came>45?'no whale, '+came:light!='Hear the tune'?'the light says '+light:way.length?'the ring is shut at '+way:!there?'no flute':G.story&&saved!=1?'not saved':K.awake!=!!was.ring?'stays awake in another game':'';
+    if(fail)throw Error('ring chimes: '+fail);return{came,saved}`);
   await run('sea lions and tuna',`const was=F.dump(),x=-60,z=40,y=F.H(x,z)+4,keep=()=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);D.pit=0;D.yaw=0;D.dry=false;F.G.air=99};for(let i=0;i<20;i++){keep();F.step(1/30)} // a moment, so it knows there is no roof here any more
     const q=SEALIFE.hello();let there=0,moved=0,close=99;SEALIFE.run();const last=q.p.clone();for(let i=0;i<500;i++){keep();F.step(1/30);moved=Math.max(moved,q.p.distanceTo(last));last.copy(q.p);close=Math.min(close,q.p.distanceTo(cam.position));if(q.there)there++}
     const tuna=SEALIFE.tunas.lead.on;SEALIFE.run(1);let mahi=0;for(let i=0;i<400;i++){keep();F.step(1/30);if(SEALIFE.mahis.ims[0].im.visible)mahi++}SEALIFE.near();keep();F.step(1/30);const tangs=SEALIFE.groups[0].on;F.load(was);
