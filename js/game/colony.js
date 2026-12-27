@@ -269,7 +269,7 @@ function swimLeg(c,g,dt){
     for(const s of[0,4]){
       const X=p.x+ux*s,Z=p.z+uz*s;
       for(const b of feetL)if(Math.hypot(b.x-X,b.z-Z)<b.r+1.6)y=Math.max(y,b.y+b.h+1.4);
-      for(const b of city.b)if(TYPES[b.t].h<9&&Math.hypot(b.x-X,b.z-Z)<TYPES[b.t].r+1.2)y=Math.max(y,b.y+TYPES[b.t].h+1)
+      for(const b of city.b)if(TYPES[b.t].h<9&&Math.hypot(b.x-X,b.z-Z)<TYPES[b.t].r+1.2)y=Math.max(y,b.y+(b.high||TYPES[b.t].h)+1)
     }
     y=mix(Math.max(y,to.y),to.y,ss(9,4.5,h))
   }

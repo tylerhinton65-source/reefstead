@@ -39,7 +39,7 @@ function build(){
   tip=el('p','tip');
   life=el('div');
   told='';
-  card.append(head,tip,life);
+  card.append(head,MORALE.panel(),tip,life);
   rows=COLONY.JOBS.map(j=>{
     const r=el('div','job'),t=el('div'),p=el('p'),num=el('div','num'),n=el('b'),less=el('button','','−'),more=el('button','','+');
     less.setAttribute('aria-label',`One fewer: ${j.n}`);
@@ -99,6 +99,7 @@ function draw(){
   }
   put(spare,f);
   put(tip,TOWN.next());
+  MORALE.draw();
   for(const{c,d,B}of who){
     put(d,`${COLONY.doing(c)} · ${TOWN.word(TOWN.happy(c))}`);
     for(const b of B){
