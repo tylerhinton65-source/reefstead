@@ -469,7 +469,8 @@ const fx=(()=>{const cam2=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(n
    // a 4 by 4 pattern of starts, which the blur afterwards evens out completely
    vec2 o=mod(floor(gl_FragCoord.xy),4.);float g=(mod(4.*o.x+8.*mod(o.y,2.)+o.y,16.)+.5)/16.,s=0.,l=max(z-from,0.);
    for(int i=0;i<14;i++){float f=(float(i)+g)/14.,x=from+l*f*f;vec3 p=e+r*x;s+=beam(p,uT)*smoothstep(1.,16.,x)*2.*f*exp(-x*.018-(62.-p.y)*.011);}
-   float a=max(dot(r,${SUND}),0.);gl_FragColor=vec4(sunC*max(s*l/14.-.5,0.)*(.2+.2*a*a),1.);}`,{t:{value:null},dp:{value:null},uBeam,uTop:U.uTop,uDeep:U.uDeep,uT:U.uT,far:{value:coarse?55:95},from:{value:.6},nf:{value:new T.Vector2},pr:{value:new T.Vector4},cw:{value:new T.Matrix4},sunC:{value:new T.Color}}),e=RT({depthBuffer:false}),a2=RT({depthBuffer:false});co.uniforms.g3.value=e.texture;
+   float a=max(dot(r,${SUND}),0.);// however many beams line up, they never add up to white
+   vec3 b=sunC*max(s*l/14.-.5,0.)*(.2+.2*a*a);gl_FragColor=vec4(b*.42/(.42+dot(b,vec3(.2126,.7152,.0722))),1.);}`,{t:{value:null},dp:{value:null},uBeam,uTop:U.uTop,uDeep:U.uDeep,uT:U.uT,far:{value:coarse?55:95},from:{value:.6},nf:{value:new T.Vector2},pr:{value:new T.Vector4},cw:{value:new T.Matrix4},sunC:{value:new T.Color}}),e=RT({depthBuffer:false}),a2=RT({depthBuffer:false});co.uniforms.g3.value=e.texture;
   const pass=(m,to,src,x,y)=>{q.material=m;if(src)m.uniforms.t.value=src.texture;if(m.uniforms.px)m.uniforms.px.value.set(x,y);gl.setRenderTarget(to);gl.render(sc,cam2)};
   return{ao(v){co.uniforms.oa.value=v},look(v){co.uniforms.look.value=v},get aoOn(){return co.uniforms.oa.value},size(w,h){main.setSize(w,h);const s=(r,k)=>r.setSize(Math.max(4,w/k|0),Math.max(4,h/k|0));s(a,4);s(b,4);s(c,12);s(d,12);s(e,4);s(a2,4);if(!coarse){s(o1,2);s(o2,2)}co.uniforms.sx.value.set(1/w,1/h)},samples(n){main.samples=n;main.dispose()},
    // start preparing effects without drawing: the look of one thing in the sea, then the final image steps
