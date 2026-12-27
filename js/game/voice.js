@@ -179,7 +179,7 @@ function step(dt){
   if(n.starved&&!o.starved)say('nofood');
   // good news
   if(n.here&&!o.here)say('colonists');
-  if(n.folk>o.folk&&o.here)say('join');
+  if(n.folk==o.folk+1&&o.here)say('join');
   if(n.stops>o.stops)say('station');
   if(n.docks>o.docks)say('dock');
   if(n.life&&!o.life)say('alive');
