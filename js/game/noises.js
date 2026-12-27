@@ -1,6 +1,6 @@
 /* ---------- What you hear yourself and your base do: hatches, ladders, building, machines, submarines, power ----------
    Like voice.js this only watches the game, so other files need no hooks. The sounds themselves are made in js/sound.js. */
-const NOISES=(()=>{
+const NOISES=(()=>{ // a passing sub is measured in wake.js
 // walking is silent: the footsteps sounded like radio static (Tyler, Dec 27 2026)
 const EAR={air:9,spin:26,dig:34};                   // how far off each kind of machine can be heard
 const KIND={oxygen:'air',filter:'air',turbine:'spin',geo:'spin',mine:'dig'};
@@ -48,7 +48,7 @@ function step(dt){
   if((wait-=dt)<0){wait=.3;machines()}
   const up=!!(D.climb&&D.climb.lift);
   if(up!=lifted){lifted=up;if(!up)SOUND.play('ding')}
-  SOUND.near({...near,lift:up?1:0,dull:home,sub:s?1:0,push:s?Math.abs(s.s.thr):0});
+  SOUND.near({...near,...WAKE.sound,lift:up?1:0,dull:home,sub:s?1:0,push:s?Math.abs(s.s.thr):0});
   rungs(home&&!!D.climb&&!D.sit&&!podGo&&!up,D.p);
   if(!o)return;
   // through a hatch, but not when you wake up in the pod or change from one dry place to another

@@ -5,7 +5,8 @@ from PIL import Image,ImageFilter
 from concurrent.futures import ProcessPoolExecutor
 P=os.environ.get('SRC','p/');O=os.environ.get('OUT','n/')
 WHO={'wren':'Business_Female_01','juno':'Female_Adult_12','otto':'Male_Adult_05','mara':'Pilot_Female_02','theo':'Male_Adult_16','ines':'Female_Adult_05','kofi':'Male_Adult_12',
- 'yuki':'Female_Adult_03','samir':'Business_Male_05','freya':'Business_Female_02','bo':'Delivery_Male_01','teller':'Business_Female_04','dealer':'Male_Adult_03'}
+ 'yuki':'Female_Adult_03','samir':'Business_Male_05','freya':'Business_Female_02','bo':'Delivery_Male_01','teller':'Business_Female_04','dealer':'Male_Adult_03',
+ 'mason':'Male_Adult_01','diego':'Male_Adult_07','hailey':'Female_Adult_17','paige':'Female_Adult_08'}
 def rd(f,m='RGB',s=1024):return np.asarray(Image.open(P+f+'.png').convert(m).resize((s,s),Image.LANCZOS),'float32')/255
 def im(a):return Image.fromarray((np.clip(a,0,1)*255).astype('uint8'))
 def blur(a,r):return np.asarray(im(a).filter(ImageFilter.GaussianBlur(r)),'float32')/255

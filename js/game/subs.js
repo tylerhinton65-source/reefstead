@@ -1,17 +1,17 @@
 /* ---------- Your submarines: built at a sub dock, parked wherever you leave them ---------- */
-const SUBS=[['tadpole',{iron:6,sand:4,copper:3},'Small, quick and open to the water, with 150 seconds of spare air. Goes to 68 m.'],['minnow',{iron:14,sand:8,copper:9},'A dry cabin that refills your air. The fastest one. No depth limit, deep enough for the wreck and the cave.'],['manatee',{iron:30,sand:18,copper:20},'A home that moves, with rooms to walk around, a bunk and a pool to swim out of. Goes to 130 m.']].map(([k,cost,txt],i)=>({k,cost,txt,i,d:MORESUBS.all[i]}));
+const SUBS=[['tadpole',{iron:6,sand:4,copper:3},'A little sub with a dry cabin under a clear dome, so your air stays full. You pedal, so it never runs out of power. Goes to 68 m.'],['minnow',{iron:14,sand:8,copper:9},'A bigger cabin with sonar. The fastest one. No depth limit, deep enough for the wreck and the cave.'],['manatee',{iron:30,sand:18,copper:20},'A home that moves, with rooms to walk around, a bunk and a pool to swim out of. Goes to 130 m.']].map(([k,cost,txt],i)=>({k,cost,txt,i,d:MORESUBS.all[i]}));
 const fleet=[],made=[];let lampOn=null,lampK=0,deepT=0,subF=0;
 const shade={p:new T.Vector3,w:0,t:0}; // where your sub was when the shadows were last drawn
 const cabL=coarse?[]:[0,1,2].map(()=>{const p=new T.PointLight(0xffffff,0,3,1.6);p.userData.i=0;scene.add(p);return p}),headL=coarse?null:new T.SpotLight(0xfff0cf,0,70,.5,.75,1);
 if(headL)scene.add(headL,headL.target);
-const dryS=()=>D.sub&&!D.sub.d.wet&&D.sm!='out',inS=()=>D.sub&&!D.sub.d.wet;
+const dryS=()=>D.sub&&D.sm!='out',inS=()=>D.sub;
 const mI=new T.Matrix4,q1=new T.Vector3,q2=new T.Vector3,sE=new T.Euler(0,0,0,'YXZ'),sQ=new T.Quaternion,wrapA=a=>((a+PI)%(2*PI)+2*PI)%(2*PI)-PI;
 function addSub(i,x,y,z,yaw,...kit){
   const S=SUBS[i];
   let m=made[i];
   if(!m){
     m=made[i]=PLAYERSUB.assemble(S.d,k=>build(bakeKit(k)),{small:coarse});
-    m.g.traverse(o=>{if(o.isMesh&&(o.userData.fine||(o.parent==m.cabin||o.parent==m.pilot)&&!S.d.wet))o.castShadow=false});
+    m.g.traverse(o=>{if(o.isMesh&&(o.userData.fine||o.parent==m.cabin||o.parent==m.pilot))o.castShadow=false});
     scene.add(m.g)
   }
   m.g.visible=true;
@@ -48,7 +48,7 @@ function subYard(b){
   unlock();
   sel=null;
   ringG.visible=false;
-  const rest=SUBS.filter(S=>!(G.story&&G.dev&&!S.i)&&!fleet.some(e=>e.i==S.i)),nx=rest.find(S=>!TECH.no(S.k))||rest[0],A=[],shut=nx?TECH.no(nx.k):'';
+  const rest=SUBS.filter(S=>!fleet.some(e=>e.i==S.i)),nx=rest.find(S=>!TECH.no(S.k))||rest[0],A=[],shut=nx?TECH.no(nx.k):'';
   for(const S of SUBS)
     if(fleet.some(e=>e.i==S.i))
       A.push([D.on?`Get in the ${S.d.name}`:`Swim to the ${S.d.name}`,()=>{quick(()=>{closeCard();const e=launch(S.i,b);if(!e)return;if(!D.on)diveIn();if(D.in)podOut();D.dry=false;enterSub(e)})}]);
@@ -85,11 +85,11 @@ function enterSub(e,walkIn){
   D.cruise=D.menu=false;
   D.sub=e;
   e.s.v.set(0,0,0);
-  if(!e.d.wet)G.snack=0;
+  G.snack=0;
   e.sub.redraw();
   cabL.forEach((p,j)=>{const l=(e.d.lights||[])[j];e.sub.g.add(p);p.userData.i=l?l.i:0;if(l){p.position.set(...l.at);p.color.set(l.c);p.distance=l.d}});
   if(headL){headL.position.set(0,.3,e.d.bow);headL.target.position.set(0,-1.8,e.d.bow+10);e.sub.g.add(headL,headL.target)}
-  U.uSubR.value.set(...(e.d.wet?[.001,.001,.001]:e.d.cut));
+  U.uSubR.value.set(...e.d.cut);
   cam.near=.06;
   U.uFade.value.set(.4,1.6);
   if(walkIn)subFoot(0,e.d.walk.pool[1]+1.12,0);else{D.sm='seat';D.yaw=e.s.yaw-PI;D.pit=0}
@@ -174,7 +174,7 @@ function swimOut(e){
   D.pit=0;
   SOUND.door();
   bubble(...p,14,.6);
-  if(!e.d.wet)snack();
+  snack();
   diveUI();
   save()
 }
@@ -243,7 +243,7 @@ function pilot(dt){
     const ly=clamp(wrapA(vy+PI-s.yaw),-2.75,2.75),lp=clamp(vp-s.pitch,-1.25,1.25),n=Math.sin(ly);
     q1.set(d.seat[0]+n*(.08+.2*ss(1.2,2.2,Math.abs(ly))),d.seat[1]+Math.sin(t*1.1)*.0035,d.seat[2]+.015-(1-Math.cos(ly))*.03-s.thr*.012);
     cam.position.copy(q1).applyMatrix4(e.sub.g.matrixWorld);
-    sE.set(lp-(e.i?.115:.17),ly+PI,0);
+    sE.set(lp-.115,ly+PI,0);
     cam.quaternion.copy(e.sub.g.quaternion).multiply(sQ.setFromEuler(sE))
   }
   else{
@@ -262,15 +262,15 @@ function pilot(dt){
   V.z=V.gz=s.p.z;
   V.yaw=V.gy=D.yaw;
   // light
-  const on=lampOn??(day<.45||s.p.y<-16),ins=D.sm!='out'&&!d.wet;
+  const on=lampOn??(day<.45||s.p.y<-16),ins=D.sm!='out';
   lampK=mix(lampK,on?1:0,Math.min(1,dt*5));
   e.st.lights=on;
   if(headL){torch.intensity=0;headL.intensity=lampK*mix(46,16,day)*(e.i==2?1.8:e.i?1:.6);for(const p of cabL)p.intensity=p.userData.i*mix(e.i==2?1.15:.5,1,day)}else torch.intensity=lampK*22;
   e.sub.beam.value=lampK*mix(.2,.1,day)*(D.sm=='out'?1:.55);
   U.uCab.value=mix(1,.8,day);
   if(ins){mGlass.envMapIntensity*=.45;mGlass.opacity=.07}else mGlass.opacity=.17;
-  for(const o of d.prop)if(R()<dt*(1+Math.abs(s.thr)*22)){q1.set(...o).applyMatrix4(e.sub.g.matrixWorld);bubble(q1.x,q1.y,q1.z,1,e.i==2?.4:.12)}
-  if(d.wet&&D.sm=='seat'){D.breath-=dt;if(D.breath<0){D.breath=4+R()*2;SOUND.breath();bubble(cam.position.x+fw.x*.5,cam.position.y-.2,cam.position.z+fw.z*.5,5,.12)}}
+  for(const o of d.prop)if(R()<dt*(1+Math.abs(s.thr)*4)){q1.set(...o).applyMatrix4(e.sub.g.matrixWorld);bubble(q1.x,q1.y,q1.z,1,e.i==2?.4:.12)}
+  if(s.v.lengthSq()>.3)WAKE.pass(e.sub.g,e.wake??={prop:d.prop,size:b.l},s.speed,true);
   // every shadow is drawn again for this, buildings and all, so only once the sub has moved enough to see it
   if(++subF%[2,2,3,4,6][coarse?Math.max(3,level):level]==0){
     const turn=Math.abs(s.yaw-shade.w)+Math.abs(s.pitch-shade.t);
