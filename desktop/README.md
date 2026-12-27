@@ -11,6 +11,7 @@ The app is a small shell (Electron 45.8.2). The game itself is **not** inside it
 
 ## Files
 - `main.js` window, keys, closing. `update.js` finds and checks downloads. `preload.js` gives the page `desktop.full()` and `desktop.quit()`.
+- `discord.js` shows the game on the player's Discord profile through the Discord app on the same computer. The lines, the Application ID and the off switch are in `js/game/discord.js`, so those change with a normal update. The picture is the art asset `porthole` on Discord's developer site.
 - `offline/` three.js r160 and the Saira font. The game's web links to these are swapped for the local copies. If the three.js version in `index.html` changes, change it here and in `update.js` too.
 - `icon.svg` is the source of `icon.ico`.
 

@@ -20,16 +20,17 @@ PIECES.grand={n:'Grand dome',w:5,d:5,sky:{R:12.35,a:0,cut:1,grand:0,lift:[0,-5,2
 PIECES.grand1={n:'Grand dome',w:5,d:5,part:1,sky:{R:12.35,a:0,cut:1,grand:1,in:VOID,lift:[0,-5,2]}};
 PIECES.grand2={n:'Grand dome',w:5,d:5,part:1,sky:{R:12.35,a:0,cut:1,grand:2,in:VOID,lift:[0,-5,2],shut:1}};
 
-/* A tower that is not simply round (js/spires.js) has `rad`: how far out its glass is, by angle and by floor. `rho` bends that out to
+/* A tower that is not simply round (js/spires.js) has `rad`: how far out its glass is, by angle and by floor (and `X`, how far out the
+   doors at its long ends are, when that is not R). `rho` bends that out to
    the full radius wherever there is a door, so every doorway still meets the next piece. `at` are the angles of the doors */
 const rho=(s,n,at)=>t=>{
   let r=s.rad(t,n);
-  for(const d of at){const q=Math.abs(((t-d)%TAU+TAU+PI)%TAU-PI),k=Math.min(1,Math.max(0,(.62-q)/.42));r+=(s.R-r)*k*k*(3-2*k)}
+  for(const d of at){const q=Math.abs(((t-d)%TAU+TAU+PI)%TAU-PI),k=Math.min(1,Math.max(0,(.62-q)/.42));r+=((s.X&&Math.abs(S(d))>.5?s.X:s.R)-r)*k*k*(3-2*k)}
   return r
 };
 function bent(s,cuts,n){
   const f=s.rho,T=Array.from({length:n+1},(_,i)=>i/n*TAU),L=[];
-  for(const c of cuts)for(const q of[-1,1])T.push((c.d*PI/2+q*Math.asin(DOOR/s.R)+TAU)%TAU);
+  for(const c of cuts)for(const q of[-1,1])T.push((c.d*PI/2+q*Math.asin(DOOR/(c.d%2&&s.X||s.R))+TAU)%TAU);
   T.sort((a,b)=>a-b);
   let l=0,o=null;
   for(const t of T.filter((t,i)=>!i||t-T[i-1]>1e-4)){
@@ -253,7 +254,9 @@ function tower(k,sp){
     // slim columns just inside the glass carry the floor above
     const n=X.posts||(own?10:8);
     for(let i=0;i<n;i++){const[x,z]=round(s,(i+.5)/n,-.75);post(k,x,z)}
-    if(sp.plan)HOMEKIT.walls(k,sp.plan,s.R);
+    if(sp.plan)HOMEKIT.walls(k,sp.plan,s,sp.glass);
+    if(sp.glass=='frost')HOMEKIT.frost(k,L,cuts);
+    if(sp.glass=='port')HOMEKIT.portholes(k,L,cuts);
     k.indoor=false;
     // the hull: a soft white rim you can see from afar, then glass all the way round
     k.add(band(L,[[-.6,-.08],[-.6,-.5],[-.25,-.5],[.1,-.44],[.32,-.26],[.38,-.04],[.32,.18],[.12,.36],[-.12,.42]],cuts),PEARL,0,null,0);

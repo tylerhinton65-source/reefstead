@@ -3,13 +3,14 @@
    piece, and optional. SKY asks `hit` for walking and for furniture. The doors are never locked: they open for you and the colonists. */
 const HOMES=(()=>{
 const{PLANS,GAP,THICK,turn,leaves}=HOMEKIT,NEARBY=16;
-// where a plan fits: it needs a wide floor
-const fits=(m,plan)=>!!PLANS[plan]&&m.t=='wide';
+// which plan a use has in each building: [use][building]. '' where it does not fit
+const FOR={flats:{wide:'flats',oval:'suites'}};
+const planOf=(t,use)=>FOR[use]?.[t]||'',planned=use=>!!FOR[use],may=(t,plan)=>Object.values(FOR).some(q=>q[t]==plan);
 // is this spot, in the building's own space, inside a wall or closer than pad to one?
 function hit(m,u,v,pad){
   const P=PLANS[m.plan];
   if(!P)return false;
-  const n=Math.floor(((Math.atan2(u,v)+PI*2)%(PI*2))/(PI/2))%4,[x,z]=turn((4-n)%4,u,v),w=THICK/2+pad;
+  const n=Math.floor(((Math.atan2(u,v)+PI*2)%(PI*2))/(PI/2))%4,[x,z]=P.mirror?[Math.abs(u),Math.abs(v)]:turn((4-n)%4,u,v),w=THICK/2+pad;
   return P.walls.some(([a,b,c,d,door])=>{
     const l=Math.hypot(c-a,d-b),e=(c-a)/l,f=(d-b)/l,t=(x-a)*e+(z-b)*f,q=(x-a)*f-(z-b)*e;
     if(Math.abs(q)>w||t<-w||t>l+w)return false;
@@ -43,8 +44,31 @@ const HOME=n=>[
   ...n%2?[['twin',7.45,2.38,0],['twin',9.6,2.38,0],['nights',8.52,1.55,0],['rug',9,3.9,0],['shelf',8.2,5.33,PI],['fern',10.3,4.9,0]]
     :[['desk',7.75,1.95,0],['nights',9.5,1.55,0],['bunk',10.55,2.38,0],['rug2',8.7,3.9,0],['shelf',9,5.33,PI],['snake',10.5,4.8,0],['artp',6.92,3.1,H,1.75]]
 ];
+// the bigger homes of the apartment tower
+const SUITE=n=>[
+  // the hallway
+  ['artw',1.08,5,-H,1.75],['artm',1.08,9.8,-H,1.75],['artc',5.2,1.08,PI,1.75],['art',9.9,1.08,PI,1.75],['artp',14.4,1.08,PI,1.75],
+  // the first bedroom, for one or for two children
+  ...n%2?[['twin',2.32,7.25,H],['twin',2.32,9.45,H],['nights',1.55,8.35,H],['rug',4.2,8.7,H],['snake',5,10.2,0],['artp',1.32,8.7,H,1.75]]
+    :[['bunk',2.42,8.5,H],['nights',1.55,7.35,H],['nights',1.55,9.65,H],['rug',3.4,8.5,H],['locker',2.3,6.53,0],['monst',5,10.1,0],['art',1.32,8.5,H,1.75]],
+  // its bathroom
+  ['shower',1.86,5.54,0],['wc',3.05,4.14,0],['basin',1.54,4.25,H],['towels',2.95,5.9,PI],
+  // the kitchen, and a table for six
+  ['kitchen',4.6,1.72,0],['kfrid',6.6,1.7,0],['ltable',6.95,4.25,0],
+  // the living room, looking out
+  ['sofa',8.4,8.95,PI],['rug2',8.4,7.7,0],['coffee',8.4,7.75,0],['armch',6.45,7.7,H],['lampf',6.05,9.4,0],['palm',10.4,8.3,0],['artw',10,4.02,0,1.75],
+  // a corner by the glass to work or read in
+  ['desk',12.35,6.75,0],['snake',13.65,6.5,0],
+  // the big bedroom with its own bathroom
+  ['bunk',14.05,2.38,0],['nights',12.95,1.55,0],['nights',15.15,1.55,0],['rug',14.05,3.7,0],['locker',13.4,5.68,PI],['fern',14.7,4.7,0],['artc',11.32,5.75,H,1.75],
+  ['shower',9.25,1.86,0],['wc',9.35,3.2,H],['basin',10.45,1.55,0]
+];
+const LISTS={flats:HOME,suites:SUITE};
 // everything on the floor, in the building's own space
-const things=()=>[0,1,2,3].flatMap(n=>HOME(n).map(([t,x,z,r,y])=>[t,...turn(n,x,z),r+n*H,y||0]));
+const things=(plan='flats')=>[0,1,2,3].flatMap(n=>LISTS[plan](n).map(([t,x,z,r,y])=>{
+  const to=(a,b)=>turn(n,a,b,PLANS[plan]),[a,b]=to(Math.sin(r),Math.cos(r));
+  return[t,...to(x,z),Math.atan2(a,b),y||0]
+}));
 
 /* ---- the doors: only those close to you are really there ---- */
 const POOL=[],SIZE=26;
@@ -97,5 +121,5 @@ function step(dt){
     q.g.rotation.y=d.a
   })
 }
-return{fits,hit,between,things,step}
+return{planOf,planned,may,hit,between,things,step}
 })();
