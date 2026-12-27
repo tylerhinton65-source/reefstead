@@ -200,6 +200,9 @@ The "Unstuck" button on the pause menu. At a landmark (`EDGE` metres round it) i
 
 ## Filming (`js/game/film.js`, `FILM`)
 F8 is a free camera for trailers: it glides through anything with a clear screen, no hands and no scooter. The diver stays put (`FILM.was`, also what gets saved), and survival, the tutorial, finds, discoveries and PAM wait. In the water `D.p` follows the camera, because the sea is drawn round it, so anything new that uses `D.p` to give or take something must check `FILM.on`. F9 only clears the screen while you play on. `film.js` is listed before `inventory.js` and `saves.js` so that it hears keys first.
+- T glides to sunset (`SUNSET` in `main.js`) and holds the sun there until T, N or F8. Every evening in the game has the same colors: `EVE` beside it, gold above and violet far off, with the city lights coming on. Sunrise keeps its own, `DUS`.
+- `js/game/flyby.js` (`FLYBY`) has the subs on cue: V sends one past the camera, by turns from the left and the right, on the way with the least in it; B has one come up beside the nearest train and overtake it; X picks which sub. They are copies nobody owns, built the first time they are called.
+- J, K and U call animals (`GATHER` and `SEALIFE`).
 
 ## Finding pieces in the build list (`js/game/catalog.js`, `CATALOG`)
 Eight big tabs. A tab shows its short lists below each other, each under a gold heading, and the buttons above jump to a heading (sideways on a phone). They used to be hidden behind those buttons, and Tyler couldn't find the corridors. "Find a piece" searches every name, plus everyday words in `ALSO` ("electricity" finds the turbine).
