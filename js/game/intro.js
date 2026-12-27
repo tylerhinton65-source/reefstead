@@ -9,7 +9,7 @@
 const INTRO=(()=>{
 const O=OFFICE,P=O.parts,UP=100,SEEN='reefstead-office',J=OFFICETALK.jerry; // UP: above sea level, where nothing grows algae
 const THEN=['You took out all of your savings.','You bought a boat. You have never driven a boat.'];
-let on=false,due=false,sc=null,root=null,sun2=null,it=null,m={},pic={},boss=null,ready=false,hands=null,lampM=null;
+let on=false,due=false,back=null,sc=null,root=null,sun2=null,it=null,m={},pic={},boss=null,ready=false,hands=null,lampM=null;
 let clock=0,shake=0,punch=0,flick=0,rage=0,red=0,hush=0,steps=0,foot=0;
 const me={x:0,z:0,y:1.2,eye:1.2,yaw:0,pit:0,v:new T.Vector3,sit:true,jx:0,jy:0};
 const K={},fly=[],blocks=new Set;
@@ -489,10 +489,13 @@ function floor(n){
 
 /* ---- starting and stopping ---- */
 let was=null;
-function begin(){
-  if(on)return;
+// b: what to do afterwards, when it is played from the main menu. No game is touched then, and it can always be left
+function begin(b){
+  if(on&&!b)return;
+  if(on)halt();
   if(!sc)make();
-  due=true; // until it is over: a save made in here starts here again
+  back=b||null;
+  if(!back)due=true; // until it is over: a save made in here starts here again
   on=true;
   fx.of=sc;
   was=[U.uRoom.value,U.uHome.value];
@@ -530,9 +533,21 @@ function begin(){
   lock();
   it=play()
 }
-const skipSign=()=>{$('ofSkip').hidden=!seen();$('ofSkip').textContent=coarse?'Skip':'X: skip the office'};
+const may=()=>!!back||seen();
+const skipSign=()=>{
+  $('ofSkip').hidden=!may();
+  $('ofSkip').textContent=(coarse?'':'X: ')+(back?coarse?'Main menu':'main menu':coarse?'Skip':'skip the office')
+};
 function end(){
-  on=due=false;
+  const b=back;
+  if(!b)due=false;
+  halt();
+  if(b)b();else save()
+}
+// off the screen, without saving: also when another game is opened halfway
+function halt(){
+  on=false;
+  back=null;
   it=null;
   fx.of=null;
   if(voice)voice.pause();
@@ -544,10 +559,9 @@ function end(){
   size();
   shR=0;
   dirtyShadow=true;
-  keysOff();
-  save()
+  keysOff()
 }
-$('ofSkip').onclick=()=>on&&seen()&&end();
+$('ofSkip').onclick=()=>on&&may()&&end();
 const again=document.createElement('button');
 again.id='mOffice';
 again.textContent='Play the office again';
@@ -578,7 +592,7 @@ take('keydown',e=>{
   if(e.code=='Space'||e.code=='Tab'||e.code.startsWith('Arrow'))e.preventDefault();
   if(!K[e.code]&&!e.repeat){
     if(['KeyE','Space','Enter'].includes(e.code))use();
-    if(e.code=='KeyX'&&seen())return end()
+    if(e.code=='KeyX'&&may())return end()
   }
   K[e.code]=1
 });
@@ -731,5 +745,5 @@ function step(dt){
   SOUND.update(dt,{on:true,dry:true,depth:0,speed:0,motor:false,day:1,region:'home',mute:true});
   SOUND.near({})
 }
-return{begin,end,step,make,me,get on(){return on},get due(){return due},set due(v){due=v},get scene(){return sc},get boss(){return boss},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
+return{begin,end,step,make,me,get on(){return on},get due(){return due},set due(v){if(on)halt();due=v},get scene(){return sc},get boss(){return boss},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
 })();
