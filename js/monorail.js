@@ -204,7 +204,7 @@ function beam(k,P,on){
   };
   const m=ring(frame[0]).length;
   for(let j=0;j<m;j++){
-    const lit=j==4||j==m-6;
+    const lit=j==4||j==m-5;
     strip(j,lit?MINT:j==0?SILVER:PEARL,lit?1:0,lit?5:0)
   }
   for(const i of[0,n]){
