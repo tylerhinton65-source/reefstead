@@ -69,7 +69,7 @@ const MINI=(()=>{
     };
     for(const m of WILDS.marks())if(m.s)dot(m,Math.max(2.6,m.s*.8),m.c||'#f3faf8');
     for(const e of fleet)if(e!=D.sub)dot(e.s.p,3.6,'#6ff5e2',true);
-    const sig=GUIDE.signal();
+    const sig=GUIDE.signal()||TECH.signal();
     if(sig)dot(sig,4.4,'#d9a6ff',true);
     // home stays on the rim when it is out of sight
     const b=G.story&&homeOf(p)[1];

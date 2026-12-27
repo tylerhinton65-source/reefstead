@@ -40,6 +40,8 @@ function*make(){
     q.kit.A=q.kit.B=null;
     yield
   }
+  TECH.dress('wreck'); // the ten finds of its tech pack
+  yield;
   yield*RUINS.plantAll(A.plants,g,beds);
   const board=new Kit;
   for(const q of A.signs){
