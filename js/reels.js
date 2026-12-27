@@ -1,6 +1,6 @@
-/* What is on at the movies: THE LONELY LANTERN, 56 seconds, and four posters. All of it is painted here, in 2D. One global: FILM.
+/* What is on at the movies: THE LONELY LANTERN, 56 seconds, and four posters. All of it is painted here, in 2D. One global: REELS.
    js/game/shows.js puts it on the screens and frames. The slow parts (hills, bodies, the city) are painted once and then only moved. */
-const FILM=(()=>{
+const REELS=(()=>{
 const W=960,H=540,LOOP=56,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{hash}=MODELS;
 const sheet=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c};
 const ease=(a,b,t)=>{const u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u)};
