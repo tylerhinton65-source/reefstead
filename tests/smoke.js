@@ -188,6 +188,19 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(let i=0;i<70;i++){D.p.set(18,F.H(18,22)+3,22);D.v.set(0,0,0);F.step(1/30)}F.load(was);
     const fail=!K.made?'never made':shut.length?'no way through at '+shut[0]:label!='Touch the heart'||early||!woke?'the heart says '+label:up<A.whales.length||odd?'ghosts '+up+', '+odd:stuck?'the ghosts never leave':finds!=2?'finds in the wrong place, '+finds:G.story&&saved!=1?'not saved':'';
     if(fail)throw Error('bone yard: '+fail);return{up,finds,flowers:A.garden.length}`);
+  await run('lantern deep',`const was=F.dump(),K=UNDER.K,U=UNDER,O=U.O,lights=()=>{let n=0;F.scene.traverse(o=>{if(o.isLight)n++});return n},n0=lights(),wrong=[],want=(ok,t)=>{if(!ok)wrong.push(t)};if(D.in)F.podOut();U.now=true;G.dev=true;
+    const at=(x,y,z)=>{D.on=true;D.in=false;D.dry=false;D.p.copy(U.world(x,y,z));D.v.set(0,0,0);G.air=99;cam.position.copy(D.p);F.step(1/30)};
+    for(let i=0;i<9&&!U.made;i++)at(27,-25,0);want(U.made,'never made');want(lights()==n0,'a light was added');
+    // the ways in and round are open, wide enough for a diver
+    for(const[n,L]of Object.entries({shaft:K.SHAFT,gate:K.GATE,dive:K.DIVE,river:K.RIVER,nook:K.NOOK}))for(let i=0;i<L.length-1;i++)for(let j=0;j<=10;j++){const q=[0,1,2].map(v=>L[i][v]+(L[i+1][v]-L[i][v])*j/10);if([[0,0,0],[.7,0,0],[-.7,0,0],[0,0,.7],[0,0,-.7]].some(o=>K.solid(q[0]+o[0],q[1],q[2]+o[2]))){want(0,n+' is shut at '+q.map(v=>v.toFixed(1)));break}}
+    // each cavern says its name, and every find hangs in open water or air
+    for(const[k,x,y,z]of[['wood',27,-25,0],['vault',121,-51,31],['lake',70,-41,-74]]){at(x,y,z);at(x,y,z);want(U.deep&&U.where==k,'at the '+k+' it says '+U.where)}
+    const L=TECH.finds('cave');want(L.length==10,L.length+' seeds');for(const q of L)want(!U.solid(q.x,q.y,q.z)&&U.open(q),(q.d.name||'a seed')+' is inside the rock');
+    // air under the biggest cap, and feet on the island
+    const a=K.air[0];at(a.x+a.r*.5,a.y+.8,a.z);want(U.air,'no air under the cap');G.dev=false;G.air=5;for(let i=0;i<30;i++)F.step(1/30);want(!G.story||G.air>5,'the air under the cap does not fill the tank');G.dev=true;
+    at(80,-34,-102);for(let i=0;i<60;i++)F.step(1/30);want(U.foot&&U.air,'not standing on the island');
+    U.hum();for(let i=0;i<90;i++)F.step(1/30);want(isFinite(DEEPLIFE.noodle.p.x),'Noodle is lost');const saved=F.dump().deep||'';want(!G.story||/hum/.test(saved),'not saved: '+saved);F.load(JSON.parse(JSON.stringify(F.dump())));
+    F.load(was);const fail=wrong.join('; ');if(fail)throw Error('lantern deep: '+fail);return{lights:n0,saved}`);
   await run('sea lions and tuna',`const was=F.dump(),x=-60,z=40,y=F.H(x,z)+4,keep=()=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);D.pit=0;D.yaw=0;D.dry=false;F.G.air=99};for(let i=0;i<20;i++){keep();F.step(1/30)} // a moment, so it knows there is no roof here any more
     const q=SEALIFE.hello();let there=0,moved=0,close=99;SEALIFE.run();const last=q.p.clone();for(let i=0;i<500;i++){keep();F.step(1/30);moved=Math.max(moved,q.p.distanceTo(last));last.copy(q.p);close=Math.min(close,q.p.distanceTo(cam.position));if(q.there)there++}
     const tuna=SEALIFE.tunas.lead.on;SEALIFE.run(1);let mahi=0;for(let i=0;i<400;i++){keep();F.step(1/30);if(SEALIFE.mahis.ims[0].im.visible)mahi++}SEALIFE.near();keep();F.step(1/30);const tangs=SEALIFE.groups[0].on;F.load(was);
@@ -300,7 +313,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await p.evaluate("TECH.toggle(false)");
   // tech packs: ten finds in the galleon, each one within reach, then the whole pack and one showpiece at the workbench
   await run('ancient tech packs',`const wrong=[],want=(ok,t)=>{if(!ok)wrong.push(t)},G=F.G,dev=G.dev,box=document.getElementById('tech'),press=t=>[...box.querySelectorAll('button')].find(b=>b.textContent.includes(t)).click(),
-      PACK=[...TECH.PACKS.galleon.opens,...TABS.fun.slice(1).filter(k=>!['ltable','food1','food7'].includes(k))],ALL=new Set([...PACK,...TECH.PICKS.flatMap(p=>p.opens),...TECH.LATER,...TECH.PACKS.wreck.opens,...TECH.PACKS.atlantis.opens,'manatee']),L=TECH.finds('galleon');
+      PACK=[...TECH.PACKS.galleon.opens,...TABS.fun.slice(1).filter(k=>!['ltable','food1','food7'].includes(k))],ALL=new Set([...PACK,...TECH.PICKS.flatMap(p=>p.opens),...TECH.LATER,...TECH.PACKS.wreck.opens,...TECH.PACKS.cave.opens,...TECH.PACKS.atlantis.opens,'manatee']),L=TECH.finds('galleon');
     F.setDev(false);SAVES.fresh(START_STORY);go(.3);want(L.length==10,'the galleon has '+L.length+' finds');
     for(const g of GROUPS)for(const l of g.slice(2))if(l!='city'&&l!='tools')for(const k of TABS[l].slice(1))want(!!TECH.no(k)==ALL.has(k),k+' should be '+(ALL.has(k)?'locked':'open'));
     for(const k of ['roomS','roomL','hall','hatch','stairs','turbine','solar','battery','oxygen','filter','farmdome','bedgrow','dorm','bath','canteen','food1','ltable','bunk','mine','lampp'])want(!TECH.no(k),k+' is locked: nobody may get stuck');
@@ -327,6 +340,8 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     D.p.set(t.x,30,t.z);cam.position.copy(D.p);RUINS.now=true;for(let i=0;i<4000&&!RUINS.made;i++){cam.position.copy(D.p);RUINS.step(.05,i)}want(RUINS.made,'no Atlantis');want(/0 of 20/.test(TECH.goal()[0]),'no count in Atlantis');
     let a=0;for(const q of A){a+=reach(q,ATLANTIS);if(a==9)want(/9 of 20. Almost/.test(TECH.goal()[0])&&!TECH.marks(D.p).length,'hints too early');if(a==10)want(/10 of 20. Try /.test(TECH.goal()[0])&&TECH.marks(D.p).length==10,'no hints for the last ten: '+TECH.goal()[0])}
     want(/twenty fragments/.test(TECH.no('grand')),'the lock says '+TECH.no('grand'));NEEDS.bench();want(TECH.open&&/The twenty/.test(box.textContent)&&!TECH.signal()&&!TECH.next()&&TECH.floors()>99,'the pack of Atlantis');want(!box.querySelector('img'),'a choice with nothing left');press('Good to know');want(!TECH.open&&!MAGPIE.carrying(),'it does not close');
+    // the Lantern Deep is on the side: its ten open its own pack and nothing on the way waits for them
+    const C=TECH.finds('cave');want(C.length==10&&TECH.no('axotank'),'the light seeds: '+C.length);C.forEach(q=>q.got=true);NEEDS.bench();want(TECH.open&&TECH.PACKS.cave.opens.every(k=>!TECH.no(k)),'the pack of the caves');press('Good to know');
     for(const g of GROUPS)for(const l of g.slice(2))if(l!='city'&&l!='tools')for(const k of TABS[l].slice(1))want(!TECH.no(k),k+' is still locked at the end');F.load(JSON.parse(JSON.stringify(F.dump())));go(.2);want(!TECH.no('grand')&&!TECH.no('manatee')&&!TECH.no('tadpole'),'the pack of Atlantis was not saved');
     // what a game had before the subs moved, it keeps: the Manatee from Atlantis, the dock from the carrier, the Tadpole as a pick
     const made=LOOT.made,was=[...made];for(const[k,...ids]of[['pack-atlantis','manatee'],['pack-wreck','quay','minnow'],['tadpole','tadpole','quay']]){made.clear();made.add(k);for(const id of ids)want(!TECH.no(id),id+' was lost')}made.clear();was.forEach(k=>made.add(k));

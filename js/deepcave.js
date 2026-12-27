@@ -260,16 +260,16 @@ const ink=new T.Color,cream=new T.Color('#fff4da');
 function giant(k,m,hi){
   const A=new T.Color(m.c),deep=A.clone().offsetHSL(.05,.02,-.3),pale=A.clone().lerp(cream,.55),{x,y,z,h,R,H,id}=m;
   const X=x+m.lx,Z=z+m.lz,Y=y+h,r0=R*.13+.25,waves=5+(id*7)%4;
-  const sn=hi?22:12,sm=hi?16:8,mid=t=>[x+m.lx*t*t,y+(h+H*.45)*t,z+m.lz*t*t];
+  const sn=hi?22:12,sm=hi?16:8,mid=t=>[x+m.lx*t*t,y+(h+H*(m.air?.8:.45))*t,z+m.lz*t*t];
   paint(k,sheet(sn,sm,(u,v)=>{
-    const a=-u*TAU,c=mid(v),r=r0*(1+1.1*Math.pow(1-v,5)+.1*ss(.75,1,v))*(1+.06*S(a*6+id+v*3));
+    const a=-u*TAU,c=mid(v),r=r0*(1+1.1*Math.pow(1-v,5)+(m.air?.9*ss(.86,1,v)**2:.1*ss(.75,1,v)))*(1+.06*S(a*6+id+v*3));
     return[c[0]+S(a)*r,c[1]-(v?0:.8),c[2]+C(a)*r]
   }),n=>{
     const v=Math.floor(n/(sn+1))/sm,u=(n%(sn+1))/sn;
     return ink.set('#a9b4c8').multiplyScalar(.42+.12*S(u*TAU*6+id)).lerp(A,.12+.6*v*v)
   },.1,24);
   // the ruffled skirt
-  const q=mid(.8),rs=r0*2.3;
+  const q=mid(m.air?.72:.8),rs=r0*2.3;
   paint(k,sheet(hi?40:18,3,(u,v)=>{
     const a=-u*TAU,r=mix(r0*1.05,rs,v)*(1+.09*S(a*9+id)*v);
     return[q[0]+S(a)*r,q[1]-v*v*rs*.55+.09*rs*S(a*9+id)*v,q[2]+C(a)*r]

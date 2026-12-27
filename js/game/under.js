@@ -591,7 +591,7 @@ api.step=(dt,t)=>{
   uw.uStep.value=mix(uw.uStep.value,D.on&&Math.abs(p.y-LV)<2.4&&!api.foot?clamp(D.v.length()/3,.15,1):0,Math.min(1,dt*2));
   humR+=dt*19;
   u.uHum.value.w=humR;
-  u.uHumK.value=ss(170,60,humR);
+  u.uHumK.value=.5*ss(170,60,humR);
   if(lake)lake.visible=inside&&(now=='lake'||now=='wood'&&p.z<O.z-20||now=='river'||!now);
   if(inside){
     for(const q of pieces)q.m.visible=q.far>1e8||Math.hypot(q.c.x+O.x-p.x,q.c.y+O.y-p.y,q.c.z+O.z-p.z)-q.r<q.far*(level>2?.6:1);

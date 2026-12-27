@@ -449,6 +449,20 @@ The port at (-700, -250) where the ships for Atlantis once left (Tyler, Dec 27 2
 - **Making it:** one piece at a time within 430 m, drawn within 330 (`PORT.step`). `HARBOR.solid` is asked by `solidAt`. The ground always stays about a metre below the paving (`ground`), because far ground is drawn roughly.
 - **Look:** Atlantis's effect, with kind 60 for clay roof tiles. Fish swim round it by themselves, jellyfish stay out, and the big animals feel out its walls (`js/game/fish.js`).
 
+### The Lantern Deep, the caves under the Lantern Cave (`js/deepcave.js` shapes, `DEEPKIT`; `js/game/under.js` looks and rules, `UNDER`; `js/game/deeplife.js` animals and camp, `DEEPLIFE`; `js/game/deepfinds.js` what it opens)
+Tyler, Dec 27 2026: "expand the cave into a huge cave system", "we could go nuts with glowy things". A crack in the floor of the Lantern Cave leads down to the mushroom wood, on to the crystal vault, along a glowing river that carries you to the starry lake, and back. No danger anywhere.
+- **Coordinates** are the world's minus `UNDER.O`. `UNDER.world(x,y,z)` goes back, `DEEPKIT.spot` goes to the Lantern Cave's turned space, for finds and notes.
+- **Rock is one distance function**, `cav`: below 0 is open. The mesh, what you bump into, floors and where things grow all come from it. `lay()` places everything. Change a cavern (`WOOD VAULT LAKE`) or a tunnel (`SHAFT GATE DIVE RIVER NOOK`: x, y, z, radius) and the rest follows; tunnels stay clear of mushrooms by themselves (`lane`).
+- **The light is worked out once per corner** (`lamp`, `shine`), so there are no real lights. One effect draws rock, caps, crystals and plants; `uFine` leaves out fine detail on Low and on phones.
+- **It is made in pieces** when you come near (`make`), about 4 seconds of work spread over many frames. If you are already below, all at once.
+- **While you are down there** (`UNDER.deep`) the sea above is not drawn at all: only what is on the keep list (`fx.draw`). Something new that must show in the caves belongs on it.
+- **The crack:** the ground leaves out its squares there (`UNDER.hole`, used by `wilds.js`), plants in it are left out in `graphics.js` (`WAYDOWN`), and the diver may go below the sea floor only where `UNDER.open` says so.
+- **Air** is under the hollow caps (`DEEPKIT.air`) and above the lake (`LEVEL`). `UNDER.float` does floating, walking on the islands and climbing out; `UNDER.breath` is how far the nearest air is, for the warning on the screen.
+- **The lake** mirrors the cave with a second, smaller picture on High and Medium, and with a painted one on Low and phones.
+- **Hum to it** (action button by a mushroom): a wave of light runs out through the caves, and Noodle, the giant axolotl in the lake, comes to you. Noodle follows `loop`, checked to keep clear of the islands: check it again after moving one.
+- **The ten light seeds** (`PARTS.cave`) open a pack on the side (`side:1` in `PACKS`): giant lantern mushroom, crystal cluster, mushroom lamp, axolotl tank. Nothing on the way to Atlantis waits for it.
+- To look: dev mode, map, "The Lantern Deep", or `UNDER.go('wood' | 'vault' | 'lake' | 'river')`. Names, notes, finds and the pack are proposals until Tyler has judged them.
+
 ## Tech packs: what starts locked, and what each landmark opens (`js/game/tech.js`, `TECH`; the finds in `js/parts.js`, `PARTS`)
 New games start with the basics. Each landmark hides ten ancient things, Atlantis twenty; all of them together, brought to the workbench, open its pack (Tyler, Dec 27 2026). **What each pack holds is a proposal** until Tyler decides. Tyler's own list, with ideas for later landmarks: https://claude.ai/artifact/C335FquDvnHhpyYF8yhUBg. Read it before changing `PACKS`, and keep the two the same.
 - **`tree` in the save** (`START_STORY`) says which locks a game has. 2: packs. 1, the first version: only `PICKS`, `LATER` and packs with `first:1` are locked, the relic by itself opens one pick, and all finds of a landmark one more. None: older saves, the finished city, the sandbox and dev mode have everything. Never lock more in a game that already runs: add a number instead.

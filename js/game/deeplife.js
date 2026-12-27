@@ -333,7 +333,7 @@ api.step=(dt,t,U0)=>{
   schools.forEach((q,i)=>{
     const[x,y,z,,]=q.h,a=q.a+t*.16,r=q.r+S(t*.23+q.ph)*.7,near=v3.set(x+S(a)*r,y+q.y+S(a*2+q.ph*.2)*1.2,z+C(a)*r).distanceTo(lo);
     if(near<3.2)v3.addScaledVector(w3.copy(v3).sub(lo).normalize(),(3.2-near)*.9);
-    const inRock=K.cav(v3.x,v3.y,v3.z)>-.4||v3.y>K.LEVEL-.6&&v3.z<-55;
+    const inRock=K.cav(v3.x,v3.y,v3.z)>-.4||v3.y>K.LEVEL-.6&&v3.z<-55||K.air.some(o=>v3.y>o.y-.5&&Math.hypot(v3.x-o.x,v3.z-o.z)<o.r+.6);
     set(fish,i,v3,a+Math.PI/2,0,-.12,inRock?0:q.s,t*9+q.ph,.32,1)
   });
   done(fish)

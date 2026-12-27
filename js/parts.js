@@ -511,7 +511,7 @@ const cave={n:'The Lantern Deep',one:'light seed',more:'light seeds',L:[
   {name:'Jar of daylight',room:'the desk on the island',at:deep(79.5,-34.95,-104.9),
     txt:'Best before: the ninth of June. Still good.',
     mk(k){
-      glow(k,rod(.15,.3),0,0,0,0,0,0,SUN);
+      glow(k,rod(.15,.3),0,0,0,0,0,0,'#ffe2b8');
       gold(k,rod(.16,.05),0,.17,0);
       gold(k,rod(.16,.03),0,-.16,0);
       for(let i=0;i<8;i++){const a=i/8*TAU;gold(k,gem(.03),S(a)*.27,0,C(a)*.27,0,0,0,PALE)}

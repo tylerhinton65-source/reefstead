@@ -300,7 +300,7 @@ api.level=o=>{
 };
 // turn the sea and the music down while someone speaks
 api.duck=v=>{if(A&&!solo)for(const k of['music','sea'])to(N[k].gain,vol[k]*(v?.35:1),v?.12:.6)};
-api.update=(dt,s)=>{if(!A||!on)return;const t=now();to(N.fall.gain,(s.fall||0)*.5,.3);to(N.fallF.frequency,dry?900:380,.3);to(N.cut.gain,ex.cut?.16:0,.04);const out=!!s.out,dry=!!s.dry,u=s.on&&!out&&!dry,dp=cl((s.depth||0)/140,0,1);
+api.update=(dt,s)=>{if(!A||!on)return;const t=now();to(N.fall.gain,(s.fall||0)*.5,.3);to(N.fallF.frequency,s.dry?900:380,.3);to(N.cut.gain,ex.cut?.16:0,.04);const out=!!s.out,dry=!!s.dry,u=s.on&&!out&&!dry,dp=cl((s.depth||0)/140,0,1);
   to(N.under.gain,u?.5:dry?.1:s.on?.04:.3,.18);to(N.uf.frequency,mix(520,190,dp),.8);to(N.drone.gain,u?mix(.008,.085,dp):0,1.5);to(N.over.gain,out?dry?.16:.62:u&&s.depth<12?.13*(1-s.depth/12):0,.16);to(N.dry.gain,dry?.6:0,.3);
   const sp=s.on&&!dry?cl(s.speed/17,0,1):0;to(N.rush.gain,sp*sp*.42+sp*.05,.12);to(N.rf.frequency,mix(260,1050,sp)*(out?1.6:1),.12);{
     // sounds from behind a wall lose their top
