@@ -34,6 +34,7 @@ function settleItems(){
   }
 }
 function load(s){
+  restTune();
   G.story=!!s.story;
   G.out=0;
   $('fade').style.opacity=0;
