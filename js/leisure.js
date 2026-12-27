@@ -72,7 +72,7 @@ function snacks(k,o){
   const{W,D}=o,z0=-D/2,y=z0+(o.back||0),f=o.counter,a=W/2,c0=-a+(o.gap||.13),c1=a-.13,RED='#8f2f38';
   bent(k,o,()=>{
     crown(k,o,-a,a,z0,D/2,'',RED,'#d8c4a8');
-    run(k,o,-a,a,0,2.962,z0,y+.05,WINE,WALL,0);
+    run(k,o,-a+.03,a-.03,0,2.954,z0+.004,y+.05,WINE,WALL,0);
     if(o.R)outside(k,o,-a+.05,a-.05,z0,WALNUT);
     // the counter at the back
     run(k,o,-a+.12,a-.12,0,.1,y+.05,y+.42,INK,WALL,0);
@@ -358,7 +358,184 @@ ITEMS.floats={n:'Floats and rings',w:1.7,d:.75,h:1.9,mk(k){
   for(const s of[-1,1])k.sp(.014,.02+s*.05,.94,.36,INK,0,1,1,1,8);
   k.sp(.13,.02,.5,-.2,PINK,0,1,.8,.7,12)
 }};
-const COST={ropes:[1,1,1],carpet:[1,1,0],ticket:[3,3,1],reels:[2,1,2],hottub:[4,5,2],cabana:[3,4,0],parasol:[1,2,0],guard:[3,1,0],floats:[1,2,0]};
+/* ---- a pool shaped like a U, round an elevator. `s` goes along the middle of the water from one end to the other, `o` to the side,
+   and is more towards the outside. The two ends point to -z, and that is also the way in to the elevator ---- */
+const U={R:4.85,w:1.85,t:.3,leg:3.2,y:.78},BEND=U.R*PI/2,LONG=BEND+U.leg;
+const along=(s,o=0)=>{
+  const q=Math.abs(s),e=Math.sign(s)||1;
+  if(q>BEND)return[e*(U.R+o),BEND-q,e*PI/2];
+  return[S(s/U.R)*(U.R+o),C(s/U.R)*(U.R+o),s/U.R]
+};
+// a band that follows it, with this outline: [o, y], going round
+function sweep(k,P,c,kd=SATIN,g=0,ends=1){
+  const n=44,p=[],N=[],u=[],m=P.length,L=Array.from({length:n+1},(_,i)=>-LONG+LONG*2*i/n);
+  // corners exactly where the legs begin
+  for(const e of[-1,1])L[L.reduce((b,v,i)=>Math.abs(v-e*BEND)<Math.abs(L[b]-e*BEND)?i:b,0)]=e*BEND;
+  const put=(s,[o,y],a,b)=>{const[x,z,r]=along(s,o);p.push(x,y,z);N.push(S(r)*a,b,C(r)*a);u.push(s,o+y)};
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+    const A=P[j],B=P[(j+1)%m],l=Math.hypot(B[0]-A[0],B[1]-A[1]),a=(B[1]-A[1])/l,b=-(B[0]-A[0])/l;
+    for(const[s,q]of[[0,A],[1,A],[1,B],[0,A],[1,B],[0,B]])put(L[i+s],q,a,b)
+  }
+  const G=new T.BufferGeometry;
+  G.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  G.setAttribute('normal',new T.Float32BufferAttribute(N,3));
+  G.setAttribute('uv',new T.Float32BufferAttribute(u,2));
+  k.add(G,c,g,null,kd)
+}
+const block=(a,b,y0,y1)=>[[b,y0],[b,y1],[a,y1],[a,y0]];
+// what swimmers follow: a long loop in one half of the U, at an even pace
+const LAPS=[-1,1].map(e=>{
+  const at=w=>along(e*4.9+4.1*S(w),.25+.6*C(w)),L=[[0,0]];
+  for(let i=1,d=0;i<=160;i++){const a=at((i-1)/160*TAU),b=at(i/160*TAU);d+=Math.hypot(a[0]-b[0],a[1]-b[1]);L.push([d,i/160*TAU])}
+  return{at,L,all:L[160][0]}
+});
+const lap=(i,d)=>{
+  const q=LAPS[i%2],v=((d+(i>>1)*q.all/2)%q.all+q.all)%q.all,j=Math.max(1,q.L.findIndex(a=>a[0]>=v)),[a,b]=[q.L[j-1],q.L[j]],
+    w=a[1]+(b[1]-a[1])*(v-a[0])/(b[0]-a[0]),p=q.at(w),n=q.at(w+.03);
+  return[p[0],p[1],Math.atan2(n[0]-p[0],n[1]-p[1])]
+};
+ITEMS.upool={n:'U-shaped pool',w:13.4,d:13.4,h:1.05,big:1,built:1,does:'pool',act:'Sit',seat:[S(.5)*3.55,.42,C(.5)*3.55,.5],
+  lap,water:y=>{
+    const q=new T.BufferGeometry,p=[],u=[],n=60,i=U.w-U.t+.02,put=(s,o)=>{const[x,z]=along(s,o);p.push(x,y,z);u.push(x/5,-z/3.4)};
+    for(let j=0;j<n;j++){
+      const a=(-1+2*j/n)*(LONG-U.t+.02),b=(-1+2*(j+1)/n)*(LONG-U.t+.02);
+      for(const[s,o]of[[a,i],[b,i],[b,-i],[a,i],[b,-i],[a,-i]])put(s,o)
+    }
+    q.setAttribute('position',new T.Float32BufferAttribute(p,3));
+    q.setAttribute('uv',new T.Float32BufferAttribute(u,2));
+    return q
+  },
+  uses:[0,1,2,3].map(i=>{const[x,z,r]=lap(i,0);return[x,0,z,r,'crawl',.7,i]}).concat([-9.4,-6.6,-3.4,-1.2,1.2,3.4,6.6,9.4].map(s=>{const[x,z,r]=along(s,-1.3);return[x,0,z,r,'soak',.42]})),
+  pts:Array.from({length:31},(_,i)=>i/15-1).flatMap(v=>[-U.w,0,U.w].map(o=>along(v*LONG,o).slice(0,2))),
+  arc(x,z,g=0){
+    if(z<-U.leg-g)return false;
+    return Math.abs((z>0?Math.hypot(x,z):Math.abs(x))-U.R)<U.w+g
+  },
+  mk(k){
+    const{w,t}=U,STONE='#d9d2c0',TILE='#8fc7c4',IN='#a9dad6';
+    // walls, floor and rim
+    for(const e of[-1,1]){
+      const a=e>0?w-t:-w,b=e>0?w:-w+t;
+      sweep(k,block(a,b,0,.85),TILE,WALL);
+      sweep(k,[[b+.03-(e<0?.0:0),.84],[b+.035,.88],[b+.02,.92],[a-.02,.92],[a-.035,.88],[a-.03,.84]],STONE,WALL);
+      sweep(k,block(e>0?w-t-.016:-w+t-.004,e>0?w-t+.004:-w+t+.016,.69,.72),GLOW,SATIN,.9)
+    }
+    sweep(k,block(-w+t,w-t,.02,.05),'#7cc5c8',WALL);
+    sweep(k,block(-w+t,-w+t+.5,.04,.34),IN,WALL);
+    for(const e of[-1,1]){
+      const x=e*U.R,z=-U.leg+t/2;
+      k.bx(w*2-t*2,.84,t,x,.42,z,TILE,0,0,0,0,WALL);
+      k.rb(w*2+.06,.08,t+.07,.03,x,.88,z-.01,STONE,0,0,WALL);
+      k.bx(w*2-t*2,.03,.016,x,.705,z+t/2+.004,GLOW,.9)
+    }
+    // wood all the way round, one board at a time
+    const plank=(x,z,r,i)=>k.bx(.225,.8,.03,x,.42,z,i%3?OAK:'#b3844f',0,r,0,0,WOOD);
+    for(const o of[w,-w]){
+      const len=(U.R+o)*PI/2+U.leg,n=Math.round(len*2/.255);
+      for(let i=0;i<n;i++){
+        // even steps along this side, not along the middle
+        const v=-len+(i+.5)*len*2/n,q=Math.abs(v),b=(U.R+o)*PI/2,s=Math.sign(v)*(q<b?q/(U.R+o)*U.R:q-b+BEND),[x,z,r]=along(s,o+Math.sign(o)*.005);
+        plank(x,z,r,i)
+      }
+    }
+    for(const e of[-1,1])for(let i=0;i<15;i++)plank(e*U.R-w+.13+i*.247,-U.leg-.005,0,i);
+    // ladders over the outer rim, and one at each end
+    const ladder=(x,z,r)=>k.at(x,0,z,r,()=>{
+      for(const a of[-.24,.24])k.pipe([[a,.1,.35],[a,.98,.35],[a,1.12,.23],[a,1.12,-.3],[a,.98,-.42],[a,.2,-.42]],.02,STEEL);
+      for(const y of[.32,.62]){k.rb(.46,.03,.09,.01,0,y,.34,OAK,0,0,WOOD);k.rb(.46,.03,.09,.01,0,y,-.42,WHITE)}
+    });
+    for(const s of[-7,-2.4,2.4,7]){const[x,z,r]=along(s,w-.15);ladder(x,z,r)}
+    for(const e of[-1,1])ladder(e*U.R,-U.leg+.15,PI);
+    const[bx,bz,br]=along(0,w-.1);
+    k.at(bx,.9,bz,br+PI,()=>VENUES.springboard(k));
+    k.fine(()=>{
+      // lines on the floor, things that float, towels on the rim
+      for(const o of[-.35,.55])sweep(k,block(o,o+.07,.05,.056),'#3f8d9c');
+      const ring=(s,o,c)=>{const[x,z]=along(s,o);for(let i=0;i<12;i++)k.add(new T.TorusGeometry(.27,.085,9,5,TAU/12),i%3?CREAM:c,0,k.m(x,U.y+.03,z,PI/2,0,i/12*TAU),GLOSS)};
+      ring(-1.6,1.1,CLAY);
+      ring(8.6,1.05,TEAL);
+      const ball=(s,o,r,c)=>{const[x,z]=along(s,o);for(let i=0;i<6;i++)k.add(new T.SphereGeometry(r,5,12,i/6*TAU,TAU/6),i%2?WHITE:c,0,k.m(x,U.y+.08,z,.4,0,.3),GLOSS)};
+      ball(-8.9,1,.16,NAVY);
+      ball(5.2,-.95,.13,OCHRE)
+    })
+  }
+};
+VENUES.COST.upool=[14,14,2];
+VENUES.TABS.fun.push('upool');
+
+/* ---- the lobby of the theater: a giant rug, a round velvet seat to wait on, and walls of posters ---- */
+ITEMS.rugstar={n:'Giant round rug',w:6.6,d:6.6,h:.03,flat:1,round:1,mk(k){
+  const ring=(r0,r1,c,y,n=72)=>k.add(new T.RingGeometry(r0,r1,n).rotateX(-PI/2),c,0,k.m(0,y,0),CLOTH);
+  k.cy(3.3,3.3,.012,0,.006,0,WINE,0,72);
+  ring(3.12,3.2,BRASS,.0145);
+  ring(2.42,3.02,INK,.0145);
+  ring(2.3,2.36,BRASS,.0145);
+  ring(0,2.24,'#7d2c36',.0145);
+  k.cy(3.29,3.29,.013,0,.0065,0,WINE,0,72);
+  // holes along the edge, like a strip of film
+  for(let i=0;i<36;i++){const a=i/36*TAU;k.add(new T.PlaneGeometry(.2,.28).rotateX(-PI/2),CREAM,0,k.m(S(a)*2.72,.017,C(a)*2.72,0,a),CLOTH)}
+  // a star with sixteen points, light on one side and dark on the other
+  for(let i=0;i<16;i++)for(const s of[-1,1]){
+    const a=i*TAU/16,r=i%2?1.35:2.12,b=a+s*TAU/32,P=[[0,0],[S(a)*r,C(a)*r],[S(b)*.62,C(b)*.62]],g=new T.BufferGeometry;
+    if(s<0)P.reverse();
+    g.setAttribute('position',new T.Float32BufferAttribute(P.reverse().flatMap(([x,z])=>[x,.0175+(i%2?0:.0015),z]),3));
+    g.setAttribute('normal',new T.Float32BufferAttribute([0,1,0,0,1,0,0,1,0],3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(P.flat(),2));
+    k.add(g,s>0?(i%2?'#c98a4a':OCHRE):i%2?'#8a5a32':'#a87a2e',0,null,CLOTH)
+  }
+}};
+ITEMS.borne={n:'Round velvet seat',w:2.5,d:2.5,h:2.1,round:1,act:'Sit',seat:[0,.47,.9,0],mk(k){
+  k.la([[0,0],[1.1,0],[1.1,.1],[0,.1]],0,0,0,INK,0,44);
+  k.la([[1.08,.1],[1.2,.13],[1.2,.3],[0,.3]],0,0,0,WINE,0,44,CLOTH);
+  k.la([[1.205,.27],[1.22,.285],[1.205,.3]],0,0,0,BRASS,0,44,METAL);
+  k.la([[1.14,.3],[1.24,.36],[1.24,.43],[1.16,.49],[.6,.5],[0,.5]],0,0,0,VELVET,0,48,CLOTH);
+  // the back leans out, buttoned
+  k.la([[.62,.48],[.56,.6],[.44,1.05],[.42,1.12],[.36,1.17],[0,1.17]],0,0,0,VELVET,0,44,CLOTH);
+  k.la([[0,1.16],[.4,1.16],[.41,1.18],[.4,1.2],[0,1.2]],0,0,0,WALNUT,0,40,WOOD);
+  // on top a gold lantern fish on a stand
+  k.la([[0,1.2],[.16,1.2],[.17,1.22],[.05,1.27],[.028,1.34],[.022,1.55],[0,1.55]],0,0,0,BRASS,0,24,METAL);
+  k.sp(.24,0,1.72,0,BRASS,0,1.2,.95,.62,24);
+  slabOf(k,[[-.24,1.72],[-.46,1.88],[-.4,1.72],[-.46,1.56]],.035,0,0,0,BRASS,METAL);
+  tube(k,[[.06,1.92,0],[.16,2.06,0],[.34,2.06,0],[.42,1.93,0]],.013,BRASS,{n:7});
+  k.sp(.055,.42,1.89,0,'#ffe9a8',1,1,1,1,14);
+  k.fine(()=>{
+    for(const s of[-1,1]){k.sp(.045,.13,1.78,s*.125,CREAM,0,1,1,.6,12);k.sp(.02,.145,1.785,s*.148,INK,0,1,1,.6,8)}
+    for(const[y,r]of[[.72,.535],[.92,.48]])for(let i=0;i<14;i++){const a=(i+(y>.8?.5:0))/14*TAU;k.sp(.016,S(a)*r,y,C(a)*r,WINE,0,1,1,1,6)}
+    for(let i=0;i<8;i++){const a=i/8*TAU;k.st([S(a)*.62,.5,C(a)*.62],[S(a)*1.17,.497,C(a)*1.17],.007,WINE,5)}
+    tub(k,S(2.2)*.86,.5,C(2.2)*.86,.9,VELVET)
+  })
+}};
+// a frame with a poster in it. The picture itself comes from js/reels.js, through js/game/shows.js
+const POST={w:1.0,h:1.5};
+const framed=(k,x,y,z,s)=>k.at(x,y,z,s>0?0:PI,()=>{
+  board(k,POST.w+.16,POST.h+.16,.03,0,0,.012,INK,SATIN,.02);
+  for(const q of[-1,1])k.bx(.035,POST.h+.1,.03,q*(POST.w/2+.03),0,.026,BRASS,0,0,0,0,METAL);
+  for(const q of[-1,1])k.bx(POST.w+.095,.035,.03,0,q*(POST.h/2+.03),.026,BRASS,0,0,0,0,METAL);
+  // a picture light
+  k.st([0,POST.h/2+.05,.02],[0,POST.h/2+.14,.14],.009,BRASS,6);
+  k.cy(.022,.022,.52,0,POST.h/2+.14,.15,BRASS,0,10,0,0,PI/2);
+  k.bx(.46,.01,.02,0,POST.h/2+.12,.15,'#fff0c8',1)
+});
+const three=(y,z,a)=>[0,1,2].map(i=>[(i-1)*1.24,y,z,z>0?0:PI,(a+i)%4]);
+ITEMS.pwall={n:'Wall of posters',w:4,d:.36,h:2.96,built:1,posters:[...three(1.5,.14,0),...three(1.5,-.14,1)],mk(k){
+  // it reaches the ceiling, with a dark foot and a lit band at the top
+  board(k,3.9,2.7,.2,0,1.5,0,WINE,CLOTH,.01);
+  board(k,4,.2,.32,0,.1,0,INK,SATIN,.015);
+  board(k,4,.16,.32,0,2.88,0,WALNUT,WOOD,.015);
+  for(const s of[-1,1]){
+    k.bx(3.94,.014,.014,0,.21,s*.15,BRASS,0,0,0,0,METAL);
+    k.bx(3.9,.012,.016,0,2.795,s*.14,GLOW,.95);
+    k.cy(.07,.07,2.6,s*1.95,1.5,0,WALNUT,0,16);
+    for(let i=0;i<3;i++)framed(k,(i-1)*1.24,1.5,s*.1,s)
+  }
+}};
+ITEMS.pframe={n:'Movie posters',w:2.5,d:.3,h:2.1,posters:[[-.62,1.12,.09,0,1],[.62,1.12,.09,0,2]],mk(k){
+  board(k,2.44,1.86,.09,0,1.12,0,WINE,CLOTH,.02);
+  board(k,2.5,.06,.13,0,2.07,0,WALNUT,WOOD,.015);
+  board(k,2.5,.16,.13,0,.14,0,WALNUT,WOOD,.015);
+  for(const s of[-1,1]){board(k,.07,.06,.3,s*1.1,.03,0,INK,SATIN,.012);framed(k,s*.62,1.12,.045,1)}
+}};
+const COST={rugstar:[3,2,0],borne:[3,3,1],pwall:[5,4,1],pframe:[2,2,1],ropes:[1,1,1],carpet:[1,1,0],ticket:[3,3,1],reels:[2,1,2],hottub:[4,5,2],cabana:[3,4,0],parasol:[1,2,0],guard:[3,1,0],floats:[1,2,0]};
 Object.assign(VENUES.COST,COST);
 VENUES.TABS.fun.push(...Object.keys(COST));
 return{COST}

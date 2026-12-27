@@ -318,7 +318,7 @@ const SAVES=(()=>{
     // a request for the mouse that fell through is not the same as losing it
     const asked=ours||!had;
     ours=had=false;
-    if(!asked&&D.on&&!ride){relock=true;pause()}
+    if(!asked&&D.on&&!ride&&!FILM.on){relock=true;pause()}
   });
   const busyScreen=()=>ride||hold||bp||sel||mode||D.card||D.on&&D.menu||WILDS.open||journal()||CREW.open||TECH.open||$('top').style.visibility=='hidden';
   // a ride goes on where you paused it, so Escape never puts you off the train
