@@ -621,6 +621,13 @@ const potted=(k,i)=>{
     else both(k,0,.11,0,.15,.06,a,.9-hash(j,i)*.8,.15,j%3?'#4c8f55':'#b5577a',3)
   }
 };
+// what grows against the back wall stops there: leaves never come out on the other side
+function inwards(k,o,z,from){
+  [k.A,k.B].forEach((b,j)=>{for(let i=from[j];i<b.p.length;i+=3){
+    const[u,v]=flat(o,b.p[i],b.p[i+2]);
+    if(v<z)[b.p[i],b.p[i+2]]=spot(o,u,z)
+  }})
+}
 function flowers(k,o){
   const H=[.62,1.06,1.5,1.94],{V,y,zf}=store(k,o,{wood:'#5d7d66',sky:'#35564a',shelf:BIRCH,wall:'#f1e9dc',name:NAME.flowers,backs:{moss:'#35564a'},rows:{pots:H,cut:[1.5,1.94]},
     sold:()=>k.at(0,.07,0,0,()=>{
@@ -635,6 +642,7 @@ function flowers(k,o){
       });
       for(let i=0;i<4;i++){const a=i*TAU/4+.5;k.at(S(a)*.32,0,C(a)*.32,a,()=>potted(k,i))}
     })});
+  const from=[k.A,k.B].map(b=>b.p.length);
   V.L.forEach(([x,a,b],i)=>{
     const t=o.bays[i],w=b-a,n=w>.8?4:w>.5?3:2,at=j=>x+(j-(n-1)/2)*(w-.04)/n;
     if(t=='pots')k.fine(()=>[.16,...H].forEach((h,r)=>{for(let j=0;j<n;j++)if(r<4||j%2)put(k,o,at(j),h+.028,y+.27,()=>potted(k,j+r*3+i))}));
@@ -667,6 +675,7 @@ function flowers(k,o){
       })
     }
   });
+  inwards(k,o,y+.07,from);
   o.show.forEach(([x,t],i)=>put(k,o,x,.425,zf-.33,()=>{
     if(t=='tree'){
       // an orange tree in a tub, trimmed round
