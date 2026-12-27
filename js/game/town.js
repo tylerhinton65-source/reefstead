@@ -126,8 +126,7 @@ function bought(c){
   const k=['iron','sand','copper'].reduce((a,b)=>G.res[b]<G.res[a]?b:a);
   G.res[k]++;
   c.bag=45;
-  resHud();
-  if(D.on&&c.p.distanceTo(D.p)<7)got(`${c.w.n} paid 1 ${k}`)
+  resHud()
 }
 function find(c){
   const n=c.nd;
