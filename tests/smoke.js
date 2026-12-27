@@ -102,6 +102,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const a of FLATS.air){D.p.set(a.x,P.y+3,a.z);D.v.set(0,0,0);F.step(1/60);want(WILDS.air,'no air at an air plant')}
     put(0,4,10);D.yaw=0;D.pit=-.2;F.step(1/60);F.beginPart('roomL');go(.2);const no=F.bp.bad;F.placePart();F.cancel();want(F.base.m.length==1,'no room fits: '+no);
     want(WILDS.marks().some(m=>m.n==P.name),'not on the map');const n1=lights();put(0,9,-30);D.yaw=Math.PI*.75;D.pit=-.1;go(.5);F.load(was);want(n1==n0,'lights changed');return{fail:wrong.slice(0,5).join(', ')}`);
+  // Ember Ridge: lava pools under arches that you can swim through, and that are gone again when you leave
+  await run('embers',`const L=EMBERLIFE.big(9),o=L[1],wrong=[],want=(ok,s)=>ok||wrong.push(s),pools=()=>{let n=0;F.scene.traverse(m=>{if(m.parent==F.scene&&m.material==SMOKERS.mLava)n++});return n},lights=()=>{let n=0;F.scene.traverse(q=>{if(q.isLight)n++});return n},n0=lights();
+    const to=(x,z)=>{D.p.set(x,F.H(x,z)+4,z);D.v.set(0,0,0);F.G.air=99;for(let i=0;i<40;i++)WILDS.update(1/60,0,D.p,{on:true,yaw:0,fast:true});go(.3)};
+    if(!D.on)F.diveIn();to(-300,520);const a=pools();to(o.x,o.z);const b=pools();want(b>a,'no lava: '+[a,b]);const c=Math.cos(o.turn),s=Math.sin(o.turn);
+    D.p.set(o.x-s*9,F.H(o.x,o.z)+4,o.z-c*9);D.v.set(0,0,0);D.yaw=Math.atan2(-s,-c);D.pit=0;F.keys.KeyW=1;let near=99;for(let i=0;i<150;i++){F.G.air=99;F.step(1/30);near=Math.min(near,(D.p.x-o.x)*-s+(D.p.z-o.z)*-c)}F.keys.KeyW=0;want(near<-4,'the arch can not be swum through: '+near);
+    to(-300,520);want(pools()==a,'pools are left behind: '+[a,pools()]);want(L.every(q=>!FLATS.near(q.x,q.z)&&WILDS.flatAt(q.x,q.z)<.2),'a pool on building ground');want(lights()==n0,'lights changed');return{a,b,near:+near.toFixed(1),fail:wrong.join(', ')}`);
   // travelling round the map in dev mode: you end up near the place, in open water, looking at it
   await run('travel',`const dev=F.G.dev,story=F.G.story,wrong=[];F.G.dev=true;const visit=(t,x,z,far)=>{WILDS.toggle(true);const b=TRAVEL.el.querySelector('[data-t='+t+']');if(!b)return wrong.push('no button for '+t);b.click();const d=Math.hypot(D.p.x-x,D.p.z-z);
       if(WILDS.open)wrong.push('the map stayed open');if(d>far)wrong.push(t+' is '+Math.round(d)+' m off');if(blocked(D.p.x,D.p.y,D.p.z)||D.p.y<H(D.p.x,D.p.z)+1)wrong.push(t+': inside something');go(.3);if(D.in||D.dry||!D.on)wrong.push(t+': not swimming')};

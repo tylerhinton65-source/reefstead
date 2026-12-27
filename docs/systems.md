@@ -460,6 +460,11 @@ Tyler, Dec 27 2026: "one other starter spot in a different biome". A bowl in Emb
 - `FINDS` are the big ones, at most one in every 3 by 3 squares, about 58 in all: whale bones, an old boat, spilled jars, columns from Atlantis with a line of light that still works, and a coral tower (`rad` is its shape, and also where its corals sit). Each is one model. `balls` are the round shapes you bump into. Only scenery: nothing can be taken.
 - They keep off the level ground for bases, and away from landmarks and gardens. `WILDS.dress` (in `oases.js`) calls this file for every new square, and `OASES` has the tools both share.
 
+## Ember Ridge (`js/game/embers.js`, `EMBERLIFE`)
+The barest region until Tyler asked to fill in the sparse ones (Dec 27 2026). It works like the Long Sands: every plant square on the ridge is one kind of small place (`PATCH`): a lava pool, basalt steps, a meadow of tube worms, dark coral, standing stones, or nothing. Steep squares stay bare. In every 3 by 3 squares one level spot can have a big pool with a stone arch over it (`bigOf`, about 60 in all; "Next lava pool" in dev mode travel shows them).
+- A pool is one small mesh that follows the ground, with the vents' lava effect. It sits in the square's own list (`c.big`) with an empty plant list, so `wilds.js` hides and drops it with the square.
+- It keeps off level ground for bases, gardens, vents, landmarks and Hearth Hollow.
+
 ## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome in `game/reef.js`, `game/drift.js`)
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.
 - The beams are drawn in the quarter-size glow pass, 14 short steps a pixel, stopped by the depth picture so hills and buildings cut them. Phones have no depth picture, so theirs reach less far and are fainter. Light close to you is left out, or your hands turn milky. In that loop use `textureLod`: Windows gets slow to prepare plain texture reads in loops.
