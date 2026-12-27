@@ -11,13 +11,51 @@ const log=t=>{try{fs.appendFileSync(path.join(app.getPath('userData'),'log.txt')
 // what your friends see on Discord. The game must open the same with or without it
 let discord=null;try{discord=require('./discord')(log)}catch(e){log('Discord: '+e.message)}
 const wait=t=>win.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(`<title>Gone to Atlantis</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b3a4a;color:#e9fbf8;font:600 20px Segoe UI,sans-serif"><div style="text-align:center"><div id=upText>${t}</div><div id=upBar style="visibility:hidden;width:min(420px,78vw);height:16px;margin:20px auto 0;border-radius:9px;background:#03202b;overflow:hidden;box-shadow:0 0 0 2px #0b2a34,0 0 0 4px #8fa5aa"><div style="height:100%;border-radius:9px;background:linear-gradient(#a5fff0,#2cc4bb 45%,#128f97);transform:translateX(-100%);transition:transform .4s ease-out"></div></div></div>`));
+const HINT='<div style="font-weight:400;font-size:15px;opacity:.75;margin-top:10px">Press F5 to skip this and play</div>';
 // k: how far the download is, 0 to 1. The bar shows once there is something to fetch.
 // After F5 the old game can still be on the screen for a moment, without a bar to move: then do nothing
 const say=(t,k)=>win.webContents.executeJavaScript(`{const e=document.getElementById('upBar');if(e){upText.textContent=${JSON.stringify(t)};e.style.visibility='visible';e.firstChild.style.transform='translateX(${(k*100-100).toFixed(1)}%)'}}`).catch(()=>{});
-async function play(){if(busy)return;busy=true;await wait('Checking for a newer version').catch(()=>{});let v=null;
-  const t0=Date.now();try{v=await update(root(),__dirname,(n,all)=>say(`Getting the newest version: ${n} of ${all} files`,all?n/all:1));if(v.fresh)log(`updated to ${v.sha}, ${v.count} files, ${Date.now()-t0} ms`)}catch(e){log('update skipped: '+e.message);v=current(root())}
-  const dir=v?v.dir:bundled;busy=false;if(!fs.existsSync(path.join(dir,'index.html')))return wait('The first start needs internet to download the game. Connect, then press F5.');
-  win.loadFile(path.join(dir,'index.html')).then(()=>win.setTitle('Gone to Atlantis')).catch(e=>log('load: '+e.message))}
+// The game must always open. If the check or the download stalls, or the player presses F5 to skip it, the version that
+// is already here opens and the update is tried again next time. A download that was cut off carries on where it stopped.
+const CHECK=12000,STALL=25000;
+let skip=null;
+async function play(){
+  if(busy)return skip&&skip('skipped with F5');
+  busy=true;
+  const t0=Date.now(),ac=new AbortController;
+  let v=null,timer=null,stage='checking';
+  const stopped=new Promise((_,no)=>{skip=why=>{ac.abort();no(new Error(why))}});
+  stopped.catch(()=>{});
+  const limit=ms=>{
+    clearTimeout(timer);
+    timer=setTimeout(()=>skip('gave up while '+stage),ms)
+  };
+  const have=current(root());
+  // never wait long for this page: a game that is closing can hold it up
+  await Promise.race([wait('Checking for a newer version'+(have?HINT:'')).catch(()=>{}),new Promise(f=>setTimeout(f,3000))]);
+  const tell=(n,all)=>{
+    if(ac.signal.aborted)return;
+    stage=all?`downloading, ${n} of ${all} files`:'comparing files';
+    limit(STALL);
+    say(all?`Getting the newest version: ${n} of ${all} files`:'Found a newer version',all?n/all:0)
+  };
+  limit(CHECK);
+  try{
+    v=await Promise.race([update(root(),__dirname,tell,ac.signal),stopped]);
+    if(v.fresh)log(`updated to ${v.sha}, ${v.count} files, ${Date.now()-t0} ms`)
+  }catch(e){
+    log(`update skipped after ${Date.now()-t0} ms: ${e.message}`);
+    ac.abort();
+    v=current(root())
+  }
+  clearTimeout(timer);
+  skip=null;
+  const dir=v?v.dir:bundled;
+  busy=false;
+  if(!fs.existsSync(path.join(dir,'index.html')))return wait('The first start needs internet to download the game. Connect, then press F5.');
+  say('Opening the game',1);
+  win.loadFile(path.join(dir,'index.html')).then(()=>win.setTitle('Gone to Atlantis')).catch(e=>log('load: '+e.message))
+}
 app.whenReady().then(()=>{
   Menu.setApplicationMenu(null);
   session.defaultSession.setPermissionRequestHandler((w,p,cb)=>cb(p==='pointerLock'||p==='fullscreen'));
