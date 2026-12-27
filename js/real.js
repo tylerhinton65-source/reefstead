@@ -10,6 +10,7 @@ const S=Math.sin,C=Math.cos,g=(v,a)=>Math.exp(-v*v/(a*a)),cl=(v,a,b)=>Math.min(b
 function head(w,x,Y,z){
   const e=Math.abs(x),y=Y-.76,j=w.jaw,o=w.nose||1,A=w.age||0,[EX,EY,EZ,ER]=EYE,[lu,ld]=lids(w);
   let d=egg(e,y,z,0,.038,-.025,.0805,.0935,.0985);
+  d=smin(d,egg(e,y,z,.018,.066,-.024,.0575,.0575,.0885),.03);                                // a skull is squarer than an egg
   d=smin(d,egg(e,y,z,0,-.02,.009,.0625,.083,.068),.04);
   d=smin(d,cone(e,y,z,.0505*j,-.047,-.02,.02*j,-.0935,.046,.0175,.0175),.034);               // jaw
   d=smin(d,egg(e,y,z,0,-.0945,.0585,.021*j,.0145,.0145),.018);                                // chin
@@ -46,15 +47,15 @@ function head(w,x,Y,z){
     d+=.0026*g(y-MY+.0185-.12*e,.0062)*ss(.03,.006,e);                                        // over the chin
     // from the nose to the corners of the mouth, and down from there
     const n=e-.0195*o-.44*(-.031-y)-.0015*S((y+.03)*90),in2=ss(-.082,-.066,y)*ss(-.022,-.032,y);
-    d+=(.0006+.0009*A)*g(n,.0036)*in2;d-=(.0005+.0011*A)*g(n-.009,.0075)*in2
+    d+=(.0005+.0006*A)*g(n,.0042)*in2;d-=(.0005+.0011*A)*g(n-.009,.0075)*in2
   }
   const E=e+.33*(z+.012);                                                                     // ears
   if(E>.06&&Math.abs(y)<.06){
-    let q=egg(E,y,z,.0855,-.004,-.016,.0085,.033,.0185);
-    q=smax(q,-egg(E,y,z,.0945,.003,-.0135,.0075,.0225,.0118),.0035);
-    q=smin(q,egg(E,y,z,.0875,.001,-.018,.0035,.0145,.0035),.004);
-    q=smin(q,egg(E,y,z,.0855,-.004,-.0025,.004,.0065,.0045),.004);
-    q=smin(q,egg(E,y,z,.0835,-.031,-.009,.0052,.0085,.007),.006);
+    let q=egg(E,y,z,.0835,-.003,-.016,.0085,.0305,.0175);
+    q=smax(q,-egg(E,y,z,.092,.003,-.0135,.0072,.0205,.0112),.0035);
+    q=smin(q,egg(E,y,z,.0855,.001,-.018,.0035,.0145,.0035),.004);
+    q=smin(q,egg(E,y,z,.0835,-.004,-.0025,.004,.0065,.0045),.004);
+    q=smin(q,egg(E,y,z,.0805,-.029,-.0085,.0052,.0085,.007),.006);
     d=smin(d,q,.007)
   }
   d=smin(d,cone(e,y,z,0,-.25,-.02,0,-.075,-.036,.0585*w.neck,.0525*w.neck),.022);
@@ -150,7 +151,7 @@ return{head,hand,body,collar,TIPS}
 const PAINT=`
 uniform float uReal;
 // eyebrows as single hairs, lines of age, pores, and the few hairs left on top
-void lived(inout vec3 c,vec2 q,float front){
+void lived(inout vec3 c,vec2 q,float front,vec3 ao){
   vec3 p=vO;float e=q.x,y=q.y,ey=uEye.y-.76,near=1.-smoothstep(.0004,.0016,gW);
   c*=.94+.12*v3(p*61.);c=mix(c,c*vec3(1.12,.8,.76),.34*smoothstep(.45,.85,v3(p*88.+3.))*front*smoothstep(-.06,-.02,y)*smoothstep(.02,0.,y));
   c=mix(c,c*vec3(1.03,1.0,.88),.5*smoothstep(.03,.06,y)*front);
@@ -159,13 +160,16 @@ void lived(inout vec3 c,vec2 q,float front){
   float bx=(e-.0125)/.041,by=y-(ey+.0225+.0062*sin(clamp(bx,0.,1.)*2.35)-.002*bx),th=max(.0005,.0052*(1.-.55*bx)*smoothstep(-.1,.14,bx));
   if(front>.2&&bx>-.1&&bx<1.1&&abs(by)<.012){
     float lean=mix(1.5,.22,smoothstep(0.,.45,bx)),l=e-by/max(lean,.2)*.55,s1=vn(vec2(l*1500.,by*130.+7.)),s2=vn(vec2(l*2700.+4.,by*170.));
-    float m=smoothstep(th,th*.35,abs(by))*smoothstep(1.04,.85,bx)*smoothstep(-.07,.06,bx),k=m*mix(.62,smoothstep(.34,.62,s1*.6+s2*.4+.22*m),near);
-    c=mix(c,uHair*.62,k*.93);gH+=.0007*m*(.4+s1)*near;gSkin*=1.-.8*k;}
+    float m=smoothstep(th*1.25,th*.2,abs(by)+.0016*(vn(vec2(e*900.,3.))-.5))*smoothstep(1.04,.85,bx)*smoothstep(-.07,.06,bx),k=m*mix(.7,.45+.55*smoothstep(.25,.6,s1*.55+s2*.45),near);
+    c=mix(c,uHair*.7,k*.86);gH+=.0005*m*(.4+s1)*near;gSkin*=1.-.8*k;}
   // lines: across the forehead, beside the eyes, and pores
   float L=0.;if(y>.03&&front>.2){float w=y+.0035*cos(e*62.)+.0015*sin(p.x*140.);for(int i=0;i<3;i++){float t=(w-.0625-float(i)*.0125)/.0011;L+=exp(-t*t)*(i==1?1.:.7);}L*=smoothstep(.052,.03,e)*(.6+.6*vn(vec2(p.x*60.,float(int(w*80.)))));}
   vec2 cr=vec2(e-uEye.x-.0165,y-ey+.001);float ra=length(cr),an=atan(cr.y,cr.x);if(cr.x>0.&&ra<.02)L+=.8*exp(-pow(sin(an*4.6+.5)/.22,2.))*smoothstep(.001,.005,ra)*smoothstep(.018,.009,ra)*smoothstep(1.,.6,abs(an));
   gH-=.00055*uReal*L;c*=1.-.13*uReal*min(L,1.);
   gH+=(.00016*v3(p*760.)+.0003*v3(p*300.))*near;
+  // light hardly gets into the folds, and what does comes out red. Sharp edges catch some
+  c*=mix(vec3(.45,.27,.23),vec3(1.),smoothstep(.05,.88,ao.r))*mix(vec3(.6,.47,.44),vec3(1.),smoothstep(.15,.95,ao.g));
+  gGloss=max(gGloss,front*(.75*blob(q,vec2(0.,-.02),vec2(.013,.02))+.5*smoothstep(.035,.06,y)+.3*blob(q,vec2(.046,.0),vec2(.016,.01))));
   // a scalp that shines, with thin hair combed across it
   vec3 h=normalize(p-vec3(0.,.765,-.01));float f=atan(h.x,h.z),el=asin(clamp(h.y,-1.,1.))*57.29578,b0=hairline0(f),in1=smoothstep(b0+1.,b0+9.,el)*uBare;
   if(in1>0.){float r=el*.95+3.*sin(p.x*26.+.6)+p.x*60.,s=vn(vec2(r,p.x*13.)),s2=vn(vec2(r*2.7+9.,p.x*19.+5.)),k=in1*smoothstep(.42,.72,s*.55+s2*.45)*smoothstep(b0+4.,b0+22.,el);c=mix(c,uHair*.85,k*.75);gH+=.0004*k;gSkin*=1.-.7*k;}
@@ -187,6 +191,7 @@ void silk(inout vec3 c){
 }
 // shirt, belt, slacks and shoes: kind 40 for whoever has cut 4
 void office(inout vec3 c){
+  gSew=.42;
   vec3 p=vO;float e=abs(p.x),y=p.y,z=p.z;vec2 a=armUV(p);float u=a.x,v=a.y,fine=1.-smoothstep(.0004,.0013,gW),g=0.;bool arm=u>-.03&&v>-.085&&y>-.1;
   if(arm||y>.0625){
     c=uSuit;float s=arm?z:p.x;c*=mix(.985,.93+.11*smoothstep(-.3,.3,sin(s*1150.)),fine);                     // a faint stripe

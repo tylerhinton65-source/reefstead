@@ -11,8 +11,8 @@ const HIP=.93,ARM=.55,SH=[.172,.462,-.008],HEAD=[0,.765,-.01],EYE=[.0368,.775,.0
 // cut: 0 a bib, 1 stripes, 2 coloured shoulders, 3 a padded vest. has: something of their own (extraKit)
 // size: how tall. hip, waist, chest, belly, limb: how broad each part is. bust, jaw: a little shape
 // real: true human proportions, from js/real.js. cut 4: shirt, tie and slacks. age: how lined the face is, neck: how thick, thin: how bare the crown
-const JERRY={id:'jerry',real:1,cut:4,n:'Jerry',style:'office',suit:'#b7c6da',trim:'#7c2630',skin:'#d9a184',hair:'#5d5148',iris:'#6b5a42',lip:'#ab6a60',
-  size:1,hip:1.03,waist:1.06,chest:1.02,belly:.9,limb:1.02,bust:0,jaw:1.03,nose:1.12,neck:1.04,age:.8,thin:.8,shadow:.35,smile:.5};
+const JERRY={id:'jerry',real:1,cut:4,n:'Jerry',style:'office',suit:'#b7c6da',trim:'#7c2630',skin:'#d9a184',hair:'#5d5148',iris:'#6b5a42',lip:'#a85f55',
+  size:1,hip:1.03,waist:1.06,chest:1.02,belly:.9,limb:1.02,bust:0,jaw:.99,nose:1.05,neck:1.04,age:.8,thin:.8,shadow:.35,smile:.5};
 const WHO=[
   {id:'wren',cut:0,has:'studs',n:'Wren',style:'twists',suit:'#e2603a',trim:'#f2e9d8',skin:'#8a5638',hair:'#2a1d1a',iris:'#5a3418',lip:'#7d3a35',size:.975,hip:1.02,waist:.86,chest:.93,belly:0,limb:.94,bust:1,jaw:.93,smile:.9},
   {id:'juno',cut:2,n:'Juno',style:'tail',suit:'#2a8f96',trim:'#ffc65a',skin:'#efbf9d',hair:'#b5502a',iris:'#3f8a63',lip:'#c4605a',size:.95,hip:1,waist:.84,chest:.9,belly:0,limb:.9,bust:.85,jaw:.9,smile:1,freckles:1},
@@ -336,8 +336,8 @@ function* hairKit(k,w,far){
   };
   // hair of a thickness t(el,az,front) on the skull, el and az in degrees. grooves: g(turn round the pole, distance from it)
   const cap=(t,g,edge=.0016)=>(x,y,z)=>{
-    const dy=y-HC.y,dz=z-HC.z,l=Math.hypot(x,dy,dz)||1e-4,el=Math.asin(cl(dy/l,-1,1))*57.3,a=Math.atan2(x,dz)*57.3,h=lineOf(w,a),c=cl((x*G.x+dy*G.y+dz*G.z)/l,-1,1),s=Math.sqrt(1-c*c);
-    let d=head(w,x,y,z)-t(el,a)*ss(-3,15,el-h)-.0012;
+    const dy=y-HC.y,dz=z-HC.z,l=Math.hypot(x,dy,dz)||1e-4,el=Math.asin(cl(dy/l,-1,1))*57.3,a=Math.atan2(x,dz)*57.3,h=lineOf(w,a)+(w.real?2.2*S(a*.9+el*.31)+1.6*S(a*2.3+1):0),c=cl((x*G.x+dy*G.y+dz*G.z)/l,-1,1),s=Math.sqrt(1-c*c);
+    let d=head(w,x,y,z)-t(el,a)*ss(-3,w.real?34:15,el-h)-(w.real?.0004:.0012);
     if(g&&!far)d+=g(Math.atan2(x*Y.x+dy*Y.y+dz*Y.z,x*X.x+dy*X.y+dz*X.z),Math.acos(c),s)*ss(0,14,el-h);
     return smax(d,(h-el)*edge*Math.min(1,l*12),.005)
   };
@@ -358,7 +358,7 @@ function* hairKit(k,w,far){
     yield*solid(f,...BOX,.0072)
   }else if(st=='office'){
     // short at the sides and back, combed back
-    yield*solid(cap((e,a)=>mix(.0045,.0085,ss(-25,15,e))*mix(1,.3,ss(85,55,Math.abs(a))*ss(15,45,e)),(a,th,s)=>.55*locks(a,th,s)),...BOX,.0055)
+    yield*solid(cap((e,a)=>mix(.003,.0062,ss(-30,10,e))*mix(1,.45,ss(25,62,e)),(a,th,s)=>.32*locks(a,th,s)),...BOX,.0055)
   }else if(st=='crop'){
     yield*solid(cap(el=>.004+.0095*ss(18,62,el),(a,th,s)=>.0022*s*fold(a+.2*S(th*4),19)),...BOX,.0066)
   }else if(st=='scarf'){
@@ -483,9 +483,9 @@ function* beard(k,w,far,L,solid){
 }
 function* faceKit(k,w,far){
   const q=small?1.35:1,g=yield*carving((x,y,z)=>head(w,x,y,z),[-.115,w.real?.52:.545,-.14],[.115,.905,.135],far?.0155:w.real?[
-    lines(-.112,.112,x=>q*(Math.abs(Math.abs(x)-.032)<.021?.0019:Math.abs(x)<.055?.0028:.0062)),
-    lines(.52,.905,y=>q*(y>.688&&y<.709?.0017:y>.756&&y<.787?.0015:y>.665&&y<.8?.0036:.0085)),
-    lines(-.14,.128,z=>q*(z>.045?.0027:.0085))]:[
+    lines(-.112,.112,x=>q*(Math.abs(Math.abs(x)-.032)<.021?.0019:Math.abs(x)<.055?.0028:Math.abs(x)>.074?.0032:.006)),
+    lines(.52,.905,y=>q*(y>.688&&y<.709?.0017:y>.745&&y<.787?.0016:y>.665&&y<.8?.0036:.0085)),
+    lines(-.14,.128,z=>q*(z>.045?.0027:z>-.048&&z<.008?.0038:.0085))]:[
     lines(-.112,.112,x=>q*(Math.abs(x)<.062?.0039:.0085)),
     lines(.545,.9,y=>q*(y>.694&&y<.721?.0021:y>.748&&y<.802?.0028:y>.67&&y<.82?.0048:.0105)),
     lines(-.14,.128,z=>q*(z>.055?.0034:.0105))]);
@@ -499,7 +499,18 @@ function* faceKit(k,w,far){
     for(let i=0;i<I.length;i+=3)if(!(gone(I[i])&&gone(I[i+1])&&gone(I[i+2])))J.push(I[i],I[i+1],I[i+2]);
     g.setIndex(J)
   }
+  const c0=k.A.c.length;
   k.add(g,'#ffffff',0,null,41);
+  // soft shadow in the folds, worked out once and kept in the colour: red is close by, green further round, blue how sharp an edge is
+  if(w.real){
+    const P=g.attributes.position,N=g.attributes.normal,f=(x,y,z,i,h)=>head(w,x+N.getX(i)*h,y+N.getY(i)*h,z+N.getZ(i)*h)/h;
+    for(let i=0;i<P.count;i++){
+      const x=P.getX(i),y=P.getY(i),z=P.getZ(i);
+      k.A.c[c0+i*3]=cl((f(x,y,z,i,.003)+f(x,y,z,i,.007))/2,0,1);
+      k.A.c[c0+i*3+1]=cl((f(x,y,z,i,.016)+f(x,y,z,i,.034))/2,0,1);
+      k.A.c[c0+i*3+2]=cl(-f(x,y,z,i,-.006),0,1)
+    }
+  }
   k.on((x,y)=>{const n=ss(.56,.64,y);return[B.chest,1-n,B.head,n]});
   for(const s of[-1,1]){
     const EYE=eyeOf(w);

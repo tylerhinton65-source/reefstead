@@ -8,7 +8,7 @@ const {HIP,AT,ARM,SH,HEAD,EYE,LINE,POLE,lids,BONES}=PEOPLE,f3=v=>v.toFixed(4);
    Surface kinds only used here: 40 suit, 41 face, 42 a lock of hair, 43 eye, 44 rubber, 45 fin, 46 a head of hair, 47 beard */
 const PAINT=`
 uniform vec3 uSuit,uTrim,uSkin,uHair,uIris,uLip;uniform vec4 uFace;uniform vec4 uMood;uniform float uDry;uniform vec4 uPole;uniform vec3 uLid;uniform float uCut;uniform vec4 uEye,uMouth;varying float vMo;
-float gCloth,gSkin,gGloss,gW,gH;varying vec3 vHT;
+float gCloth,gSkin,gGloss,gW,gH,gSew;varying vec3 vHT;
 float aa(float d){float w=fwidth(d)+1e-5;return smoothstep(w,-w,d);}           // 1 inside, with a clean edge
 float seam(float d,float t){float w=fwidth(d)+1e-5;return smoothstep(t+w,t-w,abs(d))*min(1.,t*2.5/w);}
 vec2 armUV(vec3 p){vec2 d=vec2(abs(p.x)-${f3(SH[0])},${f3(SH[1])}-p.y);return vec2(d.x*${f3(Math.sin(ARM))}+d.y*${f3(Math.cos(ARM))},d.x*${f3(Math.cos(ARM))}-d.y*${f3(Math.sin(ARM))});}
@@ -21,8 +21,8 @@ float lineTo(vec2 p,vec2 a,vec2 b){vec2 n=normalize(vec2(b.y-a.y,a.x-b.x));retur
 void sew(inout vec3 c,float d,float l){
   float q=1.-smoothstep(.0007,.0028,gW),g=exp(-d*d/.0000011),x=abs(d)-.0042;
   gH+=.0006*exp(-x*x/.000009)-.0011*g;
-  c*=1.-.6*smoothstep(.0011+gW,.0004,abs(d))*min(1.,.002/max(gW,.0006));
-  float st=smoothstep(.0008,.0003,abs(x))*smoothstep(.16,.26,abs(fract(l*170.)-.5))*q;c=mix(c,c*1.5+.03,st*.7);gH+=.0004*st;
+  c*=1.-.6*gSew*smoothstep(.0011+gW,.0004,abs(d))*min(1.,.002/max(gW,.0006));
+  float st=smoothstep(.0008,.0003,abs(x))*smoothstep(.16,.26,abs(fract(l*170.)-.5))*q;c=mix(c,c*(1.+.5*gSew)+.03*gSew,st*.7);gH+=.0004*st;
 }
 // a cord along the edge
 void cord(inout vec3 c,vec3 k,float d,float r){float x=clamp(1.-d*d/(r*r),0.,1.);c=mix(c,k*(.72+.36*x),ed(abs(d)-r));gH+=r*.75*sqrt(x);c*=1.-.35*exp(-pow((abs(d)-r-.0012)/.0014,2.));}
@@ -105,7 +105,7 @@ float lidB(float a){return -.44+.5*a*a+.05*a+uLid.y*(1.-min(1.,a*a));}
 float blob(vec2 p,vec2 c,vec2 r){p=(p-c)/r;return exp(-dot(p,p));}
 ${REAL.PAINT}
 void face(inout vec3 c){
-  vec3 p=vO;float e=abs(p.x),y=p.y-.76,z=p.z,front=smoothstep(.0,.05,z);vec2 q=vec2(e,y);c=uSkin;gSkin=1.;
+  vec3 ao=c,p=vO;float e=abs(p.x),y=p.y-.76,z=p.z,front=smoothstep(.0,.05,z);vec2 q=vec2(e,y);c=uSkin;gSkin=1.;
   // blood under the skin: cheeks, nose, ears and chin are warmer, the brow and jaw are not
   float ck=blob(q,vec2(.046,-.018),vec2(.021,.018))*front,ns=blob(q,vec2(0.,-.024),vec2(.014,.012))*step(.082,z);
   vec3 warm=c*vec3(1.2,.72,.66);
@@ -125,7 +125,7 @@ void face(inout vec3 c){
   if(uFace.x>.5){vec2 g=p.xy*330.,i=floor(g);float r1=h1(i),r2=h1(i+31.);c=mix(c,c*vec3(.74,.53,.43),step(.72,r1)*smoothstep(.12+.2*r2,.06,length(fract(g)-.5-.5*(vec2(r2,h1(i+77.))-.5)))*.7*max(ck,ns*.8+.6*blob(q,vec2(0.,-.012),vec2(.05,.014))*step(.05,z)));}
   if(z>.045&&y<-.02){ // the mouth, on the lips modelled in people.js
     float w=(uMouth.y+.0047*uFace.z),my=uMouth.x+uFace.z*8.5*e*e,f=sqrt(clamp(1.-e*e/(w*w),0.,1.)),op=0.,d=y-my,up=.0074*uMouth.w*f*(1.-.2*exp(-e*e/.000014)),lo=.0092*uMouth.w*f;
-    float lp=smoothstep(.0011,-.0004,d>0.?d-up:-d-lo-op)*step(e,w);
+    float lp=smoothstep(uReal>0.?.0018:.0011,uReal>0.?-.0014:-.0004,d>0.?d-up:-d-lo-op)*step(e,w);
     vec3 l=uLip*(d>0.?.84:1.06);l*=.93+.14*vn(vec2(p.x*1100.,y*90.));
     c=mix(c,l,lp*(uFace.y>.5?.75:uFace.w<0.?.55:.86));gGloss=lp*.6;
     float ln=smoothstep(.0011,.0002,abs(d))*smoothstep(w+.0015,w-.001,e);c=mix(c,vec3(.13,.035,.03),ln*.8);
@@ -136,7 +136,7 @@ void face(inout vec3 c){
     float nl=e-.0195-.4*(-.022-y);c*=1.-.1*exp(-nl*nl/.000009)*smoothstep(-.05,-.04,y)*step(y,-.024)*uFace.z;
     c=mix(c,vec3(.1,.035,.03),.7*smoothstep(1.25,.75,length(vec2((e-.0062)/.0036,(y-uMouth.z-.12*(e-.006))/.0021))));
   }
-  if(uReal>.0)lived(c,q,front);
+  if(uReal>0.)lived(c,q,front,ao);
   vec3 h=normalize(p-vec3(${HEAD.map(f3)}));float f=atan(h.x,h.z),el=asin(clamp(h.y,-1.,1.))*57.29578;
   // short hairs where the hair begins
   if(e<.0845||y>.03){float t=el-hairline(f)+(vn(vec2(f*95.,el*.35))-.5)*5.;float k=smoothstep(-1.,5.,t)*abs(uFace.w)*step(0.,uFace.w);c=mix(c,uHair*.5,k);gSkin*=1.-k;}
@@ -176,6 +176,7 @@ void hair(inout vec3 c){
   float s=strands(vO,vU),fz=1.-smoothstep(.0012,.006,length(fwidth(vO)));
   float root=kd(42.)?mix(.62,1.1,smoothstep(0.,.5,vU.y)):1.,v=v3(vO*31.);
   c=uHair*mix(1.,.4+1.2*s,fz)*(.82+.36*v)*root;
+  if(uReal>0.&&!kd(47.)){vec3 d=vO-vec3(0.,.765,-.01);float t=vn(vec2(s*13.,2.5+d.y*9.));c=mix(c,vec3(.36,.35,.33)*(.6+.8*s),uReal*smoothstep(.42,.7,t)*mix(.25,.8,smoothstep(.055,-.03,d.y)*smoothstep(-.09,.0,d.z)));}
   c=mix(c,uHair*1.35+.012,.35*smoothstep(.55,.9,v3(vO*17.+4.)));   // some of it lighter, from the sun
 }
 // knitted and woven things: beanie, kerchief, scarf
@@ -235,7 +236,7 @@ const look=w=>{
     Object.assign(s.uniforms,u);
     // indoors is a switch here, not a second copy of the shape
     s.vertexShader='uniform float uDry;varying vec3 vHT;varying float vMo;\n'+BEND+'\n'+s.vertexShader.replace('#include <skinning_vertex>','if(abs(mk.y-2.)>.5&&abs(mk.y-48.)>.5)transformed=feel(transformed);\nvMo=transformed.y;\n#include <skinning_vertex>').replace('vU=uv;vO=position;','if(uDry>.5)vMk.z=-1.-abs(vMk.z);vHT=normalMatrix*(color*2.-1.);vU=uv;vO=position;');
-    s.fragmentShader=s.fragmentShader.replace('void main() {',PAINT+'\nvoid main() {\n gCloth=0.;gSkin=0.;gGloss=0.;gH=0.;gW=.62*length(fwidth(vO));')
+    s.fragmentShader=s.fragmentShader.replace('void main() {',PAINT+'\nvoid main() {\n gCloth=0.;gSkin=0.;gGloss=0.;gH=0.;gSew=1.;gW=.62*length(fwidth(vO));')
       .replace('surf(diffuseColor.rgb);','surf(diffuseColor.rgb);\n if(kd(40.)){if(uCut>3.5)office(diffuseColor.rgb);else suit(diffuseColor.rgb);}else if(kd(49.))bare(diffuseColor.rgb);else if(kd(50.))silk(diffuseColor.rgb);else if(kd(41.))face(diffuseColor.rgb);else if(kd(42.)||kd(46.)||kd(47.))hair(diffuseColor.rgb);else if(kd(43.))eye(diffuseColor.rgb);else if(kd(48.))knit(diffuseColor.rgb);else if(kd(44.))rubber(diffuseColor.rgb);else if(kd(45.))fin(diffuseColor.rgb);')
       .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
         if(vMk.y>39.)roughnessFactor=kd(43.)?mix(.5,.06,gGloss):kd(41.)||kd(49.)?mix(.8,.47+.1*v3(vO*60.)-.2*gGloss,gSkin):kd(42.)||kd(46.)||kd(47.)?.5:mix(.82,.42,gGloss);`)
@@ -254,7 +255,7 @@ const look=w=>{
           if(gSkin>.0){ // light that goes into the skin and comes out red, and a soft edge
             outgoingLight+=diffuseColor.rgb*vec3(1.,.36,.24)*gSkin*(.2*smoothstep(-.55,.25,wr)*smoothstep(.75,.1,wr)+.16*fr*fr)*amb;
             if(uDry<.5)outgoingLight+=diffuseColor.rgb*vec3(1.,.82,.62)*gSkin*.5*clamp(.55+.45*normal.z,0.,1.);} // the lamp inside the helmet
-          if(kd(43.)&&gGloss>.5){vec3 h=normalize(vV+normalize((viewMatrix*vec4(.35,.75,.3,0.)).xyz+vec3(0.,0.,.9)));outgoingLight+=vec3(1.)*smoothstep(.972,.985,dot(normal,h))*.95*amb+vec3(.5,.8,.85)*smoothstep(.975,.99,dot(normal,normalize(vV+vec3(-.45,-.35,.4))))*.22*amb;}
+          if(kd(43.)&&gGloss>.5){vec3 h=normalize(vV+normalize((viewMatrix*vec4(.35,.75,.3,0.)).xyz+vec3(0.,0.,.9)));outgoingLight+=vec3(1.)*smoothstep(uReal>0.?.985:.972,uReal>0.?.992:.985,dot(normal,h))*.95*amb+vec3(.5,.8,.85)*smoothstep(.975,.99,dot(normal,normalize(vV+vec3(-.45,-.35,.4))))*.22*amb;}
           if(kd(42.)||kd(46.)||kd(47.)){vec3 tg=normalize(vHT),h=normalize(vV+Lk);float sh=(strands(vO,vU)-.5)*.5,th=dot(normalize(tg+normal*sh),h);
             float sp=pow(sqrt(max(0.,1.-th*th)),55.)*smoothstep(-.2,.4,wr);outgoingLight+=(uHair*1.6+.05)*sp*.75*amb+diffuseColor.rgb*fr*fr*.5*amb;}
           if(gCloth>.5&&kd(40.))outgoingLight+=diffuseColor.rgb*fr*fr*fr*.4*amb;
@@ -324,7 +325,7 @@ function rig(w){
   visor.position.set(0,-.16,0);
   j.chest.add(visor);
   // a slightly bigger head, closer to the shoulders, reads better from across a room
-  j.head.position.y-=w.real?.062:.044;
+  j.head.position.y-=w.real?.073:.044;
   j.head.position.z+=.004;
   j.head.scale.setScalar(w.real?1.03:1.13);
   const tool=NEEDS.model();
