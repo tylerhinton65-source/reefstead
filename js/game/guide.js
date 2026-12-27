@@ -158,10 +158,11 @@ body:has(#ltoast.on) #goal.guide{visibility:hidden}
 @media(max-height:480px){.story.diving:not(.insub) #goal.guide:not([hidden]){display:block!important;padding:5px 12px 7px}#goal.guide :is(#goalH,#goalS){display:none}#goal.guide #goalT{font-size:14px}}`;
 document.head.append(css);
 let line=null; // what goal() last gave, so that hud() can tell whether the line on show is ours
-function goal(){
+// near: at home or not far from it. The steps before the signal are all about home, so they only show there
+function goal(near=true){
   const s=on()&&now();
   // no hurry: a while after the signal came, the usual goals show while you are at home. It stays on the strip and the maps
-  if(!s||id=='signal'&&shown>150&&home(60))return line=null;
+  if(!s||!near&&s.in<4||id=='signal'&&shown>150&&home(60))return line=null;
   const L=STEPS.filter(q=>q.in==s.in),n=L.indexOf(s),k=s.k?clamp(s.k(),0,1):0;
   return line=[s.say(),(n+k)/L.length*100]
 }
