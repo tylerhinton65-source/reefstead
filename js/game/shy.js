@@ -80,6 +80,7 @@ body.scale.setScalar(BIGNESS);
 const octo={p:new T.Vector3,to:new T.Vector3,v:new T.Vector3,on:false,wait:4,state:'sit',yaw:0,time:0,red:0,rest:0,stroll:15,calm:false,swim:0,q:new T.Quaternion,
   pts:Array.from({length:ARMS},()=>new Float32Array((NODES+1)*3)),low:Array.from({length:ARMS},()=>new Float32Array(NODES+1)),turn:0};
 const thick=s=>.115*Math.pow(1-s,.95)+.007;
+const REST=s=>thick(s)*1.16+.025; // how far the middle of an arm stays above the sand: the suckers reach furthest, and the sand is drawn in flat pieces
 const CALM=new T.Color,RED=new T.Color('#e2482c'),WHITE=new T.Color('#ffffff'),mix3=new T.Color;
 // the colour of the ground it sits on, so it is hard to see
 function blend(){
@@ -104,7 +105,9 @@ function bend(dt,t,fresh){
     const L=octo.pts[j],low=octo.low[j];
     outward(j,O);
     if(!jet)O.setY(O.y*.3).normalize();
-    const a0=Math.atan2(O.x,O.z),curl=(j%2?1:-1)*(1.3+.9*Math.sin(j*2.3)),slow=t*.45+j*1.7;
+    // neighbours bend nearly the same way, so they never cross. Only the tips curl up, each its own way
+    const a0=Math.atan2(O.x,O.z),ring=(j+.5)/ARMS*2*PI,curl=.75*Math.sin(ring)+.55,tip=(j%2?1:-1)*(1.6+.5*Math.sin(j*2.3)),slow=t*.45+j*1.7;
+    Sd.crossVectors(U,O).normalize();
     const wide0=mix(.1,.066,octo.swim),up0=mix(-.05,.03,octo.swim);
     L[0]=octo.p.x+O.x*wide0+U.x*up0;
     L[1]=octo.p.y+O.y*wide0+U.y*up0;
@@ -113,30 +116,31 @@ function bend(dt,t,fresh){
       const n=i*3,s=i/NODES;
       let tx,ty,tz;
       if(jet){
-        // they swell out in the middle, come together at the tips, and a slow wave runs down each one
-        const wide=(.16+1.1*push)*Math.cos(s*2.3)+.03,w=Math.sin(octo.time*3.4-i*.62+j*1.9)*.42*s,w2=Math.cos(octo.time*2.6-i*.55+j*2.7)*.3*s;
-        tx=O.x*wide-U.x+X.x*w+Z.x*w2;
-        ty=O.y*wide-U.y+X.y*w+Z.y*w2;
-        tz=O.z*wide-U.z+X.z*w+Z.z*w2
+        // they swell out in the middle, close at the tips, and a slow wave runs down each one, a little later in the next
+        const wide=(.2+1.05*push)*Math.cos(s*1.85)+.05+Math.cos(octo.time*2.6-i*.55+ring*2)*.2*s,w=Math.sin(octo.time*3.4-i*.62+ring)*.34*s;
+        tx=O.x*wide-U.x+Sd.x*w;
+        ty=O.y*wide-U.y+Sd.y*w;
+        tz=O.z*wide-U.z+Sd.z*w
       }else{
-        const a=a0+curl*Math.pow(s,1.8)*1.5+.5*s*Math.sin(slow-i*.32);
+        const a=a0+curl*Math.pow(s,1.6)+tip*Math.pow(s,6)+.16*s*Math.sin(slow-i*.32)+.22*Math.sin(t*.5-i*.5+ring)*s;
         tx=Math.sin(a);
         tz=Math.cos(a);
         // over the ground, and a few tips lift and feel about
         const up=j%3==0?Math.max(0,s-.62)*1.1*(1+Math.sin(slow*1.7)):0;
-        ty=clamp((low[i]+thick(s)*.9-L[n-2])/SEG,-1.3,1)+up
+        ty=clamp((low[i]+REST(s)-L[n-2])/SEG,-1.3,1)+up
       }
       const l=SEG/(Math.hypot(tx,ty,tz)||1);
       L[n]+=(L[n-3]+tx*l-L[n])*k;
       L[n+1]+=(L[n-2]+ty*l-L[n+1])*k;
       L[n+2]+=(L[n-1]+tz*l-L[n+2])*k;
-      // the ground under one arm is looked up each frame
-      if(fresh||j==octo.turn||jet&&(i+octo.turn)%4==0)low[i]=H(L[n],L[n+2]);
-      L[n+1]=Math.max(L[n+1],low[i]+thick(s)*.8);
+      // the ground under two arms is looked up each frame
+      if(fresh||(j&3)==(octo.turn&3)||jet&&(i+octo.turn)%4==0)low[i]=sandAt(L[n],L[n+2]);
+      L[n+1]=Math.max(L[n+1],low[i]+REST(s));
       const dx=L[n]-L[n-3],dy=L[n+1]-L[n-2],dz=L[n+2]-L[n-1],e=SEG/(Math.hypot(dx,dy,dz)||1);
       L[n]=L[n-3]+dx*e;
       L[n+1]=L[n-2]+dy*e;
-      L[n+2]=L[n-1]+dz*e
+      L[n+2]=L[n-1]+dz*e;
+      L[n+1]=Math.max(L[n+1],low[i]+REST(s)) // last of all, so no arm is ever pulled into the sand
     }
   }
 }
@@ -234,7 +238,7 @@ function settle(){
   octo.rest=6+R()*10
 }
 function seat(x,z){
-  octo.p.set(x,H(x,z)+.2,z);
+  octo.p.set(x,sandAt(x,z)+.2,z);
   octo.on=true;
   octo.red=0;
   octo.yaw=R()*6;
@@ -307,11 +311,11 @@ function octoStep(dt,t){
     if((octo.rest-=dt)<0){
       if(octo.rest<-5||wary>.2)octo.rest=9+R()*16;
       const x=p.x+Math.sin(octo.yaw)*dt*.22,z=p.z+Math.cos(octo.yaw)*dt*.22;
-      if(AROUND.top(x,z,.3)-H(x,z)<.4&&!domes.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+1)){p.x=x;p.z=z}else want+=2
+      if(AROUND.top(x,z,.3)-H(x,z)<.4&&!grassy(x+Math.sin(octo.yaw)*1.3,z+Math.cos(octo.yaw)*1.3)&&!domes.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+1)){p.x=x;p.z=z}else want+=2
     }
     if(d<9&&diver)want=Math.atan2(c.x-p.x,c.z-p.z);
     octo.yaw+=clamp(angle(want-octo.yaw),-1,1)*Math.min(1,dt*1.4);
-    p.y=mix(p.y,H(p.x,p.z)+.2+.03*Math.sin(t*1.1)+wary*.08,Math.min(1,dt*4));
+    p.y=mix(p.y,sandAt(p.x,p.z)+.2+.03*Math.sin(t*1.1)+wary*.08,Math.min(1,dt*4));
     qa.setFromEuler(eu.set(-.62+.06*Math.sin(t*.7)+wary*.25,octo.yaw,.06*Math.sin(t*.43),'YXZ'));
     octo.red=mix(octo.red,.14+wary*.5,Math.min(1,dt*2.5))
   }
