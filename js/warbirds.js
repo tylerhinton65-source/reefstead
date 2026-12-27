@@ -168,7 +168,8 @@ const lines=(a,b,st)=>{const n=Math.max(1,Math.round((b-a)/st));return Array.fro
    big      a three-seat bomber with a long glasshouse, not a fighter
    fold     wings folded back along the body, as in the hangar
    l, r     0: that wing is gone. gear 0: wheels up. prop: 'bent' or 0. stand: lifted onto its wheels, tail down
-   c        the paint on top */
+   c        the paint on top
+   star     a star on the sides too, instead of the ice cream cone */
 // what is painted on a plane: a yellow star on the wings, or the squadron's own badge, an ice cream cone. No real country's
 function badge(x,y,z,rx,ry,rz,r,cone){
   // painted steel like the rest, so weed takes to it no more than to the wing, but with no seams or rivets across it
@@ -209,7 +210,7 @@ function wheel(x,y,z,r,w,ry=0){
     put(lathe([[0,-w*.3],[r*.3,-w*.42],[r*.56,-w*.3],[r*.56,w*.3],[r*.3,w*.42],[0,w*.3]],16),PALE,55)
   })
 }
-// a round engine whose back is at z n0: a cowling, two rings of cylinders, and flaps that let the air out. A: top colour, D: below
+// a round engine whose back is at z n0: a cowling and two rings of cylinders. A: top colour, D: below
 function radial(n0,R,A,D=A,l=1){
   const tmp=new T.Color;
   put(lathe([[R*.96,-.05],[R*1.03,.2*l],[R*1.03,l],[R*.98,1.45*l],[R*.86,1.72*l],[R*.78,1.76*l],[R*.72,1.7*l],[R*.74,1.3*l],[R*.9,.9*l],[R*.9,.1]],26),(x,y,z)=>tmp.copy(D).lerp(A,ss(.35,-.15,z)),54,0,0,n0,PI/2);
@@ -222,7 +223,6 @@ function radial(n0,R,A,D=A,l=1){
       for(let j=0;j<(small?2:5);j++)put(disc(.17,.022,9),GREY,55,0,R*(.38+j*.09),0)
     })
   }
-  for(let i=0;i<14;i++){const a=i/14*TAU;if(C(a)<-.7)continue;box(.34*R,.3,.025,S(a)*R*1.04,C(a)*R*1.04,n0-.1,'#'+A.getHexString(),{rz:-a,rx:0})}
 }
 function plane(o={}){
   const B=o.big?1:0,q=B?1.22:1,top=o.c||NAVY,A=new T.Color(top),D=new T.Color(SKYB),tmp=new T.Color;
@@ -243,7 +243,7 @@ function plane(o={}){
     for(const e of gz)pipe(gr(e).filter(v=>v[1]>.76).sort((a,b)=>a[0]-b[0]),.022,top,54,4);
     for(const s of[-1,0,1])pipe(gz.map(e=>[s*e[1]*.8,s?.78+(e[2]-.78)*.6:e[2],e[0]]),.018,top,54,4)
   }else{ // open to the sea: a seat, a headrest and the windscreen
-    put(new T.CylinderGeometry(.46,.44,.1,seg(16)),DARK,47,0,.93,-.3,0,0,0);
+    put(new T.CylinderGeometry(.46,.44,.1,seg(16)),DARK,47,0,.93,-.3,0,0,0);put(ring(.47,.045,26),top,54,0,.975,-.3,PI/2);
     box(.5,.7,.1,0,1.1,-.72,OLIVE,{kd:47,rx:-.12});
     pipe([[-.42,.8,.35],[-.34,1.35,.2],[0,1.5,.15],[.34,1.35,.2],[.42,.8,.35]],.025,top,54,5);
     put(new T.PlaneGeometry(.7,.55),'#16323c',56,0,1.12,.33,-.35)
@@ -274,7 +274,7 @@ function plane(o={}){
   const tz=B?-5.15:-4.45,ts=B?3:2.45;
   for(const s of[-1,1])tilt(0,.36,0,0,0,0,()=>foil([[s*.08,1.7*q,tz+.35,.1],[s*ts*.75,1.25*q,tz,.09],[s*ts*.95,.8*q,tz-.25,.08],[s*ts,.35*q,tz-.5,.06]],skin));
   tilt(0,.3,0,0,0,PI/2,()=>foil([[.1,2*q,tz+.45,.09],[1.05*q,1.55*q,tz-.05,.09],[1.55*q,1.05*q,tz-.4,.08],[1.75*q,.45*q,tz-.8,.06]],top));
-  badge(.72*(B?.9:.86),.15,-2.35,0,PI/2-.14,0,.42,1);badge(-.72*(B?.9:.86),.15,-2.35,0,-PI/2+.14,0,.42,1);
+  badge(.72*(B?.9:.86),.15,-2.35,0,PI/2-.14,0,.42,!o.star);badge(-.72*(B?.9:.86),.15,-2.35,0,-PI/2+.14,0,.42,!o.star);
   // wheels, a tail wheel and the hook that caught the wire
   const gy=B?-2.3:-2.05;
   if(o.gear!==0){
@@ -289,7 +289,7 @@ function plane(o={}){
     wheel(0,-.68,F[7][0]+.05,.16,.12)
   }
   pole([0,-.05,F[7][0]+.5],[0,-.42,F[7][0]-.9],.03,.03,DARK,5);
-  if(!small)pole([.2,1.2,B?-2:-1.6],[.2,2.2,B?-2:-1.6],.02,.01,DARK,4)
+  if(!small&&!o.open)pole([.2,1.2,B?-2:-1.6],[.2,2.2,B?-2:-1.6],.02,.01,DARK,4)
 }
 // on its own wheels on a deck at y 0, tail down
 const stands=(o={})=>{const g=o.big?2.72:2.47;tilt(0,g*.985,0,-.17,0,0,()=>plane(o))};
@@ -446,12 +446,95 @@ function torpedo(L=5.4,r=.27,c=GREY){
   for(let i=0;i<4;i++)tilt(0,0,-L*.43,0,0,i*PI/2,()=>box(.025,.3,.5,0,.24,0,GUN,{kd:55}));
   for(const s of[0,1])for(let i=0;i<4;i++)tilt(0,0,-L*(.49+s*.02),0,0,i*PI/2+s*.6,()=>box(.1,.24,.02,0,.15,0,BRASS,{kd:55,ry:s?.6:-.6}))
 }
+// a pressed steel body along z, with soft corners. F: [z, half width, top, bottom], from back to front
+function shell(F,c,kd=54,g=.3){
+  const n=small?12:28,at=(z,w,t,b)=>Array.from({length:n},(_,i)=>{const a=(i+.5)/n*TAU,s=S(a),q=C(a);return[Math.sign(s)*Math.abs(s)**g*w,(t+b)/2+Math.sign(q)*Math.abs(q)**g*(t-b)/2,z]});
+  const a=F[0],b=F[F.length-1],e=.045,end=([z,w,t,b],d)=>[[z,.02,(t+b)/2+.02,(t+b)/2-.02],[z,w-e*1.6,t-e*1.6,b+e*1.6],[z,w-e,t-e,b+e],[z+d*e*.4,w-e*.3,t-e*.3,b+e*.3]];
+  const mid=F.map((q,i)=>i==0?[q[0]+e,...q.slice(1)]:i==F.length-1?[q[0]-e,...q.slice(1)]:q);
+  return loft([...end(a,1),...mid,...end(b,-1).reverse()].map(q=>at(...q)),c,kd)
+}
+// a mudguard over the wheel at x,y,z
+const guard=(x,y,z,R,w,c,a=-1.5,b=1.5)=>sheet(lines(a,b,small?.6:.2),[x-w/2,x+w/2],(q,X,off)=>[X,y+C(q)*(R-off),z+S(q)*(R-off)],{t:.045,c,ci:DARK,uv:(q,X)=>[q*R,X]});
+// a fat wheel with tread and bolts
+function tyre(x,y,z,r,w){
+  wheel(x,y,z,r,w);if(small)return;
+  tilt(x,y,z,0,0,0,()=>{
+    for(let i=0;i<18;i++)for(const e of[-1,1]){const a=(i+(e>0?.5:0))/18*TAU;tilt(0,C(a)*r,S(a)*r,a,0,0,()=>box(w*.4,.035,r*.2,e*w*.21,0,0,'#2a2e30',{kd:47,ry:e*.35}))}
+    for(const e of[-1,1])for(let i=0;i<5;i++){const a=i/5*TAU;put(disc(.028,.05,6),GUN,55,e*w*.3,C(a)*r*.36,S(a)*r*.36,0,0,PI/2)}
+  })
+}
+const lantern=(x,y,z,r=.13)=>{put(lathe([[0,-.16],[r*.6,-.14],[r,-.02],[r*1.1,.04],[r*.95,.05]],18),GUN,55,x,y,z,PI/2);put(ball(r*.94,14).scale(1,1,.3),'#dfe9e6',47,x,y,z+.03,0,0,0,.12)};
+function steering(x,y,z,rx,r=.23){tilt(x,y,z,rx,0,0,()=>{pole([0,-.6,0],[0,0,0],.03,.025,GUN,8);put(ring(r,.022,24),DARK,47,0,0,0,PI/2);put(disc(.05,.04,12),BRASS,55);for(let i=0;i<3;i++){const a=i/3*TAU;pole([0,0,0],[S(a)*r,0,C(a)*r],.013,.013,PALE,5)}})}
+const cushion=(w,h,d,x,y,z,rx=0)=>tilt(x,y,z,rx,0,0,()=>{shell([[-d/2,w/2,h/2,-h/2],[0,w/2+.01,h/2+.015,-h/2],[d/2,w/2,h/2,-h/2]],'#6b4632',47,.45);if(!small)for(let i=-1;i<2;i++)box(.012,.012,d*.86,i*w/4,h/2+.012,0,'#4d3324',{kd:47})});
 function tractor(){ // the little tug that pushed planes about, front along +z
-  box(1.5,.62,2.6,0,.72,0,YELLOW);box(1.3,.32,1,0,1.15,.65,YELLOW);box(1.1,.1,.5,0,1.1,-.45,DARK,{kd:47});box(1.1,.5,.1,0,1.35,-.75,DARK,{kd:47,rx:-.15});
-  for(const s of[-1,1])for(const e of[-1,1])wheel(s*.78,.42,e*.8,.42,.28);
-  put(ring(.24,.03,18),DARK,47,0,1.5,-.02,.9);pole([0,1.15,.2],[0,1.5,-.02],.03,.03,DARK,6);
-  for(const s of[-1,1])put(disc(.13,.1,12),WHITE,56,s*.45,1.02,1.32,PI/2);
-  box(1.6,.16,.2,0,.5,1.4,GUN)
+  shell([[-1.42,.6,.74,.36],[0,.64,.74,.34],[1.36,.56,.74,.36]],GUN);
+  // the back: a body with room for tools, and a well for your feet
+  shell([[-1.4,.7,1.08,.62],[-.9,.74,1.12,.62],[-.42,.74,1.1,.62]],YELLOW);
+  box(1.34,.05,.62,0,.76,-.1,GUN);for(let i=-3;i<4;i++)box(.03,.03,.54,i*.18,.79,-.1,PALE,{kd:55});
+  // the bonnet, narrower at the nose, with a grille and slots down its sides
+  shell([[.14,.58,1.3,.66],[.5,.56,1.3,.66],[1.05,.5,1.23,.66],[1.34,.45,1.12,.68]],YELLOW);
+  box(.7,.34,.05,0,.9,1.34,DARK,{kd:47});for(let i=-4;i<5;i++)box(.028,.34,.05,i*.08,.9,1.372,PALE,{kd:55});for(const y of[-1,1])box(.78,.05,.07,0,.9+y*.19,1.36,GUN,{kd:55});
+  if(!small)for(const s of[-1,1]){for(let i=0;i<6;i++)box(.03,.24,.035,s*.555,1.02,.36+i*.1,DARK,{kd:47,rx:.25});pole([s*.58,1.17,.22],[s*.545,1.13,.96],.014,.014,'#a8812c',5,54)}
+  pole([0,1.315,.18],[0,1.25,1.04],.016,.016,PALE,5);put(lathe([[0,0],[.06,0],[.06,.06],[.03,.08],[0,.08]],12),BRASS,55,0,1.2,1.2);
+  // the dash with two dials, the wheel, and a stick
+  shell([[.02,.6,1.36,.78],[.14,.6,1.34,.78]],DARK,55,.4);
+  for(const s of[-1,1]){put(ring(.075,.014,16),BRASS,55,s*.34,1.2,.01);put(disc(.07,.02,16),WHITE,47,s*.34,1.2,.012,PI/2);box(.008,.06,.01,s*.34+.01,1.21,-.004,RED,{kd:47,rz:s})}
+  steering(0,1.5,-.2,-.62);pole([.36,.78,-.16],[.42,1.22,-.26],.016,.014,PALE,6);put(ball(.04,8),RED,47,.42,1.24,-.26);
+  // a sprung seat for two
+  cushion(1.12,.16,.5,0,1.2,-.68);cushion(1.12,.16,.46,0,1.5,-1.02,PI/2-.2);
+  for(const s of[-1,1])pole([s*.46,1.06,-1.02],[s*.46,1.62,-1.12],.022,.022,GUN,6);
+  pipe([[-.6,1.12,-1.2],[-.6,1.74,-1.24],[-.5,1.82,-1.24],[.5,1.82,-1.24],[.6,1.74,-1.24],[.6,1.12,-1.2]],.028,GUN,55,7);
+  for(const s of[-1,1]){
+    guard(s*.8,.42,.82,.53,.34,YELLOW,-1.35,1.2);guard(s*.8,.42,-.84,.53,.34,YELLOW,-1.2,1.35);
+    tyre(s*.8,.42,.82,.41,.27);tyre(s*.8,.42,-.84,.41,.27);
+    box(.22,.05,.66,s*.76,.52,0,GUN);
+    pole([s*.4,1.02,1.16],[s*.62,1.1,1.2],.025,.025,GUN,6);lantern(s*.62,1.14,1.24);
+    put(disc(.05,.05,12),RED,47,s*.6,.94,-1.43,PI/2)
+  }
+  // a push bar with rubber on it, a hook and chain behind
+  pipe([[-.74,.5,1.4],[-.66,.5,1.58],[.66,.5,1.58],[.74,.5,1.4]],.055,GUN,55,8);box(1.1,.2,.09,0,.5,1.64,RUBBER,{kd:47});for(const s of[-1,1])pole([s*.4,.5,1.34],[s*.4,.5,1.58],.045,.045,GUN,7);
+  put(ring(.08,.024,14,4.7),GUN,55,0,.52,-1.52,0,PI/2);box(.16,.16,.1,0,.52,-1.42,GUN);
+  if(!small)for(let i=0;i<7;i++)put(ring(.045,.012,8).scale(1.4,1,1),PALE,55,-.3+i*.075,.42-S(i/6*PI)*.12,-1.46,i%2?PI/2:0);
+  // an exhaust, a can and a fire bottle
+  pipe([[.6,.6,.3],[.68,.62,.2],[.7,1,.12],[.7,1.56,.1],[.72,1.64,.02]],.032,RUST,55,7);
+  tilt(-.42,1.12,-1.27,0,.1,0,()=>{shell([[-.09,.15,.36,0],[.09,.15,.36,0]],OLIVE);box(.18,.03,.03,0,.39,0,OLIVE)});
+  put(lathe([[0,0],[.06,0],[.065,.03],[.065,.28],[.03,.34],[.03,.38],[0,.38]],14),RED,54,-.68,.9,-.2)
+}
+function crane(){ // the lorry that lifted whole planes: a cab, a winch and a long lattice arm. Front along +z
+  shell([[-2,.72,.98,.6],[0,.76,.98,.58],[2,.68,.98,.6]],GUN);
+  shell([[-1.98,1.04,1.2,.94],[.5,1.06,1.2,.94]],YELLOW);
+  for(const s of[-1,1]){for(const z of[-1.35,1.25]){tyre(s*.98,.52,z,.52,.36);guard(s*.98,.52,z,.66,.42,YELLOW,-1.25,1.25)}box(.3,.05,1.1,s*.98,.62,-.05,GUN);for(let i=0;i<4;i++)box(.3,.02,.04,s*.98,.655,-.4+i*.24,PALE,{kd:55})}
+  // the bonnet, its grille, lamps and bumper
+  shell([[.72,.66,1.62,.94],[1.4,.62,1.58,.94],[1.96,.52,1.44,.94]],YELLOW);
+  box(.8,.4,.05,0,1.18,1.965,DARK,{kd:47});for(let i=-5;i<6;i++)box(.028,.4,.05,i*.075,1.18,1.995,PALE,{kd:55});
+  if(!small)for(const s of[-1,1])for(let i=0;i<6;i++)box(.03,.26,.04,s*.655,1.28,.95+i*.11,DARK,{kd:47,rx:.25});
+  for(const s of[-1,1]){pole([s*.5,1.3,1.75],[s*.76,1.36,1.8],.028,.028,GUN,6);lantern(s*.76,1.42,1.84,.15)}
+  pipe([[-1.05,.72,1.86],[-.92,.72,2.12],[.92,.72,2.12],[1.05,.72,1.86]],.07,GUN,55,8);
+  // the cab: corner posts, open windows, a rounded roof, a seat and a wheel
+  shell([[-.62,.8,1.78,1.16],[.74,.76,1.78,1.16]],YELLOW);
+  for(const s of[-1,1]){pole([s*.74,1.72,.68],[s*.7,2.52,.5],.045,.045,YELLOW,7,54);pole([s*.76,1.72,-.56],[s*.72,2.52,-.52],.05,.05,YELLOW,7,54);
+    pole([s*.79,1.5,.1],[s*.79,1.5,.3],.02,.02,PALE,5);box(.02,.5,.02,s*.795,1.47,-.2,DARK,{kd:47});box(.02,.5,.02,s*.785,1.47,.5,DARK,{kd:47})}
+  shell([[-.66,.8,2.68,2.5],[0,.82,2.72,2.5],[.62,.78,2.66,2.5]],YELLOW);
+  box(1.36,.72,.02,0,2.14,.6,'#16323c',{kd:56,rx:-.2});pole([.06,1.8,.68],[.34,2.3,.56],.012,.012,DARK,4);
+  steering(-.3,1.98,.3,-.7,.2);cushion(.6,.14,.46,-.3,1.84,-.14);cushion(.6,.12,.44,-.3,2.12,-.42,PI/2-.15);
+  put(lathe([[0,0],[.1,0],[.1,.04],[.075,.06],[.075,.17],[.04,.22],[0,.23]],14),'#d9822e',47,.5,2.7,-.3,0,0,0,.15);
+  // behind the cab a turning ring, the winch with its rope, and a weight
+  put(lathe([[.72,0],[.72,.1],[.6,.14],[0,.14]],28),GUN,55,0,1.18,-1.25);
+  for(const s of[-1,1])box(.09,.85,.8,s*.5,1.68,-1.3,YELLOW);
+  put(disc(.24,.8,20),CANVAS,47,0,1.78,-1.34,0,0,PI/2);for(const s of[-1,1])put(disc(.34,.04,22),GUN,55,s*.42,1.78,-1.34,0,0,PI/2);
+  if(!small)for(let i=0;i<14;i++)put(ring(.245,.018,18),'#77745c',47,-.36+i*.055,1.78,-1.34,0,PI/2);
+  shell([[-2.02,.7,1.7,1.2],[-1.74,.7,1.7,1.2]],GUN);
+  put(ring(.13,.02,14),PALE,55,.6,1.9,-1.34,0,PI/2);pole([.5,1.78,-1.34],[.62,1.78,-1.34],.03,.03,PALE,6);
+  // the arm goes over the cab
+  const at=(t,x,u)=>[x*mix(.42,.13,t),mix(2.05,6.5,t)+u*mix(.24,.1,t)*.75,mix(-1.15,4.9,t)-u*mix(.24,.1,t)*.66],N=small?5:10;
+  for(const x of[-1,1])for(const u of[-1,1])pole(at(0,x,u),at(1,x,u),.045,.035,YELLOW,6,54);
+  for(let i=0;i<=N;i++){const t=i/N;for(const u of[-1,1])pole(at(t,-1,u),at(t,1,u),.022,.022,YELLOW,4,54);for(const x of[-1,1])pole(at(t,x,-1),at(t,x,1),.022,.022,YELLOW,4,54);
+    if(i<N&&!small){const q=(i+1)/N,f=i%2?1:-1;for(const x of[-1,1])pole(at(t,x,f),at(q,x,-f),.02,.02,YELLOW,4,54);for(const u of[-1,1])pole(at(t,f,u),at(q,-f,u),.02,.02,YELLOW,4,54)}}
+  // a frame that holds it up, ropes, and the hook on its block
+  for(const s of[-1,1]){pole([s*.5,1.5,-1.7],[s*.12,3.5,-1.95],.045,.04,YELLOW,7,54);pole([s*.5,2,-1.1],[s*.12,3.5,-1.95],.035,.035,YELLOW,6,54);wire([s*.1,3.5,-1.95],[s*.1,6.55,4.85],.016);}
+  pole([-.18,3.5,-1.95],[.18,3.5,-1.95],.05,.05,GUN,8);put(disc(.17,.07,18),GUN,55,0,6.56,4.98,0,0,PI/2);
+  wire([0,2.02,-1.3],[0,6.72,4.9],.016);for(const s of[-1,1])wire([s*.05,6.5,5.12],[s*.05,3.45,5.12],.014);
+  shell([[5.06,.09,3.5,3.12],[5.18,.09,3.5,3.12]],RED);put(disc(.13,.2,16),GUN,55,0,3.36,5.12,0,0,PI/2);pole([0,3.14,5.12],[0,2.98,5.12],.035,.035,GUN,7);put(ring(.13,.04,16,4.4),GUN,55,0,2.86,5.12,0,0,2);
 }
 function motor(){ // a spare plane engine on a stand
   for(const s of[-1,1]){pole([s*.7,0,-.6],[s*.4,1.3,0],.06,.06,YELLOW,6);pole([s*.7,0,.7],[s*.4,1.3,0],.06,.06,YELLOW,6);pole([s*.7,.08,-.6],[s*.7,.08,.7],.06,.06,YELLOW,6)}
@@ -609,7 +692,7 @@ function inSub(x,y,z){
   return z>30.7||Math.hypot(x,z-7.4)<.3
 }
 const api={use,tilt,by,put,box,lathe,ball,ring,disc,pole,pipe,wire,rail,loft,foil,sheet,lines,seg:n=>seg(n),
-  plane,stands,inPlane,flyingBoat,inBoat,boatIn,scout,inScout,badge,wheel,quad,single,bomb,torpedo,tractor,motor,SUB,subShell,subRooms,inSub,signs:[],
+  plane,stands,inPlane,flyingBoat,inBoat,boatIn,scout,inScout,badge,wheel,quad,single,bomb,torpedo,tractor,crane,shell,motor,SUB,subShell,subRooms,inSub,signs:[],
   get k(){return k},get small(){return small},
   col:{NAVY,SKYB,GUN,GREY,PALE,RUST,DARK,RUBBER,BRASS,WHITE,YELLOW,RED,OLIVE,CANVAS}};
 return api})();
