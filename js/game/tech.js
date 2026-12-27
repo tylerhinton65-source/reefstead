@@ -22,8 +22,8 @@ const PORT=!!PARTS.harbor; // the sunken harbor counts as soon as js/parts.js ha
 // what each pack opens. The things for the fun rooms come out of their list, so new ones are locked by themselves.
 // Each landmark gives a better ride to the next one (Tyler, Dec 27 2026). was: things it opened in an earlier version, so it still does
 const PACKS={
-  galleon:{l:'the galleon',opens:['tadpole','quay','lift','bridge','solarbig','batbig','bigdome','fishfarm','bar','gym','cinema','swim','shops','bill','billt','tvt','radar'],
-    words:'the Tadpole, a small sub, with a dock to build it in, elevators, skybridges, a large solar array, battery banks, the big farm dome, the fish farm, a bar, a gym, a movie theater, a pool, shops, and signs and screens',
+  galleon:{l:'the galleon',opens:['tadpole','quay','lift','bridge','solarbig','batbig','bigdome','fishfarm','bar','gym','cinema','swim','shops','workshop','bill','billt','tvt','radar'],
+    words:'the Tadpole, a small sub, with a dock to build it in, elevators, skybridges, a large solar array, battery banks, the big farm dome, the fish farm, a bar, a gym, a movie theater, a pool, shops, a workshop to keep them stocked, and signs and screens',
     near:75,say:'parts'},
   // first: these were locked in the first version already
   wreck:{l:'the sunken aircraft carrier',opens:['stop','geo','minnow'],was:['quay'],
