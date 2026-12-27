@@ -165,18 +165,23 @@ const lines=(a,b,st)=>{const n=Math.max(1,Math.round((b-a)/st));return Array.fro
 
 /* ---------- planes ----------
    They point along +z; y 0 is the middle of the body and z 0 is by the wings. o:
-   big      a three-seat bomber with a long glasshouse and a turret, not a fighter
+   big      a three-seat bomber with a long glasshouse, not a fighter
    fold     wings folded back along the body, as in the hangar
    l, r     0: that wing is gone. gear 0: wheels up. prop: 'bent' or 0. stand: lifted onto its wheels, tail down
    c        the paint on top */
-// the squadron's badge, on the wings and the body: an ice cream cone, after the best machine on the ship
-function badge(x,y,z,rx,ry,rz,r){
+// what is painted on a plane: a yellow star on the wings, or the squadron's own badge, an ice cream cone. No real country's
+function badge(x,y,z,rx,ry,rz,r,cone){
   // painted steel like the rest, so weed takes to it no more than to the wing, but with no seams or rivets across it
   const flat=(g,...q)=>{const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,.8,.62);put(g,...q)};
   tilt(x,y,z,rx,ry,rz,()=>{
     flat(disc(r,.012,28),'#f0e2bc',54,0,0,0,PI/2,0,0,.08);
     flat(disc(r*.9,.014,28),'#0f4f63',54,0,0,.002,PI/2);
     const s=new T.Shape,q=new T.Shape,n=small?16:32;
+    if(!cone){
+      for(let i=0;i<10;i++){const a=i/10*TAU,e=r*(i%2?.36:.8);i?s.lineTo(S(a)*e,C(a)*e):s.moveTo(0,e)}
+      flat(new T.ShapeGeometry(s),'#ffc928',54,0,0,.014,0,0,0,.14);
+      return
+    }
     s.moveTo(0,-r*.74);s.lineTo(r*.34,r*.06);s.lineTo(-r*.34,r*.06);
     flat(new T.ShapeGeometry(s),'#e89a3c',54,0,0,.012,0,0,0,.14);
     // the scoop, with a wavy edge where it has started to melt
@@ -231,10 +236,10 @@ function plane(o={}){
   radial(n0,R,A,D);
   if(o.prop!==0)propeller(cz+.1,B?2:1.95,o);
   // the glasshouse, with its frames
-  const gz=B?[[.95,.38,.98],[.35,.52,1.62],[-.6,.52,1.72],[-1.6,.5,1.72],[-2.5,.46,1.62]]:[[.75,.34,.94],[.25,.44,1.44],[-.5,.46,1.56],[-1.15,.42,1.45],[-1.75,.26,1.06]];
+  const gz=B?[[.95,.38,.98],[.35,.52,1.62],[-.6,.52,1.72],[-1.6,.5,1.72],[-2.5,.46,1.58],[-3.4,.3,1.22]]:[[.75,.34,.94],[.25,.44,1.44],[-.5,.46,1.56],[-1.15,.42,1.45],[-1.75,.26,1.06]];
   const gr=([z,w,t])=>{const y=.78;return Array.from({length:12},(_,i)=>{const a=i/12*TAU;return[S(a)*w,y+Math.max(-.12,C(a))*(t-y),z]})};
   if(!o.open){
-    loft([[gz[0][0]+.12,.2,.84],...gz,[gz[4][0]-.1,.2,.9]].map(gr),'#16323c',56);
+    loft([[gz[0][0]+.12,.2,.84],...gz,[gz[gz.length-1][0]-.12,.18,.9]].map(gr),'#16323c',56);
     for(const e of gz)pipe(gr(e).filter(v=>v[1]>.76).sort((a,b)=>a[0]-b[0]),.022,top,54,4);
     for(const s of[-1,0,1])pipe(gz.map(e=>[s*e[1]*.8,s?.78+(e[2]-.78)*.6:e[2],e[0]]),.018,top,54,4)
   }else{ // open to the sea: a seat, a headrest and the windscreen
@@ -242,11 +247,6 @@ function plane(o={}){
     box(.5,.7,.1,0,1.1,-.72,OLIVE,{kd:47,rx:-.12});
     pipe([[-.42,.8,.35],[-.34,1.35,.2],[0,1.5,.15],[.34,1.35,.2],[.42,.8,.35]],.025,top,54,5);
     put(new T.PlaneGeometry(.7,.55),'#16323c',56,0,1.12,.33,-.35)
-  }
-  if(B){ // a turret at the back of the glasshouse
-    put(ball(.5,18),'#16323c',56,0,1.42,-3.05);
-    for(const a of[0,PI/2])put(ring(.505,.02,24),top,54,0,1.42,-3.05,0,a);
-    pole([.12,1.5,-3.4],[.12,1.72,-4.35],.03,.03,DARK,6)
   }
   // wings: a short middle piece, and outer ones that can fold
   const ch=B?3.2:2.75,X0=.55,X1=B?2.9:2.2,X2=B?8.2:6.5,wy=B?-.55:-.62,zf=B?1.35:1.15;
@@ -274,7 +274,7 @@ function plane(o={}){
   const tz=B?-5.15:-4.45,ts=B?3:2.45;
   for(const s of[-1,1])tilt(0,.36,0,0,0,0,()=>foil([[s*.08,1.7*q,tz+.35,.1],[s*ts*.75,1.25*q,tz,.09],[s*ts*.95,.8*q,tz-.25,.08],[s*ts,.35*q,tz-.5,.06]],skin));
   tilt(0,.3,0,0,0,PI/2,()=>foil([[.1,2*q,tz+.45,.09],[1.05*q,1.55*q,tz-.05,.09],[1.55*q,1.05*q,tz-.4,.08],[1.75*q,.45*q,tz-.8,.06]],top));
-  badge(.72*(B?.9:.86),.15,-2.35,0,PI/2-.14,0,.42);badge(-.72*(B?.9:.86),.15,-2.35,0,-PI/2+.14,0,.42);
+  badge(.72*(B?.9:.86),.15,-2.35,0,PI/2-.14,0,.42,1);badge(-.72*(B?.9:.86),.15,-2.35,0,-PI/2+.14,0,.42,1);
   // wheels, a tail wheel and the hook that caught the wire
   const gy=B?-2.3:-2.05;
   if(o.gear!==0){
@@ -485,9 +485,14 @@ function subShell(){
   const tw=(y,e=0)=>Array.from({length:20},(_,i)=>{const a=i/20*TAU;return[S(a)*(1.05+e),y,7+C(a)*(C(a)>0?2.7:3)*(1+e*.4)]});
   loft([tw(2.7),tw(4.2),tw(5.6),tw(5.7,.12),tw(5.9,.12)],steel,54);
   loft([tw(5.9,.04),tw(5.05,-.06),tw(5,-.9)],'#4c5860',54,{in:1});
+  // a floor to stand on, with a round hatch, and a step up to look over the front
+  {const s=new T.Shape(tw(5.1,-.05).map(q=>new T.Vector2(q[0],-q[2])));for(const[y,d]of[[5,.1]])put(new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false}),'#6d7a7a',54,0,y,0,-PI/2)}
+  put(disc(.42,.09,22),GUN,55,0,5.14,5.3);put(ring(.44,.045,24),PALE,55,0,5.16,5.3,PI/2);put(ring(.16,.025,16),RED,55,0,5.24,5.3,PI/2);
+  box(1.3,.24,.6,0,5.2,8.7,GUN);
   for(const[x,z,h]of[[0,7.4,9.4],[.12,6.4,8.6]]){pole([x,4.9,z],[x,h,z],.13,.09,PALE,10);put(ball(.12,10),DARK,56,x,h,z)}
   pole([-.3,5,5.4],[-.3,8,5.2],.05,.03,GUN,6);
-  rail([[-.9,5.8,4.6],[-.6,5.8,3.9],[.6,5.8,3.9],[.9,5.8,4.6]],1,GUN);
+  // a rail that stands on the rim, round the back
+  {const R=tw(5.88,.06),b=[7,8,9,10,11,12,13].map(i=>R[i]);rail(b,.8,GUN,9)}
   wire([0,8.4,6.4],[0,3.3,-20],.025,1.4);wire([0,9.2,7.4],[0,3.3,37.6],.025,.6);
   // a deck gun, planes and rudders, two screws
   tilt(0,3.12,19,0,.35,0,()=>{put(lathe([[.7,0],[.7,.15],[.34,.3],[.3,.8],[0,.8]],16),GUN,54);tilt(0,1.05,0,-.12,0,0,()=>{box(.5,.45,1.1,0,0,-.2,GUN);pole([0,.05,.2],[0,.05,3.1],.13,.08,GUN,12);pole([0,.05,3],[0,.05,3.25],.12,.12,DARK,12)});for(const s of[-1,1])put(ring(.2,.02,16),PALE,55,s*.45,1.1,-.3,0,PI/2)});
@@ -521,7 +526,7 @@ function subRooms(lamp){
   pole([.12,1.2,6.4],[.12,2.6,6.4],.12,.12,PALE,10);
   for(const s of[-1,1]){
     for(let i=0;i<(small?3:6);i++){const z=2.6+i*1.35;tilt(s*2.02,.1+(i%2)*.5,z,0,-s*PI/2,0,()=>{put(disc(.24,.08,20),BRASS,55,0,0,0,PI/2);put(disc(.2,.1,20),WHITE,47,0,0,.005,PI/2);box(.02,.15,.01,.02,.05,.06,RED,{kd:47,rz:i})})}
-    for(let i=0;i<4;i++){const z=3.2+i*1.9;pole([s*2.2,-.5,z],[s*1.75,-.5,z],.03,.03,GUN,5);put(ring(.24,.03,16),[RED,BRASS,PALE,RED][i],55,s*1.75,-.5,z,0,PI/2);if(!small)for(let j=0;j<3;j++)tilt(s*1.75,-.5,z,j*PI/3,0,0,()=>pole([0,-.24,0],[0,.24,0],.018,.018,GUN,4))}
+    for(let i=0;i<4;i++){const z=3.2+i*1.9;pole([s*2.5,-.5,z],[s*1.75,-.5,z],.03,.03,GUN,5);put(ring(.24,.03,16),[RED,BRASS,PALE,RED][i],55,s*1.75,-.5,z,0,PI/2);if(!small)for(let j=0;j<3;j++)tilt(s*1.75,-.5,z,j*PI/3,0,0,()=>pole([0,-.24,0],[0,.24,0],.018,.018,GUN,4))}
   }
   box(1,.08,1.5,1.35,-.45,4.2,'#7a6a52',{kd:47});box(.9,.7,1.3,1.4,-.9,4.2,GUN);box(.75,.01,1.1,1.3,-.4,4.2,WHITE,{kd:47,ry:.1});
   for(const z of[2.9,3.9]){pole([-1.3,f,z],[-1.3,-.7,z],.05,.05,GUN,6);put(disc(.24,.08,14),RED,47,-1.3,-.68,z)}
