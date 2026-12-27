@@ -2,14 +2,15 @@
    F2 while playing, or "Report a bug" on the pause menu, takes a picture of the game, asks what happened and adds the
    details that help to find it: where you were, what you were doing, the version, the graphics card and the last errors.
    Everything that goes in is shown on the panel first. Nothing private goes in: no names of saves and no folders.
-   For now a report becomes one picture with the words written underneath, kept by whoever made it (`keep`). When there is
-   an online inbox, send `made` there instead, and change the words on the panel. This code is public, so a
-   key, a password or a Discord webhook must never be written in here: the inbox has to be safe with its address known.
+   With an address in INBOX a report goes to the relay in tools/bug-inbox, which puts it in a private place only Tyler sees.
+   Without one, or when sending fails, it becomes one picture with the words written underneath, kept by whoever made it.
+   This code is public, so a key, a password or a Discord webhook must never be written in here. The relay holds the key.
    The picture shows the sea and the rooms, not the buttons and panels on top: a web page can't photograph those.
    This file is listed before film.js, inventory.js and saves.js so that it hears keys first. */
 const REPORT=(()=>{
 const WIDE=1600,LONGEST=1000; // how wide the picture gets, and how many letters fit in a report
 const errors=[];
+let INBOX=''; // the address of the relay. Safe to publish
 let made=null,ours=false,slow=0;
 
 /* The last things that went wrong. Folders are cut off: on a computer they can hold somebody's name */
@@ -88,6 +89,7 @@ box.innerHTML=`<div class="metal">
 document.body.append(box);
 const q=s=>box.querySelector(s),text=q('textarea'),note=q('p'),button=q('.go');
 const HOW='This makes one picture with your words under it, to send to whoever makes the game. Nothing is sent by itself.';
+const SENDS='This sends your words, the picture and the details to the people who make the game. Only they see it.';
 
 function open(){
   if(!box.hidden||!FATHOM.ready)return;
@@ -102,8 +104,9 @@ function open(){
     b.textContent=v;
     return[a,b]
   }));
-  note.textContent=HOW;
-  button.textContent='Save report';
+  note.textContent=INBOX?SENDS:HOW;
+  button.textContent=INBOX?'Send report':'Save report';
+  button.disabled=false;
   box.hidden=false;
   if(!coarse)text.focus() // on a phone the keyboard would cover the picture
 }
@@ -170,20 +173,44 @@ function file(){
   for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);
   return new File([a],`Gone to Atlantis bug ${new Date().toLocaleString('sv').replace(/:/g,'.')}.jpg`,{type:'image/jpeg'})
 }
-async function keep(){
+function done(m,t){
+  m.kept=true;
+  if(made!=m)return;
+  note.textContent=t;
+  button.textContent='Done';
+  button.disabled=false
+}
+function press(){
   if(made.kept)return close();
   if(!text.value.trim()){
     note.textContent='Write a few words about what happened first.';
     return text.focus()
   }
-  const m=made,f=file(),done=t=>{
-    m.kept=true;
+  INBOX&&!made.failed?send():keep()
+}
+// If it does not get there, nothing is lost: the words stay, and the next press saves a file
+async function send(){
+  const m=made;
+  button.disabled=true;
+  button.textContent='Sending';
+  try{
+    const picture=m.shot?m.shot.toDataURL('image/jpeg',.85).split(',')[1]:'';
+    // plain text, so the browser sends it straight away without asking the relay first
+    const r=await fetch(INBOX,{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({text:text.value.trim(),details:m.list,picture}),signal:AbortSignal.timeout(25000)});
+    if(!r.ok)throw Error(r.status);
+    done(m,'Thank you! Your report is in, and that helps to fix it.')
+  }catch(e){
+    m.failed=true;
     if(made!=m)return;
-    note.textContent=t;
-    button.textContent='Done'
-  };
+    note.textContent='It could not be sent right now. You can save it as a picture instead, or close this and try again later. Your words stay here.';
+    button.textContent='Save report';
+    button.disabled=false
+  }
+}
+async function keep(){
+  const m=made,f=file();
   if(coarse&&navigator.canShare&&navigator.canShare({files:[f]}))
-    try{await navigator.share({files:[f]});return done('Thank you! That helps to fix it.')}catch(e){if(e.name=='AbortError')return}
+    try{await navigator.share({files:[f]});return done(m,'Thank you! That helps to fix it.')}catch(e){if(e.name=='AbortError')return}
   const a=document.createElement('a');
   a.href=URL.createObjectURL(f);
   a.download=f.name;
@@ -191,9 +218,9 @@ async function keep(){
   a.click();
   a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
-  done(`Thank you! The report is "${f.name}". Look in Downloads if you weren't asked where.`)
+  done(m,`Thank you! The report is "${f.name}". Look in Downloads if you weren't asked where.`)
 }
-button.onclick=keep;
+button.onclick=press;
 q('.x').onclick=close;
 box.addEventListener('pointerdown',e=>{if(e.target==box)close()});
 $('mReport').onclick=open;
@@ -211,5 +238,5 @@ addEventListener('keydown',e=>{
   e.stopImmediatePropagation();
   open()
 },true);
-return{open,close,pace,file,errors,el:box}
+return{open,close,pace,file,errors,el:box,get inbox(){return INBOX},set inbox(v){INBOX=v}}
 })();

@@ -16,25 +16,31 @@ const PICKS=[
   {id:'tower',n:'Your first tower',pic:'round',opens:['round'],where:'Base, then Towers and dome',
     txt:'A round glass tower with an elevator. Three floors to start with, for homes, shops, a gym or whatever you like.'},
   {id:'everlight',n:'Everlights',pic:'everout',opens:['everin','everout'],where:'Outside and Furniture',
-    txt:'Lamps that shine for good, day and night, and never need power. One for indoors and one for the seafloor.'},
-  {id:'tadpole',n:'A small sub',pic:'tadpole',opens:['tadpole','quay'],where:'Travel',
-    txt:'The Tadpole, a little sub with a dry cabin under a clear dome, and a dock to build it in. Faster than swimming, and your air stays full.'}
+    txt:'Lamps that shine for good, day and night, and never need power. One for indoors and one for the seafloor.'}
 ];
-// what each pack opens. The things for the fun rooms come out of their list, so new ones are locked by themselves
+const PORT=!!PARTS.harbor; // the sunken harbor counts as soon as js/parts.js has its finds. Until then its sub comes with Atlantis
+// what each pack opens. The things for the fun rooms come out of their list, so new ones are locked by themselves.
+// Each landmark gives a better ride to the next one (Tyler, Dec 27 2026). was: things it opened in an earlier version, so it still does
 const PACKS={
-  galleon:{l:'the galleon',opens:['lift','bridge','solarbig','batbig','bigdome','fishfarm','bar','gym','cinema','swim','shops','bill','billt','tvt','radar'],
-    words:'elevators, skybridges, a large solar array, battery banks, the big farm dome, the fish farm, a bar, a gym, a movie theater, a pool, shops, and signs and screens',
+  galleon:{l:'the galleon',opens:['tadpole','quay','lift','bridge','solarbig','batbig','bigdome','fishfarm','bar','gym','cinema','swim','shops','bill','billt','tvt','radar'],
+    words:'the Tadpole, a small sub, with a dock to build it in, elevators, skybridges, a large solar array, battery banks, the big farm dome, the fish farm, a bar, a gym, a movie theater, a pool, shops, and signs and screens',
     near:75,say:'parts'},
   // first: these were locked in the first version already
-  wreck:{l:'the sunken aircraft carrier',opens:['stop','geo','minnow','quay'],
-    words:'monorail stations, geothermal plants, and the Minnow, a bigger sub, with a dock to build it in',near:115,say:'carrier',first:1,sign:'Star plate',
+  wreck:{l:'the sunken aircraft carrier',opens:['stop','geo','minnow'],was:['quay'],
+    words:'monorail stations, geothermal plants, and the Minnow, a bigger and faster sub',near:115,say:'carrier',first:1,sign:'Star plate',
     lit:'And the star plate has lit up. It points to something very big, far out on the sand. It is on your map now.',
     way:'When you like: the star plate points to something big'},
-  atlantis:{l:'Atlantis',opens:['grand','long','wide','oval','twist','spire','manatee'],
-    words:'the grand dome, five new kinds of tower, towers as tall as you like, and the Manatee, the biggest sub of all',near:230,say:'atlantis',
+  ...(PORT?{harbor:{l:'Farewell Harbor',opens:['manatee'],words:'the Manatee, the biggest sub of all',
+    near:130,say:'harbor',first:1,sign:'Harbor?',
+    lit:'And the strange parts have started to pull, gently, all the same way, to a harbor that is on no chart. It is on your map now.',
+    way:'When you like: the strange parts all pull the same way'}}:{}),
+  atlantis:{l:'Atlantis',opens:['grand','long','wide','oval','twist','spire',...(PORT?[]:['manatee'])],was:['manatee'],
+    words:'the grand dome, five new kinds of tower, '+(PORT?'and towers as tall as you like':'towers as tall as you like, and the Manatee, the biggest sub of all'),
+    near:230,say:'atlantis',
     first:1,few:10,sign:'Atlantis?',
-    lit:'And the strange parts have started to pull, gently, all the same way: far out, and deep. It is on your map now. You quit your job for this.',
-    way:'When you like: the strange parts all pull the same way'}
+    lit:PORT?'And now you know where every ship in that harbor was going. It is on your map now. You quit your job for this.':
+      'And the strange parts have started to pull, gently, all the same way: far out, and deep. It is on your map now. You quit your job for this.',
+    way:'When you like: '+(PORT?'go where all those ships were going':'the strange parts all pull the same way')}
 };
 const FOOD=['ltable','food1','food7']; // what a canteen needs stays open
 const FEW=7;   // from this many on, the hints name the rooms that are left
@@ -42,6 +48,9 @@ const LATER=[],FLOORS=3; // LATER: locked, but in no pack yet
 const pickOf=id=>PICKS.find(p=>p.opens.includes(id));
 const tree=()=>G.story&&!!G.tree;
 const packs=()=>tree()&&G.tree>1;
+// opened by a pack, or in a version when it came another way
+const kept=id=>Object.keys(PACKS).some(l=>opened(l)&&(PACKS[l].was||[]).includes(id))||
+  ['tadpole','quay'].includes(id)&&LOOT.made.has('tadpole');
 const chosen=p=>LOOT.made.has(p.id);
 const found=()=>LOOT.items.filter(q=>q.d.t=='relic'&&q.got).length;
 const finds=l=>LOOT.items.filter(q=>q.where==l&&(q.d.t=='part'||q.d.t=='relic'));
@@ -59,7 +68,7 @@ const bench=()=>`the workbench ${SHIP.b?'on your boat':'in the pod'}`;
 function no(id){
   if(!tree()||G.dev)return'';
   const p=pickOf(id),l=packOf(id);
-  if(l&&opened(l)||p&&chosen(p))return'';
+  if(l&&opened(l)||p&&chosen(p)||kept(id))return'';
   if(l&&!p){
     return all(l)?`Locked. Take the ${many(l)} ${PARTS[l].more} to ${bench()} to open it`:
       `Locked. ${PACKS[l].l[0].toUpperCase()+PACKS[l].l.slice(1)} has the tech for this: ${count(l)} of ${finds(l).length} ${PARTS[l].more} found`
@@ -152,11 +161,11 @@ const st=el('style');
 st.textContent=`#tech{position:fixed;inset:0;z-index:7;background:#03202cb0;display:grid;place-items:center;padding:12px}#tech[hidden]{display:none}
 #tech>div{width:min(860px,100%);max-height:100%;overflow:auto}
 #tech p{margin:0;font-size:16px;line-height:1.4;color:var(--soft)}#tech .body>p{color:var(--ink)}#tech .body>p+p{margin-top:8px}
-#tech .three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+#tech .three{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:12px;margin:14px 0}
 #tech .three button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 14px 16px;text-align:center;font-weight:400;border-radius:14px}
 #tech .three img{width:100%;height:150px;object-fit:contain}#tech .three b{font-size:20px;line-height:1.2}#tech .three span{font-size:15px;line-height:1.35;color:var(--soft)}
 #tech .three .on span{color:#e6fbf8}
-#tech .end{display:flex;flex-wrap:wrap;gap:10px}#tech .end button{min-height:50px;padding:0 20px;font-size:17px}#tech .end .go{flex:1}
+#tech p+.end{margin-top:14px}#tech .end{display:flex;flex-wrap:wrap;gap:10px}#tech .end button{min-height:50px;padding:0 20px;font-size:17px}#tech .end .go{flex:1}
 @media(max-width:700px){#tech{padding:8px}#tech .three{grid-template-columns:1fr;gap:8px}#tech .three button{display:grid;grid-template-columns:92px 1fr;gap:2px 12px;text-align:left;padding:8px 12px}
 #tech .three img{height:74px;grid-row:1/3}#tech .three b{font-size:18px;align-self:end}#tech .three span{align-self:start}}`;
 document.head.append(st);
@@ -172,35 +181,26 @@ function pic(id){
   if(id=='everout')return thumb[id]||(thumb[id]=partThumb(id));
   if(pics[id])return pics[id];
   const g=new T.Group,c=new T.PerspectiveCamera(24,1.26,.1,200);
-  if(id=='tadpole'){
-    const k=new Kit;
-    MORESUBS.tadpole.hull(k);
-    MORESUBS.tadpole.cockpit(k);
-    g.add(build(bakeKit(k)));
-    c.position.set(0,2.6,8.6);
-    c.lookAt(0,.05,0)
-  }else{
-    const L=cellsOf({t:id,i:0,k:0,r:0}),q=SKYP(id),has=(i,k)=>L.some(c=>c[0]==i&&c[1]==k),w=(PIECES[id].w-1)/2,d=(PIECES[id].d-1)/2;
-    for(let l=0;l<FLOORS;l++){
-      const m=build(kitB(ROOMS.buildModule({
-        t:id,r:0,i:0,k:0,l,
-        ...(l<FLOORS-1?{over:{x:0,z:0,R:q.R,a:q.a,turn:0,flush:true,ledge:true}}:{}),
-        cells:L.map(([i,k])=>({x:i-w,z:k-d,e:[0,1,2,3].map(n=>has(i+DX[n],k+DZ[n])?'open':l||n||i!=w?'pano':'hatch'),hu:0,hd:0,top:l<FLOORS-1,legs:false}))
-      })));
-      m.position.y=l*LV;
-      g.add(m)
-    }
-    c.position.set(0,17,54);
-    c.lookAt(0,LV*FLOORS/2+1,0)
+  const L=cellsOf({t:id,i:0,k:0,r:0}),q=SKYP(id),has=(i,k)=>L.some(c=>c[0]==i&&c[1]==k),w=(PIECES[id].w-1)/2,d=(PIECES[id].d-1)/2;
+  for(let l=0;l<FLOORS;l++){
+    const m=build(kitB(ROOMS.buildModule({
+      t:id,r:0,i:0,k:0,l,
+      ...(l<FLOORS-1?{over:{x:0,z:0,R:q.R,a:q.a,turn:0,flush:true,ledge:true}}:{}),
+      cells:L.map(([i,k])=>({x:i-w,z:k-d,e:[0,1,2,3].map(n=>has(i+DX[n],k+DZ[n])?'open':l||n||i!=w?'pano':'hatch'),hu:0,hd:0,top:l<FLOORS-1,legs:false}))
+    })));
+    m.position.y=l*LV;
+    g.add(m)
   }
+  c.position.set(0,17,54);
+  c.lookAt(0,LV*FLOORS/2+1,0);
   g.rotation.y=.8;
   g.updateMatrixWorld(true);
   return pics[id]=snap(g,c,{ground:0xb8b0a0,hemi:1.5,sun:0xfff4e0,bright:2.2,from:[5,8,7]})
 }
 let pick=null,fresh='',woke='ten';
 function draw(){
-  const L=PICKS.filter(p=>!chosen(p)),card=el('div','metal'),head=el('div','plate'),body=el('div','body'),three=el('div','three'),end=el('div','end'),
-    go=el('button','go',pick?`Open: ${pick.n}`:'Pick one of them first'),later=el('button','','Decide later');
+  const L=left()?PICKS.filter(p=>!chosen(p)):[],card=el('div','metal'),head=el('div','plate'),body=el('div','body'),three=el('div','three'),end=el('div','end'),
+    one=L.length==1,go=el('button','go',!L.length?'Good to know':pick?`Open: ${pick.n}`:'Pick one of them first'),later=el('button','','Decide later');
   head.append(el('h2','',packs()||fresh?`The ${woke} have woken up`:'The relic is humming again'));
   for(const p of L){
     const b=el('button',p==pick?'on':''),i=new Image;
@@ -211,14 +211,17 @@ function draw(){
     b.onclick=()=>{pick=p;draw()};
     three.append(b)
   }
-  go.disabled=!pick;
-  go.onclick=()=>take(pick);
+  three.style.setProperty('--n',L.length);
+  go.disabled=!pick&&!!L.length;
+  go.onclick=()=>L.length?take(pick):toggle(false);
   later.onclick=()=>toggle(false);
-  end.append(go,later);
+  end.append(go,...(L.length?[later]:[]));
   if(fresh)body.append(el('p','',`Together they know a great deal. You can now build ${fresh}.`));
   if(fresh&&target())body.append(el('p','',PACKS[target()].lit));
-  body.append(el('p','',fresh?'They have the strength for one more thing, and it is a big one. Which will it be?':
-    'It wants to show you how to build something, but it only has the strength for one. Which will it be?'),three,end);
+  if(L.length)body.append(el('p','',one?'They have the strength for one more thing, the one you left last time.':
+    fresh?'They have the strength for one more thing, and it is a big one. Which will it be?':
+    'It wants to show you how to build something, but it only has the strength for one. Which will it be?'),three);
+  body.append(end);
   card.append(head,body);
   box.replaceChildren(card)
 }
@@ -233,12 +236,13 @@ function take(p){
   save()
 }
 function toggle(v){
-  if(v==!box.hidden||v&&!left())return;
+  if(v==!box.hidden||v&&!left()&&!fresh)return;
   if(v){
     if(bp||hold)cancel();
     unlock();
     keysOff();
-    pick=null;
+    const L=PICKS.filter(p=>!chosen(p));
+    pick=L.length==1&&left()?L[0]:null; // nothing to choose between
     draw()
   }
   box.hidden=!v;
@@ -251,5 +255,5 @@ addEventListener('keydown',e=>{
   if(e.code=='Escape')toggle(false)
 },true);
 return{PICKS,PACKS,LATER,no,left,floors,tree,toggle,take,count,all,finds,many,sign:()=>target()?PACKS[target()].sign:'',ready,dress,target,signal,next,seek,goal,marks,taken,list,opened,
-  choose:()=>{const L=openPacks();if(!left())return!!L.length;fresh=L.map(l=>PACKS[l].words).join(', ');if(L.length)woke=many(L[L.length-1]);toggle(true);return true},get open(){return!box.hidden}}
+  choose:()=>{const L=openPacks();if(!left()&&!L.length)return false;fresh=L.map(l=>PACKS[l].words).join(', ');if(L.length)woke=many(L[L.length-1]);toggle(true);return true},get open(){return!box.hidden}}
 })();
