@@ -126,10 +126,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('boat travel',boat+`const was=JSON.parse(JSON.stringify(F.dump()));F.G.dev=true;for(const t of['ring','boat']){WILDS.toggle(true);want(!TRAVEL.el.querySelector('[data-t=base]'),'a base that is not there');TRAVEL.el.querySelector('[data-t='+t+']').click();go(.5);want(!D.in&&!D.boat&&D.p.y<62,'still aboard after '+t)}want(D.p.distanceTo(S.b.g.position)<22,'not back at the boat');F.G.dev=false;F.load(was);go(1);want(D.boat,'not aboard again');return{fail:wrong.join(', ')}`);
   await run('boat walk',boat+`walk(0,3.6);want(D.deck,'did not get up the steps');want(S.me.z>-7&&Math.abs(S.me.x)<2,'walked off the boat: '+S.me.x+' '+S.me.z);const at=[S.me.x,S.me.z].map(v=>+v.toFixed(1));for(const x of[-1.6,0,1.6])for(let a=2;a<7;a++){stand(x,-4,.5);walk(a*Math.PI/4,3);want(D.boat,'fell overboard at '+x+', '+a)};stand(.93,-6.2,.13);D.yaw=S.b.r;D.pit=0;go(.2);want(S.look&&/crate|Dive/.test(S.look.n),'nothing to use at the back');return{at,look:S.look&&S.look.n,fail:wrong.join(', ')}`);
   // the opening at the office: the whole story, with somebody clicking and walking. The sea waits underneath, and no effect is made twice
+  // the ready-made people are fetched when the office first asks for them
+  await p.evaluate('CAST.get("jerry");CAST.get("nora")');await p.waitForFunction('CAST.get("jerry")&&CAST.get("nora")',null,{timeout:60000,polling:100}).catch(()=>bad.push(tag+': the people never loaded'));
   await run('office',`const wrong=[],want=(o,m)=>o||wrong.push(m),I=INTRO,$t=n=>document.getElementById(n).textContent,n0=gl.info.programs.length,L=s=>{let n=0;s.traverse(o=>{if(o.isLight)n++});return n};localStorage.removeItem('reefstead-office');
     const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.onerror&&this.onerror();return Promise.reject()};
     SAVES.fresh(START_STORY);want(I.due&&F.dump().of,'a new game does not start at the office');I.begin();want(!document.getElementById('ofSkip').offsetParent,'the first play can be skipped');
-    for(let t=performance.now(),n=0;!I.folk.dealer&&n<9000;n++){while(performance.now()-t<13);t=performance.now();I.step(.0005)}want(I.boss,'Jerry never came');want(I.folk.teller&&I.folk.dealer,'the others never came');want(L(I.scene)==L(F.scene),'the office has other lights than the sea');
+    for(let t=performance.now(),n=0;!I.folk.dealer&&n<9000;n++){while(performance.now()-t<13);t=performance.now();I.step(.0005)}want(I.boss,'Jerry never came');want(I.folk.nora&&I.folk.nora.r.cast&&I.boss.r.cast,'the ready-made people never came');want(I.folk.teller&&I.folk.dealer,'the others never came');want(L(I.scene)==L(F.scene),'the office has other lights than the sea');
     const step=()=>I.step(1/30),till=(c,m,s=70)=>{for(let i=0;i<s*30;i++){if(c())return true;step()}wrong.push('never: '+m);return false};
     const look=(x,y,z)=>{const q=I.me;q.yaw=Math.atan2(q.x-x,q.z-z);q.pit=Math.atan2(y-q.y,Math.hypot(x-q.x,z-q.z));step()},walk=(x,z,m)=>{till(()=>{look(x,1.5,z);I.K.KeyW=1;return Math.hypot(I.me.x-x,I.me.z-z)<.3},m||'walk to '+[x,z],12);I.K.KeyW=0;step()};
     till(()=>!document.getElementById('ofBar').hidden,'the anger bar');let n=0;till(()=>{if(n++%4==0)I.use();return I.did.keys===0},'the bar runs out however fast you click');for(let i=0;i<25;i++)step();
@@ -137,7 +139,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     look(-3.02,.76,-.95);I.use();step();look(-2.5,1.08,-1.24);I.use();for(let i=0;i<30;i++)step();look(-2.5,.8,-.93);for(let j=0;j<3;j++){I.use();for(let i=0;i<22;i++)step()}look(-2.9,.5,.78);I.use();
     till(()=>/find/.test($t('ofGoal')),'everything broken');walk(-1.2,.7);walk(0,.5);I.use();till(()=>/Walk into/.test($t('ofGoal')),'the answer');walk(0,-7.9);look(0,1.3,-9);I.use();till(()=>I.go.line,'Jerry looks up');walk(-.3,-9.8);walk(-1.2,-10.2);
     F.fx.draw();const k=gl.info.render.triangles;for(let j=0;j<3;j++){look(-1.6,1.5,-11.95);const w=I.go.line;I.use();till(()=>I.go.line&&I.go.line!=w||/Leave/.test($t('ofGoal')),'line '+j)}
-    want(I.seen()&&document.getElementById('ofSkip').offsetParent,'no skip after quitting');walk(0,-9.8);walk(0,-8);walk(0,3);look(.9,1.14,3.97);I.use();for(let i=0;i<70;i++)step();walk(0,4.9);
+    want(I.seen()&&document.getElementById('ofSkip').offsetParent,'no skip after quitting');walk(0,-9.8);walk(0,-8);walk(0,3);want(I.folk.nora.p.x>.3,'Nora stayed by the water');look(.9,1.14,3.97);I.use();for(let i=0;i<70;i++)step();walk(0,4.9);
     const g=()=>$t('ofGoal'),say=m=>{till(()=>I.go.line,m);I.use();step()};till(()=>/savings/.test(g()),'the bank');want(I.folk.teller,'nobody at the bank');walk(0,.7);look(0,1.5,-1.8);say('everything');say('a boat');till(()=>I.go.take,'the money');look(0,1.1,-.75);I.use();
     F.fx.draw();till(()=>/Buy/.test(g()),'the pier');want(I.folk.dealer,'nobody on the pier');walk(-.4,1.4);say('spreadsheet');say('all of it');say('Atlantis');till(()=>/Get on/.test(g()),'sold');F.fx.draw();walk(1.9,0);walk(4.8,-1);walk(4.8,-2.3);till(()=>I.go.motor,'the radio');till(()=>!I.on,'the end');HTMLMediaElement.prototype.play=play;
     want(!I.due&&!F.dump().of&&!F.fx.of,'it would start again');go(.3);want(D.in&&D.boat,'not on the boat afterwards');return{made:gl.info.programs.length-n0,k:Math.round(k/1000),fail:wrong.join(', ')}`);
@@ -258,13 +260,15 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   // every tower on every other: aimed at the top, floors with a use, terraces, ovals and spires you can walk to the glass of
   // the bar and the shop that are part of the building: they fit on every shape of floor, you can walk in, and people reach every seat and shelf
   await run('built-in shops',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),B=F.base,K=F.keys;let y0=-99;for(let i=-16;i<3;i++)for(let k=0;k<12;k++)y0=Math.max(y0,LEVEL.seat(i,k)[0]);y0+=.4;const seen=[];
-    for(const t of['round','long','wide','twist','spire'])for(const use of['bar','shops']){
+    for(const t of['round','long','wide','twist','spire'])for(const use of['bar','shops','canteen']){
       F.load({v:1,story:1,time:.42,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,kit:1,ox:1,pw:{v:1},res:{iron:999,sand:999,copper:999},base:{m:[],f:[],it:[],food:60}});F.podOut();
-      const m={t,i:-9,k:2,l:0,y0,r:0,w:{}};B.m.push(m);refreshBase();SKY.fill(m,use);const q=B.it.find(q=>ITEMS[q.t].built),name=t+' '+use;if(!q){wrong.push(name+': nothing built in');continue}
+      const m={t,i:-9,k:2,l:0,y0,r:0,w:{}};B.m.push(m);refreshBase();SKY.fill(m,use);const all=B.it.filter(q=>ITEMS[q.t].built);if(all.length!=(use=='shops'&&!['twist'].includes(t)?3:use=='shops'?all.length||1:1))wrong.push(t+' '+use+': built in '+all.map(q=>q.t));
+      for(const q of all){const name=t+' '+use+' '+q.t;
       const c=Math.cos(q.r),s=Math.sin(q.r),to=(u,v)=>[q.x+u*c+v*s,q.z-u*s+v*c];seen.push(q.t);
-      for(const[i,u]of ITEMS[q.t].uses.entries()){const[x,z]=to(u[0],u[2]);want(F.COLONY.standBy(x,z,q.y,.05,q.r+u[3]),name+': nobody can reach place '+i)}
+      for(const[i,u]of (ITEMS[q.t].uses||ITEMS[q.t].front).entries()){const[x,z]=to(u[0],u[2]);want(F.COLONY.standBy(x,z,q.y,.05,q.r+u[3]),name+': nobody can reach place '+i)}
       if(use=='shops'){const d=ITEMS[q.t].d/2,out=to(0,d+.5),end=to(0,-.3);D.dry=true;D.feet=q.y;D.p.set(out[0],q.y+1.62,out[1]);D.v.set(0,0,0);D.pit=0;F.step(.02);
         for(let n=0;n<200&&Math.hypot(D.p.x-end[0],D.p.z-end[1])>.3;n++){D.yaw=Math.atan2(D.p.x-end[0],D.p.z-end[1]);K.KeyW=1;F.step(1/30)}K.KeyW=0;F.step(.02);want(Math.hypot(D.p.x-end[0],D.p.z-end[1])<.6,name+': you cannot walk in')}
+      }
     }D.dry=false;return{seen:seen.join(' '),fail:wrong.join('; ')}`);
   await run('tower shapes',`let y0=-99;for(let i=-16;i<3;i++)for(let k=0;k<12;k++)y0=Math.max(y0,LEVEL.seat(i,k)[0]);y0+=.4;const C=F.COLONY,G=F.G,B=F.base,K=F.keys,wrong=[],want=(ok,t)=>ok||wrong.push(t),pile=()=>G.res.iron+G.res.sand+G.res.copper;
     const S={v:1,story:1,time:.42,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-4,0,0],['turbine',-62,-4,0,0],['turbine',-10,46,0,0]],l:[],told:1,kit:1,ox:1,pw:{v:1},res:{iron:999,sand:999,copper:999},base:{m:[['roomL',-6,4,0,y0,0,{'-6,4,2':'hatch'}]],f:[],it:[['oxygen',-20,F.H(-20,-2)+.1,-2,0,0,0,1,0],['filter',-16,F.H(-16,-2)+.1,-2,0,0,0,1,0]],food:60}},fresh=()=>{F.load(JSON.parse(JSON.stringify(S)));F.podOut()};
@@ -531,7 +535,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     inside();G.air=5;go(8);const half=Math.round(G.air);want(half>140&&half<165,'a room without a generator filled '+half);want(/Oxygen/.test(goal()),'goal is not oxygen: '+goal());
     let e=put('oxygen',0,-.5);want(!e,'oxygen: '+e);inside();go(8);const full=Math.round(G.air);want(full>110,'the generator did not fill the tank: '+full);want(/filter/.test(goal()),'goal is not the filter: '+goal());
     e=put('filter',3,-.5);want(!e,'filter: '+e);want(/Farm dome/.test(goal()),'goal is not the dome: '+goal());
-    D.dry=false;D.p.set(-36,y0+3,33);D.v.set(0,0,0);D.yaw=-.7;e=put('farmdome',-1.2,-.15);want(!e,'dome: '+e);const m=B.m[1],beds=()=>B.it.filter(q=>q.t=='domebed');want(beds().length==4,'the dome has '+beds().length+' beds');
+    D.dry=false;D.p.set(-36,y0+3,33);D.v.set(0,0,0);D.yaw=-.7;e=put('farmdome',-1.2,-.15);want(!e,'dome: '+e);const m=B.m[1],beds=()=>B.it.filter(q=>q.t=='domebedbig');want(beds().length==4,'the dome has '+beds().length+' beds');
     if(!m)return{fail:wrong.join(', ')};const X=(m.i+.5)*5,Z=(m.k+.5)*5;want(F.solidAt?F.baseSolid(X,y0+6,Z):1,'the glass roof is not solid');want(F.fitStruct('roomS',m.i,m.k,1,0).bad,'a room fits on the glass');
     inside();go(2);const s=pill(),r={...G.res};want(m.pg&&m.pg.on&&G.life,'the base is not complete: '+s);F.grow(200);go(.2);const q=beds()[0],f=B.food;q.st>2?0:want(0,'the lettuce did not grow');
     D.p.set(X+.9,y0+1.62,Z+2.7);D.yaw=0;D.pit=-.65;go(.4);const verb=D.look&&D.look.it&&D.look.it.t;document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE',bubbles:true}));go(.2);want(B.food>f,'could not harvest, looking at '+verb);
@@ -625,16 +629,19 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.beginPart('auto');const L=[...document.querySelectorAll('#card button')].map(b=>b.textContent);want(L.includes('Kitchen')&&L.includes('Close'),'no styles to pick from: '+L);closeCard();
     return{most:JSON.stringify(n),fail:[...new Set(bad)].slice(0,5).join('; ')||0}`);
   // signs: hang one over the door, write on it with real keys, and find it again after moving and loading
-  // the big farm dome: comes planted, joins a small room, every bed can be reached, and a small dome from an old save is still the same
+  // the big farm dome: comes planted, joins a small room, every bed can be reached, and the small beds of an old save grow where they stand, unless furniture is in the way
   await run('big dome',`const h=(x,z)=>{let a=-99;for(let i=-18;i<13;i+=2)for(let j=-12;j<13;j+=2)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-25,15)+.6,B=F.base,bad=[],want=(q,t)=>q||bad.push(t);
     F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,res:{iron:20,sand:20,copper:9},base:{m:[['bigdome',-6,2,0,y0,0,{'-5,2,2':'hatch'}],['farmdome',-8,2,0,y0,0,{}]],f:[],it:[['domebed',-36.55,y0,13.45,0,'berry',50,0]]}});
-    F.podOut();const small=JSON.stringify(F.dump().base.it);SUPPORT.furnish(B.m[0]);const it=B.it.slice(1),n=t=>it.filter(q=>q.t.startsWith(t)).length;
+    F.podOut();const o=B.it[0],small=JSON.stringify(F.dump().base.it);want(o.t=='domebedbig'&&o.crop=='berry'&&o.age==50&&Math.abs(o.x+35.775)<.01&&o.g.parent&&o.cg,'the old bed did not grow: '+small);SUPPORT.furnish(B.m[0]);const it=B.it.slice(1),n=t=>it.filter(q=>q.t.startsWith(t)).length;
     want(n('domebed')==4&&n('archbed')==8&&n('dometree')==4,'it came with '+it.map(q=>q.t));want(it.every(q=>q.crop&&cellAt(q.x,y0+.5,q.z)?.m==B.m[0]),'something is outside or not planted');
     want(JSON.stringify(F.dump().base.it.slice(0,1))==small,'the old bed changed');want(edge(B.m[0],-6,3,3)=='door','it does not join the small dome');
     D.dry=true;D.feet=y0;D.p.set(-25,y0+1.62,8.6);D.v.set(0,0,0);D.pit=0;
     const to=(x,z)=>{for(let i=0;i<200&&Math.hypot(D.p.x-x,D.p.z-z)>.2;i++){D.yaw=Math.atan2(D.p.x-x,D.p.z-z);F.keys.KeyW=1;F.step(1/30)}F.keys.KeyW=0;want(Math.hypot(D.p.x-x,D.p.z-z)<.4,'stuck on the way to '+x+','+z)};
-    for(const a of[180,157,135,112,90,67,45,22,0,-45,-90])to(-25+Math.sin(a*Math.PI/180)*2.35,15+Math.cos(a*Math.PI/180)*2.35);to(-30.1,15);to(-30.1,20.1);to(-25,20.1);
+    for(const a of[180,157,135,112,90,67,45,22,0,-22,-45,-67,-90])to(-25+Math.sin(a*Math.PI/180)*3.52,15+Math.cos(a*Math.PI/180)*3.52);to(-31.5,15);to(-31.5,20.1);to(-25,21.5);to(-25,15.6);
+    for(const q of it)want(COLONY.standBy(q.x,q.z,q.y,Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.35+.3,q.r),'nobody can reach '+q.t);
     const s=JSON.stringify(F.dump().base);F.load(JSON.parse(JSON.stringify(F.dump())));want(JSON.stringify(F.dump().base)==s,'changed when loading');
+    const old=JSON.parse(JSON.stringify(F.dump()));old.base.m=[old.base.m[1]];old.base.it=[-1,1].flatMap(x=>[-1,1].map(z=>['domebed',-37.5+x*.95,y0,12.5+z*.95,x>0?(z>0?0:Math.PI/2):z>0?-Math.PI/2:Math.PI,'corn',40,0])).concat([['bunk',-37.5,y0,15,0,0,0,0]]);
+    F.load(JSON.parse(JSON.stringify(old)));want(B.it.filter(q=>q.t=='domebed').length==4,'beds grew into the furniture');old.base.it.pop();F.load(old);want(B.it.length==4&&B.it.every(q=>q.t=='domebedbig'&&q.crop=='corn'&&q.age==40),'the beds did not grow once there was room: '+B.it.map(q=>q.t));
     return{items:it.length,fail:bad.join('; ')||0}`);
   await run('sign',`const h=(x,z)=>{let a=-99;for(let i=-8;i<9;i++)for(let j=-8;j<9;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,w={};for(let d=0;d<4;d++)w['-6,2,'+d]=d==2?'hatch':'solid';
     F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:9,sand:9,copper:9},base:{m:[['roomS',-6,2,0,y0,0,w]],f:[],it:[['bunk',-31.3,y0,11.2,0,0,0,0]]}});

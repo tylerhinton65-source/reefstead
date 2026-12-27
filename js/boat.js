@@ -6,7 +6,7 @@
 const BOAT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,V=(x,y,z)=>new T.Vector3(x,y,z),mix=(a,b,t)=>a+(b-a)*t,cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const{Kit,hash,blade,C:{COR,TEA,YEL}}=MODELS,{pill,cush,mug}=ROOMS.bits,{rb,cap,tip,pot,greens,hollow,knob,maker,helmet,lamplight}=POD.bits;
-const NAVY='#1d4654',CREAM='#f3ead6',WHITE='#f4f1e8',RED='#9c3f2c',TEAK='#b98a5a',OAK='#b98350',WAL='#80502f',BRASS='#d9a441',CHROME='#c3cdd0',DARK='#26343a',LINEN='#e9dfcb',SAGE='#7d9a86',BRICK='#c4623f',OCHRE='#dd9b45',WARM='#ffdfa8',GLOW='#ffc56b',ROPE='#cdb588';
+const NAVY='#1d4654',CREAM='#f3ead6',WHITE='#f4f1e8',TEAK='#b98a5a',OAK='#b98350',WAL='#80502f',BRASS='#d9a441',CHROME='#c3cdd0',DARK='#26343a',LINEN='#e9dfcb',SAGE='#7d9a86',BRICK='#c4623f',OCHRE='#dd9b45',WARM='#ffdfa8',GLOW='#ffc56b',ROPE='#cdb588',HULL='#10243d',KEELC='#17212c',LINE='#d2212e',TINT='#0d1820',SNOW='#f7f8f6';
 
 /* ---------- the lines of the hull ---------- */
 const KEEL=-1.15,BACK=-6.2,SOLE=.5,LOW=-.45,DOORZ=-2.5,FWD=4.7; // deck at the back, floor below, where the cabin starts and ends
@@ -74,53 +74,55 @@ function reveal(k,at0,at1,mx,h,c){
   const P=outline(h,mx);
   for(const s of[1,-1])sheet(k,(u,v)=>{const q=P[Math.round(u*P.length)%P.length];return(v?at1:at0)(q.x,q.y)},P.length,1,c,15,s)
 }
-function glass(k,at,mx,h){
-  const g=new T.ShapeGeometry(rr(new T.Shape,h.w+.04,h.h+.04,h.r,mx,h.y),5);
-  bend(g,at,V(1,0,0));
-  k.gl(g)
-}
 const both=f=>{for(const s of[1,-1])f(s)};
 const dry=(k,f)=>{const o=k.indoor;k.indoor=true;f();k.indoor=o}; // no algae or ripples of light on it
 const rope=(k,x,y,z,r,n,c=ROPE)=>{for(let i=0;i<n;i++)k.to(r-(i%3)*.035,.026,x+hash(i,3)*.02,y+.026+Math.floor(i/3)*.045,z,c,0,PI/2,i,TAU,26)};
 
 /* ---------- windows: middle along the side, and size ---------- */
-const WINS=[[-1.1,.4],[.4,1.9],[1.9,3.3]].map(([a,b])=>({a,b,m:(a+b)/2,h:{w:(b-a)-.36,h:.48,r:.13,y:1.28}}));
+const WINS=[[-1.1,.4],[.4,1.9],[2.2,3.3]].map(([a,b])=>({a,b,m:(a+b)/2,h:{w:(b-a)-.36,h:.48,r:.13,y:1.28}}));
 
 function shell(k){
-  // planked sides, each board lapping over the one below it
-  const N=6,at=(u,t,s,o=0)=>{
-    const z0=mix(BACK,7.35,u),y=mix(.12,sheer(z0),t),z=mix(BACK,nose(y),u);
+  // smooth painted sides, a white band along the top, and a red line that climbs towards the bow
+  const at=(u,t,s,o=0)=>{
+    const z0=mix(BACK,7.35,u),y=mix(-.1,sheer(z0),t),z=mix(BACK,nose(y),u);
     return[s*(hull(z,y)+o),y,z]
   };
+  const W=.86,low=(u,y,o=0)=>{const z=mix(BACK,nose(y),u);return[hull(z,y)+o,y,z]},red=u=>.25+.17*u*u;
   both(s=>{
-    for(let i=0;i<N;i++){
-      const top=i==N-1;
-      sheet(k,(u,v)=>at(u,(i+v)/N,s,.03*(1-v)),46,1,top?CREAM:NAVY,21,-s);
-      sheet(k,(u,v)=>at(u,i/N,s,.03*v),46,1,top?CREAM:NAVY,21,s) // the lower edge of the board
-    }
-    // a stripe at the waterline and red paint below it
-    const low=(u,y,o=0)=>{const z=mix(BACK,nose(y),u);return[s*(hull(z,y)+o),y,z]};
-    sheet(k,(u,v)=>low(u,mix(.03,.12,v),.008),46,1,CREAM,21,-s);
-    sheet(k,(u,v)=>low(u,KEEL+(.03-KEEL)*v*v),46,9,RED,21,-s);
-    // rubbing strips and the varnished rail
-    for(const[t,r,c]of[[5/6,.032,WAL],[1,.05,OAK]])k.add(new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:22},(_,i)=>V(...at(i/21,t,s,.025)))),60,r,7),c,0,null,29);
-    sheet(k,(u,v)=>{const z=mix(BACK,7.15,u),x=hull(z,sheer(z));return[s*mix(Math.max(0,x-.13),x+.04,v),sheer(z)+.03,z]},46,1,OAK,29,s);
+    const on=(q)=>[s*q[0],q[1],q[2]];
+    sheet(k,(u,v)=>at(u,v*W,s),60,14,HULL,21,-s);
+    sheet(k,(u,v)=>at(u,mix(W,1,v),s,.022),60,2,SNOW,21,-s);
+    sheet(k,(u,v)=>at(u,W,s,.022*v),60,1,SNOW,21,s);
+    sheet(k,(u,v)=>on(low(u,red(u)+.075*v,.007)),60,1,LINE,21,-s);
+    sheet(k,(u,v)=>on(low(u,KEEL+(-.1-KEEL)*v*v)),46,9,KEELC,21,-s);
+    // a steel strip to rub against the dock, and the white top edge
+    for(const[t,r,c,g]of[[W,.017,CHROME,2],[1,.04,SNOW,21]])k.add(new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:22},(_,i)=>V(...at(i/21,t,s,.025)))),60,r,7),c,0,null,g);
+    sheet(k,(u,v)=>{const z=mix(BACK,7.15,u),x=hull(z,sheer(z));return[s*mix(Math.max(0,x-.13),x+.04,v),sheer(z)+.03,z]},46,1,SNOW,21,s);
+    // two oval portholes near the bow
+    k.fine(()=>{for(const z of[3.7,4.75]){
+      const y=.58+.1*(z-3.7),x=hull(z,y),hz=(hull(z+.05,y)-hull(z-.05,y))/.1,hy=(hull(z,y+.05)-hull(z,y-.05))/.1;
+      tip(k,s*(x+.006),y,z,Math.atan2(hy,Math.hypot(1,hz)),s*Math.atan2(1,-hz),()=>{
+        k.add(new T.SphereGeometry(1,28,8),TINT,0,k.m(0,0,0,0,0,0,.2,.085,.012),21);
+        k.add(new T.TorusGeometry(.1,.016,10,40),CHROME,0,k.m(0,0,.004,0,0,0,2.05,.9,1),2)
+      })
+    }})
   });
   // the flat back, with a gate in it
   const GATE=[.5,1.36],Yb=z=>sheer(z);
-  sheet(k,(u,v)=>{const y=KEEL+(SOLE-KEEL)*v*v;return[(u*2-1)*hull(BACK,y),y,BACK]},16,10,(x,y)=>y<.03?RED:y<.12?CREAM:NAVY,21,-1);
+  sheet(k,(u,v)=>{const y=KEEL+(SOLE-KEEL)*v*v;return[(u*2-1)*hull(BACK,y),y,BACK]},16,10,(x,y)=>y<-.1?KEELC:HULL,21,-1);
+  sheet(k,(u,v)=>{const y=.25+.075*v;return[(u*2-1)*(hull(BACK,y)+.007),y,BACK-.007]},8,1,LINE,21,-1);
   for(const[a,b]of[[-1,GATE[0]],[GATE[1],1]]){
     const X=(u,y)=>mix(a==-1?-hull(BACK,y):a,b==1?hull(BACK,y):b,u);
-    sheet(k,(u,v)=>{const y=mix(SOLE,Yb(BACK),v);return[X(u,y),y,BACK]},8,2,NAVY,21,-1);
+    sheet(k,(u,v)=>{const y=mix(SOLE,Yb(BACK),v);return[X(u,y),y,BACK]},8,2,HULL,21,-1);
     sheet(k,(u,v)=>{const y=mix(SOLE,Yb(BACK),v);return[X(u,y)*(.97),y,BACK+.1]},8,2,WHITE,21,1);
-    sheet(k,(u,v)=>[X(u,1)*1.01,Yb(BACK)+.03,BACK+.13-v*.19],8,1,OAK,29,1)
+    sheet(k,(u,v)=>[X(u,1)*1.01,Yb(BACK)+.03,BACK+.13-v*.19],8,1,SNOW,21,1)
   }
-  for(const x of GATE)rb(k,.05,.62,.14,.02,x,.8,BACK+.05,OAK,0,0,29);
-  k.sign('OUT OF OFFICE',1.7,-.62,.78,BACK-.016,PI,'#f6dfa4','#1d4654');
+  for(const x of GATE)rb(k,.05,.62,.14,.02,x,.8,BACK+.05,SNOW,0,0,21);
+  k.sign('OUT OF OFFICE',1.7,-.62,.78,BACK-.016,PI,'#f0d48a',HULL);
   // keel, rudder, propeller, stem
-  k.bx(.14,.34,8.6,0,KEEL-.08,.2,RED,0,0,0,0,21);
-  k.bx(.07,.85,.5,0,-.95,BACK+.1,NAVY,0,0,0,0,21);
-  k.pipe([[0,KEEL,5.3],[0,-.8,6.3],[0,0,nose(0)+.01],[0,sheer(7.2)+.05,nose(1.33)+.03]],.05,OAK);
+  k.bx(.14,.34,8.6,0,KEEL-.08,.2,KEELC,0,0,0,0,21);
+  k.bx(.07,.85,.5,0,-.95,BACK+.1,KEELC,0,0,0,0,21);
+  k.pipe([[0,KEEL,5.3],[0,-.8,6.3],[0,0,nose(0)+.01],[0,sheer(7.2)+.05,nose(1.33)+.03]],.04,HULL);
   k.cy(.06,.06,1.1,0,-.98,BACK+.95,BRASS,0,12,PI/2);
 }
 function platform(k){
@@ -130,7 +132,7 @@ function platform(k){
     // the ladder you climb in by
     both(s=>k.pipe([[.93+s*.2,.12,BACK-.55],[.93+s*.2,.72,BACK-.62],[.93+s*.2,.72,BACK-.86],[.93+s*.2,.1,BACK-.93],[.93+s*.2,-1.15,BACK-1.02]],.022,CHROME));
     for(let i=0;i<5;i++)rb(k,.4,.03,.09,.015,.93,-.08-i*.25,BACK-.945-i*.018,TEAK,0,0,29);
-    rb(k,3.22,.05,.03,.01,0,.075,BACK-.87,CREAM);
+    rb(k,3.22,.05,.03,.01,0,.075,BACK-.87,SNOW);
     // fins and a mask left ready
     for(const x of[-.55,-.3])tip(k,x,.14,BACK-.45,-PI/2+.04,x*.6,()=>{k.add(new T.CylinderGeometry(.13,.07,.42,4,1),COR,0,k.m(0,.06,0,0,PI/4,0,1,1,.16),18);cap(k,.055,.14,0,-.22,.04,DARK)});
   })
@@ -145,56 +147,69 @@ function decks(k){
     // walkways beside the cabin
     sheet(k,(u,v)=>{const z=mix(DOORZ,FWD,u);return[s*mix(side(z)-.02,hull(z,deck(z))-.06,v),deck(z),z]},26,2,TEAK,16,s);
     sheet(k,(u,v)=>{const z=mix(DOORZ,7.1,u),y=mix(deck(z),sheer(z)+.03,v);return[s*Math.max(.01,hull(z,y)-.07),y,z]},34,1,WHITE,21,s);
-    k.bx(.62,.36,.03,s*1.82,.67,DOORZ,WHITE,0,0,0,0,21);
+    k.bx(.62,.36,.03,s*1.82,.67,DOORZ,SNOW,0,0,0,0,21);
     rb(k,.46,.17,.3,.03,s*1.72,.585,DOORZ-.17,TEAK,0,0,16)
   });
   sheet(k,(u,v)=>{const z=mix(FWD-.02,7.1,v);return[mix(-1,1,u)*Math.max(.02,hull(z,deck(z))-.06),deck(z),z]},4,10,TEAK,16,-1);
 }
+/* the wheelhouse: its big dark windows come down over the cabin's own, and lean with the windscreen.
+   The dark glass is only there from the outside, so from the wheel and from below you see straight out */
+const RAKE=y=>2.25-.87*(y-1.06),REAR=y=>-1.25+.35*(y-1.06),HT={y:2.72,z0:-3.85,w:1.6};
+// the sky lies in the glass: paler towards the top, with a slanting band of light across it
+const TOPS=new T.Color('#4d6f86'),DIM=new T.Color(TINT),mixed=new T.Color;
+const tint=(x,y,z)=>mixed.copy(DIM).lerp(TOPS,cl((y-1.5)/1.1,0,1)*.42+.3*ss(.16,0,Math.abs((z+x*.6+y*.87+.5)%1.7-.5)));
+const shade=(k,s,z0,z1,y0,y1)=>sheet(k,(u,v)=>{
+  const q=(1-C(v*PI))/2,y=mix(y0,y1,q),d=Math.min(q,1-q)*(y1-y0),R=.09,e=d<R?R-Math.sqrt(R*R-(R-d)**2):0,z=mix(z0(y)+e,z1(y)-e,u);
+  return[s*(wallX(z,y)+.014),y,z]
+},40,16,tint,21,-s);
 function cabin(k){
   const Y1=z=>top(z),A=s=>(z,y)=>[s*wallX(Math.min(z,front(y)),y),y,Math.min(z,front(y))];
   both(s=>{
     const at=A(s),face=V(s,0,0);
-    sheet(k,(u,v)=>{const z=mix(DOORZ,-1.1,u);return at(z,mix(deck(z),Y1(z),v))},4,2,CREAM,21,-s);
-    sheet(k,(u,v)=>{const z0=mix(3.3,FWD,u),y=mix(deck(z0),Y1(z0),v);return at(mix(3.3,front(y),u),y)},8,3,CREAM,21,-s);
-    for(const w of WINS){
-      pane(k,at,w.a,w.b,deck,Y1,w.h,CREAM,21,face);
-      trim(k,(z,y)=>{const q=at(z,y);return[q[0]+s*.012,q[1],q[2]]},w.m,w.h,.028,OAK,.02);
-      glass(k,(z,y)=>{const q=at(z,y);return[q[0]-s*.03,q[1],q[2]]},w.m,w.h)
-    }
-    // a round brass window further back, and one in the bow
-    for(const[z,y]of[[-1.8,1.28],[3.72,1.24]]){
-      const[x]=at(z,y);
-      k.cy(.15,.15,.03,s*(Math.abs(x)-.005),y,z,'#16343d',0,28,0,0,PI/2);
-      k.cy(.12,.12,.036,s*(Math.abs(x)-.004),y,z,'#ffcf8a',.55,28,0,0,PI/2);
-      k.to(.15,.026,s*(Math.abs(x)+.012),y,z,BRASS,0,0,PI/2,TAU,30)
-    }
+    for(const[a,b]of[[DOORZ,-1.1],[1.9,2.2]])sheet(k,(u,v)=>{const z=mix(a,b,u);return at(z,mix(deck(z),Y1(z),v))},4,2,SNOW,21,-s);
+    sheet(k,(u,v)=>{const z0=mix(3.3,FWD,u),y=mix(deck(z0),Y1(z0),v);return at(mix(3.3,front(y),u),y)},8,3,SNOW,21,-s);
+    for(const w of WINS)pane(k,at,w.a,w.b,deck,Y1,w.h,SNOW,21,face);
+    shade(k,s,REAR,RAKE,1.04,2.54);
+    shade(k,s,y=>-2.4,y=>REAR(y)-.26,1.2,2.54);
+    shade(k,s,y=>RAKE(y)+.13,y=>3.52-.45*(y-1.06),1.02,1.55);
+    // what holds the wheelhouse roof up, seen from both sides
+    const part=(z0,z1,y0,y1)=>{for(const o of[0,1])sheet(k,(u,v)=>{const y=mix(y0,y1,v),z=mix(z0(y),z1(y),u);return[s*(wallX(z,y)-o*.045),y,z]},8,4,SNOW,21,o?s:-s)};
+    part(y=>DOORZ,y=>RAKE(y)+.16,2.5,2.66);
+    part(y=>DOORZ,y=>-2.36,1.7,2.52);
+    part(y=>REAR(y)-.3,y=>REAR(y)+.04,1.7,2.52);
+    part(y=>RAKE(y)-.04,y=>RAKE(y)+.16,1.7,2.52);
+    // a bracket sweeps back to carry the end of the roof
+    part(y=>DOORZ-.75*Math.pow(cl((y-1.5)/1.16,0,1),1.7),y=>DOORZ+.02,1.5,2.66)
   });
+  // the windscreen: three panes, bowed forward
+  const scr=(x,y,o=0)=>{const e=RAKE(y)+.16;return[x*wallX(e,y),y,e+.3*(1-x*x)+o]};
+  sheet(k,(u,v)=>scr(mix(-.97,.97,u),mix(1.74,2.56,v),.012),40,10,tint,21,1);
+  for(const[a,b,c,d]of[[-1,1,2.5,2.68],[-.36,-.31,1.74,2.52],[.31,.36,1.74,2.52]])for(const o of[1,-1])
+    sheet(k,(u,v)=>scr(mix(a,b,u),mix(c,d,v),o>0?.016:-.03),b-a>1?20:2,3,SNOW,21,o);
+  // wipers
+  k.fine(()=>{for(const x of[-.62,.02,.62]){const a=V(...scr(x,1.86,.03)),b=V(...scr(x+.2,2.3,.03));k.st(a.toArray(),b.toArray(),.008,DARK,5)}});
   // front face, back wall either side of the steps
   const fw=(u,y)=>[mix(1,-1,u)*wallX(front(y),y),y,front(y)];
-  sheet(k,(u,v)=>fw(u,mix(deck(FWD),top(front(1.6)),v)),6,3,CREAM,21,-1);
-  k.fine(()=>both(s=>{
-    const y=1.27,z=front(y);
-    tip(k,s*.45,y,z+.01,-.42,0,()=>{pill(k,.5,.26,.1,.012,0,0,0,'#12333c',21);const o=rr(new T.Path,.52,.28,.11).getPoints(5).map(q=>V(q.x,q.y,.014));k.add(new T.TubeGeometry(new T.CatmullRomCurve3(o,true,'centripetal'),70,.018,6,true),OAK,0,null,29)})
-  }));
+  sheet(k,(u,v)=>fw(u,mix(deck(FWD),top(front(1.6)),v)),6,3,SNOW,21,-1);
   both(s=>{
-    sheet(k,(u,v)=>{const y=mix(SOLE,top(DOORZ)+.02,v);return[s*mix(.46,side(DOORZ),u),y,DOORZ]},2,2,CREAM,21,-s);
+    sheet(k,(u,v)=>{const x=mix(.46,side(DOORZ)-.05,u),y=mix(SOLE,top(DOORZ)+.1*(1-(x/1.6)**2)+.01,v);return[s*x,y,DOORZ-.072*ss(1.5,1.7,y)]},10,6,SNOW,21,-s);
     rb(k,.07,1.3,.12,.02,s*.47,1.12,DOORZ,OAK,0,0,29)
   });
-  roof(k,.1,1,CREAM,21,.07)
+  roof(k,.1,1,SNOW,21,.07)
 }
 // the roof, with a gap over the steps. up is how high it sits, over how far it sticks out
 const HATCH=[DOORZ,-1.42,.47];
 function roof(k,up,s,c,kind,over){
-  const Z1=front(1.6)+over*.7,Y=(x,z)=>{const w=side(z)+over;return top(z)-.1+up+.1*(1-(x/w)**2)},X=z=>side(Math.min(z,FWD))-.06+over;
+  const Z1=front(1.6)+over*.7,Y=(x,z)=>{const w=side(z)+over;return top(z)-.1+up+.1*(1-(x/w)**2)},X=z=>side(Math.min(z,FWD))-.06+(over&&mix(-.02,over,cl((z-2)/.25,0,1)));
   const z0=DOORZ-over;
   sheet(k,(u,v)=>{const z=mix(HATCH[1],Z1,v),x=mix(-1,1,u)*X(z);return[x,Y(x,z),z]},14,14,c,kind,-s);
   both(q=>sheet(k,(u,v)=>{const z=mix(z0,HATCH[1],v),x=q*mix(HATCH[2],X(z),u);return[x,Y(x,z),z]},5,3,c,kind,-s*q));
   if(over){
     // rounded edge all the way round
     const P=[];
-    for(let i=0;i<=16;i++){const z=mix(z0,Z1,i/16);P.push(V(X(z),Y(X(z),z)-.015,z))}
+    for(let i=0;i<=12;i++){const z=mix(2.1,Z1,i/12);P.push(V(X(z),Y(X(z),z)-.015,z))}
     const L=[...P,...P.slice().reverse().map(p=>V(-p.x,p.y,p.z))];
-    k.add(new T.TubeGeometry(new T.CatmullRomCurve3(L,false,'centripetal'),120,.035,7),OAK,0,null,29);
+    k.add(new T.TubeGeometry(new T.CatmullRomCurve3(L,false,'centripetal'),90,.03,7),SNOW,0,null,21);
     both(q=>k.st([q*HATCH[2],top(-2)+.06,z0],[q*HATCH[2],top(-2)+.06,HATCH[1]],.035,OAK,8));
     k.st([-HATCH[2],top(-1.5)+.08,HATCH[1]],[HATCH[2],top(-1.5)+.08,HATCH[1]],.03,OAK,8);
     // the sliding cover, pushed forward
@@ -206,44 +221,45 @@ function onRoof(k){
   const R=z=>top(z)+.1;
   k.fine(()=>{
     // grab rails
-    both(s=>{k.pipe([[s*1.2,R(.2)-.03,-.1],[s*1.2,R(.2)+.09,.05],[s*1.16,R(1.5)+.09,1.6],[s*1.12,R(3)+.07,3.2],[s*1.12,R(3)-.04,3.35]],.022,OAK);for(const z of[.8,1.7,2.5])k.st([s*1.17,R(z)-.05,z],[s*1.17,R(z)+.08,z],.018,OAK,6)});
-    // a surfboard, lashed down
-    k.add(new T.SphereGeometry(1,28,12),(x,y,z)=>Math.abs(x)<.12?CREAM:z>.35&&z<.55?NAVY:COR,0,k.m(.62,R(1)+.1,1.35,.02,.03,0,.27,.045,1.25),21);
-    for(const z of[.75,1.95])k.pipe([[.3,R(z),z],[.42,R(z)+.15,z],[.82,R(z)+.15,z],[.94,R(z)-.02,z]],.012,DARK);
-    // herbs in a box, and a skylight over the bed
+    both(s=>{const X=z=>s*(side(z)-.22);k.pipe([[X(2.35),R(2.3)-.05,2.3],[X(2.4),R(2.4)+.08,2.42],[X(3),R(3)+.08,3],[X(3.7),R(3.7)+.07,3.7],[X(3.8),R(3.8)-.05,3.82]],.016,CHROME);k.st([X(3),R(3)-.05,3],[X(3),R(3)+.08,3],.013,CHROME,6)});
+    // herbs in a box behind the windscreen, and a skylight over the bed
     rb(k,.34,.17,1.1,.03,-.72,R(.6)+.06,.75,OAK,0,0,16);
     k.bx(.27,.02,1.02,-.72,R(.6)+.14,.75,'#4a3324',0,0,0,0,20);
     for(let i=0;i<6;i++)greens(k,-.72,R(.6)+.14,.33+i*.17,.24,i+3,9,.5);
     for(let i=0;i<3;i++)k.sp(.035,-.68+hash(i,2)*.06,R(.6)+.27+hash(i,5)*.05,.45+i*.3,'#d8402f',0,1,1,1,8);
-    rb(k,.8,.08,.8,.08,0,R(3)+.02,2.95,OAK,0,0,29);
-    rb(k,.66,.03,.66,.06,0,R(3)+.065,2.95,'#ffdca0',0,.35,21);
-    k.vent(-.7,R(2.2)-.03,2.1,.3,0);
+    rb(k,.8,.08,.8,.08,0,R(3)+.02,2.95,SNOW,0,0,21);
+    rb(k,.66,.03,.66,.06,0,R(3)+.065,2.95,TINT,0,0,21);
   });
-  // brass mushroom vents
-  both(s=>{k.cy(.05,.06,.12,s*.55,R(3.6),3.75,BRASS,0,14);k.sp(.1,s*.55,R(3.6)+.07,3.75,BRASS,0,1,.45,1,18)})
+  // mushroom vents
+  both(s=>{k.cy(.05,.06,.12,s*.55,R(3.6),3.75,CHROME,0,14);k.sp(.1,s*.55,R(3.6)+.07,3.75,CHROME,0,1,.45,1,18)})
 }
 function rails(k){
-  // posts and wires along the side decks, a proper rail round the bow
-  const P=(z,h)=>V(hull(z,sheer(z))-.06,sheer(z)+h,z);
+  // a steel rail that rises from the side decks and runs right round the bow
+  const H=z=>.74*cl((z-.7)/1.5,0,1)**.7,P=(z,h)=>V(hull(z,sheer(z))-.05,sheer(z)+h,z);
   both(s=>{
     const F=v=>[s*v.x,v.y,v.z];
-    for(const z of[-2.35,-1,.4,1.8,3.2,4.5])k.st(F(P(z,0)),F(P(z,.62)),.017,CHROME,8);
-    for(const h of[.32,.6]){const L=[];for(let i=0;i<=10;i++)L.push(F(P(mix(-2.35,4.5,i/10),h)));k.pipe(L,.007,CHROME)}
-    for(const[h,r]of[[.62,.024],[.32,.014]]){const L=[];for(let i=0;i<=8;i++)L.push(F(P(mix(4.5,7,i/8),h+.06*i/8)));L[8][0]=0;L[8][2]=7.32;k.add(new T.TubeGeometry(new T.CatmullRomCurve3(L.map(q=>V(...q))),40,r,8),CHROME,0,null,2)}
-    for(const z of[5.3,6.1,6.8])k.st(F(P(z,0)),F(P(z,.64)),.018,CHROME,8);
-    k.sp(.03,...F(P(-2.35,.63)),CHROME,0,1,1,1,8);
-    // fenders over the side
-    k.fine(()=>{for(const z of[-4.2,-.3,2.6]){const x=hull(z,.45)+.13;cap(k,.1,.36,s*x,.42,z,z<0&&z>-1?COR:WHITE);k.pipe([[s*x,.68,z],[s*(x-.03),.9,z],[s*(hull(z,1)-.02),sheer(z)+.05,z]],.012,ROPE)}})
+    for(const[q,a,r]of[[1,.7,.024],[.5,1.5,.014]]){
+      const L=[];
+      for(let i=0;i<=14;i++){const z=mix(a,7.05,i/14);L.push(V(...F(P(z,H(z)*q+.02))))}
+      L.push(V(0,sheer(7.1)+.74*q+.05,7.55));
+      k.add(new T.TubeGeometry(new T.CatmullRomCurve3(L,false,'centripetal'),70,r,8),CHROME,0,null,2)
+    }
+    for(const z of[1.5,2.5,3.5,4.5,5.4,6.2,6.85])k.st(F(P(z,0)),F(P(z,H(z)+.02)),.017,CHROME,8);
+    // cleats
+    k.fine(()=>{for(const z of[-5.7,-2.2,.3])k.at(s*(hull(z,1)-.04),sheer(z)+.05,z,0,()=>{k.cy(.02,.03,.05,0,.01,0,CHROME,0,10);cap(k,.013,.14,0,.045,0,CHROME,PI/2)})})
   });
   k.fine(()=>{
     // life ring on the rail
-    k.at(-(hull(-1,1)-.02),sheer(-1)+.3,-1.65,PI/2,()=>{k.add(new T.TorusGeometry(.24,.06,10,36),(x,y)=>Math.abs(Math.atan2(y,x)*2/PI%1)<.28||Math.abs(Math.atan2(y,x)*2/PI%1)>.72?COR:WHITE,0,null,21);for(let i=0;i<4;i++){const a=i*PI/2;k.pipe([[C(a)*.31,S(a)*.31,0],[C(a+.78)*.35,S(a+.78)*.35,0],[C(a+PI/2)*.31,S(a+PI/2)*.31,0]],.01,ROPE)}});
+    k.at(-(hull(3,1.1)-.02),sheer(3)+.38,3,PI/2+.16,()=>{k.add(new T.TorusGeometry(.24,.06,10,36),(x,y)=>Math.abs(Math.atan2(y,x)*2/PI%1)<.28||Math.abs(Math.atan2(y,x)*2/PI%1)>.72?COR:WHITE,0,null,21);for(let i=0;i<4;i++){const a=i*PI/2;k.pipe([[C(a)*.31,S(a)*.31,0],[C(a+.78)*.35,S(a+.78)*.35,0],[C(a+PI/2)*.31,S(a+PI/2)*.31,0]],.01,ROPE)}});
+    // a small pennant at the very front
+    k.st([0,sheer(7.1)+.7,7.55],[0,sheer(7.1)+1.2,7.6],.01,CHROME,6);
+    for(const s of[1,-1])sheet(k,(u,v)=>[.03*S(u*6),sheer(7.1)+1.17-.2*mix(v,.5,u*.9),7.58-.34*u],8,3,(x,y,z)=>z>7.42?HULL:SNOW,17,s);
     // windlass, anchor on its roller, coil of rope, a cushion and a lantern for watching the stars
     const y=deck(6);
     rb(k,.3,.16,.36,.04,0,y+.08,6.15,CHROME);
     k.cy(.09,.09,.42,0,y+.2,6.15,BRASS,0,20,0,0,PI/2);
     both(s=>k.cy(.12,.12,.04,s*.2,y+.2,6.15,DARK,0,20,0,0,PI/2));
-    rb(k,.16,.05,.9,.02,0,sheer(7)+.05,7.2,OAK,0,0,29);
+    rb(k,.16,.05,.9,.02,0,sheer(7)+.05,7.2,SNOW,0,0,21);
     k.st([0,sheer(7)+.1,6.8],[0,sheer(7)-.05,7.75],.03,CHROME,8);
     both(s=>k.pipe([[0,sheer(7)-.1,7.72],[s*.16,sheer(7)-.02,7.62],[s*.26,sheer(7)+.12,7.45]],.03,CHROME));
     rope(k,.62,deck(5.4),5.35,.2,7);
@@ -260,72 +276,81 @@ function lantern(k,x,y,z,s=1){
   k.to(.045*s,.007*s,x,y+.24*s,z,BRASS,0,0,0,TAU,16);
   k.lamps.push([...V(x,y+.1*s,z).applyMatrix4(k.o).toArray(),WARM,1.3])
 }
-const HT={y:2.72,z0:-4.75,z1:-1.75,x:1.98};
 function shelter(k){
-  // a hard roof over the wheel and the workbench
-  both(s=>{
-    for(const[z0,z1]of[[-4.55,-4.45],[-2.25,-2.1]])k.pipe([[s*2.02,sheer(z0)+.02,z0],[s*2,1.8,mix(z0,z1,.5)],[s*1.9,HT.y,z1]],.035,CHROME);
-  });
-  const g=new T.BoxGeometry(HT.x*2,.09,HT.z1-HT.z0,16,1,6),p=g.attributes.position;
-  for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)-.09*(p.getX(i)/HT.x)**2);
-  g.computeVertexNormals();
-  k.add(g,WHITE,0,k.m(0,HT.y+.06,(HT.z0+HT.z1)/2),21);
-  const E=[[-1,0],[1,0],[1,1],[-1,1]].map(([a,b])=>[a*HT.x,HT.y-.035,b?HT.z1:HT.z0]);
-  for(let i=0;i<4;i+=2)k.pipe([E[i],[0,HT.y+.055,E[i][2]],E[i+1]],.05,OAK);
-  both(s=>k.st([s*HT.x,HT.y-.035,HT.z0],[s*HT.x,HT.y-.035,HT.z1],.05,OAK,10));
-  sheet(k,(u,v)=>{const x=mix(-1,1,u)*1.94;return[x,HT.y+.005-.09*(x/HT.x)**2,mix(HT.z0+.05,HT.z1-.05,v)]},12,1,OAK,16,1); // timber lining
+  // the wheelhouse roof: a smooth white slab that reaches out over the windscreen and a little over the deck
+  const {w,z0,y}=HT,ends=v=>{const d=Math.min(v,1-v)*5.2;return d<.3?.3-Math.sqrt(.09-(.3-d)**2):0};
+  const at=(u,v,o)=>{const x=u*(w-ends(v)),z=mix(z0-.05*u*u,1.28+.3*(1-u*u),v);return[x,y+.09*(1-(x/w)**2)-.07*cl((z-.7)/.8,0,1)**2+o,z]};
+  sheet(k,(u,v)=>at(mix(-1,1,u),(1-C(v*PI))/2,0),20,30,SNOW,21,-1);
+  sheet(k,(u,v)=>at(mix(-1,1,u),(1-C(v*PI))/2,-.1),20,30,'#f1ede2',15,1);
+  const E=[],n=26;
+  for(let i=0;i<=n;i++)E.push(V(...at(1,(1-C(i/n*PI))/2,-.05)));
+  for(let i=1;i<8;i++)E.push(V(...at(1-i/4,1,-.05)));
+  for(let i=n;i>=0;i--)E.push(V(...at(-1,(1-C(i/n*PI))/2,-.05)));
+  for(let i=1;i<8;i++)E.push(V(...at(-1+i/4,0,-.05)));
+  k.add(new T.TubeGeometry(new T.CatmullRomCurve3(E,true,'centripetal'),200,.052,10,true),SNOW,0,null,21);
+  const R=(x,z)=>y+.09*(1-(x/w)**2);
   k.fine(()=>{
-    // a striped canvas edge
-    for(let i=0;i<16;i++){
-      const w=3.96/16,x=-1.98+w*(i+.5),y=HT.y-.085*(x/1.98)**2,c=i%2?CREAM:BRICK;
-      k.bx(w,.17,.015,x,y-.09,HT.z0-.05,c,0,0,-.06,0,17);
-      k.cy(w/2,w/2,.015,x,y-.175,HT.z0-.045,c,0,14,PI/2,0,0)
-    }
-    // string lights
-    const L=[[-1.95,HT.z0-.08],[1.95,HT.z0-.08],[1.95,HT.z1],[-1.95,HT.z1]];
-    for(let j=0;j<4;j++){const a=L[j],b=L[(j+1)%4],n=j%2?6:8;for(let i=0;i<n;i++){const t=(i+.5)/n,x=mix(a[0],b[0],t),z=mix(a[1],b[1],t),y=HT.y-.09*(x/2)**2-(j?.12:.27)-.03*S(t*PI*4)**2;k.sp(.034,x,y,z,GLOW,1,1,1.25,1,8);k.st([x,y+.03,z],[x,y+.1,z],.007,DARK,4)}}
-    // a big shell to listen to, hung as a chime
-    k.st([1.55,HT.y-.05,-4.4],[1.55,2.4,-4.4],.005,ROPE,4);
-    for(let i=0;i<4;i++){const a=i*PI/2;k.st([1.55,2.42,-4.4],[1.55+S(a)*.07,2.33,-4.4+C(a)*.07],.004,ROPE,4);k.sp(.028,1.55+S(a)*.07,2.26-i*.03,-4.4+C(a)*.07,['#f0c9b4','#e8e2d0','#d99a80','#f4e6c8'][i],0,1,1.3,.6,8)}
-  });
-  // on top: solar panels, a dish, the mast and its light
-  both(s=>k.at(s*.95,HT.y+.115,-3.55,0,()=>{
-    tip(k,0,.03,0,0,0,()=>{
-      rb(k,1.45,.04,1.7,.03,0,0,0,CHROME);
-      k.bx(1.37,.012,1.62,0,.024,0,'#12294a',0,0,0,0,13);
-      k.fine(()=>{for(let i=1;i<4;i++)k.bx(.012,.004,1.62,-.685+i*.3425,.031,0,CHROME);for(let i=1;i<5;i++)k.bx(1.37,.004,.012,0,.031,-.81+i*.324,CHROME)})
+    // two lamps in the ceiling, and a rail to hold on to
+    for(const z of[-3.3,-1.9])k.cy(.09,.09,.02,0,y-.02,z,'#fff1d2',.8,22);
+    both(s=>{
+      k.pipe([[s*1.36,R(1.36,0)-.02,-2.9],[s*1.36,R(1.36,0)+.09,-2.75],[s*1.36,R(1.36,0)+.09,.35],[s*1.34,R(1.36,0)-.02,.5]],.014,CHROME);
+      for(const z of[-1.9,-1,-.1])k.st([s*1.36,R(1.36,0)-.03,z],[s*1.36,R(1.36,0)+.09,z],.011,CHROME,6)
     })
-  }));
-  k.st([0,HT.y+.1,-2.1],[0,HT.y+1.9,-2.1],.035,CHROME,12);
-  k.st([-.45,HT.y+1.25,-2.1],[.45,HT.y+1.25,-2.1],.018,CHROME,8);
-  k.sp(.07,0,HT.y+1.95,-2.1,'#fff4d8',1,1,1.1,1,14);
-  k.lamps.push([0,HT.y+1.95,-2.1,'#fff0c8',1.3]);
+  });
+  // the kayak, strapped on two racks
+  const kx=.58,ky=R(kx,0)+.27,kz=-1.25,g=new T.SphereGeometry(1,30,44).rotateX(PI/2),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const a=p.getX(i),b=p.getY(i),z=p.getZ(i),f=Math.pow(Math.max(0,1-Math.abs(z)**2.3),.8),q=Math.hypot(a,b)||1;
+    p.setXYZ(i,a/q*f*.31,(b>0?.1:.17)*b/q*f+.16*Math.abs(z)**3.5,z*1.9)
+  }
+  g.computeVertexNormals();
+  k.add(g,LINE,0,k.m(kx,ky,kz),21);
   k.fine(()=>{
-    // a small dish
-    k.cy(.03,.05,.22,-1.35,HT.y+.17,-2.2,CHROME,0,12);
-    tip(k,-1.35,HT.y+.36,-2.2,-.7,PI-.5,()=>{k.add(new T.SphereGeometry(.26,26,8,0,TAU,0,.95),WHITE,0,k.m(0,.17,0,PI),21);k.add(hollow([[.21,-.02],[.15,-.07],[0,-.09]],26),'#dfe5e2',0,k.m(0,0,0),21);k.st([0,-.08,0],[0,.14,0],.009,DARK,6);k.sp(.025,0,.14,0,COR,0,1,1,1,8)});
-    k.cy(.045,.06,.09,.45,HT.y+1.3,-2.1,TEA,1,14);
-    k.st([-.45,HT.y+1.25,-2.1],[-.45,HT.y+2.4,-2.1],.007,DARK,5);
-    // stays, with little flags down to the bow
-    k.st([0,HT.y+1.8,-2.1],[0,sheer(7)+.7,7.25],.007,CHROME,5);
-    for(let i=0;i<15;i++){
-      const t=.09+i*.057,a=V(0,HT.y+1.8,-2.1).lerp(V(0,sheer(7)+.7,7.25),t),g=new T.BufferGeometry,w=.11,h=.2,b=S(i*2.1)*.05;
-      const q=[0,0,-w,0,0,w,b,-h,0,0,0,w,0,0,-w,b,-h,0];
-      g.setAttribute('position',new T.Float32BufferAttribute(q,3));
-      g.computeVertexNormals();
-      k.add(g,[BRICK,OCHRE,CREAM,'#3f8f92',NAVY][i%5],0,k.m(a.x,a.y,a.z),17)
+    k.add(new T.SphereGeometry(1,28,10),'#151b20',0,k.m(kx,ky+.085,kz-.1,0,0,0,.19,.035,.42),17);
+    k.add(new T.TorusGeometry(1,.1,8,40),DARK,0,k.m(kx,ky+.1,kz-.1,PI/2,0,0,.2,.43,.2),18);
+    cush(k,.3,.2,.06,kx,ky+.17,kz-.42,DARK,0,-.2);
+    for(const z of[-1.15,.85]){
+      const Z=kz+z;
+      k.st([kx-.42,ky-.2,Z],[kx+.42,ky-.2,Z],.018,DARK,8);
+      both(s=>{k.st([kx+s*.36,R(kx+s*.36,0)-.02,Z],[kx+s*.36,ky-.2,Z],.022,CHROME,8);k.pipe([[kx+s*.12,ky-.2,Z],[kx+s*.27,ky-.13,Z],[kx+s*.34,ky+.02,Z]],.022,DARK)});
+      k.pipe([[kx-.36,ky-.18,Z],[kx-.27,ky+.05,Z],[kx,ky+.125,Z],[kx+.27,ky+.05,Z],[kx+.36,ky-.18,Z]],.013,'#26468a')
     }
+    // its paddle
+    k.st([kx-.56,ky-.12,kz-1.05],[kx-.56,ky-.12,kz+1.05],.016,DARK,8);
+    for(const s of[1,-1])k.add(new T.SphereGeometry(1,16,8),OCHRE,0,k.m(kx-.56,ky-.12,kz+s*1.24,0,0,s*.5,.09,.016,.24),21)
+  });
+  // solar panels, flat on the other half: they charge the subs
+  tip(k,-.72,R(-.72,0)+.02,-1.1,0,0,()=>{
+    k.o=k.o.clone().multiply(k.m(0,0,0,0,0,.05));
+    rb(k,.92,.035,2.6,.015,0,0,0,CHROME);
+    k.bx(.87,.01,2.55,0,.021,0,'#12294a',0,0,0,0,13);
+    k.fine(()=>{for(let i=1;i<3;i++)k.bx(.01,.004,2.55,-.435+i*.29,.027,0,CHROME);for(let i=1;i<8;i++)k.bx(.87,.004,.01,0,.027,-1.275+i*.319,CHROME)})
+  });
+  // radar in its white dome, and a steel arch with the riding light
+  k.la([[0,.36],[.12,.35],[.22,.3],[.27,.2],[.28,.09],[.26,.05],[.12,.04],[.12,-.04],[0,-.04]].reverse(),-.35,R(0,0)+.03,-3.05,SNOW,0,34,21);
+  const m=y+1.0;
+  both(s=>k.pipe([[s*.62,y+.02,-3.3],[s*.56,y+.5,-3.62],[s*.4,y+.72,-3.78],[0,y+.76,-3.8]],.03,CHROME));
+  k.st([0,y+.74,-3.8],[0,m,-3.84],.02,CHROME,10);
+  k.sp(.05,0,m+.05,-3.84,'#fff4d8',1,1,1.1,1,14);
+  k.lamps.push([0,m+.05,-3.84,'#fff0c8',.9]);
+  k.fine(()=>{
+    k.cy(.04,.05,.08,.34,y+.8,-3.79,TEA,1,14);
+    // whip aerials, leaning back
+    k.st([-1.2,y,.1],[-1.22,y+2.2,-.55],.009,SNOW,6);
+    k.cy(.025,.03,.12,-1.2,y+.06,.1,CHROME,0,12);
+    k.st([1.2,y,-3.2],[1.22,y+1.5,-3.6],.007,SNOW,6);
+    // searchlight and horns at the front
+    k.cy(.03,.05,.1,0,y+.12,.75,CHROME,0,14);
+    k.sp(.1,0,y+.22,.75,CHROME,0,1,1,.9,20);
+    k.cy(.085,.085,.03,0,y+.22,.84,'#fff6df',.5,24,PI/2);
+    for(const x of[-.34,-.24])tip(k,x,y+.13,.8,PI/2,0,()=>k.la([[.012,-.16],[.014,.05],[.045,.14],[.05,.15]],0,0,0,CHROME,0,16,2))
   })
 }
 const WHEEL=[-.95,1.36,-3.16];
 function helm(k){
-  // console, dials, a windscreen looking over the cabin roof
+  // console and dials, looking out over the cabin roof through the windscreen
   rb(k,.92,1.02,.5,.05,-.95,SOLE+.51,-2.77,NAVY,0,0,21);
   rb(k,.98,.05,.6,.05,-.95,1.55,-2.76,OAK,0,0,29);
-  for(let i=0;i<3;i++){const x=(i-1)*1.12;const g=new T.PlaneGeometry(1.06,.66);k.gl(g,k.m(x,2.18,-2.36,-.1));}
-  for(let i=0;i<4;i++){const x=(i-1.5)*1.12;k.st([x,1.8,-2.33],[x,2.56,-2.4],.022,OAK,8)}
-  k.st([-1.7,2.52,-2.395],[1.7,2.52,-2.395],.024,OAK,8);
-  k.st([-1.7,1.86,-2.33],[1.7,1.86,-2.33],.028,OAK,8);
   k.fine(()=>{
     for(const x of[-1.28,-.62])k.pipe([[x-.08,1.1,-3.03],[x-.06,1.1,-3.06],[x+.06,1.1,-3.06],[x+.08,1.1,-3.03]],.01,BRASS);
     rb(k,.36,.4,.02,.02,-.95,.86,-3.025,'#2b5b6a',0,0,21);
@@ -384,7 +409,8 @@ function aft(k){
   const o=k.o,q=.69;
   k.o=o.clone().multiply(k.m(.97,SOLE-1.66*q,DOORZ-.33-2.42*q,0,0,0,q,q,q));
   maker(k);
-  k.o=o
+  k.o=o;
+  k.fine(()=>both(s=>{const x=.97+s*.235;k.st([x,2.46,-2.795],[x,2.69,-2.795],.021,s>0?'#c98a4b':DARK,10);k.cy(.045,.045,.02,x,2.655,-2.795,CHROME,0,18)}))
 }
 
 /* ---------- below deck ---------- */
@@ -401,7 +427,7 @@ function below(k){
     sheet(k,(u,v)=>{const z=mix(DOORZ,END,u),y=mix(LOW,deck(z)-.05,v);return[s*sX(z,y),y,z]},20,5,CREAM,15,s);
     sheet(k,(u,v)=>{const z=mix(DOORZ,END,u);return[s*mix(side(z)-.08,sX(z,deck(z)),v),deck(z)-.05,z]},20,1,CREAM,15,-s);
     const at=(z,y)=>[s*(wallX(z,y)-.07),y,Math.min(z,front(y))],out=(z,y)=>[s*wallX(z,y),y,z],Y0=z=>deck(z)-.05,Y1=z=>top(z)-.02,face=V(-s,0,0);
-    sheet(k,(u,v)=>{const z=mix(DOORZ,-1.1,u);return at(z,mix(Y0(z),Y1(z),v))},3,2,CREAM,15,s);
+    for(const[a,b]of[[DOORZ,-1.1],[1.9,2.2]])sheet(k,(u,v)=>{const z=mix(a,b,u);return at(z,mix(Y0(z),Y1(z),v))},3,2,CREAM,15,s);
     sheet(k,(u,v)=>{const z=mix(3.3,END,u);return at(z,mix(Y0(z),Y1(z),v))},6,2,CREAM,15,s);
     for(const w of WINS){
       pane(k,at,w.a,w.b,Y0,Y1,w.h,CREAM,15,face);
@@ -624,8 +650,6 @@ const cast=(k,f)=>dry(k,()=>k.fine(f)),dyn=[
     k.cy(.03,.03,.3,0,0,.13,BRASS,0,12,PI/2);
     for(let i=0;i<8;i++){const a=i*PI/4;k.st([0,0,0],[S(a)*.33,C(a)*.33,0],.012,WAL,8);k.sp(.02,S(a)*.34,C(a)*.34,0,WAL,0,1,1,1,8)}
   }),an:(o,t)=>{o.rotation.z=.16*S(t*.37)+.07*S(t*.91)}},
-  // radar on the roof
-  {at:[1.35,HT.y+.36,-2.2],mk:k=>dry(k,()=>{k.cy(.09,.12,.2,0,-.16,0,WHITE,0,20);k.bx(.95,.07,.1,0,0,0,WHITE,0,0,0,0,21)}),an:(o,t)=>{o.rotation.y=t*1.5}},
   // the flag
   {at:[-1.93,2.24,BACK-.33],mk:k=>cast(k,()=>{
     for(const s of[1,-1])sheet(k,(u,v)=>[.04*S(u*7)*u,-.36*v*(1-.12*u)-.06*u*u,-.6*u],14,4,(x,y)=>y>-.12?COR:y>-.24?CREAM:'#2d8f95',17,s)

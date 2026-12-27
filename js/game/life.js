@@ -50,16 +50,16 @@ const PI=Math.PI;
 const mid=m=>[(m.i+(PIECES[m.t].w-1)/2)*CE,m.y0+m.l*LV,(m.k+(PIECES[m.t].d-1)/2)*CE];
 const OUTER=['corn','tomato','pumpkin','pepper','sun','berry','carrot','lettuce'],TREES=['orange','apple','lemon','apple'];
 // [what, x and z from the middle, turn, what grows]
-function kit(t){
-  const b=LIFEKIT.BED,A=LIFEKIT.ARC,L=[];
+function kit(t,size=LIFEKIT.BIG){
+  const b=size.bed,A=size.arc,L=[];
   CROP.forEach((crop,i)=>{
     const r=i*PI/2,c=Math.cos(r),s=Math.sin(r);
-    L.push(['domebed',b*c+b*s,-b*s+b*c,r,crop])
+    L.push(['domebed'+size.x,b*c+b*s,-b*s+b*c,r,crop])
   });
   if(t!='bigdome')return L;
   OUTER.forEach((crop,i)=>{
-    const r=(i>>1)*PI/2+(i%2?PI/2-LIFEKIT.TILT:LIFEKIT.TILT);
-    L.push([i%2?'archbed2':'archbed',Math.sin(r)*A,Math.cos(r)*A,r,crop])
+    const r=(i>>1)*PI/2+(i%2?PI/2-size.tilt:size.tilt);
+    L.push(['archbed'+size.x+(i%2?'2':''),Math.sin(r)*A,Math.cos(r)*A,r,crop])
   });
   TREES.forEach((crop,i)=>L.push(['dometree',i<2?6.4:-6.4,i%3?6.4:-6.4,0,crop]));
   return L
@@ -67,6 +67,26 @@ function kit(t){
 function furnish(m){
   const[X,Y,Z]=mid(m);
   for(const[t,x,z,r,crop]of kit(m.t))addItem({t,x:X+x,y:Y,z:Z+z,r,out:0,crop,age:CROPS[crop].time*HEAD})
+}
+/* Domes from before Dec 27 2026 have small beds. When a game loads they grow to the new size where they stand, with their crops.
+   If your own furniture is in the way, that dome keeps its small ones until there is room */
+function upgrade(){
+  for(const m of base.m){
+    if(!DOME(m.t))continue;
+    const[X,Y,Z]=mid(m),was=kit(m.t,LIFEKIT.SMALL),now=kit(m.t),
+      here=base.it.filter(q=>Math.abs(q.y-Y)<1&&cellAt(q.x,Y+.5,q.z)?.m==m),
+      pairs=here.filter(q=>/^(dome|arch)bed2?$/.test(q.t)).map(q=>[q,was.findIndex(([t,x,z])=>t==q.t&&Math.hypot(X+x-q.x,Z+z-q.z)<.3)]).filter(a=>a[1]>=0);
+    if(!pairs.length)continue;
+    const spots=pairs.map(([q,i])=>({t:now[i][0],x:X+now[i][1],z:Z+now[i][2],r:now[i][3]}));
+    if(here.some(q=>!ITEMS[q.t].fixed&&!ITEMS[q.t].flat&&!ITEMS[q.t].wall&&under(q).some(([x,z])=>spots.some(s=>inRect(s,x,z,.1)))))continue;
+    pairs.forEach(([q],n)=>swapItem(q,spots[n]))
+  }
+}
+// points spread over the floor a thing stands on
+function under(q){
+  const d=ITEMS[q.t],c=Math.cos(q.r),s=Math.sin(q.r),L=[];
+  for(const u of[-.5,-.25,0,.25,.5])for(const v of[-.5,-.25,0,.25,.5])L.push([q.x+u*d.w*c+v*d.d*s,q.z-u*d.w*s+v*d.d*c]);
+  return L
 }
 // the glass roof is solid from outside
 function roof(x,y,z){
@@ -109,8 +129,8 @@ function itemText(q){
   return t?t+(POWER.on(q)?' It\'s running.':' It has no power, so it\'s switched off.'):''
 }
 const ABOUT={
-  farmdome:'Comes with four beds, already planted.',
-  bigdome:'Comes with twelve beds and four fruit trees, already planted.',
+  farmdome:'Comes with four big beds, already planted.',
+  bigdome:'Comes with twelve big beds and four fruit trees, already planted.',
   oxygen:`Makes air for ${OXYGEN} people.`,
   filter:'Water to drink, and beds grow three times faster.',
   fishfarm:'Raises fish for the kitchen. Goes on the sea floor outside.'
@@ -150,5 +170,5 @@ function loadL(s){
   G.life=s.life?1:0;
   G.easy=s.ox===0||s.ox==null&&(base.m.length>0||city.b.some(b=>POWER.isGen(b.t)))
 }
-return{air,airOn,airMake,furnish,roof,sample,status,itemText,note,goal,step,dump:dumpL,load:loadL}
+return{air,airOn,airMake,furnish,upgrade,roof,sample,status,itemText,note,goal,step,dump:dumpL,load:loadL}
 })();

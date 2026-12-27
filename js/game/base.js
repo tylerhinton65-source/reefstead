@@ -39,8 +39,11 @@ Object.assign(COST,{
   vines:[0,0,0],
   bigdome:[14,18,5],
   domebed:[0,0,0],
+  domebedbig:[0,0,0],
   archbed:[0,0,0],
   archbed2:[0,0,0],
+  archbedbig:[0,0,0],
+  archbedbig2:[0,0,0],
   dometree:[0,0,0],
   bunk:[2,1,0],
   sofa:[2,1,0],
@@ -255,7 +258,7 @@ function itemG(t){
 function cropB(t,c,s){
   const j=t+c+s;
   if(CB[j])return CB[j];
-  const k=new Kit,d=ITEMS[t],z=d.out?1.55:1;
+  const k=new Kit,d=ITEMS[t],z=d.out?1.55:d.big?1.25:1;
   k.indoor=!d.out;
   const wide=CROPS[c].wide&&d.grow.length>8;
   d.grow.forEach(([x,y],i)=>{if(wide&&i%2)return;const o=k.o;k.o=k.m(x,d.gy,y,0,0,0,z,z,z);CROPS[c].mk(k,s,i*1.3+1);k.o=o});
@@ -286,6 +289,20 @@ function addItem(q){
   if(q.link)refreshBase();else feetL=feet();
   dirtyShadow=true;
   return q
+}
+// turns a thing into another kind where it stands, and keeps everything else about it, such as what grows in it
+function swapItem(q,to){
+  scene.remove(q.g);
+  Object.assign(q,to);
+  q.cg=q.far=q.fine=null;
+  q.g=itemG(q.t);
+  q.g.position.set(q.x,q.y,q.z);
+  q.g.rotation.y=q.r;
+  scene.add(q.g);
+  OUTSIDE.stale();
+  FARAWAY.stale();
+  if(q.crop)showCrop(q);
+  dirtyShadow=true
 }
 function dropItem(q){OUTSIDE.stale();FARAWAY.stale();scene.remove(q.g);base.it.splice(base.it.indexOf(q),1);if(q.link)refreshBase();else feetL=feet();dirtyShadow=true}
 const watered=q=>base.it.some(f=>f.t=='filter'&&POWER.on(f)&&(f.pg&&f.pg==q.pg||Math.hypot(f.x-q.x,f.z-q.z)<15&&Math.abs(f.y-q.y)<9));
