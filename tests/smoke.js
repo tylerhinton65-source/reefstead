@@ -419,6 +419,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.load(JSON.parse(JSON.stringify(F.dump())));check('loaded');SHOWCASE.view();go(4);const e=FARAWAY.L.find(e=>e.mesh&&e.mesh.visible);want(e&&e.items.every(q=>!q.g.children[0].visible),'far furniture is drawn twice or not at all');
     F.D.p.set(e.x,e.y+2,e.z);F.D.dry=true;F.D.feet=e.y;F.step(.2);F.step(.2);want(!e.mesh.visible,'the light furniture stays when you are close');F.D.dry=false;SHOWCASE.view();go(.5);for(const k of added)localStorage.removeItem(k);F.setDev(dev);return{it:B.it.length,m:B.m.length,fail:wrong.join('; ')}`);
   // a finished city from an older plan: made anew in the same save, or beside it, and never touched once you have built on it
+  await run('finished city, nobody vanishes',`const C=F.COLONY,q=F.base.it.filter(q=>ITEMS[q.t].eat)[0],P=[],far=[];if(!q)return{fail:'no table in the finished city'};
+    const at=C.L[0].p.clone();let walked=0,gone=0;F.city.time=.4;
+    for(let i=0;i<2400;i++){
+      cam.position.set(q.x,q.y+1.6,q.z);if(i%800==1)C.L.forEach(c=>{if(c.nd)c.nd.food=c.nd.water=c.nd.fun=c.nd.clean=.3});
+      C.L.forEach((c,j)=>P[j]=c.p&&!(c.legs[0]&&c.legs[0].k=='hatch')&&!c.ride?c.p.clone():null);C.step(.05,i*.05);
+      C.L.forEach((c,j)=>{if(!P[j]||c.ride)return;const d=c.p.distanceTo(P[j]);if(d<.2)walked+=d;if(d>3.2){gone++;if(Math.min(P[j].distanceTo(cam.position),c.p.distanceTo(cam.position))<39)far.push(c.w.n+' '+Math.round(d)+' m')}})
+    }
+    return{people:C.L.length,walked:Math.round(walked),gone,fail:!C.L.length?'nobody lives there':walked<40?'nobody walks anywhere: '+walked:far.length?'somebody vanished in plain sight: '+far.slice(0,4).join(', '):0}`);
   await run('finished city update',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),W=SHOWCASE,keys=()=>SAVES.list().map(g=>g.k),was=keys(),read=k=>JSON.parse(localStorage.getItem(k)),put=(k,s)=>localStorage.setItem(k,JSON.stringify(s)),tall=()=>F.base.m.some(m=>m.glass=='tall');
     SAVES.fresh({v:1,story:1,b:[],l:[],time:.3,best:0,base:{m:[],f:[],it:[],food:9}});const other=SAVES.cur,seen=JSON.stringify(read(other).base);
     W.open();const k=SAVES.cur;want(k!=other,'the city took over another save');want(W.age(read(k))==0,'a new city counts as old');go(6);SAVES.write();want(W.age({...read(k),city:{...read(k).city,plan:1}})==1,'playing alone counts as building on it');
