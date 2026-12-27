@@ -1,9 +1,9 @@
 /* ---------- The film and the posters in the movie theater, and the water in the pool ----------
-   One global: SHOWS. base.js calls fit when a piece is put together, and step every frame. js/film.js paints the film and the posters.
+   One global: SHOWS. base.js calls fit when a piece is put together, and step every frame. js/reels.js paints the film and the posters.
    Every screen shares one picture, drawn 20 times a second and only while you are near enough to see it. The water is one drawn
    pattern on two flat sheets that slide. Both use the same simple look as signs and televisions, so there is no new effect to prepare. */
 const SHOWS=(()=>{
-const {W,H,LOOP}=FILM,NEAR=22,{SCREEN,POOL}=VENUES;
+const {W,H,LOOP}=REELS,NEAR=22,{SCREEN,POOL}=VENUES;
 let x=null,tex=null,mat=null,last=-1,wet=null;
 const flat=(c,o)=>{
   const t=new T.CanvasTexture(c);
@@ -18,12 +18,12 @@ function start(){
   x=c.getContext('2d');
   mat=flat(c,{});
   tex=mat.map;
-  FILM.draw(x,12)
+  REELS.draw(x,12)
 }
 /* posters: four pictures on one sheet, painted the first time one is needed. All the posters of a piece are one shape */
 let sheet=null;
 const poster=L=>{
-  if(!sheet)sheet=flat(FILM.posters(),{});
+  if(!sheet)sheet=flat(REELS.posters(),{});
   const p=[],u=[],I=[],w=.5,h=.75;
   L.forEach(([a,y,z,r,n],i)=>{
     for(const[s,v]of[[-1,-1],[1,-1],[1,1],[-1,1]]){
@@ -130,7 +130,7 @@ return{
     const pace=level>1?12:20,f=Math.floor(t*pace);
     if(!show||f==last)return;
     last=f;
-    FILM.draw(x,f/pace%LOOP);
+    REELS.draw(x,f/pace%LOOP);
     tex.needsUpdate=true
   }
 }
