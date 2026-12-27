@@ -133,7 +133,7 @@ A new survival game starts with bare hands: one holds the multitool, the other s
 
 ## Air, water and food for a base (`js/life.js` models, `js/game/life.js` rules)
 - The first tank holds 5 minutes (`AIR` in `survival.js`), with warnings at 1:30, 30 and 10 seconds. Outside, it refills only within 2 m (`AIRBY`) of the pod or a room, close to a running oxygen generator that stands by one, at the surface, or in the sea's own air vents. Turbines, stations and docks give none.
-- The multitool reaches 3 m (`TOOLREACH`). A picked building or an open card never stops it: cutting closes them. Holding the button with nothing in reach (`G.fire`, `miss` in `survival.js`) still shows the beam and says why, and cuts as soon as ore comes in reach.
+- The multitool reaches 4.5 m (`TOOLREACH`). A picked building or an open card never stops it: cutting closes them. Holding the button with nothing in reach (`G.fire`, `miss` in `survival.js`) still shows the beam and says why, and cuts as soon as ore comes in reach.
 Survival only. One small room, an oxygen generator, a water filter and a farm dome use 8 power together, which is what a turbine makes in the calmest water. The three cost 13 iron, 11 sand and 8 copper.
 - **Oxygen generator** (`oxygen`): each one with power supports 6 people in its own base (`OXYGEN`), however many rooms it has. You and the colonists (at the first base) count. The base's oxygen level climbs slowly while it runs (`breathe`, `FILL`), dips when you add a room, and sinks over 4 minutes without power. Rooms fill half a tank at 0% and the whole tank at 100%. The level is kept per room in `m.o2`, saved in `pw.o`. Outside, it fills your tank within 7. A turbine or solar raft on its own fills half.
 - **Water filter** (`filter`): drinking water, and every bed on the same power grows three times faster.
@@ -148,7 +148,7 @@ Survival only. One small room, an oxygen generator, a water filter and a farm do
 
 ## Hunger, thirst and tools (`js/game/needs.js`)
 Survival only. Tyler: "it can kill you but i want it to be very forgiving". Every number is in `TUNE` at the top of the file.
-- A full stomach lasts 30 minutes, a full drink 20. Neither drops in the first 15 minutes, in the pod, or in a room with power.
+- A full stomach lasts 30 minutes, a full drink 20. Neither drops in the first 7 minutes or in the pod. In a room with power they drop at a third of the speed, never below 20%, and nobody blacks out there (Tyler, Dec 27 2026: "SOME danger", but not too survival-like).
 - Warnings at a quarter left, at empty (you swim slower for 5 minutes) and for the last 2 minutes. Then you wake in the pod with everything you had.
 - The pod fills both bars to half, free, forever. A water filter with power fills water. Food comes from grow beds and wild sea grapes, and counts double from a kitchen with power. Fish come from the fish farm, never from hunting.
 - Q (or the button in the dive pack) eats and drinks what you need. Leaving home well fed gives 25 more seconds of air.
@@ -158,7 +158,7 @@ Survival only. Tyler: "it can kill you but i want it to be very forgiving". Ever
 - Saved as `nd`; saves without it start with both bars full.
 
 ## Inventory and quick slots (`js/game/inventory.js`, bar in `js/game/toolbar.js`)
-Eight slots along the bottom, keys 1 to 8. A new game has the multitool in 1 and the builder in 2. I, or the backpack button, opens the inventory.
+Eight slots along the bottom, keys 1 to 8. A new game has empty hands in 1, the multitool in 2 and the builder in 3. Saves with the old order (no `a`) are moved over once. I, or the backpack button, opens the inventory.
 - Everything the player can carry is a line in `THINGS`. Tools stay in the hand; flask, lunch tin and sea grapes are used at once. A new thing takes the first empty slot by itself, once. A slot whose thing ran out stays, dimmed.
 - "Empty hands" (`none`) puts the tools away: two open hands, no beam. Its key again, ore or sea grapes bring the multitool back. It shows in the inventory and takes a slot by itself, also in older saves.
 - In the window: pick a thing, then a slot, or drag it, or press 1 to 8. Building materials are in the shared stores, so the window only shows them. Gear and keepsakes are shown too (`LOOT.gear()`, `LOOT.kept()`).

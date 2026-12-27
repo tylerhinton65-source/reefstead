@@ -140,7 +140,7 @@ const bits=RK.reduce((a,k)=>{
   });
   return a
 },{});
-const TOOLREACH=3; // how far the multitool cuts, in metres
+const TOOLREACH=4.5; // how far the multitool cuts, in metres
 // holding the button with nothing in reach: the beam still comes on, and once per press you hear why nothing happens
 const HINTFAR=9;
 function miss(dt){
