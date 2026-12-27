@@ -30,7 +30,6 @@ const MORE=[
   {id:'yuki',cut:0,has:'kerchief',n:'Yuki',style:'bangs',suit:'#e6e0d2',trim:'#d9534a',skin:'#f0cba8',hair:'#1d1c24',iris:'#33221a',lip:'#c4666a',size:.93,hip:.95,waist:.84,chest:.88,belly:0,limb:.88,bust:.7,jaw:.88,nose:.92,smile:.8},
   {id:'samir',cut:1,has:'square',n:'Samir',style:'curls',suit:'#31456e',trim:'#f0a63c',skin:'#a8714b',hair:'#241914',iris:'#4a2f1a',lip:'#8f4f45',size:1,hip:.98,waist:1.02,chest:1.02,belly:0,limb:1,bust:0,jaw:1.04,nose:1.1,smile:.9,beard:.7},
   {id:'freya',cut:3,has:'round',n:'Freya',style:'bun',suit:'#8fae3f',trim:'#37474f',skin:'#f0c8ad',hair:'#b9b4aa',iris:'#5f8f9a',lip:'#b5645e',size:.97,hip:1.08,waist:1.02,chest:.98,belly:0,limb:1,bust:1,jaw:.98,smile:1},
-  {id:'amina',cut:2,n:'Amina',style:'scarf',suit:'#1f7f78',trim:'#f2b8a0',skin:'#96603f',hair:'#1c1412',iris:'#432a18',lip:'#8a3f41',size:.95,hip:1.03,waist:.9,chest:.93,belly:0,limb:.94,bust:.9,jaw:.92,smile:1},
   {id:'bo',cut:0,has:'beanie',n:'Bo',style:'bald',suit:'#c06c2e',trim:'#2d3a42',skin:'#dba57f',hair:'#8a4526',iris:'#6b8a4a',lip:'#a85f50',size:1.06,hip:1.06,waist:1.2,chest:1.15,belly:1,limb:1.16,bust:0,jaw:1.14,nose:1.15,smile:.9,beard:1}
 ];
 /* ---- joints: name, the one it hangs from, and where it is ---- */

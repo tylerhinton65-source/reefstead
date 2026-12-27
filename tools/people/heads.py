@@ -5,7 +5,7 @@ from PIL import Image,ImageFilter
 from concurrent.futures import ProcessPoolExecutor
 P=os.environ.get('SRC','p/');O=os.environ.get('OUT','n/')
 WHO={'wren':'Business_Female_01','juno':'Female_Adult_12','otto':'Male_Adult_05','mara':'Pilot_Female_02','theo':'Male_Adult_16','ines':'Female_Adult_05','kofi':'Male_Adult_12',
- 'yuki':'Female_Adult_03','samir':'Business_Male_05','freya':'Business_Female_02','amina':'Female_Adult_06','bo':'Delivery_Male_01','teller':'Business_Female_04','dealer':'Male_Adult_03'}
+ 'yuki':'Female_Adult_03','samir':'Business_Male_05','freya':'Business_Female_02','bo':'Delivery_Male_01','teller':'Business_Female_04','dealer':'Male_Adult_03'}
 def rd(f,m='RGB',s=1024):return np.asarray(Image.open(P+f+'.png').convert(m).resize((s,s),Image.LANCZOS),'float32')/255
 def im(a):return Image.fromarray((np.clip(a,0,1)*255).astype('uint8'))
 def blur(a,r):return np.asarray(im(a).filter(ImageFilter.GaussianBlur(r)),'float32')/255
@@ -24,9 +24,6 @@ def one(a):
     if i=='mara':  # darker skin than Wren, who comes from the same head
         k=np.where(part[...,None],1,np.array([.60,.52,.49]));c=c*k;face=face*np.array([.60,.52,.49])
     if i=='wren':c=c*np.where(part[...,None],1,np.array([.90,.86,.84]));face=face*np.array([.90,.86,.84])
-    if i=='amina': # a scarf in the colour of the suit's trim
-        s=c.max(2)-c.min(2);m=(ss(.16,.07,blur(s,2))*ss(.35,.55,blur(lum(c)[...,0],2))*~((x<.15)&(y>.68)&((x<.10)|(y>.76)))*~(np.hypot(x-.262,y-.93)<.075))[...,None];b=blur(lum(c)[...,0],4)[...,None];c=c*(1+m*(1-ss(.70,.82,b))*(.86/np.clip(b,.55,.86)-1));c=dye(c,m,[.95,.70,.60],1.0)
-        S=(ss(.14,.05,o[...,:3].max(2)-o[...,:3].min(2))*ss(.35,.55,lum(o)[...,0]))[...,None];o[...,:3]=dye(o,S,[.95,.70,.60],1.0)
     im(c).save(O+i+'_head.webp',quality=84,method=6)
     Image.open(P+n+'__head_normal.png').convert('RGB').resize((512,512),Image.LANCZOS).save(O+i+'_head_normal.webp',quality=84,method=6)
     if o is not None:
