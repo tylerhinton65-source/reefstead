@@ -401,7 +401,7 @@ function fill(m,id){
   return[n,left]
 }
 // the windows of a whole floor. Free, and you can change your mind
-const GLASS={clear:'Clear glass',frost:'Frosted glass',port:'Solid walls with portholes'};
+const GLASS={clear:'Clear glass',frost:'Frosted glass',tall:'Solid walls with tall windows',port:'Solid walls with portholes'};
 function windows(m){
   unlock();
   D.card={sky:m};
