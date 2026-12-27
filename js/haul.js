@@ -20,7 +20,7 @@ const MATS=[
     way:'Kelp silk winds up round the giant kelp of the Tall Kelp, far to the west',
     first:'Kelp silk! It winds up round this giant kelp. Swim along it and it comes with you',
     gift:20,use:'things that have to hold, like skybridges and the big farm dome',
-    PRICE:{bridge:5,bigdome:12,fishfarm:8}}
+    PRICE:{bridge:2,bigdome:12,fishfarm:8}}
 ];
 
 /* ---- a giant clam. One half; the other is the same one turned round, so the wavy edges fit into each other ---- */
@@ -56,13 +56,23 @@ function shell(k,hi){
     return new T.Vector3(x*.97,y*.97,z-.07+.03*S(a*19))
   }));
   k.add(new T.TubeGeometry(t,hi?66:26,.08,hi?8:5),(x,y,z)=>tone.set(COAT[Math.abs(S(x*17))>.8?1:0]).lerp(other.set(COAT[2]),.5+.5*S(x*4)),.38,null,0);
+  for(const e of[0,t.points.length-1])k.sp(.08,...t.points[e].toArray(),(x,y,z)=>tone.set(COAT[0]).lerp(other.set(COAT[2]),.5+.5*S(x*4)),.38,1,1,1,hi?10:6);
   if(hi)for(let i=0;i<13;i++){const a=-.88+i*.147,[x,y,z]=at(a,.9,1);k.sp(.022,x*.97,y*.97+.05,z-.12,'#8ff5e6',.9,1,1,1,6)}
 }
 // what lies between the halves: a cushion with three pearls
 function pearls(k,hi){
-  for(const[x,y,z,r]of[[0,.5,0,.155],[-.23,.42,.05,.095],[.22,.44,-.05,.105]])k.sp(r,x,y,z,'#fff1ee',.3,1,1,1,hi?20:9)
+  for(const[x,y,z,r]of[[0,.53,0,.15],[-.24,.5,.04,.095],[.23,.51,-.04,.105]])k.sp(r,x,y,z,'#ffeef0',.62,1,1,1,hi?20:9)
 }
-const cushion=(k,hi)=>k.sp(.3,0,.16,0,'#e79ab8',.1,1.5,.8,.85,hi?18:9);
+function cushion(k,hi){
+  // soft and folded, pink in the middle and as blue as the coat at both ends. It fills the shell, so you never see the ground through it
+  const g=new T.SphereGeometry(1,hi?40:16,hi?20:8),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.07*S(x*13+z*2)*(1-x*x);
+    p.setXYZ(i,x*.84,y*.33*f+.13+.2*x*x,z*.36*f*(1-.35*x*x))
+  }
+  g.computeVertexNormals();
+  k.add(g,x=>tone.set('#f3a3c0').lerp(other.set('#3a5fe0'),Math.min(1,Math.max(0,Math.abs(x)*1.7-.35))),.34,null,0)
+}
 
 /* ---- silk: one length of thread round a stem, with a soft tuft at its end. Every length is the same one, turned and raised ---- */
 const COIL={n:12,r:4.3,turn:TAU*2.15/12,up:2.35};

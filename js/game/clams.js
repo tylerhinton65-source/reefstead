@@ -57,11 +57,16 @@ function put(M,n,o){
   O.scale.setScalar(o.off?0:o.s);
   for(let e=0;e<2;e++){
     half.rotation.set(0,e*PI,0);
-    half.rotateX(.03+o.o*.62);
+    half.rotateX(.045+o.o*.52);
     O.updateMatrixWorld(true);
     M[0].setMatrixAt(n*2+e,half.matrixWorld)
   }
+  // the soft inside draws together when it shuts
+  const s=O.scale.x,u=Math.min(1,o.o);
+  O.scale.set(s*(.5+.5*u),s*(.7+.3*u),s*(.25+.75*u));
+  O.updateMatrixWorld(true);
   M[2].setMatrixAt(n,O.matrixWorld);
+  O.scale.setScalar(s);
   if(o.back>0)O.scale.setScalar(0);
   O.updateMatrixWorld(true);
   M[1].setMatrixAt(n,O.matrixWorld)
