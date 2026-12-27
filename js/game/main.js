@@ -15,7 +15,7 @@ const dump=()=>({
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
-  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,...(G.tree?{tree:1}:{}),...(G.show?{city:G.show}:{})}:{})
+  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:1}:{}),...(G.show?{city:G.show}:{})}:{})
 });
 function save(){if(!menuUp)SAVES.write()}
 /* Older saves were made when hills stood round the home reef. Rooms keep their height and get longer legs, buildings find the ground
@@ -53,6 +53,7 @@ function load(s){
   G.air=s.air??AIR;
   G.told=s.told;
   G.told3=s.told3;
+  G.said={...s.said}; // remarks made once in a whole game, and iron cut by hand (js/game/voice.js)
   G.hello=s.hello; // the base computer has introduced itself
   G.kit=s.kit;
   G.show=s.city; // which plan a finished city was built from (showcase.js)
@@ -153,7 +154,7 @@ WILDS.install({
   taken:(x,z,r)=>LOOT.near(x,z,r)||ATLANTIS.street(x,z)||GALLEON.near(x,z,14)||CARRIER.near(x,z,14)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<5.4+r),
   bareAt:(x,z)=>city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>onFeet(b,x,z,1.6)),
   all:()=>G.dev,
-  marks:()=>[...(GUIDE.signal()?[{x:GUIDE.signal().x,z:GUIDE.signal().z,s:4.4,c:'#d9a6ff',n:'Strange signal'}]:[]),...(SHIP.b?[{x:SHIP.b.x,z:SHIP.b.z,s:3.4,c:'#ff8a5c',n:'Boat'}]:[]),...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
+  marks:()=>[...(GUIDE.signal()?[{x:GUIDE.signal().x,z:GUIDE.signal().z,s:4.4,c:'#d9a6ff',n:GUIDE.at=='ruins'?'Ruins':'Strange signal'}]:[]),...(SHIP.b?[{x:SHIP.b.x,z:SHIP.b.z,s:3.4,c:'#ff8a5c',n:'Boat'}]:[]),...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
     ...(G.story?DEPOSITS.L:[]).map(d=>({x:d.x,z:d.z,s:4.6,c:d.c,n:d.n})),
     ...PLACES.sites.filter(b=>b.seen||G.dev||charted()&&!TYPES[b.t].secret).map(b=>({
       x:b.x,z:b.z,s:5,

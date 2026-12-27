@@ -10,8 +10,11 @@ const TUNE={
   wait:12,      // seconds from when the base is ready until the boat sets out with the first three (bell.js)
   swim:3.3,     // metres a second
   walk:1.35,
-  trip:10,      // pieces they dig by hand before heading home
-  dig:4,        // seconds for one piece by hand
+  trip:6,       // pieces they dig by hand before heading home
+  dig:12,       // seconds for one piece by hand
+  help:20,      // without being asked, they dig by hand only while you have this much or less of a kind
+  plenty:60,    // and with the Gather job, until you have this much
+  full:150,     // nobody goes to a mine unasked past this much
   shift:75,     // longest stay at one task before heading home
   rest:7,       // seconds at home between trips
   far:170,      // how far from home they will work
@@ -315,7 +318,6 @@ const JOBS=[
           base.food+=n;
           q.age=CROPS[q.crop].back||0;
           showCrop(q);
-          if(D.on&&c.p.distanceTo(D.p)<12){got(`${c.w.n} picked ${n} food`);SOUND.pick()}
           resHud();
           return true
         }
@@ -331,7 +333,7 @@ const JOBS=[
     for(const m of city.b){
       if(m.t!='mine'||taken(c,'mine'+m.id)||Math.hypot(m.x-h.x,m.z-h.z)>TUNE.far)continue;
       const k=MINES.kind(m);
-      if(c.role!='mine'&&G.res[k]>300)continue;
+      if(c.role!='mine'&&G.res[k]>TUNE.full)continue;
       const s=short3(k);
       if(s<=bs)continue;
       bs=s;
@@ -344,11 +346,11 @@ const JOBS=[
     }
     return b
   }},
-  {id:'dig',n:'Gather',t:'Cut ore by hand, whatever you have least of.',room:()=>99,find(c){
+  {id:'dig',n:'Gather',t:'Cut ore by hand, whatever you have least of, up to 60 of each.',room:()=>99,find(c){
     let b=null,bs=0;
     const h=homeAt(),pd=podB();
     for(const o of ores.L){
-      if(!o.on||o.hp<=0||c.role!='dig'&&G.res[o.k]>30)continue;
+      if(!o.on||o.hp<=0||G.res[o.k]>(c.role=='dig'?TUNE.plenty:TUNE.help))continue;
       const d=Math.hypot(o.x-h.x,o.z-h.z);
       // the lumps beside the pod, and any you are busy with, are yours
       if(d>80||pd&&Math.hypot(o.x-pd.x,o.z-pd.z)<13||D.on&&Math.hypot(o.x-D.p.x,o.z-D.p.z)<7||taken(c,'ore'+o.x+','+o.z))continue;
