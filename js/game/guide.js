@@ -92,7 +92,7 @@ const STEPS=[
     tip:()=>COLONY.ready()&&!BELL.pads().length?'Put it on the seafloor near your base, with open water above. New people come down there.':COLONY.ready()?COLONY.night()?'You can sleep until then, or keep building.':BELL.trip?'Look up: the bell is coming down on its cable.':'':''},
   {id:'hello',in:3,done:()=>met,wait:75,
     say:()=>coarse?'Say hello: go up to one of your people and tap Talk':'Say hello: aim at one of your people and press E',
-    tip:()=>'They swam a long way to live here.'},
+    tip:()=>'They came a long way to live here.'},
 
   {id:'jobs',in:3,done:()=>CREW.open,wait:90,
     say:()=>`${coarse?'Tap the people button':'Press T'} to see your people and choose their jobs`,
