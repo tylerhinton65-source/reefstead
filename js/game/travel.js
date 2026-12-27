@@ -96,7 +96,13 @@ function go(t){
   else if(t=='wreck')FLATTOP.go();
   else if(t=='garden')next(t,[...GARDENS,...OASES.samples(1)],'Coral garden');
   else if(t=='sand')next(t,OASES.finds(2),'Find in the sands');
-  else if(t=='vent')next(t,VENTS,'Hot vent');
+  else if(FLATS.L.some(p=>p.id==t)){
+    // from the open side, looking over the level ground at the lava
+    const p=FLATS.L.find(p=>p.id==t);
+    look(new T.Vector3(p.x+30,p.y+16,p.z-50),new T.Vector3(p.x-30,p.y+2,p.z+20));
+    ground();
+    say(p.name)
+  }else if(t=='vent')next(t,VENTS,'Hot vent');
   else if(t=='boat'){
     const b=SHIP.b.g.position;
     look(new T.Vector3(.93,-3,-15).applyMatrix4(SHIP.b.g.matrixWorld),b);
@@ -142,6 +148,7 @@ function list(){
   if(pod)add('pod','Back to the pod');
   const first=['atlantis','galleon'],rank=b=>(first.indexOf(b.t)+1)||9;
   for(const b of[...PLACES.sites].sort((a,b)=>rank(a)-rank(b)))add(b.t,TYPES[b.t].name);
+  for(const p of FLATS.L)add(p.id,p.name);
   add('garden','Next coral garden');
   add('sand','Next find in the sands');
   add('vent','Next hot vent')

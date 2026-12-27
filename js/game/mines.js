@@ -62,9 +62,14 @@ function snapTo(x,z,skip){
   return n
 }
 const bad=(x,z)=>spot(x,z)?'':DEPOSITS.at(x,z)?'No room for another mine here. Try the other side of the deposit.':'Mines go on the big deposits. Follow the marks at the top of the screen.';
+// the deposits near you, or those at home when there are none
+const around=p=>{
+  const L=DEPOSITS.L.filter(d=>Math.hypot(d.x-p.x,d.z-p.z)<220);
+  return L.length?L:DEPOSITS.L.filter(d=>Math.hypot(d.x,d.z)<150)
+};
 // marks on the compass while you hold a mine, or while you have none and should build one
 const marks=p=>hold&&hold.t=='mine'||G.story&&COLONY.here&&!city.b.some(b=>b.t=='mine')?
-  DEPOSITS.L.filter(d=>Math.hypot(d.x-p.x,d.z-p.z)>d.r).map(d=>[d.x,d.z,d.c,Math.round(Math.hypot(d.x-p.x,d.z-p.z))+' m',0]):[];
+  around(p).filter(d=>Math.hypot(d.x-p.x,d.z-p.z)>d.r).map(d=>[d.x,d.z,d.c,Math.round(Math.hypot(d.x-p.x,d.z-p.z))+' m',0]):[];
 // look at a deposit and use it: a mine goes there
 NEAR.L.push(()=>{
   if(D.dry)return null;
