@@ -27,6 +27,13 @@ const gardenBare=(x,z)=>{
  {const q=g.index.array;for(let i=0;i<q.length;i+=6){const a=q[i],c=q[i+1],b=q[i+2],d=q[i+4];if(Math.abs(p.getY(a)-p.getY(d))<Math.abs(p.getY(b)-p.getY(c)))q.set([a,c,d,a,d,b],i)}} // no saw teeth
  g.computeVertexNormals();
  for(let i=0;i<p.count;i++)ground2.d[i*2]=p.getY(i);const m=new T.Mesh(g,mRock);m.receiveShadow=true;scene.add(m)}
+// The height of the sand as it is drawn: H plus small bumps, up to 12 cm. Use it for anything that rests on the sand
+function sandAt(x,z){
+  const{n,d}=ground2,a=(x/320+.5)*(n-1),b=(z/320+.5)*(n-1);
+  if(a<0||b<0||a>=n-1||b>=n-1)return H(x,z)+(noise(x*.6,z*.6)-.5)*.25;
+  const i=Math.floor(a),j=Math.floor(b),u=a-i,q=(j*n+i)*2,w=n*2;
+  return mix(mix(d[q],d[q+2],u),mix(d[q+w],d[q+w+2],u),b-j)
+}
 // join corners that are exactly the same, so the graphics card works each one out once
 const weld=g=>{if(g.index)return g;const A=Object.entries(g.attributes),n=g.attributes.position.count,seen=new Map,ix=[],keep=[];for(let i=0;i<n;i++){let j='';for(const[,a]of A)for(let q=0;q<a.itemSize;q++)j+=a.array[i*a.itemSize+q]+',';let v=seen.get(j);if(v==null){seen.set(j,v=keep.length);keep.push(i)}ix.push(v)}
  const o=new T.BufferGeometry;for(const[k,a]of A)o.setAttribute(k,new T.Float32BufferAttribute(keep.flatMap(i=>Array.from(a.array.slice(i*a.itemSize,(i+1)*a.itemSize))),a.itemSize));o.setIndex(ix);return o};
@@ -325,8 +332,8 @@ function scuttle(dt,t){
     // the legs keep pace with the ground, and the body lies along the slope
     const s=(1.05+(i%5)*.14)*ss(20,17,far),e=.25,cs=Math.cos(q.r),sn=Math.sin(q.r),turning=wary?Math.min(1,Math.abs(angle(q.to-q.r))*2):0;
     q.s=(q.s+clamp(q.v/(.036*s+.001),-32,32)*dt+turning*9*dt)%(2*PI);
-    const h0=H(q.x,q.z),roll=Math.atan2(H(q.x+cs*e,q.z-sn*e)-H(q.x-cs*e,q.z+sn*e),2*e),pitch=-Math.atan2(H(q.x+sn*e,q.z+cs*e)-H(q.x-sn*e,q.z-cs*e),2*e);
-    O.position.set(q.x,h0+.005,q.z);
+    const roll=Math.atan2(H(q.x+cs*e,q.z-sn*e)-H(q.x-cs*e,q.z+sn*e),2*e),pitch=-Math.atan2(H(q.x+sn*e,q.z+cs*e)-H(q.x-sn*e,q.z-cs*e),2*e);
+    O.position.set(q.x,sandAt(q.x,q.z)+.005,q.z);
     O.rotation.set(clamp(pitch,-.8,.8)-q.up*.12,q.r,clamp(roll,-.8,.8));
     O.scale.setScalar(s);
     O.updateMatrix();
