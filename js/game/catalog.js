@@ -36,6 +36,7 @@ let find='';
 const ALSO={roomS:'house',roomM:'house',roomL:'house',grand:'skyline glass',round:'skyscraper skyline',long:'skyscraper skyline',wide:'skyscraper skyline terrace',oval:'skyscraper skyline homes flats balcony',twist:'skyscraper skyline',spire:'skyscraper skyline',lift:'lift',hatch:'door',bulkhead:'door',
   turbine:'electricity',solar:'electricity',solarbig:'electricity panels',geo:'electricity vent heat lava volcano',battery:'electricity storage',batbig:'electricity storage',pylon:'electricity cable',oxygen:'air',filter:'drink',farmdome:'food grow',bigdome:'food grow',bedgrow:'food',plot:'food',fishfarm:'food',
   everin:'light relic atlantis',everout:'light street relic atlantis',
+  capout:'light glow cave',gemout:'light glow cave',capin:'light glow cave',axotank:'aquarium pet cave noodle',
   wc:'bathroom',tv:'screen',tank:'aquarium',stop:'train',quay:'submarine',lampf:'light',lampp:'light',lampo:'light',flood:'light',stairs:'steps',found:'floor platform',
   workshop:'goods factory shop stock',maker:'goods workshop factory',depot:'storage store drone delivery supplies',dorm:'beds sleep',canteen:'eat food',gym:'fitness',cinema:'film',juke:'music',bill:'ad sign',billt:'ad sign'};
 const shows=k=>solo()?k!='city':!['travel','power','tools','mine'].includes(k);

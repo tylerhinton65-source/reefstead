@@ -163,7 +163,7 @@ function step(dt){
   }
   for(;n<cones.length;n++)cones[n].visible=false;
   left-=dt;
-  trail.visible=left>0&&!SURFACE.air&&!(D.on&&(D.dry||D.in)&&!FILM.on);
+  trail.visible=left>0&&!SURFACE.air&&!UNDER.out&&!(D.on&&(D.dry||D.in)&&!FILM.on);
   uPx.value=gl.getDrawingBufferSize(size).y*.25
 }
 const size=new T.Vector2;

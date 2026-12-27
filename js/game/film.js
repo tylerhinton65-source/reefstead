@@ -91,7 +91,7 @@ function camera(dt){
   p.addScaledVector(v,dt);
   const q=Math.hypot(p.x,p.z);
   if(q>WILDS.EDGE){p.x*=WILDS.EDGE/q;p.z*=WILDS.EDGE/q}
-  p.y=clamp(p.y,H(p.x,p.z)+.35,HIGHEST);
+  p.y=clamp(p.y,UNDER.open(p)?-1e4:H(p.x,p.z)+.35,HIGHEST);
   cam.position.copy(p);
   cam.rotation.set(pit,yaw,0,'YXZ');
   cam.updateMatrixWorld();

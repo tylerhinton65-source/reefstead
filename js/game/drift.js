@@ -133,7 +133,7 @@ void main(){
   for(const b of[g.attributes.position,g.attributes.aS])b.onUpload(()=>b.clearUpdateRanges());
   // call once a frame, after the camera has moved
   o.userData.step=(t,dt)=>{
-    const c=cam.position,wet=!SURFACE.air&&!(D.on&&(D.dry||D.in));
+    const c=cam.position,wet=!SURFACE.air&&!UNDER.out&&!(D.on&&(D.dry||D.in));
     o.visible=wet;
     if(!wet)return;
     u.uPx.value=gl.getDrawingBufferSize(size).y*.25;

@@ -40,7 +40,10 @@ const PACKS={
     first:1,few:10,sign:'Atlantis?',
     lit:PORT?'And now you know where every ship in that harbor was going. It is on your map now. You quit your job for this.':
       'And the strange parts have started to pull, gently, all the same way: far out, and deep. It is on your map now. You quit your job for this.',
-    way:'When you like: '+(PORT?'go where all those ships were going':'the strange parts all pull the same way')}
+    way:'When you like: '+(PORT?'go where all those ships were going':'the strange parts all pull the same way')},
+  // side: a place to find by yourself. Nothing on the way to Atlantis waits for it, and it gives no showpiece. in: when you are there
+  cave:{l:'the Lantern Deep',opens:['capout','gemout','capin','axotank'],side:1,in:()=>UNDER.deep,
+    words:'giant lantern mushrooms and crystal clusters for the sea floor, a mushroom lamp for your rooms, and a tank with a very small axolotl in it',near:170,say:'deep'}
 };
 const FOOD=['ltable','food1','food7']; // what a canteen needs stays open
 const FEW=7;   // from this many on, the hints name the rooms that are left
@@ -59,9 +62,10 @@ const fewOf=l=>PACKS[l].few||FEW;
 const count=l=>finds(l).filter(q=>q.got).length;
 const all=l=>finds(l).every(q=>q.got);
 const opened=l=>LOOT.made.has('pack-'+l);
-const full=()=>Object.keys(PACKS).filter(all).length;
+const MAIN=Object.keys(PACKS).filter(l=>!PACKS[l].side);
+const full=()=>MAIN.filter(all).length;
 const left=()=>tree()?Math.max(0,Math.min(PICKS.length,(packs()?0:found())+full())-PICKS.filter(chosen).length):0;
-const more=()=>Object.keys(PACKS).some(l=>!all(l));
+const more=()=>MAIN.some(l=>!all(l));
 const packOf=id=>Object.keys(PACKS).find(l=>(packs()||PACKS[l].first)&&(PACKS[l].opens.includes(id)||l=='galleon'&&TABS.fun.indexOf(id)>0&&!FOOD.includes(id)));
 const ready=()=>Object.keys(PACKS).find(l=>(packs()||PACKS[l].first)&&all(l)&&!opened(l));
 const bench=()=>`the workbench ${SHIP.b?'on your boat':'in the pod'}`;
@@ -76,7 +80,7 @@ function no(id){
   if(!p&&!LATER.includes(id))return'';
   if(p&&left())return`Locked. Take what you found to ${bench()} to choose what it opens`;
   if(p&&more()){
-    const l=Object.keys(PACKS).find(l=>!all(l));
+    const l=MAIN.find(l=>!all(l));
     return`Locked. Find all ${many(l)} ${PARTS[l].more} in ${PACKS[l].l} to choose what they open`
   }
   return'Locked for now. The tech for it comes in a later version of the game'
@@ -95,7 +99,7 @@ function dress(l){
   }
 }
 const at=l=>PLACES.sites.find(b=>b.t==l);
-const near=()=>Object.keys(PACKS).find(l=>!all(l)&&Math.hypot(at(l).x-D.p.x,at(l).z-D.p.z)<PACKS[l].near);
+const near=()=>Object.keys(PACKS).find(l=>!all(l)&&(!PACKS[l].in||PACKS[l].in())&&Math.hypot(at(l).x-D.p.x,at(l).z-D.p.z)<PACKS[l].near);
 const roomOf=q=>q.d.room||PARTS.RELIC[q.where].room;
 function seek(l=near()||'galleon'){
   const n=count(l),L=finds(l),q=L.filter(q=>!q.got),w=PARTS[l].more,W=w[0].toUpperCase()+w.slice(1);
@@ -115,7 +119,7 @@ const goal=()=>{
 // a pack that is open points to the landmark after it
 const target=()=>{
   if(!tree()||G.dev)return'';
-  const L=Object.keys(PACKS),i=L.findIndex(l=>!opened(l));
+  const L=MAIN,i=L.findIndex(l=>!opened(l));
   return i>0&&!all(L[i])?L[i]:''
 };
 const signal=()=>{
@@ -197,7 +201,7 @@ function pic(id){
   g.updateMatrixWorld(true);
   return pics[id]=snap(g,c,{ground:0xb8b0a0,hemi:1.5,sun:0xfff4e0,bright:2.2,from:[5,8,7]})
 }
-let pick=null,fresh='',woke='ten';
+let pick=null,fresh='',woke='ten',aside=false; // aside: only a side pack opened, so there is no news about the next landmark
 function draw(){
   const L=left()?PICKS.filter(p=>!chosen(p)):[],card=el('div','metal'),head=el('div','plate'),body=el('div','body'),three=el('div','three'),end=el('div','end'),
     one=L.length==1,go=el('button','go',!L.length?'Good to know':pick?`Open: ${pick.n}`:'Pick one of them first'),later=el('button','','Decide later');
@@ -217,7 +221,7 @@ function draw(){
   later.onclick=()=>toggle(false);
   end.append(go,...(L.length?[later]:[]));
   if(fresh)body.append(el('p','',`Together they know a great deal. You can now build ${fresh}.`));
-  if(fresh&&target())body.append(el('p','',PACKS[target()].lit));
+  if(fresh&&target()&&!aside)body.append(el('p','',PACKS[target()].lit));
   if(L.length)body.append(el('p','',one?'They have the strength for one more thing, the one you left last time.':
     fresh?'They have the strength for one more thing, and it is a big one. Which will it be?':
     'It wants to show you how to build something, but it only has the strength for one. Which will it be?'),three);
@@ -255,5 +259,5 @@ addEventListener('keydown',e=>{
   if(e.code=='Escape')toggle(false)
 },true);
 return{PICKS,PACKS,LATER,no,left,floors,tree,toggle,take,count,all,finds,many,sign:()=>target()?PACKS[target()].sign:'',ready,dress,target,signal,next,seek,goal,marks,taken,list,opened,
-  choose:()=>{const L=openPacks();if(!left()&&!L.length)return false;fresh=L.map(l=>PACKS[l].words).join(', ');if(L.length)woke=many(L[L.length-1]);toggle(true);return true},get open(){return!box.hidden}}
+  choose:()=>{const L=openPacks();if(!left()&&!L.length)return false;fresh=L.map(l=>PACKS[l].words).join(', ');if(L.length)woke=many(L[L.length-1]);aside=L.every(l=>PACKS[l].side);toggle(true);return true},get open(){return!box.hidden}}
 })();

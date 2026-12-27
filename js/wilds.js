@@ -298,6 +298,7 @@ function*ground(ci,cj,n){
     U.push(gw[3]*wild,gw[4]*wild)
   }
   const id=(i,j)=>j*(n+1)+i;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=id(i,j),b=id(i+1,j),c=id(i,j+1),d=id(i+1,j+1);
+    if(X.hole&&X.hole(P[a*3]+st/2,P[a*3+2]+st/2))continue; // a way down, like the crack in the Lantern Cave
     // split each square along its flatter diagonal, or steep edges come out like saw teeth
     if(Math.abs(P[a*3+1]-P[d*3+1])<Math.abs(P[b*3+1]-P[c*3+1]))I.push(a,c,d,a,d,b);
     else I.push(a,c,b,b,c,d)}

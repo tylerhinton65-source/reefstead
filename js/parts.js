@@ -1,6 +1,6 @@
 /* ---------- The ancient things each landmark hides: that together open its tech pack ----------
    Load after atlantis.js, galleon.js, carrier.js, harbor.js and what stands in the harbor, before loot.js. One global: PARTS. The packs themselves are in js/game/tech.js.
-   PARTS.galleon, .wreck, .harbor, .atlantis   {n, one, more, L}: the landmark, what one find is called, and more than one. L is the finds:
+   PARTS.galleon, .wreck, .harbor, .atlantis, .cave (the Lantern Deep)   {n, one, more, L}: the landmark, what one find is called, and more than one. L is the finds:
      name, txt      what the card says when you take it
      room           where to look, for the hint: "Try the galley"
      at             where it floats, in the landmark's own space
@@ -460,5 +460,84 @@ const harbor={n:'Farewell Harbor',one:'lost thing',more:'lost things',L:[
 ]};
 // the galleon's tenth is the relic in the captain's cabin
 const RELIC={galleon:{room:'the captain\'s cabin, behind the big windows'}};
-return{galleon,wreck,harbor,atlantis,RELIC}
+/* the Lantern Deep: seeds of light, each grown into something of its own. They need no gold: the cave made them, or the botanist did */
+const deep=DEEPKIT.spot,stem=(k,p,r,c=GOLD)=>k.add(new T.TubeGeometry(new T.CatmullRomCurve3(p.map(q=>new T.Vector3(...q))),18,r,8),c,0,null,52);
+const cave={n:'The Lantern Deep',one:'light seed',more:'light seeds',L:[
+  {name:'Breath of a mushroom',room:'the air inside the biggest mushroom',at:deep(64.6,-24.3,3.4),
+    txt:'A bubble the mushroom has been holding since before there were lungs. Please do not pop it.',
+    mk(k){
+      glow(k,ball(.24,24),0,0,0,0,0,0,'#8fffe8');
+      for(let i=0;i<3;i++)gold(k,ring(.29+i*.03,.01),0,0,0,i*1.05,i*.7);
+      for(let i=0;i<5;i++)glow(k,ball(.03,10),S(i*1.3)*.36,-.2+i*.1,C(i*1.3)*.36,0,0,0,MOON)
+    }},
+  {name:'Hat for a small axolotl',room:'the edge of the mushroom wood, under the big roots of rock',at:deep(44,-39.5,-28),
+    txt:'Knitted out of light. It has a hole on each side for the feathers. There is a whole box of these somewhere.',
+    mk(k){
+      glow(k,lathe([[.25,-.1],[.24,.02],[.18,.14],[.08,.22],[0,.24]]),0,0,0,0,0,0,'#ffb0d0');
+      gold(k,ring(.255,.028),0,-.1,0,PI/2);
+      glow(k,ball(.07,14),0,.28,0,0,0,0,SUN);
+      for(const s of[-1,1])gold(k,ring(.06,.012,18),s*.22,.02,0,0,PI/2)
+    }},
+  {name:'Seed that hums back',room:'the top of the tall pink mushroom',at:deep(79.2,-22.1,-10.8),
+    txt:'Hum to it and it hums back, a little better than you did.',
+    mk(k){
+      glow(k,ball(.17,20).scale(1,1.45,1),0,0,0,0,0,0,'#ffd0e8');
+      for(let i=0;i<6;i++){const a=i/6*TAU;stem(k,[[S(a)*.02,-.27,C(a)*.02],[S(a)*.2,-.12,C(a)*.2],[S(a+.4)*.23,.1,C(a+.4)*.23],[S(a+.8)*.1,.3,C(a+.8)*.1]],.012)}
+      glow(k,ring(.34,.008),0,0,0,PI/2)
+    }},
+  {name:'Crystal that grew square',room:'the floor of the crystal vault',at:deep(140,-68.9,52),
+    txt:'Every other crystal here has six sides. This one did its own thing. The botanist wrote "same" on the label.',
+    mk(k){
+      glow(k,new T.BoxGeometry(.3,.3,.3),0,0,0,.6,.75,0,'#a98bff');
+      gold(k,new T.BoxGeometry(.36,.02,.36),0,0,0,.6,.75);
+      for(const s of[-1,1])glow(k,new T.BoxGeometry(.09,.09,.09),s*.32,s*.2,0,.4,.3,.5,'#7fe6ff')
+    }},
+  {name:'Icicle that never drips',room:'the floor of the crystal vault, near a pillar',at:deep(122,-70,30),
+    txt:'It has been about to drip for nine thousand years. The tension down here is unbearable.',
+    mk(k){
+      glow(k,new T.ConeGeometry(.13,.62,6),0,-.02,0,PI,0,0,'#bfe8ff');
+      gold(k,ring(.14,.022,6),0,.29,0,PI/2);
+      glow(k,ball(.045,12),0,-.4,0,0,0,0,MOON)
+    }},
+  {name:'Bottle with a river in it',room:'the bend in the River of Light',at:deep(158,-60.6,-19),
+    txt:'The river goes round and round inside. Shake it and there are rapids.',
+    mk(k){
+      glow(k,ball(.2,22),0,-.06,0,0,0,0,'#5fffe0');
+      gold(k,rod(.06,.16,.05),0,.2,0);
+      gold(k,ring(.062,.014,20),0,.28,0,PI/2);
+      for(const s of[-1,1])stem(k,[[s*.05,.22,0],[s*.26,.16,0],[s*.28,-.1,0],[s*.1,-.26,0]],.013);
+      glow(k,ring(.23,.012),0,-.06,0,PI/2,.35,0,MOON)
+    }},
+  {name:'Jar of daylight',room:'the desk on the island',at:deep(79.5,-34.95,-104.9),
+    txt:'Best before: the ninth of June. Still good.',
+    mk(k){
+      glow(k,rod(.15,.3),0,0,0,0,0,0,SUN);
+      gold(k,rod(.16,.05),0,.17,0);
+      gold(k,rod(.16,.03),0,-.16,0);
+      for(let i=0;i<8;i++){const a=i/8*TAU;gold(k,gem(.03),S(a)*.27,0,C(a)*.27,0,0,0,PALE)}
+    }},
+  {name:'Record of one long note',room:'the camp, by the folding chair',at:deep(78.4,-35.7,-100.9),
+    txt:'Side A: the mushrooms, humming. Side B: Noodle, trying to join in.',
+    mk(k){
+      gold(k,rod(.3,.02),0,0,0,PI/2,0,0,'#5a4a8a');
+      for(let i=0;i<4;i++)glow(k,ring(.12+i*.045,.006),0,0,.012,0,0,0,i%2?AQUA:'#c9a7ff');
+      glow(k,rod(.075,.03),0,0,0,PI/2,0,0,SUN)
+    }},
+  {name:'Noodle\'s favorite ball',room:'the bottom of the lake',at:deep(104,-52.9,-96),
+    txt:'It has tooth marks all over, very soft ones. She will want it back. She will also forget by lunch.',
+    mk(k){
+      glow(k,ball(.25,26),0,0,0,0,0,0,'#ff8fb8');
+      for(let i=0;i<3;i++)gold(k,ring(.255,.012),0,0,0,i*1.05,.5+i,0,PALE);
+      for(let i=0;i<7;i++)gold(k,ball(.02,8),S(i*2.4)*.24,-.18+i*.06,C(i*2.4)*.2)
+    }},
+  {name:'The very first lantern',room:'behind the waterfall',at:deep(75,-39.5,-153),
+    txt:'A tiny dry cap in a gold ring. The label says: this one started it. All of it. Sorry about the size of the others.',
+    mk(k){
+      glow(k,lathe([[.2,0],[.21,.03],[.16,.12],[.07,.17],[0,.18]]),0,.02,0,0,0,0,'#ffd98a');
+      gold(k,rod(.03,.24,.04),0,-.1,0);
+      gold(k,ring(.33,.02),0,0,0);
+      for(let i=0;i<10;i++){const a=i/10*TAU;glow(k,ball(.018,8),S(a)*.33,C(a)*.33,.02,0,0,0,AQUA)}
+    }}
+]};
+return{galleon,wreck,harbor,atlantis,cave,RELIC}
 })();
