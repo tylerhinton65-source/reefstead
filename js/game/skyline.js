@@ -272,25 +272,37 @@ const H=PI/2,BED=[['bunk',0,1,PI],['nights',1.05,1.75,PI],['rug',0,-.6,0],['mons
   MEET=[['rug2',0,.2,0],['ltable',0,.2,0],['fern',1.9,1.2,0],['snake',-1.9,1.2,0]],
   CAFE=[['table',-.1,.9,0],['table',0,-.9,0],['fern',1.75,.9,0]],
   GREEN=[['bedgrow',-1.15,-.3,0,'tomato'],['bedgrow',1.15,-.3,0,'lettuce'],['bedgrow',-1.15,.95,0,'berry'],['bedgrow',1.15,.95,0,'pepper'],['ftree',0,2,0,'orange']];
-const FILM=[['cscreen',0,-2.1,0],['cseats',0,.2,PI],['cseats',0,1.4,PI]],POPCORN=[['popc',0,1.3,PI],['cposter',-1.6,1.3,PI-.3],['cposter',1.6,1.3,PI+.3],['snake',0,-.6,0]],
-  REST=[['lounge',-.6,.9,PI],['lounge',.6,.9,PI],['palm',1.7,.8,0],['fern',-1.7,.8,0]];
-/* Where there is room, one big theater with rows of seats. [what, x, z, turn] in the building's own space */
+// the movie theater: a screen by the glass with two rows, the snack bar, and where you buy a ticket
+const FILM=[['cscreen',0,1.4,PI],['cseats',0,-.4,0],['cseats',0,-1.55,0]],
+  SNACK=[['snack7',0,1.15,PI]],
+  LOBBY=[['ticket',0,1.2,PI],['ropes',0,-.4,0],['reels',-1.75,.9,PI+.5],['cposter',1.75,1.1,PI+.35]],
+  SNACKW=[['snack1',0,.9,PI],['cposter',-2.35,1.1,PI-.25],['cposter',2.35,1.1,PI+.25]];
+// the pool: somewhere to lie, somewhere hot, somewhere to be watched from
+const DECK=[['lounge',-.85,1,PI],['parasol',0,1.2,0],['lounge',.85,1,PI],['guard',0,-.95,PI],['fern',1.9,.8,0]],
+  SPA=[['hottub',0,.7,PI],['parasol',-1.95,.3,0],['towels',1.8,.9,PI-.3]],
+  POOLS=[['pool',0,-.05,0]],
+  CABANA=[['cabana',0,1,PI],['parasol',-2.1,.8,0],['palm',2.1,1,0]],
+  SUN=[['lounge',-.85,1,PI],['parasol',0,1.2,0],['lounge',.85,1,PI],['fern',2,1,0],['snake',-2,1,0]],
+  FLOATS=[['floats',-1.1,1.4,PI],['guard',1,1.1,PI],['towels',2.4,1.1,PI+.2]],
+  WETW=[['wet1',0,.8,PI],['palm',-2.4,1,0],['palm',2.4,1,0]];
+/* Where there is room, one big theater with rows of seats and a carpet between them. [what, x, z, turn] in the building's own space.
+   The second list says what goes in the other places round the floor */
 function THEATER(m){
   const L=[],rows=(at,side,put)=>{for(const a of at)for(const b of side)L.push(['cseats',...put(a,b)])};
   if(m.t=='long'){
-    L.push(['cscreen',8,0,-H]);
-    rows([4.9,3.6,2.3],[-1.65,1.65],(a,b)=>[a,b,H]);
-    return[L,[2,3]]
+    L.push(['cbig',7.5,0,-H],['carpet',3.6,0,H]);
+    rows([4.7,3.4,2.1],[-1.95,1.95],(a,b)=>[a,b,H]);
+    return[L,{2:SNACK,3:LOBBY}]
   }
   if(m.t=='oval'){
-    L.push(['cscreen',14.6,0,-H]);
+    L.push(['cbig',14.8,0,-H],['carpet',9,-1.8,H],['carpet',9,1.8,H]);
     rows([11.6,10.3,9,7.7,6.4],[-3.6,0,3.6],(a,b)=>[a,b,H]);
-    return[L,[0,3,4,5,6,7]]
+    return[L,{0:SOFA,3:SOFA,4:CAFE,5:LOBBY,6:SNACKW,7:CAFE}]
   }
   if(m.t!='wide')return null;
-  L.push(['cscreen',0,10.2,PI]);
+  L.push(['cbig',0,10.3,PI],['carpet',-1.8,5.25,0],['carpet',1.8,5.25,0]);
   rows([7.2,5.9,4.6,3.3],[-3.6,0,3.6],(a,b)=>[b,a,0]);
-  return[L,[1,2,3,4,5,6]]
+  return[L,{1:SOFA,2:CAFE,3:SNACKW,4:LOBBY,5:SOFA,6:CAFE}]
 }
 // a theme: its name, its four corners, and sometimes a plan of its own for the bigger floors
 const THEME={
@@ -301,8 +313,9 @@ const THEME={
   garden:['Garden',[GREEN,GREEN,GREEN,GREEN]],
   office:['Offices',[DESK,SOFA,DESK,MEET]],
   gym:['Gym',[[['tread',-1.1,.5,0],['tread',0,.5,0],['tread',1.1,.5,0]],[['pbag',-.9,.5,0],['pbag',.9,.5,0],['dumb',0,1.9,PI]],SOFA,[['dumb',0,1.7,PI],['pbag',0,0,0],['towels',1.5,.9,PI]]]],
-  cinema:['Movie theater',[FILM,POPCORN,FILM,SOFA],THEATER],
-  pool:['Swimming pool',[[['pool',0,-.05,0]],REST,[['monst',-1.6,.8,0],['towels',0,2,PI],['palm',1.6,.8,0]],REST]],
+  cinema:['Movie theater',[FILM,SNACK,FILM,LOBBY],THEATER],
+  // on a wide floor: the four in the middle, then the ring of eight by the glass
+  pool:['Swimming pool',[POOLS,[['wet7',0,1.15,PI]],SPA,DECK],null,{mid:[POOLS,SPA,POOLS,DECK],ring:[CABANA,SUN,FLOATS,CABANA,WETW,SUN,CABANA,SUN]}],
   flats:['Apartments',[]],
   shops:['Shops',[[['clothes7',0,1.15,PI]],[['books7',0,1.15,PI]],[['flowers7',0,1.15,PI]],CAFE]]
 };
@@ -312,7 +325,7 @@ const MARKET=[
   [['ltable',0,.6,0],['snake',-1.8,1,0]],[['clothes1',0,1.5,PI]],[['table',-1.3,.9,.3],['table',1.3,.9,-.3],['fern',0,1.4,0]]];
 const VIEW=[[['sofa',0,.05,0],['monst',1.7,.3,0]],[['lounge',-.55,.1,0],['lounge',.55,.1,0],['fern',1.5,.5,0]],[['table',0,.1,0],['palm',1.6,.3,0]]];
 // what to try on a slim floor, best first. The second only goes in when there was no room for the first
-const SLIM={bar7:['bar3','barc'],clothes7:['clothes1','shclo'],books7:['books1','shgift'],flowers7:['flowers1','shflo'],food7:['food1','kitchen']};
+const SLIM={bar7:['bar3','barc'],clothes7:['clothes1','shclo'],books7:['books1','shgift'],flowers7:['flowers1','shflo'],food7:['food1','kitchen'],snack7:['snack1','popc'],wet7:['wet1','lounge'],pool:['pool','hottub']};
 // everything a theme puts on this floor: [piece, what, x, z, turn, crop]
 function layout(m,id){
   const s=SKYP(m.t),L=[],put=(o,ang,r,u0,list)=>{
@@ -333,22 +346,25 @@ function layout(m,id){
     }
     return L
   }
-  const Q=THEME[id][1],big=s.cut,[own1,free]=THEME[id][2]?.(m)||[[],null];
+  const big=s.cut,W=big&&THEME[id][3],Q=W?W.mid:THEME[id][1],[own1,free]=THEME[id][2]?.(m)||[[],null];
   for(const[t,u,v,q]of own1){const[x,z]=world(m,u,v);L.push([m,t,x,z,q+(m.r%2?H:0),0])}
   // a wide floor has a ring of eight more places outside the first four
-  if(big)for(let i=0;i<8;i++)if(!free||free.includes(i)){
+  if(big)for(let i=0;i<8;i++)if(!free||free[i]){
     // on a longer floor they stand further out at the ends
     const a=(i+.5)*H/2;
-    put(m,a,s.rad?s.rad(a)-3:9.3,0,free?[SOFA,POPCORN,CAFE][i%3]:built(Q[i%4])?[SOFA,CAFE][i>>2]:Q[i%4])
+    put(m,a,s.rad?s.rad(a)-3:9.3,0,free?free[i]:W?W.ring[i]:built(Q[i%4])?[SOFA,CAFE][i>>2]:Q[i%4])
   }
   if(!(big&&free))Q.forEach((c,i)=>{
-    if(free&&!free.includes(i))return;
+    if(free&&!free[i])return;
+    if(free)c=free[i];
     const a=PI/4+i*H;
     // slimmer towers draw everything in a little
     const r=4.45-(s.rad?(s.R-s.rad(a,nth(m)))*.75:0);
     if(s.rad){
       // the curved bar and shop only fit a round floor. A slim one gets the narrow one, back against the glass
       const glass=Math.min(...[-.25,0,.25].map(q=>s.rad(a+q,nth(m))))-.5;
+      // so does the screen in a theater, or there would be seats and no film
+      c=c.map(q=>q[0]=='cscreen'?[q[0],q[1],Math.min(q[2],Math.sqrt(glass*glass-3.2)-.4-r),q[3]]:q);
       c=c.flatMap(q=>SLIM[q[0]]?SLIM[q[0]].map(t=>[t,0,ITEMS[t].built?Math.sqrt(glass*glass-3)-ITEMS[t].d/2-r:.4,PI]):[q])
     }
     put(m,a,r,i<2?s.a:-s.a,c)

@@ -206,12 +206,24 @@ function water(){
 }
 return{
   fit(t,g){
-    if(t=='cscreen'){
+    const s=t=='cscreen'?SCREEN:ITEMS[t].screen,tub=ITEMS[t].tub;
+    if(s){
       if(!x)start();
-      const m=new T.Mesh(new T.PlaneGeometry(SCREEN.w,SCREEN.h),mat);
-      m.position.set(0,SCREEN.y,SCREEN.z);
+      const m=new T.Mesh(new T.PlaneGeometry(s.w,s.h),mat);
+      m.position.set(0,s.y,s.z);
       g.add(m);
       g.userData.film=m
+    }
+    if(tub){
+      // a round hot tub: the same water, a round piece of it
+      if(!wet)wet=water();
+      g.userData.water=[tub.y,.07].map((y,i)=>{
+        const m=new T.Mesh(new T.CircleGeometry(tub.r,36).rotateX(-PI/2),wet[i]);
+        m.position.y=y;
+        m.renderOrder=i?1:3;
+        g.add(m);
+        return m
+      })
     }
     if(t=='pool'){
       if(!wet)wet=water();
