@@ -10,7 +10,7 @@ const THINGS={
   multi:{n:'Multitool',s:'Tool',pic:'multi',tool:'multi',have:()=>true,txt:'Cuts iron, sand and copper loose.'},
   build:{n:'Builder',s:'Build',pic:'builder',tool:'build',have:()=>true,txt:'Opens the build menu. B does the same.'},
   scoot:{n:'Dive scooter',s:'Scooter',pic:'scooter',tool:'scoot',have:()=>hasScooter(),txt:'Pulls you along, quicker than swimming. Press its slot again to put it away.'},
-  flask:{n:'Flask',pic:'flask',have:()=>S.made.has('flask'),n1:()=>S.sips,use:()=>NEEDS.take('flask'),txt:'Holds two drinks. Fills itself at home.'},
+  flask:{n:'Flask',pic:'flask',have:()=>S.made.has('flask'),n1:()=>S.sips,use:()=>NEEDS.take('flask'),txt:'Holds three drinks. Fills itself at home.'},
   tin:{n:'Lunch tin',s:'Lunch',pic:'tin',have:()=>S.made.has('tin'),n1:()=>S.tin,use:()=>NEEDS.take('tin'),txt:'Holds three meals. Packs itself from your stores.'},
   grapes:{n:'Sea grapes',s:'Grapes',pic:'grapes',have:()=>S.forage>0,n1:()=>S.forage,use:()=>NEEDS.take('grapes'),txt:'Eat them now, or carry them home to your stores.'},
   none:{n:'Empty hands',s:'Hands',pic:'hand',tool:'none',have:()=>true,txt:'Puts your tools away. Press its slot again for the multitool.'}
