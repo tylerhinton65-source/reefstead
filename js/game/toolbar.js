@@ -3,7 +3,7 @@
    to begin with. A tool stays in your hand; a drink or a bite is used at once. B is always the builder.
    Taking the builder out opens the build list; pick a piece, aim, click to place. The builder stays out until you go back to the
    multitool, and cutting ore does that by itself. The dive scooter has the multitool on its nose, so it can stay out
-   while you cut; its key puts it away again. TOOLBAR.held says what is out: 'multi', 'build' or 'scoot'.
+   while you cut; its key puts it away again. TOOLBAR.held says what is out: 'multi', 'build', 'scoot', or 'none' for empty hands.
    The sandbox has no inventory, so its bar shows only the builder.
    A crate in the pod (KIT) holds enough for a first room, the turbine that powers it and an oxygen generator. It opens once, saved as `kit`. */
 const KIT={iron:14,sand:5,copper:8};
@@ -47,6 +47,15 @@ ITEMS.scooter={n:'Dive scooter',w:.7,d:.7,h:.6,mk(k){
   const o=k.o;
   k.o=o.clone().multiply(k.m(0,.3,0,0,.9,0,1.05,1.05,1.05));
   scootBody(k);
+  k.o=o
+}};
+// and one for empty hands: an open glove, cut off just above the cuff
+ITEMS.hand={n:'Empty hands',w:.7,d:.7,h:.6,mk(k){
+  const o=k.o,p=k.cur.p,from=p.length;
+  k.o=o.clone().multiply(k.m(0,.3,0,0,PI+.65)).multiply(k.m(0,0,0,-PI/2-.2,0,0,3.4,3.4,3.4)).multiply(k.m(.285,-.078,.17));
+  ARMS.mk(k,{side:-1,open:true});
+  const end=new T.Vector3(-.285,.078,-.3).applyMatrix4(k.o),up=new T.Vector3(0,0,1).transformDirection(k.o),v=new T.Vector3;
+  for(let i=from;i<p.length;i+=3)if(v.fromArray(p,i).sub(end).dot(up)<0)end.toArray(p,i);
   k.o=o
 }};
 const rig=(()=>{
@@ -93,7 +102,7 @@ function pick(id){
   if(!seen())return;
   if(!D.on)diveIn();
   used=true;
-  if(id=='scoot'&&held=='scoot'&&!out())id='multi'; // the same key puts it away
+  if((id=='scoot'||id=='none')&&held==id&&!out())id='multi'; // the same key again: back to the multitool
   if(id!='build')return use(id);
   const was=held=='build';
   use(id);
