@@ -186,5 +186,5 @@ function where(){
 }
 // marks on the compass while you hold one
 const marks=()=>hold&&TYPES[hold.t].vent?open().filter(v=>v.d>9&&v.d<700).slice(0,4).map(v=>[v.x,v.z,'#ff8a3c',Math.round(v.d)+' m',0]):[];
-return{step,solid,open,where,marks,list:L}
+return{step,solid,open,where,marks,list:L,mLava,geo}
 })();
