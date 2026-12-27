@@ -191,10 +191,12 @@ Seven big tabs, and under each a few short lists, so there is little to scroll. 
 - First goals: `GUIDE`, below. Games from before it get the crate, a small room and power from `goal` here, then the ones in `needs.js` and `power.js`.
 
 ## The first ten minutes (`js/game/guide.js`, `GUIDE`)
-One goal at a time for a new game, in the goal line that was always there: on the boat, first room, power air and water, company, a strange signal that leads to the galleon. Then the usual goals take over (`storyGoal` in `survival.js`).
+One goal at a time for a new game, in the goal line that was always there: into the water, first room, power air and water, company, room to grow (food, a mine, enough power and oxygen), time to explore (flask and lunch tin, Outpost 7 next door, the dive scooter), a strange signal that leads to the galleon. Then the usual goals take over (`storyGoal` in `survival.js`).
 - `STEPS` is the whole tutorial: `done` looks at the game, not at how you got there, so steps skip themselves and nothing is ever locked. `wait` lets a step pass by itself. To change the order or words, change that list. Only ask for things that are open from the start.
-- `want` names a piece: the build list opens on its shelf and it glows until it is built.
-- The signal is a purple mark on the heading strip, the small map and the big map (`GUIDE.signal()`). After a while the usual goals show at home, so nobody has to go.
+- Nothing shows on the boat: it starts with your first jump into the water (Tyler, Dec 27 2026). Power can be a turbine, or solar with a battery.
+- `want` names a piece, or a few: the build list opens on the shelf of the first and they glow until one is built.
+- A step says a line when it begins if `js/lines.js` has a list called `goal` plus its id (`goalcut`, `goalpower`, `goaljobs`).
+- Outpost 7 and the signal are a purple mark on the heading strip, the small map and the big map (`GUIDE.signal()`). After a while the usual goals show at home, so nobody has to go.
 - Leaks, trouble, hunger and thirst go before it. It works in dev mode too.
 - The steps before the signal are only on show within 140 m of home (`near` in `storyGoal`), so they don't follow you round a wreck. They come back when you do.
 - Tips on what to build next only show near home (`GUIDE.home`), and with nothing to suggest the goal line goes away. How to ride a train is said once (`MONO.hinted`).
