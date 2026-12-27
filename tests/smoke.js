@@ -393,6 +393,19 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   // clicking a train puts you in its cab too, not behind it
   await run('monorail hop',`const l=F.city.l[0];D.dry=false;D.p.set(0,30,0);F.MONO.hop(l);go(.5);const c=F.TRAIN.c,m=l.cars.map(q=>q.position.distanceTo(F.cam.position)),near=Math.min(...m);const bad=!c||!c.cab?'following from outside':F.MONO.trip&&F.MONO.trip.l==l?0:'nobody lets you off';F.draw();F.TRAIN.out();return{near:+near.toFixed(1),fail:bad||(near>4?'the camera is not in the train':0)}`);
   // stations and tracks from before the hall become real ones where they stand, and the track still runs
+  // trains, track and pylons have no triangle facing the wrong way. A real graphics card leaves those out, so you look right through
+  await run('monorail skin',`const wrong=[],V=(a,i)=>new THREE.Vector3(a[i*3],a[i*3+1],a[i*3+2]);
+    const line=Array.from({length:20},(_,i)=>new THREE.Vector3(Math.sin(i/6)*20,0,i*1.5));
+    const make={nose:k=>MODELS.VEH.trainNose(k),mid:k=>MODELS.VEH.trainMid(k),beam:k=>RAILKIT.beam(k,line,[4,14]),pylon:k=>RAILKIT.pylon(k,0,0,0,0,9)};
+    for(const n in make){
+      const k=new MODELS.Kit;make[n](k);let c=0;
+      for(const b of[k.A,k.B])for(let i=0;i<b.i.length;i+=3){
+        const[x,y,z]=[b.i[i],b.i[i+1],b.i[i+2]],P=V(b.p,x),N=V(b.p,y).sub(P).cross(V(b.p,z).sub(P));
+        if(N.length()>1e-9&&N.normalize().dot(V(b.n,x).add(V(b.n,y)).add(V(b.n,z)))<-.1)c++
+      }
+      if(c)wrong.push(n+': '+c+' triangles inside out')
+    }
+    return wrong.length?{fail:wrong.join(', ')}:{ok:Object.keys(make).join()}`);
   // tracks are calm to ride: not steep, no sharp turns. A new one that would be too steep is refused and costs nothing
   await run('monorail calm',`const wrong=[],l=F.city.l[0],p=l.pts,res=JSON.stringify(F.G.res),n=F.city.l.length;if(!(p.steep<=TRACK.STEEP+.005))wrong.push('steep '+p.steep);if(!(p.tight>7))wrong.push('sharp turn '+p.tight);if(TRACK.loops(p))wrong.push('it runs over itself');if(!TRACK.pylons(p,[]).length)wrong.push('no pylons');if(l.pace.some(v=>!(v>=4)))wrong.push('a stop on the way');
     const a=l.a,b=l.b,paid=l.paid,sa=l.sa,sb=l.sb,y=b.y;dropL(l);b.y=y+30;F.MONO.lay(a,b);if(F.city.l.length!=n-1)wrong.push('a track 30 m up was allowed');if(JSON.stringify(F.G.res)!=res)wrong.push('a refused track cost something');

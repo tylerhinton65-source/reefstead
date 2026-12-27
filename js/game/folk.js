@@ -7,12 +7,13 @@ const {HIP,AT,ARM,SH,HEAD,EYE,LINE,POLE,lids,BONES}=PEOPLE,f3=v=>v.toFixed(4);
 /* ---- paint: sharp lines worked out from the place on the body as it was modelled (vO) ----
    Surface kinds only used here: 40 suit, 41 face, 42 a lock of hair, 43 eye, 44 rubber, 45 fin, 46 a head of hair, 47 beard */
 const PAINT=`
-uniform vec3 uSuit,uTrim,uSkin,uHair,uIris,uLip;uniform vec4 uFace;uniform vec4 uMood;uniform float uDry;uniform vec4 uPole;uniform vec3 uLid;uniform float uCut;varying float vMo;
+uniform vec3 uSuit,uTrim,uSkin,uHair,uIris,uLip;uniform vec4 uFace;uniform vec4 uMood;uniform float uDry;uniform vec4 uPole;uniform vec3 uLid;uniform float uCut;uniform vec4 uEye,uMouth;varying float vMo;
 float gCloth,gSkin,gGloss,gW,gH;varying vec3 vHT;
 float aa(float d){float w=fwidth(d)+1e-5;return smoothstep(w,-w,d);}           // 1 inside, with a clean edge
 float seam(float d,float t){float w=fwidth(d)+1e-5;return smoothstep(t+w,t-w,abs(d))*min(1.,t*2.5/w);}
 vec2 armUV(vec3 p){vec2 d=vec2(abs(p.x)-${f3(SH[0])},${f3(SH[1])}-p.y);return vec2(d.x*${f3(Math.sin(ARM))}+d.y*${f3(Math.cos(ARM))},d.x*${f3(Math.cos(ARM))}-d.y*${f3(Math.sin(ARM))});}
-float hairline(float f){f=abs(f)*57.29578;float r=${f3(LINE[0][1])};${LINE.slice(1).map((q,i)=>`r=f>${f3(LINE[i][0])}?mix(${f3(LINE[i][1])},${f3(q[1])},clamp((f-${f3(LINE[i][0])})/${f3(q[0]-LINE[i][0])},0.,1.)):r;`).join('')}return r;}
+float hairline0(float f){f=abs(f)*57.29578;float r=${f3(LINE[0][1])};${LINE.slice(1).map((q,i)=>`r=f>${f3(LINE[i][0])}?mix(${f3(LINE[i][1])},${f3(q[1])},clamp((f-${f3(LINE[i][0])})/${f3(q[0]-LINE[i][0])},0.,1.)):r;`).join('')}return r;}
+uniform float uBare;float hairline(float f){float q=clamp((76.-abs(f)*57.29578)/28.,0.,1.);return hairline0(f)+38.*uBare*q*q*(3.-2.*q);}
 // the same with a distance in metres. gW is the size of a dot on the screen, so it also holds where two parts meet
 float ed(float d){return smoothstep(gW,-gW,d);}
 float lineTo(vec2 p,vec2 a,vec2 b){vec2 n=normalize(vec2(b.y-a.y,a.x-b.x));return dot(p-a,n);}
@@ -102,16 +103,17 @@ float folds(vec3 p){
 float lidT(float a){return .52-.6*a*a+.11*a-uLid.x*(1.-min(1.,a*a));}
 float lidB(float a){return -.44+.5*a*a+.05*a+uLid.y*(1.-min(1.,a*a));}
 float blob(vec2 p,vec2 c,vec2 r){p=(p-c)/r;return exp(-dot(p,p));}
+${REAL.PAINT}
 void face(inout vec3 c){
   vec3 p=vO;float e=abs(p.x),y=p.y-.76,z=p.z,front=smoothstep(.0,.05,z);vec2 q=vec2(e,y);c=uSkin;gSkin=1.;
   // blood under the skin: cheeks, nose, ears and chin are warmer, the brow and jaw are not
   float ck=blob(q,vec2(.046,-.018),vec2(.021,.018))*front,ns=blob(q,vec2(0.,-.024),vec2(.014,.012))*step(.082,z);
   vec3 warm=c*vec3(1.2,.72,.66);
-  c=mix(c,warm,clamp(ck*.62+ns*.5+.25*blob(q,vec2(0.,-.09),vec2(.018,.012))*front+smoothstep(.08,.088,e)*.65*step(z,.02),0.,1.));
+  c=mix(c,warm,clamp(ck*(uReal>0.?.26:.62)+ns*(uReal>0.?.34:.5)+.25*blob(q,vec2(0.,-.09),vec2(.018,.012))*front+smoothstep(.08,.088,e)*.65*step(z,.02),0.,1.));
   c=mix(c,c*vec3(.93,.97,.95),smoothstep(-.045,-.1,y)*.6);
   c*=.965+.07*v3(p*34.);
   // round the eye: a deeper tone in the crease, a pink edge, and lashes
-  float a=(e-${f3(EYE[0])})/${f3(EYE[3])},b=(p.y-${f3(EYE[1])})/${f3(EYE[3])},t=b-lidT(a),u=lidB(a)-b,in1=smoothstep(1.12,.9,abs(a));
+  float a=(e-uEye.x)/uEye.w,b=(p.y-uEye.y)/uEye.w,t=b-lidT(a),u=lidB(a)-b,in1=smoothstep(1.12,.9,abs(a));
   if(z>.03&&abs(a)<1.7&&abs(b)<1.9){
     c=mix(c,c*vec3(.78,.62,.58),in1*smoothstep(.62,.25,t)*step(0.,t)*.5);
     c=mix(c,c*vec3(.6,.45,.42),in1*smoothstep(.09,.0,abs(t-.36))*.55);
@@ -122,7 +124,7 @@ void face(inout vec3 c){
   }
   if(uFace.x>.5){vec2 g=p.xy*330.,i=floor(g);float r1=h1(i),r2=h1(i+31.);c=mix(c,c*vec3(.74,.53,.43),step(.72,r1)*smoothstep(.12+.2*r2,.06,length(fract(g)-.5-.5*(vec2(r2,h1(i+77.))-.5)))*.7*max(ck,ns*.8+.6*blob(q,vec2(0.,-.012),vec2(.05,.014))*step(.05,z)));}
   if(z>.045&&y<-.02){ // the mouth, on the lips modelled in people.js
-    float w=mix(.0235,.0282,uFace.z),my=-.0535+uFace.z*8.5*e*e,f=sqrt(clamp(1.-e*e/(w*w),0.,1.)),op=0.,d=y-my,up=.0074*f*(1.-.2*exp(-e*e/.000014)),lo=.0092*f;
+    float w=(uMouth.y+.0047*uFace.z),my=uMouth.x+uFace.z*8.5*e*e,f=sqrt(clamp(1.-e*e/(w*w),0.,1.)),op=0.,d=y-my,up=.0074*uMouth.w*f*(1.-.2*exp(-e*e/.000014)),lo=.0092*uMouth.w*f;
     float lp=smoothstep(.0011,-.0004,d>0.?d-up:-d-lo-op)*step(e,w);
     vec3 l=uLip*(d>0.?.84:1.06);l*=.93+.14*vn(vec2(p.x*1100.,y*90.));
     c=mix(c,l,lp*(uFace.y>.5?.75:uFace.w<0.?.55:.86));gGloss=lp*.6;
@@ -130,22 +132,23 @@ void face(inout vec3 c){
     // inside the mouth, when it is open: dark, with the upper teeth
     float in2=smoothstep(.0011,.0006,d)*smoothstep(-.0015,-.0009,d)*step(e,w-.001)*smoothstep(.06,.2,uMood.w);
     c=mix(c,mix(vec3(.10,.02,.02),vec3(.8,.77,.7)*(1.-.25*smoothstep(.006,.016,e)),smoothstep(my-.0068,my-.0056,vMo-.76)*smoothstep(.2,.45,uMood.w)*smoothstep(.0165,.0075,e)),in2);gSkin*=1.-in2;gGloss*=1.-in2;
-    c*=1.-.16*blob(q,vec2(0.,-.0715),vec2(.013,.0045));
+    c*=1.-.16*blob(q,vec2(0.,uMouth.x-.018),vec2(.013,.0045));
     float nl=e-.0195-.4*(-.022-y);c*=1.-.1*exp(-nl*nl/.000009)*smoothstep(-.05,-.04,y)*step(y,-.024)*uFace.z;
-    c=mix(c,vec3(.1,.035,.03),.7*smoothstep(1.25,.75,length(vec2((e-.0062)/.0036,(y+.0325-.12*(e-.006))/.0021))));
+    c=mix(c,vec3(.1,.035,.03),.7*smoothstep(1.25,.75,length(vec2((e-.0062)/.0036,(y-uMouth.z-.12*(e-.006))/.0021))));
   }
+  if(uReal>.0)lived(c,q,front);
   vec3 h=normalize(p-vec3(${HEAD.map(f3)}));float f=atan(h.x,h.z),el=asin(clamp(h.y,-1.,1.))*57.29578;
   // short hairs where the hair begins
   if(e<.0845||y>.03){float t=el-hairline(f)+(vn(vec2(f*95.,el*.35))-.5)*5.;float k=smoothstep(-1.,5.,t)*abs(uFace.w)*step(0.,uFace.w);c=mix(c,uHair*.5,k);gSkin*=1.-k;}
   if(uFace.y>.3){ // stubble under the beard
-    float b=smoothstep(-6.,-15.,el)*smoothstep(1.45,1.2,abs(f))*smoothstep(-66.,-52.,el);b*=smoothstep(.75,1.2,length(vec2(e/.03,(y+.0545)/.0125)));
+    float b=(uReal>0.?.6*smoothstep(-17.,-30.,el+7.*abs(f)):smoothstep(-6.,-15.,el))*smoothstep(1.45,1.2,abs(f))*smoothstep(-66.,-52.,el);b*=smoothstep(.75,1.2,length(vec2(e/.03,(y+.0545)/.0125)));
     b*=uFace.y<.5?.55+.45*step(.45,h1(floor(p.xy*vec2(1300.,900.)))):1.;
     c=mix(c,mix(c,uHair,.5)*.62,b*(uFace.y<.5?.42:.75));gSkin*=1.-.5*b;}
-  c*=1.-.3*smoothstep(.672,.64,p.y)*smoothstep(.06,.03,z)*smoothstep(-.075,.0,z);
-  if(p.y<.625)c*=mix(.62,1.,smoothstep(.585,.625,p.y));
+  c*=1.-(uReal>0.?.16:.3)*smoothstep(.672,.64,p.y)*smoothstep(.06,.03,z)*smoothstep(-.075,.0,z);
+  if(p.y<.625&&uReal<=0.)c*=mix(.62,1.,smoothstep(.585,.625,p.y));
 }
 void eye(inout vec3 c){
-  float sd=vO.x<0.?-1.:1.;vec3 n=normalize(vO-vec3(sd*${f3(EYE[0])},${f3(EYE[1])},${f3(EYE[2])}));
+  float sd=vO.x<0.?-1.:1.;vec3 n=normalize(vO-vec3(sd*uEye.x,uEye.yz));
   vec3 g=normalize(vec3(uMood.y+sd*.045,uMood.z,1.));float a=acos(clamp(dot(n,g),-1.,1.)),w=fwidth(a)+1e-4;
   vec3 t=normalize(cross(g,vec3(0.,1.,0.)));float an=atan(dot(n-g,cross(t,g)),dot(n-g,t));
   vec3 wh=vec3(.86,.84,.81);wh=mix(wh,vec3(.78,.5,.44),.45*smoothstep(.55,1.,abs(n.x)));
@@ -175,6 +178,8 @@ void hair(inout vec3 c){
   c=uHair*mix(1.,.4+1.2*s,fz)*(.82+.36*v)*root;
   c=mix(c,uHair*1.35+.012,.35*smoothstep(.55,.9,v3(vO*17.+4.)));   // some of it lighter, from the sun
 }
+// knitted and woven things: beanie, kerchief, scarf
+void knit(inout vec3 c){float a=sin(atan(vO.x,vO.z)*150.),b=sin(vO.y*1700.+a);gH+=.0002*a*b;c*=(.93+.07*a*b)*(.9+.2*v3(vO*34.));}
 void rubber(inout vec3 c){
   vec3 p=vO;if(dot(c,vec3(1.))>2.9){ // gloves
     vec2 a=armUV(p);float u=a.x-.5,z=p.z+.008,back=step(0.,a.y+.002);c=vec3(.03,.046,.056);
@@ -193,28 +198,28 @@ void fin(inout vec3 c){float u=(vO.z-.11)/.44,x=abs(vO.x)-.093-.02*u;c=mix(uSuit
 /* ---- the face moves: smile, brows, lids and jaw push the corners of the shape about before the joints do. The paint goes along by itself ----
    Places are as they were modelled. Numbers for the mouth match head() in people.js */
 const BEND=`
-uniform vec4 uFeel,uFace,uMood;uniform vec3 uLid;
+uniform vec4 uFeel,uFace,uMood,uEye,uMouth;uniform vec3 uLid;
 float bl2(vec2 p,vec2 c,vec2 r){p=(p-c)/r;return exp(-dot(p,p));}
 vec3 feel(vec3 p){
   if(p.y<.58||p.z<-.03||p.y>.88)return p;
   float e=abs(p.x),s=p.x<0.?-1.:1.,y=p.y-.76,front=smoothstep(-.02,.045,p.z);vec2 q=vec2(e,y);vec3 d=vec3(0.);
-  float k=uFeel.x,co=bl2(q,vec2(.027,-.0485),vec2(.013,.0115)),ch=bl2(q,vec2(.044,-.019),vec2(.019,.015));
+  float k=uFeel.x,co=bl2(q,vec2(uMouth.y+.0035,uMouth.x+.005),vec2(.013,.0115)),ch=bl2(q,vec2(.044,-.019),vec2(.019,.015));
   d+=vec3(s*.0036,.0052,-.0022)*co*k+vec3(s*.0012,.0034,.0026)*ch*k;
-  d.y-=.0012*k*bl2(q,vec2(0.,-.054),vec2(.012,.01));
+  d.y-=.0012*k*bl2(q,vec2(0.,uMouth.x-.0005),vec2(.012,.01));
   // brows
-  float up=smoothstep(.02,.045,y)*smoothstep(.115,.06,y),inn=bl2(q,vec2(.016,.044),vec2(.016,.014));
+  float ey=uEye.y-.775,up=smoothstep(.02,.045,y-ey)*smoothstep(.115,.06,y),inn=bl2(q,vec2(.016,.044+ey),vec2(.016,.014));
   d.y+=.0062*uFeel.y*up*(.8+.2*s*sin(uFeel.y*3.));d+=vec3(-s*.0024,-.0042,.0008)*uFeel.z*inn;
   // lids follow the eye, close to blink, and narrow with a smile
-  float a=(e-${f3(EYE[0])})/${f3(EYE[3])},b=(p.y-${f3(EYE[1])})/${f3(EYE[3])},lt=.52-.6*a*a+.11*a-uLid.x*(1.-min(1.,a*a)),lb=-.44+.5*a*a+.05*a+uLid.y*(1.-min(1.,a*a)),gap=max(0.,lt-lb),wide=smoothstep(1.12,.85,abs(a));
+  float a=(e-uEye.x)/uEye.w,b=(p.y-uEye.y)/uEye.w,lt=.52-.6*a*a+.11*a-uLid.x*(1.-min(1.,a*a)),lb=-.44+.5*a*a+.05*a+uLid.y*(1.-min(1.,a*a)),gap=max(0.,lt-lb),wide=smoothstep(1.12,.85,abs(a));
   if(p.z>.05){
     float w1=smoothstep(.62,.05,b-lt)*smoothstep(-.4,-.12,b-lt)*wide,w2=smoothstep(.5,.05,lb-b)*smoothstep(-.3,-.1,lb-b)*wide;
     float down=clamp(uMood.x*.92+uFeel.w*.45+max(0.,-uMood.z)*.9-max(0.,uFeel.y)*.1,-.12,.95)*gap,rise=clamp(max(0.,k)*.13+uMood.x*.06,0.,.2)*gap;
-    float b2=b-down*w1+rise*w2;d.y+=(b2-b)*${f3(EYE[3])};d.z+=(sqrt(max(.05,1.22-min(1.,a*a)-b2*b2))-sqrt(max(.05,1.22-min(1.,a*a)-b*b)))*${f3(EYE[3])}*(w1+w2)*.9;
+    float b2=b-down*w1+rise*w2;d.y+=(b2-b)*uEye.w;d.z+=(sqrt(max(.05,1.22-min(1.,a*a)-b2*b2))-sqrt(max(.05,1.22-min(1.,a*a)-b*b)))*uEye.w*(w1+w2)*.9;
   }
   // the jaw: the lips part along the line of the mouth, everything below goes down with it
-  float W=mix(.0235,.0282,uFace.z),t=y-(-.0535+uFace.z*8.5*e*e),o=uMood.w;
+  float W=(uMouth.y+.0047*uFace.z),t=y-(uMouth.x+uFace.z*8.5*e*e),o=uMood.w;
   float cut=smoothstep(.0008,-.0012,t),soft=smoothstep(.012,-.03,t),j=mix(cut*sqrt(clamp(1.-e*e/(W*W),0.,1.))*.75+soft*.25,soft*.25,smoothstep(W-.003,W+.001,e))*smoothstep(.085,.04,e)*smoothstep(-.2,-.115,y);
-  d.y-=o*.0165*j;d.z-=o*.004*j;d.y+=o*.0016*smoothstep(-.0005,.0015,t)*bl2(q,vec2(0.,-.049),vec2(.02,.008));d.x-=s*o*.0025*co;
+  d.y-=o*.0165*j;d.z-=o*.004*j;d.y+=o*.0016*smoothstep(-.0005,.0015,t)*bl2(q,vec2(0.,uMouth.x+.0045),vec2(.02,.008));d.x-=s*o*.0025*co;
   return p+d*front;
 }`;
 const VIEW=`vec3 vV=normalize(vViewPosition);float fr=1.-clamp(dot(normal,vV),0.,1.);vec3 Lk=normalize((viewMatrix*vec4(.3,.9,.35,0.)).xyz);float wr=dot(normal,Lk);`;
@@ -223,17 +228,18 @@ const pole=w=>{const[f,l]=POLE[w.style].map(v=>v*PI/180);return new T.Vector4(Ma
 const look=w=>{
   const c=n=>new T.Color(n),m=wet(std(),{kinds:'paint'}),base=m.onBeforeCompile;
   const u={uSuit:{value:c(w.suit)},uTrim:{value:c(w.trim)},uSkin:{value:c(w.skin)},uHair:{value:c(w.hair)},uIris:{value:c(w.iris)},uLip:{value:c(w.lip)},
-    uFace:{value:new T.Vector4(w.freckles||0,w.beard||0,w.smile*PEOPLE.REST,/bald|scarf/.test(w.style)?0:1)},uMood:{value:new T.Vector4(0,0,0,0)},uFeel:{value:new T.Vector4(0,0,0,0)},uDry:{value:0},uPole:{value:pole(w)},uCut:{value:w.cut||0},uLid:{value:new T.Vector3(...lids(w),w.bust?1:.6)}}; // uMood: blink, look x, look y, mouth open
+    uEye:{value:new T.Vector4(...PEOPLE.eyeOf(w))},uMouth:{value:new T.Vector4(...PEOPLE.mouthOf(w))},uReal:{value:w.real?.35+.65*(w.age||0):0},uBare:{value:w.thin||0},
+    uFace:{value:new T.Vector4(w.freckles||0,w.beard||w.shadow||0,w.smile*PEOPLE.REST,/bald|scarf/.test(w.style)?0:1)},uMood:{value:new T.Vector4(0,0,0,0)},uFeel:{value:new T.Vector4(0,0,0,0)},uDry:{value:0},uPole:{value:pole(w)},uCut:{value:w.cut||0},uLid:{value:new T.Vector3(...lids(w),w.bust?1:.6)}}; // uMood: blink, look x, look y, mouth open
   m.onBeforeCompile=s=>{
     base(s);
     Object.assign(s.uniforms,u);
     // indoors is a switch here, not a second copy of the shape
-    s.vertexShader='uniform float uDry;varying vec3 vHT;varying float vMo;\n'+BEND+'\n'+s.vertexShader.replace('#include <skinning_vertex>','if(abs(mk.y-2.)>.5&&abs(mk.y-17.)>.5)transformed=feel(transformed);\nvMo=transformed.y;\n#include <skinning_vertex>').replace('vU=uv;vO=position;','if(uDry>.5)vMk.z=-1.-abs(vMk.z);vHT=normalMatrix*(color*2.-1.);vU=uv;vO=position;');
+    s.vertexShader='uniform float uDry;varying vec3 vHT;varying float vMo;\n'+BEND+'\n'+s.vertexShader.replace('#include <skinning_vertex>','if(abs(mk.y-2.)>.5&&abs(mk.y-48.)>.5)transformed=feel(transformed);\nvMo=transformed.y;\n#include <skinning_vertex>').replace('vU=uv;vO=position;','if(uDry>.5)vMk.z=-1.-abs(vMk.z);vHT=normalMatrix*(color*2.-1.);vU=uv;vO=position;');
     s.fragmentShader=s.fragmentShader.replace('void main() {',PAINT+'\nvoid main() {\n gCloth=0.;gSkin=0.;gGloss=0.;gH=0.;gW=.62*length(fwidth(vO));')
-      .replace('surf(diffuseColor.rgb);','surf(diffuseColor.rgb);\n if(kd(40.))suit(diffuseColor.rgb);else if(kd(41.))face(diffuseColor.rgb);else if(kd(42.)||kd(46.)||kd(47.))hair(diffuseColor.rgb);else if(kd(43.))eye(diffuseColor.rgb);else if(kd(44.))rubber(diffuseColor.rgb);else if(kd(45.))fin(diffuseColor.rgb);')
+      .replace('surf(diffuseColor.rgb);','surf(diffuseColor.rgb);\n if(kd(40.)){if(uCut>3.5)office(diffuseColor.rgb);else suit(diffuseColor.rgb);}else if(kd(49.))bare(diffuseColor.rgb);else if(kd(50.))silk(diffuseColor.rgb);else if(kd(41.))face(diffuseColor.rgb);else if(kd(42.)||kd(46.)||kd(47.))hair(diffuseColor.rgb);else if(kd(43.))eye(diffuseColor.rgb);else if(kd(48.))knit(diffuseColor.rgb);else if(kd(44.))rubber(diffuseColor.rgb);else if(kd(45.))fin(diffuseColor.rgb);')
       .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
-        if(vMk.y>39.)roughnessFactor=kd(43.)?mix(.5,.06,gGloss):kd(41.)?mix(.8,.47+.1*v3(vO*60.)-.2*gGloss,gSkin):kd(42.)||kd(46.)||kd(47.)?.5:mix(.82,.42,gGloss);`)
-      .replace('// grass further off',`if(kd(40.)||kd(44.)){float fz=1.-smoothstep(.0014,.0055,gW);if(fz>.01){float bx=dFdx(gH),by=dFdy(gH),m=.8*gW;bx=clamp(bx,-m,m);by=clamp(by,-m,m);
+        if(vMk.y>39.)roughnessFactor=kd(43.)?mix(.5,.06,gGloss):kd(41.)||kd(49.)?mix(.8,.47+.1*v3(vO*60.)-.2*gGloss,gSkin):kd(42.)||kd(46.)||kd(47.)?.5:mix(.82,.42,gGloss);`)
+      .replace('// grass further off',`if(kd(40.)||kd(44.)||kd(48.)||kd(49.)||kd(50.)||kd(41.)&&uReal>0.){float fz=1.-smoothstep(.0014,.0055,gW);if(fz>.01){float bx=dFdx(gH),by=dFdy(gH),m=.8*gW;bx=clamp(bx,-m,m);by=clamp(by,-m,m);
           vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}
       if(kd(40.)&&gCloth>.5){float fz=1.-smoothstep(.002,.014,length(dFdx(vO))+length(dFdy(vO)));if(fz>.01){vec3 ox=dFdx(vO),oy=dFdy(vO);float st=max(1.,.0016/max(1e-6,min(length(ox),length(oy))));
           vec3 bh=vec3(0.);for(int i=0;i<uTri;i++)bh[i]=folds(vO+(i==1?ox*st:i==2?oy*st:vec3(0.)));float bx=(bh.y-bh.x)/st,by=(bh.z-bh.x)/st;
@@ -318,9 +324,9 @@ function rig(w){
   visor.position.set(0,-.16,0);
   j.chest.add(visor);
   // a slightly bigger head, closer to the shoulders, reads better from across a room
-  j.head.position.y-=.044;
+  j.head.position.y-=w.real?.062:.044;
   j.head.position.z+=.004;
-  j.head.scale.setScalar(1.13);
+  j.head.scale.setScalar(w.real?1.03:1.13);
   const tool=NEEDS.model();
   tool.scale.setScalar(.75);
   tool.position.set(-.012,-.062,.075);

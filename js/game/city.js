@@ -117,9 +117,11 @@ function addL(a,b,sa,sb,hard){
   if(!way||hard&&way.pts.steep>TRACK.STEEP+.005)return hard&&way?{steep:way.pts.steep}:null;
   ({sa,sb}=way);
   const pts=way.pts;
+  // where another track already runs along the same side of a platform, this one lies inside it
+  const side=(b,s)=>b.m&&(MONO.taken(b,s)||MONO.taken(b,s^2)),shared=side(a,sa)||side(b,sb);
   const g=new T.Group(),cv=new T.CatmullRomCurve3(pts),n=pts.length*2,k=new Kit,on=TRACK.pylons(pts,city.l);
   // twice as many points as the way itself, so the beam is smooth in curves
-  RAILKIT.beam(k,Array.from({length:n-1},(_,i)=>cv.getPoint(i/(n-2))),on.map(i=>i*2));
+  RAILKIT.beam(k,Array.from({length:n-1},(_,i)=>cv.getPoint(i/(n-2))),on.map(i=>i*2),shared?.035:0);
   for(const i of on){
     const p=pts[i],q=pts[i+1],y=H(p.x,p.z);
     RAILKIT.pylon(k,p.x,y,p.z,Math.atan2(q.x-p.x,q.z-p.z),p.y-y)

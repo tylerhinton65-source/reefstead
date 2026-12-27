@@ -11,12 +11,17 @@ const mix=(a,b,t)=>a+(b-a)*t,sat=t=>Math.min(1,Math.max(0,t)),ease=t=>{t=sat(t);
    f(u, v) gives a point for u and v from 0 to 1. Its shading follows the real curve, so few points look smooth */
 function sheet(f,nu,nv,flip=1){
   const p=[],n=[],t=[],ix=[],e=1e-3;
-  for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){
-    const u=i/nu,v=j/nv,a=f(u,v),b=f(u<.5?u+e:u-e,v),c=f(u,v<.5?v+e:v-e),su=u<.5?1:-1,sv=v<.5?1:-1;
+  // the way the surface faces at a point. In a tip, where everything meets, it is taken from just beside it
+  const face=(u,v)=>{
+    const a=f(u,v),b=f(u<.5?u+e:u-e,v),c=f(u,v<.5?v+e:v-e),su=u<.5?1:-1,sv=v<.5?1:-1;
     const A=b.map((q,k)=>(q-a[k])*su),B=c.map((q,k)=>(q-a[k])*sv);
-    const N=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]],l=Math.hypot(...N)||1;
-    p.push(...a);
-    n.push(...N.map(q=>q/l*flip));
+    const N=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]],l=Math.hypot(...N);
+    return l>1e-12?N.map(q=>q/l*flip):face(u,v<.5?v+.02:v-.02)
+  };
+  for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){
+    const u=i/nu,v=j/nv;
+    p.push(...f(u,v));
+    n.push(...face(u,v));
     t.push(u,v)
   }
   for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){
@@ -39,8 +44,9 @@ function rod(k,P,r,c,seg,g=0,n=6){
 /* ---- the train ----
    The skin is one smooth body. A place on it is an angle from the top and a z; ext pushes it out or in */
 const BACK=-2.47,NECK=.15,TIP=3.35;
+let nose=true; // the car being built has a nose. One in the middle is the same width all along
 function skin(a,z,ext=0){
-  const s=sat((z-NECK)/(TIP-NECK)),
+  const s=nose?sat((z-NECK)/(TIP-NECK)):0,
     w=1.13*Math.pow(1-Math.pow(s,2.3),.62),
     top=mix(.7,2.72,Math.pow(1-Math.pow(s,1.55),.8)),low=mix(.62,.34,Math.pow(1-Math.pow(s,3),.5)),mid=mix(.68,1.42,Math.pow(1-Math.pow(s,1.7),.8)),
     x=S(a),y=C(a),h=y>0?top-mid:mid-low,W=Math.max(.004,w),V=Math.max(.004,h),
@@ -74,7 +80,9 @@ function inside(k,z0,z1,seats){
   // floor, the light along the ceiling, and low walls in a warm color
   k.bx(1.96,.05,z1-z0,0,.95,(z0+z1)/2,'#52646c');
   k.bx(.5,.03,z1-z0-.3,0,2.6,(z0+z1)/2,WARM,1);
-  for(const s of[-1,1])k.add(patch(at(s*1.55),at(s*2.1),z0,z1,3,1,-.05,-s),CREAM,.12);
+  // every skin has a lining, or you look straight through the far side from in here
+  for(const s of[-1,1])k.add(patch(at(s*LOW),at(s*2.5),z0,nose?NECK:z1,6,1,-.05,-s),CREAM,.12);
+  k.add(patch(at(-UP),at(UP),z0,nose?.1:z1,12,1,-.05,-1),CREAM,.12);
   k.fine(()=>seats.forEach(([x,z,t,c,who])=>{
     k.at(x,.95,z,t,()=>{
       k.rb(.46,.12,.46,.05,0,.4,0,c);
@@ -96,17 +104,17 @@ function shell(k,z1,mid){
     k.add(patch(at(s*2.5),at(s*PI),BACK,z1,3,N,0,s),SLATE);
     k.rb(.2,.62,z1-BACK-.1,.07,s*.74,.2,(z1+BACK)/2,SLATE);
     k.bx(.03,.035,z1-BACK-.3,s*.85,.12,(z1+BACK)/2,MINT,.9);
-    line(k,at(s*(LOW+.03)),BACK,z1,2,.018,DARK);
-    line(k,at(s*(UP-.02)),BACK,Math.min(z1,.1),2,.018,DARK);
+    line(k,at(s*(LOW+.03)),BACK,z1,2,.022,DARK);
+    line(k,at(s*(UP-.02)),BACK,Math.min(z1,.1),2,.022,DARK);
     // the line of light, and a thin one in coral below it
     line(k,at(s*1.86),BACK,z1,2,.028,MINT,1);
-    line(k,at(s*2.0),BACK,z1,2,.016,CORAL)
+    k.fine(()=>line(k,at(s*2.0),BACK,z1,2,.018,CORAL))
   }
   // the soft joint to the next car
-  for(const e of mid?[-1,1]:[-1])k.add(sheet((u,v)=>{
-    const p=skin(u*TAU,0,-.13+.05*Math.abs(S(v*PI*3)));
+  for(const side of[-1,1])for(const e of mid?[-1,1]:[-1])k.add(sheet((u,v)=>{
+    const p=skin(u*TAU,0,(side>0?-.13:-.16)+.05*S(v*PI*3)**2);
     return[p[0],p[1],e*(2.46+v*.13)]
-  },26,6,-e),DARK)
+  },26,6,-e*side),DARK)
 }
 function roof(k,z0,z1){
   k.add(patch(at(-UP),at(UP),z0,z1,14,2),PEARL,0,null,21);
@@ -118,6 +126,7 @@ function roof(k,z0,z1){
 const posts=(k,L)=>{for(const z of L)for(const s of[-1,1]){const P=[];for(let i=0;i<=5;i++)P.push(skin(s*mix(UP,LOW,i/5),z,0));rod(k,P,.03,DARK,6)}};
 
 VEH.trainMid=k=>{
+  nose=false;
   shell(k,-BACK,true);
   roof(k,BACK,-BACK);
   for(const s of[-1,1]){
@@ -136,6 +145,7 @@ VEH.trainMid=k=>{
     [-.62,1.9,PI,'#3f8f95',0],[.62,1.9,PI,'#3f8f95',FOLK[1]],[-.62,1.05,0,'#e0a94a',FOLK[4]]])
 };
 VEH.trainNose=k=>{
+  nose=true;
   shell(k,NECK,false);
   roof(k,BACK,.1);
   const s0=.1;
@@ -145,13 +155,15 @@ VEH.trainNose=k=>{
     k.gl(patch(z=>s*glassTop(z),z=>s*glassLow(z),s0,2.4,10,22,0,s));
     k.add(patch(at(0),z=>s*glassTop(z),s0,1.05,8,10,0,s),PEARL,0,null,21);
     k.add(patch(z=>s*glassLow(z),at(s*2.5),NECK,2.4,16,22,0,s),PEARL,0,null,21);
+    k.add(patch(z=>s*glassLow(z),at(s*2.5),NECK,2.4,8,12,-.05,-s),SLATE);
+    k.add(patch(at(0),z=>s*glassTop(z),s0,1.05,5,6,-.05,-s),CREAM,.3);
     k.add(patch(at(0),at(s*2.5),2.4,TIP,16,16,0,s),PEARL,0,null,21);
     k.add(patch(at(s*2.5),at(s*PI),NECK,TIP,3,16,0,s),SLATE);
     line(k,z=>s*(glassLow(z)+.02),NECK,2.38,18,.02,DARK);
     line(k,z=>s*Math.max(.01,glassTop(z)-.02),s0,1.04,8,.018,DARK);
     // the line of light runs on over the nose and ends in the headlights
     line(k,z=>s*mix(1.86,1.5,ease((z-NECK)/2.6)),NECK,2.55,16,.028,MINT,1);
-    line(k,z=>s*mix(2,1.72,ease((z-NECK)/2.6)),NECK,2.7,16,.016,CORAL);
+    k.fine(()=>line(k,z=>s*mix(2,1.72,ease((z-NECK)/2.6)),NECK,2.7,16,.018,CORAL));
     // a slim headlight that follows the line
     k.add(patch(z=>s*mix(1.5,1.28,sat((z-2.5)/.62)),z=>s*mix(1.52,1.52,sat((z-2.5)/.62)),2.5,3.12,4,8,.012,s),'#fff6e0',1);
     // the skirt thins out toward the front
@@ -173,16 +185,18 @@ VEH.trainNose=k=>{
 
 /* ---- the beam ----
    A slim box with a line of light down each side. Its belly swells toward each pylon, like the arches of a bridge.
-   P: points along the track. on: which of them have a pylon */
+   P: points along the track. on: which of them have a pylon. slim: this much smaller all round, for a beam that lies inside another.
+   Two of the same size in one place blink, because the card can't tell which is in front */
 const SLOTS=[[-.4,.4],[.4,.4],[.46,.33],[.46,.13],[.4,.09],[.4,-.06],[.46,-.1],[.46,-.24]];
-function beam(k,P,on){
+function beam(k,P,on,slim=0){
   const n=P.length-1,far=P.map((p,i)=>on.reduce((d,j)=>Math.min(d,Math.abs(i-j)),99)),
     frame=P.map((p,i)=>{
       const a=P[Math.max(0,i-1)],b=P[Math.min(n,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;
       return{p,x:dz/l,z:-dx/l,low:-.44-.62*Math.pow(1-ease(far[i]/5.2),1.4)}
     }),
     // across: + is to the left of the way you go
-    ring=f=>[...SLOTS,[.27,f.low],[-.27,f.low],...SLOTS.slice(1).reverse().map(([x,y])=>[-x,y])];
+    L=SLOTS.map(([x,y])=>[x-Math.sign(x)*slim,y-Math.sign(y)*slim*(y>.3||y<-.2?1:0)]),
+    ring=f=>[...L,[.27-slim,f.low+slim],[slim-.27,f.low+slim],...L.slice(1).reverse().map(([x,y])=>[-x,y])];
   const strip=(j,c,g,kind)=>{
     // every face of the box is a strip of its own, so its edges stay crisp
     const p=[],nn=[],t=[],ix=[];
@@ -190,10 +204,10 @@ function beam(k,P,on){
       const R=ring(f),a=R[j],b=R[(j+1)%R.length],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;
       for(const q of[a,b]){
         p.push(f.p.x+f.x*q[0],f.p.y+q[1],f.p.z+f.z*q[0]);
-        nn.push(-nx*-1*f.x,ny,-nx*-1*f.z);
+        nn.push(nx*f.x,ny,nx*f.z);
         t.push(i,q==a?0:1)
       }
-      if(i){const v=i*2;ix.push(v-2,v-1,v,v-1,v+1,v)}
+      if(i){const v=i*2;ix.push(v-2,v,v-1,v-1,v,v+1)}
     });
     const geo=new T.BufferGeometry;
     geo.setAttribute('position',new T.Float32BufferAttribute(p,3));
@@ -222,14 +236,14 @@ function pylon(k,x,y,z,turn,h){
     mix(.62*big,.34*big,Math.pow(sat(t/.62),.8))+.5*Math.pow(sat((t-.62)/.38),2.6),
     mix(.62*big,.3*big,Math.pow(sat(t/.62),.8))+.1*Math.pow(sat((t-.62)/.38),2)];
   k.at(x,y,z,turn,()=>{
-    k.add(sheet((u,v)=>{const a=-u*TAU,[p,q]=R(v);return[S(a)*p,mix(-.6,top,v),C(a)*q]},22,16),PEARL);
+    k.add(sheet((u,v)=>{const a=u*TAU,[p,q]=R(v);return[S(a)*p,mix(-.6,top,v),C(a)*q]},22,16),PEARL);
     k.la([[1.5*big,-.5],[1.42*big,.1],[1.2*big,.26],[.72*big,.34],[.62*big,.7]],0,0,0,SILVER,0,26);
     k.to(.9*big,.045,0,.33,0,MINT,1,PI/2,0,TAU,30);
     // the saddle that holds the beam
     k.rb(1.72,.2,.8,.09,0,top+.06,0,SILVER);
     for(const s of[-1,1])k.rb(.16,.62,.62,.06,s*.62,top+.42,0,PEARL);
     const w=top*.62+.3,[p,q]=R((w+.6)/(top+.6));
-    k.add(sheet((u,v)=>{const a=-u*TAU;return[S(a)*(p+.03),w+v*.1,C(a)*(q+.03)]},22,1),MINT,1)
+    k.add(sheet((u,v)=>{const a=u*TAU;return[S(a)*(p+.03),w+v*.1,C(a)*(q+.03)]},22,1),MINT,1)
   })
 }
 return{beam,pylon,rod,PEARL,SILVER,MINT}
