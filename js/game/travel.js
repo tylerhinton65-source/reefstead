@@ -92,6 +92,7 @@ function go(t){
   free();
   if(t=='atlantis')RUINS.go();
   else if(t=='galleon')MAGPIE.go();
+  else if(t=='wreck')FLATTOP.go();
   else if(t=='garden')next(t,[...GARDENS,...OASES.samples(1)],'Coral garden');
   else if(t=='sand')next(t,OASES.finds(2),'Find in the sands');
   else if(t=='vent')next(t,VENTS,'Hot vent');

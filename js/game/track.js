@@ -219,9 +219,11 @@ function find(a,b,sa,sb,apart){
     },
     dear=s=>Math.max(0,H(s.x,s.z)+4-top)*.12;
   let best=null;
+  // two tracks on the same side of a platform work, but their trains have to wait for each other
+  const share=(p,q)=>(MONO.taken(a,p.s^2)+MONO.taken(b,q.s^2))*45;
   const offer=(L,p,q)=>{
     const pts=rise(even(soften(even([p.in,p.out,...L,q.out,q.in]))),ya,yb,rails),
-      v=calm(pts)+pts.len*.15+(MONO.taken(a,p.s)+MONO.taken(b,q.s))*300+(sa!=null&&(p.s!=sa||q.s!=sb)?25:0);
+      v=calm(pts)+pts.len*.15+(MONO.taken(a,p.s)+MONO.taken(b,q.s))*300+share(p,q)+(sa!=null&&(p.s!=sa||q.s!=sb)?25:0);
     if(!best||v<best.v)best={v,pts,sa:p.s,sb:q.s}
   };
   const all=A.flatMap(p=>B.map(q=>[p,q])),mine=sa!=null?all.filter(([p,q])=>p.s==sa&&q.s==sb&&!MONO.taken(a,sa)&&!MONO.taken(b,sb)):[];
@@ -236,7 +238,7 @@ function find(a,b,sa,sb,apart){
     if(best&&calm(best.pts)<OK)return best;
     // first round the hills as well, then only round the buildings
     for(const[R,hills]of[[24,1],[16,1],[16,0],[10,0]]){
-      for(const[p,q]of set.slice().sort((x,y)=>dist(...x)-dist(...y)).slice(0,6)){
+      for(const[p,q]of set.slice().sort((x,y)=>dist(...x)+share(...x)-dist(...y)-share(...y)).slice(0,6)){
         const c=clear(p,q),g=low(p,q),L=search(p,q,R,hills?s=>c(s)&&g(s):c,dear,14000);
         if(L)offer(L,p,q)
       }

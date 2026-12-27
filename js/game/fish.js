@@ -123,7 +123,7 @@ api.top=(x,z,w)=>{
   return y
 };
 // how high a building or landmark reaches here. Atlantis is a whole city, so there it is asked spot by spot
-api.over=(b,x,z)=>b.t=='galleon'?(GALLEON.near(x,z,3)?b.y+29:-999):TYPES[b.t].own&&RUINS.made?-999:b.y+TYPES[b.t].h;
+api.over=(b,x,z)=>b.t=='wreck'?CARRIER.over(x,z):b.t=='galleon'?(GALLEON.near(x,z,3)?b.y+29:-999):TYPES[b.t].own&&RUINS.made?-999:b.y+TYPES[b.t].h;
 // list the ropes again now and then: buildings come and go
 api.step=t=>{
   if(Math.abs(t-when)<1)return;
@@ -167,6 +167,17 @@ function rings(p,reach){
   if(GALLEON.near(p.x,p.z,reach)&&p.y<GALLEON.PLAN.y+62)for(let i=-3;i<4;i++){
     const g=GALLEON.PLAN;
     add(g.at[0]+i*14*Math.sin(g.ry),g.at[1]+i*14*Math.cos(g.ry),13)
+  }
+  // the carrier with her tower, and the submarine beside her
+  if(CARRIER.near(p.x,p.z,reach)&&p.y<CARRIER.PLAN.y+(CARRIER.near(p.x,p.z,-6)?46:28)){
+    for(let i=-4;i<5;i++){
+      const q=CARRIER.toWorld(0,8,i*18.5);
+      add(q.x,q.z,15)
+    }
+    if(p.y<CARRIER.PLAN.y+12)for(const i of[-18,-6,6,18]){
+      const q=CARRIER.fromSub(0,0,i);
+      add(q.x,q.z,6)
+    }
   }
   if(!api.old(p.x,p.z))return;
   // stone that stands as high as this. Only a few new squares are felt out at a time
