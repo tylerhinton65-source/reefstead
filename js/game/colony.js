@@ -1,4 +1,4 @@
-/* ---------- Colonists: three people who move in once a base has power, oxygen and water, and help where they are needed ----------
+/* ---------- Colonists: people who move in once a base has power, oxygen, water and a landing pad, and help where they are needed ----------
    Survival only. By day each takes a task from JOBS and does it. What they get goes straight into your stores.
    At night they sleep, in a bed if there is a free one. They eat, drink and get air by themselves (care.js) and can't be hurt.
    A job is {id,n,t,room,find(c)}. n and t are its name and what it does, room() is how many people it has work for. find returns the best task for that person right now, or null:
@@ -7,7 +7,7 @@
    Another building can offer work with COLONY.JOBS.push({...}). Saved as `co`. */
 const COLONY=(()=>{
 const TUNE={
-  wait:12,      // seconds from when the base is ready until they arrive
+  wait:12,      // seconds from when the base is ready until the boat sets out with the first three (bell.js)
   swim:3.3,     // metres a second
   walk:1.35,
   trip:6,       // pieces they dig by hand before heading home
@@ -510,6 +510,7 @@ const lit=()=>POWER.grids.some(g=>g.rooms&&g.on);
 // a base with a way in, power, oxygen and water is ready for people
 const runs=(g,t)=>g.own.some(q=>q.t==t);
 const ready=()=>hatches().length>0&&POWER.grids.some(g=>g.rooms&&g.on&&runs(g,'filter')&&(G.easy||runs(g,'oxygen')));
+// without the bell: they swim down. For tests
 function arrive(){
   const h=hatches()[0];
   if(!h)return;
@@ -528,19 +529,26 @@ function arrive(){
   say(`Wren, Juno and Otto swam down to join you. They\'ll help where they\'re needed. ${coarse?'Tap the people button':'Press T'} to give them jobs.`);
   save()
 }
-// one more person, when it is a good place to live (TOWN)
-function join(){
-  const h=hatches()[0],i=L.length;
-  if(!h||i>=WHO.length)return;
-  const c=newOne(i),a=Math.atan2(DX[h.d],DZ[h.d]);
-  L.push(c);
-  doorOut(h,c.p=new T.Vector3);
-  c.p.x+=Math.sin(a)*14;
-  c.p.z+=Math.cos(a)*14;
-  c.p.y=Math.min(60,c.p.y+16);
-  goHome(c);
+// n people step out of the diving bell (bell.js). put(i) says where each of them stands and how they walk out
+function land(n,first,put){
+  if(first&&here)return;
+  const from=L.length;
+  here=true;
+  for(let i=0;i<n&&L.length<WHO.length;i++){
+    const c=newOne(L.length),q=put(i);
+    L.push(c);
+    q.place(c.p=new T.Vector3);
+    c.yaw=q.yaw;
+    c.pose='stand';
+    c.task=q.task;
+    c.case=8 // they put the suitcase down a little while after they are inside
+  }
+  roles();
+  const N=L.slice(from).map(c=>c.w.n),names=N.length>1?N.slice(0,-1).join(', ')+' and '+N[N.length-1]:N[0];
+  if(!N.length)return;
   SOUND.found();
-  say(`${c.w.n} heard this is a good place to live, and swam down to join you.`);
+  say(first?`${names} have come to live with you. They\'ll help where they\'re needed. ${coarse?'Tap the people button':'Press T'} to give them jobs.`:
+    `${names} ${N.length>1?'have':'has'} come to live with you.`);
   save()
 }
 function place(c){ // after loading a game
@@ -555,9 +563,9 @@ function step(dt,t){
   clock+=dt;
   looks=0;
   if(!here){
-    if(menuUp||!D.on||night()||!ready()){timer=0;return}
+    if(menuUp||!D.on||night()||!ready()||BELL.trip||!BELL.pads().length){timer=0;return}
     WHO.slice(0,FIRST).every(FOLK.ready);
-    if((timer+=dt)>TUNE.wait)arrive();
+    if((timer+=dt)>TUNE.wait){timer=0;BELL.come(BELL.pads()[0],FIRST,true)}
     return
   }
   TOWN.step(dt);
@@ -579,7 +587,9 @@ function step(dt,t){
     c.r.bowl.visible=c.pose=='eat'&&!c.task?.mug||c.pose=='sit'&&!!c.task?.bowl;
     c.r.mug.visible=(c.pose=='eat'||c.pose=='sit')&&!!c.task?.mug;
     c.r.lift(c.pose=='curl');
-    c.r.carry(c.bag>0&&!c.out&&(c.pose=='walk'||c.pose=='stand'));
+    if(c.case>0&&!c.out)c.case-=dt;
+    c.r.pack(c.case>0&&(c.out||c.pose=='walk'||c.pose=='stand'),c.i);
+    c.r.carry(!(c.case>0)&&c.bag>0&&!c.out&&(c.pose=='walk'||c.pose=='stand'));
     if(cut&&!c.beam){c.beam=new T.Mesh(beam.m.geometry,beam.m.material);c.beam.frustumCulled=false;scene.add(c.beam)}
     if(c.beam)c.beam.visible=!!cut;
     if(cut){
@@ -624,7 +634,10 @@ function soon(w,always){
   if(!POWER.grids.some(g=>g.rooms)||POWER.grids.some(g=>g.rooms&&!g.on))return null; // power comes first, SUPPORT and TOOLBAR say so
   const press=coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()}`;
   if(!hatches().length)return[`${press}, then add a hatch to a room, so there is a way in`,100];
-  if(ready())return[night()?'Your base is ready for people. They\'ll swim down in the morning':'Your base is ready. People are on their way down',100];
+  if(ready()){
+    if(BELL.pads().length)return[night()?'Your base is ready for people. The boat comes in the morning':'Your base is ready. A boat is bringing your first people to the landing pad',100];
+    return short('pad')&&w?w('pad'):[`${press}, then For your people, Arrivals: put a landing pad on the seafloor near your base, so people can come`,100]
+  }
   for(const[t,n]of[['oxygen','an oxygen generator'],['filter','a water filter']]){
     if(t=='oxygen'&&G.easy)continue;
     if(!base.it.some(q=>q.t==t))return short(t)&&w?w(t):[`${press}, then Power and air, Life support: add ${n}, so people can live here`,100];
@@ -661,5 +674,5 @@ function settleIn(who){
     goHome(c)
   }
 }
-return{start,night,join,MOST:WHO.length,settle:settleIn,standBy,route,TUNE,JOBS,step,goal,soon,ready,runs:t=>POWER.grids.some(g=>g.rooms&&runs(g,t)),doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
+return{start,night,land,MOST:WHO.length,settle:settleIn,standBy,route,TUNE,JOBS,step,goal,soon,ready,runs:t=>POWER.grids.some(g=>g.rooms&&runs(g,t)),doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
 })();

@@ -68,11 +68,12 @@ Object.assign(COST,{
 const TABS={
   city:['City'],
   tools:['Tools','multi','blade','claw','flask','tin'],
-  rooms:['Rooms','roomS','roomM','roomL','found'],
+  rooms:['Rooms','roomS','roomM','roomL','depot','found'],
   join:['Corridors, doors and stairs','hall','turn','ramp','bridge','hatch','stairs','ladder','lift'],
   walls:['Walls and windows','pano','win','solid'],
   tall:['Towers and dome','round','long','wide','oval','twist','spire','grand','lift'],
   power:['Power','turbine','solar','solarbig','geo','battery','batbig','pylon'],
+  bell:['Arrivals','pad'],
   farm:['Life support','oxygen','filter','farmdome','bigdome','bedgrow','ftree','plot'],
   ...VENUES.TABS,
   ...FURNITURE.TABS,
@@ -144,7 +145,7 @@ const facesOf=(m,i,k)=>HALL(m.t)?shapeAt(m,i,k).ends:[0,1,2,3];
 const hatchOff=(m,i,k)=>RAMP(m.t)?[1.2,4.1]:HALL(m.t)?shapeAt(m,i,k).k=='hub'?[.3,3.3]:[1.2,4.1]:[1.35,4.1];
 const linkAt=(i,k,l,y0)=>base.it.find(q=>(q.t=='stairs'||q.t=='ladder')&&q.i==i&&q.k==k&&q.l==l&&Math.abs(q.y0-y0)<.05)||SKY.liftAt(i,k,l,y0);
 const holeSpec=q=>q&&(q.t=='stairs'?{t:'stairs'}:SKY.isLift(q)?{t:'lift',d:q.d}:{t:'ladder',x:DX[q.d]*1.5,z:DZ[q.d]*1.5});
-const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3.4,sq:1,y:m.y0+m.l*LV,h:DOME(m.t)?.high||(RAMP(m.t)?8:m.t=='stop'?7:m.t=='grand2'?10:4)}))),...QUAY.feet(),...base.f.map(f=>({x:f.i*CE,z:f.k*CE,r:3.4,sq:1,y:f.y0-1,h:.8})),...base.it.filter(q=>q.out).map(q=>({x:q.x,z:q.z,r:Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.62,y:q.y,h:ITEMS[q.t].h}))];
+const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3.4,sq:1,y:m.y0+m.l*LV,h:DOME(m.t)?.high||PIECES[m.t].high||(RAMP(m.t)?8:m.t=='stop'?7:m.t=='grand2'?10:4)}))),...QUAY.feet(),...base.f.map(f=>({x:f.i*CE,z:f.k*CE,r:3.4,sq:1,y:f.y0-1,h:.8})),...base.it.filter(q=>q.out).map(q=>({x:q.x,z:q.z,r:Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.62,y:q.y,h:ITEMS[q.t].h}))];
 let feetL=[];
 // how far a point is from a room or foundation (squares, not circles, so things can stand close along a wall)
 const offCell=(cx,cz,x,z)=>Math.hypot(Math.max(0,Math.abs(cx-x)-2.6),Math.max(0,Math.abs(cz-z)-2.6));
@@ -339,7 +340,7 @@ function roofAt(x,z,y){
   const i=Math.round(x/CE),k=Math.round(z/CE);
   for(const y0 of y0s)for(let l=4;l>=0;l--){
     const m=at3(i,k,l,y0),Y=y0+l*LV+ROOF;
-    if(m&&Math.abs(Y-y)<.3)return(/^room/.test(m.t)||PIECES[m.t].shell)&&!cm.get(key(i,k,l+1))?{m,y:Y}:null
+    if(m&&Math.abs(Y-y)<.3)return(/^room/.test(m.t)||PIECES[m.t].shell&&!PIECES[m.t].open)&&!cm.get(key(i,k,l+1))?{m,y:Y}:null
   }
   return null
 }
@@ -583,6 +584,7 @@ function verb(q){
     if(NEEDS.verb(t))return NEEDS.verb(t);
     if(HOME.verb(t))return HOME.verb(t);
     if(FISHFARM.isFarm(t))return FISHFARM.verb(t);
+    if(d.verb)return d.verb(t);
     if(d.sign)return D.dry?'Write on the sign':'';
     if(d.grow)return!t.crop?'Plant':stage(t)==3?'Harvest':'';
     if(t.t=='ladder')return D.dry?(cellAt(D.p.x,D.p.y-.6,D.p.z)?.l>t.l?'Climb down':'Climb up'):'';
@@ -599,6 +601,7 @@ function act(){
   const t=q.it,d=ITEMS[t.t];
   if(NEEDS.act(t)||HOME.act(t))return true;
   if(FISHFARM.isFarm(t)){if(FISHFARM.ready(t))FISHFARM.collect(t);else itemCard(t);return true}
+  if(d.use){d.use(t);return true}
   if(d.sign)SIGNS.edit(t);
   else if(d.grow){if(!t.crop)itemCard(t);else harvest(t)}
   else if(t.t=='ladder'){
@@ -642,8 +645,8 @@ function itemCard(q){
     }
   }
   else
-    p=ITEMS[q.t].gate?LEAKS.itemText():POWER.isBat(q.t)?POWER.itemText(q):SUPPORT.itemText(q)?SUPPORT.itemText(q):d.sea?OUTSIDE.text(q):q.link?'Joins this room to the one above.':verb({it:q})=='Sleep'?'Sleep until morning. Plants keep growing.':'';
-  if(verb({it:q})&&!d.grow)A.push([verb({it:q}),()=>{closeCard();D.look={it:q};act()},'go']);
+    p=d.text?d.text(q):ITEMS[q.t].gate?LEAKS.itemText():POWER.isBat(q.t)?POWER.itemText(q):SUPPORT.itemText(q)?SUPPORT.itemText(q):d.sea?OUTSIDE.text(q):q.link?'Joins this room to the one above.':verb({it:q})=='Sleep'?'Sleep until morning. Plants keep growing.':'';
+  if(verb({it:q})&&!d.grow&&!/^Check/.test(verb({it:q})))A.push([verb({it:q}),()=>{closeCard();D.look={it:q};act()},'go']);
   if(d.sea)A.push(...OUTSIDE.choices(q));
   if(!q.link&&!d.fixed)A.push(['Move',()=>beginPart(q.t,q)]);
   if(!d.fixed)A.push(['Take apart',()=>takeItem(q),'bad']);
@@ -807,7 +810,8 @@ function fitStruct(t,i,k,l,r,skip,up=0){
       if(t=='found'&&q<0)return{bad:'Something is already there'};
       touch.push(m);
       if(q==l-1)under=!HALL(m.t)&&!RAMP(m.t)&&!m.of;
-      if(q==l-1&&DOME(m.t)||q>l&&DOME(t))return{bad:'A farm dome needs open water above its glass'}
+      if(q==l-1&&DOME(m.t)||q>l&&DOME(t))return{bad:'A farm dome needs open water above its glass'};
+      if(q==l-1&&PIECES[m.t].open||q>l&&PIECES[t].open)return{bad:'The drones need open water above a warehouse'}
     }}
     near(fm.get(a+','+b));
     for(let q=0;q<4;q++){
@@ -836,8 +840,8 @@ function fitStruct(t,i,k,l,r,skip,up=0){
   for(const[a,b]of L){
     const x=a*CE,z=b*CE;
     for(const q of base.it)if(q.out&&!(skip&&onRoof(q,skip))&&q.y>Y-2.5&&q.y<Y+(RAMP(t)?7:3.5)&&offCell(x,z,q.x,q.z)<Math.min(ITEMS[q.t].w,ITEMS[q.t].d)/2)return{bad:`The ${ITEMS[q.t].n.toLowerCase()} is in the way`};
-    for(const c of city.l)for(const q of c.pts)if(Math.abs(q.x-x)<3.6&&Math.abs(q.z-z)<3.6&&q.y>Y-1&&q.y<Y+(DOME(t)?DOME(t).high+1:RAMP(t)?9:t=='grand'?18:5))return{bad:'A monorail track runs through here'};
-    if(!D.dry&&Math.abs(D.p.x-x)<3.1&&Math.abs(D.p.z-z)<3.1&&D.p.y>Y-1&&D.p.y<Y+(RAMP(t)?8:t=='grand'?18:4.4))back='Back up a little'
+    for(const c of city.l)for(const q of c.pts)if(Math.abs(q.x-x)<3.6&&Math.abs(q.z-z)<3.6&&q.y>Y-1&&q.y<Y+(DOME(t)?DOME(t).high+1:RAMP(t)?9:t=='grand'?18:(PIECES[t].high||4)+1))return{bad:'A monorail track runs through here'};
+    if(!D.dry&&Math.abs(D.p.x-x)<3.1&&Math.abs(D.p.z-z)<3.1&&D.p.y>Y-1&&D.p.y<Y+(RAMP(t)?8:t=='grand'?18:(PIECES[t].high||3.6)+.8))back='Back up a little'
   }
   // a tower keeps its place and waits for you to swim clear. Other pieces look for a spot beside you
   if(back&&!SKYP(t))return{bad:back};
@@ -1070,6 +1074,7 @@ function aimItem(b,I,q){
     const me={t:b.t,x,z,r:b.a};
     b.g.position.set(x,y,z);
     b.g.rotation.y=b.a;
+    if(!c&&I.clear){const no=I.clear(x,y,z);if(no)return no}
     const pts=o=>{
       const d=ITEMS[o.t],c=Math.cos(o.r),s=Math.sin(o.r),L=[];
       if(d.pts)return d.pts.map(([u,v])=>[o.x+u*c+v*s,o.z-u*s+v*c]);
@@ -1207,6 +1212,7 @@ function baseStep(dt,t){
   HOMES.step(dt);
   FARAWAY.step(dt);
   FISHFARM.step(t);
+  DEPOT.step(dt,t);
   for(const q of base.it){
     if(q.t!='oxygen'&&!ITEMS[q.t].stop||POWER.on(q))for(const[m,f]of q.g.userData.an)f(m,t);
     const d=p.distanceTo(q.g.position);

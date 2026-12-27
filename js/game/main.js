@@ -81,6 +81,7 @@ function load(s){
   POWER.load(s.pw,B);
   SUPPORT.upgrade();
   MINES.load(s.mn,B);
+  BELL.clear();
   COLONY.load(s);
   oldOutlines(s.todo);
   SUPPORT.load(s);
@@ -118,13 +119,14 @@ let day=1;
 LOOT.install({
   scene,H,Kit,build,bakeKit,U,gl,bubble,
   small:coarse,
-  solid:(x,y,z)=>solidAt(x,y,z)||baseSolid(x,y,z),
   story:()=>G.story&&!G.dev,
   has:c=>RK.every(k=>G.res[k]>=(c[k]||0)),
   take:c=>{for(const k of RK)G.res[k]-=c[k]||0;resHud()},
   give:g=>{if(!G.story)return;for(const k of RK)G.res[k]+=g[k]||0;resHud()},
   changed:()=>{packKey='';resHud();save()},
-  sound:n=>SOUND.play(n)
+  sound:n=>SOUND.play(n),
+  send:(x,y,z)=>DEPOT.send(x,y,z), // a little drone takes it home
+  recall:()=>DEPOT.clear()
 });
 WILDS.install({
   scene,
@@ -292,6 +294,7 @@ function step(dt){
   POWER.step(dt,t);
   MINES.step(dt);
   COLONY.step(dt,t);
+  BELL.step(dt,t);
   LEAKS.step(dt);
   TROUBLE.step(dt);
   MONO.step(dt);
@@ -528,6 +531,7 @@ window.FATHOM={
   POWER,
   MINES,
   DRONES,
+  DEPOT,
   COLONY,
   CARE,
   TOWN,
@@ -575,6 +579,7 @@ window.FATHOM={
   GROUPERS,
   LOBSTERS,
   FISHFARM,
+  BELL,
   RUINS,
   MAGPIE,
   FLATTOP,

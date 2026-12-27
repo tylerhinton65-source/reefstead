@@ -23,7 +23,8 @@ const pan=(v,out)=>{if(!A.createStereoPanner)return out;const p=A.createStereoPa
 function make(ctx){A=ctx;const lim=A.createDynamicsCompressor();lim.threshold.value=-14;lim.ratio.value=6;lim.attack.value=.006;lim.release.value=.25;{const hp=filt('highpass',48,.6,A.destination);lim.connect(hp)};N.master=gain(0,lim);
   // a big soft room for whales, bells and music
   const L=A.sampleRate*4.5|0,ir=A.createBuffer(2,L,A.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<L;i++){const t=i/L;lp+=((Math.random()*2-1)-lp)*mix(.55,.06,Math.sqrt(t));d[i]=lp*Math.pow(1-t,2.6)*Math.min(1,i/900)}}N.rev=A.createConvolver();N.rev.buffer=ir;N.revOut=gain(.9,N.master);N.rev.connect(N.revOut);
-  N.music=gain(vol.music,N.master);N.sea=gain(vol.sea,N.master);N.fx=gain(vol.fx,N.master);tape();N.wet=gain(.9,N.rev);
+  N.music=gain(vol.music,N.master);N.sea=gain(vol.sea,N.master);N.fx=gain(vol.fx,N.master);N.music.connect(gain(1.07,N.rev));tape();N.wet=gain(wet(),N.rev); // the echoes follow the volumes too
+
   const br=N.br=noiseB(7,'brown'),pk=N.pk=noiseB(6,'pink');N.wh=noiseB(3,'white');
   // under water: a low rolling hush, a deep drone, and tiny reef crackles
   N.under=gain(0,N.sea);N.uf=filt('lowpass',260,.4,filt('highpass',95,.4,N.under));loop(br,N.uf);const u2=filt('bandpass',420,.5,gain(.42,N.under));N.usw=gain(1,u2);loop(pk,N.usw,.6);osc('sine',.07,gain(.35,N.usw.gain),0);N.drone=gain(0,N.under);osc('sine',43,N.drone,0);osc('sine',43.35,N.drone,0);osc('sine',64.6,gain(.35,N.drone),0);
@@ -53,7 +54,6 @@ let T0={};
 // the wire all music runs through. A new one for each song, so the song before it can fade out at once
 function tape(){
   const old=N.fade,g=N.fade=gain(1,N.music);
-  g.connect(gain(.8,N.rev));
   N.mus=filt('lowpass',N.mus?N.mus.frequency.value:2600,.3,g);
   if(!old)return;
   to(old.gain,0,.35);
@@ -233,6 +233,7 @@ api.track=id=>{
 try{const v=localStorage.getItem('reefstead-track');if(TRACKS.some(q=>q.id==v))track=v}catch(e){}
 // music and sound effects each have a switch and a volume of their own. The sea counts as an effect. Kept per device
 const MIX={music:{on:true,v:vol.music},fx:{on:true,v:1}},SEA=vol.sea,FX=vol.fx;
+const wet=()=>.9*vol.fx/FX;
 const levels=()=>{const m=MIX.music,f=MIX.fx.on?MIX.fx.v:0;return{music:m.on?m.v:0,sea:SEA*f,fx:FX*f}};
 for(const k in MIX)try{
   const v=parseFloat(localStorage.getItem('reefstead-'+k));
@@ -255,6 +256,7 @@ api.listen=v=>{
   solo=v;
   clearInterval(solot);
   for(const k of['sea','fx'])to(N[k].gain,v?0:vol[k],v?.02:.3);
+  to(N.wet.gain,v?0:wet(),v?.02:.3);
   if(v){
     to(N.mus.frequency,3400,.1);
     const go=()=>{const t=now();if(t>T0.mus-1){T0.mus=Math.max(T0.mus,t+.05);T0.mus+=music(T0.mus,{region:'home',day:1})}};
@@ -265,7 +267,12 @@ api.listen=v=>{
 };
 api.tick=(dt,s)=>{ex=s||{}};
 api.near=o=>{mac=o||{}};
-api.level=o=>{Object.assign(vol,o);if(A)for(const k in o)if(!solo||k=='music')to(N[k].gain,vol[k],.1)};
+api.level=o=>{
+  Object.assign(vol,o);
+  if(!A)return;
+  for(const k in o)if(!solo||k=='music')to(N[k].gain,vol[k],.1);
+  if(!solo)to(N.wet.gain,wet(),.1)
+};
 // turn the sea and the music down while someone speaks
 api.duck=v=>{if(A&&!solo)for(const k of['music','sea'])to(N[k].gain,vol[k]*(v?.35:1),v?.12:.6)};
 api.update=(dt,s)=>{if(!A||!on)return;const t=now();to(N.cut.gain,ex.cut?.16:0,.04);const out=!!s.out,dry=!!s.dry,u=s.on&&!out&&!dry,dp=cl((s.depth||0)/140,0,1);
