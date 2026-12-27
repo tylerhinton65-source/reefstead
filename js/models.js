@@ -52,7 +52,7 @@ class Kit{
   beacon(x,y,z,c=RED,s=2.6,b=1){
     const p=V(x,y+.3*b,z).applyMatrix4(this.o),L=q=>q.map(([r,h])=>[r*b,h*b]);
     this.lamps.push([p.x,p.y,p.z,c,-s]);
-    this.la(L([[0,.09],[.13,.09],[.15,.07],[.23,.05],[.24,.03],[.24,-.02]]),x,y,z,DRK,0,24);
+    this.la(L([[.24,-.02],[.24,.03],[.23,.05],[.15,.07],[.13,.09],[0,.09]]),x,y,z,DRK,0,24);
     this.la(L([[.135,.08],[.15,.1],[.15,.14],[.135,.16]]),x,y,z,STL,0,24);
     // the glass bulges out in rings, with the lamp shining through its middle
     this.la(L([[.115,.15],[.14,.17],[.14,.2],[.125,.215],[.15,.235],[.15,.27]]),x,y,z,c,1.9,24,21);

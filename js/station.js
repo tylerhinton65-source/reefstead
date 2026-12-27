@@ -76,7 +76,7 @@ function hall(k,sp){
       plate(k,5,5,.05,0,6.6,0,n?[]:[{x:LIFT[0],z:LIFT[1]+5,r:R+.06}],'#d9dbd6',15);
       for(const s of[-1,1]){
         k.cy(.02,.02,.8,s*1.1,6.2,n?0:.9,STL,0,8);
-        k.la([[.03,.24],[.1,.22],[.34,.02],[.36,-.02],[.3,-.02]],s*1.1,5.62,n?0:.9,s>0?COR:PET,0,32);
+        k.la([[.3,-.02],[.36,-.02],[.34,.02],[.1,.22],[.03,.24]],s*1.1,5.62,n?0:.9,s>0?COR:PET,0,32);
         k.sp(.17,s*1.1,5.6,n?0:.9,GLOW,1,1,.7,1,18)
       }
       if(c.legs)legs(k,2.1,-.3,c.legs)
@@ -92,7 +92,7 @@ function hall(k,sp){
     // the beams the trains stop on, the same as the track outside
     for(const s of[-1,1]){
       const P=Array.from({length:17},(_,i)=>({x:s*RAIL,y:BEAM,z:-8+i}));
-      RAILKIT.beam(k,P,[]);
+      RAILKIT.beam(k,P,[],.07); // a track that comes in covers it
       for(const z of RIBS)RAILKIT.rod(k,[[s*2.45,4.35,z],[s*3.3,4.5,z],[s*4.6,4.95,z],[s*5.75,5.95,z],[s*6.35,7.3,z]],z%7?.13:.17,HUL,14,0,8);
       // the saddles under them
       for(const z of RIBS)k.rb(.9,.6,.34,.08,s*RAIL,BEAM-.72,z,PET)
