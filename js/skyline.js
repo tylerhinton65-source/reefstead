@@ -23,7 +23,7 @@ PIECES.grand2={n:'Grand dome',w:5,d:5,part:1,sky:{R:12.35,a:0,cut:1,grand:2,in:V
 /* A tower that is not simply round (js/spires.js) has `rad`: how far out its glass is, by angle and by floor (and `X`, how far out the
    doors at its long ends are, when that is not R). `rho` bends that out to
    the full radius wherever there is a door, so every doorway still meets the next piece. `at` are the angles of the doors */
-const rho=(s,n,at)=>t=>{
+const rho=(s,n,at)=>s.solo?t=>s.rad(t,n):t=>{
   let r=s.rad(t,n);
   for(const d of at){const q=Math.abs(((t-d)%TAU+TAU+PI)%TAU-PI),k=Math.min(1,Math.max(0,(.62-q)/.42));r+=((s.X&&Math.abs(S(d))>.5?s.X:s.R)-r)*k*k*(3-2*k)}
   return r
@@ -509,5 +509,5 @@ ITEMS.bigtree={n:'Great tree',w:6.6,d:6.6,h:9,round:1,fixed:1,seen:1,mk:k=>GREAT
 // what makes the towers in js/spires.js look like themselves: {frame, roof, line, pale, sides, posts, foot}
 const STYLE={};
 ROOMS.MORE={...ROOMS.MORE,round:tower,long:tower,grand,grand1:grand,grand2:grand};
-return{LIFT,VOID,CAP,GARDEN,DOOR,STYLE,rho,outline,band,sheet,round,rod,inCut,terrace,tower,cab,dry,post}
+return{LIFT,VOID,CAP,GARDEN,DOOR,STYLE,plan,doors,rho,outline,band,sheet,round,rod,inCut,terrace,tower,cab,dry,post}
 })();

@@ -199,7 +199,7 @@ function inWay(s){
   const L=[];
   for(const f of feetL)L.push([f.x,f.z,f.sq?2.6:f.r,f.y,f.y+f.h,f.sq]);
   // roofs and masts on top of the towers. The spire's needle is the tallest
-  for(const m of base.m)if(SKYP(m.t)&&!DOME(m.t)&&!cm.has(key(m.i,m.k,m.l+1)))for(const[i,k]of cellsOf(m))L.push([i*CE,k*CE,2.6,m.y0+m.l*LV,m.y0+m.l*LV+(m.t=='spire'?24:8),1]);
+  for(const m of base.m)if(SKYP(m.t)&&!DOME(m.t)&&!cm.has(key(m.i,m.k,m.l+1)))for(const[i,k]of cellsOf(m))L.push([i*CE,k*CE,2.6,m.y0+m.l*LV,m.y0+m.l*LV+(m.t=='spire'?24:SKYP(m.t).tall||8),1]);
   for(const b of[...city.b,...PLACES.sites])if(b!=s.dock&&!b.m)L.push([b.x,b.z,TYPES[b.t].r,b.y-9,b.y+TYPES[b.t].h]);
   for(const l of city.l)for(const p of l.pts)L.push([p.x,p.z,1.3,p.y-1.5,p.y+3.4]);
   return L

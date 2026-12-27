@@ -62,7 +62,8 @@ Object.assign(COST,{
   pylon:[2,0,1],
   ...FURNITURE.COST,
   ...VENUES.COST,
-  ...YARD.COST
+  ...YARD.COST,
+  ...MONUMENTKIT.COST
 });
 // one line per short list. Which big tab each belongs to is in GROUPS (js/game/catalog.js)
 const TABS={
@@ -78,6 +79,7 @@ const TABS={
   ...VENUES.TABS,
   ...FURNITURE.TABS,
   ...YARD.TABS,
+  ...MONUMENTKIT.TABS,
   mine:['Mining','mine'],
   travel:['Travel','stop','quay']
 };
@@ -409,7 +411,7 @@ function floorAt(x,z,y){
   }
   return best
 }
-const NEAR_IT=Math.max(5,...Object.values(ITEMS).map(d=>Math.hypot(d.w||0,d.d||0)/2+.3)); // nothing reaches further than this
+const NEAR_IT=Math.max(5,...Object.values(ITEMS).filter(d=>!d.out||d.solidIn).map(d=>Math.hypot(d.w||0,d.d||0)/2+.3)); // nothing indoors reaches further than this
 function canStand(x,z,y){
   const c=cellAt(x,y+.2,z);
   if(!c||!MONO.stand(c,x,z)||!QUAY.stand(c.m,x,z)||!SKY.stand(c.m,x,z))return false;
@@ -697,9 +699,9 @@ function modCard(q){
   }
   const m=MONO.whole(q.m),A=[];
   if(q.wall&&q.m.t!='plat'&&WALLS[q.e])for(const t in WALLS)if(t!=q.e)A.push([WALLS[t].n,()=>setWall(q,t)]);
-  if(SKYP(m.t)&&!(SKYP(m.t).grand>=0))A.push(['Add a floor on top',()=>{closeCard();SKY.raise(m)},'go']);
-  if(SKYP(m.t))A.push(['Fill this floor',()=>{closeCard();SKY.themes(m)},'go']);
-  if(SKYP(m.t)&&!(SKYP(m.t).grand>=0))A.push(['Windows',()=>{closeCard();SKY.windows(m)},'go']);
+  if(SKY.stacks(m.t))A.push(['Add a floor on top',()=>{closeCard();SKY.raise(m)},'go']);
+  if(SKYP(m.t)&&!SKYP(m.t).solo)A.push(['Fill this floor',()=>{closeCard();SKY.themes(m)},'go']);
+  if(SKY.stacks(m.t))A.push(['Windows',()=>{closeCard();SKY.windows(m)},'go']);
   if(FURNISH.fits(m))A.push(['Fill this room',()=>FURNISH.open(m),'go']);
   A.push(['Lower',()=>FIX.raise(m,-1)],['Raise',()=>FIX.raise(m,1)],['Move',()=>FIX.move({m})],['Take apart',()=>dropModule(m),'bad'],['Close',()=>{closeCard();lock()}]);
   card(PIECES[m.t].n,q.wall&&WALLS[q.e]?'Swap this wall, move this piece with everything in it, or raise and lower the whole base.':'Raise and lower move the whole base.',A)
@@ -1226,6 +1228,7 @@ function baseStep(dt,t){
   SHOWS.step(t);
   OUTSIDE.step(dt);
   SKY.step(dt);
+  MONUMENTS.step(dt,t);
   HOMES.step(dt);
   FARAWAY.step(dt);
   FISHFARM.step(t);

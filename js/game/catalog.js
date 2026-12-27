@@ -10,7 +10,7 @@ const GROUPS=[
   ['dig','Mining','mine'],
   ['town','For your people','bell','town','wash','fun'],
   ['home','Furniture','home','sleep','cook','plants','decor','store'],
-  ['out','Outside','out','show'],
+  ['out','Outside','monu','out','show'],
   ['travel','Travel','travel'],
   ['tools','Tools','tools']
 ];
