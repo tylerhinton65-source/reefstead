@@ -1,11 +1,13 @@
 /* ---------- Finding your way in the build list ----------
-   Seven big tabs, each with a few short lists, so there is little to scroll, and a box that finds a piece by name.
+   Eight big tabs, and a box that finds a piece by name. A tab shows all its short lists below each other, each under a heading, because
+   Tyler could not find the corridors when they were behind a second row of tabs. The buttons above them jump to a heading.
    What is in a short list is a line in TABS (base.js, and the files that add to it). A new short list needs its key in GROUPS here.
-   `tab`, in base.js, is the short list on show. */
+   `tab`, in base.js, is the short list you are looking at. */
 const GROUPS=[
   ['city','City','city'],
   ['base','Base','rooms','join','walls','tall'],
-  ['life','Power and air','power','farm','mine'],
+  ['life','Power and air','power','farm'],
+  ['dig','Mining','mine'],
   ['town','For your people','bell','town','wash','fun'],
   ['home','Furniture','home','sleep','cook','plants','decor'],
   ['out','Outside','out','show'],
@@ -20,6 +22,7 @@ const TABPIC={
   base:'M4 18v-6a8 8 0 0 1 16 0v6zM9 18v-5h6v5M3 21h18',
   find:'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L21 21',
   life:'M13 2L5 13.500h6L9.500 22 19 9.500h-6.500z',
+  dig:'M4.500 9.500C8 5 15 3.500 20.500 5.500M12.700 6L4 20.500M12.700 6l3.300 2M4.500 9.500l1 2M20.500 5.500l-1 2',
   town:'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c0-3.500 2.900-6 6.500-6s6.500 2.500 6.500 6M16 11a3.200 3.200 0 1 0-1-6.200M18 14.400c2.100.7 3.500 2.700 3.500 5.600',
   home:'M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM6 18v2M18 18v2',
   out:'M12 21V9M8 21h8M9 9h6l-1.200-4.500h-3.600zM5 8L3 7M5 4.500l-1-1.500M19 8l2-1M19 4.500l1-1.500',
@@ -53,7 +56,39 @@ function search(){
   }
   return[...hit.keys()].sort((a,b)=>hit.get(b)-hit.get(a))
 }
-const list=()=>words(find).length?search():TABS[tab].slice(1).filter(MAGPIE.known);
+const of=l=>TABS[l].slice(1).filter(MAGPIE.known);
+const list=()=>words(find).length?search():of(tab);
+// what to show: [short list, its heading, its pieces]
+function parts(){
+  if(words(find).length)return[['','',search()]];
+  const L=lists(group()).map(l=>[l,TABS[l][0],of(l)]).filter(p=>p[2].length);
+  if(L.length<2)for(const p of L)p[1]='';
+  return L
+}
+/* the heading of `tab` comes to the front when you pick it, and `tab` follows when you scroll. On a phone the list runs sideways */
+let at='',put=[0,0];
+const tray=$('tray'),wide=()=>getComputedStyle(tray).display=='grid',heads=()=>[...tray.querySelectorAll('h3')];
+function place(){
+  if(!tray.offsetParent){at='';return}
+  if(at==tab||words(find).length)return;
+  at=tab;
+  const h=heads().find(h=>h.dataset.l==tab);
+  tray.scrollTop=h&&wide()&&h!=heads()[0]?h.offsetTop-6:0;
+  tray.scrollLeft=h&&!wide()?h.offsetLeft-6:0;
+  put=[tray.scrollLeft,tray.scrollTop];
+  marks()
+}
+tray.addEventListener('scroll',()=>{
+  const x=tray.scrollLeft,y=tray.scrollTop,H=heads();
+  if(!tray.offsetParent||!H.length||Math.abs(x-put[0])+Math.abs(y-put[1])<3)return;
+  put=[-9,-9];
+  const g=wide(),end=g?y+tray.clientHeight>tray.scrollHeight-3:x+tray.clientWidth>tray.scrollWidth-3,
+    h=end?H[H.length-1]:H.filter(h=>g?h.offsetTop<y+60:h.offsetLeft<x+60).pop()||H[0];
+  if(h.dataset.l==tab)return;
+  at=tab=h.dataset.l;
+  last[group()[0]]=tab;
+  marks()
+},{passive:true});
 
 const box=document.createElement('label'),inp=document.createElement('input'),chips=$('chips'),empty=document.createElement('p');
 box.id='find';
@@ -84,7 +119,7 @@ inp.onkeydown=e=>{
 };
 inp.onkeyup=e=>e.stopPropagation();
 function clear(){
-  inp.value='';
+  inp.value=at='';
   inp.oninput()
 }
 function go(k){
@@ -92,7 +127,7 @@ function go(k){
   last[group()[0]]=k;
   find=inp.value='';
   inp.blur();
-  $('tray').scrollLeft=$('tray').scrollTop=0;
+  at='';
   drawTray()
 }
 let tabsL=[],chipsL=[];
@@ -148,5 +183,5 @@ function draw(){
   marks()
 }
 function none(v){empty.hidden=!v}
-return{draw,list,none,go,search:s=>{find=inp.value=s;return list()}}
+return{draw,list,parts,place,none,go,search:s=>{find=inp.value=s;return list()}}
 })();

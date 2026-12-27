@@ -8,6 +8,7 @@
 const GUIDE=(()=>{
 const CHAPTERS=['Into the water','Your first room','Power, air and water','Company','Room to grow','Time to explore','A strange signal'];
 const CUT=10;     // pieces to cut loose by hand before the first room
+const AIRTIP=14;  // seconds between the word about power for the night and the one about oxygen
 const LOOK=90;    // seconds on the boat before it mentions the sea
 const CLOSE=75;   // this near the ship you have found it
 let id='',cut=0,moved=false,met=false,shown=0,wait=0,lost=0,nudge=0,hum=0,ride1=0;
@@ -105,7 +106,7 @@ const STEPS=[
     say:()=>make('mine',press('the mine')+(D.menu?'':', then put it on the big sand deposit'+LEAKS.way(SANDS.x,SANDS.z))),
     tip:()=>'A mine digs all day, so you don\'t have to. It uses power, so check that you have some to spare.'},
   // enough for the night and for everyone. It passes by itself once there is, but stays long enough to read
-  {id:'spare',in:4,want:()=>thin()?'oxygen':dim()?['battery','turbine']:'',done:()=>shown>20&&!thin()&&!dim(),wait:300,
+  {id:'spare',in:4,want:()=>thin()?'oxygen':dim()?['battery','turbine']:'',done:()=>shown>AIRTIP+12&&!thin()&&!dim(),wait:300,
     say:()=>thin()?make('oxygen','More people than air. '+press('another oxygen generator')):
       dim()?make('battery','Not enough power for the night. '+press('a battery or a turbine')):
       'Good to know: keep enough power for the night, and enough oxygen for everyone',
@@ -145,7 +146,12 @@ function enter(s){
   shown=0;
   if(s.id=='signal')hum=0;
   // a step can have a line of its own in js/lines.js: goalcut, goalpower, goalmine and so on
-  VOICE.say({move:'moveit',signal:'signal'}[s.id]||'goal'+s.id)
+  const other={
+    move:'moveit',
+    signal:LOOT.made.has('scooter')&&LINES.signalride?'signalride':'signal',
+    jobs:coarse&&LINES.goaljobstouch?'goaljobstouch':'goaljobs'
+  };
+  VOICE.say(other[s.id]||'goal'+s.id);
   if(!s.want||!D.menu)return;
   drawTray()
 }
@@ -177,6 +183,7 @@ function step(dt){
     hum=22;
     [196,233,294].forEach((f,i)=>SOUND.tone(f,.035,.3+i*.55,2.6))
   }
+  if(id=='spare'&&shown>=AIRTIP&&shown-dt<AIRTIP)VOICE.say('goalair');
   if((wait-=dt)>0)return;
   wait=.25;
   const was=id;

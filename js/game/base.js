@@ -10,10 +10,10 @@ Object.assign(COST,{
   roomS:[5,4,1],
   roomM:[8,6,2],
   roomL:[14,10,3],
-  hatch:[0,0,0],
+  hatch:[2,1,0],
   pano:[1,4,0],
   win:[1,2,0],
-  solid:[0,0,0], // free, like the hatch: rooms come with solid walls, and you choose where the doors go
+  solid:[0,0,0], // free: rooms come with solid walls, and you choose where the doors go
   stairs:[5,0,0],
   ladder:[2,0,0],
   bedgrow:[2,3,1],
@@ -700,6 +700,7 @@ function dropModule(m){
   freeB(m.B);
   base.m.splice(base.m.indexOf(m),1);
   refund(m.t);
+  for(const q of m.parts?[m,...m.parts]:[m])for(const w of Object.values(q.w||{}))if(COST[w])refund(w); // hatches and windows too
   refreshBase();
   after();
   say(PIECES[m.t].n+' taken apart. You got everything back')
@@ -1258,14 +1259,14 @@ function loadBase(s){
     for(const[t,x,y,z,r,crop,age,out,K,name]of s.it||[])if(ITEMS[t])addItem({t,x,y,z,r,crop:CROPS[crop]?crop:0,age,out,...(SIGNS.clean(name)?{name:SIGNS.clean(name)}:{}),...(K?{link:1,i:K[0],k:K[1],l:K[2],y0:K[3],d:K[4]}:{})})
 }
 function drawParts(){
-  const f=$('fixrow'),L=CATALOG.list();
+  const f=$('fixrow'),P=CATALOG.parts();
   f.hidden=D.in||!(base.m.length||base.f.length||base.it.length);
   f.children[0].onclick=()=>FIX.start('move');
   f.children[1].onclick=()=>FIX.start('apart');
-  const t=$('tray'),x=t.scrollLeft;
+  const t=$('tray'),x=t.scrollLeft,y=t.scrollTop;
   wantPic.clear(); // the tab you are looking at comes first
-  CATALOG.none(!L.length);
-  t.replaceChildren(...L.map(k=>{
+  CATALOG.none(!P.some(p=>p[2].length));
+  const piece=k=>{
     const b=document.createElement('button'),i=new Image,s=document.createElement('span');
     i.dataset.t=k;
     if(thumb[k])i.src=thumb[k];else if(!TYPES[k])picture(k);
@@ -1294,8 +1295,19 @@ function drawParts(){
     b.setAttribute('aria-label',PN(k)+(shut?', locked':G.story?', costs '+RK.map((q,j)=>COST[k][j]+' '+q).join(', '):''));
     b.onclick=()=>shut?say(shut):bp&&bp.t==k?(cancel(),lock()):TYPES[k]?hold&&hold.t==k?cancel():D.dry||D.in?say('Swim outside to build this'):begin(k):NEEDS.tool(k)?NEEDS.make(k):D.in?say('Swim outside to build this'):beginPart(k);
     return b
+  };
+  // one short list below the other, each under its own heading
+  t.replaceChildren(...P.flatMap(([l,name,L])=>{
+    const B=L.map(piece);
+    if(!name)return B;
+    const h=document.createElement('h3');
+    h.dataset.l=l;
+    h.textContent=name;
+    return[h,...B]
   }));
-  t.scrollLeft=x
+  t.scrollLeft=x;
+  t.scrollTop=y;
+  CATALOG.place()
 }
 // the pictures are made one at a time, so a long list opens at once
 const wantPic=new Set;
