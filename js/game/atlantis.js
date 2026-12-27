@@ -106,6 +106,12 @@ void ruin(inout vec3 c){
       b=leaf*(.6+.5*a)*(.55+.45*sin(d*40.)*(1.-smoothstep(.2,.7,w)));b=mix(b,vec3(.7,.45,.13),step(d,.13));on=step(d,.47)*step(row,2.5)*step(.12,a);
     }
     c=mix(vec3(.035,.03,.028),b,on);gA=1.-on;return;}
+  if(kd(59.)){ // books and scrolls you can take hold of: gold bands and a label on the back, rings on the end of a scroll
+    float w=px/.05,x=vU.x-.5,y=vU.y,n=h1(floor(c.rg*97.)+floor(c.b*61.));
+    if(vU.x<1.5){float s=1.-smoothstep(.25,.9,w);c=mix(c,vec3(.85,.55,.16),max(step(abs(y-.13),.02)+step(abs(y-.86),.02),step(abs(y-.62),.09)*step(abs(x),.3)*step(.5,n))*s);
+      c*=.55+.6*sqrt(max(0.,1.-x*x*3.4));}
+    else if(vU.x>3.5){float d=vU.x-4.;c*=.62+.4*sin(d*26.)*(1.-smoothstep(.2,.8,w));c=mix(c,vec3(.55,.33,.09),step(d,.2));}
+    c*=.82+.3*fine;return;}
   float ins=vMk.x<-.01?.3:1.;
   vec3 base=c;
   c*=.72+.34*mid+.22*(fine-.5);
@@ -432,7 +438,7 @@ api.step=(dt,t)=>{
   uPulse.value=.93+.07*Math.sin(t*.9);
   heart.rotation.y=t*.12;
   heart.position.y=HY+Math.sin(t*.45)*.35;
-  for(const[m,v]of turning)m.rotation.y=t*v;
+  for(const[m,v]of turning)m.rotation.y=A.turned=t*v;
   rings.forEach((r,i)=>{r.rotation.set(.5+t*(.11-.05*i),t*(.16+.04*i)*(i%2?-1:1),i*.9)});
   globe.forEach((r,i)=>r.rotation.set(.35+i*.5+t*(i%2?-.05:.04)*(i+1),t*.07*(i%2?-1:1)*(1+i*.3),i*.7));
   mBeam.uniforms.fd.value=scene.fog.density;

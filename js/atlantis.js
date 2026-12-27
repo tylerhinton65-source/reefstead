@@ -377,6 +377,44 @@ function headD(x,y,z){ // the head alone, in the same space
   h=smin(h,lim(a,y,z,[.4,7.6,0],[.54,6.9,.02],.15,.13),.14);h=smin(h,ell(x,y,z,0,7.05,-.3,.46,.5,.24),.2);
   return smin(d,h+w,.03)
 }
+/* a bust for the halls: head, neck and shoulders, cut off flat at the bottom. The middle of the head is 0, it looks along +z.
+   id: 0 a king with a beard, 1 a woman with her hair up, 2 a young man. Gives [skin, hair], each a distance */
+function bustParts(x,y,z,id){
+  const a=Math.abs(x);
+  let d=ell(x,y,z,0,.16,-.06,.56,.62,.62);
+  d=smin(d,ell(x,y,z,0,-.3,.12,id==1?.37:.42,.46,.42),.22);              // jaw
+  d=smin(d,ell(a,y,z,.27,-.14,.4,.16,.15,.15),.12);                       // cheeks
+  d=smin(d,lim(a,y,z,[.07,.2,.55],[.38,.19,.4],id==1?.055:.075,.05),.08); // brow
+  d=smax(d,-ell(a,y,z,.215,.05,.62,.15,.1,.13),.06);                      // the hollow of the eye
+  d=smin(d,lim(a,y,z,[.1,.125,.56],[.33,.115,.47],.026,.02),.02);         // lids over and under it
+  d=smin(d,lim(a,y,z,[.12,-.05,.545],[.31,-.035,.47],.018,.016),.03);
+  d=smin(d,lim(x,y,z,[0,.17,.56],[0,-.14,.71],.05,.075),.06);             // nose
+  d=smin(d,ell(a,y,z,.075,-.155,.62,.055,.045,.07),.04);
+  d=smin(d,lim(a,y,z,[.02,-.325,.59],[.13,-.345,.53],.04,.022),.03);      // lips
+  d=smin(d,lim(a,y,z,[0,-.42,.575],[.1,-.405,.535],.05,.028),.03);
+  d=smin(d,ell(x,y,z,0,-.6,.44,.15,.11,.12),.1);                          // chin
+  d=smin(d,ell(a,y,z,.56,.02,-.04,.06,.16,.11),.05);                      // ears
+  d=smin(d,lim(x,y,z,[0,-.45,-.08],[0,-1.15,-.12],id==1?.25:.31,id==1?.28:.36),.12);
+  d=smin(d,ell(x,y,z,0,-1.42,-.08,.86,.42,.42),.2);
+  // cloth over the shoulders, in folds
+  let c=ell(x,y,z,0,-1.5,-.06,.9,.46,.48)-.03*S(x*13+y*9+S(y*7)*1.2);c=smax(c,.16+y+.95+x*.5,.05);d=smin(d,c,.03);
+  // hair
+  const w=Math.atan2(x,z+.1);let h;
+  if(id==1){
+    h=ell(x,y,z,0,.25,-.12,.64,.62,.68)+.022*S(w*26+S(y*7)*1.3);
+    h=smax(h,-ell(x,y,z,0,-.12,.62,.47,.56,.42),.05);h=smin(h,ell(x,y,z,0,.62,-.6,.28,.27,.27)+.02*S(y*30+x*14),.06);h=smax(h,-.42-y,.06);
+    h=smin(h,lim(a,y,z,[.55,.02,.12],[.52,-.48,.16],.085,.075)+.018*S(y*26),.05)
+  }else{
+    h=ell(x,y,z,0,.27,-.13,.63,.6,.66)+.035*S(w*17+4*S(y*5))*S(y*15+2)+.012*S(w*40);
+    h=smax(h,-ell(x,y,z,0,-.1,.6,.5,id?.52:.55,.42),.06);h=smax(h,(id?-.25:-.55)-y,.08)
+  }
+  if(!id){ // a full beard, combed, and a moustache over the lips
+    let b=ell(x,y,z,0,-.66,.33,.4,.44,.32);b=smin(b,lim(a,y,z,[.5,-.02,.14],[.42,-.45,.2],.07,.14),.12);
+    b+=.028*S(x*34+3*S(y*7))-.012*S(y*20);b=smax(b,-ell(x,y,z,0,-.36,.7,.19,.1,.25),.04);
+    b=smin(b,lim(a,y,z,[.03,-.255,.645],[.27,-.36,.5],.05,.035),.03);h=Math.min(h,b)
+  }
+  return[smax(d,-1.62-y,.02),h]
+}
 function bodyD(x,y,z){
   const a=Math.abs(x);let d=9;
   if(y>3.6){
@@ -697,7 +735,8 @@ function lantern(k,x,y,z,drop,c=EMBER,reach=0){
     for(let i=0;i<6;i++){const a=i/6*TAU;put(k,new T.CylinderGeometry(.03,.03,.86,4),GOLD,43,S(a)*.46,-.62,C(a)*.46)}
     shard(k,0,-.66,0,.24,.75,0,0,c)
   });
-  lamp(x,y-drop-.6,z,4,reach,c)
+  lamp(x,y-drop-.6,z,4,reach,c);
+  post(x,z,.55,y-drop-1.35,y-drop+.15)
 }
 // the great shell throne, facing +z
 function throne(k,x,y,z){
@@ -741,8 +780,29 @@ const planet=(k,x,y,z,r,c,id)=>{stand(k,x,y,z,.9,1.5);k.add(new T.SphereGeometry
 /* everything that stands about in the temple, its hall, the arena and the observatory. bust, dolphin: the two carved shapes */
 function*things(open){
   const[R1,Y1]=PLAN.t1,Y2=PLAN.t2[1],Y3=PLAN.pod[1];
-  const bust=yield*skinOf(headD,[-.85,6.45,-.75],[.85,8.35,.85],small?.08:.052),[dol,dark]=dolphinG();yield;
-  const face=(k,x,y,z,ry,s,crowned)=>{stand(k,x,y,z,s*1.05,1.7,ry);k.at(x,y+1.7,z,ry,()=>{k.add(bust.clone(),PALE,0,k.m(0,-6.62*s,0,0,0,0,s,s,s),47);if(crowned)crown(k,0,-6.62*s,0,s)});post(x,z,s*.7,y,y+1.7+s*1.8)};
+  // three busts. The hair is a little darker than the face, so you can tell from far off where they look
+  const busts=[],[dol,dark]=dolphinG();
+  for(const id of[0,1,2]){
+    const g=yield*skinOf((x,y,z)=>{const[d,h]=bustParts(x,y,z,id);return Math.min(d,h)},[-1.05,-1.7,-1.05],[1.05,1.05,1],small?.085:.046),q=g.attributes.position;
+    busts.push([g,Array.from({length:q.count},(_,i)=>{const[d,h]=bustParts(q.getX(i),q.getY(i),q.getZ(i),id);return ss(.02,-.02,h-d)})]);yield
+  }
+  const face=(k,x,y,z,ry,s,crowned)=>{
+    const id=Math.floor(hash(Math.round(x*3),Math.round(z*3))*(crowned?2:3)),[g,hair]=busts[id],e=s*.8,Y=1.6*e;
+    stand(k,x,y,z,s*1.05,1.7,ry);
+    k.at(x,y+1.7,z,ry,()=>{
+      const v0=k.cur.c.length;k.add(g.clone(),'#c2b594',0,k.m(0,Y,0,0,0,0,e,e,e),47);
+      const q=k.cur.c;hair.forEach((d,i)=>{if(d>.01){q[v0+i*3]*=1-.42*d;q[v0+i*3+1]*=1-.5*d;q[v0+i*3+2]*=1-.56*d}});
+      for(const a of[-1,1]){
+        k.add(new T.SphereGeometry(.118*e,small?8:14,small?6:10),'#f7f2e4',0,k.m(a*.215*e,Y+.04*e,.475*e),47);
+        k.add(new T.SphereGeometry(.068*e,small?6:12,small?5:8),'#1c4a56',0,k.m(a*.206*e,Y+.03*e,.546*e),47);
+        k.add(new T.SphereGeometry(.128*e,small?8:14,small?4:7,0,TAU,0,1.2),'#b3a583',0,k.m(a*.215*e,Y+.04*e,.475*e,.12),47); // the upper lid, so that they don't stare
+        k.add(new T.TubeGeometry(new T.CatmullRomCurve3([[.075,.215,.61],[.21,.265,.56],[.38,.2,.42]].map(p=>new T.Vector3(a*p[0]*e,Y+p[1]*e,p[2]*e))),small?4:8,(id==1?.02:.032)*e,5),'#8f7d62',0,null,47)
+      }
+      k.add(new T.TubeGeometry(new T.CatmullRomCurve3([[-.13,-.372,.545],[0,-.377,.618],[.13,-.372,.545]].map(p=>new T.Vector3(p[0]*e,Y+p[1]*e,p[2]*e))),6,.012*e,4),'#5e4a3e',0,null,47);
+      if(crowned)crown(k,0,Y+.44*e-7.86*1.36*e,-.1*e,1.36*e)
+    });
+    post(x,z,s*.75,y,y+1.7+s*2.1)
+  };
   // y: the middle of its body. y0: where the spout of water that carries it starts. The spout ends inside the belly
   const leap=(k,x,y,z,ry,s,y0,c=GOLD)=>{
     const h=y-y0-.12*s,kd=c==GOLD?43:47,q=k.cur.c,v0=q.length;
