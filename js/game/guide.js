@@ -17,6 +17,7 @@ const ship=()=>PLACES.sites.find(b=>b.t=='galleon');
 const ruins=()=>PLACES.sites.find(b=>b.t=='outpost');
 // the piece of the scooter's plans you have not found yet
 const plan=()=>LOOT.items.find(q=>q.d.t=='print'&&q.d.id=='scooter'&&!q.got)||ruins();
+const found=()=>TECH.count?TECH.count('galleon'):0;
 const relic=()=>LOOT.items.find(q=>q.d.t=='relic');
 const far=q=>Math.hypot(q.x-D.p.x,q.z-D.p.z);
 // what to do about a piece you may not have the materials for yet
@@ -126,12 +127,13 @@ const STEPS=[
     },
     tip:()=>'It pulls you along, quicker than swimming. The next trip is a long one.'},
 
-  {id:'signal',in:6,done:()=>MAGPIE.got()||far(ship())<CLOSE,k:()=>1-far(ship())/600,
+  {id:'signal',in:6,done:()=>MAGPIE.got()||found()>0||far(ship())<CLOSE,k:()=>1-far(ship())/600,
     say:()=>'Follow the strange signal'+LEAKS.way(ship().x,ship().z),
     tip:()=>'It is the purple mark on your heading strip and your maps. Come up to the surface for air whenever you like.'},
-  {id:'relic',in:6,done:()=>MAGPIE.got(),
-    say:()=>'Something in this ship is humming. Find it'+(shown>100?LEAKS.way(relic().x,relic().z):''),
-    tip:()=>shown>45?'A captain keeps the best things close. Try the cabin at the back, behind the big windows.':'Swim in through the hole in her side. The hum gets louder as you get closer.'},
+  // with several things to find in the ship, js/game/tech.js says how many and where to look
+  {id:'relic',in:6,done:()=>MAGPIE.got(),k:()=>TECH.seek?TECH.seek()[1]:0,
+    say:()=>TECH.seek?TECH.seek()[0]:'Something in this ship is humming. Find it'+(shown>100?LEAKS.way(relic().x,relic().z):''),
+    tip:()=>TECH.seek&&found()?'The crew collected anything that glowed. There is one in almost every room.':shown>45?'A captain keeps the best things close. Try the cabin at the back, behind the big windows.':'Swim in through the hole in her side. The hum gets louder as you get closer.'},
   {id:'home',in:6,done:()=>MAGPIE.got()&&!MAGPIE.carrying(),
     say:()=>MAGPIE.goal()?MAGPIE.goal()[0]+(D.boat?'':LEAKS.way(SHIP.b?SHIP.b.x:0,SHIP.b?SHIP.b.z:0)):'Take the relic home',
     tip:()=>'Whatever it is, it is not pirate work.'}
