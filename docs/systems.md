@@ -50,7 +50,10 @@ What everything uses is one list, `USE` in `power.js`: a corridor 1, rooms 2 to 
 Survival only. A station is a building you walk into, made of two base pieces: `stop`, the two-storey hall (1 by 3 squares) that rooms and corridors join like any room, and `plat`, the glass platform on top. You only ever place, move or take apart the `stop`; `MONO.fit` keeps the platform with it, and `MONO.whole(m)` turns a platform into its hall. Any code that looks at `base.m` meets both.
 - Tracks, power and saves still work with a building in `city.b`: `b.m` is the hall and `m.b` the building, and `link` keeps the two together. Skip buildings with `b.m` when you check what is in the way, because the pieces already are.
 - The upper half of the hall is in `cm` as a stub with `todo` and `of`, so nothing can be built or walked there. `clash` keeps tall rooms out of the way of the trains; low rooms and corridors may pass under the track.
-- The lift is `D.climb` with its own time `T` and an `end`. No furniture and no wall changes on the platform.
+- The elevator is `D.climb` with its own time `T` and an `end`. No furniture and no wall changes on the platform.
+- **What stands in a station** is `HALLKIT` (`js/concourse.js`): each entry of `PARTS` is a piece with its `box` on the floor. They stand between the places where doors can come. A piece hides itself where the player has furniture (`tidy`). `SIT` lists the seats.
+- **Timetables** (`js/game/boards.js`, `BOARDS`): the hanging boards, the clocks over the platform doors and the screen in the passenger car are parts of one drawn picture, shown in the nearest station only. `MONO.eta` works out when a train comes by driving a copy of it ahead with the same rules (`trainGo` in `city.js`), so change the way trains move only there.
+- **A train within ten seconds** (Tyler, Dec 27 2026): stepping into the elevator up, or asking for a ride, runs `MONO.call`. The nearest train hurries (`l.rush`) and waits 12 to 14 seconds. On a long line it starts at most 110 m out.
 - Tracks are laid by hand from the platform (E at the doors, or Tracks on the card). `PRICE` is iron and sand per metre; the track remembers what was paid (`l.paid`) and gives it back.
 - A track runs along one side of the platform and out past one end: there are four places for one (`slots`), `berth` gives the points, `TRACK.pick` (`js/game/track.js`) does the rest. Trains stop with their middle at the doors. When two tracks share a side, the second train waits outside (`held`).
 - **Calm to ride** (Tyler, Dec 26 2026: "not too much of a roller coaster"). `TRACK.pick` tries straights and wide arcs between all four places at both stations, then searches round buildings and steep hills. `rise` hangs the track like a taut string, so it climbs once or twice instead of over every bump, and 6 m over another track it has to cross. A NEW track may climb 8 m in 100 m at most (`STEEP`): `lay` refuses a steeper one before taking anything. Tracks in saves, moved stations and the finished city are never refused. Trains slow down for curves (`pace`, `fast`), also when you drive. Only the stations and places are saved, so a change here changes the tracks in old saves too.
@@ -61,9 +64,12 @@ Survival only. A station is a building you walk into, made of two base pieces: `
 - Stations are named after the base they are part of: `MONO.name(b)`.
 
 ## Driving a train (`js/traincab.js` cab, `js/game/train.js` rules)
-Survival rides (`MONO.board`) put you in a cab that stands in for the front car. The train drives itself (`moveTrain` in `city.js`) until you hold W or S or the arrows on the screen; then `TRAIN.drive` moves it instead.
+**Just riding** (Tyler, Dec 27 2026): E at the platform doors makes you a passenger (`TRAIN.c.sit`) in `CABKIT.coach`, which stands in for the middle car. The train goes back and forth until you get off: E asks for the next stop, E again hops out into the water. A and D change seats, F takes the driver's seat and gives it back.
+
+In the driver's seat (`MONO.board(b,l,true)`, or F) you are in a cab that stands in for the front car. The train drives itself (`moveTrain` in `city.js`) until you hold W or S or the arrows on the screen; then `TRAIN.drive` moves it instead.
 - The lever stays where you leave it: up to 17 m/s forward, slower backward. The train always slows down in time for the end of the track or for a train that holds the platform (`room`), so nothing can go wrong.
-- Every way onto a train ends in the cab: `MONO.board` from a platform, `MONO.hop` when you click a train. Never call `startRide(l,'train')` alone, it leaves you following from outside.
+- Every way onto a train ends inside it: `MONO.board` from a platform as a passenger, `MONO.hop` in the cab when you click a train. Never call `startRide(l,'train')` alone, it leaves you following from outside.
+- Fish swim round trains (`bulks` in `fish.js`).
 - V is the outside view, H the horn (`SOUND.play('horn')`), X stops, E or Escape gets off: onto the platform at a station, into the water anywhere else.
 - `TRAIN.c` is the ride, or null. `TRAIN.end` runs inside `stopRide`, so ending a ride any other way is safe too.
 
