@@ -73,6 +73,7 @@ const TABS={
   walls:['Walls and windows','pano','win','solid'],
   tall:['Towers and dome','round','long','wide','oval','twist','spire','grand','lift'],
   power:['Power','turbine','solar','solarbig','geo','battery','batbig','pylon'],
+  bell:['Arrivals','pad'],
   farm:['Life support','oxygen','filter','farmdome','bigdome','bedgrow','ftree','plot'],
   ...VENUES.TABS,
   ...FURNITURE.TABS,
@@ -583,6 +584,7 @@ function verb(q){
     if(NEEDS.verb(t))return NEEDS.verb(t);
     if(HOME.verb(t))return HOME.verb(t);
     if(FISHFARM.isFarm(t))return FISHFARM.verb(t);
+    if(d.verb)return d.verb(t);
     if(d.sign)return D.dry?'Write on the sign':'';
     if(d.grow)return!t.crop?'Plant':stage(t)==3?'Harvest':'';
     if(t.t=='ladder')return D.dry?(cellAt(D.p.x,D.p.y-.6,D.p.z)?.l>t.l?'Climb down':'Climb up'):'';
@@ -599,6 +601,7 @@ function act(){
   const t=q.it,d=ITEMS[t.t];
   if(NEEDS.act(t)||HOME.act(t))return true;
   if(FISHFARM.isFarm(t)){if(FISHFARM.ready(t))FISHFARM.collect(t);else itemCard(t);return true}
+  if(d.use){d.use(t);return true}
   if(d.sign)SIGNS.edit(t);
   else if(d.grow){if(!t.crop)itemCard(t);else harvest(t)}
   else if(t.t=='ladder'){
@@ -642,8 +645,8 @@ function itemCard(q){
     }
   }
   else
-    p=ITEMS[q.t].gate?LEAKS.itemText():POWER.isBat(q.t)?POWER.itemText(q):SUPPORT.itemText(q)?SUPPORT.itemText(q):d.sea?OUTSIDE.text(q):q.link?'Joins this room to the one above.':verb({it:q})=='Sleep'?'Sleep until morning. Plants keep growing.':'';
-  if(verb({it:q})&&!d.grow)A.push([verb({it:q}),()=>{closeCard();D.look={it:q};act()},'go']);
+    p=d.text?d.text(q):ITEMS[q.t].gate?LEAKS.itemText():POWER.isBat(q.t)?POWER.itemText(q):SUPPORT.itemText(q)?SUPPORT.itemText(q):d.sea?OUTSIDE.text(q):q.link?'Joins this room to the one above.':verb({it:q})=='Sleep'?'Sleep until morning. Plants keep growing.':'';
+  if(verb({it:q})&&!d.grow&&!/^Check/.test(verb({it:q})))A.push([verb({it:q}),()=>{closeCard();D.look={it:q};act()},'go']);
   if(d.sea)A.push(...OUTSIDE.choices(q));
   if(!q.link&&!d.fixed)A.push(['Move',()=>beginPart(q.t,q)]);
   if(!d.fixed)A.push(['Take apart',()=>takeItem(q),'bad']);
@@ -1069,6 +1072,7 @@ function aimItem(b,I,q){
     const me={t:b.t,x,z,r:b.a};
     b.g.position.set(x,y,z);
     b.g.rotation.y=b.a;
+    if(!c&&I.clear){const no=I.clear(x,y,z);if(no)return no}
     const pts=o=>{
       const d=ITEMS[o.t],c=Math.cos(o.r),s=Math.sin(o.r),L=[];
       if(d.pts)return d.pts.map(([u,v])=>[o.x+u*c+v*s,o.z-u*s+v*c]);

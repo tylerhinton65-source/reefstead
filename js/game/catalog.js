@@ -6,7 +6,7 @@ const GROUPS=[
   ['city','City','city'],
   ['base','Base','rooms','join','walls','tall'],
   ['life','Power and air','power','farm','mine'],
-  ['town','For your people','town','wash','fun'],
+  ['town','For your people','bell','town','wash','fun'],
   ['home','Furniture','home','sleep','cook','plants','decor'],
   ['out','Outside','out','show'],
   ['travel','Travel','travel'],
