@@ -4,7 +4,7 @@
    Only shapes and sizes are here. Who can walk where, and when a door slides open, is in js/game/homes.js. */
 const HOMEKIT=(()=>{
 const PI=Math.PI,H=PI/2,S=Math.sin,C=Math.cos,{band}=SKYKIT;
-const WALL='#ece8de',PEARL='#dfe6e5',INK='#1d3a48',AQUA='#7feee2',WARM='#ffdfa8',OAK='#b98350',MILK='#e4f1f0',PANEL='#f4f6f2',SEAM='#8fa3a8',TILE='#c3d8d6';
+const WALL='#ece8de',PEARL='#dfe6e5',INK='#1d3a48',AQUA='#7feee2',WARM='#ffdfa8',OAK='#b98350',MILK='#e4f1f0',PANEL='#f4f6f2',SEAM='#8fa3a8',TILE='#c3d8d6',BRASS='#dd9c48',FROST='#b4cac9';
 const TOP=2.98,THICK=.12,GAP=1.15,TALL=2.2; // the ceiling, a wall, and how wide and high a doorway is
 /* light: strips in the hallway ceiling, [x, z, width, depth]. mirror: the four quarters are mirrored, not turned, on a floor that is
    longer than it is wide. walls: [x, z, x, z, where along it the middle of its door is, which way that door slides (0: two halves, both ways)] */
@@ -86,7 +86,10 @@ function walls(k,plan,s,glass){
         k.bx(GAP,TOP-TALL,THICK,at,(TOP+TALL)/2,0,WALL,0,0,0,0,15);
         for(const s of[-1,1])k.bx(.07,TALL,THICK+.07,at+s*(GAP/2+.01),TALL/2,0,OAK,0,0,0,0,29);
         k.bx(GAP+.16,.08,THICK+.07,at,TALL+.02,0,OAK,0,0,0,0,29);
-        if(w[0]==1.2&&w[2]==2.7)for(const s of[-1,1])k.bx(.7,.03,.03,at,TALL+.2,s*(THICK/2+.02),WARM,1,0,0,0,5)
+        const front=w[0]==1.2&&w[2]==2.7;
+        // the hallway is on the side of the elevator
+        if(front)porch(k,n,at,Math.sign(-(A[0]+B[0])*S(a)-(A[1]+B[1])*C(a)));
+        if(front)for(const s of[-1,1])k.bx(.7,.03,.03,at,TALL+.2,s*(THICK/2+.02),WARM,1,0,0,0,5)
       })
     }
     for(const[u,v]of P.posts){const[x,z]=to(u,v);k.cy(.1,.1,TOP,x,TOP/2,z,PEARL,0,14)}
@@ -119,15 +122,72 @@ function frost(k,L,cuts=[]){
   k.add(band(L,[[-.09,2.42],[-.09,.4]],cuts),MILK,.34,null,15);
   k.add(band(L,[[-.03,2.42],[-.03,2.47],[-.12,2.47],[-.12,2.42],[-.03,2.42]].reverse(),cuts),PEARL,0,null,15)
 }
-// one leaf of a sliding door, w wide, its middle at 0
-function leaf(k,w){
+/* One leaf of a sliding door, w wide, its middle at 0, the same from both sides. It slides into the wall, so nothing on it may stand out
+   more than the wall is thick. `front`: half of a front door, dark wood with a tall slip of glass. Its handle is at the +x edge.
+   Otherwise a door inside a home: oak, frosted glass above and two panels below */
+function leaf(k,w,front){
+  const wood=front?'#75492f':OAK,deep=front?'#5b3722':'#a06d42',H=TALL-.02,
+    rail=(y,h)=>k.bx(w-.02,h,.052,0,y,0,wood,0,0,0,0,29),
+    both=f=>{for(const s of[-1,1])f(s)};
   k.indoor=true;
-  k.bx(w,TALL-.02,.05,0,TALL/2,0,OAK,0,0,0,0,29);
-  for(const s of[-1,1]){
-    k.bx(w*.7,.5,.012,0,1.72,s*.026,MILK,.04,0,0,0,15);
-    k.bx(.03,.5,.03,w*.36,1.05,s*.035,PEARL,0,0,0,0,2)
+  k.bx(w,H,.034,0,H/2,0,deep,0,0,0,0,29);
+  if(front){
+    const g=-.05,gw=.11;
+    // the frame, and slim boards on the wide side
+    rail(.09,.18);
+    rail(H-.07,.14);
+    k.bx(w/2+g-gw/2,H,.056,(g-gw/2-w/2)/2,H/2,0,wood,0,0,0,0,29);
+    k.bx(w/2-g-gw/2,H,.056,(g+gw/2+w/2)/2,H/2,0,wood,0,0,0,0,29);
+    both(s=>{
+      k.bx(gw,H-.32,.01,g,H/2+.02,s*.018,FROST,.22,0,0,0,15);
+      for(const x of[-1,1])k.bx(.012,H-.32,.014,g+x*(gw/2-.004),H/2+.02,s*.026,BRASS,0,0,0,0,2);
+      k.bx(w-.03,.13,.006,0,.085,s*.029,BRASS,0,0,0,0,2);
+      // a long bar to pull, on two feet
+      k.bx(.03,1.05,.018,w/2-.085,1.2,s*.048,BRASS,0,0,0,0,2);
+      k.fine(()=>{
+        for(const y of[.8,1.6])k.cy(.009,.009,.024,w/2-.085,y,s*.038,BRASS,0,8,PI/2);
+        for(let y=.62;y<H-.2;y+=.42)k.bx(gw,.012,.012,g,y,s*.024,BRASS,0,0,0,0,2);
+        for(const x of[-.7,-.42])k.bx(.007,H-.34,.004,x*w/2,H/2+.02,s*.0275,deep,0,0,0,0,29)
+      })
+    })
+  }else{
+    for(const x of[-1,1])k.bx(.13,H,.056,x*(w/2-.065),H/2,0,wood,0,0,0,0,29);
+    for(const[y,h]of[[.1,.2],[.98,.16],[H-.07,.14]])rail(y,h);
+    k.bx(.1,.72,.052,0,.55,0,wood,0,0,0,0,29);
+    both(s=>{
+      const y=(1.06+H-.14)/2,h=H-.14-1.06;
+      k.bx(w-.26,h,.01,0,y,s*.018,FROST,.05,0,0,0,15);
+      k.bx(.026,.32,.016,w/2-.065,1.12,s*.048,BRASS,0,0,0,0,2);
+      k.fine(()=>{
+        for(const x of[-1,1])k.bx(.014,h,.012,x*(w-.26)/6,y,s*.022,wood,0,0,0,0,29);
+        k.bx(w-.26,.014,.012,0,y+.12,s*.022,wood,0,0,0,0,29);
+        for(const q of[1.01,1.23])k.cy(.008,.008,.022,w/2-.065,q,s*.037,BRASS,0,8,PI/2);
+        // the raised middle of each lower panel
+        for(const x of[-1,1])k.bx((w-.36)/2-.1,.54,.012,x*((w-.36)/4+.05),.55,s*.018,wood,0,0,0,0,29)
+      })
+    })
   }
   k.indoor=false
+}
+// the number of a home in brass strokes, about 20 cm tall. side: which side of the wall it is on
+const DIGIT=[[[0,0,0,1]],[[-1,1,1,1],[1,1,1,.5],[1,.5,-1,.5],[-1,.5,-1,0],[-1,0,1,0]],[[-1,1,1,1],[1,1,1,0],[-1,.5,1,.5],[-1,0,1,0]],[[-1,1,-1,.4],[-1,.4,1,.4],[1,1,1,0]]];
+function number(k,n,x,y,z,side){
+  for(const[a,b,c,d]of DIGIT[n]){
+    const l=Math.abs(c-a)*.05,h=Math.abs(d-b)*.19;
+    k.bx(l+.022,h+.022,.014,x+side*(a+c)*.025,y+(b+d)*.095,z,BRASS,.12,0,0,0,2)
+  }
+}
+/* what makes a front door one: a brass line round the frame, and in the hallway a slim lamp on each side and the number of the home */
+function porch(k,n,at,out){
+  const z=out*(THICK/2+.012),x=GAP/2+.27;
+  for(const s of[-1,1]){
+    k.bx(.05,.5,.03,at+s*x,1.75,z,BRASS,0,0,0,0,2);
+    k.bx(.03,.44,.05,at+s*x,1.75,z+out*.012,WARM,1.1,0,0,0,5);
+    k.bx(.016,TALL,THICK+.09,at+s*(GAP/2-.018),TALL/2,0,BRASS,0,0,0,0,2)
+  }
+  k.bx(GAP+.02,.016,THICK+.09,at,TALL-.012,0,BRASS,0,0,0,0,2);
+  k.rb(.2,.32,.02,.03,at-out*x,1.27,z,INK,0,0,15);
+  number(k,n,at-out*x,1.175,z+out*.014,out)
 }
 // every door leaf of a plan, in the building's own space: where it is shut, which way it slides and how far
 function leaves(plan){
@@ -136,7 +196,7 @@ function leaves(plan){
     if(w[4]==null)continue;
     const{l}=span(w),c=(w[2]-w[0])/l,s=(w[3]-w[1])/l,[dx,dz]=turn(n,c,s,PLANS[plan]),halves=w[5]?[[0,w[5],GAP]]:[[-GAP/4,-1,.5],[GAP/4,1,.5]],
       mid=turn(n,w[0]+c*w[4],w[1]+s*w[4],PLANS[plan]);
-    for(const[o,d,far]of halves)L.push({x:mid[0]+dx*o,z:mid[1]+dz*o,dx:dx*d*far,dz:dz*d*far,mid,a:Math.atan2(-dz,dx),half:!w[5]})
+    for(const[o,d,far]of halves)L.push({turn:d>0&&!w[5],x:mid[0]+dx*o,z:mid[1]+dz*o,dx:dx*d*far,dz:dz*d*far,mid,a:Math.atan2(-dz,dx),half:!w[5]})
   }
   return L
 }
