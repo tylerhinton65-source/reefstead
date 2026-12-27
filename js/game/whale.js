@@ -1,6 +1,6 @@
 /* ---------- A whale that swims by ----------
    Every few minutes a humpback and her calf come out of the blue, pass near the player, call twice, and are gone again.
-   WHALE.step(dt,t,labs) every frame. WHALE.come() brings them now. WHALE.near is 0 to 1, for the sound. */
+   WHALE.step(dt,t,labs) every frame. WHALE.come(from) brings them now, WHALE.soon(s) within s seconds. WHALE.near is 0 to 1, for the sound. */
 const WHALE=(()=>{
 const im=new T.InstancedMesh(CREATURES.whale(!coarse),mWhale,2);
 const wv=new T.InstancedBufferAttribute(new Float32Array(6),3);
@@ -23,7 +23,10 @@ function clear(x,z){
   for(const b of feetL)if(Math.hypot(b.x-x,b.z-z)<b.r+12)y=Math.max(y,b.y+b.h+4);
   return y
 }
-api.come=()=>{
+// make sure she sets out within s seconds
+api.soon=s=>{wait=Math.min(wait,s)};
+// from: how far away she starts. Always from the side, out of the picture
+api.come=(from=FAR)=>{
   // of a few ways past, take the one over the lowest ground
   const c=cam.position,look=D.on?D.yaw+PI:0;
   let best=1e9;
@@ -36,7 +39,7 @@ api.come=()=>{
   // pass on the side the player is looking
   side=Math.sin(look)*Math.cos(yaw)-Math.cos(look)*Math.sin(yaw)>0?1:-1;
   off=14+R()*9;
-  p.set(c.x-Math.sin(yaw)*FAR+side*Math.cos(yaw)*off,0,c.z-Math.cos(yaw)*FAR-side*Math.sin(yaw)*off);
+  p.set(c.x-Math.sin(yaw)*from+side*Math.cos(yaw)*off,0,c.z-Math.cos(yaw)*from-side*Math.sin(yaw)*off);
   p.y=Math.min(54,Math.max(clear(p.x,p.z),c.y+4));
   turn=pitch=vy=eye=dodge=0;
   passed=false;
