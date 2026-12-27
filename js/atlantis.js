@@ -68,8 +68,14 @@ function lush(x,z){
 
 /* ---------- what you bump into ---------- */
 const solids=new Map,GRID=8;
+/* Another landmark can build with everything here and keep its own lists: kit.lend(guest,small,f) runs f, and what f notes down goes
+   into guest instead of the city. guest: {solids:new Map,lamps:[],plants:[],paved:[],domes:[]} (js/harbor.js is one) */
+let host=null;
+const lend=(guest,low,f)=>{const was=host,s=small;host=guest;small=!!low;try{return f()}finally{host=was;small=s}};
+const feel=(M,a,y,b)=>{const l=M.get(Math.floor(a/GRID)*4096+Math.floor(b/GRID));if(l)for(const f of l)if(f(a,y,b))return true;return false};
 /* Everything here takes places in the city's own space. Inside `within` they are in a building's own space instead: its middle is 0,0,
-   its floor is 0 and its front looks along +z. frame(x,z,y,ry,of) makes such a space, inside another one if you like */
+   its floor is 0 and its front looks along +z. frame(x,z,y,ry,of) makes such a space, inside another one if you like.
+   slim: a tower that gets narrower: how much for each metre up. Its solids and lamps follow, its shapes are up to you (js/pharos.js) */
 let now=null;
 function frame(x,z,y=0,ry=0,of){
   if(of){const[X,Z]=of.to(x,z);return frame(X,Z,y+of.y,ry+of.ry)}
@@ -80,10 +86,10 @@ function within(k,F,f){const was=now;now=F;k.at(F.x,F.y,F.z,F.ry,f);now=was}
 const note=(q,x0,x1,z0,z1)=>{
   if(now){
     const F=now,f=q,P=[[x0,z0],[x1,z0],[x0,z1],[x1,z1]].map(p=>F.to(...p)),X=P.map(p=>p[0]),Z=P.map(p=>p[1]);
-    q=(x,y,z)=>{x-=F.x;z-=F.z;return f(x*F.c-z*F.s,y-F.y,x*F.s+z*F.c)};
+    q=(x,y,z)=>{x-=F.x;z-=F.z;y-=F.y;if(F.slim){const g=1-F.slim*y;x/=g;z/=g}return f(x*F.c-z*F.s,y,x*F.s+z*F.c)};
     x0=Math.min(...X);x1=Math.max(...X);z0=Math.min(...Z);z1=Math.max(...Z)
   }
-  for(let i=Math.floor(x0/GRID);i<=Math.floor(x1/GRID);i++)for(let j=Math.floor(z0/GRID);j<=Math.floor(z1/GRID);j++){const k=i*4096+j;let l=solids.get(k);if(!l)solids.set(k,l=[]);l.push(q)}};
+  for(let i=Math.floor(x0/GRID);i<=Math.floor(x1/GRID);i++)for(let j=Math.floor(z0/GRID);j<=Math.floor(z1/GRID);j++){const k=i*4096+j;const M=host?host.solids:solids;let l=M.get(k);if(!l)M.set(k,l=[]);l.push(q)}};
 const post=(x,z,r,y0,y1)=>note((X,Y,Z)=>Y>y0&&Y<y1&&(X-x)*(X-x)+(Z-z)*(Z-z)<r*r,x-r,x+r,z-r,z+r);
 const block=(x,z,w,d,y0,y1,ry=0)=>{const c=C(ry),s=S(ry),R=Math.hypot(w,d)/2;note((X,Y,Z)=>{X-=x;Z-=z;return Y>y0&&Y<y1&&Math.abs(X*c-Z*s)<w/2&&Math.abs(X*s+Z*c)<d/2},x-R,x+R,z-R,z+R)};
 const bar=(a,b,r)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=u[0]*u[0]+u[1]*u[1]+u[2]*u[2]||1;note((X,Y,Z)=>{const t=cl(((X-a[0])*u[0]+(Y-a[1])*u[1]+(Z-a[2])*u[2])/l,0,1);return Math.hypot(X-a[0]-u[0]*t,Y-a[1]-u[1]*t,Z-a[2]-u[2]*t)<r},Math.min(a[0],b[0])-r,Math.max(a[0],b[0])+r,Math.min(a[2],b[2])-r,Math.max(a[2],b[2])+r)};
@@ -198,11 +204,11 @@ function fallen(k,x,z,ry,r,n,L,y=0){
 function rubble(k,x,z,n,R,s,y=0){for(let i=0;i<n;i++){const a=hash(i,x)*TAU,q=Math.sqrt(hash(z,i))*R,w=s*(.5+hash(i,x+z)*1.1);blk(k,w*1.4,w*.8,w,x+S(a)*q,y+w*.18,z+C(a)*q,STONE,(hash(i,1)-.5)*.9,a*3,(hash(i,2)-.5)*.9,.05)}}
 
 /* ---------- light, and things that grow ---------- */
-const lamps=[],plants=[],domes=[];
-const lamp=(x,y,z,s,reach,c=AQUA,k=3.4)=>{if(now){[x,z]=now.to(x,z);y+=now.y}lamps.push({x,y,z,s,reach,c,k})};
+const lamps=[],plants=[],domes=[],city={paved,domes};
+const lamp=(x,y,z,s,reach,c=AQUA,k=3.4)=>{if(now){if(now.slim){const g=1-now.slim*y;x*=g;z*=g}[x,z]=now.to(x,z);y+=now.y}(host?host.lamps:lamps).push({x,y,z,s,reach,c,k})};
 // ry: which way a vine hangs out, only needed inside a building's own space
-const grow=(kd,x,y,z,s,c,n,ry=0)=>{const q={kd,x,y,z,s,c,n};if(now){[q.x,q.z]=now.to(x,z);q.y+=now.y;q.ry=now.ry+ry}plants.push(q)};
-const mark=(x,z,r,h,R=r)=>{if(now){[x,z]=now.to(x,z);h+=now.y}paved.push([x,z,r]);domes.push([x,z,R,h])};
+const grow=(kd,x,y,z,s,c,n,ry=0)=>{const q={kd,x,y,z,s,c,n};if(now){[q.x,q.z]=now.to(x,z);q.y+=now.y;q.ry=now.ry+ry}(host?host.plants:plants).push(q)};
+const mark=(x,z,r,h,R=r)=>{if(now){[x,z]=now.to(x,z);h+=now.y}(host||city).paved.push([x,z,r]);(host||city).domes.push([x,z,R,h])};
 const shard=(k,x,y,z,r,h,rx=0,rz=0,c=AQUA)=>{const P=[[r*.35,-h*.5],[r,-h*.18],[r*.92,h*.25],[0,h*.62]],g=sweep(P.concat(),0,TAU,6).toNonIndexed();g.computeVertexNormals();g.setIndex([...Array(g.attributes.position.count).keys()]);put(k,g,c,46,x,y,z,rx,hash(x,z)*6,rz,.6)};
 // a stone bowl with a crystal in it
 function brazier(k,x,y,z,s=1,reach=13,c=AQUA,power){
@@ -1136,7 +1142,7 @@ function crown(k,x,y,z,s){
 const api={
   more:[], // generators for more of the city, each in a file of its own
   // what those files build with
-  kit:{T,PI,TAU,S,C,mix,cl,ss,hash,n3,STONE,PALE,DARK,GOLD,AQUA,EMBER,GLOW,frame,within,note,post,block,bar,geom,hewn,sweep,archWall,ringTop,put,tone,blk,column,fallen,rubble,
+  kit:{lend,feel,GRID,skinOf,handD,bustParts,smin,smax,ell,lim,vault,T,PI,TAU,S,C,mix,cl,ss,hash,n3,STONE,PALE,DARK,GOLD,AQUA,EMBER,GLOW,frame,within,note,post,block,bar,geom,hewn,sweep,archWall,ringTop,put,tone,blk,column,fallen,rubble,
     lamp,grow,mark,shard,brazier,light,glowRing,arched,bandRing,cornice,tower,mural,stand,jar,chest,scrolls,lantern,throne,planet,telescope,tilt,crown,dolphinG,stairs,angle:a=>angle(a)},
   PLAN,ground,near,calm,street,roofed,lush,solid,parts,toWorld,toLocal,lamps,plants,domes,made:false,site:null,
   // the heart of the city, high in the temple

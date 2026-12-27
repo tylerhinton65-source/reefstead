@@ -1,6 +1,6 @@
 /* ---------- The ancient things each landmark hides: that together open its tech pack ----------
-   Load after atlantis.js, galleon.js and carrier.js, before loot.js. One global: PARTS. The packs themselves are in js/game/tech.js.
-   PARTS.galleon, .wreck, .atlantis   {n, one, more, L}: the landmark, what one find is called, and more than one. L is the finds:
+   Load after atlantis.js, galleon.js, carrier.js, harbor.js and what stands in the harbor, before loot.js. One global: PARTS. The packs themselves are in js/game/tech.js.
+   PARTS.galleon, .wreck, .harbor, .atlantis   {n, one, more, L}: the landmark, what one find is called, and more than one. L is the finds:
      name, txt      what the card says when you take it
      room           where to look, for the hint: "Try the galley"
      at             where it floats, in the landmark's own space
@@ -370,7 +370,95 @@ const atlantis={n:'Atlantis',one:'fragment',more:'fragments',L:[
       for(let i=0;i<4;i++)glow(k,gem(.03),S(i/4*TAU)*.29,C(i/4*TAU)*.33)
     }}
 ]};
+// what the travelers left at Farewell Harbor on the last day
+const port=HARBOR.spotIn,shop=HARBOR.shopAt,tallHouse=(q=>ATLANTIS.kit.frame(q.x,q.z,HARBOR.PLAN.high,q.a+PI))(HARBOR.HOUSES[3]);
+const free={y:0,to:(x,z)=>[x,z]},face=COLOSSUS.at(0,7.5,.02),hold=OLDSHIPS.inHold(0);
+const harbor={n:'Farewell Harbor',one:'lost thing',more:'lost things',L:[
+  {name:'Boat that winds itself',room:'the toy shop',at:port(shop('toys'),1.6,1.8,-7.9),
+    txt:'Wind it once and it swims for a hundred years. The box says: batteries never included.',
+    mk(k){
+      gold(k,ball(.17,24).scale(.75,.7,1.5));
+      gold(k,rod(.07,.12),0,.15,.03);
+      for(const s of[-1,1])for(let i=0;i<3;i++)glow(k,ball(.032,10),s*.118,.03,-.1+i*.11,0,0,0,SUN);
+      gold(k,rod(.014,.14),0,.02,-.31,PI/2);
+      for(const s of[-1,1])gold(k,ring(.055,.016,18),s*.06,.02,-.4,0,0,0,PALE);
+      glow(k,ring(.33,.008),0,0,0,PI/2)
+    }},
+  {name:'Compass with one direction',room:'the map shop',at:port(shop('maps'),-2,1.8,-8),
+    txt:'It has no north. It only has Atlantis. The shop sold eleven of these, and ten people came back to ask how it works.',
+    mk(k){
+      disc(k,.27,PALE);
+      for(const s of[-1,1]){glow(k,ring(.2,.008),0,0,s*.03);glow(k,new T.ConeGeometry(.035,.2,4),0,.08,s*.04,0,0,0,'#ff8a6a');gold(k,new T.ConeGeometry(.03,.14,4),0,-.07,s*.04,PI);gold(k,ball(.03,10),0,0,s*.045)}
+      gold(k,ring(.06,.014,18),0,.34)
+    }},
+  {name:'Propeller for something big',room:'the empty slip in the ship sheds',at:port(OLDSHIPS.SH,9.6,5.6,16),
+    txt:'It was made for a ship nobody finished building. A note is tied to it: "Goes on the back. Please."',
+    mk(k){
+      for(let i=0;i<4;i++){const a=i/4*TAU;gold(k,ball(.13,14).scale(.62,1.25,.16),S(a)*.18,C(a)*.18,0,0,.5,-a)}
+      gold(k,lathe([[0,-.12],[.07,-.1],[.085,0],[.06,.1],[0,.16]]).rotateX(PI/2),0,0,0,0,0,0,PALE);
+      glow(k,ring(.34,.012));
+      glow(k,gem(.05),0,0,.17)
+    }},
+  {name:'Spare piece of sunlight',room:'the workshop, high up in the lighthouse',at:port(PHAROS.F,3.4,22.8,3.2),
+    txt:'It fell out of the big lamp one morning. The lamp has not noticed, and the keeper never brought it up.',
+    mk(k){
+      glow(k,gem(.17).scale(1,1.5,1),0,0,0,0,0,0,SUN);
+      for(let i=0;i<8;i++){const a=i/8*TAU;gold(k,new T.ConeGeometry(.02,.12,4),S(a)*.27,C(a)*.27,0,0,0,-a)}
+      gold(k,ring(.21,.014));
+      gold(k,ring(.21,.014),0,0,0,0,PI/2)
+    }},
+  {name:'What the giant was thinking',room:'the fallen giant\'s head',at:port(free,...face),
+    txt:'You always wanted to know what goes on in the head of somebody important. It is this. It hums a little.',
+    mk(k){
+      glow(k,new T.IcosahedronGeometry(.14,1),0,0,0,0,0,0,'#ff9fd0');
+      for(let i=0;i<3;i++)gold(k,ring(.23+i*.03,.012),0,0,0,i*1.05,i*.8);
+      for(let i=0;i<5;i++)glow(k,ball(.025,8),S(i*2.4)*.32,C(i*2.4)*.32,S(i*4)*.1)
+    }},
+  {name:'The harbor master\'s stamp',room:'the top floor of the harbor master\'s house',at:port(HARBOR.MASTER,1.4,12.6,-5),
+    txt:'It stamps "APPROVED" on anything, by itself, all day long. Jerry would have thrown it into the sea. Somebody did.',
+    mk(k){
+      gold(k,lathe([[0,-.2],[.2,-.2],[.2,-.12],[.07,-.07],[.045,.08],[0,.08]]));
+      gold(k,ball(.1,18),0,.15,0,0,0,0,PALE);
+      glow(k,ring(.15,.018),0,-.205,0,PI/2);
+      glow(k,ring(.102,.01),0,.15,0,PI/2)
+    }},
+  {name:'Anchor that floats',room:'the anchor shop',at:port(shop('anchors'),0,1.9,-3.4),
+    txt:'Half price. The seller called it "very easy to carry" and hoped nobody would ask.',
+    mk(k){
+      gold(k,rod(.026,.46),0,.02);
+      gold(k,new T.TorusGeometry(.2,.03,8,22,PI),0,-.05,0,0,0,PI);
+      for(const s of[-1,1])gold(k,new T.ConeGeometry(.055,.13,4),s*.2,-.01,0,0,0,s*-.25);
+      gold(k,rod(.018,.24),0,.16,0,0,0,PI/2,PALE);
+      gold(k,ring(.05,.014,18),0,.3);
+      for(const s of[-1,1])glow(k,ball(.045,12),s*.13,.16);
+      glow(k,ring(.35,.007),0,0,0,PI/2)
+    }},
+  {name:'Jar with some of yesterday',room:'the hold of the trading ship with the tall mast',at:port(free,hold.x,hold.y+.7,hold.z),
+    txt:'The label says "do not open before tomorrow". It has been right every single day.',
+    mk(k){
+      gold(k,lathe([[0,-.26],[.06,-.24],[.07,-.2],[.17,.0],[.16,.1],[.07,.18],[.09,.24],[.06,.24],[.04,.18],[0,.16]]),0,0,0,0,0,0,'#d9935a');
+      for(const s of[-1,1])gold(k,new T.TorusGeometry(.075,.014,8,18,PI),s*.12,.13,0,0,0,s>0?-PI/2:PI/2);
+      for(const y of[-.02,.06])glow(k,ring(.172-Math.max(0,y)*.1,.01),0,y,0,PI/2);
+      glow(k,ball(.05,12),0,.28,0,0,0,0,SUN)
+    }},
+  {name:'The last boarding call',room:'the hall of departures, in front of the big map',at:port(HARBOR.HALL,0,2.1,-28),
+    txt:'A golden horn. Hold it to your ear and somebody very far away is still saying: last call, last call.',
+    mk(k){
+      gold(k,lathe([[.02,-.3],[.03,-.1],[.05,.06],[.11,.18],[.2,.26],[.185,.27],[.1,.19],[.03,.06]]),0,0,0,PI/2-.5);
+      gold(k,new T.TorusGeometry(.09,.02,8,24),0,-.02,-.08,0,PI/2,0,PALE);
+      for(let i=0;i<3;i++)glow(k,ring(.08+i*.07,.008,28),0,.13+i*.035,.23+i*.065,-.5)
+    }},
+  {name:'Key to a front door',room:'upstairs in the first tall house left of the hall',at:port(tallHouse,.1,7,.8),
+    txt:'They locked up, took the ship to Atlantis, and remembered the stove halfway. It is fine. Everything is wet.',
+    mk(k){
+      gold(k,rod(.024,.4),0,-.08);
+      gold(k,ring(.1,.026,26),0,.21,0,0,0,0,PALE);
+      for(const[y,w]of[[-.2,.12],[-.26,.09]])gold(k,new T.BoxGeometry(w,.035,.03),w/2,y);
+      glow(k,gem(.055),0,.21);
+      glow(k,ring(.14,.008),0,.21)
+    }}
+]};
 // the galleon's tenth is the relic in the captain's cabin
 const RELIC={galleon:{room:'the captain\'s cabin, behind the big windows'}};
-return{galleon,wreck,atlantis,RELIC}
+return{galleon,wreck,harbor,atlantis,RELIC}
 })();
