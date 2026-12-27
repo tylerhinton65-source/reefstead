@@ -385,19 +385,19 @@ function pyramid(k,sp){
 
     /* inside */
     k.indoor=true;
-    const lim='#ece4d2';
+    const lim='#f4e8cd';
     for(let d=0;d<4;d++)k.at(0,0,0,d*PI/2,()=>{
       const B=y=>at(y)-IN,q=(y0,y1,c,g,kd)=>flat(k,[[-B(y0),y0,B(y0)],[B(y0),y0,B(y0)],[B(y1),y1,B(y1)],[-B(y1),y1,B(y1)]],[0,-.5,-1],c,g,kd);
       if(gate(d)){
         for(const e of[-1,1]){
-          flat(k,[[e*GATE,0,B(0)],[e*B(0),0,B(0)],[e*B(GH),GH,B(GH)],[e*GATE,GH,B(GH)]],[0,-.5,-1],lim,.12,15);
+          flat(k,[[e*GATE,0,B(0)],[e*B(0),0,B(0)],[e*B(GH),GH,B(GH)],[e*GATE,GH,B(GH)]],[0,-.5,-1],lim,.16,15);
           // the passage
           flat(k,[[e*GATE,0,9.9],[e*GATE,0,12.3],[e*GATE,GH,12.3],[e*GATE,GH,9.9]],[-e,0,0],NAVY,0,15);
           k.bx(.04,.04,2.3,e*(GATE-.03),GH-.12,11.1,AMB,1)
         }
-        flat(k,[[-GATE,GH,9.9],[GATE,GH,9.9],[GATE,GH,12.3],[-GATE,GH,12.3]],[0,-1,0],lim,.12,15)
-      }else q(0,GH,lim,.12,15);
-      q(GH,G0,lim,.12,15);
+        flat(k,[[-GATE,GH,9.9],[GATE,GH,9.9],[GATE,GH,12.3],[-GATE,GH,12.3]],[0,-1,0],lim,.16,15)
+      }else q(0,GH,lim,.16,15);
+      q(GH,G0,lim,.16,15);
       q(G1-.05,CAPY+3,'#ffcb5a',.55,2);
       // two lines of light frame the pictures
       for(const y of[3.72,8.5])k.st([-B(y)+.05,y,B(y)-.04],[B(y)-.05,y,B(y)-.04],.035,AMB,6,1);

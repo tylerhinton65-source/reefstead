@@ -13,3 +13,5 @@ Then `node pack.js jerry=Business_Male_07_facial.fbx` writes `n/jerry.js` and `n
 **Colonists** are a head on a shared suit. Put each avatar's `.fbx` and pictures in `p/`, the pictures named `<Avatar>__head_color.png` and so on, and run `heads.py` (it needs numpy and Pillow): it repaints the heads, notes the skin colours in `n/skin.json`, and paints the one suit. How solid a dot on the suit's picture is says what it is: 1 as painted, .85 the suit's colour, .7 the trim, .55 skin. Then `node pack.js wren+suit=p/Business_Female_01.fbx` packs only the head (`+suit`), and `node pack.js suitm=p/Medical_Male_02.fbx suitf=p/Medical_Female_03.fbx` the two suits.
 
 `pack.js` keeps the shape, 80 bones and eight changes of the face out of about 170: smile, sad, brows up, brows down, blink, and three open mouths. `moves.js` keeps about ten seconds of each movement, made to loop, for men (`m`) and women (`f`).
+
+**Statues.** `node statues/make.js` stands Jerry and a diver in their poses inside the game and writes `people/statues.js` (it needs playwright). The poses are in `statues/pose.js`.

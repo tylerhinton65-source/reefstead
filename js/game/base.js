@@ -1013,15 +1013,16 @@ function aimItem(b,I,q){
     }
     else{
       if(!I.out)return no('This goes inside a room');
+      const far=I.big?36:16; // you stand well back for a monument
       let t=1;
-      for(;t<16;t+=.15){
+      for(;t<far;t+=.15){
         const X=p.x+fw.x*t,Y=p.y+fw.y*t,Z=p.z+fw.z*t,f=fm.get(Math.round(X/CE)+','+Math.round(Z/CE));
         if(f&&Y<f.y0-.3&&Y>f.y0-1){y=f.y0-.32;break}
         if(I.sea&&fw.y<0&&(top=roofAt(X,Z,Y))&&Y<top.y){y=top.y;break}
         top=null;
         if(Y<H(X,Z)){y=null;break}
       }
-      if(t>=16)return no(I.sea?'Aim at the seafloor, a foundation or a flat roof':'Aim at a foundation or the seafloor');
+      if(t>=far)return no(I.sea?'Aim at the seafloor, a foundation or a flat roof':'Aim at a foundation or the seafloor');
       x=p.x+fw.x*t;
       z=p.z+fw.z*t
     }
