@@ -1,4 +1,4 @@
-/* ---------- The base computer: a dry voice that greets you, warns you and now and then says something ----------
+/* ---------- PAM, the base computer: a dry voice that greets you, warns you and now and then says something ----------
    What it says is in js/lines.js. This file watches the game and decides when, so other files need no hooks for it.
    VOICE.say(name)  says a line from LINES[name], unless something more important is being said or it is too soon.
    WHEN gives each occasion a rank (3 cuts in, 2 waits its turn, 1 is small talk and only comes after a quiet spell)
@@ -9,15 +9,17 @@
 const VOICE=(()=>{
 const QUIET=50; // seconds between small talk
 const WHEN={
-  airlast:[3,40],leak:[3,60],seam:[3,60],patched:[2,60],mended:[2,60],battery:[3,200],
+  airlast:[3,40],airmin:[3,60],leak:[3,60],seam:[3,60],patched:[2,60],mended:[2,60],battery:[3,200],
   fusewarn:[3,60],fuse:[3,60],clogwarn:[3,60],clog:[3,60],currentwarn:[3,60],current:[3,60],air:[3,60],blackout:[3,5],nopower:[3,150],
   thirsty:[2,240],hungry:[2,240],thin:[2,600],nofood:[2,600],power:[2,60],
   first:[2,5],start:[2,60],colonists:[2,60],alive:[2,60],
   join:[2,60],train:[1,1200],station:[2,300],dock:[2,300],
   mine:[2,240],sub:[2,60],room:[1,300],machine:[1,240],whale:[1,900],ripe:[1,900],dusk:[1,900],dawn:[1,400],
   signal:[2,60],moveit:[2,60],relic:[3,5],relichome:[3,5],
-  enter:[2,60],long:[2,60],night:[2,200],gasp:[2,60],dark:[2,120],pod:[2,240],boat:[2,240],leave:[1,420],idle:[1,200]
+  iron:[2,60],enter:[2,60],long:[2,60],night:[2,200],gasp:[2,60],dark:[2,120],pod:[2,240],boat:[2,240],leave:[1,420],idle:[1,200]
 };
+// said once in a whole game. G.said remembers it in the save
+const ONCE={whale:1,iron:1};
 const NAMES={on:'on',text:'words only',off:'off'},KEY='reefstead-voice';
 let mode='on',now=0,free=0,lastTalk=-99,queue=null,bags={},told={},was=null,game=null,rank=0,speaking=null;
 try{const v=localStorage.getItem(KEY);if(NAMES[v])mode=v}catch(e){}
@@ -28,7 +30,7 @@ el.id='vox';
 el.className='metal small';
 el.setAttribute('role','status');
 el.hidden=true;
-el.innerHTML='<b>Base computer</b><span></span>';
+el.innerHTML='<b>PAM</b><span></span>';
 $('msg').before(el);
 
 /* ---- the voice ---- */
@@ -108,12 +110,14 @@ function line(n){
 }
 function say(n){
   if(mode=='off'||!LINES[n])return false;
+  if(ONCE[n]&&G.said[n])return false;
   const[r,gap]=WHEN[n]||[2,60];
   if(told[n]!=null&&now-told[n]<gap)return false;
   if(r==1&&(now-lastTalk<QUIET||now<free))return false;
   if(now<free&&r<=rank){queue=[n,now+12];return false} // wait for the line before it, but not so long that it is old news
   told[n]=lastTalk=now;
   if(n=='first')G.hello=1;
+  if(ONCE[n])G.said[n]=1;
   rank=r;
   queue=null;
   const t=line(n);
@@ -163,7 +167,8 @@ function step(dt){
   if(n.out)return;
   if(!home&&!G.dev){
     if(n.air<10&&o.air>=10)say('airlast');
-    else if(n.air<=30&&o.air>30)say('air')
+    else if(n.air<=30&&o.air>30)say('air');
+    else if(n.air<=60&&o.air>60)say('airmin')
   }
   if(n.dark&&!o.dark&&o.lit&&n.rooms==o.rooms&&!TROUBLE.busy())say('nopower');
   if(!n.dark&&o.dark&&told.nopower!=null)say('power');
@@ -191,7 +196,7 @@ function step(dt){
   if(o.in&&!home&&R()<.4)say('leave');
   if(home)low=99;else gone=away;
   // small talk
-  if(n.whale&&!o.whale)say('whale');
+  if(n.whale)say('whale');
   if(home){
     if(n.night!=o.night)say(n.night?'dusk':'dawn');
     if(n.ripe&&!o.ripe)say('ripe');
@@ -200,11 +205,17 @@ function step(dt){
   }else idle=140
 }
 let gone=0;
+// iron you cut yourself, for a remark at the tenth piece. Its line, LINES.iron, waits for Tyler's word
+function dug(k,n){
+  if(k!='iron')return;
+  const q=G.said.dug=(G.said.dug||0)+n;
+  if(q>=10&&q<25)say('iron')
+}
 // a different game: nothing said yet
 function reset(){hush();bags={};told={};queue=null;lastTalk=now-QUIET;lastHi=-99;idle=140;low=99;away=gone=0}
 
 /* ---- settings ---- */
-const btn=$('mVoice'),label=()=>option('mVoice','Base computer',NAMES[mode]);
+const btn=$('mVoice'),label=()=>option('mVoice','PAM, your base computer',NAMES[mode]);
 label();
 btn.onclick=()=>{
   mode={on:'text',text:'off',off:'on'}[mode];
@@ -217,5 +228,5 @@ const hide=SOUND.hide;
 SOUND.hide=h=>{hide(h);if(h)hush()};
 const toggle=SOUND.toggle;
 SOUND.toggle=v=>{const on=toggle(v);if(!on)hush();return on};
-return{clip,say,step,hush,reset,WHEN,get mode(){return mode},get text(){return el.hidden?'':el.lastChild.textContent}}
+return{clip,say,step,dug,hush,reset,WHEN,get mode(){return mode},get text(){return el.hidden?'':el.lastChild.textContent}}
 })();
