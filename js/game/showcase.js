@@ -150,7 +150,8 @@ const hash=s=>{
   for(let i=0;i<s.length;i++)h=h*31+s.charCodeAt(i)|0;
   return h
 };
-const PLAN=hash(JSON.stringify([TOWNS,WAY,FILL,PANES,TURBINES,SAND]));
+// the furniture of each kind of floor counts too
+const PLAN=hash(JSON.stringify([TOWNS,WAY,FILL,PANES,TURBINES,SAND,SKY.THEME,HOMES.things('flats'),HOMES.things('suites')]));
 const sum=s=>hash(JSON.stringify([
   s.base.m.map(m=>[...m.slice(0,4),...m.slice(5,6),Object.entries(m[6]).sort(),m.slice(7)]),
   s.base.it.map(q=>[q[0],Math.round(q[1]*10),Math.round(q[3]*10),q[9]||0]).sort(),
