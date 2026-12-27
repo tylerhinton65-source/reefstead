@@ -256,7 +256,7 @@ function dive(dt){
   const q=Math.hypot(p.x,p.z);
   if(q>WILDS.EDGE){p.x*=WILDS.EDGE/q;p.z*=WILDS.EDGE/q}
   WILDS.push(p);
-  DRONES.push(p);
+  DEPOT.push(p);
   const g=H(p.x,p.z)+.9;
   if(p.y<g){p.y=g;D.v.y=Math.max(0,D.v.y)}
   hullPush(p,D.v,dt);

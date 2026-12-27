@@ -68,7 +68,7 @@ Object.assign(COST,{
 const TABS={
   city:['City'],
   tools:['Tools','multi','blade','claw','flask','tin'],
-  rooms:['Rooms','roomS','roomM','roomL','found'],
+  rooms:['Rooms','roomS','roomM','roomL','depot','found'],
   join:['Corridors, doors and stairs','hall','turn','ramp','bridge','hatch','stairs','ladder','lift'],
   walls:['Walls and windows','pano','win','solid'],
   tall:['Towers and dome','round','long','wide','oval','twist','spire','grand','lift'],
@@ -144,7 +144,7 @@ const facesOf=(m,i,k)=>HALL(m.t)?shapeAt(m,i,k).ends:[0,1,2,3];
 const hatchOff=(m,i,k)=>RAMP(m.t)?[1.2,4.1]:HALL(m.t)?shapeAt(m,i,k).k=='hub'?[.3,3.3]:[1.2,4.1]:[1.35,4.1];
 const linkAt=(i,k,l,y0)=>base.it.find(q=>(q.t=='stairs'||q.t=='ladder')&&q.i==i&&q.k==k&&q.l==l&&Math.abs(q.y0-y0)<.05)||SKY.liftAt(i,k,l,y0);
 const holeSpec=q=>q&&(q.t=='stairs'?{t:'stairs'}:SKY.isLift(q)?{t:'lift',d:q.d}:{t:'ladder',x:DX[q.d]*1.5,z:DZ[q.d]*1.5});
-const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3.4,sq:1,y:m.y0+m.l*LV,h:DOME(m.t)?.high||(RAMP(m.t)?8:m.t=='stop'?7:m.t=='grand2'?10:4)}))),...QUAY.feet(),...base.f.map(f=>({x:f.i*CE,z:f.k*CE,r:3.4,sq:1,y:f.y0-1,h:.8})),...base.it.filter(q=>q.out).map(q=>({x:q.x,z:q.z,r:Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.62,y:q.y,h:ITEMS[q.t].h}))];
+const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3.4,sq:1,y:m.y0+m.l*LV,h:DOME(m.t)?.high||PIECES[m.t].high||(RAMP(m.t)?8:m.t=='stop'?7:m.t=='grand2'?10:4)}))),...QUAY.feet(),...base.f.map(f=>({x:f.i*CE,z:f.k*CE,r:3.4,sq:1,y:f.y0-1,h:.8})),...base.it.filter(q=>q.out).map(q=>({x:q.x,z:q.z,r:Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.62,y:q.y,h:ITEMS[q.t].h}))];
 let feetL=[];
 // how far a point is from a room or foundation (squares, not circles, so things can stand close along a wall)
 const offCell=(cx,cz,x,z)=>Math.hypot(Math.max(0,Math.abs(cx-x)-2.6),Math.max(0,Math.abs(cz-z)-2.6));
@@ -339,7 +339,7 @@ function roofAt(x,z,y){
   const i=Math.round(x/CE),k=Math.round(z/CE);
   for(const y0 of y0s)for(let l=4;l>=0;l--){
     const m=at3(i,k,l,y0),Y=y0+l*LV+ROOF;
-    if(m&&Math.abs(Y-y)<.3)return(/^room/.test(m.t)||PIECES[m.t].shell)&&!cm.get(key(i,k,l+1))?{m,y:Y}:null
+    if(m&&Math.abs(Y-y)<.3)return(/^room/.test(m.t)||PIECES[m.t].shell&&!PIECES[m.t].open)&&!cm.get(key(i,k,l+1))?{m,y:Y}:null
   }
   return null
 }
@@ -806,7 +806,8 @@ function fitStruct(t,i,k,l,r,skip,up=0){
       if(t=='found'&&q<0)return{bad:'Something is already there'};
       touch.push(m);
       if(q==l-1)under=!HALL(m.t)&&!RAMP(m.t)&&!m.of;
-      if(q==l-1&&DOME(m.t)||q>l&&DOME(t))return{bad:'A farm dome needs open water above its glass'}
+      if(q==l-1&&DOME(m.t)||q>l&&DOME(t))return{bad:'A farm dome needs open water above its glass'};
+      if(q==l-1&&PIECES[m.t].open||q>l&&PIECES[t].open)return{bad:'The drones need open water above a warehouse'}
     }}
     near(fm.get(a+','+b));
     for(let q=0;q<4;q++){
@@ -835,8 +836,8 @@ function fitStruct(t,i,k,l,r,skip,up=0){
   for(const[a,b]of L){
     const x=a*CE,z=b*CE;
     for(const q of base.it)if(q.out&&!(skip&&onRoof(q,skip))&&q.y>Y-2.5&&q.y<Y+(RAMP(t)?7:3.5)&&offCell(x,z,q.x,q.z)<Math.min(ITEMS[q.t].w,ITEMS[q.t].d)/2)return{bad:`The ${ITEMS[q.t].n.toLowerCase()} is in the way`};
-    for(const c of city.l)for(const q of c.pts)if(Math.abs(q.x-x)<3.6&&Math.abs(q.z-z)<3.6&&q.y>Y-1&&q.y<Y+(DOME(t)?DOME(t).high+1:RAMP(t)?9:t=='grand'?18:5))return{bad:'A monorail track runs through here'};
-    if(!D.dry&&Math.abs(D.p.x-x)<3.1&&Math.abs(D.p.z-z)<3.1&&D.p.y>Y-1&&D.p.y<Y+(RAMP(t)?8:t=='grand'?18:4.4))back='Back up a little'
+    for(const c of city.l)for(const q of c.pts)if(Math.abs(q.x-x)<3.6&&Math.abs(q.z-z)<3.6&&q.y>Y-1&&q.y<Y+(DOME(t)?DOME(t).high+1:RAMP(t)?9:t=='grand'?18:(PIECES[t].high||4)+1))return{bad:'A monorail track runs through here'};
+    if(!D.dry&&Math.abs(D.p.x-x)<3.1&&Math.abs(D.p.z-z)<3.1&&D.p.y>Y-1&&D.p.y<Y+(RAMP(t)?8:t=='grand'?18:(PIECES[t].high||3.6)+.8))back='Back up a little'
   }
   // a tower keeps its place and waits for you to swim clear. Other pieces look for a spot beside you
   if(back&&!SKYP(t))return{bad:back};
@@ -1206,6 +1207,7 @@ function baseStep(dt,t){
   HOMES.step(dt);
   FARAWAY.step(dt);
   FISHFARM.step(t);
+  DEPOT.step(dt,t);
   for(const q of base.it){
     if(q.t!='oxygen'&&!ITEMS[q.t].stop||POWER.on(q))for(const[m,f]of q.g.userData.an)f(m,t);
     const d=p.distanceTo(q.g.position);

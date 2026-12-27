@@ -34,7 +34,6 @@ const M={
   lid(k){k.rb(1.2,.2,.76,.1,0,.1,.36,'#e9efe9',0,0,1);for(const s of[-1,1]){k.rb(.12,.23,.82,.04,s*.5,.1,.36,'#2c3f47',0,0,2);k.rb(.1,.14,.04,.015,s*.28,-.02,.745,'#c4ced1',0,0,2)}k.rb(.4,.03,.16,.05,0,.215,.36,P.TEA,0,.9);k.fine(()=>{for(let i=0;i<4;i++)k.bx(.03,.012,.5,-.12+i*.08,.205,.36,'#c3cbc7')})}},
  shell:{hinge:.1,back:-.42,base(k){const g=new T.SphereGeometry(.62,34,12,0,TAU,PI/2,PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),f=1+.08*S(a*9);p.setXYZ(i,p.getX(i)*f,p.getY(i)*.5+.32,p.getZ(i)*f*.75)}g.computeVertexNormals();k.add(g,'#d98fa6',0,null,8);k.cy(.56,.5,.05,0,.3,0,'#f3cfe0',.12,34,0,0,0);k.sp(.13,0,.38,.06,'#fff4fb',.75,1,1,1,20);k.lamp(0,.4,.06,'#ffd9f0',.7)},
   lid(k){const g=new T.SphereGeometry(.62,34,12,0,TAU,0,PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),f=1+.08*S(a*9);p.setXYZ(i,p.getX(i)*f,p.getY(i)*.55,p.getZ(i)*f*.75+.42)}g.computeVertexNormals();k.add(g,(x,y)=>new T.Color(S(y*46)>.1?'#e79ab0':'#b8607e'),0,k.m(0,.24,0),8)}},
- balloon(k){const g=new T.SphereGeometry(.62,30,20),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),a=Math.atan2(p.getX(i),p.getZ(i)),f=(y<0?1+y*.55:1)*(1-.035*Math.pow(Math.abs(C(a*4)),8));p.setXYZ(i,p.getX(i)*f,y*1.15,p.getZ(i)*f)}g.computeVertexNormals();k.add(g,(x,y)=>new T.Color(Math.abs(y)<.13?'#ffffff':'#ffb52e'),.08,k.m(0,1.7,0),0);for(let i=0;i<4;i++){const a=i*PI/2+PI/4;k.st([S(a)*.3,1.15,C(a)*.3],[S(a)*.26,.35,C(a)*.26],.012,'#33414a',5)}k.rb(.62,.36,.5,.08,0,.18,0,'#4a5f68',0,0,17);k.lamp(0,2.5,0,'#ffe2a0',2)},
  print(k){ // a blueprint sheet that glows
   k.bx(.62,.44,.012,0,0,0,'#2a7fe0',.5);for(const s of[-1,1]){k.cy(.028,.028,.68,0,s*.235,0,'#e8d9a8',0,14,0,0,PI/2);for(const e of[-1,1])k.sp(.04,e*.345,s*.235,0,'#d8a54a',0,1,1,1,12)}for(const f of[-1,1]){const z=f*.009;for(let i=0;i<5;i++)k.bx(.56,.003,.003,0,-.16+i*.08,z,'#8fd0ff',.55);for(let i=0;i<7;i++)k.bx(.003,.38,.003,-.24+i*.08,0,z,'#8fd0ff',.55);k.to(.105,.006,-.08,.02,z,'#ffffff',1,0,0,TAU,30);k.bx(.22,.009,.005,.14,.05,z,'#ffffff',1);k.bx(.16,.009,.005,.17,-.04,z,'#ffffff',1);k.bx(.009,.2,.005,.03,.0,z,'#ffffff',1)}k.lamp(0,0,0,'#6fc3ff',3)}};
 /* ---------- keepsakes ---------- */
@@ -53,7 +52,7 @@ const KEEP={
 /* ---------- where things are ----------
    at: spot inside a place, in its own space. sand: y counts from the seafloor. base: y counts from the ring's platform. w: far region. */
 const BOX=(at,kind,g,o={})=>({t:'box',at,kind,g,...o}),BPR=(at,id,o={})=>({t:'print',at,id,...o}),KP=(at,id,o={})=>({t:'keep',at,id,...o});
-// off: taken out of the game (its balloon went through the cave roof), but it keeps its number, because saves use it
+// off: taken out of the game (what it sent home went through the cave roof), but it keeps its number, because saves use it
 const IN={
  wreck:[BOX(CARRIER.placed(-9.2,10.4,-4),'chest',{iron:16,copper:8},{ry:.5,rz:CARRIER.PLAN.lean}),BOX(CARRIER.placed(0,1.6,-37),'case',{iron:18,copper:10},{ry:-.4,rz:CARRIER.PLAN.lean}),BOX([25,0,-3],'chest',{sand:10,iron:8},{sand:1,ry:1.2}),
   BPR(CARRIER.placed(3.2,7.7,-54.6),'tank'),BPR(CARRIER.placed(0,7.6,54.6),'satchel'),KP(CARRIER.placed(1.4,2.1,26),'teacup'),
@@ -84,7 +83,7 @@ const FAROUT={
  deep:[BOX(0,'case',{copper:28}),BOX(0,'chest',{copper:20,iron:16}),BOX(0,'shell',{sand:20,copper:18})],
  mesa:[BOX(0,'chest',{sand:18,copper:12}),BOX(0,'case',{iron:18,copper:10}),BOX(0,'shell',{sand:24,iron:6})]};
 for(const id in OUT)OUT[id].push(...FAROUT[id]); // always add at the end: saves remember finds by their number
-const items=[],api={BP,KEEP,items,n:{},made:new Set,ready:false};let X=null,tgt=null,B={},toastT=0,el=null,tab='print',shots={},lift=[];
+const items=[],api={BP,KEEP,items,n:{},made:new Set,ready:false};let X=null,tgt=null,B={},toastT=0,el=null,tab='print',shots={};
 const calc=()=>{const n={air:0,swim:1,lump:0,use:1,lamp:1,cut:1,scan:0};for(const b of BP)if(api.made.has(b.id))Object.assign(n,b.fx);Object.assign(api.n,n)};calc();
 const wilds=()=>typeof WILDS!='undefined'&&WILDS;
 /* pick quiet, level spots in each region, far enough from each other */
@@ -109,14 +108,13 @@ const full=b=>pieces(b.id)>=b.n;
 /* ---------- finding things ---------- */
 api.label=()=>tgt?tgt.d.t=='box'?'Open':tgt.d.t=='relic'?'Take the relic':tgt.d.t=='print'?'Take blueprint':'Take keepsake':'';
 api.open=()=>{const q=tgt;if(!q||q.got)return false;q.got=true;tgt=null;const d=q.d;mark(q);
-  if(d.t=='box'){X.give(d.g);X.sound('note');toast(d.kind=='shell'?'Giant shell':d.kind=='chest'?'Sea chest':'Supply case',goods(d.g)[0].toUpperCase()+goods(d.g).slice(1)+'. The balloon carries it home for you.');const g=mesh('balloon',M.balloon);g.position.set(q.x,q.y+.4,q.z);g.scale.setScalar(.05);X.scene.add(g);lift.push({g,t:0,x:q.x,z:q.z,y:q.y+.4});X.bubble(q.x,q.y+.7,q.z,14,.4)}
+  if(d.t=='box'){X.give(d.g);X.sound('note');toast(d.kind=='shell'?'Giant shell':d.kind=='chest'?'Sea chest':'Supply case',goods(d.g)[0].toUpperCase()+goods(d.g).slice(1)+'. A little drone takes it home for you.');X.send(q.x,q.y+.4,q.z)}
   else if(d.t=='relic'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,20,.5);toast('The humming relic','Warm, very old, and certainly not made by pirates. It stopped humming when you picked it up. It seems pleased.');MAGPIE.taken()}
   else if(d.t=='print'){const b=BP.find(b=>b.id==d.id),n=pieces(b.id);X.sound(full(b)?'place':'note');q.g.visible=false;X.bubble(q.x,q.y,q.z,8,.3);toast(b.name,full(b)?`That is the last piece. ${api.hint()} to make it.`:`Blueprint piece ${n} of ${b.n}. ${b.txt}`);badge()}
   else{const k=KEEP[d.id];X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,8,.3);toast(k.name,k.txt)}
   X.changed();return true};
 api.hint=()=>X.small||matchMedia('(pointer:coarse)').matches?'Open your journal':'Press J';
 const mark=q=>{const i=items.indexOf(q),a=api.gleam.geometry.attributes.k;a.setX(i,q.got?0:1);a.needsUpdate=true};
-const roofed=(x,y,z)=>[[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]].some(o=>X.solid&&X.solid(x+o[0],y,z+o[1]));
 const e1=new T.Vector3,d0=q=>q.d.t=='relic';
 api.update=(dt,t,o)=>{if(!api.ready)return;const p=o.p,fw=o.fw;let best=null,bs=0;const FAR=X.small?45:65,FN=X.small?10:18;
   for(const q of items){const dx=q.x-p.x,dz=q.z-p.z,h=Math.hypot(dx,dz);if(q.d.t!='box'&&q.got){q.g.visible=false;continue}q.g.visible=h<(d0(q)?200:FAR);if(!q.g.visible)continue;q.g.traverse(o=>{if(o.userData.fine)o.visible=h<FN});
@@ -124,11 +122,6 @@ api.update=(dt,t,o)=>{if(!api.ready)return;const p=o.p,fw=o.fw;let best=null,bs=
     if(q.lid){if(q.got&&q.a<1)q.a=Math.min(1,q.a+dt*1.5);const e=1-Math.pow(1-q.a,3);q.lid.rotation.x=-e*(1.75+.12*S(Math.min(1,q.a*1.2)*PI*2)*(1-q.a))}
     if(o.on&&!q.got){const dy=q.y+(q.lid?.35:0)-p.y,d=Math.hypot(dx,dy,dz);if(d<3.8){const c=(dx*fw.x+dy*fw.y+dz*fw.z)/(d||1),v=c-d*.05;if(c>(d<1.8?.05:.55)&&v>bs){bs=v;best=q}}}}
   tgt=best;
-  for(let i=lift.length-1;i>=0;i--){const b=lift[i];b.t+=dt;const s=ss(0,1.3,b.t),r=Math.max(0,b.t-1.1);const up=b.y+r*r*.55+r*.5,sx=b.x+S(b.t*.9)*.35*s,sz=b.z+C(b.t*.7)*.3*s;
-    // under a deck or a roof it can't go up: it bumps along the ceiling for a moment, then lets go in a cloud of bubbles
-    if(b.top==null){let y=b.now??b.y;while(y<up&&b.top==null)roofed(sx,y+.85,sz)?b.top=y:y+=.12;b.now=Math.min(y,up);if(b.top!=null)b.hit=b.t}
-    const left=b.top==null?1:1-ss(3,3.6,b.t-b.hit);
-    b.g.scale.setScalar((.05+s*1.05)*Math.max(.01,left));b.g.position.set(sx,b.top==null?up:b.top-.06*Math.abs(S((b.t-b.hit)*2.4)),sz);if(left<=0){X.bubble(sx,b.top+.3,sz,18,.5);X.scene.remove(b.g);lift.splice(i,1);continue}b.g.rotation.y=b.t*.35;if(Math.random()<dt*9)X.bubble(b.g.position.x,b.g.position.y,b.g.position.z,1,.25);if(b.g.position.y>61.5||b.t>16){X.scene.remove(b.g);lift.splice(i,1)}}
   if(toastT>0&&(toastT-=dt)<=0)el.toast.classList.remove('on')};
 api.marks=p=>api.n.scan?items.filter(q=>!q.got).map(q=>[q,Math.hypot(q.x-p.x,q.z-p.z)]).filter(a=>a[1]<api.n.scan&&a[1]>4).sort((a,b)=>a[1]-b[1]).slice(0,3).map(([q,d])=>[q.x,q.z,q.d.t=='print'?'#6fc3ff':q.d.t=='keep'?'#ffb8e0':'#ffd27a',Math.round(d)+' m',0]):[];
 /* ---------- the journal ---------- */
@@ -168,5 +161,5 @@ api.gear=()=>BP.filter(b=>api.made.has(b.id)).map(b=>({name:b.name,txt:b.txt,ico
 api.kept=()=>items.filter(q=>q.got&&q.d.t=='keep').map(q=>({name:KEEP[q.d.id].name,txt:KEEP[q.d.id].txt,pic:shot(q.d.id,KEEP[q.d.id].mk)}));
 api.dump=()=>({v:2,got:items.filter(q=>q.got).map(q=>q.key),made:[...api.made]});
 api.load=d=>{d=d||{};const g=new Set(d.got||[]);api.made.clear();for(const m of d.made||[])api.made.add(m);if(d.got&&!d.v)api.made.add('scooter'); // everyone had the scooter before it was a blueprint
-  for(const q of items){q.got=g.has(q.key);q.a=q.got?1:0;mark(q)}while(lift.length)X.scene.remove(lift.pop().g);tgt=null;calc();badge()};
+  for(const q of items){q.got=g.has(q.key);q.a=q.got?1:0;mark(q)}X.recall();tgt=null;calc();badge()};
 return api})();
