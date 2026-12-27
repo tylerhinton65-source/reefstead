@@ -531,7 +531,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     inside();G.air=5;go(8);const half=Math.round(G.air);want(half>140&&half<165,'a room without a generator filled '+half);want(/Oxygen/.test(goal()),'goal is not oxygen: '+goal());
     let e=put('oxygen',0,-.5);want(!e,'oxygen: '+e);inside();go(8);const full=Math.round(G.air);want(full>110,'the generator did not fill the tank: '+full);want(/filter/.test(goal()),'goal is not the filter: '+goal());
     e=put('filter',3,-.5);want(!e,'filter: '+e);want(/Farm dome/.test(goal()),'goal is not the dome: '+goal());
-    D.dry=false;D.p.set(-36,y0+3,33);D.v.set(0,0,0);D.yaw=-.7;e=put('farmdome',-1.2,-.15);want(!e,'dome: '+e);const m=B.m[1],beds=()=>B.it.filter(q=>q.t=='domebed');want(beds().length==4,'the dome has '+beds().length+' beds');
+    D.dry=false;D.p.set(-36,y0+3,33);D.v.set(0,0,0);D.yaw=-.7;e=put('farmdome',-1.2,-.15);want(!e,'dome: '+e);const m=B.m[1],beds=()=>B.it.filter(q=>q.t=='domebedbig');want(beds().length==4,'the dome has '+beds().length+' beds');
     if(!m)return{fail:wrong.join(', ')};const X=(m.i+.5)*5,Z=(m.k+.5)*5;want(F.solidAt?F.baseSolid(X,y0+6,Z):1,'the glass roof is not solid');want(F.fitStruct('roomS',m.i,m.k,1,0).bad,'a room fits on the glass');
     inside();go(2);const s=pill(),r={...G.res};want(m.pg&&m.pg.on&&G.life,'the base is not complete: '+s);F.grow(200);go(.2);const q=beds()[0],f=B.food;q.st>2?0:want(0,'the lettuce did not grow');
     D.p.set(X+.9,y0+1.62,Z+2.7);D.yaw=0;D.pit=-.65;go(.4);const verb=D.look&&D.look.it&&D.look.it.t;document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE',bubbles:true}));go(.2);want(B.food>f,'could not harvest, looking at '+verb);
@@ -625,16 +625,19 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.beginPart('auto');const L=[...document.querySelectorAll('#card button')].map(b=>b.textContent);want(L.includes('Kitchen')&&L.includes('Close'),'no styles to pick from: '+L);closeCard();
     return{most:JSON.stringify(n),fail:[...new Set(bad)].slice(0,5).join('; ')||0}`);
   // signs: hang one over the door, write on it with real keys, and find it again after moving and loading
-  // the big farm dome: comes planted, joins a small room, every bed can be reached, and a small dome from an old save is still the same
+  // the big farm dome: comes planted, joins a small room, every bed can be reached, and the small beds of an old save grow where they stand, unless furniture is in the way
   await run('big dome',`const h=(x,z)=>{let a=-99;for(let i=-18;i<13;i+=2)for(let j=-12;j<13;j+=2)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-25,15)+.6,B=F.base,bad=[],want=(q,t)=>q||bad.push(t);
     F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,res:{iron:20,sand:20,copper:9},base:{m:[['bigdome',-6,2,0,y0,0,{'-5,2,2':'hatch'}],['farmdome',-8,2,0,y0,0,{}]],f:[],it:[['domebed',-36.55,y0,13.45,0,'berry',50,0]]}});
-    F.podOut();const small=JSON.stringify(F.dump().base.it);SUPPORT.furnish(B.m[0]);const it=B.it.slice(1),n=t=>it.filter(q=>q.t.startsWith(t)).length;
+    F.podOut();const o=B.it[0],small=JSON.stringify(F.dump().base.it);want(o.t=='domebedbig'&&o.crop=='berry'&&o.age==50&&Math.abs(o.x+35.775)<.01&&o.g.parent&&o.cg,'the old bed did not grow: '+small);SUPPORT.furnish(B.m[0]);const it=B.it.slice(1),n=t=>it.filter(q=>q.t.startsWith(t)).length;
     want(n('domebed')==4&&n('archbed')==8&&n('dometree')==4,'it came with '+it.map(q=>q.t));want(it.every(q=>q.crop&&cellAt(q.x,y0+.5,q.z)?.m==B.m[0]),'something is outside or not planted');
     want(JSON.stringify(F.dump().base.it.slice(0,1))==small,'the old bed changed');want(edge(B.m[0],-6,3,3)=='door','it does not join the small dome');
     D.dry=true;D.feet=y0;D.p.set(-25,y0+1.62,8.6);D.v.set(0,0,0);D.pit=0;
     const to=(x,z)=>{for(let i=0;i<200&&Math.hypot(D.p.x-x,D.p.z-z)>.2;i++){D.yaw=Math.atan2(D.p.x-x,D.p.z-z);F.keys.KeyW=1;F.step(1/30)}F.keys.KeyW=0;want(Math.hypot(D.p.x-x,D.p.z-z)<.4,'stuck on the way to '+x+','+z)};
-    for(const a of[180,157,135,112,90,67,45,22,0,-45,-90])to(-25+Math.sin(a*Math.PI/180)*2.35,15+Math.cos(a*Math.PI/180)*2.35);to(-30.1,15);to(-30.1,20.1);to(-25,20.1);
+    for(const a of[180,157,135,112,90,67,45,22,0,-22,-45,-67,-90])to(-25+Math.sin(a*Math.PI/180)*3.52,15+Math.cos(a*Math.PI/180)*3.52);to(-31.5,15);to(-31.5,20.1);to(-25,21.5);to(-25,15.6);
+    for(const q of it)want(COLONY.standBy(q.x,q.z,q.y,Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.35+.3,q.r),'nobody can reach '+q.t);
     const s=JSON.stringify(F.dump().base);F.load(JSON.parse(JSON.stringify(F.dump())));want(JSON.stringify(F.dump().base)==s,'changed when loading');
+    const old=JSON.parse(JSON.stringify(F.dump()));old.base.m=[old.base.m[1]];old.base.it=[-1,1].flatMap(x=>[-1,1].map(z=>['domebed',-37.5+x*.95,y0,12.5+z*.95,x>0?(z>0?0:Math.PI/2):z>0?-Math.PI/2:Math.PI,'corn',40,0])).concat([['bunk',-37.5,y0,15,0,0,0,0]]);
+    F.load(JSON.parse(JSON.stringify(old)));want(B.it.filter(q=>q.t=='domebed').length==4,'beds grew into the furniture');old.base.it.pop();F.load(old);want(B.it.length==4&&B.it.every(q=>q.t=='domebedbig'&&q.crop=='corn'&&q.age==40),'the beds did not grow once there was room: '+B.it.map(q=>q.t));
     return{items:it.length,fail:bad.join('; ')||0}`);
   await run('sign',`const h=(x,z)=>{let a=-99;for(let i=-8;i<9;i++)for(let j=-8;j<9;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,w={};for(let d=0;d<4;d++)w['-6,2,'+d]=d==2?'hatch':'solid';
     F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:9,sand:9,copper:9},base:{m:[['roomS',-6,2,0,y0,0,w]],f:[],it:[['bunk',-31.3,y0,11.2,0,0,0,0]]}});
