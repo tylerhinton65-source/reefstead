@@ -49,7 +49,16 @@ const FILL={
   '1,-11':['garden','lounge']
 };
 // floors with other windows than they start with
-const PANES={'-7,-3':[,'port','port'],'-8,9':[,'port'],'-1,3':[,'port']};
+const PANES={
+  '-1,3':[,'port',,'tall','tall'],
+  '-7,-3':[,'port','port','tall','tall',,'tall'],
+  '-14,-3':[,'port',,'tall'],
+  '1,-4':[,'tall','tall','port'],
+  '-15,2':[,'port','tall'],
+  '-14,3':[,,,,'tall','tall'],
+  '-8,9':[,'tall'],
+  '5,12':[,'tall']
+};
 // a few turbines, out where the current is strong. [x, z]
 const TURBINES=[[-96,-14],[-98,6],[-96,26],[-52,-36],[-34,-40]];
 // things on the sand: [what, x, z, turn]

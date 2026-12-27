@@ -1,14 +1,34 @@
 /* What is on the billboards: eight made-up brands and a line of news, drawn once onto one picture.
-   Never use a real brand. Each ad is 512 x 256 and has two versions side by side, which take turns, so it moves like an old neon sign.
+   Never use a real brand. Each ad is painted on a space of 512 x 256, at twice that size on a PC, and has two versions side by side, which take turns, so it moves like an old neon sign.
    To add one: a line in L, with paint(x, f) where f is 0 or 1 for the version. NEWS is one long line in two halves. */
 const ADS=(()=>{
 const W=512,H=256,TK=48,PI=Math.PI,FONT='"Arial Black",Impact,"Inter Black",Inter,system-ui,sans-serif';
 let x=null;
-const fill=(c,f)=>{x.fillStyle=c;x.beginPath();f();x.fill()};
+let K=1; // how many real dots one of ours is
+// every shape is shaded like something round: light from the top left, dark at the bottom right. b: how wide the shading is, 0 for flat
+function fill(c,f,b=9){
+  x.fillStyle=c;
+  x.beginPath();
+  f();
+  x.fill();
+  if(!b)return;
+  x.save();
+  x.clip();
+  x.strokeStyle=c;
+  x.lineWidth=1.5;
+  x.shadowBlur=b*1.3*K;
+  for(const[t,s]of[['rgba(20,6,40,.62)',-.75],['rgba(255,255,255,.7)',.55]]){
+    x.shadowColor=t;
+    x.shadowOffsetX=b*s*.6*K;
+    x.shadowOffsetY=b*s*K;
+    x.stroke()
+  }
+  x.restore()
+}
 const line=(c,w,f)=>{x.strokeStyle=c;x.lineWidth=w;x.lineCap=x.lineJoin='round';x.beginPath();f();x.stroke()};
-const oval=(c,a,b,r,s=r,t=0)=>fill(c,()=>x.ellipse(a,b,r,s,t,0,7));
-const box=(c,a,b,w,h,r=0)=>fill(c,()=>x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h));
-const poly=(c,P)=>fill(c,()=>P.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p)));
+const oval=(c,a,b,r,s=r,t=0)=>fill(c,()=>x.ellipse(a,b,r,s,t,0,7),Math.min(r,s)<9?0:Math.min(r,s)*.3);
+const box=(c,a,b,w,h,r=0)=>fill(c,()=>x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h),Math.min(w,h)<14||w>400||h>200?0:Math.min(7,Math.min(w,h)*.14));
+const poly=(c,P)=>fill(c,()=>P.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p)),0);
 // words that always fit in w
 function text(s,a,b,size,c,w=480,o={}){
   x.save();
@@ -19,9 +39,24 @@ function text(s,a,b,size,c,w=480,o={}){
   x.font=`900 ${size}px ${FONT}`;
   const m=x.measureText(s).width;
   if(m>w)x.font=`900 ${size*w/m}px ${FONT}`;
+  const h=Math.min(size,m>w?size*w/m:size);
+  // a soft shadow behind, letters that go from light to full color, and a bright upper edge on the big ones
+  x.shadowColor='rgba(0,0,0,.45)';
+  x.shadowBlur=h*.12*K;
+  x.shadowOffsetY=h*.07*K;
   if(o.line){x.strokeStyle=o.line;x.lineWidth=o.lw||10;x.lineJoin='round';x.strokeText(s,0,0)}
   x.fillStyle=c;
   x.fillText(s,0,0);
+  x.shadowColor='transparent';
+  if(h>26){
+    const g=x.createLinearGradient(0,-h*.42,0,h*.42);
+    g.addColorStop(0,'rgba(255,255,255,.55)');
+    g.addColorStop(.48,'rgba(255,255,255,0)');
+    g.addColorStop(.52,'rgba(40,0,60,.12)');
+    g.addColorStop(1,'rgba(40,0,60,.02)');
+    x.fillStyle=g;
+    x.fillText(s,0,0)
+  }
   x.restore()
 }
 function sky(a,b){
@@ -30,6 +65,23 @@ function sky(a,b){
   g.addColorStop(1,b);
   x.fillStyle=g;
   x.fillRect(0,0,W,H)
+}
+// the finish on every ad: darker corners, a faint sheen and a thin bright edge
+function finish(){
+  let g=x.createRadialGradient(W/2,H*.45,H*.5,W/2,H/2,W*.62);
+  g.addColorStop(0,'rgba(0,0,20,0)');
+  g.addColorStop(1,'rgba(0,0,20,.42)');
+  x.fillStyle=g;
+  x.fillRect(0,0,W,H);
+  g=x.createLinearGradient(0,0,W*.5,H);
+  g.addColorStop(0,'rgba(255,255,255,.16)');
+  g.addColorStop(.42,'rgba(255,255,255,.03)');
+  g.addColorStop(.43,'rgba(255,255,255,0)');
+  x.fillStyle=g;
+  x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(255,255,255,.3)';
+  x.lineWidth=2;
+  x.strokeRect(3,3,W-6,H-6)
 }
 function rays(c,a,b,n,off){
   for(let i=0;i<n;i++){
@@ -184,13 +236,14 @@ const NEWS=[
   'KELP UP 3 POINTS   •   LOCAL CRAB WALKS SIDEWAYS AGAIN   •   WEATHER: WET   •',
   'TRAFFIC: ONE TURTLE, BOTH LANES   •   LOST: ONE DRY SOCK, REWARD   •   TUNA DECLINES COMMENT   •'
 ];
-// everything on one picture. s is how sharp: 1 is full size
+// everything on one picture. s is how sharp: 1 is 512 dots for each ad
 function draw(s=1){
   const c=document.createElement('canvas'),rows=L.length;
   c.width=W*2*s;
   c.height=(H*rows+TK*2)*s;
   x=c.getContext('2d');
   x.scale(s,s);
+  K=s;
   L.forEach((a,i)=>{for(const f of[0,1]){
     x.save();
     x.translate(f*W,i*H);
@@ -198,6 +251,7 @@ function draw(s=1){
     x.rect(0,0,W,H);
     x.clip();
     a.paint(f);
+    finish();
     x.restore()
   }});
   x.fillStyle='#0a0d12';

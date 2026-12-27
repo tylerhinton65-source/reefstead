@@ -261,7 +261,7 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 
 ## The apartment tower, windows and skybridges
 - `oval` (`js/spires.js`): "Apartment tower", 7 by 5 squares without corners, a long soft oval with balconies in waves. `sky.X` is how far out the doors at its long ends are; `sky.same` says every floor has the same outline. Its "Apartments" are the plan `suites` (`js/homes.js`): four bigger homes whose quarters are mirrored, not turned (`mirror`).
-- **Windows** on a tower floor's card (`SKY.windows`): `m.glass` is `clear`, `frost` or `port` (light gray panels with portholes), saved last in the piece, optional and free. "Homes" floors start frosted. A floor with inner walls keeps its own mix until you pick something else. Models: `HOMEKIT.frost`, `HOMEKIT.portholes`.
+- **Windows** on a tower floor's card (`SKY.windows`): `m.glass` is `clear`, `frost`, `tall` (light gray panels just outside the glass, with tall windows frosted up to your chest) or `port` (the same with portholes), saved last in the piece, optional and free. "Homes" floors start frosted. A floor with inner walls keeps its own mix until you pick something else. Models: `HOMEKIT.frost`, `HOMEKIT.portholes`.
 - **Skybridge** (`js/bridge.js`, `js/game/bridge.js`, `BRIDGE`): a kind of corridor (`HALL`) of one square per piece that joins only at its two ends and turns by itself. Put one on a building with another straight across, up to 9 squares, and the whole bridge comes at once (`reach`, `finish`). Each piece knows its place in the bridge (`sp.run`), so the arches run on. A piece with something right above it has no arch.
 
 ## Apartments: inner walls on a floor (`js/homes.js` shapes, `HOMEKIT`; `js/game/homes.js` rules, `HOMES`)
