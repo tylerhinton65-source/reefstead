@@ -375,6 +375,8 @@ function*make(){
     q.kit.A=q.kit.B=null;
     yield
   }
+  TECH.dress('atlantis'); // its twenty finds
+  yield;
   yield*plantAll();
   heartOf();
   yield;
