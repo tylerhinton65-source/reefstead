@@ -165,7 +165,7 @@ function fits(t,cells,l,r,skip){
     if([...B].every(mine)){if(l>0)return'Aim at the top of a tower, or at open ground'}
     else if(B.size>1||!stacks(b.t)||mine(b))return'The floor below has to be as big as this one, or bigger';
     else if(pit(b)+''!=pit(me)+'')return'The elevators have to meet. Try turning it';
-    if(b&&!mine(b)&&!room(b))return SMALL;
+    if(b&&!mine(b)&&!room(b))return SMALL();
     if(cells.some(([i,k])=>!mine(cm.get(key(i,k,l+1)))))return'Something is already there';
     return''
   }
@@ -188,12 +188,12 @@ function above(m,b,h){
   return{X:i*CE-(b.r%2?v:u),Y:q.y0+(q.l+1)*LV+1.7,Z:k*CE-(b.r%2?-u:v),hit:1}
 }
 // a new game starts with low towers (TECH). q is the top floor
-const SMALL='Taller towers are locked for now. The tech for them comes in a later version of the game',room=q=>q.l+2-lowest(q)<=TECH.floors();
+const SMALL=()=>TECH.no('grand')||'',room=q=>q.l+2-lowest(q)<=TECH.floors();
 const rise=q=>fitStruct(q.t,q.i,q.k,q.l+1,q.r);
 const bill=C=>RK.map((k,n)=>C[n]?C[n]+' '+k:'').filter(Boolean).join(', ');
 // first you pick what the new floor will be
 function raise(m){
-  const q=topOf(m),f=rise(q),no=TECH.no(q.t)||(room(q)?'':SMALL)||short(q.t)||f.bad||(q.l+1>=HIGH?'This tower is as tall as it can be':'');
+  const q=topOf(m),f=rise(q),no=TECH.no(q.t)||(room(q)?'':SMALL())||short(q.t)||f.bad||(q.l+1>=HIGH?'This tower is as tall as it can be':'');
   if(no)return say(no);
   const me={t:q.t,i:q.i,k:q.k,l:q.l+1,y0:f.y0,r:q.r,w:{}},price=id=>{
     me.plan=HOMES.planOf(me.t,id);
@@ -214,7 +214,7 @@ function raise(m){
 }
 // one more floor on this tower, like the top one
 function grow(m,id){
-  const q=topOf(m),no=TECH.no(q.t)||(room(q)?'':SMALL)||short(q.t);
+  const q=topOf(m),no=TECH.no(q.t)||(room(q)?'':SMALL())||short(q.t);
   if(no)return say(no);
   if(q.l+1>=HIGH)return say('This tower is as tall as it can be');
   const f=rise(q);

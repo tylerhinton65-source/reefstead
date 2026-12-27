@@ -1,11 +1,11 @@
-/* ---------- The ancient things each landmark hides: ten that together open its tech pack ----------
-   Load after galleon.js and carrier.js, before loot.js. One global: PARTS. The packs themselves are in js/game/tech.js.
-   PARTS.galleon, PARTS.wreck   {n, one, more, L}: the landmark, what one find is called, and more than one. L is the finds:
+/* ---------- The ancient things each landmark hides: that together open its tech pack ----------
+   Load after atlantis.js, galleon.js and carrier.js, before loot.js. One global: PARTS. The packs themselves are in js/game/tech.js.
+   PARTS.galleon, .wreck, .atlantis   {n, one, more, L}: the landmark, what one find is called, and more than one. L is the finds:
      name, txt      what the card says when you take it
      room           where to look, for the hint: "Try the galley"
      at             where it floats, in the landmark's own space
      mk(k)          its shape, about half a metre, round the middle of the Kit. Kinds of js/masonry.js: 46 crystal, 52 old gold
-   LOOT turns every one into a find of type 'part' (keys galleon7, wreck11 and on), so what you have is saved with the other finds.
+   LOOT turns every one into a find of type 'part' (keys galleon7, wreck11, atlantis0 and on), so what you have is saved with the other finds.
    Never change the order or take one out: saves count on their numbers. */
 const PARTS=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,GOLD='#e0ab45',PALE='#f0cf86',AQUA='#7dfbe8',SUN='#ffd98a',MOON='#d9ecff';
@@ -207,7 +207,170 @@ const wreck={n:'The Cold Comfort',one:'strange part',more:'strange parts',L:[
       glow(k,ring(.31,.009))
     }}
 ]};
+
+// Atlantis: twenty, one to a room. Each `at` is in the space of its own building
+const A=ATLANTIS,AP=A.PLAN,fr=A.kit.frame;
+const inF=(F,x,y,z)=>{const[a,b]=F.to(x,z);return[a,F.y+y,b]};
+const pal=fr(...AP.palace),lib=fr(...AP.library),wing=i=>fr(0,0,0,i*PI/2,lib),house=i=>fr(AP.villas[i][0],AP.villas[i][1],0,AP.villas[i][2]);
+const slab=(w,h,d)=>new T.BoxGeometry(w,h,d);
+const atlantis={n:'Atlantis',one:'fragment',more:'fragments',L:[
+  {name:'First brick',room:'the hall under the temple',at:[7.4,10.7,7.4],
+    txt:'The very first stone of the city. Somebody scratched on it: that will do for now.',
+    mk(k){
+      gold(k,slab(.5,.24,.28),0,0,0,0,0,0,'#e9e2cf');
+      for(const x of[-.2,.2])gold(k,slab(.03,.26,.3),x);
+      for(const s of[-1,1])for(let i=0;i<4;i++)glow(k,slab(.05,.012,.01),-.12+i*.08,.03*(i%2),s*.142)
+    }},
+  {name:'Second place',room:'the arena',at:[AP.arena[0]+5,2.4,AP.arena[1]+5],
+    txt:'A golden wreath from the great shell race. It was worn proudly, with the writing turned to the back.',
+    mk(k){
+      gold(k,new T.TorusGeometry(.24,.016,8,40,5.4),0,0,0,0,0,PI/2+.44);
+      for(let i=0;i<22;i++){const a=.5+i/21*5.28,e=i%2?.055:-.055;gold(k,ball(.05,8).scale(.42,1.2,.2),S(a)*(.24+e),C(a)*(.24+e),0,0,0,-a+PI/2+(i%2?.5:-.5),i%3?GOLD:PALE)}
+      glow(k,gem(.05),0,-.25)
+    }},
+  {name:'Pocket north star',room:'the observatory',at:[AP.sky[0]+3.6,2.9,AP.sky[1]+3.2],
+    txt:'For finding north when the real one is behind the sea. It is always a little smug about it.',
+    mk(k){
+      glow(k,ball(.1),0,0,0,0,0,0,SUN);
+      for(let i=0;i<8;i++){const a=i/8*TAU,l=i%2?.12:.24;for(const s of[-1,1])gold(k,new T.ConeGeometry(.035,l,4),S(a)*(.08+l/2),C(a)*(.08+l/2),0,0,0,-a)}
+      gold(k,ring(.2,.01))
+    }},
+  {name:'Everyone\'s key',room:'a house by the avenue',at:inF(house(0),0,2.2,1.4),
+    txt:'It opens every door in Atlantis. They did not worry about that sort of thing.',
+    mk(k){
+      gold(k,rod(.026,.44),0,-.08);
+      for(const[x,y]of[[0,.29],[-.09,.2],[.09,.2]])gold(k,ring(.07,.018,20),x,y);
+      for(const y of[-.27,-.19])gold(k,slab(.1,.035,.03),.06,y);
+      glow(k,gem(.05),0,.2,0)
+    }},
+  {name:'Shopping list',room:'a house by the avenue',at:inF(house(3),0,2.2,1.4),
+    txt:'A tablet that writes by itself. It says: fish, lamp oil, fish.',
+    mk(k){
+      gold(k,slab(.36,.48,.04),0,0,0,0,0,0,'#2c6f86');
+      for(const s of[-1,1]){gold(k,slab(.4,.035,.06),0,s*.25);gold(k,slab(.035,.52,.06),s*.19)}
+      for(const s of[-1,1])for(let i=0;i<5;i++)glow(k,slab(.24-.05*(i*3%4),.022,.01),-.02,.16-i*.08,s*.024)
+    }},
+  {name:'Crown for guests',room:'the throne room of the palace',at:inF(pal,0,1.8,-6.8),
+    txt:'The king had it made for visitors, so that nobody at the table would feel left out.',
+    mk(k){
+      gold(k,new T.CylinderGeometry(.21,.19,.12,28,1,true));
+      gold(k,new T.CylinderGeometry(.2,.18,.12,28,1,true).scale(-1,1,1));
+      for(const y of[-.06,.06])gold(k,ring(y<0?.19:.21,.016),0,y,0,PI/2);
+      for(let i=0;i<8;i++){const a=i/8*TAU;gold(k,new T.ConeGeometry(.04,i%2?.12:.2,4),S(a)*.21,i%2?.12:.16,C(a)*.21);glow(k,gem(.026),S(a)*.21,i%2?.2:.28,C(a)*.21);glow(k,gem(.022),S(a)*.205,0,C(a)*.205)}
+    }},
+  {name:'Cup without a bottom',room:'the banquet hall of the palace',at:inF(pal,-22,2.05,12.5),
+    txt:'It never runs dry. After the first party they kept it on the high shelf.',
+    mk(k){
+      gold(k,lathe([[0,-.28],[.13,-.28],[.12,-.24],[.03,-.2],[.03,-.06],[.12,.02],[.17,.14],[.18,.26],[.165,.26],[.15,.14],[0,.04]]));
+      glow(k,new T.CircleGeometry(.16,24),0,.23,0,-PI/2);
+      for(const s of[-1,1])gold(k,ring(.07,.015,20),s*.2,.14);
+      for(let i=0;i<5;i++)glow(k,ball(.02,8),S(i*2.4)*.07,.29+i*.04,C(i*2.4)*.07)
+    }},
+  {name:'Royal whisk',room:'the palace kitchen',at:inF(pal,-22.4,1.75,-12.6),
+    txt:'The cook was offered a title and a house for it. The cook said no.',
+    mk(k){
+      gold(k,rod(.026,.26),0,-.24);
+      gold(k,ball(.04),0,-.38);
+      for(let i=0;i<5;i++)gold(k,new T.TorusGeometry(.13,.009,6,32).scale(1,1.6,1),0,.1,0,0,i/5*PI);
+      glow(k,ball(.055),0,.1)
+    }},
+  {name:'Old bubble',room:'the palace baths',at:inF(pal,25.4,2.1,13.4),
+    txt:'A soap bubble from the king\'s bath. It is two thousand years old, and in no hurry.',
+    mk(k){
+      glow(k,ball(.2,28),0,0,0,0,0,0,'#cfeaff');
+      for(const[x,y,z,r]of[[.24,.12,.05,.07],[-.2,.2,.06,.05],[.1,-.26,.02,.045]])glow(k,ball(r,14),x,y,z,0,0,0,'#ffd0ec');
+      gold(k,ring(.3,.012),0,0,0,1.2,.3)
+    }},
+  {name:'Hammer of agreement',room:'the council room, upstairs in the palace',at:inF(pal,0,11.2,17),
+    txt:'One knock, and everybody agrees. It was used once, about lunch.',
+    mk(k){
+      gold(k,rod(.022,.46),0,-.1);
+      gold(k,rod(.085,.3),0,.16,0,0,0,PI/2);
+      for(const s of[-1,1]){gold(k,ring(.088,.018,24),s*.12,.16,0,0,PI/2,0,PALE);glow(k,ball(.06).scale(.4,1,1),s*.15,.16)}
+      gold(k,ball(.04),0,-.34)
+    }},
+  {name:'The king\'s other ring',room:'the king\'s bedroom, upstairs in the palace',at:inF(pal,-22.4,10.8,13),
+    txt:'He kept it by the bed, for the days when he was only himself.',
+    mk(k){
+      gold(k,ring(.18,.04));
+      gold(k,lathe([[0,0],[.09,0],[.11,.08],[0,.08]]),0,.2);
+      glow(k,gem(.11),0,.32);
+      for(const s of[-1,1])glow(k,gem(.035),s*.11,.24)
+    }},
+  {name:'Tireless top',room:'the children\'s room, upstairs in the palace',at:inF(pal,-21.8,10.6,-13.4),
+    txt:'It has been spinning ever since somebody was called to dinner.',
+    mk(k){
+      gold(k,lathe([[0,-.28],[.03,-.24],[.1,-.12],[.24,.02],[.24,.07],[.1,.13],[.03,.16],[.03,.28],[0,.29]]));
+      glow(k,ring(.235,.02),0,.045,0,PI/2);
+      for(let i=0;i<6;i++){const a=i/6*TAU;glow(k,gem(.028),S(a)*.15,.115,C(a)*.15,0,0,0,i%2?SUN:AQUA)}
+    }},
+  {name:'Tiny lyre',room:'the music room, upstairs in the palace',at:inF(pal,23.4,10.8,13.4),
+    txt:'It plays one song by itself, and always stops just before the end. Do not try to help.',
+    mk(k){
+      for(const s of[-1,1])gold(k,new T.TubeGeometry(new T.CatmullRomCurve3([[s*.05,-.24],[s*.2,-.1],[s*.13,.1],[s*.22,.28]].map(p=>new T.Vector3(...p))),20,.024,8));
+      gold(k,rod(.018,.4),0,.24,0,0,0,PI/2);
+      gold(k,ball(.1).scale(1.2,.6,.6),0,-.24);
+      for(let i=0;i<5;i++)glow(k,rod(.006,.42),-.08+i*.04,.03);
+      for(const s of[-1,1])glow(k,gem(.03),s*.22,.31)
+    }},
+  {name:'Heart seed',room:'the strongroom of the palace',at:inF(pal,9.4,2.35,-16),
+    txt:'A crystal no bigger than a fist. The one over the temple was this small once.',
+    mk(k){
+      for(const[x,z,h,r]of[[0,0,.52,.09],[.1,.04,.32,.055],[-.09,.06,.28,.05],[.02,-.1,.24,.045]]){glow(k,new T.CylinderGeometry(r*.75,r,h*.6,6),x,h*.1,z);glow(k,new T.ConeGeometry(r*.75,h*.4,6),x,h*.6,z)}
+      gold(k,lathe([[0,-.2],[.12,-.2],[.17,-.1],[.15,-.06],[0,-.1]]));
+      for(let i=0;i<5;i++){const a=i/5*TAU;gold(k,ball(.07,8).scale(.6,1.2,.25),S(a)*.17,-.04,C(a)*.17,.4,a)}
+    }},
+  {name:'Anchor made of feathers',room:'the boathouse, under the palace',at:inF(pal,8.6,-5.8,8),
+    txt:'It weighs nothing at all, and no storm has ever moved it.',
+    mk(k){
+      gold(k,rod(.024,.5));
+      gold(k,ring(.06,.016,20),0,.3);
+      gold(k,rod(.018,.26),0,.17,0,0,0,PI/2);
+      gold(k,new T.TorusGeometry(.2,.026,8,24,PI),0,-.06,0,0,0,PI);
+      for(const s of[-1,1])for(let i=0;i<4;i++)gold(k,ball(.05,8).scale(.35,1.5,.2),s*(.2-.012*i),-.02+i*.045,0,0,0,-s*(.7-.1*i),PALE);
+      glow(k,gem(.05),0,.17,.02)
+    }},
+  {name:'Patient bookmark',room:'the round hall of the great library',at:inF(lib,3.9,1.8,3.9),
+    txt:'It was left in a very long book, two pages before the end.',
+    mk(k){
+      gold(k,slab(.13,.46,.015));
+      for(const s of[-1,1]){gold(k,slab(.012,.46,.03),s*.065);glow(k,gem(.04),0,.12*s,.012);glow(k,gem(.04),0,.12*s,-.012)}
+      for(let i=0;i<5;i++)gold(k,rod(.007,.16),-.04+i*.02,-.31,0,0,0,(i-2)*.12,PALE);
+      gold(k,ring(.03,.01,16),0,.25)
+    }},
+  {name:'The best one',room:'the hall of inventions in the great library',at:inF(wing(2),-5.8,2.2,35.6),
+    txt:'The sign on its stand says: do not touch, it works. Nobody wrote down what it does. It hums when you think about building.',
+    mk(k){
+      glow(k,new T.IcosahedronGeometry(.1,0));
+      for(let i=0;i<3;i++)gold(k,ring(.17+i*.05,.014+.003*i),0,0,0,i*1.1,i*.7);
+      cog(k,.12,9,0,PALE);
+      for(const s of[-1,1])gold(k,ball(.035),0,s*.29)
+    }},
+  {name:'The shortest book',room:'the keeper\'s study, upstairs in the great library',at:inF(wing(3),4.6,9.5,22),
+    txt:'It was kept behind bronze bars. It has one page, and the page says: look up.',
+    mk(k){
+      for(const s of[-1,1]){gold(k,slab(.3,.03,.4),s*.15,-.02,0,.5,0,s*.25,'#7a2e2a');gold(k,slab(.27,.04,.36),s*.14,.015,.01,.5,0,s*.25,'#f0e6c8');glow(k,slab(.13,.01,.02),s*.14,.045,.02,.5,0,s*.25)}
+      gold(k,rod(.02,.42),0,-.03,0,PI/2-.5+PI/2);
+      glow(k,gem(.045),0,.2)
+    }},
+  {name:'Pin from the map',room:'the map room of the great library',at:inF(wing(1),0,2.5,26.4),
+    txt:'It was stuck in the big map, exactly where your base is now.',
+    mk(k){
+      gold(k,new T.ConeGeometry(.022,.42,10),0,-.14,0,PI);
+      glow(k,ball(.12,20),0,.14,0,0,0,0,'#ff8a6a');
+      gold(k,ring(.125,.014),0,.14,0,PI/2);
+      gold(k,rod(.07,.03),0,.03)
+    }},
+  {name:'The last tablet',room:'the archive, under the great library',at:inF(lib,0,-5.45,0),
+    txt:'The last thing anybody wrote in Atlantis. It says: gone out, back soon.',
+    mk(k){
+      gold(k,lathe([[0,0],[.22,0],[.22,.05],[0,.05]]).rotateX(PI/2).scale(1,1.2,1),0,0,-.025,0,0,0,'#a89f8c');
+      gold(k,ring(.225,.022).scale(1,1.2,1));
+      for(const s of[-1,1])for(let i=0;i<4;i++)glow(k,slab(.26-.05*Math.abs(i-1),.024,.01),0,.13-i*.08,s*.03);
+      for(let i=0;i<4;i++)glow(k,gem(.03),S(i/4*TAU)*.29,C(i/4*TAU)*.33)
+    }}
+]};
 // the galleon's tenth is the relic in the captain's cabin
 const RELIC={galleon:{room:'the captain\'s cabin, behind the big windows'}};
-return{galleon,wreck,RELIC}
+return{galleon,wreck,atlantis,RELIC}
 })();
