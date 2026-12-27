@@ -31,15 +31,15 @@ const givesAir=b=>(b.t=='pod'||b.t=='airplant')&&POWER.on(b);
 const LOWAIR=90; // the first warning, at a minute and a half
 const clock=s=>{s=Math.max(0,Math.ceil(s));return(s/60|0)+':'+(s%60+'').padStart(2,'0')};
 // G.res is the one shared pool: everything gathered or dug goes straight in, everything built comes out of it
-const G={story:false,res:{iron:0,sand:0,copper:0,glass:0},spent:0,air:AIR,tgt:null,grab:false,pulse:false,cool:0,fire:0,warn:0,out:0,said:{}};
+const G={story:false,res:{iron:0,sand:0,copper:0,glass:0,pearl:0,silk:0},spent:{},air:AIR,tgt:null,grab:false,pulse:false,cool:0,fire:0,warn:0,out:0,said:{}};
 const airMax=()=>AIR+LOOT.n.air+5*Math.min(city.b.length-(SHIP.b?0:1)+(SOLO?base.m.length:0),15);
 const short=t=>{
   if(!G.story||G.dev||!COST[t])return'';
   const L=RK.map((k,i)=>[COST[t][i]-G.res[k],k]).filter(a=>a[0]>0);
-  if(GLASS.lack(t))L.push([GLASS.lack(t),'fire glass from Ember Ridge']);
+  L.push(...HAUL.lack(t));
   return L.length?'Needs '+L.map(a=>`${a[0]} more ${a[1]}`).join(' and '):''
 };
-const pay=(t,d)=>{if(G.story&&COST[t]&&!(G.dev&&d>0)){RK.forEach((k,i)=>G.res[k]=Math.max(0,G.res[k]-COST[t][i]*d));GLASS.pay(t,d);resHud()}};
+const pay=(t,d)=>{if(G.story&&COST[t]&&!(G.dev&&d>0)){RK.forEach((k,i)=>G.res[k]=Math.max(0,G.res[k]-COST[t][i]*d));HAUL.pay(t,d);resHud()}};
 const need=t=>solo()?0:G.story&&t=='spire'?20:TYPES[t].need;
 function resHud(){
   $('res').replaceChildren(...RK.map(k=>{
@@ -47,7 +47,7 @@ function resHud(){
     i.style.background=RCOL[k];
     d.append(i,`${RN[k]} ${G.dev?'∞':G.res[k]}`);
     return d
-  }),...GLASS.row().map(([n,v,c])=>{
+  }),...HAUL.row().map(([n,v,c])=>{
     const d=document.createElement('span'),i=document.createElement('i');
     i.style.background=c;
     d.append(i,`${n} ${v}`);

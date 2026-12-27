@@ -90,7 +90,7 @@ function pool(c,x,z,r){
 /* Plants for one square: add puts down one thing where there is room and the ground is not too steep, grow a whole list
    [kind, how many, from, to (metres from the middle), size from, to, colours]. All of it ends up in G, for plant(). */
 function planter(c,rn){
-  const G={},all=c.ore.map(o=>[o.x,o.z,1.3]),few=coarse?.55:1,pick=L=>L[Math.floor(rn()*L.length)];
+  const G={},all=c.ore.map(o=>[o.x,o.z,o.room||1.3]),few=coarse?.55:1,pick=L=>L[Math.floor(rn()*L.length)];
   const add=(kd,x,z,s,col,room,max=.75,o={})=>{
     if(all.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]+room)||WILDS.flatAt(x,z)>.3||FLATS.near(x,z))return null;
     const[gx,gz]=slope(x,z);

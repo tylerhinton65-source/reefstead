@@ -265,7 +265,7 @@ function plan(m,id,seed){
 
 /* ---- putting it down, and the cards ---- */
 let busy=null,seed=1;
-const canPay=t=>!G.story||G.dev||RK.every((k,i)=>G.res[k]>=COST[t][i]);
+const canPay=t=>!G.story||G.dev||RK.every((k,i)=>G.res[k]>=COST[t][i])&&!HAUL.lack(t).length;
 const words=L=>RK.map((k,i)=>[L.reduce((n,q)=>n+COST[q.t][i],0),k]).filter(a=>a[0]).map(a=>a.join(' ')).join(', ');
 const fits=m=>!!m&&!m.todo&&/^room/.test(m.t)&&!PIECES[m.t].kit; // rooms with a kit come furnished
 const undo=L=>{for(const q of L)if(base.it.includes(q)){dropItem(q);refund(q.t)}};

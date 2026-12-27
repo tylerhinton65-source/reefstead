@@ -149,7 +149,7 @@ function draw(){
   L.push(t);
   const R=mk('div');
   R.id='invR';
-  for(const[n,v,c]of[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],RCOL[k]]),...GLASS.row(),['Food',base.food,'#8fd14f']]){
+  for(const[n,v,c]of[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],RCOL[k]]),...HAUL.row(),['Food',base.food,'#8fd14f']]){
     const i=mk('i');
     i.style.background=c;
     R.append(mk('span','',i,`${n} ${v}`))
@@ -227,7 +227,7 @@ function step(){
   if(!G.story)return;
   sync();
   if(win.hidden)return;
-  const k=owned().map(id=>id+count(id)).join()+RK.map(q=>G.res[q]).join()+GLASS.row().join()+base.food+G.dev;
+  const k=owned().map(id=>id+count(id)).join()+RK.map(q=>G.res[q]).join()+HAUL.row().join()+base.food+G.dev;
   if(k!=last){last=k;draw()}
 }
 return{THINGS,N,step,toggle,put,off,at,count,picOf,reset,dump,get slots(){return slots},get open(){return !win.hidden}}

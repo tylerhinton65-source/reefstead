@@ -210,7 +210,7 @@ function raise(m){
       COST[t].forEach((v,n)=>C[n]+=v);
       L.push({t,x,z,r,y:me.y0+me.l*LV})
     }
-    return G.dev?'':': '+[bill(C),fireWords(q.t)].filter(Boolean).join(', ')
+    return G.dev?'':': '+[bill(C),HAUL.words(q.t,...L.map(o=>o.t))].filter(Boolean).join(', ')
   };
   unlock();
   D.card={sky:q};

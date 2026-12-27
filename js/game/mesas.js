@@ -150,5 +150,5 @@ WILDS.dress=c=>{
   was(c);
   dress(c)
 };
-return{bigOf,big:n=>OASES.nearest(WIDE,bigOf,o=>o.kd,n)}
+return{WIDE,bigOf,big:n=>OASES.nearest(WIDE,bigOf,o=>o.kd,n)}
 })();
