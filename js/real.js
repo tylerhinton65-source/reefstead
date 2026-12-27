@@ -8,19 +8,20 @@ const thin=(f,t=1)=>{const q=Math.max(0,Math.min(1,(76-Math.abs(f))/28));return 
 const shapes=({smin,smax,cone,egg,ss,LID,lids,SH,sA,cA,REST})=>{
 const S=Math.sin,C=Math.cos,g=(v,a)=>Math.exp(-v*v/(a*a)),cl=(v,a,b)=>Math.min(b,Math.max(a,v));
 function head(w,x,Y,z){
-  const e=Math.abs(x),y=Y-.76,j=w.jaw,o=w.nose||1,A=w.age||0,[EX,EY,EZ,ER]=EYE,[lu,ld]=lids(w);
-  let d=egg(e,y,z,0,.038,-.025,.0805,.0935,.0985);
-  d=smin(d,egg(e,y,z,.018,.066,-.024,.0575,.0575,.0885),.03);                                // a skull is squarer than an egg
-  d=smin(d,egg(e,y,z,0,-.02,.009,.0625,.083,.068),.04);
-  d=smin(d,cone(e,y,z,.0505*j,-.047,-.02,.02*j,-.0935,.046,.0175,.0175),.034);               // jaw
-  d=smin(d,egg(e,y,z,0,-.0945,.0585,.021*j,.0145,.0145),.018);                                // chin
-  d=smin(d,egg(e,y,z,.049,-.007,.038,.0215,.0135,.0235),.026);                                // cheekbones
-  d=smin(d,egg(e,y,z,.037,-.045,.041,.0245,.027,.0235),.024);                                 // cheeks
-  if(A){
-    d=smin(d,egg(e,y,z,.043*j,-.079,.016,.0165,.0165,.028),.02);                               // heavier along the jaw
+  const e=Math.abs(x),y=Y-.76,j=w.jaw,o=w.nose||1,A=w.age||0,F=w.fem||0,[EX,EY,EZ,ER]=w.eye||EYE,[lu,ld]=lids(w);
+  const m=Math.sqrt(x*x+.00007);                                                               // the same without a crease down the middle
+  let d=egg(e,y,z,0,.038,-.025,.0755-.002*F,.0935,.0985);
+  d=smin(d,egg(m,y,z,.016,.064,-.024+.004*F,.0545,.0575,.0885),.03);                                // a skull is squarer than an egg
+  d=smin(d,egg(e,y,z,0,-.02,.009,.0535-.002*F,.083,.068),.034);
+  d=smin(d,cone(e,y,z,.0385*j,-.044,-.022,.0145*j-.002*F,-.0935+.006*F,.046,.0155,.0155-.002*F),.028);               // jaw
+  d=smin(d,egg(e,y,z,0,-.0945+.006*F,.0585-.001*F,.019*j-.003*F,.0145,.0145),.018);                                // chin
+  d=smin(d,egg(e,y,z,.0465-.003*F,-.007-.002*F,.038,.0205,.0135+.002*F,.0235),.024+.003*F);                                // cheekbones
+  d=smin(d,egg(e,y,z,.0335-.0005*F,-.043+.006*F,.0415,.0225,.027,.023),.026+.006*F);                                 // cheeks
+  if(A>.3){
+    d=smin(d,egg(e,y,z,.033*j,-.081,.022,.0155,.014,.028),.022);                               // heavier along the jaw
     d=smin(d,egg(e,y,z,0,-.107,.016,.038,.015*A+.003,.04),.024)                              // and under the chin
   }
-  d=smin(d,cone(e,y,z,.006,.0315,.0745,.048,.0335,.0505,.0088,.0085),.02);                    // brow
+  d=smin(d,cone(m,y,z,.006,.0315,.0745,.0465,.0335,.0505,.0088-.0022*F,.0085-.002*F),.02);                    // brow
   if(z>.02){
     d=smax(d,-egg(e,y,z,.0165,.0125,.0905,.0085,.012,.0125),.013);                            // hollow beside the nose
     const X=(e-EX)/ER,Q=(Y-EY)/ER,in1=ss(1.5,.9,Math.abs(X));
@@ -32,24 +33,24 @@ function head(w,x,Y,z){
     const q=Math.max(Math.max(Q-LID[0](X)+lu*(1-X*X),LID[1](X)+ld*(1-X*X)-Q)*.78,.2-(z-EZ)/ER)*ER;
     d=smax(d,-q,.0019)
   }
-  d=smin(d,cone(e,y,z,0,.021,.0765,0,-.02,.0955,.0066,.0088),.0155);                          // nose
-  d=smin(d,egg(e,y,z,0,-.0258,.0975,.0122*o,.0112,.0118),.0085);
-  d=smin(d,egg(e,y,z,.0132*o,-.0302,.0865,.0067*o,.0078,.0112),.0065);
+  d=smin(d,cone(e,y,z,0,.021,.0765-.0015*F,0,-.02+.0055*F,.0955-.0035*F,.0066-.0014*F,.0088-.0016*F),.0155);                          // nose
+  d=smin(d,egg(e,y,z,0,-.0258+.004*F,.0975-.0015*F,.0122*o,.0112-.0014*F,.0118-.001*F),.0085);
+  d=smin(d,egg(e,y,z,.0132*o,-.0302+.0028*F,.0865,.0067*o,.0078,.0112),.0065);
   d=smin(d,egg(e,y,z,0,-.0585,.0635,.034,.0235,.0205),.02);                                   // round the teeth
   if(z>.05&&y<-.012){
-    d=smax(d,-egg(e,y,z,.0067*o,-.0385,.0935,.0037*o,.0042,.0062),.0028);                      // nostrils
-    const sm=w.smile*REST,[MY,MW,,th]=MOUTH,W=MW+.0047*sm,c=cl(1-e*e/(W*W),0,1),f=Math.sqrt(c),my=MY+sm*8.5*e*e,t=y-my;
+    d=smax(d,-egg(e,y,z,.0067*o,-.0385+.003*F,.0935,.0037*o,.0042,.0062),.0028);                      // nostrils
+    const sm=w.smile*REST,[MY,MW,,th]=w.mouth||MOUTH,W=MW+.0047*sm,c=cl(1-e*e/(W*W),0,1),f=Math.sqrt(c),my=MY+sm*8.5*e*e,t=y-my;
     const u=t-.0031*f-.0003,l=t+.0043*f+.0003;
     d-=(.0018*g(u,.0033)*(1-.4*g(e,.0035))+.0031*g(l,.0043))*th*ss(0,.8,c);
     d+=.0021*g(t-.0002,.0015)*ss(W+.003,W-.005,e);
-    d+=.0021*g(e-W-.0012,.0045)*g(y-my,.0055);
+    d+=.0014*g(e-W-.0012,.0045)*g(y-my,.0055);
     d+=.0011*g(e,.0033)*g(y-MY-.0135,.006);
     d+=.0026*g(y-MY+.0185-.12*e,.0062)*ss(.03,.006,e);                                        // over the chin
-    // from the nose to the corners of the mouth, and down from there
-    const n=e-.0195*o-.44*(-.031-y)-.0015*S((y+.03)*90),in2=ss(-.082,-.066,y)*ss(-.022,-.032,y);
-    d+=(.0005+.0006*A)*g(n,.0042)*in2;d-=(.0005+.0011*A)*g(n-.009,.0075)*in2
+    // from the nose to the corners of the mouth. It fades out there: lines that go on down make a puppet
+    const n=e-.0195*o-.44*(-.031-y)-.0015*S((y+.03)*90),in2=ss(-.067,-.046,y)*ss(-.022,-.032,y);
+    d+=(.0003+.0004*A)*g(n,.0052)*in2;d-=(.0003+.0009*A)*g(n-.0105,.0095)*in2
   }
-  const E=e+.33*(z+.012);                                                                     // ears
+  const E=e+.33*(z+.012)+.0055;                                                                    // ears
   if(E>.06&&Math.abs(y)<.06){
     let q=egg(E,y,z,.0835,-.003,-.016,.0085,.0305,.0175);
     q=smax(q,-egg(E,y,z,.092,.003,-.0135,.0072,.0205,.0112),.0035);
@@ -58,8 +59,8 @@ function head(w,x,Y,z){
     q=smin(q,egg(E,y,z,.0805,-.029,-.0085,.0052,.0085,.007),.006);
     d=smin(d,q,.007)
   }
-  d=smin(d,cone(e,y,z,0,-.25,-.02,0,-.075,-.036,.0585*w.neck,.0525*w.neck),.022);
-  return smin(d,egg(e,y,z,0,-.155,.031,.0085,.0125,.0085),.018)
+  d=smin(d,cone(e,y,z,0,-.25,-.02,0,-.075,-.036,.0565*w.neck,.0475*w.neck),.022-.008*F);
+  return F?d:smin(d,egg(e,y,z,0,-.155,.031,.0085,.0125,.0085),.018)
 }
 // a bare hand, relaxed. The same axes as hand() in people.js: u down from the wrist, v away from the body, thumb towards +z
 const FING=[[.0268,.0375,.00755,.22],[.0089,.042,.0079,.34],[-.0089,.0395,.0075,.45],[-.0255,.0305,.0066,.55]];
@@ -92,24 +93,11 @@ function hand(v,u,z){
   d=smin(d,cone(v,u,z,-.0125,.048,.0465,-.0165,.0735,.0515,.0094,.0085),.004);
   return smin(d,cone(v,u,z,-.0165,.0735,.0515,-.0225,.0935,.0505,.0086,.0066),.003)
 }
-// shirt, slacks and shoes
-function body(w,x,y,z){
-  const e=Math.abs(x),l=w.limb;
-  let d=1;
-  if(y>-.24){
-    d=egg(e,y,z,0,-.015,-.006,.15*w.hip,.12,.112);
-    d=smin(d,egg(e,y,z,.066,-.055,-.052,.08*w.hip,.085,.066),.05);
-    d=smin(d,egg(e,y,z,0,.16,0,.136*w.waist,.16,.104*w.waist),.09);
-    if(w.belly)d=smin(d,egg(e,y,z,0,.135,.02+.032*w.belly,.128,.125,.108),.07);
-    d=smin(d,egg(e,y,z,0,.335,-.006,.157*w.chest,.17,.112*w.chest),.08);
-    d=smin(d,egg(e,y,z,.064,.35,.046,.07,.066,.052),.06);
-    d=smin(d,egg(e,y,z,.075,.37,-.07,.07,.1,.047),.05);
-    d=smin(d,cone(e,y,z,0,.452,-.014,.13*w.chest,.45,-.012,.068,.056),.06);
-    d=smin(d,cone(e,y,z,.03,.53,-.02,.145,.468,-.014,.04,.032),.05);
-    d+=.007*g(y-.045,.018);                                                                   // the belt pulls in, the shirt hangs over it
-    d-=.008*g(y-.088,.026)
-  }
-  if(y>.44)d=smin(d,smax(cone(e,y,z,0,.48,-.018,0,.56,-.016,.066*w.neck,.0625*w.neck),y-.553,.004),.016);
+// neck, legs, shoes and sleeves, joined to the trunk d
+function neckAnd(w,e,y,z,d){
+  const l=w.limb;
+  if(y>.44&&w.fem)d=smin(d,smax(cone(e,y,z,0,.46,-.02,0,.59,-.034,.06*w.neck,.05*w.neck),y-.58,.004),.045);
+  else if(y>.44)d=smin(d,smax(cone(e,y,z,0,.48,-.018,0,.56,-.016,.066*w.neck,.0625*w.neck),y-.553,.004),.016);
   if(y<.12){
     let q=cone(e,y,z,.086,-.05,-.004,.09,-.46,.004,.09*l,.0685*l);
     q=smin(q,cone(e,y,z,.09,-.46,.004,.09,-.868,-.004,.0685*l,.0585*l),.04);
@@ -132,6 +120,29 @@ function body(w,x,y,z){
   }
   return d
 }
+// shirt or sweater, slacks and shoes
+function body(w,x,y,z){
+  const e=Math.abs(x);
+  let d=1;
+  if(y>-.24){
+    d=egg(e,y,z,0,-.015,-.006,.15*w.hip,.12,.112);
+    d=smin(d,egg(e,y,z,.066,-.055,-.052,.08*w.hip,.085,.066),.05);
+    d=smin(d,egg(e,y,z,0,.16,0,.136*w.waist,.16,.104*w.waist),.09);
+    if(w.belly)d=smin(d,egg(e,y,z,0,.135,.02+.032*w.belly,.128,.125,.108),.07);
+    d=smin(d,egg(e,y,z,0,.335,-.006,.157*w.chest,.17,.112*w.chest),.08);
+    d=smin(d,egg(e,y,z,.064,.35,.046,.07,.066,.052),.06);
+    d=smin(d,egg(e,y,z,.075,.37,-.07,.07,.1,.047),.05);
+    d=smin(d,cone(e,y,z,0,.452,-.014,.13*w.chest,.45,-.012,.068,.056),.06);
+    d=smin(d,cone(e,y,z,.03,.53,-.02,.145,.468,-.014,.04,.032),.05);
+    if(w.fem){                                                                                // a soft sweater over the slacks
+      d=smin(d,egg(e,y,z,.062,.338,.056,.062,.058,.046+.013*w.bust),.05);
+      return neckAnd(w,e,y,z,d-.0035*ss(-.034,-.026,y)-.002*g(y+.012,.016))
+    }
+    d+=.007*g(y-.045,.018);                                                                   // the belt pulls in, the shirt hangs over it
+    d-=.008*g(y-.088,.026)
+  }
+  return neckAnd(w,e,y,z,d)
+}
 // the folded collar: a thin sheet round the neck, open in front, with two points
 function collar(w){
   return(x,y,z)=>{
@@ -149,19 +160,19 @@ return{head,hand,body,collar,TIPS}
 /* ---- the paint. gH is the height of small things in metres, gW the size of a dot on the screen ----
    49 bare hands (red in the colour: nails, green: knuckles), 50 tie and lanyard */
 const PAINT=`
-uniform float uReal;
+uniform float uReal,uFem;
 // eyebrows as single hairs, lines of age, pores, and the few hairs left on top
 void lived(inout vec3 c,vec2 q,float front,vec3 ao){
   vec3 p=vO;float e=q.x,y=q.y,ey=uEye.y-.76,near=1.-smoothstep(.0004,.0016,gW);
   c*=.94+.12*v3(p*61.);c=mix(c,c*vec3(1.12,.8,.76),.34*smoothstep(.45,.85,v3(p*88.+3.))*front*smoothstep(-.06,-.02,y)*smoothstep(.02,0.,y));
   c=mix(c,c*vec3(1.03,1.0,.88),.5*smoothstep(.03,.06,y)*front);
   // tired round the eyes
-  c=mix(c,c*vec3(.8,.68,.74),.5*front*blob(q,vec2(uEye.x-.002,ey-.0145),vec2(.0135,.006))+.35*front*blob(q,vec2(uEye.x-.0135,ey+.001),vec2(.006,.009)));
-  float bx=(e-.0125)/.041,by=y-(ey+.0225+.0062*sin(clamp(bx,0.,1.)*2.35)-.002*bx),th=max(.0005,.0052*(1.-.55*bx)*smoothstep(-.1,.14,bx));
+  c=mix(c,c*vec3(.8,.68,.74),.5*uReal*uReal*front*blob(q,vec2(uEye.x-.002,ey-.0145),vec2(.0135,.006))+.35*front*blob(q,vec2(uEye.x-.0135,ey+.001),vec2(.006,.009)));
+  float bx=(e-.0125)/.041,by=y-(ey+.0225+.0015*uFem+.0062*sin(clamp(bx,0.,1.)*2.35)-.002*bx),th=max(.0005,(.0052-.0022*uFem)*(1.-.55*bx)*smoothstep(-.1,.14,bx));
   if(front>.2&&bx>-.1&&bx<1.1&&abs(by)<.012){
     float lean=mix(1.5,.22,smoothstep(0.,.45,bx)),l=e-by/max(lean,.2)*.55,s1=vn(vec2(l*1500.,by*130.+7.)),s2=vn(vec2(l*2700.+4.,by*170.));
-    float m=smoothstep(th*1.25,th*.2,abs(by)+.0016*(vn(vec2(e*900.,3.))-.5))*smoothstep(1.04,.85,bx)*smoothstep(-.07,.06,bx),k=m*mix(.7,.45+.55*smoothstep(.25,.6,s1*.55+s2*.45),near);
-    c=mix(c,uHair*.7,k*.86);gH+=.0005*m*(.4+s1)*near;gSkin*=1.-.8*k;}
+    float m=smoothstep(th*1.25,th*.2,abs(by)+.0016*(vn(vec2(e*900.,3.))-.5))*smoothstep(1.04,.85,bx)*smoothstep(-.07,.06,bx),k=m*mix(.7,.7+.3*smoothstep(.2,.65,s1*.55+s2*.45),near);
+    c=mix(c,uHair*.7,k*.86);gH+=.00022*m*(.4+s1)*near;gSkin*=1.-.8*k;}
   // lines: across the forehead, beside the eyes, and pores
   float L=0.;if(y>.03&&front>.2){float w=y+.0035*cos(e*62.)+.0015*sin(p.x*140.);for(int i=0;i<3;i++){float t=(w-.0625-float(i)*.0125)/.0011;L+=exp(-t*t)*(i==1?1.:.7);}L*=smoothstep(.052,.03,e)*(.6+.6*vn(vec2(p.x*60.,float(int(w*80.)))));}
   vec2 cr=vec2(e-uEye.x-.0165,y-ey+.001);float ra=length(cr),an=atan(cr.y,cr.x);if(cr.x>0.&&ra<.02)L+=.8*exp(-pow(sin(an*4.6+.5)/.22,2.))*smoothstep(.001,.005,ra)*smoothstep(.018,.009,ra)*smoothstep(1.,.6,abs(an));
@@ -189,9 +200,24 @@ void silk(inout vec3 c){
   if(m.b>m.r+.1)c=vec3(.03,.10,.24);else gGloss=.55;
   c*=.94+.1*sin((p.y-p.x)*2600.)*(1.-smoothstep(.0003,.0008,gW));
 }
+// a fine knit with ribbed edges and an open neck, for cut 5. False where the slacks begin
+bool sweater(inout vec3 c){
+  vec3 p=vO;float e=abs(p.x),y=p.y,z=p.z;vec2 a=armUV(p);float u=a.x;bool arm=u>-.03&&a.y>-.085&&y>-.1;
+  if(!arm&&y<-.027)return false;
+  float nk=mix(length(vec2(e,(.565-y)*1.5))-.07,e-.56*(y-.425),smoothstep(-.045,.01,z)),fine=1.-smoothstep(.0005,.0016,gW),l=arm?u:y,s=arm?z:p.x+z*.6;
+  if(!arm&&y>.4&&nk<0.){c=uSkin*vec3(.86,.74,.7)*(.95+.09*v3(p*60.));c*=1.-.35*smoothstep(-.012,0.,nk);gSkin=1.;gCloth=0.;return true;}
+  c=uSuit;
+  float rib=max(max(arm?ed(.445-u):ed(y-.022),(arm||y<.4)?0.:ed(nk-.0105)),0.);
+  float k=mix(sin(s*1500.)*.5+.35*sin(l*1900.+3.*sin(s*750.)),sin((y>.4&&!arm?atan(p.x,z)*.06:s)*1050.),rib);
+  gH+=.00035*k*fine+.0011*rib;c*=1.+.13*k*fine;c*=.93+.13*vn(p.xy*21.+p.z*13.);
+  float edge=arm?u-.445:y<.4?y-.022:nk-.0105;c*=1.-.3*exp(-edge*edge/.0000016);
+  if(!arm&&y>.41)c*=1.-.25*exp(-pow(lineTo(vec2(e,y),vec2(.137,.49),vec2(.15,.35))/.0016,2.));
+  gCloth=1.;return true;
+}
 // shirt, belt, slacks and shoes: kind 40 for whoever has cut 4
 void office(inout vec3 c){
   gSew=.42;
+  if(uCut>4.5&&vO.y>-.03&&sweater(c))return;
   vec3 p=vO;float e=abs(p.x),y=p.y,z=p.z;vec2 a=armUV(p);float u=a.x,v=a.y,fine=1.-smoothstep(.0004,.0013,gW),g=0.;bool arm=u>-.03&&v>-.085&&y>-.1;
   if(arm||y>.0625){
     c=uSuit;float s=arm?z:p.x;c*=mix(.985,.93+.11*smoothstep(-.3,.3,sin(s*1150.)),fine);                     // a faint stripe
@@ -204,7 +230,7 @@ void office(inout vec3 c){
       if(y>.41)sew(c,lineTo(vec2(e,y),vec2(.137,.49),vec2(.15,.35)),y);
     }
     if(y>.52)c*=.86;
-  }else if(y>.028){c=vec3(.052,.026,.014);g=.55;gH+=.002*smoothstep(.0175,.0155,abs(y-.0453));sew(c,abs(y-.0453)-.0125,p.x+z);
+  }else if(y>.028&&uCut<4.5){c=vec3(.052,.026,.014);g=.55;gH+=.002*smoothstep(.0175,.0155,abs(y-.0453));sew(c,abs(y-.0453)-.0125,p.x+z);
   }else if(y>-.856+.12*z){
     vec3 cl=vec3(.043,.049,.062);c=cl*(.9+.2*v3(p*46.));c*=mix(1.,.88+.24*vn(vec2(p.x*900.+p.z*700.,y*160.)),fine);
     float lx=e-.09;if(y<-.1&&abs(lx)<.02){gH+=.0024*exp(-lx*lx/.000012);c*=1.+.25*exp(-lx*lx/.000006);}                         // the crease
