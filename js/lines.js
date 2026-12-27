@@ -7,7 +7,7 @@
    RULE (Tyler, Dec 26 2026): it must never sound like the computer in Subnautica. That one is cold, formal and reports facts.
    Ours is a person with a dry sense of humor who happens to be a building: it has opinions, feelings about crabs, and no arms.
    So no "welcome aboard", no "captain", no "warning", "detecting" or "oxygen" as an opening, no survival tips.
-   Tyler asked for air warnings at 60, 30 and 10 seconds (Dec 27 2026): those say the time first, then stay in character.
+   Tyler asked for air warnings at 60, 30, 10 and 5 seconds and wrote them (Dec 27 2026): the first three say the time first, then stay in character.
    A warning says what is wrong and what helps in everyday words, then makes the joke. */
 const LINES={
 /* coming home */
@@ -68,7 +68,7 @@ boat:[
   'Welcome aboard, captain. I say that to everyone. There is only you.'
 ],
 startboat:[
-  'Good morning. You have quit your job, bought an old boat and gone looking for Atlantis. I have no follow up questions.'
+  'Good morning. I\'m Pam, your Personal Aquatic Manager. I\'m not a manager though, wait, aren\'t you my manager? Anyway, I\'m here to help. Good luck soul searching!'
 ],
 start:[
   'Good morning. You have quit your job, bought a used pod and moved to the sea floor. I have no follow up questions.'
@@ -81,17 +81,19 @@ leave:[
 ],
 /* warnings: useful first, funny second */
 airmin:[
-  'One minute of air left. Plenty for swimming home. Not enough for sightseeing.',
-  'Sixty seconds of air. I\'d start thinking about up.'
+  'One minute of oxygen left. That\'s plenty, if you leave now.'
 ],
 air:[
-  'Thirty seconds of air. The surface has plenty, and it\'s free.',
-  'Half a minute of air left. Now would be a good time to be somewhere else.',
-  'Thirty seconds of air. Please come home. I\'ve just got used to you.'
+  'Thirty seconds of oxygen. Up is a lovely direction.'
 ],
 airlast:[
-  'Ten seconds of air. I\'ll skip the joke.',
-  'Ten seconds of air. Swim now, laugh later.'
+  'Ten seconds remaining.'
+],
+airend:[
+  'Shall I prepare for your funeral?'
+],
+iron:[
+  'Ten iron already? And you couldn\'t make ten slides for Jerry. You\'ve now done more today than the whole marketing department.'
 ],
 seam:[
   'I hear creaking. It isn\'t me. A seam is coming loose. Please go and tighten it.',
@@ -163,7 +165,8 @@ power:[
 ],
 thin:[
   'This base is short of oxygen. Build another generator, or take turns inhaling.',
-  'We have more room than air. An oxygen generator would fix that.'
+  'We have more room than air. An oxygen generator would fix that.',
+  'More people, same amount of air. I\'ve done the math, and somebody has to exhale less. Or you could build another oxygen generator.'
 ],
 nofood:[
   'Your colonists are hungry and the shelves are empty. I\'ve hidden the lettuce drawings.',
@@ -219,12 +222,45 @@ sub:[
   'New submarine ready. Please bring it back the same shape.',
   'Your submarine is ready. I\'ve adjusted the mirrors. It has no mirrors.'
 ],
-/* the first goals (js/game/guide.js) */
+/* the first goals (js/game/guide.js). Tyler picked or wrote these: goal and the step's name */
 moveit:[
   'If you don\'t like where something is, pick it up and move it. I do the same with my opinions.'
 ],
 signal:[
   'Do you hear that? Something is humming, far out past the sand. It isn\'t me. I hum higher.'
+],
+goalcut:[
+  'Right, let\'s start a colony. We need materials, so cut some loose with your multitool. Keep an eye on your oxygen. The surface refills it for free. Once our base makes its own, going inside will too. I don\'t have a desk for you, or a laptop...I guess that\'s what you wanted, right?'
+],
+goalpower:[
+  'We have a room. It\'s dark, and there\'s nothing to breathe, but it\'s ours. Let\'s get it some power. A turbine will do it, or solar with a battery for the nights.'
+],
+goalmine:[
+  'Air, water and food. Look at us. Now stop picking up rocks by hand like a tourist. Put a mine on a big deposit, and make sure we have plenty of power for it.'
+],
+goaljobs:[
+  'Three people have moved in. Press T to choose who does what. Congratulations, you\'re management now. Be better than Jerry.'
+],
+goaljobstouch:[
+  'Three people have moved in. Tap the people button to choose who does what. Congratulations, you\'re management now. Be better than Jerry.'
+],
+goalspare:[
+  'A tip before it gets dark. Solar stops working at night, like everyone sensible. Build enough batteries to get us through to morning.'
+],
+goalair:[
+  'Everyone who lives here breathes. All day long. It\'s relentless. Make sure we make enough oxygen before more of them move in.'
+],
+goalpack:[
+  'The base can manage without you for a bit. Don\'t take it personally. Pack some water and something to eat, and let\'s see what\'s out there.'
+],
+goalruins:[
+  'There are ruins next door. Very old, very quiet, no homeowners association. Go and have a look.'
+],
+goalscooter:[
+  'You found the plans for a scooter. Better than a company vehicle, although remember that time Sandra fell out of the golf cart at the company outing? Good times...anyway...back to work.'
+],
+signalride:[
+  'Now that you have wheels, sort of, something is humming, far out past the sand. It isn\'t me. It might be worth checking into.'
 ],
 /* the relic from the galleon: taking it, and what the workbench makes of it */
 relic:[
@@ -234,8 +270,7 @@ relichome:[
   'Your relic makes light forever, for free. Please don\'t tell the turbine. The turbine is sensitive.'
 ],
 whale:[
-  'There is a whale outside. It didn\'t call ahead, but I\'ll allow it.',
-  'Large visitor. Friendly. Will not fit through the hatch. I checked.'
+  'Check out that whale. Sounds kind of like Barb from accounting after too many beers.'
 ],
 dusk:[
   'It\'s getting dark. The fish are clocking off.',
@@ -269,16 +304,16 @@ idle:[
    Politically neutral, and nobody real: the joke is always on the company, or on Jerry. */
 const OFFICETALK={
 jerry:{
-  hey:'Hey, superstar. Got a second? Great.',
-  deck:'So. Your presentation. It didn\'t quite capture what I was picturing.',
-  cut:'Anyway. We\'re restructuring, and your job is going away. It\'s not personal. It\'s a spreadsheet.',
-  pay:'You get two weeks of severance. Which is very generous. I checked with me.',
-  train:'But first, I need you to train your replacement. Just for the next couple of months.',
+  hey:'Hey, got a sec? Wanted to connect real quick.',
+  deck:'So, your presentation. It was alright... but you didn\'t really capture what I was thinking.',
+  cut:'Now, we\'re a family here. And after a lot of soul searching, the family is going to restructure.',
+  pay:'You get two weeks of severance. They said one, but I fought for you. For almost a minute.',
+  train:'But first, you\'ll train your replacement for a couple of months. It\'s a huge growth opportunity. For them.',
   bye:'Great talk. My door is always open.',
-  shut:'My door is closed right now!',
-  oh:'Superstar! Hey. Is this about the parking spot?',
-  who:'But who\'s going to do my slides?',
-  sea:'Atlantis? Is that a competitor?',
+  shut:'I\'m in a meeting, can we talk in a bit?',
+  oh:'What\'s going on? Keep it down, I\'m on a call with Karen from HR.',
+  who:'Wait wait, we need you to train your replacement, keep your voice down!',
+  sea:'Don\'t talk to me like that!',
   last:'So, is that a no on the presentation?'
 },
 nora:{
@@ -288,7 +323,7 @@ nora:{
 teller:{
   all:'All of it? Oh! Are you buying a house?',
   boat:'Honestly? Smarter.',
-  fee:'There\'s a four dollar fee for having money.'
+  fee:'There\'s a four dollar withdrawal fee. And a nine dollar fee for leaving with it.'
 },
 dealer:{
   hey:'There she is. One owner. Quit an office, too. Ever driven a boat?',
