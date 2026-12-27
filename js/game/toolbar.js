@@ -90,6 +90,7 @@ function list(v=!D.menu){
   }
   D.menu=v;
   diveUI();
+  CATALOG.place();
   if(!v)lock()
 }
 function use(id){

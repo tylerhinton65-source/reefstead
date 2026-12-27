@@ -178,7 +178,7 @@ In dev mode the big map has a list beside it: back to base, the boat or the pod,
 The "Unstuck" button on the pause menu. At a landmark (`EDGE` metres round it) it uses `TRAVEL.go`, so a new landmark works by itself. In your rooms you stand at the nearest hatch, aboard you are back in the cabin, and anywhere else it finds the nearest open water with nothing overhead. A sub you are driving is put in open water with you in it. Works in every game, not only in dev mode.
 
 ## Finding pieces in the build list (`js/game/catalog.js`, `CATALOG`)
-Seven big tabs, and under each a few short lists, so there is little to scroll. "Find a piece" searches every name, plus everyday words in `ALSO` ("electricity" finds the turbine).
+Eight big tabs. A tab shows its short lists below each other, each under a gold heading, and the buttons above jump to a heading (sideways on a phone). They used to be hidden behind those buttons, and Tyler couldn't find the corridors. "Find a piece" searches every name, plus everyday words in `ALSO` ("electricity" finds the turbine).
 - `TABS` (in `base.js`, with lines from `furniture.js`, `venues.js` and `yard.js`) holds the short lists. `GROUPS` says which big tab each is in: a new short list must be added there, and the `build list` smoke step checks that nothing is left out.
 - Keep a short list to two rows, about 16 pieces. Split it when it grows past that.
 
