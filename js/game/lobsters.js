@@ -2,9 +2,10 @@
    Each has a patch of open sand by a coral or a stone and takes short walks there. Come near and it turns to you with its
    claws up. Come too near and it curls its tail and shoots away backward in three snaps, as real ones do.
    Most are red. One in four that turn up is blue. They wear the crab effect (graphics.js), so nothing new has to be prepared.
+   Two at most, and a new one takes a while to come (Tyler, Dec 27 2026: about as big as the crabs, and not so many).
    LOBSTERS.step(dt,t) every frame. LOBSTERS.near(blue) puts one in front of you. */
 const LOBSTERS=(()=>{
-const COUNT=coarse?1:3,NEAR=30; // metres: further off they are too small to see
+const COUNT=coarse?1:2,WIDE=1.3,NEAR=30; // metres: further off they are too small to see
 const coats=[false,true].map(blue=>{
   const g=CREATURES.lobster(!coarse,blue),im=new T.InstancedMesh(g,crabs.material,COUNT),cw=new T.InstancedBufferAttribute(new Float32Array(COUNT*3),3);
   cw.setUsage(T.DynamicDrawUsage);
@@ -15,10 +16,10 @@ const coats=[false,true].map(blue=>{
   return{im,cw}
 });
 const L=Array.from({length:COUNT},(_,i)=>({
-  p:new T.Vector3,den:new T.Vector3,out:0,yaw:0,to:0,go:0,v:0,ph:i,up:0,curl:0,wait:2+i*4,think:0,on:false,blue:false,
-  dash:0,dx:0,dz:0,lift:0,tilt:0,roll:0,s:.8+i*.09
+  p:new T.Vector3,den:new T.Vector3,out:0,yaw:0,to:0,go:0,v:0,ph:i,up:0,curl:0,wait:8+i*45,think:0,on:false,blue:false,
+  dash:0,dx:0,dz:0,lift:0,tilt:0,roll:0,s:1.35+i*.15
 }));
-const v=new T.Vector3,q=new T.Quaternion,e=new T.Euler,size=new T.Vector3,m=new T.Matrix4;
+const v=new T.Vector3,q=new T.Quaternion,e=new T.Euler,size=new T.Vector3,broad=new T.Vector3(WIDE,1.1,1),m=new T.Matrix4;
 const flat=(x,z)=>AROUND.top(x,z,.15)-H(x,z)<.12&&!solidAt(x,H(x,z)+.3,z)&&!domes.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+.6);
 // how high it must climb here: over low stones, but never up something tall
 const rise=(x,z)=>Math.max(0,AROUND.top(x,z,.1)-H(x,z));
@@ -70,7 +71,7 @@ function live(l,dt){
       l.wait=1.9;
       if(den(l,8,26)&&!L.some(o=>o!=l&&o.on&&o.p.distanceTo(l.den)<9)){
         settle(l,R()<.25);
-        l.wait=3+R()*6
+        l.wait=30+R()*40
       }
     }
     return false
@@ -95,9 +96,9 @@ function live(l,dt){
     const a=Math.atan2(c.x-p.x,c.z-p.z);
     if(wary){
       l.to=a;
-      l.go=d<3?-.12:0;
+      l.go=d<3.3?-.12:0;
       l.think=2;
-      if(d<1.75&&Math.abs(angle(a-l.yaw))<1.2){
+      if(d<2.1&&Math.abs(angle(a-l.yaw))<1.2){
         l.dash=1.5;
         const w=escape(p,a+(R()-.5)*.7);
         l.dx=-Math.sin(w);
@@ -113,7 +114,7 @@ function live(l,dt){
     const off=angle(l.to-l.yaw);
     l.yaw+=clamp(off,-1,1)*Math.min(1,dt*(wary?3.4:1.4));
     l.v=mix(l.v,Math.abs(off)>1?0:l.go,Math.min(1,dt*4));
-    const X=p.x+Math.sin(l.yaw)*l.v*dt,Z=p.z+Math.cos(l.yaw)*l.v*dt,s=Math.sign(l.v)*.35;
+    const X=p.x+Math.sin(l.yaw)*l.v*dt,Z=p.z+Math.cos(l.yaw)*l.v*dt,s=Math.sign(l.v)*.55;
     if(flat(X+Math.sin(l.yaw)*s,Z+Math.cos(l.yaw)*s)){p.x=X;p.z=Z}
     else if(!wary)l.to=l.yaw+2;
     // the feet keep pace with the ground
@@ -122,7 +123,7 @@ function live(l,dt){
   }
   l.up=mix(l.up,wary?ss(5,3.4,d):0,Math.min(1,dt*4));
   const h=.3,sn=Math.sin(l.yaw),cs=Math.cos(l.yaw);
-  p.y=H(p.x,p.z)+l.lift;
+  p.y=sandAt(p.x,p.z)+l.lift;
   l.tilt=-Math.atan2(H(p.x+sn*h,p.z+cs*h)-H(p.x-sn*h,p.z-cs*h),2*h);
   l.roll=Math.atan2(H(p.x+cs*h,p.z-sn*h)-H(p.x-cs*h,p.z+sn*h),2*h);
   return d<NEAR&&SHY.seen(p,.9)
@@ -135,7 +136,7 @@ function step(dt){
     const b=l.blue?1:0,{im,cw}=coats[b],far=l.p.distanceTo(cam.position);
     q.setFromEuler(e.set(clamp(l.tilt,-.7,.7)-l.up*.1,l.yaw,clamp(l.roll,-.7,.7),'YXZ'));
     v.copy(l.p).y+=.004;
-    im.setMatrixAt(n[b],m.compose(v,q,size.setScalar(l.s*ss(NEAR,NEAR-4,far)+.001)));
+    im.setMatrixAt(n[b],m.compose(v,q,size.setScalar(l.s*ss(NEAR,NEAR-4,far)+.001).multiply(broad)));
     cw.setXYZ(n[b]++,l.ph%(2*PI),l.dash>0||l.curl>.05?-l.curl:l.step||0,l.up)
   }
   coats.forEach(({im,cw},b)=>{
