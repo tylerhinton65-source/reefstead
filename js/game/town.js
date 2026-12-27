@@ -217,6 +217,7 @@ const ABOUT={
   gym:'Running, lifting and a punching bag.',
   cinema:'Twelve seats and a short film about a lonely fish. The most fun they can have in one evening.',
   swim:'They swim laps, sit in the warm water, and come out clean.',
+  depot:'Drones land on its roof, away from your doors, and the shelves show what you have.',
   shops:'Clothes, toys and flowers. Shoppers pay you with something they found.'
 };
 const note=t=>ABOUT[t]?' '+ABOUT[t]:'';

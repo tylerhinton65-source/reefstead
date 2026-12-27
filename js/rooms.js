@@ -100,7 +100,9 @@ function buildModule(sp){const k=new Kit;k.indoor=true;
   if(PIECES[sp.t].dome){LIFEKIT.dome(k,sp);return k}
   if(ROOMS.MORE&&ROOMS.MORE[sp.t]){ROOMS.MORE[sp.t](k,sp);return k}
   if(sp.t=='ramp'){ramp(k,sp);return k}
-  for(const c of sp.cells)k.at(c.x*CELL,0,c.z*CELL,0,()=>sp.t=='hall'||sp.t=='turn'?hall(k,c,sp):cell(k,c,sp));return k}
+  for(const c of sp.cells)k.at(c.x*CELL,0,c.z*CELL,0,()=>sp.t=='hall'||sp.t=='turn'?hall(k,c,sp):cell(k,c,sp));
+  if(sp.t=='depot'&&!sp.cells.some(c=>c.top))DEPOTKIT.outside(k);
+  return k}
 const holeOf=h=>h?[h.t=='lift'?{x:0,z:0,r:1.2}:h.t=='stairs'?{x:0,z:0,r:1.36}:{x:h.x,z:h.z,w:1.05,d:1.05}]:[];
 // len: how long the legs are. Tall ones get more bracing on the way down
 function legs(k,r,top,len=8){len=len===true?8:len;for(const x of[-r,r])for(const z of[-r,r]){k.cy(.17,.24,len,x,top-len/2,z,PET,0,14);k.cy(.3,.3,.16,x,top-.1,z,GRY,0,16)}k.fine(()=>{for(const s of[-1,1]){k.st([-r,top-.3,s*r],[r,top-2.6,s*r],.05,STL,6);k.st([r,top-.3,s*r],[-r,top-2.6,s*r],.05,STL,6);k.st([s*r,top-.3,-r],[s*r,top-2.6,r],.05,STL,6)}brace(k,r,top,len)})}

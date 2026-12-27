@@ -86,9 +86,16 @@ Survival only. Mines only go on the big deposits in `js/deposits.js`: sand 64 fr
 - The deposits' lumps are in `decor` with `ore:true`: solid when big, hidden under a building. Other plants and small ore lumps stay off them. The compass points to them while you hold a mine, and until you have one. Mines from older saves that stand elsewhere keep digging.
 - `b.p` is what it digs, `b.part` how far along the next piece is. A worker keeps `b.busy` above 0 and stands at `MINEKIT.STAND`. Old saves had a bin (`mn`); it is added to the stores on load.
 - Two sea drones per mine, eight at most, carry the ore home (`js/game/drones.js`, drawn with `bots`). They are for show; the ore is already in the stores. The tractors (`moveRovers`) only drive in the hidden city.
-- They bring it to a **collection box** beside a hatch. It comes by itself with the first mine, is never saved, and `free` picks another side or door when something is in its way. Without a hatch they use the nearest roof, or the pod.
-- Only one drone fits on a pad (`pad.q`): the others line up beside it, at most three for one box (`line`), and the rest wait at their mine. `holds` says whose turn it is, and `apart` keeps any two from touching. They fly over rooms (`height`) and round thin tall things such as masts, turbines and solar cables (`round`).
+- They land on the roof of the nearest **supply warehouse** (below). Without one they use a small hatch on the nearest roof, one for a whole base, which comes free with the first mine, is never saved, and moves (`spots`, `free`) when something is in its way. Nothing stands beside a door (Tyler, Dec 26 2026). Without a free roof they use the nearest building, or the pod or boat.
+- Only one drone fits on a pad (`pad.q`): the others line up beside it, at most three for one roof (`line`), and the rest wait at their mine. `holds` says whose turn it is, and `apart` keeps any two from touching. They fly over rooms (`height`) and round thin tall things such as masts, turbines and solar cables (`round`).
 - `NEAR` (top of `mines.js`) is for anything in the sea you use with E: push a function that returns `{v,n,f}` onto `NEAR.L`.
+
+## The supply warehouse and finds (`js/depot.js` models, `DEPOTKIT`; `js/game/depot.js` rules, `DEPOT`)
+- `depot` in `PIECES` is a large room that comes furnished, like the rooms for your people, under Base, Rooms. `outside` puts the landing pad on its roof. `open` on a piece means nothing goes on top of it, `high` is how tall it is with its pad.
+- It is for show: everything you own is one shared pool, with or without it. `goal` suggests it once a mine runs.
+- **Shelves** (`rackiron racksand rackcopper rackfood`): twelve bins fill up as you own more (`FULL`), and the plate says the number. They work in any room.
+- **Delivery station** (`dbay`): a crate comes down through the glass after each delivery (`landed`).
+- **Little drones:** opening a crate out in the sea sends one home with the case (`DEPOT.send`, called by `loot.js` through `X.send`). It replaced the balloon. It finds its way round walls (`steer`), and when it can't get out it lets go in bubbles. They are never saved.
 
 ## Building goes up right away
 Everything you place is there at once, paid from the stores (Tyler, Dec 25 2026). For a while it started as an outline that somebody had to build; `oldOutlines` in `controls.js` turns those in old saves into the real thing.
