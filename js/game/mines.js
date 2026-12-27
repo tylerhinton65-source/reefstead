@@ -150,7 +150,7 @@ function skip(s){for(const b of list())dig(b,s)}
 
 /* ---- what the player reads ---- */
 const perMin=b=>Math.round(rate(b)*60*10)/10;
-const text=b=>`Digs ${perMin(b)} ${kind(b)} a minute into your stores.`+(b.busy>0?' Someone is working here, so it goes twice as fast.':'')+(POWER.on(b)?'':' With power it digs three times faster.');
+const text=b=>`Digs ${perMin(b)} ${kind(b)} a minute into your stores.`+(b.busy>0?' Someone is working here, so it goes twice as fast.':'')+(POWER.on(b)?'':' It has no power. With power it digs three times faster: put a pylon between it and your base, or a turbine beside it.');
 // older saves had a bin to empty: what was in it goes to the stores
 function load(s,B){for(const[i,n]of s||[])if(B[i]&&B[i].t=='mine'&&n>0)G.res[kind(B[i])]+=Math.floor(n)}
 return{TUNE,list,kind,rate,bad,marks,snapTo,placed,pile,step,skip,text,load}

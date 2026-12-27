@@ -18,7 +18,9 @@ const TUNE={
   shift:75,     // longest stay at one task before heading home
   rest:7,       // seconds at home between trips
   far:170,      // how far from home they will work
-  tend:1        // extra growing speed while someone looks after a bed
+  tend:1,       // extra growing speed while someone looks after a bed
+  store:[10,6], // they leave food on the plants once you have this much, and this much more for each person
+  stock:[20,15] // and with the Farm job
 };
 const WHO=[...PEOPLE.WHO,...PEOPLE.MORE||[]],FIRST=PEOPLE.WHO.length,{HIP}=PEOPLE;
 let L=[],want={},here=false,timer=0,clock=0;
@@ -290,8 +292,10 @@ const taken=(c,key)=>L.some(o=>o!=c&&o.task&&o.task.key==key);
 const homeAt=()=>{const h=hatches()[0];return h?doorOut(h,v1):camp({i:0},v1)};
 
 /* ---- the jobs ---- */
+// enough food put by for everyone, so what is ripe can stay on the plant
+const stocked=c=>{const[a,b]=c.role=='farm'?TUNE.stock:TUNE.store;return base.food>=a+b*L.length};
 const JOBS=[
-  {id:'farm',n:'Farm',t:'Pick, plant again and look after the plants, so they grow twice as fast.',none:'Nothing to grow in yet. Build a farm dome, a grow bed or a fish farm.',room:()=>base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q)).length,find(c){
+  {id:'farm',n:'Farm',t:'Pick, plant again and look after the plants, so they grow twice as fast. With enough food in store, ripe plants wait.',none:'Nothing to grow in yet. Build a farm dome, a grow bed or a fish farm.',room:()=>base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q)).length,find(c){
     let b=null,bs=0;
     for(const q of base.it){
       const d=ITEMS[q.t];
@@ -299,7 +303,9 @@ const JOBS=[
       if(!d.grow&&!fish)continue;
       const key='farm'+Math.round(q.x*4)+','+Math.round(q.z*4)+','+Math.round(q.y);
       if(taken(c,key))continue;
-      const ripe=fish||!q.crop||stage(q)>2,s=(ripe?10:c.role=='farm'?2-q.age/CROPS[q.crop].time:0);
+      const ripe=fish||!q.crop||stage(q)>2;
+      if(ripe&&(fish||q.crop)&&stocked(c))continue;
+      const s=(ripe?10:c.role=='farm'?2-q.age/CROPS[q.crop].time:0);
       if(s<=bs)continue;
       const w=Math.max(d.w,d.d)/2,p=q.out?new T.Vector3(q.x+Math.sin(q.r)*(d.d/2+.7),q.y+HIP+.2,q.z+Math.cos(q.r)*(d.d/2+.7)):standBy(q.x,q.z,q.y,w*.7+.3,q.r);
       if(!p)continue;
@@ -321,7 +327,7 @@ const JOBS=[
           resHud();
           return true
         }
-        if(POWER.on(q))q.age=Math.min(CROPS[q.crop].time,q.age+dt*TUNE.tend);
+        if(POWER.on(q))q.age=Math.min(CROPS[q.crop].time,q.age+dt*TUNE.tend*cropPace(q));
         return c.t>20
       }}
     }
