@@ -312,6 +312,8 @@ const SAVES=(()=>{
     if(!asked&&D.on&&!ride){relock=true;pause()}
   });
   const busyScreen=()=>ride||hold||bp||sel||mode||D.card||D.on&&D.menu||WILDS.open||journal()||CREW.open||TECH.open||$('top').style.visibility=='hidden';
+  // the mouse was refused just now: ask once more, unless something else is on the screen by now
+  const retake=()=>{if(D.on&&!paused()&&!menuUp&&!INV.open&&!busyScreen()&&document.hasFocus())lock('again')};
   addEventListener('keydown',e=>{
     const esc=e.code=='Escape',listUp=!$('saves').hidden;
     if(!listUp&&!paused()){
@@ -328,5 +330,5 @@ const SAVES=(()=>{
     if(esc)listUp?$('saves').hidden=true:home||resume();
     else if(e.code=='KeyP'&&!listUp&&!home)resume()
   },true);
-  return{auto,pack,restore,write,play,fresh,open,list,menu,hideMenu,backdrop,held,paused,pause,resume,goHome,get cur(){return cur}}
+  return{auto,pack,restore,write,play,fresh,open,list,menu,hideMenu,backdrop,held,paused,pause,resume,retake,goHome,get cur(){return cur}}
 })();
