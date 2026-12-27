@@ -1,29 +1,30 @@
-/* The look of the main menu and the loading screen since Dec 2026: the note logo over the night city, glass buttons,
-   and an automatic reply to Jerry while the game loads. All of it hangs on the class "notes" on <html>, which js/boot.js sets (LOOK).
+/* The look of the main menu and the loading screen since Dec 2026: the note logo over the night city, and glass buttons. All of it hangs on the class "notes" on <html>, which js/boot.js sets (LOOK).
    Without that class everything looks as it did before: the reef, the Minnow and steel buttons (index.html, boot.css, metal.css). */
 @font-face{font-family:Caveat;font-weight:700;src:url(../art/caveat.woff2) format("woff2");font-display:swap}
-#boot #logo,#boot #reply,#boot #bOpts{display:none}
+#boot #logo,#boot #bOpts{display:none}
 .notes #boot{background:linear-gradient(#0a3560,#06263f);place-content:center}
 .notes #boot #logo{display:block;width:min(480px,82vw,62vh);height:auto;margin:0 auto 18px}
 /* the title is in the picture. The words stay for screen readers */
 .notes #boot h1{position:absolute!important;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 .notes #garden .city{position:absolute;left:-2%;top:-2%;width:104%;height:104%;object-fit:cover;object-position:62% 60%;animation:drift 32s ease-in-out infinite alternate}
 .notes #garden .shade{background:linear-gradient(#03182c33,#03182c00 40%,#03182c80)}
-.notes #boot:not(.ready) #garden .shade{background:#03182c8c}
 /* the picture stays behind the menu, and stands still there: sliding it by parts of a pixel softens fine lines */
 .notes #boot.ready #garden .city{animation:none}
 .notes #boot.ready #garden{opacity:1;visibility:visible}
 
-/* loading: an automatic reply to Jerry, another one each time */
-.notes #boot:not(.ready) #reply{display:block;width:min(620px,88vw);margin:0 auto;overflow:hidden;border-radius:10px;text-align:left;background:#f7fafa;color:#17303d;box-shadow:0 16px 44px #00131b99}
-#reply b{display:block;padding:11px 20px;background:#0d7f86;color:#fff;font-size:17px;font-weight:700}
-#reply div{padding:14px 20px 16px;font-size:17px;line-height:1.45;font-weight:500}
-#boot #reply p{margin:0 0 9px;font-size:inherit;font-weight:inherit;text-shadow:none}#boot #reply p:first-child{font-size:15px;color:#4a626c}
-#boot #reply p:last-child{margin:12px 0 0;font:700 27px/1 Caveat,cursive}
-.notes #boot #bar{width:min(620px,88vw);margin-top:22px;box-shadow:0 0 0 3px #fff,0 6px 18px #00131b99}
-.notes #boot #bar i{background:linear-gradient(#ffe36b,#ffc928)}
-.notes #boot:not(.ready) #bootmsg{margin-top:14px}
-.notes #boot:not(.ready) #bootnote{margin-top:10px}
+/* loading: the city is the picture. The logo sits above it, and a slim glass bar runs along the sea floor */
+.notes #boot:not(.ready){display:flex;flex-direction:column;align-items:center;padding:clamp(14px,5vh,56px) 20px clamp(12px,3.5vh,36px)}
+.notes #boot:not(.ready) #logo{width:min(380px,66vw,52vh);margin:0 auto auto}
+.notes #boot:not(.ready) #garden .shade{background:linear-gradient(#03182c33,#03182c00 30%,#03182c00 72%,#03182ccc)}
+.notes #boot #bar{width:min(760px,86vw);height:12px;margin:10px 0 0;background:#06283dcc;box-shadow:0 0 0 1.5px #6ff2e499,0 0 16px #2fd6c54d}
+.notes #boot #bar i{background:linear-gradient(#d6fff8,#5ff0dc 45%,#25b3ad)}
+.notes #boot:not(.ready) #bootmsg{margin:0}
+.notes #boot:not(.ready) #bootnote{margin:8px 0 0}
+.notes #boot.ready #garden i{display:none}
+/* on a wide screen the logo keeps to the open water on the left, where the menu has it too */
+@media(min-width:761px) and (min-height:561px){.notes #boot:not(.ready) #logo{align-self:flex-start;margin-left:clamp(4px,calc(5vw - 20px),76px)}}
+/* on a small one, leave room for the version in the corner */
+@media(max-width:760px),(max-height:560px){.notes #boot:not(.ready){padding-bottom:50px}}
 
 /* the menu: glass tubes with a lit rim, like the corridors and the monorail of the city behind them. The first one has its lights on.
    On a wide screen they keep to the left and leave the city in sight */
@@ -62,14 +63,9 @@ body.menu #menu :is(#mSave,#mSaved,#mUnstuck,#mDev,#mHome,#mQuit,#mUI,#mShow,#mM
 }
 /* a low window, or a phone on its side */
 @media(max-height:560px){
-  .notes #boot #logo{width:min(250px,60vw);margin-bottom:10px}
   .notes #boot.ready #logo{width:min(300px,60vw);margin-bottom:12px}
-  #reply div{padding:9px 16px;font-size:15px;line-height:1.35}#reply b{padding:7px 16px;font-size:15px}#boot #reply p{margin-bottom:5px}
-  .notes #boot #bar{margin-top:14px}
   .notes #boot.ready :is(#modes,#bootRow) button{min-height:46px;padding:0 20px;font-size:17px}
   .notes #boot.ready #modes button{min-height:52px}.notes #boot.ready #modes b{font-size:22px}
   .notes #boot.ready #bootRow{grid-template-columns:1fr 1fr;width:min(480px,86vw)}.notes #boot.ready #modes{width:min(480px,86vw)}
 }
-/* no room for both the logo and the reply */
-@media(max-height:440px){.notes #boot:not(.ready) #logo{display:none}}
 @media(prefers-reduced-motion:reduce){.notes #boot.ready button{transition:none!important}}
