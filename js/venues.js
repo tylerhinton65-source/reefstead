@@ -449,6 +449,22 @@ ITEMS.cposter={n:'Film poster',w:.95,d:.36,h:1.95,mk(k){
 }};
 
 /* ---------- pool ---------- */
+// a diving board, fixed to the rim. +z is out over the water
+const springboard=k=>{
+  for(const s of[-1,1]){
+    k.pipe([[s*.23,0,-.06],[s*.23,.62,-.06],[s*.23,.74,.06],[s*.23,.74,.62],[s*.23,.62,.7]],.018,STEEL);
+    k.st([s*.23,0,.02],[s*.2,.34,.3],.016,STEEL,8)
+  }
+  k.rb(.5,.07,.2,.02,0,.05,-.02,STONE);
+  k.st([-.23,.36,.3],[.23,.36,.3],.022,STEEL,10);
+  k.rb(.42,.05,2.1,.02,0,.4,.62,'#3f8d9c',0,0,GLOSS);
+  k.rb(.38,.012,1.86,.005,0,.43,.7,'#dfeeea',0,0,RUBBER);
+  k.fine(()=>{
+    k.bx(.43,.052,.09,0,.4,1.6,CLAY,0,0,0,0,GLOSS);
+    for(const y of[.13,.25])k.rb(.42,.025,.1,.01,0,y,-.12,OAK,0,0,WOOD);
+    k.sign('DEPTH: KNEES',.5,0,.2,-.16,PI,'#efe7d8','#c65f3f')
+  })
+};
 const POOL={w:5.6,d:4,y:.78,t:.3}; // the water's height, and how thick the rim is
 ITEMS.pool={n:'Swimming pool',w:5.6,d:4,h:1.05,act:'Sit',seat:[-2.12,.42,0,PI/2],big:1,
   uses:[...[0,1,2].map(i=>[S(i*TAU/3)*1.15,0,C(i*TAU/3)*.8,PI/2+i*TAU/3,'crawl',.7]),...[-1,1].flatMap(s=>[-.85,.85].map(z=>[s*2.2,0,z,-s*PI/2,'soak',.42]))],does:'pool',mk(k){
@@ -471,6 +487,7 @@ ITEMS.pool={n:'Swimming pool',w:5.6,d:4,h:1.05,act:'Sit',seat:[-2.12,.42,0,PI/2]
     for(const x of[-.24,.24])k.pipe([[x,.1,.2],[x,.98,.2],[x,1.12,.08],[x,1.12,-.16],[x,.98,-.28],[x,.2,-.28]],.02,STEEL);
     for(const y of[.32,.62]){k.rb(.46,.03,.09,.01,0,y,.2,OAK,0,0,WOOD);k.rb(.46,.03,.09,.01,0,y,-.28,WHITE)}
   });
+  k.at(w/2-.1,.9,0,-H,()=>springboard(k));
   k.fine(()=>{
     // lane lines on the floor, a ring to float in, a ball
     for(const z of[-.8,0,.8])k.bx(2.8,.006,.07,0,.06,z,'#3f8d9c');
@@ -597,7 +614,7 @@ Object.assign(PIECES,{
   bar:{n:'Bar',w:2,d:1,shell:'roomM',kit:[['bar1',0,-1.045,0],['sofa',0,1.6,PI],['juke',-4.1,1.72,PI],['palm',4.1,1.6,0]]},
   gym:{n:'Gym',w:2,d:1,shell:'roomM',kit:[['tread',-.75,-1.22,0],['tread',.75,-1.22,0],['dumb',-.8,1.85,PI],['pbag',.95,1.6,PI],['towels',-4.1,-1.88,0],['snake',4.2,-1.7,0],['fern',-4.2,1.7,0]]},
   cinema:{n:'Movie theater',w:2,d:2,shell:'roomL',dark:1,kit:[['cscreen',0,-4.12,0],['carpet',0,-.55,0],...[-1.65,-.4,.85].flatMap(z=>[['cseats',-1.9,z,PI],['cseats',1.9,z,PI]]),['snack1',0,3.65,PI],
-    ['cposter',-4.45,0,H],['cposter',4.45,0,-H],['ticket',4.0,4.0,PI+PI/4],['reels',-4.05,4.05,PI-PI/4],['palm',-4.1,-4.1,0],['snake',4.15,-4.15,0]]},
+    ['pframe',-4.5,0,H],['pframe',4.5,0,-H],['ticket',4.0,4.0,PI+PI/4],['reels',-4.05,4.05,PI-PI/4],['palm',-4.1,-4.1,0],['snake',4.15,-4.15,0]]},
   swim:{n:'Swimming pool room',w:2,d:2,shell:'roomL',kit:[['pool',0,0,0],['lounge',-.95,3.55,PI],['parasol',0,3.7,0],['lounge',.95,3.55,PI],['hottub',0,-3.55,0],
     ['guard',-3.95,0,H],['floats',4.3,0,-H],['palm',-4.1,4.1,0],['towels',4.05,-4.3,0],['fern',-4.1,-4.1,0],['snake',4.15,4.15,0]]},
   shops:{n:'Shops',w:2,d:2,shell:'roomL',kit:[['clothes1',0,-3.4,0],['books1',-3.4,0,H],['flowers1',3.4,0,-H],['sofa',0,3.95,PI],['rug2',0,0,0],['palm',0,0,0],
@@ -611,5 +628,5 @@ const TABS={
 };
 // what the floor is made of: [colour, surface]
 const FLOOR={bath:['#b9cfcd',TILE],gym:['#5d6b70',RUBBER],canteen:['#d8c9ae',WOOD],bar:['#8a5f42',WOOD],cinema:['#5a3238',CLOTH],swim:['#d9d2c0',TILE],shops:['#c9a87c',WOOD]};
-return{COST,TABS,FLOOR,SCREEN,POOL,bits:{drink,stool,shirt}}
+return{COST,TABS,FLOOR,SCREEN,POOL,springboard,bits:{drink,stool,shirt}}
 })();
