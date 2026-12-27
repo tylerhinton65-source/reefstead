@@ -27,7 +27,7 @@ const shade=new THREE.ShaderMaterial({
 }),flat=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
 function ground(t,g){
   const d=ITEMS[t];
-  if(d.out||d.wall||d.flat||d.at||t=='stairs'||t=='ladder')return;
+  if(d.out||d.wall||d.flat||d.at||d.built||t=='stairs'||t=='ladder')return;
   const m=new THREE.Mesh(flat,shade);
   m.scale.set(d.w+.42,1,d.d+.42);
   m.position.y=.034;

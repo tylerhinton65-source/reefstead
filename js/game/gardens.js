@@ -2,6 +2,7 @@
 // A few places in the home reef where coral grows thick: big rocks in the middle, table and tree corals over them, plates,
 // pillars and tubes around, small things at the edge. Between them the sand and grass stay calm. The single corals in
 // reef.js were thinned out to pay for this. Where they are: GARDENS in reef.js. Everything here is ordinary decor: a base built over it hides it.
+const CORALKIT={}; // the coral models [g: far, hi: near], also for oases.js
 {
   const W=new T.Color('#ffffff'),q=new T.Color,S=Math.sin,C=Math.cos;
   // shade: dark and cool at the foot, pale at the growing tips. The colour of each coral is put over it
@@ -81,7 +82,7 @@
     }
   });
   const kinds={thicket,rose,pillars,tree,table};
-  const G={};
+  const G=CORALKIT;
   for(const k in kinds)G[k]={g:kinds[k](0),hi:kinds[k](1),mat:k=='rose'?mFarm:mRock};
   // from reef.js: staghorn, tubes, fans, brains
   ['stag','tubes','fan','brain'].forEach((k,i)=>G[k]={g:CORALS[i][0],hi:CORALS[i][1],mat:mRock});
