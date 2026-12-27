@@ -423,13 +423,21 @@ Big animals also steer round thin and tall things (`AROUND` in `game/fish.js`): 
 ## The surface (`surface.js`)
 Waves, sky, stars, gulls, a buoy. `SURFACE.air` is true when your head is out. `SURFACE.level(x,z,t)` gives the water height.
 
+## The cast: Jerry and Nora
+Ready-made people from the Microsoft Rocketbox library (MIT, the notice is in every file in `people/`), repainted. Tyler picked them over the ones made in code. Only the office uses them so far; the twelve colonists are still `folk.js`.
+- `people/jerry.js` and `people/nora.js` hold a body, its skeleton and its pictures (about 1.2 and 1.6 MB), `people/moves.js` ten seconds each of standing, talking, talking big, walking and sitting, for men and women. The pictures are inside the `.js` files because the Windows app opens the game from disk, where a loose picture can't go on a model. `tools/people/README.md` says how to make more.
+- They are fetched the first time `CAST.get(id)` is called: 0 while loading, 1 when there, -1 if it failed. Without Jerry the office uses the old one from `people.js`, without Nora it goes on alone.
+- `CAST.pose(c,dt,clock)` takes the same `c` as `FOLK.pose`. The recordings fade into each other (`r.wt`). `c.says` brings in the talking hands, raised brows in `c.mood` the bigger ones. A walk follows `c.stride`, so the feet don't slide. On top of that: the head turns to `c.you`, the eyes get there first, blinking, a wave, and the mouth and moods from `feel.js`.
+- One effect for everything (`paint`), ready before play through `CAST.spare()`. Raise `VERSION` when a file in `people/` changes, or browsers keep the old one.
+- Jerry is 6,700 triangles and Nora 9,800, against about 100,000 for the ones made in code.
+
 ## The opening at the office (`js/office.js` shapes, `js/game/intro.js` the story, `INTRO`)
 Tyler's idea (Dec 26 2026), instead of an intro video: a cubicle, Jerry's talk, an anger bar that always runs out, the rage quit, "JERRY!", quitting, the elevator. About a minute and a quarter. It goes black at the elevator. The bank and the boat dealer come next, one small set each with black in between, in place of the card with `THEN`: no street (Tyler, Dec 26 2026). The whole opening should take about two minutes and stay politically neutral.
 - **The story** is `play()`, one long function from top to bottom. `yield` waits a frame, `yield*wait(s)`, `yield*until(f)`, `yield*says(line)` wait for longer. Add a step by adding a line.
 - **A scene of its own.** While `INTRO.on`, `frame()` in `main.js` runs `INTRO.step` instead of the sea, and `fx.of` is the scene to draw. It has copies of all the lights of the sea, so no effect is prepared twice: if a light is added to the game it is copied by itself. It stands at y = 100, above the water, so nothing grows algae.
 - **When it plays:** a save with `of:1` (`START_STORY`), until it is over. The game underneath is ready on the boat and nothing in it moves. Closing the game halfway starts the office again.
 - **Skipping:** never before you have quit on Jerry once (`reefstead-office`, per device), then with X or a button. Dev mode has "Play the office again" in the pause menu.
-- **Jerry** is `PEOPLE.JERRY` if there is one, else a stand-in, moved by `FOLK.pose` with a few fields only the office uses: `you` (who is being talked to), `says` (talking hands), `mood` (a fixed face). Jerry is not in `COLONY.L`.
+- **Jerry and Nora** are the ready-made people (The cast, above). Nora stands by the water, comes over when you start breaking things, and has a word for you on your way out (Claude's idea). They are moved by a few fields only the office uses: `you` (who is being talked to), `says` (talking hands), `mood` (a fixed face). Jerry is not in `COLONY.L`.
 - **Words** are `OFFICETALK` in `js/lines.js`, recorded by `tools/record-voice.py` with voices of their own. Without a recording the words stay on screen long enough to read.
 - Keys and touches are heard here first (`take`) and never reach the game. Tests: `INTRO.use()` is a click, `INTRO.K` the keys, `INTRO.me` you.
 

@@ -276,5 +276,9 @@ jerry:{
   sea:'Atlantis? Is that a competitor?',
   last:'So, is that a no on the presentation?'
 },
+nora:{
+  quit:'Fourteen versions. I would have quit at three.',
+  bye:'Send me a postcard!'
+},
 yell:{jerry:'JERRY!'}
 };

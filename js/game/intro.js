@@ -131,18 +131,27 @@ function make(){
   ]
 }
 
-/* ---- Jerry ---- PEOPLE.JERRY, or a stand-in until there is one. A colonist's body, but never on the list of colonists */
-const who=()=>PEOPLE.JERRY||{...PEOPLE.WHO[2],id:'jerry0',suit:'#c3ced8',trim:'#7a2f35',cut:0,skin:'#e0ad8d',beard:0};
-function jerry(){
-  if(boss||!FOLK.ready(who()))return;
-  const w=who(),r=FOLK.rig(w);
+/* ---- Jerry and Nora ---- the ready-made people in js/game/cast.js. If Jerry can't be loaded, the one from people.js steps in */
+const who=()=>PEOPLE.JERRY;
+let nora=null;
+const person=(i,w,r,x,z)=>{
   sc.add(r.g);
-  FOLK.wear(r,false);
   r.g.visible=true;
-  boss={i:99,w,r,p:new T.Vector3(1,UP,-8),yaw:0,pose:'stand',speed:0,stride:0,legs:[],spot:null,out:false,hello:1e9,wave:0,talk:0,says:0,you:null,mood:null,task:{up:.5},way:[]}
+  return{i,w,r,p:new T.Vector3(x,UP,z),yaw:0,pose:'stand',speed:0,stride:0,legs:[],spot:null,out:false,hello:1e9,wave:0,talk:0,says:0,you:null,mood:null,task:{up:.5},way:[]}
+};
+const COOLER=[-.95,3.1]; // where Nora stands at first, by the water
+function people(){
+  const j=boss?1:CAST.get('jerry');
+  if(!boss&&j>0)boss=person(99,who(),CAST.rig('jerry'),1,-8);
+  else if(j<0&&FOLK.ready(who())){
+    const r=FOLK.rig(who());
+    FOLK.wear(r,false);
+    boss=person(99,who(),r,1,-8)
+  }
+  // the opening goes on without her if she isn't there in time
+  if(boss&&!nora&&CAST.get('nora')>0)nora=person(98,PEOPLE.NORA,CAST.rig('nora'),...COOLER),nora.yaw=2.6
 }
-function bossStep(dt){
-  const c=boss;
+function personStep(c,dt){
   if(!c)return;
   let turn=null;
   if(c.way.length){
@@ -162,7 +171,7 @@ function bossStep(dt){
   if(turn!=null){const d=Math.atan2(Math.sin(turn-c.yaw),Math.cos(turn-c.yaw));c.yaw+=d*Math.min(1,dt*6)}
   if(c.you)c.you.p.set(me.x,UP,me.z);
   c.says=mix(c.says,c.talk>clock?1:0,Math.min(1,dt*6));
-  FOLK.pose(c,dt,clock)
+  (c.r.cast?CAST:FOLK).pose(c,dt,clock)
 }
 const YOU={i:0,p:new T.Vector3};
 
@@ -296,12 +305,12 @@ function sound(t,vol=1){ // a recorded line. Gives a function that says whether 
   if(p)p.catch(()=>bad=true);
   return()=>over||bad&&clock-t0>guess||clock-t0>guess*2+3
 }
-function*says(t,vol){
-  show('Jerry',t);
+function*says(t,vol,c=boss,name='Jerry'){
+  show(name,t);
   const over=sound(t,vol);
-  if(boss)boss.talk=clock+99;
+  if(c)c.talk=clock+99;
   yield*until(over);
-  if(boss)boss.talk=0;
+  if(c)c.talk=0;
   yield*wait(.35);
   show()
 }
@@ -403,6 +412,8 @@ function*play(){
   list();
   $('ofList').hidden=false;
   blocks.add('cube');
+  // Nora comes over to see who is shouting
+  if(nora){nora.way=[[.5,2.3]];nora.you=YOU;nora.mood=[.1,.8,0,0]}
   yield*until(()=>RAGE.every(([k,,n])=>did[k]>=n));
   yield*wait(1);
   $('ofList').hidden=true;
@@ -453,6 +464,15 @@ function*play(){
   yield*until(()=>me.z>-8.3||go.button);
   if(c)c.mood=[-.2,.8,.2,0];
   yield*says(J.last,.6);
+  const n=nora;
+  if(n){
+    n.mood=[.7,.45,0,0];
+    yield*until(()=>me.z>-2.6||go.button);
+    yield*says(OFFICETALK.nora.quit,1,n,'Nora');
+    n.mood=[1,.3,0,.05];
+    n.wave=clock+3;
+    yield*says(OFFICETALK.nora.bye,1,n,'Nora')
+  }
   yield*until(()=>go.button);
   yield*wait(.8);
   SOUND.play('ding');
@@ -514,7 +534,9 @@ function begin(){
   Object.assign(me,{x:-2.5,z:-.16,y:1.2,eye:1.2,yaw:0,pit:-.1,sit:true,jx:0,jy:0});
   me.v.set(0,0,0);
   for(const k in K)K[k]=0;
-  if(boss)Object.assign(boss,{pose:'stand',speed:0,way:[],you:null,mood:null,talk:0,says:0,wave:0}),boss.p.set(1,UP-9,-8);
+  const calm=()=>({pose:'stand',speed:0,way:[],you:null,mood:null,talk:0,says:0,wave:0});
+  if(boss)Object.assign(boss,calm()).p.set(1,UP-9,-8);
+  if(nora)Object.assign(nora,calm(),{yaw:2.6}).p.set(COOLER[0],UP,COOLER[1]);
   keysOff();
   VOICE.hush();
   $('msg').hidden=true;
@@ -537,6 +559,7 @@ function end(){
   fx.of=null;
   if(voice)voice.pause();
   voice=null;
+  CAST.away();
   [U.uRoom.value,U.uHome.value]=was;
   document.body.classList.remove('office');
   ui.classList.add('out'); // the boat comes up out of the dark
@@ -672,12 +695,13 @@ function step(dt){
   go.dt=dt;
   clock+=dt;
   U.uT.value+=dt;
-  jerry();
+  people();
   const r=it&&it.next();
   if(!on||r&&r.done)return;
   walk(dt);
   aim();
-  bossStep(dt);
+  personStep(boss,dt);
+  personStep(nora,dt);
   flyStep(dt);
   capStep();
   chairStep(dt);
@@ -731,5 +755,5 @@ function step(dt){
   SOUND.update(dt,{on:true,dry:true,depth:0,speed:0,motor:false,day:1,region:'home',mute:true});
   SOUND.near({})
 }
-return{begin,end,step,make,me,get on(){return on},get due(){return due},set due(v){due=v},get scene(){return sc},get boss(){return boss},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
+return{begin,end,step,make,me,get on(){return on},get due(){return due},set due(v){due=v},get scene(){return sc},get boss(){return boss},get nora(){return nora},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
 })();
