@@ -193,29 +193,65 @@ function berth(s,v){
   const b=s.dock,{x,y,z}=s.f;
   return v.set(b.x+Math.cos(b.r)*x+Math.sin(b.r)*z,Math.max(b.y,H(b.x+Math.sin(b.r)*z,b.z+Math.cos(b.r)*z))+y,b.z-Math.sin(b.r)*x+Math.cos(b.r)*z)
 }
+/* What an errand sub has to stay clear of: rooms, towers, skybridges, buildings, landmarks and monorail tracks.
+   [x, z, half width of a square or radius, bottom, top, 1 for a square] */
+function inWay(s){
+  const L=[];
+  for(const f of feetL)L.push([f.x,f.z,f.sq?2.6:f.r,f.y,f.y+f.h,f.sq]);
+  // roofs and masts on top of the towers. The spire's needle is the tallest
+  for(const m of base.m)if(SKYP(m.t)&&!DOME(m.t)&&!cm.has(key(m.i,m.k,m.l+1)))for(const[i,k]of cellsOf(m))L.push([i*CE,k*CE,2.6,m.y0+m.l*LV,m.y0+m.l*LV+(m.t=='spire'?24:8),1]);
+  for(const b of[...city.b,...PLACES.sites])if(b!=s.dock&&!b.m)L.push([b.x,b.z,TYPES[b.t].r,b.y-9,b.y+TYPES[b.t].h]);
+  for(const l of city.l)for(const p of l.pts)L.push([p.x,p.z,1.3,p.y-1.5,p.y+3.4]);
+  return L
+}
+const SUBR={cargo:5.5,manta:5}; // half a sub's length, with a little to spare. A taxi: 3.4
+const bumps=(o,p,r)=>{
+  if(p.y>o[4]+2.2||p.y<o[3]-2)return false;
+  const x=Math.abs(p.x-o[0]),z=Math.abs(p.z-o[1]);
+  return o[5]?Math.hypot(Math.max(0,x-o[2]),Math.max(0,z-o[2]))<r:Math.hypot(x,z)<o[2]+r
+};
+// is the way free from metre `at` on? Whatever the sub is touching to begin with, such as its own dock, doesn't count
+function subWay(s,cv,len,at,ends){
+  const r=SUBR[s.f.v]||3.4,v=new T.Vector3,L=inWay(s).filter(o=>!ends.some(p=>bumps(o,p,r)));
+  for(let d=at;d<len;d+=1.5){
+    cv.getPointAt(d/len,v);
+    if(v.y>57||d>10&&d<len-6&&v.y<H(v.x,v.z)+2.5||L.some(o=>bumps(o,v,r)))return false
+  }
+  return true
+}
+/* One look for a way there or back. It bends out further on each try (s.tries), and moveSub asks again a moment later
+   if nothing was free, so a sub waits at its dock rather than drive through a tower. */
 function sendSub(s){
-  const from=s.m.position.clone(),f=new T.Vector3(Math.sin(s.m.rotation.y),0,Math.cos(s.m.rotation.y));
+  const from=s.m.position.clone(),f=new T.Vector3(Math.sin(s.m.rotation.y),0,Math.cos(s.m.rotation.y)),n=s.tries=(s.tries||0)+1;
   let to;
+  s.wait=n%12?.1:4;
   if(s.home){
     const c=city.b.filter(b=>b!=s.dock);
     if(!c.length){s.wait=5;return}
     const b=c[R()*c.length|0],a=R()*6.3,q=TYPES[b.t].r+s.f.q;
     to=new T.Vector3(b.x+Math.sin(a)*q,Math.max(b.y,H(b.x+Math.sin(a)*q,b.z+Math.cos(a)*q))+4.500+R()*6,b.z+Math.cos(a)*q)
   }else to=berth(s,new T.Vector3);
-  const d=from.distanceTo(to);
-  let alt=Math.max(from.y,to.y)+7+R()*6;
+  const d=from.distanceTo(to),side=(R()-.5)*(n<3?8:Math.min(150,n*15)),sx=(to.z-from.z)/(d||1)*side,sz=(from.x-to.x)/(d||1)*side;
+  let alt=Math.max(from.y,to.y)+5+R()*Math.min(30,6+n*2);
   for(let t=0;t<=1;t+=.05){
-    const x=mix(from.x,to.x,t),z=mix(from.z,to.z,t);
-    alt=Math.max(alt,H(x,z)+9);
-    for(const b of city.b)if(b!=s.dock&&Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+3)alt=Math.max(alt,b.y+TYPES[b.t].h+4)
+    const k=Math.sin(t*PI);
+    alt=Math.max(alt,H(mix(from.x,to.x,t)+sx*k,mix(from.z,to.z,t)+sz*k)+9)
   }
+  alt=Math.min(alt,54);
   const P=[from,from.clone().addScaledVector(f,s.home?s.f.q+4:1).setY(mix(from.y,alt,.4))];
-  for(const t of[.25,.5,.75])P.push(new T.Vector3(mix(from.x,to.x,t)+(t==.5?(R()-.5)*8:0),alt,mix(from.z,to.z,t)));
+  for(const t of[.25,.5,.75]){
+    const k=Math.sin(t*PI);
+    P.push(new T.Vector3(mix(from.x,to.x,t)+sx*k,alt,mix(from.z,to.z,t)+sz*k))
+  }
   P.push(to.clone().setY(mix(to.y,alt,.35)).lerp(from.clone().setY(to.y),4/(d+4)),to);
-  s.cv=new T.CatmullRomCurve3(P,false,'centripetal');
-  s.len=s.cv.getLength();
-  s.t=0;
-  s.home=!s.home
+  const cv=new T.CatmullRomCurve3(P,false,'centripetal'),len=cv.getLength();
+  if(!subWay(s,cv,len,0,s.home?[from]:[from,to]))return;
+  s.cv=cv;
+  s.len=len;
+  s.t=s.tries=0;
+  s.home=!s.home;
+  s.saw=feetL;
+  s.saw1=city.b.length+city.l.length
 }
 function moveSub(s,dt){
   const m=s.m;
@@ -226,6 +262,12 @@ function moveSub(s,dt){
     m.rotation.z*=1-dt*2;
     if(s.wait<0)sendSub(s);
     return
+  }
+  // something was built since it left: if that is in the way, stop and look for another way home
+  if(s.saw!=feetL||s.saw1!=city.b.length+city.l.length){
+    s.saw=feetL;
+    s.saw1=city.b.length+city.l.length;
+    if(!subWay(s,s.cv,s.len,s.t,s.home?[m.position,berth(s,new T.Vector3)]:[m.position])){s.cv=null;s.home=false;s.wait=1;return}
   }
   const u0=s.t/s.len;
   s.t+=dt*s.f.sp*clamp(Math.min(u0*8,(1-u0)*8)+.18,.18,1);
