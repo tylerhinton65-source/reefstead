@@ -473,6 +473,8 @@ Tyler's idea (Dec 26 2026), instead of an intro video: a cubicle, Jerry's talk, 
 - **The look** (Tyler, Dec 26 2026: like a real cabin cruiser): dark blue hull with a red line, white cabin, wheelhouse with big dark windows, steel bow rail, kayak on the roof. The dark glass (`shade` in `js/boat.js`) is only drawn from the outside, so from the wheel and from the cabin you see out. The wheelhouse roof is `shelter`, its lean `RAKE` and `REAR`.
 - **In and out:** `dive()` and `climb()` glide you along a curve at the ladder. A lamp-lit line runs from there down to the reef.
 - **The sea** leaves a hole where the hull is and foams along it (`hullW` in `surface.js`, which must match `hull` in `js/boat.js`).
+- **Behind the boat** the water is held down below the step you dive from (`calm` in `surface.js`, the same sum in the sea's shader), so waves never wash over it.
+- **The dock in the opening** has the same sea and sky: `SURFACE.twin(height, wave)` makes a copy of them for another scene.
 - **Light:** `SHIP.shade()` turns the sunlight to where the sun stands in the sky and draws small sharp shadows round the boat, on every other frame. The shadow box stops just under the water, so the reef costs nothing.
 - A thing that has to look clean near the waterline goes in `dry()`, or the hull paint grows algae on it.
 

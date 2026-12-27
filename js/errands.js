@@ -236,26 +236,6 @@ function rooms(k){
   k.pipe([[-3,.32,END-.16],[-3.4,.1,-3.1],[-3.9,.25,-3.6]],.02,'#d8c79a');k.pipe([[5.9,.32,END-.16],[6,.15,-3.1],[6.1,.1,-3.6]],.02,'#d8c79a')
 }
 const parts={cash:{at:[0,-9,0],mk:k=>stack(k,0,0,0,4)}};
-// all the way round: a bright harbor morning that you should have seen years ago
-function harbor(x,W,H){
-  sky(x,W,H*.62,'#5fa8d3','#e4f0ef');
-  x.fillStyle='#ffffffb0';
-  for(let i=0;i<22;i++){const X=(i*197)%W,Y=H*(.1+.3*((i*41)%17)/17),w=W*(.014+.016*((i*13)%7)/7);for(let j=0;j<5;j++){x.beginPath();x.ellipse(X+(j-2)*w*.6,Y-S(j*1.6)*w*.12,w*.55,w*.2,0,0,TAU);x.fill()}}
-  for(const[y,a,c]of[[.545,.05,'#9dbcc6'],[.565,.035,'#7fa3a6'],[.585,.02,'#6b9183']]){
-    x.fillStyle=c;x.beginPath();x.moveTo(0,H*.62);
-    for(let i=0;i<=120;i++){const u=i/120*TAU;x.lineTo(W*i/120,H*(y-a*(.5+.3*S(u*3+y*40)+.2*S(u*7+y*90))))}
-    x.lineTo(W,H*.62);x.fill()
-  }
-  // the marina: masts, and a yacht that is not for you
-  for(let i=0;i<46;i++){const X=(i*W/46+S(i*9)*40+W)%W;x.fillStyle='#f4f1e8';x.fillRect(X-9,H*.6,18+i%3*6,H*.014);x.strokeStyle='#e9eef0';x.lineWidth=1.6;x.beginPath();x.moveTo(X,H*.6);x.lineTo(X,H*(.555-.02*(i%4)));x.stroke()}
-  x.fillStyle='#fff';x.beginPath();x.moveTo(W*.61,H*.585);x.lineTo(W*.7,H*.575);x.lineTo(W*.69,H*.615);x.lineTo(W*.62,H*.615);x.fill();x.fillRect(W*.63,H*.562,W*.04,H*.02);x.fillRect(W*.638,H*.546,W*.022,H*.02);
-  x.fillStyle='#23404f';x.fillRect(W*.633,H*.568,W*.034,H*.007);
-  x.fillStyle='#3d8fa3';x.fillRect(0,H*.614,W,H)
-}
-function waves(x,W,H){
-  x.fillStyle='#2f8496';x.fillRect(0,0,W,H);
-  for(let i=0;i<170;i++){const X=(i*89)%W,Y=(i*53)%H,l=18+i%6*9;x.strokeStyle=i%3?'#5fb3bd66':'#d8f1ee55';x.lineWidth=1.5+i%3;for(const o of[0,-W]){x.beginPath();x.moveTo(X+o,Y);x.quadraticCurveTo(X+o+l/2,Y-5,X+o+l,Y);x.stroke()}}
-}
 const pictures={
   shop:{at:[-.4,2.5,5.1],w:5.6,h:.75,ry:PI,px:[1120,150],draw:(x,W,H)=>{x.fillStyle='#f0ead9';x.fillRect(0,0,W,H);text(x,'HONEST HANK\'S BOATS',W/2,H*.62,H*.56,'#8d4a38',700);text(x,'They float when they leave',W/2,H*.9,H*.2,'#4c6a72',600)}},
   price:{at:[1.047,1.003,-1.584],w:.84,h:.66,ry:-.18,rx:-.13,px:[504,396],draw:(x,W,H)=>{x.fillStyle='#22312f';x.fillRect(0,0,W,H);
@@ -263,7 +243,7 @@ const pictures={
     text(x,'ALL YOUR SAVINGS',W/2,H*.6,H*.118,'#ffd27a',700);text(x,'No mortgage. No lawn. No boss.',W/2,H*.8,H*.085,'#f4efe2',500)}}
 };
 const walls=[[-9,-5.2,-9,9],[5.9,9,-9,9],[-9,9,4.9,9],[-9,9,-9,END+.12],[-1.02,-.22,-.05,.75],[-4.5,-3,-2,-1],[.5,1.6,-2,-1.3],[2.3,2.9,1.6,2.2]];
-return{rooms,parts,pictures,walls,harbor,waves,SEA,END,BOATAT,BOATRY,ON,START:[.35,3.1],DEALER:[-.95,-.75],BARREL:[-.62,.84,.35],
+return{rooms,parts,pictures,walls,SEA,END,BOATAT,BOATRY,ON,START:[.35,3.1],DEALER:[-.95,-.75],BARREL:[-.62,.84,.35],
   sun:[[6,12,7],[0,0,-1.5],2.5,'#ffe9c4'],sky:['#eef5f5','#b5ab92',1.5],room:0}
 })();
 return{bank,pier}

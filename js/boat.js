@@ -369,14 +369,28 @@ function helm(k){
     k.st([-.56,1.62,-2.95],[-.56,1.82,-3.04],.012,CHROME,8);
     k.sp(.032,-.56,1.83,-3.045,COR,0,1,1,1,12);
     mug(k,-1.33,1.575,-2.88,COR);
-    // the captain's chair came from the office. Of course it did
-    k.at(-.95,SOLE,-3.95,PI+.25,()=>{
-      for(let i=0;i<5;i++){const a=i*TAU/5;k.pipe([[0,.13,0],[S(a)*.16,.12,C(a)*.16],[S(a)*.29,.07,C(a)*.29]],.022,DARK);k.sp(.035,S(a)*.29,.035,C(a)*.29,'#11181b',0,1,1,1,10)}
-      k.cy(.03,.03,.36,0,.3,0,CHROME,0,14);
-      cush(k,.52,.12,.5,0,.52,0,'#3a4650');
-      tip(k,0,.86,-.26,.12,0,()=>{cush(k,.48,.62,.1,0,.08,0,'#3a4650');k.at(0,.42,.0,0,()=>cush(k,.3,.14,.09,0,0,0,'#3a4650'))});
-      k.pipe([[0,.46,-.1],[0,.5,-.3],[0,.72,-.32]],.025,DARK);
-      both(s=>{k.pipe([[s*.2,.47,0],[s*.31,.5,0],[s*.31,.7,0]],.018,DARK);rb(k,.07,.035,.28,.02,s*.31,.72,.0,DARK)})
+    // the captain's seat: white and navy, on a steel post, with arms and a rest for your feet
+    k.at(-.95,SOLE,-3.95,-.14,()=>{
+      const PAD='#f2efe7',BLUE='#1f3a5c';
+      k.la([[0,.05],[.06,.045],[.2,.03],[.23,.012],[.23,0]].reverse(),0,0,0,CHROME,0,30,2);
+      k.cy(.045,.055,.42,0,.25,0,CHROME,0,20);
+      k.cy(.065,.065,.1,0,.44,0,DARK,0,20);
+      k.pipe([[-.16,.2,.05],[-.17,.19,.3],[.17,.19,.3],[.16,.2,.05]],.014,CHROME);
+      k.pipe([[-.16,.2,.05],[0,.24,.0],[.16,.2,.05]],.014,CHROME);
+      rb(k,.52,.07,.48,.03,0,.52,.0,SNOW,0,0,21);
+      cush(k,.5,.13,.5,0,.6,.02,PAD);
+      cush(k,.3,.05,.36,0,.655,.03,BLUE);
+      tip(k,0,.92,-.25,-.13,0,()=>{
+        rb(k,.52,.6,.05,.024,0,0,-.05,SNOW,0,0,21);
+        cush(k,.5,.58,.12,0,0,.02,PAD);
+        cush(k,.3,.42,.06,0,-.02,.075,BLUE);
+        both(s=>cush(k,.1,.44,.09,s*.21,-.02,.06,PAD,0,0));
+        k.pipe([[-.2,.3,-.06],[-.17,.36,-.07],[.17,.36,-.07],[.2,.3,-.06]],.012,CHROME)
+      });
+      both(s=>{
+        k.pipe([[s*.26,.52,-.16],[s*.31,.6,-.15],[s*.31,.76,-.12]],.016,CHROME);
+        cush(k,.08,.06,.36,s*.31,.79,.02,BLUE)
+      })
     })
   })
 }
@@ -652,7 +666,21 @@ const cast=(k,f)=>dry(k,()=>k.fine(f)),dyn=[
   }),an:(o,t)=>{o.rotation.z=.16*S(t*.37)+.07*S(t*.91)}},
   // the flag
   {at:[-1.93,2.24,BACK-.33],mk:k=>cast(k,()=>{
-    for(const s of[1,-1])sheet(k,(u,v)=>[.04*S(u*7)*u,-.36*v*(1-.12*u)-.06*u*u,-.6*u],14,4,(x,y)=>y>-.12?COR:y>-.24?CREAM:'#2d8f95',17,s)
+    // stars and stripes: it hangs along the leaning staff (down and a bit forward), and waves more towards the end
+    const H=.46,L=.87,at=(u,v,o=0)=>[.05*S(u*8-v)*u+.12*H*v*(1-u)+o,-H*v-.07*u*u,.32*H*v-L*u];
+    for(const s of[1,-1]){
+      for(let i=0;i<13;i++)sheet(k,(u,v)=>at(u,(i+v)/13),16,1,i%2?'#f6f3ec':'#b5202f',17,s);
+      sheet(k,(u,v)=>at(u*.4,v*7/13,-s*.004),8,3,'#1f2f5c',17,s);
+      const P=[];
+      for(let r=0;r<9;r++)for(let c=0;c<(r%2?5:6);c++){
+        const u=(r%2?.0667:.0333)+c*.0667,v=(r+1)*.0538,q=i=>{const a=i*PI/5,d=i%2?.0055:.0135;return at(u+S(a)*d/L,v-C(a)*d/H,-s*.008)};
+        for(let i=0;i<10;i++)P.push(...at(u,v,-s*.008),...(s>0?[...q(i),...q(i+1)]:[...q(i+1),...q(i)]))
+      }
+      const g=new T.BufferGeometry;
+      g.setAttribute('position',new T.Float32BufferAttribute(P,3));
+      g.computeVertexNormals();
+      k.add(g,'#ffffff',0,null,17)
+    }
   }),an:(o,t)=>{o.rotation.y=.35+.28*S(t*1.7)+.12*S(t*3.9);o.rotation.x=.07*S(t*2.3)}},
   // the supply crate: box, lid, and the ore in it. lid is 0 shut to 1 open
   {at:CRATE,mk:k=>cast(k,()=>k.at(0,0,0,-PI/2,()=>{
