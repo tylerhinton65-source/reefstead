@@ -6,7 +6,7 @@
    it needs fairly level ground, clear of big rocks, vents and landmarks. */
 const DEPOSITS=(()=>{
 const T=THREE,S=Math.sin,C=Math.cos,{Kit,ORE,hash}=MODELS;
-const NAME={iron:'Iron deposit',sand:'Sand deposit',copper:'Copper deposit'},COL={iron:'#ff8a5c',sand:'#ffe6a0',copper:'#4fd6b0'};
+const NAME={iron:'Iron deposit',sand:'Sand deposit',copper:'Copper deposit',glass:'Fire glass deposit'},COL={iron:'#ff8a5c',sand:'#ffe6a0',copper:'#4fd6b0',glass:FIREGLASS.COL};
 const L=[['sand',40,-50],['iron',-2,76],['copper',-74,10],...FLATS.ore].map(([k,x,z])=>({
   k,x,z,r:9,
   n:NAME[k],
@@ -48,7 +48,7 @@ function model(kind,hi){
   }else{
     // rock with the ore breaking out of it
     ORE[kind](k,hi);
-    const c=kind=='iron'?'#8a5a48':'#7c8a86';
+    const c={iron:'#8a5a48',glass:'#3a2c30'}[kind]||'#7c8a86';
     k.add(CLIFFS.hew(hi?3:1,kind.length*7,[.95,.5,.8]),c,0,k.m(-.12,.02,-.1,0,.6),CLIFFS.ROCK);
     // up close, broken pieces and bright nuggets all over it
     if(hi&&kind=='iron')for(let i=0;i<26;i++){

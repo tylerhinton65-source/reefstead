@@ -1,5 +1,5 @@
 /* ---------- Survival: three materials, a tank of air, and a pod to come home to ---------- */
-const RK=['iron','sand','copper'],RN={iron:'Iron',sand:'Sand',copper:'Copper'},RCOL={iron:'#c2552f',sand:'#e3c67c',copper:'#2a9f83'};
+const RK=['iron','sand','copper'],RN={iron:'Iron',sand:'Sand',copper:'Copper',glass:FIREGLASS.NAME},RCOL={iron:'#c2552f',sand:'#e3c67c',copper:'#2a9f83',glass:FIREGLASS.COL};
 /* The game is a solo survival builder now. true hides the city: the sandbox town, and in survival every city
    building except the ones in KEEP. Nothing is deleted; set it to false and the whole city is back. */
 const SOLO=true,KEEP=['station','dock','turbine','solar','solarbig','geo','mine'],solo=()=>SOLO&&G.story;
@@ -31,20 +31,26 @@ const givesAir=b=>(b.t=='pod'||b.t=='airplant')&&POWER.on(b);
 const LOWAIR=90; // the first warning, at a minute and a half
 const clock=s=>{s=Math.max(0,Math.ceil(s));return(s/60|0)+':'+(s%60+'').padStart(2,'0')};
 // G.res is the one shared pool: everything gathered or dug goes straight in, everything built comes out of it
-const G={story:false,res:{iron:0,sand:0,copper:0},air:AIR,tgt:null,grab:false,pulse:false,cool:0,fire:0,warn:0,out:0,said:{}};
+const G={story:false,res:{iron:0,sand:0,copper:0,glass:0},spent:0,air:AIR,tgt:null,grab:false,pulse:false,cool:0,fire:0,warn:0,out:0,said:{}};
 const airMax=()=>AIR+LOOT.n.air+5*Math.min(city.b.length-(SHIP.b?0:1)+(SOLO?base.m.length:0),15);
 const short=t=>{
   if(!G.story||G.dev||!COST[t])return'';
   const L=RK.map((k,i)=>[COST[t][i]-G.res[k],k]).filter(a=>a[0]>0);
+  if(GLASS.lack(t))L.push([GLASS.lack(t),'fire glass from Ember Ridge']);
   return L.length?'Needs '+L.map(a=>`${a[0]} more ${a[1]}`).join(' and '):''
 };
-const pay=(t,d)=>{if(G.story&&COST[t]&&!(G.dev&&d>0)){RK.forEach((k,i)=>G.res[k]=Math.max(0,G.res[k]-COST[t][i]*d));resHud()}};
+const pay=(t,d)=>{if(G.story&&COST[t]&&!(G.dev&&d>0)){RK.forEach((k,i)=>G.res[k]=Math.max(0,G.res[k]-COST[t][i]*d));GLASS.pay(t,d);resHud()}};
 const need=t=>solo()?0:G.story&&t=='spire'?20:TYPES[t].need;
 function resHud(){
   $('res').replaceChildren(...RK.map(k=>{
     const d=document.createElement('span'),i=document.createElement('i');
     i.style.background=RCOL[k];
     d.append(i,`${RN[k]} ${G.dev?'∞':G.res[k]}`);
+    return d
+  }),...GLASS.row().map(([n,v,c])=>{
+    const d=document.createElement('span'),i=document.createElement('i');
+    i.style.background=c;
+    d.append(i,`${n} ${v}`);
     return d
   }),...(base.food?[(()=>{const d=document.createElement('span'),i=document.createElement('i');i.style.background='#6bb33a';d.append(i,`Food ${base.food}`);return d})()]:[]));
   if(!hold)drawTray();
@@ -128,7 +134,7 @@ const beam=(()=>{
   scene.add(m,b);
   return{m,b}
 })();
-const bits=RK.reduce((a,k)=>{
+const bits=[...RK,'glass'].reduce((a,k)=>{
   a[k]=Array.from({length:4},()=>{
     const K=new Kit;
     K.add(new T.IcosahedronGeometry(.11,1),RCOL[k],.25,null,13);
@@ -156,7 +162,7 @@ function miss(dt){
     const x=o.x-p.x,y=o.y+.4*o.s-p.y,z=o.z-p.z,d=Math.hypot(x,y,z),c=(x*fw.x+y*fw.y+z*fw.z)/d;
     if(d<HINTFAR&&c>bs){bs=c;k=o.k}
   }
-  if(k)say(`Swim closer to cut the ${k}`);
+  if(k)say(`Swim closer to cut the ${RN[k].toLowerCase()}`);
   else if(DEPOSITS.at(p.x+fw.x*4,p.z+fw.z*4,2))say('This deposit is too big for the multitool. Put a mine on it.');
   return true
 }
@@ -199,6 +205,7 @@ function gather(dt){
       best.hp--;
       const n=best.hp<=0?1+(NEEDS.has('claw')?1:0)+LOOT.n.lump:1;
       G.res[best.k]+=n;
+      if(best.k=='glass')G.said.glassgot=1;
       GUIDE.note('cut',n);
       VOICE.dug(best.k,n);
       const m=bits[best.k].find(m=>m.userData.t>=1)||bits[best.k][0];
@@ -206,9 +213,9 @@ function gather(dt){
       m.userData.t=0;
       m.visible=true;
       bubble(vb.x,vb.y,vb.z,5,.35);
-      got(`+${n} ${best.k}`);
+      got(`+${n} ${RN[best.k].toLowerCase()}`);
       SOUND.pick();
-      if(best.hp<=0)best.back=240;
+      if(best.hp<=0)best.back=best.k=='glass'?GLASS.BACK:240;
       ores.draw();
       resHud()
     }
@@ -216,7 +223,7 @@ function gather(dt){
   else G.pulse=false
 }
 function survive(dt){
-  for(const k of RK)for(const m of bits[k])
+  for(const k in bits)for(const m of bits[k])
     if(m.userData.t<1){
       m.userData.t+=dt*2.2;
       va.set(0,-.4,-.7).applyMatrix4(cam.matrixWorld);

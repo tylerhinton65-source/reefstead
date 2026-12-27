@@ -31,7 +31,8 @@ function subHit(e,x,y,z,yaw){
   for(const o of fleet)if(o!=e&&Math.hypot(o.s.p.x-x,o.s.p.z-z)<(o.d.body.l+b.l)*.8&&Math.abs(o.s.p.y-y)<o.d.body.h+b.h)return true;
   return false
 }
-const canPay=c=>!G.story||G.dev||RK.every(k=>G.res[k]>=c[k]),costT=c=>RK.map(k=>`${c[k]} ${k}`).join(', ');
+const canPay=q=>!G.story||G.dev||RK.every(k=>G.res[k]>=q.cost[k])&&!GLASS.lack(q.k),
+  costT=q=>[...RK.map(k=>`${q.cost[k]} ${k}`),GLASS.words(q.k)].filter(Boolean).join(', ')+(GLASS.lack(q.k)?', and fire glass is found by the lava in Ember Ridge':'');
 const nearDock=()=>D.on&&!D.in&&!D.dry&&!D.sub&&city.b.find(b=>b.t=='dock'&&Math.hypot(b.x-D.p.x,b.z-D.p.z)<TYPES.dock.r+7);
 function launch(i,b){
   const o=fleet.find(e=>e.i==i),d=SUBS[i].d,t={i,d};
@@ -54,12 +55,12 @@ function subYard(b){
       A.push([D.on?`Get in the ${S.d.name}`:`Swim to the ${S.d.name}`,()=>{quick(()=>{closeCard();const e=launch(S.i,b);if(!e)return;if(!D.on)diveIn();if(D.in)podOut();D.dry=false;enterSub(e)})}]);
   if(nx)
     A.push([`Build the ${nx.d.name}`,()=>{
-      if(shut||!canPay(nx.cost))return;
+      if(shut||!canPay(nx))return;
       if(!POWER.on(b))return say('The dock needs power to build a sub');
       quick(()=>{
         const e=launch(nx.i,b);
         if(!e)return;
-        if(G.story&&!G.dev){for(const k of RK)G.res[k]-=nx.cost[k];resHud()}
+        if(G.story&&!G.dev){for(const k of RK)G.res[k]-=nx.cost[k];GLASS.pay(nx.k,1);resHud()}
         bubble(e.s.p.x,e.s.p.y,e.s.p.z,50,e.d.body.l);
         SOUND.play('lower');
         closeCard();
@@ -69,10 +70,11 @@ function subYard(b){
         enterSub(e);
         save()
       })
-    },'go',!!shut||!canPay(nx.cost)]);
+    },'go',!!shut||!canPay(nx)]);
   A.push(['Close',()=>{closeCard();lock()}]);
+  if(nx&&!shut&&GLASS.lack(nx.k))G.said.glasswant=1;
   D.card={yard:1};
-  card('Sub yard',shut?`${nx.d.name}: ${shut}.`:nx?`${nx.d.name}: ${nx.txt}${G.story?` Costs ${costT(nx.cost)}.`:''}`:'Every sub is yours. Pick one and it will be waiting here.',A)
+  card('Sub yard',shut?`${nx.d.name}: ${shut}.`:nx?`${nx.d.name}: ${nx.txt}${G.story?` Costs ${costT(nx)}.`:''}`:'Every sub is yours. Pick one and it will be waiting here.',A)
 }
 function enterSub(e,walkIn){
   SOUND.door();
