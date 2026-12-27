@@ -141,20 +141,52 @@ function view(){
   D.pit=-.16;
   D.cruise=false
 }
-function open(){
+/* The plan above changes as the game grows, and nobody should have to know. Every city remembers which plan it was built from (`plan`)
+   and what stood in it that day (`sum`), in G.show. `age` says how a save compares:
+   0 not a finished city, or the newest one. 1 older and nothing changed: it is built anew in the same save. 2 older, from before cities
+   remembered this: "Continue" builds a new one beside it, once. 3 older, with your own changes: it is never touched, only told about. */
+const hash=s=>{
+  let h=7;
+  for(let i=0;i<s.length;i++)h=h*31+s.charCodeAt(i)|0;
+  return h
+};
+const PLAN=hash(JSON.stringify([TOWNS,WAY,FILL,PANES,TURBINES,SAND]));
+const sum=s=>hash(JSON.stringify([
+  s.base.m.map(m=>[...m.slice(0,4),...m.slice(5,6),Object.entries(m[6]).sort(),m.slice(7)]),
+  s.base.it.map(q=>[q[0],Math.round(q[1]*10),Math.round(q[3]*10),q[9]||0]).sort(),
+  s.base.f.length,s.b.map(b=>b[0]),s.l
+]));
+function age(s){
+  if(!s||s.point||!s.story||!s.base||!s.base.m)return 0;
+  if(!s.city)return /^Finished city/.test(s.name||'')&&s.base.m.some(m=>m[0]=='spire')?2:0;
+  return s.city.plan==PLAN?0:sum(s)==s.city.sum?1:3
+}
+// what you found and carried goes along when a city is built anew
+const KEEP=['pl','lt','wl','inv','gd','best','res','told','told3','hello','kit','tree'];
+function renew(k,s){
+  const old={};
+  for(const q of KEEP)if(s[q]!==undefined)old[q]=s[q];
+  open(old,k,s.name);
+  say('The finished city has been rebuilt with everything new')
+}
+const offer=()=>say('There is a newer finished city. This one stays as it is',()=>open(),'Open it');
+function open(old={},key,name){
   if(busy)return;
   busy=true;
   SAVES.fresh({
     v:1,story:1,boat:1,time:.42,best:0,b:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
-    res:{iron:9999,sand:9999,copper:9999},base:{m:[],f:[],it:[],food:200},co:{v:1,tot:Array(COLONY.MOST).fill(0)}
-  },NAME);
+    base:{m:[],f:[],it:[],food:200},co:{v:1,tot:Array(COLONY.MOST).fill(0)},
+    ...old,res:{iron:9999,sand:9999,copper:9999} // enough to furnish it all
+  },name||NAME,key);
   try{
     build();
+    if(old.res)Object.assign(G.res,old.res);
     after();
     view();
+    G.show={plan:PLAN,sum:sum(dump())};
     save();
     say('This city is a game of its own. Your other games are in Saved games')
   }finally{busy=false}
 }
-return{open,build,view,TOWNS,NAME}
+return{age,renew,offer,open,build,view,TOWNS,NAME}
 })();
