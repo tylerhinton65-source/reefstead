@@ -66,23 +66,16 @@ try{
   const g=document.createElement('div');
   g.id='garden';
   g.setAttribute('aria-hidden','true');
-  // the look of this screen and the main menu. 'notes' is the night city with sticky notes (css/notes.css), 'reef' the one before it
+  // the look of this screen and the main menu. 'notes' is the night city with the note logo (css/notes.css), 'reef' the one before it
   const LOOK='notes',notes=LOOK=='notes';
   document.documentElement.classList.toggle('notes',notes);
-  if(notes){
-    let n=0;
-    try{n=+localStorage.getItem('reefstead-reply')||0;localStorage.setItem('reefstead-reply',(n+1)%REPLIES.length)}catch(e){}
-    const [about,lines,from]=REPLIES[n%REPLIES.length],b=document.createElement('b'),d=document.createElement('div');
-    b.textContent='Automatic reply: '+about;
-    d.append(...['To: Jerry',...lines,from].map(t=>{const p=document.createElement('p');p.textContent=t;return p}));
-    document.getElementById('reply').append(b,d)
-  }
   // the big picture is for screens wider than 1920 real pixels; phones and small windows get the small one
   const SHARP=matchMedia('(pointer:coarse)').matches?'':'srcset="art/city-night.webp 1920w,art/city-night-4k.webp 3840w" sizes="max(104vw,185vh)"';
-  g.innerHTML=notes?pic('city-night','city','',SHARP)+'<div class="shade"></div>':pic('reef','reef')
+  const BUBBLES=Array.from({length:14},(_,i)=>`<i style="left:${(i*37+9)%100}%;--s:${(5+i*7%11)}px;animation-duration:${7+i*3%6}s;animation-delay:-${i*2.3}s"></i>`).join('');
+  g.innerHTML=notes?pic('city-night','city','',SHARP)+'<div class="shade"></div>'+BUBBLES:pic('reef','reef')
     +`<div class="sub"><div>${pic('sub','')}</div></div>`
     +KELP.map(([x,h,t,m],i)=>`<div class="kelp" style="left:calc(${x}% - ${(h*.22).toFixed(1)}vh);height:${h}vh;animation-duration:${t}s;animation-delay:-${i*2.3}s">${pic('kelp','',m?'transform:scaleX(-1)':'')}</div>`).join('')
     +'<div class="shade"></div>'
-    +Array.from({length:14},(_,i)=>`<i style="left:${(i*37+9)%100}%;--s:${(5+i*7%11)}px;animation-duration:${7+i*3%6}s;animation-delay:-${i*2.3}s"></i>`).join('');
+    +BUBBLES;
   document.getElementById('boot').prepend(g)
 }
