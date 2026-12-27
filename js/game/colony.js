@@ -632,7 +632,7 @@ function soon(w,always){
 }
 
 /* ---- saves ---- */
-const dumpC=()=>here?{co:{v:1,tot:L.map(c=>c.total),nd:L.map(CARE.dump),want:{...want}}}:{};
+const dumpC=()=>here?{co:{v:2,tot:L.map(c=>c.total),nd:L.map(CARE.dump),want:{...want}}}:{};
 function loadC(s){
   clearAll();
   CARE.fresh();
@@ -641,10 +641,12 @@ function loadC(s){
   const o=s.co;
   if(!o||!G.story)return;
   here=true;
-  L=WHO.slice(0,Math.max(FIRST,(o.tot||[]).length)).map((_,i)=>newOne(i));
+  // saves go by place in the list. The eleventh of the first twelve is gone (Tyler), so whoever came after moves up
+  const mine=k=>(o[k]||[]).filter((_,i)=>o.v>1||i!=10),tot=mine('tot'),nd=mine('nd');
+  L=WHO.slice(0,Math.max(FIRST,tot.length)).map((_,i)=>newOne(i));
   L.forEach((c,i)=>{
-    c.total=o.tot&&o.tot[i]||0;
-    c.nd=CARE.load(o.nd&&o.nd[i])
+    c.total=tot[i]||0;
+    c.nd=CARE.load(nd[i])
   });
   for(const j of JOBS)want[j.id]=clamp(o.want&&o.want[j.id]|0,0,L.length);
   roles()

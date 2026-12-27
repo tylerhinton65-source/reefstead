@@ -176,7 +176,7 @@ function open(old={},key,name){
   busy=true;
   SAVES.fresh({
     v:1,story:1,boat:1,time:.42,best:0,b:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
-    base:{m:[],f:[],it:[],food:200},co:{v:1,tot:Array(COLONY.MOST).fill(0)},
+    base:{m:[],f:[],it:[],food:200},co:{v:2,tot:Array(COLONY.MOST).fill(0)},
     ...old,res:{iron:9999,sand:9999,copper:9999} // enough to furnish it all
   },name||NAME,key);
   try{

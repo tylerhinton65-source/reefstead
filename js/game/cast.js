@@ -1,7 +1,7 @@
 /* ---------- The cast: people who look real, made from ready-made ones ----------
    Everybody comes from the Microsoft Rocketbox library (free to use and sell, its licence is in every file in people/), repainted for this game.
    A person here is a skin over 80 bones with a few pictures. Jerry, Nora, the teller and the dealer are moved by recordings alone.
-   The twelve colonists are only a head in their own file: they all wear one of two suits (suitm, suitf), dyed in their colours. FOLK works out what they do
+   The colonists are only a head in their own file: they all wear one of two suits (suitm, suitf), dyed in their colours. FOLK works out what they do
    and where their gear goes, CAST.dress(id) gives the body and CAST.follow(r,c,dt,clock) makes it do that. If a file can't be loaded, FOLK makes the person instead.
    people/<name>.js holds a body and its pictures, people/moves.js the recordings. They are only fetched when somebody asks for them:
    CAST.get('jerry') is 0 while loading, 1 when Jerry is there and -1 if Jerry can't be loaded (then use FOLK).
@@ -85,27 +85,7 @@ function sew(h,b,H,B){
     v.set(k=='skinIndex'?y.array.map(i=>to[i]):y.array,x.array.length);
     g.setAttribute(k,new T.BufferAttribute(v,x.itemSize,x.normalized))
   }
-  // a scarf lies over the suit: the cloth well under it is left out, and at its edge it steps back a little
-  const P=g.attributes.position.array,N=g.attributes.normal.array,low=[],under=new Uint8Array(m);
-  for(let i=0,t=h.index.array;i<t.length;i+=3){
-    const q=[t[i]*3,t[i+1]*3,t[i+2]*3];
-    if(q.every(j=>P[j+1]<1.42&&P[j+1]>.9))for(const[a,b,c]of[[1,0,0],[.5,.5,0],[0,.5,.5],[.5,0,.5],[.34,.33,.33]])low.push([0,1,2].map(e=>P[q[0]+e]*a+P[q[1]+e]*b+P[q[2]+e]*c))
-  }
-  if(low.length>1500)for(let v=0;v<m;v++){
-    const i=(n+v)*3;
-    if(P[i+1]<.95)continue;
-    let d=1,below=0;
-    for(const q of low){
-      const l=(P[i]-q[0])**2+(P[i+1]-q[1])**2+(P[i+2]-q[2])**2;
-      d=Math.min(d,l);
-      if(l<.0144&&q[1]<P[i+1]-.05)below=1
-    }
-    under[v]=P[i+1]>1.37&&Math.abs(P[i])<.16||P[i+1]>1.21&&below&&d<.0049?1:0;
-    const k=ss(.1,.05,Math.sqrt(d))*.018/127;
-    for(let e=0;e<3;e++)P[i+e]-=N[i+e]*k
-  }
-  const I=[...h.index.array.slice(0,H.i[0])],suit=[],hair=h.index.array.slice(H.i[0]);
-  for(let i=0,t=b.index.array;i<t.length;i+=3)if(!(under[t[i]]&&under[t[i+1]]&&under[t[i+2]]))suit.push(t[i]+n,t[i+1]+n,t[i+2]+n);
+  const I=[...h.index.array.slice(0,H.i[0])],suit=Array.from(b.index.array,i=>i+n),hair=h.index.array.slice(H.i[0]);
   g.setIndex([...I,...suit,...hair]);
   g.addGroup(0,I.length,0);
   g.addGroup(I.length,suit.length,1);
@@ -318,7 +298,7 @@ function features(r,c,dt,clock,ex,ey){
 
 /* ---- colonists: a body for FOLK ----
    FOLK's joints are put where this body has them (place), its angles are carried over to the bones, and the gear and whatever they hold are pinned back on. */
-const SUITED=new Set(['wren','juno','otto','mara','theo','ines','kofi','yuki','samir','freya','amina','bo']);
+const SUITED=new Set(['wren','juno','otto','mara','theo','ines','kofi','yuki','samir','freya','bo']);
 const down=new T.Vector3(0,-1,0),one3=new T.Vector3(1,1,1),bindOf=(H,n)=>{const b=H.b.find(k=>k[0]==n);return{p:new T.Vector3(...b[2]),q:new T.Quaternion(...b[3])}};
 // where the joints go, seen from the hips, in the words of BONES in people.js
 const DOME={m:[-.043,.022],f:[-.047,.012]}; // and how much lower and further forward the helmet sits on that chest
