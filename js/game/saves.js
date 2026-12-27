@@ -116,8 +116,12 @@ const SAVES=(()=>{
   function goHome(){
     // leaving without a save would lose progress, so stay and say why
     if(!write()){$('menu').hidden=true;return say(FULL)}
-    unlock();
     shut();
+    greet()
+  }
+  // the main menu, over whatever game is on screen
+  function greet(){
+    unlock();
     home=menuUp=true;
     $('menu').hidden=$('saves').hidden=true;
     document.body.classList.add('menu');
@@ -195,6 +199,14 @@ const SAVES=(()=>{
   $('bNew').onclick=$('svNew').onclick=()=>fresh(START_STORY);
   $('svSand').onclick=()=>fresh(START);
   $('mHome').onclick=goHome;
+  $('bOffice').onclick=()=>{
+    home=false;
+    hideMenu();
+    INTRO.begin(()=>{
+      step(.02); // the sea again, behind the menu
+      greet()
+    })
+  };
 
   /* Backups: every game in one file, to keep safe or carry to another device */
   const pack=()=>JSON.stringify({reefstead:1,games:list().map(({k,s})=>({k,s}))});

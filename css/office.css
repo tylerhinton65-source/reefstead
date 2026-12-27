@@ -1,5 +1,5 @@
 /* the opening at the office (js/game/intro.js). Only the pause button and the pause menu stay from the rest of the game */
-body.office #top>:not(#menuBtn),body.office :is(#res,#pack,#way,#side,#dock,#place,#mini,#ltoast,#vox,#saved,#boot[hidden]),body.office #dive>:not(#joy){display:none!important}
+body.office #top>:not(#menuBtn),body.office :is(#res,#pack,#way,#side,#dock,#place,#mini,#ltoast,#vox,#saved,#boot[hidden]),body.office #version,body.office #dive>:not(#joy){display:none!important}
 #office{position:fixed;inset:0;z-index:5;pointer-events:none;color:#fff;font-family:Saira,sans-serif}
 #office[hidden]{display:none}
 #office.out>:not(#ofFade){display:none}#office.out #ofFade{opacity:0;transition:opacity 1.4s}
