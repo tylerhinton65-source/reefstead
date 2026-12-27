@@ -36,6 +36,7 @@ function ground(){
 function stand(to,r,far,up,face=0){
   D.p.set(to.x+Math.sin(face)*far,to.y+up,to.z+Math.cos(face)*far);
   ground();
+  restTune(4);
   const p=new T.Vector3,q=new T.Vector3,best=new T.Vector3(D.p.x,Math.min(60,Math.max(D.p.y,H(D.p.x,D.p.z)+12)),D.p.z);
   let most=-1e9;
   for(let i=0;i<16;i++){
