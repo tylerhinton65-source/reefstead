@@ -300,7 +300,7 @@ function wave(r,k,clock){
 // calm: how friendly the face is when it rests
 function mouth(body,f,lid,open,t,s,calm=0){
   const F=body.morphTargetInfluences,kind=Math.sin(t*7.3)*.6+Math.sin(t*11.9)*.4;
-  const to=[Math.max(0,f.x)*.75+calm,Math.max(0,-f.x)*.9,Math.max(0,f.y)+calm*.35,Math.max(0,f.z),0,open*.5*ss(-.5,.1,kind)*ss(.95,.4,kind),open*.65*ss(.2,.8,kind),open*.6*ss(-.1,-.7,kind)];
+  const to=[calm?Math.min(.46,Math.max(0,f.x)*.4+calm):Math.max(0,f.x)*.75,Math.max(0,-f.x)*.9,Math.max(0,f.y)+calm*.35,Math.max(0,f.z),0,open*.5*ss(-.5,.1,kind)*ss(.95,.4,kind),open*.65*ss(.2,.8,kind),open*.6*ss(-.1,-.7,kind)];
   to.forEach((v,i)=>F[i]=mix(F[i]||0,v,s));
   F[4]=Math.max(lid,clamp(f.w,0,1)*.55)
 }
