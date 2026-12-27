@@ -198,6 +198,9 @@ In dev mode the big map has a list beside it: back to base, the boat or the pod,
 ## Unstuck (`js/game/unstuck.js`, `UNSTUCK`)
 The "Unstuck" button on the pause menu. At a landmark (`EDGE` metres round it) it uses `TRAVEL.go`, so a new landmark works by itself. In your rooms you stand at the nearest hatch, aboard you are back in the cabin, and anywhere else it finds the nearest open water with nothing overhead. A sub you are driving is put in open water with you in it. Works in every game, not only in dev mode.
 
+## Report a bug (`js/game/report.js`, `REPORT`)
+F2 while playing, or "Report a bug" on the pause menu and under Options. It takes a picture of the 3D view (not the buttons on top), asks what happened, lists what else goes in, and saves one `.jpg` with the words under the picture; phones get their share sheet. Nothing is sent anywhere yet: Tyler still has to pick where reports land, and `keep` is where that goes. The code is public, so never put a key or a webhook in it.
+
 ## Filming (`js/game/film.js`, `FILM`)
 F8 is a free camera for trailers: it glides through anything with a clear screen, no hands and no scooter. The diver stays put (`FILM.was`, also what gets saved), and survival, the tutorial, finds, discoveries and PAM wait. In the water `D.p` follows the camera, because the sea is drawn round it, so anything new that uses `D.p` to give or take something must check `FILM.on`. F9 only clears the screen while you play on. `film.js` is listed before `inventory.js` and `saves.js` so that it hears keys first.
 
@@ -446,7 +449,7 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.
 - The beams are drawn in the quarter-size glow pass, 14 short steps a pixel, stopped by the depth picture so hills and buildings cut them. Phones have no depth picture, so theirs reach less far and are fainter. Light close to you is left out, or your hands turn milky. In that loop use `textureLod`: Windows gets slow to prepare plain texture reads in loops.
 - `haze(fog,n)` is the color of far water in a direction: brighter up and toward the sun, deeper below. The dome and every wet material share it, so far hills melt into the water. Red fades with distance first.
-- `sunbeams(c)` tints them by hour and region (`MOOD`), with cool moonbeams at night. By day they are at .4 of their sunrise strength, and `ry2` ends with a soft cap, so beams on top of each other never add up to white.
+- `sunbeams(c)` tints them by hour and region (`MOOD`), with cool moonbeams at night. By day they are at .3 of their sunrise strength, and `ry2` ends with a soft cap, so beams on top of each other never add up to white.
 - No effects and no drawing passes were added: the 13 flat sunbeam sheets made room for it.
 - `specks` (`drift.js`) is everything that floats: fine dust, slow flakes (some are alive and hop), bubbles from small springs in the ground (`springs` picks the nearest ten) and sand you stir up when you swim low. It is one draw, and the graphics card moves all of it. Half of the flakes glow at night. Counts are at the top, for PC and phone; lower picture quality draws fewer. `MOOD` tints it.
 

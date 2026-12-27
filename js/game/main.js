@@ -207,7 +207,13 @@ function light(dt){
   lights=mix(lights,pow<0?.3:1,Math.min(1,dt*2));
   U.uSun.value=mix(.07,.34,day);
   U.uGlow.value=mix(1.500,.62,day)*lights;
-  U.uWild.value=mix(.36,.62,day)
+  U.uWild.value=mix(.36,.62,day);
+  // full daylight is a little softer: less of it straight from the sun, more from all around. Sunrise and sunset keep theirs
+  const hard=day*(1-Math.min(1,SURFACE.uni.uDusk.value));
+  sun.intensity-=.25*hard;
+  hemi.intensity+=.1*hard;
+  U.uSun.value-=.07*hard;
+  mGlass.envMapIntensity-=.5*hard
 }
 let sx=1e9,sz=1e9;
 let plT;
