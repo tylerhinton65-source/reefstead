@@ -177,6 +177,17 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(let i=0;i<70;i++){D.p.set(18,F.H(18,22)+3,22);D.v.set(0,0,0);F.step(1/30)}F.load(was);
     const fail=!K.made?'never made':shut.length?'no room before chime '+shut:labels.some(l=>l!='Ring the chime')?'labels '+labels:half!=1||early?'wrong notes count '+half:!woke?'the tune did not wake it':came>45?'no whale, '+came:light!='Hear the tune'?'the light says '+light:way.length?'the ring is shut at '+way:!there?'no flute':G.story&&saved!=1?'not saved':K.awake!=!!was.ring?'stays awake in another game':'';
     if(fail)throw Error('ring chimes: '+fail);return{came,saved}`);
+  await run('bone yard',`const was=F.dump(),K=BONES,A=K.A;K.now=true;const stand=(e,t,n=3)=>{const d=t.map((v,i)=>v-e[i]);for(let i=0;i<n;i++){D.on=true;D.in=false;D.dry=false;D.p.set(...e);D.v.set(0,0,0);G.air=99;D.yaw=Math.atan2(-d[0],-d[2]);D.pit=Math.atan2(d[1],Math.hypot(d[0],d[2]));F.step(1/30)}};
+    K.load({});stand([-101,H(-101,-440)+5,-440],[-104,6,-495],20);const h=A.heartAt;
+    // through the gate, along her chest and in to the heart
+    const way=[A.un(-20,3,1.5),A.un(-15,1.8,.5),A.un(-13,1.7,.6),A.un(-9.4,1.6,1.9),A.un(-6.2,1.7,1.7),A.un(-3.2,2.2,.2)],shut=[];
+    for(let i=0;i<way.length-1;i++)for(let j=0;j<8;j++){const q=way[i].map((v,n)=>mix(v,way[i+1][n],j/8));if(blocked(...q)||H(q[0],q[2])>q[1]-.6)shut.push(i)}
+    const[gx,gz]=A.GATE;for(let z=gz-6;z<gz+7;z++)if(blocked(gx,H(gx,gz)+3,z))shut.push('gate');
+    stand(way[5],h,10);const label=subLabel(),early=K.woken;subAct();const woke=K.woken;let up=0,odd=0;for(let i=0;i<47*20;i++){stand([-101,8,-500],[-108,24,-550],1);F.step(1/30);const q=K.g.children.at(-1);if(q.visible)up=Math.max(up,q.children.filter(m=>m.position.y>H(m.position.x,m.position.z)+8).length);if(q.children.some(m=>!isFinite(m.position.y)))odd++}
+    const stuck=K.rising,saved=F.dump().heart,finds=[...LOOT.items.filter(q=>q.key=='bones5'),...PLACES.items.filter(q=>q.id=='bones2').map(q=>({x:q.m.position.x,y:q.y,z:q.m.position.z}))].filter(q=>A.inside(q.x,q.y+.4,q.z)&&!A.solid(q.x,q.y+.3,q.z)).length;
+    for(let i=0;i<70;i++){D.p.set(18,F.H(18,22)+3,22);D.v.set(0,0,0);F.step(1/30)}F.load(was);
+    const fail=!K.made?'never made':shut.length?'no way through at '+shut[0]:label!='Touch the heart'||early||!woke?'the heart says '+label:up<A.whales.length||odd?'ghosts '+up+', '+odd:stuck?'the ghosts never leave':finds!=2?'finds in the wrong place, '+finds:G.story&&saved!=1?'not saved':'';
+    if(fail)throw Error('bone yard: '+fail);return{up,finds,flowers:A.garden.length}`);
   await run('sea lions and tuna',`const was=F.dump(),x=-60,z=40,y=F.H(x,z)+4,keep=()=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);D.pit=0;D.yaw=0;D.dry=false;F.G.air=99};for(let i=0;i<20;i++){keep();F.step(1/30)} // a moment, so it knows there is no roof here any more
     const q=SEALIFE.hello();let there=0,moved=0,close=99;SEALIFE.run();const last=q.p.clone();for(let i=0;i<500;i++){keep();F.step(1/30);moved=Math.max(moved,q.p.distanceTo(last));last.copy(q.p);close=Math.min(close,q.p.distanceTo(cam.position));if(q.there)there++}
     const tuna=SEALIFE.tunas.lead.on;SEALIFE.run(1);let mahi=0;for(let i=0;i<400;i++){keep();F.step(1/30);if(SEALIFE.mahis.ims[0].im.visible)mahi++}SEALIFE.near();keep();F.step(1/30);const tangs=SEALIFE.groups[0].on;F.load(was);
