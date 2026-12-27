@@ -114,6 +114,7 @@ let day=1;
 LOOT.install({
   scene,H,Kit,build,bakeKit,U,gl,bubble,
   small:coarse,
+  solid:(x,y,z)=>solidAt(x,y,z)||baseSolid(x,y,z),
   story:()=>G.story&&!G.dev,
   has:c=>RK.every(k=>G.res[k]>=(c[k]||0)),
   take:c=>{for(const k of RK)G.res[k]-=c[k]||0;resHud()},

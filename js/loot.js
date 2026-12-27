@@ -55,7 +55,7 @@ const IN={
  wreck:[BOX(CARRIER.placed(-9.2,10.4,-4),'chest',{iron:16,copper:8},{ry:.5,rz:CARRIER.PLAN.lean}),BOX(CARRIER.placed(0,1.6,-37),'case',{iron:18,copper:10},{ry:-.4,rz:CARRIER.PLAN.lean}),BOX([25,0,-3],'chest',{sand:10,iron:8},{sand:1,ry:1.2}),
   BPR(CARRIER.placed(3.2,7.7,-54.6),'tank'),BPR(CARRIER.placed(0,7.6,54.6),'satchel'),KP(CARRIER.placed(1.4,2.1,26),'teacup'),
   ...[[[-13.7,26.8,13.7],'case',{copper:16,iron:8},-2.4],[[0,1.6,21.4],'chest',{iron:20},.2],[[0,1.6,42],'shell',{sand:18},.6],[[0,10.4,67],'chest',{iron:14,copper:8},2.9]].map(([at,k,g,ry])=>BOX(CARRIER.placed(...at),k,g,{ry,rz:CARRIER.PLAN.lean})),
-  BOX(CARRIER.onSub(0,-1.35,17),'case',{iron:12,copper:12},{ry:CARRIER.PLAN.sub[2],rz:-.1})],
+  BOX(CARRIER.onSub(0,-1.35,26.6),'case',{iron:12,copper:12},{ry:CARRIER.PLAN.sub[2],rz:-.1})],
  cave:[BOX([4.9,0,-5.2],'shell',{sand:6,copper:4},{sand:1,ry:-.7,off:1}),BOX([-3.8,0,3.4],'case',{copper:6,iron:2},{sand:1,ry:2,off:1}),BPR([2.4,3.6,-3.2],'lamp')],
  ring:[BOX([6.4,.62,2.4],'chest',{copper:7,sand:4},{base:1,ry:-1.2}),BOX([-6.2,.62,3.6],'chest',{iron:4,copper:4},{base:1,ry:1.1}),BPR([0,6.6,-5.4],'scan',{base:1}),BPR([0,2.1,7.6],'reb',{base:1}),KP([3.1,1.2,-1.6],'bowl',{base:1})],
  arch:[BOX([3.4,0,6.6],'shell',{sand:8},{sand:1,ry:.4}),BPR([0,3.6,.4],'fins')],
@@ -113,6 +113,7 @@ api.open=()=>{const q=tgt;if(!q||q.got)return false;q.got=true;tgt=null;const d=
   X.changed();return true};
 api.hint=()=>X.small||matchMedia('(pointer:coarse)').matches?'Open your journal':'Press J';
 const mark=q=>{const i=items.indexOf(q),a=api.gleam.geometry.attributes.k;a.setX(i,q.got?0:1);a.needsUpdate=true};
+const roofed=(x,y,z)=>[[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]].some(o=>X.solid&&X.solid(x+o[0],y,z+o[1]));
 const e1=new T.Vector3,d0=q=>q.d.t=='relic';
 api.update=(dt,t,o)=>{if(!api.ready)return;const p=o.p,fw=o.fw;let best=null,bs=0;const FAR=X.small?45:65,FN=X.small?10:18;
   for(const q of items){const dx=q.x-p.x,dz=q.z-p.z,h=Math.hypot(dx,dz);if(q.d.t!='box'&&q.got){q.g.visible=false;continue}q.g.visible=h<(d0(q)?200:FAR);if(!q.g.visible)continue;q.g.traverse(o=>{if(o.userData.fine)o.visible=h<FN});
@@ -120,7 +121,11 @@ api.update=(dt,t,o)=>{if(!api.ready)return;const p=o.p,fw=o.fw;let best=null,bs=
     if(q.lid){if(q.got&&q.a<1)q.a=Math.min(1,q.a+dt*1.5);const e=1-Math.pow(1-q.a,3);q.lid.rotation.x=-e*(1.75+.12*S(Math.min(1,q.a*1.2)*PI*2)*(1-q.a))}
     if(o.on&&!q.got){const dy=q.y+(q.lid?.35:0)-p.y,d=Math.hypot(dx,dy,dz);if(d<3.8){const c=(dx*fw.x+dy*fw.y+dz*fw.z)/(d||1),v=c-d*.05;if(c>(d<1.8?.05:.55)&&v>bs){bs=v;best=q}}}}
   tgt=best;
-  for(let i=lift.length-1;i>=0;i--){const b=lift[i];b.t+=dt;const s=ss(0,1.3,b.t),r=Math.max(0,b.t-1.1);b.g.scale.setScalar(.05+s*1.05);b.g.position.set(b.x+S(b.t*.9)*.35*s,b.y+r*r*.55+r*.5,b.z+C(b.t*.7)*.3*s);b.g.rotation.y=b.t*.35;if(Math.random()<dt*9)X.bubble(b.g.position.x,b.g.position.y,b.g.position.z,1,.25);if(b.g.position.y>61.5||b.t>16){X.scene.remove(b.g);lift.splice(i,1)}}
+  for(let i=lift.length-1;i>=0;i--){const b=lift[i];b.t+=dt;const s=ss(0,1.3,b.t),r=Math.max(0,b.t-1.1);const up=b.y+r*r*.55+r*.5,sx=b.x+S(b.t*.9)*.35*s,sz=b.z+C(b.t*.7)*.3*s;
+    // under a deck or a roof it can't go up: it bumps along the ceiling for a moment, then lets go in a cloud of bubbles
+    if(b.top==null){let y=b.now??b.y;while(y<up&&b.top==null)roofed(sx,y+.85,sz)?b.top=y:y+=.12;b.now=Math.min(y,up);if(b.top!=null)b.hit=b.t}
+    const left=b.top==null?1:1-ss(3,3.6,b.t-b.hit);
+    b.g.scale.setScalar((.05+s*1.05)*Math.max(.01,left));b.g.position.set(sx,b.top==null?up:b.top-.06*Math.abs(S((b.t-b.hit)*2.4)),sz);if(left<=0){X.bubble(sx,b.top+.3,sz,18,.5);X.scene.remove(b.g);lift.splice(i,1);continue}b.g.rotation.y=b.t*.35;if(Math.random()<dt*9)X.bubble(b.g.position.x,b.g.position.y,b.g.position.z,1,.25);if(b.g.position.y>61.5||b.t>16){X.scene.remove(b.g);lift.splice(i,1)}}
   if(toastT>0&&(toastT-=dt)<=0)el.toast.classList.remove('on')};
 api.marks=p=>api.n.scan?items.filter(q=>!q.got).map(q=>[q,Math.hypot(q.x-p.x,q.z-p.z)]).filter(a=>a[1]<api.n.scan&&a[1]>4).sort((a,b)=>a[1]-b[1]).slice(0,3).map(([q,d])=>[q.x,q.z,q.d.t=='print'?'#6fc3ff':q.d.t=='keep'?'#ffb8e0':'#ffd27a',Math.round(d)+' m',0]):[];
 /* ---------- the journal ---------- */
