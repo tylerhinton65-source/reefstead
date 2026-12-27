@@ -35,6 +35,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     RUINS.go();go(1);
     return{frames,worst:Math.round(worst),wall:+wall.toFixed(1),fail:!RUINS.made?'the city was never finished':!shut?'the shortcut shows outside dev mode':!open?'no shortcut in dev mode':Math.hypot(at[0]-2,at[1]-168)>6?'the shortcut went to '+at:wall<58?'swam through the terrace':shutOut.length?'could not swim into '+shutOut:lights()!=n0?'the number of lights changed':0}`);
   // the galleon: made a little at a time, wood you can't swim through, a way into every deck, and a relic that opens the everlights
+  await run('atlantis walls',`const was=F.dump(),A=ATLANTIS,P=A.PLAN,keep=b=>{const[X,Z]=A.toWorld(b[0],b[1]);D.on=true;D.in=false;D.boat=false;D.p.set(X,P.y+b[2]+4,Z);D.v.set(0,0,0);F.G.air=99};
+    for(let i=0;i<4000&&!RUINS.made;i++){keep(P.palace);F.step(1/30)}
+    let bad=0,near=99;for(const b of[P.palace,P.library])for(let i=0;i<400;i++){keep(b);F.step(1/20);if(i>60)for(const q of[...SWIMMERS.pod.L,...SWIMMERS.sharks])if(q.on){near=Math.min(near,q.p.distanceTo(D.p));if(A.solid(q.p.x,q.p.y,q.p.z))bad++}}
+    F.load(was);if(bad>20||near<8)throw Error('dolphins or sharks in the walls: '+bad+', nearest to a diver indoors '+near);return{bad,near}`);
   await run('galleon',`const A=GALLEON,P=A.PLAN,b={get hidden(){return TRAVEL.el.hidden},click(){TRAVEL.el.querySelector('[data-t=galleon]').click()}},lights=()=>{let n=0;F.scene.traverse(o=>{if(o.isLight)n++});return n},n0=lights(),dev=F.G.dev,story=F.G.story,res={...F.G.res},was=LOOT.dump();
     const put=(...q)=>{D.p.copy(A.toWorld(...q));D.v.set(0,0,0);F.G.air=99};
     let frames=0,worst=0;put(40,30,60);while(!MAGPIE.made&&frames++<3000){put(40,30,60);F.cam.position.copy(D.p);const t=performance.now();MAGPIE.step(1/60,frames/60);worst=Math.max(worst,performance.now()-t)}

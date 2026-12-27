@@ -26,6 +26,21 @@ const climb=(x,z)=>{
   const h=rise(x,z);
   return h>1.6?0:h
 };
+// room to shoot through, and which way back has the most of it: straight away from the diver if it can
+const open=(x,z)=>rise(x,z)<1.6&&!solidAt(x,H(x,z)+.4,z)&&!domes.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+.5);
+function escape(p,a){
+  let best=a,far=-1;
+  for(const o of[0,.5,-.5,1,-1,1.5,-1.5]){
+    let n=0;
+    while(n<6&&open(p.x-Math.sin(a+o)*(n+1)*.5,p.z-Math.cos(a+o)*(n+1)*.5))n++;
+    if(n>far){
+      far=n;
+      best=a+o
+    }
+    if(n==6)break
+  }
+  return best
+}
 // a patch of open sand, beside a coral or a stone if there is one
 function den(l,near,far){
   const c=cam.position;
@@ -67,7 +82,7 @@ function live(l,dt){
     const f=((1.5-l.dash)/.5)%1,k=ss(0,.12,f)*ss(1,.3,f);
     l.curl=mix(l.curl,k,Math.min(1,dt*22));
     const go=5.4*k*dt,X=p.x+l.dx*go,Z=p.z+l.dz*go;
-    if((rise(X,Z)<1.6||rise(p.x,p.z)>1.6)&&!solidAt(X,H(X,Z)+.4,Z)&&!domes.some(b=>Math.hypot(b.x-X,b.z-Z)<b.r+.5)){p.x=X;p.z=Z}
+    if(open(X,Z)||!open(p.x,p.z)){p.x=X;p.z=Z}
     l.lift=mix(l.lift,climb(p.x,p.z)+.35*ss(0,.4,l.dash),Math.min(1,dt*7));
     l.v=0;
     if(l.dash<=0){
@@ -84,8 +99,9 @@ function live(l,dt){
       l.think=2;
       if(d<1.75&&Math.abs(angle(a-l.yaw))<1.2){
         l.dash=1.5;
-        l.dx=-Math.sin(a+(R()-.5)*.7);
-        l.dz=-Math.cos(a+(R()-.5)*.7)
+        const w=escape(p,a+(R()-.5)*.7);
+        l.dx=-Math.sin(w);
+        l.dz=-Math.cos(w)
       }
     }else if((l.think-=dt)<0){
       // out for a walk, and home again

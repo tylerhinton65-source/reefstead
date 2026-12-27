@@ -23,7 +23,7 @@ const pod=herd(CREATURES.dolphin,mDolphin,Array.from({length:coarse?3:5},(_,i)=>
 const hammers=herd(hi=>CREATURES.shark('hammer',hi),mShark,Array.from({length:coarse?2:3},(_,i)=>({i,s:1.05-.12*i,pace:2,beat:1.35,bend:.6,r:.7,l:1.8,low:5,high:11})));
 const tips=herd(hi=>CREATURES.shark('reef',hi),mShark,Array.from({length:coarse?2:4},(_,i)=>({i,s:.6-.05*i,pace:2.3,beat:2.1,bend:.6,r:.4,l:1,low:2.2,high:5})));
 const sharks=[...hammers.L,...tips.L];
-let near=false,next=20;
+let near=false,next=20,peek=0,inside=false; // inside: the diver is under a roof, where these are too big to follow
 
 // the lowest a swimmer should be here: over the ground, buildings and landmarks
 function floor(x,z,gap,pad){
@@ -37,7 +37,7 @@ function floor(x,z,gap,pad){
 }
 // turn toward the goal and swim on. pace: metres a second, agile: how fast it can turn
 function go(q,pace,agile,gap,dt){
-  const p=q.p,dx=q.goal.x-p.x,dz=q.goal.z-p.z,flat=Math.hypot(dx,dz);
+  const p=q.p,x0=p.x,z0=p.z,dx=q.goal.x-p.x,dz=q.goal.z-p.z,flat=Math.hypot(dx,dz);
   const aim=Math.atan2(dx,dz),want=flat>.5?clamp(angle(aim+(q.dodge||0)-q.yaw)*1.4,-agile,agile):0;
   q.turn=mix(q.turn,want,Math.min(1,dt*2.5));
   q.yaw=angle(q.yaw+q.turn*dt);
@@ -59,6 +59,20 @@ function go(q,pace,agile,gap,dt){
   makeRoom(q,dt);
   AROUND.slip(p,q.r*q.s+.8,dt*(1.5+q.v*.8),AROUND.old(p.x,p.z));
   hold1(p,q.r+.5);
+  // never through the walls of the ruins: it stops short of them and rises until it is over
+  if(AROUND.old(p.x,p.z)){
+    const l=q.l*q.s,wall=(x,z)=>solidAt(x+fx*l,p.y,z+fz*l)||solidAt(x,p.y,z)||AROUND.top(x+fx*l,z+fz*l,.1)>p.y+.4;
+    const here=wall(p.x,p.z);
+    // already in the stone, and nobody looking: set it down above
+    q.stuck=here?(q.stuck||0)+dt:0;
+    if(q.stuck>1&&!seen(q,3))p.y=Math.min(57,AROUND.top(p.x,p.z,2)+3);
+    else if(here&&!wall(x0,z0)){
+      p.x=x0;
+      p.z=z0;
+      p.y+=dt*3;
+      q.v*=Math.exp(-dt*3)
+    }
+  }
   if(p.y<q.under)p.y+=Math.min(q.under-p.y,dt*2.5); // up and over a coral
   p.y=Math.max(p.y,H(p.x,p.z)+q.r+.3);
   q.ph=(q.ph+dt*(2+q.v*q.beat+Math.abs(q.turn)*1.5))%(4*PI);
@@ -98,7 +112,7 @@ const seen=(q,m)=>{
 };
 function dolphins(dt,t){
   podC.t+=dt;
-  const under=D.on||!!ride,c=cam.position,vis=D.on&&!D.dry&&!D.in&&c.y<50&&podC.t%95>62;
+  const under=D.on||!!ride,c=cam.position,vis=D.on&&!D.dry&&!D.in&&!inside&&c.y<50&&podC.t%95>62;
   if(vis&&!near)SOUND.clicks();
   near=vis;
   const a=t*.075,wide=D.sub?5:0;
@@ -180,12 +194,17 @@ function draw(h,most){
   }
 }
 function step(dt,t){
+  if((peek-=dt)<0){
+    peek=.5;
+    inside=D.on&&!D.in&&AROUND.indoors(cam.position);
+    if(inside)for(const q of sharks)q.pass=null
+  }
   dolphins(dt,t);
   draw(pod,Math.ceil(pod.L.length*LIFE[level]));
   if(D.on||ride){
     if((next-=dt)<0){
       next=45+R()*50;
-      if(!D.in&&!D.dry)visit()
+      if(!D.in&&!D.dry&&!inside)visit()
     }
     const share=LIFE[level];
     for(const h of[hammers,tips]){

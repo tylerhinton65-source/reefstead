@@ -111,11 +111,17 @@ function ruin(i,j){
   if(y!=null)return y;
   const x=(i+.5)*CELL,z=(j+.5)*CELL,low=H(x,z)+.6;
   y=-999;
-  for(let h=low+66;h>low&&y<-900;h-=.9)for(const[a,b]of[[0,0],[1.3,1.3],[-1.3,1.3],[1.3,-1.3],[-1.3,-1.3]])if(ATLANTIS.solid(x+a,h,z+b)){y=h+.9;break}
+  for(let h=low+66;h>low&&y<-900;h-=.45)for(const[a,b]of[[0,0],[1.3,1.3],[-1.3,1.3],[1.3,-1.3],[-1.3,-1.3]])if(ATLANTIS.solid(x+a,h,z+b)){y=h+.9;break}
   ruins.set(k,y);
   return y
 }
-api.old=(x,z)=>RUINS.made&&Math.hypot(x-ATLANTIS.PLAN.at[0],z-ATLANTIS.PLAN.at[1])<ATLANTIS.PLAN.r+20;
+// the palace and the library stand outside the ring of the city itself, up to 220 m from its middle
+api.old=(x,z)=>RUINS.made&&Math.hypot(x-ATLANTIS.PLAN.at[0],z-ATLANTIS.PLAN.at[1])<235;
+// is there stone or a deck over this spot, close enough to be a roof? Then nothing big should try to come here
+api.indoors=p=>{
+  for(let h=2;h<34;h+=.45)if(solidAt(p.x,p.y+h,p.z))return true;
+  return false
+};
 api.top=(x,z,w)=>{
   if(!planted)plant();
   const old=api.old(x,z);
@@ -187,7 +193,7 @@ function rings(p,reach){
   // stone that stands as high as this. Only a few new squares are felt out at a time
   const w=Math.min(reach,22);
   for(let i=Math.floor((p.x-w)/CELL),n=0;i<=Math.floor((p.x+w)/CELL);i++)for(let j=Math.floor((p.z-w)/CELL);j<=Math.floor((p.z+w)/CELL);j++){
-    if(!ruins.has(key(i,j))&&n++>25)continue;
+    if(!ruins.has(key(i,j))&&n++>12)continue;
     if(ruin(i,j)>p.y-HI)add((i+.5)*CELL,(j+.5)*CELL,2.3)
   }
 }
