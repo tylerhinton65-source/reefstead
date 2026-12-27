@@ -175,6 +175,8 @@ void hair(inout vec3 c){
   c=uHair*mix(1.,.4+1.2*s,fz)*(.82+.36*v)*root;
   c=mix(c,uHair*1.35+.012,.35*smoothstep(.55,.9,v3(vO*17.+4.)));   // some of it lighter, from the sun
 }
+// knitted and woven things: beanie, kerchief, scarf
+void knit(inout vec3 c){float a=sin(atan(vO.x,vO.z)*150.),b=sin(vO.y*1700.+a);gH+=.0002*a*b;c*=(.93+.07*a*b)*(.9+.2*v3(vO*34.));}
 void rubber(inout vec3 c){
   vec3 p=vO;if(dot(c,vec3(1.))>2.9){ // gloves
     vec2 a=armUV(p);float u=a.x-.5,z=p.z+.008,back=step(0.,a.y+.002);c=vec3(.03,.046,.056);
@@ -228,12 +230,12 @@ const look=w=>{
     base(s);
     Object.assign(s.uniforms,u);
     // indoors is a switch here, not a second copy of the shape
-    s.vertexShader='uniform float uDry;varying vec3 vHT;varying float vMo;\n'+BEND+'\n'+s.vertexShader.replace('#include <skinning_vertex>','if(abs(mk.y-2.)>.5&&abs(mk.y-17.)>.5)transformed=feel(transformed);\nvMo=transformed.y;\n#include <skinning_vertex>').replace('vU=uv;vO=position;','if(uDry>.5)vMk.z=-1.-abs(vMk.z);vHT=normalMatrix*(color*2.-1.);vU=uv;vO=position;');
+    s.vertexShader='uniform float uDry;varying vec3 vHT;varying float vMo;\n'+BEND+'\n'+s.vertexShader.replace('#include <skinning_vertex>','if(abs(mk.y-2.)>.5&&abs(mk.y-48.)>.5)transformed=feel(transformed);\nvMo=transformed.y;\n#include <skinning_vertex>').replace('vU=uv;vO=position;','if(uDry>.5)vMk.z=-1.-abs(vMk.z);vHT=normalMatrix*(color*2.-1.);vU=uv;vO=position;');
     s.fragmentShader=s.fragmentShader.replace('void main() {',PAINT+'\nvoid main() {\n gCloth=0.;gSkin=0.;gGloss=0.;gH=0.;gW=.62*length(fwidth(vO));')
-      .replace('surf(diffuseColor.rgb);','surf(diffuseColor.rgb);\n if(kd(40.))suit(diffuseColor.rgb);else if(kd(41.))face(diffuseColor.rgb);else if(kd(42.)||kd(46.)||kd(47.))hair(diffuseColor.rgb);else if(kd(43.))eye(diffuseColor.rgb);else if(kd(44.))rubber(diffuseColor.rgb);else if(kd(45.))fin(diffuseColor.rgb);')
+      .replace('surf(diffuseColor.rgb);','surf(diffuseColor.rgb);\n if(kd(40.))suit(diffuseColor.rgb);else if(kd(41.))face(diffuseColor.rgb);else if(kd(42.)||kd(46.)||kd(47.))hair(diffuseColor.rgb);else if(kd(43.))eye(diffuseColor.rgb);else if(kd(48.))knit(diffuseColor.rgb);else if(kd(44.))rubber(diffuseColor.rgb);else if(kd(45.))fin(diffuseColor.rgb);')
       .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
         if(vMk.y>39.)roughnessFactor=kd(43.)?mix(.5,.06,gGloss):kd(41.)?mix(.8,.47+.1*v3(vO*60.)-.2*gGloss,gSkin):kd(42.)||kd(46.)||kd(47.)?.5:mix(.82,.42,gGloss);`)
-      .replace('// grass further off',`if(kd(40.)||kd(44.)){float fz=1.-smoothstep(.0014,.0055,gW);if(fz>.01){float bx=dFdx(gH),by=dFdy(gH),m=.8*gW;bx=clamp(bx,-m,m);by=clamp(by,-m,m);
+      .replace('// grass further off',`if(kd(40.)||kd(44.)||kd(48.)){float fz=1.-smoothstep(.0014,.0055,gW);if(fz>.01){float bx=dFdx(gH),by=dFdy(gH),m=.8*gW;bx=clamp(bx,-m,m);by=clamp(by,-m,m);
           vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*fz*(bx*r1+by*r2));}}
       if(kd(40.)&&gCloth>.5){float fz=1.-smoothstep(.002,.014,length(dFdx(vO))+length(dFdy(vO)));if(fz>.01){vec3 ox=dFdx(vO),oy=dFdy(vO);float st=max(1.,.0016/max(1e-6,min(length(ox),length(oy))));
           vec3 bh=vec3(0.);for(int i=0;i<uTri;i++)bh[i]=folds(vO+(i==1?ox*st:i==2?oy*st:vec3(0.)));float bx=(bh.y-bh.x)/st,by=(bh.z-bh.x)/st;
