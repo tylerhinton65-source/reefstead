@@ -345,6 +345,8 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - Six places in the home reef where coral grows thick, with calm sand and grass between. Each has three colors that go together and one that stands out. `PLAN` says what grows where.
 - Half of the single corals in `reef.js` were taken out to pay for them (the last number in each `scatter`).
 - `gardenBare` keeps grass out of them. Everything in them is ordinary decor, so a base built over one hides it. Only the big rocks are solid.
+- **In the far sea** (`js/game/oases.js`): twelve kinds, two for each region, in about 135 places from 158 out to the edge. `PLOTS` lists the big thing in the middle, what grows round it and two sets of colors. `spotOf(a,b)` gives the garden of a block of 4 by 4 plant squares, or null: only on ground that is level, not in a clearing (those are for bases), and away from landmarks and vents. `wilds.js` keeps its own plants (`WILDS.plot`) and grass (`WILDS.bare`) out of them, and calls `WILDS.dress` when it makes a square, so a garden is only there near you.
+- To add a kind, put it in `PLOTS`. Names that start with `c_` are models from `gardens.js` with a detailed one near you; any other plant of `wilds.js` or `places.js` works too.
 
 ## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome in `game/reef.js`, `game/drift.js`)
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.
