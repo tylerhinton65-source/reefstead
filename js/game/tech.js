@@ -15,7 +15,7 @@ const PICKS=[
   {id:'tadpole',n:'A small sub',pic:'tadpole',opens:['tadpole','quay'],where:'Travel',
     txt:'The Tadpole, small, quick and open to the water, and a dock to build it in. Faster than swimming, with spare air.'}
 ];
-const LATER=['long','wide','twist','spire','grand','geo','stop','minnow','manatee'],FLOORS=3;
+const LATER=['long','wide','oval','twist','spire','grand','geo','stop','minnow','manatee'],FLOORS=3;
 const pickOf=id=>PICKS.find(p=>p.opens.includes(id));
 const tree=()=>G.story&&!!G.tree;
 const chosen=p=>LOOT.made.has(p.id);

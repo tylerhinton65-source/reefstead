@@ -158,7 +158,7 @@ One bar for everything you keep an eye on: your air, water and food, the shared 
 A round map under the top bar while you swim or drive a sub, 115 m in each direction, north up. It shows the sea floor, bases, places you have found, your subs, and home, which stays on the rim when it is out of sight. Tap it (or press M) for the big map. It hides inside the pod and on phones held sideways. The floor picture is painted half a millisecond a frame and only again after 30 m.
 
 ## Travelling in dev mode (`js/game/travel.js`, `TRAVEL`)
-In dev mode the big map has a list beside it: back to base, the boat or the pod, every landmark, the next coral garden and the next hot vent. Tapping a landmark's dot works too. Normal games never show it. A new place in `PLACES` gets a button by itself, and new entries in `GARDENS` and `VENTS` join their buttons. `stand` finds an open spot that looks at the place; `FACE` can name the best side (an angle from the middle of the place). A big place can name its own spot instead, with `arrive:{at:[x,y,z],to:[x,y,z]}` on its entry in `PLACES`: where you swim and what you look at, in the place's own directions, with y above its floor.
+In dev mode the big map has a list beside it: back to base, the boat or the pod, every landmark, the next coral garden (the home ones, then one of each kind from the far sea), the next find in the sands and the next hot vent. Tapping a landmark's dot works too. Normal games never show it. A new place in `PLACES` gets a button by itself, and new entries in `GARDENS` and `VENTS` join their buttons. `stand` finds an open spot that looks at the place; `FACE` can name the best side (an angle from the middle of the place). A big place can name its own spot instead, with `arrive:{at:[x,y,z],to:[x,y,z]}` on its entry in `PLACES`: where you swim and what you look at, in the place's own directions, with y above its floor.
 
 ## Finding pieces in the build list (`js/game/catalog.js`, `CATALOG`)
 Seven big tabs, and under each a few short lists, so there is little to scroll. "Find a piece" searches every name, plus everyday words in `ALSO` ("electricity" finds the turbine).
@@ -257,6 +257,11 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 - `U.uHome` lights dry surfaces warmly when seen from outside at night. It is off indoors and in a base without power.
 - Cost: a furnished dome, a three floor tower and a two floor tower together draw 5.1 to 5.4 million triangles with the reef at the best quality.
 
+## The apartment tower, windows and skybridges
+- `oval` (`js/spires.js`): "Apartment tower", 7 by 5 squares without corners, a long soft oval with balconies in waves. `sky.X` is how far out the doors at its long ends are; `sky.same` says every floor has the same outline. Its "Apartments" are the plan `suites` (`js/homes.js`): four bigger homes whose quarters are mirrored, not turned (`mirror`).
+- **Windows** on a tower floor's card (`SKY.windows`): `m.glass` is `clear`, `frost` or `port` (light gray panels with portholes), saved last in the piece, optional and free. "Homes" floors start frosted. A floor with inner walls keeps its own mix until you pick something else. Models: `HOMEKIT.frost`, `HOMEKIT.portholes`.
+- **Skybridge** (`js/bridge.js`, `js/game/bridge.js`, `BRIDGE`): a kind of corridor (`HALL`) of one square per piece that joins only at its two ends and turns by itself. Put one on a building with another straight across, up to 9 squares, and the whole bridge comes at once (`reach`, `finish`). Each piece knows its place in the bridge (`sp.run`), so the arches run on. A piece with something right above it has no arch.
+
 ## Apartments: inner walls on a floor (`js/homes.js` shapes, `HOMEKIT`; `js/game/homes.js` rules, `HOMES`)
 - The first sample, for Tyler to walk through before there are more: "Apartments" for a Terrace tower floor, four homes round the elevator, each with a front door, kitchen, living room, bathroom and two bedrooms.
 - `HOMEKIT.PLANS.flats` holds one quarter: walls with their doors, frosted glass (`milk`) and tiled floors. The other three are the same quarter, turned. `HOME` in `js/game/homes.js` lists the furniture the same way. A new plan needs both, a name in `THEME` and a line in `HOMES.fits`.
@@ -351,6 +356,11 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - `gardenBare` keeps grass out of them. Everything in them is ordinary decor, so a base built over one hides it. Only the big rocks are solid.
 - **In the far sea** (`js/game/oases.js`): twelve kinds, two for each region, in about 135 places from 158 out to the edge. `PLOTS` lists the big thing in the middle, what grows round it and two sets of colors. `spotOf(a,b)` gives the garden of a block of 4 by 4 plant squares, or null: only on ground that is level, not in a clearing (those are for bases), and away from landmarks and vents. `wilds.js` keeps its own plants (`WILDS.plot`) and grass (`WILDS.bare`) out of them, and calls `WILDS.dress` when it makes a square, so a garden is only there near you.
 - To add a kind, put it in `PLOTS`. Names that start with `c_` are models from `gardens.js` with a detailed one near you; any other plant of `wilds.js` or `places.js` works too.
+
+## The Long Sands (`js/game/sands.js`, `SANDLIFE`)
+- Every plant square of sand is one kind of small place (`PATCH`): garden eels that sink as you come near, a shell bank, sea pens and tube anemones, a small coral island, rope sponges with urchins, or nothing, so it stays calm. About one in eight is empty on purpose.
+- `FINDS` are the big ones, at most one in every 3 by 3 squares, about 58 in all: whale bones, an old boat, spilled jars, columns from Atlantis with a line of light that still works, and a coral tower (`rad` is its shape, and also where its corals sit). Each is one model. `balls` are the round shapes you bump into. Only scenery: nothing can be taken.
+- They keep off the level ground for bases, and away from landmarks and gardens. `WILDS.dress` (in `oases.js`) calls this file for every new square, and `OASES` has the tools both share.
 
 ## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome in `game/reef.js`, `game/drift.js`)
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.

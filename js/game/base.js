@@ -4,6 +4,7 @@ const base={m:[],f:[],it:[],food:0};let cm=new Map,fm=new Map,y0s=[],bp=null,tab
 Object.assign(COST,{
   found:[4,0,0],
   hall:[3,4,0],
+  bridge:[5,8,0],
   turn:[3,4,0],
   ramp:[6,8,0],
   roomS:[5,4,1],
@@ -26,6 +27,7 @@ Object.assign(COST,{
   round:[12,12,3],
   long:[14,14,4],
   wide:[24,26,8],
+  oval:[32,34,10],
   twist:[13,16,4],
   spire:[10,14,4],
   grand:[30,40,12],
@@ -64,9 +66,9 @@ const TABS={
   city:['City'],
   tools:['Tools','multi','blade','claw','flask','tin'],
   rooms:['Rooms','roomS','roomM','roomL','found'],
-  join:['Corridors, doors and stairs','hall','turn','ramp','hatch','stairs','ladder','lift'],
+  join:['Corridors, doors and stairs','hall','turn','ramp','bridge','hatch','stairs','ladder','lift'],
   walls:['Walls and windows','pano','win','solid'],
-  tall:['Towers and dome','round','long','wide','twist','spire','grand','lift'],
+  tall:['Towers and dome','round','long','wide','oval','twist','spire','grand','lift'],
   power:['Power','turbine','solar','solarbig','geo','battery','batbig','pylon'],
   farm:['Life support','oxygen','filter','farmdome','bigdome','bedgrow','ftree','plot'],
   ...VENUES.TABS,
@@ -92,6 +94,7 @@ const rampEnds=m=>[[m.i+(m.r==3?1:0),m.k+(m.r==2?1:0),0],[m.i+(m.r==1?1:0),m.k+(
 // the level on which side d of this square opens, or null if it never does
 function portOf(m,i,k,d){
   if(SKYP(m.t)&&!SKY.port(m,i,k,d))return null;
+  if(m.t=='bridge')return BRIDGE.port(m,d);
   if(!RAMP(m.t))return m.l;
   const[a,b]=rampEnds(m);
   return d==m.r&&i==b[0]&&k==b[1]?m.l+1:d==(m.r+2)%4&&i==a[0]&&k==a[1]?m.l:null
@@ -120,7 +123,7 @@ const joined=m=>cellsOf(m).flatMap(([i,k])=>[
 ]).concat(m.up,m.main,MONO.whole(m)).filter(n=>n&&n!=m&&!n.todo&&Math.abs(n.y0-m.y0)<.05);
 const DOME=t=>PIECES[t]?.dome; // farm domes: what is known about their glass, or nothing
 const plain=t=>DOME(t)||SKYP(t)?'pano':'win'; // a wall with nothing saved for it: rooms from before Dec 26 2026 had windows all round
-const HALL=t=>t=='hall'||t=='turn';
+const HALL=t=>t=='hall'||t=='turn'||t=='bridge';
 const first=t=>DOME(t)||SKYP(t)?'pano':HALL(t)||RAMP(t)?'win':'solid'; // what a new one starts with: solid walls, easy to put things against
 // `todo` marks squares that are taken but have no floor: the upper storey of a station (MONO.fill)
 const at3=(i,k,l,y0)=>{const m=cm.get(key(i,k,l));return m&&!m.todo&&(y0==null||Math.abs(m.y0-y0)<.05)?m:null};
@@ -167,6 +170,7 @@ function specOf(m){
     k:m.k,
     l:m.l,
     ...(SKYP(m.t)?SKY.spec(m):{}),
+    ...(BRIDGE.is(m)?{run:BRIDGE.run(m)}:{}),
     cells:cellsOf(m).map(([i,k])=>{
       const up=at3(i,k,m.l+1,m.y0);
       return{
@@ -291,6 +295,7 @@ const cellAt=(x,y,z)=>{
   return null
 };
 const inHall=(c,h,a)=>{
+  if(BRIDGE.is(c.m))return BRIDGE.inside(c,a);
   const E=[0,1,2,3].map(d=>edge(c.m,c.i,c.k,d)),s=hallShape(E,c.m.r,c.m.t=='turn'),
     al=d=>c.x*DX[d]+c.z*DZ[d],
     stop=h<1.3?1.95:h<1.55?2.2:2.6; // a closed end is a wall
@@ -656,6 +661,7 @@ function modCard(q){
   if(q.wall&&q.m.t!='plat'&&WALLS[q.e])for(const t in WALLS)if(t!=q.e)A.push([WALLS[t].n,()=>setWall(q,t)]);
   if(SKYP(m.t)&&!(SKYP(m.t).grand>=0))A.push(['Add a floor on top',()=>{closeCard();SKY.raise(m)},'go']);
   if(SKYP(m.t))A.push(['Fill this floor',()=>{closeCard();SKY.themes(m)},'go']);
+  if(SKYP(m.t)&&!(SKYP(m.t).grand>=0))A.push(['Windows',()=>{closeCard();SKY.windows(m)},'go']);
   if(FURNISH.fits(m))A.push(['Fill this room',()=>FURNISH.open(m),'go']);
   A.push(['Lower',()=>FIX.raise(m,-1)],['Raise',()=>FIX.raise(m,1)],['Move',()=>FIX.move({m})],['Take apart',()=>dropModule(m),'bad'],['Close',()=>{closeCard();lock()}]);
   card(PIECES[m.t].n,q.wall&&WALLS[q.e]?'Swap this wall, move this piece with everything in it, or raise and lower the whole base.':'Raise and lower move the whole base.',A)
@@ -700,7 +706,7 @@ function ghostOf(t){
         cells:L.map(([i,k])=>({
           x:i-(w-1)/2,
           z:k-(d-1)/2,
-          e:[0,1,2,3].map(q=>t=='hall'?(q%2?'win':'door'):t=='turn'?(q<2?'door':'win'):RAMP(t)?'door':L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':first(t)),
+          e:[0,1,2,3].map(q=>t=='hall'||t=='bridge'?(q%2?'win':'door'):t=='turn'?(q<2?'door':'win'):RAMP(t)?'door':L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':first(t)),
           hu:0,
           hd:0,
           top:false,
@@ -715,6 +721,7 @@ function ghostOf(t){
 }
 /* a corridor's outline is the real thing: it bends and opens towards what it would join */
 function hallGhost(b){
+  if(b.t=='bridge')return BRIDGE.ghost(b);
   const n=[0,1,2,3].map(q=>{const x=b.i+DX[q],z=b.k+DZ[q],m=cm.get(key(x,z,b.l));return!!m&&m!=b.mod&&portOf(m,x,z,(q+2)%4)==b.l}),e=n.map(q=>q?'door':'win');
   let r=b.r%4;
   if(b.t=='turn'){
@@ -767,7 +774,7 @@ const turns=b=>b.mod||HALL(b.t)||RAMP(b.t)||PIECES[b.t]&&PIECES[b.t].w!=PIECES[b
 function hoist(n){if(!bp||!PIECES[bp.t])return;bp.up=(bp.used??bp.up??0)+n;aimPart()}
 const partCard=()=>{
   if(!bp)return;
-  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(RAMP(bp.t)?(bp.down?'Goes down one level from here.':'Goes up one level from here.')+(coarse?' Rotate switches between up and down.':' The wheel or R switches between up and down.'):bp.l>0&&bp.under?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?'Snaps to your base.':'Your base starts here.')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+TOWN.note(bp.t)+POWER.note(bp.t),[[bp.from||bp.mod?'Cancel':'Back',()=>TOOLBAR.back()],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
+  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(RAMP(bp.t)?(bp.down?'Goes down one level from here.':'Goes up one level from here.')+(coarse?' Rotate switches between up and down.':' The wheel or R switches between up and down.'):bp.l>0&&bp.under?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?'Snaps to your base.':'Your base starts here.')+(bp.t=='bridge'?BRIDGE.note(bp):'')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+TOWN.note(bp.t)+POWER.note(bp.t),[[bp.from||bp.mod?'Cancel':'Back',()=>TOOLBAR.back()],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
 };
 function fitStruct(t,i,k,l,r,skip,up=0){
   const me={t,i,k,l,r:r%4},L=cellsOf(me),touch=[],mine=q=>QUAY.own(q,skip),near=q=>q&&!mine(q)&&touch.push(q);
@@ -902,7 +909,7 @@ function aimPart(){
     const{X,Y,Z}=pointAt(w,d,b.mod),I=Math.round(X/CE-(w-1)/2),K=Math.round(Z/CE-(d-1)/2);
     let best=null,bv=1e9;
     for(let a=-2;a<3;a++)for(let c=-2;c<3;c++)for(let l=t=='found'?0:base.low;l<(t=='found'||!base.m.length?1:HIGH);l++){
-      const f=fitStruct(t,I+a,K+c,l,b.r,b.mod,b.up||0);
+      const f=fitStruct(t,I+a,K+c,l,t=='bridge'?BRIDGE.facing(I+a,K+c,l,b.r,b.mod):b.r,b.mod,b.up||0);
       if(f.bad){if(!a&&!c&&!l)bad=f.bad;continue}
       const cx=(I+a+(w-1)/2)*CE-X,cz=(K+c+(d-1)/2)*CE-Z,cy=(f.y0-f.up+l*LV+1.7-Y)*(base.m.length?1.15:.15),
         // a dome upstairs needs stairs to get in, so it goes beside your rooms unless you aim well up.
@@ -1118,6 +1125,7 @@ function placePart(){
     else if(SKYP(t))m.w=SKY.walls(m);
     else if(first(t)!=plain(t))for(const[i,k]of cellsOf(m))for(let d=0;d<4;d++)m.w[i+','+k+','+d]=first(t);
     newRoom(m);
+    if(b.span)BRIDGE.finish(b.span,m);
     if(FIX.sealed().length>shut){
       // a new base: next you pick where its door goes
       after();
@@ -1202,7 +1210,7 @@ function baseStep(dt,t){
   U.uHome.value=mix(U.uHome.value,D.in||D.sub?0:D.dry&&D.on?.1:mix(1,.16,day),Math.min(1,dt*6))
 }
 const dumpBase=()=>({
-  m:base.m.map(m=>[m.t,m.i,m.k,m.l,+m.y0.toFixed(3),m.r,{...m.w},...(m.use||m.plan?[m.use||0]:[]),...(m.plan?[m.plan]:[])]),
+  m:base.m.map(m=>[m.t,m.i,m.k,m.l,+m.y0.toFixed(3),m.r,{...m.w},...(m.use||m.plan||m.glass?[m.use||0]:[]),...(m.plan||m.glass?[m.plan||0]:[]),...(m.glass?[m.glass]:[])]),
   f:base.f.map(f=>[f.i,f.k,+f.y0.toFixed(3)]),
   it:base.it.map(q=>[q.t,+q.x.toFixed(3),+q.y.toFixed(3),+q.z.toFixed(3),+q.r.toFixed(4),q.crop||0,Math.round(q.age||0),q.out||0,q.link?[q.i,q.k,q.l,+q.y0.toFixed(3),q.d??0]:0,...(q.name?[q.name]:[])]),
   food:base.food
@@ -1220,7 +1228,7 @@ function loadBase(s){
   D.sit=D.climb=D.card=null;
   if(s){
     base.food=s.food||0;
-    base.m=(s.m||[]).filter(a=>PIECES[a[0]]).map(([t,i,k,l,y0,r,w,use,plan])=>({t,i,k,l,y0,r,w:w||{},...(use?{use}:{}),...(plan&&HOMES.fits({t},plan)?{plan}:{})}));
+    base.m=(s.m||[]).filter(a=>PIECES[a[0]]).map(([t,i,k,l,y0,r,w,use,plan,glass])=>({t,i,k,l,y0,r,w:w||{},...(use?{use}:{}),...(plan&&HOMES.may(t,plan)?{plan}:{}),...(SKYP(t)&&SKY.GLASS[glass]?{glass}:{})}));
     base.f=(s.f||[]).map(([i,k,y0])=>({i,k,y0}))
   }
   refreshBase();
@@ -1298,7 +1306,7 @@ function partThumb(t){
         cells:L.map(([i,k])=>({
           x:i-(w-1)/2,
           z:k-(d-1)/2,
-          e:[0,1,2,3].map(q=>t=='hall'?(q%2?'win':'door'):t=='turn'?(q<2?'door':'win'):RAMP(t)?'door':L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':q==0&&i==0?'hatch':first(t)),
+          e:[0,1,2,3].map(q=>t=='hall'||t=='bridge'?(q%2?'win':'door'):t=='turn'?(q<2?'door':'win'):RAMP(t)?'door':L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':q==0&&i==0?'hatch':first(t)),
           hu:0,
           hd:0,
           top:false,
