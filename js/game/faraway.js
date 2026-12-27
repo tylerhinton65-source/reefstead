@@ -160,6 +160,7 @@ function shells(p,less){
     for(const a of g.children)if(a.isMesh&&(a.userData.full||a.material==mHull&&!a.userData.fine))lite(a,a.userData.full||=a.geometry,far,less,RICH)
   };
   for(const b of city.b)more(b.g,p.distanceTo(b.g.position)-TYPES[b.t].r);
+  for(const q of base.it)if(ITEMS[q.t].big)more(q.g,p.distanceTo(q.g.position)-ITEMS[q.t].w/2);
   if(SHIP.b)more(SHIP.model,p.distanceTo(SHIP.model.position)-12)
 }
 function work(){

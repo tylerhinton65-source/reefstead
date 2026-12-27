@@ -22,20 +22,20 @@ const PORT=!!PARTS.harbor; // the sunken harbor counts as soon as js/parts.js ha
 // what each pack opens. The things for the fun rooms come out of their list, so new ones are locked by themselves.
 // Each landmark gives a better ride to the next one (Tyler, Dec 27 2026). was: things it opened in an earlier version, so it still does
 const PACKS={
-  galleon:{l:'the galleon',opens:['tadpole','quay','lift','bridge','solarbig','batbig','bigdome','fishfarm','bar','gym','cinema','swim','shops','workshop','bill','billt','tvt','radar'],
-    words:'the Tadpole, a small sub, with a dock to build it in, elevators, skybridges, a large solar array, battery banks, the big farm dome, the fish farm, a bar, a gym, a movie theater, a pool, shops, a workshop to keep them stocked, and signs and screens',
+  galleon:{l:'the galleon',opens:['tadpole','quay','lift','bridge','solarbig','batbig','bigdome','fishfarm','bar','gym','cinema','swim','shops','workshop','bill','billt','tvt','radar','mbill','mjerry'],
+    words:'the Tadpole, a small sub, with a dock to build it in, elevators, skybridges, a large solar array, battery banks, the big farm dome, the fish farm, a bar, a gym, a movie theater, a pool, shops, a workshop to keep them stocked, signs and screens, a giant billboard, and Jerry in solid gold',
     near:75,say:'parts'},
   // first: these were locked in the first version already
-  wreck:{l:'the sunken aircraft carrier',opens:['stop','geo','minnow'],was:['quay'],
-    words:'monorail stations, geothermal plants, and the Minnow, a bigger and faster sub',near:115,say:'carrier',first:1,sign:'Star plate',
+  wreck:{l:'the sunken aircraft carrier',opens:['stop','geo','minnow','mwhale'],was:['quay'],
+    words:'monorail stations, geothermal plants, the leaping whale statue, and the Minnow, a bigger and faster sub',near:115,say:'carrier',first:1,sign:'Star plate',
     lit:'And the star plate has lit up. It points to something very big, far out on the sand. It is on your map now.',
     way:'When you like: the star plate points to something big'},
   ...(PORT?{harbor:{l:'Farewell Harbor',opens:['manatee'],words:'the Manatee, the biggest sub of all',
     near:130,say:'harbor',first:1,sign:'Harbor?',
     lit:'And the strange parts have started to pull, gently, all the same way, to a harbor that is on no chart. It is on your map now.',
     way:'When you like: the strange parts all pull the same way'}}:{}),
-  atlantis:{l:'Atlantis',opens:['grand','long','wide','oval','twist','spire',...(PORT?[]:['manatee'])],was:['manatee'],
-    words:'the grand dome, five new kinds of tower, '+(PORT?'and towers as tall as you like':'towers as tall as you like, and the Manatee, the biggest sub of all'),
+  atlantis:{l:'Atlantis',opens:['grand','long','wide','oval','twist','spire','pyr','mpos',...(PORT?[]:['manatee'])],was:['manatee'],
+    words:'the grand dome, five new kinds of tower, a pyramid, the giant Poseidon for your own base, '+(PORT?'and towers as tall as you like':'towers as tall as you like, and the Manatee, the biggest sub of all'),
     near:230,say:'atlantis',
     first:1,few:10,sign:'Atlantis?',
     lit:PORT?'And now you know where every ship in that harbor was going. It is on your map now. You quit your job for this.':

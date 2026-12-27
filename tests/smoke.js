@@ -848,6 +848,27 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     LEVEL.apply([[LEVEL.of(B.m[0]),1]]);want(Math.abs(r.y-y0-ROOF-1)<.01&&Math.abs(l.y-y0-ROOF-1)<.01,'the roof went up without the dish');
     const s=JSON.stringify(F.dump().base.it);F.load(JSON.parse(JSON.stringify(F.dump())));want(JSON.stringify(F.dump().base.it)==s,'they changed when loading');
     const n=B.it.length;dropModule(B.m[0]);want(n==3&&B.it.length==1&&B.it[0].t=='bill','taking the room apart left things floating');F.G.mods=0;go(.3);return{made:L.length,fail:bad.join('; ')||0}`);
+  // status symbols: each can be placed, brings its figure, makes people happy only with power, and is saved. The pyramid is walked into and can't be swum through
+  await run('monuments',`const X=-70,Z=-265,h=(x,z,r=13)=>{let a=-99;for(let i=-r;i<=r;i+=2)for(let j=-r;j<=r;j+=2)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(X,Z)+.6,B=F.base,G=F.G,M=MONUMENTS,bad=[],want=(q,t)=>q||bad.push(t),big=9999;
+    F.load({v:1,story:1,ox:1,kit:1,time:.45,best:0,b:[['pod',0,0,.7,0],...[0,1,2].map(i=>['turbine',-30,-252-i*9,0,0])],l:[],told:1,res:{iron:big,sand:big,copper:big},base:{m:[['pyr',-16,-55,0,y0,0,{'-14,-51,0':'hatch'}]],f:[],it:[]},pw:{v:1}});F.setDev(false);F.podOut();D.dry=false;go(1);
+    const P=B.m[0],at=(x,y,z,yaw=0,pit=0)=>{D.dry=false;D.p.set(x,y,z);D.v.set(0,0,0);D.yaw=yaw;D.pit=pit;G.air=99};want(M.joy()==8,'the pyramid gives '+M.joy());
+    const put=(t,x,z)=>{for(let r=14;r<40;r+=4){at(x,h(x,z,4)+9,z+r,0,-Math.atan2(8,r));F.beginPart(t);go(.1);if(!F.bp.bad)break}if(F.bp.bad){want(0,t+': '+F.bp.bad);cancel();return}const n=B.it.length;F.placePart();cancel();go(.1);want(B.it.length==n+1,t+' was not placed');return B.it[n]};
+    F.beginPart('mjerry');at(-80,6,-232,0,-1.5);go(.1);want(F.bp.bad,'Jerry can stand on top of you');cancel();
+    const was=G.res.iron,it={};for(const[t,x,z]of[['mdiver',-100,-240],['mjerry',-88,-238],['mfount',-76,-236],['mwhale',-60,-236],['mbill',-104,-262],['mpos',-110,-288]])it[t]=put(t,x,z);
+    want(was-G.res.iron==40+150+70+160+220+900,'the price was '+(was-G.res.iron));go(1.5);want(MORALE.now.open.some(p=>p.id=='monuments'),'the base happiness does not know them');want(M.joy()==15&&M.list().length==7,'happiness '+M.joy()+', '+M.list().length+' kinds');
+    // through the door, round the coffin, not through the coffin or the wall
+    const K=F.keys,walk=(x,z,n=300)=>{while(n-->0&&Math.hypot(D.p.x-x,D.p.z-z)>.3){D.yaw=Math.atan2(D.p.x-x,D.p.z-z);K.KeyW=1;F.step(1/30)}K.KeyW=0;go(.1);return Math.hypot(D.p.x-x,D.p.z-z)<.6};
+    D.dry=true;D.feet=y0;D.p.set(X,y0+1.62,Z+11);D.v.set(0,0,0);D.pit=0;F.step(.02);want(walk(X,Z+5),'no way in from the door');want(!walk(X,Z,60)&&D.p.z>Z+2.4,'walked through the coffin');want(walk(X+4,Z+4)&&walk(X+4,Z-4)&&walk(X-4,Z-4),'no way round the coffin');
+    for(let i=0;i<8;i++){const a=i*.785;D.p.set(X+Math.sin(a)*8,y0+1.62,Z+Math.cos(a)*8+(i%2?0:.1));walk(X+Math.sin(a)*20,Z+Math.cos(a)*20,90);want(D.dry&&Math.max(Math.abs(D.p.x-X),Math.abs(D.p.z-Z))<12.6,'walked out through the wall '+i)}
+    // no fish in the room with you
+    D.p.set(X-5,y0+1.62,Z-5);go(1);const m4=new THREE.Matrix4;let fish=0;for(const L of minnows)for(let i=0;i<L.im.count;i++){L.im.getMatrixAt(i,m4);const e=m4.elements;if(Math.hypot(e[0],e[1],e[2])>.03&&Math.abs(e[12]-X)<11&&Math.abs(e[14]-Z)<11&&e[13]<y0+12)fish++}want(!fish,fish+' fish swim in the pyramid');
+    // from the water: solid at every height
+    for(const y of[3,8,13]){at(X+22,y0+y,Z,Math.PI/2);K.KeyW=1;go(6);K.KeyW=0;want(D.p.x>X+12.3*(1-y/21)-.5,'swam into the pyramid at '+y)}
+    // one of a kind counts most, and without power nothing
+    want(!SKY.stacks('pyr')&&SKY.lifts().length==0,'the pyramid has an elevator');const s=JSON.stringify(F.dump().base);F.load(JSON.parse(JSON.stringify(F.dump())));go(1);want(JSON.stringify(F.dump().base)==s,'they changed when loading');
+    const full=F.dump(),dark=JSON.parse(JSON.stringify(full));dark.b=dark.b.filter(b=>b[0]!='turbine');dark.base.it=[];F.load(dark);go(1);want(M.joy()==0,'a dark pyramid still makes people happy');F.load(full);go(1);D.dry=false;return{joy:M.joy(),fail:bad.join('; ')||0}`);
+  await p.waitForFunction('typeof MONUMENTS=="undefined"||!FATHOM.base.it.some(q=>q.t=="mjerry")||(MONUMENTS.step(.02,1),!MONUMENTS.busy)',null,{polling:50,timeout:60000});
+  await run('monuments, the figures',`const L=F.base.it.filter(q=>ITEMS[q.t].man),bad=L.filter(q=>!q.g.children.some(m=>m.isMesh&&m.position.y==ITEMS[q.t].man.y&&m.scale.x==ITEMS[q.t].man.s)).map(q=>q.t+' has no figure');D.dry=false;D.p.set(-80,14,-210);D.yaw=.1;D.pit=0;go(.3);return{figures:L.length,fail:bad.join('; ')||0}`);
   // a pylon's cable: onto the room even when a corridor is a little nearer, and onto the real roof of a curved corridor when that is all there is
   await run('cable ends',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},A=h(-20,10)+.6,B=F.base,bad=[],want=(q,t)=>q||bad.push(t),O=[];
     const put=m=>{F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m,f:[],it:[['pylon',4,F.H(4,22),22,0,0,0,1,0]]},pw:{v:1}});F.podOut();go(1);return POWER.ends.find(p=>Math.hypot(p[0]-4,p[2]-22)>1)};

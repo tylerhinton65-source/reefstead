@@ -31,8 +31,8 @@ const out=(m,u,v)=>{
   const s=SKYP(m.t);
   return s.rad?Math.hypot(u,v)-rim(m)((Math.atan2(u,v)+PI*2)%(PI*2)):Math.hypot(Math.max(0,Math.abs(u)-s.a),v)-s.R
 };
-// towers whose floors go on each other: all but the dome
-const stacks=t=>!!SKYP(t)&&!(SKYP(t).grand>=0);
+// towers whose floors go on each other: all but the dome and the pyramid (solo)
+const stacks=t=>!!SKYP(t)&&!(SKYP(t).grand>=0)&&!SKYP(t).solo;
 // the square its elevator stands in
 const pit=m=>{const[u,v]=SKYP(m.t).lift,[x,z]=world(m,u,v);return[Math.round(x/CE),Math.round(z/CE)]};
 const next=(m,n)=>{const q=stacks(m.t)&&at3(...pit(m),m.l+n,m.y0);return q&&stacks(q.t)?q:null};
@@ -75,7 +75,8 @@ const solid=(m,x,z)=>{const[u,v]=own(m,x,z);return out(m,u,v)<.3};
 // is there floor here, `pad` in from the glass and the railings?
 function floor(m,x,z,pad){
   const s=SKYP(m.t),[u,v]=own(m,x,z);
-  if(out(m,u,v)>-pad)return false;
+  if(out(m,u,v)>-pad-(s.pad||0))return false;
+  if(s.hit&&s.hit(u,v,pad-.2))return false;
   if(s.in){const d=Math.hypot(u,v);if(d<s.in+pad*.5)return Math.abs(u)<.95-pad*.4&&v<-5&&v>-s.in-1}
   return s.grand!==0||Math.hypot(u-GARDEN[0],v-GARDEN[1])>TREE+pad*.5
 }
@@ -84,12 +85,15 @@ function stand(m,x,z){
   const[u,v]=own(m,x,z);
   if(m.plan&&HOMES.hit(m,u,v,.25))return false;
   if(floor(m,x,z,.55))return true;
-  return out(m,u,v)>-.6&&ports(m).some(p=>Math.abs((x-p.i*CE)*DZ[p.d]-(z-p.k*CE)*DX[p.d])<.58&&(x-p.i*CE)*DX[p.d]+(z-p.k*CE)*DZ[p.d]>1&&edge(m,p.i,p.k,p.d)=='door')
+  return out(m,u,v)>-.6-(SKYP(m.t).pad||0)&&ports(m).some(p=>Math.abs((x-p.i*CE)*DZ[p.d]-(z-p.k*CE)*DX[p.d])<.58&&(x-p.i*CE)*DX[p.d]+(z-p.k*CE)*DZ[p.d]>1&&edge(m,p.i,p.k,p.d)=='door')
 }
 const holds=(m,x,z)=>!SKYP(m.t)||floor(m,x,z,.4)&&!(m.plan&&HOMES.hit(m,...own(m,x,z),.01));
-// the great glass bowl of the dome, from outside
+// the great glass bowl of the dome, and the pyramid, from outside
 function bowl(x,y,z){
-  for(const m of base.m)if(m.t=='grand2'){
+  for(const m of base.m)if(m.t=='pyr'){
+    const[u,v]=own(m,x,z);
+    if(MONUMENTKIT.inside(u,y-m.y0-m.l*LV,v))return true
+  }else if(m.t=='grand2'){
     const[X,Z]=mid(m),h=y-m.y0-m.l*LV;
     if(h>0&&Math.hypot((x-X)/(12.6),(z-Z)/12.6,h/(CAP+.7))<1)return true
   }
@@ -160,6 +164,10 @@ function fits(t,cells,l,r,skip){
     if(s.grand===0){
       if(l)return'The grand dome stands on the seafloor';
       return cells.some(([i,k])=>[1,2,3,4,5].some(q=>!mine(cm.get(key(i,k,q)))))?'The grand dome needs open water above it':''
+    }
+    if(s.solo){
+      if(l)return'The pyramid stands on the seafloor';
+      return cells.some(([i,k])=>[1,2,3,4,5,6].some(q=>!mine(cm.get(key(i,k,q)))))?'The pyramid needs open water above it':''
     }
     const me={t,i:Math.min(...cells.map(c=>c[0])),k:Math.min(...cells.map(c=>c[1])),r},B=new Set(cells.map(([i,k])=>cm.get(key(i,k,l-1)))),b=[...B][0];
     if([...B].every(mine)){if(l>0)return'Aim at the top of a tower, or at open ground'}
@@ -233,6 +241,7 @@ const walls=m=>{const w={};for(const p of ports(m))w[p.i+','+p.k+','+p.d]='pano'
 
 /* ---- what comes with them ---- */
 function furnish(m){
+  if(SKYP(m.t).solo)return;
   const s=SKYP(m.t),y=m.y0+m.l*LV,[u,v,d]=s.lift,[x,z]=world(m,u,v),i=Math.round(x/CE),k=Math.round(z/CE);
   if(!lifts().some(q=>q.i==i&&q.k==k&&same(q.y0,m.y0)&&q.lo<=m.l&&m.l<=q.hi)){
     const D=(d+(m.r%2?1:0))%4;
