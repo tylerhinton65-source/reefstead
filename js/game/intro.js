@@ -9,8 +9,8 @@
    The whole opening should take about two minutes. */
 const INTRO=(()=>{
 const O=OFFICE,P=O.parts,UP=100,SEEN='reefstead-office',J=OFFICETALK.jerry; // UP: above sea level, where nothing grows algae
-const SETS={bank:ERRANDS.bank,pier:ERRANDS.pier};
-let on=false,due=false,back=null,sc=null,root=null,sun2=null,hemi2=null,it=null,m={},pic={},boss=null,ready=false,hands=null,lampM=null,city=null;
+const SETS={bank:ERRANDS.bank,pier:MARINA};
+let on=false,due=false,back=null,sc=null,root=null,sun2=null,hemi2=null,it=null,m={},pic={},boss=null,ready=false,hands=null,lampM=null;
 let clock=0,shake=0,punch=0,flick=0,rage=0,red=0,hush=0,steps=0;
 const me={x:0,z:0,y:1.2,eye:1.2,yaw:0,pit:0,v:new T.Vector3,sit:true,jx:0,jy:0};
 const K={},fly=[],blocks=new Set;
@@ -41,6 +41,7 @@ function picture(q){
   c.height=q.px[1]*k;
   const x=c.getContext('2d');
   x.scale(k,k);
+  x.W=q.px[0];
   if(q.draw)q.draw(x,...q.px);
   const t=new T.CanvasTexture(c),a=mPic.clone();
   t.colorSpace=T.SRGBColorSpace;
@@ -107,8 +108,6 @@ function make(){
   root.add(m.sheets);
   for(const n in O.pictures)pic[n]=[].concat(O.pictures[n]).map(picture);
   m.printer.add(pic.jam[0].o); // it goes where the printer goes
-  city=DOWNTOWN.build(picture);
-  root.add(city);
   hands=LIMBS.body(solid);
   hands.g.position.y=UP;
   hands.lunge=(x,z)=>{if(free(me.x+x,me.z+z)){me.x+=x;me.z+=z}};
@@ -150,6 +149,7 @@ function stage(n){
   const[x,z]=q.START;
   Object.assign(me,{x,z,yaw:0,pit:-.03,sit:false,jx:0,jy:0});
   me.v.set(0,0,0);
+  if(!q.parts.cash)return;
   m.cash=m[n+'cash'];
   m.cash.position.set(...q.parts.cash.at);
   m.cash.rotation.set(0,0,0);
@@ -170,6 +170,7 @@ function build2(n){
   for(const i in q.pictures)pic[i]=[picture(q.pictures[i])];
   for(const i in q.pictures)if(q.pictures[i].on)m[n+q.pictures[i].on].add(pic[i][0].o); // it lies on something that moves
   if(n!='pier')return;
+  root.add(...q.flags(mPic));
   // the real sea and sky from the game, with smaller waves because this is a dock, and your own boat
   sea=SURFACE.twin(UP+q.SEA,.32);
   sea.un.uSD.value.set(...q.sun[0]).normalize();
@@ -229,9 +230,9 @@ function bossStep(c,dt){
       turn=Math.atan2(dx,dz)
     }
     if(!c.way.length){c.pose='stand';c.speed=0}
-  }else if(c.you&&c.pose=='stand')turn=Math.atan2(me.x-c.p.x,me.z-c.p.z);
+  }else if(c.you&&c.pose=='stand')turn=c.you==YOU?Math.atan2(me.x-c.p.x,me.z-c.p.z):Math.atan2(c.you.p.x-c.p.x,c.you.p.z-c.p.z);
   if(turn!=null){const d=Math.atan2(Math.sin(turn-c.yaw),Math.cos(turn-c.yaw));c.yaw+=d*Math.min(1,dt*6)}
-  if(c.you)c.you.p.set(me.x,UP,me.z);
+  if(c.you==YOU)YOU.p.set(me.x,UP,me.z);
   c.says=mix(c.says,c.talk>clock?1:0,Math.min(1,dt*6));
   (c.r.cast?CAST:FOLK).pose(c,dt,clock)
 }
@@ -548,24 +549,31 @@ function*black(){
   goal('');
   yield*wait(1.25)
 }
-function*tell(t,low='low'){ // something you say, when you are ready to
+function*aloud(t,low='low'){ // your own voice. The words stay up for as long as you say them
+  const e=$('ofBig'),over=sound(t),t0=clock;
+  big(t,low+' stay');
+  yield*until(()=>clock-t0>.6&&over());
+  e.className='';
+  yield*wait(.3)
+}
+function*tell(t,k=0){ // something you say, when you are ready to. k: how angry
   go.line=t;
   yield*until(()=>!go.line);
   goal('');
-  big(t,low);
-  SOUND.play('whoosh');
-  punch=.35;
-  yield*wait(.9)
+  shake=k;
+  red=k*1.2;
+  punch=.35+k*.5;
+  yield*aloud(t)
 }
 function*bank(){
   const B=SETS.bank,W=OFFICETALK.teller,c=yield*enter('bank','teller','The bank'),ask=(t,q)=>says(t,q,c,'Teller');
   if(c){c.p.set(B.TELLER[0],UP,B.TELLER[1]);c.yaw=0;c.you=YOU;c.mood=[.7,.2,0,.1]}
   go.who={x:0,z:-1.2};
   goal('Take out your savings');
-  yield*tell('Everything. In cash.');
+  yield*tell(OFFICETALK.you.all);
   if(c)c.mood=[.3,.9,0,0];
   yield*ask(W.all);
-  yield*tell('At 8.23%? A boat.');
+  yield*tell(OFFICETALK.you.boat);
   if(c)c.mood=[.95,.4,0,.1];
   yield*ask(W.boat);
   // all of it: four bundles
@@ -580,32 +588,35 @@ function*bank(){
   yield*black()
 }
 function*pier(){
-  const B=SETS.pier,W=OFFICETALK.dealer,c=yield*enter('pier','dealer','The boat dealer'),ask=(t,q)=>says(t,q,c,'Hank');
-  heldM=m.cash;
-  m.cash.visible=true;
-  if(c){c.p.set(B.DEALER[0],UP,B.DEALER[1]);c.yaw=0;c.you=YOU;c.mood=[.9,.4,0,0];c.wave=clock+1.4}
-  go.who={x:-.6,z:.1};
+  const B=SETS.pier,W=OFFICETALK.dealer,Y=OFFICETALK.you,c=yield*enter('pier','dealer','The boat dealer'),ask=(t,q)=>says(t,q,c,'Hank');
+  pic.price[0].q.sold(pic.price[0],false);
+  if(c){c.p.set(B.DEALER[0],UP,B.DEALER[1]);c.yaw=B.DEALER[2];c.you=YOU;c.mood=[.9,.4,0,0]}
+  go.who={x:B.DEALER[0],z:B.DEALER[1]};
   SOUND.play('gull');
-  yield*wait(.5);
+  goal('Talk to the man about a boat');
+  const close=n=>()=>Math.hypot(me.x-B.DEALER[0],me.z-B.DEALER[1])<n;
+  yield*until(close(7));
+  if(c)c.wave=clock+2;
   yield*ask(W.hey);
-  goal('Buy the boat');
-  yield*tell('I\'ve driven a spreadsheet.');
-  yield*ask(W.close);
-  go.line='Here. All of it.';
-  yield*until(()=>!go.line);
-  goal('');
-  heldM=null;
-  hands.reach(B.BARREL);
-  m.cash.position.set(...B.BARREL);
-  m.cash.rotation.set(0,.4,0);
-  shake=.5;
-  SOUND.play('crash');
+  yield*until(close(3.4));
+  yield*tell(Y.obvious);
+  yield*ask(W.shoes);
+  // he shows you the big one first. They always do
+  if(c)c.you={i:0,p:new T.Vector3(B.LOOK[0],UP,B.LOOK[1])};
+  yield*ask(W.two);
+  if(c)c.you=YOU;
+  yield*tell(Y.other);
+  if(c)c.mood=[1,.6,0,0];
+  yield*ask(W.much);
+  yield*tell(Y.savings);
+  yield*ask(W.price);
+  yield*tell(Y.driven);
   SOUND.play('till');
-  big('SOLD!','low');
-  yield*wait(1.1);
+  pic.price[0].q.sold(pic.price[0],true);
   if(c)c.mood=[1,.7,0,0];
+  yield*ask(W.close);
   yield*ask(W.where);
-  yield*tell('Atlantis.');
+  yield*tell(Y.atlantis);
   if(c)c.mood=[.5,1,0,0];
   yield*ask(W.left);
   if(c)c.wave=clock+4;
@@ -661,12 +672,11 @@ function*play(){
   $('ofBar').hidden=true;
   yield*face(-2.12,-.95,.78,.3);
   yield*spill();
-  yield*thinks('You know what?',1.3);
-  big('NO.');
+  yield*aloud(OFFICETALK.you.what);
   shake=1;
   red=1;
   SOUND.play('crash');
-  yield*wait(.8);
+  yield*aloud(OFFICETALK.you.no,'');
   // up from the chair, and nothing on this desk is safe
   me.sit=false;
   go.up=1;
@@ -704,20 +714,14 @@ function*play(){
   if(c){c.you=YOU;c.mood=[-.2,.6,.4,.05];c.pose='stand';c.p.z=-11.95;m.bossChair.position.z=-12.45}
   yield*says(J.oh);
   goal('Tell Jerry');
-  for(const[t,a,mood,...more]of[['I quit. Train your own replacement.',J.who,[-.4,.9,.1,0]],['I\'m going to find Atlantis.',J.sea,[-.4,.6,.4,.1],'Jerry, you are terrible.','And this company is a dumpster fire.']]){
-    go.line=t;
-    yield*until(()=>!go.line);
-    goal('');
-    big(t,'low');
-    shake=.5;
-    punch=.6;
-    red=.6;
-    SOUND.play('whoosh');
-    if(c)c.mood=mood;
-    for(const u of more){yield*wait(1.15);big(u,'low');shake=.6;punch=.7;red=.7;SOUND.play('whoosh')}
-    yield*wait(1);
-    yield*says(a)
-  }
+  const Y=OFFICETALK.you;
+  yield*tell(Y.quit,.5);
+  if(c)c.mood=[-.4,.9,.1,0];
+  yield*says(J.who);
+  yield*tell(Y.sea,.5);
+  if(c)c.mood=[-.4,.6,.4,.1];
+  for(const t of[Y.jerry,Y.fire]){shake=.6;punch=.7;red=.7;yield*aloud(t)}
+  yield*says(J.sea);
   // your badge, on his desk
   m.badge.visible=true;
   m.badge.position.set(me.x,me.y-.25,me.z).addScaledVector(face3(),.3);
@@ -779,7 +783,11 @@ function begin(b){
   if(!back)due=true; // until it is over: a save made in here starts here again
   on=true;
   fx.of=sc;
-  was=[U.uRoom.value,U.uHome.value];
+  // close up, nothing may be cut open by the edge of the picture, and nothing may dissolve
+  was=[U.uRoom.value,U.uHome.value,cam.near,U.uFade.value.clone()];
+  U.uFade.value.set(.01,.02);
+  cam.near=.03;
+  cam.updateProjectionMatrix();
   clock=shake=punch=flick=rage=red=hits=grip=doorA=doorTo=lift=liftTo=steps=0;
   temper.i=0;
   fly.length=caps.length=sheets.length=0;
@@ -838,7 +846,8 @@ function halt(){
   if(voice)voice.pause();
   voice=null;
   CAST.away();
-  [U.uRoom.value,U.uHome.value]=was;
+  [U.uRoom.value,U.uHome.value,cam.near]=was;
+  U.uFade.value.copy(was[3]);
   document.body.classList.remove('office');
   ui.classList.add('out'); // the boat comes up out of the dark
   setTimeout(()=>{ui.classList.remove('out');ui.hidden=!on},1500);
@@ -927,7 +936,7 @@ for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{
 
 /* ---- every frame ---- */
 function free(x,z){
-  const r=.2;
+  const r=.26;
   for(const[a,b,c,d]of(SETS[here]||O).walls)if(x>a-r&&x<b+r&&z>c-r&&z<d+r)return false;
   if(here!='office')return true;
   if(blocks.has('cube')&&x>-1.3&&z>-.1&&z<1.5)return go.shut=1,false;
@@ -1021,13 +1030,17 @@ function step(dt){
   U.uHome.value=.05;
   mHull.envMapIntensity=here=='pier'?.45:.12;
   mGlass.envMapIntensity=here=='bank'?.25:.5;
-  if(here=='office')city.step(clock);
   // the news doesn't stop, and neither does the sea
   if(here=='bank'&&(go.tv=(go.tv||0)-dt)<0){go.tv=coarse||level>2?.2:.1;const q=pic.tv[0];SETS.bank.news(q.x,...q.q.px,clock);q.t.needsUpdate=true}
   if(here=='pier'){
     sea.un.uT.value=clock+40;
+    // the dock is longer than the light's reach, so the light walks along with you
+    const sz=Math.round(me.z/2)*2-3,[a,b]=SETS.pier.sun;
+    sun2.position.set(a[0],UP+a[1],a[2]+sz);
+    sun2.target.position.set(b[0],UP,sz);
     sea.sea.position.set(cam.position.x,-UP,cam.position.z);
     sea.sky.position.set(cam.position.x,cam.position.y-UP,cam.position.z);
+    SETS.pier.step(clock);
     air.position.y=SETS.pier.SEA+Math.sin(clock*.9)*.05;
     air.rotation.z=Math.sin(clock*.7)*.012;
     air.updateWorldMatrix(true,false);

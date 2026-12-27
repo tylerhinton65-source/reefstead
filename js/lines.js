@@ -326,10 +326,29 @@ teller:{
   fee:'There\'s a four dollar withdrawal fee. And a nine dollar fee for leaving with it.'
 },
 dealer:{
-  hey:'There she is. One owner. Quit an office, too. Ever driven a boat?',
-  close:'Close enough!',
+  hey:'Hey there! Let me guess. You just quit your job.',
+  shoes:'You\'re wearing dress shoes on a dock. I get three of you a week.',
+  two:'So, I\'ve got two boats. The big one belongs to a guy named Jerry. He calls it a team building expense.',
+  much:'Smart. So, how much have you got?',
+  price:'What a coincidence! That\'s exactly what she costs. Ever driven a boat?',
+  close:'Close enough! She\'s all yours.',
   where:'So, where are you headed?',
   left:'Nice. Take a left at the gas dock.'
+},
+you:{
+  what:'You know what?',
+  no:'No.',
+  quit:'I quit. Train your own replacement.',
+  sea:'I\'m going to find Atlantis.',
+  jerry:'Jerry, you are terrible.',
+  fire:'And this company is a dumpster fire.',
+  all:'Everything. In cash.',
+  boat:'At 8.23%? A boat.',
+  obvious:'Is it that obvious?',
+  other:'I\'ll take the other one.',
+  savings:'My entire life savings.',
+  driven:'I\'ve driven a spreadsheet.',
+  atlantis:'Atlantis.'
 },
 radio:{
   hum:'And that strange hum is back. It comes from the deep sea, and nobody knows why.',
