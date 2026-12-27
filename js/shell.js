@@ -92,10 +92,13 @@ function wall(k,type,w,zi){
     return
   }
   if(type=='hatch'||type=='door'){
-    for(const s of[-1,1]){panel(k,s*1.51,1.9,z,1.1,1.56,.07,.034,PANEL);panel(k,s*1.51,.6,z,1.1,.78,.07,.034,WAINS);rail(k,s*1.51,1.06,z,1.14)}
+    // the short walls of a corridor crossing get slim ones, or they stick out through the rings of the next corridor
+    const l=w<4?w/2-1.07:1.1,x=.96+l/2;
+    for(const s of[-1,1]){panel(k,s*x,1.9,z,l,1.56,.07,.034,PANEL);panel(k,s*x,.6,z,l,.78,.07,.034,WAINS);rail(k,s*x,1.06,z,l+.04)}
     return
   }
-  for(let i=-1;i<2;i++){panel(k,i*1.42,1.9,z,1.38,1.56,.07,.034,PANEL);panel(k,i*1.42,.6,z,1.38,.78,.07,.034,WAINS)}
+  const step=w<4?w/3-.08:1.42;
+  for(let i=-1;i<2;i++){panel(k,i*step,1.9,z,step-.04,1.56,.07,.034,PANEL);panel(k,i*step,.6,z,step-.04,.78,.07,.034,WAINS)}
   rail(k,0,1.06,z,W-.1)
 }
 // a slim metal rail with a coral line in it
