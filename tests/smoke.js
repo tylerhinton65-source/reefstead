@@ -843,7 +843,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     want(!scoot.visible&&!HANDS.root.visible,'hands in the picture');want(!SAVES.paused(),'it paused');
     const q=F.dump().p;want(Math.hypot(q[0]-x.x,q[2]-x.z)<.1,'a save now would move the diver');want(F.G.air==air,'air runs out');
     key('KeyG');go(1);const a=cam.position.clone();go(1);want(cam.position.distanceTo(a)>3,'it does not keep gliding');
-    key('F8');want(!F.FILM.on&&near(D.p,x,.1),'not back where it started');go(.2);want(near(cam.position,D.p,.3),'the camera stayed away');want(site.seen==seen,'it found something');
+    // sunset comes and stays, a sub goes by on cue, and with no train to race it says so instead of breaking
+    key('KeyT');go(6);const t1=city.time;go(3);want(Math.abs(city.time-SUNSET)<.001&&t1==city.time,'the sun does not stay: '+city.time);
+    key('KeyV');go(2.6);want(FLYBY.on&&FLYBY.sub.visible&&FLYBY.sub.position.distanceTo(cam.position)<30,'no sub goes by');go(14);want(!FLYBY.on,'the sub does not leave');
+    key('KeyB');go(.2);want(!FLYBY.on,'it races a train that is not there');key('KeyX');key('KeyV');go(1);
+    key('F8');want(!F.FILM.on&&near(D.p,x,.1),'not back where it started');want(!FLYBY.on,'the sub stayed behind');go(.2);want(near(cam.position,D.p,.3),'the camera stayed away');want(site.seen==seen,'it found something');
     want(getComputedStyle(document.getElementById('top')).opacity!='0','the screen stayed clear');
     key('F9');go(.1);want(document.body.classList.contains('film')&&!scoot.visible,'F9 does not clear the screen');key('F9');want(!document.body.classList.contains('film'),'F9 does not bring it back');
     return{fail:shut.join(', ')}`);

@@ -7,7 +7,7 @@
 const FILM=(()=>{
 const FAST=3,SLOWEST=.5,QUICKEST=60,HIGHEST=62+70; // metres a second, and how far up in the air it goes
 const held=new Set,p=new T.Vector3,v=new T.Vector3,to=new T.Vector3,ahead=new T.Vector3,glide=new T.Vector3;
-let pace=5,yaw=0,pit=0,wantYaw=0,wantPit=0,gliding=false,lamp=true,clean=false;
+let sunset=false,pace=5,yaw=0,pit=0,wantYaw=0,wantPit=0,gliding=false,lamp=true,clean=false;
 const F={on:false,was:null,go,stop,camera,tidy,clear,get clean(){return clean}};
 
 const note=document.createElement('div');
@@ -50,15 +50,16 @@ function go(){
   D.v.set(0,0,0);
   yaw=wantYaw=D.yaw;
   pit=wantPit=D.pit;
-  gliding=false;
+  gliding=sunset=false;
   held.clear();
   F.on=true;
   look();
-  tell('Film camera. W A S D to fly, mouse to look, Space up, C down, Shift faster.\nWheel changes the speed. G keeps gliding by itself. N day or night. L lamp.'+(cues()?' J dolphin roll, K whale, U sea lion.':'')+'\nF8 when you are done. This text goes away before you record.',9)
+  tell('Film camera. W A S D to fly, mouse to look, Space up, C down, Shift faster.\nWheel changes the speed. G keeps gliding by itself. N day or night, T sunset. L lamp.\nV a sub swoops past, B a sub races the train, X another sub.'+(cues()?' J dolphin roll, K whale, U sea lion.':'')+'\nF8 when you are done. This text goes away before you record.',11)
 }
 function stop(){
   if(!F.on)return;
-  F.on=false;
+  F.on=sunset=false;
+  FLYBY.end();
   look();
   note.classList.remove('on');
   D.p.copy(F.was.p);
@@ -76,6 +77,7 @@ const k=(...c)=>c.some(q=>held.has(q))?1:0;
 // Moves the camera. True while filming, so that the diver's own camera waits.
 function camera(dt){
   if(!F.on)return false;
+  if(sunset&&jump==null)city.time=SUNSET; // the sun waits for you
   const turn=1-Math.exp(-dt*5);
   yaw+=(wantYaw-yaw)*turn;
   pit+=(wantPit-pit)*turn;
@@ -98,6 +100,7 @@ function camera(dt){
     D.p.copy(p);
     D.yaw=yaw
   }
+  FLYBY.step(dt);
   V.now=22;
   V.x=V.gx=p.x;
   V.z=V.gz=p.z;
@@ -108,6 +111,12 @@ function camera(dt){
 function tidy(){if(F.on||clean)scoot.visible=HANDS.root.visible=false}
 
 const cues=()=>typeof GATHER!='undefined';
+// T: the light glides to sunset and stays there. T again lets the evening go on
+function setSunset(){
+  sunset=!sunset;
+  if(sunset)jump=SUNSET;
+  tell(sunset?'Sunset, and it stays. T again to let time run.':'Time runs on.',2)
+}
 function setGlide(){
   gliding=!gliding;
   if(!gliding)return;
@@ -137,7 +146,16 @@ addEventListener('keydown',e=>{
   if(e.code=='Escape')stop();
   if(e.code=='KeyG')setGlide();
   if(e.code=='KeyL')lamp=!lamp;
-  if(e.code=='KeyN')$('bNight').onclick();
+  if(e.code=='KeyN'){
+    if(sunset)jump=.86;
+    else $('bNight').onclick();
+    sunset=false
+  }
+  if(e.code=='KeyT')setSunset();
+  // subs on cue (flyby.js)
+  if(e.code=='KeyV')FLYBY.swoop();
+  if(e.code=='KeyB'&&!FLYBY.race())tell('There is no train with power to race.',3);
+  if(e.code=='KeyX')tell(FLYBY.next(),1.5);
   // animals on cue (js/game/gathering.js)
   if(e.code=='KeyJ'&&cues())GATHER.roll();
   if(e.code=='KeyK'&&cues())GATHER.whale();
