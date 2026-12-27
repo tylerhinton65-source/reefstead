@@ -3,7 +3,7 @@
    Nobody changes in front of you: they wait until you look away, except for the water and the bed, where it happens as they get in.
    The clothes themselves are in people/, CAST.wear puts them on. */
 const WARDROBE=(()=>{
-const TUNE={off:25,far:26}; // seconds without work before the suit comes off, and how far away a change can't be seen any more
+const TUNE={off:25,far:26,near:12}; // seconds without work before the suit comes off, how far away a change can't be seen, how close to bed the pajamas go on
 const to=new T.Vector3,front=new T.Vector3;
 function seen(c){
   to.set(c.p.x,c.p.y+1,c.p.z).sub(cam.position);
@@ -18,7 +18,8 @@ function wish(c,clock){
   if(works(c))c.busy=clock;
   if(wet(c))return'swim';
   if(c.pose=='sleep')return'bed';
-  if(c.spot&&(c.spot.pose=='sleep'||c.spot.pose=='floor'))return'bed';
+  const b=c.spot&&(c.spot.q||c.spot.pose=='floor'&&c.p);
+  if(b&&!c.task&&Math.hypot(b.x-c.p.x,(b.y-c.p.y)*3,b.z-c.p.z)<TUNE.near)return'bed';
   return clock-(c.busy??-99)<TUNE.off?'suit':c.w.home[0]
 }
 let turn=0; // one change at a time

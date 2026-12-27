@@ -1,0 +1,215 @@
+/* ---------- Report a bug ----------
+   F2 while playing, or "Report a bug" on the pause menu, takes a picture of the game, asks what happened and adds the
+   details that help to find it: where you were, what you were doing, the version, the graphics card and the last errors.
+   Everything that goes in is shown on the panel first. Nothing private goes in: no names of saves and no folders.
+   For now a report becomes one picture with the words written underneath, kept by whoever made it (`keep`). When there is
+   an online inbox, send `made` there instead, and change the words on the panel. This code is public, so a
+   key, a password or a Discord webhook must never be written in here: the inbox has to be safe with its address known.
+   The picture shows the sea and the rooms, not the buttons and panels on top: a web page can't photograph those.
+   This file is listed before film.js, inventory.js and saves.js so that it hears keys first. */
+const REPORT=(()=>{
+const WIDE=1600,LONGEST=1000; // how wide the picture gets, and how many letters fit in a report
+const errors=[];
+let made=null,ours=false,slow=0;
+
+/* The last things that went wrong. Folders are cut off: on a computer they can hold somebody's name */
+const bare=t=>String(t).replace(/(?:file|https?|blob):\/\/[^\s)]*\/|[A-Za-z]:\\[^\s:)]*\\/g,'');
+function wrong(e){
+  const t=bare(e&&e.stack||e&&e.message||e).split('\n').slice(0,3).map(l=>l.trim()).join(' ').slice(0,300);
+  if(errors.at(-1)!=t)errors.push(t);
+  if(errors.length>5)errors.shift()
+}
+addEventListener('error',e=>{if(e.message)wrong(e.error||e.message)});
+addEventListener('unhandledrejection',e=>wrong(e.reason));
+// called every frame: how long frames take lately
+const pace=raw=>{slow+=(Math.min(raw,1)-slow)*(slow?.05:1)};
+
+/* The game as it looks right now. It has to be drawn and copied in one go, or the browser has already cleared it */
+function shoot(){
+  fx.draw();
+  const c=document.createElement('canvas'),k=Math.min(1,WIDE/cv.width),x=c.getContext('2d');
+  c.width=Math.round(cv.width*k);
+  c.height=Math.round(cv.height*k);
+  x.fillStyle='#0a2a36';
+  x.fillRect(0,0,c.width,c.height);
+  x.drawImage(cv,0,0,c.width,c.height);
+  return c
+}
+
+function doing(){
+  if(menuUp)return'On the main menu';
+  if(INTRO.on)return'In the opening at the office';
+  if(ride)return'Riding along';
+  if(TRAIN.c)return'On a train';
+  if(D.sub)return'In a submarine, '+D.sub.d.name;
+  if(D.in)return D.deck?'On the deck of the boat':D.boat?'In the boat':'In the pod';
+  if(!D.on)return'Looking at the city from above';
+  return D.dry?'Walking in a room':'Swimming'
+}
+function where(){
+  const b=UNSTUCK.place(),p=D.p,near=b?TYPES[b.t].name:WILDS.region&&WILDS.region.name||'the home reef';
+  return`${near}, at ${[p.x,p.y,p.z].map(v=>Math.round(v)).join(', ')}`
+}
+const words=i=>{const e=$(i);return e&&!e.hidden&&e.textContent.trim()};
+function details(){
+  const L=[],add=(k,v)=>{if(v)L.push([k,String(v)])};
+  add('When',new Date().toLocaleString('sv').slice(0,16));
+  add('Version',(words('version')||'not known').replace(/^Version (from )?/,''));
+  add('Doing',doing());
+  if(!menuUp&&!INTRO.on){
+    add('Where',where());
+    add('Game',`${G.story?'survival':'sandbox'}${G.dev?', dev mode':''}, ${base.m.length} rooms, ${COLONY.L.length} colonists, ${day>.4?'day':'night'}`);
+    add('Goal',words('goalT'));
+    add('Last message',words('msgT'))
+  }
+  add('Picture',`${QW[level]} (${QN[choice]}), ${cv.width} x ${cv.height}${slow?`, ${Math.round(1/slow)} frames a second`:''}`);
+  add('Graphics card',gpu);
+  add('Runs in',(window.desktop?'the Windows app, ':'')+navigator.userAgent.replace(/^Mozilla\/5\.0 /,''));
+  errors.forEach(t=>add('Error',t));
+  return L
+}
+
+/* The panel */
+const box=document.createElement('div');
+box.id='report';
+box.hidden=true;
+box.setAttribute('role','dialog');
+box.setAttribute('aria-label','Report a bug');
+box.innerHTML=`<div class="metal">
+  <div class="plate"><h2>Report a bug</h2><button class="x">Close</button></div>
+  <div class="body">
+    <label for="rpText">What happened, and what did you expect?</label>
+    <textarea id="rpText" rows="3" maxlength="${LONGEST}"></textarea>
+    <figure></figure>
+    <details><summary>What else goes in the report</summary><dl></dl></details>
+    <p role="status"></p>
+    <div class="row"><button class="go">Save report</button></div>
+  </div></div>`;
+document.body.append(box);
+const q=s=>box.querySelector(s),text=q('textarea'),note=q('p'),button=q('.go');
+const HOW='This makes one picture with your words under it, to send to whoever makes the game. Nothing is sent by itself.';
+
+function open(){
+  if(!box.hidden||!FATHOM.ready)return;
+  const list=details(),shot=menuUp?null:shoot(); // before pausing, which closes panels and messages
+  ours=!SAVES.paused();
+  if(ours)SAVES.pause();
+  made={shot,list};
+  q('figure').replaceChildren(...shot?[shot]:[]);
+  q('dl').replaceChildren(...list.flatMap(([k,v])=>{
+    const a=document.createElement('dt'),b=document.createElement('dd');
+    a.textContent=k;
+    b.textContent=v;
+    return[a,b]
+  }));
+  note.textContent=HOW;
+  button.textContent='Save report';
+  box.hidden=false;
+  if(!coarse)text.focus() // on a phone the keyboard would cover the picture
+}
+// words that were not saved yet are still there next time
+function close(){
+  if(box.hidden)return;
+  if(made.kept)text.value='';
+  box.hidden=true;
+  made=null;
+  text.blur();
+  if(ours)SAVES.resume()
+}
+
+/* One picture: what the game showed, then the words, then the details */
+function wrap(x,t,w){
+  const L=[];
+  for(const part of t.split('\n')){
+    let l='';
+    for(let s of part.split(' ')){
+      if(l&&x.measureText(l+' '+s).width>w){L.push(l);l=''}
+      // a word longer than the line is cut
+      while(x.measureText(s).width>w){
+        let n=s.length;
+        while(n>1&&x.measureText(s.slice(0,n)).width>w)n--;
+        L.push(s.slice(0,n));
+        s=s.slice(n)
+      }
+      l=l?l+' '+s:s
+    }
+    L.push(l)
+  }
+  return L
+}
+function card(){
+  const{shot,list}=made,c=document.createElement('canvas'),x=c.getContext('2d'),W=Math.max(1000,shot?shot.width:0),M=32,IN=170,BIG='600 26px Saira,"Segoe UI",sans-serif',SMALL='500 18px Saira,"Segoe UI",sans-serif';
+  const high=shot?Math.round(shot.height*Math.min(1,W/shot.width)):0,wide=shot?Math.min(W,shot.width):0;
+  x.font=BIG;
+  const told=wrap(x,text.value.trim()||'(nothing written)',W-M*2);
+  x.font=SMALL;
+  const rows=list.map(([k,v])=>[k,wrap(x,v,W-M*2-IN)]);
+  c.width=W;
+  c.height=high+M*2+told.length*34+18+rows.reduce((n,r)=>n+r[1].length*25,0);
+  x.fillStyle='#0a2a36';
+  x.fillRect(0,0,W,c.height);
+  if(shot)x.drawImage(shot,(W-wide)/2,0,wide,high);
+  x.textBaseline='top';
+  let y=high+M;
+  x.font=BIG;
+  x.fillStyle='#eefaf8';
+  for(const l of told){x.fillText(l,M,y);y+=34}
+  y+=18;
+  x.font=SMALL;
+  for(const[k,L]of rows){
+    x.fillStyle='#f2cf86';
+    x.fillText(k,M,y);
+    x.fillStyle='#a9d0d2';
+    for(const l of L){x.fillText(l,M+IN,y);y+=25}
+  }
+  return c
+}
+// made at once, not a moment later: phones only open the share sheet straight after a tap
+function file(){
+  const s=atob(card().toDataURL('image/jpeg',.88).split(',')[1]),a=new Uint8Array(s.length);
+  for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);
+  return new File([a],`Gone to Atlantis bug ${new Date().toLocaleString('sv').replace(/:/g,'.')}.jpg`,{type:'image/jpeg'})
+}
+async function keep(){
+  if(made.kept)return close();
+  if(!text.value.trim()){
+    note.textContent='Write a few words about what happened first.';
+    return text.focus()
+  }
+  const m=made,f=file(),done=t=>{
+    m.kept=true;
+    if(made!=m)return;
+    note.textContent=t;
+    button.textContent='Done'
+  };
+  if(coarse&&navigator.canShare&&navigator.canShare({files:[f]}))
+    try{await navigator.share({files:[f]});return done('Thank you! That helps to fix it.')}catch(e){if(e.name=='AbortError')return}
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(f);
+  a.download=f.name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+  done(`Thank you! The report is "${f.name}". Look in Downloads if you weren't asked where.`)
+}
+button.onclick=keep;
+q('.x').onclick=close;
+box.addEventListener('pointerdown',e=>{if(e.target==box)close()});
+$('mReport').onclick=open;
+
+// while the panel is up the game and the menus hear no keys, but writing works
+addEventListener('keydown',e=>{
+  if(!box.hidden){
+    e.stopImmediatePropagation();
+    if(e.code=='F2')e.preventDefault();
+    if(e.code=='Escape'&&!e.repeat)close();
+    return
+  }
+  if(e.code!='F2'||e.repeat||e.target.tagName=='INPUT')return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  open()
+},true);
+return{open,close,pace,file,errors,el:box}
+})();

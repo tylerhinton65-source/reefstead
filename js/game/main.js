@@ -114,6 +114,9 @@ const START={
 
 /* ---------- Day, night and the frame loop ---------- */
 const DAY={fog:col('#269fb8'),top:col('#5cc8dc'),deep:col('#0d5572'),hemi:col('#c4f6ff')},NIT={fog:col('#07304c'),top:col('#124a70'),deep:col('#031a30'),hemi:col('#5c9fd8')},DUS={fog:col('#2f7f9c'),top:col('#f0889c'),deep:col('#123f63')};
+// sunset has colors of its own: gold above, rose and violet far off. Sunrise keeps DUS
+const EVE={fog:col('#94608e'),top:col('#ff8f3c'),deep:col('#2b2a70'),hemi:col('#d9a6c8'),sun:col('#ffa04e'),beams:col('#ff9440')},EVK={fog:.8,top:.88,deep:.75};
+const SUNSET=.733,DAWNBEAMS=duskC.clone(); // SUNSET: the time of day when it is at its best
 const c1=new T.Color;
 let day=1;
 LOOT.install({
@@ -188,7 +191,8 @@ function light(dt){
   const a=city.time;
   day=ss(.14,.25,a)*(1-ss(.68,.8,a));
   const dk=Math.max(0,1-Math.abs(a-.72)/.08,1-Math.abs(a-.19)/.07);
-  const m=(o,k)=>o.copy(NIT[k]).lerp(DAY[k],day).lerp(DUS[k],dk*.55);
+  const eve=a>.5?dk:0;
+  const m=(o,k)=>o.copy(NIT[k]).lerp(DAY[k],day).lerp(eve?EVE[k]:DUS[k],dk*(eve?EVK[k]:.55));
   m(c1,'fog');
   scene.fog.color.copy(c1);
   U.uFog.value.copy(c1);
@@ -196,6 +200,7 @@ function light(dt){
   m(U.uDeep.value,'deep');
   scene.fog.density=.62/(V.now+62);
   hemi.color.copy(NIT.hemi).lerp(DAY.hemi,day);
+  hemi.color.lerp(EVE.hemi,eve*.6);
   hemi.intensity=mix(.42,.72,day);
   sun.intensity=mix(.55,2.05,day);
   U.uDay.value=day;
@@ -203,11 +208,18 @@ function light(dt){
   mHull.envMapIntensity=ev;
   mRock.envMapIntensity=mFish.envMapIntensity=mKelp.envMapIntensity=mFarm.envMapIntensity=mFlap.envMapIntensity=mCrab.envMapIntensity=mWhale.envMapIntensity=mDolphin.envMapIntensity=mShark.envMapIntensity=ev*.6;
   mGlass.envMapIntensity=mix(.7,2,day);
-  sun.color.set(day>.5?0xfff1d0:0x8fc4ff);
+  sun.color.set(day>.5?0xfff1d0:0x8fc4ff).lerp(EVE.sun,eve*.9);
+  duskC.copy(a>.5?EVE.beams:DAWNBEAMS);
   lights=mix(lights,pow<0?.3:1,Math.min(1,dt*2));
   U.uSun.value=mix(.07,.34,day);
-  U.uGlow.value=mix(1.500,.62,day)*lights;
-  U.uWild.value=mix(.36,.62,day)
+  U.uGlow.value=(mix(1.500,.62,day)+eve*.35)*lights; // the city lights come on at sunset
+  U.uWild.value=mix(.36,.62,day);
+  // full daylight is a little softer: less of it straight from the sun, more from all around. Sunrise and sunset keep theirs
+  const hard=day*(1-Math.min(1,SURFACE.uni.uDusk.value));
+  sun.intensity-=.25*hard;
+  hemi.intensity+=.1*hard;
+  U.uSun.value-=.07*hard;
+  mGlass.envMapIntensity-=.5*hard
 }
 let sx=1e9,sz=1e9;
 let plT;
