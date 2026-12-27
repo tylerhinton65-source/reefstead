@@ -23,7 +23,7 @@ const NEAR=(()=>{
 
 const MINES=(()=>{
 const TUNE={
-  each:45,    // seconds for one piece with no power
+  each:90,    // seconds for one piece with no power
   power:3,    // how much faster with power
   work:2      // and with someone working there
 };
