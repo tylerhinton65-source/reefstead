@@ -30,7 +30,7 @@ const CATALOG=(()=>{
 const last={}; // the short list you had open in each big tab
 let find='';
 // other words people may type
-const ALSO={roomS:'house',roomM:'house',roomL:'house',grand:'skyline glass',round:'skyscraper skyline',long:'skyscraper skyline',wide:'skyscraper skyline terrace',twist:'skyscraper skyline',spire:'skyscraper skyline',lift:'lift',hatch:'door',bulkhead:'door',
+const ALSO={roomS:'house',roomM:'house',roomL:'house',grand:'skyline glass',round:'skyscraper skyline',long:'skyscraper skyline',wide:'skyscraper skyline terrace',oval:'skyscraper skyline homes flats balcony',twist:'skyscraper skyline',spire:'skyscraper skyline',lift:'lift',hatch:'door',bulkhead:'door',
   turbine:'electricity',solar:'electricity',solarbig:'electricity panels',geo:'electricity vent heat lava volcano',battery:'electricity storage',batbig:'electricity storage',pylon:'electricity cable',oxygen:'air',filter:'drink',farmdome:'food grow',bigdome:'food grow',bedgrow:'food',plot:'food',fishfarm:'food',
   everin:'light relic atlantis',everout:'light street relic atlantis',
   wc:'bathroom',tv:'screen',tank:'aquarium',stop:'train',quay:'submarine',lampf:'light',lampp:'light',lampo:'light',flood:'light',stairs:'steps',found:'floor platform',

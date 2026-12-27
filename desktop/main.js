@@ -8,6 +8,8 @@ app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
 if(!app.requestSingleInstanceLock()){app.quit();process.exit(0)}
 const root=()=>path.join(app.getPath('userData'),'versions'),bundled=path.join(__dirname,'game');let win,busy=false;
 const log=t=>{try{fs.appendFileSync(path.join(app.getPath('userData'),'log.txt'),new Date().toISOString()+' '+t+'\n')}catch(e){}};
+// what your friends see on Discord. The game must open the same with or without it
+let discord=null;try{discord=require('./discord')(log)}catch(e){log('Discord: '+e.message)}
 const wait=t=>win.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(`<title>Gone to Atlantis</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b3a4a;color:#e9fbf8;font:600 20px Segoe UI,sans-serif"><div style="text-align:center"><div id=upText>${t}</div><div id=upBar style="visibility:hidden;width:min(420px,78vw);height:16px;margin:20px auto 0;border-radius:9px;background:#03202b;overflow:hidden;box-shadow:0 0 0 2px #0b2a34,0 0 0 4px #8fa5aa"><div style="height:100%;border-radius:9px;background:linear-gradient(#a5fff0,#2cc4bb 45%,#128f97);transform:translateX(-100%);transition:transform .4s ease-out"></div></div></div>`));
 // k: how far the download is, 0 to 1. The bar shows once there is something to fetch.
 // After F5 the old game can still be on the screen for a moment, without a bar to move: then do nothing
@@ -27,7 +29,7 @@ app.whenReady().then(()=>{
   win.webContents.on('before-input-event',(e,i)=>{if(i.type!=='keyDown')return;if(i.key==='F11'||i.alt&&i.key==='Enter'){full();e.preventDefault()}if(i.key==='F5'){e.preventDefault();play()}if(i.key==='F12')win.webContents.toggleDevTools()});
   win.webContents.on('console-message',e=>{if(e.level==='error')log(e.message+' '+e.sourceId+':'+e.lineNumber)});
   win.webContents.on('render-process-gone',(e,d)=>{log('stopped: '+d.reason);if(d.reason!=='clean-exit')win.reload()});
-  ipcMain.on('full',full);ipcMain.on('update',play);ipcMain.on('quit',()=>{session.defaultSession.flushStorageData();app.quit();stop()}); // see stop()
+  ipcMain.on('full',full);ipcMain.on('update',play);ipcMain.on('discord',(e,q)=>discord&&discord.show(q));ipcMain.on('quit',()=>{session.defaultSession.flushStorageData();app.quit();stop()}); // see stop()
   play();
 });
 app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.focus()}});

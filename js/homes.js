@@ -4,9 +4,10 @@
    Only shapes and sizes are here. Who can walk where, and when a door slides open, is in js/game/homes.js. */
 const HOMEKIT=(()=>{
 const PI=Math.PI,H=PI/2,S=Math.sin,C=Math.cos,{band}=SKYKIT;
-const WALL='#ece8de',PEARL='#dfe6e5',INK='#1d3a48',AQUA='#7feee2',WARM='#ffdfa8',OAK='#b98350',MILK='#e4f1f0',TILE='#c3d8d6';
+const WALL='#ece8de',PEARL='#dfe6e5',INK='#1d3a48',AQUA='#7feee2',WARM='#ffdfa8',OAK='#b98350',MILK='#e4f1f0',PANEL='#ccd5d6',TILE='#c3d8d6';
 const TOP=2.98,THICK=.12,GAP=1.15,TALL=2.2; // the ceiling, a wall, and how wide and high a doorway is
-/* walls: [x, z, x, z, where along it the middle of its door is, which way that door slides (0: two halves, both ways)] */
+/* light: strips in the hallway ceiling, [x, z, width, depth]. mirror: the four quarters are mirrored, not turned, on a floor that is
+   longer than it is wide. walls: [x, z, x, z, where along it the middle of its door is, which way that door slides (0: two halves, both ways)] */
 const FLATS={
   walls:[
     [1.2,2.7,1.2,12.2],            // along the hallway
@@ -23,11 +24,34 @@ const FLATS={
   // frosted glass, from angle to angle: the bedrooms. The living room between them keeps its view
   milk:[[.103,.475],[1.096,1.468]],
   // floors of another kind: [x, z, width, depth, color, kind]
-  floors:[[2.5,4.8,2.48,2.68,TILE,15]]
+  floors:[[2.5,4.8,2.48,2.68,TILE,15]],
+  light:[[.72,7.4,.05,8.4],[7.4,.72,8.4,.05]]
 };
-const PLANS={flats:FLATS};
+// four bigger homes for the apartment tower: a wide living room, a second bathroom, and a corner by the glass to work or read in
+const SUITES={
+  mirror:1,
+  walls:[
+    [1.2,2.7,1.2,11.75],
+    [2.7,1.2,16.75,1.2],
+    [1.2,2.7,2.7,1.2,1.06,0],
+    [1.2,3.4,3.8,3.4],             // the bathroom
+    [3.8,3.4,3.8,6.2,2.1,-1],
+    [1.2,6.2,5.6,6.2,3.5,-1],      // the first bedroom
+    [5.6,6.2,5.6,11.1],
+    [8.6,1.2,8.6,3.9],             // the big bedroom, and a bathroom of its own
+    [8.6,3.9,11.2,3.9],
+    [11.2,1.2,11.2,3.9,1.35,0],
+    [11.2,3.9,11.2,6,1.05,0],
+    [11.2,6,15.1,6]
+  ],
+  posts:[[1.2,2.7],[2.7,1.2]],
+  milk:[[.106,.455],[1.2,1.496]],
+  floors:[[2.5,4.8,2.48,2.68,TILE,15],[9.9,2.55,2.48,2.58,TILE,15]],
+  light:[[.72,7.2,.05,8],[9.7,.72,12.8,.05]]
+};
+const PLANS={flats:FLATS,suites:SUITES};
 // a point of quarter n, in the building's own space
-const turn=(n,x,z)=>[[x,z],[z,-x],[-x,-z],[-z,x]][n];
+const turn=(n,x,z,P)=>P&&P.mirror?[[x,z],[x,-z],[-x,-z],[-x,z]][n]:[[x,z],[z,-x],[-x,-z],[-z,x]][n];
 const span=([x,z,a,b])=>({l:Math.hypot(a-x,b-z),a:Math.atan2(-(b-z),a-x)});
 
 /* one wall in its own space: x along it from 0 to l. Both sides are finished */
@@ -44,42 +68,54 @@ function piece(k,a,b){
     for(let q=a+1.2;q<b-.5;q+=1.2)k.bx(.012,1.8,THICK+.004,q,1.97,0,'#c9c6bd',0,0,0,0,15)
   })
 }
-function walls(k,plan,R){
-  const P=PLANS[plan];
+// s: the outline of the floor, for the frosted glass
+function walls(k,plan,s,glass){
+  const P=PLANS[plan],far=t=>s.rho?s.rho((t%(PI*2)+PI*2)%(PI*2)):s.R,rim=t=>{const r=far(t);return[S(t)*r,C(t)*r]};
   if(!P)return;
-  for(let n=0;n<4;n++)k.at(0,0,0,n*H,()=>{
-    k.indoor=true;
-    for(const[x,z]of P.posts)k.cy(.1,.1,TOP,x,TOP/2,z,PEARL,0,14);
+  k.indoor=true;
+  for(let n=0;n<4;n++){
+    const to=(x,z)=>turn(n,x,z,P),flip=!P.mirror&&n%2;
     for(const w of P.walls){
-      const{l,a}=span(w),at=w[4];
-      k.at(w[0],0,w[1],a,()=>{
+      const A=to(w[0],w[1]),B=to(w[2],w[3]),{l,a}=span([...A,...B]),at=w[4];
+      k.at(A[0],0,A[1],a,()=>{
         if(at==null)return piece(k,0,l);
         piece(k,0,at-GAP/2);
         piece(k,at+GAP/2,l);
         k.bx(GAP,TOP-TALL,THICK,at,(TOP+TALL)/2,0,WALL,0,0,0,0,15);
         for(const s of[-1,1])k.bx(.07,TALL,THICK+.07,at+s*(GAP/2+.01),TALL/2,0,OAK,0,0,0,0,29);
         k.bx(GAP+.16,.08,THICK+.07,at,TALL+.02,0,OAK,0,0,0,0,29);
-        if(!w[5])for(const s of[-1,1])k.bx(.7,.03,.03,at,TALL+.2,s*(THICK/2+.02),WARM,1,0,0,0,5)
+        if(w[0]==1.2&&w[2]==2.7)for(const s of[-1,1])k.bx(.7,.03,.03,at,TALL+.2,s*(THICK/2+.02),WARM,1,0,0,0,5)
       })
     }
-    for(const[x,z,w,d,c,kd]of P.floors){
+    for(const[u,v]of P.posts){const[x,z]=to(u,v);k.cy(.1,.1,TOP,x,TOP/2,z,PEARL,0,14)}
+    for(const[u,v,W,D,c,kd]of P.floors){
+      const[x,z]=to(u,v),w=flip?D:W,d=flip?W:D;
       k.bx(w,.012,d,x,.006,z,c,0,0,0,0,kd);
       k.fine(()=>{
         for(let q=-w/2+.4;q<w/2;q+=.4)k.bx(.012,.002,d,x+q,.013,z,'#9fb9b7',0,0,0,0,15);
         for(let q=-d/2+.4;q<d/2;q+=.4)k.bx(w,.002,.012,x,.013,z+q,'#9fb9b7',0,0,0,0,15)
       })
     }
-    // two slim lights along the hallway ceiling
-    for(const s of[-1,1])k.bx(.05,.02,8.4,s*.72,TOP-.012,7.4,WARM,1.1,0,0,0,5);
+    // slim lights along the hallway ceiling
+    for(const[u,v,w,d]of P.light){const[x,z]=to(u,v);k.bx(flip?d:w,.02,flip?w:d,x,TOP-.012,z,WARM,1.1,0,0,0,5)}
     // frosted glass up to well over your head, and a strip of clear sea above it
-    for(const[a,b]of P.milk){
-      const L=Array.from({length:9},(_,i)=>{const t=a+(b-a)*i/8;return[S(t)*R,C(t)*R,S(t),C(t),t*R]});
-      k.add(band(L,[[-.05,.4],[-.05,2.42]]),MILK,.16,null,15);
-      k.add(band(L,[[-.09,2.42],[-.09,.4]]),MILK,.34,null,15);
-      k.add(band(L,[[-.03,2.42],[-.03,2.47],[-.12,2.47],[-.12,2.42],[-.03,2.42]].reverse()),PEARL,0,null,15)
+    if(!glass||glass=='clear')for(const[p,q]of P.milk){
+      let[a,b]=[p,q].map(t=>{const[x,z]=to(S(t),C(t));return Math.atan2(x,z)});
+      if(a>b)[a,b]=[b,a];
+      if(b-a>PI)[a,b]=[b,a+PI*2];
+      frost(k,Array.from({length:9},(_,i)=>{
+        const t=a+(b-a)*i/8,[x,z]=rim(t),[x0,z0]=rim(t-.004),[x1,z1]=rim(t+.004),l=Math.hypot(x1-x0,z1-z0);
+        return[x,z,-(z1-z0)/l,(x1-x0)/l,t*s.R]
+      }))
     }
-    k.indoor=false
-  })
+  }
+  k.indoor=false
+}
+// frosted glass along a line of points on the outline
+function frost(k,L,cuts=[]){
+  k.add(band(L,[[-.05,.4],[-.05,2.42]],cuts),MILK,.16,null,15);
+  k.add(band(L,[[-.09,2.42],[-.09,.4]],cuts),MILK,.34,null,15);
+  k.add(band(L,[[-.03,2.42],[-.03,2.47],[-.12,2.47],[-.12,2.42],[-.03,2.42]].reverse(),cuts),PEARL,0,null,15)
 }
 // one leaf of a sliding door, w wide, its middle at 0
 function leaf(k,w){
@@ -96,11 +132,53 @@ function leaves(plan){
   const L=[];
   for(let n=0;n<4;n++)for(const w of PLANS[plan].walls){
     if(w[4]==null)continue;
-    const{l}=span(w),c=(w[2]-w[0])/l,s=(w[3]-w[1])/l,[dx,dz]=turn(n,c,s),halves=w[5]?[[0,w[5],GAP]]:[[-GAP/4,-1,.5],[GAP/4,1,.5]],
-      mid=turn(n,w[0]+c*w[4],w[1]+s*w[4]);
+    const{l}=span(w),c=(w[2]-w[0])/l,s=(w[3]-w[1])/l,[dx,dz]=turn(n,c,s,PLANS[plan]),halves=w[5]?[[0,w[5],GAP]]:[[-GAP/4,-1,.5],[GAP/4,1,.5]],
+      mid=turn(n,w[0]+c*w[4],w[1]+s*w[4],PLANS[plan]);
     for(const[o,d,far]of halves)L.push({x:mid[0]+dx*o,z:mid[1]+dz*o,dx:dx*d*far,dz:dz*d*far,mid,a:Math.atan2(-dz,dx),half:!w[5]})
   }
   return L
 }
-return{PLANS,GAP,THICK,turn,walls,leaf,leaves}
+// light gray panels all round, each with a round window. The panels run from one doorway to the next
+function portholes(k,L,cuts){
+  const T=THREE,P=L.slice(0,-1),N=P.length,shut=i=>{const a=P[i%N],b=P[(i+1)%N];return SKYKIT.inCut(cuts,(a[0]+b[0])/2,(a[1]+b[1])/2)},
+    from=Math.max(0,P.findIndex((p,i)=>shut((i+N-1)%N)&&!shut(i))),runs=[];
+  let R=null;
+  for(let q=0;q<N;q++){
+    const i=from+q;
+    if(shut(i)){R=null;continue}
+    if(!R)runs.push(R=[P[i%N]]);
+    R.push(P[(i+1)%N])
+  }
+  for(const r of runs){
+    const D=[0];
+    r.slice(1).forEach((p,i)=>D.push(D[i]+Math.hypot(p[0]-r[i][0],p[1]-r[i][1])));
+    const all=D[D.length-1],n=Math.max(1,Math.round(all/2.05)),at=l=>{
+      let i=0;
+      while(i<D.length-2&&D[i+1]<l)i++;
+      const q=Math.min(1,(l-D[i])/((D[i+1]-D[i])||1)),a=r[i],b=r[i+1];
+      return[a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q]
+    };
+    for(let i=0;i<n;i++){
+      const a=at(all*i/n),b=at(all*(i+1)/n),w=Math.hypot(b[0]-a[0],b[1]-a[1]),s=new T.Shape,o=new T.Path;
+      // the outline runs so that out is to the left of where it goes
+      const nx=-(b[1]-a[1])/w,nz=(b[0]-a[0])/w,x=(a[0]+b[0])/2-nx*.09,z=(a[1]+b[1])/2-nz*.09,y=Math.atan2(nx,nz);
+      s.moveTo(-w/2-.01,.38);
+      s.lineTo(w/2+.01,.38);
+      s.lineTo(w/2+.01,2.96);
+      s.lineTo(-w/2-.01,2.96);
+      s.closePath();
+      if(w>1.3){o.absarc(0,1.62,.5,0,PI*2,true);s.holes.push(o)}
+      const g=new T.ShapeGeometry(s,12),h=g.clone();
+      k.indoor=true;
+      k.add(g,WALL,0,k.m(x-nx*.05,0,z-nz*.05,0,y+PI),15);
+      k.indoor=false;
+      k.add(h,PANEL,0,k.m(x+nx*.03,0,z+nz*.03,0,y),0);
+      if(w>1.3)k.at(x,0,z,y,()=>{
+        k.to(.54,.085,0,1.62,.02,PEARL,0,0,0,PI*2,28);
+        k.fine(()=>k.to(.52,.018,0,1.62,-.07,WARM,1,0,0,Math.PI*2,28))
+      })
+    }
+  }
+}
+return{PLANS,GAP,THICK,turn,walls,frost,portholes,leaf,leaves}
 })();
