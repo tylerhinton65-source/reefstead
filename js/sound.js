@@ -3,7 +3,7 @@
    SOUND.toggle(on)       on or off. Remembers the choice in 'fathom-sound', as the game's first sound file did.
    SOUND.update(dt,s)     every frame. s: {on, out, depth, speed, day, region, ring, cave, wreck, buoy, dry, rise, motor}
    SOUND.play(name)       place, note, grab, stored, build, remove, splash, low, map, tap, hatch, comm,
-                          alarm, gate, gateup, burst, groan, drip, horn, ding, lower, plunge (out into the sea), drain (in from the sea), step, rung, land, weld, switch, powerdown, powerup
+                          alarm, gate, gateup, burst, groan, drip, horn, ding, lower, plunge (out into the sea), drain (in from the sea), rung, land, weld, switch, powerdown, powerup
    SOUND.near({air, spin, dig, sub})  0 to 1 each: how close a pump, a turbine, a mine and your submarine's engine are. dull: heard through a wall
              leak, rail (a train passing; run: its speed), lift, crane, the same way
    SOUND.duck(on)         turns the sea and music down while the base computer speaks
@@ -324,13 +324,7 @@ api.play=n=>{if(!A||!on)return;const t=now()+.01;
     for(let i=0;i<12;i++)bub(t+.1+i*.06+rnd(0,.05),rnd(200,420),.06*(1-i/14),rnd(-.6,.6));
     for(let i=0;i<9;i++)bub(t+1+i*.23+rnd(0,.16),rnd(900,1700),.035*(1-i/11),rnd(-.5,.5))
   }
-  else if(n=='step'){
-    const f=rnd(.9,1.12);
-    puff(t,.07,260*f,.42,N.fx,120);
-    puff(t+.008,.035,1900*f,.1,N.fx,1100);
-    bell(t,143*f,.04,N.fx,[[1,1,.5],[2.7,.5,.3]],.3)
-  }
-  else if(n=='land'){puff(t,.13,190,.38,N.fx,80);puff(t+.01,.05,1500,.07,N.fx,800);bell(t,104,.04,N.fx,[[1,1,.5],[2.7,.4,.3]],.5)}
+  else if(n=='land'){puff(t,.13,190,.38,N.fx,80);bell(t,104,.04,N.fx,[[1,1,.5],[2.7,.4,.3]],.5)}
   else if(n=='rung')bell(t,rnd(480,560),.05,N.fx,[[1,1,.5],[2.76,.5,.3],[5.4,.25,.2]],.35);
   else if(n=='weld'){
     for(let i=0;i<5;i++)puff(t+rnd(0,.3),.03,rnd(2600,4400),rnd(.16,.34),N.fx,rnd(1800,2600));
@@ -398,7 +392,6 @@ api.play=n=>{if(!A||!on)return;const t=now()+.01;
 const live0=api.play;
 // the office (js/game/intro.js): soft steps on carpet, knuckles on a wall, plastic, coffee, and things that break
 const OFFICE_FX={
-  pad:t=>puff(t,.06,rnd(170,230),.3,N.fx,90),
   knock:t=>[0,.17].forEach(d=>{puff(t+d,.05,420,.5,N.fx,190);bell(t+d,210,.05,N.fx,[[1,1,.3],[2.3,.5,.2]],.2)}),
   whoosh:t=>puff(t,.24,420,.3,N.fx,1700),
   clatter:t=>{for(let i=0;i<3;i++){const d=i*rnd(.04,.08);puff(t+d,.04,rnd(1200,2400),.32/(i+1),N.fx,700);bell(t+d,rnd(620,900),.05/(i+1),N.fx,[[1,1,.3],[2.7,.6,.2]],.18)}},
