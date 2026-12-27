@@ -480,7 +480,7 @@ function goHome(c,sleep){
     }
   }
   // often beside someone who is standing about too, for a chat
-  const pal=!sleep&&R()<.55&&L.find(o=>o!=c&&o.p&&!o.out&&!o.mate&&!o.legs.length&&o.spot&&o.spot.pose=='stand'),by=pal&&standBy(pal.p.x,pal.p.z,pal.p.y,1.1,R()*6);
+  const pal=!sleep&&R()<.55&&STORIES.pal(c,L.filter(o=>o!=c&&o.p&&!o.out&&!o.mate&&!o.legs.length&&o.spot&&o.spot.pose=='stand')),by=pal&&standBy(pal.p.x,pal.p.z,pal.p.y,1.1,R()*6);
   if(by&&by.distanceTo(pal.p)<2){
     c.spot={pose:'stand',yaw:Math.atan2(pal.p.x-by.x,pal.p.z-by.z)};
     return travel(c,by,false)
@@ -672,7 +672,7 @@ NEAR.L.push(()=>{
   for(const c of L){
     if(!c.p||c.hide||!c.r||c.out==D.dry)continue;
     const v=NEAR.score(c.p.x,c.p.y+(c.out?.4:c.pose=='sleep'?.1:1.35),c.p.z,3.2);
-    if(v>.88&&(!q||v>q.v))q={v,n:c.spot&&c.spot.pose=='sleep'?'':`Talk to ${c.w.n}`,f:()=>{GUIDE.note('met');turnTo(c,Math.atan2(D.p.x-c.p.x,D.p.z-c.p.z),1,9);c.talk=clock+2.4;say(`${c.w.n}: ${doing(c)}.${CARE.mood(c)}`)}}
+    if(v>.88&&(!q||v>q.v))q={v,n:c.spot&&c.spot.pose=='sleep'?'':STORIES.label(c),f:()=>{GUIDE.note('met');turnTo(c,Math.atan2(D.p.x-c.p.x,D.p.z-c.p.z),1,9);c.talk=clock+STORIES.talk(c)}}
   }
   return q&&q.n?q:null
 });
@@ -730,5 +730,5 @@ function settleIn(who){
     goHome(c)
   }
 }
-return{start,nearest,night,land,MOST:WHO.length,settle:settleIn,standBy,route,TUNE,JOBS,step,goal,soon,ready,runs:t=>POWER.grids.some(g=>g.rooms&&runs(g,t)),doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
+return{start,nearest,night,land,MOST:WHO.length,settle:settleIn,standBy,route,TUNE,JOBS,step,goal,soon,ready,runs:t=>POWER.grids.some(g=>g.rooms&&runs(g,t)),doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here},get clock(){return clock}}
 })();
