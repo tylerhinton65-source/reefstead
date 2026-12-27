@@ -357,7 +357,7 @@ function* hairKit(k,w,far){
       if(!far)d+=.0034*S((y+Math.abs(x)*.5-z*.35)*105+S(x*22))*ss(.75,.66,y)+.002*S((y-z*.5)*75+x*18)*ss(.72,.8,y);
       return smax(smax(d,-egg(x,y,z,0,.755,.1,.066,.0845,.096),.01),.545-y,.006)
     };
-    k.add(yield*carving(f,[-.15,.52,-.17],[.15,.94,.17],far?.018:.0075),w.trim,0,null,17);
+    k.add(yield*carving(f,[-.15,.52,-.17],[.15,.94,.17],far?.018:.0075),w.trim,0,null,48);
     return k.on((x,y)=>{const n=ss(.555,.66,y);return[B.chest,1-n,B.head,n]})
   }else if(st=='bob'||st=='bangs'){
     // down from the parting to the jaw, open in front of the face
@@ -436,7 +436,7 @@ function* extraKit(k,w,far){
       d=smin(d,smax(egg(x,y,z,0,.5,.082,.042-.3*Math.max(0,.52-y),.05,.014),y-.55,.01),.012);
       return smin(d,egg(x,y,z,.004,.533,.094,.014,.013,.011),.004)
     };
-    k.add(yield*carving(f,[-.115,.43,-.11],[.115,.58,.12],far?.016:.0068),w.trim,0,null,17);
+    k.add(yield*carving(f,[-.115,.43,-.11],[.115,.58,.12],far?.016:.0068),w.trim,0,null,48);
     return k.on('chest')
   }
   if(h=='beanie'){
@@ -446,7 +446,7 @@ function* extraKit(k,w,far){
       const d=smin(egg(x,y,z,0,.796,-.024,.0835,.1,.101),egg(x,y,z,0,.83,-.034,.078,.088,.088),.03)-.0085-.006*cuff+(far?0:.0011*Math.abs(S(a*30)));
       return smax(d,-t,.007)
     };
-    k.add(yield*carving(f,[-.13,.7,-.17],[.13,.95,.13],far?.016:.0056),w.suit,0,null,17)
+    k.add(yield*carving(f,[-.13,.7,-.17],[.13,.95,.13],far?.016:.0056),w.suit,0,null,48)
   }
   return k.on('head')
 }
@@ -535,7 +535,7 @@ function beltKit(k,w){
     const z=onBody(w,x,.02);
     k.at(x,.012,z,x*6,()=>{
       k.rb(W,h,.036,.01,0,0,.006,DARK,0,0,44);
-      k.rb(W+.004,h*.42,.042,.01,0,h*.32,.006,'#'+new T.Color(w.trim).multiplyScalar(.62).getHexString(),0,0,17);
+      k.rb(W+.004,h*.42,.042,.01,0,h*.32,.006,'#'+new T.Color(w.trim).multiplyScalar(.62).getHexString(),0,0,48);
       k.sp(.005,0,h*.16,.029,'#cfd8da',0,1,1,.6,8)
     })
   }
