@@ -111,6 +111,15 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(let i=0;i<560&&!rolled;i++){keep();F.step(1/30);if(q&&q.act&&q.act.done)rolled=(i+1)/30}
     GATHER.whale();seen=WHALE.p.distanceTo(D.p);F.load(was);for(let i=0;i<3;i++){D.on=true;D.p.set(18,F.H(18,22)+3,22);F.step(1/30)}
     if(!on||!near||!rolled||seen>130||GATHER.on)throw Error('gathering: '+JSON.stringify({on,near,rolled,seen,off:!GATHER.on}));return{near,rolled,seen}`);
+  await run('painted land',`const was=F.dump(),A=PAINTED.A,R=A.room,b=PLACES.sites.find(b=>b.t=='arch'),keep=(x,y,z)=>{D.on=true;D.in=false;D.dry=false;D.p.set(x,y,z);D.v.set(0,0,0);D.pit=0};PAINTED.now=true;keep(b.x+24,b.y+6,b.z+14);for(let i=0;i<30;i++){keep(b.x+24,b.y+6,b.z+14);F.step(1/30)}
+    const corals=A.garden.filter(q=>A.solid(q.x,q.y+.9*q.s,q.z)&&!['c_table','c_fan'].includes(q.kind)&&q.s>1.2).length;
+    // in by the door, through the room and out of the window
+    const way=[[-9.5,2.2,-2.1],[-5,2.2,-1.1],[-1.6,2,-.4],[.4,2.3,3],[.9,2.4,6],[1.3,2.6,10]],shut=[];for(let i=0;i<way.length-1;i++)for(let j=0;j<8;j++){const q=way[i].map((v,n)=>mix(v,way[i+1][n],j/8));if(blocked(R.x+q[0],R.y+q[1],R.z+q[2])||F.H(R.x+q[0],R.z+q[2])>R.y)shut.push([i,j])}
+    // open water round the arch and along the path that leads through it
+    let tight=0;for(let d=-32;d<33;d+=2)for(const w of[-3,0,3])if(Math.abs(d)>5&&A.solid(b.x+Math.sin(b.r)*d+Math.cos(b.r)*w,b.y+4,b.z+Math.cos(b.r)*d-Math.sin(b.r)*w))tight++;
+    for(let i=0;i<20;i++){keep(R.x-1.6,R.y+2,R.z-.4);F.step(1/30)}const air=PAINTED.air,made=PAINTED.made;
+    const finds=[...LOOT.items.filter(q=>/^arch[23]$/.test(q.key)),...PLACES.items.filter(q=>q.id=='arch2').map(q=>({x:q.m.position.x,y:q.y,z:q.m.position.z}))].filter(q=>A.inRoom(q.x,q.y+.1,q.z)).length;F.load(was);
+    return{air,finds,garden:A.garden.length,corals,fail:!made?'it was never made':shut.length?'the way through the hideout is shut at '+shut[0]:tight?'a stone stands on the path through the arch':!air?'no air in the hideout':finds!=3?'finds in the wrong place':0}`);
   await run('sea lions and tuna',`const was=F.dump(),x=-60,z=40,y=F.H(x,z)+4,keep=()=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);D.pit=0;D.yaw=0;D.dry=false;F.G.air=99};keep();F.step(1/30);
     const q=SEALIFE.hello();let there=0,moved=0,close=99;SEALIFE.run();const last=q.p.clone();for(let i=0;i<500;i++){keep();F.step(1/30);moved=Math.max(moved,q.p.distanceTo(last));last.copy(q.p);close=Math.min(close,q.p.distanceTo(cam.position));if(q.there)there++}
     const tuna=SEALIFE.lead.on;SEALIFE.near();keep();F.step(1/30);const tangs=SEALIFE.groups[0].on;F.load(was);
