@@ -1,0 +1,12 @@
+{
+  "name": "bug-inbox",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "observability": {"enabled": true},
+  "vars": {"REPO": "tylerhinton65-source/reefstead-reports"},
+  // reports a minute: 3 from one place, 20 from everybody together
+  "ratelimits": [
+    {"name": "ONE", "namespace_id": "4101", "simple": {"limit": 3, "period": 60}},
+    {"name": "ALL", "namespace_id": "4102", "simple": {"limit": 20, "period": 60}}
+  ]
+}
