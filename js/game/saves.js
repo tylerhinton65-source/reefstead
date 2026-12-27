@@ -102,7 +102,9 @@ const SAVES=(()=>{
   /* The main menu */
   function labels(){
     const L=list();
-    $('gsT').textContent=newest(true)?'Continue survival':'Survival';
+    const notes=document.documentElement.classList.contains('notes');
+    $('gsT').textContent=notes?newest(true)?'Continue':'New game':newest(true)?'Continue survival':'Survival';
+    $('bNew').textContent=notes?'New game':'New survival game';
     $('goSand').firstChild.textContent=newest(false)?'Continue sandbox':'Sandbox';
     // the list stays reachable with no saves, so a backup can be opened on a new computer
     $('bootRow').hidden=false;
@@ -117,6 +119,7 @@ const SAVES=(()=>{
   }
   let bootT;
   function hideMenu(){
+    words('Paused','Resume');
     const b=$('boot');
     b.style.opacity=0;
     b.style.pointerEvents='none';
@@ -270,6 +273,8 @@ const SAVES=(()=>{
   /* Pausing */
   let was=false,stale=true,since=0,relock=false,ours=false;
   const paused=()=>home||!$('menu').hidden;
+  // Options on the main menu: the pause menu, without what belongs to a game in progress (css/notes.css)
+  const optionsUp=()=>menuUp&&!$('menu').hidden;
   function pause(){
     if(menuUp||paused())return;
     relock=relock||locked();
@@ -282,9 +287,13 @@ const SAVES=(()=>{
   }
   function resume(){
     $('menu').hidden=$('saves').hidden=true;
-    if(relock)lock()
+    if(relock&&!menuUp)lock()
   }
   $('mResume').onclick=$('shade').onclick=resume;
+  // the same panel under two names
+  const words=(a,b)=>{$('menu').querySelector('h2').textContent=a;$('mResume').textContent=b};
+  $('bOpts').onclick=()=>{words('Options','Back');$('menuBtn').onclick()};
+  if(window.desktop){$('bQuit').hidden=false;$('bQuit').onclick=()=>desktop.quit()}
   // Called every frame. True while paused: nothing moves and the last picture stays, which also rests the graphics card.
   function held(){
     const p=paused();
@@ -327,8 +336,8 @@ const SAVES=(()=>{
     e.stopImmediatePropagation();
     if(e.target.tagName=='INPUT'&&!esc)return void(e.code=='Enter'&&e.target.blur());
     if(e.repeat||performance.now()-since<300)return;
-    if(esc)listUp?$('saves').hidden=true:home||resume();
-    else if(e.code=='KeyP'&&!listUp&&!home)resume()
+    if(esc)listUp?$('saves').hidden=true:home&&!optionsUp()||resume();
+    else if(e.code=='KeyP'&&!listUp&&(!home||optionsUp()))resume()
   },true);
   return{auto,pack,restore,write,play,fresh,open,list,menu,hideMenu,backdrop,held,paused,pause,resume,retake,goHome,get cur(){return cur}}
 })();
