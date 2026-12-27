@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Records what the base computer says (js/lines.js) into voice/, one small mp3 a line, with a light machine effect,
-and the radio and the yell in the opening, without it. What the people there say is recorded by record-people.py.
+and the radio in the opening, without it. What the people there say, and your own yell, is recorded by record-people.py.
 Run it after adding or changing lines: only new ones are recorded, and clips no line uses any more are deleted.
 
   python3 -m venv /tmp/v && /tmp/v/bin/pip install kokoro-onnx onnx soundfile scipy
   /tmp/v/bin/python tools/record-voice.py            (needs node and ffmpeg)
-  add --all to record everything again, for example after changing VOICE, or --office for just the radio and the yell
+  add --all to record everything again, for example after changing VOICE, or --office for just the radio
 
 The voice is Kokoro (Apache 2.0, fine in a game that is sold). Its 325 MB model is fetched once into /tmp and never
 goes in the repo. A line without a clip still works: the game falls back to the voice built into the computer."""
@@ -15,9 +15,9 @@ from scipy import signal
 from kokoro_onnx.tokenizer import Tokenizer
 
 VOICE,SPEED='bf_emma',.98
-# the radio and the yell in the opening (OFFICETALK in js/lines.js): voice, speed, and how long they stop between two thoughts next to
-# the base computer. More than one voice is said together. yell: pushed until it cracks. The people themselves are in record-people.py
-WHO={'yell':(('am_fenrir','af_bella'),.86,0),'radio':(('am_puck',),1.05,.6)}
+# the radio in the opening (OFFICETALK in js/lines.js): voice, speed, and how long they stop between two thoughts next to
+# the base computer. More than one voice is said together. The people themselves are in record-people.py
+WHO={'radio':(('am_puck',),1.05,.6)}
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 OUT=os.path.join(ROOT,'voice')
 WEB='https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/'
@@ -114,20 +114,6 @@ def radio(x):
     loud=np.sqrt(np.mean(y[np.abs(y)>.05*np.abs(y).max()]**2))
     return np.tanh(y/loud*.16)*.95
 
-def room(x,yell):
-    """an ordinary voice in an ordinary office. A yell starts higher, breaks up a little and rings down the hall"""
-    if yell:
-        x=np.interp(np.arange(0,len(x),1.13),np.arange(len(x)),x)
-        x=np.tanh(x/np.abs(x).max()*5)
-        x=x+.6*signal.sosfilt(signal.butter(2,(900,3200),'bandpass',fs=SR,output='sos'),x)
-    x=np.concatenate([x,np.zeros(int(SR*(.7 if yell else .2)))])
-    y=signal.sosfilt(signal.butter(2,95,'highpass',fs=SR,output='sos'),x)
-    n=int(SR*(.8 if yell else .25))
-    tail=np.random.default_rng(4).standard_normal(n)*np.exp(-np.arange(n)/SR/(.17 if yell else .045))
-    y=y+(.3 if yell else .09)*signal.fftconvolve(y,tail/np.sqrt((tail**2).sum()))[:len(y)]
-    loud=np.sqrt(np.mean(y[np.abs(y)>.05*np.abs(y).max()]**2))
-    return np.tanh(y/loud*(.3 if yell else .17))*.95
-
 def main():
     lists,office=json.loads(subprocess.check_output(['node','-e',
         'const s=require("fs").readFileSync(process.argv[1],"utf8");console.log(JSON.stringify(new Function(s+";return[LINES,OFFICETALK]")()))',
@@ -162,7 +148,7 @@ def main():
             all=[think(*read(t,v,speed),share) if share else trim(read(t,v,speed)[0]) for v in voices]
             x=np.zeros(max(map(len,all)))
             for a in all:x[:len(a)]+=a/np.abs(a).max()
-            sf.write(HERE+'line.wav',radio(x) if by[t]=='radio' else room(x,by[t]=='yell'),SR)
+            sf.write(HERE+'line.wav',radio(x),SR)
             subprocess.check_call(['ffmpeg','-loglevel','error','-y','-i',HERE+'line.wav','-map_metadata','-1','-b:a','40k',f'{OUT}/{h}.mp3'])
             continue
         x,spans,said=read(t,VOICE,SPEED)

@@ -89,7 +89,7 @@ function make(){
   lampM=solid(l,false);
   root.add(lampM);
   for(const n in P){
-    if(n=='cap')continue;
+    if(n=='cap'||n=='sheet')continue;
     const q=new Kit;
     P[n].mk(q);
     m[n]=solid(q);
@@ -100,7 +100,13 @@ function make(){
   m.caps=new T.InstancedMesh(q.geo(),mHull,40);
   m.caps.frustumCulled=false;
   root.add(m.caps);
+  const w=new Kit;
+  P.sheet.mk(w);
+  m.sheets=new T.InstancedMesh(w.geo(),mHull,SHEETS);
+  m.sheets.frustumCulled=false;
+  root.add(m.sheets);
   for(const n in O.pictures)pic[n]=[].concat(O.pictures[n]).map(picture);
+  m.printer.add(pic.jam[0].o); // it goes where the printer goes
   city=DOWNTOWN.build(picture);
   root.add(city);
   hands=LIMBS.body(solid);
@@ -112,9 +118,10 @@ function make(){
   spots=[
     {id:'stapler',n:()=>heldM?'Throw it':'Grab the stapler',at:()=>heldM?null:m.stapler.position,f:staple},
     {id:'keys',n:()=>['Smash the keyboard','Again','One more time'][did.keys]||'',at:()=>[-2.5,.8,-.93],f:smash},
+    {id:'printer',n:()=>did.printer?'Kick it again':'Kick the printer',at:()=>[P.printer.at[0],.62,P.printer.at[2]],r:2,f:jam},
     {id:'chair',n:()=>'Kick the chair',at:()=>[m.chair.position.x,.6,m.chair.position.z],r:2,f:topple},
     {id:'door',n:()=>'Kick Jerry\'s door open',at:()=>[0,1.3,O.GLASS],r:1.9,f:kick},
-    {id:'button',n:()=>'Call the elevator',at:()=>P.button.at,f:()=>{go.button=1;hands.reach(P.button.at);m.button.position.z+=.008;SOUND.play('switch')}}
+    {id:'button',n:()=>'Call the elevator',at:()=>P.button.at,r:1.35,f:()=>{hands.reach(P.button.at,1);go.press=clock+.22}}
   ]
 }
 
@@ -161,6 +168,7 @@ function build2(n){
   if(q.ceiling){const c=new Kit;q.ceiling(c);root.add(solid(c,false))}
   for(const i in q.parts){const c=new Kit;q.parts[i].mk(c);root.add(m[n+i]=solid(c))}
   for(const i in q.pictures)pic[i]=[picture(q.pictures[i])];
+  for(const i in q.pictures)if(q.pictures[i].on)m[n+q.pictures[i].on].add(pic[i][0].o); // it lies on something that moves
   if(n!='pier')return;
   // the real sea and sky from the game, with smaller waves because this is a dock, and your own boat
   sea=SURFACE.twin(UP+q.SEA,.32);
@@ -232,10 +240,19 @@ const YOU={i:0,p:new T.Vector3};
 /* ---- things that fly about ---- */
 const inCube=(x,z)=>x<-1.1&&z<1.5&&z>-1.5;
 const under=(x,z)=>inCube(x,z)&&(z<-.72||x<-3.5&&z<1.4)?O.DESKY:x<-.55&&x>-2.65&&z<-10.6&&z>-11.58?.78:0;
-function toss(o,v,w,r=.02,end){fly.push({o,v,w,r,end,n:0})}
+// r: how high its middle is while it bounces. top: how thick it is, for when it ends up on its back
+function toss(o,v,w,r=.02,end,top=r){fly.push({o,v,w,r,end,top,n:0})}
+const qE=new T.Quaternion,eE=new T.Euler;
 function flyStep(dt){
   for(let i=fly.length-1;i>=0;i--){
     const q=fly[i],p=q.o.position,x=p.x,z=p.z;
+    if(q.flat){ // it has landed: the last wobble, until it lies flat and clear of the carpet
+      q.flat+=dt*7;
+      p.y=mix(p.y,q.low,Math.min(1,dt*14));
+      q.o.quaternion.slerp(q.to,Math.min(1,dt*14));
+      if(q.flat>4){p.y=q.low;q.o.quaternion.copy(q.to);fly.splice(i,1)}
+      continue
+    }
     q.v.y-=9.8*dt;
     p.addScaledVector(q.v,dt);
     q.o.rotation.x+=q.w.x*dt;
@@ -248,7 +265,7 @@ function flyStep(dt){
       const was=a=='x'?x:z;
       for(const w of l)if((was-w)*(p[a]-w)<=0&&was!=p[a]&&(a=='x'?w!=-1.1||z<0&&z>-1.5:w<=-9||w==O.END-.05||x<-1.1)){p[a]=was;q.v[a]*=-.35;q.w.multiplyScalar(-.6);hit(q)}
     }
-    const f=under(p.x,p.z)+q.r;
+    const g=under(p.x,p.z)||.014,f=g+q.r; // the carpet lies a little higher than the floor
     if(p.y<f&&p.y>f-.3){
       p.y=f;
       if(q.v.y<-1)hit(q);
@@ -257,9 +274,11 @@ function flyStep(dt){
       q.v.z*=.6;
       q.w.multiplyScalar(.5);
       if(Math.abs(q.v.y)<.35){
-        q.o.rotation.x=Math.round(q.o.rotation.x/PI)*PI;
-        q.o.rotation.z=Math.round(q.o.rotation.z/PI)*PI;
-        fly.splice(i,1)
+        eE.copy(q.o.rotation).reorder('YXZ');
+        const a=Math.round(eE.x/PI),b=Math.round(eE.z/PI);
+        q.to=qE.setFromEuler(eE.set(a*PI,eE.y,b*PI,'YXZ')).clone();
+        q.low=g+.002+((a+b)%2?q.top:0);
+        q.flat=.01
       }
     }
   }
@@ -285,9 +304,43 @@ function capStep(){
   m.caps.instanceMatrix.needsUpdate=true
 }
 
+/* ---- paper ---- it slides through the air on its way down, one way and then the other */
+const SHEETS=36,sheets=[];
+function paper(n,x,y,z,v=1){
+  for(let i=0;i<n;i++){
+    const o=new T.Object3D;
+    o.position.set(x+(R()-.5)*.2,y,z);
+    sheets.push({o,v:new T.Vector3((R()-.5)*2.6*v,(1.2+R()*2.4)*v,-(.4+R()*2)*v),a:R()*PI*2,s:R()*PI*2,w:R()*4-2,y:0});
+    if(sheets.length>SHEETS)sheets.shift()
+  }
+}
+function paperStep(dt){
+  for(let i=0;i<SHEETS;i++){
+    const q=sheets[i],o=q?q.o:capO;
+    if(!q)o.position.y=-9;
+    else if(!q.down){
+      const p=o.position,k=Math.exp(-dt*2.2);
+      q.v.multiplyScalar(k);
+      q.v.y-=dt*2.4;
+      q.s+=dt*4;
+      q.a+=q.w*dt;
+      const s=Math.sin(q.s);
+      p.x=clamp(p.x+(q.v.x+Math.cos(q.a)*s*.55)*dt,O.L+.2,p.z>0?.9:-1.3);
+      p.z=clamp(p.z+(q.v.z-Math.sin(q.a)*s*.55)*dt,-1.4,1.34);
+      p.y+=(q.v.y+Math.abs(s)*.25)*dt;
+      o.rotation.set(s*.5,q.a,Math.cos(q.s)*.35+(q.v.y>0?q.v.y*.5:0));
+      const f=(under(p.x,p.z)||.014)+.004+i*.0011;
+      if(p.y<f){p.y=f;q.down=1;o.rotation.set(0,q.a,0)}
+    }
+    o.updateMatrix();
+    m.sheets.setMatrixAt(i,o.matrix)
+  }
+  m.sheets.instanceMatrix.needsUpdate=true
+}
+
 /* ---- the rage ---- */
 let did={},go={},grip=0,tip=null;
-const RAGE=[['stapler','Throw the stapler',1],['keys','Smash the keyboard',3],['chair','Kick over the chair',1]];
+const RAGE=[['stapler','Throw the stapler',1],['keys','Smash the keyboard',3],['printer','Kick the printer',2],['chair','Kick over the chair',1]];
 function list(){
   $('ofList').replaceChildren(...RAGE.map(([k,t,n])=>{
     const e=document.createElement('li');
@@ -302,7 +355,7 @@ function staple(){
   const f=face3(),o=heldM;
   heldM=null;
   o.position.set(me.x,me.y-.06,me.z).addScaledVector(f,.35);
-  toss(o,f.multiplyScalar(8.5).add(new T.Vector3(0,1.4,0)),new T.Vector3(14,6,3),.02,1);
+  toss(o,f.multiplyScalar(8.5).add(new T.Vector3(0,1.4,0)),new T.Vector3(14,6,3),.02,1,.075);
   hands.throws();
   SOUND.play('whoosh');
   did.stapler=1;
@@ -318,7 +371,7 @@ function bang(){
   shake=.35+did.keys*.15;
   pop(6+did.keys*4);
   SOUND.play('smash');
-  if(did.keys>2)for(const[n,s]of[['keyL',-1],['keyR',1]])toss(m[n],new T.Vector3(s*(.8+R()),1.8,.5),new T.Vector3(R()*4-2,s*3,s*5),.012,1);
+  if(did.keys>2)for(const[n,s]of[['keyL',-1],['keyR',1]])toss(m[n],new T.Vector3(s*(.8+R()),1.8,.5),new T.Vector3(R()*4-2,s*3,s*5),.02,1,.038);
   list();
   return did.keys>2
 }
@@ -332,6 +385,35 @@ function topple(){
     list()
   }))return;
   SOUND.play('whoosh')
+}
+// the first kick only makes it angry. The second one sends it off its cabinet
+let fall=0,rock=0;
+function jam(){
+  const[x,y,z]=P.printer.at;
+  if(!hands.kick([x,y+.12,z-.2],()=>{
+    did.printer++;
+    shake=.45;
+    SOUND.play('clatter');
+    SOUND.play('smash');
+    rock=1;
+    paper(did.printer>1?18:9,x+.04,y+.2,z-.26);
+    if(did.printer>1){fall=.001;go.last=clock+1.9}
+    list()
+  }))return;
+  SOUND.play('whoosh')
+}
+function printerStep(dt){
+  const o=m.printer,[x,y,z]=P.printer.at;
+  rock=Math.max(0,rock-dt*1.5);
+  if(!fall){o.rotation.set(-.2*rock*Math.sin(rock*14),0,.09*rock*Math.sin(rock*22));o.position.y=y+.05*Math.abs(Math.sin(rock*9))*rock;return}
+  const was=fall;
+  fall=Math.min(1,fall+dt*1.5);
+  const t=fall,k=Math.min(1,t/.6),b=t>.6?Math.sin((t-.6)/.4*PI)*.05:0;
+  o.position.set(x+.2*ss(0,.7,k)+.16*k,mix(y,.262,k*k)+.16*Math.sin(k*PI)*(1-k)+b,z-.05*k);
+  o.rotation.set(0,.25*k,-PI/2*ss(.15,1,k)-b*1.5);
+  if(was<.6&&t>=.6){SOUND.play('crash');shake=.7;paper(7,x+.5,.35,z-.1,.7)}
+  // and now, of course, it works
+  if(go.last&&clock>go.last){go.last=0;paper(1,x+.35,.3,z-.3,.5);SOUND.play('switch');show('','Oh, NOW it prints.');go.note=clock+2.2}
 }
 const qT=new T.Quaternion,qY=new T.Quaternion,ax=new T.Vector3,YY=new T.Vector3(0,1,0);
 function chairStep(dt){
@@ -406,8 +488,13 @@ function*temper(){
   bar.classList.add('gone');
   show()
 }
-function*spill(){ // the elbow finds the mug
+function*spill(){ // you do it with your own hand
   const a=m.mug,p0=a.position.clone();
+  let on=0;
+  hands.slap([p0.x+.02,p0.y+.07,p0.z],()=>on=1);
+  SOUND.play('whoosh');
+  yield*until(()=>on);
+  shake=.3;
   SOUND.play('spill');
   m.coffee.visible=false;
   m.spill.visible=true;
@@ -549,8 +636,9 @@ function*play(){
   yield*wait(.7);
   yield*face(-2.4,-1.1,.95,.9);
   yield*temper();
-  yield*spill();
   $('ofBar').hidden=true;
+  yield*face(-2.12,-.95,.78,.3);
+  yield*spill();
   yield*thinks('You know what?',1.3);
   big('NO.');
   shake=1;
@@ -562,7 +650,7 @@ function*play(){
   go.up=1;
   const ch=m.chair.position.clone(),x0=me.x,z0=me.z;
   for(let t=0;t<.6;t+=go.dt){const k=ss(0,.6,t);m.chair.position.set(mix(ch.x,-2.9,k),0,mix(ch.z,.78,k));m.chair.rotation.y=PI+k*.7;me.x=mix(x0,-2.35,k);me.z=mix(z0,-.2,k);yield}
-  did={stapler:0,keys:0,chair:0};
+  did={stapler:0,keys:0,printer:0,chair:0};
   list();
   $('ofList').hidden=false;
   blocks.add('cube');
@@ -671,7 +759,8 @@ function begin(b){
   was=[U.uRoom.value,U.uHome.value];
   clock=shake=punch=flick=rage=red=hits=grip=doorA=doorTo=lift=liftTo=foot=steps=0;
   temper.i=0;
-  fly.length=caps.length=0;
+  fly.length=caps.length=sheets.length=0;
+  fall=rock=0;
   blocks.clear();
   did={};
   go={dt:0,n:0};
@@ -847,7 +936,7 @@ function aim(){
   let best=null,most=.86;
   for(const q of here!='office'?go.take?[go.take]:[]:go.up&&!heldM?spots:[]){
     if(q==go.take);
-    else if(q.id=='door'?go.door||!go.yell||go.yell<2:q.id=='button'?!seen()||go.button||!m.badge.visible:!(did[q.id]<(q.id=='keys'?3:1))||!blocks.has('cube'))continue;
+    else if(q.id=='door'?go.door||!go.yell||go.yell<2:q.id=='button'?!seen()||go.button||!m.badge.visible:!(did[q.id]<RAGE.find(w=>w[0]==q.id)?.[2])||!blocks.has('cube'))continue;
     const a=q.at(),p=a.isVector3?va.copy(a):va.set(...a);
     p.x-=me.x;p.y-=me.y;p.z-=me.z;
     const d=p.length(),k=p.dot(face3())/d;
@@ -871,6 +960,9 @@ function step(dt){
   flyStep(dt);
   capStep();
   chairStep(dt);
+  paperStep(dt);
+  printerStep(dt);
+  if(go.press&&clock>go.press){go.press=0;go.button=1;m.button.position.z+=.004;SOUND.play('switch')}
   const d0=doorA;
   doorA+=(doorTo-doorA)*Math.min(1,dt*9);
   m.door.rotation.y=-doorA;
