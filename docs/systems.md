@@ -163,7 +163,16 @@ Seven big tabs, and under each a few short lists, so there is little to scroll. 
 - The supply crate in the pod holds `KIT`: a small room, a turbine and an oxygen generator. The player gathers the rest. It opens once (`G.kit`, saved as `kit`); older saves get it too.
 - It shows in the view from above too, and the sandbox has the builder alone. Its slot glows until you use it or have a room.
 - **One pool:** `G.res` is the only place iron, sand and copper are kept. Everything gathered or dug goes straight in from anywhere, and building spends from it (`pay`). Nobody carries ore (Tyler, Dec 26 2026). `load` in `main.js` moves what old saves had in a bag or a sub's hold into it.
-- First goals: open the crate, build a small room, power it. Then the ones in `needs.js` and `power.js`.
+- First goals: `GUIDE`, below. Games from before it get the crate, a small room and power from `goal` here, then the ones in `needs.js` and `power.js`.
+
+## The first ten minutes (`js/game/guide.js`, `GUIDE`)
+One goal at a time for a new game, in the goal line that was always there: on the boat, first room, power air and water, company, a strange signal that leads to the galleon. Then the usual goals take over (`storyGoal` in `survival.js`).
+- `STEPS` is the whole tutorial: `done` looks at the game, not at how you got there, so steps skip themselves and nothing is ever locked. `wait` lets a step pass by itself. To change the order or words, change that list. Only ask for things that are open from the start.
+- `want` names a piece: the build list opens on its shelf and it glows until it is built.
+- The signal is a purple mark on the heading strip, the small map and the big map (`GUIDE.signal()`). After a while the usual goals show at home, so nobody has to go.
+- Leaks, trouble, hunger and thirst go before it. It works in dev mode too.
+- Tips on what to build next only show near home (`GUIDE.home`), and with nothing to suggest the goal line goes away. How to ride a train is said once (`MONO.hinted`).
+- Saved as `gd`, only while there are steps left. Saves without it never see it; new games get it from `START_STORY`.
 
 ## Inside the rooms (`js/shell.js` shapes, `SHELLFX` in `js/game/graphics.js` light)
 The look every room and new building shares: pearl white frames, panels with real edges, a dark blue skirting, warm oak floors, thin aqua and warm white light lines. Orange only as a small accent.

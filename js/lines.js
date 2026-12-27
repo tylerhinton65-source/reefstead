@@ -214,6 +214,13 @@ sub:[
   'New submarine ready. Please bring it back the same shape.',
   'Your submarine is ready. I\'ve adjusted the mirrors. It has no mirrors.'
 ],
+/* the first goals (js/game/guide.js) */
+moveit:[
+  'If you don\'t like where something is, pick it up and move it. I do the same with my opinions.'
+],
+signal:[
+  'Do you hear that? Something is humming, far out past the sand. It isn\'t me. I hum higher.'
+],
 /* the relic from the galleon: taking it, and what the workbench makes of it */
 relic:[
   'You found something that glows, on a sunken pirate ship, and picked it up. Good. Nothing bad has ever started like that.'

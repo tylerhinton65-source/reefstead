@@ -597,7 +597,7 @@ NEAR.L.push(()=>{
   for(const c of L){
     if(!c.p||c.hide||!c.r||c.out==D.dry)continue;
     const v=NEAR.score(c.p.x,c.p.y+(c.out?.4:c.pose=='sleep'?.1:1.35),c.p.z,3.2);
-    if(v>.88&&(!q||v>q.v))q={v,n:c.spot&&c.spot.pose=='sleep'?'':`Talk to ${c.w.n}`,f:()=>{turnTo(c,Math.atan2(D.p.x-c.p.x,D.p.z-c.p.z),1,9);c.talk=clock+2.4;say(`${c.w.n}: ${doing(c)}.${CARE.mood(c)}`)}}
+    if(v>.88&&(!q||v>q.v))q={v,n:c.spot&&c.spot.pose=='sleep'?'':`Talk to ${c.w.n}`,f:()=>{GUIDE.note('met');turnTo(c,Math.atan2(D.p.x-c.p.x,D.p.z-c.p.z),1,9);c.talk=clock+2.4;say(`${c.w.n}: ${doing(c)}.${CARE.mood(c)}`)}}
   }
   return q&&q.n?q:null
 });
@@ -609,15 +609,16 @@ function goal(w){
 }
 
 // before they come: what the base still needs. Goes ahead of the other goals
-function soon(w){
-  if(G.dev||here||!base.m.length||Math.min(NEEDS.S.food,NEEDS.S.water)<NEEDS.TUNE.low)return null;
+// always: also in dev mode, for the first goals (guide.js)
+function soon(w,always){
+  if(G.dev&&!always||here||!base.m.length||Math.min(NEEDS.S.food,NEEDS.S.water)<NEEDS.TUNE.low)return null;
   if(!POWER.grids.some(g=>g.rooms)||POWER.grids.some(g=>g.rooms&&!g.on))return null; // power comes first, SUPPORT and TOOLBAR say so
   const press=coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()}`;
   if(!hatches().length)return[`${press}, then add a hatch to a room, so there is a way in`,100];
   if(ready())return[night()?'Your base is ready for people. They\'ll swim down in the morning':'Your base is ready. People are on their way down',100];
   for(const[t,n]of[['oxygen','an oxygen generator'],['filter','a water filter']]){
     if(t=='oxygen'&&G.easy)continue;
-    if(!base.it.some(q=>q.t==t))return short(t)?w(t):[`${press}, then Power and air, Life support: add ${n}, so people can live here`,100];
+    if(!base.it.some(q=>q.t==t))return short(t)&&w?w(t):[`${press}, then Power and air, Life support: add ${n}, so people can live here`,100];
     if(!POWER.grids.some(g=>g.rooms&&runs(g,t)))return[`Your ${PN(t).toLowerCase()} is too far from your rooms to share their power. Look at it with your builder and press R to move it closer`,80]
   }
   return null
@@ -649,5 +650,5 @@ function settleIn(who){
     goHome(c)
   }
 }
-return{start,night,join,MOST:WHO.length,settle:settleIn,standBy,route,TUNE,JOBS,step,goal,soon,ready,doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
+return{start,night,join,MOST:WHO.length,settle:settleIn,standBy,route,TUNE,JOBS,step,goal,soon,ready,runs:t=>POWER.grids.some(g=>g.rooms&&runs(g,t)),doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here}}
 })();

@@ -15,7 +15,7 @@ const WHEN={
   first:[2,5],start:[2,60],colonists:[2,60],alive:[2,60],
   join:[2,60],train:[1,1200],station:[2,300],dock:[2,300],
   mine:[2,240],sub:[2,60],room:[1,300],machine:[1,240],whale:[1,900],ripe:[1,900],dusk:[1,900],dawn:[1,400],
-  relic:[3,5],relichome:[3,5],
+  signal:[2,60],moveit:[2,60],relic:[3,5],relichome:[3,5],
   enter:[2,60],long:[2,60],night:[2,200],gasp:[2,60],dark:[2,120],pod:[2,240],boat:[2,240],leave:[1,420],idle:[1,200]
 };
 const NAMES={on:'on',text:'words only',off:'off'},KEY='reefstead-voice';
