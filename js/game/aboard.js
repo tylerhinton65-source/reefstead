@@ -2,13 +2,13 @@
    Survival only; the sandbox and dev mode keep every sub full and fresh.
    Nothing here can strand you. An empty battery means slow, a battered hull means no fast speed, and both
    mend by themselves. Near the pod, a base or a building everything refills. Ore goes straight to your stores, so nothing is carried.
-   Each sub keeps its own numbers in e.kit: {batt 0..1, hull 0..1, spare seconds of air}. */
+   Each sub keeps its own numbers in e.kit: {batt 0..1, hull 0..1}. Every one has a dry cabin that keeps your air full. */
 const ABOARD=(()=>{
-// run: seconds of normal driving on a full battery (0: pedals, never runs out). spare: seconds of air carried.
+// run: seconds of normal driving on a full battery (0: pedals, never runs out)
 const FIT={
-  tadpole:{run:0,spare:150},
-  minnow:{run:900,spare:0},
-  manatee:{run:2400,spare:0}
+  tadpole:{run:0},
+  minnow:{run:900},
+  manatee:{run:2400}
 };
 const HOME=45;                                   // how close to home counts as home
 const FAST=1.7;                                  // fast driving uses this much more power
@@ -17,22 +17,21 @@ const MEND=25,HEAL=240;                          // the same for the hull
 const WEAR=.1;                                   // the hull never gets worse than this
 const real=()=>G.story&&!G.dev;
 const fit=e=>FIT[e.k];
-const fresh=e=>({batt:1,hull:1,spare:fit(e).spare});
+const fresh=()=>({batt:1,hull:1});
 let calm=0,told={},shown='';
 
-/* ---- saving: after each sub's place, its battery, hull and spare air, three empty places (old saves had ore there; load in main.js moves it to
+/* ---- saving: after each sub's place, its battery and hull, four empty places (old saves had spare air and ore there; load in main.js moves it to
    the pool) and whether it is on loan. Older saves have none and start full ---- */
-const dump=e=>[e.kit.batt,e.kit.hull,e.kit.spare,0,0,0,e.loan?1:0];
+const dump=e=>[e.kit.batt,e.kit.hull,0,0,0,0,e.loan?1:0];
 function load(e,a=[]){
-  const q=e.kit=fresh(e),n=(v,d,m)=>Number.isFinite(v)?clamp(v,0,m):d;
+  const q=e.kit=fresh(),n=(v,d,m)=>Number.isFinite(v)?clamp(v,0,m):d;
   q.batt=n(a[0],1,1);
   q.hull=n(a[1],1,1);
-  q.spare=n(a[2],q.spare,q.spare);
   e.loan=!!a[6]
 }
 
-/* ---- dev mode lends you the Minnow and the Manatee if you don't have them, parked by the pod. Not the Tadpole: it is too much like
-   the hand scooter (Tyler, Dec 26 2026). Turning dev mode off takes them back; subs you built stay ---- */
+/* ---- dev mode lends you the Minnow and the Manatee if you don't have them, parked by the pod. Not the Tadpole, which was too much
+   like the hand scooter (Tyler, Dec 26 2026); you can still build one at a dock. Turning dev mode off takes them back; subs you built stay ---- */
 function lend(){
   if(!G.story)return false;
   takeBack(e=>!G.dev||!e.i); // older dev saves still hold a loaned Tadpole
@@ -92,8 +91,7 @@ function step(dt){
     q.batt=f.run?clamp(q.batt,0,1):1;
     if(me&&(e.s.deep||0)>.7)q.hull-=dt*.02;else q.hull+=dt/(e.home?MEND:HEAL);
     q.hull=clamp(q.hull,WEAR,1);
-    if(f.spare&&(e.home||me&&SURFACE.air||e.s.p.y>62-e.d.body.h*1.5))q.spare=Math.min(f.spare,q.spare+dt*15);
-    if(G.dev)Object.assign(q,{batt:1,hull:1,spare:f.spare});
+    if(G.dev)Object.assign(q,{batt:1,hull:1});
     if(me){
       if(f.run)warn('batt',q.batt,.2,`${e.d.name}: power is low. Park near the ${podWord()} or a powered base to charge.`);
       warn('hull',q.hull,.3,'The hull took a beating, so no fast speed for a bit. It mends by itself, quicker at home.');
@@ -120,18 +118,6 @@ function bump(e,v){
   calm=1;
   e.kit.hull=Math.max(WEAR,e.kit.hull-(v-2)*.025)
 }
-// an open sub's spare air: it tops up your own tank first, then you breathe it. True while it lasts.
-function breathe(dt,mx){
-  const e=D.sub,q=e&&e.d.wet&&e.kit;
-  if(!q||q.spare<=0)return false;
-  const n=Math.min(q.spare,dt*20,Math.max(0,mx-G.air));
-  G.air+=n;
-  q.spare=Math.max(0,q.spare-n-dt*LOOT.n.use);
-  G.warn=0;
-  if(q.spare<=0)say('The spare air is used up. Surface or go home to fill it.');
-  return true
-}
-const airing=()=>!!(D.sub&&D.sub.d.wet&&D.sub.kit.spare>0&&G.story);
 // what the screens and needles in the cabin show
 function state(e){
   const r=real(),q=e.kit;
@@ -171,7 +157,6 @@ function panel(){
   if(el.hidden||--wait>0)return;
   wait=8;
   const s=state(e),f=fit(e),pc=v=>Math.round(v*100)+'%',L=[];
-  if(f.spare)L.push(['Spare air',G.dev?'full':Math.ceil(e.kit.spare)+' s',G.dev?1:e.kit.spare/f.spare,.25]);
   if(f.run)L.push([e.home==2&&s.batt<.995?'Charging':'Battery',pc(s.batt),s.batt,.2]);
   L.push(['Hull',pc(s.hull),s.hull,.3]);
   const sig=e.k+L.map(a=>a[0]+a[1]).join();
@@ -181,7 +166,7 @@ function panel(){
   el.replaceChildren(mk('h3',e.d.name),...L.map(([n,v,k,lo])=>{
     const c=mk('section','',mk('b',n),mk('span',v),mk('i'));
     dial(c,k);
-    c.className=({Hull:'h','Spare air':'o'}[n]||'b')+(k<lo?' low':'');
+    c.className=(n=='Hull'?'h':'b')+(k<lo?' low':'');
     return c
   }))
 }
@@ -215,6 +200,6 @@ function keyHint(){
   }))
 }
 return{
-  FIT,lend,handling,load,dump,step,drive,bump,breathe,airing,state,sleep
+  FIT,lend,handling,load,dump,step,drive,bump,state,sleep
 }
 })();

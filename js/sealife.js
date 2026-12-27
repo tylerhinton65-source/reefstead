@@ -1,4 +1,4 @@
-/* More animals for the sea: a sea lion, a yellowfin tuna and a blue tang (models only, js/game/sealife.js moves them).
+/* More animals for the sea: a sea lion, a yellowfin tuna, a mahi mahi and a blue tang (models only, js/game/sealife.js moves them).
    All face +z. The sea lion is about 3 long like the dolphin, so it can swim with the same effect. The fish are about 1.7 long. */
 const SEAKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{Kit,hash}=MODELS,{sheet,fin,torso,nz}=CREATURES;
@@ -129,6 +129,40 @@ function tuna(hi){
   }
   return k
 }
+/* ---------- mahi mahi ---------- long and flat, gold below and green to blue above, sprinkled with blue dots, one long fin all
+   along the back. bull: an old male, with the high square forehead */
+function mahi(hi,bull=true){
+  const k=new Kit,GOLD=K('#ffd02b'),LIME=K('#a6dc3a'),GREEN=K('#1fa27a'),BLUE=K('#1466c4'),DOT=K('#1b7fe6'),PALE=K('#fff0a8'),INK=K('#123044');
+  const f=bull?1:0;
+  const B=torso([[-.84,0,.002,.002],[-.82,0,.016,.036],[-.74,0,.022,.042],[-.58,0,.036,.07],[-.3,0,.062,.122],[0,.002,.086,.172],[.26,.004+.01*f,.1,.2+.012*f],[.46,.006+.02*f,.098,.198+.026*f],[.6,-.002+.026*f,.086,.168+.044*f],[.69,-.02+.026*f,.066,.124+.056*f],[.745,-.042+.018*f,.044,.08+.048*f],[.775,-.062,.022,.034+.018*f],[.785,-.07,.001,.002]],oval);
+  sheet(k,hi?44:18,hi?72:28,(u,v)=>B.skin(u*TAU,v),(u,v,x,y,z)=>{
+    const m=nz(z*5+9,y*9+3)-.5,c=GOLD.clone();
+    c.lerp(PALE,sst(-.08,-.19,y)*.5);
+    c.lerp(LIME,sst(-.03,.07,y+.05*m)*.85);
+    c.lerp(GREEN,sst(.045,.125,y+.05*m));
+    c.lerp(BLUE,sst(.11,.2,y+.03*m)*.9);
+    c.lerp(GREEN,.45*sst(.55,.72,z)*sst(-.02,.08,y));
+    // blue dots, thick along the middle and thinner toward the belly
+    const gx=z*30,gy=y*30+(Math.floor(gx)%2)*.5,ix=Math.floor(gx),iy=Math.floor(gy);
+    if(hi&&hash(ix+60,iy+40)>.5+.3*sst(-.02,-.16,y))c.lerp(DOT,.95*sst(.46,.2,Math.hypot(gx-ix-.5,gy-iy-.5))*sst(-.76,-.6,z)*sst(.54,.42,z));
+    c.lerp(INK,.35*sst(.016,.003,Math.abs(z-.42+1.6*Math.pow(y-.01,2)))*sst(.16,.1,Math.abs(y)));
+    const d=y+.075-.12*(z-.78);
+    return c.lerp(INK,sst(.65,.69,z)*Math.exp(-d*d*26000)*.8)
+  },24);
+  const back=edgeOf(B,1),under=edgeOf(B,-1),n=hi?34:14,m=hi?5:3;
+  // from the top of the head to the tail, highest just behind the head
+  sail(k,n,m,u=>{const z=mix(.56,-.68,u);return[[0,back(z)-.02,z],[0,.82,-.58]]},u=>.05+.15*Math.pow(S(PI*Math.min(1,Math.pow(u,.6)*.88+.06)),.8)*(1-.35*u),(u,v)=>GREEN.clone().lerp(BLUE,.35+.5*v+.15*S(u*110)*(1-v)));
+  sail(k,hi?18:8,m,u=>{const z=mix(-.02,-.66,u);return[[0,under(z)+.015,z],[0,-.8,-.6]]},u=>.045+.07*Math.pow(1-u,3),(u,v)=>GOLD.clone().lerp(LIME,.5*v));
+  // a deep fork of a tail
+  for(const t of[-1,1])sail(k,hi?10:6,m,u=>{const z=mix(-.76,-.84,u);return[[0,t*.02,z],[0,t*(.72-.2*u),-.7-.1*u]]},u=>.46*Math.pow(1-u,.8)+.07,(u,v)=>GOLD.clone().lerp(LIME,.4*v));
+  for(const s of[-1,1]){
+    const[x,y,z]=B.on(B.aOf(-.03,.4,s),.4);
+    sail(k,hi?8:4,m,u=>[[x-s*.01,y+.04-.08*u,z-.02*u],[s*.42,-.1-.2*u,-.9],[.8,0,s*.4]],u=>.26*Math.pow(1-u,.6)+.03,(u,v)=>LIME.clone().lerp(BLUE,.7*v));
+    sail(k,4,3,u=>[[s*.04,-.18,.36-.06*u],[s*.25,-.6,-.76]],u=>.2*(1-u)+.03,(u,v)=>GOLD.clone().lerp(BLUE,.6*v));
+    eye(k,B,-.012,.63,s,.029,'#e8f0c8',hi)
+  }
+  return k
+}
 /* ---------- blue tang ---------- a tall, flat, very blue fish with a black painter's palette on its side and a yellow tail */
 function tang(hi){
   const k=new Kit,BLUE=K('#1650e8'),SKY=K('#2f86ff'),INK=K('#0a0f24'),GOLD=K('#ffd21a');
@@ -158,4 +192,4 @@ function tang(hi){
   }
   return k
 }
-return{sealion,SHOULDER,tuna,tang}})();
+return{sealion,SHOULDER,tuna,mahi,tang}})();

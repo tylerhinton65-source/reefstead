@@ -138,7 +138,7 @@ void main(){
     if(!wet)return;
     u.uPx.value=gl.getDrawingBufferSize(size).y*.25;
     u.uSun.value=Math.min(1,LUMA(WILDS.ray));
-    const v=D.on?D.v.length():0,shell=D.sub&&D.sub.i==2?D.sub.d.cut:null;
+    const v=D.on?D.v.length():0,shell=D.sub&&D.sub.i!=1?D.sub.d.cut:null;
     u.uStir.value=mix(u.uStir.value,clamp(v/6,0,1),.04);
     if(shell)u.uCut.value.set(...shell);
     else u.uCut.value.set(0,0,0);

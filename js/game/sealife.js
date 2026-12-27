@@ -1,9 +1,10 @@
-/* ---------- Sea lions, yellowfin tuna and blue tangs ----------
+/* ---------- Sea lions, yellowfin tuna, mahi mahi and blue tangs ----------
    Tyler: "everyone has their favorite creatures and if they see a fucking sea lion that may be why they buy".
    The sea lions come by to play: they loop around you, shoot off and roll over, and now and then one hangs in front of
-   your nose, often upside down, and barks. The tuna race past as one tight school. The tangs live beside a coral near you.
-   SEALIFE.step(dt,t) every frame. SEALIFE.hello() sends a sea lion up to the camera now, SEALIFE.run() brings the tuna,
-   SEALIFE.near() puts the tangs in front of you. Models: js/sealife.js. */
+   your nose, often upside down, and barks. The tuna race past as one tight school, and in turn with
+   them a few mahi mahi cruise round you. The tangs live beside a coral near you.
+   SEALIFE.step(dt,t) every frame. SEALIFE.hello() sends a sea lion up to the camera now, SEALIFE.run() brings the tuna and
+   SEALIFE.run(1) the mahi mahi,   SEALIFE.near() puts the tangs in front of you. Models: js/sealife.js. */
 const SEALIFE=(()=>{
 const v=new T.Vector3,w=new T.Vector3,face=new T.Vector3,m=new T.Matrix4,n4=new T.Matrix4,q4=new T.Quaternion,e=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3;
 const wander=t=>Math.sin(t)*.6+Math.sin(t*1.7+2)*.4;
@@ -168,8 +169,7 @@ function drawLions(t){
   }
 }
 
-/* ---- yellowfin tuna ---- */
-const COUNT=coarse?7:14;
+/* ---- yellowfin tuna and mahi mahi ---- */
 const instanced=(k,n)=>{
   const im=new T.InstancedMesh(k.geo(),mFish,n);
   im.frustumCulled=false;
@@ -177,63 +177,75 @@ const instanced=(k,n)=>{
   scene.add(im);
   return im
 };
-const tunaIm=instanced(SEAKIT.tuna(!coarse),COUNT),tunaBeat=strokes(tunaIm,COUNT);
-// the one in front, and where the others keep: beside, above and behind it
-const lead={p:new T.Vector3,goal:new T.Vector3,yaw:0,pitch:0,turn:0,v:6,ph:0,beat:1,r:.35,l:.8,s:1,on:false,a:0,wait:0,look:0};
-const team={way:[],now:0,f:Array.from({length:COUNT},(_,j)=>{
-  const a=j*2.4,r=j?1.1+Math.sqrt(j)*.75:0;
-  return{x:Math.sin(a)*r*1.25,y:Math.cos(a)*r*.55,z:j?.8+j*.62+(j%3)*.5:0,s:.86+hash(j,7)*.24,ph:j*1.9,off:new T.Vector3}
-})};
-let tunaHere=false,tunaClock=60;
-function tuna(dt,t){
-  const c=cam.position,q=lead,p=q.p;
+/* Both swim as a team: one in front, the others beside, above and behind it on its trail. kinds: [model, how many], drawn in turn.
+   wide: how far out they circle, pace: [slowest, fastest], room: how far apart they keep, stiff: how much the body bends */
+function team(o){
+  const f=[],ims=o.kinds.map(([k,n],i)=>{
+    const im=instanced(k,n);
+    for(let j=0;j<n;j++)f.push({i,j,off:new T.Vector3});
+    return{im,beat:strokes(im,n),n}
+  });
+  f.forEach((q,j)=>{
+    const a=j*2.4,r=j?(1.1+Math.sqrt(j)*.75)*o.room:0;
+    Object.assign(q,{x:Math.sin(a)*r*1.25,y:Math.cos(a)*r*.55,z:j?(.8+j*.62+(j%3)*.5)*o.room:0,s:o.size*(.86+hash(j,7)*.24),ph:j*1.9})
+  });
+  const lead={p:new T.Vector3,goal:new T.Vector3,yaw:0,pitch:0,turn:0,v:o.pace[0],ph:0,beat:1,r:.35,l:.8,s:1,on:false,a:0,wait:0,look:0};
+  const show=on=>{for(const k of ims)k.im.visible=on};
+  return{...o,f,ims,lead,show,way:[],now:0,here:false}
+}
+const tunas=team({kinds:[[SEAKIT.tuna(!coarse),coarse?7:14]],size:1,wide:[15,6],pace:[5.5,9],room:1,stiff:.3});
+// a bull and three smaller ones. They come nearer than the tuna and take their time, so you see their colors
+const mahis=team({kinds:[[SEAKIT.mahi(!coarse,true),1],[SEAKIT.mahi(!coarse,false),coarse?1:3]],size:.8,wide:[7.5,2.5],pace:[2.6,6],room:1.25,stiff:.42});
+const TEAMS=[tunas,mahis];
+// they take turns, so there is never more in the water than before
+let turn=0,out=false,teamClock=60;
+function swimTeam(k,dt,t){
+  const c=cam.position,q=k.lead,p=q.p,slow=k.pace[0];
   if(!q.on){
-    if(!tunaHere)return;
-    SWIMMERS.bringIn(q,60);
+    if(!k.here)return;
+    SWIMMERS.bringIn(q,k.wide[0]+40);
     q.on=true;
-    q.v=6;
+    q.v=slow;
     q.a=Math.atan2(p.x-c.x,p.z-c.z);
-    team.now=0;
-    team.way=Array.from({length:TRAIL},(_,i)=>[p.x-Math.sin(q.yaw)*6*STEP*i,p.y,p.z-Math.cos(q.yaw)*6*STEP*i,q.yaw,0,-STEP*i])
+    k.now=0;
+    k.way=Array.from({length:TRAIL},(_,i)=>[p.x-Math.sin(q.yaw)*slow*STEP*i,p.y,p.z-Math.cos(q.yaw)*slow*STEP*i,q.yaw,0,-STEP*i])
   }
   const d=p.distanceTo(c);
-  if(tunaHere){
-    // wide, fast rounds, and every second one cuts in close
-    q.a+=dt*.3;
-    const wide=15+6*Math.sin(q.a*.5+1)+(D.sub||ride?8:0);
-    q.goal.set(c.x+Math.sin(q.a+.5)*wide,c.y+2+2*Math.sin(q.a*.7),c.z+Math.cos(q.a+.5)*wide);
+  if(k.here){
+    // rounds about you, and every second one cuts in close
+    q.a+=dt*slow*.055;
+    const wide=k.wide[0]+k.wide[1]*Math.sin(q.a*.5+1)+(D.sub||ride?8:0);
+    q.goal.set(c.x+Math.sin(q.a+.5)*wide,c.y+k.wide[0]*.13+2*Math.sin(q.a*.7),c.z+Math.cos(q.a+.5)*wide);
     if(d>110)q.on=false
   }else{
     v.copy(p).sub(c).setY(0).normalize();
     q.goal.copy(p).addScaledVector(v,50);
     if(d>95)q.on=false
   }
-  if(!q.on){
-    tunaIm.visible=false;
-    return
-  }
+  if(!q.on)return k.show(false);
   push(q.goal,4);
-  SWIMMERS.go(q,clamp(q.goal.distanceTo(p)*.8,5.5,9),1.15,3,dt);
-  team.now+=dt;
-  const top=team.way[0],since=team.now-top[5];
+  SWIMMERS.go(q,k.here?clamp(q.goal.distanceTo(p)*.8,...k.pace):k.pace[1],1.15,2.5,dt);
+  k.now+=dt;
+  const top=k.way[0],since=k.now-top[5];
   if(since>=STEP){
-    const k=team.way.pop();
-    k[0]=p.x;
-    k[1]=p.y;
-    k[2]=p.z;
-    k[3]=q.yaw;
-    k[4]=mix(top[4],clamp(angle(q.yaw-top[3])/since,-1.5,1.5),.4);
-    k[5]=team.now;
-    team.way.unshift(k)
+    const w=k.way.pop();
+    w[0]=p.x;
+    w[1]=p.y;
+    w[2]=p.z;
+    w[3]=q.yaw;
+    w[4]=mix(top[4],clamp(angle(q.yaw-top[3])/since,-1.5,1.5),.4);
+    w[5]=k.now;
+    k.way.unshift(w)
   }
   ball.center.copy(p);
   ball.radius=14;
-  tunaIm.visible=d<130&&viewF.intersectsSphere(ball);
-  if(!tunaIm.visible)return;
-  const L=domesBy(p.x,p.y,p.z,18),swimmer=outside(),count=Math.max(4,Math.ceil(COUNT*LIFE[level]));
-  for(let j=0;j<count;j++){
-    const f=team.f[j],[x,y,z,yaw,turn]=back(team,STEP*1.5+(f.z+.5*Math.sin(t*.5+f.ph))/q.v),s=Math.sin(yaw),k=Math.cos(yaw),X=f.x+.35*Math.sin(t*.7+f.ph);
-    v.set(x+X*k,y+f.y+.25*Math.sin(t*.9+f.ph*2),z-X*s);
+  const seen=d<130&&viewF.intersectsSphere(ball);
+  k.show(seen);
+  if(!seen)return;
+  const L=domesBy(p.x,p.y,p.z,18),swimmer=outside();
+  for(const f of k.f){
+    const im=k.ims[f.i],[x,y,z,yaw,bend]=back(k,STEP*1.5+(f.z+.5*Math.sin(t*.5+f.ph))/q.v),s=Math.sin(yaw),n=Math.cos(yaw),X=f.x+.35*Math.sin(t*.7+f.ph);
+    v.set(x+X*n,y+f.y+.25*Math.sin(t*.9+f.ph*2),z-X*s);
     v.y=clamp(v.y,H(v.x,v.z)+.9,SURFACE.SEA-1.5);
     // round buildings, and round you
     w.copy(v);
@@ -244,13 +256,15 @@ function tuna(dt,t){
     }
     f.off.lerp(w.sub(v),Math.min(1,dt*3));
     v.add(f.off);
-    f.beat=(f.beat??f.ph)+dt*(9+q.v*1.3);
-    tunaBeat.setXYZ(j,f.beat%(4*PI),.3,clamp(turn*.3,-.4,.4)); // stiff: only the tail end beats, and quickly
-    e.set(q.pitch*.7,yaw+.04*Math.sin(t+f.ph),-turn*.5);
-    tunaIm.setMatrixAt(j,m.compose(v,q4.setFromEuler(e),size.set(f.s*1.12,f.s,f.s)))
+    f.beat=(f.beat??f.ph)+dt*(k.stiff*18+q.v*1.3);
+    im.beat.setXYZ(f.j,f.beat%(4*PI),k.stiff,clamp(bend*.3,-.4,.4)); // stiff: mostly the tail end beats, and quickly
+    e.set(q.pitch*.7,yaw+.04*Math.sin(t+f.ph),-bend*.5);
+    im.im.setMatrixAt(f.j,m.compose(v,q4.setFromEuler(e),size.set(f.s*1.12,f.s,f.s)))
   }
-  tunaIm.count=count;
-  tunaIm.instanceMatrix.needsUpdate=tunaBeat.needsUpdate=true
+  for(const im of k.ims){
+    im.im.count=Math.ceil(im.n*LIFE[level]);
+    im.im.instanceMatrix.needsUpdate=im.beat.needsUpdate=true
+  }
 }
 
 /* ---- blue tangs ---- */
@@ -329,23 +343,29 @@ function step(dt,t){
     here=!here;
     clock=here?STAY:AWAY[0]+R()*(AWAY[1]-AWAY[0])
   }
-  if((tunaClock-=dt)<0){
-    tunaHere=!tunaHere;
-    tunaClock=tunaHere?45:80+R()*80
+  if((teamClock-=dt)<0){
+    out=!out;
+    if(out)turn=1-turn;
+    teamClock=out?45:80+R()*80
   }
-  if(!free)here=tunaHere=false;
+  if(!free)here=out=false;
   else if(GATHER.on){
     // at the Painted Arch they stay, and come soon
     if(!here)clock=Math.min(clock,6);
-    if(!tunaHere)tunaClock=Math.min(tunaClock,12)
+    if(!out)teamClock=Math.min(teamClock,12)
   }
+  TEAMS.forEach((k,i)=>k.here=out&&i==turn);
   if(D.on||ride){
     for(const q of lions.L)if(q.i<Math.ceil(lions.L.length*LIFE[level]))lion(q,dt,t);
-    tuna(dt,t);
+    for(const k of TEAMS)swimTeam(k,dt,t);
     tangs(dt,t)
   }else{
     for(const q of lions.L)q.on=false;
-    lead.on=tunaIm.visible=tangIm.visible=false
+    for(const k of TEAMS){
+      k.lead.on=false;
+      k.show(false)
+    }
+    tangIm.visible=false
   }
   drawLions(t)
 }
@@ -368,10 +388,12 @@ function hello(){
   mode(q,'look',14);
   return q
 }
-function run(){
-  tunaHere=outside();
-  tunaClock=45;
-  return lead
+// 0 the tuna, 1 the mahi mahi
+function run(i=0){
+  out=outside();
+  turn=i;
+  teamClock=45;
+  return TEAMS[i].lead
 }
 function near(far=3){
   const g=groups[0],c=cam.position;
@@ -382,4 +404,4 @@ function near(far=3){
   settle(g);
   return g
 }
-return{step,hello,run,near,lions,arms,lead,team,tunaIm,groups,tangIm,get here(){return here}}})();
+return{step,hello,run,near,lions,arms,tunas,mahis,groups,tangIm,get here(){return here}}})();
