@@ -1,6 +1,7 @@
 /* ---------- Your submarines: built at a sub dock, parked wherever you leave them ---------- */
 const SUBS=[['tadpole',{iron:6,sand:4,copper:3},'Small, quick and open to the water, with 150 seconds of spare air. Goes to 68 m.'],['minnow',{iron:14,sand:8,copper:9},'A dry cabin that refills your air. The fastest one. No depth limit, deep enough for the wreck and the cave.'],['manatee',{iron:30,sand:18,copper:20},'A home that moves, with rooms to walk around, a bunk and a pool to swim out of. Goes to 130 m.']].map(([k,cost,txt],i)=>({k,cost,txt,i,d:MORESUBS.all[i]}));
 const fleet=[],made=[];let lampOn=null,lampK=0,deepT=0,subF=0;
+const shade={p:new T.Vector3,w:0,t:0}; // where your sub was when the shadows were last drawn
 const cabL=coarse?[]:[0,1,2].map(()=>{const p=new T.PointLight(0xffffff,0,3,1.6);p.userData.i=0;scene.add(p);return p}),headL=coarse?null:new T.SpotLight(0xfff0cf,0,70,.5,.75,1);
 if(headL)scene.add(headL,headL.target);
 const dryS=()=>D.sub&&!D.sub.d.wet&&D.sm!='out',inS=()=>D.sub&&!D.sub.d.wet;
@@ -270,7 +271,16 @@ function pilot(dt){
   if(ins){mGlass.envMapIntensity*=.45;mGlass.opacity=.07}else mGlass.opacity=.17;
   for(const o of d.prop)if(R()<dt*(1+Math.abs(s.thr)*22)){q1.set(...o).applyMatrix4(e.sub.g.matrixWorld);bubble(q1.x,q1.y,q1.z,1,e.i==2?.4:.12)}
   if(d.wet&&D.sm=='seat'){D.breath-=dt;if(D.breath<0){D.breath=4+R()*2;SOUND.breath();bubble(cam.position.x+fw.x*.5,cam.position.y-.2,cam.position.z+fw.z*.5,5,.12)}}
-  if(++subF%(coarse?4:2)==0)dirtyShadow=true;
+  // every shadow is drawn again for this, buildings and all, so only once the sub has moved enough to see it
+  if(++subF%[2,2,3,4,6][coarse?Math.max(3,level):level]==0){
+    const turn=Math.abs(s.yaw-shade.w)+Math.abs(s.pitch-shade.t);
+    if(shade.p.distanceTo(s.p)>.12||turn*b.l>.12){
+      shade.p.copy(s.p);
+      shade.w=s.yaw;
+      shade.t=s.pitch;
+      dirtyShadow=true
+    }
+  }
   $('sDep').textContent=Math.max(1,Math.round(62-s.p.y))+' m';
   subHint();
 }
