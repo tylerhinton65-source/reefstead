@@ -287,6 +287,15 @@ A 90 m galleon with a hole in her side, on the Long Sands at (-292, 507), about 
 - **The reward**, in `js/game/everlight.js`: an indoor lamp and an outdoor post that shine without power. Change the pieces there to change the reward. A next relic would need its own place, find and mark; the build list already understands any mark.
 - **Dev mode:** the map has **Go to the galleon** (`MAGPIE.go`).
 
+## Ancient tech: what starts locked (`js/game/tech.js`, `TECH`)
+New games start with the basics, and exploring opens the bigger buildings. It is only a start: the rest of the tree is not decided (Tyler, Dec 26 2026).
+- **Only games with `tree:1` in the save** (`START_STORY`) have locks. Older saves, the finished city, the sandbox and dev mode have everything.
+- **Locked:** every tower, the grand dome, geothermal, the monorail station, the sub dock, all subs and the Everlights. Everything else is open, so nobody can get stuck without power, air, water, food or a base. Never lock those.
+- **The choice:** each relic taken to the workbench opens one of `PICKS`: the first tower (`round`, up to `FLOORS` floors), Everlights, or the Tadpole with its dock. The choice is kept in `LOOT.made`; relics found minus choices made is what is left (`TECH.left`), so a second relic simply gives a second choice.
+- **`LATER`** has no way to open yet, because no other landmark gives tech. Its text says so. When one does, add a `relic` find and move pieces from `LATER` to `PICKS`.
+- Ask `TECH.no(id)` before offering a piece or a sub: it gives the reason it is locked, or ''. The build list shows locked pieces dimmed. Moving something already built never asks.
+- In older saves the relic gives the Everlights straight away, as before.
+
 ## Finds, blueprints and the journal (`loot.js`)
 53 crates, 17 blueprint pieces, 11 keepsakes and a relic, at the seven old places (`IN`, spots in the place's own space) and out in the six regions (`OUT`, level spots picked the same way every time). Every other region find lies within 375 of home and the rest are far out, with 18 richer crates (`FAROUT`). Add new finds at the end of a list, because saves remember them by number. Crates give iron, sand and copper straight to the stores. A blueprint (`BP`) needs all its pieces, then materials; making it changes the plain numbers in `LOOT.n` (`air swim bag use lamp cut scan`), which survival, player and hud read. New gear can add a line to `BP` and read its number, or change `LOOT.n` itself. The journal is J or the book button. Saved as `lt`; old saves simply start with nothing found.
 

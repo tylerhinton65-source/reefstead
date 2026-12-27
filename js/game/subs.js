@@ -47,13 +47,13 @@ function subYard(b){
   unlock();
   sel=null;
   ringG.visible=false;
-  const nx=SUBS.find(S=>!(G.story&&G.dev&&!S.i)&&!fleet.some(e=>e.i==S.i)),A=[];
+  const nx=SUBS.find(S=>!(G.story&&G.dev&&!S.i)&&!fleet.some(e=>e.i==S.i)),A=[],shut=nx?TECH.no(nx.k):'';
   for(const S of SUBS)
     if(fleet.some(e=>e.i==S.i))
       A.push([D.on?`Get in the ${S.d.name}`:`Swim to the ${S.d.name}`,()=>{quick(()=>{closeCard();const e=launch(S.i,b);if(!e)return;if(!D.on)diveIn();if(D.in)podOut();D.dry=false;enterSub(e)})}]);
   if(nx)
     A.push([`Build the ${nx.d.name}`,()=>{
-      if(!canPay(nx.cost))return;
+      if(shut||!canPay(nx.cost))return;
       if(!POWER.on(b))return say('The dock needs power to build a sub');
       quick(()=>{
         const e=launch(nx.i,b);
@@ -68,10 +68,10 @@ function subYard(b){
         enterSub(e);
         save()
       })
-    },'go',!canPay(nx.cost)]);
+    },'go',!!shut||!canPay(nx.cost)]);
   A.push(['Close',()=>{closeCard();lock()}]);
   D.card={yard:1};
-  card('Sub yard',nx?`${nx.d.name}: ${nx.txt}${G.story?` Costs ${costT(nx.cost)}.`:''}`:'Every sub is yours. Pick one and it will be waiting here.',A)
+  card('Sub yard',shut?`${nx.d.name}: ${shut}.`:nx?`${nx.d.name}: ${nx.txt}${G.story?` Costs ${costT(nx.cost)}.`:''}`:'Every sub is yours. Pick one and it will be waiting here.',A)
 }
 function enterSub(e,walkIn){
   SOUND.door();
