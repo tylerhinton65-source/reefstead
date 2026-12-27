@@ -1,7 +1,7 @@
 /* Fathom City: two more submarines, built with the same pieces as the Minnow.
    Load after models.js and playersub.js. One global: MORESUBS.
 
-   MORESUBS.tadpole  the first sub: a patched-up one-seater, open to the water
+   MORESUBS.tadpole  the first sub: a little one-seater with pedals and a dry cabin under a clear dome
    MORESUBS.manatee  the last sub: an expedition ship with rooms to walk through and a moon pool
    Each one has the same fields as PLAYERSUB.MINNOW, so all three go through the same three calls:
      const sub=PLAYERSUB.assemble(MORESUBS.tadpole,build)       models, screens, beams
@@ -18,39 +18,60 @@ const OLD='#c9b48a',TIN='#8fa3a6',ROPE='#d9bd86',BRASS='#d0a04a',SEA='#2f8f8a';
 /* =====================================================================================
    TADPOLE
    ===================================================================================== */
-const TB=shell([[-1.3,.06,.06,.1,2],[-1.0,.16,.16,.08,2],[-.6,.4,.38,.02,2],[-.15,.61,.55,0,2.1],[.3,.65,.57,0,2.1],[.75,.53,.48,.02,2],[1.04,.31,.29,.05,2],[1.19,.1,.1,.06,2]]);
-const gap=z=>{const q=(z-.1)/.5;return Math.abs(q)<1?1.05*Math.sqrt(1-q*q):0},TL={at:[0,.52,1.06],to:[0,-.17,1],s:.8,f:1.3};
+// A round head, a wagging tail and two lamps for eyes. The cabin is dry: a clear dome stands on a collar set into the top of the hull.
+const TB=shell([[-1.3,.06,.06,.1,2],[-1.0,.17,.17,.08,2],[-.6,.42,.4,.02,2],[-.15,.63,.56,0,2.1],[.3,.67,.58,0,2.1],[.72,.57,.5,.02,2],[1.0,.35,.33,.04,2],[1.13,.16,.15,.05,2],[1.17,.05,.05,.05,2]]);
+const DM={x:0,y:.6,z:.1,r:.64,cap:1.72},DR=DM.r*S(DM.cap),DY=DM.y+DM.r*C(DM.cap); // the dome, and the rim it stands on
+// how far the hull is open on top, so that it ends inside the collar's wall. o: the same for the lining, that much further in
+const gap=(z,o=0)=>{const q=.372-(z-.1)**2;return q>0?Math.asin(Math.min(.97,Math.sqrt(q)/Math.max(.01,TB.at(z)[0]-o))):0};
+const TL=[1,-1].map(s=>({at:[s*.33,.37,.9],to:[s*.05,-.15,1],s:.8,f:1.15}));
+const tStripe=z=>mix(2.02,1.5,Math.pow(clamp((1.1-z)/2.3,0,1),1.3)),TSW=.13;
 const tadHull=k=>{
-  // Three hulls' worth of scrap, bolted into one
-  for(const[z0,z1,c,n]of[[-1.3,-.34,YEL,30],[-.34,.66,CRM,46],[.66,1.19,COR,20]])for(const s of[-1,1])skin(k,TB,{z0,z1,nz:n,na:32,a0:z=>s>0?gap(z):-PI,a1:z=>s>0?PI:-gap(z)},c,K.PAINT);
-  for(const s of[-1,1])skin(k,TB,{z0:-.42,z1:.98,nz:50,na:24,off:-.035,flip:1,a0:z=>s>0?gap(z):-PI,a1:z=>s>0?PI:-gap(z)},'#6f8f92',0);
-  // Seams: a riveted strap and a fat weld
-  for(const[z,w]of[[-.34,.055],[.66,.05]]){const a0=Math.max(gap(z),.02);skin(k,TB,{z0:z-w,z1:z+w,nz:2,na:60,a0,a1:TAU-a0,off:.011},TIN,K.METAL);k.fine(()=>{for(let i=0;i<34;i++){const a=mix(a0+.08,TAU-a0-.08,i/33);for(const e of[-.6,.6])on(k,TB,z+w*e,a,.012,()=>k.add(new T.SphereGeometry(.0095,7,5),STL,0,k.m(0,0,0,0,0,0,1,1,.6),2))}})}
-  k.fine(()=>tube(k,seq(44,t=>TB.pt(mix(-.98,-.4,t),2.2+S(t*50)*.012,.004)),.009,'#5d6f72',2,0,false,1,5));
-  // Patches, no two alike
-  const patch=(z,a,w,h,c,r,n=2)=>on(k,TB,z,a,.006,()=>within(k,k.m(0,0,0,0,0,r),()=>{pad(k,w,h,.022,.01,0,0,0,c,K.PAINT);k.fine(()=>{for(let i=0;i<=n;i++)for(const s of[-1,1])bolt(k,mix(-1,1,i/n)*(w/2-.02),s*(h/2-.02),.013,.0095)})}));
-  patch(.26,1.62,.3,.22,SEA,.08);patch(-.12,1.95,.2,.17,COR,-.2);patch(-.66,1.2,.19,.15,CRM,.15);patch(.1,-1.7,.34,.19,YEL,-.06,3);patch(-.62,-1.5,.2,.16,SEA,.2);patch(.84,-1.1,.17,.14,TIN,-.1);patch(-.15,-2.3,.2,.2,PET,.3);patch(.84,.9,.13,.13,WHT,.25);
-  k.fine(()=>on(k,TB,.44,-1.62,.008,()=>{for(const r of[.7,-.7])pad(k,.17,.036,.006,.003,0,0,.002+.003*(r>0),'#efe6cf',K.FAB,0,0,r)}));
-  on(k,TB,-.02,1.32,.016,()=>within(k,k.m(0,0,0,0,0,.05),()=>text(k,'TADPOLE',.36,0,0,0,'#ffffff','#1a5166')));on(k,TB,-.08,-1.3,.016,()=>within(k,k.m(0,0,0,0,0,-.07),()=>text(k,'TADPOLE',.36,0,0,0,'#ffffff','#d2461f')));
-  // Cockpit rim: garden hose, tied on
-  const rim=seq(56,(t,i)=>{const q=i/56*TAU;return TB.pt(.1+.5*C(q),1.05*S(q),.012)});tube(k,rim,.034,BLK,K.RUB,0,true,2,10);k.fine(()=>{for(let i=0;i<56;i+=4){const a=rim[i],b=rim[(i+1)%56],m=a.clone().lerp(b,.5),q=new T.Quaternion().setFromUnitVectors(V(0,0,1),b.clone().sub(a).normalize());for(const e of[-.012,0,.012])k.add(new T.TorusGeometry(.037,.006,5,16),ROPE,0,new T.Matrix4().compose(m,q,V(1,1,1)).multiply(k.m(0,0,e)),K.FAB)}});
-  // Nose: an old tyre for a bumper, and the lamp
-  ringZ(k,.17,.065,0,.055,1.13,BLK,K.RUB,0,40,14);k.fine(()=>{for(let i=0;i<20;i++){const a=i/20*TAU;within(k,mats(new T.Matrix4().makeTranslation(0,.055,1.13),new T.Matrix4().makeRotationZ(-a)),()=>pad(k,.026,.012,.1,.004,0,.236,0,'#0b1216',K.RUB))}});k.sp(.11,0,.055,1.1,TIN,0,1,1,.6,20);
-  k.st([-.07,.3,.92],[-.05,.46,.98],.016,STL,10);k.st([.07,.3,.92],[.05,.46,.98],.016,STL,10);lampAt(k,TL,.12,true);k.fine(()=>{k.cy(.035,.035,.05,-.13,.52,.98,BRASS,0,18,0,0,PI/2);tube(k,[[0,.44,.9],[.03,.38,.82],[.02,.47,.7]],.01,BLK,K.RUB,0,false,6,7)});
-  // Barrels for floats, roped on
-  for(const s of[-1,1]){const x=s*.82,y=-.26,c=s>0?SEA:'#e58a2f';within(k,k.m(x,y,-.03,0,0,s*.2),()=>{turn(k,[[0,-.47],[.15,-.47],[.175,-.455],[.18,-.43],[.19,-.3],[.2,-.17],[.208,-.155],[.2,-.14],[.204,0],[.2,.14],[.208,.155],[.2,.17],[.19,.3],[.18,.43],[.175,.455],[.15,.47],[0,.47]],0,0,0,c,K.PAINT,36);k.fine(()=>{for(const z of[-.24,.26])for(const e of[-.013,.013])ringZ(k,.204,.012,0,0,z+e,ROPE,K.FAB,0,36,6);k.cy(.034,.034,.03,.06,.08,.475,WHT,0,16,PI/2);disc(k,.05,-.05,-.05,.4715,s>0?YEL:PET,0,0,18)})});
-    for(const z of[-.27,.23])tube(k,[[s*.8,-.05,z],[s*.66,.02,z],TB.pt(z,s*1.32,.012).toArray(),TB.pt(z,s*1.7,.01).toArray()],.014,ROPE,K.FAB,0,false,6,7);
-    k.st([s*.52,-.2,.2],[s*.68,-.24,.2],.03,'#8a5a3c',8);k.st([s*.52,-.2,-.24],[s*.68,-.24,-.24],.03,'#8a5a3c',8);
-    // Wooden runners
-    pad(k,.075,.05,1.5,.02,s*.34,-.72,.02,'#94653d',K.WOOD);pad(k,.075,.05,.3,.02,s*.34,-.665,.86,'#94653d',K.WOOD,-.45);for(const z of[-.38,.42])k.st([s*.3,-.42,z],[s*.34,-.71,z],.022,STL,8)}
+  // Paint: yellow over a coral sweep over cream
+  const z0=-1.3,z1=1.17;
+  for(const s of[-1,1]){
+    skin(k,TB,{z0,z1,nz:64,na:36,a0:z=>s>0?gap(z):-tStripe(z),a1:z=>s>0?tStripe(z):-gap(z)},YEL,K.PAINT);
+    skin(k,TB,{z0,z1,nz:54,na:4,off:.004,a0:z=>s>0?tStripe(z):-tStripe(z)-TSW,a1:z=>s>0?tStripe(z)+TSW:-tStripe(z)},COR,K.PAINT);
+    const P=(o,off,n=30)=>seq(n,t=>{const z=mix(-1.2,1.05,t);return TB.pt(z,s*(tStripe(z)+o),off)});
+    tube(k,P(-.012,.003),.006,DRK,0,0,false,1,5);tube(k,P(TSW+.012,.003),.006,DRK,0,0,false,1,5)}
+  skin(k,TB,{z0,z1,nz:54,na:40,a0:z=>tStripe(z)+TSW,a1:z=>TAU-tStripe(z)-TSW},CRM,K.PAINT);
+  // Two seams with bolts, and a patch from the day it was bought
+  for(const z of[-.42,.84]){const g=gap(z)&&gap(z)+.12;tube(k,seq(57,t=>TB.pt(z,mix(g,TAU-g,t),-.002)),.006,'#8a6a1e',0,0,false,1,4);k.fine(()=>{for(let i=0;i<26;i++){const a=mix(g,TAU-g,(i+.5)/26);on(k,TB,z+.035,a,.001,()=>bolt(k,0,0,0,.009,STL))}})}
+  on(k,TB,-.62,1.0,.004,()=>within(k,k.m(0,0,0,0,0,.14),()=>{pad(k,.19,.14,.016,.007,0,0,0,SEA,K.PAINT);k.fine(()=>{for(const x of[-1,0,1])for(const y of[-1,1])bolt(k,x*.078,y*.052,.01,.008)})}));
+  for(const s of[-1,1])on(k,TB,-.1,s*1.28,.012,()=>text(k,'TADPOLE',.36,0,0,0,'#ffffff','#1a5166'));
+  // The collar the dome sits in: a steel wall down into the hull, a white rim, a rubber seal
+  k.la([[.655,.06],[.66,.36],[.672,DY-.05],[.68,DY-.02],[.676,DY+.012],[.655,DY+.026],[DR-.002,DY+.02],[DR-.03,DY+.01],[DR-.035,DY-.04],[DR-.035,.1]],0,0,DM.z,WHT,0,72,K.PAINT);
+  k.to(.677,.012,0,DY-.045,DM.z,COR,0,PI/2,0,TAU,72);k.to(DR+.004,.011,0,DY+.022,DM.z,BLK,0,PI/2,0,TAU,72);
+  k.fine(()=>{for(let i=0;i<20;i++){const a=(i+.5)/20*TAU;k.cy(.012,.013,.012,S(a)*.655,DY+.03,DM.z+C(a)*.655,STL,0,6)}});
+  // The dome, its hatch, and three ribs, all behind your shoulders so that the view ahead stays clear
+  k.gl(new T.SphereGeometry(DM.r,56,34,0,TAU,0,DM.cap),k.m(0,DM.y,DM.z));
+  const HR=.21,hq=Math.asin(HR/DM.r),HY=DM.y+DM.r*C(hq);
+  k.la([[HR+.028,-.022],[HR+.034,.004],[HR+.02,.026],[HR-.008,.03],[HR-.018,.012],[HR-.014,-.012]],0,HY,DM.z,WHT,0,44,K.PAINT);k.to(HR+.03,.007,0,HY-.012,DM.z,COR,0,PI/2,0,TAU,40);
+  tube(k,[[-.07,HY+.02,DM.z+HR-.05],[-.065,HY+.075,DM.z+HR-.07],[.065,HY+.075,DM.z+HR-.07],[.07,HY+.02,DM.z+HR-.05]],.01,YEL,2,0,false,5,8);
+  k.fine(()=>{for(const s of[-1,1])pad(k,.045,.045,.1,.014,s*.07,HY+.012,DM.z-HR-.02,STL,2);k.cy(.012,.012,.2,0,HY+.024,DM.z-HR-.045,GRY,0,10,0,0,PI/2)});
+  for(const a of[1.95,PI,TAU-1.95]){const R=o=>seq(10,t=>{const q=mix(hq+.03,DM.cap,t);return V(S(a)*(DM.r+o)*S(q),DM.y+(DM.r+o)*C(q),DM.z+C(a)*(DM.r+o)*S(q))});tube(k,R(.008),.016,WHT,K.PAINT,0,false,2,8);tube(k,R(-.01),.012,BLK,K.RUB,0,false,2,6)}
+  // Two lamps for eyes, on stubby stalks, and a rubber nose for the odd bump
+  for(const L of TL){lampAt(k,L,.1,true);k.st([L.at[0]*.82,.22,.8],[L.at[0]*.96,.31,.86],.034,STL,14)}
+  ringZ(k,.15,.05,0,.05,1.1,BLK,K.RUB,0,40,12);k.sp(.12,0,.05,1.1,TIN,0,1,1,.55,22);
+  // Floats, held by two steel bands each, and skids to rest on
+  for(const s of[-1,1]){const x=s*.83,y=-.27;within(k,k.m(x,y,-.05),()=>{
+      turn(k,[[0,-.64],[.05,-.63],[.105,-.57],[.15,-.45],[.178,-.28],[.186,0],[.182,.24],[.165,.4],[.125,.51],[.07,.57],[0,.59]],0,0,0,CRM,K.PAINT,36);
+      for(const z of[-.24,.22])turn(k,[[.18,-.03],[.194,-.026],[.196,.026],[.18,.03]],0,0,z,COR,K.PAINT,36);
+      k.fine(()=>{k.cy(.03,.03,.02,0,.175,.36,STL,0,14);pad(k,.02,.01,.3,.004,s*.186,.03,0,TEA,5)});glowDot(k,s*.15,.08,.4,s>0?'#ff4a3a':'#5dff8a',.017,.8)});
+    for(const z of[-.29,.17]){foil(k,[s*.6,-.17,z+.07],[s*.6,-.17,z-.07],[s*.72,-.22,z+.05],[s*.72,-.22,z-.05],.05,.04,WHT)}
+    tube(k,[[s*.36,-.6,.98],[s*.36,-.7,.82],[s*.36,-.72,.5],[s*.36,-.72,-.5],[s*.36,-.69,-.68]],.026,STL,2,0,false,5,10);for(const z of[-.4,.42])k.st([s*.3,-.42,z],[s*.36,-.71,z],.02,STL,10)}
   // Tail: guard ring around the propeller
-  within(k,k.m(0,.1,-1.4),()=>{ringZ(k,.43,.022,0,0,.05,TIN,2,0,52,8);ringZ(k,.43,.022,0,0,-.07,TIN,2,0,52,8);for(let i=0;i<8;i++){const a=i/8*TAU+.2;k.st([S(a)*.43,C(a)*.43,.05],[S(a)*.43,C(a)*.43,-.07],.012,i==3?COR:STL,7)}for(let i=0;i<3;i++){const a=i/3*TAU+PI/3;k.st([S(a)*.43,C(a)*.43,.05],[S(a)*.2,C(a)*.2-.02,.5],.017,i?STL:YEL,8)}k.st([0,.43,-.07],[0,.03,-.16],.014,STL,8);k.st([0,-.43,-.07],[0,-.03,-.16],.014,STL,8)});
-  // Luggage: a crate, a net and a flagpole
-  within(k,k.m(0,.42,-.66,-.32),()=>{pad(k,.36,.025,.34,.008,0,0,0,'#94653d',K.WOOD);k.fine(()=>{for(const s of[-1,1]){for(const y of[.05,.11])pad(k,.34,.04,.014,.005,0,y,s*.15,'#a9713f',K.WOOD),pad(k,.014,.04,.3,.005,s*.165,y,0,'#a9713f',K.WOOD)}k.sp(.06,-.08,.07,.02,COR,0,1,1,1,14);k.sp(.05,.05,.06,-.06,TEA,0,1,1,1,14);k.cy(.045,.045,.15,.08,.09,.06,YEL,0,18);k.cap(.03,.14,-.05,.11,-.08,PET,0,0,0,PI/2);for(const x of[-.1,0,.1])tube(k,[[x,.1,-.17],[x,.19,-.05],[x,.19,.06],[x,.1,.17]],.005,ROPE,K.FAB,0,false,4,5);for(const z of[-.07,.05])tube(k,[[-.18,.1,z],[-.05,.185,z],[.05,.185,z],[.18,.1,z]],.005,ROPE,K.FAB,0,false,4,5)})});
-  tube(k,[[.17,.36,-.74],[.18,.9,-.8],[.17,1.42,-.92]],.009,STL,2,0,false,8,7);glowDot(k,.17,1.44,-.925,'#ff6a4a',.02,1);glowDot(k,-.17,.3,-.93,'#ff6a4a',.024,.9)};
+  within(k,k.m(0,.1,-1.4),()=>{turn(k,[[.4,-.08],[.418,-.085],[.436,-.03],[.438,.05],[.424,.082],[.405,.075],[.4,-.08]],0,0,0,WHT,K.PAINT,56);ringZ(k,.424,.011,0,0,.08,COR,K.PAINT,0,56,6);for(let i=0;i<3;i++){const a=i/3*TAU+PI/3;foil(k,[S(a)*.42,C(a)*.42,.05],[S(a)*.42,C(a)*.42,-.05],[S(a)*.17,C(a)*.17-.02,.46],[S(a)*.17,C(a)*.17-.02,.34],.03,.03,WHT)}k.st([0,.43,-.07],[0,.03,-.16],.012,STL,8);k.st([0,-.43,-.07],[0,-.03,-.16],.012,STL,8)});
+  // Two bottles of air on its back, and a mast with a flag
+  for(const s of[-1,1])within(k,k.m(s*.115,.36,-.86,-.3),()=>{k.cap(.088,.34,0,0,0,SEA,0,PI/2);k.cy(.026,.034,.05,0,0,.28,STL,0,14,PI/2);k.fine(()=>{for(const z of[-.1,.1])ringZ(k,.09,.007,0,0,z,STL,2,0,26,6)})});
+  k.fine(()=>tube(k,[[-.115,.44,-.58],[0,.48,-.56],[.115,.44,-.58]],.011,BLK,K.RUB,0,false,5,7));
+  tube(k,[[.0,.2,-1.0],[.0,.9,-1.03],[0,1.42,-1.1]],.009,STL,2,0,false,8,7);glowDot(k,0,1.44,-1.103,'#ff6a4a',.02,1);
+};
 const tadIn=k=>{
-  // Floor slats, seat and straps
-  disc(k,.46,0,.02,-.41,'#5d7a7e');within(k,k.m(0,.03,.95,0,PI),()=>disc(k,.42,0,0,0,'#5d7a7e'));
+  k.indoor=true;
+  k.to(DR-.036,.009,0,.1,DM.z,TEA,0,PI/2,0,TAU,64);
+  // Lining and floor, seat and straps
+  for(const s of[-1,1])skin(k,TB,{z0:-.5,z1:.98,nz:40,na:24,off:-.035,flip:1,a0:z=>s>0?gap(z,.04):-PI,a1:z=>s>0?PI:-gap(z,.04)},CRM,0);
+  disc(k,.46,0,.02,-.45,WHT);within(k,k.m(0,.03,.95,0,PI),()=>disc(k,.42,0,0,0,WHT));
   for(let i=0;i<5;i++)pad(k,.1,.024,.98,.008,-.22+i*.11,-.4,.2,i%2?'#a9713f':'#94653d',K.WOOD);
   pad(k,.4,.05,.38,.02,0,-.2,-.07,'#94653d',K.WOOD);pad(k,.38,.09,.37,.04,0,-.14,-.07,SEA,K.FAB);k.fine(()=>{pad(k,.13,.012,.12,.005,.07,-.094,-.02,YEL,K.FAB,0,.3);for(const s of[-1,1])k.st([s*.15,-.38,-.07],[s*.15,-.2,-.07],.02,STL,8)});
   within(k,k.m(0,.06,-.29,-.16),()=>{pad(k,.38,.36,.07,.035,0,0,0,'#c25f8a',K.FAB);pad(k,.42,.04,.03,.012,0,.17,-.04,'#94653d',K.WOOD);k.fine(()=>{for(const s of[-1,1])pad(k,.035,.34,.012,.005,s*.1,0,.04,DRK,K.FAB);pad(k,.11,.1,.01,.004,-.07,-.07,.039,CRM,K.FAB,0,0,.2)})});
@@ -61,10 +82,8 @@ const tadIn=k=>{
   k.fine(()=>{within(k,k.m(.2,.455,.55),()=>{k.la([[0,.085],[.018,.083],[.032,.065],[.038,.03],[.054,.008],[.05,.002],[.034,.025],[0,.03]],0,0,0,BRASS,0,28,2);k.sp(.012,0,.004,0,DRK);tube(k,[[0,.005,0],[.005,-.05,-.02],[-.01,-.12,-.035]],.004,ROPE,K.FAB,0,false,5,5);k.sp(.012,-.01,-.125,-.035,COR,0,1,1,1,10)});
     within(k,k.m(-.21,.46,.53,-.5),()=>{pad(k,.09,.004,.07,.001,0,0,0,'#fff3b8',0,0,.2);for(let i=0;i<3;i++)pad(k,.055-.012*i,.002,.004,.0008,0,.004,-.018+i*.016,'#36525a',0,0,.2)});
     within(k,k.m(-.31,.475,.56),()=>{k.cy(.03,.034,.035,0,0,0,TIN,0,20);k.st([0,0,0],[0,.03,0],.004,STL)});
-    // Pedals and a tangle of wires
-    for(const s of[-1,1]){pad(k,.09,.13,.018,.008,s*.12,-.3,.7,TIN,2,-.6);k.st([s*.12,-.33,.71],[s*.12,-.39,.62],.012,STL,8)}tube(k,[[-.1,.38,.56],[-.2,.2,.62],[-.28,-.05,.55],[-.2,-.34,.5]],.009,COR,K.RUB,0,false,6,6);tube(k,[[.08,.38,.56],[.05,.16,.66],[.18,-.1,.62],[.1,-.36,.5]],.009,YEL,K.RUB,0,false,6,6);tube(k,[[.02,.38,.56],[-.06,.2,.68],[.05,.0,.7],[-.02,-.36,.56]],.012,BLK,K.RUB,0,false,6,7)});
-  // Scratched half-dome for a windscreen, edged with bent pipe
-  k.gl(new T.SphereGeometry(.46,40,12,PI/2-1.05,2.1,1.12,.62),k.m(0,.38,.5));const ed=(th,p)=>[-C(p)*S(th)*.46,.38+C(th)*.46,.5+S(p)*S(th)*.46],lo=PI/2-1.05,hi=PI/2+1.05;tube(k,[...seq(5,t=>ed(mix(1.74,1.12,t),lo)),...seq(20,t=>ed(1.12,mix(lo,hi,t))),...seq(5,t=>ed(mix(1.12,1.74,t),hi))],.012,COR,K.PAINT,0,false,3,8);
+    // A tangle of wires
+    tube(k,[[-.1,.38,.56],[-.2,.2,.62],[-.28,-.05,.55],[-.2,-.34,.5]],.009,COR,K.RUB,0,false,6,6);tube(k,[[.08,.38,.56],[.05,.16,.66],[.18,-.1,.62],[.1,-.36,.5]],.009,YEL,K.RUB,0,false,6,6);tube(k,[[.02,.38,.56],[-.06,.2,.68],[.05,.0,.7],[-.02,-.36,.56]],.012,BLK,K.RUB,0,false,6,7)});
   k.st([0,.12,.52],[0,.4,.4],.022,STL,12);
 };
 // Handlebars turn with the steering. The gloves show only when you are the one driving.
@@ -76,18 +95,18 @@ const tadParts=[
   {at:[0,.1,-1.4],mk(k){turn(k,[[0,-.09],[.035,-.08],[.055,-.04],[.058,.03],[.045,.09],[.03,.2]],0,0,0,TIN,2,24);[COR,YEL,SEA].forEach((c,i)=>within(k,new T.Matrix4().makeRotationZ(i*TAU/3),()=>{const w=.075+i*.012,L=.36-i*.015;foil(k,[w,.05,.045],[-w,.05,-.045],[w*1.25,L,.022],[-w*1.1,L,-.022],.04,.022,c);if(i==1)k.fine(()=>pad(k,.07,.05,.012,.005,0,.24,.012,CRM,K.FAB,0,-.4,.3))}))},an:(o,t,v=0,st)=>{const u=o.userData,d=u.t==null?0:clamp(t-u.t,0,.1);u.t=t;u.w=mix(u.w||0,Math.abs(v)*2.4*(v<-.1?-1:1)+P(st).thr*9+.3,Math.min(1,d*3));o.rotation.z+=u.w*d;const q=o.rotation.z;o.position.set(.007*S(q),.1+.007*C(q),-1.4);o.rotation.x=.045*S(q);o.rotation.y=.045*C(q)}},
   // The tail wags
   {at:[0,.1,-1.57],mk(k){foil(k,[0,-.07,0],[0,-.02,-.3],[0,.36,-.04],[0,.42,-.46],.05,.03,COR);foil(k,[0,.07,0],[0,.02,-.3],[0,-.3,-.04],[0,-.34,-.42],.05,.03,COR);k.cy(.024,.024,.24,0,0,0,STL,0,14);k.fine(()=>{for(const s of[-1,1])within(k,k.m(s*.021,.17,-.19,0,s*PI/2),()=>{pad(k,.13,.1,.012,.006,0,0,0,CRM,K.PAINT,0,0,.2);for(const x of[-1,1])for(const y of[-1,1])bolt(k,x*.045,y*.032,.008,.007)})})},an:(o,t,v,st)=>{const u=o.userData,d=u.t==null?0:clamp(t-u.t,0,.1);u.t=t;u.p=(u.p||0)+d*(1.4+Math.abs(P(st).thr)*6);o.rotation.y=mix(o.rotation.y,-P(st).turn*.45+S(u.p)*(.09+.16*Math.abs(P(st).thr)),.25)}},
-  // Hand crank on the lamp: goes round while it is lit
-  {at:[-.155,.52,.98],mk(k){k.st([0,0,0],[-.03,0,0],.008,STL,8);k.st([-.03,0,0],[-.03,.085,0],.007,STL,8);k.cap(.014,.03,-.055,.085,0,WOOD,0,0,0,PI/2)},an:(o,t,v,st)=>{const u=o.userData,d=u.t==null?0:clamp(t-u.t,0,.1);u.t=t;u.w=mix(u.w||0,st&&st.lights?5.5:0,Math.min(1,d*2));o.rotation.x+=u.w*d}},
+  // Pedals: they go round as fast as you drive
+  {in:1,at:[0,-.24,.66],mk(k){k.indoor=true;k.cy(.05,.05,.03,0,0,0,COR,0,24,0,0,PI/2);k.cy(.02,.02,.26,0,0,0,STL,0,14,0,0,PI/2);for(const s of[-1,1]){k.st([s*.1,0,0],[s*.1,s*.085,0],.012,STL,10);pad(k,.09,.022,.07,.008,s*.15,s*.085,0,BLK,K.RUB)}},an:(o,t,v,st)=>{const u=o.userData,d=u.t==null?0:clamp(t-u.t,0,.1);u.t=t;u.w=mix(u.w||0,P(st).thr*7,Math.min(1,d*3));o.rotation.x+=u.w*d}},
   // Depth needle
   {at:[0,.5,.545],mk(k){k.add(new T.BoxGeometry(.006,.058,.003),COR,.6,k.m(0,.023,.009),0);k.cy(.009,.009,.008,0,0,.009,BRASS,0,14,PI/2)},an:(o,t,v,st)=>{const u=o.userData,x=mix(-2.2,2.2,clamp(P(st).depth/80,0,1));u.x=mix(u.x??x,x,.06);o.quaternion.setFromEuler(new T.Euler(.62,PI,0,'YXZ')).multiply(new T.Quaternion().setFromEuler(new T.Euler(0,0,-u.x-S(t*7)*.025)))}},
-  // Pinwheel and flag
-  {at:[.37,.4,.5],mk(k){k.st([0,-.14,0],[0,.24,0],.006,ROPE,7)},an(){}},
-  {at:[.37,.64,.515],mk(k){[COR,YEL,TEA,CRM].forEach((c,i)=>within(k,new T.Matrix4().makeRotationZ(i*PI/2),()=>{const g=new T.BufferGeometry,p=[0,0,.004,.0,.1,.0,.07,.065,.026,0,0,.004,.07,.065,.026,0,0,.004];const q=[0,0,.004,.07,.065,.026,0,.1,0];g.setAttribute('position',new T.Float32BufferAttribute([...p.slice(0,9),...q],3));g.computeVertexNormals();k.add(g,c,.12,null,0)}));k.sp(.011,0,0,.02,BRASS,0,1,1,1,10)},an:(o,t,v=0)=>{const u=o.userData,d=u.t==null?0:clamp(t-u.t,0,.1);u.t=t;o.rotation.z+=d*(.5+Math.abs(v)*5)*(v<0?-1:1)}},
-  {at:[.175,1.27,-.885],mk(k){const g=new T.PlaneGeometry(.3,.17,14,4).translate(-.15,0,0),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=-p.getX(i)/.3;p.setY(i,p.getY(i)*(1-x*.85));p.setZ(i,S(x*7)*.022*x)}g.computeVertexNormals();for(const f of[0,PI])k.add(g.clone(),'#ff8a4d',.06,f?k.m(0,0,-.002,0,0,0,1,1,1).multiply(new T.Matrix4().makeRotationY(0)):null,K.FAB);const b=g.clone().toNonIndexed(),q=b.attributes.position.array,n=b.attributes.normal.array;for(let i=0;i<q.length;i+=9)for(let j=0;j<3;j++){const a=q[i+3+j];q[i+3+j]=q[i+6+j];q[i+6+j]=a}for(let i=0;i<n.length;i++)n[i]*=-1;k.add(b,'#ff8a4d',.06,null,K.FAB)},an:(o,t,v=0)=>{o.rotation.y=PI/2*-1+S(t*1.7)*.22+S(t*4.1)*.07*Math.min(1,Math.abs(v))}},
+  // A rubber duck on the dash leans into every turn
+  {in:1,at:[.31,.452,.53],mk(k){k.indoor=true;within(k,k.m(0,0,0,0,PI-.5),()=>{k.sp(.044,0,.034,0,YEL,0,1,.8,1.25,18);k.sp(.031,0,.083,.022,YEL,0,1,1,1,18);k.sp(.014,0,.078,.053,COR,0,1.2,.5,1.1,12);k.sp(.016,0,.052,-.05,YEL,0,.8,1.1,1,10);for(const s of[-1,1])k.sp(.005,s*.014,.092,.047,DRK,0,1,1,1,8)})},an:(o,t,v,st)=>{o.rotation.z=mix(o.rotation.z,P(st).turn*.35+S(t*2.7)*.03,.12);o.rotation.x=mix(o.rotation.x,P(st).thr*-.14+C(t*2.1)*.02,.1)}},
+  // The flag
+  {at:[0,1.27,-1.075],mk(k){const g=new T.PlaneGeometry(.3,.17,14,4).translate(-.15,0,0),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=-p.getX(i)/.3;p.setY(i,p.getY(i)*(1-x*.85));p.setZ(i,S(x*7)*.022*x)}g.computeVertexNormals();for(const f of[0,PI])k.add(g.clone(),'#ff8a4d',.06,f?k.m(0,0,-.002,0,0,0,1,1,1).multiply(new T.Matrix4().makeRotationY(0)):null,K.FAB);const b=g.clone().toNonIndexed(),q=b.attributes.position.array,n=b.attributes.normal.array;for(let i=0;i<q.length;i+=9)for(let j=0;j<3;j++){const a=q[i+3+j];q[i+3+j]=q[i+6+j];q[i+6+j]=a}for(let i=0;i<n.length;i++)n[i]*=-1;k.add(b,'#ff8a4d',.06,null,K.FAB)},an:(o,t,v=0)=>{o.rotation.y=PI/2*-1+S(t*1.7)*.22+S(t*4.1)*.07*Math.min(1,Math.abs(v))}},
 ];
-const tadpole={name:'Tadpole',hull:tadHull,cockpit:tadIn,pilot:k=>within(k,k.m(0,.35,-.74),()=>pilot(k,{wet:1,suit:COR,hands:[.13,-.02,-.19]})),parts:tadParts,screens:[],lamps:[TL],beam:.75,bubble:null,seat:[0,.72,-.07],
-  handling:{top:3.6,fast:4.8,drag:.95,turn:1.25,quick:3,push:2.6,bank:.26,tilt:.45,lift:3.2,slip:1.6,limit:68},wet:true,cam:4.9,near:1.15,body:{w:1.15,h:.95,l:1.7},cut:[.7,.62,1.2],bow:1.3,
-  prop:[[0,.1,-1.5]],size:{length:3.2,width:2.1,height:1.7}};
+const tadpole={name:'Tadpole',hull:tadHull,cockpit:tadIn,pilot:k=>within(k,k.m(0,.43,-.74),()=>pilot(k,{suit:COR,hands:[.13,-.1,-.19]})),parts:tadParts,screens:[],lamps:TL,beam:.75,bubble:{at:[0,DM.y,DM.z],r:DM.r,cap:DM.cap,up:1},seat:[0,.79,-.07],
+  handling:{top:3.6,fast:4.8,drag:.95,turn:1.25,quick:3,push:2.6,bank:.26,tilt:.45,lift:3.2,slip:1.6,limit:68},cam:5.3,near:1.15,body:{w:1.15,h:.95,l:1.7},cut:[.72,1.28,1.2],bow:1.3,lights:[{at:[0,1.0,-.12],c:0xffdcae,i:.9,d:2}],
+  prop:[[0,.1,-1.5]],size:{length:3.2,width:2.05,height:2}};
 
 /* =====================================================================================
    MANATEE
