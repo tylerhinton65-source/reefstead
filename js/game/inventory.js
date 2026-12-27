@@ -18,17 +18,25 @@ const THINGS={
 let slots=[],known=new Set,pick=null,last='';
 const at=id=>slots.indexOf(id);
 const owned=()=>Object.keys(THINGS).filter(id=>THINGS[id].have());
+// saves from before empty hands came first: they move to slot 1, if the player never moved the two tools there
+function first(q){
+  const i=q.indexOf('none'),to=i>=0?i:q.indexOf(null);
+  if(q[0]!='multi'||q[1]!='build'||to<0)return;
+  q.splice(to,1);
+  q.unshift('none')
+}
 function reset(d){
-  const q=d&&Array.isArray(d.q)?d.q:['multi','build'];
+  const q=d&&Array.isArray(d.q)?d.q:['none','multi','build'];
+  if(d&&!d.a)first(q);
   slots=Array.from({length:N},(_,i)=>THINGS[q[i]]&&q.indexOf(q[i])==i?q[i]:null);
-  known=new Set(d&&d.k||['multi','build']);
+  known=new Set(d&&d.k||['none','multi','build']);
   pick=null;
   last='';
   if(d&&d.o)TOOLBAR.use('scoot'); // it was out when this was saved
   if(d&&d.e)TOOLBAR.use('none');
   toggle(false,true)
 }
-const dump=()=>({q:slots,k:[...known],...(TOOLBAR.held=='scoot'?{o:1}:TOOLBAR.held=='none'?{e:1}:{})});
+const dump=()=>({a:1,q:slots,k:[...known],...(TOOLBAR.held=='scoot'?{o:1}:TOOLBAR.held=='none'?{e:1}:{})});
 // something new goes in the first empty slot, but never comes back by itself after the player takes it off
 function sync(){
   // dev mode only lends the scooter

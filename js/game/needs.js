@@ -5,7 +5,9 @@
    You start with a multitool. Its parts, a flask and a lunch tin are made in the build list, under Tools. */
 const NEEDS=(()=>{
 const TUNE={
-  start:900,        // seconds of play before either bar starts to drop
+  start:420,        // seconds of play before either bar starts to drop
+  indoors:.35,      // how fast they drop in a room with power, where they never get below `floor`
+  floor:.2,
   food:1800,        // seconds a full stomach lasts
   water:1200,       // seconds a full drink lasts
   low:.25,          // first warning
@@ -232,7 +234,7 @@ function tap(){
 }
 const byPod=()=>{const b=podB();return D.in||!!b&&near(b,9.5)&&(b.t!='boat'||D.p.y>56)};
 const home=()=>D.in||D.dry;
-const rest=()=>D.in||D.dry&&POWER.roomOn(D.p);
+const cosy=()=>D.dry&&POWER.roomOn(D.p);
 // put what you picked in the stores, and fill the flask and the tin
 function stock(){
   if(!D.on||D.sub||ride)return;
@@ -371,8 +373,10 @@ function step(dt){
   else{
     S.t+=dt;
     if(D.in)for(const k of KINDS)if(S[k]<TUNE.pod)fill(k,TUNE.pod-S[k]);
-    if(!rest()&&S.t>TUNE.start)for(const k of KINDS){
-      S[k]=Math.max(0,S[k]-dt/TUNE[k]);
+    const c=cosy();
+    if(!D.in&&S.t>TUNE.start)for(const k of KINDS){
+      S[k]=Math.max(c?Math.min(S[k],TUNE.floor):0,S[k]-dt/TUNE[k]*(c?TUNE.indoors:1));
+      if(c&&!S[k]){S.e[k]=Math.min(S.e[k],TUNE.slow);continue} // nobody blacks out at home
       if(!S[k])S.e[k]+=dt;
       warn(k);
       if(S.e[k]>TUNE.slow+TUNE.last){
@@ -420,7 +424,7 @@ function show(){
     const e=cells[k],l=S[k]>=TUNE.low?0:S[k]>0?1:S.e[k]<TUNE.slow?2:3,[b,v,,n]=e.children;
     put(e,'className',k+' l'+l);
     put(b,'textContent',k=='water'?'Water':'Food');
-    put(v,'textContent',l==3&&!rest()?left(k)+' s':Math.round(S[k]*100)+'%');
+    put(v,'textContent',l==3&&!D.in&&!cosy()?left(k)+' s':Math.round(S[k]*100)+'%');
     dial(e,S[k]);
     put(n,'textContent',carry[k])
   }
