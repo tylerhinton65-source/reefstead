@@ -121,6 +121,10 @@ const col=c=>new T.Color(c),tmp=col('#fff');
 /* ---------- plants and rocks ---------- */
 const leafG=(L,w,n,cu)=>{const g=new T.PlaneGeometry(1,1,1,n),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)*2,t=p.getY(i)+.5;p.setXYZ(i,u*w*Math.pow(S(Math.min(1,t+.08)*PI*.92),.7),t*L*C(cu*t*.6),t*t*L*cu*.7+S(t*11+u)*w*.35)}g.computeVertexNormals();return g};
 const lump=(d,sd,sx,sy,sz)=>{const g=new T.IcosahedronGeometry(1,d),p=g.attributes.position,m={},key=i=>p.getX(i).toFixed(3)+p.getY(i).toFixed(3)+p.getZ(i).toFixed(3);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=.66+n1(x*1.6+sd,z*1.6+y*2)*.55+n1(x*4+sd,z*4+y*4)*.2;p.setXYZ(i,x*f*sx,y*f*sy,z*f*sz)}g.computeVertexNormals();const n=g.attributes.normal;for(let i=0;i<p.count;i++){const a=m[key(i)]||(m[key(i)]=[0,0,0]);a[0]+=n.getX(i);a[1]+=n.getY(i);a[2]+=n.getZ(i)}for(let i=0;i<p.count;i++){const a=m[key(i)],l=Math.hypot(...a)||1;n.setXYZ(i,a[0]/l,a[1]/l,a[2]/l)}return g};
+// tall kelp. fine: 0 with plainer bladders and stems for further off, 1 the one near you
+function tallkelp(k,fine){
+  for(let q=0;q<3;q++){const a=q*2.1,X=S(a)*.5,Z=C(a)*.5,h=17+q*3;const pt=y=>[X*(1+y*.03)+S(y*.35+q)*.5,y,Z*(1+y*.03)+C(y*.29+q*2)*.5];for(let i=0;i<5;i++)k.st(pt(i*h/5-.4),pt((i+1)*h/5),.058,'#8d8a45',fine?5:3);const n=X_small?15:24;for(let i=0;i<n;i++){const y=1.4+(h-1.6)*i/n,b=i*2.4+q,p=pt(y);k.sp(.11,p[0]+S(b)*.14,y,p[2]+C(b)*.14,'#cdbb57',.08,1,1.5,1,fine?5:3);k.add(leafG(2.5-1*(i/n),.27,4,.7),'#ffffff',.05,k.m(p[0]+S(b)*.18,y+.05,p[2]+C(b)*.18,.8,b),X.kelpKind||19)}}
+}
 /* The glowing trees of the deep: a twisted trunk on roots, forked branches and hanging lanterns.
    fine: 0 a plain one for further off, 1 the one near you, with tendrils, fronds and beads of light */
 function limb(k,pts,r0,r1,seg,sides,c,glow=0,kind){
@@ -193,7 +197,8 @@ function glowtree(k,fine){
   }
 }
 const B={
- gkelp:{sway:.0011,mk(k){for(let q=0;q<3;q++){const a=q*2.1,X=S(a)*.5,Z=C(a)*.5,h=17+q*3;const pt=y=>[X*(1+y*.03)+S(y*.35+q)*.5,y,Z*(1+y*.03)+C(y*.29+q*2)*.5];for(let i=0;i<5;i++)k.st(pt(i*h/5-.4),pt((i+1)*h/5),.058,'#8d8a45',5);const n=X_small?15:24;for(let i=0;i<n;i++){const y=1.4+(h-1.6)*i/n,b=i*2.4+q,p=pt(y);k.sp(.11,p[0]+S(b)*.14,y,p[2]+C(b)*.14,'#cdbb57',.08,1,1.5,1,5);k.add(leafG(2.5-1*(i/n),.27,4,.7),'#ffffff',.05,k.m(p[0]+S(b)*.18,y+.05,p[2]+C(b)*.18,.8,b),X.kelpKind||19)}}}},
+ gkelp:{sway:.0011,mk(k){tallkelp(k,0)}},
+ gkelpfine:{sway:.0011,mk(k){tallkelp(k,1)}},
  rock:{solid:.92,mk(k){k.add(CLIFFS.hew(X_small?2:4,3,[1.15,.85,1.02],16),'#ffffff',0,null,CLIFFS.ROCK)}},
  slab:{solid:.8,mk(k){k.add(CLIFFS.hew(X_small?2:3,8,[1.4,.46,1.15]),'#ffffff',0,null,CLIFFS.ROCK);k.add(CLIFFS.hew(2,5,[.75,.4,.85]),'#ffffff',0,k.m(.4,.42,-.15,0,.6),CLIFFS.ROCK)}},
  ...CLIFFS.B,
@@ -341,11 +346,11 @@ function place(L){
   });
   m.instanceMatrix.needsUpdate=true
 }
-// the detailed glowing trees, drawn near you in place of the plain ones
-function closeup(c,tree,a){
-  const m=new T.InstancedMesh(geoOf('lumenfine'),matOf('lumenfine'),a.length),L={im:m,a,kd:'lumenfine',far:40};
+// the detailed glowing trees and tall kelp, drawn near you in place of the plain ones
+function closeup(c,tree,a,kd){
+  const m=new T.InstancedMesh(geoOf(kd),matOf(kd),a.length),L={im:m,a,kd,far:kd=='lumenfine'?40:52};
   m.instanceColor=tree.instanceColor;
-  m.userData.kd='lumenfine';
+  m.userData.kd=kd;
   place(L);
   m.computeBoundingSphere();
   m.castShadow=m.receiveShadow=true;
@@ -355,7 +360,7 @@ function closeup(c,tree,a){
 }
 function cell(i,j){const c={i,j,x:(i+.5)*CELL,z:(j+.5)*CELL,big:[],small:[],rocks:[],ore:[],on:false};const w=weigh(c.x,c.z,new Float64Array(6)),mn=X_small?.55:1;let sd=0;const rn=()=>hs(i*131+7,j*197+3,900+sd++);
   const put=(list,near)=>{const G={};for(let r=0;r<6;r++){if(w[r]<.08)continue;for(const[kd,n0,a,b,cs]of POOL[R[r].id][list]){const n=n0*w[r]*mn,cnt=Math.floor(n)+(rn()<n%1?1:0);for(let q=0;q<cnt;q++){const x=(i+rn())*CELL,z=(j+rn())*CELL,s=a+(b-a)*rn()*rn(),cc=cs[rn()*cs.length|0],ro=rn()*TAU,d=Math.hypot(x,z);if(d<118||d>EDGE+6||api.plot&&api.plot(x,z))continue;const f=flat(x,z);if(f&&f[0]>.25&&(list=='big'||rn()<.8))continue;const y=hAt(x,z),sl=Math.hypot(hAt(x+.8,z)-y,hAt(x,z+.8)-y)/.8;if(sl>(kd=='rock'||kd=='basalt'?1.6:.95))continue;const sol=(B[kd]||{}).solid;const o={x,y:y-(sol?s*.18:.05),z,s,r:ro,c:cc,b:s*(sol||kd=='table'?1.2:.4),rx:(rn()-.5)*.16,rz:(rn()-.5)*.16};(G[kd]||(G[kd]=[])).push(o);if(sol&&s*sol>.9)c.rocks.push({o,q:s*sol*(kd=='slab'?1.05:1),h:kd=='slab'?.5:kd=='basalt'?1.7:.85})}}}
-    for(const kd in G){const g=geoOf(kd),a=G[kd],m=new T.InstancedMesh(g,matOf(kd),a.length);a.forEach((o,n)=>m.setColorAt(n,tmp.set(o.c).offsetHSL((rn()-.5)*.04,0,(rn()-.5)*.1)));const L={im:m,a,kd};m.userData.kd=kd;place(L);m.computeBoundingSphere();m.receiveShadow=true;m.castShadow=list=='big'&&!X_small;c[list].push(L);X.scene.add(m);if(kd=='lumen'&&!X_small)closeup(c,m,a)}};
+    for(const kd in G){const g=geoOf(kd),a=G[kd],m=new T.InstancedMesh(g,matOf(kd),a.length);a.forEach((o,n)=>m.setColorAt(n,tmp.set(o.c).offsetHSL((rn()-.5)*.04,0,(rn()-.5)*.1)));const L={im:m,a,kd};m.userData.kd=kd;place(L);m.computeBoundingSphere();m.receiveShadow=true;m.castShadow=list=='big'&&!X_small;c[list].push(L);X.scene.add(m);if((kd=='lumen'||kd=='gkelp')&&!X_small)closeup(c,m,a,kd+'fine')}};
   c.make=()=>{sd=0;c.rocks=[];put('big');sd=20000;cliff(c,rn);api.dress&&api.dress(c);c.on=true};c.grow=()=>{sd=5000;put('small');c.fine=true};
   // ore
   const d=Math.hypot(c.x,c.z);if(d>122&&d<EDGE-14){sd=9000;const k=top(w),n=1+(rn()<.62)+(rn()<.3);for(let q=0;q<n;q++){const x=(i+.1+.8*rn())*CELL,z=(j+.1+.8*rn())*CELL,y=hAt(x,z);if(Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118)continue;const P=ORES[R[k].id],o={k:P[rn()*P.length|0],x,z,y,s:.85+rn()*.75,r:rn()*TAU,hp:3,back:0,on:false,wild:1};c.ore.push(o);X.ores.L.push(o)}}

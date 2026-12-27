@@ -145,7 +145,9 @@ function thumbs(){
 }
 
 /* ---------- How much to draw: 0 is everything, 4 is the least ---------- */
-const QW=['best','high','medium','low','lowest'],QK='reefstead-quality',QN={auto:'automatic',high:'high',medium:'medium',low:'low'},QL={high:0,medium:2,low:3};
+// Three picture settings: High (0), Medium (2) and Low (3). Automatic picks among the same three. Two spare numbers: 1 is no longer used,
+// and 4 is only for phones and chips built into the processor, when even Low is too much
+const QW=['high','high','medium','low','lowest'],QK='reefstead-quality',QN={auto:'automatic',high:'high',medium:'medium',low:'low'},QL={high:0,medium:2,low:3};
 const LEVELS=[ // sharpest picture, smooth edges, share of grass, how far fine detail and corals show, soft shading
   {dpr:1.5,aa:4,grass:1,fine:85,see:1,ao:.85},
   {dpr:1.25,aa:4,grass:.55,fine:60,see:.85,ao:.85},
@@ -157,7 +159,7 @@ const jellies=jelly.count,lifeN=eels.children.map(m=>[m,m.count]),LIFE=[1,.85,.6
 let level=0,choice='auto',tSkip=0,known=false;
 // from the third level down, small parts of rooms, furniture and parked subs are left out sooner
 const closer=()=>[1,1,.75,.5,.35][level];
-try{const q=JSON.parse(localStorage.getItem(QK));if(q&&QN[q.c])choice=q.c;known=!!q&&q.g===gpu&&q.v==2;level=known&&q.l||0}catch(e){}
+try{const q=JSON.parse(localStorage.getItem(QK));if(q&&QN[q.c])choice=q.c;known=!!q&&q.g===gpu&&q.v==2;level=known&&q.l||0;if(level==1)level=0}catch(e){}
 const keepQ=()=>{try{localStorage.setItem(QK,JSON.stringify({v:2,c:choice,l:level,g:gpu}))}catch(e){}};
 // a chip built into the processor starts low, a real card starts high. After that, carry on from last time,
 // unless the game is now on a different card: what the old one managed says nothing about this one
@@ -169,6 +171,7 @@ if(!coarse&&!basicChip){
   Object.assign(LEVELS[3],{dpr:1,aa:4});
   Object.assign(LEVELS[4],{dpr:.85,aa:2})
 }
+const STEPS=coarse||basicChip?[0,2,3,4]:[0,2,3],less=l=>STEPS.find(q=>q>l)??l,more=l=>STEPS.findLast(q=>q<l)??l;
 const startLevel=()=>choice!='auto'?QL[choice]:known?level:basicChip?3:0;
 function setQuality(l){
   level=clamp(l,0,LEVELS.length-1);
@@ -198,7 +201,7 @@ function setQuality(l){
 const T1={t:0,n:0,bad:0,good:0,slow:0,top:0,wait:0,again:30,trial:0,rest:0,busy:0,made:0,told:false,from:-1,was:0,cap:false};
 try{if(+sessionStorage.getItem('again'))T1.top=known?level:0}catch(e){} // the graphics just gave up: don't climb back
 function tune(raw){
-  const q=T1,last=LEVELS.length-1;
+  const q=T1,last=STEPS.at(-1);
   if(choice!='auto'||document.hidden||raw>4)return;
   if(q.rest>0){
     q.rest-=Math.min(raw,.1);
@@ -221,8 +224,8 @@ function tune(raw){
     q.trial--;
     if(f>1/50&&++q.bad>1){ // drawing more was too much here
       q.trial=q.good=0;
-      ceiling(level+1);
-      return setQuality(level+1)
+      ceiling(less(level));
+      return setQuality(less(level))
     }
     if(f<=1/50)q.bad=0;
     return
@@ -233,7 +236,7 @@ function tune(raw){
     if(f<1/38){q.from=-1;q.cap=false}
     if(q.good>=5&&level>q.top){
       q.good=0;
-      setQuality(level-1);
+      setQuality(more(level));
       q.trial=4
     }
     return
@@ -241,8 +244,8 @@ function tune(raw){
   if(q.cap&&f<.045||++q.bad<2)return;
   if(q.from<0){q.from=level;q.was=f}
   if(level<last){
-    const l=Math.min(last,level+(f>.07?2:1));
-    ceiling(level+1);
+    const l=f>.07?less(less(level)):less(level);
+    ceiling(less(level));
     setQuality(l);
     return tellLess()
   }
