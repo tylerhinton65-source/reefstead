@@ -44,9 +44,8 @@ const stone=(c,m=.5)=>{const base=col(c);return(x,y,z)=>{const a=n3(x*.9,y*.9+5,
 const bone=(x,y,z)=>{const a=n3(x*.8,y*.8,z*.8),b=n3(x*4,y*4,z*4);return tmp.set('#e3d9bd').multiplyScalar(.74+.36*b).lerp(MOSS,ss(.55,.8,a)*.55)};
 const fan=(k,x,y,z,ry,s,c)=>k.at(x,y,z,ry,()=>{const f=(X,Y,a,l,d)=>{const x2=X+S(a)*l,y2=Y+C(a)*l;k.st([X,Y,0],[x2,y2,S(d*3+a)*.08*s],(.012+.014*d)*s,c,4,.14);if(d)for(const e of[-.5,0,.5])f(x2,y2,a+e*(.9+hash(d,e)*.3),l*.7,d-1)};for(const a of[-.35,.35])f(0,0,a,.8*s,3)});
 const weeds=(k,g,x,z,n,s,c='#5f8f3f')=>{for(let i=0;i<n;i++){const X=x+(hash(i,x)-.5)*1.6,Z=z+(hash(z,i)-.5)*1.6;blade(k,X,g(X,Z)-.1,Z,.24*s,(.8+hash(i,z)*1.4)*s,i*1.3,c)}};
-const shroom=(k,x,y,z,s,c,rx=0,rz=0)=>tilt(k,[x,y,z],[rx,0,rz],()=>{const n=s>1?36:16,a=col(c),dk=a.clone().multiplyScalar(.2),cap=(X,Y,Z)=>{const r=Math.hypot(X,Z)/(.57*s);return tmp.copy(dk).lerp(a,ss(.25,1,r)*(.75+.25*Math.abs(S(Math.atan2(X,Z)*9))))};
-  k.la([[.1*s,-.1*s],[.075*s,.3*s],[.06*s,.72*s],[.1*s,.8*s]],0,0,0,'#b9ccd0',.25,s>1?14:8);k.la([[.09*s,.8*s],[.35*s,.74*s],[.55*s,.67*s]],0,0,0,c,1.15,n);k.add(new T.LatheGeometry([[.55,.67],[.58,.71],[.54,.82],[.44,.94],[.27,1.05],[.1,1.1],[0,1.11]].map(p=>V2(p[0]*s,p[1]*s)),n),cap,.55,null,0);
-  if(s>1)k.fine(()=>{for(let i=0;i<30;i++){const q=i/30*TAU;k.st([S(q)*.1*s,.785*s,C(q)*.1*s],[S(q)*.5*s,.672*s,C(q)*.5*s],.008*s,'#0c2230',3)}});for(let i=0;i<9;i++){const q=i*2.4,r=(.1+i*.043)*s;k.sp((.022+.018*hash(i,2))*s,S(q)*r,(1.095-r*r/s/s*1.25)*s,C(q)*r,'#fdf6da',.9,1,.5,1,s>1?10:5)}});
+// a mushroom that shines from below, from mushrooms.js
+const shroom=(k,x,y,z,s,c,rx=0,rz=0)=>tilt(k,[x,y,z],[rx,0,rz],()=>MUSHROOMS.lantern(k,s,c,Math.round(x*31+z*17)));
 const gem=(k,x,y,z,w,h,rx,rz,c,gl=.6)=>{const q=new T.LatheGeometry([[w*.8,-h*.3],[w,h*.55],[w*.55,h*.85],[0,h]].map(p=>V2(...p)),6).toNonIndexed();q.computeVertexNormals();k.add(q,c,gl,k.m(x,y,z,rx,x*9,rz),14)};
 const vine=(k,x,y,z,l,c=MOSS,tip)=>{const p=[];for(let i=0;i<5;i++)p.push([x+S(i*1.3+x*3)*.16*i*.5,y-l*i/4,z+C(i*1.7+z)*.14*i*.5]);k.pipe(p,.025,c);k.fine(()=>{for(let i=1;i<9;i++){const t=i/9,j=Math.min(3,t*4|0),u=t*4-j,q=[0,1,2].map(a=>mix(p[j][a],p[j+1][a],u));k.add(new T.SphereGeometry(.09,6,4),i%2?'#5f8f3f':'#79a84a',.03,k.m(q[0]+S(i*2.4)*.09,q[1],q[2]+C(i*2.4)*.09,0,i,0,1,.35,.7))}});if(tip)k.sp(.07,...p[4],tip,1,1,1.3,1,8)};
 const ltree=(k,x,y,z,s,c)=>{k.pipe([[x,y,z],[x+.12*s,y+1*s,z+.05],[x-.05*s,y+1.9*s,z]],.12*s,'#7a5238');const B=[[0,2.35,0,.85],[.7,1.95,.2,.6],[-.65,2,.3,.62],[.1,1.9,-.7,.6],[-.2,2.75,.1,.55]],a=col(c);
@@ -108,7 +107,7 @@ SP.sea5={sway:0,mk(k){starfish(k)}};
 SP.clam={sway:0,mk(k){for(const s of[-1,1]){const g=new T.SphereGeometry(.5,34,14,0,TAU,0,PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=p.getY(i),a=Math.atan2(x,z),f=1+.09*S(a*8)*(1-y);p.setXYZ(i,x*f,y*.62,z*f*.66)}g.computeVertexNormals();k.add(g,(x,y)=>tmp.setScalar(.6+.35*Math.abs(S(y*34))),0,k.m(0,.26,0,s>0?-1.15:1.15+PI,0,0),8)}k.add(ruf(1,.13,20,{n:4,sh:t=>S(t*PI),f:26,r:.9}),'#38c8e8',.55,k.m(-.5,.36,0,PI/2,0,-PI/2),12);for(let i=0;i<9;i++)k.sp(.018,-.36+i*.09,.4,S(i*2.7)*.05,'#fff7b0',.9,1,1,1,6)}};
 SP.barn={sway:0,mk(k){for(let i=0;i<9;i++){const a=i*2.4,r=Math.sqrt(i/9)*.26,h=.07+hash(i,1)*.07,w=.045+hash(i,2)*.035;k.add(new T.LatheGeometry([[w,-.02],[w*.8,h*.6],[w*.45,h],[w*.32,h*.9],[0,h*.55]].map(p=>V2(...p)),9),(x,y)=>tmp.setScalar(y>h*.8&&Math.abs(x)<w*.2?.3:1),0,k.m(S(a)*r,0,C(a)*r,C(a)*.2,0,-S(a)*.2),8)}}};
 SP.muss={sway:0,mk(k){for(let i=0;i<12;i++){const a=i*2.4,r=Math.sqrt(i/12)*.24;k.add(new T.SphereGeometry(.1,10,7),i%5?'#28334c':'#4b4f7a',0,k.m(S(a)*r,.05,C(a)*r,hash(i,1)*1.2-.6,a*1.7,hash(i,2)-.5,.42,1.05,.6),13)}}};
-SP.shelf={sway:0,mk(k){for(let i=0;i<4;i++){const r=.36-i*.06,q=(i-1.4)*.27,y=S(i*2.1)*.1;k.add(new T.SphereGeometry(r,22,6,0,TAU,0,PI/2),(x,h,z)=>tmp.setScalar((.12+.75*ss(.35,1,Math.hypot(x,z)/r))*(.8+.2*Math.abs(S(Math.hypot(x,z)/r*14)))),.45,k.m(q,y,.02,.12,0,0,1,.42,1),0);k.add(new T.CircleGeometry(r*.97,22).rotateX(PI/2),(x,h,z)=>tmp.setScalar(.7+.35*Math.abs(S(Math.atan2(x,z)*22))),.85,k.m(q,y+.004,.02,.12),0)}}};
+SP.shelf={sway:0,mk:k=>MUSHROOMS.shelf(k)};
 SP.glowg={sway:.12,mk(k){for(let i=0;i<9;i++){const a=i*2.4,h=.35+hash(i,3)*.6;k.add(ruf(h,.02,5,{cu:.6,f:0,r:0}),(x,y)=>tmp.setScalar(.12+.9*ss(.3,1,y/h)),.5,k.m(S(a)*.09,-.03,C(a)*.09,hash(i,4)*.4,a),0);k.sp(.025,S(a)*(.09+h*.3*hash(i,4)),h*.88,C(a)*(.09+h*.3*hash(i,4))+S(i)*.02,'#ffffff',.9,1,1.3,1,6)}}};
 SP.fern={sway:.05,mk(k){for(let i=0;i<9;i++){const a=i*2.4,l=.7+hash(i,1)*.5;k.add(ruf(l,.1,12,{cu:.8,f:34,r:.35,s:i,sh:t=>S(Math.min(1,t+.12)*PI*.93)}),'#ffffff',.02,k.m(S(a)*.05,-.04,C(a)*.05,.25+hash(i,2)*.5,a),19)}}};
 /* surface finder for carved rock: walk along a ray until it meets the shape */
@@ -207,13 +206,22 @@ const outGap=(x,z)=>Math.min(Math.hypot(Math.max(0,Math.abs(x+3)-6.5),Math.max(0
 // openings in the cabin: [piece along its length, from, to], where the angle is 0 at the top and goes round by the back wall
 const OUTHOLES=[[1,.95,2.05],[2,.95,2.05],[5,.95,2.05],[6,.95,2.05],[3,4.25,5.35],[4,4.25,5.35],[7,4.25,5.35],[8,4.25,5.35],
   [4,0,.4],[4,5.88,TAU],[5,0,.45],[5,5.8,TAU]];
-const outHole=(x,a)=>OUTHOLES.some(h=>h[0]==Math.floor((x+6.5)/1.3)&&a>h[1]-.12&&a<h[2]+.12);
+const outHole=(x,a,m=.12)=>OUTHOLES.some(h=>x>h[0]*1.3-6.5-m*2&&x<h[0]*1.3-5.2+m*2&&a>h[1]-m&&a<h[2]+m);
+// a vine that lies on the outside of the round cabin: x along it, a the angle it starts at (0 is the top), l how far it hangs down
+const creeper=(k,x,a,l,c=MOSS)=>{
+  const at=(t,r=2.98)=>{const q=a+(a<PI?t:-t)*l/r;return[x+S(t*5+x*3)*.12*t,r*C(q),-S(q)*r]};
+  k.pipe([0,.25,.5,.75,1].map(t=>at(t)),.025,c);
+  for(let i=1;i<9;i++){
+    const p=at(i/9,3.02);
+    k.add(new T.SphereGeometry(.09,6,4),i%2?'#5f8f3f':'#79a84a',.03,k.m(p[0]+S(i*2.4)*.09,p[1],p[2],0,i,0,1,.35,.7))
+  }
+};
 L.outpost={bare:(x,z)=>ss(.2,1.2,outGap(x,z)),name:'Outpost 7',sub:'The first people to live down here',r:15,h:15,at:[-53,-57],ry:2.35,mk(k,g,add){const W=old('#e6ebe4',.33,.5),I=old('#d9cfb4',.25,-1),F=3;
   // long cabin along x, windows broken out, open at both ends
   const cab=(L0,R,holes)=>{for(let i=0;i<10;i++){const x0=-L0/2+i*L0/10,skip=holes.filter(h=>h[0]==i);const seg=(a,l)=>{for(const q of[0,1]){const e=new T.CylinderGeometry(R-q*.18,R-q*.18,L0/10,Math.max(3,l*7|0),1,true,a+PI/2,l);k.add(q?inside(e):e,q?I:W,0,k.m(x0+L0/20,0,0,0,0,PI/2),1)}};let a=0;for(const h of skip.sort((p,q)=>p[1]-q[1])){if(h[1]>a)seg(a,h[1]-a);a=h[2]}if(a<TAU)seg(a,TAU-a)}for(let i=0;i<=5;i++)k.to(R+.05,.13,-L0/2+i*L0/5,0,0,i%5?P.GRY:P.COR,0,0,PI/2,TAU,44)};
   k.at(-3,0,-1,0,()=>{for(const x of[-4.5,0,4.5])for(const s of[-1,1]){const y=g(x-3,s*2-1);k.cy(.2,.28,F-y+1,x,(F+y)/2-.4,s*2,'#7d5a44',0,12);k.cy(.6,.75,.35,x,y+.1,s*2,P.GRY,0,16)}
     tilt(k,[0,F+2.2,0],[0,0,0],()=>{cab(13,2.9,OUTHOLES);
-      for(const s of[-1,1]){const r=ring(2.95,1.8,.3);k.add(r,W,0,k.m(s*6.5,0,0,0,PI/2),1);k.to(1.85,.13,s*6.5,0,0,YELLOW,0,0,PI/2,TAU,36)}
+      for(const s of[-1,1]){const r=ring(2.95,s>0?2.45:2.2,.3);k.add(r,W,0,k.m(s*6.5,0,0,0,PI/2),1);k.to(s>0?2.5:2.25,.13,s*6.5,0,0,YELLOW,0,0,PI/2,TAU,36)}
       k.bx(12.6,.14,4.2,0,-1.95,0,'#5a6d74',0,0,0,0,2);k.fine(()=>{for(let i=-6;i<7;i++)k.bx(.04,.03,4.1,i*.95,-1.87,0,'#42555c')});
       // bunks, desk, radio, table, shelves, plant wall
       k.at(-4.6,-1.88,-1.55,0,()=>{for(const y of[.35,1.75]){k.rb(2.3,.16,.95,.08,0,y,0,'#c8d6d4');k.rb(2.2,.14,.9,.07,0,y+.13,0,y>1?P.COR:P.TEA);k.rb(.45,.12,.6,.06,-.8,y+.26,0,P.WHT)}for(const x of[-1.12,1.12])k.cy(.04,.04,2.3,x,1.1,.42,P.STL,0,8)});
@@ -222,25 +230,25 @@ L.outpost={bare:(x,z)=>ss(.2,1.2,outGap(x,z)),name:'Outpost 7',sub:'The first pe
       for(let j=0;j<3;j++)k.at(-1.3,-1.88,[-2.12,-2.36,-2.48][j],0,()=>{k.bx(1.9,.06,.46,0,.6+j*.65,0,'#8a6a48',0,0,0,0,16);
         for(const x of[-.7,.7])k.bx(.05,.16,.36,x,.5+j*.65,-.03,P.STL);
         k.fine(()=>{for(let i=0;i<8;i++)i%3==2?k.cy(.09,.08,.22,-.8+i*.22,.75+j*.65,0,['#8fd6cf','#e8b46a'][i%2],.1,12):k.bx(.08,.3+hash(i,j)*.12,.24,-.8+i*.22,.8+j*.65,0,[P.COR,P.PET,P.YEL,P.GRN][(i+j)%4])})});
-      k.lamp(-1.5,2.3,0,P.AMB,3.4);k.sign('OUTPOST 7',1.3,0,.2,3.0,0,'#ffffff','#1c5061');k.fine(()=>{for(let i=0;i<16;i++)if(!outHole(-6+i*.8,4.9))vine(k,-6+i*.8,1.2,2.78,.8+hash(i,3)*1.4);
+      k.lamp(-1.5,2.3,0,P.AMB,3.4);k.sign('OUTPOST 7',1.3,0,.2,3.0,0,'#ffffff','#1c5061');k.fine(()=>{for(let i=0;i<16;i++)for(const a of[1.1,5.18])if(![.1,.4,.7].some(d=>outHole(-6+i*.8,a<PI?a+d:a-d,.05)))creeper(k,-6+i*.8,a,.8+hash(i,3)*1.2);
         for(let i=0;i<7;i++)vine(k,-1.2+i*.4,2.45,i%2?1.2:-1.2,.5+hash(i,1)*.7)})})});
   // garden dome, half its panes gone, still growing
   k.at(8,0,1,0,()=>{const R=5;for(let i=0;i<6;i++){const a=(i+.5)/6*TAU,x=S(a)*4,z=C(a)*4,y=g(8+x,1+z);k.cy(.2,.28,F-y+.6,x,(F+y)/2-.3,z,'#7d5a44',0,12)}k.cy(R,R-.7,.6,0,F-.05,0,W,0,44);k.cy(R-.35,R-.35,.1,0,F+.28,0,'#5b4632',0,40);k.to(R,.16,0,F+.25,0,P.COR,0,PI/2,0,TAU,60);
     // the way in from the cabin: a short round passage, and nothing of the dome in front of it
-    const door=v=>v[0]<0&&Math.hypot(v[1]-F-2.2,v[2]+2)<2,mid=(a,b,t)=>a.map((n,i)=>mix(n,b[i],t));
-    for(const q of[0,1]){const e=new T.CylinderGeometry(1.95-q*.08,1.95-q*.08,1.5,36,1,true);k.add(q?inside(e):e,q?I:W,0,k.m(-3.8,F+2.2,-2,0,0,PI/2),1)}
-    k.to(1.92,.12,-3.05,F+2.2,-2,P.COR,0,0,PI/2,TAU,40);
+    const door=v=>v[0]<0&&Math.hypot(v[1]-F-2.2,v[2]+2)<2.6,mid=(a,b,t)=>a.map((n,i)=>mix(n,b[i],t));
+    for(const q of[0,1]){const e=new T.CylinderGeometry(2.55-q*.08,2.55-q*.08,1.5,36,1,true);k.add(q?inside(e):e,q?I:W,0,k.m(-3.8,F+2.2,-2,0,0,PI/2),1)}
+    k.to(2.52,.12,-3.05,F+2.2,-2,P.COR,0,0,PI/2,TAU,40);
     const d=new T.IcosahedronGeometry(R,1),p=d.attributes.position,E={};for(let i=0;i<p.count;i+=3){const A=[0,1,2].map(j=>[p.getX(i+j),p.getY(i+j),p.getZ(i+j)]);const cy=(A[0][1]+A[1][1]+A[2][1])/3;for(let j=0;j<3;j++){const a=A[j],b=A[(j+1)%3];if(a[1]<-.4||b[1]<-.4)continue;const h=[a,b].map(v=>v.map(n=>n.toFixed(1)).join()).sort().join('|');if(E[h])continue;E[h]=1;const u=v=>[v[0],Math.max(0,v[1])+F+.25,v[2]];if(hash(i,j)>.09){const A=u(a),B=u(b),N=24;let n0=-1;for(let n=0;n<=N+1;n++){const open=n>N||door(mid(A,B,n/N));if(!open&&n0<0)n0=n;if(open&&n0>=0){if(n-1>n0)k.st(mid(A,B,n0/N),mid(A,B,(n-1)/N),.07,P.WHT,6);n0=-1}}}}
       const inWay=[0,.25,.5,.75,1].some(s=>[0,.25,.5,.75,1].some(t=>{const v=mid(mid(A[0],A[1],s),A[2],t);return door([v[0],v[1]+F+.25,v[2]])}));
       if(cy>0&&hash(i,7)>.58&&!inWay){const q=new T.BufferGeometry;q.setAttribute('position',new T.Float32BufferAttribute(A.flatMap(v=>[v[0]*.985,Math.max(0,v[1])*.985,v[2]*.985]),3));q.computeVertexNormals();k.gl(q,k.m(0,F+.25,0))}}
-    ltree(k,1.1,F+.2,-1.1,1.3,'#5f9f4a');ltree(k,-1.5,F+.2,2.2,.85,'#e983ad');for(let i=0;i<9;i++){const a=i*.7+.5;k.at(S(a)*3.6,F+.3,C(a)*3.6,a,()=>{k.fine(()=>{for(let j=0;j<4;j++)blade(k,(hash(i,j)-.5)*.8,0,(hash(j,i)-.5)*.5,.17,.6+hash(i,j)*.9,j,i%2?'#8cc63f':'#4aa353')});k.sp(.17,.1,.5,0,[P.COR,P.YEL,P.PNK][i%3],.15,1,1,1,10)})}k.lamp(0,F+3.6,0,'#fff3c4',4)});
+    ltree(k,2.7,F+.2,1.5,1.2,'#5f9f4a');ltree(k,-.9,F+.2,2.9,.8,'#e983ad');for(let i=0;i<9;i++){const a=i*.7+.5;if(S(a)<-.4&&C(a)<0)continue;k.at(S(a)*3.6,F+.3,C(a)*3.6,a,()=>{k.fine(()=>{for(let j=0;j<4;j++)blade(k,(hash(i,j)-.5)*.8,0,(hash(j,i)-.5)*.5,.17,.6+hash(i,j)*.9,j,i%2?'#8cc63f':'#4aa353')});k.sp(.17,.1,.5,0,[P.COR,P.YEL,P.PNK][i%3],.15,1,1,1,10)})}k.lamp(0,F+3.6,0,'#fff3c4',4)});
   // broken walkway between them, tipped mast, crates, a rowing boat
   k.bx(1.8,.14,1.2,3.95,F+.2,-.6,'#7a868a',0,.3,0,-.12,2);tilt(k,[-6.5,g(-6.5,6),6],[0,.5,1.28],()=>{k.cy(.1,.2,9,0,4.5,0,P.GRY,0,10);k.fine(()=>{for(let i=1;i<9;i++)k.bx(.9-.07*i,.05,.05,0,i,0,P.GRY)});k.dish(0,8.6,0,.9)});k.lamp(-14.5,g(-14.5,3)+2.8,2.5,P.RED,2);
   k.crate(1.5,g(1.5,5.5),5.5,.9,P.COR,.4);k.crate(2.9,g(2.9,6.3),6.3,.75,P.TEA,1.1);k.crate(-9.8,g(-9.8,-4.5),-4.5,.9,P.YEL,.2);
   tilt(k,[3.4,g(3.4,9.5)+.35,9.5],[.05,.9,.22],()=>{const q=(o)=>{const b=new T.SphereGeometry(1,24,10,0,TAU,PI/2,PI/2);b.scale(.85-o,.6-o,2.3-o*1.5);return b};k.add(q(0),old('#c9562f',.3,-2),0,null,16);k.add(inside(q(.09)),'#8a6a48',0,null,16);for(const z of[-.8,.6])k.bx(1.5,.07,.35,0,-.12,z,'#a9825a',0,0,0,0,16);k.st([.3,.1,-1.4],[-.5,.35,1.8],.04,'#a9825a',6)});
-  for(let i=0;i<70;i++){const a=hash(i,31)*TAU,q=4+hash(i,32)*12,x=S(a)*q-1,z=C(a)*q;if(outGap(x,z)>(i%8==1?2:1))add(['fern','kelp','anem','tubes','frill','clam','fern','sea5'][i%8],x,g(x,z)-.04,z,[1.2,.6,1,1,1.1,.8,1,1.2][i%8]*(.7+hash(i,33)*.6),['#9ac05a','#8a9c3c','#ff8fc0','#e8503c','#b58cff','#e0cda8','#6fa04a','#ff8a4d'][i%8])}
-  for(let i=0;i<60;i++){const a=(hash(i,41)-.5)*2.6,x=-9+hash(i,42)*12,y=F+2.2+C(a)*2.93,z=-1+S(a)*2.93;if(!outHole(x+3,(TAU-a)%TAU))add(['fern','barn','star','frill','barn','anem'][i%6],x,y,z,.5+hash(i,43)*.6,['#7f9a45','#d8cfb8','#ffb14d','#ff8fc0','#d8cfb8','#a77bf0'][i%6],new T.Vector3(0,C(a),S(a)))}
-  for(let i=0;i<34;i++){const a=i*2.4,q=1+Math.sqrt(i/34)*3.4;add(i%4==3?'anem':'fern',8+S(a)*q,F+.3,1+C(a)*q,.6+hash(i,44)*.7,['#9ac05a','#6fa04a','#b8cf62','#ff8fc0'][i%4])}
+  for(let i=0;i<70;i++){const a=hash(i,31)*TAU,q=4+hash(i,32)*12,x=S(a)*q-1,z=C(a)*q;if(outGap(x,z)>(i%8==1?4:1.4))add(['fern','kelp','anem','tubes','frill','clam','fern','sea5'][i%8],x,g(x,z)-.04,z,[1.2,.6,1,1,1.1,.8,1,1.2][i%8]*(.7+hash(i,33)*.6),['#9ac05a','#8a9c3c','#ff8fc0','#e8503c','#b58cff','#e0cda8','#6fa04a','#ff8a4d'][i%8])}
+  for(let i=0;i<60;i++){const a=(hash(i,41)-.5)*2.6,x=-9+hash(i,42)*12,y=F+2.2+C(a)*2.93,z=-1+S(a)*2.93;if(!outHole(x+3,(TAU-a)%TAU,.3))add(['fern','barn','star','frill','barn','anem'][i%6],x,y,z,.5+hash(i,43)*.6,['#7f9a45','#d8cfb8','#ffb14d','#ff8fc0','#d8cfb8','#a77bf0'][i%6],new T.Vector3(0,C(a),S(a)))}
+  for(let i=0;i<34;i++){const a=i*2.4,q=1+Math.sqrt(i/34)*3.4;if(S(a)*q>-1.6||Math.abs(C(a)*q+2)>2)add(i%4==3?'anem':'fern',8+S(a)*q,F+.3,1+C(a)*q,.6+hash(i,44)*.7,['#9ac05a','#6fa04a','#b8cf62','#ff8fc0'][i%4])}
   for(const[x,z,n]of[[-8,3.8,7],[-11,-4,8],[7,8,7],[12.5,-4.5,8],[0,-6,7],[4.4,7.4,5]])weeds(k,g,x,z,n,1.2);coral(k,-1.5,g(-1.5,4.6)-.1,4.6,P.PNK,1.5,3,1);coral(k,14.2,g(14.2,3)-.1,3,P.YEL,1.6,6,1);coral(k,-11.8,g(-11.8,3)-.1,3,P.VIO,1.4,9,1)},
  finds:[{at:[-.2,4.6,-2.5],name:'Radio log',txt:'Day 212. Everyone moves to the big reef tomorrow. Leaving the kettle, the garden and the good chairs for whoever comes next.'},{at:[9.4,4,-1.6],name:'Garden journal',txt:'Tomatoes, no. Peppers, no. The pink tree that came with the ship as a joke gift: thriving.'},{at:[3.4,1,9.5],base:0,sand:1,name:'Message in a bottle',txt:'To the next neighbors: the big old skeleton to the east is friendly. Say good morning to him.'}]};
 const YELLOW=P.YEL;
