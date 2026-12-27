@@ -35,6 +35,7 @@
     {g:fingers,mat:mRock,n:1.6,min:1.2,a:.8,b:1.9,flat:.1,up:.3,c:['#ff8a5c','#f7c948','#e06a9a','#9a86f0','#66d0b0'],see:60},
     {g:weed,mat:mFarm,n:3,min:1.2,a:.8,b:1.7,flat:.35,up:.7,c:['#7da04a','#5c8a45','#a08a3c','#8a4f58'],see:48}
   ];
+  const{geoOf}=WILDS.kit,URCHIN={g:geoOf('s_urchin'),hi:coarse?null:geoOf('s_urchin+'),mat:mRock,see:60,c:['#8f7bb8','#5f5a78','#c0506a','#4a4560']}; // modelled in sands.js
   const cells=new Map,rocks=decor.filter(d=>d.rock).flatMap(d=>d.L.map(o=>({o,g:d.im.geometry})));
   const at=new T.Vector3,no=new T.Vector3;
   const add=(q,host,m,colour,id)=>{
@@ -72,6 +73,14 @@
       const a=hash(sx,i+40)*6.28,d=o.s*(1.02+hash(i,sx)*.4),x=o.x+Math.sin(a)*d,z=o.z+Math.cos(a)*d,s=.5+hash(sx+i,7)*.9;
       X.compose(at.set(x,H(x,z)-.03,z),spin.setFromAxisAngle(UP,a*3),va0.set(s,s,s));
       add({g:stones,mat:mRock,see:70},o,X.clone(),'#'+o.c.getHexString(),'s')
+    }
+    // most rocks have a little family of sea urchins at their foot
+    if(hash(sx,60)<.3)return;
+    const many=coarse?2:2+Math.floor(hash(sx,61)*3.9),side=hash(sx,62)*6.28;
+    for(let i=0;i<many;i++){
+      const a=side+(i-many/2)*(.75/Math.max(1,o.s*.8))+hash(i,sx+3)*.25,d=o.s*(1.08+hash(sx+i,63)*.3)+.15,x=o.x+Math.sin(a)*d,z=o.z+Math.cos(a)*d,s=.75+hash(sx+i,64)*.7;
+      X.compose(at.set(x,sandAt(x,z)-.02,z),spin.setFromAxisAngle(UP,a*5),va0.set(s,s,s));
+      add(URCHIN,o,X.clone(),URCHIN.c[Math.floor(hash(sx+i*.3,65)*4)],'u')
     }
   });
   for(const{q,L}of cells.values()){
