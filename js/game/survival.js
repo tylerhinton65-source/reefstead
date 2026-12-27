@@ -31,7 +31,7 @@ const givesAir=b=>(b.t=='pod'||b.t=='airplant')&&POWER.on(b);
 const LOWAIR=90; // the first warning, at a minute and a half
 const clock=s=>{s=Math.max(0,Math.ceil(s));return(s/60|0)+':'+(s%60+'').padStart(2,'0')};
 // G.res is the one shared pool: everything gathered or dug goes straight in, everything built comes out of it
-const G={story:false,res:{iron:0,sand:0,copper:0},air:AIR,tgt:null,grab:false,pulse:false,cool:0,fire:0,warn:0,out:0};
+const G={story:false,res:{iron:0,sand:0,copper:0},air:AIR,tgt:null,grab:false,pulse:false,cool:0,fire:0,warn:0,out:0,said:{}};
 const airMax=()=>AIR+LOOT.n.air+5*Math.min(city.b.length-(SHIP.b?0:1)+(SOLO?base.m.length:0),15);
 const short=t=>{
   if(!G.story||G.dev||!COST[t])return'';
@@ -200,6 +200,7 @@ function gather(dt){
       const n=best.hp<=0?1+(NEEDS.has('claw')?1:0)+LOOT.n.lump:1;
       G.res[best.k]+=n;
       GUIDE.note('cut',n);
+      VOICE.dug(best.k,n);
       const m=bits[best.k].find(m=>m.userData.t>=1)||bits[best.k][0];
       m.position.copy(vb);
       m.userData.t=0;
