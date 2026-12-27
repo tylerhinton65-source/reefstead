@@ -2,7 +2,7 @@
    js/atlantis.js has the shapes. Here: the old stone and gold (one effect), the crystals' light, the great light in the
    temple, the ring of fish round it, and everything that grows on the ruins.
    Nothing is made until you come within MAKE metres; then it is made a few milliseconds a frame.
-   RUINS.step(dt,t) every frame. RUINS.go() takes you there (the button on the map in dev mode). */
+   RUINS.step(dt,t) every frame. RUINS.go() takes you there (TRAVEL has the button on the map in dev mode). */
 const RUINS=(()=>{
 const A=ATLANTIS,P=A.PLAN,MAKE=460,SEEN=310;
 const g=new T.Group,moving=new T.Group;
@@ -442,14 +442,3 @@ api.go=()=>{
 };
 return api
 })();
-// a shortcut on the map, only there in dev mode
-RUINS.button=()=>{
-  const b=document.createElement('button');
-  b.id='wmapA';
-  b.className='steel';
-  b.textContent='Go to Atlantis';
-  b.onclick=()=>{WILDS.toggle(false);RUINS.go()};
-  $('wmap').append(b);
-  const was=WILDS.toggle;
-  WILDS.toggle=v=>{was(v);b.hidden=!G.dev}
-};

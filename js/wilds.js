@@ -594,7 +594,7 @@ function nameOf(){
   }
   names.sort((a,b)=>b.n-a.n)
 }
-function mapUI(){const st=document.createElement('style');st.textContent='#wmap{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:#03202ce0}#wmap canvas{position:static;width:min(94vw,calc(100dvh - 90px));height:auto;aspect-ratio:1;touch-action:none}#wmapZ{left:12px}#wmapX{right:12px}#wmapX,#wmapZ,#wmapA{position:absolute;top:12px;padding:0 18px}#wmapA{top:auto;bottom:12px}#wmapA[hidden]{display:none}';document.head.append(st);
+function mapUI(){const st=document.createElement('style');st.textContent='#wmap{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:#03202ce0}#wmap canvas{position:static;width:min(94vw,calc(100dvh - 90px));height:auto;aspect-ratio:1;touch-action:none}#wmapZ{left:12px}#wmapX{right:12px}#wmapX,#wmapZ{position:absolute;top:12px;padding:0 18px}';document.head.append(st);
   el=document.createElement('div');el.id='wmap';el.hidden=true;el.innerHTML='<canvas aria-label="Map of the sea"></canvas><button id="wmapZ" class="steel"></button><button id="wmapX" class="steel">Close</button>';document.body.append(el);cx=el.firstChild.getContext('2d');el.lastChild.onclick=()=>api.toggle(false);
   const zb=el.children[1];api.zoom=v=>{want=cl(v,NEAR,MR);zb.textContent=want>NEAR*2?'Around me':'Whole sea'};api.zoom(NEAR);zb.onclick=()=>api.zoom(want>NEAR*2?NEAR:MR);
   el.addEventListener('wheel',e=>{e.preventDefault();api.zoom(want*Math.exp(e.deltaY*.0015))},{passive:false});
@@ -610,6 +610,7 @@ function drawMap(p,yaw){
   // zooming out slides from the player to the middle of the sea
   VR=Math.abs(want-VR)<2?want:mix(VR,want,.2);
   const u=1-cl((VR-NEAR)/(MR-NEAR),0,1),mx=p.x*u,mz=p.z*u,g=cx,f=w/(VR*2),X0=x=>(x-mx+VR)*f,Z0=z=>(z-mz+VR)*f;
+  api.spot=(x,z)=>[X0(x)/w,Z0(z)/w]; // where a place is on the map, 0 to 1
   g.clearRect(0,0,w,w);
   g.save();
   g.beginPath();g.arc(w/2,w/2,w/2-2*dpr,0,TAU);g.clip();

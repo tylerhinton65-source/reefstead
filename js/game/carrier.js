@@ -2,7 +2,7 @@
    js/carrier.js has the shapes, js/warbirds.js the planes, guns and submarine. The steel is a few more kinds of the same effect as
    Atlantis and the galleon (RUINS.m), so nothing new has to be prepared for it.
    Nothing is made until you come within MAKE metres; then she is made a few milliseconds a frame.
-   FLATTOP.step(dt,t) every frame. FLATTOP.go() takes you there (a button on the map in dev mode). */
+   FLATTOP.step(dt,t) every frame. FLATTOP.go() takes you there (the list beside the map in dev mode). */
 const FLATTOP=(()=>{
 const A=CARRIER,P=A.PLAN,MAKE=370,SEEN=300;
 const g=new T.Group;
@@ -140,7 +140,7 @@ api.step=(dt,t)=>{
 };
 api.creak=()=>away<100?away*.25:1e9;
 
-/* Dev mode: straight to the ship, looking at the hole in her side. */
+/* Dev mode: straight to the ship, looking at the hole in her side (js/game/travel.js asks). */
 api.go=()=>{
   const v=A.toWorld(70,31,72),to=A.toWorld(0,15,2);
   if(ride)stopRide();
@@ -156,16 +156,6 @@ api.go=()=>{
   api.now=true;
   for(let i=0;i<40;i++)WILDS.update(1/60,0,D.p,{on:true,yaw:D.yaw,fast:true});
   say('The Cold Comfort')
-};
-api.button=()=>{
-  const b=document.createElement('button');
-  b.id='wmapC';
-  b.className='steel';
-  b.textContent='Go to the aircraft carrier';
-  b.onclick=()=>{WILDS.toggle(false);api.go()};
-  $('wmap').append(b);
-  const was=WILDS.toggle;
-  WILDS.toggle=v=>{was(v);b.hidden=!G.dev}
 };
 return api
 })();

@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -85,6 +85,7 @@ function load(s){
   TROUBLE.load(s,B);
   QUAY.load();
   NEEDS.load(s.nd);
+  GUIDE.load(s);
   tidyDecor();
   ores.draw();
   lastOpen='';
@@ -93,7 +94,7 @@ function load(s){
   if(G.story){cancel();select(null);if(s.p&&!s.in){D.p.fromArray(s.p);D.yaw=s.p[3];D.in=false;diveIn()}else podIn()}else if(D.on||D.in){D.in=false;diveOut()}
   if(ABOARD.lend())say(`Dev mode: your subs are parked ${SHIP.b?'on the reef under the boat':'by the pod'}`);
 }
-const START_STORY={v:1,story:1,boat:1,tree:1,time:.3,best:0,b:[],l:[]};
+const START_STORY={v:1,story:1,boat:1,tree:1,gd:{s:'deck'},time:.3,best:0,b:[],l:[]}; // gd: the first goals (guide.js)
 const go=st=>SAVES.play(st);
 // behind the start screen: the pod on its reef, which is quick to load
 const BACKDROP={v:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
@@ -146,7 +147,7 @@ WILDS.install({
   taken:(x,z,r)=>LOOT.near(x,z,r)||ATLANTIS.street(x,z)||GALLEON.near(x,z,14)||CARRIER.near(x,z,14)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<5.4+r),
   bareAt:(x,z)=>city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>onFeet(b,x,z,1.6)),
   all:()=>G.dev,
-  marks:()=>[...(SHIP.b?[{x:SHIP.b.x,z:SHIP.b.z,s:3.4,c:'#ff8a5c',n:'Boat'}]:[]),...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
+  marks:()=>[...(GUIDE.signal()?[{x:GUIDE.signal().x,z:GUIDE.signal().z,s:4.4,c:'#d9a6ff',n:'Strange signal'}]:[]),...(SHIP.b?[{x:SHIP.b.x,z:SHIP.b.z,s:3.4,c:'#ff8a5c',n:'Boat'}]:[]),...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
     ...(G.story?DEPOSITS.L:[]).map(d=>({x:d.x,z:d.z,s:4.6,c:d.c,n:d.n})),
     ...PLACES.sites.filter(b=>b.seen||G.dev||charted()&&!TYPES[b.t].secret).map(b=>({
       x:b.x,z:b.z,s:5,
@@ -155,9 +156,7 @@ WILDS.install({
     }))
   ]
 });
-RUINS.button();
-MAGPIE.button();
-FLATTOP.button();
+TRAVEL.install();
 SURFACE.install({
   scene,
   cam,
@@ -302,6 +301,7 @@ function step(dt){
   moveRovers(dt);
   movePeople(dt,t);
   if(G.story)survive(dt);
+  GUIDE.step(dt);
   city.l.forEach(l=>moveTrain(l,dt));
   TRAIN.step(dt);
   SMOKERS.step(dt);
@@ -376,6 +376,7 @@ function step(dt){
   WHALE.step(dt,t,labs);
   SWIMMERS.step(dt,t);
   SHY.step(dt,t);
+  GROUPERS.step(dt,t);
   JELLIES.step(dt,t);
   camera(dt);
   {
@@ -432,28 +433,7 @@ function step(dt){
     cut:beam.m.visible,
     whaleNear:WHALE.near
   });
-  sparks(t);
-  if(D.on&&!ride){
-    const a=specks.geometry.attributes.position,b=specks.userData.b||(specks.userData.b=a.array.slice()),B=44;
-    specks.position.copy(cam.position);
-    const c=[cam.position.x-t*.35,cam.position.y,cam.position.z-t*.12];
-    for(let i=0;i<a.array.length;i++)a.array[i]=(((b[i]-c[i%3]+B/2)%B)+B)%B-B/2;
-    a.needsUpdate=true;
-    specks.material.size=mix(.17,.11,day);
-    specks.visible=!D.dry&&!SURFACE.air;
-    if(dryS()||D.sub&&D.sub.i==2){
-      const B2=D.sub.d.cut;
-      for(let i=0;i<a.array.length;i+=3){
-        q1.set(a.array[i]+cam.position.x,a.array[i+1]+cam.position.y,a.array[i+2]+cam.position.z).applyMatrix4(U.uSubM.value);
-        if(Math.hypot(q1.x/B2[0],q1.y/B2[1])<1.08&&Math.abs(q1.z)<B2[2]*1.12)a.array[i+1]=-900
-      }
-    }
-  }else{
-    if(specks.userData.b){specks.geometry.attributes.position.array.set(specks.userData.b);specks.geometry.attributes.position.needsUpdate=true;specks.userData.b=null}
-    specks.visible=true;
-    specks.material.size=.34;
-    specks.position.set(Math.round(cam.position.x/45)*0+cam.position.x-((cam.position.x*.6+t*.5)%30),cam.position.y+Math.sin(t*.1)*3,cam.position.z-((cam.position.z*.6)%30))
-  }
+  specks.userData.step(t,dt);
   dome.position.copy(cam.position);
   const fx=ride?cam.position.x:V.x,fz=ride?cam.position.z:V.z;
   if(Math.hypot(fx-sx,fz-sz)>(D.on?5:9)||shR!=(D.on?38:75)){
@@ -581,6 +561,7 @@ window.FATHOM={
   SWIMMERS,
   SHY,
   JELLIES,
+  GROUPERS,
   FISHFARM,
   RUINS,
   MAGPIE,
