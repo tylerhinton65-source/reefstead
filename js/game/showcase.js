@@ -18,8 +18,8 @@ const TOWNS=[
     // north: the spire, the highest of all, and a smaller tower joined to it in the air
     ...down(-6,0,1),...up('spire',-7,-3,8),
     ...run(-11,-8,-2),...run(-11,-8,-2,2),...up('round',-14,-3,4),
-    // west: shops and a movie theater under two garden terraces, homes on top, and a bridge north on the second floor
-    ...run(-10,-9,4),...run(-10,-9,4,1),...up('wide',-15,2,2),...up('long',-14,3,3,0,2),...up('round',-14,3,2,0,5),
+    // west: shops, a movie theater and four apartments under two garden terraces, homes on top, and a bridge north on the second floor
+    ...run(-10,-9,4),...run(-10,-9,4,1),...up('wide',-15,2,3),...up('long',-14,3,3,0,3),...up('round',-14,3,2,0,6),
     ...down(-13,0,1,1),
     // south: offices and shops between two farm domes
     ...down(-6,7,8),...up('long',-8,9,2),
@@ -38,8 +38,8 @@ const FILL={
   '-1,3':['canteen','gym','lounge','homes','homes','bar'],
   '-7,-3':['lounge','office','office','homes','homes','lounge','homes','bar'],
   '-14,-3':['garden','pool','lounge','homes'],
-  '-15,2':['shops','cinema'],
-  '-14,3':[,,'canteen','office','homes','lounge','bar'],
+  '-15,2':['shops','cinema','flats'],
+  '-14,3':[,,,'canteen','office','homes','lounge','bar'],
   '-8,9':['canteen','office'],
   '5,12':['lounge','homes','bar'],
   '1,-11':['garden','lounge']

@@ -1,5 +1,5 @@
-/* ---------- Two you have to look for: an octopus and a lionfish ----------
-   There is one of each, and not always (Tyler: "they shouldnt be very common"). The octopus sits on the sea floor in the
+/* ---------- An octopus and lionfish ----------
+   One octopus, and three lionfish near you wherever you are. The octopus sits on the sea floor in the
    colours of the ground. Come close and it blushes red, leaves a cloud of ink and jets off, arms trailing. The lionfish hangs
    beside a coral and spreads its fans.
    SHY.step(dt,t) every frame. SHY.octo.near() and SHY.lion.near() bring one in front of you now. */
@@ -311,47 +311,63 @@ function octoStep(dt,t){
 const eu=new T.Euler;
 
 /* ---- the lionfish ---- */
-const lionIm=new T.InstancedMesh(CREATURES.lionfish(!coarse).geo(),mFish,1),lionFi=strokes(lionIm,1);
+// Three of them, each by its own coral, so there is nearly always one to find (Tyler, Dec 26 2026: "i want to see it!")
+const PRIDE=coarse?2:3,lionIm=new T.InstancedMesh(CREATURES.lionfish(!coarse).geo(),mFish,PRIDE),lionFi=strokes(lionIm,PRIDE);
 lionIm.frustumCulled=false;
 lionIm.visible=false;
 scene.add(lionIm);
-const lion={p:new T.Vector3,home:new T.Vector3,yaw:0,want:0,on:false,wait:50,ph:0,pitch:0,im:lionIm};
-const m4=new T.Matrix4,size=new T.Vector3(.62,.62,.62);
-function lionStep(dt,t){
-  const p=lion.p,c=cam.position,d=p.distanceTo(c);
-  if(!lion.on||d>80&&!seen(p,1)){
-    lion.on=lionIm.visible=false;
-    if((lion.wait-=dt)<0){
-      lion.wait=15;
-      if(spot(18,40,true,lion.home)){
-        p.copy(lion.home);
-        lion.yaw=lion.want=R()*6;
-        lion.on=true;
-        lion.wait=120+R()*240 // once left behind it is a few minutes before the next
+const lions=Array.from({length:PRIDE},(_,i)=>({p:new T.Vector3,home:new T.Vector3,yaw:0,want:0,on:false,wait:2+i*3,tries:0,ph:i*2,pitch:0,s:.62+.07*i,im:lionIm})),lion=lions[0];
+const m4=new T.Matrix4,size=new T.Vector3;
+// swims one of them. True when it is in view
+function lionSwim(l,dt,t){
+  const p=l.p,c=cam.position,d=p.distanceTo(c);
+  if(!l.on||d>65&&!seen(p,1)){
+    l.on=false;
+    if((l.wait-=dt)<0){
+      l.wait=1.5;
+      // where there is no coral or stone it makes do with open sand
+      const bare=++l.tries>6;
+      if(spot(9,34,!bare,l.home)&&!lions.some(o=>o!=l&&o.on&&o.p.distanceTo(l.home)<11)){
+        if(bare)l.home.y+=1.3;
+        p.copy(l.home);
+        l.yaw=l.want=R()*6;
+        l.on=true;
+        l.tries=0;
+        l.wait=3+R()*6
       }
     }
-    return
+    return false
   }
-  lionIm.visible=d<60&&seen(p,1);
   const diver=D.on&&!D.in&&!D.dry,shy=diver?ss(3.2,1.2,d):0;
   // hangs almost still, turning now and then. Near you it shows its side, and backs off slowly if you crowd it
-  if(R()<dt*.09)lion.want=lion.yaw+(R()-.5)*2.4;
+  if(R()<dt*.09)l.want=l.yaw+(R()-.5)*2.4;
   if(diver&&d<7){
     const a=Math.atan2(c.x-p.x,c.z-p.z);
-    lion.want=a+(angle(lion.yaw-a)<0?-1.25:1.25)
+    l.want=a+(angle(l.yaw-a)<0?-1.25:1.25)
   }
-  lion.yaw+=clamp(angle(lion.want-lion.yaw),-.7,.7)*Math.min(1,dt*1.1);
-  v.set(lion.home.x+Math.sin(t*.13)*.7,lion.home.y+Math.sin(t*.37)*.18,lion.home.z+Math.cos(t*.11)*.7).sub(p);
+  const o=t+l.s*90;
+  l.yaw+=clamp(angle(l.want-l.yaw),-.7,.7)*Math.min(1,dt*1.1);
+  v.set(l.home.x+Math.sin(o*.13)*.7,l.home.y+Math.sin(o*.37)*.18,l.home.z+Math.cos(o*.11)*.7).sub(p);
   p.addScaledVector(v,Math.min(1,dt*.25)*(1-shy));
   if(shy)p.addScaledVector(v.copy(p).sub(c).setY(.15).normalize(),dt*.9*shy);
   p.y=Math.max(p.y,H(p.x,p.z)+.6);
   hold1(p,.5);
-  lion.pitch=mix(lion.pitch,.12+.22*shy,Math.min(1,dt));
-  lion.ph+=dt*(1.3+2*shy);
-  if(!lionIm.visible)return;
-  lionIm.setMatrixAt(0,m4.compose(p,qb.setFromEuler(eu.set(lion.pitch+.04*Math.sin(t*.8),lion.yaw,.05*Math.sin(t*.6),'YXZ')),size));
-  lionFi.setXYZ(0,.2+.85*Math.sin(lion.ph),.45,clamp(angle(lion.want-lion.yaw)*-.2,-.4,.4));
-  lionIm.instanceMatrix.needsUpdate=lionFi.needsUpdate=true
+  l.pitch=mix(l.pitch,.12+.22*shy,Math.min(1,dt));
+  l.ph+=dt*(1.3+2*shy);
+  return d<60&&seen(p,1)
+}
+function lionStep(dt,t){
+  let n=0;
+  for(const l of lions){
+    if(!lionSwim(l,dt,t))continue;
+    const o=t+l.s*90;
+    qb.setFromEuler(eu.set(l.pitch+.04*Math.sin(o*.8),l.yaw,.05*Math.sin(o*.6),'YXZ'));
+    lionIm.setMatrixAt(n,m4.compose(l.p,qb,size.setScalar(l.s)));
+    lionFi.setXYZ(n++,.2+.85*Math.sin(l.ph),.45,clamp(angle(l.want-l.yaw)*-.2,-.4,.4))
+  }
+  lionIm.count=n;
+  lionIm.visible=n>0;
+  if(n)lionIm.instanceMatrix.needsUpdate=lionFi.needsUpdate=true
 }
 // for the console and the tests: one right in front of you
 const ahead=m=>{const c=cam.position;cam.getWorldDirection(v);const l=Math.hypot(v.x,v.z)||1;return[c.x+v.x/l*m,c.z+v.z/l*m]};
@@ -372,4 +388,4 @@ function step(dt,t){
   lionStep(dt,t);
   inkStep(dt)
 }
-return{step,octo,lion,ink,skin,body,limbs}})();
+return{step,octo,lion,lions,ink,skin,body,limbs}})();

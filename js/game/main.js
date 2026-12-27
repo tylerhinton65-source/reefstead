@@ -375,30 +375,7 @@ function step(dt){
   WHALE.step(dt,t,labs);
   SWIMMERS.step(dt,t);
   SHY.step(dt,t);
-  // jellies out of view are left out of the picture
-  let seen=0;
-  O.rotation.order='XYZ';
-  for(const[i,j]of jelly.userData.L.entries()){
-    if(i>=jelly.userData.most)break;
-    const p=Math.sin(t*1.6+j.o);
-    O.position.set(j.x+Math.sin(t*.07+j.o)*9,j.y+Math.sin(t*.2+j.o)*3+p*.2,j.z+Math.cos(t*.06+j.o)*9);
-    giveWay(j,O.position,dt);
-    partWays(domes,O.position,j.s+.4);
-    ball.center.copy(O.position);
-    ball.radius=j.s*4+3;
-    if(!viewF.intersectsSphere(ball))continue;
-    O.rotation.set(Math.sin(t*.3+j.o)*.2,j.o,0);
-    O.scale.setScalar(j.s);
-    O.updateMatrix();
-    jelly.setMatrixAt(seen,O.matrix);
-    jelly.setColorAt(seen,j.c);
-    seen++
-  }
-  jelly.count=seen;
-  jelly.visible=seen>0;
-  jelly.instanceColor.needsUpdate=true;
-  jelly.instanceMatrix.needsUpdate=true;
-  jelly.material.uniforms.fd.value=scene.fog.density;
+  JELLIES.step(dt,t);
   camera(dt);
   {
     const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp});
@@ -601,6 +578,7 @@ window.FATHOM={
   rays,
   SWIMMERS,
   SHY,
+  JELLIES,
   FISHFARM,
   RUINS,
   MAGPIE,
