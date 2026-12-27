@@ -1,7 +1,7 @@
 /* ---------- The Greedy Magpie: how the galleon looks, when it is made, and the relic on the captain's desk ----------
    js/galleon.js has the shapes. The wood, gold and glass are kinds of the same effect as Atlantis (RUINS.m), so nothing new has to be prepared.
    Nothing is made until you come within MAKE metres; then it is made a few milliseconds a frame.
-   MAGPIE.step(dt,t) every frame. MAGPIE.go() takes you there (a button on the map in dev mode).
+   MAGPIE.step(dt,t) every frame. MAGPIE.go() takes you there (TRAVEL has the button on the map in dev mode).
    The relic is a find like the others (LOOT, key galleon-relic), so it is saved with them. Bring it to a workbench and MAGPIE.bench()
    turns it into the reward: a choice in new games (js/game/tech.js), and the pieces in js/game/everlight.js in older ones.
    MAGPIE.known(piece) says if a piece may be in the build list yet. */
@@ -251,16 +251,6 @@ api.go=()=>{
   api.now=true;
   for(let i=0;i<40;i++)WILDS.update(1/60,0,D.p,{on:true,yaw:D.yaw,fast:true});
   say('The Greedy Magpie')
-};
-api.button=()=>{
-  const b=document.createElement('button');
-  b.id='wmapG';
-  b.className='steel';
-  b.textContent='Go to the galleon';
-  b.onclick=()=>{WILDS.toggle(false);api.go()};
-  $('wmap').append(b);
-  const was=WILDS.toggle;
-  WILDS.toggle=v=>{was(v);b.hidden=!G.dev}
 };
 return api
 })();

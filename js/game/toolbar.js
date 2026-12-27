@@ -76,6 +76,7 @@ function list(v=!D.menu){
     if(D.card)closeCard();
     if(bp||hold)cancel();
     if(G.story&&!base.m.length)tab='rooms';
+    tab=GUIDE.shelf()||tab;
     unlock()
   }
   D.menu=v;
