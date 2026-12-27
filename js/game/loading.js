@@ -145,7 +145,7 @@ function thumbs(){
 }
 
 /* ---------- How much to draw: 0 is everything, 4 is the least ---------- */
-const QK='reefstead-quality',QN={auto:'automatic',high:'high',medium:'medium',low:'low'},QL={high:0,medium:2,low:3};
+const QW=['best','high','medium','low','lowest'],QK='reefstead-quality',QN={auto:'automatic',high:'high',medium:'medium',low:'low'},QL={high:0,medium:2,low:3};
 const LEVELS=[ // sharpest picture, smooth edges, share of grass, how far fine detail and corals show, soft shading
   {dpr:1.5,aa:4,grass:1,fine:85,see:1,ao:.85},
   {dpr:1.25,aa:4,grass:.55,fine:60,see:.85,ao:.85},
@@ -157,11 +157,18 @@ const jellies=jelly.count,lifeN=eels.children.map(m=>[m,m.count]),LIFE=[1,.85,.6
 let level=0,choice='auto',tSkip=0,known=false;
 // from the third level down, small parts of rooms, furniture and parked subs are left out sooner
 const closer=()=>[1,1,.75,.5,.35][level];
-try{const q=JSON.parse(localStorage.getItem(QK));if(q&&QN[q.c])choice=q.c;level=q&&q.l||0;known=!!q&&q.g===gpu}catch(e){}
-const keepQ=()=>{try{localStorage.setItem(QK,JSON.stringify({c:choice,l:level,g:gpu}))}catch(e){}};
+try{const q=JSON.parse(localStorage.getItem(QK));if(q&&QN[q.c])choice=q.c;known=!!q&&q.g===gpu&&q.v==2;level=known&&q.l||0}catch(e){}
+const keepQ=()=>{try{localStorage.setItem(QK,JSON.stringify({v:2,c:choice,l:level,g:gpu}))}catch(e){}};
 // a chip built into the processor starts low, a real card starts high. After that, carry on from last time,
 // unless the game is now on a different card: what the old one managed says nothing about this one
 const basicChip=/swiftshader|basic render|intel(?!.*\barc\b)/i.test(gpu);
+// A real card has pixels to spare: what slows it down is the number of things. So it leaves out small things first,
+// and edges stay smooth. Without this the picture went blocky on a card that ran everything at full speed.
+if(!coarse&&!basicChip){
+  Object.assign(LEVELS[2],{dpr:1.25,aa:4});
+  Object.assign(LEVELS[3],{dpr:1,aa:4});
+  Object.assign(LEVELS[4],{dpr:.85,aa:2})
+}
 const startLevel=()=>choice!='auto'?QL[choice]:known?level:basicChip?3:0;
 function setQuality(l){
   level=clamp(l,0,LEVELS.length-1);
@@ -180,16 +187,24 @@ function setQuality(l){
   size();
   T1.t=T1.n=T1.bad=0;
   tSkip=20;
-  keepQ()
+  keepQ();
+  qText()
 }
 /* Automatic quality, called every frame. Slow for two seconds in a row: draw less. Smooth for a while: try
    drawing more, and step back at once if that costs smoothness. `top` is the best level worth trying, and it
-   opens up again after a wait that doubles each time, so one bad moment never leaves the picture dull for good. */
-const T1={t:0,n:0,bad:0,good:0,slow:0,top:0,wait:0,again:240,trial:0,from:-1,was:0,cap:false};
+   opens up again after a wait that doubles each time, so one bad moment never leaves the picture dull for good.
+   Seconds spent building something new (a game opening, a city going up, new effects) say nothing about the card
+   and don't count: `rest` after a load, `made` for the rest. */
+const T1={t:0,n:0,bad:0,good:0,slow:0,top:0,wait:0,again:30,trial:0,rest:0,busy:0,made:0,told:false,from:-1,was:0,cap:false};
 try{if(+sessionStorage.getItem('again'))T1.top=known?level:0}catch(e){} // the graphics just gave up: don't climb back
 function tune(raw){
   const q=T1,last=LEVELS.length-1;
   if(choice!='auto'||document.hidden||raw>4)return;
+  if(q.rest>0){
+    q.rest-=Math.min(raw,.1);
+    q.t=q.n=q.slow=q.bad=0;
+    return
+  }
   if(tSkip>0&&raw<.2){tSkip--;return}
   if(q.wait>0&&(q.wait-=raw)<=0)q.top=0;
   q.t+=raw;
@@ -198,6 +213,10 @@ function tune(raw){
   if(q.t<1||q.n<4)return;
   const f=q.t/q.n,slow=f>1/38&&q.slow>q.n/2; // one long hitch in a smooth second doesn't count
   q.t=q.n=q.slow=0;
+  const made=gl.info.memory.geometries+gl.info.programs.length*5,building=Math.abs(made-q.made)>5;
+  q.made=made;
+  if(slow&&building&&q.busy++<15)return; // not for ever: then it really is too much
+  if(!building)q.busy=0;
   if(q.trial>0){
     q.trial--;
     if(f>1/50&&++q.bad>1){ // drawing more was too much here
@@ -224,7 +243,8 @@ function tune(raw){
   if(level<last){
     const l=Math.min(last,level+(f>.07?2:1));
     ceiling(level+1);
-    return setQuality(l)
+    setQuality(l);
+    return tellLess()
   }
   // drawing the least didn't help, so something else sets the pace, such as a browser saving battery at 30 frames
   if(q.from<last&&q.was<.045&&f>q.was*.9){
@@ -237,9 +257,17 @@ function tune(raw){
 function ceiling(l){
   T1.top=Math.min(l,LEVELS.length-1);
   T1.wait=T1.again;
-  T1.again*=2
+  T1.again=Math.min(T1.again*2,480)
 }
-const qText=()=>option('mQual','Picture quality',QN[choice]);
+// call this when a lot is about to be built at once
+function restTune(s=8){T1.rest=Math.max(T1.rest,s)}
+// once each time you play, so a plainer picture is never a riddle
+function tellLess(){
+  if(T1.told||menuUp||level<2)return;
+  T1.told=true;
+  say('Drawing a little less to stay smooth. You can choose Picture quality in the pause menu')
+}
+const qText=()=>option('mQual','Picture quality',QN[choice]+(choice=='auto'?`, now ${QW[level]}`:''));
 qText();
 $('mQual').onclick=()=>{
   const K=Object.keys(QN);
