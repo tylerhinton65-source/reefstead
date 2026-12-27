@@ -195,7 +195,7 @@ One goal at a time for a new game, in the goal line that was always there: into 
 - `STEPS` is the whole tutorial: `done` looks at the game, not at how you got there, so steps skip themselves and nothing is ever locked. `wait` lets a step pass by itself. To change the order or words, change that list. Only ask for things that are open from the start.
 - Nothing shows on the boat: it starts with your first jump into the water (Tyler, Dec 27 2026). Power can be a turbine, or solar with a battery.
 - `want` names a piece, or a few: the build list opens on the shelf of the first and they glow until one is built.
-- A step says a line when it begins if `js/lines.js` has a list called `goal` plus its id (`goalcut`, `goalpower`, `goaljobs`).
+- A step says a line when it begins if `js/lines.js` has a list called `goal` plus its id (`goalcut`, `goalpower`, `goaljobs`). `goalair` follows `goalspare` after 14 seconds, `signalride` replaces `signal` if you have the scooter, and `goaljobstouch` is for phones.
 - Outpost 7 and the signal are a purple mark on the heading strip, the small map and the big map (`GUIDE.signal()`). After a while the usual goals show at home, so nobody has to go.
 - Leaks, trouble, hunger and thirst go before it. It works in dev mode too.
 - The steps before the signal are only on show within 140 m of home (`near` in `storyGoal`), so they don't follow you round a wreck. They come back when you do.
