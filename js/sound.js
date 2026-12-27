@@ -266,6 +266,7 @@ api.update=(dt,s)=>{if(!A||!on)return;const t=now();to(N.cut.gain,ex.cut?.16:0,.
   }
   to(N.motor.gain,s.on&&!dry&&s.motor!==false&&!mac.sub?.01+sp*.04:0,.1);const mf=46+sp*62;to(N.m1.frequency,mf,.15);to(N.m2.frequency,mf*2.01,.15);to(N.m3.frequency,mf*4,.15);
   to(N.mus.frequency,out?5200:dry?3400:mix(3400,1800,dp),1);const rg=s.on?cl(1-(s.ring??1e9)/55,0,1):0;to(N.ring.gain,rg*rg*.2,.5);const half=s.day<.35?1.0595:1;N.rs.forEach((o,i)=>to(o.frequency,[110,110.45,165.2,220.7,329.4][i]*half,6));
+  if(s.mute)T0.mus=Math.max(T0.mus,t+3);
   if(t>T0.mus-1){T0.mus=Math.max(T0.mus,t+.05);T0.mus+=music(T0.mus,s)}
   if(u){const cave=cl(1-(s.cave??1e9)/20,0,1);if(t>T0.crack){T0.crack=t+rnd(.05,.5)*(1+dp*3);const g=gain(0,pan(rnd(-1,1),N.under)),b=filt('bandpass',rnd(2400,5200),4,g),q=A.createBufferSource();q.buffer=N.wh;q.connect(b);q.start(t,Math.random()*2);q.stop(t+.03);env(g,t,.001,rnd(.03,.11)*(1-dp*.7),.001,.012)}
     if(t>T0.whale){T0.whale=t+rnd(160,320);if(!ex.whaleNear)whale(t+.1,.6)}if(cave>0&&t>T0.drip){T0.drip=t+rnd(.5,2.2);soft(t,nt(pick([74,77,79,81,84,86,89])),.035*cave,1.6,N.wet)}if((s.wreck??1e9)<26&&t>T0.creak){T0.creak=t+rnd(6,15);creak(t)}
@@ -371,6 +372,19 @@ api.play=n=>{if(!A||!on)return;const t=now()+.01;
   else if(n=='comm'){puff(t,.12,2400,.05,N.fx,3200);[74,81].forEach((m,i)=>soft(t+.06+i*.11,nt(m),.06,.5,N.fx))}
   else if(n=='tap')soft(t,nt(79),.03,.14,N.fx);
   else if(n=='hatch'){puff(t,.7,700,.22,N.fx,240);bell(t+.5,130,.09,N.fx,[[1,1,.4],[1.6,.6,.3],[2.7,.3,.2]],.8)}};
+const live0=api.play;
+// the office (js/game/intro.js): soft steps on carpet, knuckles on a wall, plastic, coffee, and things that break
+const OFFICE_FX={
+  pad:t=>puff(t,.06,rnd(170,230),.3,N.fx,90),
+  knock:t=>[0,.17].forEach(d=>{puff(t+d,.05,420,.5,N.fx,190);bell(t+d,210,.05,N.fx,[[1,1,.3],[2.3,.5,.2]],.2)}),
+  whoosh:t=>puff(t,.24,420,.3,N.fx,1700),
+  clatter:t=>{for(let i=0;i<3;i++){const d=i*rnd(.04,.08);puff(t+d,.04,rnd(1200,2400),.32/(i+1),N.fx,700);bell(t+d,rnd(620,900),.05/(i+1),N.fx,[[1,1,.3],[2.7,.6,.2]],.18)}},
+  smash:t=>{puff(t,.09,260,.7,N.fx,90);for(let i=0;i<9;i++)puff(t+.01+rnd(0,.22),.025,rnd(1700,3800),rnd(.1,.26),N.fx,rnd(900,1800));for(let i=0;i<4;i++)bell(t+rnd(.02,.3),rnd(1100,2300),.022,N.fx,[[1,1,.3],[2.4,.5,.2]],.22)},
+  crash:t=>{puff(t,.2,170,.85,N.fx,55);puff(t+.02,.12,900,.35,N.fx,300);bell(t+.02,88,.1,N.fx,[[1,1,.5],[1.7,.6,.35],[2.9,.4,.2]],.7);puff(t+.19,.08,240,.35,N.fx,100)},
+  spill:t=>{bell(t,980,.06,N.fx,[[1,1,.4],[2.6,.6,.3],[4.2,.3,.2]],.4);bell(t+.16,860,.03,N.fx,[[1,1,.3],[2.6,.5,.2]],.3);puff(t+.08,.6,1100,.24,N.fx,380);for(let i=0;i<8;i++)bub(t+.3+i*.13+rnd(0,.07),rnd(700,1300),.03,rnd(-.4,.4))}
+};
+api.play=n=>{if(OFFICE_FX[n]){if(A&&on)OFFICE_FX[n](now()+.01)}else live0(n)};
+api.quiet=()=>{if(!A)return;tape();T0.mus=now()+3}; // the music fades out, and waits while update() is told to mute
 const live=f=>(...a)=>{if(A&&on)f(now()+.01,...a)};
 Object.assign(api,{grunt:live(grunt),bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
  clicks:live(t=>{for(let i=0;i<9;i++)bell(t+i*.05+rnd(0,.02),rnd(2400,3300),.02,N.wet,[[1,1,1]],.03);for(const[d,a,b]of[[.6,1300,3000],[.95,2600,1500]]){const g=gain(0,N.wet),o=osc('sine',a,g,t+d,t+d+.5);o.frequency.setValueAtTime(a,t+d);o.frequency.exponentialRampToValueAtTime(b,t+d+.3);env(g,t+d,.04,.035,.05,.3)}}),

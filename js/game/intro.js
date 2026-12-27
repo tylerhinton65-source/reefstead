@@ -1,0 +1,748 @@
+/* ---------- The opening: your last day at the office ----------
+   A new game starts here (`of:1` in the save) and ends on the boat. js/office.js has the shapes, OFFICETALK in js/lines.js the words.
+   The office is a scene of its own. While INTRO.on, frame() in main.js runs this instead of the sea, so the game waits underneath,
+   ready on the boat, and nothing out there costs anything.
+   play() is the whole story from top to bottom, one step after the other: `yield` means "until the next frame". To add a step, add a line there.
+   Everybody plays it once. After quitting (SEEN, kept per device) it can be skipped, and dev mode has a button to play it again.
+   Coming next: the street, the bank and the boat trip. They go where the card with THEN shows. */
+const INTRO=(()=>{
+const O=OFFICE,P=O.parts,UP=100,SEEN='reefstead-office',J=OFFICETALK.jerry; // UP: above sea level, where nothing grows algae
+const THEN=['You took out all of your savings.','You bought a boat. You have never driven a boat.','They say Atlantis is out there. So is everyone who isn\'t Jerry.'];
+let on=false,due=false,sc=null,root=null,sun2=null,it=null,m={},pic={},boss=null,ready=false,hands=null,lampM=null;
+let clock=0,shake=0,punch=0,flick=0,rage=0,red=0,hush=0,steps=0,foot=0;
+const me={x:0,z:0,y:1.2,eye:1.2,yaw:0,pit:0,v:new T.Vector3,sit:true,jx:0,jy:0};
+const K={},fly=[],blocks=new Set;
+let hits=0,focus=null,spots=[],heldM=null;
+const seen=()=>{try{return localStorage.getItem(SEEN)=='1'}catch(e){return false}};
+
+/* ---- words on screen ---- */
+const ui=document.createElement('div');
+ui.id='office';
+ui.hidden=true;
+ui.innerHTML=`<div id="ofRed"></div><div id="ofDot"></div><div id="ofUse"></div><div id="ofBig" aria-hidden="true"></div>
+<div id="ofBar" hidden><b>Keeping it together</b><i><u></u></i><span></span></div>
+<ul id="ofList" class="metal small" hidden></ul><div id="ofGoal" class="metal small" hidden></div>
+<div id="ofSay" role="status" hidden><b></b><span></span></div><div id="ofFade"></div><div id="ofCard"></div>
+<button id="ofSkip" class="steel" hidden></button>`;
+document.body.append(ui);
+const goal=t=>{$('ofGoal').textContent=t||'';$('ofGoal').hidden=!t};
+const show=(who,t)=>{const e=$('ofSay');e.hidden=!t;if(t){e.firstChild.textContent=who;e.firstChild.hidden=!who;e.lastChild.textContent=t;e.className=who?'':'mind'}};
+const big=(t,low='')=>{const e=$('ofBig');e.textContent=t;e.className=low;void e.offsetWidth;e.classList.add('go')}; // low: under Jerry's face, not over it
+const click=()=>coarse?'Tap':'Click';
+
+/* ---- building it, the first time ---- */
+const mPic=new T.MeshBasicMaterial({color:0xd8d8d8});
+function picture(q){
+  const c=document.createElement('canvas'),k=coarse?.6:1;
+  c.width=q.px[0]*k;
+  c.height=q.px[1]*k;
+  const x=c.getContext('2d');
+  x.scale(k,k);
+  if(q.draw)q.draw(x,...q.px);
+  const t=new T.CanvasTexture(c),a=mPic.clone();
+  t.colorSpace=T.SRGBColorSpace;
+  t.anisotropy=4;
+  a.map=t;
+  const o=new T.Mesh(new T.PlaneGeometry(q.w,q.h),a);
+  o.position.set(...q.at);
+  o.rotation.set(0,q.ry||0,q.rz||0,'YXZ');
+  o.visible=!q.hide;
+  root.add(o);
+  return{o,x,t,q}
+}
+const solid=(k,cast=true)=>{const o=new T.Mesh(k.geo(),mHull);o.castShadow=cast;o.receiveShadow=true;return o};
+function make(){
+  sc=new T.Scene;
+  sc.environment=scene.environment;
+  sc.background=new T.Color('#9fc3d3');
+  sc.fog=new T.FogExp2(0,0);
+  root=new T.Group;
+  root.position.y=UP;
+  sc.add(root);
+  // the same number and kind of lights as the sea, so every effect that is already prepared works here too
+  scene.traverse(l=>{
+    if(!l.isLight)return;
+    const q=l.clone(false);
+    q.intensity=0;
+    sc.add(q);
+    if(q.target)sc.add(q.target);
+    if(l==hemi){q.intensity=.62;q.color.set('#f4f6ef');q.groundColor.set('#b7ab98')}
+    if(l==sun)sun2=q
+  });
+  sun2.intensity=.95;
+  sun2.color.set('#fff6e2');
+  sun2.position.set(1.6,UP+12,1.8);
+  sun2.target.position.set(-1.4,UP,-4.4);
+  sun2.position.x=sun2.target.position.x+2.2;
+  sun2.position.z=sun2.target.position.z+1.4;
+  Object.assign(sun2.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:2,far:24});
+  sun2.shadow.normalBias=.015;
+  sun2.shadow.camera.updateProjectionMatrix();
+  const k=new Kit;
+  O.rooms(k);
+  root.add(solid(k));
+  if(k.B.p.length){const f=new T.Mesh(k.geo(k.B),mHull);f.castShadow=f.receiveShadow=true;root.add(f)}
+  const g=k.glass();
+  if(g)root.add(new T.Mesh(g,mGlass));
+  const c=new Kit;
+  O.ceiling(c);
+  root.add(solid(c,false));
+  const l=new Kit;
+  for(const[x,z]of O.lampAt)l.at(x,O.TOP-.03,z,0,()=>O.lamp(l));
+  lampM=solid(l,false);
+  root.add(lampM);
+  for(const n in P){
+    if(n=='cap')continue;
+    const q=new Kit;
+    P[n].mk(q);
+    m[n]=solid(q);
+    root.add(m[n])
+  }
+  const q=new Kit;
+  P.cap.mk(q);
+  m.caps=new T.InstancedMesh(q.geo(),mHull,40);
+  m.caps.frustumCulled=false;
+  root.add(m.caps);
+  for(const n in O.pictures)pic[n]=[].concat(O.pictures[n]).map(picture);
+  hands=new T.Group;
+  const body=new T.Group;
+  body.rotation.y=PI;
+  hands.add(body);
+  hands.arms=[1,-1].map(s=>{ // a pair of rolled-up sleeves
+    const k=new Kit,g=new T.Group,AT=[.47,-.27,-.9];
+    ARMS.mk(k,{side:1,open:true,suit:'#dfe5ec',trim:'#d5dce4',glove:'#c08a68'});
+    const o=new T.Mesh(k.geo(),mHull);
+    o.frustumCulled=false;
+    o.position.set(-AT[0],-AT[1],-AT[2]);
+    g.position.set(AT[0]*s,AT[1],AT[2]);
+    g.scale.x=s;
+    g.add(o);
+    body.add(g);
+    return g
+  });
+  sc.add(hands);
+  spots=[
+    {id:'stapler',n:()=>heldM?'Throw it':'Grab the stapler',at:()=>heldM?null:m.stapler.position,f:staple},
+    {id:'keys',n:()=>['Smash the keyboard','Again','One more time'][did.keys]||'',at:()=>[-2.5,.8,-.93],f:smash},
+    {id:'chair',n:()=>'Knock over the chair',at:()=>[m.chair.position.x,.6,m.chair.position.z],f:topple},
+    {id:'door',n:()=>'Open Jerry\'s door',at:()=>[0,1.3,O.GLASS],r:1.9,f:kick},
+    {id:'button',n:()=>'Call the elevator',at:()=>P.button.at,f:()=>{go.button=1;m.button.position.z+=.008;SOUND.play('switch')}}
+  ]
+}
+
+/* ---- Jerry ---- PEOPLE.JERRY, or a stand-in until there is one. A colonist's body, but never on the list of colonists */
+const who=()=>PEOPLE.JERRY||{...PEOPLE.WHO[2],id:'jerry0',suit:'#c3ced8',trim:'#7a2f35',cut:0,skin:'#e0ad8d',beard:0};
+function jerry(){
+  if(boss||!FOLK.ready(who()))return;
+  const w=who(),r=FOLK.rig(w);
+  sc.add(r.g);
+  FOLK.wear(r,false);
+  r.g.visible=true;
+  boss={i:99,w,r,p:new T.Vector3(1,UP,-8),yaw:0,pose:'stand',speed:0,stride:0,legs:[],spot:null,out:false,hello:1e9,wave:0,talk:0,says:0,you:null,mood:null,task:{up:.5},way:[]}
+}
+function bossStep(dt){
+  const c=boss;
+  if(!c)return;
+  let turn=null;
+  if(c.way.length){
+    const[x,z]=c.way[0],dx=x-c.p.x,dz=z-c.p.z,d=Math.hypot(dx,dz);
+    c.speed=mix(c.speed,1.35,Math.min(1,dt*5));
+    c.pose='walk';
+    if(d<.08)c.way.shift();
+    else{
+      const s=Math.min(d,c.speed*dt);
+      c.p.x+=dx/d*s;
+      c.p.z+=dz/d*s;
+      c.stride+=s;
+      turn=Math.atan2(dx,dz)
+    }
+    if(!c.way.length){c.pose='stand';c.speed=0}
+  }else if(c.you&&c.pose=='stand')turn=Math.atan2(me.x-c.p.x,me.z-c.p.z);
+  if(turn!=null){const d=Math.atan2(Math.sin(turn-c.yaw),Math.cos(turn-c.yaw));c.yaw+=d*Math.min(1,dt*6)}
+  if(c.you)c.you.p.set(me.x,UP,me.z);
+  c.says=mix(c.says,c.talk>clock?1:0,Math.min(1,dt*6));
+  FOLK.pose(c,dt,clock)
+}
+const YOU={i:0,p:new T.Vector3};
+
+/* ---- things that fly about ---- */
+const inCube=(x,z)=>x<-1.1&&z<1.5&&z>-1.5;
+const under=(x,z)=>inCube(x,z)&&(z<-.72||x<-3.5&&z<1.4)?O.DESKY:x<-.55&&x>-2.65&&z<-10.6&&z>-11.58?.78:0;
+function toss(o,v,w,r=.02,end){fly.push({o,v,w,r,end,n:0})}
+function flyStep(dt){
+  for(let i=fly.length-1;i>=0;i--){
+    const q=fly[i],p=q.o.position,x=p.x,z=p.z;
+    q.v.y-=9.8*dt;
+    p.addScaledVector(q.v,dt);
+    q.o.rotation.x+=q.w.x*dt;
+    q.o.rotation.y+=q.w.y*dt;
+    q.o.rotation.z+=q.w.z*dt;
+    // your screen, the padded walls, and the walls of the building
+    if(q.end&&!pic.broken[0].o.visible&&Math.abs(p.x+2.5)<.32&&p.y>.84&&p.y<1.28&&p.z<-1.2&&z>=-1.2){q.v.z*=-.3;q.v.x*=.4;p.z=-1.19;crack()}
+    const low=p.y<1.42;
+    for(const[a,l]of[['x',[O.L+.05,O.RT-.05,...(low?[-1.1]:[])]],['z',[O.BACK+.05,O.END-.05,O.GLASS,...(low?[-1.5,1.5,-4.5]:[])]]]){
+      const was=a=='x'?x:z;
+      for(const w of l)if((was-w)*(p[a]-w)<=0&&was!=p[a]&&(a=='x'?w!=-1.1||z<0&&z>-1.5:w<=-9||w==O.END-.05||x<-1.1)){p[a]=was;q.v[a]*=-.35;q.w.multiplyScalar(-.6);hit(q)}
+    }
+    const f=under(p.x,p.z)+q.r;
+    if(p.y<f&&p.y>f-.3){
+      p.y=f;
+      if(q.v.y<-1)hit(q);
+      q.v.y*=-.32;
+      q.v.x*=.6;
+      q.v.z*=.6;
+      q.w.multiplyScalar(.5);
+      if(Math.abs(q.v.y)<.35){
+        q.o.rotation.x=Math.round(q.o.rotation.x/PI)*PI;
+        q.o.rotation.z=Math.round(q.o.rotation.z/PI)*PI;
+        fly.splice(i,1)
+      }
+    }
+  }
+}
+function hit(q){if(q.end&&q.n++<4)SOUND.play('clatter')}
+function crack(){pic.broken[0].o.visible=true;pic.desk[0].o.visible=false;SOUND.play('smash');shake=.5}
+const capO=new T.Object3D,caps=[];
+function pop(n){
+  for(let i=0;i<n&&caps.length<40;i++){
+    const o=new T.Object3D;
+    o.position.set(-2.5+(R()-.5)*.38,O.DESKY+.04,-.93+(R()-.5)*.12);
+    caps.push(o);
+    toss(o,new T.Vector3((R()-.5)*2.4,1.6+R()*2.2,(R()-.2)*2),new T.Vector3(R()*20-10,R()*20-10,R()*20-10),.008)
+  }
+}
+function capStep(){
+  for(let i=0;i<40;i++){
+    const o=caps[i]||capO;
+    if(!caps[i])o.position.y=-9;
+    o.updateMatrix();
+    m.caps.setMatrixAt(i,o.matrix)
+  }
+  m.caps.instanceMatrix.needsUpdate=true
+}
+
+/* ---- the rage ---- */
+let did={},go={},slam=0,grip=0,tip=null;
+const RAGE=[['stapler','Throw the stapler',1],['keys','Smash the keyboard',3],['chair','Knock over the chair',1]];
+function list(){
+  $('ofList').replaceChildren(...RAGE.map(([k,t,n])=>{
+    const e=document.createElement('li');
+    e.className=did[k]>=n?'done':'';
+    e.textContent=n>1?`${t}  ${Math.min(did[k],n)} of ${n}`:t;
+    return e
+  }))
+}
+const face3=()=>new T.Vector3(-Math.sin(me.yaw)*Math.cos(me.pit),Math.sin(me.pit),-Math.cos(me.yaw)*Math.cos(me.pit));
+function staple(){
+  if(!heldM){heldM=m.stapler;SOUND.play('switch');return}
+  const f=face3(),o=heldM;
+  heldM=null;
+  o.position.set(me.x,me.y-.06,me.z).addScaledVector(f,.35);
+  toss(o,f.multiplyScalar(8.5).add(new T.Vector3(0,1.4,0)),new T.Vector3(14,6,3),.02,1);
+  slam=.6;
+  SOUND.play('whoosh');
+  did.stapler=1;
+  list()
+}
+function smash(){
+  if(slam>.25)return;
+  slam=1;
+  did.keys++;
+  go.bang=.12
+}
+function bang(){
+  shake=.35+did.keys*.15;
+  pop(6+did.keys*4);
+  SOUND.play('smash');
+  if(did.keys>2)for(const[n,s]of[['keyL',-1],['keyR',1]])toss(m[n],new T.Vector3(s*(.8+R()),1.8,.5),new T.Vector3(R()*4-2,s*3,s*5),.012,1);
+  else for(const[n,s]of[['keyL',-1],['keyR',1]]){m[n].rotation.set(0,(R()-.5)*.1,s*.05*did.keys);m[n].position.y=O.DESKY+.012*did.keys}
+  list()
+}
+function topple(){
+  const p=m.chair.position,a=Math.atan2(p.x-me.x,p.z-me.z);
+  tip={t:0,a,x:p.x,z:p.z,y:m.chair.rotation.y};
+  did.chair=1;
+  SOUND.play('whoosh');
+  list()
+}
+const qT=new T.Quaternion,qY=new T.Quaternion,ax=new T.Vector3,YY=new T.Vector3(0,1,0);
+function chairStep(dt){
+  if(!tip||tip.t>=1)return;
+  const was=tip.t;
+  tip.t=Math.min(1,tip.t+dt*1.7);
+  const t=tip.t,f=t<.6?(t/.6)**2:1-.12*Math.sin((t-.6)/.4*PI);
+  ax.set(Math.cos(tip.a),0,-Math.sin(tip.a));
+  m.chair.quaternion.copy(qT.setFromAxisAngle(ax,f*1.5)).multiply(qY.setFromAxisAngle(YY,tip.y));
+  m.chair.position.set(clamp(tip.x+Math.sin(tip.a)*.35*t,-3.2,-1.7),.27*f,clamp(tip.z+Math.cos(tip.a)*.35*t,-.4,.85));
+  if(was<.6&&t>=.6){SOUND.play('crash');shake=.6}
+}
+let doorA=0,doorTo=0,lift=0,liftTo=0;
+function kick(){doorTo=-1.75;go.door=1;SOUND.play('crash');shake=.7}
+
+/* ---- the story ---- */
+const wait=function*(s){for(let t=0;t<s;t+=go.dt)yield};
+const until=function*(f){while(!f())yield};
+let voice=null;
+function sound(t,vol=1){ // a recorded line. Gives a function that says whether it is over
+  const guess=.8+t.length*.05,t0=clock;
+  if(!SOUND.on||VOICE.mode!='on')return()=>clock-t0>guess;
+  const a=voice=new Audio(VOICE.clip(t));
+  let over=false,bad=false;
+  a.volume=vol;
+  a.onended=()=>over=true;
+  a.onerror=()=>bad=true;
+  const p=a.play();
+  if(p)p.catch(()=>bad=true);
+  return()=>over||bad&&clock-t0>guess||clock-t0>guess*2+3
+}
+function*says(t,vol){
+  show('Jerry',t);
+  const over=sound(t,vol);
+  if(boss)boss.talk=clock+99;
+  yield*until(over);
+  if(boss)boss.talk=0;
+  yield*wait(.35);
+  show()
+}
+function*thinks(t,s=2.2){show('',t);yield*wait(s);show()}
+function*face(x,z,y=1.5,s=1){ // your head turns, then it is yours again
+  const y0=me.yaw,p0=me.pit;
+  for(let t=0;t<s;t+=go.dt){
+    const a=Math.atan2(me.x-x,me.z-z),d=Math.atan2(Math.sin(a-y0),Math.cos(a-y0)),k=ss(0,1,t/s);
+    me.yaw=y0+d*k;
+    me.pit=mix(p0,Math.atan2(y-me.y,Math.hypot(x-me.x,z-me.z)),k);
+    yield
+  }
+}
+const CALM=['Breathe.','It\'s fine. This is fine.','Think of the dental plan.','There is no dental plan.','Count to ten. One. Two. Two weeks.','Train my own replacement?','Two. Weeks.','He checked with HIMSELF.','Happy place. Happy place. It\'s the sea.','I made that slide at 3 a.m.'];
+function*temper(){
+  const bar=$('ofBar'),u=bar.querySelector('u'),n=bar.querySelector('span');
+  let v=1,t=0,k=0,next=0;
+  bar.hidden=false;
+  n.textContent=coarse?'Tap, tap, tap!':'Click as fast as you can!';
+  hits=0;
+  while(v>0){
+    t+=go.dt;
+    v=Math.min(1,v-(.075+.03*t)*go.dt+hits*.05*Math.max(.15,1-t/11));
+    k+=hits;
+    // the faster you click, the more you get to think
+    if(t>next+3.2||k>=5&&t>next+1.1){k=0;next=t;show('',CALM[temper.i++%CALM.length])}
+    if(hits)grip=1;
+    hits=0;
+    rage=1-v;
+    shake=Math.max(shake,rage*rage*.12);
+    u.style.width=Math.max(0,v*100)+'%';
+    bar.style.transform=`translateX(-50%) translate(${(R()-.5)*rage*9}px,${(R()-.5)*rage*9}px)`;
+    yield
+  }
+  bar.classList.add('gone');
+  show()
+}
+function*spill(){ // the elbow finds the mug
+  const a=m.mug,p0=a.position.clone();
+  SOUND.play('spill');
+  m.coffee.visible=false;
+  m.spill.visible=true;
+  for(let t=0;t<.7;t+=go.dt){
+    const k=Math.min(1,t/.3);
+    a.rotation.z=k*PI/2;
+    a.position.set(p0.x-.05*k,O.DESKY+.042*k,p0.z+.03*k);
+    m.spill.scale.set(.1+.9*ss(0,.7,t),1,.1+.9*ss(0,.7,t));
+    yield
+  }
+}
+function*play(){
+  // 4:52 on a Tuesday
+  goal('');
+  $('ofCard').innerHTML='<p>Tuesday, 4:52 p.m.</p>';
+  yield*wait(2);
+  $('ofCard').textContent='';
+  $('ofFade').className='';
+  go.look=1;
+  yield*wait(1.2);
+  yield*thinks('Fourteen versions. Jerry has to like this one.',3);
+  yield*until(()=>boss||clock>60);
+  // Jerry
+  const c=boss;
+  if(c){c.p.set(.45,UP,-4);c.yaw=0;c.way=[[.4,.2],[-1.02,.62]]}
+  yield*wait(1.7);
+  SOUND.play('knock');
+  show('Jerry',J.hey);
+  yield*face(-1.0,.62,1.5,1);
+  if(c){c.you=YOU;c.mood=[.8,.35,0,.05]}
+  yield*says(J.hey);
+  if(c)c.mood=[.15,.5,.25,.1];
+  yield*says(J.deck);
+  yield*says(J.what);
+  if(c)c.mood=[.45,.1,0,.15];
+  yield*says(J.cut);
+  yield*says(J.pay);
+  if(c)c.mood=[.9,.6,0,0];
+  yield*says(J.train);
+  if(c){c.you=null;c.wave=clock+1.6;c.mood=[.9,.4,0,0]}
+  yield*says(J.bye);
+  if(c)c.way=[[.3,.4],[.35,-8.6],[.1,-10.1],[.25,-12.2],[-1.6,-12.2]];
+  // the bar
+  yield*wait(.7);
+  yield*face(-2.4,-1.1,.95,.9);
+  yield*temper();
+  yield*spill();
+  $('ofBar').hidden=true;
+  yield*thinks('...',1.1);
+  yield*thinks('You know what?',1.3);
+  big('NO.');
+  shake=1;
+  red=1;
+  SOUND.play('crash');
+  yield*wait(.8);
+  // up from the chair, and nothing on this desk is safe
+  me.sit=false;
+  go.up=1;
+  const ch=m.chair.position.clone(),x0=me.x,z0=me.z;
+  for(let t=0;t<.6;t+=go.dt){const k=ss(0,.6,t);m.chair.position.set(mix(ch.x,-2.9,k),0,mix(ch.z,.78,k));m.chair.rotation.y=PI+k*.7;me.x=mix(x0,-2.35,k);me.z=mix(z0,-.2,k);yield}
+  did={stapler:0,keys:0,chair:0};
+  list();
+  $('ofList').hidden=false;
+  blocks.add('cube');
+  yield*until(()=>RAGE.every(([k,,n])=>did[k]>=n));
+  yield*wait(1);
+  $('ofList').hidden=true;
+  blocks.delete('cube');
+  if(c){c.way=[];c.p.set(-1.6,UP,-12.0);c.yaw=0;c.pose='sit'}
+  goal('Now find Jerry');
+  yield*until(()=>me.x>-.75);
+  goal('');
+  go.yell=1;
+  yield*until(()=>go.yell==2);
+  sound(OFFICETALK.yell.jerry);
+  big('JERRY!');
+  shake=1.2;
+  red=.45;
+  punch=1;
+  flick=1.5;
+  yield*wait(1.7);
+  show('Jerry',J.shut);
+  yield*says(J.shut,.5);
+  goal('Walk into Jerry\'s office');
+  yield*until(()=>go.door);
+  goal('');
+  yield*wait(.6);
+  if(c){c.you=YOU;c.mood=[.5,1,0,0];c.pose='stand';c.p.z=-11.95;m.bossChair.position.z=-12.45}
+  yield*says(J.oh);
+  goal('Tell Jerry');
+  for(const[t,a,mood]of[['I quit.',J.quit,[.2,.6,.3,0]],['Train your own replacement.',J.who,[-.4,.9,.1,0]],['I\'m going to find Atlantis.',J.sea,[-.1,.3,.5,.2]]]){
+    go.line=t;
+    yield*until(()=>!go.line);
+    goal('');
+    big(t,'low');
+    shake=.5;
+    punch=.6;
+    red=.6;
+    SOUND.play('whoosh');
+    if(c)c.mood=mood;
+    yield*wait(1.5);
+    yield*says(a)
+  }
+  // your badge, on his desk
+  m.badge.visible=true;
+  m.badge.position.set(me.x,me.y-.25,me.z).addScaledVector(face3(),.3);
+  {const to=new T.Vector3(-1.5,.9,-11),v=to.sub(m.badge.position).multiplyScalar(2);v.y+=2.2;toss(m.badge,v,new T.Vector3(0,9,0),.004,1)}
+  try{localStorage.setItem(SEEN,'1')}catch(e){}
+  skipSign();
+  red=0;
+  goal('Leave. Take the elevator');
+  yield*until(()=>me.z>-8.3||go.button);
+  if(c)c.mood=[-.2,.8,.2,0];
+  yield*says(J.last,.6);
+  yield*until(()=>go.button);
+  yield*wait(.8);
+  SOUND.play('ding');
+  liftTo=1;
+  goal('');
+  yield*until(()=>me.z>O.END+.62);
+  yield*wait(.5);
+  blocks.add('lift');
+  liftTo=0;
+  yield*face(0,O.END,1.7,1.1);
+  yield*wait(.5);
+  // down
+  const tune=[72,76,79,76,74,77,81,77,76,72,67,72];
+  let f=14,n=0;
+  for(let t=0,b=0;t<6.4;t+=go.dt){
+    if(t>b){b+=.42;SOUND.tone(440*Math.pow(2,(tune[n++%12]-69)/12),.035,.01,.5)}
+    const q=Math.max(1,14-Math.floor(t/.44));
+    if(q!=f){f=q;floor(q==1?'L':q)}
+    if(t>1.2&&t<4)show('',t<2.7?'No notice. No spreadsheet.':'I should probably buy a boat.');
+    else show();
+    shake=Math.max(shake,.012);
+    yield
+  }
+  SOUND.play('ding');
+  $('ofFade').className='on';
+  yield*wait(1.3);
+  for(const t of THEN){
+    const e=document.createElement('p');
+    e.textContent=t;
+    $('ofCard').append(e);
+    yield*wait(2.3)
+  }
+  yield*wait(1.4);
+  end()
+}
+function floor(n){
+  const{x,t,q}=pic.floor[0],[W,Q]=q.px;
+  x.fillStyle='#160c08';
+  x.fillRect(0,0,W,Q);
+  x.fillStyle='#ff8a4a';
+  x.font='700 74px Saira,Arial,sans-serif';
+  x.textAlign='center';
+  x.fillText((n==14?'':'▼ ')+n,W/2,Q*.78);
+  t.needsUpdate=true
+}
+
+/* ---- starting and stopping ---- */
+let was=null;
+function begin(){
+  if(on)return;
+  if(!sc)make();
+  due=true; // until it is over: a save made in here starts here again
+  on=true;
+  fx.of=sc;
+  was=[U.uRoom.value,U.uHome.value];
+  clock=shake=punch=flick=rage=red=hits=slam=grip=doorA=doorTo=lift=liftTo=foot=steps=0;
+  temper.i=0;
+  fly.length=caps.length=0;
+  blocks.clear();
+  did={};
+  go={dt:0,n:0};
+  tip=heldM=focus=null;
+  for(const n in P)if(m[n]){m[n].position.set(...(P[n].at||[0,-9,0]));m[n].rotation.set(0,0,0);m[n].visible=true}
+  m.stapler.rotation.y=.5;
+  m.mug.rotation.y=.7;
+  m.chair.rotation.y=PI;
+  m.spill.visible=m.badge.visible=false;
+  pic.broken[0].o.visible=false;
+  pic.desk[0].o.visible=true;
+  floor(14);
+  Object.assign(me,{x:-2.5,z:-.16,y:1.2,eye:1.2,yaw:0,pit:-.1,sit:true,jx:0,jy:0});
+  me.v.set(0,0,0);
+  for(const k in K)K[k]=0;
+  if(boss)Object.assign(boss,{pose:'stand',speed:0,way:[],you:null,mood:null,talk:0,says:0,wave:0}),boss.p.set(1,UP-9,-8);
+  keysOff();
+  VOICE.hush();
+  $('msg').hidden=true;
+  ui.hidden=false;
+  document.body.classList.add('office');
+  $('ofFade').className='on now';
+  $('ofCard').textContent='';
+  $('ofBar').className='';
+  for(const n of['ofBar','ofList','ofSay'])$(n).hidden=true;
+  goal('');
+  skipSign();
+  SOUND.quiet();
+  lock();
+  it=play()
+}
+const skipSign=()=>{$('ofSkip').hidden=!seen();$('ofSkip').textContent=coarse?'Skip':'X: skip the office'};
+function end(){
+  on=due=false;
+  it=null;
+  fx.of=null;
+  if(voice)voice.pause();
+  voice=null;
+  [U.uRoom.value,U.uHome.value]=was;
+  document.body.classList.remove('office');
+  ui.classList.add('out'); // the boat comes up out of the dark
+  setTimeout(()=>{ui.classList.remove('out');ui.hidden=!on},1500);
+  size();
+  shR=0;
+  dirtyShadow=true;
+  keysOff();
+  save()
+}
+$('ofSkip').onclick=()=>on&&seen()&&end();
+const again=document.createElement('button');
+again.id='mOffice';
+again.textContent='Play the office again';
+again.onclick=()=>{$('menu').hidden=true;begin()};
+$('mShow').after(again);
+const hideS=SOUND.hide;
+SOUND.hide=h=>{hideS(h);if(on&&voice&&!voice.ended)h?voice.pause():voice.play().catch(()=>{})};
+
+/* ---- hands and feet ---- they are heard before the rest of the game, and only here */
+function use(){
+  hits++;
+  if(go.yell==1){go.yell=2;return}
+  if(go.line){if(near())go.line=null;return}
+  if(heldM)return staple();
+  if(focus)focus.f()
+}
+const near=()=>boss?Math.hypot(me.x-boss.p.x,me.z-boss.p.z)<2.5:me.z<-9.6;
+function turn(dx,dy,k){
+  if(!go.look)return;
+  me.yaw-=dx*k;
+  me.pit=clamp(me.pit-dy*k,-1.3,1.2)
+}
+const busy=()=>on&&!SAVES.paused();
+const take=(n,f)=>addEventListener(n,e=>{if(busy())f(e)},true);
+take('keydown',e=>{
+  if(/^F\d+$/.test(e.code))return;
+  e.stopImmediatePropagation();
+  if(e.code=='Space'||e.code=='Tab'||e.code.startsWith('Arrow'))e.preventDefault();
+  if(!K[e.code]&&!e.repeat){
+    if(['KeyE','Space','Enter'].includes(e.code))use();
+    if(e.code=='KeyX'&&seen())return end()
+  }
+  K[e.code]=1
+});
+addEventListener('keyup',e=>{K[e.code]=0;if(busy())e.stopImmediatePropagation()},true);
+addEventListener('blur',()=>{for(const k in K)K[k]=0});
+const fingers=new Map;
+take('mousemove',e=>{if(!locked())return;e.stopImmediatePropagation();turn(clamp(e.movementX,-150,150),clamp(e.movementY,-150,150),.0022)});
+take('pointerdown',e=>{
+  if(e.target!=cv)return;
+  e.stopImmediatePropagation();
+  lastPtr=e.pointerType;
+  const mouse=e.pointerType=='mouse';
+  if(mouse&&locked())return use();
+  if(mouse)lock();
+  const stick=!mouse&&!me.sit&&e.clientX<innerWidth*.45;
+  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now(),stick});
+  if(!stick&&!$('ofBar').hidden)use()
+});
+take('pointermove',e=>{
+  const p=fingers.get(e.pointerId);
+  if(!p||locked())return;
+  e.stopImmediatePropagation();
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;
+  p.x=e.clientX;
+  p.y=e.clientY;
+  if(Math.hypot(p.x-p.sx,p.y-p.sy)>9)p.moved=true;
+  if(!p.moved)return;
+  if(!p.stick)return turn(dx,dy,e.pointerType=='mouse'?.004:.0062);
+  let x=p.x-p.sx,y=p.y-p.sy;
+  const l=Math.hypot(x,y);
+  if(l>52){x*=52/l;y*=52/l}
+  me.jx=x/52;
+  me.jy=-y/52;
+  joyAt(p.sx,p.sy,x,y)
+});
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{
+  const p=fingers.get(e.pointerId);
+  if(!p)return;
+  fingers.delete(e.pointerId);
+  if(p.stick){me.jx=me.jy=0;$('joy').hidden=true}
+  if(!busy())return;
+  e.stopImmediatePropagation();
+  if(n=='pointerup'&&!p.moved&&performance.now()-p.t<450&&$('ofBar').hidden)use()
+},true);
+
+/* ---- every frame ---- */
+function free(x,z){
+  const r=.2;
+  for(const[a,b,c,d]of O.walls)if(x>a-r&&x<b+r&&z>c-r&&z<d+r)return false;
+  if(blocks.has('cube')&&x>-1.3&&z>-.1&&z<1.5)return go.shut=1,false;
+  if((lift<.8||blocks.has('lift'))&&Math.abs(x)<.7&&z>O.END-r&&z<O.END+.1+r)return false;
+  if(doorA>-.9&&Math.abs(x)<.6&&z>O.GLASS-r&&z<O.GLASS+r)return false;
+  return!(!me.sit&&go.up&&m.chair&&Math.hypot(x-m.chair.position.x,z-m.chair.position.z)<.42&&inCube(x,z)&&!did.chair)
+}
+function walk(dt){
+  const f=clamp((K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)+me.jy,-1,1),r=clamp((K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+me.jx,-1,1),s=Math.sin(me.yaw),c=Math.cos(me.yaw);
+  wish.set(c*r-s*f,0,-s*r-c*f);
+  if(wish.lengthSq()>1)wish.normalize();
+  wish.multiplyScalar(me.sit||!go.up?0:K.ShiftLeft||K.ShiftRight?3.6:2.5);
+  me.v.lerp(wish,1-Math.exp(-dt*11));
+  go.shut=0;
+  const stuck=!free(me.x,me.z),n=Math.max(1,Math.ceil(me.v.length()*dt/.05));
+  for(let i=0;i<n;i++)for(const a of['x','z']){
+    const o=me[a];
+    me[a]+=me.v[a]*dt/n;
+    if(!stuck&&!free(me.x,me.z)){me[a]=o;me.v[a]*=.2}
+  }
+  if(go.shut&&wish.x>.5&&!(hush>clock)){hush=clock+4;show('','Not yet. Something here still needs breaking.');go.note=clock+2.2}
+  if(go.note&&clock>go.note){go.note=0;show()}
+  const sp=me.v.length();
+  steps+=sp*dt;
+  if(Math.floor(steps/.75)!=foot){foot=Math.floor(steps/.75);SOUND.play('pad')}
+  me.eye=mix(me.eye,me.sit?1.2:1.62,Math.min(1,dt*5));
+  me.y=me.eye+Math.abs(Math.sin(steps*4.2))*.022*Math.min(1,sp/2)
+}
+function aim(){
+  let best=null,most=.86;
+  if(go.up&&!heldM)for(const q of spots){
+    if(q.id=='door'?go.door||!go.yell||go.yell<2:q.id=='button'?!seen()||go.button||!m.badge.visible:!(did[q.id]<(q.id=='keys'?3:1))||!blocks.has('cube'))continue;
+    const a=q.at(),p=a.isVector3?va.copy(a):va.set(...a);
+    p.x-=me.x;p.y-=me.y;p.z-=me.z;
+    const d=p.length(),k=p.dot(face3())/d;
+    if(d<(q.r||2.4)&&k>most){most=k;best=q}
+  }
+  focus=best;
+  const t=go.yell==1?'Yell for Jerry':go.line?near()?`"${go.line}"`:'':heldM?'Throw it':best?best.n():'';
+  $('ofUse').textContent=t?`${click()}: ${t}`:'';
+  $('ofDot').className=t?'on':''
+}
+function step(dt){
+  go.dt=dt;
+  clock+=dt;
+  U.uT.value+=dt;
+  jerry();
+  const r=it&&it.next();
+  if(!on||r&&r.done)return;
+  walk(dt);
+  aim();
+  bossStep(dt);
+  flyStep(dt);
+  capStep();
+  chairStep(dt);
+  if(go.bang>0&&(go.bang-=dt)<=0)bang();
+  const d0=doorA;
+  doorA+=(doorTo-doorA)*Math.min(1,dt*9);
+  m.door.rotation.y=-doorA;
+  lift=clamp(lift+Math.sign(liftTo-lift)*dt*.9,0,1);
+  const e=ss(0,1,lift)*.62;
+  m.liftL.position.x=-.33-e;
+  m.liftR.position.x=.33+e;
+  shake=Math.max(0,shake-dt*1.6);
+  punch=Math.max(0,punch-dt*1.4);
+  flick=Math.max(0,flick-dt);
+  slam=Math.max(0,slam-dt*3);
+  grip=Math.max(0,grip-dt*3);
+  $('ofRed').style.opacity=Math.min(1,rage*.75*(go.up?0:1)+red*.35);
+  // where you look from
+  const s=shake*.035;
+  cam.position.set(me.x+(R()-.5)*s,UP+me.y+(R()-.5)*s,me.z+(R()-.5)*s);
+  cam.rotation.set(me.pit+(R()-.5)*s*.5,me.yaw+(R()-.5)*s*.5,(R()-.5)*s*.8,'YXZ');
+  const fov=(innerWidth<innerHeight?80:68)-punch*punch*16;
+  if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
+  cam.updateMatrixWorld();
+  // your hands: gripping the desk while you hold it in, then coming down on the keyboard
+  const held=!$('ofBar').hidden,down=slam>.62?1-(slam-.62)/.38:slam/.62,h=held?1:slam>0?1:0;
+  hands.visible=h>0;
+  hands.position.copy(cam.position);
+  hands.quaternion.copy(cam.quaternion);
+  hands.arms.forEach((a,i)=>{
+    a.rotation.set(held?.12+.05*grip:.75-1.0*Math.sin(down*PI/2),(i?-1:1)*(held?.1:-.3),0,'YXZ')
+  });
+  hands.children[0].position.set((R()-.5)*rage*.012*(held?1:0),held?-.41+.05*grip:-.3,held?-1.02:-1.12);
+  hands.children[0].scale.setScalar(.9);
+  if(heldM){
+    va.set(.19,-.15,-.42).applyMatrix4(cam.matrixWorld);
+    heldM.position.set(va.x,va.y-UP,va.z);
+    heldM.rotation.set(.3,me.yaw+.5,.2,'YXZ')
+  }
+  // light: fluorescent, and it flickers when you shout
+  const f=flick>0&&Math.sin(clock*47)*Math.sin(clock*31)>.1?.35:1;
+  U.uSun.value=0;
+  U.uDay.value=1;
+  U.uCab.value=1;
+  U.uGlow.value=.85*f;
+  U.uRoom.value=.42*f;
+  U.uHome.value=.05;
+  mHull.envMapIntensity=.22;
+  mGlass.envMapIntensity=.6;
+  if(level<2||++go.n%3==0)gl.shadowMap.needsUpdate=true;
+  SOUND.update(dt,{on:true,dry:true,depth:0,speed:0,motor:false,day:1,region:'home',mute:true});
+  SOUND.near({})
+}
+return{begin,end,step,make,me,get on(){return on},get due(){return due},set due(v){due=v},get scene(){return sc},get boss(){return boss},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
+})();

@@ -16,6 +16,7 @@ const way=c=>ways[c.i]||(ways[c.i]={
 });
 const idle=c=>c.p&&!c.out&&!c.hide&&!c.legs.length&&!(c.spot&&c.spot.q)&&['stand','sit','eat'].includes(c.pose);
 function mate(c,clock){
+  if(c.you)return c.you; // someone who is talking to the player (intro.js)
   if(!idle(c))return c.mate=null;
   const m=c.mate;
   if(m&&idle(m)&&m.mate==c&&Math.abs(m.p.y-c.p.y)<.9&&m.p.distanceTo(c.p)<2.6)return m;
@@ -33,6 +34,7 @@ function mate(c,clock){
 }
 // they take turns of a few seconds, with a pause in between
 function talking(c,clock){
+  if(c.says!=null)return c.says;
   const m=c.mate;
   if(!m)return 0;
   const a=Math.min(c.i,m.i),n=(clock+a*3.1)/(3.4+some(a+m.i,8)*1.6),k=Math.floor(n),u=n-k,mine=(k+(c.i<m.i?0:1))%2==0&&some(k,a)>.12;
@@ -56,6 +58,7 @@ function mood(c,dt,clock,near){
   if(['soak','wash'].includes(p))a+=.35,lid=.35;
   if(p=='sleep')a=.1,b=-.2,d=0;
   if(c.nd&&p!='sleep'&&Math.min(c.nd.food??1,c.nd.water??1)<.25)a-=.45,b+=.1,lid+=.1;
+  if(c.mood)[a,b,d,lid]=c.mood; // a fixed face: smile, eyebrows up, frown, lids
   const k=Math.min(1,dt*6);
   [a,b,d,lid].forEach((v,i)=>{f.v[i]=mix(f.v[i],clamp(v,i==0?-.6:-.7,1),k)});
   c.r.u.uFeel.value.fromArray(f.v);
