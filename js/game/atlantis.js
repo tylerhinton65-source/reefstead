@@ -94,6 +94,18 @@ void ruin(inout vec3 c){
     vec2 q=vec2(vU.x+vU.y*.8,vU.x-vU.y*.8)/.46,f=abs(fract(q)-.5);float w=px/.46;
     gA=smoothstep(.43-w,.45+w,max(f.x,f.y))*(1.-smoothstep(.15,.6,w)*.6);
     c*=(.62+.6*h1(floor(q)))*mix(vec3(1.,.72,.4),vec3(1.),.6+.4*mid);return;}
+  if(kd(58.)){ // shelves full of books, and here and there a stack of scrolls
+    float r=floor(vU.y),y=fract(vU.y),q=floor(vU.x/1.02),k=h1(vec2(q,r+7.)),w=px/.1;vec3 leaf=vec3(.78,.68,.48);
+    float e=vU.x/.102,i=floor(e),x=fract(e)-.5,n=h1(vec2(i,r)),top=.62+.26*h1(vec2(i,r+31.)),lie=step(.93,h1(vec2(floor(i/3.),r+3.)));
+    vec3 b=n<.2?vec3(.42,.10,.09):n<.4?vec3(.06,.24,.27):n<.55?vec3(.52,.34,.11):n<.7?leaf*.8:n<.85?vec3(.10,.15,.32):vec3(.17,.24,.10);
+    b=mix(b,vec3(.85,.55,.16),(step(abs(y-.2),.018)+step(abs(y-top+.1),.018))*step(.35,h1(vec2(i,r+11.)))*(1.-smoothstep(.3,1.,w)));
+    b*=(.45+.75*sqrt(max(0.,1.-x*x*3.6)))*(.8+.3*fine);
+    float on=step(y,top)*(1.-lie);
+    if(k<.3){ // scrolls, seen from the end
+      vec2 u=vec2(vU.x/.2,y*4.3);float row=floor(u.y);u.x+=.5*mod(row,2.);vec2 f=fract(u)-.5;float d=length(f),a=h1(floor(u)+r*3.);
+      b=leaf*(.6+.5*a)*(.55+.45*sin(d*40.)*(1.-smoothstep(.2,.7,w)));b=mix(b,vec3(.7,.45,.13),step(d,.13));on=step(d,.47)*step(row,2.5)*step(.12,a);
+    }
+    c=mix(vec3(.035,.03,.028),b,on);gA=1.-on;return;}
   float ins=vMk.x<-.01?.3:1.;
   vec3 base=c;
   c*=.72+.34*mid+.22*(fine-.5);
@@ -304,9 +316,9 @@ function fishStep(dt,t){
 const beds=[],leafG=(L,w,cu)=>{const q=new T.PlaneGeometry(w,L,2,5),p=q.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)/L+.5,x=p.getX(i);p.setXYZ(i,x*Math.sin(Math.min(1,y*.9+.1)*PI),y*L,y*y*L*cu)}q.computeVertexNormals();return q};
 const KINDS={
   // weed that hangs over an edge
-  vine:{sway:.012,see:120,mk(k){for(let i=0;i<5;i++){const x=(i-2)*.34,L=1.5+hash(i,2)*2.4,q=i*1.3;k.pipe([[x,0,0],[x+.06,-L*.4,.13],[x-.05,-L*.8,.1],[x,-L,.16]],.022,'#6a7a40');const n=coarse?5:11;for(let j=0;j<n;j++){const y=-L*(j+.4)/n;k.add(leafG(.42-.012*j,.2,.5),'#ffffff',.02,k.m(x+Math.sin(j*2.4+q)*.05,y,.12,1.9+Math.sin(j)*.4,j*2.4+q),19)}}}},
-  stag:{see:130,mk(k){coral(k,0,0,0,'#ffffff',2.4,3,coarse,10)}},
-  fanc:{see:120,mk(k){const f=(x,y,a,l,d)=>{const X=x+Math.sin(a)*l,Y=y+Math.cos(a)*l;k.st([x,y,Math.sin(x*3)*.05],[X,Y,Math.sin(X*3)*.05],.011+.012*d,'#ffffff',d>1?5:3,.1);if(d)for(const e of[-.5,0,.5])f(X,Y,a+e*(.85+hash(d,e)*.3),l*.72,d-1)};for(const a of[-.4,0,.4])f(0,0,a,.55,3)}},
+  vine:{sway:.012,see:80,mk(k){for(let i=0;i<5;i++){const x=(i-2)*.34,L=1.5+hash(i,2)*2.4,q=i*1.3;k.pipe([[x,0,0],[x+.06,-L*.4,.13],[x-.05,-L*.8,.1],[x,-L,.16]],.022,'#6a7a40');const n=coarse?5:11;for(let j=0;j<n;j++){const y=-L*(j+.4)/n;k.add(leafG(.42-.012*j,.2,.5),'#ffffff',.02,k.m(x+Math.sin(j*2.4+q)*.05,y,.12,1.9+Math.sin(j)*.4,j*2.4+q),19)}}}},
+  stag:{see:78,mk(k){coral(k,0,0,0,'#ffffff',2.4,3,coarse,10)}},
+  fanc:{see:78,mk(k){const f=(x,y,a,l,d)=>{const X=x+Math.sin(a)*l,Y=y+Math.cos(a)*l;k.st([x,y,Math.sin(x*3)*.05],[X,Y,Math.sin(X*3)*.05],.011+.012*d,'#ffffff',d>1?5:3,.1);if(d)for(const e of[-.5,0,.5])f(X,Y,a+e*(.85+hash(d,e)*.3),l*.72,d-1)};for(const a of[-.4,0,.4])f(0,0,a,.55,3)}},
   gkelp:{sway:.0011,see:105,kind:'kelp',mk(k){for(let q=0;q<2;q++){const h=15+q*5,pt=y=>[q*.6+Math.sin(y*.35+q)*.5,y,Math.cos(y*.29+q*2)*.5];for(let i=0;i<6;i++)k.st(pt(i*h/6-.4),pt((i+1)*h/6),.055,'#8d8a45',5);const n=coarse?12:24;for(let i=0;i<n;i++){const y=1.4+(h-1.6)*i/n,b=i*2.4+q,p=pt(y);k.add(leafG(2.4-i/n,.5,.55),'#ffffff',.04,k.m(p[0]+Math.sin(b)*.12,y,p[2]+Math.cos(b)*.12,.8,b),26)}}}}
 };
 const plantM={};
@@ -338,7 +350,7 @@ function*plantAll(all=A.plants,into=g,out=beds){
 }
 
 /* ---------- making it ---------- */
-const pieces=[],local=new T.Vector3;
+const pieces=[],turning=[],local=new T.Vector3;
 let glow=null;
 function*make(){
   for(const q of A.parts(coarse)){
@@ -346,7 +358,12 @@ function*make(){
     const m=new T.Mesh(q.kit.geo(),mRuin);
     if(!q.kit.A.i.length)continue;
     m.name=q.n;
-    m.castShadow=m.receiveShadow=true;
+    m.castShadow=!q.dark; // what stands in a closed room
+    m.receiveShadow=true;
+    if(q.turn){ // it is made round its own middle, and turns slowly
+      m.position.set(...q.at);
+      turning.push([m,q.turn])
+    }
     g.add(m);
     pieces.push({m,at:q.at,r:q.r,see:q.see||1e9});
     q.kit.A=q.kit.B=null;
@@ -415,6 +432,7 @@ api.step=(dt,t)=>{
   uPulse.value=.93+.07*Math.sin(t*.9);
   heart.rotation.y=t*.12;
   heart.position.y=HY+Math.sin(t*.45)*.35;
+  for(const[m,v]of turning)m.rotation.y=t*v;
   rings.forEach((r,i)=>{r.rotation.set(.5+t*(.11-.05*i),t*(.16+.04*i)*(i%2?-1:1),i*.9)});
   globe.forEach((r,i)=>r.rotation.set(.35+i*.5+t*(i%2?-.05:.04)*(i+1),t*.07*(i%2?-1:1)*(1+i*.3),i*.7));
   mBeam.uniforms.fd.value=scene.fog.density;
