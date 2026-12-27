@@ -97,6 +97,7 @@ const cave=Array.from({length:FEW},(_,i)=>({
   p:new T.Vector3,v:new T.Vector3,u:new T.Vector3(0,1,0),q:new T.Quaternion,head:i,ph:i*.37%1,o:i*2.1,dx:0,dz:0,want:0,
   s:.2+.12*hash(i,7),r:2.2+i%4*1.05,h:3.4+i*.83%2.3,c:new T.Color(['#8ff5e8','#c9a7ff','#a8ffca','#ffb0dd'][i%4])
 }));
+cave.forEach((j,i)=>kin.setColorAt(i,j.c)); // from the start: without colours the effect is prepared wrong
 const was=new T.Vector3;
 let home=null,lit=false;
 function hall(dt,t){
@@ -128,11 +129,10 @@ function hall(dt,t){
       j.v.multiplyScalar(.5)
     }
     kin.setMatrixAt(i,m.compose(p,j.q,size.setScalar(j.s)));
-    kin.setColorAt(i,j.c);
     tw.setXYZ(i,j.ph,j.dx,j.dz)
   });
   lit=true;
-  kin.instanceMatrix.needsUpdate=kin.instanceColor.needsUpdate=tw.needsUpdate=true
+  kin.instanceMatrix.needsUpdate=tw.needsUpdate=true
 }
 function step(dt,t){
   hall(dt,t);

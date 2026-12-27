@@ -11,7 +11,7 @@ const INTRO=(()=>{
 const O=OFFICE,P=O.parts,UP=100,SEEN='reefstead-office',J=OFFICETALK.jerry; // UP: above sea level, where nothing grows algae
 const SETS={bank:ERRANDS.bank,pier:ERRANDS.pier};
 let on=false,due=false,back=null,sc=null,root=null,sun2=null,hemi2=null,it=null,m={},pic={},boss=null,ready=false,hands=null,lampM=null,city=null;
-let clock=0,shake=0,punch=0,flick=0,rage=0,red=0,hush=0,steps=0,foot=0;
+let clock=0,shake=0,punch=0,flick=0,rage=0,red=0,hush=0,steps=0;
 const me={x:0,z:0,y:1.2,eye:1.2,yaw:0,pit:0,v:new T.Vector3,sit:true,jx:0,jy:0};
 const K={},fly=[],blocks=new Set;
 let hits=0,focus=null,spots=[],heldM=null,here='office';
@@ -170,19 +170,11 @@ function build2(n){
   for(const i in q.pictures)pic[i]=[picture(q.pictures[i])];
   for(const i in q.pictures)if(q.pictures[i].on)m[n+q.pictures[i].on].add(pic[i][0].o); // it lies on something that moves
   if(n!='pier')return;
-  // the sky and the marina all the way round, water that drifts, and your own boat
-  const wrap=(c,w,h)=>{const p=picture({at:[0,0,0],w:1,h:1,px:[w,h],draw:c});p.t.wrapS=T.RepeatWrapping;p.o.material.color.set('#fff');return p};
-  const far=wrap(q.harbor,2400,600).o,H0=44,s0=wrap(q.waves,512,512);
-  // straight up from below the water, then rounding over like a dome, without an edge
-  far.geometry=new T.LatheGeometry(Array.from({length:33},(_,i)=>{const u=clamp((i/32-.5)/.5,0,1)*PI/2;return new T.Vector2(Math.max(.01,60*Math.cos(u)),i<17?i/32*H0-H0/2:Math.sin(u)*30)}),48);
-  far.material.side=T.BackSide;
-  far.position.y=q.SEA+H0*(.614-.5)+.9;
-  sea=s0.t;
-  sea.wrapT=T.RepeatWrapping;
-  sea.repeat.set(24,24);
-  s0.o.geometry=new T.CircleGeometry(60,40);
-  s0.o.rotation.x=-PI/2;
-  s0.o.position.y=q.SEA;
+  // the real sea and sky from the game, with smaller waves because this is a dock, and your own boat
+  sea=SURFACE.twin(UP+q.SEA,.32);
+  sea.un.uSD.value.set(...q.sun[0]).normalize();
+  root.add(sea.sea,sea.sky);
+  sea.sea.position.y=sea.sky.position.y=-UP;
   air=SHIP.model.clone(true);
   air.position.set(...q.BOATAT);
   air.rotation.set(0,q.BOATRY,0);
@@ -788,7 +780,7 @@ function begin(b){
   on=true;
   fx.of=sc;
   was=[U.uRoom.value,U.uHome.value];
-  clock=shake=punch=flick=rage=red=hits=grip=doorA=doorTo=lift=liftTo=foot=steps=0;
+  clock=shake=punch=flick=rage=red=hits=grip=doorA=doorTo=lift=liftTo=steps=0;
   temper.i=0;
   fly.length=caps.length=sheets.length=0;
   fall=rock=leaf=0;
@@ -960,7 +952,6 @@ function walk(dt){
   if(go.note&&clock>go.note){go.note=0;show()}
   const sp=me.v.length();
   steps+=sp*dt;
-  if(Math.floor(steps/.75)!=foot){foot=Math.floor(steps/.75);SOUND.play('pad')}
   me.eye=mix(me.eye,me.sit?1.2:1.62,Math.min(1,dt*5));
   me.y=me.eye+Math.abs(Math.sin(steps*4.2))*.022*Math.min(1,sp/2)
 }
@@ -1034,9 +1025,13 @@ function step(dt){
   // the news doesn't stop, and neither does the sea
   if(here=='bank'&&(go.tv=(go.tv||0)-dt)<0){go.tv=coarse||level>2?.2:.1;const q=pic.tv[0];SETS.bank.news(q.x,...q.q.px,clock);q.t.needsUpdate=true}
   if(here=='pier'){
-    sea.offset.set(clock*.012,clock*.02);
-    air.position.y=SETS.pier.SEA+Math.sin(clock*1.1)*.03;
-    air.rotation.z=Math.sin(clock*.9)*.012
+    sea.un.uT.value=clock+40;
+    sea.sea.position.set(cam.position.x,-UP,cam.position.z);
+    sea.sky.position.set(cam.position.x,cam.position.y-UP,cam.position.z);
+    air.position.y=SETS.pier.SEA+Math.sin(clock*.9)*.05;
+    air.rotation.z=Math.sin(clock*.7)*.012;
+    air.updateWorldMatrix(true,false);
+    sea.un.uBoat.value.copy(air.matrixWorld).invert()
   }
   if(go.motor&&(go.putt=(go.putt||0)-dt)<0){go.putt=.16;SOUND.play('putt')}
   if(level<2||++go.n%3==0)gl.shadowMap.needsUpdate=true;
