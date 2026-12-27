@@ -22,7 +22,7 @@ const WRECKS=[[GALLEON,[[2,7,1],[9,7,1],[17,7.4,2],[22,8,12],[24,8.6,24],[27,9,8
   .map(([ship,way])=>({ship,way:way.map(p=>ship.toWorld(...p))}));
 const L=Array.from({length:ALL},(_,i)=>({
   p:new T.Vector3,home:new T.Vector3,goal:new T.Vector3,on:false,old:i==COUNT,s:i==COUNT?1.7:.95+i*.2,
-  yaw:0,pitch:0,ph:i*2,pace:0,turn:0,mouth:0,wait:4+i*9,rest:0,at:0,cross:0,calm:0,bolt:0,tries:0,wreck:null
+  yaw:0,pitch:0,ph:i*2,pace:0,turn:0,mouth:0,wait:3+i*6,rest:0,at:0,cross:0,calm:0,bolt:0,tries:0,wreck:null
 }));
 const old=L[COUNT],v=new T.Vector3,q=new T.Quaternion,e=new T.Euler,size=new T.Vector3,m=new T.Matrix4,hinge=new T.Matrix4,back=new T.Matrix4().makeTranslation(0,-HY,-HZ);
 const clear=(p,s)=>p.y-H(p.x,p.z)>s*.6&&!solidAt(p.x,p.y,p.z);
@@ -46,7 +46,7 @@ function settle(g){
 function arrive(g,dt){
   if((g.wait-=dt)>0)return;
   g.wait=1.7;
-  if(!SHY.spot(16,46,++g.tries<7,g.home)||L.some(o=>o!=g&&o.on&&o.p.distanceTo(g.home)<25))return;
+  if(!SHY.spot(14,38,++g.tries<7,g.home)||L.some(o=>o!=g&&o.on&&o.p.distanceTo(g.home)<22))return;
   g.home.y=Math.max(H(g.home.x,g.home.z)+1.1,g.home.y-.4);
   settle(g)
 }
@@ -65,7 +65,7 @@ function swim(g,dt,t){
       g.at=0;
       p.copy(w.way[0])
     }
-  }else if(g.on&&d>75&&!SHY.seen(p,2)){
+  }else if(g.on&&d>55&&!SHY.seen(p,2)){
     g.on=false;
     g.wait=2+R()*6
   }
