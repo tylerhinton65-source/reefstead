@@ -138,6 +138,7 @@ function stage(n){
   fly.length=0;
   heldM=focus=null;
   for(const i in folk)Object.assign(folk[i],{pose:'stand',speed:0,way:[],you:null,mood:null,talk:0,says:0,wave:0}),folk[i].p.set(1,UP-9,-8);
+  cooler();
   if(!SETS[n])return;
   const[x,z]=q.START;
   Object.assign(me,{x,z,yaw:0,pit:-.03,sit:false,jx:0,jy:0});
@@ -182,25 +183,32 @@ function build2(n){
   root.add(air)
 }
 
-/* ---- people ---- Colonists' bodies, but never on the list of colonists. To give someone another face, change their line here */
-const CAST={
-  jerry:()=>PEOPLE.JERRY||{...PEOPLE.WHO[2],id:'jerry0',suit:'#c3ced8',trim:'#7a2f35',cut:0,skin:'#e0ad8d',beard:0},
-  teller:()=>({...PEOPLE.NORA,id:'teller',suit:'#33506b',hair:'#6b4a2c'}),
-  dealer:()=>({...PEOPLE.MORE.find(w=>w.id=='bo'),id:'dealer',suit:'#d9a427',trim:'#8d4a38',hair:'#b9b2a6'})
+/* ---- people ---- Colonists' bodies, but never on the list of colonists. To give someone another face, change their line here.
+   real: a ready-made person from js/game/cast.js. If those can't be loaded, the one from people.js steps in, or nobody (only) */
+const ROLES={
+  jerry:{real:1,who:()=>PEOPLE.JERRY},
+  nora:{real:1,only:1,who:()=>PEOPLE.NORA},
+  teller:{who:()=>({...PEOPLE.NORA,id:'teller',suit:'#33506b',hair:'#6b4a2c'})},
+  dealer:{who:()=>({...PEOPLE.MORE.find(w=>w.id=='bo'),id:'dealer',suit:'#d9a427',trim:'#8d4a38',hair:'#b9b2a6'})}
 };
+const COOLER=[-.95,3.1]; // where Nora stands at first, by the water
+const cooler=()=>{if(here=='office'&&folk.nora){folk.nora.p.set(COOLER[0],UP,COOLER[1]);folk.nora.yaw=2.6}};
 function arrive(){ // one after the other, a little each frame, Jerry first
-  for(const n in CAST){
+  let slow=false; // the next one still being modelled
+  for(const n in ROLES){
     if(folk[n])continue;
-    const w=CAST[n].w=CAST[n].w||CAST[n]();
-    if(FOLK.ready(w))folk[n]=person(w,99-Object.keys(folk).length);
+    const q=ROLES[n],w=q.w=q.w||q.who(),got=q.real?CAST.get(n):-1,i=99-Object.keys(ROLES).indexOf(n);
+    if(got>0)folk[n]=person(w,i,CAST.rig(n));
+    else if(got<0&&!q.only&&!slow){
+      if(FOLK.ready(w))folk[n]=person(w,i,FOLK.rig(w));else slow=true
+    }
     if(n=='jerry')boss=folk[n]||null;
-    return
+    if(n=='nora')cooler()
   }
 }
-function person(w,i){
-  const r=FOLK.rig(w);
+function person(w,i,r){
   sc.add(r.g);
-  FOLK.wear(r,false);
+  if(!r.cast)FOLK.wear(r,false);
   r.g.visible=true;
   return{i,w,r,p:new T.Vector3(1,UP-9,-8),yaw:0,pose:'stand',speed:0,stride:0,legs:[],spot:null,out:false,hello:1e9,wave:0,talk:0,says:0,you:null,mood:null,task:{up:.5},way:[]}
 }
@@ -225,7 +233,7 @@ function bossStep(c,dt){
   if(turn!=null){const d=Math.atan2(Math.sin(turn-c.yaw),Math.cos(turn-c.yaw));c.yaw+=d*Math.min(1,dt*6)}
   if(c.you)c.you.p.set(me.x,UP,me.z);
   c.says=mix(c.says,c.talk>clock?1:0,Math.min(1,dt*6));
-  FOLK.pose(c,dt,clock)
+  (c.r.cast?CAST:FOLK).pose(c,dt,clock)
 }
 const YOU={i:0,p:new T.Vector3};
 
@@ -566,6 +574,8 @@ function*play(){
   list();
   $('ofList').hidden=false;
   blocks.add('cube');
+  // Nora comes over to see who is shouting
+  if(folk.nora)Object.assign(folk.nora,{way:[[.5,2.3]],you:YOU,mood:[.1,.8,0,0]});
   yield*until(()=>RAGE.every(([k,,n])=>did[k]>=n));
   yield*wait(1);
   $('ofList').hidden=true;
@@ -616,6 +626,15 @@ function*play(){
   yield*until(()=>me.z>-8.3||go.button);
   if(c)c.mood=[-.2,.8,.2,0];
   yield*says(J.last,.6);
+  const n=folk.nora;
+  if(n){
+    n.mood=[.7,.45,0,0];
+    yield*until(()=>me.z>-2.6||go.button);
+    yield*says(OFFICETALK.nora.quit,1,n,'Nora');
+    n.mood=[1,.3,0,.05];
+    n.wave=clock+3;
+    yield*says(OFFICETALK.nora.bye,1,n,'Nora')
+  }
   yield*until(()=>go.button);
   yield*wait(.8);
   SOUND.play('ding');
@@ -713,6 +732,7 @@ function halt(){
   fx.of=null;
   if(voice)voice.pause();
   voice=null;
+  CAST.away();
   [U.uRoom.value,U.uHome.value]=was;
   document.body.classList.remove('office');
   ui.classList.add('out'); // the boat comes up out of the dark

@@ -18,7 +18,7 @@ VOICE,SPEED='bf_emma',.98
 # the people in the opening (OFFICETALK in js/lines.js): voice, speed, and how long they stop between two thoughts next to the
 # base computer. More than one voice is said together. They get a plain room instead of the machine effect. yell: pushed until it cracks
 WHO={'jerry':(('am_michael',),1.0,1),'yell':(('am_fenrir','af_bella'),.86,0),
-     'teller':(('af_sarah',),1.0,.9),'dealer':(('am_onyx',),1.0,.85),'radio':(('am_puck',),1.05,.6)}
+     'nora':(('af_heart',),1.0,.9),'teller':(('af_sarah',),1.0,.9),'dealer':(('am_onyx',),1.0,.85),'radio':(('am_puck',),1.05,.6)}
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 OUT=os.path.join(ROOT,'voice')
 WEB='https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/'
