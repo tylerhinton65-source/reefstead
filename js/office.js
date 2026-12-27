@@ -348,5 +348,6 @@ const walls=[
   [L,-2,-8.95,-8.3],[-1.7,-1.3,3.45,END],[-3.8,-2.8,3.05,END],[.8,1.3,3.2,END],
   [L,-.5,GLASS-.05,GLASS+.05],[.5,RT,GLASS-.05,GLASS+.05],[-2.65,-.55,-11.58,-10.6],[-4.1,-2.5,-13,-12.5],[-4,-3.5,-9.9,-9.3]
 ];
-return{rooms,ceiling,lamp,lampAt,parts,pictures,walls,TOP,END,GLASS,DESKY,L,RT,BACK}
+const bits={rb,text,sky,frame,plantPot,both,screen}; // for the bank and the pier
+return{bits,rooms,ceiling,lamp,lampAt,parts,pictures,walls,TOP,END,GLASS,DESKY,L,RT,BACK}
 })();
