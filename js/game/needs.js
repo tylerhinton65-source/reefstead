@@ -432,15 +432,20 @@ addEventListener('keydown',e=>{
 });
 
 /* ---- the next thing to aim for: tools slot in between the building goals ---- */
+// hunger and thirst go before every other goal
+function urgent(){
+  for(const k of KINDS)if(S[k]<TUNE.low&&!G.dev){
+    return[k=='water'?`You need water. Go to the ${podWord()}, or a water filter with power.`:`You need food. Go to the ${podWord()}, eat what you grew, or cut sea grapes.`,S[k]*100]
+  }
+  return null
+}
 function goal(w){
   const g=t=>{
     const C=COST[t],n=RK.reduce((a,k,i)=>a+Math.min(C[i],G.res[k]),0),q=C.reduce((a,b)=>a+b,0),nm=TOOLS[t].n.toLowerCase();
     if(!short(t))return[`Make a ${nm}: Builder, then Tools`,100];
     return[`For a ${nm}: `+RK.map((k,i)=>C[i]?`${k} ${Math.min(C[i],G.res[k])}/${C[i]}`:'').filter(Boolean).join(', '),n/q*100]
   };
-  for(const k of KINDS)if(S[k]<TUNE.low&&!G.dev){
-    return[k=='water'?`You need water. Go to the ${podWord()}, or a water filter with power.`:`You need food. Go to the ${podWord()}, eat what you grew, or cut sea grapes.`,S[k]*100]
-  }
+  if(urgent())return urgent();
   if(G.dev)return null;
   if(MAGPIE.goal())return MAGPIE.goal();
   if(!S.made.has('blade'))return g('blade');
@@ -488,5 +493,5 @@ function load(s){
   grapes.draw();
   show()
 }
-return{tip,model,podDrink,podEat,bench,TUNE,TOOLS,S,has,make,tool:t=>!!TOOLS[t],label,cut,verb,act,bite,take,step,slow,well,goal,dump,load,draw:grapes.draw,grapes:grapes.L}
+return{tip,model,podDrink,podEat,bench,TUNE,TOOLS,S,has,make,tool:t=>!!TOOLS[t],label,cut,verb,act,bite,take,step,slow,well,goal,urgent,dump,load,draw:grapes.draw,grapes:grapes.L}
 })();
