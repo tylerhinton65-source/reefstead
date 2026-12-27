@@ -20,5 +20,5 @@ function H0(x,z){
   h+=ss(82,130,r)*(1-ss(20,60,u))*(8+30*fbm(x*.035,z*.035+20));
   return h;
 }
-const VENTS=[[62,40],[74,-6],[66,-44]].map(([x,z])=>({x,z})).concat(WILDS.vents);
+const VENTS=[[62,40],[74,-6],[66,-44]].map(([x,z])=>({x,z})).concat(WILDS.vents,FLATS.vents); // new ones go last: the others keep their looks
 WILDS.hot=VENTS;

@@ -451,6 +451,14 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - Black dots or dashes along far edges mean a color fell below zero or broke. On a thin edge the card guesses past the end of the shape, so any value passed to a fragment effect can leave its range there. Clamp it before `pow` and at the end of the effect. The last picture step (`co` in `graphics.js`) also gives a broken dot the color of its neighbors. Test with `broken()`, which reads the raw bits: a graphics driver may throw away `isnan`. In dev mode F4 turns picture steps off one at a time, and the last one paints broken dots pink. F3 shows the version and which test is on.
 - `MOOD` in `wilds.js` gives each region its water color, sunbeams and drifting specks. It costs nothing to draw, so change it freely.
 
+## Hearth Hollow, a second place to settle (`js/flats.js` where, `js/game/hollow.js` looks, `HOLLOW`)
+Tyler, Dec 27 2026: "one other starter spot in a different biome". A bowl in Ember Ridge 499 out to the northeast (360, -346): level black sand 45 m each way, a deposit of iron, copper and sand with three mine spots each, two hot vents, air plants, and lava down the west wall into a pool. New games still start on the boat over the home reef, because the first goals are laid out round it.
+- `FLATS.L` is the whole plan. To make another one, add an entry: `wilds.js` levels the ground by itself, and deposits, vents, air plants, map mark and the dev mode button follow. `plan` in `hollow.js` plants it with basalt and warm corals, so a place in another region needs its own planting. Its rim must stay more than 402 from the middle.
+- Its vents and air plants come last in their lists, and it is added to `pads` only after the clearings are made. Otherwise clearings would vanish and vents people have built on would move.
+- The lava is the vents' own effect (`SMOKERS.mLava`), laid over the ground as a ribbon. `FLATS.lava(x,z)` is the distance to it.
+- The middle has no plants. The carrier's cold blue water is held off by `FLATS.calm`.
+- The map shows a ? once you have the neighbors' chart, and its name once you have been there. Far deposits show on the map after you have seen them, and the compass marks the ones near you (`around` in `mines.js`).
+
 ## Coral gardens (`js/game/gardens.js`, `GARDENS` in `game/reef.js`)
 - Six places in the home reef where coral grows thick, with calm sand and grass between. Each has three colors that go together and one that stands out. `PLAN` says what grows where.
 - Half of the single corals in `reef.js` were taken out to pay for them (the last number in each `scatter`).

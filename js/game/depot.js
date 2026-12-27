@@ -164,7 +164,7 @@ function step(dt,t){
       const im=q.g.userData.stock;
       if(!im)continue;
       const k=q.t.slice(4),n=have(k);
-      im.count=G.story?FULL.filter(f=>n>=f).length:FULL.length;
+      im.count=G.story?FULL.filter(f=>n*(k=='goods'?5:1)>=f).length:FULL.length; // there are never many goods
       write(k)
     }
   }
