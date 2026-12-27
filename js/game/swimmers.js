@@ -255,4 +255,5 @@ function step(dt,t){
 const leaper=new T.BufferGeometry;
 leaper.setIndex(pod.far.geometry.index);
 for(const k in pod.far.geometry.attributes)if(k!='wv')leaper.setAttribute(k,pod.far.geometry.attributes[k]);
-return{step,visit,roll,pod,hammers,tips,sharks,leaper}})();
+// herd, go, bringIn and seen also carry the animals in sealife.js
+return{step,visit,roll,herd,go,bringIn,seen,get inside(){return inside},pod,hammers,tips,sharks,leaper}})();
