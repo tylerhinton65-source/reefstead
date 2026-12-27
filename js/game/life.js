@@ -6,7 +6,7 @@
    - Food: a farm dome comes with four beds, already planted.
    Nothing here can hurt you: a base without them is still dry and safe. Bases from saves made before this (G.easy) keep their air for free. */
 const SUPPORT=(()=>{
-const CROP=['lettuce','tomato','carrot','berry'],HEAD=.4; // what a new dome grows, and how far along it starts
+const CROP=['lettuce','tomato','carrot','berry'],HEAD=.7; // what a new dome grows, and how far along it starts
 const OXYGEN=6;                                            // people one generator supports
 const FILL=[15,8],SINK=240;                                // seconds one generator needs to fill a base: to start with, and for each square of floor. Seconds to run empty
 const NEAR=7;                                              // a generator outside also fills your tank this close

@@ -106,6 +106,13 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const ok=()=>{for(const a of O.pts)for(let i=0;i<a.length;i++)if(!isFinite(a[i]))bad++;for(let i=3;i<O.pts[0].length;i+=3)len=Math.max(len,Math.hypot(O.pts[0][i]-O.pts[0][i-3],O.pts[0][i+1]-O.pts[0][i-2],O.pts[0][i+2]-O.pts[0][i-1]))};
     for(let i=0;i<60;i++){keep(18,y,22);F.step(1/30);ok()}const sat=O.state,at=O.p.clone(),lit=L.im.visible;keep(at.x+1.5,at.y+1,at.z+1.5);for(let i=0;i<360;i++){F.step(1/30);keep(at.x+1.5,at.y+1,at.z+1.5);if(O.state=='jet')jet++;ok()}
     const far=O.p.distanceTo(at);F.load(was);go(.2);return{jet,far:+far.toFixed(1),len:+len.toFixed(2),fail:bad?'an arm was lost':sat!='sit'?'it fled from far away':!jet||far<5?'the octopus did not flee':len>.2?'an arm tore: '+len:!lit?'no lionfish':0}`);
+  await run('gathering',`const was=F.dump(),b=PLACES.sites.find(b=>b.t=='arch'),x=b.x+24,z=b.z+14,y=F.H(x,z)+4,keep=()=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);D.pit=0;F.G.air=99};let rolled=0,seen=0;
+    for(let i=0;i<240;i++){keep();F.step(1/30)}const on=GATHER.on,near=turtles.filter(m=>Math.hypot(m.position.x-b.x,m.position.z-b.z)<60).length,q=GATHER.roll();
+    for(let i=0;i<560&&!rolled;i++){keep();F.step(1/30);if(q&&q.act&&q.act.done)rolled=(i+1)/30}
+    GATHER.whale();seen=WHALE.p.distanceTo(D.p);F.load(was);for(let i=0;i<3;i++){D.on=true;D.p.set(18,F.H(18,22)+3,22);F.step(1/30)}
+    if(!on||!near||!rolled||seen>130||GATHER.on)throw Error('gathering: '+JSON.stringify({on,near,rolled,seen,off:!GATHER.on}));return{near,rolled,seen}`);
+  await run('cave jellies',`const was=F.dump(),b=PLACES.sites.find(b=>b.t=='cave'),C=JELLIES.cave;let bad=0,far=0;for(let i=0;i<300;i++){D.on=true;D.in=false;D.p.set(b.x,b.y+3,b.z);D.v.set(0,0,0);F.G.air=99;F.step(1/30);if(i>2)for(const j of C){if(!isFinite(j.p.x+j.q.x))bad++;far=Math.max(far,Math.hypot(j.p.x-b.x,j.p.z-b.z))}}
+    const on=JELLIES.kin.visible;F.load(was);if(bad||!on||far>9)throw Error('cave jellies: '+JSON.stringify({bad,on,far}));return{n:C.length,far}`);
   await run('lobsters',`const was=F.dump(),keep=(x,y,z)=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);F.G.air=99};let bad=0,up=0,curl=0,came=0,sat=0;
     const x=18,z=22,y=F.H(x,z)+3;D.pit=0;for(const l of LOBSTERS.L)l.wait=Math.min(l.wait,3);for(let i=0;i<900;i++){keep(x,y,z);F.step(1/30);came=Math.max(came,LOBSTERS.L.filter(l=>l.on).length);if(SHY.octo.on)sat++}
     const l=LOBSTERS.near(false,1.5),h=l.den.clone();l.yaw=l.to=Math.atan2(D.p.x-l.p.x,D.p.z-l.p.z);
@@ -179,6 +186,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     game({base:{...base,m:[...base.m,['roomS',-5,2,0,y0,0,{}]],it:[['oxygen',-31,y0,8.6,0],['filter',-26,y0,8.6,0]]},b:[['turbine',-42,12,0,0]],res:{iron:99,sand:99,copper:99}});go(2);const w=X.at;
     const solar={base,b:[['solar',-42,12,0,0]],time:.4,gd:{s:'power'}};game(solar);at('power','solar alone');want(/battery/.test(line()),'solar does not ask for a battery: '+line());game({...solar,base:{...base,it:[['battery',-31,y0,8.6,0]]}});at('air','solar and a battery');
     game({...solar,gd:{s:'spare'}});go(2);want(X.at=='spare'&&/night/.test(line())&&X.wants('battery'),'no warning about the night: '+line());game({base,b:[['turbine',-42,12,0,0]],gd:{s:'spare'}});go(1);want(/Good to know/.test(line()),'a good base is told off: '+line());go(28);want(X.at=='pack','the good base stays there: '+X.at);D.menu=false;game({base,gd:{s:'mine'},res:{iron:99,sand:99,copper:99}});go(1);want(/sand deposit, [0-9]+ m/.test(line()),'no way to the deposit: '+line());
+    // a mine out of reach of the base asks for a pylon, and one that has it is left alone; people without beds ask for them
+    {const m=DEPOSITS.L[0].spots[0],far={base,b:[['turbine',-42,12,0,0],['mine',m.x,m.z,0,2]],res:{iron:99,sand:99,copper:99},gd:{s:'cable'}},x=(m.x-28)/2,z=(m.z+12)/2;game(far);at('cable','a mine far off');want(/pylon/.test(line())&&X.wants('pylon'),'no word about a pylon: '+line());
+      game({...far,base:{...base,it:[['pylon',x,F.H(x,z)+.1,z,0,0,0,1,0]]}});go(1);want(X.at!='cable','a mine with power still asks: '+line());
+      const co={v:2,tot:[1,2,3]},bed=n=>Array.from({length:n},(_,i)=>['bunk',-31+i*2,y0,9,0,0,0,0,0]);game({...far,co,gd:{s:'beds'}});at('beds','three people and no beds');want(/0 of 3/.test(line())&&X.wants('bunk'),'no word about beds: '+line());game({...far,co,base:{...base,it:bed(3)},gd:{s:'beds'}});go(1);want(X.at!='beds','three beds are not enough: '+line())}
     const full={base,res:{iron:99,sand:99,copper:99}};game({...full,gd:{s:'pack'}});at('pack','explore');want(/water flask/i.test(line())&&X.wants('flask'),'no flask: '+line());NEEDS.S.made.add('flask');go(.4);want(/lunch tin/i.test(line()),'no tin: '+line());NEEDS.S.made.add('tin');at('ruins','packed');want(/ruins.* m /.test(line())&&WILDS.marks().some(m=>m.n=='Ruins'),'no way to the ruins: '+line());
     const o=PLACES.sites.find(b=>b.t=='outpost'),pr=LOOT.items.filter(q=>q.d.t=='print'&&q.d.id=='scooter');put(o.x,F.H(o.x,o.z)+14,o.z);go(.4);want(pr.length==2&&/0 of 2/.test(line()),'at the ruins: '+line());pr.forEach(q=>q.got=true);at('scooter','both plans');want(/dive scooter/.test(line()),'the scooter: '+line());LOOT.made.add('scooter');at('signal','the scooter');game({...full,gd:{s:'ruins'}});go(.4);for(let i=0;i<9700;i++)X.step(.05);want(X.at=='scooter'||X.at=='signal','skipping the ruins gets stuck: '+X.at);
     {const S=VOICE.say,T=[],had=LINES.signalride;VOICE.say=n=>{T.push(n);return true};LINES.signalride=['x'];game({base,b:[['turbine',-42,12,0,0]],gd:{s:'spare'}});go(28);want(T.filter(n=>n=='goalair').length==1,'the word about oxygen: '+T);
@@ -191,7 +202,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const m=F.base.m[0],at=(x,y,z)=>{D.in=D.boat=D.deck=D.dry=false;D.p.set(x,y,z);D.v.set(0,0,0);D.menu=false;F.tick();go(.1)},near=()=>at(m.i*5,m.y0+30,m.k*5);near();const a=line();want(/to ride$/.test(a),'the tip is missing: '+a);
     at(-292,40,507);const b=line();want(!b&&!e.offsetHeight,'a building tip far from home: '+b);near();for(let i=0;i<900;i++)GUIDE.step(.05);near();const c=line();want(!/to ride/.test(c)&&!e.offsetHeight,'the tip never goes away: '+c);want(F.dump().mono.hint,'and it is not saved');F.setDev(dev);SAVES.fresh(START_STORY);go(.2);return{a,b,c,fail:wrong.join(', ')}`);
   // new games start with the bigger buildings locked. The relic opens one of three at the workbench; older saves, dev mode and the finished city have it all
-  await run('ancient tech, first version',`const OLD={...START_STORY,tree:1}, wrong=[],want=(ok,t)=>{if(!ok)wrong.push(t)},G=F.G,dev=G.dev,ALL=[...TECH.PICKS.flatMap(p=>p.opens),...TECH.LATER],shut=()=>ALL.filter(k=>TECH.no(k)).length,box=document.getElementById('tech'),press=t=>[...box.querySelectorAll('button')].find(b=>b.textContent.includes(t)).click();
+  await run('ancient tech, first version',`const OLD={...START_STORY,tree:1}, wrong=[],want=(ok,t)=>{if(!ok)wrong.push(t)},G=F.G,dev=G.dev,ALL=[...new Set([...TECH.PICKS.flatMap(p=>p.opens),...TECH.LATER,...TECH.PACKS.wreck.opens,...TECH.PACKS.atlantis.opens])],shut=()=>ALL.filter(k=>TECH.no(k)).length,box=document.getElementById('tech'),press=t=>[...box.querySelectorAll('button')].find(b=>b.textContent.includes(t)).click();
     F.setDev(false);SAVES.fresh(OLD);go(.3);want(shut()==ALL.length,'something big is open from the start');
     for(const g of GROUPS)for(const l of g.slice(2))if(l!='city')for(const k of TABS[l].slice(1))want(!!TECH.no(k)==ALL.includes(k),k+' should be '+(ALL.includes(k)?'locked':'open'));
     for(const k of ['roomS','hall','hatch','turbine','solar','battery','oxygen','filter','farmdome','bunk','mine'])want(!TECH.no(k),k+' is locked: nobody may get stuck');
@@ -208,24 +219,35 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await p.evaluate("TECH.toggle(false)");
   // tech packs: ten finds in the galleon, each one within reach, then the whole pack and one showpiece at the workbench
   await run('ancient tech packs',`const wrong=[],want=(ok,t)=>{if(!ok)wrong.push(t)},G=F.G,dev=G.dev,box=document.getElementById('tech'),press=t=>[...box.querySelectorAll('button')].find(b=>b.textContent.includes(t)).click(),
-      PACK=[...TECH.PACKS.galleon.opens,...TABS.fun.slice(1).filter(k=>!['ltable','food1','food7'].includes(k))],ALL=new Set([...PACK,...TECH.PICKS.flatMap(p=>p.opens),...TECH.LATER]),L=TECH.finds('galleon');
+      PACK=[...TECH.PACKS.galleon.opens,...TABS.fun.slice(1).filter(k=>!['ltable','food1','food7'].includes(k))],ALL=new Set([...PACK,...TECH.PICKS.flatMap(p=>p.opens),...TECH.LATER,...TECH.PACKS.wreck.opens,...TECH.PACKS.atlantis.opens]),L=TECH.finds('galleon');
     F.setDev(false);SAVES.fresh(START_STORY);go(.3);want(L.length==10,'the galleon has '+L.length+' finds');
     for(const g of GROUPS)for(const l of g.slice(2))if(l!='city'&&l!='tools')for(const k of TABS[l].slice(1))want(!!TECH.no(k)==ALL.has(k),k+' should be '+(ALL.has(k)?'locked':'open'));
     for(const k of ['roomS','roomL','hall','hatch','stairs','turbine','solar','battery','oxygen','filter','farmdome','bedgrow','dorm','bath','canteen','food1','ltable','bunk','mine','lampp'])want(!TECH.no(k),k+' is locked: nobody may get stuck');
     want(!TECH.goal(),'a hint about the finds far from the ship');D.menu=false;F.podOut();go(.2);const s=PLACES.sites.find(b=>b.t=='galleon');D.p.set(s.x,30,s.z);cam.position.copy(D.p);MAGPIE.now=true;for(let i=0;i<400&&!MAGPIE.made;i++)MAGPIE.step(.05,i);want(MAGPIE.made,'no ship');
     // every find floats in open water, with room beside it for a diver, who can then take it
-    let n=0;for(const q of L){for(const[a,b,c]of[[0,0,0],[.35,0,0],[-.35,0,0],[0,.35,0],[0,-.35,0],[0,0,.35],[0,0,-.35]])if(q.d.t=='part')want(!GALLEON.solid(q.x+a,q.y+b,q.z+c),(q.d.name||'relic')+' is stuck in something');
-      let ok=0;for(let i=0;i<16&&!ok;i++)for(const h of[0,.5,-.4,1]){const a=i/16*6.283,x=q.x+Math.sin(a)*2,z=q.z+Math.cos(a)*2,y=q.y+h;let free=1;for(let f=0;f<1&&free;f+=.12)if(GALLEON.solid(x+(q.x-x)*f,y+(q.y-y)*f,z+(q.z-z)*f))free=0;for(const[u,v,w]of[[.5,0,0],[-.5,0,0],[0,.5,0],[0,-.5,0],[0,0,.5],[0,0,-.5]])if(GALLEON.solid(x+u,y+v,z+w))free=0;if(!free)continue;
+    const reach=(q,SHIP)=>{for(const[a,b,c]of[[0,0,0],[.35,0,0],[-.35,0,0],[0,.35,0],[0,-.35,0],[0,0,.35],[0,0,-.35]])if(q.d.t=='part')want(!SHIP.solid(q.x+a,q.y+b,q.z+c),(q.d.name||'relic')+' is stuck in something');
+      let ok=0;for(let i=0;i<16&&!ok;i++)for(const h of[0,.5,-.4,1]){const a=i/16*6.283,x=q.x+Math.sin(a)*2,z=q.z+Math.cos(a)*2,y=q.y+h;let free=1;for(let f=0;f<1&&free;f+=.12)if(SHIP.solid(x+(q.x-x)*f,y+(q.y-y)*f,z+(q.z-z)*f))free=0;for(const[u,v,w]of[[.5,0,0],[-.5,0,0],[0,.5,0],[0,-.5,0],[0,0,.5],[0,0,-.5]])if(SHIP.solid(x+u,y+v,z+w))free=0;if(!free)continue;
         D.p.set(x,y,z);const fw=new THREE.Vector3(q.x-x,q.y-y,q.z-z).normalize();LOOT.update(.01,1,{on:true,p:D.p,fw});if(LOOT.label().startsWith('Take')){ok=1;break}}
-      want(ok,(q.d.name||'relic')+' is out of reach');if(!ok)continue;LOOT.open();n++;want(TECH.count('galleon')==n,'the count is '+TECH.count('galleon')+' after '+n);
+      want(ok,(q.d.name||'relic')+' is out of reach');if(ok)LOOT.open();return ok};
+    let n=0;for(const q of L){if(!reach(q,GALLEON))continue;n++;want(TECH.count('galleon')==n,'the count is '+TECH.count('galleon')+' after '+n);
       if(n==3)want(/3 of 10/.test(TECH.goal()[0])&&!TECH.marks(D.p).length,'no count at three');if(n==7)want(/7 of 10. Try the/.test(TECH.goal()[0])&&TECH.marks(D.p).length==3,'no hints for the last three: '+TECH.goal()[0]);
       if(n<10)want(!MAGPIE.got()&&!MAGPIE.carrying()&&!NEEDS.bench()&&!TECH.open&&TECH.no('lift'),'something opened after '+n)}
     want(MAGPIE.got()&&MAGPIE.carrying()&&/ten shiny things to the workbench/.test(MAGPIE.goal()[0]),'no goal to bring them home');F.load(JSON.parse(JSON.stringify(F.dump())));go(.2);want(MAGPIE.carrying()&&TECH.no('lift'),'the finds were not saved');
     NEEDS.bench();want(TECH.open&&PACK.every(k=>!TECH.no(k))&&TECH.no('round')&&TECH.no('grand'),'the pack did not open, or more did');press('Decide later');want(MAGPIE.carrying(),'the showpiece was lost by waiting');NEEDS.bench();press('Your first tower');press('Open:');want(!TECH.no('round')&&!MAGPIE.carrying()&&!TECH.left()&&TECH.no('everin'),'the showpiece');
     F.load(JSON.parse(JSON.stringify(F.dump())));go(.2);want(G.tree==2&&!TECH.no('lift')&&!TECH.no('round')&&TECH.no('grand')&&TECH.no('tadpole'),'the pack was not saved');
+    // the galleon's pack points to the carrier, which has a pack of its own
+    D.menu=false;F.podOut();D.p.set(0,40,0);const w=PLACES.sites.find(b=>b.t=='wreck'),W=TECH.finds('wreck');want(W.length==10,'the carrier has '+W.length+' finds');want(TECH.signal()&&TECH.signal().x==w.x&&/star plate.* m /.test(TECH.next()[0])&&WILDS.marks().some(m=>m.n=='Star plate'),'nothing points to the carrier');want(TECH.no('stop')&&TECH.no('minnow'),'the carrier pack is open');
+    D.p.set(w.x,60,w.z);cam.position.copy(D.p);for(let i=0;i<3000&&!CARRIER.made;i++)FLATTOP.step(.05,i);want(CARRIER.made,'no carrier');want(!TECH.signal()&&/0 of 10/.test(TECH.goal()[0]),'no count at the carrier');let m=0;for(const q of W)m+=reach(q,CARRIER);want(MAGPIE.carrying()&&/ten strange parts/.test(MAGPIE.goal()[0]),'no goal to bring the parts home');
+    NEEDS.bench();want(TECH.open&&['stop','geo','minnow','quay'].every(k=>!TECH.no(k))&&TECH.no('tadpole')&&TECH.no('grand')&&TECH.left()==1&&TECH.signal(),'the carrier pack');press('Everlights');press('Open:');want(!TECH.no('everin')&&!MAGPIE.carrying(),'its showpiece');F.load(JSON.parse(JSON.stringify(F.dump())));go(.2);want(!TECH.no('stop')&&!TECH.no('everin')&&TECH.no('tadpole'),'the carrier pack was not saved');
+    // and the carrier's points to Atlantis, which has twenty
+    D.menu=false;F.podOut();const t=PLACES.sites.find(b=>b.t=='atlantis'),A=TECH.finds('atlantis');want(A.length==20,'Atlantis has '+A.length+' finds');want(TECH.signal()&&TECH.signal().x==t.x&&/strange parts all pull/.test(TECH.next()[0]),'nothing points to Atlantis');
+    D.p.set(t.x,30,t.z);cam.position.copy(D.p);RUINS.now=true;for(let i=0;i<4000&&!RUINS.made;i++){cam.position.copy(D.p);RUINS.step(.05,i)}want(RUINS.made,'no Atlantis');want(/0 of 20/.test(TECH.goal()[0]),'no count in Atlantis');
+    let a=0;for(const q of A){a+=reach(q,ATLANTIS);if(a==9)want(/9 of 20. Almost/.test(TECH.goal()[0])&&!TECH.marks(D.p).length,'hints too early');if(a==10)want(/10 of 20. Try /.test(TECH.goal()[0])&&TECH.marks(D.p).length==10,'no hints for the last ten: '+TECH.goal()[0])}
+    want(/twenty fragments/.test(TECH.no('grand')),'the lock says '+TECH.no('grand'));NEEDS.bench();want(TECH.open&&/The twenty/.test(box.textContent)&&!TECH.signal()&&!TECH.next()&&TECH.floors()>99,'the pack of Atlantis');press('small sub');press('Open:');
+    for(const g of GROUPS)for(const l of g.slice(2))if(l!='city'&&l!='tools')for(const k of TABS[l].slice(1))want(!TECH.no(k),k+' is still locked at the end');F.load(JSON.parse(JSON.stringify(F.dump())));go(.2);want(!TECH.no('grand')&&!TECH.no('manatee')&&!TECH.no('tadpole'),'the pack of Atlantis was not saved');
     // the first version of the locks: nothing more is locked, the relic still gives one, and all ten give one more
     SAVES.fresh({...START_STORY,tree:1});go(.2);want(!TECH.no('lift')&&!TECH.no('bar')&&TECH.no('round')&&F.dump().tree==1,'a game from before lost something');for(const q of L)q.got=q.d.t=='relic';want(TECH.left()==1&&MAGPIE.got(),'its relic opens nothing');for(const q of L)q.got=true;want(TECH.left()==2,'the ten open nothing more');
-    F.setDev(dev);SAVES.fresh(START_STORY);for(const q of L)q.got=true;NEEDS.bench();press('small sub');return{n,fail:[...new Set(wrong)].slice(0,8).join(', ')}`);
+    F.setDev(dev);SAVES.fresh(START_STORY);for(const q of L)q.got=true;NEEDS.bench();press('small sub');return{n,m,a,fail:[...new Set(wrong)].slice(0,12).join(', ')}`);
   await p.evaluate("TECH.toggle(false)");
   await run('boat colonists',boat+`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,C=F.COLONY;F.load({v:1,story:1,boat:1,time:.3,best:0,b:[['turbine',-46,-2,0,0],['turbine',-50,20,0,0],['mine',36,4,0,2]],l:[],told:1,kit:1,ox:1,res:{iron:200,sand:200,copper:200},base:{m:[['roomL',-6,2,0,y0,0,{'-6,2,2':'hatch'}]],f:[],it:[],food:0},pw:{v:1}});F.podOut();C.arrive();go(.2);
     const seen=new Set;for(let i=0;i<8000;i++){D.p.set(-8,y0+7,-6);F.G.air=99;C.step(.05,i*.05);for(const c of C.L){seen.add(C.doing(c));if(Math.min(c.nd.air,c.nd.water,c.nd.food)<.03)want(0,c.w.n+' ran out')}}const a=[...seen].join();want(/food from your boat/.test(a)&&/drink from your boat/.test(a),'nobody used the boat: '+a);
@@ -348,10 +370,15 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const t of['round','long','wide','oval','twist','spire'])for(const use of['cinema','pool']){
       F.load({v:1,story:1,time:.42,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,kit:1,ox:1,pw:{v:1},res:{iron:999,sand:999,copper:999},base:{m:[],f:[],it:[],food:60}});F.podOut();
       const m={t,i:-9,k:2,l:0,y0,r:0,w:{}};B.m.push(m);refreshBase();SKY.fill(m,use);const n=B.it.map(q=>q.t);got[t+' '+use]=n.length;
-      want(use=='pool'?n.includes('pool')||n.includes('hottub'):n.some(q=>ITEMS[q].screen||q=='cscreen')&&n.includes('cseats'),t+' '+use+' has no '+(use=='pool'?'water':'film'));
+      want(use=='pool'?['wide','oval'].includes(t)?n.includes('upool')&&n.includes('guard'):n.includes('pool')&&n.includes('guard')||n.includes('hottub'):n.some(q=>ITEMS[q].screen||q=='cscreen')&&n.includes('cseats'),t+' '+use+' has no '+(use=='pool'?'water':'film'));
       if(!['twist','spire'].includes(t))want(n.some(q=>/^(snack|wet)/.test(q)),t+' '+use+' has nowhere to buy anything');
       for(const q of B.it.filter(q=>ITEMS[q.t].uses)){const c=Math.cos(q.r),s=Math.sin(q.r),L=ITEMS[q.t].uses.filter(u=>F.COLONY.standBy(q.x+u[0]*c+u[2]*s,q.z-u[0]*s+u[2]*c,q.y,.05,q.r+u[3]));want(ITEMS[q.t].built?L.length==ITEMS[q.t].uses.length:L.length,t+' '+use+' '+q.t+': only '+L.length+' places can be reached')}
-    }D.dry=false;return{got:JSON.stringify(got),fail:wrong.join('; ')}`);
+    }
+    // nothing in a curved shop may come out through its back wall
+    for(const t in ITEMS)if(/7$/.test(t)&&ITEMS[t].built)for(const j of['a','b']){const g=itemB(t)[j];if(!g)continue;const p=g.attributes.position.array,d=t=='bar7'||SHOPS.KINDS[t]?SHOPS.KINDS[t].o:{R:6.95,D:2.7};let most=0;for(let i=0;i<p.length;i+=3)most=Math.max(most,Math.hypot(p[i],d.R-d.D/2-p[i+2])-d.R);want(most<.08,t+' sticks '+most.toFixed(2)+' out of its back')}
+    // swimmers in the big pool stay in the water
+    for(let i=0;i<4;i++)for(let d=0;d<30;d+=.4){const[x,z]=ITEMS.upool.lap(i,d);want(ITEMS.upool.arc(x,z,-.55),'swimmer '+i+' leaves the big pool')}
+    D.dry=false;return{got:JSON.stringify(got),fail:wrong.join('; ')}`);
   await run('tower shapes',`let y0=-99;for(let i=-16;i<3;i++)for(let k=0;k<12;k++)y0=Math.max(y0,LEVEL.seat(i,k)[0]);y0+=.4;const C=F.COLONY,G=F.G,B=F.base,K=F.keys,wrong=[],want=(ok,t)=>ok||wrong.push(t),pile=()=>G.res.iron+G.res.sand+G.res.copper;
     const S={v:1,story:1,time:.42,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-4,0,0],['turbine',-62,-4,0,0],['turbine',-10,46,0,0]],l:[],told:1,kit:1,ox:1,pw:{v:1},res:{iron:999,sand:999,copper:999},base:{m:[['roomL',-6,4,0,y0,0,{'-6,4,2':'hatch'}]],f:[],it:[['oxygen',-20,F.H(-20,-2)+.1,-2,0,0,0,1,0],['filter',-16,F.H(-16,-2)+.1,-2,0,0,0,1,0]],food:60}},fresh=()=>{F.load(JSON.parse(JSON.stringify(S)));F.podOut()};
     const look=(e,t)=>{D.dry=false;D.p.set(...e);D.v.set(0,0,0);const x=t[0]-e[0],y=t[1]-e[1],z=t[2]-e[2];D.yaw=Math.atan2(-x,-z);D.pit=Math.atan2(y,Math.hypot(x,z));G.air=99;F.step(.02)},at=(x,z)=>{D.dry=true;D.feet=y0;D.p.set(x,y0+1.62,z);D.v.set(0,0,0);D.pit=0;F.step(.02)};
@@ -367,7 +394,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const up=SKY.topOf(W);want(B.m.length==n0+1&&up.use=='cinema'&&up.t=='spire','the new floor is '+up.t+' '+up.use);want(was-pile()==cost,'it cost '+(was-pile())+', not the '+cost+' it said');
     want(SKY.fill(find('wide',1),'cinema')[0]>15&&B.it.filter(q=>q.t=='cbig').length>=1,'the theater is empty');want(SKY.fill(find('long',2),'pool')[0]>4&&B.it.some(q=>q.t=='pool'),'the pool is missing');
     F.load(JSON.parse(JSON.stringify(F.dump())));go(.2);const T=SKY.topOf(find('wide',0)),e=SKY.lifts()[0];want(T.l==6&&T.use=='cinema'&&e.hi==6,'uses or floors were not saved');
-    for(const m of[...B.m,...B.it])m.old=POWER.uses(m.t);refreshBase();go(1);D.dry=true;at(...SKY.doorOf(e));SKY.ask(e);want([...document.querySelectorAll('#card button')].some(b=>/Floor 7: Movie theater/.test(b.textContent)),'the elevator does not name its floors');closeCard();
+    for(const m of[...B.m,...B.it])m.old=POWER.uses(m.t);refreshBase();go(1);D.dry=true;at(...SKY.doorOf(e));SKY.ask(e);want([...document.querySelectorAll('#card button')].some(b=>/Floor 7: Movie theater/.test(b.title)),'the elevator does not name its floors');closeCard();
     // walk round the oval, right up to the glass, and never through it
     ride(e,3);{const m=find('twist',3),[x,z]=SKY.mid(m);let far=0,near=99;for(let i=0;i<16;i++){const a=i/16*6.283;D.p.set(...[SKY.doorOf(e)[0],D.feet+1.62,SKY.doorOf(e)[1]]);walk(x+Math.sin(a)*9,z+Math.cos(a)*9,45);const d=Math.hypot(D.p.x-x,D.p.z-z);far=Math.max(far,d);want(D.dry&&d<6.95,'out through the twisting glass')}want(far>4.2,'the oval is too small to walk: '+far)}
     ride(e,0);
@@ -411,6 +438,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(let q=0;q<4;q++)for(const[name,L]of Object.entries(spots)){const P=HOMEKIT.PLANS.suites,to=(a,b)=>SKY.world(o,...HOMEKIT.turn(q,a,b,P));put(...to(1.3,1.3));for(const[a,c]of[[2,2],...L])if(!walk(...to(a,c))){const[u,v]=SKY.own(o,D.p.x,D.p.z);want(0,'no way into '+name+' of home '+(q+1)+', stuck at '+u.toFixed(1)+','+v.toFixed(1));break}}
     let beds=0;for(const q of B.it)if(ITEMS[q.t].beds&&SKY.mid(o)[0]-q.x<18&&Math.abs(q.y-y)<1){beds++;const s=C.standBy(q.x,q.z,q.y,.9,q.r);want(s&&[0,.13,.27].every(e=>C.route(new THREE.Vector3(-58+e,y,45+e/2),s).length),'nobody can walk over the bridge to the '+q.t+' at '+SKY.own(o,q.x,q.z).map(v=>v.toFixed(1)))}want(beds==10,beds+' beds');
     D.dry=false;D.p.set(-36,y0+9,76);D.yaw=.2;D.pit=-.1;go(.3);return{n,beds,fail:[...new Set(wrong)].join('; ')}`);
+  // plants on a tower's roof: in their own mesh, not too many, seen close by and not from afar, and gone when a floor of the same shape goes on top
+  await run('terrace plants',`const h=(x,z)=>{let a=-99;for(let i=-8;i<9;i++)for(let j=-8;j<9;j++)a=Math.max(a,F.H(x+i,z+j));return a},A=h(-20,10)+.6,bad=[],want=(q,t)=>q||bad.push(t);
+    const put=m=>{const t=performance.now();F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,base:{m,f:[],it:[]},pw:{v:1}});F.podOut();return Math.round(performance.now()-t)};
+    const ms=put([['long',-6,1,0,A,0,{}]]),m=F.base.m[0],q=m.g.children.find(o=>o.geometry==m.B.pl),n=m.B.pl?m.B.pl.index.count/3:0,p=m.g.position;want(n>4000&&n<42000,'triangles: '+n);want(q&&q.position.y==m.B.soil,'not on the soil');
+    D.p.set(p.x+10,p.y+6,p.z+10);D.v.set(0,0,0);D.yaw=.8;D.pit=-.3;go(.6);want(q.visible,'hidden up close');D.p.set(p.x+90,p.y+9,p.z);go(.6);want(!q.visible,'drawn from afar');
+    put([['long',-6,1,0,A,0,{}],['long',-6,1,1,A,0,{}]]);want(!F.base.m[0].B.pl&&F.base.m[1].B.pl,'plants under the floor above');D.p.set(p.x+10,p.y+10,p.z+10);D.v.set(0,0,0);D.yaw=.8;D.pit=-.3;go(.6);return{n,ms,fail:bad.join('; ')||0}`);
   // the finished city from dev mode: whole, furnished, lit, joined by trains, and beside every other save
   await run('finished city',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),B=F.base,others=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('fathom-game')||k.startsWith('fathom-city')||k.startsWith('fathom-story'))o[k]=(localStorage.getItem(k)||'').replace(/"at":\\d+/,'')}return o},dev=F.G.dev;
     F.setDev(false);want(document.getElementById('mShow').hidden,'the button shows outside dev mode');F.setDev(true);SAVES.write();const old=others();document.getElementById('mShow').click();
@@ -428,6 +461,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     s.cv=null;s.home=true;s.wait=5;berth(s,s.m.position);
     return{trips,back,looks,ms:+ms.toFixed(1),fail:hit?'a sub drove through '+hit:trips<24?'only '+trips+' ways found in '+looks+' looks':!stopped?'it did not stop for a new tower':0}`);
   // a finished city from an older plan: made anew in the same save, or beside it, and never touched once you have built on it
+  await run('finished city, nobody vanishes',`const C=F.COLONY,q=F.base.it.filter(q=>ITEMS[q.t].eat)[0],P=[],far=[];if(!q)return{fail:'no table in the finished city'};
+    const at=C.L[0].p.clone();let walked=0,gone=0;F.city.time=.4;
+    for(let i=0;i<2400;i++){
+      cam.position.set(q.x,q.y+1.6,q.z);if(i%800==1)C.L.forEach(c=>{if(c.nd)c.nd.food=c.nd.water=c.nd.fun=c.nd.clean=.3});
+      C.L.forEach((c,j)=>P[j]=c.p&&!(c.legs[0]&&c.legs[0].k=='hatch')&&!c.ride?c.p.clone():null);C.step(.05,i*.05);
+      C.L.forEach((c,j)=>{if(!P[j]||c.ride)return;const d=c.p.distanceTo(P[j]);if(d<.2)walked+=d;if(d>3.2){gone++;if(Math.min(P[j].distanceTo(cam.position),c.p.distanceTo(cam.position))<39)far.push(c.w.n+' '+Math.round(d)+' m')}})
+    }
+    return{people:C.L.length,walked:Math.round(walked),gone,fail:!C.L.length?'nobody lives there':walked<40?'nobody walks anywhere: '+walked:far.length?'somebody vanished in plain sight: '+far.slice(0,4).join(', '):0}`);
   await run('finished city update',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),W=SHOWCASE,keys=()=>SAVES.list().map(g=>g.k),was=keys(),read=k=>JSON.parse(localStorage.getItem(k)),put=(k,s)=>localStorage.setItem(k,JSON.stringify(s)),tall=()=>F.base.m.some(m=>m.glass=='tall');
     SAVES.fresh({v:1,story:1,b:[],l:[],time:.3,best:0,base:{m:[],f:[],it:[],food:9}});const other=SAVES.cur,seen=JSON.stringify(read(other).base);
     W.open();const k=SAVES.cur;want(k!=other,'the city took over another save');want(W.age(read(k))==0,'a new city counts as old');go(6);SAVES.write();want(W.age({...read(k),city:{...read(k).city,plan:1}})==1,'playing alone counts as building on it');
@@ -644,7 +685,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     S.food=S.water=.4;F.podIn();go(1);if(S.food<T.pod||S.water<T.pod)return{fail:'the pod did not feed you'};
     F.podOut();S.water=0;S.e.water=T.slow+T.last-.5;F.G.air=75;go(1);return{out:F.G.out,fail:F.G.out?0:'thirst never ends'}`);
   await p.waitForTimeout(1500);
-  await run('tools',`const N=NEEDS,S=N.S,r=F.G.res;go(.5);if(!D.in||S.water<.5)return{fail:'did not wake in the pod with water'};r.iron=r.sand=r.copper=30;for(const t in N.TOOLS)N.make(t);if(S.made.size!=4)return{fail:'tools were not made'};go(1);if(S.sips!=2)return{fail:'the flask is empty at the pod'};
+  await run('tools',`const N=NEEDS,S=N.S,r=F.G.res;go(.5);if(!D.in||S.water<.5)return{fail:'did not wake in the pod with water'};r.iron=r.sand=r.copper=30;for(const t in N.TOOLS)N.make(t);if(S.made.size!=4)return{fail:'tools were not made'};go(1);if(S.sips!=3)return{fail:'the flask is empty at the pod'};
     F.podOut();let n=0;for(const o of N.grapes.slice(0,4)){D.p.set(o.x,o.y+1.2,o.z+1.6);D.v.set(0,0,0);D.yaw=0;D.pit=-.5;F.G.air=75;F.step(.01);F.step(.01);if(N.label()&&N.cut())n++}if(!S.forage)return{fail:'no sea grapes were cut',n};
     D.p.set(60,12,60);S.food=S.water=.2;S.forage=2;S.sips=2;N.bite();const s=JSON.parse(JSON.stringify(F.dump()));if(!(S.food>.6&&S.water>.6))return{fail:'eating and drinking did nothing'};
     F.load(s);return{patches:N.grapes.length,cut:n,food:S.food,water:S.water,fail:S.made.size!=4||S.sips!=1||S.food<.6?'needs were not saved':0}`);
@@ -784,6 +825,19 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     {let y=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)y=Math.max(y,F.H(-27.5+i,12.5+j));y+=.6;F.load({v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,kit:1,base:{m:[['roomL',-6,2,0,y,0,{'-6,2,2':'hatch'}]],f:[],it:[],food:0}});F.podOut();go(.3);
       D.dry=true;D.feet=y;D.p.set(-24.9,y+1.62,17.4);press();want(D.dry&&canStand(D.p.x,D.p.z,D.feet)&&Math.hypot(D.p.x+30,D.p.z-10)<4,'not at the door of the room: '+D.p.toArray().map(Math.round));go(.5);want(D.dry&&Math.abs(D.p.y-y-1.62)<.4,'fell out of the room')}
     SAVES.fresh(START_STORY);F.podOut();go(.2);F.podIn();press();want(D.in,'not back in the cabin');
+    return{fail:shut.join(', ')}`);
+  // the film camera: it flies off through anything, a save made meanwhile has the diver at home, nothing counts as found, and F8 brings you back
+  await run('film camera',`SAVES.resume();F.load({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[],told:1});F.podOut();go(.2);
+    const key=(c,t='keydown')=>document.body.dispatchEvent(new KeyboardEvent(t,{code:c,bubbles:true})),shut=[],want=(ok,t)=>ok||shut.push(t),x=D.p.clone(),air=F.G.air,near=(a,b,d)=>a.distanceTo(b)<d;
+    const site=PLACES.sites.find(b=>b.t=='galleon'),seen=site.seen,had=TOOLBAR.held;
+    key('F8');want(F.FILM.on,'F8 does nothing');key('KeyW');key('KeyB');key('KeyI');go(2);key('KeyW','keyup');
+    want(cam.position.distanceTo(x)>4,'it does not fly');want(TOOLBAR.held==had&&!INV.open,'a key got through: '+[had,TOOLBAR.held,INV.open]);want(getComputedStyle(document.getElementById('top')).opacity=='0','the screen is not clear');
+    want(!scoot.visible&&!HANDS.root.visible,'hands in the picture');want(!SAVES.paused(),'it paused');
+    const q=F.dump().p;want(Math.hypot(q[0]-x.x,q[2]-x.z)<.1,'a save now would move the diver');want(F.G.air==air,'air runs out');
+    key('KeyG');go(1);const a=cam.position.clone();go(1);want(cam.position.distanceTo(a)>3,'it does not keep gliding');
+    key('F8');want(!F.FILM.on&&near(D.p,x,.1),'not back where it started');go(.2);want(near(cam.position,D.p,.3),'the camera stayed away');want(site.seen==seen,'it found something');
+    want(getComputedStyle(document.getElementById('top')).opacity!='0','the screen stayed clear');
+    key('F9');go(.1);want(document.body.classList.contains('film')&&!scoot.visible,'F9 does not clear the screen');key('F9');want(!document.body.classList.contains('film'),'F9 does not bring it back');
     return{fail:shut.join(', ')}`);
   // the browser refuses the mouse just after Escape: the game asks once more by itself, but not while paused
   // an earlier step may still be getting the real mouse, so the page is told that it has none

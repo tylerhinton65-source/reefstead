@@ -2,7 +2,7 @@
    One global: LIBRARY. Everything is in the library's own space: 0,0 is the middle, the floor is 0, the front looks along +z at the temple.
    Floors of the round hall: 0, UP, 2*UP, and the walk under the windows at 3*UP. The archive is below, at LOW: go down the well of light.
    Each wing has two floors and a terrace on its roof. A wing is made in a space of its own: it runs along +z, from the round hall outward.
-   There are no finds in it yet. Good places for one: the archive, the bronze gate in the keeper's study, the hall of inventions. */
+   Five of the twenty fragments (js/parts.js) are in here. */
 const LIBRARY=(()=>{
 const{T,PI,TAU,S,C,hash,STONE,PALE,DARK,GOLD,AQUA,EMBER,frame,within,note,post,block,sweep,archWall,put,tone,blk,column,rubble,lamp,grow,shard,brazier,light,glowRing,cornice,bandRing,mural,
   stand,jar,chest,scrolls,lantern,planet,telescope,tilt,angle}=ATLANTIS.kit,K=ATLANTIS.kit,M=MASONRY;

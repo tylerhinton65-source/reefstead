@@ -90,9 +90,10 @@ function use(c,q,i,o,secs,done){
     if(ITEMS[q.t].does=='wash')rain(q,!end);
     if(hop){
       // over the rim, round and round if they swim, and out again
-      const w=u[4]=='crawl'?Math.max(0,Math.min(c.t,secs)-1)*.42:0,co=Math.cos(w),si=Math.sin(w),
-        g=ss2(end?1-(c.t-secs)/1.1:c.t),v=at(q,w?[u[0]*co+u[2]/LANE*si,u[1],(u[2]/LANE*co-u[0]*si)*LANE]:u);
-      this.yaw=yaw+w;
+      const lap=u[4]=='crawl'&&ITEMS[q.t].lap?.(u[6],Math.max(0,Math.min(c.t,secs)-1)*.48),
+        w=u[4]=='crawl'&&!lap?Math.max(0,Math.min(c.t,secs)-1)*.42:0,co=Math.cos(w),si=Math.sin(w),
+        g=ss2(end?1-(c.t-secs)/1.1:c.t),v=at(q,lap?[lap[0],u[1],lap[1]]:w?[u[0]*co+u[2]/LANE*si,u[1],(u[2]/LANE*co-u[0]*si)*LANE]:u);
+      this.yaw=lap?q.r+lap[2]:yaw+w;
       c.p.lerpVectors(p,v,g);
       c.p.y+=Math.sin(g*Math.PI)*.75
     }else c.p.lerp(end?p:to,Math.min(1,dt*(end?6:4.5)));
@@ -113,10 +114,11 @@ function free(c,ok){
   }
   return L
 }
-const pick=L=>L.length?L[R()*L.length|0]:null;
+// one of the places close by, so nobody crosses the whole city for a chair
+const pick=(c,L)=>L.length?COLONY.nearest(c,L,s=>s[0])[R()*Math.min(L.length,12)|0]:null;
 // a meal or a drink sitting down
 function seat(c,o,secs,done){
-  const s=pick(free(c,d=>d.eat));
+  const s=pick(c,free(c,d=>d.eat));
   return s&&use(c,s[0],s[1],o,secs,()=>{c.nd.table=1;done()})
 }
 const has=k=>base.it.some(q=>{const d=ITEMS[q.t].does;return d&&DOES[d][0]==k&&works(q)});
@@ -136,7 +138,7 @@ function find(c){
     // a film is nicer together: go where somebody is watching
     const full=L.filter(([q])=>ITEMS[q.t].does=='film'&&COLONY.L.some(o=>o!=c&&o.task&&o.task.q&&ITEMS[o.task.q.t].does=='film'));
     if(full.length&&R()<.4)L=full;
-    const s=pick(L);
+    const s=pick(c,L);
     if(!s)continue;
     const[,v,secs,text]=DOES[ITEMS[s[0].t].does],t=use(c,s[0],s[1],{text,mug:ITEMS[s[0].t].does=='bar'},secs,()=>{
       n[k]=Math.min(1,(n[k]||0)+v);

@@ -1,7 +1,7 @@
 /* The royal palace of Atlantis: three floors you can swim all the way through. Load after masonry.js. One global: PALACE.
    Everything is in the palace's own space: 0,0 is the middle, the floor of the great rooms is 0, the front looks along +z at the temple.
    Floors: cellar (-7.6), great rooms (0), private rooms (UP), roof garden (ROOF). Each room is a function of its own.
-   There are no finds in it yet. Good places for one: the strongroom, the study, the boathouse, the throne. */
+   Ten of the twenty fragments (js/parts.js) are in here. */
 const PALACE=(()=>{
 const{T,PI,TAU,S,C,hash,STONE,PALE,DARK,GOLD,AQUA,EMBER,frame,within,note,post,block,sweep,archWall,put,tone,blk,column,rubble,lamp,grow,mark,shard,brazier,light,glowRing,cornice,tower,mural,
   stand,jar,chest,lantern,throne,planet,telescope,tilt}=ATLANTIS.kit,K=ATLANTIS.kit,M=MASONRY;

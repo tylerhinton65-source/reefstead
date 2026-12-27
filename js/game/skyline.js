@@ -165,7 +165,7 @@ function fits(t,cells,l,r,skip){
     if([...B].every(mine)){if(l>0)return'Aim at the top of a tower, or at open ground'}
     else if(B.size>1||!stacks(b.t)||mine(b))return'The floor below has to be as big as this one, or bigger';
     else if(pit(b)+''!=pit(me)+'')return'The elevators have to meet. Try turning it';
-    if(b&&!mine(b)&&!room(b))return SMALL;
+    if(b&&!mine(b)&&!room(b))return SMALL();
     if(cells.some(([i,k])=>!mine(cm.get(key(i,k,l+1)))))return'Something is already there';
     return''
   }
@@ -188,12 +188,12 @@ function above(m,b,h){
   return{X:i*CE-(b.r%2?v:u),Y:q.y0+(q.l+1)*LV+1.7,Z:k*CE-(b.r%2?-u:v),hit:1}
 }
 // a new game starts with low towers (TECH). q is the top floor
-const SMALL='Taller towers are locked for now. The tech for them comes in a later version of the game',room=q=>q.l+2-lowest(q)<=TECH.floors();
+const SMALL=()=>TECH.no('grand')||'',room=q=>q.l+2-lowest(q)<=TECH.floors();
 const rise=q=>fitStruct(q.t,q.i,q.k,q.l+1,q.r);
 const bill=C=>RK.map((k,n)=>C[n]?C[n]+' '+k:'').filter(Boolean).join(', ');
 // first you pick what the new floor will be
 function raise(m){
-  const q=topOf(m),f=rise(q),no=TECH.no(q.t)||(room(q)?'':SMALL)||short(q.t)||f.bad||(q.l+1>=HIGH?'This tower is as tall as it can be':'');
+  const q=topOf(m),f=rise(q),no=TECH.no(q.t)||(room(q)?'':SMALL())||short(q.t)||f.bad||(q.l+1>=HIGH?'This tower is as tall as it can be':'');
   if(no)return say(no);
   const me={t:q.t,i:q.i,k:q.k,l:q.l+1,y0:f.y0,r:q.r,w:{}},price=id=>{
     me.plan=HOMES.planOf(me.t,id);
@@ -214,7 +214,7 @@ function raise(m){
 }
 // one more floor on this tower, like the top one
 function grow(m,id){
-  const q=topOf(m),no=TECH.no(q.t)||(room(q)?'':SMALL)||short(q.t);
+  const q=topOf(m),no=TECH.no(q.t)||(room(q)?'':SMALL())||short(q.t);
   if(no)return say(no);
   if(q.l+1>=HIGH)return say('This tower is as tall as it can be');
   const f=rise(q);
@@ -267,6 +267,7 @@ function aimLift(b,c,p){
 /* ---- furniture for a whole floor at once. A theme is a list of corners: what stands in each, seen from the elevator.
    [what, across, further out, turn, what grows]. The middle of a corner is `r` from the middle of the floor ---- */
 const H=PI/2,BED=[['bunk',0,1,PI],['nights',1.05,1.75,PI],['rug',0,-.6,0],['monst',-1.75,1,0],['armch',1.75,.1,-H]],
+  TELLY=[['sofa',0,-1.15,0],['rug2',0,.35,0],['coffee',0,.3,0],['tv',0,1.75,PI],['armch',-1.7,.5,H],['monst',1.75,1.2,0]],
   SOFA=[['sofa',0,-1.15,0],['rug2',0,.35,0],['coffee',0,.3,0],['armch',-1.7,.7,H],['monst',1.75,1.2,0],['lampf',-1.75,-.7,0]],
   TABLE=[['ltable',0,.45,0],['palm',1.9,1.1,0],['snake',-1.9,1.1,0]],DESK=[['desk',-1.05,.1,0],['desk',1.05,.1,0],['shelf',0,2,PI],['snake',-1.5,1.75,0]],
   MEET=[['rug2',0,.2,0],['ltable',0,.2,0],['fern',1.9,1.2,0],['snake',-1.9,1.2,0]],
@@ -278,44 +279,46 @@ const FILM=[['cscreen',0,1.4,PI],['cseats',0,-.4,0],['cseats',0,-1.55,0]],
   LOBBY=[['ticket',0,1.2,PI],['ropes',0,-.4,0],['reels',-1.75,.9,PI+.5],['cposter',1.75,1.1,PI+.35]],
   SNACKW=[['snack1',0,.9,PI],['cposter',-2.35,1.1,PI-.25],['cposter',2.35,1.1,PI+.25]];
 // the pool: somewhere to lie, somewhere hot, somewhere to be watched from
-const DECK=[['lounge',-.85,1,PI],['parasol',0,1.2,0],['lounge',.85,1,PI],['guard',0,-.95,PI],['fern',1.9,.8,0]],
+const DECK=[['lounge',-.85,1,PI],['parasol',0,1.2,0],['lounge',.85,1,PI],['table',0,-.95,.4],['fern',1.9,.8,0]],
   SPA=[['hottub',0,.7,PI],['parasol',-1.95,.3,0],['towels',1.8,.9,PI-.3]],
-  POOLS=[['pool',0,-.05,0]],
+  POOLS=[['pool',0,-.05,0],['guard',-3.42,.4,H]],
   CABANA=[['cabana',0,1,PI],['parasol',-2.1,.8,0],['palm',2.1,1,0]],
   SUN=[['lounge',-.85,1,PI],['parasol',0,1.2,0],['lounge',.85,1,PI],['fern',2,1,0],['snake',-2,1,0]],
-  FLOATS=[['floats',-1.1,1.4,PI],['guard',1,1.1,PI],['towels',2.4,1.1,PI+.2]],
+  FLOATS=[['floats',-1.1,1.4,PI],['parasol',1,1.1,PI],['towels',2.4,1.1,PI+.2]],
+  // on a wide floor one pool goes round the elevator, with the lifeguard at its edge
+  BIGPOOL=[['upool',0,0,0],['guard',5.4,5.4,PI+PI/4]],
   WETW=[['wet1',0,.8,PI],['palm',-2.4,1,0],['palm',2.4,1,0]];
 /* Where there is room, one big theater with rows of seats and a carpet between them. [what, x, z, turn] in the building's own space.
    The second list says what goes in the other places round the floor */
 function THEATER(m){
   const L=[],rows=(at,side,put)=>{for(const a of at)for(const b of side)L.push(['cseats',...put(a,b)])};
   if(m.t=='long'){
-    L.push(['cbig',7.5,0,-H],['carpet',3.6,0,H]);
+    L.push(['cbig',7.5,0,-H],['carpet',3.6,0,H],['rugstar',-6.2,0,0]);
     rows([4.7,3.4,2.1],[-1.95,1.95],(a,b)=>[a,b,H]);
     return[L,{2:SNACK,3:LOBBY}]
   }
   if(m.t=='oval'){
-    L.push(['cbig',14.8,0,-H],['carpet',9,-1.8,H],['carpet',9,1.8,H]);
+    L.push(['cbig',14.8,0,-H],['carpet',9,-1.8,H],['carpet',9,1.8,H],['rugstar',-6.6,0,0],['borne',-6.6,0,-H],['pwall',3.7,4.3,H],['pwall',3.7,-4.3,H]);
     rows([11.6,10.3,9,7.7,6.4],[-3.6,0,3.6],(a,b)=>[a,b,H]);
     return[L,{0:SOFA,3:SOFA,4:CAFE,5:LOBBY,6:SNACKW,7:CAFE}]
   }
   if(m.t!='wide')return null;
-  L.push(['cbig',0,10.3,PI],['carpet',-1.8,5.25,0],['carpet',1.8,5.25,0]);
+  L.push(['cbig',0,10.3,PI],['carpet',-1.8,5.25,0],['carpet',1.8,5.25,0],['rugstar',0,-6.4,0],['borne',0,-6.4,PI],['pwall',-4.6,1.1,0],['pwall',4.6,1.1,0]);
   rows([7.2,5.9,4.6,3.3],[-3.6,0,3.6],(a,b)=>[b,a,0]);
   return[L,{1:SOFA,2:CAFE,3:SNACKW,4:LOBBY,5:SOFA,6:CAFE}]
 }
 // a theme: its name, its four corners, and sometimes a plan of its own for the bigger floors
 const THEME={
   homes:['Homes',[BED,SOFA,BED,BED]],
-  lounge:['Lounge',[SOFA,[['tank',0,1.6,PI],['rug2',0,.2,0],['armch',-1.1,-.7,.5],['armch',1.1,-.7,-.5],['palm',-1.8,1,0]],SOFA,CAFE]],
+  lounge:['Lounge',[SOFA,[['tank',0,1.6,PI],['rug2',0,.2,0],['armch',-1.1,-.7,.5],['armch',1.1,-.7,-.5],['palm',-1.8,1,0]],TELLY,CAFE]],
   canteen:['Canteen',[[['food7',0,1.15,PI]],TABLE,TABLE,TABLE]],
   bar:['Bar',[[['bar7',0,1.15,PI]],SOFA,CAFE,[['juke',0,1.5,PI],['table',-1.3,.2,.4],['table',1.3,.2,-.4],['fern',1.9,1.2,0]]]],
   garden:['Garden',[GREEN,GREEN,GREEN,GREEN]],
   office:['Offices',[DESK,SOFA,DESK,MEET]],
-  gym:['Gym',[[['tread',-1.1,.5,0],['tread',0,.5,0],['tread',1.1,.5,0]],[['pbag',-.9,.5,0],['pbag',.9,.5,0],['dumb',0,1.9,PI]],SOFA,[['dumb',0,1.7,PI],['pbag',0,0,0],['towels',1.5,.9,PI]]]],
+  gym:['Gym',[[['tread',-1.1,.5,0],['tread',0,.5,0],['tread',1.1,.5,0]],[['pbag',-.9,.5,0],['pbag',.9,.5,0],['dumb',0,1.9,PI]],TELLY,[['dumb',0,1.7,PI],['pbag',0,0,0],['towels',1.5,.9,PI]]]],
   cinema:['Movie theater',[FILM,SNACK,FILM,LOBBY],THEATER],
-  // on a wide floor: the four in the middle, then the ring of eight by the glass
-  pool:['Swimming pool',[POOLS,[['wet7',0,1.15,PI]],SPA,DECK],null,{mid:[POOLS,SPA,POOLS,DECK],ring:[CABANA,SUN,FLOATS,CABANA,WETW,SUN,CABANA,SUN]}],
+  // on a wide floor: one big pool in the middle, then the ring of eight by the glass
+  pool:['Swimming pool',[POOLS,[['wet7',0,1.15,PI]],SPA,DECK],null,{own:BIGPOOL,ring:[CABANA,SUN,FLOATS,CABANA,WETW,SUN,CABANA,SUN]}],
   flats:['Apartments',[]],
   shops:['Shops',[[['clothes7',0,1.15,PI]],[['books7',0,1.15,PI]],[['flowers7',0,1.15,PI]],CAFE]]
 };
@@ -346,13 +349,13 @@ function layout(m,id){
     }
     return L
   }
-  const big=s.cut,W=big&&THEME[id][3],Q=W?W.mid:THEME[id][1],[own1,free]=THEME[id][2]?.(m)||[[],null];
+  const big=s.cut,W=big&&THEME[id][3],Q=THEME[id][1],[own1,free]=W?[W.own,W.ring]:THEME[id][2]?.(m)||[[],null];
   for(const[t,u,v,q]of own1){const[x,z]=world(m,u,v);L.push([m,t,x,z,q+(m.r%2?H:0),0])}
   // a wide floor has a ring of eight more places outside the first four
   if(big)for(let i=0;i<8;i++)if(!free||free[i]){
     // on a longer floor they stand further out at the ends
     const a=(i+.5)*H/2;
-    put(m,a,s.rad?s.rad(a)-3:9.3,0,free?free[i]:W?W.ring[i]:built(Q[i%4])?[SOFA,CAFE][i>>2]:Q[i%4])
+    put(m,a,s.rad?s.rad(a)-3:9.3,0,free?free[i]:built(Q[i%4])?[SOFA,CAFE][i>>2]:Q[i%4])
   }
   if(!(big&&free))Q.forEach((c,i)=>{
     if(free&&!free[i])return;
@@ -388,7 +391,7 @@ function clearFor(m,t,x,z,r,more=[]){
   if(P.some(([a,b])=>!floor(m,a,b,d.flat?.3:.36)||m.plan&&!d.flat&&HOMES.hit(m,...own(m,a,b),0)||lifts().some(q=>Math.hypot(q.x-a,q.z-b)<(d.flat?1.45:1.7)&&y>q.y-1&&y<q.y0+(q.hi+1)*LV+1)))return false;
   if(!d.flat&&P.some(([a,b])=>ports(m).some(p=>Math.hypot(p.x-a,p.z-b)<1.25)))return false;
   if(D.dry&&!d.flat&&Math.abs(D.feet-y)<1&&inRect(me,D.p.x,D.p.z,.35))return false;
-  return![...base.it,...more].some(o=>!o.link&&Math.abs(o.y-y)<1&&!ITEMS[o.t].wall&&!!ITEMS[o.t].flat==!!d.flat&&Math.hypot(o.x-x,o.z-z)<6&&(P.some(([a,b])=>inRect(o,a,b))||pts(o).some(([a,b])=>inRect(me,a,b))))
+  return![...base.it,...more].some(o=>!o.link&&Math.abs(o.y-y)<1&&!ITEMS[o.t].wall&&!!ITEMS[o.t].flat==!!d.flat&&Math.hypot(o.x-x,o.z-z)<Math.max(6,(d.w+ITEMS[o.t].w)/2+1)&&(P.some(([a,b])=>inRect(o,a,b))||pts(o).some(([a,b])=>inRect(me,a,b))))
 }
 // what a floor can be. Some plans need a wide one
 const uses=m=>Object.keys(THEME).filter(id=>!HOMES.planned(id)||HOMES.planOf(m.t,id));
@@ -476,7 +479,34 @@ function ask(q){
     ...Array.from({length:q.hi-q.lo+1},(_,n)=>q.hi-n).map(l=>[floorName(q,l)+(l==a?' (here)':''),()=>{closeCard();lock();go(q,l)},l==a?'on':'go']),
     ...more?[['Add a floor on top',()=>{closeCard();raise(m)}]]:[],
     ['Close',()=>{closeCard();lock()}]
-  ])
+  ]);
+  panel(q,a)
+}
+/* makes the card look like the panel of a real elevator: a lit display with the floor you are on, and a round steel button with a label
+   for each floor. The words on the buttons stay the same (css/metal.css, .elevator) */
+function panel(q,a){
+  const c=$('card'),B=[...c.querySelectorAll('button')],R=c.querySelector('.row'),name=l=>l==q.lo?'G':String(l-q.lo+1),
+    el=(t,k,w)=>{const e=document.createElement(t);e.className=k;e.textContent=w;return e},
+    show=l=>{
+      num.textContent=name(l);
+      way.textContent=l>a?'\u25b2':l<a?'\u25bc':'';
+      what.textContent=l==a?'You are here':floorName(q,l).replace(/^.*: /,'')
+    },
+    top=el('div','at',''),way=el('i','',''),num=el('b','',''),what=el('span','',''),keys=el('div','keys','');
+  c.classList.add('elevator');
+  top.append(way,num,what);
+  for(let l=q.hi,i=0;l>=q.lo;l--,i++){
+    const b=B[i],[f,use]=floorName(q,l).split(': ');
+    b.dataset.n=name(l);
+    b.replaceChildren(el('b','',use||f),el('small','',use?f:''));
+    b.setAttribute('aria-label',b.title=floorName(q,l)+(l==a?' (here)':''));
+    b.onpointerenter=b.onfocus=()=>show(l);
+    b.onpointerleave=b.onblur=()=>show(a);
+    keys.append(b)
+  }
+  if(q.hi-q.lo>5)keys.classList.add('two-up');
+  show(a);
+  R.before(top,keys)
 }
 NEAR.L.push(()=>{
   if(!D.dry||D.climb||D.sit)return null;
