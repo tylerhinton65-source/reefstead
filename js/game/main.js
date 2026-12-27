@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GOODS.dump(),...COLONY.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -80,9 +80,10 @@ function load(s){
   });
   POWER.load(s.pw,B);
   SUPPORT.upgrade();
-  MINES.load(s.mn,B);
+  MINES.load(s,B);
   BELL.clear();
   COLONY.load(s);
+  GOODS.load(s);
   oldOutlines(s.todo);
   SUPPORT.load(s);
   MONO.load(s);
@@ -312,6 +313,7 @@ function step(dt){
   MONO.step(dt);
   BOARDS.step(dt);
   QUAY.step(dt);
+  MORALE.step(dt);
   CREW.step(dt);
   NEAR.step();
   podStep(dt);
@@ -439,6 +441,7 @@ function step(dt){
   {const q=D.on&&!ride&&!D.in&&!menuUp&&!FILM.on,e=PLACES.tick(q?D.p:{x:cam.position.x,y:1e4,z:cam.position.z},t);if(e)placeCard(e)}
   RUINS.step(dt,t);
   MAGPIE.step(dt,t);
+  PAINTED.step();
   FLATTOP.step(dt,t);
   PORT.step(dt,t);
   LOOT.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry&&!D.sub&&!menuUp&&!FILM.on,p:D.p,fw});
@@ -548,6 +551,8 @@ window.FATHOM={
   ready:false,
   POWER,
   MINES,
+  MORALE,
+  GOODS,
   DRONES,
   DEPOT,
   COLONY,

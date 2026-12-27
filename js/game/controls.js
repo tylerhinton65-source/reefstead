@@ -98,6 +98,7 @@ function place(){
     dropB(from);
     b=addB(h.t,h.x,h.z,h.r,p);
     b.old=from.old;
+    b.lv=from.lv;
     let lost=0;
     mates.forEach(m=>{if(!addL(b,m))lost++});
     if(lost)say('One track had no way through and was removed')
@@ -166,9 +167,10 @@ function select(b){
   selCard()
 }
 function dropCity(b){
-  const{t,x,z,r,p}=b,d=TYPES[t],mates=city.l.filter(q=>q.a==b||q.b==b).map(q=>q.a==b?q.b:q.a);
+  const{t,x,z,r,p,lv}=b,d=TYPES[t],mates=city.l.filter(q=>q.a==b||q.b==b).map(q=>q.a==b?q.b:q.a);
   dropB(b);
   pay(t,-1);
+  MINES.price(lv,1);
   select(null);
   tidyDecor();
   ores.draw();
@@ -177,8 +179,10 @@ function dropCity(b){
   say(d.name+' taken apart',()=>{
     if(why(t,x,z))return say('Something else is there now');
     pay(t,1);
+    MINES.price(lv,-1);
     const n=addB(t,x,z,r,p);
     n.old=b.old;
+    n.lv=lv;
     mates.forEach(m=>city.b.includes(m)&&addL(n,m));
     tidyDecor();
     tick();
@@ -198,9 +202,11 @@ function selCard(){
   if(b.subs)
     A.push([b.t=='aqua'?'Take the tour':b.t=='yard'?'Ride the hauler':'Ride a sub',()=>{const s=b.subs.find(s=>s.cv)||b.subs[0];if(!s.cv)sendSub(s);startRide(s,'sub')},'go']);
   if(b.t=='dock')A.push(['Sub yard',()=>subYard(b),'go']);
+  if(b.t=='mine'&&G.story)A.push(...MINES.buttons(b));
   if(b.t=='pod')A.push(['Go inside',podIn,'go']);
   A.push(['Move',()=>begin(b.t,b)]);
   if(!d.one)A.push(['Take apart',()=>dropCity(b),'bad']);
+  if(b.t=='mine'&&D.on)A.push(['Close',()=>{select(null);lock()}]);
   card(d.name,p,A)
 }
 function card(t,p,btns){

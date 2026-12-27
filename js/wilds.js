@@ -436,7 +436,7 @@ const drop=(c,l)=>{for(const L of c[l]){X.scene.remove(L.im);L.im.dispose()}c[l]
 /* ore models near the player */
 const OG={},OM={};let oreDirty=true;
 function drawOre(px,pz){const st=X.story();for(const k of['iron','sand','copper']){if(!OM[k]){const q=new X.Kit;MODELS.ORE[k](q,false);const n=48,im=new T.InstancedMesh(q.geo(),X.mRock,n);im.frustumCulled=false;im.receiveShadow=true;X.scene.add(im);const h=new T.Points(X.haloGeo(Array.from({length:n},()=>[0,-900,0,X.RCOL[k],2.6])),X.mHalo);h.frustumCulled=false;X.scene.add(h);OM[k]={im,h,n}}const M=OM[k];let i=0;const pos=M.h.geometry.attributes.position;
-    if(st)for(const c of cells.values()){if(Math.hypot(c.x-px,c.z-pz)>105){for(const o of c.ore)if(o.k==k)o.on=false;continue}for(const o of c.ore){if(o.k!=k)continue;o.on=o.hp>0&&i<M.n&&!X.taken(o.x,o.z,1);if(!o.on)continue;O.position.set(o.x,o.y-.08,o.z);O.rotation.set(0,o.r,0);O.scale.setScalar(o.s*(.55+.15*o.hp));O.updateMatrix();M.im.setMatrixAt(i,O.matrix);pos.setXYZ(i,o.x,o.y+.7*o.s,o.z);i++}}
+    if(st)for(const c of cells.values()){if(Math.hypot(c.x-px,c.z-pz)>105){for(const o of c.ore)if(o.k==k)o.on=false;continue}for(const o of c.ore){if(o.k!=k)continue;o.on=o.hp>0&&i<M.n&&!X.taken(o.x,o.z,1)&&!PAINTED.solid(o.x,o.y+.6,o.z);if(!o.on)continue;O.position.set(o.x,o.y-.08,o.z);O.rotation.set(0,o.r,0);O.scale.setScalar(o.s*(.55+.15*o.hp));O.updateMatrix();M.im.setMatrixAt(i,O.matrix);pos.setXYZ(i,o.x,o.y+.7*o.s,o.z);i++}}
     for(let q=i;q<M.n;q++)pos.setY(q,-900);pos.needsUpdate=true;M.im.count=i;M.im.instanceMatrix.needsUpdate=true;M.im.visible=M.h.visible=i>0}oreDirty=false}
 /* ---------- grass that follows you: a small height picture, redrawn a few rows at a time ---------- */
 const GN=101,GS=1.6;let gA=null,gB=null,gj=null;
