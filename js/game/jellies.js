@@ -12,7 +12,7 @@ function shut(p,r){
     const k=TYPES[b.t],hall=b.t=='atlantis'&&ATLANTIS.roofed(p.x,p.y,p.z,r);
     const dx=hall?hall[0]:p.x-b.x,dz=hall?hall[1]:p.z-b.z;
     if(b.t=='galleon'?!GALLEON.near(p.x,p.z,r+3):b.t=='wreck'?!CARRIER.near(p.x,p.z,r+3):hall?false:
-      k.own||Math.hypot(dx,dz)>k.r+r||p.y>b.y+k.h+r)continue;
+      k.own&&b.t!='harbor'||Math.hypot(dx,dz)>k.r+r||p.y>b.y+k.h+r)continue;
     w.set(dx,0,dz).normalize();
     return true
   }

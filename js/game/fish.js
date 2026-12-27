@@ -39,6 +39,7 @@ function bulks(){
   const add=(x,z,r,y,h,air)=>domes.push({x,z,r,y:y-(air?0:1.5),h:h+(air?0:1.5),air,low:Math.max(0,h-5.5)});
   for(const b of city.b)add(b.x,b.z,TYPES[b.t].r,b.y,TYPES[b.t].h);
   for(const b of fishColumns())add(b.x,b.z,b.r,b.y,b.h,b.air);
+  for(const b of PAINTED.columns())add(b.x,b.z,b.r,b.y,b.h);
   for(const l of city.l)for(const c of l.cars){
     const q=c.position;
     if(Math.hypot(q.x-cam.position.x,q.z-cam.position.z)<90)add(q.x,q.z,3.4,q.y-1,4.5)
@@ -129,12 +130,13 @@ function ruin(i,j){
   if(y!=null)return y;
   const x=(i+.5)*CELL,z=(j+.5)*CELL,low=H(x,z)+.6;
   y=-999;
-  for(let h=low+66;h>low&&y<-900;h-=.45)for(const[a,b]of[[0,0],[1.3,1.3],[-1.3,1.3],[1.3,-1.3],[-1.3,-1.3]])if(ATLANTIS.solid(x+a,h,z+b)){y=h+.9;break}
+  for(let h=low+66;h>low&&y<-900;h-=.45)for(const[a,b]of[[0,0],[1.3,1.3],[-1.3,1.3],[1.3,-1.3],[-1.3,-1.3]])if(ATLANTIS.solid(x+a,h,z+b)||HARBOR.solid(x+a,h,z+b)){y=h+.9;break}
   ruins.set(k,y);
   return y
 }
 // the palace and the library stand outside the ring of the city itself, up to 220 m from its middle
-api.old=(x,z)=>RUINS.made&&Math.hypot(x-ATLANTIS.PLAN.at[0],z-ATLANTIS.PLAN.at[1])<235;
+const inHarbor=(x,z)=>PORT.made&&HARBOR.near(x,z,6);
+api.old=(x,z)=>RUINS.made&&Math.hypot(x-ATLANTIS.PLAN.at[0],z-ATLANTIS.PLAN.at[1])<235||inHarbor(x,z);
 // is there stone or a deck over this spot, close enough to be a roof? Then nothing big should try to come here
 api.indoors=p=>{
   for(let h=2;h<34;h+=.45)if(solidAt(p.x,p.y+h,p.z))return true;
@@ -143,15 +145,15 @@ api.indoors=p=>{
 api.top=(x,z,w)=>{
   if(!planted)plant();
   const old=api.old(x,z);
-  let y=WILDS.tallest(x,z,w);
+  let y=Math.max(WILDS.tallest(x,z,w),PAINTED.top(x,z));
   for(let i=Math.floor((x-w)/CELL);i<=Math.floor((x+w)/CELL);i++)for(let j=Math.floor((z-w)/CELL);j<=Math.floor((z+w)/CELL);j++){
     const k=key(i,j);
     y=Math.max(y,plants.get(k)??-999,rails.get(k)??-999,old?ruin(i,j):-999)
   }
   return y
 };
-// how high a building or landmark reaches here. Atlantis is a whole city, so there it is asked spot by spot
-api.over=(b,x,z)=>b.t=='wreck'?CARRIER.over(x,z):b.t=='galleon'?(GALLEON.near(x,z,3)?b.y+29:-999):TYPES[b.t].own&&RUINS.made?-999:b.y+TYPES[b.t].h;
+// how high a building or landmark reaches here. Atlantis and the harbor are whole towns, so there it is asked spot by spot
+api.over=(b,x,z)=>b.t=='wreck'?CARRIER.over(x,z):b.t=='galleon'?(GALLEON.near(x,z,3)?b.y+29:-999):TYPES[b.t].own&&(b.t=='harbor'?PORT:RUINS).made?-999:b.y+TYPES[b.t].h;
 // list the ropes again now and then: buildings come and go
 api.step=t=>{
   if(Math.abs(t-when)<1)return;
@@ -191,6 +193,7 @@ function rings(p,reach){
   // buildings that stand too high to pass over in a hurry
   for(const b of city.b)if(TYPES[b.t].h>9&&p.y<b.y+TYPES[b.t].h+HI&&p.y>b.y-HI)add(b.x,b.z,TYPES[b.t].r);
   for(const b of feetL)if(p.y<b.y+b.h+HI&&p.y>b.y-HI)add(b.x,b.z,b.r);
+  for(const b of PAINTED.columns())if(p.y<b.y+b.h+HI)add(b.x,b.z,b.r);
   // the galleon with its masts and sails: big animals go round all of it
   if(GALLEON.near(p.x,p.z,reach)&&p.y<GALLEON.PLAN.y+62)for(let i=-3;i<4;i++){
     const g=GALLEON.PLAN;

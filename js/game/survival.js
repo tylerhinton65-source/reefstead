@@ -233,7 +233,7 @@ function survive(dt){
   if(G.out)return;
   const p=D.p,mx=airMax()+(G.snack||0),
     // outside, only right beside the pod, an air plant or your rooms: power, stations and docks give no air
-    full=SURFACE.air||WILDS.air||inS()||D.in||ride||city.b.some(b=>givesAir(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+AIRBY&&p.y<b.y+TYPES[b.t].h+AIRBY),
+    full=SURFACE.air||WILDS.air||PAINTED.air||inS()||D.in||ride||city.b.some(b=>givesAir(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+AIRBY&&p.y<b.y+TYPES[b.t].h+AIRBY),
     near=full||D.dry||nearBase(p,AIRBY);
   if(near){
     // a base without power, or without an oxygen generator, keeps you safe but only fills half a tank
@@ -291,7 +291,7 @@ function storyGoal(){
     const near=!D.on||GUIDE.home(140),first=LEAKS.goal()||TROUBLE.goal()||NEEDS.urgent()||GUIDE.goal(near)||near&&TOOLBAR.goal(w);
     if(first)return first;
     // what to build next is for when you are at home. Out exploring, only what you can do out there
-    return near&&(COLONY.soon(w)||SUPPORT.goal(w)||COLONY.goal(w)||DEPOT.goal(w))||NEEDS.goal(w,near)||near&&POWER.goal(w)||TECH.next()||NOGOAL
+    return near&&(COLONY.soon(w)||SUPPORT.goal(w)||COLONY.goal(w)||DEPOT.goal(w))||NEEDS.goal(w,near)||near&&POWER.goal(w)||TECH.next()||near&&STORIES.goal()||NOGOAL
   }
   for(const t of['pods','turbine','kelp','terrace'])if(!has(t))return w(t);
   if(!has('spire'))return best>=20?w('spire'):[`Command Spire at 20 residents`,pop/20*100];
