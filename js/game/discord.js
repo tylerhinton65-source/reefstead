@@ -12,12 +12,12 @@ try{on=localStorage.getItem(KEY)!='off'}catch(e){}
 const close=(kit,far)=>{const[x,z]=kit.PLAN.at;return Math.hypot(D.p.x-x,D.p.z-z)<far};
 // The first one that fits. Paused keeps the last line, because looking at Discord pauses the game.
 function line(){
-  if(SAVES.paused())return sent||'Packing for the bottom of the sea';
+  if(menuUp||SAVES.paused())return sent||'Packing for the bottom of the sea';
   if(ride)return ride.kind=='train'?'Riding a train under the sea':'Along for the ride in a submarine';
   if(!D.on)return'Building a city under the sea';
   if(D.boat)return'On a small boat, out of office';
   if(close(ATLANTIS,230))return'Exploring Atlantis. It was real!';
-  if(close(GALLEON,60))return'Snooping around a pirate ship';
+  if(close(GALLEON,100))return'Snooping around a pirate ship';
   if(D.sub&&D.sm!='out')return'Driving a submarine';
   if(!base.m.length)return'Swimming with the fish';
   return'Building a city under the sea'
