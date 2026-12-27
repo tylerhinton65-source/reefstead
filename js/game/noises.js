@@ -28,6 +28,7 @@ function machines(){
   for(const b of city.b)if(b.t=='dock'&&b.m&&POWER.on(b))n.crane=Math.max(n.crane,(1-Math.hypot(b.x-p.x,b.y+7-p.y,b.z-p.z)/FAR.crane)*pace);
   const q=LEAKS.leak;
   if(q&&q.state=='leak')n.leak=Math.max(0,1-Math.hypot(q.x-p.x,q.m.y0+q.m.l*3.6+1.5-p.y,q.z-p.z)/FAR.leak);
+  n.crane=Math.max(n.crane,BELL.hum());
   near=n
 }
 function feet(on,p){

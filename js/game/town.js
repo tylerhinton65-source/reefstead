@@ -4,7 +4,7 @@
    - Three more bars per person, in c.nd: clean, fun and treat (something nice from the shops). Never a problem when low, they only count for happiness.
    - find(c): what they do in a quiet moment, a task like the ones in COLONY.JOBS. seat(c): a free place at a long table.
    - Happiness (happy) runs from 0 to 1: a bed, being clean, fun, and meals at a table. Nobody ever leaves, falls ill or works less.
-   - When everyone is happy, there is a free bed and oxygen for one more, somebody new swims down by day (COLONY.join). Numbers in TUNE. */
+   - When everyone is happy, and there are free beds and oxygen, you can call the diving bell for new people (bell.js). Numbers in TUNE. */
 const TOWN=(()=>{
 const TUNE={
   clean:900,    // seconds from clean to not
@@ -14,8 +14,7 @@ const TUNE={
   share:{start:.3,bed:.2,clean:.15,fun:.2,table:.15}, // what makes them happy, adds up to 1
   nice:.12,     // something nice from the shops comes on top, and makes up for what is missing
   move:.7,      // how happy everyone must be, on average, for somebody new to come
-  wait:45,      // seconds of daylight before they do
-  days:1        // and at most one a day
+  days:1        // and at most one bell a day
 };
 const DOES={
   wash:['clean',1,14,'Having a shower'],
@@ -27,7 +26,7 @@ const DOES={
   pool:['fun',.7,34,'Swimming in the pool'],
   shop:['treat',1,12,'Shopping']
 };
-let timer=0,last=-1,day0=0,was=0;
+let nudged=-1,last=-1,day0=0,was=0;
 
 /* ---- the rooms ---- */
 const kitOf=t=>PIECES[t]&&PIECES[t].kit||[];
@@ -178,27 +177,36 @@ function next(){
   if(beds()<n)return`Build a dorm: ${n-beds()} of them sleep on the floor.`;
   if(!has('clean'))return'A bathroom would make them happier.';
   if(!base.it.some(q=>ITEMS[q.t].eat&&works(q)))return'A canteen would make them happier.';
-  if(TECH.no('bar')&&!has('fun'))return'They would love a bar, a gym or a pool. The tech for those is in the sunken galleon.';
-  if(!has('fun'))return'A bar, a gym, a pool or a movie theater would make them happier.';
-  if(n>=COLONY.MOST)return has('treat')?'Everyone who wanted to come is here.':TECH.no('shops')?'Everyone is here. The tech for shops is in the sunken galleon.':'Everyone is here. Shops would give them something nice to look forward to.';
-  if(all()<TUNE.move)return'When they are happier, somebody new will come.';
-  if(beds()<=n)return'One more free bed and somebody new will come.';
+  const fun=has('fun')?'':TECH.no('bar')?'They would love a bar, a gym or a pool. The tech for those is in the sunken galleon.':'A bar, a gym, a pool or a movie theater would make them happier.';
+  if(n>=COLONY.MOST)return fun||(has('treat')?'Everyone who wanted to come is here.':TECH.no('shops')?'Everyone is here. The tech for shops is in the sunken galleon.':'Everyone is here. Shops would give them something nice to look forward to.');
+  // from here on: what keeps somebody new from coming. The landing pad shows this line too
+  if(all()<TUNE.move)return fun||'When they are happier, somebody new will want to come.';
+  if(beds()<=n)return'Everyone who comes needs a bed. Build one more and somebody new can come.';
   if(!air())return'Add an oxygen generator and somebody new can come.';
-  return'Somebody new is on their way.'
+  if(!BELL.pads().length)return'Somebody new wants to come. Build a landing pad for the diving bell.';
+  if(BELL.trip)return'Somebody new is on their way.';
+  if(last>=0&&day0-last<TUNE.days)return'More people can come tomorrow.';
+  return'There is room for somebody new. Call the diving bell at your landing pad.'
 }
 function step(dt){
   if(!COLONY.here||!D.on)return;
   // a new day
   if(city.time<was)day0++;
   was=city.time;
-  const n=COLONY.L.length;
-  if(n>=COLONY.MOST||last>=0&&day0-last<TUNE.days||COLONY.night()||beds()<=n||all()<TUNE.move||!air()){timer=0;return}
-  if((timer+=dt)<TUNE.wait)return;
-  timer=0;
-  last=day0;
-  COLONY.join()
+  // once a day at most, a word when you could call the bell
+  if(nudged==day0||BELL.trip||COLONY.night()||!room()||!BELL.pads().length||G.dev)return;
+  nudged=day0;
+  say('There is room for somebody new. Call the diving bell at your landing pad')
 }
-const load=()=>{timer=0;last=-1;day0=0;was=0};
+// how many more people could live here now
+function room(){
+  const n=COLONY.L.length;
+  if(n>=COLONY.MOST||last>=0&&day0-last<TUNE.days||all()<TUNE.move||!air())return 0;
+  const h=POWER.bases.find(h=>h.g.on&&SUPPORT.air(h).make),a=h&&SUPPORT.air(h);
+  return Math.max(0,Math.min(COLONY.MOST-n,beds()-n,!a||a.free||G.easy?99:Math.floor(a.make-a.use)))
+}
+const came=()=>{last=day0};
+const load=()=>{nudged=-1;last=-1;day0=0;was=0};
 
 /* ---- the build list ---- */
 const ABOUT={
@@ -213,5 +221,5 @@ const ABOUT={
   shops:'Clothes, toys and flowers. Shoppers pay you with something they found.'
 };
 const note=t=>ABOUT[t]?' '+ABOUT[t]:'';
-return{TUNE,DOES,furnish,sample,find,seat,tick,happy,word,all,beds,next,step,load,note,has}
+return{TUNE,DOES,furnish,sample,find,seat,tick,happy,word,all,beds,next,room,came,step,load,note,has}
 })();

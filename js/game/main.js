@@ -81,6 +81,7 @@ function load(s){
   POWER.load(s.pw,B);
   SUPPORT.upgrade();
   MINES.load(s.mn,B);
+  BELL.clear();
   COLONY.load(s);
   oldOutlines(s.todo);
   SUPPORT.load(s);
@@ -293,6 +294,7 @@ function step(dt){
   POWER.step(dt,t);
   MINES.step(dt);
   COLONY.step(dt,t);
+  BELL.step(dt,t);
   LEAKS.step(dt);
   TROUBLE.step(dt);
   MONO.step(dt);
@@ -577,6 +579,7 @@ window.FATHOM={
   GROUPERS,
   LOBSTERS,
   FISHFARM,
+  BELL,
   RUINS,
   MAGPIE,
   FLATTOP,

@@ -18,8 +18,9 @@ function draw(){
   q('b').textContent=s.n;
   q('span').textContent=(all?'Shuffle. ':'')+s.t;
   shown=SOUND.song;
-  b.innerHTML=playing?STOP:PLAY;
-  b.setAttribute('aria-label',playing?'Stop listening':'Listen');
+  const m=SOUND.on&&SOUND.mix('music').on;
+  b.innerHTML=m?STOP:PLAY;
+  b.setAttribute('aria-label',m?'Turn the music off':'Turn the music on');
   [...q('.songs').children].forEach((e,i)=>{e.setAttribute('aria-pressed',i==at());e.classList.toggle('now',!!i&&L[i].id==SOUND.song)})
 }
 // the switches and volumes for sound effects and for music, in the pause menu's options
@@ -38,7 +39,7 @@ function set(k,o){
   const m=SOUND.mix(k,o),b=$('mix-'+k);
   option(b.id,rows[k],m.on?'on':'off');
   b.nextSibling.value=m.on?m.v:0;
-  if(o&&k=='music'&&!m.on&&playing)listen(false)
+  if(o&&k=='music'){if(!m.on&&playing)listen(false);else draw()}
 }
 function listen(v){
   if(v&&!SOUND.mix('music').on)set('music',{on:true});
@@ -65,13 +66,20 @@ const go=n=>{
 q('.prev').onclick=()=>go(-1);
 q('.next').onclick=()=>go(1);
 setInterval(()=>{if(SOUND.song!=shown)draw()},700);
-q('.play').onclick=()=>listen(!playing);
+// the same switch as Music in the options: off means off everywhere, until it is switched on again
+q('.play').onclick=()=>SOUND.on&&SOUND.mix('music').on?set('music',{on:false}):listen(true);
 for(const k in rows)set(k);
 // back in the game, or out of sight: the player stops and the sea comes back
 const hide=SOUND.hide;
-SOUND.hide=h=>{hide(h);if(playing&&!SOUND.listen()){playing=false}draw()};
+SOUND.hide=h=>{
+  hide(h);
+  if(playing&&!SOUND.listen())playing=false;
+  // the main menu has music, so its options keep it going
+  if(h&&menuUp&&!document.hidden&&SOUND.ready&&SOUND.on&&SOUND.mix('music').on&&!playing)listen(true);
+  draw()
+};
 const toggle=SOUND.toggle;
-SOUND.toggle=v=>{const on=toggle(v);if(!on&&playing)listen(false);return on};
+SOUND.toggle=v=>{const on=toggle(v);if(!on&&playing)listen(false);draw();return on};
 draw();
 return{pick,listen,get playing(){return playing},L}
 })();
