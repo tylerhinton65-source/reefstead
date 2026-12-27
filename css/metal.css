@@ -155,3 +155,13 @@ kbd{display:inline-block;min-width:24px;padding:4px 6px;text-align:center;font:7
 #juke .songs .now{box-shadow:inset 0 0 0 2px var(--soft)}
 /* the big map, in the same steel ring as the small one */
 #wmap{background:#021a24f0}#wmap canvas{border-radius:50%;box-shadow:0 0 0 2px #02141c,0 0 0 11px #9fb3b8,0 0 0 12.5px #02141c,0 0 0 14px #5ff0dc4d,0 0 70px #2fd6c540}
+/* dev mode: the list of places to travel to, left of the map, or under it on a narrow screen */
+#wgo{position:absolute;left:12px;top:70px;width:208px;max-height:calc(100dvh - 90px);overflow:auto;display:flex;flex-direction:column;gap:6px;padding:12px}
+#wgo[hidden]{display:none}
+#wgo b{text-align:center}
+#wgo button{flex-shrink:0;min-height:34px;padding:4px 10px;font-size:14px}
+@media(max-aspect-ratio:3/2){
+  #wmap.go canvas{align-self:start;margin-top:72px;width:min(92vw,calc(100dvh - 340px))}
+  #wgo{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:252px;flex-direction:row;flex-wrap:wrap;justify-content:center}
+  #wgo b{width:100%}
+}

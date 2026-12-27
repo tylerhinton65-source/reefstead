@@ -388,4 +388,4 @@ function step(dt,t){
   lionStep(dt,t);
   inkStep(dt)
 }
-return{step,octo,lion,lions,ink,skin,body,limbs}})();
+return{step,spot,seen,octo,lion,lions,ink,skin,body,limbs}})();

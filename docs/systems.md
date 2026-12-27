@@ -52,7 +52,8 @@ Survival only. A station is a building you walk into, made of two base pieces: `
 - The upper half of the hall is in `cm` as a stub with `todo` and `of`, so nothing can be built or walked there. `clash` keeps tall rooms out of the way of the trains; low rooms and corridors may pass under the track.
 - The lift is `D.climb` with its own time `T` and an `end`. No furniture and no wall changes on the platform.
 - Tracks are laid by hand from the platform (E at the doors, or Tracks on the card). `PRICE` is iron and sand per metre; the track remembers what was paid (`l.paid`) and gives it back.
-- A track runs along one side of the platform and out past one end: `slot` picks one of four, `berth` gives the points, `route` in `city.js` does the rest and passes over rooms. Trains stop with their middle at the doors. When two tracks share a side, the second train waits outside (`held`).
+- A track runs along one side of the platform and out past one end: there are four places for one (`slots`), `berth` gives the points, `TRACK.pick` (`js/game/track.js`) does the rest. Trains stop with their middle at the doors. When two tracks share a side, the second train waits outside (`held`).
+- **Calm to ride** (Tyler, Dec 26 2026: "not too much of a roller coaster"). `TRACK.pick` tries straights and wide arcs between all four places at both stations, then searches round buildings and steep hills. `rise` hangs the track like a taut string, so it climbs once or twice instead of over every bump, and 6 m over another track it has to cross. A NEW track may climb 8 m in 100 m at most (`STEEP`): `lay` refuses a steeper one before taking anything. Tracks in saves, moved stations and the finished city are never refused. Trains slow down for curves (`pace`, `fast`), also when you drive. Only the stations and places are saved, so a change here changes the tracks in old saves too.
 - Rides end on the platform, or in the water beside a station nobody can get out of.
 - Stations from older saves become halls where they stand, with a hatch (`adopt`), and keep their tracks for free.
 - Stations are named after the base they are part of: `MONO.name(b)`.
@@ -155,6 +156,9 @@ One bar for everything you keep an eye on: your air, water and food, the shared 
 ## The small map (`js/game/minimap.js`)
 A round map under the top bar while you swim or drive a sub, 115 m in each direction, north up. It shows the sea floor, bases, places you have found, your subs, and home, which stays on the rim when it is out of sight. Tap it (or press M) for the big map. It hides inside the pod and on phones held sideways. The floor picture is painted half a millisecond a frame and only again after 30 m.
 
+## Travelling in dev mode (`js/game/travel.js`, `TRAVEL`)
+In dev mode the big map has a list beside it: back to base, the boat or the pod, every landmark, the next coral garden and the next hot vent. Tapping a landmark's dot works too. Normal games never show it. A new place in `PLACES` gets a button by itself, and new entries in `GARDENS` and `VENTS` join their buttons. `stand` finds an open spot that looks at the place; `FACE` can name the best side (an angle from the middle of the place). A big place can name its own spot instead, with `arrive:{at:[x,y,z],to:[x,y,z]}` on its entry in `PLACES`: where you swim and what you look at, in the place's own directions, with y above its floor.
+
 ## Finding pieces in the build list (`js/game/catalog.js`, `CATALOG`)
 Seven big tabs, and under each a few short lists, so there is little to scroll. "Find a piece" searches every name, plus everyday words in `ALSO` ("electricity" finds the turbine).
 - `TABS` (in `base.js`, with lines from `furniture.js`, `venues.js` and `yard.js`) holds the short lists. `GROUPS` says which big tab each is in: a new short list must be added there, and the `build list` smoke step checks that nothing is left out.
@@ -166,7 +170,16 @@ Seven big tabs, and under each a few short lists, so there is little to scroll. 
 - The supply crate in the pod holds `KIT`: a small room, a turbine and an oxygen generator. The player gathers the rest. It opens once (`G.kit`, saved as `kit`); older saves get it too.
 - It shows in the view from above too, and the sandbox has the builder alone. Its slot glows until you use it or have a room.
 - **One pool:** `G.res` is the only place iron, sand and copper are kept. Everything gathered or dug goes straight in from anywhere, and building spends from it (`pay`). Nobody carries ore (Tyler, Dec 26 2026). `load` in `main.js` moves what old saves had in a bag or a sub's hold into it.
-- First goals: open the crate, build a small room, power it. Then the ones in `needs.js` and `power.js`.
+- First goals: `GUIDE`, below. Games from before it get the crate, a small room and power from `goal` here, then the ones in `needs.js` and `power.js`.
+
+## The first ten minutes (`js/game/guide.js`, `GUIDE`)
+One goal at a time for a new game, in the goal line that was always there: on the boat, first room, power air and water, company, a strange signal that leads to the galleon. Then the usual goals take over (`storyGoal` in `survival.js`).
+- `STEPS` is the whole tutorial: `done` looks at the game, not at how you got there, so steps skip themselves and nothing is ever locked. `wait` lets a step pass by itself. To change the order or words, change that list. Only ask for things that are open from the start.
+- `want` names a piece: the build list opens on its shelf and it glows until it is built.
+- The signal is a purple mark on the heading strip, the small map and the big map (`GUIDE.signal()`). After a while the usual goals show at home, so nobody has to go.
+- Leaks, trouble, hunger and thirst go before it. It works in dev mode too.
+- Tips on what to build next only show near home (`GUIDE.home`), and with nothing to suggest the goal line goes away. How to ride a train is said once (`MONO.hinted`).
+- Saved as `gd`, only while there are steps left. Saves without it never see it; new games get it from `START_STORY`.
 
 ## Inside the rooms (`js/shell.js` shapes, `SHELLFX` in `js/game/graphics.js` light)
 The look every room and new building shares: pearl white frames, panels with real edges, a dark blue skirting, warm oak floors, thin aqua and warm white light lines. Orange only as a small accent.
@@ -283,7 +296,7 @@ The ruins stand on a flat rock in a round chasm at (1150, -60), past The Listeni
 - **Going in:** the hall under the temple (`hall`, doors on both sides of the upper terrace, or down through the round opening under the crystal), four houses by the avenue (`villa`, places in `PLAN.villas`), the arena and the observatory. No finds in them yet: good places for blueprints later.
 - **What stands inside:** `things` places it all: throne, model of the city, chests, scrolls, busts and golden dolphins in the hall; busts, dolphins and a ring of light round the crystal; a shell chariot in the arena; a spyglass and planets in the observatory. Small fish circle in the hall (`fish.low`). The dolphin statues (`dolphinG`) are the living dolphin from `creatures.js`, bent into a leap, so they follow if it changes. Keep new things off the lines and out of the doorways.
 - **Lines of light:** `light` draws a ribbon that can fade in and out, `way` a paved side way with one down the middle. They all lead to the temple: from the sand up the avenue and both stairs, with branches to each door you can go through (`ROADS`). A line never stops at a step: give `way` a `lead`, the points from inside the building down to the paving, and put a `chute` or small ramp under it. `lie` is the height of the line on the paving, `wayAt` keeps plants and rubble off.
-- **Finding it:** it is `secret`, so the neighbors' chart does not mark it. In dev mode the map (M) has a **Go to Atlantis** button (`RUINS.button`).
+- **Finding it:** it is `secret`, so the neighbors' chart does not mark it. In dev mode the map (M) can take you there (`js/game/travel.js`).
 - **Making it:** nothing exists until you are within 460 m. Then `ATLANTIS.parts` is a generator that makes one piece at a time, 4 ms a frame (9 when close). The giants are made from distance formulas by `skinOf`. Phones get fewer houses and coarser statues. Houses are joined into 16 slices of the city, so there are few things to draw.
 - **Look:** one effect, `mRuin`, with its own surface kinds: 40 blocks, 41 fluted column, 42 key pattern, 43 old gold, 44 mosaic floor, 45 line of light, 46 crystal, 47 statue stone, 48 window, 49 round picture. Crystal light is worked out in that effect for the nearest few lamps (`lampsStep`), so no real lights are added. A lamp with `reach:0` is only a soft halo and costs none of those places.
 - **Water and ground:** `ATLANTIS.calm` makes the water clearer and sunnier there, `ground` shapes the rock, `near` colours it and `street` keeps wild plants off the avenue. `wilds.js` calls these. Walls are simple shapes in `ATLANTIS.solid`, asked by `solidAt` in `player.js`: a new building needs its `block` or `bar` too.
@@ -297,7 +310,7 @@ A 90 m galleon with a hole in her side, on the Long Sands at (-292, 507), about 
 - **Hull:** `boards` lays real overlapping planks outside, `skin` is the smooth inside. The raised decks lean, so anything on their front edge goes at `z + shift(z, y)` (see `FRONT` in `topside`). The flag's skull is worked out per spot of cloth by `roger` in `js/game/galleon.js`.
 - **The relic** is a find (`t:'relic'` in `loot.js`, saved as `galleon6`), humming until taken. `MAGPIE.bench()`, asked first by the workbench, adds `everlight` to `LOOT.made`. That opens every piece marked `relic:'everlight'` in `ITEMS` (`MAGPIE.known`, asked by the build list).
 - **The reward**, in `js/game/everlight.js`: an indoor lamp and an outdoor post that shine without power. Change the pieces there to change the reward. A next relic would need its own place, find and mark; the build list already understands any mark.
-- **Dev mode:** the map has **Go to the galleon** (`MAGPIE.go`).
+- **Dev mode:** the list beside the map takes you there (`MAGPIE.go`).
 
 ## Ancient tech: what starts locked (`js/game/tech.js`, `TECH`)
 New games start with the basics, and exploring opens the bigger buildings. It is only a start: the rest of the tree is not decided (Tyler, Dec 26 2026).
@@ -336,12 +349,13 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - Half of the single corals in `reef.js` were taken out to pay for them (the last number in each `scatter`).
 - `gardenBare` keeps grass out of them. Everything in them is ordinary decor, so a base built over one hides it. Only the big rocks are solid.
 
-## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome and specks in `game/reef.js`)
+## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome in `game/reef.js`, `game/drift.js`)
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.
 - The beams are drawn in the quarter-size glow pass, 14 short steps a pixel, stopped by the depth picture so hills and buildings cut them. Phones have no depth picture, so theirs reach less far and are fainter. Light close to you is left out, or your hands turn milky. In that loop use `textureLod`: Windows gets slow to prepare plain texture reads in loops.
 - `haze(fog,n)` is the color of far water in a direction: brighter up and toward the sun, deeper below. The dome and every wet material share it, so far hills melt into the water. Red fades with distance first.
-- `sunbeams(c)` tints them by hour and region (`MOOD`), with cool moonbeams at night. `sparks(t)` makes every other speck glow at night, more while you swim.
+- `sunbeams(c)` tints them by hour and region (`MOOD`), with cool moonbeams at night. By day they are at .6 of their sunrise strength, and `ry2` ends with a soft cap, so beams on top of each other never add up to white.
 - No effects and no drawing passes were added: the 13 flat sunbeam sheets made room for it.
+- `specks` (`drift.js`) is everything that floats: fine dust, slow flakes (some are alive and hop), bubbles from small springs in the ground (`springs` picks the nearest ten) and sand you stir up when you swim low. It is one draw, and the graphics card moves all of it. Half of the flakes glow at night. Counts are at the top, for PC and phone; lower picture quality draws fewer. `MOOD` tints it.
 
 ## Far ground and the things on it (`wilds.js`)
 - Far squares of ground have fewer corners, which cuts the tops off peaks. `sink(x,z)` says how much lower the ground you see is, and `settle` puts rocks and plants back on it whenever a square changes, so nothing hangs in the water.
@@ -362,6 +376,8 @@ Dolphins, hammerheads and blacktip reef sharks live in `game/swimmers.js` (`dolp
 The manta rays (`manta` in `creatures.js`) beat their wings in the `FLAP` effect (`graphics.js`), and now and then one near a diver turns a slow loop backward (`rayLoop` in `main.js`).
 
 One octopus and three lionfish (two on phones) live in `game/shy.js` (models in `creatures.js`). The octopus takes the colour of the ground and sits on sand 20 to 42 m away. Inside 8 m it reddens, inside 2.7 m it leaves ink and jets to a new spot. Its arms are chains of points bent on the processor (about 0.3 ms, only within 45 m), so they lie along the ground and trail in the water. The lionfish are meant to be found (Tyler, Dec 26 2026: "doesnt need to be rare i want to see it!"): each hangs over its own coral or stone 9 to 34 m from you, or over open sand where there is none, shows you its side, and turns up again within seconds near you after you swim away. `SHY.octo.near()` and `SHY.lion.near()` in the console bring one in front of you.
+
+Groupers (`game/groupers.js`, `grouper` in `creatures.js`) are the big, slow, grumpy ones (Tyler, Dec 27 2026). Two (one on phones) hover beside corals 16 to 46 m away, and the biggest and oldest lives in the galleon and swims round through the hole in her side. Each turns to stare at a diver, and one crowded for a second opens its mouth, thumps (`SOUND.grunt`) and swims off, at most every 14 seconds. The lower jaw is a second mesh that turns on `GAPE`, so the mouth needs no effect of its own. The body is modelled narrow and made a third wider in the game, because the fish effect waves whatever sticks out sideways. Give the old one another wreck with one line in `WRECKS`: the way round must be clear of walls. `GROUPERS.near()` in the console brings one.
 
 Jellyfish (`game/jellies.js`, effect in `reef.js`) swim by squeezing: each stroke pushes one the way its bell points, then it glides, and once high enough it rests and sinks. `jw` tells the graphics card where each is in its stroke and which way its tentacles drag. They edge away from a diver, stay near their own spot, and keep out of landmarks and the galleon with its masts (`JELLIES.shut`). There are 14 (9 on phones) and two turtles, fewer than before, so other animals stand out (Tyler, Dec 26 2026).
 
