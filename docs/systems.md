@@ -289,6 +289,15 @@ A 90 m galleon with a hole in her side, on the Long Sands at (-292, 507), about 
 - **The reward**, in `js/game/everlight.js`: an indoor lamp and an outdoor post that shine without power. Change the pieces there to change the reward. A next relic would need its own place, find and mark; the build list already understands any mark.
 - **Dev mode:** the list beside the map takes you there (`MAGPIE.go`).
 
+## Ancient tech: what starts locked (`js/game/tech.js`, `TECH`)
+New games start with the basics, and exploring opens the bigger buildings. It is only a start: the rest of the tree is not decided (Tyler, Dec 26 2026).
+- **Only games with `tree:1` in the save** (`START_STORY`) have locks. Older saves, the finished city, the sandbox and dev mode have everything.
+- **Locked:** every tower, the grand dome, geothermal, the monorail station, the sub dock, all subs and the Everlights. Everything else is open, so nobody can get stuck without power, air, water, food or a base. Never lock those.
+- **The choice:** each relic taken to the workbench opens one of `PICKS`: the first tower (`round`, up to `FLOORS` floors), Everlights, or the Tadpole with its dock. The choice is kept in `LOOT.made`; relics found minus choices made is what is left (`TECH.left`), so a second relic simply gives a second choice.
+- **`LATER`** has no way to open yet, because no other landmark gives tech. Its text says so. When one does, add a `relic` find and move pieces from `LATER` to `PICKS`.
+- Ask `TECH.no(id)` before offering a piece or a sub: it gives the reason it is locked, or ''. The build list shows locked pieces dimmed. Moving something already built never asks.
+- In older saves the relic gives the Everlights straight away, as before.
+
 ## Finds, blueprints and the journal (`loot.js`)
 53 crates, 17 blueprint pieces, 11 keepsakes and a relic, at the seven old places (`IN`, spots in the place's own space) and out in the six regions (`OUT`, level spots picked the same way every time). Every other region find lies within 375 of home and the rest are far out, with 18 richer crates (`FAROUT`). Add new finds at the end of a list, because saves remember them by number. Crates give iron, sand and copper straight to the stores. A blueprint (`BP`) needs all its pieces, then materials; making it changes the plain numbers in `LOOT.n` (`air swim bag use lamp cut scan`), which survival, player and hud read. New gear can add a line to `BP` and read its number, or change `LOOT.n` itself. The journal is J or the book button. Saved as `lt`; old saves simply start with nothing found.
 
@@ -342,11 +351,13 @@ Dolphins, hammerheads and blacktip reef sharks live in `game/swimmers.js` (`dolp
 
 The manta rays (`manta` in `creatures.js`) beat their wings in the `FLAP` effect (`graphics.js`), and now and then one near a diver turns a slow loop backward (`rayLoop` in `main.js`).
 
-One octopus and one lionfish live in `game/shy.js` (models in `creatures.js`), and neither is always there (Tyler, Dec 26 2026: rare, and don't overdo sea life). The octopus takes the colour of the ground and sits on sand 20 to 42 m away. Inside 8 m it reddens, inside 2.7 m it leaves ink and jets to a new spot. Its arms are chains of points bent on the processor (about 0.3 ms, only within 45 m), so they lie along the ground and trail in the water. The lionfish hangs over a coral or stone and shows you its side. `SHY.octo.near()` and `SHY.lion.near()` in the console bring one in front of you.
+One octopus and three lionfish (two on phones) live in `game/shy.js` (models in `creatures.js`). The octopus takes the colour of the ground and sits on sand 20 to 42 m away. Inside 8 m it reddens, inside 2.7 m it leaves ink and jets to a new spot. Its arms are chains of points bent on the processor (about 0.3 ms, only within 45 m), so they lie along the ground and trail in the water. The lionfish are meant to be found (Tyler, Dec 26 2026: "doesnt need to be rare i want to see it!"): each hangs over its own coral or stone 9 to 34 m from you, or over open sand where there is none, shows you its side, and turns up again within seconds near you after you swim away. `SHY.octo.near()` and `SHY.lion.near()` in the console bring one in front of you.
+
+Jellyfish (`game/jellies.js`, effect in `reef.js`) swim by squeezing: each stroke pushes one the way its bell points, then it glides, and once high enough it rests and sinks. `jw` tells the graphics card where each is in its stroke and which way its tentacles drag. They edge away from a diver, stay near their own spot, and keep out of landmarks and the galleon with its masts (`JELLIES.shut`). There are 14 (9 on phones) and two turtles, fewer than before, so other animals stand out (Tyler, Dec 26 2026).
 
 Big animals call `big()` once a frame to say where they are, and jellyfish drift aside for them (`giveWay`). Patterns on anything that moves must not use the `vO` offset in `wet`: it follows the place, so the pattern would slide over the body.
 
-Sea life goes round the pod, rooms, city buildings and parked subs. `bulks()` lists them as domes once a frame, `partWays` bends the path of small fish and jellies smoothly round and over them, and `hold1` keeps rays, turtles and dolphins outside. Landmarks are left out, so fish still swim through wrecks and arches.
+Sea life goes round the pod, rooms, city buildings and parked subs. `bulks()` lists them as domes once a frame, `partWays` bends the path of small fish and jellies smoothly round and over them, and `hold1` keeps rays, turtles and dolphins outside. Landmarks are left out, so small fish still swim through wrecks and arches.
 
 Big animals also steer round thin and tall things (`AROUND` in `game/fish.js`): solar cables, the boat's hull, dive line and anchor rope, the buoy's rope, towers, corals, rocks, monorail tracks and the ruins of Atlantis. `AROUND.lines` lists the ropes, once a second: a new rope needs a line there. `AROUND.top` says how high corals, rocks, tracks and ruins reach, so animals pass over them. `AROUND.course` picks the nearest free heading a few times a second (the whale looks 75 m ahead, because she turns slowly), and `AROUND.slip` is a slow slide when that was not enough. Where it is narrow the calf falls in line behind its mother. Kelp does not count, and small fish still go through ropes.
 

@@ -32,6 +32,7 @@ function dropRings(x,z){
 }
 let sel=null,mode=null; // mode: null | 'link'
 function begin(t,from){
+  if(!from&&TECH.no(t))return say(TECH.no(t));
   select(null);
   cancel();
   const d=TYPES[t];
