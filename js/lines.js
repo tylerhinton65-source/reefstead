@@ -304,16 +304,16 @@ idle:[
    Politically neutral, and nobody real: the joke is always on the company, or on Jerry. */
 const OFFICETALK={
 jerry:{
-  hey:'Hey, superstar. Got a second? Great.',
-  deck:'So. Your presentation. It didn\'t quite capture what I was picturing.',
-  cut:'Anyway. We\'re restructuring, and your job is going away. It\'s not personal. It\'s a spreadsheet.',
-  pay:'You get two weeks of severance. Which is very generous. I checked with me.',
-  train:'But first, I need you to train your replacement. Just for the next couple of months.',
+  hey:'Hey, got a sec? Wanted to connect real quick.',
+  deck:'So, your presentation. It was alright... but you didn\'t really capture what I was thinking.',
+  cut:'Now, we\'re a family here. And after a lot of soul searching, the family is going to restructure.',
+  pay:'You get two weeks of severance. They said one, but I fought for you. For almost a minute.',
+  train:'But first, you\'ll train your replacement for a couple of months. It\'s a huge growth opportunity. For them.',
   bye:'Great talk. My door is always open.',
-  shut:'My door is closed right now!',
-  oh:'Superstar! Hey. Is this about the parking spot?',
-  who:'But who\'s going to do my slides?',
-  sea:'Atlantis? Is that a competitor?',
+  shut:'I\'m in a meeting, can we talk in a bit?',
+  oh:'What\'s going on? Keep it down, I\'m on a call with Karen from HR.',
+  who:'Wait wait, we need you to train your replacement, keep your voice down!',
+  sea:'Don\'t talk to me like that!',
   last:'So, is that a no on the presentation?'
 },
 nora:{
@@ -323,7 +323,7 @@ nora:{
 teller:{
   all:'All of it? Oh! Are you buying a house?',
   boat:'Honestly? Smarter.',
-  fee:'There\'s a four dollar fee for having money.'
+  fee:'There\'s a four dollar withdrawal fee. And a nine dollar fee for leaving with it.'
 },
 dealer:{
   hey:'There she is. One owner. Quit an office, too. Ever driven a boat?',
