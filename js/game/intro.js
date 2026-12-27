@@ -744,7 +744,7 @@ function use(){
   if(heldM==m.stapler&&heldM)return staple();
   if(focus)focus.f()
 }
-const near=()=>go.who?Math.hypot(me.x-go.who.x,me.z-go.who.z)<1.9:boss?Math.hypot(me.x-boss.p.x,me.z-boss.p.z)<2.5:me.z<-9.6;
+const near=()=>go.who?Math.hypot(me.x-go.who.x,me.z-go.who.z)<2.4:boss?Math.hypot(me.x-boss.p.x,me.z-boss.p.z)<2.5:me.z<-9.6;
 function turn(dx,dy,k){
   if(!go.look)return;
   me.yaw-=dx*k;
