@@ -302,6 +302,8 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 
 ## Apartments: inner walls on a floor (`js/homes.js` shapes, `HOMEKIT`; `js/game/homes.js` rules, `HOMES`)
 - The first sample, for Tyler to walk through before there are more: "Apartments" for a Terrace tower floor, four homes round the elevator, each with a front door, kitchen, living room, bathroom and two bedrooms.
+- **Doors:** `leaf` in `js/homes.js` makes both kinds: oak with frosted panes inside a home, dark wood with long brass handles for the front door (two halves). They slide into the wall, so nothing on them may stand out more than half of `THICK`. `porch` adds the lamps and the brass number in the hallway.
+- **The elevator's menu** is an ordinary `card` that `panel` in `js/game/skyline.js` turns into a steel panel (`.elevator` in `css/metal.css`): the display shows where you are, or the floor under the mouse. The full floor name is in each button's `title`.
 - `HOMEKIT.PLANS.flats` holds one quarter: walls with their doors, frosted glass (`milk`) and tiled floors. The other three are the same quarter, turned. `HOME` in `js/game/homes.js` lists the furniture the same way. A new plan needs both, a name in `THEME` and a line in `HOMES.fits`.
 - The walls belong to the floor: `m.plan`, saved after `m.use`, optional. They come free with "Apartments", only on an empty floor.
 - `HOMES.hit` keeps you, the colonists and furniture out of the walls (`SKY.stand`, `SKY.holds`). `HOMES.between` stops a colonist from using a bed through the wall from the room next door (`standBy`).

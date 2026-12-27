@@ -476,7 +476,34 @@ function ask(q){
     ...Array.from({length:q.hi-q.lo+1},(_,n)=>q.hi-n).map(l=>[floorName(q,l)+(l==a?' (here)':''),()=>{closeCard();lock();go(q,l)},l==a?'on':'go']),
     ...more?[['Add a floor on top',()=>{closeCard();raise(m)}]]:[],
     ['Close',()=>{closeCard();lock()}]
-  ])
+  ]);
+  panel(q,a)
+}
+/* makes the card look like the panel of a real elevator: a lit display with the floor you are on, and a round steel button with a label
+   for each floor. The words on the buttons stay the same (css/metal.css, .elevator) */
+function panel(q,a){
+  const c=$('card'),B=[...c.querySelectorAll('button')],R=c.querySelector('.row'),name=l=>l==q.lo?'G':String(l-q.lo+1),
+    el=(t,k,w)=>{const e=document.createElement(t);e.className=k;e.textContent=w;return e},
+    show=l=>{
+      num.textContent=name(l);
+      way.textContent=l>a?'\u25b2':l<a?'\u25bc':'';
+      what.textContent=l==a?'You are here':floorName(q,l).replace(/^.*: /,'')
+    },
+    top=el('div','at',''),way=el('i','',''),num=el('b','',''),what=el('span','',''),keys=el('div','keys','');
+  c.classList.add('elevator');
+  top.append(way,num,what);
+  for(let l=q.hi,i=0;l>=q.lo;l--,i++){
+    const b=B[i],[f,use]=floorName(q,l).split(': ');
+    b.dataset.n=name(l);
+    b.replaceChildren(el('b','',use||f),el('small','',use?f:''));
+    b.setAttribute('aria-label',b.title=floorName(q,l)+(l==a?' (here)':''));
+    b.onpointerenter=b.onfocus=()=>show(l);
+    b.onpointerleave=b.onblur=()=>show(a);
+    keys.append(b)
+  }
+  if(q.hi-q.lo>5)keys.classList.add('two-up');
+  show(a);
+  R.before(top,keys)
 }
 NEAR.L.push(()=>{
   if(!D.dry||D.climb||D.sit)return null;
