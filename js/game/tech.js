@@ -18,7 +18,7 @@ const PICKS=[
   {id:'everlight',n:'Everlights',pic:'everout',opens:['everin','everout'],where:'Outside and Furniture',
     txt:'Lamps that shine for good, day and night, and never need power. One for indoors and one for the seafloor.'},
   {id:'tadpole',n:'A small sub',pic:'tadpole',opens:['tadpole','quay'],where:'Travel',
-    txt:'The Tadpole, small, quick and open to the water, and a dock to build it in. Faster than swimming, with spare air.'}
+    txt:'The Tadpole, a little sub with a dry cabin under a clear dome, and a dock to build it in. Faster than swimming, and your air stays full.'}
 ];
 // what each pack opens. The things for the fun rooms come out of their list, so new ones are locked by themselves
 const PACKS={
