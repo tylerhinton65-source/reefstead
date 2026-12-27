@@ -17,20 +17,24 @@ const JERRY={id:'jerry',real:1,cut:4,n:'Jerry',style:'office',suit:'#b7c6da',tri
 const NORA={id:'nora',real:1,fem:1,cut:5,n:'Nora',style:'lob',suit:'#2c6b70',trim:'#c9a24a',skin:'#e2ab88',hair:'#4b2b1c',iris:'#5b4c33',lip:'#b0585a',
   size:.95,hip:.99,waist:.84,chest:.88,belly:0,limb:.86,bust:.8,jaw:.93,nose:.8,neck:.86,age:.05,smile:.8,eye:[.0312,.7735,.0575,.016],mouth:[-.057,.0232,-.0338,1.1]};
 const WHO=[
-  {id:'wren',cut:0,has:'studs',n:'Wren',style:'twists',suit:'#e2603a',trim:'#f2e9d8',skin:'#8a5638',hair:'#2a1d1a',iris:'#5a3418',lip:'#7d3a35',size:.975,hip:1.02,waist:.86,chest:.93,belly:0,limb:.94,bust:1,jaw:.93,smile:.9},
-  {id:'juno',cut:2,n:'Juno',style:'tail',suit:'#2a8f96',trim:'#ffc65a',skin:'#efbf9d',hair:'#b5502a',iris:'#3f8a63',lip:'#c4605a',size:.95,hip:1,waist:.84,chest:.9,belly:0,limb:.9,bust:.85,jaw:.9,smile:1,freckles:1},
-  {id:'otto',cut:3,n:'Otto',style:'swept',suit:'#d9a427',trim:'#2b4a58',skin:'#c48a62',hair:'#7f868a',iris:'#3f6f94',lip:'#a5604e',size:1.02,hip:1,waist:1.12,chest:1.07,belly:1,limb:1.08,bust:0,jaw:1.1,smile:.6,beard:1}
+  {id:'wren',home:['tee','#e9b44c'],cut:0,has:'studs',n:'Wren',style:'twists',suit:'#e2603a',trim:'#f2e9d8',skin:'#8a5638',hair:'#2a1d1a',iris:'#5a3418',lip:'#7d3a35',size:.975,hip:1.02,waist:.86,chest:.93,belly:0,limb:.94,bust:1,jaw:.93,smile:.9},
+  {id:'juno',home:['hood','#4f7f6b','#e8d9b0'],cut:2,n:'Juno',style:'tail',suit:'#2a8f96',trim:'#ffc65a',skin:'#efbf9d',hair:'#b5502a',iris:'#3f8a63',lip:'#c4605a',size:.95,hip:1,waist:.84,chest:.9,belly:0,limb:.9,bust:.85,jaw:.9,smile:1,freckles:1},
+  {id:'otto',home:['tee','#6d7f8c'],cut:3,n:'Otto',style:'swept',suit:'#d9a427',trim:'#2b4a58',skin:'#c48a62',hair:'#7f868a',iris:'#3f6f94',lip:'#a5604e',size:1.02,hip:1,waist:1.12,chest:1.07,belly:1,limb:1.08,bust:0,jaw:1.1,smile:.6,beard:1}
 ];
 // people who can move in later. Saves name colonists by their place in the list, so only ever add to the end
 const MORE=[
-  {id:'mara',cut:1,has:'hoops',n:'Mara',style:'afro',suit:'#7d56b8',trim:'#f3cfa2',skin:'#5f3a28',hair:'#1a1311',iris:'#3a2214',lip:'#6b2f33',size:.99,hip:1.06,waist:.94,chest:.97,belly:0,limb:1,bust:1.05,jaw:.95,nose:1.12,smile:1},
-  {id:'theo',cut:2,has:'goggles',n:'Theo',style:'crop',suit:'#3f72bd',trim:'#f3f0e6',skin:'#e9b592',hair:'#c79a55',iris:'#4a7fa8',lip:'#b96a5e',size:1.03,hip:.96,waist:.96,chest:1.04,belly:0,limb:1.02,bust:0,jaw:1.06,smile:.8,beard:.4},
-  {id:'ines',cut:1,has:'round',n:'Ines',style:'bob',suit:'#c8435f',trim:'#ffe0b0',skin:'#c99570',hair:'#3a231a',iris:'#5d6b2c',lip:'#a8434a',size:.96,hip:1.04,waist:.88,chest:.93,belly:0,limb:.95,bust:.95,jaw:.94,smile:.9},
-  {id:'kofi',cut:3,has:'headset',n:'Kofi',style:'crop',suit:'#3f9a5c',trim:'#f4e7c4',skin:'#4e3022',hair:'#14100f',iris:'#2e1b10',lip:'#5b3230',size:1.05,hip:.98,waist:1,chest:1.1,belly:0,limb:1.08,bust:0,jaw:1.08,nose:1.18,smile:1,beard:.7},
-  {id:'yuki',cut:0,has:'kerchief',n:'Yuki',style:'bangs',suit:'#e6e0d2',trim:'#d9534a',skin:'#f0cba8',hair:'#1d1c24',iris:'#33221a',lip:'#c4666a',size:.93,hip:.95,waist:.84,chest:.88,belly:0,limb:.88,bust:.7,jaw:.88,nose:.92,smile:.8},
-  {id:'samir',cut:1,has:'square',n:'Samir',style:'curls',suit:'#31456e',trim:'#f0a63c',skin:'#a8714b',hair:'#241914',iris:'#4a2f1a',lip:'#8f4f45',size:1,hip:.98,waist:1.02,chest:1.02,belly:0,limb:1,bust:0,jaw:1.04,nose:1.1,smile:.9,beard:.7},
-  {id:'freya',cut:3,has:'round',n:'Freya',style:'bun',suit:'#8fae3f',trim:'#37474f',skin:'#f0c8ad',hair:'#b9b4aa',iris:'#5f8f9a',lip:'#b5645e',size:.97,hip:1.08,waist:1.02,chest:.98,belly:0,limb:1,bust:1,jaw:.98,smile:1},
-  {id:'bo',cut:0,has:'beanie',n:'Bo',style:'bald',suit:'#c06c2e',trim:'#2d3a42',skin:'#dba57f',hair:'#8a4526',iris:'#6b8a4a',lip:'#a85f50',size:1.06,hip:1.06,waist:1.2,chest:1.15,belly:1,limb:1.16,bust:0,jaw:1.14,nose:1.15,smile:.9,beard:1}
+  {id:'mara',home:['hood','#b8566b','#f0dcc0'],cut:1,has:'hoops',n:'Mara',style:'afro',suit:'#7d56b8',trim:'#f3cfa2',skin:'#5f3a28',hair:'#1a1311',iris:'#3a2214',lip:'#6b2f33',size:.99,hip:1.06,waist:.94,chest:.97,belly:0,limb:1,bust:1.05,jaw:.95,nose:1.12,smile:1},
+  {id:'theo',home:['hood','#7c8a96'],cut:2,has:'goggles',n:'Theo',style:'crop',suit:'#3f72bd',trim:'#f3f0e6',skin:'#e9b592',hair:'#c79a55',iris:'#4a7fa8',lip:'#b96a5e',size:1.03,hip:.96,waist:.96,chest:1.04,belly:0,limb:1.02,bust:0,jaw:1.06,smile:.8,beard:.4},
+  {id:'ines',home:['tee','#6fa3a0'],cut:1,has:'round',n:'Ines',style:'bob',suit:'#c8435f',trim:'#ffe0b0',skin:'#c99570',hair:'#3a231a',iris:'#5d6b2c',lip:'#a8434a',size:.96,hip:1.04,waist:.88,chest:.93,belly:0,limb:.95,bust:.95,jaw:.94,smile:.9},
+  {id:'kofi',home:['hood','#a8492f'],cut:3,has:'headset',n:'Kofi',style:'crop',suit:'#3f9a5c',trim:'#f4e7c4',skin:'#4e3022',hair:'#14100f',iris:'#2e1b10',lip:'#5b3230',size:1.05,hip:.98,waist:1,chest:1.1,belly:0,limb:1.08,bust:0,jaw:1.08,nose:1.18,smile:1,beard:.7},
+  {id:'yuki',home:['tee','#8c8fc4'],cut:0,has:'kerchief',n:'Yuki',style:'bangs',suit:'#e6e0d2',trim:'#d9534a',skin:'#f0cba8',hair:'#1d1c24',iris:'#33221a',lip:'#c4666a',size:.93,hip:.95,waist:.84,chest:.88,belly:0,limb:.88,bust:.7,jaw:.88,nose:.92,smile:.8},
+  {id:'samir',home:['tee','#4d7a5a'],cut:1,has:'square',n:'Samir',style:'curls',suit:'#31456e',trim:'#f0a63c',skin:'#a8714b',hair:'#241914',iris:'#4a2f1a',lip:'#8f4f45',size:1,hip:.98,waist:1.02,chest:1.02,belly:0,limb:1,bust:0,jaw:1.04,nose:1.1,smile:.9,beard:.7},
+  {id:'freya',home:['tee','#c98a94'],cut:3,has:'round',n:'Freya',style:'bun',suit:'#8fae3f',trim:'#37474f',skin:'#f0c8ad',hair:'#b9b4aa',iris:'#5f8f9a',lip:'#b5645e',size:.97,hip:1.08,waist:1.02,chest:.98,belly:0,limb:1,bust:1,jaw:.98,smile:1},
+  {id:'bo',home:['tee','#4a6a94'],cut:0,has:'beanie',n:'Bo',style:'bald',suit:'#c06c2e',trim:'#2d3a42',skin:'#dba57f',hair:'#8a4526',iris:'#6b8a4a',lip:'#a85f50',size:1.06,hip:1.06,waist:1.2,chest:1.15,belly:1,limb:1.16,bust:0,jaw:1.14,nose:1.15,smile:.9,beard:1},
+  {id:'mason',home:['hood','#5b7a4a'],cut:2,n:'Mason',style:'crop',suit:'#4b8fb0',trim:'#e8d3a2',skin:'#ebc0a2',hair:'#4a3222',iris:'#5c88a8',lip:'#b8756a',size:1.02,hip:.95,waist:.92,chest:1,belly:0,limb:.98,bust:0,jaw:1,smile:.9},
+  {id:'diego',home:['tee','#d8d2c4'],cut:3,n:'Diego',style:'crop',suit:'#a23c3c',trim:'#e9e2d0',skin:'#c99068',hair:'#1f1613',iris:'#4b2e1b',lip:'#a4685a',size:1,hip:.96,waist:.94,chest:1.03,belly:0,limb:1,bust:0,jaw:1.02,smile:1},
+  {id:'hailey',home:['hood','#c7a8cf','#fff3e6'],cut:1,n:'Hailey',style:'bun',suit:'#d77a94',trim:'#fdf0dc',skin:'#f2c8ac',hair:'#d8b274',iris:'#5f93b5',lip:'#c97068',size:.96,hip:1,waist:.85,chest:.91,belly:0,limb:.91,bust:.9,jaw:.9,smile:1},
+  {id:'paige',home:['tee','#5f86a8'],cut:2,n:'Paige',style:'bob',suit:'#5a6fae',trim:'#f2c9b0',skin:'#efc4a6',hair:'#2c1f1b',iris:'#7a9a6a',lip:'#c06a66',size:.97,hip:1,waist:.86,chest:.92,belly:0,limb:.92,bust:.9,jaw:.91,smile:.9}
 ];
 /* ---- joints: name, the one it hangs from, and where it is ---- */
 const sA=S(ARM),cA=C(ARM),out=(s,u)=>[s*(SH[0]+u*sA),SH[1]-u*cA,SH[2]];

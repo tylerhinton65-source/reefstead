@@ -630,11 +630,12 @@ function step(dt,t){
     if(!c.p)place(c);
     live(c,Math.min(dt,.1));
     const d=c.p.distanceTo(cam.position),show=!c.hide&&d<see;
-    if(show&&!c.r&&room&&(room=made(c.w)))c.r=rig(c.w);
+    if(show&&!c.r&&room&&(room=made(c.w))){c.r=rig(c.w);c.r.fresh=true}
     if(!c.r)continue;
     c.r.g.visible=show;
     if(!show)continue;
     wear(c.r,c.out);
+    WARDROBE.step(c,clock);
     pose(c,dt,clock);
     // the cutting beam while they dig by hand
     const cut=c.pose=='cut'&&c.task&&c.task.ore&&!c.legs.length;
