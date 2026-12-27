@@ -70,7 +70,7 @@ In the driver's seat (`MONO.board(b,l,true)`, or F) you are in a cab that stands
 - The lever stays where you leave it: up to 17 m/s forward, slower backward. The train always slows down in time for the end of the track or for a train that holds the platform (`room`), so nothing can go wrong.
 - Every way onto a train ends inside it: `MONO.board` from a platform as a passenger, `MONO.hop` in the cab when you click a train. Never call `startRide(l,'train')` alone, it leaves you following from outside.
 - Fish swim round trains (`bulks` in `fish.js`).
-- V is the outside view, H the horn (`SOUND.play('horn')`), X stops, E or Escape gets off: onto the platform at a station, into the water anywhere else.
+- V is the outside view, H the horn (`SOUND.play('horn')`), X stops, E gets off (Escape only pauses): onto the platform at a station, into the water anywhere else.
 - `TRAIN.c` is the ride, or null. `TRAIN.end` runs inside `stopRide`, so ending a ride any other way is safe too.
 
 ## Sub docks (`js/quay.js` model, `js/game/quay.js` rules)
