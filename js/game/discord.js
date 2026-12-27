@@ -17,6 +17,7 @@ function line(){
   if(!D.on)return'Building a city under the sea';
   if(D.boat)return'On a small boat, out of office';
   if(close(ATLANTIS,230))return'Exploring Atlantis. It was real!';
+  if(close(HARBOR,150))return'Exploring a sunken harbor';
   if(close(GALLEON,100))return'Snooping around a pirate ship';
   if(D.sub&&D.sm!='out')return'Driving a submarine';
   if(!base.m.length)return'Swimming with the fish';
