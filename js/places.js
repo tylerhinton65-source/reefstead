@@ -181,6 +181,8 @@ L.ring={bare:(x,z)=>ss(11.5,13,Math.hypot(x,z)),name:'The Listening Ring',sub:'O
  finds:[{at:[0,1.7,-1.6],base:1,name:'Field notes',txt:'It hums one low note all day. At dusk it goes up by half a step. We have no idea who tuned it.'},{at:[-7.6,1.3,-1],base:1,name:'Clay tablet',txt:'Rows of little whales, then a ring, then more whales going the other way. A timetable, maybe?'}]};
 
 /* ================= 4. Painted Arch ================= */
+// a spot in the hideout of js/painted.js, in the arch's own space. y is the world's own height, and the arch stands at 5.289
+const PAINTEDSPOT=(x,y,z)=>{const c=C(.35),s=S(.35),a=x-333,b=z-517;return[a*c-b*s,y-5.289,a*s+b*c]};
 L.arch={name:'Painted Arch',sub:'Every coral on the reef wanted a spot here',r:16,h:17,at:[333,517],ry:.35,mk(k,g,add){
   const A=[];for(let i=0;i<=14;i++){const a=i/14*PI;A.push([-C(a)*10.5,S(a)*10.4-1.2,S(a*2)*1.6,2.7-.95*S(a)+.4*S(i*2.1)])}const B=[];for(let i=0;i<=8;i++){const a=i/8*PI;B.push([-9-C(a)*4.2,S(a)*5.2-1,4.4*(i/8)+1.5,1.35])}
   const ft=[[-10.5,0,4],[10.5,0,4.2],[12.8,3.4,2.4],[-13,5.8,2.2]].map(q=>[...q,g(q[0],q[1])]);
@@ -198,7 +200,8 @@ L.arch={name:'Painted Arch',sub:'Every coral on the reef wanted a spot here',r:1
   for(let i=0;i<11;i++){const a=i*.62,r=7+hash(i,1)*8,x=S(a)*r,z=C(a)*r;i%3?weeds(k,g,x,z,6,1):coral(k,x,g(x,z)-.1,z,hue[i%8],1.5+hash(i,2),i,1,10)}},
  // a slow ring of fish through the arch
  dyn:[[1,3.4,'#ffc23d','#ffffff'],[-1,4.6,'#4cc9f0','#ffd21f']].map(([d,r,c,s],q)=>({at:[0,4.6,0],mk(k){for(let i=0;i<9;i++){const a=i/9*TAU+hash(i,q)*.4;k.at(S(a)*r*.62,S(i*2.3)*1.5,C(a)*r*1.7,0,()=>{const v=Math.atan2(C(a)*.62*d,-S(a)*1.7*d);k.at(0,0,0,v,()=>MODELS.fishShape(k,c,.34+hash(i,q)*.16,{stripe:s,tall:1.2}))})}},an:(o,t)=>{o.position.y=4.6+S(t*.5+q)*.5;o.rotation.y=S(t*.13*d+q)*.35}})),
- finds:[{at:[-9.4,1.1,7.4],name:'Painter\'s tin',txt:'Forty shades of pink and I still ran out. Whoever finds this, please bring more pink.'},{at:[1.2,10.6,2],up:1,name:'Carved initials',txt:'M + J, first dive off the Marigold. A small fish has been carved next to it, with a hat.'}]};
+ finds:[{at:[-9.4,1.1,7.4],name:'Painter\'s tin',txt:'Forty shades of pink and I still ran out. Whoever finds this, please bring more pink.'},{at:[1.2,10.6,2],up:1,name:'Carved initials',txt:'M + J, first dive off the Marigold. A small fish has been carved next to it, with a hat.'},
+  {at:PAINTEDSPOT(357.3,-6.2,548.1),name:'A letter, used to wipe brushes',txt:'"Dear Jerry, I quit. I have gone to paint fish. The fish are better listeners. PS: I took the good stapler." The rest is forty shades of pink.'}]};
 
 /* ================= 5. Outpost 7 ================= */
 // Outpost 7, seen from above in its own coordinates: how far a spot is outside the cabin and the garden dome
@@ -293,5 +296,5 @@ function tick(p,t,near=95){let ev=null;for(const b of sites){const d=Math.hypot(
   for(const q of items){if(q.got||!(q.m.visible=q.site.g.visible))continue;q.m.position.y=q.y+S(t*1.6+q.y)*.08;q.m.rotation.y=t*.7;if(q.m.position.distanceTo(p)<1.9){q.got=true;q.m.visible=false;ev=ev||{find:q}}}return ev}
 // 0 where a floor or cave should have no grass, 1 elsewhere
 const bare=(x,z)=>{let v=1;for(const b of sites){const f=L[b.t].bare;if(!f)continue;const dx=x-b.x,dz=z-b.z;if(Math.abs(dx)+Math.abs(dz)>50)continue;const c=C(b.r),s=S(b.r);v*=cl(f(dx*c-dz*s,dx*s+dz*c),0,1)}return v};
-return{list:L,bare,species:SP,starfish,sites,items,install,tick,carve,n3,dump:()=>({seen:sites.filter(b=>b.seen).map(b=>b.t),got:items.filter(q=>q.got).map(q=>q.id)}),load(d){if(!d)return;sites.forEach(b=>b.seen=(d.seen||[]).includes(b.t));items.forEach(q=>{q.got=(d.got||[]).includes(q.id);q.m.visible=!q.got})}};
+return{list:L,painted:PAINTEDSPOT,bare,species:SP,starfish,sites,items,install,tick,carve,n3,dump:()=>({seen:sites.filter(b=>b.seen).map(b=>b.t),got:items.filter(q=>q.got).map(q=>q.id)}),load(d){if(!d)return;sites.forEach(b=>b.seen=(d.seen||[]).includes(b.t));items.forEach(q=>{q.got=(d.got||[]).includes(q.id);q.m.visible=!q.got})}};
 })();
