@@ -193,6 +193,9 @@ In dev mode the big map has a list beside it: back to base, the boat or the pod,
 ## Unstuck (`js/game/unstuck.js`, `UNSTUCK`)
 The "Unstuck" button on the pause menu. At a landmark (`EDGE` metres round it) it uses `TRAVEL.go`, so a new landmark works by itself. In your rooms you stand at the nearest hatch, aboard you are back in the cabin, and anywhere else it finds the nearest open water with nothing overhead. A sub you are driving is put in open water with you in it. Works in every game, not only in dev mode.
 
+## Filming (`js/game/film.js`, `FILM`)
+F8 is a free camera for trailers: it glides through anything with a clear screen, no hands and no scooter. The diver stays put (`FILM.was`, also what gets saved), and survival, the tutorial, finds, discoveries and PAM wait. In the water `D.p` follows the camera, because the sea is drawn round it, so anything new that uses `D.p` to give or take something must check `FILM.on`. F9 only clears the screen while you play on. `film.js` is listed before `inventory.js` and `saves.js` so that it hears keys first.
+
 ## Finding pieces in the build list (`js/game/catalog.js`, `CATALOG`)
 Eight big tabs. A tab shows its short lists below each other, each under a gold heading, and the buttons above jump to a heading (sideways on a phone). They used to be hidden behind those buttons, and Tyler couldn't find the corridors. "Find a piece" searches every name, plus everyday words in `ALSO` ("electricity" finds the turbine).
 - `TABS` (in `base.js`, with lines from `furniture.js`, `venues.js` and `yard.js`) holds the short lists. `GROUPS` says which big tab each is in: a new short list must be added there, and the `build list` smoke step checks that nothing is left out.

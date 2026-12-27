@@ -1,0 +1,163 @@
+/* ---------- Filming: a camera that flies by itself, and a clean screen ----------
+   F8  lets go of the diver. The camera glides on its own, through anything, with nothing on the screen, and F8 or Escape
+       brings you back to exactly where you were. Air, hunger, the tutorial and finds all wait meanwhile, and nothing the
+       camera passes counts as discovered. It starts from open water or from inside your rooms.
+   F9  only clears the screen: you play on as normal, for rides, driving a sub and the office.
+   FILM.on is true while the camera flies. FILM.was is then where the diver really is: saving uses it (dump in main.js). */
+const FILM=(()=>{
+const FAST=3,SLOWEST=.5,QUICKEST=60,HIGHEST=62+70; // metres a second, and how far up in the air it goes
+const held=new Set,p=new T.Vector3,v=new T.Vector3,to=new T.Vector3,ahead=new T.Vector3,glide=new T.Vector3;
+let pace=5,yaw=0,pit=0,wantYaw=0,wantPit=0,gliding=false,lamp=true,clean=false;
+const F={on:false,was:null,go,stop,camera,tidy,clear,get clean(){return clean}};
+
+const note=document.createElement('div');
+note.id='filmnote';
+document.body.append(note);
+let timer=0;
+function tell(text,seconds){
+  note.textContent=text;
+  note.classList.add('on');
+  clearTimeout(timer);
+  timer=setTimeout(()=>note.classList.remove('on'),seconds*1000)
+}
+const look=()=>document.body.classList.toggle('film',F.on||clean);
+function clear(on=!clean){
+  clean=on;
+  look();
+  if(on)tell('Clear screen. Press F9 to bring everything back.',4)
+}
+
+function go(){
+  if(F.on)return;
+  if(!D.on||ride||D.sub||D.in||podGo||SHIP.go||D.climb||G.out)
+    return say(ride||D.sub?'The film camera starts while you swim or walk. To film from in here, press F9 for a clear screen.':'Swim out into the water first, then press F8 for the film camera.');
+  cancel();
+  select(null);
+  if(D.card)closeCard();
+  if(INV.open)INV.toggle(false,true);
+  if(WILDS.open)WILDS.toggle(false);
+  if(CREW.open)CREW.toggle(false);
+  if(D.menu)TOOLBAR.list(false);
+  LOOT.toggle(false);
+  keysOff();
+  D.look=null;
+  D.cruise=false;
+  G.tgt=null;
+  beam.m.visible=beam.b.visible=false;
+  F.was={p:D.p.clone(),yaw:D.yaw,pit:D.pit};
+  p.copy(cam.position);
+  v.set(0,0,0);
+  D.v.set(0,0,0);
+  yaw=wantYaw=D.yaw;
+  pit=wantPit=D.pit;
+  gliding=false;
+  held.clear();
+  F.on=true;
+  look();
+  tell('Film camera. W A S D to fly, mouse to look, Space up, C down, Shift faster.\nWheel changes the speed. G keeps gliding by itself. N day or night. L lamp.\nF8 when you are done. This text goes away before you record.',9)
+}
+function stop(){
+  if(!F.on)return;
+  F.on=false;
+  look();
+  note.classList.remove('on');
+  D.p.copy(F.was.p);
+  D.yaw=F.was.yaw;
+  D.pit=F.was.pit;
+  D.v.set(0,0,0);
+  F.was=null;
+  keysOff();
+  // the ground back home at once, not a square at a time
+  for(let i=0;i<40;i++)WILDS.update(1/60,0,D.p,{on:true,yaw:D.yaw,fast:true});
+  restTune(4)
+}
+
+const k=(...c)=>c.some(q=>held.has(q))?1:0;
+// Moves the camera. True while filming, so that the diver's own camera waits.
+function camera(dt){
+  if(!F.on)return false;
+  const turn=1-Math.exp(-dt*5);
+  yaw+=(wantYaw-yaw)*turn;
+  pit+=(wantPit-pit)*turn;
+  const s=Math.sin(yaw),c=Math.cos(yaw),f=k('KeyW','ArrowUp')-k('KeyS','ArrowDown'),r=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft'),u=k('Space','KeyE')-k('KeyC','KeyQ');
+  ahead.set(-s*Math.cos(pit),Math.sin(pit),-c*Math.cos(pit));
+  to.set(c*r,u,-s*r).addScaledVector(ahead,f);
+  if(to.lengthSq()>1)to.normalize();
+  to.multiplyScalar(pace*(k('ShiftLeft','ShiftRight')?FAST:1));
+  if(gliding)to.add(glide);
+  v.lerp(to,1-Math.exp(-dt*1.8));
+  p.addScaledVector(v,dt);
+  const q=Math.hypot(p.x,p.z);
+  if(q>WILDS.EDGE){p.x*=WILDS.EDGE/q;p.z*=WILDS.EDGE/q}
+  p.y=clamp(p.y,H(p.x,p.z)+.35,HIGHEST);
+  cam.position.copy(p);
+  cam.rotation.set(pit,yaw,0,'YXZ');
+  cam.updateMatrixWorld();
+  // out in the water the sea is drawn round the diver, so the diver comes along. Indoors they stay in the room
+  if(!D.dry){
+    D.p.copy(p);
+    D.yaw=yaw
+  }
+  V.now=22;
+  V.x=V.gx=p.x;
+  V.z=V.gz=p.z;
+  torch.intensity=mix(torch.intensity,lamp&&!D.dry?Math.max(1-day*1.6,ss(-8,-20,p.y),0)*22*LOOT.n.lamp:0,Math.min(1,dt*2));
+  return true
+}
+// after the camera has moved: no hands or scooter in the picture
+function tidy(){if(F.on||clean)scoot.visible=HANDS.root.visible=false}
+
+function setGlide(){
+  gliding=!gliding;
+  if(!gliding)return;
+  glide.copy(v);
+  if(glide.length()<.3)glide.copy(ahead).multiplyScalar(pace);
+  held.clear()
+}
+/* The film camera hears everything first, so nothing gets built, opened or eaten by accident. This file is listed
+   before inventory.js and saves.js for that. */
+const mine=()=>F.on&&!SAVES.paused();
+addEventListener('keydown',e=>{
+  if(menuUp||SAVES.paused()||e.target.tagName=='INPUT')return;
+  if(e.code=='F9'||e.code=='F8'){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if(e.repeat)return;
+    if(e.code=='F9')F.on?0:clear();
+    else if(!INTRO.on)F.on?stop():go();
+    return
+  }
+  if(!F.on||e.code=='F3'||e.code=='F11')return;
+  e.stopImmediatePropagation();
+  if(e.altKey||e.metaKey)return; // Win+Alt+R starts a recording
+  e.preventDefault();
+  held.add(e.code);
+  if(e.repeat)return;
+  if(e.code=='Escape')stop();
+  if(e.code=='KeyG')setGlide();
+  if(e.code=='KeyL')lamp=!lamp;
+  if(e.code=='KeyN')$('bNight').onclick()
+},true);
+addEventListener('keyup',e=>held.delete(e.code),true);
+addEventListener('blur',()=>held.clear());
+addEventListener('mousemove',e=>{
+  if(!mine())return;
+  e.stopImmediatePropagation();
+  if(!locked())return;
+  wantYaw-=clamp(e.movementX,-150,150)*.0016;
+  wantPit=clamp(wantPit-clamp(e.movementY,-150,150)*.0016,-1.45,1.45)
+},true);
+for(const n of['pointerdown','pointermove','pointerup','click'])addEventListener(n,e=>{
+  if(!mine())return;
+  e.stopImmediatePropagation();
+  if(n=='pointerdown'&&!locked())lock()
+},true);
+addEventListener('wheel',e=>{
+  if(!mine())return;
+  e.stopImmediatePropagation();
+  e.preventDefault();
+  pace=clamp(pace*Math.exp(-clamp(e.deltaY,-120,120)*.0018),SLOWEST,QUICKEST);
+  tell('Speed '+pace.toFixed(1),1)
+},{capture:true,passive:false});
+return F
+})();

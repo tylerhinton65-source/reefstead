@@ -766,6 +766,19 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       D.dry=true;D.feet=y;D.p.set(-24.9,y+1.62,17.4);press();want(D.dry&&canStand(D.p.x,D.p.z,D.feet)&&Math.hypot(D.p.x+30,D.p.z-10)<4,'not at the door of the room: '+D.p.toArray().map(Math.round));go(.5);want(D.dry&&Math.abs(D.p.y-y-1.62)<.4,'fell out of the room')}
     SAVES.fresh(START_STORY);F.podOut();go(.2);F.podIn();press();want(D.in,'not back in the cabin');
     return{fail:shut.join(', ')}`);
+  // the film camera: it flies off through anything, a save made meanwhile has the diver at home, nothing counts as found, and F8 brings you back
+  await run('film camera',`SAVES.resume();F.load({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[],told:1});F.podOut();go(.2);
+    const key=(c,t='keydown')=>document.body.dispatchEvent(new KeyboardEvent(t,{code:c,bubbles:true})),shut=[],want=(ok,t)=>ok||shut.push(t),x=D.p.clone(),air=F.G.air,near=(a,b,d)=>a.distanceTo(b)<d;
+    const site=PLACES.sites.find(b=>b.t=='galleon'),seen=site.seen,had=TOOLBAR.held;
+    key('F8');want(F.FILM.on,'F8 does nothing');key('KeyW');key('KeyB');key('KeyI');go(2);key('KeyW','keyup');
+    want(cam.position.distanceTo(x)>4,'it does not fly');want(TOOLBAR.held==had&&!INV.open,'a key got through: '+[had,TOOLBAR.held,INV.open]);want(getComputedStyle(document.getElementById('top')).opacity=='0','the screen is not clear');
+    want(!scoot.visible&&!HANDS.root.visible,'hands in the picture');want(!SAVES.paused(),'it paused');
+    const q=F.dump().p;want(Math.hypot(q[0]-x.x,q[2]-x.z)<.1,'a save now would move the diver');want(F.G.air==air,'air runs out');
+    key('KeyG');go(1);const a=cam.position.clone();go(1);want(cam.position.distanceTo(a)>3,'it does not keep gliding');
+    key('F8');want(!F.FILM.on&&near(D.p,x,.1),'not back where it started');go(.2);want(near(cam.position,D.p,.3),'the camera stayed away');want(site.seen==seen,'it found something');
+    want(getComputedStyle(document.getElementById('top')).opacity!='0','the screen stayed clear');
+    key('F9');go(.1);want(document.body.classList.contains('film')&&!scoot.visible,'F9 does not clear the screen');key('F9');want(!document.body.classList.contains('film'),'F9 does not bring it back');
+    return{fail:shut.join(', ')}`);
   // the browser refuses the mouse just after Escape: the game asks once more by itself, but not while paused
   // an earlier step may still be getting the real mouse, so the page is told that it has none
   await run('mouse asked for',`SAVES.resume();F.load({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[],told:1});F.podOut();Object.defineProperty(document,'pointerLockElement',{value:null,configurable:true});window.mouseAsks=0;cv.requestPointerLock=()=>{window.mouseAsks++;return Promise.reject(new Error('no'))};lock()`);await p.waitForTimeout(1700);

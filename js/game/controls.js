@@ -419,7 +419,7 @@ $('bIn').onclick=()=>zoom(.75);$('bOut').onclick=()=>zoom(1.33);$('bTurn').oncli
 $('bNight').onclick=()=>{jump=city.time>.22&&city.time<.72?.86:.3};let jump=null;
 // how to play, in the pause menu: a picture of each key on a computer, a few sentences elsewhere
 const KEYS=[['WASD','Swim or walk'],['Mouse','Look around'],['Space','Up, or jump indoors'],['C','Down'],['Shift','Fast, with a dive scooter'],['E','Use what you aim at'],
-  ['Click','Options for a building'],['B','Builder'],['1 to 8','Quick slots'],['I','Inventory'],['T','Your people'],['J','Journal'],['M','Map'],['Q','Eat and drink'],['P','Pause']];
+  ['Click','Options for a building'],['B','Builder'],['1 to 8','Quick slots'],['I','Inventory'],['T','Your people'],['J','Journal'],['M','Map'],['Q','Eat and drink'],['P','Pause'],['F8','Film camera'],['F9','Clear the screen']];
 function helpText(){
   const h=$('help'),p=document.createElement('p');
   h.replaceChildren(p);
