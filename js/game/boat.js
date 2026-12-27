@@ -352,5 +352,5 @@ const solid=(x,y,z)=>{
   inn(v2.set(x,y,z),v2);
   return BOAT.solid(v2.x,v2.y,v2.z)
 };
-return{set,step,shade,walk,glide,act,near,seen,solid,climb,dive,board,leave,below,me,get b(){return b},get ropes(){return b?ropes:[]},get go(){return go},get look(){return look}}
+return{get model(){if(!g)make();return g},set,step,shade,walk,glide,act,near,seen,solid,climb,dive,board,leave,below,me,get b(){return b},get ropes(){return b?ropes:[]},get go(){return go},get look(){return look}}
 })();

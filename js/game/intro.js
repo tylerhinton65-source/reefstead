@@ -4,16 +4,18 @@
    ready on the boat, and nothing out there costs anything.
    play() is the whole story from top to bottom, one step after the other: `yield` means "until the next frame". To add a step, add a line there.
    Everybody plays it once. After quitting (SEEN, kept per device) it can be skipped, and dev mode has a button to play it again.
-   Coming next: the bank and the boat dealer, black in between. They go where the card with THEN shows.
+   After the elevator come the bank and the boat dealer (shapes in js/errands.js), black in between, and the radio on the way out.
+   Only one place exists on screen at a time: stage('bank') builds it the first time and hides the others.
    The whole opening should take about two minutes. */
 const INTRO=(()=>{
 const O=OFFICE,P=O.parts,UP=100,SEEN='reefstead-office',J=OFFICETALK.jerry; // UP: above sea level, where nothing grows algae
-const THEN=['You took out all of your savings.','You bought a boat. You have never driven a boat.'];
-let on=false,due=false,sc=null,root=null,sun2=null,it=null,m={},pic={},boss=null,ready=false,hands=null,lampM=null;
+const SETS={bank:ERRANDS.bank,pier:ERRANDS.pier};
+let on=false,due=false,sc=null,root=null,sun2=null,hemi2=null,it=null,m={},pic={},boss=null,ready=false,hands=null,lampM=null;
 let clock=0,shake=0,punch=0,flick=0,rage=0,red=0,hush=0,steps=0,foot=0;
 const me={x:0,z:0,y:1.2,eye:1.2,yaw:0,pit:0,v:new T.Vector3,sit:true,jx:0,jy:0};
 const K={},fly=[],blocks=new Set;
-let hits=0,focus=null,spots=[],heldM=null;
+let hits=0,focus=null,spots=[],heldM=null,here='office';
+const places={},folk={};
 const seen=()=>{try{return localStorage.getItem(SEEN)=='1'}catch(e){return false}};
 
 /* ---- words on screen ---- */
@@ -46,7 +48,7 @@ function picture(q){
   a.map=t;
   const o=new T.Mesh(new T.PlaneGeometry(q.w,q.h),a);
   o.position.set(...q.at);
-  o.rotation.set(0,q.ry||0,q.rz||0,'YXZ');
+  o.rotation.set(q.rx||0,q.ry||0,q.rz||0,'YXZ');
   o.visible=!q.hide;
   root.add(o);
   return{o,x,t,q}
@@ -57,7 +59,7 @@ function make(){
   sc.environment=scene.environment;
   sc.background=new T.Color('#9fc3d3');
   sc.fog=new T.FogExp2(0,0);
-  root=new T.Group;
+  root=places.office=new T.Group;
   root.position.y=UP;
   sc.add(root);
   // the same number and kind of lights as the sea, so every effect that is already prepared works here too
@@ -67,15 +69,9 @@ function make(){
     q.intensity=0;
     sc.add(q);
     if(q.target)sc.add(q.target);
-    if(l==hemi){q.intensity=.62;q.color.set('#f4f6ef');q.groundColor.set('#b7ab98')}
+    if(l==hemi)hemi2=q;
     if(l==sun)sun2=q
   });
-  sun2.intensity=.95;
-  sun2.color.set('#fff6e2');
-  sun2.position.set(1.6,UP+12,1.8);
-  sun2.target.position.set(-1.4,UP,-4.4);
-  sun2.position.x=sun2.target.position.x+2.2;
-  sun2.position.z=sun2.target.position.z+1.4;
   Object.assign(sun2.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:2,far:24});
   sun2.shadow.normalBias=.015;
   sun2.shadow.camera.updateProjectionMatrix();
@@ -131,19 +127,95 @@ function make(){
   ]
 }
 
-/* ---- Jerry ---- PEOPLE.JERRY, or a stand-in until there is one. A colonist's body, but never on the list of colonists */
-const who=()=>PEOPLE.JERRY||{...PEOPLE.WHO[2],id:'jerry0',suit:'#c3ced8',trim:'#7a2f35',cut:0,skin:'#e0ad8d',beard:0};
-function jerry(){
-  if(boss||!FOLK.ready(who()))return;
-  const w=who(),r=FOLK.rig(w);
+/* ---- the other places ---- */
+const LIGHT={sun:[[.8,12,-3],[-1.4,0,-4.4],.95,'#fff6e2'],sky:['#f4f6ef','#b7ab98',.62],room:.42};
+let glow=.42,air=null,sea=null;
+function stage(n){
+  here=n;
+  const q=SETS[n]||LIGHT,[a,b,k,c]=q.sun;
+  if(!places[n])build2(n);
+  for(const i in places)places[i].visible=i==n;
+  sun2.position.set(a[0],UP+a[1],a[2]);
+  sun2.target.position.set(b[0],UP+b[1],b[2]);
+  sun2.intensity=k;
+  sun2.color.set(c);
+  hemi2.color.set(q.sky[0]);
+  hemi2.groundColor.set(q.sky[1]);
+  hemi2.intensity=q.sky[2];
+  glow=q.room;
+  blocks.clear();
+  fly.length=0;
+  heldM=focus=null;
+  for(const i in folk)Object.assign(folk[i],{pose:'stand',speed:0,way:[],you:null,mood:null,talk:0,says:0,wave:0}),folk[i].p.set(1,UP-9,-8);
+  if(!SETS[n])return;
+  const[x,z]=q.START;
+  Object.assign(me,{x,z,yaw:0,pit:-.03,sit:false,jx:0,jy:0});
+  me.v.set(0,0,0);
+  m.cash=m[n+'cash'];
+  m.cash.position.set(...q.parts.cash.at);
+  m.cash.rotation.set(0,0,0);
+  m.cash.visible=false
+}
+function build2(n){
+  const q=SETS[n],k=new Kit;
+  root=places[n]=new T.Group;
+  root.position.y=UP;
+  sc.add(root);
+  q.rooms(k);
+  root.add(solid(k));
+  if(k.B.p.length){const f=new T.Mesh(k.geo(k.B),mHull);f.castShadow=f.receiveShadow=true;root.add(f)}
+  const g=k.glass();
+  if(g)root.add(new T.Mesh(g,mGlass));
+  if(q.ceiling){const c=new Kit;q.ceiling(c);root.add(solid(c,false))}
+  for(const i in q.parts){const c=new Kit;q.parts[i].mk(c);root.add(m[n+i]=solid(c))}
+  for(const i in q.pictures)pic[i]=[picture(q.pictures[i])];
+  if(n!='pier')return;
+  // the sky and the marina all the way round, water that drifts, and your own boat
+  const wrap=(c,w,h)=>{const p=picture({at:[0,0,0],w:1,h:1,px:[w,h],draw:c});p.t.wrapS=T.RepeatWrapping;p.o.material.color.set('#fff');return p};
+  const far=wrap(q.harbor,2400,600).o,H0=44,s0=wrap(q.waves,512,512);
+  // straight up from below the water, then rounding over like a dome, without an edge
+  far.geometry=new T.LatheGeometry(Array.from({length:33},(_,i)=>{const u=clamp((i/32-.5)/.5,0,1)*PI/2;return new T.Vector2(Math.max(.01,60*Math.cos(u)),i<17?i/32*H0-H0/2:Math.sin(u)*30)}),48);
+  far.material.side=T.BackSide;
+  far.position.y=q.SEA+H0*(.614-.5)+.9;
+  sea=s0.t;
+  sea.wrapT=T.RepeatWrapping;
+  sea.repeat.set(24,24);
+  s0.o.geometry=new T.CircleGeometry(60,40);
+  s0.o.rotation.x=-PI/2;
+  s0.o.position.y=q.SEA;
+  air=SHIP.model.clone(true);
+  air.position.set(...q.BOATAT);
+  air.rotation.set(0,q.BOATRY,0);
+  air.traverse(o=>{if(o.isSprite||o.isPoints)o.visible=false}); // lamps don't glow by day
+  air.visible=true;
+  root.add(air)
+}
+
+/* ---- people ---- Colonists' bodies, but never on the list of colonists. To give someone another face, change their line here */
+const CAST={
+  jerry:()=>PEOPLE.JERRY||{...PEOPLE.WHO[2],id:'jerry0',suit:'#c3ced8',trim:'#7a2f35',cut:0,skin:'#e0ad8d',beard:0},
+  teller:()=>({...PEOPLE.NORA,id:'teller',suit:'#33506b',hair:'#6b4a2c'}),
+  dealer:()=>({...PEOPLE.MORE.find(w=>w.id=='bo'),id:'dealer',suit:'#d9a427',trim:'#8d4a38',hair:'#b9b2a6'})
+};
+function arrive(){ // one after the other, a little each frame, Jerry first
+  for(const n in CAST){
+    if(folk[n])continue;
+    const w=CAST[n].w=CAST[n].w||CAST[n]();
+    if(FOLK.ready(w))folk[n]=person(w,99-Object.keys(folk).length);
+    if(n=='jerry')boss=folk[n]||null;
+    return
+  }
+}
+function person(w,i){
+  const r=FOLK.rig(w);
   sc.add(r.g);
   FOLK.wear(r,false);
   r.g.visible=true;
-  boss={i:99,w,r,p:new T.Vector3(1,UP,-8),yaw:0,pose:'stand',speed:0,stride:0,legs:[],spot:null,out:false,hello:1e9,wave:0,talk:0,says:0,you:null,mood:null,task:{up:.5},way:[]}
+  return{i,w,r,p:new T.Vector3(1,UP-9,-8),yaw:0,pose:'stand',speed:0,stride:0,legs:[],spot:null,out:false,hello:1e9,wave:0,talk:0,says:0,you:null,mood:null,task:{up:.5},way:[]}
 }
-function bossStep(dt){
-  const c=boss;
-  if(!c)return;
+function bossStep(c,dt){
+  c.r.g.visible=c.p.y>UP-5;
+  if(!c.r.g.visible)return;
   let turn=null;
   if(c.way.length){
     const[x,z]=c.way[0],dx=x-c.p.x,dz=z-c.p.z,d=Math.hypot(dx,dz);
@@ -296,12 +368,12 @@ function sound(t,vol=1){ // a recorded line. Gives a function that says whether 
   if(p)p.catch(()=>bad=true);
   return()=>over||bad&&clock-t0>guess||clock-t0>guess*2+3
 }
-function*says(t,vol){
-  show('Jerry',t);
+function*says(t,vol,c=boss,name='Jerry'){
+  show(name,t);
   const over=sound(t,vol);
-  if(boss)boss.talk=clock+99;
+  if(c)c.talk=clock+99;
   yield*until(over);
-  if(boss)boss.talk=0;
+  if(c)c.talk=0;
   yield*wait(.35);
   show()
 }
@@ -351,6 +423,103 @@ function*spill(){ // the elbow finds the mug
     m.spill.scale.set(.1+.9*ss(0,.7,t),1,.1+.9*ss(0,.7,t));
     yield
   }
+}
+// from black into the next place, once whoever is in it has arrived
+function*enter(n,who,title){
+  $('ofCard').innerHTML='<p>'+title+'</p>';
+  const t=clock;
+  stage(n);
+  go.look=go.line=go.who=null;
+  go.up=1;
+  goal('');
+  yield*until(()=>folk[who]||clock-t>12);
+  yield*wait(Math.max(0,1.3-clock+t));
+  $('ofCard').textContent='';
+  $('ofFade').className='';
+  go.look=1;
+  return folk[who]
+}
+function*black(){
+  $('ofFade').className='on';
+  goal('');
+  yield*wait(1.25)
+}
+function*tell(t,low='low'){ // something you say, when you are ready to
+  go.line=t;
+  yield*until(()=>!go.line);
+  goal('');
+  big(t,low);
+  SOUND.play('whoosh');
+  punch=.35;
+  yield*wait(.9)
+}
+function*bank(){
+  const B=SETS.bank,W=OFFICETALK.teller,c=yield*enter('bank','teller','The bank'),ask=(t,q)=>says(t,q,c,'Teller');
+  if(c){c.p.set(B.TELLER[0],UP,B.TELLER[1]);c.yaw=0;c.you=YOU;c.mood=[.7,.2,0,.1]}
+  go.who={x:0,z:-1.2};
+  goal('Take out your savings');
+  yield*tell('Everything. In cash.');
+  if(c)c.mood=[.3,.9,0,0];
+  yield*ask(W.all);
+  yield*tell('At 8.23%? A boat.');
+  if(c)c.mood=[.95,.4,0,.1];
+  yield*ask(W.boat);
+  // all of it: four bundles
+  m.cash.visible=true;
+  SOUND.play('till');
+  for(let t=0;t<.6;t+=go.dt){m.cash.position.z=mix(B.TILL-.45,B.TILL+.2,ss(0,.6,t));yield}
+  go.take={at:()=>m.cash.position,n:'Take your money'};
+  goal('Take your money');
+  yield*ask(W.fee);
+  yield*until(()=>!go.take);
+  yield*wait(.35);
+  yield*black()
+}
+function*pier(){
+  const B=SETS.pier,W=OFFICETALK.dealer,c=yield*enter('pier','dealer','The boat dealer'),ask=(t,q)=>says(t,q,c,'Hank');
+  heldM=m.cash;
+  m.cash.visible=true;
+  if(c){c.p.set(B.DEALER[0],UP,B.DEALER[1]);c.yaw=0;c.you=YOU;c.mood=[.9,.4,0,0];c.wave=clock+1.4}
+  go.who={x:-.6,z:.1};
+  SOUND.play('gull');
+  yield*wait(.5);
+  yield*ask(W.hey);
+  goal('Buy the boat');
+  yield*tell('I\'ve driven a spreadsheet.');
+  yield*ask(W.close);
+  go.line='Here. All of it.';
+  yield*until(()=>!go.line);
+  goal('');
+  heldM=null;
+  slam=1;
+  m.cash.position.set(...B.BARREL);
+  m.cash.rotation.set(0,.4,0);
+  shake=.5;
+  SOUND.play('crash');
+  SOUND.play('till');
+  big('SOLD!','low');
+  yield*wait(1.1);
+  if(c)c.mood=[1,.7,0,0];
+  yield*ask(W.where);
+  yield*tell('Atlantis.');
+  if(c)c.mood=[.5,1,0,0];
+  yield*ask(W.left);
+  if(c)c.wave=clock+4;
+  goal('Get on your boat');
+  yield*until(()=>me.z<B.END+.62&&Math.abs(me.x-B.ON)<.75);
+  SOUND.play('step');
+  yield*black()
+}
+// on the way out, in the dark: an old engine and the radio
+function*radio(){
+  $('ofCard').innerHTML='<div class="ofRadio"><i></i></div>';
+  ui.classList.add('radio');
+  SOUND.play('tune');
+  go.motor=1;
+  yield*wait(1.1);
+  for(const n in OFFICETALK.radio)yield*says(OFFICETALK.radio[n],1,null,'Radio');
+  yield*wait(.3);
+  go.motor=0
 }
 function*play(){
   // 4:52 on a Tuesday
@@ -467,13 +636,9 @@ function*play(){
   SOUND.play('ding');
   $('ofFade').className='on';
   yield*wait(1.3);
-  for(const t of THEN){
-    const e=document.createElement('p');
-    e.textContent=t;
-    $('ofCard').append(e);
-    yield*wait(1.9)
-  }
-  yield*wait(1);
+  yield*bank();
+  yield*pier();
+  yield*radio();
   end()
 }
 function floor(n){
@@ -503,7 +668,7 @@ function begin(){
   did={};
   go={dt:0,n:0};
   tip=heldM=focus=null;
-  for(const n in P)if(m[n]){m[n].position.set(...(P[n].at||[0,-9,0]));m[n].rotation.set(0,0,0);m[n].visible=true}
+  for(const n in P)if(P[n].mk&&m[n]){m[n].position.set(...(P[n].at||[0,-9,0]));m[n].rotation.set(0,0,0);m[n].visible=true}
   m.stapler.rotation.y=.5;
   m.mug.rotation.y=.7;
   m.chair.rotation.y=PI;
@@ -514,7 +679,8 @@ function begin(){
   Object.assign(me,{x:-2.5,z:-.16,y:1.2,eye:1.2,yaw:0,pit:-.1,sit:true,jx:0,jy:0});
   me.v.set(0,0,0);
   for(const k in K)K[k]=0;
-  if(boss)Object.assign(boss,{pose:'stand',speed:0,way:[],you:null,mood:null,talk:0,says:0,wave:0}),boss.p.set(1,UP-9,-8);
+  stage('office');
+  ui.classList.remove('radio');
   keysOff();
   VOICE.hush();
   $('msg').hidden=true;
@@ -561,10 +727,11 @@ function use(){
   hits++;
   if(go.yell==1){go.yell=2;return}
   if(go.line){if(near())go.line=null;return}
-  if(heldM)return staple();
+  if(go.take){if(focus==go.take){m.cash.visible=false;go.take=null;SOUND.play('grab')}return}
+  if(heldM==m.stapler&&heldM)return staple();
   if(focus)focus.f()
 }
-const near=()=>boss?Math.hypot(me.x-boss.p.x,me.z-boss.p.z)<2.5:me.z<-9.6;
+const near=()=>go.who?Math.hypot(me.x-go.who.x,me.z-go.who.z)<1.9:boss?Math.hypot(me.x-boss.p.x,me.z-boss.p.z)<2.5:me.z<-9.6;
 function turn(dx,dy,k){
   if(!go.look)return;
   me.yaw-=dx*k;
@@ -627,7 +794,8 @@ for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{
 /* ---- every frame ---- */
 function free(x,z){
   const r=.2;
-  for(const[a,b,c,d]of O.walls)if(x>a-r&&x<b+r&&z>c-r&&z<d+r)return false;
+  for(const[a,b,c,d]of(SETS[here]||O).walls)if(x>a-r&&x<b+r&&z>c-r&&z<d+r)return false;
+  if(here!='office')return true;
   if(blocks.has('cube')&&x>-1.3&&z>-.1&&z<1.5)return go.shut=1,false;
   if((lift<.8||blocks.has('lift'))&&Math.abs(x)<.7&&z>O.END-r&&z<O.END+.1+r)return false;
   if(doorA>-.9&&Math.abs(x)<.6&&z>O.GLASS-r&&z<O.GLASS+r)return false;
@@ -656,15 +824,16 @@ function walk(dt){
 }
 function aim(){
   let best=null,most=.86;
-  if(go.up&&!heldM)for(const q of spots){
-    if(q.id=='door'?go.door||!go.yell||go.yell<2:q.id=='button'?!seen()||go.button||!m.badge.visible:!(did[q.id]<(q.id=='keys'?3:1))||!blocks.has('cube'))continue;
+  for(const q of here!='office'?go.take?[go.take]:[]:go.up&&!heldM?spots:[]){
+    if(q==go.take);
+    else if(q.id=='door'?go.door||!go.yell||go.yell<2:q.id=='button'?!seen()||go.button||!m.badge.visible:!(did[q.id]<(q.id=='keys'?3:1))||!blocks.has('cube'))continue;
     const a=q.at(),p=a.isVector3?va.copy(a):va.set(...a);
     p.x-=me.x;p.y-=me.y;p.z-=me.z;
     const d=p.length(),k=p.dot(face3())/d;
     if(d<(q.r||2.4)&&k>most){most=k;best=q}
   }
   focus=best;
-  const t=go.yell==1?'Yell for Jerry':go.line?near()?`"${go.line}"`:'':heldM?'Throw it':best?best.n():'';
+  const t=go.yell==1?'Yell for Jerry':go.line?near()?`"${go.line}"`:'':heldM?heldM==m.stapler?'Throw it':'':best==go.take&&best?best.n:best?best.n():'';
   $('ofUse').textContent=t?`${click()}: ${t}`:'';
   $('ofDot').className=t?'on':''
 }
@@ -672,12 +841,12 @@ function step(dt){
   go.dt=dt;
   clock+=dt;
   U.uT.value+=dt;
-  jerry();
+  arrive();
   const r=it&&it.next();
   if(!on||r&&r.done)return;
   walk(dt);
   aim();
-  bossStep(dt);
+  for(const n in folk)bossStep(folk[n],dt);
   flyStep(dt);
   capStep();
   chairStep(dt);
@@ -713,7 +882,7 @@ function step(dt){
   hands.children[0].position.set((R()-.5)*rage*.012*(held?1:0),held?-.41+.05*grip:-.3,held?-1.02:-1.12);
   hands.children[0].scale.setScalar(.9);
   if(heldM){
-    va.set(.19,-.15,-.42).applyMatrix4(cam.matrixWorld);
+    va.set(...heldM==m.cash?[.26,-.27,-.68]:[.19,-.15,-.42]).applyMatrix4(cam.matrixWorld);
     heldM.position.set(va.x,va.y-UP,va.z);
     heldM.rotation.set(.3,me.yaw+.5,.2,'YXZ')
   }
@@ -723,13 +892,22 @@ function step(dt){
   U.uDay.value=1;
   U.uCab.value=1;
   U.uGlow.value=.85*f;
-  U.uRoom.value=.42*f;
+  U.uRoom.value=glow*f;
   U.uHome.value=.05;
-  mHull.envMapIntensity=.22;
+  mHull.envMapIntensity=here=='pier'?.45:.22;
   mGlass.envMapIntensity=.6;
+  // the news doesn't stop, and neither does the sea
+  if(here=='bank'&&(go.tv=(go.tv||0)-dt)<0){go.tv=coarse||level>2?.2:.1;const q=pic.tv[0];SETS.bank.news(q.x,...q.q.px,clock);q.t.needsUpdate=true}
+  if(here=='pier'){
+    sea.offset.set(clock*.012,clock*.02);
+    air.position.y=SETS.pier.SEA+Math.sin(clock*1.1)*.03;
+    air.rotation.z=Math.sin(clock*.9)*.012
+  }
+  if(go.motor&&(go.putt=(go.putt||0)-dt)<0){go.putt=.16;SOUND.play('putt')}
   if(level<2||++go.n%3==0)gl.shadowMap.needsUpdate=true;
   SOUND.update(dt,{on:true,dry:true,depth:0,speed:0,motor:false,day:1,region:'home',mute:true});
   SOUND.near({})
 }
-return{begin,end,step,make,me,get on(){return on},get due(){return due},set due(v){due=v},get scene(){return sc},get boss(){return boss},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
+const from=n=>{it=function*(){yield*{bank,pier,radio}[n]()}()}; // for tests: straight to a later part
+return{begin,from,end,step,folk,make,me,get on(){return on},get due(){return due},set due(v){due=v},get scene(){return sc},get boss(){return boss},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
 })();

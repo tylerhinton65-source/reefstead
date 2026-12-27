@@ -380,6 +380,10 @@ const OFFICE_FX={
   whoosh:t=>puff(t,.24,420,.3,N.fx,1700),
   clatter:t=>{for(let i=0;i<3;i++){const d=i*rnd(.04,.08);puff(t+d,.04,rnd(1200,2400),.32/(i+1),N.fx,700);bell(t+d,rnd(620,900),.05/(i+1),N.fx,[[1,1,.3],[2.7,.6,.2]],.18)}},
   smash:t=>{puff(t,.09,260,.7,N.fx,90);for(let i=0;i<9;i++)puff(t+.01+rnd(0,.22),.025,rnd(1700,3800),rnd(.1,.26),N.fx,rnd(900,1800));for(let i=0;i<4;i++)bell(t+rnd(.02,.3),rnd(1100,2300),.022,N.fx,[[1,1,.3],[2.4,.5,.2]],.22)},
+  till:t=>{bell(t,1980,.05,N.fx,[[1,1,.6],[2.7,.5,.4]],.6);bell(t+.09,2640,.05,N.fx,[[1,1,.8],[2.7,.4,.5]],.8);puff(t+.02,.05,1500,.2,N.fx,700)},
+  gull:t=>[0,.42,.75].forEach((d,i)=>{const g=gain(0,N.fx),o=osc('triangle',1500,g,t+d,t+d+.34);o.frequency.setValueAtTime(1150,t+d);o.frequency.linearRampToValueAtTime(1750,t+d+.08);o.frequency.linearRampToValueAtTime(1050,t+d+.32);g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.025/(i+1),t+d+.05);g.gain.linearRampToValueAtTime(0,t+d+.33)}),
+  tune:t=>{puff(t,.9,2600,.12,N.fx,900);for(const[d,a,b]of[[.05,700,2100],[.5,1900,900]]){const g=gain(0,N.fx),o=osc('sine',a,g,t+d,t+d+.36);o.frequency.setValueAtTime(a,t+d);o.frequency.exponentialRampToValueAtTime(b,t+d+.34);g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.02,t+d+.06);g.gain.linearRampToValueAtTime(0,t+d+.35)}},
+  putt:t=>puff(t,.07,rnd(85,110),.2,N.fx,45),
   crash:t=>{puff(t,.2,170,.85,N.fx,55);puff(t+.02,.12,900,.35,N.fx,300);bell(t+.02,88,.1,N.fx,[[1,1,.5],[1.7,.6,.35],[2.9,.4,.2]],.7);puff(t+.19,.08,240,.35,N.fx,100)},
   spill:t=>{bell(t,980,.06,N.fx,[[1,1,.4],[2.6,.6,.3],[4.2,.3,.2]],.4);bell(t+.16,860,.03,N.fx,[[1,1,.3],[2.6,.5,.2]],.3);puff(t+.08,.6,1100,.24,N.fx,380);for(let i=0;i<8;i++)bub(t+.3+i*.13+rnd(0,.07),rnd(700,1300),.03,rnd(-.4,.4))}
 };
