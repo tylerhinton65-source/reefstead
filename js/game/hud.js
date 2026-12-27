@@ -53,10 +53,10 @@ function hudDraw(dt,t){
     dial(TANK.s,airS);
     TANK.home.hidden=!(nd>1&&!inn);
     TANK.home.style.setProperty('--home',Math.min(1,nd/mx).toFixed(3));
-    const k=RK.map(k=>G.res[k]).join()+GLASS.row().join()+base.food+G.dev;
+    const k=RK.map(k=>G.res[k]).join()+HAUL.row().join()+base.food+G.dev;
     if(k!=packKey){
       packKey=k;
-      const L=[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],RCOL[k]]),...GLASS.row(),...(base.food?[['Food',base.food,'#8fd14f']]:[])];
+      const L=[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],RCOL[k]]),...HAUL.row(),...(base.food?[['Food',base.food,'#8fd14f']]:[])];
       $('pRes').replaceChildren(...L.map(([n,v,c])=>{
         const l=document.createElement('li'),i=document.createElement('i'),u=document.createElement('strong');
         i.style.background=c;
@@ -86,7 +86,7 @@ function hudDraw(dt,t){
   for(const e of fleet)if(e!=D.sub){const q=e.s.p,d=p.distanceTo(q);if(d>e.d.body.l+3)marks.push([q.x,q.z,'#6ff5e2',Math.round(d)+' m',0])}
   for(const q of PLACES.sites)if(q.seen||G.dev){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d>12)marks.push([q.x,q.z,'#ffe08a',Math.round(d)+' m',0])}
   marks.push(...MINES.marks(p));
-  marks.push(...GLASS.marks(p));
+  marks.push(...HAUL.marks(p));
   marks.push(...SMOKERS.marks());
   marks.push(...LOOT.marks(p));
   const sig=GUIDE.signal()||TECH.signal();

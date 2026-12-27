@@ -181,11 +181,11 @@ function open(old={},key,name){
   SAVES.fresh({
     v:1,story:1,boat:1,time:.42,best:0,b:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
     base:{m:[],f:[],it:[],food:200},co:{v:2,tot:Array(COLONY.MOST).fill(0)},
-    ...old,res:{iron:9999,sand:9999,copper:9999,glass:9999} // enough to furnish it all
+    ...old,res:{iron:9999,sand:9999,copper:9999,glass:9999,pearl:9999,silk:9999} // enough to furnish it all
   },name||NAME,key);
   try{
     build();
-    if(old.res)Object.assign(G.res,{glass:200},old.res);
+    if(old.res)Object.assign(G.res,{glass:200,pearl:200,silk:200},old.res);
     after();
     view();
     G.show={plan:PLAN,sum:sum(dump())};
