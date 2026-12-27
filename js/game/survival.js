@@ -291,7 +291,7 @@ function storyGoal(){
     const near=!D.on||GUIDE.home(140),first=LEAKS.goal()||TROUBLE.goal()||NEEDS.urgent()||GUIDE.goal(near)||near&&TOOLBAR.goal(w);
     if(first)return first;
     // what to build next is for when you are at home. Out exploring, only what you can do out there
-    return near&&(COLONY.soon(w)||SUPPORT.goal(w)||COLONY.goal(w)||DEPOT.goal(w))||NEEDS.goal(w,near)||near&&POWER.goal(w)||NOGOAL
+    return near&&(COLONY.soon(w)||SUPPORT.goal(w)||COLONY.goal(w)||DEPOT.goal(w))||NEEDS.goal(w,near)||near&&POWER.goal(w)||TECH.next()||NOGOAL
   }
   for(const t of['pods','turbine','kelp','terrace'])if(!has(t))return w(t);
   if(!has('spire'))return best>=20?w('spire'):[`Command Spire at 20 residents`,pop/20*100];

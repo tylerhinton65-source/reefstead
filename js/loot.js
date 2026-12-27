@@ -51,20 +51,21 @@ const KEEP={
  jar:{name:'Painted jar',txt:'Red clay, with tiny flat-topped mountains painted around it. One of them has a door.',mk(k){k.la([[0,0],[.09,.005],[.17,.12],[.2,.25],[.15,.38],[.085,.44],[.1,.5],[.085,.5],[.07,.44],[0,.42]],0,0,0,'#c4623c',0,36);for(let i=0;i<7;i++){const a=i/7*TAU;k.at(0,0,0,a,()=>{k.bx(.075,.05,.012,0,.24,.196,'#f3e3c4',0,0,-.05);k.bx(.045,.03,.012,0,.28,.19,'#f3e3c4',0,0,-.15)})}for(const y of[.17,.33])k.to(y<.2?.186:.181,.006,0,y,0,'#33261a',0,PI/2,0,TAU,36);for(const s of[-1,1])k.pipe([[s*.09,.47,0],[s*.19,.43,0],[s*.17,.33,0]],.016,'#c4623c')}}};
 /* ---------- where things are ----------
    at: spot inside a place, in its own space. sand: y counts from the seafloor. base: y counts from the ring's platform. w: far region. */
-const BOX=(at,kind,g,o={})=>({t:'box',at,kind,g,...o}),BPR=(at,id,o={})=>({t:'print',at,id,...o}),KP=(at,id,o={})=>({t:'keep',at,id,...o});
+const BOX=(at,kind,g,o={})=>({t:'box',at,kind,g,...o}),BPR=(at,id,o={})=>({t:'print',at,id,...o}),KP=(at,id,o={})=>({t:'keep',at,id,...o}),TEN=p=>p.L.map(({at,name,txt,room})=>({t:'part',at,name,txt,room}));
 // off: taken out of the game (what it sent home went through the cave roof), but it keeps its number, because saves use it
 const IN={
  wreck:[BOX(CARRIER.placed(-9.2,10.4,-4),'chest',{iron:16,copper:8},{ry:.5,rz:CARRIER.PLAN.lean}),BOX(CARRIER.placed(0,1.6,-37),'case',{iron:18,copper:10},{ry:-.4,rz:CARRIER.PLAN.lean}),BOX([25,0,-3],'chest',{sand:10,iron:8},{sand:1,ry:1.2}),
   BPR(CARRIER.placed(3.2,7.7,-54.6),'tank'),BPR(CARRIER.placed(0,7.6,54.6),'satchel'),KP(CARRIER.placed(1.4,2.1,26),'teacup'),
   ...[[[-13.7,26.8,13.7],'case',{copper:16,iron:8},-2.4],[[0,1.6,21.4],'chest',{iron:20},.2],[[0,1.6,42],'shell',{sand:18},.6],[[0,10.4,67],'chest',{iron:14,copper:8},2.9]].map(([at,k,g,ry])=>BOX(CARRIER.placed(...at),k,g,{ry,rz:CARRIER.PLAN.lean})),
-  BOX(CARRIER.onSub(0,-1.35,26.6),'case',{iron:12,copper:12},{ry:CARRIER.PLAN.sub[2],rz:-.1})],
+  BOX(CARRIER.onSub(0,-1.35,26.6),'case',{iron:12,copper:12},{ry:CARRIER.PLAN.sub[2],rz:-.1}),
+  ...TEN(PARTS.wreck)],
  cave:[BOX([4.9,0,-5.2],'shell',{sand:6,copper:4},{sand:1,ry:-.7,off:1}),BOX([-3.8,0,3.4],'case',{copper:6,iron:2},{sand:1,ry:2,off:1}),BPR([2.4,3.6,-3.2],'lamp')],
  ring:[BOX([6.4,.62,2.4],'chest',{copper:7,sand:4},{base:1,ry:-1.2}),BOX([-6.2,.62,3.6],'chest',{iron:4,copper:4},{base:1,ry:1.1}),BPR([0,6.6,-5.4],'scan',{base:1}),BPR([0,2.1,7.6],'reb',{base:1}),KP([3.1,1.2,-1.6],'bowl',{base:1})],
  arch:[BOX([3.4,0,6.6],'shell',{sand:8},{sand:1,ry:.4}),BPR([0,3.6,.4],'fins')],
  outpost:[BOX([-7.2,3.38,.25],'case',{iron:6,sand:4,copper:2},{ry:1.2}),BOX([10.6,3.36,2.4],'case',{sand:5,copper:3},{ry:-2.2}),BPR([-2.2,4.9,.1],'tank'),KP([-1.4,4.3,.25],'musicbox'),BPR([8.2,5,2.3],'scooter'),BPR([1.7,1.4,10.6],'scooter',{sand:1})],
  galleon:[...[[[-1.8,3.6,-11],'chest',{iron:16,copper:10},.4],[[.8,3.6,-27.2],'chest',{copper:22,sand:8},-.3],[[6,9.6,29.4],'chest',{iron:12,sand:12},-1.3],[[-6.2,21,-36],'chest',{iron:12,copper:14},1.5],[[-5.6,20.6,33],'chest',{sand:16,iron:8},.9]].map(([at,k,g,ry])=>BOX(GALLEON.placed(...at),k,g,{ry,rz:GALLEON.PLAN.lean})),
   KP(GALLEON.placed(4.6,17.3,-18.2),'feather'),{t:'relic',at:GALLEON.placed(...GALLEON.relic)},
-  ...PARTS.galleon.L.map(({at,name,txt,room})=>({t:'part',at,name,txt,room}))],
+  ...TEN(PARTS.galleon)],
  bones:[BOX([-2,0,-6.4],'chest',{iron:7},{sand:1,ry:.8}),BOX([3.6,0,17.6],'shell',{sand:5,copper:3},{sand:1,ry:3}),BPR([1.1,1.7,2.4],'cutter',{sand:1}),KP([-.4,.75,-2.2],'whale',{sand:1})]};
 const OUT={
  sands:[BOX(0,'case',{iron:9,copper:4}),BOX(0,'shell',{sand:12}),BOX(0,'chest',{iron:6,sand:5}),BPR(0,'satchel'),BPR(0,'scan'),KP(0,'compass')],

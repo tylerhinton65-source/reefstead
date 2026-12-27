@@ -47,7 +47,7 @@ function subYard(b){
   unlock();
   sel=null;
   ringG.visible=false;
-  const nx=SUBS.find(S=>!(G.story&&G.dev&&!S.i)&&!fleet.some(e=>e.i==S.i)),A=[],shut=nx?TECH.no(nx.k):'';
+  const rest=SUBS.filter(S=>!(G.story&&G.dev&&!S.i)&&!fleet.some(e=>e.i==S.i)),nx=rest.find(S=>!TECH.no(S.k))||rest[0],A=[],shut=nx?TECH.no(nx.k):'';
   for(const S of SUBS)
     if(fleet.some(e=>e.i==S.i))
       A.push([D.on?`Get in the ${S.d.name}`:`Swim to the ${S.d.name}`,()=>{quick(()=>{closeCard();const e=launch(S.i,b);if(!e)return;if(!D.on)diveIn();if(D.in)podOut();D.dry=false;enterSub(e)})}]);

@@ -22,12 +22,15 @@ const PICKS=[
 // what each pack opens. The things for the fun rooms come out of their list, so new ones are locked by themselves
 const PACKS={
   galleon:{l:'the galleon',opens:['lift','bridge','solarbig','batbig','bigdome','fishfarm','bar','gym','cinema','swim','shops','bill','billt','tvt','radar'],
-    words:'elevators, skybridges, a large solar array, battery banks, the big farm dome, the fish farm, a bar, a gym, a movie theater, a pool, shops, and signs and screens'}
+    words:'elevators, skybridges, a large solar array, battery banks, the big farm dome, the fish farm, a bar, a gym, a movie theater, a pool, shops, and signs and screens',
+    near:75,say:'parts'},
+  // first: these were locked in the first version already
+  wreck:{l:'the sunken aircraft carrier',opens:['stop','geo','minnow','quay'],
+    words:'monorail stations, geothermal plants, and the Minnow, a bigger sub, with a dock to build it in',near:115,say:'carrier',first:1}
 };
 const FOOD=['ltable','food1','food7']; // what a canteen needs stays open
 const FEW=7;   // from this many on, the hints name the rooms that are left
-const HERE=75; // this near a landmark it is about its finds
-const LATER=['long','wide','oval','twist','spire','grand','geo','stop','minnow','manatee'],FLOORS=3;
+const LATER=['long','wide','oval','twist','spire','grand','manatee'],FLOORS=3;
 const pickOf=id=>PICKS.find(p=>p.opens.includes(id));
 const tree=()=>G.story&&!!G.tree;
 const packs=()=>tree()&&G.tree>1;
@@ -40,26 +43,40 @@ const opened=l=>LOOT.made.has('pack-'+l);
 const full=()=>Object.keys(PACKS).filter(all).length;
 const left=()=>tree()?Math.max(0,Math.min(PICKS.length,(packs()?0:found())+full())-PICKS.filter(chosen).length):0;
 const more=()=>Object.keys(PACKS).some(l=>!all(l));
-const packOf=id=>Object.keys(PACKS).find(l=>PACKS[l].opens.includes(id)||l=='galleon'&&TABS.fun.indexOf(id)>0&&!FOOD.includes(id));
+const packOf=id=>Object.keys(PACKS).find(l=>(packs()||PACKS[l].first)&&(PACKS[l].opens.includes(id)||l=='galleon'&&TABS.fun.indexOf(id)>0&&!FOOD.includes(id)));
+const ready=()=>Object.keys(PACKS).find(l=>(packs()||PACKS[l].first)&&all(l)&&!opened(l));
 const bench=()=>`the workbench ${SHIP.b?'on your boat':'in the pod'}`;
 function no(id){
   if(!tree()||G.dev)return'';
-  const p=pickOf(id),l=packs()&&packOf(id);
-  if(l){
-    if(opened(l))return'';
+  const p=pickOf(id),l=packOf(id);
+  if(l&&opened(l)||p&&chosen(p))return'';
+  if(l&&!p){
     return all(l)?`Locked. Take the ten ${PARTS[l].more} to ${bench()} to open it`:
       `Locked. ${PACKS[l].l[0].toUpperCase()+PACKS[l].l.slice(1)} has the tech for this: ${count(l)} of ${finds(l).length} ${PARTS[l].more} found`
   }
-  if(p?chosen(p):!LATER.includes(id))return'';
+  if(!p&&!LATER.includes(id))return'';
   if(p&&left())return`Locked. Take what you found to ${bench()} to choose what it opens`;
-  if(p&&more())return`Locked. Find all ten ${PARTS.galleon.more} in the galleon to choose what they open`;
+  if(p&&more()){
+    const l=Object.keys(PACKS).find(l=>!all(l));
+    return`Locked. Find all ten ${PARTS[l].more} in ${PACKS[l].l} to choose what they open`
+  }
   return'Locked for now. The tech for it comes in a later version of the game'
 }
 const floors=()=>tree()&&!G.dev?FLOORS:1e9;
 
 /* ---- finding them ---- */
+// their shapes, made with the landmark they lie in. LOOT turns them and hides them
+function dress(l){
+  for(const q of LOOT.items)if(q.where==l&&q.d.t=='part'){
+    const c=new Kit;
+    PARTS[l].L.find(d=>d.name==q.d.name).mk(c);
+    const m=new T.Mesh(c.geo(),RUINS.m);
+    m.scale.setScalar(1.25);
+    q.spin.add(m)
+  }
+}
 const at=l=>PLACES.sites.find(b=>b.t==l);
-const near=()=>Object.keys(PACKS).find(l=>!all(l)&&Math.hypot(at(l).x-D.p.x,at(l).z-D.p.z)<HERE);
+const near=()=>Object.keys(PACKS).find(l=>!all(l)&&Math.hypot(at(l).x-D.p.x,at(l).z-D.p.z)<PACKS[l].near);
 const roomOf=q=>q.d.room||PARTS.RELIC[q.where].room;
 function seek(l=near()||'galleon'){
   const n=count(l),L=finds(l),q=L.filter(q=>!q.got),w=PARTS[l].more,W=w[0].toUpperCase()+w.slice(1);
@@ -72,9 +89,23 @@ function seek(l=near()||'galleon'){
 // the goal line while you are at the landmark
 const goal=()=>{
   const l=tree()&&!G.dev&&D.on&&!D.in&&near();
-  if(!l||!count(l))return null; // before the first one, the ship itself is the surprise
+  if(!l||!count(l)&&l!=target())return null; // before the first one, the ship itself is the surprise
   const s=seek(l);
   return[s[0],s[1]*100]
+};
+// a pack that is open points to the landmark after it
+const target=()=>{
+  if(!tree()||G.dev)return'';
+  const L=Object.keys(PACKS),i=L.findIndex(l=>!opened(l));
+  return i>0&&!all(L[i])?L[i]:''
+};
+const signal=()=>{
+  const l=target();
+  return l&&near()!=l?{x:at(l).x,z:at(l).z}:null
+};
+const next=()=>{
+  const q=signal();
+  return q?[`When you like: the star plate points to something big${D.on&&!D.in?LEAKS.way(q.x,q.z):''}`,0]:null
 };
 // the last few are on the heading strip as well
 const marks=p=>{
@@ -87,16 +118,15 @@ function taken(q,name,txt){
   let end='';
   if(n==N)end=G.story&&!G.dev&&tree()?` That is all of them. Take them to ${bench()}.`:' That is all of them. This game already has everything they open.';
   LOOT.toast(`${name}, ${n} of ${N}`,txt+end);
-  if(n==N)VOICE.say('partsall');
-  else if(q.d.t!='relic')VOICE.say(n==1?'partsfirst':n==N/2?'partshalf':n==FEW?'partsfew':n==N-1?'partslast':'')
+  const s=n==1?'first':n==N/2?'half':n==FEW?'few':n==N-1?'last':n==N?'all':'';
+  if(s&&(n==N||q.d.t!='relic'))VOICE.say(PACKS[l].say+s)
 }
 // for the journal
 const list=()=>Object.keys(PACKS).filter(count).map(l=>`${PARTS[l].n}: ${count(l)} of ${finds(l).length} ${PARTS[l].more}. `+
   finds(l).filter(q=>q.got).map(q=>q.d.name||'The humming relic').join(', ')+'.').join(' ');
 // the workbench: every pack that is complete opens
 function openPacks(){
-  if(!packs())return[];
-  const L=Object.keys(PACKS).filter(l=>all(l)&&!opened(l));
+  const L=tree()?Object.keys(PACKS).filter(l=>(packs()||PACKS[l].first)&&all(l)&&!opened(l)):[];
   for(const l of L)LOOT.made.add('pack-'+l);
   if(!L.length)return L;
   SOUND.play('place');
@@ -161,7 +191,7 @@ let pick=null,fresh='';
 function draw(){
   const L=PICKS.filter(p=>!chosen(p)),card=el('div','metal'),head=el('div','plate'),body=el('div','body'),three=el('div','three'),end=el('div','end'),
     go=el('button','go',pick?`Open: ${pick.n}`:'Pick one of them first'),later=el('button','','Decide later');
-  head.append(el('h2','',packs()?'The ten have woken up':'The relic is humming again'));
+  head.append(el('h2','',packs()||fresh?'The ten have woken up':'The relic is humming again'));
   for(const p of L){
     const b=el('button',p==pick?'on':''),i=new Image;
     i.src=pic(p.pic);
@@ -176,6 +206,7 @@ function draw(){
   later.onclick=()=>toggle(false);
   end.append(go,later);
   if(fresh)body.append(el('p','',`Together they know a great deal. You can now build ${fresh}.`));
+  if(fresh&&target())body.append(el('p','','And the star plate has lit up. It points to something very big, far out on the sand. It is on your map now.'));
   body.append(el('p','',fresh?'They have the strength for one more thing, and it is a big one. Which will it be?':
     'It wants to show you how to build something, but it only has the strength for one. Which will it be?'),three,end);
   card.append(head,body);
@@ -209,6 +240,6 @@ addEventListener('keydown',e=>{
   e.stopImmediatePropagation();
   if(e.code=='Escape')toggle(false)
 },true);
-return{PICKS,PACKS,LATER,no,left,floors,tree,toggle,take,count,all,finds,seek,goal,marks,taken,list,opened,
+return{PICKS,PACKS,LATER,no,left,floors,tree,toggle,take,count,all,finds,ready,dress,target,signal,next,seek,goal,marks,taken,list,opened,
   choose:()=>{const L=openPacks();if(!left())return!!L.length;fresh=L.map(l=>PACKS[l].words).join(', ');toggle(true);return true},get open(){return!box.hidden}}
 })();
