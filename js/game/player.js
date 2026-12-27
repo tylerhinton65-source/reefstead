@@ -50,7 +50,7 @@ function solidMap(id,like=id){
   }
   return VX[id]={a,W,Hh}
 }
-function solidAt(x,y,z){return SHIP.solid(x,y,z)&&SHIP.b||solidIn(PLACES.sites,x,y,z)||solidIn(city.b,x,y,z)||ATLANTIS.solid(x,y,z)||GALLEON.solid(x,y,z)||CARRIER.solid(x,y,z)}
+function solidAt(x,y,z){return SHIP.solid(x,y,z)&&SHIP.b||solidIn(PLACES.sites,x,y,z)||solidIn(city.b,x,y,z)||ATLANTIS.solid(x,y,z)||GALLEON.solid(x,y,z)||CARRIER.solid(x,y,z)||PAINTED.solid(x,y,z)}
 function solidIn(L,x,y,z){
   for(const b of L){
     if(b.m||TYPES[b.t].own)continue; // a base piece: baseSolid knows it. Atlantis, the galleon and the carrier: their own solid
