@@ -139,13 +139,13 @@ function make(t){
 }
 
 /* ---- sea grapes: food that grows wild on the home reef ---- */
-function bunch(k,n,m){
+function bunch(k,n,m,round=7){
   for(let i=0;i<n;i++){
     const a=i*2.4,b=.12+.24*Math.sqrt(i/n),h=.55+hash(i,3)*.45,tx=Math.sin(a)*(b+.22),tz=Math.cos(a)*(b+.22),x0=Math.sin(a)*b*.5,z0=Math.cos(a)*b*.5;
     k.pipe([[x0,-.05,z0],[mix(x0,tx,.35),h*.55,mix(z0,tz,.35)],[tx,h,tz]],.016,'#3f8f3a');
     for(let j=0;j<m;j++){
-      const u=.25+.75*j/m,g=j*2.4,w=.055*(1.25-u*.6);
-      k.sp(w,mix(x0,tx,u*u)+Math.sin(g)*w,h*(u*1.1-u*u*.1),mix(z0,tz,u*u)+Math.cos(g)*w,j%3?'#8fdc3f':'#c4f06a',.18,1,1.15,1,7)
+      const u=.25+.75*j/m,g=j*2.4,w=(round<7?.07:.055)*(1.25-u*.6);
+      k.sp(w,mix(x0,tx,u*u)+Math.sin(g)*w,h*(u*1.1-u*u*.1),mix(z0,tz,u*u)+Math.cos(g)*w,j%3?'#8fdc3f':'#c4f06a',.18,1,1.15,1,round)
     }
   }
 }
@@ -169,8 +169,10 @@ const grapes=(()=>{
   };
   const k=new Kit;
   bunch(k,coarse?6:10,coarse?7:11);
-  const im=new T.InstancedMesh(k.geo(),mLeaf,L.length),halo=new T.Points(haloGeo(L.map(o=>[o.x,o.y+.6*o.s,o.z,'#9be84a',2])),mHaloWild);
-  im.castShadow=im.receiveShadow=true;
+  const plain=new Kit; // further off: the same bunches with rougher grapes
+  bunch(plain,coarse?6:10,coarse?5:7,4);
+  const im=new T.InstancedMesh(plain.geo(),mLeaf,L.length),hi=new T.InstancedMesh(k.geo(),mLeaf,1),halo=new T.Points(haloGeo(L.map(o=>[o.x,o.y+.6*o.s,o.z,'#9be84a',2])),mHaloWild);
+  hi.castShadow=im.castShadow=im.receiveShadow=true;
   im.frustumCulled=halo.frustumCulled=false;
   im.visible=halo.visible=false;
   scene.add(im,halo);
@@ -189,10 +191,10 @@ const grapes=(()=>{
       z.array[i]=o.on?2:0
     });
     im.instanceMatrix.needsUpdate=z.needsUpdate=true;
-    im.visible=halo.visible=G.story;
+    halo.visible=G.story;
     dirtyShadow=true
   }
-  return{L,draw,im,halo}
+  return{L,draw,im,hi,halo,show(){CLOSEBY.show(this,0,G.story)}}
 })();
 let aimAt=null;
 function look(){
@@ -365,6 +367,7 @@ function bench(){if(MAGPIE.bench())return;unlock();D.menu=true;tab='tools';diveU
 /* ---- every frame ---- */
 let wait=0;
 function step(dt){
+  grapes.show();
   if(menuUp||ride)return;
   look();
   tool(U.uT.value);
