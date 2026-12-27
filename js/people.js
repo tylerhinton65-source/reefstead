@@ -8,23 +8,24 @@ const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,mix=(a,b,t)=>a+(b-a)*t,c
 const ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const {Kit}=MODELS,small=matchMedia('(pointer:coarse)').matches,V=(x,y,z)=>new T.Vector3(x,y,z);
 const HIP=.93,ARM=.55,SH=[.172,.462,-.008],HEAD=[0,.765,-.01],EYE=[.0368,.775,.0592,.0246],DARK='#26343a',PALE='#e9efe9';
+// cut: 0 a bib, 1 stripes, 2 coloured shoulders, 3 a padded vest. has: something of their own (extraKit)
 // size: how tall. hip, waist, chest, belly, limb: how broad each part is. bust, jaw: a little shape
 const WHO=[
-  {id:'wren',n:'Wren',style:'twists',suit:'#e2603a',trim:'#f2e9d8',skin:'#8a5638',hair:'#2a1d1a',iris:'#5a3418',lip:'#7d3a35',size:.975,hip:1.02,waist:.86,chest:.93,belly:0,limb:.94,bust:1,jaw:.93,smile:.9},
-  {id:'juno',n:'Juno',style:'tail',suit:'#2a8f96',trim:'#ffc65a',skin:'#efbf9d',hair:'#b5502a',iris:'#3f8a63',lip:'#c4605a',size:.95,hip:1,waist:.84,chest:.9,belly:0,limb:.9,bust:.85,jaw:.9,smile:1,freckles:1},
-  {id:'otto',n:'Otto',style:'swept',suit:'#d9a427',trim:'#2b4a58',skin:'#c48a62',hair:'#7f868a',iris:'#3f6f94',lip:'#a5604e',size:1.02,hip:1,waist:1.12,chest:1.07,belly:1,limb:1.08,bust:0,jaw:1.1,smile:.6,beard:1}
+  {id:'wren',cut:0,has:'studs',n:'Wren',style:'twists',suit:'#e2603a',trim:'#f2e9d8',skin:'#8a5638',hair:'#2a1d1a',iris:'#5a3418',lip:'#7d3a35',size:.975,hip:1.02,waist:.86,chest:.93,belly:0,limb:.94,bust:1,jaw:.93,smile:.9},
+  {id:'juno',cut:2,n:'Juno',style:'tail',suit:'#2a8f96',trim:'#ffc65a',skin:'#efbf9d',hair:'#b5502a',iris:'#3f8a63',lip:'#c4605a',size:.95,hip:1,waist:.84,chest:.9,belly:0,limb:.9,bust:.85,jaw:.9,smile:1,freckles:1},
+  {id:'otto',cut:3,n:'Otto',style:'swept',suit:'#d9a427',trim:'#2b4a58',skin:'#c48a62',hair:'#7f868a',iris:'#3f6f94',lip:'#a5604e',size:1.02,hip:1,waist:1.12,chest:1.07,belly:1,limb:1.08,bust:0,jaw:1.1,smile:.6,beard:1}
 ];
 // people who can move in later. Saves name colonists by their place in the list, so only ever add to the end
 const MORE=[
-  {id:'mara',n:'Mara',style:'afro',suit:'#7d56b8',trim:'#f3cfa2',skin:'#5f3a28',hair:'#1a1311',iris:'#3a2214',lip:'#6b2f33',size:.99,hip:1.06,waist:.94,chest:.97,belly:0,limb:1,bust:1.05,jaw:.95,nose:1.12,smile:1},
-  {id:'theo',n:'Theo',style:'crop',suit:'#3f72bd',trim:'#f3f0e6',skin:'#e9b592',hair:'#c79a55',iris:'#4a7fa8',lip:'#b96a5e',size:1.03,hip:.96,waist:.96,chest:1.04,belly:0,limb:1.02,bust:0,jaw:1.06,smile:.8,beard:.4},
-  {id:'ines',n:'Ines',style:'bob',suit:'#c8435f',trim:'#ffe0b0',skin:'#c99570',hair:'#3a231a',iris:'#5d6b2c',lip:'#a8434a',size:.96,hip:1.04,waist:.88,chest:.93,belly:0,limb:.95,bust:.95,jaw:.94,smile:.9},
-  {id:'kofi',n:'Kofi',style:'crop',suit:'#3f9a5c',trim:'#f4e7c4',skin:'#4e3022',hair:'#14100f',iris:'#2e1b10',lip:'#5b3230',size:1.05,hip:.98,waist:1,chest:1.1,belly:0,limb:1.08,bust:0,jaw:1.08,nose:1.18,smile:1,beard:.7},
-  {id:'yuki',n:'Yuki',style:'bangs',suit:'#e6e0d2',trim:'#d9534a',skin:'#f0cba8',hair:'#1d1c24',iris:'#33221a',lip:'#c4666a',size:.93,hip:.95,waist:.84,chest:.88,belly:0,limb:.88,bust:.7,jaw:.88,nose:.92,smile:.8},
-  {id:'samir',n:'Samir',style:'curls',suit:'#31456e',trim:'#f0a63c',skin:'#a8714b',hair:'#241914',iris:'#4a2f1a',lip:'#8f4f45',size:1,hip:.98,waist:1.02,chest:1.02,belly:0,limb:1,bust:0,jaw:1.04,nose:1.1,smile:.9,beard:.7},
-  {id:'freya',n:'Freya',style:'bun',suit:'#8fae3f',trim:'#37474f',skin:'#f0c8ad',hair:'#b9b4aa',iris:'#5f8f9a',lip:'#b5645e',size:.97,hip:1.08,waist:1.02,chest:.98,belly:0,limb:1,bust:1,jaw:.98,smile:1},
-  {id:'amina',n:'Amina',style:'scarf',suit:'#1f7f78',trim:'#f2b8a0',skin:'#96603f',hair:'#1c1412',iris:'#432a18',lip:'#8a3f41',size:.95,hip:1.03,waist:.9,chest:.93,belly:0,limb:.94,bust:.9,jaw:.92,smile:1},
-  {id:'bo',n:'Bo',style:'bald',suit:'#c06c2e',trim:'#2d3a42',skin:'#dba57f',hair:'#8a4526',iris:'#6b8a4a',lip:'#a85f50',size:1.06,hip:1.06,waist:1.2,chest:1.15,belly:1,limb:1.16,bust:0,jaw:1.14,nose:1.15,smile:.9,beard:1}
+  {id:'mara',cut:1,has:'hoops',n:'Mara',style:'afro',suit:'#7d56b8',trim:'#f3cfa2',skin:'#5f3a28',hair:'#1a1311',iris:'#3a2214',lip:'#6b2f33',size:.99,hip:1.06,waist:.94,chest:.97,belly:0,limb:1,bust:1.05,jaw:.95,nose:1.12,smile:1},
+  {id:'theo',cut:2,has:'goggles',n:'Theo',style:'crop',suit:'#3f72bd',trim:'#f3f0e6',skin:'#e9b592',hair:'#c79a55',iris:'#4a7fa8',lip:'#b96a5e',size:1.03,hip:.96,waist:.96,chest:1.04,belly:0,limb:1.02,bust:0,jaw:1.06,smile:.8,beard:.4},
+  {id:'ines',cut:1,has:'round',n:'Ines',style:'bob',suit:'#c8435f',trim:'#ffe0b0',skin:'#c99570',hair:'#3a231a',iris:'#5d6b2c',lip:'#a8434a',size:.96,hip:1.04,waist:.88,chest:.93,belly:0,limb:.95,bust:.95,jaw:.94,smile:.9},
+  {id:'kofi',cut:3,has:'headset',n:'Kofi',style:'crop',suit:'#3f9a5c',trim:'#f4e7c4',skin:'#4e3022',hair:'#14100f',iris:'#2e1b10',lip:'#5b3230',size:1.05,hip:.98,waist:1,chest:1.1,belly:0,limb:1.08,bust:0,jaw:1.08,nose:1.18,smile:1,beard:.7},
+  {id:'yuki',cut:0,has:'kerchief',n:'Yuki',style:'bangs',suit:'#e6e0d2',trim:'#d9534a',skin:'#f0cba8',hair:'#1d1c24',iris:'#33221a',lip:'#c4666a',size:.93,hip:.95,waist:.84,chest:.88,belly:0,limb:.88,bust:.7,jaw:.88,nose:.92,smile:.8},
+  {id:'samir',cut:1,has:'square',n:'Samir',style:'curls',suit:'#31456e',trim:'#f0a63c',skin:'#a8714b',hair:'#241914',iris:'#4a2f1a',lip:'#8f4f45',size:1,hip:.98,waist:1.02,chest:1.02,belly:0,limb:1,bust:0,jaw:1.04,nose:1.1,smile:.9,beard:.7},
+  {id:'freya',cut:3,has:'round',n:'Freya',style:'bun',suit:'#8fae3f',trim:'#37474f',skin:'#f0c8ad',hair:'#b9b4aa',iris:'#5f8f9a',lip:'#b5645e',size:.97,hip:1.08,waist:1.02,chest:.98,belly:0,limb:1,bust:1,jaw:.98,smile:1},
+  {id:'amina',cut:2,n:'Amina',style:'scarf',suit:'#1f7f78',trim:'#f2b8a0',skin:'#96603f',hair:'#1c1412',iris:'#432a18',lip:'#8a3f41',size:.95,hip:1.03,waist:.9,chest:.93,belly:0,limb:.94,bust:.9,jaw:.92,smile:1},
+  {id:'bo',cut:0,has:'beanie',n:'Bo',style:'bald',suit:'#c06c2e',trim:'#2d3a42',skin:'#dba57f',hair:'#8a4526',iris:'#6b8a4a',lip:'#a85f50',size:1.06,hip:1.06,waist:1.2,chest:1.15,belly:1,limb:1.16,bust:0,jaw:1.14,nose:1.15,smile:.9,beard:1}
 ];
 /* ---- joints: name, the one it hangs from, and where it is ---- */
 const sA=S(ARM),cA=C(ARM),out=(s,u)=>[s*(SH[0]+u*sA),SH[1]-u*cA,SH[2]];
@@ -64,7 +65,9 @@ function body(w,x,y,z){
   const e=Math.abs(x),l=w.limb;
   let d=1;
   if(y>-.24)d=torso(w,e,y,z);
-  if(y>.44)d=smin(d,cone(e,y,z,0,.5,-.016,0,.588,-.008,.062,.0595),.02);                   // collar
+  // a padded vest, open under the arms
+  if(w.cut==3&&y>.03)d-=.0125*ss(.055,.075,y)*ss(.53,.5,y)*(.78+.22*Math.abs(S((y-.06)*PI/.056)))*ss(.172,.15,e);
+  if(y>.44)d=smin(d,cone(e,y,z,0,.5,-.016,0,.572,-.008,.062,.0585),.02);                   // collar
   if(y<.12){
     let q=cone(e,y,z,.088,-.05,-.004,.088,-.45,.002,.079*l,.051*l);
     q=smin(q,egg(e,y,z,.09,-.2,.02,.066*l,.15,.062*l),.05);
@@ -95,7 +98,9 @@ function body(w,x,y,z){
 // the opening between the eyelids, in eyeball sizes: how high the edge is at a, from the inner corner (-1) to the outer (1)
 const LID=[a=>.52-.6*a*a+.11*a,a=>-.44+.5*a*a+.05*a];
 // how far the lids come in: [upper, lower]. A smile lifts the lower one
-const lids=w=>[w.bust?.03:.13,.03+.07*w.smile];
+const lids=w=>[w.bust?.03:.13,.05];
+// the face is modelled at rest, with only a part of the smile. The rest comes and goes (feel in folk.js)
+const REST=.4;
 function head(w,x,Y,z){
   const e=Math.abs(x),y=Y-.76,j=w.jaw,o=w.nose||1,[EX,EY,EZ,ER]=EYE,[lu,ld]=lids(w);
   let d=egg(e,y,z,0,.036,-.022,.0825,.097,.1);
@@ -106,8 +111,8 @@ function head(w,x,Y,z){
   d=smin(d,cone(e,y,z,0,.042,.0755,.052,.0415,.052,.0105,.0095),.026);                   // brow
   if(z>.02){
     const X=(e-EX)/ER,Q=(Y-EY)/ER;
-    d=smin(d,Math.sqrt((e-EX)*(e-EX)+(Y-EY)*(Y-EY)+(z-EZ)*(z-EZ))-ER*1.105,.013);            // lids over the eyeball
-    d+=.0008*Math.exp(-Math.pow((Q-LID[0](X*.9)-.36)/.15,2))*ss(-.5,.1,X)*ss(1.2,.7,X);        // the crease above
+    d=smin(d,Math.sqrt((e-EX)*(e-EX)+(Y-EY)*(Y-EY)+(z-EZ)*(z-EZ))-ER*1.105,.02);            // lids over the eyeball
+    d+=.0004*Math.exp(-Math.pow((Q-LID[0](X*.9)-.36)/.15,2))*ss(-.5,.1,X)*ss(1.2,.7,X);        // the crease above
     const q=Math.max(Math.max(Q-LID[0](X)+lu*(1-X*X),LID[1](X)+ld*(1-X*X)-Q)*.78,.25-(z-EZ)/ER)*ER;
     d=smax(d,-q,.0032)
   }
@@ -116,15 +121,16 @@ function head(w,x,Y,z){
   d=smin(d,egg(e,y,z,.0116*o,-.0252,.0868,.0074*o,.0068,.0092),.007);
   d=smin(d,egg(e,y,z,0,-.052,.0655,.034,.021,.0215),.022);
   if(z>.045&&y<-.02){
+    const sm=w.smile*REST;
     // lips: two soft rolls with the line of the mouth between them, a dip under the nose, and corners that press in
-    const W=mix(.0235,.0282,w.smile),c=cl(1-e*e/(W*W),0,1),f=Math.sqrt(c),my=-.0535+w.smile*8.5*e*e,t=y-my,k=(w.bust?1:.72);
+    const W=mix(.0235,.0282,sm),c=cl(1-e*e/(W*W),0,1),f=Math.sqrt(c),my=-.0535+sm*8.5*e*e,t=y-my,k=(w.bust?1:.72);
     const u=t-.0031*f-.0003,l=t+.0041*f+.0003,g=(v,a)=>Math.exp(-v*v/(a*a));
     d-=(.0021*g(u,.0033)*(1-.35*g(e,.0035))+.0031*g(l,.0043))*k*ss(0,.8,c);
     d+=.0017*g(t-.0002,.0017)*ss(W+.003,W-.006,e);
     d+=.0014*Math.exp(-(Math.pow((e-W-.001)/.0045,2)+Math.pow((y-my)/.005,2)));
     d+=.0011*Math.exp(-(Math.pow(e/.0032,2)+Math.pow((y+.0405)/.006,2)));
     d+=.0012*Math.exp(-Math.pow((y+.07)/.005,2))*ss(.02,.004,e);
-    const n=e-.0205-.42*(-.022-y);d+=.0006*w.smile*g(n,.0055)*ss(-.052,-.036,y)*ss(-.018,-.03,y)
+    const n=e-.0205-.42*(-.022-y);d+=.0006*sm*g(n,.0055)*ss(-.052,-.036,y)*ss(-.018,-.03,y)
   }
   if(w.style!='scarf'){
     const E=e+.35*(z+.012);
@@ -394,6 +400,56 @@ function* hairKit(k,w,far){
   yield*beard(k,w,far,L,solid);
   return k.on('head')
 }
+// what each of them wears besides the suit
+function* extraKit(k,w,far){
+  const h=w.has,n=far?10:28,gold='#d9a94a';
+  if(!h)return k;
+  if(h=='studs'||h=='hoops')for(const s of[-1,1])h=='hoops'?k.to(.0165,.0019,s*.0915,.7355,-.012,gold,0,0,PI/2,TAU,far?8:22):k.sp(.0042,s*.0925,.7365,-.006,gold,0,1,1,1,8);
+  if(h=='round'||h=='square'){
+    const c=h=='round'?'#8c4a2f':'#20262b',a=.0282,q=h=='round'?1:4,z0=.1,rim=u=>{const x=C(u),y=S(u),m=h=='round'?1:Math.pow(Math.pow(Math.abs(x),q)+Math.pow(Math.abs(y),q),-1/q);return[x*m*a*(h=='round'?1:1.02),y*m*a*(h=='round'?.97:.74)]};
+    for(const s of[-1,1]){
+      k.pipe(Array.from({length:n+1},(_,i)=>{const[x,y]=rim(i/n*TAU);return[s*(EYE[0]+.001)+x,EYE[1]-.003+y,z0-Math.abs(s*EYE[0]+x)*.16]}),h=='round'?.0017:.0025,c);
+      k.pipe([[s*(EYE[0]+a),EYE[1]+.004,z0-.011],[s*.083,EYE[1]+.006,.05],[s*.0925,EYE[1]+.004,-.004],[s*.0925,EYE[1]-.008,-.022]],.0019,c)
+    }
+    k.pipe([[-.0095,EYE[1]+.002,z0-.0015],[0,EYE[1]+.0055,z0+.001],[.0095,EYE[1]+.002,z0-.0015]],.0019,c)
+  }
+  if(h=='headset'){
+    const up=.8;
+    k.pipe(Array.from({length:far?8:21},(_,i)=>{const u=PI*i/(far?7:20);return[C(u)*.0985,up-.03+S(u)*.137,-.016]}),.006,'#2b343a');
+    for(const s of[-1,1]){k.cy(.0275,.0255,.02,s*.0985,.762,-.014,'#2b343a',0,far?10:22,0,0,PI/2);k.to(.0215,.0065,s*.0905,.762,-.014,'#15191c',0,0,PI/2,TAU,far?8:20);k.cy(.013,.013,.004,s*.1095,.762,-.014,w.trim,0,far?8:18,0,0,PI/2)}
+    k.pipe([[.1,.75,.0],[.098,.722,.045],[.066,.7,.088]],.0023,'#2b343a');
+    k.cap(.0055,.008,.06,.698,.093,'#15191c',0,0,0,1.2)
+  }
+  if(h=='goggles'){
+    // pushed up on the forehead
+    k.pipe(Array.from({length:far?12:31},(_,i)=>{const u=TAU*i/(far?11:30),p=onHead(w,dir(u*57.3,20+14*C(u)),.0135);return[p.x,p.y,p.z]}),.0052,'#2b343a');
+    for(const s of[-1,1]){
+      const p=onHead(w,dir(s*20,34),.017);
+      k.to(.025,.0062,p.x,p.y,p.z,w.suit,0,-.5,s*.34,TAU,far?10:26);
+      k.sp(.0235,p.x,p.y-.001,p.z-.002,'#2fb6c4',0,1,.86,.36,far?8:18)
+    }
+  }
+  if(h=='kerchief'){
+    const f=(x,y,z)=>{
+      const a=Math.atan2(x,z+.01),R=Math.hypot(x,z+.01),v=y-.545-.012*C(a);
+      let d=Math.hypot(R-.073-.004*S(a*7+y*90),v*.72)-.0185;
+      d=smin(d,smax(egg(x,y,z,0,.5,.082,.042-.3*Math.max(0,.52-y),.05,.014),y-.55,.01),.012);
+      return smin(d,egg(x,y,z,.004,.533,.094,.014,.013,.011),.004)
+    };
+    k.add(yield*carving(f,[-.115,.43,-.11],[.115,.58,.12],far?.016:.0068),w.trim,0,null,17);
+    return k.on('chest')
+  }
+  if(h=='beanie'){
+    const f=(x,y,z)=>{
+      const lo=.786+z*.5,a=Math.atan2(x,z+.02),t=y-lo,cuff=ss(.04,.034,t);
+      // the crown is an egg of its own, a little taller and looser than the head
+      const d=smin(egg(x,y,z,0,.796,-.024,.0835,.1,.101),egg(x,y,z,0,.83,-.034,.078,.088,.088),.03)-.0085-.006*cuff+(far?0:.0011*Math.abs(S(a*30)));
+      return smax(d,-t,.007)
+    };
+    k.add(yield*carving(f,[-.13,.7,-.17],[.13,.95,.13],far?.016:.0056),w.suit,0,null,17)
+  }
+  return k.on('head')
+}
 function* beard(k,w,far,L,solid){
   if(!(w.beard>.5))return;
   const long=w.beard==1;
@@ -575,7 +631,7 @@ function parts(w,far){
   const half=(a,b,wide)=>function*(){const X=Math.ceil(wide/st)*st,g=yield*carving((x,y,z)=>body(w,x,y,z),[-X,a,-.17],[X,b,.24],st);k.add(g,'#ffffff',0,null,40);k.on(bend)};
   // the two halves meet on the same grid line, a cell over each other
   const cut=-.16,Y0=cut-Math.ceil((.96+cut)/st)*st;
-  return[half(Y0,cut+st*2,.22),half(cut,.64,.49),()=>faceKit(k,w,far),()=>hairKit(k,w,far),()=>handKit(k,far),()=>{if(!far){beltKit(k,w);zip(k,w)}},()=>gearKit(M.g,w,far)]
+  return[half(Y0,cut+st*2,.22),half(cut,.64,.49),()=>faceKit(k,w,far),()=>hairKit(k,w,far),()=>extraKit(k,w,far),()=>handKit(k,far),()=>{if(!far){beltKit(k,w);zip(k,w)}},()=>gearKit(M.g,w,far)]
 }
 function finish(w,far){
   const id=w.id+(far?1:0),M=made[id],o={body:M.k.geo(),gear:M.g.geo(),glass:M.g.glass()};
@@ -584,5 +640,5 @@ function finish(w,far){
 }
 // where the joints are, from the hips
 const AT={shoulder:SH,elbow:-.26,hip:[.088,-.04,0],knee:-.42,ankle:-.42};
-return{WHO,MORE,HIP,AT,ARM,SH,HEAD,EYE,LINE,POLE,lids,BONES,parts,finish}
+return{WHO,MORE,HIP,AT,ARM,SH,HEAD,EYE,LINE,POLE,lids,REST,BONES,parts,finish}
 })();
