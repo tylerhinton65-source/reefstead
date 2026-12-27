@@ -1,11 +1,15 @@
-/* ---------- Ancient tech: what a new game starts without, and the choice at the workbench ----------
-   Exploring opens the bigger buildings. Every relic you bring home (LOOT finds of type 'relic') opens one thing, and you choose which.
-   Only games started with `tree:1` in the save (START_STORY) have this. Older saves, the finished city, the sandbox and dev mode have
-   everything open. What you chose is kept with the blueprints (LOOT.made), so it is saved with them.
-   TECH.no(id)    why a piece or a sub can't be built yet, or '' when it can. The id is a piece (TABS) or a sub (SUBS)
-   TECH.left()    relics you have that are not used yet
-   TECH.floors()  how many floors a tower may have
-   To put something else in the choice, add a line to PICKS. To lock something, give it a line in LATER. */
+/* ---------- Tech packs: what a new game starts without, and how exploring opens it ----------
+   Every landmark hides ten ancient things (js/parts.js). Bring all ten home and its pack opens at the workbench: everything in PACKS,
+   and one showpiece out of PICKS that you choose. What is in no pack yet is in LATER.
+   Only games started since then have this: `tree` in the save (START_STORY) is 2. With tree 1, the first version, only PICKS and LATER are
+   locked, and the relic by itself opens one of PICKS; the ten finds together open one more. Older saves, the finished city, the sandbox
+   and dev mode have everything open. What you opened is kept with the blueprints (LOOT.made).
+   TECH.no(id)      why a piece or a sub can't be built yet, or '' when it can. The id is a piece (TABS) or a sub (SUBS)
+   TECH.count(l)    how many of a landmark's ten you have. TECH.all(l): all of them
+   TECH.seek()      [the count and a hint for the goal line, 0 to 1]
+   TECH.left()      showpieces you may still choose
+   TECH.floors()    how many floors a tower may have
+   Tyler's list of all packs: "Gone to Atlantis: tech packs" (Claude Doc, see docs/systems.md). Keep the two the same. */
 const TECH=(()=>{
 const PICKS=[
   {id:'tower',n:'Your first tower',pic:'round',opens:['round'],where:'Base, then Towers and dome',
@@ -15,30 +19,99 @@ const PICKS=[
   {id:'tadpole',n:'A small sub',pic:'tadpole',opens:['tadpole','quay'],where:'Travel',
     txt:'The Tadpole, small, quick and open to the water, and a dock to build it in. Faster than swimming, with spare air.'}
 ];
+// what each pack opens. The things for the fun rooms come out of their list, so new ones are locked by themselves
+const PACKS={
+  galleon:{l:'the galleon',opens:['lift','bridge','solarbig','batbig','bigdome','fishfarm','bar','gym','cinema','swim','shops','bill','billt','tvt','radar'],
+    words:'elevators, skybridges, a large solar array, battery banks, the big farm dome, the fish farm, a bar, a gym, a movie theater, a pool, shops, and signs and screens'}
+};
+const FOOD=['ltable','food1','food7']; // what a canteen needs stays open
+const FEW=7;   // from this many on, the hints name the rooms that are left
+const HERE=75; // this near a landmark it is about its finds
 const LATER=['long','wide','oval','twist','spire','grand','geo','stop','minnow','manatee'],FLOORS=3;
 const pickOf=id=>PICKS.find(p=>p.opens.includes(id));
 const tree=()=>G.story&&!!G.tree;
+const packs=()=>tree()&&G.tree>1;
 const chosen=p=>LOOT.made.has(p.id);
 const found=()=>LOOT.items.filter(q=>q.d.t=='relic'&&q.got).length;
-const left=()=>tree()?Math.max(0,found()-PICKS.filter(chosen).length):0;
-const more=()=>LOOT.items.some(q=>q.d.t=='relic'&&!q.got);
+const finds=l=>LOOT.items.filter(q=>q.where==l&&(q.d.t=='part'||q.d.t=='relic'));
+const count=l=>finds(l).filter(q=>q.got).length;
+const all=l=>finds(l).every(q=>q.got);
+const opened=l=>LOOT.made.has('pack-'+l);
+const full=()=>Object.keys(PACKS).filter(all).length;
+const left=()=>tree()?Math.max(0,Math.min(PICKS.length,(packs()?0:found())+full())-PICKS.filter(chosen).length):0;
+const more=()=>Object.keys(PACKS).some(l=>!all(l));
+const packOf=id=>Object.keys(PACKS).find(l=>PACKS[l].opens.includes(id)||l=='galleon'&&TABS.fun.indexOf(id)>0&&!FOOD.includes(id));
 const bench=()=>`the workbench ${SHIP.b?'on your boat':'in the pod'}`;
 function no(id){
   if(!tree()||G.dev)return'';
-  const p=pickOf(id);
+  const p=pickOf(id),l=packs()&&packOf(id);
+  if(l){
+    if(opened(l))return'';
+    return all(l)?`Locked. Take the ten ${PARTS[l].more} to ${bench()} to open it`:
+      `Locked. ${PACKS[l].l[0].toUpperCase()+PACKS[l].l.slice(1)} has the tech for this: ${count(l)} of ${finds(l).length} ${PARTS[l].more} found`
+  }
   if(p?chosen(p):!LATER.includes(id))return'';
-  if(p&&left())return`Locked. Take your relic to ${bench()} to choose what it opens`;
-  if(p&&more())return`Locked. Bring something ancient to ${bench()} to open it`;
+  if(p&&left())return`Locked. Take what you found to ${bench()} to choose what it opens`;
+  if(p&&more())return`Locked. Find all ten ${PARTS.galleon.more} in the galleon to choose what they open`;
   return'Locked for now. The tech for it comes in a later version of the game'
 }
 const floors=()=>tree()&&!G.dev?FLOORS:1e9;
+
+/* ---- finding them ---- */
+const at=l=>PLACES.sites.find(b=>b.t==l);
+const near=()=>Object.keys(PACKS).find(l=>!all(l)&&Math.hypot(at(l).x-D.p.x,at(l).z-D.p.z)<HERE);
+const roomOf=q=>q.d.room||PARTS.RELIC[q.where].room;
+function seek(l=near()||'galleon'){
+  const n=count(l),L=finds(l),q=L.filter(q=>!q.got),w=PARTS[l].more,W=w[0].toUpperCase()+w.slice(1);
+  if(!q.length)return[`All ${L.length} ${w} found`,1];
+  // the last few: the room that is nearest to you
+  const d=q=>Math.hypot(q.x-D.p.x,q.y-D.p.y,q.z-D.p.z),next=q.sort((a,b)=>d(a)-d(b))[0];
+  const hint=n>=FEW?'Try '+roomOf(next):n?'Almost every room has one':'Look for anything that glows';
+  return[`${W}: ${n} of ${L.length}. ${hint}`,n/L.length]
+}
+// the goal line while you are at the landmark
+const goal=()=>{
+  const l=tree()&&!G.dev&&D.on&&!D.in&&near();
+  if(!l||!count(l))return null; // before the first one, the ship itself is the surprise
+  const s=seek(l);
+  return[s[0],s[1]*100]
+};
+// the last few are on the heading strip as well
+const marks=p=>{
+  const l=tree()&&near();
+  return!l||count(l)<FEW?[]:finds(l).filter(q=>!q.got).map(q=>[q.x,q.z,'#7dfbe8',Math.round(Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z))+' m',0])
+};
+// one of them is taken: LOOT calls this. The voice only speaks when js/lines.js has these lines
+function taken(q,name,txt){
+  const l=q.where,n=count(l),N=finds(l).length;
+  let end='';
+  if(n==N)end=G.story&&!G.dev&&tree()?` That is all of them. Take them to ${bench()}.`:' That is all of them. This game already has everything they open.';
+  LOOT.toast(`${name}, ${n} of ${N}`,txt+end);
+  if(n==N)VOICE.say('partsall');
+  else if(q.d.t!='relic')VOICE.say(n==1?'partsfirst':n==N/2?'partshalf':n==FEW?'partsfew':n==N-1?'partslast':'')
+}
+// for the journal
+const list=()=>Object.keys(PACKS).filter(count).map(l=>`${PARTS[l].n}: ${count(l)} of ${finds(l).length} ${PARTS[l].more}. `+
+  finds(l).filter(q=>q.got).map(q=>q.d.name||'The humming relic').join(', ')+'.').join(' ');
+// the workbench: every pack that is complete opens
+function openPacks(){
+  if(!packs())return[];
+  const L=Object.keys(PACKS).filter(l=>all(l)&&!opened(l));
+  for(const l of L)LOOT.made.add('pack-'+l);
+  if(!L.length)return L;
+  SOUND.play('place');
+  VOICE.say('packopen');
+  drawTray();
+  save();
+  return L
+}
 
 /* ---- choosing ---- */
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const st=el('style');
 st.textContent=`#tech{position:fixed;inset:0;z-index:7;background:#03202cb0;display:grid;place-items:center;padding:12px}#tech[hidden]{display:none}
 #tech>div{width:min(860px,100%);max-height:100%;overflow:auto}
-#tech p{margin:0;font-size:16px;line-height:1.4;color:var(--soft)}#tech .body>p:first-child{color:var(--ink)}
+#tech p{margin:0;font-size:16px;line-height:1.4;color:var(--soft)}#tech .body>p{color:var(--ink)}#tech .body>p+p{margin-top:8px}
 #tech .three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
 #tech .three button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 14px 16px;text-align:center;font-weight:400;border-radius:14px}
 #tech .three img{width:100%;height:150px;object-fit:contain}#tech .three b{font-size:20px;line-height:1.2}#tech .three span{font-size:15px;line-height:1.35;color:var(--soft)}
@@ -84,11 +157,11 @@ function pic(id){
   g.updateMatrixWorld(true);
   return pics[id]=snap(g,c,{ground:0xb8b0a0,hemi:1.5,sun:0xfff4e0,bright:2.2,from:[5,8,7]})
 }
-let pick=null;
+let pick=null,fresh='';
 function draw(){
   const L=PICKS.filter(p=>!chosen(p)),card=el('div','metal'),head=el('div','plate'),body=el('div','body'),three=el('div','three'),end=el('div','end'),
     go=el('button','go',pick?`Open: ${pick.n}`:'Pick one of them first'),later=el('button','','Decide later');
-  head.append(el('h2','','The relic is humming again'));
+  head.append(el('h2','',packs()?'The ten have woken up':'The relic is humming again'));
   for(const p of L){
     const b=el('button',p==pick?'on':''),i=new Image;
     i.src=pic(p.pic);
@@ -102,7 +175,9 @@ function draw(){
   go.onclick=()=>take(pick);
   later.onclick=()=>toggle(false);
   end.append(go,later);
-  body.append(el('p','','It wants to show you how to build something, but it only has the strength for one. Which will it be?'),three,end);
+  if(fresh)body.append(el('p','',`Together they know a great deal. You can now build ${fresh}.`));
+  body.append(el('p','',fresh?'They have the strength for one more thing, and it is a big one. Which will it be?':
+    'It wants to show you how to build something, but it only has the strength for one. Which will it be?'),three,end);
   card.append(head,body);
   box.replaceChildren(card)
 }
@@ -134,5 +209,6 @@ addEventListener('keydown',e=>{
   e.stopImmediatePropagation();
   if(e.code=='Escape')toggle(false)
 },true);
-return{PICKS,LATER,no,left,floors,tree,toggle,take,choose:()=>{if(!left())return false;toggle(true);return true},get open(){return!box.hidden}}
+return{PICKS,PACKS,LATER,no,left,floors,tree,toggle,take,count,all,finds,seek,goal,marks,taken,list,opened,
+  choose:()=>{const L=openPacks();if(!left())return!!L.length;fresh=L.map(l=>PACKS[l].words).join(', ');toggle(true);return true},get open(){return!box.hidden}}
 })();
