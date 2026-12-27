@@ -218,7 +218,8 @@ function card(t,p,btns){
   $('tray').hidden=!!ride||innerHeight<560&&!!(hold||sel||bp)||!!(D.on&&!D.in&&(bp||D.card)&&coarse)
 }
 let msgT;
-function say(t,undo){
+function say(t,undo,word='Undo'){
+  $('msgB').textContent=word;
   $('msgT').textContent=t;
   $('msgB').hidden=!undo;
   $('msgB').onclick=()=>{$('msg').hidden=true;undo()};
