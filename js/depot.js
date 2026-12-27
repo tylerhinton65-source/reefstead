@@ -6,7 +6,7 @@ const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{WHT,GRY,STL,DRK,COR,TEA
 const{PIECES,ITEMS}=ROOMS,HUL='#dbe3e2',PET='#8399a0',PEARL='#e3e8e6',INK='#1d3a48',AQUA='#7feee2',WARM='#ffdfa8',GLOSS=21,RUBBER=18;
 const PAD=5.02,HIGH=5.3;             // how high the pad is above the floor, and the whole building
 const BAY=.75,ROWS=[.16,.94,1.72];   // a rack: how wide one bin is, and where the three shelves are
-const GOODS={iron:['Iron','#c2552f'],sand:['Sand','#e3c67c'],copper:['Copper','#2a9f83'],food:['Food','#7fb04a']};
+const GOODS={iron:['Iron','#c2552f'],sand:['Sand','#e3c67c'],copper:['Copper','#2a9f83'],food:['Food','#7fb04a'],goods:['Goods','#d9789a']};
 
 /* ---------- the roof: a pad on a smooth stem, with four ribs that run down to the corners ---------- */
 function outside(k){
@@ -163,7 +163,7 @@ Object.assign(ITEMS,{
 PIECES.depot={n:'Supply warehouse',w:2,d:2,shell:'roomL',high:HIGH,open:1,kit:[['rackiron',0,-4.2,0],['rackcopper',-4.2,0,H],['racksand',4.2,0,-H],['rackfood',0,4.2,PI],['dbay',0,0,0],
   ['cratest',-4.05,-4.1,.0],['cart',4.1,-3.95,0],['cratest',4.05,4.1,PI],['snake',-4.15,4.15,0]]};
 VENUES.FLOOR.depot=['#aeb9ba',RUBBER];
-Object.assign(VENUES.COST,{rackiron:[2,0,0],racksand:[2,0,0],rackcopper:[2,0,0],rackfood:[2,0,0],dbay:[2,2,2],cratest:[1,0,0],cart:[1,0,0]});
-VENUES.TABS.store=['Warehouse','rackiron','racksand','rackcopper','rackfood','dbay','cratest','cart'];
+Object.assign(VENUES.COST,{rackiron:[2,0,0],racksand:[2,0,0],rackcopper:[2,0,0],rackfood:[2,0,0],rackgoods:[2,0,0],dbay:[2,2,2],cratest:[1,0,0],cart:[1,0,0]});
+VENUES.TABS.store=['Warehouse','rackiron','racksand','rackcopper','rackfood','rackgoods','dbay','cratest','cart'];
 return{PAD,HIGH,GOODS,spots,outside,hatch,produce,courier}
 })();
