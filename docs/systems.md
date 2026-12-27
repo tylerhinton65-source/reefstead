@@ -309,7 +309,9 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 
 ## Furniture and buildings seen from far off (`js/game/faraway.js`, `FARAWAY`)
 - Every room also has one shape with all its furniture in it, with about a tenth of the triangles, which takes over 30 m out (13 m on a floor you are not on, 8 m for one with inner walls) and shows up to 230 m (90 on a phone). It is one draw for a whole floor. New furniture needs nothing extra: `thin` joins corners that lie close together.
-- The richer buildings (over 9,000 triangles: tower floors, stations, docks, farm domes) get a light version the same way, made a little at a time.
+- The richer buildings (over 9,000 triangles: tower floors, stations, docks, farm domes, mines, the boat) get a light version the same way, made a little at a time. From about 88 m everything over 1,800 triangles, the joined furniture too, gets an even plainer one (`lite`, `u`). It keeps heights apart (`tall`), or a wood floor and the white ceiling under it melt together and the floor turns white.
+- **Plants and corals of the home reef** (`js/game/closeby.js`, `CLOSEBY`): every plant decides for itself whether you are close enough for its detailed model. `im` holds all places in a square; `hi` and `plain` are filled from it. Far off a square uses a model thinned by `FARAWAY.thin`, or `geometry.userData.far` where thinning looks bad (kelp leaves).
+- Shadows of the whole city are drawn again whenever something sets `dirtyShadow` (up to 2.5 million triangles between the towers), so never set it every frame. Your sub does it only after it has moved 12 cm.
 - Anything that adds, drops or moves things indoors without `addItem`, `dropItem` or `refreshBase` must call `FARAWAY.stale()`.
 
 ## The finished city (`js/game/showcase.js`, `SHOWCASE`)
@@ -428,7 +430,7 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.
 - The beams are drawn in the quarter-size glow pass, 14 short steps a pixel, stopped by the depth picture so hills and buildings cut them. Phones have no depth picture, so theirs reach less far and are fainter. Light close to you is left out, or your hands turn milky. In that loop use `textureLod`: Windows gets slow to prepare plain texture reads in loops.
 - `haze(fog,n)` is the color of far water in a direction: brighter up and toward the sun, deeper below. The dome and every wet material share it, so far hills melt into the water. Red fades with distance first.
-- `sunbeams(c)` tints them by hour and region (`MOOD`), with cool moonbeams at night. By day they are at .6 of their sunrise strength, and `ry2` ends with a soft cap, so beams on top of each other never add up to white.
+- `sunbeams(c)` tints them by hour and region (`MOOD`), with cool moonbeams at night. By day they are at .4 of their sunrise strength, and `ry2` ends with a soft cap, so beams on top of each other never add up to white.
 - No effects and no drawing passes were added: the 13 flat sunbeam sheets made room for it.
 - `specks` (`drift.js`) is everything that floats: fine dust, slow flakes (some are alive and hop), bubbles from small springs in the ground (`springs` picks the nearest ten) and sand you stir up when you swim low. It is one draw, and the graphics card moves all of it. Half of the flakes glow at night. Counts are at the top, for PC and phone; lower picture quality draws fewer. `MOOD` tints it.
 
@@ -498,6 +500,8 @@ Tyler's idea (Dec 26 2026), instead of an intro video: a cubicle, Jerry's talk, 
 - **The look** (Tyler, Dec 26 2026: like a real cabin cruiser): dark blue hull with a red line, white cabin, wheelhouse with big dark windows, steel bow rail, kayak on the roof. The dark glass (`shade` in `js/boat.js`) is only drawn from the outside, so from the wheel and from the cabin you see out. The wheelhouse roof is `shelter`, its lean `RAKE` and `REAR`.
 - **In and out:** `dive()` and `climb()` glide you along a curve at the ladder. A lamp-lit line runs from there down to the reef.
 - **The sea** leaves a hole where the hull is and foams along it (`hullW` in `surface.js`, which must match `hull` in `js/boat.js`).
+- **Behind the boat** the water is held down below the step you dive from (`calm` in `surface.js`, the same sum in the sea's shader), so waves never wash over it.
+- **The dock in the opening** has the same sea and sky: `SURFACE.twin(height, wave)` makes a copy of them for another scene.
 - **Light:** `SHIP.shade()` turns the sunlight to where the sun stands in the sky and draws small sharp shadows round the boat, on every other frame. The shadow box stops just under the water, so the reef costs nothing.
 - A thing that has to look clean near the waterline goes in `dry()`, or the hull paint grows algae on it.
 

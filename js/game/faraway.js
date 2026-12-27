@@ -10,13 +10,13 @@ const CELL=.115,       // corners closer together than this become one
   SEEN=coarse?90:230;  // and the light version up to here
 const light={};
 let old=true,wait=0,L=[],queue=[];
-/* cell: how close corners must be to become one. It stops now and then, so that a big shape can be made a little at a time */
-function* thinning(g,cell){
+/* cell: how close corners must be to become one. tall: the same for up and down, less where a floor and the ceiling under it must stay apart. It stops now and then, so that a big shape can be made a little at a time */
+function* thinning(g,cell,tall=cell){
   const P=g.attributes.position.array,N=g.attributes.normal.array,C=g.attributes.color.array,M=g.attributes.mk.array,U=g.attributes.uv.array,
     I=g.index?g.index.array:null,n=I?I.length:P.length/3,spot=new Map,at=new Int32Array(P.length/3),sum=[];
   for(let v=0;v<at.length;v++){
     if(v%3000==2999)yield;
-    const k=Math.round(P[v*3]/cell)+','+Math.round(P[v*3+1]/cell)+','+Math.round(P[v*3+2]/cell);
+    const k=Math.round(P[v*3]/cell)+','+Math.round(P[v*3+1]/tall)+','+Math.round(P[v*3+2]/cell);
     let s=spot.get(k);
     if(s==null){spot.set(k,s=sum.length);sum.push([0,0,0,0])}
     const q=sum[s];
@@ -45,7 +45,8 @@ function* thinning(g,cell){
     if(t%9000==8997)yield;
     const a=I?I[t]:t,b=I?I[t+1]:t+1,c=I?I[t+2]:t+2,A=at[a],B=at[b],D=at[c];
     if(A==B||B==D||A==D)continue;
-    const k=[A,B,D].sort((x,y)=>x-y).join();
+    // where a floor and a ceiling do end up in one place, both stay: each is only seen from its own side
+    const k=tall==cell?[A,B,D].sort((x,y)=>x-y).join():A<B&&A<D?A+','+B+','+D:B<D?B+','+D+','+A:D+','+A+','+B;
     if(have.has(k))continue;
     have.add(k);
     o.i.push(corner(a),corner(b),corner(c))
@@ -93,6 +94,13 @@ function join(e){
   scene.add(m);
   return m
 }
+// a shape nobody uses any more, and its plainer version
+function drop(g){
+  const q=LITE.get(g);
+  if(q&&q.u)q.u.dispose();
+  if(job&&job.full==g)job=null;
+  g.dispose()
+}
 function sort(){
   const by=new Map;
   for(const q of base.it){
@@ -114,31 +122,52 @@ function sort(){
   L=[...by.values()];
   for(const e of L){
     const o=was.get(e.m);
-    if(o&&o.sig==e.sig&&o.mesh){e.mesh=o.mesh;e.far=o.far;o.mesh=null}
+    if(o&&o.sig==e.sig&&o.mesh){e.mesh=o.mesh;e.full=o.full;e.far=o.far;o.mesh=null}
   }
-  for(const o of was.values())if(o.mesh){scene.remove(o.mesh);o.mesh.geometry.dispose()}
+  for(const o of was.values())if(o.mesh){scene.remove(o.mesh);drop(o.full)}
   old=false
 }
-/* ---- the buildings themselves: the richest ones (stations, docks, farm domes) also get a light version ---- */
-const RICH=9000,SHELL=.1,AFAR=34; // triangles that make it worth it, how close corners join, and from how far it shows
+/* ---- the light versions of whole buildings, in two steps: `t` from AFAR on and the even plainer `u` far off. Also for mines and other
+   things in city.b, the boat, and the joined furniture above. Everything is looked up by its shape, so a shape shared by many
+   pieces is only made once. ---- */
+const RICH=9000,SHELL=.1,AFAR=34, // triangles that make it worth it, how close corners join, and from how far it shows
+  RICH2=1800,BLUR=.24,HAZE=88;    // the same for the plainest version, seen through a lot of water
+const LITE=new WeakMap;           // full shape: {t,u}, false where it is not worth it
 let job=null;
 const count=g=>(g.index?g.index.count:g.attributes.position.count)/3;
+function lite(m,full,far,less,rich){
+  const n=count(full);
+  if(n<RICH2)return;
+  let q=LITE.get(full);
+  if(!q)LITE.set(full,q={});
+  // a slower card changes over sooner
+  const u=far>HAZE*Math.max(less,.85),t=n>=rich*(level>2?.35:level>1?.6:1)&&far>AFAR*less;
+  if(!job){
+    if(u&&q.u===undefined)job={q,k:'u',full,w:thinning(full,BLUR,.09)};
+    else if(t&&!q.t)job={q,k:'t',full,w:thinning(full,SHELL)}
+  }
+  const g=u&&q.u||t&&q.t||full;
+  if(m.geometry!=g)m.geometry=g
+}
 function shells(p,less){
   for(const m of base.m){
-    const B=m.B,a=m.g&&m.g.children[0];
-    if(!B||!a||count(B.a)<RICH)continue;
-    const[w,d]=dims(m.t,m.r),far=p.distanceTo(m.g.position)-Math.max(w,d)*CE/2>AFAR*less;
-    if(far&&!B.t&&!job)job={B,w:thinning(B.a,SHELL)};
-    const g=far&&B.t||B.a;
-    if(a.geometry!=g)a.geometry=g
+    const a=m.g&&m.g.children[0];
+    if(!m.B||!a)continue;
+    const[w,d]=dims(m.t,m.r);
+    lite(a,m.B.a,p.distanceTo(m.g.position)-Math.max(w,d)*CE/2,less,RICH)
   }
+  const more=(g,far)=>{
+    for(const a of g.children)if(a.isMesh&&(a.userData.full||a.material==mHull&&!a.userData.fine))lite(a,a.userData.full||=a.geometry,far,less,RICH)
+  };
+  for(const b of city.b)more(b.g,p.distanceTo(b.g.position)-TYPES[b.t].r);
+  if(SHIP.b)more(SHIP.model,p.distanceTo(SHIP.model.position)-12)
 }
 function work(){
   const t0=performance.now();
   while(performance.now()-t0<2){
     const s=job.w.next();
     if(!s.done)continue;
-    if(base.m.some(m=>m.B==job.B))job.B.t=shape(s.value);
+    job.q[job.k]=s.value.i.length<count(job.full)*2.4&&shape(s.value); // only when it saves a fifth or more
     job=null;
     return
   }
@@ -156,13 +185,14 @@ function step(dt){
     const d=Math.hypot(p.x-e.x,p.y-e.y,p.z-e.z)-e.r,here=Math.abs(p.y-e.y-1.5)<2.6,
       shut=/tall|port/.test(e.m.glass)&&!D.dry,near=shut||e.m.plan&&!here?HOME:here&&!e.m.plan?NEAR:ELSE,far=d>(coarse?Math.min(16,near):near)*less;
     // one new shape at a time, and the real furniture stays until it is there
-    if(far&&!e.mesh&&d<SEEN*less&&!made++)e.mesh=join(e);
+    if(far&&!e.mesh&&d<SEEN*less&&!made++){e.mesh=join(e);e.full=e.mesh.geometry}
     e.far=far&&(!!e.mesh||d>(coarse?28:48)*less);
     if(e.mesh){
       e.mesh.visible=e.far&&d<SEEN*less;
+      if(e.mesh.visible)lite(e.mesh,e.full,d,less,1e9);
       e.mesh.material=POWER.on(e.m)?mHull:POWER.dark
     }
   }
 }
-return{step,stale:()=>{old=true},away:q=>!!q.room&&q.room.far,thin,get L(){return L}}
+return{step,stale:()=>{old=true},away:q=>!!q.room&&q.room.far,thin,shape,get busy(){return !!job},get L(){return L}}
 })();
