@@ -4,10 +4,11 @@
    ready on the boat, and nothing out there costs anything.
    play() is the whole story from top to bottom, one step after the other: `yield` means "until the next frame". To add a step, add a line there.
    Everybody plays it once. After quitting (SEEN, kept per device) it can be skipped, and dev mode has a button to play it again.
-   Coming next: the street, the bank and the boat trip. They go where the card with THEN shows. */
+   Coming next: the bank and the boat dealer, black in between. They go where the card with THEN shows.
+   The whole opening should take about two minutes. */
 const INTRO=(()=>{
 const O=OFFICE,P=O.parts,UP=100,SEEN='reefstead-office',J=OFFICETALK.jerry; // UP: above sea level, where nothing grows algae
-const THEN=['You took out all of your savings.','You bought a boat. You have never driven a boat.','They say Atlantis is out there. So is everyone who isn\'t Jerry.'];
+const THEN=['You took out all of your savings.','You bought a boat. You have never driven a boat.'];
 let on=false,due=false,sc=null,root=null,sun2=null,it=null,m={},pic={},boss=null,ready=false,hands=null,lampM=null;
 let clock=0,shake=0,punch=0,flick=0,rage=0,red=0,hush=0,steps=0,foot=0;
 const me={x:0,z:0,y:1.2,eye:1.2,yaw:0,pit:0,v:new T.Vector3,sit:true,jx:0,jy:0};
@@ -323,10 +324,10 @@ function*temper(){
   hits=0;
   while(v>0){
     t+=go.dt;
-    v=Math.min(1,v-(.075+.03*t)*go.dt+hits*.05*Math.max(.15,1-t/11));
+    v=Math.min(1,v-(.1+.045*t)*go.dt+hits*.05*Math.max(.15,1-t/8));
     k+=hits;
     // the faster you click, the more you get to think
-    if(t>next+3.2||k>=5&&t>next+1.1){k=0;next=t;show('',CALM[temper.i++%CALM.length])}
+    if(t>next+2.6||k>=5&&t>next+1.1){k=0;next=t;show('',CALM[temper.i++%CALM.length])}
     if(hits)grip=1;
     hits=0;
     rage=1-v;
@@ -355,17 +356,17 @@ function*play(){
   // 4:52 on a Tuesday
   goal('');
   $('ofCard').innerHTML='<p>Tuesday, 4:52 p.m.</p>';
-  yield*wait(2);
+  yield*wait(1.4);
   $('ofCard').textContent='';
   $('ofFade').className='';
   go.look=1;
-  yield*wait(1.2);
-  yield*thinks('Fourteen versions. Jerry has to like this one.',3);
+  yield*wait(.6);
+  yield*thinks('Fourteen versions. Jerry has to like this one.',2.2);
   yield*until(()=>boss||clock>60);
   // Jerry
   const c=boss;
   if(c){c.p.set(.45,UP,-4);c.yaw=0;c.way=[[.4,.2],[-1.02,.62]]}
-  yield*wait(1.7);
+  yield*wait(1.3);
   SOUND.play('knock');
   show('Jerry',J.hey);
   yield*face(-1.0,.62,1.5,1);
@@ -373,7 +374,6 @@ function*play(){
   yield*says(J.hey);
   if(c)c.mood=[.15,.5,.25,.1];
   yield*says(J.deck);
-  yield*says(J.what);
   if(c)c.mood=[.45,.1,0,.15];
   yield*says(J.cut);
   yield*says(J.pay);
@@ -388,7 +388,6 @@ function*play(){
   yield*temper();
   yield*spill();
   $('ofBar').hidden=true;
-  yield*thinks('...',1.1);
   yield*thinks('You know what?',1.3);
   big('NO.');
   shake=1;
@@ -430,7 +429,7 @@ function*play(){
   if(c){c.you=YOU;c.mood=[.5,1,0,0];c.pose='stand';c.p.z=-11.95;m.bossChair.position.z=-12.45}
   yield*says(J.oh);
   goal('Tell Jerry');
-  for(const[t,a,mood]of[['I quit.',J.quit,[.2,.6,.3,0]],['Train your own replacement.',J.who,[-.4,.9,.1,0]],['I\'m going to find Atlantis.',J.sea,[-.1,.3,.5,.2]]]){
+  for(const[t,a,mood]of[['I quit. Train your own replacement.',J.who,[-.4,.9,.1,0]],['I\'m going to find Atlantis.',J.sea,[-.1,.3,.5,.2]]]){
     go.line=t;
     yield*until(()=>!go.line);
     goal('');
@@ -440,7 +439,7 @@ function*play(){
     red=.6;
     SOUND.play('whoosh');
     if(c)c.mood=mood;
-    yield*wait(1.5);
+    yield*wait(1);
     yield*says(a)
   }
   // your badge, on his desk
@@ -463,20 +462,8 @@ function*play(){
   yield*wait(.5);
   blocks.add('lift');
   liftTo=0;
-  yield*face(0,O.END,1.7,1.1);
-  yield*wait(.5);
-  // down
-  const tune=[72,76,79,76,74,77,81,77,76,72,67,72];
-  let f=14,n=0;
-  for(let t=0,b=0;t<6.4;t+=go.dt){
-    if(t>b){b+=.42;SOUND.tone(440*Math.pow(2,(tune[n++%12]-69)/12),.035,.01,.5)}
-    const q=Math.max(1,14-Math.floor(t/.44));
-    if(q!=f){f=q;floor(q==1?'L':q)}
-    if(t>1.2&&t<4)show('',t<2.7?'No notice. No spreadsheet.':'I should probably buy a boat.');
-    else show();
-    shake=Math.max(shake,.012);
-    yield
-  }
+  yield*wait(.9);
+  // black as the doors close: the bank and the boat dealer come in here
   SOUND.play('ding');
   $('ofFade').className='on';
   yield*wait(1.3);
@@ -484,9 +471,9 @@ function*play(){
     const e=document.createElement('p');
     e.textContent=t;
     $('ofCard').append(e);
-    yield*wait(2.3)
+    yield*wait(1.9)
   }
-  yield*wait(1.4);
+  yield*wait(1);
   end()
 }
 function floor(n){
