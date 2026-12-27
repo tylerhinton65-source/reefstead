@@ -69,11 +69,13 @@ function skin(k,pts,seg,sides,rad){
   // close the seam, and make sure the outside is outside
   for(let i=0;i<=seg;i++)for(let d=0;d<3;d++){const u=(i*w)*3+d,v=(i*w+sides)*3+d,s=N[u]+N[v];N[u]=N[v]=s/2}
   const v0=b.p.length/3;
-  for(let i=0;i<P.length/3;i++){b.p.push(P[i*3],P[i*3+1],P[i*3+2]);b.n.push(N[i*3],N[i*3+1],N[i*3+2]);b.c.push(K[i].r,K[i].g,K[i].b);b.m.push(.01,BARK,-2);b.u.push(j0(i,w)/sides,i/w/seg)}
+  for(let i=0;i<P.length/3;i++){b.p.push(P[i*3],P[i*3+1],P[i*3+2]);b.n.push(N[i*3],N[i*3+1],N[i*3+2]);b.c.push(K[i].r,K[i].g,K[i].b);b.m.push(.01,k.rough,-2);b.u.push(j0(i,w)/sides,i/w/seg)}
   for(const i of I)b.i.push(v0+i)
 }
 const j0=(i,w)=>i%w;
 function wood(k,fine){
+  // the light tree is one mesh with the leaves, whose effect does not know bark (KINDS.plant in graphics.js)
+  k.rough=fine?BARK:0;
   // the trunk: seven ribs that twist up it and run out into the roots
   const pts=[];
   for(let y=.35;y<=TOP+.01;y+=.47)pts.push(spine(y));
@@ -184,6 +186,7 @@ function blossom(k,fine){
 
 /* ---- the garden at its foot ---- */
 function moss(k,fine){
+  k.rough=fine?BARK:0;
   // soft green ground with paths of dark soil, over the round bed
   const g=new T.CircleGeometry(BED-.04,fine?56:20,0,TAU),R=fine?16:4,A=fine?64:18,b=k.cur,v0=b.p.length/3;
   g.dispose();
@@ -194,7 +197,7 @@ function moss(k,fine){
     b.n.push(nx/l,1/l,nz/l);
     tmp.set('#4f3a28').lerp(col('#5f8f36'),ss(.28,.42,m)).lerp(col('#a3c653'),ss(.5,.85,f)*ss(.35,.5,m)*.7);
     b.c.push(tmp.r,tmp.g,tmp.b);
-    b.m.push(.01,BARK,-2);
+    b.m.push(.01,k.rough,-2);
     b.u.push(0,0)
   }
   for(let i=0;i<R;i++)for(let j=0;j<A;j++){const a=v0+i*(A+1)+j;b.i.push(a,a+A+1,a+1,a+1,a+A+1,a+A+2)}
