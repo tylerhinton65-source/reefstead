@@ -1144,6 +1144,7 @@ const api={
   // what those files build with
   kit:{lend,feel,GRID,skinOf,handD,bustParts,smin,smax,ell,lim,vault,T,PI,TAU,S,C,mix,cl,ss,hash,n3,STONE,PALE,DARK,GOLD,AQUA,EMBER,GLOW,frame,within,note,post,block,bar,geom,hewn,sweep,archWall,ringTop,put,tone,blk,column,fallen,rubble,
     lamp,grow,mark,shard,brazier,light,glowRing,arched,bandRing,cornice,tower,mural,stand,jar,chest,scrolls,lantern,throne,planet,telescope,tilt,crown,dolphinG,stairs,angle:a=>angle(a)},
+  giant:{bodyD,headD,handD,skinOf,smin,lim,ell,HAND}, // js/monuments.js builds him again, whole and smaller
   PLAN,ground,near,calm,street,roofed,lush,solid,parts,toWorld,toLocal,lamps,plants,domes,made:false,site:null,
   // the heart of the city, high in the temple
   heart:[0,PLAN.pod[1]+8.5,0],
