@@ -373,7 +373,23 @@ function rig(w){
     if(on&&!bag)j.handL.add(bag=shopBag());
     if(bag)bag.visible=on
   };
-  return{lift,carry,g,j,rest,body,skin,at:own?own.at:AT,gear,visor,tool,bowl,mug,w,Q,u:mat.userData.u,wet:true,far:1,a:{},look:[0,0],blink:1+R()*4,mood:0}
+  // the suitcase they came with
+  let trunk=null;
+  const pack=(on,i)=>{
+    if(on&&!trunk)j.handL.add(trunk=suitcase(i));
+    if(trunk)trunk.visible=on
+  };
+  return{lift,carry,pack,g,j,rest,body,skin,at:own?own.at:AT,gear,visor,tool,bowl,mug,w,Q,u:mat.userData.u,wet:true,far:1,a:{},look:[0,0],blink:1+R()*4,mood:0}
+}
+const trunks=[];
+function suitcase(i){
+  i%=3;
+  if(!trunks[i]){
+    const k=new Kit;
+    BELLKIT.suitcase(k,i);
+    trunks[i]=k.geo()
+  }
+  return new T.Mesh(trunks[i],mHull)
 }
 let bagGeo=null;
 function shopBag(){
