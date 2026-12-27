@@ -219,31 +219,88 @@ function subWay(s,cv,len,at,ends){
   }
   return true
 }
-/* One look for a way there or back. It bends out further on each try (s.tries), and moveSub asks again a moment later
-   if nothing was free, so a sub waits at its dock rather than drive through a tower. */
+/* The way round everything at height `alt`, from A to B: squares of 4 metres, flooded outward from B, then followed back from A
+   and pulled straight. Returns the corners between them, or nothing if there is no way at this height. */
+function subRoute(s,A,B,alt,L){
+  const C=4,M=60,r=(SUBR[s.f.v]||3.4)+1.6,x0=Math.min(A.x,B.x)-M,z0=Math.min(A.z,B.z)-M,
+    W=Math.ceil((Math.abs(A.x-B.x)+M*2)/C),N=W*Math.ceil((Math.abs(A.z-B.z)+M*2)/C),shut=new Uint8Array(N),far=new Int32Array(N).fill(-1);
+  const at=p=>Math.floor((p.x-x0)/C)+W*Math.floor((p.z-z0)/C),mid=q=>new T.Vector3(x0+(q%W+.5)*C,alt,z0+((q/W|0)+.5)*C);
+  const p=new T.Vector3(0,alt,0);
+  for(const o of L){
+    const R=o[2]+r;
+    if(alt>o[4]+2.4||alt<o[3]-2.2)continue;
+    for(let i=Math.max(0,Math.floor((o[0]-R-x0)/C));i<=Math.min(W-1,Math.floor((o[0]+R-x0)/C));i++)
+      for(let k=Math.max(0,Math.floor((o[1]-R-z0)/C));k<=Math.min(N/W-1,Math.floor((o[1]+R-z0)/C));k++){
+        p.x=x0+(i+.5)*C;
+        p.z=z0+(k+.5)*C;
+        if(bumps(o,p,r))shut[i+W*k]=1
+      }
+  }
+  const end=at(B),Q=[end];
+  far[end]=0;
+  for(let n=0;n<Q.length&&far[at(A)]<0;n++){
+    const q=Q[n],i=q%W;
+    for(const e of[i?q-1:-1,i<W-1?q+1:-1,q-W,q+W]){
+      if(e<0||e>=N||far[e]>=0)continue;
+      if(shut[e]||H(x0+(e%W+.5)*C,z0+((e/W|0)+.5)*C)>alt-4)continue;
+      far[e]=far[q]+1;
+      Q.push(e)
+    }
+  }
+  let q=at(A);
+  if(far[q]<0)return null;
+  const way=[A];
+  while(q!=end){
+    q=[q-1,q+1,q-W,q+W].find(e=>far[e]==far[q]-1&&e>=0&&e<N&&(Math.abs(e%W-q%W)<2));
+    way.push(mid(q))
+  }
+  way[way.length-1]=B;
+  // skip every corner that can be seen past
+  const free=(u,v)=>{
+    const n=Math.ceil(u.distanceTo(v)/2);
+    for(let i=1;i<n;i++)if(far[at(p.lerpVectors(u,v,i/n))]<0)return false;
+    return true
+  };
+  const P=[A];
+  for(let i=0;i<way.length-1;){
+    let j=way.length-1;
+    while(j>i+1&&!free(way[i],way[j]))j--;
+    const n=Math.ceil(way[i].distanceTo(way[j])/14);
+    for(let k=1;k<=n;k++)P.push(way[i].clone().lerp(way[j],k/n)); // close together, so the curve can't swing wide
+    i=j
+  }
+  return P
+}
+/* Plan a trip out or back. Without a clear way it stays where it is, and moveSub asks again soon for another place or height,
+   so a sub waits rather than drive through a tower. */
 function sendSub(s){
-  const from=s.m.position.clone(),f=new T.Vector3(Math.sin(s.m.rotation.y),0,Math.cos(s.m.rotation.y)),n=s.tries=(s.tries||0)+1;
-  let to;
-  s.wait=n%12?.1:4;
+  const from=s.m.position.clone(),b=s.dock,L=inWay(s),n=s.tries=(s.tries||0)+1,r=SUBR[s.f.v]||3.4,home=berth(s,new T.Vector3);
+  s.wait=n%8?.3:4;
+  // the open water in front of the dock, on the way out and back
+  const door=home.clone();
+  door.x+=Math.sin(b.r)*(s.f.q+6);
+  door.z+=Math.cos(b.r)*(s.f.q+6);
+  let to=home;
   if(s.home){
-    const c=city.b.filter(b=>b!=s.dock);
+    const c=city.b.filter(q=>q!=b);
     if(!c.length){s.wait=5;return}
-    const b=c[R()*c.length|0],a=R()*6.3,q=TYPES[b.t].r+s.f.q;
-    to=new T.Vector3(b.x+Math.sin(a)*q,Math.max(b.y,H(b.x+Math.sin(a)*q,b.z+Math.cos(a)*q))+4.500+R()*6,b.z+Math.cos(a)*q)
-  }else to=berth(s,new T.Vector3);
-  const d=from.distanceTo(to),side=(R()-.5)*(n<3?8:Math.min(150,n*15)),sx=(to.z-from.z)/(d||1)*side,sz=(from.x-to.x)/(d||1)*side;
-  let alt=Math.max(from.y,to.y)+5+R()*Math.min(30,6+n*2);
-  for(let t=0;t<=1;t+=.05){
-    const k=Math.sin(t*PI);
-    alt=Math.max(alt,H(mix(from.x,to.x,t)+sx*k,mix(from.z,to.z,t)+sz*k)+9)
+    to=null;
+    for(let i=0;i<12&&!to;i++){
+      const g=c[R()*c.length|0],a=R()*6.3,q=TYPES[g.t].r+s.f.q,x=g.x+Math.sin(a)*q,z=g.z+Math.cos(a)*q;
+      const p=new T.Vector3(x,Math.min(50,Math.max(g.y,H(x,z))+4.500+R()*6),z);
+      if(!L.some(o=>bumps(o,p,r+1.6)))to=p
+    }
+    if(!to)return
   }
-  alt=Math.min(alt,54);
-  const P=[from,from.clone().addScaledVector(f,s.home?s.f.q+4:1).setY(mix(from.y,alt,.4))];
-  for(const t of[.25,.5,.75]){
-    const k=Math.sin(t*PI);
-    P.push(new T.Vector3(mix(from.x,to.x,t)+sx*k,alt,mix(from.z,to.z,t)+sz*k))
-  }
-  P.push(to.clone().setY(mix(to.y,alt,.35)).lerp(from.clone().setY(to.y),4/(d+4)),to);
+  const alt=Math.min(50,Math.max(from.y,to.y)+4+(n-1)%5*5+R()*3),A=(s.home?door:from).clone().setY(alt),B=(s.home?to:door).clone().setY(alt),P=subRoute(s,A,B,alt,L);
+  if(!P)return;
+  // climb and come down on a slope, never straight up. The dock's end has `door` for that
+  const e=P.length-1;
+  if(s.home)P[e].lerp(P[e-1],.5);else P[0].lerp(P[1],.5);
+  P[0].y=mix(from.y,alt,.5);
+  P[e].y=mix(to.y,alt,.5);
+  P.unshift(from);
+  P.push(to);
   const cv=new T.CatmullRomCurve3(P,false,'centripetal'),len=cv.getLength();
   if(!subWay(s,cv,len,0,s.home?[from]:[from,to]))return;
   s.cv=cv;

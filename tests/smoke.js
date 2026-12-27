@@ -420,13 +420,13 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.D.p.set(e.x,e.y+2,e.z);F.D.dry=true;F.D.feet=e.y;F.step(.2);F.step(.2);want(!e.mesh.visible,'the light furniture stays when you are close');F.D.dry=false;SHOWCASE.view();go(.5);for(const k of added)localStorage.removeItem(k);F.setDev(dev);return{it:B.it.length,m:B.m.length,fail:wrong.join('; ')}`);
   // the dock's errand subs find a way round towers, and turn back when one is built in front of them
   await run('subs miss towers',`SHOWCASE.open();SHOWCASE.view();go(1);const b=city.b.find(b=>b.t=='dock'&&b.subs),s=b.subs[0],L=inWay(s),v=new THREE.Vector3;const home=berth(s,new THREE.Vector3);let trips=0,back=0,looks=0,ms=0,hit='';
-    for(let n=0;n<900&&trips<12&&!hit;n++){if(s.cv)continue;const t=performance.now(),out=s.home;sendSub(s);ms=Math.max(ms,performance.now()-t);looks++;if(!s.cv)continue;trips++;if(!out)back++;
+    for(let n=0;n<200&&trips<24&&!hit;n++){if(s.cv)continue;const t=performance.now(),out=s.home;sendSub(s);ms=Math.max(ms,performance.now()-t);looks++;if(!s.cv)continue;trips++;if(!out)back++;
       for(let i=0;i<=200;i++){s.cv.getPointAt(i/200,v);if(baseSolid(v.x,v.y,v.z)||feetL.some(f=>Math.abs(f.x-v.x)<2.6&&Math.abs(f.z-v.z)<2.6&&v.y>f.y&&v.y<f.y+f.h&&f.h!=3))if(v.distanceTo(home)>9)hit=[v.x,v.y,v.z].map(Math.round)+' on trip '+trips}
       s.cv.getPointAt(1,s.m.position);s.cv=null}
     s.home=true;berth(s,s.m.position);s.tries=0;for(let n=0;n<200&&!s.cv;n++)sendSub(s);const cv=s.cv;let stopped=false;
     if(cv){cv.getPointAt(.5,v);feetL.push({x:v.x,z:v.z,r:3.4,sq:1,y:v.y-5,h:10});feetL=[...feetL];s.t=0;moveSub(s,.03);stopped=!s.cv&&!s.home;feetL=feetL.slice(0,-1)}
     s.cv=null;s.home=true;s.wait=5;berth(s,s.m.position);
-    return{trips,back,looks,ms:+ms.toFixed(1),fail:hit?'a sub drove through '+hit:trips<12?'only '+trips+' ways found in '+looks+' looks':!stopped?'it did not stop for a new tower':0}`);
+    return{trips,back,looks,ms:+ms.toFixed(1),fail:hit?'a sub drove through '+hit:trips<24?'only '+trips+' ways found in '+looks+' looks':!stopped?'it did not stop for a new tower':0}`);
   // a finished city from an older plan: made anew in the same save, or beside it, and never touched once you have built on it
   await run('finished city update',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),W=SHOWCASE,keys=()=>SAVES.list().map(g=>g.k),was=keys(),read=k=>JSON.parse(localStorage.getItem(k)),put=(k,s)=>localStorage.setItem(k,JSON.stringify(s)),tall=()=>F.base.m.some(m=>m.glass=='tall');
     SAVES.fresh({v:1,story:1,b:[],l:[],time:.3,best:0,base:{m:[],f:[],it:[],food:9}});const other=SAVES.cur,seen=JSON.stringify(read(other).base);
