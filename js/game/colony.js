@@ -422,6 +422,12 @@ function goHome(c,sleep){
       if(p){c.spot={q,b,pose:'sleep'};return travel(c,p,false)}
     }
   }
+  // often beside someone who is standing about too, for a chat
+  const pal=!sleep&&R()<.55&&L.find(o=>o!=c&&o.p&&!o.out&&!o.mate&&!o.legs.length&&o.spot&&o.spot.pose=='stand'),by=pal&&standBy(pal.p.x,pal.p.z,pal.p.y,1.1,R()*6);
+  if(by&&by.distanceTo(pal.p)<2){
+    c.spot={pose:'stand',yaw:Math.atan2(pal.p.x-by.x,pal.p.z-by.z)};
+    return travel(c,by,false)
+  }
   // somewhere to be: beside a piece of furniture, or in the middle of the room
   const F=base.it.filter(q=>!q.out&&!q.link&&!ITEMS[q.t].flat&&!ITEMS[q.t].wall&&Math.abs(q.y-(h.m.y0+h.m.l*LV))<.3),q=F.length?F[R()*F.length|0]:null,[x,y,z]=cell(h);
   const w=q?Math.max(ITEMS[q.t].w,ITEMS[q.t].d)/2:0,p=(q&&standBy(q.x,q.z,q.y,w*.8+.3,R()*6))||standBy(x,z,y,.3+c.i*.5,c.i*2.1)||doorIn(h,new T.Vector3);
@@ -443,6 +449,7 @@ function settle(c,dt){
     c.yaw=q.r;
     c.lying=l
   }else if(s.q)c.spot={pose:'floor'};
+  else if(c.mate&&s.pose=='stand')turnTo(c,Math.atan2(c.mate.p.x-c.p.x,c.mate.p.z-c.p.z),dt,2.5);
   else if(s.yaw!=null)turnTo(c,s.yaw,dt,4)
 }
 function live(c,dt){
