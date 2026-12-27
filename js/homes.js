@@ -161,14 +161,24 @@ function portholes(k,L,cuts,tall){
       const q=Math.min(1,(l-D[i])/((D[i+1]-D[i])||1)),a=r[i],b=r[i+1];
       return[a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q]
     };
-    for(let i=0;i<n;i++){
-      const a=at(all*i/n),b=at(all*(i+1)/n),w=Math.hypot(b[0]-a[0],b[1]-a[1]),s=new T.Shape,o=new T.Path;
+    // where the outline bends (it does beside every doorway) a flat panel would stand off the sill, so it is cut into narrower ones
+    const cut=(p,q)=>{
+      const a=at(p),b=at(q),l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+      let far=0;
+      for(let i=1;i<8;i++){
+        const c=at(p+(q-p)*i/8),d=((c[1]-a[1])*(b[0]-a[0])-(c[0]-a[0])*(b[1]-a[1]))/l;
+        far=Math.max(far,d>0?d*.15:-d,d>0?-d:d) // how far it bends in, or a sixth of how far out
+      }
+      return far>.02&&q-p>.3?[...cut(p,(p+q)/2),...cut((p+q)/2,q)]:[[p,q]]
+    };
+    for(const[p,q]of Array.from({length:n},(_,i)=>cut(all*i/n,all*(i+1)/n)).flat()){
+      const a=at(p),b=at(q),w=Math.hypot(b[0]-a[0],b[1]-a[1]),s=new T.Shape,o=new T.Path;
       // the outline runs so that out is to the left of where it goes
       const nx=-(b[1]-a[1])/w,nz=(b[0]-a[0])/w,x=(a[0]+b[0])/2-nx*.02,z=(a[1]+b[1])/2-nz*.02,y=Math.atan2(nx,nz);
       s.moveTo(-w/2-.01,.38);
       s.lineTo(w/2+.01,.38);
-      s.lineTo(w/2+.01,2.96);
-      s.lineTo(-w/2-.01,2.96);
+      s.lineTo(w/2+.01,3);
+      s.lineTo(-w/2-.01,3);
       s.closePath();
       const hole=w>1.3,e=Math.min(.42,w*.2);
       if(hole){

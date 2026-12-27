@@ -27,8 +27,10 @@ const OUT=.45,meet=(s,A,n)=>Math.max(s.rad(A,n),s.rad(A,Math.max(0,n-1)));
 function rib(k,s,cuts,sp,a,b,r,c,seg,g=0,off=OUT){
   const n=sp.n||0,P=[],turn=t=>((t%TAU)+TAU)%TAU,r0=meet(s,turn(a),n),r1=meet(s,turn(b),n+1);
   for(const q of[0,.25,.5,.75,1]){
-    const A=turn(a+(b-a)*q),R=Math.max(r0+(r1-r0)*q,q%1?s.rad(A,n):0,q%1?s.rho(A)-.1:0)+off;
-    P.push([S(A)*R,q*3.6,C(A)*R])
+    const A=turn(a+(b-a)*q),R=Math.max(r0+(r1-r0)*q,q%1?s.rad(A,n):0)+off;
+    // beside a door the wall comes out further than the bar, which would end up indoors
+    if(R<s.rho(A)+.2)return;
+    P.push([S(A)*R,q*3.6-(q==1&&sp.over?.07:0),C(A)*R])
   }
   if(P.some(p=>inCut(cuts,p[0],p[2])))return;
   rod(k,P,r,c,seg,7,g);
@@ -132,7 +134,7 @@ STYLE.spire={line:ICE,sides:64,posts:6,foot:4.6,
 
 /* ---- the apartment tower: white balconies that run round it in waves, a little further on every floor, with sea gardens on them ---- */
 const HONEY='#ffcf8f',REEF=['#ff8d7a','#ffc46b','#c58bff','#ff9fc4','#7fe0c0'];
-STYLE.oval={line:HONEY,pale:1,sides:112,posts:18,foot:8.6,
+STYLE.oval={line:HONEY,pale:1,sides:112,posts:16,foot:8.6,
   frame(k,s,cuts,sp){
     const n=sp.n||0,A=[],N=112;
     for(let i=0;i<=N;i++){
