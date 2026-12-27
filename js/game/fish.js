@@ -174,7 +174,7 @@ function rings(p,reach){
       const q=CARRIER.toWorld(0,8,i*18.5);
       add(q.x,q.z,15)
     }
-    if(p.y<CARRIER.PLAN.y+12)for(const i of[-18,-6,6,18]){
+    if(p.y<CARRIER.PLAN.y+12)for(const i of[-18,-6,6,18,30]){
       const q=CARRIER.fromSub(0,0,i);
       add(q.x,q.z,6)
     }
