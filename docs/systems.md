@@ -108,6 +108,7 @@ Survival only. The dorm, bathroom, canteen, bar, gym, movie theater (`cinema`), 
 - **Leave the doorways free** in a `kit`: nothing within 0.8 of the middle of a wall square.
 - **Happiness** (`TOWN.happy`) is 0 to 1: a bed, being clean, fun and meals at a table. Being unhappy has no cost: nobody leaves or works less. The panel shows a word for it, and one line on what would help next.
 - **Movie theater, pool, shops** (`js/game/shows.js`, `SHOWS`): the film is drawn in code, 48 seconds round, 12 pictures a second and only while you are near. The pool's water is two sliding sheets of one drawn pattern. Neither has an effect of its own. A film is the most fun; the pool is fun and gets people clean; the shops give a treat, which comes on top (`TUNE.nice`) and makes up for something missing. Shoppers pay one piece of whatever you have least of (`bought`) and walk off with a bag (`c.bag`).
+- **Bar and shops that are part of the building** (`js/shops.js`, `SHOPS`): one item with its own back wall, sides, lowered ceiling, lights and name over the front. `KINDS` lists them: `bar1` and `clothes1` for square rooms, `bar7` and `clothes7` curved to a round tower, `bar3` narrow. Everything is drawn straight, front to +z, and `run`, `line` and `put` curl it when `o.R` is set, so one drawing serves both. `solid` says where you can't walk, as boxes on the straight drawing. The item gets `built` (no soft shadow under it), `arc` (what is solid) and `pts` (its real outline, for placing). Piers in the back wall hide the tower's columns. Towers that get slimmer use `SLIM` in `js/game/skyline.js`. From the sea the back shows as warm lit panels. The older counter and stalls (`barc`, `shclo` and so on) can still be built.
 - `dark` on a room in `PIECES` leaves out the skylight and dims its ceiling lamps.
 - **New people:** by day, when the average is over 0.7 and there is a free bed and oxygen for one more, `COLONY.join` brings the next one from `PEOPLE.MORE`, one a day at most.
 
@@ -252,6 +253,11 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 - `U.uHome` lights dry surfaces warmly when seen from outside at night. It is off indoors and in a base without power.
 - Cost: a furnished dome, a three floor tower and a two floor tower together draw 5.1 to 5.4 million triangles with the reef at the best quality.
 
+## The apartment tower, windows and skybridges
+- `oval` (`js/spires.js`): "Apartment tower", 7 by 5 squares without corners, a long soft oval with balconies in waves. `sky.X` is how far out the doors at its long ends are; `sky.same` says every floor has the same outline. Its "Apartments" are the plan `suites` (`js/homes.js`): four bigger homes whose quarters are mirrored, not turned (`mirror`).
+- **Windows** on a tower floor's card (`SKY.windows`): `m.glass` is `clear`, `frost` or `port` (light gray panels with portholes), saved last in the piece, optional and free. "Homes" floors start frosted. A floor with inner walls keeps its own mix until you pick something else. Models: `HOMEKIT.frost`, `HOMEKIT.portholes`.
+- **Skybridge** (`js/bridge.js`, `js/game/bridge.js`, `BRIDGE`): a kind of corridor (`HALL`) of one square per piece that joins only at its two ends and turns by itself. Put one on a building with another straight across, up to 9 squares, and the whole bridge comes at once (`reach`, `finish`). Each piece knows its place in the bridge (`sp.run`), so the arches run on. A piece with something right above it has no arch.
+
 ## Apartments: inner walls on a floor (`js/homes.js` shapes, `HOMEKIT`; `js/game/homes.js` rules, `HOMES`)
 - The first sample, for Tyler to walk through before there are more: "Apartments" for a Terrace tower floor, four homes round the elevator, each with a front door, kitchen, living room, bathroom and two bedrooms.
 - `HOMEKIT.PLANS.flats` holds one quarter: walls with their doors, frosted glass (`milk`) and tiled floors. The other three are the same quarter, turned. `HOME` in `js/game/homes.js` lists the furniture the same way. A new plan needs both, a name in `THEME` and a line in `HOMES.fits`.
@@ -344,6 +350,8 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - Six places in the home reef where coral grows thick, with calm sand and grass between. Each has three colors that go together and one that stands out. `PLAN` says what grows where.
 - Half of the single corals in `reef.js` were taken out to pay for them (the last number in each `scatter`).
 - `gardenBare` keeps grass out of them. Everything in them is ordinary decor, so a base built over one hides it. Only the big rocks are solid.
+- **In the far sea** (`js/game/oases.js`): twelve kinds, two for each region, in about 135 places from 158 out to the edge. `PLOTS` lists the big thing in the middle, what grows round it and two sets of colors. `spotOf(a,b)` gives the garden of a block of 4 by 4 plant squares, or null: only on ground that is level, not in a clearing (those are for bases), and away from landmarks and vents. `wilds.js` keeps its own plants (`WILDS.plot`) and grass (`WILDS.bare`) out of them, and calls `WILDS.dress` when it makes a square, so a garden is only there near you.
+- To add a kind, put it in `PLOTS`. Names that start with `c_` are models from `gardens.js` with a detailed one near you; any other plant of `wilds.js` or `places.js` works too.
 
 ## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome in `game/reef.js`, `game/drift.js`)
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.
