@@ -32,9 +32,19 @@ const FOAM=`float foamy(vec2 p){float a=vn(p*1.3+vec2(uT*.12,0.)),b=vn(p*3.1-vec
 vec2 rip(vec2 p,float t){float e=.09;vec2 g=vec2(0.);for(int i=0;i<3;i++){float f=float(i),s=1.15+f*1.75;vec2 q=p*s+vec2(t*(.55+f*.2),-t*(.4-f*.33))+f*7.;float a=vn(q);g+=vec2(vn(q+vec2(e,0.))-a,vn(q+vec2(0.,e))-a)/e*(.17-.035*f);}return g;}
 `;
 let X=null,sea,dome2,buoy,tie,gulls=[],pod=[],spl,was=false,lastY=0,time=.4,ao0=null;
-const uni={uSD:{value:new T.Vector3(0,1,0)},uDusk:{value:0},uUnder:{value:1},uHaze:{value:new T.Color},uSeen:{value:1},uShip:{value:0},uBoat:{value:new T.Matrix4}};
+const uni={uSD:{value:new T.Vector3(0,1,0)},uDusk:{value:0},uUnder:{value:1},uHaze:{value:new T.Color},uSeen:{value:1},uShip:{value:0},uBoat:{value:new T.Matrix4},uLie:{value:new T.Vector2(SEA,1)}}; // uLie: how high the sea lies and how big its waves are
 const end=new T.Vector3,UP=new T.Vector3(0,1,0);
 const api={SEA,level,air:false,active:false,uni};
+/* The water behind the boat is held down below the step you dive from, so no wave washes over it. calm() is the same sum as in the shader */
+const cq=new T.Vector3;
+const calm=(x,z,y)=>{if(!uni.uShip.value)return y;const q=cq.set(x,y,z).applyMatrix4(uni.uBoat.value),e=Math.hypot(Math.max(0,Math.abs(q.x)-1.8),Math.max(0,-7.5-q.z,q.z+5.4));return y-Math.max(0,q.y+.1)*(1-ss(0,1.8,e))};
+/* The same sea and sky somewhere else: for the dock in the opening. y is how high it lies, wave how big the waves are (1 is the open sea) */
+api.twin=(y,wave)=>{
+  const un={...sea.material.uniforms};
+  for(const n of['uSD','uDusk','uUnder','uShip','uBoat','uLie','uT'])un[n]={value:un[n].value.clone?un[n].value.clone():un[n].value};
+  un.uLie.value.set(y,wave);un.uUnder.value=0;un.uShip.value=1;un.uDusk.value=0;
+  const mk=(o,x)=>{const m=new T.ShaderMaterial({...x,uniforms:un,vertexShader:o.material.vertexShader,fragmentShader:o.material.fragmentShader}),q=new T.Mesh(o.geometry,m);q.frustumCulled=false;q.renderOrder=o.renderOrder;return q};
+  return{un,sea:mk(sea,{side:T.DoubleSide}),sky:mk(dome2,{side:T.BackSide,depthWrite:false})}};
 
 api.install=ctx=>{X=ctx;const{scene,cam,U,Kit,build,bakeKit,H,small}=ctx,un={uT:U.uT,uDay:U.uDay,uFog:U.uFog,uDeep:U.uDeep,uTop:U.uTop,...uni};
   /* ---- the water ---- a disc that follows you: fine underfoot, coarse at the horizon */
@@ -42,10 +52,12 @@ api.install=ctx=>{X=ctx;const{scene,cam,U,Kit,build,bakeKit,H,small}=ctx,un={uT:
   for(let j=0;j<M;j++)I.push(0,1+j,1+(j+1)%M);for(let i=0;i<N-1;i++)for(let j=0;j<M;j++){const a=1+i*M+j,b=1+i*M+(j+1)%M,c=a+M,d=b+M;i%2?I.push(a,c,d,a,d,b):I.push(a,c,b,b,c,d)}
   const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);
   sea=new T.Mesh(g,new T.ShaderMaterial({side:T.DoubleSide,transparent:true,uniforms:un,
-   vertexShader:`uniform float uT;varying vec3 vP,vN;varying float vH,vJ;
+   vertexShader:`uniform float uT,uShip;uniform mat4 uBoat;uniform vec2 uLie;varying vec3 vP,vN;varying float vH,vJ;
 void wv(vec2 p,vec2 d,float a,float k,float w,float q,inout vec3 o,inout vec3 tx,inout vec3 tz){float f=k*dot(d,p)-w*uT,s=sin(f),c=cos(f),h=k*a;o+=vec3(q*a*d.x*c,a*s,q*a*d.y*c);tx+=vec3(-q*d.x*d.x*h*s,d.x*h*c,-q*d.x*d.y*h*s);tz+=vec3(-q*d.x*d.y*h*s,d.y*h*c,-q*d.y*d.y*h*s);}
 void main(){vec2 p=(modelMatrix*vec4(position,1.)).xz;vec3 o=vec3(0.),tx=vec3(1.,0.,0.),tz=vec3(0.,0.,1.);${glW}
-  vec3 w=vec3(p.x,${SEA.toFixed(1)},p.y)+o;vP=w;vN=normalize(cross(tz,tx));vH=o.y;vJ=tx.x*tz.z-tx.z*tz.x;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+  vH=o.y;o*=uLie.y;tx=mix(vec3(1.,0.,0.),tx,uLie.y);tz=mix(vec3(0.,0.,1.),tz,uLie.y);vec3 w=vec3(p.x,uLie.x,p.y)+o;
+  if(uShip>.5){vec3 q=(uBoat*vec4(w,1.)).xyz;w.y-=max(0.,q.y+.1)*(1.-smoothstep(0.,1.8,length(vec2(max(0.,abs(q.x)-1.8),max(0.,max(-7.5-q.z,q.z+5.4))))));}
+  vP=w;vN=normalize(cross(tz,tx));vJ=tx.x*tz.z-tx.z*tz.x;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
    fragmentShader:SKY+FOAM+`uniform float uUnder,uSeen,uShip;uniform mat4 uBoat;uniform vec3 uFog,uDeep,uTop,uHaze;varying vec3 vP,vN;varying float vH,vJ;
 // half the width of the boat at the waterline, the same sum as hull() in js/boat.js
 float hullW(float z,float y){float e=6.25+1.15*clamp((y+1.15)/2.4,0.,1.1),u=clamp((z+6.2)/(e+6.2),0.,1.);
@@ -102,7 +114,7 @@ void main(){float sd=9.; // how far this bit of sea is from the boat
   return api};
 function splash(x,z,n,f,t){const a=spl.geometry.attributes.position.array,u=spl.userData,y=level(x,z,t);while(n--){const i=u.i=(u.i+1)%u.n,q=Math.random()*TAU,r=Math.random();a.set([x+S(q)*r*.7,y+.05,z+C(q)*r*.7],i*3);u.v.set([S(q)*f*(.3+r*.7),f*(.7+Math.random()),C(q)*f*(.3+r*.7)],i*3)}}
 api.splash=splash;
-api.float=(p,v,dt,t,want=0)=>{const y=level(p.x,p.z,t);let h=p.y-y;
+api.float=(p,v,dt,t,want=0)=>{const y=calm(p.x,p.z,level(p.x,p.z,t));let h=p.y-y;
   if(h>.62){v.y-=(15+Math.max(0,want)*30)*dt} // out of the water: no thrust, only gravity
   else if(h>-1.2&&want>-.18&&v.y<3.5){const f=ss(-1.2,-.2,h);p.y+=(.42-h)*f*Math.min(1,dt*6.5);v.y*=1-f*Math.min(1,dt*7)} // ride the waves with your eyes just clear
   h=p.y-y;if(h>2.6){p.y=y+2.6;v.y=Math.min(v.y,0)}return h};
@@ -111,7 +123,7 @@ api.update=(dt,t,o)=>{const{scene,cam,U,dome,specks,hemi,sun}=X,c=cam.position,n
   // a sun that really rises and sets, for the sky
   const a=o.time,k=cl((a-.165)/.61,-.12,1.12),el=S(k*PI)*1.05;uni.uSD.value.set(C(k*PI)*.92,Math.max(el,-.25),.38).normalize();uni.uDusk.value=cl(Math.max(1-Math.abs(a-.725)/.085,1-Math.abs(a-.195)/.07),0,1);
   // on the boat you are above the water, also down in the cabin
-  const lv=o.on?level(c.x,c.z,t):1e9,out=o.on&&(c.y>lv||!!o.above);api.air=o.on&&(c.y>lv-.12||!!o.above);uni.uUnder.value=out?0:1;sea.visible=near;dome2.visible=out;dome.visible=!out;specks.visible=!out;
+  const lv=o.on?calm(c.x,c.z,level(c.x,c.z,t)):1e9,out=o.on&&(c.y>lv||!!o.above);api.air=o.on&&(c.y>lv-.12||!!o.above);uni.uUnder.value=out?0:1;sea.visible=near;dome2.visible=out;dome.visible=!out;specks.visible=!out;
   if(near){sea.position.set(c.x,0,c.z);dome2.position.copy(c);sea.material.transparent=!out;sea.material.depthWrite=out||c.y>SEA-20}
   if(o.on&&o.above&&!was)was=true; // woke up aboard: no splash
   if(o.on&&out!=was){const sp=Math.abs(c.y-lastY)/Math.max(dt,.001);splash(c.x-S(cam.rotation.y)*1.1,c.z-C(cam.rotation.y)*1.1,Math.min(46,12+sp*4|0),1.3+Math.min(3,sp*.28),t);if(!out&&X.bubble)X.bubble(c.x,c.y-.6,c.z,14,.7);was=out}lastY=c.y;
