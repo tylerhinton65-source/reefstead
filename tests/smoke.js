@@ -90,6 +90,18 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const X=F.DEPOT,sent=X.flying.length;for(let i=0;X.flying.length&&i<3000;i++){F.cam.position.set(q.x,q.y+2,q.z);X.step(1/30,i/30);const c=X.flying[0];if(c){const h=A.toShip(c.p.x,c.p.y,c.p.z);if(Math.hypot(c.p.x-q.x,c.p.z-q.z)<6)top=Math.max(top,h[1]);if(A.solid&&A.solid(c.p.x,c.p.y,c.p.z))in_++}}const up=X.flying.length;q.got=had;F.G.story=b0;
     const n1=lights();FLATTOP.go();go(1);
     return{frames,worst:Math.round(worst),caught,top:+top.toFixed(1),fail:!FLATTOP.made?'the ship was never finished':Math.hypot(here[0]-70,here[2]-72)>8?'travel went to '+here:shutOut.length?'could not swim into '+shutOut:thru.length?'swam through '+thru:caught>40?'spots in the tower that trap a diver: '+caught:sent!=1||up||top>19.5||in_>3?'the drone of a find: '+[sent,up,top,in_]:n1!=n0?'the number of lights changed':0}`);
+  // Hearth Hollow, the level place far out: room for a base, its mines, vents and air plants all work, and nothing big stands in the middle
+  await run('hollow',`const P=FLATS.L[0],was=F.dump(),wrong=[],want=(ok,s)=>ok||wrong.push(s),lights=()=>{let n=0;F.scene.traverse(o=>{if(o.isLight)n++});return n},n0=lights();
+    F.load({v:1,story:1,time:.45,best:0,b:[],l:[],told:1,boat:1,res:{iron:99,sand:99,copper:99}});F.podOut();go(1);
+    const put=(x,y,z)=>{D.p.set(P.x+x,P.y+y,P.z+z);D.v.set(0,0,0);F.G.air=99};put(0,6,20);for(let i=0;i<40;i++)WILDS.update(1/60,0,D.p,{on:true,yaw:0,fast:true});go(1);
+    let lo=99,hi=-99;for(let a=0;a<40;a++)for(let r=0;r<46;r+=5){const y=F.H(P.x+Math.sin(a*.157)*r,P.z+Math.cos(a*.157)*r);lo=Math.min(lo,y);hi=Math.max(hi,y)}want(hi-lo<1.2,'the ground is not level: '+[lo,hi]);
+    want(Math.hypot(P.x,P.z)-P.R*1.14>WILDS.CORE,'it changes the ground where old bases stand');want(HOLLOW.list[0].g&&HOLLOW.list[0].g.visible,'no lava');want(/Hollow/.test(document.getElementById('place').textContent),'no name card');
+    for(const d of DEPOSITS.L.filter(d=>Math.hypot(d.x-P.x,d.z-P.z)<60))for(const s of d.spots){const w=F.why('mine',s.x,s.z);want(!w,d.k+' is blocked: '+w)}
+    for(const v of FLATS.vents)want(!F.why('geo',v.x,v.z),'a vent is blocked: '+F.why('geo',v.x,v.z));
+    for(let x=-25;x<=25;x+=5)for(let z=-25;z<=20;z+=5)if(WILDS.tallest(P.x+x,P.z+z,1)>P.y+1.5)want(0,'something stands in the middle at '+[x,z]);
+    for(const a of FLATS.air){D.p.set(a.x,P.y+3,a.z);D.v.set(0,0,0);F.step(1/60);want(WILDS.air,'no air at an air plant')}
+    put(0,4,10);D.yaw=0;D.pit=-.2;F.step(1/60);F.beginPart('roomL');go(.2);const no=F.bp.bad;F.placePart();F.cancel();want(F.base.m.length==1,'no room fits: '+no);
+    want(WILDS.marks().some(m=>m.n==P.name),'not on the map');const n1=lights();put(0,9,-30);D.yaw=Math.PI*.75;D.pit=-.1;go(.5);F.load(was);want(n1==n0,'lights changed');return{fail:wrong.slice(0,5).join(', ')}`);
   // travelling round the map in dev mode: you end up near the place, in open water, looking at it
   await run('travel',`const dev=F.G.dev,story=F.G.story,wrong=[];F.G.dev=true;const visit=(t,x,z,far)=>{WILDS.toggle(true);const b=TRAVEL.el.querySelector('[data-t='+t+']');if(!b)return wrong.push('no button for '+t);b.click();const d=Math.hypot(D.p.x-x,D.p.z-z);
       if(WILDS.open)wrong.push('the map stayed open');if(d>far)wrong.push(t+' is '+Math.round(d)+' m off');if(blocked(D.p.x,D.p.y,D.p.z)||D.p.y<H(D.p.x,D.p.z)+1)wrong.push(t+': inside something');go(.3);if(D.in||D.dry||!D.on)wrong.push(t+': not swimming')};
