@@ -13,7 +13,7 @@ const isBat=t=>!!HOLDS[t],holds=L=>L.reduce((a,q)=>a+HOLDS[q.t],0);
 const USE={hall:1,bridge:1,turn:1,ramp:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,farmdome:2,bigdome:4,round:4,long:5,wide:7,oval:9,twist:4,spire:3,grand:8,fishfarm:2,dorm:3,bath:2,canteen:3,bar:3,gym:3,cinema:4,swim:4,shops:4,oxygen:2,kitchen:1,food1:1,food7:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2};
 const ABOUT={
   station:'Connect two stations and trains run between them. Tracks carry power too.',
-  stop:'A hall you can walk into, with a lift to the platform. Join it to your rooms with corridors.',
+  stop:'A hall you can walk into, with an elevator to the platform. Join it to your rooms with corridors.',
   dock:'Build submarines here and park them.',
   quay:'A room with a harbour in front, for building and parking submarines. Join it with a corridor.',
   turbine:'Turns in the current, day and night.',
@@ -473,7 +473,7 @@ function goal(cost){
   if(!has('station'))return cost('stop');
   if(has('station')<2)return['Build a second Monorail station somewhere far off',50];
   if(!city.l.length)return['Go up to a station platform and connect a track',75];
-  if(!MONO.rode&&!MONO.hinted)return[coarse?'Take the lift up to a station platform and tap the button to ride':'Take the lift up to a station platform and press E at the doors to ride',90];
+  if(!MONO.rode&&!MONO.hinted)return[coarse?'Take the elevator up to a station platform and tap the button to ride':'Take the elevator up to a station platform and press E at the doors to ride',90];
   return null
 }
 
