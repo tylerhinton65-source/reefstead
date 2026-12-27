@@ -104,7 +104,7 @@ api.install=ctx=>{X=ctx;const H=ctx.H;
   ui();api.ready=true;return api};
 api.near=(x,z,r)=>items.some(q=>Math.hypot(q.x-x,q.z-z)<r+1.4);
 const word={iron:'iron',sand:'sand',copper:'copper'},goods=g=>Object.keys(word).filter(k=>g[k]).map(k=>g[k]+' '+k).join(', ');
-const pieces=id=>items.filter(q=>q.got&&q.d.t=='print'&&q.d.id==id).length;api.pieces=pieces;
+const pieces=id=>items.filter(q=>q.got&&q.d.t=='print'&&q.d.id==id).length;api.pieces=pieces;api.cost=id=>BP.find(b=>b.id==id).cost;
 const full=b=>pieces(b.id)>=b.n;
 /* ---------- finding things ---------- */
 api.label=()=>tgt?tgt.d.t=='box'?'Open':tgt.d.t=='relic'?'Take the relic':tgt.d.t=='print'?'Take blueprint':'Take keepsake':'';
