@@ -623,14 +623,22 @@ function villa(k,x,z,ry,id){
 }
 
 /* ---------- things to look at: statues, treasure, lanterns, books ---------- */
-// a leaping dolphin, nose to +x, about 3 long, the top of its jump at 0
-function dolphinD(x,y,z){
-  const a=Math.abs(z),P=[[1.45,-.62,.07],[1.08,-.3,.2],[.55,-.05,.34],[-.05,.02,.36],[-.65,-.16,.25],[-1.15,-.52,.12],[-1.45,-.9,.07]];let d=9;
-  for(let i=1;i<P.length;i++){const p=P[i-1],q=P[i];d=smin(d,lim(x,y,z,p,q,p[2],q[2]),.12)}
-  d=smin(d,lim(x,y,z,[1.35,-.52,0],[1.72,-.86,0],.09,.05),.06);
-  d=smin(d,Math.max(lim(x,y,z,[.05,.3,0],[-.3,.72,0],.16,.03),a-.05),.06);
-  d=smin(d,Math.max(lim(x,y,a,[.6,-.28,.25],[.25,-.72,.62],.13,.03),Math.abs(y+.28+(a-.25)*1.18)-.07),.05);
-  return smin(d,Math.max(lim(x,y,a,[-1.42,-.86,0],[-1.8,-1.12,.5],.14,.04),Math.abs(y+.86-(x+1.42)*.68)-.06),.05)
+// a leaping dolphin, nose to +x, about 3 long, the middle of its back at the top of the jump. It is the living one from
+// creatures.js, bent into a curve. One uv for all of it, so the gold has no joints: only the eyes,
+// the mouth and the blowhole differ, which makes them dark. dark: how much, for every corner
+function dolphinG(){
+  const b=CREATURES.dolphin(!small).A,n=b.p.length/3,p=new Float32Array(n*3),N=new Float32Array(n*3),u=new Float32Array(n*2).fill(.44),dark=new Float32Array(n);
+  // how steep the body is at z, and the curve that makes: nose and tail both hang down
+  const steep=z=>z>0?-.5*z:-.62*z,st=.01,walk=(z,e)=>{let x=0,y=0;for(let i=0,m=Math.round(Math.abs(z)/st);i<m;i++){const a=steep(e*(i+.5)*st);x+=e*C(a)*st;y+=e*S(a)*st}return[x,y]};
+  const seen=new Map,mid=z=>{const q=Math.round(z/st);if(!seen.has(q))seen.set(q,walk(q*st,Math.sign(q)));const[x,y]=seen.get(q),a=steep(q*st),d=z-q*st;return[x+C(a)*d,y+S(a)*d,a]};
+  for(let i=0;i<n;i++){
+    const j=i*3,[x,y,a]=mid(b.p[j+2]),h=b.p[j+1],ny=b.n[j+1],nz=b.n[j+2];
+    p[j]=x-S(a)*h;p[j+1]=y+C(a)*h;p[j+2]=-b.p[j];
+    dark[i]=ss(.045,.012,b.c[j]*.2+b.c[j+1]*.7+b.c[j+2]*.1);u[i*2+1]=.44*(1-dark[i]);
+    N[j]=C(a)*nz-S(a)*ny;N[j+1]=S(a)*nz+C(a)*ny;N[j+2]=-b.n[j]
+  }
+  const g=new T.BufferGeometry;g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.BufferAttribute(u,2));g.setIndex(b.i.slice());
+  return[g,dark]
 }
 const stand=(k,x,y,z,w,h,ry=0)=>{k.at(x,y,z,ry,()=>{blk(k,w*1.3,.3,w*1.3,0,.15,0,PALE,0,0,0,.06,47);blk(k,w,h-.5,w,0,h/2,0,STONE,0,0,0,.06,47);blk(k,w*1.25,.24,w*1.25,0,h-.12,0,PALE,0,0,0,.06,47);const g=hewn(w+.03,.5,w+.03,.01),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/.5,cl(u.getY(i)/.5,0,1));put(k,g,PALE,42,0,h-.6,0)});post(x,z,w*.75,y,y+h)};
 const jar=(k,x,y,z,s,q,tip)=>put(k,sweep([[0,0],[.16,0],[.42,.5],[.46,.85],[.3,1.25],[.15,1.42],[.15,1.6],[.25,1.7],[.17,1.7]],0,TAU,small?10:18,{round:1}).scale(s,s,s),q%3?tone(['#c08a62','#7fb3ad'][q%2],q,.15):GOLD,q%3?47:43,x,tip?y+.42*s:y,z,tip?1.45:0,q*1.3,0);
@@ -708,12 +716,20 @@ const planet=(k,x,y,z,r,c,id)=>{stand(k,x,y,z,.9,1.5);k.add(new T.SphereGeometry
 /* everything that stands about in the temple, its hall, the arena and the observatory. bust, dolphin: the two carved shapes */
 function*things(open){
   const[R1,Y1]=PLAN.t1,Y2=PLAN.t2[1],Y3=PLAN.pod[1];
-  const bust=yield*skinOf(headD,[-.85,6.45,-.75],[.85,8.35,.85],small?.08:.052),dol=yield*skinOf(dolphinD,[-2,-1.4,-.8],[1.95,.95,.8],small?.1:.062);
+  const bust=yield*skinOf(headD,[-.85,6.45,-.75],[.85,8.35,.85],small?.08:.052),[dol,dark]=dolphinG();yield;
   const face=(k,x,y,z,ry,s,crowned)=>{stand(k,x,y,z,s*1.05,1.7,ry);k.at(x,y+1.7,z,ry,()=>{k.add(bust.clone(),PALE,0,k.m(0,-6.62*s,0,0,0,0,s,s,s),47);if(crowned)crown(k,0,-6.62*s,0,s)});post(x,z,s*.7,y,y+1.7+s*1.8)};
-  const leap=(k,x,y,z,ry,s,c=GOLD)=>k.add(dol.clone(),c,0,k.m(x,y,z,0,ry,0,s,s,s),c==GOLD?43:47);
+  // y: the middle of its body. y0: where the spout of water that carries it starts. The spout ends inside the belly
+  const leap=(k,x,y,z,ry,s,y0,c=GOLD)=>{
+    const h=y-y0-.12*s,kd=c==GOLD?43:47,q=k.cur.c,v0=q.length;
+    k.add(dol.clone(),c,0,k.m(x,y,z,0,ry,0,s,s,s),kd);
+    dark.forEach((d,i)=>{if(d)for(let e=0;e<3;e++)q[v0+i*3+e]*=1-.8*d});
+    const g=sweep([[.36*s,0],[.34*s,.07],[.2*s,.16],[.12*s,h*.35],[.095*s,h*.62],[.13*s,h-.28*s],[.2*s,h-.1*s],[0,h]],0,TAU,small?10:20,{round:1}),u=g.attributes.uv;
+    for(let i=0;i<u.count;i++)u.setXY(i,.44,.44);
+    put(k,g,c,kd,x,y0,z)
+  };
   let[k,part]=open('hall things',[0,13,0],24,95);
   // three golden dolphins leap out of the basin
-  for(let i=0;i<3;i++){const a=i/3*TAU+.5;leap(k,S(a)*3,Y1+3.5,C(a)*3,a-PI/2,1.1);k.add(new T.CylinderGeometry(.09,.16,2.3,8),GOLD,0,k.m(S(a)*3,Y1+2.1,C(a)*3),43)}
+  for(let i=0;i<3;i++){const a=i/3*TAU+.5;leap(k,S(a)*3,Y1+3.5,C(a)*3,a-PI/2,1.1,Y1+.95)}
   for(const[i,a]of[[0,1],[1,5],[2,7],[3,11]].map(([i,q])=>[i,q/12*TAU]))face(k,S(a)*20.6,Y1,C(a)*20.6,a+PI,1.35,i%2);
   throne(k,0,Y1,-13.2);model(k,0,Y1,12.6);
   for(const s of[-1,1]){chest(k,s*5.4,Y1,-13.6,-s*.5);chest(k,s*7.6,Y1,-16.2,-s*.9)}
@@ -725,21 +741,21 @@ function*things(open){
   // on the temple floor: a ring of light, four dolphins on stands, golden bowls and gifts
   glowRing(k,8.6,Y3+.04,small?40:80);
   for(let i=0;i<4;i++){const a=(i+.5)/4*TAU;light(k,[[S(a)*8.6,Y3+.04,C(a)*8.6],[S(a)*4.9,Y3+.04,C(a)*4.9]],.13);
-    stand(k,S(a)*10.4,Y3,C(a)*10.4,1.5,1.6,a);k.add(new T.CylinderGeometry(.1,.2,1.6,8),GOLD,0,k.m(S(a)*10.4,Y3+2.2,C(a)*10.4),43);leap(k,S(a)*10.4,Y3+3.2,C(a)*10.4,a+PI/2,1.15,i%2?PALE:GOLD)}
+    stand(k,S(a)*10,Y3,C(a)*10,1.4,1.6,a);leap(k,S(a)*10,Y3+3,C(a)*10,a+PI/2,1,Y3+1.6,i%2?PALE:GOLD)}
   for(let i=0;i<4;i++){const a=i/4*TAU;brazier(k,S(a)*10.6,Y3,C(a)*10.6,.7,9,EMBER,1.6);for(let j=0;j<3;j++)jar(k,S(a+.16+j*.07)*(11.4-j%2*.8),Y3,C(a+.16+j*.07)*(11.4-j%2*.8),.6+j*.14,i*4+j,j==2)}
   for(const s of[-1,1])chest(k,s*7.2,Y3,-9.4,-s*.6);
   yield part;
   // the arena: four kings watch, dolphins play round the crystal, and a shell chariot waits
   {const[X,Z,R]=PLAN.arena,a0=3/20*TAU;[k,part]=open('arena things',[X,5,Z],R,130);
     for(let i=0;i<4;i++){const a=a0+[.42,-.42,PI+.42,PI-.42][i];face(k,X+S(a)*11.6,.9,Z+C(a)*11.6,i<2?a:a+PI,1.5,1)}
-    for(let i=0;i<4;i++){const a=a0+(i+.5)/4*TAU;leap(k,X+S(a)*3,4+(i%2)*.7,Z+C(a)*3,a-PI/2,1.2);k.add(new T.CylinderGeometry(.09,.18,2.6+(i%2)*.7,8),GOLD,0,k.m(X+S(a)*3,2.4+(i%2)*.35,Z+C(a)*3),43)}
-    const c=a0+PI/2,cx=X+S(c)*8.4,cz=Z+C(c)*8.4;k.at(cx,.9,cz,c-PI/2,()=>{
+    for(let i=0;i<4;i++){const a=a0+(i+.5)/4*TAU;leap(k,X+S(a)*3,4+(i%2)*.7,Z+C(a)*3,a-PI/2,1.2,1.1)}
+    const c=a0+PI/2,cx=X+S(c)*8.4,cz=Z+C(c)*8.4;k.at(cx,.9,cz,c+.12,()=>{
       for(const s of[-1,1])k.at(0,1.05,s*1.35,0,()=>{k.add(new T.TorusGeometry(1,.1,6,small?20:36),GOLD,0,null,43);k.add(new T.CylinderGeometry(.18,.18,.4,10),GOLD,0,k.m(0,0,0,PI/2),43);for(let i=0;i<4;i++)k.add(new T.CylinderGeometry(.05,.05,1.95,5),GOLD,0,k.m(0,0,0,0,0,i*PI/4),43)});
       k.add(new T.CylinderGeometry(.08,.08,2.8,8),GOLD,0,k.m(0,1.05,0,PI/2),43);blk(k,2.4,.2,2,-.1,1.3,0,PALE,0,0,0,.05,47);
       for(let i=0;i<11;i++){const a=(i-5)*.3,l=1.9-Math.abs(i-5)*.09;put(k,sweep([[.12,0],[.24,l*.6],[.2,l],[0,l+.1]],0,TAU,small?6:9,{round:1}),i%2?PALE:GOLD,i%2?47:43,C(a)*1.05,1.35,S(a)*.95,0,-a,-.3)}
       k.add(new T.CylinderGeometry(.07,.07,3.2,6),GOLD,0,k.m(2.6,1.3,0,0,0,PI/2),43);
-      for(const s of[-1,1])leap(k,4.6,2.2,s*.85,0,1.15,PALE);for(const s of[-1,1])k.add(new T.CylinderGeometry(.1,.2,1.8,8),PALE,0,k.m(4.6,.95,s*.85),47)});
-    block(cx,cz,3,3,.9,3.2,c-PI/2);
+      for(const s of[-1,1])leap(k,4.4,2,s*.85,0,1.05,0,PALE)});
+    block(cx,cz,3,3,.9,3.2,c+.12);
     for(const s of[-1,1])chest(k,X+S(c+PI+s*.35)*9.6,.9,Z+C(c+PI+s*.35)*9.6,c+s*.35);
     yield part}
   // the observatory: scrolls and star globes below, a great spyglass and the planets above
