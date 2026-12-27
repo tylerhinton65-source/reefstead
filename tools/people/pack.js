@@ -1,41 +1,42 @@
-// packs one person: node pack.js id file.fbx idle.fbx  -> n/id.js
+// packs people: node pack.js id=file.fbx ...  -> n/id.js. id suitm or suitf takes only the clothes, id+suit only the head (it wears a suit)
 const pw=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
-const[,,id,file,idle]=process.argv;
+const ALL=process.argv.slice(2).map(a=>a.split('='));
 const srv=http.createServer((q,r)=>{if(q.url=='/'){r.writeHead(200,{'content-type':'text/html'});return r.end('<script src=b.js></script>')}const f=path.join(__dirname,decodeURIComponent(q.url));if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200);r.end(fs.readFileSync(f))});
-(async()=>{await new Promise(r=>srv.listen(0,r));const b=await pw.chromium.launch(),p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.setDefaultTimeout(200000);
-await p.goto(`http://localhost:${srv.address().port}/`);
-const o=await p.evaluate(async([file,idle,SM])=>{
+(async()=>{await new Promise(r=>srv.listen(0,r));const b=await pw.chromium.launch();
+await Promise.all([0,1,2,3].map(async w=>{const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.setDefaultTimeout(200000);await p.goto(`http://localhost:${srv.address().port}/`);
+for(const[I0,file]of ALL.filter((_,i)=>i%4==w)){
+const id=I0.split('+')[0],cloth=/^suit/.test(id),dressed=I0.includes('+suit'),sex=cloth?id.slice(-1):/Female/.test(file)?'f':'m',idle=sex+'_idle_neutral_01.fbx',keep=cloth?[1]:dressed?[0,2]:[0,1,2];
+const o=await p.evaluate(async([file,idle,SM,keep])=>{
  const T=THREE,g=await new FBXLoader().loadAsync(file);g.updateMatrixWorld(true);let m;g.traverse(o=>{if(o.isSkinnedMesh)m=o});m.skeleton.update();
  const G=m.geometry,P=G.attributes.position,N=G.attributes.normal,U=G.attributes.uv,SI=G.attributes.skinIndex,SW=G.attributes.skinWeight,M=Array.isArray(m.material)?m.material:[m.material];
- const kind=n=>/head/i.test(n)?0:/opac/i.test(n)?2:/body/i.test(n)?1:-1,B=m.skeleton.bones,Q=.01,v=new T.Vector3,w=new T.Vector3;
+ const kind=n=>/head/i.test(n)?0:/opac|glass/i.test(n)?2:/body/i.test(n)?1:-1,B=m.skeleton.bones,Q=.01,v=new T.Vector3,w=new T.Vector3;
  const bake=(i,x,y,z)=>{v.set(x,y,z);m.applyBoneTransform(i,v);return v.applyMatrix4(m.matrixWorld)};
- const D=Object.fromEntries(Object.entries(m.morphTargetDictionary).map(([k,i])=>[k.split('.').pop(),i])),MA=G.morphAttributes.position,rel=G.morphTargetsRelative;
+ const D=Object.fromEntries(Object.entries(m.morphTargetDictionary||{}).map(([k,i])=>[k.split('.').pop(),i])),MA=G.morphAttributes.position||[],rel=G.morphTargetsRelative;
  const MIX=[{AK_44_MouthSmileLeft:SM,AK_45_MouthSmileRight:SM,AU_06_CheekRaiser:.6},{AU_15_LipCornerDepressor:1,AU_17_ChinRaiser:.3},{AU_01_InnerBrowRaiser:.6,AU_02_OuterBrowRaiser:.8},{AU_04_BrowLowerer:1},{AU_45_Blink:1},{AA_VI_10_aa:1},{AA_VI_13_O:1},{AA_VI_11_E:1}];
  const miss=MIX.flatMap(q=>Object.keys(q)).filter(k=>D[k]==null);
- const V=[],key=new Map,I=[[],[],[]];
- for(const q of G.groups.length?G.groups:[{start:0,count:P.count,materialIndex:0}]){const k=kind(M[q.materialIndex].name);if(k<0)continue;
-  for(let i=q.start;i<q.start+q.count;i++){const a=G.index?G.index.getX(i):i,h=[k,P.getX(a).toFixed(3),P.getY(a).toFixed(3),P.getZ(a).toFixed(3),N.getX(a).toFixed(2),N.getY(a).toFixed(2),N.getZ(a).toFixed(2),U.getX(a).toFixed(5),U.getY(a).toFixed(5)].join();
-   let n=key.get(h);if(n==null){n=V.length;key.set(h,n);V.push(a)}I[k].push(n)}}
+ const V=[],key=new Map,I=[[],[],[]],SD=[];
+ for(const q of G.groups.length?G.groups:[{start:0,count:P.count,materialIndex:0}]){const k=kind(M[q.materialIndex].name);if(!keep.includes(k))continue;const side=!M.some(z=>/glass/i.test(z.name))||k!=2?0:/glass/i.test(M[q.materialIndex].name)?2:1;
+  for(let i=q.start;i<q.start+q.count;i++){const a=G.index?G.index.getX(i):i,h=[k,side,P.getX(a).toFixed(3),P.getY(a).toFixed(3),P.getZ(a).toFixed(3),N.getX(a).toFixed(2),N.getY(a).toFixed(2),N.getZ(a).toFixed(2),U.getX(a).toFixed(5),U.getY(a).toFixed(5)].join();
+   let n=key.get(h);if(n==null){n=V.length;key.set(h,n);V.push(a);SD.push(side)}I[k].push(n)}}
  const pos=[],nor=[],uv=[],si=[],sw=[],mo=MIX.map(()=>[]);
  V.forEach((a,n)=>{const p0=bake(a,P.getX(a),P.getY(a),P.getZ(a)).clone();pos.push(p0.x*Q,p0.y*Q,p0.z*Q);
-  const q=bake(a,P.getX(a)+N.getX(a),P.getY(a)+N.getY(a),P.getZ(a)+N.getZ(a)).clone().sub(p0).normalize();nor.push(q.x,q.y,q.z);uv.push(U.getX(a),U.getY(a));
+  const q=bake(a,P.getX(a)+N.getX(a),P.getY(a)+N.getY(a),P.getZ(a)+N.getZ(a)).clone().sub(p0).normalize();nor.push(q.x,q.y,q.z);uv.push(SD[n]?U.getX(a)/2+(SD[n]-1)/2:U.getX(a),U.getY(a));
   let W=[SW.getX(a),SW.getY(a),SW.getZ(a),SW.getW(a)],s=W.reduce((x,y)=>x+y,0)||1;si.push(SI.getX(a),SI.getY(a),SI.getZ(a),SI.getW(a));W=W.map(x=>Math.round(x/s*255));W[W.indexOf(Math.max(...W))]+=255-W.reduce((x,y)=>x+y,0);sw.push(...W);
   MIX.forEach((mx,j)=>{let x=0,y=0,z=0;for(const k in mx){const A=MA[D[k]];if(!A)continue;x+=mx[k]*(A.getX(a)-(rel?0:P.getX(a)));y+=mx[k]*(A.getY(a)-(rel?0:P.getY(a)));z+=mx[k]*(A.getZ(a)-(rel?0:P.getZ(a)))}
    if(Math.hypot(x,y,z)>.004){const r=bake(a,P.getX(a)+x,P.getY(a)+y,P.getZ(a)+z).clone().sub(p0);if(r.length()>.004)mo[j].push([n,r.x*Q,r.y*Q,r.z*Q])}})});
  // the skeleton as it stands, and how the fingers hang when somebody is relaxed
  const bones=B.map(b=>{const p=new T.Vector3,q=new T.Quaternion,s=new T.Vector3;b.matrixWorld.decompose(p,q,s);return[b.name.replace(/^Bip01_?/,''),B.indexOf(b.parent),[p.x*Q,p.y*Q,p.z*Q],q.toArray()]});
  const a=await new FBXLoader().loadAsync(idle),mx=new T.AnimationMixer(g);mx.clipAction(a.animations[0]).play();mx.setTime(1);const fing={};B.forEach((b,i)=>{if(/Finger/.test(b.name))fing[i]=b.quaternion.toArray()});
- return{pos,nor,uv,si,sw,mo,I,bones,fing,miss,n:V.length}},[file,idle,id=='jerry'?1.9:1.25]);
-await b.close();srv.close();
-console.log(id,'corners',o.n,'triangles',o.I.map(x=>x.length/3),'morphs',o.mo.map(x=>x.length),'missing',o.miss,o.bones.length);
+ return{pos,nor,uv,si,sw,mo,I,bones,fing,miss,n:V.length}},[file,idle,sex=='m'?1.9:1.25,keep]);
+if(o.miss.length)console.log(id,'missing',o.miss);console.log(id,'corners',o.n,'triangles',o.I.map(x=>x.length/3),'morphs',o.mo.map(x=>x.length),o.bones.length);
 const S=1/8192,bufs=[],put=(A,a)=>{const x=Buffer.from(new A(a).buffer);bufs.push(x);while(bufs.at(-1).length%4)bufs[bufs.length-1]=Buffer.concat([bufs.at(-1),Buffer.alloc(4-x.length%4)]);return a.length};
-const r=x=>Math.round(x*1e5)/1e5,H={n:o.n,i:[]};
+const r=x=>Math.round(x*1e5)/1e5,H={n:o.n,sex,...(dressed?{suit:'suit'+sex,skin:JSON.parse(fs.readFileSync(__dirname+'/n/skin.json'))[id]}:{}),i:[]};
 put(Int16Array,o.pos.map(x=>x/S));put(Int8Array,o.nor.map(x=>x*127));put(Float32Array,o.uv);put(Uint8Array,o.si);put(Uint8Array,o.sw);
 for(const x of o.I)H.i.push(put(Uint16Array,x));
 H.m=o.mo.map(L=>{put(Uint16Array,L.map(q=>q[0]));put(Int16Array,L.flatMap(q=>q.slice(1).map(x=>x/S*8)));return L.length});
 H.b=o.bones.map(([n,u,p,q])=>[n,u,p.map(r),q.map(r)]);H.f=Object.fromEntries(Object.entries(o.fing).map(([k,q])=>[k,q.map(r)]));
-const tex={};for(const k of['head','body','opacity','head_normal','body_normal']){const f=__dirname+'/n/'+id+'_'+k+'.webp';if(fs.existsSync(f))tex[k]='data:image/webp;base64,'+fs.readFileSync(f,'base64')}
-const LIC=fs.readFileSync('LICENSE.txt','utf8').trim();
+const tex={};const tid=cloth?'suit':id;for(const k of(cloth&&sex=='f'?[]:['head','body','opacity','head_normal','body_normal'])){const f=__dirname+'/n/'+tid+'_'+k+'.webp';if(fs.existsSync(f))tex[k]='data:image/webp;base64,'+fs.readFileSync(f,'base64')}
+const LIC=fs.readFileSync('/tmp/rb/w/LICENSE.txt','utf8').trim();
 const js=`/* A person for Gone to Atlantis, repainted from the Microsoft Rocketbox library (https://github.com/microsoft/Microsoft-Rocketbox).
    Made by tools/people (see there). js/game/cast.js brings them to life. The library's licence, which has to stay here:
 
@@ -43,4 +44,5 @@ ${LIC}
 */
 CAST.got(${JSON.stringify(id)},${JSON.stringify(H)},${JSON.stringify(Buffer.concat(bufs).toString('base64'))},${JSON.stringify(tex)});
 `;
-fs.writeFileSync(__dirname+'/n/'+id+'.js',js);console.log('KB',Math.round(js.length/1024),'shape',Math.round(Buffer.concat(bufs).length/1024))})();
+fs.writeFileSync(__dirname+'/n/'+id+'.js',js);console.log('KB',Math.round(js.length/1024),'shape',Math.round(Buffer.concat(bufs).length/1024))}
+}));await b.close();srv.close()})();

@@ -1,6 +1,6 @@
 # Making the people in `people/`
 
-They come from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT licence: fine in a game that is sold, as long as the notice ships with it, which is why it is at the top of every file in `people/`). Jerry is `Business_Male_07`, Nora `Female_Adult_15`.
+They come from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT licence: fine in a game that is sold, as long as the notice ships with it, which is why it is at the top of every file in `people/`). Jerry is `Business_Male_07`, Nora `Female_Adult_15`. Who the colonists, the bank teller and the boat dealer are is the list `WHO` at the top of `heads.py`.
 
 Work in a folder of its own, outside the repo, with these beside each other:
 - `pack.js` and `moves.js` from here, and the library's licence as `LICENSE.txt`;
@@ -8,6 +8,8 @@ Work in a folder of its own, outside the repo, with these beside each other:
 - `b.js`, a bundle that puts `THREE` (r160) and `FBXLoader` on `window`;
 - `n/`, where `paint.py` puts the repainted pictures (its paths are at the top).
 
-Then `node pack.js jerry Business_Male_07_facial.fbx m_idle_neutral_01.fbx` writes `n/jerry.js` and `node moves.js` writes `n/moves.js`. Copy them to `people/` and raise `VERSION` in `js/game/cast.js`.
+Then `node pack.js jerry=Business_Male_07_facial.fbx` writes `n/jerry.js` and `node moves.js` writes `n/moves.js` (it also needs `m_idle_neutral_01.fbx` and `f_idle_neutral_01.fbx`, from the same folder). Copy them to `people/` and raise `VERSION` in `js/game/cast.js`.
+
+**Colonists** are a head on a shared suit. Put each avatar's `.fbx` and pictures in `p/`, the pictures named `<Avatar>__head_color.png` and so on, and run `heads.py` (it needs numpy and Pillow): it repaints the heads, notes the skin colours in `n/skin.json`, and paints the one suit. How solid a dot on the suit's picture is says what it is: 1 as painted, .85 the suit's colour, .7 the trim, .55 skin. Then `node pack.js wren+suit=p/Business_Female_01.fbx` packs only the head (`+suit`), and `node pack.js suitm=p/Medical_Male_02.fbx suitf=p/Medical_Female_03.fbx` the two suits.
 
 `pack.js` keeps the shape, 80 bones and eight changes of the face out of about 170: smile, sad, brows up, brows down, blink, and three open mouths. `moves.js` keeps about ten seconds of each movement, made to loop, for men (`m`) and women (`f`).

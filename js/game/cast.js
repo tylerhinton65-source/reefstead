@@ -1,26 +1,37 @@
 /* ---------- The cast: people who look real, made from ready-made ones ----------
-   Jerry and Nora come from the Microsoft Rocketbox library (free to use and sell, its licence is in every file in people/), repainted for this game.
-   Everybody else is still modelled in js/people.js and moved by folk.js. A person here is a skin over 80 bones with two pictures, moved by recordings.
+   Everybody comes from the Microsoft Rocketbox library (free to use and sell, its licence is in every file in people/), repainted for this game.
+   A person here is a skin over 80 bones with a few pictures. Jerry, Nora, the teller and the dealer are moved by recordings alone.
+   The twelve colonists are only a head in their own file: they all wear one of two suits (suitm, suitf), dyed in their colours. FOLK works out what they do
+   and where their gear goes, CAST.dress(id) gives the body and CAST.follow(r,c,dt,clock) makes it do that. If a file can't be loaded, FOLK makes the person instead.
    people/<name>.js holds a body and its pictures, people/moves.js the recordings. They are only fetched when somebody asks for them:
    CAST.get('jerry') is 0 while loading, 1 when Jerry is there and -1 if Jerry can't be loaded (then use FOLK).
    CAST.rig(id) gives a body, CAST.pose(c,dt,clock) moves it by the same c.pose, c.says, c.mood, c.you and c.wave as FOLK.pose.
    The pictures are inside the .js files because the Windows app opens the game from disk, where a picture file can't go on a model. */
 const CAST=(()=>{
-const VERSION=1,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
+const VERSION=2,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
 const all={};
 let clips=null,names=null;
 
 /* ---- paint: the same light as everything else, plus skin that lets a little light in ----
    Surface kinds only used here: 60 clothes, 61 skin and hair on the head, 62 eyes, 63 inside of the mouth, 64 loose hair */
 KINDS.cast=[];
-const uSmooth={value:.72};
-function paint(map,normalMap){
+// u: whose colours the suit gets, and whether they are indoors (shared by everything one person is made of)
+const plain=()=>({uSuit:{value:new T.Color},uTrim:{value:new T.Color},uSkin:{value:new T.Color},uDry:{value:1},uDome:{value:new T.Vector4(0,9,0,9)}});
+function paint(map,normalMap,u=plain(),dye=0){
   // one effect for all of it: a flat bump picture and a cut-out edge cost nothing, a second effect costs loading time
   const m=wet(std({map,normalMap,side:T.DoubleSide,alphaTest:.35,envMapIntensity:.45}),{kinds:'cast'}),base=m.onBeforeCompile;
   m.onBeforeCompile=s=>{
     base(s);
-    s.uniforms.uSmooth=uSmooth;
-    s.fragmentShader='uniform float uSmooth;\n'+s.fragmentShader
+    Object.assign(s.uniforms,u,{uDye:{value:dye}});
+    // in the helmet a ponytail is tucked in: nothing on the head reaches past the glass
+    s.vertexShader='uniform float uDry;uniform vec4 uDome;\n'+s.vertexShader
+      .replace('#include <skinning_vertex>','if(uDry<.5&&abs(mk.y-60.)>.5&&transformed.y>uDome.y-.13){vec3 dm=transformed-uDome.xyz;transformed=uDome.xyz+dm*min(1.,uDome.w/length(dm));}\n#include <skinning_vertex>')
+      .replace('vU=uv;vO=position;','vMk.z=uDry>.5?-1.:0.;vU=uv;vO=position;');
+    s.fragmentShader='uniform float uDye;uniform vec3 uSuit,uTrim,uSkin;\n'+s.fragmentShader
+      // how solid a dot on the suit's picture is says what it is: 1 as painted, .85 the suit, .7 the trim, .55 skin
+      .replace('#include <alphatest_fragment>',`{float dA=diffuseColor.a,dw=fwidth(dA)*.6+.004;if(uDye>.5){float dg=diffuseColor.g/.343;vec3 q=uSkin*dg*.95;
+          q=mix(q,uTrim*dg,smoothstep(.625-dw,.625+dw,dA));q=mix(q,uSuit*dg,smoothstep(.775-dw,.775+dw,dA));diffuseColor.rgb=mix(q,diffuseColor.rgb,smoothstep(.925-dw,.925+dw,dA));diffuseColor.a=1.;}}
+        #include <alphatest_fragment>`)
       .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
         roughnessFactor=kd(60.)?.86:kd(61.)?.62:kd(62.)?.12:kd(64.)?.55:.9;`.replace(/kd\((\d+)\.\)/g,'(abs(vMk.y-$1.)<.5)'))
       .replace('float rm=1.-abs(dot(normal,normalize(vViewPosition)));',`float rm=1.-abs(dot(normal,normalize(vViewPosition)));
@@ -28,7 +39,8 @@ function paint(map,normalMap){
           if(abs(K-61.)<.5)outgoingLight+=diffuseColor.rgb*vec3(1.,.42,.3)*smoothstep(.06,.2,diffuseColor.r)*(.11*smoothstep(-.6,.2,wr)*smoothstep(.8,.1,wr)+.12*rm*rm);
           else if(abs(K-62.)<.5){vec3 h=normalize(normalize(vViewPosition)+normalize((viewMatrix*vec4(.3,.8,.25,0.)).xyz+vec3(0.,0.,.9)));outgoingLight=outgoingLight*.82+vec3(.8)*smoothstep(.986,.994,dot(normal,h));}
           else if(abs(K-63.)<.5)outgoingLight=diffuseColor.rgb*.42;                       // no lamp reaches in there
-          else if(abs(K-64.)<.5)outgoingLight+=diffuseColor.rgb*.35*rm*rm;}`)
+          else if(abs(K-64.)<.5)outgoingLight+=diffuseColor.rgb*.35*rm*rm;
+          if(vMk.z>-.5&&K>60.5)outgoingLight+=diffuseColor.rgb*vec3(1.,.82,.62)*.5*clamp(.55+.45*normal.z,0.,1.);}   // the lamp inside the helmet`)
   };
   m.customProgramCacheKey=()=>'cast';
   return m
@@ -51,7 +63,60 @@ function get(id){
   fetchJs(id);
   const a=all[id];
   if(src[id].bad||src.moves.bad||a&&a.bad)return-1;
-  return a&&a.ready&&clips?1:0
+  if(!a||!a.ready||!clips)return 0;
+  if(a.H.suit&&!a.mats){ // a colonist: the head needs its suit
+    fetchJs('suitm'); // the pictures of both suits are in here
+    fetchJs(a.H.suit);
+    if(src.suitm.bad||src[a.H.suit].bad)return-1;
+    const b=all[a.H.suit],p=all.suitm;
+    if(!b||!b.ready||!p||!p.ready)return 0;
+    a.geo=sew(a.geo,b.geo,a.H,b.H);
+    const u=a.u=plain();
+    a.mats=[paint(a.pics[0],a.pics[1],u),paint(p.pics[2],p.pics[3],u,1),paint(a.pics[4],flat,u)]
+  }
+  return 1
+}
+// a head and a suit in one shape, so a person stays one skin
+function sew(h,b,H,B){
+  const g=new T.BufferGeometry,n=H.n,m=B.n,to=B.b.map(q=>H.b.findIndex(k=>k[0]==q[0]));
+  for(const k in h.attributes){
+    const x=h.attributes[k],y=b.attributes[k],v=new x.array.constructor(x.array.length+y.array.length);
+    v.set(x.array);
+    v.set(k=='skinIndex'?y.array.map(i=>to[i]):y.array,x.array.length);
+    g.setAttribute(k,new T.BufferAttribute(v,x.itemSize,x.normalized))
+  }
+  // a scarf lies over the suit: the cloth well under it is left out, and at its edge it steps back a little
+  const P=g.attributes.position.array,N=g.attributes.normal.array,low=[],under=new Uint8Array(m);
+  for(let i=0,t=h.index.array;i<t.length;i+=3){
+    const q=[t[i]*3,t[i+1]*3,t[i+2]*3];
+    if(q.every(j=>P[j+1]<1.42&&P[j+1]>.9))for(const[a,b,c]of[[1,0,0],[.5,.5,0],[0,.5,.5],[.5,0,.5],[.34,.33,.33]])low.push([0,1,2].map(e=>P[q[0]+e]*a+P[q[1]+e]*b+P[q[2]+e]*c))
+  }
+  if(low.length>1500)for(let v=0;v<m;v++){
+    const i=(n+v)*3;
+    if(P[i+1]<.95)continue;
+    let d=1,below=0;
+    for(const q of low){
+      const l=(P[i]-q[0])**2+(P[i+1]-q[1])**2+(P[i+2]-q[2])**2;
+      d=Math.min(d,l);
+      if(l<.0144&&q[1]<P[i+1]-.05)below=1
+    }
+    under[v]=P[i+1]>1.37&&Math.abs(P[i])<.16||P[i+1]>1.21&&below&&d<.0049?1:0;
+    const k=ss(.1,.05,Math.sqrt(d))*.018/127;
+    for(let e=0;e<3;e++)P[i+e]-=N[i+e]*k
+  }
+  const I=[...h.index.array.slice(0,H.i[0])],suit=[],hair=h.index.array.slice(H.i[0]);
+  for(let i=0,t=b.index.array;i<t.length;i+=3)if(!(under[t[i]]&&under[t[i+1]]&&under[t[i+2]]))suit.push(t[i]+n,t[i+1]+n,t[i+2]+n);
+  g.setIndex([...I,...suit,...hair]);
+  g.addGroup(0,I.length,0);
+  g.addGroup(I.length,suit.length,1);
+  if(hair.length)g.addGroup(I.length+suit.length,hair.length,2);
+  g.morphTargetsRelative=true;
+  g.morphAttributes.position=h.morphAttributes.position.map(q=>{
+    const f=new Float32Array((n+m)*3);
+    f.set(q.array);
+    return new T.BufferAttribute(f,3)
+  });
+  return g
 }
 const bytes=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer;
 function moves(n,H,data){
@@ -72,10 +137,11 @@ async function picture(url,color){
   i.src=url;
   await i.decode();
   let from=i;
-  if(coarse&&i.width>1024){ // a phone's screen can't show more
+  if(coarse&&i.width>512){ // a phone's screen can't show more
     from=document.createElement('canvas');
-    from.width=from.height=1024;
-    from.getContext('2d').drawImage(i,0,0,1024,1024)
+    from.width=i.width/2;
+    from.height=i.height/2;
+    from.getContext('2d').drawImage(i,0,0,from.width,from.height)
   }
   const t=new T.Texture(from);
   if(color)t.colorSpace=T.SRGBColorSpace;
@@ -86,7 +152,8 @@ async function picture(url,color){
 }
 // a file in people/ calls this: H says how the numbers in data are laid out
 function got(id,H,data,pics){
-  const a=all[id]={ready:false,H,sex:SEX[id]||'m'},b=bytes(data),n=H.n;
+  const a=all[id]={ready:false,H,sex:H.sex||SEX[id]||'m'},b=bytes(data),n=H.n,hips=H.b.findIndex(k=>k[0]=='Pelvis'),root=H.b[hips][1];
+  if(root>=0){H.b[hips][1]=-1;H.b[root][1]=hips} // some come with a bone above the hips. The hips lead here
   let at=0;
   const take=(A,k)=>{const r=new A(b,at,k);at+=Math.ceil(r.byteLength/4)*4;return r};
   const g=a.geo=new T.BufferGeometry,att=(k,v,s,norm)=>g.setAttribute(k,new T.BufferAttribute(v,s,norm));
@@ -97,7 +164,7 @@ function got(id,H,data,pics){
   att('skinIndex',Uint16Array.from(take(Uint8Array,n*4)),4);
   att('skinWeight',new Uint8Array(take(Uint8Array,n*4)),4,true);
   att('color',new Uint8Array(n*3).fill(255),3,true);
-  const idx=[],mk=new Float32Array(n*3);
+  const idx=[],mk=new Float32Array(n*3),at3=g.attributes.position.array;
   H.i.forEach((k,j)=>{
     const t=take(Uint16Array,k);
     g.addGroup(idx.length,k,j);
@@ -105,8 +172,7 @@ function got(id,H,data,pics){
       idx.push(v);
       const x=uv[v*2],y=uv[v*2+1];
       // on the head's picture the mouth and the eye sit in the corner below the neck
-      mk[v*3+1]=j==1?60:j==2?64:y<.16&&x>.2&&x<.36?62:y<.405&&x<.225?63:61;
-      mk[v*3+2]=-1
+      mk[v*3+1]=j==1?60:j==2?64:y<.16&&x>.2&&x<.36?62:y<.405&&x<.225&&Math.abs(at3[v*3])<.05&&at3[v*3+1]>1.45?63:61
     }
   });
   g.setIndex(idx);
@@ -117,15 +183,15 @@ function got(id,H,data,pics){
     v.forEach((q,i)=>{for(let e=0;e<3;e++)f[q*3+e]=d[i*3+e]/65536});
     return new T.BufferAttribute(f,3)
   });
-  Promise.all([picture(pics.head,1),picture(pics.head_normal),picture(pics.body,1),picture(pics.body_normal),pics.opacity?picture(pics.opacity,1):white]).then(p=>{
+  Promise.all(['head','head_normal','body','body_normal','opacity'].map(k=>pics[k]?picture(pics[k],!/normal/.test(k)):k=='opacity'?white:null)).then(p=>{
     a.pics=p;
-    a.mats=[paint(p[0],p[1]),paint(p[2],p[3]),paint(p[4],flat)];
+    if(p[0]&&p[2])a.mats=[paint(p[0],p[1]),paint(p[2],p[3]),paint(p[4],flat)];
     a.ready=true
   },()=>a.bad=true)
 }
 
 /* ---- a body ---- */
-function rig(id){
+function skin(id){
   const a=all[id],H=a.H,g=new T.Group,bones=H.b.map(([n])=>{const b=new T.Bone;b.name=n;return b}),J={},from=new T.Matrix4,one=new T.Vector3(1,1,1);
   const place=H.b.map(([,,p,q])=>new T.Matrix4().compose(new T.Vector3(...p),new T.Quaternion(...q),one));
   H.b.forEach(([n,u],i)=>{
@@ -138,13 +204,17 @@ function rig(id){
   const body=new T.SkinnedMesh(a.geo,a.mats);
   body.bind(new T.Skeleton(bones),new T.Matrix4);
   body.frustumCulled=false;
-  body.castShadow=body.receiveShadow=true;
+  body.receiveShadow=true;
   g.add(body);
   for(const i in H.f)bones[i].quaternion.fromArray(H.f[i]); // relaxed fingers
   const eye=['LEye','REye'].map(n=>({b:J[n],q:J[n].quaternion.clone()}));
-  g.visible=false;
-  return{g,j:J,body,id,cast:true,w:{id,size:1},moves:clips[a.sex],drive:names.map(n=>J[n]),wt:{idle:1},t:{},eye,face:[0,0,0,0,0,0,0,0],turn:[0,0],look:[0,0],
-    blink:2,dart:0,to:[0,0],u:{uFeel:{value:new T.Vector4}}}
+  return{g,j:J,body,id,cast:true,moves:clips[a.sex],drive:names.map(n=>J[n]),wt:{idle:1},t:{},eye}
+}
+function rig(id){
+  const r=skin(id);
+  r.g.visible=false;
+  r.body.castShadow=true;
+  return Object.assign(r,{w:{id,size:1},turn:[0,0],look:[0,0],blink:2,dart:0,to:[0,0],u:{uFeel:{value:new T.Vector4}}})
 }
 
 /* ---- moving ---- */
@@ -163,28 +233,27 @@ function aim(r,b,n,x,y,z,k){
   qA.setFromUnitVectors(vA,vC.set(x,y,z).normalize());
   nudge(r,b,qC.identity().slerp(qA,k))
 }
-function pose(c,dt,clock){
-  const r=c.r,g=r.g,go=c.pose=='walk'&&c.speed>.05,say=c.says||0,loud=c.mood&&c.mood[1]>.55;
-  const want=c.pose=='sit'?'sit':go?'walk':'',k=1-Math.exp(-dt*(c.pose=='sit'||r.wt.sit>.02?30:7));
-  // how much of each recording to use. They fade into each other
-  for(const n in r.moves){
-    let to=n==want?1:0;
-    if(!want)to=n=='idle'?1-say:n=='talk'?(loud&&r.moves.mad?0:say):n=='mad'?(loud?say:0):0;
-    r.wt[n]=mix(r.wt[n]||0,to,k)
-  }
+// how much of each recording to use. They fade into each other. Leaves the place of the hips in vC
+function play(r,c,dt,k,to){
+  for(const n in r.moves)r.wt[n]=mix(r.wt[n]||0,to(n),k);
   let sum=0;
   vC.set(0,0,0);
   for(const n in r.moves){
     const w=r.wt[n],m=r.moves[n];
     if(w<.004)continue;
     // a walk keeps step with the ground, the others with the clock
-    const t=r.t[n]=m.go?(c.stride||0)/m.go%1*m.n:((r.t[n]??(c.i*31)%m.n)+dt/m.d*m.n)%m.n,i=Math.floor(t),f=t-i,o=(i+1)%m.n,N=names.length*4,h=w/(sum+=w);
+    const go=m.go*(c.size||1),t=r.t[n]=m.go?(c.stride||0)/go%1*m.n:((r.t[n]??(c.i*31)%m.n)+dt/m.d*m.n)%m.n,i=Math.floor(t),f=t-i,o=(i+1)%m.n,N=names.length*4,h=w/(sum+=w);
     r.drive.forEach((b,j)=>{
       read(qA,m.q,i*N+j*4).slerp(read(qB,m.q,o*N+j*4),f);
       if(h>=1)b.quaternion.copy(qA);else b.quaternion.slerp(qA,h)
     });
     for(let e=0;e<3;e++)vC.setComponent(e,mix(vC.getComponent(e),mix(m.p[i*3+e],m.p[o*3+e],f)/8192,h))
   }
+}
+function pose(c,dt,clock){
+  const r=c.r,g=r.g,go=c.pose=='walk'&&c.speed>.05,say=c.says||0,loud=c.mood&&c.mood[1]>.55;
+  const want=c.pose=='sit'?'sit':go?'walk':'',k=1-Math.exp(-dt*(c.pose=='sit'||r.wt.sit>.02?30:7));
+  play(r,c,dt,k,n=>want?(n==want?1:0):n=='idle'?1-say:n=='talk'?(loud&&r.moves.mad?0:say):n=='mad'?(loud?say:0):0);
   r.j.Pelvis.position.copy(vC);
   g.position.copy(c.p);
   g.rotation.set(0,c.yaw,0);
@@ -228,19 +297,191 @@ function wave(r,k,clock){
   nudge(r,J.R_Forearm,qC.setFromAxisAngle(along,a*.45));
   nudge(r,J.R_Hand,qC.setFromAxisAngle(along,a*.55))
 }
+// calm: how friendly the face is when it rests
+function mouth(body,f,lid,open,t,s,calm=0){
+  const F=body.morphTargetInfluences,kind=Math.sin(t*7.3)*.6+Math.sin(t*11.9)*.4;
+  const to=[Math.max(0,f.x)*.75+calm,Math.max(0,-f.x)*.9,Math.max(0,f.y)+calm*.35,Math.max(0,f.z),0,open*.5*ss(-.5,.1,kind)*ss(.95,.4,kind),open*.65*ss(.2,.8,kind),open*.6*ss(-.1,-.7,kind)];
+  to.forEach((v,i)=>F[i]=mix(F[i]||0,v,s));
+  F[4]=Math.max(lid,clamp(f.w,0,1)*.55)
+}
 // smile, sad, brows up, brows down, blink, and three shapes of an open mouth
 function features(r,c,dt,clock,ex,ey){
-  const open=FEEL.face(c,dt,clock,false),f=r.u.uFeel.value,F=r.body.morphTargetInfluences,s=Math.min(1,dt*20);
+  const open=FEEL.face(c,dt,clock,false),s=Math.min(1,dt*20);
   r.blink-=dt;
   if(r.blink<-.16)r.blink=1.4+R()*4;
-  const lid=r.blink<0?Math.sin(clamp(-r.blink/.16,0,1)*PI):0,kind=Math.sin(clock*7.3+c.i)*.6+Math.sin(clock*11.9)*.4;
-  const to=[Math.max(0,f.x)*.75,Math.max(0,-f.x)*.9,Math.max(0,f.y),Math.max(0,f.z),0,open*.5*ss(-.5,.1,kind)*ss(.95,.4,kind),open*.65*ss(.2,.8,kind),open*.6*ss(-.1,-.7,kind)];
-  to.forEach((v,i)=>F[i]=mix(F[i]||0,v,s));
-  F[4]=Math.max(lid,clamp(f.w,0,1)*.55);
+  mouth(r.body,r.u.uFeel.value,r.blink<0?Math.sin(clamp(-r.blink/.16,0,1)*PI):0,open,clock+c.i,s);
   if((r.dart-=dt)<0){r.dart=.5+R()*2.2;r.to=c.you?[(R()-.5)*.07,(R()-.5)*.05]:[(R()-.5)*.5,(R()-.6)*.18]}
   r.look[0]=mix(r.look[0],clamp(ex+r.to[0],-.45,.45),s);
   r.look[1]=mix(r.look[1],clamp(ey+r.to[1],-.25,.25),s);
   for(const e of r.eye){e.b.quaternion.copy(e.q);nudge(r,e.b,qC.setFromEuler(eul.set(r.look[1],r.look[0],0)))}
+}
+
+/* ---- colonists: a body for FOLK ----
+   FOLK's joints are put where this body has them (place), its angles are carried over to the bones, and the gear and whatever they hold are pinned back on. */
+const SUITED=new Set(['wren','juno','otto','mara','theo','ines','kofi','yuki','samir','freya','amina','bo']);
+const down=new T.Vector3(0,-1,0),one3=new T.Vector3(1,1,1),bindOf=(H,n)=>{const b=H.b.find(k=>k[0]==n);return{p:new T.Vector3(...b[2]),q:new T.Quaternion(...b[3])}};
+// where the joints go, seen from the hips, in the words of BONES in people.js
+const DOME={m:[-.043,.022],f:[-.047,.012]}; // and how much lower and further forward the helmet sits on that chest
+const GEAR={m:[.032,.004],f:[-.036,-.046]}; // how much higher and further forward the chest, tank and helmet sit than on the bodies made in code
+function place(id){
+  const a=all[id];
+  if(a.place)return a.place;
+  const at=n=>bindOf(a.H,n).p,hip=at('L_Thigh').y+.04,[dy,dz]=GEAR[a.sex],h=at('Head'),P={chest:[0,.16+dy,dz],head:[0,h.y-hip,h.z],tail:[0,h.y-hip+.08,h.z-.09]};
+  const sh=at('L_UpperArm'),up=sh.distanceTo(at('L_Forearm')),lo=at('L_Forearm').distanceTo(at('L_Hand')),th=at('L_Thigh').distanceTo(at('L_Calf')),ca=at('L_Calf').distanceTo(at('L_Foot'))+.05;
+  for(const s of[1,-1]){
+    const e=s>0?'L':'R',x=s*sh.x,y=sh.y-hip,l=s*.088;
+    P['arm'+e]=[x,y,sh.z];P['elbow'+e]=[x,y-up,sh.z];P['hand'+e]=[x,y-up-lo,sh.z];P['grip'+e]=[x,y-up-lo-.08,sh.z];
+    P['leg'+e]=[l,-.04,0];P['knee'+e]=[l,-.04-th,0];P['foot'+e]=[l,-.04-th-ca,0];P['fin'+e]=[l,-.04-th-ca-.035,PEOPLE.BONES.find(b=>b[0]=='fin'+e)[2][2]]
+  }
+  return a.place={P,hip,dy,dz,at:{hip:[.088,-.04,0],knee:-th,ankle:-ca}}
+}
+// how far out the front (s 1) or back (s -1) of the suit is, for straps and tank. The numbers are those of a body made in code
+function depth(id){
+  const a=all[id],{hip,dy,dz}=place(id),p=a.geo.attributes.position,I=a.geo.index.array,G=a.geo.groups[1],F=[];
+  for(let i=G.start;i<G.start+G.count;i+=3){
+    const t=[I[i],I[i+1],I[i+2]].map(v=>[p.getX(v),p.getY(v)-hip-dy,p.getZ(v)-dz]);
+    if(t.every(v=>Math.abs(v[0])<.24&&v[1]>-.1&&v[1]<.62))F.push(t)
+  }
+  return(x,y,s)=>{
+    let z=null;
+    for(const[A,B,C]of F){
+      const d=(B[1]-C[1])*(A[0]-C[0])+(C[0]-B[0])*(A[1]-C[1]),u=((B[1]-C[1])*(x-C[0])+(C[0]-B[0])*(y-C[1]))/d,v=((C[1]-A[1])*(x-C[0])+(A[0]-C[0])*(y-C[1]))/d;
+      if(!(u>=0&&v>=0&&u+v<=1))continue;
+      const q=u*A[2]+v*B[2]+(1-u-v)*C[2];
+      if(z==null||(q-z)*s>0)z=q
+    }
+    return z??s*.11
+  }
+}
+function dress(w){
+  const a=all[w.id],r=skin(w.id),H=a.H,{hip,P}=place(w.id),fit={},B=n=>bindOf(H,n);
+  const u=a.u,c=k=>{const q=new T.Color(w[k]),g=q.r*.3+q.g*.59+q.b*.11;return q.lerp(new T.Color(g,g,g),.14).multiplyScalar(.8)}; // cloth, not paint
+  u.uSuit.value=c('suit');
+  u.uTrim.value=c('trim');
+  u.uSkin.value=new T.Color().setRGB(...H.skin,T.SRGBColorSpace);
+  u.uDome.value.set(0,hip+P.chest[1]+.592+DOME[a.sex][0]-.0152,P.chest[2]-.006+DOME[a.sex][1],.151);
+  // every bone as it is when FOLK's joint is not turned at all: arms straight down, palms in
+  const line=(n,o)=>{const b=B(n);return new T.Quaternion().setFromUnitVectors(B(o).p.sub(b.p).normalize(),down).multiply(b.q)};
+  for(const n of['Pelvis','Spine','Spine1','Spine2','Neck','Head','L_Clavicle','R_Clavicle','L_Foot','R_Foot'])fit[n]=B(n).q;
+  r.curl=[];
+  for(const e of['L','R']){
+    const s=e=='L'?1:-1,f=n=>B(e+'_'+n);
+    fit[e+'_Thigh']=line(e+'_Thigh',e+'_Calf');
+    fit[e+'_Calf']=line(e+'_Calf',e+'_Foot');
+    fit[e+'_UpperArm']=line(e+'_UpperArm',e+'_Forearm');
+    fit[e+'_Forearm']=line(e+'_Forearm',e+'_Hand');
+    const h=f('Hand'),along=f('Finger2').p.sub(h.p).normalize(),palm=f('Finger1').p.sub(f('Finger4').p).cross(along).multiplyScalar(-s).normalize();
+    const m=new T.Matrix4,face=(x,y)=>new T.Quaternion().setFromRotationMatrix(m.makeBasis(x,y,new T.Vector3().crossVectors(x,y)));
+    palm.addScaledVector(along,-palm.dot(along)).normalize();
+    fit[e+'_Hand']=face(new T.Vector3(-s,0,0),down).multiply(face(palm,along).invert()).multiply(h.q);
+    // half of the turn of the wrist happens in the forearm
+    const q=new T.Quaternion().setFromUnitVectors(f('Hand').p.sub(f('Forearm').p).normalize(),down),was=palm.clone().applyQuaternion(q),turn=Math.atan2(-was.z*-s,was.x*-s);
+    fit[e+'_Forearm'].premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-turn*.5));
+    // which way each finger bends, as its own bone sees it
+    for(const i of[0,1,2,3,4])for(const o of['','1','2']){
+      const n=e+'_Finger'+i+o;
+      if(!r.j[n])continue;
+      const b=B(n),x=new T.Vector3().crossVectors(along,palm).normalize().applyQuaternion(b.q.clone().invert());
+      r.curl.push({b:r.j[n],q:r.j[n].quaternion.clone(),x,k:i?o?1.05:.85:.3,e})
+    }
+  }
+  const hb=fit.Head.clone();
+  r.headIn=hb.clone().invert();
+  r.headB=hb;
+  for(const n in fit)r.j[n].bind=fit[n];
+  // pins: a joint of FOLK as seen from the bone it sits on
+  const pin=(n,x,y,z)=>new T.Matrix4().compose(new T.Vector3(x,y,z).applyQuaternion(fit[n].clone().invert()),fit[n].clone().invert(),one3),s2=B('Spine2').p;
+  r.pins=[['chest','Spine2',pin('Spine2',P.chest[0]-s2.x,P.chest[1]+hip-s2.y,P.chest[2]-s2.z)]];
+  for(const e of['L','R'])r.pins.push(['hand'+e,e+'_Hand',pin(e+'_Hand',0,0,0)],['foot'+e,e+'_Foot',pin(e+'_Foot',0,-.05,0)]);
+  r.hip=hip;
+  r.rest=r.j.Pelvis.position.clone();
+  r.dry=u.uDry;
+  r.k=0;
+  r.g.position.y=-hip;
+  return r
+}
+const TREE=['Pelvis','Spine','Spine1','Spine2','Neck','Head','L_Clavicle','L_UpperArm','L_Forearm','L_Hand','R_Clavicle','R_UpperArm','R_Forearm','R_Hand','L_Thigh','L_Calf','L_Foot','R_Thigh','R_Calf','R_Foot'];
+const W={},clipQ=TREE.map(()=>new T.Quaternion),m1=new T.Matrix4,m2=new T.Matrix4,qD=new T.Quaternion,qE=new T.Quaternion;
+for(const n of TREE)W[n]=new T.Quaternion;
+// r is FOLK's rig, already posed. see: how much the head keeps to where FOLK turned it while a recording plays
+function follow(r,c,dt,clock,go,see,hello){
+  const s=r.skin,J=r.j,A=s.j,g=r.g,Q=n=>J[n].quaternion,say=Math.max(c.talk>clock?1:0,FEEL.talking(c,clock));
+  // standing, talking and walking are recordings. Everything else, and a wave, is FOLK's
+  const want=!c.out&&(c.pose=='stand'||c.pose=='walk')?1:0,k=s.k=want||s.k>.002?mix(s.k,want,Math.min(1,dt*6)):0;
+  if(k){
+    play(s,{i:c.i,stride:c.stride,size:r.w.size},dt,1-Math.exp(-dt*7),n=>n=='walk'?go:n=='talk'?(1-go)*say:n=='idle'?(1-go)*(1-say):0);
+    vA.copy(vC);
+    TREE.forEach((n,i)=>clipQ[i].copy(A[n].quaternion))
+  }
+  // where FOLK wants each bone, seen from the hips
+  const chest=Q('chest');
+  W.Pelvis.identity();
+  W.Spine.identity().slerp(chest,.35);
+  W.Spine1.identity().slerp(chest,.75);
+  W.Spine2.copy(chest);
+  W.Head.copy(chest).multiply(Q('head'));
+  W.Neck.copy(chest).slerp(W.Head,.3);
+  for(const e of['L','R']){
+    const q=e+'_';
+    W[q+'UpperArm'].copy(chest).multiply(Q('arm'+e));
+    W[q+'Forearm'].copy(W[q+'UpperArm']).multiply(Q('elbow'+e));
+    W[q+'Hand'].copy(W[q+'Forearm']).multiply(Q('hand'+e));
+    W[q+'Forearm'].multiply(qA.setFromAxisAngle(vB.set(0,1,0),J['hand'+e].rotation.y*.5));
+    // an arm held high lifts the shoulder
+    vB.set(0,-1,0).applyQuaternion(Q('arm'+e));
+    const high=Math.max(0,Math.acos(clamp(-vB.y,-1,1))-1.2)*.38;
+    W[q+'Clavicle'].copy(chest);
+    if(high){vB.cross(down).normalize();W[q+'Clavicle'].multiply(qA.setFromAxisAngle(vB,-high))}
+    W[q+'Thigh'].copy(Q('leg'+e));
+    W[q+'Calf'].copy(W[q+'Thigh']).multiply(Q('knee'+e));
+    W[q+'Foot'].copy(W[q+'Calf']).multiply(Q('foot'+e))
+  }
+  for(const n of TREE)W[n].multiply(A[n].bind);
+  TREE.forEach((n,i)=>{
+    const b=A[n],up=i?W[b.parent.name]:null,h=k&&hello&&/^R_(Upper|Fore|Hand)/.test(n)?k*(1-hello):k;
+    qA.copy(W[n]);
+    if(up)qA.premultiply(qB.copy(up).invert());
+    if(!i)qA.premultiply(qB.identity());
+    b.quaternion.copy(qA);
+    if(h)b.quaternion.slerp(clipQ[i],h)
+  });
+  A.Pelvis.position.copy(s.rest);
+  s.g.position.set(0,-s.hip,0);
+  s.g.quaternion.identity();
+  g.updateWorldMatrix(true,false);
+  if(k){
+    // a recording stands on the floor and leans by itself, whatever FOLK's hips do
+    A.Pelvis.position.lerp(vA,k);
+    qB.copy(g.quaternion).invert();
+    vB.copy(c.p).sub(g.position).applyQuaternion(qB).divideScalar(r.w.size);
+    s.g.position.lerp(vB,k);
+    s.g.quaternion.slerp(qB.multiply(qA.setFromAxisAngle(vC.set(0,1,0),c.yaw)),k)
+  }
+  s.g.updateMatrixWorld(true);
+  if(k){
+    // the head looks where FOLK wants it to
+    g.getWorldQuaternion(qD);
+    A.Neck.getWorldQuaternion(qE);
+    qA.copy(qD).multiply(W.Head); // wanted
+    A.Head.getWorldQuaternion(qB);
+    qB.slerp(qA,see*k);
+    A.Head.quaternion.copy(qE.invert().multiply(qB))
+  }
+  const u=r.u.uMood.value,f=!r.far;
+  if(f){
+    for(const q of s.curl)q.b.quaternion.copy(q.q).multiply(qA.setFromAxisAngle(q.x,Math.max(0,r.a['g'+q.e]-.1)*q.k*(1-k)));
+    qA.setFromEuler(eul.set(-u.z,u.y,0)).premultiply(s.headIn).multiply(s.headB);
+    for(const e of s.eye)e.b.quaternion.copy(qA).multiply(e.q);
+    mouth(s.body,r.u.uFeel.value,u.x,u.w,clock+c.i,Math.min(1,dt*20),.24)
+  }
+  s.g.updateMatrixWorld(true);
+  // the gear, and what they hold, go where the bones went
+  for(const[n,b,m]of s.pins){
+    const j=J[n];
+    j.parent.updateWorldMatrix(true,false);
+    m2.copy(j.parent.matrixWorld).invert().multiply(m1.multiplyMatrices(A[b].matrixWorld,m));
+    m2.decompose(j.position,j.quaternion,vB)
+  }
 }
 
 /* ---- loading and tidying ---- */
@@ -257,6 +498,6 @@ function spare(){
   return[o]
 }
 // gives the graphics card its memory back when nobody is on screen. It all comes back by itself
-function away(){for(const id in all){const a=all[id];if(a.ready){a.geo.dispose();for(const p of a.pics)p.dispose()}}}
-return{get,rig,pose,got,moves,spare,away}
+function away(){for(const id in all){const a=all[id];if(a.ready&&!a.H.suit&&!/^suit/.test(id)){a.geo.dispose();for(const p of a.pics)p&&p.dispose()}}}
+return{SUITED,dome:id=>DOME[all[id].sex],get,rig,pose,got,moves,spare,away,place,depth,dress,follow}
 })();

@@ -197,8 +197,8 @@ function build2(n){
 const ROLES={
   jerry:{real:1,who:()=>PEOPLE.JERRY},
   nora:{real:1,only:1,who:()=>PEOPLE.NORA},
-  teller:{who:()=>({...PEOPLE.NORA,id:'teller',suit:'#33506b',hair:'#6b4a2c'})},
-  dealer:{who:()=>({...PEOPLE.MORE.find(w=>w.id=='bo'),id:'dealer',suit:'#d9a427',trim:'#8d4a38',hair:'#b9b2a6'})}
+  teller:{real:1,who:()=>({...PEOPLE.NORA,id:'teller',suit:'#33506b',hair:'#6b4a2c'})},
+  dealer:{real:1,who:()=>({...PEOPLE.MORE.find(w=>w.id=='bo'),id:'dealer',suit:'#d9a427',trim:'#8d4a38',hair:'#b9b2a6'})}
 };
 const COOLER=[-.95,3.1]; // where Nora stands at first, by the water
 const cooler=()=>{if(here=='office'&&folk.nora){folk.nora.p.set(COOLER[0],UP,COOLER[1]);folk.nora.yaw=2.6}};
