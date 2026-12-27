@@ -5,7 +5,7 @@
 const MASONRY=(()=>{
 const{T,PI,TAU,S,C,mix,hash,STONE,PALE,DARK,GOLD,AQUA,EMBER,note,post,block,geom,hewn,sweep,ringTop,put,tone,blk,lamp,shard,archWall,grow,glowRing}=ATLANTIS.kit;
 const DIM=.34,NAVY='#1f4f78',WINE='#8c3340',TEAL='#2f7f82',WOOD='#7a5a3c';
-let small=false;
+let small=false,walls=[]; // walls: where the doors and windows of this building are, so that painted strips keep off them
 // everything f adds gets less daylight, as it is indoors
 function inside(k,f,dim=DIM){
   const v0=k.cur.m.length;f();
@@ -46,6 +46,7 @@ function wall(k,[x0,z0],[x1,z1],y,h,ops=[],o={}){
       if(y0)blk(k,w+b*2+.2,.24,t+.5,a,y0-.1,0,PALE,0,0,0,.05,47)
     }
   });
+  walls.push({x0,z0,c,q,L,ops:ops.map(([a,w,oh,y0=0])=>[a,w/2+Math.min(.5,w*.16)+.06,y+y0-.2,y+y0+oh+Math.min(.5,w*.16)+.04])});
   const e=t/2+.02;
   note((X,Y,Z)=>{
     if(Y<y||Y>y+h)return false;
@@ -119,12 +120,26 @@ function roundRail(k,R,y,n,skip){
   }
   note((X,Y,Z)=>Y>y&&Y<y+1.15&&Math.abs(Math.hypot(X,Z)-R)<.25&&!(skip&&skip(Math.atan2(X,Z))),-R-1,R+1,-R-1,R+1)
 }
-// stairs of floating steps, from the floor y0 at z0 up to y1 at z1
-function flight(k,x,z0,z1,w,y0,y1){
-  const n=Math.round((y1-y0)/.3),d=(z1-z0)/n,sl=(y1-y0)/(z1-z0);
-  for(let i=0;i<n;i++)blk(k,w,.26,Math.abs(d)+.1,x,y0+(i+1)*(y1-y0)/n-.13,z0+(i+.5)*d,PALE,0,0,0,.03,47);
-  for(const s of[-1,1])k.st([x+s*w*.42,y0-.1,z0],[x+s*w*.42,y1-.35,z1],.16,STONE,5);
-  note((X,Y,Z)=>Math.abs(X-x)<w/2&&Z>Math.min(z0,z1)&&Z<Math.max(z0,z1)&&Math.abs(Y-(y0+(Z-z0)*sl))<.24,x-w,x+w,Math.min(z0,z1),Math.max(z0,z1))
+/* stairs of solid stone, from the floor y0 at z0 up to y1 at z1. sides: which sides have a railing, -1 and 1.
+   bare: the side that needs no post at the top, because other stairs have theirs there */
+function flight(k,x,z0,z1,w,y0,y1,sides=[],bare){
+  const H=y1-y0,L=Math.abs(z1-z0),dir=Math.sign(z1-z0),n=Math.round(H/.29),d=L/n,h=H/n,sl=H/L,s=new T.Shape;
+  s.moveTo(0,0);
+  for(let i=0;i<n;i++){const X=i*d,Y=(i+1)*h;s.lineTo(X,Y-.08);s.lineTo(X-.05,Y-.08);s.lineTo(X-.05,Y);s.lineTo(X+d,Y)}
+  s.lineTo(L,H-.95);s.lineTo(.95/sl,0);s.closePath();
+  const g=new T.ExtrudeGeometry(s,{depth:w,bevelEnabled:false,curveSegments:1});g.translate(0,0,-w/2);g.rotateY(-dir*PI/2);
+  put(k,g,PALE,47,x,y0,z0);
+  const t=-Math.atan2(H,L)*dir,l=Math.hypot(H,L),line=Z=>y0+Math.abs(Z-z0)*sl;
+  for(const e of sides){
+    const X=x+e*(w/2-.16);
+    blk(k,.3,.18,l,X,y0+H/2+1.12,z0+dir*L/2,PALE,t,0,0,.05,47);
+    for(const[Z,Y]of[[z0+dir*.12,y0],[z1-dir*.12,y1]]){if(e==bare&&Y==y1)continue;blk(k,.42,1.5,.42,X,Y+.72,Z,PALE,0,0,0,.05,47);k.sp(.2,X,Y+1.6,Z,GOLD,0,1,1,1,small?6:10)}
+    for(let i=1;i<n-1;i+=2){const Z=z0+dir*(i+.5)*d,Y=y0+(i+1)*h;put(k,sweep([[.08,0],[.14,.3],[.07,.62],[.11,1]],0,TAU,small?4:6,{round:1}),PALE,47,X,Y,Z)}
+  }
+  note((X,Y,Z)=>{
+    const u=(Z-z0)*dir;if(Math.abs(X-x)>w/2||u<0||u>L)return false;
+    const q=Y-line(Z);return q<.18&&q>-.95&&Y>y0-.1||q<1.2&&q>0&&sides.some(e=>Math.abs(X-x-e*(w/2-.16))<.2)
+  },x-w,x+w,Math.min(z0,z1),Math.max(z0,z1))
 }
 // a slim round column, cheap enough to use by the dozen
 function pillar(k,x,y,z,r,h){
@@ -140,13 +155,57 @@ function band(k,[x0,z0],[x1,z1],y,h,off,c=PALE,dim=0){
   for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/h,Math.max(0,Math.min(1,u.getY(i)/h)));
   put(k,g,c,42,(x0+x1)/2+S(ry)*off,y,(z0+z1)/2+C(ry)*off,0,ry,0,-dim)
 }
-/* a wall of books, w wide, n shelves of .86 high, against the wall behind it and facing +z. The books are painted by the effect (kind 58):
+/* what stands on the shelves: real books, some leaning, some lying down, and piles of scrolls. The effect (kind 59) paints them.
+   uv.x: 0..1 across the back of a book, 2 paper and plain sides, 4..5 the end of a scroll from its middle to its rim */
+const COVERS=['#7a2320','#8c3340','#14505a','#2f7f82','#8a5a1f','#b08a3a','#1f3566','#3d5fa0','#2f5a2c','#5c3a6e','#c9b27a','#5a3a24'].map(c=>new T.Color(c)),LEAF=new T.Color('#e2cf9c'),SHADE=new T.Color('#1a1410');
+function volumes(k,w,n,seed){
+  const p=[],nn=[],u=[],ix=[],col=[];let q=0;
+  const R=()=>hash(seed+(q+=1.37),q*.31+seed);
+  // four corners, counter-clockwise
+  const quad=(P,N,U,c)=>{const v=p.length/3;for(let i=0;i<4;i++){p.push(...P[i]);nn.push(...N);u.push(...U[i]);col.push(c.r,c.g,c.b)}ix.push(v,v+1,v+2,v,v+2,v+3)};
+  const flat=[[2,0],[2,0],[2,0],[2,0]],spine=[[0,0],[1,0],[1,1],[0,1]];
+  // a book: its lower left corner, how thick and tall, how far out it stands and how much it leans
+  const book=(x,y,t,h,f,a,c)=>{
+    const s=S(a),o=C(a),at=(X,Y)=>[x+X*o+Y*s,y-X*s+Y*o],A=at(0,0),B=at(t,0),D=at(t,h),E=at(0,h),b=-.02;
+    quad([[...A,f],[...B,f],[...D,f],[...E,f]],[0,0,1],spine,c);
+    quad([[...E,f-.02],[...D,f-.02],[...D,b],[...E,b]],[s,o,0],flat,LEAF);
+    quad([[...B,f],[...B,b],[...D,b],[...D,f]],[o,-s,0],flat,c);
+    quad([[...A,b],[...A,f],[...E,f],[...E,b]],[-o,s,0],flat,c)
+  };
+  const scroll=(x,y,r,f)=>{
+    const m=8,v=p.length/3,c=LEAF.clone().multiplyScalar(.72+.4*R());
+    p.push(x,y,f);nn.push(0,0,1);u.push(4,0);col.push(c.r,c.g,c.b);
+    for(let i=0;i<=m;i++){const a=i/m*TAU,X=C(a),Y=S(a);
+      p.push(x+X*r,y+Y*r,f, x+X*r,y+Y*r,f, x+X*r,y+Y*r,-.02);nn.push(0,0,1,X,Y,0,X,Y,0);u.push(5,0,2,0,2,0);for(let e=0;e<3;e++)col.push(c.r,c.g,c.b);
+      if(i){const b=v+1+i*3;ix.push(v,b-3,b,b-2,b-1,b+1,b+1,b-1,b+2)}}
+  };
+  for(let j=0;j<n;j++){
+    const y=.16+j*.86,end=w/2-.12;let x=-w/2+.12;
+    while(x<end-.08){
+      const k0=R(),left=end-x;
+      if(k0<.2&&left>.7){const m=3+(R()>.5),r=.094;for(let a=0;a<3;a++)for(let b=0;b<m-a;b++)if(a<1||R()>.12)scroll(x+r+b*r*2.04+a*r*1.02,y+r+a*r*1.75,r*.98,.36+R()*.1);x+=m*r*2.04+.05}
+      else if(k0<.31&&left>.62){let Y=y;for(let a=0;a<2+R()*3;a++){const t=.075+R()*.05,l=.4+R()*.14,c=COVERS[Math.floor(R()*12)],X=x+R()*.05;
+        // lying down: a book turned on its side
+        quad([[X,Y,.4],[X+l,Y,.4],[X+l,Y+t,.4],[X,Y+t,.4]],[0,0,1],[[0,0],[0,1],[1,1],[1,0]],c);quad([[X,Y+t,.4],[X+l,Y+t,.4],[X+l,Y+t,0],[X,Y+t,0]],[0,1,0],flat,c);quad([[X+l,Y,.4],[X+l,Y,0],[X+l,Y+t,0],[X+l,Y+t,.4]],[1,0,0],flat,LEAF);quad([[X,Y,0],[X,Y,.4],[X,Y+t,.4],[X,Y+t,0]],[-1,0,0],flat,LEAF);Y+=t+.004}x+=.62}
+      else if(k0<.37)x+=.1+R()*.2;
+      else{
+        const m=4+Math.floor(R()*7),set=R()<.35?Math.floor(R()*12):-1,H=.5+R()*.18;
+        for(let a=0;a<m;a++){const t=.062+R()*.062;if(x+t>end)break;book(x,y,t,set<0?.44+R()*.27:H,set<0?.32+R()*.12:.4,0,COVERS[set<0?Math.floor(R()*12):set]);x+=t+.003}
+        if(R()<.4&&end-x>.4){book(x+.012,y,.08,.6,.37,-.0,COVERS[Math.floor(R()*12)]);x+=.095;book(x+.17,y,.075,.6,.38,-.26,COVERS[Math.floor(R()*12)]);x+=.26}
+      }
+    }
+  }
+  quad([[-w/2,.1,-.03],[w/2,.1,-.03],[w/2,n*.86+.2,-.03],[-w/2,n*.86+.2,-.03]],[0,0,1],flat,SHADE);
+  const v0=k.cur.c.length;put(k,geom(p,nn,u,ix),'#ffffff',59);
+  for(let i=0;i<col.length;i++)k.cur.c[v0+i]=col[i]
+}
+/* a wall of books, w wide, n shelves of .86 high, against the wall behind it and facing +z. On phones the books are only painted, by the effect (kind 58):
    u in metres, one whole number of v for each shelf. bare: no solid, the caller sees to it */
 function shelf(k,x,y,z,ry,w,n,bare){
   const h=n*.86;
   k.at(x,y,z,ry,()=>{
     const g=new T.PlaneGeometry(w,h),u=g.attributes.uv,q=Math.round(hash(x,z+y)*60);for(let i=0;i<4;i++)u.setXY(i,u.getX(i)*w+q,u.getY(i)*n+Math.round(y));
-    put(k,g,'#ffffff',58,0,h/2+.12,.16);
+    if(small)put(k,g,'#ffffff',58,0,h/2+.12,.16);else volumes(k,w,n,x*3.1+z*1.7+y*5.3);
     for(const s of[-1,1])blk(k,.2,h+.3,.62,s*w/2,h/2+.12,.2,WOOD,0,0,0,.03,47);
     for(let i=0;i<=n;i++)blk(k,w,.1,.6,0,.1+i*.86,.2,WOOD,0,0,0,.02,47);
     blk(k,w+.5,.3,.8,0,h+.32,.2,GOLD,0,0,0,.05,43)
@@ -168,6 +227,7 @@ function chandelier(k,x,y,z,drop,R,c=EMBER,reach=20,power=3){
   k.add(new T.TorusGeometry(R,.09,5,small?16:32),GOLD,0,k.m(x,y-drop,z,PI/2),43);
   const n=8;for(let i=0;i<n;i++){const a=i/n*TAU;k.st([x,y-drop+R*.7,z],[x+S(a)*R,y-drop,z+C(a)*R],.03,GOLD,4);shard(k,x+S(a)*R,y-drop+.35,z+C(a)*R,.13,.62,0,0,c)}
   shard(k,x,y-drop-.2,z,.3,1.3,0,0,c);
+  note((X,Y,Z)=>{const q=Math.hypot(X-x,Z-z),u=Y-y+drop;return q<R+.2&&u>-.25&&u<Math.max(.45,(1-q/R)*R*.7)||q<.4&&u>-1.1&&u<drop},x-R-1,x+R+1,z-R-1,z+R+1);
   lamp(x,y-drop,z,7,reach,c,power)
 }
 // things of cloth, wood and metal, one shape each
@@ -214,10 +274,23 @@ const disc=(k,x,y,z,ry,R,c='#3fa8a8',kd=46)=>{const g=new T.CircleGeometry(R,sma
 const pool=(k,g,x,y,z)=>put(k,g,'#1f9c9c',46,x,y,z,0,0,0,.1);
 // a painted strip along the top of the walls of a room, h high, with a golden key pattern under it. y1: the ceiling.
 function trim(k,x0,z0,x1,z1,y1,h,c){
-  for(const[a,b,L,ry]of[[(x0+x1)/2,z0,x1-x0,0],[(x0+x1)/2,z1,x1-x0,PI],[x0,(z0+z1)/2,z1-z0,PI/2],[x1,(z0+z1)/2,z1-z0,-PI/2]])k.at(a+S(ry)*.42,0,b+C(ry)*.42,ry,()=>{
-    put(k,new T.PlaneGeometry(L-.8,h),c,47,0,y1-h/2,0);
-    const g=new T.PlaneGeometry(L-.8,.5),u=g.attributes.uv;for(let i=0;i<4;i++)u.setX(i,u.getX(i)*Math.round(L/.5));put(k,g,PALE,42,0,y1-h-.05,.03);
-  })
+  const low=y1-h-.32;
+  for(const[a,b,L,ry]of[[(x0+x1)/2,z0,x1-x0,0],[(x0+x1)/2,z1,x1-x0,PI],[x0,(z0+z1)/2,z1-z0,PI/2],[x1,(z0+z1)/2,z1-z0,-PI/2]]){
+    // leave out the stretches where a door or a window reaches this high
+    const u=C(ry),v=-S(ry),cut=[];
+    const at=(X,Z)=>(X-a)*u+(Z-b)*v,off=(X,Z)=>Math.abs((X-a)*S(ry)+(Z-b)*C(ry));
+    for(const q of walls){
+      if(off(q.x0,q.z0)>.7||off(q.x0+q.c*q.L,q.z0-q.q*q.L)>.7)continue;
+      for(const[m,w,o0,o1]of q.ops)if(o1>low&&o0<y1){const t=at(q.x0+q.c*m,q.z0-q.q*m);cut.push([t-w,t+w])}
+    }
+    let from=-(L-.8)/2;const to=-from,P=[];
+    for(const[s,e]of cut.sort((p,q)=>p[0]-q[0])){if(e<from||s>to)continue;if(s>from+.05)P.push([from,s]);from=Math.max(from,e)}
+    if(from<to-.05)P.push([from,to]);
+    k.at(a+S(ry)*.42,0,b+C(ry)*.42,ry,()=>{for(const[s,e]of P){
+      const l=e-s,g=new T.PlaneGeometry(l,.5),t=g.attributes.uv;for(let i=0;i<4;i++)t.setX(i,t.getX(i)*Math.max(1,Math.round(l/.5)));
+      put(k,new T.PlaneGeometry(l,h),c,47,(s+e)/2,y1-h/2,0);put(k,g,PALE,42,(s+e)/2,y1-h-.05,.03)
+    }})
+  }
 }
 const glowRingAt=(k,x,y,z,R)=>k.at(x,y,z,0,()=>glowRing(k,R,0,small?20:40));
 // the bridge from a building's landing, which ends at z0, down to the edge of the first terrace
@@ -237,5 +310,5 @@ function causeway(k,F,z0){
   return{z0,z1,y1}
 }
 return{DIM,NAVY,WINE,TEAL,WOOD,inside,wall,floor,ring,dome,spike,rail,roundRail,flight,pillar,band,shelf,sconce,chandelier,box,turn,turnAt,table,bench,stool,plate,cup,carpet,banner,bed,chair,cupboard,disc,pool,trim,causeway,glowRingAt,
-  size(v){small=v}}
+  size(v){small=v;walls=[]}}
 })();

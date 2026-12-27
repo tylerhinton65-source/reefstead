@@ -165,19 +165,20 @@ const flask=(k,c,h)=>{
 const DRINKS=['#5f9e58',CLAY,OCHRE,'#4a93a3',BLUSH,'#3d6e5e','#8a5a86','#c9d6d0'];
 function bar(k,o){
   const{W,D}=o,w=o.core||W,a=w/2,z0=-D/2,sk=o.back||0,zb=z0+.4+sk,V=bays(o,w-.2,o.R?9:5),front=o.counter;
+  const{pine=PINE,deep=DEEP,walnut=WALNUT,seat=CLAY,name=NAME.bar}=o.look||{};
   bent(k,o,()=>{
-    crown(k,o,-W/2,W/2,z0,D/2,'',DEEP,'#c9b490');
+    crown(k,o,-W/2,W/2,z0,D/2,'',deep,'#c9b490');
     // the back: cupboards, a stone worktop, and arched niches full of bottles
     const y=z0+sk;
-    run(k,o,-a,a,0,TOP,z0,y+.06,DEEP,WALL,0);
-    run(k,o,-a,a,.1,.9,y+.05,zb,PINE,SATIN,.01);
+    run(k,o,-a,a,0,TOP,z0,y+.06,deep,WALL,0);
+    run(k,o,-a,a,.1,.9,y+.05,zb,pine,SATIN,.01);
     run(k,o,-a,a,0,.1,y+.05,zb-.05,INK,WALL,0);
     run(k,o,-a,a,.9,.945,y+.05,zb+.03,STONE,GLOSS,.012);
     run(k,o,-a,a,.945,1.0,y+.05,y+.09,STONE,GLOSS,.008);
-    uprights(k,o,V,.945,2.62,y+.06,y+.375,WALNUT);
+    uprights(k,o,V,.945,2.62,y+.06,y+.375,walnut);
     const mid=V.L.length>>1;
     V.L.forEach(([x,p,q],i)=>{
-      arch(k,x,1.02,2.6,q-p+.02,q-p-.06,y+.3,.05,WALNUT,WOOD);
+      arch(k,x,1.02,2.6,q-p+.02,q-p-.06,y+.3,.05,walnut,WOOD);
       line(k,o,p+.08,q-.08,2.46,y+.1);
       if(i==mid)return;
       // shelves with a light under each
@@ -191,23 +192,23 @@ function bar(k,o){
       const m=Math.round(w/.44),e=(w-.24)/m;
       for(let i=0;i<m;i++){
         const x=(i+.5-m/2)*e;
-        run(k,o,x-e/2+.012,x+e/2-.012,.13,.87,zb-.004,zb+.014,PINE,SATIN,.006);
+        run(k,o,x-e/2+.012,x+e/2-.012,.13,.87,zb-.004,zb+.014,pine,SATIN,.006);
         run(k,o,x-e/2+.055,x+e/2-.055,.19,.81,zb+.008,zb+.018,'#386a5e',SATIN,.004);
         k.sp(.014,x+(i%2?-1:1)*(e/2-.035),.62,zb+.026,BRASS,0,1,1,1,8)
       }
     });
     // the counter: round slats, a thick top with a soft nose, and a rail for your feet
     const c0=-a+(o.gap||0)+.12,c1=a-.12,f=front;
-    run(k,o,c0,c1,.06,1.02,f-.5,f-.06,DEEP,SATIN,.01);
+    run(k,o,c0,c1,.06,1.02,f-.5,f-.06,deep,SATIN,.01);
     run(k,o,c0,c1,0,.12,f-.46,f-.09,INK,WALL,0);
-    slats(k,o,c0,c1,.13,.99,f-.06,PINE);
-    strip(k,o,c0-.04,c1+.02,[[f+.1,1.045],[f+.112,1.062],[f+.1,1.085],[f+.08,1.092],[f-.55,1.092],[f-.56,1.08],[f-.56,1.03],[f+.08,1.03]],WALNUT,GLOSS);
+    slats(k,o,c0,c1,.13,.99,f-.06,pine);
+    strip(k,o,c0-.04,c1+.02,[[f+.1,1.045],[f+.112,1.062],[f+.1,1.085],[f+.08,1.092],[f-.55,1.092],[f-.56,1.08],[f-.56,1.03],[f+.08,1.03]],walnut,GLOSS);
     run(k,o,c0,c1,.995,1.03,f-.52,f+.02,BRASS,METAL,.008);
     line(k,o,c0+.02,c1-.02,.99,f+.012,GLOW,.012);
     run(k,o,c0,c1,.2,.232,f+.09,f+.122,BRASS,METAL,.011);
     k.fine(()=>{for(let i=0,m=Math.round((c1-c0)/.8);i<=m;i++)run(k,o,c0+.05+(c1-c0-.13)*i/m,c0+.08+(c1-c0-.13)*i/m,.2,.23,f-.05,f+.1,BRASS,METAL,0)});
-    if(o.R)outside(k,o,-a+.05,a-.05,z0,WALNUT);
-    if(!o.core)for(const s of[-1,1])side(k,o,s,s*W/2,z0,D/2-.02,WALNUT)
+    if(o.R)outside(k,o,-a+.05,a-.05,z0,walnut);
+    if(!o.core)for(const s of[-1,1])side(k,o,s,s*W/2,z0,D/2-.02,walnut)
   });
   const n=V.L.length,mid=n>>1,y=z0+sk;
   // the middle: a brass porthole with the sea in it, and the name in lights
@@ -226,7 +227,7 @@ function bar(k,o){
     })
   });
   const wide=o.R?2.5:1.95;
-  put(k,o,0,0,D/2,()=>k.sign(NAME.bar,wide,0,2.713,.022+(o.R?wide*wide/8/(o.R-D):0),0,'#ffe2a6',DEEP));
+  put(k,o,0,0,D/2,()=>k.sign(name,wide,0,2.713,.022+(o.R?wide*wide/8/(o.R-D):0),0,'#ffe2a6',deep));
   k.fine(()=>{
     V.L.forEach(([x,p,q],i)=>{
       const m=Math.floor((q-p-.06)/.105),four=Math.min(5,m);
@@ -262,7 +263,7 @@ function bar(k,o){
       k.sp(.088,0,2.05,0,'#ffeac0',.95,1,1,1,18)
     })
   });
-  for(const x of o.seats)put(k,o,x,0,front+.42,()=>stool(k,0,0,.77,CLAY));
+  for(const x of o.seats)put(k,o,x,0,front+.42,()=>stool(k,0,0,.77,seat));
   if(o.core)wings(k,o)
 }
 // an empty tumbler, upside down
@@ -848,35 +849,39 @@ twin('books7','Curved book and toy shop',bookshop,{bays:['books','books','toys',
 twin('flowers1','Flower shop',flowers,{bays:['cut','moss','pots'],show:[[-1.12,'tree'],[1.12,'cut']]});
 twin('flowers7','Curved flower shop',flowers,{bays:['pots','cut','pots','moss','pots','cut','pots'],show:[[-2.95,'tree'],[-2.1,'cut'],[2.95,'tree'],[2.1,'cut']]});
 const TREAT={bar:(o,x)=>[x,0,o.counter+.42,PI,'sit',.82],shop:(o,x)=>[x,0,-o.D/2+.86,PI,'shop']};
-for(const t in KINDS){
-  const q=KINDS[t],o=q.o,B=q.solid(o);
-  // the space it really takes up
-  let w=0,z0=9,z1=-9;
-  const E=[];
-  for(let i=0;i<=8;i++)for(const v of[-1,0,1]){
-    const[x,z]=spot(o,(i/4-1)*o.W/2*.985,v*o.D/2*.985);
-    E.push([x,z]);
-    w=Math.max(w,Math.abs(x));
-    z0=Math.min(z0,z);
-    z1=Math.max(z1,z)
+// puts pieces like these in the game: used by js/leisure.js too
+function enlist(L,COST){
+  for(const t in L){
+    const q=L[t],o=q.o,B=q.solid(o);
+    // the space it really takes up
+    let w=0,z0=9,z1=-9;
+    const E=[];
+    for(let i=0;i<=8;i++)for(const v of[-1,0,1]){
+      const[x,z]=spot(o,(i/4-1)*o.W/2*.985,v*o.D/2*.985);
+      E.push([x,z]);
+      w=Math.max(w,Math.abs(x));
+      z0=Math.min(z0,z);
+      z1=Math.max(z1,z)
+    }
+    const place=u=>{const[x,z,r]=spot(o,u[0],u[2]);return[x,u[1],z,u[3]+r,...u.slice(4)]},
+      at=q.uses?q.uses(o).map(place):!q.does?[]:(q.does=='bar'?o.seats:o.R?[-3,-1,1.1,.2]:[-1,0]).map(x=>place(TREAT[q.does](o,x)));
+    ITEMS[t]={n:q.n,w:w*2,d:Math.max(z1,-z0)*2,h:2.96,built:1,does:q.does,uses:at,pts:E,
+      arc(x,z,g=0){const[u,v]=flat(o,x,z);return B.some(([a,b,c,d])=>u>a-g&&u<b+g&&v>c-g&&v<d+g)},
+      mk:k=>q.mk(k,o)};
+    if(q.cook){
+      // front: where people stand to be served
+      const I=ITEMS[t];
+      I.cook=I.power=1;
+      I.front=q.front.map(x=>place([x,0,o.D/2+.3,PI]));
+      delete I.uses;
+      delete I.does
+    }
+    if(q.act){ITEMS[t].act=q.act;const m=at[1];ITEMS[t].seat=[m[0],.75,m[2],m[3]]}
   }
-  const place=u=>{const[x,z,r]=spot(o,u[0],u[2]);return[x,u[1],z,u[3]+r,...u.slice(4)]},
-    at=!q.does?[]:(q.does=='bar'?o.seats:o.R?[-3,-1,1.1,.2]:[-1,0]).map(x=>place(TREAT[q.does](o,x)));
-  ITEMS[t]={n:q.n,w:w*2,d:Math.max(z1,-z0)*2,h:2.96,built:1,does:q.does,uses:at,pts:E,
-    arc(x,z,g=0){const[u,v]=flat(o,x,z);return B.some(([a,b,c,d])=>u>a-g&&u<b+g&&v>c-g&&v<d+g)},
-    mk:k=>q.mk(k,o)};
-  if(q.cook){
-    // front: where people stand to be served
-    const I=ITEMS[t];
-    I.cook=I.power=1;
-    I.front=q.front.map(x=>place([x,0,o.D/2+.3,PI]));
-    delete I.uses;
-    delete I.does
-  }
-  if(q.act){ITEMS[t].act=q.act;const m=at[1];ITEMS[t].seat=[m[0],.75,m[2],m[3]]}
+  Object.assign(VENUES.COST,COST);
+  VENUES.TABS.fun.push(...Object.keys(COST))
 }
 const COST={bar1:[8,6,2],bar3:[5,4,1],bar7:[9,7,2],clothes1:[6,5,1],clothes7:[9,8,2],books1:[6,5,1],books7:[9,8,2],flowers1:[6,6,0],flowers7:[9,9,1],food1:[5,3,1],food7:[8,5,2]};
-Object.assign(VENUES.COST,COST);
-VENUES.TABS.fun.push(...Object.keys(COST));
-return{COST,KINDS,spot}
+enlist(KINDS,COST);
+return{COST,KINDS,spot,enlist,bar,kit:{bent,put,strip,run,line,slats,side,crown,outside,bays,uprights,pad,ends}}
 })();

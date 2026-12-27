@@ -596,10 +596,10 @@ Object.assign(PIECES,{
   canteen:{n:'Canteen',w:2,d:1,shell:'roomM',kit:[['food1',0,-1.145,0],['ltable',0,1.35,0],['palm',-4.15,-1.7,0],['plantp',4.15,-1.7,0],['monst',-4.1,1.6,0],['snake',4.2,1.7,0]]},
   bar:{n:'Bar',w:2,d:1,shell:'roomM',kit:[['bar1',0,-1.045,0],['sofa',0,1.6,PI],['juke',-4.1,1.72,PI],['palm',4.1,1.6,0]]},
   gym:{n:'Gym',w:2,d:1,shell:'roomM',kit:[['tread',-.75,-1.22,0],['tread',.75,-1.22,0],['dumb',-.8,1.85,PI],['pbag',.95,1.6,PI],['towels',-4.1,-1.88,0],['snake',4.2,-1.7,0],['fern',-4.2,1.7,0]]},
-  cinema:{n:'Movie theater',w:2,d:2,shell:'roomL',dark:1,kit:[['cscreen',0,-4.12,0],['cseats',0,-1.35,PI],['cseats',0,.2,PI],['cseats',0,1.75,PI],['sofa',0,3.95,PI],
-    ['popc',4.05,0,-H],['cposter',-4.2,0,H],['palm',-4.1,-4.1,0],['snake',4.15,-4.15,0],['lampf',4.2,4.2,0],['lampf',-4.2,4.2,0]]},
-  swim:{n:'Swimming pool room',w:2,d:2,shell:'roomL',kit:[['pool',0,0,0],['lounge',-.75,3.5,PI],['lounge',.75,3.5,PI],['towels',-.85,-4.2,0],['monst',.8,-4,0],
-    ['palm',-4.1,4.1,0],['palm',4.1,-4.1,0],['fern',-4.1,-4.1,0],['snake',4.15,4.15,0]]},
+  cinema:{n:'Movie theater',w:2,d:2,shell:'roomL',dark:1,kit:[['cscreen',0,-4.12,0],['carpet',0,-.55,0],...[-1.65,-.4,.85].flatMap(z=>[['cseats',-1.9,z,PI],['cseats',1.9,z,PI]]),['snack1',0,3.65,PI],
+    ['cposter',-4.45,0,H],['cposter',4.45,0,-H],['ticket',4.0,4.0,PI+PI/4],['reels',-4.05,4.05,PI-PI/4],['palm',-4.1,-4.1,0],['snake',4.15,-4.15,0]]},
+  swim:{n:'Swimming pool room',w:2,d:2,shell:'roomL',kit:[['pool',0,0,0],['lounge',-.95,3.55,PI],['parasol',0,3.7,0],['lounge',.95,3.55,PI],['hottub',0,-3.55,0],
+    ['guard',-3.95,0,H],['floats',4.3,0,-H],['palm',-4.1,4.1,0],['towels',4.05,-4.3,0],['fern',-4.1,-4.1,0],['snake',4.15,4.15,0]]},
   shops:{n:'Shops',w:2,d:2,shell:'roomL',kit:[['clothes1',0,-3.4,0],['books1',-3.4,0,H],['flowers1',3.4,0,-H],['sofa',0,3.95,PI],['rug2',0,0,0],['palm',0,0,0],
     ['palm',-4.1,4.1,0],['monst',4.05,4.05,0],['lampf',-4.2,-4.2,0],['lampf',4.2,-4.2,0]]}
 });

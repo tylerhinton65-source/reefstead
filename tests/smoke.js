@@ -54,7 +54,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const swim=(a,t,n=300)=>{put(...a);const q=A.toWorld(...t);let near=99;for(let i=0;i<n&&near>1;i++){const x=q.x-D.p.x,y=q.y-D.p.y,z=q.z-D.p.z;near=Math.hypot(x,y,z);D.yaw=Math.atan2(-x,-z);D.pit=Math.atan2(y,Math.hypot(x,z));F.keys.KeyW=1;F.G.air=99;F.step(1/30)}F.keys.KeyW=0;return near<=1};
     const shutOut=[],thru=[];
     for(const[n,a,t]of[['the hold',[30,8,1],[6,7,1]],['the vault',[0,5.6,-10],[0,5.6,-24]],['the brig',[0,6,13],[0,6,20]],['the gun deck',[0,7,9],[0,12.5,9]],['the cabins',[0,11.6,-12],[0,11.4,-36]],['the galley',[3.4,17.3,15],[3.4,17.3,25]],['the long room',[3.5,17.4,-9],[3.5,17.4,-18]],['the captain through the window',[0,18.8,-62],[0,18.8,-42]],['the bedroom',[0,22.8,-25],[0,22.8,-34]]])if(!swim(a,t))shutOut.push(n);
-    if(swim([-24,14,-10],[0,14,-10],200))thru.push('the side');if(swim([6,20,0],[6,12,0],200))thru.push('the deck');
+    if(swim([-24,14,-10],[0,14,-10],200))thru.push('the side');if(swim([-6,20,0],[-6,12,0],200))thru.push('the deck');if(swim([-1.5,23.3,34.4],[4.6,23.3,34.4],200))thru.push('the chimney');
     // the relic: taken, carried to the workbench, and only then the everlights
     F.G.dev=false;F.G.story=true;LOOT.made.delete('everlight');const q=LOOT.items.find(i=>i.d.t=='relic');q.got=false;q.g.visible=true;
     const r=A.toWorld(...A.relic);put(0,18,-34.6);D.yaw=Math.atan2(D.p.x-r.x,D.p.z-r.z);D.pit=Math.atan2(r.y-D.p.y,2.4);const stay=D.p.clone();for(let i=0;i<30;i++){D.p.copy(stay);D.v.set(0,0,0);F.G.air=99;F.step(1/30)}
@@ -287,6 +287,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
         for(let n=0;n<200&&Math.hypot(D.p.x-end[0],D.p.z-end[1])>.3;n++){D.yaw=Math.atan2(D.p.x-end[0],D.p.z-end[1]);K.KeyW=1;F.step(1/30)}K.KeyW=0;F.step(.02);want(Math.hypot(D.p.x-end[0],D.p.z-end[1])<.6,name+': you cannot walk in')}
       }
     }D.dry=false;return{seen:seen.join(' '),fail:wrong.join('; ')}`);
+  await run('theater and pool',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),B=F.base,got={};let y0=-99;for(let i=-16;i<3;i++)for(let k=0;k<12;k++)y0=Math.max(y0,LEVEL.seat(i,k)[0]);y0+=.4;
+    for(const t of['round','long','wide','oval','twist','spire'])for(const use of['cinema','pool']){
+      F.load({v:1,story:1,time:.42,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,kit:1,ox:1,pw:{v:1},res:{iron:999,sand:999,copper:999},base:{m:[],f:[],it:[],food:60}});F.podOut();
+      const m={t,i:-9,k:2,l:0,y0,r:0,w:{}};B.m.push(m);refreshBase();SKY.fill(m,use);const n=B.it.map(q=>q.t);got[t+' '+use]=n.length;
+      want(use=='pool'?n.includes('pool')||n.includes('hottub'):n.some(q=>ITEMS[q].screen||q=='cscreen')&&n.includes('cseats'),t+' '+use+' has no '+(use=='pool'?'water':'film'));
+      if(!['twist','spire'].includes(t))want(n.some(q=>/^(snack|wet)/.test(q)),t+' '+use+' has nowhere to buy anything');
+      for(const q of B.it.filter(q=>ITEMS[q.t].uses)){const c=Math.cos(q.r),s=Math.sin(q.r),L=ITEMS[q.t].uses.filter(u=>F.COLONY.standBy(q.x+u[0]*c+u[2]*s,q.z-u[0]*s+u[2]*c,q.y,.05,q.r+u[3]));want(ITEMS[q.t].built?L.length==ITEMS[q.t].uses.length:L.length,t+' '+use+' '+q.t+': only '+L.length+' places can be reached')}
+    }D.dry=false;return{got:JSON.stringify(got),fail:wrong.join('; ')}`);
   await run('tower shapes',`let y0=-99;for(let i=-16;i<3;i++)for(let k=0;k<12;k++)y0=Math.max(y0,LEVEL.seat(i,k)[0]);y0+=.4;const C=F.COLONY,G=F.G,B=F.base,K=F.keys,wrong=[],want=(ok,t)=>ok||wrong.push(t),pile=()=>G.res.iron+G.res.sand+G.res.copper;
     const S={v:1,story:1,time:.42,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-4,0,0],['turbine',-62,-4,0,0],['turbine',-10,46,0,0]],l:[],told:1,kit:1,ox:1,pw:{v:1},res:{iron:999,sand:999,copper:999},base:{m:[['roomL',-6,4,0,y0,0,{'-6,4,2':'hatch'}]],f:[],it:[['oxygen',-20,F.H(-20,-2)+.1,-2,0,0,0,1,0],['filter',-16,F.H(-16,-2)+.1,-2,0,0,0,1,0]],food:60}},fresh=()=>{F.load(JSON.parse(JSON.stringify(S)));F.podOut()};
     const look=(e,t)=>{D.dry=false;D.p.set(...e);D.v.set(0,0,0);const x=t[0]-e[0],y=t[1]-e[1],z=t[2]-e[2];D.yaw=Math.atan2(-x,-z);D.pit=Math.atan2(y,Math.hypot(x,z));G.air=99;F.step(.02)},at=(x,z)=>{D.dry=true;D.feet=y0;D.p.set(x,y0+1.62,z);D.v.set(0,0,0);D.pit=0;F.step(.02)};
@@ -300,7 +308,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     // a floor with a use, from the elevator's card
     const n0=B.m.length,was=pile();SKY.raise(W);const b=[...document.querySelectorAll('#card button')].find(b=>b.textContent.startsWith('Movie theater'));want(b&&/iron/.test(b.textContent),'no movie theater to choose');const cost=b.textContent.match(/\\d+/g).reduce((a,v)=>a+ +v,0);b.click();
     const up=SKY.topOf(W);want(B.m.length==n0+1&&up.use=='cinema'&&up.t=='spire','the new floor is '+up.t+' '+up.use);want(was-pile()==cost,'it cost '+(was-pile())+', not the '+cost+' it said');
-    want(SKY.fill(find('wide',1),'cinema')[0]>15&&B.it.filter(q=>q.t=='cscreen').length>=1,'the theater is empty');want(SKY.fill(find('long',2),'pool')[0]>4&&B.it.some(q=>q.t=='pool'),'the pool is missing');
+    want(SKY.fill(find('wide',1),'cinema')[0]>15&&B.it.filter(q=>q.t=='cbig').length>=1,'the theater is empty');want(SKY.fill(find('long',2),'pool')[0]>4&&B.it.some(q=>q.t=='pool'),'the pool is missing');
     F.load(JSON.parse(JSON.stringify(F.dump())));go(.2);const T=SKY.topOf(find('wide',0)),e=SKY.lifts()[0];want(T.l==6&&T.use=='cinema'&&e.hi==6,'uses or floors were not saved');
     for(const m of[...B.m,...B.it])m.old=POWER.uses(m.t);refreshBase();go(1);D.dry=true;at(...SKY.doorOf(e));SKY.ask(e);want([...document.querySelectorAll('#card button')].some(b=>/Floor 7: Movie theater/.test(b.textContent)),'the elevator does not name its floors');closeCard();
     // walk round the oval, right up to the glass, and never through it
