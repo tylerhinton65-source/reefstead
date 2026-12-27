@@ -223,6 +223,16 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     look([-58,y0+7,58],[e[0],y0+6,e[1]]);go(.2);dropModule(M);want(B.m.length==1&&!B.it.some(q=>ITEMS[q.t].fixed),'the dome left something behind');want(pile()>=was,'materials were lost');
     fresh();look([-60,y0+6,34],[-32.6,y0+1.7,20]);F.beginPart('grand');F.step(.02);F.placePart();F.cancel();SKY.fill(B.m.find(m=>m.t=='grand'));look([-58,y0+7,58],[e[0],y0+6,e[1]]);go(.3);return{rode,fail:wrong.join('; ')}`);
   // every tower on every other: aimed at the top, floors with a use, terraces, ovals and spires you can walk to the glass of
+  // the bar and the shop that are part of the building: they fit on every shape of floor, you can walk in, and people reach every seat and shelf
+  await run('built-in shops',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),B=F.base,K=F.keys;let y0=-99;for(let i=-16;i<3;i++)for(let k=0;k<12;k++)y0=Math.max(y0,LEVEL.seat(i,k)[0]);y0+=.4;const seen=[];
+    for(const t of['round','long','wide','twist','spire'])for(const use of['bar','shops']){
+      F.load({v:1,story:1,time:.42,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,kit:1,ox:1,pw:{v:1},res:{iron:999,sand:999,copper:999},base:{m:[],f:[],it:[],food:60}});F.podOut();
+      const m={t,i:-9,k:2,l:0,y0,r:0,w:{}};B.m.push(m);refreshBase();SKY.fill(m,use);const q=B.it.find(q=>ITEMS[q.t].built),name=t+' '+use;if(!q){wrong.push(name+': nothing built in');continue}
+      const c=Math.cos(q.r),s=Math.sin(q.r),to=(u,v)=>[q.x+u*c+v*s,q.z-u*s+v*c];seen.push(q.t);
+      for(const[i,u]of ITEMS[q.t].uses.entries()){const[x,z]=to(u[0],u[2]);want(F.COLONY.standBy(x,z,q.y,.05,q.r+u[3]),name+': nobody can reach place '+i)}
+      if(use=='shops'){const d=ITEMS[q.t].d/2,out=to(0,d+.5),end=to(0,-.3);D.dry=true;D.feet=q.y;D.p.set(out[0],q.y+1.62,out[1]);D.v.set(0,0,0);D.pit=0;F.step(.02);
+        for(let n=0;n<200&&Math.hypot(D.p.x-end[0],D.p.z-end[1])>.3;n++){D.yaw=Math.atan2(D.p.x-end[0],D.p.z-end[1]);K.KeyW=1;F.step(1/30)}K.KeyW=0;F.step(.02);want(Math.hypot(D.p.x-end[0],D.p.z-end[1])<.6,name+': you cannot walk in')}
+    }D.dry=false;return{seen:seen.join(' '),fail:wrong.join('; ')}`);
   await run('tower shapes',`let y0=-99;for(let i=-16;i<3;i++)for(let k=0;k<12;k++)y0=Math.max(y0,LEVEL.seat(i,k)[0]);y0+=.4;const C=F.COLONY,G=F.G,B=F.base,K=F.keys,wrong=[],want=(ok,t)=>ok||wrong.push(t),pile=()=>G.res.iron+G.res.sand+G.res.copper;
     const S={v:1,story:1,time:.42,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-4,0,0],['turbine',-62,-4,0,0],['turbine',-10,46,0,0]],l:[],told:1,kit:1,ox:1,pw:{v:1},res:{iron:999,sand:999,copper:999},base:{m:[['roomL',-6,4,0,y0,0,{'-6,4,2':'hatch'}]],f:[],it:[['oxygen',-20,F.H(-20,-2)+.1,-2,0,0,0,1,0],['filter',-16,F.H(-16,-2)+.1,-2,0,0,0,1,0]],food:60}},fresh=()=>{F.load(JSON.parse(JSON.stringify(S)));F.podOut()};
     const look=(e,t)=>{D.dry=false;D.p.set(...e);D.v.set(0,0,0);const x=t[0]-e[0],y=t[1]-e[1],z=t[2]-e[2];D.yaw=Math.atan2(-x,-z);D.pit=Math.atan2(y,Math.hypot(x,z));G.air=99;F.step(.02)},at=(x,z)=>{D.dry=true;D.feet=y0;D.p.set(x,y0+1.62,z);D.v.set(0,0,0);D.pit=0;F.step(.02)};
@@ -591,6 +601,8 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.keys.KeyW=1;go(2);F.keys.KeyW=0;D.yaw+=Math.PI;F.keys.KeyW=1;go(2);F.keys.KeyW=0;go(.2);D.dry=false;D.p.set(-46,F.H(-46,-2)+6,-2);D.v.set(0,0,0);go(1);
     SOUND.play=old;SOUND.near=near;return{...n,spin:+spin.toFixed(2),fail:!n.drain?'no sound coming in':!n.step?'no footsteps':!n.plunge?'no sound going out':!spin?'the turbine is silent':0}`);
   await run('pause',`D.p.y+=3;SAVES.pause();const h=SAVES.held(),a=SAVES.paused();SAVES.resume();return{fail:h&&a&&!SAVES.held()?0:'pause did not hold and let go'}`);
+  await run('discord lines',`const p=D.p.clone(),was=[D.boat,base.m],L=()=>DISCORD.line(),at=(k,x)=>{D.p.set(k.PLAN.at[0]+x,0,k.PLAN.at[1]);return L()};D.boat=false;const temple=at(ATLANTIS,0),ship=at(GALLEON,80);D.p.set(0,20,0);base.m=[];const sea=L();base.m=[{}];const city=L();D.boat=true;const boat=L();
+    [D.boat]=was;base.m=was[1];D.p.copy(p);SAVES.pause();const rest=L();SAVES.resume();const all=[temple,ship,sea,city,boat,rest];return{fail:new Set(all).size!=6?'two places say the same: '+all.join(' | '):!document.getElementById('mDiscord').hidden?'the switch shows outside the Windows app':0}`);
   await run('pause menu',`LOOT.toggle(true);SAVES.pause();SAVES.held();return{fail:document.getElementById('jr').hidden?0:'the journal covers the pause menu'}`);
   await run('music player',`SAVES.pause();SAVES.held();const s=[...document.querySelectorAll('#juke .songs button')];for(const b of s){b.click();if(!SAVES.held())return{fail:'a song started the game'}}
     const seen=new Set;document.querySelector('#juke .next').click();const round=SOUND.track();s[0].click();SOUND.skip(99);for(let i=0;i<SOUND.tracks.length;i++){seen.add(SOUND.song);document.querySelector('#juke .next').click()}
