@@ -29,7 +29,14 @@ function machines(){
   const q=LEAKS.leak;
   if(q&&q.state=='leak')n.leak=Math.max(0,1-Math.hypot(q.x-p.x,q.m.y0+q.m.l*3.6+1.5-p.y,q.z-p.z)/FAR.leak);
   n.crane=Math.max(n.crane,BELL.hum());
-  near=n
+  near=n;
+  SOUND.cue(D.on&&!D.dry&&!D.in?company():'')
+}
+// who is swimming with you has a song of its own (SONGS in js/sound.js)
+function company(){
+  const p=cam.position,by=(L,d,n)=>L.filter(q=>q.on!==false&&q.p.distanceToSquared(p)<d*d).length>=n;
+  if(by(SEALIFE.lions.L,20,1)||by(SWIMMERS.pod.L,24,1))return'leap';
+  return JELLIES.kin.visible&&by(JELLIES.cave,14,2)||by(jelly.userData.L,20,2)?'jelly':''
 }
 function rungs(on,p){
   const d=Math.hypot(p.x-last.x,p.z-last.z),up=Math.abs(p.y-last.y);
