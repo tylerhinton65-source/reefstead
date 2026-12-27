@@ -63,6 +63,7 @@ float stoneH(vec3 w,vec2 u,float px){
     if(kd(57.))h+=.02*cos(u.x*5.236)*smoothstep(0.,.3,q.y);                                      // the plates sag between the ribs
     if(px<.03){vec2 r=vec2(abs(q.x-.07),(fract(u.y/.15)-.5)*.15),s=vec2(abs(q.y-.07),(fract(u.x/.15)-.5)*.15);h+=.011*smoothstep(.026,.012,min(length(r),length(s)))*(1.-smoothstep(.012,.03,px));}
     h+=nr*.004*v3(w*21.);}
+  if(kd(60.)){float x=abs(fract(u.x/.38)-.5)*2.,y=fract(u.y/.62);h=.02*n+(.075*sqrt(max(0.,1.-x*x))+.035*y)*(1.-smoothstep(.06,.3,px));} // clay tiles, round ones in rows
   if(kd(55.))h=.035*n+nr*(.012*v3(w*9.)+.008*v3(w*26.));
   return h;}
 void ruin(inout vec3 c){
@@ -128,6 +129,7 @@ void ruin(inout vec3 c){
       c=mix(c,m*(.65+.6*tile)*(.8+.3*mid),smoothstep(.3,.5,big+.2*mid)*.85*(r<24.?1.:smoothstep(.0,.6,min(r-29.,36.-r))+smoothstep(.0,.6,min(r-46.,54.-r))));
       gA=(1.-smoothstep(.04,.12,min(min(fract(q.x*3.4),1.-fract(q.x*3.4)),min(fract(q.y*3.4),1.-fract(q.y*3.4)))))*.5*near;}
     gA=max(gA,joints(vU,vec2(1.5,1.5),.07)*(1.-smoothstep(.06,.4,px)));}
+  if(kd(60.)){vec2 q=floor(vU/vec2(.38,.62));float x=abs(fract(vU.x/.38)-.5)*2.,f=1.-smoothstep(.1,.45,px);c*=.8+.42*h1(q+5.);gA=f*max(.85*smoothstep(.62,1.,x),.6*smoothstep(.12,.0,fract(vU.y/.62)));}
   if(kd(50.)){vec2 b=floor(board(vU));float g=1.-smoothstep(.02,.14,px),gr=v3(vec3(vU.x*.7,vU.y*17.,b.y*3.));c*=(.66+.6*h1(b+9.))*mix(1.,.68+.6*gr,g);
     gA=.85*gaps(vU,.055)*(1.-smoothstep(.04,.3,px));}
   if(kd(51.)){vec3 q=coin(vU*5.2);float g=1.-smoothstep(.05,.2,px);c=mix(vec3(.9,.55,.15),q.y>.86?vec3(.75,.76,.74):mix(vec3(.95,.55,.13),vec3(1.,.76,.32),q.y),g)*(.55+.55*max(q.x,.1))*(1.-.45*g*smoothstep(.5,.6,q.z));gG=1.;}
@@ -176,7 +178,7 @@ void ruin(inout vec3 c){
     .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n metalnessFactor=gG*.72;')
     .replace('#include <lights_physical_fragment>',`{
       vec3 wx=dFdx(vW),wy=dFdy(vW);vec2 ux=dFdx(vU),uy=dFdy(vU);float px=max(length(wx),length(wy)),fz=1.-smoothstep(.08,.6,px);
-      if(fz>.01&&vMk.y>39.&&(vMk.y<44.5||vMk.y>49.5&&vMk.y<52.5||vMk.y>53.5&&vMk.y<57.5&&!kd(56.))||kd(47.)&&fz>.01){
+      if(fz>.01&&vMk.y>39.&&(vMk.y<44.5||vMk.y>49.5&&vMk.y<52.5||vMk.y>53.5&&vMk.y<57.5&&!kd(56.))||(kd(47.)||kd(60.))&&fz>.01){
         if(length(ux)+length(uy)>2.){ux=vec2(0.);uy=vec2(0.);} // the seam where a round thing closes
         float st=max(1.,.012/max(1e-6,min(length(wx),length(wy))));
         // one copy of stoneH, run three times (see uTri in graphics.js)
@@ -328,9 +330,9 @@ const KINDS={
   gkelp:{sway:.0011,see:105,kind:'kelp',mk(k){for(let q=0;q<2;q++){const h=15+q*5,pt=y=>[q*.6+Math.sin(y*.35+q)*.5,y,Math.cos(y*.29+q*2)*.5];for(let i=0;i<6;i++)k.st(pt(i*h/6-.4),pt((i+1)*h/6),.055,'#8d8a45',5);const n=coarse?12:24;for(let i=0;i<n;i++){const y=1.4+(h-1.6)*i/n,b=i*2.4+q,p=pt(y);k.add(leafG(2.4-i/n,.5,.55),'#ffffff',.04,k.m(p[0]+Math.sin(b)*.12,y,p[2]+Math.cos(b)*.12,.8,b),26)}}}}
 };
 const plantM={};
-function*plantAll(all=A.plants,into=g,out=beds){
+function*plantAll(all=A.plants,into=g,out=beds,cell=45){
   const L={};
-  for(const q of all)(L[q.kd+','+Math.floor(q.x/45)+','+Math.floor(q.z/45)]||=[]).push(q);
+  for(const q of all)(L[q.kd+','+Math.floor(q.x/cell)+','+Math.floor(q.z/cell)]||=[]).push(q);
   const G={},c=new T.Color;
   for(const id in L){
     const kd=id.split(',')[0],K=KINDS[kd]||PLACES.species[kd],sw=K.sway||0;

@@ -6,7 +6,7 @@
    the place. Outside dev mode nothing of this shows. */
 const TRAVEL=(()=>{
 const FACE={cave:2.2,arch:3.49,outpost:2.35};
-const turn={garden:0,sand:0,vent:0}; // the next one of each, so every press shows another
+const turn={garden:0,sand:0,lava:0,vent:0}; // the next one of each, so every press shows another
 const site=t=>PLACES.sites.find(b=>b.t==t);
 
 /* Let go of whatever you were doing and swim. */
@@ -94,8 +94,10 @@ function go(t){
   if(t=='atlantis')RUINS.go();
   else if(t=='galleon')MAGPIE.go();
   else if(t=='wreck')FLATTOP.go();
+  else if(t=='harbor')PORT.go();
   else if(t=='garden')next(t,[...GARDENS,...OASES.samples(1)],'Coral garden');
   else if(t=='sand')next(t,OASES.finds(2),'Find in the sands');
+  else if(t=='lava')next(t,EMBERLIFE.big(12),'Lava pool');
   else if(FLATS.L.some(p=>p.id==t)){
     // from the open side, looking over the level ground at the lava
     const p=FLATS.L.find(p=>p.id==t);
@@ -146,11 +148,12 @@ function list(){
   if(home())add('base','Back to base');
   if(SHIP.b)add('boat','Back to the boat');
   if(pod)add('pod','Back to the pod');
-  const first=['atlantis','galleon'],rank=b=>(first.indexOf(b.t)+1)||9;
+  const first=['atlantis','harbor','galleon'],rank=b=>(first.indexOf(b.t)+1)||9;
   for(const b of[...PLACES.sites].sort((a,b)=>rank(a)-rank(b)))add(b.t,TYPES[b.t].name);
   for(const p of FLATS.L)add(p.id,p.name);
   add('garden','Next coral garden');
   add('sand','Next find in the sands');
+  add('lava','Next lava pool');
   add('vent','Next hot vent')
 }
 let opened=false;

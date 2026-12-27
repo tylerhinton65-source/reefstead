@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GOODS.dump(),...COLONY.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GOODS.dump(),...COLONY.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -85,6 +85,7 @@ function load(s){
   BELL.clear();
   COLONY.load(s);
   GOODS.load(s);
+  STORIES.load(s);
   oldOutlines(s.todo);
   SUPPORT.load(s);
   MONO.load(s);
@@ -157,7 +158,7 @@ WILDS.install({
   hemi,
   kelpKind:26,
   story:()=>G.story,
-  taken:(x,z,r)=>LOOT.near(x,z,r)||ATLANTIS.street(x,z)||GALLEON.near(x,z,14)||CARRIER.near(x,z,14)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<5.4+r),
+  taken:(x,z,r)=>LOOT.near(x,z,r)||ATLANTIS.street(x,z)||GALLEON.near(x,z,14)||CARRIER.near(x,z,14)||HARBOR.street(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<5.4+r),
   bareAt:(x,z)=>city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>onFeet(b,x,z,1.6)),
   all:()=>G.dev,
   marks:()=>[...(TECH.signal()&&!GUIDE.signal()?[{...TECH.signal(),s:4.4,c:'#d9a6ff',n:TECH.sign()}]:[]),...(GUIDE.signal()?[{x:GUIDE.signal().x,z:GUIDE.signal().z,s:4.4,c:'#d9a6ff',n:GUIDE.at=='ruins'?'Ruins':'Strange signal'}]:[]),...(SHIP.b?[{x:SHIP.b.x,z:SHIP.b.z,s:3.4,c:'#ff8a5c',n:'Boat'}]:[]),...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
@@ -308,6 +309,7 @@ function step(dt){
   POWER.step(dt,t);
   MINES.step(dt);
   COLONY.step(dt,t);
+  STORIES.step(dt);
   BELL.step(dt,t);
   LEAKS.step(dt);
   TROUBLE.step(dt);
@@ -445,6 +447,7 @@ function step(dt){
   PAINTED.step();
   CHIMES.step(dt,t);
   FLATTOP.step(dt,t);
+  PORT.step(dt,t);
   LOOT.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry&&!D.sub&&!menuUp&&!FILM.on,p:D.p,fw});
   ABOARD.step(dt);
   fleetStep(dt,t);
@@ -557,6 +560,7 @@ window.FATHOM={
   DRONES,
   DEPOT,
   COLONY,
+  STORIES,
   CARE,
   TOWN,
   addItem,
@@ -609,6 +613,7 @@ window.FATHOM={
   RUINS,
   MAGPIE,
   FLATTOP,
+  PORT,
   FILM,
   podC,
   jelly,

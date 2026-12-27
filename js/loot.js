@@ -69,6 +69,7 @@ const IN={
   KP(GALLEON.placed(4.6,17.3,-18.2),'feather'),{t:'relic',at:GALLEON.placed(...GALLEON.relic)},
   ...TEN(PARTS.galleon)],
  atlantis:TEN(PARTS.atlantis),
+ harbor:TEN(PARTS.harbor),
  bones:[BOX([-2,0,-6.4],'chest',{iron:7},{sand:1,ry:.8}),BOX([3.6,0,17.6],'shell',{sand:5,copper:3},{sand:1,ry:3}),BPR([1.1,1.7,2.4],'cutter',{sand:1}),KP([-.4,.75,-2.2],'whale',{sand:1})]};
 const OUT={
  sands:[BOX(0,'case',{iron:9,copper:4}),BOX(0,'shell',{sand:12}),BOX(0,'chest',{iron:6,sand:5}),BPR(0,'satchel'),BPR(0,'scan'),KP(0,'compass')],
