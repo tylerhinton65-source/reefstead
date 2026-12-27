@@ -293,6 +293,7 @@ function step(dt){
   LEAKS.step(dt);
   TROUBLE.step(dt);
   MONO.step(dt);
+  BOARDS.step(dt);
   QUAY.step(dt);
   CREW.step(dt);
   NEAR.step();
@@ -536,6 +537,7 @@ window.FATHOM={
   MONO,
   QUAY,
   TRAIN,
+  BOARDS,
   SUPPORT,
   SKY,
   city,
