@@ -6,6 +6,7 @@
 const FARAWAY=(()=>{
 const CELL=.115,       // corners closer together than this become one
   NEAR=30,             // the real things are drawn up to here, measured from the edge of the room
+  ELSE=13,HOME=8,      // sooner on a floor you are not on, and soonest where walls hide most of it
   SEEN=coarse?90:230;  // and the light version up to here
 const light={};
 let old=true,wait=0,L=[],queue=[];
@@ -152,7 +153,8 @@ function step(dt){
   let made=0;
   shells(p,less);
   for(const e of L){
-    const d=Math.hypot(p.x-e.x,p.y-e.y,p.z-e.z)-e.r,far=d>(coarse?16:NEAR)*less;
+    const d=Math.hypot(p.x-e.x,p.y-e.y,p.z-e.z)-e.r,here=Math.abs(p.y-e.y-1.5)<2.6,
+      near=here&&!e.m.plan?NEAR:e.m.plan&&!here?HOME:ELSE,far=d>(coarse?Math.min(16,near):near)*less;
     // one new shape at a time, and the real furniture stays until it is there
     if(far&&!e.mesh&&d<SEEN*less&&!made++)e.mesh=join(e);
     e.far=far&&(!!e.mesh||d>(coarse?28:48)*less);

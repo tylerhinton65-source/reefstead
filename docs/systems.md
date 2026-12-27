@@ -239,8 +239,16 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 - `U.uHome` lights dry surfaces warmly when seen from outside at night. It is off indoors and in a base without power.
 - Cost: a furnished dome, a three floor tower and a two floor tower together draw 5.1 to 5.4 million triangles with the reef at the best quality.
 
+## Apartments: inner walls on a floor (`js/homes.js` shapes, `HOMEKIT`; `js/game/homes.js` rules, `HOMES`)
+- The first sample, for Tyler to walk through before there are more: "Apartments" for a Terrace tower floor, four homes round the elevator, each with a front door, kitchen, living room, bathroom and two bedrooms.
+- `HOMEKIT.PLANS.flats` holds one quarter: walls with their doors, frosted glass (`milk`) and tiled floors. The other three are the same quarter, turned. `HOME` in `js/game/homes.js` lists the furniture the same way. A new plan needs both, a name in `THEME` and a line in `HOMES.fits`.
+- The walls belong to the floor: `m.plan`, saved after `m.use`, optional. They come free with "Apartments", only on an empty floor.
+- `HOMES.hit` keeps you, the colonists and furniture out of the walls (`SKY.stand`, `SKY.holds`). `HOMES.between` stops a colonist from using a bed through the wall from the room next door (`standBy`).
+- Doors open for you and the colonists and never block the way. Only the 26 leaves closest to you are drawn.
+- Leave at least 60 cm between furniture, or colonists can't find the way: the smoke test walks to every bed.
+
 ## Furniture and buildings seen from far off (`js/game/faraway.js`, `FARAWAY`)
-- Every room also has one shape with all its furniture in it, with about a tenth of the triangles, which takes over 30 m out and shows up to 230 m (90 on a phone). It is one draw for a whole floor. New furniture needs nothing extra: `thin` joins corners that lie close together.
+- Every room also has one shape with all its furniture in it, with about a tenth of the triangles, which takes over 30 m out (13 m on a floor you are not on, 8 m for one with inner walls) and shows up to 230 m (90 on a phone). It is one draw for a whole floor. New furniture needs nothing extra: `thin` joins corners that lie close together.
 - The richer buildings (over 9,000 triangles: tower floors, stations, docks, farm domes) get a light version the same way, made a little at a time.
 - Anything that adds, drops or moves things indoors without `addItem`, `dropItem` or `refreshBase` must call `FARAWAY.stale()`.
 
@@ -282,6 +290,7 @@ A 90 m galleon with a hole in her side, on the Long Sands at (-292, 507), about 
 - **Walls:** `solid` is a net of small cells noted down by `block`, `note` and `bar` while the ship is made. A new wall needs one of them. `wall` and `side` do it for you and take doors.
 - **Making it:** like Atlantis, one piece at a time, within 330 m, drawn within 265 m. `PLACES.list.galleon` has `own`, `ground` and `reach`, so `wilds.js` lets her shape her own sand. Don't change `ground` much: saves may have bases near.
 - **Look:** Atlantis's effect with four more kinds: 50 old planks, 51 coins, 52 old gold, 53 leaded window. Indoor wood has a glow below 0: that much daylight is taken away. Lamps go through `RUINS.shine`; the first is the relic's. Sails are cloth with holes that sways (`cloth`). Slower levels get fewer corals and fish and fewer shadows.
+- **Hull:** `boards` lays real overlapping planks outside, `skin` is the smooth inside. The raised decks lean, so anything on their front edge goes at `z + shift(z, y)` (see `FRONT` in `topside`). The flag's skull is worked out per spot of cloth by `roger` in `js/game/galleon.js`.
 - **The relic** is a find (`t:'relic'` in `loot.js`, saved as `galleon6`), humming until taken. `MAGPIE.bench()`, asked first by the workbench, adds `everlight` to `LOOT.made`. That opens every piece marked `relic:'everlight'` in `ITEMS` (`MAGPIE.known`, asked by the build list).
 - **The reward**, in `js/game/everlight.js`: an indoor lamp and an outdoor post that shine without power. Change the pieces there to change the reward. A next relic would need its own place, find and mark; the build list already understands any mark.
 - **Dev mode:** the map has **Go to the galleon** (`MAGPIE.go`).

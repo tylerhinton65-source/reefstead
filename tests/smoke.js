@@ -218,6 +218,24 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     // a corridor meets the oval, and you can walk through
     fresh();for(const l of[0,1]){const m={t:'twist',i:-12,k:3,l,y0,r:0,w:{}};m.w=SKY.walls(m);B.m.push(m)}B.m.push(...[-9,-8,-7].map(i=>({t:'hall',i,k:4,l:0,y0,r:1,w:{}})));refreshBase();SKY.furnish(B.m[1]);go(.5);at(-30,20);want(walk(-50,20,500),'no way from the corridor into the oval: '+D.p.x.toFixed(1));
     fresh();for(const[t,i,k,l]of[['wide',-14,2,0],['wide',-14,2,1],['long',-13,3,2],['round',-13,3,3],['twist',-9,3,0],['twist',-9,3,1],['twist',-9,3,2]]){const m={t,i,k,l,y0,r:0,w:{}};m.w=SKY.walls(m);B.m.push(m)}refreshBase();look([-88,y0+16,52],[-52,y0+8,18]);go(.3);return{cost,fail:[...new Set(wrong)].join('; ')}`);
+  // an apartment floor: walls you can't walk through, doors that open, rooms you and the colonists can all reach, and it is saved
+  await run('tower apartments',`let y0=-99;for(let i=-16;i<3;i++)for(let k=0;k<12;k++)y0=Math.max(y0,LEVEL.seat(i,k)[0]);y0+=.4;const C=F.COLONY,B=F.base,K=F.keys,wrong=[],want=(ok,t)=>ok||wrong.push(t);
+    F.load({v:1,story:1,time:.42,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-4,0,0]],l:[],told:1,kit:1,ox:1,pw:{v:1},res:{iron:999,sand:999,copper:999},base:{m:[['wide',-14,2,0,y0,0,{}]],f:[],it:[],food:60}});F.podOut();B.m[0].w=SKY.walls(B.m[0]);refreshBase();
+    const pile=()=>F.G.res.iron+F.G.res.sand+F.G.res.copper,was=pile();SKY.raise(B.m[0]);const b=[...document.querySelectorAll('#card button')].find(b=>b.textContent.startsWith('Apartments'));if(!b)return{fail:'no apartments to choose'};
+    const cost=b.textContent.match(/\\d+/g).reduce((a,v)=>a+ +v,0);b.click();let m=SKY.topOf(B.m[0]);want(m.l==1&&m.plan=='flats'&&m.use=='flats','the new floor is '+m.use+' '+m.plan);want(was-pile()==cost,'it cost '+(was-pile())+', not the '+cost+' it said');
+    const n=HOMES.things().length,had=B.it.filter(q=>!q.link&&!q.out).length;want(had==n,had+' things of '+n);
+    want(!SKY.themes||!HOMES.fits({t:'round'},'flats'),'apartments in a small tower');
+    F.load(JSON.parse(JSON.stringify(F.dump())));m=SKY.topOf(B.m[0]);want(m.plan=='flats'&&m.use=='flats','the walls were not saved');for(const q of[...B.m,...B.it]){q.old=POWER.uses(q.t);q.o2=1}refreshBase();go(.3);
+    const y=y0+3.6,put=(u,v)=>{const[x,z]=SKY.world(m,u,v);D.dry=true;D.feet=y;D.p.set(x,y+1.62,z);D.v.set(0,0,0);D.pit=0;F.step(.02)},walk=(u,v,n=160)=>{const[x,z]=SKY.world(m,u,v);while(n-->0&&Math.hypot(D.p.x-x,D.p.z-z)>.25){D.yaw=Math.atan2(D.p.x-x,D.p.z-z);K.KeyW=1;F.step(1/30)}K.KeyW=0;F.step(.05);return Math.hypot(D.p.x-x,D.p.z-z)<.5};
+    // by foot through all the doors of every apartment, and never through a wall
+    const spots={'the living room':[[2,2],[2.75,2.75],[5,4.4],[6.2,5.2],[7,7]],'the big bedroom':[[2,2],[2.75,2.75],[4.7,4.4],[4.7,7],[4.9,8.6]],'the bathroom':[[2,2],[2.75,2.75],[4.6,4.8],[4.4,5.5],[3.2,5.5]],'the second bedroom':[[2,2],[2.75,2.75],[4.8,4.8],[6.3,4.8],[7.6,4.8]]};
+    for(let q=0;q<4;q++)for(const[name,L]of Object.entries(spots)){put(...HOMEKIT.turn(q,1.3,1.3));for(const[a,c]of L)if(!walk(...HOMEKIT.turn(q,a,c))){const[u,v]=SKY.own(m,D.p.x,D.p.z);want(0,'no way into '+name+' of home '+(q+1)+', stuck at '+u.toFixed(1)+','+v.toFixed(1));break}}
+    put(.4,8);want(!walk(3,8.5,90)&&Math.abs(SKY.own(m,D.p.x,D.p.z)[0])<1.2,'walked through the hallway wall');
+    // a door opens for you and shuts behind you
+    const open=()=>{let k=0;F.scene.traverse(o=>k+=o.userData.flatDoor&&o.visible&&o.userData.flatDoor.o>.9?1:0);return k};put(1.7,1.7);go(1);const near=open();put(0,10.5);go(1.5);want(near>0&&open()==0,'the doors do not open and shut: '+near+' '+open());
+    // colonists find their way to every bed
+    const[hx,hz]=SKY.world(m,0,2.9);let beds=0;for(const q of B.it)if(ITEMS[q.t].beds){beds++;const s=C.standBy(q.x,q.z,q.y,.9,q.r),g=s&&[0,.13,.27].every(o=>C.route(new THREE.Vector3(hx+o,y,hz-o/2),s).length);want(g&&!HOMES.between(q.x,q.z,s.x,s.z,y),'nobody can walk to the '+q.t+' at '+SKY.own(m,q.x,q.z).map(v=>v.toFixed(1)))}want(beds==10,beds+' beds');
+    put(6.8,4.4);D.yaw=Math.PI*1.25;D.pit=-.1;go(.3);return{cost,beds,fail:[...new Set(wrong)].join('; ')}`);
   // the finished city from dev mode: whole, furnished, lit, joined by trains, and beside every other save
   await run('finished city',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),B=F.base,others=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('fathom-game')||k.startsWith('fathom-city')||k.startsWith('fathom-story'))o[k]=(localStorage.getItem(k)||'').replace(/"at":\\d+/,'')}return o},dev=F.G.dev;
     F.setDev(false);want(document.getElementById('mShow').hidden,'the button shows outside dev mode');F.setDev(true);SAVES.write();const old=others();document.getElementById('mShow').click();

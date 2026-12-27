@@ -27,7 +27,7 @@ function rib(k,s,cuts,sp,a,b,r,c,seg,g=0,off=.18){
 }
 
 /* ---- the terrace tower: broad and calm, with slim fins ---- */
-STYLE.wide={line:MINT,pale:1,sides:96,posts:14,
+STYLE.wide={line:MINT,pale:1,sides:96,posts:16,
   frame(k,s,cuts){
     for(let i=0;i<32;i++){const[x,z,a]=round(s,(i+.5)/32,.2);if(!inCut(cuts,x,z))k.bx(.1,3.62,.4,x,1.5,z,PEARL,0,a,0,0,0)}
   },
