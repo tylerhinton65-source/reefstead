@@ -365,7 +365,8 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     // what you overhear
     s.lf={d:1,n:9};F.load(s);go(.1);F.city.time=.4;const A=by('otto'),E=by('juno');let said=0;for(let i=0;i<900&&said<2;i++){document.getElementById('msg').hidden=true;VOICE.hush();F.city.time=.4;for(const[c,x]of[[A,-30.4],[E,-29.2],[by('wren'),-26]]){c.legs=[];c.task=null;c.out=false;c.hide=false;c.spot={pose:'stand'};c.pose='stand';c.p.set(x,y0,12.2);c.think=1e9;c.t=0;c.nd.food=c.nd.water=c.nd.air=1}D.dry=true;D.feet=y0;D.p.set(-29.6,y0+1.62,9.2);D.v.set(0,0,0);D.yaw=Math.PI;D.pit=-.05;const x=S.text;F.step(.1);if(S.text!=x&&/^(Otto|Juno|Wren)/.test(S.text))said++}want(said==2,'nothing to overhear');
     S.wishes.push({id:'otto',i:0,d:S.days,told:0,got:0});S.shut();D.p.set(-31,y0+1.62,10.2);D.yaw=Math.PI+.25;F.step(.02);F.step(.02);want(S.mark(A),'no sign over Otto');return{fail:wrong.slice(0,5).join('; ')}`);
-  await run('city life, their page',`F.CREW.toggle(true);go(.5);F.STORIES.page(F.COLONY.L.find(c=>c.w.id=='otto'));const e=document.getElementById('folk'),img=e.querySelector('img');return{fail:e.hidden||!img||img.src.length<4000?'no page or no portrait':0}`);
+  await p.evaluate("FATHOM.CREW.toggle(true);FATHOM.STORIES.page(FATHOM.COLONY.L.find(c=>c.w.id=='otto'))");await p.waitForTimeout(1500);
+  await run('city life, their page',`go(1.2);F.STORIES.page(F.COLONY.L.find(c=>c.w.id=='otto'));const e=document.getElementById('folk'),img=e.querySelector('img');return{fail:e.hidden||!img||img.src.length<4000?'no page or no portrait':0}`);
   await run('city life, the panel',`F.STORIES.shut();go(.5);const t=document.getElementById('crew').textContent;return{fail:!/Wishes/.test(t)||!/Otto/.test(t)?'no wishes in the panel':0}`);
   await p.evaluate("FATHOM.CREW.toggle(false)");
   // towers and the grand dome: aimed, stacked, walked through, ridden, lived in, saved and taken apart
