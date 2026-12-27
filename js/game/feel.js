@@ -39,6 +39,7 @@ function talking(c,clock){
   return mine?ss(0,.08,u)*ss(.9,.8,u):0
 }
 function mood(c,dt,clock,near){
+  mate(c,clock);
   const f=c.r.feel||(c.r.feel={v:[0,0,0,0],to:[0,0,0],t:0,mouth:0}),w=way(c),say=Math.max(c.talk>clock?1:0,talking(c,clock)),p=c.pose;
   if((f.t-=dt)<0){
     f.t=1.2+R()*3.4;
