@@ -140,9 +140,20 @@ function shaft(k,x,z,d,top){
     for(let i=0;i<3;i++){const b=PI*.6+i*PI*.4;k.cy(.035,.035,h,S(b)*R,h/2,C(b)*R,SILVER,0,10)}
     if(top){k.la([[R+.14,2.94],[R+.14,3.02],[R-.2,3.12],[0,3.14]],0,0,0,PEARL,0,40,0);k.to(R+.1,.03,0,2.95,0,TEA,1,PI/2,0,TAU,28)}
     // which floor this is, by the door
-    k.rb(.2,.34,.05,.04,S(a)*R+.3,1.25,C(a)*R+.02,DRK);
-    k.bx(.12,.05,.01,S(a)*R+.3,1.36,C(a)*R+.05,TEA,1);
-    k.cy(.035,.035,.02,S(a)*R+.3,1.18,C(a)*R+.05,AMB,1,16,PI/2)
+    // a steel frame round dark glass, clamped to the post, like the menus
+    k.at(S(a)*R,0,C(a)*R,a*.6,()=>{
+      for(const y of[1.12,1.44])k.rb(.17,.06,.2,.02,0,y,.05,SILVER,0,0,2);
+      k.rb(.27,.5,.05,.035,0,1.28,.15,SILVER,0,0,2);
+      k.rb(.22,.45,.03,.025,0,1.28,.168,'#0f3644',0,0,21);
+      k.bx(.15,.075,.008,0,1.43,.184,TEA,.9);
+      k.bx(.17,.008,.008,0,1.365,.184,AMB,.8);
+      // up and down
+      for(const q of[1,-1]){
+        k.cy(.05,.05,.014,0,1.225+q*.068,.184,SILVER,0,20,PI/2);
+        k.cy(.041,.041,.018,0,1.225+q*.068,.185,'#17505f',.25,20,PI/2);
+        k.add(new T.CircleGeometry(.024,3),AMB,1,k.m(0,1.225+q*.068-.002*q,.1955,0,0,q*PI/2))
+      }
+    })
   })
 }
 const cab=k=>{
@@ -253,7 +264,9 @@ function tower(k,sp){
     }
     // slim columns just inside the glass carry the floor above
     const n=X.posts||(own?10:8);
-    for(let i=0;i<n;i++){const[x,z]=round(s,(i+.5)/n,-.75);post(k,x,z)}
+    // but never in the way of a door
+    const way=(x,z)=>cuts.some(c=>Math.abs((c.d%2?z:x)-c.at)<1.45&&(c.d%2?x:z)*(c.d==0||c.d==1?1:-1)>0);
+    for(let i=0;i<n;i++){const[x,z]=round(s,(i+.5)/n,-.75);if(!way(x,z))post(k,x,z)}
     if(sp.plan)HOMEKIT.walls(k,sp.plan,s,sp.glass);
     if(sp.glass=='frost')HOMEKIT.frost(k,L,cuts);
     const solid=sp.glass=='port'||sp.glass=='tall';
@@ -304,7 +317,7 @@ function terrace(k,s,L,o,up,line){
     const sit=i%9==4;
     if(sit)k.bx(.72,.07,.44,x,3.78,z,OAK,0,a,0,0,29);
     k.bx(.74,sit?.34:.42,sit?.36:.86,x,sit?3.58:3.6,z,sit?SILVER:'#7f8f93',0,a);
-    if(!sit)k.bx(.7,.02,.74,x,3.815,z,'#4a3a2c',0,a,0,0,20);
+    if(!sit)k.bx(.7,.02,.74,x,3.815,z,['#7c6480','#8a7350','#4f7d70'][i%3],0,a,0,0,20);
     if(!sit)k.fine(()=>{
       for(let q=0;q<3;q++){
         const[X,Z]=round(s,t+(hash(i,q)-.5)*.6/n,-.72+(hash(q,i+3)-.5)*.6),h=.3+hash(i,q+9)*.55,c=CORALS[(i*2+q)%5];
