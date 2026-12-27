@@ -593,14 +593,14 @@ Object.assign(PIECES,{
   dorm:{n:'Dorm',w:2,d:1,shell:'roomM',kit:[['bunks',0,-1.56,-H],['bunks',0,1.56,H],['nights',1.36,-1.86,0],['nights',-1.36,1.86,PI],['rug',0,0,0],
     ['armch',-4.0,-1.55,PI/4],['plantp',4.15,-1.7,0],['lampf',-4.3,1.8,0],['nights',4.3,1.86,PI]]},
   bath:{n:'Bathroom',w:1,d:1,shell:'roomS',kit:[['shower',-1.56,-1.56,0],['wc',1.6,-1.47,0],['basin',-1.5,1.84,PI],['towels',1.6,1.88,PI]]},
-  canteen:{n:'Canteen',w:2,d:1,shell:'roomM',kit:[['kitchen',0,-1.7,0],['ltable',0,1.2,0],['kfrid',-4.15,-1.75,0],['plantp',4.15,-1.7,0],['monst',-4.1,1.6,0],['snake',4.2,1.7,0]]},
+  canteen:{n:'Canteen',w:2,d:1,shell:'roomM',kit:[['food1',0,-1.145,0],['ltable',0,1.35,0],['palm',-4.15,-1.7,0],['plantp',4.15,-1.7,0],['monst',-4.1,1.6,0],['snake',4.2,1.7,0]]},
   bar:{n:'Bar',w:2,d:1,shell:'roomM',kit:[['bar1',0,-1.045,0],['sofa',0,1.6,PI],['juke',-4.1,1.72,PI],['palm',4.1,1.6,0]]},
   gym:{n:'Gym',w:2,d:1,shell:'roomM',kit:[['tread',-.75,-1.22,0],['tread',.75,-1.22,0],['dumb',-.8,1.85,PI],['pbag',.95,1.6,PI],['towels',-4.1,-1.88,0],['snake',4.2,-1.7,0],['fern',-4.2,1.7,0]]},
   cinema:{n:'Movie theater',w:2,d:2,shell:'roomL',dark:1,kit:[['cscreen',0,-4.12,0],['cseats',0,-1.35,PI],['cseats',0,.2,PI],['cseats',0,1.75,PI],['sofa',0,3.95,PI],
     ['popc',4.05,0,-H],['cposter',-4.2,0,H],['palm',-4.1,-4.1,0],['snake',4.15,-4.15,0],['lampf',4.2,4.2,0],['lampf',-4.2,4.2,0]]},
   swim:{n:'Swimming pool room',w:2,d:2,shell:'roomL',kit:[['pool',0,0,0],['lounge',-.75,3.5,PI],['lounge',.75,3.5,PI],['towels',-.85,-4.2,0],['monst',.8,-4,0],
     ['palm',-4.1,4.1,0],['palm',4.1,-4.1,0],['fern',-4.1,-4.1,0],['snake',4.15,4.15,0]]},
-  shops:{n:'Shops',w:2,d:2,shell:'roomL',kit:[['clothes1',0,-3.4,0],['shgift',-3.75,0,H],['shflo',3.75,0,-H],['sofa',0,3.95,PI],['rug2',0,0,0],['palm',0,0,0],
+  shops:{n:'Shops',w:2,d:2,shell:'roomL',kit:[['clothes1',0,-3.4,0],['books1',-3.4,0,H],['flowers1',3.4,0,-H],['sofa',0,3.95,PI],['rug2',0,0,0],['palm',0,0,0],
     ['palm',-4.1,4.1,0],['monst',4.05,4.05,0],['lampf',-4.2,-4.2,0],['lampf',4.2,-4.2,0]]}
 });
 const COST={shower:[2,2,2],wc:[1,2,1],basin:[1,2,1],towels:[1,1,0],ltable:[3,1,0],barc:[4,3,1],juke:[2,1,3],tread:[4,1,2],dumb:[3,0,0],pbag:[2,1,0],cscreen:[4,3,4],cseats:[3,2,0],popc:[2,1,1],cposter:[1,1,0],pool:[8,10,3],lounge:[1,1,0],shclo:[4,2,0],shgift:[4,2,1],shflo:[3,3,0]};

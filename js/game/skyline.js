@@ -268,7 +268,8 @@ function aimLift(b,c,p){
    [what, across, further out, turn, what grows]. The middle of a corner is `r` from the middle of the floor ---- */
 const H=PI/2,BED=[['bunk',0,1,PI],['nights',1.05,1.75,PI],['rug',0,-.6,0],['monst',-1.75,1,0],['armch',1.75,.1,-H]],
   SOFA=[['sofa',0,-1.15,0],['rug2',0,.35,0],['coffee',0,.3,0],['armch',-1.7,.7,H],['monst',1.75,1.2,0],['lampf',-1.75,-.7,0]],
-  TABLE=[['ltable',0,.45,0],['palm',1.9,1.1,0],['snake',-1.9,1.1,0]],DESK=[['desk',-1.05,.9,0],['desk',1.05,.9,0],['shelf',0,-1.2,PI],['snake',0,1.9,0]],
+  TABLE=[['ltable',0,.45,0],['palm',1.9,1.1,0],['snake',-1.9,1.1,0]],DESK=[['desk',-1.05,.1,0],['desk',1.05,.1,0],['shelf',0,2,PI],['snake',-1.5,1.75,0]],
+  MEET=[['rug2',0,.2,0],['ltable',0,.2,0],['fern',1.9,1.2,0],['snake',-1.9,1.2,0]],
   CAFE=[['table',-.1,.9,0],['table',0,-.9,0],['fern',1.75,.9,0]],
   GREEN=[['bedgrow',-1.15,-.3,0,'tomato'],['bedgrow',1.15,-.3,0,'lettuce'],['bedgrow',-1.15,.95,0,'berry'],['bedgrow',1.15,.95,0,'pepper'],['ftree',0,2,0,'orange']];
 const FILM=[['cscreen',0,-2.1,0],['cseats',0,.2,PI],['cseats',0,1.4,PI]],POPCORN=[['popc',0,1.3,PI],['cposter',-1.6,1.3,PI-.3],['cposter',1.6,1.3,PI+.3],['snake',0,-.6,0]],
@@ -295,23 +296,23 @@ function THEATER(m){
 const THEME={
   homes:['Homes',[BED,SOFA,BED,BED]],
   lounge:['Lounge',[SOFA,[['tank',0,1.6,PI],['rug2',0,.2,0],['armch',-1.1,-.7,.5],['armch',1.1,-.7,-.5],['palm',-1.8,1,0]],SOFA,CAFE]],
-  canteen:['Canteen',[[['kitchen',0,1.6,PI],['kfrid',1.95,1.15,PI],['kisl',0,-.4,0]],TABLE,TABLE,TABLE]],
+  canteen:['Canteen',[[['food7',0,1.15,PI]],TABLE,TABLE,TABLE]],
   bar:['Bar',[[['bar7',0,1.15,PI]],SOFA,CAFE,[['juke',0,1.5,PI],['table',-1.3,.2,.4],['table',1.3,.2,-.4],['fern',1.9,1.2,0]]]],
   garden:['Garden',[GREEN,GREEN,GREEN,GREEN]],
-  office:['Offices',[DESK,SOFA,DESK,DESK]],
+  office:['Offices',[DESK,SOFA,DESK,MEET]],
   gym:['Gym',[[['tread',-1.1,.5,0],['tread',0,.5,0],['tread',1.1,.5,0]],[['pbag',-.9,.5,0],['pbag',.9,.5,0],['dumb',0,1.9,PI]],SOFA,[['dumb',0,1.7,PI],['pbag',0,0,0],['towels',1.5,.9,PI]]]],
   cinema:['Movie theater',[FILM,POPCORN,FILM,SOFA],THEATER],
   pool:['Swimming pool',[[['pool',0,-.05,0]],REST,[['monst',-1.6,.8,0],['towels',0,2,PI],['palm',1.6,.8,0]],REST]],
   flats:['Apartments',[]],
-  shops:['Shops',[[['clothes7',0,1.15,PI]],[['shgift',0,1.1,PI],['palm',1.9,.6,0]],[['shflo',0,1.1,PI],['monst',-1.9,.6,0]],CAFE]]
+  shops:['Shops',[[['clothes7',0,1.15,PI]],[['books7',0,1.15,PI]],[['flowers7',0,1.15,PI]],CAFE]]
 };
 const MARKET=[
-  [['shflo',0,1,PI],['fern',-1.9,.8,0],['fern',1.9,.8,0]],[['table',-1.3,.9,.3],['table',1.3,.9,-.3],['table',0,-.7,0]],[['shgift',0,1,PI],['palm',1.9,.8,0]],
+  [['flowers1',0,1.5,PI]],[['table',-1.3,.9,.3],['table',1.3,.9,-.3],['table',0,-.7,0]],[['books1',0,1.5,PI]],
   [['sofa',0,-.9,0],['rug2',0,.5,0],['coffee',0,.4,0],['monst',1.8,1.2,0],['monst',-1.8,1.2,0]],[['sofa',0,-.9,0],['rug2',0,.5,0],['coffee',0,.4,0],['palm',1.8,1.2,0],['palm',-1.8,1.2,0]],
-  [['ltable',0,.6,0],['snake',-1.8,1,0]],[['shclo',0,1,PI],['palm',-1.9,.8,0]],[['table',-1.3,.9,.3],['table',1.3,.9,-.3],['fern',0,1.4,0]]];
+  [['ltable',0,.6,0],['snake',-1.8,1,0]],[['clothes1',0,1.5,PI]],[['table',-1.3,.9,.3],['table',1.3,.9,-.3],['fern',0,1.4,0]]];
 const VIEW=[[['sofa',0,.05,0],['monst',1.7,.3,0]],[['lounge',-.55,.1,0],['lounge',.55,.1,0],['fern',1.5,.5,0]],[['table',0,.1,0],['palm',1.6,.3,0]]];
 // what to try on a slim floor, best first. The second only goes in when there was no room for the first
-const SLIM={bar7:['bar3','barc'],clothes7:['clothes1','shclo']};
+const SLIM={bar7:['bar3','barc'],clothes7:['clothes1','shclo'],books7:['books1','shgift'],flowers7:['flowers1','shflo'],food7:['food1','kitchen']};
 // everything a theme puts on this floor: [piece, what, x, z, turn, crop]
 function layout(m,id){
   const s=SKYP(m.t),L=[],put=(o,ang,r,u0,list)=>{
