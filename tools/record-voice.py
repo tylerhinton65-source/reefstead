@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Records what the base computer says (js/lines.js) into voice/, one small mp3 a line, with a light machine effect,
-and what people say in the opening at the office, without it.
+and the radio and the yell in the opening, without it. What the people there say is recorded by record-people.py.
 Run it after adding or changing lines: only new ones are recorded, and clips no line uses any more are deleted.
 
   python3 -m venv /tmp/v && /tmp/v/bin/pip install kokoro-onnx onnx soundfile scipy
   /tmp/v/bin/python tools/record-voice.py            (needs node and ffmpeg)
-  add --all to record everything again, for example after changing VOICE, or --office for just the people in the opening
+  add --all to record everything again, for example after changing VOICE, or --office for just the radio and the yell
 
 The voice is Kokoro (Apache 2.0, fine in a game that is sold). Its 325 MB model is fetched once into /tmp and never
 goes in the repo. A line without a clip still works: the game falls back to the voice built into the computer."""
@@ -15,10 +15,9 @@ from scipy import signal
 from kokoro_onnx.tokenizer import Tokenizer
 
 VOICE,SPEED='bf_emma',.98
-# the people in the opening (OFFICETALK in js/lines.js): voice, speed, and how long they stop between two thoughts next to the
-# base computer. More than one voice is said together. They get a plain room instead of the machine effect. yell: pushed until it cracks
-WHO={'jerry':(('am_michael',),1.0,1),'yell':(('am_fenrir','af_bella'),.86,0),
-     'nora':(('af_heart',),1.0,.9),'teller':(('af_sarah',),1.0,.9),'dealer':(('am_onyx',),1.0,.85),'radio':(('am_puck',),1.05,.6)}
+# the radio and the yell in the opening (OFFICETALK in js/lines.js): voice, speed, and how long they stop between two thoughts next to
+# the base computer. More than one voice is said together. yell: pushed until it cracks. The people themselves are in record-people.py
+WHO={'yell':(('am_fenrir','af_bella'),.86,0),'radio':(('am_puck',),1.05,.6)}
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 OUT=os.path.join(ROOT,'voice')
 WEB='https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/'
@@ -142,6 +141,10 @@ def main():
     for f in os.listdir(OUT):
         if f.endswith('.mp3') and f[:-4] not in want:os.remove(os.path.join(OUT,f))
     todo={h:t for h,t in want.items() if '--all' in sys.argv or '--office' in sys.argv and t in by or not os.path.exists(f'{OUT}/{h}.mp3')}
+    people=[h for h,t in todo.items() if by.get(t,'radio') not in WHO]
+    for h in people:
+        if not os.path.exists(f'{OUT}/{h}.mp3'):print('for record-people.py:',todo[h])
+        del todo[h]
     if not todo:return print('nothing new to record')
     run=model()
     key=[q.name for q in run.get_inputs()]
