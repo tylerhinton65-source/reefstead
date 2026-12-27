@@ -226,13 +226,13 @@ function draw(lines){
 }
 
 /* ---- lights on, lights off ---- */
-const mDark=wet(std({color:0x9aa6ad})),lit=mDark.onBeforeCompile,mLineOff=new T.MeshBasicMaterial({color:0x24464a});
+const mDark=wet(std({color:0x9aa6ad})),lit=mDark.onBeforeCompile;
 mDark.onBeforeCompile=s=>{lit(s);s.uniforms.uGlow={value:.03};s.uniforms.uCab={value:.1};s.uniforms.uRoom={value:0};s.uniforms.uHome={value:0}};
 // the same for window glass and for plants: without power there is no lamplight to see from outside
 const mPaneOff=mPane.clone(),mLeafOff=wet(std({side:T.DoubleSide,envMapIntensity:.4}),{sway:.006}),leafLit=mLeafOff.onBeforeCompile;
 mPaneOff.uniforms={...mPane.uniforms,uHome:{value:0}};
 mLeafOff.onBeforeCompile=s=>{leafLit(s);s.uniforms.uRoom={value:0};s.uniforms.uHome={value:0}};
-const OFF=new Map([[mHull,mDark],[mPane,mPaneOff],[mLeaf,mLeafOff],[mLine,mLineOff]]),LIT=new Map([...OFF].map(([a,b])=>[b,a]));
+const OFF=new Map([[mHull,mDark],[mPane,mPaneOff],[mLeaf,mLeafOff]]),LIT=new Map([...OFF].map(([a,b])=>[b,a]));
 function dress(g,v){
   const u=g.userData,n=g.children[g.children.length-1]?.id; // a new crop or a new part starts out lit
   if((u.lit??true)==v&&(v||u.parts==n))return;
