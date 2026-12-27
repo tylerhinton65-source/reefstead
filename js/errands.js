@@ -5,7 +5,7 @@
    The jokes are on banks, debt and politicians in general: made-up names, no party, nobody real. */
 const ERRANDS=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{rb,text,sky,frame,plantPot,both,screen}=OFFICE.bits;
-const STEEL='#aeb8bb',DARK='#23282c',WOOD='#7b5233',BRASS='#c9a24b',CREAM='#e4dcc8',GREEN='#2f5a4c',MARBLE='#d9d5ca',PAPER='#f2efe6';
+const STEEL='#aeb8bb',DARK='#23282c',WOOD='#7b5233',BRASS='#c9a24b',CREAM='#efe6d3',GREEN='#2f5a4c',MARBLE='#d9d5ca',PAPER='#f2efe6';
 const stack=(k,x,y,z,n=4,ry=0)=>k.at(x,y,z,ry,()=>{ // bundles of notes with a paper band
   for(let i=0;i<n;i++)k.at((i%2-.5)*.095,(i>>1)*.026,0,(i*7%5-2)*.03,()=>{rb(k,.085,.024,.18,.004,0,0,0,'#a9bf9c');k.bx(.087,.025,.035,0,.0125,0,'#e8d9a8')})
 });
@@ -26,8 +26,13 @@ function rooms(k){
   });
   k.bx(X*2,TOP,.1,0,TOP/2,BACK-.05,CREAM);
   k.bx(X*2,TOP,.1,0,TOP/2,FRONT+.05,CREAM);
+  // plaster panels, a molding under the ceiling, and pillars on both sides of the vault
+  both(s=>{k.bx(.09,.1,len,s*(X-.045),TOP-.05,mz,'#fbf5e6');rb(k,.3,TOP,.16,.03,s*1.36,0,BACK+.08,'#f6efdf');rb(k,.38,.14,.2,.02,s*1.36,0,BACK+.1,MARBLE);rb(k,.38,.12,.2,.02,s*1.36,TOP-.16,BACK+.1,'#fbf5e6')});
+  k.bx(X*2,.1,.09,0,TOP-.05,BACK+.045,'#fbf5e6');
+  // a runner to walk up on, dark green with a brass edge
+  k.bx(1.7,.012,3.5,0,.007,1.35,GREEN,0,0,0,0,17);both(s=>k.bx(.04,.014,3.5,s*.8,.008,1.35,BRASS,0,0,0,0,17));
   // the doors you came through
-  k.bx(1.9,2.3,.04,0,1.15,FRONT-.01,WOOD,0,0,0,0,29);
+  k.bx(1.9,2.3,.04,0,1.15,FRONT-.01,WOOD,0,0,0,0,29);k.bx(.05,2.2,.02,0,1.12,FRONT-.045,'#5d3c25',0,0,0,0,29);
   both(s=>{k.bx(.8,1.9,.03,s*.44,1.15,FRONT-.04,'#a9c3cc',.15,0,0,0,21);k.st([s*.1,.9,FRONT-.1],[s*.1,1.4,FRONT-.1],.018,BRASS,12)});
   // the counter: wood below, a thick marble top, and glass with a gap to push money through
   rb(k,X*2-.02,H-.06,.62,.02,0,0,TILL,WOOD,0,0,29);
@@ -68,7 +73,11 @@ function rooms(k){
     k.la([[0,0],[.05,0],[.1,.05],[.095,.05],[.045,.01],[0,.01]],.42,H,TILL+.22,'#e8e4da',0,24);
     for(let i=0;i<8;i++)k.sp(.018,.42+S(i*2.4)*.045,H+.035+i%3*.01,TILL+.22+C(i*2.4)*.045,['#c0463a','#e0b13c','#3b8a5a'][i%3],0,1.3,.8,1,8)
   });
-  frame(k,-2.05,1.95,BACK+.03,0,1.5,1.05,BRASS);
+  frame(k,-2.42,1.95,BACK+.03,0,1.5,1.05,BRASS);
+  frame(k,2.35,1.95,BACK+.03,0,1.3,1.05,BRASS);
+  frame(k,-X+.03,1.85,1.65,PI/2,.8,1.1,BRASS);
+  frame(k,X-.03,1.85,1.75,-PI/2,.8,1.1,BRASS);
+  k.at(-1.34,H,TILL+.12,.12,()=>{rb(k,.46,.02,.16,.01,0,0,0,DARK);k.bx(.45,.39,.012,0,.21,0,DARK)});
   frame(k,-X+.03,1.85,.3,PI/2,.95,1.25,DARK);
   frame(k,X-.03,1.85,-.1,-PI/2,.85,1.1,DARK);
   // the TV hangs from the ceiling on an arm
@@ -76,7 +85,7 @@ function rooms(k){
 }
 function ceiling(k){
   k.indoor=true;
-  k.bx(X*2,.08,FRONT-BACK,0,TOP+.04,(FRONT+BACK)/2,'#ece6d6',.3);
+  k.bx(X*2,.08,FRONT-BACK,0,TOP+.04,(FRONT+BACK)/2,'#f6efdf',.5);
   for(const[x,z]of[[-1.7,1.6],[1.7,1.6],[-1.7,-2],[0,.2]]){k.cy(.2,.2,.03,x,TOP-.02,z,'#fff4dc',1,28);k.to(.21,.018,x,TOP-.02,z,BRASS,0,PI/2)}
 }
 const parts={cash:{at:[0,H,TILL-.45],mk:k=>{k.indoor=true;stack(k,0,0,0,4)}}};
@@ -102,7 +111,7 @@ function news(x,W,H2,t=0){
 }
 const pictures={
   tv:{at:[1.29,2.56,TILL+.237],w:1.3,h:.745,ry:-.3,px:[768,440],draw:news,live:1},
-  ad:{at:[-2.05,1.95,BACK+.02],w:1.5,h:1.05,px:[900,630],draw:(x,W,H2)=>{
+  ad:{at:[-2.42,1.95,BACK+.02],w:1.5,h:1.05,px:[900,630],draw:(x,W,H2)=>{
     sky(x,W,H2,'#ffe3a0','#f7b24d');
     x.fillStyle='#b3261e';x.beginPath();for(let i=0;i<32;i++){const a=i*TAU/32,r=W*(i%2?.3:.35);x.lineTo(W*.5+C(a)*r*1.25,H2*.45+S(a)*r*.82)}x.fill();
     text(x,'SPECIAL!',W/2,H2*.27,H2*.12,'#ffe9b8',700);
@@ -136,11 +145,54 @@ const pictures={
     text(x,'The pen is on a chain.',W/2,H2*.82,W*.075,'#ffd27a',600);
     text(x,'Savings now earn 0.01%',W/2,H2*.92,W*.055,'#b8cfc4',500)
   }},
+  // more reasons to leave. Each is a sheet of paper or a stand somewhere you look anyway
+  loan:{at:[2.35,1.95,BACK+.02],w:1.3,h:1.05,px:[780,630],draw:(x,W,H2)=>{
+    sky(x,W,H2,'#9fd3e0','#e9f3ec');
+    x.fillStyle='#6e9a58';x.fillRect(0,H2*.62,W,H2*.14);
+    // the starter home
+    x.fillStyle='#c79f6d';x.fillRect(W*.6,H2*.42,W*.26,H2*.24);x.fillStyle='#a88455';x.beginPath();x.moveTo(W*.6,H2*.42);x.lineTo(W*.55,H2*.36);x.lineTo(W*.68,H2*.38);x.lineTo(W*.73,H2*.42);x.fill();x.beginPath();x.moveTo(W*.86,H2*.42);x.lineTo(W*.92,H2*.36);x.lineTo(W*.78,H2*.38);x.lineTo(W*.73,H2*.42);x.fill();
+    x.fillStyle='#5a3f26';x.fillRect(W*.69,H2*.52,W*.07,H2*.14);text(x,'THIS SIDE UP',W*.73,H2*.485,H2*.034,'#5a3f26',700);
+    text(x,'STARTER HOMES',W*.05,H2*.17,H2*.115,'#23404f',800,'left');
+    text(x,'from $900,000',W*.05,H2*.3,H2*.09,'#b3261e',700,'left');
+    text(x,'Cozy. Airy. Recyclable.',W*.05,H2*.42,H2*.058,'#23404f',600,'left');
+    x.fillStyle='#23404f';x.fillRect(0,H2*.76,W,H2*.24);
+    text(x,'Pay it off by age 104!',W/2,H2*.87,H2*.085,'#ffd27a',700);
+    text(x,'Roof sold separately.',W/2,H2*.955,H2*.05,'#dfe9ec',500)
+  }},
+  coffee:{at:[-X+.02,1.85,1.65],w:.8,h:1.1,ry:PI/2,px:[520,715],draw:(x,W,H2)=>{
+    sky(x,W,H2,'#f3e4cf','#d9b48a');
+    text(x,'THE LATTE',W/2,H2*.13,W*.135,'#4a2a1a',800);text(x,'CALCULATOR',W/2,H2*.215,W*.115,'#4a2a1a',800);
+    x.fillStyle='#fff';x.beginPath();x.moveTo(W*.38,H2*.28);x.lineTo(W*.62,H2*.28);x.lineTo(W*.585,H2*.5);x.lineTo(W*.415,H2*.5);x.fill();
+    x.fillStyle='#b98a5c';x.beginPath();x.moveTo(W*.392,H2*.35);x.lineTo(W*.608,H2*.35);x.lineTo(W*.592,H2*.45);x.lineTo(W*.408,H2*.45);x.fill();x.fillStyle='#4a2a1a';x.fillRect(W*.365,H2*.265,W*.27,H2*.022);
+    text(x,'Skip one a day',W/2,H2*.6,W*.085,'#4a2a1a',600);
+    text(x,'and buy a house in',W/2,H2*.665,W*.075,'#4a2a1a',500);
+    text(x,'274 YEARS',W/2,H2*.79,W*.16,'#b3261e',800);
+    text(x,'(275 with a garage)',W/2,H2*.86,W*.06,'#4a2a1a',500);
+    text(x,'We are here to help.',W/2,H2*.945,W*.055,'#7b5233',500)
+  }},
+  retire:{at:[X-.02,1.85,1.75],w:.8,h:1.1,ry:-PI/2,px:[520,715],draw:(x,W,H2)=>{
+    sky(x,W,H2,'#f7c27a','#e2714d');
+    x.fillStyle='#ffe9b8';x.beginPath();x.arc(W/2,H2*.5,W*.19,PI,TAU);x.fill();x.fillStyle='#2d7f86';x.fillRect(0,H2*.5,W,H2*.14);
+    // a desk on the beach
+    x.fillStyle='#e8d3a4';x.fillRect(0,H2*.6,W,H2*.12);x.fillStyle='#4a2a1a';x.fillRect(W*.3,H2*.53,W*.4,H2*.016);x.fillRect(W*.32,H2*.54,W*.02,H2*.09);x.fillRect(W*.66,H2*.54,W*.02,H2*.09);x.fillRect(W*.44,H2*.455,W*.14,H2*.06);x.fillRect(W*.5,H2*.51,W*.02,H2*.02);
+    text(x,'RETIRE EARLY!',W/2,H2*.14,W*.125,'#fff',800);text(x,'at 87',W/2,H2*.24,W*.12,'#fff3d0',700);
+    x.fillStyle='#23404f';x.fillRect(0,H2*.72,W,H2*.28);
+    text(x,'Ask about our plan:',W/2,H2*.8,W*.07,'#dfe9ec',500);text(x,'DON\'T.',W/2,H2*.92,W*.17,'#ffd27a',800)
+  }},
+  fees:{at:[-1.34,H+.215,TILL+.128],w:.42,h:.36,ry:.12,px:[504,432],draw:(x,W,H2)=>{
+    x.fillStyle='#f6f3ea';x.fillRect(0,0,W,H2);x.fillStyle='#2f5a4c';x.fillRect(0,0,W,H2*.2);
+    text(x,'OUR SIMPLE FEES',W/2,H2*.145,H2*.11,'#fff',700);
+    [['Having money','$4'],['Not having money','$35'],['Asking about fees','$12'],['This sign','$2']].forEach(([a,b],i)=>{const y=H2*(.35+i*.165);text(x,a,W*.06,y,H2*.098,'#23303a',500,'left');text(x,b,W*.94,y,H2*.108,'#b3261e',700,'right')})
+  }},
+  sticker:{at:[-2.6,H+.4,TILL-.112],w:.5,h:.3,rz:.05,px:[500,300],draw:(x,W,H2)=>{
+    x.fillStyle='#e0b13c';x.fillRect(0,0,W,H2);x.fillStyle='#23303a';x.fillRect(W*.03,H2*.05,W*.94,H2*.9);
+    text(x,'TOO BIG',W/2,H2*.4,H2*.29,'#ffd27a',800);text(x,'TO WAIT IN LINE',W/2,H2*.66,H2*.17,'#fff',700);text(x,'VIP counter coming soon',W/2,H2*.85,H2*.1,'#b8c4c8',500)
+  }},
   shut:{at:[1.45,H+.1,TILL+.133],w:.4,h:.14,ry:.1,px:[400,140],draw:(x,W,H2)=>{x.fillStyle='#f2efe6';x.fillRect(0,0,W,H2);text(x,'NEXT WINDOW',W/2,H2*.45,H2*.32,'#23303a',700);text(x,'(closed since 2008)',W/2,H2*.8,H2*.24,'#6a7378',500)}}
 };
 const walls=[[-X-1,-X,-9,9],[X,X+1,-9,9],[-X,X,FRONT-.05,9],[-X,X,-9,TILL+.42],[-1.2,-1.1,.7,2.15],[1.1,1.2,.7,2.15],[2.4,X,.55,1.25],[-X,-2.55,2.45,FRONT],[2.55,X,2.45,FRONT]];
 return{rooms,ceiling,parts,pictures,walls,news,TILL,H,START:[0,2.15],TELLER:[0,-1.85],
-  sun:[[1.4,12,2.4],[0,0,-.6],1.05,'#fff0d2'],sky:['#fff6e4','#c4ab86',.82],room:.44}
+  sun:[[1.4,12,2.4],[0,0,-.6],1.05,'#fff0d2'],sky:['#fff4e0','#d9bb8c',1.3],room:.6}
 })();
 
 /* ---- the boat dealer ---- your boat lies along the end of the pier. It is the real one, borrowed from the game */
