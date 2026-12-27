@@ -11,12 +11,12 @@ const WARM='#ffdfa8',FLOOR='#5d6f77',PALE='#cfcdc4',GLOW='#fff1d2';
 const UP=7.2,         // the platform floor, two storeys up
   RAIL=4.1,           // how far to the side the trains run
   HALF=7.5,           // half the length
-  LIFT=[1.36,-6.36],  // the lift: beside the end wall, clear of every doorway
+  LIFT=[1.36,-6.36],  // the elevator: beside the end wall, clear of every doorway
   R=.7,
   BEAM=UP-1.15;       // the middle of the rail
 // the ribs of the great glass roof stand here, along z
 const RIBS=[-7,-3.5,0,3.5,7];
-const SEATS=[[0,5],[0,-3.1]]; // benches on the platform
+const SEATS=[[0,5],[0,-3.1]]; // benches on the platform, with plants between (js/concourse.js)
 
 PIECES.stop={n:'Monorail station',w:1,d:3};
 PIECES.plat={n:'Platform',w:1,d:3,part:1};
@@ -34,7 +34,7 @@ const turned=(k,sp,f)=>{
 };
 const hole=[{x:LIFT[0],z:LIFT[1],r:R+.06}];
 
-/* the glass tube of the lift from y0 to y1, with a doorway at y0 */
+/* the glass tube of the elevator from y0 to y1, with a doorway at y0 */
 function tube(k,y0,y1,top){
   k.at(LIFT[0],0,LIFT[1],-PI/4,()=>{
     const door=2.15,a=1.02; // half the width of the opening, as an angle
@@ -97,14 +97,6 @@ function hall(k,sp){
       // the saddles under them
       for(const z of RIBS)k.rb(.9,.6,.34,.08,s*RAIL,BEAM-.72,z,PET)
     }
-    // timetable, a planter and a map of the line on the walls
-    k.fine(()=>{
-      k.at(0,3.05,-2.5,0,()=>{
-        k.bx(2.6,.62,.1,0,.75,0,DRK);
-        for(let i=0;i<3;i++){k.bx(.9,.06,.02,-.65,.92-i*.17,.06,AMB,1);k.bx(.5,.06,.02,.7,.92-i*.17,.06,i==1?LIM:MINT,1)}
-        for(const s of[-1,1])k.st([s*1.1,1.05,0],[s*1.1,3.5,0],.02,STL,6)
-      })
-    })
   })
 }
 
@@ -120,7 +112,7 @@ function glassDoor(k,s){
       k.fine(()=>k.bx(.04,.6,.12,q*.1,1.1,2.4,STL))
     }
     k.bx(2.2,.3,.34,0,2.56,2.36,PET);
-    k.bx(1.7,.07,.02,0,2.56,2.18,AMB,1);
+    k.rb(1.84,.27,.04,.03,0,2.56,2.185,'#0a1c24');
     k.bx(1.9,.03,.9,0,.012,1.72,YEL,0,0,0,0,4);
     // the bridge between the platform and the train
     k.rb(1.9,.1,.42,.04,0,-.06,2.7,STL,0,0,18)
@@ -150,7 +142,6 @@ function platform(k,sp){
               k.gl(new T.BoxGeometry(w,2.6,.03),k.m(x,1.42,2.38));
               k.bx(.09,2.62,.2,x-w/2,1.42,2.38,STL);
               k.bx(.09,2.62,.2,x+w/2,1.42,2.38,STL);
-              k.pipe([[x-w/2,1.02,2.2],[x+w/2,1.02,2.2]],.03,COR)
             }
             k.bx(n==1?0.01:4.7,.02,.12,0,.012,1.8,YEL,.2)
           })
@@ -163,6 +154,11 @@ function platform(k,sp){
       k.cy(.34,.34,.12,x*2.4,2.95,z*7.36,PET,0,24)
     }
     tube(k,0,2.98,true);
+    // one handrail from the corner to the doors, held away from the window posts
+    for(const s of[-1,1])for(const e of[-1,1]){
+      RAILKIT.rod(k,[[s*2.13,1.02,e*7.12],[s*2.13,1.02,e*4],[s*2.13,1.02,e*1.3],[s*2.2,1.02,e*1.16],[s*2.32,1.02,e*1.1]],.036,COR,22,0,12);
+      for(const z of[1.9,3.3,4.7,6.2])k.fine(()=>RAILKIT.rod(k,[[s*2.13,1,e*z],[s*2.16,.95,e*z],[s*2.3,.9,e*z]],.014,STL,6,0,6))
+    }
     // one glass vault over the platform and both trains, on five ribs that grow out of the hall below
     const W=6.62,arch=t=>{const a=t*PI-PI/2,q=Math.abs(S(a));return[Math.sign(S(a))*W*Math.pow(q,.9),.1+5.5*Math.pow(Math.max(0,C(a)),.82)]};
     const hoop=(z,o=0)=>Array.from({length:23},(_,i)=>{const[x,y]=arch(i/22);return[x*(1+o/W),y+(i&&i<22?o:0),z]});
@@ -198,16 +194,12 @@ function platform(k,sp){
     for(const z of[-5.2,0,5.2])k.lamp(0,5.3,z,WARM,3);
     for(const z of[-1,1])k.at(0,4.45,z*8.1,z>0?0:PI,()=>k.sign('MONORAIL',2.9,0,0,.12,0,'#12333c','#e6eceb'));
     // benches, back to back
-    for(const[x,z]of SEATS)k.at(x,0,z,0,()=>{
-      for(const s of[-1,1])k.rb(.36,.09,1.7,.04,s*.22,.44,0,'#b98552',0,0,16);
-      k.rb(.07,.5,1.7,.03,0,.72,0,'#a8713f',0,0,16);
-      for(const q of[-.65,.65])k.bx(.62,.42,.07,0,.21,q,DRK)
-    })
+    for(const[x,z]of SEATS)k.at(x,0,z,0,()=>HALLKIT.island(k,2.2))
   })
 }
 ROOMS.MORE={stop:hall,plat:platform};
 
-/* the part that moves: the lift's floor and roof ring. The rest of a station is its two pieces */
+/* the part that moves: the elevator's floor and roof ring. The rest of a station is its two pieces */
 const lift=k=>{
   k.indoor=true;
   k.cy(R-.05,R-.05,.07,0,-.02,0,GRY,0,36);

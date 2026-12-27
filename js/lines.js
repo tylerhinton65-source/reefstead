@@ -294,7 +294,7 @@ dealer:{
 radio:{
   hum:'And that strange hum is back. It comes from the deep sea, and nobody knows why.',
   prize:'There\'s five million dollars for whoever finds out.',
-  colony:'Also wanted: volunteers for a colony on the sea floor. No experience. No dress code. No meetings.',
+  colony:'They\'re also looking for volunteers to start a colony on the sea floor. No experience, no dress code, and no meetings.',
   ad:'This news was brought to you by debt.'
 },
 yell:{jerry:'JERRY!'}
