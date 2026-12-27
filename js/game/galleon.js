@@ -34,6 +34,8 @@ function turn(L,t){L.forEach((m,i)=>i?m.rotation.set(.6*i+t*(.32-.09*i),t*(.42+.
 const item=()=>LOOT.items.find(q=>q.d.t=='relic');
 const got=()=>{const q=item();return!!q&&q.got};
 const home=()=>LOOT.made.has(ID);
+// in games with the packs, got means all ten of the ship's finds (js/parts.js), the relic among them
+const done=()=>G.tree>1&&TECH.tree()?TECH.all('galleon'):got();
 const carrying=()=>TECH.tree()?TECH.left()>0:G.story&&got()&&!home();
 
 /* the Jolly Roger, by how far each spot is from the edge of the drawing. x and y in metres from the middle of the skull.
@@ -149,6 +151,15 @@ function*make(){
   name.rotation.x=A.rake;
   g.add(name);
   rings=sun(relic,1.15);
+  // the other finds. LOOT turns them and hides them
+  for(const q of LOOT.items)if(q.where=='galleon'&&q.d.t=='part'){
+    const c=new Kit;
+    PARTS.galleon.L.find(d=>d.name==q.d.name).mk(c);
+    const m=new T.Mesh(c.geo(),RUINS.m);
+    m.scale.setScalar(1.25);
+    q.spin.add(m)
+  }
+  yield;
   // the first lamp always shines: the relic
   lamps.push({x:A.relic[0],y:A.relic[1],z:A.relic[2],reach:17,k:3.4,c:new T.Color('#ffd27a')});
   for(const l of A.lamps)if(l.reach)lamps.push({...l,c:new T.Color(l.c)});
@@ -194,7 +205,7 @@ function fishStep(dt,t){
 const local=new T.Vector3,at=new T.Vector3(...A.relic).applyMatrix4(A.worldM);
 let away=1e9,drawn=-1;
 const api={g,pieces,beds,known:k=>TECH.tree()||!ITEMS[k]||!ITEMS[k].relic||!G.story||G.dev||LOOT.made.has(ITEMS[k].relic),
-  spare:[mSail],now:false,got,carrying,
+  spare:[mSail],now:false,got:done,carrying,
   get made(){return made}};
 api.step=(dt,t)=>{
   const p=cam.position,d=Math.hypot(p.x-P.at[0],p.z-P.at[1]);
@@ -242,9 +253,9 @@ api.creak=()=>away<70?away*.35:1e9;
 
 /* ---- bringing it home ---- */
 api.taken=()=>{
-  VOICE.say('relic');
+  if(!TECH.all('galleon')||!TECH.tree())VOICE.say('relic');
   if(!TECH.tree()&&(!G.story||G.dev)){LOOT.made.add(ID);say('New in the build list, under Outside and Furniture: the everlight')}
-  else say(`Take it to the workbench ${SHIP.b?'on your boat':'in the pod'}`)
+  else if(G.tree<2)say(`Take it to the workbench ${SHIP.b?'on your boat':'in the pod'}`)
 };
 // the workbench asks this first. True: something was made
 api.bench=()=>{
@@ -257,7 +268,12 @@ api.bench=()=>{
   save();
   return true
 };
-api.goal=()=>carrying()?[`Take the relic to the workbench ${SHIP.b?'on your boat':'in the pod'}`,60]:null;
+api.goal=()=>{
+  const at=`the workbench ${SHIP.b?'on your boat':'in the pod'}`;
+  if(!carrying())return TECH.goal();
+  if(!TECH.tree()||!TECH.all('galleon'))return[`Take the relic to ${at}`,60];
+  return[TECH.opened('galleon')?`Pick your showpiece at ${at}`:`Take the ten shiny things to ${at}`,60]
+};
 
 /* Dev mode: straight to the ship, looking at the hole in its side. */
 api.go=()=>{

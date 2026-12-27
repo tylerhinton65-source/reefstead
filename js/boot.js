@@ -60,7 +60,7 @@ try{
   },true);
 
   // the sea behind it: pictures taken in the game itself. They fade in as they arrive and hold nothing up
-  const pic=(n,c,s='')=>`<img class="${c}" src="art/${n}.webp" alt="" decoding="async" onload="this.classList.add('in')" style="${s}">`;
+  const pic=(n,c,s='',big='')=>`<img class="${c}" ${big} src="art/${n}.webp" alt="" decoding="async" onload="this.classList.add('in')" style="${s}">`;
   // middle in %, height in vh, seconds for a sway, mirrored
   const KELP=[[2,92,7,0],[11,62,6,1],[89,68,8,0],[98,100,7,1]];
   const g=document.createElement('div');
@@ -77,7 +77,9 @@ try{
     d.append(...['To: Jerry',...lines,from].map(t=>{const p=document.createElement('p');p.textContent=t;return p}));
     document.getElementById('reply').append(b,d)
   }
-  g.innerHTML=notes?pic('city-night','city')+'<div class="shade"></div>':pic('reef','reef')
+  // the big picture is for screens wider than 1920 real pixels; phones and small windows get the small one
+  const SHARP=matchMedia('(pointer:coarse)').matches?'':'srcset="art/city-night.webp 1920w,art/city-night-4k.webp 3840w" sizes="max(104vw,185vh)"';
+  g.innerHTML=notes?pic('city-night','city','',SHARP)+'<div class="shade"></div>':pic('reef','reef')
     +`<div class="sub"><div>${pic('sub','')}</div></div>`
     +KELP.map(([x,h,t,m],i)=>`<div class="kelp" style="left:calc(${x}% - ${(h*.22).toFixed(1)}vh);height:${h}vh;animation-duration:${t}s;animation-delay:-${i*2.3}s">${pic('kelp','',m?'transform:scaleX(-1)':'')}</div>`).join('')
     +'<div class="shade"></div>'
