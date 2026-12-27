@@ -644,7 +644,7 @@ function lanyard(k,w,far){
   return k.on('chest')
 }
 // how far out the body is, looking from the front (or the back) at x,y
-const onBody=(w,x,y,s=1)=>{let z=.3*s;for(let i=0;i<16;i++)z-=s*body(w,x,y,z);return z};
+const onBody=(w,x,y,s=1)=>{if(w.on)return w.on(x,y,s);let z=.3*s;for(let i=0;i<16;i++)z-=s*body(w,x,y,z);return z};
 function beltKit(k,w){
   const f=onBody(w,0,.035)+.002;
   k.rb(.05,.036,.014,.006,0,.036,f,'#aebbc0');
@@ -674,6 +674,10 @@ function gearKit(k,w,far){
   k.to(.1885,.0055,0,.752,-.03,PALE,0,-.13,0,TAU,far?20:40);
   k.rb(.058,.03,.07,.012,0,.953,-.004,DARK);
   for(const s of far?[0]:[-1,1]){k.cy(.0125,.0145,.018,s*.0145,.953,.036,'#aebbc0',0,12,PI/2);k.sp(.011,s*.0145,.953,.044,'#fff3c4',1.6,1,1,.5,10)}
+  if(w.dome){ // a head of real size sits in a smaller helmet, closer to the shoulders
+    const[y,z]=w.dome,f=.9,c=.6;
+    for(const p of[k.A.p,...k.G.map(g=>g.attributes.position.array)])for(let i=0;i<p.length;i+=3){p[i]*=f;p[i+1]=(p[i+1]-c)*f+c+y;p[i+2]=p[i+2]*f+z}
+  }
   k.on('chest');
   // straps over the chest, lying on the suit
   const strap=(p,W,c)=>{
@@ -753,6 +757,13 @@ function parts(w,far){
   return[half(Y0,cut+st*2,.22),half(cut,.64,.49),()=>faceKit(k,w,far),()=>hairKit(k,w,far),()=>extraKit(k,w,far),()=>handKit(k,far,w),
     w.real?()=>officeKit(k,w,far):()=>{if(!far){beltKit(k,w);zip(k,w)}},w.real?()=>{M.g.bx(.01,.01,.01,0,.3,0,DARK);M.g.gl(new T.SphereGeometry(.01,4,3),M.g.m(0,.3,0));M.g.on('chest')}:()=>gearKit(M.g,w,far)]
 }
+// only the diving gear, for a body that isn't made here (CAST in js/game/cast.js). w.on says how far out the suit is
+function gearOnly(w,far){
+  const k=new Folk;
+  k.far=far;
+  gearKit(k,w,far);
+  return{gear:k.geo(),glass:k.glass()}
+}
 function finish(w,far){
   const id=w.id+(far?1:0),M=made[id],o={body:M.k.geo(),gear:M.g.geo(),glass:M.g.glass()};
   delete made[id];
@@ -760,5 +771,5 @@ function finish(w,far){
 }
 // where the joints are, from the hips
 const AT={shoulder:SH,elbow:-.26,hip:[.088,-.04,0],knee:-.42,ankle:-.42};
-return{WHO,MORE,JERRY,NORA,eyeOf,mouthOf,HIP,AT,ARM,SH,HEAD,EYE,LINE,POLE,lids,REST,BONES,parts,finish}
+return{WHO,MORE,JERRY,NORA,eyeOf,mouthOf,HIP,AT,ARM,SH,HEAD,EYE,LINE,POLE,lids,REST,BONES,parts,gearOnly,finish}
 })();

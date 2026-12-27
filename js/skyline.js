@@ -490,39 +490,8 @@ ITEMS.vines={n:'Hanging plants',w:.1,d:.1,h:.1,flat:1,fixed:1,seen:1,mk(k){k.bx(
       for(let j=0;j<l*11;j++){const y=-.08-j/11;leaf(k,x,y,z,.1+hash(i,j)*.07,.042,a+PI+(j%3-1)*1.25+hash(j,i),.15,.55,['#5fa04a','#79b85a','#3f8a45'][(i+j)%3],4)}
     }
 }};
-/* the great tree: a trunk that splits, and clouds of leaves */
-ITEMS.bigtree={n:'Great tree',w:6.6,d:6.6,h:9,round:1,fixed:1,seen:1,mk(k){
-  const B='#8a6242',D='#6f4d35';
-  k.la([[.95,.42],[.62,.8],[.44,1.6],[.4,2.6],[.37,3.3],[.27,4.1],[.12,4.8],[0,5]],0,0,0,B,0,18,16);
-  for(let i=0;i<7;i++){const a=i/7*TAU;k.pipe([[S(a)*.3,1.1,C(a)*.3],[S(a)*.75,.6,C(a)*.75],[S(a+.2)*1.5,.4,C(a+.2)*1.5]],.13,D)}
-  for(const[a,r,y,w]of ARMS)rod(k,[[0,2.4,0],[S(a)*r*.35,3+y*.35,C(a)*r*.35],[S(a)*r,y,C(a)*r]],w,B)
-},pl(k){
-  // every cloud has a dark green heart, so there is leaf wherever you look from, and leaves all over it that point outwards
-  let q=0;
-  for(const[a,r,y,w,R]of ARMS){
-    const X=S(a)*r,Z=C(a)*r,Y=y+.35,g=new T.IcosahedronGeometry(R*.8,3),p=g.attributes.position,n=Math.round(150*R);
-    for(let i=0;i<p.count;i++){
-      const x=p.getX(i),h=p.getY(i),z=p.getZ(i),b=1+.13*S(x*4.1+q)*C(z*3.7-q)+.1*S(h*5.3+x*2);
-      p.setXYZ(i,x*b,h*b*.68,z*b)
-    }
-    g.computeVertexNormals();
-    k.add(g,'#2f6b35',.02,k.m(X,Y,Z),19);
-    for(let i=0;i<n;i++){
-      // evenly spread over the whole ball
-      const u=1-2*(i+.5)/n,t=i*2.39996,h=Math.sqrt(1-u*u),d=R*(.76+.26*hash(i,q+5)),c=.5+.5*u;
-      leaf(k,X+S(t)*h*d,Y+u*d*.68,Z+C(t)*h*d,.3+.12*hash(i,q),.13,t+(hash(i,3)-.5)*1.3,u*.8+.1,.45,c>.7?(i%3?'#a6d468':'#8cc655'):c>.35?(i%3?'#6fb04a':'#59a04a'):i%2?'#4a924c':'#3d8040',3)
-    }
-    q+=9
-  }
-  // ferns and flowers at its foot
-  for(let i=0;i<150;i++){
-    const t=i*2.4,d=1.2+Math.sqrt(hash(i,8))*1.75;
-    leaf(k,S(t)*d,.72-d*.07,C(t)*d,.38+hash(i,4)*.3,.1,hash(i,6)*TAU,.9,.6,['#4f9a4a','#7dbb58','#3c8650'][i%3],3);
-    if(i%4==0)for(let j=0;j<5;j++)leaf(k,S(t)*d,1+hash(i,2)*.2-d*.07,C(t)*d,.12,.07,j*TAU/5,.3,0,['#ff8fb0','#ffd25a','#fff3e2'][i%3],2)
-  }
-}};
-// the big branches, each with a cloud of leaves at its end: [which way, how far out, how high, thickness, size of the cloud]
-const ARMS=[[.3,2,4.9,.17,1.6],[1.55,2.2,4.5,.16,1.5],[2.8,2,5.1,.17,1.6],[4.05,2.2,4.6,.16,1.55],[5.3,2,5.3,.16,1.55],[.9,.35,6.5,.2,1.9]];
+/* the great tree. Its model is in js/greattree.js */
+ITEMS.bigtree={n:'Great tree',w:6.6,d:6.6,h:9,round:1,fixed:1,seen:1,mk:k=>GREATTREE.mk(k),pl:k=>GREATTREE.pl(k),fit:g=>GREATTREE.fit(g)};
 
 // what makes the towers in js/spires.js look like themselves: {frame, roof, line, pale, sides, posts, foot}
 const STYLE={};

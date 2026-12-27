@@ -289,8 +289,19 @@ let last=0;
 function build(w,far){
   const n=far?1:0,Q=geos[w.id]=geos[w.id]||{};
   if(Q[n])return true;
+  if(CAST.SUITED.has(w.id)&&Q.cast==null){ // ready-made, unless the files can't be had
+    const got=CAST.get(w.id);
+    if(!got)return false;
+    Q.cast=got>0;
+    if(Q.cast)Q.on={on:CAST.depth(w.id),dome:CAST.dome(w.id)}
+  }
   const t=performance.now();
   if(t-last<12)return false;
+  if(Q.cast){
+    Q[n]=PEOPLE.gearOnly({...w,...Q.on},far);
+    last=performance.now();
+    return true
+  }
   const L=Q.L&&Q.of==n?Q.L:(Q.of=n,Q.i=0,Q.go=null,Q.L=PEOPLE.parts(w,far));
   if(Q.go){if(Q.go.next().done)Q.go=null}
   else if(Q.i<L.length){
@@ -305,11 +316,11 @@ const made=w=>build(w,true);
 const ready=w=>build(w,true)&&build(w,false); // both versions, for whoever is about to arrive
 const BALL=new T.Sphere(new T.Vector3(0,0,0),1.35);
 function rig(w){
-  const Q=geos[w.id],g=new T.Group,mat=looks[w.id]=looks[w.id]||look(w),j={},rest={},L=[];
+  const Q=geos[w.id],g=new T.Group,mat=looks[w.id]=looks[w.id]||look(w),j={},rest={},L=[],own=Q.cast&&CAST.place(w.id),spot=i=>own&&own.P[BONES[i][0]]||BONES[i][2];
   g.rotation.order='YXZ';
   g.scale.setScalar(w.size);
-  for(const[n,up,at]of BONES){
-    const b=j[n]=new T.Bone,o=up<0?[0,0,0]:BONES[up][2],e=n[n.length-1]=='L'?1:-1;
+  for(const[i,[n,up]]of BONES.entries()){
+    const b=j[n]=new T.Bone,at=spot(i),o=up<0?[0,0,0]:spot(up),e=n[n.length-1]=='L'?1:-1;
     b.rotation.order='YXZ';
     b.position.set(at[0]-o[0],at[1]-o[1],at[2]-o[2]);
     // the arms were modelled held out: turn them down so that no turn at all means straight down
@@ -322,14 +333,17 @@ function rig(w){
   g.updateMatrixWorld(true);
   const sk=new T.Skeleton(L),id=new T.Matrix4;
   const mesh=geo=>{const m=new T.SkinnedMesh(geo,mat);m.receiveShadow=true;m.boundingSphere=BALL;g.add(m);m.updateMatrixWorld(true);m.bind(sk,m.matrixWorld);return m};
-  const body=mesh(Q[1].body),gear=mesh(Q[1].gear),visor=new T.Mesh(Q[1].glass,mVisor);
+  const skin=own&&CAST.dress(w);
+  if(skin)g.add(skin.g);
+  const body=skin?skin.body:mesh(Q[1].body),gear=mesh(Q[1].gear),visor=new T.Mesh(Q[1].glass,mVisor);
+  // the gear is made for a body from js/people.js: each piece moves along with its joint
+  if(own)gear.bind(new T.Skeleton(L,BONES.map(b=>new T.Matrix4().makeTranslation(-b[2][0],-b[2][1],-b[2][2]))),id);
   visor.renderOrder=2;
   visor.position.set(0,-.16,0);
   j.chest.add(visor);
   // a slightly bigger head, closer to the shoulders, reads better from across a room
-  j.head.position.y-=w.fem?.042:w.real?.073:.044;
-  j.head.position.z+=.004;
-  j.head.scale.setScalar(w.real?1.03:1.13);
+  if(!own)j.head.position.y-=w.fem?.042:w.real?.073:.044;
+  if(!own){j.head.position.z+=.004;j.head.scale.setScalar(w.real?1.03:1.13)}
   const tool=NEEDS.model();
   tool.scale.setScalar(.75);
   tool.position.set(-.012,-.062,.075);
@@ -359,7 +373,7 @@ function rig(w){
     if(on&&!bag)j.handL.add(bag=shopBag());
     if(bag)bag.visible=on
   };
-  return{lift,carry,g,j,rest,body,gear,visor,tool,bowl,mug,w,Q,u:mat.userData.u,wet:true,far:1,a:{},look:[0,0],blink:1+R()*4,mood:0}
+  return{lift,carry,g,j,rest,body,skin,at:own?own.at:AT,gear,visor,tool,bowl,mug,w,Q,u:mat.userData.u,wet:true,far:1,a:{},look:[0,0],blink:1+R()*4,mood:0}
 }
 let bagGeo=null;
 function shopBag(){
@@ -415,7 +429,8 @@ function wear(r,wet){
   if(r.wet==wet)return;
   r.wet=wet;
   r.gear.visible=r.visor.visible=wet;
-  r.u.uDry.value=wet?0:1
+  r.u.uDry.value=wet?0:1;
+  if(r.skin)r.skin.dry.value=wet?0:1
 }
 // the detailed shape up close, the simple one further off
 function detail(r,d){
@@ -423,7 +438,7 @@ function detail(r,d){
   if(!r.Q[0]&&(d>FAR()+7||!build(r.w,false)))f=1;
   if(f==r.far)return;
   r.far=f;
-  r.body.geometry=r.Q[f].body;
+  if(!r.skin)r.body.geometry=r.Q[f].body;
   r.gear.geometry=r.Q[f].gear;
   r.visor.geometry=r.Q[f].glass
 }
@@ -617,12 +632,14 @@ function pose(c,dt,clock){
   if(!c.out){
     const off=['sleep','sit','soak','crawl'].includes(p);
     // the lower foot never goes under the floor, not even halfway into sitting down
-    const foot=e=>.05-AT.hip[1]*Math.cos(a.lean)-AT.knee*Math.cos(a.lean+a['l'+e])-AT.ankle*Math.cos(a.lean+a['l'+e]+a['k'+e])+.13*Math.max(0,Math.sin(a.lean+a['l'+e]+a['k'+e]+a['f'+e]))*(p=='floor'?0:1);
+    const foot=e=>.05-r.at.hip[1]*Math.cos(a.lean)-r.at.knee*Math.cos(a.lean+a['l'+e])-r.at.ankle*Math.cos(a.lean+a['l'+e]+a['k'+e])+.13*Math.max(0,Math.sin(a.lean+a['l'+e]+a['k'+e]+a['f'+e]))*(p=='floor'?0:1);
     r.g.position.y+=Math.max(a.up,off?0:foot('L'),off?0:foot('R'))*r.w.size
   }
   r.g.position.y+=c.out?r.hop:Math.max(0,r.hop);
   if(r.side){r.g.position.x+=Math.cos(c.yaw)*r.side;r.g.position.z-=Math.sin(c.yaw)*r.side}
   r.g.rotation.set(a.lean,c.yaw+r.hip,a.tilt);
+  // a look at you or at whoever they talk to, or just a little of it
+  if(r.skin&&r.g.visible)CAST.follow(r,c,dt,clock,go,near||c.mate?.8:.35,c.wave>clock&&still?ss(0,.35,c.wave-clock):0);
   if(p=='eat'||p=='sit'&&(r.bowl.visible||r.mug.visible)){
     r.g.updateMatrixWorld(true);
     level3(r.bowl,c.yaw,0);
