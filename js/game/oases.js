@@ -3,6 +3,7 @@
    each has its own turn, size, colours and planting. There is at most one in every BLOCK by BLOCK squares of wilds.js, so calm
    sea stays between them, and never on the flat ground that is kept for building. The corals are those of gardens.js.
    A garden grows and goes with its 40 m square, so only the few near you cost anything. Big stones are solid. */
+const OASES={}; // tools shared with sands.js
 {
   const K=WILDS.kit,{B,GEO,CELL}=K,S=Math.sin,C=Math.cos,TAU=Math.PI*2,BLOCK=4;
   const hs=(i,j,k)=>K.hs(i+500,j+500,k+7000);
@@ -13,7 +14,7 @@
     if(hi){
       hi.computeBoundingSphere();
       GEO[id+'+']=hi;
-      B[id+'+']={mat}
+      B[id+'+']={mat,...o}
     }
   };
   for(const k in CORALKIT)learn('c_'+k,CORALKIT[k].g,CORALKIT[k].mat,coarse?null:CORALKIT[k].hi);
@@ -132,11 +133,57 @@
     const o=at(x,z);
     return o?ss(o.r*.85,o.r*1.15,Math.hypot(x-o.x,z-o.z)+(noise(x*.35,z*.35)-.5)*3):1
   };
-  WILDS.spotOf=spotOf;
-  WILDS.PLOTS=PLOTS;
+  Object.assign(OASES,{learn,stone,spotOf,plant:(...a)=>plant(...a)});
+  // the n nearest of each kind, for travelling in dev mode. get(a,b) gives the place of a block, kind(o) its kind
+  const nearest=(size,get,kind,n)=>{
+    const all=[],seen={},m=Math.ceil(WILDS.EDGE/CELL/size);
+    for(let a=-m;a<m;a++)for(let b=-m;b<m;b++){
+      const o=get(a,b);
+      if(o)all.push(o)
+    }
+    all.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z));
+    return all.filter(o=>(seen[kind(o)]=(seen[kind(o)]||0)+1)<=n)
+  };
+  OASES.nearest=nearest;
+  OASES.samples=n=>nearest(BLOCK,spotOf,o=>o.name,n);
 
-  const tone=new T.Color,SMALL={anem:1,clam:1,sea5:1,star:1,glowg:1,frill:1,tubes:1};
+  const tone=new T.Color,SMALL={s_dollar:1,s_conch:1,s_urchin:1,s_eel:1,anem:1,clam:1,sea5:1,star:1,glowg:1,frill:1,tubes:1};
+  // puts what is listed in G (kind: [{x,y,z,s,r,c,b,rx,rz}]) in the square c, with detailed models near you. No colour: that of the rock there
+  const plant=(c,G,rn)=>{
+    for(const kd in G){
+      const a=G[kd],im=new T.InstancedMesh(K.geoOf(kd),K.matOf(kd),a.length);
+      a.forEach((e,i)=>{
+        if(e.c)tone.set(e.c);
+        else{
+          K.paint(e.x,e.y,e.z,.75,tone);
+          tone.offsetHSL(0,0,(rn()-.5)*.06)
+        }
+        im.setColorAt(i,tone)
+      });
+      const big=!SMALL[kd]&&kd!='pen',L={im,a,kd,far:big?1e9:80,plot:1};
+      const show=q=>{
+        q.im.userData.kd=q.kd;
+        K.place(q);
+        q.im.computeBoundingSphere();
+        q.im.receiveShadow=true;
+        c.big.push(q);
+        scene.add(q.im)
+      };
+      show(L);
+      im.castShadow=big&&!coarse&&kd!='c_fan'&&kd!='c_stag';
+      if(coarse)continue;
+      const fine=kd=='lumen'?'lumenfine':GEO[kd+'+']&&kd+'+';
+      if(!fine)continue;
+      // the detailed model near you, in the same places and colours
+      const near=new T.InstancedMesh(K.geoOf(fine),K.matOf(fine),a.length);
+      near.instanceColor=im.instanceColor;
+      L.near=fine=='lumenfine'?40:46;
+      show({im:near,a,kd:fine,far:L.near,plot:1});
+      near.castShadow=im.castShadow
+    }
+  };
   WILDS.dress=c=>{
+    SANDLIFE(c);
     const o=spotOf(Math.floor(c.i/BLOCK),Math.floor(c.j/BLOCK));
     if(!o||o.i!=c.i||o.j!=c.j)return;
     let sd=0;
@@ -182,36 +229,6 @@
         add(kd,e)
       }
     }
-    for(const kd in G){
-      const a=G[kd],im=new T.InstancedMesh(K.geoOf(kd),K.matOf(kd),a.length);
-      a.forEach((e,i)=>{
-        if(e.c)tone.set(e.c);
-        else{
-          K.paint(e.x,e.y,e.z,.75,tone);
-          tone.offsetHSL(0,0,(rn()-.5)*.06)
-        }
-        im.setColorAt(i,tone)
-      });
-      const big=!SMALL[kd]&&kd!='pen',L={im,a,kd,far:big?1e9:80,plot:1};
-      const show=q=>{
-        q.im.userData.kd=q.kd;
-        K.place(q);
-        q.im.computeBoundingSphere();
-        q.im.receiveShadow=true;
-        c.big.push(q);
-        scene.add(q.im)
-      };
-      show(L);
-      im.castShadow=big&&!coarse&&kd!='c_fan'&&kd!='c_stag';
-      if(coarse)continue;
-      const fine=kd=='lumen'?'lumenfine':GEO[kd+'+']&&kd+'+';
-      if(!fine)continue;
-      // the detailed model near you, in the same places and colours
-      const near=new T.InstancedMesh(K.geoOf(fine),K.matOf(fine),a.length);
-      near.instanceColor=im.instanceColor;
-      L.near=fine=='lumenfine'?40:46;
-      show({im:near,a,kd:fine,far:L.near,plot:1});
-      near.castShadow=im.castShadow
-    }
+    plant(c,G,rn)
   }
 }

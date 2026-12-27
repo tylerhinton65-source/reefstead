@@ -3,20 +3,21 @@
 // pillars and tubes around, small things at the edge. Between them the sand and grass stay calm. The single corals in
 // reef.js were thinned out to pay for this. Where they are: GARDENS in reef.js. Everything here is ordinary decor: a base built over it hides it.
 const CORALKIT={}; // the coral models [g: far, hi: near], also for oases.js
+// a tapering limb along a curve
+const taper=(k,pts,a,b,seg,sides,c,kind=10)=>{
+  const g=new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),seg,1,sides),p=g.attributes.position,n=g.attributes.normal;
+  for(let i=0;i<p.count;i++){
+    const t=Math.floor(i/(sides+1))/seg,r=mix(a,b,t)*(t>.99?.35:1)-1;
+    p.setXYZ(i,p.getX(i)+n.getX(i)*r,p.getY(i)+n.getY(i)*r,p.getZ(i)+n.getZ(i)*r)
+  }
+  k.add(g,c,.05,null,kind)
+};
 {
   const W=new T.Color('#ffffff'),q=new T.Color,S=Math.sin,C=Math.cos;
   // shade: dark and cool at the foot, pale at the growing tips. The colour of each coral is put over it
   const shade=(t,tip=1)=>q.setRGB(.42,.4,.48).lerp(W,ss(0,.8,t)).multiplyScalar(1+.5*ss(.82,1,t)*tip);
   const make=f=>{const k=new Kit;k.dk=10;f(k);return weld(k.geo())};
-  // a tapering limb along a curve
-  const limb=(k,pts,a,b,seg,sides,c)=>{
-    const g=new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),seg,1,sides),p=g.attributes.position,n=g.attributes.normal;
-    for(let i=0;i<p.count;i++){
-      const t=Math.floor(i/(sides+1))/seg,r=mix(a,b,t)*(t>.99?.35:1)-1;
-      p.setXYZ(i,p.getX(i)+n.getX(i)*r,p.getY(i)+n.getY(i)*r,p.getZ(i)+n.getZ(i)*r)
-    }
-    k.add(g,c,.05,null,10)
-  };
+  const limb=taper;
   // staghorn thicket: arms that fork and all reach for the light
   const thicket=hi=>make(k=>{
     const grow=(p,a,tilt,l,w,d,sd)=>{

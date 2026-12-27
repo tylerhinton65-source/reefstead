@@ -2,7 +2,9 @@
    (origin on the rail, front at +z, floor at y .95, the middle of the hull at y 1.42). js/game/train.js holds the rules. */
 const CABKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
-const {Kit,C:{HUL,CRM,GRY,STL,DRK,PET,COR,TEA,AMB,YEL,LIM}}=MODELS;
+const {Kit,C:{CRM,STL,DRK,COR,AMB,YEL,LIM}}=MODELS;
+// the same pearl, silver and mint as outside (js/monorail.js)
+const HUL='#e6eceb',GRY='#aab8bc',PET='#4a5f68',TEA='#7ff0d0';
 const R=1.07,Y=1.42,FLOOR=.95,WALL='#d9d6cb',NAVY='#0d3a44',WARM='#ffe2b4',WOOD='#b98552';
 const EYE=[0,2.02,.42];
 const LEVER=[.52,1.32,1.12],DIAL=[0,1.5,1.335];
@@ -43,8 +45,8 @@ function cab(k){
   add(shell(-.62,.62,-2.4,1.05),WALL,0,15);
   for(const s of[-1,1]){
     add(shell(s*1.62,s*2.2,-2.4,1.05),PET);
-    add(shell(s*.62,s*.72,-2.4,1.05),COR);
-    add(shell(s*1.52,s*1.62,-2.4,1.05),COR);
+    add(shell(s*.62,s*.72,-2.4,1.05),HUL);
+    add(shell(s*1.52,s*1.62,-2.4,1.05),HUL);
     // the long side window, in three panes
     k.gl(new T.CylinderGeometry(R+.02,R+.02,3.4,14,1,true,s>0?PI-1.6:PI+.68,.92),k.m(0,Y,-.68,PI/2));
     for(const z of[-2.36,-1.2,-.06,1.02]){const L=[];for(let i=0;i<=5;i++){const a=s*(.68+i*.18);L.push([S(a)*(R-.02),Y+C(a)*(R-.02),z])}k.pipe(L,z>1||z<-2?.055:.035,PET)}
@@ -64,7 +66,7 @@ function cab(k){
   });
   // the glass nose and its frames
   k.gl(new T.LatheGeometry(NOSE.map(([r,z])=>new T.Vector2(r,z)),44),k.m(0,Y,0,PI/2,0,0,1,1,.98));
-  k.to(R,.06,0,Y,1.05,COR,0,0,0,TAU,60);
+  k.to(R,.06,0,Y,1.05,HUL,0,0,0,TAU,60);
   for(const a of[-1.35,-.55,.55,1.35])k.pipe(NOSE.map(([r,z])=>[S(a)*r,Y+C(a)*r*.98,z]),.026,PET);
   k.cy(.13,.1,.05,0,Y,2.74,PET,0,24,PI/2);
   // below the glass the nose is closed

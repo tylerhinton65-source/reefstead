@@ -635,6 +635,7 @@ api.dump=()=>({seen:[...seen],low:1});api.load=d=>{seen=new Set(d&&d.seen||[]);c
 api.pads=pads;
 // for oases.js, which plants gardens in these squares
 api.flatAt=(x,z)=>{const f=flat(x,z);return f?f[0]:0};
+api.sandy=(x,z)=>weigh(x,z)[0];
 api.kit={B,GEO,CELL,hs,place,geoOf,matOf,paint};
 api.CORE=CORE;api.stats=()=>({chunks:chunks.size,cells:cells.size});
 return api})();
