@@ -170,5 +170,5 @@ function loadL(s){
   G.life=s.life?1:0;
   G.easy=s.ox===0||s.ox==null&&(base.m.length>0||city.b.some(b=>POWER.isGen(b.t)))
 }
-return{air,airOn,airMake,furnish,upgrade,roof,sample,status,itemText,note,goal,step,dump:dumpL,load:loadL}
+return{OXYGEN,air,airOn,airMake,furnish,upgrade,roof,sample,status,itemText,note,goal,step,dump:dumpL,load:loadL}
 })();
