@@ -5,7 +5,7 @@
      room           where to look, for the hint: "Try the galley"
      at             where it floats, in the landmark's own space
      mk(k)          its shape, about half a metre, round the middle of the Kit. Kinds of js/masonry.js: 46 crystal, 52 old gold
-   LOOT turns every one into a find of type 'part' (keys galleon7, wreck13 and on), so what you have is saved with the other finds.
+   LOOT turns every one into a find of type 'part' (keys galleon7, wreck11 and on), so what you have is saved with the other finds.
    Never change the order or take one out: saves count on their numbers. */
 const PARTS=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,GOLD='#e0ab45',PALE='#f0cf86',AQUA='#7dfbe8',SUN='#ffd98a',MOON='#d9ecff';
