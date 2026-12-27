@@ -117,16 +117,15 @@ function rooms(k){
   for(const q of WINDOWS){
     const y=(HEAD+SILL)/2,t=HEAD-SILL;
     rb(k,.26,.04,q.w+.08,.02,RT-.02,SILL-.02,q.z,DESK,0,0,29);
-    both(s=>k.bx(.09,t,.05,RT+.05,y,q.z+s*(q.w/2-.02),DARK));
+    both(s=>k.bx(.09,t,.05,RT+.05,y,q.z+s*(q.w/2-.02),PLAST));
     both(s=>k.bx(.05,t,.035,RT+.05,y,q.z+s*q.w/6,DARK));
     k.bx(.09,.05,q.w,RT+.05,HEAD-.02,q.z,DARK);
-    k.gl(new T.PlaneGeometry(q.w,t),k.m(RT+.05,y,q.z,0,-PI/2));
-    // blinds, half open. One slat gave up years ago, and nobody has the budget code for a new one
+    k.bx(.02,t,q.w-.04,RT+.045,y,q.z,'#fff3d9',.45); // only daylight behind the blinds
+    // blinds, shut. The view is for people with a corner office. They glow a little, because it is a nice day out there
     const n=Math.floor((HEAD-SILL-.13)/.048);
-    rb(k,.07,.055,q.w-.04,.008,RT-.055,HEAD-.05,q.z,PLAST);
+    rb(k,.07,.055,q.w,.008,RT-.055,HEAD-.05,q.z,PLAST);
     for(let i=0;i<n;i++){
-      const bad=q.z>0&&i==17||q.z<-6&&i==24;
-      k.bx(.054,.0035,q.w-.07,RT-.055,HEAD-.085-i*.048,q.z,'#efeade',.02,0,bad?.035:0,-.52)
+      k.bx(.056,.0035,q.w-.03,RT-.055,HEAD-.085-i*.048,q.z,'#f3ead6',.2,0,0,-1.3)
     }
     rb(k,.05,.022,q.w-.06,.006,RT-.055,HEAD-.1-n*.048,q.z,PLAST);
     for(const s of[-.86,-.3,.3,.86])for(const x of[-.028,.028])k.st([RT-.055+x,HEAD-.05,q.z+s*q.w/2],[RT-.055+x,HEAD-.1-n*.048,q.z+s*q.w/2],.0016,'#d5cfc0',4);
@@ -138,9 +137,9 @@ function rooms(k){
   for(let i=0;i<46;i++){const x=L+.03+i*.122;if(Math.abs(x)>.76&&x<RT)k.bx(.075,2.32,.03,x,1.16,END-.012,i%7==3?'#8a5b37':'#7b5233',0,0,0,0,29)}
   k.bx(w,.03,.05,mx,2.345,END-.02,'#ffe6bd',1);
   // the end with the elevator
-  for(const[a,b]of[[L,-.65],[.65,RT]])k.bx(b-a,TOP,.12,(a+b)/2,TOP/2,END+.06,WALL);
-  k.bx(1.3,TOP-2.15,.12,0,(TOP+2.15)/2,END+.06,WALL);
-  both(s=>k.bx(.08,2.2,.18,s*.69,1.1,END+.05,STEEL,0,0,0,0,0));
+  for(const[a,b]of[[L,-.69],[.69,RT]])k.bx(b-a,TOP,.12,(a+b)/2,TOP/2,END+.06,WALL); // it ends inside the steel, so no two sides lie in one plane
+  k.bx(1.38,TOP-2.19,.12,0,(TOP+2.19)/2,END+.06,WALL);
+  both(s=>k.bx(.08,2.11,.18,s*.69,1.055,END+.05,STEEL,0,0,0,0,0));
   k.bx(1.46,.12,.18,0,2.17,END+.05,STEEL,0,0,0,0,0);
   k.bx(1.3,.012,.2,0,.004,END+.06,STEEL,0,0,0,0,2);
   rb(k,.13,.3,.02,.012,.9,.99,END-.04,STEEL,0,0,2);k.cy(.036,.036,.012,.9,1.14,END-.052,DARK,0,24,PI/2);
@@ -153,8 +152,8 @@ function rooms(k){
   k.bx(1.3,1,.02,0,1.55,END+1.78,'#a9b9bd',0,0,0,0,0);
   k.st([-.7,.95,END+1.73],[.7,.95,END+1.73],.018,STEEL,12);
   // the walls on both sides of the opening, where the doors slide away behind
-  both(s=>k.bx(.24,2.4,.05,s*.77,1.2,END+.165,'#a9b2b4',0,0,0,0,0));
-  k.bx(1.7,.3,.05,0,2.27,END+.165,'#a9b2b4',0,0,0,0,0);
+  both(s=>k.bx(.23,2.4,.05,s*.775,1.2,END+.168,'#a9b2b4',0,0,0,0,0));
+  k.bx(1.7,.3,.044,0,2.274,END+.168,'#a9b2b4',0,0,0,0,0);
   // seams in the wood, a kick plate, and a tiled floor with a brass edge
   both(s=>{for(const z of[.42,.97,1.52])k.bx(.004,2.3,.012,s*.819,1.2,END+z,DARK);k.bx(.006,.2,1.6,s*.818,.12,END+1,STEEL,0,0,0,0,2)});
   k.bx(1.64,.2,.006,0,.12,END+1.788,STEEL,0,0,0,0,2);
