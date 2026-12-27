@@ -618,6 +618,7 @@ PLACES.list.harbor={
   name:'Farewell Harbor',sub:'The last stop before Atlantis. Mind the giant',
   r:PLAN.r,h:84,at:PLAN.at,ry:PLAN.ry,
   own:1,           // it shapes its own ground and is drawn by game/harbor.js
+  secret:1,        // on no chart: the finds of the carrier point here
   ground,reach:REACH,
   mk(){},
   finds:[
