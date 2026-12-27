@@ -177,11 +177,14 @@ function tight(pts,len){
    Each station has four places a track can leave from (MONO.slots). This looks at ways between all of them and takes the calmest.
    Places from a save are kept, unless another track has them or there is no calm way from there */
 const rough=p=>Math.max(0,p.steep-.04)*900+Math.max(0,p.steep-STEEP)*4000+Math.max(0,14-p.tight)*4+p.under*60;
+const calm=p=>rough(p)+(loops(p)?400:0);
+// does it run over itself, like a figure 8?
+const loops=P=>P.some((p,i)=>{for(let j=i+6;j<P.length;j+=1)if(dist(p,P[j])<3.5)return true;return false});
 const OK=20; // calm enough to stop looking
 function pick(a,b,sa,sb){
   if(!a.m||!b.m)return plain(a,b,sa,sb);
   const p=find(a,b,sa,sb,true);
-  if(p&&rough(p.pts)<OK*2)return p;
+  if(p&&calm(p.pts)<OK*2)return p;
   const q=find(a,b,sa,sb);
   return(p&&q?p.v<=q.v?p:q:p||q)||plain(a,b,sa,sb)
 }
@@ -218,7 +221,7 @@ function find(a,b,sa,sb,apart){
   let best=null;
   const offer=(L,p,q)=>{
     const pts=rise(even(soften(even([p.in,p.out,...L,q.out,q.in]))),ya,yb,rails),
-      v=rough(pts)+pts.len*.15+(MONO.taken(a,p.s)+MONO.taken(b,q.s))*300+(sa!=null&&(p.s!=sa||q.s!=sb)?25:0);
+      v=calm(pts)+pts.len*.15+(MONO.taken(a,p.s)+MONO.taken(b,q.s))*300+(sa!=null&&(p.s!=sa||q.s!=sb)?25:0);
     if(!best||v<best.v)best={v,pts,sa:p.s,sb:q.s}
   };
   const all=A.flatMap(p=>B.map(q=>[p,q])),mine=sa!=null?all.filter(([p,q])=>p.s==sa&&q.s==sb&&!MONO.taken(a,sa)&&!MONO.taken(b,sb)):[];
@@ -230,14 +233,14 @@ function find(a,b,sa,sb,apart){
       offer(walk(p,w.parts,w.R),p,q);
       if(++n>40)break
     }
-    if(best&&rough(best.pts)<OK)return best;
+    if(best&&calm(best.pts)<OK)return best;
     // first round the hills as well, then only round the buildings
     for(const[R,hills]of[[24,1],[16,1],[16,0],[10,0]]){
       for(const[p,q]of set.slice().sort((x,y)=>dist(...x)-dist(...y)).slice(0,6)){
         const c=clear(p,q),g=low(p,q),L=search(p,q,R,hills?s=>c(s)&&g(s):c,dear,14000);
         if(L)offer(L,p,q)
       }
-      if(best&&rough(best.pts)<OK+(R<16?60:0))return best
+      if(best&&calm(best.pts)<OK+(R<16?60:0))return best
     }
   }
   return best
@@ -260,5 +263,15 @@ function rise(P,ya,yb,rails=[]){
   return Object.assign(pts,{steep,under,len,tight:tight(pts,len)})
 }
 const fast=l=>l.pace[clamp(Math.round(l.s/l.len*(l.pace.length-1)),0,l.pace.length-1)];
-return{STEEP,tight,pick,rough,rise,pace,fast}
+/* where the pylons stand: about 24 m apart, beside rather than on rooms and other tracks. Gives numbers of points */
+function pylons(pts,lines){
+  const n=pts.length-1,L=[],ok=i=>{
+    const p=pts[i];
+    return!feetL.some(b=>onFeet(b,p.x,p.z,1.3)&&b.y+b.h<p.y+2)&&!lines.some(l=>l.pts.some(q=>q.y<p.y-1&&dist(p,q)<3))
+  };
+  const gap=Math.max(6,Math.round((n-8)/Math.max(1,Math.round((n-8)/12))));
+  for(let i=4;i<=n-4;i+=gap)for(const d of[0,1,-1,2,-2,3,-3,4,-4])if(i+d>2&&i+d<n-2&&ok(i+d)){L.push(i+d);break}
+  return L
+}
+return{STEEP,pylons,loops,tight,pick,rough,rise,pace,fast}
 })();

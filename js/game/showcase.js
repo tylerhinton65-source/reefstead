@@ -7,20 +7,23 @@ const NAME='Finished city';
 /* Each town is one group of pieces that share a height: [piece, i, k, floor, turn, walls]. `up` lists the floors of a tower. */
 const run=(a,b,k,l=0)=>Array.from({length:b-a+1},(_,n)=>['hall',a+n,k,l,1]);
 const down=(i,a,b,l=0)=>Array.from({length:b-a+1},(_,n)=>['hall',i,a+n,l,0]);
+const over=(a,b,k,l)=>Array.from({length:b-a+1},(_,n)=>['bridge',a+n,k,l,1]);
 const up=(t,i,k,n,r=0,from=0)=>Array.from({length:n},(_,l)=>[t,i,k,l+from,r]);
 const TOWNS=[
   [
     ['grand',-8,2,0,0],
     // east: the tall round tower, the dock behind it and the station
-    ...run(-3,-2,4),...run(-3,-2,4,1),...up('twist',-1,3,6),
+    ...run(-3,-2,4),...over(-3,-2,4,1),...up('twist',-1,3,6),
     ...run(2,3,4),['quay',4,3,0,1],
     ...down(0,6,7),['stop',0,8,0,0],
     // north: the spire, the highest of all, and a smaller tower joined to it in the air
     ...down(-6,0,1),...up('spire',-7,-3,8),
-    ...run(-11,-8,-2),...run(-11,-8,-2,2),...up('round',-14,-3,4),
+    ...run(-11,-8,-2),...over(-11,-8,-2,2),...up('round',-14,-3,4),
+    // north-east: homes with balconies, and the longest skybridge of all from there to the spire
+    ...up('oval',1,-4,5),...over(-4,0,-2,3),
     // west: shops, a movie theater and four apartments under two garden terraces, homes on top, and a bridge north on the second floor
-    ...run(-10,-9,4),...run(-10,-9,4,1),...up('wide',-15,2,3),...up('long',-14,3,3,0,3),...up('round',-14,3,2,0,6),
-    ...down(-13,0,1,1),
+    ...run(-10,-9,4),...over(-10,-9,4,1),...up('wide',-15,2,3),...up('long',-14,3,3,0,3),...up('round',-14,3,2,0,6),
+    ...down(-13,0,1,1).map(([,...q])=>['bridge',...q]),
     // south: offices and shops between two farm domes
     ...down(-6,7,8),...up('long',-8,9,2),
     ...run(-10,-9,10),['bigdome',-13,9,0,0],
@@ -38,12 +41,15 @@ const FILL={
   '-1,3':['canteen','gym','lounge','homes','homes','bar'],
   '-7,-3':['lounge','office','office','homes','homes','lounge','homes','bar'],
   '-14,-3':['garden','pool','lounge','homes'],
+  '1,-4':['canteen','flats','flats','pool','lounge'],
   '-15,2':['shops','cinema','flats'],
   '-14,3':[,,,'canteen','office','homes','lounge','bar'],
   '-8,9':['canteen','office'],
   '5,12':['lounge','homes','bar'],
   '1,-11':['garden','lounge']
 };
+// floors with other windows than they start with
+const PANES={'-7,-3':[,'port','port'],'-8,9':[,'port'],'-1,3':[,'port']};
 // a few turbines, out where the current is strong. [x, z]
 const TURBINES=[[-96,-14],[-98,6],[-96,26],[-52,-36],[-34,-40]];
 // things on the sand: [what, x, z, turn]
@@ -96,8 +102,10 @@ function build(){
   for(const m of base.m.filter(m=>!m.of&&!m.main)){
     const f=FILL[m.i+','+m.k];
     if(m.t=='grand')SKY.fill(m);else if(f&&SKYP(m.t))SKY.fill(m,f[m.l]);
+    if(PANES[m.i+','+m.k]?.[m.l])m.glass=PANES[m.i+','+m.k][m.l];
     if(DOME(m.t))SUPPORT.furnish(m)
   }
+  refreshBase();
   // every floor brings its own power, so the city shines without a forest of turbines in the picture
   for(const q of[...base.m,...base.it])q.old=POWER.uses(q.t);
   for(const m of base.m)m.o2=1;
