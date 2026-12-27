@@ -1,14 +1,15 @@
 /* ---------- The cast: people who look real, made from ready-made ones ----------
    Everybody comes from the Microsoft Rocketbox library (free to use and sell, its licence is in every file in people/), repainted for this game.
    A person here is a skin over 80 bones with a few pictures. Jerry, Nora, the teller and the dealer are moved by recordings alone.
-   The colonists are only a head in their own file: they all wear one of two suits (suitm, suitf), dyed in their colours. FOLK works out what they do
+   The colonists are only a head in their own file. Their clothes are files too, one for men (m) and one for women (f): suit, tee, hood (a hoodie), bed and
+   swim, dyed in their colours. CAST.wear(r,w,kind) changes them, js/game/wardrobe.js says when. FOLK works out what they do
    and where their gear goes, CAST.dress(id) gives the body and CAST.follow(r,c,dt,clock) makes it do that. If a file can't be loaded, FOLK makes the person instead.
    people/<name>.js holds a body and its pictures, people/moves.js the recordings. They are only fetched when somebody asks for them:
    CAST.get('jerry') is 0 while loading, 1 when Jerry is there and -1 if Jerry can't be loaded (then use FOLK).
    CAST.rig(id) gives a body, CAST.pose(c,dt,clock) moves it by the same c.pose, c.says, c.mood, c.you and c.wave as FOLK.pose.
    The pictures are inside the .js files because the Windows app opens the game from disk, where a picture file can't go on a model. */
 const CAST=(()=>{
-const VERSION=3,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
+const VERSION=4,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
 const all={};
 let clips=null,names=null;
 
@@ -70,14 +71,41 @@ function get(id){
     if(src.suitm.bad||src[a.H.suit].bad)return-1;
     const b=all[a.H.suit],p=all.suitm;
     if(!b||!b.ready||!p||!p.ready)return 0;
-    a.geo=sew(a.geo,b.geo,a.H,b.H);
+    a.head=a.geo;
+    a.geo=sew(a.head,b.geo,a.H,b.H);
     const u=a.u=plain();
-    a.mats=[paint(a.pics[0],a.pics[1],u),paint(p.pics[2],p.pics[3],u,1),paint(a.pics[4],flat,u)]
+    a.mats=[paint(a.pics[0],a.pics[1],u),paint(p.pics[2],p.pics[3],u,1),paint(a.pics[4],flat,u)];
+    a.fits={suit:{geo:a.geo,mats:a.mats}}
   }
   return 1
 }
-// a head and a suit in one shape, so a person stays one skin
-function sew(h,b,H,B){
+// changes the clothes of somebody made by dress. False while the file is still coming, then ask again
+function wear(r,w,kind){
+  const a=all[w.id];
+  if(r.kind==kind)return true;
+  if(!a.fits[kind]){
+    const n=kind+a.sex;
+    fetchJs(n);
+    const b=all[n];
+    if(src[n].bad||!b||!b.ready)return false;
+    a.fits[kind]={geo:sew(a.head,b.geo,a.H,b.H,true),mats:[a.mats[0],paint(b.pics[2],b.pics[3],a.u,1),a.mats[2]]}
+  }
+  const f=a.fits[kind];
+  if(r.kind!='suit')r.body.geometry.dispose(); // the card only keeps the suit and what they have on
+  r.body.geometry=f.geo;
+  r.body.material=f.mats;
+  r.kind=kind;
+  dye(a.u,w,kind);
+  return true
+}
+const cloth=(k,to)=>{const q=new T.Color(k),g=q.r*.3+q.g*.59+q.b*.11;q.lerp(new T.Color(g,g,g),.14);if(to)q.lerp(new T.Color('#e9e4da'),to);return q.multiplyScalar(.8)}; // cloth, not paint
+function dye(u,w,kind){
+  const own=kind=='tee'||kind=='hood';
+  u.uSuit.value=cloth(own?w.home[1]:w.suit,kind=='bed'?.45:0);
+  u.uTrim.value=cloth(own?w.home[2]||w.trim:w.trim,kind=='bed'?.5:0)
+}
+// a head and its clothes in one shape, so a person stays one skin
+function sew(h,b,H,B,neck){
   const g=new T.BufferGeometry,n=H.n,m=B.n,to=B.b.map(q=>H.b.findIndex(k=>k[0]==q[0]));
   for(const k in h.attributes){
     const x=h.attributes[k],y=b.attributes[k],v=new x.array.constructor(x.array.length+y.array.length);
@@ -87,6 +115,13 @@ function sew(h,b,H,B){
   }
   const I=[...h.index.array.slice(0,H.i[0])],suit=Array.from(b.index.array,i=>i+n),hair=h.index.array.slice(H.i[0]);
   g.setIndex([...I,...suit,...hair]);
+  if(neck){ // open necklines show the clothes' own neck: whatever the head has further down goes in under it
+    const p=g.attributes.position,q=g.attributes.normal,up=H.sex=='m'?1.5:1.48;
+    for(let i=0;i<n;i++){
+      const k=.014*ss(up,up-.05,p.getY(i));
+      if(k&&p.getZ(i)>-.105)p.setXYZ(i,p.getX(i)-q.getX(i)*k,p.getY(i)-q.getY(i)*k,p.getZ(i)-q.getZ(i)*k)
+    }
+  }
   g.addGroup(0,I.length,0);
   g.addGroup(I.length,suit.length,1);
   if(hair.length)g.addGroup(I.length+suit.length,hair.length,2);
@@ -298,7 +333,7 @@ function features(r,c,dt,clock,ex,ey){
 
 /* ---- colonists: a body for FOLK ----
    FOLK's joints are put where this body has them (place), its angles are carried over to the bones, and the gear and whatever they hold are pinned back on. */
-const SUITED=new Set(['wren','juno','otto','mara','theo','ines','kofi','yuki','samir','freya','bo']);
+const SUITED=new Set(['wren','juno','otto','mara','theo','ines','kofi','yuki','samir','freya','bo','mason','diego','hailey','paige']);
 const down=new T.Vector3(0,-1,0),one3=new T.Vector3(1,1,1),bindOf=(H,n)=>{const b=H.b.find(k=>k[0]==n);return{p:new T.Vector3(...b[2]),q:new T.Quaternion(...b[3])}};
 // where the joints go, seen from the hips, in the words of BONES in people.js
 const DOME={m:[-.043,.022],f:[-.047,.012]}; // and how much lower and further forward the helmet sits on that chest
@@ -335,9 +370,9 @@ function depth(id){
 }
 function dress(w){
   const a=all[w.id],r=skin(w.id),H=a.H,{hip,P}=place(w.id),fit={},B=n=>bindOf(H,n);
-  const u=a.u,c=k=>{const q=new T.Color(w[k]),g=q.r*.3+q.g*.59+q.b*.11;return q.lerp(new T.Color(g,g,g),.14).multiplyScalar(.8)}; // cloth, not paint
-  u.uSuit.value=c('suit');
-  u.uTrim.value=c('trim');
+  const u=a.u;
+  r.kind='suit';
+  dye(u,w,'suit');
   u.uSkin.value=new T.Color().setRGB(...H.skin,T.SRGBColorSpace);
   u.uDome.value.set(0,hip+P.chest[1]+.592+DOME[a.sex][0]-.0152,P.chest[2]-.006+DOME[a.sex][1],.151);
   // every bone as it is when FOLK's joint is not turned at all: arms straight down, palms in
@@ -478,6 +513,6 @@ function spare(){
   return[o]
 }
 // gives the graphics card its memory back when nobody is on screen. It all comes back by itself
-function away(){for(const id in all){const a=all[id];if(a.ready&&!a.H.suit&&!/^suit/.test(id)){a.geo.dispose();for(const p of a.pics)p&&p.dispose()}}}
-return{SUITED,dome:id=>DOME[all[id].sex],get,rig,pose,got,moves,spare,away,place,depth,dress,follow}
+function away(){for(const id in all){const a=all[id];if(a.ready&&!a.H.suit&&SEX[id]){a.geo.dispose();for(const p of a.pics)p&&p.dispose()}}}
+return{SUITED,dome:id=>DOME[all[id].sex],get,rig,pose,got,moves,spare,away,place,depth,dress,wear,follow}
 })();
