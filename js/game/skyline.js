@@ -296,20 +296,22 @@ const THEME={
   homes:['Homes',[BED,SOFA,BED,BED]],
   lounge:['Lounge',[SOFA,[['tank',0,1.6,PI],['rug2',0,.2,0],['armch',-1.1,-.7,.5],['armch',1.1,-.7,-.5],['palm',-1.8,1,0]],SOFA,CAFE]],
   canteen:['Canteen',[[['kitchen',0,1.6,PI],['kfrid',1.95,1.15,PI],['kisl',0,-.4,0]],TABLE,TABLE,TABLE]],
-  bar:['Bar',[[['barc',0,.4,PI],['juke',-2.1,.6,PI-.4],['palm',2.1,.8,0]],SOFA,CAFE,SOFA]],
+  bar:['Bar',[[['bar7',0,1.15,PI]],SOFA,CAFE,[['juke',0,1.5,PI],['table',-1.3,.2,.4],['table',1.3,.2,-.4],['fern',1.9,1.2,0]]]],
   garden:['Garden',[GREEN,GREEN,GREEN,GREEN]],
   office:['Offices',[DESK,SOFA,DESK,DESK]],
   gym:['Gym',[[['tread',-1.1,.5,0],['tread',0,.5,0],['tread',1.1,.5,0]],[['pbag',-.9,.5,0],['pbag',.9,.5,0],['dumb',0,1.9,PI]],SOFA,[['dumb',0,1.7,PI],['pbag',0,0,0],['towels',1.5,.9,PI]]]],
   cinema:['Movie theater',[FILM,POPCORN,FILM,SOFA],THEATER],
   pool:['Swimming pool',[[['pool',0,-.05,0]],REST,[['monst',-1.6,.8,0],['towels',0,2,PI],['palm',1.6,.8,0]],REST]],
   flats:['Apartments',[]],
-  shops:['Shops',[[['shclo',0,1.1,PI],['fern',-1.9,.6,0]],[['shgift',0,1.1,PI],['palm',1.9,.6,0]],[['shflo',0,1.1,PI],['monst',-1.9,.6,0]],CAFE]]
+  shops:['Shops',[[['clothes7',0,1.15,PI]],[['shgift',0,1.1,PI],['palm',1.9,.6,0]],[['shflo',0,1.1,PI],['monst',-1.9,.6,0]],CAFE]]
 };
 const MARKET=[
   [['shflo',0,1,PI],['fern',-1.9,.8,0],['fern',1.9,.8,0]],[['table',-1.3,.9,.3],['table',1.3,.9,-.3],['table',0,-.7,0]],[['shgift',0,1,PI],['palm',1.9,.8,0]],
   [['sofa',0,-.9,0],['rug2',0,.5,0],['coffee',0,.4,0],['monst',1.8,1.2,0],['monst',-1.8,1.2,0]],[['sofa',0,-.9,0],['rug2',0,.5,0],['coffee',0,.4,0],['palm',1.8,1.2,0],['palm',-1.8,1.2,0]],
   [['ltable',0,.6,0],['snake',-1.8,1,0]],[['shclo',0,1,PI],['palm',-1.9,.8,0]],[['table',-1.3,.9,.3],['table',1.3,.9,-.3],['fern',0,1.4,0]]];
 const VIEW=[[['sofa',0,.05,0],['monst',1.7,.3,0]],[['lounge',-.55,.1,0],['lounge',.55,.1,0],['fern',1.5,.5,0]],[['table',0,.1,0],['palm',1.6,.3,0]]];
+// what to try on a slim floor, best first. The second only goes in when there was no room for the first
+const SLIM={bar7:['bar3','barc'],clothes7:['clothes1','shclo']};
 // everything a theme puts on this floor: [piece, what, x, z, turn, crop]
 function layout(m,id){
   const s=SKYP(m.t),L=[],put=(o,ang,r,u0,list)=>{
@@ -336,24 +338,33 @@ function layout(m,id){
   if(big)for(let i=0;i<8;i++)if(!free||free.includes(i)){
     // on a longer floor they stand further out at the ends
     const a=(i+.5)*H/2;
-    put(m,a,s.rad?s.rad(a)-3:9.3,0,free?[SOFA,POPCORN,CAFE][i%3]:Q[i%4])
+    put(m,a,s.rad?s.rad(a)-3:9.3,0,free?[SOFA,POPCORN,CAFE][i%3]:built(Q[i%4])?[SOFA,CAFE][i>>2]:Q[i%4])
   }
   if(!(big&&free))Q.forEach((c,i)=>{
     if(free&&!free.includes(i))return;
     const a=PI/4+i*H;
     // slimmer towers draw everything in a little
-    put(m,a,4.45-(s.rad?(s.R-s.rad(a,nth(m)))*.75:0),i<2?s.a:-s.a,c)
+    const r=4.45-(s.rad?(s.R-s.rad(a,nth(m)))*.75:0);
+    if(s.rad){
+      // the curved bar and shop only fit a round floor. A slim one gets the narrow one, back against the glass
+      const glass=Math.min(...[-.25,0,.25].map(q=>s.rad(a+q,nth(m))))-.5;
+      c=c.flatMap(q=>SLIM[q[0]]?SLIM[q[0]].map(t=>[t,0,ITEMS[t].built?Math.sqrt(glass*glass-3)-ITEMS[t].d/2-r:.4,PI]):[q])
+    }
+    put(m,a,r,i<2?s.a:-s.a,c)
   });
-  if(s.X&&!free)for(const e of[1,-1])put(m,e*H,8.7,0,Q[e>0?1:3]);
+  if(s.X&&!free)for(const e of[1,-1])put(m,e*H,8.7,0,built(Q[e>0?1:3])?CAFE:Q[e>0?1:3]);
   if(s.a&&!free)for(const e of[0,1])put(m,e*PI,4.6,0,e?[['monst',0,.6,0],['rug2',0,-1.2,0]]:[['palm',-.4,.6,0],['fern',.4,.9,0]]);
   return L
 }
 const S1=Math.sin,C1=Math.cos;
+const built=c=>c.some(q=>ITEMS[q[0]].built);
 function clearFor(m,t,x,z,r,more=[]){
   // on a wall: only another thing hanging there is in the way
   if(ITEMS[t].wall)return!base.it.some(o=>ITEMS[o.t].wall&&Math.abs(o.y-m.y0-m.l*LV-1.5)<1.4&&Math.hypot(o.x-x,o.z-z)<1);
   const d=ITEMS[t],me={t,x,z,r},y=m.y0+m.l*LV,pts=(o,n=2)=>{
     const e=ITEMS[o.t],c=C1(o.r),s=S1(o.r),P=[];
+    // a built-in bar or shop is not a plain box
+    if(e.pts)return e.pts.map(([u,v])=>[o.x+u*c+v*s,o.z-u*s+v*c]);
     for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){const u=a/n*e.w*.48,v=b/n*e.d*.48;P.push([o.x+u*c+v*s,o.z-u*s+v*c])}
     return P
   },P=pts(me);

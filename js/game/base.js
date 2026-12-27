@@ -1053,6 +1053,7 @@ function aimItem(b,I,q){
     b.g.rotation.y=b.a;
     const pts=o=>{
       const d=ITEMS[o.t],c=Math.cos(o.r),s=Math.sin(o.r),L=[];
+      if(d.pts)return d.pts.map(([u,v])=>[o.x+u*c+v*s,o.z-u*s+v*c]);
       for(const u of[-1,-.5,0,.5,1])for(const v of[-1,-.5,0,.5,1])L.push([o.x+u*d.w*.48*c+v*d.d*.48*s,o.z-u*d.w*.48*s+v*d.d*.48*c]);
       return L
     };
@@ -1108,6 +1109,7 @@ function placePart(){
   if(b.mod){
     const m=b.mod,to={i:b.i,k:b.k,l:b.l,y0:b.y0,r:HALL(t)||RAMP(t)?b.rr:b.r};
     endPart();
+    GUIDE.note('moved');
     FIX.carry(m,to,HALL(t)||RAMP(t)?0:to.r-m.r);
     cancel();
     after();
@@ -1154,7 +1156,7 @@ function placePart(){
     addItem(q);
     if(q.out){tidyDecor();ores.draw()}
     save();
-    if(from){cancel();lock();return}
+    if(from){GUIDE.note('moved');cancel();lock();return}
     if(ITEMS[t].sign){cancel();return SIGNS.edit(q)}
   }
   if(lastPtr!='mouse'||short(t)||ITEMS[t]?.snap){cancel();lock()}else{b.bad='.';b.up=b.used=0;lock()}
@@ -1266,7 +1268,7 @@ function drawParts(){
       });
       b.append(c)
     }
-    b.className=shut?'lock':bp&&bp.t==k||hold&&hold.t==k?'on':'';
+    b.className=shut?'lock':bp&&bp.t==k||hold&&hold.t==k?'on':GUIDE.want()==k?'want':'';
     b.setAttribute('aria-label',PN(k)+(shut?', locked':G.story?', costs '+RK.map((q,j)=>COST[k][j]+' '+q).join(', '):''));
     b.onclick=()=>shut?say(shut):bp&&bp.t==k?(cancel(),lock()):TYPES[k]?hold&&hold.t==k?cancel():D.dry||D.in?say('Swim outside to build this'):begin(k):NEEDS.tool(k)?NEEDS.make(k):D.in?say('Swim outside to build this'):beginPart(k);
     return b

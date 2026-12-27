@@ -171,6 +171,7 @@ function go(){
 }
 function apart(q=at){
   if(!q)return;
+  GUIDE.note('moved');
   if(q.b)return dropCity(q.b);
   if(q.f)return dropFound(q.f);
   if(q.it)return takeItem(q.it);

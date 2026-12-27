@@ -65,7 +65,7 @@ function room(d){
 }
 /* moves the train instead of moveTrain in city.js while you have the throttle */
 function drive(l,dt){
-  const on=POWER.on(l.a),want=on?c.lev>0?c.lev*TOP:c.lev*BACK/.4:0,d=want||c.v,gap=room(d<0?-1:1),
+  const on=POWER.on(l.a),want=on?c.lev>0?Math.min(c.lev*TOP,TRACK.fast(l)*1.15):c.lev*BACK/.4:0,d=want||c.v,gap=room(d<0?-1:1),
     most=Math.sqrt(2*BRAKE*.8*gap)+Math.min(.5,gap*2),aim=clamp(want,-most,most);
   c.v+=clamp(aim-c.v,-(c.v>0?BRAKE:PUSH)*dt,(c.v<0?BRAKE:PUSH)*dt);
   if(Math.abs(c.v)>most&&c.v*d>0)c.v=Math.sign(c.v)*most;
