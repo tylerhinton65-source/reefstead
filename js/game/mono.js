@@ -97,7 +97,7 @@ function link(){
   told=true
 }
 const fresh=b=>say(!open(b.m)?'Your station is ready. Join it to your rooms with corridors, or give it a hatch of its own':
-  stations().length>1?`Your station is ready. Go up to the platform to connect a track to ${name(others(b)[0])}`:'Your station is ready. The lift goes up to the platform');
+  stations().length>1?`Your station is ready. Go up to the platform to connect a track to ${name(others(b)[0])}`:'Your station is ready. The elevator goes up to the platform');
 
 /* ---- stations from before they had a hall: set them on the nearest squares and give them one ---- */
 function adopt(L){
@@ -325,7 +325,7 @@ function off(b,l){
     D.yaw=Math.atan2(u,v);
     D.pit=-.05;
     diveUI();
-    say(`${name(b)}. The lift takes you down`)
+    say(`${name(b)}. The elevator takes you down`)
   }else{
     const[x,z]=b.m?world(b.m,0,HALF+4):[9.2,0];
     D.p.set(b.x+x,Math.max(b.y+8,H(b.x+x,b.z+z)+2),b.z+z);
@@ -350,7 +350,7 @@ NEAR.L.push(()=>{
     const c=cellAt(D.p.x,D.feet+.6,D.p.z),m=c&&whole(c.m);
     if(!m||m.t!='stop'||!m.b)return null;
     const up=c.m.t=='plat',b=m.b,[x,z]=world(m,LIFT[0],LIFT[1]);
-    add(NEAR.score(b.x+x,D.feet+1.2,b.z+z,2.6),up?'Take the lift down':'Take the lift up',()=>goUp(m,!up));
+    add(NEAR.score(b.x+x,D.feet+1.2,b.z+z,2.6),up?'Take the elevator down':'Take the elevator up',()=>goUp(m,!up));
     if(up)for(const s of[-1,1]){
       const[u,v]=world(m,s*2.3,0),L=lines(b).filter(({l})=>across(b,l)==s);
       add(NEAR.score(b.x+u,D.feet+1.3,b.z+v,3),L.length==1?'Ride to '+name(L[0].to):L.length?'Take the train':others(b).length?'Connect a track':'Monorail',
