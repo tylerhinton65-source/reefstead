@@ -18,14 +18,14 @@ scene.add(g,mouth);
 /* ---- one effect for everything that stands still: the light of all lamps is already in the corners ---- */
 const u={
   uT:U.uT,uP:{value:new T.Vector3},uTorch:{value:0},uF:{value:new T.Vector3(0,0,1)},uFogC:{value:new T.Color('#04101c')},uFogD:{value:.012},
-  uHum:{value:new T.Vector4(0,0,0,-99)},uHumK:{value:0},uClip:{value:-1e6},uAir:{value:0}
+  uHum:{value:new T.Vector4(0,0,0,-99)},uHumK:{value:0},uClip:{value:-1e6},uFine:{value:1}
 };
 const NOISE=`float h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 vec4 n4(vec3 x){vec3 i=floor(x),f=fract(x),w=f*f*(3.-2.*f),d=6.*f*(1.-f);vec2 e=vec2(0.,1.);
   float a=h3(i),b=h3(i+e.yxx),c=h3(i+e.xyx),q=h3(i+e.yyx),k=h3(i+e.xxy),l=h3(i+e.yxy),m=h3(i+e.xyy),n=h3(i+e.yyy);
   float k1=b-a,k2=c-a,k3=k-a,k4=a-b-c+q,k5=a-c-k+m,k6=a-b-k+l,k7=-a+b+c-q+k-l-m+n;
   return vec4(d*vec3(k1+k4*w.y+k6*w.z+k7*w.y*w.z,k2+k5*w.z+k4*w.x+k7*w.z*w.x,k3+k6*w.x+k5*w.y+k7*w.x*w.y),a+k1*w.x+k2*w.y+k3*w.z+k4*w.x*w.y+k5*w.y*w.z+k6*w.z*w.x+k7*w.x*w.y*w.z);}`;
-const LOOK=`uniform vec3 uP,uF,uFogC;uniform float uT,uTorch,uFogD,uHumK,uAir;uniform vec4 uHum;
+const LOOK=`uniform vec3 uP,uF,uFogC;uniform float uT,uTorch,uFogD,uHumK,uFine;uniform vec4 uHum;
 vec3 misty(vec3 c,float d){return mix(uFogC,c,exp(-uFogD*uFogD*d*d));}
 float hum(vec3 p){float q=(distance(p,uHum.xyz)-uHum.w)/5.;return uHumK*exp(-q*q);}`;
 const cave=(o={})=>new T.ShaderMaterial({uniforms:u,...o,
@@ -55,12 +55,12 @@ const cave=(o={})=>new T.ShaderMaterial({uniforms:u,...o,
     vec3 c=vC,add=vec3(0.);
     if(k>7.5&&k<8.5){ // rock. Its colour says how much of each: veins, stars, moss
       vec4 a=n4(vP*vec3(.42,.6,.42)),b=n4(vP*1.7+a.w*2.);
-      ${low()?'':'vec4 f=n4(vP*6.1);N=normalize(N-(f.xyz-N*dot(f.xyz,N))*.16*exp(-d*.09));'}
+      if(uFine>.5&&d<30.){vec4 f=n4(vP*6.1);N=normalize(N-(f.xyz-N*dot(f.xyz,N))*.16*exp(-d*.09));}
       vec3 G=a.xyz*.34+b.xyz*.3;N=normalize(N-(G-N*dot(G,N))*.62);
-      c=mix(vec3(.10,.115,.17),vec3(.30,.29,.36),a.w*.6+b.w*.4);c=mix(c,vec3(.22,.17,.24),smoothstep(.5,.8,n4(vP*.13).w));
+      c=mix(vec3(.10,.115,.17),vec3(.30,.29,.36),a.w*.6+b.w*.4);if(uFine>.5)c=mix(c,vec3(.22,.17,.24),smoothstep(.5,.8,n4(vP*.13).w));
       wet=.55+.5*b.w;
       // veins: threads of light where the noise crosses the middle, measured in metres so they stay thin everywhere
-      vec4 v1=n4(vP*.15+b.w*.1),v2=n4(vP*.37+7.);
+      vec4 v1=n4(vP*.15+b.w*.1),v2=uFine>.5?n4(vP*.37+7.):vec4(1.);
       float w=.035+d*.0026,r=abs(v1.w-.5)/(length(v1.xyz)*.15+.012),r2=abs(v2.w-.5)/(length(v2.xyz)*.37+.03);
       float line=smoothstep(w,w*.3,r)+exp(-r*2.2)*.16+(smoothstep(w*.7,w*.2,r2)*.7+exp(-r2*4.)*.1)*smoothstep(3.2,.4,r);
       float run=.45+.55*sin(uT*.7-vP.y*.5+a.w*9.+vP.x*.12);
@@ -102,7 +102,6 @@ const cave=(o={})=>new T.ShaderMaterial({uniforms:u,...o,
     gl_FragColor=vec4(misty(o,d),1.);
     #include <colorspace_fragment>
   }`});
-function low(){return coarse}
 const mCave=cave({side:T.DoubleSide});
 
 /* ---- the lake: what is above it is drawn once more, upside down, and laid on the water ---- */
@@ -120,7 +119,8 @@ const water=o=>new T.ShaderMaterial({uniforms:{...uw,...o},transparent:true,dept
     if(E.y>0.){
       float F=.05+.95*pow(1.-max(dot(normalize(vec3(n.x,1.,n.y)),E),0.),4.);
       vec3 mirror=uHas>.5?texture2D(uRef,vR.xy/vR.w*.5+.5+n*.35).rgb:uFogC*1.6;
-      if(uHas<.5){ // no second picture: glowworms worked out from the way the light bounces
+      if(uHas<-.5)mirror=uTint*(.8+.5*a.w);
+      else if(uHas<.5){ // no second picture: glowworms worked out from the way the light bounces
         vec3 R=reflect(-E,normalize(vec3(n.x*1.5,1.,n.y*1.5)));vec2 z=(vP.xz+R.xz/max(R.y,.12)*19.)*1.2,id=floor(z);float h=h3(vec3(id,1.));
         mirror+=vec3(.5,.9,1.)*step(.72,h)*smoothstep(.3,.05,length(fract(z)-.5))*exp(-d*.09);
       }
@@ -134,7 +134,7 @@ const water=o=>new T.ShaderMaterial({uniforms:{...uw,...o},transparent:true,dept
     gl_FragColor=vec4(misty(c,d),al);
     #include <colorspace_fragment>
   }`});
-const mLake=water(),mPool=water({uHas:{value:0},uTint:{value:new T.Color('#1b8a86')}});
+const mLake=water(),mPool=water({uHas:{value:-1},uTint:{value:new T.Color('#1b8a86')}});
 
 /* ---- dots of light: spores that float, and the river's stars that rush along ---- */
 const mSpore=new T.ShaderMaterial({uniforms:{...u,px:mHalo.uniforms.px,map:mHalo.uniforms.map},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
@@ -378,6 +378,12 @@ const api={g,mouth,K,O,pieces,spare:[mCave,mLake,mPool,mSpore],now:false,air:fal
   }
 };
 
+// how far the nearest air in the caves is, for the tank on the screen
+api.breath=p=>{
+  if(!site||!api.open(p))return 1e9;
+  const x=p.x-O.x,y=p.y-O.y,z=p.z-O.z,R=K.LAKE,q=Math.max(1,Math.hypot((x-R.x)/R.rx,(z-R.z)/R.rz)/.8);
+  return K.air.reduce((d,a)=>Math.min(d,Math.hypot(x-a.x,y-a.y,z-a.z)),Math.hypot((x-R.x)*(1-1/q),y-K.LEVEL,(z-R.z)*(1-1/q)))
+};
 // how near the waterfall is, for the sound: 0 to 1
 api.fall=()=>{
   if(!deep||!D.on)return 0;
@@ -507,6 +513,8 @@ function mirror(){
   const was=[lake.visible,cam.visible,specks.visible];
   lake.visible=cam.visible=specks.visible=false;
   u.uClip.value=LV-.05;
+  const fine=u.uFine.value;
+  u.uFine.value=0;
   gl.setRenderTarget(rt);
   gl.clear();
   scene.children=keep.filter(o=>o==g||lightsOf.has(o));
@@ -514,6 +522,7 @@ function mirror(){
   scene.children=keep;
   gl.setRenderTarget(null);
   u.uClip.value=-1e6;
+  u.uFine.value=fine;
   [lake.visible,cam.visible,specks.visible]=was;
   uw.uHas.value=1
 }
@@ -547,7 +556,7 @@ api.step=(dt,t)=>{
   if(!made){
     if(!inside&&(far>MAKE||menuUp))return;
     work||=make();
-    const t0=performance.now(),ms=api.now?1e9:inside?25:far<50?10:5;
+    const t0=performance.now(),ms=api.now||inside&&y<DOWN?1e9:inside?25:far<50?10:5;
     while(performance.now()-t0<ms){
       if(work.next().done){
         made=true;
@@ -573,6 +582,7 @@ api.step=(dt,t)=>{
   busy=was!=deep&&!was&&y<-20;
   mood(dt,inside?ss(-1.5,DOWN,y):0);
   if(!inside&&far>70){nearCap=null;api.air=api.out=false;return}
+  u.uFine.value=coarse||level>2?0:1;
   u.uP.value.copy(p);
   u.uF.value.set(0,0,-1).transformDirection(cam.matrixWorld);
   u.uTorch.value=torch.intensity/22*.8;
