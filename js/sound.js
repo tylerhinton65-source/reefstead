@@ -99,6 +99,20 @@ const grunt=(t,k=1,at=0)=>{
     env(g,t+d,.012,.34*k*v,.04,.24)
   }
 };
+// A sea lion says hello: three hoarse barks, muffled by the water
+const bark=(t,k=1,at=0)=>{
+  const p=pan(at,N.fx);
+  for(let i=0;i<3;i++){
+    const x=t+i*rnd(.27,.33),g=gain(0,p),b=filt('bandpass',620,1.4,g),o=osc('sawtooth',210,b,x,x+.3),f=rnd(.92,1.08);
+    o.frequency.setValueAtTime(190*f,x);
+    o.frequency.linearRampToValueAtTime(265*f,x+.06);
+    o.frequency.linearRampToValueAtTime(170*f,x+.22);
+    b.frequency.setValueAtTime(480,x);
+    b.frequency.linearRampToValueAtTime(880,x+.07);
+    b.frequency.linearRampToValueAtTime(420,x+.22);
+    env(g,x,.02,.2*k,.06,.13)
+  }
+};
 const gull=t=>{const p=pan(rnd(-.9,.9),N.over),v=rnd(.02,.045),n=2+Math.random()*4|0,f0=rnd(1050,1450);for(let i=0;i<n;i++){const x=t+i*rnd(.26,.34),g=gain(0,p),b=filt('bandpass',f0*1.6,1.1,g);const o=osc('sawtooth',f0,b,x,x+.32);o.frequency.setValueAtTime(f0*.8,x);o.frequency.linearRampToValueAtTime(f0*1.22,x+.06);o.frequency.exponentialRampToValueAtTime(f0*.72,x+.25);env(g,x,.025,v*(1-i*.12),.06,.16)}};
 const creak=t=>{const g=gain(0,N.wet),b=filt('bandpass',rnd(240,420),7,g),o=osc('sawtooth',30,b,t,t+1.8);o.frequency.setValueAtTime(rnd(26,38),t);o.frequency.linearRampToValueAtTime(rnd(44,70),t+1.1);o.frequency.linearRampToValueAtTime(24,t+1.7);env(g,t,.5,.16,.3,.8)};
 /* ---------- music ---------- slow, made up as it goes. Each region has its own chords and scale. */
@@ -406,7 +420,7 @@ const OFFICE_FX={
 api.play=n=>{if(OFFICE_FX[n]){if(A&&on)OFFICE_FX[n](now()+.01)}else live0(n)};
 api.quiet=()=>{if(!A)return;tape();T0.mus=now()+3}; // the music fades out, and waits while update() is told to mute
 const live=f=>(...a)=>{if(A&&on)f(now()+.01,...a)};
-Object.assign(api,{grunt:live(grunt),bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
+Object.assign(api,{grunt:live(grunt),bark:live(bark),bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
  clicks:live(t=>{for(let i=0;i<9;i++)bell(t+i*.05+rnd(0,.02),rnd(2400,3300),.02,N.wet,[[1,1,1]],.03);for(const[d,a,b]of[[.6,1300,3000],[.95,2600,1500]]){const g=gain(0,N.wet),o=osc('sine',a,g,t+d,t+d+.5);o.frequency.setValueAtTime(a,t+d);o.frequency.exponentialRampToValueAtTime(b,t+d+.3);env(g,t+d,.04,.035,.05,.3)}}),
  tone:live((t,f,v=.04,at=.01,dc=.4)=>soft(t,f,v,dc,N.fx)),pick:()=>api.play('grab'),store:()=>api.play('stored'),place:()=>api.play('build'),door:()=>api.play('hatch'),found:()=>api.play('place'),warn:()=>api.play('low'),alarm:()=>api.play('alarm')});
 // for tests: run it without a speaker

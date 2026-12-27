@@ -1,0 +1,161 @@
+/* More animals for the sea: a sea lion, a yellowfin tuna and a blue tang (models only, js/game/sealife.js moves them).
+   All face +z. The sea lion is about 3 long like the dolphin, so it can swim with the same effect. The fish are about 1.7 long. */
+const SEAKIT=(()=>{
+const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{Kit,hash}=MODELS,{sheet,fin,torso,nz}=CREATURES;
+const K=c=>new T.Color(c),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{
+  x=Math.max(0,Math.min(1,(x-a)/(b-a)));
+  return x*x*(3-2*x)
+};
+const oval=(s,c,z,y,w,h)=>[s*w,y+c*h];
+/* ---------- sea lion ----------
+   body: everything but the front flippers. left and right: a front flipper each, with its shoulder at 0, stretched out to the side.
+   SHOULDER is where the left one (+x) goes on the body. */
+const SHOULDER=[.23,-.12,.36];
+function sealion(hi){
+  const k=new Kit;
+  const FUR=K('#a06c3e'),BACK=K('#6e4527'),GOLD=K('#d6a566'),SNOUT=K('#e0bb8a'),SKIN=K('#2b211c'),INK=K('#120d0b');
+  // a stout chest, a long neck and a small head with a short, blunt snout
+  const B=torso([[-1.3,-.01,.002,.002],[-1.27,-.01,.05,.045],[-1.12,-.01,.085,.075],[-.9,0,.135,.128],[-.55,0,.222,.212],[-.15,0,.295,.282],[.15,0,.318,.31],[.42,.012,.285,.288],[.68,.035,.205,.222],[.88,.066,.153,.17],[1.04,.098,.153,.163],[1.17,.112,.165,.164],[1.27,.098,.146,.142],[1.36,.06,.104,.1],[1.45,.042,.087,.08],[1.515,.04,.068,.06],[1.55,.042,.036,.034],[1.562,.043,.002,.002]],(s,c,z,y,w,h)=>{
+    // the brow: a small step down from the forehead to the snout
+    const stop=1-.16*Math.exp(-Math.pow((z-1.36)/.045,2))*sst(.2,.9,c);
+    return[s*w,y+c*h*stop]
+  });
+  const lip=z=>.012-.028*sst(1.36,1.5,z);
+  sheet(k,hi?56:24,hi?90:36,(u,v)=>B.skin(u*TAU,v),(u,v,x,y,z)=>{
+    const m=nz(z*3+20,y*6+x*3+9)-.5,f=nz(z*26+5,y*30+x*26+30)-.5,h=y-.09*sst(.5,1.2,z)+.05*m,head=sst(1.02,1.16,z);
+    const c=FUR.clone().lerp(BACK,sst(.02,.24,h)*.85);
+    c.lerp(GOLD,sst(-.03,-.24,h)*.75);
+    c.lerp(GOLD,sst(.5,.85,z)*sst(1.15,.9,z)*sst(.12,-.12,h)*.45);              // a paler throat and chest
+    c.lerp(GOLD,head*.35*sst(1.3,1.1,z)*sst(.1,.2,y));                           // a light cap on the head
+    c.lerp(SNOUT,sst(1.33,1.43,z)*.75);
+    c.multiplyScalar(1+.34*f+.2*m);                                             // short wet fur
+    c.lerp(SKIN,sst(-.98,-1.16,z)*.85);
+    const d=y-lip(z);
+    c.lerp(INK,sst(1.33,1.38,z)*Math.exp(-d*d*22000)*.85);                      // the mouth
+    // dark dots in rows where the whiskers grow
+    if(hi&&z>1.41&&z<1.52&&Math.abs(x)>.03&&y>lip(z)+.008&&y<.085)c.lerp(INK,.35*sst(.45,.8,hash(Math.round(z*70),Math.round(y*90))));
+    return c
+  },24);
+  for(const s of[-1,1]){
+    // big dark eyes: half the charm
+    const[ex,ey,ez]=B.on(B.aOf(.14,1.262,s),1.262);
+    k.sp(.048,ex-s*.027,ey,ez,'#3a281b',0,.75,1,1.05,hi?18:10);
+    k.sp(.039,ex-s*.012,ey,ez+.006,'#0a0706',0,.8,1,1,hi?18:10);
+    k.sp(.0095,ex+s*.015,ey+.016,ez+.021,'#ffffff',.7,1,1,1,8);
+    k.sp(.005,ex+s*.015,ey-.01,ez+.012,'#cfe8ff',.5,1,1,1,6);
+    // full cheeks under the whiskers
+    k.sp(.05,s*.043,.032,1.487,SNOUT,0,1.02,.82,1.05,hi?18:10);
+    // little rolled ears that point back and down
+    const[rx,ry,rz]=B.on(B.aOf(.13,1.1,s),1.1),o=k.o;
+    k.o=o.clone().multiply(k.m(rx-s*.006,ry,rz,.25,s*-.6,0));
+    sheet(k,hi?10:6,hi?8:5,(u,v)=>{
+      const a=u*TAU,r=.021*Math.sqrt(Math.max(0,1-Math.pow(v,3)))*(.75+.6*S(v*PI));
+      return[S(a)*r*.8+s*.016*v,C(a)*r-.035*v*v,-.1*v]
+    },(u,v)=>BACK.clone().lerp(SKIN,v),24,0,true);
+    // the back flippers trail behind, soles together, with long scalloped toes
+    k.o=o.clone().multiply(k.m(s*.045,-.012,-1.17,0,s*(PI/2-.2),s*-.5));
+    fin(k,.44,t=>.05+.09*S(t*PI/2),t=>-.05-.1*t+.022*Math.abs(S(t*PI*3)),.022,(u,v)=>SKIN.clone().lerp(BACK,.5*sst(.4,0,v)),24,hi?20:9,hi?8:5,s,.2);
+    k.o=o;
+    if(hi)for(let i=0;i<7;i++){
+      const r=i%4,q=i<4?0:1,y0=.052-q*.022,z0=1.47+r*.017,l=.11+.05*hash(i,3),x0=s*(.083-r*.008);
+      k.st([x0,y0,z0],[x0+s*l,y0-.05-.02*r-q*.03,z0-.06+r*.045],.0021,'#efe3cc',4)
+    }
+  }
+  k.sp(.03,0,.066,1.542,'#17100d',0,1.15,.8,.7,hi?16:10);
+  for(const s of[-1,1])k.sp(.0075,s*.012,.066,1.561,'#000000',0,.7,1.2,.6,8);
+  const arm=s=>{
+    const a=new Kit;
+    // long and dark, thick along the front edge, ragged at the back
+    fin(a,.92,t=>.17-.02*t-.36*t*t,t=>-.16-.05*S(t*PI)-.33*t*t-.02*Math.abs(S(t*PI*4))*t,.036,(u,v)=>{
+      const c=FUR.clone().lerp(BACK,.5).lerp(SKIN,sst(.08,.4,v));
+      return c.multiplyScalar(1+.25*(nz(v*20,u*9)-.5))
+    },24,hi?22:10,hi?9:5,s,.2);
+    return a
+  };
+  return{body:k,left:arm(1),right:arm(-1)}
+}
+/* a flat fin along a line. at(u): where it is rooted and which way it points, len(u) how far */
+function sail(k,n,m,at,len,col){
+  for(const s of[1,-1])sheet(k,n,m,(u,v)=>{
+    const[p,d,w=[1,0,0]]=at(u),r=len(u)*v,t=s*.012*(1-v*.8)*Math.sqrt(Math.max(0,1-Math.pow(2*u-1,6)));
+    return[p[0]+d[0]*r+w[0]*t,p[1]+d[1]*r+w[1]*t,p[2]+d[2]*r+w[2]*t]
+  },col,24,0,s<0)
+}
+// how high the back (side 1) or how low the belly (-1) is at z
+const edgeOf=(B,side)=>z=>B.on(side>0?0:PI,z)[1];
+function eye(k,B,y,z,s,r,ring,hi){
+  const[x,ey,ez]=B.on(B.aOf(y,z,s),z);
+  k.sp(r,x-s*r*.35,ey,ez,ring,0,.6,1,1,hi?16:9);
+  k.sp(r*.66,x-s*r*.05,ey,ez+r*.05,'#080a0c',0,.6,1,1,hi?14:8);
+  k.sp(r*.2,x+s*r*.32,ey+r*.3,ez+r*.3,'#ffffff',.6,1,1,1,6)
+}
+/* ---------- yellowfin tuna ---------- built like a torpedo, with long yellow sickles above and below */
+function tuna(hi){
+  const k=new Kit,BLUE=K('#12325a'),DEEP=K('#0b1d36'),GOLD=K('#ffc71f'),SILVER=K('#c9d6dc'),PEARL=K('#f1f4f2'),INK=K('#142029');
+  const B=torso([[-.9,0,.002,.002],[-.88,0,.02,.028],[-.8,0,.026,.034],[-.68,0,.043,.062],[-.48,0,.09,.125],[-.2,0,.138,.194],[.08,0,.162,.228],[.32,-.002,.158,.218],[.52,-.008,.13,.175],[.67,-.016,.09,.118],[.77,-.024,.05,.064],[.82,-.028,.016,.02],[.825,-.028,.001,.001]],oval);
+  const mouth=z=>-.052+.03*sst(.62,.82,z);
+  sheet(k,hi?40:18,hi?60:26,(u,v)=>B.skin(u*TAU,v),(u,v,x,y,z)=>{
+    const h=y/.2,m=nz(z*6+3,y*10+8)-.5,c=SILVER.clone();
+    c.lerp(PEARL,sst(-.1,-.7,h)*.8);
+    // pale broken lines down the belly
+    const l=Math.abs(((z*15+y*4)%1+1)%1-.5)*2;
+    c.lerp(PEARL,.8*sst(.55,.85,l)*sst(-.1,-.35,h)*sst(.35,.15,z));
+    c.lerp(K('#8fb0bf'),.35*sst(.5,.2,l)*sst(-.1,-.35,h)*sst(.35,.15,z));
+    c.lerp(GOLD,.9*Math.exp(-Math.pow((h-.24-.05*m)/.13,2))*sst(.66,.42,z)*sst(-.86,-.6,z)); // the golden stripe
+    c.lerp(BLUE,sst(.3,.46,h+.08*m));
+    c.lerp(DEEP,sst(.62,1,h));
+    c.lerp(BLUE,sst(-.72,-.86,z)*.8);
+    const g=z-.44+.35*Math.pow(y+.01,2)*4;
+    c.lerp(INK,.45*sst(.014,.003,Math.abs(g))*sst(.17,.12,Math.abs(y)));       // the edge of the gills
+    const d=y-mouth(z);
+    return c.lerp(INK,sst(.64,.69,z)*Math.exp(-d*d*30000)*.85)
+  },24);
+  const gold=(u,v)=>GOLD.clone().lerp(BLUE,.55*sst(.25,0,v)),dark=(u,v)=>BLUE.clone().lerp(GOLD,.35*v);
+  const back=edgeOf(B,1),under=edgeOf(B,-1),n=hi?12:6,m=hi?8:4;
+  // the first fin on the back folds low, the second is the long sickle, with its twin below
+  sail(k,n,m,u=>{const z=mix(.3,.02,u);return[[0,back(z)-.02,z],[0,.8,-.6]]},u=>.17*Math.pow(1-u,1.2)+.04,dark);
+  for(const[top,edge]of[[1,back],[-1,under]]){
+    sail(k,n,hi?12:6,u=>{const z=mix(-.06,-.2,u);return[[0,edge(z)-top*.02,z],[0,top*(.62-.1*u),-.52-.55*u]]},u=>.52*Math.pow(1-u,1.5)+.05,gold);
+    // a row of small golden finlets back to the tail
+    for(let i=0;i<7;i++)sail(k,2,2,u=>{const z=-.3-i*.066-u*.035;return[[0,edge(z)-top*.008,z],[0,top*.75,-.66]]},u=>.062*(1-u)+.008,()=>GOLD);
+    // the tail is a narrow crescent
+    sail(k,n,m,u=>{const z=mix(-.8,-.89,u);return[[0,top*.015,z],[0,top*.86,-.42-.3*u]]},u=>.43*Math.pow(1-u,.9)+.05,(u,v)=>BLUE.clone().lerp(GOLD,.5*sst(.4,.9,u)))
+  }
+  for(const s of[-1,1]){
+    const[x,y,z]=B.on(B.aOf(-.005,.36,s),.36);
+    sail(k,hi?8:4,m,u=>[[x-s*.01,y+.03-.06*u,z-.03*u],[s*.3,-.1-.12*u,-.95],[.8,0,s*.3]],u=>.36*Math.pow(1-u,.7)+.03,(u,v)=>BLUE.clone().lerp(GOLD,.3*v));
+    sail(k,3,3,u=>[[s*.05,-.185,.24-.05*u],[s*.35,-.55,-.76]],u=>.14*(1-u)+.02,()=>SILVER);
+    eye(k,B,.012,.64,s,.036,'#e9d9a0',hi)
+  }
+  return k
+}
+/* ---------- blue tang ---------- a tall, flat, very blue fish with a black painter's palette on its side and a yellow tail */
+function tang(hi){
+  const k=new Kit,BLUE=K('#1650e8'),SKY=K('#2f86ff'),INK=K('#0a0f24'),GOLD=K('#ffd21a');
+  const B=torso([[-.8,.0,.002,.03],[-.78,0,.02,.062],[-.68,0,.034,.078],[-.54,0,.058,.17],[-.34,0,.085,.31],[-.08,0,.108,.392],[.18,0,.117,.396],[.4,-.006,.112,.35],[.56,-.03,.094,.265],[.66,-.06,.07,.175],[.725,-.085,.045,.095],[.765,-.095,.03,.05],[.785,-.097,.012,.02],[.788,-.097,.001,.001]],oval);
+  sheet(k,hi?44:18,hi?64:26,(u,v)=>B.skin(u*TAU,v),(u,v,x,y,z)=>{
+    const m=nz(z*7+5,y*7+x*4+20)-.5,c=BLUE.clone().lerp(SKY,sst(.1,-.35,y)*.55+.2*m);
+    // the palette: a black band from the eye along the back to the tail, that loops down and leaves a blue oval in its middle
+    const top=.2+.07*S((z+.3)*2.2),band=sst(.135,.06,Math.abs(y-top+.02*m))*sst(.56,.46,z);
+    const loop=Math.hypot((z+.2)/.4,(y-.03)/.215),ring=sst(1.4,1.12,loop)*sst(.66,.88,loop)*sst(.34,.18,z);
+    const tail=sst(-.36,-.46,z)*sst(.17,.13,Math.abs(y));
+    c.lerp(INK,Math.max(band,ring,tail,sst(.12,.06,Math.abs(y-.08-.35*(.5-z)))*sst(.6,.54,z)*sst(.36,.44,z)));
+    // a yellow wedge on the root of the tail, pointing forward
+    c.lerp(GOLD,sst(.012,-.012,Math.abs(y)-(-.48-z)*.3));
+    return c.lerp(INK,sst(.735,.76,z)*Math.exp(-Math.pow(y+.098,2)*16000)*.8)
+  },24);
+  const back=edgeOf(B,1),under=edgeOf(B,-1),n=hi?22:10,m=hi?5:3;
+  const rim=(u,v)=>BLUE.clone().lerp(SKY,.4*Math.pow(S(u*60),2)*(1-v)).lerp(INK,sst(.72,.92,v));
+  sail(k,n,m,u=>{const z=mix(.36,-.6,u);return[[0,back(z)-.02,z],[0,.86,-.5]]},u=>.05+.11*Math.pow(S(PI*Math.min(1,u*.85+.12)),.6),rim);
+  sail(k,n,m,u=>{const z=mix(.05,-.6,u);return[[0,under(z)+.02,z],[0,-.86,-.5]]},u=>.04+.11*Math.pow(S(PI*Math.min(1,u*.85+.12)),.6),rim);
+  // the tail: yellow with a dark edge above and below
+  sail(k,hi?18:9,m+1,u=>{const f=mix(-1,1,u);return[[0,.07*f,-.76],[0,S(f*.72),-C(f*.72)]]},u=>.27+.16*Math.pow(Math.abs(2*u-1),2),(u,v)=>GOLD.clone().lerp(INK,sst(.84,.93,Math.abs(2*u-1))));
+  for(const s of[-1,1]){
+    const[x,y,z]=B.on(B.aOf(-.06,.34,s),.34);
+    sail(k,hi?10:5,m,u=>{const f=mix(-.7,.8,u);return[[x-s*.01,y+.05*f,z],[s*.55,S(f)*.8,-C(f)*.75],[.7,0,s*.5]]},u=>.2+.09*u,(u,v)=>SKY.clone().lerp(GOLD,sst(.35,.9,v)*.9));
+    sail(k,3,3,u=>[[s*.03,-.36,.22-.06*u],[s*.25,-.7,-.67]],u=>.17*(1-u)+.03,()=>BLUE);
+    eye(k,B,.06,.555,s,.042,'#f3e7c0',hi)
+  }
+  return k
+}
+return{sealion,SHOULDER,tuna,tang}})();

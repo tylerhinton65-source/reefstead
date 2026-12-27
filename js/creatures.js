@@ -662,4 +662,4 @@ function octopus(hi){
   k.pipe([[.1,.16,.08],[.2,.1,.13],[.24,.02,.2]],.045,'#d8c3b4');
   return k
 }
-return{turtle,manta,lobster,lionfish,grouper,GAPE,octopus,dolphin,shark,whale,crab,eel,jelly,sheet,loft,fin}})();
+return{turtle,manta,lobster,lionfish,grouper,GAPE,octopus,dolphin,shark,whale,crab,eel,jelly,sheet,loft,fin,torso,nz}})();

@@ -388,6 +388,7 @@ function step(dt){
   GROUPERS.step(dt,t);
   LOBSTERS.step(dt,t);
   JELLIES.step(dt,t);
+  SEALIFE.step(dt,t);
   camera(dt);
   FILM.tidy();
   {
@@ -578,6 +579,7 @@ window.FATHOM={
   SHY,
   JELLIES,
   GATHER,
+  SEALIFE,
   GROUPERS,
   LOBSTERS,
   FISHFARM,
