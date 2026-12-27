@@ -64,7 +64,8 @@ const IN={
  arch:[BOX([3.4,0,6.6],'shell',{sand:8},{sand:1,ry:.4}),BPR([0,3.6,.4],'fins')],
  outpost:[BOX([-7.2,3.38,.25],'case',{iron:6,sand:4,copper:2},{ry:1.2}),BOX([10.6,3.36,2.4],'case',{sand:5,copper:3},{ry:-2.2}),BPR([-2.2,4.9,.1],'tank'),KP([-1.4,4.3,.25],'musicbox'),BPR([8.2,5,2.3],'scooter'),BPR([1.7,1.4,10.6],'scooter',{sand:1})],
  galleon:[...[[[-1.8,3.6,-11],'chest',{iron:16,copper:10},.4],[[.8,3.6,-27.2],'chest',{copper:22,sand:8},-.3],[[6,9.6,29.4],'chest',{iron:12,sand:12},-1.3],[[-6.2,21,-36],'chest',{iron:12,copper:14},1.5],[[-5.6,20.6,33],'chest',{sand:16,iron:8},.9]].map(([at,k,g,ry])=>BOX(GALLEON.placed(...at),k,g,{ry,rz:GALLEON.PLAN.lean})),
-  KP(GALLEON.placed(4.6,17.3,-18.2),'feather'),{t:'relic',at:GALLEON.placed(...GALLEON.relic)}],
+  KP(GALLEON.placed(4.6,17.3,-18.2),'feather'),{t:'relic',at:GALLEON.placed(...GALLEON.relic)},
+  ...PARTS.galleon.L.map(({at,name,txt,room})=>({t:'part',at,name,txt,room}))],
  bones:[BOX([-2,0,-6.4],'chest',{iron:7},{sand:1,ry:.8}),BOX([3.6,0,17.6],'shell',{sand:5,copper:3},{sand:1,ry:3}),BPR([1.1,1.7,2.4],'cutter',{sand:1}),KP([-.4,.75,-2.2],'whale',{sand:1})]};
 const OUT={
  sands:[BOX(0,'case',{iron:9,copper:4}),BOX(0,'shell',{sand:12}),BOX(0,'chest',{iron:6,sand:5}),BPR(0,'satchel'),BPR(0,'scan'),KP(0,'compass')],
@@ -96,10 +97,10 @@ const mesh=(id,f)=>{if(!B[id]){const k=new X.Kit;f(k);B[id]=X.bakeKit(k)}return 
 api.install=ctx=>{X=ctx;const H=ctx.H;
   for(const id in IN){const b=PLACES.sites.find(b=>b.t==id);if(!b)continue;const c=C(b.r),s=S(b.r);IN[id].forEach((d,n)=>{if(d.off)return;const[a,h,e]=d.at,x=b.x+a*c+e*s,z=b.z-a*s+e*c;items.push({key:id+n,d,x,z,y:(d.sand?H(x,z)-(d.kind=='shell'?.13:0):b.y+(d.base?PLACES.list[id].Y||0:0))+h,ry:b.r+(d.ry||0),rz:d.rz||0,where:id})})}
   spread();
-  for(const q of items){const g=new T.Group,d=q.d;if(d.t=='box'){const m=M[d.kind];g.add(mesh(d.kind+'B',m.base));const l=q.lid=new T.Group;l.position.set(0,m.hinge,m.back);l.add(mesh(d.kind+'L',m.lid));g.add(l)}else if(d.t!='relic'){const s=q.spin=new T.Group;s.add(mesh(d.t=='print'?'print':d.id,d.t=='print'?M.print:KEEP[d.id].mk));if(d.t=='keep')s.scale.setScalar(1.35);g.add(s)}
+  for(const q of items){const g=new T.Group,d=q.d;if(d.t=='box'){const m=M[d.kind];g.add(mesh(d.kind+'B',m.base));const l=q.lid=new T.Group;l.position.set(0,m.hinge,m.back);l.add(mesh(d.kind+'L',m.lid));g.add(l)}else if(d.t=='part')g.add(q.spin=new T.Group);else if(d.t!='relic'){const s=q.spin=new T.Group;s.add(mesh(d.t=='print'?'print':d.id,d.t=='print'?M.print:KEEP[d.id].mk));if(d.t=='keep')s.scale.setScalar(1.35);g.add(s)}
     g.position.set(q.x,q.y,q.z);g.rotation.set(0,q.ry,q.rz||0,'YXZ');g.traverse(o=>{if(o.isMesh)o.castShadow=!ctx.small});ctx.scene.add(g);q.g=g;q.got=false;q.a=0}
   // a soft gleam so finds can be spotted from a distance
-  const n=items.length,geo=new T.BufferGeometry,pos=new Float32Array(n*3),co=new Float32Array(n*3),kk=new Float32Array(n);items.forEach((q,i)=>{pos.set([q.x,q.y+(q.d.t=='box'?.75:.1),q.z],i*3);const c=new T.Color(q.d.t=='print'?'#6fc3ff':q.d.t=='keep'?'#ffd9f0':'#ffd27a');co.set([c.r,c.g,c.b],i*3);kk[i]=1});geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(co,3));geo.setAttribute('k',new T.BufferAttribute(kk,1));
+  const n=items.length,geo=new T.BufferGeometry,pos=new Float32Array(n*3),co=new Float32Array(n*3),kk=new Float32Array(n);items.forEach((q,i)=>{pos.set([q.x,q.y+(q.d.t=='box'?.75:.1),q.z],i*3);const c=new T.Color(q.d.t=='print'?'#6fc3ff':q.d.t=='keep'?'#ffd9f0':q.d.t=='part'?'#5ff5e2':'#ffd27a');co.set([c.r,c.g,c.b],i*3);kk[i]=1});geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(co,3));geo.setAttribute('k',new T.BufferAttribute(kk,1));
   api.gleam=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{uT:ctx.U.uT},vertexShader:'attribute vec3 color;attribute float k;varying vec3 c;uniform float uT;void main(){vec4 p=modelViewMatrix*vec4(position,1.);float d=-p.z,b=pow(.5+.5*sin(uT*1.5+position.x*3.+position.z),6.);c=color*k*(.12+b)*smoothstep(75.,30.,d)*smoothstep(1.5,5.,d);gl_PointSize=clamp(620./d,6.,90.);gl_Position=k<.5?vec4(2.,2.,2.,1.):projectionMatrix*p;}',fragmentShader:'varying vec3 c;void main(){vec2 q=gl_PointCoord-.5;float d=length(q),s=smoothstep(.5,0.,d)*.35+.012/(abs(q.x)+.02)*smoothstep(.5,0.,abs(q.y))*smoothstep(.12,0.,abs(q.x))+.012/(abs(q.y)+.02)*smoothstep(.5,0.,abs(q.x))*smoothstep(.12,0.,abs(q.y));gl_FragColor=vec4(c*s,1.);}'}));api.gleam.frustumCulled=false;ctx.scene.add(api.gleam);
   ui();api.ready=true;return api};
 api.near=(x,z,r)=>items.some(q=>Math.hypot(q.x-x,q.z-z)<r+1.4);
@@ -107,10 +108,11 @@ const word={iron:'iron',sand:'sand',copper:'copper'},goods=g=>Object.keys(word).
 const pieces=id=>items.filter(q=>q.got&&q.d.t=='print'&&q.d.id==id).length;api.pieces=pieces;
 const full=b=>pieces(b.id)>=b.n;
 /* ---------- finding things ---------- */
-api.label=()=>tgt?tgt.d.t=='box'?'Open':tgt.d.t=='relic'?'Take the relic':tgt.d.t=='print'?'Take blueprint':'Take keepsake':'';
+api.label=()=>tgt?tgt.d.t=='box'?'Open':tgt.d.t=='relic'?'Take the relic':tgt.d.t=='part'?'Take it':tgt.d.t=='print'?'Take blueprint':'Take keepsake':'';
 api.open=()=>{const q=tgt;if(!q||q.got)return false;q.got=true;tgt=null;const d=q.d;mark(q);
   if(d.t=='box'){X.give(d.g);X.sound('note');toast(d.kind=='shell'?'Giant shell':d.kind=='chest'?'Sea chest':'Supply case',goods(d.g)[0].toUpperCase()+goods(d.g).slice(1)+'. The balloon carries it home for you.');const g=mesh('balloon',M.balloon);g.position.set(q.x,q.y+.4,q.z);g.scale.setScalar(.05);X.scene.add(g);lift.push({g,t:0,x:q.x,z:q.z,y:q.y+.4});X.bubble(q.x,q.y+.7,q.z,14,.4)}
-  else if(d.t=='relic'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,20,.5);toast('The humming relic','Warm, very old, and certainly not made by pirates. It stopped humming when you picked it up. It seems pleased.');MAGPIE.taken()}
+  else if(d.t=='relic'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,20,.5);MAGPIE.taken();TECH.taken(q,'The humming relic','Warm, very old, and certainly not made by pirates. It stopped humming when you picked it up. It seems pleased.')}
+  else if(d.t=='part'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,14,.4);TECH.taken(q,d.name,d.txt)}
   else if(d.t=='print'){const b=BP.find(b=>b.id==d.id),n=pieces(b.id);X.sound(full(b)?'place':'note');q.g.visible=false;X.bubble(q.x,q.y,q.z,8,.3);toast(b.name,full(b)?`That is the last piece. ${api.hint()} to make it.`:`Blueprint piece ${n} of ${b.n}. ${b.txt}`);badge()}
   else{const k=KEEP[d.id];X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,8,.3);toast(k.name,k.txt)}
   X.changed();return true};
@@ -130,7 +132,7 @@ api.update=(dt,t,o)=>{if(!api.ready)return;const p=o.p,fw=o.fw;let best=null,bs=
     const left=b.top==null?1:1-ss(3,3.6,b.t-b.hit);
     b.g.scale.setScalar((.05+s*1.05)*Math.max(.01,left));b.g.position.set(sx,b.top==null?up:b.top-.06*Math.abs(S((b.t-b.hit)*2.4)),sz);if(left<=0){X.bubble(sx,b.top+.3,sz,18,.5);X.scene.remove(b.g);lift.splice(i,1);continue}b.g.rotation.y=b.t*.35;if(Math.random()<dt*9)X.bubble(b.g.position.x,b.g.position.y,b.g.position.z,1,.25);if(b.g.position.y>61.5||b.t>16){X.scene.remove(b.g);lift.splice(i,1)}}
   if(toastT>0&&(toastT-=dt)<=0)el.toast.classList.remove('on')};
-api.marks=p=>api.n.scan?items.filter(q=>!q.got).map(q=>[q,Math.hypot(q.x-p.x,q.z-p.z)]).filter(a=>a[1]<api.n.scan&&a[1]>4).sort((a,b)=>a[1]-b[1]).slice(0,3).map(([q,d])=>[q.x,q.z,q.d.t=='print'?'#6fc3ff':q.d.t=='keep'?'#ffb8e0':'#ffd27a',Math.round(d)+' m',0]):[];
+api.marks=p=>[...TECH.marks(p),...(api.n.scan?items.filter(q=>!q.got).map(q=>[q,Math.hypot(q.x-p.x,q.z-p.z)]).filter(a=>a[1]<api.n.scan&&a[1]>4).sort((a,b)=>a[1]-b[1]).slice(0,3).map(([q,d])=>[q.x,q.z,q.d.t=='print'?'#6fc3ff':q.d.t=='keep'?'#ffb8e0':'#ffd27a',Math.round(d)+' m',0]):[])];
 /* ---------- the journal ---------- */
 api.toast=(a,b)=>toast(a,b);
 function toast(a,b){el.toast.firstChild.textContent=a;el.toast.lastChild.textContent=b;el.toast.classList.add('on');toastT=7}
@@ -162,6 +164,7 @@ function draw(){const{nav,main}=el,T3=[['print','Blueprints'],['keep','Keepsakes
       if(on)r.append(mk('span','','Made. You have it with you.'));else{for(let i=0;i<b.n;i++)r.append(mk('i',i<n?'on':''));r.append(mk('span','',`${n} of ${b.n} pieces`))}a.append(r);if(!on&&full(b)){const c={iron:b.cost[0],sand:b.cost[1],copper:b.cost[2]},free=!X.story(),ok=free||X.has(c),bt=mk('button','go','Make it');bt.disabled=!ok;if(!free)r.append(mk('span','',`${ok?'Takes':'Needs'} ${goods(c)}`));bt.style.gridColumn='2';bt.onclick=()=>{if(!free)X.take(c);api.made.add(b.id);calc();badge();X.sound('build');X.changed();draw()};a.append(bt)}L.push(a)}
   else if(tab=='keep'){for(const id in KEEP){const q=items.find(q=>q.d.t=='keep'&&q.d.id==id),a=mk('article',q&&q.got?'':'none');if(q&&q.got){const i=new Image;i.src=shot(id,KEEP[id].mk);i.alt='';a.append(i,mk('h3','',KEEP[id].name),mk('p','',KEEP[id].txt))}else{a.insertAdjacentHTML('beforeend','<svg viewBox="0 0 64 64" fill="none" stroke="#7fa6ad" stroke-width="4" stroke-linecap="round"><path d="M24 26a8 8 0 1 1 11 7c-3 1.500-3 3-3 6M32 48v.5"/></svg>');a.append(mk('h3','','Not found yet'),mk('p','',({wreck:'Aboard the Cold Comfort, a sunken aircraft carrier north-east of home.',outpost:'Somewhere at Outpost 7.',ring:'Near the Listening Ring.',bones:'Under Old Grandfather\'s ribs.',galleon:'Aboard the Greedy Magpie, a sunken galleon in the Long Sands.'})[q&&q.where]||(wilds()&&q?`Out in ${WILDS.R.find(r=>r.id==q.where)?.name||'the wilds'}.`:'Hidden around the reef.')))}L.push(a)}}
   else{const F=PLACES.items.filter(q=>q.got);if(!F.length)L.push(mk('p','full','No notes yet. Little brass canisters hold them, at the old places around the reef.'));for(const q of F){const a=mk('article','full');a.style.gridTemplateColumns='1fr';a.append(mk('h3','',q.name),mk('p','',q.txt));L.push(a)}}
+  if(tab=='keep'){const t=TECH.list();if(t)L.push(mk('p','full',t))}
   const bx=items.filter(q=>q.d.t=='box');const s=mk('p','full',`${bx.filter(q=>q.got).length} of ${bx.length} crates opened, ${items.filter(q=>q.got&&q.d.t=='print').length} of ${items.filter(q=>q.d.t=='print').length} blueprint pieces, ${items.filter(q=>q.got&&q.d.t=='keep').length} of ${Object.keys(KEEP).length} keepsakes, ${PLACES.items.filter(q=>q.got).length} of ${PLACES.items.length} notes.`);s.style.fontWeight=600;main.replaceChildren(s,...L)}
 // for the inventory: gear you made, and keepsakes you found with their pictures
 api.gear=()=>BP.filter(b=>api.made.has(b.id)).map(b=>({name:b.name,txt:b.txt,icon:ICON[b.id]}));

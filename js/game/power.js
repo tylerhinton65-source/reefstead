@@ -398,7 +398,7 @@ function tonight(g){
   const lack=g.use-g.old-g.gen.reduce((a,b)=>a+(SUN[b.t]?0:makes(b.t,b.x,b.z)),0),miss=lack*NIGHT-holds(g.bat);
   if(lack<=0||miss<=0)return'';
   const n=Math.ceil(miss/STORE),b=Math.ceil(miss/HOLDS.batbig);
-  return`Tonight you'll be ${lack} kW short. ${n==1?'One more battery':n<4?n+' more batteries':b==1?'A battery bank':b+' battery banks'} would cover it.`
+  return`Tonight you'll be ${lack} kW short. ${n==1?'One more battery':n<4||TECH.no('batbig')?n+' more batteries':b==1?'A battery bank':b+' battery banks'} would cover it.`
 }
 function nearest(){
   let d=1e9,b=null;

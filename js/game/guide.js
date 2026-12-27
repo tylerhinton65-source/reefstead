@@ -83,11 +83,12 @@ const STEPS=[
     say:()=>'Follow the strange signal'+LEAKS.way(ship().x,ship().z),
     tip:()=>'It is the purple mark on your heading strip and your maps. Come up to the surface for air whenever you like.'},
   {id:'relic',in:4,done:()=>MAGPIE.got(),
-    say:()=>'Something in this ship is humming. Find it'+(shown>100?LEAKS.way(relic().x,relic().z):''),
-    tip:()=>shown>45?'A captain keeps the best things close. Try the cabin at the back, behind the big windows.':'Swim in through the hole in her side. The hum gets louder as you get closer.'},
+    k:()=>TECH.seek('galleon')[1],
+    say:()=>TECH.count('galleon')?TECH.seek('galleon')[0]:'Something in this ship is humming. Find it'+(shown>100?LEAKS.way(relic().x,relic().z):''),
+    tip:()=>TECH.count('galleon')?'All ten together open something at your workbench.':shown>45?'A captain keeps the best things close. Try the cabin at the back, behind the big windows.':'Swim in through the hole in her side. The hum gets louder as you get closer.'},
   {id:'home',in:4,done:()=>MAGPIE.got()&&!MAGPIE.carrying(),
     say:()=>MAGPIE.goal()?MAGPIE.goal()[0]+(D.boat?'':LEAKS.way(SHIP.b?SHIP.b.x:0,SHIP.b?SHIP.b.z:0)):'Take the relic home',
-    tip:()=>'Whatever it is, it is not pirate work.'}
+    tip:()=>'Whatever this is, it is not pirate work.'}
 ];
 const now=()=>STEPS.find(s=>s.id==id);
 const on=()=>G.story&&!!id;
