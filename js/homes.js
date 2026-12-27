@@ -189,12 +189,12 @@ function portholes(k,L,cuts,tall){
       k.add(h,PANEL,.06,k.m(x+nx*.03,0,z+nz*.03,0,y),0);
       if(hole&&tall)k.at(x,0,z,y,()=>{
         // the frame, the frosted part, and a seam beside each panel
-        for(const q of[-1,1])k.bx(.05,2.08,.12,q*(e+.01),1.66,.03,PEARL,0,0,0,0,28);
+        for(const q of[-1,1])k.bx(.05,2.08,.12,q*(e+.01),1.66,.03,PEARL,0,0,0,0,0);
         // from outside it glows warm, so the building looks lived in at night
         k.bx(e*2,.72,.02,0,.98,-.03,MILK,.3,0,0,0,15);
         k.add(new T.PlaneGeometry(e*2,.72),WARM,.5,k.m(0,.98,-.012),5);
         k.fine(()=>{
-          for(const q of[.62,1.35,2.7])k.bx(e*2+.07,.05,.1,0,q,.02,PEARL,0,0,0,0,28);
+          for(const q of[.62,1.35,2.7])k.bx(e*2+.07,.05,.1,0,q,.02,PEARL,0,0,0,0,0);
           k.bx(.03,2.5,.03,w/2,1.67,.035,SEAM,0,0,0,0,2)
         })
       });
