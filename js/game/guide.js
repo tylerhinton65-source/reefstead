@@ -35,6 +35,9 @@ const onlySun=()=>gens().length>0&&gens().every(b=>POWER.isSun(b.t));
 // a base with more people than air, or without the power to get through a night
 const thin=()=>!G.easy&&POWER.bases.some(h=>{const a=h.g.on&&SUPPORT.air(h);return a&&a.make&&a.use>a.make});
 const dim=()=>POWER.grids.some(g=>g.rooms&&POWER.nightLack(g)>0);
+const mines=()=>city.b.filter(b=>b.t=='mine');
+// joined to the base, but there isn't enough to go round
+const starved=()=>mines().some(b=>b.pg&&b.pg.rooms&&!b.pg.on);
 const SANDS=DEPOSITS.L.find(d=>d.k=='sand');
 const settled=()=>COLONY.here||COLONY.ready();
 // air and water: colony.js knows what is missing, also when a machine stands too far from the rooms to share their power
@@ -105,6 +108,14 @@ const STEPS=[
   {id:'mine',in:4,want:'mine',done:()=>city.b.some(b=>b.t=='mine'),wait:300,
     say:()=>make('mine',press('the mine')+(D.menu?'':', then put it on the big sand deposit'+LEAKS.way(SANDS.x,SANDS.z))),
     tip:()=>'A mine digs all day, so you don\'t have to. It uses power, so check that you have some to spare.'},
+  // both mines and beds are easy to get half right: a mine out of reach of the cables digs at a third of its speed
+  {id:'cable',in:4,want:()=>starved()?['turbine','solar']:'pylon',done:()=>!mines().length||mines().some(POWER.on),wait:300,
+    say:()=>starved()?make('turbine','Your mine needs more power. '+press('a turbine or a solar raft')):
+      make('pylon',D.menu?press('the pylon'):'Give your mine power: put a pylon halfway between it and your base'),
+    tip:()=>'With power it digs three times faster. A pylon carries power 60 m each way. A turbine right beside the mine works too.'},
+  {id:'beds',in:4,want:'bunk',done:()=>TOWN.beds()>=COLONY.L.length,wait:300,
+    say:()=>make('bunk',D.menu?press('the '+PN('bunk').toLowerCase()):`Your people sleep on the floor. Give them beds: ${TOWN.beds()} of ${COLONY.L.length}`),
+    tip:()=>short('bunk')?rocks()+'.':'Put them in any room. A dorm is four beds in one go, when you can afford it.'},
   // enough for the night and for everyone. It passes by itself once there is, but stays long enough to read
   {id:'spare',in:4,want:()=>thin()?'oxygen':dim()?['battery','turbine']:'',done:()=>shown>AIRTIP+12&&!thin()&&!dim(),wait:300,
     say:()=>thin()?make('oxygen','More people than air. '+press('another oxygen generator')):

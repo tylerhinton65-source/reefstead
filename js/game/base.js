@@ -632,7 +632,16 @@ function sleepNow(){
   $('fade').style.opacity=1;
   setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
 }
-function grow(s){FISHFARM.grow(s);for(const q of base.it)if(q.crop&&q.st<3){q.age=Math.min(CROPS[q.crop].time,q.age+s*(watered(q)&&POWER.on(q)?1:1/3));if(stage(q)!=q.st)showCrop(q)}}
+// one farm dome should feed a small colony, not a hundred people. Ages in saves count the same as before, plants only take longer
+const CROPPACE=.25,cropPace=q=>CROPS[q.crop].tree?1:CROPPACE;
+function grow(s){
+  FISHFARM.grow(s);
+  for(const q of base.it){
+    if(!q.crop||q.st>=3)continue;
+    q.age=Math.min(CROPS[q.crop].time,q.age+s*cropPace(q)*(watered(q)&&POWER.on(q)?1:1/3));
+    if(stage(q)!=q.st)showCrop(q)
+  }
+}
 const yieldOf=q=>CROPS[q.crop].food*(ITEMS[q.t].yield||(q.t=='plot'?3:1));
 function harvest(q){const n=yieldOf(q);base.food+=n;q.age=CROPS[q.crop].back||0;showCrop(q);got(`+${n} food`);bubble(q.x,q.y+1,q.z,D.dry?0:8);resHud();save()}
 /* cards for things you built */
