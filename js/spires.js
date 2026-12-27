@@ -20,14 +20,23 @@ PIECES.spire={n:'Spire',w:3,d:3,sky:{R:7.35,a:0,lift:[0,0,0],tall:24,rad:(t,n)=>
 PIECES.oval={n:'Apartment tower',w:7,d:5,sky:{R:12.35,X:17.35,a:0,cut:1,lift:[0,0,0],tall:7,same:1,
   rad:t=>Math.pow(Math.pow(Math.abs(S(t))/16.5,2.4)+Math.pow(Math.abs(C(t))/11.5,2.4),-1/2.4)}};
 
-// a rib from this floor's rim to where the next floor's will be, so ribs run on unbroken from floor to floor
-function rib(k,s,cuts,sp,a,b,r,c,seg,g=0,off=.18){
-  const n=sp.n||0,P=[];
-  for(let j=0;j<=4;j++){
-    const q=j/4,t=a+(b-a)*q,A=((t%TAU)+TAU)%TAU,y=.2+q*3.65,R=Math.max(s.rho(A)-.12,s.rad(A,n)*(1-q)+s.rad(A,n+1)*q)+off;
-    P.push([S(A)*R,y,C(A)*R])
+/* A bar that climbs one storey just outside everything else, and ends exactly where the next floor's bar begins, so it runs on in one calm
+   line from the ground to the roof. Where two floors meet it clears the wider one, and a short arm holds it to the rim.
+   off: how far out its middle is (the rims reach .38) */
+const OUT=.45,meet=(s,A,n)=>Math.max(s.rad(A,n),s.rad(A,Math.max(0,n-1)));
+function rib(k,s,cuts,sp,a,b,r,c,seg,g=0,off=OUT){
+  const n=sp.n||0,P=[],turn=t=>((t%TAU)+TAU)%TAU,r0=meet(s,turn(a),n),r1=meet(s,turn(b),n+1);
+  for(const q of[0,.25,.5,.75,1]){
+    const A=turn(a+(b-a)*q),R=Math.max(r0+(r1-r0)*q,q%1?s.rad(A,n):0,q%1?s.rho(A)-.1:0)+off;
+    P.push([S(A)*R,q*3.6,C(A)*R])
   }
-  if(!P.some(p=>inCut(cuts,p[0],p[2])))rod(k,P,r,c,seg,7,g)
+  if(P.some(p=>inCut(cuts,p[0],p[2])))return;
+  rod(k,P,r,c,seg,7,g);
+  if(g)return;
+  const A=turn(a),e=s.rad(A,n)+.2;
+  k.st([S(A)*e,0,C(A)*e],P[0],r*.8,c,6);
+  k.sp(r*1.25,...P[0],c,0,1,1,1,8);
+  if(!sp.over)k.sp(r*1.25,...P[4],c,0,1,1,1,8)
 }
 
 /* ---- the terrace tower: broad and calm, with slim fins ---- */
@@ -54,7 +63,7 @@ STYLE.wide={line:MINT,pale:1,sides:96,posts:16,
 STYLE.twist={line:ROSE,sides:72,posts:8,foot:5,
   frame(k,s,cuts,sp){
     const n=sp.n||0;
-    for(let i=0;i<FINS;i++){const a=i/FINS*TAU+n*TURN;rib(k,s,cuts,sp,a,a+TURN,.13,PEARL,6)}
+    for(let i=0;i<FINS;i++){const a=i/FINS*TAU+n*TURN;rib(k,s,cuts,sp,a,a+TURN,.13,PEARL,12)}
   },
   roof(k,s,L,sp){
     const n=sp.n||0,sky=PIECES.twist.sky;
@@ -63,10 +72,11 @@ STYLE.twist={line:ROSE,sides:72,posts:8,foot:5,
     k.add(band(L,[[.34,3.24],[.4,3.36]]),ROSE,1,null,5);
     // the fins go on turning above the roof and close over a lantern
     const at=(i,q)=>{
-      const f=q*3.4,a=i/FINS*TAU+(n+1+f)*TURN,r=sky.rad(a,n+1+f)*Math.pow(1-q,.72)+.12;
-      return[S(a)*r,3.5+q*10.5,C(a)*r]
+      // they start where the bars of the floor below end
+      const f=q*3.4,a=i/FINS*TAU+(n+1+f)*TURN,r0=sky.rad(a,n+1+f),r=(q?r0:Math.max(r0,sky.rad(a,n)))*Math.pow(1-q,.72)+OUT*(1-q)+.1*q;
+      return[S(a)*r,3.6+q*10.4,C(a)*r]
     };
-    for(let i=0;i<FINS;i++)rod(k,Array.from({length:10},(_,j)=>at(i,j/9)),.09,PEARL,24,7);
+    for(let i=0;i<FINS;i++)rod(k,Array.from({length:10},(_,j)=>at(i,j/9)),.11,PEARL,24,7);
     for(const q of[.36,.66]){
       const P=Array.from({length:FINS*2},(_,i)=>at(i/2,q));
       k.add(new T.TubeGeometry(new T.CatmullRomCurve3(P.map(p=>new T.Vector3(...p)),true),56,.045,6,true),ROSE,1)
@@ -83,8 +93,8 @@ STYLE.spire={line:ICE,sides:64,posts:6,foot:4.6,
   frame(k,s,cuts,sp){
     for(let i=0;i<RIBS;i++){
       const a=(i+.5)/RIBS*TAU;
-      rib(k,s,cuts,sp,a,a,.12,PEARL,4);
-      if(i%2)rib(k,s,cuts,sp,a,a,.035,ICE,4,1,.31)
+      rib(k,s,cuts,sp,a,a,.12,PEARL,8);
+      if(i%2)rib(k,s,cuts,sp,a,a,.035,ICE,8,1,OUT+.13)
     }
   },
   roof(k,s,L,sp){
@@ -92,13 +102,25 @@ STYLE.spire={line:ICE,sides:64,posts:6,foot:4.6,
     k.add(sheet(s,.05,.08),PEARL,0,k.m(0,3.1,0));
     k.add(band(L,[[.05,3.1],[.32,3.2],[.38,3.4],[.25,3.6],[-.1,3.68],[-.5,3.62],[-.6,3.18]]),PEARL,0,null,0);
     k.add(band(L,[[.34,3.24],[.4,3.36]]),ICE,1,null,5);
-    // a smooth shell with a band of glass low down, then the needle
+    // a smooth shell with a lantern room low down behind glass, then the needle
     k.la([0,.05,.1,.15].map(q=>at(q)).concat([[at(.15)[0]-.2,at(.15)[1]]]),0,0,0,PEARL,0,56,0);
     k.gl(new T.LatheGeometry([.15,.2,.26,.33].map(q=>new T.Vector2(at(q)[0]-.05,at(q)[1])),48));
-    k.cy(at(.33)[0]*.5,at(.15)[0]*.75,at(.32)[1]-at(.15)[1],0,(at(.32)[1]+at(.15)[1])/2,0,WARM,.7,32);
+    // the lantern: a floor, a ceiling, and a glowing column that flares into both
+    const[r0,y0]=at(.15),[r1,y1]=at(.32),h=y1-y0,col=q=>[.62+(r0*.62-.62)*Math.pow(1-q,5)+(r1*.8-.62)*Math.pow(q,5),y0+h*q];
+    k.cy(r0-.06,r0-.1,.1,0,y0-.04,0,PEARL,0,48);
+    k.cy(r1-.02,r1,.08,0,y1+.05,0,PEARL,0,40);
+    k.to(r0,.1,0,y0,0,PEARL,0,PI/2,0,TAU,56);
+    k.to(r1,.09,0,y1,0,PEARL,0,PI/2,0,TAU,48);
+    k.to(r0-.35,.035,0,y0+.03,0,ICE,1,PI/2,0,TAU,48);
+    k.la([.01,.08,.18,.32,.5,.68,.82,.92,.99].map(col),0,0,0,WARM,.3,32,5);
+    for(const q of[.32,.5,.68])k.to(col(q)[0]+.06,.06,0,col(q)[1],0,PEARL,0,PI/2,0,TAU,28);
     k.la([.32,.38,.45,.55,.65,.76,.88,1].map(q=>at(q)),0,0,0,PEARL,0,32,0);
     for(let i=0;i<RIBS;i++){
-      const a=(i+.5)/RIBS*TAU,P=[0,.08,.16,.26,.38,.55,.75].map(q=>{const[r,y]=at(q);return[S(a)*(r+.08),y,C(a)*(r+.08)]});
+      const a=(i+.5)/RIBS*TAU,P=[0,.04,.08,.16,.26,.38,.55,.75].map(q=>{
+        // from the end of the bar below, over the rim, and in to the shell
+        const[r,y]=at(q),d=q?Math.max(.1,.5-q*5):slim(sp.n||0)+OUT+i%2*.1-r;
+        return[S(a)*(r+d),q?y:3.6,C(a)*(r+d)]
+      });
       rod(k,P,.07,i%2?ICE:PEARL,22,6,i%2?1:0)
     }
     const y=at(1)[1];

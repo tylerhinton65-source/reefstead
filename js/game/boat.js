@@ -9,6 +9,7 @@ let b=null,g=null,an=[],line=null,tie=null,go=null,look=null,steps=0,yaw0=0;
 const me={x:0,z:0,y:0,f:0},m4=new T.Matrix4,inv=new T.Matrix4,qa=new T.Quaternion,qb=new T.Quaternion,eu=new T.Euler(0,0,0,'YXZ'),v1=new T.Vector3,v2=new T.Vector3;
 const sway={y:0,p:0,r:0,w:0};
 const LINE=[.93,-.1,-7.5]; // the dive line hangs here, beside the ladder
+const BOW=[0,1.42,7.66]; // and the anchor rope from here
 
 /* ---- building it: once, the first time a game needs it ---- */
 function make(){
@@ -42,8 +43,8 @@ function make(){
   const e=new Kit;
   e.cy(.035,.035,1,0,.5,0,'#d8c79a',0,8);
   // the anchor rope from the bow slants away into the blue
-  const bow=[Math.sin(AT.r),Math.cos(AT.r)],n=new Kit,fx=AT.x+bow[0]*7.7,fz=AT.z+bow[1]*7.7,ex=fx+bow[0]*26,ez=fz+bow[1]*26,ey=H(ex,ez);
-  const slant=Array.from({length:9},(_,i)=>{const t=i/8;return[mix(fx,ex,t*t*.35+t*.65),mix(SURFACE.SEA+.6,ey+.2,t),mix(fz,ez,t*t*.35+t*.65)]});
+  const bow=[Math.sin(AT.r),Math.cos(AT.r)],n=new Kit,fx=AT.x+bow[0]*9.6,fz=AT.z+bow[1]*9.6,ex=fx+bow[0]*26,ez=fz+bow[1]*26,ey=H(ex,ez);
+  const slant=Array.from({length:9},(_,i)=>{const t=i/8;return[mix(fx,ex,t*t*.35+t*.65),mix(SURFACE.SEA-2.5,ey+.2,t),mix(fz,ez,t*t*.35+t*.65)]});
   n.pipe(slant,.03,'#8a765c');
   ropes=[{L:[[x,y,z],[x,SURFACE.SEA,z]],r:.6},{L:slant.slice().reverse(),r:.1}];
   for(const d of[-5,0,5])ropes.push({L:[[AT.x+bow[0]*d,SURFACE.SEA-1.5,AT.z+bow[1]*d],[AT.x+bow[0]*d,SURFACE.SEA+2,AT.z+bow[1]*d]],r:3.2}); // the hull
@@ -53,7 +54,14 @@ function make(){
   const rope=build(bakeKit(e));
   rope.position.set(x,top,z);
   tie.add(rope);
-  tie.userData.rope=rope
+  tie.userData.rope=rope;
+  // and the last bit up to the bow, which moves
+  const w=new Kit;
+  w.cy(.016,.016,1,0,.5,0,'#c4b189',0,8);
+  const up=build(bakeKit(w));
+  up.position.set(fx,SURFACE.SEA-2.5,fz);
+  tie.add(up);
+  tie.userData.up=up
 }
 function set(on){
   go=look=null;
@@ -89,11 +97,12 @@ function float(dt,t){
   m4.copy(g.matrixWorld);
   inv.copy(m4).invert();
   SURFACE.uni.uBoat.value.copy(inv);
-  // the short end of the dive line keeps up with the boat
-  const o=tie.userData.rope;
-  out(...LINE,v1).sub(o.position);
-  o.scale.y=v1.length();
-  o.quaternion.setFromUnitVectors(UP,v1.normalize())
+  // the short ends of the dive line and the anchor rope keep up with the boat
+  for(const[o,p]of[[tie.userData.rope,LINE],[tie.userData.up,BOW]]){
+    out(...p,v1).sub(o.position);
+    o.scale.y=v1.length();
+    o.quaternion.setFromUnitVectors(UP,v1.normalize())
+  }
 }
 function step(dt,t){
   if(!b)return;
