@@ -1,7 +1,8 @@
 /* ---------- Dolphins and sharks ----------
    A pod of dolphins, hammerheads and blacktip reef sharks. All of them are friendly.
    Each one swims the way it points: it has a goal, turns toward it at its own pace, and bends in the turn.
-   SWIMMERS.step(dt,t) every frame. SWIMMERS.visit() sends a shark past the player now. */
+   SWIMMERS.step(dt,t) every frame. SWIMMERS.visit() sends a shark past the player now, SWIMMERS.roll() has a dolphin
+   roll over in the middle of the picture. */
 const SWIMMERS=(()=>{
 const CLOSE=26; // metres: nearer than this a swimmer is drawn with all its detail
 const o=new T.Matrix4,e=new T.Euler(0,0,0,'YXZ'),r=new T.Quaternion,size=new T.Vector3,to=new T.Vector3;
@@ -48,7 +49,8 @@ function go(q,pace,agile,gap,dt){
     q.look=.15+R()*.06;
     q.dodge=AROUND.course(p,aim,Math.min(flat+1,6+q.v*2.5),q.r*q.s+1,q.r*q.s+1,2,q.dodge);
     q.under=AROUND.top(p.x,p.z,.6)+q.r*q.s+.3;
-    q.base=Math.max(floor(p.x,p.z,gap,2),floor(p.x+fx*q.v*2,p.z+fz*q.v*2,gap,2))
+    // crossing the picture, only the sea floor and the corals count, or a landmark near by would send it over its roof
+    q.base=q.act?Math.max(H(p.x,p.z)+gap,q.under+.6):Math.max(floor(p.x,p.z,gap,2),floor(p.x+fx*q.v*2,p.z+fz*q.v*2,gap,2))
   }
   const y=Math.min(57,Math.max(q.base,q.goal.y));
   q.pitch=mix(q.pitch,-clamp(Math.atan2(y-p.y,Math.max(5,flat*.6)),-.6,.75),Math.min(1,dt*1.6));
@@ -110,9 +112,43 @@ const seen=(q,m)=>{
   ball.radius=m;
   return viewF.intersectsSphere(ball)
 };
+// a roll on cue: the nearest dolphin swims to one side of the picture, crosses it, and rolls right over in the middle
+const face=new T.Vector3,across=new T.Vector3,onView=new T.Vector3,REACH=7.5;
+function roll(){
+  if(!(D.on||ride)||D.in||D.dry||inside)return null;
+  const c=cam.position,L=pod.L.filter(q=>q.on&&!q.act&&!q.spin&&q.i<Math.ceil(pod.L.length*LIFE[level])).sort((a,b)=>a.p.distanceTo(c)-b.p.distanceTo(c)),q=L[0];
+  if(!q)return null;
+  if(q.p.distanceTo(c)>45)bringIn(q,24);
+  cam.getWorldDirection(face);
+  q.act={t:0,go:false,side:(q.p.x-c.x)*-face.z+(q.p.z-c.z)*face.x>0?1:-1};
+  return q
+}
+function perform(q,dt){
+  const c=cam.position,A=q.act;
+  A.t+=dt;
+  cam.getWorldDirection(face);
+  across.set(-face.z,0,face.x).normalize();
+  const side=to.copy(q.p).sub(c).dot(across)*A.side,deep=to.dot(face);
+  if(!A.go&&(deep>5&&side<9||A.t>9))A.go=true;
+  q.goal.copy(c).addScaledVector(face,REACH).addScaledVector(across,A.side*(A.go?-18:7));
+  // it starts to roll just before the middle, and only where the camera really sees it
+  onView.copy(q.p).project(cam);
+  const crossing=(Math.sin(q.yaw)*across.x+Math.cos(q.yaw)*across.z)*A.side<-.55;
+  if(A.go&&!A.done&&crossing&&deep>3&&deep<18&&onView.x*A.side<.45&&onView.x*A.side>-.4&&Math.abs(onView.y)<.7){
+    q.spin=.001;
+    A.done=true
+  }
+  if(A.done&&!q.spin||A.t>18)q.act=null;
+  // missed the picture: once more from the other side
+  else if(A.go&&!A.done&&side<-9){
+    A.go=false;
+    A.side*=-1;
+    A.t=Math.min(A.t,8)
+  }
+}
 function dolphins(dt,t){
   podC.t+=dt;
-  const under=D.on||!!ride,c=cam.position,vis=D.on&&!D.dry&&!D.in&&!inside&&c.y<50&&podC.t%95>62;
+  const under=D.on||!!ride,c=cam.position,vis=D.on&&!D.dry&&!D.in&&!inside&&c.y<50&&(GATHER.on||podC.t%95>62);
   if(vis&&!near)SOUND.clicks();
   near=vis;
   const a=t*.075,wide=D.sub?5:0;
@@ -127,11 +163,12 @@ function dolphins(dt,t){
     if(under&&far>(vis?130:200)&&(far>200||!seen(q,3)))bringIn(q,95+i*4);
     const w=vis?7.5+wide+Math.sin(t*.3+i*2)*2:62+Math.sin(a*3)*9+i%2*3.4;
     q.goal.set(ox+Math.sin(b)*w,vis?c.y+1.2+Math.sin(t*.55+i*1.7)*2.6:27+Math.sin(a*7-i*.5)*7+i%3*1.4,oz+Math.cos(b)*w);
+    if(q.act)perform(q,dt);
     push(q.goal,1.6);
     const L=q.goal.distanceTo(q.p);
-    go(q,clamp(2.5+L*.7,2.8,vis?10:12),vis?1.9:1.2,1.6,dt);
+    go(q,q.act?q.act.go?6:11:clamp(2.5+L*.7,2.8,vis?10:12),q.act?2.6:vis?1.9:1.2,1.6,dt);
     // now and then one rolls right over while it plays around you
-    if(vis&&!q.spin&&far<16&&R()<dt*.07)q.spin=.001;
+    if(vis&&!q.spin&&!q.act&&far<16&&R()<dt*(GATHER.on?.12:.07))q.spin=.001;
     if(q.spin&&(q.spin+=dt/1.7)>=1)q.spin=0;
     q.roll=mix(q.roll,clamp(-q.turn*.42,-.7,.7),Math.min(1,dt*3))
   }
@@ -203,7 +240,7 @@ function step(dt,t){
   draw(pod,Math.ceil(pod.L.length*LIFE[level]));
   if(D.on||ride){
     if((next-=dt)<0){
-      next=45+R()*50;
+      next=(GATHER.on?18:45)+R()*(GATHER.on?15:50);
       if(!D.in&&!D.dry&&!inside)visit()
     }
     const share=LIFE[level];
@@ -218,4 +255,4 @@ function step(dt,t){
 const leaper=new T.BufferGeometry;
 leaper.setIndex(pod.far.geometry.index);
 for(const k in pod.far.geometry.attributes)if(k!='wv')leaper.setAttribute(k,pod.far.geometry.attributes[k]);
-return{step,visit,pod,hammers,tips,sharks,leaper}})();
+return{step,visit,roll,pod,hammers,tips,sharks,leaper}})();

@@ -106,6 +106,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const ok=()=>{for(const a of O.pts)for(let i=0;i<a.length;i++)if(!isFinite(a[i]))bad++;for(let i=3;i<O.pts[0].length;i+=3)len=Math.max(len,Math.hypot(O.pts[0][i]-O.pts[0][i-3],O.pts[0][i+1]-O.pts[0][i-2],O.pts[0][i+2]-O.pts[0][i-1]))};
     for(let i=0;i<60;i++){keep(18,y,22);F.step(1/30);ok()}const sat=O.state,at=O.p.clone(),lit=L.im.visible;keep(at.x+1.5,at.y+1,at.z+1.5);for(let i=0;i<360;i++){F.step(1/30);keep(at.x+1.5,at.y+1,at.z+1.5);if(O.state=='jet')jet++;ok()}
     const far=O.p.distanceTo(at);F.load(was);go(.2);return{jet,far:+far.toFixed(1),len:+len.toFixed(2),fail:bad?'an arm was lost':sat!='sit'?'it fled from far away':!jet||far<5?'the octopus did not flee':len>.2?'an arm tore: '+len:!lit?'no lionfish':0}`);
+  await run('gathering',`const was=F.dump(),b=PLACES.sites.find(b=>b.t=='arch'),x=b.x+24,z=b.z+14,y=F.H(x,z)+4,keep=()=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);D.pit=0;F.G.air=99};let rolled=0,seen=0;
+    for(let i=0;i<240;i++){keep();F.step(1/30)}const on=GATHER.on,near=turtles.filter(m=>Math.hypot(m.position.x-b.x,m.position.z-b.z)<60).length,q=GATHER.roll();
+    for(let i=0;i<560&&!rolled;i++){keep();F.step(1/30);if(q&&q.act&&q.act.done)rolled=(i+1)/30}
+    GATHER.whale();seen=WHALE.p.distanceTo(D.p);F.load(was);for(let i=0;i<3;i++){D.on=true;D.p.set(18,F.H(18,22)+3,22);F.step(1/30)}
+    if(!on||!near||!rolled||seen>130||GATHER.on)throw Error('gathering: '+JSON.stringify({on,near,rolled,seen,off:!GATHER.on}));return{near,rolled,seen}`);
   await run('cave jellies',`const was=F.dump(),b=PLACES.sites.find(b=>b.t=='cave'),C=JELLIES.cave;let bad=0,far=0;for(let i=0;i<300;i++){D.on=true;D.in=false;D.p.set(b.x,b.y+3,b.z);D.v.set(0,0,0);F.G.air=99;F.step(1/30);if(i>2)for(const j of C){if(!isFinite(j.p.x+j.q.x))bad++;far=Math.max(far,Math.hypot(j.p.x-b.x,j.p.z-b.z))}}
     const on=JELLIES.kin.visible;F.load(was);if(bad||!on||far>9)throw Error('cave jellies: '+JSON.stringify({bad,on,far}));return{n:C.length,far}`);
   await run('lobsters',`const was=F.dump(),keep=(x,y,z)=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);F.G.air=99};let bad=0,up=0,curl=0,came=0,sat=0;

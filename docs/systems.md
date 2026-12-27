@@ -441,6 +441,7 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - In effects, ask for `dFdx` and `fwidth` outside any `if`. Inside one, some graphics cards answer 0: that made the black dashes on far ridges.
 
 ## Fish (`game/fish.js`)
+- **The Painted Arch is where the animals gather** (`game/gathering.js`, `GATHER`; Tyler, Dec 27 2026, wanted one spot for filming and for players to find). Nothing extra is made: within 80 m of it the schools, rays and turtles of the home reef move over, the dolphins stay and play, sharks and the whale come by often. They go home when you are 140 m away. `GATHER.roll()` has a dolphin cross the picture and roll over in the middle, `GATHER.whale()` brings the whale: keys J and K in dev mode, anywhere under water. Both go by the camera, not the diver.
 - Fish part round your base: each square of a building is one column from its lowest floor to its roof (`fishColumns`, `domeMid`), and a skybridge is rounded underneath too (`air`). How far a fish is moved follows gently (`f.off`), so it never jumps from one wall to the next.
 - The Lantern Cave has its own small jellyfish (`hall` in `jellies.js`): the same model and effect as the big ones, drawn only within 48 m of the cave.
 Each school leaves a trail and every fish follows it a little behind the first. `fi` on each fish tells the graphics card where its tail is in the stroke, how hard it swims and how far it bends. Schools and jellyfish out of view are not drawn.
