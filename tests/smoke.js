@@ -125,6 +125,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     if(!D.on)F.diveIn();to(-300,520);const a=pools();to(o.x,o.z);const b=pools();want(b>a,'no lava: '+[a,b]);const c=Math.cos(o.turn),s=Math.sin(o.turn);
     D.p.set(o.x-s*9,F.H(o.x,o.z)+4,o.z-c*9);D.v.set(0,0,0);D.yaw=Math.atan2(-s,-c);D.pit=0;F.keys.KeyW=1;let near=99;for(let i=0;i<150;i++){F.G.air=99;F.step(1/30);near=Math.min(near,(D.p.x-o.x)*-s+(D.p.z-o.z)*-c)}F.keys.KeyW=0;want(near<-4,'the arch can not be swum through: '+near);
     to(-300,520);want(pools()==a,'pools are left behind: '+[a,pools()]);want(L.every(q=>!FLATS.near(q.x,q.z)&&WILDS.flatAt(q.x,q.z)<.2),'a pool on building ground');want(lights()==n0,'lights changed');return{a,b,near:+near.toFixed(1),fail:wrong.join(', ')}`);
+  // Table Reefs: every kind of big stone is there, solid, off building ground, and the arch can be swum through
+  await run('table reefs',`const L=MESALIFE.big(9),wrong=[],want=(ok,s)=>ok||wrong.push(s),n0=(()=>{let n=0;F.scene.traverse(q=>{if(q.isLight)n++});return n})();if(!D.on)F.diveIn();
+    const swim=(o,ax,az,d,n)=>{D.p.set(o.x+ax*d,o.y+4,o.z+az*d);D.v.set(0,0,0);for(let i=0;i<40;i++)WILDS.update(1/60,0,D.p,{on:true,yaw:0,fast:true});D.yaw=Math.atan2(ax,az);D.pit=0;F.keys.KeyW=1;let t=99,r=99;for(let i=0;i<n;i++){F.G.air=99;F.step(1/30);t=Math.min(t,(D.p.x-o.x)*ax+(D.p.z-o.z)*az);r=Math.min(r,Math.hypot(D.p.x-o.x,D.p.z-o.z))}F.keys.KeyW=0;return[t,r]};
+    for(const k of['m_arch','m_balance','hoods'])want(L.some(o=>o.kd==k),'none of '+k);want(L.every(o=>!FLATS.near(o.x,o.z)&&WILDS.flatAt(o.x,o.z)<.2),'one stands on building ground');
+    const a=L.filter(o=>o.kd=='m_arch').at(-1),b=L.find(o=>o.kd=='m_balance'),thru=swim(a,Math.sin(a.turn),Math.cos(a.turn),9,150)[0],stop=swim(b,1,0,8,90)[1];
+    want(thru<-4,'the arch can not be swum through: '+thru);want(stop>.8,'you swim through the balanced stone: '+stop);let n1=0;F.scene.traverse(q=>{if(q.isLight)n1++});want(n1==n0,'lights changed');return{stones:L.length,thru:+thru.toFixed(1),stop:+stop.toFixed(1),fail:wrong.join(', ')}`);
   // travelling round the map in dev mode: you end up near the place, in open water, looking at it
   await run('travel',`const dev=F.G.dev,story=F.G.story,wrong=[];F.G.dev=true;const visit=(t,x,z,far)=>{WILDS.toggle(true);const b=TRAVEL.el.querySelector('[data-t='+t+']');if(!b)return wrong.push('no button for '+t);b.click();const d=Math.hypot(D.p.x-x,D.p.z-z);
       if(WILDS.open)wrong.push('the map stayed open');if(d>far)wrong.push(t+' is '+Math.round(d)+' m off');if(blocked(D.p.x,D.p.y,D.p.z)||D.p.y<H(D.p.x,D.p.z)+1)wrong.push(t+': inside something');go(.3);if(D.in||D.dry||!D.on)wrong.push(t+': not swimming')};
@@ -159,6 +165,18 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(let i=0;i<20;i++){keep(R.x-1.6,R.y+2,R.z-.4);F.step(1/30)}const air=PAINTED.air,made=PAINTED.made;
     const finds=[...LOOT.items.filter(q=>/^arch[23]$/.test(q.key)),...PLACES.items.filter(q=>q.id=='arch2').map(q=>({x:q.m.position.x,y:q.y,z:q.m.position.z}))].filter(q=>A.inRoom(q.x,q.y+.1,q.z)).length;for(let i=0;i<70;i++){keep(18,F.H(18,22)+3,22);F.step(1/30)}F.load(was);
     return{air,finds,garden:A.garden.length,corals,fail:!made?'it was never made':shut.length?'the way through the hideout is shut at '+shut[0]:tight?'a stone stands on the path through the arch':!air?'no air in the hideout':finds!=3?'finds in the wrong place':0}`);
+  await run('ring chimes',`const was=F.dump(),K=CHIMES,b=PLACES.sites.find(b=>b.t=='ring'),c=Math.cos(b.r),s=Math.sin(b.r),W=(x,y,z)=>[b.x+x*c+z*s,b.y+y,b.z-x*s+z*c],Y=PLACES.list.ring.Y;K.now=true;
+    const stand=(from,at,n=3)=>{const e=W(...from),t=W(...at),d=t.map((v,i)=>v-e[i]);for(let i=0;i<n;i++){D.on=true;D.in=false;D.dry=false;D.p.set(...e);D.v.set(0,0,0);G.air=99;D.yaw=Math.atan2(-d[0],-d[2]);D.pit=Math.atan2(d[1],Math.hypot(d[0],d[2]));F.step(1/30)}return blocked(...e)};
+    K.load({});stand([0,Y+3,15],[0,Y+4,0],20);const labels=[],shut=[];
+    // stand before each chime in the wrong order, then in the right one, and use the action button
+    const go=i=>{const q=K.A.at[i],k=1-3.6/20,y=q.top+K.A.signAt(q);if(stand([q.x*k,y,q.z*k],[q.x,y,q.z]))shut.push(i);labels.push(subLabel());subAct()};
+    go(1);go(0);go(2);go(0);const half=K.right,early=K.awake;for(const i of CHIMEKIT.TUNE.slice(1))go(i);const woke=K.awake;
+    let came=1e9;const sung=WHALE.im.visible;for(let i=0;i<1100;i++){stand([0,Y+3,15],[0,Y+4,0],1);came=Math.min(came,WHALE.p.distanceTo(cam.position))}
+    stand([0,Y+3.4,4.4],[0,Y+3.4,1.2]);const light=subLabel(),way=[];for(let z=2;z>-13;z-=.5)if(blocked(...W(0,Y+6.6,z)))way.push(z);
+    const flute=LOOT.items.find(q=>q.d.id=='flute'),there=flute.g.visible,saved=F.dump().ring;
+    for(let i=0;i<70;i++){D.p.set(18,F.H(18,22)+3,22);D.v.set(0,0,0);F.step(1/30)}F.load(was);
+    const fail=!K.made?'never made':shut.length?'no room before chime '+shut:labels.some(l=>l!='Ring the chime')?'labels '+labels:half!=1||early?'wrong notes count '+half:!woke?'the tune did not wake it':came>45?'no whale, '+came:light!='Hear the tune'?'the light says '+light:way.length?'the ring is shut at '+way:!there?'no flute':G.story&&saved!=1?'not saved':K.awake!=!!was.ring?'stays awake in another game':'';
+    if(fail)throw Error('ring chimes: '+fail);return{came,saved}`);
   await run('sea lions and tuna',`const was=F.dump(),x=-60,z=40,y=F.H(x,z)+4,keep=()=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);D.pit=0;D.yaw=0;D.dry=false;F.G.air=99};for(let i=0;i<20;i++){keep();F.step(1/30)} // a moment, so it knows there is no roof here any more
     const q=SEALIFE.hello();let there=0,moved=0,close=99;SEALIFE.run();const last=q.p.clone();for(let i=0;i<500;i++){keep();F.step(1/30);moved=Math.max(moved,q.p.distanceTo(last));last.copy(q.p);close=Math.min(close,q.p.distanceTo(cam.position));if(q.there)there++}
     const tuna=SEALIFE.tunas.lead.on;SEALIFE.run(1);let mahi=0;for(let i=0;i<400;i++){keep();F.step(1/30);if(SEALIFE.mahis.ims[0].im.visible)mahi++}SEALIFE.near();keep();F.step(1/30);const tangs=SEALIFE.groups[0].on;F.load(was);

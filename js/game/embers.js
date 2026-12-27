@@ -87,20 +87,20 @@ function pool(c,x,z,r){
   c.big.push({im:m,a:[],kd:'rock',far:120});
   scene.add(m)
 }
-function dress(c){
-  if(Math.hypot(c.x,c.z)<150||!ember(c.i,c.j)||garden(c.i,c.j))return;
-  let sd=0,t=hs(c.i,c.j,30),P=null;
-  const rn=()=>hs(c.i*7+sd++,c.j*5+3,60),pick=L=>L[Math.floor(rn()*L.length)],few=coarse?.55:1;
-  const G={},all=c.ore.map(o=>[o.x,o.z,1.3]);
+/* Plants for one square: add puts down one thing where there is room and the ground is not too steep, grow a whole list
+   [kind, how many, from, to (metres from the middle), size from, to, colours]. All of it ends up in G, for plant(). */
+function planter(c,rn){
+  const G={},all=c.ore.map(o=>[o.x,o.z,1.3]),few=coarse?.55:1,pick=L=>L[Math.floor(rn()*L.length)];
   const add=(kd,x,z,s,col,room,max=.75,o={})=>{
-    if(all.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]+room)||WILDS.flatAt(x,z)>.3||FLATS.near(x,z))return false;
+    if(all.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]+room)||WILDS.flatAt(x,z)>.3||FLATS.near(x,z))return null;
     const[gx,gz]=slope(x,z);
-    if(Math.hypot(gx,gz)>max)return false;
-    const q=SOLID[kd],f=SMALL[kd]?.9:q?0:.35,e={x,y:H(x,z)-(q?.14:.05)*s,z,s,r:o.r??(SMALL[kd]?0:rn()*TAU),b:room,c:col,rx:gz*f,rz:-gx*f};
+    if(Math.hypot(gx,gz)>max)return null;
+    const q=SOLID[kd],f=SMALL[kd]?.9:q||o.up?0:.35;
+    const e={x,y:H(x,z)-(q?.14:.05)*s,z,s,r:o.r??(SMALL[kd]?0:rn()*TAU),b:room,c:col,rx:gz*f,rz:-gx*f};
     (G[kd]||=[]).push(e);
     all.push([x,z,room]);
     if(q&&s*q[0]>.8)c.rocks.push({o:e,q:s*q[0],h:q[1]});
-    return true
+    return e
   };
   const grow=(x0,z0,L,out)=>{
     for(const[kd,n0,a,b,s0,s1,cs]of L){
@@ -111,6 +111,12 @@ function dress(c){
       }
     }
   };
+  return{G,all,add,grow,pick}
+}
+function dress(c){
+  if(Math.hypot(c.x,c.z)<150||!ember(c.i,c.j)||garden(c.i,c.j))return;
+  let sd=0,t=hs(c.i,c.j,30),P=null;
+  const rn=()=>hs(c.i*7+sd++,c.j*5+3,60),{G,all,add,grow,pick}=planter(c,rn);
   const big=bigOf(Math.floor(c.i/WIDE),Math.floor(c.j/WIDE));
   if(big&&big.i==c.i&&big.j==c.j){
     const{x,z,r,turn}=big,s=2;
@@ -118,13 +124,16 @@ function dress(c){
     all.push([x,z,r*.95]);
     // the arch stands with a foot on each bank
     const y=Math.min(H(x+C(turn)*8.4,z-S(turn)*8.4),H(x-C(turn)*8.4,z+S(turn)*8.4))-.3;
-    G.c_arch=[{x,y,z,s,r:turn,b:3,c:null}];
+    const arch={x,y,z,s,r:turn,b:3,c:null};
+    // nothing to bump into once a room has taken its place
+    const ball=(x,y,z,q)=>c.rocks.push({o:{x,y,z,get off(){return arch.off}},q,h:1});
+    G.c_arch=[arch];
     for(const e of[-1,1])for(let h=0;h<2;h++){
       const w=(4.1-h*.4)*s*e,X=x+C(turn)*w,Z=z-S(turn)*w;
-      c.rocks.push({o:{x:X,y:y+h*2*s,z:Z},q:1.35*s,h:1});
+      ball(X,y+h*2*s,Z,1.35*s);
       if(!h)all.push([X,Z,3.2])
     }
-    c.rocks.push({o:{x,y:y+4.5*s,z},q:1.2*s,h:1});
+    ball(x,y+4.5*s,z,1.2*s);
     grow(x,z,PATCH[0].L,r-4);
     return plant(c,G,rn)
   }
@@ -167,5 +176,5 @@ WILDS.plot=(x,z,reach)=>{
   }
   return plot(x,z,reach)
 };
-return{bigOf,big:n=>OASES.nearest(WIDE,bigOf,()=>1,n)}
+return{clear,rough,garden,planter,bigOf,big:n=>OASES.nearest(WIDE,bigOf,()=>1,n)}
 })();

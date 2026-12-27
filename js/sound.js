@@ -438,7 +438,53 @@ const OFFICE_FX={
 api.play=n=>{if(OFFICE_FX[n]){if(A&&on)OFFICE_FX[n](now()+.01)}else live0(n)};
 api.quiet=()=>{if(!A)return;tape();T0.mus=now()+3}; // the music fades out, and waits while update() is told to mute
 const live=f=>(...a)=>{if(A&&on)f(now()+.01,...a)};
-Object.assign(api,{grunt:live(grunt),bark:live(bark),bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
+// The Listening Ring (js/game/chimes.js). Its stones stand in tune with its hum, dusk included: `lift` is how far that has moved.
+const STONES=[220,277.2,330.4,370,440],lift=()=>N.rs[0].frequency.value/110;
+// a struck stone: a dull knock, a clear note, and a long tail that goes out into the sea
+const chime=(t,i,k=1,at=0)=>{
+  const f=STONES[i]*lift(),o=pan(at,N.fx),far=pan(at,N.wet),p=[[1,1,1],[2.004,.3,.7],[2.74,.2,.32],[5.2,.1,.14]];
+  puff(t,.06,420,.2*k,o,170);
+  bell(t,f,.11*k,o,p,4.2);
+  bell(t+.012,f,.09*k,far,[[1,1,1],[2.004,.3,.6]],5.2);
+  soft(t,f/2,.05*k,2.6,o)
+};
+// the whale sings the same five notes back, an octave down, in one breath. k, at, close: as for whale()
+const TUNE5=[0,2,4,3,1];
+const sing=(t,k=1,at=0,close=0)=>{
+  const b0=lift(),p=pan(at,N.wet),near=close>0?filt('lowpass',mix(500,1500,close),.3,gain(.5*close,pan(at,N.fx))):null;
+  const b=filt('lowpass',mix(800,1900,close),.8,p),g=gain(0,b),STEP=1.15,len=STEP*5+1.2;
+  if(near)b.connect(near);
+  for(const[h,a,kind]of[[1,1,'sine'],[2,.36,'triangle'],[3,.17,'sine'],[4.02,.07,'sine']]){
+    const o=osc(kind,STONES[0]/2*b0*h,gain(a,g),t,t+len);
+    o.frequency.setValueAtTime(STONES[0]/2*b0*h*.94,t);
+    TUNE5.forEach((n,i)=>o.frequency.setTargetAtTime(STONES[n]/2*b0*h,t+i*STEP,i?.11:.2));
+    // she slides off the last note
+    o.frequency.setTargetAtTime(STONES[1]/2*b0*h*.86,t+5*STEP,.6);
+    osc('sine',4.6,gain(STONES[0]/2*h*.009,o.frequency),t,t+len)
+  }
+  g.gain.setValueAtTime(0,t);
+  TUNE5.forEach((n,i)=>{
+    g.gain.setTargetAtTime(.17*k,t+i*STEP,.13);
+    g.gain.setTargetAtTime(.085*k,t+i*STEP+.86,.1)
+  });
+  g.gain.setTargetAtTime(0,t+5*STEP,.35)
+};
+// the ring wakes: a deep breath, then one great chord that opens upward
+const wake=t=>{
+  const f=110*lift();
+  puff(t,2.6,240,.22,N.fx,900);
+  [[.5,.13],[1,.12],[1.5,.08],[2,.08],[2.52,.06],[3,.055],[4,.05],[5.04,.03],[6,.025]].forEach(([r,v],i)=>{
+    soft(t+i*.085,f*r,v*.8,7.5-i*.4,N.fx);
+    soft(t+i*.085+.1,f*r,v*.7,8,N.wet)
+  });
+  STONES.forEach((q,i)=>bell(t+.5+i*.13,q*2*lift(),.03,N.wet,[[1,1,1],[2,.3,.6]],4))
+};
+// through the curtain of light in the great ring
+const veil=t=>{
+  puff(t,1.1,700,.12,N.fx,2400);
+  [2,3,4,6].forEach((r,i)=>soft(t+i*.07,110*r*lift(),.035,2.4,N.wet))
+};
+Object.assign(api,{chime:live(chime),sing:live(sing),wake:live(wake),veil:live(veil),grunt:live(grunt),bark:live(bark),bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
  clicks:live(t=>{for(let i=0;i<9;i++)bell(t+i*.05+rnd(0,.02),rnd(2400,3300),.02,N.wet,[[1,1,1]],.03);for(const[d,a,b]of[[.6,1300,3000],[.95,2600,1500]]){const g=gain(0,N.wet),o=osc('sine',a,g,t+d,t+d+.5);o.frequency.setValueAtTime(a,t+d);o.frequency.exponentialRampToValueAtTime(b,t+d+.3);env(g,t+d,.04,.035,.05,.3)}}),
  tone:live((t,f,v=.04,at=.01,dc=.4)=>soft(t,f,v,dc,N.fx)),pick:()=>api.play('grab'),store:()=>api.play('stored'),place:()=>api.play('build'),door:()=>api.play('hatch'),found:()=>api.play('place'),warn:()=>api.play('low'),alarm:()=>api.play('alarm')});
 // for tests: run it without a speaker

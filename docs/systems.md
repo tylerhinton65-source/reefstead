@@ -474,6 +474,14 @@ Tyler, Dec 27 2026: the arch "is dope but not a whole lot on the surrounding are
 - Both paths through the arch stay open for the animals and the film camera; the smoke test (`painted land`) checks that. `solid` and `top` are worked out from the same formulas as the shapes, so move a stone in one place and everything follows. `columns()` lets fish part round the pillars.
 - The ground keeps its height. Shapes are made when you come within 300 m, a piece at a time.
 
+### The secret of the Listening Ring (`js/chimes.js` shapes and light, `CHIMEKIT`; `js/game/chimes.js`, `CHIMES`)
+Five stone chimes stand round the ring, each with one of the five signs that are cut into it. The action button rings the one you look at (`Ring the chime`), and touching the floating light plays the tune (`Hear the tune`). The table in front of the light shows the tune as signs, so it also works with the sound off. While the ring sleeps it plays the tune softly by itself now and then.
+- The order is `CHIMEKIT.TUNE`. Only the last five notes count and a wrong one costs nothing. `sing` in `sound.js` has the same order (`TUNE5`): change both.
+- The right tune wakes the ring for good (`ring:1` in the save): a wave of light, a curtain in the great ring you can swim through, beams from the chimes, and a keepsake on the table. Then the whale comes (`WHALE.answer`) and sings the five notes back. Playing it again later calls her again.
+- The notes follow the ring's hum, dusk included (`lift` in `sound.js`).
+- All light is one effect, `mLight`; its kinds are listed at `Glow` in `js/chimes.js`. No real lights.
+- A find with `wait:()=>...` in `loot.js` stays hidden until that is true.
+
 ## Finds, blueprints and the journal (`loot.js`)
 59 crates, 17 blueprint pieces, 12 keepsakes, a relic and 39 parts of the tech packs, at the old places and Atlantis (`IN`, spots in the place's own space) and out in the six regions (`OUT`, level spots picked the same way every time). Every other region find lies within 375 of home and the rest are far out, with 18 richer crates (`FAROUT`). Add new finds at the end of a list, because saves remember them by number. Crates give iron, sand and copper straight to the stores. A blueprint (`BP`) needs all its pieces, then materials; making it changes the plain numbers in `LOOT.n` (`air swim bag use lamp cut scan`), which survival, player and hud read. New gear can add a line to `BP` and read its number, or change `LOOT.n` itself. The journal is J or the book button. Saved as `lt`; old saves simply start with nothing found.
 
@@ -521,6 +529,13 @@ Tyler, Dec 27 2026: "one other starter spot in a different biome". A bowl in Emb
 The barest region until Tyler asked to fill in the sparse ones (Dec 27 2026). It works like the Long Sands: every plant square on the ridge is one kind of small place (`PATCH`): a lava pool, basalt steps, a meadow of tube worms, dark coral, standing stones, or nothing. Steep squares stay bare. In every 3 by 3 squares one level spot can have a big pool with a stone arch over it (`bigOf`, about 60 in all; "Next lava pool" in dev mode travel shows them).
 - A pool is one small mesh that follows the ground, with the vents' lava effect. It sits in the square's own list (`c.big`) with an empty plant list, so `wilds.js` hides and drops it with the square.
 - It keeps off level ground for bases, gardens, vents, landmarks and Hearth Hollow.
+
+## Table Reefs (`js/game/mesas.js`, `MESALIFE`)
+Red rock country under the sea (Dec 27 2026): striped stone pillars with caps, stone arches and balanced boulders, coral growing on top of all of them. Between them: coral tables, giant clams, sea fans, candy pillars, or nothing.
+- `PATCH` is what a square can be, `BIGS` the big stones, at most one in every 3 by 3 squares, on the highest level ground there. "Next big stone" in dev mode travel shows them.
+- `SHAPE` says where each stone is solid and where its coral sits. If you change a stone's shape, change that too.
+- `planter`, `clear` and `rough` come from `embers.js`: use them for the next region as well.
+- A stone you build over is hidden, and so is what you bump into (`off`).
 
 ## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome in `game/reef.js`, `game/drift.js`)
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.

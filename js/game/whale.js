@@ -12,6 +12,7 @@ scene.add(im);
 const FAR=235,PACE=4.6; // metres away when they appear (hidden by the water), and metres a second
 const p=new T.Vector3,q=new T.Vector3,calf=new T.Vector3,o=new T.Matrix4,e=new T.Euler(0,0,0,'YXZ'),r=new T.Quaternion,size=new T.Vector3;
 const api={near:0,im,p};
+let sings=false; // she comes to sing the tune of the Listening Ring (chimes.js)
 let on=false,wait=75,yaw=0,turn=0,pitch=0,vy=0,phase=0,small=1,side=1,off=26,passed=false,song=0,eye=0,dodge=0,safe=0,tuck=0,tucked=false;
 // how high to swim here to clear the ground, buildings and landmarks
 function clear(x,z){
@@ -27,6 +28,7 @@ function clear(x,z){
 api.soon=s=>{wait=Math.min(wait,s)};
 // from: how far away she starts. Always from the side, out of the picture
 api.come=(from=FAR)=>{
+  sings=false;
   // of a few ways past, take the one over the lowest ground
   const c=cam.position,look=D.on?D.yaw+PI:0;
   let best=1e9;
@@ -45,6 +47,12 @@ api.come=(from=FAR)=>{
   passed=false;
   song=2;
   on=true
+};
+// she heard the tune: she comes at once, and sings it back. If she is here already she only sings
+api.answer=from=>{
+  if(!on||passed)api.come(from);
+  song=1;
+  sings=true
 };
 const angleTo=(x,z)=>angle(Math.atan2(x-p.x,z-p.z)-yaw);
 function put(i,at,yw,pit,roll,s,ph,hard,bend){
@@ -113,7 +121,8 @@ api.step=(dt,t,labs)=>{
   if(song==2&&d<130||song==1&&d<40){
     song--;
     const a=Math.atan2(p.x-c.x,p.z-c.z)-(D.on?D.yaw+PI:0),muffled=D.in||D.dry?.6:1;
-    SOUND.whale(mix(.55,1.15,api.near)*muffled,clamp(-Math.sin(a),-1,1)*.8,api.near*muffled)
+    if(sings)SOUND.sing(mix(.6,1.15,api.near)*muffled,clamp(-Math.sin(a),-1,1)*.8,api.near*muffled);
+    else SOUND.whale(mix(.55,1.15,api.near)*muffled,clamp(-Math.sin(a),-1,1)*.8,api.near*muffled)
   }
   // too far to see: gone, and back in a few minutes
   if(passed&&d>FAR+10){
