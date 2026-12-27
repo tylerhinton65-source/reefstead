@@ -118,7 +118,7 @@ function make(){
   spots=[
     {id:'stapler',n:()=>heldM?'Throw it':'Grab the stapler',at:()=>heldM?null:m.stapler.position,f:staple},
     {id:'keys',n:()=>['Smash the keyboard','Again','One more time'][did.keys]||'',at:()=>[-2.5,.8,-.93],f:smash},
-    {id:'printer',n:()=>did.printer?'Kick it again':'Kick the printer',at:()=>[P.printer.at[0],.62,P.printer.at[2]],r:2,f:jam},
+    {id:'printer',n:()=>did.printer?'Kick it again':'Kick the printer',at:()=>[P.printer.at[0],.5,P.printer.at[2]],r:2,f:jam},
     {id:'chair',n:()=>'Kick the chair',at:()=>[m.chair.position.x,.6,m.chair.position.z],r:2,f:topple},
     {id:'door',n:()=>'Kick Jerry\'s door open',at:()=>[0,1.3,O.GLASS],r:1.9,f:kick},
     {id:'button',n:()=>'Call the elevator',at:()=>P.button.at,r:1.35,f:()=>{hands.reach(P.button.at,1);go.press=clock+.22}}
@@ -392,6 +392,7 @@ function jam(){
   const[x,y,z]=P.printer.at;
   if(!hands.kick([x,y+.12,z-.2],()=>{
     did.printer++;
+    screen(did.printer);
     shake=.45;
     SOUND.play('clatter');
     SOUND.play('smash');
@@ -413,7 +414,28 @@ function printerStep(dt){
   o.rotation.set(0,.25*k,-PI/2*ss(.15,1,k)-b*1.5);
   if(was<.6&&t>=.6){SOUND.play('crash');shake=.7;paper(7,x+.5,.35,z-.1,.7)}
   // and now, of course, it works
-  if(go.last&&clock>go.last){go.last=0;paper(1,x+.35,.3,z-.3,.5);SOUND.play('switch');show('','Oh, NOW it prints.');go.note=clock+2.2}
+  if(go.last&&clock>go.last){go.last=0;leaf=.001;SOUND.play('switch');SOUND.play('whoosh')}
+}
+// the one page it had in it: up in front of your face, long enough to read, then down on the pile
+let leaf=0;
+const screen=n=>{const p=pic.jam[0];p.q.say(p.x,...p.q.px,n);p.t.needsUpdate=true};
+function leafStep(dt){
+  const o=pic.page[0].o;
+  if(!leaf){o.position.y=-9;return}
+  const was=leaf;
+  leaf+=dt;
+  if(leaf<3.3){
+    const k=ss(0,1,leaf),f=face3(),[x,,z]=P.printer.at;
+    va.set(me.x,me.y-.02,me.z).addScaledVector(f,.62);
+    o.position.set(mix(x+.4,va.x,k),mix(.3,va.y,k)+.2*Math.sin(k*PI),mix(z-.3,va.z,k));
+    o.rotation.set(mix(-1.4,me.pit,k)+.05*Math.sin(leaf*3),me.yaw+(1-k)*2.5,.06*Math.sin(leaf*2.3))
+  }else if(o.position.y>.06){
+    o.position.y=Math.max(.058,o.position.y-dt*(.5+.3*Math.sin(leaf*5)));
+    o.position.x+=Math.cos(leaf*4)*dt*.25;
+    o.rotation.x=mix(o.rotation.x,-PI/2,Math.min(1,dt*4));
+    o.rotation.z*=.97
+  }
+  if(was<3.3&&leaf>=3.3)go.read=1
 }
 const qT=new T.Quaternion,qY=new T.Quaternion,ax=new T.Vector3,YY=new T.Vector3(0,1,0);
 function chairStep(dt){
@@ -656,7 +678,7 @@ function*play(){
   blocks.add('cube');
   // Nora comes over to see who is shouting
   if(folk.nora)Object.assign(folk.nora,{way:[[.5,2.3]],you:YOU,mood:[.1,.8,0,0]});
-  yield*until(()=>RAGE.every(([k,,n])=>did[k]>=n));
+  yield*until(()=>RAGE.every(([k,,n])=>did[k]>=n)&&go.read);
   yield*wait(1);
   $('ofList').hidden=true;
   blocks.delete('cube');
@@ -679,10 +701,10 @@ function*play(){
   yield*until(()=>go.door);
   goal('');
   yield*wait(.6);
-  if(c){c.you=YOU;c.mood=[.5,1,0,0];c.pose='stand';c.p.z=-11.95;m.bossChair.position.z=-12.45}
+  if(c){c.you=YOU;c.mood=[-.2,.6,.4,.05];c.pose='stand';c.p.z=-11.95;m.bossChair.position.z=-12.45}
   yield*says(J.oh);
   goal('Tell Jerry');
-  for(const[t,a,mood]of[['I quit. Train your own replacement.',J.who,[-.4,.9,.1,0]],['I\'m going to find Atlantis.',J.sea,[-.1,.3,.5,.2]]]){
+  for(const[t,a,mood,...more]of[['I quit. Train your own replacement.',J.who,[-.4,.9,.1,0]],['I\'m going to find Atlantis.',J.sea,[-.4,.6,.4,.1],'Jerry, you are terrible.','And this company is a dumpster fire.']]){
     go.line=t;
     yield*until(()=>!go.line);
     goal('');
@@ -692,6 +714,7 @@ function*play(){
     red=.6;
     SOUND.play('whoosh');
     if(c)c.mood=mood;
+    for(const u of more){yield*wait(1.15);big(u,'low');shake=.6;punch=.7;red=.7;SOUND.play('whoosh')}
     yield*wait(1);
     yield*says(a)
   }
@@ -760,7 +783,8 @@ function begin(b){
   clock=shake=punch=flick=rage=red=hits=grip=doorA=doorTo=lift=liftTo=foot=steps=0;
   temper.i=0;
   fly.length=caps.length=sheets.length=0;
-  fall=rock=0;
+  fall=rock=leaf=0;
+  screen(0);
   blocks.clear();
   did={};
   go={dt:0,n:0};
@@ -962,6 +986,7 @@ function step(dt){
   chairStep(dt);
   paperStep(dt);
   printerStep(dt);
+  leafStep(dt);
   if(go.press&&clock>go.press){go.press=0;go.button=1;m.button.position.z+=.004;SOUND.play('switch')}
   const d0=doorA;
   doorA+=(doorTo-doorA)*Math.min(1,dt*9);

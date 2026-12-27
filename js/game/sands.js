@@ -41,6 +41,11 @@ const SANDLIFE=(()=>{
     }
   });
   learn('s_urchin',urchin(0),mRock,coarse?null:urchin(1),{});
+  // starfish: the common one with five arms (its plain model is in places.js), a fat cushion star, and a sun star with eleven arms
+  const star=(o,fine)=>stone(k=>PLACES.starfish(k,{...o,fine})),PAD={len:.3,wide:.17,tall:.15,curl:.01},SUN={arms:11,len:.46,wide:.062,tall:.075,curl:.05};
+  learn('sea5',star({},false),mRock,coarse?null:star({},true),{});
+  learn('s_pad',star(PAD,false),mRock,coarse?null:star(PAD,true),{});
+  learn('s_sun',star(SUN,false),mRock,coarse?null:star(SUN,true),{});
   // tube anemone: a soft tube with a crown of long arms that hang over
   const tube=n=>{const k=new Kit;
     k.add(new T.CylinderGeometry(.075,.1,.55,n?12:7,1,true),(x,y)=>tint('#8f7f8f',.6+.6*(y+.3)),0,k.m(0,.2,0),12);
@@ -263,12 +268,12 @@ const SANDLIFE=(()=>{
   };
 
   // what a square of sand can be: how likely, then [kind, how many, from, to (metres from its middle), size from, to, colours]
-  const SHELLY=['#f2dcc0','#e8b89a','#fff0dc','#d9a58c'],SPINY=['#8f7bb8','#5f5a78','#c0506a','#4a4560'],PATCH=[
+  const SHELLY=['#f2dcc0','#e8b89a','#fff0dc','#d9a58c'],STARRY=['#ff9552','#f2675e','#ffb23c','#dc74bd','#9d90f2','#f5bd96'],SPINY=['#8f7bb8','#5f5a78','#c0506a','#4a4560'],PATCH=[
     {p:.22,eels:3,L:[['s_dollar',7,2,16,.8,1.5,SHELLY]]},
-    {p:.16,L:[['s_dollar',12,0,11,.8,1.6,SHELLY],['s_urchin',5,1,12,.9,1.5,SPINY],['s_conch',9,0,12,.8,1.7,SHELLY],['clam',4,1,11,.9,1.6,['#e6d6b4','#d9b0c8']],['sea5',6,0,13,.9,1.6,['#ff8a4d','#d65a8c','#ffb14d']]]},
-    {p:.18,L:[['pen',15,0,15,1,1.9,['#ff9d6c','#ffd06b','#ff8fb0']],['s_tube',13,0,14,1,1.8,['#c78bff','#7fd0e6','#ff9fc0','#ffd98a']],['s_dollar',5,2,15,.8,1.4,SHELLY],['s_urchin',5,2,14,.9,1.5,SPINY]]},
-    {p:.2,rock:3,L:[['c_brain',3,1.5,5,.5,1],['c_rose',6,1.5,6,.5,1],['c_stag',4,2,6.5,.5,.9],['c_fan',3,1.5,5,.9,1.5],['anem',6,1.5,7,.9,1.6],['s_urchin',8,2,8,.9,1.5,SPINY]]},
-    {p:.12,rock:2,L:[['s_rope',11,1.5,10,1,2,['#ff7a3c','#ffc24d','#e8506a']],['s_urchin',12,1,11,.9,1.6,SPINY],['sea5',4,2,11,.9,1.5,['#ff8a4d','#d65a8c']]]}
+    {p:.16,L:[['s_dollar',12,0,11,.8,1.6,SHELLY],['s_urchin',5,1,12,.9,1.5,SPINY],['s_conch',9,0,12,.8,1.7,SHELLY],['clam',4,1,11,.9,1.6,['#e6d6b4','#d9b0c8']],['sea5',11,0,14,.9,1.7,STARRY],['s_pad',3,0,13,.9,1.5,STARRY],['s_sun',2,1,12,1,1.7,STARRY]]},
+    {p:.18,L:[['pen',15,0,15,1,1.9,['#ff9d6c','#ffd06b','#ff8fb0']],['s_tube',13,0,14,1,1.8,['#c78bff','#7fd0e6','#ff9fc0','#ffd98a']],['s_dollar',5,2,15,.8,1.4,SHELLY],['s_urchin',5,2,14,.9,1.5,SPINY],['sea5',6,2,15,.9,1.5,STARRY]]},
+    {p:.2,rock:3,L:[['c_brain',3,1.5,5,.5,1],['c_rose',6,1.5,6,.5,1],['c_stag',4,2,6.5,.5,.9],['c_fan',3,1.5,5,.9,1.5],['anem',6,1.5,7,.9,1.6],['s_urchin',8,2,8,.9,1.5,SPINY],['sea5',6,2,10,.9,1.5,STARRY],['s_pad',2,2,9,.9,1.4,STARRY]]},
+    {p:.12,rock:2,L:[['s_rope',11,1.5,10,1,2,['#ff7a3c','#ffc24d','#e8506a']],['s_urchin',12,1,11,.9,1.6,SPINY],['sea5',8,2,12,.9,1.6,STARRY],['s_sun',1,2,11,1,1.6,STARRY]]}
   ];
   const lay=(x,z,o)=>({x,z,y:H(x,z)-.03*o.s,rx:(H(x,z+.6)-H(x,z-.6))/1.2*o.f,rz:-(H(x+.6,z)-H(x-.6,z))/1.2*o.f,s:o.s,r:o.r,b:o.s*.5,c:o.c});
 
@@ -281,7 +286,7 @@ const SANDLIFE=(()=>{
     let sd=0;
     const rn=()=>hs(c.i*7+sd++,c.j*5+3,40),G={},all=c.ore.map(o=>[o.x,o.z,1.3]),add=(kd,e)=>(G[kd]||=[]).push(e);
     const pick=L=>'#'+q.set(L[Math.floor(rn()*L.length)]).offsetHSL((rn()-.5)*.03,0,(rn()-.5)*.08).getHexString();
-    const FLAT={s_dollar:1,s_conch:1,sea5:1,clam:1,s_urchin:1};
+    const FLAT={s_dollar:1,s_conch:1,sea5:1,s_pad:1,s_sun:1,clam:1,s_urchin:1};
     const grow=(kd,x,z,s,col)=>{
       const room=s*(FLAT[kd]?.25:kd=='anem'||kd=='star'||kd=='s_tube'?.3:kd=='c_table'?1.1:.6);
       if(all.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]+room)||WILDS.flatAt(x,z)>.3)return false;

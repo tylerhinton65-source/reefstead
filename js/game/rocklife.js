@@ -28,14 +28,19 @@
     for(const[x,z,s,q]of[[0,0,.3,3],[.42,.2,.17,8],[-.3,.36,.13,12],[.1,-.4,.1,15]])
       k.add(CLIFFS.hew(1,q,[s*1.2,s*.75,s]),W,0,k.m(x,s*.25,z,0,q),CLIFFS.ROCK)
   });
+  const{geoOf}=WILDS.kit,near=id=>coarse?null:geoOf(id+'+'),STARRY=['#ff9552','#f2675e','#ffb23c','#dc74bd','#9d90f2','#f5bd96']; // starfish and urchins are modelled in sands.js
   const KINDS=[
     // model, near model, material, how many on a rock of size 1, smallest rock, size from, to, how flat the spot must be, stands up, colours, seen from
     ...CORALS.map(([g,hi,c])=>({g,hi,mat:mRock,n:.42,min:2,a:.22,b:.62,flat:.35,up:.6,c,see:120})),
     {g:barnacles,mat:mRock,n:4,min:1.2,a:.45,b:1,flat:-.35,up:0,c:[W,'#e9ddc8','#cfd6d4'],see:42},
     {g:fingers,mat:mRock,n:1.6,min:1.2,a:.8,b:1.9,flat:.1,up:.3,c:['#ff8a5c','#f7c948','#e06a9a','#9a86f0','#66d0b0'],see:60},
-    {g:weed,mat:mFarm,n:3,min:1.2,a:.8,b:1.7,flat:.35,up:.7,c:['#7da04a','#5c8a45','#a08a3c','#8a4f58'],see:48}
+    {g:weed,mat:mFarm,n:3,min:1.2,a:.8,b:1.7,flat:.35,up:.7,c:['#7da04a','#5c8a45','#a08a3c','#8a4f58'],see:48},
+    // starfish hold on to the rock at any angle
+    {g:geoOf('sea5'),hi:near('sea5'),mat:mRock,n:.75,min:1,a:.7,b:1.35,flat:-.1,up:0,c:STARRY,see:60},
+    {g:geoOf('s_pad'),hi:near('s_pad'),mat:mRock,n:.2,min:1.4,a:.8,b:1.3,flat:.3,up:0,c:STARRY,see:60}
   ];
-  const{geoOf}=WILDS.kit,URCHIN={g:geoOf('s_urchin'),hi:coarse?null:geoOf('s_urchin+'),mat:mRock,see:60,c:['#8f7bb8','#5f5a78','#c0506a','#4a4560']}; // modelled in sands.js
+  const URCHIN={g:geoOf('s_urchin'),hi:near('s_urchin'),mat:mRock,see:60,c:['#8f7bb8','#5f5a78','#c0506a','#4a4560']};
+  const LYING=['sea5','sea5','sea5','s_pad','s_sun'].map(id=>({id,g:geoOf(id),hi:near(id),mat:mRock,see:60}));
   const cells=new Map,rocks=decor.filter(d=>d.rock).flatMap(d=>d.L.map(o=>({o,g:d.im.geometry})));
   const at=new T.Vector3,no=new T.Vector3;
   const add=(q,host,m,colour,id)=>{
@@ -73,6 +78,16 @@
       const a=hash(sx,i+40)*6.28,d=o.s*(1.02+hash(i,sx)*.4),x=o.x+Math.sin(a)*d,z=o.z+Math.cos(a)*d,s=.5+hash(sx+i,7)*.9;
       X.compose(at.set(x,H(x,z)-.03,z),spin.setFromAxisAngle(UP,a*3),va0.set(s,s,s));
       add({g:stones,mat:mRock,see:70},o,X.clone(),'#'+o.c.getHexString(),'s')
+    }
+    // and starfish on the sand around it
+    for(let i=0;i<(coarse?1:3);i++){
+      const h=hash(sx+i*.7,70);
+      if(h<.3)continue;
+      const a=hash(sx+i,71)*6.28,d=o.s*(1.15+hash(i,sx+5)*.7)+.3,x=o.x+Math.sin(a)*d,z=o.z+Math.cos(a)*d,s=.8+hash(sx+i,72)*.7,y=sandAt(x,z),q=LYING[Math.floor(hash(sx+i*.9,73)*5)];
+      no.set(sandAt(x-.3,z)-sandAt(x+.3,z),.6,sandAt(x,z-.3)-sandAt(x,z+.3)).normalize();
+      turn.setFromUnitVectors(UP,no).multiply(spin.setFromAxisAngle(UP,a*7));
+      X.compose(at.set(x,y,z),turn,va0.set(s,s,s));
+      add(q,o,X.clone(),STARRY[Math.floor(hash(sx+i*.3,74)*STARRY.length)],q.id)
     }
     // most rocks have a little family of sea urchins at their foot
     if(hash(sx,60)<.3)return;
