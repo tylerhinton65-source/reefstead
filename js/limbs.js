@@ -288,7 +288,7 @@ const body=mesh=>{
         if(a.on&&a.t>=.27){a.on();a.on=null}
       }else if(a&&a.press){
         const w=ss(0,.24,a.t)*(1-ss(.36,a.len,a.t)),x=a.p.x-me.x,z=a.p.z-me.z,far=Math.hypot(x,z);
-        if(a.t<.3&&far>.62&&b.lunge)b.lunge(x/far*dt*3,z/far*dt*3); // half a step closer
+        if(a.t<.3&&far>.72&&b.lunge)b.lunge(x/far*Math.min(dt*2,far-.7),z/far*Math.min(dt*2,far-.7)); // a small step, never into the wall
         dir.copy(a.p).sub(v.copy(root.set(me.x,me.y-.3,me.z).addScaledVector(r,.2))).normalize();
         up.copy(UPW).multiplyScalar(-1).addScaledVector(r,-.35);
         eye(.2,-.3,.3);

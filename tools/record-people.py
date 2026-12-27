@@ -5,12 +5,12 @@ Tyler picked Jerry from samples: breezy and a little smug. The others were made 
 
   python3 -m venv /tmp/q/v && /tmp/q/v/bin/pip install qwen-tts faster-whisper scipy     (needs node and ffmpeg)
   HF_HUB_DISABLE_XET=1 /tmp/q/v/bin/python tools/record-people.py           (only new lines)
-  add --all for everything again, or names (jerry nora teller dealer) for just those people
+  add --all for everything again, or names (jerry nora teller dealer you) for just those people
 
 The voices are Qwen3-TTS (Apache 2.0, fine in a game that is sold), 4 GB, fetched once into /tmp and never put in the repo.
 Nobody real is behind them: each was described in words to its VoiceDesign model, and that one recording is kept in tools/voices/,
 so a new line comes out in the same voice. A new person: describe one, save the clip there, and add them to WHO.
-Your own yell for Jerry is not cloned: a shout only works once. It is the clip in tools/voices/yell.mp3 (described as an ordinary office
+'you' is the player: ordinary, about thirty, dry and fed up. Your own yell for Jerry is not cloned: a shout only works once. It is the clip in tools/voices/yell.mp3 (described as an ordinary office
 worker of about thirty who has had it), with the hall ringing after it. Run this with the name yell to put it in place again.
 It acts a little differently every time. A line is said again until a listener (Whisper) hears the right words."""
 import difflib,json,os,re,subprocess,sys
@@ -21,7 +21,8 @@ from scipy import signal
 WHO={'jerry':"Anyway. We're restructuring, and your job is going away. It's not personal. It's a spreadsheet.",
      'nora':"Fourteen versions. Honestly? I would have quit at three. Send me a postcard, okay?",
      'teller':"All of it? Oh! Are you buying a house? Honestly, that sounds smarter to me.",
-     'dealer':"There she is. One owner. Quit an office, too. So, where are you headed?"}
+     'dealer':"There she is. One owner. Quit an office, too. So, where are you headed?",
+     'you':"You know what? I quit. I've made fourteen versions of this thing, and I am done. I'm going to find Atlantis."}
 HERE=os.path.dirname(os.path.abspath(__file__))
 ROOT=os.path.join(HERE,'..')
 OUT=os.path.join(ROOT,'voice')
