@@ -19,13 +19,26 @@ function back(s,lag){
 /* ---------- Keeping sea life out of the pod, rooms and parked subs ---------- */
 // Everything solid is treated as a dome with its middle low down. Whatever would pass through is parted round and over it,
 // like water round a stone, so nothing has to vanish or jump. bulks() lists the domes once a frame.
-let domes=[];
+// The floors of a tower stand on each other, so each square of it is one tall column. One dome a floor made fish jump sideways
+// from floor to floor. air: it hangs in the open, like a skybridge
+let domes=[],colL=[],colWas=null;
+function fishColumns(){
+  if(colWas==feetL)return colL;
+  colWas=feetL;
+  colL=[];
+  for(const b of [...feetL].sort((p,q)=>p.x-q.x||p.z-q.z||p.y-q.y)){
+    const a=colL[colL.length-1];
+    if(a&&b.sq&&a.sq&&a.x==b.x&&a.z==b.z&&b.y<a.y+a.h+3)a.h=Math.max(a.h,b.y+b.h-a.y);
+    else colL.push({x:b.x,z:b.z,r:b.r,y:b.y,h:b.h,sq:b.sq,air:b.y>H(b.x,b.z)+4})
+  }
+  return colL
+}
 function bulks(){
   AROUND.step(U.uT.value);
   domes=[];
-  const add=(x,z,r,y,h)=>domes.push({x,z,r,y:y-1.5,h:h+1.5});
+  const add=(x,z,r,y,h,air)=>domes.push({x,z,r,y:y-(air?0:1.5),h:h+(air?0:1.5),air,low:Math.max(0,h-5.5)});
   for(const b of city.b)add(b.x,b.z,TYPES[b.t].r,b.y,TYPES[b.t].h);
-  for(const b of feetL)add(b.x,b.z,b.r,b.y,b.h);
+  for(const b of fishColumns())add(b.x,b.z,b.r,b.y,b.h,b.air);
   for(const l of city.l)for(const c of l.cars){
     const q=c.position;
     if(Math.hypot(q.x-cam.position.x,q.z-cam.position.z)<90)add(q.x,q.z,3.4,q.y-1,4.5)
@@ -33,10 +46,13 @@ function bulks(){
   for(const e of fleet)if(e!=D.sub){const b=e.d.body,q=e.s.p;add(q.x,q.z,b.l,q.y-b.h,b.h*2)}
 }
 const domesBy=(x,y,z,R)=>domes.filter(b=>Math.hypot(b.x-x,b.z-z)<b.r*2+R&&y-R<b.y+b.h*2);
+// A tall one is a column with a dome on top: beside it the middle is at your own height, so fish go round and not up. domeMid gives that height
+const domeMid=(b,y)=>b.y+clamp(y-b.y,0,b.low);
 // how far out a point is: 1 is right on the dome, less is inside. gap widens it.
+// A skybridge hangs in the open (air), so it is rounded underneath too: a fish that comes up from below is parted slowly, not in one jump
 const depth=(b,x,y,z,gap)=>{
-  const h=Math.hypot(x-b.x,z-b.z)/(b.r+gap),v=(y-b.y)/(b.h+gap);
-  return v<0?9:Math.sqrt(Math.sqrt(h*h*h*h+v*v*v*v))
+  const h=Math.hypot(x-b.x,z-b.z)/(b.r+gap),v=(y-domeMid(b,y))/((y<b.y?1.6:b.h-b.low)+gap);
+  return v<0&&!b.air?9:Math.sqrt(Math.sqrt(h*h*h*h+v*v*v*v))
 };
 // parts small fish: p moves smoothly outward, most near the middle and not at all at SPAN times the size
 const SPAN=1.7;
@@ -47,7 +63,8 @@ function partWays(L,p,gap){
     if(u>=SPAN)continue;
     const k=1/u+(SPAN-1)/SPAN;
     p.x=b.x+(p.x-b.x)*k;
-    p.y=b.y+(p.y-b.y)*k;
+    const y=domeMid(b,p.y);
+    p.y=y+(p.y-y)*k;
     p.z=b.z+(p.z-b.z)*k;
     hit=true
   }
@@ -66,7 +83,8 @@ function hold1(p,gap){
     if(u>=1)continue;
     const k=1/Math.max(.05,u);
     p.x=b.x+(p.x-b.x)*k;
-    p.y=b.y+(p.y-b.y)*k;
+    const y=domeMid(b,p.y);
+    p.y=y+(p.y-y)*k;
     p.z=b.z+(p.z-b.z)*k
   }
 }
@@ -283,7 +301,7 @@ function giveWay(j,p,dt){
     o.y+=(dy<-.3?-.6:.6)*m
   }
 }
-const ahead=new T.Vector3;
+const ahead=new T.Vector3,fishFree=new T.Vector3,fishMove=new T.Vector3;
 function moveSchool(s,on,dt,t){
   s.im.visible=on;
   if(!on)return;
@@ -317,7 +335,7 @@ function moveSchool(s,on,dt,t){
   ball.center.fromArray(back(s,5/speed));
   ball.radius=17;
   if(!viewF.intersectsSphere(ball)||ball.center.distanceTo(cam.position)>210){s.im.visible=false;return}
-  const swimmer=D.on&&!D.dry,A=D.sub?D.sub.s.p:cam.position,Q=D.sub?5+D.sub.d.body.l*1.1:7,L=domesBy(...ball.center,ball.radius);
+  const swimmer=D.on&&!D.dry,A=D.sub?D.sub.s.p:cam.position,Q=D.sub?5+D.sub.d.body.l*1.1:7,L=domesBy(...ball.center,ball.radius+6); // a few swim outside the ball
   O.rotation.order='YXZ';
   for(let j=0;j<PERS;j++){
     const f=s.f[j],w=t*.6+f[3],lx=f[0]+Math.sin(w)*1.1,ly=f[1]+Math.cos(w*1.3)*.7,lz=5-f[2]-Math.sin(w*.7)*1.6;
@@ -329,6 +347,7 @@ function moveSchool(s,on,dt,t){
       if(e<Q){const g=(Q-e)*(Q-e)*.075/e;fear=1-e/Q;O.position.x+=ex*g;O.position.y+=ey*g;O.position.z+=ez*g}
     }
     // round the pod and rooms, facing the way it really goes
+    fishFree.copy(O.position);
     let face=yaw,tip=0,size=1;
     if(L.length){
       ahead.set(O.position.x+q*.3,O.position.y,O.position.z+c*.3);
@@ -336,9 +355,15 @@ function moveSchool(s,on,dt,t){
         partWays(L,ahead,.6);
         ahead.sub(O.position);
         face=Math.atan2(ahead.x,ahead.z);
-        tip=clamp(-Math.atan2(ahead.y,Math.hypot(ahead.x,ahead.z)),-1,1);
-        size=squeeze(L,O.position)
+        tip=clamp(-Math.atan2(ahead.y,Math.hypot(ahead.x,ahead.z)),-1,1)
       }
+    }
+    // how far it was moved follows gently, so where two buildings push different ways nobody jumps. What still touches a wall shrinks away
+    const o=f.off||=new T.Vector3;
+    o.lerp(fishMove.copy(O.position).sub(fishFree),fresh?1:Math.min(1,dt*3.5));
+    if(o.lengthSq()>1e-4){
+      O.position.copy(fishFree).add(o);
+      if(L.length)size=squeeze(L,O.position)
     }
     // a few strong strokes, then a glide
     const push=ss(-.5,.5,Math.sin(t*(.7+f[3]*.06)+f[3]*9)),hard=clamp(.22+push*.55+Math.abs(turn)*.3+fear*.7,0,1.25);
