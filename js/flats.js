@@ -8,7 +8,7 @@ const S=Math.sin,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(
 const L=[{
   id:'hollow',name:'Hearth Hollow',sub:'Level black sand, ore on the doorstep and lava for a view. Good ground for a base.',
   x:360,z:-346,y:-9,r:54,R:80,
-  ore:[['iron',39,8],['copper',11,40],['sand',25,-34]],
+  ore:[['iron',39,8],['copper',11,40],['sand',25,-34],['glass',-32,22]],
   vents:[[-32,-31],[-40,-6]],
   air:[[-8,-46],[31,31]],
   lava:[[-94,14,2],[-84,9,2.8],[-74,3,2.4],[-66,2,3.2],[-60,8,4.2],[-58,17,3.4],[-54,26,4.3],[-48,34,3.8],[-42,41,4.6],[-37,46,5]],

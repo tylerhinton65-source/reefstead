@@ -166,7 +166,7 @@ const away=(c,p)=>Math.hypot(c.p.x-p.x,c.p.z-p.z);
 // is this its turn, and is it there?
 const holds=c=>!!c.from&&c.from.q[0]==c||!!c.pad&&c.pad.q[0]==c&&away(c,c.pad)<TUNE.gap*1.5;
 function fly(dt,t){
-  const M=MINES.list().slice(0,4),n=M.length*2;
+  const M=MINES.list().filter(b=>b.p!=4).slice(0,4),n=M.length*2;
   plan(M);
   if((thinT-=dt)<0){thinT=1;lookout()}
   while(crews.length<n){

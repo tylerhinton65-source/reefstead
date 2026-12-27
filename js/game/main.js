@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GOODS.dump(),...COLONY.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...GOODS.dump(),...COLONY.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -43,7 +43,8 @@ function load(s){
   clearFleet();
   (s.subs||[]).forEach(a=>SUBS[a[0]]&&addSub(...a));
   G.toldS=s.subs&&s.subs.length||0;
-  Object.assign(G.res,{iron:0,sand:0,copper:0},s.res);
+  Object.assign(G.res,{iron:0,sand:0,copper:0,glass:0},s.res);
+  GLASS.clear();
   // older saves had ore in the bag and in the subs' holds: it all goes in the pool
   RK.forEach((k,i)=>{
     G.res[k]+=s.bag&&+s.bag[k]||0;
@@ -82,6 +83,7 @@ function load(s){
   POWER.load(s.pw,B);
   SUPPORT.upgrade();
   MINES.load(s,B);
+  GLASS.load(s,B);
   BELL.clear();
   COLONY.load(s);
   GOODS.load(s);
@@ -163,7 +165,7 @@ WILDS.install({
   all:()=>G.dev,
   marks:()=>[...(TECH.signal()&&!GUIDE.signal()?[{...TECH.signal(),s:4.4,c:'#d9a6ff',n:TECH.sign()}]:[]),...(GUIDE.signal()?[{x:GUIDE.signal().x,z:GUIDE.signal().z,s:4.4,c:'#d9a6ff',n:GUIDE.at=='ruins'?'Ruins':'Strange signal'}]:[]),...(SHIP.b?[{x:SHIP.b.x,z:SHIP.b.z,s:3.4,c:'#ff8a5c',n:'Boat'}]:[]),...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
     ...HOLLOW.marks(charted()),
-    ...(G.story?DEPOSITS.L.filter(d=>Math.hypot(d.x,d.z)<150||WILDS.knows(d.x,d.z)):[]).map(d=>({x:d.x,z:d.z,s:4.6,c:d.c,n:d.n})),
+    ...(G.story?DEPOSITS.L.filter(d=>Math.hypot(d.x,d.z)<150||d.k=='glass'&&GLASS.on()||WILDS.knows(d.x,d.z)):[]).map(d=>({x:d.x,z:d.z,s:4.6,c:d.c,n:d.n})),
     ...PLACES.sites.filter(b=>b.seen||G.dev||charted()&&!TYPES[b.t].secret).map(b=>({
       x:b.x,z:b.z,s:5,
       c:b.seen||G.dev?'#ffd15c':'#d9c89a',
@@ -308,6 +310,7 @@ function step(dt){
   baseStep(dt,t);
   POWER.step(dt,t);
   MINES.step(dt);
+  GLASS.step(dt);
   COLONY.step(dt,t);
   STORIES.step(dt);
   BELL.step(dt,t);
@@ -555,6 +558,7 @@ window.FATHOM={
   ready:false,
   POWER,
   MINES,
+  GLASS,
   MORALE,
   GOODS,
   DRONES,

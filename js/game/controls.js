@@ -99,6 +99,7 @@ function place(){
     b=addB(h.t,h.x,h.z,h.r,p);
     b.old=from.old;
     b.lv=from.lv;
+    b.bin=from.bin;
     let lost=0;
     mates.forEach(m=>{if(!addL(b,m))lost++});
     if(lost)say('One track had no way through and was removed')
@@ -168,6 +169,7 @@ function select(b){
 }
 function dropCity(b){
   const{t,x,z,r,p,lv}=b,d=TYPES[t],mates=city.l.filter(q=>q.a==b||q.b==b).map(q=>q.a==b?q.b:q.a);
+  GLASS.lose(b);
   dropB(b);
   pay(t,-1);
   MINES.price(lv,1);

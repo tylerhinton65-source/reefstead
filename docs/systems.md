@@ -95,6 +95,15 @@ Survival only. Mines only go on the big deposits in `js/deposits.js`: sand 64 fr
 - Only one drone fits on a pad (`pad.q`): the others line up beside it, at most three for one roof (`line`), and the rest wait at their mine. `holds` says whose turn it is, and `apart` keeps any two from touching. They fly over rooms (`height`) and round thin tall things such as masts, turbines and solar cables (`round`).
 - `NEAR` (top of `mines.js`) is for anything in the sea you use with E: push a function that returns `{v,n,f}` onto `NEAR.L`.
 
+## Fire glass, the far material (`js/fireglass.js` shapes and prices, `FIREGLASS`; `js/game/fireglass.js` rules, `GLASS`)
+Tyler, Dec 27 2026: gathering "important resources from outside the area", as a reason to explore, and "start with just 1 further out material". Found only in Ember Ridge, about 500 m northeast.
+- **What costs it** is one list, `FIREGLASS.PRICE`, on top of `COST`: Minnow, Manatee, the second upgrade of a mine, billboard, whale, pyramid, Poseidon, the grand dome and every tower but the round one (for each floor). Never anything a base needs to live. `short`, `pay` and the price tags ask `GLASS` by themselves. A new game (`tree` 2) needs none before the galleon's pack is open.
+- **By hand:** clumps along the lava of Hearth Hollow and round the big lava pools more than `OUT` from home. They are ore of the kind `glass` in the squares of `wilds.js`; colonists leave them alone. What you cut is yours at once.
+- **By mine:** the fourth deposit of Hearth Hollow. It is the one mine that does not dig into the stores: up to `CAP` pieces wait there (`b.bin`) until you take them, or a train does.
+- **By train:** a station within `NEARBY` of the mine, joined to one at least `HOME` away from it. The train loads when it stands there, carries the glass in a tray on its roof and unloads at the other end. Shorter tracks work as a chain. `GLASS.stuck` says what is missing, on the mine's card.
+- `RK` is still only iron, sand and copper, so the workshop, gifts and shelves never touch fire glass. `G.spent` counts what went into buildings: taking apart never gives back more than was paid, because old saves built without it. `fg` in the save. Older games get `GIFT` pieces once.
+- To add another far material, do it the same way, but look first at whether Tyler liked this one.
+
 ## The supply warehouse and finds (`js/depot.js` models, `DEPOTKIT`; `js/game/depot.js` rules, `DEPOT`)
 - `depot` in `PIECES` is a large room that comes furnished, like the rooms for your people, under Base, Rooms. `outside` puts the landing pad on its roof. `open` on a piece means nothing goes on top of it, `high` is how tall it is with its pad.
 - It is for show: everything you own is one shared pool, with or without it. `goal` suggests it once a mine runs.

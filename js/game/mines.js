@@ -1,7 +1,7 @@
 /* ---------- Mines: a rig on a lump of ore that digs by itself ----------
    Survival only. It goes on one of the big deposits (js/deposits.js), which never run out. What it digs goes straight into your stores. Power makes it three times faster, a worker doubles that,
    and each mine can be upgraded twice.
-   b.p is what it digs (1 iron, 2 sand, 3 copper), saved with the building. b.part is how far along the next piece is.
+   b.p is what it digs (1 iron, 2 sand, 3 copper, 4 fire glass, which waits at the mine: js/game/fireglass.js), saved with the building. b.part is how far along the next piece is.
    b.lv is how often it was upgraded, 0 to 2 (`mu` in the save, only for mines that were). */
 
 // Things out in the sea you can use with E, a click or the button: each has find(), returning {v,n,f} or null.
@@ -33,8 +33,8 @@ const TUNE={
   high:[0,8.9,9.8] // how tall it is then, for whoever swims or flies over
 };
 const list=()=>city.b.filter(b=>b.t=='mine');
-const kind=b=>RK[clamp((b.p||1)-1,0,2)];
-const rate=b=>(POWER.on(b)?TUNE.power:1)*(b.busy>0?TUNE.work:1)*TUNE.lv[b.lv||0]/TUNE.each;
+const KINDS=[...RK,'glass'],kind=b=>KINDS[clamp((b.p||1)-1,0,3)],named=b=>RN[kind(b)].toLowerCase();
+const rate=b=>(POWER.on(b)?TUNE.power:1)*(b.busy>0?TUNE.work:1)*TUNE.lv[b.lv||0]*(b.p==4?GLASS.SLOW:1)/TUNE.each;
 
 /* ---- the deposits, drawn like the rocks: solid when big, and gone where something is built ---- */
 for(const d of DEPOSITS.L){
@@ -86,7 +86,7 @@ NEAR.L.push(()=>{
 function placed(b){
   if(b.t!='mine')return;
   const s=spot(b.x,b.z); // mines from before there were deposits keep digging what they did
-  b.p=s?RK.indexOf(s.d.k)+1:b.p||1;
+  b.p=s?KINDS.indexOf(s.d.k)+1:b.p||1;
   b.look=0
 }
 
@@ -95,6 +95,7 @@ function dig(b,s){
   const v=(b.part||0)+rate(b)*s,n=Math.floor(v);
   b.part=v-n;
   if(!n)return;
+  if(b.p==4)return GLASS.dug(b,n);
   G.res[kind(b)]+=n;
   resHud()
 }
@@ -120,7 +121,7 @@ function shapes(k){
     K=new Kit;
     for(let i=0;i<26;i++){
       const x=(hash(i,1)-.5)*.98,z=(hash(i,2)-.5)*1.16,s=.1+hash(i,3)*.09;
-      K.add(new T.IcosahedronGeometry(s,1),RCOL[k],.12,K.m(x,.86-(x*x+z*z)*.5,z,hash(i,4)*6,hash(i,5)*6),13)
+      K.add(new T.IcosahedronGeometry(s,1),RCOL[k],k=='glass'?.5:.12,K.m(x,.86-(x*x+z*z)*.5,z,hash(i,4)*6,hash(i,5)*6),13)
     }
     K.bx(1.08,.7,1.26,0,.38,0,RCOL[k]);
     pileG[k]=K.geo()
@@ -161,7 +162,7 @@ function step(dt){
     if(b.t!='mine')continue;
     if(!b.p)placed(b);
     if(b.look!=face(b))dress(b);
-    const v=G.story?rate(b):0;
+    const v=G.story&&!(b.p==4&&GLASS.full(b))?rate(b):0;
     b.busy=Math.max(0,(b.busy||0)-dt);
     if(v)dig(b,dt);
     // the drill turns as fast as it digs, and rises and falls a little
@@ -171,7 +172,7 @@ function step(dt){
     d.rotation.y=b.turn;
     d.position.y=Math.sin(b.turn*.5)*.05*Math.min(1,b.spin);
     // the heap in the bin settles after each piece
-    p.scale.y=.62+.2*(b.part||0);
+    p.scale.y=b.p==4?.25+.6*(b.bin||0)/GLASS.CAP:.62+.2*(b.part||0);
     if(b.g.userData.pile2)b.g.userData.pile2.scale.y=.82-.2*(b.part||0);
     if(v&&R()<dt*2*b.spin&&cam.position.distanceTo(b.g.position)<60){
       // from under the ring, on the two sides where nothing stands above it, so they rise beside the rig and not through it
@@ -185,10 +186,10 @@ function skip(s){for(const b of list())dig(b,s)}
 
 /* ---- what the player reads ---- */
 const perMin=b=>Math.round(rate(b)*60*10)/10;
-const text=b=>`Level ${(b.lv||0)+1} of 3. Digs ${perMin(b)} ${kind(b)} a minute into your stores.`+(b.busy>0?' Someone is working here, so it goes twice as fast.':'')+(POWER.on(b)?'':' It has no power. With power it digs three times faster: put a pylon between it and your base, or a turbine beside it.')+more(b);
+const text=b=>`Level ${(b.lv||0)+1} of 3. Digs ${perMin(b)} ${named(b)} a minute${b.p==4?'.'+GLASS.text(b):' into your stores.'}`+(b.busy>0?' Someone is working here, so it goes twice as fast.':'')+(POWER.on(b)?'':' It has no power. With power it digs three times faster: put a pylon between it and your base, or a turbine beside it.')+more(b);
 const more=b=>{
   const n=b.lv||0,c=TUNE.up[n];
-  return c?` An upgrade takes it from ${perMin(b)} to ${Math.round(perMin(b)*TUNE.lv[n+1]/TUNE.lv[n]*10)/10} a minute, for ${c.map((v,i)=>v+' '+RK[i]).join(', ').replace(/, (?=[^,]*$)/,' and ')}.`:' It is as big as mines get.'
+  return c?` An upgrade takes it from ${perMin(b)} to ${Math.round(perMin(b)*TUNE.lv[n+1]/TUNE.lv[n]*10)/10} a minute, for ${c.map((v,i)=>v+' '+RK[i]).concat(n==1&&GLASS.words('mine2')||[]).join(', ').replace(/, (?=[^,]*$)/,' and ')}.`:' It is as big as mines get.'
 };
 
 /* ---- upgrades ---- */
@@ -196,15 +197,21 @@ const more=b=>{
 function price(lv,s){
   if(!lv||!G.story||G.dev&&s<0)return;
   for(let n=0;n<lv;n++)RK.forEach((k,i)=>G.res[k]=Math.max(0,G.res[k]+TUNE.up[n][i]*s));
+  if(lv>1)GLASS.pay('mine2',-s);
   resHud()
 }
-const lack=b=>G.dev?[]:RK.map((k,i)=>[TUNE.up[b.lv||0][i]-G.res[k],k]).filter(q=>q[0]>0);
+const lack=b=>G.dev?[]:RK.map((k,i)=>[TUNE.up[b.lv||0][i]-G.res[k],k]).concat(b.lv==1?[[GLASS.lack('mine2'),'fire glass from Ember Ridge']]:[]).filter(q=>q[0]>0);
 function upgrade(b){
   const n=b.lv||0,c=TUNE.up[n];
   if(!c||!city.b.includes(b))return false;
   const no=lack(b);
-  if(no.length){say('The upgrade needs '+no.map(q=>`${q[0]} more ${q[1]}`).join(' and '));return false}
+  if(no.length){
+    if(n==1&&GLASS.lack('mine2'))G.said.glasswant=1;
+    say('The upgrade needs '+no.map(q=>`${q[0]} more ${q[1]}`).join(' and '));
+    return false
+  }
   if(!G.dev)RK.forEach((k,i)=>G.res[k]-=c[i]);
+  if(n==1&&!G.dev)GLASS.pay('mine2',1);
   b.lv=n+1;
   dress(b);
   SOUND.place();
@@ -212,18 +219,18 @@ function upgrade(b){
   G.said.mineup=1;
   resHud();
   save();
-  say(`Your ${kind(b)} mine is level ${b.lv+1} now. It digs ${perMin(b)} a minute`);
+  say(`Your ${named(b)} mine is level ${b.lv+1} now. It digs ${perMin(b)} a minute`);
   if(sel==b)selCard();
   return true
 }
-const buttons=b=>TUNE.up[b.lv||0]?[['Upgrade',()=>upgrade(b),'go']]:[];
+const buttons=b=>[...(b.p==4&&b.bin?[[`Take ${b.bin} fire glass`,()=>GLASS.take(b),'go']]:[]),...(TUNE.up[b.lv||0]?[['Upgrade',()=>upgrade(b),'go']]:[])];
 // look at a mine and use it: its card, with the upgrade
 NEAR.L.push(()=>{
   if(D.dry)return null;
   let q=null;
   for(const b of list()){
     const v=NEAR.score(b.x,b.y+2,b.z,9);
-    if(v>0&&(!q||v>q.v))q={v,n:TUNE.up[b.lv||0]?`Upgrade the ${kind(b)} mine`:`Check the ${kind(b)} mine`,f:()=>select(b)}
+    if(v>0&&(!q||v>q.v))q={v,n:TUNE.up[b.lv||0]?`Upgrade the ${named(b)} mine`:`Check the ${named(b)} mine`,f:()=>select(b)}
   }
   return q
 });

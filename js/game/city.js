@@ -21,6 +21,7 @@ function addB(t,x,z,r=0,p=0,pop=true){
   return b
 }
 function dropB(b){
+  if(b.t=='station')GLASS.lose(b);
   scene.remove(b.g);
   (b.subs||[]).forEach(s=>scene.remove(s.m));
   city.b.splice(city.b.indexOf(b),1);
@@ -139,6 +140,7 @@ function addL(a,b,sa,sb,hard){
   return l
 }
 function dropL(l){
+  GLASS.lose(l);
   scene.remove(l.g);
   l.g.traverse(o=>{if(o.geometry&&!o.userData.train)o.geometry.dispose()});
   city.l.splice(city.l.indexOf(l),1);
