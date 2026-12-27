@@ -165,7 +165,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(let i=0;i<20;i++){keep(R.x-1.6,R.y+2,R.z-.4);F.step(1/30)}const air=PAINTED.air,made=PAINTED.made;
     const finds=[...LOOT.items.filter(q=>/^arch[23]$/.test(q.key)),...PLACES.items.filter(q=>q.id=='arch2').map(q=>({x:q.m.position.x,y:q.y,z:q.m.position.z}))].filter(q=>A.inRoom(q.x,q.y+.1,q.z)).length;for(let i=0;i<70;i++){keep(18,F.H(18,22)+3,22);F.step(1/30)}F.load(was);
     return{air,finds,garden:A.garden.length,corals,fail:!made?'it was never made':shut.length?'the way through the hideout is shut at '+shut[0]:tight?'a stone stands on the path through the arch':!air?'no air in the hideout':finds!=3?'finds in the wrong place':0}`);
-  await run('ring chimes',`const was=F.dump(),K=CHIMES,b=PLACES.sites.find(b=>b.t=='ring'),c=Math.cos(b.r),s=Math.sin(b.r),W=(x,y,z)=>[b.x+x*c+z*s,b.y+y,b.z-x*s+z*c],Y=PLACES.list.ring.Y;K.now=true;
+  await run('ring chimes',`const was=F.dump(),K=CHIMES,b=PLACES.sites.find(b=>b.t=='ring'),c=Math.cos(b.r),s=Math.sin(b.r),W=(x,y,z)=>[b.x+x*c+z*s,b.y+y,b.z-x*s+z*c],Y=PLACES.list.ring.Y;if(D.in)F.podOut();K.now=true;
     const stand=(from,at,n=3)=>{const e=W(...from),t=W(...at),d=t.map((v,i)=>v-e[i]);for(let i=0;i<n;i++){D.on=true;D.in=false;D.dry=false;D.p.set(...e);D.v.set(0,0,0);G.air=99;D.yaw=Math.atan2(-d[0],-d[2]);D.pit=Math.atan2(d[1],Math.hypot(d[0],d[2]));F.step(1/30)}return blocked(...e)};
     K.load({});stand([0,Y+3,15],[0,Y+4,0],20);const labels=[],shut=[];
     // stand before each chime in the wrong order, then in the right one, and use the action button
@@ -177,7 +177,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(let i=0;i<70;i++){D.p.set(18,F.H(18,22)+3,22);D.v.set(0,0,0);F.step(1/30)}F.load(was);
     const fail=!K.made?'never made':shut.length?'no room before chime '+shut:labels.some(l=>l!='Ring the chime')?'labels '+labels:half!=1||early?'wrong notes count '+half:!woke?'the tune did not wake it':came>45?'no whale, '+came:light!='Hear the tune'?'the light says '+light:way.length?'the ring is shut at '+way:!there?'no flute':G.story&&saved!=1?'not saved':K.awake!=!!was.ring?'stays awake in another game':'';
     if(fail)throw Error('ring chimes: '+fail);return{came,saved}`);
-  await run('bone yard',`const was=F.dump(),K=BONES,A=K.A;K.now=true;const stand=(e,t,n=3)=>{const d=t.map((v,i)=>v-e[i]);for(let i=0;i<n;i++){D.on=true;D.in=false;D.dry=false;D.p.set(...e);D.v.set(0,0,0);G.air=99;D.yaw=Math.atan2(-d[0],-d[2]);D.pit=Math.atan2(d[1],Math.hypot(d[0],d[2]));F.step(1/30)}};
+  await run('bone yard',`const was=F.dump(),K=BONES,A=K.A;if(D.in)F.podOut();K.now=true;const stand=(e,t,n=3)=>{const d=t.map((v,i)=>v-e[i]);for(let i=0;i<n;i++){D.on=true;D.in=false;D.dry=false;D.p.set(...e);D.v.set(0,0,0);G.air=99;D.yaw=Math.atan2(-d[0],-d[2]);D.pit=Math.atan2(d[1],Math.hypot(d[0],d[2]));F.step(1/30)}};
     K.load({});stand([-101,H(-101,-440)+5,-440],[-104,6,-495],20);const h=A.heartAt;
     // through the gate, along her chest and in to the heart
     const way=[A.un(-20,3,1.5),A.un(-15,1.8,.5),A.un(-13,1.7,.6),A.un(-9.4,1.6,1.9),A.un(-6.2,1.7,1.7),A.un(-3.2,2.2,.2)],shut=[];

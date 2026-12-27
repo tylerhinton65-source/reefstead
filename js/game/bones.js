@@ -213,7 +213,7 @@ api.step=(dt,t)=>{
     last=n;
     if(far<34&&D.on&&!D.in&&!menuUp)SOUND.heart(ss(34,3,far))
   }
-  if(D.on&&!D.in&&!D.dry&&!D.sub&&!ride&&!menuUp&&!FILM.on&&!hold&&!bp&&!sel&&far<3.6&&!api.rising)near=(dx*fw.x+dy*fw.y+dz*fw.z)/(far||1)>.6;
+  if(D.on&&!D.in&&!D.dry&&!D.sub&&!ride&&!menuUp&&!FILM.on&&!hold&&!bp&&!sel&&far<4.3&&!api.rising)near=(dx*fw.x+dy*fw.y+dz*fw.z)/(far||1)>.6;
   if(rise<LAST){
     rise+=dt;
     for(const q of calls)if((q[0]-=dt)<=0)SOUND.whale(q[1],q[2],.25);
