@@ -443,6 +443,8 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - In effects, ask for `dFdx` and `fwidth` outside any `if`. Inside one, some graphics cards answer 0: that made the black dashes on far ridges.
 
 ## Fish (`game/fish.js`)
+- Fish part round your base: each square of a building is one column from its lowest floor to its roof (`fishColumns`, `domeMid`), and a skybridge is rounded underneath too (`air`). How far a fish is moved follows gently (`f.off`), so it never jumps from one wall to the next.
+- The Lantern Cave has its own small jellyfish (`hall` in `jellies.js`): the same model and effect as the big ones, drawn only within 48 m of the cave.
 Each school leaves a trail and every fish follows it a little behind the first. `fi` on each fish tells the graphics card where its tail is in the stroke, how hard it swims and how far it bends. Schools and jellyfish out of view are not drawn.
 
 The dolphin, rays, turtles and fish have fins that start inside the body (`root` in `fin`, `creatures.js`), so nothing shows a gap when they move.
