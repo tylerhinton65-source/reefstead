@@ -78,9 +78,11 @@ function walls(k,plan,s,glass){
     for(const w of P.walls){
       const A=to(w[0],w[1]),B=to(w[2],w[3]),{l,a}=span([...A,...B]),at=w[4];
       k.at(A[0],0,A[1],a,()=>{
-        if(at==null)return piece(k,0,l);
-        piece(k,0,at-GAP/2);
-        piece(k,at+GAP/2,l);
+        // a touch longer at both ends, so corners close
+        const e=THICK/2-.005;
+        if(at==null)return piece(k,-e,l+e);
+        piece(k,-e,at-GAP/2);
+        piece(k,at+GAP/2,l+e);
         k.bx(GAP,TOP-TALL,THICK,at,(TOP+TALL)/2,0,WALL,0,0,0,0,15);
         for(const s of[-1,1])k.bx(.07,TALL,THICK+.07,at+s*(GAP/2+.01),TALL/2,0,OAK,0,0,0,0,29);
         k.bx(GAP+.16,.08,THICK+.07,at,TALL+.02,0,OAK,0,0,0,0,29);
