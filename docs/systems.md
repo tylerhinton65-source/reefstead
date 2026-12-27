@@ -239,8 +239,16 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 - `U.uHome` lights dry surfaces warmly when seen from outside at night. It is off indoors and in a base without power.
 - Cost: a furnished dome, a three floor tower and a two floor tower together draw 5.1 to 5.4 million triangles with the reef at the best quality.
 
+## Apartments: inner walls on a floor (`js/homes.js` shapes, `HOMEKIT`; `js/game/homes.js` rules, `HOMES`)
+- The first sample, for Tyler to walk through before there are more: "Apartments" for a Terrace tower floor, four homes round the elevator, each with a front door, kitchen, living room, bathroom and two bedrooms.
+- `HOMEKIT.PLANS.flats` holds one quarter: walls with their doors, frosted glass (`milk`) and tiled floors. The other three are the same quarter, turned. `HOME` in `js/game/homes.js` lists the furniture the same way. A new plan needs both, a name in `THEME` and a line in `HOMES.fits`.
+- The walls belong to the floor: `m.plan`, saved after `m.use`, optional. They come free with "Apartments", only on an empty floor.
+- `HOMES.hit` keeps you, the colonists and furniture out of the walls (`SKY.stand`, `SKY.holds`). `HOMES.between` stops a colonist from using a bed through the wall from the room next door (`standBy`).
+- Doors open for you and the colonists and never block the way. Only the 26 leaves closest to you are drawn.
+- Leave at least 60 cm between furniture, or colonists can't find the way: the smoke test walks to every bed.
+
 ## Furniture and buildings seen from far off (`js/game/faraway.js`, `FARAWAY`)
-- Every room also has one shape with all its furniture in it, with about a tenth of the triangles, which takes over 30 m out and shows up to 230 m (90 on a phone). It is one draw for a whole floor. New furniture needs nothing extra: `thin` joins corners that lie close together.
+- Every room also has one shape with all its furniture in it, with about a tenth of the triangles, which takes over 30 m out (13 m on a floor you are not on, 8 m for one with inner walls) and shows up to 230 m (90 on a phone). It is one draw for a whole floor. New furniture needs nothing extra: `thin` joins corners that lie close together.
 - The richer buildings (over 9,000 triangles: tower floors, stations, docks, farm domes) get a light version the same way, made a little at a time.
 - Anything that adds, drops or moves things indoors without `addItem`, `dropItem` or `refreshBase` must call `FARAWAY.stale()`.
 

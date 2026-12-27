@@ -253,6 +253,7 @@ function tower(k,sp){
     // slim columns just inside the glass carry the floor above
     const n=X.posts||(own?10:8);
     for(let i=0;i<n;i++){const[x,z]=round(s,(i+.5)/n,-.75);post(k,x,z)}
+    if(sp.plan)HOMEKIT.walls(k,sp.plan,s.R);
     k.indoor=false;
     // the hull: a soft white rim you can see from afar, then glass all the way round
     k.add(band(L,[[-.6,-.08],[-.6,-.5],[-.25,-.5],[.1,-.44],[.32,-.26],[.38,-.04],[.32,.18],[.12,.36],[-.12,.42]],cuts),PEARL,0,null,0);
