@@ -15,7 +15,7 @@ const dump=()=>({
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
-  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.show?{city:G.show}:{})}:{})
+  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.show?{city:G.show}:{})}:{})
 });
 function save(){if(!menuUp)SAVES.write()}
 /* Older saves were made when hills stood round the home reef. Rooms keep their height and get longer legs, buildings find the ground
@@ -308,8 +308,8 @@ function step(dt){
   if(netDirty)wireUp();
   moveRovers(dt);
   movePeople(dt,t);
-  if(G.story)survive(dt);
-  GUIDE.step(dt);
+  if(G.story&&!FILM.on)survive(dt);
+  if(!FILM.on)GUIDE.step(dt);
   city.l.forEach(l=>moveTrain(l,dt));
   TRAIN.step(dt);
   SMOKERS.step(dt);
@@ -388,8 +388,9 @@ function step(dt){
   LOBSTERS.step(dt,t);
   JELLIES.step(dt,t);
   camera(dt);
+  FILM.tidy();
   {
-    const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp});
+    const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp,film:FILM.on});
     if(e&&e.region)placeCard(e)
   }
   PASTURE.step(U.uC.value.x,U.uC.value.z);
@@ -410,7 +411,7 @@ function step(dt){
       dry:D.dry||D.in&&!D.deck||!!dryS(),
       depth:62-cam.position.y,
       speed:D.sub?D.v.length():0, // swimming fast makes no sound of its own
-      motor:!!D.sub||scooterOut(),
+      motor:!!D.sub||scooterOut()&&!FILM.on,
       day,
       region:WILDS.region||"home",
       ring:Math.min(dw("ring"),MAGPIE.hum()),
@@ -419,11 +420,11 @@ function step(dt){
       buoy:Math.hypot(bu.x-cam.position.x,bu.z-cam.position.z)
     })
   }
-  {const q=D.on&&!ride&&!D.in&&!menuUp,e=PLACES.tick(q?D.p:{x:cam.position.x,y:1e4,z:cam.position.z},t);if(e)placeCard(e)}
+  {const q=D.on&&!ride&&!D.in&&!menuUp&&!FILM.on,e=PLACES.tick(q?D.p:{x:cam.position.x,y:1e4,z:cam.position.z},t);if(e)placeCard(e)}
   RUINS.step(dt,t);
   MAGPIE.step(dt,t);
   FLATTOP.step(dt,t);
-  LOOT.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry&&!D.sub&&!menuUp,p:D.p,fw});
+  LOOT.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry&&!D.sub&&!menuUp&&!FILM.on,p:D.p,fw});
   ABOARD.step(dt);
   fleetStep(dt,t);
   SURFACE.update(dt,t,{on:D.on&&!ride&&(!D.in||D.boat)&&!D.dry,above:D.boat,time:city.time,day});
@@ -432,7 +433,7 @@ function step(dt){
   INV.step();
   TOOLBAR.step(dt);
   SUPPORT.step(dt);
-  VOICE.step(dt);
+  if(!FILM.on)VOICE.step(dt);
   NOISES.step(dt);
   SOUND.tick(dt,{
     swim:D.on&&!D.dry&&!D.in,
@@ -582,6 +583,7 @@ window.FATHOM={
   RUINS,
   MAGPIE,
   FLATTOP,
+  FILM,
   podC,
   jelly,
   eels,
