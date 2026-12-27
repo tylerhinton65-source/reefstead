@@ -129,8 +129,6 @@ function courier(){
   for(let i=0;i<p.count;i++){const z=p.getZ(i)/.3,f=1-.38*Math.max(0,-z);p.setXYZ(i,p.getX(i)*f,p.getY(i)*.72*f,z*(z<0?.62:.42))}
   g.computeVertexNormals();
   k.add(g,WHT,0,null,GLOSS);
-  // a coral band round the back
-  k.add(new T.CylinderGeometry(.203,.222,.07,36,1,true).rotateX(-PI/2).scale(1,.72,1),COR,0,k.m(0,0,-.27),GLOSS);
   // one round eye, with a ring of light
   k.sp(.15,0,.02,.31,'#0c2a34',0,1,.9,.7,20);
   k.to(.15,.018,0,.02,.335,TEA,1,0,0,TAU,30);
