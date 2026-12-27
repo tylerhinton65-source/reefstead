@@ -41,6 +41,9 @@ const bed=(a,b)=>{
 function ground(x,z,h){
   const[a,b]=local(x,z),d=Math.hypot(a,b);
   if(d>P.reach)return h;
+  return mix(P.y+floor(a,b),h,ss(P.flat,P.reach-2,d))
+}
+function floor(a,b){ // the sand near her, measured from P.y
   let y=bed(a,b);
   const k=indoors(a,b);
   if(k){
@@ -48,7 +51,7 @@ function ground(x,z,h){
     const low=(LOWY[0]*(a-LOWY[3])+LOWY[2]*(b-LOWY[5]))/-LOWY[1]+LOWY[4],drift=ss(12,1,Math.hypot(a-12,(b-7)*.8))*1.1;
     y=mix(y,Math.min(y,low-.3+drift+(drift?bed(a*3,b*3)*.12:0)),k)
   }
-  return mix(P.y+y,h,ss(P.flat,P.reach-2,d))
+  return y
 }
 // 1 inside the hull, 0 outside
 const indoors=(a,b)=>Math.abs(b)>50||Math.abs(a)>15?0:(1-ss(-.5,2,Math.abs(a+.35)-half(b,P.low+1)))*(1-ss(44,48,b))*(1-ss(40,46,-b));
@@ -427,10 +430,11 @@ function lifts(){ // the two elevators. The front one is down, the back one stuc
 }
 // a plane standing on a deck. o.y tips it up, o.roll over
 const bird=(x,y,z,ry,o={},solid=1)=>tilt(x,y,z,o.tip||0,ry,o.roll||0,()=>{W.stands(o);if(solid){const g=(o.big?2.72:2.47)*.985;tilt(0,g,0,-.17,0,0,()=>thing((X,Y,Z)=>W.inPlane(o,X,Y,Z),o.fold?7:9.5))}});
-function parked(){ // what still stands in the hangar
+// what still stands in the hangar, in three goes so no single frame has to make it all
+function parked(part){
   const y=P.hang;
-  bird(-6.4,y,18,PI-.12,{fold:1});bird(-1.4,y,24.5,PI+.1,{fold:1,prop:'bent'});bird(5.8,y,27,PI-.25,{fold:1});
-  bird(5.4,y,-12,.2,{fold:1,big:1});bird(-5.6,y,-10,-.15,{fold:1});bird(5.6,y,-32,-.1,{fold:1,open:1});bird(-6,y,-33.5,.3,{fold:1,big:1});
+  if(part==0){bird(-6.4,y,18,PI-.12,{fold:1});bird(-1.4,y,24.5,PI+.1,{fold:1,prop:'bent'});bird(5.8,y,27,PI-.25,{fold:1});return}
+  if(part==1){bird(5.4,y,-12,.2,{fold:1,big:1});bird(-5.6,y,-10,-.15,{fold:1});bird(5.6,y,-32,-.1,{fold:1,open:1});bird(-6,y,-33.5,.3,{fold:1,big:1});return}
   // one taken to pieces, its engine on a stand, and wings hung from the roof
   tilt(-6.6,y,4,0,2.4,0,()=>{tilt(0,1.7,0,0,0,0,()=>{W.plane({l:0,r:0,gear:0,prop:0,open:1});thing((X,Y,Z)=>W.inPlane({l:0,r:0},X,Y,Z)&&Math.abs(X)<1,6.5)});for(const z of[1,-3])for(const s of[-1,1]){pole([s*.9,0,z],[s*.3,1,z],.07,.07,YELLOW,6);box(1,.2,.3,0,.85,z,CANVAS,{kd:47})}});
   tilt(-2.4,y,-1,0,.6,0,()=>{W.motor()});block(-2.4,-1,1.8,1.8,y,y+2.4,.6);
@@ -782,9 +786,9 @@ function ready(){ // aft: the pilots' room on one side of the passage, sewing an
 }
 
 /* ---------- on the flight deck, and all round her on the sand ---------- */
-function topside(){
+function topside(part){
   const y=P.fly;
-  bird(-7.4,y,30,.5,{});bird(7.4,y,33.4,-.35,{fold:1});bird(7.6,y,-20,.25,{big:1,l:.05,prop:'bent'});bird(-7,y,-27,-.3,{fold:1,open:1});bird(-8,y,57,.15,{fold:1});
+  if(part==0){bird(-7.4,y,30,.5,{});bird(7.4,y,33.4,-.35,{fold:1});bird(7.6,y,-20,.25,{big:1,l:.05,prop:'bent'});bird(-7,y,-27,-.3,{fold:1,open:1});bird(-8,y,57,.15,{fold:1});return}
   // one that nearly went over the edge
   tilt(12.6,y+1.1,58,.5,1.2,.1,()=>{W.plane({prop:'bent',r:.02});thing((X,Y,Z)=>W.inPlane({},X,Y,Z),9)});
   tilt(4.4,y,-9,0,.9,0,W.tractor);block(4.4,-9,1.7,2.8,y,y+1.6,.9);
@@ -864,12 +868,15 @@ function*parts(s){
   yield p('galleries',[0,18,0],60,150,galleries,null);
   yield p('hangar',[0,14,0],58,0,hangar);
   yield p('lifts',[0,14,0],52,90,lifts);
-  yield p('parked',[0,12,0],42,70,parked);
+  yield p('parked fore',[0,12,23],14,70,()=>parked(0));
+  yield p('parked aft',[0,12,-22],22,70,()=>parked(1));
+  yield p('hangar things',[0,12,0],58,70,()=>parked(2));
   yield p('fore',[0,11,0],72,60,fore);
   yield p('island',[-16,26,3],16,0,isleShell);
   yield p('mast',[-16,38,5],10,0,mast,null);
   yield p('island rooms',[-16,24,9],10,40,isleRooms);
-  yield p('topside',[0,21,10],52,0,topside,null);
+  yield p('planes on deck',[0,21,10],52,0,()=>topside(0),null);
+  yield p('topside',[0,21,10],52,0,()=>topside(1),null);
   for(const[n,z,r,f]of[['engines',-26,16,engines],['boilers',-1,13,boilers],['magazine',17,9,magazine],['stores',34,12,stores],['sickbay',16,11,sickbay],['mess',30,11,mess],['bunks',48,12,bunks],['ready',-48,11,ready]])yield p(n,[0,5,z],r,n=='boilers'?70:36,f);
   for(let i=0;i<PLANES.length;i++)yield p('plane '+i,[PLANES[i][0],2,PLANES[i][1]],9,0,()=>flock(i),null);
   yield p('strewn',[20,2,5],40,110,strewn,null);
@@ -879,7 +886,7 @@ function*parts(s){
   api.made=true
 }
 const api={PLAN,ground,near,over,calm,lawn,tone,solid,parts,toShip,toWorld,worldM,lamps,signs,plants,subM,made:false,site:null};
-const w3=(x,y,z)=>{const v=new T.Vector3(x,y,z).applyMatrix4(tiltM);return[v.x,v.y-bed(0,0),v.z]};
+const w3=(x,y,z)=>{const v=new T.Vector3(x,y,z).applyMatrix4(tiltM);return[v.x,v.y-floor(0,0),v.z]};
 api.placed=w3; // a spot on the ship, measured from the sand under her middle, as finds and crates want it
 const onSub=(x,y,z)=>{const v=new T.Vector3(x,y,z).applyMatrix4(subM);return w3(v.x,v.y,v.z)};
 api.onSub=onSub;

@@ -50,6 +50,17 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const e={t:'everin',x:0,y:0,z:0};base.it.push(e);const lit=EVERLIGHT.near({x:2,y:1.6,z:2})&&!EVERLIGHT.near({x:30,y:1.6,z:2});base.it.pop();
     const n1=lights();LOOT.load(was);Object.assign(F.G.res,res);F.G.story=story;F.G.dev=dev;MAGPIE.go();go(1);
     return{frames,worst:Math.round(worst),fail:!MAGPIE.made?'the ship was never finished':!shut?'the shortcut shows outside dev mode':!open?'no shortcut in dev mode':Math.hypot(at[0]-66,at[2]-58)>8?'the shortcut went to '+at:shutOut.length?'could not swim into '+shutOut:thru.length?'swam through '+thru:label!='Take the relic'?'could not take the relic, only '+label:hum>10?'the relic does not hum':k0||k1?'everlights before the workbench':!goal?'no hint to carry the relic home':!k2||!kept?'the workbench did not open the everlights':!lit?'an everlight lights the wrong rooms':n1!=n0?'the number of lights changed':0}`);
+  // the aircraft carrier: made a little at a time, a way into every room and the submarine, and steel you can't swim through
+  await run('carrier',`const A=CARRIER,dev=F.G.dev,lights=()=>{let n=0;F.scene.traverse(o=>{if(o.isLight)n++});return n},n0=lights(),at=(q,m)=>m?A.fromSub(...q):A.toWorld(...q);
+    const put=(q,m)=>{D.p.copy(at(q,m));D.v.set(0,0,0);F.G.air=99};let frames=0,worst=0;
+    put([60,30,60]);while(!FLATTOP.made&&frames++<3000){put([60,30,60]);F.cam.position.copy(D.p);const t=performance.now();FLATTOP.step(1/60,frames/60);worst=Math.max(worst,performance.now()-t)}
+    F.G.dev=true;WILDS.toggle(true);TRAVEL.el.querySelector('[data-t=wreck]').click();F.G.dev=dev;go(1);const here=A.toShip(D.p.x,D.p.y,D.p.z);
+    const swim=(a,t,m,n=260)=>{put(a,m);const q=at(t,m);let near=99;for(let i=0;i<n&&near>1;i++){const x=q.x-D.p.x,y=q.y-D.p.y,z=q.z-D.p.z;near=Math.hypot(x,y,z);D.yaw=Math.atan2(-x,-z);D.pit=Math.atan2(y,Math.hypot(x,z));F.keys.KeyW=1;F.G.air=99;F.step(1/30)}F.keys.KeyW=0;return near<=1};
+    const shutOut=[],thru=[];
+    for(const[n,a,t,m]of[['the boilers',[24,5,5],[2,4.6,4]],['the engines',[0,4,-6],[0,4,-16]],['the magazine',[0,4,8],[0,4,14]],['the stores',[0,4,21],[0,4,27]],['the cold room',[0,4,32],[0,4,38]],['the mess',[0,3.6,26.5],[0,8.6,26.5]],['the bunks',[0,8,33],[0,8,42]],['the hangar by the lift',[0,26,44],[0,15,44]],['the ready room',[0,14,-53.5],[0,8.5,-53.5]],['the tower',[-6,22,4.3],[-15,22,4.3]],['the submarine',[0,.4,-8],[0,.4,2],1]])if(!swim(a,t,m))shutOut.push(n);
+    for(const[n,a,t,m]of[['the side',[-24,8,40],[-4,8,40]],['the flight deck',[8,24,10],[8,14,10]],['the hangar floor',[6,13,-10],[6,7,-10]],['the submarine',[8,0,4],[0,0,4],1]])if(swim(a,t,m,160))thru.push(n);
+    const n1=lights();FLATTOP.go();go(1);
+    return{frames,worst:Math.round(worst),fail:!FLATTOP.made?'the ship was never finished':Math.hypot(here[0]-70,here[2]-72)>8?'travel went to '+here:shutOut.length?'could not swim into '+shutOut:thru.length?'swam through '+thru:n1!=n0?'the number of lights changed':0}`);
   // travelling round the map in dev mode: you end up near the place, in open water, looking at it
   await run('travel',`const dev=F.G.dev,story=F.G.story,wrong=[];F.G.dev=true;const visit=(t,x,z,far)=>{WILDS.toggle(true);const b=TRAVEL.el.querySelector('[data-t='+t+']');if(!b)return wrong.push('no button for '+t);b.click();const d=Math.hypot(D.p.x-x,D.p.z-z);
       if(WILDS.open)wrong.push('the map stayed open');if(d>far)wrong.push(t+' is '+Math.round(d)+' m off');if(blocked(D.p.x,D.p.y,D.p.z)||D.p.y<H(D.p.x,D.p.z)+1)wrong.push(t+': inside something');go(.3);if(D.in||D.dry||!D.on)wrong.push(t+': not swimming')};
@@ -75,6 +86,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(let i=0;i<210;i++){keep(h.x+1.5,h.y+.2,h.z+.8);D.yaw=Math.atan2(D.p.x-g.p.x,D.p.z-g.p.z);F.step(1/30);gape=Math.max(gape,g.mouth);if(!isFinite(g.p.x+g.yaw+g.mouth))bad++}
     const went=g.p.distanceTo(h),w=GALLEON.toWorld(36,14,0),o=GROUPERS.old;let far=0;
     for(let i=0;i<900;i++){keep(w.x,w.y,w.z);F.step(1/30);if(o.on)far=Math.max(far,o.p.distanceTo(GROUPERS.WRECKS[0].way[0]));if(GALLEON.solid(o.p.x,o.p.y,o.p.z))bad++}
+    const w2=CARRIER.toWorld(40,16,14);FLATTOP.now=true;keep(w2.x,w2.y,w2.z);FLATTOP.step(1/30,0);for(let i=0;i<900;i++){keep(w2.x,w2.y,w2.z);F.step(1/30);if(CARRIER.solid(o.p.x,o.p.y,o.p.z))bad++}
     const home=o.on;F.load(was);
     if(bad||gape<.4||went<1.5||!home||far<5)throw Error('groupers: '+JSON.stringify({bad,gape,went,home,far}));
     return{gape,went,far}`);
