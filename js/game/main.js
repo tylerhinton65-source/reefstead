@@ -283,9 +283,8 @@ function step(dt){
     if(b.subs)b.subs.forEach(s=>moveSub(s,dt))
   }
   for(const d of decor){
-    const q=d.im.boundingSphere.center.distanceTo(cam.position)-d.im.boundingSphere.radius,n=d.hi&&level<3&&q<(D.on?(coarse?1:7):-1);
-    d.im.visible=!n&&q<d.see*SEE;
-    if(d.hi)d.hi.visible=!!n
+    const q=d.im.boundingSphere.center.distanceTo(cam.position)-d.im.boundingSphere.radius,seen=q<d.see*SEE;
+    CLOSEBY.show(d,q,seen)
   }
   const low=D.on||!!ride;
   shells.visible=ferns.visible=low;
