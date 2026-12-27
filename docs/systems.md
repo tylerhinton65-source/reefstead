@@ -513,6 +513,13 @@ The barest region until Tyler asked to fill in the sparse ones (Dec 27 2026). It
 - A pool is one small mesh that follows the ground, with the vents' lava effect. It sits in the square's own list (`c.big`) with an empty plant list, so `wilds.js` hides and drops it with the square.
 - It keeps off level ground for bases, gardens, vents, landmarks and Hearth Hollow.
 
+## Table Reefs (`js/game/mesas.js`, `MESALIFE`)
+Red rock country under the sea (Dec 27 2026): striped stone pillars with caps, stone arches and balanced boulders, coral growing on top of all of them. Between them: coral tables, giant clams, sea fans, candy pillars, or nothing.
+- `PATCH` is what a square can be, `BIGS` the big stones, at most one in every 3 by 3 squares, on the highest level ground there. "Next big stone" in dev mode travel shows them.
+- `SHAPE` says where each stone is solid and where its coral sits. If you change a stone's shape, change that too.
+- `planter`, `clear` and `rough` come from `embers.js`: use them for the next region as well.
+- A stone you build over is hidden, and so is what you bump into (`off`).
+
 ## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome in `game/reef.js`, `game/drift.js`)
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.
 - The beams are drawn in the quarter-size glow pass, 14 short steps a pixel, stopped by the depth picture so hills and buildings cut them. Phones have no depth picture, so theirs reach less far and are fainter. Light close to you is left out, or your hands turn milky. In that loop use `textureLod`: Windows gets slow to prepare plain texture reads in loops.
