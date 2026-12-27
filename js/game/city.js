@@ -48,8 +48,6 @@ CARRIER.site=PLACES.sites.find(b=>b.t=='wreck');
 for(const b of PLACES.sites)b.g.traverse(o=>{if(o.userData)o.userData.site=1});
 
 /* ---------- Monorail ---------- */
-const mBeam=new T.MeshStandardMaterial({color:0xdfe9e7,roughness:.45,envMapIntensity:.5}),mLine=new T.MeshBasicMaterial({color:0x3df0dc}),mPyl=new T.MeshStandardMaterial({color:0x1c5061,roughness:.6});
-const pylG=new T.BoxGeometry(1.7,.35,.6),footG=new T.CylinderGeometry(.9,1.2,.5,14),bandG=new T.TorusGeometry(.3,.06,6,16);
 function route(a,b,floor,sa,sb){ // grid search around buildings, then rounded corners
   const A=!floor&&MONO.berth(a,sa),B=!floor&&MONO.berth(b,sb),a0=a,b0=b; // stations in a base: the track starts along the platform
   if(A)a=A.lead;
@@ -119,36 +117,14 @@ function addL(a,b,sa,sb,hard){
   if(!way||hard&&way.pts.steep>TRACK.STEEP+.005)return hard&&way?{steep:way.pts.steep}:null;
   ({sa,sb}=way);
   const pts=way.pts;
-  const g=new T.Group(),cv=new T.CatmullRomCurve3(pts),n=pts.length*2;
-  const beam=new T.Mesh(new T.TubeGeometry(cv,n,.44,8),mBeam);
-  beam.castShadow=beam.receiveShadow=true;
-  g.add(beam);
-  {const lo=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p.x,p.y-.62,p.z)));const m=new T.Mesh(new T.TubeGeometry(lo,n,.15,6),mPyl);g.add(m)}
-  for(const s of[-1,1]){
-    const side=new T.CatmullRomCurve3(pts.map((p,i)=>{
-      const q=pts[Math.min(i+1,pts.length-1)],o=pts[Math.max(i-1,0)],dx=q.x-o.x,dz=q.z-o.z,d=Math.hypot(dx,dz)||1;
-      return new T.Vector3(p.x+dz/d*.42*s,p.y,p.z-dx/d*.42*s)
-    }));
-    g.add(new T.Mesh(new T.TubeGeometry(side,n,.07,4),mLine))
+  const g=new T.Group(),cv=new T.CatmullRomCurve3(pts),n=pts.length*2,k=new Kit,on=TRACK.pylons(pts,city.l);
+  // twice as many points as the way itself, so the beam is smooth in curves
+  RAILKIT.beam(k,Array.from({length:n-1},(_,i)=>cv.getPoint(i/(n-2))),on.map(i=>i*2));
+  for(const i of on){
+    const p=pts[i],q=pts[i+1],y=H(p.x,p.z);
+    RAILKIT.pylon(k,p.x,y,p.z,Math.atan2(q.x-p.x,q.z-p.z),p.y-y)
   }
-  for(let i=5;i<pts.length-4;i+=7){
-    const p=pts[i],h=p.y-H(p.x,p.z)+1,m=new T.Mesh(new T.CylinderGeometry(.24,.42,h,12),mBeam),q=pts[i+1];
-    m.position.set(p.x,p.y-h/2-.3,p.z);
-    m.castShadow=m.receiveShadow=true;
-    g.add(m);
-    const e=new T.Mesh(pylG,mPyl);
-    e.position.set(p.x,p.y-.35,p.z);
-    e.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);
-    g.add(e);
-    const f=new T.Mesh(footG,mPyl);
-    f.position.set(p.x,H(p.x,p.z)+.15,p.z);
-    f.receiveShadow=true;
-    g.add(f);
-    const r=new T.Mesh(bandG,mLine);
-    r.position.set(p.x,p.y-1.900,p.z);
-    r.rotation.x=PI/2;
-    g.add(r)
-  }
+  g.add(build(bakeKit(k)));
   const len=cv.getLength(),nc=clamp(Math.floor((len-7)/6.500),2,a.m||b.m?3:4),cars=Array.from({length:nc},(_,i)=>{const m=vehicle(i&&i<nc-1?'trainMid':'trainNose');m.traverse(o=>{o.castShadow=false});g.add(m);return m});
   cv.arcLengthDivisions=Math.max(200,n*2);
   cv.updateArcLengths();
@@ -161,7 +137,7 @@ function addL(a,b,sa,sb,hard){
 }
 function dropL(l){
   scene.remove(l.g);
-  l.g.traverse(o=>{if(o.geometry&&o.geometry.type=='TubeGeometry')o.geometry.dispose()});
+  l.g.traverse(o=>{if(o.geometry&&!o.userData.train)o.geometry.dispose()});
   city.l.splice(city.l.indexOf(l),1);
   if(ride&&ride.o==l)stopRide();
   dirtyShadow=true

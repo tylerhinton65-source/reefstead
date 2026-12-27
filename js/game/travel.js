@@ -6,7 +6,7 @@
    the place. Outside dev mode nothing of this shows. */
 const TRAVEL=(()=>{
 const FACE={cave:2.2,arch:3.49,outpost:2.35};
-const turn={garden:0,vent:0}; // the next one of each, so every press shows another
+const turn={garden:0,sand:0,vent:0}; // the next one of each, so every press shows another
 const site=t=>PLACES.sites.find(b=>b.t==t);
 
 /* Let go of whatever you were doing and swim. */
@@ -77,7 +77,7 @@ function home(){
   const span=k=>[Math.min(...big.map(q=>q[k])),Math.max(...big.map(q=>q[k]))],[x0,x1]=span('x'),[y0,y1]=span('y'),[z0,z1]=span('z');
   return{x:(x0+x1)/2,z:(z0+z1)/2,y:y0+(y1-y0)*.4+1.6,r:Math.max(4,Math.hypot(x1-x0,z1-z0)/2)}
 }
-// gardens or vents nobody has built over, nearest to the middle of the map first
+// gardens, finds or vents nobody has built over, nearest to the middle of the map first
 const sorted=L=>[...L].filter(q=>!base.m.some(m=>cellsOf(m).some(([i,k])=>Math.hypot(i*CE-q.x,k*CE-q.z)<(q.r||4)))).sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z));
 function next(kind,L,name){
   L=sorted(L);
@@ -93,7 +93,8 @@ function go(t){
   if(t=='atlantis')RUINS.go();
   else if(t=='galleon')MAGPIE.go();
   else if(t=='wreck')FLATTOP.go();
-  else if(t=='garden')next(t,GARDENS,'Coral garden');
+  else if(t=='garden')next(t,[...GARDENS,...OASES.samples(1)],'Coral garden');
+  else if(t=='sand')next(t,OASES.finds(2),'Find in the sands');
   else if(t=='vent')next(t,VENTS,'Hot vent');
   else if(t=='boat'){
     const b=SHIP.b.g.position;
@@ -141,6 +142,7 @@ function list(){
   const first=['atlantis','galleon'],rank=b=>(first.indexOf(b.t)+1)||9;
   for(const b of[...PLACES.sites].sort((a,b)=>rank(a)-rank(b)))add(b.t,TYPES[b.t].name);
   add('garden','Next coral garden');
+  add('sand','Next find in the sands');
   add('vent','Next hot vent')
 }
 let opened=false;
