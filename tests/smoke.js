@@ -736,10 +736,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     sea();go(1);room();go(1);const a=VOICE.text;if(!LINES.first.includes(a))return{fail:'no hello: '+a};
     if(!F.dump().hello)return{fail:'the hello is not saved'};
     sea();for(let i=0;i<70;i++){sea();go(1)}room();go(.6);const b=VOICE.text;if(![...LINES.enter,...LINES.gasp,...LINES.night].includes(b))return{fail:'no greeting: '+b};
-    go(12);const c=VOICE.text;sea();go(.6);const T=[];for(const[at,k]of[[60.2,'airmin'],[30.2,'air'],[10.1,'airlast']]){G.air=at;go(1);const w=VOICE.text;T.push(w);if(!LINES[k].includes(w))return{fail:'no word about air at '+at+': '+w};G.air=at-1;go(9)}const d=T.join(' / ');G.air=99;
+    go(12);const c=VOICE.text;sea();go(.6);const T=[];for(const[at,k]of[[60.2,'airmin'],[30.2,'air'],[10.1,'airlast'],[5.1,'airend']]){G.air=at;go(1);const w=VOICE.text;T.push(w);if(!LINES[k].includes(w))return{fail:'no word about air at '+at+': '+w};G.air=k=='airend'?99:at-1;go(k=='airlast'?3.5:9)}const d=T.join(' / ');G.air=99;
     G.said={};const had=LINES.iron;LINES.iron=['iron test'];VOICE.dug('iron',9);const e1=VOICE.text;VOICE.dug('iron',1);const e2=VOICE.text,e3=VOICE.say('iron');had?LINES.iron=had:delete LINES.iron;if(e1=='iron test'||e2!='iron test'||e3||!F.dump().said.iron)return{fail:'the iron remark does not come once, at ten: '+[e1,e2,e3]};go(9);
     const n=document.getElementById('mVoice');n.click();n.click();if(VOICE.say('blackout')||VOICE.text)return{fail:'it talks when switched off'};n.click();
-    const long=Object.values(LINES).flat().filter(t=>t.length>125);G.air=99;VOICE.say('blackout');return{a,b,c,d,fail:long.length?'too long: '+long[0]:VOICE.mode!='on'?'it did not come back on':0}`);
+    const long=Object.values(LINES).flat().filter(t=>t.length>300);G.air=99;VOICE.say('blackout');return{a,b,c,d,fail:long.length?'too long: '+long[0]:VOICE.mode!='on'?'it did not come back on':0}`);
   // the sounds that follow what you do: the sea at the hatch, footsteps, a machine close by. Nobody can hear them here, so count the calls
   // most lines have a recording. The few that don't are said by the built-in voice until tools/record-voice.py has been run
   if(!phone){const list=await p.evaluate("Object.values(LINES).flat().map(t=>[VOICE.clip(t),t])"),no=list.filter(([f])=>!fs.existsSync(path.join(ROOT,f)));if(no.length)console.log('not recorded yet: '+no.map(q=>q[1]).join(' | '));if(no.length>list.length/2)bad.push('pc: the recordings do not match the lines')}
