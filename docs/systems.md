@@ -531,6 +531,7 @@ She is called PAM, Personal Aquatic Manager. A dry, kind computer that greets yo
 
 ## Arms (`arms.js`)
 `ARMS.mk(k,{suit,trim,glove})` takes colors, so new dive suits can recolor them.
+**Swimming (Dec 27 2026):** `STROKE` in `js/game/hands.js` is one breaststroke as a short table: reach, palms out, sweep wide, pull in, slip forward. Each row says where the wrist is and how the forearm, hand and fingers turn; the game draws a smooth line through them, and swimming faster strokes faster. At rest the hands scull slowly. The wrist bends because hand and sleeve are two meshes (`part`), and `ARMS.fingers` curls the fingers by moving corners, so there is no extra effect to prepare. For a picture of one moment: `HANDS.at(.47)`, then `F.step(.0001)`.
 
 ## Saved games and pausing (`game/saves.js`)
 Each game is one entry in browser storage and saves itself every 8 seconds, when paused and when leaving. A small "Saved" sign shows about once a minute (`SAVES.auto`), and every time if a save fails. "Save game" also makes a save point (`point:1`), which never changes: opening it carries on as a new game. Names and times are stored inside the save (`name`, `at`). A save that will not open is left alone. "Back up to a file" puts every game in one `.json` file and "Open a backup" adds those games beside the ones already there.
