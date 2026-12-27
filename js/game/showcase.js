@@ -16,6 +16,8 @@ const TOWNS=[
     ...run(-3,-2,4),...over(-3,-2,4,1),...up('twist',-1,3,6),
     ...run(2,3,4),['quay',4,3,0,1],
     ...down(0,6,7),['stop',0,8,0,0],
+    // and through the station to a tower on long legs, where the reef drops away
+    ...run(1,4,10),...up('round',5,9,3),
     // north: the spire, the highest of all, and a smaller tower joined to it in the air
     ...down(-6,0,1),...up('spire',-7,-3,8),
     ...run(-11,-8,-2),...over(-11,-8,-2,2),...up('round',-14,-3,4),
@@ -29,13 +31,11 @@ const TOWNS=[
     ...run(-10,-9,10),['bigdome',-13,9,0,0],
     ...run(-4,-3,10),['farmdome',-2,10,0,0]
   ],
-  // a tower on long legs where the reef drops away
-  [...up('round',5,12,3),...run(3,4,13),['stop',2,12,0,0]],
   // a small place to the north, by the rocks
   [...up('round',1,-11,2),...run(-1,0,-10),['stop',-2,-11,0,0]]
 ];
 // where each town has its door to the sea, besides the dock's
-const WAY=['-4,10,2','7,13,1','3,-10,1'];
+const WAY=['-4,10,2','3,-10,1'];
 // what each floor is for, from the ground up, by the corner of its building
 const FILL={
   '-1,3':['canteen','gym','lounge','homes','homes','bar'],
@@ -45,7 +45,7 @@ const FILL={
   '-15,2':['shops','cinema','flats'],
   '-14,3':[,,,'canteen','office','homes','lounge','bar'],
   '-8,9':['canteen','office'],
-  '5,12':['lounge','homes','bar'],
+  '5,9':['lounge','homes','bar'],
   '1,-11':['garden','lounge']
 };
 // floors with other windows than they start with
@@ -57,7 +57,7 @@ const PANES={
   '-15,2':[,'port','tall'],
   '-14,3':[,,,,'tall','tall'],
   '-8,9':[,'tall'],
-  '5,12':[,'tall']
+  '5,9':[,'tall']
 };
 // a few turbines, out where the current is strong. [x, z]
 const TURBINES=[[-96,-14],[-98,6],[-96,26],[-52,-36],[-34,-40]];
@@ -122,9 +122,9 @@ function build(){
   for(const q of SAND)put(...q);
   MONO.link();
   QUAY.link();
-  // the trains. The first two stations are a short walk apart, so both lines go to the third
+  // the trains: one station in the city and one in the north
   const S=base.m.filter(m=>m.t=='stop').map(m=>m.b);
-  for(const[a,b]of[[0,2],[1,2]])if(S[a]&&S[b])addL(S[a],S[b])
+  if(S[1])addL(S[0],S[1])
 }
 const blockedAt=(x,z)=>base.m.some(m=>squares(m).some(([i,k])=>Math.hypot(i*CE-x,k*CE-z)<7));
 /* where you start: swimming in front of the city, looking at the dome */

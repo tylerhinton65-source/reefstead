@@ -3,6 +3,7 @@ const V={x:4,z:4,d:78,yaw:.62,pit:.55,gx:4,gz:4,gd:78,gy:.62,gp:.55};let ride=nu
 function startRide(o,kind){
   unlock();
   ride={o,kind,first:true};
+  HANDS.step(0,U.uT.value,0,innerWidth<innerHeight); // puts your hands away
   rx=ry=0;
   select(null);
   cancel();

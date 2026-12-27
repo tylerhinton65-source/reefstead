@@ -304,7 +304,6 @@ function tower(k,sp){
 }
 /* a garden on a roof that has another tower standing on part of it. `o` is that tower's outline, seen from here: {x, z, R, a, turn} */
 const beyond=(o,x,z)=>{const u=x-o.x,v=z-o.z,[a,b]=o.turn?[Math.abs(v),u]:[Math.abs(u),v];return Math.hypot(Math.max(0,a-o.a),b)-o.R};
-const CORALS=['#ff7a9a','#ff9a5a','#b48cff','#5fd0b0','#ffd25a'];
 function terrace(k,s,L,o,up,line){
   const free=(x,z,m)=>!o||beyond(o,x,z)>m,per=TAU*s.R+4*s.a,n=Math.round(per/.72);
   k.add(band(L,[[.12,3.1],[.42,3.2],[.5,3.38],[.42,3.62],[.3,3.8],[.12,3.83],[.05,3.4]]),PEARL,0,null,0);
@@ -316,15 +315,33 @@ function terrace(k,s,L,o,up,line){
     if(!free(x,z,.9))continue;
     const sit=i%9==4;
     if(sit)k.bx(.72,.07,.44,x,3.78,z,OAK,0,a,0,0,29);
-    k.bx(.74,sit?.34:.42,sit?.36:.86,x,sit?3.58:3.6,z,sit?SILVER:'#7f8f93',0,a);
-    if(!sit)k.bx(.7,.02,.74,x,3.815,z,['#7c6480','#8a7350','#4f7d70'][i%3],0,a,0,0,20);
-    if(!sit)k.fine(()=>{
-      for(let q=0;q<3;q++){
-        const[X,Z]=round(s,t+(hash(i,q)-.5)*.6/n,-.72+(hash(q,i+3)-.5)*.6),h=.3+hash(i,q+9)*.55,c=CORALS[(i*2+q)%5];
-        for(let j=0;j<3;j++){const b=hash(i+q,j)*TAU;k.st([X,3.78,Z],[X+S(b)*h*.4,3.78+h*(.7+.15*j),Z+C(b)*h*.4],.05,c,4)}
-      }
-    });
+    if(sit)k.bx(.74,.34,.36,x,3.58,z,SILVER,0,a);
+    else{
+      trough(k,s,i/n,(i+1)/n,-1.17,-.27);
+      PLANTING.bed(k,i,(u,v)=>round(s,t+u*.9/n,-1.03+v*.66),3.8,.86)
+    }
     if(i%3==1){const[X,Z]=round(s,t,-1.55);if(free(X,Z,.5))k.cy(.07,.07,.02,X,3.41,Z,GLOW,1,12)}
+  }
+}
+// one stretch of a planted bed, cut to the curve so that it runs on into the next. From t to e round the outline, between two distances from it
+function trough(k,s,t,e,r0,r1){
+  const p=[],ix=[],q=[],iq=[],at=(u,r,y,L)=>{const[x,z]=round(s,u,r);L.push(x,y,z)};
+  for(const u of[t,e]){
+    for(const[r,y]of[[r1,3.4],[r1,3.84],[r1-.06,3.84],[r1-.06,3.78],[r0+.06,3.78],[r0+.06,3.84],[r0,3.84],[r0,3.4]])at(u,r,y,p);
+    at(u,r1-.05,3.8,q);
+    at(u,(r0+r1)/2,3.86,q);
+    at(u,r0+.05,3.8,q)
+  }
+  for(let i=0;i<7;i++)if(i!=3)ix.push(i,i+8,i+1,i+1,i+8,i+9);
+  ix.push(0,1,7,1,6,7,8,15,9,9,15,14); // the two ends
+  for(let i=0;i<2;i++)iq.push(i,i+3,i+1,i+1,i+3,i+4);
+  for(const[P,I,c,d]of[[p,ix,'#a9b4b6',0],[q,iq,'#4a3428',20]]){
+    const g=new T.BufferGeometry;
+    g.setAttribute('position',new T.Float32BufferAttribute(P,3));
+    g.setIndex(I);
+    const f=g.toNonIndexed();
+    f.computeVertexNormals();
+    k.add(f,c,0,null,d)
   }
 }
 /* the underside: a smooth bowl that settles into the sand, on legs where the ground falls away */
@@ -368,12 +385,8 @@ function roofLong(k,s,L,sp){
   // beds of soft coral round the edge
   const B=outline({R:s.R-.75,a:s.a});
   k.add(band(B,[[.55,3.62],[.55,3.86],[-.55,3.86],[-.55,3.62]]),SILVER,0,null,0);
-  k.fine(()=>{
-    for(let i=0;i<70;i++){
-      const[x,z]=round(s,i/70+hash(i,3)*.01,-.75+(hash(i,7)-.5)*.7),h=.3+hash(i,2)*.5,c=['#ff7a9a','#ff9a5a','#b48cff','#5fd0b0','#ffd25a'][i%5];
-      for(let j=0;j<3;j++){const a=hash(i,j)*TAU;k.st([x,3.84,z],[x+S(a)*h*.4,3.84+h*(.7+.3*j/2),z+C(a)*h*.4],.045,c,5,.12)}
-    }
-  });
+  const n=Math.round((TAU*s.R+4*s.a)/.74);
+  for(let i=0;i<n;i++)if(i%8!=5)PLANTING.bed(k,i,(u,v)=>round(s,(i+.5+u*.9)/n,-1.1+v*.7),3.86,.8);
   // two arches hold a ring of light over the terrace
   for(const e of[-1,1]){
     const P=[];
