@@ -10,6 +10,9 @@ const {Kit}=MODELS,small=matchMedia('(pointer:coarse)').matches,V=(x,y,z)=>new T
 const HIP=.93,ARM=.55,SH=[.172,.462,-.008],HEAD=[0,.765,-.01],EYE=[.0368,.775,.0592,.0246],DARK='#26343a',PALE='#e9efe9';
 // cut: 0 a bib, 1 stripes, 2 coloured shoulders, 3 a padded vest. has: something of their own (extraKit)
 // size: how tall. hip, waist, chest, belly, limb: how broad each part is. bust, jaw: a little shape
+// real: true human proportions, from js/real.js. cut 4: shirt, tie and slacks. age: how lined the face is, neck: how thick, thin: how bare the crown
+const JERRY={id:'jerry',real:1,cut:4,n:'Jerry',style:'office',suit:'#b7c6da',trim:'#7c2630',skin:'#d9a184',hair:'#5d5148',iris:'#6b5a42',lip:'#ab6a60',
+  size:1,hip:1.03,waist:1.06,chest:1.02,belly:.9,limb:1.02,bust:0,jaw:1.03,nose:1.12,neck:1.04,age:.8,thin:.8,shadow:.35,smile:.5};
 const WHO=[
   {id:'wren',cut:0,has:'studs',n:'Wren',style:'twists',suit:'#e2603a',trim:'#f2e9d8',skin:'#8a5638',hair:'#2a1d1a',iris:'#5a3418',lip:'#7d3a35',size:.975,hip:1.02,waist:.86,chest:.93,belly:0,limb:.94,bust:1,jaw:.93,smile:.9},
   {id:'juno',cut:2,n:'Juno',style:'tail',suit:'#2a8f96',trim:'#ffc65a',skin:'#efbf9d',hair:'#b5502a',iris:'#3f8a63',lip:'#c4605a',size:.95,hip:1,waist:.84,chest:.9,belly:0,limb:.9,bust:.85,jaw:.9,smile:1,freckles:1},
@@ -62,6 +65,7 @@ function torso(w,e,y,z){
   return smin(d,cone(e,y,z,.03,.545,-.02,.14,.478,-.014,.04,.032),.05)
 }
 function body(w,x,y,z){
+  if(w.real)return real.body(w,x,y,z);
   const e=Math.abs(x),l=w.limb;
   let d=1;
   if(y>-.24)d=torso(w,e,y,z);
@@ -98,10 +102,13 @@ function body(w,x,y,z){
 // the opening between the eyelids, in eyeball sizes: how high the edge is at a, from the inner corner (-1) to the outer (1)
 const LID=[a=>.52-.6*a*a+.11*a,a=>-.44+.5*a*a+.05*a];
 // how far the lids come in: [upper, lower]. A smile lifts the lower one
-const lids=w=>[w.bust?.03:.13,.05];
+const lids=w=>w.real?[w.bust?.14:.27,.1]:[w.bust?.03:.13,.05];
+const eyeOf=w=>w.real?REAL.EYE:EYE,mouthOf=w=>w.real?REAL.MOUTH:[-.0535,.0235,-.0325,1];
 // the face is modelled at rest, with only a part of the smile. The rest comes and goes (feel in folk.js)
 const REST=.4;
+const real=REAL.shapes({smin,smax,cone,egg,ss,LID,lids,SH,sA,cA,REST});
 function head(w,x,Y,z){
+  if(w.real)return real.head(w,x,Y,z);
   const e=Math.abs(x),y=Y-.76,j=w.jaw,o=w.nose||1,[EX,EY,EZ,ER]=EYE,[lu,ld]=lids(w);
   let d=egg(e,y,z,0,.036,-.022,.0825,.097,.1);
   d=smin(d,egg(e,y,z,0,-.022,.012,.066,.082,.068),.045);
@@ -296,6 +303,7 @@ function lock(k,p,w,h,c,n,m,shape,rib=0,kd=42,col='#ffffff'){
 /* ---- hair. Directions from the middle of the head: f round it (0 the face), l up or down, both in degrees ---- */
 const LINE=[[0,44],[25,42],[45,33],[60,16],[72,2],[80,8],[92,16],[108,12],[125,-14],[180,-34]]; // the hairline. folk.js paints the same one
 const line=f=>{f=Math.abs(f);for(let i=1;i<LINE.length;i++)if(f<=LINE[i][0]){const[a,b]=LINE[i-1],[c,d]=LINE[i];return mix(b,d,(f-a)/(c-a))}return -34};
+const lineOf=(w,f)=>line(f)+(w.thin?REAL.thin(f,w.thin):0);
 const HC=V(...HEAD),dir=(f,l)=>{f*=PI/180;l*=PI/180;return V(S(f)*C(l),S(l),C(f)*C(l))};
 function onHead(w,d,up){
   let r=.2;
@@ -306,7 +314,7 @@ const rnd=(a,b=1)=>MODELS.hash(a*1.37+.31,b*2.11+.7);
 // a lock that follows the skull from one direction to another
 const over=(w,a,b,up,n=5)=>Array.from({length:n+1},(_,i)=>{const u=i/n;return onHead(w,a.clone().lerp(b,u).normalize(),typeof up=='function'?up(u):up)});
 // where the strands run to (or from), for the paint: folk.js draws every strand from it. Directions as in dir()
-const POLE={twists:[180,48],tail:[180,30],bun:[180,58],swept:[180,-36],bob:[24,82],bangs:[180,84],crop:[180,58],afro:[180,60],curls:[180,60],scarf:[180,60],bald:[180,60]};
+const POLE={twists:[180,48],tail:[180,30],bun:[180,58],swept:[180,-36],bob:[24,82],bangs:[180,84],crop:[180,58],afro:[180,60],curls:[180,60],scarf:[180,60],bald:[180,60],office:[180,-30]};
 /* Hair is one solid shape on the skull, thin at the hairline, with grooves where it falls into locks. The strands are painted.
    Loose ends (a fringe, a ponytail) are a few big locks on top. */
 function* hairKit(k,w,far){
@@ -328,7 +336,7 @@ function* hairKit(k,w,far){
   };
   // hair of a thickness t(el,az,front) on the skull, el and az in degrees. grooves: g(turn round the pole, distance from it)
   const cap=(t,g,edge=.0016)=>(x,y,z)=>{
-    const dy=y-HC.y,dz=z-HC.z,l=Math.hypot(x,dy,dz)||1e-4,el=Math.asin(cl(dy/l,-1,1))*57.3,a=Math.atan2(x,dz)*57.3,h=line(a),c=cl((x*G.x+dy*G.y+dz*G.z)/l,-1,1),s=Math.sqrt(1-c*c);
+    const dy=y-HC.y,dz=z-HC.z,l=Math.hypot(x,dy,dz)||1e-4,el=Math.asin(cl(dy/l,-1,1))*57.3,a=Math.atan2(x,dz)*57.3,h=lineOf(w,a),c=cl((x*G.x+dy*G.y+dz*G.z)/l,-1,1),s=Math.sqrt(1-c*c);
     let d=head(w,x,y,z)-t(el,a)*ss(-3,15,el-h)-.0012;
     if(g&&!far)d+=g(Math.atan2(x*Y.x+dy*Y.y+dz*Y.z,x*X.x+dy*X.y+dz*X.z),Math.acos(c),s)*ss(0,14,el-h);
     return smax(d,(h-el)*edge*Math.min(1,l*12),.005)
@@ -348,6 +356,9 @@ function* hairKit(k,w,far){
     const q=st=='afro'?[0,.818,-.026,.137,.128,.137,.0055,118]:[0,.81,-.018,.101,.112,.118,.0115,74];
     const f=(x,y,z)=>{const Q=y-HC.y,Z=z-HC.z,l=Math.hypot(x,Q,Z)||1e-4,el=Math.asin(cl(Q/l,-1,1))*57.3,a=Math.atan2(x,Z)*57.3;return smax(egg(x,y,z,q[0],q[1],q[2],q[3],q[4],q[5])+(far?0:q[6]*curl(x,y,z,q[7])),(line(a)-el)*.0016*Math.min(1,l*12),.006)};
     yield*solid(f,...BOX,.0072)
+  }else if(st=='office'){
+    // short at the sides and back, combed back
+    yield*solid(cap((e,a)=>mix(.0045,.0085,ss(-25,15,e))*mix(1,.3,ss(85,55,Math.abs(a))*ss(15,45,e)),(a,th,s)=>.55*locks(a,th,s)),...BOX,.0055)
   }else if(st=='crop'){
     yield*solid(cap(el=>.004+.0095*ss(18,62,el),(a,th,s)=>.0022*s*fold(a+.2*S(th*4),19)),...BOX,.0066)
   }else if(st=='scarf'){
@@ -471,7 +482,10 @@ function* beard(k,w,far,L,solid){
   for(const s of[-1,1])L([V(s*.001,.7225,.1035),V(s*.013,.721,.1),V(s*.0265,.7135,.0885),V(s*.034,.701,.0755)],long?.0078:.0052,long?.0062:.004,u=>Math.pow(S(PI*(.2+.76*u)),.6),V(0,.72,.03))
 }
 function* faceKit(k,w,far){
-  const q=small?1.35:1,g=yield*carving((x,y,z)=>head(w,x,y,z),[-.115,.545,-.14],[.115,.9,.135],far?.0155:[
+  const q=small?1.35:1,g=yield*carving((x,y,z)=>head(w,x,y,z),[-.115,w.real?.52:.545,-.14],[.115,.905,.135],far?.0155:w.real?[
+    lines(-.112,.112,x=>q*(Math.abs(Math.abs(x)-.032)<.021?.0019:Math.abs(x)<.055?.0028:.0062)),
+    lines(.52,.905,y=>q*(y>.688&&y<.709?.0017:y>.756&&y<.787?.0015:y>.665&&y<.8?.0036:.0085)),
+    lines(-.14,.128,z=>q*(z>.045?.0027:.0085))]:[
     lines(-.112,.112,x=>q*(Math.abs(x)<.062?.0039:.0085)),
     lines(.545,.9,y=>q*(y>.694&&y<.721?.0021:y>.748&&y<.802?.0028:y>.67&&y<.82?.0048:.0105)),
     lines(-.14,.128,z=>q*(z>.055?.0034:.0105))]);
@@ -479,8 +493,8 @@ function* faceKit(k,w,far){
   if(!far){
     const P=g.attributes.position,I=g.index.array,J=[],bald=w.style=='bald',veil=w.style=='scarf',gone=i=>{
       const x=P.getX(i),y=P.getY(i),z=P.getZ(i)-HC.z,Y=y-HC.y,a=Math.abs(Math.atan2(x,z))*57.3;
-      if(y<.56||veil&&(z<.02||Math.abs(x)>.078||y<.655||y>.86))return true;
-      return!bald&&!veil&&Math.asin(cl(Y/(Math.hypot(x,Y,z)||1),-1,1))*57.3>line(a)+11
+      if(y<(w.real?.535:.56)||veil&&(z<.02||Math.abs(x)>.078||y<.655||y>.86))return true;
+      return!bald&&!veil&&Math.asin(cl(Y/(Math.hypot(x,Y,z)||1),-1,1))*57.3>lineOf(w,a)+11
     };
     for(let i=0;i<I.length;i+=3)if(!(gone(I[i])&&gone(I[i+1])&&gone(I[i+2])))J.push(I[i],I[i+1],I[i+2]);
     g.setIndex(J)
@@ -488,34 +502,49 @@ function* faceKit(k,w,far){
   k.add(g,'#ffffff',0,null,41);
   k.on((x,y)=>{const n=ss(.56,.64,y);return[B.chest,1-n,B.head,n]});
   for(const s of[-1,1]){
+    const EYE=eyeOf(w);
     k.add(new T.SphereGeometry(EYE[3],far?8:20,far?6:14).rotateX(PI/2),'#ffffff',0,k.m(s*EYE[0],EYE[1],EYE[2]),43);
     // eyebrows, and lashes along the edge of the lid
+    if(!w.real){
     const o=w.bust?.0036:.0056,p=[[.0155,.8035],[.03,.8095],[.046,.8085],[.0605,.7985]].map(([x,y])=>{let z=.13;for(let i=0;i<9;i++)z-=head(w,x,y,z);return V(s*x,y,z+.0008)});
-    lock(k,p,o,.003,HC,far?3:10,far?4:7,u=>Math.pow(S(PI*(.17+.8*u)),.55)*(1.15-.5*u),.1);
+    lock(k,p,o,.003,HC,far?3:10,far?4:7,u=>Math.pow(S(PI*(.17+.8*u)),.55)*(1.15-.5*u),.1)
+    }
     if(far)continue;
     const[EX,EY,EZ,ER]=EYE,L=[-.8,-.45,-.05,.35,.7,w.bust?1.06:.92].map((a,i)=>{const b=LID[0](a)-lids(w)[0]*(1-Math.min(1,a*a))+(i==5&&w.bust?.12:.02),R=ER*(i==5?1.12:1.1);return V(s*(EX+a*ER),EY+b*ER,EZ+Math.sqrt(Math.max(.02,R*R/ER/ER-a*a-b*b))*ER+.0004)});
-    lock(k,L,w.bust?.0021:.0014,w.bust?.0019:.0012,V(s*EX,EY+.02,EZ),12,5,u=>(.35+.75*u)*ss(1.02,.86,u)+.06,0,0,'#17100e')
+    lock(k,L,(w.bust?.0021:.0014)*(w.real?.62:1),(w.bust?.0019:.0012)*(w.real?.6:1),V(s*EX,EY+.02,EZ),12,5,u=>(.35+.75*u)*ss(1.02,.86,u)+.06,0,0,'#17100e')
   }
   return k.on('head')
 }
-function* handKit(k,far){
-  const q=small?1.3:1,g=yield*carving(hand,[-.06,-.034,-.052],[.034,.18,.078],far?.0125:[
+function* handKit(k,far,w){
+  const bare=w.real,q=small?1.3:1,g=yield*carving(bare?real.hand:hand,[-.06,bare?-.05:-.034,-.052],[.034,.19,.078],far?.0125:bare?[
+    lines(-.066,.034,()=>q*.0034),
+    lines(-.05,.19,y=>q*(y<.05?.007:.0036)),
+    lines(-.05,.074,()=>q*.0027)]:[
     lines(-.066,.034,()=>q*.0049),
     lines(-.034,.18,y=>q*(y<.06?.0085:.0056)),
     lines(-.05,.074,()=>q*.0037)]),o=k.o;
+  const tone=bare?nails(g):0;
   for(const s of[1,-1]){
     const q=g.clone(),p=q.attributes.position,n=q.attributes.normal;
     // the shape has u pointing down the arm: turn it over, and mirror it for the other hand
     for(let i=0;i<p.count;i++){p.setX(i,p.getX(i)*s);p.setY(i,-p.getY(i));n.setX(i,n.getX(i)*s);n.setY(i,-n.getY(i))}
     if(s>0){const I=q.index.array;for(let i=0;i<I.length;i+=3){const t=I[i];I[i]=I[i+1];I[i+1]=t}}
     k.o=k.m(...out(s,.5),0,0,ARM*s);
-    k.add(q,'#ffffff',0,null,44);
+    const c0=k.A.c.length;
+    k.add(q,'#ffffff',0,null,bare?49:44);
+    if(tone)for(let i=0;i<tone.length;i++)k.A.c[c0+i]=tone[i];
     const e=s>0?'L':'R',m=(x,y,z)=>{const u=(Math.abs(x)-SH[0])*sA+(SH[1]-y)*cA-.5,r=ss(.066,.094,u)*(z-SH[2]>.043?0:1);return[B['hand'+e],1-r,B['grip'+e],r]};
     k.o=o;
     k.on(m);
     k.o=k.m(...out(s,.455),0,0,ARM*s);
-    k.to(.0385,.0042,0,.021,.002,'#aebbc0',0,PI/2,0,TAU,far?8:24);
-    if(!far&&s>0){ // a dive watch
+    if(bare){
+      if(!far&&s>0){ // a watch on a leather strap
+        k.pipe(Array.from({length:25},(_,i)=>{const a=i/24*TAU;return[C(a)*.0292,-.056,.002+S(a)*.0355]}),.0042,'#2a1a12');
+        k.cy(.0165,.018,.008,.0305,-.056,.002,'#c9ab62',0,20,0,0,PI/2);
+        k.cy(.0142,.0142,.0088,.0308,-.056,.002,'#f3f1ea',0,20,0,0,PI/2)
+      }
+    }else k.to(.0385,.0042,0,.021,.002,'#aebbc0',0,PI/2,0,TAU,far?8:24);
+    if(!bare&&!far&&s>0){ // a dive watch
       k.cy(.021,.023,.012,.036,-.004,.004,DARK,0,18,0,0,PI/2);
       k.cy(.0165,.0165,.0135,.0365,-.004,.004,'#7fe9dc',.9,18,0,0,PI/2)
     }
@@ -523,6 +552,61 @@ function* handKit(k,far){
     k.on('elbow'+e)
   }
   return k
+}
+// nails and knuckles go along in the colour of a bare hand
+function nails(g){
+  const P=g.attributes.position,c=[];
+  for(let i=0;i<P.count;i++){
+    const v=P.getX(i),u=P.getY(i),z=P.getZ(i);
+    let n=0,k=0;
+    for(const[V,U,A,dv,du,r]of[...real.TIPS,[-.0222,.0915,.0505,-.28,.96,.0066]]){
+      // along the finger from its tip, across it, and up towards the back of the hand
+      const a=(v-V)*dv+(u-U)*du,b=z-A,h=(v-V)*du-(u-U)*dv,th=r==.0066,w=th?Math.abs(h):Math.abs(b),up=th?b:h;
+      const q=Math.max((w/(r*.86)),Math.abs(a+r*.1)/(r*1.12));
+      if(up>r*.25&&Math.abs(a)<.02&&w<r*1.4)n=Math.max(n,1-q*.45)
+    }
+    for(const z0 of[.025,.008,-.008,-.024])for(const u0 of[.071,.103,.123])k=Math.max(k,Math.exp(-(Math.pow((u-u0)/.0055,2)+Math.pow((z-z0)/.007,2)))*ss(-.002,.005,v+(u-.07)*.25));
+    c.push(n,k,0)
+  }
+  return c
+}
+// what goes on top of a shirt: collar, tie, belt buckle, and a lanyard with a card
+function* officeKit(k,w,far){
+  const n=w.neck;
+  k.add(yield*carving(real.collar(w),[-.1,.48,-.115],[.1,.572,.09],far?.009:.003),'#ffffff',0,null,40);
+  k.on((x,y)=>{const q=.35*ss(.54,.57,y);return[B.chest,1-q,B.head,q]});
+  const at=(y,o)=>V(0,y,onBody(w,0,y)+o),tie=(p,W,h,sh)=>lock(k,p,W,h,V(0,.3,-.2),far?6:22,far?6:12,sh,0,50,'#ffffff');
+  // the blade hangs straight from the knot, over the belly
+  const p=[at(.505,.007),at(.46,.008),at(.4,.008),at(.33,.008),at(.26,.008),at(.19,.008),at(.13,.007),at(.075,.008),at(.05,.013)];
+  for(let i=1;i<p.length-1;i++)p[i].z=Math.max(p[i].z,(p[i-1].z+p[i+1].z)/2);
+  tie(p,.041,.0036,u=>u<.965?mix(.38,1,ss(0,.85,u)):mix(1,.05,(u-.965)/.035));
+  k.on(bend);
+  const kn=onBody(w,0,.515)+.012;
+  tie([V(0,.541,kn-.012),V(0,.531,kn-.002),V(0,.515,kn+.002),V(0,.5,kn+.001)],.0225,.0125,u=>mix(1,.62,u));
+  k.on('chest');
+  if(!far){
+    const f=onBody(w,0,.045)+.004;
+    for(const s of[-1,1]){k.rb(.004,.036,.006,.0018,s*.022,.045,f,'#b4b8bc');k.rb(.048,.0045,.006,.0018,0,.045+s*.0165,f,'#b4b8bc')}
+    k.rb(.02,.004,.007,.0015,.012,.045,f+.001,'#b4b8bc');
+    k.on('hips')
+  }
+  // the lanyard: a ribbon from under the collar, and the card
+  const Y=.215,z=onBody(w,0,Y)+.03;
+  for(const s of[-1,1]){
+    const a=[[.066,.5],[.066,.46],[.052,.39],[.03,.31]].map(([x,y])=>V(s*x*n,y,onBody(w,s*x,y)+.005));
+    lock(k,[...a,V(s*.004,Y+.058,z)],.0075,.0013,V(0,.3,-.2),far?5:16,6,()=>1,0,50,'#0000ff')
+  }
+  k.rb(.006,.02,.004,.0015,0,Y+.05,z+.002,'#aebbc0');
+  k.rb(.058,.086,.0035,.003,0,Y,z,'#f2f1ec');
+  k.rb(.0575,.02,.0042,.002,0,Y+.031,z,'#1d3f74');
+  k.rb(.024,.029,.0045,.002,-.012,Y+.002,z,'#9fb4c4');
+  if(!far){
+    k.sp(.0062,-.012,Y+.0055,z+.0012,w.skin,0,1,1.2,.35,10);
+    k.rb(.019,.0095,.005,.002,-.012,Y-.0075,z,'#5b7ba6');
+    for(let i=0;i<3;i++)k.rb([.036,.028,.032][i],.0028,.0043,.001,[0,-.004,-.002][i],Y-.021-i*.0062,z,i?'#8a8f96':'#30353c');
+    k.rb(.013,.0028,.0043,.001,.0155,Y+.012,z,'#8a8f96')
+  }
+  return k.on('chest')
 }
 // how far out the body is, looking from the front (or the back) at x,y
 const onBody=(w,x,y,s=1)=>{let z=.3*s;for(let i=0;i<16;i++)z-=s*body(w,x,y,z);return z};
@@ -631,7 +715,8 @@ function parts(w,far){
   const half=(a,b,wide)=>function*(){const X=Math.ceil(wide/st)*st,g=yield*carving((x,y,z)=>body(w,x,y,z),[-X,a,-.17],[X,b,.24],st);k.add(g,'#ffffff',0,null,40);k.on(bend)};
   // the two halves meet on the same grid line, a cell over each other
   const cut=-.16,Y0=cut-Math.ceil((.96+cut)/st)*st;
-  return[half(Y0,cut+st*2,.22),half(cut,.64,.49),()=>faceKit(k,w,far),()=>hairKit(k,w,far),()=>extraKit(k,w,far),()=>handKit(k,far),()=>{if(!far){beltKit(k,w);zip(k,w)}},()=>gearKit(M.g,w,far)]
+  return[half(Y0,cut+st*2,.22),half(cut,.64,.49),()=>faceKit(k,w,far),()=>hairKit(k,w,far),()=>extraKit(k,w,far),()=>handKit(k,far,w),
+    w.real?()=>officeKit(k,w,far):()=>{if(!far){beltKit(k,w);zip(k,w)}},w.real?()=>{M.g.bx(.01,.01,.01,0,.3,0,DARK);M.g.gl(new T.SphereGeometry(.01,4,3),M.g.m(0,.3,0));M.g.on('chest')}:()=>gearKit(M.g,w,far)]
 }
 function finish(w,far){
   const id=w.id+(far?1:0),M=made[id],o={body:M.k.geo(),gear:M.g.geo(),glass:M.g.glass()};
@@ -640,5 +725,5 @@ function finish(w,far){
 }
 // where the joints are, from the hips
 const AT={shoulder:SH,elbow:-.26,hip:[.088,-.04,0],knee:-.42,ankle:-.42};
-return{WHO,MORE,HIP,AT,ARM,SH,HEAD,EYE,LINE,POLE,lids,REST,BONES,parts,finish}
+return{WHO,MORE,JERRY,eyeOf,mouthOf,HIP,AT,ARM,SH,HEAD,EYE,LINE,POLE,lids,REST,BONES,parts,finish}
 })();
