@@ -90,9 +90,10 @@ function use(c,q,i,o,secs,done){
     if(ITEMS[q.t].does=='wash')rain(q,!end);
     if(hop){
       // over the rim, round and round if they swim, and out again
-      const w=u[4]=='crawl'?Math.max(0,Math.min(c.t,secs)-1)*.42:0,co=Math.cos(w),si=Math.sin(w),
-        g=ss2(end?1-(c.t-secs)/1.1:c.t),v=at(q,w?[u[0]*co+u[2]/LANE*si,u[1],(u[2]/LANE*co-u[0]*si)*LANE]:u);
-      this.yaw=yaw+w;
+      const lap=u[4]=='crawl'&&ITEMS[q.t].lap?.(u[6],Math.max(0,Math.min(c.t,secs)-1)*.48),
+        w=u[4]=='crawl'&&!lap?Math.max(0,Math.min(c.t,secs)-1)*.42:0,co=Math.cos(w),si=Math.sin(w),
+        g=ss2(end?1-(c.t-secs)/1.1:c.t),v=at(q,lap?[lap[0],u[1],lap[1]]:w?[u[0]*co+u[2]/LANE*si,u[1],(u[2]/LANE*co-u[0]*si)*LANE]:u);
+      this.yaw=lap?q.r+lap[2]:yaw+w;
       c.p.lerpVectors(p,v,g);
       c.p.y+=Math.sin(g*Math.PI)*.75
     }else c.p.lerp(end?p:to,Math.min(1,dt*(end?6:4.5)));

@@ -348,10 +348,15 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const t of['round','long','wide','oval','twist','spire'])for(const use of['cinema','pool']){
       F.load({v:1,story:1,time:.42,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,kit:1,ox:1,pw:{v:1},res:{iron:999,sand:999,copper:999},base:{m:[],f:[],it:[],food:60}});F.podOut();
       const m={t,i:-9,k:2,l:0,y0,r:0,w:{}};B.m.push(m);refreshBase();SKY.fill(m,use);const n=B.it.map(q=>q.t);got[t+' '+use]=n.length;
-      want(use=='pool'?n.includes('pool')||n.includes('hottub'):n.some(q=>ITEMS[q].screen||q=='cscreen')&&n.includes('cseats'),t+' '+use+' has no '+(use=='pool'?'water':'film'));
+      want(use=='pool'?['wide','oval'].includes(t)?n.includes('upool')&&n.includes('guard'):n.includes('pool')&&n.includes('guard')||n.includes('hottub'):n.some(q=>ITEMS[q].screen||q=='cscreen')&&n.includes('cseats'),t+' '+use+' has no '+(use=='pool'?'water':'film'));
       if(!['twist','spire'].includes(t))want(n.some(q=>/^(snack|wet)/.test(q)),t+' '+use+' has nowhere to buy anything');
       for(const q of B.it.filter(q=>ITEMS[q.t].uses)){const c=Math.cos(q.r),s=Math.sin(q.r),L=ITEMS[q.t].uses.filter(u=>F.COLONY.standBy(q.x+u[0]*c+u[2]*s,q.z-u[0]*s+u[2]*c,q.y,.05,q.r+u[3]));want(ITEMS[q.t].built?L.length==ITEMS[q.t].uses.length:L.length,t+' '+use+' '+q.t+': only '+L.length+' places can be reached')}
-    }D.dry=false;return{got:JSON.stringify(got),fail:wrong.join('; ')}`);
+    }
+    // nothing in a curved shop may come out through its back wall
+    for(const t in ITEMS)if(/7$/.test(t)&&ITEMS[t].built)for(const j of['a','b']){const g=itemB(t)[j];if(!g)continue;const p=g.attributes.position.array,d=t=='bar7'||SHOPS.KINDS[t]?SHOPS.KINDS[t].o:{R:6.95,D:2.7};let most=0;for(let i=0;i<p.length;i+=3)most=Math.max(most,Math.hypot(p[i],d.R-d.D/2-p[i+2])-d.R);want(most<.08,t+' sticks '+most.toFixed(2)+' out of its back')}
+    // swimmers in the big pool stay in the water
+    for(let i=0;i<4;i++)for(let d=0;d<30;d+=.4){const[x,z]=ITEMS.upool.lap(i,d);want(ITEMS.upool.arc(x,z,-.55),'swimmer '+i+' leaves the big pool')}
+    D.dry=false;return{got:JSON.stringify(got),fail:wrong.join('; ')}`);
   await run('tower shapes',`let y0=-99;for(let i=-16;i<3;i++)for(let k=0;k<12;k++)y0=Math.max(y0,LEVEL.seat(i,k)[0]);y0+=.4;const C=F.COLONY,G=F.G,B=F.base,K=F.keys,wrong=[],want=(ok,t)=>ok||wrong.push(t),pile=()=>G.res.iron+G.res.sand+G.res.copper;
     const S={v:1,story:1,time:.42,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-4,0,0],['turbine',-62,-4,0,0],['turbine',-10,46,0,0]],l:[],told:1,kit:1,ox:1,pw:{v:1},res:{iron:999,sand:999,copper:999},base:{m:[['roomL',-6,4,0,y0,0,{'-6,4,2':'hatch'}]],f:[],it:[['oxygen',-20,F.H(-20,-2)+.1,-2,0,0,0,1,0],['filter',-16,F.H(-16,-2)+.1,-2,0,0,0,1,0]],food:60}},fresh=()=>{F.load(JSON.parse(JSON.stringify(S)));F.podOut()};
     const look=(e,t)=>{D.dry=false;D.p.set(...e);D.v.set(0,0,0);const x=t[0]-e[0],y=t[1]-e[1],z=t[2]-e[2];D.yaw=Math.atan2(-x,-z);D.pit=Math.atan2(y,Math.hypot(x,z));G.air=99;F.step(.02)},at=(x,z)=>{D.dry=true;D.feet=y0;D.p.set(x,y0+1.62,z);D.v.set(0,0,0);D.pit=0;F.step(.02)};

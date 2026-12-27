@@ -102,7 +102,10 @@ function slats(k,o,x0,x1,y0,y1,z,c,q=.075){
 }
 // a side wall from the back to the front, with a dark foot and slats on the outside
 function side(k,o,s,x,z0,z1,c,inner){
-  const a=Math.min(x,x-s*.12),b=Math.max(x,x-s*.12);
+  // a little proud of everything that ends here: two surfaces in the same place blink
+  x+=s*.012;
+  z0-=.012;
+  const a=Math.min(x,x-s*.132),b=Math.max(x,x-s*.132);
   run(k,o,a,b,0,TOP,z0,z1,c,WOOD,.012);
   run(k,o,a-.012,b+.012,0,.16,z0,z1+.012,INK,WALL,.006);
   line(k,o,a-.014,b+.014,.17,z1+.004,AQUA,.012);
@@ -110,7 +113,7 @@ function side(k,o,s,x,z0,z1,c,inner){
     const n=Math.round((z1-z0-.1)/.11);
     for(let i=0;i<n;i++)k.cy(.032,.032,TOP-.62,x,(TOP-.62)/2+.18,z0+.1+i*.11,c,0,8,0,0,0)
   });
-  if(inner)run(k,o,x-s*.13-.006,x-s*.13+.006,.2,2.4,z0+.4,z1-.12,inner,WALL,.004)
+  if(inner)run(k,o,x-s*.142-.006,x-s*.142+.006,.2,2.4,z0+.4,z1-.12,inner,WALL,.004)
 }
 /* the lowered ceiling and the band with the name on it */
 function crown(k,o,x0,x1,z0,z1,name,col,sub){
@@ -339,7 +342,7 @@ function store(k,o,K){
     // a floor of its own, let in with a strip of brass
     run(k,o,-W/2+.12,W/2-.12,0,.012,zb,zf-.03,'#b3a58c',WALL,0);
     run(k,o,-W/2+.12,W/2-.12,0,.016,zf-.06,zf-.03,BRASS,METAL,0);
-    run(k,o,-W/2,W/2,0,TOP,z0,y+.06,PEARL,WALL,0);
+    run(k,o,-W/2+.03,W/2-.03,0,TOP-.008,z0+.004,y+.06,PEARL,WALL,0);
     if(o.R)outside(k,o,-W/2+.05,W/2-.05,z0,K.wood);
     // the back wall: tall oak bays, each lit from above
     run(k,o,-W/2+.12,W/2-.12,0,.1,y+.06,zb-.04,INK,WALL,0);
@@ -438,7 +441,7 @@ const SPINES=[CLAY,'#2f6470',OCHRE,CREAM,PINE,'#8a4a52',NAVY,OAT,BLUSH,SAGE];
 // a row of books standing from a to b. Far off they are a few blocks of color
 function books(k,o,a,b,h,z,sd){
   const n=Math.max(2,Math.round((b-a)/.24)),q=(b-a)/n;
-  for(let i=0;i<n;i++)run(k,o,a+i*q+.004,a+(i+1)*q-.004,h,h+.24,z-.09,z+.03,SPINES[(i*3+sd)%10],SATIN,0);
+  bent(k,o,()=>{for(let i=0;i<n;i++)run(k,o,a+i*q+.004,a+(i+1)*q-.004,h,h+.24,z-.09,z+.03,SPINES[(i*3+sd)%10],SATIN,0)});
   k.fine(()=>{
     let i=0;
     for(let x=a+.01;x<b-.05;i++){
