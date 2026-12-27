@@ -12,4 +12,4 @@ R.Resource.IconGroupEntry.replaceIconsForResource(res.entries,g.id,g.lang,ico.ic
 const v=R.Resource.VersionInfo.fromEntries(res.entries)[0];v.setStringValues(v.getAllLanguagesForStringValues()[0],{ProductName:'Gone to Atlantis',FileDescription:'Gone to Atlantis',InternalName:'Reefstead',OriginalFilename:'Reefstead.exe'});v.outputToResourceEntries(res.entries);res.outputResource(exe);fs.writeFileSync('el/Reefstead.exe',Buffer.from(exe.generate()));
 J
 node ic.mjs "$HERE/icon.ico"; rm el/electron.exe
-mkdir -p "$OUT" el/resources/app; cp -r "$HERE"/{main.js,update.js,preload.js,package.json,icon.ico,offline} el/resources/app/; cp -r el/. "$OUT/"; echo "Built $OUT/Reefstead.exe"
+mkdir -p "$OUT" el/resources/app; cp -r "$HERE"/{main.js,update.js,discord.js,preload.js,package.json,icon.ico,offline} el/resources/app/; cp -r el/. "$OUT/"; echo "Built $OUT/Reefstead.exe"
