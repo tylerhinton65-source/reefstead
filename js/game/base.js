@@ -249,6 +249,7 @@ function itemG(t){
   HOME.fit(t,g);
   SHOWS.fit(t,g);
   OUTSIDE.fit(t,g);
+  if(ITEMS[t].fit)ITEMS[t].fit(g);
   return panes(g)
 }
 function cropB(t,c,s){
