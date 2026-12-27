@@ -872,5 +872,5 @@ const TABS={
 };
 const COST={auto:[0,0,0],sign:[0,0,1],twin:[1,1,0],bunks:[3,1,0],nights:[1,0,0],sofa2:[1,1,0],sofal:[3,1,0],armch:[1,1,0],coffee:[1,0,0],tv:[1,2,2],kcount:[1,1,0],kdoors:[1,1,0],ksink:[1,1,1],kstove:[2,0,1],kcorn:[1,1,0],kfrid:[2,0,1],kwall:[1,0,0],kshel:[1,0,0],kisl:[2,1,0],
   monst:[0,2,0],snake:[0,2,0],palm:[0,2,0],fern:[1,1,0],cactus:[0,2,0],ftree:[1,4,0],rug2:[0,2,0],artw:[0,1,0],artp:[1,1,0],artc:[1,1,0],artm:[0,2,0],clock:[1,1,1]};
-return{TV,TABS,COST,soft,cloth,board,tube,facet,slabOf,kernel,tub,canopy,trim}
+return{TV,TABS,COST,soft,cloth,board,tube,facet,slabOf,kernel,tub,canopy,trim,cooker,basin,pan,kettle}
 })();

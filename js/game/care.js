@@ -48,6 +48,11 @@ const inside=q=>!q.out&&cellAt(q.x,q.y+.5,q.z);
 // a place at the counter for each of them, with their backs to the room
 function counter(c,q){
   const f=ITEMS[q.t].d/2+.42;
+  // a built-in kitchen says where people are served
+  for(const[u,,v]of ITEMS[q.t].front||[]){
+    const x=q.x+Math.sin(q.r)*v+Math.cos(q.r)*u,z=q.z+Math.cos(q.r)*v-Math.sin(q.r)*u;
+    if(canStand(x,z,q.y)&&MANNERS.free(c,x,z,q.y))return new T.Vector3(x,q.y,z)
+  }
   for(const s of[0,-.75,.75]){
     const x=q.x+Math.sin(q.r)*f+Math.cos(q.r)*s,z=q.z+Math.cos(q.r)*f-Math.sin(q.r)*s;
     if(canStand(x,z,q.y)&&MANNERS.free(c,x,z,q.y))return new T.Vector3(x,q.y,z)
