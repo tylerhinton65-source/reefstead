@@ -39,8 +39,8 @@ function ground(x,z,h){
   if(d>REACH)return h;
   const th=Math.abs(Math.atan2(a,b)),back=ss(1.1,1.35,th),lumps=(soft(a*.07,b*.07,1)-.5)*1.4+(soft(a*.2,b*.2,2)-.5)*.5;
   // under the streets: always a metre or so below the paving, because far ground is only drawn roughly
-  let t=7*ss(48,56,d)*(d<52?1:1);
-  const hill=t+5.8*ss(80,83.5,d)+5.8*ss(96,100,d)+(1+lumps*2)*ss(101,110,d);
+  let t=7*ss(48,56,d);
+  const hill=t+5.8*ss(80,83.5,d)+5.8*ss(96,100,Math.abs(a)<PLAN.hall+2&&b<0?d-6:d)+(1+lumps*2)*ss(101,110,d);
   const shore=t+lumps*ss(64,74,d)-9*ss(63,86,d)-12*ss(84,175,b)*(1-back);
   t=mix(shore,hill,back);
   if(a>0&&th>PLAN.sheds[0]-.03&&th<PLAN.sheds[1]+.03&&d<78)t=Math.min(t,mix(-1.6,5.6,ss(44,74,d)));
@@ -422,7 +422,7 @@ function hall(see){
   if(!see)return on(HALL,()=>{
     // the stairs up from the quay, with a sloping wall and a bronze bowl on both sides
     flight(k,0,9.3,.2,14,-(Y2+.25-Y1),0);
-    for(const s of[-1,1]){blk(k,1.4,7.4,9.6,s*7.7,-2.6,4.6,SAND);block(s*7.7,4.6,1.4,9.6,-8,1.1);k.at(s*7.7,1.1,8.4,0,()=>0);brazier(k,s*7.7,1.1,7.6,.9,16,EMBER,3.4);
+    for(const s of[-1,1]){blk(k,1.4,7.4,9.6,s*7.7,-2.6,4.6,SAND);block(s*7.7,4.6,1.4,9.6,-8,1.1);brazier(k,s*7.7,1.1,7.6,.9,16,EMBER,3.4);
       blk(k,W-8.2,6.3,2.4,s*(W+8.4)/2,-3.15,-.9,SAND);block(s*(W+8.4)/2,-.9,W-8.2,2.4,-7,0);
       blk(k,7,6.6,2,s*(W+3.4),-3.1,-1.4,SAND,0,s*.17);block(s*(W+3.4),-1.4,7,2,-7,.1,s*.17)}
     floor(k,-W,-D,W,.2,0,[],{t:1.1,c:PALE,at:[0,-19]});
@@ -436,8 +436,6 @@ function hall(see){
     wall(k,[W,back],[-W,back],0,H,[],{out:1,c,t:1});
     wall(k,[-W,back],[-W,f],0,H,[6,12,18,24].map(a=>[a,1.8,3.6,6.8]),{out:1,c,t:1});
     for(const s of[-1,1])for(const z of[f,back]){blk(k,1.3,H,1.3,s*W,H/2,z,PALE,0,0,0,.08,47);block(s*W,z,1.3,1.3,0,H)}
-    k.at(0,0,-D/2,0,()=>within(k,frame(0,0,0,0,frame(0,0,0,0)),()=>0));
-    on(frame(0,-D/2+.3,0,0,HALL),()=>0);
   });
 }
 function hallRoof(){
@@ -503,9 +501,9 @@ function master(see){
         const y=i*h,f=i?[[W,1.7,2.7,1.2]]:[[W,2.4,3.7]];
         wall(k,[-W,0],[W,0],y,h,[...f,[2.4,1.2,2.2,1.4],[W*2-2.4,1.2,2.2,1.4]],{out:1,c});wall(k,[W,0],[W,-D*2],y,h,[[3.4,1.2,2.2,1.4],[8.6,1.2,2.2,1.4]],{out:1,c});
         wall(k,[W,-D*2],[-W,-D*2],y,h,[[3.4,1.2,2.2,1.4]],{out:1,c});wall(k,[-W,-D*2],[-W,0],y,h,[[3.4,1.2,2.2,1.4],[8.6,1.2,2.2,1.4]],{out:1,c});
-        floor(k,-W,-D*2,W,0,y+.02,i?[[-W+.5,-11,-W+3.4,-3.2]]:[],{t:.55,at:[0,-6]});
+        floor(k,-W,-D*2,W,0,y+.02,i==1?[[-W+.5,-11,-W+3.4,-3.2]]:i?[[W-3.4,-11,W-.5,-3.2]]:[],{t:.55,at:[0,-6]});
         box(k,W*2+1.4,.4,1.5,0,y+h-.1,-.1,PALE,.08);for(const s of[-1,1])box(k,1.3,.4,D*2+1.4,s*W,y+h-.1,-6,PALE,.08);box(k,W*2+1.4,.4,1.3,0,y+h-.1,-12,PALE,.08);
-        if(i<2)flight(k,-W+1.95,i%2?-3.4:-10.8,i%2?-10.8:-3.4,2.4,y,y+h,[1])
+        if(i<2)flight(k,(i?1:-1)*(W-1.95),i?-3.4:-10.8,i?-10.8:-3.4,2.4,y,y+h,[i?-1:1])
       }
       for(const a of[-1,1])for(const b of[0,-D*2]){blk(k,1,h*3,1,a*W,h*1.5,b,PALE,0,0,0,.07,47);block(a*W,b,1,1,0,h*3)}
       on(frame(0,-D,h*3,0,F),()=>roof(k,W*2+2,D*2+1.6,.15,3,{}));
@@ -515,8 +513,8 @@ function master(see){
     }else inside(k,()=>{
       // ground floor: the counter. Then the office, and the room with the best view
       box(k,4.4,1,.9,2.6,.5,-5,WINE,.05);box(k,4.6,.14,1.1,2.6,1.06,-5,PALE,.04);block(2.6,-5,4.4,.9,0,1.1);shelf(k,2.6,0,-11.5,0,5,4);amphorae(k,4.4,0,-2,2,2,3);sign('ANYTHING TO DECLARE?',2.6,2.6,.6,-4.5);chest(k,1,0,-9,.2);lantern(k,1.5,h-.6,-6,.7,EMBER,12);
-      table(k,2,h,-6,3,2,.95,WOOD);k.at(0,0,0,0,()=>M.chair(k,2,h,-8,0,.9,TEAL));for(let i=0;i<4;i++)box(k,.5,.05,.4,1+i*.6,h+.98,-6+hash(i,3)*.5,'#dcc896',.01);scrolls(k,2.6,h,-11.2,0,5);planet(k,3.9,h,-2.4,.45,TEAL,2);lantern(k,1.5,2*h-.6,-5,.7,EMBER,12);
-      bed(k,3.9,h*2,-9.6,0,2.2,2.8,NAVY,true);telescope(k,2.4,h*2,-2.4,0);carpet(k,1.6,h*2,-5.4,3.4,3,ROSE);cupboard(k,.6,h*2,-11.5,0,1.8,2.2);lantern(k,1.5,3*h-.4,-6,.8,EMBER,12)
+      table(k,.2,h,-6,3,2,.95,WOOD);k.at(0,0,0,0,()=>M.chair(k,.2,h,-8,0,.9,TEAL));for(let i=0;i<4;i++)box(k,.5,.05,.4,-.8+i*.6,h+.98,-6+hash(i,3)*.5,'#dcc896',.01);scrolls(k,0,h,-11.2,0,5);planet(k,4,h,-1.5,.45,TEAL,2);lantern(k,.2,2*h-.6,-4.4,.7,EMBER,12);
+      bed(k,-3.9,h*2,-9.6,0,2.2,2.8,NAVY,true);telescope(k,2.4,h*2,-2.4,0);carpet(k,-1.4,h*2,-5.4,3.4,3,ROSE);cupboard(k,-.4,h*2,-11.5,0,1.8,2.2);lantern(k,-.4,3*h-.4,-6,.8,EMBER,12)
     })
   })
 }

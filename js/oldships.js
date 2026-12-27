@@ -18,7 +18,7 @@ const rod=(a,b,r)=>{const u=b.map((v,i)=>v-a[i]),l=u.reduce((t,v)=>t+v*v,0);retu
 /* L long, B half as wide, D deep. gone(z,y,side) below 0: a hole. stripes: colours from the keel up */
 function hull(d,add){
   const{L,B,D}=d,hz=L/2,T0=.42,keel=z=>D*.75*Math.abs(z/hz)**5,gun=z=>D*(1+.42*Math.abs(z/hz)**3);
-  const half=(z,y)=>{const t=Math.min(1,Math.abs(z/hz)),a=keel(z),b=gun(z),v=(y-a)/(b-a);return v<=0?0:B*Math.pow(1-t**2.7,.62)*Math.pow(Math.min(1,v),d.sharp||.42)+(1-t)*0};
+  const half=(z,y)=>{const t=Math.min(1,Math.abs(z/hz)),a=keel(z),b=gun(z),v=(y-a)/(b-a);return v<=0?0:B*Math.pow(1-t**2.7,.62)*Math.pow(Math.min(1,v),d.sharp||.42)};
   const NZ=low?22:44,NV=low?7:12,gone=d.gone||(()=>1),cols=d.stripes||[WET];
   const at=(i,j,s,off)=>{const z=mix(-hz,hz,i/NZ)*.997,a=keel(z)+off,y=mix(a,gun(z),j/NV);return[s*Math.max(.02,half(z,Math.max(keel(z)+.02,y))-off),y,z]};
   for(const s of[-1,1])for(const off of[0,T0]){
@@ -97,7 +97,6 @@ function warship(m){
     for(const y of[.9,1.3,1.7])put(k,new T.ConeGeometry(.26,2.6,6),'#b9793f',52,0,y,14,PI/2);k.sp(.75,0,1.3,12.9,'#b9793f',0,.7,.9,1.3,12);
     k.pipe([[0,2.4,-12.6],[0,4.6,-13.4],[0,7,-13],[0,8.2,-11.2]],.22,OCHRE);for(const s of[-1,1])k.pipe([[s*.2,4.4,-13.2],[s*.5,6.6,-12.6],[s*.5,7.4,-11]],.12,WINE);
     for(const s of[-1,1])for(let i=0;i<(low?8:15);i++){const z=-8.6+i*1.2;k.st([s*2.1,2.5,z],[s*4.1,1.2+.35*S(i),z-.3],.055,WOOD,5);box(k,.06,.5,.18,s*4.2,1.1+.35*S(i),z-.3,WOOD,.02,50)}
-    for(const s of[-1,1])for(let i=0;i<9;i++)turn(k,[[0,.16],[.2,.13],[.5,0],[.52,.03],[0,.2]],0,0,0,OCHRE,43);
   },17)
 }
 function skeleton(m){ // the one they never finished: a keel and her ribs
@@ -157,12 +156,12 @@ const SHIPS=[
 HARBOR.more.push(function*(o){
   low=o.small;
   const run=function*(n,p,r,f,see){k=o.open(n,p,r,see);f();yield o.part()};
-  for(const[d,m]of SHIPS)yield*run('trader',[m.elements[12],6,m.elements[14]],19,()=>trader(d,m));
+  for(const[d,m]of SHIPS)yield*run('trader',[m.elements[12],6,m.elements[14]],19,()=>trader(d,m),240);
   yield*run('sheds',[S(SA)*60,7,C(SA)*60],27,sheds);
-  yield*run('warship',[S(SA)*58,6,C(SA)*58],22,()=>warship(slip(0,15.5).multiply(m4(0,0,0,0,PI))));
-  yield*run('unfinished ship',[S(SA)*60,8,C(SA)*60],16,()=>skeleton(slip(1,17)));
+  yield*run('warship',[S(SA)*58,6,C(SA)*58],22,()=>warship(slip(0,15.5).multiply(m4(0,0,0,0,PI))),170);
+  yield*run('unfinished ship',[S(SA)*60,8,C(SA)*60],16,()=>skeleton(slip(1,17)),150);
   yield*run('shed things',[S(SA)*62,8,C(SA)*62],20,()=>shedThings(o),110);
-  yield*run('small boats',[0,4,0],58,()=>{const b=H.kit.bed0;boat(m4(-31,b(-31,14)+.1,14,.05,.4,.25),SKY);boat(m4(9,b(9,26)+.1,26,0,2.1,-.3),CLAY);boat(m4(-6,b(-6,-31)+.1,-31,.06,1.2,.2),OCHRE);const[x,z]=at(-1.38,55);boat(m4(x,H.PLAN.quay+1.05,z,0,.3,PI),TEAL)});
+  yield*run('small boats',[0,4,0],58,()=>{const b=H.kit.bed0;boat(m4(-31,b(-31,14)+.1,14,.05,.4,.25),SKY);boat(m4(9,b(9,26)+.1,26,0,2.1,-.3),CLAY);boat(m4(-6,b(-6,-31)+.1,-31,.06,1.2,.2),OCHRE);const[x,z]=at(-1.38,55);boat(m4(x,H.PLAN.quay+1.05,z,0,.3,PI),TEAL)},150);
   for(let i=0;i<(low?10:30);i++){const[,m]=SHIPS[i%2],a=hash(i,1)*TAU,r=5.6+hash(i,2)*2,q=new T.Vector3(S(a)*r*.9,0,C(a)*r*2.1).applyMatrix4(m);sprig(q.x,H.kit.bed0(q.x,q.z)-.05,q.z,hash(i,3),hash(i,4))}
 });
 return{SHIPS,SH,inHold:i=>new T.Vector3(0,2.6,2).applyMatrix4(SHIPS[i][1])}

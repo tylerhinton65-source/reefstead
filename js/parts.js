@@ -399,7 +399,7 @@ const harbor={n:'Farewell Harbor',one:'lost thing',more:'lost things',L:[
       glow(k,ring(.34,.012));
       glow(k,gem(.05),0,0,.17)
     }},
-  {name:'Spare piece of sunlight',room:'the workshop, high up in the lighthouse',at:port(PHAROS.F,3.4,22.8,3.2),
+  {name:'Spare piece of sunlight',room:'the workshop, high up in the lighthouse',at:port(PHAROS.F,3.9,22.8,.4),
     txt:'It fell out of the big lamp one morning. The lamp has not noticed, and the keeper never brought it up.',
     mk(k){
       glow(k,gem(.17).scale(1,1.5,1),0,0,0,0,0,0,SUN);
@@ -414,7 +414,7 @@ const harbor={n:'Farewell Harbor',one:'lost thing',more:'lost things',L:[
       for(let i=0;i<3;i++)gold(k,ring(.23+i*.03,.012),0,0,0,i*1.05,i*.8);
       for(let i=0;i<5;i++)glow(k,ball(.025,8),S(i*2.4)*.32,C(i*2.4)*.32,S(i*4)*.1)
     }},
-  {name:'The harbor master\'s stamp',room:'the top floor of the harbor master\'s house',at:port(HARBOR.MASTER,1.4,12.6,-5),
+  {name:'The harbor master\'s stamp',room:'the top floor of the harbor master\'s house',at:port(HARBOR.MASTER,-1.4,12.6,-5),
     txt:'It stamps "APPROVED" on anything, by itself, all day long. Jerry would have thrown it into the sea. Somebody did.',
     mk(k){
       gold(k,lathe([[0,-.2],[.2,-.2],[.2,-.12],[.07,-.07],[.045,.08],[0,.08]]));
@@ -448,7 +448,7 @@ const harbor={n:'Farewell Harbor',one:'lost thing',more:'lost things',L:[
       gold(k,new T.TorusGeometry(.09,.02,8,24),0,-.02,-.08,0,PI/2,0,PALE);
       for(let i=0;i<3;i++)glow(k,ring(.08+i*.07,.008,28),0,.13+i*.035,.23+i*.065,-.5)
     }},
-  {name:'Key to a front door',room:'upstairs in the first tall house left of the hall',at:port(tallHouse,.1,7,.8),
+  {name:'Key to a front door',room:'upstairs in the first tall house right of the hall',at:port(tallHouse,.1,7,.8),
     txt:'They locked up, took the ship to Atlantis, and remembered the stove halfway. It is fine. Everything is wet.',
     mk(k){
       gold(k,rod(.024,.4),0,-.08);

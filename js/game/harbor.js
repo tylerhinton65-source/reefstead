@@ -53,14 +53,14 @@ function*make(){
     if(!p||!p.kit||!p.kit.A||!p.kit.A.i.length){yield;continue}
     const m=new T.Mesh(p.kit.geo(),RUINS.m);
     m.name=p.n;
-    m.castShadow=!p.see;
+    m.castShadow=!p.see||p.see>100;
     m.receiveShadow=true;
     g.add(m);
     pieces.push({m,at:p.at,r:p.r,see:p.see||1e9});
     p.kit.A=p.kit.B=null;
     yield
   }
-  yield*RUINS.plantAll(A.plants,g,beds);
+  yield*RUINS.plantAll(A.plants,g,beds,28);
   const k=new Kit;
   PHAROS.turns(k,coarse);
   const m=new T.Mesh(k.geo(),RUINS.m);
@@ -176,13 +176,17 @@ api.step=(dt,t)=>{
   if(drawn!=level){
     // a slower card gets fewer corals and fish, and only the big ones throw a shadow
     drawn=level;
+    for(const q of pieces)if(q.see>100&&q.see<1e9)q.m.castShadow=level<2;
     for(const q of beds){
-      q.im.count=Math.ceil(q.im.instanceMatrix.count*[1,.9,.6,.45,.4][level]);
-      q.im.castShadow=q.im.castShadow&&level<2
+      q.im.count=Math.ceil(q.im.instanceMatrix.count*[.9,.8,.6,.45,.4][level])
     }
     fish.im.count=Math.ceil(fish.f.length*[1,.9,.6,.45,.4][level])
   }
-  for(const q of beds)q.im.visible=q.at.center.distanceTo(local)-q.at.radius<q.see*1.5*less*(coarse?.6:1);
+  for(const q of beds){
+    const near=q.at.center.distanceTo(local)-q.at.radius;
+    q.im.visible=near<q.see*(q.at.center.z>58?1.7:1.1)*less*(coarse?.7:1);
+    q.im.castShadow=near<26&&level<2&&!coarse
+  }
   RUINS.uFoot.value=-P.y;
   RUINS.uPulse.value=1;
   shaft.visible=level<3;
