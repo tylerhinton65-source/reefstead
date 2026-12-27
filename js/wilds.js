@@ -52,7 +52,7 @@ const regionAt=(x,z)=>Math.hypot(x,z)<HOME+30?null:R[top(weigh(x,z))];
 const w2=new Float64Array(6),raw=(x,z)=>{weigh(x,z,w2);let h=0;for(let i=0;i<6;i++)if(w2[i]>.015)h+=w2[i]*R[i].h(x,z);return h+swell(x,z)};
 /* ---------- level ground under the landmarks that lie far out ---------- */
 const pads=Object.values(PLACES.list).filter(d=>Math.hypot(...d.at)>CORE).map(d=>d.own?{own:d.ground||ATLANTIS.ground,x:d.at[0],z:d.at[1],r:220,R:d.reach||300}:({x:d.at[0],z:d.at[1],r:d.r+3,R:d.r*1.8+16,y:raw(...d.at)}));
-function pad(x,z,h){for(const p of pads){const dx=x-p.x,dz=z-p.z;if(Math.abs(dx)>p.R||Math.abs(dz)>p.R)continue;if(p.own){h=p.own(x,z,h);continue}const f=1-ss(p.r,p.R,Math.hypot(dx,dz));if(f>0)h=mix(h,p.y+(no(x*.07,z*.07,43)-.5)*1.4,f)}return h}
+function pad(x,z,h){for(const p of pads){if(p.flat)continue;const dx=x-p.x,dz=z-p.z;if(Math.abs(dx)>p.R||Math.abs(dz)>p.R)continue;if(p.own){h=p.own(x,z,h);continue}const f=1-ss(p.r,p.R,Math.hypot(dx,dz));if(f>0)h=mix(h,p.y+(no(x*.07,z*.07,43)-.5)*1.4,f)}return h}
 /* ---------- clearings: flat ground with room to build ---------- */
 const CG=92,CN=Math.ceil(EDGE/CG)+1,cc=new Map;
 function clr(i,j){
@@ -71,7 +71,7 @@ function clr(i,j){
 }
 // how much of a clearing is here: [0..1, which one]. Neighbouring asks nearly always fall in the same square, so keep its list
 let fi=1e9,fj=1e9,fl=[];
-function flat(x,z){
+function clearing(x,z){
   const i=Math.floor(x/CG),j=Math.floor(z/CG);
   if(i!=fi||j!=fj){
     fi=i;fj=j;fl=[];
@@ -84,7 +84,14 @@ function flat(x,z){
   }
   return b?[f,b]:null
 }
+// the same, with the big level places far out (js/flats.js) as well
+function flat(x,z){
+  const o=FLATS.near(x,z),c=clearing(x,z);
+  return o&&(!c||o[0]>c[0])?o:c
+}
 const clears=[];for(let i=-CN;i<CN;i++)for(let j=-CN;j<CN;j++){const c=clr(i,j);if(c)clears.push(c)}
+// only now: a place that was here before would take clearings away and move the hot vents people have built on
+for(const p of FLATS.L)pads.push({x:p.x,z:p.z,r:p.r,R:p.R,flat:1});
 clears.sort((a,b)=>b.old-a.old); // the first ones stay first, so vents and air plants keep their places
 /* Room to build (Tyler, Dec 26 2026: "we need more build space in our starter zone"). A ring of hills up to 19 high used to stand
    round the home reef, 80 to 150 out. Now it is low, open ground, a few metres of gentle rise at most. Only high ground was changed and
@@ -98,7 +105,7 @@ function lower(x,z,h){
   return mix(h,L.above+t*L.left+(1-L.left)*L.soft*(1-Math.exp(-t/L.soft)),w)
 }
 const H=(x,z,h0)=>lower(x,z,heightBefore(x,z,h0));
-function heightBefore(x,z,h0){const q=Math.hypot(x,z);if(q<=HOME)return h0;let h=raw(x,z);const f=flat(x,z);if(f)h=mix(h,f[1].y+(no(x*.09,z*.09,40)-.5)*.5,f[0]);if(q>CORE)h=pad(x,z,h);if(q>EDGE-22)h+=ss(EDGE-22,EDGE+46,q)*(50-Math.min(h,20)*.5)*(.7+.6*fb(x*.03,z*.03,41));return q<OUT?mix(h0,h,ss(HOME,OUT,q)):h}
+function heightBefore(x,z,h0){const q=Math.hypot(x,z);if(q<=HOME)return h0;let h=raw(x,z);const f=clearing(x,z);if(f)h=mix(h,f[1].y+(no(x*.09,z*.09,40)-.5)*.5,f[0]);if(q>CORE){h=pad(x,z,h);const o=FLATS.near(x,z);if(o)h=mix(h,o[1].y+(no(x*.09,z*.09,40)-.5)*.5,o[0])}if(q>EDGE-22)h+=ss(EDGE-22,EDGE+46,q)*(50-Math.min(h,20)*.5)*(.7+.6*fb(x*.03,z*.03,41));return q<OUT?mix(h0,h,ss(HOME,OUT,q)):h}
 const embers=clears.filter(c=>R[c.k].id=='ember'),vents=embers.filter(c=>c.old).slice(0,4).concat(embers.filter((c,i)=>!c.old&&i%3==0)).map(c=>({x:Math.round(c.x+c.r*.35),z:Math.round(c.z-c.r*.3)}));
 // grass grows in thick patches with bare sand between, never as a thin sprinkle
 const grass=(x,z,y,v)=>ss(.3,.52,lush(x,z,y,v)+(no(x*.45,z*.45,44)-.5)*.16)*cool(x,z)*(api.bare?api.bare(x,z):1);
@@ -366,7 +373,7 @@ function cell(i,j){const c={i,j,x:(i+.5)*CELL,z:(j+.5)*CELL,big:[],small:[],rock
     for(const kd in G){const g=geoOf(kd),a=G[kd],m=new T.InstancedMesh(g,matOf(kd),a.length);a.forEach((o,n)=>m.setColorAt(n,tmp.set(o.c).offsetHSL((rn()-.5)*.04,0,(rn()-.5)*.1)));const L={im:m,a,kd};m.userData.kd=kd;place(L);m.computeBoundingSphere();m.receiveShadow=true;m.castShadow=list=='big'&&!X_small;c[list].push(L);X.scene.add(m);if((kd=='lumen'||kd=='gkelp')&&!X_small)closeup(c,m,a,kd+'fine')}};
   c.make=()=>{sd=0;c.rocks=[];put('big');sd=20000;cliff(c,rn);api.dress&&api.dress(c);c.on=true};c.grow=()=>{sd=5000;put('small');c.fine=true};
   // ore
-  const d=Math.hypot(c.x,c.z);if(d>122&&d<EDGE-14){sd=9000;const k=top(w),n=1+(rn()<.62)+(rn()<.3);for(let q=0;q<n;q++){const x=(i+.1+.8*rn())*CELL,z=(j+.1+.8*rn())*CELL,y=hAt(x,z);if(Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118)continue;const P=ORES[R[k].id],o={k:P[rn()*P.length|0],x,z,y,s:.85+rn()*.75,r:rn()*TAU,hp:3,back:0,on:false,wild:1};c.ore.push(o);X.ores.L.push(o)}}
+  const d=Math.hypot(c.x,c.z);if(d>122&&d<EDGE-14){sd=9000;const k=top(w),n=1+(rn()<.62)+(rn()<.3);for(let q=0;q<n;q++){const x=(i+.1+.8*rn())*CELL,z=(j+.1+.8*rn())*CELL,y=hAt(x,z);if(Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118||DEPOSITS.at(x,z,2)||FLATS.lava(x,z)<1.5)continue;const P=ORES[R[k].id],o={k:P[rn()*P.length|0],x,z,y,s:.85+rn()*.75,r:rn()*TAU,hp:3,back:0,on:false,wild:1};c.ore.push(o);X.ores.L.push(o)}}
   return c}
 // rock shelves, ribs and wall life on steep ground, and fallen blocks below it. Runs in the home reef too
 function cliff(c,rn){
@@ -456,7 +463,7 @@ function forget(x,z){
 }
 /* ---------- install and update ---------- */
 api.install=ctx=>{X=ctx;X_small=!!ctx.small;hAt=ctx.H;if(ctx.saved)api.load(ctx.saved);const d0=ctx.ores.draw;ctx.ores.draw=()=>{d0();oreDirty=true};
-  api.breath=clears.map((c,i)=>{const a=Math.atan2(c.x,c.z)+(hs(c.i,c.j,50)-.5)*2.4,x=c.x+S(a)*c.r*.95,z=c.z+C(a)*c.r*.95;return{x,z,y:hAt(x,z),s:1.25+hs(c.i,c.j,51)*.5}});airM=new T.InstancedMesh(geoOf('breath'),matOf('breath'),AIRN);airM.count=0;
+  api.breath=clears.map((c,i)=>{const a=Math.atan2(c.x,c.z)+(hs(c.i,c.j,50)-.5)*2.4,x=c.x+S(a)*c.r*.95,z=c.z+C(a)*c.r*.95;return{x,z,y:hAt(x,z),s:1.25+hs(c.i,c.j,51)*.5}});api.breath.push(...FLATS.air.map((b,i)=>({...b,y:hAt(b.x,b.z),s:1.4+i%2*.3})));airM=new T.InstancedMesh(geoOf('breath'),matOf('breath'),AIRN);airM.count=0;
   const white=new T.Color('#ffffff');for(let i=0;i<AIRN;i++)airM.setColorAt(i,white);
   airM.frustumCulled=false;airM.castShadow=!X_small;airM.receiveShadow=true;ctx.scene.add(airM);
   const h=new T.Points(ctx.haloGeo(api.breath.map(b=>[b.x,b.y+2.3*b.s,b.z,'#5ff5e6',9])),ctx.mHalo);ctx.scene.add(h);mapUI()};
@@ -529,7 +536,7 @@ api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;
   const mv=Math.hypot(x-(api.ox??1e9),z-(api.oz??1e9))>18;if(oreDirty||mv){api.ox=x;api.oz=z;drawOre(x,z);drawAir(x,z);if(cells.size>220)forget(x,z)}
   lawn(p);
   // the water takes on the mood of the place
-  const r=Math.hypot(x,z),cold=o.on?CARRIER.calm(x,z):0,k=ss(112,190,r)*(o.on?1:0)*(1-cold);weigh(x,z);let R0=0,G0=0,B0=0;for(let i=0;i<6;i++){R0+=W[i]*R[i].tint[0];G0+=W[i]*R[i].tint[1];B0+=W[i]*R[i].tint[2]}const port=o.on?HARBOR.calm(x,z):0,at=o.on?Math.max(ATLANTIS.calm(x,z),port):0,dk=o.on?mix(mix(1,.2,ss(-22,-66,p.y)),1,at*.8):1,tr=mix(1,R0,k*(1-at))*dk,tg=mix(1,G0,k*(1-at))*mix(1,dk,.95),tb=mix(1,B0,k*(1-at*.4))*mix(1,dk,.85);mood(k);if(at>0)(port>0?lagoon:haven)(at);if(cold>0)chill(cold);for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value]){const l=LUM(c)*lean;c.r=mix(c.r,sea.r*l,sea.a);c.g=mix(c.g,sea.g*l,sea.a);c.b=mix(c.b,sea.b*l,sea.a);c.r*=tr;c.g*=tg;c.b*=tb}if(at>0){X.sun.color.lerp(GILT,at*.6);X.sun.intensity*=1+.5*at;for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value])c.multiplyScalar(1-.4*at)}if(dk<1){X.U.uGlow.value*=1+(1-dk)*1.3;X.sun.intensity*=mix(1,dk,.85);X.hemi.intensity*=mix(1,dk,.6);X.U.uSun.value*=dk}if(k>0)X.scene.fog.density*=(1+k*(W[1]*.7+W[4]*.35)*(1-at))*(1-.78*at)*(1-.4*(o.on?GALLEON.calm(x,z):0));if(cold>0)X.scene.fog.density*=1-.42*cold;
+  const r=Math.hypot(x,z),cold=o.on?CARRIER.calm(x,z)*(1-FLATS.calm(x,z)):0,k=ss(112,190,r)*(o.on?1:0)*(1-cold);weigh(x,z);let R0=0,G0=0,B0=0;for(let i=0;i<6;i++){R0+=W[i]*R[i].tint[0];G0+=W[i]*R[i].tint[1];B0+=W[i]*R[i].tint[2]}const port=o.on?HARBOR.calm(x,z):0,at=o.on?Math.max(ATLANTIS.calm(x,z),port):0,dk=o.on?mix(mix(1,.2,ss(-22,-66,p.y)),1,at*.8):1,tr=mix(1,R0,k*(1-at))*dk,tg=mix(1,G0,k*(1-at))*mix(1,dk,.95),tb=mix(1,B0,k*(1-at*.4))*mix(1,dk,.85);mood(k);if(at>0)(port>0?lagoon:haven)(at);if(cold>0)chill(cold);for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value]){const l=LUM(c)*lean;c.r=mix(c.r,sea.r*l,sea.a);c.g=mix(c.g,sea.g*l,sea.a);c.b=mix(c.b,sea.b*l,sea.a);c.r*=tr;c.g*=tg;c.b*=tb}if(at>0){X.sun.color.lerp(GILT,at*.6);X.sun.intensity*=1+.5*at;for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value])c.multiplyScalar(1-.4*at)}if(dk<1){X.U.uGlow.value*=1+(1-dk)*1.3;X.sun.intensity*=mix(1,dk,.85);X.hemi.intensity*=mix(1,dk,.6);X.U.uSun.value*=dk}if(k>0)X.scene.fog.density*=(1+k*(W[1]*.7+W[4]*.35)*(1-at))*(1-.78*at)*(1-.4*(o.on?GALLEON.calm(x,z):0));if(cold>0)X.scene.fog.density*=1-.42*cold;
   // fish and jellies move with you once you are far from home
   if(o.on&&r>120&&X.schools&&(inView-=dt)<0){inView=1.5;for(const s of X.schools)if(Math.hypot((s.x??s.cx)-x,(s.z??s.cz)-z)>s.R+85){const a=Math.random()*TAU;s.cx=x+S(a)*(s.R+38);s.cz=z+C(a)*(s.R+38);s.x=s.z=null;s.y=Math.max(p.y-4,hAt(s.cx,s.cz)+7)+Math.random()*9}for(const s of X.jelly){if(Math.hypot(s.x-x,s.z-z)>95){const a=Math.random()*TAU,d=50+Math.random()*30;s.x=x+S(a)*d;s.z=z+C(a)*d;s.y=hAt(s.x,s.z)+8+Math.random()*16}}}
   // air plants
@@ -669,6 +676,8 @@ api.dump=()=>({seen:[...seen],low:1});api.load=d=>{seen=new Set(d&&d.seen||[]);c
 api.pads=pads;
 // for oases.js, which plants gardens in these squares
 api.flatAt=(x,z)=>{const f=flat(x,z);return f?f[0]:0};
+// have you been near this spot?
+api.knows=(x,z)=>shown(Math.floor(x/CELL)+','+Math.floor(z/CELL));
 api.sandy=(x,z)=>weigh(x,z)[0];
 api.kit={B,GEO,CELL,hs,place,geoOf,matOf,paint};
 api.CORE=CORE;api.stats=()=>({chunks:chunks.size,cells:cells.size});
