@@ -55,7 +55,7 @@ function lacks(){
   ].map(([k,t])=>[Math.round(lost(k)),t]).filter(q=>q[0]>0).sort((a,b)=>b[0]-a[0])
 }
 // what would raise it at once, the best first, and only what can be built now
-const ideas=()=>now.fun>=TUNE.fun?[]:PLACES.filter(p=>p.v&&!now.open.includes(p)&&!TECH.no(p.id));
+const ideas=()=>now.fun>=TUNE.fun?[]:PLACES.filter(p=>p.v&&(!p.when||p.when())&&!now.open.includes(p)&&!TECH.no(p.id));
 
 /* ---- the panel ---- */
 const st=document.createElement('style');
@@ -96,7 +96,7 @@ function draw(){
   const more=COLONY.L.length<COLONY.MOST,boat=k=>k+(k==1?' boat':' boats')+' a day can bring new people';
   box.replaceChildren(h,bar,
     el('p','',more?(n?`${boat(n)[0].toUpperCase()+boat(n).slice(1)}.`:'New people come once it is 50.')+(next&&n?` At ${next[0]}, ${next[1]} a day.`:''):'Everyone who wanted to come is here.'),L);
-  if(plus.length)box.append(el('p','could','Would help right away: '+plus.map(p=>`${p.n.toLowerCase()} +${p.v}`).join(', ')))
+  if(plus.length)box.append(el('p','could','Would help right away: '+plus.map(p=>`${p.ask||p.n.toLowerCase()} +${p.v}`).join(', ')))
 }
 
 /* ---- the top bar ---- */

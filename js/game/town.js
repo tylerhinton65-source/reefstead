@@ -122,7 +122,8 @@ function seat(c,o,secs,done){
 }
 const has=k=>base.it.some(q=>{const d=ITEMS[q.t].does;return d&&DOES[d][0]==k&&works(q)});
 // they pay with something they found: one piece of what you have least of
-function bought(c){
+function bought(c,q){
+  GOODS.sell(q);
   const k=['iron','sand','copper'].reduce((a,b)=>G.res[b]<G.res[a]?b:a);
   G.res[k]++;
   c.bag=45;
@@ -142,7 +143,7 @@ function find(c){
     const[,v,secs,text]=DOES[ITEMS[s[0].t].does],t=use(c,s[0],s[1],{text,mug:ITEMS[s[0].t].does=='bar'},secs,()=>{
       n[k]=Math.min(1,(n[k]||0)+v);
       if(ITEMS[s[0].t].does=='pool')n.clean=Math.min(1,n.clean+.5);
-      if(k=='treat')bought(c)
+      if(k=='treat')bought(c,s[0])
     });
     if(t)return t
   }
@@ -222,6 +223,7 @@ const ABOUT={
   cinema:'Twelve seats and a short film about a lonely fish. The most fun they can have in one evening.',
   swim:'They swim laps, sit in the warm water, and come out clean.',
   depot:'Drones land on its roof, away from your doors, and the shelves show what you have.',
+  workshop:'Turns spare ore into goods, and little drones bring them to your shops.',
   shops:'Clothes, toys and flowers. Shoppers pay you with something they found.'
 };
 const note=t=>ABOUT[t]?' '+ABOUT[t]:'';

@@ -630,7 +630,7 @@ function act(){
 }
 function sleepNow(){
   $('fade').style.opacity=1;
-  setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
+  setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);GOODS.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
 }
 // one farm dome should feed a small colony, not a hundred people. Ages in saves count the same as before, plants only take longer
 const CROPPACE=.25,cropPace=q=>CROPS[q.crop].tree?1:CROPPACE;
@@ -1230,6 +1230,7 @@ function baseStep(dt,t){
   FARAWAY.step(dt);
   FISHFARM.step(t);
   DEPOT.step(dt,t);
+  GOODS.step(dt);
   for(const q of base.it){
     if(q.t!='oxygen'&&!ITEMS[q.t].stop||POWER.on(q))for(const[m,f]of q.g.userData.an)f(m,t);
     const d=p.distanceTo(q.g.position);

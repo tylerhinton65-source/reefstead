@@ -6,11 +6,11 @@
    - send: a little drone unfolds from a crate you opened out in the sea, and flies the case home. Never saved. */
 const DEPOT=(()=>{
 const FULL=[1,4,8,14,22,32,45,60,80,110,150,200]; // how much you own before each of the twelve bins is full
-const have=k=>k=='food'?base.food:G.res[k];
+const have=k=>k=='food'?base.food:k=='goods'?GOODS.have:G.res[k];
 
 /* ---- the shelves ---- */
 const plate={},O2=new T.Object3D;
-let foodGeo=null;
+const ownGeo={}; // food and goods lie in the bins as they are, ore in a heap
 function sign(k){
   if(plate[k])return plate[k];
   const c=document.createElement('canvas');
@@ -39,7 +39,7 @@ function write(k){
 const face=new T.PlaneGeometry(1.42,.296);
 // called when a rack is made: all bins full, as in the build list. `step` sets the real number
 function fill(k,g){
-  const L=DEPOTKIT.spots,food=k=='food',im=new T.InstancedMesh(food?foodGeo??=DEPOTKIT.produce().geo():MINES.pile(k),food?mHull:mRock,L.length);
+  const L=DEPOTKIT.spots,food=k=='food'||k=='goods',im=new T.InstancedMesh(food?ownGeo[k]??=(k=='food'?DEPOTKIT.produce():WORKKIT.wares()).geo():MINES.pile(k),food?mHull:mRock,L.length);
   L.forEach(([x,y,z],i)=>{
     O2.position.set(x,y,z);
     food?O2.scale.set(1,1,1):O2.scale.set(.57,.36,.52);
@@ -95,15 +95,16 @@ let shape=null;
 const shut=(x,y,z)=>solidAt(x,y,z)||baseSolid(x,y,z)||y<H(x,z)+.5;
 // room for the whole drone and its case
 const clear=(x,y,z)=>!shut(x,y,z)&&!shut(x,y+.45,z)&&!shut(x,y-.65,z);
-function send(x,y,z){
+// to: where it goes instead of home, {pad:{x,y,z},done}. done is called once, also when it gives up or nobody is near
+function send(x,y,z,to){
   const g=spare.pop()||build(shape??=bakeKit(DEPOTKIT.courier()));
   g.scale.setScalar(.05);
   g.position.set(x,y+.6,z);
   scene.add(g);
-  L.push({g,p:g.position,v:new T.Vector3,to:new T.Vector3,t:0,look:0,stuck:0,yaw:Math.random()*6,out:0,pad:null});
+  L.push({g,p:g.position,v:new T.Vector3,to:new T.Vector3,t:0,look:0,stuck:0,yaw:Math.random()*6,out:0,pad:to&&to.pad,done:to&&to.done});
   bubble(x,y+.7,z,14,.4)
 }
-const gone=i=>{const c=L[i];scene.remove(c.g);spare.push(c.g);L.splice(i,1)};
+const gone=i=>{const c=L[i];scene.remove(c.g);spare.push(c.g);L.splice(i,1);if(c.done)c.done()};
 const clearAll=()=>{while(L.length)gone(0)};
 const TURNS=[0,.6,-.6,1.2,-1.2,1.9,-1.9,2.6,-2.6];
 // where to next: straight home if there is water ahead, else the smallest turn that is free, else up
@@ -127,7 +128,7 @@ function fly(dt,t){
   for(let i=L.length;i--;){
     const c=L[i],p=c.p;
     c.t+=dt;
-    const pad=DRONES.home(p),near=cam.position.distanceTo(p),flat=Math.hypot(pad.x-p.x,pad.z-p.z);
+    const pad=c.pad||DRONES.home(p),near=cam.position.distanceTo(p),flat=Math.hypot(pad.x-p.x,pad.z-p.z);
     if(near>85||c.t>70){gone(i);continue}
     if((c.look-=dt)<0)steer(c,pad);
     if(c.t<1)c.to.set(0,clear(p.x,p.y+1,p.z)?1.1:0,0);
@@ -170,5 +171,5 @@ function step(dt,t){
 }
 // once a mine runs, the next thing to build
 const goal=w=>!G.dev&&MINES.list().length&&!base.m.some(is)?w('depot'):null;
-return{fill,open,all,landed,push,send,clear:clearAll,step,goal,flying:L,get mats(){return Object.keys(DEPOTKIT.GOODS).slice(0,1).map(k=>sign(k).m)}}
+return{clearAt:clear,fill,open,all,landed,push,send,clear:clearAll,step,goal,flying:L,get mats(){return Object.keys(DEPOTKIT.GOODS).slice(0,1).map(k=>sign(k).m)}}
 })();

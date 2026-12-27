@@ -144,6 +144,14 @@ Survival only. The dorm, bathroom, canteen, bar, gym, movie theater (`cinema`), 
 - `dark` on a room in `PIECES` leaves out the skylight and dims its ceiling lamps.
 - **New people:** by day, when the base happiness is 50 or more, you can call the diving bell for the next ones from `PEOPLE.MORE`: as many as there are free beds and oxygen for, three at most, one to three times a day (`TOWN.room`). Nobody comes without being called, except the first three.
 
+## The workshop and goods for the shops (`js/workshop.js` models, `WORKKIT`; `js/game/goods.js` rules, `GOODS`)
+One kind of goods, on purpose, so nobody has to plan (Tyler, Dec 27 2026). `workshop` in `PIECES` is a long room that comes furnished; the galleon's pack opens it, like the shops.
+- The machine (`maker`) turns 4 ore into one piece of goods in 40 seconds, twice as fast with someone there (the job `goods`). It takes whichever ore you have most of and never the last 40 of a kind (`TUNE.keep`), and rests when the stores hold 40 for each machine. So upgraded mines have something to feed.
+- A little drone (`DEPOT.send` with `{pad,done}`) takes 5 at a time from the workshop's roof to the emptiest shop. `done` runs once, also when nobody is near to see it. Only one leaves at a time.
+- Shoppers take one each (`sell`). A shop without goods works as it always did. Shops with something on the shelves give up to 8 base happiness.
+- `q.age` on a machine is how far the next piece is (0 to 100), on a shop how many goods are on the shelves (10 at most). The stores are `gs` in the save, with what is in the air. A shop taken apart gives its goods back.
+- `rackgoods` are the warehouse's shelves with goods in them. Snack bars are not stocked.
+
 ## The diving bell (`js/bell.js` models, `js/game/bell.js` rules, `BELL`)
 How people arrive (Tyler, Dec 26 2026: "Diving bell is perfect build it!"). A landing pad (`pad`, an item outside, open from the start) gets a visit from a boat, which lowers a bell on a cable. The door slides round, and up to three people walk out under the arch with suitcases, then swim to the nearest hatch.
 - `BELL.come(pad,n,first)` starts a trip. `trip.at` goes come, down, wait, open, shut, up, go. The way in is the clearest of sixteen directions (`heading`). Speeds are in `TUNE`.
