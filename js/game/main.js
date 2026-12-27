@@ -15,7 +15,7 @@ const dump=()=>({
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
-  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),res:{...G.res},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,...(G.tree?{tree:1}:{})}:{})
+  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...D.p.toArray(),D.yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,...(G.tree?{tree:1}:{})}:{})
 });
 function save(){if(!menuUp)SAVES.write()}
 /* Older saves were made when hills stood round the home reef. Rooms keep their height and get longer legs, buildings find the ground
@@ -86,6 +86,7 @@ function load(s){
   QUAY.load();
   NEEDS.load(s.nd);
   GUIDE.load(s);
+  INTRO.due=!!s.of;
   tidyDecor();
   ores.draw();
   lastOpen='';
@@ -94,7 +95,7 @@ function load(s){
   if(G.story){cancel();select(null);if(s.p&&!s.in){D.p.fromArray(s.p);D.yaw=s.p[3];D.in=false;diveIn()}else podIn()}else if(D.on||D.in){D.in=false;diveOut()}
   if(ABOARD.lend())say(`Dev mode: your subs are parked ${SHIP.b?'on the reef under the boat':'by the pod'}`);
 }
-const START_STORY={v:1,story:1,boat:1,tree:1,gd:{s:'deck'},time:.3,best:0,b:[],l:[]}; // gd: the first goals (guide.js)
+const START_STORY={v:1,story:1,boat:1,tree:1,of:1,gd:{s:'deck'},time:.3,best:0,b:[],l:[]}; // gd: the first goals (guide.js)
 const go=st=>SAVES.play(st);
 // behind the start screen: the pod on its reef, which is quick to load
 const BACKDROP={v:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
@@ -470,6 +471,8 @@ function frame(n){
   last=n;
   if(SAVES.held())return;
   const dt=Math.min(raw,.05);
+  if(INTRO.due&&!menuUp&&!INTRO.on)INTRO.begin();
+  if(INTRO.on){INTRO.step(dt);fx.draw();return fpsTick(raw)}
   acc+=dt;
   if(acc>1.2){acc=0;tick();if(sel&&!hold&&!ride&&mode!='link'&&TYPES[sel.t].home)selCard()}
   step(dt);
@@ -513,6 +516,7 @@ async function start(d){
 const hot=window.claude&&window.claude.hot;hot&&hot.snapshot&&hot.snapshot(()=>menuUp?{}:dump());
 // Small handle for testing and tinkering from the console.
 window.FATHOM={
+  INTRO,
   SHIP,
   ready:false,
   POWER,

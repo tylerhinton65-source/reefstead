@@ -472,7 +472,7 @@ const fx=(()=>{const cam2=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(n
    float a=max(dot(r,${SUND}),0.);// however many beams line up, they never add up to white
    vec3 b=sunC*max(s*l/14.-.5,0.)*(.2+.2*a*a);gl_FragColor=vec4(b*.42/(.42+dot(b,vec3(.2126,.7152,.0722))),1.);}`,{t:{value:null},dp:{value:null},uBeam,uTop:U.uTop,uDeep:U.uDeep,uT:U.uT,far:{value:coarse?55:95},from:{value:.6},nf:{value:new T.Vector2},pr:{value:new T.Vector4},cw:{value:new T.Matrix4},sunC:{value:new T.Color}}),e=RT({depthBuffer:false}),a2=RT({depthBuffer:false});co.uniforms.g3.value=e.texture;
   const pass=(m,to,src,x,y)=>{q.material=m;if(src)m.uniforms.t.value=src.texture;if(m.uniforms.px)m.uniforms.px.value.set(x,y);gl.setRenderTarget(to);gl.render(sc,cam2)};
-  return{ao(v){co.uniforms.oa.value=v},look(v){co.uniforms.look.value=v},get aoOn(){return co.uniforms.oa.value},size(w,h){main.setSize(w,h);const s=(r,k)=>r.setSize(Math.max(4,w/k|0),Math.max(4,h/k|0));s(a,4);s(b,4);s(c,12);s(d,12);s(e,4);s(a2,4);if(!coarse){s(o1,2);s(o2,2)}co.uniforms.sx.value.set(1/w,1/h)},samples(n){main.samples=n;main.dispose()},
+  return{of:null/* another scene to draw instead of the sea */,ao(v){co.uniforms.oa.value=v},look(v){co.uniforms.look.value=v},get aoOn(){return co.uniforms.oa.value},size(w,h){main.setSize(w,h);const s=(r,k)=>r.setSize(Math.max(4,w/k|0),Math.max(4,h/k|0));s(a,4);s(b,4);s(c,12);s(d,12);s(e,4);s(a2,4);if(!coarse){s(o1,2);s(o2,2)}co.uniforms.sx.value.set(1/w,1/h)},samples(n){main.samples=n;main.dispose()},
    // start preparing effects without drawing: the look of one thing in the sea, then the final image steps
    warm(o){gl.setRenderTarget(main);gl.compile(o,cam,scene);gl.setRenderTarget(null)},
    // draw a few things on their own into a tiny corner. Some graphics drivers only finish preparing an effect once it is used
@@ -495,7 +495,7 @@ const fx=(()=>{const cam2=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(n
      G.readPixels(0,0,1,1,G.RGBA,G.UNSIGNED_BYTE,px) // wait for it, so the work can't pile up into one long freeze
    },
    warmEnd(){gl.setRenderTarget(main);for(const m of[br,bl,ry2,...(coarse?[]:[ao,ab])]){q.material=m;gl.compile(sc,cam2)}gl.setRenderTarget(null);q.material=co;gl.compile(sc,cam2)},
-   draw(){gl.setRenderTarget(main);gl.render(scene,cam);if(co.uniforms.oa.value>0){const ty=Math.tan(cam.fov*PI/360);for(const q of[ao,ab]){q.uniforms.dp.value=main.depthTexture;q.uniforms.nf.value.set(cam.near,cam.far);q.uniforms.pr.value.set(ty*cam.aspect,ty,0,0)}pass(ao,o2,null,1/o2.width,1/o2.height);pass(ab,o1,o2,1/o1.width,1/o1.height)}pass(br,a,main,1/main.width,1/main.height);for(let i=0;i<2;i++){pass(bl,b,a,(1+i)/a.width,0);pass(bl,a,b,0,(1+i)/a.height)}pass(bl,c,a,1/c.width,0);for(let i=0;i<2;i++){pass(bl,d,c,(1+i)/c.width,0);pass(bl,c,d,0,(1+i)/c.height)}
+   draw(){gl.setRenderTarget(main);gl.render(this.of||scene,cam);if(co.uniforms.oa.value>0){const ty=Math.tan(cam.fov*PI/360);for(const q of[ao,ab]){q.uniforms.dp.value=main.depthTexture;q.uniforms.nf.value.set(cam.near,cam.far);q.uniforms.pr.value.set(ty*cam.aspect,ty,0,0)}pass(ao,o2,null,1/o2.width,1/o2.height);pass(ab,o1,o2,1/o1.width,1/o1.height)}pass(br,a,main,1/main.width,1/main.height);for(let i=0;i<2;i++){pass(bl,b,a,(1+i)/a.width,0);pass(bl,a,b,0,(1+i)/a.height)}pass(bl,c,a,1/c.width,0);for(let i=0;i<2;i++){pass(bl,d,c,(1+i)/c.width,0);pass(bl,c,d,0,(1+i)/c.height)}
      let ri=0;
      if(!SURFACE.air&&cam.position.y<61){
        const u=ry2.uniforms,ty=Math.tan(cam.fov*PI/360);

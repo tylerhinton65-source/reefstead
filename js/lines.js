@@ -258,3 +258,23 @@ idle:[
   'I like what you\'ve done with the place. It used to be mostly water.'
 ]
 };
+
+/* What people say out loud in the opening at the office (js/game/intro.js). Recorded by the same script, each with a voice of their own
+   (WHO in tools/record-voice.py). Change a line here and record it again; the words on screen follow by themselves.
+   Politically neutral, and nobody real: the joke is always on the company, or on Jerry. */
+const OFFICETALK={
+jerry:{
+  hey:'Hey, superstar. Got a second? Great.',
+  deck:'So. Your presentation. It didn\'t quite capture what I was picturing.',
+  cut:'Anyway. We\'re restructuring, and your job is going away. It\'s not personal. It\'s a spreadsheet.',
+  pay:'You get two weeks of severance. Which is very generous. I checked with me.',
+  train:'But first, I need you to train your replacement. Just for the next couple of months.',
+  bye:'Great talk. My door is always open.',
+  shut:'My door is closed right now!',
+  oh:'Superstar! Hey. Is this about the parking spot?',
+  who:'But who\'s going to do my slides?',
+  sea:'Atlantis? Is that a competitor?',
+  last:'So, is that a no on the presentation?'
+},
+yell:{jerry:'JERRY!'}
+};

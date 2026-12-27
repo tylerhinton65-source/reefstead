@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Records what the base computer says (js/lines.js) into voice/, one small mp3 a line, with a light machine effect.
+"""Records what the base computer says (js/lines.js) into voice/, one small mp3 a line, with a light machine effect,
+and what people say in the opening at the office, without it.
 Run it after adding or changing lines: only new ones are recorded, and clips no line uses any more are deleted.
 
   python3 -m venv /tmp/v && /tmp/v/bin/pip install kokoro-onnx onnx soundfile scipy
@@ -14,6 +15,9 @@ from scipy import signal
 from kokoro_onnx.tokenizer import Tokenizer
 
 VOICE,SPEED='bf_emma',.98
+# the people in the opening (OFFICETALK in js/lines.js): voice and speed. More than one voice is said together. They get a plain
+# room instead of the machine effect. yell: pushed until it cracks
+WHO={'jerry':(('am_michael',),1.04),'yell':(('am_fenrir','af_bella'),.86)}
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 OUT=os.path.join(ROOT,'voice')
 WEB='https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/'
@@ -89,11 +93,26 @@ def effect(x):
     loud=np.sqrt(np.mean(y[np.abs(y)>.05*np.abs(y).max()]**2))
     return np.tanh(y/loud*.17)*.95
 
+def room(x,yell):
+    """an ordinary voice in an ordinary office. A yell starts higher, breaks up a little and rings down the hall"""
+    if yell:
+        x=np.interp(np.arange(0,len(x),1.13),np.arange(len(x)),x)
+        x=np.tanh(x/np.abs(x).max()*5)
+        x=x+.6*signal.sosfilt(signal.butter(2,(900,3200),'bandpass',fs=SR,output='sos'),x)
+    x=np.concatenate([x,np.zeros(int(SR*(.7 if yell else .2)))])
+    y=signal.sosfilt(signal.butter(2,95,'highpass',fs=SR,output='sos'),x)
+    n=int(SR*(.8 if yell else .25))
+    tail=np.random.default_rng(4).standard_normal(n)*np.exp(-np.arange(n)/SR/(.17 if yell else .045))
+    y=y+(.3 if yell else .09)*signal.fftconvolve(y,tail/np.sqrt((tail**2).sum()))[:len(y)]
+    loud=np.sqrt(np.mean(y[np.abs(y)>.05*np.abs(y).max()]**2))
+    return np.tanh(y/loud*(.3 if yell else .17))*.95
+
 def main():
-    lists=json.loads(subprocess.check_output(['node','-e',
-        'const s=require("fs").readFileSync(process.argv[1],"utf8");console.log(JSON.stringify(new Function(s+";return LINES")()))',
+    lists,office=json.loads(subprocess.check_output(['node','-e',
+        'const s=require("fs").readFileSync(process.argv[1],"utf8");console.log(JSON.stringify(new Function(s+";return[LINES,OFFICETALK]")()))',
         os.path.join(ROOT,'js/lines.js')]))
-    lines=[t for L in lists.values() for t in L]
+    by={t:p for p,L in office.items() for t in L.values()}
+    lines=[t for L in lists.values() for t in L]+list(by)
     urgent={t for n in URGENT for t in lists.get(n,[])}
     want={name(t):t for t in lines}
     assert len(want)==len(set(lines)),'two lines share a name: change a word in one'
@@ -105,13 +124,23 @@ def main():
     run=model()
     key=[q.name for q in run.get_inputs()]
     vocab=json.load(open(fetch('tokenizer.json')))['model']['vocab']
-    style=np.fromfile(fetch(f'voices/{VOICE}.bin'),dtype=np.float32).reshape(-1,1,256)
     speak=Tokenizer()
-    for h,t in todo.items():
-        said=[c for c in speak.phonemize(t,lang='en-gb' if VOICE[0]=='b' else 'en-us') if c in vocab]
+    def read(t,voice,speed):
+        style=np.fromfile(fetch(f'voices/{voice}.bin'),dtype=np.float32).reshape(-1,1,256)
+        said=[c for c in speak.phonemize(t,lang='en-gb' if voice[0]=='b' else 'en-us') if c in vocab]
         ids=[0,*(vocab[c] for c in said),0]
-        x,spans=run.run(None,{key[0]:np.array([ids],dtype=np.int64),key[1]:style[min(len(said),509)],key[2]:np.array([SPEED],dtype=np.float32)})[:2]
-        x=np.squeeze(x).astype(np.float64)
+        x,spans=run.run(None,{key[0]:np.array([ids],dtype=np.int64),key[1]:style[min(len(said),509)],key[2]:np.array([speed],dtype=np.float32)})[:2]
+        return np.squeeze(x).astype(np.float64),spans,said
+    for h,t in todo.items():
+        if t in by:
+            voices,speed=WHO[by[t]]
+            all=[trim(read(t,v,speed)[0]) for v in voices]
+            x=np.zeros(max(map(len,all)))
+            for a in all:x[:len(a)]+=a/np.abs(a).max()
+            sf.write(HERE+'line.wav',room(x,by[t]=='yell'),SR)
+            subprocess.check_call(['ffmpeg','-loglevel','error','-y','-i',HERE+'line.wav','-map_metadata','-1','-b:a','40k',f'{OUT}/{h}.mp3'])
+            continue
+        x,spans,said=read(t,VOICE,SPEED)
         at=cuts([' ',*said,' '],np.squeeze(spans),x)
         parts=[]
         for i,(a,b)in enumerate(zip([0,*at],[*at,len(x)])):
