@@ -12,6 +12,7 @@ async function warm(tell){
   const extra=new T.Group;
   for(const m of SPARE)extra.add(new T.Mesh(spareG,m));
   extra.add(...FOLK.spare(spareG));
+  extra.add(...CAST.spare());
   scene.add(extra);
   // one example of each look: many things share the same one
   scene.traverse(o=>{
