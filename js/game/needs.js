@@ -19,7 +19,7 @@ const TUNE={
   meal:.25,         // how much one food fills
   cooked:.5,        // the same food cooked in a kitchen with power
   sip:.5,           // how much one drink from the flask fills
-  sips:2,           // drinks in the flask
+  sips:3,           // drinks in the flask
   tin:3,            // food in the lunch tin
   forage:4,         // sea grapes you can carry
   patches:26,       // sea grape plants around the home reef
@@ -102,7 +102,7 @@ const pose=(...L)=>k=>{const o=k.o;k.o=o.clone().multiply(k.m(0,.3,0,0,.9,0,2,2,
 const TOOLS={
   multi:{n:'Multitool',cost:[0,0,0],w:.7,d:.7,h:.6,txt:'It cuts iron, sand and copper. Add parts to it as you go.',mk:pose('body','nozzle','spin')},
   blade:{n:'Multitool blade',cost:[3,0,1],w:.7,d:.7,h:.6,txt:'Cuts sea grapes, a plant you can eat.',mk:pose('blade')},
-  flask:{n:'Water flask',cost:[3,1,2],w:.4,d:.4,h:.8,txt:'Carries two drinks. Fills itself at home.',mk(k){
+  flask:{n:'Water flask',cost:[3,1,2],w:.4,d:.4,h:.8,txt:'Carries three drinks. Fills itself at home.',mk(k){
     k.la([[0,0],[.17,0],[.2,.04],[.2,.44],[.17,.53],[.08,.58],[.08,.63],[0,.63]],0,0,0,'#2f9fb0',0,36,2);
     k.cy(.1,.1,.11,0,.67,0,PALE,0,24);
     k.to(.202,.014,0,.12,0,PALE);

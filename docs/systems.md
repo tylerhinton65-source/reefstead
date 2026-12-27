@@ -82,7 +82,7 @@ Survival only. A dock is one base piece, `quay`: a control room of 3 by 1 square
 - Docks from older saves get a room (`adopt`). Where none fits, the old dock stays and still works.
 
 ## Mines (`js/mine.js` model, `js/deposits.js` where, `js/game/mines.js` rules)
-Survival only. Mines only go on the big deposits in `js/deposits.js`: sand 64 from the pod, copper 75 and iron 76, so the ground round home stays free. Each has three spots, listed in `DEPOSITS.L`, and never runs out. A mine digs one piece in 90 seconds, three times faster with power (it uses 2), twice as fast with a worker. What it digs goes straight into `G.res`. Numbers are in `TUNE`.
+Survival only. Mines only go on the big deposits in `js/deposits.js`: sand 64 from the pod, copper 75 and iron 76, so the ground round home stays free. Each has three spots, listed in `DEPOSITS.L`, and never runs out. A mine digs one piece in 90 seconds, three times faster with power (it uses 2), twice as fast with a worker. What it digs goes straight into `G.res`. Numbers are in `TUNE`. All three deposits are out of reach of a base's own cables (36 m): a mine needs a pylon in between, or a turbine beside it.
 - The deposits' lumps are in `decor` with `ore:true`: solid when big, hidden under a building. Other plants and small ore lumps stay off them. The compass points to them while you hold a mine, and until you have one. Mines from older saves that stand elsewhere keep digging.
 - `b.p` is what it digs, `b.part` how far along the next piece is. A worker keeps `b.busy` above 0 and stands at `MINEKIT.STAND`. Old saves had a bin (`mn`); it is added to the stores on load.
 - Two sea drones per mine, eight at most, carry the ore home (`js/game/drones.js`, drawn with `bots`). They are for show; the ore is already in the stores. The tractors (`moveRovers`) only drive in the hidden city.
@@ -104,7 +104,7 @@ Everything you place is there at once, paid from the stores (Tyler, Dec 25 2026)
 How they look comes from ready-made people (The cast, below). `people.js` and the paint in `folk.js` make their diving gear, and whole people only when those files can't be loaded.
 
 Survival only. The first three, Wren, Juno and Otto, come down in the diving bell (below) by day, 12 seconds after a base has a hatch, power, a running oxygen generator, a running water filter (`COLONY.ready`) and a landing pad. Until then `COLONY.soon` puts what is missing on screen as the goal. They look after themselves (below) and can't be hurt. Numbers are in `TUNE`.
-- By day each takes the best task from `COLONY.JOBS`: `farm` (pick what is ripe, plant again), `mine` (one person per mine, twice as fast), `dig` (lumps of ore by hand, one piece every 12 seconds, only while you have 20 or less of that kind, or 60 with the Gather job; numbers in `TUNE`, never beside the pod or next to you). What they get goes straight into `G.res`, without a message: only what the player gathers shows one (Tyler, Dec 26 2026).
+- By day each takes the best task from `COLONY.JOBS`: `farm` (pick what is ripe, plant again), `mine` (one person per mine, twice as fast), `dig` (lumps of ore by hand, one piece every 12 seconds, only while you have 20 or less of that kind, or 60 with the Gather job; numbers in `TUNE`, never beside the pod or next to you). They leave ripe plants and fish where they are once there is enough food for everyone (`store` and `stock` in `TUNE`). What they get goes straight into `G.res`, without a message: only what the player gathers shows one (Tyler, Dec 26 2026).
 - A new building offers work with `COLONY.JOBS.push({id,n,t,room,find(c)})`. The top of `colony.js` says what `find` returns.
 - `js/game/crew.js` is the panel (T, or the people button): plus and minus for how many people each job must have, kept in `COLONY.want` through `COLONY.assign`. Everyone else helps where they are needed most, and so does someone whose own job has no work right now. A new entry in `JOBS` gets its own row.
 - **Air, water and food** (`js/game/care.js`, `CARE`): each has three bars, shown in the panel. When one gets low they see to it before any job. They eat and drink in a kitchen with power if there is one (a drink there also needs a water filter with power), else at the filter, straight from a ripe bed or from the stores, else at the pod, which is free but only fills them to 60%. A meal costs one food, and they leave the last two for you. Air drops in the sea and fills in rooms with power, as far as yours would. Bars never do harm. Saved in `co.nd`.
@@ -163,6 +163,7 @@ Survival only. One small room, an oxygen generator, a water filter and a farm do
 - None of this can hurt you. A base without them stays dry and safe.
 - `SUPPORT.goal` sets the goals after the first room and turbine: air, water, food. The water and food line in the power panel is `SUPPORT.status`. When all three run, the game says so once (`G.life`).
 - **Fish farm** (`js/game/fishfarm.js`, `FISHFARM`): a round net pen for the sea floor outside, 2 power. A batch of fish takes 7 minutes with power and three times as long without, then waits until you or a colonist on the Farm job brings it in: 10 food into `base.food`, and the next batch starts by itself. How grown it is sits in the item's `age`. All pens share one mesh of fish. `round` on an item makes it solid as a circle, `legs` is how uneven the ground under it may be.
+- **How fast food grows** (Dec 27 2026): played by script, one dome piled up 1,400 food in two hours, for about 100 eaten. Plants now take four times longer (`CROPPACE` in `base.js`; ages in saves count as before), and a new dome starts 70% grown (`HEAD`).
 - Saves from before this (no `ox` in the save) with a base already built keep full air for free: `G.easy`.
 
 ## Hunger, thirst and tools (`js/game/needs.js`)
@@ -171,7 +172,7 @@ Survival only. Tyler: "it can kill you but i want it to be very forgiving". Ever
 - Warnings at a quarter left, at empty (you swim slower for 5 minutes) and for the last 2 minutes. Then you wake in the pod with everything you had.
 - The pod fills both bars to half, free, forever. A water filter with power fills water. Food comes from grow beds and wild sea grapes, and counts double from a kitchen with power. Fish come from the fish farm, never from hunting.
 - Q (or the button in the dive pack) eats and drinks what you need. Leaving home well fed gives 25 more seconds of air.
-- The multitool comes with the pod and cuts ore from the start. It is in your hand (`js/game/hands.js`), or on the scooter's nose once you have one, and shows its parts (`PART`). The blade (cuts sea grapes) and claw (one more piece per lump) are made in the build list under Tools, with the water flask (two drinks) and lunch tin (three meals). The cutter head and lamp head are blueprints in `loot.js`.
+- The multitool comes with the pod and cuts ore from the start. It is in your hand (`js/game/hands.js`), or on the scooter's nose once you have one, and shows its parts (`PART`). The blade (cuts sea grapes) and claw (one more piece per lump) are made in the build list under Tools, with the water flask (three drinks) and lunch tin (three meals). The cutter head and lamp head are blueprints in `loot.js`.
 - How designs unlock (Tyler agreed, Dec 25 2026): simple things from the start, better gear from blueprint pieces found exploring, the best from the story. No scanning.
 - `NEEDS.has('blade')` says if you have a part; dev mode counts as having all. `NEEDS.podDrink()`, `podEat()` and `bench()` are for the fittings inside the pod.
 - Saved as `nd`; saves without it start with both bars full.
@@ -210,8 +211,9 @@ Eight big tabs. A tab shows its short lists below each other, each under a gold 
 - First goals: `GUIDE`, below. Games from before it get the crate, a small room and power from `goal` here, then the ones in `needs.js` and `power.js`.
 
 ## The first ten minutes (`js/game/guide.js`, `GUIDE`)
-One goal at a time for a new game, in the goal line that was always there: into the water, first room, power air and water, company, room to grow (food, a mine, enough power and oxygen), time to explore (flask and lunch tin, Outpost 7 next door, the dive scooter), a strange signal that leads to the galleon. Then the usual goals take over (`storyGoal` in `survival.js`).
+One goal at a time for a new game, in the goal line that was always there: into the water, first room, power air and water, company, room to grow (food, a mine, a pylon so the mine has power, beds, enough power and oxygen), time to explore (flask and lunch tin, Outpost 7 next door, the dive scooter), a strange signal that leads to the galleon. Then the usual goals take over (`storyGoal` in `survival.js`).
 - `STEPS` is the whole tutorial: `done` looks at the game, not at how you got there, so steps skip themselves and nothing is ever locked. `wait` lets a step pass by itself. To change the order or words, change that list. Only ask for things that are open from the start.
+- The clock stands still until that first dive (`light` in `main.js`), so the first room is built by daylight.
 - Nothing shows on the boat: it starts with your first jump into the water (Tyler, Dec 27 2026). Power can be a turbine, or solar with a battery.
 - `want` names a piece, or a few: the build list opens on the shelf of the first and they glow until one is built.
 - A step says a line when it begins if `js/lines.js` has a list called `goal` plus its id (`goalcut`, `goalpower`, `goaljobs`). `goalair` follows `goalspare` after 14 seconds, `signalride` replaces `signal` if you have the scooter, and `goaljobstouch` is for phones.
@@ -305,6 +307,8 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 
 ## Apartments: inner walls on a floor (`js/homes.js` shapes, `HOMEKIT`; `js/game/homes.js` rules, `HOMES`)
 - The first sample, for Tyler to walk through before there are more: "Apartments" for a Terrace tower floor, four homes round the elevator, each with a front door, kitchen, living room, bathroom and two bedrooms.
+- **Doors:** `leaf` in `js/homes.js` makes both kinds: oak with frosted panes inside a home, dark wood with long brass handles for the front door (two halves). They slide into the wall, so nothing on them may stand out more than half of `THICK`. `porch` adds the lamps and the brass number in the hallway.
+- **The elevator's menu** is an ordinary `card` that `panel` in `js/game/skyline.js` turns into a steel panel (`.elevator` in `css/metal.css`): the display shows where you are, or the floor under the mouse. The full floor name is in each button's `title`.
 - `HOMEKIT.PLANS.flats` holds one quarter: walls with their doors, frosted glass (`milk`) and tiled floors. The other three are the same quarter, turned. `HOME` in `js/game/homes.js` lists the furniture the same way. A new plan needs both, a name in `THEME` and a line in `HOMES.fits`.
 - The walls belong to the floor: `m.plan`, saved after `m.use`, optional. They come free with "Apartments", only on an empty floor.
 - `HOMES.hit` keeps you, the colonists and furniture out of the walls (`SKY.stand`, `SKY.holds`). `HOMES.between` stops a colonist from using a bed through the wall from the room next door (`standBy`).
@@ -444,6 +448,8 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - In effects, ask for `dFdx` and `fwidth` outside any `if`. Inside one, some graphics cards answer 0: that made the black dashes on far ridges.
 
 ## Fish (`game/fish.js`)
+- Fish part round your base: each square of a building is one column from its lowest floor to its roof (`fishColumns`, `domeMid`), and a skybridge is rounded underneath too (`air`). How far a fish is moved follows gently (`f.off`), so it never jumps from one wall to the next.
+- The Lantern Cave has its own small jellyfish (`hall` in `jellies.js`): the same model and effect as the big ones, drawn only within 48 m of the cave.
 Each school leaves a trail and every fish follows it a little behind the first. `fi` on each fish tells the graphics card where its tail is in the stroke, how hard it swims and how far it bends. Schools and jellyfish out of view are not drawn.
 
 The dolphin, rays, turtles and fish have fins that start inside the body (`root` in `fin`, `creatures.js`), so nothing shows a gap when they move.

@@ -74,7 +74,7 @@ const things=(plan='flats')=>[0,1,2,3].flatMap(n=>LISTS[plan](n).map(([t,x,z,r,y
 const POOL=[],SIZE=26;
 let kinds=null,wait=0,L=[];
 function make(){
-  kinds=[GAP,GAP/2+.01].map(w=>{const k=new Kit;HOMEKIT.leaf(k,w);return kitB(k)});
+  kinds=[GAP,GAP/2+.01].map(w=>{const k=new Kit;HOMEKIT.leaf(k,w,w<GAP);return kitB(k)});
   for(let i=0;i<SIZE;i++){
     const g=new T.Group,two=kinds.map(B=>build(B));
     g.add(...two);
@@ -90,7 +90,7 @@ function doorsOf(m){
   const y=m.y0+m.l*LV,to=(x,z)=>SKY.world(m,x,z),[X,Z]=SKY.mid(m);
   m.flat={j,L:leaves(m.plan).map(d=>{
     const[x,z]=to(d.x,d.z),[a,b]=to(d.dx,d.dz),[u,v]=to(...d.mid);
-    return{x,z,y,dx:a-X,dz:b-Z,u,v,a:d.a+(m.r%2?H:0),half:d.half,o:0}
+    return{x,z,y,dx:a-X,dz:b-Z,u,v,a:d.a+(m.r%2?H:0)+(d.turn?PI:0),half:d.half,o:0}
   })};
   return m.flat.L
 }
