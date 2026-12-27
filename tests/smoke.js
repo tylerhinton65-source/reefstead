@@ -411,14 +411,28 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(let q=0;q<4;q++)for(const[name,L]of Object.entries(spots)){const P=HOMEKIT.PLANS.suites,to=(a,b)=>SKY.world(o,...HOMEKIT.turn(q,a,b,P));put(...to(1.3,1.3));for(const[a,c]of[[2,2],...L])if(!walk(...to(a,c))){const[u,v]=SKY.own(o,D.p.x,D.p.z);want(0,'no way into '+name+' of home '+(q+1)+', stuck at '+u.toFixed(1)+','+v.toFixed(1));break}}
     let beds=0;for(const q of B.it)if(ITEMS[q.t].beds&&SKY.mid(o)[0]-q.x<18&&Math.abs(q.y-y)<1){beds++;const s=C.standBy(q.x,q.z,q.y,.9,q.r);want(s&&[0,.13,.27].every(e=>C.route(new THREE.Vector3(-58+e,y,45+e/2),s).length),'nobody can walk over the bridge to the '+q.t+' at '+SKY.own(o,q.x,q.z).map(v=>v.toFixed(1)))}want(beds==10,beds+' beds');
     D.dry=false;D.p.set(-36,y0+9,76);D.yaw=.2;D.pit=-.1;go(.3);return{n,beds,fail:[...new Set(wrong)].join('; ')}`);
+  // plants on a tower's roof: in their own mesh, not too many, seen close by and not from afar, and gone when a floor of the same shape goes on top
+  await run('terrace plants',`const h=(x,z)=>{let a=-99;for(let i=-8;i<9;i++)for(let j=-8;j<9;j++)a=Math.max(a,F.H(x+i,z+j));return a},A=h(-20,10)+.6,bad=[],want=(q,t)=>q||bad.push(t);
+    const put=m=>{const t=performance.now();F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,base:{m,f:[],it:[]},pw:{v:1}});F.podOut();return Math.round(performance.now()-t)};
+    const ms=put([['long',-6,1,0,A,0,{}]]),m=F.base.m[0],q=m.g.children.find(o=>o.geometry==m.B.pl),n=m.B.pl?m.B.pl.index.count/3:0,p=m.g.position;want(n>4000&&n<42000,'triangles: '+n);want(q&&q.position.y==m.B.soil,'not on the soil');
+    D.p.set(p.x+10,p.y+6,p.z+10);D.v.set(0,0,0);D.yaw=.8;D.pit=-.3;go(.6);want(q.visible,'hidden up close');D.p.set(p.x+90,p.y+9,p.z);go(.6);want(!q.visible,'drawn from afar');
+    put([['long',-6,1,0,A,0,{}],['long',-6,1,1,A,0,{}]]);want(!F.base.m[0].B.pl&&F.base.m[1].B.pl,'plants under the floor above');D.p.set(p.x+10,p.y+10,p.z+10);D.v.set(0,0,0);D.yaw=.8;D.pit=-.3;go(.6);return{n,ms,fail:bad.join('; ')||0}`);
   // the finished city from dev mode: whole, furnished, lit, joined by trains, and beside every other save
   await run('finished city',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),B=F.base,others=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('fathom-game')||k.startsWith('fathom-city')||k.startsWith('fathom-story'))o[k]=(localStorage.getItem(k)||'').replace(/"at":\\d+/,'')}return o},dev=F.G.dev;
     F.setDev(false);want(document.getElementById('mShow').hidden,'the button shows outside dev mode');F.setDev(true);SAVES.write();const old=others();document.getElementById('mShow').click();
-    const check=t=>{go(1);want(B.m.filter(m=>SKYP(m.t)).length>30&&['grand2','wide','oval','bridge','twist','spire'].every(t=>B.m.some(m=>m.t==t)),t+': buildings are missing');want(SKY.lifts().length==9&&SKY.lifts().every(q=>q.hi>q.lo),t+': elevators are missing');want(F.city.l.length==2,t+': '+F.city.l.length+' tracks');want(F.city.l.every(l=>!TRACK.loops(l.pts)),t+': a track runs over itself');want(!FIX.sealed().length,t+': a base has no door');want(B.m.every(m=>POWER.on(m)),t+': the lights are off');want(F.COLONY.L.length==F.COLONY.MOST,t+': people are missing')};check('new');
+    const check=t=>{go(1);want(B.m.filter(m=>SKYP(m.t)).length>30&&['grand2','wide','oval','bridge','twist','spire'].every(t=>B.m.some(m=>m.t==t)),t+': buildings are missing');want(SKY.lifts().length==9&&SKY.lifts().every(q=>q.hi>q.lo),t+': elevators are missing');want(F.city.l.length==1&&F.city.b.filter(b=>b.t=='station').length==2,t+': '+F.city.l.length+' tracks');want(F.city.l.every(l=>!TRACK.loops(l.pts)),t+': a track runs over itself');want(!FIX.sealed().length,t+': a base has no door');want(B.m.every(m=>POWER.on(m)),t+': the lights are off');want(F.COLONY.L.length==F.COLONY.MOST,t+': people are missing')};check('new');
     const now=others(),added=Object.keys(now).filter(k=>!(k in old));want(added.length==1&&Object.keys(old).every(k=>old[k]==now[k]),'another save was touched');
     F.load(JSON.parse(JSON.stringify(F.dump())));check('loaded');SHOWCASE.view();go(4);const e=FARAWAY.L.find(e=>e.mesh&&e.mesh.visible);want(e&&e.items.every(q=>!q.g.children[0].visible),'far furniture is drawn twice or not at all');
     F.D.p.set(e.x,e.y+2,e.z);F.D.dry=true;F.D.feet=e.y;F.step(.2);F.step(.2);want(!e.mesh.visible,'the light furniture stays when you are close');F.D.dry=false;SHOWCASE.view();go(.5);for(const k of added)localStorage.removeItem(k);F.setDev(dev);return{it:B.it.length,m:B.m.length,fail:wrong.join('; ')}`);
   // a finished city from an older plan: made anew in the same save, or beside it, and never touched once you have built on it
+  await run('finished city, nobody vanishes',`const C=F.COLONY,q=F.base.it.filter(q=>ITEMS[q.t].eat)[0],P=[],far=[];if(!q)return{fail:'no table in the finished city'};
+    const at=C.L[0].p.clone();let walked=0,gone=0;F.city.time=.4;
+    for(let i=0;i<2400;i++){
+      cam.position.set(q.x,q.y+1.6,q.z);if(i%800==1)C.L.forEach(c=>{if(c.nd)c.nd.food=c.nd.water=c.nd.fun=c.nd.clean=.3});
+      C.L.forEach((c,j)=>P[j]=c.p&&!(c.legs[0]&&c.legs[0].k=='hatch')&&!c.ride?c.p.clone():null);C.step(.05,i*.05);
+      C.L.forEach((c,j)=>{if(!P[j]||c.ride)return;const d=c.p.distanceTo(P[j]);if(d<.2)walked+=d;if(d>3.2){gone++;if(Math.min(P[j].distanceTo(cam.position),c.p.distanceTo(cam.position))<39)far.push(c.w.n+' '+Math.round(d)+' m')}})
+    }
+    return{people:C.L.length,walked:Math.round(walked),gone,fail:!C.L.length?'nobody lives there':walked<40?'nobody walks anywhere: '+walked:far.length?'somebody vanished in plain sight: '+far.slice(0,4).join(', '):0}`);
   await run('finished city update',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),W=SHOWCASE,keys=()=>SAVES.list().map(g=>g.k),was=keys(),read=k=>JSON.parse(localStorage.getItem(k)),put=(k,s)=>localStorage.setItem(k,JSON.stringify(s)),tall=()=>F.base.m.some(m=>m.glass=='tall');
     SAVES.fresh({v:1,story:1,b:[],l:[],time:.3,best:0,base:{m:[],f:[],it:[],food:9}});const other=SAVES.cur,seen=JSON.stringify(read(other).base);
     W.open();const k=SAVES.cur;want(k!=other,'the city took over another save');want(W.age(read(k))==0,'a new city counts as old');go(6);SAVES.write();want(W.age({...read(k),city:{...read(k).city,plan:1}})==1,'playing alone counts as building on it');
@@ -498,6 +512,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   // drive it back yourself: the throttle, the outside view, a safe stop at the end, and stepping off
   await run('monorail drive',`const b=F.city.b.filter(b=>b.t=='station')[1];D.dry=true;D.feet=b.y+7.2;D.p.set(b.x,D.feet+1.62,b.z);F.MONO.board(b,F.city.l[0],true);return{fail:F.MONO.trip?0:'the ride did not start'}`);
   for(let i=0;i<40&&!await p.evaluate('!!FATHOM.TRAIN.c');i++){await p.evaluate('for(let i=0;i<20;i++)FATHOM.step(1/20)');await p.waitForTimeout(150)}
+  // Escape pauses, and you are still on the train
+  if(!process.argv[4]||/monorail/.test(process.argv[4])){
+    await p.keyboard.press('Escape');
+    await run('monorail escape',`const on=SAVES.paused();SAVES.resume();return{fail:!on?'Escape did not pause':!F.TRAIN.c?'Escape put you off the train':0}`)
+  }
   await run('monorail horn',`const n=[],old=SOUND.play;SOUND.play=k=>{n.push(k);old(k)};go(1);F.TRAIN.horn();SOUND.play=old;return{n,fail:n.includes('horn')?0:'the horn is silent'}`);
   await run('monorail drive cab',`const R=F.TRAIN,wrong=[];if(!R.c)return{fail:'not in the cab'};if(!R.c.auto)wrong.push('it does not drive itself at first');go(1);F.keys.KeyW=1;go(1.5);F.keys.KeyW=0;if(R.c.auto||R.c.lev<.9)wrong.push('W does not work');go(1);const v=R.c.v;if(v<4)wrong.push('too slow: '+v);if(R.here())wrong.push('you could get off at speed');F.draw();F.keys.KeyS=1;go(2.6);F.keys.KeyS=0;go(6);const s=R.c.l.s;if(R.c.v>=0&&R.c.lev<0)wrong.push('it does not go back');F.keys.KeyW=1;go(2.6);F.keys.KeyW=0;go(25);if(Math.abs(R.c.v)>.05)wrong.push('it did not stop');const b=R.here();if(b!=F.city.b.find(b=>b.t=='station'))wrong.push('not at the other platform');R.horn();R.out();return{v:+v.toFixed(1),s:+s.toFixed(1),fail:wrong.join(', ')}`);
   await p.waitForTimeout(900);
