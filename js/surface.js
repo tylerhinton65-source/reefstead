@@ -78,7 +78,7 @@ void main(){float sd=9.; // how far this bit of sea is from the boat
   }else{ // from below: a bright window straight up, a mirror of the reef light around it
     vec3 n=-N;if(dot(n,V)<.02)n=normalize(n+V*(.03-dot(n,V)));vec3 rr=refract(-V,n,1.333);float nv=max(dot(n,V),0.);
     vec3 mir=mix(uDeep,uFog,.55+.45*clamp(reflect(-V,n).y+1.,0.,1.));mir+=uTop*.22*smoothstep(.25,1.,vH*.5+.5+rp.x);vec3 c=mir;
-    if(dot(rr,rr)>.01){float cs=max(dot(rr,-n),0.),F=pow(1.-cs,4.);vec3 up=sky(normalize(vec3(rr.x,max(rr.y,.03),rr.z)),4)*vec3(.62,.96,1.)*.92;float s=max(dot(rr,uSD),0.);up+=vec3(1.,.95,.8)*(pow(s,420.)*5.+pow(s,40.)*.45)*max(uDay,uDusk);c=mix(up,mir,clamp(F,0.,1.));}
+    if(dot(rr,rr)>.01){float cs=max(dot(rr,-n),0.),F=pow(1.-cs,4.);vec3 up=sky(normalize(vec3(rr.x,max(rr.y,.03),rr.z)),4)*vec3(.62,.96,1.)*.92;float s=max(dot(rr,uSD),0.);up+=vec3(1.,.95,.8)*(pow(s,420.)*5.+pow(s,40.)*.45)*max(uDay*.5,uDusk);c=mix(up,mir,clamp(F,0.,1.));}
     float ln=1.-abs(vn(vP.xz*1.25+rp*2.4+uT*.25)*2.-1.);c+=uTop*pow(ln,9.)*.5*(.25+uDay)*nr;float fo=foamy(vP.xz)*smoothstep(.72,.36,vJ)*smoothstep(.1,.9,vH);c=mix(c,uTop*1.15,fo*.6);
     float f=1.-exp(-d*d*.00042);c=mix(c,uFog,f*.92);gl_FragColor=vec4(c,uSeen*(1.-smoothstep(30.,58.,d*.55+(${SEA.toFixed(1)}-cameraPosition.y)*.75)));}
 }`}));sea.frustumCulled=false;sea.renderOrder=1;sea.visible=false;scene.add(sea);
