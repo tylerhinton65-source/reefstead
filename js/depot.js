@@ -164,6 +164,6 @@ PIECES.depot={n:'Supply warehouse',w:2,d:2,shell:'roomL',high:HIGH,open:1,kit:[[
   ['cratest',-4.05,-4.1,.0],['cart',4.1,-3.95,0],['cratest',4.05,4.1,PI],['snake',-4.15,4.15,0]]};
 VENUES.FLOOR.depot=['#aeb9ba',RUBBER];
 Object.assign(VENUES.COST,{rackiron:[2,0,0],racksand:[2,0,0],rackcopper:[2,0,0],rackfood:[2,0,0],dbay:[2,2,2],cratest:[1,0,0],cart:[1,0,0]});
-VENUES.TABS.fun.push('rackiron','racksand','rackcopper','rackfood','dbay','cratest','cart');
+VENUES.TABS.store=['Warehouse','rackiron','racksand','rackcopper','rackfood','dbay','cratest','cart'];
 return{PAD,HIGH,GOODS,spots,outside,hatch,produce,courier}
 })();
