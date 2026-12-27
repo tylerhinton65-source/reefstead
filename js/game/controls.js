@@ -439,7 +439,7 @@ $('menuBtn').onclick=()=>{
   helpText()
 };
 const showUI=v=>{for(const i of['top','side','dock'])$(i).style.visibility=v?'':'hidden'};
-const sndT=()=>option('mSound','Sound',SOUND.on?'on':'off');
+const sndT=()=>option('mSound','All sound',SOUND.on?'on':'off');
 sndT();
 $('mSound').onclick=()=>{SOUND.toggle();sndT()};
 for(const e of['pointerup','keydown'])addEventListener(e,()=>SOUND.start(),{once:true,capture:true});
