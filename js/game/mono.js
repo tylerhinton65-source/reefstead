@@ -62,6 +62,7 @@ function dress(b,m){
   scene.remove(b.g);
   b.g=model('stop');
   b.g.traverse(o=>o.userData.b=b);
+  b.g.userData.an.slice(1).forEach(([o])=>o.traverse(q=>q.castShadow=false));
   scene.add(b.g);
   b.m=m;
   m.b=b;
@@ -77,16 +78,19 @@ function seatIt(b){
 }
 // a piece of the station's own furniture gives way to yours
 function tidy(b){
-  const parts=b.g.userData.an;
+  const parts=b.g.userData.an,close=b.g.position.distanceTo(cam.position)<55*closer();
   HALLKIT.PARTS.forEach((f,i)=>{
+    const o=parts[i+1][0];
+    o.visible=close; // too small to see from further away
     if(!f.box)return;
-    const[x,z,w,d]=f.box,y=b.y+(f.up?UP:0),o=parts[i+1][0];
-    o.visible=!base.it.some(t=>{
+    const[x,z,w,d]=f.box,y=b.y+(f.up?UP:0);
+    o.userData.gone=base.it.some(t=>{
       const I=ITEMS[t.t];
       if(I.wall||I.flat||Math.abs(t.y-y)>1||Math.hypot(t.x-b.x,t.z-b.z)>13)return false;
       const[a,l]=sideOf(b.m,t.x-b.x,t.z-b.z),q=Math.round((t.r-b.r)/(Math.PI/2))%2;
       return Math.abs(a-x)<w+(q?I.d:I.w)/2-.05&&Math.abs(l-z)<d+(q?I.w:I.d)/2-.05
-    })
+    });
+    if(o.userData.gone)o.visible=false
   })
 }
 const lines=b=>city.l.filter(l=>l.a==b||l.b==b).map(l=>({l,to:l.a==b?l.b:l.a}));
@@ -455,7 +459,7 @@ function stand(c,x,z,gapTo=.22){
   return!HALLKIT.PARTS.some((f,i)=>f.box&&!f.up==(m.t=='stop')&&Math.abs(a-f.box[0])<f.box[2]+gapTo&&Math.abs(l-f.box[1])<f.box[3]+gapTo&&(!b||shown(b,i)))
 }
 // is this piece of the station's own furniture there?
-const shown=(b,i)=>!b.g.userData.an||b.g.userData.an[i+1][0].visible;
+const shown=(b,i)=>!b.g.userData.an[i+1][0].userData.gone;
 const solid=(x,y,z)=>{
   for(const y0 of y0s){
     const m=cm.get(key(Math.round(x/CE),Math.round(z/CE),Math.floor((y-y0+.3)/LV)));
