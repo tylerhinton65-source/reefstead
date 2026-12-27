@@ -41,12 +41,33 @@ const bed=(a,b)=>{
 function ground(x,z,h){
   const[a,b]=local(x,z),d=Math.hypot(a,b);
   if(d>P.reach)return h;
-  return mix(P.y+bed(a,b),h,ss(P.flat,P.reach-2,d))
+  let y=bed(a,b);
+  const k=indoors(a,b);
+  if(k){
+    // inside her the sand stays just under the steel floor, but it has blown in through the hole
+    const low=(LOWY[0]*(a-LOWY[3])+LOWY[2]*(b-LOWY[5]))/-LOWY[1]+LOWY[4],drift=ss(12,1,Math.hypot(a-12,(b-7)*.8))*1.1;
+    y=mix(y,Math.min(y,low-.3+drift+(drift?bed(a*3,b*3)*.12:0)),k)
+  }
+  return mix(P.y+y,h,ss(P.flat,P.reach-2,d))
 }
+// 1 inside the hull, 0 outside
+const indoors=(a,b)=>Math.abs(b)>50||Math.abs(a)>15?0:(1-ss(-.5,2,Math.abs(a+.35)-half(b,P.low+1)))*(1-ss(44,48,b))*(1-ss(40,46,-b));
+// the plane of the lowest floor, level with the sea: its tilt and a point on it
+const LOWY=[...new T.Vector3(0,1,0).transformDirection(tiltM).toArray(),...new T.Vector3(0,P.low,0).applyMatrix4(tiltM).toArray()];
+// the sand near her is paler and colder, and dark indoors: how much of each
+const tone=(x,z)=>{const d=Math.hypot(x-P.at[0],z-P.at[1]);if(d>170)return null;const[a,b]=local(x,z);return[1-ss(80,170,d),1-.6*indoors(a,b)]};
 // colder, clearer water round her: she shows from far off, and it is nothing like the red ridge behind
 const calm=(x,z)=>{const d=Math.hypot(x-P.at[0],z-P.at[1]);return d>290?0:1-ss(120,290,d)};
 const toSub=(a,b)=>[(a-SX)*sc-(b-SZ)*sn,(a-SX)*sn+(b-SZ)*sc];
 const near=(x,z,r=0)=>{const[a,b]=local(x,z);if(Math.abs(a)<20+r&&Math.abs(b)<84+r)return true;const[p,q]=toSub(a,b);return Math.abs(p)<4+r&&Math.abs(q)<27+r};
+// how much grass there is: none inside her or the submarine, pale sand round them, a few patches further out
+const lawn=(x,z)=>{
+  const d=Math.hypot(x-P.at[0],z-P.at[1]);
+  if(d>170)return 1;
+  if(near(x,z,2))return 0;
+  const patch=ss(.5,.72,n3(x*.045,7.7,z*.045))*.9*ss(0,14,Math.min(d-20,near(x,z,8)?0:14));
+  return mix(patch,1,ss(80,165,d))
+};
 // how high she reaches at a spot, for whatever swims over
 const over=(x,z)=>{const[a,b]=local(x,z);return Math.abs(a)<22&&Math.abs(b)<84?P.y+(a<-8&&Math.abs(b-3)<20?44:21):near(x,z,3)?P.y+8:-999};
 
@@ -552,6 +573,7 @@ function rack(w,h,ry,x,y,z,o={}){ // a cabinet of dials, switches and small ligh
 function isleRooms(){
   const {x0,x1,z1}=ISL,y=P.fly,y1=P.isle[0],y2=P.isle[1];
   // on the deck: where planes were moved about on a table, as small wooden ones
+  sheet(lines(2.1,z1-.1,1.6),lines(x0+.1,x1-.1,1.6),(z,x,off)=>[x,y+.05-off,z],{t:.04,c:FLOOR});
   tilt(IX+.4,y,10.4,0,0,0,()=>{box(2.2,.1,4.4,0,1.05,0,'#7a6a52',{kd:47});for(const s of[-1,1])for(const e of[-1,1])pole([s*.9,0,e*1.9],[s*.9,1.05,e*1.9],.05,.05,GUN,6);box(1.5,.05,4.1,0,1.13,0,'#4d606b',{kd:50});
     for(let i=0;i<13;i++){const X=(hash(i,2)-.5)*1.2,Z=-1.7+i*.27;tilt(X,1.18,Z,0,(hash(i,4)-.5)*.8+PI,0,()=>{box(.05,.03,.26,0,0,0,'#b98d5a',{kd:47});box(.34,.015,.08,0,.01,.03,'#b98d5a',{kd:47});box(.12,.012,.05,0,.01,-.11,'#b98d5a',{kd:47})})}});
   block(IX+.4,10.4,2.2,4.4,y,y+1.15);
@@ -856,7 +878,7 @@ function*parts(s){
   garden();
   api.made=true
 }
-const api={PLAN,ground,near,over,calm,solid,parts,toShip,toWorld,worldM,lamps,signs,plants,subM,made:false,site:null};
+const api={PLAN,ground,near,over,calm,lawn,tone,solid,parts,toShip,toWorld,worldM,lamps,signs,plants,subM,made:false,site:null};
 const w3=(x,y,z)=>{const v=new T.Vector3(x,y,z).applyMatrix4(tiltM);return[v.x,v.y-bed(0,0),v.z]};
 api.placed=w3; // a spot on the ship, measured from the sand under her middle, as finds and crates want it
 const onSub=(x,y,z)=>{const v=new T.Vector3(x,y,z).applyMatrix4(subM);return w3(v.x,v.y,v.z)};

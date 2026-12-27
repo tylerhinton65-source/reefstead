@@ -11,12 +11,12 @@ g.visible=false;
 scene.add(g);
 
 /* daylight falling through the two elevator wells and the hole in the flight deck */
-const mShaft=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{uT:U.uT,uDay:U.uDay,fd:{value:.005}},
+const mShaft=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{uT:U.uT,uDay:U.uDay,fd:{value:.005},uIn:{value:1}},
   vertexShader:'varying vec2 v;varying vec3 n,p;void main(){v=uv;vec4 q=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;p=q.xyz;gl_Position=projectionMatrix*q;}',
-  fragmentShader:`uniform float uT,uDay,fd;varying vec2 v;varying vec3 n,p;
+  fragmentShader:`uniform float uT,uDay,fd,uIn;varying vec2 v;varying vec3 n,p;
   void main(){float e=pow(abs(dot(normalize(n),normalize(p))),1.6),d=length(p);
     float s=.55+.45*sin(v.x*43.98+sin(uT*.23+v.x*12.566)*1.7)*sin(v.x*18.85-uT*.31);
-    gl_FragColor=vec4(vec3(.55,.80,1.)*e*s*.34*exp(-fd*fd*d*d*.5)*smoothstep(1.,6.,d)*smoothstep(0.,.45,v.y)*smoothstep(1.,.93,v.y)*uDay,1.);}`});
+    gl_FragColor=vec4(vec3(.55,.80,1.)*e*s*.34*exp(-fd*fd*d*d*.5)*smoothstep(1.,6.,d)*smoothstep(0.,.45,v.y)*smoothstep(1.,.72,v.y)*uDay*uIn,1.);}`});
 const shafts=[];
 function shaft(x,z,r,y0,y1){
   const q=new T.CylinderGeometry(r*.96,r*1.12,y1-y0,coarse?20:36,1,true),m=new T.Mesh(q,mShaft);
@@ -52,9 +52,9 @@ function*make(){
   glow=new T.Points(haloGeo(A.lamps.filter(l=>l.s).map(l=>[l.x,l.y,l.z,l.c,l.s])),mHalo);
   glow.frustumCulled=false;
   g.add(glow);
-  shaft(0,44,5.2,P.hang+.4,P.fly+6);
-  shaft(0,-44,5.2,P.hang+4.4,P.fly+6);
-  shaft(3,7,4.4,P.hang-3,P.fly+6);
+  shaft(0,44,5.2,P.hang+.4,P.fly+2.5);
+  shaft(0,-44,5.2,P.hang+4.4,P.fly+2.5);
+  shaft(3,7,4.4,P.hang-3,P.fly+2.5);
   yield;
   shoal()
 }
@@ -134,6 +134,10 @@ api.step=(dt,t)=>{
   RUINS.uFoot.value=-P.y;
   RUINS.uPulse.value=1;
   mShaft.uniforms.fd.value=scene.fog.density;
+  // seen from outside the light would hang over the deck like a box, so it only shows once you are in the hangar
+  const out=Math.max(0,Math.abs(local.x)-12,Math.abs(local.z)-74,local.y-P.fly+1);
+  mShaft.uniforms.uIn.value=Math.max(0,1-out/5);
+  for(const q of shafts)q.visible=out<5;
   fish.im.visible=d<170;
   if(fish.im.visible)fishStep(dt,t);
   RUINS.shine(lamps,t)

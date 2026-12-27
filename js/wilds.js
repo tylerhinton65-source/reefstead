@@ -114,7 +114,7 @@ const turf=(c,x,z,y,sl,w)=>{
   return v>0?c.lerp(GREEN,v*.76):c
 };
 const GREEN=new T.Color('#6c8a34'),PALE=new T.Color('#d9cda6');
-const lush=(x,z,y,v)=>{const q=Math.hypot(x,z);if(q<HOME)return v;const c=ATLANTIS.lush(x,z);if(c>=0)return c;weigh(x,z);let g=0;for(let i=0;i<6;i++)g+=W[i]*R[i].grass;const f=flat(x,z);let n=ss(.62-g*.42,.8-g*.42,f1(x*.045+60,z*.045))*Math.min(1,g*1.1);if(g>.9)n=Math.max(n,.2+.78*no(x*.06,z*.06,42));if(f)n*=1-.72*f[0];n*=ss(-34,-20,y)*(1-ss(20,30,y));return mix(v,n,ss(HOME,OUT-10,q))};
+const lush=(x,z,y,v)=>{const q=Math.hypot(x,z);if(q<HOME)return v;const c=ATLANTIS.lush(x,z);if(c>=0)return c;weigh(x,z);let g=0;for(let i=0;i<6;i++)g+=W[i]*R[i].grass;const f=flat(x,z);let n=ss(.62-g*.42,.8-g*.42,f1(x*.045+60,z*.045))*Math.min(1,g*1.1);if(g>.9)n=Math.max(n,.2+.78*no(x*.06,z*.06,42));if(f)n*=1-.72*f[0];n*=ss(-34,-20,y)*(1-ss(20,30,y))*CARRIER.lawn(x,z);return mix(v,n,ss(HOME,OUT-10,q))};
 
 const api={H,heightBefore,R,regionAt,grass,homeGrass,turf,clears,vents,hot:vents,EDGE,air:false,region:null};let X=null,seen=new Set,cur=null,said=0,inView=0;
 const col=c=>new T.Color(c),tmp=col('#fff');
@@ -219,7 +219,7 @@ const ORES={sands:['sand','sand','iron'],kelp:['iron','copper','sand'],meadow:['
 const CH=80,chunks=new Map,CELL=40,cells=new Map,GEO={},MAT={};let hAt=null;
 const g0={sand:col('#e6d6b0'),san2:col('#c4ab82'),rock:col('#54707a'),deep:col('#3b6f86')},k1=col('#fff'),k2=col('#fff'),k3=col('#fff');
 // the colour of the ground here. sl: how steep it is. Leaves how much of each region is here in w
-const gw=new Float64Array(6);
+const gw=new Float64Array(6),ASHEN=new T.Color('#c3c6c8');
 function paint(x,y,z,sl,out,w=gw){
   const v=ss(.35,.7,f1(x*.09,z*.09));
   out.copy(g0.sand).lerp(g0.san2,v).lerp(g0.rock,ss(.42,.85,sl)).lerp(g0.deep,ss(-16,-34,y)*.8);
@@ -243,6 +243,11 @@ function paint(x,y,z,sl,out,w=gw){
     out.lerp(k3,at);
     w[4]=mix(w[4],low,at);
     w[3]*=1-at
+  }
+  const ship=CARRIER.tone(x,z);
+  if(ship){
+    if(sl<.8)out.lerp(ASHEN,ship[0]*.75*(1-grass(x,z,y,0)));
+    out.multiplyScalar(ship[1])
   }
   return out
 }
