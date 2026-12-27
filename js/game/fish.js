@@ -26,6 +26,10 @@ function bulks(){
   const add=(x,z,r,y,h)=>domes.push({x,z,r,y:y-1.5,h:h+1.5});
   for(const b of city.b)add(b.x,b.z,TYPES[b.t].r,b.y,TYPES[b.t].h);
   for(const b of feetL)add(b.x,b.z,b.r,b.y,b.h);
+  for(const l of city.l)for(const c of l.cars){
+    const q=c.position;
+    if(Math.hypot(q.x-cam.position.x,q.z-cam.position.z)<90)add(q.x,q.z,3.4,q.y-1,4.5)
+  }
   for(const e of fleet)if(e!=D.sub){const b=e.d.body,q=e.s.p;add(q.x,q.z,b.l,q.y-b.h,b.h*2)}
 }
 const domesBy=(x,y,z,R)=>domes.filter(b=>Math.hypot(b.x-x,b.z-z)<b.r*2+R&&y-R<b.y+b.h*2);

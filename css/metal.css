@@ -128,7 +128,7 @@ kbd{display:inline-block;min-width:24px;padding:4px 6px;text-align:center;font:7
 @media(max-width:900px){#saved{bottom:auto;top:46%}}
 
 /* driving a train (js/game/train.js) */
-#train{box-sizing:border-box;width:min(760px,calc(100vw - 20px));padding:9px 12px;display:flex;align-items:center;gap:14px}
+#train{box-sizing:border-box;width:min(880px,calc(100vw - 20px));padding:9px 12px;display:flex;align-items:center;gap:14px}
 #train[hidden],body.menu #train{display:none}
 #train .at{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 12px;flex:1 1 200px}
 #train b{font-size:22px;min-width:5.2ch;font-variant-numeric:tabular-nums}
