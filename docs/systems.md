@@ -424,15 +424,17 @@ Big animals also steer round thin and tall things (`AROUND` in `game/fish.js`): 
 ## The surface (`surface.js`)
 Waves, sky, stars, gulls, a buoy. `SURFACE.air` is true when your head is out. `SURFACE.level(x,z,t)` gives the water height.
 
-## The opening at the office (`js/office.js` shapes, `js/game/intro.js` the story, `INTRO`)
-Tyler's idea (Dec 26 2026), instead of an intro video: a cubicle, Jerry's talk, an anger bar that always runs out, the rage quit, "JERRY!", quitting, the elevator. About a minute and a quarter. It goes black at the elevator. The bank and the boat dealer come next, one small set each with black in between, in place of the card with `THEN`: no street (Tyler, Dec 26 2026). The whole opening should take about two minutes and stay politically neutral.
+## The opening at the office (`js/office.js` and `js/errands.js` shapes, `js/game/intro.js` the story, `INTRO`)
+Tyler's idea (Dec 26 2026), instead of an intro video: a cubicle, Jerry's talk, an anger bar that always runs out, the rage quit, "JERRY!", quitting, the elevator. Then black, the bank (all your savings), black, the boat dealer's pier, and the radio in the dark on the way out: the hum, the five million dollars, the volunteers. No street (Tyler, Dec 26 2026). The office takes about 70 seconds and the rest about 50; keep the whole opening near two minutes and politically neutral.
 - **The story** is `play()`, one long function from top to bottom. `yield` waits a frame, `yield*wait(s)`, `yield*until(f)`, `yield*says(line)` wait for longer. Add a step by adding a line.
+- **Places:** `stage(name)` shows `office`, `bank` or `pier`, builds it the first time, and sets its light. The boat at the pier is the real one, copied from `SHIP.model`. The news in the bank is drawn again a few times a second.
+- **People** are in `CAST`, one line each: change the line to give someone another face. They get ready one after the other while you play.
 - **A scene of its own.** While `INTRO.on`, `frame()` in `main.js` runs `INTRO.step` instead of the sea, and `fx.of` is the scene to draw. It has copies of all the lights of the sea, so no effect is prepared twice: if a light is added to the game it is copied by itself. It stands at y = 100, above the water, so nothing grows algae.
 - **When it plays:** a save with `of:1` (`START_STORY`), until it is over. The game underneath is ready on the boat and nothing in it moves. Closing the game halfway starts the office again.
 - **Skipping:** never before you have quit on Jerry once (`reefstead-office`, per device), then with X or a button. Dev mode has "Play the office again" in the pause menu. "Play the office" on the main menu plays it without touching any game and goes back to the menu (`begin(back)`).
 - **Jerry** is `PEOPLE.JERRY` if there is one, else a stand-in, moved by `FOLK.pose` with a few fields only the office uses: `you` (who is being talked to), `says` (talking hands), `mood` (a fixed face). Jerry is not in `COLONY.L`.
 - **Words** are `OFFICETALK` in `js/lines.js`, recorded by `tools/record-voice.py` with voices of their own. Without a recording the words stay on screen long enough to read.
-- Keys and touches are heard here first (`take`) and never reach the game. Tests: `INTRO.use()` is a click, `INTRO.K` the keys, `INTRO.me` you.
+- Keys and touches are heard here first (`take`) and never reach the game. Tests: `INTRO.from('bank')` jumps to a later part, `INTRO.use()` is a click, `INTRO.K` the keys, `INTRO.me` you.
 
 ## The starting boat (`js/boat.js` model, `js/game/boat.js` rules)
 `BOAT` is the model, `SHIP` what it does. New games start in its cabin, at the surface over the home reef (`AT`), and it does everything the pod did: air, food, water, sleep, workbench, supply crate, charging subs, feeding colonists. Saves with `boat:1` have it; older ones keep the pod.
