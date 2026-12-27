@@ -1,7 +1,9 @@
 /* ---------- Dev mode: go straight to any landmark, coral garden, hot vent, or home ----------
    TRAVEL.go(name) takes you there: 'base', 'boat', 'pod', 'garden', 'vent', or the name of a place in PLACES (like 'arch').
    The list sits beside the big map (M), and a tap on a landmark's dot does the same. A new place in PLACES gets its button by
-   itself. A place can say which side looks best with an angle in FACE. Outside dev mode nothing of this shows. */
+   itself. A place can say which side looks best with an angle in FACE, or, if it is big, name the spot with
+   arrive:{at:[x,y,z],to:[x,y,z]} in PLACES: where you swim and what you look at, measured from the middle of
+   the place. Outside dev mode nothing of this shows. */
 const TRAVEL=(()=>{
 const FACE={cave:2.2,arch:3.49,outpost:2.35};
 const turn={garden:0,vent:0}; // the next one of each, so every press shows another
@@ -105,8 +107,11 @@ function go(t){
   }else{
     const b=t=='pod'?city.b.find(b=>b.t=='pod'):site(t);
     if(!b)return;
-    const d=TYPES[b.t];
-    stand(new T.Vector3(b.x,b.y+d.h*.35,b.z),d.r,d.r+11,3,FACE[t]??0);
+    const d=TYPES[b.t],c=Math.cos(b.r),s=Math.sin(b.r),spot=([x,y,z])=>new T.Vector3(b.x+x*c+z*s,b.y+y,b.z-x*s+z*c);
+    if(d.arrive){
+      look(spot(d.arrive.at),spot(d.arrive.to));
+      ground()
+    }else stand(new T.Vector3(b.x,b.y+d.h*.35,b.z),d.r,d.r+11,3,FACE[t]??0);
     say(t=='pod'?'Back at your pod':d.name)
   }
   D.v.set(0,0,0);
