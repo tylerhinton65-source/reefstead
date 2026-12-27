@@ -1,13 +1,13 @@
 /* The office you walk out of at the start of a new game: your cubicle, the hall, Jerry's office and the elevator.
    OFFICE.rooms(k) adds everything that never moves to a Kit. OFFICE.parts are the things that do: at (where), mk(k).
-   OFFICE.pictures are flat pictures (screens, posters, the view): at, w, h, ry, draw(x,W,H).
+   OFFICE.pictures are flat pictures (screens, posters): at, w, h, ry, draw(x,W,H).
    OFFICE.walls are boxes you can't walk through: [x from, x to, z from, z to].
    The hall runs along z with its middle at x = 0, so the ceiling lamps line up with the light in rooms (every 5 m).
    Your cubicle is on the left of the hall (x -4.2 to -1.1, z -1.5 to 1.5), the elevator at z = 4, Jerry behind the glass at z = -9.
    js/game/intro.js plays it. Load after furniture.js. One global: OFFICE. */
 const OFFICE=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{Kit}=MODELS;
-const WALL='#cbc6b6',TRIM='#8d8f8a',CLOTH='#77838c',FLOOR='#596069',STEEL='#aeb8bb',DARK='#23282c',PLAST='#d6d2c4',DESK='#b9ab92',PAPER='#f2efe6',WOOD='#7b5233';
+const WALL='#ece5d8',TRIM='#d8d2c4',CLOTH='#3f8088',FLOOR='#b07a4c',RUG='#4c6470',STEEL='#b9c2c4',DARK='#2a2f33',PLAST='#e9e5da',DESK='#c08d5c',PAPER='#f2efe6',WOOD='#7b5233';
 const TOP=2.75,L=-4.2,RT=1.4,END=4,GLASS=-9,BACK=-13,DESKY=.74;
 const both=f=>{f(1);f(-1)};
 
@@ -25,14 +25,16 @@ function partition(k,x0,z0,x1,z1,h=1.42){ // a padded cubicle wall between two s
   const w=Math.hypot(x1-x0,z1-z0),ry=Math.atan2(-(z1-z0),x1-x0);
   k.at((x0+x1)/2,0,(z0+z1)/2,ry,()=>{
     rb(k,w,h-.12,.05,.01,0,.08,0,CLOTH,0,0,17);
-    k.bx(w+.02,.05,.07,0,h-.02,0,TRIM);
+    rb(k,w+.05,.035,.085,.015,0,h-.04,0,DESK,0,0,29);
     k.bx(w,.08,.06,0,.05,0,TRIM);
-    both(s=>k.bx(.05,h,.07,s*w/2,h/2,0,TRIM))
+    both(s=>k.bx(.05,h-.04,.07,s*w/2,h/2-.02,0,TRIM));
+    // seams in the padding
+    k.fine(()=>{for(let i=1;i<Math.round(w/.75);i++)k.bx(.006,h-.16,.054,-w/2+i*w/Math.round(w/.75),h/2,0,'#2f6970',0,0,0,0,17)})
   })
 }
 function desk(k,x,z,w,d,ry=0){
   k.at(x,0,z,ry,()=>{
-    rb(k,w,.04,d,.02,0,DESKY-.04,0,DESK);
+    rb(k,w,.04,d,.02,0,DESKY-.04,0,DESK,0,0,29);
     both(s=>k.bx(.04,DESKY-.05,d-.1,s*(w/2-.06),(DESKY-.05)/2,0,TRIM));
     k.bx(w-.1,.3,.02,0,.55,-d/2+.06,TRIM)
   })
@@ -79,7 +81,7 @@ function frame(k,x,y,z,ry,w,h,c=DARK){ // round a picture on a wall
     both(s=>k.bx(.025,h,.03,s*(w/2+.012),0,0,c))
   })
 }
-function officeChair(k,c='#333d46'){ // around its own foot, facing +z
+function officeChair(k,c='#2c6f78'){ // around its own foot, facing +z
   for(let i=0;i<5;i++){
     const a=i*TAU/5;
     k.pipe([[0,.13,0],[S(a)*.16,.12,C(a)*.16],[S(a)*.29,.07,C(a)*.29]],.022,DARK);
@@ -87,51 +89,58 @@ function officeChair(k,c='#333d46'){ // around its own foot, facing +z
   }
   k.cy(.03,.03,.36,0,.3,0,STEEL,0,14);
   rb(k,.5,.09,.48,.12,0,.45,0,c,0,0,17);
-  rb(k,.46,.6,.07,.03,0,.6,-.25,c,0,0,17);rb(k,.36,.34,.03,.012,0,.78,-.21,'#3f4b56',0,0,17);
+  rb(k,.46,.6,.07,.03,0,.6,-.25,c,0,0,17);rb(k,.36,.34,.03,.012,0,.78,-.21,c=='#4a2a22'?'#5d372c':'#37848e',0,0,17);
   k.pipe([[0,.46,-.1],[0,.5,-.3],[0,.72,-.3]],.025,DARK);
   both(s=>{k.pipe([[s*.2,.47,0],[s*.29,.5,0],[s*.29,.68,0]],.018,DARK);rb(k,.07,.03,.26,.03,s*.29,.67,.02,DARK)})
 }
 
 /* ---- everything that stands still ---- */
-const WINDOWS=[[-6.4],[-2.6],[1.2]].map(([z])=>({z,w:2.6}));
+const WINDOWS=[[-6.4],[-2.6],[1.2]].map(([z])=>({z,w:2.96})),SILL=.55,HEAD=2.52;
 function rooms(k){
   k.indoor=true;
   const w=RT-L,mx=(RT+L)/2,len=END-BACK,mz=(END+BACK)/2;
-  k.bx(w,.1,len,mx,-.05,mz,FLOOR,0,0,0,0,17);
-  // carpet squares: a slightly different one here and there
-  for(let i=0;i<34;i++){const x=Math.round((L+.6+(i*2.37)%(w-1.2))/.6)*.6,z=Math.round((BACK+.6+(i*5.13)%(len-1.2))/.6)*.6;k.bx(.59,.004,.59,x,.001,z,i%2?'#535a63':'#606871',0,0,0,0,17)}
+  k.bx(w,.1,len,mx,-.05,mz,FLOOR,0,0,0,0,16);
+  // carpet in the cubicles, in squares: a slightly different one here and there
+  for(const z of[0,-3,-6])for(let i=0;i<5;i++)for(let j=0;j<5;j++)k.bx(.598,.012,.592,L+.34+i*.6,.006,z-1.19+j*.595,(i*7+j*3-z)%5?RUG:'#567280',0,0,0,0,17);
   // walls
   k.bx(.1,TOP,len,L-.05,TOP/2,mz,WALL);
   k.bx(w,TOP,.1,mx,TOP/2,BACK-.05,WALL);
   // the side with the windows: below, above and between them
-  k.bx(.1,.85,len,RT+.05,.425,mz,WALL);
-  k.bx(.1,TOP-2.35,len,RT+.05,(TOP+2.35)/2,mz,WALL);
+  k.bx(.1,SILL,len,RT+.05,SILL/2,mz,WALL);
+  k.bx(.1,TOP-HEAD,len,RT+.05,(TOP+HEAD)/2,mz,WALL);
   let z0=BACK;
   for(const q of[...WINDOWS,{z:END,w:0}]){
     const z1=q.z-q.w/2;
-    k.bx(.1,1.5,z1-z0,RT+.05,1.6,(z0+z1)/2,WALL);
+    k.bx(.1,HEAD-SILL,z1-z0,RT+.05,(HEAD+SILL)/2,(z0+z1)/2,WALL);
     z0=q.z+q.w/2
   }
   for(const q of WINDOWS){
-    k.bx(.22,.04,q.w+.1,RT-.02,.85,q.z,PLAST);
-    both(s=>k.bx(.04,1.5,.05,RT+.02,1.6,q.z+s*q.w/2,TRIM));
-    k.bx(.04,1.5,.04,RT+.03,1.6,q.z,TRIM);
-    // blinds, half up and not quite straight. They have been like that for years
-    for(let i=0;i<9;i++)k.bx(.05,.004,q.w-.06,RT-.03,2.32-i*.05,q.z,PLAST,0,0,0,(q.z>0?.35:.5)+i*.02);
-    k.bx(.06,.03,q.w-.04,RT-.03,1.86,q.z,PLAST);
-    k.st([RT-.05,2.3,q.z-q.w/2+.1],[RT-.05,1.3,q.z-q.w/2+.1],.004,PAPER,6)
+    const y=(HEAD+SILL)/2,t=HEAD-SILL;
+    rb(k,.26,.04,q.w+.08,.02,RT-.02,SILL-.02,q.z,DESK,0,0,29);
+    both(s=>k.bx(.09,t,.05,RT+.05,y,q.z+s*(q.w/2-.02),DARK));
+    both(s=>k.bx(.05,t,.035,RT+.05,y,q.z+s*q.w/6,DARK));
+    k.bx(.09,.05,q.w,RT+.05,HEAD-.02,q.z,DARK);
+    k.gl(new T.PlaneGeometry(q.w,t),k.m(RT+.05,y,q.z,0,-PI/2));
+    // blinds, pulled all the way up and not quite straight. They have been like that for years
+    for(let i=0;i<7;i++)k.bx(.05,.006,q.w-.06,RT-.03,HEAD-.03-i*.013,q.z,PLAST,0,0,0,(i%2?.06:.03));
+    k.bx(.06,.03,q.w-.04,RT-.03,HEAD-.13,q.z,PLAST,0,.0,(q.z>0?.008:-.006));
+    k.st([RT-.05,HEAD-.05,q.z-q.w/2+.1],[RT-.05,1.3,q.z-q.w/2+.1],.004,PAPER,6)
   }
   // skirting
-  k.bx(.02,.1,len,L+.01,.05,mz,DARK);k.bx(.02,.1,len,RT-.01,.05,mz,DARK);k.bx(w,.1,.02,mx,.05,BACK+.01,DARK);
+  k.bx(.02,.12,len,L+.01,.06,mz,DESK,0,0,0,0,29);k.bx(.02,.12,len,RT-.01,.06,mz,DESK,0,0,0,0,29);k.bx(w,.12,.02,mx,.06,BACK+.01,DESK,0,0,0,0,29);
+  // walnut slats round the elevator, and a line of light over them
+  for(let i=0;i<46;i++){const x=L+.03+i*.122;if(Math.abs(x)>.76&&x<RT)k.bx(.075,2.32,.03,x,1.16,END-.012,i%7==3?'#8a5b37':'#7b5233',0,0,0,0,29)}
+  k.bx(w,.03,.05,mx,2.345,END-.02,'#ffe6bd',1);
   // the end with the elevator
   for(const[a,b]of[[L,-.65],[.65,RT]])k.bx(b-a,TOP,.12,(a+b)/2,TOP/2,END+.06,WALL);
   k.bx(1.3,TOP-2.15,.12,0,(TOP+2.15)/2,END+.06,WALL);
   both(s=>k.bx(.08,2.2,.18,s*.69,1.1,END+.05,STEEL,0,0,0,0,0));
-  k.bx(1.46,.08,.18,0,2.19,END+.05,STEEL,0,0,0,0,0);
-  rb(k,.12,.24,.02,.01,.9,1.02,END-.01,STEEL,0,0,2);
-  k.bx(.3,.14,.03,0,2.36,END-.01,DARK);
+  k.bx(1.46,.12,.18,0,2.17,END+.05,STEEL,0,0,0,0,0);
+  k.bx(1.3,.012,.2,0,.004,END+.06,STEEL,0,0,0,0,2);
+  rb(k,.12,.24,.02,.01,.9,1.02,END-.035,STEEL,0,0,2);
+  k.bx(.3,.14,.03,0,2.48,END-.01,DARK);
   // inside the elevator: wood panels, a rail, a mirror that has seen things
-  k.bx(1.7,.06,1.7,0,-.02,END+.97,'#4b4038',0,0,0,0,17);
+  k.bx(1.7,.06,1.7,0,-.025,END+.97,'#4b4038',0,0,0,0,17);
   both(s=>{k.bx(.06,2.4,1.7,s*.85,1.2,END+.97,WOOD,0,0,0,0,29);k.st([s*.77,.95,END+.25],[s*.77,.95,END+1.7],.018,STEEL,12)});
   k.bx(1.7,2.4,.06,0,1.2,END+1.82,WOOD,0,0,0,0,29);
   k.bx(1.3,1,.02,0,1.55,END+1.78,'#a9b9bd',0,0,0,0,0);
@@ -166,7 +175,7 @@ function rooms(k){
     desk(k,-2.65,z-1.08,3,.72);
     k.at(-2.5,DESKY,z-1.24,0,()=>screen(k,0,0,0,.35));
     folderBox(k,-2,DESKY,z-1,z==-3?.3:-.4);
-    k.at(z==-3?-2.2:-3.1,0,z+.4,z==-3?.6:2.4,()=>officeChair(k,'#3c4148'))
+    k.at(z==-3?-2.2:-3.1,0,z+.4,z==-3?.6:2.4,()=>officeChair(k))
   }
   // the corner by the elevator: a water cooler, a sad plant, the copier
   k.at(-1.5,0,3.65,PI,()=>{
@@ -183,8 +192,8 @@ function rooms(k){
   });
   // between the last cubicle and Jerry: filing cabinets
   for(let i=0;i<4;i++)k.at(-3.85+i*.52,0,-8.6,0,()=>{
-    rb(k,.48,1.3,.55,.01,0,0,0,'#8f979a');
-    for(let j=0;j<4;j++){rb(k,.43,.28,.02,.01,0,.05+j*.31,.28,'#9aa2a5');k.bx(.12,.015,.025,0,.24+j*.31,.3,STEEL);k.bx(.1,.035,.005,0,.29+j*.31,.293,PAPER)}
+    rb(k,.48,1.3,.55,.01,0,0,0,'#dcd7ca');
+    for(let j=0;j<4;j++){rb(k,.43,.28,.02,.01,0,.05+j*.31,.28,'#e6e2d6');k.bx(.12,.015,.025,0,.24+j*.31,.3,STEEL);k.bx(.1,.035,.005,0,.29+j*.31,.293,PAPER)}
   });
 
   /* Jerry's office, behind glass */
@@ -194,6 +203,10 @@ function rooms(k){
     k.gl(new T.PlaneGeometry(b-a,2.1),k.m((a+b)/2,1.15,GLASS))
   }
   k.bx(1.1,.08,.09,0,2.2,GLASS,DARK);
+  // a proper frame: a post on each side, a strip the door closes against, and a threshold
+  both(s=>{k.bx(.05,2.2,.1,s*.515,1.1,GLASS,DARK);k.bx(.05,2.2,.025,s*.475,1.1,GLASS+.037,DARK)});
+  k.bx(1,.05,.025,0,2.145,GLASS+.037,DARK);
+  k.bx(1,.012,.12,0,.003,GLASS,STEEL,0,0,0,0,2);
   k.bx(w,TOP-2.23,.08,mx,(TOP+2.23)/2,GLASS,WALL);
   rb(k,2.1,.06,.95,.03,-1.6,.72,-11.1,WOOD,0,0,29);
   both(s=>rb(k,.5,.68,.8,.02,-1.6+s*.72,.04,-11.1,WOOD,0,0,29));
@@ -220,15 +233,15 @@ const LAMPS=[2.5,0,-2.5,-5,-7.5];
 function ceiling(k){
   k.indoor=true;
   const w=RT-L,mx=(RT+L)/2,len=END-BACK,mz=(END+BACK)/2;
-  k.bx(w,.08,len,mx,TOP+.04,mz,'#e4e2d8',.3);
-  for(let i=1;i<w/.6;i++)k.bx(.022,.012,len,L+i*.6,TOP-.004,mz,'#cfcdc4',.2);
-  for(let i=1;i<len/.6;i++)k.bx(w,.012,.022,mx,TOP-.004,BACK+i*.6,'#cfcdc4',.2);
+  k.bx(w+.2,.08,len+.2,mx,TOP+.04,mz,'#f3ede0',.5);
+  for(let i=1;i<w/.6;i++)k.bx(.022,.012,len,L+i*.6,TOP-.004,mz,'#ddd8cc',.24);
+  for(let i=1;i<len/.6;i++)k.bx(w,.012,.022,mx,TOP-.004,BACK+i*.6,'#ddd8cc',.24);
   // one brown stain, right above your desk
   k.cy(.2,.2,.004,-2.9,TOP-.01,.3,'#b9a57c',.25,22);k.cy(.13,.13,.004,-2.75,TOP-.012,.42,'#a9946a',.25,20);
   k.bx(1.7,.06,1.7,0,2.42,END+.97,'#e8e2d2',.55)
 }
 const lampAt=[...LAMPS.flatMap(z=>[[0,z],[-2.8,z]]),[-1.4,-11.2]].filter(([x,z])=>z>GLASS+.5||z<GLASS-1);
-const lamp=k=>{k.indoor=true;k.bx(.58,.02,1.18,0,0,0,'#f4f7f2',1);k.bx(.62,.03,.02,0,0,.6,TRIM);k.bx(.62,.03,.02,0,0,-.6,TRIM);both(s=>k.bx(.02,.03,1.2,s*.3,0,0,TRIM))};
+const lamp=k=>{k.indoor=true;k.bx(.58,.02,1.18,0,0,0,'#fff4e0',1);k.bx(.62,.03,.02,0,0,.6,TRIM);k.bx(.62,.03,.02,0,0,-.6,TRIM);both(s=>k.bx(.02,.03,1.2,s*.3,0,0,TRIM))};
 
 /* ---- what moves ---- */
 const KEYS=[];
@@ -258,14 +271,18 @@ const parts={
   spill:{at:[-2.1,DESKY+.002,-.86],mk:k=>{k.indoor=true;const c='#3a1f10';k.cy(.16,.16,.003,0,0,0,c,0,30);k.cy(.1,.1,.003,-.15,0,.04,c,0,24);k.cy(.07,.07,.003,.1,0,.12,c,0,20);k.cy(.05,.05,.003,-.27,0,.1,c,0,18)}},
   chair:{at:[-2.5,0,-.12],mk:k=>{k.indoor=true;officeChair(k)}},
   badge:{mk:k=>{k.indoor=true;rb(k,.06,.004,.09,.008,0,0,0,PAPER);k.bx(.045,.002,.03,0,.004,-.018,'#2d7f86');k.bx(.012,.004,.014,0,.003,-.045,STEEL);k.pipe([[0,.004,-.05],[.05,.006,-.1],[.12,.004,-.06],[.1,.005,.02]],.005,'#2d4f86')}},
-  door:{at:[-.46,0,GLASS],mk:k=>{
+  door:{at:[-.485,0,GLASS],mk:k=>{
     k.indoor=true;
-    rb(k,.92,2.12,.045,.01,.46,.02,0,WOOD,0,0,29);
-    both(s=>{k.sp(.03,.84,1.02,s*.06,'#c9a24b',0,1,1,1,16);k.cy(.012,.012,.06,.84,1.02,s*.035,'#c9a24b',0,12,PI/2)})
+    rb(k,.97,2.145,.045,.006,.485,.012,0,WOOD,0,0,29);
+    both(s=>{
+      for(const[y,h]of[[.18,.75],[1.12,.85]])rb(k,.68,h,.012,.02,.485,y,s*.024,'#8a5b37',0,0,29);
+      k.sp(.03,.88,1.02,s*.07,'#c9a24b',0,1,1,1,16);k.cy(.012,.012,.07,.88,1.02,s*.04,'#c9a24b',0,12,PI/2)
+    })
   }},
-  liftL:{at:[-.33,0,END+.06],mk:k=>{k.indoor=true;k.bx(.65,2.15,.04,0,1.075,0,'#a3adb0',0,0,0,0,0);k.bx(.01,2.15,.05,.32,1.075,0,DARK)}},
-  liftR:{at:[.33,0,END+.06],mk:k=>{k.indoor=true;k.bx(.65,2.15,.04,0,1.075,0,'#a3adb0',0,0,0,0,0)}},
-  button:{at:[.9,1.14,END-.025],mk:k=>{k.indoor=true;k.cy(.028,.028,.016,0,0,0,'#fff3d8',.12,22,PI/2)}},
+  // the two halves overlap a little in the middle, so nothing shows between them
+  liftL:{at:[-.33,0,END+.05],mk:k=>{k.indoor=true;k.bx(.7,2.16,.025,0,1.08,0,'#b3bcbe',0,0,0,0,0);k.bx(.012,2.16,.03,.344,1.08,0,DARK);k.bx(.5,1.9,.006,-.02,1.09,-.014,'#c2cacb',0,0,0,0,0)}},
+  liftR:{at:[.33,0,END+.08],mk:k=>{k.indoor=true;k.bx(.7,2.16,.025,0,1.08,0,'#b3bcbe',0,0,0,0,0);k.bx(.5,1.9,.006,.04,1.09,-.014,'#c2cacb',0,0,0,0,0)}},
+  button:{at:[.9,1.14,END-.05],mk:k=>{k.indoor=true;k.cy(.028,.028,.016,0,0,0,'#fff3d8',.12,22,PI/2)}},
   bossChair:{at:[-1.6,0,-12.05],mk:k=>{k.indoor=true;officeChair(k,'#4a2a22')}}
 };
 
@@ -294,18 +311,6 @@ const slide=(crack=0)=>(x,W,H)=>{
     for(const[a,c]of[[.12,'#4fe3ff'],[.61,'#ff4fd0'],[.64,'#7dff6b']]){x.fillStyle=c;x.fillRect(W*a,0,3,H)}
   }
 };
-// downtown on a nice day, and past it, very small, the sea
-function view(x,W,H){
-  sky(x,W,H,'#7fb6d8','#e6eef0');
-  x.fillStyle='#2f8fa8';x.fillRect(0,H*.6,W,H*.1);
-  x.fillStyle='#ffffffaa';for(let i=0;i<40;i++)x.fillRect((i*97)%W,H*(.605+(i%9)*.009),W*.012,1.5);
-  x.fillStyle='#fff';x.beginPath();x.moveTo(W*.47,H*.615);x.lineTo(W*.47,H*.575);x.lineTo(W*.485,H*.612);x.fill();x.fillRect(W*.463,H*.617,W*.024,H*.006);
-  for(let i=0;i<30;i++){
-    const w=W*(.035+.03*((i*37)%10)/10),h=H*(.12+.42*((i*53)%17)/17)*(Math.abs(i-14)<3?.45:1),X=i*W/29-w/2,g=150+((i*29)%50);
-    x.fillStyle=`rgb(${g-18},${g-4},${g+8})`;x.fillRect(X,H-h,w,h);
-    x.fillStyle='#ffffff55';for(let a=0;a<w/9-1;a++)for(let b=0;b<h/14-1;b++)if((a*7+b*5+i)%4)x.fillRect(X+4+a*9,H-h+6+b*14,5,8)
-  }
-}
 const month=(m,i)=>(x,W,H)=>{ // it is always Jerry
   x.fillStyle='#f1eee4';x.fillRect(0,0,W,H);x.fillStyle='#2d5f7a';x.fillRect(0,0,W,H*.16);
   text(x,'EMPLOYEE OF THE MONTH',W/2,H*.105,W*.068,'#fff',700);
@@ -320,7 +325,6 @@ const month=(m,i)=>(x,W,H)=>{ // it is always Jerry
   text(x,'Jerry',W/2,H*.83,W*.12,'#23404f',700);text(x,m,W/2,H*.93,W*.07,'#6a7378',500)
 };
 const pictures={
-  view:WINDOWS.map(q=>({at:[RT+.6,1.6,q.z],w:4.6,h:2.6,ry:-PI/2,px:[900,520],draw:view})),
   desk:{at:[-2.5,DESKY+.325,-1.247],w:.56,h:.34,px:[768,466],draw:slide()},
   broken:{at:[-2.5,DESKY+.325,-1.246],w:.56,h:.34,px:[768,466],draw:slide(1),hide:1},
   wall:[
@@ -334,7 +338,7 @@ const pictures={
   plate:{at:[-1.45,.815,-10.692],w:.32,h:.055,px:[512,88],draw:(x,W,H)=>{x.fillStyle='#caa450';x.fillRect(0,0,W,H);text(x,'JERRY  ·  SENIOR VICE MANAGER',W/2,H*.68,H*.46,'#2a1d0a',700)}},
   chart:{at:[-1.35,1.75,BACK+.012],w:1.3,h:.8,px:[780,480],draw:(x,W,H)=>{x.fillStyle='#f6f3ea';x.fillRect(0,0,W,H);text(x,'JERRY\'S BONUS',W/2,H*.15,H*.1,'#23404f',700);x.strokeStyle='#8a9399';x.lineWidth=3;x.beginPath();x.moveTo(W*.1,H*.2);x.lineTo(W*.1,H*.88);x.lineTo(W*.93,H*.88);x.stroke();x.strokeStyle='#3b8a5a';x.lineWidth=12;x.beginPath();x.moveTo(W*.12,H*.8);x.lineTo(W*.35,H*.7);x.lineTo(W*.5,H*.62);x.lineTo(W*.7,H*.38);x.lineTo(W*.9,H*.22);x.stroke();x.strokeStyle='#b8492f';x.lineWidth=6;x.beginPath();x.moveTo(W*.12,H*.42);x.lineTo(W*.4,H*.6);x.lineTo(W*.65,H*.74);x.lineTo(W*.9,H*.84);x.stroke();text(x,'everyone else',W*.8,H*.72,H*.055,'#b8492f',500)}},
   boss:{at:[-2.25,1.105,-11.2],w:.5,h:.3,ry:PI-.5,px:[400,240],draw:(x,W,H)=>{x.fillStyle='#1d6b3a';x.fillRect(0,0,W,H);for(let i=0;i<7;i++){x.fillStyle='#fff';for(let j=0;j<=i;j++){x.fillStyle=j==i?'#fff':'#2f4f9a';x.fillRect(W*(.04+i*.135),H*(.3+j*.06),W*.11,H*.24);x.strokeStyle='#16502b';x.strokeRect(W*(.04+i*.135),H*(.3+j*.06),W*.11,H*.24)}}}},
-  floor:{at:[0,2.36,END-.027],w:.28,h:.12,ry:PI,px:[224,96],live:1}
+  floor:{at:[0,2.48,END-.027],w:.28,h:.12,ry:PI,px:[224,96],live:1}
 };
 pictures.wall.forEach(q=>{if(q.i!=null)q.at=[-3.55+q.i*.5,1.75,GLASS+.05]});
 
