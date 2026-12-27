@@ -790,7 +790,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     G.said={};const had=LINES.iron;LINES.iron=['iron test'];VOICE.dug('iron',9);const e1=VOICE.text;VOICE.dug('iron',1);const e2=VOICE.text,e3=VOICE.say('iron');had?LINES.iron=had:delete LINES.iron;if(e1=='iron test'||e2!='iron test'||e3||!F.dump().said.iron)return{fail:'the iron remark does not come once, at ten: '+[e1,e2,e3]};go(9);
     const n=document.getElementById('mVoice');n.click();n.click();if(VOICE.say('blackout')||VOICE.text)return{fail:'it talks when switched off'};n.click();
     const long=Object.values(LINES).flat().filter(t=>t.length>300);G.air=99;VOICE.say('blackout');return{a,b,c,d,fail:long.length?'too long: '+long[0]:VOICE.mode!='on'?'it did not come back on':0}`);
-  // the sounds that follow what you do: the sea at the hatch, footsteps, a machine close by. Nobody can hear them here, so count the calls
+  // the sounds that follow what you do: the sea at the hatch, no footsteps, a machine close by. Nobody can hear them here, so count the calls
   // most lines have a recording. The few that don't are said by the built-in voice until tools/record-voice.py has been run
   if(!phone){const list=await p.evaluate("Object.values(LINES).flat().map(t=>[VOICE.clip(t),t])"),no=list.filter(([f])=>!fs.existsSync(path.join(ROOT,f)));if(no.length)console.log('not recorded yet: '+no.map(q=>q[1]).join(' | '));if(no.length>list.length/2)bad.push('pc: the recordings do not match the lines')}
   await run('noises',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,G=F.G,n={},old=SOUND.play,near=SOUND.near;let dig=0,spin=0;
@@ -798,7 +798,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.load({v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,kit:1,ox:1,hello:1,res:{iron:20,sand:20,copper:20},base:{m:[['roomL',-6,2,0,y0,0,{'-6,2,2':'hatch'}]],f:[],it:[],food:9}});
     F.podOut();D.dry=false;D.p.set(-20,y0+6,-8);G.air=99;go(1);D.dry=true;D.feet=y0;D.p.set(-24,y0+1.62,14);D.v.set(0,0,0);go(.3);
     F.keys.KeyW=1;go(2);F.keys.KeyW=0;D.yaw+=Math.PI;F.keys.KeyW=1;go(2);F.keys.KeyW=0;go(.2);D.dry=false;D.p.set(-46,F.H(-46,-2)+6,-2);D.v.set(0,0,0);go(1);
-    SOUND.play=old;SOUND.near=near;return{...n,spin:+spin.toFixed(2),fail:!n.drain?'no sound coming in':!n.step?'no footsteps':!n.plunge?'no sound going out':!spin?'the turbine is silent':0}`);
+    SOUND.play=old;SOUND.near=near;return{...n,spin:+spin.toFixed(2),fail:!n.drain?'no sound coming in':n.step?'footsteps are back':!n.plunge?'no sound going out':!spin?'the turbine is silent':0}`);
   await run('pause',`D.p.y+=3;SAVES.pause();const h=SAVES.held(),a=SAVES.paused();SAVES.resume();return{fail:h&&a&&!SAVES.held()?0:'pause did not hold and let go'}`);
   await run('discord lines',`const p=D.p.clone(),was=[D.boat,base.m],L=()=>DISCORD.line(),at=(k,x)=>{D.p.set(k.PLAN.at[0]+x,0,k.PLAN.at[1]);return L()};D.boat=false;const temple=at(ATLANTIS,0),ship=at(GALLEON,80);D.p.set(0,20,0);base.m=[];const sea=L();base.m=[{}];const city=L();D.boat=true;const boat=L();
     [D.boat]=was;base.m=was[1];D.p.copy(p);SAVES.pause();const rest=L();SAVES.resume();const all=[temple,ship,sea,city,boat,rest];return{fail:new Set(all).size!=6?'two places say the same: '+all.join(' | '):!document.getElementById('mDiscord').hidden?'the switch shows outside the Windows app':0}`);

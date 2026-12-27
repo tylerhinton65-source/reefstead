@@ -1,7 +1,7 @@
-/* ---------- What you hear yourself and your base do: hatches, footsteps, building, machines, submarines, power ----------
+/* ---------- What you hear yourself and your base do: hatches, ladders, building, machines, submarines, power ----------
    Like voice.js this only watches the game, so other files need no hooks. The sounds themselves are made in js/sound.js. */
 const NOISES=(()=>{
-const STRIDE=1.55;                                  // metres between footsteps
+// walking is silent: the footsteps sounded like radio static (Tyler, Dec 27 2026)
 const EAR={air:9,spin:26,dig:34};                   // how far off each kind of machine can be heard
 const KIND={oxygen:'air',filter:'air',turbine:'spin',geo:'spin',mine:'dig'};
 const FAR={rail:38,crane:22,leak:20};               // a passing train, the crane over a dock, water coming in
@@ -31,16 +31,16 @@ function machines(){
   n.crane=Math.max(n.crane,BELL.hum());
   near=n
 }
-function feet(on,p){
-  const d=Math.hypot(p.x-last.x,p.z-last.z),up=Math.abs((p.y||0)-last.y);
-  if(on&&d<1)step0+=D.climb?up*2.6:d;               // a jump further than that is not a step
-  last.set(p.x,p.y||0,p.z);
-  if(!on)return void(step0=STRIDE*.6);
-  if(step0>(D.climb?1:STRIDE)){step0=0;SOUND.play(D.climb?'rung':'step')}
+function rungs(on,p){
+  const d=Math.hypot(p.x-last.x,p.z-last.z),up=Math.abs(p.y-last.y);
+  if(on&&d<1)step0+=up*2.6;                         // a jump further than that is not a step
+  last.copy(p);
+  if(!on)return void(step0=.9);
+  if(step0>1){step0=0;SOUND.play('rung')}
 }
 function step(dt){
   if(!D.on||ride||menuUp){was=null;SOUND.near(TRAIN.c&&!menuUp?{sub:TRAIN.c.cab?.5:.3,push:TRAIN.speed,rail:TRAIN.speed>.02?TRAIN.c.cab?.75:.9:0,run:TRAIN.speed,dull:TRAIN.c.cab}:null);return}
-  const s=D.sub,walks=!!s&&D.sm=='walk',home=!!(D.dry||D.in),grids=POWER.grids.filter(g=>g.rooms),
+  const s=D.sub,home=!!(D.dry||D.in),grids=POWER.grids.filter(g=>g.rooms),
     n={home,sub:s,held:TOOLBAR.held,out:G.out,dark:grids.some(g=>!g.on),rooms:base.m.length,
       air:G.story&&!G.dev&&!home&&!s?G.air:99,high:D.dry&&D.p.y-D.feet>1.95};
   const o=was;
@@ -49,8 +49,7 @@ function step(dt){
   const up=!!(D.climb&&D.climb.lift);
   if(up!=lifted){lifted=up;if(!up)SOUND.play('ding')}
   SOUND.near({...near,lift:up?1:0,dull:home,sub:s?1:0,push:s?Math.abs(s.s.thr):0});
-  const flat=!D.sit&&!podGo&&!up;
-  feet(home&&flat&&!n.high||walks,walks?foot:D.p);
+  rungs(home&&!!D.climb&&!D.sit&&!podGo&&!up,D.p);
   if(!o)return;
   // through a hatch, but not when you wake up in the pod or change from one dry place to another
   if(!n.out&&!o.out&&n.sub==o.sub&&!s){
