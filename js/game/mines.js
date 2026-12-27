@@ -1,6 +1,8 @@
 /* ---------- Mines: a rig on a lump of ore that digs by itself ----------
-   Survival only. It goes on one of the big deposits (js/deposits.js), which never run out. What it digs goes straight into your stores. Power makes it three times faster, a worker doubles that.
-   b.p is what it digs (1 iron, 2 sand, 3 copper), saved with the building. b.part is how far along the next piece is. */
+   Survival only. It goes on one of the big deposits (js/deposits.js), which never run out. What it digs goes straight into your stores. Power makes it three times faster, a worker doubles that,
+   and each mine can be upgraded twice.
+   b.p is what it digs (1 iron, 2 sand, 3 copper), saved with the building. b.part is how far along the next piece is.
+   b.lv is how often it was upgraded, 0 to 2 (`mu` in the save, only for mines that were). */
 
 // Things out in the sea you can use with E, a click or the button: each has find(), returning {v,n,f} or null.
 // v: how squarely you look at it, n: what the button says, f: what it does.
@@ -25,11 +27,14 @@ const MINES=(()=>{
 const TUNE={
   each:90,    // seconds for one piece with no power
   power:3,    // how much faster with power
-  work:2      // and with someone working there
+  work:2,     // and with someone working there
+  lv:[1,2,3], // and how much faster after no, one and two upgrades
+  up:[[20,15,12],[60,45,40]], // what each upgrade costs, in iron, sand and copper
+  high:[0,8.9,9.8] // how tall it is then, for whoever swims or flies over
 };
 const list=()=>city.b.filter(b=>b.t=='mine');
 const kind=b=>RK[clamp((b.p||1)-1,0,2)];
-const rate=b=>(POWER.on(b)?TUNE.power:1)*(b.busy>0?TUNE.work:1)/TUNE.each;
+const rate=b=>(POWER.on(b)?TUNE.power:1)*(b.busy>0?TUNE.work:1)*TUNE.lv[b.lv||0]/TUNE.each;
 
 /* ---- the deposits, drawn like the rocks: solid when big, and gone where something is built ---- */
 for(const d of DEPOSITS.L){
@@ -62,9 +67,14 @@ function snapTo(x,z,skip){
   return n
 }
 const bad=(x,z)=>spot(x,z)?'':DEPOSITS.at(x,z)?'No room for another mine here. Try the other side of the deposit.':'Mines go on the big deposits. Follow the marks at the top of the screen.';
+// the deposits near you, or those at home when there are none
+const around=p=>{
+  const L=DEPOSITS.L.filter(d=>Math.hypot(d.x-p.x,d.z-p.z)<220);
+  return L.length?L:DEPOSITS.L.filter(d=>Math.hypot(d.x,d.z)<150)
+};
 // marks on the compass while you hold a mine, or while you have none and should build one
 const marks=p=>hold&&hold.t=='mine'||G.story&&COLONY.here&&!city.b.some(b=>b.t=='mine')?
-  DEPOSITS.L.filter(d=>Math.hypot(d.x-p.x,d.z-p.z)>d.r).map(d=>[d.x,d.z,d.c,Math.round(Math.hypot(d.x-p.x,d.z-p.z))+' m',0]):[];
+  around(p).filter(d=>Math.hypot(d.x-p.x,d.z-p.z)>d.r).map(d=>[d.x,d.z,d.c,Math.round(Math.hypot(d.x-p.x,d.z-p.z))+' m',0]):[];
 // look at a deposit and use it: a mine goes there
 NEAR.L.push(()=>{
   if(D.dry)return null;
@@ -90,7 +100,17 @@ function dig(b,s){
 }
 
 /* ---- every frame ---- */
-const oreG={},pileG={};
+const oreG={},pileG={},moreB=[];
+// what an upgrade adds, made the first time somebody buys it
+function addOn(n){
+  if(!moreB[n]){
+    const k=new Kit;
+    MINEKIT.more[n](k);
+    moreB[n]=bakeKit(k);
+    BK['mine'+(n+1)]={...BK.mine,more:moreB.slice(0,n+1).map(B=>B.a)} // solid too: solidMap in player.js
+  }
+  return build(moreB[n])
+}
 function shapes(k){
   if(!oreG[k]){
     let K=new Kit;
@@ -106,38 +126,53 @@ function shapes(k){
     pileG[k]=K.geo()
   }
 }
+const face=b=>(b.p||1)+(b.lv||0)*10; // what its looks depend on
 function dress(b){
-  b.look=b.p||1;
+  b.look=face(b);
   const k=kind(b),q=b.g.userData;
   shapes(k);
-  for(const m of[q.ore,q.pile])if(m)b.g.remove(m);
+  for(const m of[q.ore,q.pile,q.pile2,...q.more||[]])if(m)b.g.remove(m);
   q.ore=new T.Mesh(oreG[k],mRock);
   q.ore.position.y=-.1;
   q.ore.scale.setScalar(1.35);
   q.pile=new T.Mesh(pileG[k],mRock);
   q.pile.position.set(MINEKIT.BIN[0],MINEKIT.BIN[1]+.08,0);
-  for(const m of[q.ore,q.pile]){m.receiveShadow=true;m.userData.b=b;b.g.add(m)}
+  q.pile2=null;
+  if(b.lv){
+    q.pile2=new T.Mesh(pileG[k],mRock);
+    q.pile2.position.set(-MINEKIT.BIN[0],MINEKIT.BIN[1]+.08,0)
+  }
+  for(const m of[q.ore,q.pile,q.pile2])if(m){m.receiveShadow=true;m.userData.b=b;b.g.add(m)}
+  q.more=[];
+  for(let n=0;n<(b.lv||0);n++)q.more.push(...addOn(n).children);
+  for(const m of q.more){m.userData.b=b;b.g.add(m)}
+  b.shape=b.lv?'mine'+b.lv:'';
+  b.high=TUNE.high[b.lv||0];
+  const w=1+.16*(b.lv||0);
+  q.an[0][0].scale.set(w,1,w);
   dirtyShadow=true
 }
 
 // a heap of loose ore, for the drones to carry (js/game/drones.js)
 const pile=k=>{shapes(k);return pileG[k]};
 function step(dt){
+  hint(dt);
   for(const b of city.b){
     if(b.t!='mine')continue;
     if(!b.p)placed(b);
-    if(b.look!=b.p)dress(b);
+    if(b.look!=face(b))dress(b);
     const v=G.story?rate(b):0;
     b.busy=Math.max(0,(b.busy||0)-dt);
     if(v)dig(b,dt);
     // the drill turns as fast as it digs, and rises and falls a little
-    b.spin=mix(b.spin||0,v*TUNE.each*.55,Math.min(1,dt*2));
+    b.spin=mix(b.spin||0,v*TUNE.each*.55/(1+(b.lv||0)*.5),Math.min(1,dt*2));
     b.turn=((b.turn||0)+b.spin*dt)%(PI*2);
     const d=b.g.userData.an[0][0],p=b.g.userData.pile;
     d.rotation.y=b.turn;
     d.position.y=Math.sin(b.turn*.5)*.05*Math.min(1,b.spin);
     // the heap in the bin settles after each piece
     p.scale.y=.62+.2*(b.part||0);
+    if(b.g.userData.pile2)b.g.userData.pile2.scale.y=.82-.2*(b.part||0);
     if(v&&R()<dt*2*b.spin&&cam.position.distanceTo(b.g.position)<60){
       // from under the ring, on the two sides where nothing stands above it, so they rise beside the rig and not through it
       const a=b.g.rotation.y+(R()<.5?-Math.PI/2:Math.PI)+(R()-.5)*.5,r=1.75+R()*.25;
@@ -150,8 +185,66 @@ function skip(s){for(const b of list())dig(b,s)}
 
 /* ---- what the player reads ---- */
 const perMin=b=>Math.round(rate(b)*60*10)/10;
-const text=b=>`Digs ${perMin(b)} ${kind(b)} a minute into your stores.`+(b.busy>0?' Someone is working here, so it goes twice as fast.':'')+(POWER.on(b)?'':' It has no power. With power it digs three times faster: put a pylon between it and your base, or a turbine beside it.');
+const text=b=>`Level ${(b.lv||0)+1} of 3. Digs ${perMin(b)} ${kind(b)} a minute into your stores.`+(b.busy>0?' Someone is working here, so it goes twice as fast.':'')+(POWER.on(b)?'':' It has no power. With power it digs three times faster: put a pylon between it and your base, or a turbine beside it.')+more(b);
+const more=b=>{
+  const n=b.lv||0,c=TUNE.up[n];
+  return c?` An upgrade takes it from ${perMin(b)} to ${Math.round(perMin(b)*TUNE.lv[n+1]/TUNE.lv[n]*10)/10} a minute, for ${c.map((v,i)=>v+' '+RK[i]).join(', ').replace(/, (?=[^,]*$)/,' and ')}.`:' It is as big as mines get.'
+};
+
+/* ---- upgrades ---- */
+// everything paid for the upgrades of a mine at level lv: 1 gives it back, -1 takes it
+function price(lv,s){
+  if(!lv||!G.story||G.dev&&s<0)return;
+  for(let n=0;n<lv;n++)RK.forEach((k,i)=>G.res[k]=Math.max(0,G.res[k]+TUNE.up[n][i]*s));
+  resHud()
+}
+const lack=b=>G.dev?[]:RK.map((k,i)=>[TUNE.up[b.lv||0][i]-G.res[k],k]).filter(q=>q[0]>0);
+function upgrade(b){
+  const n=b.lv||0,c=TUNE.up[n];
+  if(!c||!city.b.includes(b))return false;
+  const no=lack(b);
+  if(no.length){say('The upgrade needs '+no.map(q=>`${q[0]} more ${q[1]}`).join(' and '));return false}
+  if(!G.dev)RK.forEach((k,i)=>G.res[k]-=c[i]);
+  b.lv=n+1;
+  dress(b);
+  SOUND.place();
+  bubble(b.x,b.y+3,b.z,60,2.4);
+  G.said.mineup=1;
+  resHud();
+  save();
+  say(`Your ${kind(b)} mine is level ${b.lv+1} now. It digs ${perMin(b)} a minute`);
+  if(sel==b)selCard();
+  return true
+}
+const buttons=b=>TUNE.up[b.lv||0]?[['Upgrade',()=>upgrade(b),'go']]:[];
+// look at a mine and use it: its card, with the upgrade
+NEAR.L.push(()=>{
+  if(D.dry)return null;
+  let q=null;
+  for(const b of list()){
+    const v=NEAR.score(b.x,b.y+2,b.z,9);
+    if(v>0&&(!q||v>q.v))q={v,n:TUNE.up[b.lv||0]?`Upgrade the ${kind(b)} mine`:`Check the ${kind(b)} mine`,f:()=>select(b)}
+  }
+  return q
+});
+// said once in a game, when the stores could easily pay for the first upgrade
+let hintT=9;
+function hint(dt){
+  if((hintT-=dt)>0)return;
+  hintT=9;
+  if(!G.story||G.dev||!D.on||G.said.mineup||TUNE.up[0].some((v,i)=>G.res[RK[i]]<v*1.5))return;
+  if(!list().some(b=>!b.lv&&POWER.on(b)))return;
+  G.said.mineup=1;
+  say('You have ore to spare. Swim up to a mine to upgrade it, and it digs twice as fast')
+}
 // older saves had a bin to empty: what was in it goes to the stores
-function load(s,B){for(const[i,n]of s||[])if(B[i]&&B[i].t=='mine'&&n>0)G.res[kind(B[i])]+=Math.floor(n)}
-return{TUNE,list,kind,rate,bad,marks,snapTo,placed,pile,step,skip,text,load}
+function load(s,B){
+  for(const[i,n]of s.mn||[])if(B[i]&&B[i].t=='mine'&&n>0)G.res[kind(B[i])]+=Math.floor(n);
+  for(const[i,n]of s.mu||[])if(B[i]&&B[i].t=='mine')B[i].lv=clamp(n|0,0,TUNE.up.length)
+}
+const dump=()=>{
+  const L=city.b.map((b,i)=>[i,b.lv||0]).filter(q=>q[1]);
+  return L.length?{mu:L}:{}
+};
+return{TUNE,list,kind,rate,bad,marks,snapTo,placed,pile,step,skip,text,load,dump,upgrade,price,buttons}
 })();

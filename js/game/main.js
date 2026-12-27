@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...COLONY.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GOODS.dump(),...COLONY.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -80,9 +80,10 @@ function load(s){
   });
   POWER.load(s.pw,B);
   SUPPORT.upgrade();
-  MINES.load(s.mn,B);
+  MINES.load(s,B);
   BELL.clear();
   COLONY.load(s);
+  GOODS.load(s);
   oldOutlines(s.todo);
   SUPPORT.load(s);
   MONO.load(s);
@@ -159,7 +160,8 @@ WILDS.install({
   bareAt:(x,z)=>city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>onFeet(b,x,z,1.6)),
   all:()=>G.dev,
   marks:()=>[...(TECH.signal()&&!GUIDE.signal()?[{...TECH.signal(),s:4.4,c:'#d9a6ff',n:TECH.sign()}]:[]),...(GUIDE.signal()?[{x:GUIDE.signal().x,z:GUIDE.signal().z,s:4.4,c:'#d9a6ff',n:GUIDE.at=='ruins'?'Ruins':'Strange signal'}]:[]),...(SHIP.b?[{x:SHIP.b.x,z:SHIP.b.z,s:3.4,c:'#ff8a5c',n:'Boat'}]:[]),...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
-    ...(G.story?DEPOSITS.L:[]).map(d=>({x:d.x,z:d.z,s:4.6,c:d.c,n:d.n})),
+    ...HOLLOW.marks(charted()),
+    ...(G.story?DEPOSITS.L.filter(d=>Math.hypot(d.x,d.z)<150||WILDS.knows(d.x,d.z)):[]).map(d=>({x:d.x,z:d.z,s:4.6,c:d.c,n:d.n})),
     ...PLACES.sites.filter(b=>b.seen||G.dev||charted()&&!TYPES[b.t].secret).map(b=>({
       x:b.x,z:b.z,s:5,
       c:b.seen||G.dev?'#ffd15c':'#d9c89a',
@@ -311,6 +313,7 @@ function step(dt){
   MONO.step(dt);
   BOARDS.step(dt);
   QUAY.step(dt);
+  MORALE.step(dt);
   CREW.step(dt);
   NEAR.step();
   podStep(dt);
@@ -405,7 +408,8 @@ function step(dt){
   FILM.tidy();
   {
     const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp,film:FILM.on});
-    if(e&&e.region)placeCard(e)
+    if(e&&e.region)placeCard(e);
+    HOLLOW.step(dt,pt)
   }
   PASTURE.step(U.uC.value.x,U.uC.value.z);
   carpetStep();
@@ -437,6 +441,7 @@ function step(dt){
   {const q=D.on&&!ride&&!D.in&&!menuUp&&!FILM.on,e=PLACES.tick(q?D.p:{x:cam.position.x,y:1e4,z:cam.position.z},t);if(e)placeCard(e)}
   RUINS.step(dt,t);
   MAGPIE.step(dt,t);
+  PAINTED.step();
   FLATTOP.step(dt,t);
   LOOT.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry&&!D.sub&&!menuUp&&!FILM.on,p:D.p,fw});
   ABOARD.step(dt);
@@ -545,6 +550,8 @@ window.FATHOM={
   ready:false,
   POWER,
   MINES,
+  MORALE,
+  GOODS,
   DRONES,
   DEPOT,
   COLONY,

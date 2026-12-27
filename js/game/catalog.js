@@ -37,7 +37,7 @@ const ALSO={roomS:'house',roomM:'house',roomL:'house',grand:'skyline glass',roun
   turbine:'electricity',solar:'electricity',solarbig:'electricity panels',geo:'electricity vent heat lava volcano',battery:'electricity storage',batbig:'electricity storage',pylon:'electricity cable',oxygen:'air',filter:'drink',farmdome:'food grow',bigdome:'food grow',bedgrow:'food',plot:'food',fishfarm:'food',
   everin:'light relic atlantis',everout:'light street relic atlantis',
   wc:'bathroom',tv:'screen',tank:'aquarium',stop:'train',quay:'submarine',lampf:'light',lampp:'light',lampo:'light',flood:'light',stairs:'steps',found:'floor platform',
-  depot:'storage store drone delivery supplies',dorm:'beds sleep',canteen:'eat food',gym:'fitness',cinema:'film',juke:'music',bill:'ad sign',billt:'ad sign'};
+  workshop:'goods factory shop stock',maker:'goods workshop factory',depot:'storage store drone delivery supplies',dorm:'beds sleep',canteen:'eat food',gym:'fitness',cinema:'film',juke:'music',bill:'ad sign',billt:'ad sign'};
 const shows=k=>solo()?k!='city':!['travel','power','tools','mine'].includes(k);
 const lists=g=>g.slice(2).filter(shows);
 const group=()=>GROUPS.find(g=>g.includes(tab,2))||GROUPS[1];

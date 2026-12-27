@@ -32,10 +32,11 @@ function stopRide(){
 const D={on:false,p:new T.Vector3,v:new T.Vector3,yaw:0,pit:0,jx:0,jy:0,cruise:false,lx:0,ly:0,breath:3,hint:0,menu:false,fy:0,fp:0};
 // Coarse solid map of each building, so you can swim under decks and through open halls.
 const VX={},CS=.5;
-function solidMap(id){
+// like: the kind of building it is, when id is a changed version of one, such as an upgraded mine
+function solidMap(id,like=id){
   if(VX[id])return VX[id];
-  const h=Math.ceil(TYPES[id].h)+4,W=Math.ceil((TYPES[id].r+5)/CS)*2,Hh=Math.ceil((h+2)/CS),a=new Uint8Array(W*W*Hh),B=BK[id];
-  for(const g of[B.a,B.g,TYPES[id].plug&&TYPES[id].plug()]){
+  const h=Math.ceil(TYPES[like].h)+4,W=Math.ceil((TYPES[like].r+5)/CS)*2,Hh=Math.ceil((h+2)/CS),a=new Uint8Array(W*W*Hh),B=BK[id];
+  for(const g of[B.a,B.g,...B.more||[],TYPES[like].plug&&TYPES[like].plug()]){
     if(!g)continue;
     const p=g.attributes.position.array,ix=g.index&&g.index.array;
     for(let i=0,L=ix?ix.length:p.length/3;i<L;i+=3){
@@ -49,13 +50,13 @@ function solidMap(id){
   }
   return VX[id]={a,W,Hh}
 }
-function solidAt(x,y,z){return SHIP.solid(x,y,z)&&SHIP.b||solidIn(PLACES.sites,x,y,z)||solidIn(city.b,x,y,z)||ATLANTIS.solid(x,y,z)||GALLEON.solid(x,y,z)||CARRIER.solid(x,y,z)}
+function solidAt(x,y,z){return SHIP.solid(x,y,z)&&SHIP.b||solidIn(PLACES.sites,x,y,z)||solidIn(city.b,x,y,z)||ATLANTIS.solid(x,y,z)||GALLEON.solid(x,y,z)||CARRIER.solid(x,y,z)||PAINTED.solid(x,y,z)}
 function solidIn(L,x,y,z){
   for(const b of L){
     if(b.m||TYPES[b.t].own)continue; // a base piece: baseSolid knows it. Atlantis, the galleon and the carrier: their own solid
     const dx=x-b.x,dz=z-b.z,R=TYPES[b.t].r+5;
     if(dx*dx+dz*dz>R*R)continue;
-    const m=solidMap(b.t),c=Math.cos(b.r),s=Math.sin(b.r),X=Math.floor((dx*c-dz*s)/CS)+m.W/2,Z=Math.floor((dx*s+dz*c)/CS)+m.W/2,Y=Math.floor((y-b.y+2)/CS);
+    const m=solidMap(b.shape||b.t,b.t),c=Math.cos(b.r),s=Math.sin(b.r),X=Math.floor((dx*c-dz*s)/CS)+m.W/2,Z=Math.floor((dx*s+dz*c)/CS)+m.W/2,Y=Math.floor((y-b.y+2)/CS);
     if(X>=0&&Z>=0&&Y>=0&&X<m.W&&Z<m.W&&Y<m.Hh&&m.a[X+m.W*(Z+m.W*Y)])return b
   }
   return null
