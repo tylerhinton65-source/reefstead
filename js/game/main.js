@@ -77,6 +77,7 @@ function load(s){
     if(B[i]&&B[j])addL(B[i],B[j],q[0],q[1])
   });
   POWER.load(s.pw,B);
+  SUPPORT.upgrade();
   MINES.load(s.mn,B);
   COLONY.load(s);
   oldOutlines(s.todo);
