@@ -158,7 +158,75 @@ function phrase(t,M,day){const c=M.ch[bar++%4],len=9;pad(t,c[0],.07,len);if(c[0]
   return len}
 /* ---------- written songs ---------- a few bars at a time. chords: low note first. tune: for each bar, [beat, note] pairs.
    Every third time round the tune rests, and the time after that it is doubled an octave up. */
+// a chord that opens and closes like a jellyfish: a quick squeeze, then a long glide
+const swell=(t,m,v,len)=>{
+  const f=nt(m),g=gain(0,pan(rnd(-.6,.6),N.mus)),b=filt('lowpass',420,.5,g);
+  for(const d of[-.003,.003])osc('triangle',f*(1+d),gain(.5,b),t,t+len+.2);
+  osc('sawtooth',f,gain(.12,b),t,t+len+.2);
+  b.frequency.setValueAtTime(420,t);
+  b.frequency.linearRampToValueAtTime(1900,t+len*.2);
+  b.frequency.exponentialRampToValueAtTime(380,t+len);
+  env(g,t,len*.2,v,len*.06,len*.72)
+};
+// a glass bowl touched with a finger, and its echo on the other side
+const glass=(t,m,v,len,echo=0)=>{
+  const f=nt(m),at=rnd(-.5,.5);
+  for(const[d,a,p]of echo?[[0,1,at],[echo,.4,-at],[echo*2,.16,at]]:[[0,1,at]]){
+    const g=gain(0,pan(p,N.mus)),o=osc('sine',f,g,t+d,t+d+len+.2);
+    osc('sine',4.7,gain(f*.0035,o.frequency),t+d,t+d+len+.2);
+    osc('sine',f*2.003,gain(.22,g),t+d,t+d+len+.2);
+    env(g,t+d,.05,v*a,.08,len);
+    const h=gain(0,pan(p,N.mus));
+    osc('sine',f*4.02,h,t+d,t+d+.6);
+    env(h,t+d,.004,v*a*.12,.01,.4)
+  }
+};
+// a wooden bar, short and round
+const wood=(t,m,v,len=.45)=>{
+  const f=nt(m),g=gain(0,N.mus),h=gain(0,N.mus);
+  osc('sine',f,g,t,t+len+.1);
+  osc('triangle',f,gain(.3,g),t,t+len+.1);
+  osc('sine',f*3.98,h,t,t+.16);
+  env(g,t,.004,v,.015,len);
+  env(h,t,.002,v*.3,.004,.09)
+};
+// and a whistle that jumps up to its note, for the leaps
+const whoop=(t,m,v)=>{
+  const f=nt(m),g=gain(0,pan(rnd(-.4,.4),N.mus)),o=osc('sine',f,g,t,t+.5);
+  o.frequency.setValueAtTime(f*.72,t);
+  o.frequency.exponentialRampToValueAtTime(f,t+.08);
+  o.frequency.setValueAtTime(f,t+.2);
+  o.frequency.exponentialRampToValueAtTime(f*.9,t+.42);
+  env(g,t,.03,v,.12,.24)
+};
+/* A song can also have lead(t,note,v), what its tune is played on, and alt(bar,chord), what is heard while the tune rests */
 const SONGS={
+ // written to how the jellyfish swim: two strokes a bar, and the notes after each one trail behind like tentacles
+ jelly:{beat:.64,n:6,
+  ch:[[40,59,63,66,71],[37,56,63,64,71],[45,56,61,63,68],[47,54,59,64,66],[44,54,59,63,66],[45,56,59,61,64],[42,52,57,61,68],[47,54,57,61,64]],
+  tune:[[[1,75],[4,78]],[[1,80],[4,75]],[[1,75],[3,73],[5,71]],[[1,76],[4,73]],[[1,75],[4,71]],[[1,73],[3,76],[5,80]],[[1,78],[4,80]],[[1,81],[4,78]]],
+  alt:i=>[[[2,83]],[[2,80],[4.5,78]],[[2,80]],[[2,78],[4.5,76]],[[2,75]],[[2,76],[4.5,73]],[[2,73]],[[2,71]]][i],
+  lead(t,m,v){glass(t,m,v*.95,2.6,.96)},
+  bar(t,b,c){
+    soft(t,nt(c[0]),.1,3.4,N.mus);
+    soft(t+3*b,nt(c[0]+(c[0]<42?12:7)),.045,2.2,N.mus);
+    c.slice(1).forEach((m,i)=>{swell(t+i*.02,m,.062,3*b);swell(t+3*b+i*.02,m,.038,3*b)});
+    [[.9,1],[1.4,2],[1.9,3],[2.4,4],[3.9,4],[4.4,3],[4.9,2],[5.4,1]].forEach(([q,k],i)=>glass(t+q*b+rnd(0,.03),c[k]+12,.03-(i%4)*.004,1.3))
+  }},
+ // written to the sea lions and dolphins: a cheeky call, a leap for an answer, and a barrel roll while the tune rests
+ leap:{beat:.15,n:12,len:.5,
+  ch:[[43,50,59,62,67],[43,50,59,62,67],[48,43,60,64,67],[49,43,58,61,64],[50,43,59,62,67],[40,47,56,62,64],[45,40,55,61,64],[50,45,54,60,66],
+   [43,50,59,62,67],[47,42,57,63,66],[48,43,60,64,67],[48,43,57,63,67],[50,43,59,62,67],[40,47,56,62,64],[45,40,55,61,64],[50,45,54,60,66]],
+  tune:[[[0,67],[2,69],[3,71],[5,74],[8,71]],[[2,79],[3,83],[5,86],[9,83]],[[0,76],[2,74],[3,72],[5,76],[8,79]],[[2,76],[3,79],[5,82],[6,85],[9,82]],
+   [[0,83],[3,79],[5,74],[6,79]],[[2,80],[3,83],[5,76],[8,74]],[[0,73],[2,76],[3,79],[5,78],[6,76],[9,73]],[[0,74],[3,72],[5,69],[6,66]],
+   [[0,67],[2,69],[3,71],[5,74],[8,71]],[[2,75],[3,78],[5,81],[9,78]],[[0,79],[2,76],[3,72],[5,76],[6,79],[8,84]],[[0,84],[3,81],[5,75],[6,79]],
+   [[0,83],[2,81],[3,79],[5,74],[8,71]],[[0,68],[2,71],[3,74],[5,76],[6,80],[9,83]],[[0,81],[3,79],[5,76],[6,73],[8,69]],[[0,72],[2,74],[3,78],[6,84],[9,86]]],
+  alt:(i,c)=>i%2?[[0,c[2]+12],[1,c[3]+12],[2,c[4]+12],[3,c[2]+24],[6,c[4]+12],[9,c[3]+12]]:[[0,c[2]],[2,c[2]],[6,c[4]],[8,c[4]]],
+  lead(t,m,v){wood(t,m,v*.85,.5);soft(t,nt(m),v*.22,.4,N.mus);if(m>82)whoop(t,m,v*.28)},
+  bar(t,b,c){
+    for(const[q,k]of[[0,0],[6,1]]){soft(t+q*b,nt(c[k]),.08,.42,N.mus);wood(t+q*b,c[k]+12,.03,.2)}
+    for(const[q,v]of[[3,.034],[9,.034],[5,.012],[11,.015]])c.slice(2).forEach((m,i)=>wood(t+q*b+i*.004,m,v,q%3?.14:.24))
+  }},
  waltz:{beat:.6,n:3,
   ch:[[48,55,60,64],[45,55,60,64],[41,53,57,64],[43,53,59,62],[48,55,60,64],[45,57,60,64],[38,53,57,60],[43,53,59,62],[48,55,60,64]],
   tune:[[[0,76],[2,74]],[[0,72],[1,74],[2,76]],[[0,77],[2,76]],[[0,74]],[[0,76],[2,79]],[[0,81],[1,79],[2,76]],[[0,77],[1,76],[2,74]],[[0,71],[2,74]],[[0,72]]],
@@ -184,8 +252,9 @@ const TRACKS=[
  {id:'home',n:'Home reef',t:'Slow and warm, where you start'},{id:'sands',n:'Open sands',t:'Wide and calm'},{id:'kelp',n:'In the kelp',t:'Green and a little sad'},
  {id:'meadow',n:'Meadow',t:'Soft and bright'},{id:'ember',n:'Ember vents',t:'Dark and warm'},{id:'deep',n:'The deep',t:'Low and strange'},
  {id:'mesa',n:'Mesa',t:'High and glassy'},{id:'top',n:'Above water',t:'Sun on the surface'},
- {id:'waltz',n:'No meetings today',t:'New: a small piano waltz'},{id:'lantern',n:'Slow lantern',t:'New: rolling piano for building'},{id:'blue',n:'Bar at the bottom of the sea',t:'New: late and jazzy'},
- {id:'bubbles',n:'Crab with a plan',t:'New: bouncy and silly'},{id:'home2',s:'home',n:'The long way home',t:'New: slow, like a hymn'}];
+ {id:'waltz',n:'No meetings today',t:'A small piano waltz'},{id:'lantern',n:'Slow lantern',t:'Rolling piano for building'},{id:'blue',n:'Bar at the bottom of the sea',t:'Late and jazzy'},
+ {id:'bubbles',n:'Crab with a plan',t:'Bouncy and silly'},{id:'home2',s:'home',n:'The long way home',t:'Slow, like a hymn'},
+ {id:'jelly',n:'Nowhere to be',t:'New: floating with the jellyfish'},{id:'leap',n:'Showing off',t:'New: for the sea lions and dolphins'}];
 let track='auto',heard='',at4=0;
 // the shuffle: every song once, in a new random order each time round, and never the same one twice in a row
 const TURN=150; // seconds for one song, and then to the end of its tune
@@ -204,13 +273,25 @@ function skip(n){
   if(turn<0)turn=0;
   if(turn>=order.length)deal()
 }
+// an animal with a song of its own is close: that song comes up next, at the end of the tune that is playing. Once in each shuffle
+let asked='';
+function cue(){
+  const id=asked,i=order.indexOf(id),k=songOf(order[turn]);
+  if(!id||i<=turn||since0<45||k&&at4%SONGS[k].ch.length)return false;
+  order.splice(i,1);
+  order.splice(turn+1,0,id);
+  skip(1);
+  return true
+}
 function song(t,id){
   const S=SONGS[id],n=S.ch.length,round=at4/n|0,rest=round%3==1,high=round%3==2,L=S.n*S.beat;
   const i=at4%n;
   at4++;
   S.bar(t,S.beat,S.ch[i],1);
-  if(!rest)for(const[q,m]of S.tune[i]){
-    soft(t+q*S.beat+rnd(0,.015),nt(m),.1,S.len||2.4,N.mus);
+  const T=rest?S.alt?S.alt(i,S.ch[i]):[]:S.tune[i];
+  for(const[q,m]of T){
+    if(S.lead)S.lead(t+q*S.beat+rnd(0,.012),m,rest?.075:.1);
+    else soft(t+q*S.beat+rnd(0,.015),nt(m),.1,S.len||2.4,N.mus);
     if(high)soft(t+q*S.beat+.02,nt(m+12),.03,S.len||1.8,N.mus)
   }
   return L
@@ -221,7 +302,8 @@ function music(t,s){
   if(track=='auto'){
     // change over between two rounds of a tune, with a breath in between
     const id=order[turn],k=songOf(id);
-    if(id==heard&&since0>=TURN&&(!k||at4%SONGS[k].ch.length==0)){skip(1);gap=4}
+    if(id==heard&&cue())gap=3;
+    else if(id==heard&&since0>=TURN&&(!k||at4%SONGS[k].ch.length==0)){skip(1);gap=4}
   }
   const id=track=='auto'?order[turn]:track,k=songOf(id);
   if(id!=heard){heard=id;at4=0;since0=0}
@@ -242,6 +324,7 @@ api.hide=h=>{hidden=h;if(solo&&(!h||document.hidden))api.listen(false);rest()};
    SOUND.skip(1) goes to the next one in the shuffle, SOUND.song is the one playing.
    SOUND.listen(on) plays just the music while the game is paused */
 const cut=()=>{if(!A)return;tape();T0.mus=now()+.12;at4=0;heard=''};
+api.cue=id=>{asked=id||''}; // the song of the animal close by, or nothing
 api.tracks=TRACKS;
 api.skip=n=>{skip(n);cut()};
 Object.defineProperty(api,'song',{get:()=>track=='auto'?order[turn]:track});
