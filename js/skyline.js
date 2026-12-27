@@ -304,7 +304,7 @@ function terrace(k,s,L,o,up,line){
     const sit=i%9==4;
     if(sit)k.bx(.72,.07,.44,x,3.78,z,OAK,0,a,0,0,29);
     k.bx(.74,sit?.34:.42,sit?.36:.86,x,sit?3.58:3.6,z,sit?SILVER:'#7f8f93',0,a);
-    if(!sit)k.bx(.7,.02,.74,x,3.815,z,'#4a3a2c',0,a,0,0,20);
+    if(!sit)k.bx(.7,.02,.74,x,3.815,z,['#7c6480','#8a7350','#4f7d70'][i%3],0,a,0,0,20);
     if(!sit)k.fine(()=>{
       for(let q=0;q<3;q++){
         const[X,Z]=round(s,t+(hash(i,q)-.5)*.6/n,-.72+(hash(q,i+3)-.5)*.6),h=.3+hash(i,q+9)*.55,c=CORALS[(i*2+q)%5];
