@@ -505,7 +505,7 @@ ITEMS.borne={n:'Round velvet seat',w:2.5,d:2.5,h:2.1,round:1,act:'Sit',seat:[0,.
     tub(k,S(2.2)*.86,.5,C(2.2)*.86,.9,VELVET)
   })
 }};
-// a frame with a poster in it. The picture itself comes from js/film.js, through js/game/shows.js
+// a frame with a poster in it. The picture itself comes from js/reels.js, through js/game/shows.js
 const POST={w:1.0,h:1.5};
 const framed=(k,x,y,z,s)=>k.at(x,y,z,s>0?0:PI,()=>{
   board(k,POST.w+.16,POST.h+.16,.03,0,0,.012,INK,SATIN,.02);
