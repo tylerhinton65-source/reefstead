@@ -95,7 +95,8 @@ const gash2=(z,y)=>1-Math.hypot((z+50)/3.6,(y-7.6)/1.9)+rag(z,y)*.7;     // a sm
 const wound=(z,y)=>1-Math.hypot((z-7)/9,(y-11)/4.6)+rag(z,y);            // the same blast, in the hangar's wall
 const bite=(x,z)=>1-Math.hypot((x-12)/6.4,(z-7)/8.5)+rag(x,z);           // and in the hangar's floor
 const crater=(x,z)=>1-Math.hypot((x-3)/5,(z-7)/6.6)+rag(x,z);            // the hole in the flight deck
-const hullGone=(z,y,s)=>s>0?gash(z,y):gash2(z,y);
+const sterngap=(z,y,s)=>z>-72?-9:1-Math.hypot(half(z,y)/1.9,(y-11.6)/2.2)+rag(half(z,y)*s,y); // torn open at the very back, above the rudder
+const hullGone=(z,y,s)=>Math.max(s>0?gash(z,y):gash2(z,y),sterngap(z,y,s));
 // elevator wells in the flight deck, and hatches between the decks below: [x0,x1,z0,z1, the end where a stair comes up: 0 at z0, 1 at z1]
 const WELL=[[-6,6,38,50],[-6,6,-50,-38]];
 const HATCH={fly:WELL,hang:[[-8.6,-6.2,27,33,0],[-3,3,-30,-22],[-1.2,1.2,-56,-51,1]],crew:[[-1.2,1.2,24,29,1]],low:[]};
@@ -105,7 +106,7 @@ const edge=(z,s)=>s>0?z>60?mix(14.6,10,ss(60,82,z)):z<-66?mix(14.6,12.4,ss(-66,-
 const flyY=z=>P.fly-2.2*ss(-72,-83,z)-.8*ss(74,82,z);
 const ISL={x0:-19.4,x1:-12.6,z0:-9,z1:15};
 // floors: id, from, to, and whether it follows the hull
-const DECKS=[['low',-40,44],['crew',10,58],['crew',-56,-40],['hang',-74,75]];
+const DECKS=[['low',-40,44],['crew',10,58],['crew',-56,-40],['hang',-75.8,75]];
 const DOORSIDE=[[-34,-26],[-22,-14],[20,28],[31,37]]; // roller doors in the hangar's sides, open to the sea
 const HX=10.7,HZ=56;
 
@@ -232,9 +233,11 @@ function deck(id,z0,z1){ // the floor of one deck, following the hull
 }
 /* a watertight doorway: a rim to step over and a heavy door standing open. dir: which side the door swings to */
 function doorway(w,h,dir=1,leaf=1){ // in the middle of the kit's place, the wall along x
-  const r=.42,q=[[-w/2,r],[-w/2,h-r],[-w/2+r,h],[w/2-r,h],[w/2,h-r],[w/2,r],[w/2-r,0],[-w/2+r,0]];
-  for(let i=0;i<8;i++){const a=q[i],b=q[(i+1)%8],L=Math.hypot(b[0]-a[0],b[1]-a[1]);tilt((a[0]+b[0])/2,(a[1]+b[1])/2,0,0,0,Math.atan2(b[1]-a[1],b[0]-a[0]),()=>box(L+.08,.12,.34,0,0,0,GUN))}
-  for(const x of[-1,1])for(const y of[0,1]){const s=new T.Shape;s.moveTo(0,0);s.lineTo(x*-r,0);s.lineTo(0,y?-r:r);const g=new T.ExtrudeGeometry(s,{depth:.1,bevelEnabled:false});put(g,WALL,54,x*w/2,y*h,-.05)}
+  const r=.42,oct=e=>{const d=e*.414;return[[-w/2-e,r-d],[-w/2-e,h-r+d],[-w/2+r-d,h+e],[w/2-r+d,h+e],[w/2+e,h-r+d],[w/2+e,r-d],[w/2-r+d,-e],[-w/2+r-d,-e]].map(q=>new T.Vector2(...q))};
+  // the frame is one piece: eight overlapping ones flickered where they met
+  const f=new T.Shape(oct(.09));f.holes.push(new T.Path(oct(-.03)));
+  put(new T.ExtrudeGeometry(f,{depth:.3,bevelEnabled:!small,bevelSize:.02,bevelThickness:.02,bevelSegments:1}),GUN,54,0,0,-.15);
+  for(const x of[-1,1])for(const y of[0,1]){const s=new T.Shape;s.moveTo(0,0);s.lineTo(x*-r,0);s.lineTo(0,y?-r:r);put(new T.ExtrudeGeometry(s,{depth:.19,bevelEnabled:false}),WALL,54,x*w/2,y*h,-.095)}
   if(!leaf)return;
   tilt(-w/2,0,.1*dir,0,-dir*(1.9+hash(k.o.elements[12],k.o.elements[14])*.6),0,()=>{
     box(w,h-.06,.09,w/2,h/2,0,'#84948f');
@@ -279,7 +282,8 @@ function ladder(x,z,y0,y1,dir,w=1.2,run=.55){
 
 /* ---------- hull, outside and in ---------- */
 const ROWY=[0,.12,.45,1.1,2.1,3.3,4.5,5.7,6.9,8.1,9.3,10.4];
-const NZ=s=>[...lines(-76,-56,small?2.6:1.4),...(s<0?lines(-55.4,-45.4,small?.9:.5):lines(-54,-45,3)),...lines(-43.5,-7,small?3.6:2.2),...(s>0?lines(-6.5,20.5,small?.9:.5):lines(-5,20,2.5)),...lines(22,76,small?2.8:1.6)];
+const AFT=[-76.295,-76.27,-76.2,-76.05,-75.8,-75.4,-74.8]; // closer together where the stern turns the corner
+const NZ=s=>[...AFT,...lines(-74,-56,small?2.6:1.4),...(s<0?lines(-55.4,-45.4,small?.9:.5):lines(-54,-45,3)),...lines(-43.5,-7,small?3.6:2.2),...(s>0?lines(-6.5,20.5,small?.9:.5):lines(-5,20,2.5)),...lines(22,76,small?2.8:1.6)];
 const paint=y=>y<4.9?'#6d3f38':y<5.25?'#20272b':SEA;
 function hullOut(s){
   const Z=NZ(s);
@@ -292,9 +296,9 @@ function hullOut(s){
   }
   // low walls round the open bow and stern
   for(const[a,b]of[[HZ-1,76],[-76,-HZ+1]]){
-    const L=lines(a,b,small?2.6:1.2);
-    sheet(L,[TOP,TOP+1.15],(z,y,off)=>hullAt(z,y,s,off),{t:.1,c:SEA,ci:SEA,kd:57,kdi:54,uv:(z,y)=>[z+(s>0?0:200),y]});
-    pipe(L.filter((_,i)=>i%2==0||i==L.length-1).map(z=>hullAt(z,TOP+1.17,s,.05)),.07,GREY,54,6)
+    const L=a<0?[...AFT,...lines(-74,b,small?2.6:1.2)]:lines(a,b,small?2.6:1.2);
+    sheet(L,lines(TOP,TOP+1.15,small?1.2:.29),(z,y,off)=>hullAt(z,y,s,off),{f:(z,y)=>sterngap(z,y,s),t:.1,c:SEA,ci:SEA,kd:57,kdi:54,uv:(z,y)=>[z+(s>0?0:200),y]});
+    pipe(L.filter((z,i)=>(a<0?z>-74:i%2==0)&&sterngap(z,TOP+1.1,s)<0||i==L.length-1).map(z=>hullAt(z,TOP+1.17,s,.05)),.07,GREY,54,6)
   }
   // a thick rib along the hull, and a keel that kept her from rolling
   for(const[y,t]of[[7.5,.16],[10.35,.2]]){
@@ -329,7 +333,7 @@ function hullIn(s){
     flush()
   }
 }
-function ends(){ // anchors, screws, rudder, and a name on the stern
+function ends(){ // anchors, screws and the rudder
   for(const s of[-1,1]){
     const q=hullAt(62,8.4,s,-.1);
     put(ring(.55,.16,18),GUN,54,...q,0,s*1.1,0);
@@ -349,7 +353,6 @@ function ends(){ // anchors, screws, rudder, and a name on the stern
   box(.5,5.4,3.4,0,3.8,-67.4,'#6d3f38');box(.7,2,.7,0,6.4,-66.5,GUN);slab(-.4,.4,1,6.6,-69.2,-65.6);
   // draught marks up the bow
   for(const s of[-1,1])for(let i=0;i<7;i++){const q=hullAt(66,2.6+i*.9,s,-.05),e=hullAt(66.5,2.6+i*.9,s,-.05);tilt(...q,0,Math.atan2(s,-(e[0]-q[0])*2),0,()=>box(.32,.07,.02,0,0,0,WHITE,{kd:47}))}
-  sign('COLD COMFORT',9,0,9,-76.35,PI,'#dfe6df','#46555d')
 }
 const wireChain=(...L)=>{const cv=new T.CatmullRomCurve3(L.map(q=>new T.Vector3(...q))),n=Math.round(cv.getLength()/(small?.7:.34)),a=new T.Vector3,t=new T.Vector3,X=new T.Vector3(1,0,0);for(let i=0;i<n;i++){cv.getPointAt(i/n,a);cv.getTangentAt(i/n,t);by(new T.Matrix4().compose(a,new T.Quaternion().setFromUnitVectors(X,t),new T.Vector3(1,1,1)),()=>put(ring(.13,.045,8).scale(1.5,1,1),RUST,55,0,0,0,i%2?PI/2:0))}};
 function anchor(q=1){
@@ -494,7 +497,7 @@ function parked(part){
   if(part==0){bird(-6.4,y,18,PI-.12,{fold:1});bird(-1.4,y,24.5,PI+.1,{fold:1,prop:'bent'});bird(5.8,y,27,PI-.25,{fold:1});return}
   if(part==1){bird(5.4,y,-12,.2,{fold:1,big:1});bird(-5.6,y,-10,-.15,{fold:1});bird(5.6,y,-32,-.1,{fold:1,open:1});bird(-6,y,-33.5,.3,{fold:1,big:1});return}
   // one taken to pieces, its engine on a stand, and wings hung from the roof
-  tilt(-6.6,y,4,0,2.4,0,()=>{tilt(0,1.7,0,0,0,0,()=>{W.plane({l:0,r:0,gear:0,prop:0,open:1});thing((X,Y,Z)=>W.inPlane({l:0,r:0},X,Y,Z)&&Math.abs(X)<1,6.5)});for(const z of[1,-3])for(const s of[-1,1]){pole([s*.9,0,z],[s*.3,1,z],.07,.07,YELLOW,6);box(1,.2,.3,0,.85,z,CANVAS,{kd:47})}});
+  tilt(-6.6,y,4,0,2.4,0,()=>{tilt(0,1.7,0,0,0,0,()=>{W.plane({l:0,r:0,gear:0,prop:0,open:1,star:1});thing((X,Y,Z)=>W.inPlane({l:0,r:0},X,Y,Z)&&Math.abs(X)<1,6.5)});for(const z of[1,-3])for(const s of[-1,1]){pole([s*.9,0,z],[s*.3,1,z],.07,.07,YELLOW,6);box(1,.2,.3,0,.85,z,CANVAS,{kd:47})}});
   tilt(-2.4,y,-1,0,.6,0,()=>{W.motor()});block(-2.4,-1,1.8,1.8,y,y+2.4,.6);
   tilt(-6.4,y,-20.4,0,-.4,0,()=>W.motor());block(-6.4,-20.4,1.8,1.8,y,y+2.4);
   for(const[x,z,c]of[[-2,-14,col.NAVY],[2.4,-24,col.NAVY],[0,14.6,col.NAVY]])if(z<0)tilt(x,y+6.4,z,0,PI/2,0,()=>{W.foil([[-3,2.4,1.1,.14],[0,2,1,.12],[3,1.3,.7,.09]],c);for(const e of[-2.2,2.2])pole([e,.1,.2],[e,2.2,.2],.025,.025,DARK,4)});
@@ -557,12 +560,18 @@ function isleShell(){
     const X=s>0?x1:x0;
     sheet(zs,ys,(z,y,off)=>[X-s*off,y,z],{cut:(z,y)=>win(z,y)||door(s,z,y),t:.2,c:L,ci:WALL});
     note((x,y,z)=>Math.abs(x-X+s*.05)<.23&&y>y0&&y<top&&z>z0&&z<z1&&!door(s,z,y)&&!(win(z,y)&&y>P.isle[1]+1),X-.3,X+.3,y0,top,z0,z1);
-    tilt(X,s>0?y0+.12:P.isle[1]+.12,(s>0?3.4:SIDE)+DW/2,0,PI/2,0,()=>doorway(DW,DH,s));
+    tilt(X-s*.1,s>0?y0+.12:P.isle[1]+.12,(s>0?3.4:SIDE)+DW/2,0,PI/2,0,()=>doorway(DW,DH,s));
     // beams up the inside and rims round the small windows
     for(let z=2.3;z<z1;z+=1.3){if(s>0?z>3.2&&z<5.4:z>SIDE-.2&&z<SIDE+DW+.2)continue;for(let i=0;i<3;i++){const a=F[i],b=F[i+1],m=i==2?a+1:b;if(i==1&&win(z,a+1.6))continue;box(.12,m-a,.08,X-s*.25,(a+m)/2,z,WALL)}}
-    for(const c of[...PORT,5.3,7.9,10.5,13.1])for(const e of[.04,-.24])put(ring(.42,.05,18),GUN,55,X+s*e,P.isle[0]+1.65,c,0,PI/2)
+    for(const c of[...PORT,5.3,7.9,10.5,13.1]){
+      const q=new T.Shape([[-.36,-.36],[.36,-.36],[.36,.36],[-.36,.36]].map(v=>new T.Vector2(...v))),h=new T.Path;
+      h.absarc(0,0,.33,0,TAU,true);q.holes.push(h);
+      put(new T.ExtrudeGeometry(q,{depth:.21,bevelEnabled:false,curveSegments:small?10:24}),WALL,54,X-s*.1-.105,P.isle[0]+1.65,c,0,PI/2); // a round hole in the square one
+      for(const e of[.02,-.22])put(ring(.37,.055,28),GUN,55,X+s*e,P.isle[0]+1.65,c,0,PI/2);
+      for(let i=0;i<8&&!small;i++)put(ball(.022,6),PALE,55,X-s*.28,P.isle[0]+1.65+C(i/8*TAU)*.37,c+S(i/8*TAU)*.37)
+    }
   }
-  tilt(x1,P.isle[0]+.12,CAB+DW/2,0,PI/2,0,()=>doorway(DW,DH,1));
+  tilt(x1-.1,P.isle[0]+.12,CAB+DW/2,0,PI/2,0,()=>doorway(DW,DH,1));
   // front and back
   const xs=[x0,...lines(x0+.7,x1-.7,1.36/2),x1].map(x=>+x.toFixed(3)),fwin=(x,y)=>y>P.isle[1]+1.15&&y<P.isle[1]+2.35&&x>x0+.7&&x<x1-.7;
   sheet(xs,ys,(x,y,off)=>[x,y,z1-off],{cut:fwin,t:.2,c:L,ci:WALL});slab(x0,x1,y0,top,z1-.2,z1+.12);
@@ -609,12 +618,24 @@ function isleShell(){
 }
 const HOLE=[2.5,5.1];
 function mast(){
-  const cx=(ISL.x0+ISL.x1)/2,y=P.isle[2],z=4.6,top=y+15;
+  const cx=(ISL.x0+ISL.x1)/2,y=P.isle[2],z=4.6;
   for(const[a,b]of[[-1.3,9.4],[1.3,9.4],[0,2.4]]){pole([cx+a,y,b],[cx+a*.12,y+9.4,z],.22,.17,GREY,10);bar([cx+a,y,b],[cx+a*.12,y+9.4,z],.3)}
-  pole([cx,y+9,z],[cx,top,z],.17,.07,GREY,10);
-  put(disc(1.5,.12,20),GREY,54,cx,y+9.4,z);rail(Array.from({length:9},(_,i)=>[cx+S(i/8*TAU)*1.45,y+9.45,z+C(i/8*TAU)*1.45]),.9,GREY);
-  // two radars: a big square one like a bed frame, and a dish
-  tilt(cx,y+11.6,z,-.12,.7,0,()=>{for(let i=0;i<=6;i++)pole([-2.4+i*.8,-1.1,.5],[-2.4+i*.8,1.1,.5],.035,.035,PALE,5);for(let i=0;i<=4;i++)pole([-2.4,-1.1+i*.55,.5],[2.4,-1.1+i*.55,.5],.035,.035,PALE,5);if(!small)for(let i=0;i<6;i++)for(let j=0;j<4;j++)pole([-2+i*.8,-.82+j*.55,.5],[-2+i*.8,-.82+j*.55,.85],.02,.02,PALE,4);pole([0,0,0],[0,0,.5],.12,.12,GUN,8)});
+  // the big radar went round and round up here until the day she sank, and stopped halfway through a turn
+  put(lathe([[0,0],[.75,0],[.75,.14],[.42,.24],[.36,.8],[.62,.92],[.62,1.12],[0,1.12]],26),GREY,54,cx,y+9.2,z);bar([cx,y+9,z],[cx,y+12.4,z],.6);
+  if(!small)for(let i=0;i<22;i++){const a=i/22*TAU;box(.05,.12,.07,cx+S(a)*.64,y+10.22,z+C(a)*.64,RUST,{kd:55,ry:a})}
+  tilt(cx,y+10.3,z,0,.95,.05,()=>{
+    const X=3.6,H=1.35,F=v=>.55*v*v,D=x=>.9*(x/X)**2,at=(x,v)=>[x,1.9+v*H*(1-.35*(x/X)**4),-.35+F(v)*.9+D(x)];
+    put(lathe([[0,0],[.3,0],[.26,.7],[.16,1.9],[0,1.95]],14),GREY,54);box(.7,.55,.6,0,.35,-.5,GUN);
+    // a curved net of steel, on ribs, and the arm that fed it
+    const U=lines(-X,X,small?1.2:.6),V=lines(-1,1,small?.5:.25);
+    for(const v of V)pipe(U.map(x=>at(x,v)),Math.abs(v)==1?.055:.024,PALE,54,small?4:5);
+    for(const x of U)pipe(V.map(v=>at(x,v)),Math.abs(x)==X?.05:.03,PALE,54,small?4:5);
+    for(const x of[-2.4,-1.2,0,1.2,2.4]){const a=at(x,.8),b=at(x,-.8);pole(a,[x*.8,1.9,-1],.028,.028,GREY,5,54);pole(b,[x*.8,1.9,-1],.028,.028,GREY,5,54);pole(at(x,0),[x*.8,1.9,-1],.028,.028,GREY,5,54)}
+    pole([-1.95,1.9,-1],[1.95,1.9,-1],.05,.05,GREY,7,54);
+    pipe([[0,.9,.1],[0,.75,1.1],[0,1.1,1.95],[0,1.75,2.1]],.055,GREY,54,7);put(new T.CylinderGeometry(.3,.12,.5,4),GUN,55,0,1.9,1.95,-PI/2+.15,0,PI/4);
+    for(const s of[-1,1])pole([s*1.2,.95,.1],[0,1.6,2.05],.022,.022,GREY,5,54)
+  });
+  // and a small dish under it
   tilt(cx,y+6.4,z+2.2,-.2,-.4,0,()=>{const g=lathe([[0,0],[.5,.08],[.95,.32],[1.2,.62]],22);put(g,PALE,54,0,0,0,PI/2);const h=lathe([[0,.03],[.5,.11],[.95,.35],[1.2,.62]],22);h.index.array.reverse();const n=h.attributes.normal.array;for(let i=0;i<n.length;i++)n[i]*=-1;put(h,PALE,54,0,0,0,PI/2);pole([0,0,0],[0,0,1],.05,.05,GUN,6);box(.8,.8,.7,0,-.3,-.45,GUN)});
   // the yard with its flag lines
   pole([cx-4.6,y+8.2,z],[cx+4.6,y+8.2,z],.09,.09,GREY,8);
@@ -626,6 +647,33 @@ function mast(){
   {const p=new T.Vector3(ISL.x1-.8,y+1.7,13.3);lamps.unshift({x:p.x,y:p.y,z:p.z,c:'#e6f2ff',s:8,reach:22,k:2.6})}
   tilt(ISL.x0+1.4,y,12.4,0,-.5,0,()=>{pole([0,0,0],[0,1.25,0],.1,.07,GUN,8);for(const s of[-1,1]){pole([s*.11,1.42,-.3],[s*.11,1.5,.35],.06,.1,DARK,10)}});
   tilt(cx,y,11.6,0,0,0,()=>{box(.7,1.1,.5,0,.55,0,GREY);put(disc(.3,.05,20),BRASS,55,0,1.13,0)})
+}
+/* the ocean and the land round it, as [east, north] in degrees. Drawn by eye: good enough for a wall, not for steering */
+const LAND=[
+  [[-88,65],[-78,62],[-70,60],[-64,60],[-60,54],[-56,52],[-60,50],[-66,50],[-64,46],[-60,46],[-66,44],[-70,43],[-70,41.5],[-74,40],[-76,36],[-81,31],[-80,26],[-82,28],[-84,30],[-88,30]],
+  [[-59,48],[-55,51.5],[-53,47]],[[-54,65],[-50,61],[-44,60],[-39,65]],[[-24,64.5],[-22,63.5],[-14,64.5],[-17,65],[-23,65]],
+  [[-88,16],[-83,15],[-83,10],[-78,9],[-72,12],[-62,10.5],[-52,5],[-50,0],[-88,0]],[[-84,22],[-80,23],[-74,20],[-77,20]],[[-74,19.5],[-69,19.5],[-69,18],[-74,18]],
+  [[12,37],[-2,35],[-6,35.5],[-10,31],[-13,28],[-17,21],[-17,15],[-15,11],[-8,4.5],[2,6],[9,4],[10,0],[12,0]],
+  [[12,54],[8,54],[4,52],[1.5,50.5],[-4.5,48.5],[-1.5,46],[-2,43.5],[-9,43.3],[-9,37],[-6,36.2],[0,39],[3,42.5],[8,44],[12,42]],
+  [[-5.5,50],[1.3,51.2],[0,53],[-2,56],[-3,58.6],[-6,57],[-3,54.5],[-5,52]],[[-10,52],[-6,52.3],[-6,55],[-9.5,54]],[[5,59],[7,58],[11,59.5],[12,65],[10,64],[5,62]]
+];
+// a chart in a wooden frame, facing +z. all: with routes, pins and a red ring somebody drew
+function chart(w,h,all){
+  const at=(a,b)=>[(a+38)/100*w,(b-32.5)/65*h],say=(t,q,a,b,c='#3a2c18',bg='#d9cfa8')=>signs.push({t,w:q,c,bg,m:k.o.clone().multiply(k.m(...at(a,b),.035))});
+  if(all){for(const e of[-1,1]){box(w+.2,.1,.09,0,e*(h/2+.05),0,'#6b4a30',{kd:47});box(.1,h+.2,.09,e*(w/2+.05),0,0,'#6b4a30',{kd:47})}}
+  box(w,h,.04,0,0,0,'#5f8fa0',{kd:47});
+  for(let a=-80;a<12;a+=10)box(.006,h,.004,at(a,0)[0],0,.022,'#8fb4be',{kd:47});for(let b=10;b<65;b+=10)box(w,.006,.004,0,at(0,b)[1],.022,'#8fb4be',{kd:47});
+  for(const L of LAND){
+    const q=L.map(e=>at(...e));
+    put(new T.ExtrudeGeometry(new T.Shape(q.map(e=>new T.Vector2(...e))),{depth:.008,bevelEnabled:false}),'#d9c793',47,0,0,.02);
+    if(!small)q.forEach((e,i)=>{const f=q[(i+1)%q.length];pole([...e,.028],[...f,.028],.007,.007,'#7a5f38',3,47)})
+  }
+  const dash=(L,c)=>{for(let i=0;i<L.length-1;i++){const a=at(...L[i]),b=at(...L[i+1]),n=Math.max(2,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/.09));for(let j=0;j<n;j++){const t=j/n,u=(j+.55)/n;pole([mix(a[0],b[0],t),mix(a[1],b[1],t),.03],[mix(a[0],b[0],u),mix(a[1],b[1],u),.03],.008,.008,c,3,47)}}};
+  dash([[-73,40],[-55,43],[-30,50],[-8,50]],RED);dash([[-75,37],[-50,32],[-25,33],[-7,36]],'#34506b');
+  if(!all)return;
+  for(const[a,b,c]of[[-73,40,RED],[-8,50,RED],[-75,37,YELLOW],[-7,36,YELLOW],[-50,32,WHITE],[-30,50,WHITE],[-17,21,YELLOW]]){const q=at(a,b);pole([...q,.02],[q[0],q[1],.1],.006,.006,PALE,4);put(ball(.03,8),c,47,q[0],q[1],.11)}
+  const o=at(-34,25);for(let i=0;i<2;i++)put(ring(.2+i*.035,.009,28),RED,47,o[0],o[1],.032);
+  say('WHAT IS HUMMING?',.8,-34,15.5,'#f4e9d0','#99423a');say('THE ATLANTIC',1.1,-38,40.5,'#e8f0ee','#5f8fa0');say('ICE. CHECK FOR CREAM',.75,-36,58.5)
 }
 /* the rooms in the island */
 const IX=(ISL.x0+ISL.x1)/2;
@@ -649,14 +697,33 @@ function rack(w,h,ry,x,y,z,o={}){ // a cabinet of dials, switches and small ligh
 }
 function isleRooms(){
   const {x0,x1,z1}=ISL,y=P.fly,y1=P.isle[0],y2=P.isle[1];
-  // on the deck: where planes were moved about on a table, as small wooden ones
+  // on the deck, the war room: a chart of the ocean on the wall, and another one on the table with small wooden ships to push about
   sheet(lines(2.1,z1-.1,1.6),lines(x0+.1,x1-.1,1.6),(z,x,off)=>[x,y+.05-off,z],{t:.04,c:FLOOR});
-  tilt(IX+.4,y,10.4,0,0,0,()=>{box(2.2,.1,4.4,0,1.05,0,'#7a6a52',{kd:47});for(const s of[-1,1])for(const e of[-1,1])pole([s*.9,0,e*1.9],[s*.9,1.05,e*1.9],.05,.05,GUN,6);box(1.5,.05,4.1,0,1.13,0,'#4d606b',{kd:50});
-    for(let i=0;i<13;i++){const X=(hash(i,2)-.5)*1.2,Z=-1.7+i*.27;tilt(X,1.18,Z,0,(hash(i,4)-.5)*.8+PI,0,()=>{box(.05,.03,.26,0,0,0,'#b98d5a',{kd:47});box(.34,.015,.08,0,.01,.03,'#b98d5a',{kd:47});box(.12,.012,.05,0,.01,-.11,'#b98d5a',{kd:47})})}});
-  block(IX+.4,10.4,2.2,4.4,y,y+1.15);
-  chair(x0+1.1,y,12.6,1.2);deskT(x0+.7,y,9.4,1.1,2.2);papers(x0+.7,y+1.02,9.4,5);mug(x0+.6,y+1.02,10.2);
-  tilt(IX,y+1.9,z1-.2,0,PI,0,()=>{box(3.4,1.6,.06,0,0,0,DARK,{kd:47});box(3.6,.08,.1,0,.84,0,'#7a6a52',{kd:47});for(let i=0;i<7;i++)box(1+hash(i,3)*1.4,.035,.01,-.4+hash(i,5)*.4,.6-i*.17,.04,WHITE,{kd:47});for(const s of[-1,1])box(.5,.3,.01,1.15,s*.3,.04,WHITE,{kd:47})});
-  lamp(IX,y1-.2,7.4,COLD,1.7,8,2.4);
+  tilt(IX,y+1.62,z1-.36,0,PI,0,()=>chart(4.9,2.5,1));
+  tilt(IX,y,9.6,0,0,0,()=>{
+    box(2.1,.14,4.7,0,1,0,'#6b4a30',{kd:50});box(1.98,.12,4.56,0,1.07,0,'#4a3322',{kd:50});for(const s of[-1,1])for(const e of[-1,1])put(lathe([[.1,0],[.1,.1],[.06,.16],[.06,.7],[.11,.8],[.11,.94],[0,.94]],14),'#6b4a30',47,s*.88,0,e*2.1);
+    box(.1,.1,4,0,.3,0,'#6b4a30',{kd:47});for(const e of[-1,1])box(1.7,.1,.1,0,.3,e*2,'#6b4a30',{kd:47});
+    tilt(0,1.15,0,-PI/2,0,PI/2,()=>chart(4.3,1.8,0));
+    const ship=(X,Z,a,c,q=1)=>tilt(X,1.18,Z,0,a,0,()=>{W.shell([[-.2*q,.035*q,.05*q,0],[.06*q,.045*q,.05*q,0],[.22*q,.012*q,.06*q,0]],c,47,.6);box(.04*q,.05*q,.1*q,0,.07*q,-.02*q,c,{kd:47});pole([0,.08*q,0],[0,.16*q,0],.006,.005,DARK,4,47)});
+    for(let i=0;i<9;i++)ship(-.5+(i%3)*.24+hash(i,2)*.08,-.5+Math.floor(i/3)*.4+hash(i,4)*.1,2.6+hash(i,6)*.5,i%4?'#c9a878':'#7f8d93',.8);
+    ship(.15,.9,2.7,'#99423a',1.5);
+    for(let i=0;i<5;i++)tilt(.5+(i%2)*.16,1.2,-1.2+i*.22,0,2.4,0,()=>{box(.035,.03,.2,0,0,0,'#b98d5a',{kd:47});box(.26,.012,.06,0,.01,.03,'#b98d5a',{kd:47});box(.1,.01,.04,0,.01,-.08,'#b98d5a',{kd:47})});
+    for(const[X,Z,a]of[[-.75,1.3,.5],[.85,.4,-.9]])tilt(X,1.2,Z,0,a,0,()=>{pole([0,0,-.9],[0,.03,.75],.014,.014,'#a07c4c',6,47);box(.3,.035,.03,0,0,-.9,'#a07c4c',{kd:47})});
+    mug(.95,1.07,1.9);mug(-.93,1.07,-1.95,'#7fa3a8')
+  });
+  block(IX,9.6,2.1,4.7,y,y+1.2);
+  // the board of who is where, telephones (one of them red), and three clocks that agree about supper
+  tilt(x1-.36,y+1.95,11.4,0,-PI/2,0,()=>{box(3.2,1.5,.06,0,0,0,DARK,{kd:47});for(const e of[-1,1])box(3.36,.08,.1,0,e*.77,0,'#7a6a52',{kd:47});for(let i=1;i<4;i++)box(.012,1.4,.01,-1.6+i*.8,0,.035,WHITE,{kd:47});for(let j=0;j<6;j++)for(let i=0;i<4;i++)if(hash(i+j*5,9)>.25)box(.3+hash(i,j)*.35,.035,.01,-1.2+i*.8,.5-j*.2,.038,i==3?YELLOW:WHITE,{kd:47})});
+  deskT(x1-.65,y,12.6,.8,2.6);const phone=(x,Y,z,c,ry)=>tilt(x,Y,z,0,ry,0,()=>{W.shell([[-.11,.12,.13,0],[0,.12,.15,0],[.12,.13,.05,0]],c,47,.5);put(disc(.06,.02,14),WHITE,47,0,.115,.06,.65);pipe([[-.15,.2,-.03],[-.1,.23,-.03],[.1,.23,-.03],[.15,.2,-.03]],.022,c,47,6);for(const s of[-1,1])put(ball(.045,8),c,47,s*.15,.18,-.03)});
+  phone(x1-.68,y+1.015,11.8,DARK,-1.4);phone(x1-.65,y+1.015,12.4,RED,-1.7);phone(x1-.68,y+1.015,13,DARK,-1.5);papers(x1-.65,y+1.02,13.5,4);
+  chair(x1-1.7,y,12.4,PI/2);
+  ['LONDON','HOME','SUPPER'].forEach((t,i)=>{const z=8+i*1.3;tilt(x0+.36,y+2.35,z,0,PI/2,0,()=>{put(disc(.3,.1,26),BRASS,55,0,0,0,PI/2);put(disc(.26,.12,26),WHITE,47,0,0,0,PI/2);for(let q=0;q<12;q++)box(.012,.05,.008,S(q/12*TAU)*.21,C(q/12*TAU)*.21,.064,DARK,{kd:47,rz:-q/12*TAU});const a=[1.6,-.9,3.1][i],b=a*12%TAU;box(.02,.15,.01,S(a)*.07,C(a)*.07,.066,DARK,{kd:47,rz:-a});box(.014,.2,.01,S(b)*.1,C(b)*.1,.07,DARK,{kd:47,rz:-b})});sign(t,.66,x0+.33,y+1.9,z,PI/2,'#2a2a24','#c9a050')});
+  deskT(x0+.65,y,9.4,.8,3.2);papers(x0+.65,y+1.02,8.6,5);papers(x0+.65,y+1.02,10,4);mug(x0+.6,y+1.02,10.7);
+  tilt(x0+.6,y+1.02,9.3,0,PI/2,0,()=>{box(.6,.42,.34,0,.21,0,OLIVE);for(const s of[-1,1])tilt(s*.17,.26,.18,0,0,0,()=>dial(.09,s));for(let i=0;i<4;i++)put(disc(.025,.05,8),DARK,55,-.18+i*.12,.09,.19,PI/2)});
+  tilt(x0+.6,y,13.4,0,PI/2,0,()=>{box(1.9,1.35,.6,0,.68,0,OLIVE);for(let i=0;i<3;i++)for(let j=0;j<4;j++){box(.56,.27,.03,-.62+i*.62,.2+j*.32,.31,'#6c7356');box(.14,.03,.03,-.62+i*.62,.24+j*.32,.34,BRASS,{kd:55})}});block(x0+.6,13.4,.65,1.9,y,y+1.4);
+  {const g=new T.SphereGeometry(.34,small?12:24,small?8:16);put(g,(X,Y,Z)=>new T.Color(n3(X*4+3,Y*4,Z*4+1)>.55?'#c9b98c':'#3f6d80'),47,x0+.65,y+1.86,13.4);put(ring(.38,.018,28),BRASS,55,x0+.65,y+1.86,13.4,0,.6,.4);put(lathe([[0,0],[.18,0],[.17,.04],[.03,.08],[.03,.14],[0,.14]],14),'#6b4a30',47,x0+.65,y+1.35,13.4)}
+  chair(x0+2,y,9.4,-PI/2+.3);chair(IX-.9,y,13,PI-.3);chair(IX+1.1,y,13.1,PI+.2);
+  lamp(IX,y1-.2,9.2,'#ffe3b8',1.8,9,2.6);
   // radio and radar
   for(const z of[6.6,8.5,10.4,12.3])rack(1.7,2.3,PI/2,x0+.45,y1,z);
   deskT(x1-.75,y1,8.6,1.2,4.6);
@@ -673,9 +740,31 @@ function isleRooms(){
     put(lathe([[.3,0],[.26,.12],[.18,.3],[.18,.8],[.32,1],[.34,1.2],[0,1.2]],20),'#7a6a52',47,0,0,1.6);k.sp(.27,0,1.2,1.6,'#16323c',0,1,.6,1,16)
   });
   block(IX,12.2,.8,.7,y2,y2+1.3);
-  for(const s of[-1,1])for(let i=s<0?1:0;i<4;i++)tilt(s>0?x1-.24:x0+.24,y2+.75,6.6+i*2,0,-s*PI/2,0,()=>dial(.19,i*2+s));
+  for(const s of[-1,1])for(let i=s<0?3:0;i<4;i++)if(s<0||i<1||i>2)tilt(s>0?x1-.24:x0+.24,y2+.75,6.6+i*2,0,-s*PI/2,0,()=>dial(.19,i*2+s));
   tilt(x0+1.2,y2,12.4,0,.3,0,()=>{pole([0,0,0],[0,1,0],.09,.09,GUN,8);box(.8,.14,.75,0,1.05,0,'#6b4a30',{kd:47});box(.8,1,.12,0,1.55,-.36,'#6b4a30',{kd:47,rx:-.12});for(const s of[-1,1])box(.1,.3,.7,s*.42,1.25,0,'#6b4a30',{kd:47})});block(x0+1.2,12.4,.8,.8,y2,y2+2);
-  deskT(x1-1,y2,8.8,1.5,2.6,0,'#7a6a52');box(1.2,.012,2,x1-1,y2+1.025,8.8,'#a9bcc0',{kd:47});box(.5,.014,.7,x1-1.2,y2+1.027,8.5,'#c9b98c',{kd:47,ry:.4});pole([x1-1.4,y2+1.05,9.4],[x1-.6,y2+1.05,9],.02,.02,BRASS,6);mug(x1-.6,y2+1.02,9.8);
+  // the chart table, with the way home on it
+  deskT(x1-1.1,y2,8.8,1.7,3,0,'#7a6a52');tilt(x1-1.1,y2+1.03,8.8,-PI/2,0,PI/2,()=>chart(2.7,1.4,0));
+  pole([x1-1.5,y2+1.08,9.6],[x1-.6,y2+1.08,9.1],.02,.02,BRASS,6);tilt(x1-1.4,y2+1.08,8.1,0,.7,0,()=>{for(const s of[-1,1])pole([0,.02,0],[s*.08,0,.26],.01,.005,BRASS,5);put(ball(.02,8),BRASS,55,0,.03,0)});mug(x1-.5,y2+1.02,10.1);
+  pipe([[x1-.4,y2+1,7.5],[x1-.45,y2+1.5,7.55],[x1-.7,y2+1.62,7.8]],.018,BRASS,55,6);put(lathe([[0,.12],[.05,.11],[.13,0],[.12,0],[0,.08]],16),'#2f6b4c',47,x1-.74,y2+1.5,7.84);
+  // radios against the back wall: a tall set, a desk to work them from, a key, headphones and a microphone
+  rack(1.3,2.2,0,IX-.75,y2,2.55);
+  tilt(IX+.6,y2,2.6,0,0,0,()=>{
+    box(1.35,.07,.7,0,.98,.1,'#7a6a52',{kd:50});for(const s of[-1,1])box(.08,.95,.6,s*.6,.47,.1,GREY);
+    for(const[X,Y,w]of[[-.32,1.02,.62],[.33,1.02,.6],[-.05,1.5,.8]]){box(w,.44,.42,X,Y+.22,-.06,'#3c464a');put(ring(.1,.012,18),PALE,55,X-w*.24,Y+.26,.16);put(disc(.095,.02,18),'#f0e2bc',47,X-w*.24,Y+.26,.155,PI/2,0,0,.3);box(.008,.08,.01,X-w*.24+.01,Y+.27,.168,RED,{kd:47,rz:X});for(let i=0;i<3;i++)put(disc(.028,.05,10),DARK,55,X+w*(.02+i*.14),Y+.12,.17,PI/2);for(let i=0;i<5;i++)box(w*.34,.012,.01,X+w*.2,Y+.24+i*.032,.155,DARK,{kd:47})}
+    put(lathe([[0,0],[.07,0],[.07,.03],[.015,.05],[.015,.24],[.045,.27],[.045,.36],[0,.38]],14),PALE,55,.5,1.015,.32);
+    tilt(-.36,1.03,.32,0,.4,0,()=>{box(.12,.03,.22,0,.015,0,DARK,{kd:47});pole([0,.05,-.07],[0,.06,.09],.01,.01,BRASS,5);put(disc(.03,.02,10),DARK,47,0,.07,.1)});
+    pipe([[.02,1.05,.3],[.06,1.2,.36],[.16,1.24,.38],[.26,1.2,.36],[.28,1.05,.3]],.014,DARK,47,6);for(const X of[.02,.28])put(disc(.055,.04,14),DARK,47,X,1.05,.3,0,0,PI/2)
+  });block(IX+.6,2.6,1.4,.8,y2,y2+1.9);chair(IX+.5,y2,3.7,PI-.3,DARK);
+  sign('RADIO ROOM TWO: SOME LISTENING',1.9,IX,y2+2.62,2.24,0,'#dfe6df','#33596a');
+  // brass pipes to shout down, one for every room that never answered
+  ['ENGINES','GALLEY','CAT'].forEach((t,i)=>{const X=IX-2.45+i*.42;pipe([[X,y2,z1-.42],[X,y2+.9,z1-.42],[X,y2+1.05,z1-.52]],.035,BRASS,55,8);put(lathe([[.035,0],[.05,.05],[.1,.13],[.11,.14],[.09,.13],[.03,.01]],16),BRASS,55,X,y2+1.03,z1-.5,-.8);signs.push({t,w:.34,c:'#2a2a24',bg:'#c9a050',m:k.o.clone().multiply(k.m(X,y2+.62,z1-.47,0,PI))})});
+  // a radar scope on its stand, still showing one very large something
+  tilt(IX+1.75,y2,11.4,0,PI-.3,0,()=>{tilt(0,0,0,-PI/2,0,0,()=>W.shell([[0,.36,.34,-.34],[.95,.33,.31,-.31],[1.02,.42,.42,-.42],[1.18,.42,.42,-.42]],'#46525a',54,.35));for(let i=0;i<4;i++)put(disc(.03,.05,10),PALE,55,-.24+i*.16,1.1,.43,PI/2);put(disc(.29,.03,26),'#0f3a2c',56,0,1.195,0);put(ring(.3,.03,26),PALE,55,0,1.2,0,PI/2);for(const R of[.1,.19])put(ring(R,.004,22),'#4dffa0',47,0,1.215,0,PI/2,0,0,.7);k.add(new T.CircleGeometry(.27,20,.4,.7),'#4dffa0',1,k.m(0,1.216,0,-PI/2));k.sp(.035,-.1,1.215,.1,'#c8ffe0',1,1.4,.3,1,8)});block(IX+1.75,11.4,.75,.75,y2,y2+1.2);
+  // flags rolled up in their pigeonholes, a rail to hold on to, a clock, glasses on the sill
+  tilt(x0+.42,y2,9.6,0,PI/2,0,()=>{box(2.5,1.08,.06,0,.54,-.14,'#6b4a30',{kd:50});for(let i=0;i<=8;i++)box(.035,1.08,.36,-1.24+i*.31,.54,0,'#6b4a30',{kd:47});for(let j=0;j<=3;j++)box(2.5,.035,.36,0,.02+j*.35,0,'#6b4a30',{kd:47});for(let i=0;i<8;i++)for(let j=0;j<3;j++)if(hash(i,j+20)>.15)for(let e=0;e<(small?1:2);e++)put(disc(.065,.26,10),[RED,YELLOW,WHITE,'#34506b','#5d8a6a'][(i*3+j*2+e)%5],47,-1.16+i*.31+e*.14,.13+j*.35,.02,PI/2)});block(x0+.42,9.6,.42,2.5,y2,y2+1.1);
+  pipe([[x0+.75,y2+1.02,z1-.34],[IX,y2+1.02,z1-.34],[x1-.75,y2+1.02,z1-.34]],.03,BRASS,55,8);for(let i=0;i<5;i++)pole([mix(x0+.8,x1-.8,i/4),y2+1.02,z1-.34],[mix(x0+.8,x1-.8,i/4),y2+1.02,z1-.15],.018,.018,BRASS,5);
+  tilt(x0+.45,y2+1.12,10.4,0,1.1,0,()=>{for(const s of[-1,1]){put(lathe([[.03,0],[.035,.08],[.05,.12],[.06,.24],[0,.24]],14),DARK,47,s*.07,.06,-.1,PI/2);put(disc(.05,.01,14),'#8fb4be',56,s*.07,.06,.142,PI/2)}box(.08,.04,.08,0,.07,0,DARK,{kd:47})});
+  tilt(IX,y2+2.72,z1-.3,0,PI,0,()=>{put(disc(.17,.08,24),BRASS,55,0,0,0,PI/2);put(disc(.145,.1,24),WHITE,47,0,0,0,PI/2);box(.012,.1,.01,.02,.04,.055,DARK,{kd:47,rz:-.5});box(.01,.12,.01,-.05,-.02,.058,DARK,{kd:47,rz:1.9})});
   lamp(IX,P.isle[2]-.2,10.4,WARM,1.5,8,2.6)
 }
 
@@ -708,7 +797,8 @@ function cabin(){ // the captain's: a real bed, a table for two, and a cat who o
   // and her portrait, in the best frame on board
   tilt(IX,y+2.25,z0+.36,0,0,0,()=>{
     box(1.5,1.7,.08,0,0,0,BRASS,{kd:55});box(1.26,1.46,.1,0,0,0,'#2c4a46',{kd:47});
-    put(new T.SphereGeometry(.34,20,14).scale(1,.9,.12),'#8a6a48',47,0,.12,.06);put(new T.SphereGeometry(.42,20,14).scale(1,.9,.1),'#34506b',47,0,-.5,.05);
+    put(new T.SphereGeometry(.34,20,14).scale(1,.9,.12),'#8a6a48',47,0,.12,.06);{const u=new T.Shape;u.moveTo(-.53,-.71);u.bezierCurveTo(-.53,-.36,-.38,-.24,-.2,-.2);u.lineTo(.2,-.2);u.bezierCurveTo(.38,-.24,.53,-.36,.53,-.71);u.closePath();put(new T.ExtrudeGeometry(u,{depth:.02,bevelEnabled:false}),'#34506b',47,0,0,.05)}
+    for(const s of[-1,1])box(.2,.05,.03,s*.35,-.32,.07,YELLOW,{kd:47,rz:-s*.45});for(let i=0;i<3;i++)put(disc(.026,.02,10),YELLOW,47,0,-.36-i*.13,.075,PI/2);
     for(const s of[-1,1]){put(new T.ConeGeometry(.12,.24,4).scale(1,1,.3),'#8a6a48',47,s*.2,.43,.06,0,0,-s*.25);put(disc(.055,.03,14),YELLOW,47,s*.12,.15,.1,PI/2);box(.018,.08,.03,s*.12,.15,.105,DARK,{kd:47});for(let i=-1;i<2;i++)box(.26,.008,.01,s*.27,.02+i*.03,.1,WHITE,{kd:47,rz:s*i*.16})}
     put(ball(.03,8),'#e8b7b0',47,0,.06,.1);
     // a captain's cap, slightly too big
@@ -798,7 +888,7 @@ function magazine(){ // bombs in rows, each in its cradle
     slab(X-.85,X+.85,y,y+2.6,s>0?15.2:11.8,21.8)
   }
   lamp(0,H,17,ALARM,1.6,9,2.4);
-  // the big one: never armed, never loaded, and emptied long ago. The stores ran out of shelves for teacups
+  // the big one: never armed, never loaded, and emptied long ago.
   tilt(3.6,y,12.6,0,.12,0,()=>{
     for(const z of[-.8,.75]){box(1.7,.16,.3,0,.1,z,GUN);for(const s of[-1,1])box(.16,.62,.3,s*.66,.4,z,GUN,{rz:-s*.45})}
     tilt(0,1.12,0,0,0,0,()=>{
@@ -807,11 +897,8 @@ function magazine(){ // bombs in rows, each in its cradle
       if(!small)for(let i=0;i<16;i++){const a=i/16*TAU;put(ball(.035,6),PALE,55,S(a)*.845,C(a)*.845,.2)}
       // a boxed tail
       for(let i=0;i<4;i++)tilt(0,0,-1.75,0,0,i*PI/2,()=>{box(1.24,.04,.8,0,.62,0,'#8f7230');box(.04,.62,.7,0,.31,0,'#8f7230',{rz:0})});
-      // the hatch in its side stands open: teacups, all the way down
-      tilt(-.78,.12,.35,0,-PI/2,0,()=>{
-        box(.86,.66,.06,0,0,.02,GUN);box(.74,.54,.08,0,0,.025,DARK,{kd:47});tilt(-.43,0,.06,0,-2.1,0,()=>box(.8,.6,.04,.4,0,0,'#c79a35'));
-        for(let j=0;j<2;j++)for(let i=0;i<4;i++)mug(-.27+i*.18,-.24+j*.26,.12,[WHITE,'#7fa3a8','#d9b0a0','#c9b98c'][(i*3+j)%4],0)
-      });
+      // a round cover on each side, bolted shut
+      for(const s of[-1,1])tilt(s*.8,.1,.35,0,s*PI/2,0,()=>{put(disc(.3,.06,24),'#8f7230',55,0,0,0,PI/2);put(ring(.3,.025,24),GUN,55,0,0,.03);if(!small)for(let i=0;i<8;i++)put(ball(.026,6),PALE,55,S(i/8*TAU)*.23,C(i/8*TAU)*.23,.035)});
       // somebody gave it a face
       for(const s of[-1,1])tilt(s*.27,.25,1.56,-.35,s*.4,0,()=>{put(disc(.1,.03,16),WHITE,47,0,0,.03,PI/2);put(disc(.045,.04,12),DARK,47,0,-.02,.035,PI/2)});
       pipe(Array.from({length:9},(_,i)=>{const a=-1+i*.25;return[S(a)*.34,-.04-C(a)*.2,1.68-Math.abs(a)*.1]}),.018,DARK,47,5)
@@ -826,18 +913,43 @@ function magazine(){ // bombs in rows, each in its cradle
   sign('EXTREMELY DEAD. PLEASE DO NOT WAKE.',2.7,3.3,y+2.55,10.4,0,'#2a2a24','#c9a050')
 }
 function crate(x,y,z,q,ry=0,c='#7d6a4c'){tilt(x,y,z,0,ry,0,()=>{box(q*1.3,q,q,0,q/2,0,c,{kd:50});for(const a of[-1,1]){box(q*1.34,.1,q*1.04,0,q*(.5+a*.42),0,'#5f5038',{kd:50});box(.1,q,q*1.04,a*q*.6,q/2,0,'#5f5038',{kd:50})}});block(x,z,q*1.3,q,y,y+q,ry)}
-function stores(){ // potatoes, tins, a great many teacups, and the cold room
+// a barrel with its hoops, and a sack tied at the neck. full: how tall it still stands
+function cask(x,y,z,h=1,c='#7a5a3a'){
+  const R=h*.34,f=t=>R*(1+.2*S(t*PI));
+  put(lathe([[0,.02],[f(0),0],...[.15,.35,.5,.65,.85].map(t=>[f(t),t*h]),[f(1),h],[f(1)-.04*h,h],[f(1)-.05*h,h*.95],[0,h*.95]],18),c,50,x,y,z,0,x*3+z);
+  for(const t of[.06,.28,.72,.94])put(new T.CylinderGeometry(f(t+.03)+.008,f(t-.03)+.008,h*.07,small?9:18,1,true),GUN,55,x,y+t*h,z)
+}
+function sack(x,y,z,q=1,c='#a18a5e',lie=0){
+  const n=small?9:16,u=hash(x*3,z*5)*9,L=[[.0,.1],[.0,.27],[.05,.34],[.2,.37],[.4,.35],[.55,.26],[.63,.13],[.67,.075],[.71,.12],[.79,.17],[.77,.03]];
+  tilt(x,y+(lie?.3*q:0),z,lie?PI/2-.12:0,u,0,()=>loft(L.map(([h,r],j)=>Array.from({length:n},(_,i)=>{const a=i/n*TAU,w=j<6?1+.07*C(a*3+u+h*3)+.05*C(a*5-u):1+.16*C(a*6);return[S(a)*r*w*q*1.05,(h+(j>1&&j<6?.03*C(a*2+u):0))*q,C(a)*r*w*q*.85]})),c,47))
+}
+function stores(){ // potatoes, barrels, tins, and the cold room
   const y=P.low,H=P.crew-.35;
   across(44,y,H+.2);across(34,y,H+.2,[0]);
   ladder(.5,25.8,y,P.crew,1,1.3,.7); // to one side, so there is room to pass
   for(const s of[-1,1]){
     const w=half(29,y+1)-.8;
-    for(let i=0;i<4;i++){const z=25.4+i*2.2;tilt(s*(w-.3),y,z,0,-s*PI/2,0,()=>{for(let j=0;j<4;j++){box(2,.05,.6,0,.3+j*.95,0,GREY);for(let t=0;t<(small?4:8);t++){const X=-.85+t*.24,q=hash(t+i*9,j+s);if(q>.15)put(disc(.1,.26,10),[RED,PALE,OLIVE,BRASS,'#5f7f86'][Math.floor(q*17)%5],54,X,.46+j*.95,(q-.5)*.2)}}for(const e of[-1,1])box(.06,3.6,.6,e,1.8,0,GUN)})}
+    for(let i=0;i<4;i++){const z=25.4+i*2.2;tilt(s*(w-.3),y,z,0,-s*PI/2,0,()=>{for(let j=0;j<4;j++){
+      const Y=.325+j*.95;box(2,.05,.6,0,.3+j*.95,0,GREY);
+      for(let X=-.92,t=0;X<.7;t++){
+        const q=hash(t*3+i*9,j*5+s+3),K=q<.08?0:q<.3?1:q<.5?2:q<.72?3:4;
+        if(K==0)X+=.4;
+        else if(K==1){sack(X+.27,Y,0,.72,['#a18a5e','#b5a67e','#8d8a70'][Math.floor(q*91)%3]);X+=.56}
+        else if(K==2){cask(X+.24,Y,0,.6);X+=.52}
+        else if(K==3){box(.46,.36,.44,X+.25,Y+.18,0,'#7d6a4c',{kd:50,ry:(q-.6)*.5});box(.4,.2,.36,X+.26,Y+.46,.02,'#8a7a5c',{kd:50,ry:(q-.6)*2});X+=.55}
+        else{for(let a=0;a<2;a++)for(let b=0;b<(small?1:2);b++)for(let e=0;e<2;e++)if(hash(a+X*9,b+e*3+j)>.15)put(disc(.095,.24,small?7:12),[RED,PALE,OLIVE,BRASS,'#5f7f86'][Math.floor(q*47)%5],54,X+.12+a*.21,Y+.12+e*.25,-.12+b*.23);X+=.46}
+      }
+    }for(const e of[-1,1])box(.06,3.6,.6,e,1.8,0,GUN)})}
     slab(s>0?w-.7:-w-.1,s>0?w+.1:-w+.7,y,y+3.6,24.4,33)
   }
   for(const[x,z,q,a,h]of[[-2.6,26.4,1.1,.2,0],[-2.7,27.8,.95,-.1,0],[-2.6,26.9,.8,.5,1.1],[2.7,31,1.1,.1,0],[2.6,26,.9,.7,0]])crate(x,y+h,z,q,a);
-  // sacks
-  for(let i=0;i<9;i++)put(ball(.42,12).scale(1,.55,.75),CANVAS,47,2.4+(i%3)*.5-.3,y+.22+Math.floor(i/3)*.36,28+(i%2)*.4+i%3*.3,0,i,0);
+  // potatoes, and more barrels than one cook can roll
+  for(const[x,z,h,q,l]of[[2.5,28,0,1.05,0],[3.1,28.5,0,1.1,0],[2.45,28.9,0,1,0],[3.15,29.3,0,1.05,0],[2.8,28.6,.72,.95,0],[1.9,29.4,0,1,1]])sack(x,y+h,z,q,'#a18a5e',l);
+  block(2.8,28.7,1.3,1.8,y,y+.9);
+  for(let i=0;i<(small?4:11);i++)put(ball(.075,8).scale(1.2,.85,1),'#a87c48',47,1.75+hash(i,3)*.6,y+.06,30.1+hash(i,8)*.55,0,i,0);
+  for(const[x,z]of[[-2.7,29.7],[-2.75,30.65],[-3.4,30.2],[-2.8,31.7]]){cask(x,y,z,1.05);block(x,z,.8,.8,y,y+1.05)}cask(-2.95,y+1.05,30.2,.9);
+  tilt(-1.6,y+.4,32.6,0,.5,PI/2,()=>cask(0,-.5,0,1));block(-1.6,32.6,1,.9,y,y+.8);
+  sign('POTATOES',1.05,2.65,y+.55,30.36,PI+.1,'#e8e4d8','#6b5238');
   // the cold room: hooks, blocks of ice that never quite melted, and tubs
   for(let i=0;i<7;i++){const x=-2.4+i*.8;pole([x,H,38],[x,H-.7,38],.02,.02,PALE,5);put(ring(.12,.02,10,4.4),PALE,55,x,H-.8,38)}
   for(const[x,z,q]of[[-3,36,1],[-3.2,37.4,.9],[-2.9,36.6,.7],[3,41,1.1],[2.6,42,.8]]){put(new T.BoxGeometry(q*1.3,q*.8,q),'#a9d8e8',46,x,y+q*.4+(q==.7?.8:0),z,0,q*3,0,.25);block(x,z,q*1.3,q,y,y+q*.8)}
@@ -853,8 +965,32 @@ function sickbay(){
   across(10,y,H+.2,[0],{f:(x,Y)=>bite(x,10)-.1});across(22,y,H+.2,[0]);
   along(-1.4,10,22,y,H+.1,[16]);along(1.4,14,22,y,H+.1,[18.5]);
   // starboard: the barber, who was also the dentist
-  tilt(-6,y,15.6,0,.5,0,()=>{put(lathe([[.5,0],[.48,.08],[.16,.16],[.14,.6],[0,.6]],18),PALE,55);box(.75,.16,.8,0,.7,0,RED,{kd:47});box(.7,.95,.14,0,1.25,-.42,RED,{kd:47,rx:-.25});box(.36,.26,.12,0,1.85,-.6,RED,{kd:47,rx:-.25});for(const s of[-1,1])box(.12,.08,.7,s*.44,1,0,WHITE,{kd:47});box(.5,.05,.35,0,.25,.65,PALE,{kd:55})});block(-6,15.6,1,1.2,y,y+1.9);
-  tilt(-9.7,y+1.7,15.6,0,PI/2,0,()=>{box(1.8,1.2,.05,0,0,0,'#9fc0c8',{kd:56});box(1.95,.08,.1,0,.63,0,BRASS,{kd:55});box(1.95,.08,.3,0,-.66,.1,PALE)});
+  const barber=(x,z,ry)=>{tilt(x,y,z,0,ry,0,()=>{
+    put(lathe([[.5,0],[.48,.08],[.16,.16],[.14,.6],[0,.6]],22),PALE,55);W.shell([[-.42,.4,.8,.62],[.42,.4,.78,.62]],RED,47,.4);
+    tilt(0,1.25,-.44,PI/2-.25,0,0,()=>W.shell([[-.5,.36,.09,-.09],[0,.38,.1,-.08],[.5,.34,.09,-.09]],RED,47,.4));tilt(0,1.92,-.63,PI/2-.25,0,0,()=>W.shell([[-.14,.2,.08,-.08],[.14,.2,.08,-.08]],RED,47,.5));
+    for(const s of[-1,1]){pipe([[s*.44,.72,-.3],[s*.46,1,-.3],[s*.46,1.02,.3],[s*.44,.72,.34]],.03,PALE,55,6);tilt(s*.46,1.05,0,0,0,0,()=>W.shell([[-.3,.06,.04,-.03],[.3,.06,.04,-.03]],WHITE,47,.5))}
+    pole([0,.6,.4],[0,.24,.78],.04,.04,PALE,6);box(.5,.05,.3,0,.24,.82,PALE,{kd:55})
+  });block(x,z,1,1.2,y,y+1.9,ry)};
+  barber(-7.4,13.6,-PI/2-.5);barber(-7.4,16.6,-PI/2+.15);
+  // a long counter along the hull, two round-topped mirrors, bottles, combs and a basin
+  box(.6,.9,6.4,-9.9,y+.45,15.1,'#7a5a3a',{kd:50});box(.72,.07,6.6,-9.86,y+.93,15.1,WHITE,{kd:47});slab(-10.3,-9.5,y,y+1,11.8,18.4);
+  for(let i=0;i<6;i++){box(.02,.3,.84,-9.59,y+.66,12.4+i*1.06,'#8a6844',{kd:47});box(.02,.36,.84,-9.59,y+.27,12.4+i*1.06,'#8a6844',{kd:47});for(const h of[.66,.27])put(ball(.032,8),BRASS,55,-9.56,y+h,12.4+i*1.06)}
+  for(const z of[13.6,16.6])tilt(-10.18,y+1.95,z,0,PI/2,0,()=>{
+    const q=(e)=>{const s=new T.Shape;s.moveTo(-.62-e,-.85-e);s.lineTo(.62+e,-.85-e);s.lineTo(.62+e,.3);s.absarc(0,.3,.62+e,0,PI,false);return s};
+    put(new T.ExtrudeGeometry(q(.08),{depth:.07,bevelEnabled:false}),BRASS,55,0,0,-.05);put(new T.ShapeGeometry(q(0)),'#a9c6cc',56,0,0,.03);
+    for(const s of[-1,1]){pole([s*.86,.1,0],[s*.86,.1,.12],.025,.025,BRASS,6);put(ball(.09,12),'#f3e6c4',47,s*.86,.2,.14,0,0,0,.35)}
+  });
+  for(let i=0;i<(small?5:13);i++){const z=12.3+i*.45,q=hash(i,77);put(lathe([[0,0],[.05,0],[.055,.03],[.055,.15+q*.08],[.02,.2+q*.08],[.02,.26+q*.08],[0,.26+q*.08]],10),['#6f9aa0','#b05a5a','#c9a050','#7a8f5a','#8a6fa0'][i%5],56,-10+q*.12,y+.965,z)}
+  for(const z of[14.3,17.3]){put(lathe([[0,0],[.07,0],[.07,.16],[.06,.16],[.06,.02],[0,.02]],14),'#9fc0c8',56,-9.68,y+.965,z);for(let i=0;i<3;i++)pole([-9.68,y+1,z],[-9.68+.05*S(i*2),y+1.24,z+.05*C(i*2)],.008,.012,DARK,4,47);box(.05,.02,.2,-9.66,y+.98,z-.35,BRASS,{kd:55,ry:.5})}
+  put(lathe([[0,.02],[.2,.03],[.27,.16],[.31,.18],[.3,.13],[.2,0],[0,0]],22),WHITE,47,-9.86,y+.96,15.1);pipe([[-10.1,y+.96,15.1],[-10.1,y+1.3,15.1],[-9.98,y+1.34,15.1],[-9.93,y+1.24,15.1]],.02,BRASS,55,6);
+  // a bench to wait on, old papers, a row of caps nobody came back for, and the menu
+  box(3.4,.08,.55,-6.1,y+.55,10.62,'#7a5a3a',{kd:50});box(3.4,.5,.06,-6.1,y+.95,10.4,'#7a5a3a',{kd:50});for(const x of[-7.6,-6.1,-4.6])box(.07,.52,.5,x,y+.27,10.62,GUN);block(-6.1,10.62,3.4,.6,y,y+.62);papers(-5.2,y+.6,10.65,4);
+  box(3,.12,.05,-6.1,y+2.3,10.33,'#6b4a30',{kd:47});for(let i=0;i<5;i++){const x=-7.4+i*.65;pole([x,y+2.3,10.33],[x,y+2.36,10.52],.02,.02,BRASS,5);if(i==3)continue;tilt(x,y+2.3,10.55,PI/2-.35,0,0,()=>{put(lathe([[0,.1],[.16,.09],[.17,.03],[.13,0],[0,0]],16),i%2?WHITE:'#34506b',47);box(.2,.02,.1,0,.0,-.15,DARK,{kd:47})})}
+  // a cabinet of towels, a broom, and a lamp on an arm for the days he was the dentist
+  tilt(-5,y,21.5,0,PI,0,()=>{box(1.8,2.1,.5,0,1.05,0,'#7a5a3a',{kd:50});for(let j=0;j<4;j++){box(1.64,.4,.04,0,.36+j*.48,.24,DARK,{kd:47});for(let i=0;i<5;i++)if(hash(i,j+4)>.2)put(disc(.13,.34,14),[WHITE,'#9fc0c8','#d9b0a0'][(i+j)%3],47,-.62+i*.31,.3+j*.48,.2,PI/2)}});block(-5,21.5,1.8,.6,y,y+2.1);
+  pole([-2.2,y,21.4],[-1.9,y+1.6,21.65],.02,.02,'#a07c4c',6,47);box(.4,.22,.1,-2.24,y+.11,21.36,'#c9a86a',{kd:47,ry:.3});
+  tilt(-8.6,y,18.2,0,2.6,0,()=>{put(lathe([[0,0],[.26,0],[.26,.05],[.04,.09],[.035,1.5],[0,1.5]],16),PALE,55);pipe([[0,1.45,0],[0,2.1,.1],[.1,2.25,.5],[.1,2.1,.8]],.025,PALE,55,6);put(lathe([[0,.18],[.1,.16],[.24,0],[.22,0],[0,.12]],18),PALE,55,.1,1.95,.84)});
+  sign('HAIRCUTS: SHORT, OR SHORTER',2.5,-6.1,y+2.9,10.36,0,'#3a2c18','#c9a050');sign('TEETH: ASK NICELY',1.7,-5,y+2.55,21.7,PI,'#e8e4d8','#8a2f28');
   tilt(-2,y+2,10.4,0,0,0,()=>{for(let i=0;i<7;i++)tilt(0,-.6+i*.2,0,0,i*.5,.5,()=>put(ring(.13,.035,14),i%2?RED:WHITE,47,0,0,0,PI/2));pole([0,-.75,0],[0,.8,0],.12,.12,WHITE,10,47);put(ball(.16,10),BRASS,55,0,.9,0)});
   deskT(-8.8,y,19.6,1.4,2);mug(-8.6,y+1.02,19);mug(-8.9,y+1.02,20,'#d9b0a0');
   lamp(-5.5,H,16,COLD,1.7,9,2.6);
@@ -876,8 +1012,10 @@ function mess(){ // long tables, trays, and the ice cream machine
   }
   ladder(-7.4,29.9,y,P.hang,-1,1.3,.68);
   // the counter, with pots, and behind it the stove
-  box(9,1.05,.9,-1.6-1.2,y+.52,33.2,PALE);slab(-7.3,1.7,y,y+1.1,32.7,33.7);
-  for(let i=0;i<5;i++){const x=-6.4+i*1.5;put(lathe([[0,0],[.34,0],[.36,.4],[.38,.42],[.3,.46],[.06,.52],[.07,.6],[0,.6]],18),i%2?BRASS:PALE,55,x,y+1.05,33.2)}
+  // it stops short of the middle, so the way from the stairs to the bunks is clear
+  box(5.6,1.05,.9,-4.5,y+.52,33.2,PALE);box(5.75,.06,1.05,-4.5,y+1.06,33.2,GREY,{kd:55});slab(-7.4,-1.6,y,y+1.1,32.7,33.7);
+  sign('BUNKS',1.3,0,y+3.35,37.68,PI,'#dfe6df','#33596a');
+  for(let i=0;i<4;i++){const x=-6.6+i*1.4;put(lathe([[0,0],[.34,0],[.36,.4],[.38,.42],[.3,.46],[.06,.52],[.07,.6],[0,.6]],18),i%2?BRASS:PALE,55,x,y+1.09,33.2)}
   tilt(-4,y,36.9,0,PI,0,()=>{box(5,1.1,1.1,0,.55,0,DARK,{kd:55});for(let i=0;i<4;i++){box(1,.7,.05,-1.8+i*1.2,.55,.57,GUN,{kd:55});pole([-2.15+i*1.2,.82,.63],[-1.45+i*1.2,.82,.63],.025,.025,PALE,5)}box(5,.8,.9,0,3,-.05,PALE);put(lathe([[0,0],[.5,0],[.52,.6],[.48,.62],[0,.55]],20),PALE,55,-1.2,1.1,0);put(lathe([[0,0],[.34,0],[.36,.3],[.34,.32],[0,.3]],18),RUST,55,.8,1.1,0)});block(-4,36.9,5,1.2,y,y+1.2);
   tilt(4.6,y,36.6,0,PI,0,()=>{ // the pride of the ship
     box(3,1.9,1.1,0,.95,0,WHITE);box(3.1,.1,1.2,0,1.93,0,PALE,{kd:55});box(2.4,.05,.5,0,.95,.7,PALE,{kd:55});
@@ -951,12 +1089,7 @@ function topside(part){
   tilt(12.4,y+2.6,58,.16,1.2,0,()=>{W.plane({prop:'bent',r:.02});thing((X,Y,Z)=>W.inPlane({},X,Y,Z),9)});
   tilt(4.4,y,-9,0,.9,0,W.tractor);block(4.4,-9,1.7,2.8,y,y+1.6,.9);
   // a crane that lifted whole planes out of the water
-  tilt(-9.4,y,19.6,0,.6,0,()=>{
-    box(2.2,.9,3.6,0,.8,0,YELLOW);for(const s of[-1,1])for(const e of[-1.2,1.2])W.wheel(s*1.15,.5,e,.5,.35);
-    box(1.4,1.5,1.4,0,2,-.8,YELLOW);box(1.1,.7,.05,0,2.2,-.08,'#16323c',{kd:56});
-    for(const s of[-1,1]){pole([s*.6,1.3,.6],[s*.16,6.4,5],.09,.07,YELLOW,6);if(!small)for(let i=0;i<7;i++){const a=i/7,b=(i+1)/7,f=(t,q)=>[q*mix(.6,.16,t),mix(1.3,6.4,t),mix(.6,5,t)];pole(f(a,s),f(b,-s),.035,.035,YELLOW,4)}}
-    wire([0,6.4,5],[0,3,5.05],.03);put(ring(.18,.05,12,4.6),GUN,55,0,2.8,5.05)
-  });block(-9.4,19.6,2.4,3.8,y,y+2.6,.6);
+  tilt(-9.4,y,19.6,0,.6,0,W.crane);block(-9.4,19.6,2.4,3.8,y,y+2.6,.6);
   for(const[x,z]of[[10.6,-34],[11.2,-33.4],[10.9,-32.6]])drum(x,y,z,RED);
   tilt(-10.6,y,-15.5,0,0,0,()=>W.quad(-2.2,.6));block(-10.6,-15.5,2,2,y,y+2);
   tilt(-15.8,y+.45,19.4,0,0,0,()=>{put(new T.CylinderGeometry(2.3,2.3,.4,W.seg(24)),SEA,54,0,-.4,0);put(ring(2.3,.08,26),SEA,54,0,.7,0,PI/2);W.quad(.3,.5)});block(-15.8,19.4,2.4,2.4,y,y+2.4);note((X,Y,Z)=>Math.hypot(X+15.8,Z-19.4)<2.3&&Y<y+.3&&Y>y-.3,-18.2,-13.4,y-.4,y+.4,17,22)
@@ -1012,7 +1145,9 @@ function garden(){
   const tint=q=>q>.82?hot[Math.floor(q*300)%3]:pale[Math.floor(q*97)%6];
   const sprig=(x,y,z,r,q,s=1)=>{const K=[['anem',1.4],['fanc',.8],['frill',1.1],['tubes',1.2],['star',1.1],['stag',.5],['anem',1.1]][Math.floor(q*13%1*7)];grow(K[0],x,y,z,(K[1]+r*K[1])*s,tint((q*7.3+r)%1))};
   for(let i=0;i<150*n;i++){const c=Math.floor(hash(i,1)*22),z=-78+c*7.2+hash(i,2)*3,s=hash(i,3)<.5?1:-1;if(s<0&&z>-12&&z<18)continue;sprig(s*(edge(z,s)-hash(i,4)*.6),flyY(z)+.05,z,hash(i,5)*.8,hash(i,6),.75)}
-  for(let i=0;i<130*n;i++){const z=-72+hash(i,11)*140,s=i%3?1:-1,y=[7.7,10.6][i%2];if(hullGone(z,y,s)>-.2)continue;const q=hullAt(z,y,s,-.16);sprig(q[0],y,q[2],hash(i,13)*.8,hash(i,14),.8)}
+  for(let i=0;i<130*n;i++){const z=-72+hash(i,11)*140,s=i%3?1:-1,y=[7.7,10.6][i%2];if(hullGone(z,y,s)>-.2)continue;
+    // never where it would grow through into a room or the hangar
+    const q=hullAt(z,y,s,-.3);if(y<8?z>8&&z<60||z<-38&&z>-58:Math.abs(z)<HZ&&Math.abs(q[0])<HX+.55)continue;sprig(q[0],y,q[2],hash(i,13)*.5,hash(i,14),.6)}
   for(let i=0;i<60*n;i++){const z=(i%2?1:-1)*(4+hash(i,21)*50),x=(hash(i,22)-.5)*24;if(inRect(WELL,x,z)||crater(x,z)>-.1||PLNEAR(x,z))continue;sprig(x,P.fly,z,hash(i,24)*.5,hash(i,25),.7)}
   for(let i=0;i<44*n;i++){const a=hash(i,31)*TAU,r=1+.12*hash(i,32);sprig(3+S(a)*5.2*r,P.fly,7+C(a)*6.9*r,hash(i,33),hash(i,34),.8)}
   for(let i=0;i<24*n;i++)grow('vine',(i%2?1:-1)*(edge(0,1)-.2+(i%2?0:-.9)),P.fly-1,-70+i*6.1,.8+hash(i,3)*.9,'#7d9a86',i%2?PI/2:-PI/2);
