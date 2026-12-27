@@ -321,13 +321,15 @@ const SAVES=(()=>{
     if(!asked&&D.on&&!ride){relock=true;pause()}
   });
   const busyScreen=()=>ride||hold||bp||sel||mode||D.card||D.on&&D.menu||WILDS.open||journal()||CREW.open||TECH.open||$('top').style.visibility=='hidden';
+  // a ride goes on where you paused it, so Escape never puts you off the train
+  const onTrain=()=>TRAIN.c&&!D.card&&$('top').style.visibility!='hidden';
   // the mouse was refused just now: ask once more, unless something else is on the screen by now
   const retake=()=>{if(D.on&&!paused()&&!menuUp&&!INV.open&&!busyScreen()&&document.hasFocus())lock('again')};
   addEventListener('keydown',e=>{
     const esc=e.code=='Escape',listUp=!$('saves').hidden;
     if(!listUp&&!paused()){
       if(e.target.tagName=='INPUT')return; // writing on a sign
-      if(menuUp||e.repeat||!(e.code=='KeyP'||e.code=='Pause'||esc&&!busyScreen()))return;
+      if(menuUp||e.repeat||!(e.code=='KeyP'||e.code=='Pause'||esc&&(!busyScreen()||onTrain())))return;
       e.stopImmediatePropagation();
       return pause()
     }

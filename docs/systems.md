@@ -70,7 +70,7 @@ In the driver's seat (`MONO.board(b,l,true)`, or F) you are in a cab that stands
 - The lever stays where you leave it: up to 17 m/s forward, slower backward. The train always slows down in time for the end of the track or for a train that holds the platform (`room`), so nothing can go wrong.
 - Every way onto a train ends inside it: `MONO.board` from a platform as a passenger, `MONO.hop` in the cab when you click a train. Never call `startRide(l,'train')` alone, it leaves you following from outside.
 - Fish swim round trains (`bulks` in `fish.js`).
-- V is the outside view, H the horn (`SOUND.play('horn')`), X stops, E or Escape gets off: onto the platform at a station, into the water anywhere else.
+- V is the outside view, H the horn (`SOUND.play('horn')`), X stops, E gets off (Escape only pauses): onto the platform at a station, into the water anywhere else.
 - `TRAIN.c` is the ride, or null. `TRAIN.end` runs inside `stopRide`, so ending a ride any other way is safe too.
 
 ## Sub docks (`js/quay.js` model, `js/game/quay.js` rules)
@@ -310,7 +310,9 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 
 ## Furniture and buildings seen from far off (`js/game/faraway.js`, `FARAWAY`)
 - Every room also has one shape with all its furniture in it, with about a tenth of the triangles, which takes over 30 m out (13 m on a floor you are not on, 8 m for one with inner walls) and shows up to 230 m (90 on a phone). It is one draw for a whole floor. New furniture needs nothing extra: `thin` joins corners that lie close together.
-- The richer buildings (over 9,000 triangles: tower floors, stations, docks, farm domes) get a light version the same way, made a little at a time.
+- The richer buildings (over 9,000 triangles: tower floors, stations, docks, farm domes, mines, the boat) get a light version the same way, made a little at a time. From about 88 m everything over 1,800 triangles, the joined furniture too, gets an even plainer one (`lite`, `u`). It keeps heights apart (`tall`), or a wood floor and the white ceiling under it melt together and the floor turns white.
+- **Plants and corals of the home reef** (`js/game/closeby.js`, `CLOSEBY`): every plant decides for itself whether you are close enough for its detailed model. `im` holds all places in a square; `hi` and `plain` are filled from it. Far off a square uses a model thinned by `FARAWAY.thin`, or `geometry.userData.far` where thinning looks bad (kelp leaves).
+- Shadows of the whole city are drawn again whenever something sets `dirtyShadow` (up to 2.5 million triangles between the towers), so never set it every frame. Your sub does it only after it has moved 12 cm.
 - Anything that adds, drops or moves things indoors without `addItem`, `dropItem` or `refreshBase` must call `FARAWAY.stale()`.
 
 ## The finished city (`js/game/showcase.js`, `SHOWCASE`)
@@ -429,7 +431,7 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.
 - The beams are drawn in the quarter-size glow pass, 14 short steps a pixel, stopped by the depth picture so hills and buildings cut them. Phones have no depth picture, so theirs reach less far and are fainter. Light close to you is left out, or your hands turn milky. In that loop use `textureLod`: Windows gets slow to prepare plain texture reads in loops.
 - `haze(fog,n)` is the color of far water in a direction: brighter up and toward the sun, deeper below. The dome and every wet material share it, so far hills melt into the water. Red fades with distance first.
-- `sunbeams(c)` tints them by hour and region (`MOOD`), with cool moonbeams at night. By day they are at .6 of their sunrise strength, and `ry2` ends with a soft cap, so beams on top of each other never add up to white.
+- `sunbeams(c)` tints them by hour and region (`MOOD`), with cool moonbeams at night. By day they are at .4 of their sunrise strength, and `ry2` ends with a soft cap, so beams on top of each other never add up to white.
 - No effects and no drawing passes were added: the 13 flat sunbeam sheets made room for it.
 - `specks` (`drift.js`) is everything that floats: fine dust, slow flakes (some are alive and hop), bubbles from small springs in the ground (`springs` picks the nearest ten) and sand you stir up when you swim low. It is one draw, and the graphics card moves all of it. Half of the flakes glow at night. Counts are at the top, for PC and phone; lower picture quality draws fewer. `MOOD` tints it.
 
@@ -499,6 +501,8 @@ Tyler's idea (Dec 26 2026), instead of an intro video: a cubicle, Jerry's talk, 
 - **The look** (Tyler, Dec 26 2026: like a real cabin cruiser): dark blue hull with a red line, white cabin, wheelhouse with big dark windows, steel bow rail, kayak on the roof. The dark glass (`shade` in `js/boat.js`) is only drawn from the outside, so from the wheel and from the cabin you see out. The wheelhouse roof is `shelter`, its lean `RAKE` and `REAR`.
 - **In and out:** `dive()` and `climb()` glide you along a curve at the ladder. A lamp-lit line runs from there down to the reef.
 - **The sea** leaves a hole where the hull is and foams along it (`hullW` in `surface.js`, which must match `hull` in `js/boat.js`).
+- **Behind the boat** the water is held down below the step you dive from (`calm` in `surface.js`, the same sum in the sea's shader), so waves never wash over it.
+- **The dock in the opening** has the same sea and sky: `SURFACE.twin(height, wave)` makes a copy of them for another scene.
 - **Light:** `SHIP.shade()` turns the sunlight to where the sun stands in the sky and draws small sharp shadows round the boat, on every other frame. The shadow box stops just under the water, so the reef costs nothing.
 - A thing that has to look clean near the waterline goes in `dry()`, or the hull paint grows algae on it.
 
@@ -507,7 +511,7 @@ Made in code. `SOUND.tick` and `SOUND.update` run each frame; `SOUND.play(name)`
 
 Music is made up in `js/sound.js`: `MODE` moods that wander, and written `SONGS`. A new song goes in `SONGS` and `TRACKS`. By itself the game shuffles: a random first song, then every one for about two and a half minutes (`TURN`) before any repeats. The player in the pause menu (`js/game/jukebox.js`) lists `TRACKS`. While it plays, only the music runs (`SOUND.listen`) and the game stays paused. Its pause button is the Music switch: off everywhere until it is switched on again. The options on the main menu keep the menu's music playing. The chosen song is kept under `reefstead-track` and its volume under `reefstead-music`, per device.
 
-Hatches, footsteps, building, switching tools, power going out and coming back, machines nearby and submarine engines are in `js/game/noises.js`, which watches the game each frame and calls `SOUND.play` or `SOUND.near`. A new machine that hums goes in `KIND` there. Leaks, passing trains, the dock crane and the station lift are measured there too, in `machines` and `step`. Tests can't hear, so check loudness by rendering through `SOUND._offline`: small sounds peak around 0.05 to 0.2, the sea with music around 0.4.
+Hatches, ladder rungs (walking is silent on purpose), building, switching tools, power going out and coming back, machines nearby and submarine engines are in `js/game/noises.js`, which watches the game each frame and calls `SOUND.play` or `SOUND.near`. A new machine that hums goes in `KIND` there. Leaks, passing trains, the dock crane and the station lift are measured there too, in `machines` and `step`. Tests can't hear, so check loudness by rendering through `SOUND._offline`: small sounds peak around 0.05 to 0.2, the sea with music around 0.4.
 
 ## The base computer's voice (`js/lines.js` what it says, `js/game/voice.js` when)
 She is called PAM, Personal Aquatic Manager. A dry, kind computer that greets you when you come in, warns about air, power, hunger and thirst, and now and then says something. It watches the game itself, so most things need no hook. To add an occasion: a list in `LINES`, a row in `WHEN` (rank and seconds before it may come up again), then `VOICE.say('name')` where it happens. Every line is recorded in `voice/` (one small mp3 file a line, 4 MB, British woman, Kokoro, Apache 2.0). After adding or changing lines, run `tools/record-voice.py`, which records only the new ones; its first lines say how. She pauses between thoughts, longest before the last one (`BEAT`, `JOKE`, and `HURRY` for warnings, in that file); each full stop in a line is a pause, so write with that in mind. Until then the voice built into Windows, the browser or the phone says them. The rule at the top of `js/lines.js` keeps it from sounding like Subnautica's computer. The words also show on screen. The pause menu switches between on, words only and off (`reefstead-voice`, per device). Its hello is saved as `hello`. Remarks in `ONCE` come once in a whole game (`G.said`, in the save): the first whale, and the tenth piece of iron you cut (`VOICE.dug`). She warns at 60, 30, 10 and 5 seconds of air. Sound effects and music each have their own switch and volume in the pause menu (`SOUND.mix`, per device).
