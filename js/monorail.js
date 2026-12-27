@@ -208,10 +208,12 @@ function beam(k,P,on){
     strip(j,lit?MINT:j==0?SILVER:PEARL,lit?1:0,lit?5:0)
   }
   for(const i of[0,n]){
-    // a rounded buffer closes both ends
+    // a soft buffer closes both ends
     const f=frame[i],d=i?1:-1;
-    k.sp(.44,f.p.x,f.p.y,f.p.z,PEARL,0,1,.9,1,18);
-    k.sp(.12,f.p.x-f.z*d*.42,f.p.y+.02,f.p.z+f.x*d*.42,CORAL,1,1,1,1,12)
+    k.at(f.p.x,f.p.y,f.p.z,Math.atan2(-f.z,f.x),()=>{
+      k.rb(1.06,.94,.4,.14,0,-.03,d*.12,SILVER);
+      k.rb(.5,.09,.04,.015,0,.08,d*.33,CORAL,0,1)
+    })
   }
 }
 /* a pylon: narrow at the waist, flaring out under the beam. h is from the sand to the middle of the beam */
