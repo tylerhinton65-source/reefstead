@@ -1089,7 +1089,7 @@ function aimItem(b,I,q){
       if(o.link&&I.flat&&o.t=='ladder')continue;
       if(o.t=='stairs'||ITEMS[o.t].lift?P.some(([X,Z])=>Math.hypot(X-o.x,Z-o.z)<1.42):P.some(([X,Z])=>inRect(o,X,Z))||pts(o).some(([X,Z])=>inRect(me,X,Z)))return'Something is in the way'
     }
-    if(c&&P.some(([X,Z])=>!QUAY.stand(c.m,X,Z,0)||!SKY.holds(cellAt(X,y+.3,Z)?.m||c.m,X,Z)))return'Something is in the way';
+    if(c&&P.some(([X,Z])=>!MONO.stand(cellAt(X,y+.3,Z)||c,X,Z,0)||!QUAY.stand(c.m,X,Z,0)||!SKY.holds(cellAt(X,y+.3,Z)?.m||c.m,X,Z)))return'Something is in the way';
     if(c&&!I.flat){
       if(P.some(([X,Z])=>{
         const w=cellAt(X,y+.3,Z);

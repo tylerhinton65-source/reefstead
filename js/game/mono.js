@@ -6,9 +6,9 @@
 const MONO=(()=>{
 const {UP,RAIL,HALF,LIFT,R:LR,SEATS}=STATIONKIT,
   LEAD=17,            // a track runs straight this far from the middle before it turns
-  RISE=2.6,           // seconds in the lift
+  RISE=2.6,           // seconds in the elevator
   PRICE=[1/8,1/5];    // iron and sand for a metre of track
-let wait=0,trip=null,rode=0,hinted=0,told=false,fixed=0;
+let wait=0,clockT=0,trip=null,rode=0,hinted=0,told=false,fixed=0;
 const stops=()=>base.m.filter(m=>m.t=='stop');
 const stations=()=>city.b.filter(b=>b.t=='station');
 const mid=m=>{const[w,d]=dims(m.t,m.r);return[(m.i+(w-1)/2)*CE,(m.k+(d-1)/2)*CE]};
@@ -49,12 +49,20 @@ BK.stop={a:null,d:[]};
   Object.assign(BK.stop,bakeKit(k));
   const q=new Kit;
   STATIONKIT.lift(q);
-  BK.stop.d=[{B:bakeKit(q),d:{at:[LIFT[0],0,LIFT[1]],an(){}}}]
+  BK.stop.d=[{B:bakeKit(q),d:{at:[LIFT[0],0,LIFT[1]],an(){}}}];
+  // furniture, each piece by itself, so that one can stay away where you put something of your own
+  for(const f of HALLKIT.PARTS){
+    const h=new Kit;
+    h.indoor=true;
+    f.mk(h);
+    BK.stop.d.push({B:bakeKit(h),d:{at:[0,0,0],an(){}}})
+  }
 }
 function dress(b,m){
   scene.remove(b.g);
   b.g=model('stop');
   b.g.traverse(o=>o.userData.b=b);
+  b.g.userData.an.slice(1).forEach(([o])=>o.traverse(q=>q.castShadow=false));
   scene.add(b.g);
   b.m=m;
   m.b=b;
@@ -67,6 +75,23 @@ function seatIt(b){
   b.g.scale.set(1,1,1);
   b.g.position.set(x,b.y,z);
   b.g.rotation.y=b.r
+}
+// a piece of the station's own furniture gives way to yours
+function tidy(b){
+  const parts=b.g.userData.an,close=b.g.position.distanceTo(cam.position)<55*closer();
+  HALLKIT.PARTS.forEach((f,i)=>{
+    const o=parts[i+1][0];
+    o.visible=close; // too small to see from further away
+    if(!f.box)return;
+    const[x,z,w,d]=f.box,y=b.y+(f.up?UP:0);
+    o.userData.gone=base.it.some(t=>{
+      const I=ITEMS[t.t];
+      if(I.wall||I.flat||Math.abs(t.y-y)>1||Math.hypot(t.x-b.x,t.z-b.z)>13)return false;
+      const[a,l]=sideOf(b.m,t.x-b.x,t.z-b.z),q=Math.round((t.r-b.r)/(Math.PI/2))%2;
+      return Math.abs(a-x)<w+(q?I.d:I.w)/2-.05&&Math.abs(l-z)<d+(q?I.w:I.d)/2-.05
+    });
+    if(o.userData.gone)o.visible=false
+  })
 }
 const lines=b=>city.l.filter(l=>l.a==b||l.b==b).map(l=>({l,to:l.a==b?l.b:l.a}));
 // the same track again, after a station moved
@@ -94,6 +119,7 @@ function link(){
     dropB(b);
     tick()
   }
+  for(const m of stops())if(m.b)tidy(m.b);
   told=true
 }
 const fresh=b=>say(!open(b.m)?'Your station is ready. Join it to your rooms with corridors, or give it a hatch of its own':
@@ -129,7 +155,7 @@ function adopt(L){
     fixed++
   }
 }
-// a new one starts with windows all round and no door, like any room. One from an old save gets a hatch, at the end away from the lift
+// a new one starts with windows all round and no door, like any room. One from an old save gets a hatch, at the end away from the elevator
 function doors(t,m,hatch){
   const w={};
   for(const[i,k]of cellsOf({t,...m}))for(let d=0;d<4;d++)w[i+','+k+','+d]='win';
@@ -247,12 +273,55 @@ function atDoor(b){
 const doorText=b=>{const L=lines(b);return L.length==1?'Ride to '+name(L[0].to):L.length?'Take the train':others(b).length?'Connect a track':'Monorail'};
 
 /* ---- riding from one station to the other ---- */
-function board(b,l){
+/* When does the train of this track stand at b? In seconds, 0 when it is there, null when nobody can tell. A copy of the train is
+   driven ahead by the same rules as the real one (trainGo) */
+function eta(l,b){
+  if(!POWER.on(l.a)||TRAIN.drives(l))return null;
+  if(parked(l,b))return 0;
+  const q={s:l.s,v:l.v,d:l.d,wait:l.wait,rush:l.rush,len:l.len,pace:l.pace},[e0,e1]=trainEnds(l),to=atB(l,b)?1:-1,dt=.1;
+  for(let t=0;t<400;t+=dt){
+    if(q.wait>0){if((q.wait-=dt)<=0)q.d*=-1;continue}
+    const end=Math.max(0,q.d>0?q.len-e1-q.s:q.s-e0);
+    trainGo(q,end,dt);
+    if(end<.15){
+      if(q.d==to)return Math.max(.1,t);
+      q.v=q.rush=0;
+      q.wait=4
+    }
+  }
+  return null
+}
+// a train for somebody who comes up to the platform: it is there within ten seconds of stepping into the elevator
+const SOON=8.5,OUT=110;
+function call(b,only){
+  const L=lines(b).map(q=>q.l).filter(l=>(!only||l==only)&&POWER.on(l.a)&&!(TRAIN.c&&TRAIN.c.l==l));
+  const there=L.filter(l=>parked(l,b));
+  if(there.length){for(const l of there)l.wait=Math.max(l.wait,12);return there[0]}
+  const l=L.sort((p,q)=>held(p,b)-held(q,b)||gap(p,b)-gap(q,b))[0];
+  if(!l)return null;
+  if(eta(l,b)<SOON&&eta(l,b)!=null)return l;
+  const d=atB(l,b)?1:-1;
+  if(l.d!=d||l.wait>0){l.d=d;l.v=0;l.wait=0}
+  if(gap(l,b)>OUT)l.s=atB(l,b)?l.len-OUT:OUT; // a long line: it was already on its way
+  for(l.rush=13;l.rush<30&&eta(l,b)>SOON;)l.rush+=1;
+  return l
+}
+// what the timetable says: the next train of every track, the first one on top
+const heard=new Map;
+function board4(b){
+  return lines(b).map(({l,to})=>{
+    let h=heard.get(l);
+    if(!h||h.b!=b||clockT-h.at>1||clockT<h.at||(h.eta<=0)!=parked(l,b)||h.rush!=!!l.rush)heard.set(l,h={b,at:clockT,eta:eta(l,b),rush:!!l.rush});
+    return{name:name(to),side:across(b,l)>0?2:1,off:!POWER.on(l.a),eta:h.eta>0?Math.max(.1,h.eta-(clockT-h.at)):h.eta,stay:l.wait}
+  }).sort((p,q)=>(p.eta??1e4)-(q.eta??1e4))
+}
+function board(b,l,drive){
   if(!POWER.on(l.a))return say('The monorail has no power. Add a turbine, solar raft or battery nearby.');
   if(!D.on)return hop(l);
   select(null);
   unlock();
-  trip={b,l,to:l.a==b?l.b:l.a,st:'call'};
+  trip={b,l,to:l.a==b?l.b:l.a,st:'call',drive};
+  call(b,l);
   D.card=trip;
   card('Monorail to '+name(trip.to),'The train is on its way.',[['Cancel',()=>{trip=null;closeCard();lock()}]])
 }
@@ -267,7 +336,7 @@ const atB=(l,b)=>l.b==b;                              // the track runs from a t
 const gap=(l,b)=>atB(l,b)?l.len-l.s:l.s;
 const parked=(l,b)=>l.wait>0&&gap(l,b)<l.len/2;
 function travel(){
-  const{b,l,to}=trip;
+  const{b,l}=trip;
   if(!city.l.includes(l)){trip=null;return}
   if(trip.st=='call'){
     if(D.card!=trip||!D.on){trip=null;return}
@@ -278,9 +347,11 @@ function travel(){
       quick(()=>{
         if(!trip)return;
         startRide(l,'train');
-        TRAIN.begin(l,b,to);
-        if(!rode)say(coarse?'It drives itself. Hold the arrows to drive it, drag to look around':'It drives itself. Hold W or S to drive it yourself, drag to look around');
-        l.wait=.8;
+        TRAIN.begin(l,b,trip.to,!trip.drive);
+        if(!rode)say(trip.drive?coarse?'It drives itself. Hold the arrows to drive it, drag to look around':'It drives itself. Hold W or S to drive it yourself, drag to look around':
+          coarse?'Sit back and enjoy the ride. Drag to look around':'Sit back and enjoy the ride. Drag to look around, F to drive, E to get off at the next stop');
+        l.wait=trip.drive?.8:2;
+        l.rush=0;
         trip.st='ride';
         rode=1
       });
@@ -288,12 +359,13 @@ function travel(){
     }
     const d=atB(l,b)?1:-1;
     if(l.d!=d||l.wait>0){l.d=d;l.v=0;l.wait=0}
-    if(gap(l,b)>60)l.s=atB(l,b)?l.len-60:60; // a long line: it was already on its way back
     return
   }
   if(trip.st=='ride'){
     if(!ride||ride.o!=l){trip=null;return}
-    if(TRAIN.drives(l))return;
+    if(TRAIN.drives(l)||TRAIN.c&&TRAIN.c.sit)return; // passengers stay on until they want to get off
+    if(TRAIN.c)trip.to=TRAIN.c.to;
+    const{to}=trip;
     l.wait=l.wait>0&&!parked(l,to)?Math.min(l.wait,.8):l.wait;
     if(parked(l,to)){
       trip.st='off';
@@ -336,8 +408,9 @@ function off(b,l){
   }
 }
 
-/* ---- the lift, and things to use with E ---- */
+/* ---- the elevator, and things to use with E ---- */
 function goUp(m,up){
+  if(up)call(m.b);
   const b=m.b,[x,z]=world(m,LIFT[0],LIFT[1]),[a,c]=world(m,LIFT[0]-1.5,LIFT[1]+1.5),X=b.x+x,Z=b.z+z;
   SOUND.door();
   D.v.set(0,0,0);
@@ -350,6 +423,18 @@ NEAR.L.push(()=>{
     const c=cellAt(D.p.x,D.feet+.6,D.p.z),m=c&&whole(c.m);
     if(!m||m.t!='stop'||!m.b)return null;
     const up=c.m.t=='plat',b=m.b,[x,z]=world(m,LIFT[0],LIFT[1]);
+    if(!D.sit)for(const[u,sx,sz,s]of HALLKIT.SIT)if(!u==!up){
+      const[a,c]=world(m,sx,sz),X=b.x+a,Z=b.z+c;
+      if(!u&&!shown(b,0))continue;
+      add(NEAR.score(X,D.feet+.5,Z,2.2)*.8,'Sit',()=>{
+        const[e,f]=world(m,s,0);
+        D.sit={x:X,y:D.feet+1.2,z:Z,back:D.p.clone()};
+        D.yaw=Math.atan2(-e,-f);
+        D.pit=0;
+        D.v.set(0,0,0);
+        if(!coarse)say('Move to stand up')
+      })
+    }
     add(NEAR.score(b.x+x,D.feet+1.2,b.z+z,2.6),up?'Take the elevator down':'Take the elevator up',()=>goUp(m,!up));
     if(up)for(const s of[-1,1]){
       const[u,v]=world(m,s*2.3,0),L=lines(b).filter(({l})=>across(b,l)==s);
@@ -364,13 +449,17 @@ NEAR.L.push(()=>{
   return q
 });
 // things that stand on the floor of a station
-function stand(c,x,z){
+function stand(c,x,z,gapTo=.22){
   const m=c.m;
   if(m.t!='stop'&&m.t!='plat')return true;
   const[X,Z]=mid(m),[a,l]=sideOf(m,x-X,z-Z);
   if(Math.hypot(a-LIFT[0],l-LIFT[1])<LR+.26||Math.hypot(a-.41,l+5.42)<.3)return false;
-  return m.t!='plat'||!SEATS.some(([u,v])=>Math.abs(a-u)<.42+.22&&Math.abs(l-v)<.85+.22)
+  if(m.t=='plat'&&SEATS.some(([u,v])=>Math.abs(a-u)<.8+.2&&Math.abs(l-v)<1.1+.22))return false;
+  const b=whole(m).b;
+  return!HALLKIT.PARTS.some((f,i)=>f.box&&!f.up==(m.t=='stop')&&Math.abs(a-f.box[0])<f.box[2]+gapTo&&Math.abs(l-f.box[1])<f.box[3]+gapTo&&(!b||shown(b,i)))
 }
+// is this piece of the station's own furniture there?
+const shown=(b,i)=>!b.g.userData.an[i+1][0].userData.gone;
 const solid=(x,y,z)=>{
   for(const y0 of y0s){
     const m=cm.get(key(Math.round(x/CE),Math.round(z/CE),Math.floor((y-y0+.3)/LV)));
@@ -380,6 +469,7 @@ const solid=(x,y,z)=>{
 };
 
 function step(dt){
+  clockT+=dt;
   if(!G.story){trip=null;return}
   if((wait-=dt)<0){
     wait=.25;
@@ -404,6 +494,6 @@ function loadM(s){
   city.l.forEach((l,i)=>{const q=s.mono&&s.mono.l&&s.mono.l[i];if(q&&q[2])l.paid=q[2]});
   link()
 }
-return{hop,step,dump:dumpM,load:loadM,fit,fill,whole,upper,adopt,doors,clash,blockedTrack,berth,slots,taken,held,stand,solid,tall,buttons,tracks,lay,cost,name,board,goUp,link,open,off,
+return{hop,step,eta,call,board4,dump:dumpM,load:loadM,fit,fill,whole,upper,adopt,doors,clash,blockedTrack,berth,slots,taken,held,stand,solid,tall,buttons,tracks,lay,cost,name,board,goUp,link,open,off,
   get trip(){return trip},get rode(){return rode},get hinted(){return hinted},set hinted(v){hinted=v}}
 })();

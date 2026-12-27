@@ -5,7 +5,7 @@ const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
 const {Kit,C:{CRM,STL,DRK,COR,AMB,YEL,LIM}}=MODELS;
 // the same pearl, silver and mint as outside (js/monorail.js)
 const HUL='#e6eceb',GRY='#aab8bc',PET='#4a5f68',TEA='#7ff0d0';
-const R=1.07,Y=1.42,FLOOR=.95,WALL='#d9d6cb',NAVY='#0d3a44',WARM='#ffe2b4',WOOD='#b98552';
+const R=1.07,Y=1.42,FLOOR=.95,WALL='#d9d6cb',NAVY='#0d3a44',WARM='#ffe2b4',WOOD='#b98552',BRASS='#d0a556';
 const EYE=[0,2.02,.42];
 const LEVER=[.52,1.32,1.12],DIAL=[0,1.5,1.335];
 // the hull tapers to the nose like this: how far from the middle, how far forward
@@ -112,5 +112,68 @@ const needle=k=>{
   k.bx(.012,.15,.008,0,.06,0,COR,1);
   k.cy(.022,.022,.02,0,0,0,STL,0,18,PI/2)
 };
-return{cab,lever,needle,EYE,LEVER,DIAL}
+
+/* ---- a car for passengers, seen from inside. It stands in for the middle car while you ride along ----
+   Four pairs of seats round four little tables, and windows from the armrest to the roof */
+const HALF=2.44;
+// where your eyes are, and which way you look: 0 is toward +z
+const SEATS=[[.6,2.1,-1.82,.75],[-.6,2.1,-1.82,-.75],[.6,2.1,1.82,PI-.75],[-.6,2.1,1.82,PI+.75]];
+const STRIP={y:2.33,w:.62,z:HALF-.09};
+function coach(k){
+  k.indoor=true;
+  const W0=.5,W1=1.6;
+  k.bx(1.9,.08,HALF*2,0,FLOOR-.04,0,'#46606a',0,0,0,0,18);
+  k.bx(.62,.012,HALF*2,0,FLOOR+.004,0,'#2f7f83',0,0,0,0,17);
+  for(const s of[-1,1])k.bx(.03,.014,HALF*2,s*.33,FLOOR+.006,0,TEA,.9);
+  k.add(shell(-W0,W0,-HALF,HALF),WALL,0,null,15);
+  for(const s of[-1,1]){
+    k.add(shell(s*(W1+.08),s*2.3,-HALF,HALF),WALL,0,null,15);
+    k.add(shell(s*W0,s*(W0+.06),-HALF,HALF,R-.02),HUL);
+    k.add(shell(s*W1,s*(W1+.1),-HALF,HALF,R-.02),HUL);
+    k.gl(new T.CylinderGeometry(R+.02,R+.02,HALF*2,20,1,true,s>0?PI-W1:PI+W0,W1-W0),k.m(0,Y,0,PI/2));
+    for(const z of[-HALF+.03,-.62,.62,HALF-.03]){
+      const L=[];
+      for(let i=0;i<=7;i++){const a=s*(W0+(W1-W0)*i/7);L.push([S(a)*(R-.01),Y+C(a)*(R-.01),z])}
+      RAILKIT.rod(k,L,.034,HUL,14,0,10)
+    }
+    // the sill, a line of light under it, and a rail along the ceiling
+    k.rb(.14,.04,HALF*2,.015,s*.99,1.35,0,WOOD,0,0,29);
+    k.bx(.02,.02,HALF*2,s*1,1.31,0,TEA,1);
+    k.bx(.05,.03,HALF*2-.2,s*.43,Y+R-.13,0,WARM,1);
+    RAILKIT.rod(k,[[s*.3,2.33,-HALF+.1],[s*.3,2.33,0],[s*.3,2.33,HALF-.1]],.016,STL,4,0,10);
+    k.fine(()=>{for(let i=0;i<6;i++){
+      const z=-1.6+i*.64;
+      k.bx(.02,.12,.012,s*.3,2.27,z,CRM);
+      k.to(.045,.01,s*.3,2.17,z,CRM,0,0,PI/2,TAU,20)
+    }});
+    // poles by the doors
+    k.cy(.018,.018,Y+R-.12-FLOOR,s*.36,(Y+R-.12+FLOOR)/2,0,BRASS,0,14)
+  }
+  for(const s of[-1,1])for(const e of[-1,1]){
+    seat(k,s*.62,e*2.02,s*e>0?'#3f8f95':'#e0a94a',e>0?PI:0);
+    seat(k,s*.62,e*.5,s*e>0?'#e0a94a':'#3f8f95',e>0?0:PI);
+    // a table at the window with a lamp on it
+    k.rb(.44,.035,.36,.015,s*.78,1.42,e*1.26,WOOD,0,0,29);
+    k.cy(.02,.02,.46,s*.72,1.18,e*1.26,STL,0,12);
+    k.fine(()=>{
+      k.cy(.045,.05,.012,s*.88,1.445,e*1.32,BRASS,0,18);
+      k.cy(.008,.008,.11,s*.88,1.5,e*1.32,BRASS,0,8);
+      k.la([[.055,0],[.057,.01],[.032,.06]],s*.88,1.54,e*1.32,'#fff0cf',.9,20);
+      if(s*e>0){k.cy(.036,.03,.075,s*.7,1.476,e*1.18,COR,0,18);k.cy(.031,.031,.004,s*.7,1.51,e*1.18,'#5a3825',0,16)}
+      else k.rb(.15,.012,.2,.004,s*.7,1.445,e*1.2,'#f1ecdf',0,.3)
+    })
+  }
+  // the ends: a wall with an open doorway of glass, so you see into the next car
+  for(const e of[-1,1])k.at(0,0,e*HALF,e>0?PI:0,()=>{
+    const f=new T.Shape,h=ROOMS.bits.rr(new T.Path,0,1.62-Y,.82,1.3,.12);
+    f.absarc(0,0,R+.02,0,TAU);
+    f.holes.push(h);
+    k.add(new T.ExtrudeGeometry(f,{depth:.06,bevelEnabled:false,curveSegments:40}),WALL,0,k.m(0,Y,0),15);
+    k.gl(new T.BoxGeometry(.82,1.3,.02),k.m(0,1.62,.03));
+    for(const s of[-1,1])k.rb(.04,1.36,.1,.015,s*.42,1.62,.04,HUL);
+    k.rb(.7,.2,.05,.03,0,STRIP.y+.035,.05,DRK);
+    k.bx(.03,.2,.05,.34,1.55,.07,COR)
+  })
+}
+return{cab,coach,lever,needle,EYE,LEVER,DIAL,SEATS,STRIP}
 })();
