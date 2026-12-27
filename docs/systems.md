@@ -165,7 +165,16 @@ Seven big tabs, and under each a few short lists, so there is little to scroll. 
 - The supply crate in the pod holds `KIT`: a small room, a turbine and an oxygen generator. The player gathers the rest. It opens once (`G.kit`, saved as `kit`); older saves get it too.
 - It shows in the view from above too, and the sandbox has the builder alone. Its slot glows until you use it or have a room.
 - **One pool:** `G.res` is the only place iron, sand and copper are kept. Everything gathered or dug goes straight in from anywhere, and building spends from it (`pay`). Nobody carries ore (Tyler, Dec 26 2026). `load` in `main.js` moves what old saves had in a bag or a sub's hold into it.
-- First goals: open the crate, build a small room, power it. Then the ones in `needs.js` and `power.js`.
+- First goals: `GUIDE`, below. Games from before it get the crate, a small room and power from `goal` here, then the ones in `needs.js` and `power.js`.
+
+## The first ten minutes (`js/game/guide.js`, `GUIDE`)
+One goal at a time for a new game, in the goal line that was always there: on the boat, first room, power air and water, company, a strange signal that leads to the galleon. Then the usual goals take over (`storyGoal` in `survival.js`).
+- `STEPS` is the whole tutorial: `done` looks at the game, not at how you got there, so steps skip themselves and nothing is ever locked. `wait` lets a step pass by itself. To change the order or words, change that list. Only ask for things that are open from the start.
+- `want` names a piece: the build list opens on its shelf and it glows until it is built.
+- The signal is a purple mark on the heading strip, the small map and the big map (`GUIDE.signal()`). After a while the usual goals show at home, so nobody has to go.
+- Leaks, trouble, hunger and thirst go before it. It works in dev mode too.
+- Tips on what to build next only show near home (`GUIDE.home`), and with nothing to suggest the goal line goes away. How to ride a train is said once (`MONO.hinted`).
+- Saved as `gd`, only while there are steps left. Saves without it never see it; new games get it from `START_STORY`.
 
 ## Inside the rooms (`js/shell.js` shapes, `SHELLFX` in `js/game/graphics.js` light)
 The look every room and new building shares: pearl white frames, panels with real edges, a dark blue skirting, warm oak floors, thin aqua and warm white light lines. Orange only as a small accent.
@@ -335,12 +344,13 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - Half of the single corals in `reef.js` were taken out to pay for them (the last number in each `scatter`).
 - `gardenBare` keeps grass out of them. Everything in them is ordinary decor, so a base built over one hides it. Only the big rocks are solid.
 
-## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome and specks in `game/reef.js`)
+## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome in `game/reef.js`, `game/drift.js`)
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.
 - The beams are drawn in the quarter-size glow pass, 14 short steps a pixel, stopped by the depth picture so hills and buildings cut them. Phones have no depth picture, so theirs reach less far and are fainter. Light close to you is left out, or your hands turn milky. In that loop use `textureLod`: Windows gets slow to prepare plain texture reads in loops.
 - `haze(fog,n)` is the color of far water in a direction: brighter up and toward the sun, deeper below. The dome and every wet material share it, so far hills melt into the water. Red fades with distance first.
-- `sunbeams(c)` tints them by hour and region (`MOOD`), with cool moonbeams at night. `sparks(t)` makes every other speck glow at night, more while you swim.
+- `sunbeams(c)` tints them by hour and region (`MOOD`), with cool moonbeams at night. By day they are at .6 of their sunrise strength, and `ry2` ends with a soft cap, so beams on top of each other never add up to white.
 - No effects and no drawing passes were added: the 13 flat sunbeam sheets made room for it.
+- `specks` (`drift.js`) is everything that floats: fine dust, slow flakes (some are alive and hop), bubbles from small springs in the ground (`springs` picks the nearest ten) and sand you stir up when you swim low. It is one draw, and the graphics card moves all of it. Half of the flakes glow at night. Counts are at the top, for PC and phone; lower picture quality draws fewer. `MOOD` tints it.
 
 ## Far ground and the things on it (`wilds.js`)
 - Far squares of ground have fewer corners, which cuts the tops off peaks. `sink(x,z)` says how much lower the ground you see is, and `settle` puts rocks and plants back on it whenever a square changes, so nothing hangs in the water.
