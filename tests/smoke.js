@@ -86,6 +86,13 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const ok=()=>{for(const a of O.pts)for(let i=0;i<a.length;i++)if(!isFinite(a[i]))bad++;for(let i=3;i<O.pts[0].length;i+=3)len=Math.max(len,Math.hypot(O.pts[0][i]-O.pts[0][i-3],O.pts[0][i+1]-O.pts[0][i-2],O.pts[0][i+2]-O.pts[0][i-1]))};
     for(let i=0;i<60;i++){keep(18,y,22);F.step(1/30);ok()}const sat=O.state,at=O.p.clone(),lit=L.im.visible;keep(at.x+1.5,at.y+1,at.z+1.5);for(let i=0;i<360;i++){F.step(1/30);keep(at.x+1.5,at.y+1,at.z+1.5);if(O.state=='jet')jet++;ok()}
     const far=O.p.distanceTo(at);F.load(was);go(.2);return{jet,far:+far.toFixed(1),len:+len.toFixed(2),fail:bad?'an arm was lost':sat!='sit'?'it fled from far away':!jet||far<5?'the octopus did not flee':len>.2?'an arm tore: '+len:!lit?'no lionfish':0}`);
+  await run('lobsters',`const was=F.dump(),keep=(x,y,z)=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);F.G.air=99};let bad=0,up=0,curl=0,came=0,sat=0;
+    const x=18,z=22,y=F.H(x,z)+3;D.pit=0;for(let i=0;i<900;i++){keep(x,y,z);F.step(1/30);came=Math.max(came,LOBSTERS.L.filter(l=>l.on).length);if(SHY.octo.on)sat++}
+    const l=LOBSTERS.near(false,1.5),h=l.den.clone();l.yaw=l.to=Math.atan2(D.p.x-l.p.x,D.p.z-l.p.z);
+    for(let i=0;i<120;i++){keep(x,F.H(x,z)+1,z);F.step(1/30);up=Math.max(up,l.up);curl=Math.max(curl,l.curl);if(!isFinite(l.p.x+l.p.y+l.yaw)||Math.abs(l.p.y-F.H(l.p.x,l.p.z))>2.2)bad++}
+    const went=Math.hypot(l.p.x-h.x,l.p.z-h.z);F.load(was);
+    if(bad||!came||!sat||up<.2||curl<.4||went<1.5)throw Error('lobsters: '+JSON.stringify({bad,came,sat,up,curl,went}));
+    return{came,sat,up,curl,went}`);
   await run('groupers',`const was=F.dump(),keep=(x,y,z)=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);F.G.air=99};let gape=0,bad=0;
     keep(18,F.H(18,22)+3,22);D.pit=0;F.step(1/30);const g=GROUPERS.near(3.5),h=g.p.clone();
     for(let i=0;i<210;i++){keep(h.x+1.5,h.y+.2,h.z+.8);D.yaw=Math.atan2(D.p.x-g.p.x,D.p.z-g.p.z);F.step(1/30);gape=Math.max(gape,g.mouth);if(!isFinite(g.p.x+g.yaw+g.mouth))bad++}

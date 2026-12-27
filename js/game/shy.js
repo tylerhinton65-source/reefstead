@@ -1,6 +1,6 @@
 /* ---------- An octopus and lionfish ----------
-   One octopus, and three lionfish near you wherever you are. The octopus sits on the sea floor in the
-   colours of the ground. Come close and it blushes red, leaves a cloud of ink and jets off, arms trailing. The lionfish hangs
+   One octopus, and three lionfish near you wherever you are. The octopus sits on the sea floor near you in the
+   colours of the ground, and now and then swims to a new place. Come close and it blushes red, leaves a cloud of ink and jets off, arms trailing. The lionfish hangs
    beside a coral and spreads its fans.
    SHY.step(dt,t) every frame. SHY.octo.near() and SHY.lion.near() bring one in front of you now. */
 const SHY=(()=>{
@@ -13,15 +13,21 @@ const seen=(p,r)=>{
   ball.radius=r;
   return viewF.intersectsSphere(ball)
 };
+// Open sand, with no grass to hide in for a good step around. The grass is taller than an octopus: the first ones were never seen
+const grassy=(x,z)=>{
+  const y=H(x,z);
+  return WILDS.grass(x,z,y,WILDS.homeGrass(x,z,y))*PLACES.bare(x,z)>.1
+};
+const sandy=(x,z)=>!grassy(x,z)&&!grassy(x+1.3,z)&&!grassy(x-1.3,z)&&!grassy(x,z+1.3)&&!grassy(x,z-1.3)&&!ores.L.some(o=>o.hp>0&&Math.hypot(o.x-x,o.z-z)<1.7);
 // a quiet place on the sea floor, near to far metres from the player. perch: beside a coral or a stone
 function spot(near,far,perch,out){
   const c=cam.position;
-  for(let n=0;n<24;n++){
+  for(let n=0,most=perch?24:60;n<most;n++){
     const a=R()*2*PI,d=near+R()*(far-near),x=c.x+Math.sin(a)*d,z=c.z+Math.cos(a)*d,y=H(x,z);
     if(y>42||Math.hypot(H(x+.8,z)-y,H(x,z+.8)-y)>.5)continue;
+    if(!perch&&!sandy(x,z))continue;
     out.set(x,y+.6,z);
-    if(domes.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+2)||solidAt(x,y+.5,z)||AROUND.tight(out,1.5)||n<14&&seen(out,2))continue;
-    if(!perch&&n<18&&WILDS.grass(x,z,y,WILDS.homeGrass(x,z,y))>.3)continue; // sand, not deep in the grass
+    if(domes.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+2)||solidAt(x,y+.5,z)||AROUND.tight(out,1.5)||n<most*.6&&seen(out,2))continue;
     const top=AROUND.top(x,z,.5)-y;
     if(perch?top<.9||top>4.5:top>.3)continue;
     out.y=perch?y+top+.7:y;
@@ -71,7 +77,7 @@ for(const m of[body,limbs]){
   scene.add(m)
 }
 body.scale.setScalar(BIGNESS);
-const octo={p:new T.Vector3,to:new T.Vector3,v:new T.Vector3,on:false,wait:25,state:'sit',yaw:0,time:0,red:0,rest:0,
+const octo={p:new T.Vector3,to:new T.Vector3,v:new T.Vector3,on:false,wait:4,state:'sit',yaw:0,time:0,red:0,rest:0,stroll:15,calm:false,
   pts:Array.from({length:ARMS},()=>new Float32Array((NODES+1)*3)),low:Array.from({length:ARMS},()=>new Float32Array(NODES+1)),turn:0};
 const thick=s=>.115*Math.pow(1-s,.95)+.007;
 const CALM=new T.Color,RED=new T.Color('#e2482c'),WHITE=new T.Color('#ffffff'),mix3=new T.Color;
@@ -236,27 +242,32 @@ function seat(x,z){
   bend(0,0,true);
   bend(0,0,true)
 }
-function flee(from){
+function flee(from,calm){
   // away from the player, a little to one side, to clear ground if there is any
-  const p=octo.p,a0=Math.atan2(p.x-from.x,p.z-from.z);
-  for(let n=0;n<14;n++){
-    const a=a0+(R()-.5)*(.6+n*.2),d=13+R()*9,x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;
+  const p=octo.p,a0=Math.atan2(p.x-from.x,p.z-from.z)+(calm?(R()<.5?-1.6:1.6):0);
+  for(let n=0;n<34;n++){
+    const a=a0+(R()-.5)*(.6+n*.14),d=9+R()*(calm?8:13),x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;
     octo.to.set(x,H(x,z),z);
-    if(octo.to.y<45&&AROUND.top(x,z,.8)-octo.to.y<.4&&!domes.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+1.5)&&!solidAt(x,octo.to.y+.5,z))break
+    if(octo.to.y<45&&(n>28||sandy(x,z))&&AROUND.top(x,z,.8)-octo.to.y<.4&&!domes.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+1.5)&&!solidAt(x,octo.to.y+.5,z))break
   }
   octo.state='jet';
   octo.time=0;
   octo.v.set(Math.sin(a0),.9,Math.cos(a0)).multiplyScalar(1.5);
-  puff(p,octo.v)
+  octo.calm=!!calm;
+  if(!calm)puff(p,octo.v)
 }
 function octoStep(dt,t){
   const p=octo.p,c=cam.position,d=p.distanceTo(c);
-  if(!octo.on||d>75&&!seen(p,2)){
+  if(!octo.on||d>52&&!seen(p,2)){
     octo.on=false;
     body.visible=limbs.visible=false;
     if((octo.wait-=dt)<0){
-      octo.wait=12;
-      if(spot(20,42,false,v)){seat(v.x,v.z);octo.wait=60+R()*120}
+      octo.wait=2;
+      if(spot(12,30,false,v)){
+        seat(v.x,v.z);
+        octo.wait=3+R()*6;
+        octo.stroll=8+R()*14
+      }
     }
     return
   }
@@ -278,9 +289,15 @@ function octoStep(dt,t){
     p.y=Math.max(p.y,H(p.x,p.z)+.2);
     if(octo.v.lengthSq()>.2)qa.setFromUnitVectors(v.set(0,1,0),U.copy(octo.v).normalize());
     if(far<.7&&p.y-octo.to.y<.6||octo.time>16)settle();
-    octo.red=mix(octo.red,far<6?.35:1,Math.min(1,dt*2))
+    octo.red=mix(octo.red,far<6?.35:octo.calm?.7:1,Math.min(1,dt*2))
   }else{
-    const wary=diver?ss(8,3.5,d):0;
+    // now and then it swims to a new place by itself, which gives it away: sitting still it is easy to pass by
+    if(diver&&d>7&&d<34&&(octo.stroll-=dt)<0){
+      octo.stroll=18+R()*22;
+      flee(c,true);
+      return
+    }
+    const wary=diver?ss(12,4,d):0;
     if(diver&&d<2.7||diver&&d<4.5&&D.v.length()>4){flee(c);return}
     // now and then it creeps a little way on, and it keeps an eye on you
     let want=octo.yaw;
@@ -293,7 +310,7 @@ function octoStep(dt,t){
     octo.yaw+=clamp(angle(want-octo.yaw),-1,1)*Math.min(1,dt*1.4);
     p.y=mix(p.y,H(p.x,p.z)+.2+.03*Math.sin(t*1.1)+wary*.08,Math.min(1,dt*4));
     qa.setFromEuler(eu.set(-.62+.06*Math.sin(t*.7)+wary*.25,octo.yaw,.06*Math.sin(t*.43),'YXZ'));
-    octo.red=mix(octo.red,wary*.55,Math.min(1,dt*2.5))
+    octo.red=mix(octo.red,.14+wary*.5,Math.min(1,dt*2.5))
   }
   body.visible=limbs.visible=d<SHOWN*1.6&&seen(p,2.2);
   body.quaternion.slerp(qa,Math.min(1,dt*(octo.state=='jet'?6:3)));
@@ -388,4 +405,4 @@ function step(dt,t){
   lionStep(dt,t);
   inkStep(dt)
 }
-return{step,spot,seen,octo,lion,lions,ink,skin,body,limbs}})();
+return{step,spot,seen,sandy,octo,lion,lions,ink,skin,body,limbs}})();

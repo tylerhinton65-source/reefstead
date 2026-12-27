@@ -264,12 +264,15 @@ const CARPET=o=>`{const float ts=${o.carpet.toFixed(1)};vec2 w=uC.xz+mod(ia.xy*t
   ${o.inv?'vNo=vec3(0.,1.,0.);':`float y=position.y,gu=gn(w*.085-vec2(uT*.42,uT*.17)),g2=${o.thin?'.5':'gn(w*.4-vec2(uT*.9,uT*.35))'};vec2 wv=vec2(.86,.42)*(gu*1.15-.18+g2*.25)+vec2(sin(uT*1.7+an+w.x),cos(uT*1.4+an*1.3))*.1;vec2 aw=w-uC.xz;float cl=length(vec3(aw,(hd.x+.5-uC.y)*.8));wv+=normalize(aw+1e-3)*1.5*(1.-smoothstep(.3,2.1,cl));wv*=${o.fern?'.45':'1.'};
   float k=min(length(wv),1.5);vec2 dr=wv/max(k,1e-3);float a1=k*y*1.15;p.xz+=dr*hh*(1.-cos(a1))/max(k*1.15,.05);p.y=k>.05?hh*sin(a1)/(k*1.15)+(position.y<1e-4?0.:0.):p.y;vNormal=normalize(normalMatrix*normalize(vec3(ro*position.xz,0.).xzy*0.+vec3(dr.x*sin(a1),cos(a1)*1.3+.25,dr.y*sin(a1))+vec3(ro[0].x,0.,ro[0].y)*(uv.x-.5)*1.1));vNo=vec3(gu,ia.z,pt);`}
   transformed=vec3(w.x+p.x,hd.x+p.y-.03,w.y+p.z);vO=position+ia.z*20.;}}`;
-// how a crab moves. cw on each crab: where it is in its walk, how big its steps are, how alarmed it is (claws up and open)
+// how a crab or a lobster moves. cw on each: where it is in its walk, how big its steps are, how alarmed it is (claws up and open)
 const CRAB=['attribute vec3 lg,cw;\nvec2 turn(vec2 p,vec2 c,float a){p-=c;return c+vec2(p.x*cos(a)+p.y*sin(a),p.y*cos(a)-p.x*sin(a));}\n',`{
   float sd=position.x<0.?1.:0.,idle=sin(uT*.8+ph*3.+sd*2.4);
-  if(lg.x>.5&&lg.x<1.5){float a=cw.x+lg.z;transformed.x+=sin(a)*.036*cw.y*lg.y;transformed.y+=max(0.,cos(a))*.045*cw.y*lg.y;}
-  if(lg.x>2.5)transformed.yz=turn(transformed.yz,lg.yz,.1+.12*max(0.,idle)+cw.z*(.42+.2*sin(uT*7.+sd)));
-  if(lg.x>1.5){float a=.1*idle+cw.z*(.62+.08*sin(uT*2.3+sd*2.));transformed.yz=turn(transformed.yz,vec2(.095,.075),a);transformed.x+=(1.-2.*sd)*cw.z*.35*max(0.,position.z-.1);}
+  if(lg.x>.5&&lg.x<1.5){float a=cw.x+lg.z,st=max(0.,cw.y)*lg.y;transformed.xz+=(lg.x>1.1?vec2(0.,1.):vec2(1.,0.))*sin(a)*.036*st;transformed.y+=max(0.,cos(a))*.045*st;}
+  if(lg.x>2.5&&lg.x<3.5)transformed.yz=turn(transformed.yz,lg.yz,.1+.12*max(0.,idle)+cw.z*(.42+.2*sin(uT*7.+sd)));
+  if(lg.x>1.5&&lg.x<3.5){float a=.1*idle+cw.z*(.62+.08*sin(uT*2.3+sd*2.));transformed.yz=turn(transformed.yz,vec2(.095,.075),a);transformed.x+=(1.-2.*sd)*cw.z*.35*max(0.,position.z-.1);}
+  // a lobster's tail curls under it when cw.y falls below 0, and its long feelers wave
+  if(lg.x>3.5&&lg.x<4.5){float k=.9+.35*sin(uT*.8+ph*3.)+7.*max(0.,-cw.y),q=max(0.,-.1-position.z),h=position.y-.085,a=k*q;transformed.yz=vec2(.085-(1.-cos(a))/k+h*cos(a),position.z+q-sin(a)/k-h*sin(a));}
+  if(lg.x>4.5){float q=lg.y*lg.y;transformed.x+=sin(uT*.9+ph*2.+lg.z)*.09*q;transformed.y+=sin(uT*1.27+ph+lg.z*2.)*.07*q;transformed.z+=(sin(uT*.61+lg.z)*.06-cw.z*.05+min(0.,cw.y)*-.25)*q;}
   if(lg.x<.5||lg.x>1.5)transformed.y+=sin(cw.x*2.)*.004*cw.y;
 }`];
 // how whales, dolphins and sharks swim. wv: where each is in its stroke, how hard it swims, how far it bends in a turn.
