@@ -4,7 +4,7 @@
    - Three more bars per person, in c.nd: clean, fun and treat (something nice from the shops). Never a problem when low, they only count for happiness.
    - find(c): what they do in a quiet moment, a task like the ones in COLONY.JOBS. seat(c): a free place at a long table.
    - Happiness (happy) runs from 0 to 1: a bed, being clean, fun, and meals at a table. Nobody ever leaves, falls ill or works less.
-   - When everyone is happy, and there are free beds and oxygen, you can call the diving bell for new people (bell.js). Numbers in TUNE. */
+   - When the base is happy enough (morale.js), and there are free beds and oxygen, you can call the diving bell for new people (bell.js). Numbers in TUNE. */
 const TOWN=(()=>{
 const TUNE={
   clean:900,    // seconds from clean to not
@@ -13,8 +13,6 @@ const TUNE={
   low:.45,      // they go and do something about it here
   share:{start:.3,bed:.2,clean:.15,fun:.2,table:.15}, // what makes them happy, adds up to 1
   nice:.12,     // something nice from the shops comes on top, and makes up for what is missing
-  move:.7,      // how happy everyone must be, on average, for somebody new to come
-  days:1        // and at most one bell a day
 };
 const DOES={
   wash:['clean',1,14,'Having a shower'],
@@ -26,7 +24,8 @@ const DOES={
   pool:['fun',.7,34,'Swimming in the pool'],
   shop:['treat',1,12,'Shopping']
 };
-let nudged=-1,last=-1,day0=0,was=0;
+let nudged='',last=-1,trips=0,day0=0,was=0;
+const over=()=>last==day0&&trips>=Math.max(1,MORALE.boats()); // no more bells today
 
 /* ---- the rooms ---- */
 const kitOf=t=>PIECES[t]&&PIECES[t].kit||[];
@@ -161,9 +160,11 @@ function tick(c,dt){
   if(c.pose=='sleep')n.bed=1;
   else if(c.pose=='floor')n.bed=0
 }
+// more that makes one person happier, from other files: functions of a person that return 0 to 1. Each is worth up to TUNE.nice
+const BONUS=[];
 const happy=c=>{
   const n=c.nd,s=TUNE.share,lot=v=>Math.min(1,(v||0)/.4);
-  return n?Math.min(1,s.start+s.bed*(n.bed||0)+s.clean*lot(n.clean)+s.fun*lot(n.fun)+s.table*lot(n.table)+TUNE.nice*lot(n.treat)):s.start
+  return n?Math.min(1,s.start+s.bed*(n.bed||0)+s.clean*lot(n.clean)+s.fun*lot(n.fun)+s.table*lot(n.table)+TUNE.nice*(lot(n.treat)+BONUS.reduce((a,f)=>a+clamp(f(c)||0,0,1),0))):s.start
 };
 const word=v=>v>.82?'Very happy':v>.62?'Happy':v>.42?'Content':'Settling in';
 const all=()=>COLONY.L.length?COLONY.L.reduce((a,c)=>a+happy(c),0)/COLONY.L.length:0;
@@ -182,12 +183,12 @@ function next(){
   const fun=has('fun')?'':TECH.no('bar')?'They would love a bar, a gym or a pool. The tech for those is in the sunken galleon.':'A bar, a gym, a pool or a movie theater would make them happier.';
   if(n>=COLONY.MOST)return fun||(has('treat')?'Everyone who wanted to come is here.':TECH.no('shops')?'Everyone is here. The tech for shops is in the sunken galleon.':'Everyone is here. Shops would give them something nice to look forward to.');
   // from here on: what keeps somebody new from coming. The landing pad shows this line too
-  if(all()<TUNE.move)return fun||'When they are happier, somebody new will want to come.';
+  if(!MORALE.boats())return fun||'When they are happier, somebody new will want to come.';
   if(beds()<=n)return'Everyone who comes needs a bed. Build one more and somebody new can come.';
   if(!air())return'Add an oxygen generator and somebody new can come.';
   if(!BELL.pads().length)return'Somebody new wants to come. Build a landing pad for the diving bell.';
   if(BELL.trip)return'Somebody new is on their way.';
-  if(last>=0&&day0-last<TUNE.days)return'More people can come tomorrow.';
+  if(over())return'More people can come tomorrow.'+(MORALE.boats()<3?' A happier base gets more boats a day.':'');
   return'There is room for somebody new. Call the diving bell at your landing pad.'
 }
 function step(dt){
@@ -195,20 +196,21 @@ function step(dt){
   // a new day
   if(city.time<was)day0++;
   was=city.time;
-  // once a day at most, a word when you could call the bell
-  if(nudged==day0||BELL.trip||COLONY.night()||!room()||!BELL.pads().length||G.dev)return;
-  nudged=day0;
+  // a word when you could call the bell, once for each boat of the day
+  const now=day0+'/'+(last==day0?trips:0);
+  if(nudged==now||BELL.trip||COLONY.night()||!room()||!BELL.pads().length||G.dev)return;
+  nudged=now;
   say('There is room for somebody new. Call the diving bell at your landing pad')
 }
 // how many more people could live here now
 function room(){
   const n=COLONY.L.length;
-  if(n>=COLONY.MOST||last>=0&&day0-last<TUNE.days||all()<TUNE.move||!air())return 0;
+  if(n>=COLONY.MOST||over()||!MORALE.boats()||!air())return 0;
   const h=POWER.bases.find(h=>h.g.on&&SUPPORT.air(h).make),a=h&&SUPPORT.air(h);
   return Math.max(0,Math.min(COLONY.MOST-n,beds()-n,!a||a.free||G.easy?99:Math.floor(a.make-a.use)))
 }
-const came=()=>{last=day0};
-const load=()=>{nudged=-1;last=-1;day0=0;was=0};
+const came=()=>{trips=last==day0?trips+1:1;last=day0};
+const load=()=>{MORALE.load();nudged='';last=-1;trips=0;day0=0;was=0};
 
 /* ---- the build list ---- */
 const ABOUT={
@@ -223,5 +225,5 @@ const ABOUT={
   shops:'Clothes, toys and flowers. Shoppers pay you with something they found.'
 };
 const note=t=>ABOUT[t]?' '+ABOUT[t]:'';
-return{TUNE,DOES,furnish,sample,find,seat,tick,happy,word,all,beds,next,room,came,step,load,note,has}
+return{TUNE,DOES,BONUS,works,furnish,sample,find,seat,tick,happy,word,all,beds,next,room,came,step,load,note,has}
 })();
