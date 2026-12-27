@@ -177,9 +177,10 @@ function next(){
   if(beds()<n)return`Build a dorm: ${n-beds()} of them sleep on the floor.`;
   if(!has('clean'))return'A bathroom would make them happier.';
   if(!base.it.some(q=>ITEMS[q.t].eat&&works(q)))return'A canteen would make them happier.';
-  if(!has('fun'))return'A bar, a gym, a pool or a movie theater would make them happier.';
-  if(n>=COLONY.MOST)return has('treat')?'Everyone who wanted to come is here.':'Everyone is here. Shops would give them something nice to look forward to.';
-  if(all()<TUNE.move)return'When they are happier, somebody new will want to come.';
+  const fun=has('fun')?'':TECH.no('bar')?'They would love a bar, a gym or a pool. The tech for those is in the sunken galleon.':'A bar, a gym, a pool or a movie theater would make them happier.';
+  if(n>=COLONY.MOST)return fun||(has('treat')?'Everyone who wanted to come is here.':TECH.no('shops')?'Everyone is here. The tech for shops is in the sunken galleon.':'Everyone is here. Shops would give them something nice to look forward to.');
+  // from here on: what keeps somebody new from coming. The landing pad shows this line too
+  if(all()<TUNE.move)return fun||'When they are happier, somebody new will want to come.';
   if(beds()<=n)return'Everyone who comes needs a bed. Build one more and somebody new can come.';
   if(!air())return'Add an oxygen generator and somebody new can come.';
   if(!BELL.pads().length)return'Somebody new wants to come. Build a landing pad for the diving bell.';
