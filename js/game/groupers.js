@@ -16,7 +16,9 @@ for(const m of[im,jaw]){
 }
 // The great wrecks, each with a way round for the old one, in the ship's own space. Here: from the hold out through the
 // hole, along the hull, and home. Another wreck with the same helpers (near, toWorld, solid) only needs a line
-const WRECKS=[[GALLEON,[[2,7,1],[9,7,1],[17,7.4,2],[22,8,12],[24,8.6,24],[27,9,8],[24,8.4,-12],[17,7.4,0],[9,7,1]]]]
+const WRECKS=[[GALLEON,[[2,7,1],[9,7,1],[17,7.4,2],[22,8,12],[24,8.6,24],[27,9,8],[24,8.4,-12],[17,7.4,0],[9,7,1]]],
+  // from under the hole in the flight deck out through her side, and home by a roller door
+  [CARRIER,[[0,15,20],[0,15,9],[6,13,7.5],[13,12.5,7.5],[22,13,8],[27,12.5,14],[26,12.5,23],[14,12.5,23.5],[9,12.8,23],[6,14,22.5]]]]
   .map(([ship,way])=>({ship,way:way.map(p=>ship.toWorld(...p))}));
 const L=Array.from({length:ALL},(_,i)=>({
   p:new T.Vector3,home:new T.Vector3,goal:new T.Vector3,on:false,old:i==COUNT,s:i==COUNT?1.7:.95+i*.2,
