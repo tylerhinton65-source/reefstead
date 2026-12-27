@@ -367,7 +367,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const up=SKY.topOf(W);want(B.m.length==n0+1&&up.use=='cinema'&&up.t=='spire','the new floor is '+up.t+' '+up.use);want(was-pile()==cost,'it cost '+(was-pile())+', not the '+cost+' it said');
     want(SKY.fill(find('wide',1),'cinema')[0]>15&&B.it.filter(q=>q.t=='cbig').length>=1,'the theater is empty');want(SKY.fill(find('long',2),'pool')[0]>4&&B.it.some(q=>q.t=='pool'),'the pool is missing');
     F.load(JSON.parse(JSON.stringify(F.dump())));go(.2);const T=SKY.topOf(find('wide',0)),e=SKY.lifts()[0];want(T.l==6&&T.use=='cinema'&&e.hi==6,'uses or floors were not saved');
-    for(const m of[...B.m,...B.it])m.old=POWER.uses(m.t);refreshBase();go(1);D.dry=true;at(...SKY.doorOf(e));SKY.ask(e);want([...document.querySelectorAll('#card button')].some(b=>/Floor 7: Movie theater/.test(b.textContent)),'the elevator does not name its floors');closeCard();
+    for(const m of[...B.m,...B.it])m.old=POWER.uses(m.t);refreshBase();go(1);D.dry=true;at(...SKY.doorOf(e));SKY.ask(e);want([...document.querySelectorAll('#card button')].some(b=>/Floor 7: Movie theater/.test(b.title)),'the elevator does not name its floors');closeCard();
     // walk round the oval, right up to the glass, and never through it
     ride(e,3);{const m=find('twist',3),[x,z]=SKY.mid(m);let far=0,near=99;for(let i=0;i<16;i++){const a=i/16*6.283;D.p.set(...[SKY.doorOf(e)[0],D.feet+1.62,SKY.doorOf(e)[1]]);walk(x+Math.sin(a)*9,z+Math.cos(a)*9,45);const d=Math.hypot(D.p.x-x,D.p.z-z);far=Math.max(far,d);want(D.dry&&d<6.95,'out through the twisting glass')}want(far>4.2,'the oval is too small to walk: '+far)}
     ride(e,0);

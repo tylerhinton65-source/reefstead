@@ -947,7 +947,7 @@ function aimPart(){
     const q=look3(14);
     if(q&&q.wall&&WALLS[q.e]&&q.m.t!='plat'){
       b.q=q;
-      const h=RAMP(q.m.t)?.01:HALL(q.m.t)?(shapeAt(q.m,q.i,q.k).k=='hub'?-.95:.01):0;
+      const h=RAMP(q.m.t)?.01:HALL(q.m.t)?(shapeAt(q.m,q.i,q.k).k=='hub'?-.85:.01):0;
       b.g.position.set(q.i*CE+DX[q.d]*h,sideY(q.m,q.d),q.k*CE+DZ[q.d]*h);
       b.g.rotation.y=q.d*PI/2;
       b.g.scale.set(h?.62:1.004,1.004,1.004);
