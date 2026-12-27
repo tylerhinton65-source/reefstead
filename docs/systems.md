@@ -444,7 +444,7 @@ Big animals also steer round thin and tall things (`AROUND` in `game/fish.js`): 
 ## The surface (`surface.js`)
 Waves, sky, stars, gulls, a buoy. `SURFACE.air` is true when your head is out. `SURFACE.level(x,z,t)` gives the water height.
 
-## The cast (`js/game/cast.js`): Jerry, Nora, the teller, the dealer and the twelve colonists
+## The cast (`js/game/cast.js`): Jerry, Nora, the teller, the dealer and the eleven colonists
 Ready-made people from the Microsoft Rocketbox library (MIT, the notice is in every file in `people/`), repainted. Tyler picked them over the ones made in code, which only step in when a file can't be loaded.
 - `people/jerry.js`, `nora.js`, `teller.js` and `dealer.js` hold a body, its skeleton and its pictures (0.6 to 1.6 MB), `people/moves.js` ten seconds each of standing, talking, talking big, walking and sitting, for men and women. The pictures are inside the `.js` files because the Windows app opens the game from disk, where a loose picture can't go on a model. `tools/people/README.md` says how to make more.
 - They are fetched the first time `CAST.get(id)` is called: 0 while loading, 1 when there, -1 if it failed. Then the one from `people.js` steps in, except for Nora: the office goes on without her.

@@ -18,6 +18,9 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await p.evaluate("document.getElementById('goSand').click();document.getElementById('boot').style.display='none'");
   // the ready-made people are fetched when somebody asks for them, which takes real time: get them all now
   await p.evaluate('window.EVERY=[...CAST.SUITED,"jerry","nora","teller","dealer"];EVERY.map(CAST.get)');await p.waitForFunction('EVERY.map(CAST.get).every(v=>v)',null,{timeout:90000,polling:100}).catch(()=>bad.push(tag+': the people never loaded'));
+  // eleven people: an old save with twelve opens without the one who left, and the last one keeps what was theirs
+  await run('cast saves',`const was=F.dump(),o={v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,kit:1},T=[0,1,2,3,4,5,6,7,8,9,10,11];F.load({...o,co:{v:1,tot:T,nd:[]}});const a=F.COLONY.L.map(c=>c.w.id+c.total).join(),d=F.dump();F.load(d);const b=F.COLONY.L.map(c=>c.w.id+c.total).join();
+    F.load(was);return{a,fail:!/freya9,bo11$/.test(a)?'the last ones are wrong':a!=b?'saved again it is '+b:0}`);
   await run('cast',`const wrong=EVERY.filter(n=>CAST.get(n)<0).map(n=>n+' is missing'),P=['stand','walk','sit','eat','sleep','floor','bed','desk','cut','run','curl','punch','wash','shop','soak','crawl','swim'];let n=0;
     for(const w of[...PEOPLE.WHO,...PEOPLE.MORE]){if(!CAST.SUITED.has(w.id))continue;for(let i=0;i<9&&!FOLK.ready(w);i++)for(let t=performance.now();performance.now()-t<13;);const r=FOLK.rig(w),c={i:n++,w,r,p:new THREE.Vector3(0,9,0),yaw:1,speed:1,stride:0,legs:[],task:{up:.5}};r.g.visible=true;if(!r.skin){wrong.push(w.id+' is the old one');continue}
       for(const q of P){c.pose=q;c.out=q=='swim'||q=='cut';FOLK.wear(r,c.out);for(let i=0;i<40;i++){c.stride+=1/30;FOLK.pose(c,1/30,i/30)}r.g.updateMatrixWorld(true);
