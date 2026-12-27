@@ -447,7 +447,7 @@ Sea life goes round the pod, rooms, city buildings and parked subs. `bulks()` li
 Big animals also steer round thin and tall things (`AROUND` in `game/fish.js`): solar cables, the boat's hull, dive line and anchor rope, the buoy's rope, towers, corals, rocks, monorail tracks and the ruins of Atlantis. `AROUND.lines` lists the ropes, once a second: a new rope needs a line there. `AROUND.top` says how high corals, rocks, tracks and ruins reach, so animals pass over them. `AROUND.course` picks the nearest free heading a few times a second (the whale looks 75 m ahead, because she turns slowly), and `AROUND.slip` is a slow slide when that was not enough. Dolphins and sharks also stop short of the walls of Atlantis, the palace and the library, and rise over them (`go` in `swimmers.js`), and none comes to a diver who is under a roof (`AROUND.indoors`). Where it is narrow the calf falls in line behind its mother. Kelp does not count, and small fish still go through ropes.
 
 ## The surface (`surface.js`)
-Waves, sky, stars, gulls, a buoy. `SURFACE.air` is true when your head is out. `SURFACE.level(x,z,t)` gives the water height.
+Waves, sky, stars, gulls, a buoy. No diving mask, no drops on the glass and no big bubbles over the view (Tyler, Dec 27 2026: nothing may cover the edges of the screen). `SURFACE.air` is true when your head is out. `SURFACE.level(x,z,t)` gives the water height.
 
 ## The cast (`js/game/cast.js`): Jerry, Nora, the teller, the dealer and the eleven colonists
 Ready-made people from the Microsoft Rocketbox library (MIT, the notice is in every file in `people/`), repainted. Tyler picked them over the ones made in code, which only step in when a file can't be loaded.

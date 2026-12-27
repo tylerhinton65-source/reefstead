@@ -31,7 +31,7 @@ vec3 orb(vec3 d){float s=dot(d,uSD);vec3 c=vec3(0.);float up=max(uDay,uDusk);c+=
 const FOAM=`float foamy(vec2 p){float a=vn(p*1.3+vec2(uT*.12,0.)),b=vn(p*3.1-vec2(0.,uT*.2)),c=vn(p*8.7+uT*.1);return smoothstep(.42,.8,abs(a-.5)*-2.+1.)*(.45+.55*b)*(.5+.5*c);}
 vec2 rip(vec2 p,float t){float e=.09;vec2 g=vec2(0.);for(int i=0;i<3;i++){float f=float(i),s=1.15+f*1.75;vec2 q=p*s+vec2(t*(.55+f*.2),-t*(.4-f*.33))+f*7.;float a=vn(q);g+=vec2(vn(q+vec2(e,0.))-a,vn(q+vec2(0.,e))-a)/e*(.17-.035*f);}return g;}
 `;
-let X=null,sea,dome2,lens,buoy,tie,gulls=[],pod=[],spl,was=false,wet=0,lastY=0,time=.4,ao0=null;
+let X=null,sea,dome2,buoy,tie,gulls=[],pod=[],spl,was=false,lastY=0,time=.4,ao0=null;
 const uni={uSD:{value:new T.Vector3(0,1,0)},uDusk:{value:0},uUnder:{value:1},uHaze:{value:new T.Color},uSeen:{value:1},uShip:{value:0},uBoat:{value:new T.Matrix4},uLie:{value:new T.Vector2(SEA,1)}}; // uLie: how high the sea lies and how big its waves are
 const end=new T.Vector3,UP=new T.Vector3(0,1,0);
 const api={SEA,level,air:false,active:false,uni};
@@ -90,11 +90,6 @@ void main(){float sd=9.; // how far this bit of sea is from the boat
   for(int i=0;i<2;i++){float f=float(i),w=smoothstep(.52,.72,vn(vec2(a*1.15+f*9.+3.,f*4.)))*(.85+.3*f),h=w*(.012+.05*vn(vec2(a*6.+f*20.,1.))+.018*vn(vec2(a*19.,f))+.007*vn(vec2(a*57.,f)));vec3 is=mix(sky(normalize(vec3(n.x,.02,n.z)),0),mix(vec3(.01,.02,.04),vec3(.1,.24,.27),uDay),.36+.24*f);is=mix(is,is*vec3(1.1,.75,.8),uDusk*.5);c=mix(c,is,smoothstep(.0012,-.0012,n.y-h)*step(.001,w));}
   if(n.y<0.)c=mix(sky(normalize(vec3(n.x,.01,n.z)),0),vec3(.004,.05,.07)*(.1+uDay),smoothstep(0.,-.05,n.y));gl_FragColor=vec4(c,1.);}`}));
   dome2.renderOrder=-1;dome2.visible=false;dome2.frustumCulled=false;scene.add(dome2);
-  /* ---- drops running off the mask ---- */
-  lens=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{uT:U.uT,k:{value:0},as:{value:1}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-   fragmentShader:NOI+`uniform float uT,k,as;varying vec2 v;void main(){vec2 p=v*vec2(as,1.);float a=0.,hi=0.;for(int i=0;i<3;i++){float s=5.+float(i)*5.;vec2 q=p*s;float col=floor(q.x);q.y+=(1.-k)*(1.5+2.5*h1(vec2(col,float(i))))*2.;vec2 id=floor(q),f=fract(q)-.5;float r=h1(id+float(i)*17.);if(r<.72)continue;vec2 o=(vec2(h1(id+3.),h1(id+9.))-.5)*.5;float z=(.07+.17*h1(id+5.))*smoothstep(0.,.35,k-(r-.72));if(z<.012)continue;vec2 e=(f-o)*vec2(1.15,.85);float l=length(e);float m=smoothstep(z,z*.72,l);a=max(a,m*(.1+.35*smoothstep(z*.45,z,l)));hi=max(hi,smoothstep(z*.35,0.,length(e-vec2(-.3,.32)*z))*step(.01,z));}
-   float sh=smoothstep(.75,1.,k)*(.25+.35*vn(vec2(p.x*5.,p.y*2.+(1.-k)*14.)));gl_FragColor=vec4(mix(vec3(.03,.12,.15),vec3(.9,1.,1.),clamp(hi+sh,0.,1.)),clamp(a+hi*.85+sh*.6,0.,.85)*smoothstep(0.,.12,k));}`}));
-  lens.frustumCulled=false;lens.renderOrder=60;lens.visible=false;scene.add(lens);
   /* ---- a marker buoy tied to the reef ---- */
   {const P=MODELS.C,k=new Kit;k.la([[0,-1.5],[.35,-1.45],[.5,-1],[1.1,-.55],[1.5,-.1],[1.55,.25],[1.35,.5],[.7,.62]],0,0,0,P.COR,0,40);k.to(1.56,.12,0,.08,0,'#23343c',0,PI/2,0,TAU,48);for(let i=0;i<4;i++){const a=i*PI/2+PI/4;k.st([S(a)*1.05,.5,C(a)*1.05],[S(a)*.32,3.5,C(a)*.32],.055,P.YEL,10);k.st([S(a)*.82,1.45,C(a)*.82],[S(a+PI/2)*.82,1.45,C(a+PI/2)*.82],.035,P.YEL,8);k.st([S(a)*.58,2.45,C(a)*.58],[S(a+PI/2)*.58,2.45,C(a+PI/2)*.58],.035,P.YEL,8)}
    k.cy(.5,.5,.1,0,3.52,0,P.DRK,0,24);k.cy(.2,.24,.38,0,3.78,0,P.TEA,1,20);k.la([[.3,3.96],[.2,4.12],[0,4.18]],0,0,0,P.DRK,0,20);k.la([[0,2.5],[.1,2.48],[.17,2.3],[.21,2.05],[.31,1.9],[.29,1.88]],0,0,0,'#d8a54a',0,26);k.sp(.07,0,1.9,0,'#8a6a32');k.st([0,2.5,0],[0,3.5,0],.025,P.STL);
@@ -131,10 +126,9 @@ api.update=(dt,t,o)=>{const{scene,cam,U,dome,specks,hemi,sun}=X,c=cam.position,n
   const lv=o.on?calm(c.x,c.z,level(c.x,c.z,t)):1e9,out=o.on&&(c.y>lv||!!o.above);api.air=o.on&&(c.y>lv-.12||!!o.above);uni.uUnder.value=out?0:1;sea.visible=near;dome2.visible=out;dome.visible=!out;specks.visible=!out;
   if(near){sea.position.set(c.x,0,c.z);dome2.position.copy(c);sea.material.transparent=!out;sea.material.depthWrite=out||c.y>SEA-20}
   if(o.on&&o.above&&!was)was=true; // woke up aboard: no splash
-  if(o.on&&out!=was){const sp=Math.abs(c.y-lastY)/Math.max(dt,.001);splash(c.x-S(cam.rotation.y)*1.1,c.z-C(cam.rotation.y)*1.1,Math.min(46,12+sp*4|0),1.3+Math.min(3,sp*.28),t);if(out)wet=1;else X.bubble&&X.bubble(c.x,c.y-.6,c.z,14,.7);was=out}lastY=c.y;
+  if(o.on&&out!=was){const sp=Math.abs(c.y-lastY)/Math.max(dt,.001);splash(c.x-S(cam.rotation.y)*1.1,c.z-C(cam.rotation.y)*1.1,Math.min(46,12+sp*4|0),1.3+Math.min(3,sp*.28),t);if(!out&&X.bubble)X.bubble(c.x,c.y-.6,c.z,14,.7);was=out}lastY=c.y;
   if(out){const d=U.uDay.value,q=uni.uDusk.value;U.uSun.value=.015;scene.fog.density=.0022;scene.fog.color.setRGB(mix(.03,.46,d)+.3*q,mix(.06,.66,d)*(1-.25*q),mix(.1,.74,d)*(1-.35*q));hemi.intensity*=1.5;sun.intensity*=1.12}
   if(X.fx&&X.fx.ao){if(near&&ao0==null)ao0=X.fx.aoOn;if(ao0){X.fx.ao(near?ao0*ss(-14,-34,c.y-SEA):ao0);if(!near)ao0=null}}
-  wet=Math.max(0,wet-dt/3.4);lens.visible=out&&wet>0;lens.material.uniforms.k.value=wet;lens.material.uniforms.as.value=cam.aspect;
   // buoy rides the waves
   {const b=buoy.position,y=level(b.x,b.z,t),e=1.3,dx=(level(b.x+e,b.z,t)-level(b.x-e,b.z,t))/(2*e),dz=(level(b.x,b.z+e,t)-level(b.x,b.z-e,t))/(2*e);b.y=mix(b.y,y-.1,Math.min(1,dt*5));buoy.rotation.set(dz*.9+S(t*.9)*.05,S(t*.1)*.6,-dx*.9+C(t*.7)*.05);
    end.set(0,-1.45,0).applyEuler(buoy.rotation).add(b).sub(tie.position);tie.scale.y=end.length();tie.quaternion.setFromUnitVectors(UP,end.normalize())}

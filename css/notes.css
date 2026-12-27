@@ -10,7 +10,8 @@
 .notes #garden .city{position:absolute;left:-2%;top:-2%;width:104%;height:104%;object-fit:cover;object-position:62% 60%;animation:drift 32s ease-in-out infinite alternate}
 .notes #garden .shade{background:linear-gradient(#03182c33,#03182c00 40%,#03182c80)}
 .notes #boot:not(.ready) #garden .shade{background:#03182c8c}
-/* the picture stays behind the menu */
+/* the picture stays behind the menu, and stands still there: sliding it by parts of a pixel softens fine lines */
+.notes #boot.ready #garden .city{animation:none}
 .notes #boot.ready #garden{opacity:1;visibility:visible}
 
 /* loading: an automatic reply to Jerry, another one each time */
