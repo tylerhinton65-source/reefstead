@@ -438,7 +438,7 @@ function rooms(k){
   rb(k,.95,.2,.42,.02,ON,0,END+.3,'#b98a5a',0,0,16);rb(k,.95,.2,.24,.02,ON,.2,END+.2,'#b98a5a',0,0,16);
   k.pipe([[-3,.32,END-.16],[-3.4,.1,-3.1],[-3.9,.25,-3.6]],.02,'#d8c79a');k.pipe([[5.9,.32,END-.16],[6,.15,-3.1],[6.1,.1,-3.6]],.02,'#d8c79a')
 }
-const parts={cash:{at:[0,-9,0],mk:k=>stack(k,0,0,0,4)}};
+const parts={cash:{at:[0,-9,0],mk:cash}};
 const pictures={
   shop:{at:[-.4,2.5,5.1],w:5.6,h:.75,ry:PI,px:[1120,150],draw:(x,W,H)=>{x.fillStyle='#f0ead9';x.fillRect(0,0,W,H);text(x,'HONEST HANK\'S BOATS',W/2,H*.62,H*.56,'#8d4a38',700);text(x,'They float when they leave',W/2,H*.9,H*.2,'#4c6a72',600)}},
   price:{at:[1.047,1.003,-1.584],w:.84,h:.66,ry:-.18,rx:-.13,px:[504,396],draw:(x,W,H)=>{x.fillStyle='#22312f';x.fillRect(0,0,W,H);
