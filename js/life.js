@@ -51,31 +51,33 @@ function dome(k,sp){
   k.la([[0,-.16],[.42,-.1],[.5,.02],[.36,.16],[.14,.24],[0,.25]],0,hub,0,PET,0,28);
   k.beacon(0,hub+.2,0,'#3cf08c',3.4,.9);
   // the grow light hangs over the beds
-  k.to(1.5,.09,0,4.25,0,HUL,0,PI/2,0,TAU,52);
-  k.to(1.5,.05,0,4.16,0,GROW,.95,PI/2,0,TAU,52);
-  for(let i=0;i<4;i++){const a=i*PI/2+PI/4;k.st([S(a)*1.5,4.3,C(a)*1.5],[S(a)*.3,hub-.1,C(a)*.3],.022,GRY,6)}
+  k.to(2.05,.09,0,4.25,0,HUL,0,PI/2,0,TAU,60);
+  k.to(2.05,.05,0,4.16,0,GROW,.95,PI/2,0,TAU,60);
+  for(let i=0;i<4;i++){const a=i*PI/2+PI/4;k.st([S(a)*2.05,4.3,C(a)*2.05],[S(a)*.3,hub-.1,C(a)*.3],.022,GRY,6)}
   if(big){
     // a second light over the outer beds, held by struts from the glass. Hanging baskets are part of the beds
     k.to(LAMP[0],.08,0,LAMP[1],0,HUL,0,PI/2,0,TAU,72);
     k.to(LAMP[0],.045,0,LAMP[1]-.08,0,GROW,.95,PI/2,0,TAU,72);
-    for(let i=0;i<n;i++){const a=i/n*TAU+PI/n,[r,y]=top(.62);k.st([S(a)*LAMP[0],LAMP[1]+.05,C(a)*LAMP[0]],[S(a)*r,y-.05,C(a)*r],.022,GRY,6)}
-    // garden paths: a cross and two rings of pale stone, a hair above the floor
-    const stone='#dccfae',edge='#8f9c84';
-    for(const[a,b]of[[OUT+.06,2.86],[4.62,5.5]])k.add(new T.RingGeometry(a,b,72).rotateX(-PI/2),stone,0,k.m(0,.012,0),7);
-    for(let d=0;d<4;d++)k.at(0,0,0,d*PI/2,()=>{
-      k.add(new T.PlaneGeometry(1.16,1.9).rotateX(-PI/2),stone,0,k.m(0,.01,3.75),7);
-      for(let i=0;i<3;i++)k.add(new T.PlaneGeometry(1.3,2.1).rotateX(-PI/2),stone,0,k.m((i-1)*5,.008,6.35),7);
-      k.fine(()=>{for(let i=0;i<22;i++)k.sp(.05+hash(i,d)*.05,(i%2?-1:1)*(.62+hash(i,4)*.04),.01,2.9+i*.075,edge,0,1.2,.5,1,7)})
-    })
+    for(let i=0;i<n;i++){const a=i/n*TAU+PI/n,[r,y]=top(.8);k.st([S(a)*LAMP[0],LAMP[1]+.05,C(a)*LAMP[0]],[S(a)*r,y-.05,C(a)*r],.022,GRY,6)}
   }
+  // garden paths of pale stone, a hair above the floor: around the mast, out between the beds, and around them
+  const stone='#dccfae',edge='#8f9c84',flat=(g,x,y,z)=>k.add(g.rotateX(-PI/2),stone,0,k.m(x,y,z),7);
+  flat(new T.CircleGeometry(1.02,48),0,.012,0);
+  flat(new T.RingGeometry(OUT+.06,big?3.98:3.72,72),0,.012,0);
+  for(let d=0;d<4;d++)k.at(0,0,0,d*PI/2,()=>{
+    flat(new T.PlaneGeometry(.84,OUT-.8),0,.01,(OUT+.92)/2);
+    if(big)flat(new T.PlaneGeometry(1.16,2.3),0,.01,5.05);
+    k.fine(()=>{for(let i=0;i<(big?22:14);i++)k.sp(.04+hash(i,d)*.045,(i%2?-1:1)*(i>13?.55:.4),.01,i>13?4.1+(i-14)*.24:1.1+i*.14,edge,0,1.2,.5,1,7)})
+  });
+  for(const c of sp.cells)c.e.forEach((e,d)=>{if(e=='door'||e=='hatch')k.at(c.x*5,0,c.z*5,d*PI/2,()=>flat(new T.PlaneGeometry(1.3,2),0,.008,1.2))});
   // water mast in the middle of the beds
   k.cy(.13,.17,2.1,0,1.05,0,HUL,0,20);
   k.to(.15,.03,0,1.5,0,COR,0,PI/2,0,TAU,24);
   k.sp(.17,0,2.18,0,ICE,.6,1,.8,1,20);
   for(let i=0;i<4;i++){
     const a=i*PI/2+PI/4;
-    k.pipe([[0,1.95,0],[S(a)*.55,2.1,C(a)*.55],[S(a)*1.05,1.85,C(a)*1.05]],.025,GRY);
-    k.la([[.02,.07],[.09,0],[0,.01]],S(a)*1.05,1.79,C(a)*1.05,TEA,0,16)
+    k.pipe([[0,1.95,0],[S(a)*1,2.22,C(a)*1],[S(a)*1.95,1.95,C(a)*1.95]],.025,GRY);
+    k.la([[.02,.07],[.09,0],[0,.01]],S(a)*1.95,1.89,C(a)*1.95,TEA,0,16)
   }
   k.fine(()=>{
     for(let i=0;i<24;i++){const a=i/24*TAU;k.sp(.035,S(a)*(R+.25),3.76,C(a)*(R+.25),STL,0,1,.6,1,8)}
@@ -83,76 +85,106 @@ function dome(k,sp){
 }
 
 /* ---- the beds are curved, so `arc` says whether a point of the floor (in the bed's own space) is within g of one ----
-   one quarter of the round bed. The middle of the dome is at -BED, -BED from its own middle ---- */
-const BED=.95,IN=.36,OUT=1.78;
-function quarter(a,b,gap){ // outline of a quarter ring, with straight sides kept `gap` off the axes
-  const s=new T.Shape,n=14,P=[],arc=(r,up)=>{
-    const g=Math.asin(gap/r);
-    for(let i=0;i<=n;i++){const t=g+(PI/2-2*g)*(up?i/n:1-i/n);P.push([C(t)*r-BED,-(S(t)*r-BED)])}
-  };
-  arc(b,true);
-  arc(a,false);
-  P.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));
-  s.closePath();
-  return s
-}
-/* ---- the big dome's outer beds: eight long curved ones in a ring, two in each quarter, with room to walk between ----
-   The middle of the dome is at 0, -ARC from the bed's own middle, so outward is +z. Even beds are the mirror image of odd ones */
-const TILT=.4866,BASKET=3.05,ARC=3.64,A0=2.92,A1=4.42,LAMP=[3.64,4.75];
-function arc(g){ // g: how far in from its edge
-  const s=new T.Shape,n=12,mid=TILT,P=[],side=(r,up)=>{
-    const a=Math.asin((.62+g)/r),b=PI/4-Math.asin((.05+g)/r);
-    for(let i=0;i<=n;i++){const t=a+(b-a)*(up?i/n:1-i/n)-mid;P.push([S(t)*r,ARC-C(t)*r])}
-  };
-  side(A1-g,true);
-  side(A0+g,false);
-  P.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));
-  s.closePath();
-  return s
-}
-const rows=[[3.28,3],[3.68,4],[4.08,4]].flatMap(([r,n])=>Array.from({length:n},(_,i)=>{const t=(i+.5-n/2)*1.86/n/r;return[S(t)*r,C(t)*r-ARC]}));
-const spots=[[.72,.5],[1.12,.28],[1.12,.72],[1.5,.17],[1.5,.5],[1.5,.83]].map(([r,t])=>[C(t*PI/2)*r-BED,S(t*PI/2)*r-BED]);
-ITEMS.domebed={n:'Dome bed',w:1.6,d:1.6,h:1.5,fixed:1,yield:2,grow:spots,gy:.5,arc:(x,z,g)=>Math.hypot(x+BED,z+BED)<OUT+g&&Math.min(x,z)>-BED-g,mk(k){
-  const s=quarter(IN,OUT,.12);
-  s.holes.push(quarter(IN+.08,OUT-.08,.2));
-  k.add(new T.ExtrudeGeometry(s,{depth:.48,bevelEnabled:true,bevelSize:.02,bevelThickness:.02,bevelSegments:2}).rotateX(-PI/2),HUL,0,k.m(0,.04,0),15);
-  k.add(new T.ShapeGeometry(quarter(IN+.06,OUT-.06,.18)).rotateX(-PI/2),'#4a3022',0,k.m(0,.47,0),20);
-  k.fine(()=>{for(let i=0;i<26;i++){
-    const r=IN+.16+hash(i,3)*(OUT-IN-.32),t=.2+hash(i,8)*(PI/2-.4);
-    k.sp(.03+hash(i,1)*.03,C(t)*r-BED,.47,S(t)*r-BED,i%3?'#5a3b2a':'#3c261a',0,1.3,.5,1,7)
-  }});
-  // a glowing line around the outside, and a small gauge
-  const L=[];
-  for(let i=0;i<=10;i++){const t=.1+(PI/2-.2)*i/10;L.push([C(t)*(OUT+.025)-BED,.3,S(t)*(OUT+.025)-BED])}
-  k.pipe(L,.02,TEA,1)
-}};
-
-for(const flip of[1,-1])ITEMS[flip>0?'archbed':'archbed2']={n:'Long dome bed',w:2.15,d:1.44,h:1.6,fixed:1,yield:2,grow:rows,gy:.5,arc(x,z,g){
-  const r=Math.hypot(x,z+ARC),t=Math.atan2(x*flip,z+ARC)+TILT;
-  return r>A0-g&&r<A1+g&&r*S(t)>.62-g&&r*S(PI/4-t)>.05-g
-},mk(k){
-  const shape=g=>flip>0?arc(g):new T.Shape(arc(g).getPoints(1).map(p=>new T.Vector2(-p.x,p.y)).reverse()),s=shape(0);
+   Each shape comes in two sizes. The small ones are from before Dec 27 2026: they stay in the game for saved domes where furniture
+   stands in the way of the big ones (SUPPORT.upgrade in js/game/life.js) ---- */
+const MAST=.24; // you can walk up to the water mast, but not through it
+const soilBits=(k,n,at)=>k.fine(()=>{for(let i=0;i<n;i++){const[x,z]=at(hash(i,3),hash(i,8));k.sp(.03+hash(i,1)*.035,x,.47,z,i%3?'#5a3b2a':'#3c261a',0,1.3,.5,1,7)}});
+function trough(k,shape){
+  const s=shape(0);
   s.holes.push(new T.Path(shape(.09).getPoints(1)));
-  k.add(new T.ExtrudeGeometry(s,{depth:.46,bevelEnabled:true,bevelSize:.02,bevelThickness:.02,bevelSegments:2}).rotateX(-PI/2),HUL,0,k.m(0,.04,0),15);
-  k.add(new T.ShapeGeometry(shape(.07)).rotateX(-PI/2),'#4a3022',0,k.m(0,.47,0),20);
-  k.fine(()=>{for(let i=0;i<34;i++){const r=A0+.2+hash(i,3)*1.05,t=(hash(i,8)-.5)*1.9/r;k.sp(.03+hash(i,1)*.03,S(t)*r,.475,C(t)*r-ARC,i%3?'#5a3b2a':'#3c261a',0,1.3,.5,1,7)}});
-  // a glowing line along the outside
-  const L=[];
-  for(let i=0;i<=10;i++){const t=(i/10-.5)*.48-.02*flip;L.push([S(t)*(A1+.025),.3,C(t)*(A1+.025)-ARC])}
-  k.pipe(L,.02,TEA,1);
-  // the basket that hangs from the light above
-  k.la([[0,-.2],[.13,-.17],[.23,-.05],[.25,.05],[.22,.05],[.2,-.02],[0,-.02]],0,BASKET,0,COR,0,24);
-  k.fine(()=>{for(let i=0;i<3;i++){const a=i*TAU/3;k.st([S(a)*.23,BASKET+.04,C(a)*.23],[0,LAMP[1]-.55,0],.008,GRY,5)}});
-  k.st([0,LAMP[1]-.56,0],[0,LAMP[1]-.1,0],.01,GRY,5)
-},pl(k){
-  // trailing ivy and a few flowers in the basket
-  for(let i=0;i<34;i++){const a=i*2.4;leaf(k,S(a)*.06,BASKET+.02,C(a)*.06,.2+hash(i,1)*.12,.05,a,.9-hash(i,2)*.7,.5,i%3?'#5aa04a':'#86c25c',3)}
-  for(let i=0;i<9;i++){
-    const a=i/9*TAU+.3,l=.35+hash(i,6)*.55;
-    for(let j=0;j<l*14;j++){const y=BASKET-j*.07,r=.25+.03*S(j+i);leaf(k,S(a)*r,y,C(a)*r,.1,.035,a+(j%2?1:-1)*.9,.1,.5,j%3?'#4c9247':'#79b558',2)}
+  k.add(new T.ExtrudeGeometry(s,{depth:.47,bevelEnabled:true,bevelSize:.02,bevelThickness:.02,bevelSegments:2}).rotateX(-PI/2),HUL,0,k.m(0,.04,0),15);
+  k.add(new T.ShapeGeometry(shape(.07)).rotateX(-PI/2),'#4a3022',0,k.m(0,.47,0),20)
+}
+/* a quarter of the round bed in the middle. o: how far its own middle is from the dome's on both axes, a and b: from where to where,
+   gap: half of the path between two quarters */
+function quarterBed({o,a,b,gap,big,w,spots}){
+  const shape=g=>{ // g: how far in from its edge
+    const s=new T.Shape,n=18,P=[],side=(r,up)=>{
+      const e=Math.asin((gap+g)/r);
+      for(let i=0;i<=n;i++){const t=e+(PI/2-2*e)*(up?i/n:1-i/n);P.push([C(t)*r-o,-(S(t)*r-o)])}
+    };
+    side(b-g,true);
+    side(a+g,false);
+    P.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));
+    s.closePath();
+    return s
+  };
+  return{n:'Dome bed',w,d:w,h:1.5,fixed:1,big,yield:big?3:2,gy:.5,
+    grow:spots.map(([r,t])=>[C(t*PI/2)*r-o,S(t*PI/2)*r-o]),
+    arc(x,z,g){
+      x+=o;
+      z+=o;
+      const r=Math.hypot(x,z);
+      return r<MAST+g||r>a-g&&r<b+g&&Math.min(x,z)>gap-g
+    },
+    mk(k){
+      trough(k,shape);
+      soilBits(k,big?46:26,(u,v)=>{const r=a+.16+u*(b-a-.32),e=Math.asin((gap+.15)/r),t=e+v*(PI/2-2*e);return[C(t)*r-o,S(t)*r-o]});
+      // a glowing line around the outside
+      const L=[],e=Math.asin(gap/b);
+      for(let i=0;i<=12;i++){const t=e+(PI/2-2*e)*i/12;L.push([C(t)*(b+.025)-o,.3,S(t)*(b+.025)-o])}
+      k.pipe(L,.02,TEA,1)
+    }
   }
-  for(let i=0;i<10;i++){const a=i*2.4+1,r=.08+hash(i,9)*.14;for(let j=0;j<5;j++)leaf(k,S(a)*r,BASKET+.15+hash(i,4)*.06,C(a)*r,.055,.022,j*TAU/5,.35,.1,flip>0?'#ff9db8':'#ffd166',2)}
-}};
+}
+const row=(r,n,lo,hi)=>Array.from({length:n},(_,i)=>[r,n>1?lo+(hi-lo)*i/(n-1):.5]);
+const BED=.95,BED2=1.725,OUT=3;
+ITEMS.domebed=quarterBed({o:BED,a:.36,b:1.78,gap:.1,w:1.6,spots:[[.72,.5],[1.12,.28],[1.12,.72],[1.5,.17],[1.5,.5],[1.5,.83]]});
+ITEMS.domebedbig=quarterBed({o:BED2,a:1.05,b:OUT,gap:.45,big:1,w:2.55,spots:[...row(1.36,2,.38,.62),...row(1.84,3,.26,.74),...row(2.3,4,.2,.8),...row(2.74,5,.16,.84)]});
+
+/* the big dome's outer beds: eight long curved ones in a ring, two in each quarter, with room to walk between.
+   m: how far the middle of the bed is from the dome's, straight out along +z. Even beds are the mirror image of odd ones */
+const ARC=3.64,ARC2=5.05,LANE=.62,SLIT=.05;
+const tilt=m=>(Math.asin(LANE/m)+PI/4-Math.asin(SLIT/m))/2;
+const LAMP=[ARC2,5.1],BASKET=3.05,BASKET2=3.5;
+function longBed({m,a,b,flip,big,w,d,rows,basket,wire}){
+  const mid=tilt(m),ends=(r,g)=>[Math.asin((LANE+g)/r)-mid,PI/4-Math.asin((SLIT+g)/r)-mid];
+  const shape=g=>{
+    const s=new T.Shape,n=14,P=[],side=(r,up)=>{
+      const[p,q]=ends(r,g);
+      for(let i=0;i<=n;i++){const t=p+(q-p)*(up?i/n:1-i/n);P.push([S(t)*r*flip,m-C(t)*r])}
+    };
+    side(b-g,true);
+    side(a+g,false);
+    if(flip<0)P.reverse();
+    P.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));
+    s.closePath();
+    return s
+  };
+  return{n:'Long dome bed',w,d,h:1.6,fixed:1,big,yield:big?3:2,gy:.5,
+    grow:rows.flatMap(([r,n])=>{const[p,q]=ends(r,.26);return Array.from({length:n},(_,i)=>{const t=p+(q-p)*i/(n-1);return[S(t)*r*flip,C(t)*r-m]})}),
+    arc(x,z,g){
+      const r=Math.hypot(x,z+m),t=Math.atan2(x*flip,z+m)+mid;
+      return r>a-g&&r<b+g&&r*S(t)>LANE-g&&r*S(PI/4-t)>SLIT-g
+    },
+    mk(k){
+      trough(k,shape);
+      soilBits(k,big?60:34,(u,v)=>{const r=a+.18+u*(b-a-.36),[p,q]=ends(r,.15),t=(p+(q-p)*v)*flip;return[S(t)*r,C(t)*r-m]});
+      // a glowing line along the outside
+      const L=[],[p,q]=ends(b,0);
+      for(let i=0;i<=12;i++){const t=(p+(q-p)*i/12)*flip;L.push([S(t)*(b+.025),.3,C(t)*(b+.025)-m])}
+      k.pipe(L,.02,TEA,1);
+      // the basket that hangs over it
+      k.la([[0,-.2],[.13,-.17],[.23,-.05],[.25,.05],[.22,.05],[.2,-.02],[0,-.02]],0,basket,0,COR,0,24);
+      k.fine(()=>{for(let i=0;i<3;i++){const a=i*TAU/3;k.st([S(a)*.23,basket+.04,C(a)*.23],[0,basket+1.15,0],.008,GRY,5)}});
+      k.st([0,basket+1.14,0],[0,wire,0],.01,GRY,5)
+    },
+    pl(k){
+      // trailing ivy and a few flowers in the basket
+      for(let i=0;i<34;i++){const a=i*2.4;leaf(k,S(a)*.06,basket+.02,C(a)*.06,.2+hash(i,1)*.12,.05,a,.9-hash(i,2)*.7,.5,i%3?'#5aa04a':'#86c25c',3)}
+      for(let i=0;i<9;i++){
+        const a=i/9*TAU+.3,l=.35+hash(i,6)*.55;
+        for(let j=0;j<l*14;j++){const y=basket-j*.07,r=.25+.03*S(j+i);leaf(k,S(a)*r,y,C(a)*r,.1,.035,a+(j%2?1:-1)*.9,.1,.5,j%3?'#4c9247':'#79b558',2)}
+      }
+      for(let i=0;i<10;i++){const a=i*2.4+1,r=.08+hash(i,9)*.14;for(let j=0;j<5;j++)leaf(k,S(a)*r,basket+.15+hash(i,4)*.06,C(a)*r,.055,.022,j*TAU/5,.35,.1,flip>0?'#ff9db8':'#ffd166',2)}
+    }
+  }
+}
+for(const flip of[1,-1]){
+  const x=flip>0?'':'2';
+  ITEMS['archbed'+x]=longBed({m:ARC,a:2.92,b:4.42,flip,w:2.15,d:1.44,rows:[[3.28,3],[3.68,4],[4.08,4]],basket:BASKET,wire:8.2}); // hangs from the glass
+  ITEMS['archbedbig'+x]=longBed({m:ARC2,a:4.05,b:6.05,flip,big:1,w:3.5,d:2.3,rows:[[4.4,3],[4.87,4],[5.33,5],[5.72,5]],basket:BASKET2,wire:LAMP[1]-.1})
+}
 
 /* ---- the oxygen generator: splits seawater, glows while it runs ---- */
 ITEMS.oxygen={n:'Oxygen generator',w:1.8,d:1.15,h:2.3,out:1,mk(k){
@@ -192,5 +224,7 @@ ITEMS.oxygen={n:'Oxygen generator',w:1.8,d:1.15,h:2.3,out:1,mk(k){
   o.position.set(S(a)*.62,.62-C(a)*.62,0)
 }}]};
 
-return{dome,BED,ARC,TILT,RIM,TALL}
+// where the beds stand, for js/game/life.js: the size there is now, and the small one from before
+const BIG={bed:BED2,arc:ARC2,tilt:tilt(ARC2),x:'big'},SMALL={bed:BED,arc:ARC,tilt:tilt(ARC),x:''};
+return{dome,BIG,SMALL,RIM,TALL}
 })();
