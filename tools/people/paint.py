@@ -29,6 +29,9 @@ Image.fromarray((m[...,0]*255).astype('uint8')).resize((512,512)).save('/tmp/rb/
 c=rd('Business_Male_07/body_color');L=lum(c);b=c[...,2]-c[...,0]
 jean=((y<.432)&((x<.29)|(x>.71)))[...,None]&(L<.93);beltz=((y<.03))[...,None]
 c=np.where(jean&~beltz,(.05+.32*L+.0*c)*np.array([.86,.92,1.06]),c)
+# the waistband and the belt loops are cloth too: everything up there that is not the leather or the buckle
+buckle=(x>.7755)&(x<.8)&(y<.0275);band=(y<.0312)&((x<.29)|(x>.71))&~buckle&(c[...,0]-c[...,2]<=.015)
+k=np.clip((L-.16)/.10,0,1)*band[...,None];c=c*(1-k)+(.05+.32*L)*np.array([.86,.92,1.06])*k
 skin=(c[...,0]-c[...,2]>.12)[...,None]
 shirt=(((y>.08)&(y<.83)&(x>.32)&(x<.68))|((y>.44)&(y<.83)&((x<.32)|(x>.68))))[...,None]&(L>.35)&~skin
 c=np.where(shirt,c*np.array([.80,.89,1.0]),c)
