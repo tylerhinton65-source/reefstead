@@ -163,18 +163,18 @@ function berth(b,s){
   const a=(s&1?1:-1)*RAIL,e=s&2?-1:1,at=l=>{const[x,z]=world(b.m,a,l);return{x:b.x+x,z:b.z+z}};
   return{in:at(-e*HALF),out:at(e*HALF),lead:at(e*LEAD),y:b.y+STATIONKIT.BEAM}
 }
-function slot(b,to){
-  if(!b.m)return 0;
-  const used=lines(b).map(({l})=>l.a==b?l.sa:l.sb);
-  let best=0,bv=1e9;
-  for(let s=0;s<4;s++){
-    const q=berth(b,s),ax=q.lead.x-q.out.x,az=q.lead.z-q.out.z,dx=to.x-q.lead.x,dz=to.z-q.lead.z,
-      v=Math.hypot(dx,dz)-(ax*dx+az*dz)/(Math.hypot(ax,az)*(Math.hypot(dx,dz)||1))*14
-        +(used.includes(s)?400:used.includes(s^2)?60:0)+Math.max(0,H(q.lead.x,q.lead.z)+1.5-q.y)*20
-        +(city.b.some(o=>o!=b&&o!=to&&Math.hypot(o.x-q.lead.x,o.z-q.lead.z)<TYPES[o.t].r+3)?200:0);
-    if(v<bv){bv=v;best=s}
-  }
-  return best
+const usedBy=b=>lines(b).map(({l})=>l.a==b?l.sa:l.sb);
+const taken=(b,s)=>b.m&&usedBy(b).includes(s)?1:0;
+// all four, the likeliest first
+function slots(b,to){
+  if(!b.m)return[0];
+  const used=usedBy(b),score=s=>{
+    const q=berth(b,s),ax=q.lead.x-q.out.x,az=q.lead.z-q.out.z,dx=to.x-q.lead.x,dz=to.z-q.lead.z;
+    return Math.hypot(dx,dz)-(ax*dx+az*dz)/(Math.hypot(ax,az)*(Math.hypot(dx,dz)||1))*14
+      +(used.includes(s)?400:used.includes(s^2)?60:0)+Math.max(0,H(q.lead.x,q.lead.z)+1.5-q.y)*20
+      +(city.b.some(o=>o!=b&&o!=to&&Math.hypot(o.x-q.lead.x,o.z-q.lead.z)<TYPES[o.t].r+3)?200:0)
+  };
+  return[0,1,2,3].map(s=>[score(s),s]).sort((p,q)=>p[0]-q[0]).map(q=>q[1])
 }
 // two tracks can share a side. The second train waits outside until the first has left
 const shares=(b,l,o)=>o!=l&&(o.a==b?o.sa&1:o.b==b?o.sb&1:-1)==(l.a==b?l.sa&1:l.sb&1);
@@ -195,10 +195,14 @@ const cost=(a,b)=>PRICE.map(v=>Math.ceil(away(a,b)*v));
 const lack=c=>G.dev?[]:c.map((n,i)=>[n-G.res[RK[i]],RK[i]]).filter(q=>q[0]>0);
 const pays=(c,s)=>{if(c&&!(G.dev&&s<0)){c.forEach((n,i)=>G.res[RK[i]]+=n*s);resHud()}};
 const refund=c=>pays(c,1);
+// a train takes it easy: a new track may only climb so much. Tracks from before this rule stay
+const tooSteep=k=>`Too steep for a calm ride. A track may climb ${Math.round(TRACK.STEEP*100)} m in every 100 m, and this one would climb ${
+  Math.max(Math.round(k*100),Math.round(TRACK.STEEP*100)+1)}. Try stations further apart, or closer to the same height`;
 function lay(a,b){
   const c=cost(a,b),no=lack(c);
   if(no.length)return say(`This track needs ${no.map(q=>q[0]+' more '+q[1]).join(' and ')}`);
-  const l=addL(a,b);
+  const l=addL(a,b,null,null,true);
+  if(l&&!l.pts)return say(tooSteep(l.steep));
   if(!l)return say('No clear way through. Try moving one of the stations');
   if(!G.dev){pays(c,-1);l.paid=c}
   SOUND.place();
@@ -399,6 +403,6 @@ function loadM(s){
   city.l.forEach((l,i)=>{const q=s.mono&&s.mono.l&&s.mono.l[i];if(q&&q[2])l.paid=q[2]});
   link()
 }
-return{hop,step,dump:dumpM,load:loadM,fit,fill,whole,upper,adopt,doors,clash,blockedTrack,berth,slot,held,stand,solid,tall,buttons,tracks,lay,cost,name,board,goUp,link,open,off,
+return{hop,step,dump:dumpM,load:loadM,fit,fill,whole,upper,adopt,doors,clash,blockedTrack,berth,slots,taken,held,stand,solid,tall,buttons,tracks,lay,cost,name,board,goUp,link,open,off,
   get trip(){return trip},get rode(){return rode}}
 })();
