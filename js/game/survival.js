@@ -188,7 +188,7 @@ function gather(dt){
     // something still picked, like a building, must never keep the tool from working
     if(sel)select(null);
     if(D.card)closeCard();
-    if(TOOLBAR.held=='build')TOOLBAR.use('multi');
+    if(TOOLBAR.held=='build'||TOOLBAR.held=='none')TOOLBAR.use('multi');
     NEEDS.tip(va);
     vb.set(best.x+Math.sin(U.uT.value*31)*.12,best.y+.4*best.s,best.z+Math.cos(U.uT.value*27)*.12);
     shine();
@@ -286,11 +286,11 @@ function storyGoal(){
       return[!short(t)?`You can build ${nm}: ${coarse?'tap Builder':'press '+TOOLBAR.builderKey()}`:`For ${nm}: `+L.map(([k,q])=>`${k} ${Math.min(q,have(k))}/${q}`).join(', '),n/q*100]
     };
   if(SOLO){
-    const first=LEAKS.goal()||TROUBLE.goal()||NEEDS.urgent()||GUIDE.goal()||TOOLBAR.goal(w);
+    // far from home the first steps wait, and come back when you do
+    const near=!D.on||GUIDE.home(140),first=LEAKS.goal()||TROUBLE.goal()||NEEDS.urgent()||GUIDE.goal(near)||near&&TOOLBAR.goal(w);
     if(first)return first;
     // what to build next is for when you are at home. Out exploring, only what you can do out there
-    const home=GUIDE.home(140);
-    return home&&(COLONY.soon(w)||SUPPORT.goal(w)||COLONY.goal(w))||NEEDS.goal(w)||home&&POWER.goal(w)||NOGOAL
+    return near&&(COLONY.soon(w)||SUPPORT.goal(w)||COLONY.goal(w))||NEEDS.goal(w,near)||near&&POWER.goal(w)||NOGOAL
   }
   for(const t of['pods','turbine','kelp','terrace'])if(!has(t))return w(t);
   if(!has('spire'))return best>=20?w('spire'):[`Command Spire at 20 residents`,pop/20*100];

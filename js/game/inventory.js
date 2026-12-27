@@ -12,7 +12,8 @@ const THINGS={
   scoot:{n:'Dive scooter',s:'Scooter',pic:'scooter',tool:'scoot',have:()=>hasScooter(),txt:'Pulls you along, quicker than swimming. Press its slot again to put it away.'},
   flask:{n:'Flask',pic:'flask',have:()=>S.made.has('flask'),n1:()=>S.sips,use:()=>NEEDS.take('flask'),txt:'Holds two drinks. Fills itself at home.'},
   tin:{n:'Lunch tin',s:'Lunch',pic:'tin',have:()=>S.made.has('tin'),n1:()=>S.tin,use:()=>NEEDS.take('tin'),txt:'Holds three meals. Packs itself from your stores.'},
-  grapes:{n:'Sea grapes',s:'Grapes',pic:'grapes',have:()=>S.forage>0,n1:()=>S.forage,use:()=>NEEDS.take('grapes'),txt:'Eat them now, or carry them home to your stores.'}
+  grapes:{n:'Sea grapes',s:'Grapes',pic:'grapes',have:()=>S.forage>0,n1:()=>S.forage,use:()=>NEEDS.take('grapes'),txt:'Eat them now, or carry them home to your stores.'},
+  none:{n:'Empty hands',s:'Hands',pic:'hand',tool:'none',have:()=>true,txt:'Puts your tools away. Press its slot again for the multitool.'}
 };
 let slots=[],known=new Set,pick=null,last='';
 const at=id=>slots.indexOf(id);
@@ -24,9 +25,10 @@ function reset(d){
   pick=null;
   last='';
   if(d&&d.o)TOOLBAR.use('scoot'); // it was out when this was saved
+  if(d&&d.e)TOOLBAR.use('none');
   toggle(false,true)
 }
-const dump=()=>({q:slots,k:[...known],...(TOOLBAR.held=='scoot'?{o:1}:{})});
+const dump=()=>({q:slots,k:[...known],...(TOOLBAR.held=='scoot'?{o:1}:TOOLBAR.held=='none'?{e:1}:{})});
 // something new goes in the first empty slot, but never comes back by itself after the player takes it off
 function sync(){
   // dev mode only lends the scooter
