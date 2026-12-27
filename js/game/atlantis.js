@@ -36,6 +36,10 @@ float joints(vec2 u,vec2 size,float w){vec2 g=u/size;g.x+=.5*mod(floor(g.y),2.)+
 vec2 board(vec2 u){float r=floor(u.y/.46);return vec2(u.x/5.6+h1(vec2(r,5.))*7.,r);}
 float gaps(vec2 u,float w){vec2 b=board(u);float e=(.5-abs(fract(u.y/.46)-.5))*.46,x=(.5-abs(fract(b.x)-.5))*5.6;return 1.-smoothstep(w*.3,w,min(e,x));}
 // a heap of coins: which one is on top here (how high it lies, its number, how far from its middle)
+// barnacles: rings of all sizes that never line up
+float barn(vec2 u){vec2 i=floor(u),f=u-i;float b=0.;
+  for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(float(x),float(y));float a=h1(i+g+3.),e=h1(i+g+29.),r=.14+.34*a*a;float l=length(g+vec2(a,e)-f)/r;b=max(b,step(.35,h1(i+g+51.))*(1.-smoothstep(.75,1.,l))*(.35+.65*smoothstep(.1,.45,l)));}
+  return b;}
 vec3 coin(vec2 u){vec2 i=floor(u),f=u-i;vec3 b=vec3(-1.,0.,1.);
   for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(float(x),float(y));float a=h1(i+g),e=h1(i+g+17.);float l=length(g+.5+.6*(vec2(a,e)-.5)-f);if(l<.6&&e>b.x)b=vec3(e,a,l);}
   return b;}
@@ -48,7 +52,7 @@ float stoneH(vec3 w,vec2 u,float px){
   if(kd(42.))h+=.13*smoothstep(.13,.07,keyed(u)*.66)+.1*smoothstep(.07,.03,min(u.y,1.-u.y));
   if(kd(43.)){vec2 q=u*vec2(1.,1.15);q.x+=.5*mod(floor(q.y),2.);vec2 f=fract(q);h=.08*f.y-.09*smoothstep(.42,.5,abs(f.x-.5))+.03*n+.02*v3(w*6.);}
   if(kd(47.))h-=.035*smoothstep(.022,.0,abs(v3(w*vec3(.6,.35,.6)+7.)+.12*v3(w*2.3)-.56))*smoothstep(.5,.66,v3(w*.23+2.));
-  if(kd(50.)){vec2 b=board(u);h=.03*n-.045*gaps(u,.05)*(1.-smoothstep(.03,.2,px))+.02*h1(floor(b)+3.)+nr*.012*v3(vec3(u.x*1.1,u.y*26.,b.y*3.));}
+  if(kd(50.)){vec2 b=board(u);h=.03*n-.045*gaps(u,.05)*(1.-smoothstep(.03,.2,px))-.03*pow(abs(fract(u.y/.46)-.5)*2.,5.)*nr+nr*.005*v3(vec3(u.x*5.,u.y*75.,b.y))+.02*h1(floor(b)+3.)+nr*.012*v3(vec3(u.x*1.1,u.y*26.,b.y*3.));}
   if(kd(51.)){vec3 q=coin(u*5.2);h=.05*max(q.x,0.)+.012*smoothstep(.6,.5,q.z)-.008*smoothstep(.48,.42,q.z)+.06*n;}
   if(kd(52.))h=.02*v3(w*4.)+nr*.008*v3(w*19.);
   return h;}
@@ -117,7 +121,7 @@ void ruin(inout vec3 c){
     float cr=v3(vW*.42+41.),hue=v3(vW*.21+70.),sp=smoothstep(.665,.70,cr*.72+mid*.3+(fine-.5)*.22)*(kd(44.)||kd(49.)?.25:kd(47.)?.45:1.)*ins*(kd(50.)?.8:1.);
     vec3 liv=hue<.44?vec3(.62,.15,.22):hue<.62?vec3(.74,.34,.1):vec3(.34,.17,.46);
     c=mix(c,liv*(.55+.9*fine),sp*.7);
-    if(near>.02&&!kd(49.)&&ins>.5){float b=polyp(kd(50.)?vW*.95+.45*sin(vW.yzx*1.7):vW*.38);c=mix(c,vec3(.72,.68,.58)*(.45+.7*b),near*(kd(50.)?smoothstep(.62,.78,v3(vW*.9+15.))*(1.-smoothstep(.012,.04,px)):smoothstep(.55,.75,v3(vW*1.1+15.)))*smoothstep(.25,.6,b)*.75);}
+    if(near>.02&&!kd(49.)&&ins>.5){float b=kd(50.)?barn(vU*7.):polyp(vW*.38);c=mix(c,vec3(.72,.68,.58)*(.45+.7*b),near*(kd(50.)?smoothstep(.62,.78,v3(vW*.9+15.))*(1.-smoothstep(.012,.04,px)):smoothstep(.55,.75,v3(vW*1.1+15.)))*smoothstep(.25,.6,b)*.75);}
     // sand that settled on the floors
     float sd=smoothstep(.75,.95,vUp)*smoothstep(.5,.72,v3(vW*vec3(.23,.4,.23)+50.)+.15*foot);c=mix(c,vec3(.72,.62,.44)*(.8+.25*fine),sd*.85*(kd(50.)?.6*ins:1.));}
   if(gG>0.&&!kd(43.)&&!kd(51.)&&!kd(52.))c=mix(c,vec3(.92,.58,.17)*(.7+.5*fine),gG);

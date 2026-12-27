@@ -43,6 +43,7 @@ function spec(m){
   if(!stacks(m.t))return{};
   const s=SKYP(m.t),o=next(m,1),b=next(m,-1),R={};
   if(s.rad)R.n=nth(m);
+  if(m.plan)R.plan=m.plan;
   if(o){
     const q=SKYP(o.t),[x,z]=own(m,...mid(o)),whole=cellsOf(o).length==cellsOf(m).length;
     R.over={x:+x.toFixed(2),z:+z.toFixed(2),R:q.R,a:q.a,turn:(m.r^o.r)&1,flush:o.t==m.t&&!s.rad,ledge:whole}
@@ -79,11 +80,12 @@ function floor(m,x,z,pad){
 }
 function stand(m,x,z){
   if(!SKYP(m.t))return true;
-  if(floor(m,x,z,.55))return true;
   const[u,v]=own(m,x,z);
+  if(m.plan&&HOMES.hit(m,u,v,.25))return false;
+  if(floor(m,x,z,.55))return true;
   return out(m,u,v)>-.6&&ports(m).some(p=>Math.abs((x-p.i*CE)*DZ[p.d]-(z-p.k*CE)*DX[p.d])<.58&&(x-p.i*CE)*DX[p.d]+(z-p.k*CE)*DZ[p.d]>1&&edge(m,p.i,p.k,p.d)=='door')
 }
-const holds=(m,x,z)=>!SKYP(m.t)||floor(m,x,z,.4);
+const holds=(m,x,z)=>!SKYP(m.t)||floor(m,x,z,.4)&&!(m.plan&&HOMES.hit(m,...own(m,x,z),.01));
 // the great glass bowl of the dome, from outside
 function bowl(x,y,z){
   for(const m of base.m)if(m.t=='grand2'){
@@ -193,6 +195,7 @@ function raise(m){
   const q=topOf(m),f=rise(q),no=TECH.no(q.t)||(room(q)?'':SMALL)||short(q.t)||f.bad||(q.l+1>=HIGH?'This tower is as tall as it can be':'');
   if(no)return say(no);
   const me={t:q.t,i:q.i,k:q.k,l:q.l+1,y0:f.y0,r:q.r,w:{}},price=id=>{
+    me.plan=HOMES.fits(me,id)?id:0;
     const C=[...COST[q.t]],L=[];
     if(id)for(const[o,t,x,z,r]of layout(me,id))if(clearFor(o,t,x,z,r,L)){
       COST[t].forEach((v,n)=>C[n]+=v);
@@ -203,7 +206,7 @@ function raise(m){
   unlock();
   D.card={sky:q};
   card('Add a floor',`Floor ${q.l+2-lowest(m)}. What should it be? You get everything back when you take it apart.`,[
-    ...Object.keys(THEME).map(id=>[THEME[id][0]+price(id),()=>{closeCard();grow(m,id);lock()},'go']),
+    ...uses(me).map(id=>[THEME[id][0]+price(id),()=>{closeCard();grow(m,id);lock()},'go']),
     ['Empty floor'+price(),()=>{closeCard();grow(m);lock()},'go'],
     ['Cancel',()=>{closeCard();lock()}]
   ])
@@ -218,7 +221,7 @@ function grow(m,id){
   SOUND.place();
   LEVEL.apply(f.lift);
   pay(q.t,1);
-  const o={t:q.t,i:q.i,k:q.k,l:q.l+1,y0:f.y0,r:q.r,w:walls(q)};
+  const o={t:q.t,i:q.i,k:q.k,l:q.l+1,y0:f.y0,r:q.r,w:walls(q),...(HOMES.fits(q,id)?{plan:id}:{})};
   newRoom(o);
   const left=id?fill(o,id)[1]:0;
   after();
@@ -293,6 +296,7 @@ const THEME={
   gym:['Gym',[[['tread',-1.1,.5,0],['tread',0,.5,0],['tread',1.1,.5,0]],[['pbag',-.9,.5,0],['pbag',.9,.5,0],['dumb',0,1.9,PI]],SOFA,[['dumb',0,1.7,PI],['pbag',0,0,0],['towels',1.5,.9,PI]]]],
   cinema:['Movie theater',[FILM,POPCORN,FILM,SOFA],THEATER],
   pool:['Swimming pool',[[['pool',0,-.05,0]],REST,[['monst',-1.6,.8,0],['towels',0,2,PI],['palm',1.6,.8,0]],REST]],
+  flats:['Apartments',[]],
   shops:['Shops',[[['shclo',0,1.1,PI],['fern',-1.9,.6,0]],[['shgift',0,1.1,PI],['palm',1.9,.6,0]],[['shflo',0,1.1,PI],['monst',-1.9,.6,0]],CAFE]]
 };
 const MARKET=[
@@ -313,6 +317,13 @@ function layout(m,id){
     (m.parts||[]).forEach((p,n)=>{for(let i=0;i<12;i++)put(p,(i+.5)*PI/6,10.3,0,VIEW[(i+n)%3])});
     return L
   }
+  if(HOMES.fits(m,id)){
+    for(const[t,u,v,q,up]of HOMES.things()){
+      const[x,z]=world(m,u,v);
+      L.push([m,t,x,z,q+(m.r%2?H:0),0,up])
+    }
+    return L
+  }
   const Q=THEME[id][1],big=m.t=='wide',[own1,free]=THEME[id][2]?.(m)||[[],null];
   for(const[t,u,v,q]of own1){const[x,z]=world(m,u,v);L.push([m,t,x,z,q+(m.r%2?H:0),0])}
   // a wide floor has a ring of eight more places outside the first four
@@ -328,34 +339,46 @@ function layout(m,id){
 }
 const S1=Math.sin,C1=Math.cos;
 function clearFor(m,t,x,z,r,more=[]){
+  // on a wall: only another thing hanging there is in the way
+  if(ITEMS[t].wall)return!base.it.some(o=>ITEMS[o.t].wall&&Math.abs(o.y-m.y0-m.l*LV-1.5)<1.4&&Math.hypot(o.x-x,o.z-z)<1);
   const d=ITEMS[t],me={t,x,z,r},y=m.y0+m.l*LV,pts=(o,n=2)=>{
     const e=ITEMS[o.t],c=C1(o.r),s=S1(o.r),P=[];
     for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){const u=a/n*e.w*.48,v=b/n*e.d*.48;P.push([o.x+u*c+v*s,o.z-u*s+v*c])}
     return P
   },P=pts(me);
-  if(P.some(([a,b])=>!floor(m,a,b,d.flat?.3:.36)||lifts().some(q=>Math.hypot(q.x-a,q.z-b)<(d.flat?1.45:1.7)&&y>q.y-1&&y<q.y0+(q.hi+1)*LV+1)))return false;
+  if(P.some(([a,b])=>!floor(m,a,b,d.flat?.3:.36)||m.plan&&!d.flat&&HOMES.hit(m,...own(m,a,b),0)||lifts().some(q=>Math.hypot(q.x-a,q.z-b)<(d.flat?1.45:1.7)&&y>q.y-1&&y<q.y0+(q.hi+1)*LV+1)))return false;
   if(!d.flat&&P.some(([a,b])=>ports(m).some(p=>Math.hypot(p.x-a,p.z-b)<1.25)))return false;
   if(D.dry&&!d.flat&&Math.abs(D.feet-y)<1&&inRect(me,D.p.x,D.p.z,.35))return false;
   return![...base.it,...more].some(o=>!o.link&&Math.abs(o.y-y)<1&&!ITEMS[o.t].wall&&!!ITEMS[o.t].flat==!!d.flat&&Math.hypot(o.x-x,o.z-z)<6&&(P.some(([a,b])=>inRect(o,a,b))||pts(o).some(([a,b])=>inRect(me,a,b))))
 }
+// what a floor can be. Some plans need a wide one
+const uses=m=>Object.keys(THEME).filter(id=>!HOMEKIT.PLANS[id]||HOMES.fits(m,id));
+// inner walls only go up on an empty floor
+const crowded=m=>base.it.some(q=>!q.out&&!q.link&&!ITEMS[q.t].fixed&&Math.abs(q.y-m.y0-m.l*LV)<3&&q.y>=m.y0+m.l*LV-.1&&cellAt(q.x,q.y+.3,q.z)?.m==m);
 function fill(m,id){
   let n=0,left=0;
+  if(HOMES.fits(m,id)&&m.plan!=id){
+    if(crowded(m))return[0,0];
+    m.plan=id;
+    refreshBase()
+  }
   if(THEME[id])m.use=id;
-  for(const[o,t,x,z,r,crop]of layout(m,id)){
+  for(const[o,t,x,z,r,crop,up]of layout(m,id)){
     if(!clearFor(o,t,x,z,r))continue;
     if(short(t)){left++;continue}
     pay(t,1);
-    addItem({t,x,z,y:o.y0+o.l*LV,r,out:0,crop,age:crop?CROPS[crop].time*.7:0});
+    addItem({t,x,z,y:o.y0+o.l*LV+(up||0),r,out:0,crop,age:crop?CROPS[crop].time*.7:0});
     n++
   }
   return[n,left]
 }
 function themes(m){
-  const A=SKYP(m.t).grand===0?[['Shops, tables and seats','plaza']]:Object.keys(THEME).map(k=>[THEME[k][0],k]);
+  const A=SKYP(m.t).grand===0?[['Shops, tables and seats','plaza']]:uses(m).map(k=>[THEME[k][0],k]);
   unlock();
   D.card={sky:m};
   card('Fill this floor','Pick what this floor is for. You pay for each piece, and get it all back when you take it apart.',[
     ...A.map(([n,id])=>[n,()=>{
+      if(HOMEKIT.PLANS[id]&&m.plan!=id&&crowded(m))return say('Apartments need an empty floor. Take the furniture out first');
       const[k,left]=fill(m,id);
       if(k)SOUND.place();
       closeCard();
@@ -499,5 +522,5 @@ function sample(g,t,ghost){
   o.position.set(GARDEN[0],0,GARDEN[1]);
   g.add(o)
 }
-return{THEME,fill,themes,port,ports,face,solid,stand,holds,bowl,water,fit,spans,liftAt,lifts,isLift,fits,tall,topOf,grow,raise,above,spec,stacks,walls,furnish,aimLift,go,ask,levelOf,doorOf,ride:ride1,step,held,sample,mid,world,has}
+return{THEME,fill,themes,port,ports,face,solid,stand,holds,bowl,water,fit,spans,liftAt,lifts,isLift,fits,tall,topOf,grow,raise,above,spec,stacks,walls,furnish,aimLift,go,ask,levelOf,doorOf,ride:ride1,step,held,sample,mid,own,world,has}
 })();

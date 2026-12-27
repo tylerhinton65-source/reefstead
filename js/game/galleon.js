@@ -36,21 +36,43 @@ const got=()=>{const q=item();return!!q&&q.got};
 const home=()=>LOOT.made.has(ID);
 const carrying=()=>TECH.tree()?TECH.left()>0:G.story&&got()&&!home();
 
+/* the Jolly Roger, by how far each spot is from the edge of the drawing. x and y in metres from the middle of the skull.
+   Gives how much of the spot is bone, and how much is the one gold tooth */
+const BONE=new T.Color('#fff5da'),TOOTH=new T.Color('#e0a030');
+function roger(x,y){
+  const X=Math.abs(x),oval=(cx,cy,a,b)=>(Math.hypot((X-cx)/a,(y-cy)/b)-1)*Math.min(a,b);
+  const box=(cx,cy,a,b,r)=>{const u=Math.abs(X-cx)-a+r,v=Math.abs(y-cy)-b+r;return Math.hypot(Math.max(u,0),Math.max(v,0))+Math.min(Math.max(u,v),0)-r};
+  const skull=Math.min(oval(0,.62,1.16,1.02),box(0,-.42,.62,.52,.2),oval(.78,.12,.3,.3));
+  // eyes that slant, a nose, and gaps between the teeth
+  const e=y-.38+(X-.46)*.35,eye=(Math.hypot((X-.46)/.35,e/.31)-1)*.31,nose=Math.max(-(y+.28),(X*1.7+(y+.02))*.55);
+  const teeth=y<-.5?Math.min(Math.abs(X-.13),Math.abs(X-.38))-.035:1,line=Math.max(Math.abs(y+.52)-.035,X-.52);
+  // two crossed bones behind it, with knuckles
+  let bone=9;
+  for(const s of[-1,1]){
+    const c=Math.cos(.46),n=Math.sin(.46)*s,u=x*c+(y+.95)*n,v=(y+.95)*c-x*n,U=Math.abs(u);
+    bone=Math.min(bone,Math.max(Math.abs(v)-.15,U-2.15),Math.hypot(U-2.2,Math.abs(v)-.17)-.23)
+  }
+  const cl=v=>Math.max(0,Math.min(1,.5-v/.05)),face=Math.max(skull,-eye,-nose,-teeth,-line);
+  return[Math.max(cl(face),cl(Math.max(bone,.1-skull))),cl(Math.max(face,Math.abs(x-.255)-.12,y+.56))]
+}
 /* ---- cloth ---- sails with holes, seams and faded red stripes, and the flag. They sway a little from where they hang */
 const mSail=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.0032});
 function cloth(q){
-  const n=coarse?14:44,m=coarse?12:30,p=[],c=[],mk=[],u=[],ix=[],a=new T.Color,W=q.w,Hh=q.h,flag=q.flag;
+  const n=q.flag?coarse?56:128:coarse?14:44,m=q.flag?coarse?36:80:coarse?12:30,p=[],c=[],mk=[],u=[],ix=[],a=new T.Color,W=q.w,Hh=q.h,flag=q.flag;
   const N=(x,y)=>PLACES.n3(x*.55+q.sd*3,y*.55,q.sd)*.65+PLACES.n3(x*1.7,y*1.7,q.sd+4)*.35;
   for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
     // the net is pulled out of shape, so that holes and torn edges aren't square
-    const s=(i+(i%n?(R()-.5)*.75:0))/n,t=(j+(j%m?(R()-.5)*.75:0))/m;
+    const pull=flag?.25:.75,s=(i+(i%n?(R()-.5)*pull:0))/n,t=(j+(j%m?(R()-.5)*pull:0))/m;
     if(flag){ // hangs sideways from the mast, so its far end droops
-      p.push(s*W,-t*Hh-s*s*1.5,Math.sin(s*7+t)*.35*s)
+      p.push(s*W,-t*Hh-s*s*.9,Math.sin(s*7+t*1.4)*.42*s)
     }else{
       const w=W*(1+.12*t),x=(s-.5)*w*(1-.06*Math.sin(t*PI));
       p.push(x,-t*Hh*(1-.1*Math.sin(s*PI)),Math.sin(t*PI*.8)*1.5*Math.sin(s*PI)**.6+.14*Math.sin(s*21))
     }
-    if(flag)a.set('#1d232b').multiplyScalar(.8+.5*N(s*9,t*6));
+    if(flag){
+      const b=roger((s-.45)*W,(.46-t)*Hh);
+      a.set('#15181d').lerp(BONE,b[0]).lerp(TOOTH,b[1]).multiplyScalar(.75+.45*N(s*9,t*6))
+    }
     else{
       a.set(Math.floor(s*9)%2?'#a34a3c':'#d8ccb0').lerp(new T.Color('#8f9a78'),.25+.3*N(s*8,t*5));
       a.multiplyScalar((.72+.5*N(s*12+4,t*7))*(Math.abs(s*18%1-.5)>.46?.7:1)*(t>.96||t<.03?.75:1))
@@ -61,7 +83,7 @@ function cloth(q){
   }
   const torn=(i,j)=>{
     const s=(i+.5)/n,t=(j+.5)/m;
-    if(flag)return s>.82+.16*Math.sin(j*2.3)||N(i*.6+30,j*.6)<.2;
+    if(flag)return s>.86+.12*N(1,t*26)+.05*Math.sin(t*40)||Math.hypot((s-.45)*W/2.5,(t-.5)*Hh/2.1)>1&&N(s*20+30,t*13)<.24;
     return t>.72+.3*N(s*6,1)||N(s*W*.9,t*Hh*.9)<.2+q.bad*.38*t
   };
   for(let j=0;j<m;j++)for(let i=0;i<n;i++){
@@ -79,17 +101,6 @@ function cloth(q){
   o.castShadow=!coarse;
   o.receiveShadow=true;
   g.add(o);
-  if(!flag)return;
-  // a bird with a ring in its beak, in pale cloth, on both sides
-  const k=new Kit,B='#d9d2bd',at=(G0,x,y,r=0,sx=1,sy=1,c=B)=>{for(const z of[1,-1])k.add(G0.clone(),c,.02,k.m(x,y-1.2,z*.42,z<0?PI:0,0,z<0?-r:r,sx,z<0?-sy:sy,1),0)};
-  at(new T.CircleGeometry(.62,20),3,-1.1,-.5,1.5,.9);
-  at(new T.CircleGeometry(.36,16),4.05,-.35);
-  at(new T.CircleGeometry(.3,3),4.6,-.36,0,1.3,.5,'#d8a13c');
-  at(new T.TorusGeometry(.2,.055,5,16),5.05,-.45,0,1,1,'#d8a13c');
-  at(new T.CircleGeometry(.5,3),1.65,-1.75,.55,2.1,.42);
-  at(new T.CircleGeometry(.5,3),2.6,-.3,-1,1.9,.7);
-  const e=new T.Mesh(k.geo(),mSail);
-  o.add(e)
 }
 
 /* ---- making it ---- */

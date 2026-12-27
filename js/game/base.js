@@ -1176,6 +1176,7 @@ function baseStep(dt,t){
   SHOWS.step(t);
   OUTSIDE.step(dt);
   SKY.step(dt);
+  HOMES.step(dt);
   FARAWAY.step(dt);
   FISHFARM.step(t);
   for(const q of base.it){
@@ -1200,7 +1201,7 @@ function baseStep(dt,t){
   U.uHome.value=mix(U.uHome.value,D.in||D.sub?0:D.dry&&D.on?.1:mix(1,.16,day),Math.min(1,dt*6))
 }
 const dumpBase=()=>({
-  m:base.m.map(m=>[m.t,m.i,m.k,m.l,+m.y0.toFixed(3),m.r,{...m.w},...(m.use?[m.use]:[])]),
+  m:base.m.map(m=>[m.t,m.i,m.k,m.l,+m.y0.toFixed(3),m.r,{...m.w},...(m.use||m.plan?[m.use||0]:[]),...(m.plan?[m.plan]:[])]),
   f:base.f.map(f=>[f.i,f.k,+f.y0.toFixed(3)]),
   it:base.it.map(q=>[q.t,+q.x.toFixed(3),+q.y.toFixed(3),+q.z.toFixed(3),+q.r.toFixed(4),q.crop||0,Math.round(q.age||0),q.out||0,q.link?[q.i,q.k,q.l,+q.y0.toFixed(3),q.d??0]:0,...(q.name?[q.name]:[])]),
   food:base.food
@@ -1218,7 +1219,7 @@ function loadBase(s){
   D.sit=D.climb=D.card=null;
   if(s){
     base.food=s.food||0;
-    base.m=(s.m||[]).filter(a=>PIECES[a[0]]).map(([t,i,k,l,y0,r,w,use])=>({t,i,k,l,y0,r,w:w||{},...(use?{use}:{})}));
+    base.m=(s.m||[]).filter(a=>PIECES[a[0]]).map(([t,i,k,l,y0,r,w,use,plan])=>({t,i,k,l,y0,r,w:w||{},...(use?{use}:{}),...(plan&&HOMES.fits({t},plan)?{plan}:{})}));
     base.f=(s.f||[]).map(([i,k,y0])=>({i,k,y0}))
   }
   refreshBase();
