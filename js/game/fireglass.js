@@ -204,3 +204,4 @@ function load(s,B){
 }
 return{CAP,BACK,SLOW,DEP,on,need,lack,pay,tag,words,row,full,dug,take,lose,step,marks,text,clear,dump,load,stuck,list:mines}
 })();
+const fireWords=GLASS.words; // for skyline.js, where GLASS is the kinds of window

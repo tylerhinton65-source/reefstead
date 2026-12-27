@@ -28,8 +28,8 @@ ORE.glass=(k,hi)=>{
     k.add(g,BLACK,.02,k.m(S(a)*r,.06,C(a)*r,i,i*2,0,1.3,.8,1.1),14)
   }
   for(let i=0;i<n;i++){
-    const a=i*2.4,r=.04+.5*Math.sqrt(i/n),h=(1.15-r*1.1)*(.75+hash(i,3)*.5),w=.06+hash(i,8)*.045,lean=.12+r*1.1,dark=i%5==3;
-    shard(k,S(a)*r,.08,C(a)*r,w,h,lean*C(a),-lean*S(a),dark?BLACK:HOT[i%3],dark?.03:.85)
+    const a=i*2.4,r=.04+.36*Math.sqrt(i/n),h=(1.15-r*1.1)*(.75+hash(i,3)*.5),w=.06+hash(i,8)*.045,lean=.12+r*1.1,dark=i%5==3;
+    shard(k,S(a)*r,.02,C(a)*r,w,h,lean*C(a),-lean*S(a),dark?BLACK:HOT[i%3],dark?.03:.85)
   }
 };
 // what a train carries on its roof (car coordinates of js/monorail.js): an open tray full of glowing splinters
