@@ -134,8 +134,9 @@ function collect(q,who){
   base.food+=FOOD;
   q.age=0;
   q.st=0;
-  if(!who||D.on&&who.p.distanceTo(D.p)<12){
-    got(who?`${who.w.n} brought in ${FOOD} food`:`+${FOOD} food`);
+  // only what you bring in yourself gets a message
+  if(!who){
+    got(`+${FOOD} food`);
     SOUND.pick();
     bubble(q.x+S(q.r)*3.3,q.y+1.4,q.z+C(q.r)*3.3,D.dry?0:8)
   }
