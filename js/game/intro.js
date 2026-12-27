@@ -126,7 +126,7 @@ function make(){
 
 /* ---- the other places ---- */
 const LIGHT={sun:[[10,8.6,-7.4],[-1.4,0,-3.6],9,'#ffe2b4'],sky:['#fff4e4','#e0c09a',1.25],room:.62};
-let glow=.42,air=null,sea=null;
+let glow=.42,air=null,sea=null,bill=null;
 function stage(n){
   here=n;
   const q=SETS[n]||LIGHT,[a,b,k,c]=q.sun;
@@ -181,7 +181,9 @@ function build2(n){
   air.rotation.set(0,q.BOATRY,0);
   air.traverse(o=>{if(o.isSprite||o.isPoints)o.visible=false}); // lamps don't glow by day
   air.visible=true;
-  root.add(air)
+  root.add(air);
+  bill=TOUCAN.make(solid);
+  root.add(bill.g)
 }
 
 /* ---- people ---- Colonists' bodies, but never on the list of colonists. To give someone another face, change their line here.
@@ -1044,14 +1046,29 @@ function step(dt){
     air.position.y=SETS.pier.SEA+Math.sin(clock*.9)*.05;
     air.rotation.z=Math.sin(clock*.7)*.012;
     air.updateWorldMatrix(true,false);
-    sea.un.uBoat.value.copy(air.matrixWorld).invert()
+    sea.un.uBoat.value.copy(air.matrixWorld).invert();
+    perch(dt)
   }
   if(go.motor&&(go.putt=(go.putt||0)-dt)<0){go.putt=.16;SOUND.play('putt')}
   if(level<2||++go.n%3==0)gl.shadowMap.needsUpdate=true;
   SOUND.update(dt,{on:true,dry:true,depth:0,speed:0,motor:false,day:1,region:'home',mute:true});
   SOUND.near({})
 }
+// Bill the toucan rides on Hank's left shoulder. If Hank couldn't be loaded, he runs the place alone from the price board
+function perch(dt){
+  const c=folk.dealer,j=c&&c.r.cast&&c.r.j.L_UpperArm,g=bill.g;
+  if(j&&c.r.g.visible){
+    j.updateWorldMatrix(true,false);
+    va.setFromMatrixPosition(j.matrixWorld);
+    g.position.set(va.x-Math.cos(c.yaw)*.035,va.y-UP+.062,va.z+Math.sin(c.yaw)*.035);
+    g.rotation.set(0,c.yaw+.25,0)
+  }else{
+    g.position.set(1.05,1.37,-1.66);
+    g.rotation.set(0,-.18,0)
+  }
+  bill.step(clock,dt,cam.position)
+}
 const from=n=>{it=function*(){yield*{bank,pier,radio}[n]()}()}; // for tests: straight to a later part
 const test=()=>blocks.add('cube'); // for tests: let the smashing start
-return{begin,from,test,end,step,folk,make,me,get on(){return on},get due(){return due},set due(v){if(on)halt();due=v},get scene(){return sc},get boss(){return boss},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
+return{begin,from,test,end,step,folk,make,me,get bill(){return bill},get on(){return on},get due(){return due},set due(v){if(on)halt();due=v},get scene(){return sc},get boss(){return boss},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
 })();
