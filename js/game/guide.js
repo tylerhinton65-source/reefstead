@@ -257,11 +257,14 @@ const css=document.createElement('style');
 css.textContent=`#goal.guide{width:min(500px,100%);padding:11px 18px 14px}#goal.guide #goalT{display:block;font-size:20px;line-height:1.25;font-weight:600}
 #goalH{display:block;font-size:14px;line-height:1.3;font-weight:600;color:var(--gold)}#goalS{display:block;margin-top:3px;font-style:normal;font-size:16px;line-height:1.35;color:var(--soft)}
 /* a new step steps forward for a moment, so nobody misses it */
-#goal.guide.fresh{animation:goalnew 1.1s ease-in-out 5;transform-origin:50% 0}@keyframes goalnew{50%{transform:scale(1.05);box-shadow:0 0 0 3px #ffb14d,0 0 34px #ffb14daa}}
+#goal.guide.fresh{animation:goalnew 1.1s ease-in-out 5;transform-origin:100% 0}@keyframes goalnew{50%{transform:scale(1.07);box-shadow:0 0 0 3px #ffb14d,0 0 34px #ffb14daa}}
 @media(prefers-reduced-motion:reduce){#goal.guide.fresh{animation:none;box-shadow:0 0 0 3px #ffb14d}}
-#goal.guide.brief{padding:6px 14px 8px}#goal.guide.brief #goalT{font-size:17px}#goal.guide.brief :is(#goalH,#goalS){display:none}
-/* on a phone PAM's words take the place of the tip while she speaks */
-@media(max-width:560px){#vox:not([hidden])~#goal.guide #goalS,#vox:not([hidden])~* #goal.guide #goalS{display:none}}
+/* at the top right, below the heading strip and beside the round buttons (Tyler, Dec 27 2026: not on the toolbar).
+   Wide windows have room for it next to the strip. z-index: the open build list goes over it */
+.story.diving #goal{position:fixed;z-index:-1;right:86px;top:calc(var(--bar) + 82px);width:min(380px,40vw);box-sizing:border-box;pointer-events:none}
+@media(min-width:1400px){.story.diving #goal{top:calc(var(--bar) + 12px);width:min(420px,calc(50vw - 366px))}}
+@media(max-width:760px){.story.diving #goal{left:10px;right:74px;width:auto;top:calc(var(--bar) + 132px)}}
+@media(max-height:480px){.story.diving #goal{left:auto;right:100px;width:250px;top:calc(var(--bar) + 64px)}}
 #goal.idle.idle.idle.idle{display:none!important}
 /* a find is shown in the same place, so the goal waits behind it */
 body:has(#ltoast.on) #goal.guide{visibility:hidden}
@@ -292,7 +295,6 @@ function goal(near=true){
 function paint(q){
   const s=q&&q==line&&q[0]&&now();
   box.classList.toggle('guide',!!s);
-  box.classList.toggle('brief',!!s&&!!D.menu); // the build list needs the room
   if(!s)return;
   head.textContent=`${CHAPTERS[s.in]}, ${s.in+1} of ${CHAPTERS.length}`;
   const t=s.tip?s.tip():'';

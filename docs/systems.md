@@ -281,6 +281,7 @@ Tyler, Dec 27 2026, after his own play-through: "make it so people can make and 
 ## The tutorial (`js/game/guide.js`, `GUIDE`)
 One goal at a time for a new game, in the goal line: into the water, your own gear (crate, builder, knife, fins, tank), first room, power air and water, food you plant and pick yourself, ready to explore (flashlight, rebreather, flask and tin), Outpost 7, the strange signal that leads to the galleon, then help (beds, arrivals dock, people, jobs) and room to grow (warehouse, then a mine). Then the usual goals take over (`storyGoal` in `survival.js`).
 - `STEPS` is the whole tutorial: `done` looks at the game, not at how you got there, so steps skip themselves. `wait` lets a step pass by itself; the crate, the builder and the trip home never do. To change the order or words, change that list. `WAS` says where a save goes whose step is gone.
+- It sits at the top right, below the heading strip (Tyler, Dec 27 2026: not on the toolbar). Its place is in the style at the end of `guide.js`, and the usual goals use it too.
 - A new step grows and glows for a few seconds (`flash`), because Tyler missed the crate the first time. `boat:1` marks the boat on the strip and maps while you are in the water.
 - The clock stands still until that first dive (`light` in `main.js`), so the first room is built by daylight.
 - Nothing shows on the boat: it starts with your first jump into the water (Tyler, Dec 27 2026). Power can be a turbine, or solar with a battery.
