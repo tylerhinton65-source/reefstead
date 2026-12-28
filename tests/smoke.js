@@ -144,6 +144,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const b of PLACES.sites)visit(b.t,b.x,b.z,TYPES[b.t].own?200:TYPES[b.t].r+30);const w=PLACES.sites.find(b=>b.t=='bones'),a=TYPES.bones.arrive;TYPES.bones.arrive={at:[30,14,0],to:[0,4,0]};visit('bones',w.x+30*Math.cos(w.r),w.z-30*Math.sin(w.r),2);TYPES.bones.arrive=a;const h=TRAVEL.home();visit('base',h.x,h.z,100);visit('garden',0,0,1400);visit('sand',0,0,1400);visit('vent',0,0,1400);F.G.dev=false;WILDS.toggle(true);if(!TRAVEL.el.hidden)wrong.push('it shows outside dev mode');WILDS.toggle(false);F.G.dev=dev;return{fail:wrong.join(', ')}`);
   await run('surface',`D.p.set(20,60.5,40);D.v.set(0,4,0);go(2);return{air:SURFACE.air,y:+D.p.y.toFixed(1),fail:SURFACE.air?0:'no air at the surface'}`);
   for(const i of[0,1,2])await run('sub '+i,`F.leaveSub();const d=F.city.b.find(b=>b.t=='dock');D.p.set(d.x+12,d.y+8,d.z);const e=F.launch(${i},d);if(!e)return{fail:'could not launch'};F.enterSub(e);F.keys.KeyW=1;const x=e.s.p.clone();go(3);F.keys.KeyW=0;const m=e.s.p.distanceTo(x);return{moved:+m.toFixed(1),act:F.subLabel(),fail:m<.5?'it did not move':0}`);
+  // out of the sub before the fade after 'Stand up' is over
+  await run('sub quick exit',`window.lastSub=D.sub;F.subAct();F.leaveSub()`);
+  await p.waitForTimeout(600);
+  await run('sub back aboard',`const dark=document.getElementById('fade').style.opacity;F.enterSub(window.lastSub);return{fail:dark!='0'?'the screen stayed dark':D.sm!='seat'?'not at the helm':0}`);
   await run('stand up',`F.subAct()`);await p.waitForTimeout(600);
   await run('manatee jump',`go(1);const y=()=>F.cam.position.y-D.sub.s.p.y,a=y();F.hop();let top=0;for(let i=0;i<9;i++){F.step(1/30);top=Math.max(top,y()-a)}return{mode:D.sm,top:+top.toFixed(2),fail:D.sm!='walk'||top<.35?'no jump in the Manatee':0}`);
   await run('save',`F.leaveSub();const a=F.dump();F.load(JSON.parse(JSON.stringify(a)));go(.5);const b=F.dump();return{subs:b.subs.length,fail:a.b.length!=b.b.length||a.subs.length!=b.subs.length?'a save did not load back the same':0}`);
