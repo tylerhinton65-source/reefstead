@@ -403,13 +403,12 @@ LIST.push({name:'Fire glass by the lava',no:6,sec:3.5,hands:true,async set(){
   all.sort((a,b)=>b.q-a.q);
   let best=all[0],most=-1e9;
   for(const w of all.slice(0,45)){
-    const eye=new T.Vector3(w.x,w.y,w.z),low=new T.Vector3(w.x*.55+w.o.x*.45,w.y-.75,w.z*.55+w.o.z*.45);
-    // nothing in front of the glass, and no big flower right under the camera
-    const n=w.q-inView(eye,new T.Vector3(w.o.x,w.o.y+.9*w.o.s,w.o.z),.8,1)*3-inView(eye,low,.75,0)*2.5;
+    const n=w.q-inView(new T.Vector3(w.x,w.y,w.z),new T.Vector3(w.o.x,w.o.y+.9*w.o.s,w.o.z),.8,1)*3;
     if(n>most){most=n;best=w}
   }
-  const o=this.o=best.o;
-  D.p.set(best.x,best.y,best.z);
+  const o=this.o=best.o,l=Math.hypot(best.x-o.x,best.z-o.z);
+  // a step to the left, past the big red flower that stands there
+  D.p.set(best.x-(best.z-o.z)/l*1.25,best.y+.25,best.z+(best.x-o.x)/l*1.25);
   D.yaw=Math.atan2(D.p.x-o.x,D.p.z-o.z);
   D.pit=Math.atan2(o.y+.7*o.s-D.p.y,2.9);
   const at=D.p.clone();
