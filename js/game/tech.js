@@ -70,14 +70,14 @@ const packOf=id=>Object.keys(PACKS).find(l=>(packs()||PACKS[l].first)&&(PACKS[l]
 const ready=()=>Object.keys(PACKS).find(l=>(packs()||PACKS[l].first)&&all(l)&&!opened(l));
 const bench=()=>`the workbench ${SHIP.b?'on your boat':'in the pod'}`;
 function no(id){
-  if(!tree()||G.dev)return'';
+  if(!tree()||G.dev)return GEAR.no(id);
   const p=pickOf(id),l=packOf(id);
-  if(l&&opened(l)||p&&chosen(p)||kept(id))return'';
+  if(l&&opened(l)||p&&chosen(p)||kept(id))return GEAR.no(id);
   if(l&&!p){
     return all(l)?`Locked. Take the ${many(l)} ${PARTS[l].more} to ${bench()} to open it`:
       `Locked. ${PACKS[l].l[0].toUpperCase()+PACKS[l].l.slice(1)} has the tech for this: ${count(l)} of ${finds(l).length} ${PARTS[l].more} found`
   }
-  if(!p&&!LATER.includes(id))return'';
+  if(!p&&!LATER.includes(id))return GEAR.no(id);
   if(p&&left())return`Locked. Take what you found to ${bench()} to choose what it opens`;
   if(p&&more()){
     const l=MAIN.find(l=>!all(l));

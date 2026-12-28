@@ -16,7 +16,7 @@ let wait=0;
 const runs=(g,t)=>!!g&&g.on&&g.own.some(q=>q.t==t);
 const beds=g=>g?g.own.filter(q=>q.crop||FISHFARM.isFarm(q)):[];
 const airMake=t=>t=='oxygen'?OXYGEN:0;
-const LEAVES={farmdome:3,bigdome:8,grand:15};                 // people the plants in there make air for, once a generator runs. So a big city needs no forest of machines
+const LEAVES={farmdome:3,domeF:3,bigdome:8,grand:15};                 // people the plants in there make air for, once a generator runs. So a big city needs no forest of machines
 // one base (POWER's q.hb): how many people it makes air for, how many live there (the colonists at your first base, and you), and its level
 function air(h){
   if(h.o2==null){h.o2=0;breathe(h,0)} // the wiring just changed
@@ -94,7 +94,7 @@ function under(q){
 // the glass roof is solid from outside
 function roof(x,y,z){
   for(const m of base.m){
-    if(!DOME(m.t))continue;
+    if(!DOME(m.t)||ROUND.soft(m))continue;
     const[X,Y,Z]=mid(m),h=y-Y-3.4,r=DOME(m.t).r+.35,up=r*LIFEKIT.TALL+.3;
     if(h<0||h>up+.5)continue;
     if(Math.hypot((x-X)/r,(z-Z)/r,h/up)<1)return true
@@ -133,6 +133,7 @@ function itemText(q){
 }
 const ABOUT={
   farmdome:`Comes with four big beds to plant. Beside a generator, it makes air for ${LEAVES.farmdome} more people.`,
+  domeF:`Comes with four big beds to plant. Beside a generator, it makes air for ${LEAVES.domeF} more people.`,
   bigdome:`Comes with twelve big beds and room for four fruit trees. Beside a generator, it makes air for ${LEAVES.bigdome} more people.`,
   grand:`Beside a generator, the great tree makes air for ${LEAVES.grand} more people.`,
   oxygen:`Makes air for ${OXYGEN} people.`,
@@ -145,7 +146,7 @@ const note=t=>G.story&&ABOUT[t]?' '+ABOUT[t]:'';
 const has=t=>base.it.some(q=>q.t==t);
 function goal(w){
   if(G.dev||!base.m.length||Math.min(NEEDS.S.food,NEEDS.S.water)<NEEDS.TUNE.low)return null;
-  const t=!G.easy&&!has('oxygen')?'oxygen':!has('filter')?'filter':!base.it.some(q=>ITEMS[q.t].grow)?'farmdome':'';
+  const t=!G.easy&&!has('oxygen')?'oxygen':!has('filter')?'filter':!base.it.some(q=>ITEMS[q.t].grow)?ROUND.farm():'';
   const dark=POWER.grids.some(g=>g.rooms&&!g.on),
     thin=!G.easy&&POWER.bases.find(h=>{const a=h.g.on&&air(h);return a&&a.make&&a.use>a.make});
   if(dark)return['A base has no power. Add a turbine, solar raft or battery nearby.',50];
