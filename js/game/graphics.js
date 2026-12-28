@@ -13,7 +13,7 @@ sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun
 Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:10,far:260});
 scene.add(hemi,sun,sun.target);
 
-const U={uT:{value:0},uWide:{value:1},uFine:{value:.06},uTri:{value:3},uThin:{value:new T.Vector3(14,1,0)},uSun:{value:1},uGlow:{value:.3},uWild:{value:.3},uCab:{value:1},uRoom:{value:0},uHome:{value:0},uSubM:{value:new T.Matrix4},uSubR:{value:new T.Vector3(.001,.001,.001)},uC:{value:new T.Vector3},uDay:{value:1},uFade:{value:new T.Vector2(9,26)},uFog:{value:new T.Color()},uTop:{value:new T.Color()},uDeep:{value:new T.Color()}};
+const U={uT:{value:0},uWide:{value:1},uFine:{value:.06},uLeaf:{value:30},uTri:{value:3},uThin:{value:new T.Vector3(14,1,0)},uSun:{value:1},uGlow:{value:.3},uWild:{value:.3},uCab:{value:1},uRoom:{value:0},uHome:{value:0},uSubM:{value:new T.Matrix4},uSubR:{value:new T.Vector3(.001,.001,.001)},uC:{value:new T.Vector3},uDay:{value:1},uFade:{value:new T.Vector2(9,26)},uFog:{value:new T.Color()},uTop:{value:new T.Color()},uDeep:{value:new T.Color()}};
 /* ---------- The light in the water ---------- */
 // One small picture of soft blotches says where the waves let the sun through. The beams in the water, the pools of light
 // on the sea floor and the glitter overhead all read it, so they line up and drift together.
@@ -324,6 +324,19 @@ function kindsOf(m,o){
 }
 // nothing grows or lies in the crack in the Lantern Cave's floor (js/deepcave.js)
 const WAYDOWN=(([x,z],s)=>`vec2(${(x+s[0]).toFixed(2)},${(z+s[2]).toFixed(2)})`)(PLACES.list.cave.at,DEEPKIT.SHAFT[0]);
+// Kelp leaves lift and curl on their own, on top of the whole plant swaying: a slow wave from the stem to the tip.
+// Only within uLeaf metres of you (set by picture quality, 0 is off). It moves corners that are there already, so it adds nothing to draw
+const LEAVES=`
+        if(abs(mk.y-26.)<.5){
+          vec3 lp=(modelMatrix*vec4(position,1.)).xyz;
+          #ifdef USE_INSTANCING
+          lp=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
+          #endif
+          float lf=(1.-smoothstep(uLeaf*.55,uLeaf+.01,distance(lp,cameraPosition)))*uv.y*uv.y;
+          float lw=ph*2.3+position.y*1.7-uv.y*2.4;
+          transformed.y+=lf*(sin(uT*1.35+lw)*.14+sin(uT*2.6+lw*1.7)*.05);
+          transformed+=objectNormal*lf*sin(uT*1.9+lw*1.3+(uv.x-.5)*1.6)*.07;
+        }`;
 function wet(m,o={}){
   const kinds=kindsOf(m,o),list=KINDS[kinds];
   m.userData.kinds=kinds;
@@ -337,15 +350,17 @@ function wet(m,o={}){
     rest.whale=1;
     delete rest.side
   }
+  const leafy=!!o.sway&&list.includes(26);
   const key='wet'+JSON.stringify(sway?{...rest,sway:1}:rest);
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{uBeam,uTop:U.uTop,uDeep:U.uDeep,uSway,uSwim,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uThin:U.uThin,uFine:U.uFine,uTri:U.uTri,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:wild?U.uWild:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uHome:U.uHome,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
-    s.vertexShader=(o.sway?'uniform float uSway;\n':'')+(o.swim?'attribute vec3 fi;\n':'')+(o.crab?CRAB[0]:'')+(o.whale?'attribute vec3 wv;uniform vec2 uSwim;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC,uThin;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    Object.assign(s.uniforms,{uBeam,uTop:U.uTop,uDeep:U.uDeep,uSway,uSwim,uLeaf:U.uLeaf,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uThin:U.uThin,uFine:U.uFine,uTri:U.uTri,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:wild?U.uWild:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uHome:U.uHome,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
+    s.vertexShader=(o.sway?'uniform float uSway;\n':'')+(leafy?'uniform float uLeaf;\n':'')+(o.swim?'attribute vec3 fi;\n':'')+(o.crab?CRAB[0]:'')+(o.whale?'attribute vec3 wv;uniform vec2 uSwim;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC,uThin;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
         vMk=vec3(mk.x,mk.y,floor(mk.z*50.+.5)/50.);vU=uv;vO=position;vNo=objectNormal;vec3 nq=objectNormal;float ph=position.x*.4;
         #ifdef USE_INSTANCING
         ph=instanceMatrix[3][0]*.3+instanceMatrix[3][2]*.2;nq=mat3(instanceMatrix)*nq;${o.swim||o.crab||o.whale?'':'vO+=vec3(ph*9.);'}
         #endif
         vUp=normalize(mat3(modelMatrix)*nq).y;`+(o.sway?`float k=position.y*position.y*uSway;transformed.x+=sin(uT*1.1+ph+position.y*.35)*k;transformed.z+=cos(uT*.8+ph)*k*.6;`:'')
+        +(leafy?LEAVES:'')
         +(o.swim?`{float u=clamp((.62-position.z)/1.77,0.,1.),w=max(0.,abs(position.x)-.17);transformed.x+=fi.y*(.02+.32*u*u)*sin(fi.x-u*3.9)-fi.y*.03*(1.-u)*sin(fi.x)+fi.z*u*u*.5;transformed.y+=w*sin(fi.x*.5+position.z*3.)*.9;}`:'')+(o.wave?`float wz=position.z;transformed.y+=sin(uT*5.2+modelMatrix[3][0]*.7+wz*1.25)*(.03+.075*(1.2-wz)*(1.2-wz)*.36);`:'')+(o.eel?`{vec2 eb=instanceMatrix[3].xz;float dd=length(eb-uC.xz)+max(0.,uC.y-instanceMatrix[3].y-3.)*.5,ou=smoothstep(1.8,5.2,dd+sin(eb.x*3.)*.5)*smoothstep(.02,.25,1.),yy=position.y;transformed.y=yy-(1.-ou)*.66;float bn=yy*yy*2.2;transformed.x+=(sin(uT*1.3+ph+yy*4.)*.1+.16)*bn;transformed.z+=cos(uT*.9+ph*1.7+yy*3.)*.09*bn+smoothstep(.45,.62,yy)*.05;}`:'')+(o.crab?CRAB[1]:'')+(o.whale?WHALEBEND:'')+(o.carpet?CARPET(o):'')+(o.flap?FLAP(o.flap):''))
       .replace('#include <project_vertex>',`#include <project_vertex>
         vec4 wq=vec4(transformed,1.);
