@@ -333,20 +333,17 @@ function sail(dt){
   m.update(U.uT.value,dt,{batt:.93,air:.98,speed:9.5,thr:1,turn:clamp(turn,-1,1),rise:0,depth:40,floor:12,heading:yaw,pitch:0,roll,x:at.x,y:at.y,z:at.z,ground:()=>2,marks:[],lights:true,still:true},false)
 }
 
-/* ---- the camera ---- it drifts by itself and leans a little toward the mouse */
-const mouse={x:0,y:0,sx:0,sy:0},off=new T.Vector3;
-addEventListener('pointermove',e=>{if(e.pointerType=='mouse'){mouse.x=e.clientX/innerWidth*2-1;mouse.y=e.clientY/innerHeight*2-1}});
+/* ---- the camera ---- it only drifts by itself. It leaned toward the mouse at first, which Tyler didn't want (Dec 28 2026) */
+const off=new T.Vector3;
 function look(dt){
-  const a=innerWidth/innerHeight,k=1-Math.exp(-dt*1.6);
-  mouse.sx+=(mouse.x-mouse.sx)*k;
-  mouse.sy+=(mouse.y-mouse.sy)*k;
+  const a=innerWidth/innerHeight;
   // the part of the picture that fits this window. A tall one shows Poseidon and the first tower
   let w=EDGE,h=EDGE;
   if(a<WIDE)w*=a/WIDE;else h*=WIDE/a;
   const x=clamp(.5+(.47-.5)*ss(WIDE,.6,a)-w/2,.5-EDGE/2,.5+EDGE/2-w),y=.5-h/2;
   view.uCut.value.set(x,y,w,h);
   const drift=ss(0,6,t);
-  off.set((.85*Math.sin(t*.075)+mouse.sx*.55)*drift,(.3*Math.sin(t*.053)-mouse.sy*.28)*drift,(-.45+.45*Math.cos(t*.041))*drift);
+  off.set((.85*Math.sin(t*.075))*drift,(.3*Math.sin(t*.053))*drift,(-.45+.45*Math.cos(t*.041))*drift);
   // how far the camera went, in its own directions: right, up, back
   view.uOff.value.set(off.x,off.y,off.z);
   cam.position.copy(EYE);
