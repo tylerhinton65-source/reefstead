@@ -25,14 +25,15 @@ function wish(c,clock){
   if(works(c))c.busy=clock;
   if(wet(c))return'swim';
   if(c.pose=='sleep')return'bed';
-  if(sweats(c))return'gym';
+  if(sweats(c))return c.w.gym[0];
   const b=c.spot&&(c.spot.q||c.spot.pose=='floor'&&c.p);
   if(b&&!c.task&&Math.hypot(b.x-c.p.x,(b.y-c.p.y)*3,b.z-c.p.z)<TUNE.near)return'bed';
   return clock-(c.busy??-99)<TUNE.off?'suit':home(c)
 }
 /* What they have besides `home` (a T-shirt or a hoodie, both with jeans). One look for each day, and then from the front again.
    Women: leggings with a T-shirt or a sports top most days, short shorts, jeans, and a skirt for a few. Men: jeans or sweatpants, seldom shorts.
-   'easy' is a T-shirt with leggings for women and with sweatpants for men. An entry is the kind and its two colors: the top, and what is below it */
+   'easy' is a T-shirt with leggings for women and with sweatpants for men. 
+   'logo' is the same with the game's logo on the chest, 'active' gym shorts, with a sports top or a T-shirt. An entry is the kind and its two colors: the top, and what is below it */
 const TOPS=['#d9d5cb','#e58a5c','#8fc3d1','#f0c25a','#c8505a','#8fb8a0','#5f97ab','#a88fc4','#3f4a58','#d9a0a8'];
 const SHIRTS=['#3f4a58','#d9d5cb','#5f97ab','#7a3a3e','#6d7d62','#8a8f96','#c98a4a','#2f5f5a','#b9c7cf','#a8492f'];
 const LEGGINGS=['#2b303a','#3a3f4a','#2f3f58','#26292f','#5a3f4f','#4a5548','#6b7078'],SWEATS=['#8a8f96','#3a3e46','#2f3b50','#6a6f76','#2a2c31'];
@@ -42,14 +43,16 @@ const DRESS=[['#c8505a'],['#f2efe6','#5b7ba3'],['#4f8a94'],['#f0c25a'],['#54617a
 const GYM=[['#e0605a','#2f3a48'],['#4fa3a8','#3a3f4a'],['#d8dde0','#46566e'],['#7d6fb0','#2d3340'],['#f0a04a','#39424f'],['#5f86c8','#30363f'],['#8fae7a','#3b4656']];
 // baseball hats, for some of the men with short hair: the hat and its brim. On whenever they are in their own clothes (hat in cast.js)
 const CAPS={theo:['#2f3f58'],mason:['#7a2f34'],owen:['#3f5f4a','#d8cbb0'],brett:['#26292f'],finn:['#d8d2c4','#2f3f58'],cole:['#3f5f8a'],luis:['#2b303a','#b0453a'],dean:['#8a7a5a']};
+// the T-shirt with the game's own logo. Only a few, so it stays a find
+const LOGO=new Set(['hailey','felix','miles','kip','joy']);
 const of=(A,n)=>A[n%A.length];
 const count={f:0,m:0};
 [...PEOPLE.WHO,...PEOPLE.MORE].forEach((w,i)=>{
   const f=!!w.bust,n=count[f?'f':'m']++,third=Math.floor(n/3),four=n>>2,mine=four*3+n%4*2;
-  w.gym=['gym',...of(GYM,i+Math.floor(i/7)*3)];
-  const easy=['easy',of(f?TOPS:SHIRTS,mine),of(f?LEGGINGS:SWEATS,four+n%4)],bare=n&1?'shorts':'tank',home=w.home.slice(0,1);
-  if(f)w.looks=[home,easy,[bare,of(TOPS,mine+5),of(DENIM,four+n%4)],four&1?w.gym:easy,...n%7==3?[['dress',...of(DRESS,third)]]:[]];
-  else w.looks=[home,easy,home,n%3?easy:[bare,of(SHIRTS,mine+5),of(SHORTS,third)]];
+  w.gym=[n&1?'active':'gym',...of(GYM,i+Math.floor(i/7)*3)];
+  const easy=[LOGO.has(w.id)?'logo':'easy',of(f?TOPS:SHIRTS,mine),of(f?LEGGINGS:SWEATS,four+n%4)],bare=of(['tank','shorts','active'],n),home=w.home.slice(0,1);
+  if(f)w.looks=[home,easy,[bare,of(TOPS,mine+5),of(DENIM,four+n%4)],four&1?['gym',...w.gym.slice(1)]:easy,...n%7==3?[['dress',...of(DRESS,third)]]:[]];
+  else w.looks=[home,easy,home,n%3>1?easy:[of(['tank','active','shorts','active'],third),of(SHIRTS,mine+5),of(SHORTS,third)]];
   w.day=n;
   w.cap=CAPS[w.id]
 });

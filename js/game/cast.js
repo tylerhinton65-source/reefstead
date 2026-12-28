@@ -2,7 +2,7 @@
    Everybody comes from the Microsoft Rocketbox library (free to use and sell, its licence is in every file in people/), repainted for this game.
    A person here is a skin over 80 bones with a few pictures. Jerry, Nora, the teller and the dealer are moved by recordings alone.
    The colonists are only a head in their own file. Their clothes are files too, one for men (m) and one for women (f): suit, tee, hood (a hoodie), easy (a T-shirt
-   with leggings or sweatpants), tank, shorts, gym, dress, bed and swim, dyed in their colours. CAST.wear(r,w,kind) changes them, js/game/wardrobe.js says when. FOLK works out what they do
+   with leggings or sweatpants), logo (the same with the game's logo), active (gym shorts), tank, shorts, gym, dress, bed and swim, dyed in their colours. CAST.wear(r,w,kind) changes them, js/game/wardrobe.js says when. FOLK works out what they do
    and where their gear goes, CAST.dress(id) gives the body and CAST.follow(r,c,dt,clock) makes it do that. If a file can't be loaded, FOLK makes the person instead.
    people/<name>.js holds a body and its pictures, people/moves.js the recordings. They are only fetched when somebody asks for them:
    CAST.get('jerry') is 0 while loading, 1 when Jerry is there and -1 if Jerry can't be loaded (then use FOLK).
@@ -155,8 +155,8 @@ function pick(gl,scene,cam,geo,mat,group){
 const cloth=(k,to)=>{const q=new T.Color(k),g=q.r*.3+q.g*.59+q.b*.11;q.lerp(new T.Color(g,g,g),.14);if(to)q.lerp(new T.Color('#e9e4da'),to);return q.multiplyScalar(.8)}; // cloth, not paint
 function dye(u,w,kind){
   const own=kind=='tee'||kind=='hood';
-  if(['easy','tank','shorts','dress','gym'].includes(kind)){ // the top, and the shorts, skirt, leggings or sweatpants (`looks` and `gym` in wardrobe.js)
-    const[,a,b]=(kind=='gym'&&w.gym||(w.looks||[]).find(q=>q[0]==kind))||[0,w.home[1],{dress:w.home[1],easy:'#3a3f4a'}[kind]||'#5f7898'];
+  if(['easy','logo','active','tank','shorts','dress','gym'].includes(kind)){ // the top, and the shorts, skirt, leggings or sweatpants (`looks` and `gym` in wardrobe.js)
+    const[,a,b]=[w.gym,...w.looks||[]].find(q=>q&&q[0]==kind)||[0,w.home[1],{dress:w.home[1],easy:'#3a3f4a',logo:'#3a3f4a'}[kind]||'#5f7898'];
     u.uSuit.value=cloth(a);
     u.uTrim.value=cloth(b);
     return
@@ -167,7 +167,7 @@ function dye(u,w,kind){
 /* ---- baseball hats ----
    Made to measure: how far the head and the hair reach is felt in every direction, and the hat goes just over that. It is part of the clothes'
    shape and sits on the head's bone, so it costs one more list of triangles and nothing else. */
-const HATS=new Set(['tee','hood','easy','tank','shorts']),AROUND=20,UP=6;
+const HATS=new Set(['tee','hood','easy','logo','active','tank','shorts']),AROUND=20,UP=6;
 const sizes={}; // by whose head it is
 function measure(n,a){
   if(sizes[n])return sizes[n];

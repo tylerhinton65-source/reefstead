@@ -3,7 +3,7 @@
 // What they cover is taken away, so nothing is under the clothes. Their pictures sit in an empty part of the body's own picture (BOX)
 const BOX={m:[.425,.82,.575,.995],f:[.33,.845,.67,.99]};
 module.exports=(o,sex,id)=>{
-  const P=i=>o.pos.slice(i*3,i*3+3),f=sex=='f',I=o.I[1],sum=!/^swim/.test(id),tee=/^(shorts|easy)/.test(id),gym=/^(gym|easy)/.test(id),dress=/^dress/.test(id),hem=gym?.2:dress?.63:sum?.748:f?.60:.56;
+  const P=i=>o.pos.slice(i*3,i*3+3),f=sex=='f',I=o.I[1],sum=!/^swim/.test(id),tee=/^(shorts|easy|logo)/.test(id),gym=/^(gym|easy|logo)/.test(id),dress=/^dress/.test(id),hem=gym?.2:dress?.63:sum?.748:f?.60:.56;
   // the bikini's own ties are a piece of the picture at the bottom
   const base=[];for(let i=0;i<I.length;i+=3){const t=[I[i],I[i+1],I[i+2]];if(f&&t.every(v=>o.uv[v*2+1]<.235&&o.uv[v*2]>.26&&o.uv[v*2]<.74))continue;base.push(t)}
   const near=(x,a)=>a-Math.abs(x);

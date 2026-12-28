@@ -1,6 +1,8 @@
 # the colonists' own clothes: SRC=p/ OUT=n/ python3 clothes.py. How solid a dot is says what it is, as on the suit (heads.py):
 # 1 as painted, .85 the main colour, .7 the second colour, .55 skin
 from heads import *
+import os
+LOGO=os.environ.get('LOGO','../../art/logo.webp')
 def hue(c):
     r,g,b=c[...,0],c[...,1],c[...,2];mx=c.max(2);s=(mx-c.min(2))/(mx+.001);return r,g,b,mx,s
 def isskin(c):
@@ -71,8 +73,8 @@ def summer():
     c=rd('Male_Adult_01__body_color');sh=(d>.18)&(y<.25);shirt=(d<.178)&(y<.93)|(d>.18)&(y>.435)&(y<.625)&(c[...,0]-c[...,2]<.17);shoe=(d<.28)&(y>.70)&~shirt&~isskin(c);sk=~shirt&~sh&~shoe&(mx_(c)>.3)
     put('shortsm',c,shirt&(L0(c)>.02),sh&(L0(c)>.02),sk,.8,1.5);nrm('shortsm','Male_Adult_01')
     # women: the top of one, the legs of another, the sneakers of a third, and plain shorts (BOX in swim.js)
-    for n,av in(('tankf','Sports_Female_02'),('shortsf','Female_Adult_17'),('gymf','Sports_Female_02'),('dressf','Sports_Female_02'),('easyf','Female_Adult_17')):
-        tee=n in('shortsf','easyf');B=(.33,.885,.67,.995) if tee else (.33,.845,.67,.99);a,b0,A,B1=B;t2=rd(av+'__body_color');leg=rd('Sports_Female_01__body_color');low=(y>.52)&(d>.17);foot=(y<.30)&(d>.17)&(d<.335)|(y<.11)&(d>.33)&(d<.35)
+    for n,av in(('tankf','Sports_Female_02'),('shortsf','Female_Adult_17'),('gymf','Sports_Female_02'),('dressf','Sports_Female_02'),('easyf','Female_Adult_17'),('activef','Sports_Female_02')):
+        tee=n in('shortsf','easyf');B=(.33,.885,.67,.995) if tee else (.33,.845,.67,.99);a,b0,A,B1=B;t2=rd(av+'__body_color');t2=patch(patch(t2,.522,.553,.567,.582,18),.572,.753,.622,.787,18) if tee else t2;leg=rd('Sports_Female_01__body_color');low=(y>.52)&(d>.17);foot=(y<.30)&(d>.17)&(d<.335)|(y<.11)&(d>.33)&(d<.35)
         r,g,b,mx,s=hue(t2);top=(d<.335)&(y<.86)&((g>r*1.12)|((y<.80)&(s<.22)&(mx>.12)))&~isskin(t2) if tee else box(.31,0,.69,.83)&~isskin(t2)&(mx_(t2)>.1)
         if tee:top=(blur(top.astype('float32'),2)>.5)|((d<.17)&(y>.74)&(y<.86));top&=(d<.235)&((y>.27)&(y<.53)|(d<.17))
         top&=~foot
@@ -86,25 +88,47 @@ def summer():
             for k in(.22,.78):q=np.where((abs(t-.13-1.6*abs(u-k)*(1 if k<.5 else 1))<.014)&(abs(u-k)<.13)&(t>.13),q-.10,q)
         elif n in('gymf','easyf'): # smooth leggings with a wide waistband
             q=.60+blur(rng.normal(0,1,(1024,1024)).astype('float32')*.5+.5,9)*.14-.07+rng.normal(0,.010,(1024,1024));q=np.where(abs(t-.07)<.006,q-.12,q)
+        elif n=='activef': # gym shorts: thin cloth, a gathered waistband, and a white stripe down each side
+            q=.60+blur(rng.normal(0,1,(1024,1024)).astype('float32')*.5+.5,7)*.18-.09+rng.normal(0,.010,(1024,1024));q=np.where(t<.16,q+.04*np.sin(u*150),q);q=np.where((abs(t-.16)<.010)|(abs(t-.95)<.008),q-.12,q)
+            line=big&((u<.05)|(u>.95))&(t>.16);q=np.where(line,.90,q)
         else: # a skirt that falls in soft folds, with a hem
             q=.60+.045*np.sin(u*40+np.sin(u*17)*1.5)*ss(.15,.8,t)+blur(rng.normal(0,1,(1024,1024)).astype('float32')*.5+.5,6)*.16-.08+rng.normal(0,.014,(1024,1024));q=np.where(abs(t-.95)<.008,q-.12,q)
-        c[big]=q[big][:,None];ankle=foot&isskin(sn);c[foot&(y>.2445)]=sm;ankle|=foot&(y>.2445);sk=~big&~top&(~foot|ankle)&(mx_(c)>.02);put(n,c,top&~big,big,sk,1.5,1.0)
+        c[big]=q[big][:,None];ankle=foot&isskin(sn);c[foot&(y>.2445)]=sm;ankle|=foot&(y>.2445);sk=~big&~top&(~foot|ankle)&(mx_(c)>.02);put(n,c,top&~big,big&~line if n=='activef' else big,sk,1.5,1.0)
         if not tee: # the shadow her hair left on the back
             q=np.asarray(Image.open(O+n+'_body.webp').convert('RGBA'),'float32')/255;q=q.copy();G=L0(t2);e=(ss(.40,.43,x)*ss(.60,.57,x)*ss(.15,.18,y)*ss(.31,.295,y)*top)[...,None];q[...,:3]=q[...,:3]*(1-e)+e*(.60+(G-blur(G,5))*1.5)[...,None];im(q).save(O+n+'_body.webp',quality=84,method=6,exact=True)
         N=np.where(low[...,None],rd('Sports_Female_01__body_normal'),rd(av+'__body_normal'));N=np.where(foot[...,None],rd('Female_Adult_12__body_normal'),N);nrm(n,av,big|(m[...,0]>.4),N)
-def easy():
-    # men: a plain T-shirt (.85) over sweatpants (.70). The legs were jeans: only their big folds stay, under a soft knit
-    rng=np.random.default_rng(7);d=abs(x-.5);c=rd('Male_Adult_16__body_color');c=patch(patch(c,.41,.52,.585,.75),.485,.415,.515,.445,20);r,g,b,mx,s=hue(c)
+def legless():
+    # a man's plain T-shirt, from somebody in jeans: the picture, and what on it is legs, shirt and skin
+    c=rd('Male_Adult_16__body_color');c=patch(patch(c,.41,.52,.585,.75),.485,.415,.515,.445,20);r,g,b,mx,s=hue(c);d=abs(x-.5)
     leg=(d>.18)&(y<.432);shirt=((d<.18)&(y<.87)|(d>.18)&(y>.43)&(y<.60))&(b>r*1.15)&(mx>.03)&~leg;shirt=blur(shirt.astype('float32'),1.5)>.5;shirt|=(d>.18)&(y<.56)&~leg
+    return c,leg,shirt,isskin(c)&(y>.55)&~shirt
+def easy():
+    # men: the T-shirt (.85) over sweatpants (.70). The legs were jeans: only their big folds stay, under a soft knit
+    rng=np.random.default_rng(7);c,leg,shirt,sk=legless()
     L=L0(c);w=(leg&(L>.05)).astype('float32');f=lambda k:blur(L*w,k)/np.maximum(blur(w,k),.02)
     q=.60+np.clip((f(9)-f(50))*.9,-.10,.10)+blur(rng.normal(0,1,L.shape).astype('float32')*.5+.5,3)*.16-.08+rng.normal(0,.016,L.shape)
     rib=(y>.385)&leg;q=np.where(rib,q+.035*np.sin(x*1024*1.1),q);q=np.where(leg&(abs(y-.385)<.003),q-.10,q)
-    L=np.where(leg,q,L);out=np.where(leg[...,None],L[...,None],c);sk=isskin(c)&(y>.55)&~shirt
+    L=np.where(leg,q,L);out=np.where(leg[...,None],L[...,None],c)
     put('easym',out,shirt,leg,sk,1.7,1.0);nrm('easym','Male_Adult_16',blur(leg.astype('float32'),3)*.65)
+def active():
+    # men: the same T-shirt over the gym shorts, bare legs and shoes of somebody else. Those legs are squeezed to SQ of their height, or they'd meet the sleeves
+    SQ=.85;c,leg,shirt,sk=legless();d=abs(x-.5);foot=((y>.70)&(d>.175)&(d<.275)|(y>.872)&(d<.28))&~isskin(rd('Sports_Male_04__body_color'))
+    def join(k,o):
+        q=rd('Sports_Male_04__body_'+k);h=int(.507*1024);t=np.asarray(im(q[:h]).resize((1024,int(h*SQ)),Image.LANCZOS),'float32')/255;p=q.copy();p[:t.shape[0]]=t
+        return np.where((leg|foot)[...,None],p,o)
+    c=join('color',c);sh=leg&(y<.196*SQ);sock=leg&(y>.43*SQ)&~isskin(c);line=sh&(abs(d-.364)<.011);c[line]=.90
+    sk=sk&~foot|leg&~sh&~sock&(mx_(c)>.05);put('activem',c,shirt&~foot,sh&~line,sk,1.7,1.0);nrm('activem','Male_Adult_16',None,join('normal',rd('Male_Adult_16__body_normal')))
+def logo():
+    # T-shirts with the game's own logo: easy, with a print on the chest. LOGO is art/logo.webp or a bigger one
+    for n,W,cy in(('m',.225,.600),('f',.17,.592)):
+        q=Image.open(O+'easy'+n+'_body.webp').convert('RGBA');l=Image.open(LOGO).convert('RGBA');w=int(W*1024);l=l.resize((w,int(w*l.height/l.width)),Image.LANCZOS)
+        a=np.array(q);L=np.asarray(l).astype('float32');x0=512-w//2;y0=int(cy*1024)-l.height//2;m=L[...,3]>110;z=a[y0:y0+l.height,x0:x0+w];z[m,:3]=np.clip(L[m][:,:3]*.90,0,255);z[m,3]=255
+        Image.fromarray(a).save(O+'logo'+n+'_body.webp',quality=88,method=6,exact=True);Image.open(O+'easy'+n+'_body_normal.webp').save(O+'logo'+n+'_body_normal.webp',quality=90,method=6)
 def necks():
     # which parts of a head's picture are skin: hair that hangs down doesn't go with the clothes
     for n,a in dict(teem='Male_Adult_06',hoodm='Male_Adult_20',bedm='Medical_Male_04',swimm='Sports_Male_01',teef='Female_Adult_08',hoodf='Female_Adult_12',bedf='Medical_Female_01',top='Sports_Female_02',tankm='Sports_Male_04',shortsm='Male_Adult_01',shortsf='Female_Adult_17',easym='Male_Adult_16').items():
         m=blur(isskin(rd(a+'__head_color')).astype('float32'),4)[8::16,8::16]>.3;open(O+'skin_'+n+'.txt','w').write(''.join('01'[int(v)] for v in m.ravel()))
 if __name__=='__main__':
     with ProcessPoolExecutor(4) as e:
-        for f in[e.submit(k) for k in(tee,hood,bed,swim,summer,easy,necks)]:f.result()
+        for f in[e.submit(k) for k in(tee,hood,bed,swim,summer,easy,active,necks)]:f.result()
+    logo()
