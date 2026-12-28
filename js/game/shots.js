@@ -276,13 +276,20 @@ const beside={async set(){
   }
 },each(){hold(this.time||SUNSET)}};
 LIST.push({...beside,name:'A sub races the monorail',loose:1,no:9,px:1.5,sec:4.5,out:13,race:1});
-LIST.push({...beside,name:'The train at night',loose:1,no:12,px:1.5,sec:3,out:8,time:.93});
+LIST.push({...beside,name:'The train at night',loose:1,no:17,px:1.5,sec:3,out:8,time:.93});
 // up along the lit towers, fast
-LIST.push({name:'Up the towers at night',no:12,px:1.5,sec:3,async set(){
-  town(.93);
+const LATE=.05; // the last light, with every lamp in the city on
+LIST.push({name:'Up the towers',no:13,px:1.5,sec:3,async set(){
+  town(SUNSET+LATE);
   this.pose=flight([[-60,13,45],[-59,22,43],[-55,38,42]],[[-24,14,4],[-24,20,2],[-24,22,0]],this.sec,.5);
   await settle(5)
-},each(){hold(.93)}});
+},each(){hold(SUNSET+LATE)}});
+// the whole city from the side of the pyramid. The logo goes over it
+LIST.push({name:'The city at twilight',no:13,px:1.5,sec:8,async set(){
+  town(SUNSET+LATE);
+  this.pose=flight([[-60,17,84],[-62,18.5,92],[-64,20,100]],[[-30,15,0],[-31,19,0]],this.sec,.5);
+  await settle(5)
+},each(){hold(SUNSET+LATE)}});
 
 LIST.push({name:'Atlantis',no:15,sec:12,async set(){
   plain(.45);
@@ -507,12 +514,20 @@ LIST.push({name:'The first dome',no:3,sec:3.5,async set(){
   this.base=n=>{
     load({v:1,story:1,time:.42,best:0,b:n?[['turbine',-46,-2,0,0],['turbine',-50,20,0,0]]:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
       base:{m:P.slice(0,STEPS[n]).map(([t,i,k,r,w])=>[t,i,k,0,y,r,w]),f:[],it:[],food:20}});
+    // something to see through the glass: a living room, and beds full of ripe plants
+    for(const m of base.m){
+      if(m.t=='domeL')for(const q of FURNISH.plan(m,'live',3))addItem({...q,out:0,crop:0,age:0});
+      const[X,Z]=SKY.mid(m);
+      if(m.t=='domeF')['tomato','berry','pepper','tomato'].forEach((crop,i)=>{
+        addItem({t:'bedgrow',x:X+(i%2?1.5:-1.5),y:m.y0,z:Z+(i>1?1.3:-1.3),r:0,out:0,crop,age:CROPS[crop].time})
+      })
+    }
     swim();
     this.pose(this.t||0);
     D.p.copy(out.p);
     step(1/240)
   };
-  this.pose=flight([[-30,y+8.5,37],[-27,y+8,37],[-23.5,y+7.4,36.5]],[[-26,y+.6,12],[-24,y+.6,12]],this.sec);
+  this.pose=flight([[-29,y+7.8,36],[-26,y+7.2,36],[-23,y+6.6,35.5]],[[-26,y+.2,13],[-23,y+.2,13]],this.sec);
   this.n=0;
   this.base(0);
   await settle(5)
@@ -597,6 +612,21 @@ LIST.push({name:'A plane on the carrier',no:11,sec:2.75,async set(){
   await settle(8)
 },each(){hold(.42)}});
 
+// 12: more to find. In through the lion gate, then the whole mountain from the canal
+const eden=(P,L)=>[P,L].map(q=>q.map(([a,y,b])=>{const[x,z]=BABYLON.toWorld(a,b);return[x,y+BABYLON.PLAN.y,z]}));
+LIST.push({name:'The lion gate',no:12,sec:3,async set(){
+  plain(.42);
+  EDEN.go();
+  this.pose=flight(...eden([[0,-23,158],[0,-22,146],[0,-19,133]],[[0,8,60],[0,9,50]]),this.sec);
+  await settle(9)
+},each(){hold(.42)}});
+LIST.push({name:'The Hanging Gardens',no:12,sec:3,async set(){
+  plain(.42);
+  EDEN.go();
+  this.pose=flight(...eden([[127,-19,112],[121,-14,106],[113,-7,100]],[[80,-19,20],[70,-12,14]]),this.sec);
+  await settle(9)
+},each(){hold(.42)}});
+
 LIST.push({name:'Glowing mushrooms',no:11,sec:2.75,async set(){
   plain(.42);
   UNDER.go('wood');
@@ -605,7 +635,7 @@ LIST.push({name:'Glowing mushrooms',no:11,sec:2.75,async set(){
   await settle(8)
 },each(){hold(.42)}});
 
-LIST.push({name:'Your city at night',no:12,px:1.5,sec:14,async set(){
+LIST.push({name:'Your city at night',no:18,px:1.5,sec:14,async set(){
   town(.93);
   const m=floorOf('twist',5),[x,y,z]=middle(m),a=-.45,s=Math.sin(a),c=Math.cos(a),far=(d,u,q=0)=>[x+s*d+c*q,y+u,z+c*d-s*q];
   // from someone at a window all the way out. The last seconds hardly move: the logo goes there
@@ -616,7 +646,6 @@ LIST.push({name:'Your city at night',no:12,px:1.5,sec:14,async set(){
   await settle(2)
 },each(){hold(.93)}});
 
-for(const[i,[a,b,t]]of[[[[70,14,-40],[60,20,-60]],[[-20,16,0],[-20,16,0]],.93],[[[30,10,80],[20,16,90]],[[-30,16,0],[-30,16,0]],.93],[[[-130,16,-30],[-140,22,-34]],[[-30,16,0],[-30,16,0]],.93],[[[-30,12,110],[-30,18,120]],[[-30,17,0],[-30,17,0]],.8],[[[-30,60,-100],[-30,70,-110]],[[-30,10,0],[-30,10,0]],.93]].entries())LIST.push({name:'T'+i,no:20+i,px:1.5,sec:1,async set(){town(t);this.pose=flight(a,b,1);await settle(3)},each(){hold(t)}}); // TEMP
 LIST.sort((a,b)=>a.no-b.no);
 
 /* ---- filming ---- */
@@ -778,7 +807,7 @@ function keys(e){
   if(first)pick(10+d,live);
   else if(d==1){
     first=1;
-    tell('Shot 1, or a second number for 10 to 16');
+    tell('Shot 1, or a second number for 10 to 18');
     late=setTimeout(()=>{tell('');pick(1,live)},900)
   }else pick(d,live);
   return true
