@@ -91,6 +91,31 @@ const free=(x,z,y)=>{
   if(Math.abs(dx*ac-dz*as)<4&&Math.abs(dx*as+dz*ac)<20)return false;
   return!A.solid(x,y+.2,z)&&A.pools.every(p=>Math.hypot(p.x-x,p.z-z)>p.R*1.45+1.6)&&A.garden.every(q=>Math.hypot(q.x-x,q.z-z)>q.s*.5)
 };
+// puts what is listed in G (kind: [{x,y,z,s,r,b,rx,rz,c,o}]) in the square c, with detailed models near you. bloom.js uses this too
+function show(c,G,keep=KEEP){
+  for(const kd in G){
+    // in a mixed order, so leaving out the end of the list thins them evenly
+    const a=G[kd].sort((p,q)=>p.o-q.o),im=new T.InstancedMesh(geoOf(kd),matOf(kd),a.length);
+    a.forEach((e,i)=>im.setColorAt(i,tone.set(e.c).offsetHSL((e.o-.5)*.03,0,(e.r/TAU-.5)*.1)));
+    const add=q=>{
+      q.im.userData.kd=q.kd;
+      place(q);
+      q.im.computeBoundingSphere();
+      q.im.receiveShadow=true;
+      q.im.onBeforeRender=()=>{q.im.count=Math.ceil(a.length*keep[level])};
+      c.big.push(q);
+      scene.add(q.im)
+    };
+    if(coarse||!GEO[kd+'+']){
+      add({im,a,kd,far:coarse?45:FAR});
+      continue
+    }
+    const near=new T.InstancedMesh(geoOf(kd+'+'),matOf(kd+'+'),a.length);
+    near.instanceColor=im.instanceColor;
+    add({im,a,kd,far:FAR,near:NEAR});
+    add({im:near,a,kd:kd+'+',far:NEAR})
+  }
+}
 function sow(c){
   if(Math.hypot(c.x,c.z)<150||!mesa(c.i,c.j))return;
   let sd=0;
@@ -109,33 +134,12 @@ function sow(c){
     const v=noise(x*.035+7,z*.035+90)*9+pick*.9,D=DRIFT[Math.floor(v)%DRIFT.length],s=mix(D[1],D[2],big*big)*(.75+.35*thick);
     (G[D[0]]||=[]).push({x,y:y-.02,z,s,r:turn*TAU,b:.4,rx:gz*.8,rz:-gx*.8,c:D[3][Math.floor(pick*97)%D[3].length],o:turn*61%1})
   }
-  for(const kd in G){
-    // in a mixed order, so leaving out the end of the list thins them evenly
-    const a=G[kd].sort((p,q)=>p.o-q.o),im=new T.InstancedMesh(geoOf(kd),matOf(kd),a.length);
-    a.forEach((e,i)=>im.setColorAt(i,tone.set(e.c).offsetHSL((e.o-.5)*.03,0,(e.r/TAU-.5)*.1)));
-    const show=q=>{
-      q.im.userData.kd=q.kd;
-      place(q);
-      q.im.computeBoundingSphere();
-      q.im.receiveShadow=true;
-      q.im.onBeforeRender=()=>{q.im.count=Math.ceil(a.length*KEEP[level])};
-      c.big.push(q);
-      scene.add(q.im)
-    };
-    if(coarse||!GEO[kd+'+']){
-      show({im,a,kd,far:coarse?45:FAR});
-      continue
-    }
-    const near=new T.InstancedMesh(geoOf(kd+'+'),matOf(kd+'+'),a.length);
-    near.instanceColor=im.instanceColor;
-    show({im,a,kd,far:FAR,near:NEAR});
-    show({im:near,a,kd:kd+'+',far:NEAR})
-  }
+  show(c,G)
 }
 const was=WILDS.dress;
 WILDS.dress=c=>{
   was(c);
   sow(c)
 };
-return{DRIFT}
+return{DRIFT,leaf,make,show}
 })();

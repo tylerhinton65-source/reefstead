@@ -1,0 +1,281 @@
+/* ---------- Low plants for the bare floors of the other regions ----------
+   Tyler, Dec 28 2026: "make sure enough plants and stuff are filled in everywhere", "some can be bare but it has to make sense".
+   The whole sea was gone over in a grid. Table Reefs had its desert in bloom (scrub.js); the bare ones were the Long Sands, most of all
+   round the galleon, Ember Ridge, the Quiet Deep, and the level clearings everywhere. Each region has plants of its own here:
+     sands   dune grass with seed heads, creeping vines with lilac flowers, finger coral
+     kelp    ruffled sea lettuce and finger sponges, only on the sand between the grass
+     meadow  drifts of tall flowers that stand in the grass, and vines on the sand
+     ember   torch flowers that glow like embers, dark curled ferns, black cushions with orange lights
+     deep    wicks with beads of light, pale lace, moon pads with a glowing rim. And life on the walls of both dark regions
+   They stand in drifts with open ground between, thinner where the ground is level enough to build, and a room hides what it stands
+   on. Drawn by scrub.js, so they thin out on Medium and Low. No new effects. */
+const BLOOM=(()=>{
+const K=WILDS.kit,{CELL,hs:h0}=K,{leaf,make}=SCRUB,S=Math.sin,C=Math.cos,TAU=Math.PI*2;
+const hs=(i,j,k)=>h0(i+2500,j+2500,k+19000),tone=new T.Color,other=new T.Color;
+const shade=(a,b,t)=>tone.set(a).lerp(other.set(b),Math.min(1,Math.max(0,t)));
+
+/* ---- the models ---- about half a metre at size 1 */
+// a small flower or disc: n petals round, tipped back by rx and turned by ry
+const bloom=(k,x,y,z,r,n,c,glow,rx=0,rz=0,deep=.03)=>k.add(new T.ConeGeometry(r,deep,n,1,true),c,glow,k.m(x,y,z,Math.PI+rx,0,rz),10);
+// a bead of light
+const bead=(k,r,p,fine)=>k.add(new T.OctahedronGeometry(r,fine),'#ffffff',.85,k.m(...p,0,0,0,1,1.35,1),5);
+const PLANTS={
+  dune:make((k,hi)=>{
+    const n=hi?22:9;
+    for(let i=0;i<n;i++)leaf(k,i*2.4,.15+.8*Math.sqrt(i/n),.55+.25*hash(i,4),hi?.014:.03,hi?4:2,.45,1.1,.02+.05*hash(i,6));
+    // seed heads that nod on long stems
+    for(let i=0;i<(hi?5:3);i++){
+      const a=i*2.4+.7,h=.85+.25*hash(i,8),b=.16+.14*hash(i,9),x=S(a)*b,z=C(a)*b;
+      k.st([S(a)*.03,-.03,C(a)*.03],[x,h,z],.007,'#b9a878',3);
+      k.add(new T.ConeGeometry(.034,.26,hi?6:3,1),(X,Y)=>tone.setScalar(1.05-.5*Y),.03,k.m(x+S(a)*.05,h+.07,z+C(a)*.05,C(a)*.5,0,-S(a)*.5),10)
+    }
+  }),
+  vine:make((k,hi)=>{
+    const arms=hi?6:4;
+    for(let i=0;i<arms;i++){
+      const a=i/arms*TAU+hash(i,2),at=t=>[S(a+t*.9)*t*.62,.02+.03*S(t*9+i),C(a+t*.9)*t*.62];
+      if(hi)for(let j=0;j<3;j++)k.st(at(j/3),at((j+1)/3),.009,'#5f7a45',3);
+      const m=hi?6:3;
+      for(let j=1;j<=m;j++){
+        const t=j/m,p=at(t),e=(j%2?1:-1)*.055,r=.075*(1.1-.3*t);
+        k.add(new T.ConeGeometry(hi?r:r*1.5,.025,hi?6:4,1,true),()=>shade('#5d8a4a','#a3bf6a',t),.02,k.m(p[0]+C(a)*e,p[1]+.05,p[2]-S(a)*e,Math.PI+.25*S(j+i),0,.25*C(j*2)),19)
+      }
+      if(i%2==0){
+        const p=at(.62);
+        k.add(new T.ConeGeometry(hi?.085:.1,.09,hi?8:5,1,true),(x,y)=>shade('#fff0ff','#c79af0',.9-y*9),.1,k.m(p[0],p[1]+.12,p[2],Math.PI+.3*S(a),0,.3*C(a)),10)
+      }
+    }
+  }),
+  finger:make((k,hi)=>{
+    const n=hi?11:6;
+    for(let i=0;i<n;i++){
+      const a=i*2.4,q=Math.sqrt(i/n),h=.44-.2*q+.16*hash(i,3),r=hi?.05:.065,g=new T.CylinderGeometry(r*.8,r,h,hi?7:4,hi?3:1,true),x=S(a)*.26*q,z=C(a)*.26*q;
+      const m=k.m(x*1.3,h/2-.03,z*1.3,C(a)*q*.55,0,-S(a)*q*.55);
+      k.add(g,(X,Y)=>tone.setScalar(.55+.6*(Y/h+.5)),.03,m,10);
+      k.add(new T.SphereGeometry(r*.81,hi?7:4,hi?3:2,0,TAU,0,Math.PI/2),()=>tone.setScalar(1.25),.08,m.clone().multiply(new T.Matrix4().makeTranslation(0,h/2-.004,0)),10)
+    }
+  }),
+  lettuce:make((k,hi)=>{
+    // wide leaves with a wavy edge
+    const n=hi?8:5,seg=hi?6:2,wd=hi?6:2;
+    for(let i=0;i<n;i++){
+      const a=i*2.4,l=.4+.22*hash(i,1),w=.17+.07*hash(i,2),lean=.2+.75*Math.sqrt(i/n),g=new T.PlaneGeometry(1,1,wd,seg),p=g.attributes.position;
+      for(let j=0;j<p.count;j++){
+        const u=p.getX(j)*2,t=p.getY(j)+.5,f=Math.sqrt(Math.max(0,S(Math.min(1,t*.78+.12)*Math.PI))),ruf=u*u*t*.075*S(t*9+u*2+i*2),d=lean*(.6+.5*t),x=u*w*f,y=C(d)*l*t-.03,o=S(d)*l*t+.03+ruf;
+        p.setXYZ(j,C(a)*x+S(a)*o,y+Math.abs(u)*.05*t,-S(a)*x+C(a)*o)
+      }
+      g.computeVertexNormals();
+      k.add(g,(x,y,z)=>tone.setScalar(.4+1.35*Math.max(0,y)+.25*Math.hypot(x,z)),.05,null,10)
+    }
+  }),
+  daisy:make((k,hi)=>{
+    const n=hi?5:3;
+    for(let i=0;i<n;i++){
+      const a=i*2.4,q=i?.12+.16*hash(i,2):0,h=.8+.3*hash(i,3),x=S(a)*q,z=C(a)*q;
+      k.st([x*.3,-.04,z*.3],[x,h,z],.009,'#5f8a3f',3);
+      const r=.12+.03*hash(i,4),rx=C(a)*.4,rz=-S(a)*.4;
+      if(hi)for(let j=0;j<9;j++){
+        const b=j*TAU/9,g=new T.PlaneGeometry(.062,r,1,2);
+        g.translate(0,r/2+.02,0);
+        const p=g.attributes.position;
+        for(let e=0;e<p.count;e++){const t=p.getY(e)/(r+.02);p.setX(e,p.getX(e)*(t>.9?.55:t<.3?.5:1));p.setZ(e,.03*t*t)}
+        g.computeVertexNormals();
+        k.add(g,'#ffffff',.08,k.m(x,h,z,rx,0,rz).multiply(new T.Matrix4().makeRotationY(b)).multiply(new T.Matrix4().makeRotationX(1.25)),10)
+      }
+      else bloom(k,x,h+.01,z,r,6,'#ffffff',.08,rx,rz,.04);
+      bloom(k,x,h+(hi?.03:.045),z,.036,hi?6:3,'#ffd24a',.12,Math.PI+rx,rz)
+    }
+    for(let i=0;i<(hi?6:3);i++)leaf(k,i*2.4+1,.5,.3,hi?.03:.05,2,.3,.55)
+  }),
+  torch:make((k,hi)=>{
+    // dark fleshy leaves round one to three flowers that glow from yellow to red
+    const n=hi?14:7;
+    for(let i=0;i<n;i++)leaf(k,i*2.4,.45+.75*Math.sqrt(i/n),.34+.1*hash(i,3),hi?.035:.055,hi?3:2,.16,.42,.04,24);
+    for(let i=0;i<(hi?3:2);i++){
+      const a=i*2.4+.4,h=.62+.24*hash(i,5),x=S(a)*.1,z=C(a)*.1,l=.3;
+      k.st([x*.3,-.04,z*.3],[x,h,z],.016,'#4a2f30',hi?5:3);
+      k.add(new T.CylinderGeometry(.012,.052,l,hi?7:4,hi?3:1,true),(X,Y)=>shade('#ff4a1c','#ffd86a',.45-Y/l),.5,k.m(x,h+l/2-.03,z,C(a)*.12,0,-S(a)*.12),10)
+    }
+  }),
+  curl:make((k,hi)=>{
+    // young ferns, rolled up at the tip
+    const n=hi?6:3,seg=hi?10:4;
+    for(let i=0;i<n;i++){
+      const a=i*2.4,h=.42+.3*hash(i,1),lean=.12+.3*Math.sqrt(i/n),at=t=>{
+        if(t<.5){const u=t*2;return[S(a)*lean*u*h,u*h-.04,C(a)*lean*u*h]}
+        const u=(t-.5)*2,r=.13*(1-.78*u),b=u*TAU*1.25,o=lean*h+.13-r*C(b);
+        return[S(a)*o,h-.04+r*S(b),C(a)*o]
+      };
+      for(let j=0;j<seg;j++)k.st(at(j/seg),at((j+1)/seg),.024-.012*j/seg,'#'+tone.setScalar(.5+.7*j/seg).getHexString(),3,.03+.1*j/seg)
+    }
+  }),
+  coal:make((k,hi)=>{
+    const g=new T.SphereGeometry(.42,hi?14:8,hi?4:2,0,TAU,0,Math.PI/2),p=g.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const a=Math.atan2(p.getX(i),p.getZ(i)),f=1+.16*S(a*3+1)+.1*S(a*7);
+      p.setXYZ(i,p.getX(i)*f,p.getY(i)*.62-.03,p.getZ(i)*f)
+    }
+    g.computeVertexNormals();
+    k.add(g,(x,y)=>shade('#241a1c','#6a4a48',y*4),0,null,10);
+    for(let i=0,n=hi?20:7;i<n;i++){
+      const a=i*2.4,q=Math.sqrt((i+.4)/n)*1.2;
+      bloom(k,S(a)*S(q)*.42,C(q)*.262,C(a)*S(q)*.42,hi?.036:.07,hi?6:4,i%3?'#ff8a35':'#ffc85a',.55,C(a)*q*.5,-S(a)*q*.5)
+    }
+  }),
+  wick:make((k,hi)=>{
+    const n=hi?8:5;
+    for(let i=0;i<n;i++){
+      const a=i*2.4,q=.08+.42*Math.sqrt(i/n),h=.4+.4*hash(i,2),at=t=>[S(a+t*.4)*q*h*t*t,h*t-.04,C(a+t*.4)*q*h*t*t],e=at(1);
+      if(hi){k.st(at(0),at(.55),.009,'#24405a',3);k.st(at(.55),e,.007,'#3f6a86',3,.1)}
+      else k.st(at(0),e,.011,'#30506a',3);
+      bead(k,.028+.012*hash(i,4),e,hi?1:0);
+      if(hi&&i%2)bead(k,.016,at(.7),0)
+    }
+  }),
+  lace:make((k,hi)=>{
+    // pale feathers in a ring
+    const n=hi?7:5;
+    for(let i=0;i<n;i++){
+      const a=i*TAU/n+.4*hash(i,1),l=.5+.2*hash(i,2),d=.35+.35*hash(i,3),at=t=>{const b=d*(.4+1.1*t);return[S(a)*S(b)*l*t,C(b)*l*t-.03,C(a)*S(b)*l*t]};
+      if(!hi){leaf(k,a,d+.15,l,.085,3,.5,1.15,.02,10);continue}
+      for(let j=0;j<4;j++)k.st(at(j/4),at((j+1)/4),.01-.0018*j,'#c9d6e6',3);
+      for(let j=1;j<9;j++)for(const s of[-1,1]){
+        const t=j/9,p=at(t),w=.15*S(t*2.6+.35),g=new T.PlaneGeometry(.028,w,1,1);
+        g.translate(0,w/2,0);
+        for(let e=0;e<2;e++)g.attributes.position.setX(e,g.attributes.position.getX(e)*.25);
+        k.add(g,(x,y)=>tone.setScalar(.6+.65*y/w),.22,k.m(p[0],p[1],p[2],0,a,0).multiply(new T.Matrix4().makeRotationZ(-s*1.05)),0)
+      }
+    }
+  }),
+  moon:make((k,hi)=>{
+    for(let i=0;i<(hi?5:3);i++){
+      const a=i*2.4,q=i?.2+.12*hash(i,1):0,h=i?.1+.16*hash(i,2):.32,r=i?.12+.06*hash(i,3):.2,x=S(a)*q,z=C(a)*q,m=hi?12:7,tip=k.m(x,h,z,.12*S(i),0,.12*C(i));
+      k.st([x*.6,-.04,z*.6],[x,h,z],.018,'#3a5a72',hi?4:3);
+      // a shallow dish, and a band of light round its edge
+      k.add(new T.LatheGeometry([[0,-.03],[r*.65,.0],[r,.055]].map(v=>new T.Vector2(...v)),m),(X,Y,Z)=>{const t=Math.hypot(X,Z)/r;return shade('#2f4c66','#8fb4cc',t*t)},.08,tip,10);
+      k.add(new T.CylinderGeometry(r*1.02,r*.98,hi?.022:.034,m,1,true),'#ffffff',.8,tip.clone().multiply(new T.Matrix4().makeTranslation(0,.055,0)),5);
+      if(hi)for(let j=0;j<4;j++){const b=j*TAU/4+i;bead(k,.011,[x+S(b)*r*.5,h+.012,z+C(b)*r*.5],0)}
+    }
+  })
+};
+// the same swaying stuff as the plants of scrub.js. Corals and pads stand still
+for(const id in PLANTS){
+  const stiff=/finger|coal|moon/.test(id);
+  OASES.learn('b_'+id,PLANTS[id](false),stiff?mRock:null,coarse?null:PLANTS[id](true),stiff?{}:{sway:.35})
+}
+
+/* ---- where they stand ----
+   drift: one kind after another [kind, size from, to, colours]. few: how thick outside a drift, full: inside one.
+   edge: how much of the land is drift (lower is more). grass: true where they may stand in the grass. steep: the steepest ground */
+const PALE=['#ffffff','#f4ecff','#fff4e6'];
+// how many are drawn on each picture setting (level 0 High, 2 Medium, 3 Low)
+const KEEP=[1,1,.35,.32,.25];
+const LAND={
+  sands:{few:.07,full:.66,edge:[.36,.58],steep:.8,drift:[
+    ['dune',1.5,3.2,['#d8cf8a','#c3cc86','#e6d59a','#b9c890']],
+    ['vine',1.6,3,PALE],
+    ['dune',1.4,2.8,['#cdd394','#e8d8a0','#c9b878']],
+    ['finger',1.2,2.6,['#ff9f7a','#ffc07a','#f58fa8','#f2d08a']],
+    ['vine',1.5,2.8,PALE],
+    ['dune',1.6,3.4,['#e0c884','#bfc98c','#d9d29a']],
+    ['finger',1.1,2.3,['#b59af0','#8fc8e0','#ffb0c0']]]},
+  kelp:{few:.05,full:.5,edge:[.38,.6],steep:.8,drift:[
+    ['lettuce',1.1,2.1,['#a86f9a','#8f5f8a','#b98a6a','#c07a8a']],
+    ['finger',1.1,2.2,['#e8973c','#e0b04a','#d9703f']],
+    ['lettuce',1,2,['#8fae4a','#a9b858','#76994a']]]},
+  meadow:{few:.02,full:.5,edge:[.42,.6],steep:.7,grass:true,drift:[
+    ['daisy',1.1,1.9,['#ffffff','#fff0f6','#fff6dc']],
+    ['daisy',1.1,1.8,['#ffa6cc','#ffc4dc','#f58fb8']],
+    ['daisy',1.1,1.9,['#c9a8ff','#b49af5','#dcc8ff']],
+    ['daisy',1.1,1.8,['#ffd766','#ffe69a','#ffb85c']]],
+    // on its sand, where no grass grows
+    sand:{few:.05,full:.55,edge:[.36,.58],drift:[['vine',1.6,3,PALE],['daisy',1,1.7,['#ffffff','#ffc4dc','#ffe69a']],['lettuce',1,1.9,['#9fc45a','#b8cc6a']]]}},
+  ember:{few:.14,full:.68,edge:[.28,.52],steep:1.15,drift:[
+    ['torch',1.4,3,['#ffffff','#ffe6dc','#fff2d8']],
+    ['curl',1.4,2.9,['#a8505a','#8a4258','#c0603c','#9a4a3a']],
+    ['coal',1.1,2.2,['#ffffff','#ffe2d8']],
+    ['curl',1.5,3.2,['#c0703f','#a85a48','#7a4060']],
+    ['torch',1.3,2.6,['#ffffff','#ffd8d8']]],
+    wall:[['shelf',5,.6,1.5,['#b0483c','#8a3f58','#d9793c']],['cups',4,.8,1.5,['#ff8a3c','#ffb24d']]]},
+  deep:{few:.13,full:.6,edge:[.3,.54],steep:1.15,drift:[
+    ['wick',1.5,3.2,['#6ff5e2','#7fb8ff','#8affc8']],
+    ['moon',1.3,2.8,['#8fd8ff','#b59cff','#6ff0dc']],
+    ['lace',1.5,3,['#c4dcff','#b0c4ff','#dcc4ff']],
+    ['wick',1.4,2.8,['#c79cff','#ff9fe0','#8fb0ff']],
+    ['lace',1.4,2.8,['#a8d8e8','#d0e8f8','#c0c0f8']],
+    ['moon',1.2,2.6,['#7fffd0','#8fb8ff','#ffb0ea']]],
+    wall:[['drape',7,.9,2,['#59f5e0','#7fb0ff','#c58cff','#8affb0']],['shelf',6,.6,1.7,['#5f7bd8','#7f6fd8','#4fa8b8']]]}
+};
+
+/* the landmarks far out are planted by their own files. How far from the middle of each one nothing grows here; the ones that are not
+   named keep off as far as their ground reaches */
+const OFF={galleon:60,wreck:150,harbor:150,ring:75,bones:95,cave:48};
+const sites=Object.entries(PLACES.list).map(([t,d])=>({x:d.at[0],z:d.at[1],r:OFF[t]??(d.own?d.reach||300:d.r+30)}));
+
+function sow(c){
+  const q=Math.hypot(c.x,c.z);
+  if(q<150||q>WILDS.EDGE)return;
+  const here=sites.filter(p=>Math.hypot(p.x-c.x,p.z-c.z)<p.r+30);
+  if(here.some(p=>Math.hypot(p.x-c.x,p.z-c.z)<p.r-30))return;
+  const pools=c.big.filter(L=>L.pool).map(L=>L.pool),spots=c.ore.map(o=>[o.x,o.z,1.3]);
+  const rocks=c.rocks.map(r=>[r.o.x,r.o.z,r.q+.25]);
+  let sd=0;
+  const rn=()=>hs(c.i*7+sd++,c.j*5+3,60),G={},STEP=1.9,n=Math.floor(CELL/STEP),part=coarse?.4:1;
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+    const x=c.x-CELL/2+(i+rn())*STEP,z=c.z-CELL/2+(j+rn())*STEP,luck=rn(),pick=rn(),big=rn(),turn=rn();
+    if(luck>.68*part)continue;
+    // the thickest drift of all regions still says no here: skip the slow questions
+    const v=noise(x*.075+70,z*.075+11);
+    if(luck>(.14+.54*ss(.28,.52,v))*part)continue;
+    // the regions reach into each other a little, so no straight line shows where one ends
+    let R=LAND[WILDS.regionAt(x+(pick-.5)*14,z+(big-.5)*14)?.id];
+    if(!R)continue;
+    const y=H(x,z),g=WILDS.grass(x,z,y,0)*PLACES.bare(x,z),steep=R.steep;
+    if(R.grass&&g<.25)R=R.sand;
+    else if(!R.grass&&g>.25)continue;
+    const thick=ss(R.edge[0],R.edge[1],v),open=WILDS.flatAt(x,z);
+    // on level ground kept for building they stand thinner, and most of all in the middle
+    if(luck>(R.few+(R.full-R.few)*thick)*(1-.55*open)*part)continue;
+    const gx=(H(x+.8,z)-H(x-.8,z))/1.6,gz=(H(x,z+.8)-H(x,z-.8))/1.6,sl=Math.hypot(gx,gz);
+    if(sl>steep||here.some(p=>Math.hypot(p.x-x,p.z-z)<p.r))continue;
+    if(FLATS.near(x,z)||FLATS.lava(x,z)<1.5||WILDS.plot(x,z,1)||DEPOSITS.at(x,z,.5))continue;
+    if(WILDS.hot.some(p=>Math.abs(p.x-x)<6&&Math.abs(p.z-z)<6)||pools.some(p=>Math.hypot(p.x-x,p.z-z)<p.r*1.25+.6))continue;
+    if(rocks.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2])||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]))continue;
+    // the kind changes slowly over the land, with a little of the next one mixed in
+    const D=R.drift[Math.floor(noise(x*.03+7,z*.03+190)*R.drift.length*1.7+pick*.7)%R.drift.length],s=mix(D[1],D[2],big*big)*(.75+.35*thick);
+    const f=D[0]=='daisy'?.15:sl>.5?1:.8;
+    (G['b_'+D[0]]||=[]).push({x,y:y-.02-.05*sl*s,z,s,r:sl>.5?0:turn*TAU,b:.4,rx:Math.atan(gz)*f,rz:-Math.atan(gx)*f,c:D[3][Math.floor(pick*97)%D[3].length],o:turn*61%1})
+  }
+  SCRUB.show(c,G,KEEP);
+  climb(c,rn,here)
+}
+// what grows on the steep walls of the two dark regions, besides what cliff() in wilds.js puts there
+function climb(c,rn,here){
+  const W=LAND[WILDS.regionAt(c.x,c.z)?.id]?.wall;
+  if(!W)return;
+  for(const[kd,n0,a,b,cs]of W){
+    const want=Math.round(n0*(coarse?.4:1)),L=[];
+    for(let q=0;q<want*3&&L.length<want;q++){
+      const x=(c.i+rn())*CELL,z=(c.j+rn())*CELL,s=a+(b-a)*rn()*rn(),col=cs[Math.floor(rn()*cs.length)],tilt=rn();
+      const gx=(H(x+1.2,z)-H(x-1.2,z))/2.4,gz=(H(x,z+1.2)-H(x,z-1.2))/2.4;
+      if(Math.hypot(gx,gz)<.9||here.some(p=>Math.hypot(p.x-x,p.z-z)<p.r)||FLATS.near(x,z))continue;
+      L.push({x,y:H(x,z)+.1*s,z,s,r:Math.atan2(-gx,-gz)+(tilt-.5)*.5,b:s,rx:(tilt-.5)*.2,rz:0,c:col})
+    }
+    if(!L.length)continue;
+    const im=new T.InstancedMesh(K.geoOf(kd),K.matOf(kd),L.length),q={im,a:L,kd,far:85};
+    L.forEach((e,i)=>im.setColorAt(i,tone.set(e.c)));
+    im.userData.kd=kd;
+    K.place(q);
+    im.computeBoundingSphere();
+    im.receiveShadow=true;
+    c.big.push(q);
+    scene.add(im)
+  }
+}
+const was=WILDS.dress;
+WILDS.dress=c=>{
+  was(c);
+  sow(c)
+};
+return{LAND,PLANTS}
+})();
