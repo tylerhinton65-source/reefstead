@@ -28,9 +28,9 @@ const poster=L=>{
     sheet=flat(hung.c,{})
   }
   const p=[],u=[],I=[],w=.5,h=.75;
-  L.forEach(([a,y,z,r,n],i)=>{
+  L.forEach(([a,y,z,r,n,big=1],i)=>{
     for(const[s,v]of[[-1,-1],[1,-1],[1,1],[-1,1]]){
-      p.push(a+s*w*Math.cos(r),y+v*h,z-s*w*Math.sin(r));
+      p.push(a+s*w*big*Math.cos(r),y+v*h*big,z-s*w*big*Math.sin(r));
       u.push((n+(s+1)/2)/4,(v+1)/2)
     }
     I.push(...[0,1,2,0,2,3].map(q=>q+i*4))

@@ -440,26 +440,16 @@ ITEMS.popc={n:'Popcorn cart',w:1.05,d:.65,h:2,mk(k){
     for(let i=0;i<4;i++)k.la([[.03,0],[.048,.1],[.045,.1],[.028,.003]],-.44,.898+i*.02,.2,i%2?VELVET:CREAM,0,18,SATIN)
   })
 }};
-ITEMS.cposter={n:'Film poster',w:.95,d:.36,h:1.95,mk(k){
+ITEMS.cposter={n:'Film poster',w:.95,d:.36,h:1.95,posters:[[0,1.255,.041,0,0,.65]],mk(k){
   board(k,.92,.05,.34,0,.03,0,INK,SATIN,.04);
   board(k,.78,.02,.24,0,.064,0,BRASS,METAL,.03);
   for(const s of[-1,1]){k.la([[0,0],[.04,0],[.04,.02],[.024,.04],[.02,.1],[.02,1.75],[.028,1.77],[.028,1.79],[0,1.83]],s*.42,.06,0,BRASS,0,16);k.sp(.03,s*.42,1.9,0,BRASS,0,1,1,1,14)}
   board(k,.8,1.56,.06,0,1.1,0,WALNUT,WOOD,.03);
   board(k,.7,1.4,.02,0,1.08,.026,'#123247',GLOSS,.015);
   trimmed(k,0,1.08,.03,.7,1.4,BRASS,.012,METAL);
-  // the lonely lantern himself
+  // the poster itself comes from js/reels.js
   k.fine(()=>{
-    for(let i=0;i<26;i++)k.sp(.004+hash(i,3)*.005,-.32+hash(i,1)*.64,.62+hash(i,2)*.9,.037,'#bfe6ee',.4,1,1,.3,5);
-    k.sp(.2,-.04,.95,.05,'#5d7f93',.1,1.15,.9,.12,26);
-    k.sp(.055,.06,1.02,.07,CREAM,.3,1,1,.3,16);
-    k.sp(.025,.075,1.02,.085,INK,0,1,1,.3,12);
-    for(let i=0;i<5;i++)k.sp(.018,.0+i*.036,.87+S(i)*.008,.072,WHITE,.25,.6,1.5,.4,8);
-    k.sp(.09,-.29,.96,.05,'#3f6175',.1,.8,1.1,.12,14);
-    tube(k,[[-.02,1.12,.05],[.04,1.34,.05],[.16,1.4,.05],[.2,1.32,.05]],.009,'#5d7f93');
-    k.sp(.05,.2,1.28,.055,'#ffd76a',1,1,1,.4,16);
-    k.sp(.1,.2,1.28,.048,'#5b6a55',.35,1,1,.08,20);
-    k.sign('THE LONELY LANTERN',.62,0,1.64,.042,0,'#ffd76a','#123247');
-    k.sign('NOW SHOWING',.4,0,.5,.042,0,CREAM,'#123247');
+    k.sign('NOW SHOWING',.56,0,.56,.042,0,'#ffd76a','#123247');
     // lamps all the way round, like outside a theater
     for(let i=0;i<9;i++)for(const y of[1.835,.355])if(y>1||i%2==0)k.sp(.014,-.34+i*.085,y,.036,GLOW,1,1,1,.8,8);
     for(let i=1;i<14;i++)for(const s of[-1,1])k.sp(.011,s*.375,.4+i*.1,.036,GLOW,1,1,1,.8,7)

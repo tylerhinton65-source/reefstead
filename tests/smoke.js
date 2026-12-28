@@ -807,10 +807,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('monorail skin',`const wrong=[],V=(a,i)=>new THREE.Vector3(a[i*3],a[i*3+1],a[i*3+2]);
     const line=Array.from({length:20},(_,i)=>new THREE.Vector3(Math.sin(i/6)*20,0,i*1.5));
     const make={nose:k=>MODELS.VEH.trainNose(k),mid:k=>MODELS.VEH.trainMid(k),beam:k=>RAILKIT.beam(k,line,[4,14]),pylon:k=>RAILKIT.pylon(k,0,0,0,0,9),coach:k=>CABKIT.coach(k)};
-    HALLKIT.PARTS.forEach((f,i)=>{if(![4,5,9].includes(i))make['station part '+i]=f.mk}); // not the potted plants: leaves show from both sides
+    HALLKIT.PARTS.forEach((f,i)=>make['station part '+i]=f.mk);
     for(const n in make){
       const k=new MODELS.Kit;make[n](k);let c=0;
+      // leaves have every triangle twice, once for each side: those are fine
+      const seen=new Map,id=(b,i)=>(b==k.A)+[b.i[i],b.i[i+1],b.i[i+2]].sort((a,b)=>a-b).join();
+      for(const b of[k.A,k.B])for(let i=0;i<b.i.length;i+=3)seen.set(id(b,i),(seen.get(id(b,i))||0)+1);
       for(const b of[k.A,k.B])for(let i=0;i<b.i.length;i+=3){
+        if(seen.get(id(b,i))==2)continue;
         const[x,y,z]=[b.i[i],b.i[i+1],b.i[i+2]],P=V(b.p,x),N=V(b.p,y).sub(P).cross(V(b.p,z).sub(P));
         if(N.length()>1e-9&&N.normalize().dot(V(b.n,x).add(V(b.n,y)).add(V(b.n,z)))<-.1)c++
       }

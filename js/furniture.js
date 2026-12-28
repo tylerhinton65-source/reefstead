@@ -639,7 +639,7 @@ ITEMS.kisl={n:'Kitchen island',w:1.6,d:1.25,h:1.15,act:'Sit',seat:[-.36,.74,.42,
 const plantIt=(t,n,w,h,mk,pl)=>ITEMS[t]={n,w,d:w,h,mk,pl};
 plantIt('plantp','Rubber plant',.6,1.5,k=>{
   pot(k,0,0,0,.21,.36,TERRA);
-  k.la([[0,.0],[.19,.0],[.23,.02],[.22,.022],[0,.012]],0,0,0,'#a85636',0,28,15);
+  k.la([[0,0],[.19,0],[.225,.016],[.231,.024],[.225,.03],[.214,.024],[0,.014]],0,0,0,'#a85636',0,28,15);
   for(let i=0;i<3;i++){const a=i*2.1;k.pipe([[S(a)*.04,.3,C(a)*.04],[S(a)*.07,.75,C(a)*.07],[S(a)*.13,1.15+i*.09,C(a)*.13]],.011,'#6d5136')}
 },k=>{for(let j=0;j<3;j++){const A=j*2.1;for(let i=0;i<10;i++){const t=i/9,a=A+i*2.4,x=S(A)*(.05+.08*t),z=C(A)*(.05+.08*t);leaf(k,x,.5+t*(.66+j*.09),z,.25+.08*S(t*PI),.1+.02*hash(i,j),a,.35+t*.75,.45,i>8?'#8a4436':i%4?'#2f6b45':'#417e4d',4)}}});
 /* one big split leaf on a stalk */
