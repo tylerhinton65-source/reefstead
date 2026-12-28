@@ -1,12 +1,16 @@
 # repaints the colonists, the bank teller and the boat dealer: SRC=p/ OUT=n/ python3 heads.py
 # p/ holds the library's pictures, named <Avatar>__<picture>.png. See README.md
-import numpy as np,json,os
+import numpy as np,json,os,sys
 from PIL import Image,ImageFilter
 from concurrent.futures import ProcessPoolExecutor
 P=os.environ.get('SRC','p/');O=os.environ.get('OUT','n/')
 WHO={'wren':'Business_Female_01','juno':'Female_Adult_12','otto':'Male_Adult_05','mara':'Pilot_Female_02','theo':'Male_Adult_16','ines':'Female_Adult_05','kofi':'Male_Adult_12',
  'yuki':'Female_Adult_03','samir':'Business_Male_05','freya':'Business_Female_02','bo':'Delivery_Male_01','teller':'Business_Female_04','dealer':'Male_Adult_03',
- 'mason':'Male_Adult_01','diego':'Male_Adult_07','hailey':'Female_Adult_17','paige':'Female_Adult_08'}
+ 'mason':'Male_Adult_01','diego':'Male_Adult_07','hailey':'Female_Adult_17','paige':'Female_Adult_08',
+ 'nell':'Business_Female_03','tess':'Female_Adult_01','ruth':'Female_Adult_02','clara':'Female_Adult_07','lani':'Female_Adult_11','greta':'Female_Adult_13',
+ 'robin':'Female_Adult_14','dolly':'Female_Party_01','marta':'Medical_Female_02','sylvie':'Sports_Female_02','felix':'Business_Male_01','owen':'Business_Male_03',
+ 'walt':'Business_Male_04','rico':'Business_Male_06','jonah':'Male_Adult_02','miles':'Male_Adult_04','brett':'Male_Adult_08','kip':'Male_Adult_11',
+ 'gus':'Male_Adult_13','colin':'Male_Adult_20','dean':'Sports_Male_01','wes':'Sports_Male_02','zeke':'Sports_Male_03','abel':'Medical_Male_03'}
 def rd(f,m='RGB',s=1024):return np.asarray(Image.open(P+f+'.png').convert(m).resize((s,s),Image.LANCZOS),'float32')/255
 def im(a):return Image.fromarray((np.clip(a,0,1)*255).astype('uint8'))
 def blur(a,r):return np.asarray(im(a).filter(ImageFilter.GaussianBlur(r)),'float32')/255
@@ -61,5 +65,8 @@ def suit():
     im(np.dstack([out,a])).save(O+'suit_body.webp',quality=86,method=6,exact=True)
     for s,n in(('m','Medical_Male_02'),):Image.open(P+n+'__body_normal.png').convert('RGB').resize((1024,1024),Image.LANCZOS).save(O+'suit_body_normal.webp',quality=84,method=6)
 if __name__=='__main__':
-    with ProcessPoolExecutor(4) as e:f=e.submit(suit);R=dict(e.map(one,WHO.items()));f.result()
+    only=sys.argv[1:]  # names, to paint just those heads and leave the suit
+    with ProcessPoolExecutor(4) as e:
+        f=None if only else e.submit(suit);R=dict(e.map(one,[q for q in WHO.items() if not only or q[0] in only]))
+        if f:f.result()
     json.dump(R,open(O+'skin.json','w'));print(R)

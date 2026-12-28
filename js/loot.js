@@ -65,7 +65,7 @@ const IN={
  cave:[BOX([4.9,0,-5.2],'shell',{sand:6,copper:4},{sand:1,ry:-.7,off:1}),BOX([-3.8,0,3.4],'case',{copper:6,iron:2},{sand:1,ry:2,off:1}),BPR([2.4,3.6,-3.2],'lamp'),...TEN(PARTS.cave)],
  ring:[BOX([6.4,.62,2.4],'chest',{copper:7,sand:4},{base:1,ry:-1.2}),BOX([-6.2,.62,3.6],'chest',{iron:4,copper:4},{base:1,ry:1.1}),BPR([0,6.6,-5.4],'scan',{base:1}),BPR([0,2.1,7.6],'reb',{base:1}),KP([3.1,1.2,-1.6],'bowl',{base:1}),KP([0,2.12,4.6],'flute',{base:1,wait:()=>CHIMES.awake})],
  arch:[BOX([3.4,0,6.6],'shell',{sand:8},{sand:1,ry:.4}),BPR([0,3.6,.4],'fins'),BOX(PLACES.painted(352.2,-7.33,552.2),'case',{iron:8,copper:8,sand:6},{ry:2.4}),KP(PLACES.painted(354.9,-6.72,549.1),'brush')],
- outpost:[BOX([-7.2,3.38,.25],'case',{iron:6,sand:4,copper:2},{ry:1.2}),BOX([10.6,3.36,2.4],'case',{sand:5,copper:3},{ry:-2.2}),BPR([-2.2,4.9,.1],'tank'),KP([-1.4,4.3,.25],'musicbox'),BPR([8.2,5,2.3],'scooter'),BPR([1.7,1.4,10.6],'scooter',{sand:1})],
+ outpost:[BOX([-7.2,3.38,.25],'case',{iron:6,sand:4,copper:2},{ry:1.2}),BOX([10.6,3.36,2.4],'case',{sand:5,copper:3},{ry:-2.2}),BPR([-2.2,5.1,-.1],'tank'),KP([-2.6,4.21,-.1],'musicbox'),BPR([8.2,5,2.3],'scooter'),BPR([1.7,1.4,10.6],'scooter',{sand:1})],
  galleon:[...[[[-1.8,3.6,-11],'chest',{iron:16,copper:10},.4],[[.8,3.6,-27.2],'chest',{copper:22,sand:8},-.3],[[6,9.6,29.4],'chest',{iron:12,sand:12},-1.3],[[-6.2,21,-36],'chest',{iron:12,copper:14},1.5],[[-5.6,20.6,33],'chest',{sand:16,iron:8},.9]].map(([at,k,g,ry])=>BOX(GALLEON.placed(...at),k,g,{ry,rz:GALLEON.PLAN.lean})),
   KP(GALLEON.placed(4.6,17.3,-18.2),'feather'),{t:'relic',at:GALLEON.placed(...GALLEON.relic)},
   ...TEN(PARTS.galleon)],
