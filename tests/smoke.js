@@ -571,6 +571,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     }
     // nothing in a curved shop may come out through its back wall
     for(const t in ITEMS)if(/7$/.test(t)&&ITEMS[t].built)for(const j of['a','b']){const g=itemB(t)[j];if(!g)continue;const p=g.attributes.position.array,d=t=='bar7'||SHOPS.KINDS[t]?SHOPS.KINDS[t].o:{R:6.95,D:2.7};let most=0;for(let i=0;i<p.length;i+=3)most=Math.max(most,Math.hypot(p[i],d.R-d.D/2-p[i+2])-d.R);want(most<.08,t+' sticks '+most.toFixed(2)+' out of its back')}
+    // the photographs for the film, the television and the posters: all are taken, none is empty, and they need no new effect
+    {const n=gl.info.programs.length,ids=Object.keys(STUDIO.SETS);for(const q of ids)STUDIO.get(q);let i=0;while(STUDIO.step()&&++i<400);const x=document.createElement('canvas').getContext('2d',{willReadFrequently:true});x.canvas.width=x.canvas.height=40;
+      for(const q of ids){const L=STUDIO.get(q);if(!L){want(0,'no photograph of '+q);continue}want(L.length==STUDIO.SETS[q].n,q+' has '+L.length+' pictures');x.clearRect(0,0,40,40);x.drawImage(L[0],0,0,40,40);const d=x.getImageData(0,0,40,40).data;let on=0;for(let j=3;j<d.length;j+=4)on+=d[j]>60;want(on>60,'the photograph of '+q+' is empty: '+on)}
+      want(gl.info.programs.length==n,'the photographs made '+(gl.info.programs.length-n)+' new effects');
+      for(let t=0;t<REELS.LOOP;t+=3.5)REELS.draw(x,t);for(let t=0;t<9;t+=2)REELS.tele(x,t);want(REELS.posters().ready,'the posters wait for a picture')}
     // swimmers in the big pool stay in the water
     for(let i=0;i<4;i++)for(let d=0;d<30;d+=.4){const[x,z]=ITEMS.upool.lap(i,d);want(ITEMS.upool.arc(x,z,-.55),'swimmer '+i+' leaves the big pool')}
     D.dry=false;return{got:JSON.stringify(got),fail:wrong.join('; ')}`);
@@ -823,10 +828,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('monorail skin',`const wrong=[],V=(a,i)=>new THREE.Vector3(a[i*3],a[i*3+1],a[i*3+2]);
     const line=Array.from({length:20},(_,i)=>new THREE.Vector3(Math.sin(i/6)*20,0,i*1.5));
     const make={nose:k=>MODELS.VEH.trainNose(k),mid:k=>MODELS.VEH.trainMid(k),beam:k=>RAILKIT.beam(k,line,[4,14]),pylon:k=>RAILKIT.pylon(k,0,0,0,0,9),coach:k=>CABKIT.coach(k)};
-    HALLKIT.PARTS.forEach((f,i)=>{if(![4,5,9].includes(i))make['station part '+i]=f.mk}); // not the potted plants: leaves show from both sides
+    HALLKIT.PARTS.forEach((f,i)=>make['station part '+i]=f.mk);
     for(const n in make){
       const k=new MODELS.Kit;make[n](k);let c=0;
+      // leaves have every triangle twice, once for each side: those are fine
+      const seen=new Map,id=(b,i)=>(b==k.A)+[b.i[i],b.i[i+1],b.i[i+2]].sort((a,b)=>a-b).join();
+      for(const b of[k.A,k.B])for(let i=0;i<b.i.length;i+=3)seen.set(id(b,i),(seen.get(id(b,i))||0)+1);
       for(const b of[k.A,k.B])for(let i=0;i<b.i.length;i+=3){
+        if(seen.get(id(b,i))==2)continue;
         const[x,y,z]=[b.i[i],b.i[i+1],b.i[i+2]],P=V(b.p,x),N=V(b.p,y).sub(P).cross(V(b.p,z).sub(P));
         if(N.length()>1e-9&&N.normalize().dot(V(b.n,x).add(V(b.n,y)).add(V(b.n,z)))<-.1)c++
       }
