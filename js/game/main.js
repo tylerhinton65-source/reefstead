@@ -456,6 +456,7 @@ function step(dt){
       region:WILDS.region||"home",
       ring:Math.min(dw("ring"),MAGPIE.hum()),
       cave:UNDER.deep?0:dw("cave"),
+      lair:UNDER.deep, // the caves have a song of their own
       fall:UNDER.fall(),
       wreck:Math.min(FLATTOP.creak(),MAGPIE.creak()),
       buoy:Math.hypot(bu.x-cam.position.x,bu.z-cam.position.z)
