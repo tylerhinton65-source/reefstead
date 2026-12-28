@@ -160,28 +160,58 @@ function phrase(t,M,day){const c=M.ch[bar++%4],len=9;pad(t,c[0],.07,len);if(c[0]
   return len}
 /* ---------- written songs ---------- a few bars at a time. chords: low note first. tune: for each bar, [beat, note] pairs.
    Every third time round the tune rests, and the time after that it is doubled an octave up. */
-// a chord that opens and closes like a jellyfish: a quick squeeze, then a long glide
-const swell=(t,m,v,len)=>{
-  const f=nt(m),g=gain(0,pan(rnd(-.6,.6),N.mus)),b=filt('lowpass',420,.5,g);
-  for(const d of[-.003,.003])osc('triangle',f*(1+d),gain(.5,b),t,t+len+.2);
-  osc('sawtooth',f,gain(.12,b),t,t+len+.2);
-  b.frequency.setValueAtTime(420,t);
-  b.frequency.linearRampToValueAtTime(1900,t+len*.2);
-  b.frequency.exponentialRampToValueAtTime(380,t+len);
-  env(g,t,len*.2,v,len*.06,len*.72)
+// a chord that opens and closes like a jellyfish: it takes its time to swell, and longer to go
+const bloom=(t,m,v,len,top)=>{
+  const f=nt(m),g=gain(0,pan(rnd(-.7,.7),N.mus)),b=filt('lowpass',240,.4,g);
+  for(const d of[-.0045,.0045])osc('sawtooth',f*(1+d),gain(.15,b),t,t+len+.2);
+  osc('triangle',f,gain(.38,b),t,t+len+.2);
+  b.frequency.setValueAtTime(240,t);
+  b.frequency.linearRampToValueAtTime(top,t+len*.26);
+  b.frequency.exponentialRampToValueAtTime(230,t+len);
+  env(g,t,len*.26,v,len*.05,len*.68)
 };
-// a glass bowl touched with a finger, and its echo on the other side
-const glass=(t,m,v,len,echo=0)=>{
-  const f=nt(m),at=rnd(-.5,.5);
-  for(const[d,a,p]of echo?[[0,1,at],[echo,.4,-at],[echo*2,.16,at]]:[[0,1,at]]){
-    const g=gain(0,pan(p,N.mus)),o=osc('sine',f,g,t+d,t+d+len+.2);
-    osc('sine',4.7,gain(f*.0035,o.frequency),t+d,t+d+len+.2);
-    osc('sine',f*2.003,gain(.22,g),t+d,t+d+len+.2);
-    env(g,t+d,.05,v*a,.08,len);
-    const h=gain(0,pan(p,N.mus));
-    osc('sine',f*4.02,h,t+d,t+d+.6);
-    env(h,t+d,.004,v*a*.12,.01,.4)
+// a far voice that slides up into its note and shakes slowly
+const lone=(t,m,v,len)=>{
+  const f=nt(m),end=t+len+.3,g=gain(0,N.mus),b=filt('lowpass',900,.5,g);
+  for(const[h,a]of[[1,.75],[2,.22],[3,.08],[.5,.26]]){
+    const o=osc(h==1?'triangle':'sine',f*h,gain(a,b),t,end),d=gain(0,o.frequency);
+    o.frequency.setValueAtTime(f*h*.944,t);
+    o.frequency.exponentialRampToValueAtTime(f*h,t+len*.22);
+    osc('sine',4.2,d,t,end);
+    d.gain.setValueAtTime(0,t+len*.3);
+    d.gain.linearRampToValueAtTime(f*h*.005,t+len*.6)
   }
+  env(g,t,len*.35,v,len*.15,len*.5)
+};
+// something struck. parts: [times the pitch, loudness, seconds to fade, seconds to rise]
+const strike=(t,f,v,out,parts)=>{
+  for(const[r,a,d,up=.002]of parts){
+    const g=gain(0,out);
+    osc('sine',f*r,g,t,t+d*1.6+.1);
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(v*a,t+up);
+    g.gain.setTargetAtTime(0,t+up,d/4.2)
+  }
+};
+// a vibraphone: metal bars that ring for long, with fans turning under them
+const vibe=(t,m,v,at)=>{
+  const out=gain(.51,pan(at,N.mus));
+  osc('sine',3.1,gain(.22,out.gain),t,t+8.2);
+  strike(t,nt(m),v,out,[[1,1,5,.006],[1.0016,.28,4.4,.008],[2,.14,2.6,.012],[3.99,.17,1.3,.004]])
+};
+const pluck=(t,m,v,at)=>strike(t,nt(m),v,pan(at,N.mus),[[1,1,.5,.004],[2,.2,.3],[3.98,.18,.16]]);
+// a low note that is held, and a soft drum like a heartbeat
+const low=(t,m,v,len)=>{
+  const g=gain(0,N.mus),f=nt(m);
+  osc('sine',f,g,t,t+len+.1);
+  osc('triangle',f*2,gain(.22,g),t,t+len+.1);
+  env(g,t,.09,v,len*.35,len*.6)
+};
+const heart=(t,v)=>{
+  const g=gain(0,N.mus),o=osc('sine',62,g,t,t+.4);
+  o.frequency.setValueAtTime(105,t);
+  o.frequency.exponentialRampToValueAtTime(56,t+.07);
+  env(g,t,.006,v,.03,.26)
 };
 // a wooden bar, short and round
 const wood=(t,m,v,len=.45)=>{
@@ -203,17 +233,41 @@ const whoop=(t,m,v)=>{
 };
 /* A song can also have lead(t,note,v), what its tune is played on, and alt(bar,chord), what is heard while the tune rests */
 const SONGS={
- // written to how the jellyfish swim: two strokes a bar, and the notes after each one trail behind like tentacles
- jelly:{beat:.64,n:6,
-  ch:[[40,59,63,66,71],[37,56,63,64,71],[45,56,61,63,68],[47,54,59,64,66],[44,54,59,63,66],[45,56,59,61,64],[42,52,57,61,68],[47,54,57,61,64]],
-  tune:[[[1,75],[4,78]],[[1,80],[4,75]],[[1,75],[3,73],[5,71]],[[1,76],[4,73]],[[1,75],[4,71]],[[1,73],[3,76],[5,80]],[[1,78],[4,80]],[[1,81],[4,78]]],
-  alt:i=>[[[2,83]],[[2,80],[4.5,78]],[[2,80]],[[2,78],[4.5,76]],[[2,75]],[[2,76],[4.5,73]],[[2,73]],[[2,71]]][i],
-  lead(t,m,v){glass(t,m,v*.95,2.6,.96)},
+ /* for the jellyfish, and the calm brother of the music in the promo video: a vibraphone over long tones that never quite stop.
+    It plays its own tune in bar(), so `tune` is empty. Bars of three seconds. how: 0 only the long tones, 1 to 3 more and more beat.
+    calls: far voices that answer each other, [bar, note, bars long, loudness] */
+ jelly:{beat:.75,n:4,tune:Array(24).fill([]),
+  ch:[[38,54,57,61,64],[38,54,57,61,64],[38,54,57,61,64],[38,52,56,59,64],[38,54,57,61,64],[35,50,54,57,61],[43,50,54,57,59],[45,52,54,59,61],
+   [38,54,57,61,64],[42,52,54,57,61],[43,50,54,57,59],[45,52,54,59,61],[45,52,54,59,61],[38,54,57,61,64],[35,50,54,57,61],[43,50,54,57,59],
+   [45,52,54,59,61],[43,50,54,57,59],[42,52,54,57,61],[35,50,54,57,61],[38,52,56,59,64],[38,54,57,61,64],[43,50,54,57,59],[45,52,54,59,61]],
+  how:[0,0,0,0,1,1,1,1,2,2,2,1,2,3,3,3,3,3,3,2,0,1,0,0],
+  vib:[[],[[2,64]],[],[[0,59],[2,64]],[],[[2,57],[3,61]],[[0,66],[1.5,64],[2.5,59]],[[0,64],[2.5,59]],
+   [[0,57],[.5,61],[1,64],[2,69],[3,66]],[[0,69],[1,66],[1.5,64],[2.5,61]],[[0,66],[1,62],[1.5,59],[2.5,62]],[[0,61],[2,59]],[[0,59],[1,61],[2,64],[3,66]],
+   [[0,57],[1,61],[2,64]],[[0,69],[1.5,66],[2.5,64]],[[0,66],[1.5,62],[2.5,59]],[[0,71],[2,64],[3,66]],[[0,71],[1.5,69],[2.5,66]],[[0,69],[1.5,64],[2.5,61]],
+   [[0,66],[2,61]],[[0,56],[2,59]],[[0,61],[3,64]],[[0,62],[2,59]],[[0,61],[2,64]]],
+  calls:[[0,57,2.3,.085],[1.4,64,2,.05],[2,66,2.4,.05],[3.5,61,2.5,.045],[5.5,66,2.4,.036],[8,69,2.5,.036],[10,66,2.6,.036],[12,64,1.8,.045],
+   [13,69,2.6,.045],[15,71,2.6,.045],[17,66,2.6,.045],[19.5,68,1.4,.06],[21,64,2,.045],[22.5,59,1.6,.05]],
   bar(t,b,c){
-    soft(t,nt(c[0]),.1,3.4,N.mus);
-    soft(t+3*b,nt(c[0]+(c[0]<42?12:7)),.045,2.2,N.mus);
-    c.slice(1).forEach((m,i)=>{swell(t+i*.02,m,.062,3*b);swell(t+3*b+i*.02,m,.038,3*b)});
-    [[.9,1],[1.4,2],[1.9,3],[2.4,4],[3.9,4],[4.4,3],[4.9,2],[5.4,1]].forEach(([q,k],i)=>glass(t+q*b+rnd(0,.03),c[k]+12,.03-(i%4)*.004,1.3))
+    const S=SONGS.jelly,i=S.ch.indexOf(c),be=S.how[i],big=be>2,L=S.n*b,root=c[0]+(c[0]<36?12:0);
+    for(const[a,m,len,v]of S.calls)if((a|0)==i){
+      lone(t+(a-i)*L,m,v,L*len);
+      if(i>1)lone(t+(a-i)*L+.35,m-12,v*.5,L*len*.9)
+    }
+    if(!i)return; // the first voice is alone
+    // each chord lasts nearly two bars, so there is always one fading under the next
+    c.slice(1).forEach((m,k)=>bloom(t+k*.12,m,(i<2?.026:big?.066:.046)*(k>2?.8:1),L*1.8,i<2?800:big?1700:1500));
+    if(i>2)bloom(t+L*.45,c[1]+(c[1]<53?12:0),.03,L*1.7,1200);
+    if(be>1)bloom(t+.3,c[3]+12,big?.034:.018,L*1.5,1900);
+    if(i>1)low(t,root,big?.055:be?.045:.041,L*.92);
+    S.vib[i].forEach(([q,m],k)=>{
+      const v=(i<3?.1:big?.185:be?.15:.125)*(k?.9:1);
+      vibe(t+q*b,m,v,-.1);
+      if(big&&!k)vibe(t+q*b+.02,m-12,v*.45,.25)
+    });
+    if(!be)return;
+    [0,2,1,3,2,1,3,2].forEach((k,n)=>{if(be>1||n%2==0||n==3)pluck(t+n*b/2,c[k+1],[0,.022,.03,.043][be]*(n%3?.85:1.3),n%2?.5:-.5)});
+    if(be>1){low(t+1.5*b,c[0]+(c[0]<41?12:0),.026,b*.9);low(t+3*b,root,.034,b*.9)}
+    for(const q of[[],[0,2],[0,1.5,3],[0,1,2,3]][be])heart(t+q*b,[0,.038,.06,.11][be]*(q?.75:1))
   }},
  // written to the sea lions and dolphins: a cheeky call, a leap for an answer, and a barrel roll while the tune rests
  leap:{beat:.15,n:12,len:.5,
@@ -256,7 +310,7 @@ const TRACKS=[
  {id:'mesa',n:'Mesa',t:'High and glassy'},{id:'top',n:'Above water',t:'Sun on the surface'},
  {id:'waltz',n:'No meetings today',t:'A small piano waltz'},{id:'lantern',n:'Slow lantern',t:'Rolling piano for building'},{id:'blue',n:'Bar at the bottom of the sea',t:'Late and jazzy'},
  {id:'bubbles',n:'Crab with a plan',t:'Bouncy and silly'},{id:'home2',s:'home',n:'The long way home',t:'Slow, like a hymn'},
- {id:'jelly',n:'Nowhere to be',t:'New: floating with the jellyfish'},{id:'leap',n:'Showing off',t:'New: for the sea lions and dolphins'}];
+ {id:'jelly',n:'Nowhere to be',t:'New: floating, slow and dreamy'},{id:'leap',n:'Showing off',t:'New: for the sea lions and dolphins'}];
 let track='auto',heard='',at4=0;
 // the shuffle: every song once, in a new random order each time round, and never the same one twice in a row
 const TURN=150; // seconds for one song, and then to the end of its tune
