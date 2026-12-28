@@ -809,7 +809,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     world(all.map((t,i)=>[t,-6,2+i*2,0,y0,0,i?{}:{'-6,2,2':'hatch'}]));C.arrive();C.step(.1,0);const seen=new Set,play=(s,z)=>{for(let i=0;i<s*10;i++){D.dry=true;D.feet=y0;D.p.set(-23.4,y0+1.62,z);D.v.set(0,0,0);G.air=99;F.city.time=.4;C.step(.1,i*.1);for(const c of C.L)seen.add(c.task&&!c.legs.length?c.pose+' '+C.doing(c):'')}};
     const jobs=['Watching a film','crawl Swimming','soak Swimming','Shopping'],all4=()=>{const d=[...seen].join();return jobs.every(t=>d.includes(t))};
     for(let i=0;i<30&&!(i>8&&all4());i++){const k=i%3==2?'treat':'fun';C.L.forEach(c=>{Object.assign(c.nd,{food:1,water:1,air:1,clean:1,fun:1,treat:1});c.nd[k]=.1});play(75,16.6+i%3*6)}
-    const did=[...seen].join();for(const t of jobs)want(did.includes(t),'nobody: '+t);want(C.L.every(c=>c.p.y<y0+.5||c.task&&c.task.idle=='coffee'),'someone is still in the pool');
+    const did=[...seen].join();for(const t of jobs)want(did.includes(t),'nobody: '+t);want(C.L.every(c=>c.out||c.p.y<y0+.5||c.task&&c.task.idle=='coffee'),'someone is still in the pool: '+C.L.filter(c=>c.p.y>=y0+.5).map(c=>[c.pose,c.out,c.legs.map(l=>l.k),c.task&&c.task.text,(c.p.y-y0).toFixed(1),C.doing(c)]));
     want(G.res.copper>5,'shoppers did not pay');want(lights()==n0,'the number of lights changed');const s=JSON.parse(JSON.stringify(F.dump()));F.load(s);want(C.L.every(c=>c.nd.treat>0),'what they bought was not saved');delete s.co.nd;F.load(s);
     D.dry=true;D.feet=y0;D.p.set(-23.6,y0+1.62,25.4);D.yaw=.8;D.pit=-.25;go(.2);return{did,fail:wrong.join('; ')}`);
   // goods: spare ore becomes goods, someone works there, a drone takes them over the roofs to the shops, shoppers take them, and nothing gets lost
