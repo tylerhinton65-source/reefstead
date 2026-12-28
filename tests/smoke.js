@@ -1266,6 +1266,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const l of[0,2,3]){setQuality(l);for(let i=0;i<8;i++){D.p.set(o.x+1,o.y+3,o.z+1);D.v.set(0,0,0);F.G.air=99;F.step(1/30)}
       const A=d.im.instanceMatrix.array;let all=0;for(let i=0;i<d.L.length;i++)if(A[i*16+5]||A[i*16+4]||A[i*16+6])all++;n0[l]=d.plain?d.hi.count+'+'+d.plain.count+'/'+all:'none';if(!d.plain||d.im.visible||d.hi.count+d.plain.count!=all)wrong.push('level '+l+': '+n0[l])}
     if(QW.length!=LEVELS.length||STEPS.some(l=>!LEVELS[l]))wrong.push('the picture settings do not match');setQuality(was);return{n0,fail:wrong.join(', ')}`);
+  // Low draws plainer shapes: every plant is still there once, and High gets everything back
+  await run('low',`const wrong=[],was=level,p=D.p.clone();if(!D.on)F.diveIn();const stay=n=>{for(let i=0;i<n;i++){D.p.copy(p);D.v.set(0,0,0);F.G.air=99;F.step(1/30)}};
+    setQuality(0);stay(20);if(LEAN.seen.size)wrong.push('High is touched');const mask=new Map;scene.traverse(o=>mask.set(o,[o.layers.mask,o.castShadow]));
+    setQuality(3);let t=0;do stay(30);while(LEAN.busy&&t++<80);stay(40);let many=0,cut=0;
+    for(const[o,e]of LEAN.seen){if(!e.live)continue;if(e.L)cut++;if(!e.a||o.layers.mask)continue;many++;const A=o.instanceMatrix.array;let n=0;for(let i=0;i<o.count;i++)if(A[i*16+4]||A[i*16+5]||A[i*16+6])n++;if(e.a.count+e.b.count!=n&&wrong.length<4)wrong.push((o.name||o.userData.kd||'plants')+': '+e.a.count+'+'+e.b.count+' of '+n)}
+    if(!many)wrong.push('nothing is plainer on Low');setQuality(0);stay(3);if(LEAN.seen.size)wrong.push('Low is still on');
+    let left=0;scene.traverse(o=>{const m=mask.get(o);if(m&&(o.layers.mask!=m[0]||m[1]&&!o.castShadow&&base.it.some(q=>!q.out&&q.g==o.parent)))left++});if(left)wrong.push(left+' things did not come back on High');
+    setQuality(was);return{many,cut,fail:wrong.join(', ')}`);
   await run('auto quality',`if(choice!='auto')return{fail:'not automatic'};const play=(ms,s)=>{for(let t=0;t<s;t+=ms/1000)tune(ms/1000)},was=level;T1.top=T1.rest=0;setQuality(4);play(16.7,60);const up=level;restTune(8);play(100,7);const rest=level;T1.rest=0;play(60,9);const down=level;play(16.7,400);const back=level;setQuality(was);T1.top=T1.wait=0;T1.again=30;return{up,rest,down,back,fail:up!=0?'stayed dull':rest!=0?'dropped while loading':down<2?'did not draw less':back!=0?'never came back':0}`);
   await run('lights',`const n=()=>{let k=0;F.scene.traverseVisible(o=>k+=o.isLight?1:0);return k};F.leaveSub();F.podIn();F.podOut();go(.5);const a=n(),e=F.launch(1,{x:210,z:60,r:0});F.enterSub(e);go(.3);const b=n();F.leaveSub();F.podIn();F.podOut();go(1);const c=n();return{a,b,c,fail:a!=b||b!=c?'the number of lights changed, which freezes the game':0}`);
   // a new game swims by hand, a save from before the scooter was a blueprint keeps it
