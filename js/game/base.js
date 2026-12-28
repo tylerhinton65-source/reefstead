@@ -519,7 +519,7 @@ function look3(reach){
 const quick=f=>{
   $('fade').style.transition='opacity .16s';
   $('fade').style.opacity=1;
-  setTimeout(()=>{f();$('fade').style.opacity=0;setTimeout(()=>$('fade').style.transition='',300)},170)
+  setTimeout(()=>{$('fade').style.opacity=0;f();setTimeout(()=>$('fade').style.transition='',300)},170)
 };
 const snack=()=>{if(NEEDS.well()&&!G.snack){G.snack=25;G.air=airMax();say('Well fed: 25 more seconds of air')}};
 function hatchGo(q){
