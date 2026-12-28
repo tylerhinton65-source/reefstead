@@ -65,6 +65,8 @@ Survival only. A station is a building you walk into, made of two base pieces: `
 - Stations from older saves become halls where they stand, with a hatch (`adopt`), and keep their tracks for free.
 - Stations are named after the base they are part of: `MONO.name(b)`.
 
+**A train bumps a swimmer aside** (`js/game/shove.js`, Tyler, Dec 28 2026). It never hurts. `SHOVE.step` runs right after the trains move and picks the first way out with room: the near side, over it, the far side, then under it. It checks the whole way for walls and the sand, so you are never pushed into either. With no room at all the train still passes through. A train that stands still is just solid. Only swimming counts, not walking, riding or steering a sub. Smoke step `monorail bump`.
+
 ## Driving a train (`js/traincab.js` cab, `js/game/train.js` rules)
 **Just riding** (Tyler, Dec 27 2026): E at the platform doors makes you a passenger (`TRAIN.c.sit`) in `CABKIT.coach`, which stands in for the middle car. The train goes back and forth until you get off: E asks for the next stop, E again hops out into the water. A and D change seats, F takes the driver's seat and gives it back.
 
