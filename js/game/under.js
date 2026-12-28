@@ -560,7 +560,7 @@ api.step=(dt,t)=>{
   if(!made){
     if(!inside&&(far>MAKE||menuUp))return;
     work||=make();
-    const t0=performance.now(),ms=api.now||inside&&y<DOWN?1e9:inside?25:far<50?10:5;
+    const t0=performance.now(),ms=api.now||inside&&y<DOWN?1e9:budget(inside?25:far<50?10:5);
     while(performance.now()-t0<ms){
       if(work.next().done){
         made=true;

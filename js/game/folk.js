@@ -367,19 +367,13 @@ function rig(w){
     });
     if(bells)for(const m of bells)m.visible=on
   };
-  // a paper bag from the shops
-  let bag=null;
-  const carry=on=>{
-    if(on&&!bag)j.handL.add(bag=shopBag());
-    if(bag)bag.visible=on
-  };
   // the suitcase they came with
   let trunk=null;
   const pack=(on,i)=>{
     if(on&&!trunk)j.handL.add(trunk=suitcase(i));
     if(trunk)trunk.visible=on
   };
-  return{lift,carry,pack,g,j,rest,body,skin,at:own?own.at:AT,gear,visor,tool,bowl,mug,w,Q,u:mat.userData.u,wet:true,far:1,a:{},look:[0,0],blink:1+R()*4,mood:0}
+  return{lift,pack,g,j,rest,body,skin,at:own?own.at:AT,gear,visor,tool,bowl,mug,w,Q,u:mat.userData.u,wet:true,far:1,a:{},look:[0,0],blink:1+R()*4,mood:0}
 }
 const trunks=[];
 function suitcase(i){
@@ -390,20 +384,6 @@ function suitcase(i){
     trunks[i]=k.geo()
   }
   return new T.Mesh(trunks[i],mHull)
-}
-let bagGeo=null;
-function shopBag(){
-  if(!bagGeo){
-    const k=new Kit;
-    k.indoor=true;
-    k.rb(.2,.24,.11,.01,0,-.24,0,'#dcb98a');
-    k.rb(.205,.07,.115,.01,0,-.27,0,'#c65f3f');
-    for(const s of[-1,1])k.pipe([[-.05,-.13,s*.04],[-.045,-.02,s*.012],[.045,-.02,s*.012],[.05,-.13,s*.04]],.005,'#75503a');
-    k.sp(.035,-.04,-.11,0,'#7d9a83',0,1,1,1,8);
-    k.rb(.07,.06,.04,.01,.045,-.1,0,'#f1f0ea');
-    bagGeo=k.geo()
-  }
-  return new T.Mesh(bagGeo,mHull)
 }
 // a bowl of greens for meals and a mug for a drink
 let dishGeo=null;

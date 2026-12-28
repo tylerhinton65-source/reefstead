@@ -223,7 +223,7 @@ const body=mesh=>{
     return true
   };
   b.kick=(p,hit)=>{if(b.kicking)return false;b.kicking={p:new T.Vector3(...p),t:0,on:hit};return true};
-  b.throws=()=>b.far={t:0,len:.42};
+  b.throws=go=>{if(!b.far)b.far={t:0,len:.54,on:go}};
   b.lean=new T.Vector3; // how far you bend over what you are doing, for the camera
   let low=0;
   const self={};
@@ -302,15 +302,18 @@ const body=mesh=>{
       up.copy(over).addScaledVector(r,-.35).addScaledVector(look,-.3);
       const eye=(x,y,z)=>p.addScaledVector(r,x).addScaledVector(over,y).addScaledVector(look,z);
       if(a){
-        const w=ss(0,.12,a.t);
-        eye(mix(.2,.14,w),mix(-.12,-.13,w)-.45*ss(.1,.36,a.t),mix(.36,real?.48:.6,w));
-        dir.copy(look).addScaledVector(over,-.4)
+        // back past your ear, forward, and down out of the picture. The hand keeps the way it held on, so it never flips over
+        const w=ss(0,.15,a.t),x=ss(.14,.25,a.t),y=ss(.27,.5,a.t);
+        eye(mix(.17,.23,w)-.1*x,mix(-.19,-.05,w)-.06*x-.5*y,mix(.42,.3,w)+.24*x);
+        dir.copy(look).addScaledVector(over,mix(.3,1.1,w)-1.35*x).addScaledVector(r,-.3);
+        up.copy(r).negate().addScaledVector(over,-.12);
+        if(a.on&&a.t>=.2){a.on();a.on=null}
       }else if(b.hold&&real){ // round it from the right, thumb on top: a palm held up looked upside down
         eye(.17,-.19,.42);
         dir.copy(look).addScaledVector(over,.3).addScaledVector(r,-.3);
         up.copy(r).negate().addScaledVector(over,-.12)
       }else eye(.15,-.17,.45);
-      put(-1,me,p,out[-1],a?'flat':real?'grip':'mug');
+      put(-1,me,p,out[-1],a&&!a.on?'mug':real?'grip':'mug');
       if(b.hold){
         const h=b.hold;
         // it lies across the fingers, under the thumb

@@ -15,7 +15,7 @@ let clock=0,shake=0,punch=0,flick=0,rage=0,red=0,hush=0,steps=0;
 const me={x:0,z:0,y:1.2,eye:1.2,yaw:0,pit:0,v:new T.Vector3,sit:true,jx:0,jy:0};
 const K={},fly=[],blocks=new Set;
 let hits=0,focus=null,spots=[],heldM=null,here='office';
-const places={},folk={};
+const places={},folk={},blobs={}; // blobs: the soft shadow under whoever moves
 const seen=()=>{try{return localStorage.getItem(SEEN)=='1'}catch(e){return false}};
 
 /* ---- words on screen ---- */
@@ -108,6 +108,14 @@ function make(){
   root.add(m.sheets);
   for(const n in O.pictures)pic[n]=[].concat(O.pictures[n]).map(picture);
   m.printer.add(pic.jam[0].o); // it goes where the printer goes
+  m.keyL.add(CUBICLE.legends(-1));
+  m.keyR.add(CUBICLE.legends(1));
+  root.add(CUBICLE.shade(O,O.WINDOWS,O.lampAt));
+  for(const n of['jerry','nora','chair']){
+    blobs[n]=CUBICLE.blob(n=='chair'?.42:.36);
+    blobs[n].visible=false;
+    root.add(blobs[n])
+  }
   hands=LIMBS.body(solid);
   hands.g.position.y=UP;
   hands.lunge=(x,z)=>{if(free(me.x+x,me.z+z)){me.x+=x;me.z+=z}};
@@ -293,7 +301,7 @@ const capO=new T.Object3D,caps=[];
 function pop(n){
   for(let i=0;i<n&&caps.length<40;i++){
     const o=new T.Object3D;
-    o.position.set(-2.5+(R()-.5)*.38,O.DESKY+.04,-.93+(R()-.5)*.12);
+    o.position.set(-2.5+(R()-.5)*.38,O.DESKY+.045,-.93+(R()-.5)*.12);
     caps.push(o);
     toss(o,new T.Vector3((R()-.5)*2.4,1.6+R()*2.2,(R()-.2)*2),new T.Vector3(R()*20-10,R()*20-10,R()*20-10),.008)
   }
@@ -356,14 +364,14 @@ function list(){
 const face3=()=>new T.Vector3(-Math.sin(me.yaw)*Math.cos(me.pit),Math.sin(me.pit),-Math.cos(me.yaw)*Math.cos(me.pit));
 function staple(){
   if(!heldM){heldM=m.stapler;SOUND.play('switch');return}
-  const f=face3(),o=heldM;
-  heldM=null;
-  o.position.set(me.x,me.y-.06,me.z).addScaledVector(f,.35);
-  toss(o,f.multiplyScalar(8.5).add(new T.Vector3(0,1.4,0)),new T.Vector3(14,6,3),.02,1,.075);
-  hands.throws();
-  SOUND.play('whoosh');
-  did.stapler=1;
-  list()
+  hands.throws(()=>{ // you swing back first, and it leaves from where your hand is
+    const f=face3(),o=heldM;
+    heldM=hands.hold=null;
+    toss(o,f.multiplyScalar(8.5).add(new T.Vector3(0,1.4,0)),new T.Vector3(14,6,3),.02,1,.075);
+    SOUND.play('whoosh');
+    did.stapler=1;
+    list()
+  })
 }
 function smash(){
   if(!hands.grab(m.keyL,m.keyR,P.keyL.at,bang)){go.again=1;return} // still on the way down: once more after this one
@@ -518,23 +526,6 @@ function*temper(){
   bar.classList.add('gone');
   show()
 }
-function*spill(){ // you kick the desk from below, and the mug hops over (a hand here never looked right: Tyler, Dec 28 2026)
-  const a=m.mug,p0=a.position.clone(),c0=m.coffee.position.y;
-  shake=.75;
-  punch=.5;
-  SOUND.play('knock');
-  SOUND.play('smash');
-  for(let t=0,wet=0;t<1.05;t+=go.dt){
-    const hop=t<.3?Math.sin(PI*t/.3):0,k=ss(.16,.42,t),w=ss(.38,1.05,t);
-    a.rotation.z=k*PI/2;
-    a.position.set(p0.x-.07*k,p0.y+hop*.13+.042*k,p0.z+.03*k);
-    m.coffee.position.y=c0+hop*.13;
-    if(t>.2)m.coffee.visible=false;
-    if(t>.38&&!wet){wet=1;SOUND.play('spill');m.spill.visible=true}
-    m.spill.scale.set(.1+.9*w,1,.1+.9*w);
-    yield
-  }
-}
 // from black into the next place, once whoever is in it has arrived
 function*enter(n,who,title){
   $('ofCard').innerHTML='<p>'+title+'</p>';
@@ -680,8 +671,6 @@ function*play(){
   yield*face(-2.4,-1.1,.95,.9);
   yield*temper();
   $('ofBar').hidden=true;
-  yield*face(-2.12,-.95,.78,.3);
-  yield*spill();
   yield*aloud(OFFICETALK.you.what);
   shake=1;
   red=1;
@@ -815,7 +804,7 @@ function begin(b){
   m.stapler.rotation.y=.5;
   m.mug.rotation.y=.7;
   m.chair.rotation.y=PI;
-  m.spill.visible=m.badge.visible=false;
+  m.badge.visible=false;
   pic.broken[0].o.visible=false;
   pic.desk[0].o.visible=true;
   floor(14);
@@ -1012,6 +1001,11 @@ function step(dt){
   if(!on||r&&r.done)return;
   if(DRIVE.on)helm(dt);else{walk(dt);aim()}
   for(const n in folk)bossStep(folk[n],dt);
+  if(here=='office')for(const n in blobs){
+    const p=n=='chair'?m.chair.position:folk[n]&&folk[n].p,o=blobs[n];
+    o.visible=n=='chair'?!did.chair:!!p&&p.y>UP-1;
+    if(p)o.position.set(p.x,0,p.z)
+  }
   flyStep(dt);
   capStep();
   chairStep(dt);
