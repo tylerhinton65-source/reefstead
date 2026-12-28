@@ -468,6 +468,7 @@ function step(dt){
   FLATTOP.step(dt,t);
   PORT.step(dt,t);
   EDEN.step(dt,t);
+  LAZY.step(dt,t);
   LOOT.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry&&!D.sub&&!menuUp&&!FILM.on,p:D.p,fw});
   ABOARD.step(dt);
   fleetStep(dt,t);

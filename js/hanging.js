@@ -1,4 +1,4 @@
-/* What grows on the Hanging Gardens: coral trees, tables, mounds and palms, and the weed that pours over every edge.
+/* What grows on the Hanging Gardens: coral trees, tables, mounds and pillars, and the weed that pours over every edge.
    Load after models.js. One global: HANGKIT. js/babylon.js says where each one stands, js/game/babylon.js draws them.
    HANGKIT.L[kind] = {mk(k,low), sway, r}. Each is made twice: with every leaf for close by, and a light one for further off.
    They are nearly white, because each gets its own colour where it is planted. One unit is a metre at size 1. */
@@ -57,7 +57,7 @@ function twigs(k,x,y,z,r,seed,low){
         const t=.38+j*.155,b=a+(j%2?.55:-.55),h=r*(.3+.22*hash(i+j,seed)),o=.1*r;
         const p=[x+(X-x)*t,y+(Y-y)*t,z+(Z-z)*t],q=[p[0]+S(b)*o*1.6,p[1]+h,p[2]+C(b)*o*1.6];
         k.st(p,q,.026,(u,v)=>grey(1+.35*Math.max(0,v)),4);
-        k.add(new T.OctahedronGeometry(.045),grey(1.5),.25,k.m(...q),10)
+        k.add(new T.SphereGeometry(.04,5,3),grey(1.5),.25,k.m(...q),10)
       }
     }
     k.dk=undefined
@@ -182,20 +182,28 @@ const L={
   }},
   // broad leaves in a tuft, to fill the gaps
   tuft:{r:1,sway:.02,mk(k,low){const n=low?9:20;for(let i=0;i<n;i++){const a=i*2.4,l=.75+hash(i,1)*.65;k.add(leaf(l,low?.32:.2,.95,low?2:4),grey(.75+hash(i,2)*.45),.02,k.m(S(a)*.08,-.05,C(a)*.08,.2+hash(i,3)*.55,a),19)}}},
-  // a date palm of kelp
-  palm:{r:4,sway:.0006,mk(k,low){
-    const H=7.5,at=t=>[.9*t*t,H*t,.35*S(t*2)],n=low?5:13;
-    for(let i=0;i<n;i++){const p=at(i/n),q=at((i+1)/n);k.add(new T.CylinderGeometry(.2-.07*i/n,.27-.08*i/n,H/n*1.04,low?6:10,1,true),i%2?'#8f7550':'#a58a60',0,k.m((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2,0,0,-Math.atan2(q[0]-p[0],q[1]-p[1])),0)}
-    const[X,Y,Z]=at(1),m=low?11:17;
-    for(let i=0;i<m;i++){
-      const a=i*2.4,up=.25+(i/m)*1.05,l=3.5-.5*(i%3)*.5;
-      if(low){k.add(leaf(l,.9,1.25,5,.1),grey(.8+.3*hash(i,2)),.02,k.m(X,Y,Z,up,a),19);continue}
-      // a rib with leaflets on both sides
-      const w=k.m(X,Y,Z,up,a),pt=t=>new T.Vector3(0,l*t*(1-1.25*t*.25),l*1.25*t*t*.6);
-      for(let j=0;j<5;j++){const u=pt(j/5).applyMatrix4(w),v=pt((j+1)/5).applyMatrix4(w);k.st([u.x,u.y,u.z],[v.x,v.y,v.z],.03,'#8d8f55',4)}
-      for(let j=2;j<16;j++)for(const s of[-1,1]){const t=j/16,q=pt(t);k.add(leaf(.85*S(Math.min(1,t+.12)*PI)+.18,.1,.35,1),grey(.8+.35*hash(i,j)),.02,w.clone().multiply(k.m(q.x,q.y,q.z,.45+t*.9,0,-s*1.05)),19)}
+  // pillar coral: a group of tall fingers, each a little bent, furry with small polyps
+  pillar:{r:4,mk(k,low){
+    const n=low?5:9;
+    for(let i=0;i<n;i++){
+      const a=i*2.4,q=i?.32+.13*i:0,h=(i?5.4-.42*i:6.4)*(.85+.3*hash(i,3)),w=.34-.012*i,m=low?4:9,seg=low?6:11,lx=S(a)*(.35+.3*hash(i,4)),lz=C(a)*(.35+.3*hash(i,4)),p=[];
+      for(let j=0;j<=m;j++){const t=j/m;p.push([w*(.72+.34*S(Math.min(1,t*1.06)*PI*.93)+.1*S(t*17+i)),h*t])}
+      p.push([w*.4,h+w*.5],[0,h+w*.66]);
+      const g=new T.LatheGeometry(p.map(e=>new T.Vector2(...e)),seg),P=g.attributes.position;
+      for(let v=0;v<P.count;v++){const y=P.getY(v)/h,b=1+.09*S(Math.atan2(P.getX(v),P.getZ(v))*4+y*11+i);P.setXYZ(v,P.getX(v)*b+lx*y*y*2,P.getY(v),P.getZ(v)*b+lz*y*y*2)}
+      g.computeVertexNormals();
+      k.add(g,(x,y)=>grey(.55+.6*y/h),.05,k.m(S(a)*q,-.15,C(a)*q),10);
+      if(!low)for(let j=0;j<26;j++){const y=.2+.78*(j+.5)/26,b=j*2.4,r=w*1.02;k.add(new T.ConeGeometry(.035,.15,4,1,true),grey(1.35),.14,k.m(S(a)*q+lx*y*y*2+S(b)*r,h*y-.15,C(a)*q+lz*y*y*2+C(b)*r,C(b)*1.3,0,-S(b)*1.3),10)}
     }
-    for(let i=0;i<(low?5:26);i++)k.sp(low?.26:.1,X+S(i*2.4)*(.2+.012*i),Y-.3-(low?.1:.035)*i,Z+C(i*2.4)*(.2+.012*i),'#ffb060',.12,1,1.2,1,low?5:7)
+  }},
+  // a stand of tall kelp
+  kelp:{r:4,sway:.003,mk(k,low){
+    const n=low?5:8;
+    for(let i=0;i<n;i++){
+      const a=i*2.4,q=.25+.16*i,x=S(a)*q,z=C(a)*q,h=5+hash(i,6)*4.5,m=low?6:17,c=grey(.72+hash(i,7)*.5),at=t=>[x+.35*S(t*4+i*2)*t,h*t-.1,z+.35*C(t*3.4+i)*t];
+      if(!low)k.pipe([at(0),at(.3),at(.6),at(1)],.022,'#8d8f55');
+      for(let j=0;j<m;j++){const t=(j+.6)/m,[X,Y,Z]=at(t);k.add(leaf(low?1.9:1.05*(1.15-t*.5),low?.6:.24,.9,low?2:3),c,.03,k.m(X,Y,Z,1.05-t*.55,j*2.4+i),19)}
+    }
   }}
 };
 return{L,leaf,lump}

@@ -20,14 +20,32 @@ const toWorld=(a,b)=>[PLAN.at[0]+a*co+b*si,PLAN.at[1]-a*si+b*co];
 const toLocal=(x,z)=>{x-=PLAN.at[0];z-=PLAN.at[1];return[x*co-z*si,x*si+z*co]};
 const guest={solids:new Map,lamps:[],plants:[],paved:[],domes:[]};
 const turning=[]; // things that still turn: {kit,at:[x,y,z],m: how it is tilted, rate}
+const quiet=[]; // where people sit in the park: [x,z,r]. No grass grows there (js/canalpark.js)
 const green=[],falls=[]; // plants for js/game/babylon.js: {kd,x,y,z,s,c,ry,side}. Falls of sand: {x,y,z,ry,h,w,out}
 
 /* ---------- the ground ---------- */
 // the sea floor lies GL below the paving the great arch stands on: two huge floors and a stair as wide as a street lead up to it
 const GL=-26,LOW=[{x:80,z0:-72,z1:78,y0:GL-3,y1:-12.5},{x:64,z0:-60,z1:66,y0:-12.5,y1:1.2}];
 const REACH=400,soft=(x,z,k=0)=>n3(x,k*7.3,z);
-// how far from the middle of the canal. It passes in front of the gardens and bends away behind them
-const canal=(a,b)=>Math.abs(b-(PLAN.canal[0]-.0042*a*a))/Math.hypot(1,.0084*a);
+/* the canal: a loop with round corners all the way round the mountain. loopD: how far outside its middle line you are (inside is below 0).
+   loopAt(s): the spot s metres along it and the way the water runs there */
+const LOOP={x:102,z:110,mid:18,r:46,w:6.6};
+const loopD=(a,b)=>{const x=Math.abs(a)-LOOP.x+LOOP.r,z=Math.abs(b-LOOP.mid)-LOOP.z+LOOP.r;return Math.hypot(Math.max(x,0),Math.max(z,0))+Math.min(Math.max(x,z),0)-LOOP.r};
+const canal=(a,b)=>Math.abs(loopD(a,b));
+const SX=2*(LOOP.x-LOOP.r),SZ=2*(LOOP.z-LOOP.r),ARC=LOOP.r*PI/2,LEN=2*(SX+SZ)+4*ARC;
+function loopAt(s){
+  s=(s%LEN+LEN)%LEN;
+  // from the front on the left, along the front to the right, back, and round again
+  for(let i=0;i<4;i++){
+    const l=i%2?SZ:SX,dx=[1,0,-1,0][i],dz=[0,-1,0,1][i],nx=-dz,nz=dx; // the way it runs, and the way out
+    const cx=[-1,1,1,-1][i]*SX/2,cz=LOOP.mid+[1,1,-1,-1][i]*SZ/2;
+    if(s<l)return{x:cx+nx*LOOP.r+dx*s,z:cz+nz*LOOP.r+dz*s,dx,dz};
+    s-=l;
+    if(s<ARC){const a=s/LOOP.r,ex=cx+dx*l,ez=cz+dz*l,c=C(a),q=S(a);return{x:ex+(nx*c+dx*q)*LOOP.r,z:ez+(nz*c+dz*q)*LOOP.r,dx:dx*c-nx*q,dz:dz*c-nz*q}}
+    s-=ARC
+  }
+  return loopAt(0)
+}
 function ground(x,z,h){
   const[a,b]=toLocal(x,z),d=Math.hypot(a,b);
   if(d>REACH)return h;
@@ -35,7 +53,10 @@ function ground(x,z,h){
   let t=-1.1+lumps*ss(84,120,Math.max(Math.abs(a),Math.abs(b-10)))*(1-way);
   // dunes round about
   t+=3.6*ss(135,190,d)*soft(a*.028+3,b*.028,3)*(1-way);
-  t=mix(t,-6.4+lumps*.4,ss(PLAN.canal[1]+4.5,PLAN.canal[1]-1.5,canal(a,b))*ss(280,190,d));
+  // level banks, and the bed of the canal under its brick
+  const c=canal(a,b);
+  t=mix(t,-.55,ss(26,13,c));
+  t=mix(t,-7.4,ss(9.8,7.8,c));
   // the hill the unfinished tower stands on
   return mix(PLAN.y+GL+t,h,ss(245,REACH-3,d))
 }
@@ -43,7 +64,7 @@ const far=(x,z)=>Math.hypot(x-PLAN.at[0],z-PLAN.at[1]);
 const calm=(x,z)=>{const d=far(x,z);return d>450?0:1-ss(260,450,d)};
 const tint=(x,z)=>{const d=far(x,z);return d>330?0:1-ss(195,330,d)};
 const near=(x,z,r=0)=>far(x,z)<PLAN.r+r;
-const street=(x,z)=>{const d=far(x,z);if(d>245)return false;if(d<120)return true;const[a,b]=toLocal(x,z);return b>-74&&b<100&&Math.abs(a)<84||b>0&&Math.abs(a)<24};
+const street=(x,z)=>{const d=far(x,z);if(d>245)return false;if(d<120)return true;const[a,b]=toLocal(x,z);return loopD(a,b)<17||b>0&&Math.abs(a)<24};
 // how much grass wants to grow: along the canal, and in patches round the walls. -1: no say
 function lush(x,z){
   const d=far(x,z);
@@ -51,7 +72,9 @@ function lush(x,z){
   const[a,b]=toLocal(x,z);
   if(Math.abs(a)<13&&b>50||Math.abs(a)<83&&b>-75&&b<81)return 0;
   const c=canal(a,b);
-  return Math.max(.75*ss(17,9,c)*ss(7,8.6,c),d>205?-1:ss(.5,.7,soft(a*.08+4,b*.08,5)*.7+soft(a*.22,b*.22,6)*.3)*.6)
+  if(c<12.6||quiet.some(q=>Math.hypot(a-q[0],b-q[1])<q[2]))return 0;
+  // lawns of seagrass along both banks
+  return Math.max(.95*ss(10.8,12.5,c)*ss(36,24,c)*ss(.36,.5,soft(a*.06+9,b*.06,8)),d>205?-1:ss(.5,.7,soft(a*.08+4,b*.08,5)*.7+soft(a*.22,b*.22,6)*.3)*.6)
 }
 function solid(x,y,z){
   if(Math.abs(x-PLAN.at[0])>240||Math.abs(z-PLAN.at[1])>240)return null;
@@ -98,11 +121,11 @@ const WELL=[-2.6,23.4,2.6,28.6];
 R.cellar=room('cellar','z',0,20,-14,52,GL+1,19,9,{gap:WELL});
 for(const s of[-1,1])door('z',s*17,2.4,52,78,GL+1,6.5);
 // from the terraces in
-const gate1=[23.75,20.2]; // where the doors in front are: on the ground, and one floor up
+const gate1=[23.75,22.8]; // where the doors in front are: on the ground, and one floor up
 for(const s of[-1,1]){
   door('z',s*gate1[0],1.5,41.6,48,BASE,5);
   door('z',s*gate1[1],1.4,32.4,38,10,4.8);
-  door('z',s*20.5,1.4,20,28,19,4.8);
+  door('z',s*23.5,1.4,20,28,19,4.8);
   // from the hall
   const x=(a,b)=>s<0?[-b,-a]:[a,b],sd=(z,a,b,y,h,w=1.4)=>door('x',z,w,...x(a,b),y,h);
   sd(34,8,16,BASE,4.8);sd(8,8,16,BASE,5.2,1.7);sd(-14.6,8,14,BASE,4.4,1.1);
@@ -112,7 +135,7 @@ for(const s of[-1,1]){
   // from room to room
   door('z',s*27,1.4,16,26.4,BASE,4.6);door('z',s*27,1.4,-13,0,BASE,4.6);door('z',s*26,1.3,-13,0,10,4.4);door('z',s*26,1.3,16,21.6,10,4.4);
   // the hanging room has a door to its terrace on both sides
-  sd(-4,17,22,28,4.8,1.6)
+  sd(-6.58,17,22,28,4.8,1.6)
 }
 door('z',0,1.6,-24,-16,BASE,4.6);   // behind the falling sand
 door('z',0,1.6,-46,-39,BASE,4.4);   // and out at the back
@@ -268,15 +291,16 @@ function daisies(ax,s,at,a,b,y,h=1,out=.06,c=BLUE){
 /* ---------- the plants on the terraces ---------- */
 // every terrace has its own colours, from the evening blue of the lowest to the gold near the top
 const HUES=[
-  ['#5a78ff','#8a6bff','#48b6ff','#b070ff','#3fd2e8'],
-  ['#ff5fb0','#d85fff','#ff7fa0','#ff4f8a','#b070ff'],
-  ['#ff6a3a','#ff8a4a','#ff4f5f','#ffa040','#ff7f7f'],
-  ['#ffc23a','#ffe066','#ffa83a','#fff09a','#ff9a50'],
+  ['#ff7a5a','#ffb545','#8a6bff','#48b6ff','#ff5fa0'],
+  ['#ff5fb0','#ff8a4a','#d85fff','#ffd04a','#ff4f6a'],
+  ['#ff6a3a','#ff4f5f','#ffa040','#ff7fb0','#ffd85a'],
+  ['#ffc23a','#ff8f4a','#ffe066','#ff6f8a','#ffa83a'],
   ['#ff9fc4','#ffd0e0','#ffc6a0','#ffe6a8','#ff8fb0'],
-  ['#3fd2e8','#4f8cff','#5fe0c0','#7a7aff','#48b6ff'], // the two huge floors below: sea green and blue, then violet and rose
-  ['#c86bff','#ff6ad0','#8a6bff','#ff7fb8','#6a8cff']
+  ['#3fd2e8','#ff8a5a','#ff6aa8','#ffc84a','#6a8cff'], // the two huge floors below
+  ['#ff5f8a','#ff9a4a','#c86bff','#ffd25a','#ff6ad0']
 ],GREENS=['#6fae45','#8cc04a','#4f9a5a','#a9c94e','#3f8f6a'];
-const plant=(kd,x,y,z,s,c,side='',ry=hash(x,z)*TAU)=>green.push({kd,x,y,z,s,c,side,ry});
+const WARM=['#ffb03a','#ff7a4a','#ff5f7a','#ffd45a','#ff7fb8','#c88aff'];
+const plant=(kd,x,y,z,s,c,side='',ry=hash(x,z)*TAU)=>green.push({kd,x,y,z,s,c:kd=='pillar'?WARM[Math.floor(hash(x*1.3,z)*6)]:c,side,ry});
 // a bed along an edge, 4 metres deep, with a kerb on the inside. skip as for parapet
 function bed(tier,ax,s,at,a,b,y,skip=()=>false,deep=4){
   const n=Math.max(1,Math.round((b-a)/3.6)),d=(b-a)/n,H=HUES[tier],side=ax+s,xz=(t,o)=>ax=='z'?[t,at-s*o]:[at-s*o,t];
@@ -308,7 +332,7 @@ function bed(tier,ax,s,at,a,b,y,skip=()=>false,deep=4){
     const r=hash(i*1.7+at,y),pick=j=>H[Math.floor(hash(i+j*3.1,at*2+y)*5)];
     if(hash(i,at*3)<.75){const[x,z]=at2(1.5,9),q=hash(i*3.3,y+at);plant(q<.55?'plate':q<.8?'tree':'fan',x,y+.5,z,.7+q*.5,pick(9),side,q<.8?q*40:DIRS[side]+q-.9)}
     // something tall, then something wide, then what fills the gaps
-    {const[x,z]=at2(2.7,1);r<.34?plant('tree',x,y+.5,z,1.1+hash(i,y)*.7,pick(1),side):r<.62?plant('plate',x,y+.5,z,1.15+hash(i,y)*.75,pick(1),side):r<.72&&tier<3?plant('palm',x,y+.5,z,.62+hash(i,y)*.3,GREENS[i%5],side):r<.86?plant('fan',x,y+.5,z,1.1+hash(i,y)*.6,pick(1),side,DIRS[side]+(hash(i,3)-.5)):plant('vase',x,y+.5,z,1.2+hash(i,y)*.7,pick(1),side)}
+    {const[x,z]=at2(2.7,1);r<.34?plant('tree',x,y+.5,z,1.1+hash(i,y)*.7,pick(1),side):r<.62?plant('plate',x,y+.5,z,1.15+hash(i,y)*.75,pick(1),side):r<.72&&tier<3?plant('pillar',x,y+.5,z,.62+hash(i,y)*.3,GREENS[i%5],side):r<.86?plant('fan',x,y+.5,z,1.1+hash(i,y)*.6,pick(1),side,DIRS[side]+(hash(i,3)-.5)):plant('vase',x,y+.5,z,1.2+hash(i,y)*.7,pick(1),side)}
     for(let j=2;j<(small?5:9);j++){
       const[x,z]=at2(.95+hash(j,i+at)*3.3,j),q=hash(i*2.3+j,at+y*3),s=.85+hash(j*5,i)*.75;
       q<.3?plant('stag',x,y+.5,z,s,pick(j),side):q<.5?plant('brain',x,y+.45,z,s*.9,pick(j),side):q<.72?plant('tuft',x,y+.5,z,s*1.2,GREENS[(i+j)%5],side):q<.86?plant('vase',x,y+.5,z,s*.9,pick(j),side):plant('plate',x,y+.4,z,s*.6,pick(j),side)
@@ -605,11 +629,11 @@ function lowEdges(i){
   for(const s of[-1,1]){parapet('x',s,s*t.x,t.z0,t.z1,y);bed(5+i,'x',s,s*t.x,t.z0+.6,t.z1-.6,y,q=>at(q,s),deep)}
   parapet('z',-1,t.z0,-t.x,t.x,y);
   bed(5+i,'z',-1,t.z0,-t.x+deep+.9,t.x-deep-.9,y,undefined,deep);
-  // tall palms and big corals further in, where the floor is wide
+  // tall pillars and big corals further in, where the floor is wide
   if(!i)for(let j=0;j<(small?30:64);j++){
     const q=hash(j,91),e=j%4,s=e%2?1:-1,x=e<2?s*(70+hash(j,92)*3):(hash(j,93)-.5)*150,z=e<2?-66+hash(j,93)*136:s>0?72:-66-hash(j,92)*2;
     if(e>1&&s>0&&Math.abs(x)<24||falls.some(f=>f.tier==21&&f.y>0&&Math.hypot(f.x-x,f.z-z)<6))continue;
-    plant(q<.42?'palm':q<.72?'tree':q<.9?'plate':'fan',x,y,z,q<.42?.8+q:1.1+q*.7,q<.42?GREENS[j%5]:HUES[j%2?5:0][j%5],'');
+    plant(q<.42?'pillar':q<.72?'tree':q<.9?'plate':'fan',x,y,z,q<.42?.8+q:1.1+q*.7,q<.42?GREENS[j%5]:HUES[j%2?5:0][j%5],'');
     if(q<.42){turn2(x,y,z)}
   }
 }
@@ -688,7 +712,7 @@ function*parts(low){
   for(const f of api.more)yield*f({kit:()=>k,part:()=>part,open,step,on,small});
   api.made=true
 }
-const api={PLAN,TIERS,HOLES,R,HALL,SHAFT,TOP,PORTAL,LOOKS,HUES,GREENS,ground,calm,tint,near,street,lush,solid,parts,toWorld,toLocal,guest,green,falls,turning,lamps:guest.lamps,plants:guest.plants,more:[],made:false,site:null,
+const api={PLAN,TIERS,HOLES,R,HALL,SHAFT,TOP,PORTAL,LOOKS,HUES,GREENS,ground,calm,tint,near,street,lush,solid,LOOP,LEN,loopD,loopAt,parts,toWorld,toLocal,guest,green,falls,quiet,turning,lamps:guest.lamps,plants:guest.plants,more:[],made:false,site:null,
   WELL,LOW,inner:[...TIERS,...LOW].map(q=>[-q.x+.5,q.x-.5,q.y0,q.y1-.5,q.z0+.5,q.z1-.5]).concat([[-PORTAL.x+.5,PORTAL.x-.5,PORTAL.y0,PORTAL.y1-.5,PORTAL.z0,PORTAL.z1-7]]),
   kit:{BASE,GL,BRICK,PALE,DARK,BLUE,DEEP,SKYB,WHITE,YEL,merlon,parapet,daisies,flat,plant,heap,outline,arch,DIRS,canal,panel,spot:(x,y,z)=>[x,y+PLAN.y-ground(...PLAN.at,0),z],bed0:(a,b)=>{const[x,z]=toWorld(a,b);return ground(x,z,0)-PLAN.y}}};
 PLACES.list.babylon={

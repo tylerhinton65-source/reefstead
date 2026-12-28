@@ -93,12 +93,12 @@ function pots(){ // x -38..-16, z 26.4..41.6. Doors: front -23.75, hall side z 3
   }
   block(-33.4,27,8,.9,y,y+5);
   // one giant pot. Whatever it was for, nobody could lift it
-  pot(-20,y,30.4,3.4,'#d9905c');plant('palm',-20,y+1.7,30.4,.62,G[1],'');
+  pot(-20,y,30.4,3.4,'#d9905c');plant('pillar',-20,y+1.7,30.4,.62,G[1],'');
   for(let i=0;i<9;i++)jar(k,-36.6+hash(i,8)*3.4,y,39+hash(8,i)*1.8,.55+hash(i,9)*.35,i*3+1,i==4);
-  // a sledge with a palm that was on its way up
+  // a sledge with a coral that was on its way up
   for(const e of[-1,1])blk(k,3.8,.22,.24,-29.4,y+.14,37.6+e*.75,WOOD,0,0,0,.04,47);
   for(let i=0;i<5;i++)blk(k,.5,.12,1.9,-30.9+i*.75,y+.31,37.6,WOOD,0,0,0,.03,47);
-  potted('palm',-29.4,y+.37,37.6,.36,G[3],1.5,BLUE);rope([-27.5,y+.3,37.6],[-25.6,y+.06,38.6],.05);
+  potted('pillar',-29.4,y+.37,37.6,.36,G[3],1.5,BLUE);rope([-27.5,y+.3,37.6],[-25.6,y+.06,38.6],.05);
   // rows of young plants on the floor, ready to be carried up
   for(let j=0;j<3;j++)for(let i=0;i<6;i++)potted(['tuft','stag','tree','vase','plate'][(i*2+j)%5],-31.4+i*.95,y,30.2+j*1.05-(i%2)*.2,.2+.12*hash(i,j),(i*2+j)%5?H[(i+j)%5][i%5]:G[i%5],.6+.25*hash(j,i),i%3?CLAY:BLUE);
   // tools on the wall
@@ -141,7 +141,7 @@ function works(){ // x -37..-16, z 0..16, two floors high. Doors: both ends at z
   // big wooden cogs on the wall, and buckets
   for(const[x,h,r]of[[-19.4,9.6,1.5],[-21.7,8.2,1]]){put(k,new T.CylinderGeometry(r,r,.35,small?14:28),'#9a6d42',47,x,y+h,.35,PI/2);const n=Math.round(r*9);for(let i=0;i<n;i++){const w=i/n*TAU;blk(k,.2,.3,.34,x+S(w)*(r+.1),y+h+C(w)*(r+.1),.35,WOOD,0,0,-w,.03,47)}ball(x,y+h,.6,.22,GOLD,43)}
   for(let i=0;i<5;i++)pot(-20.5+hash(i,3)*3,y,1.5+i*.9,.75+hash(i,5)*.4,'#8a5f3a');
-  potted('palm',-18.4,y,14.2,.55,G[0],1.6,BLUE);potted('tree',-35.4,y,1.7,.65,H[0][2],1.4);
+  potted('pillar',-18.4,y,14.2,.55,G[0],1.6,BLUE);potted('tree',-35.4,y,1.7,.65,H[0][2],1.4);
   bowl(-28.5,y+10.2,5,y+15.6,.95,{n:4,kd:'plate',s:.4,pc:H[1][2],lit:EMBER,reach:19,power:2.6});
   lampBowl(-21,y+7,5.4,y+15.4,EMBER,17,2)
 }
@@ -193,7 +193,7 @@ function home(){ // x -40..-14, z -35..-13. Doors: outer side z -24, hall side z
   const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();
   const v0=k.cur.c.length;put(k,g,'#ffffff',47,cx,y+1,cz);for(let i=0;i<col.length;i++)k.cur.c[v0+i]=col[i];
   blk(k,W+.7,1.12,D+.7,cx,y+.46,cz,BLUE,0,0,0,.1,62);blk(k,W+1,.2,D+1,cx,y+.12,cz,YEL,0,0,0,.05,62);
-  put(k,new T.PlaneGeometry(W-1.8,4.6),'#2a9cb0',46,cx,y+1.055,cz+1.3,-PI/2,0,0,.05);
+  put(k,new T.PlaneGeometry(W-1.8,4.6),'#137a90',46,cx,y+1.055,cz+1.3,-PI/2,0,0,0);
   note((X,Y,Z)=>Math.abs(X-cx)<W/2+.3&&Math.abs(Z-cz)<D/2+.3&&Y<y+1.05+Math.max(0,hill(X-cx,Z-cz)),cx-9,cx+9,cz-7,cz+7);
   const on=(a,b)=>[cx+a,y+1+hill(a,b),cz+b];
   // woods, a village, and the house with the towers that was hers
@@ -204,7 +204,7 @@ function home(){ // x -40..-14, z -35..-13. Doors: outer side z -24, hall side z
   lamp(cx+1.1,y+3.4,cz+.6,0,7,'#ffe0a0',1.2);
   // where she sat and looked at it
   const sx=-31.5,sz=-16.6;k.at(sx,y,sz,PI,()=>{box(k,3.2,.5,1.2,0,.3,0,WOOD,.08);box(k,3,.26,1.1,0,.66,0,WINE,.1);box(k,3.2,1,.24,0,.95,-.56,WOOD,.1)});block(sx,sz,3.2,1.2,y,y+.8);cushion(sx-1,y+.75,sz,'#f0b04a',.8);cushion(sx+1,y+.75,sz,TEAL,.8);
-  bowl(-37,y+4.6,-31.5,y+6.2,.75,{kd:'plate',s:.35,pc:H[4][1]});potted('palm',-37.8,y,-17,.5,G[0],1.5,BLUE);potted('tree',-16.4,y,-33,.7,H[4][0],1.5,BLUE);potted('tree',-16.2,y,-20,.55,H[1][1],1.2);
+  bowl(-37,y+4.6,-31.5,y+6.2,.75,{kd:'plate',s:.35,pc:H[4][1]});potted('pillar',-37.8,y,-17,.5,G[0],1.5,BLUE);potted('tree',-16.4,y,-33,.7,H[4][0],1.5,BLUE);potted('tree',-16.2,y,-20,.55,H[1][1],1.2);
   lampBowl(-31.5,y+6,-22,y+7.6,'#ffe2b0',17,1.9);lampBowl(-20,y+6,-25,y+7.7,'#ffe2b0',17,1.9)
 }
 function bedroom(){ // x -35..-13, z -31..-13, y 10. Doors: outer side z -22, hall side z -14.6, front -26
@@ -218,12 +218,16 @@ function bedroom(){ // x -35..-13, z -31..-13, y 10. Doors: outer side z -22, ha
   // a harp taller than she was
   k.at(-32,y,-28.4,.7,()=>{const P=[[0,.2,0],[-.9,1.2,0],[-1.1,2.4,0],[-.5,3.5,0]];k.pipe(P,.12,WOOD);k.pipe([[0,.2,0],[1.1,.35,0],[1.5,.5,0]],.16,GOLD);for(let i=0;i<11;i++){const t=i/10,a=[mix(.1,1.45,t),.36+.14*t,0],b=[mix(-.85,-.5,t),mix(1.1,3.45,t),0];k.st(a,b,.012,'#ffe6b0',3)}ball(-.5,3.5,0,.2,GOLD,43)});post(-32,-28.4,.8,y,y+3);
   chest(k,-33,y,-16,.4);
+  // a game of twenty squares, stopped in the middle. Archaeologists found one like it in Ur, with the rules
+  table(k,-29.6,y,-18.4,1.7,2.6,.7,WOOD);
+  k.at(-29.6,y+.7,-18.4,0,()=>{box(k,.98,.12,2.3,0,.06,0,'#7a4a2a',.03);for(let i=0;i<8;i++)for(let j=0;j<3;j++){if(j!=1&&(i==4||i==5))continue;const r=j!=1&&(i==0||i==6)||j==1&&i==3;box(k,.26,.03,.24,(j-1)*.29,.13,-.98+i*.28,r?'#ffcf70':(i+j)%2?'#2f6fd0':LINEN,.008);if(r)for(let e=0;e<4;e++)box(k,.05,.012,.19,(j-1)*.29,.15,-.98+i*.28,'#c8403a',.004,47,e*PI/4)}for(let i=0;i<9;i++)turn(k,[[.085,0],[.085,.05],[0,.05]],((i*2)%3-1)*.29,.147,-.98+((i*5)%8)*.28,i%2?'#1c2440':'#fff6e0',47,10)});
+  for(const e of[-1,1])cushion(-29.6+e*1.6,y+.02,-18.4,e>0?'#d86a9a':TEAL,1.25);
   // slippers, exactly where she stepped out of them
   for(const e of[-1,1])k.at(-22.6+e*.2,y+.13,-25.4+e*.12,.3+e*.2,()=>{k.add(new T.SphereGeometry(.2,10,7).scale(.6,.4,1.25),'#e8b04a',0,null,47);put(k,new T.ConeGeometry(.05,.2,6),GOLD,43,0,.09,.27,1.1)});
   for(let i=0;i<4;i++)plant('drape',-34.6,y+5.2,-28+i*1.4,.6+hash(i,3)*.3,G[i],'',PI/2);
   bowl(-30,y+5.2,-19,y+6.8,.8,{kd:'plate',s:.42,pc:H[1][0]});bowl(-17,y+5,-19.5,y+6.8,.8,{kd:'fan',s:.55,pc:H[4][0]});
   lampBowl(-24,y+5.5,-22,y+7.45,'#ffd0b8',17,2);lamp(-24,y+2.3,-29,0,8,'#ffc0d0',1.2);
-  potted('palm',-14.6,y,-24,.42,G[2],1.3,BLUE)
+  potted('pillar',-14.6,y,-24,.42,G[2],1.3,BLUE)
 }
 function cloud(){ // x -17..17, z -16..8, y 28, round the shaft. Doors: both sides z -4, front 0
   const y=28,q=B.SHAFT,r=q.r+.1;
@@ -236,7 +240,7 @@ function cloud(){ // x -17..17, z -16..8, y 28, round the shaft. Doors: both sid
   let n=0;
   for(let i=0;i<70&&n<(small?16:30);i++){
     const x=(hash(i,21)-.5)*30,z=-15+hash(21,i)*22;
-    if(Math.abs(x)<r+1.6&&Math.abs(z-q.z)<r+1.4||Math.abs(z+4)<1.7&&Math.abs(x)>6||Math.abs(x)<1.7&&z>-1||Math.abs(x)<2.6&&z<-9.5)continue;
+    if(Math.abs(x)<r+1.6&&Math.abs(z-q.z)<r+1.4||Math.abs(z+6.6)<1.9&&Math.abs(x)>6||Math.abs(x)<1.7&&z>-1||Math.abs(x)<2.6&&z<-9.5)continue;
     n++;
     bowl(x,y+3+hash(i,22)*2.5,z,y+6.6,.42+hash(i,23)*.4,{n:2,c:hash(i,24)<.4?BLUE:0,kd:['tuft','stag','fan','plate','vase'][n%5],s:.34,pc:n%5?H[n%5][i%5]:G[i%5],lit:n%7==0?'#ffd0e8':0,reach:11,power:1.5})
   }
@@ -244,11 +248,11 @@ function cloud(){ // x -17..17, z -16..8, y 28, round the shaft. Doors: both sid
   for(const s of[-1,1]){rope([s*1.1,y+.95,-12.6],[s*1.1,y+6.6,-12.6],.05);rope([s*1.1,y+.95,-11.9],[s*1.1,y+2.6,-12.6],.035)}
   box(k,2.6,.14,1,0,y+.9,-12.3,WOOD);box(k,2.4,.18,.9,0,y+1.03,-12.3,WINE,.08);cushion(-.7,y+1.1,-12.3,'#f0b04a',.7);block(0,-12.3,2.6,1,y+.8,y+1.15);
   // beds along the walls
-  for(const[x0,x1,z0,z1]of[[-13,-3,-15.9,-14.2],[3,13,-15.9,-14.2],[-13,-2.6,6.3,7.9],[2.6,13,6.3,7.9],[-16.9,-15.2,-12.5,-6.6],[15.2,16.9,-12.5,-6.6]]){
+  for(const[x0,x1,z0,z1]of[[-13,-3,-15.9,-14.2],[3,13,-15.9,-14.2],[-13,-2.6,6.3,7.9],[2.6,13,6.3,7.9],[-16.9,-15.2,-4.4,2.4],[15.2,16.9,-4.4,2.4]]){
     const X=(x0+x1)/2,Z=(z0+z1)/2;blk(k,x1-x0,.7,z1-z0,X,y+.35,Z,BLUE,0,0,0,.07,62);flat([[x0+.15,z0+.15,x1-.15,z1-.15]],y+.72,{c:'#5b4a35',kd:47});block(X,Z,x1-x0,z1-z0,y,y+.7);
     const n=small?6:12,L=Math.max(x1-x0,z1-z0)-1;for(let i=0;i<n;i++){const t=((i+.5)/n-.5)*L,q=hash(i,X+Z),l=x1-x0>z1-z0;plant(['stag','tuft','tree','vase','brain','plate','fan'][i%7],l?X+t:X+(q-.5)*.6,y+.7,l?Z+(q-.5)*.6:Z+t,.35+q*.3,i%7==1?G[i%5]:H[(i+Math.round(X)+40)%5][i%5],'')}
   }
-  for(const s of[-1,1])potted('palm',s*15.4,y,6.4,.42,G[1],1.4,BLUE),potted('tree',s*15.2,y,-14.4,.62,H[4][s>0?0:3],1.4,BLUE);
+  for(const s of[-1,1])potted('pillar',s*15.4,y,6.4,.42,G[1],1.4,BLUE),potted('tree',s*15.2,y,-14.4,.62,H[4][s>0?0:3],1.4,BLUE);
   lamp(0,y+4,-12,0,12,'#ffe0d0',1.5)
 }
 
@@ -290,7 +294,7 @@ function beer(){ // x 16..38, z 26.4..41.6. Doors: front 23.75, hall side z 34, 
   for(let i=0;i<7;i++){const x=18+(i%4)*1.15,z=28+(i>3?1.1:0);k.add(new T.SphereGeometry(.55,small?8:14,small?6:10).scale(1,1.15,.85),K.tone('#d8c08a',i,.15),0,k.m(x,y+.5,z,0,i),47);post(x,z,.5,y,y+1)}
   for(let i=0;i<9;i++){const x=19.5+i*.5;rope([x,y+6.4,40.6],[x,y+5.2-hash(i,1)*.6,40.6],.02);for(let j=0;j<5;j++)ball(x+(j%2-.5)*.14,y+5.15-hash(i,1)*.6-j*.14,40.6,.1,i%2?'#e8d9b0':'#b0344a')}
   rope([19,y+6.4,40.6],[24,y+6.4,40.6],.04);
-  bowl(21,y+4.7,33,y+7.5,.75,{kd:'tuft',s:.6});lampBowl(25.5,y+5.2,31,y+7.55,EMBER,16,2);potted('palm',18,y,39.6,.5,G[3],1.5,BLUE)
+  bowl(21,y+4.7,33,y+7.5,.75,{kd:'tuft',s:.6});lampBowl(25.5,y+5.2,31,y+7.55,EMBER,16,2);potted('pillar',18,y,39.6,.5,G[3],1.5,BLUE)
 }
 function seeds(){ // x 16..37, z 0..16, two floors high. Doors: both ends z 8, 27 at front and back, upstairs at 26
   const y=BASE;
@@ -313,13 +317,13 @@ function seeds(){ // x 16..37, z 0..16, two floors high. Doors: both ends z 8, 2
   lamp(X,y+4.2,Z,0,12,'#ffe6b8',1.7);
   // seed pods that hang like lanterns
   for(let i=0;i<9;i++){const a=i*2.4,q=2+i*.55,x=X+S(a)*q*1.05,z=Z+C(a)*q*.62,h=y+8.2+hash(i,3)*3.4;rope([x,h+.5,z],[x,y+15.9,z],.025);k.add(new T.SphereGeometry(.4,small?8:12,small?6:10).scale(1,1.45,1),['#ffb84a','#ff8a5a','#ffd98a'][i%3],.35,k.m(x,h,z),46);if(i%4==0)lamp(x,h,z,3.6,15,EMBER,2)}
-  potted('palm',35.2,y,5.2,.5,G[1],1.4,BLUE);potted('palm',35.2,y,10.9,.5,G[2],1.4,BLUE)
+  potted('pillar',35.2,y,5.2,.5,G[1],1.4,BLUE);potted('pillar',35.2,y,10.9,.5,G[2],1.4,BLUE)
 }
 function bath(){ // x 14..40, z -35..-13. Doors: outer side z -24, hall side z -14.6, front 27
   const y=BASE,cx=27,cz=-27,W=15,D=10;
   for(const s of[-1,1]){blk(k,W+1.4,1.3,.9,cx,y+.62,cz+s*(D/2+.2),SKYB,0,0,0,.08,62);blk(k,.9,1.3,D,cx+s*(W/2+.2),y+.62,cz,SKYB,0,0,0,.08,62);
     blk(k,W+1.8,.18,1.2,cx,y+1.36,cz+s*(D/2+.2),YEL,0,0,0,.05,62);blk(k,1.2,.18,D-.7,cx+s*(W/2+.2),y+1.36,cz,YEL,0,0,0,.05,62)}
-  put(k,new T.PlaneGeometry(W,D),'#1f9c9c',46,cx,y+1.05,cz,-PI/2,0,0,.06);block(cx,cz,W+1.6,D+1.6,y,y+1.05);
+  put(k,new T.PlaneGeometry(W,D),'#137482',46,cx,y+1.05,cz,-PI/2,0,0,0);block(cx,cz,W+1.6,D+1.6,y,y+1.05);
   for(let i=0;i<3;i++){const h=.36*(3-i);blk(k,5,h,.62,cx,y+h/2,cz+D/2+.95+i*.6,PALE,0,0,0,.05,61);block(cx,cz+D/2+.95+i*.6,5,.62,y,y+h)}
   // the smallest rule of a royal bath: the duck goes first
   duck(24.4,y+.98,-26.2,.9,1.5);duck(31.2,y+1.02,-29,-.6,.55,'#5fb8e8');duck(30.2,y+1.02,-27.7,-.4,.4,'#e87a5a');duck(29.4,y+1.02,-26.6,-.3,.3,'#8ad06a');
@@ -330,7 +334,7 @@ function bath(){ // x 14..40, z -35..-13. Doors: outer side z -24, hall side z -
   bench(k,17.2,y,-29,4,PI/2);block(17.2,-29,.6,4,y,y+.55);for(let i=0;i<8;i++)box(k,.55,.17,.75,17.2,y+.66+(i%4)*.18,-30+(i>>2)*1.2,[LINEN,'#e8a0b0','#a8d8d0'][i%3],.06);
   for(let i=0;i<6;i++)jar(k,38.4,y,-33.6+i*.85,.5+hash(i,3)*.3,i*3+1);
   for(let i=0;i<5;i++)plant('drape',20+i*3.4,y+5.6,-34.7,.45+hash(i,2)*.2,G[i],'',0);
-  potted('palm',16,y,-33.4,.55,G[0],1.5,YEL);potted('palm',38.4,y,-16,.5,G[2],1.5,YEL);
+  potted('pillar',16,y,-33.4,.55,G[0],1.5,YEL);potted('pillar',38.4,y,-16,.5,G[2],1.5,YEL);
   lamp(cx,y+2.4,cz,0,13,'#8ff0ff',2);lampBowl(20.5,y+6,-19,y+7.4,'#fff0d0',15,1.6);lampBowl(33.5,y+6,-19,y+7.4,'#fff0d0',15,1.6)
 }
 
@@ -361,6 +365,7 @@ function scent(){ // x 16..35, z 21.6..32.4, y 10. Doors: front 20.2, hall side 
   turn(k,[[0,0],[.42,0],[.6,.4],[.5,.85],[.2,1.15],[.14,1.5],[0,1.5]],X-1.5,y+1.15,Z,'#d9773f',43,22);turn(k,[[.3,0],[.4,.2],[.3,.2],[0,.1]],X-1.5,y+.95,Z,DARK,47,12);
   k.pipe([[X-1.5,y+2.6,Z],[X-1.3,y+2.95,Z],[X-.7,y+2.9,Z],[X+.2,y+2.2,Z],[X+.5,y+1.95,Z]],.07,'#d9773f');turn(k,[[0,0],[.2,0],[.3,.24],[.1,.5],[.13,.62],[0,.62]],X+.55,y+.95,Z,'#ff9fd0',46,16);ball(X+.55,y+1.78,Z,.045,'#ff9fd0',46,.4);
   for(let i=0;i<3;i++){turn(k,[[0,0],[.3,0],[.42,.2],[.36,.2],[0,.08]],X+1.4+(i%2)*.7,y+.95,Z-.5+i*.5,GOLD,43,14);for(let j=0;j<9;j++)k.add(HANGKIT.leaf(.13,.1,.5,1),PAL[(i*2+j%2)%6],.1,k.m(X+1.4+(i%2)*.7+S(j*2.4)*.16,y+1.09,Z-.5+i*.5+C(j*2.4)*.16,1.2,j*2.4),47)}
+  carpet(k,24.4,y,27,9.6,5.4,'#b8508a');
   // petals drying on strings
   for(let j=0;j<4;j++){const z=23.2+j*2.5;k.pipe([[17,y+5.4,z],[21.5,y+4.7,z],[26,y+5.4,z]],.02,'#c8b080');if(!small)for(let i=0;i<13;i++){const t=i/12*2-1,x=21.5+t*4.3,h=y+4.7+.7*t*t;for(let e=0;e<4;e++)k.add(HANGKIT.leaf(.3,.2,.4,1),PAL[(i+j)%6],.12,k.m(x,h,z,2.3,e*1.57+i),47)}}
   stool(k,X,y,Z+1.7,'#c8508a');for(let i=0;i<4;i++)jar(k,18,y,30.2+i*.1-i*.9+1,.6+.1*(i%2),i*3+2);
@@ -419,7 +424,7 @@ function king(){ // x 13.9..27.1, z -4..20, y 19. Doors: front, and the right si
 function cellar(){ // x -20..20, z -14..52. Doors: in front at x -17 and 17, behind the falling sand. The well is at z 26
   const q=B.R.cellar,y=q.y,up=x=>y+q.h-q.rise+q.rise*Math.sqrt(1-x*x/400)-.3;
   // it still holds the water that was meant for the gardens, and the light that fell in with it
-  put(k,new T.PlaneGeometry(39.6,65.6),'#1a8f98',46,0,y+.34,19,-PI/2,0,0,.05);
+  put(k,new T.PlaneGeometry(39.6,65.6),'#0f6672',46,0,y+.34,19,-PI/2,0,0,.05);
   for(const[x,z,w,d]of[[0,19,4.6,65.6],[-17,19,4.4,65.6],[17,19,4.4,65.6],[0,-8,39,4.4],[0,43,39,4.4]]){blk(k,w,.62,d,x,y+.3+(w>30?.012:0),z,'#e6b98e',0,0,0,.06,61);block(x,z,w,d,y,y+.62)}
   // pillars as thick as the trees they carry
   for(const x of[-8.6,8.6])for(let z=-10;z<52;z+=8){

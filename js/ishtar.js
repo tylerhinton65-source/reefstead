@@ -221,25 +221,27 @@ function street(k){
       if(i<5){daisies('x',-s,s*W,z-L/2,z+L/2,H-.95,.75,.05);parapet('x',-s,s*W,z-L/2,z+L/2,H,{step:2.6,h:.4,c:BLUE,m:BLUE});parapet('x',s,s*(W+1.7),z-L/2,z+L/2,H,{step:2.6,h:.4,c:BLUE,plain:1})}
       else K.rubble(k,s*(W+3),z,small?2:5,2.4,.7,-.6);
       if(i%2==0)plant('drape',s*(W+1.75),h+.5,z,.7+hash(i,s+4)*.4,B.GREENS[i%5],'',s*PI/2);
-      // palms and corals behind the walls
-      for(let j=0;j<4;j++){const a=s*(W+3.6+hash(i,j+s)*7),b=z+(hash(j,i+s*2)-.5)*L,q=hash(a,b);plant(q<.22?'palm':q<.45?'tree':q<.65?'plate':q<.8?'stag':'tuft',a,bed0(a,b)-.05,b,q<.22?.8+q:1+hash(b,a)*.7,q<.22||q>.8?B.GREENS[j]:B.HUES[(i+j)%4][j],'')}
+      // corals behind the walls
+      for(let j=0;j<4;j++){const a=s*(W+3.6+hash(i,j+s)*7),b=z+(hash(j,i+s*2)-.5)*L,q=hash(a,b);plant(q<.22?'pillar':q<.45?'tree':q<.65?'plate':q<.8?'stag':'tuft',a,bed0(a,b)-.05,b,q<.22?.8+q:1+hash(b,a)*.7,q<.22||q>.8?B.GREENS[j]:B.HUES[(i+j)%4][j],'')}
     }
   }
 }
 /* ---------- the bridge over the canal, and what grows along the water ---------- */
 function bridge(k){
   const y=.1,z0=70.6,z1=89.4;
-  for(const[a,b]of[[71.4,1],[80,0],[88.6,1]])if(!b){blk(k,13.6,8,2.4,0,-4.15,a,BRICK,0,0,0,.15,61);block(0,a,13.6,2.4,-8,-.2)}
-  for(const m of[75.3,84.7]){k.at(0,-6.9,m,0,()=>put(k,K.archWall(9.4,6.9,12.6,7.2,6,small?8:14).rotateY(PI/2).scale(1,1,1),BRICK,61));block(0,m,12.6,9.4,-.75,-.02);
-    note((X,Y,Z)=>{const e=Math.abs(Z-m),v=Y+6.9-2.4;return Math.abs(X)<6.3&&e<4.7&&Y<-.02&&Y>-7&&(e>3.6||v>0&&e*e+v*v>3.6*3.6)},-7,7,m-5,m+5)}
+  // one wide low arch, so that the canal runs through under it
+  {
+    const g=new T.Shape,w=6.8,h=4.7,n=small?10:20;
+    g.moveTo(-9.4,-.5);g.lineTo(-9.4,-8);g.lineTo(-w,-8);
+    for(let i=0;i<=n;i++){const a=PI-i/n*PI;g.lineTo(C(a)*w,-5.6+S(a)*h)}
+    g.lineTo(w,-8);g.lineTo(9.4,-8);g.lineTo(9.4,-.5);
+    const e=new T.ExtrudeGeometry(g,{depth:13.4,bevelEnabled:false,curveSegments:1});
+    e.translate(0,0,-6.7);e.rotateY(PI/2);
+    put(k,e,BRICK,61,0,0,80);
+    note((X,Y,Z)=>{const e=Math.abs(Z-80),v=Y+5.6;return Math.abs(X)<6.7&&e<9.4&&Y<-.4&&Y>-8&&(e>w||v>0&&e*e/(w*w)+v*v/(h*h)>1)},-7,7,70,90)
+  }
   blk(k,13.2,.5,z1-z0,0,y-.24,(z0+z1)/2,PALE,0,0,0,.08,40);block(0,(z0+z1)/2,13.2,z1-z0,-.5,y+.01);
   for(const s of[-1,1]){parapet('x',s,s*6.6,z0,z1,y,{step:3.1,h:.7,c:BLUE,m:YEL});for(let i=0;i<6;i++)plant('drape',s*6.6,y+.65,z0+1.8+i*3.1,.55+hash(i,s+7)*.35,B.GREENS[(i+1)%5],'',s*PI/2)}
-  // both banks
-  for(let i=0;i<(small?60:150);i++){
-    const a=(hash(i,11)-.5)*170,c=80-.0042*a*a,e=hash(i,12)<.5?-1:1,b=c+e*(6.5+hash(i,13)*5),q=hash(i,14);
-    if(Math.abs(a)<8.5)continue;
-    plant(q<.13?'palm':q<.3?'tree':q<.5?'plate':q<.68?'stag':q<.8?'fan':q<.92?'tuft':'vase',a,bed0(a,b)-.06,b,q<.13?.85+q*2:1+hash(i,15)*.9,q<.13||q>=.8&&q<.92?B.GREENS[i%5]:B.HUES[Math.floor(hash(i,16)*4)][i%5],'')
-  }
 }
 /* ---------- the court in front of the great arch, with four winged bulls ---------- */
 const BULLS=[[-11.9,58.8+1.2,0,WB.s],[11.9,60,0,WB.s]];
@@ -256,28 +258,14 @@ function court(k){
     k.add(SHAPE.winged[0].clone(),'#ffd3a0',0,k.m(x,y+2.12,z,0,0,0,s,s,s),47);
     note((X,Y,Z)=>sphinx((X-x)/s,(Y-y-2.12)/s,(Z-z)/s)<0,x-2.2,x+2.2,z-5,z+4.4)
   }
-  // beds on the paving, full of colour, with palms
+  // beds on the paving, full of colour
   for(const s of[-1,1])for(const[x0,x1,z0,z1]of[[26,56,55,60.5],[53,58.6,8,50],[53,58.6,-44,2],[8,54,-54.6,-49.6]]){
     const a=s*(x0+x1)/2,b=(z0+z1)/2,w=x1-x0,d=z1-z0,y=B.kit.BASE;
     for(const e of[-1,1]){blk(k,w,.8,.5,a,y+.38,b+e*(d/2-.25),BLUE,0,0,0,.05,62);blk(k,.5,.76,d-1,a+e*(w/2-.25),y+.38,b,BLUE,0,0,0,.05,62)}
     flat([[a-w/2+.4,z0+.4,a+w/2-.4,z1-.4]],y+.6,{c:'#5b4a35',kd:47});block(a,b,w,d,y,y+.62);
     const n=Math.round(w*d/(small?9:4.2));
     for(let i=0;i<n;i++){const X=a+(hash(i,x0+s)-.5)*(w-1.6),Z=b+(hash(z0+s,i)-.5)*(d-1.6),q=hash(X,Z),H=B.HUES[Math.floor(hash(i,z0)*4)];
-      plant(q<.09?'palm':q<.27?'tree':q<.45?'plate':q<.66?'stag':q<.76?'tuft':q<.88?'vase':'brain',X,y+.55,Z,q<.09?.9+q*3:.9+hash(Z,X)*.8,q<.09||q>=.66&&q<.76?B.GREENS[i%5]:H[i%5],'')}
-  }
-}
-/* ---------- groves on the sand all round, in clumps with open sand between them ---------- */
-function groves(){
-  const n=small?16:34;
-  for(let i=0;i<n;i++){
-    const a=i*2.39996+.4,r=112+hash(i,71)*46,X=S(a)*r*.98,Z=C(a)*r*.92,m=small?6:12;
-    if(Math.abs(X)<30&&Z>60||Math.abs(X)<87&&Z>-79&&Z<85)continue;
-    const L=B.HUES[Math.floor(hash(i,72)*7)];
-    for(let j=0;j<m;j++){
-      const q=hash(i,j+73),w=j*2.4,e=1.5+Math.sqrt(j)*2.5,x=X+S(w)*e,z=Z+C(w)*e;
-      const kd=j<2?'palm':q<.3?'tree':q<.5?'plate':q<.68?'stag':q<.8?'fan':q<.9?'vase':'tuft';
-      B.kit.plant(kd,x,B.kit.bed0(x,z)-.06,z,j<2?.8+q*.6:1+q*.9,kd=='palm'||kd=='tuft'?B.GREENS[j%5]:L[j%5],'')
-    }
+      plant(q<.09?'pillar':q<.27?'tree':q<.45?'plate':q<.66?'stag':q<.76?'tuft':q<.88?'vase':'brain',X,y+.55,Z,q<.09?.9+q*3:.9+hash(Z,X)*.8,q<.09||q>=.66&&q<.76?B.GREENS[i%5]:H[i%5],'')}
   }
 }
 /* ---------- the great coral tree on top ---------- */
@@ -313,7 +301,7 @@ B.more.push(function*(o){
   yield*o.step('town wall',[0,6+GL,GATE+DZ],80,()=>low(o.kit(),()=>walls(o.kit())));
   yield*o.step('street',[0,2+GL,122+DZ],58,()=>low(o.kit(),()=>street(o.kit())));
   yield*o.step('bridge',[0,-2+GL,80+DZ],14,()=>low(o.kit(),()=>bridge(o.kit())));
-  yield*o.step('court',[0,-6,40],100,()=>{court(o.kit());groves()});
+  yield*o.step('court',[0,-6,40],100,()=>court(o.kit()));
   yield*o.step('crown',[0,50,-6],18,()=>crown(o.kit()))
 });
 return{beast,SHAPE,lion,bull,dragon,sphinx}
