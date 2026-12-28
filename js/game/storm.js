@@ -79,7 +79,7 @@ vec3 sky0(vec3 d,int n){`],['vec3 orb(vec3 d){','vec3 orb(vec3 d){return vec3(0.
     ['vec3 c=mix(body,rf,F);',`body+=vec3(.006,.03,.038)*(.4+cr);body+=uFl*vec3(.02,.13,.15)*(.35+cr);vec3 c=mix(body,rf,F*.8);
     // the city down there: look through the water, bent by the waves, and only while the lightning shines in
     {vec3 M=normalize(mix(vec3(0.,1.,0.),N,.11)),rr=refract(-V,M,.75);vec2 q=(vP.xz+rr.xz/max(-rr.y,.3)*6.-uAt.xy)/(uAt.z*2.)+.5;
-     if(uAt.w>0.&&q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.){float e=.004,a=texture2D(uMap,q).r*.4+.15*(texture2D(uMap,q+vec2(e,0.)).r+texture2D(uMap,q-vec2(e,0.)).r+texture2D(uMap,q+vec2(0.,e)).r+texture2D(uMap,q-vec2(0.,e)).r);
+     {float e=.004,a=texture2D(uMap,q).r*.4+.15*(texture2D(uMap,q+vec2(e,0.)).r+texture2D(uMap,q-vec2(e,0.)).r+texture2D(uMap,q+vec2(0.,e)).r+texture2D(uMap,q-vec2(0.,e)).r);
        float r=length(q-.5)*2.;c+=uAt.w*(1.-smoothstep(.93,1.,r))*(vec3(.0,.07,.08)+a*a*vec3(.12,.62,.58)+a*vec3(.0,.2,.2))*(.55+.75*cloud(vP.xz*.09+uT*.1,3))*(1.-F*.6);}}`],
     // drops hitting the water, and wind-blown foam
     ['float fo=foamy(vP.xz)*(fm*1.5','{vec2 u=vP.xz*3.4,id=floor(u);float k=h1(id+floor(uT*9.+h1(id)*9.)*3.7),l=length(fract(u)-.5);c+=vec3(.3,.36,.4)*step(.92,k)*smoothstep(.13,.0,abs(l-.22))*nr*(.35+2.*uFl);}\n    float fo=foamy(vP.xz)*(fm*1.5+.22*smoothstep(.45,1.1,vH)'],

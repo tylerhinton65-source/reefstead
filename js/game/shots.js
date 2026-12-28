@@ -301,10 +301,10 @@ LIST.push({name:'The city goes up',no:8,px:1.5,sec:11,async set(){
   const far=i=>Math.hypot(c[i][0]-cx,c[i][1]-cz)+(M[i][3]||0)*4,big=i=>Math.sqrt(cellsOf(base.m[i]).length); // big rooms don't hold up the rest
   const order=[...M.keys()].sort((a,b)=>far(a)-far(b)),front=order.filter(i=>Math.hypot(c[i][0]-cx,c[i][1]-cz)<NEAR),all=front.reduce((a,i)=>a+big(i),0),upTo=[];
   front.reduce((a,i)=>(upTo.push((a+big(i))/all),a+big(i)),0);
-  this.pose=flight([[-64,19,72],[-78,27,90],[-90,30,96]],[[-26,6,18],[-36,9,9],[-56,15,-4]],this.sec);
-  // from the middle outward and from the bottom up, a step on every beat of the music
+  this.pose=flight([[-52,12,52],[-70,22,80],[-88,29,95]],[[-24,11,10],[-34,12,7],[-55,15,-3]],this.sec);
+  // from the middle outward and from the bottom up. A third of it lands at once as the music drops, then a piece at a time
   this.grow=async k=>{
-    const n=k<1?Math.max(1,upTo.filter(q=>q<=k).length):M.length,d=structuredClone(full);
+    const n=k<1?Math.max(1,upTo.filter(q=>q<=(k&&.32+.68*k)).length):M.length,d=structuredClone(full);
     if(k<1){
       d.base.m=order.slice(0,n).map(i=>M[i]);
       d.base.it=[];
@@ -323,7 +323,7 @@ LIST.push({name:'The city goes up',no:8,px:1.5,sec:11,async set(){
 },async each(t){
   this.t=t;
   hold(.42);
-  const MOST=32,n=Math.min(MOST,Math.floor(t/BEAT*2+1e-6)); // two steps a beat, done on the 16th
+  const MOST=33,n=Math.min(MOST,Math.floor((t-.25)/BEAT*2+1+1e-6)); // cut in at .25. Two steps a beat, done 16 beats later
   if(n>this.k){
     this.k=n;
     await this.grow(n/MOST)
