@@ -3,6 +3,7 @@
    else, near you wherever you go there. They take turns by region, so the sea is never fuller than it was on the home reef:
      home reef: blue tangs    Long Sands: pufferfish         Tall Kelp: leafy sea dragons   Turtle Meadows: seahorses
      Ember Ridge: emperor angelfish    Quiet Deep: anglerfish    Table Reefs: Moorish idols
+   A pair of parrotfish shares the home reef with the tangs, and three tiny mandarinfish the Table Reefs with the idols.
    LOCALS.step(dt,t) every frame. LOCALS.near(id) puts one kind in front of you, without an id the ones that live here.
    Models: js/localfish.js, the tang in js/sealife.js. */
 const LOCALS=(()=>{
@@ -17,7 +18,10 @@ const KINDS=[
   {id:'puffer',at:'sands',make:hi=>FISHKIT.puffer(hi),ball:hi=>FISHKIT.puffer(hi,true),fat:FISHKIT.FAT.puffer,groups:2,each:2,size:[.32,.08],lift:[.6,.9],reach:3.5,pace:.45,quick:1.5,rest:4,beat:[4,9],bend:.16},
   {id:'seahorse',at:'meadow',make:hi=>FISHKIT.seahorse(hi),groups:2,each:3,size:[.38,.1],lift:[1.15,.6],reach:1.9,pace:.14,quick:.7,rest:7,beat:[2,4],bend:.12,sway:.1},
   {id:'dragon',at:'kelp',make:hi=>FISHKIT.dragon(hi),groups:2,each:2,size:[.58,.14],lift:[1.7,1.1],reach:3,pace:.22,quick:.6,rest:5,beat:[1.6,3],bend:.14,sway:.16},
-  {id:'angler',at:'deep',make:hi=>FISHKIT.angler(hi),fat:FISHKIT.FAT.angler,groups:2,each:1,size:[.5,.15],lift:[1.1,.7],reach:5,pace:.35,quick:.8,rest:6,beat:[2,6],bend:.3,stare:7}
+  {id:'angler',at:'deep',make:hi=>FISHKIT.angler(hi),fat:FISHKIT.FAT.angler,groups:2,each:1,size:[.5,.15],lift:[1.1,.7],reach:5,pace:.35,quick:.8,rest:6,beat:[2,6],bend:.3,stare:7},
+  // two that share a region with others. The parrotfish nibble at the coral, the tiny mandarinfish stay down beside it
+  {id:'parrot',at:null,make:hi=>FISHKIT.parrot(hi),groups:1,each:2,size:[.36,.08],coral:1,reach:2,pace:.75,quick:2,rest:5,beat:[2.6,6],bend:.2,nibble:1},
+  {id:'mandarin',at:'mesa',make:hi=>FISHKIT.mandarin(hi),fat:FISHKIT.FAT.mandarin,groups:1,each:3,size:[.15,.03],lift:[.3,.3],reach:1.5,pace:.3,quick:2,rest:6,beat:[3,8],bend:.16}
 ];
 const instanced=(k,n)=>{
   const im=new T.InstancedMesh(k.geo(),mFish,n);
@@ -35,7 +39,7 @@ KINDS.forEach((k,i)=>{
   k.G=Array.from({length:k.groups},(_,g)=>({
     home:new T.Vector3,on:false,bare:false,wait:1+g*3,tries:0,
     f:Array.from({length:k.each},(_,j)=>({
-      p:new T.Vector3,goal:new T.Vector3,yaw:R()*6,v:0,turn:0,rest:R()*2,ph:R()*9,s:k.size[0]+hash(j,g+3+i)*k.size[1],blow:0,scare:0
+      p:new T.Vector3,goal:new T.Vector3,yaw:R()*6,v:0,turn:0,rest:R()*2,nod:0,ph:R()*9,s:k.size[0]+hash(j,g+3+i)*k.size[1],blow:0,scare:0
     }))
   }))
 });
@@ -113,7 +117,11 @@ function swimOne(k,g,f,dt,t,swimmer){
     want*=1-.75*f.blow
   }
   f.v=mix(f.v,want,Math.min(1,dt*3));
+  // head down at the coral, pecking
+  const peck=k.nibble&&!g.bare&&f.v<.12&&left<.4&&near>1.5;
+  if(peck)face=Math.atan2(g.home.x-f.p.x,g.home.z-f.p.z);
   const off=face!=null?angle(face-f.yaw):left>.15?angle(Math.atan2(v.x,v.z)-f.yaw):.3*Math.sin(t*.8+f.ph);
+  f.nod=mix(f.nod,peck?.55+.3*Math.max(0,Math.sin(t*5.5+f.ph))**3:0,Math.min(1,dt*(peck?9:3)));
   f.turn=mix(f.turn,clamp(off*2.5,-k.quick,k.quick),Math.min(1,dt*5));
   f.yaw+=f.turn*dt;
   const go=f.v*Math.max(.1,Math.cos(clamp(off,-1.5,1.5)))*dt;
@@ -128,7 +136,7 @@ function put(k,f,t){
   const s=f.s*(ball?.5+.5*b:1+.5*b),wide=ball?FISHKIT.FAT.ball:k.fat;
   o.beat.setXYZ(o.n,f.ph%(4*PI),k.bend+Math.min(.5,f.v*.4),clamp(-f.turn*.18,-.5,.5)*(ball?.2:1));
   // the slow ones rock with the water, like the plants they look like
-  e.set(clamp(-v.y*.35,-.35,.35)*(sway?.3:1)+sway*Math.sin(t*.9+f.s*60),f.yaw,-f.turn*.08+sway*Math.sin(t*.7+f.s*90)+(ball?.18*Math.sin(t*2+f.s*50):0));
+  e.set(f.nod+clamp(-v.y*.35,-.35,.35)*(sway?.3:1)+sway*Math.sin(t*.9+f.s*60),f.yaw,-f.turn*.08+sway*Math.sin(t*.7+f.s*90)+(ball?.18*Math.sin(t*2+f.s*50):0));
   o.im.setMatrixAt(o.n++,m.compose(f.p,q4.setFromEuler(e),size.set(s*wide,s,s)))
 }
 function step(dt,t){
@@ -147,6 +155,11 @@ function step(dt,t){
         if(!here||(g.wait-=dt)>0)continue;
         g.wait=1.5;
         if(!settleSpot(k,g)||k.G.some(q=>q!=g&&q.on&&q.home.distanceTo(g.home)<14))continue;
+        // not at the foot of a cliff you are on top of, where you would never see them
+        if(g.tries<9&&Math.abs(H(g.home.x,g.home.z)-H(c.x,c.z))>6){
+          g.wait=.4;
+          continue
+        }
         settle(k,g)
       }
       if(d>60||!SHY.seen(g.home,k.reach+1.5))continue;

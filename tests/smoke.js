@@ -291,6 +291,16 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       if(solidAt(h.p.x+h.out.x*.6,h.p.y+h.out.y*.6,h.p.z+h.out.z*.6))bad+=' the '+h.id+' is in a wall';
       const c=MORAYS.near(h.id,1);for(let i=0;i<45;i++)at(c.x,c.y,c.z);out[h.id]=[+far.toFixed(2),+MORAYS.E.out.toFixed(2)];if(MORAYS.E.out>.5)bad+=' the moray is not shy'}
     F.load(was);return{...out,fail:bad||0}`);
+  // rays never turn over, the stingray rests in the sand and glides off when you come close, the parrotfish pecks, and the two big ones come,
+  // show themselves and leave without swimming into you
+  await run('stingrays and big fish',`const was=F.dump(),out={},at=(x,y,z)=>{D.on=true;D.in=D.boat=D.deck=D.dry=false;D.p.set(x,y,z);D.v.set(0,0,0);D.pit=0;F.G.air=99;F.step(1/30)};let bad='';
+    F.go(true);F.podOut&&F.podOut();const X=18,Z=22,Y=F.H(X,Z)+12;let tip=0;for(let i=0;i<30;i++)at(X,Y,Z);
+    const s=STINGRAYS.near(),y0=s.p.y;for(let i=0;i<30;i++)at(X,Y-9,Z);out.rest=+(s.p.y-F.H(s.p.x,s.p.z)).toFixed(2);if(s.up||Math.abs(out.rest)>.4)bad+=' the stingray does not rest on the sand '+out.rest;
+    const g=STINGRAYS.near(true);let high=0;for(let i=0;i<60;i++){at(X,Y-9,Z);high=Math.max(high,g.p.y-F.H(g.p.x,g.p.z))}out.glide=+high.toFixed(2);if(!(g.up>.5))bad+=' the stingray does not glide';if(high>4)bad+=' the stingray flies';
+    const f=LOCALS.near('parrot',3).f;let nod=0;for(let i=0;i<400;i++){at(X,F.H(X,Z)+3,Z);nod=Math.max(nod,f[0].nod,f[1].nod)}out.nod=+nod.toFixed(2);if(nod<.3)bad+=' the parrotfish does not nibble';
+    for(const id of ['sail','sun']){const q=BIGFISH.run(id,18);let near=99,up=0,shown=0,i=0;for(;i<3600&&q.on;i++){D.yaw=Math.atan2(X-q.p.x,Z-q.p.z);at(X,Y,Z);near=Math.min(near,q.p.distanceTo(D.p));up=Math.max(up,q.up);if(q.ims.body.visible)shown++;if(i>30&&[...q.ims.body.instanceMatrix.array].some(n=>n!==n))bad+=' '+id+' is lost';for(const m of rays)tip=Math.max(tip,Math.abs(m.rotation.x))}
+      out[id]=[i,+near.toFixed(1),+up.toFixed(1),shown];if(near<1.6)bad+=' '+id+' swims into you';if(!shown)bad+=' no '+id;if(q.on)bad+=' '+id+' never leaves';if(id=='sail'&&up<.8)bad+=' the sail stays down'}
+    if(tip>.6)bad+=' a ray turned over';F.load(was);return{...out,fail:bad||0}`);
   await run('sea lions keep aside',`const was=F.dump(),f=new T.Vector3,d=new T.Vector3;F.go(true);F.podOut&&F.podOut();let n=0,front=0,side=0;const keep=()=>{D.on=true;D.in=D.boat=D.deck=false;D.p.set(18,F.H(18,22)+9,22);D.v.set(0,0,0);G.air=99};for(let i=0;i<20;i++){keep();F.step(1/30)}SEALIFE.hello();SEALIFE.lions.L.forEach(q=>{q.mode='loop';q.left=1});for(let i=0;i<900;i++){keep();F.step(1/30);cam.getWorldDirection(f);for(const q of SEALIFE.lions.L)if(q.on){n++;if(q.mode=='side')side++;d.copy(q.p).sub(cam.position);if(d.length()<5&&d.normalize().dot(f)>.93&&q.v<1)front++}}F.load(was);if(!n||front>n*.02)throw Error('sea lion in the way '+[n,front]);return{n,side,front}`);
   await run('fish of each region',`const was=F.dump(),out={},at={mesa:0,ember:0,sands:0,meadow:0,kelp:0,deep:0};let bad='';
     for(let r=180;r<390;r+=15)for(let a=0;a<6.28;a+=.1){const x=Math.sin(a)*r,z=Math.cos(a)*r,q=WILDS.regionAt(x,z);if(q&&!at[q.id]&&WILDS.regionAt(x+25,z)==q&&WILDS.regionAt(x-25,z)==q&&!solidAt(x,F.H(x,z)+3,z))at[q.id]=[x,z]}
