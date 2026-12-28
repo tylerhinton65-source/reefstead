@@ -823,6 +823,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       L.forEach((c,j)=>{const o=P[j];if(!o||c.hide||c.out)return;const d=Math.hypot(c.p.x-o[0],c.p.z-o[1]),s=(c.stride||0)-o[2],k=o[3];if(c.ride&&c.ride.in)rides.add(c.i);if(c.ride&&c.ride.in==3)out++;if(d>.35){jump[k]=(jump[k]||0)+1;return}
         moved+=d;if(['stand','walk'].includes(c.pose)&&d-s>.004)slid[k]=(slid[k]||0)+d-s;if(k.startsWith('elev')&&d*30>1.7)slid['too fast '+k]=1})}
     const sum=o=>Object.entries(o).map(([k,v])=>k+' '+(+v).toFixed(1)).join(', ');return{rides:rides.size,out,moved:Math.round(moved),slid:sum(slid),jump:sum(jump),fail:rides.size<5||!out?'hardly anybody took the elevator: '+rides.size:sum(slid)?'somebody glides: '+sum(slid):sum(jump)?'somebody jumps: '+sum(jump):0}`);
+  // everybody spreads over the city: each kind of place is used, and the theater is not where most of them are
+  await run('finished city, outings',`const C=F.COLONY,K={},wrong=[],want=(ok,t)=>ok||wrong.push(t);cam.position.set(-72,26,80);D.p.copy(cam.position);
+    for(let i=0;i<3000;i++){F.city.time=.35+i*.1/420*.5;C.step(.1,i*.1);if(i>600&&i%10==0)for(const c of C.L)if(c.task&&c.task.q&&!c.legs.length){const k=OUTINGS.kind(c.task.q);K[k]=(K[k]||0)+1}}
+    const all=['film','bar','gym','pool','shop','sofa','cafe','garden'],n=all.reduce((a,k)=>a+(K[k]||0),0);for(const k of all)want(K[k],'nobody goes to: '+k);want((K.film||0)<n*.35,'most of them sit in the theater');
+    return{...K,fail:wrong.join('; ')}`);
   await run('finished city, sixty people',`const C=F.COLONY,L=C.L,wrong=[],want=(ok,t)=>ok||wrong.push(t),since=new Map;want(L.length==60&&C.MOST==60,L.length+' people of '+C.MOST);want(TOWN.beds()>=60,TOWN.beds()+' beds');
     for(const h of POWER.bases.filter(h=>h.rooms)){const a=SUPPORT.air(h);want(a.free||a.make>=L.length+7,h.name+' makes air for only '+a.make);want(h.g.make>=h.g.use+10,h.name+' has '+h.g.make+' kW for '+h.g.use)}
     want(new Set([...PEOPLE.WHO,...PEOPLE.MORE].map(w=>w.n)).size==60,'two people have one name');let most=0;const t0=performance.now();let steps=0;
