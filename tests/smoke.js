@@ -1503,6 +1503,19 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('backup',`const n=SAVES.list().length,f=SAVES.pack();SAVES.restore(f);const again=SAVES.list().length;for(const g of SAVES.list())if(g.k!=SAVES.cur)localStorage.removeItem(g.k);SAVES.restore(f);const back=SAVES.list().length;SAVES.restore('{"x":1}');const bad=SAVES.list().length;return{games:back,fail:again!=n?'a backup made doubles':back!=n||SAVES.pack().length!=f.length?'games did not come back':bad!=n?'a wrong file changed the saves':0}`);
   // the office from the main menu: no game is touched, it can always be left, and the menu is back afterwards
   await run('menu office',`document.getElementById('svClose').click();const n=JSON.stringify(Object.keys(localStorage).sort());document.getElementById('bOffice').click();const a=INTRO.on&&!SAVES.paused(),b=document.getElementById('ofSkip').offsetParent;INTRO.step(.02);document.getElementById('ofSkip').click();return{fail:!a?'did not start':!b?'no way back':INTRO.on||!SAVES.paused()?'the menu did not come back':JSON.stringify(Object.keys(localStorage).sort())!=n?'it made a save':0}`);
+  // the aquarium from the main menu: no game is touched, the way round stays clear of stone, keys don't end it but Escape does, and the menu is back
+  if(!process.argv[4]||new RegExp(process.argv[4]).test('aquarium')){
+    await p.evaluate(`document.getElementById('svClose').click();if(!SAVES.paused())SAVES.goHome();window.AQ={keys:JSON.stringify(Object.entries(localStorage).filter(e=>/^fathom-/.test(e[0])).sort())};document.getElementById('bAqua').click()`);
+    await p.waitForFunction("document.getElementById('aqua').classList.contains('up')",null,{timeout:120000,polling:200}).catch(()=>bad.push(tag+': the aquarium never filled'));
+    await run('aquarium',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),key=c=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true}));
+      want(AQUA.on&&F.FILM.on&&!SAVES.paused(),'it did not start');const long=AQUA.pose(0).long,x=cam.position.clone();
+      for(let i=0;i<180;i++){const p=AQUA.pose(i/180*long/.85).p;for(let a=0;a<8;a++)if(blocked(p.x+Math.cos(a*.8),p.y+(a%3-1)*.7,p.z+Math.sin(a*.8))){wrong.push('stone in the way at '+Math.round(i/180*long)+' m');break}if(p.y<F.H(p.x,p.z)+2.5)wrong.push('too low at '+i)}
+      let turn=0,far=0;for(let i=0;i<1500;i++){const y=cam.rotation.y,q=cam.position.clone();AQUA.step(1/30);turn=Math.max(turn,Math.abs(angle(cam.rotation.y-y))*30);far=Math.max(far,cam.position.distanceTo(q)*30)}
+      want(turn<.3,'the camera jerks: '+turn);want(far<1.5,'it jumps: '+far);want(cam.position.distanceTo(x)>5,'it stands still');want(GATHER.on,'the animals are not there');want(!LOOT.items.some(q=>q.g.visible),'a blueprint in the picture');
+      SAVES.write();SAVES.auto();key('Space');key('KeyA');want(AQUA.on&&document.getElementById('aqua').classList.contains('awake'),'a key ends it');F.fx.draw();return{turn:+turn.toFixed(2),fail:wrong.slice(0,5).join(', ')}`);
+    await run('aquarium ends',`document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true}));const same=JSON.stringify(Object.entries(localStorage).filter(e=>/^fathom-/.test(e[0])).sort())==AQ.keys;
+      return{fail:AQUA.on||F.FILM.on||SHOTS.on?'Escape does not end it':!SAVES.paused()||!menuUp?'the menu did not come back':!same?'it changed a save':0}`);
+  }
   await run('main menu',`document.getElementById('svClose').click();const q=document.getElementById('goStory').textContent;document.getElementById('boot').style.display='';return{q,fail:SAVES.held()?0:'the game runs behind the main menu'}`);
   }finally{await b.close()}}));
  srv.close();if(bad.length){console.log('\nFAILED\n'+[...new Set(bad)].join('\n'));process.exit(1)}console.log('\nAll good')})();

@@ -316,6 +316,15 @@ R in the film camera opens six batches, 71 short shots for TikTok, Shorts and Re
 - Words go on later, between 120 and 960 across and 260 and 1260 down. Everything else can be under an app's buttons, so keep what matters in the middle.
 - Never in a clip (Tyler): the lake under the Lantern Cave, its waterfall and camp, and Noodle.
 
+## Aquarium mode (`js/game/aquarium.js`, `AQUA`; `js/longfilm.js`, `LONGFILM`; `css/aquarium.css`)
+Tyler, Dec 28 2026: Caleb was mesmerized by the Painted Arch, "we could make this into a screensaver". A button in the main menu.
+- **The camera** follows `WAY`, a closed figure of eight round and through the arch (about 7 minutes at `PACE`), and `watch()` turns it slowly to whoever swims by. If a stone or a pillar near the arch moves, the smoke test (`aquarium`) says where it is in the way. A day takes 20 minutes (`hour`), mostly light.
+- **Leaving:** only Escape or the button. Other keys and the mouse just show the buttons for a moment, so small children can't end it.
+- **It is a game of its own:** `SHOTS.stage(true)` stops all saving, `FILM` keeps finds and hunger away, `tidy()` hides blueprints. On the way out the main menu puts its own scene back.
+- **Music:** `SOUND.only(CALM)` keeps the shuffle to calm songs.
+- **Make a video** draws every frame at its own pace, like the ready-made shots, 1920 x 1080 at 60 frames, 12 million bits a second. Pieces go to Blobs every ten seconds, so an hour doesn't fill the memory. `SOUND.note(t)` writes down which animal called when, and `SOUND.score()` makes the sound afterwards, a few songs side by side. `LONGFILM` packs both into one `.mp4` (AAC sound, or Opus where that is missing). Escape stops and keeps what is done.
+- The Windows app has to allow `screen-wake-lock` (`desktop/main.js`), or Windows turns the screen off.
+
 ## Finding pieces in the build list (`js/game/catalog.js`, `CATALOG`)
 Eight big tabs. A tab shows its short lists below each other, each under a gold heading, and the buttons above jump to a heading (sideways on a phone). They used to be hidden behind those buttons, and Tyler couldn't find the corridors. "Find a piece" searches every name, plus everyday words in `ALSO` ("electricity" finds the turbine).
 - **Locked pieces** come last in their list. More than two (`FOLD`) are folded into one row, "6 more to unlock", with their shadows; a click opens it until the list closes. `js/game/locks.js` (`LOCKS`) is the one look for anything locked, anywhere: `LOCKS.mark(button, id)` gives the dark shape, the padlock and a word on where it opens. What is locked is only ever decided by `TECH.no`.

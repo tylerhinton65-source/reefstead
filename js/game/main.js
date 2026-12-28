@@ -651,6 +651,7 @@ window.FATHOM={
   SHOTS,
   STILLS,
   CLIPS,
+  AQUA,
   podC,
   jelly,
   eels,

@@ -48,14 +48,14 @@ card.innerHTML='<canvas width="640" height="360"></canvas><h3></h3><i><b></b></i
 document.body.append(card);
 const mini=card.querySelector('canvas').getContext('2d',{alpha:false});
 let made=0,total=0,began=0;
-function show(name,picture){
+function show(name,picture,k=total?made/total:0,from=began){
   card.hidden=false;
   if(picture){
     const c=gl.domElement,k=Math.min(640/c.width,360/c.height),w=c.width*k,h=c.height*k;
     mini.fillRect(0,0,640,360);
     mini.drawImage(c,(640-w)/2,(360-h)/2,w,h)
   }
-  const k=total?made/total:0,left=k>.03?(performance.now()-began)/k*(1-k)/60000:0;
+  const left=k>.03?(performance.now()-from)/k*(1-k)/60000:0;
   card.querySelector('h3').textContent=name;
   card.querySelector('b').style.transform=`scaleX(${k})`;
   card.querySelector('p').textContent=`${Math.round(k*100)}% done${left?left<1?', less than a minute left':`, about ${Math.ceil(left)} minute${left>1?'s':''} left`:''}`
@@ -101,7 +101,7 @@ async function camera(rate=5e7,w=W,h=H9){
   for(const[c,id]of[['avc1.64002A','V_MPEG4/ISO/AVC'],['avc1.4D402A','V_MPEG4/ISO/AVC'],['vp09.00.41.08','V_VP9']]){
     const o={codec:c,width:w,height:h,framerate:FPS,bitrate:rate,latencyMode:'quality',...(c[0]=='a'?{avc:{format:'avc'}}:{})};
     try{if(!(await VideoEncoder.isConfigSupported(o)).supported)continue}catch(e){continue}
-    const q={frames:[],id,extra:null,bad:null,n:0,size:0,safe:0};
+    const q={frames:[],id,extra:null,bad:null,n:0,size:0,safe:0,gone:0,color:null};
     const open=()=>{
       q.bad=null;
       q.enc=new VideoEncoder({
@@ -109,6 +109,7 @@ async function camera(rate=5e7,w=W,h=H9){
           const d=new Uint8Array(k.byteLength);
           k.copyTo(d);
           q.frames.push({data:d,key:k.type=='key'});
+          if(m&&m.decoderConfig)q.color=m.decoderConfig.colorSpace||null;
           q.size+=d.length;
           if(m&&m.decoderConfig&&m.decoderConfig.description)q.extra=new Uint8Array(m.decoderConfig.description.slice?m.decoderConfig.description.slice(0):m.decoderConfig.description)
         },
@@ -127,7 +128,8 @@ async function camera(rate=5e7,w=W,h=H9){
     // Windows can take the recorder away, for example while the game is out of sight. Get a new one, back to the last keep()
     q.back=()=>{
       try{q.enc.close()}catch(e){}
-      q.frames.length=q.n=q.safe;
+      q.n=q.safe;
+      q.frames.length=q.safe-q.gone;
       q.size=q.frames.reduce((a,f)=>a+f.data.length,0);
       open()
     };
@@ -144,6 +146,13 @@ async function camera(rate=5e7,w=W,h=H9){
       q.n++;
       while(q.enc.encodeQueueSize>6&&!q.bad)await wait(4);
       if(q.bad)throw q.bad
+    };
+    // hands over the frames so far, for a film too long to keep in memory. Right after keep()
+    q.out=()=>{
+      const F=q.frames;
+      q.frames=[];
+      q.gone+=F.length;
+      return F
     };
     q.done=async marks=>{await q.enc.flush();q.enc.close();return movie(q.id,q.extra,q.frames,w,h,marks)};
     return q
@@ -923,5 +932,12 @@ function keys(e){
   }else pick(d,live);
   return true
 }
-Object.assign(api,{save:save9,flight,aimed,local,town,plain,swim,settle,person,middle,floorOf,hold,drawn,inView}); // for stills.js
+// Aquarium mode (aquarium.js) borrows the stage: nothing is saved, the game stands still, and the computer stays awake
+function stage(on){
+  halt=false;
+  api.on=api.rush=on;
+  awake(on);
+  if(!on)card.hidden=true
+}
+Object.assign(api,{stage,show,breath,hide(){card.hidden=true},save:save9,flight,aimed,local,town,plain,swim,settle,person,middle,floorOf,hold,drawn,inView}); // for stills.js
 return api})();
