@@ -113,8 +113,9 @@ async function camera(rate=5e7,w=W,h=H9){
     cv.width=w;
     cv.height=h;
     x.imageSmoothingQuality='high';
-    q.take=async(first,from=gl.domElement)=>{
-      x.drawImage(from,0,0,w,h);
+    // what: a canvas to film instead of the game (clips.js). play() passes the shot here, which is not a picture
+    q.take=async(first,what)=>{
+      x.drawImage(what instanceof HTMLCanvasElement?what:gl.domElement,0,0,w,h);
       const f=new VideoFrame(cv,{timestamp:Math.round(q.n*1e6/FPS),duration:Math.round(1e6/FPS)});
       q.enc.encode(f,{keyFrame:first||q.n%FPS==0});
       f.close();
@@ -254,7 +255,7 @@ function clearRun(l,far,run){
 
 const LIST=api.LIST;
 const BEAT=.5; // seconds in one beat of the promo music. Things that land do it on a beat, so a new tempo is one number
-LIST.push({name:'Sunset over the city',no:14,sec:10,async set(){
+LIST.push({name:'Sunset over the city',no:16,sec:10,async set(){
   town(SUNSET);
   this.pose=flight([[-112,20,112],[-92,25,96],[-70,31,72]],[[-22,20,0],[-20,19,0]],this.sec);
   await settle(4)
@@ -302,6 +303,15 @@ LIST.push({name:'The city at twilight',no:13,px:1.5,sec:8,async set(){
   this.pose=flight([[-60,17,84],[-62,18.5,92],[-64,20,100]],[[-30,15,0],[-31,19,0]],this.sec,.5);
   await settle(5)
 },each(){hold(SUNSET+LATE)}});
+
+// a second city, among the lava of Hearth Hollow (Tyler, Dec 28). In over the lava pool
+LIST.push({name:'The lava city',no:14,sec:5,async set(){
+  EMBERCITY.stage(.783);
+  swim();
+  const L=q=>q.map(a=>EMBERCITY.at(...a));
+  this.pose=flight(L([[-58,17,63],[-50,14,55],[-42,11,47]]),L([[1,17,-8],[2,18,-8]]),this.sec);
+  await settle(8)
+},each(){hold(.783)}});
 
 LIST.push({name:'Atlantis',no:15,sec:12,async set(){
   plain(.45);
@@ -778,7 +788,7 @@ async function film(which,live,to){
   api.on=api.rush=true;
   RIDERS.TUNE.see.fill(130); // people in the trains show from further off
   try{
-    q=live?null:to||await camera(which.length>4?3e7:5e7); // all of them have to stay under 400 MB
+    q=live?null:to||await camera(which.length>4?28e6:5e7); // all of them have to stay under 400 MB
     if(!live&&!q)throw Error('This computer has no way to make the video file. Hold Shift with the number and record the screen instead.');
     if(!live){
       api.wide=to?to.wide:W;
@@ -841,7 +851,7 @@ function cancel(){halt=true}
 let first=0,late=0;
 function pick(n,live){
   first=0;
-  const L=LIST.map((S,i)=>i).filter(i=>n?LIST[i].no==n:LIST[i].no<14&&!LIST[i].ok);
+  const L=LIST.map((S,i)=>i).filter(i=>n?LIST[i].no==n:LIST[i].no<15&&!LIST[i].ok);
   if(L.length)film(L,live)
 }
 function keys(e){

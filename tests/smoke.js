@@ -764,6 +764,13 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const now=others(),added=Object.keys(now).filter(k=>!(k in old));want(added.length==1&&Object.keys(old).every(k=>old[k]==now[k]),'another save was touched');
     F.load(JSON.parse(JSON.stringify(F.dump())));check('loaded');SHOWCASE.view();go(4);const e=FARAWAY.L.find(e=>e.mesh&&e.mesh.visible);want(e&&e.items.every(q=>!q.g.children[0].visible),'far furniture is drawn twice or not at all');
     F.D.p.set(e.x,e.y+2,e.z);F.D.dry=true;F.D.feet=e.y;F.step(.2);F.step(.2);want(!e.mesh.visible,'the light furniture stays when you are close');F.D.dry=false;SHOWCASE.view();go(.5);for(const k of added)localStorage.removeItem(k);F.setDev(dev);return{it:B.it.length,m:B.m.length,fail:wrong.join('; ')}`);
+  // the second ready-made city, in Hearth Hollow: whole, lit, furnished, clear of the lava, and a save that knows which city it is
+  await run('lava city',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),B=F.base,dev=F.G.dev,was=SAVES.list().map(g=>g.k),read=k=>JSON.parse(localStorage.getItem(k)),P=EMBERCITY.PLAN;
+    F.setDev(false);want(document.getElementById('mEmber').hidden,'the button shows outside dev mode');F.setDev(true);document.getElementById('mEmber').click();const k=SAVES.cur;want(!was.includes(k),'it took over another save');
+    const check=t=>{go(1);want(B.m.length==P.TOWNS[0].length,t+': '+B.m.length+' pieces');want(SKY.lifts().length==5&&SKY.lifts().every(q=>q.hi>q.lo),t+': elevators are missing');want(!FIX.sealed().length,t+': no way in');want(B.m.every(m=>POWER.on(m)),t+': the lights are off');want(F.city.b.filter(b=>b.t=='geo').length==2&&F.city.b.filter(b=>b.t=='mine').length==8,t+': plants or mines are missing');want(F.COLONY.L.length==P.people&&TOWN.beds()>=P.people,t+': '+F.COLONY.L.length+' people, '+TOWN.beds()+' beds');
+      want(B.it.filter(q=>q.t=='oxygen').length*6>=P.people,t+': too little air');for(const m of B.m){for(const[i,q]of cellsOf(m))if(FLATS.lava(i*5,q*5)<3)want(0,t+': '+m.t+' stands in the lava');if(/^dome|R$/.test(m.t)&&!B.it.some(q=>!q.out&&cellAt(q.x,q.y+.4,q.z)?.m==m))want(0,t+': an empty '+m.t)}};check('new');
+    F.load(JSON.parse(JSON.stringify(F.dump())));check('loaded');SAVES.write();want(SHOWCASE.age(read(k))==0,'a new one counts as old');want(SHOWCASE.age({...read(k),city:{...read(k).city,plan:1}})==1,'playing alone counts as building on it');
+    SHOWCASE.renew(k,read(k));check('renewed');want(G.show.id=='ember'&&SAVES.cur==k,'made anew it is another city');for(const q of SAVES.list())if(!was.includes(q.k))localStorage.removeItem(q.k);F.setDev(dev);return{it:B.it.length,fail:[...new Set(wrong)].slice(0,8).join('; ')}`);
   // the dock's errand subs find a way round towers, and turn back when one is built in front of them
   // no sub of any size inside a building: the finished city, a room built over one, and a save with one stuck inside
   await run('subs out of buildings',`const wrong=[],want=(ok,t)=>{if(!ok)wrong.push(t)},inn=e=>BERTHS.inside(e,e.s.p.x,e.s.p.y,e.s.p.z,e.s.yaw),dev=G.dev;G.dev=true;SHOWCASE.open();go(.2);want(F.fleet.length>1,'dev mode lent no subs');for(const e of F.fleet)want(!inn(e),e.d.name+' stands inside the finished city');for(const i of[0,1,2])if(!F.fleet.some(e=>e.i==i))addSub(i,300,20,300,0);const L=base.m.filter((m,j)=>!m.of&&j%9==0);for(const e of F.fleet)for(const m of L){const[i,k]=cellsOf(m)[0];e.s.p.set(i*5,m.y0+m.l*3.6+1.5,k*5);if(!inn(e))continue;BERTHS.check();want(!inn(e),e.d.name+' stays in '+m.t);want(e.s.p.y>F.H(e.s.p.x,e.s.p.z),e.d.name+' is under the sand')}const m=L[1],[i,k]=cellsOf(m)[0];for(const e of F.fleet)e.s.p.set(i*5,m.y0+m.l*3.6+1.5,k*5);F.load(JSON.parse(JSON.stringify(F.dump())));go(.2);want(F.fleet.length==3,'a sub was lost: '+F.fleet.length);for(const e of F.fleet)want(!inn(e),e.d.name+' is stuck after loading');const b=city.b.find(b=>b.t=='dock'&&b.m),e=F.launch(1,b),p=e.s.p.clone();refreshBase();go(.2);want(QUAY.at(e)&&e.s.p.distanceTo(p)<.5,'a sub in the harbour was moved');const f=F.fleet[0],q=f.s.p.clone();refreshBase();go(.2);want(f.s.p.distanceTo(q)<.5,'a sub in open water was moved');G.dev=dev;return wrong.length?{fail:wrong.slice(0,4).join('; ')}:0`);
@@ -1332,12 +1339,18 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       const stored=()=>JSON.stringify(Object.keys(localStorage).filter(k=>/^fathom-/.test(k)).sort().map(k=>k+localStorage[k])),key=()=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'F8',bubbles:true})),draw=F.fx.draw;
       const S=window.SHOT={x:D.p.clone(),iron:F.G.res.iron,n:0};key();
       const to={wide:320,n:0,async take(){if(!S.n++){const a=stored();S.rooms=base.m.length;SAVES.write();SAVES.auto();S.same=a==stored()}if(S.n==20)key()}};
-      F.fx.draw=()=>{};S.done=SHOTS.film([SHOTS.LIST.findIndex(s=>s.no==14)],false,to).then(()=>{F.fx.draw=draw});return{}`);
+      F.fx.draw=()=>{};S.done=SHOTS.film([SHOTS.LIST.findIndex(s=>s.no==16)],false,to).then(()=>{F.fx.draw=draw});return{}`);
     await p.evaluate('window.SHOT&&SHOT.done'); // not there when only some steps run
     await run('ready-made shots put your game back',`const S=window.SHOT,shut=[],want=(ok,t)=>ok||shut.push(t);
       want(S.rooms>20,'the city is not there');want(S.n>=20&&S.n<40,'F8 does not stop it: '+S.n);want(S.same,'something was saved while filming');want(!SHOTS.on&&!F.FILM.on,'it did not end');
       want(base.m.length==0&&F.G.res.iron==S.iron&&D.p.distanceTo(S.x)<1,'your own game did not come back: '+[base.m.length,F.G.res.iron,D.p.distanceTo(S.x)]);want(!document.body.classList.contains('film'),'the screen stayed clear');
       return{fail:shut.join(', ')}`);
+    // the real video recorder takes a frame the way play() hands it over, with the shot as its second word. The steps above use a stand-in for it
+    if(!process.argv[4]||new RegExp(process.argv[4]).test('real recorder')){
+      const e=await p.evaluate(`(async()=>{const q=await SHOTS.camera(1e6,320,180);if(!q)return'';try{await q.take(true,SHOTS.LIST[0],0);return (await q.done([])).size>99?'':'an empty film'}catch(e){return String(e)}})()`);
+      if(e)bad.push(tag+': real recorder: '+e);
+      else console.log(tag,'real recorder')
+    }
     // pictures for the Steam page: the list opens, two places are taken in one go, and Enter takes the view. None of the places is saved, and your own game comes back
     await run('steam pictures',`SAVES.resume();F.load({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:7}});F.podOut();go(.2);SAVES.write();
       const key=c=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true}));
