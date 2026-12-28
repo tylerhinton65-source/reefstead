@@ -119,8 +119,7 @@ function make(){
     {id:'keys',n:()=>['Smash the keyboard','Again','One more time'][did.keys]||'',at:()=>[-2.5,.8,-.93],f:smash},
     {id:'printer',n:()=>did.printer?'Kick it again':'Kick the printer',at:()=>[P.printer.at[0],.5,P.printer.at[2]],r:2,f:jam},
     {id:'chair',n:()=>'Kick the chair',at:()=>[m.chair.position.x,.6,m.chair.position.z],r:2,f:topple},
-    {id:'door',n:()=>'Kick Jerry\'s door open',at:()=>[0,1.3,O.GLASS],r:1.9,f:kick},
-    {id:'button',n:()=>'Call the elevator',at:()=>P.button.at,r:1.35,f:()=>{hands.reach(P.button.at,1);go.press=clock+.22}}
+    {id:'door',n:()=>'Kick Jerry\'s door open',at:()=>[0,1.3,O.GLASS],r:1.9,f:kick}
   ]
 }
 
@@ -206,6 +205,7 @@ function arrive(){ // one after the other, a little each frame, Jerry first
       if(FOLK.ready(w))folk[n]=person(w,i,FOLK.rig(w));else slow=true
     }
     if(n=='jerry')boss=folk[n]||null;
+    if(n=='jerry'&&boss&&boss.r.cast&&!hands.real){const r=CAST.rig('jerry');hands.wear(SLEEVES.arm(r,1),SLEEVES.arm(r,-1),SLEEVES.leg(r))}
     if(n=='nora')cooler()
   }
 }
@@ -236,7 +236,8 @@ function bossStep(c,dt){
   if(turn!=null){const d=Math.atan2(Math.sin(turn-c.yaw),Math.cos(turn-c.yaw));c.yaw+=d*Math.min(1,dt*6)}
   if(c.you==YOU)YOU.p.set(me.x,UP,me.z);
   c.says=mix(c.says,c.talk>clock?1:0,Math.min(1,dt*6));
-  (c.r.cast?CAST:FOLK).pose(c,dt,clock)
+  (c.r.cast?CAST:FOLK).pose(c,dt,clock);
+  if(c==boss)JERRY.arms(c,dt,m.bossMug)
 }
 const YOU={i:0,p:new T.Vector3};
 
@@ -479,6 +480,10 @@ function*says(t,vol,c=boss,name='Jerry'){
   yield*wait(.35);
   show()
 }
+const aboard=()=>me.z>O.END+.62;
+function*unless(f,g){ // g, dropped as soon as f is true
+  while(!f()&&!g.next().done)yield
+}
 function*thinks(t,s=2.2){show('',t);yield*wait(s);show()}
 function*face(x,z,y=1.5,s=1){ // your head turns, then it is yours again
   const y0=me.yaw,p0=me.pit;
@@ -513,21 +518,20 @@ function*temper(){
   bar.classList.add('gone');
   show()
 }
-function*spill(){ // you do it with your own hand
-  const a=m.mug,p0=a.position.clone();
-  let on=0;
-  hands.slap([p0.x+.02,p0.y+.07,p0.z],()=>on=1);
-  SOUND.play('whoosh');
-  yield*until(()=>on);
-  shake=.3;
-  SOUND.play('spill');
-  m.coffee.visible=false;
-  m.spill.visible=true;
-  for(let t=0;t<.7;t+=go.dt){
-    const k=Math.min(1,t/.3);
+function*spill(){ // you kick the desk from below, and the mug hops over (a hand here never looked right: Tyler, Dec 28 2026)
+  const a=m.mug,p0=a.position.clone(),c0=m.coffee.position.y;
+  shake=.75;
+  punch=.5;
+  SOUND.play('knock');
+  SOUND.play('smash');
+  for(let t=0,wet=0;t<1.05;t+=go.dt){
+    const hop=t<.3?Math.sin(PI*t/.3):0,k=ss(.16,.42,t),w=ss(.38,1.05,t);
     a.rotation.z=k*PI/2;
-    a.position.set(p0.x-.05*k,O.DESKY+.042*k,p0.z+.03*k);
-    m.spill.scale.set(.1+.9*ss(0,.7,t),1,.1+.9*ss(0,.7,t));
+    a.position.set(p0.x-.07*k,p0.y+hop*.13+.042*k,p0.z+.03*k);
+    m.coffee.position.y=c0+hop*.13;
+    if(t>.2)m.coffee.visible=false;
+    if(t>.38&&!wet){wet=1;SOUND.play('spill');m.spill.visible=true}
+    m.spill.scale.set(.1+.9*w,1,.1+.9*w);
     yield
   }
 }
@@ -720,25 +724,28 @@ function*play(){
   skipSign();
   red=0;
   goal('Leave. Take the elevator');
-  yield*until(()=>me.z>-8.3||go.button);
+  yield*until(()=>me.z>-8.3);
   if(c)c.mood=[-.2,.8,.2,0];
   yield*says(J.last,.6);
   const n=folk.nora;
+  // Nora has called it for you: nothing to press, and it opens while you walk up (Tyler: it "took a while")
+  yield*until(()=>me.z>-4.6);
+  go.press=clock+.6;
   if(n){
     n.mood=[.7,.45,0,0];
-    yield*until(()=>me.z>-2.6||go.button);
-    yield*says(OFFICETALK.nora.quit,1,n,'Nora');
-    n.mood=[1,.3,0,.05];
-    n.wave=clock+3;
-    yield*says(OFFICETALK.nora.bye,1,n,'Nora')
+    yield*until(()=>me.z>-2.6);
+    yield*unless(aboard,says(OFFICETALK.nora.quit,1,n,'Nora'));
+    if(!aboard()){
+      n.mood=[1,.3,0,.05];
+      n.wave=clock+3;
+      yield*unless(aboard,says(OFFICETALK.nora.bye,1,n,'Nora'))
+    }
+    n.talk=0;
+    show()
   }
-  yield*until(()=>go.button);
-  yield*wait(.8);
-  SOUND.play('ding');
-  liftTo=1;
+  yield*until(aboard);
   goal('');
-  yield*until(()=>me.z>O.END+.62);
-  yield*wait(.5);
+  yield*wait(.3);
   blocks.add('lift');
   liftTo=0;
   yield*wait(.9);
@@ -860,7 +867,7 @@ function use(){
   hits++;
   if(go.yell==1){go.yell=2;return}
   if(go.line){if(near())go.line=null;return}
-  if(go.take){if(focus==go.take){hands.reach(m.cash.position);m.cash.visible=false;go.take=null;SOUND.play('grab')}return}
+  if(go.take){if(focus==go.take){go.fly={t:0,p:m.cash.position.clone()};go.take=null;SOUND.play('grab')}return}
   if(heldM==m.stapler&&heldM)return staple();
   if(focus)focus.f()
 }
@@ -958,7 +965,7 @@ function aim(){
   let best=null,most=.86;
   for(const q of here!='office'?go.take?[go.take]:[]:go.up&&!heldM?spots:[]){
     if(q==go.take);
-    else if(q.id=='door'?go.door||!go.yell||go.yell<2:q.id=='button'?!seen()||go.button||!m.badge.visible:!(did[q.id]<RAGE.find(w=>w[0]==q.id)?.[2])||!blocks.has('cube'))continue;
+    else if(q.id=='door'?go.door||!go.yell||go.yell<2:!(did[q.id]<RAGE.find(w=>w[0]==q.id)?.[2])||!blocks.has('cube'))continue;
     const a=q.at(),p=a.isVector3?va.copy(a):va.set(...a);
     p.x-=me.x;p.y-=me.y;p.z-=me.z;
     const d=p.length(),k=p.dot(face3())/d;
@@ -985,7 +992,13 @@ function step(dt){
   paperStep(dt);
   printerStep(dt);
   leafStep(dt);
-  if(go.press&&clock>go.press){go.press=0;go.button=1;m.button.position.z+=.004;SOUND.play('switch')}
+  if(go.press&&clock>go.press){go.press=0;go.button=1;liftTo=1;SOUND.play('ding')}
+  if(go.fly){ // the money comes to you
+    const c=go.fly,k=c.t+=dt/.45;
+    m.cash.position.copy(c.p).lerp(va.set(me.x,me.y-.55,me.z),k*k);
+    m.cash.position.y+=.12*Math.sin(PI*Math.min(1,k));
+    if(k>=1){m.cash.visible=false;m.cash.position.copy(c.p);go.fly=null}
+  }
   const d0=doorA;
   doorA+=(doorTo-doorA)*Math.min(1,dt*9);
   m.door.rotation.y=-doorA;
@@ -1005,7 +1018,7 @@ function step(dt){
   if(go.again&&!hands.busy()){go.again=0;if(did.keys<3)smash()}
   // where you look from
   const s=shake*.035;
-  cam.position.set(me.x+(R()-.5)*s,UP+me.y+(R()-.5)*s,me.z+(R()-.5)*s);
+  cam.position.set(me.x+(R()-.5)*s,UP+me.y+(R()-.5)*s,me.z+(R()-.5)*s).add(hands.lean);
   cam.rotation.set(me.pit+hands.nod+(R()-.5)*s*.5,me.yaw+(R()-.5)*s*.5,(R()-.5)*s*.8,'YXZ');
   const fov=(innerWidth<innerHeight?80:68)-punch*punch*16;
   if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
@@ -1058,5 +1071,5 @@ function perch(dt){
 }
 const from=n=>{it=function*(){yield*{bank,pier,radio}[n]()}()}; // for tests: straight to a later part
 const test=()=>blocks.add('cube'); // for tests: let the smashing start
-return{begin,from,test,end,step,folk,make,me,get bill(){return bill},get on(){return on},get due(){return due},set due(v){if(on)halt();due=v},get scene(){return sc},get boss(){return boss},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
+return{begin,from,test,end,step,folk,make,me,get bill(){return bill},get hands(){return hands},get on(){return on},get due(){return due},set due(v){if(on)halt();due=v},get scene(){return sc},get boss(){return boss},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
 })();
