@@ -263,7 +263,7 @@ function giant(k,m,hi){
   const sn=hi?22:12,sm=hi?16:8,mid=t=>[x+m.lx*t*t,y+(h+H*(m.air?.8:.45))*t,z+m.lz*t*t];
   paint(k,sheet(sn,sm,(u,v)=>{
     const a=-u*TAU,c=mid(v),r=r0*(1+1.1*Math.pow(1-v,5)+(m.air?.9*ss(.86,1,v)**2:.1*ss(.75,1,v)))*(1+.06*S(a*6+id+v*3));
-    return[c[0]+S(a)*r,c[1]-(v?0:.8),c[2]+C(a)*r]
+    return[c[0]+S(a)*r,c[1]-(v?0:m.root),c[2]+C(a)*r]
   }),n=>{
     const v=Math.floor(n/(sn+1))/sm,u=(n%(sn+1))/sn;
     return ink.set('#a9b4c8').multiplyScalar(.42+.12*S(u*TAU*6+id)).lerp(A,.12+.6*v*v)
@@ -384,7 +384,7 @@ const lane=(x,y,z)=>{let d=1e9;for(const q of lanes)d=Math.min(d,hy(x-q[0],y-q[1
 function grow(x,z,y0,h,R,c,id,o={}){
   const y=floorAt(x,z,y0);
   if(y==null)return null;
-  const a=hash(id,11)*TAU,l=o.lean??h*.14,m={x,y,z,h,R,H:R*(o.air?.62:.42+.18*hash(id,4)),lx:S(a)*l,lz:C(a)*l,c,id,air:!!o.air};
+  const a=hash(id,11)*TAU,l=o.lean??h*.14,m={x,y,z,h,R,H:R*(o.air?.62:.42+.18*hash(id,4)),lx:S(a)*l,lz:C(a)*l,c,id,air:!!o.air,root:.8};
   const X=x+m.lx,Z=z+m.lz,Y=y+h;
   if(!o.sure){
     for(let i=0;i<10;i++){const b=i/10*TAU;if(cav(X+S(b)*R,Y+m.H*.3,Z+C(b)*R)>-.6)return null}
@@ -394,6 +394,11 @@ function grow(x,z,y0,h,R,c,id,o={}){
       if(d<(R+g.R)*(v>4.5?.5:.92)||hy(x-g.x-g.lx,z-g.z-g.lz)<g.R*.45&&y+h>g.y+g.h||hy(X-g.x,Z-g.z)<R*.6)return null
     }
   }
+  // on a slope the foot goes deeper, so that no side of it hangs in the open
+  for(let i=0;i<12;i++){
+    const b=i/12*TAU,f=(R*.13+.25)*2.1,q=floorAt(x+S(b)*f,z+C(b)*f,y+1.5);
+    if(q!=null&&y-q<5)m.root=Math.max(m.root,y-q+.3)
+  }
   giants.push(m);
   fill(m,Math.min(x,X-R)-1,y-1,Math.min(z,Z-R)-1,Math.max(x,X+R)+1,Y+m.H+1,Math.max(z,Z+R)+1);
   if(m.air)air.push({x:X,z:Z,y:Y+m.H*.2,r:R*.86,top:Y+m.H*.8});
@@ -402,7 +407,14 @@ function grow(x,z,y0,h,R,c,id,o={}){
   lamp(X,Y+m.H+2,Z,c,.7,R*1.6+4);
   return m
 }
-const put=(kind,p,s,c,n)=>(plants[kind]||=[]).push({p,s,c,n});
+// the botanist's camp, kept free of plants: tent, desk, pots, chair, gramophone, boat [x,z,radius]
+const CAMP=[[76.4,-109.6,3],[79.1,-105.7,2.1],[82.1,-102.1,2.1],[77,-102,1],[78.2,-100.4,.8],[73.6,-103.6,2.2]];
+const put=(kind,p,s,c,n)=>{
+  if(cav(p[0]-n.x*.03,p[1]-n.y*.03,p[2]-n.z*.03)>.4)return;
+  if(p[1]>LEVEL-.3&&CAMP.some(q=>hy(p[0]-q[0],p[2]-q[1])<q[2]))return;
+  if(giants.some(m=>Math.abs(p[1]-m.y)<3&&hy(p[0]-m.x,p[2]-m.z)<(m.R*.13+.25)*1.9))return;
+  (plants[kind]||=[]).push({p,s,c,n})
+};
 
 function*lay(){
   // the wood: a few great ones first, then smaller ones wherever there is room
@@ -426,10 +438,30 @@ function*lay(){
     if(!p||!q||p.t+q.t<11||p.t+q.t>40)continue;
     const A=p.p.map((v,j)=>v+d[j]*.8),B=q.p.map((v,j)=>v-d[j]*.8),r=.55+hash(i,7)*1.05;
     if([0,.15,.3,.5,.7,.85,1].some(t=>lane(...A.map((v,j)=>mix(v,B[j],t)))<r+1.5))continue;
-    if(beams.some(b=>[.2,.5,.8].some(t=>capD(...A.map((v,j)=>mix(v,B[j],t)),[...b.a,b.r],[...b.b,b.r])<r+2.2)))continue;
+    if(beams.some(b=>[.2,.5,.8].some(t=>capD(...A.map((v,j)=>mix(v,B[j],t)),[...b.A,b.r],[...b.B,b.r])<r+2.2)))continue;
     const c=ICE[n%5];
-    beams.push({a:A,b:B,r,c,id:i});
-    stick(A,B,r*.95);
+    // the points at both ends go as deep into the rock as they can, without coming out on the other side of a pillar
+    const deep=(P,s)=>{
+      let best=P,m=cav(...P);
+      for(let t=.2;t<r*2.4;t+=.2){
+        const q=P.map((v,j)=>v+s*d[j]*t),e=cav(...q);
+        if(e<=m)break;
+        m=e;
+        best=q
+      }
+      if(m>r*.7)return best;
+      // only the edge of a pillar: grow on past it, to the next wall
+      for(let t=.4;t<6;t+=.4){
+        const q=P.map((v,j)=>v+s*d[j]*t);
+        if(cav(...q)>-.8)continue;
+        const h=hit(q,d.map(v=>v*s),40);
+        if(!h||[0,.25,.5,.75,1].some(f=>lane(...q.map((v,j)=>mix(v,h.p[j],f)))<r+1.2))break;
+        return h.p.map((v,j)=>v+s*d[j]*r*3.6)
+      }
+      return best
+    },a2=deep(A,1),b2=deep(B,-1);
+    beams.push({a:a2,b:b2,A,B,r,c,id:i});
+    stick(a2,b2,r*.95);
     for(const t of[.2,.5,.8])lamp(...A.map((v,j)=>mix(v,B[j],t)),c,1.5,17);
     n++
   }
@@ -440,6 +472,8 @@ function*lay(){
     for(let j=0;j<n;j++){
       const a=j*2.4+i,t=j?.35+.5*hash(i,j+40):0,d=va.set(N.x+S(a)*t,N.y+S(a*1.7)*t,N.z+C(a)*t).normalize().toArray(),L=big*(j?.35+.5*hash(i,j+50):1),r=L*.13+.05,s=q.p.map((v,e)=>v-N.getComponent(e)*.3+(j?d[e]*.12*big:0));
       const e=s.map((v,m)=>v+d[m]*L);
+      // the foot goes back until it is inside the rock
+      for(let m=0;m<12&&cav(...s)<r*.8;m++)s.forEach((v,m)=>s[m]=v-d[m]*.2);
       beams.push({a:s,b:e,r,c,id:i*13+j,small:1});
       if(L>1.6)stick(s,e,r*.8)
     }
@@ -493,7 +527,12 @@ function*lay(){
     const a=hash(i,41)*TAU,v=(hash(i,42)-.42)*1.4,q=hit([R.x,R==LAKE?-34:R.y,R.z],[S(a)*C(v),S(v),C(a)*C(v)],80);
     if(!q||q.n.y>.6||lane(...q.p)<1)continue;
     const c=(R==LAKE?WARM:HUE)[Math.floor(a*2)%3];
-    if(q.n.y<-.5){if(R==WOOD)threads.push([q.p,1.5+hash(i,3)*7,c])}
+    if(q.n.y<-.5){if(R==WOOD){
+        const long=1.5+hash(i,3)*7;
+        let l=.5;
+        while(l<long&&!solid(q.p[0],q.p[1]-l-.7,q.p[2]))l+=.25;
+        if(l>1)threads.push([q.p,Math.min(l,long),c])
+      }}
     else put(i%4?'shelf':'glowg',q.p,1.2+hash(i,5)*2.4,c,i%4?new T.Vector3(q.n.x,0,q.n.z).normalize():q.n);
     if(i%40==39)yield
   }

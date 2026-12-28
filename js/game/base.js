@@ -162,8 +162,9 @@ const mPane=new T.ShaderMaterial({
   fragmentShader:'varying vec3 n,p;uniform float uDay,uHome;void main(){float f=pow(max(0.,1.-abs(dot(normalize(n),normalize(p)))),3.),h=uHome*(1.-uDay);gl_FragColor=vec4(mix(mix(vec3(.12,.3,.4),vec3(.6,.95,1.),uDay),vec3(1.,.66,.34),h*.8),.045+.42*f*(1.-.5*h)+.1*h);}'
 });
 const panes=g=>{g.traverse(o=>{if(o.material==mGlass)o.material=mPane});return g};
-const kitB=k=>({a:k.geo(),b:k.B.p.length?k.geo(k.B):null,g:k.glass(),h:k.lamps.length?haloGeo(k.lamps):null,s:k.signs,pl:k.plants?k.plants.geo():null,soil:k.soil});
-function freeB(B){for(const q of['a','b','g','h','t','pl'])B[q]&&B[q].dispose()}
+const kitB=k=>({a:k.geo(),b:k.B.p.length?k.geo(k.B):null,g:k.glass(),h:k.lamps.length?haloGeo(k.lamps):null,s:k.signs,pl:k.plants?k.plants.geo():null,soil:k.soil,
+  pl2:k.plants2?k.plants2.geo():null,soil2:k.soil2});
+function freeB(B){for(const q of['a','b','g','h','t','pl','pl2'])B[q]&&B[q].dispose()}
 // is there a room, or a foundation, somewhere under this square to stand on?
 const below=(i,k,l)=>{for(let q=l-1;q>=LOW;q--)if(cm.has(key(i,k,q)))return true;return l==0&&fm.has(i+','+k)};
 function specOf(m){
@@ -218,9 +219,9 @@ function refreshBase(){
     m.B=kitB(buildModule(s));
     m.g=panes(build(m.B));
     const[w,d]=dims(m.t,m.r);
-    if(m.B.pl){ // what grows on a terrace, only up close
-      const q=new T.Mesh(m.B.pl,OUTSIDE.leaf);
-      q.position.y=m.B.soil;
+    for(const[leaves,y]of[[m.B.pl,m.B.soil],[m.B.pl2,m.B.soil2]])if(leaves){ // what grows on a terrace or a balcony, only up close
+      const q=new T.Mesh(leaves,OUTSIDE.leaf);
+      q.position.y=y;
       q.receiveShadow=true;
       q.userData.fine=1;
       q.userData.wide=Math.max(w,d)*CE/2; // they stand at the edge, not in the middle
@@ -287,7 +288,21 @@ function showCrop(q){
   q.g.add(g);
   dirtyShadow=true
 }
+// the lowest and the highest sand under a thing w by d, turned by r, looked at in n steps from its middle to each side
+function groundUnder(x,z,w,d,r=0,n=1){
+  const c=Math.cos(r)/n/2,s=Math.sin(r)/n/2;
+  let a=-1e9,l=1e9;
+  for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){
+    const h=H(x+i*w*c+j*d*s,z-i*w*s+j*d*c);
+    a=Math.max(a,h);
+    l=Math.min(l,h)
+  }
+  return[l,a]
+}
 function addItem(q){
+  // a monument stands on the highest sand under it, also one from a save from before that was so
+  const I=ITEMS[q.t];
+  if(I.big&&q.out)q.y=Math.max(q.y,groundUnder(q.x,q.z,I.w,I.d,q.r,4)[1]+.05);
   q.g=itemG(q.t);
   q.g.position.set(q.x,q.y,q.z);
   q.g.rotation.y=q.r;
@@ -1086,7 +1101,7 @@ function aimItem(b,I,q){
       x=i*CE+lx;
       z=k*CE+lz
     }
-    else if(y==null){let a=-1e9,l=1e9;for(const u of[-1,0,1])for(const v of[-1,0,1]){const h=H(x+u*hx,z+v*hz);a=Math.max(a,h);l=Math.min(l,h)}y=a-.02;b.steep=a-l>(I.steep||I.legs||.8)}
+    else if(y==null){const[l,a]=I.big?groundUnder(x,z,I.w,I.d,b.a,4):groundUnder(x,z,hx*2,hz*2);y=a+(I.big?.05:-.02);b.steep=a-l>(I.steep||I.legs||.8)}
     b.x=x;
     b.y=y;
     b.z=z;
