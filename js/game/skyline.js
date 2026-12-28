@@ -303,7 +303,7 @@ const H=PI/2,BED=[['bunk',0,1,PI],['nights',1.05,1.75,PI],['rug',0,-.6,0],['mons
   TABLE=[['ltable',0,.45,0],['palm',1.9,1.1,0],['snake',-1.9,1.1,0]],DESK=[['desk',-1.05,.1,0],['desk',1.05,.1,0],['shelf',0,2,PI],['snake',-1.5,1.75,0]],
   MEET=[['rug2',0,.2,0],['ltable',0,.2,0],['fern',1.9,1.2,0],['snake',-1.9,1.2,0]],
   CAFE=[['table',-.1,.9,0],['table',0,-.9,0],['fern',1.75,.9,0]],
-  GREEN=[['bedgrow',-1.15,-.3,0,'tomato'],['bedgrow',1.15,-.3,0,'lettuce'],['bedgrow',-1.15,.95,0,'berry'],['bedgrow',1.15,.95,0,'pepper'],['ftree',0,2,0,'orange']];
+  GREEN=[['bedgrow',-1.15,-.3,0,'tomato'],['bedgrow',1.15,-.3,0,'wheat'],['bedgrow',-1.15,.95,0,'corn'],['bedgrow',1.15,.95,0,'tomato'],['ftree',0,2,0,'orange']];
 // the movie theater: a screen by the glass with two rows, the snack bar, and where you buy a ticket
 const FILM=[['cscreen',0,1.4,PI],['cseats',0,-.4,0],['cseats',0,-1.55,0]],
   SNACK=[['snack7',0,1.15,PI]],
