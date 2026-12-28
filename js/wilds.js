@@ -351,7 +351,7 @@ function settle(i,j){
 function place(L){
   const m=L.im;
   L.a.forEach((o,i)=>{
-    const off=X.taken(o.x,o.z,o.b);
+    const off=!o.free&&X.taken(o.x,o.z,o.b); // free: it may stand where the city will rise (js/game/veil.js)
     o.low=sink(o.x,o.z);
     O.position.set(o.x,o.y-o.low,o.z);
     O.rotation.set(o.rx||0,o.r,o.rz||0);
@@ -475,6 +475,17 @@ api.install=ctx=>{X=ctx;api.taken=ctx.taken;X_small=!!ctx.small;hAt=ctx.H;if(ctx
   airM.frustumCulled=false;airM.castShadow=!X_small;airM.receiveShadow=true;ctx.scene.add(airM);
   const h=new T.Points(ctx.haloGeo(api.breath.map(b=>[b.x,b.y+2.3*b.s,b.z,'#5ff5e6',9])),ctx.mHalo);ctx.scene.add(h)};
 api.tidy=()=>{for(const c of cells.values()){c.big.forEach(place);c.small.forEach(place)}oreDirty=true;api.redo=true};
+// make the plants round here again. each: every square with plants
+api.renew=(x,z,r)=>{
+  api.each(c=>{
+    if(Math.hypot(c.x-x,c.z-z)>r+CELL)return;
+    drop(c,'big');
+    drop(c,'small');
+    c.on=c.fine=false
+  });
+  oreDirty=true
+};
+api.each=f=>{for(const c of cells.values())if(c.on)f(c)};
 const near=[];
 // blend the moods of the regions around you (W must be fresh). k: 0 at home, 1 out in the wilds
 const sea={r:1,g:1,b:1,a:0},lean=1,ray0=col('#8fdcea'),dust0=col('#d8fbff');
