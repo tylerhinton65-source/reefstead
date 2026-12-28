@@ -394,7 +394,7 @@ LIST.push({name:'Gathering by hand',no:6,sec:4,hands:true,async set(){
   G.grab=t>.4&&this.o.on&&this.o.hp>0
 }});
 
-LIST.push({name:'Fire glass by the lava',no:16,sec:6,hands:true,async set(){
+LIST.push({name:'Fire glass by the lava',no:6,sec:3.5,hands:true,async set(){
   plain(.42);
   // a clump of fire glass by the lava of Hearth Hollow, seen with the lava behind it
   const f=FLATS.L[0];
@@ -414,8 +414,9 @@ LIST.push({name:'Fire glass by the lava',no:16,sec:6,hands:true,async set(){
     const n=w.q-inView(new T.Vector3(w.x,w.y,w.z),new T.Vector3(w.o.x,w.o.y+.9*w.o.s,w.o.z),.8,1)*3;
     if(n>most){most=n;best=w}
   }
-  const o=this.o=best.o;
-  D.p.set(best.x,best.y,best.z);
+  const o=this.o=best.o,l=Math.hypot(best.x-o.x,best.z-o.z);
+  // a step to the left, past the big red flower that stands there
+  D.p.set(best.x-(best.z-o.z)/l*1.25,best.y+.25,best.z+(best.x-o.x)/l*1.25);
   D.yaw=Math.atan2(D.p.x-o.x,D.p.z-o.z);
   D.pit=Math.atan2(o.y+.7*o.s-D.p.y,2.9);
   const at=D.p.clone();
@@ -494,7 +495,7 @@ LIST.push({name:'The storm',no:1,storm:1,sec:4.8,async set(){
   const b=SHIP.b,S=SURFACE.SEA;
   // high over the tiny boat, so the city shows under it in the flash (STRIKES in storm.js), then down to the waves
   this.pose=flight([[b.x-45,S+21,b.z-25],[b.x-40,S+18,b.z-22],[b.x-34,S+13,b.z-19],[b.x-25,S+3,b.z-14]],
-    [[b.x,S+3.5,b.z],[b.x,S+3,b.z],[b.x,S+2,b.z],[b.x-4,S-3,b.z-2]],this.sec,.6);
+    [[b.x,S+7,b.z],[b.x,S+6,b.z],[b.x,S+3.5,b.z],[b.x-4,S-3,b.z-2]],this.sec,.6);
   const p=this.pose(0).p.clone();
   STORM.on(b,this.pose(2).p.clone());
   D.p.copy(p);
