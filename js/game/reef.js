@@ -240,9 +240,10 @@ const round=(()=>{
   return new T.CanvasTexture(c)
 })();
 const NB=260,bub={p:new Float32Array(NB*3).fill(-999),v:new Float32Array(NB),i:0};{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(bub.p,3));bub.m=new T.Points(g,new T.PointsMaterial({map:round,size:.24,transparent:true,opacity:.75,depthWrite:false,color:0xeaffff}));bub.m.frustumCulled=false;scene.add(bub.m)}
-// close to your eyes a bubble stays small. Those of your own splash once filled the screen, like the rim of a diving mask (Tyler, Dec 27 2026)
+// close to your eyes a bubble shrinks to nothing. Those of your own splash and breath hung in front of you like the
+// rim of a diving mask that came right off again (Tyler, Dec 27 2026, twice)
 bub.m.material.onBeforeCompile=s=>{
-  s.vertexShader=s.vertexShader.replace('#include <logdepthbuf_vertex>','gl_PointSize=min(gl_PointSize,scale*.13);\n#include <logdepthbuf_vertex>')
+  s.vertexShader=s.vertexShader.replace('#include <logdepthbuf_vertex>','gl_PointSize=min(gl_PointSize,scale*.08)*smoothstep(.9,2.4,-mvPosition.z);\n#include <logdepthbuf_vertex>')
 };
 function bubble(x,y,z,n=1,s=.6){while(n--){const i=bub.i=(bub.i+1)%NB;bub.p.set([x+(R()-.5)*s*2,y+R()*s,z+(R()-.5)*s*2],i*3);bub.v[i]=2.5+R()*3}}
 
