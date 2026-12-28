@@ -490,6 +490,7 @@ Tyler picked this look on Dec 27 2026 ("Solid homes, glass large dome"), because
 
 ## The finished city (`js/game/showcase.js`, `SHOWCASE`)
 Dev mode only: "Open the finished city" in the pause menu starts a new game called Finished city, for pictures and film. It is made of ordinary pieces with the ordinary functions: `TOWNS` is the plan in squares, `FILL` what each floor is for, `PANES` the windows of some floors, `SAND` the things around it. Heights are measured when it opens, so it still fits after the ground changes. Its rooms bring their own power (`old`). It never touches another save.
+- **Air, power and water cover everybody** (Tyler, Dec 28 2026: "add another oxygen generator or anything needed"). `SAND` has 8 oxygen generators (air for 74, 61 live there), 3 water filters and a battery bank, and `TURBINES` leave about 37 kW to spare. More people or more power use needs more of them: the smoke step 'finished city, sixty people' fails when air or power gets short. In dev mode air is always full, so test with `setDev(false)`.
 - **It keeps itself up to date.** A city remembers its plan and what stood in it (`G.show`, saved as `city`). After you change the plan, a city nobody built on is made anew in the same save the next time it is opened, and keeps what the player found and carried. One with changes is left alone, and a line offers the newest. There is no version number to raise: `PLAN` is worked out from the plan itself.
 
 ### The lava city (`js/game/embercity.js`, `EMBERCITY`)

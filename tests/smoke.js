@@ -724,6 +724,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const O=B.m.find(m=>m.t=='oval'&&m.l==1),W=B.m.find(m=>m.t=='round'&&m.l==1),n=SKY.fill(O,'flats')[0];want(O.plan=='suites'&&n==HOMES.things('suites').length,n+' things of '+HOMES.things('suites').length);
     // from the round tower's side, on its second floor
     const was=pile(),e=[-58,y0+5.4,46];for(let i=0;i<4;i++){D.dry=false;D.p.set(-44,y0+6.1,54);D.v.set(0,0,0);D.yaw=Math.atan2(-(e[0]-D.p.x),-(e[2]-D.p.z));D.pit=Math.atan2(e[1]-D.p.y,Math.hypot(e[0]-D.p.x,e[2]-D.p.z));F.G.air=99;F.step(.02)}F.beginPart('bridge');const no=F.bp.bad;if(!no)F.placePart();F.cancel();
+    // the arches once were inside out: seen from above, the rods showed through them (Tyler, Dec 28)
+    {const P=new THREE.Vector3,Q=P.clone(),R=P.clone(),N=P.clone();let out=0,tri=0;B.m.find(m=>m.t=='bridge').g.traverse(o=>{const g=o.geometry,x=g&&g.index;if(!x||o.material.side==2||!g.attributes.normal)return;
+      for(let i=0;i+2<x.count;i+=3){const[a,b,c]=[0,1,2].map(j=>x.getX(i+j));P.fromBufferAttribute(g.attributes.position,a);Q.fromBufferAttribute(g.attributes.position,b).sub(P);R.fromBufferAttribute(g.attributes.position,c).sub(P);
+        N.fromBufferAttribute(g.attributes.normal,a);const l=Q.cross(R).length();if(l<1e-5)continue;tri++;if(Q.dot(N)/l<-.5)out++}});want(tri&&out<tri*.08,'the bridge is inside out: '+out+' of '+tri)}
     const S=B.m.filter(m=>m.t=='bridge');want(S.length==6&&S.every(m=>m.l==1&&BRIDGE.run(m).of==6),'the bridge has '+S.length+' pieces: '+no+S.map(m=>[m.i,m.k,m.l,m.r]));want(was-pile()==6*13,'it cost '+(was-pile()));
     SKY.windows(W);[...document.querySelectorAll('#card button')].find(b=>/portholes/.test(b.textContent)).click();SKY.fill(B.m.find(m=>m.t=='round'&&m.l==2),'homes');
     F.load(JSON.parse(JSON.stringify(F.dump())));for(const q of[...B.m,...B.it]){q.old=POWER.uses(q.t);q.o2=1}refreshBase();go(.3);const o=B.m.find(m=>m.t=='oval'&&m.l==1);
@@ -809,6 +813,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     }
     return{people:C.L.length,walked:Math.round(walked),gone,pole:pole.size,fail:!C.L.length?'nobody lives there':pole.size?'walked through a column: '+[...pole].join(', '):walked<40?'nobody walks anywhere: '+walked:far.length?'somebody vanished in plain sight: '+far.slice(0,4).join(', '):0}`);
   await run('finished city, sixty people',`const C=F.COLONY,L=C.L,wrong=[],want=(ok,t)=>ok||wrong.push(t),since=new Map;want(L.length==60&&C.MOST==60,L.length+' people of '+C.MOST);want(TOWN.beds()>=60,TOWN.beds()+' beds');
+    for(const h of POWER.bases.filter(h=>h.rooms)){const a=SUPPORT.air(h);want(a.free||a.make>=L.length+7,h.name+' makes air for only '+a.make);want(h.g.make>=h.g.use+10,h.name+' has '+h.g.make+' kW for '+h.g.use)}
     want(new Set([...PEOPLE.WHO,...PEOPLE.MORE].map(w=>w.n)).size==60,'two people have one name');let most=0;const t0=performance.now();let steps=0;
     for(let i=0;i<4000&&performance.now()-t0<150000;i++){steps=i;F.city.time=(.42+i*.1/420)%1;cam.position.set(-72,26,80);D.p.copy(cam.position);C.step(.1,i*.1);
       for(const c of L){const g=c.legs[0],s=since.get(c);if(!s||s.g!=g)since.set(c,{g,i});else if(g)most=Math.max(most,(i-s.i)/10)}}
