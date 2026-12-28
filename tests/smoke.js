@@ -622,6 +622,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const L=Array.from({length:97},(_,i)=>{const t=i/96*Math.PI*2;return[Math.sin(t)*12.35,Math.cos(t)*12.35,Math.sin(t),Math.cos(t),t*12.35]}),B=Array.from({length:32},(_,i)=>{const t=(i+.5)/16*Math.PI;return[Math.sin(t)*12.55,Math.cos(t)*12.55]});
     const seams=HOMEKIT.portholes(new K,L,[],false,B);want(seams.length==32&&seams.every(q=>B.some(b=>Math.hypot(b[0]-q[0],b[1]-q[1])<.3)),'windows are not between the bars: '+seams.length);
     return{n,fail:bad.join('; ')||0}`);
+  // corridors: the round end is closed right down to the floor, and nothing of a tower's doorway comes out inside the glass
+  await run('corridor ends',`const bad=[],want=(q,t)=>q||bad.push(t),R=new THREE.Raycaster,mat=new THREE.MeshBasicMaterial({side:2}),cell=e=>({x:0,z:0,e,hu:0,hd:0,top:false,legs:0});
+    const hits=(sp,x,y,z)=>{const m=new THREE.Mesh(ROOMS.buildModule(sp).geo(),mat);m.updateMatrixWorld(true);R.set(new THREE.Vector3(x,y,z),new THREE.Vector3(0,0,1));R.far=2.6-z;return R.intersectObject(m).length};
+    for(const e of['hatch','win','solid'])for(const t of['hall','turn'])for(const s of[-1,1])for(const y of[.08,.3,.6,.9])want(hits({t,r:0,i:1,k:1,l:0,cells:[cell([e,t=='turn'?'door':'win',t=='turn'?'win':'door','win'])]},s*(t=='turn'?1.02:1.07),y,2.12),t+' '+e+' is open at '+s+','+y);
+    const k=new MODELS.Kit;SKYKIT.doors(k,{cuts:[{d:0,at:0,x:0,z:0,e:'door'}]},1);const p=k.geo().attributes.position;let out=0;for(let i=0;i<p.count;i++)if(p.getZ(i)>2.5&&Math.hypot(p.getX(i),p.getY(i)-1.38)<1.3)out++;want(!out,out+' corners of a doorway inside the corridor');
+    return{fail:bad.join('; ')||0}`);
   // the finished city from dev mode: whole, furnished, lit, joined by trains, and beside every other save
   await run('finished city',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),B=F.base,others=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('fathom-game')||k.startsWith('fathom-city')||k.startsWith('fathom-story'))o[k]=(localStorage.getItem(k)||'').replace(/"at":\\d+/,'')}return o},dev=F.G.dev;
     F.setDev(false);want(document.getElementById('mShow').hidden,'the button shows outside dev mode');F.setDev(true);SAVES.write();const old=others();document.getElementById('mShow').click();
