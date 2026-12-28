@@ -185,11 +185,8 @@ goalcrate:[
 goalbuilder:[
   'Now, the workshop. It\'s the bench on deck, next to the cabin door. Make yourself a builder there. It does all the heavy lifting, which suits us both.'
 ],
-goalknife:[
-  'While you\'re at the workshop, make a dive knife. It\'s for cutting kelp, not for meetings.'
-],
 goalfins:[
-  'Next, a pair of swim fins. They need a bit of kelp, that\'s the tall plant waving at you. Cut some with your knife and bring it back to the workshop.'
+  'Next, a pair of swim fins. They need a bit of kelp, that\'s the tall plant waving at you. Pick some and bring it back to the workshop. You won\'t need a form for it.'
 ],
 goaltank:[
   'Your air tank is on the small side. No judgement. Make a bigger one at the workshop, and you can stay down a good deal longer.'
@@ -210,7 +207,7 @@ goalfood:[
   'Time to grow some lunch. Build a farm dome. It\'s a greenhouse, only wetter on the outside.'
 ],
 goalplant:[
-  'Fresh soil, and nothing in it yet. Go up to a bed and plant something. Lettuce is quickest. Look in on it now and then, it grows faster with company.'
+  'Fresh soil, and nothing in it yet. Plant two of the beds. Tomatoes are quickest, and corn or wheat gives you something to cook. Look in on them now and then, they grow faster with company.'
 ],
 goallight:[
   'While that grows, make a flashlight at the workshop. It gets very dark down here, and I\'d like you to see things before you swim into them.'
@@ -260,8 +257,11 @@ goalspare:[
 goalair:[
   'Everyone who lives here breathes. All day long. It\'s relentless. Make sure we make enough oxygen before more of them move in.'
 ],
+goalcook:[
+  'Raw corn is a snack. Grilled corn is a decision. Take what you picked to a kitchen and make yourself a proper meal.'
+],
 goalpack:[
-  'The base can manage without you for a bit. Don\'t take it personally. Pack some water and something to eat, and let\'s see what\'s out there.'
+  'The base can manage without you for a bit. Don\'t take it personally. Fill your bottles at the water filter, pack something to eat, and let\'s see what\'s out there.'
 ],
 goalbath:[
   'Your people have a small request. They would love a shower. Build them a bathroom, would you? They\'re being terribly polite about it.'
