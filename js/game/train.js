@@ -247,5 +247,5 @@ by.sit.onclick=swap;
 by.seat.onclick=()=>other();
 by.auto.onclick=()=>{if(c)c.auto?take():self()};
 by.out.onclick=out;
-return{begin,end,swap,other,left:()=>room(1),drives,drive,step,camera,here,out,horn,take,get c(){return c},get speed(){return c?Math.abs(c.auto?c.l.wait>0?0:c.l.v:c.v)/TOP:0}}
+return{begin,end,swap,other,left:()=>room(1),drives,drive,step,camera,here,out,horn,take,get c(){return c},get coach(){return coach},get speed(){return c?Math.abs(c.auto?c.l.wait>0?0:c.l.v:c.v)/TOP:0}}
 })();

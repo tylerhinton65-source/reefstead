@@ -68,6 +68,8 @@ Survival only. A station is a building you walk into, made of two base pieces: `
 **A train bumps a swimmer aside** (`js/game/shove.js`, Tyler, Dec 28 2026). It never hurts. `SHOVE.step` runs right after the trains move and picks the first way out with room: the near side, over it, the far side, then under it. It checks the whole way for walls and the sand, so you are never pushed into either. With no room at all the train still passes through. A train that stands still is just solid. Only swimming counts, not walking, riding or steering a sub. Smoke step `monorail bump`.
 
 ## Driving a train (`js/traincab.js` cab, `js/game/train.js` rules)
+**The people in the trains** (`js/game/riders.js`, `RIDERS`; Tyler, Dec 28 2026: no lower graphics people in there): seven ready-made people (four on phones) with the heads of colonists who move in last and clothes of their own (`CAST.twin`). Each is posed once, with `FOLK.pose` sitting down, and drawn in every seat it has through one shared skeleton (`bindMode` detached), so more trains cost only drawing. `TUNE` says how far off and how many for each picture quality. The main menu's train has them too. If their files can't be had the seats stay empty.
+
 **Just riding** (Tyler, Dec 27 2026): E at the platform doors makes you a passenger (`TRAIN.c.sit`) in `CABKIT.coach`, which stands in for the middle car. The train goes back and forth until you get off: E asks for the next stop, E again hops out into the water. A and D change seats, F takes the driver's seat and gives it back.
 
 In the driver's seat (`MONO.board(b,l,true)`, or F) you are in a cab that stands in for the front car. The train drives itself (`moveTrain` in `city.js`) until you hold W or S or the arrows on the screen; then `TRAIN.drive` moves it instead.
@@ -424,7 +426,8 @@ Tyler picked this look on Dec 27 2026 ("Solid homes, glass large dome"), because
 - **Furniture:** the wall is straight for two metres. Near it a piece turns its back to the wall and faces the middle (`ROUND.snap`), R still turns it.
 - **Fill this room** uses the styles of `furnish.js` with plans of its own (`ROUND.plan`): groups along the wall, something in the middle, a way in from every door.
 - Leaks and fuse boxes sit between two windows (`ROUND.crack`).
-- Ready-made rooms (dorm, canteen, bar and so on) and warehouses are still square.
+- **Ready-made rooms** (`js/roundrooms.js`): dorm, bathroom, canteen, bar, gym, workshop, theater, pool and shops are furnished domes in a new game. Their id is the square one with an R behind it (`dormR`), `was` names the square one, and `ROUND.now('dorm')` gives the one a game builds with. Prefer checking furniture (`does`, `cook`) to checking room ids. The theater and the bathroom have no windows (`blind`). A new ready-made room gets a line in `KITS`; packs, power use, floor and search words come from the square one by themselves. The tech tree planner lists each room once, under its square id.
+- Warehouses are still square.
 - Cost: a dome is 43,000 triangles up close and 29,000 from further off, less than a large square room.
 
 ## The apartment tower, windows and skybridges
