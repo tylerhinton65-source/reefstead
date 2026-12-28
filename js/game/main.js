@@ -144,6 +144,7 @@ LOOT.install({
 });
 WILDS.install({
   hole:UNDER.hole,
+  lip:UNDER.lip,
   scene,
   H,
   Kit,

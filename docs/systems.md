@@ -470,6 +470,10 @@ Tyler, Dec 27 2026: "expand the cave into a huge cave system", "we could go nuts
 - **The lake** mirrors the cave with a second, smaller picture on High and Medium, and with a painted one on Low and phones.
 - **Hum to it** (action button by a mushroom): a wave of light runs out through the caves, and Noodle, the giant axolotl in the lake, comes to you. Noodle follows `loop`, checked to keep clear of the islands: check it again after moving one.
 - **The ten light seeds** (`PARTS.cave`) open a pack on the side (`side:1` in `PACKS`): giant lantern mushroom, crystal cluster, mushroom lamp, axolotl tank. Nothing on the way to Atlantis waits for it.
+- Nothing floats or sticks out: a big stem's `root` reaches down to the lowest ground round its foot, small crystals start inside
+  the rock, and the vault's beams go on until their points are hidden. `CAMP` (`deepcave.js`) keeps plants out of the camp and
+  `lean(x,z,ry,h)` (`deeplife.js`) stands a thing on the slope: use both when you move something there. `UNDER.lip` tucks the
+  sea floor's square corners under the boulders at the way in.
 - To look: dev mode, map, "The Lantern Deep", or `UNDER.go('wood' | 'vault' | 'lake' | 'river')`. Names, notes, finds and the pack are proposals until Tyler has judged them.
 
 ## Tech packs: what starts locked, and what each landmark opens (`js/game/tech.js`, `TECH`; the finds in `js/parts.js`, `PARTS`)
