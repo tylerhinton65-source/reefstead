@@ -25,14 +25,14 @@ const COST={
   geo:[24,8,16],
   mine:[8,4,2]
 };
-const AIR=300; // seconds of air in the first tank
+const AIR=300; // seconds of air in the first tank. New games start with a smaller one (gear.js)
 const AIRBY=2;   // how close to the pod or a room you must be to breathe from it
 const givesAir=b=>(b.t=='pod'||b.t=='airplant')&&POWER.on(b);
-const LOWAIR=90; // the first warning, at a minute and a half
+const LOWAIR=()=>Math.min(90,airMax()*.35); // the first warning: a minute and a half, or sooner with a small tank
 const clock=s=>{s=Math.max(0,Math.ceil(s));return(s/60|0)+':'+(s%60+'').padStart(2,'0')};
 // G.res is the one shared pool: everything gathered or dug goes straight in, everything built comes out of it
 const G={story:false,res:{iron:0,sand:0,copper:0,glass:0,pearl:0,silk:0},spent:{},air:AIR,tgt:null,grab:false,pulse:false,cool:0,fire:0,warn:0,out:0,said:{}};
-const airMax=()=>AIR+LOOT.n.air+5*Math.min(city.b.length-(SHIP.b?0:1)+(SOLO?base.m.length:0),15);
+const airMax=()=>GEAR.firstAir()+LOOT.n.air+5*Math.min(city.b.length-(SHIP.b?0:1)+(SOLO?base.m.length:0),15);
 const short=t=>{
   if(!G.story||G.dev||!COST[t])return'';
   const L=RK.map((k,i)=>[COST[t][i]-G.res[k],k]).filter(a=>a[0]>0);
@@ -47,7 +47,7 @@ function resHud(){
     i.style.background=RCOL[k];
     d.append(i,`${RN[k]} ${G.dev?'∞':G.res[k]}`);
     return d
-  }),...HAUL.row().map(([n,v,c])=>{
+  }),...[...HAUL.row(),...GEAR.row()].map(([n,v,c])=>{
     const d=document.createElement('span'),i=document.createElement('i');
     i.style.background=c;
     d.append(i,`${n} ${v}`);
@@ -146,9 +146,9 @@ const bits=[...RK,'glass'].reduce((a,k)=>{
   });
   return a
 },{});
-const TOOLREACH=4.5; // how far the multitool cuts, in metres
+const TOOLREACH=6.5; // how far the multitool cuts, in metres
 // holding the button with nothing in reach: the beam still comes on, and once per press you hear why nothing happens
-const HINTFAR=9;
+const HINTFAR=11;
 function miss(dt){
   const was=G.fire,p=D.p;
   G.fire+=dt;
@@ -249,13 +249,13 @@ function survive(dt){
   }
   else{
     if(G.dev)G.air=mx;else G.air-=dt*LOOT.n.use;
-    if(G.air<=LOWAIR&&G.warn<1){G.warn=1;SOUND.warn();say(`${clock(G.air)} of air left. ${SHIP.b?'The surface or your base':'Your pod, your base or the surface'} refills it.`)}
+    if(G.air<=LOWAIR()&&G.warn<1){G.warn=1;SOUND.warn();say(`${clock(G.air)} of air left. ${SHIP.b?'The surface or your base':'Your pod, your base or the surface'} refills it.`)}
     if(G.air<=30&&G.warn<2){G.warn=2;SOUND.warn();say('30 seconds of air left')}
     if(G.air<10&&G.warn<3){G.warn=3;SOUND.warn();say('Ten seconds of air left')}
     if(G.air<=0)blackout()
   }
   $('sTank').textContent=clock(G.air);
-  $('dTank').className=G.air<=LOWAIR?'low':'';
+  $('dTank').className=G.air<=LOWAIR()?'low':'';
   $('red').style.opacity=clamp((16-G.air)/16,0,1)*(.6+.25*Math.sin(U.uT.value*5))
 }
 function blackout(why=`You blacked out. ${reeled()}`){
@@ -298,7 +298,7 @@ function storyGoal(){
     const near=!D.on||GUIDE.home(140),first=LEAKS.goal()||TROUBLE.goal()||NEEDS.urgent()||GUIDE.goal(near)||near&&TOOLBAR.goal(w);
     if(first)return first;
     // what to build next is for when you are at home. Out exploring, only what you can do out there
-    return near&&(COLONY.soon(w)||SUPPORT.goal(w)||COLONY.goal(w)||DEPOT.goal(w))||NEEDS.goal(w,near)||near&&POWER.goal(w)||TECH.next()||near&&STORIES.goal()||NOGOAL
+    return near&&(GEAR.open&&COLONY.soon(w)||SUPPORT.goal(w)||GEAR.open&&(COLONY.goal(w)||DEPOT.goal(w)))||NEEDS.goal(w,near)||near&&POWER.goal(w)||TECH.next()||near&&STORIES.goal()||NOGOAL
   }
   for(const t of['pods','turbine','kelp','terrace'])if(!has(t))return w(t);
   if(!has('spire'))return best>=20?w('spire'):[`Command Spire at 20 residents`,pop/20*100];

@@ -101,7 +101,16 @@ const PART={
 const pose=(...L)=>k=>{const o=k.o;k.o=o.clone().multiply(k.m(0,.3,0,0,.9,0,2,2,2));for(const p of L)PART[p](k);k.o=o};
 const TOOLS={
   multi:{n:'Multitool',cost:[0,0,0],w:.7,d:.7,h:.6,txt:'It cuts iron, sand and copper. Add parts to it as you go.',mk:pose('body','nozzle','spin')},
-  blade:{n:'Multitool blade',cost:[3,0,1],w:.7,d:.7,h:.6,txt:'Cuts sea grapes, a plant you can eat.',mk:pose('blade')},
+  blade:{n:'Dive knife',cost:[3,0,1],w:.7,d:.7,h:.6,txt:'Cuts kelp and sea grapes. It clips onto your multitool.',mk(k){
+    const o=k.o;
+    k.o=o.clone().multiply(k.m(0,.3,0,0,.9,0,2,2,2));
+    k.add(new T.CylinderGeometry(.004,.03,.24,4).rotateX(PI/2),PALE,0,k.m(0,0,.15,0,0,0,.35,1,1),2);
+    for(let i=0;i<6;i++)k.bx(.005,.012,.008,0,.026-i*.003,.06+i*.022,STEEL,0,0,.7);
+    k.rb(.03,.085,.02,.008,0,0,.028,STEEL);
+    k.cap(.02,.12,0,0,-.05,'#e08a2c',0,PI/2);
+    for(let i=0;i<4;i++)k.to(.0205,.004,0,0,-.1+i*.03,'#26343a');
+    k.o=o
+  }},
   flask:{n:'Water flask',cost:[3,1,2],w:.4,d:.4,h:.8,txt:'Carries three drinks. Fills itself at home.',mk(k){
     k.la([[0,0],[.17,0],[.2,.04],[.2,.44],[.17,.53],[.08,.58],[.08,.63],[0,.63]],0,0,0,'#2f9fb0',0,36,2);
     k.cy(.1,.1,.11,0,.67,0,PALE,0,24);
@@ -213,7 +222,7 @@ const label=()=>aimAt?'Cut sea grapes':'';
 function cut(){
   const o=aimAt;
   if(!o)return false;
-  if(!has('blade')){say('Your multitool needs a blade to cut this. Make one with your builder, under Tools.');return true}
+  if(!has('blade')){say('You need a dive knife to cut this. Make one at the workshop.');return true}
   if(S.forage>=TUNE.forage){say('Your hands are full of sea grapes. Eat some, or take them home.');return true}
   if(TOOLBAR.held=='build'||TOOLBAR.held=='none')TOOLBAR.use('multi');
   S.forage++;
@@ -362,7 +371,7 @@ function podEat(){
   if(canEat()){let n=0;while(canEat()&&oneFood()){eat(TUNE.meal);n++}if(n){got('You ate from your stores');SOUND.pick();resHud();show();return save()}}
   podFill('food','You had a plain meal')
 }
-function bench(){if(MAGPIE.bench())return;unlock();D.menu=true;tab='tools';diveUI()}
+function bench(){if(MAGPIE.bench())return;GEAR.toggle(true)}
 
 /* ---- every frame ---- */
 let wait=0;
@@ -451,7 +460,7 @@ function goal(w,near=true){
   const g=t=>{
     if(!near)return null;
     const C=COST[t],n=RK.reduce((a,k,i)=>a+Math.min(C[i],G.res[k]),0),q=C.reduce((a,b)=>a+b,0),nm=TOOLS[t].n.toLowerCase();
-    if(!short(t))return[`Make a ${nm}: Builder, then Tools`,100];
+    if(!short(t))return[`You can make a ${nm} at the workshop`,100];
     return[`For a ${nm}: `+RK.map((k,i)=>C[i]?`${k} ${Math.min(C[i],G.res[k])}/${C[i]}`:'').filter(Boolean).join(', '),n/q*100]
   };
   if(urgent())return urgent();
@@ -466,7 +475,7 @@ function goal(w,near=true){
   if(!S.made.has('tin'))return g('tin');
   if(!LOOT.made.has('scooter')){
     const n=LOOT.pieces('scooter');
-    if(n>1)return[`Make the dive scooter: ${LOOT.hint().toLowerCase().replace(' j',' J')}`,100];
+    if(n>1)return[`Make ${RIDE}: ${LOOT.hint().toLowerCase().replace(' j',' J')}`,100];
     if(base.it.some(q=>q.t=='filter'))return[n?'Find the other half of the scooter plans at Outpost 7':'Swim northwest to Outpost 7. Someone left plans for a dive scooter.',n*50]
   }
   return S.made.has('claw')?null:g('claw')
