@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -54,7 +54,8 @@ function load(s){
     for(const a of s.subs||[])G.res[k]+=Math.round(a[8+i])||0
   });
   packKey='';
-  G.air=s.air??AIR;
+  GEAR.load(s); // before the quick slots and the blueprints, which ask what you have made
+  G.air=s.air??GEAR.firstAir();
   G.told=s.told;
   G.told3=s.told3;
   G.said={...s.said}; // remarks made once in a whole game, and iron cut by hand (js/game/voice.js)
@@ -112,7 +113,7 @@ function load(s){
   if(G.story){cancel();select(null);if(s.p&&!s.in){D.p.fromArray(s.p);D.yaw=s.p[3];D.in=false;diveIn()}else podIn()}else if(D.on||D.in){D.in=false;diveOut()}
   if(ABOARD.lend())say(`Dev mode: your subs are parked ${SHIP.b?'on the reef under the boat':'by the pod'}`);
 }
-const START_STORY={v:1,story:1,boat:1,tree:2,of:1,gd:{s:'deck'},time:.25,best:0,b:[],l:[]}; // gd: the first goals (guide.js)
+const START_STORY={v:1,story:1,boat:1,tree:2,fh:1,of:1,gd:{s:'deck'},time:.25,best:0,b:[],l:[]}; // fh: the first hour (gear.js), gd: the first goals (guide.js)
 const go=st=>SAVES.play(st);
 // behind the start screen: the pod on its reef, which is quick to load
 const BACKDROP={v:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
@@ -172,7 +173,7 @@ WILDS.install({
   taken:(x,z,r)=>LOOT.near(x,z,r)||ATLANTIS.street(x,z)||GALLEON.near(x,z,14)||CARRIER.near(x,z,14)||HARBOR.street(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<5.4+r),
   bareAt:(x,z)=>CLAMS.bare(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>onFeet(b,x,z,1.6)),
   all:()=>G.dev,
-  marks:()=>[...(TECH.signal()&&!GUIDE.signal()?[{...TECH.signal(),s:4.4,c:'#d9a6ff',n:TECH.sign()}]:[]),...(GUIDE.signal()?[{x:GUIDE.signal().x,z:GUIDE.signal().z,s:4.4,c:'#d9a6ff',n:GUIDE.at=='ruins'?'Ruins':'Strange signal'}]:[]),...(SHIP.b?[{x:SHIP.b.x,z:SHIP.b.z,s:3.4,c:'#ff8a5c',n:'Boat'}]:[]),...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
+  marks:()=>[...(TECH.signal()&&!GUIDE.signal()?[{...TECH.signal(),s:4.4,c:'#d9a6ff',n:TECH.sign()}]:[]),...(GUIDE.signal()?[{x:GUIDE.signal().x,z:GUIDE.signal().z,s:4.4,c:'#d9a6ff',n:GUIDE.sign()}]:[]),...(SHIP.b?[{x:SHIP.b.x,z:SHIP.b.z,s:3.4,c:'#ff8a5c',n:'Boat'}]:[]),...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
     ...HOLLOW.marks(charted()),
     ...(G.story?DEPOSITS.L.filter(d=>Math.hypot(d.x,d.z)<150||d.k=='glass'&&GLASS.on()||WILDS.knows(d.x,d.z)):[]).map(d=>({x:d.x,z:d.z,s:4.6,c:d.c,n:d.n})),
     ...(G.story?HAUL.chart():[]),
@@ -345,6 +346,7 @@ function step(dt){
   movePeople(dt,t);
   if(G.story&&!FILM.on)survive(dt);
   if(!FILM.on)GUIDE.step(dt);
+  if(G.story&&!menuUp)GEAR.step(dt);
   city.l.forEach(l=>moveTrain(l,dt));
   SHOVE.step(dt);
   TRAIN.step(dt);

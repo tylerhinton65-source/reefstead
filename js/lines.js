@@ -179,6 +179,69 @@ signal:[
 goalcut:[
   'Right, let\'s start a colony. We need materials, so cut some loose with your multitool. Keep an eye on your oxygen. The surface refills it for free. Once our base makes its own, going inside will too. I don\'t have a desk for you, or a laptop...I guess that\'s what you wanted, right?'
 ],
+goalcrate:[
+  'You left a supply crate on the back deck of your boat. Go up and open it. It has enough in it to start a base, and I promise it isn\'t a gift basket.'
+],
+goalbuilder:[
+  'Now, the workshop. It\'s the bench on deck, next to the cabin door. Make yourself a builder there. It does all the heavy lifting, which suits us both.'
+],
+goalknife:[
+  'While you\'re at the workshop, make a dive knife. It\'s for cutting kelp, not for meetings.'
+],
+goalfins:[
+  'Next, a pair of swim fins. They need a bit of kelp, that\'s the tall plant waving at you. Cut some with your knife and bring it back to the workshop.'
+],
+goaltank:[
+  'Your air tank is on the small side. No judgement. Make a bigger one at the workshop, and you can stay down a good deal longer.'
+],
+goalroom:[
+  'You have everything you need. Take out your builder and choose a room. Any size you like, it\'s your home, and nobody has to approve it.'
+],
+goaldoor:[
+  'Lovely room. No way in, though. Pick a hatch in your builder and put it on one of the walls.'
+],
+goaloxygen:[
+  'Lights are on. Now for something to breathe. Build an oxygen generator in the room or right beside it, and your base will fill your whole tank.'
+],
+goalwater:[
+  'Next, a water filter. Clean water for you, and your plants will like it too.'
+],
+goalfood:[
+  'Time to grow some lunch. Build a farm dome. It\'s a greenhouse, only wetter on the outside.'
+],
+goalplant:[
+  'Fresh soil, and nothing in it yet. Go up to a bed and plant something. Lettuce is quickest. Look in on it now and then, it grows faster with company.'
+],
+goallight:[
+  'While that grows, make a flashlight at the workshop. It gets very dark down here, and I\'d like you to see things before you swim into them.'
+],
+goalreb:[
+  'One more thing for your kit. A rebreather makes your air last longer. You\'ll want a little more kelp for it.'
+],
+goalpick:[
+  'Something should be ripe in the dome soon. Pick it yourself, it tastes better that way. So I\'m told.'
+],
+goalhome:[
+  'That\'s a very good find. Bring it home, and let\'s have a proper look at it together.'
+],
+goalopen:[
+  'Look at you. You built a home, you found a shipwreck, and you came back in one piece. I think it\'s time we got you some help.'
+],
+goaljoin:[
+  'People will need somewhere to be. Add another room to your base. Pick one in your builder, and it snaps onto the side of the one you have.'
+],
+goalbeds:[
+  'Nobody moves in without a bed. Fair enough, really. Put a few beds in your rooms, one for each person.'
+],
+goaldock:[
+  'Now build an arrivals dock on the sea floor, near your base. A boat stops up top and lowers people down to it in a diving bell. It\'s much nicer than it sounds.'
+],
+goalpeople:[
+  'When the base is ready, people will ask to move in. You decide who gets a yes. No interviews, no HR, just you.'
+],
+goalstore:[
+  'Let\'s stop carrying everything ourselves. Build a warehouse first. The mine comes next, and its drones need a warehouse to deliver to.'
+],
 goalpower:[
   'We have a room. It\'s dark, and there\'s nothing to breathe, but it\'s ours. Let\'s get it some power. A turbine will do it, or solar with a battery for the nights.'
 ],
@@ -186,10 +249,10 @@ goalmine:[
   'Air, water and food. Look at us. Now stop picking up rocks by hand like a tourist. Put a mine on a big deposit, and make sure we have plenty of power for it.'
 ],
 goaljobs:[
-  'Three people have moved in. Press T to choose who does what. Congratulations, you\'re management now. Be better than Jerry.'
+  'Your first people have moved in. Press T to choose who does what. Congratulations, you\'re management now. Be better than Jerry.'
 ],
 goaljobstouch:[
-  'Three people have moved in. Tap the people button to choose who does what. Congratulations, you\'re management now. Be better than Jerry.'
+  'Your first people have moved in. Tap the people button to choose who does what. Congratulations, you\'re management now. Be better than Jerry.'
 ],
 goalspare:[
   'A tip before it gets dark. Solar stops working at night, like everyone sensible. Build enough batteries to get us through to morning.'
