@@ -40,6 +40,7 @@ const ALSO={domeM:'house room round',domeS:'house room round bedroom',domeL:'hou
   capout:'light glow cave',gemout:'light glow cave',capin:'light glow cave',axotank:'aquarium pet cave noodle',
   wc:'bathroom',tv:'screen',tank:'aquarium',stop:'train',quay:'submarine',lampf:'light',lampp:'light',lampo:'light',flood:'light',stairs:'steps',found:'floor platform',
   workshop:'goods factory shop stock',maker:'goods workshop factory',depotS:'storage store drone delivery supplies mine ore',depot:'storage store drone delivery supplies mine ore',dorm:'beds sleep',canteen:'eat food',gym:'fitness',cinema:'film',juke:'music',bill:'ad sign',billt:'ad sign'};
+for(const t in PIECES)if(PIECES[t].was)ALSO[t]='round dome '+(ALSO[PIECES[t].was]||'');
 const shows=k=>solo()?k!='city':!['travel','power','tools','mine'].includes(k);
 // a new game only lists the basics (gear.js), and a list without pieces has no button
 const seen=k=>MAGPIE.known(k)&&GEAR.lists(k);
