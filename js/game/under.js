@@ -73,7 +73,7 @@ const cave=(o={})=>new T.ShaderMaterial({uniforms:u,...o,
       add+=mix(vec3(.45,.85,1.),vec3(.75,1.,.85),fract(h*91.))*s*smoothstep(R,R*.25,length(o))*tw*(1.5+2.*fract(h*17.)+4.*hm);
       // glowing moss: dots that wake up when you come near
       vec2 z=vP.xz*3.4+b.xy*.35,iz=floor(z);float hz=h3(vec3(iz,2.)),R2=.07+.13*fract(hz*57.)*fract(hz*57.);
-      float dm=smoothstep(R2,R2*.3,length(fract(z)-.5-(vec2(h3(vec3(iz,5.)),h3(vec3(iz,9.)))-.5)*.7))*step(.5,hz)*exp(-d*.06);
+      float dm=smoothstep(R2,R2*.3,length(fract(z)-.5-(vec2(h3(vec3(iz,5.)),h3(vec3(iz,9.)))-.5)*.7))*step(.5,hz)*exp(-d*.06)*smoothstep(.45,.75,abs(normalize(cross(dFdx(vP),dFdy(vP))).y)); // flat ground only: on a wall the dots would be long streaks
       add+=vC.z*(mix(vec3(.1,.9,.75),vec3(.4,.6,1.),hz)*dm*(.5+1.6*near+2.*hm)+mix(vec3(.05,.7,.6),vec3(.2,.35,.9),b.w)*(.03+.09*near)*(.4+a.w));
     }
     float nl=max(dot(N,normalize(vD+1e-4)),0.),dl=length(vD),nv=max(dot(N,E),0.);
@@ -370,6 +370,10 @@ const api={g,mouth,K,O,pieces,spare:[mCave,mLake,mPool,mSpore],now:false,air:fal
   },
   // the hole in the sea floor, for the ground's own mesh (wilds.js)
   hole:(x,z)=>!!site&&Math.hypot(x-X0,z-Z0)<2.7,
+  lip(x,z){
+    const d=Math.hypot(x-X0,z-Z0);
+    return site&&d>.01&&d<3?[X0+(x-X0)/d*3,Z0+(z-Z0)/d*3]:null
+  },
   dump:()=>seen.size?{deep:[...seen].join()}:{},
   load(s){
     seen.clear();
