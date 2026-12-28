@@ -38,7 +38,7 @@ const end=new T.Vector3,UP=new T.Vector3(0,1,0);
 const api={SEA,level,swell(k){big=uni.uLie.value.y=k},parts:()=>({sea,sky:dome2}),air:false,active:false,uni};
 /* The water behind the boat is held down below the step you dive from, so no wave washes over it. calm() is the same sum as in the shader */
 const cq=new T.Vector3;
-const calm=(x,z,y)=>{if(!uni.uShip.value)return y;const q=cq.set(x,y,z).applyMatrix4(uni.uBoat.value),e=Math.hypot(Math.max(0,Math.abs(q.x)-1.8),Math.max(0,-7.5-q.z,q.z+5.4));return y-Math.max(0,q.y+.1)*(1-ss(0,1.8,e))};
+const calm=(x,z,y)=>{if(!uni.uShip.value)return y;const q=cq.set(x,y,z).applyMatrix4(uni.uBoat.value),e=Math.hypot(Math.max(0,Math.abs(q.x)-2.1),Math.max(0,-7.5-q.z,q.z+5.4));return y-Math.max(0,q.y+.1)*(1-ss(0,1.8,e))};
 /* The same sea and sky somewhere else: for the dock in the opening. y is how high it lies, wave how big the waves are (1 is the open sea) */
 api.twin=(y,wave)=>{
   const un={...sea.material.uniforms};
@@ -57,12 +57,12 @@ api.install=ctx=>{X=ctx;const{scene,cam,U,Kit,build,bakeKit,H,small}=ctx,un={uT:
 void wv(vec2 p,vec2 d,float a,float k,float w,float q,inout vec3 o,inout vec3 tx,inout vec3 tz){float f=k*dot(d,p)-w*uT,s=sin(f),c=cos(f),h=k*a;o+=vec3(q*a*d.x*c,a*s,q*a*d.y*c);tx+=vec3(-q*d.x*d.x*h*s,d.x*h*c,-q*d.x*d.y*h*s);tz+=vec3(-q*d.x*d.y*h*s,d.y*h*c,-q*d.y*d.y*h*s);}
 void main(){vec2 p=(modelMatrix*vec4(position,1.)).xz;vec3 o=vec3(0.),tx=vec3(1.,0.,0.),tz=vec3(0.,0.,1.);${glW}
   vH=o.y;o*=uLie.y;tx=mix(vec3(1.,0.,0.),tx,uLie.y);tz=mix(vec3(0.,0.,1.),tz,uLie.y);vec3 w=vec3(p.x,uLie.x,p.y)+o;
-  if(uShip>.5){vec3 q=(uBoat*vec4(w,1.)).xyz;w.y-=max(0.,q.y+.1)*(1.-smoothstep(0.,1.8,length(vec2(max(0.,abs(q.x)-1.8),max(0.,max(-7.5-q.z,q.z+5.4))))));}
+  if(uShip>.5){vec3 q=(uBoat*vec4(w,1.)).xyz;w.y-=max(0.,q.y+.1)*(1.-smoothstep(0.,1.8,length(vec2(max(0.,abs(q.x)-2.1),max(0.,max(-7.5-q.z,q.z+5.4))))));}
   vP=w;vN=normalize(cross(tz,tx));vJ=tx.x*tz.z-tx.z*tz.x;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
    fragmentShader:SKY+FOAM+`uniform float uUnder,uSeen,uShip,uShore;uniform mat4 uBoat;uniform vec3 uFog,uDeep,uTop,uHaze;varying vec3 vP,vN;varying float vH,vJ;
 // half the width of the boat at the waterline, the same sum as hull() in js/boat.js
 float hullW(float z,float y){float e=6.25+1.15*clamp((y+1.15)/2.4,0.,1.1),u=clamp((z+6.2)/(e+6.2),0.,1.);
-  return 2.2*pow(clamp((y+1.15)/1.9,0.,1.4),.28)*(u<.45?1.-.1*pow((.45-u)/.45,2.):pow(max(0.,1.-pow((u-.45)/.55,2.4)),.9));}
+  return 2.5*pow(clamp((y+1.15)/1.9,0.,1.4),.28)*(u<.45?1.-.1*pow((.45-u)/.45,2.):pow(max(0.,1.-pow((u-.45)/.55,2.4)),.9));}
 void main(){float sd=9.; // how far this bit of sea is from the boat
   if(uShip>.5){vec3 q=(uBoat*vec4(vP,1.)).xyz;if(abs(q.x)<12.&&abs(q.z)<15.){float w=hullW(q.z,q.y),ex=max(0.,max(-6.2-q.z,q.z-7.));if(ex<=0.&&abs(q.x)<w-.02)discard;sd=length(vec2(max(0.,abs(q.x)-w),ex));}}
   vec3 V=cameraPosition-vP;float d=length(V);V/=d;float nr=1./(1.+d*d*.0006);vec2 rp=rip(vP.xz,uT)*mix(.35,1.,nr)+rip(vP.xz*.21+40.,uT*.6)*.55;vec3 N=normalize(vN+vec3(-rp.x,0.,-rp.y)*(.62*mix(.4,1.,nr)));

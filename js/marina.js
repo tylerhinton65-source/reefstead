@@ -5,7 +5,7 @@
    You come out of the shop at z = 21 and walk towards -z. The planks are at y = 0. Load after office.js. One global: MARINA. */
 const MARINA=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{rb,sky,both,plantPot,frame}=OFFICE.bits;
-const SEA=-.72,END=-2.7,BOATAT=[1.1,SEA,-5.05],BOATRY=-PI/2,ON=4.8; // ON: where the open deck of your boat is, along the end
+const SEA=-.72,END=-2.7,BOATAT=[1.1,SEA,-5.35],BOATRY=-PI/2,ON=4.8; // ON: where the open deck of your boat is, along the end
 const DEEP=5.2,LONG=22.4,HALF=1.5; // the wide end of the dock reaches back to DEEP, the narrow part to LONG, HALF to each side
 const PLANK=['#a98a63','#9d7e58','#b39470'],WOOD='#7b5233',STEEL='#b9c2c4',BRASS='#c9a24b',DARK='#22312f',WHITE='#f5f3ec',ROPE='#d8c79a',NAVY='#22405c';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
