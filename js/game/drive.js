@@ -1,20 +1,11 @@
 /* Driving your own boat away from the dock, at the end of the opening, with the radio on (Tyler, Dec 27 and 28 2026).
-   You sit in the captain's seat. Buoys mark the way out to sea, and the boat finds it by itself if you only listen.
-   js/game/intro.js plays it: DRIVE.start(boat, place, solid) once you are aboard, DRIVE.step(dt, clock, turn, gas) every frame,
+   You sit in the captain's seat. Open water, no buoys (Tyler). The boat finds the way out by itself if you only listen (WAY).
+   js/game/intro.js plays it: DRIVE.start(boat, place) once you are aboard, DRIVE.step(dt, clock, turn, gas) every frame,
    DRIVE.eye(v) for where your eyes are, DRIVE.stop() at the end. Everything here is in the dock's own room. One global: DRIVE. */
 const DRIVE=(()=>{
-const SEAT=[-.95,2.12,-3.86],GATE=[[-13,-20],[-20,-45],[-22,-74],[-17,-106],[-10,-140],[-6,-176],[-8,-214],[-12,-254]],WIDE=4.6;
+const SEAT=[-1.14,2.12,-3.96],WAY=[[-13,-20],[-20,-45],[-22,-74],[-17,-106],[-10,-140],[-6,-176],[-8,-214],[-12,-254]];
 const at={x:0,z:0,h:0,v:0,w:0,idle:9,gate:0,t:0};
-let boat=null,home=null,wheel=null,buoys=null,foam=null,on=false;
-function buoy(k,c){ // a steel can on the water with a light on top
-  k.indoor=true;
-  k.la([[0,-.35],[.5,-.3],[.58,-.05],[.58,.22],[.5,.3],[0,.3]],0,0,0,c,0,28,21);
-  k.cy(.6,.6,.09,0,.02,0,'#2a2f31',0,28);
-  for(let i=0;i<4;i++){const a=i*Math.PI/2+.4,s=Math.sin(a),q=Math.cos(a);k.st([s*.42,.28,q*.42],[s*.14,1.5,q*.14],.025,c,8)}
-  k.cy(.2,.26,.42,0,1.14,0,c,0,20);
-  k.cy(.17,.17,.05,0,1.52,0,'#2a2f31',0,20);
-  k.sp(.09,0,1.6,0,c=='#c4392d'?'#ff8a6a':'#8dffb4',1,1,1.2,1,14)
-}
+let boat=null,home=null,wheel=null,foam=null,on=false;
 function trail(){ // the white water behind her: wider and thinner the further back
   const c=document.createElement('canvas'),x=c.getContext('2d');
   c.width=128;
@@ -32,28 +23,14 @@ function trail(){ // the white water behind her: wider and thinner the further b
   foam=new T.Mesh(g,new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,opacity:0,fog:false}));
   foam.renderOrder=5
 }
-function make(root,solid){
+function make(root){
   trail();
   root.add(foam);
-  buoys=new T.Group;
-  const L=[['#c4392d',1],['#2c8a57',-1]].map(([c,s])=>{const k=new MODELS.Kit;buoy(k,c);return[k,s]});
-  for(const[k,s]of L){
-    const one=solid(k,false);
-    GATE.forEach(([x,z],i)=>{
-      const b=i?one.clone():one,a=GATE[i-1]||[0,-8],d=Math.hypot(x-a[0],z-a[1]);
-      b.position.set(x-(z-a[1])/d*WIDE*s,0,z+(x-a[0])/d*WIDE*s);
-      b.at=i*1.7+s;
-      b.home=b.position.clone();
-      buoys.add(b)
-    })
-  }
-  root.add(buoys)
 }
-function start(model,root,solid){
+function start(model,root){
   boat=model;
-  if(!buoys)make(root,solid);
-  buoys.visible=foam.visible=on=true;
-  for(const b of buoys.children)b.position.copy(b.home);
+  if(!foam)make(root);
+  foam.visible=on=true;
   if(!home){
     home={p:boat.position.clone(),h:boat.rotation.y};
     const w=BOAT.dyn[0].at;
@@ -63,14 +40,14 @@ function start(model,root,solid){
 }
 function stop(){ // back to the dock, for the next time
   on=false;
-  if(buoys)buoys.visible=foam.visible=false;
+  if(foam)foam.visible=false;
   if(home){boat.position.copy(home.p);boat.rotation.set(0,home.h,0)}
 }
 // turn: 1 to the left, -1 to the right. gas: 1 faster, -1 slower. Gives how far the boat turned, so your head can go with it
 function step(dt,clock,turn,gas){
   at.t+=dt;
   at.idle=turn?0:at.idle+dt;
-  const mid=GATE[at.gate],off=mix(1,0,ss(-4.6,-9,at.z));
+  const mid=WAY[at.gate],off=mix(1,0,ss(-4.6,-9,at.z));
   if(mid&&at.z<mid[1]+3)at.gate++;
   let want=turn;
   // hands off the wheel for a moment, or too close to the dock: she finds the way herself
@@ -91,19 +68,7 @@ function step(dt,clock,turn,gas){
   foam.position.set(at.x,home.p.y,at.z);
   foam.rotation.y=at.h-at.w*.12;
   foam.material.opacity=.85*k;
-  for(const b of buoys.children){
-    // one that is in the way gets shoved aside
-    const dx=b.position.x-at.x,dz=b.position.z-at.z,c=Math.cos(at.h),q=Math.sin(at.h),side=dx*c-dz*q,along=dx*q+dz*c;
-    if(Math.abs(side)<2.7&&along>-6.5&&along<8){
-      const go=(side<0?-1:1)*(2.7-Math.abs(side))*Math.min(1,dt*9);
-      b.position.x+=c*go;
-      b.position.z-=q*go
-    }
-    b.position.y=home.p.y+Math.sin(clock*1.1+b.at)*.07;
-    b.rotation.x=Math.sin(clock*.9+b.at)*.07;
-    b.rotation.z=Math.sin(clock*1.2+b.at*2)*.07
-  }
   return by
 }
-return{start,step,stop,eye:v=>boat.localToWorld(v.set(...SEAT)),at,GATE,get on(){return on}}
+return{start,step,stop,eye:v=>boat.localToWorld(v.set(...SEAT)),at,WAY,get on(){return on}}
 })();

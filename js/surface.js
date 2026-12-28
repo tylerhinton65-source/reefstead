@@ -33,16 +33,16 @@ const FOAM=`float foamy(vec2 p){float a=vn(p*1.3+vec2(uT*.12,0.)),b=vn(p*3.1-vec
 vec2 rip(vec2 p,float t){float e=.09;vec2 g=vec2(0.);for(int i=0;i<3;i++){float f=float(i),s=1.15+f*1.75;vec2 q=p*s+vec2(t*(.55+f*.2),-t*(.4-f*.33))+f*7.;float a=vn(q);g+=vec2(vn(q+vec2(e,0.))-a,vn(q+vec2(0.,e))-a)/e*(.17-.035*f);}return g;}
 `;
 let X=null,sea,dome2,buoy,tie,gulls=[],pod=[],spl,was=false,lastY=0,time=.4,ao0=null;
-const uni={uSD:{value:new T.Vector3(0,1,0)},uDusk:{value:0},uUnder:{value:1},uHaze:{value:new T.Color},uSeen:{value:1},uShip:{value:0},uBoat:{value:new T.Matrix4},uLie:{value:new T.Vector2(SEA,1)}}; // uLie: how high the sea lies and how big its waves are
+const uni={uSD:{value:new T.Vector3(0,1,0)},uDusk:{value:0},uUnder:{value:1},uHaze:{value:new T.Color},uSeen:{value:1},uShip:{value:0},uBoat:{value:new T.Matrix4},uLie:{value:new T.Vector2(SEA,1)},uShore:{value:0}}; // uLie: how high the sea lies and how big its waves are
 const end=new T.Vector3,UP=new T.Vector3(0,1,0);
 const api={SEA,level,swell(k){big=uni.uLie.value.y=k},parts:()=>({sea,sky:dome2}),air:false,active:false,uni};
 /* The water behind the boat is held down below the step you dive from, so no wave washes over it. calm() is the same sum as in the shader */
 const cq=new T.Vector3;
-const calm=(x,z,y)=>{if(!uni.uShip.value)return y;const q=cq.set(x,y,z).applyMatrix4(uni.uBoat.value),e=Math.hypot(Math.max(0,Math.abs(q.x)-1.8),Math.max(0,-7.5-q.z,q.z+5.4));return y-Math.max(0,q.y+.1)*(1-ss(0,1.8,e))};
+const calm=(x,z,y)=>{if(!uni.uShip.value)return y;const q=cq.set(x,y,z).applyMatrix4(uni.uBoat.value),e=Math.hypot(Math.max(0,Math.abs(q.x)-2.1),Math.max(0,-7.5-q.z,q.z+5.4));return y-Math.max(0,q.y+.1)*(1-ss(0,1.8,e))};
 /* The same sea and sky somewhere else: for the dock in the opening. y is how high it lies, wave how big the waves are (1 is the open sea) */
 api.twin=(y,wave)=>{
   const un={...sea.material.uniforms};
-  for(const n of['uSD','uDusk','uUnder','uShip','uBoat','uLie','uT'])un[n]={value:un[n].value.clone?un[n].value.clone():un[n].value};
+  for(const n of['uSD','uDusk','uUnder','uShip','uBoat','uLie','uShore','uT'])un[n]={value:un[n].value.clone?un[n].value.clone():un[n].value};
   un.uLie.value.set(y,wave);un.uUnder.value=0;un.uShip.value=1;un.uDusk.value=0;
   const mk=(o,x)=>{const m=new T.ShaderMaterial({...x,uniforms:un,vertexShader:o.material.vertexShader,fragmentShader:o.material.fragmentShader}),q=new T.Mesh(o.geometry,m);q.frustumCulled=false;q.renderOrder=o.renderOrder;return q};
   return{un,sea:mk(sea,{side:T.DoubleSide}),sky:mk(dome2,{side:T.BackSide,depthWrite:false})}};
@@ -57,12 +57,12 @@ api.install=ctx=>{X=ctx;const{scene,cam,U,Kit,build,bakeKit,H,small}=ctx,un={uT:
 void wv(vec2 p,vec2 d,float a,float k,float w,float q,inout vec3 o,inout vec3 tx,inout vec3 tz){float f=k*dot(d,p)-w*uT,s=sin(f),c=cos(f),h=k*a;o+=vec3(q*a*d.x*c,a*s,q*a*d.y*c);tx+=vec3(-q*d.x*d.x*h*s,d.x*h*c,-q*d.x*d.y*h*s);tz+=vec3(-q*d.x*d.y*h*s,d.y*h*c,-q*d.y*d.y*h*s);}
 void main(){vec2 p=(modelMatrix*vec4(position,1.)).xz;vec3 o=vec3(0.),tx=vec3(1.,0.,0.),tz=vec3(0.,0.,1.);${glW}
   vH=o.y;o*=uLie.y;tx=mix(vec3(1.,0.,0.),tx,uLie.y);tz=mix(vec3(0.,0.,1.),tz,uLie.y);vec3 w=vec3(p.x,uLie.x,p.y)+o;
-  if(uShip>.5){vec3 q=(uBoat*vec4(w,1.)).xyz;w.y-=max(0.,q.y+.1)*(1.-smoothstep(0.,1.8,length(vec2(max(0.,abs(q.x)-1.8),max(0.,max(-7.5-q.z,q.z+5.4))))));}
+  if(uShip>.5){vec3 q=(uBoat*vec4(w,1.)).xyz;w.y-=max(0.,q.y+.1)*(1.-smoothstep(0.,1.8,length(vec2(max(0.,abs(q.x)-2.1),max(0.,max(-7.5-q.z,q.z+5.4))))));}
   vP=w;vN=normalize(cross(tz,tx));vJ=tx.x*tz.z-tx.z*tz.x;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-   fragmentShader:SKY+FOAM+`uniform float uUnder,uSeen,uShip;uniform mat4 uBoat;uniform vec3 uFog,uDeep,uTop,uHaze;varying vec3 vP,vN;varying float vH,vJ;
+   fragmentShader:SKY+FOAM+`uniform float uUnder,uSeen,uShip,uShore;uniform mat4 uBoat;uniform vec3 uFog,uDeep,uTop,uHaze;varying vec3 vP,vN;varying float vH,vJ;
 // half the width of the boat at the waterline, the same sum as hull() in js/boat.js
 float hullW(float z,float y){float e=6.25+1.15*clamp((y+1.15)/2.4,0.,1.1),u=clamp((z+6.2)/(e+6.2),0.,1.);
-  return 2.2*pow(clamp((y+1.15)/1.9,0.,1.4),.28)*(u<.45?1.-.1*pow((.45-u)/.45,2.):pow(max(0.,1.-pow((u-.45)/.55,2.4)),.9));}
+  return 2.5*pow(clamp((y+1.15)/1.9,0.,1.4),.28)*(u<.45?1.-.1*pow((.45-u)/.45,2.):pow(max(0.,1.-pow((u-.45)/.55,2.4)),.9));}
 void main(){float sd=9.; // how far this bit of sea is from the boat
   if(uShip>.5){vec3 q=(uBoat*vec4(vP,1.)).xyz;if(abs(q.x)<12.&&abs(q.z)<15.){float w=hullW(q.z,q.y),ex=max(0.,max(-6.2-q.z,q.z-7.));if(ex<=0.&&abs(q.x)<w-.02)discard;sd=length(vec2(max(0.,abs(q.x)-w),ex));}}
   vec3 V=cameraPosition-vP;float d=length(V);V/=d;float nr=1./(1.+d*d*.0006);vec2 rp=rip(vP.xz,uT)*mix(.35,1.,nr)+rip(vP.xz*.21+40.,uT*.6)*.55;vec3 N=normalize(vN+vec3(-rp.x,0.,-rp.y)*(.62*mix(.4,1.,nr)));
@@ -73,6 +73,11 @@ void main(){float sd=9.; // how far this bit of sea is from the boat
     vec3 c=mix(body,rf,F);
     vec3 HV=normalize(uSD+V);float sp=pow(max(dot(N,HV),0.),mix(190.,620.,nr));c+=mix(vec3(1.,.93,.78),vec3(1.,.5,.2),uDusk)*sp*3.6*max(uDay,uDusk)*smoothstep(-.02,.06,uSD.y);c+=vec3(.6,.7,.85)*pow(max(dot(N,normalize(normalize(vec3(-.45,.42,-.6))+V)),0.),300.)*1.6*(1.-day);
     float fm=smoothstep(.72,.36,vJ)*smoothstep(.1,.9,vH);float fo=foamy(vP.xz)*(fm*1.5+.07*smoothstep(.2,.9,vH));c=mix(c,mix(vec3(.05,.07,.1),vec3(.74,.82,.83),uDay)+vec3(.3,.12,.03)*uDusk,clamp(fo,0.,.85));
+    // the beach at the dock in the opening (edge in js/coast.js, the same sum): pale shallows, and foam that comes and goes
+    if(uShore>.5){float x=vP.x,e=21.3+26.*(1.-exp(-x*x/9000.))+1.1*sin(x*.17+.4)*(1.-exp(-x*x/60.))-8.5*exp(-(x-28.)*(x-28.)/110.),s=e-vP.z;
+      if(s<26.){float sh=smoothstep(22.,0.,s+6.*(vn(vP.xz*.12)-.5));c=mix(c,mix(vec3(.02,.42,.46),vec3(.5,.74,.62),smoothstep(5.,0.,s)),sh*.62*(1.-.5*F));
+        float lw=vn(vec2(x*.35,uT*.18)),b1=s-.7-.8*sin(uT*.55+x*.12)-lw,b2=s-4.2-1.5*sin(uT*.4+x*.09+2.)-2.*lw;float fz=.35+.65*vn(vP.xz*4.+uT*.3);
+        c=mix(c,vec3(.93,.96,.94),clamp(smoothstep(.9,0.,abs(b1))*.85*fz+smoothstep(.55,0.,abs(b2))*.45*fz*fz,0.,.9));}}
     // the boat darkens the water beside it, and a little foam laps at the planks
     if(sd<4.){c*=mix(.55,1.,smoothstep(0.,1.9,sd));float lap=smoothstep(.42,.05,sd+.16*sin(vP.x*3.+uT*1.7)*sin(vP.z*2.7-uT*1.3))*(.35+.65*vn(vP.xz*7.+uT*.4));c=mix(c,mix(vec3(.06,.08,.11),vec3(.8,.88,.88),uDay),lap*.7);}
     vec3 far=normalize(vec3(-V.x,.012,-V.z));c=mix(c,sky(far,0)*mix(vec3(.82,.92,.96),vec3(1.),.2),1.-exp(-d*d*.000022));gl_FragColor=vec4(c,1.);
