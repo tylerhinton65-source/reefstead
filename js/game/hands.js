@@ -3,7 +3,7 @@
    Outpost 7. The sandbox, dev mode and saves from before Dec 25 2026 have it from the start. */
 const hasScooter=()=>!G.story||G.dev||LOOT.made.has('scooter');
 // owning it is one thing, holding it another: it is a tool in the quick slots. The sandbox always has it out
-const scooterOut=()=>hasScooter()&&(!G.story||TOOLBAR.held=='scoot')&&!TOOLBAR.out();
+const scooterOut=()=>hasScooter()&&(!G.story||TOOLBAR.held=='scoot')&&!TOOLBAR.out()&&!UNDER.out;
 const HANDS=(()=>{
 const root=new T.Group,body=new T.Group,AT=[.47,-.27,-.9]; // AT: about where the elbow bends, so an arm swings from there
 root.visible=false;

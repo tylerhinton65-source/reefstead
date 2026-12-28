@@ -322,6 +322,8 @@ function kindsOf(m,o){
   if(o.sway||m.side==T.DoubleSide)return'plant';
   return o.wild?'land':'build';
 }
+// nothing grows or lies in the crack in the Lantern Cave's floor (js/deepcave.js)
+const WAYDOWN=(([x,z],s)=>`vec2(${(x+s[0]).toFixed(2)},${(z+s[2]).toFixed(2)})`)(PLACES.list.cave.at,DEEPKIT.SHAFT[0]);
 function wet(m,o={}){
   const kinds=kindsOf(m,o),list=KINDS[kinds];
   m.userData.kinds=kinds;
@@ -351,7 +353,7 @@ function wet(m,o={}){
         wq=instanceMatrix*wq;
         #endif
         vW=(modelMatrix*wq).xyz;`);
-    s.fragmentShader=(o.sway||o.carpet?'uniform mat4 uSubM;uniform vec3 uSubR;\n':'')+FSH+s.fragmentShader.replace('#include <color_fragment>',(o.sway||o.carpet?'{vec3 q=(uSubM*vec4(vW,1.)).xyz/uSubR;if(abs(q.z)<1.&&dot(q.xy,q.xy)<1.)discard;}\n':'')+(o.fade?'float cd=distance(vW,cameraPosition);if(cd<uFade.y&&h1(floor(gl_FragCoord.xy*.5))>smoothstep(uFade.x,uFade.y,cd))discard;\n':'')+'#include <color_fragment>\n dotO=fwidth(vO);dotW=fwidth(vW);dotU=fwidth(vU);diffuseColor.rgb=clamp(diffuseColor.rgb,0.,9.);surf(diffuseColor.rgb);diffuseColor.rgb=clamp(diffuseColor.rgb,0.,9.);')
+    s.fragmentShader=(o.sway||o.carpet?'uniform mat4 uSubM;uniform vec3 uSubR;\n':'')+FSH+s.fragmentShader.replace('#include <color_fragment>',(o.sway||o.carpet?'{vec3 q=(uSubM*vec4(vW,1.)).xyz/uSubR;if(abs(q.z)<1.&&dot(q.xy,q.xy)<1.||distance(vW.xz,'+WAYDOWN+')<2.5)discard;}\n':'')+(o.fade?'float cd=distance(vW,cameraPosition);if(cd<uFade.y&&h1(floor(gl_FragCoord.xy*.5))>smoothstep(uFade.x,uFade.y,cd))discard;\n':'')+'#include <color_fragment>\n dotO=fwidth(vO);dotW=fwidth(vW);dotU=fwidth(vU);diffuseColor.rgb=clamp(diffuseColor.rgb,0.,9.);surf(diffuseColor.rgb);diffuseColor.rgb=clamp(diffuseColor.rgb,0.,9.);')
      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=kd(1.)?.34:kd(2.)?.38:kd(3.)?.08:kd(0.)?.5:kd(15.)?.4:kd(16.)?.34+.12*vn(vO.xz*3.):kd(17.)?.95:kd(29.)?.46:kd(18.)?.75:kd(19.)?.42:kd(20.)?1.:kd(21.)?.2+.16*v3(vO*4.):kd(22.)?.36:kd(23.)?.55:kd(24.)?.4:kd(25.)?.7:kd(13.)?.36:kd(14.)?.22:kd(11.)?.32:kd(10.)||kd(9.)?.6:kd(7.)?.86:.95;')
      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       // how things change from dot to dot must be asked for out here. Inside an 'if' that a neighbouring dot skips, some cards
@@ -500,7 +502,7 @@ const fx=(()=>{const cam2=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(n
    warmEnd(){gl.setRenderTarget(main);for(const m of[br,bl,ry2,...(coarse?[]:[ao,ab])]){q.material=m;gl.compile(sc,cam2)}gl.setRenderTarget(null);q.material=co;gl.compile(sc,cam2)},
    draw(){gl.setRenderTarget(main);gl.render(this.of||scene,cam);if(co.uniforms.oa.value>0){const ty=Math.tan(cam.fov*PI/360);for(const q of[ao,ab]){q.uniforms.dp.value=main.depthTexture;q.uniforms.nf.value.set(cam.near,cam.far);q.uniforms.pr.value.set(ty*cam.aspect,ty,0,0)}pass(ao,o2,null,1/o2.width,1/o2.height);pass(ab,o1,o2,1/o1.width,1/o1.height)}pass(br,a,main,1/main.width,1/main.height);for(let i=0;i<2;i++){pass(bl,b,a,(1+i)/a.width,0);pass(bl,a,b,0,(1+i)/a.height)}pass(bl,c,a,1/c.width,0);for(let i=0;i<2;i++){pass(bl,d,c,(1+i)/c.width,0);pass(bl,c,d,0,(1+i)/c.height)}
      let ri=0;
-     if(!SURFACE.air&&cam.position.y<61){
+     if(!SURFACE.air&&!UNDER.deep&&cam.position.y<61){
        const u=ry2.uniforms,ty=Math.tan(cam.fov*PI/360);
        u.dp.value=main.depthTexture;
        u.nf.value.set(cam.near,cam.far);

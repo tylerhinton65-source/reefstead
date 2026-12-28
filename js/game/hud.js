@@ -42,13 +42,13 @@ function hudDraw(dt,t){
   hudT-=dt;
   if(hudT>0)return;
   hudT=.045;
-  const p=D.p,inn=D.in||D.dry||inS()||SURFACE.air;
+  const p=D.p,inn=D.in||D.dry||inS()||SURFACE.air||UNDER.air;
   if(G.story){
-    const mx=airMax()+(G.snack||0),[d]=homeOf(p),nd=inn?0:(d/(swimPace()[0]*LOOT.n.swim*NEEDS.slow())*1.15+(d>1?2:0))*LOOT.n.use,a=Math.max(0,G.air),lo=!inn&&!G.dev&&(a<nd+6||a<=LOWAIR),bad=!inn&&!G.dev&&(a<nd||a<10);
+    const mx=airMax()+(G.snack||0),d=Math.min(homeOf(p)[0],UNDER.breath(p)),nd=inn?0:(d/(swimPace()[0]*LOOT.n.swim*NEEDS.slow())*1.15+(d>1?2:0))*LOOT.n.use,a=Math.max(0,G.air),lo=!inn&&!G.dev&&(a<nd+6||a<=LOWAIR),bad=!inn&&!G.dev&&(a<nd||a<10);
     airS=mix(airS,a/mx,.25);
     $('pAir').textContent=clock(a);
     TANK.s.className='air'+(bad?' bad':lo?' warn':'');
-    const nt=inn?(SURFACE.air&&!D.sub?'Fresh air':'Breathing cabin air'):d<1?'Refilling':bad?'Head for air now':lo?a<nd+6?'Time to turn back':'Air is getting low':`Air is ${nd<60?Math.ceil(nd)+' s':clock(nd)} away`;
+    const nt=inn?(UNDER.air?'Cave air':SURFACE.air&&!D.sub?'Fresh air':'Breathing cabin air'):d<1?'Refilling':bad?'Head for air now':lo?a<nd+6?'Time to turn back':'Air is getting low':`Air is ${nd<60?Math.ceil(nd)+' s':clock(nd)} away`;
     if($('pNote').textContent!=nt)$('pNote').textContent=nt;
     dial(TANK.s,airS);
     TANK.home.hidden=!(nd>1&&!inn);

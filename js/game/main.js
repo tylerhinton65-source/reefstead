@@ -15,7 +15,7 @@ const dump=()=>({
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
-  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump(),...BONES.dump()}:{})
+  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump(),...BONES.dump(),...UNDER.dump()}:{})
 });
 function save(){if(!menuUp)SAVES.write()}
 /* Older saves were made when hills stood round the home reef. Rooms keep their height and get longer legs, buildings find the ground
@@ -63,6 +63,7 @@ function load(s){
   G.show=s.city; // which plan a finished city was built from (showcase.js)
   CHIMES.load(s);
   BONES.load(s);
+  UNDER.load(s);
   G.tree=s.tree; // the bigger buildings start locked (tech.js)
   TOOLBAR.reset();
   INV.reset(s.inv);
@@ -142,6 +143,7 @@ LOOT.install({
   recall:()=>DEPOT.clear()
 });
 WILDS.install({
+  hole:UNDER.hole,
   scene,
   H,
   Kit,
@@ -449,7 +451,8 @@ function step(dt){
       day,
       region:WILDS.region||"home",
       ring:Math.min(dw("ring"),MAGPIE.hum()),
-      cave:dw("cave"),
+      cave:UNDER.deep?0:dw("cave"),
+      fall:UNDER.fall(),
       wreck:Math.min(FLATTOP.creak(),MAGPIE.creak()),
       buoy:Math.hypot(bu.x-cam.position.x,bu.z-cam.position.z)
     })
@@ -467,6 +470,7 @@ function step(dt){
   fleetStep(dt,t);
   WAKE.step(dt);
   SURFACE.update(dt,t,{on:D.on&&!ride&&(!D.in||D.boat)&&!D.dry,above:D.boat,time:city.time,day});
+  UNDER.step(dt,t);
   hudDraw(dt,t);
   MINI.tick(dt);
   INV.step();
@@ -476,7 +480,7 @@ function step(dt){
   NOISES.step(dt);
   SOUND.tick(dt,{
     swim:D.on&&!D.dry&&!D.in,
-    dry:D.on&&(D.dry||D.in||!!dryS())||SURFACE.air,
+    dry:D.on&&(D.dry||D.in||!!dryS())||SURFACE.air||UNDER.out,
     speed:D.on?D.v.length():0,
     night:day<.4,
     cut:beam.m.visible,
