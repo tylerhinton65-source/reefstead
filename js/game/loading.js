@@ -60,7 +60,7 @@ async function warm(tell){
 
 /* Small pictures of models for the build menu. They use the same number and kind of lights as the sea,
    so the effects prepared above are used again instead of making a second set. */
-// o.size: another size than the menu's. o.raw: the picture itself, not its address
+// o.size: another size than the menu's. o.raw: the picture itself, not its address. o.last: no more of this size, so let go of it
 let snapS=null;
 const snapL={};
 function snap(g,c,o={}){
@@ -119,6 +119,10 @@ function snap(g,c,o={}){
     I.data[q+3]=A
   }
   x.putImageData(I,0,0);
+  if(o.last){
+    snapT.dispose();
+    delete snapL[W+'x'+Q]
+  }
   if(o.raw)return snapC;
   if(!o.square)return snapC.toDataURL();
   const m=document.createElement('canvas');

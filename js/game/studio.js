@@ -192,7 +192,15 @@ function shoot(){
   if(o.frame)o.frame(i/s.n);
   const c=document.createElement('canvas');
   [c.width,c.height]=s.size;
-  c.getContext('2d').drawImage(snap(o.g,now.cam,{size:s.size,raw:true,from:s.from||[Math.sin(s.turn+.7)*5,8,Math.cos(s.turn+.7)*5],bright:2.6,hemi:1.2,ground:0x5f8f9f}),0,0);
+  c.getContext('2d').drawImage(snap(o.g,now.cam,{
+    size:s.size,
+    raw:true,
+    last:i==s.n-1,
+    from:s.from||[Math.sin(s.turn+.7)*5,8,Math.cos(s.turn+.7)*5],
+    bright:2.6,
+    hemi:1.2,
+    ground:0x5f8f9f
+  }),0,0);
   L.push(c);
   if(L.length<s.n)return;
   done[now.id]=L;

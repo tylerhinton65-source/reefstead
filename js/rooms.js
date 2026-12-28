@@ -109,13 +109,14 @@ function buildModule(sp){const k=new Kit;k.indoor=true;
   if(ROOMS.MORE&&ROOMS.MORE[sp.t]){ROOMS.MORE[sp.t](k,sp);return k}
   if(sp.t=='ramp'){ramp(k,sp);return k}
   for(const c of sp.cells)k.at(c.x*CELL,0,c.z*CELL,0,()=>sp.t=='hall'||sp.t=='turn'?hall(k,c,sp):cell(k,c,sp));
-  if(sp.t=='depot'&&!sp.cells.some(c=>c.top))DEPOTKIT.outside(k);
+  if(PIECES[sp.t].add&&!sp.cells.some(c=>c.top))PIECES[sp.t].add(k);
+  if(PIECES[sp.t].in)PIECES[sp.t].in(k);
   return k}
 const holeOf=h=>h?[h.t=='lift'?{x:0,z:0,r:1.2}:h.t=='stairs'?{x:0,z:0,r:1.36}:{x:h.x,z:h.z,w:1.05,d:1.05}]:[];
 // len: how long the legs are. Tall ones get more bracing on the way down
 function legs(k,r,top,len=8){len=len===true?8:len;for(const x of[-r,r])for(const z of[-r,r]){k.cy(.17,.24,len,x,top-len/2,z,PET,0,14);k.cy(.3,.3,.16,x,top-.1,z,GRY,0,16)}k.fine(()=>{for(const s of[-1,1]){k.st([-r,top-.3,s*r],[r,top-2.6,s*r],.05,STL,6);k.st([r,top-.3,s*r],[-r,top-2.6,s*r],.05,STL,6);k.st([s*r,top-.3,-r],[s*r,top-2.6,r],.05,STL,6)}brace(k,r,top,len)})}
 function brace(k,r,top,len){for(let y=top-5;y>top-len+1.5;y-=4)for(const s of[-1,1]){k.st([-r,y,s*r],[r,y,s*r],.07,STL,6);k.st([s*r,y,-r],[s*r,y,r],.07,STL,6);k.st([-r,y,s*r],[r,y-3,s*r],.05,STL,6);k.st([s*r,y,r],[s*r,y-3,-r],.05,STL,6)}}
-function cell(k,c,sp){const dn=holeOf(c.hd),up=holeOf(c.hu),big=sp.t!='roomS'&&sp.t!='bath'&&!PIECES[sp.t].dark,[fc,fk]=typeof VENUES!='undefined'&&VENUES.FLOOR[sp.t]||([SHELL.OAK,16]);
+function cell(k,c,sp){const dn=holeOf(c.hd),up=holeOf(c.hu),big=sp.t!='roomS'&&sp.t!='bath'&&sp.t!='depotS'&&!PIECES[sp.t].dark,[fc,fk]=typeof VENUES!='undefined'&&VENUES.FLOOR[sp.t]||([SHELL.OAK,16]);
   plate(k,5,5,.24,0,-.3,0,dn,HUL,1);const lift=!c.hu&&c.hd&&c.hd.t=='lift',lampy=c.hu||lift?0:!c.top&&big?2:1;SHELL.slab(k,.06,-.06,dn,fc,fk,c.e,lampy,c);SHELL.slab(k,.05,2.98,lampy==2?[{x:0,z:0,w:2.2,d:2.2}]:up,CEI,15,c.e,0,c);SHELL.ceiling(k,c.e,lampy==2,!lampy);
   const sky=!c.top&&big&&!c.hu;plate(k,5,5,.3,0,3.03,0,sky?[{x:0,z:0,w:2.2,d:2.2}]:up,HUL,1);
   for(const h of[c.hu,c.hd])if(h&&h.t=='lift'&&(h==c.hu||c.hu.t!='lift'))SKYKIT.shaft(k,0,0,h.d,h!=c.hu);
@@ -123,14 +124,14 @@ function cell(k,c,sp){const dn=holeOf(c.hd),up=holeOf(c.hu),big=sp.t!='roomS'&&s
   if(!c.top){if(sky){k.gl(new T.BoxGeometry(2.24,.03,2.24),k.m(0,3.5,0));}
     const s=box(5.1,5.1);if(sky)s.holes.push(rr(new T.Path,0,0,2.2,2.2,.25));k.add(new T.ExtrudeGeometry(s,{depth:.16,bevelEnabled:true,bevelSize:.05,bevelThickness:.08,bevelSegments:2,curveSegments:6}).rotateX(-PI/2),HUL,0,k.m(0,3.4,0),1);
     if(sky){k.at(0,3.62,0,0,()=>{const o=k.o;k.o=o.clone().multiply(k.m(0,0,0,-PI/2));ring(k,0,0,-.62,2.2,2.2,.25,.12,.68,PET);k.o=o});k.fine(()=>{for(let i=0;i<20;i++){const a=i/20*TAU;k.sp(.03,1.24*Math.max(-1,Math.min(1,C(a)*1.3)),3.7,1.24*Math.max(-1,Math.min(1,S(a)*1.3)),STL,0,1,.6,1,8)}})}
-    else{k.fine(()=>{const q=hash(sp.i+c.x,sp.k+c.z);k.vent(-1.2,3.62,.9,1);k.cy(.5,.56,.22,1.1,3.72,-.9,PET,0,26);k.to(.5,.05,1.1,3.84,-.9,COR,0,PI/2,0,TAU,30);k.pipe([[-1.2,3.7,.2],[-.2,3.75,-.4],[.6,3.72,-.9]],.07,STL);k.pipe([[2.1,3.66,-2],[2.1,3.66,2]],.06,COR)});if(hash(sp.k*3+c.x,sp.i)>.62)k.ant(1.7,3.6,1.6,1.5,TEA);}}
+    else if(!PIECES[sp.t].open){k.fine(()=>{const q=hash(sp.i+c.x,sp.k+c.z);k.vent(-1.2,3.62,.9,1);k.cy(.5,.56,.22,1.1,3.72,-.9,PET,0,26);k.to(.5,.05,1.1,3.84,-.9,COR,0,PI/2,0,TAU,30);k.pipe([[-1.2,3.7,.2],[-.2,3.75,-.4],[.6,3.72,-.9]],.07,STL);k.pipe([[2.1,3.66,-2],[2.1,3.66,2]],.06,COR)});if(hash(sp.k*3+c.x,sp.i)>.62)k.ant(1.7,3.6,1.6,1.5,TEA);}}
   // ceiling light, beams and cables
   if(!c.hu&&c.hd.t!='lift'){if(!sky){k.to(.62,.05,0,2.92,0,STL,0,PI/2,0,TAU,40);PIECES[sp.t].dark?k.cy(.58,.58,.03,0,2.95,0,'#a8703f',.3,36):k.cy(.58,.58,.03,0,2.95,0,WARM,.95,36);k.fine(()=>{for(let i=0;i<4;i++)k.st([S(i*PI/2)*.62,2.92,C(i*PI/2)*.62],[S(i*PI/2)*.62,2.99,C(i*PI/2)*.62],.02,GRY,6)})}else for(const s of[-1,1]){k.bx(2.5,.04,.09,0,2.95,s*1.32,WARM,.95);k.bx(.09,.04,2.5,s*1.32,2.95,0,WARM,.95)}}
   k.fine(()=>{for(const s of[-1,1]){
     // along the ceiling, on into the next square, or into a collar where there is a wall
     k.pipe([[s*1.95,2.88,c.e[2]=='open'?-2.5:-2.2],[s*1.95,2.88,c.e[0]=='open'?2.5:2.2]],.045,s>0?GRY:COR);
     for(const[d,q]of[[0,1],[2,-1]])if(c.e[d]!='open')k.cy(.075,.075,.1,s*1.95,2.88,q*2.03,STL,0,16,PI/2)
-  }if(c.hd&&c.hd.t=='ladder')ring(k,0,0,0,0,0,0,0,.01,STL)});
+  }});
   c.e.forEach((e,d)=>k.at(0,0,0,d*PI/2,()=>{if(e!='open')wall(k,e,CELL,0,sp.i*3+sp.k*5+d+c.x*7+c.z*11+sp.l*13)}));
   for(const[d,x,z]of[[0,1,1],[1,1,-1],[2,-1,-1],[3,-1,1]]){const a=c.e[d],b=c.e[(d+1)%4===0?0:(d+1)%4],pr=d==0?c.e[1]:d==1?c.e[2]:d==2?c.e[3]:c.e[0];if(a!='open'||pr!='open'){k.cy(.33,.33,3.9,x*2.36,1.65,z*2.36,HUL,0,24,0,0,0);k.cy(.36,.36,.12,x*2.36,3.3,z*2.36,COR,0,24);k.cy(.06,.06,2.9,x*2.62,1.6,z*2.62,TEA,1,10);k.cy(.37,.4,.21,x*2.36,-.205,z*2.36,PET,0,24);SHELL.column(k,x*2.36,z*2.36)}}
   if(c.legs)legs(k,2.1,-.3,c.legs);
