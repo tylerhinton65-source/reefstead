@@ -18,7 +18,7 @@ ITEMS.capout={n:'Lantern willow',w:2.6,d:2.6,h:4.4,out:1,sea:1,free:1,glow:{at:[
   const m={x:0,y:0,z:0,h:3,R:1.35,H:1.05,lx:.15,lz:0,id:6,c:DEEPKIT.LEAF[0],lamp:DEEPKIT.LAMP[0],kind:'willow',root:.5,plain:1};
   WILLOWS.build(k,m,!coarse);
   WILLOWS.hang(k,m,coarse?.5:.85,coarse?5:9,1.1);
-  k.lamp(0,2.35,0,'#8fffe8',7)
+  k.lamps.push([0,2.35,0,'#8fffe8',7])
 }};
 ITEMS.gemout={n:'Crystal cluster',w:2.4,d:2.4,h:3,out:1,sea:1,free:1,glow:{at:[0,1.4,0],r:7.5,c:0},mk(k){
   cluster(k,11,3,1.25);
@@ -31,7 +31,7 @@ ITEMS.capin={n:'Lantern plant',w:.6,d:.6,h:1.25,free:1,mk(k){
   WILLOWS.small(k,0,.26,-.1,.2,0,{...own,h:2.4,R:.85,lz:.6,c:DEEPKIT.LAMP[0],id:4},!coarse);
   WILLOWS.small(k,.08,.26,.02,.2,2.2,{...own,h:1.1,R:.5,c:DEEPKIT.LAMP[1],id:9},!coarse);
   WILLOWS.small(k,-.08,.26,.03,.2,4.1,{...own,h:.7,R:.42,c:DEEPKIT.LAMP[2],id:11},!coarse);
-  k.lamp(0,.86,.02,'#c08040',.9)
+  k.lamps.push([0,.86,.02,'#c08040',1.8]) // only the glow: the lantern itself is the lamp
 }};
 ITEMS.axotank={n:'Axolotl tank',w:1.7,d:.62,h:1.5,free:1,mk(k){
   k.rb(1.7,.62,.6,.05,0,.33,0,'#3a3f5c');
