@@ -218,6 +218,7 @@ function stops(){
   return BELL.pads().length?'':'Somebody new wants to come. Build an arrivals dock for the diving bell.'
 }
 // what would make life better here, or bring somebody new: one line for the panel
+const FULL='Everyone who wanted to come is here.';
 function next(){
   if(!COLONY.here)return'';
   const n=COLONY.L.length;
@@ -225,7 +226,7 @@ function next(){
   if(!has('clean'))return'A bathroom would make them happier.';
   if(!base.it.some(q=>ITEMS[q.t].eat&&works(q)))return'A canteen would make them happier.';
   const fun=has('fun')?'':TECH.no('bar')?'They would love a bar, a gym or a pool. The tech for those is in the sunken galleon.':'A bar, a gym, a pool or a movie theater would make them happier.';
-  if(n>=COLONY.MOST)return fun||(has('treat')?'Everyone who wanted to come is here.':TECH.no('shops')?'Everyone is here. The tech for shops is in the sunken galleon.':'Everyone is here. Shops would give them something nice to look forward to.');
+  if(n>=COLONY.MOST)return fun||(has('treat')?FULL:TECH.no('shops')?'Everyone is here. The tech for shops is in the sunken galleon.':'Everyone is here. Shops would give them something nice to look forward to.');
   // from here on: what keeps somebody new from coming. The arrivals dock shows this line too
   if(!MORALE.boats())return fun||'When they are happier, somebody new will want to come.';
   if(stops())return stops();
@@ -301,5 +302,5 @@ const ABOUT={
   shops:'Clothes, toys and flowers. Shoppers pay you with something they found.'
 };
 const note=t=>ABOUT[t]?' '+ABOUT[t]:'';
-return{goal,dream,TUNE,DOES,BONUS,works,free,use,enjoy,furnish,sample,find,seat,tick,happy,score,wants,word,all,beds,next,room,spare,came,step,load,note,has}
+return{FULL,goal,dream,TUNE,DOES,BONUS,works,free,use,enjoy,furnish,sample,find,seat,tick,happy,score,wants,word,all,beds,next,room,spare,came,step,load,note,has}
 })();

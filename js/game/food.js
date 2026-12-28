@@ -1,6 +1,6 @@
 /* ---------- Food you carry: pick it, eat it, cook it, share it ----------
    Survival only. What the foods look like is in js/food.js (FOODKIT). What hunger and thirst do is in needs.js.
-   - Your backpack (`bag`) holds MAX of each food and BOTTLES of water. What you pick goes in there; what doesn't fit goes to the base.
+   - Your backpack (`bag`) holds MAX of each food and BOTTLES of water, and each kind takes one of its slots (INV.room in inventory.js). What you pick goes in there; what doesn't fit goes to the base.
    - The base has one shared store, like the ore. `base.food` is how many meals are in it, and everything that only asks "how much
      food is there" reads that. `store` says which foods they are. A cooked food counts as two meals. When somebody eats from
      base.food or adds to it directly, settle() makes the two match again; food of no kind is shared out (MIX).
@@ -56,12 +56,14 @@ function add(k,n){
 }
 // what the farm brings in, for a colonist or for the sandbox
 const bring=(crop,n)=>add(GIVES[crop]||(RULES[crop]?crop:'tomato'),n);
+// a kind you don't carry yet needs a free slot
+const fits=k=>bag[k]>0||INV.room()>0;
 // into your backpack, and what doesn't fit goes to the base. `quiet`: no message
 function give(k,n,quiet){
-  const a=Math.min(n,MAX-bag[k]),b=n-a;
+  const full=!fits(k),a=full?0:Math.min(n,MAX-bag[k]),b=n-a;
   bag[k]+=a;
   if(b)add(k,b);
-  if(!quiet)got(b&&a?`+${a} ${name(k,a)}, and ${b} to your stores`:b?`+${b} ${name(k,b)} to your stores`:`+${a} ${name(k,a)}`);
+  if(!quiet)got(full?`Backpack full: ${n} ${name(k,n)} went to your stores`:b&&a?`+${a} ${name(k,a)}, and ${b} to your stores`:b?`+${b} ${name(k,b)} to your stores`:`+${a} ${name(k,a)}`);
   return a
 }
 const crop=(c,n)=>give(GIVES[c]||'tomato',n);
@@ -78,8 +80,10 @@ function put(k,n=bag[k]){
   add(k,n);
   return n
 }
-function takeOut(k,n=1){
+// `now`: it is eaten right away, so it needs no slot
+function takeOut(k,n=1,now){
   settle();
+  if(!now&&!fits(k))return 0;
   n=Math.min(n,store[k],MAX-bag[k]);
   if(n<=0)return 0;
   store[k]-=n;
@@ -344,13 +348,13 @@ function draw(){
   const have=IDS.filter(k=>bag[k]||store[k]),all=el('div','all');
   for(const k of have){
     const[a,f]=row(k,`You carry ${bag[k]}. In store: ${store[k]}.`);
-    if(!RULES[k].raw)button(f,'Eat',()=>{if(!bag[k])takeOut(k);use(k)},'',!wants(k));
+    if(!RULES[k].raw)button(f,'Eat',()=>{if(!bag[k])takeOut(k,1,true);use(k)},'',!wants(k));
     button(f,'Put in',()=>{put(k);SOUND.store()},'',!bag[k]);
-    button(f,'Take',()=>{takeOut(k);SOUND.pick()},'',!store[k]||bag[k]>=MAX);
-    if(store[k]>1)button(f,'Take all',()=>{takeOut(k,MAX);SOUND.pick()},'',bag[k]>=MAX);
+    button(f,'Take',()=>{takeOut(k);SOUND.pick()},'',!store[k]||bag[k]>=MAX||!fits(k));
+    if(store[k]>1)button(f,'Take all',()=>{takeOut(k,MAX);SOUND.pick()},'',bag[k]>=MAX||!fits(k));
     all.append(a)
   }
-  L.push(el('h3','','Your backpack and the stores'));
+  L.push(el('h3','',`Your backpack (${INV.used()} of ${INV.N} slots) and the stores`));
   if(have.length)L.push(all);
   else L.push(el('p','','No food yet. Pick what you grow in a farm dome, or sea grapes out on the reef.'));
   const tail=el('div','tail');
