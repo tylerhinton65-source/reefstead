@@ -680,6 +680,13 @@ Tyler, Dec 28 2026: the bigger sandy areas round the Painted Arch needed plants.
 - About 230 for each 40 m square (90 on a phone), a detailed model within 30 m of the middle of the square and none past 80 m. `KEEP` draws 60% of them on Medium and 38% on Low. At the arch they add about 0.7 million triangles on High.
 - `DRIFT` holds the kinds, sizes and colours; `thick` in `sow` says how closely they stand. They sway with the material of the tube worms, so there is no extra effect to prepare.
 
+### Low plants for the other regions (`js/game/bloom.js`, `BLOOM`)
+Tyler, Dec 28 2026: "make sure enough plants and stuff are filled in everywhere", "some can be bare but it has to make sense". The whole sea was measured in 40 m squares and photographed every 200 m. The share of floor with nothing within reach went down: Long Sands 45% to 17%, Quiet Deep 21% to 7%, Ember Ridge 12% to 4%, Tall Kelp 10% to 4%.
+- Each region has its own (Claude's picks). Sands: dune grass, vines with lilac flowers, finger coral. Kelp: sea lettuce and finger sponge, only on the sand between the grass. Meadows: tall flowers in the grass. Ember Ridge: torch flowers, curled ferns, black cushions with orange lights. Quiet Deep: wicks with beads of light, pale lace, moon pads. The walls of the last two have corals as well (`wall`).
+- `LAND` holds it all: `few` and `full` are how thick they stand outside and inside a drift, `edge` how much of the land is drift. On clearings for building they stand about half as thick, and a room hides them.
+- `OFF` keeps them away from landmarks, which are planted by their own files. A new landmark with its own ground (`own`) is kept clear as far as its `reach`, so give it a number in `OFF` if that leaves a bare ring round it, as it did round the galleon.
+- Hearth Hollow, the ground round the carrier and the calm middle of a drift stay bare on purpose. `SCRUB.show` draws them; `KEEP` thins them on Medium and Low. They add 0.2 million triangles at most places on High, 0.7 at most.
+
 ## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome in `game/reef.js`, `game/drift.js`)
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.
 - The beams are drawn in the quarter-size glow pass, 14 short steps a pixel, stopped by the depth picture so hills and buildings cut them. Phones have no depth picture, so theirs reach less far and are fainter. Light close to you is left out, or your hands turn milky. In that loop use `textureLod`: Windows gets slow to prepare plain texture reads in loops.

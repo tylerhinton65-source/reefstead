@@ -282,9 +282,9 @@ function sizzle(dt){
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const css=el('style');
 css.textContent=`#food{position:fixed;inset:0;z-index:7;background:#03202cb0;display:grid;place-items:center;grid-template-rows:100%;padding:12px}#food[hidden]{display:none}
-#food>div{width:min(780px,100%);max-height:100%;display:flex;flex-direction:column}#food .body{overflow:auto}
+#food>div{width:min(850px,100%);max-height:100%;display:flex;flex-direction:column}#food .body{overflow:auto}
 #food h3{margin:16px 0 8px}#food h3:first-child{margin-top:0}
-#food .all{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+#food .all{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:10px}
 #food article{position:relative;overflow:hidden;display:grid;grid-template-columns:78px 1fr;gap:2px 12px;padding:10px 12px;border-radius:12px;background:var(--well);box-shadow:inset 0 1px 3px #000a;align-content:start}
 #food article.want{box-shadow:inset 0 0 0 2px #ffb14d,0 0 16px #ffb14d88}
 #food img{width:78px;height:74px;object-fit:contain;grid-row:1/4;transform:scale(1.7)}#food article.none img{opacity:.45}
@@ -292,7 +292,7 @@ css.textContent=`#food{position:fixed;inset:0;z-index:7;background:#03202cb0;dis
 #food .foot{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#food .foot button{min-height:38px;padding:0 10px;font-size:15px}
 #food .bar{position:absolute;left:0;bottom:0;height:5px;width:100%;background:#ffb14d;transform-origin:0 0}
 #food .tail{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:14px}#food .tail p{flex:1;min-width:200px}
-@media(max-width:560px){#food{padding:6px}#food .all{grid-template-columns:1fr}#food article{grid-template-columns:62px 1fr;padding:8px 10px}#food img{width:62px;height:60px}}`;
+@media(max-width:560px){#food{padding:6px}#food .all{grid-template-columns:1fr}#food article{grid-template-columns:62px 1fr;padding:8px 10px}#food img{width:62px;height:60px}#food .foot{gap:5px}#food .foot button{padding:0 6px;font-size:14px}}`;
 document.head.append(css);
 const win=el('div'),panel=el('div','metal'),head=el('div','plate'),title=el('h2'),shut=el('button','x','Close'),body=el('div','body');
 let at=null,bar=null;
