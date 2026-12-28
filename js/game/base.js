@@ -288,7 +288,21 @@ function showCrop(q){
   q.g.add(g);
   dirtyShadow=true
 }
+// the lowest and the highest sand under a thing w by d, turned by r, looked at in n steps from its middle to each side
+function groundUnder(x,z,w,d,r=0,n=1){
+  const c=Math.cos(r)/n/2,s=Math.sin(r)/n/2;
+  let a=-1e9,l=1e9;
+  for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){
+    const h=H(x+i*w*c+j*d*s,z-i*w*s+j*d*c);
+    a=Math.max(a,h);
+    l=Math.min(l,h)
+  }
+  return[l,a]
+}
 function addItem(q){
+  // a monument stands on the highest sand under it, also one from a save from before that was so
+  const I=ITEMS[q.t];
+  if(I.big&&q.out)q.y=Math.max(q.y,groundUnder(q.x,q.z,I.w,I.d,q.r,4)[1]+.05);
   q.g=itemG(q.t);
   q.g.position.set(q.x,q.y,q.z);
   q.g.rotation.y=q.r;
@@ -1087,7 +1101,7 @@ function aimItem(b,I,q){
       x=i*CE+lx;
       z=k*CE+lz
     }
-    else if(y==null){let a=-1e9,l=1e9;for(const u of[-1,0,1])for(const v of[-1,0,1]){const h=H(x+u*hx,z+v*hz);a=Math.max(a,h);l=Math.min(l,h)}y=a-.02;b.steep=a-l>(I.steep||I.legs||.8)}
+    else if(y==null){const[l,a]=I.big?groundUnder(x,z,I.w,I.d,b.a,4):groundUnder(x,z,hx*2,hz*2);y=a+(I.big?.05:-.02);b.steep=a-l>(I.steep||I.legs||.8)}
     b.x=x;
     b.y=y;
     b.z=z;
