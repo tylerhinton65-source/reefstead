@@ -3,10 +3,10 @@
    - Air: each generator with power supports OXYGEN people, however many rooms there are. While it runs, the base's oxygen level climbs
      bit by bit, and it sinks slowly when it stops. A base at 0% still fills half a tank, one at 100% the whole tank.
    - Water: a filter waters every bed on the same power, however far off. Drinking is in needs.js.
-   - Food: a farm dome comes with four beds, already planted.
+   - Food: a farm dome comes with four empty beds. Planting, tending and picking are in farming.js.
    Nothing here can hurt you: a base without them is still dry and safe. Bases from saves made before this (G.easy) keep their air for free. */
 const SUPPORT=(()=>{
-const CROP=['lettuce','tomato','carrot','berry'],HEAD=.7; // what a new dome grows, and how far along it starts
+const CROP=['lettuce','tomato','carrot','berry'],HEAD=.7; // what grows in the domes of the finished city and in pictures, and how far along it is
 const OXYGEN=6;                                            // people one generator supports
 const FILL=[15,8],SINK=240;                                // seconds one generator needs to fill a base: to start with, and for each square of floor. Seconds to run empty
 const NEAR=7;                                              // a generator outside also fills your tank this close
@@ -66,9 +66,10 @@ function kit(t,size=LIFEKIT.BIG){
   TREES.forEach((crop,i)=>L.push(['dometree',i<2?6.4:-6.4,i%3?6.4:-6.4,0,crop]));
   return L
 }
-function furnish(m){
+// a dome you build starts empty. The finished city's are `grown`
+function furnish(m,grown){
   const[X,Y,Z]=mid(m);
-  for(const[t,x,z,r,crop]of kit(m.t))addItem({t,x:X+x,y:Y,z:Z+z,r,out:0,crop,age:CROPS[crop].time*HEAD})
+  for(const[t,x,z,r,crop]of kit(m.t))addItem({t,x:X+x,y:Y,z:Z+z,r,out:0,crop:grown?crop:0,age:grown?CROPS[crop].time*HEAD:0})
 }
 /* Domes from before Dec 27 2026 have small beds. When a game loads they grow to the new size where they stand, with their crops.
    If your own furniture is in the way, that dome keeps its small ones until there is room */
@@ -118,7 +119,7 @@ function status(h){
   const L=beds(g),ripe=L.filter(q=>q.st>2).length;
   return[
     runs(g,'filter')?'Water: on':'Water: none',
-    ripe?`Food: ${ripe} ready`:L.length?'Food: growing':'Food: none'
+    ripe?`Food: ${ripe} ready`:L.length?'Food: growing':FARMING.empty()?'Food: not planted':'Food: none'
   ].map(s=>s.replace(/ /g,'\u00a0')).join('  ')
 }
 const TEXT={
@@ -131,8 +132,8 @@ function itemText(q){
   return t?t+(POWER.on(q)?' It\'s running.':' It has no power, so it\'s switched off.'):''
 }
 const ABOUT={
-  farmdome:`Comes with four big beds, already planted. Beside a generator, the plants make air for ${LEAVES.farmdome} more people.`,
-  bigdome:`Comes with twelve big beds and four fruit trees, already planted. Beside a generator, they make air for ${LEAVES.bigdome} more people.`,
+  farmdome:`Comes with four big beds to plant. Beside a generator, it makes air for ${LEAVES.farmdome} more people.`,
+  bigdome:`Comes with twelve big beds and room for four fruit trees. Beside a generator, it makes air for ${LEAVES.bigdome} more people.`,
   grand:`Beside a generator, the great tree makes air for ${LEAVES.grand} more people.`,
   oxygen:`Makes air for ${OXYGEN} people.`,
   filter:'Water to drink, and beds grow three times faster.',
@@ -149,7 +150,7 @@ function goal(w){
     thin=!G.easy&&POWER.bases.find(h=>{const a=h.g.on&&air(h);return a&&a.make&&a.use>a.make});
   if(dark)return['A base has no power. Add a turbine, solar raft or battery nearby.',50];
   if(thin)return[`${thin.name} makes air for ${air(thin).make} people, and ${air(thin).use} live there. Add an oxygen generator.`,80];
-  if(!t)return null;
+  if(!t)return!G.life&&FARMING.empty()?[`Your beds are empty. ${FARMING.howTo()}.`,100]:null;
   if(short(t))return w(t);
   return[`${coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`}, then Power and air, Life support: ${PN(t)}`,100]
 }
