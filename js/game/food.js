@@ -50,7 +50,7 @@ function add(k,n){
   base.food+=n*worth(k)
 }
 // what the farm brings in, for a colonist or for the sandbox
-const bring=(crop,n)=>add(GIVES[crop]||crop,n);
+const bring=(crop,n)=>add(GIVES[crop]||(RULES[crop]?crop:'veg'),n);
 // into your backpack, and what doesn't fit goes to the base. `quiet`: no message
 function give(k,n,quiet){
   const a=Math.min(n,MAX-bag[k]),b=n-a;
@@ -341,8 +341,8 @@ function draw(){
     const[a,f]=row(k,`You carry ${bag[k]}. In store: ${store[k]}.`);
     if(!RULES[k].raw)button(f,'Eat',()=>{if(!bag[k])takeOut(k);use(k)},'',!wants(k));
     button(f,'Put in',()=>{put(k);SOUND.store()},'',!bag[k]);
-    button(f,'Take 1',()=>{takeOut(k);SOUND.pick()},'',!store[k]||bag[k]>=MAX);
-    if(store[k]>1)button(f,'All',()=>{takeOut(k,MAX);SOUND.pick()},'',bag[k]>=MAX);
+    button(f,'Take',()=>{takeOut(k);SOUND.pick()},'',!store[k]||bag[k]>=MAX);
+    if(store[k]>1)button(f,'Take all',()=>{takeOut(k,MAX);SOUND.pick()},'',bag[k]>=MAX);
     all.append(a)
   }
   L.push(el('h3','','Your backpack and the stores'));
