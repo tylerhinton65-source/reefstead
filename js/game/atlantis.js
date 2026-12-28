@@ -411,6 +411,7 @@ function lampsStep(t){
     for(const l of A.lamps)if(l.reach)lamps.push({x:l.x,y:l.y,z:l.z,reach:l.reach,k:l.k,c:new T.Color(l.c)});
     for(const l of lamps){const[x,z]=A.toWorld(l.x,l.z);l.w=new T.Vector3(x,l.y+P.y,z)}
   }
+  for(const l of lamps)l.w.y=l.y+P.y-api.sink;
   shine(lamps,t,api.wake==null?undefined:l=>woken(l))
 }
 /* For filming (shots.js): api.wake from 0 to 1 lights the city from the avenue to the temple. null is as it always is */
@@ -433,31 +434,64 @@ const api={
   g,pieces,beds,lamps,spare:[mRuin,mBeam],
   // js/game/galleon.js is made of the same stuff
   m:mRuin,shine,uFoot,uPulse,plantAll,
-  get made(){return made},
   // how bright the pillar of light is. A film shot turns it down, because Poseidon stands behind it
   beam:1,
   // and a lamp to shine on him, in place of the one in the temple: {x,y,z,w,reach,k,c} like those in `lamps`
   star:null,
+  get made(){return made&&!A.hid},
+  // js/game/veil.js: due: hidden, but make it now. ready: it is made and on the graphics card. rising: show it while it comes up.
+  // sink: how far below its place it is
+  due:false,rising:false,sink:0,
+  get ready(){return made&&fed>=g.children.length},
   // how much of the city's own light and water there is here, 0 to 1
   now:false
 };
+/* A city that suddenly stands there would freeze the game for a moment, because the graphics card gets all of its shapes at once.
+   So while it is hidden they are drawn a few at a time, far out of sight. */
+let fed=0,odd=[],shade=0;
+const FED=-5000;
+function feed(n){
+  for(const o of odd)o.frustumCulled=true;
+  odd=[];
+  g.position.y=FED;
+  g.visible=fed<g.children.length;
+  g.children.forEach((o,i)=>{
+    o.visible=i>=fed&&i<fed+n;
+    if(o.visible&&o.frustumCulled){o.frustumCulled=false;odd.push(o)}
+  });
+  fed+=n
+}
+function whole(){ // back in one piece
+  for(const o of odd)o.frustumCulled=true;
+  odd=[];
+  fed=1e9;
+  g.children.forEach(o=>{o.visible=true});
+  g.position.y=P.y
+}
 api.step=(dt,t)=>{
   const p=cam.position,d=Math.hypot(p.x-P.at[0],p.z-P.at[1]);
+  const off=A.hid&&!api.rising; // not there yet
+  if(off&&!api.due){g.visible=false;return}
   if(!made){
     if(d>MAKE||menuUp)return;
     if(!work)work=make();
     const t0=performance.now(),ms=api.now?1e9:budget(d<200?9:4);
     while(performance.now()-t0<ms)if(work.next().done){made=true;work=null;dirtyShadow=true;break}
-    if(d<SEEN)g.visible=true;
+    if(d<SEEN)g.visible=!A.hid;
     if(!made)return
   }
+  if(off)return feed(3);
+  if(g.position.y==FED||odd.length)whole();
+  fed=1e9;
   g.visible=d<SEEN+P.r;
   if(!g.visible)return;
+  g.position.y=P.y-api.sink;
+  if(api.rising&&(shade-=dt)<0){shade=.5;dirtyShadow=true}
   toCity(p,local);
   const less=[1,1,.75,.55,.4][level];
   for(const q of pieces)if(q.see<1e9)q.m.visible=Math.hypot(q.at[0]-local.x,q.at[2]-local.z)-q.r<q.see*less;
   for(const q of beds)q.im.visible=q.at.center.distanceTo(local)-q.at.radius<q.see*less*(coarse?.6:1);
-  uFoot.value=-P.y;
+  uFoot.value=api.sink-P.y;
   uPulse.value=.93+.07*Math.sin(t*.9);
   heart.rotation.y=t*.12;
   heart.position.y=HY+Math.sin(t*.45)*.35;

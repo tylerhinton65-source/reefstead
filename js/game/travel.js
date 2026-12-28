@@ -92,6 +92,7 @@ function go(t){
   WILDS.toggle(false);
   free();
   if(t=='atlantis')RUINS.go();
+  else if(t=='rise')VEIL.show();
   else if(t=='galleon')MAGPIE.go();
   else if(t=='wreck')FLATTOP.go();
   else if(t=='harbor')PORT.go();
@@ -160,7 +161,8 @@ function list(){
   const first=['atlantis','babylon','harbor','galleon'],rank=b=>(first.indexOf(b.t)+1)||9;
   for(const b of[...PLACES.sites].sort((a,b)=>rank(a)-rank(b))){
     add(b.t,TYPES[b.t].name);
-    if(b.t=='cave')add('deep','The Lantern Deep')
+    if(b.t=='cave')add('deep','The Lantern Deep');
+    if(b.t=='atlantis')add('rise','Watch Atlantis rise')
   }
   for(const p of FLATS.L)add(p.id,p.name);
   add('garden','Next coral garden');
