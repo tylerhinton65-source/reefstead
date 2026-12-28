@@ -439,7 +439,6 @@ function person(i,x,y,z,yaw,pose,out=false){
   c.spot=null;
   c.hide=false;
   c.pose=pose;
-  c.film=!out; // dressed as at home (wardrobe.js)
   c.task={key:'film'+i,x,y,z,yaw,out,pose,score:9,text:'',step:()=>false};
   return c
 }

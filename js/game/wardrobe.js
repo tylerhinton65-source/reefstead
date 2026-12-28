@@ -30,11 +30,6 @@ let turn=0; // one change at a time
 function step(c,clock){
   const s=c.r.skin;
   if(!s)return;
-  // somebody posed for the promo video changes at once, whoever is looking
-  if(c.film){
-    if(s.kind!=c.w.home[0])CAST.wear(s,c.w,c.w.home[0]);
-    return
-  }
   const k=wish(c,clock);
   if(k==s.kind||k!='suit'&&clock<turn)return;
   // the suit has to be on before the water is, the rest can wait
