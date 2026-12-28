@@ -639,7 +639,7 @@ ITEMS.kisl={n:'Kitchen island',w:1.6,d:1.25,h:1.15,act:'Sit',seat:[-.36,.74,.42,
 const plantIt=(t,n,w,h,mk,pl)=>ITEMS[t]={n,w,d:w,h,mk,pl};
 plantIt('plantp','Rubber plant',.6,1.5,k=>{
   pot(k,0,0,0,.21,.36,TERRA);
-  k.la([[0,.0],[.19,.0],[.23,.02],[.22,.022],[0,.012]],0,0,0,'#a85636',0,28,15);
+  k.la([[0,0],[.19,0],[.225,.016],[.231,.024],[.225,.03],[.214,.024],[0,.014]],0,0,0,'#a85636',0,28,15);
   for(let i=0;i<3;i++){const a=i*2.1;k.pipe([[S(a)*.04,.3,C(a)*.04],[S(a)*.07,.75,C(a)*.07],[S(a)*.13,1.15+i*.09,C(a)*.13]],.011,'#6d5136')}
 },k=>{for(let j=0;j<3;j++){const A=j*2.1;for(let i=0;i<10;i++){const t=i/9,a=A+i*2.4,x=S(A)*(.05+.08*t),z=C(A)*(.05+.08*t);leaf(k,x,.5+t*(.66+j*.09),z,.25+.08*S(t*PI),.1+.02*hash(i,j),a,.35+t*.75,.45,i>8?'#8a4436':i%4?'#2f6b45':'#417e4d',4)}}});
 /* one big split leaf on a stalk */
@@ -701,7 +701,7 @@ plantIt('cactus','Cactus trio',.7,.95,k=>{
   rib(-.05,.21,.19,.05,.1,'#7fae7a',8);
   k.fine(()=>{
     for(let i=0;i<36;i++){const a=i*2.4,t=1-i/36*1.2,q=Math.sqrt(1-t*t*.98);k.sp(.005,.17+S(a)*q*.1,.23+t*.092,.02+C(a)*q*.1,CREAM,0,1,1,1,4)}
-    for(const[x,y,z,c]of[[-.13,.8,-.1,'#e8638a'],[.17,.33,.02,'#ffb14a'],[-.05,.31,.19,'#e8638a']]){for(let i=0;i<7;i++)leaf(k,x,y-.01,z,.045,.016,i*.9,.7,.1,c,2);k.sp(.01,x,y+.008,z,'#ffe08a',.2,1,1,1,6)}
+    for(const[x,y,z,c]of[[-.13,.786,-.1,'#e8638a'],[.17,.33,.02,'#ffb14a'],[-.05,.31,.19,'#e8638a']]){for(let i=0;i<7;i++)leaf(k,x,y-.01,z,.045,.016,i*.9,.7,.1,c,2);k.sp(.01,x,y+.008,z,'#ffe08a',.2,1,1,1,6)}
   })
 });
 
@@ -860,7 +860,7 @@ ITEMS.auto={n:'Fill this room',w:2.4,d:2,h:1.5,mk(k){
   k.at(-.1,.03,-.35,0,()=>ITEMS.sofa2.mk(k));
   k.at(.98,.03,-.2,0,()=>ITEMS.lampf.mk(k));
   k.at(-.1,.03,.6,0,()=>ITEMS.coffee.mk(k));
-  k.at(-1.05,.03,0,0,()=>{ITEMS.snake.mk(k);ITEMS.snake.pl(k)})
+  k.at(-1.05,.03,0,0,()=>{ITEMS.snake.mk(k);ROOMS.both(k,()=>ITEMS.snake.pl(k))})
 }};
 
 /* what shows where in the build list (js/game/base.js), and what each costs in iron, sand and copper */
