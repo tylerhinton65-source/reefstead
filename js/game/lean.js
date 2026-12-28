@@ -18,7 +18,7 @@ const KIT=new Set(['position','normal','color','mk','uv']),
   MOVE=1.2;           // sort again after swimming this far
 const skip=new WeakSet,plain=new WeakMap,seen=new Map,ball=new T.Sphere,inv=new T.Matrix4,eye=new T.Vector3;
 let on=false,wait=0,todo=[],cut=null;
-const size=g=>(g.index?g.index.count:g.attributes.position.count)/3;
+const size=g=>(g.index||g.attributes.position||{count:0}).count/3; // a shape can still be empty
 const ONES=g=>Object.keys(g.attributes).filter(k=>!KIT.has(k)); // numbers each copy has for itself, like the light on a plant in the deep cave
 const made=(g,many)=>{
   for(const k of ONES(g))if(!many||k=='fi'||!g.attributes[k].isInstancedBufferAttribute)return false;

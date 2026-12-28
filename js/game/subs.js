@@ -314,6 +314,8 @@ function fleetStep(dt,t){
     const f=me||dc<30*closer(),c=me||dc<45*closer();
     e.sub.g.traverse(o=>{if(o.userData.fine)o.visible=f});
     e.sub.cabin.visible=c;
+    // nobody sits in a parked sub (Tyler, Dec 28 2026)
+    e.sub.pilot.visible=me&&D.sm=='out';
     if(!me&&dc>70)continue;
     Object.assign(e.st,{
       speed:me?s.speed:0,
@@ -330,6 +332,7 @@ function fleetStep(dt,t){
       z:s.p.z,
       ...ABOARD.state(e),
       lights:me&&e.st.lights,
+      empty:!me,
       still:!me&&dc>14 // too far off to read its screens, so they are not redrawn
     });
     if(me&&subF%60==1)

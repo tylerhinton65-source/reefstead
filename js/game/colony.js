@@ -223,6 +223,7 @@ const DIR=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]];
 const turnTo=(c,yaw,dt,s=5)=>{c.yaw+=angle(yaw-c.yaw)*Math.min(1,dt*s)};
 const walkLeg=(c,g,dt)=>MANNERS.walk(c,()=>walkOn(c,g,dt));
 function walkOn(c,g,dt){
+  g.on=(g.on||0)+dt;
   if(!g.path){
     c.speed=0;
     if(c.pose!='stand')c.pose='stand';
@@ -260,7 +261,6 @@ function walkOn(c,g,dt){
   }
   // a long way through a big city: once they have walked for a while and you can't see them, they are there. Otherwise some walk half the night
   if(!c.ride){
-    g.on=(g.on||0)+dt;
     const bed=!!c.spot&&c.spot.pose=='sleep',seen=bed&&g.on>LONGWALK?inView:seenAt;
     if(g.on>(bed?BEDWALK:LONGWALK)&&!seen(c.p)&&!seen(g.to)){c.p.copy(g.to);return true}
   }
