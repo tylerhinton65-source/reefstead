@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...GOODS.dump(),...COLONY.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -92,6 +92,7 @@ function load(s){
   GLASS.load(s,B);
   BELL.clear();
   COLONY.load(s);
+  GUESTS.load(s);
   GOODS.load(s);
   STORIES.load(s);
   oldOutlines(s.todo);
@@ -324,6 +325,7 @@ function step(dt){
   CLAMS.step(dt);
   SILK.step(dt);
   COLONY.step(dt,t);
+  GUESTS.step(dt);
   STORIES.step(dt);
   BELL.step(dt,t);
   LEAKS.step(dt);
@@ -427,7 +429,7 @@ function step(dt){
   camera(dt);
   FILM.tidy();
   {
-    const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp,film:FILM.on});
+    const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp||SHOTS.rush,film:FILM.on});
     if(e&&e.region)placeCard(e);
     HOLLOW.step(dt,pt)
   }
@@ -525,7 +527,8 @@ function frame(n){
   requestAnimationFrame(frame);
   const raw=(n-last)/1000||.016;
   last=n;
-  if(SAVES.held()||SHOTS.on)return;
+  const still=SAVES.held()||SHOTS.on;
+  if(LOBBY.frame(raw)||still)return;
   const dt=Math.min(raw,.05);
   if(INTRO.due&&!menuUp&&!INTRO.on)INTRO.begin();
   if(INTRO.on){INTRO.step(dt);fx.draw();return fpsTick(raw)}
@@ -567,11 +570,13 @@ async function start(d){
   }
   FATHOM.ready=true;
   requestAnimationFrame(frame);
-  thumbs()
+  thumbs();
+  LOBBY.load()
 }
 const hot=window.claude&&window.claude.hot;hot&&hot.snapshot&&hot.snapshot(()=>menuUp?{}:dump());
 // Small handle for testing and tinkering from the console.
 window.FATHOM={
+  LOBBY,
   INTRO,
   SHIP,
   ready:false,
@@ -637,6 +642,7 @@ window.FATHOM={
   LOBSTERS,
   FISHFARM,
   BELL,
+  GUESTS,
   RUINS,
   MAGPIE,
   FLATTOP,

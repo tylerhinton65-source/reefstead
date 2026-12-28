@@ -367,19 +367,13 @@ function rig(w){
     });
     if(bells)for(const m of bells)m.visible=on
   };
-  // a paper bag from the shops
-  let bag=null;
-  const carry=on=>{
-    if(on&&!bag)j.handL.add(bag=shopBag());
-    if(bag)bag.visible=on
-  };
   // the suitcase they came with
   let trunk=null;
   const pack=(on,i)=>{
     if(on&&!trunk)j.handL.add(trunk=suitcase(i));
     if(trunk)trunk.visible=on
   };
-  return{lift,carry,pack,g,j,rest,body,skin,at:own?own.at:AT,gear,visor,tool,bowl,mug,w,Q,u:mat.userData.u,wet:true,far:1,a:{},look:[0,0],blink:1+R()*4,mood:0}
+  return{lift,pack,g,j,rest,body,skin,at:own?own.at:AT,gear,visor,tool,bowl,mug,w,Q,u:mat.userData.u,wet:true,far:1,a:{},look:[0,0],blink:1+R()*4,mood:0}
 }
 const trunks=[];
 function suitcase(i){
@@ -390,20 +384,6 @@ function suitcase(i){
     trunks[i]=k.geo()
   }
   return new T.Mesh(trunks[i],mHull)
-}
-let bagGeo=null;
-function shopBag(){
-  if(!bagGeo){
-    const k=new Kit;
-    k.indoor=true;
-    k.rb(.2,.24,.11,.01,0,-.24,0,'#dcb98a');
-    k.rb(.205,.07,.115,.01,0,-.27,0,'#c65f3f');
-    for(const s of[-1,1])k.pipe([[-.05,-.13,s*.04],[-.045,-.02,s*.012],[.045,-.02,s*.012],[.05,-.13,s*.04]],.005,'#75503a');
-    k.sp(.035,-.04,-.11,0,'#7d9a83',0,1,1,1,8);
-    k.rb(.07,.06,.04,.01,.045,-.1,0,'#f1f0ea');
-    bagGeo=k.geo()
-  }
-  return new T.Mesh(bagGeo,mHull)
 }
 // a bowl of greens for meals and a mug for a drink
 let dishGeo=null;
@@ -576,8 +556,8 @@ function pose(c,dt,clock){
     q.up=.13;q.lL=q.lR=-2.06;q.kL=q.kR=1.29;q.fL=q.fR=.89;q.sL=q.sR=.09;q.oL=q.oR=.1;q.aL=q.aR=-1.02;q.wL=q.wR=.35;q.eL=q.eR=-.35;q.gL=q.gR=.35;q.pL=q.pR=.3;
     q.lean=-.14;q.bx=.26+.02*br;q.hx=.2+.05*wob(t,.23);q.hz=.05*wob(t,.17)
   }else if(p=='sleep'){
-    q.lean=-PI/2;q.up=.15;q.aL=q.aR=.02;q.oL=q.oR=.2;q.eL=q.eR=-.18;q.wL=q.wR=.5;q.lL=-.02;q.lR=-.1;q.kR=.2;q.sL=q.sR=.06;q.fL=q.fR=.45;
-    q.bx=.012*br;q.hy=.35*(c.i%2?1:-1);q.hx=.08;q.gL=q.gR=.4;
+    q.lean=-PI/2;q.up=.15;q.aL=q.aR=.02;q.oL=q.oR=.2;q.eL=q.eR=-.18;q.wL=q.wR=.5;q.lL=.06;q.lR=0;q.kR=.12;q.sL=q.sR=.06;q.fL=q.fR=.45;
+    q.bx=.13+.012*br;q.hy=.35*(c.i%2?1:-1);q.hx=.2;q.gL=q.gR=.4;
     // one hand on the belly, both, or neither
     const way=c.i%3;
     if(way<2){q.aR=-.2;q.oR=.3;q.wR=1.15;q.eR=-1.25}

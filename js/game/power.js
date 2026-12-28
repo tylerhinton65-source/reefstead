@@ -189,6 +189,12 @@ function strand(k,a,b){
   k.pipe(P,.055,DRKC);
   P.forEach(([x,y,z],i)=>{if(i&&i<n&&i%3==0)k.sp(.1,x,y,z,YEL)})
 }
+// how high a cable may come under the rooms of n: below the lowest floor right there. A base with a slope has floors at several heights
+function under(n,x,z){
+  let y=99;
+  for(const m of n.own)if(PIECES[m.t]&&cellsOf(m).some(([i,k])=>Math.abs(i*CE-x)<CE/2+.3&&Math.abs(k*CE-z)<CE/2+.3))y=Math.min(y,m.y0+m.l*LV-.5);
+  return y<99?y:n.cell&&!n.own.length?n.low:99
+}
 function draw(lines){
   if(cables){scene.remove(cables);cables.geometry.dispose();cables=null}
   ends=[];
@@ -214,8 +220,9 @@ function draw(lines){
       k.st(t.i,t.o,.2,GRY,16);
       k.st(t.o,t.o.map((v,i)=>v+(t.o[i]-t.i[i])*.35),.15,YEL,16)
     }
-    if(A.low!=null)P.unshift([P[0][0],A.low,P[0][2]]);
-    if(B.low!=null)P.push([P[P.length-1][0],B.low,P[P.length-1][2]]);
+    for(const p of P)p[1]=Math.min(p[1],under(A,p[0],p[2]),under(B,p[0],p[2]));
+    // straight up into the bottom of a room, and never through its floor
+    for(const[n,[x,y,z]]of[[A,P[0]],[B,P[P.length-1]]])if(n.low!=null)k.cy(.1,.1,Math.max(.1,under(n,x,z)-y+.1),x,(y+under(n,x,z)+.1)/2,z,DRKC,0,8);
     k.pipe(P,.1,DRKC);
     k.pipe(P.map(([x,y,z])=>[x-dz*.17,y-.03,z+dx*.17]),.045,YEL);
     P.forEach(([x,y,z],i)=>{if(i%3==1&&y<H(x,z)+.5)k.bx(.6,.12,.2,x,H(x,z)+.08,z,GRY,0,Math.atan2(dx,dz))})

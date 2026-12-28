@@ -3,6 +3,8 @@ const {Kit,TYPES,VEH,blade,coral,fishShape,ORE}=MODELS,DRKC=MODELS.C.DRK,RED2=MO
 const rnd=(s=>()=>((s=Math.imul(s^s>>>15,s|1),s^=s+Math.imul(s^s>>>7,s|61),(s^s>>>14)>>>0)/4294967296))(90210);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, mix=(a,b,t)=>a+(b-a)*t, ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const R=()=>Math.random();
+// how many milliseconds a frame may spend on making something big. A film shot has all the time in the world: everything is made at once
+const budget=ms=>SHOTS.rush?1e9:ms;
 
 /* ---------- Seafloor shape ---------- */
 const hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)};

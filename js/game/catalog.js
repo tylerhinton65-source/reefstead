@@ -39,7 +39,7 @@ const ALSO={roomS:'house',roomM:'house',roomL:'house',grand:'skyline glass',roun
   edentree:'plant coral garden babylon',edenpillar:'plant coral garden babylon',edenpot:'plant coral garden babylon',edenbowl:'plant vine garden babylon',
   capout:'light glow cave',gemout:'light glow cave',capin:'light glow cave',axotank:'aquarium pet cave noodle',
   wc:'bathroom',tv:'screen',tank:'aquarium',stop:'train',quay:'submarine',lampf:'light',lampp:'light',lampo:'light',flood:'light',stairs:'steps',found:'floor platform',
-  workshop:'goods factory shop stock',maker:'goods workshop factory',depot:'storage store drone delivery supplies',dorm:'beds sleep',canteen:'eat food',gym:'fitness',cinema:'film',juke:'music',bill:'ad sign',billt:'ad sign'};
+  workshop:'goods factory shop stock',maker:'goods workshop factory',depotS:'storage store drone delivery supplies mine ore',depot:'storage store drone delivery supplies mine ore',dorm:'beds sleep',canteen:'eat food',gym:'fitness',cinema:'film',juke:'music',bill:'ad sign',billt:'ad sign'};
 const shows=k=>solo()?k!='city':!['travel','power','tools','mine'].includes(k);
 const lists=g=>g.slice(2).filter(shows);
 const group=()=>GROUPS.find(g=>g.includes(tab,2))||GROUPS[1];

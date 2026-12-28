@@ -65,8 +65,8 @@ function outline(s,cuts=[],n=64){
   L.sort((a,b)=>a[4]-b[4]);
   return L.filter((p,i)=>!i||p[4]-L[i-1][4]>1e-4)
 }
-// is this bit of the outline a doorway?
-const inCut=(cuts,x,z)=>cuts.some(c=>(c.d==0?z>0:c.d==2?z<0:c.d==1?x>0:x<0)&&Math.abs((c.d%2?z:x)-c.at)<DOOR-.001&&(c.d%2?Math.abs(x)>Math.abs(z)||true:true)&&far(c,x,z));
+// is this bit of the outline a doorway? w: half as wide as that is. BESIDE it a fin would stand inside the corridor
+const BESIDE=1.5,inCut=(cuts,x,z,w=DOOR)=>cuts.some(c=>(c.d==0?z>0:c.d==2?z<0:c.d==1?x>0:x<0)&&Math.abs((c.d%2?z:x)-c.at)<w-.001&&(c.d%2?Math.abs(x)>Math.abs(z)||true:true)&&far(c,x,z));
 const far=(c,x,z)=>(c.d%2?Math.abs(x):Math.abs(z))>Math.abs(c.d%2?z:x)*.8;
 /* a profile pushed round an outline. P: [how far out from the outline, height] from bottom to top on the outside. Gentle bends are shaded round */
 function band(L,P,cuts=[],o={}){
@@ -197,10 +197,12 @@ function doors(k,p,seed){
     wall(k,q.e,DOOR*2+.02,0,seed+q.d);
     k.indoor=false;
     // the two cheeks and the lintel that join the flat frame to the round wall
-    for(const s of[-1,1])k.rb(.16,3.86,.62,.06,s*(DOOR+.02),1.65,2.22,PEARL,0,0,0);
+    // at an open doorway they stay behind the wall's face, and the lines of light begin above the corridor: they would come out inside it
+    const way=q.e=='door',d=way?.5:.62,h=way?.8:2.9;
+    for(const s of[-1,1])k.rb(.16,3.86,d,.06,s*(DOOR+.02),1.65,1.91+d/2,PEARL,0,0,0);
     k.rb(DOOR*2+.2,.2,.66,.06,0,3.42,2.24,PEARL,0,0,0);
     k.bx(DOOR*2-.1,.05,.03,0,3.3,2.58,GLOW,.95);
-    for(const s of[-1,1])k.bx(.03,2.9,.03,s*(DOOR+.02),1.6,2.55,TEA,1)
+    for(const s of[-1,1])k.bx(.03,h,.03,s*(DOOR+.02),3.05-h/2,2.55,TEA,1)
   })
 }
 
@@ -239,6 +241,7 @@ function dry(k,s,L,cuts,up=[],dn=[],o={}){
 }
 // a slim column with a dark foot and a ring of light. The ring is flat: a round one costs four times as much
 function post(k,x,z){
+  (k.posts=k.posts||[]).push([x,z]); // nobody walks through them (SKY.stand)
   k.cy(.1,.1,2.98,x,1.49,z,TRIM,0,14,0,0,0);
   k.cy(.15,.16,.16,x,.08,z,INK,0,16);
   k.cy(.152,.152,.014,x,.172,z,AQUA,.95,16);
@@ -300,7 +303,7 @@ function tower(k,sp){
     else for(let i=0;i<N;i++){
       if(own){
         const[x,z,a]=round(s,(i+.5)/N,.2);
-        if(!inCut(cuts,x,z))k.bx(.1,3.62,.42,x,1.5,z,PEARL,0,a,0,0,0)
+        if(!inCut(cuts,x,z,BESIDE))k.bx(.1,3.62,.42,x,1.5,z,PEARL,0,a,0,0,0)
       }else if(tall)for(const h of[.25,.75]){ // tall windows need straight bars
         const[x,z]=round(s,(i+h)/N,.16);
         if(!inCut(cuts,x,z))k.cy(.085,.085,3.1,x,1.67,z,PEARL,0,8)
@@ -529,5 +532,5 @@ ITEMS.bigtree={n:'Great tree',w:6.6,d:6.6,h:9,round:1,fixed:1,seen:1,mk:k=>GREAT
 // what makes the towers in js/spires.js look like themselves: {frame, roof, line, pale, sides, posts, foot}
 const STYLE={};
 ROOMS.MORE={...ROOMS.MORE,round:tower,long:tower,grand,grand1:grand,grand2:grand};
-return{LIFT,VOID,CAP,GARDEN,DOOR,STYLE,plan,doors,rho,outline,band,sheet,round,rod,inCut,terrace,tower,cab,dry,post}
+return{LIFT,VOID,CAP,GARDEN,DOOR,STYLE,plan,doors,rho,outline,band,sheet,round,rod,inCut,BESIDE,terrace,tower,shaft,cab,dry,post}
 })();

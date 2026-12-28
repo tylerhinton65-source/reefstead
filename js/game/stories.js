@@ -11,6 +11,9 @@
    Friends: time spent close together, idle or having fun, counts up per pair. Saved as `lf`, people by their id. */
 const STORIES=(()=>{
 const TUNE={
+  // Both off for now (Tyler, Dec 28 2026). true brings them back, with everything a save knew
+  talk:false,   // you can talk to people. Off, nobody asks for things to be brought or told, thanks come by themselves, and a new part of each story is on their page every day
+  friends:false,// they become friends, and it shows
   friend:80,    // seconds together of company until two people are friends. Half of that for a pair in TALES.BONDS
   most:3,       // friends each
   first:.35,    // days after the first people arrive until the first wish
@@ -79,8 +82,11 @@ function there(w){
   if(k=='seen')return PLACES.sites.some(b=>b.t==v&&b.seen);
   return false
 }
+// a wish that takes talking
+const spoken=w=>['bring','tell'].includes(parts(w)[0]);
 function can(w){
   const[k,v]=parts(w),n=list(w)[4]||0;
+  if(!TUNE.talk&&spoken(w))return false;
   if(n>COLONY.L.length||there(w))return false;
   if(k=='it')return v.split(',').some(allowed);
   if(k=='does')return allowed(PLACE[v]);
@@ -122,10 +128,11 @@ function ask(){
   const c=L[R()*Math.ceil(L.length/2)|0],w=idea(c);
   if(!w)return null;
   w.d=days;
-  w.told=w.got=0;
+  w.told=TUNE.talk?0:1;
+  w.got=0;
   wishes.push(w);
   me(c).last=days;
-  tell(c.w.n,`${upper(what(w))}. Say hello${coarse?'':', or press T to see it'}.`);
+  tell(c.w.n,`${upper(what(w))}.${TUNE.talk?` Say hello${coarse?'':', or press T to see it'}.`:coarse?'':' Press T to see it.'}`);
   return w
 }
 // in a few words, after the name of whoever wishes it
@@ -160,7 +167,7 @@ const tell=(n,t)=>queue.push([n,t]);
 const calm=()=>D.on&&!menuUp&&!ride&&!G.out&&!D.menu&&card.hidden&&$('msg').hidden&&!VOICE.text&&GUIDE.home(140)&&!LEAKS.goal()&&!TROUBLE.goal()&&!NEEDS.urgent();
 
 /* ---- friends ---- */
-const pals=id=>Object.keys(F).filter(k=>F[k].y!=null&&k.split('+').includes(id)).map(k=>{const[a,b]=k.split('+');return{id:a==id?b:a,k}}).filter(q=>who(q.id));
+const pals=id=>!TUNE.friends?[]:Object.keys(F).filter(k=>F[k].y!=null&&k.split('+').includes(id)).map(k=>{const[a,b]=k.split('+');return{id:a==id?b:a,k}}).filter(q=>who(q.id));
 const why=k=>{const[a,b]=k.split('+');return fill(TALES.BONDS[k]||TALES.WHY[F[k].y%TALES.WHY.length],{a:name(a),b:name(b)})};
 const free=c=>c.p&&!c.out&&!c.hide&&!c.legs.length&&!['sleep','floor'].includes(c.pose);
 const asleep=c=>c.p&&!c.out&&!c.legs.length&&['sleep','floor'].includes(c.pose);
@@ -183,6 +190,7 @@ function near(a,b){
   return d<(fun&&fun==doing(b)?7:2.6)?1:0
 }
 function together(dt){
+  if(!TUNE.friends)return;
   const L=COLONY.L.filter(c=>c.p&&!c.hide&&!c.legs.length);
   for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
     const a=L[i],b=L[j],v=near(a,b);
@@ -201,7 +209,7 @@ const message=c=>wishes.find(w=>w.f==c.w.id&&w.told&&!w.got);
 const enough=w=>{const b=bring(w);return!!b&&(G.dev||G.res[b.r]>=b.n)};
 const chapter=c=>{const s=me(c);return s.t<TALES.of(c.w.id).tale.length&&s.k>=TUNE.tale[s.t]&&s.said!=Math.floor(days)};
 // something new to say: it shows over their head
-const mark=c=>{const w=wishOf(c);return!!(w&&(!w.told||w.got)||message(c))};
+const mark=c=>{const w=wishOf(c);return TUNE.talk&&!!(w&&(!w.told||w.got)||message(c))};
 function label(c){
   const w=wishOf(c),n=c.w.n;
   if(w&&w.told&&!w.got&&enough(w))return`Give ${n} ${row(w)[1]}`;
@@ -214,6 +222,13 @@ function gift(){
   resHud();
   return`${TUNE.gift} ${k}`
 }
+// a wish that came true: [who gave you what, their words]
+function thanks(w){
+  const t=row(w)[3];
+  close(w);
+  SOUND.found();
+  return[`${name(w.id)} gave you ${gift()}`,t]
+}
 function line(c){
   const s=me(c),w=wishOf(c),m=message(c),n=c.w.n,T=TALES.of(c.w.id),day=Math.floor(days);
   if(s.day!=day){s.day=day;s.k++}
@@ -223,11 +238,8 @@ function line(c){
     grant(w)
   }
   if(w&&w.got){
-    const t=row(w)[3];
-    close(w);
-    SOUND.found();
     c.wave=COLONY.clock+2.3;
-    return[`${n} gave you ${gift()}`,t]
+    return thanks(w)
   }
   if(m){
     grant(m);
@@ -325,14 +337,22 @@ function step(dt){
   const s=beat;
   beat=0;
   together(s);
+  if(!TUNE.talk)for(const c of COLONY.L){
+    const q=me(c),day=Math.floor(days);
+    if(q.day!=day){q.day=day;q.k++}
+    if(chapter(c)){q.said=day;q.t++}
+  }
   if(shown&&!faces[shown.w.id]&&face(shown))page(shown);
   for(const w of[...wishes]){
     if(!who(w.id)||w.f&&!who(w.f)){wishes=wishes.filter(q=>q!=w);continue}
     if(!w.got&&there(w)){
       grant(w);
-      const c=who(w.id);
-      tell(`${c.w.n} is so happy`,parts(w)[0]=='seen'?`You went to see it! ${c.w.n} would love to hear about it.`:`Somebody wished for ${row(w)[1]}, and there it is. Go and say hello.`)
+      if(TUNE.talk){
+        const c=who(w.id);
+        tell(`${c.w.n} is so happy`,parts(w)[0]=='seen'?`You went to see it! ${c.w.n} would love to hear about it.`:`Somebody wished for ${row(w)[1]}, and there it is. Go and say hello.`)
+      }
     }
+    if(w.got&&!TUNE.talk){tell(...thanks(w));continue}
     if(days-w.d>(w.got?TUNE.thank:TUNE.keep))close(w)
   }
   if((quiet-=s)>0||!calm())return;
@@ -392,6 +412,7 @@ function face(c){
   if(c.r)c.r.wet=null;
   return faces[id]
 }
+const has=id=>!!faces[id];
 let shown=null;
 function page(c){
   const s=me(c),T=TALES.of(c.w.id),w=wishOf(c),P=pals(c.w.id),n=c.w.n,main=el('div','metal'),head=el('div','plate'),x=el('button','x','Back'),body=el('div','body'),top=el('div','top'),t=el('div'),pic=face(c);
@@ -400,7 +421,8 @@ function page(c){
   head.append(el('h2','',n),x);
   const im=el(pic?'img':'i');
   if(pic){im.src=pic;im.alt=n}
-  t.append(el('p','',T.was),el('p','soft',`${COLONY.doing(c)} · ${TOWN.word(TOWN.happy(c))}`),el('p','soft',KNOWS.find(k=>s.k>=k[0])[1]));
+  t.append(el('p','',T.was),el('p','soft',`${COLONY.doing(c)} · Wellbeing ${TOWN.score(c)}`),el('p','soft',TOWN.wants(c)));
+  if(TUNE.talk)t.append(el('p','soft',KNOWS.find(k=>s.k>=k[0])[1]));
   top.append(im,t);
   body.append(top);
   if(w){
@@ -413,8 +435,8 @@ function page(c){
     if(!w.got)r.append(b);
     body.append(r)
   }
-  body.append(el('h3','','Friends'));
-  if(!P.length)body.append(el('p','soft','Nobody in particular yet. Places to sit and have fun together help.'));
+  if(TUNE.friends)body.append(el('h3','','Friends'));
+  if(TUNE.friends&&!P.length)body.append(el('p','soft','Nobody in particular yet. Places to sit and have fun together help.'));
   for(const q of P){
     const p=el('p'),b=el('b','',name(q.id)+'. ');
     p.append(b,why(q.k));
@@ -426,7 +448,7 @@ function page(c){
     for(const q of T.tale.slice(0,s.t))o.append(el('li','',q));
     body.append(o)
   }
-  if(s.t<T.tale.length)body.append(el('p','soft',s.t?`There is more. ${n} tells you a little at a time, on another day.`:`Say hello to ${n} to hear it.`));
+  if(s.t<T.tale.length)body.append(el('p','soft',!TUNE.talk?'There is more, on another day.':s.t?`There is more. ${n} tells you a little at a time, on another day.`:`Say hello to ${n} to hear it.`));
   main.append(head,body);
   box.setAttribute('aria-label',n);
   box.replaceChildren(main);
@@ -489,8 +511,9 @@ function load(s){
   for(const k in o.f||{}){const[a,y]=o.f[k];F[k]=y==null?{s:+a||0}:{s:+a||0,y}}
   // a wish whose words are gone is dropped
   wishes=(o.w||[]).filter(w=>w&&(w.i>=FAVOR?TALES.FAVORS[w.i-FAVOR]:TALES.of(w.id).wish[w.i])).map(w=>({...w}));
-  news=(o.l||[]).slice(0,8)
+  if(!TUNE.talk)wishes=wishes.filter(w=>!spoken(w));
+  news=(o.l||[]).filter(q=>TUNE.friends||!/ became friends\.$/.test(q[1])).slice(0,8)
 }
 if(TOWN.BONUS)TOWN.BONUS.push(joy);
-return{TUNE,talk,label,pal,joy,goal,page,panel,state,shut,step,dump,load,pals,why,mark,ask,face,listen,there,get open(){return!box.hidden},get days(){return days},set days(v){days=v},get wishes(){return wishes},get news(){return news},get text(){return card.hidden?'':card.textContent}}
+return{TUNE,talk,label,pal,joy,goal,page,panel,state,shut,step,dump,load,pals,why,mark,ask,face,has,listen,there,get open(){return!box.hidden},get days(){return days},set days(v){days=v},get wishes(){return wishes},get news(){return news},get text(){return card.hidden?'':card.textContent}}
 })();

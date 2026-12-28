@@ -314,12 +314,16 @@ const TRACKS=[
 let track='auto',heard='',at4=0;
 // the shuffle: every song once, in a new random order each time round, and never the same one twice in a row
 const TURN=150; // seconds for one song, and then to the end of its tune
+const songOf=id=>{const q=TRACKS.find(q=>q.id==id);return q&&(q.s||SONGS[id]&&id)};
 let order=[],turn=0,since0=0;
 function deal(){
   const last=order[order.length-1],L=TRACKS.map(q=>q.id);
   for(let i=L.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}
-  if(L[0]==last)L.push(L.shift());
-  order=L;
+  // the wandering moods sound alike, so a written song comes between two of them
+  const A=L.filter(songOf),B=L.filter(id=>!songOf(id));
+  order=[];
+  while(A.length||B.length)order.push(...(A.length>B.length?[A,B]:[B,A]).filter(q=>q.length).slice(0,1).map(q=>q.shift()));
+  if(order[0]==last)[order[0],order[2]]=[order[2],order[0]];
   turn=0
 }
 deal();
@@ -352,10 +356,17 @@ function song(t,id){
   }
   return L
 }
-const songOf=id=>{const q=TRACKS.find(q=>q.id==id);return q&&(q.s||SONGS[id]&&id)};
 function music(t,s){
   let gap=0;
-  if(track=='auto'){
+  // a song you picked had its turn: on with the shuffle. It used to stay for good, even after a restart (Tyler: "the same song over and over")
+  if(track!='auto'&&track==heard&&since0>=TURN&&(!songOf(track)||at4%SONGS[songOf(track)].ch.length==0)){
+    const i=order.indexOf(track);
+    if(i>turn)order.splice(i,1);
+    else if(i==turn)skip(1);
+    track='auto';
+    gap=4
+  }
+  else if(track=='auto'){
     // change over between two rounds of a tune, with a breath in between
     const id=order[turn],k=songOf(id);
     if(id==heard&&cue())gap=3;
@@ -376,7 +387,7 @@ api.toggle=v=>{on=v??!on;if(on&&!A)api.start();if(A){if(on)A.resume();to(N.maste
 let hidden=false,solo=false,solot=0;
 const rest=()=>{if(A&&on&&A.suspend)hidden&&!solo?A.suspend():A.resume()};
 api.hide=h=>{hidden=h;if(solo&&(!h||document.hidden))api.listen(false);rest()};
-/* the music player (js/game/jukebox.js). SOUND.track(id) picks a song or 'auto', which shuffles through all of them.
+/* the music player (js/game/jukebox.js). SOUND.track(id) picks a song, which plays for one turn before the shuffle goes on, or 'auto', the shuffle.
    SOUND.skip(1) goes to the next one in the shuffle, SOUND.song is the one playing.
    SOUND.listen(on) plays just the music while the game is paused */
 const cut=()=>{if(!A)return;tape();T0.mus=now()+.12;at4=0;heard=''};
@@ -387,12 +398,10 @@ Object.defineProperty(api,'song',{get:()=>track=='auto'?order[turn]:track});
 api.track=id=>{
   if(id!=null&&id!=track&&(id=='auto'||TRACKS.some(q=>q.id==id))){
     track=id;
-    try{localStorage.setItem('reefstead-track',id)}catch(e){}
     cut()
   }
   return track
 };
-try{const v=localStorage.getItem('reefstead-track');if(TRACKS.some(q=>q.id==v))track=v}catch(e){}
 // music and sound effects each have a switch and a volume of their own. The sea counts as an effect. Kept per device
 const MIX={music:{on:true,v:vol.music},fx:{on:true,v:1}},SEA=vol.sea,FX=vol.fx;
 const wet=()=>.9*vol.fx/FX;
@@ -561,7 +570,7 @@ api.play=n=>{if(!A||!on)return;const t=now()+.01;
   else if(n=='tap')soft(t,nt(79),.03,.14,N.fx);
   else if(n=='hatch'){puff(t,.7,700,.22,N.fx,240);bell(t+.5,130,.09,N.fx,[[1,1,.4],[1.6,.6,.3],[2.7,.3,.2]],.8)}};
 const live0=api.play;
-// the office (js/game/intro.js): soft steps on carpet, knuckles on a wall, plastic, coffee, and things that break
+// the office (js/game/intro.js): soft steps on carpet, knuckles on a wall, plastic, and things that break
 const OFFICE_FX={
   knock:t=>[0,.17].forEach(d=>{puff(t+d,.05,420,.5,N.fx,190);bell(t+d,210,.05,N.fx,[[1,1,.3],[2.3,.5,.2]],.2)}),
   whoosh:t=>puff(t,.24,420,.3,N.fx,1700),
@@ -572,7 +581,6 @@ const OFFICE_FX={
   tune:t=>{puff(t,.9,2600,.12,N.fx,900);for(const[d,a,b]of[[.05,700,2100],[.5,1900,900]]){const g=gain(0,N.fx),o=osc('sine',a,g,t+d,t+d+.36);o.frequency.setValueAtTime(a,t+d);o.frequency.exponentialRampToValueAtTime(b,t+d+.34);g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.02,t+d+.06);g.gain.linearRampToValueAtTime(0,t+d+.35)}},
   putt:t=>puff(t,.07,rnd(85,110),.2,N.fx,45),
   crash:t=>{puff(t,.2,170,.85,N.fx,55);puff(t+.02,.12,900,.35,N.fx,300);bell(t+.02,88,.1,N.fx,[[1,1,.5],[1.7,.6,.35],[2.9,.4,.2]],.7);puff(t+.19,.08,240,.35,N.fx,100)},
-  spill:t=>{bell(t,980,.06,N.fx,[[1,1,.4],[2.6,.6,.3],[4.2,.3,.2]],.4);bell(t+.16,860,.03,N.fx,[[1,1,.3],[2.6,.5,.2]],.3);puff(t+.08,.6,1100,.24,N.fx,380);for(let i=0;i<8;i++)bub(t+.3+i*.13+rnd(0,.07),rnd(700,1300),.03,rnd(-.4,.4))}
 };
 api.play=n=>{if(OFFICE_FX[n]){if(A&&on)OFFICE_FX[n](now()+.01)}else live0(n)};
 api.quiet=()=>{if(!A)return;tape();T0.mus=now()+3}; // the music fades out, and waits while update() is told to mute

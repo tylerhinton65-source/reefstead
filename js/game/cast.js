@@ -543,6 +543,55 @@ function clear(s,id,lay){
     }
   }
 }
+// turns a bone about a line through its joint
+function twist(b,axis,angle){
+  qF.setFromAxisAngle(axis,angle);
+  b.parent.getWorldQuaternion(qB);
+  b.quaternion.premultiply(qB).premultiply(qF).premultiply(qB.invert());
+  b.updateMatrixWorld(true)
+}
+// sitting on the floor: each hand lies on its own knee, whoever it is and however long their arms are. k: how far along
+const KN=Array.from({length:12},()=>new T.Vector3);
+function onKnees(s,k){
+  const A=s.j,at=(n,v)=>v.setFromMatrixPosition(A[n].matrixWorld),[S,E,H,K,thigh,shin,top,to,pole,by,tip,palm]=KN;
+  for(const e of['L_','R_']){
+    at(e+'UpperArm',S);
+    at(e+'Forearm',E);
+    at(e+'Hand',H);
+    at(e+'Calf',K);
+    thigh.copy(K).sub(at(e+'Thigh',to)).normalize();
+    at(e+'Foot',shin).sub(K).normalize();
+    top.copy(thigh).sub(shin).normalize();
+    // the wrist a little above the knee and behind it, so the palm lies on the kneecap
+    to.copy(K).addScaledVector(top,.078).addScaledVector(thigh,-.055);
+    to.lerpVectors(H,to,k).sub(S);
+    const a=S.distanceTo(E),b=E.distanceTo(H),d=clamp(to.length(),Math.abs(a-b)+.02,(a+b)*.995);
+    to.normalize();
+    // the elbow hangs down and a little out
+    pole.copy(S).sub(at((e=='L_'?'R_':'L_')+'UpperArm',by)).normalize().multiplyScalar(.7);
+    pole.y-=.8;
+    pole.addScaledVector(to,-pole.dot(to)).normalize();
+    const x=(a*a-b*b+d*d)/(2*d),h=Math.sqrt(Math.max(0,a*a-x*x));
+    by.copy(S).addScaledVector(to,x).addScaledVector(pole,h).sub(E).multiplyScalar(k);
+    swing(A[e+'UpperArm'],S,E,by);
+    at(e+'Forearm',E);
+    at(e+'Hand',H);
+    swing(A[e+'Forearm'],E,H,by.copy(S).addScaledVector(to,d).sub(H));
+    // fingers over the kneecap, palm down
+    at(e+'Hand',H);
+    at(e+'Finger2',tip).sub(H);
+    by.copy(thigh).multiplyScalar(.68).addScaledVector(shin,.58).normalize().multiplyScalar(tip.length()).sub(tip).multiplyScalar(k);
+    swing(A[e+'Hand'],H,tip.add(H),by);
+    at(e+'Finger2',tip).sub(H).normalize();
+    at(e+'Finger1',by);
+    at(e+'Finger4',palm).sub(by).cross(tip).normalize();
+    if(e=='R_')palm.negate();
+    by.crossVectors(palm,top.negate());
+    const turn=Math.atan2(by.dot(tip),palm.dot(top))*k;
+    twist(A[e+'Forearm'],to.copy(H).sub(E).normalize(),turn*.4);
+    twist(A[e+'Hand'],tip,turn*.6)
+  }
+}
 const TREE=['Pelvis','Spine','Spine1','Spine2','Neck','Head','L_Clavicle','L_UpperArm','L_Forearm','L_Hand','R_Clavicle','R_UpperArm','R_Forearm','R_Hand','L_Thigh','L_Calf','L_Foot','R_Thigh','R_Calf','R_Foot'];
 const W={},clipQ=TREE.map(()=>new T.Quaternion),m1=new T.Matrix4,m2=new T.Matrix4,qD=new T.Quaternion,qE=new T.Quaternion;
 for(const n of TREE)W[n]=new T.Quaternion;
@@ -589,7 +638,8 @@ function follow(r,c,dt,clock,go,see,hello){
     if(h)b.quaternion.slerp(clipQ[i],h)
   });
   A.Pelvis.position.copy(s.rest);
-  s.g.position.set(0,-s.hip,0);
+  // men's hips are slimmer from front to back: on a mattress they lie a little lower
+  s.g.position.set(0,-s.hip,c.pose=='sleep'&&all[r.w.id].sex=='m'?-.025:0);
   s.g.quaternion.identity();
   g.updateWorldMatrix(true,false);
   if(k){
@@ -617,6 +667,8 @@ function follow(r,c,dt,clock,go,see,hello){
     s.g.updateMatrixWorld(true)
   }
   if(f)clear(s,r.w.id,c.pose=='sleep');
+  s.knees=mix(s.knees||0,c.pose=='floor'?1:0,Math.min(1,dt*5));
+  if(s.knees>.02)onKnees(s,s.knees);
   if(f){
     for(const q of s.curl)q.b.quaternion.copy(q.q).multiply(qA.setFromAxisAngle(q.x,Math.max(0,r.a['g'+q.e]-.1)*q.k*(1-k)));
     qA.setFromEuler(eul.set(-u.z,u.y,0)).premultiply(s.headIn).multiply(s.headB);
@@ -648,5 +700,8 @@ function spare(){
 }
 // gives the graphics card its memory back when nobody is on screen. It all comes back by itself
 function away(){for(const id in all){const a=all[id];if(a.ready&&!a.H.suit&&SEX[id]){a.geo.dispose();for(const p of a.pics)p&&p.dispose()}}}
-return{SUITED,dome:id=>DOME[all[id].sex],get,rig,pose,got,moves,spare,away,place,depth,dress,wear,follow}
+return{SUITED,
+  // is a file, or a picture in one, still on its way?
+  get busy(){return Object.keys(src).some(n=>!src[n].bad&&(n=='moves'?!clips:!(all[n]&&(all[n].ready||all[n].bad))))},
+  dome:id=>DOME[all[id].sex],get,rig,pose,got,moves,spare,away,place,depth,dress,wear,follow}
 })();
