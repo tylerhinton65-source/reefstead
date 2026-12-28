@@ -504,7 +504,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     want(n==3&&calls==1,n+' people and a free bed have room for '+calls);const more=calls;
     D.dry=true;D.feet=y0;D.p.set(-23.6,y0+1.62,21.3);D.yaw=1.1;D.pit=-.2;go(.2);return{more,did,fail:wrong.join('; ')}`);
   // life in the city: every line fits its rules, friends are made, a wish is asked, built or brought, thanked for and saved, and one left alone goes away
-  await run('city life',`const S=F.STORIES,C=F.COLONY,G=F.G,B=F.base,wrong=[],want=(ok,t)=>ok||wrong.push(t),h=(x,z)=>{let a=-99;for(let i=-10;i<20;i+=2)for(let j=-10;j<14;j+=2)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-25,12)+.6;
+  await run('city life',`const S=F.STORIES;S.TUNE.talk=S.TUNE.friends=true;const C=F.COLONY,G=F.G,B=F.base,wrong=[],want=(ok,t)=>ok||wrong.push(t),h=(x,z)=>{let a=-99;for(let i=-10;i<20;i+=2)for(let j=-10;j<14;j+=2)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-25,12)+.6;
     const every=[...PEOPLE.WHO,...PEOPLE.MORE],check=(id,q)=>{const[k,v]=[q[0].split(':')[0],q[0].slice(q[0].indexOf(':')+1)],n=id+' '+q[0];want(q[1]&&q[2]&&q[3],n+' lacks words');if(k=='it')want(v.split(',').every(t=>ITEMS[t]||PIECES[t]),n+' is no piece');else if(k=='does')want(v=='eat'||Object.values(ITEMS).some(d=>d.does==v),n+' has no place');else if(k=='crop')want(CROPS[v],n+' does not grow');else if(k=='seen')want(PLACES.sites.some(b=>b.t==v),n+' is no place');else if(k=='bring')want(v.split(',')[0]in G.res&&+v.split(',')[1]>0,n+' is no supply');else if(k=='tell')want((v=='{f}'||TALES.PEOPLE[v])&&q[5],n+' has nobody to tell');else want(0,n+' is unknown')};
     for(const id in TALES.PEOPLE){const t=TALES.PEOPLE[id];want(t.tale.length==4&&t.was&&t.hi.length,id+' has no whole story');t.wish.forEach(q=>check(id,q))}TALES.PLAIN.wish.forEach(q=>check('plain',q));TALES.FAVORS.forEach(q=>check('favor',q));for(const w of every){const t=TALES.of(w.id);want(t!=TALES.PLAIN&&t.was&&t.hi.length>1&&t.tale.length>1,w.id+' has no story')}
     for(const k in TALES.BONDS)want(k.split('+').sort().join('+')==k&&k.split('+').every(a=>TALES.PEOPLE[a]),'a bond of nobody: '+k);
@@ -521,7 +521,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     S.ask();const s=JSON.parse(JSON.stringify(F.dump())),n=S.wishes.length,P=S.pals('otto').length;F.load(s);want(n==1&&S.wishes.length==1&&S.pals('otto').length==P&&S.news.length>2,'not saved');const id=S.wishes[0].id+S.wishes[0].i;go(.1);S.days+=5;play(1.5,.4);want(!S.wishes.some(w=>w.id+w.i==id),'an old wish stays');delete s.lf;F.load(s);go(.2);want(!S.wishes.length&&C.L.length==3,'an old save');
     // what you overhear
     s.lf={d:1,n:9};F.load(s);go(.1);F.city.time=.4;const A=by('otto'),E=by('juno');let said=0;for(let i=0;i<900&&said<2;i++){document.getElementById('msg').hidden=true;VOICE.hush();F.city.time=.4;for(const[c,x]of[[A,-30.4],[E,-29.2],[by('wren'),-26]]){c.legs=[];c.task=null;c.out=false;c.hide=false;c.spot={pose:'stand'};c.pose='stand';c.p.set(x,y0,12.2);c.think=1e9;c.t=0;c.nd.food=c.nd.water=c.nd.air=1}D.dry=true;D.feet=y0;D.p.set(-29.6,y0+1.62,9.2);D.v.set(0,0,0);D.yaw=Math.PI;D.pit=-.05;const x=S.text;F.step(.1);if(S.text!=x&&/^(Otto|Juno|Wren)/.test(S.text))said++}want(said==2,'nothing to overhear');
-    S.wishes.push({id:'otto',i:0,d:S.days,told:0,got:0});S.shut();D.p.set(-31,y0+1.62,10.2);D.yaw=Math.PI+.25;F.step(.02);F.step(.02);want(S.mark(A),'no sign over Otto');return{fail:wrong.slice(0,5).join('; ')}`);
+    S.wishes.push({id:'otto',i:0,d:S.days,told:0,got:0});S.shut();D.p.set(-31,y0+1.62,10.2);D.yaw=Math.PI+.25;F.step(.02);F.step(.02);want(S.mark(A),'no sign over Otto');
+    // talking and friends turned off: nothing to press, no signs, nobody's friend, thanks come by themselves, and their story goes on
+    S.TUNE.talk=S.TUNE.friends=false;S.wishes.push({id:'juno',i:0,d:S.days,told:1,got:0});want(!S.mark(A)&&!S.pals('otto').length&&!NEAR.L.some(f=>/Otto|Juno|Wren/.test((f()||{}).n||'')),'you can still talk to them');const u=S.wishes.find(w=>w.id=='juno'),v=q=>q.split(':')[1].split(',')[0],U=TALES.PEOPLE.juno.wish[0],r1=sum();want(U[0].startsWith('it:'),'the wish is '+U[0]);F.addItem({t:v(U[0]),x:-29,y:y0,z:12,r:0,out:0,crop:0,age:0});play(1.5,.4);want(sum()==r1+S.TUNE.gift&&!S.wishes.includes(u),'no thanks without talking');
+    S.page(A);want(!/Friends|Say hello/.test(document.getElementById('folk').textContent)&&document.querySelector('#folk ol li'),'their page: '+document.getElementById('folk').textContent.slice(-120));S.shut();return{fail:wrong.slice(0,5).join('; ')}`);
   await run('city life, open a page',`F.CREW.toggle(true);F.STORIES.page(F.COLONY.L.find(c=>c.w.id=='otto'))`);await p.waitForTimeout(1500);
   await run('city life, their page',`go(1.2);F.STORIES.page(F.COLONY.L.find(c=>c.w.id=='otto'));const e=document.getElementById('folk'),img=e.querySelector('img');return{fail:e.hidden||!img||img.src.length<4000?'no page or no portrait':0}`);
   await run('city life, the panel',`F.STORIES.shut();go(.5);const t=document.getElementById('crew').textContent;return{fail:!/Wishes/.test(t)||!/Otto/.test(t)?'no wishes in the panel':0}`);
@@ -671,13 +674,16 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     return{trips,back,looks,ms:+ms.toFixed(1),fail:hit?'a sub drove through '+hit:trips<24?'only '+trips+' ways found in '+looks+' looks':!stopped?'it did not stop for a new tower':0}`);
   // a finished city from an older plan: made anew in the same save, or beside it, and never touched once you have built on it
   await run('finished city, nobody vanishes',`const C=F.COLONY,q=F.base.it.filter(q=>ITEMS[q.t].eat)[0],P=[],far=[];if(!q)return{fail:'no table in the finished city'};
-    const at=C.L[0].p.clone();let walked=0,gone=0;F.city.time=.4;
+    const at=C.L[0].p.clone();let walked=0,gone=0,pole=new Set;F.city.time=.4;
+    // the columns by the glass of every tower: nobody walks through one
+    const K=F.base.m.filter(m=>m.posts).flatMap(m=>m.posts.map(([u,v])=>[...SKY.world(m,u,v),m.y0+m.l*LV]));if(K.length<50||K.some(([x,z,y])=>canStand(x,z,y)))return{fail:'you can walk through a column'};
     for(let i=0;i<2400;i++){
       cam.position.set(q.x,q.y+1.6,q.z);if(i%800==1)C.L.forEach(c=>{if(c.nd)c.nd.food=c.nd.water=c.nd.fun=c.nd.clean=.3});
       C.L.forEach((c,j)=>P[j]=c.p&&!(c.legs[0]&&c.legs[0].k=='hatch')&&!c.ride?c.p.clone():null);C.step(.05,i*.05);
       C.L.forEach((c,j)=>{if(!P[j]||c.ride)return;const d=c.p.distanceTo(P[j]);if(d<.2)walked+=d;if(d>3.2){gone++;if(Math.min(P[j].distanceTo(cam.position),c.p.distanceTo(cam.position))<39)far.push(c.w.n+' '+Math.round(d)+' m')}})
+      if(i%3==0)for(const c of C.L)if(c.p&&!c.out&&c.legs.length&&K.some(([x,z,y])=>Math.abs(c.p.y-y)<.5&&Math.hypot(c.p.x-x,c.p.z-z)<.12))pole.add(c.w.n);
     }
-    return{people:C.L.length,walked:Math.round(walked),gone,fail:!C.L.length?'nobody lives there':walked<40?'nobody walks anywhere: '+walked:far.length?'somebody vanished in plain sight: '+far.slice(0,4).join(', '):0}`);
+    return{people:C.L.length,walked:Math.round(walked),gone,pole:pole.size,fail:!C.L.length?'nobody lives there':pole.size?'walked through a column: '+[...pole].join(', '):walked<40?'nobody walks anywhere: '+walked:far.length?'somebody vanished in plain sight: '+far.slice(0,4).join(', '):0}`);
   await run('finished city, sixty people',`const C=F.COLONY,L=C.L,wrong=[],want=(ok,t)=>ok||wrong.push(t),since=new Map;want(L.length==60&&C.MOST==60,L.length+' people of '+C.MOST);want(TOWN.beds()>=60,TOWN.beds()+' beds');
     want(new Set([...PEOPLE.WHO,...PEOPLE.MORE].map(w=>w.n)).size==60,'two people have one name');let most=0;const t0=performance.now();let steps=0;
     for(let i=0;i<4000&&performance.now()-t0<150000;i++){steps=i;F.city.time=(.42+i*.1/420)%1;cam.position.set(-72,26,80);D.p.copy(cam.position);C.step(.1,i*.1);

@@ -131,7 +131,6 @@ function bought(c,q){
   GOODS.sell(q);
   const k=['iron','sand','copper'].reduce((a,b)=>G.res[b]<G.res[a]?b:a);
   G.res[k]++;
-  c.bag=45;
   resHud()
 }
 function find(c){
@@ -161,7 +160,6 @@ function tick(c,dt){
   n.clean=Math.max(0,(n.clean??.6)-dt/TUNE.clean);
   n.fun=Math.max(0,(n.fun??.6)-dt/TUNE.fun);
   n.treat=Math.max(0,(n.treat||0)-dt/TUNE.treat);
-  c.bag=Math.max(0,(c.bag||0)-dt);
   n.table=Math.max(0,(n.table||0)-dt/900);
   if(c.pose=='sleep')n.bed=1;
   else if(c.pose=='floor')n.bed=0
