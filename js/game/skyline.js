@@ -431,6 +431,14 @@ function fill(m,id){
   }
   return[n,left]
 }
+// what filling it with this theme would put down now, to show the price first
+function planned(m,id){
+  const plan=HOMES.planOf(m.t,id),was=m.plan,L=[];
+  if(plan)m.plan=plan;
+  for(const[o,t,x,z,r,,up]of layout(m,id))if(clearFor(o,t,x,z,r,L))L.push({t,x,z,y:o.y0+o.l*LV+(up||0),r});
+  if(was)m.plan=was;else delete m.plan;
+  return L
+}
 // the windows of a whole floor. Free, and you can change your mind
 const GLASS={clear:'Clear glass',frost:'Frosted glass',tall:'Solid walls with tall windows',port:'Solid walls with portholes'};
 function windows(m){
@@ -460,7 +468,16 @@ function themes(m){
       say(k?`${k} pieces placed${left?`. Not enough materials for ${left} more`:''}`:left?'Not enough materials for this':'There is no room left on this floor')
     },'go']),
     ['Back',()=>{closeCard();lock()}]
-  ])
+  ]);
+  $('card').classList.add('fill');
+  // one price at a time, so the card is there at once
+  const mine=D.card,next=()=>{
+    const q=A.shift();
+    if(!q||D.card!=mine||$('card').hidden)return;
+    FURNISH.tag(q[0],planned(m,q[1]));
+    setTimeout(next)
+  };
+  next()
 }
 
 /* ---- rides ---- */
@@ -637,5 +654,5 @@ function sample(g,t,ghost){
   o.position.set(GARDEN[0],0,GARDEN[1]);
   g.add(o)
 }
-return{THEME,GLASS,windows,fill,themes,port,ports,face,solid,stand,holds,bowl,water,fit,spans,liftAt,lifts,isLift,fits,tall,topOf,grow,raise,above,spec,stacks,walls,furnish,aimLift,go,ask,levelOf,doorOf,ride:ride1,step,held,sample,mid,own,world,has}
+return{THEME,GLASS,windows,fill,planned,themes,port,ports,face,solid,stand,holds,bowl,water,fit,spans,liftAt,lifts,isLift,fits,tall,topOf,grow,raise,above,spec,stacks,walls,furnish,aimLift,go,ask,levelOf,doorOf,ride:ride1,step,held,sample,mid,own,world,has}
 })();

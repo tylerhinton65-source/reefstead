@@ -301,9 +301,9 @@ The look every room and new building shares: pearl white frames, panels with rea
 - Fittings on solid walls stay out of the band from .9 to 2.4 high, where pictures and cupboards hang.
 
 ### Fill this room (`js/game/furnish.js`, `FURNISH`)
-For players who don't want to decorate every corner. "Fill this room" is a button on a room's card and the first picture in the Furniture tab. Pick a style, and the pieces go in one by one, paid for like any other. Then: Keep it, Try another look, Another style, or Take it all back for a full refund.
+For players who don't want to decorate every corner. "Fill this room" is a button on a room's card, the wide first picture in the Furniture tab, and F in any room. A small sign (`#fillTip`) says so for 15 seconds when you walk into a room with fewer than three pieces of furniture. Pick a style: every button shows what it will cost (`plan` runs first, `tag` writes the price), and "Fill this floor" does the same (`SKY.planned`). The pieces go in one by one, paid for like any other. Then: Keep it, Try another look, Another style, or Take it all back for a full refund.
 - A style in `STYLES` is a list of steps for a room of n squares: a group against a wall (`SETS`: a bed with a nightstand, a kitchen row, a television with a couch facing it), a single piece, a rug, a pot or a picture. New furniture only shows up here if you add it to a style, `POTS` or `PICS`.
-- What is already in the room stays. Doors, stairs, people and the way between them stay clear: `reach` floods the floor to check. Tall things avoid windows, and pictures and wall cupboards need a solid wall.
+- What is already in the room stays. Doors, stairs, people and the way between them stay clear: `reach` floods the floor to check. Paths are at least 68 cm wide, and `FRONT` lists the floor that stays free in front of fridges, stoves, sinks, counters and lockers: a new piece with a door or a drawer goes in there. Tall things avoid windows, and pictures and wall cupboards need a solid wall.
 - If materials run out, the rest is left out and the card says how many.
 - `FURNISH.plan(m,style,seed)` only makes the list. The same seed gives the same room.
 

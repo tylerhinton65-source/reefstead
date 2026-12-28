@@ -718,7 +718,7 @@ function modCard(q){
   if(SKY.stacks(m.t))A.push(['Add a floor on top',()=>{closeCard();SKY.raise(m)},'go']);
   if(SKYP(m.t)&&!SKYP(m.t).solo)A.push(['Fill this floor',()=>{closeCard();SKY.themes(m)},'go']);
   if(SKY.stacks(m.t))A.push(['Windows',()=>{closeCard();SKY.windows(m)},'go']);
-  if(FURNISH.fits(m))A.push(['Fill this room',()=>FURNISH.open(m),'go']);
+  if(FURNISH.fits(m)&&!TECH.no('auto'))A.push(['Fill this room',()=>FURNISH.open(m),'go']);
   A.push(['Lower',()=>FIX.raise(m,-1)],['Raise',()=>FIX.raise(m,1)],['Move',()=>FIX.move({m})],['Take apart',()=>dropModule(m),'bad'],['Close',()=>{closeCard();lock()}]);
   card(PIECES[m.t].n,q.wall&&WALLS[q.e]?'Swap this wall, move this piece with everything in it, or raise and lower the whole base.':'Raise and lower move the whole base.',A)
 }
@@ -1243,6 +1243,7 @@ function baseStep(dt,t){
   const p=cam.position,less=closer();
   HOME.step(t);
   SHOWS.step(t);
+  FURNISH.step(dt);
   OUTSIDE.step(dt);
   SKY.step(dt);
   MONUMENTS.step(dt,t);
@@ -1319,7 +1320,7 @@ function drawParts(){
     else if(G.story){
       const c=document.createElement('div');
       c.className='cost';
-      if(!COST[k].some(Boolean))c.textContent='Free';
+      if(k=='auto')c.textContent='Pay per piece';else if(!COST[k].some(Boolean))c.textContent='Free';
       RK.forEach((q,j)=>{
         const n=COST[k][j];
         if(!n)return;
@@ -1332,8 +1333,8 @@ function drawParts(){
       HAUL.tag(k,c);
       b.append(c)
     }
-    b.className=shut?'lock':bp&&bp.t==k||hold&&hold.t==k?'on':GUIDE.wants(k)?'want':'';
-    b.setAttribute('aria-label',PN(k)+(shut?', locked':G.story?', costs '+[...RK.map((q,j)=>COST[k][j]+' '+q),HAUL.words(k)].filter(Boolean).join(', '):''));
+    b.className=shut?'lock':k=='auto'?'big':bp&&bp.t==k||hold&&hold.t==k?'on':GUIDE.wants(k)?'want':'';
+    b.setAttribute('aria-label',PN(k)+(shut?', locked':k=='auto'?', you pay for each piece':G.story?', costs '+[...RK.map((q,j)=>COST[k][j]+' '+q),HAUL.words(k)].filter(Boolean).join(', '):''));
     b.onclick=()=>shut?say(shut):bp&&bp.t==k?(cancel(),lock()):TYPES[k]?hold&&hold.t==k?cancel():D.dry||D.in?say('Swim outside to build this'):begin(k):NEEDS.tool(k)?NEEDS.make(k):D.in?say('Swim outside to build this'):beginPart(k);
     return b
   };
