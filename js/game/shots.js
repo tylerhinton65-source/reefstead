@@ -165,7 +165,11 @@ const town=(time=.42,skip=['mjerry'])=>{
   // the one square farm dome in there becomes a round one, like in a new game
   const old=SHOWCASE.TOWNS.flat().find(m=>m[0]=='farmdome');
   if(old)old[0]='domeF';
-  SHOWCASE.stage(time,skip); // Tyler, Dec 27: Jerry's statue stays out of the pictures
+  try{
+    SHOWCASE.stage(time,skip) // Tyler, Dec 27: Jerry's statue stays out of the pictures
+  }finally{
+    if(old)old[0]='farmdome'
+  }
   swim()
 };
 // let the place fill up: landmarks are built a little each frame, fish arrive, plants grow in
@@ -635,11 +639,12 @@ LIST.push({name:'The Hanging Gardens',no:12,sec:3,async set(){
   await settle(9)
 },each(){hold(.42)}});
 
-LIST.push({name:'Glowing mushrooms',no:11,sec:2.75,async set(){
+LIST.push({name:'Glowing willows',no:11,sec:2.75,async set(){
   plain(.42);
   UNDER.go('wood');
   const w=(...q)=>UNDER.world(...q).toArray();
-  this.pose=flight([w(27,-25,0),w(33,-26,.5),w(39,-26.6,1)],[w(60,-30,3),w(66,-30,3)],this.sec);
+  // towards the big blue willow in the middle. The lake stays a secret (Tyler, Dec 28)
+  this.pose=flight([w(63,-27.5,4),w(66,-28,.5),w(69,-28,-3)],[w(80,-27,-13),w(81,-26.5,-13)],this.sec);
   await settle(8)
 },each(){hold(.42)}});
 
@@ -757,7 +762,7 @@ async function film(which,live,to){
   api.on=api.rush=true;
   RIDERS.TUNE.see.fill(130); // people in the trains show from further off
   try{
-    q=live?null:to||await camera(which.length>4?28e6:5e7); // all of them have to stay under 400 MB
+    q=live?null:to||await camera(which.length>4?32e6:5e7); // all of them have to stay under 400 MB
     if(!live&&!q)throw Error('This computer has no way to make the video file. Hold Shift with the number and record the screen instead.');
     if(!live){
       api.wide=to?to.wide:W;
