@@ -10,5 +10,5 @@ const pack=o=>{ // only the corners in use, then: 3 numbers of 16 bits for each 
   K.forEach((v,j)=>{for(let e=0;e<3;e++){d.setInt16(j*6+e*2,Math.round(o.p[v*3+e]*8192),true);d.setInt8(n*6+j*3+e,Math.round(o.n[v*3+e]*127))}d.setUint8(n*9+j,Math.round((o.s?o.s[v]:1)*255))});
   const at=n*10;I.forEach((v,j)=>d.setUint16(at+j*2,v,true));
   let s='';for(const b of a)s+=String.fromCharCode(b);return[n,I.length,btoa(s)]};
-return{jerry:[...pack(BAKED.jerry),{mug:BAKED.jerry.mug,mug2:BAKED.jerry.mug2}],diver:[...pack(BAKED.diver),{hand:BAKED.diver.hand}],visor:[...pack(BAKED.visor),{}]}
+return{jerry:[...pack(BAKED.jerry),{mug:BAKED.jerry.mug,mug2:BAKED.jerry.mug2,pile:BAKED.jerry.pile}],diver:[...pack(BAKED.diver),{hand:BAKED.diver.hand}],visor:[...pack(BAKED.visor),{}]}
 })()
