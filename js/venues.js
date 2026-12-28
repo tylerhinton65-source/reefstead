@@ -621,9 +621,9 @@ Object.assign(PIECES,{
   gym:{n:'Gym',w:2,d:1,shell:'roomM',kit:[['tread',-.75,-1.22,0],['tread',.75,-1.22,0],['dumb',-.8,1.85,PI],['pbag',.95,1.6,PI],['towels',-4.1,-1.88,0],['snake',4.2,-1.7,0],['fern',-4.2,1.7,0]]},
   cinema:{n:'Movie theater',w:2,d:2,shell:'roomL',dark:1,kit:[['cscreen',0,-4.12,0],['carpet',0,-.55,0],...[-1.65,-.4,.85].flatMap(z=>[['cseats',-1.9,z,PI],['cseats',1.9,z,PI]]),['snack1',0,3.65,PI],
     ['pframe',-4.5,0,H],['pframe',4.5,0,-H],['ticket',4.0,4.0,PI+PI/4],['reels',-4.05,4.05,PI-PI/4],['palm',-4.1,-4.1,0],['snake',4.15,-4.15,0]]},
-  swim:{n:'Swimming pool room',w:2,d:2,shell:'roomL',kit:[['pool',0,0,0],['lounge',-.95,3.55,PI],['parasol',0,3.7,0],['lounge',.95,3.55,PI],['hottub',0,-3.55,0],
+  swim:{n:'Swimming pool room',w:2,d:2,shell:'roomL',kit:[['pool',.32,0,0],['lounge',-.95,3.55,PI],['parasol',0,3.7,0],['lounge',.95,3.55,PI],['hottub',0,-3.55,0],
     ['guard',-3.95,0,H],['floats',4.3,0,-H],['palm',-4.1,4.1,0],['towels',4.05,-4.3,0],['fern',-4.1,-4.1,0],['snake',4.15,4.15,0]]},
-  shops:{n:'Shops',w:2,d:2,shell:'roomL',kit:[['clothes1',0,-3.4,0],['books1',-3.4,0,H],['flowers1',3.4,0,-H],['sofa',0,3.95,PI],['rug2',0,0,0],['palm',0,0,0],
+  shops:{n:'Shops',w:2,d:2,shell:'roomL',kit:[['clothes1',0,-3.4,0],['books1',-3.4,.5,H],['flowers1',3.4,.5,-H],['sofa',0,3.95,PI],['rug2',0,0,0],['palm',0,0,0],
     ['palm',-4.1,4.1,0],['monst',4.05,4.05,0],['lampf',-4.2,-4.2,0],['lampf',4.2,-4.2,0]]}
 });
 const COST={shower:[2,2,2],wc:[1,2,1],basin:[1,2,1],towels:[1,1,0],ltable:[3,1,0],barc:[4,3,1],juke:[2,1,3],tread:[4,1,2],dumb:[3,0,0],pbag:[2,1,0],cscreen:[4,3,4],cseats:[3,2,0],popc:[2,1,1],cposter:[1,1,0],pool:[8,10,3],lounge:[1,1,0],shclo:[4,2,0],shgift:[4,2,1],shflo:[3,3,0]};
