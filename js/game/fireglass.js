@@ -113,6 +113,7 @@ function show(l){
 }
 // a track or a mine is taken away: what was there is yours
 function lose(q){
+  if(q.t=='mine'&&q.p!=4)return void MINES.empty(q);
   const n=(q.load||0)+(q.t=='mine'||q.t=='station'?q.bin||0:0);
   q.load=q.bin=0;
   if(n&&G.story)earn(n)
