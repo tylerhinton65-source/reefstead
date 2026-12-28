@@ -613,6 +613,11 @@ Red rock country under the sea (Dec 27 2026): striped stone pillars with caps, s
 - `planter`, `clear` and `rough` come from `embers.js`: use them for the next region as well.
 - A stone you build over is hidden, and so is what you bump into (`off`).
 
+### Low plants on the bare sand (`js/game/scrub.js`, `SCRUB`)
+Tyler, Dec 28 2026: the bigger sandy areas round the Painted Arch needed plants. Four small ones, like a desert in bloom (Claude's pick): silvery sage, red paintbrush, golden bunch grass and flower cushions. They grow in drifts of one kind over all of Table Reefs, only where there is no grass, and never on steep rock, stones, ore, pools or the path through the arch (8 m wide, kept open for filming).
+- About 230 for each 40 m square (90 on a phone), a detailed model within 30 m of the middle of the square and none past 80 m. `KEEP` draws 60% of them on Medium and 38% on Low. At the arch they add about 0.7 million triangles on High.
+- `DRIFT` holds the kinds, sizes and colours; `thick` in `sow` says how closely they stand. They sway with the material of the tube worms, so there is no extra effect to prepare.
+
 ## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome in `game/reef.js`, `game/drift.js`)
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.
 - The beams are drawn in the quarter-size glow pass, 14 short steps a pixel, stopped by the depth picture so hills and buildings cut them. Phones have no depth picture, so theirs reach less far and are fainter. Light close to you is left out, or your hands turn milky. In that loop use `textureLod`: Windows gets slow to prepare plain texture reads in loops.

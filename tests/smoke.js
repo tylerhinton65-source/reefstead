@@ -170,8 +170,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     // open water round the arch and along the path that leads through it
     let tight=0;for(let d=-32;d<33;d+=2)for(const w of[-3,0,3])if(Math.abs(d)>5&&A.solid(b.x+Math.sin(b.r)*d+Math.cos(b.r)*w,b.y+4,b.z+Math.cos(b.r)*d-Math.sin(b.r)*w))tight++;
     for(let i=0;i<20;i++){keep(R.x-1.6,R.y+2,R.z-.4);F.step(1/30)}const air=PAINTED.air,made=PAINTED.made;
+    // low plants cover the sand (scrub.js), but not the path
+    const low=scene.children.filter(o=>/^b_\\w+[^+]$/.test(o.userData.kd||'')).flatMap(o=>Array.from({length:o.instanceMatrix.count},(_,i)=>({x:o.instanceMatrix.array[i*16+12],z:o.instanceMatrix.array[i*16+14]}))),onPath=low.filter(q=>{const x=q.x-b.x,z=q.z-b.z,c=Math.cos(b.r),s=Math.sin(b.r);return Math.abs(x*c-z*s)<3.9&&Math.abs(x*s+z*c)<19}).length;
     const finds=[...LOOT.items.filter(q=>/^arch[23]$/.test(q.key)),...PLACES.items.filter(q=>q.id=='arch2').map(q=>({x:q.m.position.x,y:q.y,z:q.m.position.z}))].filter(q=>A.inRoom(q.x,q.y+.1,q.z)).length;for(let i=0;i<70;i++){keep(18,F.H(18,22)+3,22);F.step(1/30)}F.load(was);
-    return{air,finds,garden:A.garden.length,corals,fail:!made?'it was never made':shut.length?'the way through the hideout is shut at '+shut[0]:tight?'a stone stands on the path through the arch':!air?'no air in the hideout':finds!=3?'finds in the wrong place':0}`);
+    return{air,finds,garden:A.garden.length,corals,low:low.length,fail:!made?'it was never made':low.length<200?'only '+low.length+' low plants on the sand':onPath?onPath+' low plants on the path':shut.length?'the way through the hideout is shut at '+shut[0]:tight?'a stone stands on the path through the arch':!air?'no air in the hideout':finds!=3?'finds in the wrong place':0}`);
   await run('ring chimes',`const was=F.dump(),K=CHIMES,b=PLACES.sites.find(b=>b.t=='ring'),c=Math.cos(b.r),s=Math.sin(b.r),W=(x,y,z)=>[b.x+x*c+z*s,b.y+y,b.z-x*s+z*c],Y=PLACES.list.ring.Y;if(D.in)F.podOut();K.now=true;
     const stand=(from,at,n=3)=>{const e=W(...from),t=W(...at),d=t.map((v,i)=>v-e[i]);for(let i=0;i<n;i++){D.on=true;D.in=false;D.dry=false;D.p.set(...e);D.v.set(0,0,0);G.air=99;D.yaw=Math.atan2(-d[0],-d[2]);D.pit=Math.atan2(d[1],Math.hypot(d[0],d[2]));F.step(1/30)}return blocked(...e)};
     K.load({});stand([0,Y+3,15],[0,Y+4,0],20);const labels=[],shut=[];
