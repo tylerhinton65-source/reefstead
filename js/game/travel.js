@@ -146,7 +146,13 @@ const add=(t,text)=>{
   return b
 };
 function list(){
-  el.innerHTML='<b>Travel to</b>';
+  el.innerHTML='';
+  // the fog of a normal game, to see the map as a player does
+  const fog=add('fog',CHART.fogged?'Show everything':'See it with fog');
+  fog.onclick=()=>{CHART.fogged=!CHART.fogged;list()};
+  const title=document.createElement('b');
+  title.textContent='Travel to';
+  el.append(title);
   const pod=city.b.some(b=>b.t=='pod');
   if(home())add('base','Back to base');
   if(SHIP.b)add('boat','Back to the boat');

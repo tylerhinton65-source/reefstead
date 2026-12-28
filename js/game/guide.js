@@ -186,13 +186,13 @@ const STEPS=[
     tip:()=>`Solar stops at night, so batteries or turbines take over. One oxygen generator is enough for ${SUPPORT.OXYGEN} people, and you count too.`},
 
   // hour two: comfort for the people you have, a second mine so you stop cutting ore, and back to the ship for the rest
-  {id:'bath',in:10,want:'bath',done:()=>TOWN.has('clean')||!COLONY.here,wait:600,
-    say:()=>make('bath',D.menu?press('the '+PN('bath').toLowerCase()):'Your people would love a shower. Build them a bathroom'),
+  {id:'bath',in:10,want:()=>ROUND.now('bath'),done:()=>TOWN.has('clean')||!COLONY.here,wait:600,
+    say:()=>make(ROUND.now('bath'),D.menu?press('the '+PN(ROUND.now('bath')).toLowerCase()):'Your people would love a shower. Build them a bathroom'),
     tip:()=>'Happy people bring new ones: at 50 happiness a boat can come every day. The people panel says what they miss.'},
-  {id:'eat',in:10,want:'canteen',done:()=>base.it.some(q=>ITEMS[q.t].eat)||!COLONY.here,wait:600,
-    say:()=>make('canteen',D.menu?press('the '+PN('canteen').toLowerCase()):'Give them a place to eat together: build a canteen, or put a table and chairs in a room'),
+  {id:'eat',in:10,want:()=>ROUND.now('canteen'),done:()=>base.it.some(q=>ITEMS[q.t].eat)||!COLONY.here,wait:600,
+    say:()=>make(ROUND.now('canteen'),D.menu?press('the '+PN(ROUND.now('canteen')).toLowerCase()):'Give them a place to eat together: build a canteen, or put a table and chairs in a room'),
     tip:()=>'A meal at a table counts for more than a snack standing up.'},
-  {id:'more',in:10,want:['bunk','dorm'],done:()=>TOWN.beds()>=SIX||!COLONY.here,wait:600,
+  {id:'more',in:10,want:()=>['bunk',ROUND.now('dorm')],done:()=>TOWN.beds()>=SIX||!COLONY.here,wait:600,
     say:()=>make('bunk',D.menu?press('a bed or a dorm'):`More people would come if they had somewhere to sleep. Make it ${SIX} beds: ${TOWN.beds()} of ${SIX}`),
     tip:()=>'One bed for each. Whoever wants to come asks first, and you say yes or no.'},
   {id:'mine2',in:10,want:'mine',done:()=>mines().length>1||!ore(),wait:480,

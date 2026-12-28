@@ -49,8 +49,7 @@ css.textContent=`#dock #folkSay{box-sizing:border-box;width:max-content;max-widt
 #folk .top img,#folk .top i{display:block;width:132px;height:132px;border-radius:12px;background:radial-gradient(80% 80% at 50% 35%,#59c8cf73,#0d303d)}
 #folk p{margin:4px 0 0;font-size:16px;line-height:1.45;color:var(--ink)}#folk .soft{color:var(--soft)}#folk .row{display:flex;gap:12px;align-items:center;justify-content:space-between}#folk .row button{flex:none;padding:8px 14px}
 #folk ol{margin:4px 0 0;padding-left:22px;font-size:16px;line-height:1.45}#folk li{margin-top:6px}
-#crew .life{margin:4px 16px 8px}#crew .life h3{margin:14px 0 2px;font-size:15px;color:var(--gold)}#crew .life p{margin:4px 0 0;font-size:16px;line-height:1.35;color:var(--ink)}#crew .life span{color:var(--soft)}
-#crew ul li button.who{justify-self:start;min-width:84px;min-height:36px;padding:4px 12px;font-size:16px}#crew ul li{grid-template-columns:auto 1fr;align-items:center}
+#crew .life{margin:12px 2px 0}#crew .life h3{margin:14px 0 2px;font-size:16px;color:var(--gold)}#crew .life p{margin:4px 0 0;font-size:16px;line-height:1.35;color:var(--ink)}#crew .life span{color:var(--soft)}
 @media(max-width:480px){#folk .top{grid-template-columns:96px 1fr}#folk .top img,#folk .top i{width:96px;height:96px}}`;
 document.head.append(css);
 const card=document.createElement('div');
@@ -468,7 +467,7 @@ addEventListener('keydown',e=>{
 function panel(){
   const d=el('div','life');
   d.append(el('h3','','Wishes'));
-  if(!wishes.length)d.append(el('p','soft','Everybody has what they need for now.'));
+  if(!wishes.length)d.append(el('p','soft','No special wishes right now.'));
   for(const w of wishes){
     const p=el('p','',`${name(w.id)} ${what(w)}. `);
     p.append(el('span','',w.got?`It came true! Say hello to ${name(w.id)}.`:how(w)));

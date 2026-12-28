@@ -32,13 +32,13 @@ const PACKS={
     lit:'And the star plate has lit up. It points to something very big, far out on the sand. It is on your map now.',
     way:'When you like: the star plate points to something big'},
   ...(PORT?{harbor:{l:'Farewell Harbor',opens:['manatee'],words:'the Manatee, the biggest sub of all',
-    near:130,say:'harbor',first:1,sign:'Harbor?',
-    lit:'And the strange parts have started to pull, gently, all the same way, to a harbor that is on no chart. It is on your map now.',
+    near:130,say:'harbor',first:1,sign:'A strange pull',
+    lit:'And the strange parts have started to pull, gently, all the same way, to a place that is on no chart. It is on your map now.',
     way:'When you like: the strange parts all pull the same way'}}:{}),
   atlantis:{l:'Atlantis',opens:['grand','long','wide','oval','twist','spire','pyr','mpos',...(PORT?[]:['manatee'])],was:['manatee'],
     words:'the grand dome, five new kinds of tower, a pyramid, the giant Poseidon for your own base, '+(PORT?'and towers as tall as you like':'towers as tall as you like, and the Manatee, the biggest sub of all'),
     near:230,say:'atlantis',
-    first:1,few:10,sign:'Atlantis?',
+    first:1,few:10,sign:'The last heading',
     lit:PORT?'And now you know where every ship in that harbor was going. It is on your map now. You quit your job for this.':
       'And the strange parts have started to pull, gently, all the same way: far out, and deep. It is on your map now. You quit your job for this.',
     way:'When you like: '+(PORT?'go where all those ships were going':'the strange parts all pull the same way')},
@@ -49,6 +49,7 @@ const PACKS={
   babylon:{l:'the Hanging Gardens',opens:['edentree','edenpillar','edenpot','edenbowl'],side:1,
     words:'coral trees and tall pillar corals for the sea floor, a small coral tree in a glazed pot, and a hanging garden in a golden stand for your rooms',near:240,say:'eden'}
 };
+for(const l in PACKS)PACKS[l].opens.push(...PACKS[l].opens.filter(id=>PIECES[id+'R']).map(id=>id+'R')); // the same rooms as domes
 const FOOD=['ltable','food1','food7']; // what a canteen needs stays open
 const FEW=7;   // from this many on, the hints name the rooms that are left
 const LATER=[],FLOORS=3; // LATER: locked, but in no pack yet
