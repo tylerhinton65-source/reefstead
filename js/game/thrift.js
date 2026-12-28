@@ -1,0 +1,73 @@
+/* ---------- Work left out that nobody can see ----------
+   One global: THRIFT. The picture stays the same to the last dot.
+   1. Lamps that are switched off. The number of lights must stay the same while playing, so most of them are at 0 most of the time, and
+      the library still worked out how each would shine on every dot. Now it skips those (`if(directLight.visible)`).
+   2. Sending the graphics card each shape's layout only once.
+   The 3D library remembers how the numbers of a shape are laid out once per shape. But meshes that draw many of a thing at a time (`InstancedMesh`)
+   have places of their own, so whenever two of them share a shape, the library sent the whole layout again for each of them, every frame. In the
+   finished city that was more than half of everything sent. Here each of them gets a memory of its own: `own` hands the library a stand-in
+   that is the shape in everything but its number, and the number is what the library remembers it by.
+   THRIFT.on=false switches the second one off, to compare. It leans on three.js r160: check it again if `lib/` ever changes. */
+const THRIFT=(()=>{
+const C=T.ShaderChunk;
+C.lights_fragment_begin=C.lights_fragment_begin.replace(/RE_Direct\( directLight/g,'if(directLight.visible)RE_Direct( directLight');
+// for chips built into the processor (loading.js): shadows with 4 looks at the shadow map for each dot, not 24. Their edges are a little harder
+function plainShadows(){
+  const a=C.shadowmap_pars_fragment,i=a.indexOf('shadow = (',a.indexOf('SHADOWMAP_TYPE_PCF_SOFT')),j=a.indexOf('#elif',i),
+    at=(x,y)=>`texture2DCompare(shadowMap,uv+vec2(${x},${y}),shadowCoord.z)`;
+  if(i<0||j<0)return;
+  C.shadowmap_pars_fragment=a.slice(0,i)+`shadow=mix(mix(${at('0.','0.')},${at('dx','0.')},f.x),mix(${at('0.','dy')},${at('dx','dy')},f.x),f.y);\n`+a.slice(j)
+}
+const mine=new WeakMap,shapes=new WeakMap,api={on:true,plainShadows};
+let next=-1;
+// the library's own way to let go of a shape, asked to forget only the layouts of this stand-in
+function forget(q){
+  const f=q.s.clean;
+  if(q.gone)return;
+  q.gone=true;
+  q.s.L.delete(q);
+  if(!f)return;
+  f({target:{id:q.p.id,index:null,attributes:{},morphAttributes:{},removeEventListener(){}}});
+  gl.info.memory.geometries++
+}
+const lost=new FinalizationRegistry(L=>L.forEach(forget));
+function shapeOf(g){
+  let s=shapes.get(g);
+  if(s)return s;
+  const l=g._listeners&&g._listeners.dispose;
+  shapes.set(g,s={clean:l&&l.find(f=>f.name=='onGeometryDispose'||/geometries--/.test(f)),L:new Set});
+  // when the shape leaves the card, so do the layouts made for it
+  g.addEventListener('dispose',function gone(){
+    g.removeEventListener('dispose',gone);
+    for(const q of s.L)forget(q);
+    shapes.delete(g)
+  });
+  return s
+}
+function own(o,g){
+  const s=shapeOf(g);
+  // nothing to clean up with: do it the library's way
+  if(!s.clean)return g;
+  let L=mine.get(o);
+  if(!L){
+    mine.set(o,L=[]);
+    lost.register(o,L);
+    o.addEventListener('dispose',()=>{
+      L.forEach(forget);
+      L.length=0
+    })
+  }
+  for(const q of L)if(q.g==g&&!q.gone)return q.p;
+  for(let i=L.length;i--;)if(L[i].gone)L.splice(i,1);
+  // near and far versions of a shape, but never a growing pile
+  if(L.length>3)forget(L.shift());
+  const p=Object.create(g),q={g,p,s,gone:false};
+  Object.defineProperty(p,'id',{value:next--});
+  L.push(q);
+  s.L.add(q);
+  return p
+}
+const draw=gl.renderBufferDirect;
+gl.renderBufferDirect=(c,s,g,m,o,r)=>draw(c,s,api.on&&o.isInstancedMesh?own(o,g):g,m,o,r);
+return api
+})();

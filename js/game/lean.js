@@ -1,6 +1,7 @@
-/* ---------- Low: plainer shapes for everything that is not right in front of you ----------
-   For laptops without a real graphics card, whose limit is the number of triangles. Works on level 3 and 4 only: High and Medium never
-   come in here. It looks through the scene by itself, so new plants, wrecks and places need nothing extra. What FARAWAY and CLOSEBY
+/* ---------- Plainer shapes for what is far off, and on Low for everything that is not right in front of you ----------
+   The number of triangles is the limit in a busy place, on a laptop without a real graphics card most of all. High and Medium only
+   change what is so far off that a corner more or less is smaller than about a dot on the screen (`FINE`), and never cut or dim
+   anything. It looks through the scene by itself, so new plants, wrecks and places need nothing extra. What FARAWAY and CLOSEBY
    already look after (buildings, the boat, the most detailed plants of the home reef) is left to them.
    - Plants, rocks and ore drawn many at a time: the ones close to you keep their real shape, the rest get a plain one (`split`).
      Both are children of the real mesh, which is only switched off, so its owner can go on hiding, moving and recoloring it.
@@ -14,10 +15,15 @@ const KIT=new Set(['position','normal','color','mk','uv']),
   BLOCK=24000,        // a single shape with more triangles than this is cut into blocks,
   SIDE=11,            // this many metres wide or more, so those behind you cost nothing
   FEW=1600,           // and wide enough to hold about this many triangles, or there would be too many blocks
-  REAL=[9,6],         // how far the real shape reaches on Low and on the lowest level, plus a bit for tall things
+  REAL=[45,45,30,9,6], // how far the real shape reaches on each level, plus a bit for tall things
+  FINE=[.03,.042,.06], // how rough a plain shape may be on High and Medium, as a part of its size,
+  ROUGH=[.06,.085,.12,.16], // and on Low
+  FISH=[45,45,30,13,13], // from how far off a school of fish is plain
   MOVE=1.2;           // sort again after swimming this far
-const skip=new WeakSet,plain=new WeakMap,seen=new Map,ball=new T.Sphere,inv=new T.Matrix4,eye=new T.Vector3;
-let on=false,wait=0,todo=[],cut=null;
+const skip=new WeakSet,plains=[new WeakMap,new WeakMap],seen=new Map,ball=new T.Sphere,inv=new T.Matrix4,eye=new T.Vector3;
+let on=false,low=0,plain=plains[0],wait=0,todo=[],cut=null;
+let reach=9;
+const WIDE=Math.tan(.6); // half of what you see while swimming, up and down
 const size=g=>(g.index||g.attributes.position||{count:0}).count/3; // a shape can still be empty
 const ONES=g=>Object.keys(g.attributes).filter(k=>!KIT.has(k)); // numbers each copy has for itself, like the light on a plant in the deep cave
 const made=(g,many)=>{
@@ -36,16 +42,16 @@ function plainOf(g){
   return v
 }
 function*make(g){
-  if(g.userData.far)return g.userData.far;
+  if(low&&g.userData.far)return g.userData.far;
   if(!g.boundingSphere)g.computeBoundingSphere();
   const n=size(g);
   let o;
   // rougher and rougher, until less than half is left
-  for(const k of[.06,.085,.12,.16]){
+  for(const k of low?ROUGH:FINE){
     o=yield*FARAWAY.thinning(g,g.boundingSphere.radius*k);
     if(o.i.length<n*1.35)break
   }
-  return o.i.length<n*2.1&&FARAWAY.shape(o)
+  return o.i.length<n*(low?2.1:2)&&FARAWAY.shape(o)
 }
 let thinner=null; // the shape being made now, a moment each frame
 function thinOut(){
@@ -55,8 +61,9 @@ function thinOut(){
     const s=thinner.next();
     if(!s.done)continue;
     const v=s.value;
-    plain.set(g,v);
-    if(v&&v!=g.userData.far)g.addEventListener('dispose',()=>{plain.delete(g);v.dispose()});
+    const all=plain;
+    all.set(g,v);
+    if(v&&v!=g.userData.far)g.addEventListener('dispose',()=>{all.delete(g);v.dispose()});
     thinner=null;
     todo.shift();
     return
@@ -115,18 +122,21 @@ function split(e){
   e.a.material=e.b.material=im.material;
   eye.copy(cam.position).applyMatrix4(inv.copy(im.matrixWorld).invert());
   const c=im.instanceColor,sig=im.instanceMatrix.version*4096+im.count+(c?c.version*.001:0);
-  if(e.v==sig&&e.l==level&&eye.distanceTo(e.eye)<MOVE)return;
+  if(e.v==sig&&e.l==level&&e.r==reach&&eye.distanceTo(e.eye)<Math.max(MOVE,e.free))return;
   e.v=sig;
   e.l=level;
   (e.eye||=new T.Vector3).copy(eye);
-  const A=im.instanceMatrix.array,R=g.boundingSphere.radius,L=REAL[level>3?1:0]*(coarse?.7:1);
+  const A=im.instanceMatrix.array,R=g.boundingSphere.radius,L=reach;
+  e.r=L;
+  e.free=1e9;
   const put=[[e.a,0],[e.b,0]];
   e.a.boundingSphere.makeEmpty();
   e.b.boundingSphere.makeEmpty();
   for(let i=0;i<im.count;i++){
     const j=i*16,k=Math.hypot(A[j+4],A[j+5],A[j+6]);
     if(!k)continue;
-    const d=Math.hypot(A[j+12]-eye.x,A[j+13]-eye.y,A[j+14]-eye.z),q=put[d<L+R*k*1.25?0:1],m=q[0],n=q[1]++;
+    const d=Math.hypot(A[j+12]-eye.x,A[j+13]-eye.y,A[j+14]-eye.z),edge=L+R*k*1.25,q=put[d<edge?0:1],m=q[0],n=q[1]++;
+    e.free=Math.min(e.free,Math.abs(d-edge)); // nothing changes places before you have swum this far
     m.instanceMatrix.array.set(A.subarray(j,j+16),n*16);
     if(c)m.instanceColor.array.set(c.array.subarray(i*3,i*3+3),n*3);
     for(const k of e.own){
@@ -274,18 +284,17 @@ function restore(){
   thinner=null
 }
 function step(dt){
-  if(level<3){
-    if(on)restore();
-    on=false;
-    return
-  }
+  if(on&&low!=(level>2?1:0))restore();
+  low=level>2?1:0;
+  plain=plains[low];
   on=true;
+  reach=REAL[level]*(coarse?.7:1)*Math.max(1,Math.round(WIDE/Math.tan(cam.fov*PI/360))); // zoomed in you see more
   if(todo.length)thinOut();
   if(cut)saw();
   if((wait-=dt)<=0){
     wait=.5;
     for(const e of seen.values())e.live=false;
-    dimmer();
+    if(low)dimmer();
     const no=theirs();
     for(const o of scene.children)if(!no.has(o))look(o);
     for(const[o,e]of seen)if(!e.live&&!there(o)){gone(e);seen.delete(o)}
@@ -293,30 +302,32 @@ function step(dt){
   for(const e of seen.values()){
     if(!e.live)continue;
     if(e.im)split(e);
-    else if(wide(e.full))blocks(e);
+    else if(low&&wide(e.full))blocks(e);
     else{
       const o=e.one,s=e.full.boundingSphere||(e.full.computeBoundingSphere(),e.full.boundingSphere);
       ball.copy(s).applyMatrix4(o.matrixWorld);
-      FARAWAY.lite(o,e.full,cam.position.distanceTo(ball.center)-ball.radius,closer(),9000)
+      FARAWAY.lite(o,e.full,cam.position.distanceTo(ball.center)-ball.radius,low?closer():closer()*1.5,9000)
     }
   }
-  for(const s of schools)fish(s,13);
-  for(const s of minnows)fish(s,0)
+  for(const s of schools)fish(s,FISH[level]);
+  for(const s of minnows)fish(s,low?0:18)
 }
 /* ---- fish: how each one swims is stored with its shape, so the plain one borrows that ---- */
 function fish(s,near){ // near: from how far off the plain one is good enough
   const g=s.full||=s.im.geometry;
-  if(s.lite===undefined){
+  if(s.lite===undefined||s.low!=low){
     s.lite=false;
+    s.low=low;
     if(size(g)>150){
       g.computeBoundingSphere();
-      const o=FARAWAY.thin(g,g.boundingSphere.radius*.12);
+      const o=FARAWAY.thin(g,g.boundingSphere.radius*(low?.12:.07));
       s.lite=FARAWAY.shape(o);
       for(const k in g.attributes)if(!s.lite.attributes[k])s.lite.setAttribute(k,g.attributes[k])
     }
   }
+  near*=reach/REAL[level]/(coarse?.7:1);
   const c=cam.position,w=(!near||Math.hypot((s.x??s.cx)-c.x,(s.y??0)-c.y,(s.z??s.cz)-c.z)>near)&&s.lite||g;
   if(s.im.geometry!=w)s.im.geometry=w
 }
-return{step,get busy(){return !!cut||todo.length>0},keep:m=>{skip.add(m)},seen,plainOf}
+return{step,restore,get busy(){return !!cut||todo.length>0},keep:m=>{skip.add(m)},seen,plainOf}
 })();

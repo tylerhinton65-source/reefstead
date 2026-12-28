@@ -1074,7 +1074,7 @@ function step(dt){
     perch(dt)
   }
   if(go.motor&&(go.putt=(go.putt||0)-dt)<0){go.putt=.16;SOUND.play('putt')}
-  if(level<2||++go.n%3==0)gl.shadowMap.needsUpdate=true;
+  if(level<2||++go.n%(level>2?5:3)==0)gl.shadowMap.needsUpdate=true;
   SOUND.update(dt,{on:true,dry:true,depth:0,speed:0,motor:false,day:1,region:'home',mute:true});
   SOUND.near({})
 }

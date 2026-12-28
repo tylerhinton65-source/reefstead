@@ -39,7 +39,7 @@ A calm, first-person 3D city builder under the sea. You swim, build rooms piece 
 | Vehicles | `js/playersub.js js/moresubs.js js/game/subs.js js/game/berths.js js/game/aboard.js js/game/wake.js` |
 | Player and controls | `js/game/gear.js js/arms.js js/game/player.js js/game/hands.js js/game/controls.js js/game/moves.js js/game/unstuck.js js/game/meter.js js/game/film.js js/game/flyby.js js/game/storm.js js/game/shots.js js/game/stills.js js/game/clips.js` |
 | Sound | `js/sound.js js/lines.js js/game/voice.js js/game/noises.js js/game/jukebox.js` and the recordings in `voice/` |
-| Shared: change with care, one agent at a time | `index.html js/boot.js css/boot.css css/notes.css css/style.css css/metal.css css/topbar.css css/office.css css/planner.css css/stills.css css/clips.css js/models.js js/game/core.js js/game/graphics.js js/game/loading.js js/game/lobby.js js/game/main.js` |
+| Shared: change with care, one agent at a time | `index.html js/boot.js css/boot.css css/notes.css css/style.css css/metal.css css/topbar.css css/office.css css/planner.css css/stills.css css/clips.css js/models.js js/game/core.js js/game/graphics.js js/game/thrift.js js/game/loading.js js/game/lobby.js js/game/main.js` |
 
 ## Keep edits easy to combine
 In `js/game/`, write one statement per line and keep lines under about 150 characters where you can. Agents clash when they change the same line.
