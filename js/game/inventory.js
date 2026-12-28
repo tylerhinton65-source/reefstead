@@ -91,21 +91,24 @@ const picOf=id=>{const p=THINGS[id].pic;return thumb[p]||(thumb[p]=partThumb(p))
 /* ---- the window ---- */
 const css=document.createElement('style');
 css.textContent=`#inv{position:fixed;inset:0;z-index:7;display:grid;place-items:center;grid-template-rows:100%;padding:12px;background:#03202cb8}
-#inv>div{width:min(760px,100%);max-height:100%;display:flex;flex-direction:column}
+#inv>div{width:min(860px,100%);max-height:100%;display:flex;flex-direction:column}
 #inv h3:first-child{margin-top:0}
 .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .cell{position:relative;min-height:96px;padding:4px 4px 7px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:14px;line-height:1.15;text-align:center;overflow:hidden}
 .cell img{width:72px;height:54px;transform:scale(1.3);object-fit:contain;margin:auto 0;pointer-events:none}.cell img.mid{transform:scale(1.8)}.cell img.big{transform:scale(2.1)}.cell span{z-index:1}
 .cell svg{width:42px;height:42px;margin:auto 0;fill:none;stroke:#7cc6ff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .cell em{position:absolute;right:6px;top:5px;font-style:normal;font-weight:700;font-size:14px;z-index:1}.cell.out img{opacity:.4}
-.cell.worn{background:var(--well);border-radius:9px;box-shadow:inset 0 1px 3px #000a}
+#inv .cell.worn{background:var(--well);box-shadow:inset 0 1px 3px #000a}#inv .cell.worn:hover{box-shadow:inset 0 0 0 1.5px #5ff0dc80}
 #invQ{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;padding:10px 14px 12px;border-top:2px solid #031a23;background:#031a2380}
 #inv #invQ button{min-height:72px;padding:4px 2px 5px;font-size:12px}#inv #invQ button.free{background:var(--well);box-shadow:inset 0 1px 4px #000c,0 1px #ffffff1c}
 #inv #invQ button.free:hover,#inv #invQ button.over{box-shadow:inset 0 0 0 2px var(--lit)}#invQ .cell img{width:56px;height:42px;transform:scale(1.15)}#invQ .cell img.mid{transform:scale(1.5)}#invQ .cell img.big{transform:translateX(3px) scale(1.7)}
 #invQ kbd{position:absolute;left:6px;top:5px;min-width:20px;padding:3px 0;z-index:1}
-#invT{min-height:44px;margin-top:12px;display:flex;align-items:center;gap:10px;font-size:15px;color:var(--soft)}#invT p{margin:0;flex:1}#invT b{color:var(--ink)}#invT button{padding:0 14px}
-#invR{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:600}#invR i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;transform:rotate(45deg)}
-@media(max-width:560px){#inv{padding:6px}.cells{grid-template-columns:repeat(3,1fr)}#invQ{grid-template-columns:repeat(4,1fr);padding:8px 10px}#inv #invQ button{min-height:58px}#invQ kbd{display:none}#invT{align-items:flex-start}}
+/* what the picked thing is: a card on the right, or under the things on a phone */
+#inv .body{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:0 18px;align-content:start}#inv .body>*{grid-column:1}
+#invT{grid-column:2!important;grid-row:1/9;align-self:start;position:sticky;top:0;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;border-radius:14px;font-size:15px;line-height:1.4;text-align:center;color:var(--soft);background:radial-gradient(70% 45% at 50% 28%,#59c8cf40,#59c8cf00),var(--well);box-shadow:inset 0 0 0 1px #8ff5e424}
+#invT img{width:170px;height:110px;object-fit:contain;filter:drop-shadow(0 6px 6px #00131b80)}#invT p{margin:0}#invT b{display:block;margin-bottom:5px;font-size:20px;line-height:1.15;color:var(--ink)}#invT button{padding:0 14px;width:100%}
+#invR{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:7px}#invR span{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 10px;padding:7px 11px;border-radius:10px;background:var(--well)}#invR i{grid-row:1/3;width:17px;height:17px;clip-path:polygon(50% 0,100% 30%,86% 100%,14% 100%,0 30%);box-shadow:inset 6px 6px 0 -1px #ffffff59,inset -4px -5px 0 -1px #00131b59}#invR b{font-size:18px;line-height:1.1;font-variant-numeric:tabular-nums}#invR small{font-size:13px;color:var(--soft)}
+@media(max-width:560px){#inv{padding:6px}.cells{grid-template-columns:repeat(3,1fr)}#invQ{grid-template-columns:repeat(4,1fr);padding:8px 10px}#inv #invQ button{min-height:58px}#invQ kbd{display:none}#inv .body{display:block}#invT{position:static;min-height:0;margin-top:10px;flex-direction:row;flex-wrap:wrap;text-align:left;padding:10px 12px;gap:10px}#invT img{width:72px;height:50px}#invT p{flex:1 1 170px}#invT b{font-size:17px;margin:0}}
 @media(max-height:480px){.cell{min-height:70px}.cell img{height:36px}#inv #invQ button{min-height:46px}#invQ span{display:none}#invQ img{height:32px}}`;
 document.head.append(css);
 const mk=(t,c,...x)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...x);return e};
@@ -142,7 +145,9 @@ function face(id,b){
   b.ondragstart=e=>e.dataTransfer.setData('text/plain',id);
   return b
 }
-const choose=id=>{pick=pick==id?null:id;draw()};
+let look=null; // a piece of gear or a keepsake you tapped, to read about
+const choose=id=>{pick=pick==id?null:id;look=null;draw()};
+const show=(n,txt,src)=>{pick=null;look=look&&look.n==n?null:{n,txt,src};draw()};
 function draw(){
   if(win.hidden)return;
   sync();
@@ -157,27 +162,36 @@ function draw(){
   const t=mk('div'),q=THINGS[pick];
   t.id='invT';
   if(q){
-    t.append(mk('p','',mk('b','',q.n+'. '),`${q.txt} ${coarse?'Tap':'Click'} a slot below to put it there.`));
+    const i=new Image;
+    i.src=picOf(pick);
+    i.alt='';
+    t.append(i,mk('p','',mk('b','',q.n),`${q.txt} ${coarse?'Tap':'Click'} a slot below to put it there.`));
     if(at(pick)>=0){const b=mk('button','','Take off the bar'),id=pick;b.onclick=()=>off(id);t.append(b)}
-  }else t.append(mk('p','',coarse?'Tap something, then tap a slot below.':'Click something, then a slot below. You can also drag it, or press 1 to 8.'));
+  }else if(look){
+    const i=new Image;
+    i.src=look.src||'';
+    i.alt='';
+    i.hidden=!look.src;
+    t.append(i,mk('p','',mk('b','',look.n),look.txt))
+  }else t.append(mk('p','',mk('b','','What you carry'),coarse?'Tap something, then tap a slot below.':'Click something, then a slot below. You can also drag it, or press 1 to 8.'));
   L.push(t);
   const R=mk('div');
   R.id='invR';
   for(const[n,v,c]of[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],RCOL[k]]),...HAUL.row(),['Food',base.food,'#8fd14f']]){
     const i=mk('i');
     i.style.background=c;
-    R.append(mk('span','',i,`${n} ${v}`))
+    R.append(mk('span','',i,mk('b','',v),mk('small','',n)))
   }
   L.push(mk('h3','','In your stores, for building anywhere'),R);
   const G1=[...GEAR.worn(),...LOOT.gear()];
   if(G1.length){
     const W=mk('div','cells');
     for(const g of G1){
-      const e=mk('div','cell worn');
+      const e=mk('button','cell worn');
       if(g.pic){const p=new Image;p.src=g.pic;p.alt='';e.append(p)}
       else e.innerHTML=`<svg viewBox="0 0 64 68"><path d="${g.icon}"/></svg>`;
       e.append(mk('span','',g.name));
-      e.title=g.txt;
+      e.onclick=()=>show(g.name,g.txt,g.pic);
       W.append(e)
     }
     L.push(mk('h3','','Gear, always on'),W)
@@ -186,11 +200,11 @@ function draw(){
   if(K.length){
     const W=mk('div','cells');
     for(const k of K){
-      const e=mk('div','cell worn'),p=new Image;
+      const e=mk('button','cell worn'),p=new Image;
       p.src=k.pic;
       p.alt='';
       e.append(p,mk('span','',k.name));
-      e.title=k.txt;
+      e.onclick=()=>show(k.name,k.txt,k.pic);
       W.append(e)
     }
     L.push(mk('h3','','Keepsakes you found'),W)
@@ -222,7 +236,7 @@ function toggle(v=win.hidden,quietly){
     unlock();
     keysOff()
   }
-  pick=null;
+  pick=look=null;
   win.hidden=!v;
   draw();
   if(!v&&!quietly&&!menuUp&&$('menu').hidden&&lastPtr=='mouse')lock()

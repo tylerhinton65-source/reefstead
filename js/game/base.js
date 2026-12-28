@@ -1355,7 +1355,7 @@ function drawParts(){
   f.children[1].onclick=()=>FIX.start('apart');
   const t=$('tray'),x=t.scrollLeft,y=t.scrollTop;
   wantPic.clear(); // the tab you are looking at comes first
-  CATALOG.none(!P.some(p=>p[2].length));
+  CATALOG.none(!P.some(p=>p[2].length||p[3]&&p[3].length));
   const piece=k=>{
     const b=document.createElement('button'),i=new Image,s=document.createElement('span');
     i.dataset.t=k;
@@ -1364,7 +1364,8 @@ function drawParts(){
     s.textContent=PN(k);
     b.append(i,s);
     const shut=TECH.no(k);
-    if(shut){const c=document.createElement('div');c.className='cost';c.textContent='Locked';b.append(c)}
+    b.className=shut?'':k=='auto'?'big':bp&&bp.t==k||hold&&hold.t==k?'on':GUIDE.wants(k)?'want':'';
+    if(shut)LOCKS.mark(b,k);
     else if(NEEDS.has(k)){const c=document.createElement('div');c.className='cost';c.textContent='Made';b.append(c)}
     else if(G.story){
       const c=document.createElement('div');
@@ -1382,14 +1383,15 @@ function drawParts(){
       HAUL.tag(k,c);
       b.append(c)
     }
-    b.className=shut?'lock':k=='auto'?'big':bp&&bp.t==k||hold&&hold.t==k?'on':GUIDE.wants(k)?'want':'';
+    b.dataset.k=k;
     b.setAttribute('aria-label',PN(k)+(shut?', locked':k=='auto'?', you pay for each piece':G.story?', costs '+[...RK.map((q,j)=>COST[k][j]+' '+q),HAUL.words(k)].filter(Boolean).join(', '):''));
-    b.onclick=()=>shut?say(shut):bp&&bp.t==k?(cancel(),lock()):TYPES[k]?hold&&hold.t==k?cancel():D.dry||D.in?say('Swim outside to build this'):begin(k):NEEDS.tool(k)?NEEDS.make(k):D.in?say('Swim outside to build this'):beginPart(k);
+    b.onclick=()=>shut?CATALOG.tell(k,true):bp&&bp.t==k?(cancel(),lock()):TYPES[k]?hold&&hold.t==k?cancel():D.dry||D.in?say('Swim outside to build this'):begin(k):NEEDS.tool(k)?NEEDS.make(k):D.in?say('Swim outside to build this'):beginPart(k);
     return b
   };
   // one short list below the other, each under its own heading
-  t.replaceChildren(...P.flatMap(([l,name,L])=>{
+  t.replaceChildren(...P.flatMap(([l,name,L,shut])=>{
     const B=L.map(piece);
+    if(shut&&shut.length)B.push(CATALOG.folded(l,shut));
     if(!name)return B;
     const h=document.createElement('h3');
     h.dataset.l=l;
