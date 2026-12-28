@@ -124,6 +124,7 @@ function sheds(add){
     note((x,y,z)=>Math.abs(x)<W&&z>0&&z<31.6&&y<up(z)&&y>up(z)-4.5,-W,W,0,32);
     for(const s of[-1,1]){blk(k,1.2,10,31.6,s*W,3.4,15.6,SAND);block(s*W,15.6,1.2,31.6,-3,8.4)}
     blk(k,W*2+1.32,8,1.2,0,9.2,31.46,SAND);block(0,31.4,W*2+1.2,1.2,2,13.2);
+    blk(k,W*2,.6,.6,0,13.05,30.6,WOOD,0,0,0,.05,50); // closes the slit between that wall and the gables
     for(let i=0;i<4;i++)for(let j=0;j<6;j++){const x=COL[i],z=2+j*5.6,y=i%3?up(z)-.1:8.3;if(i==2&&j==2){K.fallen(k,x+1,z,.5,.5,3,2.2,up(z));continue}column(k,x,y,z,.55,12.6-y,{ry:0});}
     for(let i=0;i<4;i++){const x=COL[i];blk(k,.9,.7,30,x,12.9,16,WOOD,0,0,0,.05,50);block(x,16,.9,30,12.55,13.25)}
     // wooden rails for the keels to slide on
