@@ -677,6 +677,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     s.cv=null;s.home=true;s.wait=5;berth(s,s.m.position);
     return{trips,back,looks,ms:+ms.toFixed(1),fail:hit?'a sub drove through '+hit:trips<24?'only '+trips+' ways found in '+looks+' looks':!stopped?'it did not stop for a new tower':0}`);
   // a finished city from an older plan: made anew in the same save, or beside it, and never touched once you have built on it
+  // the great tree changes bunch by bunch, and the whole crown is there at every distance
+  await run('finished city, great tree',`const wrong=[],q=F.base.it.find(q=>q.t=='bigtree');if(!q)return{fail:'no great tree'};
+    const c=F.cam,at=c.position.clone(),[petals,turn]=q.g.userData.an[q.g.userData.an.length-1],seen=[];
+    for(const d of[8,18,20,24,30,45,50,58,90]){c.position.set(q.x+d,q.y+4,q.z);turn(petals,3);const L=q.g.children.filter(o=>o.visible&&o.material==mLeaf&&o!=petals),n=L.reduce((s,o)=>s+Math.min(o.geometry.drawRange.count,o.geometry.index.count)/3,0);
+      if(!L.length||n<12000||n>100000)wrong.push(d+' m: '+n+' leaves in '+L.length);seen.push(Math.round(n/1000))}
+    c.position.copy(at);turn(petals,3);if(seen[0]<=seen[8]&&innerWidth>600)wrong.push('the far tree is no lighter');return{seen:seen.join(),fail:wrong.join('; ')}`);
   await run('finished city, nobody vanishes',`const C=F.COLONY,q=F.base.it.filter(q=>ITEMS[q.t].eat)[0],P=[],far=[];if(!q)return{fail:'no table in the finished city'};
     const at=C.L[0].p.clone();let walked=0,gone=0,pole=new Set;F.city.time=.4;
     // the columns by the glass of every tower: nobody walks through one

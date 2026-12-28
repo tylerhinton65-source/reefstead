@@ -77,7 +77,7 @@ try{
   document.documentElement.classList.toggle('notes',notes);
   // loading shows the best places of the game, another one first at every start. The big pictures are for screens wider than 1280 real
   // pixels. A place is fetched when its turn comes, so a quick start only fetches one
-  const BEST=[['atlantis','50% 60%'],['galleon','34% 60%'],['mushrooms','40% 60%'],['arch','50% 70%'],['carrier','44% 60%']];
+  const BEST=[['atlantis','50% 60%'],['galleon','34% 60%'],['arch','50% 70%'],['carrier','44% 60%']];
   const small=matchMedia('(pointer:coarse)').matches||Math.max(innerWidth,innerHeight*16/9)*(devicePixelRatio||1)<1300;
   let turn=0;
   try{
