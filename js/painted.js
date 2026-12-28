@@ -379,10 +379,15 @@ function make(H,small){
     k.pipe(ring,.014,'#4a3a34');
     ring.forEach((q,i)=>{if(i%2){k.sp(.09,q[0],q[1]-.1,q[2],'#ffe2a8',1,1,1,1,12);k.lamp(q[0],q[1]-.1,q[2],'#ffc878',1.5)}});
     // hand prints by the door, one big and one small
-    put(4.02+.62,4.2,1.5,()=>{for(const[x,s,c]of[[-.25,1,'#ff4f9a'],[.2,.72,'#3fb4e8']]){
-      k.sp(.09*s,x,0,.05,c,.35,1,1.1,.25,12);
-      for(let i=0;i<5;i++){const a=(i-2)*.36-(i?0:.5);k.st([x+S(a)*.07*s,C(a)*.07*s,.05],[x+S(a)*.2*s,C(a)*.2*s,.05],.02*s,c,6)}
-    }});
+    for(const[a,h,s,c]of[[5.02,1.5,1,'#ff4f9a'],[5.14,1.42,.72,'#3fb4e8']]){
+      // walk out from the middle until the wall, so they lie flat on it
+      let d=2.5;
+      while(d<5.5&&inside(room.x+S(a)*d,Y+h,room.z+C(a)*d)<-.08)d+=.02;
+      put(a,d,h,()=>{
+        k.sp(.09*s,0,0,.01,c,.35,1,1.1,.25,12);
+        for(let i=0;i<5;i++){const a=(i-2)*.36-(i?0:.5);k.st([S(a)*.07*s,C(a)*.07*s,.01],[S(a)*.2*s,C(a)*.2*s,.01],.02*s,c,6)}
+      })
+    }
     return k
   }
   return{spires,pools,garden,solid,top,bare,room,inRoom,rock,water,hideout,drips}
