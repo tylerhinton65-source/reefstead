@@ -8,12 +8,12 @@ const curl=(e,k)=>{for(const i of[0,1,2,3,4]){const[al,p]=palmOf(e),x=al.clone()
 // the palm faces a way
 const palm=(e,x,y,z,k=1)=>{for(const[b,f]of[['Forearm',.5],['Hand',1]]){const[al,p]=palmOf(e),t=new V(x,y,z);t.addScaledVector(al,-t.dot(al)).normalize();const a=Math.atan2(p.clone().cross(t).dot(al),p.dot(t))*k*f;turn(J,e+'_'+b,al.x,al.y,al.z,a)}};
 turn(J,'Spine1',1,0,0,-.1);turn(J,'Head',1,0,0,-.05);turn(J,'Head',0,1,0,-.16);
-aim(J,'R_Clavicle','R_UpperArm',-1,.32,.1);
-aim(J,'R_UpperArm','R_Forearm',-.5,.12,.86);aim(J,'R_Forearm','R_Hand',-.34,.36,.9);aim(J,'R_Hand','R_Finger2',-.34,.3,.92);palm('R',.2,-1,0);curl('R',[.9,.02,1.25,1.3,1.35]);
+// both arms low (Tyler, Dec 28 2026): paperwork for you on one, his mug in the other. Never an arm raised forward
+aim(J,'R_UpperArm','R_Forearm',-.3,-.93,.1);aim(J,'R_Forearm','R_Hand',.1,-.06,.98);aim(J,'R_Hand','R_Finger2',.1,.02,.98);palm('R',0,1,0);curl('R',[.2,.18,.2,.22,.25]);
 aim(J,'L_UpperArm','L_Forearm',.34,-.9,.12);aim(J,'L_Forearm','L_Hand',-.3,.32,.9);aim(J,'L_Hand','L_Finger2',-.25,.1,.95);palm('L',-1,0,-.1);curl('L',[.5,.75,.8,.8,.8]);
 const F=r.body.morphTargetInfluences;F.fill(0);F[0]=1;F[3]=.35;
 r.g.updateMatrixWorld(true);r.body.skeleton.update();
-const jr=bakeMesh(r.body,r.g,[2]);jr.mug=at(J.L_Hand).toArray();const[al,pp]=palmOf('L');jr.mug2=[al.toArray(),pp.toArray(),at(J.L_Finger2).toArray()];
+const jr=bakeMesh(r.body,r.g,[2]);jr.mug=at(J.L_Hand).toArray();jr.pile=[at(J.R_Forearm).toArray(),at(J.R_Hand).toArray(),at(J.R_Finger2).toArray()];const[al,pp]=palmOf('L');jr.mug2=[al.toArray(),pp.toArray(),at(J.L_Finger2).toArray()];
 // ---- the diver
 const d=DR,dc=DC,Q=d.j;dc.pose='stand';dc.out=true;for(let i=0;i<40;i++)FOLK.pose(dc,1/30,i/30);
 const E=(n,x,y,z)=>Q[n].rotation.set(x,y,z,'YXZ');

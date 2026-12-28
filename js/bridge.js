@@ -12,7 +12,29 @@ PIECES.bridge={n:'Skybridge',w:1,d:1};
 const along=(k,P,z0,z1,c,g=0,kd=0,round)=>k.add(band([[0,z1,1,0,0],[0,z0,1,0,z1-z0]],P,[],{round}),c,g,null,kd);
 const vault=(n,o=0)=>Array.from({length:n+1},(_,i)=>{const a=i/n*PI;return[C(a)*(W+o),.36+S(a)*(TOP+o)]});
 // how high the arches are over the deck, s from 0 to 1 along the whole bridge
-const rise=(s,of)=>of<2?0:4*s*(1-s)*Math.min(6.6,2.6+of*.75);
+const tall=of=>Math.min(6.6,2.6+of*.75),rise=(s,of)=>of<2?0:4*s*(1-s)*tall(of);
+
+/* one piece's share of a big arch. Its ends are cut square to the arch itself, the same on both sides of every joint, so the pieces close up
+   without a crack (each used to be bent by itself, and the bend didn't quite match the next one's) */
+function spar(k,s,of,n,r){
+  const p=[],m=[],ix=[],G=8,M=10,w=Math.hypot(1,.13);
+  for(let i=0;i<=G;i++){
+    const q=i/G,v=(n+q)/of,y=rise(v,of),d=4*(1-2*v)*tall(of)/of,l=Math.hypot(d*w,5);
+    // it lies in a plane that leans in: b is square to that plane, e is square to the arch within it
+    const b=[1/w,s*.13/w,0],t=[-s*.13*d/l,d/l,5/l],e=[b[1]*t[2]-b[2]*t[1],b[2]*t[0]-b[0]*t[2],b[0]*t[1]-b[1]*t[0]];
+    for(let j=0;j<M;j++){
+      const a=j/M*PI*2,N=[0,1,2].map(c=>C(a)*b[c]+S(a)*e[c]),o=i*M+j,z=i*M+(j+1)%M;
+      p.push(s*(2.62-y*.13)+N[0]*r,.1+y+N[1]*r,-2.5+q*5+N[2]*r);
+      m.push(...N);
+      if(i<G)ix.push(o,z,o+M,z,z+M,o+M)
+    }
+  }
+  const g=new T.BufferGeometry;
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setAttribute('normal',new T.Float32BufferAttribute(m,3));
+  g.setIndex(ix);
+  k.add(g,PEARL)
+}
 
 // one long leaf that bends over at the tip, seen from both sides
 function blade(k,z,h,a,c){
@@ -103,7 +125,9 @@ function piece(k,c,sp){
     // the two arches lean towards each other, and thin cables carry the deck
     if(arch)for(const s of[-1,1]){
       const at=q=>{const v=(n+q)/of,y=rise(v,of);return[s*(2.62-y*.13),.1+y,-2.5+q*5]};
-      rod(k,[0,.25,.5,.75,1].map(at),.15,PEARL,8,8);
+      spar(k,s,of,n,.15);
+      // a round end, for where the wall behind it curves away
+      for(const q of[0,1])if(n+q==0||n+q==of)k.sp(.15,...at(q),PEARL,0,1,1,1,10);
       for(let i=0;i<4;i++){
         const q=(i+.5)/4,p=at(q);
         if(p[1]>.7)k.st([s*2.3,.3,p[2]],p,.02,SILVER,5)

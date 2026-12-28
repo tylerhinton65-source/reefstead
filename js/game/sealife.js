@@ -25,7 +25,7 @@ const arms=(()=>{
     return im
   })
 })();
-const STAY=55,AWAY=[100,170]; // seconds they play, and how long until they come again
+const STAY=45,AWAY=[150,240]; // seconds they play, and how long until they come again
 let here=false,clock=35,quiet=0;
 const mode=(q,name,left)=>{
   q.mode=name;

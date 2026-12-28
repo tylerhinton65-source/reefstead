@@ -1,6 +1,6 @@
 /* What grows in the beds on the towers: light cousins of the reef's corals and sea plants, 30 to 130 triangles each, because one
    terrace holds over a hundred. PLANTING.bed(k,i,at) plants piece i of a bed. It goes in a Kit of its own, k.plants, measured from the top
-   of the soil (k.soil), so it can sway like the plants on the sea floor. js/game/base.js draws it, only while you are near. */
+   of the soil (k.soil; k.plants2 and k.soil2 for a second height), so it can sway like the plants on the sea floor. js/game/base.js draws it, only while you are near. */
 const PLANTING=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
 const{Kit,hash}=MODELS;
@@ -108,10 +108,12 @@ const REDS=[['#ff5f86','#ffd3dc'],['#ff7f45','#ffe2b0'],['#ffb92e','#fff0b8']],C
   LEAF=[['#3f8f4c','#a6d45a'],['#2f8f74','#86e0b0'],['#6f9a35','#d8dc6a']];
 /* piece i of a bed: a short stretch of planting that belongs with its neighbours. The colors drift slowly from warm to cool along the bed.
    at(u,v): a spot in it, u from -.5 to .5 along the bed and v from 0 (by the wall) to 1 (the outer edge): [x, z, the way out]. rim: how far it is
-   from the front row over the edge */
-function bed(k,i,at,soil,rim=.55){
+   from the front row over the edge. few: only the two biggest plants */
+function bed(k,i,at,soil,rim=.55,few=false){
+  // a floor with a planted balcony and a garden on its roof has two heights of soil, so it gets a second Kit
   if(!k.plants){k.plants=new Kit;k.soil=soil}
-  const q=k.plants,R=n=>hash(i*3.7+n,n*5.1+i),drift=(i/4|0),warm=hash(drift,3)>.45,tone=n=>(warm?REDS:COOL)[(drift+n)%3],other=(warm?COOL:REDS)[drift%3],green=LEAF[drift%3];
+  if(soil!=k.soil&&!k.plants2){k.plants2=new Kit;k.soil2=soil}
+  const q=soil==k.soil?k.plants:k.plants2,R=n=>hash(i*3.7+n,n*5.1+i),drift=(i/4|0),warm=hash(drift,3)>.45,tone=n=>(warm?REDS:COOL)[(drift+n)%3],other=(warm?COOL:REDS)[drift%3],green=LEAF[drift%3];
   q.o=k.o.clone();
   const grow=(kind,u,v,s,c)=>{const[x,z,a]=at(u,v);KINDS[kind](q,x,0,z,s,R(u*9+v),c,a,rim)};
   // one tall thing at the back, a different one for each drift
@@ -119,7 +121,7 @@ function bed(k,i,at,soil,rim=.55){
   grow(tall,(R(1)-.5)*.3,.22,(tall=='fern'?.68:tall=='tubes'?.62:.78)*(.8+.45*R(2)),tall=='fern'?green:tone(0));
   // something round in the middle
   grow(['anem','brain','stag','anem','tubes'][(i*2+drift)%5],(R(3)>.5?.27:-.27),.6,.3+.13*R(4),i%3?tone(1):other);
-  if(coarse)return; // enough for a phone
+  if(coarse||few)return; // enough for a phone, and for every second stretch of a balcony
   if(i%2)grow('brain',R(5)-.5,.9,.13+.07*R(6),tone(2));else grow('fern',R(5)-.5,.75,.34,green);
   if(R(7)>.35)grow('trail',(R(8)-.5)*.5,.95,.45+.9*R(9),LEAF[(drift+(i%5==0))%3])
 }
