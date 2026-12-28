@@ -1,0 +1,478 @@
+/* ---------- Aquarium mode ----------
+   Tyler, Dec 28 2026: Caleb watched the Painted Arch and its animals, "we could make this into a screensaver". A button in the main menu.
+   Nothing on the screen, calm music, and the camera drifts round the arch by itself, through it and past the pools, and turns to look
+   at whatever swims by. Escape leaves. Any other key, or the mouse, only shows two buttons, so small hands can't end it or reach a save.
+   It is another game than yours: SHOTS.stage() makes sure nothing is saved, and the main menu puts its own scene back afterwards.
+   "Make a video" films it for YouTube, with the sound: LENGTHS minutes, each frame at its own pace like the ready-made shots, packed
+   while it goes (js/longfilm.js). The sound is made afterwards from a list of who called when (SOUND.note and SOUND.score).
+   AQUA.start(done), AQUA.leave(), AQUA.film(minutes), AQUA.pose(t): where the camera is after t seconds, for tests. */
+const AQUA=(()=>{
+const LENGTHS=[[10,'10 minutes'],[60,'1 hour']],RATE=12e6,FPS=60; // bits a second for the picture: 0.9 GB for 10 minutes, 5.4 GB for an hour
+const CALM=['jelly','home','home2','mesa','waltz','sands','lantern','meadow','kelp']; // songs that suit it, in this order in a film
+const PACE=.85; // metres a second
+const api={on:false,start,leave,film,key,pose,step:moment,score,last:null,get filming(){return filming}};
+
+/* ---- the way it swims ---- a figure of eight, in the arch's own metres: across, up from its foot, and along the way through it */
+const WAY=[[-1.5,6,-26.5],[0,4.6,-17],[0,3.9,-6],[0,3.9,6],[1,5,18],[10,7.5,29],[24,9,27],[33,9.5,12],[33,10,-6],[23,9.5,-21],[8,8.5,-27],
+  [-10,8.5,-28],[-27,9,-27],[-36,9.5,-9],[-36,10,9],[-25,10.5,25],[-8,11,31],[9,11.5,27],[21,12,14],[24,12,-4],[17,10.5,-19],[8,8.3,-28],[2,7.2,-29.5]];
+let way=null,mid=null,long=1;
+const spot=new T.Vector3,next=new T.Vector3,dir=new T.Vector3,side=new T.Vector3;
+function plan(){
+  if(way)return;
+  const b=PLACES.sites.find(b=>b.t=='arch'),c=Math.cos(b.r??.35),s=Math.sin(b.r??.35);
+  mid=new T.Vector3(b.x,b.y+5,b.z);
+  way=new T.CatmullRomCurve3(WAY.map(([x,y,z])=>new T.Vector3(b.x+x*c+z*s,b.y+y,b.z-x*s+z*c)),true,'centripetal');
+  way.arcLengthDivisions=900;
+  long=way.getLength()
+}
+// where it is after t seconds, and which way it looks when nobody swims by: ahead, but at the arch whenever that is not behind it
+function pose(t){
+  plan();
+  const u=t*PACE/long%1;
+  way.getPointAt(u,spot);
+  way.getPointAt((u+13/long)%1,next);
+  dir.copy(next).sub(spot).normalize();
+  side.copy(mid).sub(spot);
+  const d=side.length();
+  side.normalize();
+  dir.lerp(side,.92*ss(-.75,.1,dir.dot(side))*ss(9,20,d)).normalize();
+  return{p:spot,yaw:Math.atan2(-dir.x,-dir.z),pit:Math.asin(clamp(dir.y,-1,1)),long}
+}
+
+/* ---- who swims by ---- */
+let who=null,held=0,yaw=0,pit=0,vy=0,vp=0;
+function*animals(){
+  if(WHALE.im.visible)yield[WHALE.p,75,3];
+  for(const q of SEALIFE.lions.L)if(q.on!==false)yield[q.p,26,1.6];
+  for(const q of SWIMMERS.pod.L)if(q.on)yield[q.p,34,1.5];
+  for(const m of turtles)yield[m.position,24,1.2];
+  for(const m of rays)yield[m.position,28,1.1]
+}
+// the head turns like something heavy: it speeds up and slows down gently, and never faster than a slow look round
+function watch(o,dt){
+  held-=dt;
+  const seen=(p,far)=>{
+    side.copy(p).sub(o.p);
+    const d=side.length();
+    if(d<4||d>far||p.y<H(p.x,p.z)-1)return null;
+    const a=angle(Math.atan2(-side.x,-side.z)-o.yaw),b=Math.asin(side.y/d);
+    return Math.abs(a)<1.15&&Math.abs(b)<.75?{a,b,d}:null
+  };
+  let q=who&&seen(who[0],who[1]*1.15);
+  if(who&&(!q||held<-14))who=q=null;
+  if(!who&&held<0){
+    let most=0;
+    for(const w of animals()){
+      const e=seen(w[0],w[1]);
+      if(!e)continue;
+      const k=w[2]*(1.3-e.d/w[1])*(1.4-Math.abs(e.a));
+      if(k>most){most=k;who=w;q=e}
+    }
+    held=who?7:1.5
+  }
+  const toY=o.yaw+(q?q.a*.72:0),toP=clamp(q?mix(o.pit,q.b,.6):o.pit,-.5,.6),MOST=.2;
+  vy+=(clamp(angle(toY-yaw)*.45,-MOST,MOST)-vy)*(1-Math.exp(-dt*.9));
+  vp+=(clamp((toP-pit)*.45,-MOST,MOST)-vp)*(1-Math.exp(-dt*.9));
+  yaw=angle(yaw+vy*dt);
+  pit+=vp*dt
+}
+
+/* ---- one moment of it ---- */
+let t=0,roll=0,lion=0;
+// a day takes twenty minutes: mostly light, a long sunset, and a short night in which the corals glow
+function hour(s){
+  const m=(s/60+1)%20;
+  return m<12?mix(.3,.67,m/12):m<15?mix(.67,.79,(m-12)/3):m<17.5?mix(.79,1.15,(m-15)/2.5)%1:mix(.15,.3,(m-17.5)/2.5)
+}
+const eye={p:new T.Vector3,yaw:0,pit:0};
+function first(){
+  t=0;
+  roll=22;
+  lion=48;
+  who=null;
+  held=6;
+  vy=vp=0;
+  const o=pose(0);
+  yaw=o.yaw;
+  pit=o.pit;
+  aim(o)
+}
+function aim(o){
+  eye.p.copy(o.p);
+  eye.p.y+=Math.sin(t*.37)*.12;
+  eye.yaw=yaw+Math.sin(t*.21)*.01;
+  eye.pit=pit+Math.sin(t*.29)*.008
+}
+function moment(dt){
+  t+=dt;
+  const o=pose(t);
+  watch(o,dt);
+  aim(o);
+  city.time=hour(t);
+  jump=null;
+  if((roll-=dt)<0){
+    roll=60+R()*50;
+    GATHER.roll()
+  }
+  if((lion-=dt)<0){
+    lion=130+R()*90;
+    SEALIFE.hello()
+  }
+  D.v.set(0,0,0);
+  step(dt);
+  tidy()
+}
+// blueprints and keepsakes float about here, waiting for a player. Nobody plays now
+let hid=[];
+function tidy(){
+  for(const q of LOOT.items){
+    if(!q.g.visible)continue;
+    q.g.visible=false;
+    if(!hid.includes(q.g))hid.push(q.g)
+  }
+  LOOT.gleam.visible=false;
+  for(const q of PLACES.items)q.m.visible=false
+}
+function untidy(){
+  for(const g of hid)g.visible=true;
+  hid=[];
+  LOOT.gleam.visible=true
+}
+
+/* ---- the screen ---- */
+const el=document.createElement('div');
+el.id='aqua';
+el.hidden=true;
+el.innerHTML=`<div class="cover"><p>Filling the aquarium</p></div>
+  <div class="bar"><button data-a="film">Make a video</button><button data-a="leave">Main menu</button></div>
+  <div class="ask metal" hidden><div class="plate"><h2>Make a video</h2></div>
+    <p>A smooth 1080p film of the aquarium with its music, ready for YouTube. It lands in your Downloads.</p>
+    <div>${LENGTHS.map(([m,n])=>`<button class="go" data-m="${m}">${n}<small>about ${(m*60*(RATE+192e3)/8e9).toFixed(1)} GB</small></button>`).join('')}</div>
+    <p>You can use your computer while it films, but keep the game open.</p><button data-a="back">Back</button></div>`;
+document.body.append(el);
+const $q=s=>el.querySelector(s);
+let view=null,done=null,ready=false,filming=false,halt=false,quit=false,timer=0,full=false;
+function awaken(){
+  if(!ready||filming)return;
+  el.classList.add('awake');
+  clearTimeout(timer);
+  timer=setTimeout(()=>{if($q('.ask').hidden)el.classList.remove('awake')},3500)
+}
+function ask(on){
+  $q('.ask').hidden=!on;
+  el.classList.toggle('asking',on);
+  if(on)$q('.ask .go').focus();
+  awaken()
+}
+let at=null;
+el.addEventListener('pointermove',e=>{
+  // the mouse sends a move by itself when something under it changes
+  if(at&&Math.hypot(e.clientX-at[0],e.clientY-at[1])>6)awaken();
+  at=[e.clientX,e.clientY]
+});
+for(const n of['pointerdown','pointerup','pointermove','click','wheel','contextmenu'])el.addEventListener(n,e=>e.stopPropagation());
+el.addEventListener('pointerdown',awaken);
+el.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  // the first tap only brings the buttons
+  if(!b||!el.classList.contains('awake'))return awaken();
+  if(b.dataset.m)film(+b.dataset.m);
+  else if(b.dataset.a=='film')ask(true);
+  else if(b.dataset.a=='back')ask(false);
+  else leave()
+});
+// every key comes here first (film.js)
+function key(e){
+  if(e.code=='F3'||e.code=='F11'||e.altKey||e.metaKey||e.ctrlKey)return;
+  e.stopImmediatePropagation();
+  const asking=!$q('.ask').hidden;
+  if(asking&&['Tab','Enter','Space'].includes(e.code))return;
+  e.preventDefault();
+  if(e.repeat)return;
+  if(e.code!='Escape')return awaken();
+  if(filming)halt=true;
+  else if(asking)ask(false);
+  else leave()
+}
+// in a full screen the browser keeps Escape for itself and only says that the full screen is over
+document.addEventListener('fullscreenchange',()=>{
+  if(!api.on||document.fullscreenElement)return full=!!document.fullscreenElement;
+  if(full&&!filming)leave();
+  full=false
+});
+
+async function start(f){
+  if(api.on)return;
+  done=f;
+  api.on=true;
+  ready=quit=halt=false;
+  at=null;
+  el.hidden=false;
+  el.classList.remove('up','awake');
+  ask(false);
+  const page=document.documentElement;
+  if(!document.fullscreenElement&&page.requestFullscreen)page.requestFullscreen().catch(()=>{});
+  SHOTS.stage(true);
+  view={...V};
+  try{
+    await SHOTS.breath();
+    SHOTS.plain(hour(0));
+    TRAVEL.go('arch');
+    FILM.go();
+    first();
+    SHOTS.pose=()=>eye;
+    SOUND.only(CALM);
+    await SHOTS.settle(7);
+    for(let i=0;i<4&&!quit;i++){
+      fx.draw();
+      await SHOTS.drawn()
+    }
+  }catch(e){
+    console.error(e);
+    quit=true
+  }
+  SHOTS.rush=false;
+  if(quit)return end();
+  ready=true;
+  el.classList.add('up');
+  awaken();
+  restTune(6);
+  live()
+}
+function leave(){
+  if(!api.on)return;
+  quit=true;
+  halt=true;
+  if(filming)return; // film() ends first
+  if(ready)end()
+}
+function end(){
+  if(!api.on)return;
+  ready=false;
+  clearTimeout(timer);
+  untidy();
+  if(FILM.on)FILM.stop();
+  SHOTS.pose=null;
+  Object.assign(V,view); // the city view looks at home again, not at the arch
+  SHOTS.stage(false);
+  SOUND.only(null);
+  api.on=false;
+  el.hidden=true;
+  jump=null;
+  if(document.fullscreenElement&&full)document.exitFullscreen().catch(()=>{});
+  full=false;
+  const f=done;
+  done=null;
+  if(f)f()
+}
+let was=0,run=0;
+function live(){
+  const me=++run;
+  was=0;
+  const go=now=>{
+    if(me!=run||!ready||filming)return;
+    requestAnimationFrame(go);
+    const raw=was?(now-was)/1000:.016;
+    was=now;
+    moment(Math.min(raw,.05));
+    fx.draw();
+    tune(raw)
+  };
+  requestAnimationFrame(go)
+}
+
+/* ---- a long film ---- */
+async function sound(){
+  if(!window.AudioEncoder)return null;
+  for(const[codec,id]of[['mp4a.40.2','aac'],['opus','opus']]){
+    const o={codec,sampleRate:48000,numberOfChannels:2,bitrate:192000};
+    try{if((await AudioEncoder.isConfigSupported(o)).supported)return{o,id}}catch(e){}
+  }
+  return null
+}
+// all of the sound: one song after the other, each fading into the next while its last notes ring
+async function score(kind,calls,sec,told){
+  const T1=LONGFILM.track('audio',kind.id,{extra:null}),OVER=6,R8=48000,IN=2,OUT=5;
+  let L=[],bad=null,sent=0,tail=null;
+  const enc=new AudioEncoder({
+    output(c,m){
+      const d=new Uint8Array(c.byteLength);
+      c.copyTo(d);
+      if(m&&m.decoderConfig&&m.decoderConfig.description&&!T1.facts.extra){
+        const x=m.decoderConfig.description;
+        T1.facts.extra=new Uint8Array(ArrayBuffer.isView(x)?x.buffer.slice(x.byteOffset,x.byteOffset+x.byteLength):x.slice(0))
+      }
+      L.push({data:d})
+    },
+    error(e){bad=e}
+  });
+  enc.configure(kind.o);
+  const all=Math.round(sec*R8);
+  const songs=[],going=[],side=clamp((navigator.hardwareConcurrency||2)-1,1,4);
+  for(let from=0;from<sec;){
+    const id=CALM[songs.length%CALM.length],body=1.5+SOUND.turnOf(id)+1;
+    songs.push({id,body,from});
+    from+=body
+  }
+  // each song has a processor core of its own, a few at a time
+  const begin=({id,body,from})=>SOUND.score(id,Math.min(body,sec-from)+OVER,calls.filter(c=>c[0]>=from&&c[0]<from+body).map(([t,f,a])=>[t-from,f,a]),
+    s=>({on:true,depth:48,speed:0,motor:false,day:day9(from+s),region:'mesa'}));
+  for(let i=0;i<songs.length;i++){
+    const{body,from}=songs[i],last=i==songs.length-1;
+    for(let j=i;j<Math.min(songs.length,i+side);j++)if(!going[j]){
+      going[j]=begin(songs[j]);
+      going[j].catch(()=>{}) // heard of when its turn comes
+    }
+    const b=await going[i];
+    going[i]=true;
+    const ch=[b.getChannelData(0),b.getChannelData(1)],n=Math.min(Math.round(body*R8),all-sent),over=OVER*R8;
+    // the end of the song before lies over the start of this one
+    if(tail)for(let c=0;c<2;c++)for(let j=0;j<over&&j<ch[c].length;j++)ch[c][j]=ch[c][j]*Math.sin(j/over*PI/2)+tail[c][j]*Math.cos(j/over*PI/2);
+    tail=last?null:ch.map(d=>d.slice(n,n+over));
+    // the whole film starts and ends softly
+    for(let c=0;c<2;c++)for(let j=0;j<n;j++){
+      const at=(sent+j)/R8;
+      if(at<IN)ch[c][j]*=at/IN;
+      if(at>sec-OUT)ch[c][j]*=Math.max(0,sec-at)/OUT
+    }
+    for(let j=0;j<n;j+=R8){
+      const m=Math.min(R8,n-j),d=new Float32Array(m*2);
+      d.set(ch[0].subarray(j,j+m));
+      d.set(ch[1].subarray(j,j+m),m);
+      const a=new AudioData({format:'f32-planar',sampleRate:R8,numberOfFrames:m,numberOfChannels:2,timestamp:Math.round((sent+j)*1e6/R8),data:d});
+      enc.encode(a);
+      a.close();
+      if(bad)throw bad;
+      while(enc.encodeQueueSize>20&&!bad)await SHOTS.breath()
+    }
+    sent+=n;
+    told(Math.min(1,(i+1)/songs.length));
+    await SHOTS.breath()
+  }
+  await enc.flush();
+  if(bad)throw bad;
+  enc.close();
+  for(let i=0;i<L.length;i+=94)T1.add(L.slice(i,i+94));
+  return T1
+}
+const day9=s=>{
+  const a=hour(s);
+  return ss(.14,.25,a)*(1-ss(.68,.8,a))
+};
+// minutes: how long. o.save: gets the file instead of a download, for tests
+async function film(minutes,o={}){
+  if(!ready||filming)return;
+  filming=true;
+  halt=false;
+  ask(false);
+  el.classList.remove('awake');
+  const quality=level,all=Math.round(minutes*60*FPS),began=performance.now(),name=`Filming ${LENGTHS.find(q=>q[0]==minutes)?.[1]||minutes+' minutes'} of the aquarium`;
+  let q=null,pic=null,word='';
+  const put=()=>{
+    const F=q.out();
+    if(!pic){
+      if(!F.length)return;
+      pic=LONGFILM.track('video',q.id=='V_VP9'?'vp09':'avc1',{w:1920,h:1080,fps:FPS,extra:q.extra,color:q.color})
+    }
+    // pieces that begin with a whole picture, two seconds each
+    let L=[];
+    for(const f of F){
+      if(f.key&&L.length>=FPS*2){
+        pic.add(L);
+        L=[]
+      }
+      L.push(f)
+    }
+    pic.add(L)
+  };
+  try{
+    SHOTS.show('Getting ready',false,0,began);
+    q=await SHOTS.camera(RATE);
+    if(!q)throw Error('this computer has no way to make the video file');
+    const kind=await sound();
+    SHOTS.wide=1920;
+    SHOTS.k=1.5; // drawn at 2880 x 1620 and shrunk
+    setQuality(0);
+    size();
+    SOUND.note(0);
+    first();
+    SHOTS.rush=true;
+    await SHOTS.settle(4);
+    SHOTS.rush=false;
+    SOUND.note(null);
+    let fresh=true,lost=0;
+    while(q.n<all&&!halt){
+      SOUND.note(q.n/FPS);
+      moment(1/FPS);
+      fx.draw();
+      try{
+        await q.take(fresh);
+        fresh=false;
+        if(q.n%(FPS*10)==0){
+          await q.keep();
+          put();
+          lost=0
+        }
+      }catch(e){
+        // Windows can take the recorder away. A new one goes on from the last ten seconds that are safe
+        if(!q.bad&&q.enc.state!='closed'||++lost>3)throw e;
+        console.warn('the recorder was lost, going on: '+(e.message||e));
+        q.back();
+        fresh=true
+      }
+      if(q.n%30==1)SHOTS.show(name,true,q.n/all*.97,began);
+      await SHOTS.drawn()
+    }
+    if(q.bad||q.enc.state=='closed')q.back();
+    await q.keep();
+    put();
+    const calls=SOUND.note(null).filter(c=>c[0]<pic?.seconds);
+    if(pic&&(pic.seconds>=5||o.save)){
+      let ear=null;
+      if(kind)try{
+        ear=await score(kind,calls,pic.seconds,k=>SHOTS.show('Adding the music and the sea',false,.97+.03*k,began))
+      }catch(e){
+        console.error(e);
+        word=' It has no sound, because that part failed: '+(e.message||e)
+      }
+      else word=' It has no sound, because this computer can\'t pack it.';
+      const b=LONGFILM.file([pic,ear]);
+      api.last=b;
+      if(o.save)o.save(b);else SHOTS.save(b,'Gone to Atlantis - Aquarium.mp4');
+      word='Your video is ready. Look in Downloads if you weren\'t asked where.'+word
+    }else word='Stopped, and nothing was saved.'
+  }catch(e){
+    console.error(e);
+    word='The video failed: '+(e.message||e);
+    // an hour's work is not thrown away for its last minute
+    if(pic&&pic.seconds>5){
+      SHOTS.save(api.last=LONGFILM.file([pic]),'Gone to Atlantis - Aquarium.mp4');
+      word+='. What was filmed before that is saved, without sound.'
+    }
+  }finally{
+    SOUND.note(null);
+    try{q&&q.enc.state!='closed'&&q.enc.close()}catch(e){}
+    SHOTS.wide=0;
+    SHOTS.k=2;
+    SHOTS.rush=false;
+    SHOTS.hide();
+    if(level!=quality)setQuality(quality);
+    size();
+    restTune(8);
+    filming=halt=false
+  }
+  if(quit)return end();
+  first();
+  tell(word);
+  live()
+}
+const note=document.createElement('p');
+note.className='word';
+el.append(note);
+let gone=0;
+function tell(s){
+  note.textContent=s;
+  clearTimeout(gone);
+  gone=setTimeout(()=>note.textContent='',20000)
+}
+return api})();
