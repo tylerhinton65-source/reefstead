@@ -587,6 +587,8 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const seen=new Set,play=s=>{for(let i=0;i<s*10;i++){D.p.set(-8,y0+9,-4);D.v.set(0,0,0);G.air=99;F.city.time=(F.city.time+.1/420)%1;C.step(.1,i*.1);for(const c of C.L)seen.add(C.doing(c)+(c.pose=='sleep'?' in bed':''))}};
     for(const k of['clean','fun','food','clean','fun','fun']){C.L.forEach(c=>{c.nd.food=c.nd.water=c.nd.clean=c.nd.fun=1;c.nd[k]=.2});F.city.time=.3;play(60)}calls=O.room();F.city.time=.82;play(60);
     const did=[...seen].join();for(const t of['shower','the bar','Working out','Eating at the table','in bed'])want(did.includes(t),'nobody: '+t);want(O.all()>.8,'they are not happy: '+O.all());
+    // thirst comes before hunger, and then they sit down at the table too: a drink with a meal at the counter once kept everybody away from it
+    seen.clear();C.L.forEach(c=>{c.nd.clean=c.nd.fun=1;c.nd.food=.6;c.nd.water=.2});F.city.time=.3;play(60);want([...seen].join().includes('Eating at the table'),'whoever is thirsty never sits down to eat: '+[...seen]);
     const s=JSON.parse(JSON.stringify(F.dump())),n=C.L.length;F.load(s);want(C.L.length==n&&O.all()>.75,'happiness was not saved');F.city.time=.3;
     // a dorm has four beds: a happy base has room for exactly one more person, who waits until you call the bell
     want(n==3&&calls==1,n+' people and a free bed have room for '+calls);const more=calls;

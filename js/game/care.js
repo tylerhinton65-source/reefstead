@@ -80,7 +80,15 @@ function atPod(c,text){
     return true
   }})
 }
+// a cooked meal sitting down together, when there is a kitchen, a free place at a table and food in store
+const dine=c=>base.food>TUNE.keep&&kitchen(c)&&TOWN.seat(c,{text:'Eating at the table',bowl:true},14,()=>{
+  meal(c,TUNE.cooked);
+  if(filter())fill(c,'water',1)
+});
 function drink(c){
+  // thirst comes before hunger: whoever could eat too sits down for both, or nobody would ever use the table
+  const both=c.nd.food<TUNE.also&&filter()&&dine(c);
+  if(both)return both;
   const f=filter(),k=f&&kitchen(c),p=k&&counter(c,k);
   if(p)return task(c,p,k.r+PI,{out:false,pose:'eat',mug:true,text:'Having a drink in the kitchen',step(){
     if(c.t<4)return false;
@@ -97,10 +105,7 @@ function drink(c){
   }})
 }
 function eat(c){
-  const stock=base.food>TUNE.keep,k=stock&&kitchen(c),sit=k&&TOWN.seat(c,{text:'Eating at the table',bowl:true},14,()=>{
-    meal(c,TUNE.cooked);
-    if(filter())fill(c,'water',1)
-  });
+  const stock=base.food>TUNE.keep,k=stock&&kitchen(c),sit=dine(c);
   if(sit)return sit;
   const p=k&&counter(c,k);
   if(p)return task(c,p,k.r+PI,{out:false,pose:'eat',text:'Having a meal in the kitchen',step(){

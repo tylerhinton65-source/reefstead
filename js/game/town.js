@@ -206,10 +206,15 @@ function next(){
   if(over())return'More people can come tomorrow.'+(MORALE.boats()<3?' A happier base gets more boats a day.':'');
   return'There is room for somebody new. Somebody will ask to come soon.'
 }
-// the goal line: somebody new would come, if only there was a bed. Until there are enough people for a small town
+// the goal line: somebody new would come, if only they were happier or there was a bed. Until there are enough people for a small town
 function goal(){
   const n=COLONY.L.length;
-  if(G.dev||!COLONY.here||n>=TUNE.town||beds()>n||!MORALE.boats())return null;
+  if(G.dev||!COLONY.here||n>=TUNE.town)return null;
+  if(!MORALE.boats()){
+    const v=MORALE.now.v,need=MORALE.TUNE.steps[1][0];
+    return[`New people come when happiness is ${need}, and it is ${v}. ${next()}`,v/need*100]
+  }
+  if(beds()>n)return null;
   return[`Somebody new would come if there was a bed: ${beds()} beds for ${n} ${n==1?'person':'people'}`,n/TUNE.town*100]
 }
 function step(dt){
