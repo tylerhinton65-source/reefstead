@@ -299,7 +299,7 @@ function swimLeg(c,g,dt){
   c.pose='swim';
   if(all<.3){c.speed=0;return true}
   // not getting closer: go higher, and after three tries just be there
-  if(g.best==null||all<g.best-.5){g.best=all;g.stall=0}else if((g.stall=(g.stall||0)+dt)>7){
+  if(g.best==null||all<g.best-.5){g.best=all;g.stall=0}else if((g.stall=(g.stall||0)+dt)>(h<9?3:7)){
     g.stall=0;
     g.best=all;
     g.lift=(g.lift||0)+7;
@@ -309,14 +309,15 @@ function swimLeg(c,g,dt){
     }
   }
   let y=to.y;
-  if(h>4.5||g.lift&&h>2.5){
+  if(h>4.5||g.lift&&h>.8){
     y=Math.max(H(p.x,p.z),H(p.x+ux*3,p.z+uz*3),H(p.x+ux*6,p.z+uz*6))+2.4+(g.lift||0);
     for(const s of[0,4]){
       const X=p.x+ux*s,Z=p.z+uz*s;
       for(const b of feetL)if(Math.hypot(b.x-X,b.z-Z)<b.r+1.6)y=Math.max(y,b.y+b.h+1.4);
       for(const b of city.b)if(TYPES[b.t].h<9&&Math.hypot(b.x-X,b.z-Z)<TYPES[b.t].r+1.2)y=Math.max(y,b.y+(b.high||TYPES[b.t].h)+1)
     }
-    y=mix(Math.max(y,to.y),to.y,ss(9,4.5,h))
+    // a door can be in a narrow gap, beside the sub dock for one. Then they stay up until they are right above it
+    y=mix(Math.max(y,to.y),to.y,g.lift?ss(2.4,.8,h):ss(9,4.5,h))
   }
   const v=TUNE.swim*clamp(all/2.2,.22,1),e=clamp((y-p.y)*1.1,-2.6,2.6),k=Math.min(1,dt*2.6);
   c.v.x=mix(c.v.x,ux*v,k);
