@@ -11,6 +11,7 @@ const kwh=v=>Math.round(v/HOUR);
 const SUN={solar:14,solarbig:48},HOLDS={battery:STORE,batbig:STORE*5}; // most a raft makes, and what a battery holds
 const isBat=t=>!!HOLDS[t],holds=L=>L.reduce((a,q)=>a+HOLDS[q.t],0);
 const USE={hall:1,bridge:1,turn:1,ramp:1,roomS:2,roomM:3,roomL:5,domeS:1,domeM:2,domeL:4,domeF:2,bedgrow:1,filter:2,farmdome:2,bigdome:4,round:4,long:5,wide:7,oval:9,twist:4,spire:3,grand:8,fishfarm:2,dorm:3,bath:2,canteen:3,bar:3,gym:3,cinema:4,swim:4,shops:4,workshop:4,oxygen:2,kitchen:1,food1:1,food7:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2,...MONUMENTKIT.USE};
+for(const t in PIECES)if(PIECES[t].was)USE[t]=USE[PIECES[t].was]; // furnished domes
 const ABOUT={
   station:'Connect two stations and trains run between them. Tracks carry power too.',
   stop:'A hall you can walk into, with an elevator to the platform. Join it to your rooms with corridors.',
@@ -471,11 +472,19 @@ const baseAt=p=>{const c=cellAt(p.x,p.y-.6,p.z),m=c?c.m:roomNear(p);return m?m.h
 const roomOn=p=>{const c=cellAt(p.x,p.y-.6,p.z),m=c?c.m:roomNear(p);return!m||on(m)};
 
 /* ---- the next thing to aim for, shown above the build list ---- */
+// a base in the dark, for the goal line. With more than one it says which, and where: power put down at home does nothing for the other
+function dim(){
+  const h=bases.find(h=>h.rooms&&!h.g.on);
+  if(!h)return null;
+  if(!h.name||bases.filter(q=>q.rooms).length<2)return['Your base has no power. Add a turbine, solar raft or battery nearby.',50];
+  const m=h.own.find(q=>base.m.includes(q));
+  return[`${h.name} has no power${m?LEAKS.way(m.i*CE,m.k*CE):''}. Put a turbine, solar raft or battery beside it.`,50]
+}
 function goal(cost){
   const has=t=>city.b.filter(b=>b.t==t).length;
   if(!base.m.length)return cost(ROUND.first());
   if(!city.b.some(b=>isGen(b.t))&&!base.m.some(m=>m.old))return cost('turbine');
-  if(grids.some(g=>g.rooms&&!g.on))return['A base has no power. Add a turbine, solar raft or battery nearby.',50];
+  if(grids.some(g=>g.rooms&&!g.on))return dim();
   if(!base.it.some(q=>ITEMS[q.t].grow))return cost(ROUND.farm());
   if(!has('dock')&&!TECH.no('quay'))return cost('quay');
   if(TECH.no('stop'))return null;
@@ -500,5 +509,5 @@ function loadP(s,B){
 document.body.classList.toggle('solo',SOLO);
 // kWh a base will be short of in one night, with its batteries full
 const nightLack=g=>(g.use-g.old-g.gen.reduce((a,b)=>a+(SUN[b.t]?0:makes(b.t,b.x,b.z)),0))*NIGHT-holds(g.bat);
-return{nightLack,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{nightLack,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();

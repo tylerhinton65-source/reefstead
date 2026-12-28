@@ -40,7 +40,7 @@ function tell(t){
 const card=document.createElement('div');
 card.id='shotcard';
 card.hidden=true;
-card.innerHTML='<canvas width="640" height="360"></canvas><h3></h3><i><b></b></i><p></p><small>The picture here only changes now and then. The film itself is smooth. You can use your computer, but leave the game open. F8 stops and keeps what is done.</small>';
+card.innerHTML='<canvas width="640" height="360"></canvas><h3></h3><i><b></b></i><p></p><small>The picture here only changes now and then. What is saved is smooth and sharp. You can use your computer, but leave the game open. F8 stops and keeps what is done.</small>';
 document.body.append(card);
 const mini=card.querySelector('canvas').getContext('2d',{alpha:false});
 let made=0,total=0,began=0;
@@ -654,8 +654,11 @@ LIST.sort((a,b)=>a.no-b.no);
 
 /* ---- filming ---- */
 let mine=null;
+// a shot is a number in LIST, or a shot of its own (stills.js)
+const shotOf=i=>typeof i=='object'?i:LIST[i];
+const frames=S=>S.takes?Math.max(...S.takes)+1:Math.round(S.sec*FPS); // takes: only these frames are wanted
 async function play(i,cam9,live){
-  const S=Object.create(LIST[i]);
+  const S=Object.create(shotOf(i));
   if(live)tell(`Setting up "${S.name}"`);
   else show(`Setting up "${S.name}"`);
   if(!live&&api.k!=(S.px||2)){
@@ -694,7 +697,7 @@ async function play(i,cam9,live){
   if(!S.hands)api.pose=()=>S.pose(S.now||0);
   step(1/240);
   await wait(live?0:1200);
-  const N=Math.round(S.sec*FPS);
+  const N=frames(S);
   if(live){
     api.rush=false;
     for(let n=3;n&&!halt;n--){tell(`"${S.name}" starts in ${n}`);await wait(1000)}
@@ -717,10 +720,15 @@ async function play(i,cam9,live){
     if(S.each)await S.each(S.now);
     step(1/FPS);
     if(S.after)S.after();
-    fx.draw();
-    await cam9.take(!n);
     made++;
-    if(n%15==0)show(`Filming "${S.name}"`,true);
+    // a still only needs its own moments drawn
+    if(S.takes&&!S.takes.includes(n)){
+      if(n%6==0)await breath();
+      continue
+    }
+    fx.draw();
+    await cam9.take(!n,S,n);
+    if(n%15==0||S.takes)show(`${S.takes?'Picture of':'Filming'} "${S.name}"`,true);
     await drawn()
   }
 }
@@ -733,7 +741,7 @@ function save9(blob,name){
   a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),6e5)
 }
-// to: a stand-in for the video file, for tests: {take(first),done(),n,wide}
+// to: takes the frames instead of the video file, for stills.js and tests: {take(first,shot,frame),wide,failed(shot,error)}
 async function film(which,live,to){
   const seats=[...RIDERS.TUNE.see];
   if(api.on||!FILM.on)return;
@@ -750,14 +758,17 @@ async function film(which,live,to){
     if(!live){
       api.wide=to?to.wide:W;
       made=0;
-      total=which.reduce((a,i)=>a+Math.round(LIST[i].sec*FPS),0);
+      total=which.reduce((a,i)=>a+frames(shotOf(i)),0);
       began=performance.now();
       setQuality(0);
       size()
     }
     for(const i of which){
       if(halt)break;
-      await play(i,q,live)
+      try{await play(i,q,live)}catch(e){
+        if(!to||!to.failed)throw e;
+        to.failed(shotOf(i),e) // the other pictures still come
+      }
     }
     if(to)end='';
     else if(q&&q.n>FPS){
@@ -769,6 +780,7 @@ async function film(which,live,to){
     }else end='You are back in your own game.'
   }catch(e){
     console.error(e);
+    if(to)to.bad=e;
     end='That shot failed: '+(e.message||e)
   }finally{
     api.pose=null;
@@ -819,4 +831,5 @@ function keys(e){
   }else pick(d,live);
   return true
 }
+Object.assign(api,{save:save9,flight,aimed,local,town,plain,swim,settle,person,middle,floorOf,hold,drawn,inView}); // for stills.js
 return api})();
