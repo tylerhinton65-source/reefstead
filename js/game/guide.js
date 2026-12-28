@@ -1,4 +1,4 @@
-/* ---------- The first ten minutes: one goal at a time, from the first dive to the first landmark ----------
+/* ---------- The tutorial: one goal at a time, from the first dive to the first people and the first mine ----------
    Only for games started since this was added (`gd` in START_STORY): older saves have no `gd` and are never pushed through it.
    It fills the goal line that was always there. A leak, trouble, hunger and thirst still go first (storyGoal in survival.js),
    and when the last step is done the usual goals take over.
