@@ -39,7 +39,7 @@ function launch(i,b){
   let at=b.m?QUAY.park(d,b,(x,y,z,a)=>subHit(o||t,x,y,z,a)):null;
   for(let r=TYPES.dock.r+d.body.l+2;r<70&&!at;r+=3)for(let j=0;j<12&&!at;j++){
     const a=b.r+j*2.4,x=b.x+Math.sin(a)*r,z=b.z+Math.cos(a)*r,y=H(x,z)+d.near+2.2;
-    if(62-y<d.handling.limit-3&&Math.hypot(x,z)<WILDS.EDGE-20&&!subHit(o||t,x,y,z,a+PI/2))at=[x,y,z,a+PI/2]
+    if(62-y<d.handling.limit-3&&Math.hypot(x,z)<WILDS.EDGE-20&&BERTHS.free(o||t,x,y,z,a+PI/2))at=[x,y,z,a+PI/2]
   }
   if(!at){say('There is no room to launch it here');return null}
   if(o){o.s=PLAYERSUB.fresh(...at);o.sub.place(o.s);o.sub.g.updateMatrixWorld(true);return o}
@@ -305,6 +305,7 @@ function subHint(){
   if(coarse){if(a.textContent!=l&&l)a.textContent=l;a.hidden=!l;if(D.sub)$('aimT').textContent=''}else if(D.sub)$('aimT').textContent=l&&D.sm=='walk'?'E: '+l:''
 }
 function fleetStep(dt,t){
+  BERTHS.step();
   for(const e of fleet){
     const me=D.sub==e,s=e.s,dc=s.p.distanceTo(cam.position)-e.d.body.l;
     e.sub.g.visible=dc<170;
