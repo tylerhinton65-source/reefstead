@@ -161,6 +161,7 @@ function make(){
   sc.add(L.sheet);
   const calm=g=>{g.traverse(o=>{o.castShadow=o.receiveShadow=false});sc.add(g);return g};
   L.train=['trainNose','trainMid','trainNose'].map(n=>calm(vehicle(n)));
+  L.cars=L.train.map((g,i)=>({g,kind:i==1?'mid':'nose',no:RIDERS.before(i)}));
   // only the propellers: the towers under them are in the picture
   L.mills=MILLS.flatMap((p,i)=>{
     const g=model('turbine'),R=g.children.filter(c=>c.type=='Group');
@@ -217,7 +218,7 @@ function visit(name,len,pace,rest,dt){
   return-1
 }
 function live(dt){
-  const L=set,T0=t;
+  const L=set,T0=t,few=coarse||level>2;
   // the train: from behind Poseidon round the front and out on the right, a pause, and back
   {
     const c=RAIL,GAP=5.15,want=L.wait>0?0:10;
@@ -233,6 +234,7 @@ function live(dt){
       g.lookAt(to.add(g.position))
     })
   }
+  RIDERS.show(L.cars,dt,T0,...(few?[]:[90,32]));
   for(const r of L.mills)r.rotation.z+=r.turn*dt;
   // the whale and her calf, over the domes and off behind Poseidon
   {
