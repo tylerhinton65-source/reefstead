@@ -532,11 +532,21 @@ function frame(n){
   if(LOBBY.frame(raw)||still)return;
   const dt=Math.min(raw,.05);
   if(INTRO.due&&!menuUp&&!INTRO.on)INTRO.begin();
-  if(INTRO.on){INTRO.step(dt);fx.draw();return fpsTick(raw)}
+  if(INTRO.on){
+    if(fpsE)METER.start();
+    INTRO.step(dt);
+    if(fpsE)METER.drawing();
+    fx.draw();
+    if(fpsE)METER.end();
+    return fpsTick(raw)
+  }
   acc+=dt;
   if(acc>1.2){acc=0;tick();if(sel&&!hold&&!ride&&mode!='link'&&TYPES[sel.t].home)selCard()}
+  if(fpsE)METER.start();
   step(dt);
+  if(fpsE)METER.drawing();
   fx.draw();
+  if(fpsE)METER.end();
   fpsTick(raw);
   tune(raw)
 }
