@@ -701,7 +701,7 @@ plantIt('cactus','Cactus trio',.7,.95,k=>{
   rib(-.05,.21,.19,.05,.1,'#7fae7a',8);
   k.fine(()=>{
     for(let i=0;i<36;i++){const a=i*2.4,t=1-i/36*1.2,q=Math.sqrt(1-t*t*.98);k.sp(.005,.17+S(a)*q*.1,.23+t*.092,.02+C(a)*q*.1,CREAM,0,1,1,1,4)}
-    for(const[x,y,z,c]of[[-.13,.8,-.1,'#e8638a'],[.17,.33,.02,'#ffb14a'],[-.05,.31,.19,'#e8638a']]){for(let i=0;i<7;i++)leaf(k,x,y-.01,z,.045,.016,i*.9,.7,.1,c,2);k.sp(.01,x,y+.008,z,'#ffe08a',.2,1,1,1,6)}
+    for(const[x,y,z,c]of[[-.13,.786,-.1,'#e8638a'],[.17,.33,.02,'#ffb14a'],[-.05,.31,.19,'#e8638a']]){for(let i=0;i<7;i++)leaf(k,x,y-.01,z,.045,.016,i*.9,.7,.1,c,2);k.sp(.01,x,y+.008,z,'#ffe08a',.2,1,1,1,6)}
   })
 });
 
@@ -860,7 +860,7 @@ ITEMS.auto={n:'Fill this room',w:2.4,d:2,h:1.5,mk(k){
   k.at(-.1,.03,-.35,0,()=>ITEMS.sofa2.mk(k));
   k.at(.98,.03,-.2,0,()=>ITEMS.lampf.mk(k));
   k.at(-.1,.03,.6,0,()=>ITEMS.coffee.mk(k));
-  k.at(-1.05,.03,0,0,()=>{ITEMS.snake.mk(k);ITEMS.snake.pl(k)})
+  k.at(-1.05,.03,0,0,()=>{ITEMS.snake.mk(k);ROOMS.both(k,()=>ITEMS.snake.pl(k))})
 }};
 
 /* what shows where in the build list (js/game/base.js), and what each costs in iron, sand and copper */

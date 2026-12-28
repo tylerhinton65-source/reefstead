@@ -608,17 +608,15 @@ const bucket=(k,c,h=.24,r=.09)=>{
   k.to(r*.9,.004,0,h*.6,0,c,0,PI/2,0,TAU,18)
 };
 const clay=(k,r,h,c)=>k.la([[0,0],[r*.7,0],[r*.94,h*.76],[r*1.06,h*.78],[r*1.08,h],[r*.94,h],[0,h*.86]],0,0,0,c,0,18,WALL);
-// a leaf shows one side only: -width shows the top, which is what you see when it hangs down
-const both=(k,x,y,z,l,w,...q)=>{for(const s of[1,-1])leaf(k,x,y,z,l,w*s,...q)};
 // a green plant for a shelf, four kinds
 const potted=(k,i)=>{
   clay(k,.075,.12,['#c0714f',CREAM,SAGE,OCHRE][i%4]);
   for(let j=0;j<9;j++){
     const a=j*2.4+i;
-    if(i%4==0)both(k,0,.1,0,.2,.035,a,.95-hash(j,i)*.7,.35,GREENS[j%4],3);
+    if(i%4==0)leaf(k,0,.1,0,.2,.035,a,.95-hash(j,i)*.7,.35,GREENS[j%4],3);
     else if(i%4==1)leaf(k,0,.1,0,.25,.014,a,1.2-hash(j,i)*.35,.1,j%2?'#5c9c74':'#3f7f5a',2);
-    else if(i%4==2)both(k,S(a)*.03,.11,C(a)*.03,.23,.03,a,.15,1.1,GREENS[(j+1)%4],3);
-    else both(k,0,.11,0,.15,.06,a,.9-hash(j,i)*.8,.15,j%3?'#4c8f55':'#b5577a',3)
+    else if(i%4==2)leaf(k,S(a)*.03,.11,C(a)*.03,.23,.03,a,.15,1.1,GREENS[(j+1)%4],3);
+    else leaf(k,0,.11,0,.15,.06,a,.9-hash(j,i)*.8,.15,j%3?'#4c8f55':'#b5577a',3)
   }
 };
 // what grows against the back wall stops there: leaves never come out on the other side

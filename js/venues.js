@@ -369,6 +369,26 @@ ITEMS.cseats={n:'Theater seats',w:2.64,d:.95,h:1.1,act:'Sit',seat:[.32,.44,.06,0
     for(let i=0;i<4;i++)k.cy(.026,.026,.008,-.96+i*.64,.98,-.415,BRASS,0,14,PI/2)
   })
 }};
+// a heap of popcorn w by d behind glass, hill(x,z) high: a top, four sides down to the floor, and popped kernels pressed against the glass
+function drift(k,w,d,hill){
+  const W=w-.02,D=d-.02,cols=Math.ceil(W/.05),rows=Math.ceil(D/.05),tone=(x,y,z)=>new T.Color('#d9ad62').lerp(new T.Color('#fbe8b8'),.5+.5*S(x*61+y*40)*C(z*57-y*33));
+  const sheet=(n,m,at)=>{
+    const g=new T.PlaneGeometry(1,1,n,m),p=g.attributes.position;
+    for(let i=0;i<p.count;i++)p.setXYZ(i,...at(p.getX(i),p.getY(i)+.5));
+    g.computeVertexNormals();
+    k.add(g,tone,0,k.m(0,0,0),SATIN)
+  };
+  sheet(cols,rows,(u,v)=>[u*W,hill(u*W,(.5-v)*D),(.5-v)*D]);
+  for(const s of[-1,1]){
+    sheet(cols,2,(u,v)=>[s*u*W,v*hill(s*u*W,s*D/2),s*D/2]);
+    sheet(rows,2,(u,v)=>[s*W/2,v*hill(s*W/2,-s*u*D),-s*u*D])
+  }
+  k.fine(()=>{
+    const near=(x,z,q,i)=>{for(let y=.016;y<hill(x,z)-.004;y+=.036){const e=(hash(i,y*99)-.5)*.02,c=Math.round(y*50)+i;k.sp(.018+hash(c,i)*.004,x+(q?0:e),y,z+(q?e:0),c%4?c%2?'#fff6dc':'#fdebbd':'#f3c766',0,1,.88,1,5)}};
+    for(let i=0,n=Math.floor(W/.043);i<n;i++)for(const s of[-1,1])near((i+.5-n/2)*.043,s*(D/2-.004),0,i);
+    for(let i=0,n=Math.floor(D/.043);i<n;i++)for(const s of[-1,1])near(s*(W/2-.004),(i+.5-n/2)*.043,1,i+40)
+  })
+}
 ITEMS.popc={n:'Popcorn cart',w:1.05,d:.65,h:2,mk(k){
   // a red lacquered tub on spoked wheels
   soft(k,.88,.46,.5,0,.61,0,VELVET,{r:.07,puff:0,n:3,kind:GLOSS});
@@ -391,10 +411,8 @@ ITEMS.popc={n:'Popcorn cart',w:1.05,d:.65,h:2,mk(k){
   for(const y of[B+.004,H]){for(const z of[-Z,Z])tube(k,[[-X,y,z],[X,y,z]],.011,BRASS,{n:8,seg:2});for(const x of[-X,X])tube(k,[[x,y,-Z],[x,y,Z]],.011,BRASS,{n:8,seg:2})}
   k.gl(new T.BoxGeometry(X*2-.02,H-B-.02,Z*2-.02),k.m(0,(B+H)/2,0));
   // a drift of popcorn, deepest under the kettle
-  const hill=(x,z)=>.07+.17*Math.exp(-((x-.06)**2*9+z*z*14))+.02*S(x*17)*C(z*21),g=new T.PlaneGeometry(X*2-.03,Z*2-.03,18,12).rotateX(-PI/2),p=g.attributes.position;
-  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),edge=Math.abs(x)>X-.02||Math.abs(z)>Z-.02;p.setY(i,edge?0:hill(x,z))}
-  g.computeVertexNormals();
-  k.add(g,'#f0d594',0,k.m(0,B,0),SATIN);
+  const hill=(x,z)=>.07+.17*Math.exp(-((x-.06)**2*9+z*z*14))+.02*S(x*17)*C(z*21);
+  k.at(0,B,0,0,()=>drift(k,X*2-.03,Z*2-.03,hill));
   k.fine(()=>{
     for(let i=0;i<104;i++){const x=(hash(i,1)-.5)*(X*2-.08),z=(hash(i,3)-.5)*(Z*2-.08);kernel(k,x,B+hill(x,z)+.008,z,.022+hash(i,5)*.005,i)}
     for(let i=0;i<5;i++)kernel(k,.05+hash(i,7)*.12,1.2+i*.03,.02+hash(i,8)*.08,.017,i+3)
@@ -634,5 +652,5 @@ const TABS={
 };
 // what the floor is made of: [colour, surface]
 const FLOOR={bath:['#b9cfcd',TILE],gym:['#5d6b70',RUBBER],canteen:['#d8c9ae',WOOD],bar:['#8a5f42',WOOD],cinema:['#5a3238',CLOTH],swim:['#d9d2c0',TILE],shops:['#c9a87c',WOOD]};
-return{COST,TABS,FLOOR,SCREEN,POOL,springboard,bits:{drink,stool,shirt}}
+return{COST,TABS,FLOOR,SCREEN,POOL,springboard,drift,bits:{drink,stool,shirt}}
 })();

@@ -249,6 +249,7 @@ function itemB(t){
   if(IB[t])return IB[t];
   const d=ITEMS[t],k=new Kit;
   k.indoor=!d.out;
+  k.leafy=true;
   d.mk(k);
   const B=IB[t]=kitB(k);
   if(d.pl){const q=new Kit;q.indoor=!d.sea;d.pl(q);B.pl=q.geo()}
@@ -1362,7 +1363,8 @@ function nextPic(){
   for(const i of document.querySelectorAll('#tray img'))if(i.dataset.t==k)i.src=thumb[k];
   if(wantPic.size)picT=setTimeout(nextPic,10)
 }
-function partThumb(t){
+// a whole piece by itself, as it looks from the outside
+function partModel(t){
   let g;
   if(PIECES[t]){
     const w=PIECES[t].w,d=PIECES[t].d;
@@ -1390,6 +1392,10 @@ function partThumb(t){
   if(SKYP(t))SKY.sample(g,t);
   if(PIECES[t]&&PIECES[t].kit)TOWN.sample(g,t);
   if(ITEMS[t]&&ITEMS[t].grow){const B=cropB(t,ITEMS[t].tree?'orange':t=='plot'?'pumpkin':'tomato',3),m=new T.Mesh(B.a,mLeaf);g.add(m)}
+  return g
+}
+function partThumb(t){
+  const g=partModel(t);
   g.rotation.y=WALLS[t]?-.45:ITEMS[t]&&ITEMS[t].wall?-.3:.55;
   g.updateMatrixWorld(true);
   const bb=new T.Box3;

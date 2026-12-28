@@ -21,9 +21,12 @@ function start(){
   REELS.draw(x,12)
 }
 /* posters: four pictures on one sheet, painted the first time one is needed. All the posters of a piece are one shape */
-let sheet=null;
+let sheet=null,hung=null,ask=0;
 const poster=L=>{
-  if(!sheet)sheet=flat(REELS.posters(),{});
+  if(!sheet){
+    hung=REELS.posters();
+    sheet=flat(hung.c,{})
+  }
   const p=[],u=[],I=[],w=.5,h=.75;
   L.forEach(([a,y,z,r,n],i)=>{
     for(const[s,v]of[[-1,-1],[1,-1],[1,1],[-1,1]]){
@@ -113,18 +116,26 @@ return{
     }
   },
   step(t){
-    let show=false,swim=false;
+    let show=false,swim=false,read=false;
     for(const q of base.it){
       const m=q.g.userData.film,w=q.g.userData.water,o=q.g.userData.posters;
       if(!m&&!w&&!o)continue;
       const d=cam.position.distanceTo(q.g.position);
-      if(o)o.visible=d<40;
+      if(o){
+        o.visible=d<40;
+        read=read||o.visible
+      }
       if(m){m.visible=POWER.on(q)&&d<(coarse?28:48);show=show||m.visible&&d<NEAR}
       if(w){w[1].visible=d<30;swim=swim||d<30}
     }
     if(swim){
       wet[0].map.offset.set(t*.013,t*.009+Math.sin(t*.5)*.008);
       wet[1].map.offset.set(-t*.016,t*.012)
+    }
+    // the posters again, now with their pictures
+    if(read&&!hung.ready&&++ask%20==0){
+      hung=REELS.posters(hung.c);
+      if(hung.ready)sheet.map.needsUpdate=true
     }
     // smooth on a good card, calmer on a slow one
     const pace=level>1?12:20,f=Math.floor(t*pace);
