@@ -89,7 +89,7 @@ function lack(){
 
 /* ---- their cards, at the top of the people panel ---- */
 const st=document.createElement('style');
-st.textContent=`#crew .asks{margin:0 0 14px;padding:12px;border-radius:14px;background:linear-gradient(#f2cf861f,#f2cf860a);box-shadow:inset 0 0 0 1.5px #f2cf8666}#crew .asks>h3{color:var(--gold);margin:0 2px}#crew .asks{margin:0}#crew .asks:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px}#crew .asks>h3,#crew .asks>button{grid-column:1/-1}
+st.textContent=`#crew .asks{margin:0 0 14px;padding:12px;border-radius:14px;background:linear-gradient(#f2cf861f,#f2cf860a);box-shadow:inset 0 0 0 1.5px #f2cf8666}#crew .asks>h3{color:var(--gold);margin:0 2px}#crew .asks{margin:0}#crew .asks:not([hidden]){display:flex;flex-wrap:wrap;gap:10px}#crew .asks>h3,#crew .asks>button{flex:1 1 100%}#crew .asks>article{flex:1 1 280px}
 #crew .guest{display:grid;grid-template-columns:84px 1fr;gap:4px 12px;padding:10px 12px;border-radius:12px;background:var(--well);box-shadow:inset 0 0 0 1px #8ff5e41f}
 #crew .guest img,#crew .guest>i{grid-row:1/3;width:84px;height:84px;border-radius:50%;object-fit:cover;background:radial-gradient(circle at 50% 30%,#2b6473,#041c26);box-shadow:0 0 0 1.5px #02141c,0 0 0 2.5px #9fb9be8c}
 #crew .guest p.q{color:var(--ink);font-style:italic}#crew .guest .do{display:flex;gap:8px;margin-top:8px}#crew .guest .do button,#crew .asks>button{padding:7px 14px;font-size:16px;min-height:40px;white-space:nowrap}
