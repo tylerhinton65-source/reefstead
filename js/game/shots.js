@@ -360,6 +360,15 @@ LIST.push({name:'The Greedy Magpie',no:10,sec:6,async set(){
   await settle(8)
 },each(){hold(.42)}});
 
+// low over the sand, along the trail of coins and cargo to the hole in the hull
+LIST.push({name:'The trail to the Magpie',no:10,sec:3.5,async set(){
+  plain(.42);
+  MAGPIE.go();
+  const w=L=>L.map(q=>GALLEON.toWorld(...q).toArray());
+  this.pose=flight(w([[84,10,-16],[70,7,-13],[56,4.5,-9]]),w([[0,19,0],[4,16,0],[12,13,-2]]),this.sec);
+  await settle(8)
+},each(){hold(.42)}});
+
 LIST.push({name:'Gathering by hand',no:6,sec:4,hands:true,async set(){
   plain(.42);
   await settle(3);
@@ -763,7 +772,7 @@ async function film(which,live,to){
   api.on=api.rush=true;
   RIDERS.TUNE.see.fill(130); // people in the trains show from further off
   try{
-    q=live?null:to||await camera(which.length>4?32e6:5e7); // all of them have to stay under 400 MB
+    q=live?null:to||await camera(which.length>4?3e7:5e7); // all of them have to stay under 400 MB
     if(!live&&!q)throw Error('This computer has no way to make the video file. Hold Shift with the number and record the screen instead.');
     if(!live){
       api.wide=to?to.wide:W;
