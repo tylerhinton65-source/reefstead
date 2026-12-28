@@ -3,7 +3,7 @@
 // What they cover is taken away, so nothing is under the clothes. Their pictures sit in an empty part of the body's own picture (BOX)
 const BOX={m:[.425,.82,.575,.995],f:[.33,.845,.67,.99]};
 module.exports=(o,sex,id)=>{
-  const P=i=>o.pos.slice(i*3,i*3+3),f=sex=='f',I=o.I[1],sum=!/^swim/.test(id),tee=/^shorts/.test(id),gym=/^gym/.test(id),dress=/^dress/.test(id),hem=gym?.2:dress?.63:sum?.685:f?.60:.56;
+  const P=i=>o.pos.slice(i*3,i*3+3),f=sex=='f',I=o.I[1],sum=!/^swim/.test(id),tee=/^(shorts|easy|logo)/.test(id),gym=/^(gym|easy|logo)/.test(id),dress=/^dress/.test(id),hem=gym?.2:dress?.63:sum?.748:f?.60:.56;
   // the bikini's own ties are a piece of the picture at the bottom
   const base=[];for(let i=0;i<I.length;i+=3){const t=[I[i],I[i+1],I[i+2]];if(f&&t.every(v=>o.uv[v*2+1]<.235&&o.uv[v*2]>.26&&o.uv[v*2]<.74))continue;base.push(t)}
   const near=(x,a)=>a-Math.abs(x);
@@ -39,6 +39,7 @@ module.exports=(o,sex,id)=>{
   const hide=p=>f?shorts(p)>.035:p[1]>.595&&p[1]<1.02&&Math.abs(p[0])<.235;
   let keep=base.filter(t=>!(t.every(v=>hide(P(v)))&&(f||t.some(v=>P(v)[1]<.975))));
   if(gym){const S=new Set(base.flat());for(const v of S)if(o.pos[v*3+1]>hem)for(let e=0;e<3;e++)o.pos[v*3+e]-=o.nor[v*3+e]*.012*Math.min(1,(o.pos[v*3+1]-hem)/.02)} // the ankle slips into the leggings
+  if(sum&&f&&!gym&&!dress){const S=new Set(base.flat());for(const v of S)if(o.pos[v*3+1]>hem)for(let e=0;e<3;e++)o.pos[v*3+e]-=o.nor[v*3+e]*.013*Math.min(1,(o.pos[v*3+1]-hem)/.015)} // and the leg stays inside the shorts when they sit
   if(f){ // legs from here, everything above the waist from somebody in a tank top. Both pictures are laid out the same way
     keep=keep.filter(t=>t.every(v=>P(v)[1]<hem+(dress?.075:.10)&&Math.abs(P(v)[0])<.3)&&t.some(v=>P(v)[1]>(sum?.105:-1))); // down into the shoes
     const b=o.top,n=o.pos.length/3;
