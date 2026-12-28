@@ -151,8 +151,8 @@ const plain=(time=.42)=>{
   load({v:1,story:1,time,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,told3:1,hello:1,kit:1});
   swim()
 };
-const town=(time=.42)=>{
-  SHOWCASE.stage(time,'mjerry'); // Tyler, Dec 27: Jerry's statue stays out of the pictures
+const town=(time=.42,skip=['mjerry'])=>{
+  SHOWCASE.stage(time,skip); // Tyler, Dec 27: Jerry's statue stays out of the pictures
   swim()
 };
 // let the place fill up: landmarks are built a little each frame, fish arrive, plants grow in
@@ -240,7 +240,7 @@ LIST.push({name:'Sunset over the city',no:14,sec:10,async set(){
 }});
 
 LIST.push({name:'A sub races the monorail',no:9,px:1.5,sec:4.5,async set(){
-  town(SUNSET);
+  town(SUNSET,['mjerry','mwhale']); // the camera flies right through where the whale statue stands
   const l=this.l=city.l[0],{s0,d,side}=clearRun(l,13,76);
   Object.assign(l,{d,wait:0,v:8,s:s0});
   const p=new T.Vector3,to=new T.Vector3,along=new T.Vector3,at=new T.Vector3;
