@@ -1192,7 +1192,12 @@ function*parts(s){
   garden();
   api.made=true
 }
-const api={PLAN,ground,near,littered,calm,solid,parts,toShip,toWorld,worldM,lamps,plants,sails,DESK,made:false,site:null,
+// the mouth of the cannon that lies on the sand, pointing along +z: the moray lives in it (js/game/morays.js)
+const muzzle=()=>{
+  const at=(...a)=>new T.Matrix4().compose(new T.Vector3(...a),new T.Quaternion(),new T.Vector3(1,1,1)),turn=(x,y,z)=>new T.Matrix4().makeRotationFromEuler(new T.Euler(x,y,z));
+  return worldM.clone().multiply(levelM).multiply(at(23,bed(23,-22),-22)).multiply(turn(0,.8,0)).multiply(at(0,-.4,0)).multiply(turn(0,0,.25)).multiply(at(0,1.12,2.15))
+};
+const api={PLAN,ground,near,littered,calm,solid,parts,toShip,toWorld,worldM,muzzle,lamps,plants,sails,DESK,made:false,site:null,
   board:[0,14.65,TZ(14.65)-.22],rake:-.17,
   relic:[0,P.main+2.35,-37]};
 const w3=(x,y,z)=>{const v=new T.Vector3(x,y,z).applyMatrix4(tiltM);return[v.x,v.y-bed(0,0),v.z]};
