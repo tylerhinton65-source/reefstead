@@ -1060,7 +1060,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       const S=window.SHOT={x:D.p.clone(),iron:F.G.res.iron,n:0};key();
       const to={wide:320,n:0,async take(){if(!S.n++){const a=stored();S.rooms=base.m.length;SAVES.write();SAVES.auto();S.same=a==stored()}if(S.n==20)key()}};
       F.fx.draw=()=>{};S.done=SHOTS.film([0],false,to).then(()=>{F.fx.draw=draw});return{}`);
-    await p.evaluate('SHOT.done');
+    await p.evaluate('window.SHOT&&SHOT.done'); // not there when only some steps run
     await run('ready-made shots put your game back',`const S=window.SHOT,shut=[],want=(ok,t)=>ok||shut.push(t);
       want(S.rooms>20,'the city is not there');want(S.n>=20&&S.n<40,'F8 does not stop it: '+S.n);want(S.same,'something was saved while filming');want(!SHOTS.on&&!F.FILM.on,'it did not end');
       want(base.m.length==0&&F.G.res.iron==S.iron&&D.p.distanceTo(S.x)<1,'your own game did not come back: '+[base.m.length,F.G.res.iron,D.p.distanceTo(S.x)]);want(!document.body.classList.contains('film'),'the screen stayed clear');
