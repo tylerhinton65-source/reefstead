@@ -66,6 +66,7 @@ function load(s){
   BONES.load(s);
   UNDER.load(s);
   G.tree=s.tree; // the bigger buildings start locked (tech.js)
+  ROOMS.soft=!!s.dm; // warehouses with round corners, too
   G.domes=s.dm; // a game that begins with domes, without square rooms in its build list (js/game/domes.js)
   TOOLBAR.reset();
   INV.reset(s.inv);
