@@ -104,7 +104,9 @@ function dress(l){
   }
 }
 const at=l=>PLACES.sites.find(b=>b.t==l);
-const near=()=>Object.keys(PACKS).find(l=>!all(l)&&(!PACKS[l].in||PACKS[l].in())&&Math.hypot(at(l).x-D.p.x,at(l).z-D.p.z)<PACKS[l].near);
+// Atlantis is not there before the Listening Ring reveals it (veil.js): until then everything leads to the ring
+const hid=l=>l=='atlantis'&&ATLANTIS.hid;
+const near=()=>Object.keys(PACKS).find(l=>!all(l)&&!hid(l)&&(!PACKS[l].in||PACKS[l].in())&&Math.hypot(at(l).x-D.p.x,at(l).z-D.p.z)<PACKS[l].near);
 const roomOf=q=>q.d.room||PARTS.RELIC[q.where].room;
 function seek(l=near()||'galleon'){
   const n=count(l),L=finds(l),q=L.filter(q=>!q.got),w=PARTS[l].more,W=w[0].toUpperCase()+w.slice(1);
@@ -130,11 +132,19 @@ const target=()=>{
 };
 const signal=()=>{
   const l=target();
+  if(hid(l))return VEIL.near()?null:VEIL.where();
   return l&&near()!=l?{x:at(l).x,z:at(l).z}:null
 };
+const atLast=l=>l=='atlantis'&&G.veil===0;
+const wayTo=l=>hid(l)?'When you like: something in the east hums the same five notes':atLast(l)?'Atlantis is really there. Go and see it':PACKS[l].way;
+const signOf=l=>hid(l)?'Five notes':atLast(l)?'Atlantis':PACKS[l].sign;
+const litOf=l=>hid(l)?'And listen: they have started to hum, the same five notes over and over. Far out in the east, something hums them back. '+
+  'It is on your map now.':PACKS[l].lit;
 const next=()=>{
+  if(VEIL.goal())return VEIL.goal();
   const q=signal();
-  return q?[`${PACKS[target()].way}${D.on&&!D.in?LEAKS.way(q.x,q.z):''}`,0]:null
+  if(!q&&hid(target())&&D.on&&!D.in)return['Play the ring its own tune, on the five stones. Touch the light to hear it',CHIMES.right*20];
+  return q?[`${wayTo(target())}${D.on&&!D.in?LEAKS.way(q.x,q.z):''}`,0]:null
 };
 // the last few are on the heading strip as well
 const marks=p=>{
@@ -227,7 +237,7 @@ function draw(){
   later.onclick=()=>toggle(false);
   end.append(go,...(L.length?[later]:[]));
   if(fresh)body.append(el('p','',`Together they know a great deal. You can now build ${fresh}.`));
-  if(fresh&&target()&&!aside)body.append(el('p','',PACKS[target()].lit));
+  if(fresh&&target()&&!aside)body.append(el('p','',litOf(target())));
   if(L.length)body.append(el('p','',one?'They have the strength for one more thing, the one you left last time.':
     fresh?'They have the strength for one more thing, and it is a big one. Which will it be?':
     'It wants to show you how to build something, but it only has the strength for one. Which will it be?'),three);
@@ -264,6 +274,6 @@ addEventListener('keydown',e=>{
   e.stopImmediatePropagation();
   if(e.code=='Escape')toggle(false)
 },true);
-return{PICKS,PACKS,LATER,no,left,floors,tree,toggle,take,count,all,finds,many,sign:()=>target()?PACKS[target()].sign:'',ready,dress,target,signal,next,seek,goal,marks,taken,list,opened,
+return{PICKS,PACKS,LATER,no,left,floors,tree,toggle,take,count,all,finds,many,sign:()=>target()?signOf(target()):'',ready,dress,target,signal,next,seek,goal,marks,taken,list,opened,
   choose:()=>{const L=openPacks();if(!left()&&!L.length)return false;fresh=L.map(l=>PACKS[l].words).join(', ');if(L.length)woke=many(L[L.length-1]);aside=L.every(l=>PACKS[l].side);toggle(true);return true},get open(){return!box.hidden}}
 })();

@@ -649,6 +649,22 @@ const veil=t=>{
   puff(t,1.1,700,.12,N.fx,2400);
   [2,3,4,6].forEach((r,i)=>soft(t+i*.07,110*r*lift(),.035,2.4,N.wet))
 };
+// Atlantis comes up out of the sea floor (js/game/veil.js): stone on stone, then a chord that keeps opening, and bells when its lamps come on
+const rise=t=>{
+  const f=55*lift();
+  puff(t,15,90,.5,N.fx,210);
+  puff(t+1,13,240,.16,N.wet,520);
+  for(let i=0;i<16;i++)puff(t+.6+i*.8+rnd(0,.4),rnd(.5,1.3),rnd(110,260),rnd(.08,.2),pan(rnd(-.7,.7),N.fx),rnd(70,130));
+  [[2,.05,0],[3,.05,1.2],[4,.045,3],[5.04,.04,5],[6,.04,6.6],[8,.035,8.2],[10.08,.03,9.6],[12,.025,10.4]].forEach(([r,v,d])=>{
+    for(const[out,k]of[[N.fx,.8],[N.wet,1]]){
+      const g=gain(0,out),o=osc('triangle',f*r,g,t+d,t+20.5);
+      osc('sine',4.4,gain(f*r*.004,o.frequency),t+d,t+20.5);
+      env(g,t+d,3.4,v*k,Math.max(.5,12-d),3.6)
+    }
+  });
+  STONES.forEach((q,i)=>bell(t+10.6+i*.62,q*2*lift(),.05,N.wet,[[1,1,1],[2,.3,.6]],5));
+  [[1,.1],[1.5,.07],[2,.07],[2.52,.06],[3,.05],[4,.04]].forEach(([r,v])=>soft(t+14.4,110*r*lift(),v,7,N.wet))
+};
 // The bone yard (js/game/bones.js): a slow, soft heart. The higher voice lets small speakers beat too
 const heartbeat=(t,k=1)=>{
   for(const[d,v,f]of[[0,1,58],[.36,.62,49]]){
@@ -680,7 +696,7 @@ const croon=(t,k=1,at=0)=>{
     }
   })
 };
-Object.assign(api,{croon:live(croon),heart:live(heartbeat),bones:live(bones),chime:live(chime),sing:live(sing),wake:live(wake),veil:live(veil),grunt:live(grunt),bark:live(bark),bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
+Object.assign(api,{croon:live(croon),heart:live(heartbeat),bones:live(bones),chime:live(chime),sing:live(sing),wake:live(wake),rise:live(rise),veil:live(veil),grunt:live(grunt),bark:live(bark),bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
  clicks:live(t=>{for(let i=0;i<9;i++)bell(t+i*.05+rnd(0,.02),rnd(2400,3300),.02,N.wet,[[1,1,1]],.03);for(const[d,a,b]of[[.6,1300,3000],[.95,2600,1500]]){const g=gain(0,N.wet),o=osc('sine',a,g,t+d,t+d+.5);o.frequency.setValueAtTime(a,t+d);o.frequency.exponentialRampToValueAtTime(b,t+d+.3);env(g,t+d,.04,.035,.05,.3)}}),
  tone:live((t,f,v=.04,at=.01,dc=.4)=>soft(t,f,v,dc,N.fx)),pick:()=>api.play('grab'),store:()=>api.play('stored'),place:()=>api.play('build'),door:()=>api.play('hatch'),found:()=>api.play('place'),warn:()=>api.play('low'),alarm:()=>api.play('alarm')});
 // for tests: run it without a speaker
