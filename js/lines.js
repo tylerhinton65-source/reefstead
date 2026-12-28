@@ -263,6 +263,18 @@ goalair:[
 goalpack:[
   'The base can manage without you for a bit. Don\'t take it personally. Pack some water and something to eat, and let\'s see what\'s out there.'
 ],
+goalbath:[
+  'Your people have a small request. They would love a shower. Build them a bathroom, would you? They\'re being terribly polite about it.'
+],
+goaleat:[
+  'Everyone is eating wherever they happen to be, like it\'s a working lunch. We left all that behind. Give them a place to sit down and eat together.'
+],
+goalmine2:[
+  'You\'re still cutting iron by hand. It\'s very noble. Put a second mine on the iron deposit, and let the machine do it. I\'d help, but I have no arms.'
+],
+goalback:[
+  'Look at this place. It can look after itself for a while. So go back to the galleon, and find the rest of what\'s down there. I\'ll keep the lights on.'
+],
 goalruins:[
   'There are ruins next door. Very old, very quiet, no homeowners association. Go and have a look.'
 ],

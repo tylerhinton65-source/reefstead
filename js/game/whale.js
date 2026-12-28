@@ -53,9 +53,10 @@ api.come=(from=FAR,wide=0)=>{
   song=2;
   on=true
 };
-// she heard the tune: she comes at once, and sings it back. If she is here already she only sings
+// she heard the tune: she comes at once, and sings it back. If she is here already she only sings. On her way to where you were
+// before you travelled does not count
 api.answer=from=>{
-  if(!on||passed)api.come(from);
+  if(!on||passed||p.distanceTo(cam.position)>FAR*1.5)api.come(from);
   song=1;
   sings=true
 };
