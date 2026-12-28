@@ -576,8 +576,8 @@ function pose(c,dt,clock){
     q.up=.13;q.lL=q.lR=-2.06;q.kL=q.kR=1.29;q.fL=q.fR=.89;q.sL=q.sR=.09;q.oL=q.oR=.1;q.aL=q.aR=-1.02;q.wL=q.wR=.35;q.eL=q.eR=-.35;q.gL=q.gR=.35;q.pL=q.pR=.3;
     q.lean=-.14;q.bx=.26+.02*br;q.hx=.2+.05*wob(t,.23);q.hz=.05*wob(t,.17)
   }else if(p=='sleep'){
-    q.lean=-PI/2;q.up=.15;q.aL=q.aR=.02;q.oL=q.oR=.2;q.eL=q.eR=-.18;q.wL=q.wR=.5;q.lL=-.02;q.lR=-.1;q.kR=.2;q.sL=q.sR=.06;q.fL=q.fR=.45;
-    q.bx=.012*br;q.hy=.35*(c.i%2?1:-1);q.hx=.08;q.gL=q.gR=.4;
+    q.lean=-PI/2;q.up=.15;q.aL=q.aR=.02;q.oL=q.oR=.2;q.eL=q.eR=-.18;q.wL=q.wR=.5;q.lL=.06;q.lR=0;q.kR=.12;q.sL=q.sR=.06;q.fL=q.fR=.45;
+    q.bx=.13+.012*br;q.hy=.35*(c.i%2?1:-1);q.hx=.2;q.gL=q.gR=.4;
     // one hand on the belly, both, or neither
     const way=c.i%3;
     if(way<2){q.aR=-.2;q.oR=.3;q.wR=1.15;q.eR=-1.25}

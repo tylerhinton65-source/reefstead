@@ -1,7 +1,7 @@
 /* ---------- Your people: who is doing what, and plus and minus for how many do each job ----------
-   Opens with T or the button at the side once they have moved in. The jobs and the rules are in colony.js. */
+   Opens with T or the button at the side once they have moved in, and before that when somebody asks to come (guests.js). The jobs and the rules are in colony.js. */
 const CREW=(()=>{
-let open=false,wait=0,rows=[],who=[],spare=null,tip=null,life=null,told='',whole=null,num1=null;
+let open=false,wait=0,asked='',guests=null,rows=[],who=[],spare=null,tip=null,life=null,told='',whole=null,num1=null;
 const MANY=12; // more people than this get a short line each
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const COLOR={air:'#5ff0dc',water:'#5bb4ff',food:'#8fd14f'};
@@ -19,6 +19,7 @@ st.textContent=`#crew{position:fixed;inset:0;z-index:7;background:#03202cb0;disp
 #crew .bars i:after{content:'';display:block;height:100%;width:var(--v,0%);background:var(--c)}
 #crew ul.many{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));display:grid;gap:8px 14px;margin-top:10px}#crew ul.many li{margin:0;align-content:start}#crew ul.many li button.who{min-width:76px}
 #crew ul.many span{font-size:14px;line-height:1.25;color:var(--soft)}#crew .all{margin:14px 16px 0}
+#crew .cap{margin:14px 16px 0;text-align:right}#crew .well{float:right;margin-left:8px;font-size:17px;color:#8fe3a0;font-variant-numeric:tabular-nums}#crew .well.mid{color:var(--gold)}#crew .well.low{color:#ffb14d}
 @media(max-width:480px){#crew{padding:8px}}`;
 document.head.append(st);
 const box=el('div');
@@ -42,10 +43,16 @@ function build(){
   const h2=el('h2','','Your people ');
   h2.append(num1);
   head.append(h2,x);
+  guests=GUESTS.panel();
+  asked=GUESTS.state();
+  rows=[];
+  who=[];
+  // nobody lives here yet: only the ones who ask
+  if(!COLONY.here)return box.replaceChildren(card),card.append(head,guests);
   tip=el('p','tip');
   life=el('div');
   told='';
-  card.append(head,MORALE.panel(),tip,life);
+  card.append(head,guests,MORALE.panel(),tip,life);
   rows=COLONY.JOBS.map(j=>{
     const r=el('div','job'),t=el('div'),p=el('p'),num=el('div','num'),n=el('b'),less=el('button','','−'),more=el('button','','+');
     less.setAttribute('aria-label',`One fewer: ${j.n}`);
@@ -79,17 +86,19 @@ function build(){
     whole=B;
     all=bars
   }
-  who=COLONY.L.map(c=>{const li=el('li'),d=el('span'),[bars,B]=many?[null,[]]:gauges();
+  who=COLONY.L.map(c=>{const li=el('li'),d=el('span'),s=el('b','well'),D=el('div'),[bars,B]=many?[null,[]]:gauges();
     const b=el('button','who',c.w.n);
     b.setAttribute('aria-label',`About ${c.w.n}`);
     b.onclick=()=>STORIES.page(c);
-    li.append(b,d);
+    s.title='Wellbeing, 0 to 100: a bed, being clean, fun and meals at a table';
+    D.append(s,d);
+    li.append(b,D);
     if(bars)li.append(bars);
     names.append(li);
-    return{c,d,B}});
+    return{c,d,s,B}});
   card.append(r);
   if(all)card.append(all);
-  card.append(names);
+  card.append(el('p','cap','The number is their wellbeing, 0 to 100'),names);
   box.replaceChildren(card)
 }
 function set(j,n){
@@ -100,6 +109,15 @@ function set(j,n){
 }
 const put=(e,x)=>{if(e.textContent!==String(x))e.textContent=x};
 function draw(){
+  // people who ask, made again only when something changed
+  const g=GUESTS.state();
+  if(g!=asked){
+    asked=g;
+    const p=GUESTS.panel();
+    guests.replaceWith(p);
+    guests=p
+  }
+  if(!COLONY.here)return;
   const f=COLONY.free();
   for(const{j,p,n,less,more}of rows){
     const v=COLONY.want[j.id]||0,room=j.room();
@@ -128,14 +146,18 @@ function draw(){
     b.i.parentNode.setAttribute('aria-label',`${b.k} ${v} percent`)
   };
   const has=(c,k)=>c.nd?c.nd[k]:1;
-  for(const{c,d,B}of who){
-    put(d,`${COLONY.doing(c)} · ${TOWN.word(TOWN.happy(c))}`);
+  for(const{c,d,s,B}of who){
+    const v=TOWN.score(c),k='well'+(v<45?' low':v<70?' mid':'');
+    put(s,v);
+    if(s.className!=k)s.className=k;
+    s.setAttribute('aria-label',`Wellbeing ${v} of 100`);
+    put(d,COLONY.doing(c)+(who.length>MANY?'':`. ${TOWN.wants(c)}.`));
     for(const b of B)fill(b,has(c,b.k))
   }
   if(whole)for(const b of whole)fill(b,who.reduce((n,{c})=>n+has(c,b.k),0)/Math.max(1,who.length))
 }
 function toggle(v=!open){
-  if(v&&!COLONY.here)return;
+  if(v&&!COLONY.here&&!GUESTS.busy)return;
   open=v;
   box.hidden=!v;
   STORIES.shut();
@@ -153,13 +175,14 @@ addEventListener('keydown',e=>{
   if(e.code=='Escape'&&open)toggle(false)
 });
 function step(dt){
-  const show=COLONY.here&&G.story;
+  const show=(COLONY.here||GUESTS.busy)&&G.story,ask=GUESTS.ask.length>0;
+  if(btn.classList.contains('asking')!=ask)btn.classList.toggle('asking',ask);
   if(btn.hidden==show)btn.hidden=!show;
   if(!open)return;
   if(!show)return toggle(false);
   if((wait-=dt)>0)return;
   wait=.4;
-  if(who.length!=COLONY.L.length||who.some(q=>!COLONY.L.includes(q.c)))build();
+  if(COLONY.here!=!!rows.length||who.length!=COLONY.L.length||who.some(q=>!COLONY.L.includes(q.c)))build();
   draw()
 }
 return{toggle,step,get open(){return open}}

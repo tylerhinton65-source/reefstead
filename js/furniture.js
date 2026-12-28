@@ -120,9 +120,10 @@ function bedding(k,hw,y,l,o){
   });
   const n=o.pillows||1,pw=Math.min(.62,hw*2/n-.08);
   for(let i=0;i<n;i++)pillow(k,pw,.4,(i-(n-1)/2)*(pw+.07),top+.1,z0+.24,WHITE,{rx:-.34,ry:(hash(i,o.sd||1)-.5)*.12});
-  if(o.accent)k.fine(()=>pillow(k,.36,.3,.04,top+.18,z0+.42,o.accent,{rx:-.72,ry:.14}))
+  // a small one on the free side, or against the headboard, so it is never in a sleeper's face
+  if(o.accent)k.fine(()=>n>1?pillow(k,.36,.3,.34,top+.18,z0+.42,o.accent,{rx:-.72,ry:.14}):pillow(k,.36,.28,.05,top+.25,z0+.075,o.accent,{rx:-1.3,ry:.05}))
 }
-ITEMS.bunk={n:'Full bed',w:1.5,d:2.15,h:1.1,act:'Sleep',beds:[[0,.66,.04]],mk(k){
+ITEMS.bunk={n:'Full bed',w:1.5,d:2.15,h:1.1,act:'Sleep',beds:[[-.31,.525,.04]],mk(k){
   for(const x of[-.62,.62])for(const z of[-.86,.9])post(k,x,z,0,.2,.026,.036,WALNUT);
   board(k,1.48,.11,2.08,0,.22,.02,OAK,WOOD,.05);
   // a padded headboard in a wooden frame
@@ -131,7 +132,7 @@ ITEMS.bunk={n:'Full bed',w:1.5,d:2.15,h:1.1,act:'Sleep',beds:[[0,.66,.04]],mk(k)
   k.fine(()=>{for(let i=0;i<4;i++)for(const y of[.62,.86])k.sp(.013,-.525+i*.35,y,-.905,PINE,0,1,1,.5,8)});
   bedding(k,.68,.275,1.98,{duvet:NAVY,fold:CREAM,throw:CLAY,accent:OCHRE,pillows:2,drop:.17,sd:2})
 }};
-ITEMS.twin={n:'Twin bed',w:1.05,d:2.1,h:1,act:'Sleep',beds:[[0,.64,.04]],mk(k){
+ITEMS.twin={n:'Twin bed',w:1.05,d:2.1,h:1,act:'Sleep',beds:[[0,.505,.04]],mk(k){
   for(const s of[-1,1]){
     post(k,s*.47,-.98,0,.92,.026,.03,BIRCH);
     post(k,s*.47,.98,0,.5,.026,.03,BIRCH);
@@ -145,7 +146,7 @@ ITEMS.twin={n:'Twin bed',w:1.05,d:2.1,h:1,act:'Sleep',beds:[[0,.64,.04]],mk(k){
   board(k,.92,.03,1.92,0,.24,0,OAK);
   bedding(k,.44,.26,1.88,{duvet:SAGE,fold:CREAM,throw:OCHRE,accent:BLUSH,drop:.1,nx:18,sd:5})
 }};
-ITEMS.bunks={n:'Bunk bed',w:1.1,d:2.15,h:2.1,act:'Sleep',beds:[[0,.58,.04],[0,1.72,.04]],mk(k){
+ITEMS.bunks={n:'Bunk bed',w:1.1,d:2.15,h:2.1,act:'Sleep',beds:[[0,.47,.04],[0,1.61,.04]],mk(k){
   for(const x of[-.5,.5])for(const z of[-1.02,1.02]){post(k,x,z,0,2.02,.036,.036,OAK);k.sp(.042,x,2.03,z,OAK,0,1,.7,1,12)}
   for(const y of[.2,1.34]){
     for(const s of[-1,1])board(k,.04,.15,2.02,s*.5,y+.02,0,OAK,WOOD,.012);
