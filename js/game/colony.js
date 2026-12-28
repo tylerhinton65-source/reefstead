@@ -65,8 +65,10 @@ const clear=(a,b,y)=>{
 };
 // each frame has a set amount of looking around to share between everyone. What is left over waits for the next frame
 let looks=0;
-const LOOKS=260;
-const FAR=30000; // the most spots a search looks at: enough to cross a big city
+const LOOKS=600;
+const asks=[]; // who wants to know the way, first come first served
+const FAR=9000; // the most spots a search looks at: enough to cross a big city
+const PULL=1.15; // a little over 1: rather a good way soon than the very shortest one much later
 // a spot squeezed between furniture can have no way out on the grid of a search. Is there room to walk away from here?
 function roomy(p){
   const ST=.4,seen=new Set(['0,0']),Q=[[0,0,p.y]];
@@ -96,9 +98,19 @@ function step1(p){
 }
 // would the player see somebody vanish or appear here?
 const seenAt=p=>p.distanceTo(cam.position)<40;
+// a coarse grid first. Through the narrow doors of an apartment it sometimes takes a finer one
 function* seek(a,b){
-  const ST=.4,heap=[],seen=new Set,floor=new Map,lifts=SKY.lifts().filter(q=>q.hi>q.lo);
+  for(const ST of[.4,.27]){
+    const W=yield*search(a,b,ST);
+    if(W.length||W.shut)return W
+  }
+  return[]
+}
+function* search(a,b,ST){
+  const heap=[],seen=new Set,floor=new Map,lifts=SKY.lifts().filter(q=>q.hi>q.lo);
   let n=0;
+  // how far it still is from here, at least: through the doors, or as the fish swims
+  const left=WAYS.to(b)||((x,y,z)=>Math.hypot(x-b.x,z-b.z)+Math.abs(y-b.y));
   // the open ends, the most promising one always at the front
   const put=q=>{
     let i=heap.push(q)-1;
@@ -138,6 +150,7 @@ function* seek(a,b){
     return f
   };
   const name=(i,k,y)=>i+','+k+','+Math.round(y/1.1);
+  if(left(a.x,a.y,a.z)==Infinity)return Object.assign([],{shut:true}); // no door leads there
   put({x:a.x,y:a.y,z:a.z,i:0,k:0,g:0,f:0,up:null});
   while(heap.length&&n<FAR){
     const q=take(),id=name(q.i,q.k,q.y);
@@ -169,7 +182,7 @@ function* seek(a,b){
         const Y=e.y0+l*LV;
         if(Math.abs(Y-q.y)<1||at(q.i,q.k,Y)==null||seen.has(name(q.i,q.k,Y)))continue;
         const g=q.g+5+Math.abs(Y-q.y);
-        put({x:q.x,y:Y,z:q.z,i:q.i,k:q.k,g,f:g+Math.hypot(q.x-b.x,q.z-b.z)+Math.abs(Y-b.y),up:q,lift:e})
+        put({x:q.x,y:Y,z:q.z,i:q.i,k:q.k,g,f:g+left(q.x,Y,q.z)*PULL,up:q,lift:e})
       }
     }
     for(let d=0;d<8;d++){
@@ -178,7 +191,8 @@ function* seek(a,b){
       const X=a.x+i*ST,Z=a.z+k*ST;
       if(railing(q.x,q.z,X,Z,q.y))continue;
       const g=q.g+(d%2?ST*1.4142:ST);
-      put({x:X,y:Y,z:Z,i,k,g,f:g+Math.hypot(X-b.x,Z-b.z)+Math.abs(Y-b.y),up:q})
+      const to=left(X,Y,Z)*PULL;
+      if(to<Infinity)put({x:X,y:Y,z:Z,i,k,g,f:g+to,up:q})
     }
   }
   return[]
@@ -199,7 +213,8 @@ function walkOn(c,g,dt){
   if(!g.path){
     c.speed=0;
     if(c.pose!='stand')c.pose='stand';
-    if(looks>LOOKS)return false;
+    if(!asks.includes(c))asks.push(c);
+    if(looks>LOOKS||asks[0]!=c&&asks[1]!=c)return false;
     if(!g.find){
       g.a=roomy(c.p)?null:step1(c.p);
       g.b=roomy(g.to)?null:step1(g.to);
@@ -207,6 +222,7 @@ function walkOn(c,g,dt){
     }
     const q=g.find.next();
     if(!q.done)return false;
+    asks.splice(asks.indexOf(c),1);
     // no way to walk there (a ladder, or a room of its own): they are simply there, but never while you could see it
     if(!q.value.length){
       if(!seenAt(c.p)&&!seenAt(g.to)){c.p.copy(g.to);return true}
@@ -502,10 +518,21 @@ function settle(c,dt){
   }
   if(s.q&&base.it.includes(s.q)){
     const q=s.q,l=.93,[x,y,z]=ITEMS[q.t].beds[s.b],co=Math.cos(q.r),si=Math.sin(q.r);
+    // where they get up again, whatever calls them
+    if(!c.back)c.back=c.p.clone();
     c.p.set(q.x+x*co+z*si,q.y+y,q.z-x*si+z*co);
     c.yaw=q.r;
     c.lying=l
-  }else if(s.q)c.spot={pose:'floor'};
+  }else if(s.q){
+    c.spot={pose:'floor'};
+    if(c.back)c.p.copy(c.back);
+    c.back=null
+  }else if(!c.out&&(c.sure=(c.sure||0)-dt)<0){
+    // something was put where they stand, or they ended up on a chair: they step off it
+    c.sure=1+R();
+    const p=!canStand(c.p.x,c.p.z,c.p.y)&&standBy(c.p.x,c.p.z,c.p.y,.2,c.yaw);
+    if(p)c.legs=[{k:'walk',to:p}]
+  }
   else if(c.mate&&s.pose=='stand')turnTo(c,Math.atan2(c.mate.p.x-c.p.x,c.mate.p.z-c.p.z),dt,2.5);
   else if(s.yaw!=null)turnTo(c,s.yaw,dt,4)
 }
@@ -560,7 +587,7 @@ function start(c,q){
 const doing=c=>c.legs.some(g=>g.k!='walk')&&c.home?'Heading home':c.task?c.task.text:night()?'Getting some sleep':'Having a break';
 
 /* ---- arriving, and every frame ---- */
-const newOne=i=>({w:WHO[i],i,p:null,v:new T.Vector3,yaw:0,out:true,pose:'swim',legs:[],task:null,spot:null,n:0,t:0,rest:1+i*2,total:0,think:0,role:''});
+const newOne=i=>({w:WHO[i],i,p:null,near:false,show:false,away:1e9,v:new T.Vector3,yaw:0,out:true,pose:'swim',legs:[],task:null,spot:null,n:0,t:0,rest:1+i*2,total:0,think:0,role:''});
 const lit=()=>POWER.grids.some(g=>g.rooms&&g.on);
 // a base with a way in, power, oxygen and water is ready for people
 const runs=(g,t)=>g.own.some(q=>q.t==t);
@@ -611,12 +638,23 @@ function place(c){ // after loading a game
   const h=hatches()[0],p=h&&(standBy(h.i*CE,h.k*CE,sideY(h.m,h.d),.4+c.i*.45,c.i*2.1)||doorIn(h,new T.Vector3));
   c.p=new T.Vector3;
   c.out=!p;
+  // a crowd starts all over town, not in one doorway
+  if(p&&c.i>=FIRST){
+    const F=base.it.filter(q=>!q.out&&!q.link&&!ITEMS[q.t].flat&&!ITEMS[q.t].wall),y0=h.m.y0;
+    for(let n=0;n<6&&F.length;n++){
+      const q=F[(c.i*37+n*101)%F.length],s=cellAt(q.x,q.y+.5,q.z)?.m.y0==y0&&standBy(q.x,q.z,q.y,Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.4+.3,c.i);
+      if(!s)continue;
+      p.copy(s);
+      break
+    }
+  }
   if(p){c.p.copy(p);c.spot={pose:'stand'};c.pose='stand'}else camp(c,c.p)
 }
 function step(dt,t){
   if(!G.story){if(L.length)clearAll();return}
   clock+=dt;
   looks=0;
+  for(let i=asks.length;i--;){const c=asks[i];if(!L.includes(c)||!c.legs[0]||c.legs[0].k!='walk'||c.legs[0].path)asks.splice(i,1)}
   if(!here){
     if(menuUp||!D.on||night()||!ready()||BELL.trip||!BELL.pads().length){timer=0;return}
     WHO.slice(0,FIRST).every(FOLK.ready);
@@ -624,32 +662,39 @@ function step(dt,t){
     return
   }
   TOWN.step(dt);
-  const see=coarse?45:75;
-  let room=true; // for one new part this frame
+  SPOTS.start(); // nobody builds while they take their turns
+  for(const c of L)if(!c.p)place(c);
+  // one new person's looks each frame, the closest first
+  const next=CROWD.plan(L).find(c=>c.near&&!c.r);
+  if(next&&made(next.w)){next.r=rig(next.w);next.r.fresh=next.r.idle=true}
   for(const c of L){
-    if(!c.p)place(c);
-    live(c,Math.min(dt,.1));
-    const d=c.p.distanceTo(cam.position),show=!c.hide&&d<see;
-    if(show&&!c.r&&room&&(room=made(c.w))){c.r=rig(c.w);c.r.fresh=true}
+    const own=CROWD.time(c,dt);
+    if(own)live(c,Math.min(own,.1));
     if(!c.r)continue;
+    const show=c.show&&!c.hide;
     c.r.g.visible=show;
-    if(!show)continue;
-    wear(c.r,c.out);
-    WARDROBE.step(c,clock);
-    pose(c,dt,clock);
+    if(c.near&&!c.hide){
+      wear(c.r,c.out);
+      WARDROBE.step(c,clock)
+    }
+    if(!show){c.r.idle=true;FEEL.mate(c,clock);continue}
+    const move=CROWD.pose(c,dt);
+    if(!move)continue;
+    if(c.r.skin)c.r.skin.body.far=CROWD.thin(c);
+    pose(c,move,clock);
     // the cutting beam while they dig by hand
     const cut=c.pose=='cut'&&c.task&&c.task.ore&&!c.legs.length;
     c.r.tool.visible=c.pose=='cut';
     c.r.bowl.visible=c.pose=='eat'&&!c.task?.mug||c.pose=='sit'&&!!c.task?.bowl;
     c.r.mug.visible=(c.pose=='eat'||c.pose=='sit')&&!!c.task?.mug;
     c.r.lift(c.pose=='curl');
-    if(c.case>0&&!c.out)c.case-=dt;
+    if(c.case>0&&!c.out)c.case-=move;
     c.r.pack(c.case>0&&(c.out||c.pose=='walk'||c.pose=='stand'),c.i);
     c.r.carry(!(c.case>0)&&c.bag>0&&!c.out&&(c.pose=='walk'||c.pose=='stand'));
+    CROWD.fresh(c.r);
     if(cut&&!c.beam){c.beam=new T.Mesh(beam.m.geometry,beam.m.material);c.beam.frustumCulled=false;scene.add(c.beam)}
     if(c.beam)c.beam.visible=!!cut;
     if(cut){
-      c.r.g.updateMatrixWorld(true);
       c.r.tool.localToWorld(v0.set(0,0,.23));
       const o=c.task.ore;
       v1.set(o.x+Math.sin(clock*31)*.1,o.y+.4*o.s,o.z+Math.cos(clock*27)*.1);
@@ -659,6 +704,7 @@ function step(dt,t){
       if(R()<dt*9)bubble(v1.x,v1.y,v1.z,1,.15)
     }
   }
+  SPOTS.stop();
   for(const c of L)if(c.beam&&(c.pose!='cut'||!c.r.g.visible))c.beam.visible=false
 }
 function clearAll(){

@@ -199,7 +199,7 @@ const joy=c=>{const s=S[c.w.id];return s?Math.min(1,.8*Math.max(0,1-(days-s.joy)
 const wishOf=c=>wishes.find(w=>w.id==c.w.id);
 const message=c=>wishes.find(w=>w.f==c.w.id&&w.told&&!w.got);
 const enough=w=>{const b=bring(w);return!!b&&(G.dev||G.res[b.r]>=b.n)};
-const chapter=c=>{const s=me(c);return s.t<4&&s.k>=TUNE.tale[s.t]&&s.said!=Math.floor(days)};
+const chapter=c=>{const s=me(c);return s.t<TALES.of(c.w.id).tale.length&&s.k>=TUNE.tale[s.t]&&s.said!=Math.floor(days)};
 // something new to say: it shows over their head
 const mark=c=>{const w=wishOf(c);return!!(w&&(!w.told||w.got)||message(c))};
 function label(c){
@@ -386,6 +386,7 @@ function face(c){
   faces[id]=snap(r.g,q,{square:true,ground:0xb8a894,from:[1.5,h.y+2,4],bright:1.9});
   scene.remove(r.g);
   // the paint is shared with the one who walks around
+  if(r.skin)CAST.wear(r.skin,c.w,c.r&&c.r.skin?c.r.skin.kind:'suit');
   r.u.uDry.value=u;
   if(r.skin)r.skin.dry.value=dry;
   if(c.r)c.r.wet=null;
@@ -422,10 +423,10 @@ function page(c){
   body.append(el('h3','','Their story'));
   if(s.t){
     const o=el('ol');
-    for(let i=0;i<s.t;i++)o.append(el('li','',T.tale[i]));
+    for(const q of T.tale.slice(0,s.t))o.append(el('li','',q));
     body.append(o)
   }
-  if(s.t<4)body.append(el('p','soft',s.t?`There is more. ${n} tells you a little at a time, on another day.`:`Say hello to ${n} to hear it.`));
+  if(s.t<T.tale.length)body.append(el('p','soft',s.t?`There is more. ${n} tells you a little at a time, on another day.`:`Say hello to ${n} to hear it.`));
   main.append(head,body);
   box.setAttribute('aria-label',n);
   box.replaceChildren(main);

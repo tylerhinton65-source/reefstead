@@ -36,6 +36,12 @@ const MORE=[
   {id:'hailey',home:['hood','#c7a8cf','#fff3e6'],cut:1,n:'Hailey',style:'bun',suit:'#d77a94',trim:'#fdf0dc',skin:'#f2c8ac',hair:'#d8b274',iris:'#5f93b5',lip:'#c97068',size:.96,hip:1,waist:.85,chest:.91,belly:0,limb:.91,bust:.9,jaw:.9,smile:1},
   {id:'paige',home:['tee','#5f86a8'],cut:2,n:'Paige',style:'bob',suit:'#5a6fae',trim:'#f2c9b0',skin:'#efc4a6',hair:'#2c1f1b',iris:'#7a9a6a',lip:'#c06a66',size:.97,hip:1,waist:.86,chest:.92,belly:0,limb:.92,bust:.9,jaw:.91,smile:.9}
 ];
+// and the neighbors (js/neighbors.js): the build of whoever they are like, in their own colors
+for(const id in NEIGHBORS){
+  const q=NEIGHBORS[id],w={...[...WHO,...MORE].find(o=>o.id==q.like),id,has:undefined};
+  for(const k of['n','face','suit','trim','home','size'])w[k]=q[k];
+  MORE.push(w)
+}
 /* ---- joints: name, the one it hangs from, and where it is ---- */
 const sA=S(ARM),cA=C(ARM),out=(s,u)=>[s*(SH[0]+u*sA),SH[1]-u*cA,SH[2]];
 const BONES=[['hips',-1,[0,0,0]],['chest',0,[0,.16,0]],['head',1,[0,.6,-.012]],['tail',2,[0,.79,-.125]]];

@@ -145,7 +145,7 @@ const shapeAt=(m,i,k)=>hallShape([0,1,2,3].map(d=>edge(m,i,k,d)),m.r,m.t=='turn'
 const facesOf=(m,i,k)=>HALL(m.t)?shapeAt(m,i,k).ends:[0,1,2,3];
 // how far a hatch is from the middle of its square: where you stand inside, and where you come out
 const hatchOff=(m,i,k)=>RAMP(m.t)?[1.2,4.1]:HALL(m.t)?shapeAt(m,i,k).k=='hub'?[.3,3.3]:[1.2,4.1]:[1.35,4.1];
-const linkAt=(i,k,l,y0)=>base.it.find(q=>(q.t=='stairs'||q.t=='ladder')&&q.i==i&&q.k==k&&q.l==l&&Math.abs(q.y0-y0)<.05)||SKY.liftAt(i,k,l,y0);
+const linkAt=(i,k,l,y0)=>SPOTS.links.find(q=>(q.t=='stairs'||q.t=='ladder')&&q.i==i&&q.k==k&&q.l==l&&Math.abs(q.y0-y0)<.05)||SKY.liftAt(i,k,l,y0);
 const holeSpec=q=>q&&(q.t=='stairs'?{t:'stairs'}:SKY.isLift(q)?{t:'lift',d:q.d}:{t:'ladder',x:DX[q.d]*1.5,z:DZ[q.d]*1.5});
 const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3.4,sq:1,y:m.y0+m.l*LV,h:DOME(m.t)?.high||PIECES[m.t].high||(RAMP(m.t)?8:m.t=='stop'?7:m.t=='grand2'?10:4)}))),...QUAY.feet(),...base.f.map(f=>({x:f.i*CE,z:f.k*CE,r:3.4,sq:1,y:f.y0-1,h:.8})),...base.it.filter(q=>q.out).map(q=>({x:q.x,z:q.z,r:Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.62,y:q.y,h:ITEMS[q.t].h}))];
 let feetL=[];
@@ -211,6 +211,7 @@ function refreshBase(){
   feetL=feet();
   LEVEL.stale();
   FIX.stale();
+  WAYS.stale();
   for(const m of base.m){
     const s=specOf(m),j=JSON.stringify(s);
     if(j==m.j)continue;
@@ -392,7 +393,7 @@ function stepH(q,x,z){
 }
 // does a step from a to b, with your feet at y, go through the railing of some spiral stairs?
 function railing(ax,az,bx,bz,y){
-  for(const q of base.it){
+  for(const q of SPOTS.links){
     if(q.t!='stairs'||y<q.y-.3||y>q.y+LV+.9)continue;
     const ra=Math.hypot(ax-q.x,az-q.z),rb=Math.hypot(bx-q.x,bz-q.z);
     if(ra>1.9&&rb>1.9)continue;
@@ -444,7 +445,7 @@ function canStand(x,z,y){
       if(e=='open')continue;
       if(e=='door'){if(Math.abs(c.x*DZ[d]-c.z*DX[d])>.58)return false}else return false
     }
-  for(const q of base.it){
+  for(const q of SPOTS.near(x,z)){
     if(Math.abs(q.x-x)>NEAR_IT||Math.abs(q.z-z)>NEAR_IT||Math.abs(q.y-y)>1.2&&!q.link)continue;
     const d=ITEMS[q.t];
     if(d.lift){if(Math.hypot(q.x-x,q.z-z)<1.4&&y>q.y0+q.lo*LV-1&&y<q.y0+q.hi*LV+1)return false;continue}

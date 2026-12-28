@@ -26,10 +26,15 @@ def patch(c,a,b,A,B,r=70,seed=1):
     m=blur(box(a,b,A,B).astype('float32'),6)[...,None];rng=np.random.default_rng(seed);w=(1-box(a-.01,b-.01,A+.01,B+.01)).astype('float32')*(L0(c)>.04)
     f=np.dstack([blur(c[...,i]*w,r) for i in range(3)])/np.maximum(blur(w,r),.004)[...,None];hf=c-blur(c,5)
     return c*(1-m)+m*(f+rng.normal(0,.012,c.shape[:2])[...,None])
+def weave(c,a,b,A,B,up):
+    # paint over a shadow: the light of what is around it, and the folds and weave from further up the same cloth
+    m=blur(box(a,b,A,B).astype('float32'),13)[...,None];w=(1-box(a-.03,b-.03,A+.03,B+.03)).astype('float32')*(L0(c)>.04)
+    f=np.dstack([blur(c[...,i]*w,60) for i in range(3)])/np.maximum(blur(w,60),.004)[...,None];hf=np.roll(c-blur(c,24),int(up*1024),0)
+    return c*(1-m)+m*(f+hf)
 L0=lambda c:lum(c)[...,0]
 def tee():
     c=rd('Male_Adult_06__body_color');r,g,b,mx,s=hue(c);shirt=blur(((r>2.0*g)&(r>.18)).astype('float32'),1.5)>.5;sk=isskin(c)&(y>.70)&~shirt;put('teem',c,shirt,no,sk,1.7);nrm('teem','Male_Adult_06')
-    c=rd('Female_Adult_08__body_color');shirt=box(.33,0,.67,.775);c=patch(c,.415,.47,.585,.63);sk=isskin(c)&~shirt&((y<.55)&((x<.35)|(x>.65)))&~((y<.31)&(x>.17)&(x<.83));put('teef',c,shirt&(L0(c)>.13),no,sk|(((y>.27)&(y<.53))&((x<.33)|(x>.67))&(mx_(c)>.1)),1.6);nrm('teef','Female_Adult_08')
+    c=rd('Female_Adult_08__body_color');shirt=box(.33,0,.67,.775);c=patch(c,.415,.47,.585,.63);c=weave(c,.425,.285,.59,.41,.135);sk=isskin(c)&~shirt&((y<.55)&((x<.35)|(x>.65)))&~((y<.31)&(x>.17)&(x<.83));put('teef',c,shirt&(L0(c)>.13),no,sk|(((y>.27)&(y<.53))&((x<.33)|(x>.67))&(mx_(c)>.1)),1.6);nrm('teef','Female_Adult_08')
 mx_=lambda c:c.max(2)
 def hood():
     c=rd('Male_Adult_20__body_color');sk=isskin(c)&(y>.68);shoe=(y>.68)&(((x>.22)&(x<.42))|((x>.58)&(x<.78)))&~box(.325,.6,.675,.77);jean=((x<.31)|(x>.69))&(y<.445);h=~sk&~jean&~shoe&((y>.445)|box(.31,0,.69,1))&~((y>.68)&((x<.3)|(x>.7)))|(box(.305,.765,.695,.95)&(np.abs(x-.5)<.2-np.clip(y-.84,0,1)*.9))

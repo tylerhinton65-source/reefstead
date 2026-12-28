@@ -45,7 +45,7 @@ function lacks(){
   if(!n)return[];
   const full=(k,c)=>k=='bed'?c.nd.bed||0:Math.min(1,(c.nd[k]||0)/.4),
     lost=k=>L.reduce((a,c)=>a+s[k]*(1-full(k,c)),0)*w,
-    some=k=>{const m=L.filter(c=>full(k,c)<.9).length;return m==n?'Everyone':m+(m==1?' person':' people')},
+    some=k=>{const m=L.filter(c=>full(k,c)<.995).length;return m==n?'Everyone':m+(m==1?' person':' people')},
     eat=base.it.some(q=>ITEMS[q.t].eat&&TOWN.works(q));
   return[
     ['bed',TOWN.beds()<n?`${n-TOWN.beds()} without a bed`:some('bed')+' yet to sleep in a bed'],

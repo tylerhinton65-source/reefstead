@@ -865,6 +865,8 @@ const TREAT={bar:(o,x)=>[x,0,o.counter+.42,PI,'sit',.82],shop:(o,x)=>[x,0,-o.D/2
 function enlist(L,COST){
   for(const t in L){
     const q=L[t],o=q.o,B=q.solid(o);
+    // nobody walks through the bar stools, or stands in one
+    if(q.does=='bar')for(const x of o.seats)B.push([x-.2,x+.2,o.counter+.22,o.counter+.62]);
     // the space it really takes up
     let w=0,z0=9,z1=-9;
     const E=[];
