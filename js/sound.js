@@ -594,6 +594,12 @@ const OFFICE_FX={
   putt:t=>puff(t,.07,rnd(85,110),.2,N.fx,45),
   crash:t=>{puff(t,.2,170,.85,N.fx,55);puff(t+.02,.12,900,.35,N.fx,300);bell(t+.02,88,.1,N.fx,[[1,1,.5],[1.7,.6,.35],[2.9,.4,.2]],.7);puff(t+.19,.08,240,.35,N.fx,100)},
 };
+// eating, drinking and something in the pan (js/game/food.js)
+Object.assign(OFFICE_FX,{
+  crunch:t=>{for(let i=0;i<5;i++)puff(t+i*.028+rnd(0,.02),.03,rnd(900,2600),rnd(.16,.3),N.fx,rnd(500,1100));puff(t+.02,.12,320,.2,N.fx,160)},
+  gulp:t=>{for(const d of[0,.12]){const g=gain(0,N.fx),o=osc('sine',210,g,t+d,t+d+.16);o.frequency.setValueAtTime(230-d*300,t+d);o.frequency.exponentialRampToValueAtTime(105,t+d+.12);env(g,t+d,.015,.12,.02,.08)}bub(t+.1,420,.04,0)},
+  fry:t=>{puff(t,2.6,4200,.07,N.fx,3200);for(let i=0;i<26;i++)puff(t+rnd(.05,2.5),.02,rnd(2400,5200),rnd(.03,.1),N.fx,rnd(1500,3000))}
+});
 api.play=n=>{if(OFFICE_FX[n]){if(A&&on)OFFICE_FX[n](now()+.01)}else live0(n)};
 api.quiet=()=>{if(!A)return;tape();T0.mus=now()+3}; // the music fades out, and waits while update() is told to mute
 const live=f=>(...a)=>{if(A&&on)f(now()+.01,...a)};

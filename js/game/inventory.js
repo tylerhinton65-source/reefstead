@@ -10,10 +10,11 @@ const THINGS={
   multi:{n:'Multitool',s:'Tool',pic:'multi',tool:'multi',have:()=>true,txt:'Cuts iron, sand and copper loose.'},
   build:{n:'Builder',s:'Build',pic:'builder',tool:'build',have:()=>GEAR.has('builder'),txt:'Opens the build menu. B does the same.'},
   scoot:{n:RIDE,s:RIDE.replace('The ',''),pic:'scooter',tool:'scoot',have:()=>hasScooter(),txt:'Pulls you along, quicker than swimming. Press its slot again to put it away.'},
-  flask:{n:'Flask',pic:'flask',have:()=>S.made.has('flask'),n1:()=>S.sips,use:()=>NEEDS.take('flask'),txt:'Holds three drinks. Fills itself at home.'},
-  tin:{n:'Lunch tin',s:'Lunch',pic:'tin',have:()=>S.made.has('tin'),n1:()=>S.tin,use:()=>NEEDS.take('tin'),txt:'Holds three meals. Packs itself from your stores.'},
-  grapes:{n:'Sea grapes',s:'Grapes',pic:'grapes',have:()=>S.forage>0,n1:()=>S.forage,use:()=>NEEDS.take('grapes'),txt:'Eat them now, or carry them home to your stores.'},
-  none:{n:'Empty hands',s:'Hands',pic:'hand',tool:'none',have:()=>true,txt:'Puts your tools away. Press its slot again for the multitool.'}
+  none:{n:'Empty hands',s:'Hands',pic:'hand',tool:'none',have:()=>true,txt:'Puts your tools away. Press its slot again for the multitool.'},
+  bottle:{n:'Water',food:1,pic:'f_bottle',have:()=>FOOD.had,n1:()=>FOOD.count('bottle'),use:()=>FOOD.use('bottle'),txt:'One bottle is a good drink. Fill them at a water filter.'}
+};
+for(const k of FOOD.IDS)THINGS[k]={
+  n:FOODKIT.KINDS[k].n,food:1,raw:FOOD.RULES[k].raw,pic:'f_'+k,have:()=>FOOD.count(k)>0,n1:()=>FOOD.count(k),use:()=>FOOD.use(k),txt:FOOD.RULES[k].txt
 };
 let slots=[],known=new Set,pick=null,last='';
 const at=id=>slots.indexOf(id);
@@ -26,10 +27,11 @@ function first(q){
   q.unshift('none')
 }
 function reset(d){
-  const q=d&&Array.isArray(d.q)?d.q:['none','multi','build'];
+  // the flask and the lunch tin of older saves are water bottles and food now (food.js)
+  const now=L=>L.map(id=>id=='flask'?'bottle':id=='tin'?null:id),q=now(d&&Array.isArray(d.q)?d.q:['none','multi','build']);
   if(d&&!d.a)first(q);
   slots=Array.from({length:N},(_,i)=>THINGS[q[i]]&&q.indexOf(q[i])==i?q[i]:null);
-  known=new Set(d&&d.k||['none','multi','build']);
+  known=new Set(d&&d.k?now(d.k).filter(Boolean):['none','multi','build']);
   // a new game makes its builder first (gear.js)
   if(!THINGS.build.have()){
     known.delete('build');
@@ -49,10 +51,17 @@ function sync(){
     known.delete('scoot');
     if(at('scoot')>=0)slots[at('scoot')]=null
   }
-  for(const id of owned())if(!known.has(id)){
-    known.add(id);
-    const i=slots.indexOf(null);
-    if(i>=0&&at(id)<0)slots[i]=id;
+  for(const id of owned())if(!known.has(id)&&!THINGS[id].raw){
+    // a food that ran out makes room, and a new tool may take the place of a food
+    const food=j=>!!slots[j]&&!!THINGS[slots[j]].food,all=slots.map((_,j)=>j);
+    let i=slots.indexOf(null);
+    if(i<0)i=all.find(j=>food(j)&&!count(slots[j]))??(THINGS[id].food?-1:all.filter(food).pop()??-1);
+    // a food waits for a place, a tool is only offered once
+    if(i>=0||!THINGS[id].food)known.add(id);
+    if(i>=0&&at(id)<0){
+      if(slots[i])known.delete(slots[i]);
+      slots[i]=id
+    }
     if(id=='scoot'&&TOOLBAR.held=='multi')TOOLBAR.use('scoot') // new, or from a save where it was always out
   }
 }
@@ -86,13 +95,13 @@ css.textContent=`#inv{position:fixed;inset:0;z-index:7;display:grid;place-items:
 #inv h3:first-child{margin-top:0}
 .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .cell{position:relative;min-height:96px;padding:4px 4px 7px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:14px;line-height:1.15;text-align:center;overflow:hidden}
-.cell img{width:72px;height:54px;transform:scale(1.3);object-fit:contain;margin:auto 0;pointer-events:none}.cell img.big{transform:scale(2.1)}.cell span{z-index:1}
+.cell img{width:72px;height:54px;transform:scale(1.3);object-fit:contain;margin:auto 0;pointer-events:none}.cell img.mid{transform:scale(1.8)}.cell img.big{transform:scale(2.1)}.cell span{z-index:1}
 .cell svg{width:42px;height:42px;margin:auto 0;fill:none;stroke:#7cc6ff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .cell em{position:absolute;right:6px;top:5px;font-style:normal;font-weight:700;font-size:14px;z-index:1}.cell.out img{opacity:.4}
 #inv .cell.worn{background:var(--well);box-shadow:inset 0 1px 3px #000a}#inv .cell.worn:hover{box-shadow:inset 0 0 0 1.5px #5ff0dc80}
 #invQ{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;padding:10px 14px 12px;border-top:2px solid #031a23;background:#031a2380}
 #inv #invQ button{min-height:72px;padding:4px 2px 5px;font-size:12px}#inv #invQ button.free{background:var(--well);box-shadow:inset 0 1px 4px #000c,0 1px #ffffff1c}
-#inv #invQ button.free:hover,#inv #invQ button.over{box-shadow:inset 0 0 0 2px var(--lit)}#invQ .cell img{width:56px;height:42px;transform:scale(1.15)}#invQ .cell img.big{transform:translateX(3px) scale(1.7)}
+#inv #invQ button.free:hover,#inv #invQ button.over{box-shadow:inset 0 0 0 2px var(--lit)}#invQ .cell img{width:56px;height:42px;transform:scale(1.15)}#invQ .cell img.mid{transform:scale(1.5)}#invQ .cell img.big{transform:translateX(3px) scale(1.7)}
 #invQ kbd{position:absolute;left:6px;top:5px;min-width:20px;padding:3px 0;z-index:1}
 /* what the picked thing is: a card on the right, or under the things on a phone */
 #inv .body{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:0 18px;align-content:start}#inv .body>*{grid-column:1}
@@ -126,7 +135,7 @@ function face(id,b){
   const p=new Image,n=count(id);
   p.src=picOf(id);
   p.alt='';
-  if(THINGS[id].tool)p.className='big';
+  p.className=THINGS[id].tool?'big':THINGS[id].food?'mid':'';
   b.append(p,mk('span','',THINGS[id].n));
   if(n!=null)b.append(mk('em','',n));
   b.classList.toggle('out',n===0);
@@ -247,7 +256,7 @@ function step(){
   if(!G.story)return;
   sync();
   if(win.hidden)return;
-  const k=owned().map(id=>id+count(id)).join()+RK.map(q=>G.res[q]).join()+HAUL.row().join()+base.food+G.dev;
+  const k=owned().map(id=>id+(count(id)??'')).join()+RK.map(q=>G.res[q]).join()+HAUL.row().join()+base.food+G.dev;
   if(k!=last){last=k;draw()}
 }
 return{THINGS,N,step,toggle,put,off,at,count,picOf,reset,dump,get slots(){return slots},get open(){return !win.hidden}}

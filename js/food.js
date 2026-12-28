@@ -1,0 +1,361 @@
+/* ---------- Food you can hold: what it looks like in your hand, in the food crate and in the pictures ----------
+   One global: FOODKIT. The rules (what fills you, cooking, sharing) are in js/game/food.js.
+   KINDS lists every food. `mk(k,lo)` models one piece at its real size around (0,0,0), long things along y. lo: a cheaper one, for a heap.
+   Also here: the wheat that grows in the beds, the water bottle, and the food crate with its bins (BINS).
+   Tyler, Dec 28 2026: about five things you grow, carry and cook. Never melons or potatoes, they belong to another game. */
+const FOODKIT=(()=>{
+const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
+const{Kit,hash,fishShape}=MODELS,{ITEMS,CROPS,leaf}=ROOMS;
+const mix=(a,b,t)=>a+(b-a)*t,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
+const GLOSS=21,SKIN=24,LEAF=19,WOOD=29;
+const col=c=>new T.Color(c),blend=(a,b,t)=>a.clone().lerp(b,cl(t));
+
+/* ---- shapes ---- */
+// a ball whose corners f moves: f(way out, angle round, height -1 to 1) gives [x,y,z]. The seam at the back is closed
+function ball(k,n,m,f,c,kind,M){
+  const g=new T.SphereGeometry(1,n,m),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    p.setXYZ(i,...f([x,y,z],Math.atan2(x,z),y))
+  }
+  g.computeVertexNormals();
+  const N=g.attributes.normal,v=new T.Vector3;
+  for(let j=0;j<=m;j++){
+    const a=j*(n+1),b=a+n;
+    v.set(N.getX(a)+N.getX(b),N.getY(a)+N.getY(b),N.getZ(a)+N.getZ(b)).normalize();
+    N.setXYZ(a,v.x,v.y,v.z);
+    N.setXYZ(b,v.x,v.y,v.z)
+  }
+  return k.add(g,c,0,M,kind)
+}
+// a leaf or a husk with two sides: along points P, w wide, cupped by u
+function blade(k,P,w,out,c,tip,u=0){
+  const p=[],q=[],ix=[],n=P.length-1,o=new T.Vector3(...out).normalize(),A=col(c),B=col(tip),K=[];
+  P.forEach((a,j)=>{
+    const t=j/n,d=new T.Vector3(...P[Math.min(n,j+1)]).sub(new T.Vector3(...P[Math.max(0,j-1)])).normalize(),s=d.clone().cross(o).normalize(),W=w*Math.pow(S(PI*(.18+.8*t)),.7);
+    for(const e of[-1,0,1]){
+      const h=Math.abs(e)*u*W;
+      p.push(a[0]+s.x*e*W+o.x*h,a[1]+s.y*e*W+o.y*h,a[2]+s.z*e*W+o.z*h);
+      q.push(e*.5+.5,t);
+      K.push(blend(A,B,t*t).multiplyScalar(e?1:.86))
+    }
+    if(j<n)for(const e of[0,1]){const v=j*3+e;ix.push(v,v+3,v+1,v+1,v+3,v+4)}
+  });
+  for(const flip of[0,1]){
+    const g=new T.BufferGeometry;
+    g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(q,2));
+    g.setIndex(flip?ix.map((_,i)=>ix[i-i%3+2-i%3]):ix);
+    g.computeVertexNormals();
+    let i=0;
+    k.add(g,()=>K[i++],0,null,LEAF)
+  }
+}
+const inside=(k,M,f)=>{const o=k.o;k.o=o.clone().multiply(M);f();k.o=o};
+
+/* ---- orange ---- */
+const PEEL=col('#ef8420'),PEEL2=col('#f7a63a');
+function orange(k,lo){
+  ball(k,lo?12:36,lo?8:22,([x,y,z],a,h)=>{
+    const dent=.94-.07*Math.exp(-((1-h)**2)*26)-.03*Math.exp(-((1+h)**2)*30),r=.043*dent*(1+(lo?0:.006*S(a*31+h*47)*S(h*53-a*17)));
+    return[x*r,y*r*.95,z*r]
+  },(x,y,z)=>blend(PEEL,PEEL2,.35+.4*S(y*60+x*20)+.25*y/.04),SKIN);
+  k.sp(.0045,0,.0375,0,'#6d7d34',0,1.3,.6,1.3,8);
+  if(lo)return;
+  k.pipe([[0,.036,0],[.003,.047,.001],[.009,.054,.003]],.0016,'#7a6a3c');
+  blade(k,[[.006,.05,.002],[.022,.062,.006],[.042,.058,.012],[.056,.046,.016]],.012,[0,1,.1],'#2f6e3c','#5da04b',.25)
+}
+// cut in half, for the picture: a white ring and ten juicy parts
+function half(k){
+  ball(k,32,16,([x,y,z])=>[x*.0405,Math.min(0,y)*.039,z*.0405],PEEL,SKIN);
+  k.cy(.0405,.0405,.0016,0,.0004,0,'#fbe7c0',0,40);
+  for(let i=0;i<10;i++){
+    const a=i/10*TAU,s=new T.Shape,w=TAU/20-.07;
+    s.moveTo(0,.004);
+    for(let j=0;j<=6;j++){const t=mix(-w,w,j/6);s.lineTo(S(t)*.0355,C(t)*.0355)}
+    s.closePath();
+    k.add(new T.ExtrudeGeometry(s,{depth:.0008,bevelEnabled:true,bevelSize:.0006,bevelThickness:.0011,bevelSegments:2}).rotateX(-PI/2),(x,y,z)=>blend(PEEL2,PEEL,Math.hypot(x,z)/.036),0,k.m(0,.001,0,0,a),GLOSS)
+  }
+}
+
+/* ---- tomato ---- */
+function tomato(k,lo){
+  const R=col('#cf2f22'),R2=col('#e8512e');
+  ball(k,lo?14:40,lo?8:22,([x,y,z],a,h)=>{
+    const top=Math.exp(-((1-h)**2)*12),r=.04*(1+.028*C(a*5)*(.4+top)-.17*top);
+    return[x*r*1.06,y*r*.88,z*r*1.06]
+  },(x,y,z)=>blend(R,R2,ss(-.01,.036,y)*.75+.25*hash(Math.round(x*200),Math.round(z*200))),GLOSS);
+  const n=lo?5:6;
+  for(let i=0;i<n;i++){
+    const a=i/n*TAU+.3,s=S(a),c=C(a);
+    blade(k,[[s*.002,.0315,c*.002],[s*.013,.0365,c*.013],[s*.024,.0345,c*.024],[s*.031,.031+.004*(i%2),c*.031]],.0052,[0,1,0],'#3d7a33','#6aa948',.2)
+  }
+  k.pipe([[0,.031,0],[.001,.042,.001],[.005,.05,.002]],.0024,'#4f8a3a')
+}
+
+/* ---- corn: rows of kernels on a cob, the husk pulled back. Grilled, it is darker with toasted spots ---- */
+function corn(k,lo,hot){
+  const L=.078,rows=lo?9:14,up=lo?10:21,A=col(hot?'#e8a926':'#f6cf3e'),B=col(hot?'#c9761b':'#eeb52a'),D=col('#4a2410');
+  const n=rows*(lo?2:4),m=up*(lo?1:3);
+  const wide=y=>{const t=(y+1)/2;return .0205*(1-.42*Math.pow(cl((t-.62)/.38),2.2))*(1-.12*Math.pow(1-t,4))};
+  const at=(a,y)=>{
+    const j=(y+1)/2*up,row=Math.floor(j),u=a/TAU*rows,e=Math.abs(((u%1)+1)%1-.5)*2,f=Math.abs(j-row-.5)*2;
+    return[Math.pow(Math.max(0,1-e*e*e),.5)*Math.pow(Math.max(0,1-f*f*f),.5),Math.floor(u),row]
+  };
+  const g=new T.CylinderGeometry(1,1,2,n,m,true),p=g.attributes.position,K=[];
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(x,z),[b,u,v]=at(a+PI,y),r=wide(y)+(lo?.001:.0042)*(b-.4);
+    const h=hash(((u%rows)+rows)%rows,v),toast=hot?ss(.5,.95,hash(u*3.1,v*1.7)*.75+.45*S(a*3+1)*S(y*5)):0;
+    p.setXYZ(i,x*r,y*L,z*r);
+    K.push(blend(blend(A,B,h*.8),D,toast*.8).multiplyScalar(lo?1:.62+.38*b))
+  }
+  g.computeVertexNormals();
+  let i=0;
+  k.add(g,()=>K[i++],0,null,GLOSS);
+  k.sp(.0125,0,L,0,hot?'#c98a2c':'#f0cf62',0,1,.75,1,12);
+  k.cy(.009,.0065,.028,0,-L-.01,0,'#b9c47a',0,12);
+  const H=lo?4:7;
+  for(let i=0;i<H;i++){
+    const a=i/H*TAU+.2,s=S(a),c=C(a),l=.062+.018*hash(i,4),o=.026+.018*hash(i,9);
+    blade(k,[[s*.007,-L-.008,c*.007],[s*.023,-L+.012,c*.023],[s*(.024+o*.4),-L+l*.55,c*(.024+o*.4)],[s*(.024+o),-L+l*.72,c*(.024+o)],[s*(.03+o*1.5),-L+l*.5,c*(.03+o*1.5)]],.0165,[s,.15,c],hot?'#a08a4a':'#7fae4a',hot?'#6b5228':'#c3d68a',.3)
+  }
+  if(!lo&&!hot)for(let i=0;i<9;i++){const a=i*2.4;k.pipe([[S(a)*.004,L+.006,C(a)*.004],[S(a)*.012,L+.018,C(a)*.012],[S(a+.5)*.02,L+.02+.008*hash(i,2),C(a+.5)*.02]],.0006,'#d9b46a')}
+}
+
+/* ---- wheat: one ear, and a sheaf of them tied with string ---- */
+function ear(k,P,s,c,tip,lo){
+  // P: where it starts, d: which way it points
+  const[a,d]=P,D=new T.Vector3(...d).normalize(),q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),D),n=lo?4:6;
+  const M=new T.Matrix4().compose(new T.Vector3(...a),q,new T.Vector3(s,s,s));
+  inside(k,M,()=>{
+    for(let i=0;i<n;i++)for(const e of lo?[0]:[0,1,2]){
+      const t=i/n,b=e*TAU/3+i*1.05,r=lo?0:.0032;
+      k.sp(lo?.0066:.0042,S(b)*r,t*.044+.004,C(b)*r,i%2?c:tip,0,lo?1:.8,lo?1.3:1.75,lo?1:.8,lo?5:6)
+    }
+    const w=lo?3:8;
+    for(let i=0;i<w;i++){const b=i*2.4,y=.008+i/w*.036;k.st([S(b)*.003,y,C(b)*.003],[S(b)*.013,y+.034,C(b)*.013],.00035,tip,3)}
+  })
+}
+function wheat(k,lo){
+  const n=lo?7:19;
+  for(let i=0;i<n;i++){
+    const a=i*2.4,r=Math.sqrt((i+.3)/n),x=S(a)*r,z=C(a)*r,y=.045+.022*hash(i,3)-.012*r,p=[x*.032,y,z*.032];
+    k.pipe([[x*.026,-.105+.006*hash(i,7),z*.026],[x*.0085,-.022,z*.0085],p],lo?.0014:.0011,i%3?'#d8b154':'#c49a40');
+    ear(k,[p,[x*.62,1,z*.62]],lo?1.15:1,'#dcae4a','#f0cf7c',lo)
+  }
+  k.to(.0125,.0028,0,-.022,0,'#b5483a',0,PI/2,0,TAU,lo?10:28);
+  if(lo)return;
+  k.to(.0127,.0026,0,-.027,0,'#c4543f',0,PI/2,0,TAU,28);
+  k.pipe([[.011,-.024,.005],[.022,-.018,.012],[.026,-.03,.014],[.013,-.026,.007]],.0015,'#c4543f');
+  k.pipe([[.012,-.024,.006],[.019,-.042,.012],[.022,-.056,.011]],.0014,'#b5483a')
+}
+
+/* ---- bread: a loaf with a dark crust, three pale cuts and a dust of flour. It lies along y so it fits a hand ---- */
+function bread(k,lo){
+  const L=.088,crust=col('#b5702c'),dark=col('#7d4318'),pale=col('#f1d49a'),flour=col('#f7ead0');
+  const cut=(y,a)=>{let v=0;for(const c of[-.045,0,.045])v=Math.max(v,Math.exp(-(((y-c)-a*.017)**2)/.000032));return v*ss(1.05,.55,Math.abs(a))};
+  ball(k,lo?16:56,lo?10:48,([x,y,z],a,h)=>{
+    const w=Math.pow(1-Math.pow(Math.abs(h),2.7),.5),n=Math.hypot(x,z)||1,X=x/n,Z=z/n,Y=h*L;
+    // flat below, and a cut opens up like a mouth
+    const q=cut(Y,a),r=w*(1+.012*S(h*19+a*3))-(lo?.05:.1)*q*w+.05*w*(cut(Y-.006,a)+cut(Y+.006,a))*(1-q);
+    return[X*r*.039,Y,Math.max(-.02,Z*r*.036)]
+  },(x,y,z)=>{
+    const a=Math.atan2(x,z),q=cut(y,a),n=hash(Math.round(x*900),Math.round(y*900+z*500));
+    return blend(blend(blend(crust,dark,ss(.004,-.02,z)*.7+.3*ss(.055,.088,Math.abs(y))),pale,q),flour,z>0?(1-q)*ss(.62,1,n)*.5:0)
+  },7*0+SKIN)
+}
+
+/* ---- fish: the same silver pink ones that swim in the pen. Grilled, it is on a stick with lemon and herbs ---- */
+function fish(k,lo){
+  inside(k,k.m(0,0,0,-PI/2,PI/2),()=>fishShape(k,'#ef8f78',lo?.15:.17,{tall:1.3,stripe:'#ffe3d2',hi:lo?0:1}))
+}
+function grilled(k,lo){
+  // toasted: brown all over, paler on the belly, with dark stripes from the grill
+  const K=k.cur,a=K.p.length;
+  inside(k,k.m(0,.022,0,-PI/2,PI/2),()=>fishShape(k,'#c27a34',.16,{tall:1.3,hi:lo?0:1}));
+  const M=k.o.clone().invert(),v=new T.Vector3,A=col('#b0622a'),B=col('#f3bd74'),D=col('#3a1c0c');
+  for(let i=a;i<K.p.length;i+=3){
+    v.set(K.p[i],K.p[i+1],K.p[i+2]).applyMatrix4(M);
+    const l=(K.c[i]+K.c[i+1]+K.c[i+2])/3,q=blend(blend(A,B,l*1.15),D,ss(.55,.9,S((v.y+v.z*.6)*230))*.75);
+    if(l<.02)continue;
+    K.m[i+1]=GLOSS; // no silver shine left on it
+    K.c[i]=q.r;
+    K.c[i+1]=q.g;
+    K.c[i+2]=q.b
+  }
+  k.cy(.0028,.0034,.235,0,-.012,0,'#c9a66b',0,8);
+  k.add(new T.ConeGeometry(.0028,.014,8),'#8a5a30',0,k.m(0,.112,0),WOOD);
+  if(lo)return;
+  // a slice of lemon on the stick below it, and a sprig of green
+  inside(k,k.m(0,-.066,0,.1,0,.12),()=>{
+    k.cy(.021,.021,.006,0,0,0,'#f2c81f',0,32);
+    for(const e of[-1,1]){
+      k.cy(.0185,.0185,.0004,0,e*.0032,0,'#fdf3c4',0,32);
+      for(let i=0;i<8;i++){const a=i/8*TAU;k.sp(.0062,S(a)*.0105,e*.0034,C(a)*.0105,'#f7dc52',0,.75,.08,1.1,10,0,a)}
+    }
+  });
+  for(let i=0;i<7;i++){const a=i*2.4;blade(k,[[0,-.05,0],[S(a)*.012,-.045+.003*i,C(a)*.012],[S(a)*.024,-.044+.003*i,C(a)*.024]],.0042,[0,1,0],'#3f7f3c','#8cc063',.2)}
+}
+
+/* ---- vegetables: what the older crops give (lettuce, carrots, pumpkins and so on) ---- */
+function veg(k,lo){
+  for(let j=0;j<3;j++){
+    const x=(j-1)*.0165,z=j==1?.013:-.006,t=(j-1)*.1;
+    inside(k,k.m(x,-.01,z,0,j,t),()=>{
+      ball(k,lo?8:18,lo?8:22,([X,Y,Z],a,h)=>{const r=.0165*Math.pow(ss(-1.08,.75,h),.8)*Math.sqrt(1-Math.pow(cl(h),6))*(1+.02*S(h*40+a));return[S(a)*r,h*.052,C(a)*r]},(X,Y)=>blend(col('#e8772a'),col('#f59a45'),.5+.5*S(Y*420+j)),SKIN);
+      for(let i=0;i<(lo?3:7);i++){
+        const a=i*2.4+j,l=.045+.02*hash(i,j);
+        blade(k,[[0,.05,0],[S(a)*l*.15,.05+l*.5,C(a)*l*.15],[S(a)*l*.45,.05+l,C(a)*l*.45]],.007,[S(a),.4,C(a)],'#3f8a3f','#8cc063',.3)
+      }
+    })
+  }
+  k.to(.027,.0028,0,.034,.001,'#cbb27a',0,PI/2,0,TAU,30)
+}
+
+/* ---- sea grapes, a handful ---- */
+function grapes(k,lo){
+  const n=lo?2:5;
+  for(let i=0;i<n;i++){
+    const a=i*2.4,x=S(a)*.02,z=C(a)*.02,h=.075+.03*hash(i,3);
+    k.pipe([[x*.2,-.06,z*.2],[x*.6,-.01,z*.6],[x*1.4,h-.03,z*1.4]],.0016,'#3f8f3a');
+    for(let j=0;j<(lo?7:15);j++){const u=j/15*(lo?2:1),b=j*2.4,w=.0085*(1.25-u*.5);k.sp(w,x*(.4+u)+S(b)*w*1.05,mix(-.035,h-.03,u),z*(.4+u)+C(b)*w*1.05,j%3?'#8fdc3f':'#c4f06a',.12,1,1.12,1,lo?6:12)}
+  }
+}
+
+/* ---- the water bottle: clear, with a coral cap you can open with your teeth ---- */
+function bottle(k){
+  const side=[[0,-.095],[.028,-.095],[.0325,-.09],[.0325,-.03],[.0305,-.024],[.0305,.004],[.0325,.01],[.0325,.052],[.027,.07],[.0165,.08],[.0165,.088]];
+  k.la(side.slice(0,-1).map(([r,y])=>[Math.max(0,r-.0022),y+(y<-.09?.003:-.004)]).concat([[0,.074]]),0,0,0,'#5fc4dd',.12,40,GLOSS);
+  k.gl(new T.LatheGeometry(side.map(p=>new T.Vector2(...p)),40),k.m(0,0,0));
+  k.cy(.0195,.0195,.02,0,.094,0,'#f8653c',0,28);
+  for(let i=0;i<18;i++){const a=i/18*TAU;k.bx(.002,.018,.002,S(a)*.0195,.094,C(a)*.0195,'#d9502c',0,a)}
+  k.cy(.009,.0115,.016,0,.111,0,'#eef4f2',0,20);
+  k.sp(.009,0,.119,0,'#eef4f2',0,1,.5,1,16);
+  k.cy(.0337,.0337,.026,0,-.01+.0,0,'#173f4c',0,40);
+  // three waves on the band
+  for(let j=0;j<3;j++){
+    const P=[];
+    for(let i=0;i<=12;i++){const a=-.6+i*.1;P.push([S(a)*.0345,-.017+j*.0068+.0014*S(i*1.05),C(a)*.0345])}
+    k.pipe(P,.0011,'#8ff5e4',.6)
+  }
+  k.to(.0326,.0012,0,-.091,0,'#c9eef2',0,PI/2,0,TAU,40)
+}
+
+/* ---- every food. n: its name, one: the name of a single one ---- */
+const KINDS={
+  orange:{n:'Oranges',one:'orange',mk:orange},
+  tomato:{n:'Tomatoes',one:'tomato',mk:tomato},
+  corn:{n:'Corn',one:'corn',mk:corn},
+  wheat:{n:'Wheat',one:'wheat',mk:wheat},
+  fish:{n:'Fresh fish',one:'fish',mk:fish},
+  bread:{n:'Bread',one:'loaf of bread',mk:bread},
+  hotcorn:{n:'Grilled corn',one:'grilled corn',mk:(k,lo)=>corn(k,lo,true)},
+  hotfish:{n:'Grilled fish',one:'grilled fish',mk:grilled},
+  grapes:{n:'Sea grapes',one:'sea grapes',mk:grapes},
+  veg:{n:'Vegetables',one:'vegetables',mk:veg}
+};
+/* the pictures, a few pieces together so they fill a slot */
+const lay=(k,x,y,z,rx,ry,rz,f)=>inside(k,k.m(x,y,z,rx,ry,rz),()=>f(k));
+const BIG=8;
+const PIC={
+  orange(k){lay(k,-.02,.045,-.01,0,.6,0,orange);lay(k,.05,.04,.035,.95,.2,-.1,half)},
+  tomato(k){lay(k,-.026,.036,0,.1,0,.1,tomato);lay(k,.045,.036,.022,.25,1,-.2,tomato);lay(k,.02,.036,-.05,.1,2,0,tomato)},
+  corn(k){lay(k,-.022,.08,0,0,0,.35,corn);lay(k,.034,.07,.035,0,2,-.5,corn)},
+  wheat(k){lay(k,0,.11,0,0,.4,-.22,wheat)},
+  fish(k){lay(k,0,.06,0,0,.2,-1.25,fish)},
+  bread(k){lay(k,0,.04,0,-.85,0,-1.1,bread)},
+  hotcorn(k){lay(k,-.022,.08,0,0,0,.35,KINDS.hotcorn.mk);lay(k,.034,.07,.035,0,2,-.5,KINDS.hotcorn.mk)},
+  hotfish(k){lay(k,0,.1,0,0,.5,-.6,grilled)},
+  grapes(k){lay(k,0,.07,0,0,0,0,grapes)},
+  veg(k){lay(k,0,.07,0,0,0,-.25,veg)},
+  bottle(k){lay(k,0,.1,0,0,0,-.18,bottle)}
+};
+for(const t in PIC)ITEMS['f_'+t]={n:t=='bottle'?'Water bottle':KINDS[t].n,w:.5,d:.5,h:1.6,mk:k=>inside(k,k.m(0,0,0,0,0,0,BIG,BIG,BIG),()=>PIC[t](k))};
+
+/* ---- wheat in the beds: green blades first, then ears, and gold when it is ripe ---- */
+CROPS.wheat={n:'Wheat',c:'#e0b04a',time:160,food:3,mk(k,s,r){
+  const n=[7,10,12,13][s],h=[.09,.28,.5,.56][s],stem=['#7db956','#6fae4c','#8fb552','#d3aa4c'][s],few=typeof coarse!='undefined'&&coarse;
+  for(let i=0;i<n;i++){
+    const a=i*2.4+r,q=.13*Math.sqrt((i+.4)/n),x=S(a)*q,z=C(a)*q,H=h*(.85+.25*hash(i,r*3)),lean=.05+.12*q;
+    if(s<2){leaf(k,x,0,z,H*1.15,.008+.004*s,a,1.35-.3*hash(i,2),.12,i%3?stem:'#98cc62',3);continue}
+    const top=[x+S(a)*lean,H,z+C(a)*lean];
+    k.st([x,0,z],top,.0035,stem,4);
+    if(i%2)leaf(k,x,H*.3,z,.17,.009,a+.6,1,.5,s>2?'#c9a552':'#7fb04c',3);
+    const nod=s>2?.55:.15;
+    ear(k,[top,[S(a)*nod,1,C(a)*nod]],2.3,s>2?'#dba63c':'#9fbe58',s>2?'#f2cf74':'#c6d98a',few||i%2);
+  }
+}};
+
+/* ---- the food crate: a slatted market stand with five bins, so you see what the colony has ----
+   What lies in a bin is a mesh of its own (heap), so js/game/food.js can show as many as there are */
+const W=1.3,D=.62,OAK='#b98a55',OAK2='#a87a48',PEARL='#e7ece9',AQUA='#7feee2',BIN=.236;
+// where each bin is: x, how high, how far out, and what goes in it. The two cooked ones share with what they are made of
+const BINS=[['tomato',-.5],['orange',-.25],['corn',0],['wheat',.25],['fish',.5]].map(([t,x])=>({t,x}));
+const COOKED={bread:'wheat',hotcorn:'corn',hotfish:'fish'};
+const TILT=.42,FACE=[0,.56,.02];
+const board=(k,w,h,d,x,y,z,c=OAK)=>FURNITURE.board(k,w,h,d,x,y,z,c,WOOD,.008);
+function stand(k){
+  for(const x of[-1,1])for(const z of[-1,1]){
+    board(k,.055,z>0?.5:.8,.055,x*(W/2-.03),z>0?.25:.4,z*(D/2-.04),OAK2);
+    k.cy(.03,.034,.03,x*(W/2-.03),.015,z*(D/2-.04),'#26343a',0,16)
+  }
+  // a shelf below with a folded sack and a basket, and slats down the sides
+  board(k,W-.06,.03,D-.08,0,.16,0,OAK2);
+  for(const x of[-1,1])for(let i=0;i<3;i++)board(k,.02,.075,D-.1,x*(W/2-.03),.27+i*.1,-.02-i*.03);
+  k.fine(()=>{
+    for(let i=0;i<3;i++)k.rb(.34-.02*i,.035,.24-.015*i,.03,-.36,.193+i*.034,0,['#d9c79c','#cdb98a','#e2d3ac'][i],.05*i,0,17);
+    k.la([[0,0],[.12,0],[.15,.1],[.158,.15],[.146,.15],[.135,.02],[0,.02]],.32,.176,0,'#c79a5a',0,28,17);
+    for(const y of[.04,.09,.135])k.to(.137+y*.14,.007,.32,.176+y,0,'#a97c42',0,PI/2,0,TAU,28)
+  });
+  // the tilted tray: a floor, a rim, walls between the bins
+  inside(k,k.m(...FACE,TILT),()=>{
+    board(k,W,.025,D+.02,0,0,0,OAK2);
+    board(k,W,.13,.024,0,.05,D/2+.005);
+    board(k,W,.13,.024,0,.05,-D/2-.005);
+    for(const x of[-W/2+.012,-.375,-.125,.125,.375,W/2-.012])board(k,.02,.115,D-.01,x,.05,0);
+    k.bx(W-.08,.012,.006,0,.095,D/2+.02,AQUA,.9);
+    // clean paper under the food, and ice under the fish
+    for(const b of BINS)k.rb(BIN-.01,.012,D-.05,.02,b.x,.018,0,b.t=='fish'?'#d8f0f4':'#efe6cf',0,b.t=='fish'?.12:0,17);
+    k.fine(()=>{for(let i=0;i<46;i++)k.sp(.011+.01*hash(i,3),.5+(hash(i,1)-.5)*.2,.03,(hash(i,5)-.5)*.5,'#e6fbff',.12,1.2,.8,1,5)})
+  });
+  // a board across the back with a leaf on it
+  board(k,W,.16,.03,0,.9,-D/2+.02,PEARL);
+  for(const x of[-1,1])board(k,.04,.24,.04,x*(W/2-.05),.86,-D/2+.02,OAK2);
+  k.fine(()=>{
+    const z=-D/2+.042;
+    for(const s of[-1,1])blade(k,[[0,.85,z],[s*.045,.885,z+.004],[s*.075,.925,z+.004],[s*.082,.955,z]],.021,[0,0,1],'#2f8f74','#6fc48f',.1);
+    k.st([0,.845,z],[0,.9,z],.004,'#2f8f74',6);
+    for(const s of[-1,1]){k.bx(.32,.008,.004,s*.36,.92,z-.004,'#f8653c');k.bx(.32,.008,.004,s*.36,.885,z-.004,AQUA,.6)}
+  })
+}
+const MOST=8; // pieces that show in a bin
+// where piece i lies in a bin, in the tray's own directions
+function place(t,i){
+  const u=i%2?1:-1,r=Math.floor(i/2);
+  if(t=='tomato'||t=='orange')return i<6?[u*.055,.062,-.2+(i>>1)*.165,.3*u,i*2,.2]:[0,.122,i==6?-.11:.06,.2,i,.1];
+  if(t=='corn')return i<6?[u*.053,.048,-.19+(i>>1)*.02+(i%2)*.012,PI/2-.02,.12*u,0].map((v,j)=>j==2?[-.14,-.14,.13,.13,-.14,.13][i]:j==0?[-.075,0,-.075,0,.075,.075][i]:v):[i==6?-.035:.04,.092,i==6?-.13:.14,PI/2,.1*u,0];
+  if(t=='wheat')return[[-.06,-.02,.05][i%3]+.012*(i>2),.05+.034*Math.floor(i/3),(i%2?.03:-.03),PI/2,.07*u,0];
+  return[[-.07,.0,.07][i%3]+.01*(i>2),.055+.028*Math.floor(i/3),i%2?.05:-.05,PI/2,(i%2?PI:0)+.12*u,0]
+}
+// all pieces of a bin in one mesh, piece after piece, and how many corners one piece takes
+function heap(t){
+  const k=new Kit;
+  k.indoor=true;
+  const b=BINS.find(b=>b.t==t);
+  let each=0;
+  inside(k,k.m(...FACE,TILT),()=>{
+    for(let i=0;i<MOST;i++){
+      const[x,y,z,rx,ry,rz]=place(t,i),s=t=='orange'||t=='tomato'?1.12:t=='corn'?.95:t=='fish'?.78:1;
+      inside(k,k.m(b.x+x,y,z,rx,ry,rz,s,s,s),()=>KINDS[t].mk(k,true));
+      if(!i)each=k.A.i.length
+    }
+  });
+  return{geo:k.geo(),each}
+}
+const crate=o=>({n:'Food crate',w:W,d:D,h:1,store:1,mk:stand,...o});
+ITEMS.foodbox=crate();
+ITEMS.domebox=crate({fixed:1}); // the one that comes with a farm dome
+FURNITURE.COST.foodbox=[2,1,0];
+FURNITURE.TABS.cook.push('foodbox');
+return{KINDS,BINS,COOKED,MOST,heap,bottle,Kit}
+})();
