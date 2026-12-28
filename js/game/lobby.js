@@ -18,7 +18,7 @@ const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 function got(name,data){
   const i=new Image;
   i.src='data:image/webp;base64,'+data;
-  i.decode().then(()=>createImageBitmap(i,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(b=>ask[name]?.(b),()=>{quit=true})
+  i.decode().then(()=>createImageBitmap(i,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(b=>ask[name]?.(b),giveUp)
 }
 const fetchPic=name=>new Promise((ok,no)=>{
   ask[name]=ok;
@@ -29,8 +29,15 @@ const fetchPic=name=>new Promise((ok,no)=>{
   s.onload=()=>s.remove();
   document.head.append(s)
 });
+// the still picture instead, from now on
+function giveUp(){
+  quit=true;
+  document.documentElement.classList.remove('lively');
+  bootStill()
+}
 async function load(){
-  if(state||quit||still()||!document.documentElement.classList.contains('notes'))return;
+  if(state||!document.documentElement.classList.contains('notes'))return;
+  if(quit||still())return giveUp();
   state=1;
   try{
     big=!coarse&&level<3&&gl.capabilities.maxTextureSize>=4096&&innerWidth*Math.min(2,devicePixelRatio||1)>1500;
@@ -55,7 +62,7 @@ async function load(){
     }
     state=2
   }catch(e){
-    quit=true;
+    giveUp();
     console.warn('The menu stays a still picture: '+(e&&e.message||e.type))
   }
 }
@@ -381,7 +388,7 @@ function enter(){
   fx.ao(0); // the pictures have their soft shading already
   fx.of=set.sc;
   set.sc.add(specks);
-  document.documentElement.classList.add('alive')
+  document.documentElement.classList.add('alive','lively')
 }
 function leave(){
   on=false;
@@ -407,8 +414,8 @@ function frame(raw){
   // a computer that can't keep up gets the still picture back
   slow=clamp(slow+(raw>.045&&raw<1?raw:-raw*2),0,4);
   if(slow>=4){
-    quit=true;
     leave();
+    giveUp();
     return false
   }
   draw(dt);
