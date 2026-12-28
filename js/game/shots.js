@@ -456,16 +456,21 @@ function person(i,x,y,z,yaw,pose,out=false){
 const middle=m=>{const L=cellsOf(m);return[L.reduce((a,q)=>a+q[0],0)/L.length*CE,m.y0+(m.l||0)*LV,L.reduce((a,q)=>a+q[1],0)/L.length*CE]};
 const floorOf=(t,l=0)=>base.m.find(m=>m.t==t&&(m.l||0)==l);
 
-LIST.push({name:'The hook',no:1,sec:7,async set(){
-  const time=this.time=SUNSET+.018;
-  load({v:1,story:1,boat:1,time,best:0,b:[],l:[],told:1,told3:1,hello:1,kit:1});
+LIST.push({name:'The storm',no:1,storm:1,sec:4.8,async set(){
+  load({v:1,story:1,boat:1,time:.95,best:0,b:[],l:[],told:1,told3:1,hello:1,kit:1});
   swim();
   const b=SHIP.b,S=SURFACE.SEA;
-  // low over the water toward the tiny boat, then under, and down
-  this.pose=flight([[b.x-66,S+7,b.z-46],[b.x-52,S+4.4,b.z-36],[b.x-43,S+1.6,b.z-30],[b.x-37,S-3,b.z-26],[b.x-33,S-13,b.z-23]],
-    [[b.x,S+3,b.z],[b.x,S+2,b.z],[b.x,S-1,b.z],[b.x-6,S-8,b.z-14],[b.x-20,S-17,b.z-50]],this.sec,.5);
+  // high over the tiny boat, so the city shows under it in the flash (STRIKES in storm.js), then down to the waves
+  this.pose=flight([[b.x-45,S+21,b.z-25],[b.x-40,S+18,b.z-22],[b.x-34,S+13,b.z-19],[b.x-25,S+3,b.z-14]],
+    [[b.x,S+3.5,b.z],[b.x,S+3,b.z],[b.x,S+2,b.z],[b.x-4,S-3,b.z-2]],this.sec,.6);
+  const p=this.pose(0).p.clone();
+  STORM.on(b,this.pose(2).p.clone());
+  D.p.copy(p);
   await settle(5)
-},each(t){hold(this.time+.09*ss01(clamp((t-4)/3,0,1)))}}); // the light goes while it sinks
+},each(t){
+  hold(.95);
+  STORM.step(t)
+},after:()=>STORM.light()});
 
 LIST.push({name:'Atlantis wakes up',no:2,sec:10.5,async set(){
   plain(.95);
@@ -611,13 +616,14 @@ async function play(i,cam9,live){
   FILM.clear(false);
   api.pose=null;
   api.rush=true;
+  STORM.off();
   await wait(30);
   await S.set();
   if(halt)return;
   // the big ones only come when a shot asks for them, or they swim right through the camera
   SEALIFE.away(99);
   if(!S.whale)WHALE.away(99);
-  SURFACE.moor(!S.px); // its rope hangs right in front of the city
+  SURFACE.moor(!S.px&&!S.storm); // its rope hangs right in front of the city
   api.hands=!!S.hands;
   if(S.hands)FILM.clear(true);
   else{
@@ -630,6 +636,7 @@ async function play(i,cam9,live){
     if(halt)return;
     if(!S.hands)api.pose=()=>S.pose(t*S.sec);
     step(1/240);
+    if(S.after)S.after();
     fx.draw();
     await drawn();
     await wait(60)
@@ -650,6 +657,7 @@ async function play(i,cam9,live){
       S.now=t+=dt;
       if(S.each)await S.each(t);
       step(dt);
+      if(S.after)S.after();
       fx.draw()
     }
     return
@@ -658,6 +666,7 @@ async function play(i,cam9,live){
     S.now=n/FPS;
     if(S.each)await S.each(S.now);
     step(1/FPS);
+    if(S.after)S.after();
     fx.draw();
     await cam9.take(!n);
     made++;
@@ -719,6 +728,7 @@ async function film(which,live,to){
     FILM.clear(false);
     jump=null;
     SURFACE.moor(true);
+    STORM.off();
     load(mine);
     mine=null;
     api.wide=0;

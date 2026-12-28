@@ -10,7 +10,8 @@ const SURFACE=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,SEA=62,cl=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 // direction, height, length, steepness: a long swell with shorter chop crossing it
 const W=[[.92,.39,.52,41,.55],[.55,.83,.3,23,.6],[-.32,.95,.17,13.5,.6],[.71,-.7,.1,8.1,.55],[-.86,-.5,.055,4.9,.5],[.18,.98,.032,2.9,.45]].map(([x,z,a,l,q])=>{const k=TAU/l;return{x,z,a,k,w:Math.sqrt(9.8*k)*.82,q:q/(k*a*6)}});
-const put=(x,z,t,o)=>{let X=0,Y=0,Z=0;for(const w of W){const f=w.k*(w.x*x+w.z*z)-w.w*t,c=C(f);X+=w.q*w.a*w.x*c;Z+=w.q*w.a*w.z*c;Y+=w.a*S(f)}o[0]=X;o[1]=Y;o[2]=Z;return o},tm=[0,0,0];
+let big=1; // how high the waves are: more in the storm of the promo video
+const put=(x,z,t,o)=>{let X=0,Y=0,Z=0;for(const w of W){const f=w.k*(w.x*x+w.z*z)-w.w*t,c=C(f);X+=w.q*w.a*w.x*c;Z+=w.q*w.a*w.z*c;Y+=w.a*S(f)}o[0]=X*big;o[1]=Y*big;o[2]=Z*big;return o},tm=[0,0,0];
 function level(x,z,t){let a=x,b=z;for(let i=0;i<4;i++){put(a,b,t,tm);a=x-tm[0];b=z-tm[2]}return SEA+put(a,b,t,tm)[1]}
 const glW=W.map(w=>`wv(p,vec2(${w.x.toFixed(4)},${w.z.toFixed(4)}),${w.a.toFixed(4)},${w.k.toFixed(5)},${w.w.toFixed(5)},${w.q.toFixed(5)},o,tx,tz);`).join('\n');
 const NOI=`float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -34,7 +35,7 @@ vec2 rip(vec2 p,float t){float e=.09;vec2 g=vec2(0.);for(int i=0;i<3;i++){float 
 let X=null,sea,dome2,buoy,tie,gulls=[],pod=[],spl,was=false,lastY=0,time=.4,ao0=null;
 const uni={uSD:{value:new T.Vector3(0,1,0)},uDusk:{value:0},uUnder:{value:1},uHaze:{value:new T.Color},uSeen:{value:1},uShip:{value:0},uBoat:{value:new T.Matrix4},uLie:{value:new T.Vector2(SEA,1)}}; // uLie: how high the sea lies and how big its waves are
 const end=new T.Vector3,UP=new T.Vector3(0,1,0);
-const api={SEA,level,air:false,active:false,uni};
+const api={SEA,level,swell(k){big=uni.uLie.value.y=k},parts:()=>({sea,sky:dome2}),air:false,active:false,uni};
 /* The water behind the boat is held down below the step you dive from, so no wave washes over it. calm() is the same sum as in the shader */
 const cq=new T.Vector3;
 const calm=(x,z,y)=>{if(!uni.uShip.value)return y;const q=cq.set(x,y,z).applyMatrix4(uni.uBoat.value),e=Math.hypot(Math.max(0,Math.abs(q.x)-1.8),Math.max(0,-7.5-q.z,q.z+5.4));return y-Math.max(0,q.y+.1)*(1-ss(0,1.8,e))};
