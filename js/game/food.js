@@ -3,7 +3,7 @@
    - Your backpack (`bag`) holds MAX of each food and BOTTLES of water. What you pick goes in there; what doesn't fit goes to the base.
    - The base has one shared store, like the ore. `base.food` is how many meals are in it, and everything that only asks "how much
      food is there" reads that. `store` says which foods they are. A cooked food counts as two meals. When somebody eats from
-     base.food or adds to it directly, settle() makes the two match again; food of no kind is "Vegetables".
+     base.food or adds to it directly, settle() makes the two match again; food of no kind is shared out (MIX).
    - The window opens at a kitchen, a stove, a fridge, a food crate (every farm dome has one) and the food in a warehouse. Put food in, take it out, eat.
    - Cooking needs a kitchen or a stove with power: SECS for each piece, and it goes on when you close the window.
    Numbers to play with are in RULES. Saved as `fd`. */
@@ -20,27 +20,32 @@ const RULES={
   bread:{f:.5,p:2,from:'wheat',how:'Bake',txt:'Baked in your own kitchen.'},
   hotcorn:{f:.5,p:2,from:'corn',how:'Grill',txt:'Hot, a little burnt, perfect.'},
   hotfish:{f:.6,p:2,from:'fish',how:'Grill',txt:'With lemon. The best meal down here.'},
-  grapes:{f:.15,w:.05,txt:'They grow wild on the reef.'},
-  veg:{f:.2,txt:'Lettuce, carrots and whatever else your gardens grew.'}
+  grapes:{f:.15,w:.05,txt:'They grow wild on the reef.'}
 };
 const IDS=Object.keys(RULES),MEALS=IDS.filter(k=>RULES[k].from),{KINDS,BINS,COOKED}=FOODKIT;
-// what a plant in a bed gives you. Anything else counts as vegetables, but no bed in a game grows that any more (NOW in farming.js)
+// what a plant in a bed gives you. No bed in a game grows anything else (NOW in farming.js)
 const GIVES={tomato:'tomato',corn:'corn',wheat:'wheat',orange:'orange'};
 const worth=k=>RULES[k].p||1,name=(k,n=2)=>n==1?KINDS[k].one:KINDS[k].n.toLowerCase();
 const zero=()=>Object.fromEntries(IDS.map(k=>[k,0]));
 let bag=zero(),store=zero(),water=0,had=false,pan=null; // had: you have had a bottle before. pan: what is cooking
 
 /* ---- the stores of the base ---- */
+/* Food of no kind, from older saves and the finished city: a bit of everything you can eat as it is. It used to be called "Vegetables",
+   which told you nothing (Tyler, Dec 28 2026) */
+const MIX=['tomato','corn','orange'];
+function mixed(o,n){
+  while(n-->0)o[MIX.reduce((a,k)=>o[k]<o[a]?k:a)]++
+}
 function settle(){
   let d=base.food-IDS.reduce((a,k)=>a+store[k]*worth(k),0);
-  if(d>0)store.veg+=d;
-  // somebody ate: vegetables first, then what there is most of, cooked food last
+  if(d>0)mixed(store,d);
+  // somebody ate: what there is most of first, cooked food last
   while(d<0){
-    const k=store.veg?'veg':IDS.filter(k=>store[k]>0).sort((a,b)=>worth(a)-worth(b)||store[b]-store[a])[0];
+    const k=IDS.filter(k=>store[k]>0).sort((a,b)=>worth(a)-worth(b)||store[b]-store[a])[0];
     if(!k)break;
     store[k]--;
     d+=worth(k);
-    if(d>0){store.veg+=d;d=0}
+    if(d>0){mixed(store,d);d=0}
   }
   return store
 }
@@ -50,7 +55,7 @@ function add(k,n){
   base.food+=n*worth(k)
 }
 // what the farm brings in, for a colonist or for the sandbox
-const bring=(crop,n)=>add(GIVES[crop]||(RULES[crop]?crop:'veg'),n);
+const bring=(crop,n)=>add(GIVES[crop]||(RULES[crop]?crop:'tomato'),n);
 // into your backpack, and what doesn't fit goes to the base. `quiet`: no message
 function give(k,n,quiet){
   const a=Math.min(n,MAX-bag[k]),b=n-a;
@@ -59,7 +64,7 @@ function give(k,n,quiet){
   if(!quiet)got(b&&a?`+${a} ${name(k,a)}, and ${b} to your stores`:b?`+${b} ${name(k,b)} to your stores`:`+${a} ${name(k,a)}`);
   return a
 }
-const crop=(c,n)=>give(GIVES[c]||'veg',n);
+const crop=(c,n)=>give(GIVES[c]||'tomato',n);
 function done(){
   resHud();
   NEEDS.show();
@@ -400,10 +405,15 @@ function load(s){
   toggle(false);
   if(f){
     for(const k of IDS){bag[k]=Math.min(MAX,n(f.b&&f.b[k]));store[k]=n(f.s&&f.s[k])}
+    mixed(bag,Math.min(MAX,n(f.b&&f.b.veg)));
+    for(const k of MIX)if(bag[k]>MAX){
+      base.food+=bag[k]-MAX;
+      bag[k]=MAX
+    }
     water=Math.min(BOTTLES,n(f.w));
     had=!!f.h
   }else{
-    bag.veg=Math.min(MAX,n(o.tin));
+    mixed(bag,Math.min(MAX,n(o.tin)));
     bag.grapes=Math.min(MAX,n(o.g));
     water=Math.min(BOTTLES,n(o.sips));
     had=water>0||(o.made||[]).includes('flask');
@@ -414,7 +424,7 @@ function load(s){
 }
 
 // the tech tree builder (planner.js) can list the foods and what you cook
-if(PLANNER.also)PLANNER.also([...IDS.filter(k=>k!='veg').map(k=>({id:'food:'+k,n:KINDS[k].n,txt:RULES[k].txt,at:'start',pic:()=>pic(k)})),
+if(PLANNER.also)PLANNER.also([...IDS.map(k=>({id:'food:'+k,n:KINDS[k].n,txt:RULES[k].txt,at:'start',pic:()=>pic(k)})),
   {id:'food:bottle',n:'Water bottles',txt:'Filled at a water filter. You carry three.',at:'start',pic:()=>pic('bottle')}]);
 
 return{MAX,BOTTLES,RULES,IDS,GIVES,verb,act,use,best,canEat,canDrink,fillUp,give,crop,bring,add,put,takeOut,cook,count,carried,step,toggle,load,dump,hand:HAND,raw,
