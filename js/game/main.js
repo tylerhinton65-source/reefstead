@@ -505,14 +505,14 @@ function step(dt){
   keysSeen()
 }
 function size(){
-  const w=innerWidth,h=innerHeight;
-  gl.setPixelRatio(dpr);
+  const film=SHOTS.wide,w=film||innerWidth,h=film?film*9/16:innerHeight,k=film?2:dpr; // shots are drawn at twice their size
+  gl.setPixelRatio(k);
   gl.setSize(w,h,false);
-  fx.size(w*dpr|0,h*dpr|0);
+  fx.size(w*k|0,h*k|0);
   cam.aspect=w/h;
   cam.fov=TRAIN.c&&TRAIN.c.cab?(w<h?86:72):D.on&&D.sub?(D.sm=='out'?(w<h?58:50):w<h?82:D.sm=='seat'&&D.sub.i?70:75):D.on?(w<h?80:68):w<h?58:46;
   cam.updateProjectionMatrix();
-  mHalo.uniforms.px.value=h*dpr/(2*Math.tan(cam.fov*PI/360))
+  mHalo.uniforms.px.value=h*k/(2*Math.tan(cam.fov*PI/360))
 }
 addEventListener('resize',size);
 let FINE=coarse?52:85,SEE=coarse?.7:1;let last=0,acc=0,run=true;
@@ -521,7 +521,7 @@ function frame(n){
   requestAnimationFrame(frame);
   const raw=(n-last)/1000||.016;
   last=n;
-  if(SAVES.held())return;
+  if(SAVES.held()||SHOTS.on)return;
   const dt=Math.min(raw,.05);
   if(INTRO.due&&!menuUp&&!INTRO.on)INTRO.begin();
   if(INTRO.on){INTRO.step(dt);fx.draw();return fpsTick(raw)}
@@ -638,6 +638,7 @@ window.FATHOM={
   FLATTOP,
   PORT,
   FILM,
+  SHOTS,
   podC,
   jelly,
   eels,

@@ -1053,6 +1053,19 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     want(getComputedStyle(document.getElementById('top')).opacity!='0','the screen stayed clear');
     key('F9');go(.1);want(document.body.classList.contains('film')&&!scoot.visible,'F9 does not clear the screen');key('F9');want(!document.body.classList.contains('film'),'F9 does not bring it back');
     return{fail:shut.join(', ')}`);
+  // ready-made shots: another game is on the screen while one is filmed, no save is written meanwhile, and your own comes back as it was
+  if(!phone){
+    await run('ready-made shots',`SAVES.resume();F.load({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:7}});F.podOut();go(.2);SAVES.write();
+      const stored=()=>JSON.stringify(Object.keys(localStorage).filter(k=>/^fathom-/.test(k)).sort().map(k=>k+localStorage[k])),key=()=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'F8',bubbles:true})),draw=F.fx.draw;
+      const S=window.SHOT={x:D.p.clone(),iron:F.G.res.iron,n:0};key();
+      const to={wide:320,n:0,async take(){if(!S.n++){const a=stored();S.rooms=base.m.length;SAVES.write();SAVES.auto();S.same=a==stored()}if(S.n==20)key()}};
+      F.fx.draw=()=>{};S.done=SHOTS.film([0],false,to).then(()=>{F.fx.draw=draw});return{}`);
+    await p.evaluate('SHOT.done');
+    await run('ready-made shots put your game back',`const S=window.SHOT,shut=[],want=(ok,t)=>ok||shut.push(t);
+      want(S.rooms>20,'the city is not there');want(S.n>=20&&S.n<40,'F8 does not stop it: '+S.n);want(S.same,'something was saved while filming');want(!SHOTS.on&&!F.FILM.on,'it did not end');
+      want(base.m.length==0&&F.G.res.iron==S.iron&&D.p.distanceTo(S.x)<1,'your own game did not come back: '+[base.m.length,F.G.res.iron,D.p.distanceTo(S.x)]);want(!document.body.classList.contains('film'),'the screen stayed clear');
+      return{fail:shut.join(', ')}`)
+  }
   // the browser refuses the mouse just after Escape: the game asks once more by itself, but not while paused
   // an earlier step may still be getting the real mouse, so the page is told that it has none
   await run('mouse asked for',`SAVES.resume();F.load({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[],told:1});F.podOut();Object.defineProperty(document,'pointerLockElement',{value:null,configurable:true});window.mouseAsks=0;cv.requestPointerLock=()=>{window.mouseAsks++;return Promise.reject(new Error('no'))};lock()`);await p.waitForTimeout(1700);

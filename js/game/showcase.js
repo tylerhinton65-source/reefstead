@@ -193,5 +193,14 @@ function open(old={},key,name){
     say('This city is a game of its own. Your other games are in Saved games')
   }finally{busy=false}
 }
-return{age,renew,offer,open,build,view,TOWNS,NAME}
+// the finished city on the screen without a save, for shots.js. Whoever calls this puts the player's own game back
+function stage(time){
+  load({v:1,story:1,time,best:0,b:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
+    base:{m:[],f:[],it:[],food:200},co:{v:2,tot:Array(COLONY.MOST).fill(0)}});
+  build();
+  refreshBase();
+  tidyDecor();
+  ores.draw()
+}
+return{age,renew,offer,open,build,view,stage,TOWNS,NAME}
 })();
