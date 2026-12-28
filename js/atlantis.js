@@ -45,12 +45,13 @@ function ground(x,z,h){
 // 1 in the city, falling to 0 out in the open sea
 const near=(x,z)=>{const d=Math.hypot(x-PLAN.at[0],z-PLAN.at[1]);return d>315?0:1-ss(212,315,d)};
 // the clear water reaches further, so the whole city shows from across the chasm
-const calm=(x,z)=>{const d=Math.hypot(x-PLAN.at[0],z-PLAN.at[1]);return d>440?0:1-ss(285,440,d)};
+const calm=(x,z)=>{const d=Math.hypot(x-PLAN.at[0],z-PLAN.at[1]);return d>440?0:(1-ss(285,440,d))*api.clear};
 const ROCKS=[PLAN.palace,PLAN.library].map(([x,z])=>[x,z,PLAN.crag[0]]);
 // the avenue, the arena, the observatory, the palace and the library, where nothing wild should grow
+// hid: the city is not there yet (js/game/veil.js). clear: how much of its clear water there is, 0 to 1
 const street=(x,z)=>{if(Math.abs(x-PLAN.at[0])>240||Math.abs(z-PLAN.at[1])>240)return false;const[a,b]=toLocal(x,z);for(const[X,Z,R]of[PLAN.arena,PLAN.sky,...ROCKS])if(Math.hypot(a-X,b-Z)<R+6)return true;return b>60&&b<185&&Math.abs(a)<11+ss(120,130,b)*17*(b<158)};
 // is this spot in or over the palace, the library or the temple, where jellyfish should not drift in? Gives the way out, or null
-const roofed=(x,y,z,r=0)=>{for(const[a,b,R]of[[0,0,30],...ROCKS.map(q=>[q[0],q[1],46])]){const[X,Z]=toWorld(a,b);if(Math.hypot(x-X,z-Z)<R+r&&y<PLAN.y+68+r)return[x-X||.1,z-Z]}return null};
+const roofed=(x,y,z,r=0)=>{if(api.hid)return null;for(const[a,b,R]of[[0,0,30],...ROCKS.map(q=>[q[0],q[1],46])]){const[X,Z]=toWorld(a,b);if(Math.hypot(x-X,z-Z)<R+r&&y<PLAN.y+68+r)return[x-X||.1,z-Z]}return null};
 // how much grass wants to grow here, or -1 where the city has no say
 const paved=[];
 // how high the city floor lies here, in the city's own space
@@ -94,6 +95,7 @@ const post=(x,z,r,y0,y1)=>note((X,Y,Z)=>Y>y0&&Y<y1&&(X-x)*(X-x)+(Z-z)*(Z-z)<r*r,
 const block=(x,z,w,d,y0,y1,ry=0)=>{const c=C(ry),s=S(ry),R=Math.hypot(w,d)/2;note((X,Y,Z)=>{X-=x;Z-=z;return Y>y0&&Y<y1&&Math.abs(X*c-Z*s)<w/2&&Math.abs(X*s+Z*c)<d/2},x-R,x+R,z-R,z+R)};
 const bar=(a,b,r)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=u[0]*u[0]+u[1]*u[1]+u[2]*u[2]||1;note((X,Y,Z)=>{const t=cl(((X-a[0])*u[0]+(Y-a[1])*u[1]+(Z-a[2])*u[2])/l,0,1);return Math.hypot(X-a[0]-u[0]*t,Y-a[1]-u[1]*t,Z-a[2]-u[2]*t)<r},Math.min(a[0],b[0])-r,Math.max(a[0],b[0])+r,Math.min(a[2],b[2])-r,Math.max(a[2],b[2])+r)};
 function solid(x,y,z){
+  if(api.hid)return null;
   if(Math.abs(x-PLAN.at[0])>236||Math.abs(z-PLAN.at[1])>236)return null;
   const[a,b]=toLocal(x,z),l=solids.get(Math.floor(a/GRID)*4096+Math.floor(b/GRID));
   if(l){y-=PLAN.y;for(const f of l)if(f(a,y,b))return api.site}
@@ -1150,7 +1152,7 @@ const api={
   kit:{lend,feel,GRID,skinOf,handD,bustParts,smin,smax,ell,lim,vault,T,PI,TAU,S,C,mix,cl,ss,hash,n3,STONE,PALE,DARK,GOLD,AQUA,EMBER,GLOW,frame,within,note,post,block,bar,geom,hewn,sweep,archWall,ringTop,put,tone,blk,column,fallen,rubble,
     lamp,grow,mark,shard,brazier,light,glowRing,arched,bandRing,cornice,tower,mural,stand,jar,chest,scrolls,lantern,throne,planet,telescope,tilt,crown,dolphinG,stairs,angle:a=>angle(a)},
   giant:{bodyD,headD,handD,skinOf,smin,lim,ell,HAND}, // js/monuments.js builds him again, whole and smaller
-  PLAN,ground,near,calm,street,roofed,lush,solid,parts,toWorld,toLocal,lamps,plants,domes,made:false,site:null,
+  PLAN,ground,near,calm,street,roofed,lush,solid,parts,toWorld,toLocal,lamps,plants,domes,made:false,site:null,hid:false,clear:1,
   // the heart of the city, high in the temple
   heart:[0,PLAN.pod[1]+8.5,0],
   // the golden globe over the observatory: where, and how wide

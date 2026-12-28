@@ -369,10 +369,15 @@ function run(i=0){
   teamClock=45;
   return TEAMS[i].lead
 }
+// they swim off and stay away for `s` seconds, when there is something bigger to see
+function leave(s){
+  here=false;
+  clock=quiet=s
+}
 // nobody for `s` seconds, for a film shot that needs the picture to itself
 function away(s){
   here=false;
   clock=quiet=s;
   for(const q of lions.L)q.on=false
 }
-return{step,hello,away,run,lions,arms,tunas,mahis,get here(){return here}}})();
+return{step,hello,away,leave,run,lions,arms,tunas,mahis,get here(){return here}}})();

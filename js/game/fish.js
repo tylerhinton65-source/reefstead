@@ -141,6 +141,8 @@ function ruin(i,j){
 // the palace and the library stand outside the ring of the city itself, up to 220 m from its middle
 const inHarbor=(x,z)=>PORT.made&&HARBOR.near(x,z,6)||EDEN.made&&BABYLON.near(x,z,6);
 api.old=(x,z)=>RUINS.made&&Math.hypot(x-ATLANTIS.PLAN.at[0],z-ATLANTIS.PLAN.at[1])<235||inHarbor(x,z);
+// a landmark came or went
+api.forget=()=>ruins.clear();
 // is there stone or a deck over this spot, close enough to be a roof? Then nothing big should try to come here
 api.indoors=p=>{
   for(let h=2;h<34;h+=.45)if(solidAt(p.x,p.y+h,p.z))return true;
@@ -157,7 +159,7 @@ api.top=(x,z,w)=>{
   return y
 };
 // how high a building or landmark reaches here. Atlantis and the harbor are whole towns, so there it is asked spot by spot
-api.over=(b,x,z)=>b.t=='wreck'?CARRIER.over(x,z):b.t=='galleon'?(GALLEON.near(x,z,3)?b.y+29:-999):TYPES[b.t].own&&(b.t=='harbor'?PORT:b.t=='babylon'?EDEN:RUINS).made?-999:b.y+TYPES[b.t].h;
+api.over=(b,x,z)=>b.t=='wreck'?CARRIER.over(x,z):b.t=='galleon'?(GALLEON.near(x,z,3)?b.y+29:-999):b.t=='atlantis'&&ATLANTIS.hid?-999:TYPES[b.t].own&&(b.t=='harbor'?PORT:b.t=='babylon'?EDEN:RUINS).made?-999:b.y+TYPES[b.t].h;
 // list the ropes again now and then: buildings come and go
 api.step=t=>{
   if(Math.abs(t-when)<1)return;
