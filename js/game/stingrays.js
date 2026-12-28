@@ -4,7 +4,7 @@
    bottom with a wave running along its edge, and settles somewhere else. Come very close and it moves on sooner.
    STINGRAYS.step(dt,t) every frame. STINGRAYS.near() puts one in front of you, near(true) one that glides past. Model: js/stingray.js. */
 const STINGRAYS=(()=>{
-const SIZE=.78,HIGH=.55,WIDE=STINGRAY.WIDE,ALL=coarse?1:2;
+const SIZE=.78,HIGH=.85,WIDE=STINGRAY.WIDE,ALL=coarse?1:2;
 const im=new T.InstancedMesh(STINGRAY.build(!coarse).geo(),mFish,ALL),beat=strokes(im,ALL);
 im.frustumCulled=false;
 im.visible=false;
