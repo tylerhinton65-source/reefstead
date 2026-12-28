@@ -59,12 +59,15 @@ function fetchJs(n){
   src[n].onerror=()=>src[n].bad=true;
   document.head.append(src[n])
 }
+// a brother or sister is somebody of their own in here, with the head from the other one's file (`face` in js/neighbors.js)
+const faceOf=Object.fromEntries([...PEOPLE.WHO,...PEOPLE.MORE].filter(w=>w.face).map(w=>[w.id,w.face]));
 function get(id){
+  const n=faceOf[id]||id;
   fetchJs('moves');
-  fetchJs(id);
-  const a=all[id];
-  if(src[id].bad||src.moves.bad||a&&a.bad)return-1;
-  if(!a||!a.ready||!clips)return 0;
+  fetchJs(n);
+  if(src[n].bad||src.moves.bad||all[n]&&all[n].bad)return-1;
+  if(!all[n]||!all[n].ready||!clips)return 0;
+  const a=all[id]=all[id]||{ready:true,H:all[n].H,sex:all[n].sex,pics:all[n].pics,geo:all[n].head||all[n].geo};
   if(a.H.suit&&!a.mats){ // a colonist: the head needs its suit
     fetchJs('suitm'); // the pictures of both suits are in here
     fetchJs(a.H.suit);
@@ -72,12 +75,22 @@ function get(id){
     const b=all[a.H.suit],p=all.suitm;
     if(!b||!b.ready||!p||!p.ready)return 0;
     a.head=a.geo;
-    a.geo=sew(a.head,b.geo,a.H,b.H);
+    a.geo=dressed(n,'suit',a.head,b.geo,a.H,b.H);
     const u=a.u=plain();
     a.mats=[paint(a.pics[0],a.pics[1],u),paint(p.pics[2],p.pics[3],u,1),paint(a.pics[4],flat,u)];
     a.fits={suit:{geo:a.geo,mats:a.mats}}
   }
   return 1
+}
+// one shape for each head in each kind of clothes, whoever shares it. `on` counts who has it on
+const shapes={};
+function dressed(n,kind,h,b,H,B,neck){
+  const k=n+' '+kind;
+  if(!shapes[k]){
+    shapes[k]=thin(sew(h,b,H,B,neck));
+    shapes[k].on=0
+  }
+  return shapes[k]
 }
 // changes the clothes of somebody made by dress. False while the file is still coming, then ask again
 function wear(r,w,kind){
@@ -88,15 +101,51 @@ function wear(r,w,kind){
     fetchJs(n);
     const b=all[n];
     if(src[n].bad||!b||!b.ready)return false;
-    a.fits[kind]={geo:sew(a.head,b.geo,a.H,b.H,true),mats:[a.mats[0],paint(b.pics[2],b.pics[3],a.u,1),a.mats[2]]}
+    a.fits[kind]={geo:dressed(faceOf[w.id]||w.id,kind,a.head,b.geo,a.H,b.H,true),mats:[a.mats[0],paint(b.pics[2],b.pics[3],a.u,1),a.mats[2]]}
   }
-  const f=a.fits[kind];
-  if(r.kind!='suit')r.body.geometry.dispose(); // the card only keeps the suit and what they have on
+  const f=a.fits[kind],was=r.body.geometry;
+  f.geo.on++;
+  if(--was.on<1&&r.kind!='suit')was.dispose(); // the card only keeps the suits and what somebody has on
   r.body.geometry=f.geo;
   r.body.material=f.mats;
   r.kind=kind;
   dye(a.u,w,kind);
   return true
+}
+/* Far off, a tenth of the triangles will do. Corners within a few centimetres of each other become one of them, so it is only a second list of
+   triangles over the same corners, right behind the first. Every part of a body has its place in both: near and far in its group. */
+function thin(g){
+  const p=g.attributes.position,I=g.index.array,n=p.count,up=new Int32Array(n).map((_,i)=>i),L=[...I];
+  const top=i=>{while(up[i]!=i)i=up[i]=up[up[i]];return i};
+  for(let i=0;i<I.length;i+=3){up[top(I[i])]=top(I[i+1]);up[top(I[i+1])]=top(I[i+2])}
+  for(const[e,q]of g.groups.entries()){
+    const S=[.034,.052,.05][e],best=new Map,to=new Map,seen=new Set,from=L.length;
+    // the corner nearest to the middle of each little cube, for each loose piece of the shape
+    const cube=i=>{const x=p.getX(i)/S,y=p.getY(i)/S,z=p.getZ(i)/S,a=Math.floor(x),b=Math.floor(y),c=Math.floor(z);return[top(i)+','+a+','+b+','+c,Math.hypot(x-a-.5,y-b-.5,z-c-.5)]};
+    for(let j=q.start;j<q.start+q.count;j++){
+      const i=I[j];
+      if(to.has(i))continue;
+      const[k,d]=cube(i),o=best.get(k);
+      to.set(i,k);
+      if(!o||d<o[1])best.set(k,[i,d])
+    }
+    for(let j=q.start;j<q.start+q.count;j+=3){
+      const t=[0,1,2].map(e=>best.get(to.get(I[j+e]))[0]);
+      if(t[0]==t[1]||t[1]==t[2]||t[0]==t[2])continue;
+      const k=[...t].sort((a,b)=>a-b).join();
+      if(seen.has(k))continue;
+      seen.add(k);
+      L.push(...t)
+    }
+    q.near=[q.start,q.count];
+    q.far=[from,L.length-from]
+  }
+  g.setIndex(L);
+  return g
+}
+// which list to draw, picked for each person just before they are drawn
+function pick(gl,scene,cam,geo,mat,group){
+  if(group&&group.far)[group.start,group.count]=this.far?group.far:group.near
 }
 const cloth=(k,to)=>{const q=new T.Color(k),g=q.r*.3+q.g*.59+q.b*.11;q.lerp(new T.Color(g,g,g),.14);if(to)q.lerp(new T.Color('#e9e4da'),to);return q.multiplyScalar(.8)}; // cloth, not paint
 function dye(u,w,kind){
@@ -226,6 +275,8 @@ function skin(id){
   body.bind(new T.Skeleton(bones),new T.Matrix4);
   body.frustumCulled=false;
   body.receiveShadow=true;
+  body.onBeforeRender=pick;
+  if(a.geo.on!=null)a.geo.on++;
   g.add(body);
   for(const i in H.f)bones[i].quaternion.fromArray(H.f[i]); // relaxed fingers
   const eye=['LEye','REye'].map(n=>({b:J[n],q:J[n].quaternion.clone()}));
@@ -339,7 +390,7 @@ function features(r,c,dt,clock,ex,ey){
 
 /* ---- colonists: a body for FOLK ----
    FOLK's joints are put where this body has them (place), its angles are carried over to the bones, and the gear and whatever they hold are pinned back on. */
-const SUITED=new Set(['wren','juno','otto','mara','theo','ines','kofi','yuki','samir','freya','bo','mason','diego','hailey','paige']);
+const SUITED=new Set([...PEOPLE.WHO,...PEOPLE.MORE].map(w=>w.id));
 const down=new T.Vector3(0,-1,0),one3=new T.Vector3(1,1,1),bindOf=(H,n)=>{const b=H.b.find(k=>k[0]==n);return{p:new T.Vector3(...b[2]),q:new T.Quaternion(...b[3])}};
 // where the joints go, seen from the hips, in the words of BONES in people.js
 const DOME={m:[-.043,.022],f:[-.047,.012]}; // and how much lower and further forward the helmet sits on that chest
@@ -358,8 +409,8 @@ function place(id){
 }
 // how far out the front (s 1) or back (s -1) of the suit is, for straps and tank. The numbers are those of a body made in code
 function depth(id){
-  const a=all[id],{hip,dy,dz}=place(id),p=a.geo.attributes.position,I=a.geo.index.array,G=a.geo.groups[1],F=[];
-  for(let i=G.start;i<G.start+G.count;i+=3){
+  const a=all[id],{hip,dy,dz}=place(id),p=a.geo.attributes.position,I=a.geo.index.array,[from,count]=a.geo.groups[1].near,F=[];
+  for(let i=from;i<from+count;i+=3){
     const t=[I[i],I[i+1],I[i+2]].map(v=>[p.getX(v),p.getY(v)-hip-dy,p.getZ(v)-dz]);
     if(t.every(v=>Math.abs(v[0])<.24&&v[1]>-.1&&v[1]<.62))F.push(t)
   }
