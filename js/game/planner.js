@@ -49,7 +49,7 @@ const LINE={ // simple drawings for what has no model of its own
 };
 // the groups inside a layer: the big tabs of the build list, with gear and ideas around them
 const GROUP=[['gear','Gear and tools','#f2cf86'],['subs','Subs and trains','#7fd4ff'],['base','Rooms and towers','#8ff5e4'],['life','Power and air','#ffe08a'],['dig','Mining','#e0a27a'],
-  ['town','For your people','#ffa9c6'],['home','Furniture','#c9b6ff'],['out','Outside','#9be38a'],['idea','Your ideas','#ffffff']];
+  ['town','For your people','#ffa9c6'],['fun','Bars, shops and bathrooms','#ffc09e'],['home','Furniture','#c9b6ff'],['out','Outside','#9be38a'],['idea','Your ideas','#ffffff']];
 let ALL=null,LAYERS=[]; // id -> {n,g,txt,cost}, and the layers of today: {id,n,side}
 function gather(){
   ALL=new Map;
@@ -64,7 +64,7 @@ function gather(){
   for(const S of SUBS)add(S.k,S.d.name,'subs',S.txt,S.cost&&RK.map(k=>S.cost[k]||0));
   for(const g of GROUPS)for(const l of g.slice(2))if(l!='city')for(const id of TABS[l].slice(1)){
     const q=PIECES[id]||WALLS[id]||ITEMS[id]||{};
-    add(id,PN(id),{tools:'gear',travel:'subs'}[g[0]]||(GROUP.some(a=>a[0]==g[0])?g[0]:'base'),q.txt,COST[id])
+    add(id,PN(id),{tools:'gear',travel:'subs',fun:'fun',wash:'fun'}[l=='fun'||l=='wash'?l:g[0]]||(GROUP.some(a=>a[0]==g[0])?g[0]:'base'),q.txt,COST[id])
   }
   for(const[id,n,g,at,txt]of EXTRA)add('x:'+id,n,g,txt,null,at);
   const P=TECH.PACKS,L=Object.keys(P),row=l=>({id:l,n:NAMED[l]||P[l].l[0].toUpperCase()+P[l].l.slice(1),side:P[l].side?1:0});
@@ -325,7 +325,7 @@ const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
 const deep=(i,n)=>{const t=n>1?i/(n-1):0;return`rgb(${t<.5?mix([38,132,150],[18,78,104],t*2):mix([18,78,104],[9,32,56],t*2-1)})`};
 const wordsOf=s=>s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 const hit=id=>{const w=wordsOf(find.value);return!w.length||w.every(s=>wordsOf(nameOf(id)+' '+GROUP.find(g=>g[0]==thing(id).g)[1]).some(a=>a.startsWith(s)))};
-const folded=(l,g,n)=>!wordsOf(find.value).length&&(plan.fold[l+'|'+g]??(g=='home'&&n>6?1:0));
+const folded=(l,g,n)=>!wordsOf(find.value).length&&(plan.fold[l+'|'+g]??(['home','fun'].includes(g)&&n>6?1:0));
 function tile(id){
   const b=el('button','pc'),d=thing(id);
   b.type='button';
