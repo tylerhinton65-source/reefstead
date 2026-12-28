@@ -4,7 +4,7 @@
    CROWD.time(c,dt) how much time they get to live through now, 0 if it is not their turn. Whoever is far off takes fewer, bigger steps
    CROWD.pose(c,dt) the same for how they move their body. Close by it is every frame
    CROWD.fresh(r)   after a pose: the bones of r are worked out now, and not again until the next one
-   Only the nearest `most` are drawn. Past `thin` metres a tenth of the triangles does (thin in cast.js). */
+   Only the nearest `most` are drawn. Past `thin` metres a fifth of the triangles does (thin in cast.js). */
 const CROWD=(()=>{
 const TUNE={
   see:[75,45],               // metres, PC and phone
