@@ -531,5 +531,5 @@ ITEMS.bigtree={n:'Great tree',w:6.6,d:6.6,h:9,round:1,fixed:1,seen:1,mk:k=>GREAT
 // what makes the towers in js/spires.js look like themselves: {frame, roof, line, pale, sides, posts, foot}
 const STYLE={};
 ROOMS.MORE={...ROOMS.MORE,round:tower,long:tower,grand,grand1:grand,grand2:grand};
-return{LIFT,VOID,CAP,GARDEN,DOOR,STYLE,plan,doors,rho,outline,band,sheet,round,rod,inCut,BESIDE,terrace,tower,cab,dry,post}
+return{LIFT,VOID,CAP,GARDEN,DOOR,STYLE,plan,doors,rho,outline,band,sheet,round,rod,inCut,BESIDE,terrace,tower,shaft,cab,dry,post}
 })();
