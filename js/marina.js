@@ -90,7 +90,7 @@ function yacht(k){ // Jerry's. It has never left the dock
   // portholes, a swim step, an anchor that is still in its wrapping
   const round=(s,u,r,o,c,kd)=>{const v=1.31/(h.top(u)+.45);sheet(k,(a,b)=>h.at(s,u+C(a*TAU)*b*r/(L-.9+1.8*u),v+S(a*TAU)*b*r/(h.top(u)+.45),o),28,2,c,kd,-s)};
   for(const u of[.4,.49,.58])both(s=>{round(s,u,.165,.006,STEEL,2);round(s,u,.13,.011,'#14242e',21)});
-  rb(k,3.1,.07,.75,.06,0,.16,.36,'#b98a5a',0,0,16)
+  rb(k,3.1,.07,.75,.06,0,.4,.36,'#b98a5a',0,0,16);both(s=>k.st([s*1.1,.12,-.08],[s*1.1,.4,.5],.03,STEEL,10)) // above the highest wave
 }
 function slabAt(k,x,w,pts,c){k.at(x,0,0,0,()=>slab(k,w,pts,c,21,.02))}
 function skiff(k){ // the other end of the market
@@ -127,16 +127,11 @@ function palm(k,x,y,z,h,lean,turn){
     k.add(g,'#3d7034',.02,null,0)
   })
 }
-const LAND=[[0,-1.9,80,130,2.6,64],[0,-1.75,33,10,1.55,9.5]]; // the sand: middle and size of each hump
-const ground=(x,z)=>Math.max(...LAND.map(([X,y,Z,a,b,c])=>y+b*Math.sqrt(Math.max(0,1-((x-X)/a)**2-((z-Z)/c)**2))));
+const{ground}=COAST;
 function shore(k){
-  // the mainland: a long beach with green hills behind it, all the way across (it was an island, Tyler noticed)
-  for(const[x,y,z,a,b,c]of LAND)k.sp(1,x,y,z,'#ecd9ac',0,a,b,c,64);
-  for(const[x,z,a,b,c,q]of[[-46,64,42,7.5,17,'#7d9c5c'],[40,68,48,8.6,19,'#74955a'],[-4,70,34,5.6,18,'#86a563'],[-92,72,46,9.5,24,'#6c8c56'],[92,74,44,9,24,'#6c8c56']])k.sp(1,x,-1.6,z,q,0,a,b,c,40);
-  k.fine(()=>{for(let i=0;i<46;i++){const x=-64+i*2.85+S(i*5)*1.1,z=46+S(i*2.3)*3.4+Math.abs(x)*.06,r=.75+.45*Math.abs(S(i*3.7));for(let j=0;j<3;j++)k.sp(r*(1-.16*j),x+S(j*2.3+i)*r*.8,ground(x,z)+r*.35,z+C(j*2.1+i)*r*.6,['#4c7a3f','#5b8a48','#6a9550'][(i+j)%3],0,1.25,.85,1,14)}});
+  // the mainland, all the way across (it was an island, Tyler noticed): js/coast.js
+  COAST.land(k);
   for(const[x,z,h,l,t]of[[-6.6,26.5,6.2,1.2,.4],[-9.5,29,7.4,1.7,2.7],[6.3,27.5,6.8,1.4,3.4],[10.5,30.5,5.6,1.1,.9],[-14.5,31,6.4,1.5,1.7],[15.8,32,7,1.6,2.4],[2,32,7.6,1.2,5]])palm(k,x,ground(x,z)-.12,z,h,l,t);
-  // sea grass
-  k.fine(()=>{for(let i=0;i<70;i++){const x=-20+i*.58+S(i*7)*.6,z=27+Math.abs(S(i*3.3))*4;if(Math.abs(x)<5.6)continue;const y=ground(x,z)-.05;for(let j=0;j<5;j++)k.st([x+S(j)*.06,y-.05,z+C(j)*.06],[x+S(j*2.2+i)*.24,y+.45+.12*S(i+j),z+C(j*1.7)*.2],.009,j%2?'#8ba05a':'#b7b56d',4)}});
   // a lighthouse on the point
   k.at(23,ground(23,32)-.1,32,0,()=>{
     const r=y=>mix(1.7,1.05,y/11);
@@ -148,7 +143,10 @@ function shore(k){
 }
 function shop(k){ // the one real building here, on posts over the sand
   const z=LONG,W=8.4,D=5,H=3.1;
-  for(let i=0;i<32;i++)k.bx(W+1.4,.05,.18,0,-.026,z+.09+i*.19-.4,PLANK[i*5%3],0,0,0,0,16);
+  for(let i=0;i<36;i++)k.bx(W+1.4,.05,.18,0,-.026,z+.09+i*.19-1.16,PLANK[i*5%3],0,0,0,0,16);
+  // it stands on posts in the sand, with boards round it
+  k.bx(W+1.4,.2,.08,0,-.15,z-1.19,WOOD,0,0,0,0,16);both(s=>k.bx(.08,.2,6.9,s*(W/2+.68),-.15,z+2.25,WOOD,0,0,0,0,16));
+  for(let i=0;i<4;i++)both(s=>k.cy(.12,.14,1.3,s*(W/2+.5),-.7,z-1+i*2.1,'#6d563b',0,14));for(const x of[-2.6,2.6])k.cy(.12,.14,1.3,x,-.7,z-1,'#6d563b',0,14);
   k.bx(W,H,D,0,H/2,z+.5+D/2,'#8cc3bd');
   for(let i=0;i<14;i++)k.bx(W+.03,.02,D+.03,0,.2+i*.215,z+.5+D/2,'#78b0aa');
   both(s=>{k.bx(.16,H,.16,s*(W/2-.02),H/2,z+.52,WHITE);k.bx(.16,H,.16,s*(W/2-.02),H/2,z+.48+D,WHITE)});
