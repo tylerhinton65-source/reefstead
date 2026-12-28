@@ -137,7 +137,7 @@ function diveUI(){
 }
 // Browsers refuse the mouse for about a second after Escape. Without a second try you could only turn by dragging, up to the edge of the screen
 const lock=again=>{
-  if(coarse||!D.on||ride||document.pointerLockElement==cv)return;
+  if(coarse||!D.on||ride||AQUA.on||document.pointerLockElement==cv)return;
   const no=()=>{if(again!=='again')setTimeout(()=>SAVES.retake(),1400)};
   try{const q=cv.requestPointerLock();q&&q.catch&&q.catch(no)}catch(e){no()}
 };

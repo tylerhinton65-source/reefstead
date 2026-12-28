@@ -134,8 +134,9 @@ function setGlide(){
 }
 /* The film camera hears everything first, so nothing gets built, opened or eaten by accident. This file is listed
    before inventory.js and saves.js for that. */
-const mine=()=>F.on&&!SAVES.paused()&&!STILLS.open&&!CLIPS.open;
+const mine=()=>F.on&&!AQUA.on&&!SAVES.paused()&&!STILLS.open&&!CLIPS.open;
 addEventListener('keydown',e=>{
+  if(AQUA.on)return AQUA.key(e);
   if(menuUp||SAVES.paused()||e.target.tagName=='INPUT')return;
   if(SHOTS.on){ // a ready-made shot is being filmed: only stopping it works
     if(e.code=='F3'||e.code=='F11'||e.altKey||e.metaKey)return;
@@ -193,6 +194,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>held.delete(e.code),true);
 addEventListener('blur',()=>held.clear());
 addEventListener('mousemove',e=>{
+  if(AQUA.on)return;
   if(!mine()&&!SHOTS.on)return;
   e.stopImmediatePropagation();
   if(SHOTS.on||!locked())return;

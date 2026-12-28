@@ -58,7 +58,7 @@ async function play(){
 }
 app.whenReady().then(()=>{
   Menu.setApplicationMenu(null);
-  session.defaultSession.setPermissionRequestHandler((w,p,cb)=>cb(p==='pointerLock'||p==='fullscreen'));
+  session.defaultSession.setPermissionRequestHandler((w,p,cb)=>cb(p==='pointerLock'||p==='fullscreen'||p==='screen-wake-lock'));
   win=new BrowserWindow({width:1600,height:900,minWidth:800,minHeight:560,backgroundColor:'#0b3a4a',title:'Gone to Atlantis',show:false,icon:path.join(__dirname,'icon.ico'),webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
   win.once('ready-to-show',()=>{win.maximize();win.show()});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));

@@ -221,6 +221,20 @@ const SAVES=(()=>{
     })
   };
 
+  // The game on the screen was written when its player came to the menu. The aquarium takes its place, and "Continue" opens it again
+  $('bAqua').onclick=()=>{
+    home=false;
+    cur=null;
+    hideMenu();
+    menuUp=false;
+    document.body.classList.remove('menu');
+    AQUA.start(()=>{
+      backdrop();
+      step(.02);
+      greet()
+    })
+  };
+
   /* Backups: every game in one file, to keep safe or carry to another device */
   const pack=()=>JSON.stringify({reefstead:1,games:list().map(({k,s})=>({k,s}))});
   async function backup(){
