@@ -206,7 +206,7 @@ function arrive(){ // one after the other, a little each frame, Jerry first
       if(FOLK.ready(w))folk[n]=person(w,i,FOLK.rig(w));else slow=true
     }
     if(n=='jerry')boss=folk[n]||null;
-    if(n=='jerry'&&boss&&boss.r.cast&&!hands.real)hands.wear(SLEEVES.arm(CAST.rig('jerry'),1),SLEEVES.arm(CAST.rig('jerry'),-1));
+    if(n=='jerry'&&boss&&boss.r.cast&&!hands.real){const r=CAST.rig('jerry');hands.wear(SLEEVES.arm(r,1),SLEEVES.arm(r,-1),SLEEVES.leg(r))}
     if(n=='nora')cooler()
   }
 }

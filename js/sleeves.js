@@ -165,7 +165,37 @@ function arm(rig,side){
   // from the wrist to where the fingers begin
   o.palm=K[1][0].distanceTo(H);
   o.reach=up+len;
+  // where the tip of the first finger is when it points, seen from the hand
+  o.tip=K[0][0].clone().sub(H).applyQuaternion(un);
+  let a=0;
+  HOLDS.point.f[0].forEach((w,j)=>{
+    a+=w*PI/180;
+    o.tip.add(A.set(0,Math.sin(a),Math.cos(a)).multiplyScalar((j<2?K[0][j+1]:tip[0]).distanceTo(K[0][j])))
+  });
   return o
 }
-return{arm,HOLDS}
+
+/* ---- a leg ---- the right one, somewhat longer than Jerry's. Bones: 0 thigh, 1 shin, 2 shoe. The shoe's z is its sole, y its toes */
+const TALL=1.12;
+function leg(rig){
+  rig.g.updateMatrixWorld(true);
+  const at=n=>spot(rig,'R_'+n,TALL),S=at('Thigh'),L=at('Calf'),H=at('Foot'),own=n=>(p,k)=>[[n,k]];
+  const o=cut(rig,{R_Thigh:own(0),R_Calf:own(1),R_Foot:own(2),R_Toe0:own(2)},0,3,null,TALL,p=>p.x<-.02&&p.y<.94&&p.y>.6);
+  const P=o.skin.geometry.attributes.position,up=V().subVectors(S,L).normalize(),long=S.distanceTo(L);
+  for(let i=0;i<P.count;i++){ // the open end stays out of sight
+    const t=A.fromBufferAttribute(P,i).sub(L).dot(up)/long;
+    if(t>.4){A.add(L).addScaledVector(up,.16*ss(.4,1.1,t));P.setXYZ(i,A.x,A.y,A.z)}
+  }
+  S.addScaledVector(up,.16);
+  const a=S.distanceTo(L),b=L.distanceTo(H),toe=V(0,0,1),f=V();
+  const I=[back(frame(new T.Matrix4,S,A.subVectors(L,S),toe)),back(frame(new T.Matrix4,L,A.subVectors(H,L),toe)),back(frame(new T.Matrix4,H,A.set(0,-1,0),B.subVectors(at('Toe0'),H).setY(0)))];
+  o.pose=(root,end,q,bend)=>{
+    middle(f.copy(root).addScaledVector(B.subVectors(end,root).normalize(),-.1),end,bend,a,b);
+    set(o.bones[0],frame(M,f,A.subVectors(E,f),D).multiply(I[0]));
+    set(o.bones[1],frame(M,E,A.subVectors(W,E),D).multiply(I[1]));
+    set(o.bones[2],M.compose(W,q,one).multiply(I[2]))
+  };
+  return o
+}
+return{arm,leg,HOLDS}
 })();

@@ -174,7 +174,8 @@ const leg=mesh=>limb(mesh,['thigh','shin','shoe'],1,LEG);
    slap(point,hit): the right hand sweeps from the right to the left, through the point
    hold: something your right hand carries. edge: the edge of the desk you hold on to, or null */
 const body=mesh=>{
-  const g=new T.Group,A={1:arm(mesh,1),[-1]:arm(mesh,-1)},lg=leg(mesh);
+  const g=new T.Group,A={1:arm(mesh,1),[-1]:arm(mesh,-1)};
+  let lg=leg(mesh);
   g.add(A[1],A[-1],lg);
   const flat=A[-1].tip,point=(()=>{const k=new MODELS.Kit;k.indoor=true;PIECES.point(-1)(k);const o=mesh(k);o.frustumCulled=false;A[-1].add(o);return o})();
   // your real arms (js/sleeves.js), as soon as the person they come from is there
@@ -184,11 +185,12 @@ const body=mesh=>{
   one(false);
   const f=new T.Vector3,look=new T.Vector3,r=new T.Vector3,over=new T.Vector3,root=new T.Vector3,end=new T.Vector3,off=new T.Vector3,bend=new T.Vector3,dir=new T.Vector3,up=new T.Vector3,v=new T.Vector3,UPW=new T.Vector3(0,1,0);
   const q=new T.Quaternion,kq=new T.Quaternion,grip=new T.Vector3,kp=new T.Vector3,tq=new T.Quaternion,e=new T.Euler(0,0,0,'YXZ'),out={1:0,[-1]:0};
-  const b={g,wear:(l,r)=>{
-    g.remove(A[1],A[-1]);
+  const b={g,wear:(l,r,foot)=>{
+    g.remove(A[1],A[-1],lg);
     A[1]=l;
     A[-1]=r;
-    g.add(l,r);
+    lg=foot;
+    g.add(l,r,foot);
     real=true
   },get real(){return real},hold:null,edge:null,nod:0,kb:null,kicking:null,far:null};
   b.reset=()=>{if(b.lean)b.lean.set(0,0,0);b.hold=b.edge=b.kb=b.kicking=b.far=null;b.nod=0;out[1]=out[-1]=0;for(const o of[A[1],A[-1],lg])o.visible=false};
@@ -208,7 +210,8 @@ const body=mesh=>{
     Y.crossVectors(dir,X);
     q.setFromRotationMatrix(Q.makeBasis(X,Y,dir));
     end.copy(p).addScaledVector(dir,-HOLD);
-    if(real)end.addScaledVector(Y,how=='bat'?-.032:-LOW);
+    if(real&&how=='point')end.copy(p).addScaledVector(dir,.104).addScaledVector(X,-.029).sub(v.copy(o.tip).applyQuaternion(q)); // the finger's own tip
+    else if(real)end.addScaledVector(Y,how=='bat'?-.032:-LOW);
     off.copy(root).addScaledVector(f,.24).addScaledVector(r,-s*.06);
     off.y-=.42;
     if(how=='bat'){off.addScaledVector(r,-s*.2);off.y-=.22} // out to the sides and down, not through the keys
