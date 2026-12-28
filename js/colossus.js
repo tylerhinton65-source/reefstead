@@ -86,8 +86,7 @@ HARBOR.more.push(function*(o){
   // the block he stood on
   k=o.open('giant feet',[GX,14,GZ],22);
   {blk(k,16,20,16,GX,-3,GZ,SAND,0,0,0,.2);blk(k,17.2,1,17.2,GX,6.8,GZ,PALE,0,0,0,.15);blk(k,14.4,3.4,14.4,GX,8.9,GZ,STONE,0,0,0,.15);blk(k,15.4,.7,15.4,GX,TOP-.35,GZ,PALE,0,0,0,.15);block(GX,GZ,17.2,17.2,-14,7.3);block(GX,GZ,15.4,15.4,6,TOP);
-    o.sign('PLEASE DO NOT CLIMB THE STATUE',6.4,GX,9,GZ+7.28,0,'#e9e2cf','#6b5a41');
-    const g=yield*skinOf(feetD,[-.85,-.03,-.55],[.85,2.45,.95],low?.07:.042);k.add(g,BRONZE,0,k.m(GX,TOP,GZ,0,0,0,SIZE,SIZE,SIZE),52);
+    const g=yield*skinOf(feetD,[-.85,-.03,-.55],[.85,2.45,.95],low?.07:.042);k.add(g,BRONZE,0,k.m(GX,TOP-.12,GZ,0,0,0,SIZE,SIZE,SIZE),52);
     note((x,y,z)=>y>TOP&&y<TOP+16&&feetD((x-GX)/SIZE,(y-TOP)/SIZE,(z-GZ)/SIZE)<0,GX-6,GX+6,GZ-5,GZ+7)}
   yield o.part();
   const P=at(0,5.2,0);
