@@ -408,7 +408,8 @@ function clearFor(m,t,x,z,r,more=[]){
 const uses=m=>Object.keys(THEME).filter(id=>!HOMES.planned(id)||HOMES.planOf(m.t,id));
 // inner walls only go up on an empty floor
 const crowded=m=>base.it.some(q=>!q.out&&!q.link&&!ITEMS[q.t].fixed&&Math.abs(q.y-m.y0-m.l*LV)<3&&q.y>=m.y0+m.l*LV-.1&&cellAt(q.x,q.y+.3,q.z)?.m==m);
-function fill(m,id){
+// a floor you fill gets empty beds. The finished city's are `grown`
+function fill(m,id,grown){
   let n=0,left=0;
   const plan=HOMES.planOf(m.t,id);
   if(plan&&m.plan!=plan){
@@ -426,10 +427,18 @@ function fill(m,id){
     if(!clearFor(o,t,x,z,r))continue;
     if(short(t)){left++;continue}
     pay(t,1);
-    addItem({t,x,z,y:o.y0+o.l*LV+(up||0),r,out:0,crop,age:crop?CROPS[crop].time*.7:0});
+    addItem({t,x,z,y:o.y0+o.l*LV+(up||0),r,out:0,crop:grown?crop:0,age:grown&&crop?CROPS[crop].time*.7:0});
     n++
   }
   return[n,left]
+}
+// what filling it with this theme would put down now, to show the price first
+function planned(m,id){
+  const plan=HOMES.planOf(m.t,id),was=m.plan,L=[];
+  if(plan)m.plan=plan;
+  for(const[o,t,x,z,r,,up]of layout(m,id))if(clearFor(o,t,x,z,r,L))L.push({t,x,z,y:o.y0+o.l*LV+(up||0),r});
+  if(was)m.plan=was;else delete m.plan;
+  return L
 }
 // the windows of a whole floor. Free, and you can change your mind
 const GLASS={clear:'Clear glass',frost:'Frosted glass',tall:'Solid walls with tall windows',port:'Solid walls with portholes'};
@@ -460,7 +469,16 @@ function themes(m){
       say(k?`${k} pieces placed${left?`. Not enough materials for ${left} more`:''}`:left?'Not enough materials for this':'There is no room left on this floor')
     },'go']),
     ['Back',()=>{closeCard();lock()}]
-  ])
+  ]);
+  $('card').classList.add('fill');
+  // one price at a time, so the card is there at once
+  const mine=D.card,next=()=>{
+    const q=A.shift();
+    if(!q||D.card!=mine||$('card').hidden)return;
+    FURNISH.tag(q[0],planned(m,q[1]));
+    setTimeout(next)
+  };
+  next()
 }
 
 /* ---- rides ---- */
@@ -637,5 +655,5 @@ function sample(g,t,ghost){
   o.position.set(GARDEN[0],0,GARDEN[1]);
   g.add(o)
 }
-return{THEME,GLASS,windows,fill,themes,port,ports,face,solid,stand,holds,bowl,water,fit,spans,liftAt,lifts,isLift,fits,tall,topOf,grow,raise,above,spec,stacks,walls,furnish,aimLift,go,ask,levelOf,doorOf,ride:ride1,step,held,sample,mid,own,world,has}
+return{THEME,GLASS,windows,fill,planned,themes,port,ports,face,solid,stand,holds,bowl,water,fit,spans,liftAt,lifts,isLift,fits,tall,topOf,grow,raise,above,spec,stacks,walls,furnish,aimLift,go,ask,levelOf,doorOf,ride:ride1,step,held,sample,mid,own,world,has}
 })();

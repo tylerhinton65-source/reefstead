@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...GOODS.dump(),...COLONY.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -92,6 +92,7 @@ function load(s){
   GLASS.load(s,B);
   BELL.clear();
   COLONY.load(s);
+  GUESTS.load(s);
   GOODS.load(s);
   STORIES.load(s);
   oldOutlines(s.todo);
@@ -324,6 +325,7 @@ function step(dt){
   CLAMS.step(dt);
   SILK.step(dt);
   COLONY.step(dt,t);
+  GUESTS.step(dt);
   STORIES.step(dt);
   BELL.step(dt,t);
   LEAKS.step(dt);
@@ -635,6 +637,7 @@ window.FATHOM={
   LOBSTERS,
   FISHFARM,
   BELL,
+  GUESTS,
   RUINS,
   MAGPIE,
   FLATTOP,

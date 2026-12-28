@@ -392,6 +392,7 @@ function face(c){
   if(c.r)c.r.wet=null;
   return faces[id]
 }
+const has=id=>!!faces[id];
 let shown=null;
 function page(c){
   const s=me(c),T=TALES.of(c.w.id),w=wishOf(c),P=pals(c.w.id),n=c.w.n,main=el('div','metal'),head=el('div','plate'),x=el('button','x','Back'),body=el('div','body'),top=el('div','top'),t=el('div'),pic=face(c);
@@ -400,7 +401,7 @@ function page(c){
   head.append(el('h2','',n),x);
   const im=el(pic?'img':'i');
   if(pic){im.src=pic;im.alt=n}
-  t.append(el('p','',T.was),el('p','soft',`${COLONY.doing(c)} · ${TOWN.word(TOWN.happy(c))}`),el('p','soft',KNOWS.find(k=>s.k>=k[0])[1]));
+  t.append(el('p','',T.was),el('p','soft',`${COLONY.doing(c)} · Wellbeing ${TOWN.score(c)}`),el('p','soft',TOWN.wants(c)),el('p','soft',KNOWS.find(k=>s.k>=k[0])[1]));
   top.append(im,t);
   body.append(top);
   if(w){
@@ -492,5 +493,5 @@ function load(s){
   news=(o.l||[]).slice(0,8)
 }
 if(TOWN.BONUS)TOWN.BONUS.push(joy);
-return{TUNE,talk,label,pal,joy,goal,page,panel,state,shut,step,dump,load,pals,why,mark,ask,face,listen,there,get open(){return!box.hidden},get days(){return days},set days(v){days=v},get wishes(){return wishes},get news(){return news},get text(){return card.hidden?'':card.textContent}}
+return{TUNE,talk,label,pal,joy,goal,page,panel,state,shut,step,dump,load,pals,why,mark,ask,face,has,listen,there,get open(){return!box.hidden},get days(){return days},set days(v){days=v},get wishes(){return wishes},get news(){return news},get text(){return card.hidden?'':card.textContent}}
 })();
