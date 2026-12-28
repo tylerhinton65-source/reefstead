@@ -22,6 +22,8 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(let i=0;i<1700;i++){F.fx.draw=i%340==339?draw:()=>{};L.frame(.04);const S=L.set;if(S.whale.visible)seen.whale=1;if(S.pod.visible)seen.dolphins=1;if(S.sub&&S.sub.g.visible)seen.sub=1;if(S.dir>0&&S.v>9)seen.train=1}
     F.fx.draw=draw;want(L.on,'it gave up');want(L.view.uK.value==1,'it never got dark');for(const q of['whale','dolphins','train',...(coarse||level>2?[]:['sub'])])want(seen[q],'no '+q);want(gl.info.programs.length-n<=(coarse?0:4),'effects made late: '+(gl.info.programs.length-n));
     L.leave();want(!F.fx.of&&!H.contains('alive')&&specks.parent==F.scene,'the sea is not back');[cam.near,cam.far,U.uRoom.value,F.fx.aoOn].forEach((v,i)=>want(v==was[i],'not put back: '+i));return{fail:wrong.join(', ')}`);
+  // a game sets how close to your eyes things are still drawn while the menu is up. The menu must not undo it, or your arms are cut open
+  await run('living menu keeps the view',`const L=LOBBY,fade=U.uFade.value,was=[cam.near,fade.x,fade.y];L.frame(.04);cam.near=.06;fade.set(.4,1.6);L.frame(.04);const on=L.on;L.leave();const got=[cam.near,fade.x,fade.y];cam.near=was[0];fade.set(was[1],was[2]);return{got,fail:on&&got.join()!='0.06,0.4,1.6'?'the menu put back '+got:0}`);
   await p.evaluate("document.getElementById('goSand').click();document.getElementById('boot').style.display='none'");
   // the ready-made people are fetched when somebody asks for them, which takes real time: get them all now
   await p.evaluate('window.EVERY=[...CAST.SUITED,"jerry","nora","teller","dealer"];window.CLOTHES=["tee","hood","bed","swim","tank","shorts","gym","dress"].flatMap(k=>[k+"m",k+"f"]).filter(k=>k!="gymm"&&k!="dressm");[...EVERY,...CLOTHES].map(CAST.get)');await p.waitForFunction('[...EVERY,...CLOTHES].map(CAST.get).every(v=>v)',null,{timeout:90000,polling:100}).catch(()=>bad.push(tag+': the people never loaded'));
@@ -724,6 +726,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const d of[8,18,20,24,30,45,50,58,90]){c.position.set(q.x+d,q.y+4,q.z);turn(petals,3);const L=q.g.children.filter(o=>o.visible&&o.material==mLeaf&&o!=petals),n=L.reduce((s,o)=>s+Math.min(o.geometry.drawRange.count,o.geometry.index.count)/3,0);
       if(!L.length||n<12000||n>100000)wrong.push(d+' m: '+n+' leaves in '+L.length);seen.push(Math.round(n/1000))}
     c.position.copy(at);turn(petals,3);if(seen[0]<=seen[8]&&innerWidth>600)wrong.push('the far tree is no lighter');return{seen:seen.join(),fail:wrong.join('; ')}`);
+  // the people in the trains: ready-made ones, whole, in their seats, never the same face in two cars side by side, and only close by
+  await run('finished city, train people',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),l=F.city.l.find(l=>l.cars.length>2),at=cam.position.clone(),q=cam.quaternion.clone();if(!l)return{fail:'no train of three cars'};
+    const g=l.cars[1];l.v=0;l.wait=9;l.s=l.len*.45;F.step(.02);scene.updateMatrixWorld(true);cam.position.set(6,2.4,0).applyMatrix4(g.matrixWorld);cam.lookAt(g.position);
+    for(let i=0;i<400&&RIDERS.L.length<RIDERS.WHO.length;i++){for(let t=performance.now();performance.now()-t<13;);RIDERS.step(.02,i*.02)}want(RIDERS.L.length==RIDERS.WHO.length,'only '+RIDERS.L.length+' made');RIDERS.step(.02,9);
+    const M=l.cars.map(c=>(c.userData.riders||[]).filter(m=>m&&m.visible)),n=M.flat().length;want(n>(coarse?3:7),n+' people in the train');
+    if(!coarse)for(const i of[0,1])want(!M[i].some(a=>M[i+1].some(b=>a.geometry==b.geometry)),'the same face in cars '+i+' and '+(i+1));
+    const v=new THREE.Vector3;for(const c of RIDERS.L){const y=b=>c.r.skin.j[b].getWorldPosition(v).y;want(y('Head')>1&&y('Head')<1.45&&y('L_Foot')>-.05&&y('L_Foot')<.25,c.w.id+' sits at '+y('Head').toFixed(2)+', '+y('L_Foot').toFixed(2))}
+    cam.position.y+=200;RIDERS.step(.02,9);want(!l.cars.some(c=>(c.userData.riders||[]).some(m=>m&&m.visible)),'drawn from far away');cam.position.copy(at);cam.quaternion.copy(q);return{n,fail:wrong.join('; ')}`);
   await run('finished city, nobody vanishes',`const C=F.COLONY,q=F.base.it.filter(q=>ITEMS[q.t].eat)[0],P=[],far=[];if(!q)return{fail:'no table in the finished city'};
     const at=C.L[0].p.clone();let walked=0,gone=0,pole=new Set;F.city.time=.4;
     // the columns by the glass of every tower: nobody walks through one
