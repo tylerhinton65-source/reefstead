@@ -29,7 +29,11 @@ function wish(c,clock){
 // summer clothes for some of them, every other day: which, the color of the top, the color of the shorts
 const SUMMER={wren:['tank','#f0e6d2','#5b7ba3'],juno:['shorts','#e58a5c','#51688a'],ines:['tank','#c8505a','#d8cbb0'],yuki:['shorts','#f2efe6','#6b86a8'],hailey:['tank','#8fc3d1','#e9e2d2'],paige:['shorts','#f0c25a','#5b7ba3'],
   theo:['shorts','#5f97ab','#bfa983'],kofi:['tank','#e0a53a','#4a5568'],samir:['shorts','#d97f5a','#6d7d62'],mason:['tank','#4f7fa8','#c9b691'],diego:['shorts','#8fb8a0','#54617a']};
-for(const w of[...PEOPLE.WHO,...PEOPLE.MORE])if(SUMMER[w.id])w.sum=w.sum||SUMMER[w.id];
+// every second one of the neighbors has some too
+const TOPS=['#f0e6d2','#e58a5c','#8fc3d1','#f0c25a','#c8505a','#8fb8a0','#5f97ab'],SHORTS=['#5b7ba3','#d8cbb0','#51688a','#6d7d62','#c9b691'];
+[...PEOPLE.WHO,...PEOPLE.MORE].forEach((w,i)=>{
+  w.sum=w.sum||SUMMER[w.id]||(i>14&&i>>1&1?[i>>2&1?'shorts':'tank',TOPS[i%7],SHORTS[i%5]]:null)
+});
 // what they wear at home today: something else after a night's sleep
 const home=c=>c.w.sum&&(c.i+(c.nights||0))%2?c.w.sum[0]:c.w.home[0];
 let turn=0; // one change at a time
