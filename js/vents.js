@@ -5,7 +5,7 @@ const VENTKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
 const{Kit,hash}=MODELS,{leaf}=ROOMS;
 const mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
-const ROCK=new T.Color('#3d3438'),RUST=new T.Color('#9a4f2c'),SULFUR=new T.Color('#d9b45c'),SOOT=new T.Color('#1d191c');
+const ROCK=new T.Color('#3d3438'),RUST=new T.Color('#9a4f2c'),SULFUR=new T.Color('#d9b45c'),SOOT=new T.Color('#1d191c'),SLAG=new T.Color('#6b5d5a');
 const LOOKS=3,FOOT=-1.4,SEG=18;
 // smooth bumps that run round and up a chimney
 const lumps=(a,y,s)=>S(a*3+y*1.7+s)*.5+S(a*5-y*2.3+s*2.1)*.3+S(a*9+y*5.1+s*3.7)*.2;
@@ -22,7 +22,7 @@ function chimney(k,hot,q){
     for(let i=0;i<SEG;i++){
       const a=i/SEG*TAU,b=lumps(a,y,q.s),r=R*(1+.17*b+.06*(hash(i+q.s,j)-.5))*(1+.1*lip);
       p.push(q.x+q.lx*u*q.h+S(a)*r,y+lip*.16*b*q.r*2,q.z+q.lz*u*q.h+C(a)*r);
-      heat.push(Math.max(ss(.62,1,u),.75*ss(.3,0,u))*(.55+.45*b));
+      heat.push(Math.max(ss(.74,1,u),.7*ss(.16,0,u))*(.55+.45*b));
       dirs.push(a*q.r*1.6,y)
     }
   }
@@ -59,7 +59,7 @@ function chimney(k,hot,q){
   }
   k.add(g,(x,y,z)=>{
     const u=y/q.h,m=.5+.5*S(x*4.1+y*2.7+q.s)*S(z*3.7-y*1.9);
-    col.copy(ROCK).lerp(RUST,ss(.15,.6,u)*m*.85).lerp(SULFUR,ss(.5,.85,u)*(1-m)*.8);
+    col.copy(ROCK).lerp(RUST,ss(.15,.6,u)*m*.6).lerp(SULFUR,ss(.5,.85,u)*(1-m)*.55);
     return col.lerp(SOOT,ss(.93,1,u)*.85).clone()
   },0,null,8);
   const cx=q.x+q.lx*q.h,cz=q.z+q.lz*q.h;
@@ -89,6 +89,16 @@ function worms(k,x,z,n,s){
     for(let j=0;j<6;j++)leaf(k,tx,h-.03,tz,L*(j%2?1:.8),.055,a+j*TAU/6,j%2?1.05:1.35,j%2?.75:.3,j%2?'#c3141f':'#f0393a',2)
   }
 }
+// a lump of cooled lava: flat underneath, uneven on top
+function stone(k,x,z,r,flat,turn,c,n){
+  const g=new T.IcosahedronGeometry(r,n),P=g.attributes.position;
+  for(let j=0;j<P.count;j++){
+    const X=P.getX(j)/r,Y=P.getY(j)/r,Z=P.getZ(j)/r,f=.86+.2*lumps(Math.atan2(X,Z),Y*2,turn*3)+.1*S(X*7+Z*5+turn);
+    P.setXYZ(j,P.getX(j)*f,P.getY(j)*f*flat,P.getZ(j)*f)
+  }
+  g.computeVertexNormals();
+  k.add(g,(px,py,pz)=>py<r*flat*.05?SOOT:c,0,k.m(x,r*flat*.4,z,0,turn),8)
+}
 function make(v){
   const k=new Kit,hot={p:[],u:[],h:[],i:[]},tubes=[],s=v*7.3+1,n=[6,5,7][v%3],tall=[5.4,4.4,6.2][v%3];
   for(let i=0;i<n;i++){
@@ -99,8 +109,16 @@ function make(v){
   ledge(k,tubes[0],.5,.42,s);
   ledge(k,tubes[0],.72,.26,s+2);
   ledge(k,tubes[1],.6,.24,s+4);
+  // the worms sit out on the cold rim, and the stones leave room for them and for the chimneys
+  const nest=[...Array(7).keys()].map(i=>{const a=i/7*TAU+s+hash(i,s)*.5,r=3.7+.8*hash(s,i*3);return[S(a)*r,C(a)*r]}),took=[];
+  for(let i=0;i<90&&took.length<17;i++){
+    const a=hash(i,s+21)*TAU,d=1.3+3.7*Math.sqrt(hash(s+21,i)),r=.34+.5*hash(i+5,s+2),x=S(a)*d,z=C(a)*d,near=(X,Z,w)=>Math.hypot(X-x,Z-z)<w+r;
+    if(nest.some(q=>near(q[0],q[1],.45))||took.some(q=>near(q[0],q[1],q[2]*.55))||tubes.some(q=>near(q.x,q.z,wide(q,0)*.6)))continue;
+    took.push([x,z,r]);
+    stone(k,x,z,r,.5+.35*hash(s,i+9),a*3,i%3?SLAG:ROCK,2)
+  }
   k.fine(()=>{
-    for(let i=0;i<7;i++){const a=i/7*TAU+s+hash(i,s)*.5,r=2.9+1.1*hash(s,i*3);worms(k,S(a)*r,C(a)*r,6+(hash(i,s+5)*7|0),s+i)}
+    nest.forEach(([x,z],i)=>worms(k,x,z,6+(hash(i,s+5)*7|0),s+i));
     // broken chimney pieces and beds of mussels
     for(let i=0;i<16;i++){
       const a=hash(i,s+9)*TAU,r=2.3+2.4*hash(s+9,i),z=.12+.22*hash(i+2,s);
@@ -110,7 +128,7 @@ function make(v){
       k.add(g,i%4?ROCK:RUST,0,k.m(S(a)*r,z*.3,C(a)*r,0,a),8)
     }
     for(let i=0;i<34;i++){
-      const c=i%4,a=c*1.63+s+(hash(i,s)-.5)*.5,r=2.5+c*.3+(hash(s,i)-.5)*.8;
+      const c=i%4,a=c*1.63+s+(hash(i,s)-.5)*.5,r=3.4+c*.3+(hash(s,i)-.5)*.8;
       k.sp(.1,S(a)*r,.06,C(a)*r,i%3?'#8a6a2e':'#c79a45',0,.55,.6,1.25,8,.5*hash(i,2),i*1.7)
     }
   });
