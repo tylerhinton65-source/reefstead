@@ -8,8 +8,8 @@ const INV=(()=>{
 const N=8,S=NEEDS.S;
 const THINGS={
   multi:{n:'Multitool',s:'Tool',pic:'multi',tool:'multi',have:()=>true,txt:'Cuts iron, sand and copper loose.'},
-  build:{n:'Builder',s:'Build',pic:'builder',tool:'build',have:()=>true,txt:'Opens the build menu. B does the same.'},
-  scoot:{n:'Dive scooter',s:'Scooter',pic:'scooter',tool:'scoot',have:()=>hasScooter(),txt:'Pulls you along, quicker than swimming. Press its slot again to put it away.'},
+  build:{n:'Builder',s:'Build',pic:'builder',tool:'build',have:()=>GEAR.has('builder'),txt:'Opens the build menu. B does the same.'},
+  scoot:{n:RIDE,s:RIDE.replace('The ',''),pic:'scooter',tool:'scoot',have:()=>hasScooter(),txt:'Pulls you along, quicker than swimming. Press its slot again to put it away.'},
   flask:{n:'Flask',pic:'flask',have:()=>S.made.has('flask'),n1:()=>S.sips,use:()=>NEEDS.take('flask'),txt:'Holds three drinks. Fills itself at home.'},
   tin:{n:'Lunch tin',s:'Lunch',pic:'tin',have:()=>S.made.has('tin'),n1:()=>S.tin,use:()=>NEEDS.take('tin'),txt:'Holds three meals. Packs itself from your stores.'},
   grapes:{n:'Sea grapes',s:'Grapes',pic:'grapes',have:()=>S.forage>0,n1:()=>S.forage,use:()=>NEEDS.take('grapes'),txt:'Eat them now, or carry them home to your stores.'},
@@ -30,6 +30,11 @@ function reset(d){
   if(d&&!d.a)first(q);
   slots=Array.from({length:N},(_,i)=>THINGS[q[i]]&&q.indexOf(q[i])==i?q[i]:null);
   known=new Set(d&&d.k||['none','multi','build']);
+  // a new game makes its builder first (gear.js)
+  if(!THINGS.build.have()){
+    known.delete('build');
+    slots=slots.map(id=>id=='build'?null:id)
+  }
   pick=null;
   last='';
   if(d&&d.o)TOOLBAR.use('scoot'); // it was out when this was saved
@@ -155,12 +160,13 @@ function draw(){
     R.append(mk('span','',i,`${n} ${v}`))
   }
   L.push(mk('h3','','In your stores, for building anywhere'),R);
-  const G1=LOOT.gear();
+  const G1=[...GEAR.worn(),...LOOT.gear()];
   if(G1.length){
     const W=mk('div','cells');
     for(const g of G1){
       const e=mk('div','cell worn');
-      e.innerHTML=`<svg viewBox="0 0 64 68"><path d="${g.icon}"/></svg>`;
+      if(g.pic){const p=new Image;p.src=g.pic;p.alt='';e.append(p)}
+      else e.innerHTML=`<svg viewBox="0 0 64 68"><path d="${g.icon}"/></svg>`;
       e.append(mk('span','',g.name));
       e.title=g.txt;
       W.append(e)

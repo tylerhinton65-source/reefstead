@@ -14,7 +14,7 @@ const api={fogged:false};
 /* ---- what is on the map ---- */
 function next(){
   let q=GUIDE.signal();
-  if(q)return{x:q.x,z:q.z,n:GUIDE.at=='ruins'?'Ruins':'Strange signal'};
+  if(q)return{x:q.x,z:q.z,n:GUIDE.sign()};
   q=TECH.signal();
   return q?{x:q.x,z:q.z,n:TECH.sign()}:null
 }

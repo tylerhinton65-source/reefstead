@@ -121,7 +121,7 @@ const turf=(c,x,z,y,sl,w)=>{
   return v>0?c.lerp(GREEN,v*.76):c
 };
 const GREEN=new T.Color('#6c8a34'),PALE=new T.Color('#d9cda6');
-const lush=(x,z,y,v)=>{const q=Math.hypot(x,z);if(q<HOME)return v;const c=ATLANTIS.lush(x,z);if(c>=0)return c;const c2=HARBOR.lush(x,z);if(c2>=0)return c2;weigh(x,z);let g=0;for(let i=0;i<6;i++)g+=W[i]*R[i].grass;const f=flat(x,z);let n=ss(.62-g*.42,.8-g*.42,f1(x*.045+60,z*.045))*Math.min(1,g*1.1);if(g>.9)n=Math.max(n,.2+.78*no(x*.06,z*.06,42));if(f)n*=1-.72*f[0];n*=ss(-34,-20,y)*(1-ss(20,30,y))*CARRIER.lawn(x,z);return mix(v,n,ss(HOME,OUT-10,q))};
+const lush=(x,z,y,v)=>{const q=Math.hypot(x,z);if(q<HOME)return v;const c=ATLANTIS.lush(x,z);if(c>=0)return c;const c2=HARBOR.lush(x,z);if(c2>=0)return c2;const c3=BABYLON.lush(x,z);if(c3>=0)return c3;weigh(x,z);let g=0;for(let i=0;i<6;i++)g+=W[i]*R[i].grass;const f=flat(x,z);let n=ss(.62-g*.42,.8-g*.42,f1(x*.045+60,z*.045))*Math.min(1,g*1.1);if(g>.9)n=Math.max(n,.2+.78*no(x*.06,z*.06,42));if(f)n*=1-.72*f[0];n*=ss(-34,-20,y)*(1-ss(20,30,y))*CARRIER.lawn(x,z);return mix(v,n,ss(HOME,OUT-10,q))};
 
 const api={H,heightBefore,R,regionAt,grass,homeGrass,turf,clears,vents,hot:vents,EDGE,air:false,region:null};let X=null,seen=new Set,cur=null,said=0,inView=0;
 const col=c=>new T.Color(c),tmp=col('#fff');
@@ -257,7 +257,7 @@ function paint(x,y,z,sl,out,w=gw){
     w[3]*=1-at
   }
   // warm sand in the sunken harbor
-  const port=HARBOR.tint(x,z);
+  const port=Math.max(HARBOR.tint(x,z),BABYLON.tint(x,z));
   if(port>0&&sl<1.2)out.lerp(PALE,port*.7*(1-ss(.5,1.2,sl))*(1-grass(x,z,y,0)));
   const ship=CARRIER.tone(x,z);
   if(ship){
@@ -543,7 +543,7 @@ api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;
   const mv=Math.hypot(x-(api.ox??1e9),z-(api.oz??1e9))>18;if(oreDirty||mv){api.ox=x;api.oz=z;drawOre(x,z);drawAir(x,z);if(cells.size>220)forget(x,z)}
   lawn(p);
   // the water takes on the mood of the place
-  const r=Math.hypot(x,z),cold=o.on?CARRIER.calm(x,z)*(1-FLATS.calm(x,z)):0,k=ss(112,190,r)*(o.on?1:0)*(1-cold);weigh(x,z);let R0=0,G0=0,B0=0;for(let i=0;i<6;i++){R0+=W[i]*R[i].tint[0];G0+=W[i]*R[i].tint[1];B0+=W[i]*R[i].tint[2]}const port=o.on?HARBOR.calm(x,z):0,at=o.on?Math.max(ATLANTIS.calm(x,z),port):0,dk=o.on?mix(mix(1,.2,ss(-22,-66,p.y)),1,at*.8):1,tr=mix(1,R0,k*(1-at))*dk,tg=mix(1,G0,k*(1-at))*mix(1,dk,.95),tb=mix(1,B0,k*(1-at*.4))*mix(1,dk,.85);mood(k);if(at>0)(port>0?lagoon:haven)(at);if(cold>0)chill(cold);for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value]){const l=LUM(c)*lean;c.r=mix(c.r,sea.r*l,sea.a);c.g=mix(c.g,sea.g*l,sea.a);c.b=mix(c.b,sea.b*l,sea.a);c.r*=tr;c.g*=tg;c.b*=tb}if(at>0){X.sun.color.lerp(GILT,at*.6);X.sun.intensity*=1+.5*at;for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value])c.multiplyScalar(1-.4*at)}if(dk<1){X.U.uGlow.value*=1+(1-dk)*1.3;X.sun.intensity*=mix(1,dk,.85);X.hemi.intensity*=mix(1,dk,.6);X.U.uSun.value*=dk}if(k>0)X.scene.fog.density*=(1+k*(W[1]*.7+W[4]*.35)*(1-at))*(1-.78*at)*(1-.4*(o.on?GALLEON.calm(x,z):0));if(cold>0)X.scene.fog.density*=1-.42*cold;
+  const r=Math.hypot(x,z),cold=o.on?CARRIER.calm(x,z)*(1-FLATS.calm(x,z)):0,k=ss(112,190,r)*(o.on?1:0)*(1-cold);weigh(x,z);let R0=0,G0=0,B0=0;for(let i=0;i<6;i++){R0+=W[i]*R[i].tint[0];G0+=W[i]*R[i].tint[1];B0+=W[i]*R[i].tint[2]}const port=o.on?Math.max(HARBOR.calm(x,z),BABYLON.calm(x,z)):0,at=o.on?Math.max(ATLANTIS.calm(x,z),port):0,dk=o.on?mix(mix(1,.2,ss(-22,-66,p.y)),1,at*.8):1,tr=mix(1,R0,k*(1-at))*dk,tg=mix(1,G0,k*(1-at))*mix(1,dk,.95),tb=mix(1,B0,k*(1-at*.4))*mix(1,dk,.85);mood(k);if(at>0)(port>0?lagoon:haven)(at);if(cold>0)chill(cold);for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value]){const l=LUM(c)*lean;c.r=mix(c.r,sea.r*l,sea.a);c.g=mix(c.g,sea.g*l,sea.a);c.b=mix(c.b,sea.b*l,sea.a);c.r*=tr;c.g*=tg;c.b*=tb}if(at>0){X.sun.color.lerp(GILT,at*.6);X.sun.intensity*=1+.5*at;for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value])c.multiplyScalar(1-.4*at)}if(dk<1){X.U.uGlow.value*=1+(1-dk)*1.3;X.sun.intensity*=mix(1,dk,.85);X.hemi.intensity*=mix(1,dk,.6);X.U.uSun.value*=dk}if(k>0)X.scene.fog.density*=(1+k*(W[1]*.7+W[4]*.35)*(1-at))*(1-.78*at)*(1-.4*(o.on?GALLEON.calm(x,z):0));if(cold>0)X.scene.fog.density*=1-.42*cold;
   // fish and jellies move with you once you are far from home
   if(o.on&&r>120&&X.schools&&(inView-=dt)<0){inView=1.5;for(const s of X.schools)if(Math.hypot((s.x??s.cx)-x,(s.z??s.cz)-z)>s.R+85){const a=Math.random()*TAU;s.cx=x+S(a)*(s.R+38);s.cz=z+C(a)*(s.R+38);s.x=s.z=null;s.y=Math.max(p.y-4,hAt(s.cx,s.cz)+7)+Math.random()*9}for(const s of X.jelly){if(Math.hypot(s.x-x,s.z-z)>95){const a=Math.random()*TAU,d=50+Math.random()*30;s.x=x+S(a)*d;s.z=z+C(a)*d;s.y=hAt(s.x,s.z)+8+Math.random()*16}}}
   // air plants

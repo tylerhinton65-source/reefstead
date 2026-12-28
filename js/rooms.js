@@ -105,8 +105,8 @@ function sprig(k,x,y,z,s,seed=0){for(let i=0;i<9;i++)leaf(k,x,y,z,s*(.7+hash(i,s
 
 /* ---------- a whole room or corridor from its cell list ---------- */
 function buildModule(sp){const k=new Kit;k.indoor=true;
-  if(PIECES[sp.t].dome){LIFEKIT.dome(k,sp);return k}
   if(ROOMS.MORE&&ROOMS.MORE[sp.t]){ROOMS.MORE[sp.t](k,sp);return k}
+  if(PIECES[sp.t].dome){LIFEKIT.dome(k,sp);return k}
   if(sp.t=='ramp'){ramp(k,sp);return k}
   for(const c of sp.cells)k.at(c.x*CELL,0,c.z*CELL,0,()=>sp.t=='hall'||sp.t=='turn'?hall(k,c,sp):cell(k,c,sp));
   if(PIECES[sp.t].add&&!sp.cells.some(c=>c.top))PIECES[sp.t].add(k);
@@ -406,4 +406,4 @@ CROPS.pepper={n:'Peppers',c:'#e23d2e',time:180,food:3,mk(k,s,r){
 /* ghosted pieces shown while you aim */
 const PIECES={found:{n:'Foundation',w:1,d:1},hall:{n:'Corridor',w:1,d:1},turn:{n:'Curved corridor',w:1,d:1},ramp:{n:'Sloping corridor',w:1,d:2},roomS:{n:'Small room',w:1,d:1},roomM:{n:'Long room',w:2,d:1},roomL:{n:'Large room',w:2,d:2}};
 const WALLS={hatch:{n:'Hatch'},pano:{n:'Tall window'},win:{n:'Window'},solid:{n:'Solid wall'}};
-return{CELL,LVL,PIECES,WALLS,ITEMS,CROPS,buildModule,hallShape,foundation,wall,leaf,both,bits:{ring,pill,cush,mug,bookRow,sprig,plate,legs,rr,holeOf,clean,cap},STEPON,STEPOFF}})();
+return{CELL,LVL,PIECES,WALLS,ITEMS,CROPS,buildModule,hallShape,foundation,wall,leaf,both,bits:{ring,pill,cush,mug,bookRow,sprig,plate,legs,rr,holeOf,clean,cap,hatch,doorFrame},STEPON,STEPOFF}})();

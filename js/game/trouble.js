@@ -162,7 +162,7 @@ function send(){
     return true
   }})
 }
-const gone=()=>now.kind=='fuse'?!base.m.includes(now.o)||!/^(solid|win)$/.test(edge(now.o,now.i,now.k,now.d))
+const gone=()=>now.kind=='fuse'?!base.m.includes(now.o)||!/^(solid|win|pano)$/.test(edge(now.o,now.i,now.k,now.d))
   :now.kind=='clog'?!base.it.includes(now.o):!city.b.includes(now.o);
 // how far you are from it, and whether you are on the right side of the wall
 const reach=()=>{
@@ -214,7 +214,7 @@ function draw(t,dt){
   if(show.visible){
     const f=now.kind=='fuse',s=f?1:2.2;
     show.position.set(now.x,now.y+(f?1.4:2.4),now.z);
-    show.rotation.y=f?now.d*PI/2+PI:0;
+    show.rotation.y=f?(now.a??now.d*PI/2)+PI:0;
     box.visible=f;
     sparks.forEach((o,i)=>{
       // short showers with pauses

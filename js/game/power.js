@@ -10,7 +10,7 @@ const RANGE=REACH,FAR=60, // how far anything passes power on, and how far a pyl
 const kwh=v=>Math.round(v/HOUR);
 const SUN={solar:14,solarbig:48},HOLDS={battery:STORE,batbig:STORE*5}; // most a raft makes, and what a battery holds
 const isBat=t=>!!HOLDS[t],holds=L=>L.reduce((a,q)=>a+HOLDS[q.t],0);
-const USE={hall:1,bridge:1,turn:1,ramp:1,roomS:2,roomM:3,roomL:5,bedgrow:1,filter:2,farmdome:2,bigdome:4,round:4,long:5,wide:7,oval:9,twist:4,spire:3,grand:8,fishfarm:2,dorm:3,bath:2,canteen:3,bar:3,gym:3,cinema:4,swim:4,shops:4,workshop:4,oxygen:2,kitchen:1,food1:1,food7:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2,...MONUMENTKIT.USE};
+const USE={hall:1,bridge:1,turn:1,ramp:1,roomS:2,roomM:3,roomL:5,domeS:1,domeM:2,domeL:4,domeF:2,bedgrow:1,filter:2,farmdome:2,bigdome:4,round:4,long:5,wide:7,oval:9,twist:4,spire:3,grand:8,fishfarm:2,dorm:3,bath:2,canteen:3,bar:3,gym:3,cinema:4,swim:4,shops:4,workshop:4,oxygen:2,kitchen:1,food1:1,food7:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2,...MONUMENTKIT.USE};
 const ABOUT={
   station:'Connect two stations and trains run between them. Tracks carry power too.',
   stop:'A hall you can walk into, with an elevator to the platform. Join it to your rooms with corridors.',
@@ -473,10 +473,10 @@ const roomOn=p=>{const c=cellAt(p.x,p.y-.6,p.z),m=c?c.m:roomNear(p);return!m||on
 /* ---- the next thing to aim for, shown above the build list ---- */
 function goal(cost){
   const has=t=>city.b.filter(b=>b.t==t).length;
-  if(!base.m.length)return cost('roomS');
+  if(!base.m.length)return cost(ROUND.first());
   if(!city.b.some(b=>isGen(b.t))&&!base.m.some(m=>m.old))return cost('turbine');
   if(grids.some(g=>g.rooms&&!g.on))return['A base has no power. Add a turbine, solar raft or battery nearby.',50];
-  if(!base.it.some(q=>ITEMS[q.t].grow))return cost('farmdome');
+  if(!base.it.some(q=>ITEMS[q.t].grow))return cost(ROUND.farm());
   if(!has('dock')&&!TECH.no('quay'))return cost('quay');
   if(TECH.no('stop'))return null;
   if(!has('station'))return cost('stop');

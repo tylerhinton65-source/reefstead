@@ -1,0 +1,265 @@
+/* ---------- Gear, the workshop, and when the colony may start ----------
+   The first hour is about you: gather, make gear, build a small base, explore. People, mines and warehouses come after your first
+   big landmark (Tyler, Dec 27 2026: "once we get back from a landmark we say ok lets have some people help with this").
+   LIST is everything the workshop makes. The workbench on the boat (or in the pod) opens it. To change what something costs or does, change it there.
+     cost: iron, sand, copper. kelp: lengths of kelp, cut with the dive knife. fx: what it does, the same words as in js/loot.js, and `air` adds up.
+     tool: it is one of NEEDS.TOOLS. up: the blueprint (js/loot.js) that is the better version of it.
+   `fh` in the save says which kind of game it is. 1: a new game before its first landmark. 2: the colony is open. Without it, an older game:
+   it keeps its bigger first tank and its builder, and everything is open.
+   GEAR.has(id)   made it. GEAR.open: people, mines and warehouses are allowed. GEAR.no(id): why a piece is still locked (TECH.no asks this first). */
+const GEAR=(()=>{
+const START=120;                                  // seconds of air in the first tank of a new game
+/* What a new game can build before that trip. Everything else in the build list waits, so people focus on the basics (Tyler, Dec 27 2026:
+   "heavily restrict furniture and stuff out of the gate"). After it, only what js/game/tech.js locks is still locked. */
+const BASICS=new Set(('multi blade claw flask tin domeS domeM domeL roomS roomM roomL found hall turn ramp hatch bulkhead stairs ladder pano win solid '+
+  'turbine solar battery pylon oxygen filter domeF farmdome bedgrow plot twin bunk bunks locker table kitchen lampf').split(' '));
+const PEOPLE1=['pad','mine','depotS','depot'];    // these get a reason of their own
+const KELP={each:2,most:12,back:240,reach:4};     // lengths from one plant, how many you carry, seconds before it can be cut again
+const DARK='#26343a',STEEL='#aebbc0',PALE='#e9efe9',TEAL='#2f9fb0',CORAL='#ff7a4d';
+const LIST=[
+  {id:'builder',n:'Builder',cost:[4,2,3],pic:'builder',txt:'Makes rooms, power and everything else your base needs.'},
+  {id:'blade',tool:1,txt:'Cuts kelp and sea grapes. It clips onto your multitool.'},
+  {id:'fins',n:'Swim fins',cost:[2,3,0],kelp:4,pic:'gfins',up:'fins',txt:'You swim a little faster, all the time.',fx:{swim:1.12}},
+  {id:'tank',n:'Bigger tank',cost:[8,0,4],pic:'gtank',up:'tank',txt:'A minute and a half more air on every dive.',fx:{air:90}},
+  {id:'light',n:'Flashlight',cost:[2,3,4],pic:'glight',up:'lamp',txt:'Comes on by itself at night and in deep water.'},
+  {id:'reb',n:'Rebreather',cost:[6,4,8],kelp:4,pic:'greb',up:'reb',txt:'Your air lasts a fifth longer.',fx:{use:1/1.2}},
+  {id:'flask',tool:1},
+  {id:'tin',tool:1},
+  {id:'claw',tool:1}
+];
+const S={made:new Set,kelp:0};
+const by=id=>LIST.find(q=>q.id==id);
+const fresh=()=>G.story&&!!G.fh;
+const has=id=>{
+  const q=by(id=='knife'?'blade':id);
+  if(!q)return false;
+  if(q.tool)return NEEDS.has(q.id);
+  return!G.story||G.dev||S.made.has(id)||!fresh()&&(id=='builder'||id=='light')
+};
+
+/* ---- what it looks like ---- */
+const show=(w,mk)=>({w:.7,d:.7,h:.6,mk});
+ITEMS.gfins={n:'Swim fins',...show(.7,k=>{
+  for(const s of[-1,1])k.at(s*.2,.06,0,s*.12,()=>{
+    k.rb(.17,.12,.26,.05,0,.05,-.2,DARK,0,0,18);
+    k.rb(.24,.035,.34,.015,0,.02,.1,TEAL,0,0,21);
+    k.rb(.3,.028,.16,.012,0,.016,.33,TEAL,0,0,21);
+    for(const x of[-.09,0,.09])k.st([x,.045,-.05],[x*1.35,.035,.4],.012,PALE);
+    k.to(.08,.014,0,.1,-.3,CORAL,0,.5,0)
+  })
+})};
+ITEMS.gtank={n:'Bigger tank',...show(.7,k=>{
+  k.cap(.17,.42,0,.36,0,'#e0b32c');
+  for(const y of[.22,.5])k.to(.176,.018,0,y,0,DARK);
+  k.cy(.05,.06,.09,0,.74,0,STEEL,0,20);
+  k.cy(.05,.05,.07,.08,.78,0,DARK,0,18,0,0,PI/2);
+  k.pipe([[-.04,.77,0],[-.2,.76,.05],[-.27,.55,.1],[-.24,.3,.14]],.02,DARK);
+  k.cy(.05,.05,.04,-.24,.27,.14,STEEL,0,18,PI/2)
+})};
+ITEMS.glight={n:'Flashlight',...show(.7,k=>{
+  k.cy(.07,.07,.42,0,.25,-.08,DARK,0,24,PI/2);
+  for(let i=0;i<5;i++)k.to(.071,.008,0,.25,-.24+i*.06,STEEL);
+  k.cy(.13,.075,.14,0,.25,.2,CORAL,0,28,PI/2);
+  k.cy(.115,.115,.012,0,.25,.275,'#fff3c4',.9,28,PI/2);
+  k.to(.125,.014,0,.25,.275,STEEL);
+  k.rb(.04,.03,.07,.01,0,.33,0,CORAL)
+})};
+ITEMS.greb={n:'Rebreather',...show(.7,k=>{
+  k.rb(.46,.36,.2,.07,0,.25,0,PALE,0,0,21);
+  for(const s of[-1,1]){
+    k.cy(.075,.075,.3,s*.12,.25,.13,TEAL,0,24);
+    k.pipe([[s*.18,.42,0],[s*.24,.58,.05],[s*.12,.66,.12],[s*.05,.62,.16]],.03,DARK)
+  }
+  k.rb(.14,.09,.09,.03,0,.61,.18,CORAL);
+  k.cy(.03,.03,.02,0,.25,.235,'#8ff5e4',1,18,PI/2)
+})};
+
+/* ---- making things ---- */
+const cost=q=>q.tool?NEEDS.TOOLS[q.id].cost:q.cost;
+const name=q=>q.tool?NEEDS.TOOLS[q.id].n:q.n;
+const words=q=>q.txt||NEEDS.TOOLS[q.id].txt;
+// what is still missing for it: [['3','iron'],...]
+const lack=id=>{
+  const q=by(id),L=RK.map((k,i)=>[cost(q)[i]-G.res[k],k]);
+  L.push([(q.kelp||0)-S.kelp,'kelp']);
+  return G.dev?[]:L.filter(a=>a[0]>0)
+};
+const list=L=>L.map(([v,k])=>`${v} more ${k}`).join(', ').replace(/, (?=[^,]*$)/,' and ');
+function make(id){
+  const q=by(id);
+  if(!q||has(id)||lack(id).length)return false;
+  if(q.tool)NEEDS.make(id);
+  else{
+    if(!G.dev){
+      RK.forEach((k,i)=>G.res[k]-=q.cost[i]);
+      S.kelp-=q.kelp||0
+    }
+    S.made.add(id);
+    LOOT.count();
+    SOUND.place();
+    say(`${q.n} made. ${q.txt}`);
+    resHud();
+    save()
+  }
+  if(id=='tank')G.air=airMax();
+  draw();
+  return true
+}
+// LOOT adds up what your gear does and asks this for the workshop's share. A blueprint is never made worse by it
+function add(n){
+  for(const q of LIST){
+    if(!q.fx||!S.made.has(q.id))continue;
+    if(q.fx.air)n.air+=q.fx.air;
+    if(q.fx.swim)n.swim=Math.max(n.swim,q.fx.swim);
+    if(q.fx.use)n.use=Math.min(n.use,q.fx.use)
+  }
+}
+// for the inventory
+const worn=()=>LIST.filter(q=>!q.tool&&q.id!='builder'&&S.made.has(q.id)&&!(q.up&&q.up!='tank'&&LOOT.made.has(q.up))).map(q=>({name:q.n,txt:q.txt,pic:picOf(q.pic)}));
+const firstAir=()=>fresh()?START:AIR;
+// how strong the light on you is. Without a flashlight there is only the glow of the multitool
+const lamp=()=>has('light')||LOOT.made.has('lamp')?1:.25;
+
+/* ---- kelp: the plants round home, cut with the knife ---- */
+let plants=null,aim=null; // in NEAR (mines.js), so what you look at most directly wins, ore or kelp
+const wild=()=>plants=plants||decor.filter(d=>d.im&&d.im.material==mKelp).flatMap(d=>d.L);
+// the nearest one, for the tutorial
+const nearKelp=()=>wild().filter(o=>!(o.back>U.uT.value)).map(o=>[Math.hypot(o.x-D.p.x,o.z-D.p.z),o]).sort((a,b)=>a[0]-b[0])[0]?.[1];
+NEAR.L.push(()=>{
+  aim=null;
+  if(!NEEDS.has('blade')||S.kelp>=KELP.most||G.dev||D.dry)return null;
+  let bs=0;
+  for(const o of wild()){
+    if(Math.abs(o.x-D.p.x)>KELP.reach||Math.abs(o.z-D.p.z)>KELP.reach||o.back>U.uT.value)continue;
+    const v=NEAR.score(o.x,clamp(D.p.y,o.y+.6,o.y+6*o.s),o.z,KELP.reach);
+    if(v>bs&&!feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r)){bs=v;aim=o}
+  }
+  return aim&&{v:bs,n:'Cut kelp',f:cut}
+});
+function cut(){
+  const o=aim;
+  if(!o)return false;
+  o.back=U.uT.value+KELP.back;
+  aim=null;
+  S.kelp=Math.min(KELP.most,S.kelp+KELP.each);
+  for(let i=0;i<4;i++)bubble(o.x,clamp(D.p.y,o.y+.6,o.y+6*o.s)+(i-2)*.3,o.z,4,.35);
+  SOUND.pick();
+  got(`+${KELP.each} kelp`);
+  resHud();
+  save();
+  return true
+}
+const row=()=>S.kelp?[['Kelp',S.kelp,'#8a9a34']]:[];
+
+/* ---- back from a landmark: the colony opens ---- */
+const open=()=>!G.story||G.dev||G.fh!=1;
+const listed=id=>Object.values(TABS).some(l=>l.indexOf(id)>0);
+const no=id=>open()||BASICS.has(id)||!listed(id)?'':PEOPLE1.includes(id)?
+  'Locked. Get by on your own first: explore the strange signal, come home, and then it is time for some help':
+  'Locked. The basics first. This opens when you come home from your first big trip';
+// what the build list shows. The rest stays out of sight until then, except the things people bring with them
+const lists=id=>open()||BASICS.has(id)||PEOPLE1.includes(id);
+const been=()=>Object.keys(TECH.PACKS).some(l=>!TECH.PACKS[l].side&&TECH.count(l)>0);
+let wait=0;
+function step(dt){
+  if((wait-=dt)>0||open()||!D.on||FILM.on||!been()||!D.in&&!D.dry)return;
+  wait=.5;
+  if(near(TECH))return;
+  G.fh=2;
+  LOOT.toast('Time for some help','You found something down there and made it home. People can move in now, you can build mines and warehouses, and there is a lot more furniture to choose from.');
+  VOICE.say('goalopen');
+  drawTray();
+  save()
+}
+// a room beside the wreck is not home yet
+const near=()=>PLACES.sites.some(b=>TECH.PACKS[b.t]&&Math.hypot(b.x-D.p.x,b.z-D.p.z)<TECH.PACKS[b.t].near);
+
+/* ---- the workshop's window ---- */
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const css=el('style');
+css.textContent=`#gear{position:fixed;inset:0;z-index:7;background:#03202cb0;display:grid;place-items:center;grid-template-rows:100%;padding:12px}#gear[hidden]{display:none}
+#gear>div{width:min(820px,100%);max-height:100%;display:flex;flex-direction:column}#gear .body{overflow:auto}
+#gear .all{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+#gear article{overflow:hidden;display:grid;grid-template-columns:84px 1fr;gap:2px 12px;padding:10px 12px;border-radius:12px;background:var(--well);box-shadow:inset 0 1px 3px #000a;align-content:start}
+#gear article.want{box-shadow:inset 0 0 0 2px #ffb14d,0 0 16px #ffb14d88}
+#gear article>img{width:84px;height:84px;object-fit:contain;grid-row:1/4;transform:scale(1.9)}#gear article>img.small{transform:scale(1.15)}#gear article.done>img{opacity:.55}
+#gear h3{margin:0;font-size:18px;line-height:1.2}#gear p{margin:0;font-size:15px;line-height:1.35;color:var(--soft)}
+#gear .foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:4px;font-size:15px;font-weight:600}#gear .foot i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;transform:rotate(45deg)}
+#gear .foot .no{color:#ffb09a}#gear .foot button{min-height:40px;padding:0 18px;margin-left:auto}#gear .made{color:#9ff0c0}
+@media(max-width:560px){#gear{padding:6px}#gear .all{grid-template-columns:1fr}#gear article{grid-template-columns:60px 1fr;padding:8px 10px}#gear article>img{width:60px;height:60px}}`;
+document.head.append(css);
+const box=el('div'),card=el('div','metal'),head=el('div','plate'),shut=el('button','x','Close'),body=el('div','body');
+box.id='gear';
+box.hidden=true;
+box.setAttribute('role','dialog');
+box.setAttribute('aria-label','Workshop');
+shut.onclick=()=>toggle(false);
+head.append(el('h2','','Workshop'),shut);
+card.append(head,body);
+box.append(card);
+document.body.append(box);
+box.addEventListener('pointerdown',e=>{if(e.target==box)toggle(false)});
+const picOf=p=>thumb[p]||(thumb[p]=partThumb(p));
+function draw(){
+  if(box.hidden)return;
+  const all=el('div','all');
+  for(const q of LIST){
+    const a=el('article'),i=new Image,f=el('div','foot'),on=has(q.id),L=lack(q.id);
+    i.src=picOf(q.pic||q.id);
+    i.alt='';
+    if(q.id=='flask'||q.id=='tin')i.className='small';
+    a.className=on?'done':GUIDE.wants(q.id)?'want':'';
+    if(on){
+      f.append(el('span','made','Made'));
+      const b=q.up&&LOOT.BP.find(b=>b.id==q.up);
+      if(b)f.append(el('span','',LOOT.made.has(q.up)?`Upgraded: ${b.name}`:`Upgrade: ${LOOT.pieces(q.up)} of ${b.n} blueprint pieces found`))
+    }else{
+      [...RK.map((k,n)=>[k,cost(q)[n],RCOL[k],RN[k]]),['kelp',q.kelp||0,'#8a9a34','Kelp']].forEach(([k,n,c,w])=>{
+        if(!n)return;
+        const s=el('span',L.some(l=>l[1]==k)?'no':''),d=el('i');
+        d.style.background=c;
+        s.append(d,`${w} ${n}`);
+        f.append(s)
+      });
+      const b=el('button','go','Make');
+      b.disabled=!!L.length;
+      b.onclick=()=>make(q.id);
+      f.append(b)
+    }
+    a.append(i,el('h3','',name(q)),el('p','',words(q)),f);
+    all.append(a)
+  }
+  const y=body.scrollTop;
+  body.replaceChildren(all);
+  body.scrollTop=y
+}
+function toggle(v){
+  if(v==!box.hidden)return;
+  if(v){
+    if(bp||hold)cancel();
+    unlock();
+    keysOff()
+  }
+  box.hidden=!v;
+  draw();
+  if(!v&&!menuUp&&$('menu').hidden&&lastPtr=='mouse')lock()
+}
+// while it is open the game hears no keys, but the buttons do
+addEventListener('keydown',e=>{
+  if(box.hidden)return;
+  e.stopImmediatePropagation();
+  if(e.code=='Escape'||e.code=='KeyE'&&!e.repeat)toggle(false)
+},true);
+
+/* ---- saves ---- */
+const dumpG=()=>G.fh||S.made.size||S.kelp?{gr:{m:[...S.made],k:S.kelp},...(G.fh?{fh:G.fh}:{})}:{};
+function loadG(s){
+  G.fh=s.fh||0;
+  S.made=new Set((s.gr&&s.gr.m||[]).filter(by));
+  S.kelp=s.gr&&s.gr.k||0;
+  if(plants)for(const o of plants)o.back=0;
+  box.hidden=true
+}
+return{LIST,BASICS,L:LIST.map(q=>({id:q.id=='blade'?'knife':q.id,n:name(q)})),KELP,S,has,make,lack,list,add,firstAir,lamp,nearKelp,row,worn,no,lists,step,toggle,load:loadG,dump:dumpG,
+  get open(){return open()},get shown(){return!box.hidden}}
+})();

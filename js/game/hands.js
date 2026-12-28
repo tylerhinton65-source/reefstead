@@ -1,6 +1,7 @@
 /* ---------- Bare hands: what you see while the dive scooter is put away ----------
    One hand carries the multitool, the other swims a breaststroke (STROKE); with empty hands both do. The scooter is a blueprint ('scooter' in js/loot.js), found at
    Outpost 7. The sandbox, dev mode and saves from before Dec 25 2026 have it from the start. */
+const RIDE=LOOT.BP.find(b=>b.id=='scooter').name; // what the dive scooter is called: change it in js/loot.js
 const hasScooter=()=>!G.story||G.dev||LOOT.made.has('scooter');
 // owning it is one thing, holding it another: it is a tool in the quick slots. The sandbox always has it out
 const scooterOut=()=>hasScooter()&&(!G.story||TOOLBAR.held=='scoot')&&!TOOLBAR.out()&&!UNDER.out;
