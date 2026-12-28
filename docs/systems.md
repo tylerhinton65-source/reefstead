@@ -68,6 +68,8 @@ Survival only. A station is a building you walk into, made of two base pieces: `
 **A train bumps a swimmer aside** (`js/game/shove.js`, Tyler, Dec 28 2026). It never hurts. `SHOVE.step` runs right after the trains move and picks the first way out with room: the near side, over it, the far side, then under it. It checks the whole way for walls and the sand, so you are never pushed into either. With no room at all the train still passes through. A train that stands still is just solid. Only swimming counts, not walking, riding or steering a sub. Smoke step `monorail bump`.
 
 ## Driving a train (`js/traincab.js` cab, `js/game/train.js` rules)
+**The people in the trains** (`js/game/riders.js`, `RIDERS`; Tyler, Dec 28 2026: no lower graphics people in there): seven ready-made people (four on phones) with the heads of colonists who move in last and clothes of their own (`CAST.twin`). Each is posed once, with `FOLK.pose` sitting down, and drawn in every seat it has through one shared skeleton (`bindMode` detached), so more trains cost only drawing. `TUNE` says how far off and how many for each picture quality. The main menu's train has them too. If their files can't be had the seats stay empty.
+
 **Just riding** (Tyler, Dec 27 2026): E at the platform doors makes you a passenger (`TRAIN.c.sit`) in `CABKIT.coach`, which stands in for the middle car. The train goes back and forth until you get off: E asks for the next stop, E again hops out into the water. A and D change seats, F takes the driver's seat and gives it back.
 
 In the driver's seat (`MONO.board(b,l,true)`, or F) you are in a cab that stands in for the front car. The train drives itself (`moveTrain` in `city.js`) until you hold W or S or the arrows on the screen; then `TRAIN.drive` moves it instead.
@@ -304,7 +306,7 @@ One goal at a time for a new game, in the goal line: into the water, your own ge
 - `STEPS` is the whole tutorial: `done` looks at the game, not at how you got there, so steps skip themselves. `wait` lets a step pass by itself; the crate, the builder and the trip home never do. To change the order or words, change that list. `WAS` says where a save goes whose step is gone.
 - It sits at the top right, below the heading strip (Tyler, Dec 27 2026: not on the toolbar). Its place is in the style at the end of `guide.js`, and the usual goals use it too.
 - A new step grows and glows for a few seconds (`flash`), because Tyler missed the crate the first time. `boat:1` marks the boat on the strip and maps while you are in the water.
-- **Hour two** is the last chapter: a bathroom, a place to eat, a second mine (iron first), and back to the galleon for the rest of its finds (`back`). The first find already opens the colony, so after the tutorial the galleon stays the next landmark (`TECH.target`) until all ten are home.
+- **Hour two** is the last chapter: a bathroom, a place to eat, six beds, a second mine (iron first), and back to the galleon for the rest of its finds (`back`). The first find already opens the colony, so after the tutorial the galleon stays the next landmark (`TECH.target`) until all ten are home. Up to 9 people (`TOWN.TUNE.town`) the goal line asks for more beds, and only then for trains. Steps about home don't count their `wait` while you are away.
 - The clock stands still until that first dive (`light` in `main.js`), so the first room is built by daylight.
 - Nothing shows on the boat: it starts with your first jump into the water (Tyler, Dec 27 2026). Power can be a turbine, or solar with a battery.
 - `want` names a piece, or a few: the build list opens on the shelf of the first and they glow until one is built.
@@ -801,3 +803,17 @@ Built December 24 2026 in several Claude chats, then combined here from game ver
 - **current:** aims at a turbine, solar raft or mine. Tied down in time (`held`), it only blows past. Otherwise that building is `broken` until mended for 2 iron (solar raft: and 1 sand), or whatever is left of that.
 - Batteries about to run empty get a warning a minute before (`batteries`).
 - Saved as `tr`, optional. For a test: `FATHOM.TROUBLE.start('fuse')` for the warning, `start('fuse',true)` for the trouble.
+
+## The Hanging Gardens
+The one wonder nobody ever found, at 30, 980 (`BABYLON.PLAN.at`): a mountain of terraces 160 m wide with 15 rooms, reached through the Ishtar Gate. Tyler asked for it to be as big as the middle of Atlantis, "really stunning with coral", without palm trees, with a park and a lazy river round it. Dev mode, map, "Travel to", or `EDEN.go()`.
+
+- **Files.** `js/babylon.js` (`BABYLON`): the plan, the ground, the mountain, walls, terraces, stairs. `js/ishtar.js` (`ISHTAR`): gate, street of lions, bridge, winged bulls, the coral tree on top. `js/babylonrooms.js`: what is in the rooms. `js/canalpark.js` (`CANALPARK`): canal, small bridges, reed halls, bowers, coral beds. `js/hanging.js` (`HANGKIT`): the plants. `js/game/babylon.js` (`EDEN`): draws and makes it. `js/game/canal.js` (`LAZY`): the brine, the current, boats, fish and turtles.
+- **Its own space.** 0,0 is the middle, y 0 the paving of the great arch, `GL` (-26) the sea floor, and you come in from +z. It is built with `ATLANTIS.kit` and `MASONRY` like the harbor.
+- **Rooms and doors** are lines in `HOLES` and `R`. The walls you see and bump into both come from them. Put a door in the middle of a bay: solid pillars stand at the edges of the bays.
+- **Surface kinds** 61 baked brick, 62 glazed brick, 63 a band of daisies (`js/game/atlantis.js`).
+- **Plants.** `plant(kind,x,y,z,size,color)` puts one in `green`; `EDEN` plants them by squares, with all leaves close by (`FINE`) and a light shape further away. A new kind needs both (`mk(k,low)`).
+- **The canal** is a loop. `loopAt(s)` gives the spot s metres along it and the way it runs, `loopD(x,z)` how far you are from its middle. In `canalpark.js` everything stands at s and d (metres out from the middle).
+- **The brine.** Heavy salt water lies in the canal as a misty layer, like real brine rivers, because plain water in the sea looked odd (Tyler). Four soft sheets in one mesh. `carry` moves you 2.1 m/s along, floats you on top and turns you with the bends when you let go. You swim faster than it, so it is easy to leave.
+- **The finds** are ten cuttings (`PARTS.babylon`). `TECH.PACKS.babylon` opens four plants to place (`js/game/edenfinds.js`): a proposal, Tyler decides. It is a side pack: nothing waits for it.
+- **Cost** at the dearest spot, a back corner of the canal: about 4.4M triangles on High, 3.3M on Medium, 3.0M on Low.
+- **Checks.** Smoke steps `babylon` and `far babylon` swim into every room, ride the canal all the way round and look for finds stuck in walls. `node tests/find-blinking.js . BABYLON blink` finds walls that would flicker.

@@ -10,6 +10,7 @@ const CHAPTERS=['Into the water','Your own gear','Your first room','Power, air a
 const CUT=10;     // pieces to cut loose by hand before the first room
 const AIRTIP=14;  // seconds between the word about power for the night and the one about oxygen
 const LOOK=90;    // seconds on the boat before it mentions the sea
+const SIX=6;       // beds for a small base that runs itself
 const CLOSE=75;   // this near the ship you have found it
 let id='',cut=0,moved=false,planted=false,picked=false,shown=0,wait=0,lost=0,nudge=0,hum=0,ride1=0;
 
@@ -165,7 +166,7 @@ const STEPS=[
     say:()=>make('pad',(D.dry?'Swim outside. ':'')+press('the '+PN('pad').toLowerCase())),
     tip:()=>'This is how people get here: a boat stops overhead and a diving bell comes down to it. Put it on the sea floor near your base, with open water above.'},
   {id:'people',in:8,want:'pad',done:()=>COLONY.here,
-    say:()=>{const g=COLONY.soon(null,true);return g?g[0]:'Get your base ready for people: power, air, water, food and beds'},
+    say:()=>{const g=COLONY.soon(null,true);return g?g[0]:lit()?'Get your base ready for people: power, air, water, food and beds':'Your base has no power. Add a turbine, solar raft or battery close to it'},
     tip:()=>COLONY.ready()?COLONY.night()?'You can sleep until then, or keep building.':BELL.trip?'Look up: the bell is coming down on its cable.':'You decide who moves in.':'They need what you need: power, air, water, food and a bed.'},
   {id:'jobs',in:8,done:()=>CREW.open||old(),wait:90,
     say:()=>`${coarse?'Tap the people button':'Press T'} to see your people and choose their jobs`,
@@ -191,6 +192,9 @@ const STEPS=[
   {id:'eat',in:10,want:'canteen',done:()=>base.it.some(q=>ITEMS[q.t].eat)||!COLONY.here,wait:600,
     say:()=>make('canteen',D.menu?press('the '+PN('canteen').toLowerCase()):'Give them a place to eat together: build a canteen, or put a table and chairs in a room'),
     tip:()=>'A meal at a table counts for more than a snack standing up.'},
+  {id:'more',in:10,want:['bunk','dorm'],done:()=>TOWN.beds()>=SIX||!COLONY.here,wait:600,
+    say:()=>make('bunk',D.menu?press('a bed or a dorm'):`More people would come if they had somewhere to sleep. Make it ${SIX} beds: ${TOWN.beds()} of ${SIX}`),
+    tip:()=>'One bed for each. Whoever wants to come asks first, and you say yes or no.'},
   {id:'mine2',in:10,want:'mine',done:()=>mines().length>1||!ore(),wait:480,
     say:()=>{const o=ore();return make('mine',press('the mine')+(D.menu?'':`, and put this one on the ${o.k} deposit`+LEAKS.way(o.x,o.z)))},
     tip:()=>'One more mine, and your people and drones do the gathering. You only cut ore yourself when you want to.'},
@@ -239,7 +243,8 @@ function step(dt){
   // how to ride is worth saying once, not for the rest of the game
   if(!MONO.hinted&&!menuUp&&D.on&&!box.hidden&&/to ride$/.test($('goalT').textContent)&&(ride1+=dt)>40)MONO.hinted=1;
   if(!on()||menuUp||!D.on||G.out)return;
-  shown+=dt;
+  // the steps about home wait while you are away, so none of them gives up during a trip
+  if(AWAY.includes(id)||home(140))shown+=dt;
   // the shape won't fit anywhere they try: say what to look for
   if(bp&&ROOMS1().includes(bp.t)&&bp.bad&&bp.bad!='.'&&base.m.length<2){
     if((lost+=dt)>6&&nudge<3){
