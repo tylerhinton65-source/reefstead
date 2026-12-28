@@ -45,6 +45,7 @@ const PACKS={
   cave:{l:'the Lantern Deep',opens:['capout','gemout','capin','axotank'],side:1,in:()=>UNDER.deep,
     words:'giant lantern mushrooms and crystal clusters for the sea floor, a mushroom lamp for your rooms, and a tank with a very small axolotl in it',near:170,say:'deep'}
 };
+for(const l in PACKS)PACKS[l].opens.push(...PACKS[l].opens.filter(id=>PIECES[id+'R']).map(id=>id+'R')); // the same rooms as domes
 const FOOD=['ltable','food1','food7']; // what a canteen needs stays open
 const FEW=7;   // from this many on, the hints name the rooms that are left
 const LATER=[],FLOORS=3; // LATER: locked, but in no pack yet
