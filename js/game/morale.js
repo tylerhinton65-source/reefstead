@@ -39,40 +39,42 @@ function count(){
 const at=v=>TUNE.steps.reduce((a,s,i)=>v>=s[0]?i:a,0);
 const boats=()=>{count();return TUNE.steps[at(now.v)][1]};
 const word=()=>TUNE.steps[at(now.v)][2];
-// what is missing from daily life: [points lost, words], the worst first
-function lacks(){
+// the four parts of daily life: p is how well it goes for everybody, 0 to 1, lost the points it costs, t what is missing in words
+function needs(){
   const L=COLONY.L.filter(c=>c.nd),n=L.length,s=TOWN.TUNE.share,w=TUNE.life/Math.max(1,n);
-  if(!n)return[];
   const full=(k,c)=>k=='bed'?c.nd.bed||0:Math.min(1,(c.nd[k]||0)/.4),
-    lost=k=>L.reduce((a,c)=>a+s[k]*(1-full(k,c)),0)*w,
     some=k=>{const m=L.filter(c=>full(k,c)<.995).length;return m==n?'Everyone':m+(m==1?' person':' people')},
     eat=base.it.some(q=>ITEMS[q.t].eat&&TOWN.works(q));
   return[
-    ['bed',TOWN.beds()<n?`${n-TOWN.beds()} without a bed`:some('bed')+' yet to sleep in a bed'],
-    ['clean',TOWN.has('clean')?some('clean')+' could use a shower':'No bathroom'],
-    ['fun',TOWN.has('fun')?some('fun')+' could use some fun':'Nowhere to have fun'],
-    ['table',eat?some('table')+' yet to eat at a table':'No table to eat at together']
-  ].map(([k,t])=>[Math.round(lost(k)),t]).filter(q=>q[0]>0).sort((a,b)=>b[0]-a[0])
+    ['bed','Beds',TOWN.beds()<n?`${n-TOWN.beds()} without a bed`:some('bed')+' yet to sleep in a bed'],
+    ['clean','Showers',TOWN.has('clean')?some('clean')+' could use a shower':'No bathroom'],
+    ['fun','Fun',TOWN.has('fun')?some('fun')+' could use some fun':'Nowhere to have fun'],
+    ['table','Meals',eat?some('table')+' yet to eat at a table':'No table to eat at together']
+  ].map(([k,name,t])=>{
+    const p=n?L.reduce((a,c)=>a+full(k,c),0)/n:1;
+    return{k,n:name,p,t,lost:Math.round((1-p)*n*s[k]*w)}
+  })
 }
+// what is missing from daily life: [points lost, words], the worst first
+const lacks=()=>needs().map(q=>[q.lost,q.t]).filter(q=>q[0]>0).sort((a,b)=>b[0]-a[0]);
 // what would raise it at once, the best first, and only what can be built now
 const ideas=()=>now.fun>=TUNE.fun?[]:PLACES.filter(p=>p.v&&(!p.when||p.when())&&!now.open.includes(p)&&!TECH.no(p.id));
 
 /* ---- the panel ---- */
 const st=document.createElement('style');
-st.textContent=`#crew #morale{padding:12px 14px;border-radius:14px;background:var(--well);box-shadow:inset 0 0 0 1px #8ff5e41f}
-#crew #morale h3{display:flex;align-items:baseline;gap:10px}#crew #morale h3 b{margin-left:auto;font-size:28px;line-height:1;font-variant-numeric:tabular-nums}
-#crew #morale .bar{position:relative;display:flex;height:12px;margin:10px 0 6px;border-radius:6px;background:#02141c;overflow:hidden;box-shadow:inset 0 1px 2px #000a}
-#crew #morale .bar i{height:100%;transition:width .4s}#crew #morale .bar i:first-child{background:#5ff0dc}#crew #morale .bar i:nth-child(2){background:#ffd15c}
-#crew #morale .bar s{position:absolute;top:0;width:2px;height:100%;background:#ffffff70}
-#crew #morale ul{margin:8px 0 0;padding:0;font-size:15px;line-height:1.35}
-#crew #morale li{display:grid;grid-template-columns:38px 1fr;gap:0 6px;margin-top:3px;color:var(--ink)}
-#crew #morale li b{text-align:right;font-variant-numeric:tabular-nums}#crew #morale .up b{color:#8fe3a0}#crew #morale .down b{color:#ffb14d}
-#crew #morale .could{margin-top:8px}`;
+st.textContent=`#crew #morale{display:flex;align-items:center;gap:14px 20px;padding:13px 16px}
+#crew #morale .sum{flex:none;display:grid;place-items:center;width:112px;height:112px;--t:7px;font-size:42px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+#crew #morale .say{flex:1 1 0;min-width:0}#crew #morale .say h3{font-size:24px}
+#crew #morale .joys{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 0 -4px;color:var(--gold)}#crew #morale .joys div{display:grid;place-items:center;width:32px;height:32px;border-radius:9px}#crew #morale .joys div:hover{background:#8ff5e41a}
+#crew #morale .joys .could{color:var(--soft);box-shadow:inset 0 0 0 1.5px #a9c9cc59;opacity:.8}
+#crew #morale .needs{flex:none;display:grid;grid-template-columns:repeat(4,92px)}#crew #morale .needs>div{display:grid;justify-items:center;gap:5px;font-size:14.5px;font-weight:600;color:var(--ink)}
+#crew #morale .needs .ring{display:grid;place-items:center;width:56px;height:56px;--t:4px}#crew #morale .needs svg{color:var(--c)}
+@media(max-width:820px){#crew #morale{flex-wrap:wrap;padding:12px}#crew #morale .sum{width:92px;height:92px;font-size:34px}#crew #morale .needs{flex:1 1 100%;grid-template-columns:repeat(4,1fr)}}`;
 document.head.append(st);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 let box=null,shown='';
 function panel(){
-  box=el('div');
+  box=el('div','well');
   box.id='morale';
   shown='';
   draw();
@@ -81,22 +83,31 @@ function panel(){
 function draw(){
   if(!box)return;
   count();
-  const bad=lacks(),plus=ideas().slice(0,2),n=TUNE.steps[at(now.v)][1],next=TUNE.steps[at(now.v)+1],
-    key=JSON.stringify([now.v,now.life,now.open.map(p=>p.id),bad,plus.map(p=>p.id)]);
+  const N=needs(),plus=ideas().slice(0,2),n=TUNE.steps[at(now.v)][1],
+    key=JSON.stringify([now.v,now.open.map(p=>p.id),N.map(q=>[Math.round(q.p*100),q.t]),plus.map(p=>p.id),COLONY.L.length]);
   if(key==shown)return;
   shown=key;
-  const h=el('h3','','Base happiness'),bar=el('div','bar'),L=el('ul');
-  h.append(el('span','',word()),el('b','',now.v));
-  for(const v of[now.life,now.fun]){const i=el('i');i.style.width=v+'%';bar.append(i)}
-  for(const[v]of TUNE.steps.slice(1)){const s=el('s');s.style.left=v+'%';bar.append(s)}
-  const row=(c,v,t)=>{const l=el('li',c);l.append(el('b','',(c=='up'?'+':'−')+v),el('span','',t));L.append(l)};
-  row('up',now.life,'Daily life: beds, washing, fun and meals');
-  if(now.fun)row('up',now.fun,now.open.map(p=>p.n).join(', ')+(now.fun==TUNE.fun?' (the most it can be)':''));
-  for(const[v,t]of bad)row('down',v,t);
-  const more=COLONY.L.length<COLONY.MOST,boat=k=>k+(k==1?' boat':' boats')+' a day can bring new people';
-  box.replaceChildren(h,bar,
-    el('p','',more?(n?`${boat(n)[0].toUpperCase()+boat(n).slice(1)}.`:'New people come once it is 50.')+(next&&n?` At ${next[0]}, ${next[1]} a day.`:''):'Everyone who wanted to come is here.'),L);
-  if(plus.length)box.append(el('p','could','Would help right away: '+plus.map(p=>`${p.ask||p.n.toLowerCase()} +${p.v}`).join(', ')))
+  const ring=(c,p)=>{const r=el('div',`ring ${c}${p<.45?' low':p<.9?' mid':''}`);r.style.setProperty('--w',Math.round(p*100)+'%');return r},{icon,hint}=CREW;
+  const sum=ring('sum',now.v/100),say=el('div','say'),joys=el('div','joys'),all=el('div','needs');
+  sum.classList.remove('low','mid');
+  if(now.v<70)sum.classList.add(now.v<50?'low':'mid');
+  sum.append(''+now.v);
+  hint(sum,()=>`Daily life gives ${now.life} of ${TUNE.life}, things to enjoy ${now.fun} of ${TUNE.fun}`);
+  // what they enjoy, and dimmed what would raise it at once
+  const joy=(p,c,t)=>{const d=el('div',c);d.setAttribute('role','img');d.setAttribute('aria-label',t);d.append(icon(p.id));joys.append(hint(d,()=>t))};
+  for(const p of now.open)joy(p,'',p.n);
+  for(const p of plus)joy(p,'could',`Would help right away: ${p.ask||p.n.toLowerCase()}, +${p.v}`);
+  say.append(el('h3','',word()),
+    el('p','',COLONY.L.length>=COLONY.MOST?'Everyone who wanted to come is here':n?`Up to ${n} ${n==1?'boat':'boats'} of new people a day`:'New people come from 50'),joys);
+  for(const q of N){
+    const d=el('div'),r=ring('',q.p),t=q.p>.994?'All good':q.t+(q.lost?`, −${q.lost}`:'');
+    d.setAttribute('role','img');
+    d.setAttribute('aria-label',`${q.n}: ${t}`);
+    r.append(icon(q.k));
+    d.append(r,q.n);
+    all.append(hint(d,()=>t))
+  }
+  box.replaceChildren(sum,say,all)
 }
 
 /* ---- the top bar ---- */
@@ -130,5 +141,5 @@ function step(dt){
   if(fresh.length)say(`${fresh[0].n}: base happiness is ${now.v} now`)
 }
 const load=()=>{had=null;was=-1;wait=0};
-return{TUNE,PLACES,count,boats,word,lacks,ideas,panel,draw,step,load,get now(){count();return now}}
+return{TUNE,PLACES,count,boats,word,lacks,ideas,needs,panel,draw,step,load,get now(){count();return now}}
 })();

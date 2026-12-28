@@ -1,20 +1,20 @@
 /* ---------- The cast: people who look real, made from ready-made ones ----------
    Everybody comes from the Microsoft Rocketbox library (free to use and sell, its licence is in every file in people/), repainted for this game.
    A person here is a skin over 80 bones with a few pictures. Jerry, Nora, the teller and the dealer are moved by recordings alone.
-   The colonists are only a head in their own file. Their clothes are files too, one for men (m) and one for women (f): suit, tee, hood (a hoodie), tank, shorts,
-   gym, dress, bed and swim, dyed in their colours. CAST.wear(r,w,kind) changes them, js/game/wardrobe.js says when. FOLK works out what they do
+   The colonists are only a head in their own file. Their clothes are files too, one for men (m) and one for women (f): suit, tee, hood (a hoodie), easy (a T-shirt
+   with leggings or sweatpants), logo (the same with the game's logo), active (gym shorts), tank, shorts, gym, dress, bed and swim, dyed in their colours. CAST.wear(r,w,kind) changes them, js/game/wardrobe.js says when. FOLK works out what they do
    and where their gear goes, CAST.dress(id) gives the body and CAST.follow(r,c,dt,clock) makes it do that. If a file can't be loaded, FOLK makes the person instead.
    people/<name>.js holds a body and its pictures, people/moves.js the recordings. They are only fetched when somebody asks for them:
    CAST.get('jerry') is 0 while loading, 1 when Jerry is there and -1 if Jerry can't be loaded (then use FOLK).
    CAST.rig(id) gives a body, CAST.pose(c,dt,clock) moves it by the same c.pose, c.says, c.mood, c.you and c.wave as FOLK.pose.
    The pictures are inside the .js files because the Windows app opens the game from disk, where a picture file can't go on a model. */
 const CAST=(()=>{
-const VERSION=8,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
+const VERSION=9,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
 const all={};
 let clips=null,names=null;
 
 /* ---- paint: the same light as everything else, plus skin that lets a little light in ----
-   Surface kinds only used here: 60 clothes, 61 skin and hair on the head, 62 eyes, 63 inside of the mouth, 64 loose hair */
+   Surface kinds only used here: 60 clothes, 61 skin and hair on the head, 62 eyes, 63 inside of the mouth, 64 loose hair, 65 a baseball hat */
 KINDS.cast=[];
 // u: whose colours the suit gets, and whether they are indoors (shared by everything one person is made of)
 const plain=()=>({uSuit:{value:new T.Color},uTrim:{value:new T.Color},uSkin:{value:new T.Color},uDry:{value:1},uDome:{value:new T.Vector4(0,9,0,9)}});
@@ -31,7 +31,7 @@ function paint(map,normalMap,u=plain(),dye=0){
     s.fragmentShader='uniform float uDye;uniform vec3 uSuit,uTrim,uSkin;\n'+s.fragmentShader
       // how solid a dot on the suit's picture is says what it is: 1 as painted, .85 the suit, .7 the trim, .55 skin
       .replace('#include <alphatest_fragment>',`{float dA=diffuseColor.a,dw=fwidth(dA)*.6+.004;if(uDye>.5){float dg=diffuseColor.g/.343;vec3 q=uSkin*dg*.95;
-          q=mix(q,uTrim*dg,smoothstep(.625-dw,.625+dw,dA));q=mix(q,uSuit*dg,smoothstep(.775-dw,.775+dw,dA));diffuseColor.rgb=mix(q,diffuseColor.rgb,smoothstep(.925-dw,.925+dw,dA));diffuseColor.a=1.;}}
+          q=mix(q,uTrim*dg,smoothstep(.625-dw,.625+dw,dA));q=mix(q,uSuit*dg,smoothstep(.775-dw,.775+dw,dA));diffuseColor.rgb=mix(q,diffuseColor.rgb,smoothstep(.925-dw,.925+dw,dA));diffuseColor.a=1.;if(abs(vMk.y-65.)<.5)diffuseColor.rgb=vColor.rgb;}}
         #include <alphatest_fragment>`)
       .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
         roughnessFactor=kd(60.)?.86:kd(61.)?.62:kd(62.)?.12:kd(64.)?.55:.9;`.replace(/kd\((\d+)\.\)/g,'(abs(vMk.y-$1.)<.5)'))
@@ -60,8 +60,6 @@ function fetchJs(n){
   document.head.append(src[n])
 }
 // a brother or sister is somebody of their own in here, with the head from the other one's file (`face` in js/neighbors.js)
-// one more of somebody, with clothes of their own (js/game/riders.js)
-const twin=w=>{faceOf[w.id]=w.face;SUITED.add(w.id)};
 const faceOf=Object.fromEntries([...PEOPLE.WHO,...PEOPLE.MORE].filter(w=>w.face).map(w=>[w.id,w.face]));
 function get(id){
   const n=faceOf[id]||id;
@@ -98,14 +96,15 @@ function dressed(n,kind,h,b,H,B,neck){
 const fileOf=(kind,sex)=>sex=='m'&&kind=='gym'?'tankm':sex=='m'&&kind=='dress'?'shortsm':kind+sex;
 // changes the clothes of somebody made by dress. False while the file is still coming, then ask again
 function wear(r,w,kind){
-  const a=all[w.id];
+  const a=all[w.id],cap=w.cap&&HATS.has(kind)?w.cap:null,who=faceOf[w.id]||w.id;
   if(r.kind==kind)return true;
   if(!a.fits[kind]){
     const n=fileOf(kind,a.sex);
     fetchJs(n);
     const b=all[n];
     if(src[n].bad||!b||!b.ready)return false;
-    a.fits[kind]={geo:dressed(faceOf[w.id]||w.id,kind,a.head,b.geo,a.H,b.H,true),mats:[a.mats[0],paint(b.pics[2],b.pics[3],a.u,1),a.mats[2]]}
+    const c=cap?hat(who,a,b,cap):b;
+    a.fits[kind]={geo:dressed(who,cap?kind+cap:kind,a.head,c.geo,a.H,c.H,true),mats:[a.mats[0],paint(b.pics[2],b.pics[3],a.u,1),a.mats[2]]}
   }
   const f=a.fits[kind],was=r.body.geometry;
   f.geo.on++;
@@ -154,14 +153,101 @@ function pick(gl,scene,cam,geo,mat,group){
 const cloth=(k,to)=>{const q=new T.Color(k),g=q.r*.3+q.g*.59+q.b*.11;q.lerp(new T.Color(g,g,g),.14);if(to)q.lerp(new T.Color('#e9e4da'),to);return q.multiplyScalar(.8)}; // cloth, not paint
 function dye(u,w,kind){
   const own=kind=='tee'||kind=='hood';
-  if(['tank','shorts','dress','gym'].includes(kind)){ // the top, and the shorts, skirt or leggings (`looks` and `gym` in wardrobe.js)
-    const[,a,b]=[w.gym,...w.looks||[]].find(q=>q&&q[0]==kind)||[0,w.home[1],kind=='dress'?w.home[1]:'#5f7898'];
+  if(['easy','logo','active','tank','shorts','dress','gym'].includes(kind)){ // the top, and the shorts, skirt, leggings or sweatpants (`looks` and `gym` in wardrobe.js)
+    const[,a,b]=[w.gym,...w.looks||[]].find(q=>q&&q[0]==kind)||[0,w.home[1],{dress:w.home[1],easy:'#3a3f4a',logo:'#3a3f4a'}[kind]||'#5f7898'];
     u.uSuit.value=cloth(a);
     u.uTrim.value=cloth(b);
     return
   }
   u.uSuit.value=cloth(own?w.home[1]:w.suit,kind=='bed'?.45:0);
   u.uTrim.value=cloth(own?w.home[2]||w.trim:w.trim,kind=='bed'?.5:0)
+}
+/* ---- baseball hats ----
+   Made to measure: how far the head and the hair reach is felt in every direction, and the hat goes just over that. It is part of the clothes'
+   shape and sits on the head's bone, so it costs one more list of triangles and nothing else. */
+const HATS=new Set(['tee','hood','easy','logo','active','tank','shorts']),AROUND=20,UP=6;
+const sizes={}; // by whose head it is
+function measure(n,a){
+  if(sizes[n])return sizes[n];
+  const p=a.head.attributes.position,eye=bindOf(a.H,'LEye').p,P=[],O=[];
+  let back=0;
+  for(let i=0;i<p.count;i++)if(p.getY(i)>eye.y+.005)P.push([p.getX(i),p.getY(i)-eye.y,p.getZ(i)]);
+  for(const q of P)back=Math.min(back,q[2]);
+  const mid=(eye.z+back)/2;
+  // it starts above the brows and comes down behind
+  const low=t=>.047-.03*(1-Math.cos(t))/2;
+  for(let j=0;j<=UP;j++)for(let i=0;i<AROUND;i++){
+    const t=i/AROUND*PI*2,e=j/UP*PI/2,y0=low(t),d=[Math.sin(t)*Math.cos(e),Math.sin(e),Math.cos(t)*Math.cos(e)];
+    let r=.07;
+    for(const q of P){
+      const v=[q[0],q[1]-y0,q[2]-mid],l=Math.hypot(...v),k=(v[0]*d[0]+v[1]*d[1]+v[2]*d[2])/l;
+      if(v[1]>-.012&&k>.965)r=Math.max(r,l)
+    }
+    O.push(r)
+  }
+  // no bumps: every spot takes after those around it
+  const at=(j,i)=>O[Math.min(j,UP)*AROUND+(i+AROUND)%AROUND];
+  for(let n=0;n<6;n++){
+    const was=O.slice(),g=(j,i)=>was[j*AROUND+(i+AROUND)%AROUND];
+    for(let j=0;j<=UP;j++)for(let i=0;i<AROUND;i++)O[j*AROUND+i]=g(j,i)*.4+(g(j,i-1)+g(j,i+1))*.15+(g(Math.max(0,j-1),i)+g(Math.min(UP,j+1),i))*.15
+  }
+  // and round on top, without a point
+  O.fill(O.slice(-2*AROUND,-AROUND).reduce((a,x)=>a+x)/AROUND,-AROUND);
+  return sizes[n]={at,low,mid,y:eye.y}
+}
+function hat(n,a,b,[color,brim]){
+  const{at,low,mid,y}=measure(n,a),V=[],C=[],I=[],top=cloth(color),peak=cloth(brim||color);
+  const put=(p,c,k=1)=>{V.push(p);C.push([c.r*k,c.g*k,c.b*k]);return V.length-1};
+  const spot=(j,i,out=0)=>{
+    const t=i/AROUND*PI*2,e=Math.min(j,UP)/UP*PI/2,front=Math.max(0,Math.cos(t))*Math.sin(e*2)*.005,r=at(j,((i%AROUND)+AROUND)%AROUND)+.007+front+out;
+    return[Math.sin(t)*Math.cos(e)*r,y+low(t)+Math.sin(e)*r,mid+Math.cos(t)*Math.cos(e)*r]
+  };
+  // the crown: six panels with a seam between them, and a band along the edge
+  const G=[];
+  for(let j=0;j<UP;j++)for(let i=0;i<=AROUND;i++)G.push(put(spot(j,i),top,j?i%(AROUND/4)==0?.84:1:.8));
+  const tip=[0,y+low(PI/2)+at(UP,0)+.007,mid],crown=put(tip,top);
+  for(let j=0;j<UP;j++)for(let i=0;i<AROUND;i++){
+    const A=G[j*(AROUND+1)+i],B=G[j*(AROUND+1)+i+1];
+    if(j==UP-1)I.push(A,B,crown);else{
+      const D=G[(j+1)*(AROUND+1)+i],E=G[(j+1)*(AROUND+1)+i+1];
+      I.push(A,B,E,A,E,D)
+    }
+  }
+  // the button on top
+  const knob=[0,1,2,3,4,5].map(i=>put([Math.sin(i*PI/3)*.009,tip[1]-.002,mid+Math.cos(i*PI/3)*.009],peak)),cap=put([0,tip[1]+.006,mid],peak);
+  knob.forEach((v,i)=>I.push(v,knob[(i+1)%6],cap));
+  // the brim, bent down at the sides: the same again a little lower is its underside
+  const W=12,wide=PI*.36;
+  for(const under of[0,1]){
+    const R=[];
+    for(let j=0;j<4;j++)for(let i=0;i<=W;i++){
+      const u=i/W*2-1,t=u*wide,p=spot(0,(t/(PI*2)*AROUND+AROUND)%AROUND|0),r0=at(0,Math.round(t/(PI*2)*AROUND))+.006,len=.072*Math.sqrt(Math.max(0,1-u*u))*j/3;
+      const x=Math.sin(t)*r0,z=mid+Math.cos(t)*r0+len;
+      R.push(put([x*(1-.06*j/3),y+low(t)+.004-len*.16-x*x*2.2*(j/3)-under*.0035,z],peak,under?.62:j==3?.88:1))
+    }
+    for(let j=0;j<3;j++)for(let i=0;i<W;i++){
+      const A=R[j*(W+1)+i],B=A+1,D=A+W+1,E=D+1;
+      if(under)I.push(A,B,E,A,E,D);else I.push(A,E,B,A,D,E)
+    }
+  }
+  const g=new T.BufferGeometry,at0=b.geo.attributes,m=b.H.n,N=V.length,head=b.H.b.findIndex(q=>q[0]=='Head');
+  const own=new T.BufferGeometry;
+  own.setAttribute('position',new T.BufferAttribute(Float32Array.from(V.flat()),3));
+  own.setIndex(I);
+  own.computeVertexNormals();
+  const nor=own.attributes.normal.array;
+  const more={
+    position:V.flat(),normal:Array.from(nor,x=>x*127),uv:new Array(N*2).fill(.5),skinIndex:V.flatMap(()=>[head,0,0,0]),skinWeight:V.flatMap(()=>[255,0,0,0]),
+    color:C.flat().map(x=>Math.min(255,x*255)),mk:V.flatMap(()=>[0,65,0])
+  };
+  for(const k in at0){
+    const o=at0[k],v=new o.array.constructor(o.array.length+more[k].length);
+    v.set(o.array);
+    v.set(more[k],o.array.length);
+    g.setAttribute(k,new T.BufferAttribute(v,o.itemSize,o.normalized))
+  }
+  g.setIndex([...b.geo.index.array,...I.map(i=>i+m)]);
+  return{geo:g,H:{...b.H,n:m+N}}
 }
 // a head and its clothes in one shape, so a person stays one skin
 function sew(h,b,H,B,neck){
@@ -177,7 +263,7 @@ function sew(h,b,H,B,neck){
   if(neck){ // open necklines show the clothes' own neck: whatever the head has further down goes in under it
     const p=g.attributes.position,q=g.attributes.normal,up=H.sex=='m'?1.5:1.48;
     for(let i=0;i<n;i++){
-      const k=.014*ss(up,up-.05,p.getY(i));
+      const k=.014*ss(up,up-.05,p.getY(i))+.025*ss(up-.06,up-.14,p.getY(i));
       if(k&&p.getZ(i)>-.105)p.setXYZ(i,p.getX(i)-q.getX(i)*k,p.getY(i)-q.getY(i)*k,p.getZ(i)-q.getZ(i)*k)
     }
   }
@@ -707,5 +793,5 @@ function away(){for(const id in all){const a=all[id];if(a.ready&&!a.H.suit&&SEX[
 return{SUITED,
   // is a file, or a picture in one, still on its way?
   get busy(){return Object.keys(src).some(n=>!src[n].bad&&(n=='moves'?!clips:!(all[n]&&(all[n].ready||all[n].bad))))},
-  dome:id=>DOME[all[id].sex],twin,get,rig,pose,got,moves,spare,away,place,depth,dress,wear,follow}
+  dome:id=>DOME[all[id].sex],get,rig,pose,got,moves,spare,away,place,depth,dress,wear,follow}
 })();

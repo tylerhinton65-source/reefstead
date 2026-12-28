@@ -217,9 +217,13 @@ const body=mesh=>{
     o.pose(root,end,q,bend,v)
   }
   b.busy=()=>!!b.kb&&b.kb.t<b.kb.hit+.16;
+  // between two blows it stays in your hands, half raised (Tyler). drop() lays it down
+  b.holding=()=>!!b.kb&&!b.kb.free&&!b.kb.drop;
+  b.drop=()=>{if(b.kb)b.kb.drop=1};
   b.grab=(L,R,rest,hit)=>{
     if(b.busy())return false;
-    b.kb={L,R,rest,hit:.62,on:hit,t:b.kb&&out[1]>.8?.14:0,n:(b.kb?b.kb.n:0)+1};
+    const k=b.kb,again=k&&out[1]>.8;
+    b.kb={L,R,rest,hit:.62,on:hit,t:again?.14:0,up:again?k.up:0,near:again?1:0,n:(k?k.n:0)+1};
     return true
   };
   b.kick=(p,hit)=>{if(b.kicking)return false;b.kicking={p:new T.Vector3(...p),t:0,on:hit};return true};
@@ -245,11 +249,15 @@ const body=mesh=>{
     if(k){
       const t0=k.t;
       k.t+=dt;
-      const lift=ss(.14,.46,k.t)*(1-ss(k.hit-.11,k.hit,k.t)**2),holds=!k.free;
+      const hits=k.t<k.hit+.1;
+      // up all the way for the blow, half up while you wait for the next one
+      if(hits)k.low=mix(k.up,1,ss(.14,.44,k.t))*(1-ss(k.hit-.11,k.hit,k.t)**2);
+      else{k.low=k.wait=(k.wait||0)+((k.drop?0:.5)-(k.wait||0))*(1-Math.exp(-dt*(k.drop?14:8)));k.up=k.low}
+      const lift=k.low,holds=!k.free;
       // pose: held by its right end, pointing away from you. a: how far up it points
       const turn=Math.max(-.5,Math.min(.5,me.yaw)),a=1.5*lift;
       if(holds){
-        const near=k.n>1?1:ss(.1,.34,k.t); // the first time it still lies across the desk
+        const near=k.near?1:ss(.1,.34,k.t); // the first time it still lies across the desk
         tq.setFromEuler(e.set(a,turn+(me.yaw-turn)*lift,.05*S(k.n*2.3)*lift)).multiply(kq.setFromAxisAngle(UPW,-PI/2*near));
         // hands reach straight ahead the whole time, also while it still lies across the desk
         hq.copy(tq).multiply(kq.setFromAxisAngle(UPW,-PI/2*(1-near)));
@@ -268,7 +276,7 @@ const body=mesh=>{
       }
       nod=.2*lift-.07*ss(k.hit-.05,k.hit,k.t)*(1-ss(k.hit,k.hit+.3,k.t));
       if(t0<k.hit&&k.t>=k.hit)k.free=k.on();
-      if(k.t<k.hit+(k.free?.1:.5))want[1]=want[-1]=1;
+      if(k.free?k.t<k.hit+.1:!k.drop||k.low>.03)want[1]=want[-1]=1;
       for(const s of[1,-1]){
         ease(s,want[s]);
         if(k.free&&!k.last)k.last=1;
@@ -280,7 +288,7 @@ const body=mesh=>{
         up.set(0,1,0).applyQuaternion(real?hq:tq);
         put(s,me,p,out[s],k.free?'flat':'bat')
       }
-      if(k.t>k.hit+.4&&!out[1])b.kb=null
+      if(k.t>k.hit+.4&&!out[1]&&(k.free||k.drop))b.kb=null
     }else if(b.edge){
       // holding on to the desk, knuckles white
       for(const s of[1,-1]){
@@ -319,9 +327,11 @@ const body=mesh=>{
         // it lies across the fingers, under the thumb
         X.crossVectors(up,dir).normalize();
         Y.crossVectors(dir,X).normalize();
-        h.position.copy(p).addScaledVector(dir,real?.02:.035).addScaledVector(Y,real?-.004:h.low||0);
+        h.position.copy(p).addScaledVector(dir,real?.05:.035).addScaledVector(Y,real?.006:h.low||0);
         h.position.lerp(v.copy(h.position).addScaledVector(UPW,-.4),1-ss(0,1,out[-1]));
-        h.quaternion.setFromRotationMatrix(Q.makeBasis(real?dir:dir.clone().negate(),Y,X.clone().negate()));
+        // real hands: its back towards you, under your thumb, and the fingers round the far side
+        const away=dir.clone().negate();
+        h.quaternion.setFromRotationMatrix(real?Q.makeBasis(Y,away,X.clone().negate()):Q.makeBasis(away,Y,X.clone().negate()));
         if(h.lie&&!real)h.quaternion.multiply(h.lie)
       }
     }

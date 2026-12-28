@@ -198,7 +198,7 @@ const town=(time=.42,skip=['mjerry'])=>{
 };
 // let the place fill up: landmarks are built a little each frame, fish arrive, plants grow in
 // is anything still on its way? Files come at their own pace, and people need a body and the right clothes
-const loading=()=>CAST.busy||MONUMENTS.busy||RIDERS.L.length&&RIDERS.L.length<RIDERS.WHO.length||
+const loading=()=>CAST.busy||MONUMENTS.busy||
   COLONY.L.some(c=>c.p&&c.near&&(!c.r||c.r.skin&&c.r.skin.kind!=WARDROBE.wish(c,0)&&c.task&&String(c.task.key).startsWith('film')));
 // it takes at least `sec` seconds of game time, and goes on until nothing has been on its way for half a second
 async function settle(sec,go){
@@ -817,7 +817,6 @@ function awake(on){
 }
 // to: takes the frames instead of the video file, for stills.js and tests: {take(first,shot,frame),wide,failed(shot,error)}
 async function film(which,live,to){
-  const seats=[...RIDERS.TUNE.see];
   if(api.on||!FILM.on)return;
   save();
   mine=dump();
@@ -826,7 +825,6 @@ async function film(which,live,to){
   halt=false;
   api.on=api.rush=true;
   awake(true);
-  RIDERS.TUNE.see.fill(130); // people in the trains show from further off
   try{
     q=live?null:to||await camera(which.length>4?28e6:5e7); // all of them have to stay under 400 MB
     if(!live&&!q)throw Error('This computer has no way to make the video file. Hold Shift with the number and record the screen instead.');
@@ -879,7 +877,6 @@ async function film(which,live,to){
   }finally{
     api.pose=null;
     FLYBY.end();
-    seats.forEach((n,i)=>{RIDERS.TUNE.see[i]=n});
     RUINS.wake=null;
     RUINS.beam=1;
     RUINS.star=null;

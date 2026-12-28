@@ -1,5 +1,7 @@
 /* ---------- The inventory: what you carry, and the 8 quick slots along the bottom of the screen ----------
    Survival only. I opens it, or the backpack button. Pick a thing, then a slot; or drag it; or press 1 to 8 while it is picked.
+   The backpack has N slots. Every kind of thing takes one, however many there are of it, except empty hands. Tools and water always
+   fit: when they need a slot, the food you have least of goes to the base (`fit`). Food that finds no slot goes there too (food.js).
    Building materials are not in here: they are in the shared stores, which the window shows but you never carry.
    To add something: a line in THINGS. `have` says if the player owns it, `n` how many are left (leave it out for tools),
    `tool` is what TOOLBAR.use() takes, and anything else needs `use`. New things find an empty slot by themselves, once.
@@ -10,7 +12,7 @@ const THINGS={
   multi:{n:'Multitool',s:'Tool',pic:'multi',tool:'multi',have:()=>true,txt:'Cuts iron, sand and copper loose.'},
   build:{n:'Builder',s:'Build',pic:'builder',tool:'build',have:()=>GEAR.has('builder'),txt:'Opens the build menu. B does the same.'},
   scoot:{n:RIDE,s:RIDE.replace('The ',''),pic:'scooter',tool:'scoot',have:()=>hasScooter(),txt:'Pulls you along, quicker than swimming. Press its slot again to put it away.'},
-  none:{n:'Empty hands',s:'Hands',pic:'hand',tool:'none',have:()=>true,txt:'Puts your tools away. Press its slot again for the multitool.'},
+  none:{n:'Empty hands',free:1,s:'Hands',pic:'hand',tool:'none',have:()=>true,txt:'Puts your tools away. Press its slot again for the multitool.'},
   bottle:{n:'Water',food:1,pic:'f_bottle',have:()=>FOOD.had,n1:()=>FOOD.count('bottle'),use:()=>FOOD.use('bottle'),txt:'One bottle is a good drink. Fill them at a water filter.'}
 };
 for(const k of FOOD.IDS)THINGS[k]={
@@ -19,6 +21,16 @@ for(const k of FOOD.IDS)THINGS[k]={
 let slots=[],known=new Set,pick=null,last='';
 const at=id=>slots.indexOf(id);
 const owned=()=>Object.keys(THINGS).filter(id=>THINGS[id].have());
+const packed=()=>owned().filter(id=>!THINGS[id].free);
+const used=()=>packed().length,room=()=>N-used();
+// a new tool, the first bottle, or an older save with more kinds than there are slots
+function fit(){
+  if(room()>=0)return;
+  const L=packed().filter(id=>FOOD.IDS.includes(id)).sort((a,b)=>count(a)-count(b)).slice(0,-room());
+  for(const id of L)FOOD.put(id);
+  resHud();
+  got(`Backpack full: ${L.map(id=>THINGS[id].n.toLowerCase()).join(' and ')} went to your stores`)
+}
 // saves from before empty hands came first: they move to slot 1, if the player never moved the two tools there
 function first(q){
   const i=q.indexOf('none'),to=i>=0?i:q.indexOf(null);
@@ -46,6 +58,7 @@ function reset(d){
 const dump=()=>({a:1,q:slots,k:[...known],...(TOOLBAR.held=='scoot'?{o:1}:TOOLBAR.held=='none'?{e:1}:{})});
 // something new goes in the first empty slot, but never comes back by itself after the player takes it off
 function sync(){
+  fit();
   // dev mode only lends the scooter
   if(known.has('scoot')&&!THINGS.scoot.have()){
     known.delete('scoot');
@@ -103,12 +116,16 @@ css.textContent=`#inv{position:fixed;inset:0;z-index:7;display:grid;place-items:
 #inv #invQ button{min-height:72px;padding:4px 2px 5px;font-size:12px}#inv #invQ button.free{background:var(--well);box-shadow:inset 0 1px 4px #000c,0 1px #ffffff1c}
 #inv #invQ button.free:hover,#inv #invQ button.over{box-shadow:inset 0 0 0 2px var(--lit)}#invQ .cell img{width:56px;height:42px;transform:scale(1.15)}#invQ .cell img.mid{transform:scale(1.5)}#invQ .cell img.big{transform:translateX(3px) scale(1.7)}
 #invQ kbd{position:absolute;left:6px;top:5px;min-width:20px;padding:3px 0;z-index:1}
+/* the backpack: how many slots it has, and which are free */
+#inv .pack{grid-template-columns:repeat(4,1fr)}#inv .cell.free{background:var(--well);box-shadow:inset 0 1px 4px #000c,0 1px #ffffff1c;border-radius:12px}
+#invB{display:flex;align-items:center;gap:10px}#invB small{font-size:15px;font-weight:600;color:var(--soft)}#invB small.full{color:var(--coral)}#inv #invH{margin-left:auto;min-height:32px;padding:2px 14px;font-size:14px}
+#invL{padding:9px 16px 0;font-size:14px;line-height:1.2;color:var(--soft);background:#031a2380;border-top:2px solid #031a23}#inv #invQ{border-top:0;padding-top:7px}
 /* what the picked thing is: a card on the right, or under the things on a phone */
 #inv .body{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:0 18px;align-content:start}#inv .body>*{grid-column:1}
 #invT{grid-column:2!important;grid-row:1/9;align-self:start;position:sticky;top:0;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;border-radius:14px;font-size:15px;line-height:1.4;text-align:center;color:var(--soft);background:radial-gradient(70% 45% at 50% 28%,#59c8cf40,#59c8cf00),var(--well);box-shadow:inset 0 0 0 1px #8ff5e424}
 #invT img{width:170px;height:110px;object-fit:contain;filter:drop-shadow(0 6px 6px #00131b80)}#invT p{margin:0}#invT b{display:block;margin-bottom:5px;font-size:20px;line-height:1.15;color:var(--ink)}#invT button{padding:0 14px;width:100%}
 #invR{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:7px}#invR span{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 10px;padding:7px 11px;border-radius:10px;background:var(--well)}#invR i{grid-row:1/3;width:17px;height:17px;clip-path:polygon(50% 0,100% 30%,86% 100%,14% 100%,0 30%);box-shadow:inset 6px 6px 0 -1px #ffffff59,inset -4px -5px 0 -1px #00131b59}#invR b{font-size:18px;line-height:1.1;font-variant-numeric:tabular-nums}#invR small{font-size:13px;color:var(--soft)}
-@media(max-width:560px){#inv{padding:6px}.cells{grid-template-columns:repeat(3,1fr)}#invQ{grid-template-columns:repeat(4,1fr);padding:8px 10px}#inv #invQ button{min-height:58px}#invQ kbd{display:none}#inv .body{display:block}#invT{position:static;min-height:0;margin-top:10px;flex-direction:row;flex-wrap:wrap;text-align:left;padding:10px 12px;gap:10px}#invT img{width:72px;height:50px}#invT p{flex:1 1 170px}#invT b{font-size:17px;margin:0}}
+@media(max-width:560px){#inv{padding:6px}.cells{grid-template-columns:repeat(3,1fr)}#inv .pack .cell{min-height:84px;font-size:13px}#inv .pack .cell img{width:60px;height:44px}#invQ{grid-template-columns:repeat(4,1fr);padding:8px 10px}#inv #invQ button{min-height:58px}#invQ kbd{display:none}#inv .body{display:block}#invT{position:static;min-height:0;margin-top:10px;flex-direction:row;flex-wrap:wrap;text-align:left;padding:10px 12px;gap:10px}#invT img{width:72px;height:50px}#invT p{flex:1 1 170px}#invT b{font-size:17px;margin:0}}
 @media(max-height:480px){.cell{min-height:70px}.cell img{height:36px}#inv #invQ button{min-height:46px}#invQ span{display:none}#invQ img{height:32px}}`;
 document.head.append(css);
 const mk=(t,c,...x)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...x);return e};
@@ -119,7 +136,9 @@ win.setAttribute('role','dialog');
 win.setAttribute('aria-label','Inventory');
 row.id='invQ';
 shut.onclick=()=>toggle(false);
-box.append(mk('div','plate',mk('h2','','Inventory'),shut),body,row);
+const label=mk('div','','Quick slots along the bottom of your screen');
+label.id='invL';
+box.append(mk('div','plate',mk('h2','','Inventory'),shut),body,label,row);
 win.append(box);
 document.body.append(win);
 win.addEventListener('pointerdown',e=>{if(e.target==win)toggle(false)});
@@ -151,12 +170,20 @@ const show=(n,txt,src)=>{pick=null;look=look&&look.n==n?null:{n,txt,src};draw()}
 function draw(){
   if(win.hidden)return;
   sync();
-  const L=[mk('h3','','You carry')],C=mk('div','cells');
-  for(const id of owned()){
+  const P=packed(),hand=mk('button',pick=='none'?'on':'',THINGS.none.n);
+  hand.id='invH';
+  hand.onclick=()=>choose('none');
+  hand.draggable=true;
+  hand.ondragstart=e=>e.dataTransfer.setData('text/plain','none');
+  const top=mk('h3','','Backpack ',mk('small',P.length<N?'':'full',P.length<N?`${P.length} of ${N} slots`:`${N} of ${N} slots, full`),hand);
+  top.id='invB';
+  const L=[top],C=mk('div','cells pack');
+  for(const id of P){
     const b=face(id,mk('button','cell'));
     b.onclick=()=>choose(id);
     C.append(b)
   }
+  for(let i=P.length;i<N;i++)C.append(mk('div','cell free'));
   L.push(C);
   // what the picked thing is, and what to do with it
   const t=mk('div'),q=THINGS[pick];
@@ -165,7 +192,7 @@ function draw(){
     const i=new Image;
     i.src=picOf(pick);
     i.alt='';
-    t.append(i,mk('p','',mk('b','',q.n),`${q.txt} ${coarse?'Tap':'Click'} a slot below to put it there.`));
+    t.append(i,mk('p','',mk('b','',q.n),`${q.txt} ${coarse?'Tap':'Click'} a quick slot below to put it there.`));
     if(at(pick)>=0){const b=mk('button','','Take off the bar'),id=pick;b.onclick=()=>off(id);t.append(b)}
   }else if(look){
     const i=new Image;
@@ -173,7 +200,7 @@ function draw(){
     i.alt='';
     i.hidden=!look.src;
     t.append(i,mk('p','',mk('b','',look.n),look.txt))
-  }else t.append(mk('p','',mk('b','','What you carry'),coarse?'Tap something, then tap a slot below.':'Click something, then a slot below. You can also drag it, or press 1 to 8.'));
+  }else t.append(mk('p','',mk('b','','What you carry'),coarse?'Tap something, then tap a quick slot below.':'Click something, then a quick slot below. You can also drag it, or press 1 to 8.'));
   L.push(t);
   const R=mk('div');
   R.id='invR';
@@ -259,5 +286,5 @@ function step(){
   const k=owned().map(id=>id+(count(id)??'')).join()+RK.map(q=>G.res[q]).join()+HAUL.row().join()+base.food+G.dev;
   if(k!=last){last=k;draw()}
 }
-return{THINGS,N,step,toggle,put,off,at,count,picOf,reset,dump,get slots(){return slots},get open(){return !win.hidden}}
+return{THINGS,N,used,room,step,toggle,put,off,at,count,picOf,reset,dump,get slots(){return slots},get open(){return !win.hidden}}
 })();

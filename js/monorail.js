@@ -67,7 +67,7 @@ function line(k,f,z0,z1,n,r,c,g){
   for(let i=0;i<=n;i++){const z=mix(z0,z1,i/n);P.push(skin(f(z),z,.012))}
   rod(k,P,r,c,n,g,5)
 }
-// the seats. Who sits in them: js/game/riders.js
+// the seats. They stay empty: nobody made up sits in a train (Tyler, Dec 28 2026)
 function inside(k,z0,z1,seats){
   const from=[k.A,k.B].map(b=>b.m.length);
   // floor, the light along the ceiling, and low walls in a warm color

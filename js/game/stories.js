@@ -49,7 +49,6 @@ css.textContent=`#dock #folkSay{box-sizing:border-box;width:max-content;max-widt
 #folk .top img,#folk .top i{display:block;width:132px;height:132px;border-radius:12px;background:radial-gradient(80% 80% at 50% 35%,#59c8cf73,#0d303d)}
 #folk p{margin:4px 0 0;font-size:16px;line-height:1.45;color:var(--ink)}#folk .soft{color:var(--soft)}#folk .row{display:flex;gap:12px;align-items:center;justify-content:space-between}#folk .row button{flex:none;padding:8px 14px}
 #folk ol{margin:4px 0 0;padding-left:22px;font-size:16px;line-height:1.45}#folk li{margin-top:6px}
-#crew .life{margin:12px 2px 0}#crew .life h3{margin:14px 0 2px;font-size:16px;color:var(--gold)}#crew .life p{margin:4px 0 0;font-size:16px;line-height:1.35;color:var(--ink)}#crew .life span{color:var(--soft)}
 @media(max-width:480px){#folk .top{grid-template-columns:96px 1fr}#folk .top img,#folk .top i{width:96px;height:96px}}`;
 document.head.append(css);
 const card=document.createElement('div');
@@ -464,18 +463,10 @@ addEventListener('keydown',e=>{
   shut()
 },true);
 // for the panel with all your people: wishes, and the last few things that happened
-function panel(){
-  const d=el('div','life');
-  d.append(el('h3','','Wishes'));
-  if(!wishes.length)d.append(el('p','soft','No special wishes right now.'));
-  for(const w of wishes){
-    const p=el('p','',`${name(w.id)} ${what(w)}. `);
-    p.append(el('span','',w.got?`It came true! Say hello to ${name(w.id)}.`:how(w)));
-    d.append(p)
-  }
-  if(news.length)d.append(el('h3','','Lately'));
-  for(const[,t]of news.slice(0,3))d.append(el('p','',t));
-  return d
+// the short lines in the people panel: wishes, or else the latest news. `more` shows when you point at it
+function notes(){
+  if(!wishes.length)return news.slice(0,1).map(([,t])=>({i:'news',t}));
+  return wishes.map(w=>({i:'star',t:`${name(w.id)} ${what(w)}`,more:w.got?`It came true! Say hello to ${name(w.id)}.`:how(w)}))
 }
 const state=()=>wishes.map(w=>w.id+w.i+w.told+w.got+(bring(w)?G.res[bring(w).r]:'')).join()+news.length+(news[0]||'');
 
@@ -514,5 +505,5 @@ function load(s){
   news=(o.l||[]).filter(q=>TUNE.friends||!/ became friends\.$/.test(q[1])).slice(0,8)
 }
 if(TOWN.BONUS)TOWN.BONUS.push(joy);
-return{TUNE,talk,label,pal,joy,goal,page,panel,state,shut,step,dump,load,pals,why,mark,ask,face,has,listen,there,get open(){return!box.hidden},get days(){return days},set days(v){days=v},get wishes(){return wishes},get news(){return news},get text(){return card.hidden?'':card.textContent}}
+return{TUNE,talk,label,pal,joy,goal,page,notes,state,shut,step,dump,load,pals,why,mark,ask,face,has,listen,there,get open(){return!box.hidden},get days(){return days},set days(v){days=v},get wishes(){return wishes},get news(){return news},get text(){return card.hidden?'':card.textContent}}
 })();
