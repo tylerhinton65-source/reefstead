@@ -613,6 +613,15 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const ms=put([['long',-6,1,0,A,0,{}]]),m=F.base.m[0],q=m.g.children.find(o=>o.geometry==m.B.pl),n=m.B.pl?m.B.pl.index.count/3:0,p=m.g.position;want(n>4000&&n<42000,'triangles: '+n);want(q&&q.position.y==m.B.soil,'not on the soil');
     D.p.set(p.x+10,p.y+6,p.z+10);D.v.set(0,0,0);D.yaw=.8;D.pit=-.3;go(.6);want(q.visible,'hidden up close');D.p.set(p.x+90,p.y+9,p.z);go(.6);want(!q.visible,'drawn from afar');
     put([['long',-6,1,0,A,0,{}],['long',-6,1,1,A,0,{}]]);want(!F.base.m[0].B.pl&&F.base.m[1].B.pl,'plants under the floor above');D.p.set(p.x+10,p.y+10,p.z+10);D.v.set(0,0,0);D.yaw=.8;D.pit=-.3;go(.6);return{n,ms,fail:bad.join('; ')||0}`);
+  // apartment tower balconies are planted, their inner walls stay inside the glass, and bars outside never cross a window
+  await run('tower outside',`const bad=[],want=(q,t)=>q||bad.push(t),K=MODELS.Kit,A=(()=>{let a=-99;for(let i=-20;i<21;i+=2)for(let j=-20;j<21;j+=2)a=Math.max(a,F.H(-20+i,30+j));return a+.6})();
+    F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,base:{m:[['oval',-8,4,0,A,0,{}],['oval',-8,4,1,A,0,{}]],f:[],it:[]},pw:{v:1}});F.podOut();
+    const[a,b]=F.base.m,n=[a,b].map(m=>m.B.pl?m.B.pl.index.count/3:0);want(n[0]>1500&&n[0]<16000,'balcony plants: '+n[0]);want(b.B.pl2&&b.B.soil2>b.B.soil+2,'the roof garden is not at its own height');
+    want(b.g.children.filter(o=>[b.B.pl,b.B.pl2].includes(o.geometry)).length==2,'plants are not drawn');
+    const k=new K,sky=ROOMS.PIECES.oval.sky,s={...sky,rho:t=>sky.rad(t,0)};HOMEKIT.walls(k,'suites',s,'tall');const p=k.geo().attributes.position;let out=0;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);if(Math.hypot(x,z)>s.rho(Math.atan2(x,z)))out++}want(!out,out+' corners of inner walls outside the glass');
+    const L=Array.from({length:97},(_,i)=>{const t=i/96*Math.PI*2;return[Math.sin(t)*12.35,Math.cos(t)*12.35,Math.sin(t),Math.cos(t),t*12.35]}),B=Array.from({length:32},(_,i)=>{const t=(i+.5)/16*Math.PI;return[Math.sin(t)*12.55,Math.cos(t)*12.55]});
+    const seams=HOMEKIT.portholes(new K,L,[],false,B);want(seams.length==32&&seams.every(q=>B.some(b=>Math.hypot(b[0]-q[0],b[1]-q[1])<.3)),'windows are not between the bars: '+seams.length);
+    return{n,fail:bad.join('; ')||0}`);
   // the finished city from dev mode: whole, furnished, lit, joined by trains, and beside every other save
   await run('finished city',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),B=F.base,others=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('fathom-game')||k.startsWith('fathom-city')||k.startsWith('fathom-story'))o[k]=(localStorage.getItem(k)||'').replace(/"at":\\d+/,'')}return o},dev=F.G.dev;
     F.setDev(false);want(document.getElementById('mShow').hidden,'the button shows outside dev mode');F.setDev(true);SAVES.write();const old=others();document.getElementById('mShow').click();

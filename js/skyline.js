@@ -266,11 +266,29 @@ function tower(k,sp){
     const n=X.posts||(own?10:8);
     // but never in the way of a door
     const way=(x,z)=>cuts.some(c=>Math.abs((c.d%2?z:x)-c.at)<1.45&&(c.d%2?x:z)*(c.d==0||c.d==1?1:-1)>0);
-    for(let i=0;i<n;i++){const[x,z]=round(s,(i+.5)/n,-.75);if(!way(x,z))post(k,x,z)}
     if(sp.plan)HOMEKIT.walls(k,sp.plan,s,sp.glass);
     if(sp.glass=='frost')HOMEKIT.frost(k,L,cuts);
     const solid=sp.glass=='port'||sp.glass=='tall';
-    if(solid)HOMEKIT.portholes(k,L,cuts,sp.glass=='tall');
+    const N=own?18:12,tall=sp.glass=='tall',seams=[];
+    if(solid){
+      // where the bars outside are, for the windows to keep clear of. A round tower's diagonals leave room for a porthole at every half step
+      const bars=X.bars?X.bars(sp):X.frame?[]:Array.from({length:own?N:N*2},(_,i)=>(i+.5)/(own?N:N*2));
+      seams.push(...HOMEKIT.portholes(k,L,cuts,tall,bars.map(t=>round(s,t,.2)),X.one))
+    }
+    // on a floor with solid walls the columns stand behind the wall between two windows
+    const used=new Set;
+    for(let i=0;i<n;i++){
+      let[x,z]=round(s,(i+.5)/n,-.75);
+      if(solid){
+        const far=([a,b])=>Math.hypot(a-x,b-z),q=seams.filter(q=>!used.has(q)).sort((a,b)=>far(a)-far(b))[0];
+        if(!q)break;
+        used.add(q);
+        const p=L.reduce((a,b)=>Math.hypot(b[0]-q[0],b[1]-q[1])<Math.hypot(a[0]-q[0],a[1]-q[1])?b:a);
+        x=q[0]-p[2]*.75;
+        z=q[1]-p[3]*.75
+      }
+      if(!way(x,z))post(k,x,z)
+    }
     k.indoor=false;
     // the hull: a soft white rim you can see from afar, then glass all the way round
     k.add(band(L,[[-.6,-.08],[-.6,-.5],[-.25,-.5],[.1,-.44],[.32,-.26],[.38,-.04],[.32,.18],[.12,.36],[-.12,.42]],cuts),PEARL,0,null,0);
@@ -278,12 +296,14 @@ function tower(k,sp){
     k.add(band(L,[[.1,3.04],[.17,3.04],[.17,3.1],[.1,3.1]],cuts),X.line||(own?AMB:ICE),1,null,5);
     k.gl(band(L,[[-.02,.4],[-.02,2.95]],cuts));
     // the frame outside: crossing diagonals on a round tower, tall fins on a long one
-    const N=own?18:12;
     if(X.frame)X.frame(k,s,cuts,sp);
     else for(let i=0;i<N;i++){
       if(own){
         const[x,z,a]=round(s,(i+.5)/N,.2);
         if(!inCut(cuts,x,z))k.bx(.1,3.62,.42,x,1.5,z,PEARL,0,a,0,0,0)
+      }else if(tall)for(const h of[.25,.75]){ // tall windows need straight bars
+        const[x,z]=round(s,(i+h)/N,.16);
+        if(!inCut(cuts,x,z))k.cy(.085,.085,3.1,x,1.67,z,PEARL,0,8)
       }else for(const e of[-1,1]){
         const P=[];
         for(let j=0;j<=5;j++){const t=((i+sp.l%2*.5)/N+e*(j/5)*.5/N),y=.3+j/5*2.75,[x,z]=round(s,t,.16);P.push([x,y,z])}
@@ -295,8 +315,8 @@ function tower(k,sp){
       for(let i=0;i<M;i++){const[x,z,a]=round(s,(i+.5)/M,-.02);if(!inCut(cuts,x,z))k.bx(.025,2.55,.05,x,1.68,z,SILVER,0,a)}
     });
     if(top&&!sp.over)(X.roof||(own?roofLong:roofRound))(k,s,L,sp);
-    // a floor of another shape stands on this one: a white ledge, or a garden terrace where there is room for one
-    else if(sp.over)sp.over.flush?0:sp.over.ledge?k.add(sheet(s,.05,.06,up),PEARL,0,k.m(0,3.1,0)):terrace(k,s,L,sp.over,up,X.line||(own?AMB:ICE));
+    // a lid closes the crack under the next floor. If that has another shape it is a white ledge, or a garden terrace where there is room for one
+    else if(sp.over)sp.over.flush||sp.over.ledge?k.add(sheet(s,.05,.06,up),PEARL,0,k.m(0,3.1,0)):terrace(k,s,L,sp.over,up,X.line||(own?AMB:ICE));
     if(sp.under)k.add(sheet(s,-.3,.05,dn),PEARL,0,k.m(0,-.47,0));
     if(p.legs)foot(k,s.rho?{R:X.foot||5,a:0}:s,s.rho?outline({R:X.foot||5,a:0}):L,p.legs);
     doors(k,p,sp.i*3+sp.k*5+sp.l)
