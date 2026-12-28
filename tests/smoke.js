@@ -1337,6 +1337,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       want(S.rooms>20,'the city is not there');want(S.n>=20&&S.n<40,'F8 does not stop it: '+S.n);want(S.same,'something was saved while filming');want(!SHOTS.on&&!F.FILM.on,'it did not end');
       want(base.m.length==0&&F.G.res.iron==S.iron&&D.p.distanceTo(S.x)<1,'your own game did not come back: '+[base.m.length,F.G.res.iron,D.p.distanceTo(S.x)]);want(!document.body.classList.contains('film'),'the screen stayed clear');
       return{fail:shut.join(', ')}`);
+    // the real video recorder takes a frame the way play() hands it over, with the shot as its second word. The steps above use a stand-in for it
+    if(!process.argv[4]||new RegExp(process.argv[4]).test('real recorder')){
+      const e=await p.evaluate(`(async()=>{const q=await SHOTS.camera(1e6,320,180);if(!q)return'';try{await q.take(true,SHOTS.LIST[0],0);return (await q.done([])).size>99?'':'an empty film'}catch(e){return String(e)}})()`);
+      if(e)bad.push(tag+': real recorder: '+e);
+      else console.log(tag,'real recorder')
+    }
     // pictures for the Steam page: the list opens, two places are taken in one go, and Enter takes the view. None of the places is saved, and your own game comes back
     await run('steam pictures',`SAVES.resume();F.load({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:7}});F.podOut();go(.2);SAVES.write();
       const key=c=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true}));
