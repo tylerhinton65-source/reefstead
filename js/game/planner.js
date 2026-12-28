@@ -68,7 +68,9 @@ function gather(){
   }
   for(const S of SUBS)add(S.k,S.d.name,'subs',S.txt,S.cost&&RK.map(k=>S.cost[k]||0));
   for(const g of GROUPS)for(const l of g.slice(2))if(l!='city')for(const id of TABS[l].slice(1)){
-    if(GONE.includes(id)||ROUND.SQUARE.includes(id))continue; // the square rooms are only in games from before the domes
+    if(GONE.includes(id))continue;
+    // the first square rooms are only in games from before the domes, and a furnished dome is the same thing as its square room
+    if(ROUND.SQUARE.includes(id)&&!PIECES[id+'R']||PIECES[id]?.was)continue;
     const q=PIECES[id]||WALLS[id]||ITEMS[id]||{};
     add(id,PN(id),{tools:'gear',travel:'subs',fun:'fun',wash:'fun'}[l=='fun'||l=='wash'?l:g[0]]||(GROUP.some(a=>a[0]==g[0])?g[0]:'base'),q.txt,COST[id])
   }

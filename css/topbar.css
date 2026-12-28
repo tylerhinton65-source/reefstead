@@ -35,7 +35,7 @@
 #pack .air em::before{content:"";position:absolute;left:50%;top:0;width:4px;height:10px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px #04212c}
 @keyframes fizz{to{margin-left:-44px}}
 /* supplies: a cut stone in each color, two and two */
-#pRes{list-style:none;margin:0;display:grid;grid-template-columns:auto auto;gap:5px 18px;font-size:14px}
+#pRes{list-style:none;margin:0;display:grid;grid-template-columns:repeat(var(--n,2),auto);gap:5px 18px;font-size:14px}
 #pRes li{display:flex;align-items:center;gap:7px;min-width:max-content;color:var(--soft);font-weight:600}
 #pRes i{flex:none;width:14px;height:14px;clip-path:polygon(50% 0,100% 30%,86% 100%,14% 100%,0 30%);box-shadow:inset 5px 5px 0 -1px #ffffff59,inset -4px -5px 0 -1px #00131b59}
 #pRes strong{margin-left:auto;min-width:2.4ch;font-size:18px;line-height:1.15;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #00131b}
@@ -70,6 +70,8 @@
 
 /* less room: first the words you can do without, then a second row */
 @media(max-width:1640px){#pack :is(.water,.food) :is(b,small){display:none}#pack :is(.water,.food) span{align-self:center;grid-row:1/4}#pack :is(.water,.food){column-gap:8px}#me,#pRes,#pwr,#kit{gap:14px;padding:0 13px}#pRes{gap:5px 14px}}
+/* with the far materials as well, the base's own notes make room */
+@media(max-width:1700px) and (min-width:1331px){#pack:has(.many) #pwr section:not(.p) small{display:none}#pack:has(.many) #pwr section:not(.p){grid-template-rows:auto auto}#pack:has(.many) :is(#me,#pRes,#pwr){gap:11px;padding:0 11px}#pack .many{gap:5px 11px}#pack .many strong{font-size:17px}}
 @media(max-width:1500px){#pRes li{font-size:0}#pRes li strong{margin-left:0}#pack section i{--w:42px}#pack .air i{--w:52px}}
 @media(max-width:1330px){#pack :is(#pwr,#kit) :is(b,small){display:none}#pack :is(#pwr,#kit) section span{align-self:center;grid-row:1/4}#me,#pRes,#pwr,#kit{gap:12px;padding:0 11px}#pRes{gap:5px 12px}#pack section{column-gap:7px}}
 /* two rows. Each group spreads out, so the bar has no empty end */
@@ -81,7 +83,7 @@
   #pack section b,#pack section:not(.air) small,#pack .j{display:none}#pack section:not(.air) span{align-self:center;grid-row:1/4}
   #pack section span{font-size:14px}#pack .air span{font-size:19px;align-self:end}#pack small{font-size:11.5px}
   #me,#pRes,#pwr,#kit{gap:10px;padding:0 7px}
-  #pRes{display:flex;gap:3px 10px}#pRes li{gap:5px}#pRes strong{font-size:14px;min-width:0}#pRes i{width:12px;height:12px}
+  #pRes{gap:3px 10px}#pRes li{gap:5px}#pRes strong{font-size:14px;min-width:0}#pRes i{width:12px;height:12px}
   #pack h3{font-size:14px}
 }
 @media(max-width:760px){
@@ -93,7 +95,7 @@
 }
 @media(max-height:480px){
   #pack{width:560px}
-  #me,#pRes,#pwr,#kit{gap:8px;padding:0 6px}#pRes{gap:3px 7px;flex-wrap:nowrap}#pack #pwr:not(.off) h3{display:none}#pack section{column-gap:4px}
+  #me,#pRes,#pwr,#kit{gap:8px;padding:0 6px}#pRes{gap:3px 7px}#pack #pwr:not(.off) h3{display:none}#pack section{column-gap:4px}
   #pack h3 small,#pack .air small{display:none}
   #way{width:min(300px,calc(100vw - 580px))}.story.diving #side{top:calc(var(--bar) + 8px)}#under{left:0}
 }

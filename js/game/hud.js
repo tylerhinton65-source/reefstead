@@ -64,6 +64,9 @@ function hudDraw(dt,t){
         l.append(i,n,u);
         return l
       }));
+      // always two rows, so the bar keeps its height when new kinds are added
+      $('pRes').style.setProperty('--n',L.length<4?L.length:Math.ceil(L.length/2));
+      $('pRes').classList.toggle('many',L.length>4)
     }
   }
   // heading strip: where north, home and the places you have found are
@@ -89,7 +92,7 @@ function hudDraw(dt,t){
   marks.push(...HAUL.marks(p));
   marks.push(...SMOKERS.marks());
   marks.push(...LOOT.marks(p));
-  const sig=GUIDE.signal()||TECH.signal();
+  const sig=CHART.next();
   if(sig)marks.unshift([sig.x,sig.z,'#d9a6ff',Math.round(Math.hypot(sig.x-p.x,sig.z-p.z))+' m',2]); // 2: stays on the strip, like home. First, so its distance is never left out
   const used=[];
   for(const[a,b,c,l,hm]of marks){
