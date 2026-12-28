@@ -67,42 +67,41 @@
 </div>
 <div id="menu" class="metal" role="dialog" aria-label="Paused" hidden>
   <div class="plate"><h2>Paused</h2></div>
-  <div class="body"><div>
+  <div class="body"><div class="acts">
     <button id="mResume" class="go">Resume</button>
-    <div class="two">
-      <button id="mSave">Save game</button>
-      <button id="mSaved">Saved games</button>
-      <button id="mUnstuck">Unstuck</button>
-      <button id="mReport">Report a bug</button>
-      <button id="mHome">Main menu</button>
-      <button id="mQuit" hidden>Save and quit</button>
-    </div>
-    <h3>Options</h3>
-    <div class="opts">
-      <button id="mSound"></button>
-      <div id="mix"></div>
-      <button id="mVoice"></button>
-      <button id="mQual"></button>
-      <button id="mDev"></button>
-      <button id="mDiscord" hidden></button>
-    </div>
-    <div class="two" style="margin-top:8px">
-      <button id="mFull" hidden>Full screen (F11)</button>
-      <button id="mUI">Hide buttons for a photo</button>
-      <button id="mShow" hidden>Open the finished city</button>
-      <button id="mTree" hidden>Tech tree</button>
-      <button id="mMode">Go to survival</button>
-      <button id="mAgain" class="storyless">New survival game</button>
-      <button id="mAll" class="sandy">Unlock every building</button>
-      <button id="mNew" class="sandy">Start on an empty reef</button>
-      <button id="mDemo" class="sandy">Reload the starter town</button>
-    </div>
-    </div><div>
-    <h3>Music</h3>
-    <div id="juke"></div>
-    </div><div class="how">
-    <h3>How to play</h3>
-    <div id="help"></div>
+    <button id="mSave">Save game</button>
+    <button id="mSaved">Saved games</button>
+    <button id="mAgain" class="storyless">New survival game</button>
+    <button id="mHome">Main menu</button>
+    <button id="mQuit" hidden>Save and quit</button>
+    <h3>Something wrong?</h3>
+    <div class="two"><button id="mUnstuck">Unstuck</button><button id="mReport">Report a bug</button></div>
+  </div><div class="side">
+    <div id="mTabs" role="tablist" aria-label="Settings"></div>
+    <section data-n="Options">
+      <div class="opts">
+        <button id="mSound"></button>
+        <div id="mix"></div>
+        <button id="mVoice"></button>
+        <button id="mQual"></button>
+        <button id="mDiscord" hidden></button>
+      </div>
+      <div class="two">
+        <button id="mFull" hidden>Full screen (F11)</button>
+        <button id="mUI">Hide buttons for a photo</button>
+        <button id="mMode">Go to survival</button>
+        <button id="mAll" class="sandy">Unlock every building</button>
+        <button id="mNew" class="sandy">Start on an empty reef</button>
+        <button id="mDemo" class="sandy">Reload the starter town</button>
+      </div>
+      <div class="opts dev"><button id="mDev"></button></div>
+      <div class="two dev">
+        <button id="mShow" hidden>Open the finished city</button>
+        <button id="mTree" hidden>Tech tree</button>
+      </div>
+    </section>
+    <section data-n="Music" hidden><div id="juke"></div></section>
+    <section data-n="How to play" hidden><div id="help"></div></section>
   </div></div>
 </div>
 <div id="shade"></div>
@@ -182,7 +181,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
     <div class="row"><button data-k="down" aria-label="Slower"><u></u></button><button data-k="up" aria-label="Faster"><u></u></button><button data-k="seat">Other seat</button><button data-k="sit">Drive</button><button data-k="auto" aria-pressed="true">Drives itself</button><button data-k="horn">Horn</button><button data-k="view">Outside</button><button data-k="out">Hop out</button></div></div>
   <div id="build" class="metal">
     <div id="tabs" class="plate" hidden></div>
-    <div id="subrow"><div id="chips" hidden></div><div id="fixrow" hidden><button>Move something</button><button>Take something apart</button></div></div>
+    <div id="subrow"><div id="chips" hidden></div><div id="fixrow" hidden><button aria-label="Move something"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3L9 6M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span>Move something</span></button><button aria-label="Take something apart"><svg viewBox="0 0 24 24"><path d="M5 7h14M9.500 7V4.500h5V7M7 7l1 13h8l1-13M10.500 10.500v6M13.500 10.500v6"/></svg><span>Take something apart</span></button></div></div>
     <div id="tray"></div>
   </div>
 </div>
@@ -290,6 +289,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/game/embers.js"></script>
 <script src="js/game/mesas.js"></script>
 <script src="js/game/scrub.js"></script>
+<script src="js/game/bloom.js"></script>
 <script src="js/game/rocklife.js"></script>
 <script src="js/game/pasture.js"></script>
 <script src="js/game/closeby.js"></script>
@@ -375,6 +375,8 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/game/film.js"></script>
 <script src="js/game/inventory.js"></script>
 <script src="js/game/toolbar.js"></script>
+<script src="js/blurbs.js"></script>
+<script src="js/game/locks.js"></script>
 <script src="js/game/catalog.js"></script>
 <script src="js/game/subs.js"></script>
 <script src="js/game/flyby.js"></script>

@@ -55,22 +55,30 @@
 .metal h3{margin:20px 0 8px;font-size:15px;line-height:1.2;font-weight:600;color:var(--gold)}
 .metal article h3{color:var(--ink)}
 .metal article{background:var(--well);border-radius:12px;box-shadow:inset 0 0 0 1px #8ff5e41f,inset 0 2px 6px #000a}
-kbd{display:inline-block;min-width:24px;padding:4px 6px;text-align:center;font:700 13px/1 Saira,sans-serif;color:#0b2f3a;background:linear-gradient(#fff,#cfe2e1);border-radius:6px;box-shadow:0 2px #6d8a8f}
+kbd{display:inline-block;flex:none;min-width:24px;padding:4px 6px;text-align:center;font:700 13px/1 Saira,sans-serif;color:#0b2f3a;background:linear-gradient(#fff,#cfe2e1);border-radius:6px;box-shadow:0 2px #6d8a8f}
 .two{display:flex;flex-wrap:wrap;gap:8px}.two button{flex:1 1 40%}
 
 /* the main menu's buttons (the title and the picture behind it are in index.html and boot.css) */
 #modes button{padding:14px 20px;transition:transform .15s}#modes button:hover{transform:translateY(-2px)}#modes .metal b{font-size:26px;text-shadow:0 0 22px #5ff0dc66}
 #bootRow button{min-height:50px;font-size:17px}
-/* pause */
-#menu{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(940px,calc(100vw - 16px));max-height:calc(100dvh - 16px);z-index:8;display:flex;flex-direction:column}
-#menu .body{display:grid;grid-template-columns:1fr 1fr;gap:0 26px}#menu .body h3:first-child{margin-top:0}#menu .how{grid-column:1/-1}#menu .how h3:first-child{margin-top:18px}
-#menu button{padding:6px 12px;line-height:1.2}#menu #mResume{width:100%;min-height:62px;font-size:22px;margin-bottom:10px}
+/* pause: what you came for on the left, three pages on the right that never change its size */
+#menu{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(900px,calc(100vw - 16px));max-height:calc(100dvh - 16px);z-index:8;display:flex;flex-direction:column}
+#menu .body{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);padding:0;overflow:hidden;flex:0 1 auto}
+#menu .acts{display:flex;flex-direction:column;gap:9px;padding:18px;overflow:auto;background:#02161e66;box-shadow:inset -1px 0 #8ff5e426}
+#menu .acts h3{margin:auto 0 0;padding-top:12px}#menu .acts>button{min-height:48px;font-size:17px;flex:none}
+#menu .side{display:flex;flex-direction:column;min-height:0;padding:14px 18px 18px}
+#menu section{overflow:auto;height:min(470px,calc(100dvh - 180px));padding:2px}#menu section[hidden]{display:none}
+#mTabs{display:flex;gap:6px;margin:0 2px 12px;padding:4px;border-radius:13px;background:var(--well)}#mTabs button{flex:1;min-height:40px;font-size:16px}
+#mTabs button:not(.on){background:none;box-shadow:none;color:var(--soft)}#mTabs button:hover{color:#fff}
+#menu .two{margin-top:8px}#menu .acts .two{margin:0}#menu .dev{margin-top:8px}
+#menu button{padding:6px 12px;line-height:1.2}#menu #mResume{min-height:66px;font-size:23px}
 /* an option: its name, and what it is set to */
 #menu .opts{display:grid;gap:7px}#menu .opts button{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:6px 14px}
 #menu .opts b{min-width:46px;padding:4px 10px;border-radius:20px;text-align:center;font-size:14px;color:#d5e8e8;background:#02161eb0}#menu .opts b.yes{color:#03302f;background:var(--lit)}
 #menu .opts u{position:absolute;opacity:0}
 #help{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:9px 14px}#help span{display:flex;align-items:center;gap:8px;font-size:15px;line-height:1.2;color:var(--ink)}#help p{grid-column:1/-1}
-@media(max-width:760px){#menu .body{display:block}#menu .body h3:first-child{margin-top:20px}#help{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){#menu .body{display:block;overflow:auto}#menu .acts{display:grid;grid-template-columns:1fr 1fr;padding:12px;box-shadow:inset 0 -1px #8ff5e426}#menu .acts :is(#mResume,h3,.two){grid-column:1/-1}#menu .acts h3{display:none}#menu .side{padding:12px}#menu section{height:auto}#mTabs button{font-size:15px;padding:4px 6px;white-space:nowrap}#help{grid-template-columns:1fr 1fr}}
+@media(max-height:480px) and (min-width:761px){#menu .acts{gap:6px;padding:10px 14px}#menu .acts>button{min-height:40px}#menu #mResume{min-height:46px;font-size:19px}#menu .plate{padding:5px 14px}#menu .side{padding:8px 14px}#menu section{height:calc(100dvh - 130px)}#mTabs{margin-bottom:8px}}
 #menu p{margin:0;font-size:15px;line-height:1.45;color:var(--soft)}
 /* saved games */
 #saves>div{width:min(620px,100%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column}
@@ -117,21 +125,50 @@ body:has(#ltoast.on,#place.find.on) #goal{visibility:hidden}
 #find:focus-within{box-shadow:inset 0 0 0 2px var(--lit),0 0 18px #5ff0dc59}#find svg{flex:none;width:19px;height:19px;fill:none;stroke:var(--lit);stroke-width:2.2;stroke-linecap:round}
 #find input{flex:1;min-width:0;width:100%;border:0;outline:0;background:none;color:var(--ink);font:500 16px/1 Saira,sans-serif;user-select:text;-webkit-user-select:text}#find input::placeholder{color:#8fb7ba;opacity:1}
 #nofind{margin:0;padding:22px 18px;font-size:16px;color:var(--soft)}
-#tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));grid-auto-rows:max-content;gap:9px;padding:12px;overflow:auto;max-height:min(390px,48vh);position:relative}
+#tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));grid-auto-rows:max-content;gap:9px;padding:12px;overflow:auto;max-height:var(--tray);position:relative}
+/* as tall as there is room for between the bar on top and the quick slots, with the goal line in between */
+:root{--tray:min(440px,calc(100dvh - var(--bar) - 385px))}
 /* a heading over each short list */
 #tray h3{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin:8px 2px 0;font-size:17px;font-weight:600;line-height:1.2;color:var(--gold)}#tray h3:first-child{margin-top:0}#tray h3:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,#f2cf8680,#f2cf8600)}
 /* always the same height, so the tabs stay where they are */
-@media(min-width:761px) and (min-height:481px){.diving #tray{min-height:min(390px,48vh)}#nofind:not([hidden])+#tray{min-height:min(324px,48vh - 66px)}}
+@media(min-width:761px) and (min-height:481px){.diving #tray{min-height:var(--tray)}#nofind:not([hidden])+#tray{min-height:calc(var(--tray) - 66px)}}
 /* a piece stands in its own pool of light */
 #tray button{padding:4px 5px 8px;font-size:14px;line-height:1.15;text-align:center;display:flex;flex-direction:column;align-items:center;background:radial-gradient(70% 52% at 50% 36%,#59c8cf73,#59c8cf00),linear-gradient(#1c4a59,#0d303d)}
 #tray button:hover{background:radial-gradient(76% 58% at 50% 36%,#86f3e7a6,#86f3e700),linear-gradient(#22596a,#113b4a)}#tray button.on{background:radial-gradient(76% 58% at 50% 36%,#86f3e7a6,#86f3e700),linear-gradient(#1f8d95,#115e6a)}
 #tray img{width:106px;height:78px;object-fit:contain;display:block;filter:drop-shadow(0 4px 4px #00131b80)}#tray img:not([src]){visibility:hidden}#tray button:hover img{transform:scale(1.06)}
-#tray .cost{margin-top:auto;padding-top:5px;gap:0 6px;flex-wrap:wrap;justify-content:center}#tray .cost span{white-space:nowrap}#tray .lock{color:var(--soft)}#tray .lock img{filter:brightness(.35) saturate(.3);opacity:.6}
+#tray .cost{margin-top:auto;padding-top:5px;gap:0 6px;flex-wrap:wrap;justify-content:center}#tray .cost span{white-space:nowrap}
 /* "Fill this room" is twice as wide as a piece, with a gold rim */
 #tray .big{grid-column:span 2;box-shadow:inset 0 0 0 2px var(--gold);font-weight:700}
 #tray .big .cost{color:var(--gold)}
-@media(max-width:760px),(max-height:480px){#subrow{flex-wrap:wrap;gap:6px;padding:8px 8px 0}#chips{flex:1 1 100%;overflow-x:auto;scrollbar-width:none}#chips button{flex:none}#fixrow{flex:1 1 100%}#fixrow button{flex:1}#find{flex:none;width:166px;padding:0 10px;order:-1;margin:0 6px 0 0}#tabs .back{order:-2}#tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:5px 6px}#tabs button{flex:none;padding:4px 9px}#tray{display:flex;scrollbar-width:none;touch-action:pan-x;padding:7px}#tray h3{flex:none;margin:0 0 0 6px;width:76px;font-size:14px;overflow-wrap:break-word}#tray h3:first-child{margin-left:0}#tray h3:after{display:none}#tray button{flex:none;width:92px}#tray img{width:78px;height:58px}}
-@media(max-height:480px){#subrow{flex-wrap:nowrap}#chips{flex:1 1 0}#fixrow{flex:none}#subrow button{padding:0 10px;font-size:13px;min-width:max-content}#find{height:36px}#tabs button{min-height:40px}#tabs button:not(.back) svg{display:none}#tray img{height:40px}.diving:not(.quiet) #hand{display:none}}
+/* locked, everywhere the same (js/game/locks.js): a dark shape, a gold padlock, and where it opens */
+.metal .lock,.metal .lock:hover,#tray .lock,#tray .lock:hover{position:relative;color:var(--soft);background:repeating-linear-gradient(135deg,#8ff5e408 0 7px,#0000 7px 14px),linear-gradient(#0a2631,#061a23);box-shadow:inset 0 0 0 1px #8ff5e424,inset 0 2px 8px #000a}
+.metal .lock:hover{box-shadow:inset 0 0 0 1.5px #f2cf8699,inset 0 2px 8px #000a}
+.lock img{filter:brightness(0) invert(.55) sepia(1) saturate(1.6) hue-rotate(140deg)!important;opacity:.34}.lock .cost{color:var(--gold);font-size:12.5px;font-weight:600}
+.padlock{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;color:var(--gold);background:radial-gradient(circle at 50% 25%,#23505e,#061a23);box-shadow:0 0 0 1.5px #03161d,0 0 0 2.5px #f2cf8680,0 2px 6px #000a}
+.padlock svg{width:15px;height:15px;display:block}.lock .padlock{position:absolute;right:7px;top:7px}
+/* the locked ones of a list, folded into one row */
+#tray .fold,#tray .fold:hover{grid-column:1/-1;flex-direction:row;gap:12px;min-height:50px;padding:5px 14px;text-align:left;color:var(--soft);background:repeating-linear-gradient(135deg,#8ff5e408 0 7px,#0000 7px 14px),linear-gradient(#0a2631,#061a23);box-shadow:inset 0 0 0 1px #8ff5e424}
+#tray .fold:hover{color:#fff;box-shadow:inset 0 0 0 1.5px #f2cf8699}#tray .fold b{font-weight:600;font-size:15px;white-space:nowrap}
+#tray .fold .peek{display:flex;gap:4px;margin-left:auto;overflow:hidden;-webkit-mask:linear-gradient(90deg,#000 60%,#0000);mask:linear-gradient(90deg,#000 60%,#0000)}
+#tray .fold img{flex:none;width:56px;height:40px;transform:none!important;filter:brightness(0) invert(.55) sepia(1) saturate(1.6) hue-rotate(140deg);opacity:.4}
+/* the line under the list: what the piece you point at does */
+#info{display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 16px;font-size:15px;line-height:1.25;color:var(--soft);border-top:1px solid #8ff5e424;background:#02161e80;border-radius:0 0 9px 9px}
+#info b{flex:none;color:var(--ink);font-size:16px;white-space:nowrap}#info em{margin-left:auto;padding-left:10px;font-style:normal;font-weight:600;text-align:right;color:var(--coral)}#info.shut em{color:var(--gold)}
+#info.nudge .padlock{animation:nudge .4s}@keyframes nudge{25%{transform:rotate(-16deg)}50%{transform:rotate(14deg)}75%{transform:rotate(-8deg)}}
+#fixrow svg{display:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:760px),(max-height:480px){
+  /* two rows above the pieces: the tabs, with the search box behind its glass, then the short lists and two round buttons */
+  #subrow{gap:6px;padding:7px 8px 0}#chips{flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:none}#chips button{flex:none;padding:0 12px}
+  #fixrow{flex:none}#fixrow button{display:grid;place-items:center;width:38px;padding:0}#fixrow svg{display:block}#fixrow span{display:none}
+  #find{flex:none;width:42px;min-width:0;padding:0 11px;order:-1;margin:0 4px 0 0;transition:width .15s}#find:is(:focus-within,:has(input:not(:placeholder-shown))){width:170px}#tabs .back{order:-2}
+  #tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:5px 6px}#tabs button{flex:none;padding:4px 9px}
+  #tray{display:flex;scrollbar-width:none;touch-action:pan-x;padding:7px;max-height:none}
+  #tray h3{flex:none;margin:0;padding:4px 0;width:22px;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;white-space:nowrap;overflow:hidden;max-height:124px;border-left:1px solid #f2cf8650}#tray h3:after{display:none}
+  #tray button{flex:none;width:96px;min-height:118px}#tray img{width:78px;height:58px}#tray .cost{gap:0 5px;font-size:12.5px}#tray .cost i{margin-right:3px}
+  #tray .fold,#tray .fold:hover{flex-direction:column;justify-content:center;width:96px;gap:8px;padding:6px;text-align:center}#tray .fold b{white-space:normal;font-size:13.5px}#tray .fold .peek{display:none}
+  #info:not(.tap){display:none}#info{flex-wrap:wrap;gap:4px 9px;padding:7px 12px 9px;font-size:14px}#info span:not(.padlock){flex:1 1 60%}#info em{margin:0;padding:0;text-align:left;flex:1 1 100%}
+}
+@media(max-height:480px){#subrow button{padding:0 10px;font-size:13px;min-height:32px}#fixrow button{width:34px}#find{height:36px}#tabs button{min-height:40px}#tabs button:not(.back) svg{display:none}#tray button{min-height:80px}#tray h3{max-height:84px}#tray img{height:40px}.diving:not(.quiet) #hand{display:none}}
 /* what the base computer says (js/game/voice.js) */
 #vox{box-sizing:border-box;width:max-content;max-width:min(560px,calc(100vw - 24px));padding:7px 14px 8px;text-align:center;pointer-events:none;font-size:16px;line-height:1.3}
 #vox[hidden],body.menu #vox{display:none}
@@ -164,12 +201,11 @@ body:has(#ltoast.on,#place.find.on) #goal{visibility:hidden}
 #juke svg{width:22px;height:22px;fill:currentColor;stroke:none}
 #juke p{flex:1;min-width:0;padding-left:6px;line-height:1.25}
 #juke p b{display:block;color:var(--ink);font-size:16px}
-#juke .songs{margin-top:8px}
 #mix{display:grid;gap:7px}#mix div{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;align-items:center}
 #mix input{width:100%;min-width:0;accent-color:var(--lit);height:28px}
-#juke .songs{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:6px}
+#juke .songs{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:6px}
 #juke .songs button{min-height:40px;font-size:14px}
-#juke .songs .now{box-shadow:inset 0 0 0 2px var(--soft)}
+#juke .songs .now{justify-content:center;padding:6px 8px;background:var(--btn);box-shadow:inset 0 0 0 2px var(--soft)}
 /* the big map, in the same steel ring as the small one */
 #wmap{position:fixed;inset:0;z-index:6;display:grid;place-items:center}
 #wmap[hidden]{display:none}

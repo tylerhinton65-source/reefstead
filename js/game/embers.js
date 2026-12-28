@@ -84,7 +84,7 @@ function pool(c,x,z,r){
   m.instanceMatrix={};
   m.computeBoundingSphere=()=>m.geometry.computeBoundingSphere();
   m.dispose=()=>{m.geometry.dispose();glow.geometry.dispose()};
-  c.big.push({im:m,a:[],kd:'rock',far:120});
+  c.big.push({im:m,a:[],kd:'rock',far:120,pool:{x,z,r}});
   scene.add(m)
 }
 /* Plants for one square: add puts down one thing where there is room and the ground is not too steep, grow a whole list
