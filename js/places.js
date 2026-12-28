@@ -183,13 +183,13 @@ L.cave={bare:(x,z)=>ss(12,15,Math.hypot(x,z)),name:'Lantern Cave',sub:'It makes 
   const n=small?120:320,a=new Float32Array(n*3),b=new Float32Array(n*3);for(let i=0;i<n;i++){const t=hash(i,1)*TAU,r=Math.sqrt(hash(i,2))*8;a.set([S(t)*r,.4+hash(i,3)*6.5,C(t)*r-1],i*3);const q=LC[i%4];b.set([q.r,q.g,q.b],i*3)}const g=new T.BufferGeometry;g.setAttribute('position',new T.BufferAttribute(a,3));g.setAttribute('color',new T.BufferAttribute(b,3));
   o.add(new T.Points(g,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{uT:U.uT},vertexShader:'attribute vec3 color;varying vec3 c;uniform float uT;void main(){float k=position.x*3.7+position.z*5.1;vec3 q=position+vec3(sin(uT*.31+k),sin(uT*.23+k*1.7)*.7,cos(uT*.27+k*.6))*.6;c=color*(.35+.65*pow(.5+.5*sin(uT*1.1+k*4.),3.));vec4 p=modelViewMatrix*vec4(q,1.);gl_PointSize=clamp(34./-p.z,1.5,22.);gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec3 c;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(c*(smoothstep(.5,0.,d)*.5+smoothstep(.16,.05,d))*1.1,1.);}'})))},
  // its jellyfish are in game/jellies.js
- finds:[{at:[-5.6,1.2,-5.6],name:'Botanist\'s sketch',txt:'The caps glow brighter when you hum to them. I hummed for an hour. For science.'},{at:[4.6,1.2,3.6],name:'Jar of seeds',txt:'Lantern caps, dried. The label says: plant somewhere dark, water always, be patient.'},
+ finds:[{at:[-5.6,1.2,-5.6],name:'Botanist\'s sketch',txt:'The caps glow brighter when they think nobody is looking. I pretended to read for an hour. For science.'},{at:[4.6,1.2,3.6],name:'Jar of seeds',txt:'Lantern caps, dried. The label says: plant somewhere dark, water always, be patient.'},
   // down in the Lantern Deep (js/deepcave.js). Spots worked out as DEEPKIT.spot does
-  ...[[30,-37.4,-20,'Botanist\'s note, day 12','The floor of my cave has opened. I went to look for my sandwich and found a forest. Some of the caps are hollow and full of air, so I have moved my office in.'],
+  ...[[30,-37.4,-20,'Botanist\'s note, day 12','The floor of my cave has opened. I went to look for my sandwich and found a forest. Some of the lanterns are hollow and full of air, so I have moved my office in.'],
     [130,-68,56,'Botanist\'s note, day 31','The crystals grow about one millimeter in a hundred years. I have decided to wait.'],
-    [78.3,-35.2,-107.4,'Botanist\'s note, day 58','She is as long as a bus and afraid of my hat. I have named her Noodle. If you hum by the water, she comes. Bring nothing. She only wants to look at you.'],
-    [79.6,-35.3,-101.6,'Botanist\'s last note','I came down here for a weekend. That was eleven years ago. Gone swimming with Noodle, back in five minutes. Please water the garden.']]
-    .map(([x,y,z,name,txt])=>{const c=C(-1.9),s=S(-1.9);return{at:[x*c-z*s,y,x*s+z*c],name,txt}})]};
+    [79.33,-35.3,-105.3,'Botanist\'s note, day 58','She is as long as a bus and afraid of my hat. I have named her Noodle. Sit by the water for a while and she comes. Bring nothing. She only wants to look at you.'],
+    [76.4,-35.95,-110.4,'Botanist\'s last note','I came down here for a weekend. That was eleven years ago. Gone swimming with Noodle, back in five minutes. Please water the garden.']]
+    .map(([x,y,z,name,txt])=>{const c=C(-1.9),s=S(-1.9);return{at:[x*c-z*s,y,x*s+z*c],name,txt,still:z<-60}})]};
 
 /* ================= 3. The Listening Ring ================= */
 const GLY='#59f5e0';
@@ -348,12 +348,12 @@ function install(ctx,ids=Object.keys(L)){const{scene,H,Kit,TYPES,BK,build,bakeKi
     const B=BK[id]=bakeKit(k),o=build(B),an=[];B.d=[];for(const e of d.dyn||[]){const k=new Kit;e.mk(k);const m=build(bakeKit(k),false),G=new T.Group;G.add(m);m.position.set(...e.at);if(e.base)G.position.y=base;e.an(m,0);o.add(G);an.push([m,e.an])}
     if(wet)for(const id in crop){const L=crop[id],im=new T.InstancedMesh(geoOf(id),plant(SP[id].sway),L.length);L.forEach((e,i)=>{im.setMatrixAt(i,e[0]);im.setColorAt(i,e[1])});im.receiveShadow=true;im.computeBoundingSphere();im.userData.live=1;o.add(im)}if(d.fx&&U)d.fx(o,{U,g});
     o.position.set(x,y,z);o.rotation.y=ry;scene.add(o);const b={t:id,x,z,y,r:ry,g:o,an,seen:false};sites.push(b);
-    d.finds.forEach((q,i)=>{const k=new Kit;canister(k,[P.TEA,P.COR,P.YEL][i%3]);const m=build(bakeKit(k),false),[a,h,e]=q.at,wy=y+(q.sand?g(a,e):q.base?base:0)+h;m.position.set(x+a*c+e*s,wy,z-a*s+e*c);scene.add(m);items.push({id:id+i,site:b,m,y:wy,name:q.name,txt:q.txt,got:false})})}
+    d.finds.forEach((q,i)=>{const k=new Kit;canister(k,[P.TEA,P.COR,P.YEL][i%3]);const m=build(bakeKit(k),false),[a,h,e]=q.at,wy=y+(q.sand?g(a,e):q.base?base:0)+h;m.position.set(x+a*c+e*s,wy,z-a*s+e*c);scene.add(m);items.push({id:id+i,site:b,m,y:wy,still:q.still,name:q.name,txt:q.txt,got:false})})}
   return sites}
 /* call each frame while swimming. p = player position. Returns what just happened: {place:site} or {find:item} or null */
 const SHOW=230; // farther than this the water hides a place completely, so it isn't drawn at all
 function tick(p,t,near=95){let ev=null;for(const b of sites){const d=Math.hypot(b.x-p.x,b.z-p.z),far=d-L[b.t].r;if(!(b.g.visible=far<SHOW))continue;for(const o of b.g.children){if(o.userData.fine)o.visible=far<(small?14:26);else if(o.userData.live)o.visible=far<(small?22:48)}b.g.traverse(o=>{if(o.userData.fine)o.visible=far<(small?14:26)});if(far<near)for(const[m,f]of b.an)f(m,t);if(!b.seen&&far<2&&p.y<b.y+L[b.t].h+4){b.seen=true;ev={place:b}}}
-  for(const q of items){if(q.got||!(q.m.visible=q.site.g.visible))continue;q.m.position.y=q.y+S(t*1.6+q.y)*.08;q.m.rotation.y=t*.7;if(q.m.position.distanceTo(p)<1.9){q.got=true;q.m.visible=false;ev=ev||{find:q}}}return ev}
+  for(const q of items){if(q.got||!(q.m.visible=q.site.g.visible))continue;/* on a table in the dry it lies still */if(!q.still){q.m.position.y=q.y+S(t*1.6+q.y)*.08;q.m.rotation.y=t*.7}if(q.m.position.distanceTo(p)<1.9){q.got=true;q.m.visible=false;ev=ev||{find:q}}}return ev}
 // 0 where a floor or cave should have no grass, 1 elsewhere
 const bare=(x,z)=>{let v=1;for(const b of sites){const f=L[b.t].bare;if(!f)continue;const dx=x-b.x,dz=z-b.z;if(Math.abs(dx)+Math.abs(dz)>50)continue;const c=C(b.r),s=S(b.r);v*=cl(f(dx*c-dz*s,dx*s+dz*c),0,1)}return v};
 return{list:L,painted:PAINTEDSPOT,boneyard:BONESPOT,skull,bare,species:SP,starfish,sites,items,install,tick,carve,n3,dump:()=>({seen:sites.filter(b=>b.seen).map(b=>b.t),got:items.filter(q=>q.got).map(q=>q.id)}),load(d){if(!d)return;sites.forEach(b=>b.seen=(d.seen||[]).includes(b.t));items.forEach(q=>{q.got=(d.got||[]).includes(q.id);q.m.visible=!q.got})}};

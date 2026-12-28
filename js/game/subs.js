@@ -145,7 +145,6 @@ function subLabel(){
   if(LOOT.label())return LOOT.label();
   if(CHIMES.label())return CHIMES.label();
   if(BONES.label())return BONES.label();
-  if(UNDER.label())return UNDER.label();
   if(NEEDS.label())return NEEDS.label();
   const n=nearSub();
   return n?'Climb in':nearDock()&&!D.card?'Sub yard':''
@@ -156,7 +155,6 @@ function subAct(){
   if(!e&&LOOT.label()==a)return LOOT.open();
   if(!e&&CHIMES.label()==a)return CHIMES.act();
   if(!e&&BONES.label()==a)return BONES.act();
-  if(!e&&UNDER.label()==a)return UNDER.act();
   if(!e&&NEEDS.label()==a)return NEEDS.cut();
   if(a=='Sub yard'){subYard(nearDock());return true}
   if(a=='Sleep'){ABOARD.sleep();return true}

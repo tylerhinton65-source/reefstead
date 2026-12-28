@@ -12,7 +12,7 @@ const dump=()=>({
   ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
-  ...(G.story?{nd:NEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
+  ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
   ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.domes?{dm:1}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump(),...BONES.dump(),...UNDER.dump()}:{})
@@ -104,7 +104,7 @@ function load(s){
   LEAKS.load(s);
   TROUBLE.load(s,B);
   QUAY.load();
-  NEEDS.load(s.nd);
+  NEEDS.load(s);
   GUIDE.load(s);
   INTRO.due=!!s.of;
   tidyDecor();
@@ -346,7 +346,7 @@ function step(dt){
   TRAIN.step(dt);
   RIDERS.step(dt,t);
   SMOKERS.step(dt);
-  for(let i=0;i<NB;i++)if(bub.p[i*3+1]>-900){bub.p[i*3+1]+=bub.v[i]*dt;bub.p[i*3]+=Math.sin(t*3+i)*dt*.5;if(bub.p[i*3+1]>62)bub.p[i*3+1]=-999}
+  for(let i=0;i<NB;i++)if(bub.p[i*3+1]>-900){bub.p[i*3+1]+=bub.v[i]*dt;bub.p[i*3]+=Math.sin(t*3+i)*dt*.5;if(bub.p[i*3+1]>62||UNDER.deep&&UNDER.pops(bub.p[i*3],bub.p[i*3+1],bub.p[i*3+2]))bub.p[i*3+1]=-999}
   bub.m.geometry.attributes.position.needsUpdate=true;
   const labs=city.b.filter(b=>b.t=='lab').length,nS=Math.min(MAXS,6+labs*2);
   bulks();
@@ -427,7 +427,8 @@ function step(dt){
   FILM.tidy();
   {
     const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp||SHOTS.rush,film:FILM.on});
-    if(e&&e.region)placeCard(e);
+    // by a landmark only the landmark says its name
+    if(e&&e.region&&!UNDER.deep&&!PLACES.sites.some(b=>Math.hypot(b.x-D.p.x,b.z-D.p.z)<TYPES[b.t].r+30))placeCard(e);
     HOLLOW.step(dt,pt)
   }
   PASTURE.step(U.uC.value.x,U.uC.value.z);

@@ -237,6 +237,7 @@ function survive(dt){
   if(redraw)ores.draw();
   if(!D.on||G.out)return;
   NEEDS.step(dt);
+  FOOD.step(dt,U.uT.value);
   if(G.out)return;
   const p=D.p,mx=airMax()+(G.snack||0),
     // outside, only right beside the pod, an air plant or your rooms: power, stations and docks give no air
@@ -295,10 +296,13 @@ function storyGoal(){
     };
   if(SOLO){
     // far from home the first steps wait, and come back when you do
-    const near=!D.on||GUIDE.home(140),first=LEAKS.goal()||TROUBLE.goal()||NEEDS.urgent()||GUIDE.goal(near)||near&&TOOLBAR.goal(w);
+    const near=!D.on||GUIDE.home(140),
+      // a new piece can take the place of your only door, long after the step about doors
+      shut=near&&base.m.length&&!['room','door'].includes(GUIDE.at)&&FIX.sealed().length?['Your base needs a door. '+FIX.HOWDOOR(),100]:null,
+      first=LEAKS.goal()||TROUBLE.goal()||NEEDS.urgent()||shut||GUIDE.goal(near)||near&&TOOLBAR.goal(w);
     if(first)return first;
     // what to build next is for when you are at home. Out exploring, only what you can do out there
-    return near&&(GEAR.open&&COLONY.soon(w)||SUPPORT.goal(w)||GEAR.open&&(COLONY.goal(w)||DEPOT.goal(w)))||NEEDS.goal(w,near)||near&&POWER.goal(w)||TECH.next()||near&&STORIES.goal()||NOGOAL
+    return near&&(GEAR.open&&COLONY.soon(w)||SUPPORT.goal(w)||GEAR.open&&(COLONY.goal(w)||DEPOT.goal(w)))||NEEDS.goal(w,near)||near&&(TOWN.goal()||POWER.goal(w))||TECH.next()||near&&STORIES.goal()||NOGOAL
   }
   for(const t of['pods','turbine','kelp','terrace'])if(!has(t))return w(t);
   if(!has('spire'))return best>=20?w('spire'):[`Command Spire at 20 residents`,pop/20*100];

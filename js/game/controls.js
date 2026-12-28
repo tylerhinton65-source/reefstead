@@ -240,7 +240,7 @@ function tap(x,y,click){
   if(D.sub)return;
   if(FIX.mode)return FIX.go();
   if(D.on&&!hold&&!bp&&!G.tgt&&NEAR.act())return;
-  if(D.on&&!D.in&&!D.dry&&!hold&&!bp&&!G.tgt&&(LOOT.label()||CHIMES.label()||BONES.label()||UNDER.label()||NEEDS.label())){LOOT.label()?LOOT.open():CHIMES.act()||BONES.act()||UNDER.act()||NEEDS.cut();return}
+  if(D.on&&!D.in&&!D.dry&&!hold&&!bp&&!G.tgt&&(LOOT.label()||CHIMES.label()||BONES.label()||NEEDS.label())){LOOT.label()?LOOT.open():CHIMES.act()||BONES.act()||NEEDS.cut();return}
   if(bp){if(lastPtr=='mouse')placePart();return}
   if(D.on&&!hold&&!G.tgt&&!D.in){
     const q=D.look;
@@ -447,6 +447,22 @@ $('menuBtn').onclick=()=>{
   $('menu').hidden=!$('menu').hidden;
   helpText()
 };
+// the pause menu's three pages: what you came for is on the left, the rest is one tap away
+{
+  const S=[...$('menu').querySelectorAll('section[data-n]')],B=S.map(s=>{
+    const b=document.createElement('button');
+    b.textContent=s.dataset.n;
+    b.setAttribute('role','tab');
+    b.onclick=()=>show(s);
+    return b
+  }),show=s=>S.forEach((q,i)=>{
+    q.hidden=q!=s;
+    B[i].classList.toggle('on',q==s);
+    B[i].setAttribute('aria-selected',q==s)
+  });
+  $('mTabs').append(...B);
+  show(S[0])
+}
 const showUI=v=>{for(const i of['top','side','dock'])$(i).style.visibility=v?'':'hidden'};
 const sndT=()=>option('mSound','All sound',SOUND.on?'on':'off');
 sndT();

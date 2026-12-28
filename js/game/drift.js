@@ -19,14 +19,14 @@ const specks=(()=>{
   g.setAttribute('aS',new T.BufferAttribute(A,4));
   const u={
     uBeam,uTop:U.uTop,uDeep:U.uDeep,uT:U.uT,uDay:U.uDay,uSubM:U.uSubM,
-    uCol:{value:col('#d8fbff')},uPx:{value:300},uStir:{value:0},uSun:{value:1},uCut:{value:new T.Vector3},
+    uCol:{value:col('#d8fbff')},uPx:{value:300},uStir:{value:0},uSun:{value:1},uLid:{value:1e3},uCut:{value:new T.Vector3},
     uSeep:{value:Array.from({length:SEEPS},()=>new T.Vector3(0,-900,0))}
   };
   const m=new T.ShaderMaterial({
     transparent:true,
     depthWrite:false,
     uniforms:u,
-    vertexShader:SEA+`attribute vec4 aS;uniform float uT,uDay,uPx,uStir,uSun;uniform vec3 uCol,uCut,uSeep[${SEEPS}];uniform mat4 uSubM;
+    vertexShader:SEA+`attribute vec4 aS;uniform float uT,uDay,uPx,uStir,uSun,uLid;uniform vec3 uCol,uCut,uSeep[${SEEPS}];uniform mat4 uSubM;
 varying vec4 vC;varying vec3 vK;
 vec3 rnd3(float a){return fract(sin(vec3(a,a+1.7,a+4.1)*vec3(12.99,78.23,37.72))*43758.55)-.5;}
 void main(){
@@ -66,6 +66,7 @@ void main(){
   }
   // none of it inside a dry submarine
   if(uCut.x>0.){vec3 i=(uSubM*vec4(p,1.)).xyz;if(length(i.xy/uCut.xy)<1.08&&abs(i.z)<uCut.z*1.12)a=0.;}
+  if(p.y>uLid)a=0.;
   vec4 v=viewMatrix*vec4(p,1.);
   if(k>1.5&&k<2.5)a*=smoothstep(.9,2.4,-v.z); // no bubble right before your eyes
   gl_Position=projectionMatrix*v;
@@ -140,6 +141,7 @@ void main(){
     u.uPx.value=gl.getDrawingBufferSize(size).y*.25;
     u.uSun.value=Math.min(1,LUMA(WILDS.ray));
     const v=D.on?D.v.length():0,shell=D.sub&&D.sub.i!=1?D.sub.d.cut:null;
+    u.uLid.value=UNDER.deep&&UNDER.where=='lake'?UNDER.level:1e3; // nothing drifts in the air over the lake
     u.uStir.value=mix(u.uStir.value,clamp(v/6,0,1),.04);
     if(shell)u.uCut.value.set(...shell);
     else u.uCut.value.set(0,0,0);

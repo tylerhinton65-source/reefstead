@@ -6,12 +6,13 @@
    ever locked. `wait` is for a step that is only good to know: it passes by itself after that many seconds on show.
    say: what to do. tip: a smaller line below it. want: the piece in the build list that glows. k: how far along, 0 to 1. */
 const GUIDE=(()=>{
-const CHAPTERS=['Into the water','Your own gear','Your first room','Power, air and water','Food of your own','Ready to explore','The ruins next door','A strange signal','Some help at last','Room to grow'];
+const CHAPTERS=['Into the water','Your own gear','Your first room','Power, air and water','Food of your own','Ready to explore','The ruins next door','A strange signal','Some help at last','Room to grow','A base that runs itself'];
 const CUT=10;     // pieces to cut loose by hand before the first room
 const AIRTIP=14;  // seconds between the word about power for the night and the one about oxygen
 const LOOK=90;    // seconds on the boat before it mentions the sea
+const SIX=6;       // beds for a small base that runs itself
 const CLOSE=75;   // this near the ship you have found it
-let id='',cut=0,moved=false,planted=false,picked=false,shown=0,wait=0,lost=0,nudge=0,hum=0,ride1=0;
+let id='',cut=0,moved=false,planted=0,picked=false,cooked=false,filled=false,shown=0,wait=0,lost=0,nudge=0,hum=0,ride1=0;
 
 const press=t=>D.menu?`Pick ${t}, the one that glows`:coarse?`Tap Builder and pick ${t}`:`Press ${TOOLBAR.builderKey()} for your builder and pick ${t}`;
 const ship=()=>PLACES.sites.find(b=>b.t=='galleon');
@@ -51,16 +52,19 @@ const home=d=>D.in||D.dry||[...feetL,...(podB()?[podB()]:[])].some(q=>far(q)<d);
 // gear from the workshop: what to gather for it, then where to make it
 const shop=()=>SHIP.b?'the workshop on your boat':'the workbench in your pod';
 const craft=id=>{
-  const L=GEAR.lack(id),n=(NEEDS.TOOLS[id]||ITEMS[GEAR.LIST.find(q=>q.id==id).pic]).n.toLowerCase();
+  const L=GEAR.lack(id),n=GEAR.LIST.find(q=>q.id==id).n.toLowerCase();
   if(!L.length)return`Make ${/s$/.test(n)?'':'a '}${n} at ${shop()}`;
   const k=L[0][1]=='kelp'&&GEAR.nearKelp();
-  return`For the ${n}, cut `+L.map(([v,k])=>`${v} more ${k}`).join(', ').replace(/, (?=[^,]*$)/,' and ')+(k&&far(k)>6?LEAKS.way(k.x,k.z):'')
+  return`For the ${n}, ${L.every(l=>l[1]=='kelp')?'pick':'gather'} `+L.map(([v,k])=>`${v} more ${k}`).join(', ').replace(/, (?=[^,]*$)/,' and ')+(k&&far(k)>6?LEAKS.way(k.x,k.z):'')
 };
 const kelp=id=>GEAR.lack(id).some(l=>l[1]=='kelp');
-const KELPTIP=()=>`Kelp is the tall plant that sways. ${coarse?'Swim up to one and tap Cut kelp':'Aim at one and press E'}: your knife does the rest.`;
+const KELPTIP=()=>`Kelp is the tall plant that sways. ${coarse?'Swim up to one and tap Pick kelp':'Aim at one and press E'}.`;
 const SHOPTIP=()=>D.boat?'It is the workbench on the back deck, next to the cabin door.':'Climb aboard at the back. The workshop is on the deck, next to the cabin door.';
 const beds=()=>COLONY.L.length||3;
 const ROOMS1=()=>G.domes?['domeM','domeS','domeL']:['roomS','roomM','roomL'];
+const growing=()=>base.it.filter(q=>q.crop).length;
+const cooker=()=>{const L=base.it.filter(q=>ITEMS[q.t].cook);return L.find(q=>POWER.on(q))||L[0]};
+const cookable=()=>FOOD.IDS.some(k=>FOOD.RULES[k].from&&FOOD.raw(FOOD.RULES[k].from));
 const old=()=>!G.fh; // a game from before the first hour changed: it knows its people already
 
 /* The order of the first hour: your own gear, a small base, food you grow yourself, the ruins next door, the galleon.
@@ -77,8 +81,6 @@ const STEPS=[
     say:()=>D.boat?'Open the supply crate, on the back deck':'Go back to your boat and open the supply crate'+wayHome(),
     tip:()=>D.boat?`Walk up to the crate at the very back and ${coarse?'tap Open':'press E'}.`:'Climb aboard at the back. The crate is right there on the deck, and it holds enough to start a base.'},
   {id:'builder',in:1,boat:1,done:()=>GEAR.has('builder'),say:()=>craft('builder'),tip:()=>GEAR.lack('builder').length?rocks()+'.':SHOPTIP()},
-  {id:'knife',in:1,boat:1,want:'blade',done:()=>GEAR.has('knife'),wait:600,
-    say:()=>craft('blade'),tip:()=>GEAR.lack('blade').length?rocks()+'.':'It cuts kelp, and you need kelp for fins. '+SHOPTIP()},
   {id:'fins',in:1,boat:1,want:'fins',done:()=>GEAR.has('fins'),wait:600,
     say:()=>craft('fins'),tip:()=>kelp('fins')?KELPTIP():GEAR.lack('fins').length?rocks()+'.':SHOPTIP()},
   {id:'tank',in:1,boat:1,want:'tank',done:()=>GEAR.has('tank'),wait:600,
@@ -114,21 +116,25 @@ const STEPS=[
   {id:'food',in:4,want:()=>ROUND.farm(),done:()=>base.it.some(q=>ITEMS[q.t].grow),wait:400,
     say:()=>make(ROUND.farm(),press('the Farm dome')),
     tip:()=>short(ROUND.farm())?rocks()+'.':'Four big beds under glass. You decide what grows in them.'},
-  {id:'plant',in:4,done:()=>planted||COLONY.here||base.it.some(q=>q.crop),wait:400,
-    say:()=>'Plant something in your dome. '+FARMING.howTo(),
-    tip:()=>'Lettuce is the quickest. Come back now and then to look after it, and it is ready sooner.'},
+  {id:'plant',in:4,done:()=>planted>1||COLONY.here||growing()>1,wait:400,k:()=>Math.max(planted,growing())/2,
+    say:()=>`Plant two beds in your dome: ${Math.min(2,Math.max(planted,growing()))} of 2. `+FARMING.howTo(),
+    tip:()=>'Tomatoes are the quickest. Corn or wheat in the other one gives you something to cook. Look after them now and then, and they are ready sooner.'},
 
   // the plants need a few minutes: time for the rest of the gear
   {id:'light',in:5,boat:1,want:'light',done:()=>GEAR.has('light'),wait:300,
     say:()=>craft('light'),tip:()=>GEAR.lack('light').length?'It comes on by itself in the dark. '+rocks()+'.':SHOPTIP()},
   {id:'reb',in:5,boat:1,want:'reb',done:()=>GEAR.has('reb')||LOOT.made.has('reb'),wait:400,
     say:()=>craft('reb'),tip:()=>kelp('reb')?KELPTIP():GEAR.lack('reb').length?'It makes your air last longer. '+rocks()+'.':SHOPTIP()},
-  {id:'pick',in:5,done:()=>picked||COLONY.here||base.food>3,wait:480,
-    say:()=>base.it.some(q=>q.crop&&q.st>2)?`Something is ripe in your dome. ${coarse?'Go up to it and tap Pick':'Aim at it and press E to pick it'}`:'Look after your plants until something is ripe',
-    tip:()=>'Everything you pick goes into your stores, and you eat from them at home.'},
-  {id:'pack',in:5,want:()=>NEEDS.has('flask')?'tin':'flask',done:()=>NEEDS.has('flask')&&NEEDS.has('tin'),wait:300,
-    say:()=>craft(NEEDS.has('flask')?'tin':'flask'),
-    tip:()=>'Your base can look after itself for a while. Flask and tin fill themselves whenever you are home.'},
+  {id:'pick',in:5,done:()=>picked||COLONY.here,wait:480,
+    say:()=>base.it.some(q=>q.crop&&q.st>2)?`Something is ripe in your dome. ${coarse?'Go up to it and tap Harvest':'Aim at it and press E to pick it'}`:'Look after your plants until something is ripe',
+    tip:()=>`It goes in your backpack. ${coarse?'Tap Eat and drink':'Press Q'} when you are hungry.`},
+  {id:'cook',in:5,want:()=>cooker()?'cook':'kitchen',done:()=>cooked||COLONY.here,wait:420,
+    say:()=>!cooker()?make('kitchen',press('the kitchen, for inside your room')):!POWER.on(cooker())?'Your kitchen has no power. Move it closer, or make more':
+      cookable()?`Cook something: ${coarse?'tap Cook at':'aim at'} your kitchen${coarse?'':' and press E'}`:'Pick corn or wheat when it is ripe, and take it to your kitchen',
+    tip:()=>'Wheat becomes bread, corn goes on the grill. A cooked meal fills you twice as much.'},
+  {id:'pack',in:5,done:()=>filled&&FOOD.IDS.some(k=>FOOD.count(k)&&!FOOD.RULES[k].raw),wait:300,
+    say:()=>!filled&&!FOOD.count('bottle')?`Fill your water bottles${has('filter')?`: ${coarse?'tap Get water at':'aim at'} the water filter${coarse?'':' and press E'}`:' at a water filter'}`:'Take something to eat with you',
+    tip:()=>'They go in your quick slots. What you don\'t need, you can leave for the base: at the kitchen, a warehouse, or the food crate in your dome.'},
 
   // out of the front door (Tyler): the ruins next door, then a scooter for the long swim to the galleon
   {id:'ruins',in:6,done:()=>LOOT.made.has('scooter')||LOOT.pieces('scooter')>1,wait:480,
@@ -165,7 +171,7 @@ const STEPS=[
     say:()=>make('pad',(D.dry?'Swim outside. ':'')+press('the '+PN('pad').toLowerCase())),
     tip:()=>'This is how people get here: a boat stops overhead and a diving bell comes down to it. Put it on the sea floor near your base, with open water above.'},
   {id:'people',in:8,want:'pad',done:()=>COLONY.here,
-    say:()=>{const g=COLONY.soon(null,true);return g?g[0]:'Get your base ready for people: power, air, water, food and beds'},
+    say:()=>{const g=COLONY.soon(null,true);return g?g[0]:lit()?'Get your base ready for people: power, air, water, food and beds':'Your base has no power. Add a turbine, solar raft or battery close to it'},
     tip:()=>COLONY.ready()?COLONY.night()?'You can sleep until then, or keep building.':BELL.trip?'Look up: the bell is coming down on its cable.':'You decide who moves in.':'They need what you need: power, air, water, food and a bed.'},
   {id:'jobs',in:8,done:()=>CREW.open||old(),wait:90,
     say:()=>`${coarse?'Tap the people button':'Press T'} to see your people and choose their jobs`,
@@ -182,10 +188,34 @@ const STEPS=[
     say:()=>thin()?make('oxygen','More people than air. '+press('another oxygen generator')):
       dim()?make('battery','Not enough power for the night. '+press('a battery or a turbine')):
       'Good to know: keep enough power for the night, and enough oxygen for everyone',
-    tip:()=>`Solar stops at night, so batteries or turbines take over. One oxygen generator is enough for ${SUPPORT.OXYGEN} people, and you count too.`}
+    tip:()=>`Solar stops at night, so batteries or turbines take over. One oxygen generator is enough for ${SUPPORT.OXYGEN} people, and you count too.`},
+
+  // hour two: comfort for the people you have, a second mine so you stop cutting ore, and back to the ship for the rest
+  {id:'bath',in:10,want:()=>ROUND.now('bath'),done:()=>TOWN.has('clean')||!COLONY.here,wait:600,
+    say:()=>make(ROUND.now('bath'),D.menu?press('the '+PN(ROUND.now('bath')).toLowerCase()):'Your people would love a shower. Build them a bathroom'),
+    tip:()=>'Happy people bring new ones: at 50 happiness a boat can come every day. The people panel says what they miss.'},
+  {id:'eat',in:10,want:()=>ROUND.now('canteen'),done:()=>base.it.some(q=>ITEMS[q.t].eat)||!COLONY.here,wait:600,
+    say:()=>make(ROUND.now('canteen'),D.menu?press('the '+PN(ROUND.now('canteen')).toLowerCase()):'Give them a place to eat together: build a canteen, or put a table and chairs in a room'),
+    tip:()=>'A meal at a table counts for more than a snack standing up.'},
+  {id:'more',in:10,want:()=>['bunk',ROUND.now('dorm')],done:()=>TOWN.beds()>=SIX||!COLONY.here,wait:600,
+    say:()=>make('bunk',D.menu?press('a bed or a dorm'):`More people would come if they had somewhere to sleep. Make it ${SIX} beds: ${TOWN.beds()} of ${SIX}`),
+    tip:()=>'One bed for each. Whoever wants to come asks first, and you say yes or no.'},
+  {id:'mine2',in:10,want:'mine',done:()=>mines().length>1||!ore(),wait:480,
+    say:()=>{const o=ore();return make('mine',press('the mine')+(D.menu?'':`, and put this one on the ${o.k} deposit`+LEAKS.way(o.x,o.z)))},
+    tip:()=>'One more mine, and your people and drones do the gathering. You only cut ore yourself when you want to.'},
+  {id:'back',in:10,done:()=>old()||TECH.all('galleon'),k:()=>TECH.seek('galleon')[1],wait:1200,
+    say:()=>far(ship())<CLOSE*1.6?TECH.seek('galleon')[0]:`Your base can look after itself. Go back to the ship for the rest: ${found()} of ${TECH.finds('galleon').length} found`+LEAKS.way(ship().x,ship().z),
+    tip:()=>'All of them together, taken to your workshop, open elevators, bigger power, a bar, a pool and your first small sub.'}
 ];
-const AWAY=['ruins','scooter','signal','relic','home']; // steps that also show far from home
-const WAS={cable:'spare',hello:'jobs'}; // steps that are gone, for older saves
+// where the next mine goes: the nearest deposit of something you don't mine yet
+const ore=()=>{
+  const had=mines().map(MINES.kind),b=podB()||{x:0,z:0},d=q=>Math.hypot(q.x-b.x,q.z-b.z);
+  // iron first: most things need it
+  const k=['iron','copper','sand'].find(k=>!had.includes(k));
+  return DEPOSITS.L.filter(q=>q.k==k).sort((a,c)=>d(a)-d(c))[0]
+};
+const AWAY=['ruins','scooter','signal','relic','home','back']; // steps that also show far from home
+const WAS={cable:'spare',hello:'jobs',knife:'fins'}; // steps that are gone, for older saves
 const now=()=>STEPS.find(s=>s.id==id);
 const on=()=>G.story&&!!id;
 
@@ -218,7 +248,8 @@ function step(dt){
   // how to ride is worth saying once, not for the rest of the game
   if(!MONO.hinted&&!menuUp&&D.on&&!box.hidden&&/to ride$/.test($('goalT').textContent)&&(ride1+=dt)>40)MONO.hinted=1;
   if(!on()||menuUp||!D.on||G.out)return;
-  shown+=dt;
+  // the steps about home wait while you are away, so none of them gives up during a trip
+  if(AWAY.includes(id)||home(140))shown+=dt;
   // the shape won't fit anywhere they try: say what to look for
   if(bp&&ROOMS1().includes(bp.t)&&bp.bad&&bp.bad!='.'&&base.m.length<2){
     if((lost+=dt)>6&&nudge<3){
@@ -302,7 +333,9 @@ function paint(q){
 function note(what,n=1){
   if(what=='cut')cut+=n;
   if(what=='moved')moved=true;
-  if(what=='planted')planted=true;
+  if(what=='planted')planted+=n;
+  if(what=='cooked')cooked=true;
+  if(what=='water')filled=true;
   if(what=='picked')picked=true
 }
 // the piece that glows in the build list, and the short list it is in
@@ -310,8 +343,8 @@ const want=()=>{const w=on()&&now().want;return[].concat(typeof w=='function'?w(
 const wants=k=>want().includes(k);
 const shelf=()=>{const w=want()[0];return w?Object.keys(TABS).find(k=>TABS[k].indexOf(w)>0):''};
 // where to go, for the heading strip and the maps
-const signal=()=>!on()?null:id=='signal'||id=='relic'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&podB()?podB():null;
-const sign=()=>id=='ruins'?'Ruins':now()&&now().boat?'Workshop':'Strange signal';
+const signal=()=>!on()?null:id=='signal'||id=='relic'||id=='back'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&podB()?podB():null;
+const sign=()=>id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':'Strange signal';
 
 /* ---- saves: `gd` is only there while there are steps left ---- */
 const dumpG=()=>on()?{gd:{s:id,c:cut}}:{};
@@ -319,7 +352,8 @@ function loadG(s){
   const g=G.story&&s.gd;
   id=g?(STEPS.find(q=>q.id==(WAS[g.s]||g.s))||STEPS[0]).id:'';
   cut=g&&g.c||0;
-  moved=planted=picked=false;
+  moved=picked=cooked=filled=false;
+  planted=0;
   ride1=0;
   shown=wait=lost=nudge=hum=0;
   line=null

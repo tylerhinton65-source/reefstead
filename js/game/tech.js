@@ -24,7 +24,8 @@ const PORT=!!PARTS.harbor; // the sunken harbor counts as soon as js/parts.js ha
 const PACKS={
   galleon:{l:'the galleon',opens:['tadpole','quay','lift','bridge','solarbig','batbig','bigdome','fishfarm','bar','gym','cinema','swim','shops','workshop','bill','billt','tvt','radar','mbill','mjerry'],
     words:'the Tadpole, a small sub, with a dock to build it in, elevators, skybridges, a large solar array, battery banks, the big farm dome, the fish farm, a bar, a gym, a movie theater, a pool, shops, a workshop to keep them stocked, signs and screens, a giant billboard, and Jerry in solid gold',
-    near:75,say:'parts'},
+    near:75,say:'parts',sign:'Galleon',
+    way:'When you like: there is more of that glow in the galleon'},
   // first: these were locked in the first version already
   wreck:{l:'the sunken aircraft carrier',opens:['stop','geo','minnow','mwhale'],was:['quay'],
     words:'monorail stations, geothermal plants, the leaping whale statue, and the Minnow, a bigger and faster sub',near:115,say:'carrier',first:1,sign:'Star plate',
@@ -43,7 +44,7 @@ const PACKS={
     way:'When you like: '+(PORT?'go where all those ships were going':'the strange parts all pull the same way')},
   // side: a place to find by yourself. Nothing on the way to Atlantis waits for it, and it gives no showpiece. in: when you are there
   cave:{l:'the Lantern Deep',opens:['capout','gemout','capin','axotank'],side:1,in:()=>UNDER.deep,
-    words:'giant lantern mushrooms and crystal clusters for the sea floor, a mushroom lamp for your rooms, and a tank with a very small axolotl in it',near:170,say:'deep'},
+    words:'lantern willows and crystal clusters for the sea floor, a lantern plant for your rooms, and a tank with a very small axolotl in it',near:170,say:'deep'},
   // the four plants are a first proposal: change opens and words together
   babylon:{l:'the Hanging Gardens',opens:['edentree','edenpillar','edenpot','edenbowl'],side:1,
     words:'coral trees and tall pillar corals for the sea floor, a small coral tree in a glazed pot, and a hanging garden in a golden stand for your rooms',near:240,say:'eden'}
@@ -124,7 +125,8 @@ const goal=()=>{
 const target=()=>{
   if(!tree()||G.dev)return'';
   const L=MAIN,i=L.findIndex(l=>!opened(l));
-  return i>0&&!all(L[i])?L[i]:''
+  // in a new game the first find already opens the colony, so the ship itself is worth pointing to until it is empty
+  return(i>0||i==0&&G.fh==2&&!GUIDE.at)&&!all(L[i])?L[i]:''
 };
 const signal=()=>{
   const l=target();
