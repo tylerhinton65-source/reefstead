@@ -194,7 +194,7 @@ function find(near,wall=/^(solid|win)$/){
   const round=/^(solid|win|pano)$/; // between the windows of a dome there is always a bit of wall
   const L=[];
   for(const m of base.m){
-    if(m.todo||!/^(room[SML]|pod|dome)$/.test(m.t))continue;
+    if(m.todo||!/^(room[SML]|dome[SM])$/.test(m.t))continue;
     for(const[i,k]of cellsOf(m))for(let d=0;d<4;d++){
       if(!(ROUND.soft(m)?round:wall).test(edge(m,i,k,d)))continue;
       const q=spotOn(m,i,k,d),{x,z,sx,sz}=q,y=m.y0+m.l*LV;

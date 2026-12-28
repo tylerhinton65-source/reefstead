@@ -1,5 +1,5 @@
 /* The domes a base begins with (Tyler, Dec 27 2026: early bases looked blocky next to the towers). One global: DOMEKIT.
-   - pod and dome have solid walls with big round windows under a glass eye. domeL and domeF, the farm, are glass from the sill up.
+   - domeS and domeM have solid walls with big round windows under a glass eye. domeL and domeF, the farm, are glass from the sill up.
    - They cover whole squares and join the same corridors as every room: a short porch reaches from the round wall to the square's edge.
      On the two by two domes both sides of a corner square lead to the same bit of wall, so only one of them can have a doorway.
    - The wall goes straight up for two metres, so furniture can stand against it. How that works is in js/game/domes.js.
@@ -62,8 +62,8 @@ const loop=(k,P,r,c,g=0,n=8,kind)=>k.add(new T.TubeGeometry(new Loop(P),P.length
 /* ---- the domes. R: how wide, up: how high the wall stands straight, cap: how high the roof is above that, eye: the round window
    on top. high: how much open water it needs above its floor ---- */
 const DOMES={
-  pod:{n:'Small dome',w:1,R:2.4,up:1.9,cap:1.75,eye:.95},
-  dome:{n:'Dome',w:2,R:4.6,up:2,cap:3,eye:2.75},
+  domeS:{n:'Small dome',w:1,R:2.4,up:1.9,cap:1.75,eye:.95},
+  domeM:{n:'Dome',w:2,R:4.6,up:2,cap:3,eye:2.75},
   domeL:{n:'Large dome',w:3,R:7.05,up:2.1,cap:4.9,glass:1},
   domeF:{n:'Farm dome',w:2,R:4.6,up:2,cap:3.2,glass:1,farm:1}
 };
@@ -148,7 +148,7 @@ function dome(k,sp){
       sheet(k,(x,t)=>roof(dep,x,g0+(eyeF-g0)*t),span(0,1,8).map(t=>span(0,TAU*R,80).map(x=>[x,t])),dep?'#f3f2ec':col,kind,flip,dep?.16:0)
     }
     k.indoor=false;
-    rim(WTOP+.02,-.012,.035,TEA,1);
+    rim(WTOP+.02,-.045,.045,TEA,1);
     const[er,ey]=[Q.eye,up+cap*S(eyeF)];
     k.to(er+.02,.13,0,ey+.02,0,SILVER,0,PI/2,0,TAU,64);
     k.to(er+.2,.03,0,ey+.02,0,'#a8f4ff',1,PI/2,0,TAU,64);

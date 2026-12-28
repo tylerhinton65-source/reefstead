@@ -391,7 +391,7 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 
 ## Domes: the first rooms of a new game (`js/domes.js` models, `DOMEKIT`; `js/game/domes.js` rules, `ROUND`)
 Tyler picked this look on Dec 27 2026 ("Solid homes, glass large dome"), because early bases were square next to round towers.
-- `dome` (2 by 2 squares), `pod` (1 by 1) and `domeL` (3 by 3) are rooms, `domeF` is the farm. `dome` and `pod` have solid walls with round windows; `domeL` and `domeF` are glass. Sizes are in `DOMES`.
+- `domeM` (2 by 2 squares), `domeS` (1 by 1) and `domeL` (3 by 3) are rooms, `domeF` is the farm. `domeM` and `domeS` have solid walls with round windows; `domeL` and `domeF` are glass. Sizes are in `DOMES`.
 - **Which game has what:** `G.domes` (saved as `dm`, set in `START_STORY`) hides the square rooms and the square farm dome from the build list (`ROUND.gone`). Games without it keep those and can build the three round rooms as well. Nothing that is already built ever changes. `ROUND.first()` and `ROUND.farm()` say which piece a goal should name.
 - They are `sky` pieces like the towers, with `soft`: the round wall, the doors and the water level come from `SKY`.
 - **Doors:** in the middle of each side, but a 2 by 2 dome opens near its four corners. Both sides of a corner square lead to the same bit of wall, so only one can be used: `ROUND.corners` closes the other (`m.no`) whenever the base changes, and `ROUND.taken` tells the player before they build. A porch reaches from the wall to the square's edge.

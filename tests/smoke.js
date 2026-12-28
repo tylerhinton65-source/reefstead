@@ -1081,9 +1081,9 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   // the domes a new game builds with: they join at their corners once, you can walk through every door, a hatch lets you in, filling keeps the doors free, and old games keep square rooms
   await run('round rooms',`const wrong=[],want=(q,t)=>q||wrong.push(t),B=F.base,was=G.domes;let y0=-99;for(let x=-50;x<=0;x+=2)for(let z=-8;z<=30;z+=2)y0=Math.max(y0,F.H(x,z));y0+=.9;
     const at=(m,dm=1)=>{F.load({v:1,story:1,ox:1,kit:1,dm,time:.5,best:0,b:[['pod',0,0,.7,0],['turbine',-60,-14,0,0],['turbine',-26,-24,0,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m,f:[],it:[],food:0},pw:{v:1}});F.podOut();F.setDev(false)};
-    at([['dome',-6,2,0,y0,0,{'-5,3,0':'hatch','-6,2,2':'solid'}],['hall',-7,2,0,y0,1,{}],['domeF',-9,2,0,y0,0,{}],['hall',-4,2,0,y0,1,{}],['domeL',-3,1,0,y0,0,{}],['hall',-2,4,0,y0,0,{}],['pod',-2,5,0,y0,0,{}]]);go(.1);
+    at([['domeM',-6,2,0,y0,0,{'-5,3,0':'hatch','-6,2,2':'solid'}],['hall',-7,2,0,y0,1,{}],['domeF',-9,2,0,y0,0,{}],['hall',-4,2,0,y0,1,{}],['domeL',-3,1,0,y0,0,{}],['hall',-2,4,0,y0,0,{}],['domeS',-2,5,0,y0,0,{}]]);go(.1);
     const d=B.m[0];want(edge(d,-5,2,1)=='door'&&edge(d,-5,2,2)=='tube','one corner has two ways: '+edge(d,-5,2,2));want(!F.fitStruct('hall',-6,4,0,0).bad,'no room for a corridor: '+F.fitStruct('hall',-6,4,0,0).bad);want(/corner/.test(F.fitStruct('hall',-5,1,0,0).bad||''),'a second corridor in one corner');
-    want(/top of a dome/.test(F.fitStruct('hall',-6,2,1,0).bad||'')&&F.fitStruct('dome',-6,2,1,0).bad,'something fits on a dome');want(!FIX.sealed().length,'no way in');
+    want(/top of a dome/.test(F.fitStruct('hall',-6,2,1,0).bad||'')&&F.fitStruct('domeM',-6,2,1,0).bad,'something fits on a dome');want(!FIX.sealed().length,'no way in');
     const S=.25,x0=-25,z0=15+hatchOff(d,-5,3)[0],seen=new Set(['0,0']),Q=[[0,0]],got=new Set;want(canStand(x0,z0,y0),'you cannot stand behind the hatch');
     while(Q.length){const[a,b]=Q.pop();got.add(cellAt(x0+a*S,y0+.2,z0+b*S)?.m);for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=(a+u)+','+(b+v);if(!seen.has(n)&&canStand(x0+(a+u)*S,z0+(b+v)*S,y0)){seen.add(n);Q.push([a+u,b+v])}}}
     want(B.m.every(m=>got.has(m)),'cannot walk to '+B.m.filter(m=>!got.has(m)).map(m=>m.t));
@@ -1092,7 +1092,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     D.dry=true;D.feet=y0;D.p.set(-26,y0+1.62,14);D.v.set(0,0,0);D.yaw=0;D.pit=-.35;F.beginPart('bunk');go(.1);const no=F.bp&&F.bp.bad;want(F.bp&&/^$|doorway|solid|not|more/i.test(no),'a bed: '+no);const e=F.bp&&Math.hypot(F.bp.x+27.5,F.bp.z-12.5);want(e<4,'the bed is in the wall: '+e);F.cancel();
     LEAKS.load({});let k=0;do{LEAKS.load({});LEAKS.start(true)}while(LEAKS.leak&&LEAKS.leak.m!=d&&k++<40);want(LEAKS.leak&&canStand(LEAKS.leak.sx,LEAKS.leak.sz,y0),'a dome never leaks, or out of reach');LEAKS.load({});
     F.podIn();F.podOut();const j=JSON.stringify(F.dump().base.m),o=JSON.parse(JSON.stringify(F.dump()));F.load(o);want(o.dm==1&&JSON.stringify(F.dump().base.m)==j,'not saved the same');
-    want(['dome','pod','domeL','domeF'].every(MAGPIE.known)&&!['roomS','roomM','roomL','farmdome'].some(MAGPIE.known),'the wrong rooms in a new game');at([['roomS',-6,2,0,y0,0,{}]],0);want(['roomS','roomM','roomL','farmdome','dome'].every(MAGPIE.known)&&!G.domes&&F.dump().dm==null,'an old game lost its rooms');want(START_STORY.dm==1,'new games start without domes');G.domes=was;
+    want(['domeM','domeS','domeL','domeF'].every(MAGPIE.known)&&!['roomS','roomM','roomL','farmdome'].some(MAGPIE.known),'the wrong rooms in a new game');at([['roomS',-6,2,0,y0,0,{}]],0);want(['roomS','roomM','roomL','farmdome','domeM'].every(MAGPIE.known)&&!G.domes&&F.dump().dm==null,'an old game lost its rooms');want(START_STORY.dm==1,'new games start without domes');G.domes=was;
     return{n,fail:wrong.join(', ')}`);
   // signs: hang one over the door, write on it with real keys, and find it again after moving and loading
   // the big farm dome: joins a small room, every bed can be reached, and the small beds of an old save grow where they stand, unless furniture is in the way

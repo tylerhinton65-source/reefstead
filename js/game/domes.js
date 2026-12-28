@@ -15,7 +15,7 @@ const turnOf=a=>((a%TAU)+TAU)%TAU;
 /* ---- which rooms are in the build list. Games from before Dec 28 2026 keep the square ones, and can build the domes too ---- */
 const SQUARE=['roomS','roomM','roomL','farmdome'];
 const gone=t=>G.domes?SQUARE.includes(t):t=='domeF';
-const first=()=>G.domes?'dome':'roomS',farm=()=>G.domes?'domeF':'farmdome';
+const first=()=>G.domes?'domeM':'roomS',farm=()=>G.domes?'domeF':'farmdome';
 
 /* ---- doors ---- */
 // the two outer sides of a corner square

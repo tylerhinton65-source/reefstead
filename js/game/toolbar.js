@@ -253,7 +253,7 @@ function goal(w){
   if(G.dev||Math.min(NEEDS.S.food,NEEDS.S.water)<low)return null;
   if(!base.m.length){
     const t=ROUND.first();
-    if(!short(t))return[up(how(t=='dome'?'a Dome':'a Small room')),100];
+    if(!short(t))return[up(how(t=='domeM'?'a Dome':'a Small room')),100];
     return G.kit?w(t):[SHIP.b?'Open the supply crate, up on deck at the back':'Open the supply crate in your pod, on the bench beside the hatch',0]
   }
   if(FIX.sealed().length)return['Your room needs a door. '+FIX.HOWDOOR(),100];

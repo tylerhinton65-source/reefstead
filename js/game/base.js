@@ -11,8 +11,8 @@ Object.assign(COST,{
   roomM:[8,6,2],
   roomL:[14,10,3],
   // the domes a new game builds with (js/domes.js)
-  pod:[4,3,1],
-  dome:[6,5,1],
+  domeS:[4,3,1],
+  domeM:[6,5,1],
   domeL:[14,13,3],
   domeF:[6,8,2],
   hatch:[2,1,0],
@@ -74,7 +74,7 @@ Object.assign(COST,{
 const TABS={
   city:['City'],
   tools:['Tools','multi','blade','claw','flask','tin'],
-  rooms:['Rooms','dome','pod','domeL','roomS','roomM','roomL','depotS','depot','found'],
+  rooms:['Rooms','domeM','domeS','domeL','roomS','roomM','roomL','depotS','depot','found'],
   join:['Corridors, doors and stairs','hall','turn','ramp','bridge','hatch','stairs','ladder','lift'],
   walls:['Walls and windows','pano','win','solid'],
   tall:['Towers and dome','round','long','wide','oval','twist','spire','grand','lift'],
