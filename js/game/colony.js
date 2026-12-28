@@ -356,7 +356,7 @@ const homeAt=()=>{const h=hatches()[0];return h?doorOut(h,v1):camp({i:0},v1)};
 // enough food put by for everyone, so what is ripe can stay on the plant
 const stocked=c=>{const[a,b]=c.role=='farm'?TUNE.stock:TUNE.store;return base.food>=a+b*L.length};
 const JOBS=[
-  {id:'farm',n:'Farm',t:'Pick, plant again and look after the plants, so they grow twice as fast. With enough food in store, ripe plants wait.',none:'Nothing to grow in yet. Build a farm dome, a grow bed or a fish farm.',room:()=>base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q)).length,find(c){
+  {id:'farm',n:'Farm',t:'Plant, pick and look after the plants, so they grow twice as fast. With enough food in store, ripe plants wait.',none:'Nothing to grow in yet. Build a farm dome, a grow bed or a fish farm.',room:()=>base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q)).length,find(c){
     let b=null,bs=0;
     for(const q of base.it){
       const d=ITEMS[q.t];
@@ -364,6 +364,7 @@ const JOBS=[
       if(!d.grow&&!fish)continue;
       const key='farm'+Math.round(q.x*4)+','+Math.round(q.z*4)+','+Math.round(q.y);
       if(taken(c,key))continue;
+      if(!fish&&FARMING.free(q,c))continue;
       const ripe=fish||!q.crop||stage(q)>2;
       if(ripe&&(fish||q.crop)&&stocked(c))continue;
       const s=(ripe?10:c.role=='farm'?2-q.age/CROPS[q.crop].time:0);
@@ -371,20 +372,17 @@ const JOBS=[
       const w=Math.max(d.w,d.d)/2,p=q.out?new T.Vector3(q.x+Math.sin(q.r)*(d.d/2+.7),q.y+HIP+.2,q.z+Math.cos(q.r)*(d.d/2+.7)):standBy(q.x,q.z,q.y,w*.7+.3,q.r);
       if(!p)continue;
       bs=s;
-      b={key,x:p.x,y:p.y,z:p.z,yaw:Math.atan2(q.x-p.x,q.z-p.z),out:!!q.out,pose:'bed',score:ripe?3:.4,text:fish?'Bringing in the fish':ripe?'Picking what\'s ready':'Looking after the plants',step(c,dt){
+      b={key,x:p.x,y:p.y,z:p.z,yaw:Math.atan2(q.x-p.x,q.z-p.z),out:!!q.out,pose:'bed',score:ripe?3:.4,text:fish?'Bringing in the fish':!q.crop?'Planting':ripe?'Picking what\'s ready':'Looking after the plants',step(c,dt){
         if(!base.it.includes(q))return true;
         if(fish){
           if(c.t<2.5)return false;
           FISHFARM.collect(q,c);
           return true
         }
-        if(!q.crop){if(c.t<2)return false;q.crop=ITEMS[q.t].tree?'orange':'lettuce';q.age=0;showCrop(q);return true}
+        if(!q.crop){if(c.t<2)return false;FARMING.plant(q,FARMING.choose(q));return true}
         if(stage(q)>2){
           if(c.t<2.5)return false;
-          const n=yieldOf(q);
-          base.food+=n;
-          q.age=CROPS[q.crop].back||0;
-          showCrop(q);
+          FARMING.pick(q,true);
           resHud();
           return true
         }
