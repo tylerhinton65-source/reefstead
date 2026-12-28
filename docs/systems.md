@@ -492,6 +492,11 @@ Dev mode only: "Open the finished city" in the pause menu starts a new game call
 - **Air, power and water cover everybody** (Tyler, Dec 28 2026: "add another oxygen generator or anything needed"). `SAND` has 8 oxygen generators (air for 74, 61 live there), 3 water filters and a battery bank, and `TURBINES` leave about 37 kW to spare. More people or more power use needs more of them: the smoke step 'finished city, sixty people' fails when air or power gets short. In dev mode air is always full, so test with `setDev(false)`.
 - **It keeps itself up to date.** A city remembers its plan and what stood in it (`G.show`, saved as `city`). After you change the plan, a city nobody built on is made anew in the same save the next time it is opened, and keeps what the player found and carried. One with changes is left alone, and a line offers the newest. There is no version number to raise: `PLAN` is worked out from the plan itself.
 
+### The lava city (`js/game/embercity.js`, `EMBERCITY`)
+A second ready-made city, in Hearth Hollow (Tyler, Dec 28 2026: one in the lava biome for the video, "make sure it looks diff enough"). Dev mode only: "Open the lava city" in the pause menu. Slim spires pressed together and joined in the air, glass domes at their feet, mines on the ore and geothermal plants on the vents. On purpose it has no great dome and no monorail, because those belong to the finished city.
+- The file holds only the plan. `SHOWCASE.add(plan)` makes it a city like the first one, which updates itself the same way; `G.show.id` in a save says which it is. Another city is another file like this.
+- Squares are counted from the middle of the hollow. `EMBERCITY.at(x,y,z)` gives the place in the sea, `EMBERCITY.stage(time)` puts it on the screen for a shot, without a save. It looks best from the southwest over the lava pool, just after sunset (`.783`).
+
 ## Stairs and ladders
 Aim at the floor of an upper room and they go down to the room below; anywhere else they go up. The spiral stairs end in a landing over the last gap (`stepH`, `STEPOFF`), and the rail leaves that side open. `railing` keeps you and the colonists from walking through the rails; you get on below `STEPON` and off past `STEPOFF`.
 
