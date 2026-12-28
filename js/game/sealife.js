@@ -8,6 +8,7 @@
 const SEALIFE=(()=>{
 const v=new T.Vector3,w=new T.Vector3,face=new T.Vector3,m=new T.Matrix4,n4=new T.Matrix4,q4=new T.Quaternion,e=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3;
 const wander=t=>Math.sin(t)*.6+Math.sin(t*1.7+2)*.4;
+const going=new T.Vector3,spot0=new T.Vector3; // how fast you swim, and where you were
 const outside=()=>D.on&&!D.dry&&!D.in&&!SWIMMERS.inside;
 
 /* ---- sea lions ---- */
@@ -61,11 +62,36 @@ function lion(q,dt,t){
     q.goal.set(c.x+Math.sin(a)*wide,c.y+.4+2.1*wander(t*.6+q.i*5),c.z+Math.cos(a)*wide);
     pace=clamp(2+q.goal.distanceTo(p)*1.1,2.5,9);
     if(q.left<0){
-      if(!boat&&!lions.L.some(o=>o!=q&&o.mode=='look')&&R()<.6)mode(q,'look',14);
+      if(!boat&&!lions.L.some(o=>o!=q&&/look|side/.test(o.mode))&&R()<.6)mode(q,'side',11);
       else mode(q,'dash',2.6)
     }
+  }else if(q.mode=='side'){
+    // it comes up beside you to see what you are, never in front of you, and swims along when you move
+    // (Tyler, Dec 28 2026: "the sea lions that stop in front of you kind of get in the way")
+    const speed=Math.hypot(going.x,going.z);
+    if(!q.beside){
+      cam.getWorldDirection(face);
+      q.beside=(p.x-c.x)*-face.z+(p.z-c.z)*face.x<0?1:-1;
+      q.way=Math.atan2(face.x,face.z)
+    }
+    if(speed>1)q.way+=Math.atan2(Math.sin(Math.atan2(going.x,going.z)-q.way),Math.cos(Math.atan2(going.x,going.z)-q.way))*Math.min(1,dt*3);
+    const a=q.way+q.beside*.85;
+    v.set(c.x+Math.sin(a)*4.6,c.y+.25+.35*wander(t*.7+q.i),c.z+Math.cos(a)*4.6);
+    q.act={go:true};
+    const far=v.distanceTo(p);
+    q.goal.copy(v).addScaledVector(going,.5);
+    if(far<1.6&&!q.said){
+      q.said=true;
+      q.left=4;
+      SOUND.bark(.7,-q.beside*.35);
+      q.puff=3
+    }
+    // it never quite stops: drifting past when you hold still, keeping up when you swim
+    if(q.said&&speed<1)q.goal.set(c.x+Math.sin(a+q.beside*1.2)*5,c.y+.3,c.z+Math.cos(a+q.beside*1.2)*5);
+    pace=q.said?Math.max(1.1,speed):clamp(speed+far*1.4,1.5,9);
+    if(q.left<0||far>16&&q.said)mode(q,'dash',2.4)
   }else if(q.mode=='look'){
-    // up to your face, to see what you are
+    // called with U or by a film shot: up to your face
     cam.getWorldDirection(face);
     v.copy(c).addScaledVector(face,3.4);
     v.y-=.1;
@@ -111,6 +137,7 @@ function lion(q,dt,t){
     if(q.left<0)mode(q,'loop',5+R()*7)
   }else pace=7;
   if(q.mode!='look')q.there=false;
+  if(q.mode!='side')q.beside=0;
   if(q.mode!='dash')q.off=false;
   push(q.goal,1.2);
   const x=p.x,y=p.y,z=p.z;
@@ -118,7 +145,20 @@ function lion(q,dt,t){
   // never closer than this, however fast it goes
   if(!boat){
     const gap=w.copy(p).sub(c).length()||.01;
-    if(gap<2.3)p.addScaledVector(w,Math.min(2.3-gap,dt*7)/gap)
+    if(gap<2.3)p.addScaledVector(w,Math.min(2.3-gap,dt*7)/gap);
+    // out of your way when you swim towards it
+    const speed=going.length();
+    if(speed>1&&gap<8){
+      face.copy(going).divideScalar(speed);
+      const ahead=w.dot(face),clear=2.4;
+      if(ahead>0){
+        w.addScaledVector(face,-ahead);
+        let off=w.length();
+        if(off<.05)w.set(-face.z,0,face.x).multiplyScalar(off=1);
+        if(off<clear)p.addScaledVector(w,Math.min(clear-off,dt*6)/off);
+        if(off<clear&&q.there)mode(q,'dash',2.4)
+      }
+    }
   }
   if(solidAt(p.x,p.y,p.z)&&!solidAt(x,y,z))p.set(x,y+dt,z);
   if(q.puff>0&&(q.puff-=dt*4)>0&&R()<dt*14)bubble(p.x+Math.sin(q.yaw)*1.6*q.s,p.y+.1,p.z+Math.cos(q.yaw)*1.6*q.s,1,.1);
@@ -270,6 +310,11 @@ function swimTeam(k,dt,t){
 function step(dt,t){
   const free=outside();
   quiet-=dt;
+  // your own speed, worked out from where you are (0 after a jump to another place)
+  w.copy(D.p).sub(spot0).divideScalar(Math.max(dt,.001));
+  spot0.copy(D.p);
+  if(w.length()>30)w.set(0,0,0);
+  going.lerp(w,Math.min(1,dt*6));
   if((clock-=dt)<0){
     here=!here;
     clock=here?STAY:AWAY[0]+R()*(AWAY[1]-AWAY[0])
@@ -312,7 +357,7 @@ function hello(){
     SWIMMERS.bringIn(q,16);
     q.on=true
   }
-  for(const o of lions.L)if(o!=q&&o.mode=='look')mode(o,'dash',2);
+  for(const o of lions.L)if(o!=q&&/look|side/.test(o.mode))mode(o,'dash',2);
   q.there=false;
   mode(q,'look',14);
   return q
