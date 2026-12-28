@@ -639,14 +639,20 @@ async function take(L,name='clips',to={}){
     },
     async take(first,S,n){
       if(to.take)return to.take(S,n);
+      let pic;
       if(first){
+        // the drawing is gone from the screen's canvas as soon as anything is waited for, and the first picture would be black
+        pic=document.createElement('canvas');
+        pic.width=gl.domElement.width;
+        pic.height=gl.domElement.height;
+        pic.getContext('2d').drawImage(gl.domElement,0,0);
         if(q&&q.size+S.sec*RATE/8>MOST)await close(false);
         if(!q&&!(q=await SHOTS.camera(RATE,W,H9)))throw Error('This computer has no way to make the video file.');
         if(marks.length)marks.at(-1)[2]=q.n;
         marks.push([S.id,q.n,0]);
         good.push(S.id)
       }
-      await q.take(first)
+      await q.take(first,pic)
     }
   };
   try{
