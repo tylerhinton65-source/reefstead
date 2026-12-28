@@ -349,7 +349,7 @@ function step(dt){
   SHOVE.step(dt);
   TRAIN.step(dt);
   SMOKERS.step(dt);
-  for(let i=0;i<NB;i++)if(bub.p[i*3+1]>-900){bub.p[i*3+1]+=bub.v[i]*dt;bub.p[i*3]+=Math.sin(t*3+i)*dt*.5;if(bub.p[i*3+1]>62)bub.p[i*3+1]=-999}
+  for(let i=0;i<NB;i++)if(bub.p[i*3+1]>-900){bub.p[i*3+1]+=bub.v[i]*dt;bub.p[i*3]+=Math.sin(t*3+i)*dt*.5;if(bub.p[i*3+1]>62||UNDER.deep&&UNDER.pops(bub.p[i*3],bub.p[i*3+1],bub.p[i*3+2]))bub.p[i*3+1]=-999}
   bub.m.geometry.attributes.position.needsUpdate=true;
   const labs=city.b.filter(b=>b.t=='lab').length,nS=Math.min(MAXS,6+labs*2);
   bulks();

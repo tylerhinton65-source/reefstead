@@ -37,7 +37,7 @@ const cave=(o={})=>new T.ShaderMaterial({uniforms:u,...o,
   void main(){
     vec4 q=vec4(position,1.);vC=color;vM=mk;vN=normal;
     #ifdef USE_INSTANCING
-    float sw=min(1.,position.y)*max(0.,position.y);
+    float sw=position.y<0.?position.y*position.y*length(instanceMatrix[1].xyz)*.55:min(1.,position.y)*position.y;
     q=instanceMatrix*q;vec3 w0=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
     q.xz+=vec2(sin(uT*.9+w0.x*.7+position.y),cos(uT*.7+w0.z*.8+position.y))*.09*sw;
     vN=mat3(instanceMatrix)*vN;vC*=instanceColor;vL=iL;vD=iD;
@@ -91,12 +91,21 @@ const cave=(o={})=>new T.ShaderMaterial({uniforms:u,...o,
       o=mix(deepc,c,in1*.55+in2*.3)*(.22+.55*vM.x*(1.+.6*near+2.6*wv))+c*(L*.38+lamp*.7);
       o+=mix(c,vec3(1.),.35)*(shard*.5+f*.7+line*.75+bev*.16)*(.7+.5*near+2.*wv)+vL*pow(max(dot(N,H),0.),50.)*dl*1.3;
       o+=vec3(1.)*pow(max(dot(N,normalize(E-uF*.6)),0.),90.)*t*1.4;
+    }else if(k>31.5&&k<32.5){ // threads of light: drops of it run down them
+      float dr=fract(vP.y*.16+uT*.13+fract(vP.x*.37+vP.z*.29)*3.),run=smoothstep(.0,.12,dr)*smoothstep(.3,.12,dr);
+      o=c*(L*.35+lamp*.6)+c*vM.x*(.62+.95*run)*(1.+.5*near+2.4*wv)+c*run*.35;
     }else{
+      if(k>32.5){ // bark: long grooves, with light rising in the deepest
+        vec4 z=n4(vP*vec3(2.1,.42,2.1));N=normalize(N-(z.xyz*vec3(1.,.3,1.)-N*dot(z.xyz,N))*.55);
+        float gr=smoothstep(.13,.0,abs(z.w-.5)),up=.5+.5*sin(vP.y*1.1-uT*.9+z.w*7.);
+        c*=.55+.85*z.w;nl=max(dot(N,normalize(vD+1e-4)),0.);L=vL*mix(1.,.35+1.35*nl,dl);L=mix(vec3(dot(L,vec3(.34))),L,.45)*.6;
+        add+=mix(vec3(.25,.95,.8),c*3.,.35)*gr*gr*(.1+.4*up*up+1.4*wv)*(.35+vM.x*3.);
+      }
       float rim=pow(1.-nv,3.);
       o=c*(L+lamp)+add+vL*wet*pow(max(dot(N,H),0.),26.)*dl*1.3+wet*lamp*pow(max(dot(N,E),0.),20.)*.6;
       float gl=vM.x*(1.+1.1*near+2.6*wv);
       o+=c*gl*1.05;
-      if(k>30.5){vec4 z=n4(vP*vec3(1.1,.5,1.1));o=c*(L*.85+lamp)*(.55+.7*z.w)+c*(gl*(.35+.8*smoothstep(.35,.8,z.w))+rim*.75*(1.+2.*wv))+vL*pow(max(dot(N,H),0.),14.)*dl*.35;} // caps: light shines through
+      if(k>30.5&&k<31.5){float net=smoothstep(.15,.6,n4(vP*vec3(4.,.22,4.)).w);o=c*(L*.4+lamp*.7)*(.75+.25*net)+c*(gl*(.78+.22*net)+rim*.5*(1.+2.*wv))+vL*pow(max(dot(N,H),0.),14.)*dl*.2;o/=1.+max(0.,dot(o,vec3(.34))-.7)*.8;} // paper: light shines through, with fibers in it
       else if(k>8.5)o+=c*rim*.35*(1.+vM.x*2.);
     }
     gl_FragColor=vec4(misty(o,d),1.);
@@ -204,13 +213,7 @@ function*make(){
     add(r.value,mCave,1e9,top&&a[1]+tile>-4?mouth:g);
     yield
   }
-  for(let i=0;i<K.giants.length;i+=2){
-    const k=new Kit;
-    K.giant(k,K.giants[i],!coarse&&level<3);
-    if(K.giants[i+1])K.giant(k,K.giants[i+1],!coarse&&level<3);
-    yield;
-    yield*kitted(k,55)
-  }
+  yield*trees();
   for(let i=0;i<K.beams.length;i+=60){
     const k=new Kit;
     for(const b of K.beams.slice(i,i+60))K.crystal(k,b.a,b.b,b.r,b.c,b.id,!b.small);
@@ -228,7 +231,7 @@ function*make(){
   pools();
   dust();
   DEEPLIFE.make(g,{mCave,u,K});
-  yield*DEEPLIFE.camp(kitted);
+  yield*DEEPCAMP(g,kitted);
   TECH.dress('cave')
 }
 // the shaft ends at the sand
@@ -240,6 +243,52 @@ function trim(q){
     if(y<.12)I.push(q.i[i],q.i[i+1],q.i[i+2])
   }
   q.i=I
+}
+// the trees: wood and lanterns are one piece each, the threads of light one leaf shape drawn hundreds of times
+function*trees(){
+  const o=[0,0,0,0,0,0],glow=[],pale=new T.Color('#f2fff4'),dim=c=>'#'+cA.set(c).multiplyScalar(.3).getHexString();
+  const G=(coarse?[[6,1.5],[10,1.6],[16,1.8]]:[[10,1],[24,1],[44,1.1]]).map(q=>WILLOWS.strandGeo(...q));
+  for(const m of K.giants){
+    const k=new Kit;
+    WILLOWS.build(k,m,!coarse&&level<3);
+    yield;
+    yield*kitted(k,55);
+    if(m.kind=='hook'){glow.push([m.x+m.lx,m.y+m.h+m.H*.35,m.z+m.lz,dim(m.c),m.R*4]);continue}
+    for(const[x,y,z,r]of m.lit)glow.push([x,y,z,dim(m.lamp),r*9]);
+    const isle=m.id>=900,L=[[],[],[]];
+    for(const q of WILLOWS.strands(m,coarse?.35:level>2?.5:level?.7:1)){
+      let[x,y,z,l]=q;
+      // over an island they stay above your head, over the lake just above the water
+      if(isle)l=Math.min(l,y-Math.max(K.LEVEL+.35,m.y+(Math.hypot(x-m.x,z-m.z)<13?1.6:-9)));
+      if(l<.4||K.cav(x,y,z)>-.25||K.air.some(a=>Math.hypot(x-a.x,z-a.z)<a.r*1.3&&y-l<a.top+2&&y>a.y-3))continue;
+      while(l>.6&&K.cav(x,y-l,z)>-.25)l-=.5;
+      L[l>4.2?2:l>1.6?1:0].push([x,y,z,l])
+    }
+    yield;
+    for(let e=0;e<3;e++){
+      const n=L[e].length;
+      if(!n)continue;
+      const g0=G[e].clone(),im=new T.InstancedMesh(g0,mCave,n),iL=new Float32Array(n*3),iD=new Float32Array(n*3);
+      L[e].forEach(([x,y,z,l],i)=>{
+        qA.setFromAxisAngle(UPV,i*2.4);
+        im.setMatrixAt(i,mA.compose(vA.set(x,y,z),qA,vB.set(1+l*.05,l,1+l*.05)));
+        im.setColorAt(i,cA.set(m.c).lerp(pale,.12+.4*hash(i,m.id)));
+        K.shine(x,y-l*.5,z,0,0,1,o,.8);
+        iL.set(o.slice(0,3),i*3);
+        iD.set(o.slice(3),i*3)
+      });
+      g0.setAttribute('iL',new T.InstancedBufferAttribute(iL,3));
+      g0.setAttribute('iD',new T.InstancedBufferAttribute(iD,3));
+      im.computeBoundingSphere();
+      im.matrixAutoUpdate=false;
+      g.add(im);
+      pieces.push({m:im,c:im.boundingSphere.center.clone(),r:im.boundingSphere.radius,far:m.R>6||isle?1e9:60});
+      yield
+    }
+  }
+  const h=new T.Points(haloGeo(glow),mHalo);
+  h.renderOrder=4;
+  g.add(h)
 }
 // plants: each kind once, drawn in many places. Every cave has its own, so what is out of sight costs nothing
 function*sow(){
@@ -304,13 +353,19 @@ function dust(){
     const R=[K.WOOD,K.WOOD,K.VAULT,K.LAKE][i%4],a=hash(i,1)*TAU,r=Math.sqrt(hash(i,2))*.95,x=R.x+Math.sin(a)*r*R.rx,z=R.z+Math.cos(a)*r*R.rz,y=R.y+(hash(i,3)*1.7-.9)*R.ry;
     if(K.cav(x,y,z)<-.5)dot(x,y,z,(R==K.VAULT?K.ICE:R==K.LAKE?K.WARM:K.HUE)[i%3],.5+hash(i,4)*1.3)
   }
-  // the river: every dot runs a few metres along the tunnel and starts again
-  const L=K.RIVER;
-  for(let i=0;i<(coarse?300:1000);i++){
-    const f=hash(i,5)*(L.length-1),j=f|0,e=f-j,a=L[j],b=L[j+1],q=hash(i,6)*TAU,r=Math.sqrt(hash(i,7))*mix(a[3],b[3],e)*.85;
-    const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],l=Math.hypot(dx,dy,dz),sx=dz/l,sz=-dx/l;
-    dot(mix(a[0],b[0],e)+sx*Math.cos(q)*r,mix(a[1],b[1],e)+Math.sin(q)*r,mix(a[2],b[2],e)+sz*Math.cos(q)*r,['#5fffe0','#7fd8ff','#c8fff0'][i%3],-(.6+hash(i,8)*1.6),[dx/l*13,dy/l*13,dz/l*13])
-  }
+  // the rivers and the way down to the lake: every dot runs a few metres along and starts again
+  const V=K.VAULT,run=(L,n,colors,size,wide)=>{
+    for(let i=0;i<(coarse?n*.3:n);i++){
+      const f=hash(i,5+n)*(L.length-1),j=f|0,e=f-j,a=L[j],b=L[j+1],q=hash(i,6)*TAU,r=Math.sqrt(hash(i,7))*mix(a[3],b[3],e)*wide;
+      const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],l=Math.hypot(dx,dy,dz),h=Math.hypot(dx,dz),sx=dz/h,sz=-dx/h;
+      dot(mix(a[0],b[0],e)+sx*Math.cos(q)*r,mix(a[1],b[1],e)+Math.sin(q)*r,mix(a[2],b[2],e)+sz*Math.cos(q)*r,colors[i%3],-(.6+hash(i,8)*1.6)*size,[dx/l*13,dy/l*13,dz/l*13])
+    }
+  };
+  // it starts out in the vault, so you see where it goes in
+  run([[V.x-9,-61,V.z+6,1.2],[V.x-1,-60,V.z,2],[V.x+5,-58,V.z-9,3.4],K.RIVER[0]],420,['#5fffe0','#7fd8ff','#c8fff0'],1.25,.8);
+  run(K.RIVER,1000,['#5fffe0','#7fd8ff','#c8fff0'],1,.85);
+  run(K.PATH,620,['#ffd27a','#ffb85c','#fff0b8'],1.05,.55);
+  run(K.BROOK.map(q=>[q[0],q[1]-q[3]*.3,q[2],q[3]*.5]),120,['#c8f4ff','#8fe4ff','#ffffff'],.7,.8);
   // over the way in, so you can see from the cave above that something is down there
   for(let i=0;i<70;i++){const a=hash(i,9)*TAU,r=hash(i,10)*1.6,s=K.SHAFT[0];dot(s[0]+Math.sin(a)*r,-9+hash(i,11)*12.5,s[2]+Math.cos(a)*r,K.HUE[i%3],-(.5+hash(i,12)),[0,5,0])}
   const q=new T.BufferGeometry;
@@ -365,6 +420,13 @@ const api={g,mouth,K,O,pieces,spare:[mCave,mLake,mPool,mSpore],now:false,air:fal
   get made(){return made},get deep(){return deep},get level(){return LV},
   world:(x,y,z)=>new T.Vector3(O.x+x,O.y+y,O.z+z),
   open:p=>!!site&&inBox(p)&&(Math.hypot(p.x-X0,p.z-Z0)<2.6||p.y<O.y-3.5&&p.y<H(p.x,p.z)-2),
+  // where a bubble is gone: in the air over the lake, in a lantern, or against rock
+  pops(x,y,z){
+    x-=O.x;
+    y-=O.y;
+    z-=O.z;
+    return z<-52&&y>K.LEVEL-.08||K.cav(x,y,z)>0||K.air.some(a=>y>a.y&&y<a.top&&Math.hypot(x-a.x,z-a.z)<a.r)
+  },
   solid(x,y,z){
     if(!live||y>O.y+4||y>H(x,z)-.25)return false;
     x-=O.x;
@@ -431,10 +493,29 @@ api.float=(p,v,dt,want)=>{
     SOUND.play('splash')
   }
 };
+// stems and trunks push you aside a little, so that you slide round them and don't stop dead
+const round=(p,dt,hit)=>{
+  const x=p.x-O.x,y=p.y-O.y,z=p.z-O.z;
+  for(const m of K.giants){
+    if(Math.abs(m.x-x)>4||Math.abs(m.z-z)>4||y<m.y||y>m.y+m.h)continue;
+    for(const[a,b,r]of m.S??=WILLOWS.sticks(m)){
+      if(y<Math.min(a[1],b[1])-1||y>Math.max(a[1],b[1])+1.4)continue;
+      const t=clamp((y-a[1])/(b[1]-a[1]||1),0,1),dx=x-mix(a[0],b[0],t),dz=z-mix(a[2],b[2],t),d=Math.hypot(dx,dz)||1,q=r+.9-d;
+      if(q<=0)continue;
+      const k=Math.min(.12,q*8*dt)/d,ox=p.x,oz=p.z;
+      // a bit to the side as well, or you would hang in front of the middle of it
+      const side=D.v.x*dz-D.v.z*dx>0?.5:-.5;
+      p.x+=(dx+dz*side)*k;
+      p.z+=(dz-dx*side)*k;
+      if(hit(p.x,p.y,p.z)){p.x=ox;p.z=oz}
+    }
+  }
+};
 // the river carries you along, from the crystal vault to the lake. Swim against it and it gives way: nobody is ever pushed back
 let yields=1;
 api.flow=(p,dt,hit)=>{
   if(!live||!open)return;
+  round(p,dt,hit);
   const x=p.x-O.x,y=p.y-O.y,z=p.z-O.z,L=K.RIVER;
   let best=1e9,b=null;
   for(let i=0;i<L.length-1;i++){

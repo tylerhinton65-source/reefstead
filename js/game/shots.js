@@ -591,7 +591,7 @@ LIST.push({name:'A plane on the carrier',no:11,sec:2.75,async set(){
   await settle(8)
 },each(){hold(.42)}});
 
-LIST.push({name:'Glowing mushrooms',no:11,sec:2.75,async set(){
+LIST.push({name:'Glowing willows',no:11,sec:2.75,async set(){
   plain(.42);
   UNDER.go('wood');
   const w=(...q)=>UNDER.world(...q).toArray();

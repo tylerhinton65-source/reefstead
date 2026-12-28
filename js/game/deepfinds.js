@@ -1,8 +1,8 @@
 /* ---------- What the ten light seeds of the Lantern Deep teach you to build ----------
-   A lantern mushroom twice your height and a cluster of crystals for the sea floor, a mushroom in a pot for your rooms, and a tank with a
+   A lantern willow twice your height and a cluster of crystals for the sea floor, a lantern plant in a pot for your rooms, and a tank with a
    very small axolotl. All four shine by themselves and need no power. TECH.PACKS.cave opens them (tech.js); the seeds are in js/parts.js. */
 {
-const PINK='#ff9ac4',POTTED='#c07048';
+const POTTED='#c07048';
 // crystals that lean out from one spot. n of them, the tallest h high
 const cluster=(k,n,h,s=1)=>{
   for(let i=0;i<n;i++){
@@ -14,21 +14,24 @@ const cluster=(k,n,h,s=1)=>{
     }
   }
 };
-ITEMS.capout={n:'Giant lantern mushroom',w:2.6,d:2.6,h:4.4,out:1,sea:1,free:1,glow:{at:[0,2.9,0],r:9,c:0},mk(k){
-  MUSHROOMS.lantern(k,3.9,DEEPKIT.HUE[0],5);
-  k.at(1.15,0,.5,0,()=>MUSHROOMS.lantern(k,1.05,DEEPKIT.HUE[1],8));
-  k.at(-.9,0,.9,1,()=>MUSHROOMS.lantern(k,.7,DEEPKIT.HUE[2],11));
+ITEMS.capout={n:'Lantern willow',w:2.6,d:2.6,h:4.4,out:1,sea:1,free:1,glow:{at:[0,2.6,0],r:9,c:0},mk(k){
+  const m={x:0,y:0,z:0,h:3,R:1.35,H:1.05,lx:.15,lz:0,id:6,c:DEEPKIT.LEAF[0],lamp:DEEPKIT.LAMP[0],kind:'willow',root:.5,plain:1};
+  WILLOWS.build(k,m,!coarse);
+  WILLOWS.hang(k,m,coarse?.5:.85,coarse?5:9,1.1);
   k.lamp(0,2.35,0,'#8fffe8',7)
 }};
 ITEMS.gemout={n:'Crystal cluster',w:2.4,d:2.4,h:3,out:1,sea:1,free:1,glow:{at:[0,1.4,0],r:7.5,c:0},mk(k){
   cluster(k,11,3,1.25);
   k.lamp(0,.9,.2,'#a8d8ff',6)
 }};
-ITEMS.capin={n:'Mushroom lamp',w:.6,d:.6,h:1.25,free:1,mk(k){
+ITEMS.capin={n:'Lantern plant',w:.6,d:.6,h:1.25,free:1,mk(k){
+  const own={plain:1,glow:.4};
   k.la([[0,0],[.17,0],[.22,.27],[.25,.28],[.24,.31],[.2,.27],[0,.27]],0,0,0,POTTED,0,30);
-  k.at(0,.24,0,0,()=>MUSHROOMS.lantern(k,.98,DEEPKIT.HUE[2],7));
-  k.at(.12,.24,.1,1,()=>MUSHROOMS.lantern(k,.3,DEEPKIT.HUE[3],9));
-  k.lamp(0,.78,0,PINK,2.4)
+  k.cy(.2,.2,.01,0,.268,0,'#3a2a22',0,24);
+  WILLOWS.small(k,0,.26,-.1,.2,0,{...own,h:2.4,R:.85,lz:.6,c:DEEPKIT.LAMP[0],id:4},!coarse);
+  WILLOWS.small(k,.08,.26,.02,.2,2.2,{...own,h:1.1,R:.5,c:DEEPKIT.LAMP[1],id:9},!coarse);
+  WILLOWS.small(k,-.08,.26,.03,.2,4.1,{...own,h:.7,R:.42,c:DEEPKIT.LAMP[2],id:11},!coarse);
+  k.lamp(0,.86,.02,'#c08040',.9)
 }};
 ITEMS.axotank={n:'Axolotl tank',w:1.7,d:.62,h:1.5,free:1,mk(k){
   k.rb(1.7,.62,.6,.05,0,.33,0,'#3a3f5c');
@@ -38,10 +41,10 @@ ITEMS.axotank={n:'Axolotl tank',w:1.7,d:.62,h:1.5,free:1,mk(k){
   k.rb(1.64,.08,.56,.04,0,1.47,0,'#20253a');
   k.bx(1.5,.02,.4,0,1.42,0,'#ffd9f0',.95);
   k.bx(1.54,.05,.46,0,.72,0,'#4a4470');
-  k.at(-.55,.74,-.04,0,()=>MUSHROOMS.lantern(k,.42,DEEPKIT.HUE[0],3));
-  k.at(.6,.74,.04,2,()=>MUSHROOMS.lantern(k,.3,DEEPKIT.HUE[1],6));
+  WILLOWS.small(k,-.55,.74,-.08,.1,.4,{h:1.8,R:.8,c:DEEPKIT.LAMP[0],id:3,plain:1,glow:.5});
+  WILLOWS.small(k,.62,.74,.0,.1,3.6,{h:1,R:.6,c:DEEPKIT.LAMP[1],id:6,plain:1,glow:.5});
   k.at(.34,.74,-.12,0,()=>cluster(k,6,.34))
-},dyn:[{at:[0,1.05,.02],mk(k){k.o=k.m(0,0,0,0,0,0,.19,.19,.19);DEEPLIFE.axolotl(k,false);k.o=new T.Matrix4},an:(m,t)=>{
+},dyn:[{at:[0,1.05,.02],mk(k){k.o=k.m(0,0,0,0,0,0,.19,.19,.19);AXOLOTL.build(k,false);k.o=new T.Matrix4},an:(m,t)=>{
   // up and down the tank, a turn at each end, and a little rest in the middle to look at you
   const a=t*.5,x=Math.sin(a),to=Math.cos(a)>0?1:-1,w=ss(0,.35,Math.abs(Math.cos(a)));
   m.position.set(x*.42,1.03+Math.sin(t*.8)*.09,.03);
