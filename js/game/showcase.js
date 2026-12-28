@@ -75,6 +75,11 @@ const SAND=[
   // the square: a fountain, with Jerry and you on either side, and the giant from Atlantis behind the city
   ['mfount',-10,69,0],['mjerry',-21,73,2.5],['mdiver',1,73,-2.5],['mbill',14,80,-.9],['mwhale',-40,82,.6],['mpos',-84,-34,.35]
 ];
+/* where you start: swimming in front of the city, looking at the dome */
+const EYE_AT=[-72,26,80],LOOK=[-24,12,6];
+const HOME={id:'city',name:NAME,TOWNS,WAY,FILL,PANES,TURBINES,SAND,eye:EYE_AT,look:LOOK,time:.42,people:COLONY.MOST};
+// every ready-made city. A new one is a file of its own that calls add (js/game/embercity.js)
+const PLANS={city:HOME};
 let busy=false;
 
 const seat=(m,f)=>{
@@ -99,7 +104,8 @@ function put(t,x,z,r){
   if(baseSolid(x,y+1,z,R*.7))return;
   addItem({t,x,z,y,r,out:1})
 }
-function build(skip){
+function build(skip,C=HOME){
+  const{TOWNS,WAY,FILL,PANES,TURBINES,SAND}=C;
   for(const[P,way]of TOWNS.map((P,i)=>[P,WAY[i]])){
     const L=P.map(([t,i,k,l,r])=>({t,i,k,l,r,y0:0,w:{}})),y0=Math.max(...L.filter(m=>!m.l).map(m=>seat(m,squares(m))))+1.3;
     for(const m of L){
@@ -116,7 +122,8 @@ function build(skip){
     const f=FILL[m.i+','+m.k];
     if(m.t=='grand')SKY.fill(m,undefined,1);else if(f&&SKYP(m.t))SKY.fill(m,f[m.l],1);
     if(PANES[m.i+','+m.k]?.[m.l])m.glass=PANES[m.i+','+m.k][m.l];
-    if(DOME(m.t))SUPPORT.furnish(m,1)
+    if(DOME(m.t))SUPPORT.furnish(m,1);
+    if(PIECES[m.t].kit)TOWN.furnish(m)
   }
   refreshBase();
   // every floor brings its own power, so the city shines without a forest of turbines in the picture
@@ -128,21 +135,21 @@ function build(skip){
   QUAY.link();
   // the trains: one station in the city and one in the north
   const S=base.m.filter(m=>m.t=='stop').map(m=>m.b);
-  if(S[1])addL(S[0],S[1])
+  if(S[1])addL(S[0],S[1]);
+  if(C.more)C.more()
 }
 const blockedAt=(x,z)=>base.m.some(m=>squares(m).some(([i,k])=>Math.hypot(i*CE-x,k*CE-z)<7));
-/* where you start: swimming in front of the city, looking at the dome */
-const EYE_AT=[-72,26,80],LOOK=[-24,12,6];
-function view(){
+function view(C=HOME){
+  const E=C.eye,L=C.look;
   if(ride)stopRide();
   if(D.sub)leaveSub();
   if(!D.on)diveIn();
   if(D.in)podOut();
   D.dry=false;
-  D.p.set(...EYE_AT);
+  D.p.set(...E);
   D.v.set(0,0,0);
-  D.yaw=Math.atan2(EYE_AT[0]-LOOK[0],EYE_AT[2]-LOOK[2]);
-  D.pit=-.16;
+  D.yaw=Math.atan2(E[0]-L[0],E[2]-L[2]);
+  D.pit=C.pit??-.16;
   D.cruise=false
 }
 /* The plan above changes as the game grows, and nobody should have to know. Every city remembers which plan it was built from (`plan`)
@@ -155,7 +162,14 @@ const hash=s=>{
   return h
 };
 // the furniture of each kind of floor counts too
-const PLAN=hash(JSON.stringify([TOWNS,WAY,FILL,PANES,TURBINES,SAND,SKY.THEME,HOMES.things('flats'),HOMES.things('suites')]));
+const planOf=C=>hash(JSON.stringify([C.TOWNS,C.WAY,C.FILL,C.PANES,C.TURBINES,C.SAND,SKY.THEME,HOMES.things('flats'),HOMES.things('suites')]));
+HOME.plan=planOf(HOME);
+function add(C){
+  C.plan=planOf(C);
+  PLANS[C.id]=C
+}
+// which ready-made city a save is: G.show.id, the first one when it has none
+const which=s=>PLANS[s.city&&s.city.id]||HOME;
 const sum=s=>hash(JSON.stringify([
   s.base.m.map(m=>[...m.slice(0,4),...m.slice(5,6),Object.entries(m[6]).sort(),m.slice(7)]),
   s.base.it.map(q=>[q[0],Math.round(q[1]*10),Math.round(q[3]*10),q[9]||0]).sort(),
@@ -164,43 +178,43 @@ const sum=s=>hash(JSON.stringify([
 function age(s){
   if(!s||s.point||!s.story||!s.base||!s.base.m)return 0;
   if(!s.city)return /^Finished city/.test(s.name||'')&&s.base.m.some(m=>m[0]=='spire')?2:0;
-  return s.city.plan==PLAN?0:sum(s)==s.city.sum?1:3
+  return s.city.plan==which(s).plan?0:sum(s)==s.city.sum?1:3
 }
 // what you found and carried goes along when a city is built anew
 const KEEP=['pl','lt','wl','inv','gd','best','res','told','told3','hello','kit','tree'];
 function renew(k,s){
   const old={};
   for(const q of KEEP)if(s[q]!==undefined)old[q]=s[q];
-  open(old,k,s.name);
+  open(old,k,s.name,which(s));
   say('The finished city has been rebuilt with everything new')
 }
-const offer=()=>say('There is a newer finished city. This one stays as it is',()=>open(),'Open it');
-function open(old={},key,name){
+const offer=s=>say('There is a newer version of this city. This one stays as it is',()=>open({},undefined,undefined,which(s)),'Open it');
+function open(old={},key,name,C=HOME){
   if(busy)return;
   busy=true;
   SAVES.fresh({
-    v:1,story:1,boat:1,time:.42,best:0,b:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
-    base:{m:[],f:[],it:[],food:200},co:{v:2,tot:Array(COLONY.MOST).fill(0)},
+    v:1,story:1,boat:1,time:C.time,best:0,b:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
+    base:{m:[],f:[],it:[],food:200},co:{v:2,tot:Array(C.people).fill(0)},
     ...old,res:{iron:9999,sand:9999,copper:9999,glass:9999,pearl:9999,silk:9999} // enough to furnish it all
-  },name||NAME,key);
+  },name||C.name,key);
   try{
-    build();
+    build(null,C);
     if(old.res)Object.assign(G.res,{glass:200,pearl:200,silk:200},old.res);
     after();
-    view();
-    G.show={plan:PLAN,sum:sum(dump())};
+    view(C);
+    G.show={plan:C.plan,sum:sum(dump()),...(C==HOME?{}:{id:C.id})};
     save();
     say('This city is a game of its own. Your other games are in Saved games')
   }finally{busy=false}
 }
 // the finished city on the screen without a save, for shots.js. Whoever calls this puts the player's own game back
-function stage(time,skip){
+function stage(time,skip,C=HOME){
   load({v:1,story:1,time,best:0,b:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
-    base:{m:[],f:[],it:[],food:200},co:{v:2,tot:Array(COLONY.MOST).fill(0)}});
-  build(skip);
+    base:{m:[],f:[],it:[],food:200},co:{v:2,tot:Array(C.people).fill(0)}});
+  build(skip,C);
   refreshBase();
   tidyDecor();
   ores.draw()
 }
-return{age,renew,offer,open,build,view,stage,TOWNS,NAME}
+return{add,PLANS,age,renew,offer,open,build,put,view,stage,TOWNS,NAME}
 })();
