@@ -112,6 +112,12 @@ function step(dt,t,sp,narrow){
   // the builder takes both hands off the scooter, and can be out indoors too
   const build=TOOLBAR.out(),own=scooterOut(),busy=beam.m.visible,on=D.on&&!ride&&!D.in&&(!D.dry||build)&&!D.sub;
   scoot.visible=on&&own;
+  if(scoot.visible){
+    // placed here, so it is never drawn before it is in your hands: right on your eyes it looked like a diving mask
+    scoot.scale.setScalar(narrow?.82:1.12);
+    scoot.position.set(-D.lx*.35,(narrow?-.4:-.42)+D.ly*.25+Math.sin(t*1.6)*.008,(narrow?-1.05:-1.02)-Math.min(.08,sp*.005));
+    scoot.rotation.set(.1-D.ly*.5,-D.lx*.7,-D.lx*.5)
+  }
   root.visible=on&&!own;
   if(!root.visible)return;
   const empty=G.story&&!build&&TOOLBAR.held=='none';
