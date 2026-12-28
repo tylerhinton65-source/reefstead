@@ -285,7 +285,7 @@ const near=(x,z)=>Math.hypot(x,z-4.1)<.95&&z<4.7?'helm':Math.hypot(x,z-POOL.z)<P
 const manatee={name:'Manatee',hull:manHull,cockpit:manIn,pilot:k=>within(k,k.m(...OFF),()=>pilot(k,{suit:SEA})),parts:manParts,
   screens:[...LS.map(s=>({...s,m:new T.Matrix4().makeTranslation(...OFF).multiply(s.m)})),{id:'map',w:.84,h:.5145,px:[640,392],m:mats(new T.Matrix4().makeTranslation(1.42,FL+.868,-.08),new T.Matrix4().makeRotationY(-PI/2),new T.Matrix4().makeRotationX(-PI/2))}],
   lamps:ML,beam:1.7,bubble:{at:[0,NB.y,NB.z],r:NB.r,cap:NB.cap},extra:pool,seat:[0,.36+OFF[1],.8+OFF[2]],
-  handling:{top:4.6,fast:6.4,drag:.34,turn:.33,quick:.6,push:1,bank:.3,tilt:.2,lift:1.0,slip:.5,limit:130},cam:19,near:2.95,body:{w:2.3,h:2.15,l:5.6},cut:[2.24,2.1,6.4],bow:6.2,
+  handling:{top:4.6,fast:6.4,drag:.45,turn:.52,quick:1.05,push:1.25,bank:.36,tilt:.3,lift:2.1,slip:.95,limit:130},cam:19,near:2.95,body:{w:2.3,h:2.15,l:5.6},cut:[2.24,2.1,6.4],bow:6.2,
   prop:[[JET.x,JET.y,JET.z-.7],[-JET.x,JET.y,JET.z-.7]],
   walk:{floor:FL,eye:1.62,spawn:[.0,3.6],ok,near,pool:[0,POOL.z],out:[0,-3.3,POOL.z]},
   lights:[{at:[0,1.45,3.3],c:0xffdcae,i:3,d:4.6},{at:[0,1.4,1.0],c:0xffd4a0,i:3.4,d:4.8},{at:[0,1.4,-2.5],c:0xfff0dc,i:3.4,d:5}],size:{length:14.4,width:6,height:6.2}};

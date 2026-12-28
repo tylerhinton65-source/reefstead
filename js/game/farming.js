@@ -8,7 +8,7 @@ const FARMING=(()=>{
 const PUSH=.15;                         // how much of its growing time a plant gains each time you tend it. Three times in all
 const AGAIN=['tomato','berry','pepper'];
 /* What you can plant (Tyler, Dec 28 2026: four or five things you carry and cook): three plants for the beds, and orange trees. The others
-   keep growing where they already are, in older saves and in the finished city, and give vegetables (food.js) */
+   are swapped for one of these when an older save is loaded (NOW, below) */
 const PLANTS=['tomato','corn','wheat'],TREE='orange';
 CROPS.tomato.time=120;
 for(const c of AGAIN)CROPS[c].back=Math.ceil(CROPS[c].time*.34);
@@ -107,9 +107,13 @@ const howTo=()=>coarse?'Go up to an empty bed and tap Plant':'Aim at an empty be
 
 /* ---- saves: an empty bed keeps what grew there last as "-lettuce" in the place of the crop ---- */
 const keep=q=>q.crop||(q.was?'-'+q.was:0);
-function read(v){
-  const was=String(v||'').replace('-','');
-  return CROPS[was]?{crop:v==was?v:0,was}:{crop:0}
+/* Crops you can't plant any more turn into one you can, as far along as they were. Before, colonists kept planting the old ones again,
+   and those only gave "vegetables" (Tyler, Dec 28 2026). The hidden sandbox town keeps its gardens as they are */
+const NOW={lettuce:'wheat',carrot:'corn',berry:'tomato',pepper:'tomato',pumpkin:'corn',sun:'wheat',apple:TREE,lemon:TREE};
+function read(v,age){
+  const old=String(v||'').replace('-',''),was=G.story&&NOW[old]||old;
+  if(!CROPS[was])return{crop:0,age};
+  return{crop:v==old?was:0,was,age:was==old?age:(age||0)*CROPS[was].time/CROPS[old].time}
 }
 return{verb,act,text,choices,plant,tend,pick,free,choose,empty,howTo,keep,read}
 })();

@@ -323,7 +323,7 @@ function moveSchool(s,on,dt,t){
   const fresh=s.x==null||!s.way.length,k=Math.min(1,dt*.8);
   s.x=s.x==null?goal.x:mix(s.x,goal.x,k);
   s.z=s.z==null?goal.z:mix(s.z,goal.z,k);
-  const speed=Math.max(.8,s.sp*s.R*Math.hypot(vx,vz)),y=Math.max(s.y,H(s.x,s.z)+6)+Math.sin(s.a*3)*2;
+  const speed=Math.max(.8,s.sp*s.R*Math.hypot(vx,vz)),y=Math.min(54,Math.max(s.y,H(s.x,s.z)+6)+Math.sin(s.a*3)*2); // never up through the surface (62)
   if(fresh){
     // moved somewhere new: lay a straight trail behind it
     const yaw=Math.atan2(vx,vz);
