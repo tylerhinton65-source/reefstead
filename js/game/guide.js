@@ -197,9 +197,10 @@ const STEPS=[
   {id:'eat',in:10,want:()=>ROUND.now('canteen'),done:()=>base.it.some(q=>ITEMS[q.t].eat)||!COLONY.here,wait:600,
     say:()=>make(ROUND.now('canteen'),D.menu?press('the '+PN(ROUND.now('canteen')).toLowerCase()):'Give them a place to eat together: build a canteen, or put a table and chairs in a room'),
     tip:()=>'A meal at a table counts for more than a snack standing up.'},
-  {id:'more',in:10,want:()=>['bunk',ROUND.now('dorm')],done:()=>TOWN.beds()>=SIX||!COLONY.here,wait:600,
-    say:()=>make('bunk',D.menu?press('a bed or a dorm'):`More people would come if they had somewhere to sleep. Make it ${SIX} beds: ${TOWN.beds()} of ${SIX}`),
-    tip:()=>'One bed for each. Whoever wants to come asks first, and you say yes or no.'},
+  // a dorm, not loose beds: by now the first dome is full, and players spent minutes looking for a free spot in it
+  {id:'more',in:10,want:()=>ROUND.now('dorm'),done:()=>TOWN.beds()>=SIX||!COLONY.here,wait:600,
+    say:()=>make(ROUND.now('dorm'),D.menu?press('the '+PN(ROUND.now('dorm')).toLowerCase()):`More people would come if they had somewhere to sleep. Build a dorm: ${TOWN.beds()} of ${SIX} beds`),
+    tip:()=>'It is a room of its own with four beds in it. Single beds count too, if you have the space. Whoever wants to come asks first, and you say yes or no.'},
   {id:'mine2',in:10,want:'mine',done:()=>mines().length>1||!ore(),wait:480,
     say:()=>{const o=ore();return make('mine',press('the mine')+(D.menu?'':`, and put this one on the ${o.k} deposit`+LEAKS.way(o.x,o.z)))},
     tip:()=>'One more mine, and your people and drones do the gathering. You only cut ore yourself when you want to.'},

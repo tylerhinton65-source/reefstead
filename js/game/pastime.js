@@ -5,18 +5,20 @@
    Each kind in KINDS gives a task like the ones in colony.js, or null. `most` is how many may do it at the same time. */
 const PASTIME=(()=>{
 const TUNE={
-  far:60,   // how far from home they go for it
+  far:60,   // how far from home they go for it outside
+  near:24,  // and indoors, how far from where they are, on the same floor
   gap:14    // seconds of standing about in between, up to twice that
 };
 const MACHINES=['oxygen','filter','battery'],OUTSIDE=['turbine','pad'];
 const key=(k,x,z)=>'idle'+k+Math.round(x*4)+','+Math.round(z*4);
 const any=L=>L[Math.random()*L.length|0];
+const close=(c,x,y,z)=>Math.abs(y-c.p.y)<1.5&&Math.hypot(x-c.p.x,z-c.p.z)<TUNE.near;
 const taken=k=>COLONY.L.some(c=>c.task&&c.task.key==k);
 const timed=secs=>c=>c.t>secs;
 
 // a look at the machines indoors: do they still hum?
 function check(c){
-  const L=base.it.filter(q=>!q.out&&MACHINES.includes(q.t)&&!taken(key('m',q.x,q.z))),q=any(L);
+  const L=base.it.filter(q=>!q.out&&MACHINES.includes(q.t)&&close(c,q.x,q.y,q.z)&&!taken(key('m',q.x,q.z))),q=any(L);
   if(!q)return null;
   const d=ITEMS[q.t],p=COLONY.standBy(q.x,q.z,q.y,d.d/2+.35,q.r);
   if(!p)return null;
@@ -33,9 +35,8 @@ function scrape(c){
 }
 // the best seat in the house: at a window, watching the fish
 function watch(c){
-  // a few pieces at random, so a big city costs no more than a small base
   const L=[];
-  for(let n=0;n<8;n++)for(const m of[any(base.m)].filter(Boolean))for(const[i,k]of cellsOf(m))for(let d=0;d<4;d++)if(/win|pano/.test(edge(m,i,k,d)||''))L.push([m,i,k,d]);
+  for(const m of base.m)if(Math.abs(m.y0+m.l*LV-c.p.y)<LV)for(const[i,k]of cellsOf(m))if(close(c,i*CE,c.p.y,k*CE))for(let d=0;d<4;d++)if(/win|pano/.test(edge(m,i,k,d)||''))L.push([m,i,k,d]);
   const w=any(L);
   if(!w)return null;
   const[m,i,k,d]=w,s=hatchOff(m,i,k)[0],x=i*CE+DX[d]*s,z=k*CE+DZ[d]*s,id=key('w',x,z);
