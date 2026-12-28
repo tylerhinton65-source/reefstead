@@ -467,8 +467,8 @@ const springboard=k=>{
   for(let i=0;i<4;i++)k.rb(X*2,.03,.1,.01,0,-.64+i*.25,-.34,OAK,0,0,WOOD);
   k.fine(()=>{
     k.bx(.43,.052,.09,0,B+.044,1.6,CLAY,0,0,0,0,GLOSS);
-    k.rb(.56,.17,.02,.01,.62,-.32,-.135,CLAY);
-    k.sign('DEPTH: KNEES',.5,.62,-.32,-.148,PI,'#efe7d8','#c65f3f')
+    k.rb(.56,.17,.02,.01,.9,-.32,-.135,CLAY);
+    k.sign('DEPTH: KNEES',.5,.9,-.32,-.148,PI,'#efe7d8','#c65f3f')
   })
 };
 const POOL={w:5.6,d:4,y:.78,t:.3}; // the water's height, and how thick the rim is
