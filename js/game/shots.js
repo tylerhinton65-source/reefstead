@@ -85,10 +85,10 @@ function movie(codec,extra,frames){
   }
   return new Blob(parts,{type:'video/x-matroska'})
 }
-async function camera(){
+async function camera(rate=5e7){
   if(!window.VideoEncoder)return null;
   for(const[c,id]of[['avc1.64002A','V_MPEG4/ISO/AVC'],['avc1.4D402A','V_MPEG4/ISO/AVC'],['vp09.00.41.08','V_VP9']]){
-    const o={codec:c,width:W,height:H9,framerate:FPS,bitrate:5e7,latencyMode:'quality',...(c[0]=='a'?{avc:{format:'avc'}}:{})};
+    const o={codec:c,width:W,height:H9,framerate:FPS,bitrate:rate,latencyMode:'quality',...(c[0]=='a'?{avc:{format:'avc'}}:{})};
     try{if(!(await VideoEncoder.isConfigSupported(o)).supported)continue}catch(e){continue}
     const q={frames:[],id,extra:null,bad:null,n:0};
     q.enc=new VideoEncoder({
@@ -745,7 +745,7 @@ async function film(which,live,to){
   api.on=api.rush=true;
   RIDERS.TUNE.see.fill(130); // people in the trains show from further off
   try{
-    q=live?null:to||await camera(which.length>4?28e6:5e7); // all of them have to stay under 400 MB
+    q=live?null:to||await camera(which.length>4?32e6:5e7); // all of them have to stay under 400 MB
     if(!live&&!q)throw Error('This computer has no way to make the video file. Hold Shift with the number and record the screen instead.');
     if(!live){
       api.wide=to?to.wide:W;
