@@ -476,9 +476,10 @@ const roomOn=p=>{const c=cellAt(p.x,p.y-.6,p.z),m=c?c.m:roomNear(p);return!m||on
 function dim(){
   const h=bases.find(h=>h.rooms&&!h.g.on);
   if(!h)return null;
-  if(!h.name||bases.filter(q=>q.rooms).length<2)return['Your base has no power. Add a turbine, solar raft or battery nearby.',50];
+  const night=COLONY.night(),what=night?'a turbine':'a turbine, solar raft or battery'; // in the dark only a turbine helps at once
+  if(!h.name||bases.filter(q=>q.rooms).length<2)return[`Your base has no power. Add ${what} nearby${night?', it turns at night too':''}.`,50];
   const m=h.own.find(q=>base.m.includes(q));
-  return[`${h.name} has no power${m?LEAKS.way(m.i*CE,m.k*CE):''}. Put a turbine, solar raft or battery beside it.`,50]
+  return[`${h.name} has no power${m?LEAKS.way(m.i*CE,m.k*CE):''}. Put ${what} beside it.`,50]
 }
 function goal(cost){
   const has=t=>city.b.filter(b=>b.t==t).length;

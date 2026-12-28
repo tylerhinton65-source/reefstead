@@ -206,13 +206,19 @@ function next(){
   if(over())return'More people can come tomorrow.'+(MORALE.boats()<3?' A happier base gets more boats a day.':'');
   return'There is room for somebody new. Somebody will ask to come soon.'
 }
+// what would make them happier, for the goal line: what daily life lacks first, then the two cheapest things to enjoy
+function cheer(){
+  if(beds()<COLONY.L.length||!has('clean')||!base.it.some(q=>ITEMS[q.t].eat&&works(q)))return next();
+  const price=p=>COST[p.id].reduce((a,b)=>a+b,0),L=MORALE.ideas().filter(p=>COST[p.id]).sort((a,b)=>price(a)-price(b)).slice(0,2);
+  return L.length?`What helps: ${L.map(p=>`${p.ask||p.n.toLowerCase()} (+${p.v})`).join(' or ')}.`:next()
+}
 // the goal line: somebody new would come, if only they were happier or there was a bed. Until there are enough people for a small town
 function goal(){
   const n=COLONY.L.length;
   if(G.dev||!COLONY.here||n>=TUNE.town)return null;
   if(!MORALE.boats()){
     const v=MORALE.now.v,need=MORALE.TUNE.steps[1][0];
-    return[`New people come when happiness is ${need}, and it is ${v}. ${next()}`,v/need*100]
+    return[`New people come when happiness is ${need}, and it is ${v}. ${cheer()}`,v/need*100]
   }
   if(beds()>n)return null;
   return[`Somebody new would come if there was a bed: ${beds()} beds for ${n} ${n==1?'person':'people'}`,n/TUNE.town*100]
