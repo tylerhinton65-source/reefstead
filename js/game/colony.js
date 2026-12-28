@@ -187,6 +187,7 @@ function* search(a,b,ST){
     for(let d=0;d<8;d++){
       const i=q.i+DIR[d][0],k=q.k+DIR[d][1],Y=at(i,k,q.y);
       if(Y==null||seen.has(name(i,k,Y)))continue;
+      if(d%2&&ST>.3&&at(q.i+DIR[d][0]/2,q.k+DIR[d][1]/2,q.y)==null)continue; // a long slanted step can jump right over a thin column
       const X=a.x+i*ST,Z=a.z+k*ST;
       if(railing(q.x,q.z,X,Z,q.y))continue;
       const g=q.g+(d%2?ST*1.4142:ST);

@@ -78,6 +78,12 @@ function pass(c,ux,uz,dt){
       o.z*=k
     }
   }
+  // walking on beside your own way: back onto it before a column or a wall comes
+  if(Math.hypot(o.x,o.z)>.02&&!fits(c,o.x+ux*.35,o.z+uz*.35)){
+    const k=Math.max(0,1-dt*8);
+    o.x*=k;
+    o.z*=k
+  }
   // nobody waits for ever
   if(c.push>0)return 1;
   c.held=go<.1?(c.held||0)+dt:Math.max(0,(c.held||0)-dt*.5);

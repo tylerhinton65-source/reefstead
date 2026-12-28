@@ -132,7 +132,7 @@ const STEPS=[
     say:()=>!cooker()?make('kitchen',press('the kitchen, for inside your room')):!POWER.on(cooker())?'Your kitchen has no power. Move it closer, or make more':
       cookable()?`Cook something: ${coarse?'tap Cook at':'aim at'} your kitchen${coarse?'':' and press E'}`:'Pick corn or wheat when it is ripe, and take it to your kitchen',
     tip:()=>'Wheat becomes bread, corn goes on the grill. A cooked meal fills you twice as much.'},
-  {id:'pack',in:5,done:()=>filled&&FOOD.IDS.some(k=>FOOD.count(k)&&!FOOD.RULES[k].raw),wait:300,
+  {id:'pack',in:5,done:()=>(filled||FOOD.count('bottle')>0)&&FOOD.IDS.some(k=>FOOD.count(k)&&!FOOD.RULES[k].raw),wait:300,
     say:()=>!filled&&!FOOD.count('bottle')?`Fill your water bottles${has('filter')?`: ${coarse?'tap Get water at':'aim at'} the water filter${coarse?'':' and press E'}`:' at a water filter'}`:'Take something to eat with you',
     tip:()=>'They go in your quick slots. What you don\'t need, you can leave for the base: at the kitchen, a warehouse, or the food crate in your dome.'},
 
