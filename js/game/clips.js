@@ -647,6 +647,7 @@ async function take(L,name='clips',to={}){
       console.error('clip '+S.id+': '+(e.stack||e));
       failed.push(S.name)
     },
+    keep:()=>q&&q.keep(),
     async take(first,S,n){
       if(to.take)return to.take(S,n);
       let pic;
