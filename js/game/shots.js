@@ -184,12 +184,13 @@ const plain=(time=.42)=>{
   load({v:1,story:1,time,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,told3:1,hello:1,kit:1});
   swim()
 };
+const ADBOARDS=['bill','billt']; // Tyler, Dec 28: no Soggy Puffs in the promo, so nothing with ads
 const town=(time=.42,skip=['mjerry'])=>{
   // the one square farm dome in there becomes a round one, like in a new game
   const old=SHOWCASE.TOWNS.flat().find(m=>m[0]=='farmdome');
   if(old)old[0]='domeF';
   try{
-    SHOWCASE.stage(time,skip) // Tyler, Dec 27: Jerry's statue stays out of the pictures
+    SHOWCASE.stage(time,[...skip,...ADBOARDS]) // Tyler, Dec 27: Jerry's statue stays out of the pictures
   }finally{
     if(old)old[0]='farmdome'
   }
