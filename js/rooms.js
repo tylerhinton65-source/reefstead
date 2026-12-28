@@ -144,15 +144,20 @@ function hallShape(e,r=0,turn=false){
   if(n==2){const d=on[0]&&on[3]?3:on.indexOf(true);return{k:'bend',d,ends:[d,(d+1)%4]}}
   return{k:'hub',d:0,ends:[0,1,2,3]}
 }
+// where the two handrails end: a collar on the wall they go into. Between two corridors it is the joint
+const collars=(k,z)=>{for(const s of[-1,1])k.cy(.06,.06,.07,s*1.13,1,z,PET,0,12,PI/2)};
 /* the round end of a corridor: a porthole, a plain plate or a hatch */
 function cap(k,type,seed){
-  const out=R=>{const s=new T.Shape,a=Math.asin(1.43/R);s.moveTo(-Math.cos(a)*R,-.05);s.absarc(0,1.38,R,PI+a,-a,true);s.closePath();return s},
+  // round above, and straight down past the floor at the sides, like the corridor itself. A plain circle left the corners by the floor open
+  const out=R=>{const s=new T.Shape,a=Math.acos(1.33/R);s.moveTo(-1.33,-.29);s.lineTo(-1.33,1.38-S(a)*R);s.absarc(0,1.38,R,PI+a,-a,true);s.lineTo(1.33,-.29);s.closePath();return s},
     plate2=(o,R,d,z,c,kind)=>{const s=out(R);if(o)s.holes.push(rr(new T.Path,0,o.y,o.w,o.h,o.r));k.add(ext(s,d,24),c,0,k.m(0,0,z),kind)},
     win=type=='win'||type=='pano',o=win&&{w:1.5,h:1.5,r:.74,y:1.55};
   plate2(o,1.46,.14,2.2,WAL2,15);
   plate2(o,1.5,.14,2.34,HUL,1);
-  k.add(new T.TorusGeometry(1.47,.085,8,40,PI*1.42),COR,0,k.m(0,1.38,2.42,0,0,-PI*.21));
+  k.add(new T.TorusGeometry(1.47,.085,8,40,PI*1.3),COR,0,k.m(0,1.38,2.42,0,0,-PI*.15));
+  for(const q of[-1,1])k.bx(.15,1.05,.17,q*1.31,.21,2.42,COR);
   k.bx(2.6,.12,.3,0,-.1,2.36,PET);
+  collars(k,2.18);
   if(win){
     ring(k,0,1.55,2.15,1.48,1.48,.73,.12,.1,PET);
     ring(k,0,1.55,2.46,1.48,1.48,.73,.14,.1,STL);
@@ -211,7 +216,8 @@ function ramp(k,sp){
     // treads, two between each pair of hoops: on a hoop's floor strip they would lie at the same height and flicker
     k.fine(()=>{for(let i=0;i<8;i++)for(const q of[.375,.75])k.bx(1.7,.03,.06,0,.012,-4.5+i*1.125+q,YEL)});
     k.o=o;
-    k.at(0,LVL,0,0,()=>tube(k,4.5,z1));
+    k.at(0,LVL,0,0,()=>{tube(k,4.5,z1);if(on[1]=='door')collars(k,4.97)});
+    if(on[0]=='door')collars(k,-4.97);
     if(on[0]!='door')k.at(0,0,-2.5,PI,()=>cap(k,on[0],sp.i));
     if(on[1]!='door')k.at(0,LVL,2.5,0,()=>cap(k,on[1],sp.k));
     sp.cells.forEach((c,n)=>{
@@ -226,7 +232,8 @@ function hall(k,c,sp){const on=c.e.map(e=>e=='door'),sh=hallShape(c.e,sp.r,sp.t=
   if(sh.k=='line')k.at(0,0,0,sh.d*PI/2,()=>tube(k,on[(sh.d+2)%4]?-2.5:-2.25,on[sh.d]?2.5:2.25));
   else if(sh.k=='bend')k.at(0,0,0,sh.d*PI/2,()=>bend(k));
   else{plate(k,3.3,3.3,.24,0,-.3,0,[],HUL,1);plate(k,3.08,3.08,.06,0,-.06,0,[],'#46606a',18);k.gl(new T.BoxGeometry(3,.03,3),k.m(0,2.98,0));const s=box(3.5,3.5);s.holes.push(rr(new T.Path,0,0,2.7,2.7,.3));k.add(ext(s,.3).rotateX(-PI/2),HUL,0,k.m(0,2.9,0),1);for(const q of[-1,1]){k.st([q*.9,3,-1.4],[q*.9,3,1.4],.05,HUL,8)}k.to(.5,.04,0,2.9,0,WARM,.95,PI/2,0,TAU,34);k.to(.5,.06,0,2.96,0,STL,0,PI/2,0,TAU,34);for(const x of[-1.55,1.55])for(const z of[-1.55,1.55]){k.cy(.17,.17,3.5,x,1.45,z,HUL,0,18);k.cy(.19,.19,.1,x,3.08,z,COR,0,18)}
-    c.e.forEach((e,d)=>k.at(0,0,0,d*PI/2,()=>{if(on[d]){tube(k,1.6,2.5);arch(k);k.pipe(HOOP,.07,COR)}else wall(k,e=='win'?'pano':e,3.12,-.85,d+sp.i)}))}
+    c.e.forEach((e,d)=>k.at(0,0,0,d*PI/2,()=>{if(on[d]){tube(k,1.6,2.5);for(const s of[-1,1])k.pipe([[s*1.13,1,1.66],[s*1.14,1,1.59],[s*1.18,1,1.54],[s*1.24,1,1.53]],.028,GRY);arch(k);k.pipe(HOOP,.07,COR)}else wall(k,e=='win'?'pano':e,3.12,-.85,d+sp.i)}))}
+  for(const d of sh.ends)if(on[d])k.at(0,0,0,d*PI/2,()=>collars(k,2.47));
   if(sh.k!='hub')for(const d of sh.ends)if(!on[d])k.at(0,0,0,d*PI/2,()=>cap(k,c.e[d],d+sp.i));
   if(c.legs){const L=sh.k=='bend'?[[.73,.73],[1.6,.1],[.1,1.6]]:sh.k=='line'?[[.8,0],[-.8,0]]:[[.8,.8],[-.8,-.8]];
     k.at(0,0,0,sh.d*PI/2,()=>{for(const[x,z]of L)k.cy(.15,.22,c.legs===true?8:c.legs,x,-.3-(c.legs===true?8:c.legs)/2,z,PET,0,12)})}}
@@ -328,8 +335,6 @@ const ITEMS={
  bedgrow:{n:'Grow bed',w:1.9,d:.95,h:2,grow:[[-.68,-.18],[0,-.18],[.68,-.18],[-.34,.2],[.34,.2]],gy:.6,mk(k){trough(k,1.9,.95,.56);k.bx(1.7,.03,.02,0,.34,.478,TEA,1);k.pipe([[-.86,.6,-.36],[.86,.6,-.36]],.022,DRK);k.fine(()=>{for(let i=0;i<6;i++){k.pipe([[-.72+i*.29,.6,-.36],[-.72+i*.29,.68,-.3],[-.72+i*.29,.62,-.24]],.01,DRK)}k.rb(.3,.2,.06,.03,.66,.36,.48,DRK);k.bx(.2,.05,.01,.66,.38,.515,LIM,1)});for(const s of[-1,1])k.pipe([[s*.88,.55,-.4],[s*.88,1.7,-.4],[s*.86,1.92,-.25],[s*.84,1.95,0]],.028,GRY);k.rb(1.85,.07,.34,.08,0,1.94,0,WHT,0,0,15);k.bx(1.65,.02,.2,0,1.9,0,'#ffd6ec',.95)}},
  plot:{n:'Farm plot',w:3.6,d:3.6,h:1.6,out:1,grow:[-1.2,-.4,.4,1.2].flatMap(z=>[-1.25,-.42,.42,1.25].map(x=>[x,z])),gy:.44,mk(k){const s=rr(new T.Shape,0,0,3.6,3.6,.3);s.holes.push(rr(new T.Path,0,0,3.3,3.3,.2));k.add(new T.ExtrudeGeometry(clean(s,8),{depth:.36,bevelEnabled:true,bevelSize:.04,bevelThickness:.04,bevelSegments:2,curveSegments:8}).rotateX(-PI/2),HUL,0,k.m(0,.04,0),1);const g=new T.PlaneGeometry(3.32,3.32,50,50).rotateX(-PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,.06*C(p.getZ(i)*TAU/.8)+.03*hash(p.getX(i)*9,p.getZ(i)*7));g.computeVertexNormals();k.add(g,'#4a3022',0,k.m(0,.38,0),20);k.bx(3.4,.05,.03,0,.2,1.83,TEA,1);k.bx(3.4,.05,.03,0,.2,-1.83,TEA,1);
    for(const z of[-1.6,0,1.6]){k.pipe([[-1.7,.4,z],[-1.68,1.2,z],[-1.2,1.6,z],[0,1.72,z],[1.2,1.6,z],[1.68,1.2,z],[1.7,.4,z]],.04,z?HUL:COR);k.fine(()=>{for(const x of[-1,-.3,.3,1]){k.cy(.03,.05,.07,x,1.62,z,STL,0,10)}})}k.pipe([[0,1.72,-1.6],[0,1.72,1.6]],.03,GRY);for(const x of[-1.72,1.72])for(const z of[-1.72,1.72])k.lamp(x,.52,z,WARM,1.5);k.fine(()=>{for(let i=0;i<4;i++){k.cy(.012,.012,.4,-1.5,.55,-1.2+i*.8,PALE,0,6);k.bx(.02,.12,.18,-1.5,.72,-1.2+i*.8,[COR,LIM,YEL,PNK][i])}})}},
- filter:{n:'Water filter',w:1.5,d:.95,h:2.1,out:1,mk(k){k.rb(1.5,.16,.95,.1,0,.08,0,PET);k.cy(.33,.33,1.35,-.36,.86,0,HUL,0,34);k.sp(.33,-.36,1.53,0,HUL,0,1,.5,1,28);for(const y of[.34,.95,1.4])k.to(.335,.022,-.36,y,0,y==.95?COR:STL,0,PI/2,0,TAU,34);k.cy(.2,.2,1.15,.38,.86,0,'#63d8ff',.5,28);k.gl(new T.CylinderGeometry(.27,.27,1.25,30,1,true),k.m(.38,.86,0));k.cy(.31,.31,.12,.38,.25,0,STL,0,30);k.cy(.31,.31,.14,.38,1.5,0,STL,0,30);k.pipe([[-.36,1.65,0],[-.34,1.92,0],[.1,1.98,0],[.38,1.9,0],[.38,1.55,0]],.05,COR);k.pipe([[.6,.2,.2],[.68,.6,.25],[.68,1.4,.2],[.6,1.6,.05]],.03,GRY);k.pipe([[-.7,.18,-.2],[-.74,1,-.25],[-.6,1.4,-.1]],.04,TEA);
-   k.rb(.42,.32,.08,.04,-.36,1.12,.34,DRK);k.bx(.34,.22,.02,-.36,1.12,.385,'#073a40',.4);k.fine(()=>{for(let i=0;i<4;i++)k.bx(.05,.04+i*.035,.01,-.46+i*.07,1.05+i*.017,.4,TEA,1);k.to(.09,.012,-.36,.62,.35,GRY,0,0,0,TAU,24);k.cy(.085,.085,.02,-.36,.62,.335,'#f2f2ea',0,24,PI/2);k.st([-.36,.62,.352],[-.31,.67,.352],.006,RED,6);for(let i=0;i<9;i++)k.sp(.02+hash(i,2)*.02,.38+S(i*2)*.12,.4+i*.12,C(i*2)*.12,'#e8fbff',.7,1,1,1,8);for(let i=0;i<4;i++)k.cy(.03,.03,.04,-.62+i*.18,.18,.4,STL,0,6)});k.lamp(.38,1.62,0,'#63d8ff',2.2)}},
  stairs:{n:'Spiral stairs',w:2.8,d:2.8,h:3.6,snap:1,mk:spiral},
  ladder:{n:'Ladder',w:.8,d:.5,h:3.6,snap:1,mk(k){for(const s of[-1,1]){k.pipe([[s*.28,0,0],[s*.28,4.3,0],[s*.28,4.55,.12],[s*.28,4.5,.32]],.032,YEL);k.cy(.06,.07,.05,s*.28,.025,0,STL,0,14)}for(let i=0;i<14;i++){k.st([-.28,.25+i*.3,0],[.28,.25+i*.3,0],.021,GRY,10);k.fine(()=>k.st([-.16,.25+i*.3,0],[.16,.25+i*.3,0],.025,DRK,10))}k.bx(.7,.04,.04,0,3.6,-.2,YEL,0,0,0,0,4)}},
  bunk:{n:'Bed',w:1.5,d:2.15,h:1.1,act:'Sleep',mk(k){k.rb(1.5,.26,2.1,.12,0,.2,0,OAK,0,0,16);k.rb(1.5,1,.12,.05,0,.6,-1.02,WAL,0,0,16);k.fine(()=>{for(let i=0;i<5;i++)cush(k,.27,.62,.07,-.56+i*.28,.78,-.93,MOS)});cush(k,1.4,.26,2,0,.44,.02,LIN);cush(k,1.48,.16,1.35,0,.58,.36,NAV);cush(k,1.49,.08,.34,0,.65,-.3,'#e9e1d0');for(const s of[-1,1])cush(k,.6,.17,.38,s*.34,.66,-.72,'#f3efe6',s*.05,-.16);cush(k,.36,.15,.3,.05,.72,-.45,COR,.3,-.5);cush(k,1.5,.05,.5,0,.69,.8,RST);k.fine(()=>{for(let i=0;i<20;i++)k.st([-.72+i*.076,.66,1.05],[-.72+i*.076,.58,1.07],.008,LIN,4)});k.bx(1.4,.02,.02,0,.05,1.04,WARM,.95)}},

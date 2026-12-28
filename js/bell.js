@@ -1,4 +1,4 @@
-/* The diving bell models: the landing pad, the bell itself, the boat that lowers it, and the suitcases. One global: BELLKIT.
+/* The diving bell models: the arrivals dock, the bell itself, the boat that lowers it, and the suitcases. One global: BELLKIT.
    Everything faces +z. The bell stands at y = 0, the boat floats at y = 0 with its bow at +z and the bell hanging at z = HOOK.
    The rules are in js/game/bell.js. */
 const BELLKIT=(()=>{
@@ -14,7 +14,7 @@ const TOP=.55,     // the deck of the pad above the ground
   HOOK=-8.4;       // where the cable hangs, behind the boat
 const lathe=(p,n,a=0,l=TAU)=>new T.LatheGeometry(p.map(q=>new T.Vector2(q[0],q[1])),n,a,l);
 
-/* ---------- the landing pad ---------- */
+/* ---------- the arrivals dock ---------- */
 function pad(k){
   // a round deck with a soft edge, on short legs
   k.la([[2.6,-.12],[3.5,-.08],[3.86,.1],[RAD,.3],[RAD,.42],[3.93,.52],[3.8,TOP]],0,0,0,HUL,0,72);

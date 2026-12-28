@@ -1,5 +1,5 @@
-/* Life support models: the farm dome (a 2 by 2 room with a glass roof), the round beds inside it, and the oxygen generator.
-   The water filter and the small grow bed are in js/rooms.js. The rules live in js/game/life.js. */
+/* Life support models: the farm dome (a 2 by 2 room with a glass roof), and the round beds inside it.
+   The oxygen generator and the water filter are in js/machines.js, the small grow bed in js/rooms.js. The rules live in js/game/life.js. */
 const LIFEKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
 const {Kit,hash,C:{CRM,GRY,STL,DRK,COR,TEA,AMB,LIM,RED}}=MODELS;
@@ -185,44 +185,6 @@ for(const flip of[1,-1]){
   ITEMS['archbed'+x]=longBed({m:ARC,a:2.92,b:4.42,flip,w:2.15,d:1.44,rows:[[3.28,3],[3.68,4],[4.08,4]],basket:BASKET,wire:8.2}); // hangs from the glass
   ITEMS['archbedbig'+x]=longBed({m:ARC2,a:4.05,b:6.05,flip,big:1,w:3.5,d:2.3,rows:[[4.4,3],[4.87,4],[5.33,5],[5.72,5]],basket:BASKET2,wire:LAMP[1]-.1})
 }
-
-/* ---- the oxygen generator: splits seawater, glows while it runs ---- */
-ITEMS.oxygen={n:'Oxygen generator',w:1.8,d:1.15,h:2.3,out:1,mk(k){
-  k.rb(1.8,.16,1.15,.1,0,.08,0,PET);
-  k.bx(1.7,.03,.02,0,.1,.58,TEA,1);
-  for(const s of[-1,1]){
-    k.cy(.27,.27,1.4,s*.6,.88,-.1,HUL,0,34);
-    k.sp(.27,s*.6,1.58,-.1,HUL,0,1,.6,1,28);
-    for(const y of[.32,.8,1.35])k.to(.275,.024,s*.6,y,-.1,y==.8?COR:STL,0,PI/2,0,TAU,34);
-    k.pipe([[s*.6,1.72,-.1],[s*.58,1.98,-.1],[s*.3,2.05,-.1],[s*.12,1.92,-.1]],.05,s>0?TEA:COR);
-    k.pipe([[s*.6,.36,.16],[s*.5,.34,.3],[s*.2,.34,.24]],.04,GRY);
-    k.sign('O2',.34,s*.6,1.08,.185,0,'#ffffff','#0b6f86')
-  }
-  // the glowing water between them, full of bubbles
-  k.cy(.2,.2,1.35,0,.98,-.1,ICE,.6,28);
-  k.gl(new T.CylinderGeometry(.27,.27,1.4,30,1,true),k.m(0,.98,-.1));
-  for(const y of[.27,1.72])k.cy(.32,.32,.13,0,y,-.1,STL,0,30);
-  k.la([[.3,1.78],[.26,1.9],[.12,2],[0,2.02]],0,0,-.1,HUL,0,28);
-  k.fine(()=>{
-    for(let i=0;i<14;i++)k.sp(.018+hash(i,2)*.022,S(i*2.4)*.21,.36+i*.095,-.1+C(i*2.4)*.21,'#f2ffff',.8,1,1,1,8);
-    for(const x of[-.78,.78])for(const z of[-.45,.45])k.cy(.035,.035,.05,x,.18,z,STL,0,6)
-  });
-  // the round vent in front that the fan sits in
-  k.cy(.3,.3,.2,0,.62,.36,DRK,0,34,PI/2);
-  k.to(.3,.045,0,.62,.47,HUL,0,0,0,TAU,36);
-  k.rb(.36,.2,.1,.04,0,1.12,.3,DRK);
-  k.bx(.28,.12,.02,0,1.12,.355,'#073a40',.4);
-  k.fine(()=>{for(let i=0;i<5;i++)k.bx(.03,.03+i*.014,.01,-.1+i*.05,1.08+i*.007,.37,i==4?LIM:TEA,1)});
-  k.lamp(0,2.12,-.1,ICE,2.6)
-},dyn:[{mk(k){
-  for(let i=0;i<5;i++){const a=i/5*TAU;k.add(new T.BoxGeometry(.1,.22,.015),GRY,0,k.m(S(a)*.14,.62+C(a)*.14,.45,0,0,-a).multiply(k.m(0,0,0,0,.5)))}
-  k.sp(.055,0,.62,.47,COR,0,1,1,.7,16)
-},an(o,t){
-  // turns about the middle of the vent
-  const a=t*5;
-  o.rotation.z=a;
-  o.position.set(S(a)*.62,.62-C(a)*.62,0)
-}}]};
 
 // where the beds stand, for js/game/life.js: the size there is now, and the small one from before
 const BIG={bed:BED2,arc:ARC2,tilt:tilt(ARC2),x:'big'},SMALL={bed:BED,arc:ARC,tilt:tilt(ARC),x:''};
