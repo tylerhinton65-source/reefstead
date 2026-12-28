@@ -55,7 +55,7 @@ function go(){
   F.on=true;
   look();
   if(SHOTS.on)return;
-  tell('Film camera. 0 films the whole storyboard to one video file, the number of a shot films only that one.\nP takes pictures for Steam, all by itself. Enter takes one of what you see.\nOr by hand: W A S D to fly, mouse to look, Space up, C down, Shift faster.\nWheel changes the speed. G keeps gliding by itself. N day or night, T sunset. L lamp.\nV a sub swoops past, B a sub races the train, X another sub.'+(cues()?' J dolphin roll, K whale, U sea lion, O the fish that live here.':'')+'\nF8 when you are done. This text goes away before you record.',11)
+  tell('Film camera. 0 films the whole storyboard to one video file, the number of a shot films only that one.\nP takes pictures for Steam, all by itself. Enter takes one of what you see. R films upright clips for TikTok, Shorts and Reels.\nOr by hand: W A S D to fly, mouse to look, Space up, C down, Shift faster.\nWheel changes the speed. G keeps gliding by itself. N day or night, T sunset. L lamp.\nV a sub swoops past, B a sub races the train, X another sub.'+(cues()?' J dolphin roll, K whale, U sea lion, O the fish that live here.':'')+'\nF8 when you are done. This text goes away before you record.',11)
 }
 function stop(){
   if(!F.on)return;
@@ -134,7 +134,7 @@ function setGlide(){
 }
 /* The film camera hears everything first, so nothing gets built, opened or eaten by accident. This file is listed
    before inventory.js and saves.js for that. */
-const mine=()=>F.on&&!SAVES.paused()&&!STILLS.open;
+const mine=()=>F.on&&!SAVES.paused()&&!STILLS.open&&!CLIPS.open;
 addEventListener('keydown',e=>{
   if(menuUp||SAVES.paused()||e.target.tagName=='INPUT')return;
   if(SHOTS.on){ // a ready-made shot is being filmed: only stopping it works
@@ -148,6 +148,12 @@ addEventListener('keydown',e=>{
     e.stopImmediatePropagation();
     if(e.code!='Tab'&&e.code!='Enter'&&e.code!='Space')e.preventDefault();
     if(!e.repeat)STILLS.keys(e);
+    return
+  }
+  if(CLIPS.open){ // the list of upright clips (clips.js)
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    if(!e.repeat)CLIPS.keys(e);
     return
   }
   if(e.code=='F9'||e.code=='F8'){
@@ -164,7 +170,7 @@ addEventListener('keydown',e=>{
   e.preventDefault();
   held.add(e.code);
   if(e.repeat)return;
-  if(SHOTS.keys(e)||STILLS.keys(e))return;
+  if(SHOTS.keys(e)||STILLS.keys(e)||CLIPS.keys(e))return;
   if(e.code=='Escape')stop();
   if(e.code=='KeyG')setGlide();
   if(e.code=='KeyL')lamp=!lamp;

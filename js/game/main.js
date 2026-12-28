@@ -512,7 +512,7 @@ function step(dt){
   keysSeen()
 }
 function size(){
-  const film=SHOTS.wide,w=film||innerWidth,h=film?film*9/16:innerHeight,k=film?SHOTS.k:dpr; // shots are drawn larger than they come out
+  const film=SHOTS.wide,w=film||innerWidth,h=film?SHOTS.tall||film*9/16:innerHeight,k=film?SHOTS.k:dpr; // shots are drawn larger than they come out
   gl.setPixelRatio(k);
   gl.setSize(w,h,false);
   fx.size(w*k|0,h*k|0);
@@ -653,6 +653,7 @@ window.FATHOM={
   FILM,
   SHOTS,
   STILLS,
+  CLIPS,
   podC,
   jelly,
   eels,
