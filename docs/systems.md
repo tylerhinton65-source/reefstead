@@ -314,7 +314,10 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 
 ## Hot vents (`js/vents.js` shapes, `js/game/vents.js` lava, smoke and rules, `SMOKERS`)
 - `VENTS` in `core.js` says where they are. Three looks are shared by all of them; only the hot ground is made for each vent, because it follows the sand.
-- Two small effects: `mLava` (seams in the ground and on the chimneys) and `mSmoke` (smoke and sparks). The graphics card moves everything, nothing is worked out per frame.
+- **Mostly rock, a little lava** (Tyler, Dec 28 2026). The ground is plates of cooled stone, and only a few cracks close to the chimneys glow. Loose stones lie on it (`stone`), and the tube worms and mussels sit on the cold rim.
+- The second number of `a` in `mLava` says what a corner belongs to: 0 the ground round a vent, .25 a pool or river (more of its cracks glow), 1 a chimney.
+- No plants on the hot ground: `tidyDecor` hides the home reef's there, `taken` in `main.js` keeps the far ones off.
+- Two small effects: `mLava` (the ground, its glowing cracks and those on the chimneys) and `mSmoke` (smoke and sparks). The graphics card moves everything, nothing is worked out per frame.
 - Chimneys are solid for the player (`SMOKERS.solid`). `WILDS.hot` keeps grass off the hot ground.
 
 - A geothermal plant (`geo`, `vent:1` in `TYPES`) stands over a vent without hiding it. `SMOKERS.open()` lists the free vents, `where()` is the hint with distance and direction, `marks()` puts them on the compass while you hold a plant. `vent`, the old city's power plant, does hide the vent.
@@ -578,7 +581,7 @@ Tyler, Dec 27 2026: "one other starter spot in a different biome". A bowl in Emb
 
 ## Ember Ridge (`js/game/embers.js`, `EMBERLIFE`)
 The barest region until Tyler asked to fill in the sparse ones (Dec 27 2026). It works like the Long Sands: every plant square on the ridge is one kind of small place (`PATCH`): a lava pool, basalt steps, a meadow of tube worms, dark coral, standing stones, or nothing. Steep squares stay bare. In every 3 by 3 squares one level spot can have a big pool with a stone arch over it (`bigOf`, about 60 in all; "Next lava pool" in dev mode travel shows them).
-- A pool is one small mesh that follows the ground, with the vents' lava effect. It sits in the square's own list (`c.big`) with an empty plant list, so `wilds.js` hides and drops it with the square.
+- A pool is one small mesh that follows the ground, with the vents' lava effect: mostly dark cooled plates, with veins of lava between them. It sits in the square's own list (`c.big`) with an empty plant list, so `wilds.js` hides and drops it with the square.
 - It keeps off level ground for bases, gardens, vents, landmarks and Hearth Hollow.
 
 ## Table Reefs (`js/game/mesas.js`, `MESALIFE`)
@@ -634,7 +637,7 @@ Sea life goes round the pod, rooms, city buildings and parked subs. `bulks()` li
 Big animals also steer round thin and tall things (`AROUND` in `game/fish.js`): solar cables, the boat's hull, dive line and anchor rope, the buoy's rope, towers, corals, rocks, monorail tracks and the ruins of Atlantis. `AROUND.lines` lists the ropes, once a second: a new rope needs a line there. `AROUND.top` says how high corals, rocks, tracks and ruins reach, so animals pass over them. `AROUND.course` picks the nearest free heading a few times a second (the whale looks 75 m ahead, because she turns slowly), and `AROUND.slip` is a slow slide when that was not enough. Dolphins and sharks also stop short of the walls of Atlantis, the palace and the library, and rise over them (`go` in `swimmers.js`), and none comes to a diver who is under a roof (`AROUND.indoors`). Where it is narrow the calf falls in line behind its mother. Kelp does not count, and small fish still go through ropes.
 
 ## The surface (`surface.js`)
-Waves, sky, stars, gulls, a buoy. No diving mask, no drops on the glass and no big bubbles over the view (Tyler, Dec 27 2026: nothing may cover the edges of the screen). `SURFACE.air` is true when your head is out. `SURFACE.level(x,z,t)` gives the water height.
+Waves, sky, stars, gulls, a buoy. No diving mask, no drops on the glass and no bubbles close to your eyes, also not when you jump in (Tyler, Dec 27 2026: nothing may cover the edges of the screen). `SURFACE.air` is true when your head is out. `SURFACE.level(x,z,t)` gives the water height.
 
 ### Sixty people (`js/neighbors.js` who, `NEIGHBORS`; `js/game/crowd.js`, `CROWD`; `js/game/spots.js`, `SPOTS`; `js/game/ways.js`, `WAYS`)
 Tyler, Dec 27 2026: a player who puts in the time must be able to have 50 people or more. The list holds 60: the 15 in `people.js`, then 45 in `neighbors.js`, where one entry is everything about a person (name, look, clothes, what they were, two greetings, a story in two parts). 24 have a head of their own. The others share one as brother or sister of somebody (`face`), in other clothes. Only add at the end: saves name people by their place.
