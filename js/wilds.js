@@ -473,7 +473,7 @@ api.install=ctx=>{X=ctx;api.taken=ctx.taken;X_small=!!ctx.small;hAt=ctx.H;if(ctx
   api.breath=clears.map((c,i)=>{const a=Math.atan2(c.x,c.z)+(hs(c.i,c.j,50)-.5)*2.4,x=c.x+S(a)*c.r*.95,z=c.z+C(a)*c.r*.95;return{x,z,y:hAt(x,z),s:1.25+hs(c.i,c.j,51)*.5}});api.breath.push(...FLATS.air.map((b,i)=>({...b,y:hAt(b.x,b.z),s:1.4+i%2*.3})));airM=new T.InstancedMesh(geoOf('breath'),matOf('breath'),AIRN);airM.count=0;
   const white=new T.Color('#ffffff');for(let i=0;i<AIRN;i++)airM.setColorAt(i,white);
   airM.frustumCulled=false;airM.castShadow=!X_small;airM.receiveShadow=true;ctx.scene.add(airM);
-  const h=new T.Points(ctx.haloGeo(api.breath.map(b=>[b.x,b.y+2.3*b.s,b.z,'#5ff5e6',9])),ctx.mHalo);ctx.scene.add(h);mapUI()};
+  const h=new T.Points(ctx.haloGeo(api.breath.map(b=>[b.x,b.y+2.3*b.s,b.z,'#5ff5e6',9])),ctx.mHalo);ctx.scene.add(h)};
 api.tidy=()=>{for(const c of cells.values()){c.big.forEach(place);c.small.forEach(place)}oreDirty=true;api.redo=true};
 const near=[];
 // blend the moods of the regions around you (W must be fresh). k: 0 at home, 1 out in the wilds
@@ -550,12 +550,10 @@ api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;
   api.air=false;if(o.on)for(const b of api.breath){const d=Math.hypot(b.x-x,b.z-z);if(d>70)continue;if(Math.random()<dt*7)X.bubble(b.x,b.y+2*b.s,b.z,1,.4);if(d<3.4&&p.y<b.y+7)api.air=true}
   // what have we found
   let ev=null;if(o.on&&!o.film){const i=Math.floor(x/CELL),j=Math.floor(z/CELL),s0=seen.size;for(let a=-2;a<3;a++)for(let b=-2;b<3;b++)if(a*a+b*b<6)seen.add((i+a)+','+(j+b));if(seen.size!=s0)api.dirty=true;const g=r<128?-1:top(W);said-=dt;if(g!=cur&&(g<0||W[g]>.62)&&said<0&&ATLANTIS.near(x,z)<.2){const was=cur;cur=g;if(g>=0){said=7;ev={region:R[g]};api.region=R[g].id}else api.region=was==null?null:'home'}}
-  if(api.open)drawMap(p,o.yaw||0);else bake(1);return ev};
+  CHART.step(p,o.yaw||0);return ev};
 const e3=new T.Vector3;
 api.push=(p,ex=.5)=>{for(const c of near)for(const{o,q,h}of c.rocks){if(o.off)continue;const dx=p.x-o.x,dy=(p.y-o.y+(o.low||0))/h,dz=p.z-o.z,d=Math.hypot(dx,dy,dz),g=q+ex;if(d<g){const f=(g-d)/(d||1);p.x+=dx*f;p.z+=dz*f;p.y+=Math.max(0,dy*f*.7)}}};
-/* ---------- the map ---------- */
-const MR=EDGE+30,NEAR=330,MC=Math.ceil(MR/CELL);
-let mc=null,mpx=0,el=null,cx=null,VR=NEAR,want=NEAR,fogC=null,fogK='',names=[],namesK='';
+/* ---------- what the maps are made from. They are drawn in js/game/chart.js (the big one) and js/game/minimap.js ---------- */
 const MCOL=R.map(r=>col(r.map)),MSEA=col('#5fbfb4');
 // one dot of a map picture: the colour of the region, lighter on slopes that rise to the east. Dots go left to right, st metres apart
 let hWas=0,xWas=1e9;
@@ -575,111 +573,15 @@ api.shade=(x,z,st,d,o)=>{
   d[o+3]=255
 };
 api.marks=()=>X.marks();
-// the picture of the sea floor is painted a little each frame, for at most ms milliseconds
-function bake(ms){
-  if(mc&&mc.done)return;
-  if(!mc){
-    mc=document.createElement('canvas');mc.n=X_small?220:300;mc.width=mc.height=mc.n;
-    mc.x=mc.getContext('2d');mc.im=mc.x.createImageData(mc.n,mc.n)
-  }
-  const n=mc.n,st=2*MR/n,d=mc.im.data,t0=performance.now();
-  for(;mpx<n*n;mpx++){
-    if(mpx%16==0&&performance.now()-t0>ms)break;
-    api.shade((mpx%n+.5)*st-MR,((mpx/n|0)+.5)*st-MR,st,d,mpx*4)
-  }
-  mc.done=mpx>=n*n;
-  if(mc.done||api.open)mc.x.putImageData(mc.im,0,0)
-}
-// one dot for each square not seen yet, stretched over the map so its edges come out soft
-function fogOf(){
-  const key=seen.size+'|'+!!(X.all&&X.all());
-  if(fogC&&fogK==key)return;
-  fogK=key;
-  fogC=fogC||document.createElement('canvas');
-  fogC.width=fogC.height=MC*2;
-  const g=fogC.getContext('2d');
-  g.fillStyle='#0b3646';
-  for(let i=-MC;i<MC;i++)for(let j=-MC;j<MC;j++)if(!shown(i+','+j)&&Math.hypot((i+.5)*CELL,(j+.5)*CELL)>118)g.fillRect(i+MC,j+MC,1,1)
-}
-// a name for each patch of a region you have seen, at the square nearest its middle
-let kinds=null;
-function nameOf(){
-  if(namesK==fogK)return;
-  namesK=fogK;
-  names=[];
-  const N=MC*2,done=new Uint8Array(N*N);
-  if(!kinds){
-    kinds=new Int8Array(N*N).fill(-1);
-    for(let i=0;i<N;i++)for(let j=0;j<N;j++){
-      const x=(i-MC+.5)*CELL,z=(j-MC+.5)*CELL,q=Math.hypot(x,z);
-      if(q>150&&q<EDGE)kinds[i*N+j]=top(weigh(x,z))
-    }
-  }
-  const ok=(i,j)=>kinds[i*N+j]>=0&&!done[i*N+j]&&shown((i-MC)+','+(j-MC));
-  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
-    if(!ok(i,j))continue;
-    const k=kinds[i*N+j],L=[[i,j]];
-    done[i*N+j]=1;
-    for(let q=0;q<L.length;q++)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){
-      const u=L[q][0]+a,v=L[q][1]+b;
-      if(u>=0&&v>=0&&u<N&&v<N&&ok(u,v)&&kinds[u*N+v]==k){done[u*N+v]=1;L.push([u,v])}
-    }
-    if(L.length<4)continue;
-    const mx=L.reduce((s,c)=>s+c[0],0)/L.length,mz=L.reduce((s,c)=>s+c[1],0)/L.length;
-    const m=L.reduce((a,b)=>Math.hypot(a[0]-mx,a[1]-mz)<=Math.hypot(b[0]-mx,b[1]-mz)?a:b);
-    names.push({x:(m[0]-MC+.5)*CELL,z:(m[1]-MC+.5)*CELL,n:L.length,name:R[k].name})
-  }
-  names.sort((a,b)=>b.n-a.n)
-}
-function mapUI(){const st=document.createElement('style');st.textContent='#wmap{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:#03202ce0}#wmap canvas{position:static;width:min(94vw,calc(100dvh - 90px));height:auto;aspect-ratio:1;touch-action:none}#wmapZ{left:12px}#wmapX{right:12px}#wmapX,#wmapZ{position:absolute;top:12px;padding:0 18px}';document.head.append(st);
-  el=document.createElement('div');el.id='wmap';el.hidden=true;el.innerHTML='<canvas aria-label="Map of the sea"></canvas><button id="wmapZ" class="steel"></button><button id="wmapX" class="steel">Close</button>';document.body.append(el);cx=el.firstChild.getContext('2d');el.lastChild.onclick=()=>api.toggle(false);
-  const zb=el.children[1];api.zoom=v=>{want=cl(v,NEAR,MR);zb.textContent=want>NEAR*2?'Around me':'Whole sea'};api.zoom(NEAR);zb.onclick=()=>api.zoom(want>NEAR*2?NEAR:MR);
-  el.addEventListener('wheel',e=>{e.preventDefault();api.zoom(want*Math.exp(e.deltaY*.0015))},{passive:false});
-  const b=document.createElement('button');b.className='ico';b.id='bMap';b.setAttribute('aria-label','Open the map');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 6.500l6-2.500 6 2.500 6-2.500v13.500l-6 2.500-6-2.500-6 2.500zM9 4v13.500M15 6.500V20"/></svg>';b.onclick=()=>{api.toggle();b.blur()};const sd=document.getElementById('side');sd&&sd.append(b);
-  addEventListener('keydown',e=>{if(e.code=='KeyM'&&!e.repeat&&!document.body.classList.contains('menu'))api.toggle();if(e.code=='Escape'&&api.open)api.toggle(false)})}
-api.toggle=v=>{api.open=v??!api.open;if(typeof SOUND!='undefined')SOUND.play('map');el.hidden=!api.open;if(api.open&&document.pointerLockElement)document.exitPointerLock()};
-const shown=k=>X.all&&X.all()||seen.has(k);
-function drawMap(p,yaw){
-  bake(14);fogOf();nameOf();
-  const dpr=Math.min(devicePixelRatio||1,2),c=el.firstChild,w=Math.round(c.clientWidth*dpr);
-  if(!w)return;
-  if(c.width!=w)c.width=c.height=w;
-  // zooming out slides from the player to the middle of the sea
-  VR=Math.abs(want-VR)<2?want:mix(VR,want,.2);
-  const u=1-cl((VR-NEAR)/(MR-NEAR),0,1),mx=p.x*u,mz=p.z*u,g=cx,f=w/(VR*2),X0=x=>(x-mx+VR)*f,Z0=z=>(z-mz+VR)*f;
-  api.spot=(x,z)=>[X0(x)/w,Z0(z)/w]; // where a place is on the map, 0 to 1
-  g.clearRect(0,0,w,w);
-  g.save();
-  g.beginPath();g.arc(w/2,w/2,w/2-2*dpr,0,TAU);g.clip();
-  g.fillStyle='#062733';g.fillRect(0,0,w,w);
-  g.beginPath();g.arc(X0(0),Z0(0),EDGE*f,0,TAU);g.clip();
-  g.fillStyle='#0b3646';g.fillRect(0,0,w,w);
-  g.imageSmoothingEnabled=true;
-  g.drawImage(mc,X0(-MR),Z0(-MR),2*MR*f,2*MR*f);
-  g.drawImage(fogC,X0(-MC*CELL),Z0(-MC*CELL),2*MC*CELL*f,2*MC*CELL*f);
-  g.restore();
-  g.lineWidth=2.5*dpr;g.strokeStyle='#8fd8d4';g.beginPath();g.arc(w/2,w/2,w/2-2*dpr,0,TAU);g.stroke();
-  g.textAlign='center';
-  const fs=Math.max(12*dpr,w*.021);
-  const txt=(s,x,y,c='#fff',b=600)=>{
-    g.font=`${b} ${fs}px Saira,"Segoe UI",sans-serif`;g.lineWidth=fs*.28;g.strokeStyle='#04212ccc';g.lineJoin='round';
-    g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)
-  };
-  // keep region names clear of the names of places
-  const M=X.marks(),said=M.filter(m=>m.n).map(m=>[X0(m.x),Z0(m.z)-fs]);
-  for(const q of names){
-    const x=cl(X0(q.x),fs*4,w-fs*4),y=Z0(q.z);
-    if(y<fs*3||y>w-fs||Math.hypot(X0(q.x)-w/2,y-w/2)>w*.47||q.n*(CELL*f)**2<fs*fs*20)continue;
-    if(said.some(s=>Math.abs(s[0]-x)<fs*8&&Math.abs(s[1]-y)<fs*1.6))continue;
-    said.push([x,y]);txt(q.name,x,y,'#fff',700)
-  }
-  const tags=[],pin=(x,z,c,s,n)=>{if(Math.hypot(X0(x)-w/2,Z0(z)-w/2)>w*.49)return;g.fillStyle=c;g.strokeStyle='#04212c';g.lineWidth=1.5*dpr;g.beginPath();g.arc(X0(x),Z0(z),s*dpr,0,TAU);g.fill();g.stroke();if(n){
-    // try above, below, then further out, so close neighbours don't write over each other
-    const X1=cl(X0(x),fs*4,w-fs*4),Y1=Z0(z);g.font=`600 ${fs}px Saira,"Segoe UI",sans-serif`;const hw=g.measureText(n).width/2+fs*.2,up=s*dpr+fs*.45,dn=s*dpr+fs*1.05;
-    const y=[-up,dn,-up-fs*1.1,dn+fs*1.1,-up-fs*2.2,dn+fs*2.2].map(o=>Y1+o).find(y=>!tags.some(t=>Math.abs(t[0]-X1)<t[2]+hw&&Math.abs(t[1]-y)<fs*1.05))??Y1-up;tags.push([X1,y,hw]);txt(n,X1,y)}};
-  for(const m of M)pin(m.x,m.z,m.c||'#f3faf8',m.s||4,m.n);if(VR<NEAR*2)for(const b of api.breath)if(shown(Math.floor(b.x/CELL)+','+Math.floor(b.z/CELL)))pin(b.x,b.z,'#5ff5e6',2.6);
-  g.save();g.translate(X0(p.x),Z0(p.z));g.rotate(-yaw);g.fillStyle='#ff5a36';g.strokeStyle='#fff';g.lineWidth=2*dpr;const s=9*dpr;g.beginPath();g.moveTo(0,-s);g.lineTo(s*.75,s*.8);g.lineTo(0,s*.35);g.lineTo(-s*.75,s*.8);g.closePath();g.fill();g.stroke();g.restore();txt('N',w/2,fs*1.5,'#bfeeea',700)}
-api.dump=()=>({seen:[...seen],low:1});api.load=d=>{seen=new Set(d&&d.seen||[]);cur=null};
+// everything is open: dev mode, unless you asked to see the map as a player does
+api.all=()=>!!(X.all&&X.all())&&!CHART.fogged;
+const shown=k=>api.all()||seen.has(k);
+// which region a spot belongs to: a number for api.R
+api.kindAt=(x,z)=>top(weigh(x,z));
+// the squares you have explored, oldest first. api.saw goes up when another game is loaded, so the fog knows to start again
+api.seen=()=>seen;
+api.saw=0;
+api.dump=()=>({seen:[...seen],low:1});api.load=d=>{seen=new Set(d&&d.seen||[]);cur=null;api.saw++};
 api.pads=pads;
 // for oases.js, which plants gardens in these squares
 api.flatAt=(x,z)=>{const f=flat(x,z);return f?f[0]:0};
