@@ -152,7 +152,7 @@ L.cave={bare:(x,z)=>ss(12,15,Math.hypot(x,z)),name:'Lantern Cave',sub:'It makes 
   // down in the Lantern Deep (js/deepcave.js). Spots worked out as DEEPKIT.spot does
   ...[[30,-37.4,-20,'Botanist\'s note, day 12','The floor of my cave has opened. I went to look for my sandwich and found a forest. Some of the caps are hollow and full of air, so I have moved my office in.'],
     [130,-68,56,'Botanist\'s note, day 31','The crystals grow about one millimeter in a hundred years. I have decided to wait.'],
-    [74.4,-36.1,-105.6,'Botanist\'s note, day 58','She is as long as a bus and afraid of my hat. I have named her Noodle. If you hum by the water, she comes. Bring nothing. She only wants to look at you.'],
+    [78.3,-35.2,-107.4,'Botanist\'s note, day 58','She is as long as a bus and afraid of my hat. I have named her Noodle. If you hum by the water, she comes. Bring nothing. She only wants to look at you.'],
     [79.6,-35.3,-101.6,'Botanist\'s last note','I came down here for a weekend. That was eleven years ago. Gone swimming with Noodle, back in five minutes. Please water the garden.']]
     .map(([x,y,z,name,txt])=>{const c=C(-1.9),s=S(-1.9);return{at:[x*c-z*s,y,x*s+z*c],name,txt}})]};
 
