@@ -154,6 +154,9 @@ Survival only. People ask to come (New people ask first, below) once a base has 
 - `PEOPLE.MORE` holds nine more people for when others move in. Saves name people by their place in the list, so only add to its end. A hair style is a branch in `hairKit`, picked with `style`. The detailed version of a person is only made once you are close.
 - A new pose is one more branch in `FOLK.pose`: name the angles you want and the rest stay relaxed. They blink, look at you when you are near, and wave the first time in a while.
 
+### The people panel (`js/game/crew.js`, `CREW`)
+T. Two columns on a computer: who asks to come, base happiness and what would help next on the left, jobs and wishes on the right, then a card for everybody (their face from `STORIES.face`, what they do, wellbeing in a ring). Over 12 people the cards become short lines without faces. On a phone everybody comes before the jobs. Another file adds a block by giving an element, like `MORALE.panel()` and `GUESTS.panel()`, and `build` places it.
+
 ## Rooms for your people (`js/venues.js` models, `js/game/town.js` rules)
 Survival only. The dorm, bathroom, canteen, bar, gym, movie theater (`cinema`), pool (`swim`) and shops are ordinary rooms (`shell` in `PIECES` says which size) that come furnished: `kit` lists the furniture, `TOWN.furnish` puts it in. The price is the empty room plus every piece, and `refund` gives back the empty room, so taking everything apart pays back exactly what it cost. All of it can also be built piece by piece, and works the same.
 - **Using things:** `uses` on an item lists the places people use it: `[x, height, z, turn, pose, hips]`. `does` says what for (`TOWN.DOES`): being clean, having fun, or a treat from the shops. `eat` is a table to eat at. `TOWN.use` walks somebody there, onto it, and off again (`c.back` is where they get off). A new pose goes in `pose()` in `folk.js`.
@@ -242,7 +245,7 @@ Survival only. Tyler: "it can kill you but i want it to be very forgiving". Ever
 Eight slots along the bottom, keys 1 to 8. A new game has empty hands in 1, the multitool in 2 and the builder in 3. Saves with the old order (no `a`) are moved over once. I, or the backpack button, opens the inventory.
 - Everything the player can carry is a line in `THINGS`. Tools stay in the hand; flask, lunch tin and sea grapes are used at once. A new thing takes the first empty slot by itself, once. A slot whose thing ran out stays, dimmed.
 - "Empty hands" (`none`) puts the tools away: two open hands, no beam. Its key again, ore or sea grapes bring the multitool back. It shows in the inventory and takes a slot by itself, also in older saves.
-- In the window: pick a thing, then a slot, or drag it, or press 1 to 8. Building materials are in the shared stores, so the window only shows them. Gear and keepsakes are shown too (`LOOT.gear()`, `LOOT.kept()`).
+- In the window: pick a thing, then a slot, or drag it, or press 1 to 8. The card on the right says what the picked thing is; gear and keepsakes can be tapped to read about too. Building materials are in the shared stores, so the window only shows them. Gear and keepsakes are shown too (`LOOT.gear()`, `LOOT.kept()`).
 - `TOOLBAR.builderKey()` gives the key for hints on screen, because the builder can be moved. B always works.
 - Saved as `inv`; saves without it start with the two tools and whatever was made. The sandbox has no inventory, only the builder.
 
@@ -292,6 +295,8 @@ P in the film camera opens a list of 26 places. "Take them all" sets up each one
 
 ## Finding pieces in the build list (`js/game/catalog.js`, `CATALOG`)
 Eight big tabs. A tab shows its short lists below each other, each under a gold heading, and the buttons above jump to a heading (sideways on a phone). They used to be hidden behind those buttons, and Tyler couldn't find the corridors. "Find a piece" searches every name, plus everyday words in `ALSO` ("electricity" finds the turbine).
+- **Locked pieces** come last in their list. More than two (`FOLD`) are folded into one row, "6 more to unlock", with their shadows; a click opens it until the list closes. `js/game/locks.js` (`LOCKS`) is the one look for anything locked, anywhere: `LOCKS.mark(button, id)` gives the dark shape, the padlock and a word on where it opens. What is locked is only ever decided by `TECH.no`.
+- **The line under the list** (`tell`) says what the piece you point at does, and what you still need for it. The words are in `js/blurbs.js`, one line for each piece: add one with every new piece. On a phone it only shows for a locked piece you tap.
 - `TABS` (in `base.js`, with lines from `furniture.js`, `venues.js` and `yard.js`) holds the short lists. `GROUPS` says which big tab each is in: a new short list must be added there, and the `build list` smoke step checks that nothing is left out.
 - Keep a short list to two rows, about 16 pieces. Split it when it grows past that.
 
@@ -789,6 +794,7 @@ She is called PAM, Personal Aquatic Manager. A dry, kind computer that greets yo
 **Swimming (Dec 27 2026):** `STROKE` in `js/game/hands.js` is one breaststroke as a short table: reach, palms out, sweep wide, pull in, slip forward. Each row says where the wrist is and how the forearm, hand and fingers turn; the game draws a smooth line through them, and swimming faster strokes faster. At rest the hands scull slowly. The wrist bends because hand and sleeve are two meshes (`part`), and `ARMS.fingers` curls the fingers by moving corners, so there is no extra effect to prepare. For a picture of one moment: `HANDS.at(.47)`, then `F.step(.0001)`.
 
 ## Saved games and pausing (`game/saves.js`)
+- The pause menu (`#menu` in `index.html`): what you came for on the left (resume, save, main menu, unstuck), and three pages on the right, Options, Music and How to play. A new page is one more `<section data-n="Name">`; dev tools go in the last `.two.dev` row of Options.
 Each game is one entry in browser storage and saves itself every 8 seconds, when paused and when leaving. A small "Saved" sign shows about once a minute (`SAVES.auto`), and every time if a save fails. "Save game" also makes a save point (`point:1`), which never changes: opening it carries on as a new game. Names and times are stored inside the save (`name`, `at`). A save that will not open is left alone. "Back up to a file" puts every game in one `.json` file and "Open a backup" adds those games beside the ones already there.
 Escape, P or the pause button pauses. Losing the mouse (Escape or switching windows while swimming) pauses too, unless the game called `document.exitPointerLock()` itself.
 
