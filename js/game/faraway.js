@@ -149,7 +149,7 @@ function lite(m,full,far,less,rich){
   let q=LITE.get(full);
   if(!q)LITE.set(full,q={});
   // a slower card changes over sooner
-  const u=far>HAZE*Math.max(less,.85),t=n>=rich*(level>2?.35:level>1?.6:1)&&far>AFAR*less;
+  const u=far>HAZE*Math.max(less,level>2?.6:.85),t=n>=rich*(level>2?.2:level>1?.6:1)&&far>AFAR*less;
   if(!job){
     if(u&&q.u===undefined)job={q,k:'u',full,w:thinning(full,BLUR,.09)};
     else if(t&&!q.t)job={q,k:'t',full,w:thinning(full,SHELL)}
@@ -203,5 +203,5 @@ function step(dt){
     }
   }
 }
-return{step,stale:()=>{old=true},away:q=>!!q.room&&q.room.far,thin,shape,get busy(){return !!job},get L(){return L}}
+return{step,stale:()=>{old=true},away:q=>!!q.room&&q.room.far,thin,thinning,shape,lite,drop,get busy(){return !!job},get L(){return L}}
 })();
