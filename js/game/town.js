@@ -12,6 +12,7 @@ const TUNE={
   treat:1100,
   town:9,       // with this many people the goals stop asking for more beds, and trains come up
   low:.45,      // they go and do something about it here
+  shop:.2,      // shopping can wait: until here they only go when they feel like it (outings.js)
   share:{start:.3,bed:.2,clean:.15,fun:.2,table:.15}, // what makes them happy, adds up to 1
   nice:.12,     // something nice from the shops comes on top, and makes up for what is missing
 };
@@ -20,10 +21,10 @@ const DOES={
   wash2:['clean',.35,6,'Washing up'],
   wc:['clean',.3,8,'In the bathroom'],
   bar:['fun',.8,22,'Having a drink at the bar'],
-  gym:['fun',.55,20,'Working out'],
+  gym:['fun',.55,30,'Working out'],
   film:['fun',1,40,'Watching a film'],
   pool:['fun',.7,34,'Swimming in the pool'],
-  shop:['treat',1,12,'Shopping']
+  shop:['treat',1,24,'Shopping']
 };
 let last=-1,trips=0,day0=0,was=0;
 const over=()=>last==day0&&trips>=Math.max(1,MORALE.boats()); // no more bells today
@@ -78,9 +79,11 @@ const busy=(c,q,i)=>COLONY.L.some(o=>o!=c&&o.task&&o.task.q==q&&o.task.n==i);
 const works=q=>!q.out&&cellAt(q.x,q.y+.5,q.z)&&POWER.on(q);
 // swimmers go round an oval this much narrower than it is long
 const LANE=.8/1.15,ss2=v=>{const u=Math.max(0,Math.min(1,v));return u*u*(3-2*u)};
+// `rest` is furniture that is only for sitting (outings.js)
+const seats=q=>ITEMS[q.t].uses||ITEMS[q.t].rest;
 // one use of a piece of furniture: walk up to it, get on, and get off again at the end. secs, then done()
 function use(c,q,i,o,secs,done){
-  const u=ITEMS[q.t].uses[i],to=at(q,u),p=COLONY.standBy(to.x,to.z,q.y,.05,q.r+u[3]);
+  const u=seats(q)[i],to=at(q,u),p=COLONY.standBy(to.x,to.z,q.y,.05,q.r+u[3]);
   if(!p)return null;
   const hop=ITEMS[q.t].does=='pool',yaw=q.r+u[3],where=q.x+','+q.y+','+q.z+','+q.r;
   return{key:'use'+q.x.toFixed(1)+','+q.z.toFixed(1)+','+q.y.toFixed(1)+','+i,job:'care',score:8,x:p.x,y:p.y,z:p.z,yaw:q.r+u[3],out:false,q,n:i,pose:u[4],up:u[5],...o,step(c,dt){
@@ -101,9 +104,27 @@ function use(c,q,i,o,secs,done){
       this.yaw=lap?q.r+lap[2]:yaw+w;
       c.p.lerpVectors(p,v,g);
       c.p.y+=Math.sin(g*Math.PI)*.75
-    }else c.p.lerp(end?p:to,Math.min(1,dt*(end?6:4.5)));
-    if(end&&c.pose!='stand')c.pose='stand';
-    if(c.t<secs+(hop?1.1:.6))return false;
+      if(end)c.pose='stand'
+    }else{
+      // they walk up to it, and away again. Only the last bit, sitting down, is not a step
+      const g=end?p:to,dx=g.x-c.p.x,dz=g.z-c.p.z,d=Math.hypot(dx,dz);
+      if(!end&&d<.3)this.on=true;
+      if(end||!this.on){
+        const s=Math.min(d,COLONY.TUNE.walk*dt);
+        if(d>.01){
+          c.p.x+=dx/d*s;
+          c.p.z+=dz/d*s
+        }
+        c.p.y=mix(c.p.y,g.y,Math.min(1,dt*6));
+        c.pose=d>.02?'walk':'stand';
+        this.yaw=d>.12?Math.atan2(dx,dz):end?this.yaw:yaw;
+        if(end&&d>.02&&c.t<secs+4)return false
+      }else{
+        this.yaw=yaw;
+        c.p.lerp(to,Math.min(1,dt*4.5))
+      }
+    }
+    if(c.t<secs+(hop?1.1:.3))return false;
     c.p.copy(p);
     c.back=null;
     done();
@@ -113,14 +134,14 @@ function use(c,q,i,o,secs,done){
 function free(c,ok){
   const L=[];
   for(const q of base.it){
-    const U=ITEMS[q.t].uses;
+    const U=seats(q);
     if(!U||!ok(ITEMS[q.t])||!works(q))continue;
     U.forEach((_,i)=>{if(!busy(c,q,i))L.push([q,i])})
   }
   return L
 }
 // one of the places close by, so nobody crosses the whole city for a chair
-const pick=(c,L)=>L.length?COLONY.nearest(c,L,s=>s[0])[R()*Math.min(L.length,12)|0]:null;
+const pick=(c,L,n=12)=>L.length?COLONY.nearest(c,L,s=>s[0])[R()*Math.min(L.length,n)|0]:null;
 // a meal or a drink sitting down
 function seat(c,o,secs,done){
   const s=pick(c,free(c,d=>d.eat));
@@ -134,23 +155,25 @@ function bought(c,q){
   G.res[k]++;
   resHud()
 }
+// some time with something in DOES. stay: how much longer than usual
+function enjoy(c,q,i,stay){
+  const does=ITEMS[q.t].does,[k,v,secs,text]=DOES[does];
+  return use(c,q,i,{text,mug:does=='bar'},secs*stay,()=>{
+    c.nd[k]=Math.min(1,(c.nd[k]||0)+v);
+    if(does=='pool')c.nd.clean=Math.min(1,c.nd.clean+.5);
+    if(k=='treat')bought(c,q)
+  })
+}
 function find(c){
   const n=c.nd;
   if(!n)return null;
   for(const k of n.clean<n.fun?['clean','fun','treat']:['fun','clean','treat']){
-    if((n[k]??0)>TUNE.low)continue;
-    let L=free(c,d=>d.does&&DOES[d.does][0]==k&&(k!='clean'||n.clean+DOES[d.does][1]>.6||d.does=='wash'));
-    // a film is nicer together: go where somebody is watching
-    const full=L.filter(([q])=>ITEMS[q.t].does=='film'&&COLONY.L.some(o=>o!=c&&o.task&&o.task.q&&ITEMS[o.task.q.t].does=='film'));
-    if(full.length&&R()<.4)L=full;
-    const s=pick(c,L);
-    if(!s)continue;
-    const[,v,secs,text]=DOES[ITEMS[s[0].t].does],t=use(c,s[0],s[1],{text,mug:ITEMS[s[0].t].does=='bar'},secs,()=>{
-      n[k]=Math.min(1,(n[k]||0)+v);
-      if(ITEMS[s[0].t].does=='pool')n.clean=Math.min(1,n.clean+.5);
-      if(k=='treat')bought(c,s[0])
-    });
-    if(t)return t
+    if((n[k]??0)>(k=='treat'?TUNE.shop:TUNE.low))continue;
+    const L=free(c,d=>d.does&&DOES[d.does][0]==k&&(k!='clean'||n.clean+DOES[d.does][1]>.6||d.does=='wash'));
+    const s=k=='clean'?pick(c,L,4):OUTINGS.choose(c,L),t=s&&enjoy(c,s[0],s[1],1);
+    if(!t)continue;
+    if(k!='clean')OUTINGS.went(c,s[0]);
+    return t
   }
   return null
 }
@@ -279,5 +302,5 @@ const ABOUT={
   shops:'Clothes, toys and flowers. Shoppers pay you with something they found.'
 };
 const note=t=>ABOUT[t]?' '+ABOUT[t]:'';
-return{FULL,goal,dream,TUNE,DOES,BONUS,works,furnish,sample,find,seat,tick,happy,score,wants,word,all,beds,next,room,spare,came,step,load,note,has}
+return{FULL,goal,dream,TUNE,DOES,BONUS,works,free,use,enjoy,furnish,sample,find,seat,tick,happy,score,wants,word,all,beds,next,room,spare,came,step,load,note,has}
 })();
