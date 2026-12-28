@@ -1,7 +1,7 @@
 /* ---------- The cast: people who look real, made from ready-made ones ----------
    Everybody comes from the Microsoft Rocketbox library (free to use and sell, its licence is in every file in people/), repainted for this game.
    A person here is a skin over 80 bones with a few pictures. Jerry, Nora, the teller and the dealer are moved by recordings alone.
-   The colonists are only a head in their own file. Their clothes are files too, one for men (m) and one for women (f): suit, tee, hood (a hoodie), bed and
+   The colonists are only a head in their own file. Their clothes are files too, one for men (m) and one for women (f): suit, tee, hood (a hoodie), tank, shorts, bed and
    swim, dyed in their colours. CAST.wear(r,w,kind) changes them, js/game/wardrobe.js says when. FOLK works out what they do
    and where their gear goes, CAST.dress(id) gives the body and CAST.follow(r,c,dt,clock) makes it do that. If a file can't be loaded, FOLK makes the person instead.
    people/<name>.js holds a body and its pictures, people/moves.js the recordings. They are only fetched when somebody asks for them:
@@ -9,7 +9,7 @@
    CAST.rig(id) gives a body, CAST.pose(c,dt,clock) moves it by the same c.pose, c.says, c.mood, c.you and c.wave as FOLK.pose.
    The pictures are inside the .js files because the Windows app opens the game from disk, where a picture file can't go on a model. */
 const CAST=(()=>{
-const VERSION=5,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
+const VERSION=6,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
 const all={};
 let clips=null,names=null;
 
@@ -101,6 +101,12 @@ function wear(r,w,kind){
 const cloth=(k,to)=>{const q=new T.Color(k),g=q.r*.3+q.g*.59+q.b*.11;q.lerp(new T.Color(g,g,g),.14);if(to)q.lerp(new T.Color('#e9e4da'),to);return q.multiplyScalar(.8)}; // cloth, not paint
 function dye(u,w,kind){
   const own=kind=='tee'||kind=='hood';
+  if(kind=='tank'||kind=='shorts'){ // summer clothes: the top, and the shorts
+    const[,a,b]=w.sum||[0,w.home[1],'#5f7898'];
+    u.uSuit.value=cloth(a);
+    u.uTrim.value=cloth(b);
+    return
+  }
   u.uSuit.value=cloth(own?w.home[1]:w.suit,kind=='bed'?.45:0);
   u.uTrim.value=cloth(own?w.home[2]||w.trim:w.trim,kind=='bed'?.5:0)
 }

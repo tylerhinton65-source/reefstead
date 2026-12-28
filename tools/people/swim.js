@@ -1,15 +1,16 @@
 // plain swimwear for the two bare bodies: loose shorts, and a tank top for the women, cut out of a copy of the body, a little further out.
+// Summer clothes for women (tankf, shortsf) are made the same way: shorter shorts, and the sneakers of somebody else (o.shoe).
 // What they cover is taken away, so nothing is under the clothes. Their pictures sit in an empty part of the body's own picture (BOX)
 const BOX={m:[.425,.82,.575,.995],f:[.33,.845,.67,.99]};
 module.exports=(o,sex,id)=>{
-  const P=i=>o.pos.slice(i*3,i*3+3),f=sex=='f',I=o.I[1];
+  const P=i=>o.pos.slice(i*3,i*3+3),f=sex=='f',I=o.I[1],sum=!/^swim/.test(id),tee=/^shorts/.test(id),hem=sum?.685:f?.60:.56;
   // the bikini's own ties are a piece of the picture at the bottom
   const base=[];for(let i=0;i<I.length;i+=3){const t=[I[i],I[i+1],I[i+2]];if(f&&t.every(v=>o.uv[v*2+1]<.235&&o.uv[v*2]>.26&&o.uv[v*2]<.74))continue;base.push(t)}
   const near=(x,a)=>a-Math.abs(x);
   const crotch=f?.80:.82;
-  const shorts=p=>Math.min(p[1]-(f?.60:.56),(f?1.05:1.0)-p[1],near(p[0],.27));
+  const shorts=p=>Math.min(p[1]-hem,(tee?1.0:f?1.05:1.0)-p[1],near(p[0],.27));
   const D=o.uv.length/2;let N=D;
-  const out=[],[bx,by,bX,bY]=BOX[sex],W=[];
+  const out=[],[bx,by,bX,bY]=tee?[.33,.885,.67,.995]:BOX[sex],W=[];
   const add=(p,q)=>{o.pos.push(...p);o.nor.push(...q.n);o.uv.push(...q.uv);o.si.push(...q.si);o.sw.push(...q.sw);return N++};
   const get=i=>({p:P(i),n:o.nor.slice(i*3,i*3+3),si:o.si.slice(i*4,i*4+4),sw:o.sw.slice(i*4,i*4+4)});
   const lerp=(a,b,t)=>{const w={};for(const[q,k]of[[a,1-t],[b,t]])q.si.forEach((s,i)=>w[s]=(w[s]||0)+q.sw[i]*k);
@@ -38,13 +39,19 @@ module.exports=(o,sex,id)=>{
   const hide=p=>f?shorts(p)>.035:p[1]>.595&&p[1]<1.02&&Math.abs(p[0])<.235;
   let keep=base.filter(t=>!(t.every(v=>hide(P(v)))&&(f||t.some(v=>P(v)[1]<.975))));
   if(f){ // legs from here, everything above the waist from somebody in a tank top. Both pictures are laid out the same way
-    keep=keep.filter(t=>t.every(v=>P(v)[1]<.70&&Math.abs(P(v)[0])<.3));
+    keep=keep.filter(t=>t.every(v=>P(v)[1]<hem+.10&&P(v)[1]>(sum?.115:-1)&&Math.abs(P(v)[0])<.3));
     const b=o.top,n=o.pos.length/3;
-    for(let v=0;v<b.pos.length/3;v++){const x=b.uv[v*2],y=b.pos[v*3+1];if(Math.abs(x-.5)<.175){const k=.014*Math.max(0,Math.min(1,(1.12-y)/.08));b.pos[v*3]+=b.nor[v*3]*k;b.pos[v*3+2]+=b.nor[v*3+2]*k}}
+    for(let v=0;v<b.pos.length/3;v++){const x=b.uv[v*2],y=b.pos[v*3+1];if(Math.abs(x-.5)<.175){const k=(tee?.022:.014)*Math.max(0,Math.min(1,(1.12-y)/.08));b.pos[v*3]+=b.nor[v*3]*k;b.pos[v*3+2]+=b.nor[v*3+2]*k}}
     const to=b.bones.map(q=>o.bones.findIndex(z=>z[0]==q[0]));b.si=b.si.map((v,i)=>b.sw[i]?to[v]:0);
     for(const k of['pos','nor','uv','si','sw'])for(const x of b[k])o[k].push(x);
-    const ok=v=>{const x=b.uv[v*2],y=1-b.uv[v*2+1],m=Math.abs(x-.5);return m<.175?y<.83:y<.53&&!(y<.30&&m<.295)};
+    const ok=v=>{const x=b.uv[v*2],y=1-b.uv[v*2+1],m=Math.abs(x-.5);return m<.175?y<(tee?.87:.83):y<.53&&!(y<.30&&m<.295)};
     for(let i=0;i<b.I[1].length;i+=3){const t=b.I[1].slice(i,i+3);if(t.every(ok)&&b.pos[t[0]*3+1]>.6)keep.push(t.map(v=>v+n))}
+    if(o.shoe){ // up to the ankle
+      const b=o.shoe,n=o.pos.length/3,to=b.bones.map(q=>o.bones.findIndex(z=>z[0]==q[0]));
+      b.si=b.si.map((v,i)=>b.sw[i]?to[v]:0);
+      for(const k of['pos','nor','uv','si','sw'])for(const x of b[k])o[k].push(x);
+      for(let i=0;i<b.I[1].length;i+=3){const t=b.I[1].slice(i,i+3);if(t.every(v=>1-b.uv[v*2+1]<.32&&b.pos[v*3+1]<.3))keep.push(t.map(v=>v+n))}
+    }
   }
   keep=keep.flat();
   // throw away corners nobody uses any more

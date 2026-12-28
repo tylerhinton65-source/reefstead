@@ -18,14 +18,20 @@ const works=c=>c.task&&(c.task.job!='care'||c.task.pose=='cut');
 function wish(c,clock){
   if(c.wear)return c.wear;
   if(c.out||c.case>0)return'suit';
-  if(film(c)&&!wet(c)&&c.pose!='sleep')return['cut','bed'].includes(c.pose)?'suit':c.w.home[0];
+  if(film(c)&&!wet(c)&&c.pose!='sleep')return['cut','bed'].includes(c.pose)?'suit':home(c);
   if(works(c))c.busy=clock;
   if(wet(c))return'swim';
   if(c.pose=='sleep')return'bed';
   const b=c.spot&&(c.spot.q||c.spot.pose=='floor'&&c.p);
   if(b&&!c.task&&Math.hypot(b.x-c.p.x,(b.y-c.p.y)*3,b.z-c.p.z)<TUNE.near)return'bed';
-  return clock-(c.busy??-99)<TUNE.off?'suit':c.w.home[0]
+  return clock-(c.busy??-99)<TUNE.off?'suit':home(c)
 }
+// summer clothes for some of them, every other day: which, the color of the top, the color of the shorts
+const SUMMER={wren:['tank','#f0e6d2','#5b7ba3'],juno:['shorts','#e58a5c','#51688a'],ines:['tank','#c8505a','#d8cbb0'],yuki:['shorts','#f2efe6','#6b86a8'],hailey:['tank','#8fc3d1','#e9e2d2'],paige:['shorts','#f0c25a','#5b7ba3'],
+  theo:['shorts','#5f97ab','#bfa983'],kofi:['tank','#e0a53a','#4a5568'],samir:['shorts','#d97f5a','#6d7d62'],mason:['tank','#4f7fa8','#c9b691'],diego:['shorts','#8fb8a0','#54617a']};
+for(const w of[...PEOPLE.WHO,...PEOPLE.MORE])if(SUMMER[w.id])w.sum=w.sum||SUMMER[w.id];
+// what they wear at home today: something else after a night's sleep
+const home=c=>c.w.sum&&(c.i+(c.nights||0))%2?c.w.sum[0]:c.w.home[0];
 let turn=0; // one change at a time
 function step(c,clock){
   const s=c.r.skin;
@@ -34,7 +40,12 @@ function step(c,clock){
   if(k==s.kind||k!='suit'&&clock<turn)return;
   // the suit has to be on before the water is, the rest can wait
   if(!c.out&&!wet(c)&&c.pose!='sleep'&&!film(c)&&!c.wear&&seen(c)&&!c.r.fresh)return;
-  if(CAST.wear(s,c.w,k)){turn=clock+.1;c.r.fresh=false}
+  const slept=s.kind=='bed'&&k!='swim';
+  if(CAST.wear(s,c.w,k)){
+    if(slept)c.nights=(c.nights||0)+1;
+    turn=clock+.1;
+    c.r.fresh=false
+  }
 }
-return{TUNE,step,wish}
+return{TUNE,SUMMER,step,wish}
 })();

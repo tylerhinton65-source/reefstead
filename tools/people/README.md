@@ -14,6 +14,8 @@ Then `node pack.js jerry=Business_Male_07_facial.fbx` writes `n/jerry.js` and `n
 
 **Other clothes** (`tee`, `hood`, `bed`, `swim`, each with `m` or `f` behind it) work the same way: `clothes.py` paints them and notes which parts of a head's picture are skin, then `node pack.js teem=p/Male_Adult_06.fbx hoodm=p/Male_Adult_20.fbx bedm=p/Medical_Male_04.fbx swimm=p/Sports_Male_01.fbx teef=p/Female_Adult_08.fbx hoodf=p/Female_Adult_12.fbx bedf=p/Medical_Female_01.fbx swimf=p/Sports_Female_01.fbx`. They bring their own neck (`NECK`), so an open collar has skin under it whoever wears it. `swim.js` cuts the shorts out of a copy of the body and takes away what they cover; the women's tank top is from `Sports_Female_02`, whose files have to be in `p/` too.
 
+**Summer clothes** (`tank`: a tank top and shorts, `shorts`: a T-shirt and shorts, all with sneakers): `node pack.js tankm=p/Sports_Male_04.fbx shortsm=p/Male_Adult_01.fbx tankf=p/Sports_Female_01.fbx shortsf=p/Sports_Female_01.fbx`. The women's are put together from the legs of `Sports_Female_01`, a top (`Sports_Female_02` or `Female_Adult_17`), the sneakers of `Female_Adult_12` and shorts by `swim.js`, so all of those have to be in `p/`.
+
 `pack.js` keeps the shape, 80 bones and eight changes of the face out of about 170: smile, sad, brows up, brows down, blink, and three open mouths. `moves.js` keeps about ten seconds of each movement, made to loop, for men (`m`) and women (`f`).
 
 **Statues.** `node statues/make.js` stands Jerry and a diver in their poses inside the game and writes `people/statues.js` (it needs playwright). The poses are in `statues/pose.js`.
