@@ -206,6 +206,7 @@ function arrive(){ // one after the other, a little each frame, Jerry first
       if(FOLK.ready(w))folk[n]=person(w,i,FOLK.rig(w));else slow=true
     }
     if(n=='jerry')boss=folk[n]||null;
+    if(n=='jerry'&&boss&&boss.r.cast&&!hands.real)hands.wear(SLEEVES.arm(CAST.rig('jerry'),1),SLEEVES.arm(CAST.rig('jerry'),-1));
     if(n=='nora')cooler()
   }
 }
@@ -1017,7 +1018,7 @@ function step(dt){
   if(go.again&&!hands.busy()){go.again=0;if(did.keys<3)smash()}
   // where you look from
   const s=shake*.035;
-  cam.position.set(me.x+(R()-.5)*s,UP+me.y+(R()-.5)*s,me.z+(R()-.5)*s);
+  cam.position.set(me.x+(R()-.5)*s,UP+me.y+(R()-.5)*s,me.z+(R()-.5)*s).add(hands.lean);
   cam.rotation.set(me.pit+hands.nod+(R()-.5)*s*.5,me.yaw+(R()-.5)*s*.5,(R()-.5)*s*.8,'YXZ');
   const fov=(innerWidth<innerHeight?80:68)-punch*punch*16;
   if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
