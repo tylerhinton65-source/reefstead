@@ -54,10 +54,8 @@ function screen(k,o){
 /* ---- the snack bar ---- */
 const popcorn=(k,w,d,n)=>{
   // a drift, with loose ones on top
-  const hill=(x,z)=>.12+.13*Math.cos(x/w*2.6)*Math.cos(z/d*2.2)+.02*S(x*17)*C(z*21),g=new T.PlaneGeometry(w,d,16,8).rotateX(-PI/2),p=g.attributes.position;
-  for(let i=0;i<p.count;i++)p.setY(i,hill(p.getX(i),p.getZ(i)));
-  g.computeVertexNormals();
-  k.add(g,'#f0d594',0,k.m(0,0,0),SATIN);
+  const hill=(x,z)=>.12+.13*Math.cos(x/w*2.6)*Math.cos(z/d*2.2)+.02*S(x*17)*C(z*21);
+  VENUES.drift(k,w,d,hill);
   k.fine(()=>{for(let i=0;i<n;i++){const x=(hash(i,1)-.5)*(w-.06),z=(hash(i,3)-.5)*(d-.05);kernel(k,x,hill(x,z)+.01,z,.024+hash(i,5)*.006,i)}})
 };
 const sweets=(k,w,sd)=>{

@@ -90,9 +90,17 @@ function wall(k,type,W=CELL,Z=0,seed=0){const w=W-.02,zi=2.2+Z,zo=2.36+Z;
     }
   });
 }
+/* the triangles that f adds can be seen from behind too. For leaves that share a kit with things made of plain sheets of paint:
+   a plant with a mesh of its own (`pl`) has two-sided leaves already. Adds no corners, only triangles.
+   Every leaf in a kit with `leafy` gets it: all furniture (itemB in js/game/base.js) */
+function both(k,f){
+  const n=[k.A,k.B].map(b=>b.i.length);
+  f();
+  [k.A,k.B].forEach((b,j)=>{for(let i=n[j],e=b.i.length;i<e;i+=3)b.i.push(b.i[i],b.i[i+2],b.i[i+1])})
+}
 /* small plants for sills and pots */
 function leaf(k,x,y,z,len,w,ry,up,droop,c,seg=5){const p=[],u=[],n=seg;const at=(t,s)=>{const r=len*t,wd=w*S(PI*Math.min(1,t*.92+.08))*(1-t*.15),yy=y+r*S(up)-droop*t*t*len+Math.abs(s)*wd*.3,h=r*C(up);return[x+S(ry)*h+C(ry)*s*wd,yy,z+C(ry)*h-S(ry)*s*wd]};for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n;for(const[s0,s1]of[[-1,0],[0,1]]){const q=[[a,s0],[a,s1],[b,s1],[a,s0],[b,s1],[b,s0]];for(const[t,s]of q){p.push(...at(t,s));u.push(s*.5+.5,t)}}}
-  const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.computeVertexNormals();k.add(g,c,.02,null,19)}
+  const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.computeVertexNormals();const put=()=>k.add(g,c,.02,null,19);k.leafy?both(k,put):put()}
 function sprig(k,x,y,z,s,seed=0){for(let i=0;i<9;i++)leaf(k,x,y,z,s*(.7+hash(i,seed)*.6),s*.16,i*2.4,.5+hash(seed,i)*.7,.35,i%3?'#5c9c4a':'#86b85a',4)}
 
 /* ---------- a whole room or corridor from its cell list ---------- */
@@ -398,4 +406,4 @@ CROPS.pepper={n:'Peppers',c:'#e23d2e',time:180,food:3,mk(k,s,r){
 /* ghosted pieces shown while you aim */
 const PIECES={found:{n:'Foundation',w:1,d:1},hall:{n:'Corridor',w:1,d:1},turn:{n:'Curved corridor',w:1,d:1},ramp:{n:'Sloping corridor',w:1,d:2},roomS:{n:'Small room',w:1,d:1},roomM:{n:'Long room',w:2,d:1},roomL:{n:'Large room',w:2,d:2}};
 const WALLS={hatch:{n:'Hatch'},pano:{n:'Tall window'},win:{n:'Window'},solid:{n:'Solid wall'}};
-return{CELL,LVL,PIECES,WALLS,ITEMS,CROPS,buildModule,hallShape,foundation,wall,leaf,bits:{ring,pill,cush,mug,bookRow,sprig,plate,legs,rr,holeOf,clean,cap},STEPON,STEPOFF}})();
+return{CELL,LVL,PIECES,WALLS,ITEMS,CROPS,buildModule,hallShape,foundation,wall,leaf,both,bits:{ring,pill,cush,mug,bookRow,sprig,plate,legs,rr,holeOf,clean,cap},STEPON,STEPOFF}})();
