@@ -277,6 +277,8 @@ api.step=(dt,t)=>{
   RUINS.due=api.on||heard>0||api.due();
   if(heard>0&&(heard-=dt)<=0){
     heard=0;
+    // sea lions playing in front of your eyes would be in the way
+    SEALIFE.leave(WAIT+END+4);
     begin()
   }
   if(!api.on)return;
@@ -327,6 +329,7 @@ api.show=()=>{
   const a=Math.atan2(X0-ring.x,Z0-ring.z),x=ring.x+Math.sin(a)*24,z=ring.z+Math.cos(a)*24;
   stop();
   forced=true;
+  SEALIFE.leave(WAIT+END+4);
   api.on=true;
   set(true);
   D.p.set(x,Math.max(ring.y+15,H(x,z)+9),z);
