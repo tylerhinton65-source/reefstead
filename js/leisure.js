@@ -317,7 +317,7 @@ function frill(k,r,y,a0,w,c){
 }
 ITEMS.parasol={n:'Parasol table',w:.8,d:.8,h:2.5,round:1,mk(k){
   k.la([[0,0],[.26,0],[.27,.02],[.25,.06],[.06,.08],[0,.08]],0,0,0,'#d9d2c0',0,28,WALL);
-  k.cy(.024,.024,2.36,0,1.2,0,OAK,0,12);
+  k.cy(.024,.024,2.41,0,1.205,0,OAK,0,12);
   k.la([[0,.66],[.38,.66],[.4,.675],[.4,.695],[.385,.705],[0,.705]],0,0,0,WHITE,0,36,WOOD);
   // eight panels in two colors, and a scalloped edge that hangs from them in one piece
   const n=8,P=[[1.22,2.06],[1.2,2.1],[.85,2.24],[.45,2.35],[0,2.42]].map(p=>new T.Vector2(...p));
@@ -325,7 +325,7 @@ ITEMS.parasol={n:'Parasol table',w:.8,d:.8,h:2.5,round:1,mk(k){
     const a=i*TAU/n;
     k.add(new T.LatheGeometry(P,2,a,TAU/n),i%2?CREAM:CLAY,0,k.m(0,0,0),CLOTH);
     k.add(new T.LatheGeometry(P.map(p=>new T.Vector2(p.x,p.y-.012)).reverse(),2,a,TAU/n),i%2?CREAM:CLAY,0,k.m(0,0,0),CLOTH);
-    k.st([0,2.02,0],[S(a)*.7,2.25,C(a)*.7],.009,OAK,6);
+    k.st([0,2.02,0],[S(a)*.8,2.244,C(a)*.8],.009,OAK,6);
     frill(k,1.22,2.065,a,TAU/n,i%2?CREAM:CLAY)
   }
   k.fine(()=>{
