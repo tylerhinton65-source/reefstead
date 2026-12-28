@@ -59,7 +59,7 @@ const ideas=()=>now.fun>=TUNE.fun?[]:PLACES.filter(p=>p.v&&(!p.when||p.when())&&
 
 /* ---- the panel ---- */
 const st=document.createElement('style');
-st.textContent=`#crew #morale{margin:12px 12px 0;padding:12px 14px;border-radius:9px;background:var(--well);box-shadow:inset 0 1px 3px #000a,0 1px #ffffff1c}
+st.textContent=`#crew #morale{padding:12px 14px;border-radius:14px;background:var(--well);box-shadow:inset 0 0 0 1px #8ff5e41f}
 #crew #morale h3{display:flex;align-items:baseline;gap:10px}#crew #morale h3 b{margin-left:auto;font-size:28px;line-height:1;font-variant-numeric:tabular-nums}
 #crew #morale .bar{position:relative;display:flex;height:12px;margin:10px 0 6px;border-radius:6px;background:#02141c;overflow:hidden;box-shadow:inset 0 1px 2px #000a}
 #crew #morale .bar i{height:100%;transition:width .4s}#crew #morale .bar i:first-child{background:#5ff0dc}#crew #morale .bar i:nth-child(2){background:#ffd15c}

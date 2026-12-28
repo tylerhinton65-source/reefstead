@@ -1,25 +1,38 @@
 /* ---------- Your people: who is doing what, and plus and minus for how many do each job ----------
-   Opens with T or the button at the side once they have moved in. The jobs and the rules are in colony.js. */
+   Opens with T or the button at the side once they have moved in, and before that when somebody asks to come (guests.js). The jobs and the rules are in colony.js. */
 const CREW=(()=>{
-let open=false,wait=0,rows=[],who=[],spare=null,tip=null,life=null,told='',whole=null,num1=null;
+let open=false,wait=0,asked='',guests=null,rows=[],who=[],spare=null,tip=null,life=null,told='',whole=null,num1=null;
 const MANY=12; // more people than this get a short line each
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const COLOR={air:'#5ff0dc',water:'#5bb4ff',food:'#8fd14f'};
 const st=el('style');
-st.textContent=`#crew{position:fixed;inset:0;z-index:7;background:#03202cb0;display:grid;place-items:center;padding:12px}#crew[hidden]{display:none}
-#crew>div{width:min(520px,100%);max-height:100%;overflow:auto}
-#crew .job{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;border-radius:9px;padding:10px 12px;margin:8px 12px 0;background:var(--well);box-shadow:inset 0 1px 3px #000a,0 1px #ffffff1c}
-#crew h3{margin:0;font-size:18px;line-height:1.2;color:var(--ink)}#crew p{margin:2px 0 0;font-size:15px;line-height:1.3;color:var(--soft)}
-#crew .count{color:var(--gold)}#crew .tip{margin:12px 16px 4px;color:var(--ink);font-weight:600}
-#crew .num{display:flex;align-items:center;gap:4px}#crew .num b{min-width:30px;text-align:center;font-size:22px}
-#crew .num button{width:46px;height:46px;font-size:26px;font-weight:700;line-height:1}
-#crew ul{list-style:none;margin:4px 0 12px;padding:0 16px;font-size:16px;line-height:1.5}#crew li{display:grid;grid-template-columns:60px 1fr;gap:0 8px;margin-top:8px}
-#crew .bars{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:14px;line-height:1.3;color:var(--soft)}
-#crew .bars i{display:block;height:7px;border-radius:4px;background:var(--well);overflow:hidden;box-shadow:inset 0 1px 2px #000a}
-#crew .bars i:after{content:'';display:block;height:100%;width:var(--v,0%);background:var(--c)}
-#crew ul.many{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));display:grid;gap:8px 14px;margin-top:10px}#crew ul.many li{margin:0;align-content:start}#crew ul.many li button.who{min-width:76px}
-#crew ul.many span{font-size:14px;line-height:1.25;color:var(--soft)}#crew .all{margin:14px 16px 0}
-@media(max-width:480px){#crew{padding:8px}}`;
+st.textContent=`#crew{position:fixed;inset:0;z-index:7;background:#03202cb0;display:grid;place-items:center;grid-template-rows:100%;padding:12px}#crew[hidden]{display:none}
+#crew>div{width:min(1080px,100%);max-height:100%;display:flex;flex-direction:column}#crew>.few{width:min(560px,100%)}
+/* two columns: how they are doing on the left, who does what on the right. Everybody has a card below, across both */
+#crew .body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px;align-items:start;padding:14px 18px 18px}#crew .few .body{display:block}
+#crew .body>.all{grid-column:1/-1}#crew h3{margin:0;font-size:18px;line-height:1.2;color:var(--ink)}#crew p{margin:2px 0 0;font-size:15px;line-height:1.3;color:var(--soft)}
+#crew .body h3.t{margin:0 2px 8px;font-size:16px;color:var(--gold)}#crew .count{color:var(--gold)}
+#crew .tip{margin:10px 0 0;padding:10px 14px;border-radius:12px;color:var(--ink);font-weight:600;background:#f2cf8614;box-shadow:inset 3px 0 var(--gold)}
+#crew .jobs{border-radius:14px;background:var(--well);box-shadow:inset 0 0 0 1px #8ff5e41f;overflow:hidden}
+#crew .job{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:8px 10px 8px 14px}#crew .job+.job{border-top:1px solid #8ff5e41f}#crew .job.rest{background:#8ff5e40d}
+#crew .job h3{font-size:17px}#crew .job p{margin:1px 0 0;font-size:14px;line-height:1.25}
+#crew .num{display:flex;align-items:center;gap:2px}#crew .num b{min-width:32px;text-align:center;font-size:22px;font-variant-numeric:tabular-nums}#crew .num b.no{opacity:.45}
+#crew .num button{width:42px;height:42px;min-height:0;padding:0;font-size:24px;font-weight:700;line-height:1;border-radius:50%}
+/* a card for each person: their face, what they are doing, and their wellbeing in a ring */
+#crew .all{margin-top:16px}#crew .all>p{margin:0 2px 8px}
+#crew ul.folk{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:9px}
+#crew .folk li{display:grid;grid-template-columns:58px minmax(0,1fr) 50px;gap:0 12px;align-items:center;margin:0;padding:9px 11px;border-radius:14px;background:var(--well);box-shadow:inset 0 0 0 1px #8ff5e41f}
+#crew .folk .face{width:58px;height:58px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 30%,#2b6473,#041c26);box-shadow:0 0 0 1.5px #02141c,0 0 0 2.5px #9fb9be8c}#crew .folk .face img{display:block;width:100%;height:100%;object-fit:cover}
+#crew .folk span{display:block;font-size:14px;line-height:1.3;color:var(--soft)}
+#crew .folk button.who{min-height:32px;min-width:0;padding:2px 12px;font-size:16px;margin:0 0 4px -2px}
+#crew .well{--c:#8fe3a0;justify-self:end;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;font-size:16px;font-variant-numeric:tabular-nums;color:var(--ink);background:radial-gradient(circle,#06222d 57%,#0000 59%),conic-gradient(var(--c) var(--w,0%),#02141c 0)}
+#crew .well.mid{--c:var(--gold)}#crew .well.low{--c:#ff9d6b}
+#crew .bars{grid-column:1/-1;margin-top:9px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:13px;line-height:1.3;color:var(--soft)}
+#crew .bars i{display:block;height:6px;border-radius:4px;background:#010f15;overflow:hidden;box-shadow:inset 0 1px 2px #000a}
+#crew .bars i:after{content:'';display:block;height:100%;width:var(--v,0%);border-radius:4px;background:var(--c)}#crew .all>.bars{margin:0 2px 12px}
+/* a whole city: short lines */
+#crew ul.many{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}#crew ul.many li{grid-template-columns:minmax(0,1fr) 40px;padding:6px 9px}#crew ul.many .well{width:38px;height:38px;font-size:14px}#crew ul.many span{font-size:13.5px;line-height:1.2}
+@media(max-width:820px){#crew{padding:8px}#crew .body{display:flex;flex-direction:column;align-items:stretch;padding:12px}#crew .body>*{flex:none}#crew .r{order:3;margin-top:16px}#crew ul.folk{grid-template-columns:1fr}}`;
 document.head.append(st);
 const box=el('div');
 box.id='crew';
@@ -36,16 +49,29 @@ btn.onclick=()=>{toggle();btn.blur()};
 $('side').append(btn);
 
 function build(){
-  const card=el('div','metal'),head=el('div','plate'),x=el('button','x','Close'),names=el('ul',COLONY.L.length>MANY?'many':''),many=COLONY.L.length>MANY;
+  const many=COLONY.L.length>MANY,card=el('div','metal'),head=el('div','plate'),body=el('div','body'),left=el('div','l'),right=el('div','r'),every=el('div','all'),
+    x=el('button','x','Close'),names=el('ul',many?'folk many':'folk');
   x.onclick=()=>toggle(false);
   num1=el('span','count');
   const h2=el('h2','','Your people ');
   h2.append(num1);
   head.append(h2,x);
+  guests=GUESTS.panel();
+  asked=GUESTS.state();
+  rows=[];
+  who=[];
+  card.append(head,body);
+  // nobody lives here yet: only the ones who ask
+  if(!COLONY.here){
+    card.classList.add('few');
+    body.append(guests);
+    return box.replaceChildren(card)
+  }
   tip=el('p','tip');
   life=el('div');
   told='';
-  card.append(head,MORALE.panel(),tip,life);
+  left.append(guests,MORALE.panel(),tip);
+  const jobs=el('div','jobs');
   rows=COLONY.JOBS.map(j=>{
     const r=el('div','job'),t=el('div'),p=el('p'),num=el('div','num'),n=el('b'),less=el('button','','−'),more=el('button','','+');
     less.setAttribute('aria-label',`One fewer: ${j.n}`);
@@ -55,7 +81,7 @@ function build(){
     t.append(el('h3','',j.n),p);
     num.append(less,n,more);
     r.append(t,num);
-    card.append(r);
+    jobs.append(r);
     return{j,p,n,less,more}
   });
   const r=el('div','job rest'),t=el('div'),num=el('div','num');
@@ -63,6 +89,8 @@ function build(){
   t.append(el('h3','','Help where needed'),el('p','','Everyone without a job does whatever matters most.'));
   num.append(spare);
   r.append(t,num);
+  jobs.append(r);
+  right.append(el('h3','t','Jobs'),jobs,life);
   // one set of bars for each person, or in a bigger city one for everybody together
   const gauges=()=>{const bars=el('div','bars');return[bars,CARE.NAMES.map(([k,n])=>{
       const q=el('div','',n),i=el('i');
@@ -71,25 +99,27 @@ function build(){
       bars.append(q);
       return{k,i,v:-1}
     })]};
-  let all=null;
+  every.append(el('h3','t','Everybody'),el('p','','The number is their wellbeing, from 0 to 100. Pick a name to read about them.'));
   whole=null;
   if(many){
     const[bars,B]=gauges();
-    bars.classList.add('all');
     whole=B;
-    all=bars
+    every.append(bars)
   }
-  who=COLONY.L.map(c=>{const li=el('li'),d=el('span'),[bars,B]=many?[null,[]]:gauges();
-    const b=el('button','who',c.w.n);
+  who=COLONY.L.map(c=>{
+    const li=el('li'),face=many?null:el('div','face'),d=el('span'),w=el('span'),s=el('b','well'),D=el('div'),[bars,B]=many?[null,[]]:gauges(),b=el('button','who',c.w.n);
     b.setAttribute('aria-label',`About ${c.w.n}`);
     b.onclick=()=>STORIES.page(c);
-    li.append(b,d);
+    s.title='Wellbeing, 0 to 100: a bed, being clean, fun and meals at a table';
+    D.append(b,d,w);
+    if(face)li.append(face);
+    li.append(D,s);
     if(bars)li.append(bars);
     names.append(li);
-    return{c,d,B}});
-  card.append(r);
-  if(all)card.append(all);
-  card.append(names);
+    return{c,d,w,s,B,face}
+  });
+  every.append(names);
+  body.append(left,right,every);
   box.replaceChildren(card)
 }
 function set(j,n){
@@ -100,10 +130,20 @@ function set(j,n){
 }
 const put=(e,x)=>{if(e.textContent!==String(x))e.textContent=x};
 function draw(){
+  // people who ask, made again only when something changed
+  const g=GUESTS.state();
+  if(g!=asked){
+    asked=g;
+    const p=GUESTS.panel();
+    guests.replaceWith(p);
+    guests=p
+  }
+  if(!COLONY.here)return;
   const f=COLONY.free();
   for(const{j,p,n,less,more}of rows){
     const v=COLONY.want[j.id]||0,room=j.room();
     put(n,v);
+    n.classList.toggle('no',!v);
     put(p,!room&&j.none?j.none:v>room?`Only work for ${room} here. The rest help elsewhere.`:j.t);
     less.disabled=!v;
     more.disabled=!f
@@ -128,14 +168,28 @@ function draw(){
     b.i.parentNode.setAttribute('aria-label',`${b.k} ${v} percent`)
   };
   const has=(c,k)=>c.nd?c.nd[k]:1;
-  for(const{c,d,B}of who){
-    put(d,`${COLONY.doing(c)} · ${TOWN.word(TOWN.happy(c))}`);
+  // one picture at a time: each has to be taken first
+  const q=who.find(q=>q.face&&!q.face.firstChild),pic=q&&STORIES.face(q.c);
+  if(pic){
+    const i=el('img');
+    i.src=pic;
+    i.alt='';
+    q.face.append(i)
+  }
+  for(const{c,d,w,s,B}of who){
+    const v=TOWN.score(c),k='well'+(v<45?' low':v<70?' mid':'');
+    put(s,v);
+    if(s.className!=k)s.className=k;
+    s.setAttribute('aria-label',`Wellbeing ${v} of 100`);
+    s.style.setProperty('--w',v+'%');
+    put(d,COLONY.doing(c));
+    if(who.length<=MANY)put(w,TOWN.wants(c));
     for(const b of B)fill(b,has(c,b.k))
   }
   if(whole)for(const b of whole)fill(b,who.reduce((n,{c})=>n+has(c,b.k),0)/Math.max(1,who.length))
 }
 function toggle(v=!open){
-  if(v&&!COLONY.here)return;
+  if(v&&!COLONY.here&&!GUESTS.busy)return;
   open=v;
   box.hidden=!v;
   STORIES.shut();
@@ -153,13 +207,14 @@ addEventListener('keydown',e=>{
   if(e.code=='Escape'&&open)toggle(false)
 });
 function step(dt){
-  const show=COLONY.here&&G.story;
+  const show=(COLONY.here||GUESTS.busy)&&G.story,ask=GUESTS.ask.length>0;
+  if(btn.classList.contains('asking')!=ask)btn.classList.toggle('asking',ask);
   if(btn.hidden==show)btn.hidden=!show;
   if(!open)return;
   if(!show)return toggle(false);
   if((wait-=dt)>0)return;
   wait=.4;
-  if(who.length!=COLONY.L.length||who.some(q=>!COLONY.L.includes(q.c)))build();
+  if(COLONY.here!=!!rows.length||who.length!=COLONY.L.length||who.some(q=>!COLONY.L.includes(q.c)))build();
   draw()
 }
 return{toggle,step,get open(){return open}}
