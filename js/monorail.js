@@ -67,14 +67,7 @@ function line(k,f,z0,z1,n,r,c,g){
   for(let i=0;i<=n;i++){const z=mix(z0,z1,i/n);P.push(skin(f(z),z,.012))}
   rod(k,P,r,c,n,g,5)
 }
-function traveller(k,x,z,turn,c,hair){
-  k.at(x,1.4,z,turn,()=>{
-    k.add(new T.CapsuleGeometry(.13,.24,3,10),c,0,k.m(0,.26,0));
-    k.sp(.1,0,.62,.01,'#d9a07c',0,1,1.12,1,10);
-    k.sp(.108,0,.655,-.022,hair,0,1,1,1,10);
-    for(const s of[-1,1])k.add(new T.CapsuleGeometry(.052,.26,2,7),SLATE,0,k.m(s*.075,.03,.17,PI/2))
-  })
-}
+// the seats. Who sits in them: js/game/riders.js
 function inside(k,z0,z1,seats){
   const from=[k.A,k.B].map(b=>b.m.length);
   // floor, the light along the ceiling, and low walls in a warm color
@@ -83,18 +76,16 @@ function inside(k,z0,z1,seats){
   // every skin has a lining, or you look straight through the far side from in here
   for(const s of[-1,1])k.add(patch(at(s*LOW),at(s*2.5),z0,nose?NECK:z1,6,1,-.05,-s),CREAM,.12);
   k.add(patch(at(-UP),at(UP),z0,nose?.1:z1,12,1,-.05,-1),CREAM,.12);
-  k.fine(()=>seats.forEach(([x,z,t,c,who])=>{
+  k.fine(()=>seats.forEach(([x,z,t,c])=>{
     k.at(x,.95,z,t,()=>{
       k.rb(.46,.12,.46,.05,0,.4,0,c);
       k.rb(.46,.6,.11,.05,0,.72,-.22,c);
       k.cy(.05,.08,.36,0,.18,0,SILVER,0,10)
-    });
-    if(who)traveller(k,x,z,t,...who)
+    })
   }));
   // the lamps inside light everything, so a train is warm and bright at night
   [k.A,k.B].forEach((b,n)=>{for(let i=from[n];i<b.m.length;i+=3)b.m[i]=Math.max(b.m[i],.7)})
 }
-const FOLK=[['#3f8f95','#3a2a22'],['#e0a94a','#1d1a1c'],['#c45b48','#8a5a32'],['#6f7fb0','#d8c7a0'],['#8a5f94','#2a1f1c']];
 // what both kinds of car share: from the back to z1
 function shell(k,z1,mid){
   const N=z1-BACK>4?12:8;
@@ -141,8 +132,8 @@ VEH.trainMid=k=>{
   }
   posts(k,[-2.4,-1.5,1.5,2.4]);
   inside(k,BACK,-BACK,[
-    [-.62,-1.9,0,'#3f8f95',FOLK[0]],[.62,-1.9,0,'#3f8f95',0],[.62,-1.05,PI,'#e0a94a',FOLK[2]],
-    [-.62,1.9,PI,'#3f8f95',0],[.62,1.9,PI,'#3f8f95',FOLK[1]],[-.62,1.05,0,'#e0a94a',FOLK[4]]])
+    [-.62,-1.9,0,'#3f8f95'],[.62,-1.9,0,'#3f8f95'],[.62,-1.05,PI,'#e0a94a'],
+    [-.62,1.9,PI,'#3f8f95'],[.62,1.9,PI,'#3f8f95'],[-.62,1.05,0,'#e0a94a']])
 };
 VEH.trainNose=k=>{
   nose=true;
@@ -172,7 +163,7 @@ VEH.trainNose=k=>{
   }
   posts(k,[-2.4,-1.5,-.6,.3]);
   inside(k,BACK,.9,[
-    [-.62,-1.9,0,'#3f8f95',FOLK[3]],[.62,-1.9,0,'#3f8f95',FOLK[1]],[-.62,-1,0,'#e0a94a',0],[.62,-1,0,'#e0a94a',FOLK[0]]]);
+    [-.62,-1.9,0,'#3f8f95'],[.62,-1.9,0,'#3f8f95'],[-.62,-1,0,'#e0a94a'],[.62,-1,0,'#e0a94a']]);
   // the driver's seat and desk behind the glass
   k.rb(1.3,.42,.5,.1,0,1.14,1.35,SLATE);
   k.bx(1.05,.02,.12,0,1.37,1.28,MINT,1);
