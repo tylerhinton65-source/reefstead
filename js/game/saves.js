@@ -74,7 +74,7 @@ const SAVES=(()=>{
       save();
       if(!ok)say('That save would not open. It is still in your list, and this is a new game.')
     }else enter();
-    if(age)SHOWCASE.offer()
+    if(age)SHOWCASE.offer(s)
   }
   // k: build it in this save, instead of a new one
   function fresh(s,n,k){
