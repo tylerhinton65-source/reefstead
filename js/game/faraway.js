@@ -8,6 +8,7 @@ const CELL=.115,       // corners closer together than this become one
   NEAR=30,             // the real things are drawn up to here, measured from the edge of the room
   ELSE=13,HOME=8,      // sooner on a floor you are not on, and soonest where walls hide most of it: inner walls, or solid outer ones while you swim
   SEEN=coarse?90:230;  // and the light version up to here
+const GROWN=.055;       // leaves are small, so plants keep more
 const light={};
 let old=true,wait=0,L=[],queue=[];
 /* cell: how close corners must be to become one. tall: the same for up and down, less where a floor and the ceiling under it must stay apart. It stops now and then, so that a big shape can be made a little at a time */
@@ -70,12 +71,19 @@ const lightOf=t=>{
   const B=itemB(t);
   return light[t]=[thin(B.a),...(B.pl?[thin(B.pl,CELL*1.3)]:[])]
 };
+// what grows in a bed shows through the glass as well
+const grownOf=q=>{
+  const j=q.t+q.crop+q.st;
+  if(light[j])return light[j];
+  const B=cropB(q.t,q.crop,q.st);
+  return light[j]=[B.a,B.b].filter(Boolean).map(g=>thin(g,GROWN))
+};
 // all the furniture of one room as one shape
 function join(e){
   const o={p:[],n:[],c:[],m:[],u:[],i:[]};
   for(const q of e.items){
     const s=Math.sin(q.r),c=Math.cos(q.r);
-    for(const k of lightOf(q.t)){
+    for(const k of q.crop?[...lightOf(q.t),...grownOf(q)]:lightOf(q.t)){
       const v0=o.p.length/3;
       for(let i=0;i<k.p.length;i+=3){
         const x=k.p[i],z=k.p[i+2],a=k.n[i],b=k.n[i+2];
@@ -114,7 +122,7 @@ function sort(){
       by.set(m,e={m,items:[],x:(m.i+(w-1)/2)*CE,y:m.y0+m.l*LV,z:(m.k+(d-1)/2)*CE,r:Math.max(w,d)*CE/2,sig:'',far:false})
     }
     e.items.push(q);
-    e.sig+=q.t+q.x.toFixed(2)+q.z.toFixed(2)+q.y.toFixed(2)+q.r.toFixed(2);
+    e.sig+=q.t+q.x.toFixed(2)+q.z.toFixed(2)+q.y.toFixed(2)+q.r.toFixed(2)+(q.crop?q.crop+q.st:'');
     q.room=e
   }
   // rooms where nothing changed keep their shape
