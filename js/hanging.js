@@ -43,6 +43,26 @@ function plate(r,seed,seg){
   g.computeVertexNormals();
   return g
 }
+// a spread of twigs that rise from one point and end nearly level, as staghorn does: thin arms outwards, fingers standing up on them
+function twigs(k,x,y,z,r,seed,low){
+  const n=low?7:11;
+  k.add(low?new T.ConeGeometry(r*.95,r*.4,9,1,true).rotateX(PI).translate(0,-r*.16,0):plate(r*.86,seed,14),(a,b,c)=>grey(.72+.4*Math.pow(Math.hypot(a,c||0)/r,2)),.05,k.m(x,y+r*.24,z,.1*S(seed*2),seed,.1*C(seed*3)),10);
+  for(let i=0;i<n;i++){
+    const a=i*TAU/n+hash(i,seed)*.6,l=r*(.8+.45*hash(seed,i)),X=x+S(a)*l,Z=z+C(a)*l,Y=y+r*(.3+.22*hash(i,seed+3));
+    k.dk=10;
+    if(low)k.add(new T.ConeGeometry(.11*r+.03,r*.55,4,1,true),grey(1.15),.08,k.m(x+S(a)*l*.7,Y+.1*r,z+C(a)*l*.7,.35*C(a),0,-.35*S(a)),10);
+    else{
+      k.st([x,y-.03,z],[X,Y,Z],.034,grey(.8),4);
+      for(let j=0;j<5;j++){
+        const t=.38+j*.155,b=a+(j%2?.55:-.55),h=r*(.3+.22*hash(i+j,seed)),o=.1*r;
+        const p=[x+(X-x)*t,y+(Y-y)*t,z+(Z-z)*t],q=[p[0]+S(b)*o*1.6,p[1]+h,p[2]+C(b)*o*1.6];
+        k.st(p,q,.026,(u,v)=>grey(1+.35*Math.max(0,v)),4);
+        k.add(new T.OctahedronGeometry(.045),grey(1.5),.25,k.m(...q),10)
+      }
+    }
+    k.dk=undefined
+  }
+}
 const L={
   // a curtain of weed over an edge: its top is at 0, it hangs about 5 down and out along +z
   drape:{sway:.0035,r:3,mk(k,low){
@@ -86,38 +106,35 @@ const L={
       for(let j=1;j<=m;j++)k.add(new T.SphereGeometry(.055+.03*hash(i,j),low?5:8,low?3:6),'#ffffff',.75,k.m(x,-l*j/m,z+.08*j/m),0)
     }
   }},
-  // a coral tree: a bent trunk that forks, with a round crown of blossom on every tip
+  // a coral tree: a bent trunk that forks into a wide crown, with a layered fan of fine twigs on every tip
   tree:{r:3,mk(k,low){
     const tip=[];
     const fork=(p,d,l,r,n,s)=>{
       const q=[p[0]+d[0]*l,p[1]+d[1]*l,p[2]+d[2]*l];
       k.dk=10;
-      k.st(p,q,[r,r*.7][0],grey(.5+.1*n),low?5:8);
+      k.st(p,q,r*.85,grey(.62+.12*(2-n)),low?5:8);
       k.dk=undefined;
-      if(!n){tip.push(q);return}
-      for(let i=0;i<(n==2?3:2);i++){
-        const a=s*2.4+i*(n==2?2.09:PI)+hash(s,i)*.6,o=.62+.2*hash(i,s),v=[d[0]*.55+S(a)*o,d[1]*.62+.34,d[2]*.55+C(a)*o],m=Math.hypot(...v);
-        fork(q,v.map(e=>e/m),l*(.72+.16*hash(s,i+4)),r*.66,n-1,s*2+i+1)
+      if(!n){tip.push([q,s]);return}
+      const m=n==2?4:2;
+      for(let i=0;i<m;i++){
+        const a=s*2.4+i*TAU/m+hash(s,i)*.7,o=.95+.35*hash(i,s),v=[d[0]*.5+S(a)*o,d[1]*.4+.32+.3*hash(s+i,3),d[2]*.5+C(a)*o],e=Math.hypot(...v);
+        fork(q,v.map(t=>t/e),l*(.66+.2*hash(s,i+4)),r*.62,n-1,s*2+i+1)
       }
     };
-    fork([0,-.2,0],[.12,.98,.08],1.5,.17,2,1);
-    tip.forEach((q,i)=>{
-      const r=.62+.24*hash(i,5);
-      k.add(lump(r,i*1.7,low?7:14,low?5:9,.72),(x,y)=>grey(.72+.42*Math.max(0,y/r)),.05,k.m(q[0],q[1]+.12,q[2],0,i),10);
-      if(low)return;
-      for(let j=0;j<26;j++){
-        const y=1-(j+.5)/19,e=Math.sqrt(Math.max(0,1-y*y)),a=j*2.4;
-        k.add(new T.ConeGeometry(.055,.24,5,1,true),grey(1.25),.12,k.m(q[0]+S(a)*e*r*.98,q[1]+.12+y*r*.72,q[2]+C(a)*e*r*.98,C(a)*Math.acos(y),0,-S(a)*Math.acos(y)),10)
+    fork([0,-.2,0],[.12,.98,.08],1.35,.17,2,1);
+    tip.forEach(([q,s])=>twigs(k,q[0],q[1],q[2],.62+.3*hash(s,5),s,low))
+  }},
+  // three tiers of twigs and blossom, for the great tree on top
+  bloom:{r:2,mk(k,low){
+    [[0,.3,0,1.25,1],[.75,-.15,.5,1,2],[-.7,-.05,.55,.95,3],[.05,-.3,-.85,1.05,4]].slice(0,low?3:4).forEach(([x,y,z,r,s])=>{
+      twigs(k,x,y,z,r,s,low);
+      const n=low?11:26;
+      for(let j=0;j<n;j++){
+        const a=j*2.4,q=Math.sqrt((j+.5)/n)*r*1.02,X=x+S(a)*q,Y=y+.3*r-.1*q+.12*hash(j,s),Z=z+C(a)*q;
+        if(low)k.add(leaf(.85,.8,.3,1),grey(1.25),.16,k.m(X,Y,Z,.9,a),10);
+        else for(let e=0;e<5;e++)k.add(leaf(.2,.15,.45,1),grey(1.25),.16,k.m(X,Y,Z,.95,a+e*1.257),10)
       }
     })
-  }},
-  // a cloud of blossom, for the tree on top
-  bloom:{r:2,mk(k,low){
-    for(let i=0;i<(low?3:4);i++){
-      const a=i*2.1,x=i?S(a)*.95:0,z=i?C(a)*.95:0,y=i?-.12:.2,r=i?.85:1.15;
-      k.add(lump(r,i*1.9,low?8:16,low?5:10,.62),(a,b)=>grey(.7+.4*Math.max(0,b/r)),.08,k.m(x,y,z,0,i),10);
-      if(!low)for(let j=0;j<34;j++){const v=1-(j+.5)/22,e=Math.sqrt(Math.max(0,1-v*v)),b=j*2.4;for(let f=0;f<3;f++)k.add(leaf(.24,.17,.4,1),grey(1.25),.14,k.m(x+S(b)*e*r,y+v*r*.62,z+C(b)*e*r,.5+Math.acos(v)*.7,b+f*2.09),10)}
-    }
   }},
   // three tables of coral, one over the other
   plate:{r:2.2,mk(k,low){

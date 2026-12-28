@@ -6,8 +6,13 @@
    are at y 0, and one unit is about a metre for the lion. */
 const ISHTAR=(()=>{
 const K=ATLANTIS.kit,B=BABYLON,M=MASONRY,{T,PI,TAU,S,C,mix,ss,hash,GOLD,EMBER,skinOf,bustParts,smin,smax,ell,lim,frame,note,post,block,bar,hewn,sweep,put,tone,blk,lamp,brazier}=K;
-const{BRICK,PALE,DARK,BLUE,DEEP,SKYB,WHITE,YEL,merlon,parapet,daisies,flat,plant,heap,arch,bed0}=B.kit;
-const GATE=B.PLAN.gate,END=B.PLAN.street,OPEN=4.6; // half the width of the way through
+const{BRICK,PALE,DARK,BLUE,DEEP,SKYB,WHITE,YEL,GL,merlon,parapet,daisies,flat,heap,arch}=B.kit;
+// the gate, the street, the walls and the bridge are made as if the canal crossed at z 80 and the sea floor was 0; low() puts them where they belong
+const DZ=B.PLAN.canal[0]-80;
+let dy=0,dz=0;
+const plant=(kd,x,y,z,...r)=>B.kit.plant(kd,x,y+dy,z+dz,...r),bed0=(a,b)=>B.kit.bed0(a,b+dz)-dy;
+const low=(k,f)=>{dy=GL;dz=DZ;K.within(k,frame(0,DZ,GL),f);dy=dz=0};
+const GATE=B.PLAN.gate-DZ,END=B.PLAN.street-DZ,OPEN=4.6; // half the width of the way through
 
 /* ---------- the animals ---------- */
 // each gives a list of [distance, colour number]; the nearest one paints the spot
@@ -117,13 +122,13 @@ const sphinx=(x,y,z)=>{
 const SHAPE={};
 const COLOR={lion:['#fff0cc','#f2a52e'],bull:['#f0a63a','#3f8fd8','#fff0cc'],dragon:['#fff0cc','#f2a52e']},FN={lion,bull,dragon};
 function*animals(low){
-  const st=low?.085:.05;
+  const st=low?.13:.075;
   for(const[n,a,b]of[['lion',[-2.45,-.05,-.55],[2.05,2.15,.55]],['bull',[-1.95,-.08,-.65],[2.1,3.05,.65]],['dragon',[-2.2,-.05,-.45],[2.25,3.45,.45]]]){
     const f=FN[n],g=yield*skinOf((x,y,z)=>near(f,x,y,z),a,b,st),p=g.attributes.position,own=[];
     for(let i=0;i<p.count;i++){let m=9,c=0;for(const q of f(p.getX(i),p.getY(i),p.getZ(i)))if(q[0]<m){m=q[0];c=q[1]}own.push(c)}
     SHAPE[n]=[g,own]
   }
-  SHAPE.winged=[yield*skinOf(sphinx,[-1.15,-.06,-2.75],[1.15,5.5,2.4],low?.12:.062)]
+  SHAPE.winged=[yield*skinOf(sphinx,[-1.15,-.06,-2.75],[1.15,5.5,2.4],low?.13:.08)]
 }
 /* one animal on a wall at x,y,z that looks along ry. way: 1 walks to the right as you look at it, -1 to the left. s: size */
 function beast(k,n,x,y,z,ry,way,s){
@@ -244,8 +249,13 @@ function court(k){
     k.add(SHAPE.winged[0].clone(),'#ffd3a0',0,k.m(x,2.52,z,0,ry,0,s,s,s),47);
     note((X,Y,Z)=>sphinx((X-x)/s,(Y-2.52)/s,(Z-z)/s)<0,x-2.2,x+2.2,z-5,z+4.4);
   }
-  // steps up from the street to the paving
-  for(let i=0;i<4;i++){const h=B.kit.BASE-(i+1)*.3;blk(k,22-i*.02,.32,.9,0,h-.15,62.3+i*.85,PALE,0,0,0,.05,40);block(0,62.3+i*.85,22,.9,-1,h)}
+  // and two more at the foot of the great stair
+  for(const e of[-1,1]){
+    const x=e*19.4,z=108.5,s=WB.s*.94,y=GL-.4;
+    blk(k,5.2,2,10,x,y+.9,z-.4,DEEP,0,0,0,.12,62);blk(k,5.6,.3,10.4,x,y+2,z-.4,YEL,0,0,0,.08,62);block(x,z-.4,5.4,10.2,y-1,y+2.15);
+    k.add(SHAPE.winged[0].clone(),'#ffd3a0',0,k.m(x,y+2.12,z,0,0,0,s,s,s),47);
+    note((X,Y,Z)=>sphinx((X-x)/s,(Y-y-2.12)/s,(Z-z)/s)<0,x-2.2,x+2.2,z-5,z+4.4)
+  }
   // beds on the paving, full of colour, with palms
   for(const s of[-1,1])for(const[x0,x1,z0,z1]of[[26,56,55,60.5],[53,58.6,8,50],[53,58.6,-44,2],[8,54,-54.6,-49.6]]){
     const a=s*(x0+x1)/2,b=(z0+z1)/2,w=x1-x0,d=z1-z0,y=B.kit.BASE;
@@ -254,6 +264,20 @@ function court(k){
     const n=Math.round(w*d/(small?9:4.2));
     for(let i=0;i<n;i++){const X=a+(hash(i,x0+s)-.5)*(w-1.6),Z=b+(hash(z0+s,i)-.5)*(d-1.6),q=hash(X,Z),H=B.HUES[Math.floor(hash(i,z0)*4)];
       plant(q<.09?'palm':q<.27?'tree':q<.45?'plate':q<.66?'stag':q<.76?'tuft':q<.88?'vase':'brain',X,y+.55,Z,q<.09?.9+q*3:.9+hash(Z,X)*.8,q<.09||q>=.66&&q<.76?B.GREENS[i%5]:H[i%5],'')}
+  }
+}
+/* ---------- groves on the sand all round, in clumps with open sand between them ---------- */
+function groves(){
+  const n=small?16:34;
+  for(let i=0;i<n;i++){
+    const a=i*2.39996+.4,r=112+hash(i,71)*46,X=S(a)*r*.98,Z=C(a)*r*.92,m=small?6:12;
+    if(Math.abs(X)<30&&Z>60||Math.abs(X)<87&&Z>-79&&Z<85)continue;
+    const L=B.HUES[Math.floor(hash(i,72)*7)];
+    for(let j=0;j<m;j++){
+      const q=hash(i,j+73),w=j*2.4,e=1.5+Math.sqrt(j)*2.5,x=X+S(w)*e,z=Z+C(w)*e;
+      const kd=j<2?'palm':q<.3?'tree':q<.5?'plate':q<.68?'stag':q<.8?'fan':q<.9?'vase':'tuft';
+      B.kit.plant(kd,x,B.kit.bed0(x,z)-.06,z,j<2?.8+q*.6:1+q*.9,kd=='palm'||kd=='tuft'?B.GREENS[j%5]:L[j%5],'')
+    }
   }
 }
 /* ---------- the great coral tree on top ---------- */
@@ -285,12 +309,12 @@ function crown(k){
 B.more.push(function*(o){
   small=o.small;
   yield*animals(small);yield null;
-  yield*o.step('gate',[0,11,GATE],26,()=>gate(o.kit()));
-  yield*o.step('town wall',[0,6,GATE],80,()=>walls(o.kit()));
-  yield*o.step('street',[0,2,122],58,()=>street(o.kit()));
-  yield*o.step('bridge',[0,-2,80],14,()=>bridge(o.kit()));
-  yield*o.step('court',[0,4,20],80,()=>court(o.kit()));
+  yield*o.step('gate',[0,11+GL,GATE+DZ],26,()=>low(o.kit(),()=>gate(o.kit())));
+  yield*o.step('town wall',[0,6+GL,GATE+DZ],80,()=>low(o.kit(),()=>walls(o.kit())));
+  yield*o.step('street',[0,2+GL,122+DZ],58,()=>low(o.kit(),()=>street(o.kit())));
+  yield*o.step('bridge',[0,-2+GL,80+DZ],14,()=>low(o.kit(),()=>bridge(o.kit())));
+  yield*o.step('court',[0,-6,40],100,()=>{court(o.kit());groves()});
   yield*o.step('crown',[0,50,-6],18,()=>crown(o.kit()))
 });
-return{GATE,beast,SHAPE,lion,bull,dragon,sphinx}
+return{beast,SHAPE,lion,bull,dragon,sphinx}
 })();

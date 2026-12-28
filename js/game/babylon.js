@@ -4,7 +4,7 @@
    Nothing is made until you come within MAKE metres; then it is made a few milliseconds a frame.
    EDEN.step(dt,t) every frame. EDEN.go() takes you there (the list beside the map in dev mode). */
 const EDEN=(()=>{
-const A=BABYLON,P=A.PLAN,MAKE=450,SEEN=370;
+const A=BABYLON,P=A.PLAN,MAKE=480,SEEN=410;
 const g=new T.Group;
 g.position.set(P.at[0],P.y,P.at[1]);
 g.rotation.y=P.ry;
@@ -113,7 +113,25 @@ function*make(){
     p.kit.A=p.kit.B=null;
     yield
   }
+  for(const q of A.turning){
+    const m=new T.Mesh(q.kit.geo(),RUINS.m);
+    m.matrixAutoUpdate=false;
+    m.receiveShadow=true;
+    m.name='turning';
+    q.kit=null;
+    g.add(m);
+    pieces.push({m,at:q.at,r:9,see:60,side:null,base:new T.Matrix4().setPosition(...q.at).multiply(q.m),rate:q.rate})
+  }
   yield*plantAll();
+  // the walls are only skins: these blocks inside the mountain keep the sun out of the rooms. They are never seen
+  const hide=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:T.FrontSide,shadowSide:T.FrontSide});
+  for(const[x0,x1,y0,y1,z0,z1]of A.inner){
+    const m=new T.Mesh(new T.BoxGeometry(x1-x0,y1-y0,z1-z0),hide);
+    m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
+    m.castShadow=true;
+    m.name='shade';
+    g.add(m)
+  }
   yield*RUINS.plantAll(A.plants,g,near,28);
   g.add(sands(A.falls));
   yield;
@@ -128,7 +146,7 @@ function*make(){
 }
 
 /* ---- every frame ---- */
-const local=new T.Vector3;
+const local=new T.Vector3,SPIN=new T.Matrix4;
 let away=1e9,drawn=-1;
 const api={g,pieces,beds,near,lamps,spare:[mSand],now:false,get made(){return made},get away(){return away}};
 // the back of the mountain is hidden by the mountain itself: a wall that looks the other way is not drawn
@@ -155,6 +173,10 @@ api.step=(dt,t)=>{
   g.worldToLocal(local.copy(p));
   const less=[1,1,.75,.6,.45][level],fine=FINE[level];
   for(const q of pieces)q.m.visible=!turned(q,local)&&(q.see==1e9||Math.hypot(q.at[0]-local.x,q.at[1]-local.y,q.at[2]-local.z)-q.r<q.see*less);
+  for(const q of pieces)if(q.rate&&q.m.visible){
+    q.m.matrix.copy(q.base).multiply(SPIN.makeRotationY(t*q.rate));
+    q.m.matrixWorldNeedsUpdate=true
+  }
   for(const q of beds){
     const e=q.at.distanceTo(local)-q.r,on=!turned(q,local)&&e<(q.small?150:1e9)*less;
     const close=on&&q.fine&&e<fine-q.r*.4;
@@ -168,13 +190,13 @@ api.step=(dt,t)=>{
     for(const q of beds)if(q.small)q.far.count=Math.ceil(q.far.instanceMatrix.count*[1,1,.75,.55,.4][level])
   }
   mSand.uniforms.fd.value=scene.fog.density;
-  RUINS.uFoot.value=-P.y;
+  RUINS.uFoot.value=-P.y-A.kit.GL;
   RUINS.uPulse.value=1;
   RUINS.shine(lamps,t)
 };
 /* Dev mode: straight to the start of the street, looking through the gate at the gardens. */
 api.go=()=>{
-  const[x,z]=A.toWorld(14,150),[a,b]=A.toWorld(0,30),y=P.y+30,h=P.y+22;
+  const[x,z]=A.toWorld(0,204),[a,b]=A.toWorld(0,40),y=P.y+A.kit.GL+4,h=P.y+A.kit.GL+24;
   if(ride)stopRide();
   if(D.sub)leaveSub();
   if(D.in)podOut();

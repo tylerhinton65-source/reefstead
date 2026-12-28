@@ -134,7 +134,7 @@ function ruin(i,j){
   if(y!=null)return y;
   const x=(i+.5)*CELL,z=(j+.5)*CELL,low=H(x,z)+.6;
   y=-999;
-  for(let h=low+66;h>low&&y<-900;h-=.45)for(const[a,b]of[[0,0],[1.3,1.3],[-1.3,1.3],[1.3,-1.3],[-1.3,-1.3]])if(ATLANTIS.solid(x+a,h,z+b)||HARBOR.solid(x+a,h,z+b)||BABYLON.solid(x+a,h,z+b)){y=h+.9;break}
+  for(let h=low+(BABYLON.near(x,z)?94:66);h>low&&y<-900;h-=.45)for(const[a,b]of[[0,0],[1.3,1.3],[-1.3,1.3],[1.3,-1.3],[-1.3,-1.3]])if(ATLANTIS.solid(x+a,h,z+b)||HARBOR.solid(x+a,h,z+b)||BABYLON.solid(x+a,h,z+b)){y=h+.9;break}
   ruins.set(k,y);
   return y
 }
