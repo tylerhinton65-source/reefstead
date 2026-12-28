@@ -360,15 +360,30 @@ LIST.push({name:'The Greedy Magpie',no:10,sec:6,async set(){
   await settle(8)
 },each(){hold(.42)}});
 
+// low over the sand, along the trail of coins and cargo to the hole in the hull
+LIST.push({name:'The trail to the Magpie',no:10,sec:3.5,async set(){
+  plain(.42);
+  MAGPIE.go();
+  const w=L=>L.map(q=>GALLEON.toWorld(...q).toArray());
+  this.pose=flight(w([[84,10,-16],[70,7,-13],[56,4.5,-9]]),w([[0,19,0],[4,16,0],[12,13,-2]]),this.sec);
+  await settle(8)
+},each(){hold(.42)}});
+
 LIST.push({name:'Gathering by hand',no:6,sec:4,hands:true,async set(){
   plain(.42);
   await settle(3);
   // a lump of ore in the grass of the home reef, with nothing in front of either arm
   const all=[],arm=new T.Vector3;
+  // the grass is tall enough to hide the lump, so there is sand under it and in front of it, and grass behind
+  const tall=(x,z)=>{
+    const y=H(x,z);
+    return Math.min(1,WILDS.grass(x,z,y,WILDS.homeGrass(x,z,y))*PLACES.bare(x,z)*3)
+  };
   for(const o of ores.L)if(o.on&&o.k!='glass'&&Math.hypot(o.x,o.z)<75)for(let a=0;a<6.3;a+=.4){
     const x=o.x+Math.sin(a)*2.9,z=o.z+Math.cos(a)*2.9,y=Math.max(o.y+1.9,H(x,z)+1.5);
     if(blocked(x,y,z)||H((x+o.x)/2,(z+o.z)/2)>o.y+.5)continue;
-    all.push({o,x,y,z,a,q:o.s*2+R()*.5-Math.abs(H(x,z)-o.y)})
+    all.push({o,x,y,z,a,q:o.s*2+R()*.5-Math.abs(H(x,z)-o.y)
+      -[0,.25,.5,.75].reduce((n,k)=>n+tall(o.x+(x-o.x)*k,o.z+(z-o.z)*k),0)*2+tall(o.x*2-x,o.z*2-z)*.6})
   }
   all.sort((a,b)=>b.q-a.q);
   let best=all[0],most=-1e9;
@@ -763,7 +778,7 @@ async function film(which,live,to){
   api.on=api.rush=true;
   RIDERS.TUNE.see.fill(130); // people in the trains show from further off
   try{
-    q=live?null:to||await camera(which.length>4?32e6:5e7); // all of them have to stay under 400 MB
+    q=live?null:to||await camera(which.length>4?3e7:5e7); // all of them have to stay under 400 MB
     if(!live&&!q)throw Error('This computer has no way to make the video file. Hold Shift with the number and record the screen instead.');
     if(!live){
       api.wide=to?to.wide:W;
