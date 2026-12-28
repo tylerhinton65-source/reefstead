@@ -9,7 +9,7 @@
    CAST.rig(id) gives a body, CAST.pose(c,dt,clock) moves it by the same c.pose, c.says, c.mood, c.you and c.wave as FOLK.pose.
    The pictures are inside the .js files because the Windows app opens the game from disk, where a picture file can't go on a model. */
 const CAST=(()=>{
-const VERSION=5,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
+const VERSION=6,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
 const all={};
 let clips=null,names=null;
 
@@ -466,6 +466,77 @@ function dress(w){
   r.g.position.y=-hip;
   return r
 }
+/* ---- arms that stay out of the body ----
+   How wide the clothes are at each height is measured once for every shape, as ovals five centimetres apart, and an arm that sinks in is turned out. */
+const OVALS=new WeakMap,LOW=.84,STEP=.05,BANDS=13;
+function ovals(body){
+  let O=OVALS.get(body.geometry);
+  if(O)return O;
+  const at=body.geometry.attributes,p=at.position,I=at.skinIndex,V=at.skinWeight,B=body.skeleton.bones.map(b=>/Pelvis|Spine/.test(b.name)),Z=[];
+  O=Array.from({length:BANDS},()=>({w:0,a:9,b:-9}));
+  for(let i=0;i<p.count;i++){
+    let k=0;
+    for(let j=0;j<4;j++)if(B[I.getComponent(i,j)])k+=V.getComponent(i,j);
+    const n=Math.round((p.getY(i)-LOW)/STEP),o=O[n];
+    if(!o||k<(V.normalized?.6:153))continue;
+    const x=Math.abs(p.getX(i)),z=p.getZ(i);
+    if(x>.24)continue;
+    o.w=Math.max(o.w,x);
+    o.a=Math.min(o.a,z);
+    o.b=Math.max(o.b,z)
+  }
+  O.forEach((o,i)=>{if(!o.w)Object.assign(o,O[i-1]||{w:.15,a:-.1,b:.1})});
+  OVALS.set(body.geometry,O);
+  return O
+}
+const inB=new T.Matrix4,outB=new T.Matrix4,pS=new T.Vector3,pE=new T.Vector3,pH=new T.Vector3,pM=new T.Vector3,pT=new T.Vector3,pD=new T.Vector3,qF=new T.Quaternion;
+// how far a point has to move to be m outside of the body, into pD (in the world). lay: down onto it as well, for a hand that rests on the belly
+function push(O,p,m,lay){
+  pT.copy(p).applyMatrix4(inB);
+  const f=(pT.y-LOW)/STEP,i=Math.floor(f);
+  pD.set(0,0,0);
+  if(i<0||i>=BANDS-1)return 0;
+  const A=O[i],B=O[i+1],t=f-i,w=mix(A.w,B.w,t)+m,a=mix(A.a,B.a,t)-m,b=mix(A.b,B.b,t)+m,z=pT.z-(a+b)/2,h=(b-a)/2;
+  const e=Math.pow(Math.pow(Math.abs(pT.x)/w,2.4)+Math.pow(Math.abs(z)/h,2.4),1/2.4);
+  if(e<.02||e>=1&&!(lay&&e<2.2&&z>0&&Math.abs(pT.x)<w*.85))return 0;
+  // the ends fade in, so nothing jumps
+  const g=(1/e-1)*Math.min(1,f*.7,(BANDS-1-f)*.7);
+  pD.set(pT.x*(1+g),pT.y,(a+b)/2+z*(1+g)).applyMatrix4(outB).sub(p);
+  return pD.length()
+}
+// turn bone b so that what is at `from` moves by `by`, seen from its joint
+function swing(b,joint,from,by){
+  vA.copy(from).sub(joint);
+  vB.copy(vA).add(by).normalize();
+  qF.setFromUnitVectors(vA.normalize(),vB);
+  b.parent.getWorldQuaternion(qB);
+  b.quaternion.premultiply(qB).premultiply(qF).premultiply(qB.invert());
+  b.updateMatrixWorld(true)
+}
+const spineB={};
+function clear(s,id,lay){
+  const A=s.j,O=ovals(s.body),by=clear.by||(clear.by=new T.Vector3);
+  const at=spineB[id]||(spineB[id]=(()=>{const b=bindOf(all[id].H,'Spine1');return new T.Matrix4().compose(b.p,b.q,one3).invert()})());
+  outB.multiplyMatrices(A.Spine1.matrixWorld,at);
+  inB.copy(outB).invert();
+  for(const e of['L_','R_']){
+    const U=A[e+'UpperArm'],F=A[e+'Forearm'],H=A[e+'Hand'],K=A[e+'Finger2'];
+    for(let n=0;n<2;n++){
+      pS.setFromMatrixPosition(U.matrixWorld);
+      pE.setFromMatrixPosition(F.matrixWorld);
+      if(push(O,pE,.045)>.002)swing(U,pS,pE,by.copy(pD));
+      pE.setFromMatrixPosition(F.matrixWorld);
+      pH.setFromMatrixPosition(H.matrixWorld);
+      const h=push(O,pH,.036);
+      by.copy(pD);
+      if(push(O,pM.copy(pE).lerp(pH,.5),.042)*2>h)by.copy(pD).multiplyScalar(2);
+      if(by.lengthSq()>4e-6)swing(F,pE,pH,by);
+      pH.setFromMatrixPosition(H.matrixWorld);
+      pM.setFromMatrixPosition(K.matrixWorld);
+      if(push(O,pM,.024,lay)>.002)swing(H,pH,pM,by.copy(pD))
+    }
+  }
+}
 const TREE=['Pelvis','Spine','Spine1','Spine2','Neck','Head','L_Clavicle','L_UpperArm','L_Forearm','L_Hand','R_Clavicle','R_UpperArm','R_Forearm','R_Hand','L_Thigh','L_Calf','L_Foot','R_Thigh','R_Calf','R_Foot'];
 const W={},clipQ=TREE.map(()=>new T.Quaternion),m1=new T.Matrix4,m2=new T.Matrix4,qD=new T.Quaternion,qE=new T.Quaternion;
 for(const n of TREE)W[n]=new T.Quaternion;
@@ -504,7 +575,7 @@ function follow(r,c,dt,clock,go,see,hello){
   }
   for(const n of TREE)W[n].multiply(A[n].bind);
   TREE.forEach((n,i)=>{
-    const b=A[n],up=i?W[b.parent.name]:null,h=k&&hello&&/^R_(Upper|Fore|Hand)/.test(n)?k*(1-hello):k;
+    const b=A[n],up=i?W[b.parent.name]:null,h=k;
     qA.copy(W[n]);
     if(up)qA.premultiply(qB.copy(up).invert());
     if(!i)qA.premultiply(qB.identity());
@@ -534,6 +605,12 @@ function follow(r,c,dt,clock,go,see,hello){
     A.Head.quaternion.copy(qE.invert().multiply(qB))
   }
   const u=r.u.uMood.value,f=!r.far;
+  if(hello){
+    s.back=(s.back||new T.Quaternion).setFromAxisAngle(vA.set(0,1,0),-c.yaw);
+    wave(s,hello,clock);
+    s.g.updateMatrixWorld(true)
+  }
+  if(f)clear(s,r.w.id,c.pose=='sleep');
   if(f){
     for(const q of s.curl)q.b.quaternion.copy(q.q).multiply(qA.setFromAxisAngle(q.x,Math.max(0,r.a['g'+q.e]-.1)*q.k*(1-k)));
     qA.setFromEuler(eul.set(-u.z,u.y,0)).premultiply(s.headIn).multiply(s.headB);

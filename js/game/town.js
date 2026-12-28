@@ -82,9 +82,14 @@ const LANE=.8/1.15,ss2=v=>{const u=Math.max(0,Math.min(1,v));return u*u*(3-2*u)}
 function use(c,q,i,o,secs,done){
   const u=ITEMS[q.t].uses[i],to=at(q,u),p=COLONY.standBy(to.x,to.z,q.y,.05,q.r+u[3]);
   if(!p)return null;
-  const hop=ITEMS[q.t].does=='pool',yaw=q.r+u[3];
+  const hop=ITEMS[q.t].does=='pool',yaw=q.r+u[3],where=q.x+','+q.y+','+q.z+','+q.r;
   return{key:'use'+q.x.toFixed(1)+','+q.z.toFixed(1)+','+q.y.toFixed(1)+','+i,job:'care',score:8,x:p.x,y:p.y,z:p.z,yaw:q.r+u[3],out:false,q,n:i,pose:u[4],up:u[5],...o,step(c,dt){
-    if(!base.it.includes(q)){c.back=null;return true}
+    if(!base.it.includes(q)||where!=q.x+','+q.y+','+q.z+','+q.r){
+      // it was taken away or moved while they sat on it
+      if(c.back)c.p.copy(c.back);
+      c.back=null;
+      return true
+    }
     c.back=p; // where they get off, also if something calls them away
     const end=c.t>secs;
     if(ITEMS[q.t].does=='wash')rain(q,!end);

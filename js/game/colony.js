@@ -518,10 +518,21 @@ function settle(c,dt){
   }
   if(s.q&&base.it.includes(s.q)){
     const q=s.q,l=.93,[x,y,z]=ITEMS[q.t].beds[s.b],co=Math.cos(q.r),si=Math.sin(q.r);
+    // where they get up again, whatever calls them
+    if(!c.back)c.back=c.p.clone();
     c.p.set(q.x+x*co+z*si,q.y+y,q.z-x*si+z*co);
     c.yaw=q.r;
     c.lying=l
-  }else if(s.q)c.spot={pose:'floor'};
+  }else if(s.q){
+    c.spot={pose:'floor'};
+    if(c.back)c.p.copy(c.back);
+    c.back=null
+  }else if(!c.out&&(c.sure=(c.sure||0)-dt)<0){
+    // something was put where they stand, or they ended up on a chair: they step off it
+    c.sure=1+R();
+    const p=!canStand(c.p.x,c.p.z,c.p.y)&&standBy(c.p.x,c.p.z,c.p.y,.2,c.yaw);
+    if(p)c.legs=[{k:'walk',to:p}]
+  }
   else if(c.mate&&s.pose=='stand')turnTo(c,Math.atan2(c.mate.p.x-c.p.x,c.mate.p.z-c.p.z),dt,2.5);
   else if(s.yaw!=null)turnTo(c,s.yaw,dt,4)
 }

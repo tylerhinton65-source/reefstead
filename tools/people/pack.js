@@ -35,6 +35,36 @@ for(const[I0,file]of ALL.filter((_,i)=>i%4==w)){
 const id=I0.split('+')[0],cloth=/^(suit|tee|hood|bed|swim)[mf]$/.test(id),dressed=I0.includes('+suit'),sex=cloth?id.slice(-1):/Female/.test(file)?'f':'m',idle=sex+'_idle_neutral_01.fbx',keep=cloth?[1]:dressed?[0,2]:[0,1,2];
 const o=await p.evaluate(PACK,[file,idle,sex=='m'?1.9:1.25,keep,NECK[id]]);
 if(id=='swimf')o.top=await p.evaluate(PACK,['/p/Sports_Female_02.fbx',idle,1.25,[1],NECK.top]);
+// the person in this shirt has no skin at the back of the neck, under the hair: half a tube of it, moving with the neck of somebody who has
+if(id=='teef'){
+  const b=await p.evaluate(PACK,['/p/Medical_Female_01.fbx',idle,1.25,[],[...NECK.teef.slice(0,3),NECK.bedf[3]]]),n=o.n,to=b.bones.map(q=>o.bones.findIndex(z=>z[0]==q[0]));
+  const RING=[[1.39,.074,-.128],[1.42,.068,-.123],[1.445,.061,-.117],[1.465,.054,-.111],[1.485,.048,-.107],[1.51,.045,-.104]],ROUND=12,T0=[];
+  RING.forEach(([y,x,z],r)=>{for(let i=0;i<=ROUND;i++){
+    const a=(i/ROUND-.5)*2.9,p=[Math.sin(a)*x,y,-.052+Math.cos(a)*(z+.052)];
+    let k=0,d=9;
+    for(let v=0;v<b.n;v++){const e=Math.hypot(...p.map((q,j)=>q-b.pos[v*3+j]));if(e<d){d=e;k=v}}
+    o.pos.push(...p);o.nor.push(Math.sin(a),0,-Math.cos(a));o.uv.push(b.uv[0],b.uv[1]);
+    o.si.push(...b.si.slice(k*4,k*4+4).map((q,j)=>b.sw[k*4+j]?to[q]:0));o.sw.push(...b.sw.slice(k*4,k*4+4));
+    if(r&&i){const c=n+r*(ROUND+1)+i,l=c-ROUND-1;T0.push(l-1,c-1,c,l-1,c,l)}
+  }});
+  o.n+=RING.length*(ROUND+1);
+  // none of the scraps of skin between the shoulders
+  o.I[1]=o.I[1].filter((_,i,I)=>{const t=I.slice(i-i%3,i-i%3+3);return!t.every(v=>Math.abs(o.uv[v*2]-NECK.teef[0])<.002&&o.pos[v*3+2]<-.05&&o.pos[v*3+1]<1.36)});
+  // and the shirt ends where the hair used to hang: sew the gap closed, up to a collar. The corners are those round the gap
+  const P=v=>o.pos.slice(v*3,v*3+3),find=(x,y,z)=>{let k=0,d=9;for(let v=0;v<n;v++){const q=P(v),e=Math.hypot(q[0]-x,q[1]-y,q[2]-z);if(e<d&&Math.abs(o.uv[v*2]-.5)<.17){d=e;k=v}}if(d>.004)console.log('gap',x,y,d);return k};
+  const add=(L,p,w)=>{const m=(A,s)=>Array.from({length:s},(_,i)=>L.reduce((a,v)=>a+A[v*s+i],0)/L.length);const N=m(o.nor,3),l=Math.hypot(...N);o.pos.push(...p);o.nor.push(...N.map(x=>x/l));o.uv.push(.5,w??m(o.uv,2)[1]);o.si.push(...o.si.slice(L[0]*4,L[0]*4+4));o.sw.push(...o.sw.slice(L[0]*4,L[0]*4+4));return o.n++};
+  const mid=find(0,1.411,-.142),S=[-1,1].map(s=>[find(s*.084,1.411,-.139),find(s*.058,1.451,-.123),find(s*.04,1.467,-.116)]);
+  const c0=add([mid,S[0][1],S[1][1]],[0,1.443,-.137]),c1=add([S[0][2],S[1][2],mid],[0,1.469,-.127],o.uv[S[0][2]*2+1]);
+  o.I[1].push(...T0);
+  S.forEach(([a,b,c],i)=>{for(const t of[[mid,a,c0],[a,b,c0],[b,c,c0],[c,c1,c0]])o.I[1].push(...(i?[t[0],t[2],t[1]]:t))});
+  // without the corners nobody uses any more
+  const use=new Map;
+  for(const v of o.I[1])if(!use.has(v))use.set(v,use.size);
+  for(const[k,w]of[['pos',3],['nor',3],['uv',2],['si',4],['sw',4]]){const q=o[k];o[k]=[...use.keys()].flatMap(v=>q.slice(v*w,v*w+w))}
+  o.I[1]=o.I[1].map(v=>use.get(v));
+  o.n=use.size;
+  o.mo=o.mo.map(()=>[]);
+}
 if(o.miss.length)console.log(id,'missing',o.miss);console.log(id,'corners',o.n,'triangles',o.I.map(x=>x.length/3),'morphs',o.mo.map(x=>x.length),o.bones.length);
 if(/^swim/.test(id))require('./swim.js')(o,sex,id);
 const S=1/8192,bufs=[],put=(A,a)=>{const x=Buffer.from(new A(a).buffer);bufs.push(x);while(bufs.at(-1).length%4)bufs[bufs.length-1]=Buffer.concat([bufs.at(-1),Buffer.alloc(4-x.length%4)]);return a.length};
