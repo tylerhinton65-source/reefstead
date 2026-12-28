@@ -155,7 +155,7 @@ function spans(){
     q.g.position.y=q.y+q.at
   }
 }
-const liftAt=(i,k,l,y0)=>base.it.find(q=>isLift(q)&&q.i==i&&q.k==k&&q.lo<=l&&l<q.hi&&same(q.y0,y0));
+const liftAt=(i,k,l,y0)=>SPOTS.links.find(q=>isLift(q)&&q.i==i&&q.k==k&&q.lo<=l&&l<q.hi&&same(q.y0,y0));
 
 /* ---- where a new one may go. '' is fine ---- */
 function fits(t,cells,l,r,skip){
@@ -276,6 +276,7 @@ function aimLift(b,c,p){
 /* ---- furniture for a whole floor at once. A theme is a list of corners: what stands in each, seen from the elevator.
    [what, across, further out, turn, what grows]. The middle of a corner is `r` from the middle of the floor ---- */
 const H=PI/2,BED=[['bunk',0,1,PI],['nights',1.05,1.75,PI],['rug',0,-.6,0],['monst',-1.75,1,0],['armch',1.75,.1,-H]],
+  BUNKS=[['bunks',-.85,1.1,PI],['bunks',.85,1.1,PI],['rug',0,-.6,0],['snake',2,.9,0]],
   TELLY=[['sofa',0,-1.15,0],['rug2',0,.35,0],['coffee',0,.3,0],['tv',0,1.75,PI],['armch',-1.7,.5,H],['monst',1.75,1.2,0]],
   SOFA=[['sofa',0,-1.15,0],['rug2',0,.35,0],['coffee',0,.3,0],['armch',-1.7,.7,H],['monst',1.75,1.2,0],['lampf',-1.75,-.7,0]],
   TABLE=[['ltable',0,.45,0],['palm',1.9,1.1,0],['snake',-1.9,1.1,0]],DESK=[['desk',-1.05,.1,0],['desk',1.05,.1,0],['shelf',0,2,PI],['snake',-1.5,1.75,0]],
@@ -319,6 +320,7 @@ function THEATER(m){
 // a theme: its name, its four corners, and sometimes a plan of its own for the bigger floors
 const THEME={
   homes:['Homes',[BED,SOFA,BED,BED]],
+  bunks:['Bunk rooms',[BUNKS,SOFA,BUNKS,BUNKS]], // four times the beds of a floor of homes, for a city that grows
   lounge:['Lounge',[SOFA,[['tank',0,1.6,PI],['rug2',0,.2,0],['armch',-1.1,-.7,.5],['armch',1.1,-.7,-.5],['palm',-1.8,1,0]],TELLY,CAFE]],
   canteen:['Canteen',[[['food7',0,1.15,PI]],TABLE,TABLE,TABLE]],
   bar:['Bar',[[['bar7',0,1.15,PI]],SOFA,CAFE,[['juke',0,1.5,PI],['table',-1.3,.2,.4],['table',1.3,.2,-.4],['fern',1.9,1.2,0]]]],
@@ -416,7 +418,7 @@ function fill(m,id){
   }
   if(THEME[id])m.use=id;
   // homes start with frosted windows, for some privacy
-  if(id=='homes'&&!m.glass){
+  if((id=='homes'||id=='bunks')&&!m.glass){
     m.glass='frost';
     refreshBase()
   }
@@ -529,43 +531,58 @@ NEAR.L.push(()=>{
   return b
 });
 /* a colonist's ride: true when they are out on the other floor. to.lift is the elevator, to.y the floor */
+// up to four share a cab when they go the same way. Whoever has waited longest calls it.
+// Far from you nobody waits for a cab: they ride on their own, and the cab stays where it is
+const CAB=[[0,0],[.42,.3],[-.42,.3],[0,-.45]];
 function ride1(c,to,dt){
-  const q=to.lift,[x,z]=doorOf(q),r=c.ride||(c.ride={t:0});
+  const q=to.lift,[x,z]=doorOf(q),r=c.ride||(c.ride={t:0,wait:0}),up=Math.sign(to.y-c.p.y);
   c.speed=0;
   c.pose='stand';
   r.t+=dt;
   if(!r.in){
-    // wait for the cab, then step in
-    // one at a time: whoever came first rides first
-    const o=q.call&&q.call.by;
-    if(o&&o!=c&&o.ride&&(o.ride.in||r.t<20)){
-      if(o.ride.in)r.t=0;
-      return false
-    }
-    q.call={y:c.p.y,by:c};
-    if(Math.abs(q.y+q.at-c.p.y)>.1&&r.t<9)return false;
+    const seen=D.on&&Math.hypot(D.p.x-x,D.p.z-z)<45;
+    r.q=q;
+    r.wait+=dt;
+    if(seen){
+      const all=COLONY.L.filter(o=>o!=c&&o.ride&&o.ride.q==q),aboard=all.filter(o=>o.ride.in&&!o.ride.alone);
+      if(aboard.length){
+        // step in with them while they are still boarding
+        if(aboard.length>=CAB.length||aboard.some(o=>o.ride.in!=1||o.ride.up!=up||Math.abs(o.p.y-c.p.y)>.1))return false;
+        r.at=CAB.findIndex((_,n)=>!aboard.some(o=>o.ride.at==n))
+      }else{
+        if(all.some(o=>!o.ride.in&&o.ride.wait>r.wait&&o.ride.wait<60))return false;
+        q.call={y:c.p.y,by:c};
+        r.come=(r.come||0)+dt;
+        if(Math.abs(q.y+q.at-c.p.y)>.1&&r.come<9)return false;
+        r.at=0
+      }
+    }else{r.alone=true;r.at=0}
+    r.up=up;
     r.in=1;
     r.t=0
   }
-  const k=Math.min(1,r.t/.8);
+  const k=Math.min(1,r.t/.8),X=q.x+CAB[r.at][0],Z=q.z+CAB[r.at][1];
   if(r.in==1){
-    c.p.x=mix(x,q.x,k);
-    c.p.z=mix(z,q.z,k);
+    c.p.x=mix(x,X,k);
+    c.p.z=mix(z,Z,k);
     c.pose='walk';
     c.speed=1;
-    c.yaw=Math.atan2(q.x-x,q.z-z);
-    if(k>=1){r.in=2;r.t=0;c.yaw+=PI}
+    c.yaw=Math.atan2(X-x,Z-z);
+    if(k>=1){r.in=2;r.t=0;c.yaw=Math.atan2(x-X,z-Z)}
     return false
   }
   if(r.in==2){
+    // the cab leaves when everybody is in
+    if(!r.alone&&!r.off&&COLONY.L.some(o=>o!=c&&o.ride&&o.ride.q==q&&o.ride.in==1&&!o.ride.alone))return false;
+    r.off=true;
     const s=Math.sign(to.y-c.p.y)*2.6*dt;
     c.p.y=Math.abs(to.y-c.p.y)<=Math.abs(s)?to.y:c.p.y+s;
-    q.call={y:c.p.y,by:c,now:1};
+    if(!r.alone)q.call={y:c.p.y,by:c,now:1};
     if(c.p.y==to.y){r.in=3;r.t=0}
     return false
   }
-  c.p.x=mix(q.x,x,k);
-  c.p.z=mix(q.z,z,k);
+  c.p.x=mix(X,x,k);
+  c.p.z=mix(Z,z,k);
   c.pose='walk';
   c.speed=1;
   if(k<1)return false;
