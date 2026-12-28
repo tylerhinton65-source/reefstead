@@ -551,9 +551,14 @@ api.step=(dt,t)=>{
   if(!made){
     if(!inside&&(far>MAKE||menuUp))return;
     work||=make();
+<<<<<<< HEAD
     const t0=performance.now(),ms=api.now||inside&&y<DOWN?1e9:inside?25:far<60?10:5;
     // the crack in the floor is never seen without its walls: if you got here faster than they were made, they come first
     while(performance.now()-t0<ms||!door&&far<60){
+=======
+    const t0=performance.now(),ms=api.now||inside&&y<DOWN?1e9:budget(inside?25:far<50?10:5);
+    while(performance.now()-t0<ms){
+>>>>>>> 30e0a46fed0b1979953df5adcf44ca4598d8a40a
       if(work.next().done){
         made=true;
         work=null;

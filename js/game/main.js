@@ -429,9 +429,14 @@ function step(dt){
   camera(dt);
   FILM.tidy();
   {
+<<<<<<< HEAD
     const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp,film:FILM.on});
     // by a landmark only the landmark says its name
     if(e&&e.region&&!UNDER.deep&&!PLACES.sites.some(b=>Math.hypot(b.x-D.p.x,b.z-D.p.z)<TYPES[b.t].r+30))placeCard(e);
+=======
+    const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp||SHOTS.rush,film:FILM.on});
+    if(e&&e.region)placeCard(e);
+>>>>>>> 30e0a46fed0b1979953df5adcf44ca4598d8a40a
     HOLLOW.step(dt,pt)
   }
   PASTURE.step(U.uC.value.x,U.uC.value.z);

@@ -1,9 +1,11 @@
 /* ---------- Ready-made shots for the promo video ----------
    In the film camera (F8, film.js) the number of a shot on the storyboard films it (1 waits a moment for a
-   second digit), and 0 films every shot that isn't marked `ok` yet, one after the other. The game sets up the scene, flies the
+   second digit), and 0 films all of them, one after the other. A shot marked `ok:1` is left out. The game sets up the scene, flies the
    camera, and draws every frame on its own time: a 60th of a second passes in the game however long the drawing takes, so the film
    is perfectly smooth on any computer, always 1920 x 1080 and drawn at twice that size first. It comes out as one video file
    without sound. Shift and a number only plays the shot on the screen.
+   Nothing counts until everything is there: settle() waits for files, bodies and clothes, `rush` makes all scenery at once (budget() in
+   core.js), and each shot is drawn a few times along its way first. `loose` is for a shot whose camera can't be asked ahead.
    Drawing can be far slower than the film, which looks broken on the screen, so a card with a small picture and the time left covers it.
    The graphics card finishes each frame before the next one starts, so the computer stays usable. The city shots are drawn a little smaller (`px`).
    The scenes are other games than yours. Yours is saved and set aside first (`mine`), nothing at all is saved while SHOTS.on (saves.js),
@@ -11,7 +13,7 @@
    A new shot is one more entry in LIST: name, its number on the storyboard (`no`, shared by the parts of one shot), seconds, set() to build the scene, and pose(t) for where the camera is, or each(t). */
 const SHOTS=(()=>{
 const W=1920,H9=1080,FPS=60;
-const api={on:false,wide:0,k:2,hands:false,film,camera,cancel,keys,pose:null,LIST:[]};
+const api={on:false,rush:false,wide:0,k:2,hands:false,film,camera,cancel,keys,pose:null,LIST:[]};
 let halt=false;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // let the page and the computer breathe. A timer is slowed down a lot in a window that is out of sight, a message isn't
@@ -156,12 +158,19 @@ const town=(time=.42,skip=['mjerry'])=>{
   swim()
 };
 // let the place fill up: landmarks are built a little each frame, fish arrive, plants grow in
+// is anything still on its way? Files come at their own pace, and people need a body and the right clothes
+const loading=()=>CAST.busy||MONUMENTS.busy||
+  COLONY.L.some(c=>c.p&&c.near&&(!c.r||c.r.skin&&c.r.skin.kind!=WARDROBE.wish(c,0)&&c.task&&String(c.task.key).startsWith('film')));
+// it takes at least `sec` seconds of game time, and goes on until nothing has been on its way for half a second
 async function settle(sec,go){
-  for(let i=0;i<sec*30&&!halt;i++){
+  const late=performance.now()+6e4;
+  for(let i=0,calm=0;(i<sec*30||calm<15&&performance.now()<late)&&!halt;i++){
     D.v.set(0,0,0);
     if(go)go(i/30);
     step(1/30);
-    if(i%6==5)await wait(0)
+    calm=loading()?0:calm+1;
+    if(i>sec*30&&!calm)await wait(30);
+    else if(i%6==5)await wait(0)
   }
 }
 const hold=t=>{city.time=t;jump=null};
@@ -229,7 +238,7 @@ function clearRun(l,far,run){
 }
 
 const LIST=api.LIST;
-const BEAT=.625; // seconds in one beat of the promo music. Things that land do it on a beat, so a new tempo is one number
+const BEAT=.5; // seconds in one beat of the promo music. Things that land do it on a beat, so a new tempo is one number
 LIST.push({name:'Sunset over the city',no:14,sec:10,async set(){
   town(SUNSET);
   this.pose=flight([[-112,20,112],[-92,25,96],[-70,31,72]],[[-22,20,0],[-20,19,0]],this.sec);
@@ -239,9 +248,9 @@ LIST.push({name:'Sunset over the city',no:14,sec:10,async set(){
   if(t>2.6&&!this.sub){this.sub=1;FLYBY.swoop()}
 }});
 
-LIST.push({name:'A sub races the monorail',no:9,px:1.5,sec:4.5,async set(){
-  town(SUNSET,['mjerry','mwhale']); // the camera flies right through where the whale statue stands
-  const l=this.l=city.l[0],{s0,d,side}=clearRun(l,13,76);
+const beside={async set(){
+  town(this.time||SUNSET,['mjerry','mwhale']); // the camera flies right through where the whale statue stands
+  const l=this.l=city.l[0],{s0,d,side}=clearRun(l,this.out,76);
   Object.assign(l,{d,wait:0,v:8,s:s0});
   const p=new T.Vector3,to=new T.Vector3,along=new T.Vector3,at=new T.Vector3;
   let s=null;
@@ -250,7 +259,7 @@ LIST.push({name:'A sub races the monorail',no:9,px:1.5,sec:4.5,async set(){
     const u=clamp((l.s+d*mix(15,10,ss01(clamp(t/this.sec,0,1))))/l.len,.001,.999);
     l.cv.getPointAt(u,at);
     l.cv.getTangentAt(u,along);
-    p.set(at.x-along.z*13*side,at.y+3.4,at.z+along.x*13*side);
+    p.set(at.x-along.z*this.out*side,at.y+3.4,at.z+along.x*this.out*side);
     p.y=Math.max(p.y,H(p.x,p.z)+3);
     l.cv.getPointAt(clamp((l.s-d)/l.len,.001,.999),to);
     to.y+=1.6;
@@ -258,9 +267,19 @@ LIST.push({name:'A sub races the monorail',no:9,px:1.5,sec:4.5,async set(){
     return aimed(s[0],s[1])
   };
   await settle(4,()=>{l.s=s0;l.d=d;l.wait=0;l.v=8;s=null});
-  FLYBY.race();
-  await settle(2.6)
-},each(){hold(SUNSET)}});
+  if(this.race){
+    FLYBY.race();
+    await settle(2.6)
+  }
+},each(){hold(this.time||SUNSET)}};
+LIST.push({...beside,name:'A sub races the monorail',loose:1,no:9,px:1.5,sec:4.5,out:13,race:1});
+LIST.push({...beside,name:'The train at night',loose:1,no:12,px:1.5,sec:3,out:8,time:.93});
+// up along the lit towers, fast
+LIST.push({name:'Up the towers at night',no:12,px:1.5,sec:3,async set(){
+  town(.93);
+  this.pose=flight([[-60,13,45],[-59,22,43],[-55,38,42]],[[-24,14,4],[-24,20,2],[-24,22,0]],this.sec,.5);
+  await settle(5)
+},each(){hold(.93)}});
 
 LIST.push({name:'Atlantis',no:15,sec:12,async set(){
   plain(.45);
@@ -269,7 +288,7 @@ LIST.push({name:'Atlantis',no:15,sec:12,async set(){
   await settle(8)
 },each(){hold(.45)}});
 
-LIST.push({name:'The city goes up',no:8,px:1.5,sec:13,async set(){
+LIST.push({name:'The city goes up',no:8,px:1.5,sec:11,async set(){
   town(.42);
   const full=dump();
   // three turbines would stand between the camera and Poseidon: they give their power from behind the city
@@ -282,10 +301,10 @@ LIST.push({name:'The city goes up',no:8,px:1.5,sec:13,async set(){
   const far=i=>Math.hypot(c[i][0]-cx,c[i][1]-cz)+(M[i][3]||0)*4,big=i=>Math.sqrt(cellsOf(base.m[i]).length); // big rooms don't hold up the rest
   const order=[...M.keys()].sort((a,b)=>far(a)-far(b)),front=order.filter(i=>Math.hypot(c[i][0]-cx,c[i][1]-cz)<NEAR),all=front.reduce((a,i)=>a+big(i),0),upTo=[];
   front.reduce((a,i)=>(upTo.push((a+big(i))/all),a+big(i)),0);
-  this.pose=flight([[-64,19,72],[-78,27,90],[-90,30,96]],[[-26,6,18],[-36,9,9],[-56,15,-4]],this.sec);
-  // from the middle outward and from the bottom up, a step on every beat of the music
+  this.pose=flight([[-52,12,52],[-70,22,80],[-88,29,95]],[[-24,11,10],[-34,12,7],[-55,15,-3]],this.sec);
+  // from the middle outward and from the bottom up. A third of it lands at once as the music drops, then a piece at a time
   this.grow=async k=>{
-    const n=k<1?Math.max(1,upTo.filter(q=>q<=k).length):M.length,d=structuredClone(full);
+    const n=k<1?Math.max(1,upTo.filter(q=>q<=(k&&.32+.68*k)).length):M.length,d=structuredClone(full);
     if(k<1){
       d.base.m=order.slice(0,n).map(i=>M[i]);
       d.base.it=[];
@@ -304,14 +323,14 @@ LIST.push({name:'The city goes up',no:8,px:1.5,sec:13,async set(){
 },async each(t){
   this.t=t;
   hold(.42);
-  const MOST=32,n=Math.min(MOST,Math.floor(t/BEAT*2+1e-6)); // two steps a beat, done on the 16th
+  const MOST=33,n=Math.min(MOST,Math.floor((t-.25)/BEAT*2+1+1e-6)); // cut in at .25. Two steps a beat, done 16 beats later
   if(n>this.k){
     this.k=n;
     await this.grow(n/MOST)
   }
 }});
 
-LIST.push({name:'The Greedy Magpie',no:10,sec:5,async set(){
+LIST.push({name:'The Greedy Magpie',no:10,sec:6,async set(){
   plain(.42);
   MAGPIE.go();
   const w=L=>L.map(q=>GALLEON.toWorld(...q).toArray());
@@ -388,7 +407,7 @@ LIST.push({name:'Fire glass by the lava',no:16,sec:6,hands:true,async set(){
   G.grab=t>.8&&this.o.on&&this.o.hp>0
 }});
 
-LIST.push({name:'Wildlife at the Painted Arch',whale:1,no:5,ok:1,sec:9,async set(){
+LIST.push({name:'Wildlife at the Painted Arch',whale:1,no:5,sec:9,async set(){
   plain(.4);
   TRAVEL.go('arch');
   const p=D.p.clone(),b=PLACES.sites.find(b=>b.t=='arch'),to=new T.Vector3(b.x,b.y+TYPES.arch.h*.45,b.z),side=new T.Vector3(p.z-to.z,0,to.x-p.x).normalize();
@@ -447,29 +466,34 @@ function person(i,x,y,z,yaw,pose,out=false){
 const middle=m=>{const L=cellsOf(m);return[L.reduce((a,q)=>a+q[0],0)/L.length*CE,m.y0+(m.l||0)*LV,L.reduce((a,q)=>a+q[1],0)/L.length*CE]};
 const floorOf=(t,l=0)=>base.m.find(m=>m.t==t&&(m.l||0)==l);
 
-LIST.push({name:'The hook',no:1,sec:7,async set(){
-  const time=this.time=SUNSET+.018;
-  load({v:1,story:1,boat:1,time,best:0,b:[],l:[],told:1,told3:1,hello:1,kit:1});
+LIST.push({name:'The storm',no:1,storm:1,sec:4.8,async set(){
+  load({v:1,story:1,boat:1,time:.95,best:0,b:[],l:[],told:1,told3:1,hello:1,kit:1});
   swim();
   const b=SHIP.b,S=SURFACE.SEA;
-  // low over the water toward the tiny boat, then under, and down
-  this.pose=flight([[b.x-66,S+7,b.z-46],[b.x-52,S+4.4,b.z-36],[b.x-43,S+1.6,b.z-30],[b.x-37,S-3,b.z-26],[b.x-33,S-13,b.z-23]],
-    [[b.x,S+3,b.z],[b.x,S+2,b.z],[b.x,S-1,b.z],[b.x-6,S-8,b.z-14],[b.x-20,S-17,b.z-50]],this.sec,.5);
+  // high over the tiny boat, so the city shows under it in the flash (STRIKES in storm.js), then down to the waves
+  this.pose=flight([[b.x-45,S+21,b.z-25],[b.x-40,S+18,b.z-22],[b.x-34,S+13,b.z-19],[b.x-25,S+3,b.z-14]],
+    [[b.x,S+3.5,b.z],[b.x,S+3,b.z],[b.x,S+2,b.z],[b.x-4,S-3,b.z-2]],this.sec,.6);
+  const p=this.pose(0).p.clone();
+  STORM.on(b,this.pose(2).p.clone());
+  D.p.copy(p);
   await settle(5)
-},each(t){hold(this.time+.09*ss01(clamp((t-4)/3,0,1)))}}); // the light goes while it sinks
+},each(t){
+  hold(.95);
+  STORM.step(t)
+},after:()=>STORM.light()});
 
-LIST.push({name:'Atlantis wakes up',no:2,ok:1,sec:6.5,async set(){
+LIST.push({name:'Atlantis wakes up',no:2,sec:7.5,async set(){
   plain(.95);
   RUINS.go();
-  this.pose=flight(local(ATLANTIS,[[4,150,5],[2,122,8],[0,96,15]]),local(ATLANTIS,[[0,60,12],[0,20,18],[0,0,24]]),this.sec);
+  this.pose=flight(local(ATLANTIS,[[4,156,5],[2,122,8],[0,88,17]]),local(ATLANTIS,[[0,60,12],[0,20,18],[0,0,24]]),this.sec);
   await settle(8);
   RUINS.wake=0
 },each(t){
   hold(.95);
-  RUINS.wake=clamp((t-.6)/4.2,0,1)
+  RUINS.wake=clamp((t-1.9)/2.4,0,1) // dark under the logo, then the lights come on
 }});
 
-LIST.push({name:'The first dome',no:3,sec:4.5,async set(){
+LIST.push({name:'The first dome',no:3,sec:3.5,async set(){
   // a small starter base: a glass dome, then a corridor, a room and a place to grow food
   const P=[['farmdome',-7,1,0,{}],['hall',-5,1,1,{}],['roomL',-4,1,0,{'-4,1,2':'hatch','-3,1,0':'pano','-3,2,0':'pano','-4,2,0':'pano','-3,1,1':'pano','-3,2,1':'pano'}],['hall',-6,0,0,{}],['roomS',-6,-1,0,{'-6,-1,1':'pano','-6,-1,3':'pano'}]];
   const y=Math.max(...P.flatMap(([t,i,k])=>cellsOf({t,i,k,l:0,r:0}).map(c=>LEVEL.seat(c[0],c[1])[0])))+1.1;
@@ -488,7 +512,7 @@ LIST.push({name:'The first dome',no:3,sec:4.5,async set(){
 },each(t){
   this.t=t;
   hold(.42);
-  const n=Math.min(5,Math.floor(t/BEAT+1e-6)); // one on every beat
+  const n=Math.min(5,Math.floor((t-.25)/BEAT+1+1e-6)); // one on every beat, the first as the shot is cut in
   if(n>this.n)this.base(this.n=n)
 }});
 
@@ -522,7 +546,7 @@ LIST.push({name:'Life inside, the whale at the window',whale:1,no:4,px:1.5,sec:4
   await settle(7.5)
 },each(){hold(.42)}});
 
-LIST.push({name:'The mine',no:7,ok:1,sec:3.5,async set(){
+LIST.push({name:'The mine',no:7,sec:3.5,async set(){
   const d=DEPOSITS.L.find(d=>d.k=='iron'),s=d.spots[0],r=.6;
   load({v:1,story:1,time:.42,best:0,b:[['mine',s.x,s.z,r,2],['turbine',s.x+16,s.z+10,0,0]],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},base:{m:[],f:[],it:[],food:99},co:{v:2,tot:[0,0,0]}});
   swim();
@@ -601,13 +625,15 @@ async function play(i,cam9,live){
   if(FILM.on)FILM.stop();
   FILM.clear(false);
   api.pose=null;
+  api.rush=true;
+  STORM.off();
   await wait(30);
   await S.set();
   if(halt)return;
   // the big ones only come when a shot asks for them, or they swim right through the camera
   SEALIFE.away(99);
   if(!S.whale)WHALE.away(99);
-  SURFACE.moor(!S.px); // its rope hangs right in front of the city
+  SURFACE.moor(!S.px&&!S.storm); // its rope hangs right in front of the city
   api.hands=!!S.hands;
   if(S.hands)FILM.clear(true);
   else{
@@ -615,8 +641,22 @@ async function play(i,cam9,live){
     api.pose=()=>S.pose(S.now||0)
   }
   for(let n=0;n<4;n++)step(1/60);
+  // draw it a few times before it counts, all along the way: the graphics card gets every shape, picture and effect of the shot now
+  for(const t of S.loose||S.hands?[0,0,0]:[0,.2,.4,.6,.8,1,0,0]){
+    if(halt)return;
+    if(!S.hands)api.pose=()=>S.pose(t*S.sec);
+    step(1/240);
+    if(S.after)S.after();
+    fx.draw();
+    await drawn();
+    await wait(60)
+  }
+  if(!S.hands)api.pose=()=>S.pose(S.now||0);
+  step(1/240);
+  await wait(live?0:1200);
   const N=Math.round(S.sec*FPS);
   if(live){
+    api.rush=false;
     for(let n=3;n&&!halt;n--){tell(`"${S.name}" starts in ${n}`);await wait(1000)}
     tell('');
     let was=performance.now();
@@ -627,6 +667,7 @@ async function play(i,cam9,live){
       S.now=t+=dt;
       if(S.each)await S.each(t);
       step(dt);
+      if(S.after)S.after();
       fx.draw()
     }
     return
@@ -635,6 +676,7 @@ async function play(i,cam9,live){
     S.now=n/FPS;
     if(S.each)await S.each(S.now);
     step(1/FPS);
+    if(S.after)S.after();
     fx.draw();
     await cam9.take(!n);
     made++;
@@ -659,7 +701,7 @@ async function film(which,live,to){
   const quality=level;
   let q=null,end='';
   halt=false;
-  api.on=true;
+  api.on=api.rush=true;
   try{
     q=live?null:to||await camera(which.length>4?28e6:5e7); // all of them have to stay under 400 MB
     if(!live&&!q)throw Error('This computer has no way to make the video file. Hold Shift with the number and record the screen instead.');
@@ -696,6 +738,7 @@ async function film(which,live,to){
     FILM.clear(false);
     jump=null;
     SURFACE.moor(true);
+    STORM.off();
     load(mine);
     mine=null;
     api.wide=0;
@@ -706,7 +749,7 @@ async function film(which,live,to){
     size();
     restTune(8);
     tell('');
-    api.on=false;
+    api.on=api.rush=false;
     if(end)say(end)
   }
 }
