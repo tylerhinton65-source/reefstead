@@ -280,6 +280,24 @@ add('lionfish','A lionfish spreads its fans',{time:.42,sec:12,fov:50,dark:1,asyn
   await settle(2,stay(p,SHY.lion.p));
   watch(this,()=>SHY.lion.p,p,{move:.9})
 }});
+add('otters','Two otters hold hands',{time:.42,sec:14,fov:40,async set(){
+  sea(.42);
+  const{SITE,L}=OTTERS,p=V3(SITE.x+2,62.9,SITE.z+2),mid=V3(),get=()=>mid.copy(L[0].p).lerp(L[1].p,.5);
+  OTTERS.hold();
+  await settle(5,()=>D.p.copy(p));
+  // from beyond their feet, a little to one side
+  const a=OTTERS.RAFT.yaw+PI-.35;
+  get();
+  p.set(mid.x+Math.sin(a)*2.3,62.95,mid.z+Math.cos(a)*2.3);
+  await settle(1.5,stay(p,get()));
+  watch(this,get,p,{move:.6})
+}});
+add('moray','A moray eel looks out of a cannon',{time:.42,sec:13,fov:44,async set(){
+  sea(.42);
+  const s=MORAYS.near('cannon',2.4),h=s.home,p=V3(s.x+Math.cos(s.yaw)*1.5,s.y+.1,s.z-Math.sin(s.yaw)*1.5),to=h.p.clone().addScaledVector(h.out,.55);
+  await settle(5,stay(p,to));
+  watch(this,()=>to,p,{move:.5})
+}});
 const local1=(region,n,far,o={})=>async function(){
   sea(.42);
   await garden(region,n,8,1.5);
