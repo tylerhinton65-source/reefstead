@@ -24,7 +24,8 @@ const PORT=!!PARTS.harbor; // the sunken harbor counts as soon as js/parts.js ha
 const PACKS={
   galleon:{l:'the galleon',opens:['tadpole','quay','lift','bridge','solarbig','batbig','bigdome','fishfarm','bar','gym','cinema','swim','shops','workshop','bill','billt','tvt','radar','mbill','mjerry'],
     words:'the Tadpole, a small sub, with a dock to build it in, elevators, skybridges, a large solar array, battery banks, the big farm dome, the fish farm, a bar, a gym, a movie theater, a pool, shops, a workshop to keep them stocked, signs and screens, a giant billboard, and Jerry in solid gold',
-    near:75,say:'parts'},
+    near:75,say:'parts',sign:'Galleon',
+    way:'When you like: there is more of that glow in the galleon'},
   // first: these were locked in the first version already
   wreck:{l:'the sunken aircraft carrier',opens:['stop','geo','minnow','mwhale'],was:['quay'],
     words:'monorail stations, geothermal plants, the leaping whale statue, and the Minnow, a bigger and faster sub',near:115,say:'carrier',first:1,sign:'Star plate',
@@ -120,7 +121,8 @@ const goal=()=>{
 const target=()=>{
   if(!tree()||G.dev)return'';
   const L=MAIN,i=L.findIndex(l=>!opened(l));
-  return i>0&&!all(L[i])?L[i]:''
+  // in a new game the first find already opens the colony, so the ship itself is worth pointing to until it is empty
+  return(i>0||i==0&&G.fh==2&&!GUIDE.at)&&!all(L[i])?L[i]:''
 };
 const signal=()=>{
   const l=target();

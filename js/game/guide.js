@@ -6,7 +6,7 @@
    ever locked. `wait` is for a step that is only good to know: it passes by itself after that many seconds on show.
    say: what to do. tip: a smaller line below it. want: the piece in the build list that glows. k: how far along, 0 to 1. */
 const GUIDE=(()=>{
-const CHAPTERS=['Into the water','Your own gear','Your first room','Power, air and water','Food of your own','Ready to explore','The ruins next door','A strange signal','Some help at last','Room to grow'];
+const CHAPTERS=['Into the water','Your own gear','Your first room','Power, air and water','Food of your own','Ready to explore','The ruins next door','A strange signal','Some help at last','Room to grow','A base that runs itself'];
 const CUT=10;     // pieces to cut loose by hand before the first room
 const AIRTIP=14;  // seconds between the word about power for the night and the one about oxygen
 const LOOK=90;    // seconds on the boat before it mentions the sea
@@ -182,9 +182,30 @@ const STEPS=[
     say:()=>thin()?make('oxygen','More people than air. '+press('another oxygen generator')):
       dim()?make('battery','Not enough power for the night. '+press('a battery or a turbine')):
       'Good to know: keep enough power for the night, and enough oxygen for everyone',
-    tip:()=>`Solar stops at night, so batteries or turbines take over. One oxygen generator is enough for ${SUPPORT.OXYGEN} people, and you count too.`}
+    tip:()=>`Solar stops at night, so batteries or turbines take over. One oxygen generator is enough for ${SUPPORT.OXYGEN} people, and you count too.`},
+
+  // hour two: comfort for the people you have, a second mine so you stop cutting ore, and back to the ship for the rest
+  {id:'bath',in:10,want:'bath',done:()=>TOWN.has('clean')||!COLONY.here,wait:600,
+    say:()=>make('bath',D.menu?press('the '+PN('bath').toLowerCase()):'Your people would love a shower. Build them a bathroom'),
+    tip:()=>'Happy people bring new ones: at 50 happiness a boat can come every day. The people panel says what they miss.'},
+  {id:'eat',in:10,want:'canteen',done:()=>base.it.some(q=>ITEMS[q.t].eat)||!COLONY.here,wait:600,
+    say:()=>make('canteen',D.menu?press('the '+PN('canteen').toLowerCase()):'Give them a place to eat together: build a canteen, or put a table and chairs in a room'),
+    tip:()=>'A meal at a table counts for more than a snack standing up.'},
+  {id:'mine2',in:10,want:'mine',done:()=>mines().length>1||!ore(),wait:480,
+    say:()=>{const o=ore();return make('mine',press('the mine')+(D.menu?'':`, and put this one on the ${o.k} deposit`+LEAKS.way(o.x,o.z)))},
+    tip:()=>'One more mine, and your people and drones do the gathering. You only cut ore yourself when you want to.'},
+  {id:'back',in:10,done:()=>old()||TECH.all('galleon'),k:()=>TECH.seek('galleon')[1],wait:1200,
+    say:()=>far(ship())<CLOSE*1.6?TECH.seek('galleon')[0]:`Your base can look after itself. Go back to the ship for the rest: ${found()} of ${TECH.finds('galleon').length} found`+LEAKS.way(ship().x,ship().z),
+    tip:()=>'All of them together, taken to your workshop, open elevators, bigger power, a bar, a pool and your first small sub.'}
 ];
-const AWAY=['ruins','scooter','signal','relic','home']; // steps that also show far from home
+// where the next mine goes: the nearest deposit of something you don't mine yet
+const ore=()=>{
+  const had=mines().map(MINES.kind),b=podB()||{x:0,z:0},d=q=>Math.hypot(q.x-b.x,q.z-b.z);
+  // iron first: most things need it
+  const k=['iron','copper','sand'].find(k=>!had.includes(k));
+  return DEPOSITS.L.filter(q=>q.k==k).sort((a,c)=>d(a)-d(c))[0]
+};
+const AWAY=['ruins','scooter','signal','relic','home','back']; // steps that also show far from home
 const WAS={cable:'spare',hello:'jobs'}; // steps that are gone, for older saves
 const now=()=>STEPS.find(s=>s.id==id);
 const on=()=>G.story&&!!id;
@@ -310,8 +331,8 @@ const want=()=>{const w=on()&&now().want;return[].concat(typeof w=='function'?w(
 const wants=k=>want().includes(k);
 const shelf=()=>{const w=want()[0];return w?Object.keys(TABS).find(k=>TABS[k].indexOf(w)>0):''};
 // where to go, for the heading strip and the maps
-const signal=()=>!on()?null:id=='signal'||id=='relic'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&podB()?podB():null;
-const sign=()=>id=='ruins'?'Ruins':now()&&now().boat?'Workshop':'Strange signal';
+const signal=()=>!on()?null:id=='signal'||id=='relic'||id=='back'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&podB()?podB():null;
+const sign=()=>id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':'Strange signal';
 
 /* ---- saves: `gd` is only there while there are steps left ---- */
 const dumpG=()=>on()?{gd:{s:id,c:cut}}:{};
