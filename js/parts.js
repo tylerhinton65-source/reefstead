@@ -1,6 +1,6 @@
 /* ---------- The ancient things each landmark hides: that together open its tech pack ----------
    Load after atlantis.js, galleon.js, carrier.js, harbor.js and what stands in the harbor, before loot.js. One global: PARTS. The packs themselves are in js/game/tech.js.
-   PARTS.galleon, .wreck, .harbor, .atlantis, .cave (the Lantern Deep)   {n, one, more, L}: the landmark, what one find is called, and more than one. L is the finds:
+   PARTS.galleon, .wreck, .harbor, .atlantis, .cave (the Lantern Deep), .babylon   {n, one, more, L}: the landmark, what one find is called, and more than one. L is the finds:
      name, txt      what the card says when you take it
      room           where to look, for the hint: "Try the galley"
      at             where it floats, in the landmark's own space
@@ -9,7 +9,7 @@
    Never change the order or take one out: saves count on their numbers. */
 const PARTS=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,GOLD='#e0ab45',PALE='#f0cf86',AQUA='#7dfbe8',SUN='#ffd98a',MOON='#d9ecff';
-const V=(x,y)=>new T.Vector2(x,y);
+const V=(x,y)=>new T.Vector2(x,y),V3=(x,y,z)=>new T.Vector3(x,y,z);
 const gold=(k,g,x=0,y=0,z=0,a=0,b=0,c=0,col=GOLD)=>k.add(g,col,0,k.m(x,y,z,a,b,c),52);
 const glow=(k,g,x=0,y=0,z=0,a=0,b=0,c=0,col=AQUA)=>k.add(g,col,.6,k.m(x,y,z,a,b,c),46);
 const ring=(R,w,n=40)=>new T.TorusGeometry(R,w,8,n);
@@ -539,5 +539,78 @@ const cave={n:'The Lantern Deep',one:'light seed',more:'light seeds',L:[
       for(let i=0;i<10;i++){const a=i/10*TAU;glow(k,ball(.018,8),S(a)*.33,C(a)*.33,.02,0,0,0,AQUA)}
     }}
 ]};
-return{galleon,wreck,harbor,atlantis,cave,RELIC}
+/* The Hanging Gardens: cuttings of light, one for each corner of the queen's garden */
+const eden=(...q)=>BABYLON.kit.spot(...q),sprout=(k,n,R,y,c)=>{for(let i=0;i<n;i++){const a=i/n*TAU;k.add(HANGKIT.leaf(R,.12,.9,3),c,.5,k.m(0,y,0,.75,a),46)}};
+const babylon={n:'The Hanging Gardens',one:'cutting',more:'cuttings',L:[
+  {name:'Pot that waters itself',room:'the gardeners\' workshop, left of the great arch',at:eden(-24.6,3.3,29.4),
+    txt:'Two thousand years without a gardener and the soil is still damp. We are not going to ask.',
+    mk(k){
+      gold(k,lathe([[0,-.26],[.15,-.26],[.22,.02],[.25,.03],[.25,.08],[.2,.08],[0,.04]]));
+      sprout(k,6,.3,.06,'#9fff7a');
+      for(let i=0;i<3;i++)glow(k,ball(.03,10),S(i*2.1)*.3,-.2+i*.13,C(i*2.1)*.3)
+    }},
+  {name:'The drip',room:'the cellar behind the falling sand, over the bucket',at:eden(1.4,-21.6,13),
+    txt:'One drop, still on its way down. Somebody put a bucket under it and went to lunch.',
+    mk(k){
+      glow(k,lathe([[0,-.24],[.14,-.18],[.18,-.05],[.11,.12],[.03,.27],[0,.32]]),0,0,0,0,0,0,'#7fe6ff');
+      for(const y of[-.3,-.36])gold(k,ring(.16+(y+.36)*1.4,.012),0,y,0,PI/2)
+    }},
+  {name:'Water that went uphill',room:'the tank at the top of the great screw',at:eden(-17.7,15.6,11.4),
+    txt:'It climbed forty feet to get here and it will not shut up about it.',
+    mk(k){
+      const P=[];for(let i=0;i<=40;i++){const t=i/40;P.push(V3(S(t*TAU*3)*.16,-.3+.6*t,C(t*TAU*3)*.16))}
+      k.add(new T.TubeGeometry(new T.CatmullRomCurve3(P),60,.035,8),'#7fe6ff',.6,null,46);
+      gold(k,rod(.03,.72));
+      for(const s of[-1,1])gold(k,rod(.2,.03),0,s*.35)
+    }},
+  {name:'Seed nobody could name',room:'the library of seeds, at the top of the ladder',at:eden(22,9.4,2.9),
+    txt:'It was filed under "later". Every garden has a drawer like that.',
+    mk(k){
+      gold(k,ball(.17,20).scale(1,1.4,1),0,-.03,0,0,0,0,'#b8793a');
+      for(let i=0;i<3;i++)glow(k,ring(.172,.012,30),0,-.16+i*.13,0,PI/2,0,0,SUN);
+      sprout(k,2,.24,.18,'#9fff7a')
+    }},
+  {name:'Mountain for a homesick queen',room:'the little green hills, over the house with the towers',at:eden(-25.2,7.4,-26.4),
+    txt:'She said she missed the mountains. He built all of this. Most people would have sent flowers.',
+    mk(k){
+      gold(k,new T.ConeGeometry(.26,.42,7),0,0,0,0,0,0,'#7a9a5a');
+      gold(k,new T.ConeGeometry(.15,.28,7),.2,-.07,.06,0,0,0,'#6a8a50');
+      glow(k,new T.ConeGeometry(.105,.17,7),0,.135,0,0,0,0,MOON);
+      gold(k,ring(.34,.02),0,-.21,0,PI/2)
+    }},
+  {name:'The duck\'s crown',room:'the bath, over somebody important',at:eden(24.4,5.2,-26.2),
+    txt:'The other ducks have been told. They are fine with it.',
+    mk(k){
+      gold(k,ring(.19,.035),0,-.06,0,PI/2);
+      for(let i=0;i<7;i++){const a=i/7*TAU;gold(k,new T.ConeGeometry(.045,.2,6),S(a)*.19,.05,C(a)*.19);glow(k,ball(.03,10),S(a)*.19,.17,C(a)*.19,0,0,0,i%2?SUN:'#ff9fd0')}
+    }},
+  {name:'Fruit you should not bite',room:'behind the golden tree, behind the falling sand',at:eden(0,3.6,-36.6),
+    txt:'Solid ruby. There is one with a tooth mark, and next to it, a tooth.',
+    mk(k){
+      glow(k,new T.IcosahedronGeometry(.21,1),0,-.03,0,0,0,0,'#ff5a7a');
+      gold(k,rod(.018,.16),.02,.22,0,0,0,-.2);
+      gold(k,HANGKIT.leaf(.22,.13,.6,3),.03,.27,0,.9,.6)
+    }},
+  {name:'The one he approved',room:'the king\'s quiet office, in the tray on his desk',at:eden(22.2,20.95,1.6),
+    txt:'A clay tablet asking for more leave. Everything else is still in the other pile. Jerry would have liked it here.',
+    mk(k){
+      gold(k,new T.BoxGeometry(.34,.46,.06),0,0,0,0,0,0,'#c98a5a');
+      for(let i=0;i<5;i++)glow(k,new T.BoxGeometry(.22-.03*(i%3),.018,.02),-.015*(i%3),.15-i*.07,.035,0,0,0,SUN);
+      gold(k,ring(.09,.018),.08,-.14,.045)
+    }},
+  {name:'Star that came loose',room:'the star room, over the cushions',at:eden(24,11.5,-23),
+    txt:'If you lie on the cushions you can see where it goes. If you lie there long enough, you will not care.',
+    mk(k){
+      for(const[a,b]of[[0,0],[PI/2,0],[0,PI/2]])glow(k,new T.OctahedronGeometry(.13).scale(1,2.3,1),0,0,0,a,0,b,SUN);
+      gold(k,ring(.24,.014),0,0,0,.4,.3)
+    }},
+  {name:'Blossom from the very top',room:'under the great coral tree, on top of everything',at:eden(3.6,44.7,-8.6),
+    txt:'Nobody ever found the Hanging Gardens. You are holding a flower from them.',
+    mk(k){
+      for(let r=0;r<2;r++)for(let i=0;i<7;i++)k.add(HANGKIT.leaf(.3-.09*r,.17-.04*r,.5,3),r?'#ffe0ec':'#ff9fc8',.45,k.m(0,.02*r,0,1.15-.5*r,(i+r*.5)/7*TAU),46);
+      glow(k,ball(.06,14),0,.06,0,0,0,0,SUN);
+      gold(k,rod(.018,.3),0,-.14)
+    }}
+]};
+return{galleon,wreck,harbor,atlantis,cave,babylon,RELIC}
 })();
