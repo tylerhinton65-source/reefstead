@@ -19,8 +19,15 @@ svg{display:block}[hidden]{display:none!important}
 body.menu #version,#menu:not([hidden])~#version{display:block}#version.old{background:#ffe08a;color:#07323e}#version:empty{display:none!important}
 
 /* filming (js/game/film.js): only the picture, the menus and a short note that fades */
-body.film>*:not(#view):not(#menu):not(#shade):not(#saves):not(#fade):not(#filmnote):not(#shotnote){opacity:0!important;pointer-events:none!important}
+body.film>*:not(#view):not(#menu):not(#shade):not(#saves):not(#fade):not(#filmnote):not(#shotnote):not(#shotcard){opacity:0!important;pointer-events:none!important}
 #shotnote{position:fixed;left:50%;bottom:7vh;transform:translateX(-50%);z-index:71;padding:10px 18px;border-radius:10px;background:#06212cd0;color:#e9fbf8;font-size:16px;line-height:1.5;pointer-events:none}
-#shotnote[hidden]{display:none}
+#shotnote[hidden],#shotcard[hidden]{display:none}
+#shotcard{position:fixed;inset:0;z-index:72;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#04161f;color:#e9fbf8;text-align:center}
+#shotcard canvas{width:min(640px,80vw);border-radius:12px;box-shadow:0 0 0 1px #7fe6e044,0 18px 60px #000a}
+#shotcard h3{margin:6px 0 0;font-size:22px;font-weight:600}
+#shotcard i{width:min(420px,70vw);height:6px;border-radius:3px;background:#ffffff1f;overflow:hidden}
+#shotcard b{display:block;height:100%;background:#7fe6e0;transform:scaleX(0);transform-origin:0 0}
+#shotcard p{margin:0;font-size:16px}
+#shotcard small{max-width:460px;font-size:14px;line-height:1.5;opacity:.75}
 #filmnote{position:fixed;left:50%;bottom:8%;transform:translateX(-50%);z-index:70;padding:10px 18px;border-radius:10px;background:#06212cd0;color:#e9fbf8;font-size:15px;line-height:1.5;text-align:center;white-space:pre-line;pointer-events:none;opacity:0;transition:opacity .4s}
 #filmnote.on{opacity:1}

@@ -123,7 +123,7 @@ function build(skip){
   for(const q of[...base.m,...base.it])q.old=POWER.uses(q.t);
   for(const m of base.m)m.o2=1;
   for(const[x,z]of TURBINES)if(!blockedAt(x,z))addB('turbine',x,z,0,0,false);
-  for(const q of SAND)if(q[0]!=skip)put(...q);
+  for(const q of SAND)if(!skip||!skip.includes(q[0]))put(...q);
   MONO.link();
   QUAY.link();
   // the trains: one station in the city and one in the north

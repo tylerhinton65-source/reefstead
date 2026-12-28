@@ -26,6 +26,11 @@ function clear(x,z){
 }
 // make sure she sets out within s seconds
 api.soon=s=>{wait=Math.min(wait,s)};
+// not for s seconds: gone from the picture, for a film shot
+api.away=s=>{
+  on=false;
+  wait=s
+};
 // from: how far away she starts, wide: how far to the side she passes. Always from the side, out of the picture
 api.come=(from=FAR,wide=0)=>{
   sings=false;
