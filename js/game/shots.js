@@ -499,7 +499,7 @@ LIST.push({name:'Life inside, the garden dome',no:4,px:1.5,sec:4,async set(){
   await settle(6);
   // some in summer clothes, some as on any day
   person(0,x+1.2,y,z+6,1.5,'stand').wear='tank';
-  person(1,x+2.5,y,z+6.1,-1.5,'stand');
+  person(1,x+2.5,y,z+6.1,-1.5,'stand').wear='hood';
   person(4,x-3.6,y,z+5,2.4,'stand').wear='shorts';
   person(5,x-5.6,y,z+3.4,.6,'stand').wear='tank';
   await settle(2)
