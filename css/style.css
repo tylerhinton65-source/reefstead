@@ -19,7 +19,7 @@ svg{display:block}[hidden]{display:none!important}
 body.menu #version,#menu:not([hidden])~#version{display:block}#version.old{background:#ffe08a;color:#07323e}#version:empty{display:none!important}
 
 /* filming (js/game/film.js): only the picture, the menus and a short note that fades */
-body.film>*:not(#view):not(#menu):not(#shade):not(#saves):not(#fade):not(#filmnote):not(#shotnote):not(#shotcard){opacity:0!important;pointer-events:none!important}
+body.film>*:not(#view):not(#menu):not(#shade):not(#saves):not(#fade):not(#filmnote):not(#shotnote):not(#shotcard):not(#stills){opacity:0!important;pointer-events:none!important}
 #shotnote{position:fixed;left:50%;bottom:7vh;transform:translateX(-50%);z-index:71;padding:10px 18px;border-radius:10px;background:#06212cd0;color:#e9fbf8;font-size:16px;line-height:1.5;pointer-events:none}
 #shotnote[hidden],#shotcard[hidden]{display:none}
 #shotcard{position:fixed;inset:0;z-index:72;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#04161f;color:#e9fbf8;text-align:center}
