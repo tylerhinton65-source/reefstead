@@ -724,6 +724,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const d of[8,18,20,24,30,45,50,58,90]){c.position.set(q.x+d,q.y+4,q.z);turn(petals,3);const L=q.g.children.filter(o=>o.visible&&o.material==mLeaf&&o!=petals),n=L.reduce((s,o)=>s+Math.min(o.geometry.drawRange.count,o.geometry.index.count)/3,0);
       if(!L.length||n<12000||n>100000)wrong.push(d+' m: '+n+' leaves in '+L.length);seen.push(Math.round(n/1000))}
     c.position.copy(at);turn(petals,3);if(seen[0]<=seen[8]&&innerWidth>600)wrong.push('the far tree is no lighter');return{seen:seen.join(),fail:wrong.join('; ')}`);
+  // the people in the trains: ready-made ones, whole, in their seats, never the same face in two cars side by side, and only close by
+  await run('finished city, train people',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),l=F.city.l.find(l=>l.cars.length>2),at=cam.position.clone(),q=cam.quaternion.clone();if(!l)return{fail:'no train of three cars'};
+    const g=l.cars[1];l.v=0;l.wait=9;l.s=l.len*.45;F.step(.02);scene.updateMatrixWorld(true);cam.position.set(6,2.4,0).applyMatrix4(g.matrixWorld);cam.lookAt(g.position);
+    for(let i=0;i<400&&RIDERS.L.length<RIDERS.WHO.length;i++){for(let t=performance.now();performance.now()-t<13;);RIDERS.step(.02,i*.02)}want(RIDERS.L.length==RIDERS.WHO.length,'only '+RIDERS.L.length+' made');RIDERS.step(.02,9);
+    const M=l.cars.map(c=>(c.userData.riders||[]).filter(m=>m&&m.visible)),n=M.flat().length;want(n>(coarse?3:7),n+' people in the train');
+    if(!coarse)for(const i of[0,1])want(!M[i].some(a=>M[i+1].some(b=>a.geometry==b.geometry)),'the same face in cars '+i+' and '+(i+1));
+    const v=new THREE.Vector3;for(const c of RIDERS.L){const y=b=>c.r.skin.j[b].getWorldPosition(v).y;want(y('Head')>1&&y('Head')<1.45&&y('L_Foot')>-.05&&y('L_Foot')<.25,c.w.id+' sits at '+y('Head').toFixed(2)+', '+y('L_Foot').toFixed(2))}
+    cam.position.y+=200;RIDERS.step(.02,9);want(!l.cars.some(c=>(c.userData.riders||[]).some(m=>m&&m.visible)),'drawn from far away');cam.position.copy(at);cam.quaternion.copy(q);return{n,fail:wrong.join('; ')}`);
   await run('finished city, nobody vanishes',`const C=F.COLONY,q=F.base.it.filter(q=>ITEMS[q.t].eat)[0],P=[],far=[];if(!q)return{fail:'no table in the finished city'};
     const at=C.L[0].p.clone();let walked=0,gone=0,pole=new Set;F.city.time=.4;
     // the columns by the glass of every tower: nobody walks through one
