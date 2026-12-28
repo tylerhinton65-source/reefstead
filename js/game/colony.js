@@ -97,6 +97,18 @@ function step1(p){
 }
 // would the player see somebody vanish or appear here?
 const seenAt=p=>p.distanceTo(cam.position)<40;
+const inView=p=>{
+  const d=p.distanceTo(cam.position);
+  return d<3||d<40&&viewF.intersectsSphere(body.set(va0.set(p.x,p.y+.9,p.z),1.2))
+};
+const body=new T.Sphere;
+const STUCK=4; // times in a row they found no way, about half a minute
+let crampedAt=-1e9;
+function crammed(c){
+  if(!D.on||clock-crampedAt<300)return;
+  crampedAt=clock;
+  say(`${c.w.n} can't get past the furniture. Move a piece to make room to walk`)
+}
 // a coarse grid first. Through the narrow doors of an apartment it sometimes takes a finer one
 function* seek(a,b){
   for(const ST of[.4,.27]){
@@ -225,7 +237,13 @@ function walkOn(c,g,dt){
     asks.splice(asks.indexOf(c),1);
     // no way to walk there (a ladder, or a room of its own): they are simply there, but never while you could see it
     if(!q.value.length){
-      if(!seenAt(c.p)&&!seenAt(g.to)){c.p.copy(g.to);return true}
+      if(!seenAt(c.p)&&!seenAt(g.to)){c.p.copy(g.to);c.stuck=0;return true}
+      c.stuck=(c.stuck||0)+1;
+      if(c.stuck>=STUCK){
+        // walled in by furniture, with you at home all the time: say so, and let them out as soon as you look away
+        if(!q.value.shut)crammed(c);
+        if(!inView(c.p)&&!inView(g.to)){c.p.copy(g.to);c.stuck=0;return true}
+      }
       c.legs=[];
       c.task=null;
       c.spot={pose:night()?'floor':'stand'};
@@ -233,6 +251,7 @@ function walkOn(c,g,dt){
       c.rest=6;
       return false
     }
+    c.stuck=0;
     g.path=q.value;
     if(g.a)g.path.unshift(c.p.clone());
     if(g.b)g.path.push(g.to.clone());
