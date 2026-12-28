@@ -114,9 +114,9 @@ function build(skip){
   for(const m of base.m.filter(m=>SKYP(m.t)&&!m.main))SKY.furnish(m);
   for(const m of base.m.filter(m=>!m.of&&!m.main)){
     const f=FILL[m.i+','+m.k];
-    if(m.t=='grand')SKY.fill(m);else if(f&&SKYP(m.t))SKY.fill(m,f[m.l]);
+    if(m.t=='grand')SKY.fill(m,undefined,1);else if(f&&SKYP(m.t))SKY.fill(m,f[m.l],1);
     if(PANES[m.i+','+m.k]?.[m.l])m.glass=PANES[m.i+','+m.k][m.l];
-    if(DOME(m.t))SUPPORT.furnish(m)
+    if(DOME(m.t))SUPPORT.furnish(m,1)
   }
   refreshBase();
   // every floor brings its own power, so the city shines without a forest of turbines in the picture

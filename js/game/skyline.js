@@ -408,7 +408,8 @@ function clearFor(m,t,x,z,r,more=[]){
 const uses=m=>Object.keys(THEME).filter(id=>!HOMES.planned(id)||HOMES.planOf(m.t,id));
 // inner walls only go up on an empty floor
 const crowded=m=>base.it.some(q=>!q.out&&!q.link&&!ITEMS[q.t].fixed&&Math.abs(q.y-m.y0-m.l*LV)<3&&q.y>=m.y0+m.l*LV-.1&&cellAt(q.x,q.y+.3,q.z)?.m==m);
-function fill(m,id){
+// a floor you fill gets empty beds. The finished city's are `grown`
+function fill(m,id,grown){
   let n=0,left=0;
   const plan=HOMES.planOf(m.t,id);
   if(plan&&m.plan!=plan){
@@ -426,7 +427,7 @@ function fill(m,id){
     if(!clearFor(o,t,x,z,r))continue;
     if(short(t)){left++;continue}
     pay(t,1);
-    addItem({t,x,z,y:o.y0+o.l*LV+(up||0),r,out:0,crop,age:crop?CROPS[crop].time*.7:0});
+    addItem({t,x,z,y:o.y0+o.l*LV+(up||0),r,out:0,crop:grown?crop:0,age:grown&&crop?CROPS[crop].time*.7:0});
     n++
   }
   return[n,left]
