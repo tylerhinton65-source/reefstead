@@ -802,6 +802,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     }
     return{people:C.L.length,walked:Math.round(walked),gone,pole:pole.size,fail:!C.L.length?'nobody lives there':pole.size?'walked through a column: '+[...pole].join(', '):walked<40?'nobody walks anywhere: '+walked:far.length?'somebody vanished in plain sight: '+far.slice(0,4).join(', '):0}`);
   await run('finished city, sixty people',`const C=F.COLONY,L=C.L,wrong=[],want=(ok,t)=>ok||wrong.push(t),since=new Map;want(L.length==60&&C.MOST==60,L.length+' people of '+C.MOST);want(TOWN.beds()>=60,TOWN.beds()+' beds');
+    for(const h of POWER.bases.filter(h=>h.rooms)){const a=SUPPORT.air(h);want(a.free||a.make>=L.length+7,h.name+' makes air for only '+a.make);want(h.g.make>=h.g.use+10,h.name+' has '+h.g.make+' kW for '+h.g.use)}
     want(new Set([...PEOPLE.WHO,...PEOPLE.MORE].map(w=>w.n)).size==60,'two people have one name');let most=0;const t0=performance.now();let steps=0;
     for(let i=0;i<4000&&performance.now()-t0<150000;i++){steps=i;F.city.time=(.42+i*.1/420)%1;cam.position.set(-72,26,80);D.p.copy(cam.position);C.step(.1,i*.1);
       for(const c of L){const g=c.legs[0],s=since.get(c);if(!s||s.g!=g)since.set(c,{g,i});else if(g)most=Math.max(most,(i-s.i)/10)}}
