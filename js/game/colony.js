@@ -102,7 +102,7 @@ const inView=p=>{
   return d<3||d<40&&viewF.intersectsSphere(body.set(va0.set(p.x,p.y+.9,p.z),1.2))
 };
 const body=new T.Sphere;
-const BEDWALK=45,BEDLONG=90; // seconds on the way to bed: from the first on out of sight is enough far from you, from the second on also close by
+const BEDWALK=45,LONGWALK=90; // seconds on the way, to bed and to anywhere else. On the way to bed, from the second on just out of view is enough
 const STUCK=4; // times in a row they found no way, about half a minute
 let crampedAt=-1e9;
 function crammed(c){
@@ -258,11 +258,11 @@ function walkOn(c,g,dt){
     if(g.b)g.path.push(g.to.clone());
     g.i=1
   }
-  // a long way to bed: once they have walked for a while and you can't see them, they are there. Otherwise some walk half the night
-  if(c.spot&&c.spot.pose=='sleep'&&!c.ride){
+  // a long way through a big city: once they have walked for a while and you can't see them, they are there. Otherwise some walk half the night
+  if(!c.ride){
     g.on=(g.on||0)+dt;
-    const seen=g.on>BEDLONG?inView:seenAt;
-    if(g.on>BEDWALK&&!seen(c.p)&&!seen(g.to)){c.p.copy(g.to);return true}
+    const bed=!!c.spot&&c.spot.pose=='sleep',seen=bed&&g.on>LONGWALK?inView:seenAt;
+    if(g.on>(bed?BEDWALK:LONGWALK)&&!seen(c.p)&&!seen(g.to)){c.p.copy(g.to);return true}
   }
   c.pose='walk';
   const to=g.path[g.i];
