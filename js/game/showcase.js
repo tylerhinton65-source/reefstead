@@ -62,7 +62,7 @@ const PANES={
   '5,9':[,'tall']
 };
 // a few turbines, out where the current is strong. [x, z]
-const TURBINES=[[-96,-14],[-98,6],[-96,26],[-52,-36],[-34,-40]];
+const TURBINES=[[-96,-14],[-98,6],[-96,26],[-52,-36],[-34,-40],[-70,-38],[40,-22]];
 // things on the sand: [what, x, z, turn]
 const SAND=[
   ['lampo',-16,31,0],['lampo',-44,31,0],['lampo',-16,9,3.1],['lampo',-44,9,3.1],['lampo',-48,36,1.5],['lampo',-10,38,-1.5],['lampo',10,34,-1.5],
@@ -71,6 +71,8 @@ const SAND=[
   ['flood',-30,37,0],['flood',-12,-6,-1.2],['flood',-48,4,1.2],
   // air for each town, and water
   ['oxygen',-46,2,1.5],['oxygen',-46,34,1.5],['oxygen',18,55,1.5],['oxygen',-2,-38,0],['filter',-50,34,1.5],['filter',-49,2,1.5],
+  // air for everybody and some to spare, each one beside its neighbor (Tyler, Dec 28 2026)
+  ['oxygen',-46,4.6,1.5],['oxygen',-46,36.6,1.5],['oxygen',18,57.6,1.5],['oxygen',-4.6,-38,0],['filter',18,52.4,1.5],['batbig',18,62,1.5],
   ['billt',14,6,.6],['bill',-26,64,-.8],['tvt',-50,-28,0],
   // the square: a fountain, with Jerry and you on either side, and the giant from Atlantis behind the city
   ['mfount',-10,69,0],['mjerry',-21,73,2.5],['mdiver',1,73,-2.5],['mbill',14,80,-.9],['mwhale',-40,82,.6],['mpos',-84,-34,.35]
