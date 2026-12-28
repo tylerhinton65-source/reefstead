@@ -50,7 +50,7 @@ function solidMap(id,like=id){
   }
   return VX[id]={a,W,Hh}
 }
-function solidAt(x,y,z){return SHIP.solid(x,y,z)&&SHIP.b||solidIn(PLACES.sites,x,y,z)||solidIn(city.b,x,y,z)||ATLANTIS.solid(x,y,z)||GALLEON.solid(x,y,z)||CARRIER.solid(x,y,z)||PAINTED.solid(x,y,z)||CHIMES.solid(x,y,z)||BONES.solid(x,y,z)||HARBOR.solid(x,y,z)||UNDER.solid(x,y,z)}
+function solidAt(x,y,z){return SHIP.solid(x,y,z)&&SHIP.b||solidIn(PLACES.sites,x,y,z)||solidIn(city.b,x,y,z)||ATLANTIS.solid(x,y,z)||GALLEON.solid(x,y,z)||CARRIER.solid(x,y,z)||PAINTED.solid(x,y,z)||CHIMES.solid(x,y,z)||BONES.solid(x,y,z)||HARBOR.solid(x,y,z)||BABYLON.solid(x,y,z)||UNDER.solid(x,y,z)}
 function solidIn(L,x,y,z){
   for(const b of L){
     if(b.m||TYPES[b.t].own)continue; // a base piece: baseSolid knows it. Atlantis, the galleon, the carrier and the harbor: their own solid
@@ -279,7 +279,7 @@ function dive(dt){
   const narrow=innerWidth<innerHeight;
   HANDS.step(dt,t,sp,narrow);
   scoot.userData.pr.rotation.z+=dt*(2+sp*3.5);
-  torch.intensity=mix(torch.intensity,Math.max(1-day*1.6,ss(-8,-20,p.y),0)*22*LOOT.n.lamp,Math.min(1,dt*2));
+  torch.intensity=mix(torch.intensity,Math.max(1-day*1.6,ss(-8,-20,p.y),0)*22*LOOT.n.lamp*GEAR.lamp(),Math.min(1,dt*2));
   if(sp>3&&R()<dt*sp*1.1)bubble(p.x-fw.x*1.1,p.y-.7,p.z-fw.z*1.1,1,.25);
   D.breath-=dt;
   if(D.breath<0){D.breath=4+R()*2;SOUND.breath();bubble(p.x+fw.x*.7,p.y-.15,p.z+fw.z*.7,5,.18)}

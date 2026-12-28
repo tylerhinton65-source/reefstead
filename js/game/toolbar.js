@@ -6,7 +6,7 @@
    while you cut; its key puts it away again. TOOLBAR.held says what is out: 'multi', 'build', 'scoot', or 'none' for empty hands.
    The sandbox has no inventory, so its bar shows only the builder.
    A crate in the pod (KIT) holds enough for a first room, the turbine that powers it and an oxygen generator. It opens once, saved as `kit`. */
-const KIT={iron:14,sand:5,copper:8};
+const KIT={iron:15,sand:6,copper:8};
 const TOOLBAR=(()=>{
 let held='multi',zap=0,used=false; // used: the player has found the builder
 
@@ -43,7 +43,7 @@ ITEMS.builder={n:'Builder',w:.7,d:.7,h:.6,mk(k){
   k.o=o
 }};
 // the scooter's picture for its slot
-ITEMS.scooter={n:'Dive scooter',w:.7,d:.7,h:.6,mk(k){
+ITEMS.scooter={n:RIDE,w:.7,d:.7,h:.6,mk(k){
   const o=k.o;
   k.o=o.clone().multiply(k.m(0,.3,0,0,.9,0,1.05,1.05,1.05));
   scootBody(k);
@@ -101,6 +101,7 @@ function use(id){
 }
 function pick(id){
   if(!seen())return;
+  if(id=='build'&&G.story&&!GEAR.has('builder'))return say(`You have no builder yet. Make one at the workshop on ${SHIP.b?'your boat, up on the back deck':'the workbench in your pod'}.`);
   if(!D.on)diveIn();
   used=true;
   if((id=='scoot'||id=='none')&&held==id&&!out())id='multi'; // the same key again: back to the multitool
@@ -242,18 +243,21 @@ function crate(){
   for(const k of RK)G.res[k]+=KIT[k];
   SOUND.store();
   got(RK.map(k=>`+${KIT[k]} ${k}`).join('  '));
-  say(coarse?'Enough to start a base. '+(SHIP.b?'Dive in':'Swim out')+' and tap Builder.':`Enough to start a base. ${SHIP.b?'Dive in':'Swim out'} and press ${builderKey()} for your builder.`);
+  if(!GEAR.has('builder'))say('Enough to start a base. Now make a builder at the workshop, a few steps away.');
+  else say(coarse?'Enough to start a base. '+(SHIP.b?'Dive in':'Swim out')+' and tap Builder.':`Enough to start a base. ${SHIP.b?'Dive in':'Swim out'} and press ${builderKey()} for your builder.`);
   resHud();
   save()
 }
 
 /* ---- the first goals: a room, then power for it. Hunger and thirst come first ---- */
 function goal(w){
+  if(!GEAR.has('builder'))return[`Make a builder at the workshop ${SHIP.b?'on your boat':'in your pod'}`,0];
   const low=NEEDS.TUNE.low,how=t=>`${D.in?SHIP.b?'Dive in, ':'Swim out, ':''}${coarse?'tap Builder':'press '+builderKey()}${D.in||coarse?'':' for your builder'} and pick ${t}`,up=s=>s[0].toUpperCase()+s.slice(1);
   if(G.dev||Math.min(NEEDS.S.food,NEEDS.S.water)<low)return null;
   if(!base.m.length){
-    if(!short('roomS'))return[up(how('a Small room')),100];
-    return G.kit?w('roomS'):[SHIP.b?'Open the supply crate, up on deck at the back':'Open the supply crate in your pod, on the bench beside the hatch',0]
+    const t=ROUND.first();
+    if(!short(t))return[up(how(t=='domeM'?'a Dome':'a Small room')),100];
+    return G.kit?w(t):[SHIP.b?'Open the supply crate, up on deck at the back':'Open the supply crate in your pod, on the bench beside the hatch',0]
   }
   if(FIX.sealed().length)return['Your room needs a door. '+FIX.HOWDOOR(),100];
   if(!base.m.some(m=>m.old)&&!city.b.some(b=>POWER.isGen(b.t)))return short('turbine')?w('turbine'):[up(how('Power and air, then the turbine')),100];

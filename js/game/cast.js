@@ -60,6 +60,8 @@ function fetchJs(n){
   document.head.append(src[n])
 }
 // a brother or sister is somebody of their own in here, with the head from the other one's file (`face` in js/neighbors.js)
+// one more of somebody, with clothes of their own (js/game/riders.js)
+const twin=w=>{faceOf[w.id]=w.face;SUITED.add(w.id)};
 const faceOf=Object.fromEntries([...PEOPLE.WHO,...PEOPLE.MORE].filter(w=>w.face).map(w=>[w.id,w.face]));
 function get(id){
   const n=faceOf[id]||id;
@@ -705,5 +707,5 @@ function away(){for(const id in all){const a=all[id];if(a.ready&&!a.H.suit&&SEX[
 return{SUITED,
   // is a file, or a picture in one, still on its way?
   get busy(){return Object.keys(src).some(n=>!src[n].bad&&(n=='moves'?!clips:!(all[n]&&(all[n].ready||all[n].bad))))},
-  dome:id=>DOME[all[id].sex],get,rig,pose,got,moves,spare,away,place,depth,dress,wear,follow}
+  dome:id=>DOME[all[id].sex],twin,get,rig,pose,got,moves,spare,away,place,depth,dress,wear,follow}
 })();
