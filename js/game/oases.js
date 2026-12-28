@@ -147,9 +147,10 @@ const OASES={}; // tools shared with sands.js
   OASES.nearest=nearest;
   OASES.samples=n=>nearest(BLOCK,spotOf,o=>o.name,n);
 
-  const tone=new T.Color,SMALL={s_dollar:1,s_conch:1,s_urchin:1,s_eel:1,anem:1,clam:1,sea5:1,s_pad:1,s_sun:1,star:1,glowg:1,frill:1,tubes:1};
+  const tone=new T.Color,SMALL={s_dollar:1,s_conch:1,s_urchin:1,s_eel:1,anem:1,clam:1,sea5:1,s_pad:1,star:1,glowg:1,frill:1,tubes:1};
   // puts what is listed in G (kind: [{x,y,z,s,r,c,b,rx,rz}]) in the square c, with detailed models near you. No colour: that of the rock there
   const plant=(c,G,rn)=>{
+    WILDS.settle(c,G);
     for(const kd in G){
       const a=G[kd],im=new T.InstancedMesh(K.geoOf(kd),K.matOf(kd),a.length);
       a.forEach((e,i)=>{
@@ -177,7 +178,7 @@ const OASES={}; // tools shared with sands.js
       // the detailed model near you, in the same places and colours
       const near=new T.InstancedMesh(K.geoOf(fine),K.matOf(fine),a.length);
       near.instanceColor=im.instanceColor;
-      L.near=fine=='lumenfine'?40:/^(sea5|s_pad|s_sun|s_urchin)$/.test(kd)?16:46; // small things only need their detail up close
+      L.near=fine=='lumenfine'?40:/^(sea5|s_pad|s_urchin)$/.test(kd)?16:46; // small things only need their detail up close
       show({im:near,a,kd:fine,far:L.near,plot:1});
       near.castShadow=im.castShadow
     }

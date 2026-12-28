@@ -47,6 +47,7 @@ function scatter(geo,mat,n,cond,size,cols,cast,see=260,hi,every=1){ // every=3 k
 const va0=new T.Vector3;
 // corals that rocklife.js also grows on the rocks: [far model, near model, colours]
 // Half of the single corals are left out: they grow in the gardens instead (gardens.js)
+const OLDLOW={}; // the scattered urchins and starfish, settled in rocklife.js
 const CORALS=[],keepCoral=()=>{const d=decor.at(-1);CORALS.push([d.im.geometry,d.hi&&d.hi.geometry,d.L.slice(0,9).map(o=>'#'+o.c.getHexString())])};
 {const rock=(d,sd)=>{const k=new Kit;k.add(CLIFFS.hew(d,sd,[1.2,.9,1],17,1),'#ffffff',0,null,CLIFFS.ROCK);return weld(k.geo())};
  const RC=['#8b9c9e','#74888d','#9ba6a0','#98907f'];
@@ -80,13 +81,13 @@ const CORALS=[],keepCoral=()=>{const d=decor.at(-1);CORALS.push([d.im.geometry,d
  scatter(brain(14),mRock,130,(x,z,y)=>y>-14&&fbm(x*.07+70,z*.07)>.5,[.45,1.9],['#c98f4e','#7fa65a','#b56a7c','#5fa39a','#d8b45a'],1,230,brain(48),2);keepCoral();
  const anem=n=>kit(k=>{k.cy(.34,.42,.4,0,.15,0,W,.05,12);for(let i=0;i<n;i++){const a=i*2.4,r=Math.sqrt(i/n)*.36,h=.75+hash(i,5)*.4,t=r*1.5;k.add(new T.CylinderGeometry(.03,.05,h,5,3),W,.12,k.m(Math.sin(a)*(r+t*h*.35),.35+h*.42,Math.cos(a)*(r+t*h*.35),t*Math.cos(a),0,-t*Math.sin(a)),0);k.add(new T.SphereGeometry(.052,6,4),'#ffe9f4',.7,k.m(Math.sin(a)*(r+t*h*.72),.35+h*.86,Math.cos(a)*(r+t*h*.72)),0)}},10);
  scatter(anem(16),mAnem,120,(x,z,y)=>y>-16&&fbm(x*.09+22,z*.09+60)>.55,[.7,1.7],['#ff7fb0','#8fe07a','#b98cff','#ffa25c','#6fd8e8'],0,110,anem(70),2);
- k=new Kit;k.sp(.3,0,.2,0,'#2a1c33',0,1,.8,1,12);for(let i=0;i<70;i++){const y=1-i/70*1.25,r=Math.sqrt(Math.max(0,1-y*y)),a=i*2.4;k.st([Math.sin(a)*r*.25,.2+y*.2,Math.cos(a)*r*.25],[Math.sin(a)*r*.85,.2+y*.75,Math.cos(a)*r*.85],.013,'#4a2a58',3)}scatter(k.geo(),mRock,110,(x,z,y)=>y>-22&&rnd()<.4,[.4,1],['#ffffff','#ffb3a0','#b0a0ff'],0,55,null,3);
+ k=new Kit;k.sp(.3,0,.2,0,'#2a1c33',0,1,.8,1,12);for(let i=0;i<70;i++){const y=1-i/70*1.25,r=Math.sqrt(Math.max(0,1-y*y)),a=i*2.4;k.st([Math.sin(a)*r*.25,.2+y*.2,Math.cos(a)*r*.25],[Math.sin(a)*r*.85,.2+y*.75,Math.cos(a)*r*.85],.013,'#4a2a58',3)}scatter(OLDLOW.spiny=k.geo(),mRock,110,(x,z,y)=>y>-22&&rnd()<.4,[.4,1],['#ffffff','#ffb3a0','#b0a0ff'],0,55,null,3);
 const kelpG=(hi,far)=>kit(k=>{const ns=hi?4:3;for(let q=0;q<ns;q++){const bx=(hash(q,1)-.5)*1.3,bz=(hash(q,2)-.5)*1.3,h=6.5+hash(q,4)*4.5,P=y=>[bx+Math.sin(y*.5+q*2)*.22,y,bz+Math.cos(y*.42+q)*.22],pts=[];for(let y=0;y<=h;y+=h/(hi?9:5))pts.push(P(y));if(far)for(let i=1;i<pts.length;i++)k.st(pts[i-1],pts[i],.04,'#cfc27a',3);else k.pipe(pts,.035,'#cfc27a');const n=hi?26:13;for(let i=0;i<n;i++){const t=(i+.7)/n,y=h*Math.pow(t,.9),a=i*2.4+q,L=(1.5+hash(i,q)*.9)*(1-t*.35)*Math.min(1,.45+t*2.2),w=(hi?.17:.21)*L/1.7,o=P(y),S=Math.sin(a),C=Math.cos(a);if(hi)k.sp(.06,o[0]+S*.09,y+.04,o[2]+C*.09,'#e3d488',.05,.8,1.3,.8,8);
   CREATURES.sheet(k,hi?4:far?1:2,hi?12:far?3:5,(u,v)=>{const e=(u-.5)*2,W=w*Math.pow(Math.sin(Math.min(1,v*.94+.06)*PI),.6)*e,r=.1+L*v*.8,up=L*(.62*v-.42*v*v),rf=Math.sin(v*19+i+e)*.045*Math.abs(e)*L*.6;return[o[0]+S*r+C*W,y+.04+up+rf+Math.abs(e)*W*0,o[2]+C*r-S*W]},(u,v)=>col('#ffffff'),26)}}},0);
  const kelp0=kelpG(0);kelp0.userData.far=kelpG(0,1);scatter(kelp0,mKelp,300,(x,z,y)=>y>-24&&Math.hypot(x,z)>24&&fbm(x*.04+20,z*.04)>.55,[.55,1.7],['#6d8f2e','#8a9a34','#4f8038','#a39a3a'],0,260,coarse?null:kelpG(1));
  k=new Kit;for(let i=0;i<9;i++)blade(k,(hash(i,1)-.5)*1.4,0,(hash(i,2)-.5)*1.4,.13,.7+hash(i,4)*.8,i*1.3,'#ffffff');
  scatter(k.geo(),mFarm,1500,(x,z,y)=>y>-20&&fbm(x*.045+60,z*.045)>.5&&rnd()<.8,[.6,1.500],['#6fa844','#4d9150','#92b84e'],0,95);
- k=new Kit;for(let i=0;i<5;i++){const a=i/5*2*PI;k.sp(.22,Math.sin(a)*.28,.08,Math.cos(a)*.28,'#ffffff',.05,.5,.35,1.300,8,0,a)}k.sp(.17,0,.1,0,'#ffffff',.05,1,.5,1,8);scatter(k.geo(),mRock,150,(x,z,y)=>y>-20&&rnd()<.5,[.7,1.700],[COR,'#ffb14d','#d65a8c'],0,80,null,3)}
+ k=new Kit;for(let i=0;i<5;i++){const a=i/5*2*PI;k.sp(.22,Math.sin(a)*.28,.08,Math.cos(a)*.28,'#ffffff',.05,.5,.35,1.300,8,0,a)}k.sp(.17,0,.1,0,'#ffffff',.05,1,.5,1,8);scatter(OLDLOW.crude=k.geo(),mRock,150,(x,z,y)=>y>-20&&rnd()<.5,[.7,1.700],[COR,'#ffb14d','#d65a8c'],0,80,null,3)}
 function bakeGround(){const{n,d,half,tex}=ground2,F=T.DataUtils.toHalfFloat;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=(j*n+i)*2,x=(i/(n-1)-.5)*320,z=(j/(n-1)-.5)*320,y=d[q];let v=WILDS.homeGrass(x,z,y);v=WILDS.grass(x,z,y,v)*PLACES.bare(x,z)*DEPOSITS.bare(x,z);for(const b of city.b){const r=TYPES[b.t].r;v*=ss(r*.5,r+1,Math.hypot(x-b.x,z-b.z))}for(const b of feetL)v*=b.sq?ss(1.5,2,offCell(b.x,b.z,x,z)):ss(b.r*.86,b.r*.86+.5,Math.hypot(x-b.x,z-b.z));half[q]=F(y);half[q+1]=F(v)}tex.needsUpdate=true}
 /* Grass, ferns and shells are thousands of small copies that follow you. They are sorted into square patches, tied to
    places on the sea floor, and only patches that are in view and have something growing on them are drawn.
@@ -240,8 +241,7 @@ const round=(()=>{
   return new T.CanvasTexture(c)
 })();
 const NB=260,bub={p:new Float32Array(NB*3).fill(-999),v:new Float32Array(NB),i:0};{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(bub.p,3));bub.m=new T.Points(g,new T.PointsMaterial({map:round,size:.24,transparent:true,opacity:.75,depthWrite:false,color:0xeaffff}));bub.m.frustumCulled=false;scene.add(bub.m)}
-// close to your eyes a bubble shrinks to nothing. Those of your own splash and breath hung in front of you like the
-// rim of a diving mask that came right off again (Tyler, Dec 27 2026, twice)
+// close to your eyes a bubble shrinks to nothing, so none ever covers the view (Tyler, Dec 27 2026: nothing may cover the edges of the screen)
 bub.m.material.onBeforeCompile=s=>{
   s.vertexShader=s.vertexShader.replace('#include <logdepthbuf_vertex>','gl_PointSize=min(gl_PointSize,scale*.08)*smoothstep(.9,2.4,-mvPosition.z);\n#include <logdepthbuf_vertex>')
 };

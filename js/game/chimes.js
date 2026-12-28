@@ -194,7 +194,7 @@ api.step=(dt,t)=>{
     if(d>MAKE||menuUp)return;
     work||=make();
     const t0=performance.now();
-    while(performance.now()-t0<(api.now?1e9:4))if(work.next().done){made=true;work=null;dirtyShadow=true;break}
+    while(performance.now()-t0<(api.now?1e9:budget(4)))if(work.next().done){made=true;work=null;dirtyShadow=true;break}
     if(!made)return
   }
   g.visible=d<SEEN;
