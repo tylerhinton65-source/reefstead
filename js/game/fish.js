@@ -134,12 +134,12 @@ function ruin(i,j){
   if(y!=null)return y;
   const x=(i+.5)*CELL,z=(j+.5)*CELL,low=H(x,z)+.6;
   y=-999;
-  for(let h=low+66;h>low&&y<-900;h-=.45)for(const[a,b]of[[0,0],[1.3,1.3],[-1.3,1.3],[1.3,-1.3],[-1.3,-1.3]])if(ATLANTIS.solid(x+a,h,z+b)||HARBOR.solid(x+a,h,z+b)){y=h+.9;break}
+  for(let h=low+(BABYLON.near(x,z)?94:66);h>low&&y<-900;h-=.45)for(const[a,b]of[[0,0],[1.3,1.3],[-1.3,1.3],[1.3,-1.3],[-1.3,-1.3]])if(ATLANTIS.solid(x+a,h,z+b)||HARBOR.solid(x+a,h,z+b)||BABYLON.solid(x+a,h,z+b)){y=h+.9;break}
   ruins.set(k,y);
   return y
 }
 // the palace and the library stand outside the ring of the city itself, up to 220 m from its middle
-const inHarbor=(x,z)=>PORT.made&&HARBOR.near(x,z,6);
+const inHarbor=(x,z)=>PORT.made&&HARBOR.near(x,z,6)||EDEN.made&&BABYLON.near(x,z,6);
 api.old=(x,z)=>RUINS.made&&Math.hypot(x-ATLANTIS.PLAN.at[0],z-ATLANTIS.PLAN.at[1])<235||inHarbor(x,z);
 // is there stone or a deck over this spot, close enough to be a roof? Then nothing big should try to come here
 api.indoors=p=>{
@@ -157,7 +157,7 @@ api.top=(x,z,w)=>{
   return y
 };
 // how high a building or landmark reaches here. Atlantis and the harbor are whole towns, so there it is asked spot by spot
-api.over=(b,x,z)=>b.t=='wreck'?CARRIER.over(x,z):b.t=='galleon'?(GALLEON.near(x,z,3)?b.y+29:-999):TYPES[b.t].own&&(b.t=='harbor'?PORT:RUINS).made?-999:b.y+TYPES[b.t].h;
+api.over=(b,x,z)=>b.t=='wreck'?CARRIER.over(x,z):b.t=='galleon'?(GALLEON.near(x,z,3)?b.y+29:-999):TYPES[b.t].own&&(b.t=='harbor'?PORT:b.t=='babylon'?EDEN:RUINS).made?-999:b.y+TYPES[b.t].h;
 // list the ropes again now and then: buildings come and go
 api.step=t=>{
   if(Math.abs(t-when)<1)return;

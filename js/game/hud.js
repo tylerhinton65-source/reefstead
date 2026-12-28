@@ -65,7 +65,7 @@ function hudDraw(dt,t){
         return l
       }));
       // always two rows, so the bar keeps its height when new kinds are added
-      $('pRes').style.setProperty('--n',Math.max(2,Math.ceil(L.length/2)));
+      $('pRes').style.setProperty('--n',L.length<4?L.length:Math.ceil(L.length/2));
       $('pRes').classList.toggle('many',L.length>4)
     }
   }

@@ -6,7 +6,7 @@
    `why` is only needed for things TECH knows nothing about. What is locked is decided in tech.js, never here.
    The look is .lock and .padlock in css/metal.css. */
 const LOCKS=(()=>{
-const NAMES={galleon:'Pirate ship',wreck:'Aircraft carrier',harbor:'Sunken harbor',atlantis:'Atlantis',cave:'Deep caves'};
+const NAMES={galleon:'Pirate ship',wreck:'Aircraft carrier',harbor:'Sunken harbor',atlantis:'Atlantis',cave:'Deep caves',babylon:'Hanging Gardens'};
 const badge=()=>{
   const b=document.createElement('span');
   b.className='padlock';
