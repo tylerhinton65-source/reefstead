@@ -612,7 +612,7 @@ function verb(q){
     if(FISHFARM.isFarm(t))return FISHFARM.verb(t);
     if(d.verb)return d.verb(t);
     if(d.sign)return D.dry?'Write on the sign':'';
-    if(d.grow)return!t.crop?'Plant':stage(t)==3?'Harvest':'';
+    if(d.grow)return FARMING.verb(t);
     if(t.t=='ladder')return D.dry?(cellAt(D.p.x,D.p.y-.6,D.p.z)?.l>t.l?'Climb down':'Climb up'):'';
     return D.dry?d.act||'':''
   }
@@ -629,7 +629,7 @@ function act(){
   if(FISHFARM.isFarm(t)){if(FISHFARM.ready(t))FISHFARM.collect(t);else itemCard(t);return true}
   if(d.use){d.use(t);return true}
   if(d.sign)SIGNS.edit(t);
-  else if(d.grow){if(!t.crop)itemCard(t);else harvest(t)}
+  else if(d.grow)FARMING.act(t);
   else if(t.t=='ladder'){
     const c=cellAt(D.p.x,D.p.y-.6,D.p.z),X=t.i*CE,Z=t.k*CE,dn=c.l>t.l;
     D.climb={t:0,dn,y0:t.y,y1:t.y+LV,lx:X+DX[t.d]*1.4,lz:Z+DZ[t.d]*1.4,x:X+DX[t.d]*.5,z:Z+DZ[t.d]*.5};
@@ -661,7 +661,6 @@ function grow(s){
   }
 }
 const yieldOf=q=>CROPS[q.crop].food*(ITEMS[q.t].yield||(q.t=='plot'?3:1));
-function harvest(q){const n=yieldOf(q);base.food+=n;q.age=CROPS[q.crop].back||0;showCrop(q);got(`+${n} food`);bubble(q.x,q.y+1,q.z,D.dry?0:8);resHud();save()}
 /* cards for things you built */
 const closeCard=()=>{D.card=null;if(!ride&&!hold&&!bp&&!sel)$('card').hidden=true;$('goal').hidden=false};
 const refund=t=>pay(PIECES[t]&&PIECES[t].shell||t,-1); // a furnished room gives back its furniture piece by piece
@@ -671,13 +670,8 @@ function itemCard(q){
   const d=ITEMS[q.t],A=[];
   let p='';
   if(d.grow){
-    if(!q.crop){p='Pick something to grow.';for(const c in CROPS)if(!CROPS[c].tree==!d.tree)A.push([CROPS[c].n,()=>{q.crop=c;q.age=0;showCrop(q);closeCard();save();lock()}])}else{
-      const s=stage(q);
-      p=s==3?`${CROPS[q.crop].n} are ready.`:`${CROPS[q.crop].n}, ${Math.round(q.age/CROPS[q.crop].time*100)}% grown. `+(watered(q)?'Watered.':'A water filter nearby makes them grow three times faster.');
-      if(s==3)A.push(['Harvest',()=>{harvest(q);closeCard();lock()},'go']);
-      else if(!POWER.on(q))p+=' There is no power, so it grows slowly.';
-      A.push([d.tree?'Dig it up':'Clear bed',()=>{q.crop=0;showCrop(q);itemCard(q)}])
-    }
+    p=FARMING.text(q);
+    A.push(...FARMING.choices(q))
   }
   else
     p=d.text?d.text(q):ITEMS[q.t].gate?LEAKS.itemText():POWER.isBat(q.t)?POWER.itemText(q):SUPPORT.itemText(q)?SUPPORT.itemText(q):d.sea?OUTSIDE.text(q):q.link?'Joins this room to the one above.':verb({it:q})=='Sleep'?'Sleep until morning. Plants keep growing.':'';
@@ -1212,6 +1206,7 @@ function placePart(){
     const from=b.from,q={t,x:b.x,y:b.y,z:b.z,r:b.a,out:ITEMS[t].out&&!D.dry?ITEMS[t].sea?b.top:1:0,crop:from?from.crop:0,age:from?from.age:0,old:from?from.old:0};
     if(ITEMS[t].snap)Object.assign(q,{link:1,i:b.i,k:b.k,l:b.l,y0:b.y0,d:b.d});
     if(from&&from.name)q.name=from.name;
+    if(from&&from.was)q.was=from.was;
     if(from){from.g.visible=true;dropItem(from);b.from=null}else pay(t,1);
     addItem(q);
     if(q.out){tidyDecor();ores.draw()}
@@ -1276,7 +1271,7 @@ function baseStep(dt,t){
 const dumpBase=()=>({
   m:base.m.map(m=>[m.t,m.i,m.k,m.l,+m.y0.toFixed(3),m.r,{...m.w},...(m.use||m.plan||m.glass?[m.use||0]:[]),...(m.plan||m.glass?[m.plan||0]:[]),...(m.glass?[m.glass]:[])]),
   f:base.f.map(f=>[f.i,f.k,+f.y0.toFixed(3)]),
-  it:base.it.map(q=>[q.t,+q.x.toFixed(3),+q.y.toFixed(3),+q.z.toFixed(3),+q.r.toFixed(4),q.crop||0,Math.round(q.age||0),q.out||0,q.link?[q.i,q.k,q.l,+q.y0.toFixed(3),q.d??0]:0,...(q.name?[q.name]:[])]),
+  it:base.it.map(q=>[q.t,+q.x.toFixed(3),+q.y.toFixed(3),+q.z.toFixed(3),+q.r.toFixed(4),FARMING.keep(q),Math.round(q.age||0),q.out||0,q.link?[q.i,q.k,q.l,+q.y0.toFixed(3),q.d??0]:0,...(q.name?[q.name]:[])]),
   food:base.food
 });
 function loadBase(s){
@@ -1297,7 +1292,7 @@ function loadBase(s){
   }
   refreshBase();
   if(s)
-    for(const[t,x,y,z,r,crop,age,out,K,name]of s.it||[])if(ITEMS[t])addItem({t,x,y,z,r,crop:CROPS[crop]?crop:0,age,out,...(SIGNS.clean(name)?{name:SIGNS.clean(name)}:{}),...(K?{link:1,i:K[0],k:K[1],l:K[2],y0:K[3],d:K[4]}:{})})
+    for(const[t,x,y,z,r,crop,age,out,K,name]of s.it||[])if(ITEMS[t])addItem({t,x,y,z,r,...FARMING.read(crop),age,out,...(SIGNS.clean(name)?{name:SIGNS.clean(name)}:{}),...(K?{link:1,i:K[0],k:K[1],l:K[2],y0:K[3],d:K[4]}:{})})
 }
 function drawParts(){
   const f=$('fixrow'),P=CATALOG.parts();
