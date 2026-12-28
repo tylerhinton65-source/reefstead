@@ -6,7 +6,9 @@ const R0=6.4,FAR=160,NEAR=42; // how far the hot ground reaches, and how far off
 const NOISE=`float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1.,0.)),f.x),mix(hh(i+vec2(0.,1.)),hh(i+vec2(1.,1.)),f.x),f.y);}
 `;
-/* the ground (a.y 0): dark crust, bright seams, fading out into the sand. a.x is how far out, 0 to 1
+/* Tyler, Dec 28 2026: "should be mostly rock". So most cracks have gone cold, and only a few of them glow.
+   the ground round a vent (a.y 0): plates of cooled stone, fading out into the sand. Only cracks close to the chimneys glow. a.x is how far out, 0 to 1
+   a pool or a river (a.y .25): the same stone, but more of the cracks are alive
    the chimneys (a.y 1): only the seams. a.x is how hot */
 const mLava=new T.ShaderMaterial({
   fog:true,
@@ -24,12 +26,15 @@ const mLava=new T.ShaderMaterial({
   fragmentShader:NOISE+`uniform float uT,uDay;varying vec2 v,b;
   #include <fog_pars_fragment>
   void main(){
-    float ground=1.-step(.5,b.y),far=fwidth(v.x)+fwidth(v.y);
+    float ground=1.-step(.5,b.y),pool=ground*step(.1,b.y),far=fwidth(v.x)+fwidth(v.y);
     vec2 p=v*mix(1.9,1.05,ground);p+=.55*vec2(nn(p*1.3),nn(p*1.3+31.));
     // the seams are the borders between stones: how much closer the nearest middle is than the next one
     vec2 c=floor(p),f=fract(p);float d1=9.,d2=9.;
     for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 g=vec2(float(i),float(j)),o=vec2(hh(c+g),hh(c+g+17.3));float d=length(g+o-f);if(d<d1){d2=d1;d1=d;}else d2=min(d2,d);}
-    float e=d2-d1,heat=mix(clamp(b.x,0.,1.),1.-smoothstep(.12,.92,b.x),ground),w=mix(.02,mix(.2,.3,ground),heat);
+    float e=d2-d1,heat=mix(clamp(b.x,0.,1.),1.-smoothstep(mix(.05,.3,pool),mix(.42,.95,pool),b.x),ground);
+    // which cracks are alive: patches that wander over the stone
+    heat*=mix(smoothstep(.34,.62,nn(v*.62+11.)),.14+.86*smoothstep(.3,.66,nn(v*.34+5.)),pool);
+    float w=mix(.02,mix(.1,.13,pool),heat);
     float seam=smoothstep(w+far*.8,w*.15,e)*smoothstep(0.,.22,heat);
     // slow bright waves run along them
     float flow=.62+.38*sin(uT*.9+nn(v*1.6-uT*.12)*9.),core=smoothstep(w*.5,0.,e)*heat;
@@ -37,8 +42,11 @@ const mLava=new T.ShaderMaterial({
     float n=nn(v*3.1)*.6+nn(v*9.7)*.4,al=seam;
     vec3 col=lava;
     if(ground>.5){
-      vec3 crust=mix(vec3(.012,.01,.012),vec3(.05,.036,.036),n)*mix(.3,1.,uDay)*(.55+.6*smoothstep(0.,.35,e));
-      crust+=vec3(.34,.05,.006)*heat*heat*(.2+.25*flow);           // warm all over near the middle
+      // every plate has its own grey, a dark crack round it and small bumps lit from one side
+      float bump=nn(v*5.3)*.6+nn(v*11.)*.4-nn(v*5.3+.35)*.6-nn(v*11.+.35)*.4;
+      vec3 crust=mix(vec3(.045,.038,.04),vec3(.15,.125,.12),n)*(.75+.5*nn(p*.9+3.))*(1.+1.3*bump);
+      crust*=mix(.2,1.,uDay)*mix(1.,.8,pool)*(.22+.78*smoothstep(.02,.22,e));
+      crust+=vec3(.3,.045,.006)*heat*smoothstep(.34,0.,e)*(.2+.25*flow); // the stone is only warm right beside a live crack
       crust=mix(crust,vec3(.42,.36,.2)*mix(.22,.8,uDay),smoothstep(.62,.8,n)*smoothstep(.35,.7,b.x)*.75); // pale mats where it is cooler
       col=mix(crust,lava,seam);
       al=smoothstep(1.,.62,b.x+(nn(v*1.3+7.)-.5)*.5)*smoothstep(1.,.93,b.x);
@@ -102,7 +110,7 @@ function look(n){
     for(let j=0;j<(i?3:12);j++)puff(1,(j*.618+i*.21)%1);
     lam.push([x,y+.1,z,'#ff7a2c',i?1.5:4])
   });
-  lam.push([0,.7,0,'#ff4a14',9]);
+  lam.push([0,.5,0,'#ff4a14',4.5]);
   const g=new T.BufferGeometry;
   g.setAttribute('position',new T.Float32BufferAttribute(p,3));
   g.setAttribute('s',new T.Float32BufferAttribute(s,3));
