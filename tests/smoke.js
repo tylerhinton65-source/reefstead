@@ -1021,12 +1021,20 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const size of['roomS','roomM','roomL']){const w={};for(const i of[-6,-5])for(const k of[2,3])for(let d=0;d<4;d++)w[i+','+k+','+d]=k==2&&d==2?'hatch':d==1?'win':'solid';
       F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m:[[size,-6,2,0,y0,0,w]],f:[],it:[['plantp',-31.6,y0,11.6,0,0,0,0]]}});
       D.dry=true;D.feet=y0;D.p.set(-30,y0+1.62,9);const m=B.m[0],R=F.G.res,was=JSON.stringify(R),pot=B.it[0],box=q=>{const d=ITEMS[q.t],o=Math.round(q.r/(Math.PI/2))%2;return[(o?d.d:d.w)/2,(o?d.w:d.d)/2]};
-      for(const id in FURNISH.STYLES)for(let s=1;s<4;s++){FURNISH.seed(s*31);const got=FURNISH.fill(m,id,true).done;n[size]=Math.max(n[size]||0,got.length);want(got.length>3,size+' '+id+' stayed empty');
+      for(const id in FURNISH.STYLES)for(let s=1;s<4;s++){FURNISH.seed(s*31);const got=FURNISH.fill(m,id,true).done;n[size]=Math.max(n[size]||0,got.length);want(got.length>3,size+' '+id+' stayed empty');want(!FURNISH.flood(FURNISH.survey(m),[]).length,size+' '+id+': something is blocked');
         const L=B.it.filter(q=>!ITEMS[q.t].wall&&!ITEMS[q.t].flat);for(const a of L)for(const b of L)if(a!=b){const p=box(a),q=box(b);want(Math.abs(a.x-b.x)>p[0]+q[0]-.03||Math.abs(a.z-b.z)>p[1]+q[1]-.03,size+' '+id+': '+a.t+' is inside '+b.t)}
         FURNISH.undo(got);want(B.it.length==1&&B.it[0]==pot&&JSON.stringify(R)==was,size+' '+id+' did not go back')}
       R.iron=R.sand=2;R.copper=0;const poor=FURNISH.fill(m,'bed',true);want(poor.short&&R.iron>=0&&R.sand>=0,'spent more than there was: '+JSON.stringify([size,poor.short,poor.done.map(q=>q.t),R]))}
-    F.beginPart('auto');const L=[...document.querySelectorAll('#card button')].map(b=>b.textContent);want(L.includes('Kitchen')&&L.includes('Close'),'no styles to pick from: '+L);closeCard();
+    F.beginPart('auto');const L=[...document.querySelectorAll('#card button')].map(b=>b.textContent);want(L.some(t=>/^Kitchen/.test(t))&&L.includes('Close'),'no styles to pick from: '+L);want(/^[A-Z][a-z ]+\\d+ iron/.test(L[0]),'no price on '+L[0]);closeCard();D.menu=false;const up=menuUp;menuUp=false;D.in=false;go(1);want(!document.getElementById('fillTip').hidden,'no word about it in an empty room');dispatchEvent(new KeyboardEvent('keydown',{code:'KeyF'}));want(!document.getElementById('card').hidden,'F does not open it');closeCard();menuUp=up;
     return{most:JSON.stringify(n),fail:[...new Set(bad)].slice(0,5).join('; ')||0}`);
+  // ready-made rooms with a hatch in every place there can be one: you can walk from each to all the others
+  await run('fill room, ready-made',`const h=(x,z)=>{let a=-99;for(let i=-8;i<9;i++)for(let j=-8;j<9;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,B=F.base,bad=[];let n=0;
+    for(const t in PIECES){if(!PIECES[t].kit||!PIECES[t].shell)continue;const w={},put=()=>F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,base:{m:[[t,-6,2,0,y0,0,w]],f:[],it:[]}});
+      put();for(const[i,k]of cellsOf(B.m[0]))for(let d=0;d<4;d++)if(edge(B.m[0],i,k,d)!='open')w[i+','+k+','+d]='hatch';put();const m=B.m[0];TOWN.furnish(m);n++;
+      const S=.125,can=(a,c)=>cellAt(a*S,y0+.2,c*S)?.m==m&&canStand(a*S,c*S,y0),near=g=>{const L=[];for(let u=-3;u<4;u++)for(let v=-3;v<4;v++)L.push([Math.round(g[0]/S)+u,Math.round(g[1]/S)+v]);return L},G=FURNISH.survey(m).go,Q=[near(G[0]).find(q=>can(...q))||[0,0]],seen=new Set([Q[0].join()]);
+      while(Q.length){const[a,c]=Q.pop();for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const j=(a+u)+','+(c+v);if(!seen.has(j)&&can(a+u,c+v)){seen.add(j);Q.push([a+u,c+v])}}}
+      const cut=G.filter(g=>!near(g).some(q=>seen.has(q.join()))).length;if(cut)bad.push(t+': '+cut+' doors cut off')}
+    return{rooms:n,fail:bad.join('; ')||0}`);
   // signs: hang one over the door, write on it with real keys, and find it again after moving and loading
   // the big farm dome: joins a small room, every bed can be reached, and the small beds of an old save grow where they stand, unless furniture is in the way
   await run('big dome',`const h=(x,z)=>{let a=-99;for(let i=-18;i<13;i+=2)for(let j=-12;j<13;j+=2)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-25,15)+.6,B=F.base,bad=[],want=(q,t)=>q||bad.push(t);
