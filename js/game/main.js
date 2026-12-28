@@ -648,6 +648,7 @@ window.FATHOM={
   PORT,
   FILM,
   SHOTS,
+  STILLS,
   podC,
   jelly,
   eels,

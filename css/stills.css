@@ -1,0 +1,15 @@
+/* the list of pictures for Steam, in the film camera (js/game/stills.js) */
+#stills{position:fixed;inset:0;z-index:71;display:grid;place-items:center;background:#02121ab0;padding:12px}#stills[hidden]{display:none}
+#stills>.metal{width:min(1180px,100%);max-height:100%;display:flex;flex-direction:column;box-sizing:border-box}
+#stills .plate{display:flex;align-items:center;gap:10px}#stills .plate h2{flex:1}
+#stills p{margin:12px 18px 0;font-size:16px;line-height:1.45;color:var(--soft)}
+#stills .grid{overflow:auto;padding:14px 18px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+#stills article{padding:8px;display:flex;flex-direction:column;gap:8px}
+#stills article div{display:flex;gap:4px;aspect-ratio:16/9;border-radius:9px;overflow:hidden;background:var(--well)}
+#stills article div.none{box-shadow:inset 0 0 0 1px var(--line)}
+#stills article img{flex:1;min-width:0;height:100%;object-fit:cover;cursor:zoom-in}
+#stills h3{margin:0;flex:1;font-size:16px;font-weight:600;line-height:1.3;color:var(--ink)}
+#stills article button{align-self:flex-start;padding:7px 14px;font-size:15px}
+#stills figure{position:fixed;inset:0;margin:0;display:grid;place-items:center;background:#02121a}#stills figure[hidden]{display:none}
+#stills figure img{max-width:100vw;max-height:100vh}
+#stills figure button{position:absolute;right:18px;top:18px;padding:10px 20px;color:var(--ink);background:var(--btn);border:0;border-radius:10px;font:600 16px Saira,sans-serif}
