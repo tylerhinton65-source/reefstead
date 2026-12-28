@@ -42,12 +42,12 @@ const WAY=['-4,10,2','3,-10,1','-2,17,2'];
 const FILL={
   '-1,3':['canteen','gym','lounge','homes','homes','bar'],
   '-7,-3':['lounge','office','office','homes','homes','lounge','homes','bar'],
-  '-14,-3':['garden','pool','lounge','homes'],
+  '-14,-3':['garden','pool','lounge','bunks'],
   '1,-4':['canteen','flats','flats','pool','lounge'],
   '-15,2':['shops','cinema','flats'],
   '-14,3':[,,,'canteen','office','homes','lounge','bar'],
   '-8,9':['canteen','office'],
-  '5,9':['lounge','homes','bar'],
+  '5,9':['lounge','bunks','bar'],
   '1,-11':['garden','lounge']
 };
 // floors with other windows than they start with

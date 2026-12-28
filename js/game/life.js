@@ -16,11 +16,13 @@ let wait=0;
 const runs=(g,t)=>!!g&&g.on&&g.own.some(q=>q.t==t);
 const beds=g=>g?g.own.filter(q=>q.crop||FISHFARM.isFarm(q)):[];
 const airMake=t=>t=='oxygen'?OXYGEN:0;
+const LEAVES={farmdome:3,bigdome:8,grand:15};                 // people the plants in there make air for, once a generator runs. So a big city needs no forest of machines
 // one base (POWER's q.hb): how many people it makes air for, how many live there (the colonists at your first base, and you), and its level
 function air(h){
   if(h.o2==null){h.o2=0;breathe(h,0)} // the wiring just changed
   let make=0;
   if(h.g.on)for(const q of h.own)if(!LEAKS.wet(q)&&!TROUBLE.off(q))make+=airMake(q.t);
+  if(make)for(const q of h.own)if(LEAVES[q.t]&&!LEAKS.wet(q))make+=LEAVES[q.t];
   const use=1+(h.own.includes(base.m[0])?COLONY.L.length:0),free=G.easy&&h.g.on;
   return{make,use,free,aim:free?1:Math.min(1,make/use),level:free?1:h.o2||0}
 }
@@ -129,8 +131,9 @@ function itemText(q){
   return t?t+(POWER.on(q)?' It\'s running.':' It has no power, so it\'s switched off.'):''
 }
 const ABOUT={
-  farmdome:'Comes with four big beds, already planted.',
-  bigdome:'Comes with twelve big beds and four fruit trees, already planted.',
+  farmdome:`Comes with four big beds, already planted. Beside a generator, the plants make air for ${LEAVES.farmdome} more people.`,
+  bigdome:`Comes with twelve big beds and four fruit trees, already planted. Beside a generator, they make air for ${LEAVES.bigdome} more people.`,
+  grand:`Beside a generator, the great tree makes air for ${LEAVES.grand} more people.`,
   oxygen:`Makes air for ${OXYGEN} people.`,
   filter:'Water to drink, and beds grow three times faster.',
   fishfarm:'Raises fish for the kitchen. Goes on the sea floor outside.'
