@@ -39,6 +39,12 @@ function boot(k,t,slide=700){
 // a second, smaller line: why this start takes longer than usual
 function bootNote(t){document.getElementById('bootnote').textContent=t}
 const bootVersion=()=>(location.pathname.match(/\/versions\/([0-9a-f]{40})\//)||[])[1]||document.lastModified;
+// the still picture of the city, for the main menu of a computer that doesn't show the living one
+function bootStill(){
+  const e=document.querySelector('#garden .places');
+  if(!e||e.querySelector('.menu'))return;
+  e.insertAdjacentHTML('beforeend','<img class="city menu" src="art/city-night.webp" alt="" decoding="async" onload="this.classList.add(\'in\')">')
+}
 function bootDone(){
   boot(1,'Ready');
   try{localStorage.setItem(BOOT_KEY,bootVersion())}catch(e){}
@@ -60,22 +66,39 @@ try{
   },true);
 
   // the sea behind it: pictures taken in the game itself. They fade in as they arrive and hold nothing up
-  const pic=(n,c,s='',big='')=>`<img class="${c}" ${big} src="art/${n}.webp" alt="" decoding="async" onload="this.classList.add('in')" style="${s}">`;
+  const pic=(n,c,s='')=>`<img class="${c}" src="art/${n}.webp" alt="" decoding="async" onload="this.classList.add('in')" style="${s}">`;
   // middle in %, height in vh, seconds for a sway, mirrored
   const KELP=[[2,92,7,0],[11,62,6,1],[89,68,8,0],[98,100,7,1]];
   const g=document.createElement('div');
   g.id='garden';
   g.setAttribute('aria-hidden','true');
-  // the look of this screen and the main menu. 'notes' is the night city with the note logo (css/notes.css), 'reef' the one before it
+  // the look of this screen and the main menu. 'notes' is the note logo over the best places of the game, then the living menu (css/notes.css, js/game/lobby.js), 'reef' the one before it
   const LOOK='notes',notes=LOOK=='notes';
   document.documentElement.classList.toggle('notes',notes);
-  // the big picture is for screens wider than 1920 real pixels; phones and small windows get the small one
-  const SHARP=matchMedia('(pointer:coarse)').matches?'':'srcset="art/city-night.webp 1920w,art/city-night-4k.webp 3840w" sizes="max(104vw,185vh)"';
+  // loading shows the best places of the game, another one first at every start. The big pictures are for screens wider than 1280 real
+  // pixels. A place is fetched when its turn comes, so a quick start only fetches one
+  const BEST=[['atlantis','50% 60%'],['galleon','34% 60%'],['mushrooms','40% 60%'],['arch','50% 70%'],['carrier','44% 60%']];
+  const small=matchMedia('(pointer:coarse)').matches||Math.max(innerWidth,innerHeight*16/9)*(devicePixelRatio||1)<1300;
+  let turn=0;
+  try{
+    turn=(+localStorage.getItem('reefstead-place')||0)%BEST.length;
+    localStorage.setItem('reefstead-place',turn+1)
+  }catch(e){}
+  const place=()=>{const[n,at]=BEST[turn++%BEST.length];return pic('load-'+n+(small?'-small':''),'city',`object-position:${at}`)};
   const BUBBLES=Array.from({length:14},(_,i)=>`<i style="left:${(i*37+9)%100}%;--s:${(5+i*7%11)}px;animation-duration:${7+i*3%6}s;animation-delay:-${i*2.3}s"></i>`).join('');
-  g.innerHTML=notes?pic('city-night','city','',SHARP)+'<div class="shade"></div>'+BUBBLES:pic('reef','reef')
+  g.innerHTML=notes?'<div class="places">'+place()+'</div><div class="shade"></div>'+BUBBLES:pic('reef','reef')
     +`<div class="sub"><div>${pic('sub','')}</div></div>`
     +KELP.map(([x,h,t,m],i)=>`<div class="kelp" style="left:calc(${x}% - ${(h*.22).toFixed(1)}vh);height:${h}vh;animation-duration:${t}s;animation-delay:-${i*2.3}s">${pic('kelp','',m?'transform:scaleX(-1)':'')}</div>`).join('')
     +'<div class="shade"></div>'
     +BUBBLES;
-  document.getElementById('boot').prepend(g)
+  document.getElementById('boot').prepend(g);
+  // every ten seconds the next place fades in over the one before
+  if(notes){
+    const all=g.querySelector('.places'),next=setInterval(()=>{
+      if(document.getElementById('boot').classList.contains('ready'))return clearInterval(next);
+      if(!all.lastChild.classList.contains('in'))return; // still on its way
+      if(all.children.length>1)all.firstChild.remove();
+      all.insertAdjacentHTML('beforeend',place())
+    },10000)
+  }
 }

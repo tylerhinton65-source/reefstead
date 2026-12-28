@@ -525,7 +525,8 @@ function frame(n){
   requestAnimationFrame(frame);
   const raw=(n-last)/1000||.016;
   last=n;
-  if(SAVES.held()||SHOTS.on)return;
+  const still=SAVES.held()||SHOTS.on;
+  if(LOBBY.frame(raw)||still)return;
   const dt=Math.min(raw,.05);
   if(INTRO.due&&!menuUp&&!INTRO.on)INTRO.begin();
   if(INTRO.on){INTRO.step(dt);fx.draw();return fpsTick(raw)}
@@ -567,11 +568,13 @@ async function start(d){
   }
   FATHOM.ready=true;
   requestAnimationFrame(frame);
-  thumbs()
+  thumbs();
+  LOBBY.load()
 }
 const hot=window.claude&&window.claude.hot;hot&&hot.snapshot&&hot.snapshot(()=>menuUp?{}:dump());
 // Small handle for testing and tinkering from the console.
 window.FATHOM={
+  LOBBY,
   INTRO,
   SHIP,
   ready:false,
