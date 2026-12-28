@@ -122,7 +122,7 @@ function say(n){
   if(r==1&&(now-lastTalk<QUIET||now<free))return false;
   if(now<free&&r<=rank){queue=[n,now+12];return false} // wait for the line before it, but not so long that it is old news
   told[n]=lastTalk=now;
-  if(joke)lastJoke=now;
+  if(joke||ONCE[n])lastJoke=now; // a joke that comes once is never held back, but the next one waits for it
   if(n=='first')G.hello=1;
   if(ONCE[n])G.said[n]=1;
   rank=r;
