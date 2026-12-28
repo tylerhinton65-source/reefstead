@@ -486,7 +486,7 @@ LIST.push({name:'The storm',no:1,storm:1,sec:4.8,async set(){
   const b=SHIP.b,S=SURFACE.SEA;
   // high over the tiny boat, so the city shows under it in the flash (STRIKES in storm.js), then down to the waves
   this.pose=flight([[b.x-45,S+21,b.z-25],[b.x-40,S+18,b.z-22],[b.x-34,S+13,b.z-19],[b.x-25,S+3,b.z-14]],
-    [[b.x,S+3.5,b.z],[b.x,S+3,b.z],[b.x,S+2,b.z],[b.x-4,S-3,b.z-2]],this.sec,.6);
+    [[b.x,S+7,b.z],[b.x,S+6,b.z],[b.x,S+3.5,b.z],[b.x-4,S-3,b.z-2]],this.sec,.6);
   const p=this.pose(0).p.clone();
   STORM.on(b,this.pose(2).p.clone());
   D.p.copy(p);
