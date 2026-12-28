@@ -266,7 +266,7 @@ LIST.push({name:'The city goes up',sec:12,async set(){
 },async each(t){
   this.t=t;
   hold(.42);
-  const MOST=26,n=Math.min(MOST,Math.floor(t/.36083)); // two steps a beat
+  const MOST=24,n=Math.min(MOST,Math.floor(t/.375+1e-6)); // two steps a beat of the promo music (.75 s), done at 9 s
   if(n>this.k){
     this.k=n;
     await this.grow(n/MOST)
