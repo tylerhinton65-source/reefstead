@@ -129,7 +129,7 @@ Everything you place is there at once, paid from the stores (Tyler, Dec 25 2026)
 ## Colonists (`js/people.js` shapes, `js/game/folk.js` paint and movement, `js/game/colony.js` what they do)
 How they look comes from ready-made people (The cast, below). `people.js` and the paint in `folk.js` make their diving gear, and whole people only when those files can't be loaded.
 
-Survival only. The first three, Wren, Juno and Otto, come down in the diving bell (below) by day, 12 seconds after a base has a hatch, power, a running oxygen generator, a running water filter (`COLONY.ready`) and a landing pad. Until then `COLONY.soon` puts what is missing on screen as the goal. They look after themselves (below) and can't be hurt. Numbers are in `TUNE`.
+Survival only. People ask to come (New people ask first, below) once a base has a hatch, power, a running oxygen generator, a running water filter, food put by, a free bed (`COLONY.ready`) and an arrivals dock. Until then `COLONY.soon` puts what is missing on screen as the goal. They look after themselves (below) and can't be hurt. Numbers are in `TUNE`.
 - By day each takes the best task from `COLONY.JOBS`: `farm` (pick what is ripe, plant again), `mine` (one person per mine, twice as fast), `dig` (lumps of ore by hand, one piece every 12 seconds, only while you have 20 or less of that kind, or 60 with the Gather job; numbers in `TUNE`, never beside the pod or next to you). They leave ripe plants and fish where they are once there is enough food for everyone (`store` and `stock` in `TUNE`). What they get goes straight into `G.res`, without a message: only what the player gathers shows one (Tyler, Dec 26 2026).
 - A new building offers work with `COLONY.JOBS.push({id,n,t,room,find(c)})`. The top of `colony.js` says what `find` returns.
 - `js/game/crew.js` is the panel (T, or the people button): plus and minus for how many people each job must have, kept in `COLONY.want` through `COLONY.assign`. Everyone else helps where they are needed most, and so does someone whose own job has no work right now. A new entry in `JOBS` gets its own row.
@@ -164,7 +164,8 @@ Survival only. The dorm, bathroom, canteen, bar, gym, movie theater (`cinema`), 
 - **The film and the posters** are painted in 2D by `js/reels.js` (`REELS`): six scenes in `SCENES`, 56 seconds, and four `POSTERS`. Slow parts are painted once (`once`). An item's `screen` says where a film plays, `posters` where posters hang (`[x, y, z, turn, which]`), `tub` and `water` where water goes; `js/game/shows.js` puts them in. The layouts are in `THEME` in `js/game/skyline.js`: `THEATER` gives the seats and what goes in the other places, and a pool on a wide floor has its own `own` (the middle) and `ring`.
 - Two surfaces in exactly the same place blink. In a shop's drawing, `side` stands a little proud of everything that ends there. Straight strips (`run`) only follow a curved shop inside `bent`.
 - `dark` on a room in `PIECES` leaves out the skylight and dims its ceiling lamps.
-- **New people:** by day, when the base happiness is 50 or more, you can call the diving bell for the next ones from `PEOPLE.MORE`: as many as there are free beds and oxygen for, three at most, one to three times a day (`TOWN.room`). Nobody comes without being called, except the first three, and from 12 people on, when the bell comes by itself whenever there is room (`self` in `TUNE`): getting to 60 by hand is 16 more calls.
+- **New people:** when the base happiness is 50 or more, the next ones ask to come: as many as there are free beds and oxygen for, three at most, one to three times a day (`TOWN.room`; New people ask first, below).
+- **Wellbeing** (`TOWN.score`, `TOWN.wants`): each person's happiness as a number from 0 to 100 in the people panel, with what would raise it most. A bed is worth 20.
 
 ## The workshop and goods for the shops (`js/workshop.js` models, `WORKKIT`; `js/game/goods.js` rules, `GOODS`)
 One kind of goods, on purpose, so nobody has to plan (Tyler, Dec 27 2026). `workshop` in `PIECES` is a long room that comes furnished; the galleon's pack opens it, like the shops.
@@ -185,13 +186,21 @@ Everybody has a past, a story in four parts, friends, and things they would love
 - The lines are not recorded: they only show on screen.
 
 ## The diving bell (`js/bell.js` models, `js/game/bell.js` rules, `BELL`)
-How people arrive (Tyler, Dec 26 2026: "Diving bell is perfect build it!"). A landing pad (`pad`, an item outside, open from the start) gets a visit from a boat, which lowers a bell on a cable. The door slides round, and up to three people walk out under the arch with suitcases, then swim to the nearest hatch.
-- `BELL.come(pad,n,first)` starts a trip. `trip.at` goes come, down, wait, open, shut, up, go. The way in is the clearest of sixteen directions (`heading`). Speeds are in `TUNE`.
+How people arrive (Tyler, Dec 26 2026: "Diving bell is perfect build it!"). An arrivals dock (`pad`, an item outside) gets a visit from a boat, which lowers a bell on a cable. The door slides round, and up to three people walk out under the arch with suitcases, then swim to the nearest hatch.
+- `BELL.come(pad,n,first,who)` starts a trip. `trip.at` goes come, down, wait, open, shut, up, go. The way in is the clearest of sixteen directions (`heading`). Speeds are in `TUNE`.
 - The people exist only from the moment the door opens (`COLONY.land`). Walking out is an ordinary task (`task` in `hello`). So a trip is never saved, and closing the game halfway loses nobody.
 - `blocked` says where a pad can't go: shallow water, under something, too near your boat. It is asked again before each trip, because you may have built over the pad.
 - A pad that is moved or taken apart sends the bell back up.
 - In dev mode the bell comes whenever you call it, also when everyone is here already.
 - An item can have its own `verb`, `use`, `text` and `clear` (where it can't stand), as the pad does. `base.js` asks for them, so a new thing to use needs no lines there.
+
+### New people ask first (`js/game/guests.js`, `GUESTS`)
+Tyler, Dec 28 2026: people came too early, without a bed, and without being asked for.
+- Up to three ask at a time (`ask`), never more than there are free beds and air for. Their cards, with face, old job and a line, stand at the top of the people panel, which then opens even before anybody lives there. You accept or turn down each one, and nothing hurries.
+- Once everybody has an answer the boat brings the accepted ones (`yes`) by day, only as many as there are free beds. Whoever you turned down (`no`) goes to the end of the line.
+- `GUESTS.lack()` is what is missing before the first ask: 10 food in store for 90 seconds, and a free bed. `GUESTS.word()` says what is going on. When the dock can be built at all is up to `TECH.no('pad')`.
+- So the people in a base are no longer simply the first ones in the list: `co.who` in the save has their ids. Older saves go by place. Who asked is saved as `gu`.
+- **Doors:** `hatchLeg` moves people through a door in 1.7 seconds and hides them only inside the door itself. Whatever sends somebody elsewhere goes through `travel`, which shows them again.
 
 ## Swimming and the dive scooter (`js/game/hands.js`)
 A new survival game starts with bare hands: one holds the multitool, the other swims, at 4, or 5 with Shift. Made, it is a tool in the quick slots: its key takes it out and puts it away (`scooterOut()`), saved as `o` in `inv`. The dive scooter is a blueprint (`scooter` in `loot.js`, both pieces at Outpost 7) and goes 4.6, fast 5.8; every sub is quicker. `hasScooter()` says if you have it. The sandbox, dev mode and saves from before Dec 25 2026 always do (`lt.v` marks newer saves).
@@ -303,9 +312,9 @@ The look every room and new building shares: pearl white frames, panels with rea
 - Fittings on solid walls stay out of the band from .9 to 2.4 high, where pictures and cupboards hang.
 
 ### Fill this room (`js/game/furnish.js`, `FURNISH`)
-For players who don't want to decorate every corner. "Fill this room" is a button on a room's card and the first picture in the Furniture tab. Pick a style, and the pieces go in one by one, paid for like any other. Then: Keep it, Try another look, Another style, or Take it all back for a full refund.
+For players who don't want to decorate every corner. "Fill this room" is a button on a room's card, the wide first picture in the Furniture tab, and F in any room. A small sign (`#fillTip`) says so for 15 seconds when you walk into a room with fewer than three pieces of furniture. Pick a style: every button shows what it will cost (`plan` runs first, `tag` writes the price), and "Fill this floor" does the same (`SKY.planned`). The pieces go in one by one, paid for like any other. Then: Keep it, Try another look, Another style, or Take it all back for a full refund.
 - A style in `STYLES` is a list of steps for a room of n squares: a group against a wall (`SETS`: a bed with a nightstand, a kitchen row, a television with a couch facing it), a single piece, a rug, a pot or a picture. New furniture only shows up here if you add it to a style, `POTS` or `PICS`.
-- What is already in the room stays. Doors, stairs, people and the way between them stay clear: `reach` floods the floor to check. Tall things avoid windows, and pictures and wall cupboards need a solid wall.
+- What is already in the room stays. Doors, stairs, people and the way between them stay clear: `reach` floods the floor to check. Paths are at least 68 cm wide, and `FRONT` lists the floor that stays free in front of fridges, stoves, sinks, counters and lockers: a new piece with a door or a drawer goes in there. Tall things avoid windows, and pictures and wall cupboards need a solid wall.
 - If materials run out, the rest is left out and the card says how many.
 - `FURNISH.plan(m,style,seed)` only makes the list. The same seed gives the same room.
 
