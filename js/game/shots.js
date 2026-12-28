@@ -5,7 +5,7 @@
    is perfectly smooth on any computer, always 1920 x 1080 and drawn at twice that size first. It comes out as one video file
    without sound. Shift and a number only plays the shot on the screen.
    Drawing can be far slower than the film, which looks broken on the screen, so a card with a small picture and the time left covers it.
-   The graphics card finishes each frame before the next one starts, so the computer stays usable. The city shots are drawn a little smaller (`k`).
+   The graphics card finishes each frame before the next one starts, so the computer stays usable. The city shots are drawn a little smaller (`px`).
    The scenes are other games than yours. Yours is saved and set aside first (`mine`), nothing at all is saved while SHOTS.on (saves.js),
    and yours is put back at the end, also when you stop halfway with F8 or something goes wrong.
    A new shot is one more entry in LIST: name, its number on the storyboard (`no`, shared by the parts of one shot), seconds, set() to build the scene, and pose(t) for where the camera is, or each(t). */
@@ -239,7 +239,7 @@ LIST.push({name:'Sunset over the city',no:14,sec:10,async set(){
   if(t>2.6&&!this.sub){this.sub=1;FLYBY.swoop()}
 }});
 
-LIST.push({name:'A sub races the monorail',no:9,k:1.5,sec:4.5,async set(){
+LIST.push({name:'A sub races the monorail',no:9,px:1.5,sec:4.5,async set(){
   town(SUNSET);
   const l=this.l=city.l[0],{s0,d,side}=clearRun(l,13,76);
   Object.assign(l,{d,wait:0,v:8,s:s0});
@@ -269,17 +269,20 @@ LIST.push({name:'Atlantis',no:15,sec:12,async set(){
   await settle(8)
 },each(){hold(.45)}});
 
-LIST.push({name:'The city goes up',no:8,k:1.5,sec:13,async set(){
+LIST.push({name:'The city goes up',no:8,px:1.5,sec:13,async set(){
   town(.42);
   const full=dump();
   // three turbines would stand between the camera and Poseidon: they give their power from behind the city
   const back=[[-24,-52],[-14,-60],[26,-32]];
   for(const b of full.b)if(b[0]=='turbine'&&b[1]<-90)[b[1],b[2]]=back.pop();
+  // and he stands in front of the city here, or he is lost in the haze
+  const pos=full.base.it.find(q=>q[0]=='mpos');
+  if(pos)[pos[1],pos[2],pos[3],pos[4]]=[-94,H(-94,30),30,.06];
   const M=full.base.m,c=M.map(m=>[m[1]*CE,m[2]*CE]),cx=-24,cz=6,NEAR=55;
-  const far=i=>Math.hypot(c[i][0]-cx,c[i][1]-cz)+(M[i][3]||0)*7,big=i=>cellsOf(base.m[i]).length;
+  const far=i=>Math.hypot(c[i][0]-cx,c[i][1]-cz)+(M[i][3]||0)*4,big=i=>Math.sqrt(cellsOf(base.m[i]).length); // big rooms don't hold up the rest
   const order=[...M.keys()].sort((a,b)=>far(a)-far(b)),front=order.filter(i=>Math.hypot(c[i][0]-cx,c[i][1]-cz)<NEAR),all=front.reduce((a,i)=>a+big(i),0),upTo=[];
   front.reduce((a,i)=>(upTo.push((a+big(i))/all),a+big(i)),0);
-  this.pose=flight([[-86,15,84],[-98,18,68],[-109,17,40]],[[-32,8,8],[-46,12,4],[-75,21,-10]],this.sec);
+  this.pose=flight([[-64,19,72],[-78,27,90],[-90,30,96]],[[-26,6,18],[-36,9,9],[-56,15,-4]],this.sec);
   // from the middle outward and from the bottom up, a step on every beat of the music
   this.grow=async k=>{
     const n=k<1?Math.max(1,upTo.filter(q=>q<=k).length):M.length,d=structuredClone(full);
@@ -489,7 +492,7 @@ LIST.push({name:'The first dome',no:3,sec:4.5,async set(){
   if(n>this.n)this.base(this.n=n)
 }});
 
-LIST.push({name:'Life inside, the garden dome',no:4,k:1.5,sec:4,async set(){
+LIST.push({name:'Life inside, the garden dome',no:4,px:1.5,sec:4,async set(){
   town(.42);
   const[x,y,z]=middle(floorOf('grand'));
   this.pose=flight([[x+7.5,y+1.62,z+6.4],[x+4,y+1.62,z+7.8],[x+.8,y+1.62,z+8.2]],[[x,y+1.7,z+4],[x-5,y+1.9,z+4],[x-8,y+2.1,z+1]],this.sec,.2);
@@ -501,7 +504,7 @@ LIST.push({name:'Life inside, the garden dome',no:4,k:1.5,sec:4,async set(){
   await settle(2)
 },each(){hold(.42)}});
 
-LIST.push({name:'Life inside, the whale at the window',whale:1,no:4,k:1.5,sec:4.5,async set(){
+LIST.push({name:'Life inside, the whale at the window',whale:1,no:4,px:1.5,sec:4.5,async set(){
   town(.42);
   const m=floorOf('twist',5),[x,y,z]=middle(m);
   this.pose=flight([[x-2.2,y+1.62,z+.4],[x-1.2,y+1.62,z+2.2],[x-.4,y+1.62,z+3.3]],[[x+2,y+2,z+30],[x-5,y+6.5,z+30]],this.sec,.6);
@@ -534,7 +537,7 @@ LIST.push({name:'The mine',no:7,ok:1,sec:3.5,async set(){
   this.m.busy=.5
 }});
 
-LIST.push({name:'The sub turns at sunset',no:9,k:1.5,sec:4.5,async set(){
+LIST.push({name:'The sub turns at sunset',no:9,px:1.5,sec:4.5,async set(){
   town(SUNSET);
   this.pose=flight([[-100,22,104],[-92,25,96],[-84,28,86]],[[-22,20,0],[-20,19,0]],this.sec);
   await settle(4)
@@ -571,7 +574,7 @@ LIST.push({name:'Glowing mushrooms',no:11,sec:2.75,async set(){
   await settle(8)
 },each(){hold(.42)}});
 
-LIST.push({name:'Your city at night',no:12,k:1.5,sec:14,async set(){
+LIST.push({name:'Your city at night',no:12,px:1.5,sec:14,async set(){
   town(.93);
   const m=floorOf('twist',5),[x,y,z]=middle(m),a=-.45,s=Math.sin(a),c=Math.cos(a),far=(d,u,q=0)=>[x+s*d+c*q,y+u,z+c*d-s*q];
   // from someone at a window all the way out. The last seconds hardly move: the logo goes there
@@ -590,8 +593,8 @@ async function play(i,cam9,live){
   const S=Object.create(LIST[i]);
   if(live)tell(`Setting up "${S.name}"`);
   else show(`Setting up "${S.name}"`);
-  if(!live&&api.k!=(S.k||2)){
-    api.k=S.k||2;
+  if(!live&&api.k!=(S.px||2)){
+    api.k=S.px||2;
     size()
   }
   if(FILM.on)FILM.stop();
@@ -603,6 +606,7 @@ async function play(i,cam9,live){
   // the big ones only come when a shot asks for them, or they swim right through the camera
   SEALIFE.away(99);
   if(!S.whale)WHALE.away(99);
+  SURFACE.moor(!S.px); // its rope hangs right in front of the city
   api.hands=!!S.hands;
   if(S.hands)FILM.clear(true);
   else{
@@ -690,6 +694,7 @@ async function film(which,live,to){
     if(FILM.on)FILM.stop();
     FILM.clear(false);
     jump=null;
+    SURFACE.moor(true);
     load(mine);
     mine=null;
     api.wide=0;
