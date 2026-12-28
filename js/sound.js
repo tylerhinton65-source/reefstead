@@ -570,7 +570,7 @@ api.play=n=>{if(!A||!on)return;const t=now()+.01;
   else if(n=='tap')soft(t,nt(79),.03,.14,N.fx);
   else if(n=='hatch'){puff(t,.7,700,.22,N.fx,240);bell(t+.5,130,.09,N.fx,[[1,1,.4],[1.6,.6,.3],[2.7,.3,.2]],.8)}};
 const live0=api.play;
-// the office (js/game/intro.js): soft steps on carpet, knuckles on a wall, plastic, coffee, and things that break
+// the office (js/game/intro.js): soft steps on carpet, knuckles on a wall, plastic, and things that break
 const OFFICE_FX={
   knock:t=>[0,.17].forEach(d=>{puff(t+d,.05,420,.5,N.fx,190);bell(t+d,210,.05,N.fx,[[1,1,.3],[2.3,.5,.2]],.2)}),
   whoosh:t=>puff(t,.24,420,.3,N.fx,1700),
@@ -581,7 +581,6 @@ const OFFICE_FX={
   tune:t=>{puff(t,.9,2600,.12,N.fx,900);for(const[d,a,b]of[[.05,700,2100],[.5,1900,900]]){const g=gain(0,N.fx),o=osc('sine',a,g,t+d,t+d+.36);o.frequency.setValueAtTime(a,t+d);o.frequency.exponentialRampToValueAtTime(b,t+d+.34);g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.02,t+d+.06);g.gain.linearRampToValueAtTime(0,t+d+.35)}},
   putt:t=>puff(t,.07,rnd(85,110),.2,N.fx,45),
   crash:t=>{puff(t,.2,170,.85,N.fx,55);puff(t+.02,.12,900,.35,N.fx,300);bell(t+.02,88,.1,N.fx,[[1,1,.5],[1.7,.6,.35],[2.9,.4,.2]],.7);puff(t+.19,.08,240,.35,N.fx,100)},
-  spill:t=>{bell(t,980,.06,N.fx,[[1,1,.4],[2.6,.6,.3],[4.2,.3,.2]],.4);bell(t+.16,860,.03,N.fx,[[1,1,.3],[2.6,.5,.2]],.3);puff(t+.08,.6,1100,.24,N.fx,380);for(let i=0;i<8;i++)bub(t+.3+i*.13+rnd(0,.07),rnd(700,1300),.03,rnd(-.4,.4))}
 };
 api.play=n=>{if(OFFICE_FX[n]){if(A&&on)OFFICE_FX[n](now()+.01)}else live0(n)};
 api.quiet=()=>{if(!A)return;tape();T0.mus=now()+3}; // the music fades out, and waits while update() is told to mute

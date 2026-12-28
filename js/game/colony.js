@@ -421,7 +421,7 @@ const JOBS=[
     let b=null,bs=0;
     const h=homeAt();
     for(const m of city.b){
-      if(m.t!='mine'||taken(c,'mine'+m.id)||Math.hypot(m.x-h.x,m.z-h.z)>TUNE.far)continue;
+      if(m.t!='mine'||MINES.full(m)||taken(c,'mine'+m.id)||Math.hypot(m.x-h.x,m.z-h.z)>TUNE.far)continue;
       const k=MINES.kind(m);
       if(c.role!='mine'&&G.res[k]>TUNE.full)continue;
       const s=short3(k);
@@ -715,7 +715,6 @@ function step(dt,t){
     c.r.lift(c.pose=='curl');
     if(c.case>0&&!c.out)c.case-=move;
     c.r.pack(c.case>0&&(c.out||c.pose=='walk'||c.pose=='stand'),c.i);
-    c.r.carry(!(c.case>0)&&c.bag>0&&!c.out&&(c.pose=='walk'||c.pose=='stand'));
     CROWD.fresh(c.r);
     if(cut&&!c.beam){c.beam=new T.Mesh(beam.m.geometry,beam.m.material);c.beam.frustumCulled=false;scene.add(c.beam)}
     if(c.beam)c.beam.visible=!!cut;
@@ -738,6 +737,7 @@ function clearAll(){
   here=false
 }
 NEAR.L.push(()=>{
+  if(!STORIES.TUNE.talk)return null;
   let q=null;
   for(const c of L){
     if(!c.p||c.hide||!c.r||c.out==D.dry)continue;

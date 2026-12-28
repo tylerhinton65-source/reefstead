@@ -140,7 +140,7 @@ NEAR.L.push(()=>{
 function step(dt,t){
   if(job){
     const t0=performance.now();
-    while(performance.now()-t0<3)if(job.next().done){job=null;break}
+    while(performance.now()-t0<budget(3))if(job.next().done){job=null;break}
   }
   if((due-=dt)<0){
     due=.7;

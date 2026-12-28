@@ -94,7 +94,7 @@ const STEPS=[
   {id:'people',in:3,want:'pad',done:()=>COLONY.here,
     say:()=>{if(COLONY.ready()&&!BELL.pads().length)return make('pad',(D.dry?'Swim outside. ':'')+press('the landing pad'));const g=COLONY.soon(null,true);return g?g[0]:'Get your base ready for people: power, air, water and a door'},
     tip:()=>COLONY.ready()&&!BELL.pads().length?'Put it on the seafloor near your base, with open water above. New people come down there.':COLONY.ready()?COLONY.night()?'You can sleep until then, or keep building.':BELL.trip?'Look up: the bell is coming down on its cable.':'':''},
-  {id:'hello',in:3,done:()=>met,wait:75,
+  {id:'hello',in:3,done:()=>met||!STORIES.TUNE.talk,wait:75,
     say:()=>coarse?'Say hello: go up to one of your people and tap Talk':'Say hello: aim at one of your people and press E',
     tip:()=>'They came a long way to live here.'},
 

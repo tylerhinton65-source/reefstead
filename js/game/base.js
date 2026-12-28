@@ -69,7 +69,7 @@ Object.assign(COST,{
 const TABS={
   city:['City'],
   tools:['Tools','multi','blade','claw','flask','tin'],
-  rooms:['Rooms','roomS','roomM','roomL','depot','found'],
+  rooms:['Rooms','roomS','roomM','roomL','depotS','depot','found'],
   join:['Corridors, doors and stairs','hall','turn','ramp','bridge','hatch','stairs','ladder','lift'],
   walls:['Walls and windows','pano','win','solid'],
   tall:['Towers and dome','round','long','wide','oval','twist','spire','grand','lift'],
@@ -217,7 +217,9 @@ function refreshBase(){
     if(j==m.j)continue;
     m.j=j;
     if(m.g){scene.remove(m.g);freeB(m.B)}
-    m.B=kitB(buildModule(s));
+    const k=buildModule(s);
+    m.posts=k.posts;
+    m.B=kitB(k);
     m.g=panes(build(m.B));
     const[w,d]=dims(m.t,m.r);
     for(const[leaves,y]of[[m.B.pl,m.B.soil],[m.B.pl2,m.B.soil2]])if(leaves){ // what grows on a terrace or a balcony, only up close
@@ -719,6 +721,16 @@ function modCard(q){
 const after=()=>{refreshBase();tidyDecor();ores.draw();closeCard();hud();save();lock()};
 function setWall(q,t){const s=short(t);if(s)return say(s);if(q.e==t)return say('That wall already has one');pay(t,1);refund(q.e);q.m.w[q.i+','+q.k+','+q.d]=t;after()}
 const onTop=m=>!MONO.upper(m)&&m.t!='quay'&&cellsOf(m).some(([i,k])=>cm.get(key(i,k,m.l+(RAMP(m.t)?2:1))));
+// hatches and windows go back too, but not the glass a piece came with, which was in its price
+function wallsBack(m){
+  const was=m.t=='stop'?MONO.doors(m.t,m):m.t=='quay'?QUAY.doors(m):SKYP(m.t)?SKY.walls(m):{};
+  for(const[j,w]of Object.entries(m.w||{})){
+    const o=was[j]||first(m.t);
+    if(w==o||!COST[w])continue;
+    refund(w);
+    pay(o,1)
+  }
+}
 function dropModule(m){
   m=MONO.whole(m);
   if(D.dry&&MONO.whole(cellAt(D.p.x,D.p.y-.6,D.p.z)?.m)==m)return say('Step out of this room first');
@@ -729,7 +741,7 @@ function dropModule(m){
   freeB(m.B);
   base.m.splice(base.m.indexOf(m),1);
   refund(m.t);
-  for(const q of m.parts?[m,...m.parts]:[m])for(const w of Object.values(q.w||{}))if(COST[w])refund(w); // hatches and windows too
+  for(const q of m.parts?[m,...m.parts]:[m])wallsBack(q);
   refreshBase();
   after();
   say(PIECES[m.t].n+' taken apart. You got everything back')

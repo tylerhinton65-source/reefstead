@@ -241,6 +241,7 @@ function dry(k,s,L,cuts,up=[],dn=[],o={}){
 }
 // a slim column with a dark foot and a ring of light. The ring is flat: a round one costs four times as much
 function post(k,x,z){
+  (k.posts=k.posts||[]).push([x,z]); // nobody walks through them (SKY.stand)
   k.cy(.1,.1,2.98,x,1.49,z,TRIM,0,14,0,0,0);
   k.cy(.15,.16,.16,x,.08,z,INK,0,16);
   k.cy(.152,.152,.014,x,.172,z,AQUA,.95,16);
@@ -531,5 +532,5 @@ ITEMS.bigtree={n:'Great tree',w:6.6,d:6.6,h:9,round:1,fixed:1,seen:1,mk:k=>GREAT
 // what makes the towers in js/spires.js look like themselves: {frame, roof, line, pale, sides, posts, foot}
 const STYLE={};
 ROOMS.MORE={...ROOMS.MORE,round:tower,long:tower,grand,grand1:grand,grand2:grand};
-return{LIFT,VOID,CAP,GARDEN,DOOR,STYLE,plan,doors,rho,outline,band,sheet,round,rod,inCut,BESIDE,terrace,tower,cab,dry,post}
+return{LIFT,VOID,CAP,GARDEN,DOOR,STYLE,plan,doors,rho,outline,band,sheet,round,rod,inCut,BESIDE,terrace,tower,shaft,cab,dry,post}
 })();

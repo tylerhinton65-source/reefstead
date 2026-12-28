@@ -243,8 +243,11 @@ function giant(){
 const HB=12.3,HT=21,CAPY=16.6,G0=12.2,G1=16.3,IN=.42,GATE=1.36,GH=3.5;
 const at=y=>HB*(1-y/HT);                       // how far out the outside of a wall is at a height
 const PILLARS=[-1,1].flatMap(a=>[-1,1].flatMap(b=>[[a*3.3,b*6.9],[a*6.9,b*3.3]])),TOMB=[1.5,2.5]; // half its steps
+// the two sides of a gate
+const cheek=(x,z,g)=>Math.max(Math.abs(x),Math.abs(z))>9.9-g&&Math.abs(Math.min(Math.abs(x),Math.abs(z))-GATE-.25)<.25+g;
 PIECES.pyr={n:'Pyramid',w:5,d:5,high:HT,sky:{R:12.35,a:0,solo:1,pad:1.15,tall:HT,lift:[0,0,0],rad:t=>12.35/Math.max(Math.abs(S(t)),Math.abs(C(t))),
-  hit:(x,z,g)=>Math.abs(x)<TOMB[0]+g&&Math.abs(z)<TOMB[1]+g||PILLARS.some(p=>Math.hypot(x-p[0],z-p[1])<.44+g)}};
+  // the walls lean in, in the corners too
+  hit:(x,z,g)=>Math.max(Math.abs(x),Math.abs(z))>11-g||cheek(x,z,g)||Math.abs(x)<TOMB[0]+g&&Math.abs(z)<TOMB[1]+g||PILLARS.some(p=>Math.hypot(x-p[0],z-p[1])<.44+g)}};
 // is a point in the water inside it? x and z from its middle, y from its floor
 const inside=(x,y,z)=>y>0&&y<HT&&Math.max(Math.abs(x),Math.abs(z))<at(y)+.35;
 // flat pieces with corners in any order. out: roughly where it should face
