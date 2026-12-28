@@ -11,7 +11,7 @@ const CUT=10;     // pieces to cut loose by hand before the first room
 const AIRTIP=14;  // seconds between the word about power for the night and the one about oxygen
 const LOOK=90;    // seconds on the boat before it mentions the sea
 const CLOSE=75;   // this near the ship you have found it
-let id='',cut=0,moved=false,met=false,planted=false,picked=false,shown=0,wait=0,lost=0,nudge=0,hum=0,ride1=0;
+let id='',cut=0,moved=false,planted=false,picked=false,shown=0,wait=0,lost=0,nudge=0,hum=0,ride1=0;
 
 const press=t=>D.menu?`Pick ${t}, the one that glows`:coarse?`Tap Builder and pick ${t}`:`Press ${TOOLBAR.builderKey()} for your builder and pick ${t}`;
 const ship=()=>PLACES.sites.find(b=>b.t=='galleon');
@@ -167,14 +167,11 @@ const STEPS=[
   {id:'people',in:8,want:'pad',done:()=>COLONY.here,
     say:()=>{const g=COLONY.soon(null,true);return g?g[0]:'Get your base ready for people: power, air, water, food and beds'},
     tip:()=>COLONY.ready()?COLONY.night()?'You can sleep until then, or keep building.':BELL.trip?'Look up: the bell is coming down on its cable.':'You decide who moves in.':'They need what you need: power, air, water, food and a bed.'},
-  {id:'hello',in:8,done:()=>met||old(),wait:75,
-    say:()=>coarse?'Say hello: go up to one of your people and tap Talk':'Say hello: aim at one of your people and press E',
-    tip:()=>'They came a long way to live here.'},
   {id:'jobs',in:8,done:()=>CREW.open||old(),wait:90,
     say:()=>`${coarse?'Tap the people button':'Press T'} to see your people and choose their jobs`,
     tip:()=>'Plus and minus set how many do each job. Anyone left over helps where it is needed.'},
 
-  {id:'store',in:9,want:()=>PIECES.depotS?['depotS','depot']:'depot',done:()=>base.m.some(m=>/^depot/.test(m.t)),wait:480,
+  {id:'store',in:9,want:()=>PIECES.depotS?['depotS','depot']:'depot',done:()=>DEPOT.all().length>0,wait:480,
     say:()=>make(PIECES.depotS?'depotS':'depot',press(PIECES.depotS?'a warehouse':'the '+PN('depot').toLowerCase())),
     tip:()=>'Next comes a mine, and its drones need a warehouse to bring the ore to. So the warehouse goes first.'},
   {id:'mine',in:9,want:'mine',done:()=>mines().length>0,wait:480,
@@ -188,7 +185,7 @@ const STEPS=[
     tip:()=>`Solar stops at night, so batteries or turbines take over. One oxygen generator is enough for ${SUPPORT.OXYGEN} people, and you count too.`}
 ];
 const AWAY=['ruins','scooter','signal','relic','home']; // steps that also show far from home
-const WAS={cable:'spare'}; // steps that are gone, for older saves
+const WAS={cable:'spare',hello:'jobs'}; // steps that are gone, for older saves
 const now=()=>STEPS.find(s=>s.id==id);
 const on=()=>G.story&&!!id;
 
@@ -305,7 +302,6 @@ function paint(q){
 function note(what,n=1){
   if(what=='cut')cut+=n;
   if(what=='moved')moved=true;
-  if(what=='met')met=true;
   if(what=='planted')planted=true;
   if(what=='picked')picked=true
 }
@@ -323,7 +319,7 @@ function loadG(s){
   const g=G.story&&s.gd;
   id=g?(STEPS.find(q=>q.id==(WAS[g.s]||g.s))||STEPS[0]).id:'';
   cut=g&&g.c||0;
-  moved=met=planted=picked=false;
+  moved=planted=picked=false;
   ride1=0;
   shown=wait=lost=nudge=hum=0;
   line=null

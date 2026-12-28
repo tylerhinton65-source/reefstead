@@ -1,5 +1,6 @@
-/* ---------- The supply warehouse and the little drones that take finds home ----------
-   Survival only, and nearly all for show: everything you own is one shared pool (G.res and base.food), with or without a warehouse.
+/* ---------- The supply warehouses and the little drones that take finds home ----------
+   Survival only. Everything you own is one shared pool (G.res and base.food), with or without a warehouse. What a warehouse does is let the
+   mine drones fly: they need a place to land (js/game/drones.js, mines.js). crew(m) says how many this one has room for.
    - fill: the shelves show how much you have. More bins fill up as the stores grow (FULL), and a plate says the number.
    - open(m): can drones land on this warehouse? The pad is in js/game/drones.js, which brings the ore of the mines here.
    - landed: a crate comes down through the glass in the middle, after every delivery.
@@ -38,11 +39,11 @@ function write(k){
 }
 const face=new T.PlaneGeometry(1.42,.296);
 // called when a rack is made: all bins full, as in the build list. `step` sets the real number
-function fill(k,g){
-  const L=DEPOTKIT.spots,food=k=='food'||k=='goods',im=new T.InstancedMesh(food?ownGeo[k]??=(k=='food'?DEPOTKIT.produce():WORKKIT.wares()).geo():MINES.pile(k),food?mHull:mRock,L.length);
+function fill(k,g,L=DEPOTKIT.spots){
+  const food=k=='food'||k=='goods',im=new T.InstancedMesh(food?ownGeo[k]??=(k=='food'?DEPOTKIT.produce():WORKKIT.wares()).geo():MINES.pile(k),food?mHull:mRock,L.length);
   L.forEach(([x,y,z],i)=>{
     O2.position.set(x,y,z);
-    food?O2.scale.set(1,1,1):O2.scale.set(.57,.36,.52);
+    food?O2.scale.set(1,1,1):O2.scale.set(.57,.37,.52);
     O2.rotation.y=i%2?PI:0;
     O2.updateMatrix();
     im.setMatrixAt(i,O2.matrix)
@@ -56,13 +57,13 @@ function fill(k,g){
 }
 
 /* ---- the pad and the station under it ---- */
-const is=m=>m.t=='depot';
+const is=m=>m.t in DEPOTKIT.CREWS,crew=m=>DEPOTKIT.CREWS[m.t]||0;
 const open=m=>is(m)&&!cellsOf(m).some(([i,k])=>cm.get(key(i,k,m.l+1)));
-const mid=m=>[(m.i+.5)*CE,m.y0+m.l*LV,(m.k+.5)*CE];
+const mid=m=>{const[w,d]=dims(m.t,m.r);return[(m.i+(w-1)/2)*CE,m.y0+m.l*LV,(m.k+(d-1)/2)*CE]};
 const all=()=>base.m.filter(open).map(m=>{const[x,y,z]=mid(m);return{x,y:y+DEPOTKIT.PAD,z,m}});
 const REST=.42,TOP=2.45;
 function landed(m){
-  for(const q of base.it)if(q.t=='dbay'&&cellAt(q.x,q.y+.5,q.z)?.m==m)q.drop=0
+  for(const q of base.it)if((q.t=='dbay'||q.t=='sbay')&&cellAt(q.x,q.y+.5,q.z)?.m==m)q.drop=0
 }
 function lower(q,dt){
   const c=q.g.userData.an[0][0];
@@ -159,17 +160,18 @@ function step(dt,t){
   const look=(wait-=dt)<0;
   if(look)wait=.4;
   for(const q of base.it){
-    if(q.t=='dbay')lower(q,dt);
+    if(q.t=='dbay'||q.t=='sbay')lower(q,dt);
     else if(look){
       const im=q.g.userData.stock;
       if(!im)continue;
       const k=q.t.slice(4),n=have(k);
-      im.count=G.story?FULL.filter(f=>n*(k=='goods'?5:1)>=f).length:FULL.length; // there are never many goods
+      // there are never many goods
+      im.count=Math.ceil((G.story?FULL.filter(f=>n*(k=='goods'?5:1)>=f).length:FULL.length)*im.instanceMatrix.count/FULL.length);
       write(k)
     }
   }
 }
-// once a mine runs, the next thing to build
-const goal=w=>!G.dev&&MINES.list().length&&!base.m.some(is)?w('depot'):null;
-return{clearAt:clear,fill,open,all,landed,push,send,clear:clearAll,step,goal,flying:L,get mats(){return Object.keys(DEPOTKIT.GOODS).slice(0,1).map(k=>sign(k).m)}}
+// a mine needs one, or its ore stays where it is
+const goal=w=>!G.dev&&MINES.list().some(b=>b.p!=4)&&!base.m.some(is)?w('depotS'):null;
+return{clearAt:clear,fill,open,all,is,crew,landed,push,send,clear:clearAll,step,goal,flying:L,get mats(){return Object.keys(DEPOTKIT.GOODS).slice(0,1).map(k=>sign(k).m)}}
 })();

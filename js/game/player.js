@@ -277,9 +277,6 @@ function dive(dt){
   D.lx*=1-Math.min(1,dt*7);
   D.ly*=1-Math.min(1,dt*7);
   const narrow=innerWidth<innerHeight;
-  scoot.scale.setScalar(narrow?.82:1.12);
-  scoot.position.set(-D.lx*.35,(narrow?-.4:-.42)+D.ly*.25+Math.sin(t*1.6)*.008,(narrow?-1.05:-1.02)-Math.min(.08,sp*.005));
-  scoot.rotation.set(.1-D.ly*.5,-D.lx*.7,-D.lx*.5);
   HANDS.step(dt,t,sp,narrow);
   scoot.userData.pr.rotation.z+=dt*(2+sp*3.5);
   torch.intensity=mix(torch.intensity,Math.max(1-day*1.6,ss(-8,-20,p.y),0)*22*LOOT.n.lamp*GEAR.lamp(),Math.min(1,dt*2));
