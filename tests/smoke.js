@@ -795,7 +795,8 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     Object.assign(D,{on:true,dry:false,in:false,sub:null,climb:null,sit:null});let most=0,moved=0;
     for(const d of [1,-1])for(const side of [-1,0,.6])for(const up of [-.4,.4,1.5,2.7]){
       l.d=d;l.wait=0;l.v=10;l.s=l.len*(d>0?.35:.65);go(.02);
-      const c=l.cars[d>0?0:l.cars.length-1],at=new THREE.Vector3(side,up,9).applyQuaternion(c.quaternion).add(c.position),tag=[d,side,up].join('/');
+      // on the rail itself, 14 m on from the middle of the train: in a bend, straight ahead would be beside the track
+      const u=(l.s+d*14)/l.len,way=l.cv.getTangentAt(u),at=l.cv.getPointAt(u).add(new THREE.Vector3(way.z,0,-way.x).normalize().multiplyScalar(side)),tag=[d,side,up].join('/');at.y+=up+.2;
       D.p.copy(at);D.v.set(0,0,0);let worst=0,ran=0;
       if(D.p.y<F.H(D.p.x,D.p.z)+.9||blocked(D.p.x,D.p.y,D.p.z))continue;
       for(let i=0;i<100;i++){const s=l.s;go(.03);ran+=Math.abs(l.s-s);if(deep())worst++;if(blocked(D.p.x,D.p.y,D.p.z)){wrong.push(tag+' in a wall');break}if(D.p.y<F.H(D.p.x,D.p.z)+.85){wrong.push(tag+' in the sand');break}}
