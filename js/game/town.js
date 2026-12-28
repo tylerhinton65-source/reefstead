@@ -205,6 +205,13 @@ function air(){
   const h=POWER.bases.find(h=>h.g.on&&SUPPORT.air(h).make),a=h&&SUPPORT.air(h);
   return G.easy||!!a&&(a.free||a.make>a.use)
 }
+// what they lack for one more person
+function stops(){
+  if(beds()<=COLONY.L.length)return'Everyone who comes needs a bed. Build one more and somebody new can come.';
+  if(!air())return'Add an oxygen generator and somebody new can come.';
+  if(base.food<GUESTS.TUNE.food&&!GUESTS.larder())return`With ${GUESTS.TUNE.food} food in store, somebody new will want to come.`;
+  return BELL.pads().length?'':'Somebody new wants to come. Build an arrivals dock for the diving bell.'
+}
 // what would make life better here, or bring somebody new: one line for the panel
 function next(){
   if(!COLONY.here)return'';
@@ -216,10 +223,8 @@ function next(){
   if(n>=COLONY.MOST)return fun||(has('treat')?'Everyone who wanted to come is here.':TECH.no('shops')?'Everyone is here. The tech for shops is in the sunken galleon.':'Everyone is here. Shops would give them something nice to look forward to.');
   // from here on: what keeps somebody new from coming. The arrivals dock shows this line too
   if(!MORALE.boats())return fun||'When they are happier, somebody new will want to come.';
-  if(beds()<=n)return'Everyone who comes needs a bed. Build one more and somebody new can come.';
-  if(!air())return'Add an oxygen generator and somebody new can come.';
+  if(stops())return stops();
   if(!GUESTS.larder())return`With ${GUESTS.TUNE.food} food in store, somebody new will want to come.`;
-  if(!BELL.pads().length)return'Somebody new wants to come. Build an arrivals dock for the diving bell.';
   if(GUESTS.busy||BELL.trip)return GUESTS.word();
   if(over())return'More people can come tomorrow.'+(MORALE.boats()<3?' A happier base gets more boats a day.':'');
   return'There is room for somebody new. Somebody will ask to come soon.'
@@ -233,13 +238,28 @@ function cheer(){
 // the goal line: somebody new would come, if only they were happier or there was a bed. Until there are enough people for a small town
 function goal(){
   const n=COLONY.L.length;
-  if(G.dev||!COLONY.here||n>=TUNE.town||POWER.dim())return null; // nothing counts in the dark, so power comes first
+  if(G.dev||!COLONY.here||POWER.dim())return null; // nothing counts in the dark, so power comes first
+  if(GUESTS.ask.length)return[GUESTS.word(),100]; // the message about them is easy to miss, and nobody else asks meanwhile
+  if(n>=TUNE.town)return null;
   if(!MORALE.boats()){
     const v=MORALE.now.v,need=MORALE.TUNE.steps[1][0];
     return[`New people come when happiness is ${need}, and it is ${v}. ${cheer()}`,v/need*100]
   }
-  if(beds()>n)return null;
+  // a bed is free, but there is no air, food or dock for one more
+  if(beds()>n)return stops()?[stops(),n/TUNE.town*100]:null;
   return[`Somebody new would come if there was a bed: ${beds()} for ${n} ${n==1?'person':'people'}. A dorm has four`,n/TUNE.town*100]
+}
+// once every landmark is found and nobody needs anything: what keeps the city from growing, or else the next big thing for the skyline
+const BIG=['round','bridge','grand','stop','spire','twist','oval','long','wide'];
+const built=t=>base.m.some(m=>m.t==t)||base.it.some(q=>q.t==t)||city.b.some(b=>b.t==t);
+function dream(){
+  if(G.dev||!COLONY.here)return null;
+  const n=COLONY.L.length;
+  if(n<COLONY.MOST&&MORALE.boats()&&!GUESTS.busy&&!BELL.trip&&!over()&&stops())return[stops(),n/COLONY.MOST*100];
+  const t=BIG.find(t=>COST[t]&&!TECH.no(t)&&!built(t));
+  if(!t)return null;
+  const lack=short(t);
+  return[`When you like: your first ${(PIECES[t]?PN(t):TYPES[t].name).toLowerCase()}${lack?'. '+lack:''}`,100]
 }
 function step(dt){
   if(!COLONY.here||!D.on)return;
@@ -276,5 +296,5 @@ const ABOUT={
   shops:'Clothes, toys and flowers. Shoppers pay you with something they found.'
 };
 const note=t=>ABOUT[t]?' '+ABOUT[t]:'';
-return{goal,TUNE,DOES,BONUS,works,furnish,sample,find,seat,tick,happy,score,wants,word,all,beds,next,room,spare,came,step,load,note,has}
+return{goal,dream,TUNE,DOES,BONUS,works,furnish,sample,find,seat,tick,happy,score,wants,word,all,beds,next,room,spare,came,step,load,note,has}
 })();

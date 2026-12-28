@@ -1,4 +1,4 @@
-/* The look of the main menu and the loading screen since Dec 2026: the note logo over the night city, and glass buttons. All of it hangs on the class "notes" on <html>, which js/boot.js sets (LOOK).
+/* The look of the main menu and the loading screen since Dec 2026: the logo over the living city, and glass buttons. All of it hangs on the class "notes" on <html>, which js/boot.js sets (LOOK).
    Without that class everything looks as it did before: the reef, the Minnow and steel buttons (index.html, boot.css, metal.css). */
 @font-face{font-family:Caveat;font-weight:700;src:url(../art/caveat.woff2) format("woff2");font-display:swap}
 #boot #logo,#boot #bOpts{display:none}

@@ -35,10 +35,10 @@ function build(){
     for(let a=q.lo;a<=q.hi;a++)for(let b=a+1;b<=q.hi;b++)join(add(q.i,q.k,a,q.y0),add(q.i,q.k,b,q.y0),x,z,HOP+(b-a)*LV)
   }
 }
-const at=(x,y,z)=>{
+const at=(x,y,z,R=rooms)=>{
   const i=Math.round(x/CE),k=Math.round(z/CE);
   for(const y0 of y0s){
-    const l=Math.round((y-y0)/LV),c=rooms.get(name(i,k,l))||rooms.get(name(i,k,Math.floor((y+.3-y0)/LV)));
+    const l=Math.round((y-y0)/LV),c=R.get(name(i,k,l))||R.get(name(i,k,Math.floor((y+.3-y0)/LV)));
     if(c&&Math.abs(c.y0-y0)<.05)return c
   }
   return null
@@ -66,9 +66,11 @@ function to(p){
   const g=at(p.x,p.y,p.z);
   if(!g)return null;
   let D=far.get(g);
+  // somebody can be halfway through looking when a room goes up: they finish with the plan they started with
+  const R=rooms;
   if(!D)far.set(g,D=spread(g));
   return(x,y,z)=>{
-    const c=at(x,y,z);
+    const c=at(x,y,z,R);
     if(!c||c==g)return Math.hypot(x-p.x,z-p.z)+Math.abs(y-p.y);
     let b=Infinity;
     for(const[o,X,Z,w]of c.to){

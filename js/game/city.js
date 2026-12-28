@@ -254,6 +254,7 @@ function subRoute(s,A,B,alt,L){
   }
   let q=at(A);
   if(far[q]<0)return null;
+  if(q==end)return[A,B]; // right beside the dock
   const way=[A];
   while(q!=end){
     q=[q-1,q+1,q-W,q+W].find(e=>far[e]==far[q]-1&&e>=0&&e<N&&(Math.abs(e%W-q%W)<2));
