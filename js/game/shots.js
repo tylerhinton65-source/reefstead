@@ -497,10 +497,11 @@ LIST.push({name:'Life inside, the garden dome',no:4,px:1.5,sec:4,async set(){
   const[x,y,z]=middle(floorOf('grand'));
   this.pose=flight([[x+7.5,y+1.62,z+6.4],[x+4,y+1.62,z+7.8],[x+.8,y+1.62,z+8.2]],[[x,y+1.7,z+4],[x-5,y+1.9,z+4],[x-8,y+2.1,z+1]],this.sec,.2);
   await settle(6);
-  person(0,x+1.2,y,z+6,1.5,'stand');
+  // some in summer clothes, some as on any day
+  person(0,x+1.2,y,z+6,1.5,'stand').wear='tank';
   person(1,x+2.5,y,z+6.1,-1.5,'stand');
-  person(4,x-3.6,y,z+5,2.4,'stand');
-  person(5,x-5.6,y,z+3.4,.6,'stand');
+  person(4,x-3.6,y,z+5,2.4,'stand').wear='shorts';
+  person(5,x-5.6,y,z+3.4,.6,'stand').wear='tank';
   await settle(2)
 },each(){hold(.42)}});
 
