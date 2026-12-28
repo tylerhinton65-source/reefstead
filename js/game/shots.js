@@ -631,11 +631,12 @@ LIST.push({name:'The Hanging Gardens',no:12,sec:3,async set(){
   await settle(9)
 },each(){hold(.42)}});
 
-LIST.push({name:'Glowing mushrooms',no:11,sec:2.75,async set(){
+LIST.push({name:'Glowing willows',no:11,sec:2.75,async set(){
   plain(.42);
   UNDER.go('wood');
   const w=(...q)=>UNDER.world(...q).toArray();
-  this.pose=flight([w(27,-25,0),w(33,-26,.5),w(39,-26.6,1)],[w(60,-30,3),w(66,-30,3)],this.sec);
+  // towards the big blue willow in the middle. The lake stays a secret (Tyler, Dec 28)
+  this.pose=flight([w(63,-27.5,4),w(66,-28,.5),w(69,-28,-3)],[w(80,-27,-13),w(81,-26.5,-13)],this.sec);
   await settle(8)
 },each(){hold(.42)}});
 
