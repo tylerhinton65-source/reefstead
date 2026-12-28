@@ -22,6 +22,8 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(let i=0;i<1700;i++){F.fx.draw=i%340==339?draw:()=>{};L.frame(.04);const S=L.set;if(S.whale.visible)seen.whale=1;if(S.pod.visible)seen.dolphins=1;if(S.sub&&S.sub.g.visible)seen.sub=1;if(S.dir>0&&S.v>9)seen.train=1}
     F.fx.draw=draw;want(L.on,'it gave up');want(L.view.uK.value==1,'it never got dark');for(const q of['whale','dolphins','train',...(coarse||level>2?[]:['sub'])])want(seen[q],'no '+q);want(gl.info.programs.length-n<=(coarse?0:4),'effects made late: '+(gl.info.programs.length-n));
     L.leave();want(!F.fx.of&&!H.contains('alive')&&specks.parent==F.scene,'the sea is not back');[cam.near,cam.far,U.uRoom.value,F.fx.aoOn].forEach((v,i)=>want(v==was[i],'not put back: '+i));return{fail:wrong.join(', ')}`);
+  // a game sets how close to your eyes things are still drawn while the menu is up. The menu must not undo it, or your arms are cut open
+  await run('living menu keeps the view',`const L=LOBBY,fade=U.uFade.value,was=[cam.near,fade.x,fade.y];L.frame(.04);cam.near=.06;fade.set(.4,1.6);L.frame(.04);const on=L.on;L.leave();const got=[cam.near,fade.x,fade.y];cam.near=was[0];fade.set(was[1],was[2]);return{got,fail:on&&got.join()!='0.06,0.4,1.6'?'the menu put back '+got:0}`);
   await p.evaluate("document.getElementById('goSand').click();document.getElementById('boot').style.display='none'");
   // the ready-made people are fetched when somebody asks for them, which takes real time: get them all now
   await p.evaluate('window.EVERY=[...CAST.SUITED,"jerry","nora","teller","dealer"];window.CLOTHES=["tee","hood","bed","swim","tank","shorts","gym","dress"].flatMap(k=>[k+"m",k+"f"]).filter(k=>k!="gymm"&&k!="dressm");[...EVERY,...CLOTHES].map(CAST.get)');await p.waitForFunction('[...EVERY,...CLOTHES].map(CAST.get).every(v=>v)',null,{timeout:90000,polling:100}).catch(()=>bad.push(tag+': the people never loaded'));
@@ -471,6 +473,16 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     // outlines saved by an older version become the real thing
     old.todo={m:[['roomS',-4,2,0,y0,0,{},.4]],b:[['turbine',-60,20,0,.2]]};F.load(old);F.podOut();go(.3);if(B.m.length!=2||tb()!=2)return{fail:'old outlines were lost: '+B.m.length+' rooms, '+tb()+' turbines'};
     const d=JSON.parse(JSON.stringify(F.dump()));if(d.todo)return{fail:'outlines are still saved'};F.load(d);if(B.m.length!=2||tb()!=2||lights()!=n0)return{fail:'the new save is wrong'};return{bad}`);
+  // the fog on the maps: it hides what you have not seen, lifts for good, is kept in the save, and the way on shows through it
+  await run('map fog',`const was=JSON.parse(JSON.stringify(F.dump())),dev=F.G.dev,wrong=[],want=(ok,s)=>ok||wrong.push(s),O={v:1,story:1,tree:2,time:.4,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,kit:1,pl:{seen:['outpost'],got:[]}};
+    const alpha=(x,z)=>{const c=document.createElement('canvas');c.width=c.height=3;const g=c.getContext('2d');CHART.fog(g,q=>q-x+1.5,q=>q-z+1.5);return g.getImageData(1,1,1,1).data[3]},far=PLACES.sites.find(b=>b.t=='bones');
+    F.setDev(false);F.load({...O,gd:{s:'signal'},wl:{seen:['5,5'],low:1}});F.podOut();D.p.set(0,45,0);go(.2);
+    want(alpha(0,0)==0,'fog over home');want(alpha(220,220)==0,'an old save lost what it had seen');want(alpha(700,700)>240,'no fog far away');
+    D.p.set(700,40,700);D.v.set(0,0,0);go(.2);want(alpha(700,700)==0,'the fog does not lift');const s=F.dump();F.load({...O,wl:{seen:[],low:1}});want(alpha(700,700)>240,'the fog of another game');F.load(s);want(alpha(700,700)==0,'forgotten after loading');
+    const M=()=>WILDS.marks(),ship=PLACES.sites.find(b=>b.t=='galleon');want(M().filter(m=>m.k=='next').length==1&&M().find(m=>m.k=='next').x==ship.x,'no way on');want(!M().some(m=>m.k=='far'&&m.x==ship.x),'two marks on the same place');
+    want(M().some(m=>m.k=='far'&&m.x==far.x)&&!M().some(m=>m.n==TYPES.bones.name),'the chart of Outpost 7');for(const t of['wreck','harbor','atlantis']){const b=PLACES.sites.find(b=>b.t==t);want(!M().some(m=>m.x==b.x&&m.z==b.z),t+' shows too early')}
+    WILDS.toggle(true);go(.2);want(/m to the/.test(document.getElementById('wside').textContent),'the panel does not say where to go');const c=document.querySelector('#wmap>canvas');want(Math.abs(c.clientWidth-c.clientHeight)<2,'the map is squashed');WILDS.toggle(false);
+    F.setDev(true);want(alpha(-700,-700)==0,'fog in dev mode');CHART.fogged=true;want(alpha(-700,-700)>240&&!M().some(m=>m.n==TYPES.bones.name),'no fog to try out');CHART.fogged=false;F.load(was);F.setDev(dev);go(.2);return{fail:wrong.join(', ')}`);
   // a mine from before the deposits moved still digs. Without a warehouse no drone flies: its ore waits there, up to a limit, survives a save, and is yours when you take it or build one
   await run('ore waits',`const O={v:1,story:1,time:.5,best:0,b:[['pod',0,0,.7,0],['mine',36,4,0,2]],l:[],told:1,kit:1,res:{iron:0,sand:0,copper:0}},M=F.MINES,X=F.DRONES,G=F.G,wrong=[],want=(ok,s)=>ok||wrong.push(s);F.load(O);F.podOut();go(.1);let m=F.city.b[1];
     M.skip(1e3);const n=m.bin;want(n>5&&G.res.sand==0,'the ore did not wait: '+[n,G.res.sand]);M.skip(1e5);want(m.bin==M.TUNE.hold,'no limit: '+m.bin);want(!X.crews.length&&!X.boxes.length,'drones without a warehouse');const t=M.text(m);want(/sand/.test(t)&&/Small warehouse/.test(t),'the card: '+t);
@@ -731,6 +743,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const d of[8,18,20,24,30,45,50,58,90]){c.position.set(q.x+d,q.y+4,q.z);turn(petals,3);const L=q.g.children.filter(o=>o.visible&&o.material==mLeaf&&o!=petals),n=L.reduce((s,o)=>s+Math.min(o.geometry.drawRange.count,o.geometry.index.count)/3,0);
       if(!L.length||n<12000||n>100000)wrong.push(d+' m: '+n+' leaves in '+L.length);seen.push(Math.round(n/1000))}
     c.position.copy(at);turn(petals,3);if(seen[0]<=seen[8]&&innerWidth>600)wrong.push('the far tree is no lighter');return{seen:seen.join(),fail:wrong.join('; ')}`);
+  // the people in the trains: ready-made ones, whole, in their seats, never the same face in two cars side by side, and only close by
+  await run('finished city, train people',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),l=F.city.l.find(l=>l.cars.length>2),at=cam.position.clone(),q=cam.quaternion.clone();if(!l)return{fail:'no train of three cars'};
+    const g=l.cars[1];l.v=0;l.wait=9;l.s=l.len*.45;F.step(.02);scene.updateMatrixWorld(true);cam.position.set(6,2.4,0).applyMatrix4(g.matrixWorld);cam.lookAt(g.position);
+    for(let i=0;i<400&&RIDERS.L.length<RIDERS.WHO.length;i++){for(let t=performance.now();performance.now()-t<13;);RIDERS.step(.02,i*.02)}want(RIDERS.L.length==RIDERS.WHO.length,'only '+RIDERS.L.length+' made');RIDERS.step(.02,9);
+    const M=l.cars.map(c=>(c.userData.riders||[]).filter(m=>m&&m.visible)),n=M.flat().length;want(n>(coarse?3:7),n+' people in the train');
+    if(!coarse)for(const i of[0,1])want(!M[i].some(a=>M[i+1].some(b=>a.geometry==b.geometry)),'the same face in cars '+i+' and '+(i+1));
+    const v=new THREE.Vector3;for(const c of RIDERS.L){const y=b=>c.r.skin.j[b].getWorldPosition(v).y;want(y('Head')>1&&y('Head')<1.45&&y('L_Foot')>-.05&&y('L_Foot')<.25,c.w.id+' sits at '+y('Head').toFixed(2)+', '+y('L_Foot').toFixed(2))}
+    cam.position.y+=200;RIDERS.step(.02,9);want(!l.cars.some(c=>(c.userData.riders||[]).some(m=>m&&m.visible)),'drawn from far away');cam.position.copy(at);cam.quaternion.copy(q);return{n,fail:wrong.join('; ')}`);
   await run('finished city, nobody vanishes',`const C=F.COLONY,q=F.base.it.filter(q=>ITEMS[q.t].eat)[0],P=[],far=[];if(!q)return{fail:'no table in the finished city'};
     const at=C.L[0].p.clone();let walked=0,gone=0,pole=new Set;F.city.time=.4;
     // the columns by the glass of every tower: nobody walks through one
@@ -1134,11 +1154,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     return{most:JSON.stringify(n),fail:[...new Set(bad)].slice(0,5).join('; ')||0}`);
   // ready-made rooms with a hatch in every place there can be one: you can walk from each to all the others
   await run('fill room, ready-made',`const h=(x,z)=>{let a=-99;for(let i=-8;i<9;i++)for(let j=-8;j<9;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,B=F.base,bad=[];let n=0;
-    for(const t in PIECES){if(!PIECES[t].kit||!PIECES[t].shell)continue;const w={},put=()=>F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,base:{m:[[t,-6,2,0,y0,0,w]],f:[],it:[]}});
-      put();for(const[i,k]of cellsOf(B.m[0]))for(let d=0;d<4;d++)if(edge(B.m[0],i,k,d)!='open')w[i+','+k+','+d]='hatch';put();const m=B.m[0];TOWN.furnish(m);n++;
-      const S=.125,can=(a,c)=>cellAt(a*S,y0+.2,c*S)?.m==m&&canStand(a*S,c*S,y0),near=g=>{const L=[];for(let u=-3;u<4;u++)for(let v=-3;v<4;v++)L.push([Math.round(g[0]/S)+u,Math.round(g[1]/S)+v]);return L},G=FURNISH.survey(m).go,Q=[near(G[0]).find(q=>can(...q))||[0,0]],seen=new Set([Q[0].join()]);
+    for(const t in PIECES){if(!PIECES[t].kit||!PIECES[t].shell)continue;for(const way of PIECES[t].was?[0,1]:[2]){const w={},put=()=>F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,base:{m:[[t,-6,2,0,y0,0,w]],f:[],it:[]}});
+      put();for(const[i,k]of cellsOf(B.m[0]))for(let d=0;d<4;d++)if(edge(B.m[0],i,k,d)!='open'&&(way==2||d%2==way))w[i+','+k+','+d]='hatch';put();const m=B.m[0];TOWN.furnish(m);n++;
+      const S=.125,can=(a,c)=>cellAt(a*S,y0+.2,c*S)?.m==m&&canStand(a*S,c*S,y0),near=g=>{const L=[];for(let u=-3;u<4;u++)for(let v=-3;v<4;v++)L.push([Math.round(g[0]/S)+u,Math.round(g[1]/S)+v]);return L},G=ROUND.soft(m)?cellsOf(m).flatMap(([i,k])=>[0,1,2,3].filter(d=>edge(m,i,k,d)=='hatch').map(d=>{const o=ROUND.hatchAt(m)[0];return[i*CE+DX[d]*o,k*CE+DZ[d]*o]})):FURNISH.survey(m).go,Q=[near(G[0]).find(q=>can(...q))||[0,0]],seen=new Set([Q[0].join()]);
       while(Q.length){const[a,c]=Q.pop();for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const j=(a+u)+','+(c+v);if(!seen.has(j)&&can(a+u,c+v)){seen.add(j);Q.push([a+u,c+v])}}}
-      const cut=G.filter(g=>!near(g).some(q=>seen.has(q.join()))).length;if(cut)bad.push(t+': '+cut+' doors cut off')}
+      const cut=G.filter(g=>!near(g).some(q=>seen.has(q.join()))).length;if(cut)bad.push(t+': '+cut+' doors cut off')}}
     return{rooms:n,fail:bad.join('; ')||0}`);
   // the domes a new game builds with: they join at their corners once, you can walk through every door, a hatch lets you in, filling keeps the doors free, and old games keep square rooms
   await run('round rooms',`const wrong=[],want=(q,t)=>q||wrong.push(t),B=F.base,was=G.domes;let y0=-99;for(let x=-50;x<=0;x+=2)for(let z=-8;z<=30;z+=2)y0=Math.max(y0,F.H(x,z));y0+=.9;
@@ -1244,7 +1264,21 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     await run('ready-made shots put your game back',`const S=window.SHOT,shut=[],want=(ok,t)=>ok||shut.push(t);
       want(S.rooms>20,'the city is not there');want(S.n>=20&&S.n<40,'F8 does not stop it: '+S.n);want(S.same,'something was saved while filming');want(!SHOTS.on&&!F.FILM.on,'it did not end');
       want(base.m.length==0&&F.G.res.iron==S.iron&&D.p.distanceTo(S.x)<1,'your own game did not come back: '+[base.m.length,F.G.res.iron,D.p.distanceTo(S.x)]);want(!document.body.classList.contains('film'),'the screen stayed clear');
-      return{fail:shut.join(', ')}`)
+      return{fail:shut.join(', ')}`);
+    // pictures for the Steam page: the list opens, two places are taken in one go, and Enter takes the view. None of the places is saved, and your own game comes back
+    await run('steam pictures',`SAVES.resume();F.load({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:7}});F.podOut();go(.2);SAVES.write();
+      const key=c=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true}));
+      const S=window.STILL={x:D.p.clone(),iron:F.G.res.iron,was:Object.keys(localStorage).filter(k=>/^fathom-game-/.test(k)&&/"boat":1/.test(localStorage[k])),files:[],save:SHOTS.save,wrong:[]},want=(ok,t)=>ok||S.wrong.push(t);SHOTS.save=(b,n)=>S.files.push([n,b.size]);
+      want(new Set(STILLS.LIST.map(s=>s.id)).size==STILLS.LIST.length,'two pictures with one id');
+      key('F8');key('KeyP');want(STILLS.open&&!document.getElementById('stills').hidden,'P does not open the list');key('KeyP');want(!STILLS.open&&F.FILM.on,'P does not close it');
+      const L=['boat','magpie'].map(id=>Object.assign(Object.create(STILLS.LIST.find(s=>s.id==id)),{px:1}));L[1].takes=[0];
+      S.done=STILLS.take(L,{wide:320}).then(r=>{S.r=r;S.open=STILLS.open;key('KeyP');return STILLS.here({wide:320})}).catch(e=>S.wrong.push(e.message));return{}`);
+    await p.evaluate('window.STILL&&STILL.done');
+    await run('steam pictures put your game back',`const S=window.STILL,{wrong}=S,want=(ok,t)=>ok||wrong.push(t);SHOTS.save=S.save;
+      want(S.r&&S.r.done.join()=='boat,magpie'&&!S.r.failed.length,'not all were taken: '+JSON.stringify(S.r));want(S.open,'the list did not come back');
+      want(S.files.length==2&&/zip$/.test(S.files[0][0])&&/jpg$/.test(S.files[1][0])&&S.files.every(f=>f[1]>2e4),'the files are wrong: '+S.files);for(const k of Object.keys(localStorage).filter(k=>/^fathom-game-/.test(k)))want(!/"boat":1/.test(localStorage[k])||S.was.includes(k),'a place for a picture was saved as '+k);
+      want(!SHOTS.on&&!SHOTS.wide&&!STILLS.busy,'it did not end');if(F.FILM.on)F.FILM.stop();want(base.m.length==0&&F.G.res.iron==S.iron&&D.p.distanceTo(S.x)<1,'your own game did not come back: '+D.p.distanceTo(S.x));
+      return{fail:wrong.join(', ')}`)
   }
   // the browser refuses the mouse just after Escape: the game asks once more by itself, but not while paused
   // an earlier step may still be getting the real mouse, so the page is told that it has none
@@ -1296,7 +1330,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   // the tech tree planner: only in dev mode, filled with every piece, moves, lines and undo, a file that comes back the same, and no game is touched
   await run('tech tree planner',`const wrong=[],want=(o,m)=>o||wrong.push(m),G=F.G,dev=G.dev,X=PLANNER,had=localStorage.getItem(X.KEY),same=()=>JSON.stringify([Object.keys(localStorage).filter(k=>k.startsWith('fathom')).length,[...LOOT.made],TECH.PACKS.galleon.opens,G.res]),n0=same(),key=(c,o)=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true,cancelable:true,...o}));
     localStorage.removeItem(X.KEY);G.dev=false;X.open();want(X.el.hidden,'it opens outside dev mode');G.dev=true;SAVES.pause();document.getElementById('mTree').click();want(!X.el.hidden,'it did not open');const P=()=>X.plan,at=id=>P().at[id];
-    const lost=GROUPS.flatMap(g=>g.slice(2)).filter(l=>l!='city').flatMap(l=>TABS[l].slice(1)).filter(id=>!at(id)&&!ROUND.SQUARE.includes(id));want(!lost.length,'missing: '+lost);for(const l in TECH.PACKS)for(const id of TECH.PACKS[l].opens)want(at(id)==l,id+' is at '+at(id)+', not '+l);want(!X.checks().length,'today does not add up: '+X.checks().map(c=>c[0]));
+    const lost=GROUPS.flatMap(g=>g.slice(2)).filter(l=>l!='city').flatMap(l=>TABS[l].slice(1)).filter(id=>!at(id)&&!ROUND.SQUARE.includes(id)&&!PIECES[id]?.was);want(!lost.length,'missing: '+lost);for(const l in TECH.PACKS)for(const id of TECH.PACKS[l].opens)if(!PIECES[id]?.was)want(at(id)==l,id+' is at '+at(id)+', not '+l);want(!X.checks().length,'today does not add up: '+X.checks().map(c=>c[0]));
     X.move(['bridge','lift'],'wreck');want(at('bridge')=='wreck'&&at('lift')=='wreck','it did not move');X.link('turbine','battery');X.link('battery','turbine');const n=P().links.length;want(P().links.some(w=>w.join()=='turbine,battery')&&!P().links.some(w=>w.join()=='battery,turbine'),'a circle of lines');
     key('KeyZ',{ctrlKey:true});want(P().links.length==n-1,'undo did nothing');key('KeyY',{ctrlKey:true});want(P().links.length==n,'redo did nothing');X.move(['oxygen'],'atlantis');want(X.checks().length==1,'no warning without oxygen');
     const t=X.words(),was=JSON.stringify(P());X.move(['roomS'],'shelf');X.read(t);want(JSON.stringify(P())==was,'the file came back different');X.read('hello');X.read('{"v":1,"layers":[]}');want(JSON.stringify(P())==was,'a wrong file changed the tree');
