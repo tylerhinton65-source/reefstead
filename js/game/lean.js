@@ -24,7 +24,7 @@ const skip=new WeakSet,plains=[new WeakMap,new WeakMap],seen=new Map,ball=new T.
 let on=false,low=0,plain=plains[0],wait=0,todo=[],cut=null;
 let reach=9;
 const WIDE=Math.tan(.6); // half of what you see while swimming, up and down
-const size=g=>(g.index?g.index.count:g.attributes.position.count)/3;
+const size=g=>(g.index||g.attributes.position||{count:0}).count/3; // a shape can still be empty
 const ONES=g=>Object.keys(g.attributes).filter(k=>!KIT.has(k)); // numbers each copy has for itself, like the light on a plant in the deep cave
 const made=(g,many)=>{
   for(const k of ONES(g))if(!many||k=='fi'||!g.attributes[k].isInstancedBufferAttribute)return false;
