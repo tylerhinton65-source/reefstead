@@ -51,6 +51,8 @@ function airOn(p){
 const PI=Math.PI;
 const mid=m=>[(m.i+(PIECES[m.t].w-1)/2)*CE,m.y0+m.l*LV,(m.k+(PIECES[m.t].d-1)/2)*CE];
 const OUTER=['corn','tomato','pumpkin','pepper','sun','berry','carrot','lettuce'],TREES=['orange','apple','lemon','apple'];
+// the food crate every dome comes with: against the glass, between two doors (food.js)
+const BOX=t=>t=='bigdome'?['domebox',2.6,6.75,PI]:['domebox',0,t=='domeF'?3.95:4.25,PI];
 // [what, x and z from the middle, turn, what grows]
 function kit(t,size=LIFEKIT.BIG){
   const b=size.bed,A=size.arc,L=[];
@@ -58,6 +60,7 @@ function kit(t,size=LIFEKIT.BIG){
     const r=i*PI/2,c=Math.cos(r),s=Math.sin(r);
     L.push(['domebed'+size.x,b*c+b*s,-b*s+b*c,r,crop])
   });
+  if(size==LIFEKIT.BIG)L.push(BOX(t));
   if(t!='bigdome')return L;
   OUTER.forEach((crop,i)=>{
     const r=(i>>1)*PI/2+(i%2?PI/2-size.tilt:size.tilt);
@@ -69,7 +72,7 @@ function kit(t,size=LIFEKIT.BIG){
 // a dome you build starts empty. The finished city's are `grown`
 function furnish(m,grown){
   const[X,Y,Z]=mid(m);
-  for(const[t,x,z,r,crop]of kit(m.t))addItem({t,x:X+x,y:Y,z:Z+z,r,out:0,crop:grown?crop:0,age:grown?CROPS[crop].time*HEAD:0})
+  for(const[t,x,z,r,crop]of kit(m.t))addItem({t,x:X+x,y:Y,z:Z+z,r,out:0,crop:grown&&crop||0,age:grown&&crop?CROPS[crop].time*HEAD:0})
 }
 /* Domes from before Dec 27 2026 have small beds. When a game loads they grow to the new size where they stand, with their crops.
    If your own furniture is in the way, that dome keeps its small ones until there is room */
@@ -79,11 +82,19 @@ function upgrade(){
     const[X,Y,Z]=mid(m),was=kit(m.t,LIFEKIT.SMALL),now=kit(m.t),
       here=base.it.filter(q=>Math.abs(q.y-Y)<1&&cellAt(q.x,Y+.5,q.z)?.m==m),
       pairs=here.filter(q=>/^(dome|arch)bed2?$/.test(q.t)).map(q=>[q,was.findIndex(([t,x,z])=>t==q.t&&Math.hypot(X+x-q.x,Z+z-q.z)<.3)]).filter(a=>a[1]>=0);
+    box(m,here);
     if(!pairs.length)continue;
     const spots=pairs.map(([q,i])=>({t:now[i][0],x:X+now[i][1],z:Z+now[i][2],r:now[i][3]}));
     if(here.some(q=>!ITEMS[q.t].fixed&&!ITEMS[q.t].flat&&!ITEMS[q.t].wall&&under(q).some(([x,z])=>spots.some(s=>inRect(s,x,z,.1)))))continue;
     pairs.forEach(([q],n)=>swapItem(q,spots[n]))
   }
+}
+// domes from before Dec 28 2026 get their food crate too, if nothing stands there
+function box(m,here){
+  if(here.some(q=>q.t=='domebox'))return;
+  const[X,Y,Z]=mid(m),[t,x,z,r]=BOX(m.t),s={t,x:X+x,z:Z+z,r};
+  if(!here.some(q=>!ITEMS[q.t].flat&&!ITEMS[q.t].wall&&(under(q).some(([a,b])=>inRect(s,a,b,.05))||under(s).some(([a,b])=>inRect(q,a,b,.05)))))
+    addItem({...s,y:Y,out:0,crop:0,age:0})
 }
 // points spread over the floor a thing stands on
 function under(q){
@@ -104,10 +115,10 @@ function roof(x,y,z){
 // the build list picture shows what grows there too
 function sample(g,d){
   for(const[t,x,z,r,crop]of kit(d)){
-    const o=itemG(t),B=cropB(t,crop,3);
+    const o=itemG(t),B=crop&&cropB(t,crop,3);
     o.position.set(x,0,z);
     o.rotation.y=r;
-    o.add(new T.Mesh(B.a,mLeaf));
+    if(B)o.add(new T.Mesh(B.a,mLeaf));
     g.add(o)
   }
 }

@@ -237,6 +237,7 @@ function survive(dt){
   if(redraw)ores.draw();
   if(!D.on||G.out)return;
   NEEDS.step(dt);
+  FOOD.step(dt,U.uT.value);
   if(G.out)return;
   const p=D.p,mx=airMax()+(G.snack||0),
     // outside, only right beside the pod, an air plant or your rooms: power, stations and docks give no air

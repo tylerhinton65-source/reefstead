@@ -1,11 +1,12 @@
 /* ---------- The fish farm ----------
    A round net pen on the sea floor that raises fish for the kitchen. Nobody hunts: the pen feeds the fish, they grow,
-   and when they are big enough you or a colonist brings in the catch. It goes into base.food like everything you grow.
+   and when they are big enough you or a colonist brings in the catch. What you bring in goes in your backpack, to grill in a kitchen (food.js);
+   a colonist takes it to the stores.
    A few young ones always stay behind, so the next batch starts by itself. Nothing is ever lost: without power
    they only grow slowly, and a finished batch waits for you.
    How grown a batch is sits in `age`, which base.js already saves for every item. */
 const FISHFARM=(()=>{
-const TIME=420,FOOD=10,SLOW=1/3;         // seconds for a batch with power, food in a batch, and how fast it goes without power
+const TIME=420,CATCH=10,SLOW=1/3;         // seconds for a batch with power, fish in a batch, and how fast it goes without power
 const LEG=1.7,BOT=.55,TOP=3.7,RAD=2.8;   // the legs reach this far under it, and the net runs from BOT to TOP
 const EACH=coarse?9:18,PENS=6,SEEN=55;   // fish in a pen, pens drawn with fish at once, and from how far
 const MEAL=40;                           // seconds between feedings
@@ -131,12 +132,13 @@ function grow(s){
 // who: the colonist who brings them in, or nobody when it is you
 function collect(q,who){
   if(!ready(q))return;
-  base.food+=FOOD;
+  if(!who&&G.story)FOOD.give('fish',CATCH);
+  else FOOD.bring('fish',CATCH);
   q.age=0;
   q.st=0;
   // only what you bring in yourself gets a message
   if(!who){
-    got(`+${FOOD} food`);
+    if(!G.story)got(`+${CATCH} food`);
     SOUND.pick();
     bubble(q.x+S(q.r)*3.3,q.y+1.4,q.z+C(q.r)*3.3,D.dry?0:8)
   }
@@ -144,6 +146,6 @@ function collect(q,who){
   save()
 }
 const verb=q=>!isFarm(q)?'':ready(q)?'Bring in the fish':'Check the fish';
-const text=q=>ready(q)?`The fish are ready: ${FOOD} food. A colonist on the Farm job brings them in too.`:
-  `The fish are ${Math.floor(grown(q)*100)}% grown. A batch gives ${FOOD} food, and the next one starts by itself.`+(POWER.on(q)?'':' There is no power, so they grow slowly.');
-return{step,grow,collect,verb,text,ready,isFarm,fish,TIME,FOOD}})();
+const text=q=>ready(q)?`The fish are ready: ${CATCH} of them. A colonist on the Farm job brings them in too.`:
+  `The fish are ${Math.floor(grown(q)*100)}% grown. A batch is ${CATCH} fish, and the next one starts by itself.`+(POWER.on(q)?'':' There is no power, so they grow slowly.');
+return{step,grow,collect,verb,text,ready,isFarm,fish,TIME,CATCH}})();

@@ -15,7 +15,6 @@ const GEARS=[ // id, name, layer, what it does
   ['fins','Long fins','start','Swim faster.'],
   ['tank','Bigger air tank','start','More air on every dive.'],
   ['light','Flashlight','start','For caves, wrecks and the night.'],
-  ['knife','Dive knife','start','Cuts plants loose.'],
   ['reb','Rebreather','start','Your air lasts longer.'],
   ['satchel','Big satchel','explore','One more piece from every lump of ore.'],
   ['lamp','Lamp head','explore','A much stronger light on the multitool.'],
@@ -30,7 +29,7 @@ const EXTRA=[ // id, name, group, layer, what it does
 ];
 const WAYS=[ // lines that are true in the game today
   ['quay','tadpole'],['quay','minnow'],['quay','manatee'],['mine','x:mine1'],['x:mine1','x:mine2'],
-  ['multi','blade'],['multi','claw'],['multi','gear:lamp'],['multi','gear:cutter']
+  ['multi','gear:lamp'],['multi','gear:cutter']
 ];
 const NAMED={start:'The boat and your first base',explore:'Found out in the sea',outpost:'Outpost 7',galleon:'The Greedy Magpie',wreck:'The Cold Comfort',harbor:'Farewell Harbor',atlantis:'Atlantis',cave:'The Lantern Deep'};
 const FIRST=['domeM','hall','hatch','turbine','oxygen','filter','domeF','bedgrow','twin']; // nobody can live down here without these
@@ -38,7 +37,7 @@ const CANTEEN=['ltable','food1','food7']; // open from the start today, like FOO
 const LINE={ // simple drawings for what has no model of its own
   builder:'M4 20l8-8M10 6l4-3 7 7-3 4zM12 12l3 3',fins:'M8 3c0 5-4 8-4 14 0 3 6 3 6 0V3zM16 3c0 5 4 8 4 14 0 3-6 3-6 0V3z',
   tank:'M8 8a4 4 0 0 1 8 0v11a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM12 4V2M9 2h6M8 13h8',light:'M3 10h9l4-3v10l-4-3H3zM19 12h3M18.500 7.500l2-2M18.500 16.500l2 2',
-  knife:'M3 21l5-5M7 13l4 4M9 15L20 3c1 5-2 10-9 14',reb:'M5 9a7 6 0 0 1 14 0v4a7 6 0 0 1-14 0zM9 12h6M12 19v3M5 11H2v7M19 11h3v7',
+  reb:'M5 9a7 6 0 0 1 14 0v4a7 6 0 0 1-14 0zM9 12h6M12 19v3M5 11H2v7M19 11h3v7',
   satchel:'M5 9h14l1 11H4zM8 9V7a4 4 0 0 1 8 0v2M5 13h14',lamp:'M9 21h6M10 18h4M7 10a5 5 0 0 1 10 0c0 3-3 4-3 8h-4c0-4-3-5-3-8zM12 2v1M3 10h1M20 10h1',
   cutter:'M12 12m-7 0a7 7 0 1 0 14 0 7 7 0 1 0-14 0M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 2v3M12 19v3M2 12h3M19 12h3',
   scan:'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 12m-4 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 12l6-6',
