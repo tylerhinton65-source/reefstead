@@ -213,8 +213,6 @@ function hall(k,{TOP:H,L,RT,END,GLASS,BACK}){
   both(s=>k.st([s*.17,2.6,2.2],[s*.17,H,2.2],.006,STEEL,8));
   // sockets low on the walls
   for(const z of[1.9,-2.6,-5.6])k.at(L+.006,.32,z,PI/2,()=>{rb(k,.08,.12,.008,.008,0,-.06,0,PAPER);both(s=>k.bx(.006,.018,.002,0,s*.026,.005,DARK))});
-  // a post between the windows on the outside wall, so that side isn't one flat sheet
-  for(const z of[-8.15,-4.5,-.7,3.1])rb(k,.05,H-.12,.2,.01,RT-.02,.12,z,'#e3dccd');
   // the two empty desks still have a keyboard each, and one a cold cup
   for(const z of[-3,-6])k.at(-2.5,.74,z-.93,.05*S(z),()=>{half(1)(k);half(-1)(k)});
   k.at(-3.2,.74,-3.95,0,()=>{k.la([[0,0],[.032,0],[.042,.1],[.04,.1],[.031,.008],[0,.008]],0,0,0,'#f4f0e6',0,22);k.cy(.0385,.0385,.004,0,.07,0,'#3a2413',0,20);k.cy(.0405,.037,.035,0,.05,0,'#a8744a',0,22)});

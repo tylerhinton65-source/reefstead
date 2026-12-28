@@ -542,7 +542,25 @@ const mHaloWild=mHalo.clone();
 mHaloWild.uniforms={uT:U.uT,map:mHalo.uniforms.map,g:U.uWild,px:mHalo.uniforms.px,uRoom:U.uRoom};
 function haloGeo(l){const g=new T.BufferGeometry(),c=[];l.forEach(a=>{const k=col(a[3]);c.push(k.r,k.g,k.b)});g.setAttribute('position',new T.Float32BufferAttribute(l.flatMap(a=>a.slice(0,3)),3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('size',new T.Float32BufferAttribute(l.map(a=>a[4]),1));return g}
 const signTex={};
-function signMesh(s){const key=s.t+s.c+s.bg;let e=signTex[key];if(!e){const c=document.createElement('canvas');c.height=96;const x=c.getContext('2d'),f='700 62px Saira,"Arial Narrow",Arial,sans-serif';x.font=f;c.width=Math.ceil(x.measureText(s.t).width+56);const p=()=>{x.fillStyle=s.bg;x.beginPath();x.roundRect?x.roundRect(0,0,c.width,96,18):x.rect(0,0,c.width,96);x.fill();x.fillStyle=s.c;x.font=f;x.textBaseline='middle';x.textAlign='center';x.fillText(s.t,c.width/2,51)};p();const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;e=signTex[key]={m:new T.MeshBasicMaterial({map:t,transparent:true}),a:96/c.width};if(document.fonts)document.fonts.load(f).then(()=>{p();t.needsUpdate=true}).catch(()=>{})}
+// a sign with `paint(x,W,H)` is a picture of its own, W by H points
+function paintedSign(s){
+  let e=signTex[s.paint.name];
+  if(!e){
+    const c=document.createElement('canvas'),p=()=>s.paint(c.getContext('2d'),s.W,s.H);
+    c.width=s.W;
+    c.height=s.H;
+    p();
+    const t=new T.CanvasTexture(c);
+    t.colorSpace=T.SRGBColorSpace;
+    t.anisotropy=4;
+    e=signTex[s.paint.name]=new T.MeshBasicMaterial({map:t,transparent:true});
+    if(document.fonts)document.fonts.load('700 46px Saira').then(()=>{p();t.needsUpdate=true}).catch(()=>{})
+  }
+  const m=new T.Mesh(new T.PlaneGeometry(s.w,s.w*s.H/s.W),e);
+  m.applyMatrix4(s.m);
+  return m
+}
+function signMesh(s){if(s.paint)return paintedSign(s);const key=s.t+s.c+s.bg;let e=signTex[key];if(!e){const c=document.createElement('canvas');c.height=96;const x=c.getContext('2d'),f='700 62px Saira,"Arial Narrow",Arial,sans-serif';x.font=f;c.width=Math.ceil(x.measureText(s.t).width+56);const p=()=>{x.fillStyle=s.bg;x.beginPath();x.roundRect?x.roundRect(0,0,c.width,96,18):x.rect(0,0,c.width,96);x.fill();x.fillStyle=s.c;x.font=f;x.textBaseline='middle';x.textAlign='center';x.fillText(s.t,c.width/2,51)};p();const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;e=signTex[key]={m:new T.MeshBasicMaterial({map:t,transparent:true}),a:96/c.width};if(document.fonts)document.fonts.load(f).then(()=>{p();t.needsUpdate=true}).catch(()=>{})}
   const m=new T.Mesh(new T.PlaneGeometry(s.w,s.w*e.a),e.m);m.applyMatrix4(s.m);return m}
 const bakeKit=k=>({a:k.geo(),b:k.B.p.length?k.geo(k.B):null,g:k.glass(),h:k.lamps.length?haloGeo(k.lamps):null,s:k.signs});
 const far=[];

@@ -24,7 +24,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     L.leave();want(!F.fx.of&&!H.contains('alive')&&specks.parent==F.scene,'the sea is not back');[cam.near,cam.far,U.uRoom.value,F.fx.aoOn].forEach((v,i)=>want(v==was[i],'not put back: '+i));return{fail:wrong.join(', ')}`);
   await p.evaluate("document.getElementById('goSand').click();document.getElementById('boot').style.display='none'");
   // the ready-made people are fetched when somebody asks for them, which takes real time: get them all now
-  await p.evaluate('window.EVERY=[...CAST.SUITED,"jerry","nora","teller","dealer"];window.CLOTHES=["tee","hood","bed","swim","tank","shorts"].flatMap(k=>[k+"m",k+"f"]);[...EVERY,...CLOTHES].map(CAST.get)');await p.waitForFunction('[...EVERY,...CLOTHES].map(CAST.get).every(v=>v)',null,{timeout:90000,polling:100}).catch(()=>bad.push(tag+': the people never loaded'));
+  await p.evaluate('window.EVERY=[...CAST.SUITED,"jerry","nora","teller","dealer"];window.CLOTHES=["tee","hood","bed","swim","tank","shorts","gym","dress"].flatMap(k=>[k+"m",k+"f"]).filter(k=>k!="gymm"&&k!="dressm");[...EVERY,...CLOTHES].map(CAST.get)');await p.waitForFunction('[...EVERY,...CLOTHES].map(CAST.get).every(v=>v)',null,{timeout:90000,polling:100}).catch(()=>bad.push(tag+': the people never loaded'));
   // the first eleven: an old save with twelve opens without the one who left, and the last one keeps what was theirs
   await run('cast saves',`const was=F.dump(),o={v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,kit:1},T=[0,1,2,3,4,5,6,7,8,9,10,11];F.load({...o,co:{v:1,tot:T,nd:[]}});const a=F.COLONY.L.map(c=>c.w.id+c.total).join(),d=F.dump();F.load(d);const b=F.COLONY.L.map(c=>c.w.id+c.total).join();
     F.load(was);return{a,fail:!/freya9,bo11$/.test(a)?'the last ones are wrong':a!=b?'saved again it is '+b:0}`);
@@ -32,11 +32,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const w of[...PEOPLE.WHO,...PEOPLE.MORE]){if(!CAST.SUITED.has(w.id))continue;for(let i=0;i<9&&!FOLK.ready(w);i++)for(let t=performance.now();performance.now()-t<13;);const r=FOLK.rig(w),c={i:n++,w,r,p:new THREE.Vector3(0,9,0),yaw:1,speed:1,stride:0,legs:[],task:{up:.5}};r.g.visible=true;if(!r.skin){wrong.push(w.id+' is the old one');continue}
       for(const q of P){c.pose=q;c.out=q=='swim'||q=='cut';FOLK.wear(r,c.out);for(let i=0;i<40;i++){c.stride+=1/30;FOLK.pose(c,1/30,i/30)}r.g.updateMatrixWorld(true);
         const y=b=>r.skin.j[b].matrixWorld.elements[13]-9,low=Math.min(y('L_Toe0'),y('R_Toe0')),top=y('Head');if(!isFinite(low+top))wrong.push(w.id+' '+q+' is lost');if(!c.out&&!['soak','sleep','crawl'].includes(q)&&(low<-.12||low>.35))wrong.push(w.id+' '+q+' has feet at '+low.toFixed(2));if(/stand|walk|eat|desk|shop/.test(q)&&(top<1.25||top>1.8))wrong.push(w.id+' '+q+' has the head at '+top.toFixed(2))}
-      for(const k of['tee','hood','bed','swim','tank','shorts','suit'])if(!CAST.wear(r.skin,w,k)||r.skin.body.geometry.groups.length<2)wrong.push(w.id+' has no '+k);
+      for(const k of['tee','hood','bed','swim','tank','shorts','gym','dress','suit'])if(!CAST.wear(r.skin,w,k)||r.skin.body.geometry.groups.length<2)wrong.push(w.id+' has no '+k);
       F.scene.remove(r.g)}
     // what they put on: at work, at home, in the water, in bed, outside
     const W=(c,k)=>{const g=WARDROBE.wish({w:PEOPLE.WHO[0],...c},99);if(g!=k)wrong.push('wears '+g+', not '+k)};
-    W({pose:'stand',out:true},'suit');W({pose:'desk',task:{job:'farm'}},'suit');W({pose:'sit',task:{job:'care'}},'tee');W({pose:'sit',i:1,task:{job:'care'}},'tank');W({pose:'sit',i:1,nights:1,task:{job:'care'}},'tee');W({pose:'sit',wear:'shorts',task:{job:'farm'}},'shorts');W({pose:'soak',task:{job:'care'}},'swim');W({pose:'sleep'},'bed');W({pose:'cut',task:{job:'care',pose:'cut'}},'suit');
+    W({pose:'stand',out:true},'suit');W({pose:'desk',task:{job:'farm'}},'suit');W({pose:'sit',task:{job:'care'}},'tee');W({pose:'sit',i:1,task:{job:'care'}},'tank');W({pose:'sit',i:1,nights:1,task:{job:'care'}},'tee');W({pose:'run',task:{job:'care'}},'gym');W({pose:'sit',wear:'shorts',task:{job:'farm'}},'shorts');W({pose:'soak',task:{job:'care'}},'swim');W({pose:'sleep'},'bed');W({pose:'cut',task:{job:'care',pose:'cut'}},'suit');
     return{people:n,fail:wrong.slice(0,6).join(', ')}`);
   await run('city',`go(2);return{buildings:F.city.b.length}`);
   await run('swim',`F.diveIn();go(1);return{y:+D.p.y.toFixed(1)}`);
@@ -170,8 +170,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     // open water round the arch and along the path that leads through it
     let tight=0;for(let d=-32;d<33;d+=2)for(const w of[-3,0,3])if(Math.abs(d)>5&&A.solid(b.x+Math.sin(b.r)*d+Math.cos(b.r)*w,b.y+4,b.z+Math.cos(b.r)*d-Math.sin(b.r)*w))tight++;
     for(let i=0;i<20;i++){keep(R.x-1.6,R.y+2,R.z-.4);F.step(1/30)}const air=PAINTED.air,made=PAINTED.made;
+    // low plants cover the sand (scrub.js), but not the path
+    const low=scene.children.filter(o=>/^b_\\w+[^+]$/.test(o.userData.kd||'')).flatMap(o=>Array.from({length:o.instanceMatrix.count},(_,i)=>({x:o.instanceMatrix.array[i*16+12],z:o.instanceMatrix.array[i*16+14]}))),onPath=low.filter(q=>{const x=q.x-b.x,z=q.z-b.z,c=Math.cos(b.r),s=Math.sin(b.r);return Math.abs(x*c-z*s)<3.9&&Math.abs(x*s+z*c)<19}).length;
     const finds=[...LOOT.items.filter(q=>/^arch[23]$/.test(q.key)),...PLACES.items.filter(q=>q.id=='arch2').map(q=>({x:q.m.position.x,y:q.y,z:q.m.position.z}))].filter(q=>A.inRoom(q.x,q.y+.1,q.z)).length;for(let i=0;i<70;i++){keep(18,F.H(18,22)+3,22);F.step(1/30)}F.load(was);
-    return{air,finds,garden:A.garden.length,corals,fail:!made?'it was never made':shut.length?'the way through the hideout is shut at '+shut[0]:tight?'a stone stands on the path through the arch':!air?'no air in the hideout':finds!=3?'finds in the wrong place':0}`);
+    return{air,finds,garden:A.garden.length,corals,low:low.length,fail:!made?'it was never made':low.length<200?'only '+low.length+' low plants on the sand':onPath?onPath+' low plants on the path':shut.length?'the way through the hideout is shut at '+shut[0]:tight?'a stone stands on the path through the arch':!air?'no air in the hideout':finds!=3?'finds in the wrong place':0}`);
   await run('ring chimes',`const was=F.dump(),K=CHIMES,b=PLACES.sites.find(b=>b.t=='ring'),c=Math.cos(b.r),s=Math.sin(b.r),W=(x,y,z)=>[b.x+x*c+z*s,b.y+y,b.z-x*s+z*c],Y=PLACES.list.ring.Y;if(D.in)F.podOut();K.now=true;
     const stand=(from,at,n=3)=>{const e=W(...from),t=W(...at),d=t.map((v,i)=>v-e[i]);for(let i=0;i<n;i++){D.on=true;D.in=false;D.dry=false;D.p.set(...e);D.v.set(0,0,0);G.air=99;D.yaw=Math.atan2(-d[0],-d[2]);D.pit=Math.atan2(d[1],Math.hypot(d[0],d[2]));F.step(1/30)}return blocked(...e)};
     K.load({});stand([0,Y+3,15],[0,Y+4,0],20);const labels=[],shut=[];
@@ -507,7 +509,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     want(n==3&&calls==1,n+' people and a free bed have room for '+calls);const more=calls;
     D.dry=true;D.feet=y0;D.p.set(-23.6,y0+1.62,21.3);D.yaw=1.1;D.pit=-.2;go(.2);return{more,did,fail:wrong.join('; ')}`);
   // life in the city: every line fits its rules, friends are made, a wish is asked, built or brought, thanked for and saved, and one left alone goes away
-  await run('city life',`const S=F.STORIES,C=F.COLONY,G=F.G,B=F.base,wrong=[],want=(ok,t)=>ok||wrong.push(t),h=(x,z)=>{let a=-99;for(let i=-10;i<20;i+=2)for(let j=-10;j<14;j+=2)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-25,12)+.6;
+  await run('city life',`const S=F.STORIES;S.TUNE.talk=S.TUNE.friends=true;const C=F.COLONY,G=F.G,B=F.base,wrong=[],want=(ok,t)=>ok||wrong.push(t),h=(x,z)=>{let a=-99;for(let i=-10;i<20;i+=2)for(let j=-10;j<14;j+=2)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-25,12)+.6;
     const every=[...PEOPLE.WHO,...PEOPLE.MORE],check=(id,q)=>{const[k,v]=[q[0].split(':')[0],q[0].slice(q[0].indexOf(':')+1)],n=id+' '+q[0];want(q[1]&&q[2]&&q[3],n+' lacks words');if(k=='it')want(v.split(',').every(t=>ITEMS[t]||PIECES[t]),n+' is no piece');else if(k=='does')want(v=='eat'||Object.values(ITEMS).some(d=>d.does==v),n+' has no place');else if(k=='crop')want(CROPS[v],n+' does not grow');else if(k=='seen')want(PLACES.sites.some(b=>b.t==v),n+' is no place');else if(k=='bring')want(v.split(',')[0]in G.res&&+v.split(',')[1]>0,n+' is no supply');else if(k=='tell')want((v=='{f}'||TALES.PEOPLE[v])&&q[5],n+' has nobody to tell');else want(0,n+' is unknown')};
     for(const id in TALES.PEOPLE){const t=TALES.PEOPLE[id];want(t.tale.length==4&&t.was&&t.hi.length,id+' has no whole story');t.wish.forEach(q=>check(id,q))}TALES.PLAIN.wish.forEach(q=>check('plain',q));TALES.FAVORS.forEach(q=>check('favor',q));for(const w of every){const t=TALES.of(w.id);want(t!=TALES.PLAIN&&t.was&&t.hi.length>1&&t.tale.length>1,w.id+' has no story')}
     for(const k in TALES.BONDS)want(k.split('+').sort().join('+')==k&&k.split('+').every(a=>TALES.PEOPLE[a]),'a bond of nobody: '+k);
@@ -524,7 +526,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     S.ask();const s=JSON.parse(JSON.stringify(F.dump())),n=S.wishes.length,P=S.pals('otto').length;F.load(s);want(n==1&&S.wishes.length==1&&S.pals('otto').length==P&&S.news.length>2,'not saved');const id=S.wishes[0].id+S.wishes[0].i;go(.1);S.days+=5;play(1.5,.4);want(!S.wishes.some(w=>w.id+w.i==id),'an old wish stays');delete s.lf;F.load(s);go(.2);want(!S.wishes.length&&C.L.length==3,'an old save');
     // what you overhear
     s.lf={d:1,n:9};F.load(s);go(.1);F.city.time=.4;const A=by('otto'),E=by('juno');let said=0;for(let i=0;i<900&&said<2;i++){document.getElementById('msg').hidden=true;VOICE.hush();F.city.time=.4;for(const[c,x]of[[A,-30.4],[E,-29.2],[by('wren'),-26]]){c.legs=[];c.task=null;c.out=false;c.hide=false;c.spot={pose:'stand'};c.pose='stand';c.p.set(x,y0,12.2);c.think=1e9;c.t=0;c.nd.food=c.nd.water=c.nd.air=1}D.dry=true;D.feet=y0;D.p.set(-29.6,y0+1.62,9.2);D.v.set(0,0,0);D.yaw=Math.PI;D.pit=-.05;const x=S.text;F.step(.1);if(S.text!=x&&/^(Otto|Juno|Wren)/.test(S.text))said++}want(said==2,'nothing to overhear');
-    S.wishes.push({id:'otto',i:0,d:S.days,told:0,got:0});S.shut();D.p.set(-31,y0+1.62,10.2);D.yaw=Math.PI+.25;F.step(.02);F.step(.02);want(S.mark(A),'no sign over Otto');return{fail:wrong.slice(0,5).join('; ')}`);
+    S.wishes.push({id:'otto',i:0,d:S.days,told:0,got:0});S.shut();D.p.set(-31,y0+1.62,10.2);D.yaw=Math.PI+.25;F.step(.02);F.step(.02);want(S.mark(A),'no sign over Otto');
+    // talking and friends turned off: nothing to press, no signs, nobody's friend, thanks come by themselves, and their story goes on
+    S.TUNE.talk=S.TUNE.friends=false;S.wishes.push({id:'juno',i:0,d:S.days,told:1,got:0});want(!S.mark(A)&&!S.pals('otto').length&&!NEAR.L.some(f=>/Otto|Juno|Wren/.test((f()||{}).n||'')),'you can still talk to them');const u=S.wishes.find(w=>w.id=='juno'),v=q=>q.split(':')[1].split(',')[0],U=TALES.PEOPLE.juno.wish[0],r1=sum();want(U[0].startsWith('it:'),'the wish is '+U[0]);F.addItem({t:v(U[0]),x:-29,y:y0,z:12,r:0,out:0,crop:0,age:0});play(1.5,.4);want(sum()==r1+S.TUNE.gift&&!S.wishes.includes(u),'no thanks without talking');
+    S.page(A);want(!/Friends|Say hello/.test(document.getElementById('folk').textContent)&&document.querySelector('#folk ol li'),'their page: '+document.getElementById('folk').textContent.slice(-120));S.shut();return{fail:wrong.slice(0,5).join('; ')}`);
   await run('city life, open a page',`F.CREW.toggle(true);F.STORIES.page(F.COLONY.L.find(c=>c.w.id=='otto'))`);await p.waitForTimeout(1500);
   await run('city life, their page',`go(1.2);F.STORIES.page(F.COLONY.L.find(c=>c.w.id=='otto'));const e=document.getElementById('folk'),img=e.querySelector('img');return{fail:e.hidden||!img||img.src.length<4000?'no page or no portrait':0}`);
   await run('city life, the panel',`F.STORIES.shut();go(.5);const t=document.getElementById('crew').textContent;return{fail:!/Wishes/.test(t)||!/Otto/.test(t)?'no wishes in the panel':0}`);
@@ -571,6 +576,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     }
     // nothing in a curved shop may come out through its back wall
     for(const t in ITEMS)if(/7$/.test(t)&&ITEMS[t].built)for(const j of['a','b']){const g=itemB(t)[j];if(!g)continue;const p=g.attributes.position.array,d=t=='bar7'||SHOPS.KINDS[t]?SHOPS.KINDS[t].o:{R:6.95,D:2.7};let most=0;for(let i=0;i<p.length;i+=3)most=Math.max(most,Math.hypot(p[i],d.R-d.D/2-p[i+2])-d.R);want(most<.08,t+' sticks '+most.toFixed(2)+' out of its back')}
+    // the photographs for the film, the television and the posters: all are taken, none is empty, and they need no new effect
+    {const n=gl.info.programs.length,ids=Object.keys(STUDIO.SETS);for(const q of ids)STUDIO.get(q);let i=0;while(STUDIO.step()&&++i<400);const x=document.createElement('canvas').getContext('2d',{willReadFrequently:true});x.canvas.width=x.canvas.height=40;
+      for(const q of ids){const L=STUDIO.get(q);if(!L){want(0,'no photograph of '+q);continue}want(L.length==STUDIO.SETS[q].n,q+' has '+L.length+' pictures');x.clearRect(0,0,40,40);x.drawImage(L[0],0,0,40,40);const d=x.getImageData(0,0,40,40).data;let on=0;for(let j=3;j<d.length;j+=4)on+=d[j]>60;want(on>60,'the photograph of '+q+' is empty: '+on)}
+      want(gl.info.programs.length==n,'the photographs made '+(gl.info.programs.length-n)+' new effects');
+      for(let t=0;t<REELS.LOOP;t+=3.5)REELS.draw(x,t);for(let t=0;t<9;t+=2)REELS.tele(x,t);want(REELS.posters().ready,'the posters wait for a picture')}
     // swimmers in the big pool stay in the water
     for(let i=0;i<4;i++)for(let d=0;d<30;d+=.4){const[x,z]=ITEMS.upool.lap(i,d);want(ITEMS.upool.arc(x,z,-.55),'swimmer '+i+' leaves the big pool')}
     D.dry=false;return{got:JSON.stringify(got),fail:wrong.join('; ')}`);
@@ -673,14 +683,23 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     s.cv=null;s.home=true;s.wait=5;berth(s,s.m.position);
     return{trips,back,looks,ms:+ms.toFixed(1),fail:hit?'a sub drove through '+hit:trips<24?'only '+trips+' ways found in '+looks+' looks':!stopped?'it did not stop for a new tower':0}`);
   // a finished city from an older plan: made anew in the same save, or beside it, and never touched once you have built on it
+  // the great tree changes bunch by bunch, and the whole crown is there at every distance
+  await run('finished city, great tree',`const wrong=[],q=F.base.it.find(q=>q.t=='bigtree');if(!q)return{fail:'no great tree'};
+    const c=F.cam,at=c.position.clone(),[petals,turn]=q.g.userData.an[q.g.userData.an.length-1],seen=[];
+    for(const d of[8,18,20,24,30,45,50,58,90]){c.position.set(q.x+d,q.y+4,q.z);turn(petals,3);const L=q.g.children.filter(o=>o.visible&&o.material==mLeaf&&o!=petals),n=L.reduce((s,o)=>s+Math.min(o.geometry.drawRange.count,o.geometry.index.count)/3,0);
+      if(!L.length||n<12000||n>100000)wrong.push(d+' m: '+n+' leaves in '+L.length);seen.push(Math.round(n/1000))}
+    c.position.copy(at);turn(petals,3);if(seen[0]<=seen[8]&&innerWidth>600)wrong.push('the far tree is no lighter');return{seen:seen.join(),fail:wrong.join('; ')}`);
   await run('finished city, nobody vanishes',`const C=F.COLONY,q=F.base.it.filter(q=>ITEMS[q.t].eat)[0],P=[],far=[];if(!q)return{fail:'no table in the finished city'};
-    const at=C.L[0].p.clone();let walked=0,gone=0;F.city.time=.4;
+    const at=C.L[0].p.clone();let walked=0,gone=0,pole=new Set;F.city.time=.4;
+    // the columns by the glass of every tower: nobody walks through one
+    const K=F.base.m.filter(m=>m.posts).flatMap(m=>m.posts.map(([u,v])=>[...SKY.world(m,u,v),m.y0+m.l*LV]));if(K.length<50||K.some(([x,z,y])=>canStand(x,z,y)))return{fail:'you can walk through a column'};
     for(let i=0;i<2400;i++){
       cam.position.set(q.x,q.y+1.6,q.z);if(i%800==1)C.L.forEach(c=>{if(c.nd)c.nd.food=c.nd.water=c.nd.fun=c.nd.clean=.3});
       C.L.forEach((c,j)=>P[j]=c.p&&!(c.legs[0]&&c.legs[0].k=='hatch')&&!c.ride?c.p.clone():null);C.step(.05,i*.05);
       C.L.forEach((c,j)=>{if(!P[j]||c.ride)return;const d=c.p.distanceTo(P[j]);if(d<.2)walked+=d;if(d>3.2){gone++;if(Math.min(P[j].distanceTo(cam.position),c.p.distanceTo(cam.position))<39)far.push(c.w.n+' '+Math.round(d)+' m')}})
+      if(i%3==0)for(const c of C.L)if(c.p&&!c.out&&c.legs.length&&K.some(([x,z,y])=>Math.abs(c.p.y-y)<.5&&Math.hypot(c.p.x-x,c.p.z-z)<.12))pole.add(c.w.n);
     }
-    return{people:C.L.length,walked:Math.round(walked),gone,fail:!C.L.length?'nobody lives there':walked<40?'nobody walks anywhere: '+walked:far.length?'somebody vanished in plain sight: '+far.slice(0,4).join(', '):0}`);
+    return{people:C.L.length,walked:Math.round(walked),gone,pole:pole.size,fail:!C.L.length?'nobody lives there':pole.size?'walked through a column: '+[...pole].join(', '):walked<40?'nobody walks anywhere: '+walked:far.length?'somebody vanished in plain sight: '+far.slice(0,4).join(', '):0}`);
   await run('finished city, sixty people',`const C=F.COLONY,L=C.L,wrong=[],want=(ok,t)=>ok||wrong.push(t),since=new Map;want(L.length==60&&C.MOST==60,L.length+' people of '+C.MOST);want(TOWN.beds()>=60,TOWN.beds()+' beds');
     want(new Set([...PEOPLE.WHO,...PEOPLE.MORE].map(w=>w.n)).size==60,'two people have one name');let most=0;const t0=performance.now();let steps=0;
     for(let i=0;i<4000&&performance.now()-t0<150000;i++){steps=i;F.city.time=(.42+i*.1/420)%1;cam.position.set(-72,26,80);D.p.copy(cam.position);C.step(.1,i*.1);
@@ -814,10 +833,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('monorail skin',`const wrong=[],V=(a,i)=>new THREE.Vector3(a[i*3],a[i*3+1],a[i*3+2]);
     const line=Array.from({length:20},(_,i)=>new THREE.Vector3(Math.sin(i/6)*20,0,i*1.5));
     const make={nose:k=>MODELS.VEH.trainNose(k),mid:k=>MODELS.VEH.trainMid(k),beam:k=>RAILKIT.beam(k,line,[4,14]),pylon:k=>RAILKIT.pylon(k,0,0,0,0,9),coach:k=>CABKIT.coach(k)};
-    HALLKIT.PARTS.forEach((f,i)=>{if(![4,5,9].includes(i))make['station part '+i]=f.mk}); // not the potted plants: leaves show from both sides
+    HALLKIT.PARTS.forEach((f,i)=>make['station part '+i]=f.mk);
     for(const n in make){
       const k=new MODELS.Kit;make[n](k);let c=0;
+      // leaves have every triangle twice, once for each side: those are fine
+      const seen=new Map,id=(b,i)=>(b==k.A)+[b.i[i],b.i[i+1],b.i[i+2]].sort((a,b)=>a-b).join();
+      for(const b of[k.A,k.B])for(let i=0;i<b.i.length;i+=3)seen.set(id(b,i),(seen.get(id(b,i))||0)+1);
       for(const b of[k.A,k.B])for(let i=0;i<b.i.length;i+=3){
+        if(seen.get(id(b,i))==2)continue;
         const[x,y,z]=[b.i[i],b.i[i+1],b.i[i+2]],P=V(b.p,x),N=V(b.p,y).sub(P).cross(V(b.p,z).sub(P));
         if(N.length()>1e-9&&N.normalize().dot(V(b.n,x).add(V(b.n,y)).add(V(b.n,z)))<-.1)c++
       }
@@ -1225,7 +1248,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('pause menu',`LOOT.toggle(true);SAVES.pause();SAVES.held();return{fail:document.getElementById('jr').hidden?0:'the journal covers the pause menu'}`);
   await run('music player',`SAVES.pause();SAVES.held();const s=[...document.querySelectorAll('#juke .songs button')];for(const b of s){b.click();if(!SAVES.held())return{fail:'a song started the game'}}
     const seen=new Set;document.querySelector('#juke .next').click();const round=SOUND.track();s[0].click();SOUND.skip(99);for(let i=0;i<SOUND.tracks.length;i++){seen.add(SOUND.song);document.querySelector('#juke .next').click()}
-    const on=JUKE.playing,bad=SOUND.tracks.length+1!=s.length;s[9].click();document.getElementById('juke').scrollIntoView();return{round,first:SOUND.song,fail:bad?'songs are missing':round!='home'?'next does not go round':seen.size!=SOUND.tracks.length?'the shuffle repeats a song':0}`);
+    const on=JUKE.playing,bad=SOUND.tracks.length+1!=s.length;s[9].click();document.getElementById('juke').scrollIntoView();return{round,first:SOUND.song,fail:bad?'songs are missing':round!='home'?'next does not go round':seen.size!=SOUND.tracks.length-1||seen.has('top')?'the shuffle repeats a song':0}`);
   await run('music button',`const b=document.querySelector('#juke .play'),was=SOUND.mix('music');SOUND.mix('music',{on:true});SAVES.pause();SAVES.held();b.click();const off=SOUND.mix('music').on;SAVES.resume();SAVES.held();const still=SOUND.mix('music').on;b.click();const on=SOUND.mix('music').on;SOUND.listen(false);SOUND.mix('music',was);SAVES.pause();SAVES.held();return{fail:off||still?'the music comes back after it was switched off':!on?'it does not come back on':0}`);
   await run('volumes',`const fx=document.getElementById('mix-fx'),mu=document.getElementById('mix-music'),sl=fx.nextSibling,was=[SOUND.mix('fx'),SOUND.mix('music')];mu.click();const a=SOUND.mix('music').on,b=SOUND.mix('fx').on;sl.value=.4;sl.oninput();const c=SOUND.mix('fx').v,kept=localStorage.getItem('reefstead-fx');sl.value=0;sl.oninput();const z=SOUND.mix('fx').on;fx.click();const y=SOUND.mix('fx');document.querySelector('#juke .songs button').click();const m=SOUND.mix('music').on;
     SOUND.mix('fx',was[0]);SOUND.mix('music',was[1]);document.getElementById('mSound').scrollIntoView();return{a,b,c,kept,z,y,m,fail:a||!b?'the music switch is not its own':c!=.4||kept!='0.4'?'the volume does not stick':z||!y.on||!y.v?'silence and back again fails':!m?'picking a song leaves the music off':0}`);
