@@ -507,7 +507,7 @@ function step(dt){
   keysSeen()
 }
 function size(){
-  const film=SHOTS.wide,w=film||innerWidth,h=film?film*9/16:innerHeight,k=film?2:dpr; // shots are drawn at twice their size
+  const film=SHOTS.wide,w=film||innerWidth,h=film?film*9/16:innerHeight,k=film?SHOTS.k:dpr; // shots are drawn larger than they come out
   gl.setPixelRatio(k);
   gl.setSize(w,h,false);
   fx.size(w*k|0,h*k|0);

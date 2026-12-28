@@ -307,7 +307,7 @@ const crabs=(()=>{
 })();
 // Crabs walk sideways. Come close and one turns to face you with its claws up; closer still and it runs.
 function scuttle(dt,t){
-  crabs.visible=D.on&&!D.dry||!!ride;
+  crabs.visible=(D.on&&!D.dry||!!ride)&&!SHOTS.hands; // none under what is being cut in the promo video
   if(!crabs.visible)return;
   const B=42,c=cam.position,{L,cw}=crabs.userData;
   let seen=0;
