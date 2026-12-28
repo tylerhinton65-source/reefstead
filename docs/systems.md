@@ -800,3 +800,17 @@ Built December 24 2026 in several Claude chats, then combined here from game ver
 - **current:** aims at a turbine, solar raft or mine. Tied down in time (`held`), it only blows past. Otherwise that building is `broken` until mended for 2 iron (solar raft: and 1 sand), or whatever is left of that.
 - Batteries about to run empty get a warning a minute before (`batteries`).
 - Saved as `tr`, optional. For a test: `FATHOM.TROUBLE.start('fuse')` for the warning, `start('fuse',true)` for the trouble.
+
+## The Hanging Gardens
+The one wonder nobody ever found, at 30, 980 (`BABYLON.PLAN.at`): a mountain of terraces 160 m wide with 15 rooms, reached through the Ishtar Gate. Tyler asked for it to be as big as the middle of Atlantis, "really stunning with coral", without palm trees, with a park and a lazy river round it. Dev mode, map, "Travel to", or `EDEN.go()`.
+
+- **Files.** `js/babylon.js` (`BABYLON`): the plan, the ground, the mountain, walls, terraces, stairs. `js/ishtar.js` (`ISHTAR`): gate, street of lions, bridge, winged bulls, the coral tree on top. `js/babylonrooms.js`: what is in the rooms. `js/canalpark.js` (`CANALPARK`): canal, small bridges, reed halls, bowers, coral beds. `js/hanging.js` (`HANGKIT`): the plants. `js/game/babylon.js` (`EDEN`): draws and makes it. `js/game/canal.js` (`LAZY`): the brine, the current, boats, fish and turtles.
+- **Its own space.** 0,0 is the middle, y 0 the paving of the great arch, `GL` (-26) the sea floor, and you come in from +z. It is built with `ATLANTIS.kit` and `MASONRY` like the harbor.
+- **Rooms and doors** are lines in `HOLES` and `R`. The walls you see and bump into both come from them. Put a door in the middle of a bay: solid pillars stand at the edges of the bays.
+- **Surface kinds** 61 baked brick, 62 glazed brick, 63 a band of daisies (`js/game/atlantis.js`).
+- **Plants.** `plant(kind,x,y,z,size,color)` puts one in `green`; `EDEN` plants them by squares, with all leaves close by (`FINE`) and a light shape further away. A new kind needs both (`mk(k,low)`).
+- **The canal** is a loop. `loopAt(s)` gives the spot s metres along it and the way it runs, `loopD(x,z)` how far you are from its middle. In `canalpark.js` everything stands at s and d (metres out from the middle).
+- **The brine.** Heavy salt water lies in the canal as a misty layer, like real brine rivers, because plain water in the sea looked odd (Tyler). Four soft sheets in one mesh. `carry` moves you 2.1 m/s along, floats you on top and turns you with the bends when you let go. You swim faster than it, so it is easy to leave.
+- **The finds** are ten cuttings (`PARTS.babylon`). `TECH.PACKS.babylon` opens four plants to place (`js/game/edenfinds.js`): a proposal, Tyler decides. It is a side pack: nothing waits for it.
+- **Cost** at the dearest spot, a back corner of the canal: about 4.4M triangles on High, 3.3M on Medium, 3.0M on Low.
+- **Checks.** Smoke steps `babylon` and `far babylon` swim into every room, ride the canal all the way round and look for finds stuck in walls. `node tests/find-blinking.js . BABYLON blink` finds walls that would flicker.

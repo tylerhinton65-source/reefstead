@@ -36,6 +36,7 @@ let find='';
 const ALSO={domeM:'house room round',domeS:'house room round bedroom',domeL:'house room round glass big',domeF:'food grow round',roomS:'house',roomM:'house',roomL:'house',grand:'skyline glass',round:'skyscraper skyline',long:'skyscraper skyline',wide:'skyscraper skyline terrace',oval:'skyscraper skyline homes flats balcony',twist:'skyscraper skyline',spire:'skyscraper skyline',lift:'lift',hatch:'door',bulkhead:'door',
   turbine:'electricity',solar:'electricity',solarbig:'electricity panels',geo:'electricity vent heat lava volcano',battery:'electricity storage',batbig:'electricity storage',pylon:'electricity cable',oxygen:'air',filter:'drink',farmdome:'food grow',bigdome:'food grow',bedgrow:'food',plot:'food',fishfarm:'food',
   everin:'light relic atlantis',everout:'light street relic atlantis',
+  edentree:'plant coral garden babylon',edenpillar:'plant coral garden babylon',edenpot:'plant coral garden babylon',edenbowl:'plant vine garden babylon',
   capout:'light glow cave',gemout:'light glow cave',capin:'light glow cave',axotank:'aquarium pet cave noodle',
   wc:'bathroom',tv:'screen',tank:'aquarium',stop:'train',quay:'submarine',lampf:'light',lampp:'light',lampo:'light',flood:'light',stairs:'steps',found:'floor platform',
   workshop:'goods factory shop stock',maker:'goods workshop factory',depotS:'storage store drone delivery supplies mine ore',depot:'storage store drone delivery supplies mine ore',dorm:'beds sleep',canteen:'eat food',gym:'fitness',cinema:'film',juke:'music',bill:'ad sign',billt:'ad sign'};
