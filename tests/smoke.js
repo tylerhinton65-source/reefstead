@@ -209,7 +209,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       if(k=='hollow'||k=='galleon'){if(near.length)bad.push(near.length+' plants in '+k)}else{const own=[...BLOOM.LAND[k].drift,...(BLOOM.LAND[k].sand?.drift||[])].map(d=>d[0]);n[k]=near.filter(q=>own.includes(q.kd)).length;if(n[k]<150)bad.push('only '+n[k]+' in '+k)}
       if(L.some(q=>q.y>F.H(q.x,q.z)+.1))bad.push('a plant hangs in the water in '+k);if(L.some(q=>FLATS.lava(q.x,q.z)<0))bad.push('a plant in the lava')}
     F.load(was);return{...n,fail:bad.join(', ')||0}`);
-  await run('ring chimes',`const was=F.dump(),K=CHIMES,b=PLACES.sites.find(b=>b.t=='ring'),c=Math.cos(b.r),s=Math.sin(b.r),W=(x,y,z)=>[b.x+x*c+z*s,b.y+y,b.z-x*s+z*c],Y=PLACES.list.ring.Y;if(D.in)F.podOut();K.now=true;
+  await run('ring chimes',`WHALE.come();const was=F.dump(),K=CHIMES,b=PLACES.sites.find(b=>b.t=='ring'),c=Math.cos(b.r),s=Math.sin(b.r),W=(x,y,z)=>[b.x+x*c+z*s,b.y+y,b.z-x*s+z*c],Y=PLACES.list.ring.Y;if(D.in)F.podOut();K.now=true;
     const stand=(from,at,n=3)=>{const e=W(...from),t=W(...at),d=t.map((v,i)=>v-e[i]);for(let i=0;i<n;i++){D.on=true;D.in=false;D.dry=false;D.p.set(...e);D.v.set(0,0,0);G.air=99;D.yaw=Math.atan2(-d[0],-d[2]);D.pit=Math.atan2(d[1],Math.hypot(d[0],d[2]));F.step(1/30)}return blocked(...e)};
     K.load({});stand([0,Y+3,15],[0,Y+4,0],20);const labels=[],shut=[];
     // stand before each chime in the wrong order, then in the right one, and use the action button
@@ -243,7 +243,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     // air under the biggest cap, and feet on the island
     const a=K.air[0];at(a.x+a.r*.5,a.y+.8,a.z);want(U.air,'no air under the cap');G.dev=false;G.air=5;for(let i=0;i<30;i++)F.step(1/30);want(!G.story||G.air>5,'the air under the cap does not fill the tank');G.dev=true;
     at(80,-34,-102);for(let i=0;i<60;i++)F.step(1/30);want(U.foot&&U.air,'not standing on the island');
-    U.hum();for(let i=0;i<90;i++)F.step(1/30);want(isFinite(DEEPLIFE.noodle.p.x),'Noodle is lost');const saved=F.dump().deep||'';want(!G.story||/hum/.test(saved),'not saved: '+saved);F.load(JSON.parse(JSON.stringify(F.dump())));
+    // Noodle comes by herself, and the fish keep to the water
+    at(74,-40,-84);const N=DEEPLIFE.noodle;N.next=0;F.step(1/30);want(N.come>0,'Noodle does not come');for(let i=0;i<90;i++)F.step(1/30);want(isFinite(N.p.x),'Noodle is lost');
+    for(const q of DEEPLIFE.schools)for(const f of q.f)if(f.on&&!isFinite(f.p.x+f.yaw))want(0,'a fish is lost');
+    const saved=F.dump().deep||'';want(!G.story||/lake/.test(saved),'not saved: '+saved);F.load(JSON.parse(JSON.stringify(F.dump())));
     F.load(was);const fail=wrong.join('; ');if(fail)throw Error('lantern deep: '+fail);return{lights:n0,saved}`);
   await run('sea lions and tuna',`const was=F.dump(),x=-60,z=40,y=F.H(x,z)+4,keep=()=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);D.pit=0;D.yaw=0;D.dry=false;F.G.air=99};for(let i=0;i<20;i++){keep();F.step(1/30)} // a moment, so it knows there is no roof here any more
     const q=SEALIFE.hello();let there=0,moved=0,close=99;SEALIFE.run();const last=q.p.clone();for(let i=0;i<500;i++){keep();F.step(1/30);moved=Math.max(moved,q.p.distanceTo(last));last.copy(q.p);close=Math.min(close,q.p.distanceTo(cam.position));if(q.there)there++}
