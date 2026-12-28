@@ -121,23 +121,21 @@ const firstAir=()=>fresh()?START:AIR;
 const lamp=()=>has('light')||LOOT.made.has('lamp')?1:.25;
 
 /* ---- kelp: the plants round home, cut with the knife ---- */
-let plants=null,aim=null;
+let plants=null,aim=null; // in NEAR (mines.js), so what you look at most directly wins, ore or kelp
 const wild=()=>plants=plants||decor.filter(d=>d.im&&d.im.material==mKelp).flatMap(d=>d.L);
 // the nearest one, for the tutorial
 const nearKelp=()=>wild().filter(o=>!(o.back>U.uT.value)).map(o=>[Math.hypot(o.x-D.p.x,o.z-D.p.z),o]).sort((a,b)=>a[0]-b[0])[0]?.[1];
-function look(free){
+NEAR.L.push(()=>{
   aim=null;
-  if(!free||!NEEDS.has('blade')||S.kelp>=KELP.most||G.dev)return;
+  if(!NEEDS.has('blade')||S.kelp>=KELP.most||G.dev||D.dry)return null;
   let bs=0;
   for(const o of wild()){
-    const x=o.x-D.p.x,z=o.z-D.p.z;
-    if(Math.abs(x)>KELP.reach||Math.abs(z)>KELP.reach||o.back>U.uT.value)continue;
-    const y=clamp(D.p.y,o.y+.6,o.y+6*o.s)-D.p.y,d=Math.hypot(x,y,z)||1;
-    if(d>KELP.reach||feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r))continue;
-    const c=(x*fw.x+y*fw.y+z*fw.z)/d,v=c-d*.05;
-    if(c>(d<1.8?.2:.75)&&v>bs){bs=v;aim=o}
+    if(Math.abs(o.x-D.p.x)>KELP.reach||Math.abs(o.z-D.p.z)>KELP.reach||o.back>U.uT.value)continue;
+    const v=NEAR.score(o.x,clamp(D.p.y,o.y+.6,o.y+6*o.s),o.z,KELP.reach);
+    if(v>bs&&!feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r)){bs=v;aim=o}
   }
-}
+  return aim&&{v:bs,n:'Cut kelp',f:cut}
+});
 function cut(){
   const o=aim;
   if(!o)return false;
@@ -262,6 +260,6 @@ function loadG(s){
   if(plants)for(const o of plants)o.back=0;
   box.hidden=true
 }
-return{LIST,KELP,S,has,make,lack,list,add,firstAir,lamp,look,cut,nearKelp,row,worn,no,lists,step,toggle,label:()=>aim?'Cut kelp':'',load:loadG,dump:dumpG,
+return{LIST,BASICS,L:LIST.map(q=>({id:q.id=='blade'?'knife':q.id,n:name(q)})),KELP,S,has,make,lack,list,add,firstAir,lamp,nearKelp,row,worn,no,lists,step,toggle,load:loadG,dump:dumpG,
   get open(){return open()},get shown(){return!box.hidden}}
 })();

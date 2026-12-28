@@ -208,8 +208,7 @@ const grapes=(()=>{
 let aimAt=null;
 function look(){
   aimAt=null;
-  if(!D.on||D.in||D.dry||D.sub||ride||hold||bp||sel||G.tgt)return GEAR.look(false);
-  GEAR.look(true);
+  if(!D.on||D.in||D.dry||D.sub||ride||hold||bp||sel||G.tgt)return;
   let bs=0;
   for(const o of grapes.L){
     if(!o.on)continue;
@@ -219,10 +218,10 @@ function look(){
     if(c>(d<2?.1:.6)&&v>bs){bs=v;aimAt=o}
   }
 }
-const label=()=>aimAt?'Cut sea grapes':GEAR.label();
+const label=()=>aimAt?'Cut sea grapes':'';
 function cut(){
   const o=aimAt;
-  if(!o)return GEAR.cut();
+  if(!o)return false;
   if(!has('blade')){say('You need a dive knife to cut this. Make one at the workshop.');return true}
   if(S.forage>=TUNE.forage){say('Your hands are full of sea grapes. Eat some, or take them home.');return true}
   if(TOOLBAR.held=='build'||TOOLBAR.held=='none')TOOLBAR.use('multi');
