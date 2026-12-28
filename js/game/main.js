@@ -427,7 +427,7 @@ function step(dt){
   camera(dt);
   FILM.tidy();
   {
-    const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp,film:FILM.on});
+    const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp||SHOTS.rush,film:FILM.on});
     if(e&&e.region)placeCard(e);
     HOLLOW.step(dt,pt)
   }
