@@ -220,7 +220,7 @@ function model(k){
 }
 // green beside the airlock
 function planter(k){
-  const put=(t,x,y,ry)=>k.at(x,y,0,ry,()=>{const q=ROOMS.ITEMS[t];q.mk(k);if(q.pl)q.pl(k)});
+  const put=(t,x,y,ry)=>k.at(x,y,0,ry,()=>{const q=ROOMS.ITEMS[t];q.mk(k);if(q.pl)ROOMS.both(k,()=>q.pl(k))});
   k.at(-2.42,0,1.86,PI,()=>{
     k.rb(.98,.5,.5,.09,0,.27,0,PEARL,0,0,SATIN);
     k.rb(.9,.06,.44,.03,0,.03,0,INK);
