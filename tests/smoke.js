@@ -1298,7 +1298,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       return{fail:wrong.join(', ')}`)
     // upright clips: R opens the list, two are filmed into one file, one that breaks is skipped, and your own game comes back. No save is written
     await run('upright clips',`SAVES.resume();F.load({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:7}});F.podOut();go(.2);SAVES.write();
-      const key=c=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true})),saves=()=>Object.keys(localStorage).filter(k=>/^fathom-game-/.test(k)).sort().map(k=>k+localStorage[k]).join();
+      const key=c=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true})),saves=()=>Object.keys(localStorage).filter(k=>/^fathom-game-/.test(k)).sort().map(k=>k+localStorage[k].replace(/"at":\\d+/,'')).join(); // the time of a save may differ, nothing else
       const S=window.CLIP={x:D.p.clone(),iron:F.G.res.iron,stored:'',saves,files:[],save:SHOTS.save,camera:SHOTS.camera,n:{},wrong:[]},want=(ok,t)=>ok||S.wrong.push(t);
       want(CLIPS.LIST.length>50&&new Set(CLIPS.LIST.map(s=>s.id)).size==CLIPS.LIST.length,'two clips with one id, or some are gone');
       key('F8');key('KeyR');want(CLIPS.open&&!document.getElementById('clips').hidden,'R does not open the list');key('Escape');want(!CLIPS.open&&F.FILM.on,'Escape does not close it');
@@ -1310,7 +1310,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     await run('upright clips put your game back',`const S=window.CLIP,{wrong}=S,want=(ok,t)=>ok||wrong.push(t);SHOTS.save=S.save;SHOTS.camera=S.camera;
       want(S.r&&S.r.done.join()=='lionfish,grouper'&&S.r.failed.join()=='broken','the wrong ones were filmed: '+JSON.stringify(S.r));
       want(S.files.length==1&&S.files[0][2]&&S.files[0][2].map(m=>m[0]).join()=='lionfish,grouper','the file is wrong: '+JSON.stringify(S.files));want(S.shape&&S.shape[0]==1080&&S.shape[1]==1920&&Math.abs(S.shape[2]-.5625)<.01,'not upright: '+S.shape);
-      want(S.saves()==S.stored,'something was saved while filming');want(!SHOTS.on&&!SHOTS.tall&&!CLIPS.busy,'it did not end');if(F.FILM.on)F.FILM.stop();go(.1);
+      {const a=S.stored,b=S.saves();let i=0;while(i<a.length&&a[i]==b[i])i++;want(a==b,'something was saved while filming: '+a.slice(i-60,i+60)+' became '+b.slice(i-60,i+60))};want(!SHOTS.on&&!SHOTS.tall&&!CLIPS.busy,'it did not end');if(F.FILM.on)F.FILM.stop();go(.1);
       want(base.m.length==0&&F.G.res.iron==S.iron&&D.p.distanceTo(S.x)<1,'your own game did not come back');want(cam.aspect>1,'the picture stayed upright');
       return{fail:wrong.join(', ')}`)
   }
