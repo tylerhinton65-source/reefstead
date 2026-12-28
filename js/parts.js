@@ -478,8 +478,8 @@ const cave={n:'The Lantern Deep',one:'light seed',more:'light seeds',L:[
       glow(k,ball(.07,14),0,.28,0,0,0,0,SUN);
       for(const s of[-1,1])gold(k,ring(.06,.012,18),s*.22,.02,0,0,PI/2)
     }},
-  {name:'Seed that hums back',room:'the top of the tall pink mushroom',at:deep(79.2,-22.1,-10.8),
-    txt:'Hum to it and it hums back, a little better than you did.',
+  {name:'Seed with a bell in it',room:'the top of the tall pink mushroom',at:deep(79.2,-22.1,-10.8),
+    txt:'It rings by itself, once an hour, roughly. It has never been right.',
     mk(k){
       glow(k,ball(.17,20).scale(1,1.45,1),0,0,0,0,0,0,'#ffd0e8');
       for(let i=0;i<6;i++){const a=i/6*TAU;stem(k,[[S(a)*.02,-.27,C(a)*.02],[S(a)*.2,-.12,C(a)*.2],[S(a+.4)*.23,.1,C(a+.4)*.23],[S(a+.8)*.1,.3,C(a+.8)*.1]],.012)}
@@ -517,7 +517,7 @@ const cave={n:'The Lantern Deep',one:'light seed',more:'light seeds',L:[
       for(let i=0;i<8;i++){const a=i/8*TAU;gold(k,gem(.03),S(a)*.27,0,C(a)*.27,0,0,0,PALE)}
     }},
   {name:'Record of one long note',room:'the camp, by the folding chair',at:deep(78.4,-35.7,-100.9),
-    txt:'Side A: the mushrooms, humming. Side B: Noodle, trying to join in.',
+    txt:'Side A: Noodle, singing. Side B: Noodle, singing, but louder.',
     mk(k){
       gold(k,rod(.3,.02),0,0,0,PI/2,0,0,'#5a4a8a');
       for(let i=0;i<4;i++)glow(k,ring(.12+i*.045,.006),0,0,.012,0,0,0,i%2?AQUA:'#c9a7ff');

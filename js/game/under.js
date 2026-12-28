@@ -7,7 +7,7 @@
    UNDER.air: you can breathe here. UNDER.deep: only the caves are drawn. UNDER.label(), UNDER.act(): the action button.
    UNDER.where: '', 'wood', 'vault', 'lake' or 'river'. Which ones you have seen is saved as `deep`. */
 const UNDER=(()=>{
-const TAU=Math.PI*2,K=DEEPKIT,site=PLACES.sites.find(b=>b.t=='cave'),O=site||{x:0,y:-1e5,z:0},MAKE=coarse?70:130;
+const TAU=Math.PI*2,K=DEEPKIT,site=PLACES.sites.find(b=>b.t=='cave'),O=site||{x:0,y:-1e5,z:0},MAKE=coarse?110:260;
 const DOWN=-10.5,LV=O.y+K.LEVEL; // below DOWN the way in has turned a corner, and nothing outside can be seen
 const g=new T.Group,mouth=new T.Group;
 g.position.set(O.x,O.y,O.z);
@@ -18,16 +18,16 @@ scene.add(g,mouth);
 /* ---- one effect for everything that stands still: the light of all lamps is already in the corners ---- */
 const u={
   uT:U.uT,uP:{value:new T.Vector3},uTorch:{value:0},uF:{value:new T.Vector3(0,0,1)},uFogC:{value:new T.Color('#04101c')},uFogD:{value:.012},
-  uHum:{value:new T.Vector4(0,0,0,-99)},uHumK:{value:0},uClip:{value:-1e6},uFine:{value:1}
+  uWave:{value:new T.Vector4(0,0,0,-99)},uWaveK:{value:0},uClip:{value:-1e6},uFine:{value:1}
 };
 const NOISE=`float h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 vec4 n4(vec3 x){vec3 i=floor(x),f=fract(x),w=f*f*(3.-2.*f),d=6.*f*(1.-f);vec2 e=vec2(0.,1.);
   float a=h3(i),b=h3(i+e.yxx),c=h3(i+e.xyx),q=h3(i+e.yyx),k=h3(i+e.xxy),l=h3(i+e.yxy),m=h3(i+e.xyy),n=h3(i+e.yyy);
   float k1=b-a,k2=c-a,k3=k-a,k4=a-b-c+q,k5=a-c-k+m,k6=a-b-k+l,k7=-a+b+c-q+k-l-m+n;
   return vec4(d*vec3(k1+k4*w.y+k6*w.z+k7*w.y*w.z,k2+k5*w.z+k4*w.x+k7*w.z*w.x,k3+k6*w.x+k5*w.y+k7*w.x*w.y),a+k1*w.x+k2*w.y+k3*w.z+k4*w.x*w.y+k5*w.y*w.z+k6*w.z*w.x+k7*w.x*w.y*w.z);}`;
-const LOOK=`uniform vec3 uP,uF,uFogC;uniform float uT,uTorch,uFogD,uHumK,uFine;uniform vec4 uHum;
+const LOOK=`uniform vec3 uP,uF,uFogC;uniform float uT,uTorch,uFogD,uWaveK,uFine;uniform vec4 uWave;
 vec3 misty(vec3 c,float d){return mix(uFogC,c,exp(-uFogD*uFogD*d*d));}
-float hum(vec3 p){float q=(distance(p,uHum.xyz)-uHum.w)/5.;return uHumK*exp(-q*q);}`;
+float wave(vec3 p){float q=(distance(p,uWave.xyz)-uWave.w)/5.;return uWaveK*exp(-q*q);}`;
 const cave=(o={})=>new T.ShaderMaterial({uniforms:u,...o,
   vertexShader:`attribute vec3 color,mk,lit,dir;
   #ifdef USE_INSTANCING
@@ -51,7 +51,7 @@ const cave=(o={})=>new T.ShaderMaterial({uniforms:u,...o,
     if(vP.y<uClip)discard;
     vec3 E=cameraPosition-vP,N=normalize(vN);float d=length(E);E/=d;
     if(!gl_FrontFacing)N=-N;
-    float near=exp(-dot(vP-uP,vP-uP)*.028),hm=hum(vP),k=vM.y,wet=.0;
+    float near=exp(-dot(vP-uP,vP-uP)*.028),wv=wave(vP),k=vM.y,wet=.0;
     vec3 c=vC,add=vec3(0.);
     if(k>7.5&&k<8.5){ // rock. Its colour says how much of each: veins, stars, moss
       vec4 a=n4(vP*vec3(.42,.6,.42)),b=n4(vP*1.7+a.w*2.);
@@ -65,16 +65,16 @@ const cave=(o={})=>new T.ShaderMaterial({uniforms:u,...o,
       float line=smoothstep(w,w*.3,r)+exp(-r*2.2)*.16+(smoothstep(w*.7,w*.2,r2)*.7+exp(-r2*4.)*.1)*smoothstep(3.2,.4,r);
       float run=.45+.55*sin(uT*.7-vP.y*.5+a.w*9.+vP.x*.12);
       vec3 vein=mix(vec3(.12,.95,.85),vec3(.62,.3,1.),smoothstep(.35,.65,n4(vP*.03+3.).w));
-      add+=vein*line*vC.x*(.35+.9*run*run+2.2*near+3.*hm);
+      add+=vein*line*vC.x*(.35+.9*run*run+2.2*near+3.*wv);
       // glowworms: a dot in some of the cells
       vec3 q=vP*1.25,id=floor(q);float h=h3(id),s=smoothstep(.70,.72,h)*vC.y;
       vec3 o=fract(q)-.5-(vec3(h3(id+3.),h3(id+7.),h3(id+11.))-.5)*.55;
       float R=min(.34,.05+.1*fract(h*37.)+d*.0024),tw=.6+.4*sin(uT*(.5+h)+h*600.);
-      add+=mix(vec3(.45,.85,1.),vec3(.75,1.,.85),fract(h*91.))*s*smoothstep(R,R*.25,length(o))*tw*(1.5+2.*fract(h*17.)+4.*hm);
+      add+=mix(vec3(.45,.85,1.),vec3(.75,1.,.85),fract(h*91.))*s*smoothstep(R,R*.25,length(o))*tw*(1.5+2.*fract(h*17.)+4.*wv);
       // glowing moss: dots that wake up when you come near
       vec2 z=vP.xz*3.4+b.xy*.35,iz=floor(z);float hz=h3(vec3(iz,2.)),R2=.07+.13*fract(hz*57.)*fract(hz*57.);
       float dm=smoothstep(R2,R2*.3,length(fract(z)-.5-(vec2(h3(vec3(iz,5.)),h3(vec3(iz,9.)))-.5)*.7))*step(.5,hz)*exp(-d*.06)*smoothstep(.45,.75,abs(normalize(cross(dFdx(vP),dFdy(vP))).y)); // flat ground only: on a wall the dots would be long streaks
-      add+=vC.z*(mix(vec3(.1,.9,.75),vec3(.4,.6,1.),hz)*dm*(.5+1.6*near+2.*hm)+mix(vec3(.05,.7,.6),vec3(.2,.35,.9),b.w)*(.03+.09*near)*(.4+a.w));
+      add+=vC.z*(mix(vec3(.1,.9,.75),vec3(.4,.6,1.),hz)*dm*(.5+1.6*near+2.*wv)+mix(vec3(.05,.7,.6),vec3(.2,.35,.9),b.w)*(.03+.09*near)*(.4+a.w));
     }
     float nl=max(dot(N,normalize(vD+1e-4)),0.),dl=length(vD),nv=max(dot(N,E),0.);
     vec3 L=vL*mix(1.,.35+1.35*nl,dl);
@@ -88,15 +88,15 @@ const cave=(o={})=>new T.ShaderMaterial({uniforms:u,...o,
       // planes of light deep inside, that slide as you move past
       vec3 ax=normalize(vec3(.6,1.,-.4));float pl=abs(fract(dot(Q,ax)*.33+dot(T,ax)*1.7)-.5),shard=smoothstep(.12,.0,pl)*in2;
       vec3 deepc=c*c*.4;float ed=min(vM.z,1.-vM.z),line=smoothstep(.05+d*.0015,.0,ed),bev=smoothstep(.3,.0,ed);
-      o=mix(deepc,c,in1*.55+in2*.3)*(.22+.55*vM.x*(1.+.6*near+2.6*hm))+c*(L*.38+lamp*.7);
-      o+=mix(c,vec3(1.),.35)*(shard*.5+f*.7+line*.75+bev*.16)*(.7+.5*near+2.*hm)+vL*pow(max(dot(N,H),0.),50.)*dl*1.3;
+      o=mix(deepc,c,in1*.55+in2*.3)*(.22+.55*vM.x*(1.+.6*near+2.6*wv))+c*(L*.38+lamp*.7);
+      o+=mix(c,vec3(1.),.35)*(shard*.5+f*.7+line*.75+bev*.16)*(.7+.5*near+2.*wv)+vL*pow(max(dot(N,H),0.),50.)*dl*1.3;
       o+=vec3(1.)*pow(max(dot(N,normalize(E-uF*.6)),0.),90.)*t*1.4;
     }else{
       float rim=pow(1.-nv,3.);
       o=c*(L+lamp)+add+vL*wet*pow(max(dot(N,H),0.),26.)*dl*1.3+wet*lamp*pow(max(dot(N,E),0.),20.)*.6;
-      float gl=vM.x*(1.+1.1*near+2.6*hm);
+      float gl=vM.x*(1.+1.1*near+2.6*wv);
       o+=c*gl*1.05;
-      if(k>30.5){vec4 z=n4(vP*vec3(1.1,.5,1.1));o=c*(L*.85+lamp)*(.55+.7*z.w)+c*(gl*(.35+.8*smoothstep(.35,.8,z.w))+rim*.75*(1.+2.*hm))+vL*pow(max(dot(N,H),0.),14.)*dl*.35;} // caps: light shines through
+      if(k>30.5){vec4 z=n4(vP*vec3(1.1,.5,1.1));o=c*(L*.85+lamp)*(.55+.7*z.w)+c*(gl*(.35+.8*smoothstep(.35,.8,z.w))+rim*.75*(1.+2.*wv))+vL*pow(max(dot(N,H),0.),14.)*dl*.35;} // caps: light shines through
       else if(k>8.5)o+=c*rim*.35*(1.+vM.x*2.);
     }
     gl_FragColor=vec4(misty(o,d),1.);
@@ -125,7 +125,7 @@ const water=o=>new T.ShaderMaterial({uniforms:{...uw,...o},transparent:true,dept
         mirror+=vec3(.5,.9,1.)*step(.72,h)*smoothstep(.3,.05,length(fract(z)-.5))*exp(-d*.09);
       }
       // small lights in the water where it moves, most of them round you
-      float sp=smoothstep(.62,.8,b.w)*(.06+1.1*exp(-r*r*.05)*uStep+2.*hum(vP));
+      float sp=smoothstep(.62,.8,b.w)*(.06+1.1*exp(-r*r*.05)*uStep+2.*wave(vP));
       c=mix(uTint*.12,mirror,clamp(F*1.15+.18,0.,1.))+vec3(.15,.85,.9)*sp;al=mix(.62,1.,F);
     }else{
       float F=smoothstep(.75,.45,-E.y);
@@ -144,7 +144,7 @@ const mSpore=new T.ShaderMaterial({uniforms:{...u,px:mHalo.uniforms.px,map:mHalo
     if(size>0.)p+=vec3(sin(uT*.21+k),sin(uT*.17+k*1.7)*.8,cos(uT*.19+k*.6))*1.3;
     else{float f=fract(uT*.11+k);p+=flow*(f-.5);vC=vec3(sin(f*3.14159));}
     vec4 w=modelMatrix*vec4(p,1.),q=viewMatrix*w;float d=-q.z,b=.35+.65*pow(.5+.5*sin(uT*.8+k*4.),3.);
-    vC=color*(size>0.?b:vC.x*.9)*exp(-uFogD*uFogD*d*d)*(1.+3.*hum(w.xyz))*smoothstep(.3,1.5,d);
+    vC=color*(size>0.?b:vC.x*.9)*exp(-uFogD*uFogD*d*d)*(1.+3.*wave(w.xyz))*smoothstep(.3,1.5,d);
     gl_PointSize=clamp(abs(size)*px/max(d,.1)*.11,1.5,60.);gl_Position=projectionMatrix*q;
   }`,
   fragmentShader:'uniform sampler2D map;varying vec3 vC;void main(){gl_FragColor=vec4(vC*texture2D(map,gl_PointCoord).a,1.);}'});
@@ -162,7 +162,7 @@ const mSpore=new T.ShaderMaterial({uniforms:{...u,px:mHalo.uniforms.px,map:mHalo
 
 /* ---- making it ---- */
 const pieces=[],seen=new Set;
-let made=false,work=null,open=false,busy=0;
+let made=false,work=null,open=false,busy=0,door=false; // door: the way in is there, down to its first bend
 const tile=24,vA=new T.Vector3,vB=new T.Vector3,mA=new T.Matrix4,qA=new T.Quaternion,UPV=new T.Vector3(0,1,0),cA=new T.Color;
 function add(geo,mat,far=1e9,on=g){
   const m=new T.Mesh(geo,mat);
@@ -186,13 +186,18 @@ function*make(){
   // rock, nearest to the way in first
   const st=coarse?1.3:level?.95:.75,n=Math.round(tile/st),s=tile/n,L=[];
   for(let x=-14;x<176;x+=tile)for(let y=-86;y<6;y+=tile)for(let z=-166;z<74;z+=tile)L.push([x,y,z,Math.hypot(x+12,(y+22)*1.5,z+12)]);
-  L.sort((a,b)=>a[3]-b[3]);
+  const way=a=>a[1]>-24&&a[0]<12&&a[2]>-40;
+  L.sort((a,b)=>way(b)-way(a)||a[3]-b[3]);
   for(const a of L){
+    if(!door&&!way(a)){
+      rim();
+      door=true
+    }
     const it=K.rock(a,n,s);
     let r;
     while(!(r=it.next()).done)yield;
     if(!r.value)continue;
-    const top=a[1]>-24&&a[0]<12&&a[2]>-40;
+    const top=way(a);
     if(top)trim(r.value);
     const l=K.lit(r.value,true);
     while(!(r=l.next()).done)yield;
@@ -222,7 +227,6 @@ function*make(){
   yield*sow();
   pools();
   dust();
-  rim();
   DEEPLIFE.make(g,{mCave,u,K});
   yield*DEEPLIFE.camp(kitted);
   TECH.dress('cave')
@@ -446,7 +450,7 @@ api.flow=(p,dt,hit)=>{
 
 /* ---- only the caves are drawn while you are down there. That gives them the whole budget of the sea ---- */
 function keepers(){
-  const L=new Set([cam,g,mouth,bub.m,specks,beam.m,beam.b,LOOT.gleam,...PLACES.items.filter(q=>q.y<O.y-12).map(q=>q.m)]);
+  const L=new Set([cam,g,mouth,DEEPLIFE.shoal,bub.m,specks,beam.m,beam.b,LOOT.gleam,...PLACES.items.filter(q=>q.y<O.y-12).map(q=>q.m)]);
   for(const o of scene.children)o.traverse(q=>{if(q.isLight||q==sun.target)L.add(o)});
   for(const q of LOOT.items)if(q.where=='cave'&&q.y<O.y-12)L.add(q.g);
   return scene.children.filter(o=>L.has(o))
@@ -532,24 +536,11 @@ function mirror(){
 }
 const lakeSphere=new T.Sphere,frust=new T.Frustum,lightsOf=new Set;
 
-/* ---- hum to a mushroom, and the light runs through all of them (the botanist's first note says so) ---- */
-let nearCap=null,humR=99;
-api.label=()=>nearCap?'Hum to it':'';
-api.hum=()=>{
-  humR=0;
-  u.uHum.value.set(cam.position.x,cam.position.y,cam.position.z,0);
-  SOUND.hum();
-  DEEPLIFE.hum();
-  if(!seen.has('hum')){
-    seen.add('hum');
-    say('They heard you. All of them');
-    save()
-  }
-};
-api.act=()=>{
-  if(!nearCap)return false;
-  api.hum();
-  return true
+/* ---- when Noodle sings, a wave of light runs out from her through the caves ---- */
+let waveR=99;
+api.wave=(x,y,z)=>{
+  waveR=0;
+  u.uWave.value.set(O.x+x,O.y+y,O.z+z,0)
 };
 const NAMES={wood:['The Lantern Deep','Somebody left the lights on'],vault:['The Crystal Vault','It was busy growing. Mind your head'],lake:['The Starry Lake','No sky for a mile, and all these stars'],river:['The River of Light','No swimming needed']};
 
@@ -560,8 +551,9 @@ api.step=(dt,t)=>{
   if(!made){
     if(!inside&&(far>MAKE||menuUp))return;
     work||=make();
-    const t0=performance.now(),ms=api.now||inside&&y<DOWN?1e9:inside?25:far<50?10:5;
-    while(performance.now()-t0<ms){
+    const t0=performance.now(),ms=api.now||inside&&y<DOWN?1e9:inside?25:far<60?10:5;
+    // the crack in the floor is never seen without its walls: if you got here faster than they were made, they come first
+    while(performance.now()-t0<ms||!door&&far<60){
       if(work.next().done){
         made=true;
         work=null;
@@ -570,11 +562,12 @@ api.step=(dt,t)=>{
         break
       }
     }
-    if(!made&&!inside)return
+    if(!door)return
   }
   open=true;
   mouth.visible=far<70||inside;
   g.visible=inside&&y<-3;
+  DEEPLIFE.shoal.visible=made&&g.visible;
   const was=deep;
   deep=made&&inside&&y<DOWN;
   if(was!=deep){
@@ -585,7 +578,7 @@ api.step=(dt,t)=>{
   api.where=now;
   busy=was!=deep&&!was&&y<-20;
   mood(dt,inside?ss(-1.5,DOWN,y):0);
-  if(!inside&&far>70){nearCap=null;api.air=api.out=false;return}
+  if(!inside&&far>70){api.air=api.out=false;return}
   u.uFine.value=coarse||level>2?0:1;
   u.uP.value.copy(p);
   u.uF.value.set(0,0,-1).transformDirection(cam.matrixWorld);
@@ -593,21 +586,13 @@ api.step=(dt,t)=>{
   u.uFogC.value.copy(scene.fog.color);
   u.uFogD.value=scene.fog.density;
   uw.uStep.value=mix(uw.uStep.value,D.on&&Math.abs(p.y-LV)<2.4&&!api.foot?clamp(D.v.length()/3,.15,1):0,Math.min(1,dt*2));
-  humR+=dt*19;
-  u.uHum.value.w=humR;
-  u.uHumK.value=.5*ss(170,60,humR);
+  waveR+=dt*19;
+  u.uWave.value.w=waveR;
+  u.uWaveK.value=.5*ss(170,60,waveR);
   if(lake)lake.visible=inside&&(now=='lake'||now=='wood'&&p.z<O.z-20||now=='river'||!now);
   if(inside){
     for(const q of pieces)q.m.visible=q.far>1e8||Math.hypot(q.c.x+O.x-p.x,q.c.y+O.y-p.y,q.c.z+O.z-p.z)-q.r<q.far*(level>2?.6:1);
     DEEPLIFE.step(dt,t,api)
-  }
-  // which mushroom is close enough to hear you
-  nearCap=null;
-  if(D.on&&!D.sub&&!D.in&&!D.dry&&!ride&&!menuUp&&!FILM.on&&!hold&&!bp&&!sel&&deep&&humR>40){
-    for(const m of K.giants){
-      const X=O.x+m.x+m.lx-p.x,Y=O.y+m.y+m.h-p.y,Z=O.z+m.z+m.lz-p.z,h=Math.hypot(X,Z);
-      if(h<m.R+2.5&&Math.abs(Y)<m.R*.6+3||Math.hypot(O.x+m.x-p.x,O.z+m.z-p.z)<m.R*.2+2.6&&Y>0&&p.y>O.y+m.y-1){nearCap=m;break}
-    }
   }
   if(now&&deep&&!menuUp&&!FILM.on&&!seen.has(now)){
     seen.add(now);

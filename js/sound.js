@@ -651,24 +651,7 @@ const bones=t=>{
     soft(t+.3+i*.22,f,v*.7,9,N.wet)
   })
 };
-// The Lantern Deep (js/game/under.js): you hum to a mushroom, and the caves answer, further and further away
-const hum=t=>{
-  const f=pick([146.8,164.8,196]);
-  // you: closed lips, a slow start and a little waver
-  for(const[h,a]of[[1,.13],[2,.045],[3,.018]]){
-    const g=gain(0,filt('lowpass',900,.4,N.fx)),o=osc('sine',f*h,g,t,t+2.6);
-    o.frequency.setValueAtTime(f*h*.97,t);
-    o.frequency.linearRampToValueAtTime(f*h,t+.25);
-    osc('sine',5,gain(f*h*.006,o.frequency),t,t+2.6);
-    env(g,t,.28,a,1,1)
-  }
-  // them: soft notes that open into a chord
-  [[1,.9,-.3],[1.5,1.5,.4],[2,2.1,-.5],[2.52,2.8,.6],[3,3.6,-.7],[4,4.5,.7],[5.04,5.4,0]].forEach(([r,at,side],i)=>{
-    soft(t+at,f*r,.055-.005*i,5.5,pan(side,N.wet));
-    if(i<4)soft(t+at,f*r,.03,4,pan(side,N.fx))
-  })
-};
-// something very big and very friendly, singing with its mouth shut
+// Noodle in the Lantern Deep (js/game/deeplife.js): something very big and very friendly, singing with its mouth shut
 const croon=(t,k=1,at=0)=>{
   const p=pan(at,N.wet);
   [[110,0,1.6],[138.6,1.4,1.5],[123.5,2.7,2.4]].forEach(([f,d,l])=>{
@@ -680,7 +663,7 @@ const croon=(t,k=1,at=0)=>{
     }
   })
 };
-Object.assign(api,{hum:live(hum),croon:live(croon),heart:live(heartbeat),bones:live(bones),chime:live(chime),sing:live(sing),wake:live(wake),veil:live(veil),grunt:live(grunt),bark:live(bark),bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
+Object.assign(api,{croon:live(croon),heart:live(heartbeat),bones:live(bones),chime:live(chime),sing:live(sing),wake:live(wake),veil:live(veil),grunt:live(grunt),bark:live(bark),bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
  clicks:live(t=>{for(let i=0;i<9;i++)bell(t+i*.05+rnd(0,.02),rnd(2400,3300),.02,N.wet,[[1,1,1]],.03);for(const[d,a,b]of[[.6,1300,3000],[.95,2600,1500]]){const g=gain(0,N.wet),o=osc('sine',a,g,t+d,t+d+.5);o.frequency.setValueAtTime(a,t+d);o.frequency.exponentialRampToValueAtTime(b,t+d+.3);env(g,t+d,.04,.035,.05,.3)}}),
  tone:live((t,f,v=.04,at=.01,dc=.4)=>soft(t,f,v,dc,N.fx)),pick:()=>api.play('grab'),store:()=>api.play('stored'),place:()=>api.play('build'),door:()=>api.play('hatch'),found:()=>api.play('place'),warn:()=>api.play('low'),alarm:()=>api.play('alarm')});
 // for tests: run it without a speaker
