@@ -139,9 +139,10 @@ function plan(m,style,seed,skip){
     // what is here already
     was=base.it.filter(q=>!q.out&&!ITEMS[q.t].wall&&!(skip||[]).includes(q)&&Math.abs(q.y-y)<1&&cellAt(q.x,q.y+.4,q.z)?.m==m),
     // the way in from each door, to where you can walk round
-    ways=cellsOf(m).flatMap(([i,k])=>[0,1,2,3].filter(d=>way(edge(m,i,k,d))).map(d=>{
-      const a=angleOf(m,i,k,d),A=[X+Math.sin(a)*R,Z+Math.cos(a)*R],q=n?R-2.1:.2;
-      return[A,[X+Math.sin(a)*q,Z+Math.cos(a)*q]]
+    ways=cellsOf(m).flatMap(([i,k])=>[0,1,2,3].filter(d=>way(edge(m,i,k,d))).flatMap(d=>{
+      // straight in for a step, then towards the middle
+      const o=hatchAt(m)[0],to=v=>[i*CE+DX[d]*v,k*CE+DZ[d]*v],A=to(o+1),B=to(o-(n?.7:.9)),f=n?Math.min(1,(R-2.4)/Math.hypot(B[0]-X,B[1]-Z)):.2;
+      return[[A,B],[B,[X+(B[0]-X)*f,Z+(B[1]-Z)*f]]]
     })),
     off=([x,z],[[a,b],[c,d]])=>{const u=c-a,v=d-b,t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v||1),0,1);return Math.hypot(x-a-u*t,z-b-v*t)};
   function free(L,mid){
