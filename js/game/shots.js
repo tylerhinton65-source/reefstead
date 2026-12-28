@@ -154,6 +154,9 @@ const plain=(time=.42)=>{
   swim()
 };
 const town=(time=.42,skip=['mjerry'])=>{
+  // the one square farm dome in there becomes a round one, like in a new game
+  const old=SHOWCASE.TOWNS.flat().find(m=>m[0]=='farmdome');
+  if(old)old[0]='domeF';
   SHOWCASE.stage(time,skip); // Tyler, Dec 27: Jerry's statue stays out of the pictures
   swim()
 };
@@ -497,25 +500,26 @@ LIST.push({name:'Atlantis wakes up',no:2,sec:6.7,async set(){
 }});
 
 LIST.push({name:'The first dome',no:3,sec:3.5,async set(){
-  // a small starter base: a glass dome, then a corridor, a room and a place to grow food
-  const P=[['farmdome',-7,1,0,{}],['hall',-5,1,1,{}],['roomL',-4,1,0,{'-4,1,2':'hatch','-3,1,0':'pano','-3,2,0':'pano','-4,2,0':'pano','-3,1,1':'pano','-3,2,1':'pano'}],['hall',-6,0,0,{}],['roomS',-6,-1,0,{'-6,-1,1':'pano','-6,-1,3':'pano'}]];
-  const y=Math.max(...P.flatMap(([t,i,k])=>cellsOf({t,i,k,l:0,r:0}).map(c=>LEVEL.seat(c[0],c[1])[0])))+1.1;
+  // a small starter base: a solid dome in the middle, the farm on one side, a big glass dome on the other, and a bedroom behind
+  const P=[['domeM',-6,2,0,{'-5,3,0':'hatch','-6,2,2':'solid'}],['hall',-7,2,1,{}],['domeF',-9,2,0,{}],['hall',-4,2,1,{}],['domeL',-3,1,0,{}],['hall',-2,4,0,{}],['domeS',-2,5,0,{'-2,5,1':'win'}]];
+  const STEPS=[0,1,3,5,7]; // how many of them stand after each beat
+  const y=Math.max(...P.flatMap(([t,i,k])=>cellsOf({t,i,k,l:0,r:0}).map(c=>LEVEL.seat(c[0],c[1])[0])))+.95;
   this.base=n=>{
     load({v:1,story:1,time:.42,best:0,b:n?[['turbine',-46,-2,0,0],['turbine',-50,20,0,0]]:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
-      base:{m:P.slice(0,n).map(([t,i,k,r,w])=>[t,i,k,0,y,r,w]),f:[],it:[],food:20}});
+      base:{m:P.slice(0,STEPS[n]).map(([t,i,k,r,w])=>[t,i,k,0,y,r,w]),f:[],it:[],food:20}});
     swim();
     this.pose(this.t||0);
     D.p.copy(out.p);
     step(1/240)
   };
-  this.pose=flight([[-38,y+4.6,27],[-34,y+4.2,25],[-30,y+3.8,23]],[[-27,y+1.6,6],[-24.5,y+1.6,6]],this.sec);
+  this.pose=flight([[-30,y+8.5,37],[-27,y+8,37],[-23.5,y+7.4,36.5]],[[-26,y+.6,12],[-24,y+.6,12]],this.sec);
   this.n=0;
   this.base(0);
   await settle(5)
 },each(t){
   this.t=t;
   hold(.42);
-  const n=Math.min(5,Math.floor((t-.25)/BEAT+1+1e-6)); // one on every beat, the first as the shot is cut in
+  const n=Math.min(4,Math.floor((t-.25)/BEAT+1+1e-6)); // one on every beat, the first as the shot is cut in
   if(n>this.n)this.base(this.n=n)
 }});
 
@@ -537,11 +541,7 @@ LIST.push({name:'Life inside, the whale at the window',whale:1,no:4,px:1.5,sec:4
   const m=floorOf('twist',5),[x,y,z]=middle(m);
   this.pose=flight([[x-2.2,y+1.62,z+.4],[x-1.2,y+1.62,z+2.2],[x-.4,y+1.62,z+3.3]],[[x+2,y+2,z+30],[x-5,y+6.5,z+30]],this.sec,.6);
   await settle(6);
-  // at the window, but well inside it
-  let far=5.1;
-  while(far>2&&!(canStand(x-3.3,z+far+.55,y)&&canStand(x-3.3,z+far,y)))far-=.1;
-  this.far=far;
-  person(2,x-3.3,y,z+far,0,'stand');
+  person(2,x-2.7,y,z+4.1,0,'stand'); // at the window, but well inside it
   // the whale steers by where you are, so stand at the window
   D.dry=true;
   D.feet=y;
@@ -585,7 +585,7 @@ LIST.push({name:'The sub turns at sunset',no:9,px:1.5,sec:4.5,async set(){
 LIST.push({name:'The sunken harbor',no:11,sec:2.75,async set(){
   plain(.42);
   PORT.go();
-  this.pose=flight(local(HARBOR,[[-8,176,52],[-6,166,47],[-3,157,43]]),local(HARBOR,[[6,60,16],[7,56,16]]),this.sec);
+  this.pose=flight(local(HARBOR,[[-10,158,43],[-6,149,40],[-2,141,37]]),local(HARBOR,[[6,60,16],[7,56,16]]),this.sec);
   await settle(9)
 },each(){hold(.42)}});
 
