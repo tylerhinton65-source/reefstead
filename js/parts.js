@@ -346,7 +346,7 @@ const atlantis={n:'Atlantis',one:'fragment',more:'fragments',L:[
       cog(k,.12,9,0,PALE);
       for(const s of[-1,1])gold(k,ball(.035),0,s*.29)
     }},
-  {name:'The shortest book',room:'the keeper\'s study, upstairs in the great library',at:inF(wing(3),4.6,9.5,22),
+  {name:'The shortest book',room:'the keeper\'s study, upstairs in the great library',at:inF(wing(3),4.8,9.5,23.3),
     txt:'It was kept behind bronze bars. It has one page, and the page says: look up.',
     mk(k){
       for(const s of[-1,1]){gold(k,slab(.3,.03,.4),s*.15,-.02,0,.5,0,s*.25,'#7a2e2a');gold(k,slab(.27,.04,.36),s*.14,.015,.01,.5,0,s*.25,'#f0e6c8');glow(k,slab(.13,.01,.02),s*.14,.045,.02,.5,0,s*.25)}
