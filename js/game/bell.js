@@ -1,10 +1,10 @@
 /* ---------- The diving bell: how new people come to live with you ----------
-   Survival only. You build a landing pad (`pad`, an item outside). A boat stops overhead, lowers a bell on a cable, the door slides
-   open and up to three people walk out with their suitcases. The first three come by themselves once the base is ready (colony.js).
-   After that you call the bell from the pad, when there are beds and air for more people and life is good here (TOWN).
+   Survival only. You build an arrivals dock (`pad`, an item outside). A boat stops overhead, lowers a bell on a cable, the door slides
+   open and up to three people walk out with their suitcases. Who comes is up to you: people ask, you accept or turn down each one
+   (guests.js), and the boat brings whoever you accepted.
    - One trip at a time, in `trip`. Its `at` goes come, down, wait, open, shut, up, go; `t` is the seconds since that began.
-   - The people only exist from the moment the door opens (COLONY.land). A game closed before that has lost nothing: the first three
-     come again, and anyone else can be called again. So a trip is never saved.
+   - The people only exist from the moment the door opens (COLONY.land). A game closed before that has lost nothing: whoever you
+     accepted comes again. So a trip is never saved.
    Models: js/bell.js. */
 const BELL=(()=>{
 const TUNE={
@@ -32,7 +32,7 @@ function blocked(x,y,z){
   return''
 }
 ROOMS.ITEMS.pad={
-  n:'Landing pad',w:RAD*2+.2,d:RAD*2+.2,h:3.2,out:1,round:1,legs:1.7,
+  n:'Arrivals dock',w:RAD*2+.2,d:RAD*2+.2,h:3.2,out:1,round:1,legs:1.7,
   gap:h=>h<TOP?0:99, // only the deck is solid: you can swim over it and under the arch
   mk:BELLKIT.pad,clear:blocked,verb,use,text
 };
@@ -52,31 +52,18 @@ function make(){
 }
 
 /* ---- who can come ---- */
-// how many people there is room for now, and if none, why
-function room(){
-  if(trip)return{n:0,why:trip.n?'The bell is on its way.':'The boat is overhead.'};
-  if(!COLONY.here)return{n:0,why:COLONY.ready()?COLONY.night()?'Your first three people come down here in the morning.':'Your first three people are on their way.':
-    'Your first three people come down here, once your base has power, oxygen, clean water and a door.'};
-  if(COLONY.night())return{n:0,why:'The boat only comes by day.'};
-  const left=COLONY.MOST-COLONY.L.length;
-  if(G.dev)return{n:Math.min(TUNE.most,left),show:!left};
-  const n=Math.min(TUNE.most,left,TOWN.room());
-  return n>0?{n}:{n:0,why:TOWN.next()}
-}
-const some=n=>['nobody','one new person','two new people','three new people'][n];
-const can=()=>{const r=room();return r.n>0||r.show};
-function verb(){return can()?'Call the diving bell':'Check the landing pad'}
+// you only call the bell yourself in dev mode. Else the dock tells you who asked, or what they are waiting for
+const open=()=>COLONY.MOST-COLONY.L.length;
+const can=()=>G.dev&&!trip&&!COLONY.night();
+function verb(){return can()?'Call the diving bell':GUESTS.ask.length?'See who would like to come':'Check the arrivals dock'}
 function use(q){
-  if(can())call(q);
-  else itemCard(q)
+  if(can())return come(q,Math.min(TUNE.most,open()))&&say('The boat is on its way');
+  if(GUESTS.ask.length)return CREW.toggle(true);
+  itemCard(q)
 }
 function text(){
-  const r=room();
-  return r.n?`There is room for ${some(r.n)}. Call the bell and they come down.`:r.show?'Everyone is here, but you can still call the bell to look at it.':r.why
-}
-function call(q){
-  const r=room();
-  if(come(q,r.n))say(r.n?`The boat is on its way with ${some(r.n)}`:'The boat is on its way')
+  if(can())return'Call the bell and people come down.';
+  return GUESTS.word()||(COLONY.here?TOWN.next():(COLONY.soon(null,true)||['People come down here, once your base has power, oxygen, clean water, food and a free bed.'])[0])
 }
 
 /* ---- a trip ---- */
@@ -98,17 +85,18 @@ function heading(q){
   }
   return best
 }
-function come(q,n,first){
+// who: the ones you accepted. Without it, the next in line
+function come(q,n,first,who){
   if(trip||!q)return false;
   const no=blocked(q.x,q.y,q.z);
   if(no){
-    if(!first||!told)say(first?'The bell can\'t reach your landing pad. '+no:no);
+    if(!first||!told)say(first?'The bell can\'t reach your arrivals dock. '+no:no);
     told=true;
     return false
   }
   told=false;
   kit=kit||make();
-  trip={q,n,first,at:'come',t:0,a:heading(q),y:62-HANG-EYE-3,low:q.y+TOP,out:[]};
+  trip={q,n,first,who:who||GUESTS.line(n),at:'come',t:0,a:heading(q),y:62-HANG-EYE-3,low:q.y+TOP,out:[]};
   if(cam.position.distanceTo(v.set(q.x,q.y,q.z))<90)horn();
   return true
 }
@@ -124,7 +112,7 @@ function step(dt,t){
   // the pad was moved or taken away: the bell goes back up. Whoever was still inside comes another time
   if(!base.it.includes(q)&&!c.gone){
     c.gone=true;
-    if(/come|down|wait/.test(c.at)){say('The landing pad is gone, so the boat turned back');next('up')}
+    if(/come|down|wait/.test(c.at)){say('The arrivals dock is gone, so the boat turned back');next('up')}
     else if(c.at=='open')next('shut')
   }
   const hang=62-HANG-EYE-3,far=hang-c.low,secs=Math.max(7,far/TUNE.drop*1.35);
@@ -194,7 +182,7 @@ function hello(){
         return s>4
       }}
     }
-  });
+  },c.who);
   if(!c.first)TOWN.came()
 }
 
@@ -239,5 +227,5 @@ function clear(){
 }
 // how loud its winch is where you are
 const hum=()=>trip&&/down|up/.test(trip.at)?clamp(1-cam.position.distanceTo(kit.bell.position)/28,0,1):0;
-return{TUNE,step,clear,come,room,blocked,hum,pads,kit:()=>kit=kit||make(),get trip(){return trip}}
+return{TUNE,step,clear,come,blocked,hum,pads,kit:()=>kit=kit||make(),get trip(){return trip}}
 })();
