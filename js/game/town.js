@@ -235,7 +235,8 @@ const ABOUT={
   gym:'Running, lifting and a punching bag.',
   cinema:'Twelve seats and a short film about a lonely fish. The most fun they can have in one evening.',
   swim:'They swim laps, sit in the warm water, and come out clean.',
-  depot:'Drones land on its roof, away from your doors, and the shelves show what you have.',
+  depotS:'Mine drones land on its roof. It has room for 3 of them, and every mine needs one.',
+  depot:'Room for 6 mine drones, which land on its roof. The shelves show what you have.',
   workshop:'Turns spare ore into goods, and little drones bring them to your shops.',
   shops:'Clothes, toys and flowers. Shoppers pay you with something they found.'
 };

@@ -398,7 +398,7 @@ const JOBS=[
     let b=null,bs=0;
     const h=homeAt();
     for(const m of city.b){
-      if(m.t!='mine'||taken(c,'mine'+m.id)||Math.hypot(m.x-h.x,m.z-h.z)>TUNE.far)continue;
+      if(m.t!='mine'||MINES.full(m)||taken(c,'mine'+m.id)||Math.hypot(m.x-h.x,m.z-h.z)>TUNE.far)continue;
       const k=MINES.kind(m);
       if(c.role!='mine'&&G.res[k]>TUNE.full)continue;
       const s=short3(k);

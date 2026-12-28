@@ -89,13 +89,13 @@ Survival only. A dock is one base piece, `quay`: a control room of 3 by 1 square
 - Docks from older saves get a room (`adopt`). Where none fits, the old dock stays and still works.
 
 ## Mines (`js/mine.js` model, `js/deposits.js` where, `js/game/mines.js` rules)
-Survival only. Mines only go on the big deposits in `js/deposits.js`: sand 64 from the pod, copper 75 and iron 76, so the ground round home stays free. Each has three spots, listed in `DEPOSITS.L`, and never runs out. A mine digs one piece in 90 seconds, three times faster with power (it uses 2), twice as fast with a worker. What it digs goes straight into `G.res`. Numbers are in `TUNE`.
+Survival only. Mines only go on the big deposits in `js/deposits.js`: sand 64 from the pod, copper 75 and iron 76, so the ground round home stays free. Each has three spots, listed in `DEPOSITS.L`, and never runs out. A mine digs one piece in 90 seconds, three times faster with power (it uses 2), twice as fast with a worker. If a drone works for it (`served`), what it digs goes straight into `G.res`. If not, it waits beside the mine (`b.bin`, at most `TUNE.hold`) until you take it with E or a warehouse is built. Numbers are in `TUNE`.
 - **Upgrades** (Tyler, Dec 27 2026): two per mine, twice and three times as fast as a new one (`TUNE.lv`, prices in `TUNE.up`). `b.lv` is how many, saved in `mu`. Swim up to a mine and press E for its card. Each adds a piece from `MINEKIT.more` to the model; `b.shape` names the solid shape that goes with it and `b.high` its height. Taking a mine apart pays back its upgrades too.
 - All three deposits are out of reach of a base's own cables (36 m): a mine needs a pylon in between, or a turbine beside it.
 - The deposits' lumps are in `decor` with `ore:true`: solid when big, hidden under a building. Other plants and small ore lumps stay off them. The compass points to them while you hold a mine, and until you have one. Mines from older saves that stand elsewhere keep digging.
 - `b.p` is what it digs, `b.part` how far along the next piece is. A worker keeps `b.busy` above 0 and stands at `MINEKIT.STAND`. Old saves had a bin (`mn`); it is added to the stores on load.
-- Two sea drones per mine, eight at most, carry the ore home (`js/game/drones.js`, drawn with `bots`). They are for show; the ore is already in the stores. The tractors (`moveRovers`) only drive in the hidden city.
-- They land on the roof of the nearest **supply warehouse** (below). Without one they use a small hatch on the nearest roof, one for a whole base, which comes free with the first mine, is never saved, and moves (`spots`, `free`) when something is in its way. Nothing stands beside a door (Tyler, Dec 26 2026). Without a free roof they use the nearest building, or the pod or boat.
+- **No warehouse, no drones** (Tyler, Dec 28 2026). A small warehouse has room for 3 drones, a big one for 6 (`DEPOTKIT.CREWS`). Every mine needs one drone and gets the nearest warehouse with room, the oldest mine first; drones left over double up (`plan` in `js/game/drones.js`, drawn with `bots`). A mine without one says why on its card, and once in a message (`lonely`). Old saves with a mine and no warehouse work the same way. The tractors (`moveRovers`) only drive in the hidden city.
+- They land on the warehouse's roof with a net full of ore (`DEPOTKIT.bundle`), which sinks through the round door. Loose ore in bins and on shelves is `DEPOTKIT.heap`. Nothing stands beside a door (Tyler, Dec 26 2026).
 - Only one drone fits on a pad (`pad.q`): the others line up beside it, at most three for one roof (`line`), and the rest wait at their mine. `holds` says whose turn it is, and `apart` keeps any two from touching. They fly over rooms (`height`) and round thin tall things such as masts, turbines and solar cables (`round`).
 - `NEAR` (top of `mines.js`) is for anything in the sea you use with E: push a function that returns `{v,n,f}` onto `NEAR.L`.
 
@@ -116,12 +116,12 @@ Tyler, Dec 27 2026, about the far materials: "Wanna take a crack at one or two m
 - Both are instanced, two or three draw calls each, only near you, and use the effect of rocks and ore, so nothing new has to be prepared. They stand in `c.ore` of their square with a `k` of their own: that keeps corals away (`room`) and the square alive while something grows back (`hp`), and the multitool ignores them.
 - To add another: a line in `MATS`, `G.res` in `survival.js` and `load` in `main.js`, and in `HAUL` its `spots` and `near`.
 
-## The supply warehouse and finds (`js/depot.js` models, `DEPOTKIT`; `js/game/depot.js` rules, `DEPOT`)
-- `depot` in `PIECES` is a large room that comes furnished, like the rooms for your people, under Base, Rooms. `outside` puts the landing pad on its roof. `open` on a piece means nothing goes on top of it, `high` is how tall it is with its pad.
-- It is for show: everything you own is one shared pool, with or without it. `goal` suggests it once a mine runs.
-- **Shelves** (`rackiron racksand rackcopper rackfood`): twelve bins fill up as you own more (`FULL`), and the plate says the number. They work in any room.
-- **Delivery station** (`dbay`): a crate comes down through the glass after each delivery (`landed`).
-- **Little drones:** opening a crate out in the sea sends one home with the case (`DEPOT.send`, called by `loot.js` through `X.send`). It replaced the balloon. It finds its way round walls (`steer`), and when it can't get out it lets go in bubbles. They are never saved.
+## The supply warehouses and finds (`js/depot.js` models, `DEPOTKIT`; `js/game/depot.js` rules, `DEPOT`)
+- Two sizes in `PIECES`, both furnished like the rooms for your people, under Base, Rooms: `depotS`, the Small warehouse, one square and as cheap as a mine, and `depot`, the Big warehouse, two by two. Every warehouse from an older save is a big one. `add` puts the landing pad on the roof, `in` the painted floor and the crane inside. `open` on a piece means nothing goes on top of it, `high` is how tall it is with its pad.
+- What you own is one shared pool either way. A warehouse is what lets the mine drones fly (Mines, above). `goal` suggests the small one once a mine runs.
+- **Shelves** (`rackiron racksand rackcopper rackfood`, and the short `binsiron binssand binscopper`): the bins fill up as you own more (`FULL`), and the plate says the number. They work in any room.
+- **Delivery station** (`dbay`, `sbay`): a crate comes down through the glass after each delivery (`landed`).
+- **Little drones:** opening a crate out in the sea sends one home with the case (`DEPOT.send`, called by `loot.js` through `X.send`). It replaced the balloon. It goes to the nearest warehouse, else a free roof, else your boat or pod. It finds its way round walls (`steer`), and when it can't get out it lets go in bubbles. They are never saved.
 
 ## Building goes up right away
 Everything you place is there at once, paid from the stores (Tyler, Dec 25 2026). For a while it started as an outline that somebody had to build; `oldOutlines` in `controls.js` turns those in old saves into the real thing.
