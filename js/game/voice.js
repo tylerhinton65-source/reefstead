@@ -10,23 +10,24 @@ const VOICE=(()=>{
 const QUIET=50; // seconds between small talk
 const WHEN={
   airlast:[3,40],airend:[3,40],airmin:[3,60],leak:[3,60],seam:[3,60],patched:[2,60],mended:[2,60],battery:[3,200],
-  fusewarn:[3,60],fuse:[3,60],clogwarn:[3,60],clog:[3,60],currentwarn:[3,60],current:[3,60],air:[3,60],blackout:[3,5],nopower:[3,150],
-  thirsty:[2,240],hungry:[2,240],thin:[2,600],nofood:[2,600],power:[2,60],
+  fusewarn:[3,60],fuse:[3,60],clogwarn:[3,60],clog:[3,60],currentwarn:[3,60],current:[3,60],air:[3,60],blackout:[3,5],nopower:[3,600],
+  thirsty:[2,900],hungry:[2,900],thin:[2,900],nofood:[2,900],power:[2,60],
   first:[2,5],start:[2,60],colonists:[2,60],alive:[2,60],
   join:[2,60],train:[1,1200],station:[2,300],dock:[2,300],
-  mine:[2,240],sub:[2,60],room:[1,300],machine:[1,240],whale:[1,900],ripe:[1,900],dusk:[1,900],dawn:[1,400],
+  mine:[2,240],sub:[2,60],whale:[1,900],ripe:[1,900],
   signal:[2,60],moveit:[2,60],relic:[3,5],relichome:[3,5],
-  iron:[2,60],enter:[2,60],long:[2,60],night:[2,200],gasp:[2,60],dark:[2,120],pod:[2,240],boat:[2,240],leave:[1,420],idle:[1,200]
+  iron:[2,60],enter:[2,60],long:[2,60],night:[2,200],gasp:[2,60],dark:[2,120],pod:[2,240],boat:[2,240],idle:[1,200]
 };
 // jokes and remarks nobody needs. They share one rest between them, all other lines come when they are needed
-// (Tyler, Dec 27 2026: "only make a joke every 20 min orr so"). The same kind also skips a turn, so they take turns
-const REST=20*60;
-const JOKES=new Set(['enter','long','night','gasp','dark','pod','boat','leave','idle','dusk','dawn','ripe','room','machine','mine','sub',
+// (Tyler, Dec 27 2026: "only make a joke every 20 min orr so", and a few hours later "talk way less often for random stuff"). The same kind also skips a turn, so they take turns
+const REST=45*60;
+const JOKES=new Set(['enter','long','night','gasp','dark','pod','boat','idle','ripe','mine','sub',
   'station','train','dock','join','patched','mended','power']);
 // said once in a whole game. G.said remembers it in the save
-const ONCE={whale:1,iron:1};
+const ONCE={whale:1,iron:1,mine:1,sub:1,station:1,train:1,dock:1,ripe:1,join:1};
+const LESSON=/^(goal|signal|moveit)/;
 const NAMES={on:'on',text:'words only',off:'off'},KEY='reefstead-voice';
-let mode='on',now=0,free=0,lastTalk=-99,lastJoke=-REST,queue=null,bags={},told={},was=null,game=null,rank=0,speaking=null;
+let mode='on',now=0,free=0,lastTalk=-99,lastJoke=-REST,queue=null,lesson=null,bags={},told={},was=null,game=null,rank=0,speaking=null;
 try{const v=localStorage.getItem(KEY);if(NAMES[v])mode=v}catch(e){}
 
 /* ---- the words on screen ---- */
@@ -120,6 +121,8 @@ function say(n){
   if(joke&&now-lastJoke<REST)return false;
   if(told[n]!=null&&now-told[n]<(joke?REST*1.5:gap))return false;
   if(r==1&&(now-lastTalk<QUIET||now<free))return false;
+  // a step of the tutorial waits as long as it takes, and only a newer step takes its place
+  if(now<free&&r<=rank&&LESSON.test(n)){lesson=n;return false}
   if(now<free&&r<=rank){queue=[n,now+12];return false} // wait for the line before it, but not so long that it is old news
   told[n]=lastTalk=now;
   if(joke||ONCE[n])lastJoke=now; // a joke that comes once is never held back, but the next one waits for it
@@ -145,7 +148,7 @@ function look(){
   const rooms=POWER.grids.filter(g=>g.rooms),S=NEEDS.S,c=COLONY.L.filter(q=>q.nd);
   return{
     in:D.dry,pod:!!D.in,out:!!G.out,air:G.air,
-    rooms:base.m.length,machines:base.it.filter(q=>q.t=='oxygen'||q.t=='filter').length,
+    rooms:base.m.length,
     mines:city.b.filter(b=>b.t=='mine').length,subs:fleet.length,
     dark:rooms.some(g=>!g.on),lit:rooms.some(g=>g.on),
     thin:!G.easy&&POWER.bases.some(h=>{const a=h.g.on&&SUPPORT.air(h);return a&&a.make&&a.use>a.make}),
@@ -161,6 +164,7 @@ function step(dt){
   if(speaking&&now>free+10)done(speaking); // some browsers never say that they have finished
   if(G.story&&TRAIN.c&&TRAIN.c.t>3&&!menuUp)say('train');
   if(!G.story||!D.on||ride||menuUp){was=null;return}
+  if(lesson&&now>=free){const n=lesson;lesson=null;say(n)}
   if(queue&&now>=free){const[n,t]=queue;queue=null;if(now<t)say(n)}
   if(D.dry||D.in){since+=dt;away=0}else{away+=dt;since=0;low=Math.min(low,G.air)}
   if((wait-=dt)>0)return;
@@ -176,7 +180,7 @@ function step(dt){
     if(n.air<5&&o.air>=5)say('airend');
     else if(n.air<10&&o.air>=10)say('airlast');
     else if(n.air<=30&&o.air>30)say('air');
-    else if(n.air<=60&&o.air>60)say('airmin')
+    else if(n.air<=60&&o.air>60&&airMax()>150)say('airmin') // with the small first tank that is half of it, on every dive
   }
   if(n.dark&&!o.dark&&o.lit&&n.rooms==o.rooms&&!TROUBLE.busy())say('nopower');
   if(!n.dark&&o.dark&&told.nopower!=null)say('power');
@@ -192,8 +196,6 @@ function step(dt){
   if(n.life&&!o.life)say('alive');
   if(n.mines>o.mines)say('mine');
   if(n.subs>o.subs&&!G.dev)say('sub');
-  if(n.machines>o.machines)say('machine');
-  if(n.rooms>o.rooms&&n.rooms>1)say('room');
   // coming and going
   if(n.in&&!o.in&&!o.pod){
     const b=POWER.baseAt(D.p);
@@ -201,12 +203,10 @@ function step(dt){
     else hi(b&&b.g&&!b.g.on?'dark':low<20?'gasp':gone>240?'long':n.night&&R()<.6?'night':'enter')
   }
   if(n.pod&&!o.pod&&!o.out)hi(low<20?'gasp':D.boat?'boat':'pod');
-  if(o.in&&!home&&R()<.4)say('leave');
   if(home)low=99;else gone=away;
   // small talk
   if(n.whale)say('whale');
   if(home){
-    if(n.night!=o.night)say(n.night?'dusk':'dawn');
     if(n.ripe&&!o.ripe)say('ripe');
     if(n.pod&&!G.kit&&!base.m.length&&since>3&&told.start==null)say(D.boat?'startboat':'start');
     if(n.in&&since>idle&&say('idle'))idle=since+240+R()*200
@@ -220,7 +220,7 @@ function dug(k,n){
   if(q>=10&&q<25)say('iron')
 }
 // a different game: nothing said yet
-function reset(){hush();bags={};told={};queue=null;lastTalk=now-QUIET;lastJoke=now-REST;lastHi=-99;idle=140;low=99;away=gone=0}
+function reset(){hush();bags={};told={};queue=lesson=null;lastTalk=now-QUIET;lastJoke=now-REST;lastHi=-99;idle=140;low=99;away=gone=0}
 
 /* ---- settings ---- */
 const btn=$('mVoice'),label=()=>option('mVoice','PAM, your base computer',NAMES[mode]);

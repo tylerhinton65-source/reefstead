@@ -20,7 +20,7 @@ function river(p){
     for(let j=0;j<=M;j++){
       const u=j/M*2-1,w=v.y*1.5*(1+.16*S(s*.7+u)+.1*S(s*1.9+2)),x=p.x+v.x+nx*u*w,z=p.z+v.z+nz*u*w;
       P.push(x-p.x,top(x,z)-p.y,z-p.z);
-      A.push(Math.min(1,Math.abs(u)),0);
+      A.push(Math.min(1,Math.abs(u)),.25);
       // turned so that the bright waves in the lava run downhill
       Q.push((s+u*w)*.707,(s-u*w)*.707)
     }
@@ -33,11 +33,11 @@ function river(p){
   return{g:SMOKERS.geo(P,A,Q,I),lamps}
 }
 function pool(p){
-  const[X,Z,r0]=p.pond,r=r0*1.25,N=12,M=48,P=[X,top(p.x+X,p.z+Z)-p.y,Z],A=[0,0],Q=[X,Z],I=[];
+  const[X,Z,r0]=p.pond,r=r0*1.25,N=12,M=48,P=[X,top(p.x+X,p.z+Z)-p.y,Z],A=[0,.25],Q=[X,Z],I=[];
   for(let j=1;j<=N;j++)for(let i=0;i<M;i++){
     const a=i/M*TAU,w=r*j/N*(1+.09*S(a*3+1)+.06*S(a*5)),x=X+S(a)*w,z=Z+C(a)*w;
     P.push(x,top(p.x+x,p.z+z)-p.y+.01,z);
-    A.push(j/N,0);
+    A.push(j/N,.25);
     Q.push(x,z)
   }
   for(let i=0;i<M;i++){

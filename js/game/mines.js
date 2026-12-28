@@ -1,5 +1,6 @@
 /* ---------- Mines: a rig on a lump of ore that digs by itself ----------
-   Survival only. It goes on one of the big deposits (js/deposits.js), which never run out. What it digs goes straight into your stores. Power makes it three times faster, a worker doubles that,
+   Survival only. It goes on one of the big deposits (js/deposits.js), which never run out. Drones bring what it digs to your stores,
+   if there is a warehouse with one to spare (drones.js). Without, it waits beside the mine (b.bin, TUNE.hold at most) until you take it. Power makes it three times faster, a worker doubles that,
    and each mine can be upgraded twice.
    b.p is what it digs (1 iron, 2 sand, 3 copper, 4 fire glass, which waits at the mine: js/game/fireglass.js), saved with the building. b.part is how far along the next piece is.
    b.lv is how often it was upgraded, 0 to 2 (`mu` in the save, only for mines that were). */
@@ -30,6 +31,7 @@ const TUNE={
   work:2,     // and with someone working there
   lv:[1,2,3], // and how much faster after no, one and two upgrades
   up:[[20,15,12],[60,45,40]], // what each upgrade costs, in iron, sand and copper
+  hold:30,    // how much ore waits at a mine without a drone before it rests
   high:[0,8.9,9.8] // how tall it is then, for whoever swims or flies over
 };
 const list=()=>city.b.filter(b=>b.t=='mine');
@@ -90,18 +92,36 @@ function placed(b){
   b.look=0
 }
 
-// digging for this many seconds, straight into your stores
+// does a drone take what it digs? Fire glass has its own way home
+const served=b=>G.dev||DRONES.serves(b),full=b=>b.p==4?GLASS.full(b):!served(b)&&(b.bin||0)>=TUNE.hold;
+// everything that waits at this mine goes into your stores
+function empty(b){
+  const n=b.bin||0;
+  b.bin=0;
+  if(n){G.res[kind(b)]+=n;resHud()}
+  return n
+}
+function take(b){
+  const n=empty(b);
+  if(!n)return;
+  got(`+${n} ${named(b)}`);
+  SOUND.pick();
+  save();
+  if(sel==b)selCard()
+}
+// digging for this many seconds
 function dig(b,s){
   const v=(b.part||0)+rate(b)*s,n=Math.floor(v);
   b.part=v-n;
   if(!n)return;
   if(b.p==4)return GLASS.dug(b,n);
+  if(!served(b)){b.bin=Math.min(TUNE.hold,(b.bin||0)+n);return}
   G.res[kind(b)]+=n;
   resHud()
 }
 
 /* ---- every frame ---- */
-const oreG={},pileG={},moreB=[];
+const oreG={},pileG={},bundleG={},moreB=[];
 // what an upgrade adds, made the first time somebody buys it
 function addOn(n){
   if(!moreB[n]){
@@ -119,11 +139,7 @@ function shapes(k){
     oreG[k]=K.geo();
     // a heap of loose pieces for the bin
     K=new Kit;
-    for(let i=0;i<26;i++){
-      const x=(hash(i,1)-.5)*.98,z=(hash(i,2)-.5)*1.16,s=.1+hash(i,3)*.09;
-      K.add(new T.IcosahedronGeometry(s,1),RCOL[k],k=='glass'?.5:.12,K.m(x,.86-(x*x+z*z)*.5,z,hash(i,4)*6,hash(i,5)*6),13)
-    }
-    K.bx(1.08,.7,1.26,0,.38,0,RCOL[k]);
+    DEPOTKIT.heap(K,RCOL[k],k=='glass'?.5:.12,k=='sand');
     pileG[k]=K.geo()
   }
 }
@@ -154,15 +170,18 @@ function dress(b){
   dirtyShadow=true
 }
 
-// a heap of loose ore, for the drones to carry (js/game/drones.js)
+// a heap of loose ore, for the shelves of a warehouse
 const pile=k=>{shapes(k);return pileG[k]};
+// and stones in a net, for the drones to carry
+const bundle=k=>{if(!bundleG[k]){const K=new Kit;DEPOTKIT.bundle(K,RCOL[k]);bundleG[k]=K.geo()}return bundleG[k]};
 function step(dt){
   hint(dt);
   for(const b of city.b){
     if(b.t!='mine')continue;
     if(!b.p)placed(b);
     if(b.look!=face(b))dress(b);
-    const v=G.story&&!(b.p==4&&GLASS.full(b))?rate(b):0;
+    if(b.bin&&b.p!=4&&served(b))empty(b); // a warehouse was built: the drones fetch it all
+    const v=G.story&&!full(b)?rate(b):0;
     b.busy=Math.max(0,(b.busy||0)-dt);
     if(v)dig(b,dt);
     // the drill turns as fast as it digs, and rises and falls a little
@@ -172,8 +191,8 @@ function step(dt){
     d.rotation.y=b.turn;
     d.position.y=Math.sin(b.turn*.5)*.05*Math.min(1,b.spin);
     // the heap in the bin settles after each piece
-    p.scale.y=b.p==4?.25+.6*(b.bin||0)/GLASS.CAP:.62+.2*(b.part||0);
-    if(b.g.userData.pile2)b.g.userData.pile2.scale.y=.82-.2*(b.part||0);
+    p.scale.y=b.p==4?.25+.6*(b.bin||0)/GLASS.CAP:served(b)?.85+.2*(b.part||0):.4+.65*(b.bin||0)/TUNE.hold;
+    if(b.g.userData.pile2)b.g.userData.pile2.scale.y=1.05-.2*(b.part||0);
     if(v&&R()<dt*2*b.spin&&cam.position.distanceTo(b.g.position)<60){
       // from under the ring, on the two sides where nothing stands above it, so they rise beside the rig and not through it
       const a=b.g.rotation.y+(R()<.5?-Math.PI/2:Math.PI)+(R()-.5)*.5,r=1.75+R()*.25;
@@ -186,7 +205,12 @@ function skip(s){for(const b of list())dig(b,s)}
 
 /* ---- what the player reads ---- */
 const perMin=b=>Math.round(rate(b)*60*10)/10;
-const text=b=>`Level ${(b.lv||0)+1} of 3. Digs ${perMin(b)} ${named(b)} a minute${b.p==4?'.'+GLASS.text(b):' into your stores.'}`+(b.busy>0?' Someone is working here, so it goes twice as fast.':'')+(POWER.on(b)?'':' It has no power. With power it digs three times faster: put a pylon between it and your base, or a turbine beside it.')+more(b);
+const waits=b=>{
+  const n=b.bin||0,some=base.m.some(DEPOT.is);
+  return`. ${n} of ${TUNE.hold} ${n==1?'piece waits':'pieces wait'} here${full(b)?', so it rests':''}. `+
+    (some?'All drones are busy. Another warehouse brings more of them: a small one has 3, a big one 6.':'No drone comes for it: they need a warehouse to land on. Build a Small warehouse, or swim by and take it.')
+};
+const text=b=>`Level ${(b.lv||0)+1} of 3. Digs ${perMin(b)} ${named(b)} a minute${b.p==4?'.'+GLASS.text(b):served(b)?'. Drones bring it to your warehouse.':waits(b)}`+(b.busy>0?' Someone is working here, so it goes twice as fast.':'')+(POWER.on(b)?'':' It has no power. With power it digs three times faster: put a pylon between it and your base, or a turbine beside it.')+more(b);
 const more=b=>{
   const n=b.lv||0,c=TUNE.up[n];
   return c?` An upgrade takes it from ${perMin(b)} to ${Math.round(perMin(b)*TUNE.lv[n+1]/TUNE.lv[n]*10)/10} a minute, for ${c.map((v,i)=>v+' '+RK[i]).concat(n==1&&HAUL.words('mine2')||[]).join(', ').replace(/, (?=[^,]*$)/,' and ')}.`:' It is as big as mines get.'
@@ -223,7 +247,23 @@ function upgrade(b){
   if(sel==b)selCard();
   return true
 }
-const buttons=b=>[...(b.p==4&&b.bin?[[`Take ${b.bin} fire glass`,()=>GLASS.take(b),'go']]:[]),...(TUNE.up[b.lv||0]?[['Upgrade',()=>upgrade(b),'go']]:[])];
+const buttons=b=>[...(b.bin?[[`Take ${b.bin} ${named(b)}`,()=>b.p==4?GLASS.take(b):take(b),'go']]:[]),...(TUNE.up[b.lv||0]?[['Upgrade',()=>upgrade(b),'go']]:[])];
+// look at a mine with no drone: take what lies there
+NEAR.L.push(()=>{
+  if(D.dry)return null;
+  let q=null;
+  for(const b of list()){
+    const v=b.p!=4&&b.bin>0?NEAR.score(b.x,b.y+2,b.z,9)*1.02:0;
+    if(v>0&&(!q||v>q.v))q={v,n:`Take ${b.bin} ${named(b)}`,f:()=>take(b)}
+  }
+  return q
+});
+// said once in a game, when ore starts to wait at a mine
+function lonely(){
+  if(!G.story||G.dev||!D.on||G.said.lonely||!list().some(b=>b.p!=4&&b.bin>1&&!served(b)))return;
+  G.said.lonely=1;
+  say(base.m.some(DEPOT.is)?'One of your mines has no drone. Another warehouse brings more of them':'Your ore is waiting at the mine. Drones bring it home once you build a warehouse for them to land on')
+}
 // look at a mine and use it: its card, with the upgrade
 NEAR.L.push(()=>{
   if(D.dry)return null;
@@ -239,6 +279,7 @@ let hintT=9;
 function hint(dt){
   if((hintT-=dt)>0)return;
   hintT=9;
+  lonely();
   if(!G.story||G.dev||!D.on||G.said.mineup||TUNE.up[0].some((v,i)=>G.res[RK[i]]<v*1.5))return;
   if(!list().some(b=>!b.lv&&POWER.on(b)))return;
   G.said.mineup=1;
@@ -253,5 +294,5 @@ const dump=()=>{
   const L=city.b.map((b,i)=>[i,b.lv||0]).filter(q=>q[1]);
   return L.length?{mu:L}:{}
 };
-return{TUNE,list,kind,rate,bad,marks,snapTo,placed,pile,step,skip,text,load,dump,upgrade,price,buttons}
+return{TUNE,list,kind,rate,bad,marks,snapTo,placed,pile,bundle,served,full,take,empty,step,skip,text,load,dump,upgrade,price,buttons}
 })();

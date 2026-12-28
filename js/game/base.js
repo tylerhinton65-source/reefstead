@@ -69,7 +69,7 @@ Object.assign(COST,{
 const TABS={
   city:['City'],
   tools:['Tools','multi','blade','claw','flask','tin'],
-  rooms:['Rooms','roomS','roomM','roomL','depot','found'],
+  rooms:['Rooms','roomS','roomM','roomL','depotS','depot','found'],
   join:['Corridors, doors and stairs','hall','turn','ramp','bridge','hatch','stairs','ladder','lift'],
   walls:['Walls and windows','pano','win','solid'],
   tall:['Towers and dome','round','long','wide','oval','twist','spire','grand','lift'],
@@ -612,7 +612,7 @@ function verb(q){
     if(FISHFARM.isFarm(t))return FISHFARM.verb(t);
     if(d.verb)return d.verb(t);
     if(d.sign)return D.dry?'Write on the sign':'';
-    if(d.grow)return!t.crop?'Plant':stage(t)==3?'Harvest':'';
+    if(d.grow)return FARMING.verb(t);
     if(t.t=='ladder')return D.dry?(cellAt(D.p.x,D.p.y-.6,D.p.z)?.l>t.l?'Climb down':'Climb up'):'';
     return D.dry?d.act||'':''
   }
@@ -629,7 +629,7 @@ function act(){
   if(FISHFARM.isFarm(t)){if(FISHFARM.ready(t))FISHFARM.collect(t);else itemCard(t);return true}
   if(d.use){d.use(t);return true}
   if(d.sign)SIGNS.edit(t);
-  else if(d.grow){if(!t.crop)itemCard(t);else harvest(t)}
+  else if(d.grow)FARMING.act(t);
   else if(t.t=='ladder'){
     const c=cellAt(D.p.x,D.p.y-.6,D.p.z),X=t.i*CE,Z=t.k*CE,dn=c.l>t.l;
     D.climb={t:0,dn,y0:t.y,y1:t.y+LV,lx:X+DX[t.d]*1.4,lz:Z+DZ[t.d]*1.4,x:X+DX[t.d]*.5,z:Z+DZ[t.d]*.5};
@@ -661,7 +661,6 @@ function grow(s){
   }
 }
 const yieldOf=q=>CROPS[q.crop].food*(ITEMS[q.t].yield||(q.t=='plot'?3:1));
-function harvest(q){const n=yieldOf(q);base.food+=n;q.age=CROPS[q.crop].back||0;showCrop(q);got(`+${n} food`);bubble(q.x,q.y+1,q.z,D.dry?0:8);resHud();save()}
 /* cards for things you built */
 const closeCard=()=>{D.card=null;if(!ride&&!hold&&!bp&&!sel)$('card').hidden=true;$('goal').hidden=false};
 const refund=t=>pay(PIECES[t]&&PIECES[t].shell||t,-1); // a furnished room gives back its furniture piece by piece
@@ -671,13 +670,8 @@ function itemCard(q){
   const d=ITEMS[q.t],A=[];
   let p='';
   if(d.grow){
-    if(!q.crop){p='Pick something to grow.';for(const c in CROPS)if(!CROPS[c].tree==!d.tree)A.push([CROPS[c].n,()=>{q.crop=c;q.age=0;showCrop(q);closeCard();save();lock()}])}else{
-      const s=stage(q);
-      p=s==3?`${CROPS[q.crop].n} are ready.`:`${CROPS[q.crop].n}, ${Math.round(q.age/CROPS[q.crop].time*100)}% grown. `+(watered(q)?'Watered.':'A water filter nearby makes them grow three times faster.');
-      if(s==3)A.push(['Harvest',()=>{harvest(q);closeCard();lock()},'go']);
-      else if(!POWER.on(q))p+=' There is no power, so it grows slowly.';
-      A.push([d.tree?'Dig it up':'Clear bed',()=>{q.crop=0;showCrop(q);itemCard(q)}])
-    }
+    p=FARMING.text(q);
+    A.push(...FARMING.choices(q))
   }
   else
     p=d.text?d.text(q):ITEMS[q.t].gate?LEAKS.itemText():POWER.isBat(q.t)?POWER.itemText(q):SUPPORT.itemText(q)?SUPPORT.itemText(q):d.sea?OUTSIDE.text(q):q.link?'Joins this room to the one above.':verb({it:q})=='Sleep'?'Sleep until morning. Plants keep growing.':'';
@@ -718,7 +712,7 @@ function modCard(q){
   if(SKY.stacks(m.t))A.push(['Add a floor on top',()=>{closeCard();SKY.raise(m)},'go']);
   if(SKYP(m.t)&&!SKYP(m.t).solo)A.push(['Fill this floor',()=>{closeCard();SKY.themes(m)},'go']);
   if(SKY.stacks(m.t))A.push(['Windows',()=>{closeCard();SKY.windows(m)},'go']);
-  if(FURNISH.fits(m))A.push(['Fill this room',()=>FURNISH.open(m),'go']);
+  if(FURNISH.fits(m)&&!TECH.no('auto'))A.push(['Fill this room',()=>FURNISH.open(m),'go']);
   A.push(['Lower',()=>FIX.raise(m,-1)],['Raise',()=>FIX.raise(m,1)],['Move',()=>FIX.move({m})],['Take apart',()=>dropModule(m),'bad'],['Close',()=>{closeCard();lock()}]);
   card(PIECES[m.t].n,q.wall&&WALLS[q.e]?'Swap this wall, move this piece with everything in it, or raise and lower the whole base.':'Raise and lower move the whole base.',A)
 }
@@ -1212,6 +1206,7 @@ function placePart(){
     const from=b.from,q={t,x:b.x,y:b.y,z:b.z,r:b.a,out:ITEMS[t].out&&!D.dry?ITEMS[t].sea?b.top:1:0,crop:from?from.crop:0,age:from?from.age:0,old:from?from.old:0};
     if(ITEMS[t].snap)Object.assign(q,{link:1,i:b.i,k:b.k,l:b.l,y0:b.y0,d:b.d});
     if(from&&from.name)q.name=from.name;
+    if(from&&from.was)q.was=from.was;
     if(from){from.g.visible=true;dropItem(from);b.from=null}else pay(t,1);
     addItem(q);
     if(q.out){tidyDecor();ores.draw()}
@@ -1243,6 +1238,7 @@ function baseStep(dt,t){
   const p=cam.position,less=closer();
   HOME.step(t);
   SHOWS.step(t);
+  FURNISH.step(dt);
   OUTSIDE.step(dt);
   SKY.step(dt);
   MONUMENTS.step(dt,t);
@@ -1275,7 +1271,7 @@ function baseStep(dt,t){
 const dumpBase=()=>({
   m:base.m.map(m=>[m.t,m.i,m.k,m.l,+m.y0.toFixed(3),m.r,{...m.w},...(m.use||m.plan||m.glass?[m.use||0]:[]),...(m.plan||m.glass?[m.plan||0]:[]),...(m.glass?[m.glass]:[])]),
   f:base.f.map(f=>[f.i,f.k,+f.y0.toFixed(3)]),
-  it:base.it.map(q=>[q.t,+q.x.toFixed(3),+q.y.toFixed(3),+q.z.toFixed(3),+q.r.toFixed(4),q.crop||0,Math.round(q.age||0),q.out||0,q.link?[q.i,q.k,q.l,+q.y0.toFixed(3),q.d??0]:0,...(q.name?[q.name]:[])]),
+  it:base.it.map(q=>[q.t,+q.x.toFixed(3),+q.y.toFixed(3),+q.z.toFixed(3),+q.r.toFixed(4),FARMING.keep(q),Math.round(q.age||0),q.out||0,q.link?[q.i,q.k,q.l,+q.y0.toFixed(3),q.d??0]:0,...(q.name?[q.name]:[])]),
   food:base.food
 });
 function loadBase(s){
@@ -1296,7 +1292,7 @@ function loadBase(s){
   }
   refreshBase();
   if(s)
-    for(const[t,x,y,z,r,crop,age,out,K,name]of s.it||[])if(ITEMS[t])addItem({t,x,y,z,r,crop:CROPS[crop]?crop:0,age,out,...(SIGNS.clean(name)?{name:SIGNS.clean(name)}:{}),...(K?{link:1,i:K[0],k:K[1],l:K[2],y0:K[3],d:K[4]}:{})})
+    for(const[t,x,y,z,r,crop,age,out,K,name]of s.it||[])if(ITEMS[t])addItem({t,x,y,z,r,...FARMING.read(crop),age,out,...(SIGNS.clean(name)?{name:SIGNS.clean(name)}:{}),...(K?{link:1,i:K[0],k:K[1],l:K[2],y0:K[3],d:K[4]}:{})})
 }
 function drawParts(){
   const f=$('fixrow'),P=CATALOG.parts();
@@ -1319,7 +1315,7 @@ function drawParts(){
     else if(G.story){
       const c=document.createElement('div');
       c.className='cost';
-      if(!COST[k].some(Boolean))c.textContent='Free';
+      if(k=='auto')c.textContent='Pay per piece';else if(!COST[k].some(Boolean))c.textContent='Free';
       RK.forEach((q,j)=>{
         const n=COST[k][j];
         if(!n)return;
@@ -1332,8 +1328,8 @@ function drawParts(){
       HAUL.tag(k,c);
       b.append(c)
     }
-    b.className=shut?'lock':bp&&bp.t==k||hold&&hold.t==k?'on':GUIDE.wants(k)?'want':'';
-    b.setAttribute('aria-label',PN(k)+(shut?', locked':G.story?', costs '+[...RK.map((q,j)=>COST[k][j]+' '+q),HAUL.words(k)].filter(Boolean).join(', '):''));
+    b.className=shut?'lock':k=='auto'?'big':bp&&bp.t==k||hold&&hold.t==k?'on':GUIDE.wants(k)?'want':'';
+    b.setAttribute('aria-label',PN(k)+(shut?', locked':k=='auto'?', you pay for each piece':G.story?', costs '+[...RK.map((q,j)=>COST[k][j]+' '+q),HAUL.words(k)].filter(Boolean).join(', '):''));
     b.onclick=()=>shut?say(shut):bp&&bp.t==k?(cancel(),lock()):TYPES[k]?hold&&hold.t==k?cancel():D.dry||D.in?say('Swim outside to build this'):begin(k):NEEDS.tool(k)?NEEDS.make(k):D.in?say('Swim outside to build this'):beginPart(k);
     return b
   };
