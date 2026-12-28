@@ -226,7 +226,7 @@ add('gym','The gym',{time:.42,px:1.5,async set(){
   await inside(this,[x+5.2,y+1.7,z-3],[x-2.6,y+1.1,z+1.44])
 }});
 film('sunset','The city at sunset','Sunset over the city',{takes:[2,4.6,6]});
-film('towers','Between the towers','Up the towers at night',{takes:[2.9]});
+film('towers','Between the towers','Up the towers',{takes:[2.9]});
 add('atlantis-night','Atlantis at night',{time:.95,look:[local(ATLANTIS,[[70,120,30]])[0],local(ATLANTIS,[[0,0,15]])[0]],async set(){
   plain(.95);
   RUINS.go();
