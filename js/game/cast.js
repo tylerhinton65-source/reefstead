@@ -702,5 +702,8 @@ function spare(){
 }
 // gives the graphics card its memory back when nobody is on screen. It all comes back by itself
 function away(){for(const id in all){const a=all[id];if(a.ready&&!a.H.suit&&SEX[id]){a.geo.dispose();for(const p of a.pics)p&&p.dispose()}}}
-return{SUITED,dome:id=>DOME[all[id].sex],get,rig,pose,got,moves,spare,away,place,depth,dress,wear,follow}
+return{SUITED,
+  // is a file, or a picture in one, still on its way?
+  get busy(){return Object.keys(src).some(n=>!src[n].bad&&(n=='moves'?!clips:!(all[n]&&(all[n].ready||all[n].bad))))},
+  dome:id=>DOME[all[id].sex],get,rig,pose,got,moves,spare,away,place,depth,dress,wear,follow}
 })();

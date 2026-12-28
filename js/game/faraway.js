@@ -165,7 +165,7 @@ function shells(p,less){
 }
 function work(){
   const t0=performance.now();
-  while(performance.now()-t0<2){
+  while(performance.now()-t0<budget(2)){
     const s=job.w.next();
     if(!s.done)continue;
     job.q[job.k]=s.value.i.length<count(job.full)*2.4&&shape(s.value); // only when it saves a fifth or more

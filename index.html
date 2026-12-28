@@ -31,7 +31,7 @@
 <div id="boot"><img id="logo" src="art/logo.webp" alt="" width="1243" height="443"><h1>Gone to Atlantis<small>An Underwater Colony Builder</small></h1><p id="bootmsg">Opening the sea</p>
   <div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="bootnote"></p>
   <div id="modes" hidden><button id="goStory" class="metal small"><b id="gsT">Survival</b><span>An old boat, a tank of air, and a reef full of iron, sand and copper.</span></button><button id="goSand" class="metal small"><b>Sandbox</b><span>Your city, everything free. Build and swim.</span></button></div>
-  <div id="bootRow" hidden><button id="bSaved">Saved games</button><button id="bNew">New survival game</button><button id="bOpts">Options</button><button id="bOffice">Play the office</button><button id="bQuit" hidden>Quit</button></div></div>
+  <div id="bootRow" hidden><button id="bSaved">Saved games</button><button id="bNew">New survival game</button><button id="bOpts">Options</button><button id="bOffice">Play the office</button><button id="bTree" hidden>Tech tree</button><button id="bQuit" hidden>Quit</button></div></div>
 <script src="js/boot.js"></script>
 
 <style>
@@ -90,6 +90,7 @@
       <button id="mFull" hidden>Full screen (F11)</button>
       <button id="mUI">Hide buttons for a photo</button>
       <button id="mShow" hidden>Open the finished city</button>
+      <button id="mTree" hidden>Tech tree</button>
       <button id="mMode">Go to survival</button>
       <button id="mAgain" class="storyless">New survival game</button>
       <button id="mAll" class="sandy">Unlock every building</button>
@@ -168,6 +169,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <link rel="stylesheet" href="css/metal.css">
 <link rel="stylesheet" href="css/topbar.css">
 <link rel="stylesheet" href="css/office.css">
+<link rel="stylesheet" href="css/planner.css">
 <div id="fade"></div>
 <div id="dive" hidden><div id="place" role="status"><b></b><span></span></div><div id="red"></div><div id="home" hidden></div><div id="got"></div><div id="aim"></div><svg id="cut" viewBox="0 0 46 46"><circle cx="23" cy="23" r="20"/></svg><div id="aimT"></div><div id="joy" hidden><i></i></div></div>
 <div id="dock">
@@ -213,6 +215,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/pod.js"></script>
 <script src="js/boat.js"></script>
 <script src="js/office.js"></script>
+<script src="js/cubicle.js"></script>
 <script src="js/marina.js"></script>
 <script src="js/toucan.js"></script>
 <script src="js/limbs.js"></script>
@@ -269,6 +272,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/game/gardens.js"></script>
 <script src="js/game/oases.js"></script>
 <script src="js/game/sands.js"></script>
+<script src="js/game/seabed.js"></script>
 <script src="js/game/painted.js"></script>
 <script src="js/game/vents.js"></script>
 <script src="js/game/hollow.js"></script>
@@ -350,13 +354,16 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/game/stories.js"></script>
 <script src="js/game/crew.js"></script>
 <script src="js/game/report.js"></script>
+<script src="js/game/planner.js"></script>
 <script src="js/game/film.js"></script>
 <script src="js/game/inventory.js"></script>
 <script src="js/game/toolbar.js"></script>
 <script src="js/game/catalog.js"></script>
 <script src="js/game/subs.js"></script>
 <script src="js/game/flyby.js"></script>
+<script src="js/game/storm.js"></script>
 <script src="js/game/shots.js"></script>
+<script src="js/game/lobby.js"></script>
 <script src="js/game/aboard.js"></script>
 <script src="js/game/wake.js"></script>
 <script src="js/game/moves.js"></script>
