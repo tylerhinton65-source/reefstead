@@ -11,10 +11,69 @@ const GOODS={iron:['Iron','#c2552f'],sand:['Sand','#e3c67c'],copper:['Copper','#
 
 /* ---------- the roof: a pad on a smooth stem, with four ribs that run down to the corners ---------- */
 // e: how far the walls are from the middle
+const BEND=.95; // how round the corners are in a new game. More would show the square inside
+/* the outside of a square room with round corners: everything near a corner is cut finer and moved in onto a curve, more so the
+   further out it is. The inside stays square, so shelves still stand in the corners. E: from the middle to the outside of the wall */
+function bend(k,E){
+  const c=E-BEND,IN=BEND-.3,near=(a,b)=>{
+    const x=Math.max(Math.abs(a[0]),Math.abs(b[0]))-c,z=Math.max(Math.abs(a[2]),Math.abs(b[2]))-c;
+    return x>.02&&z>.02&&Math.max(x,z)>IN+.02 // what is further in stays as it is
+  };
+  const to=(x,z)=>{
+    const u=Math.abs(x)-c,v=Math.abs(z)-c;
+    if(u<=0||v<=0)return[x,z];
+    const q=Math.max(u,v),f=Math.max(0,Math.min(1,(q-IN)/.2)),m=1-f+f*q/Math.hypot(u,v);
+    return[Math.sign(x)*(c+u*m),Math.sign(z)*(c+v*m)]
+  };
+  for(const b of[k.A,k.B]){
+    const at=v=>b.p.slice(v*3,v*3+3),mid=new Map,WIDE={p:3,n:3,c:3,m:3,u:2};
+    const half=(v,w)=>{
+      const j=v<w?v+','+w:w+','+v;
+      if(!mid.has(j)){
+        mid.set(j,b.p.length/3);
+        for(const n in WIDE)for(let i=0,s=WIDE[n];i<s;i++)b[n].push(n=='m'?b[n][v*s+i]:(b[n][v*s+i]+b[n][w*s+i])/2)
+      }
+      return mid.get(j)
+    };
+    // an edge is halved whenever it is long and near a corner, whichever triangle asks, so no gaps open
+    const long=(v,w)=>{const p=at(v),q=at(w);return near(p,q)&&Math.hypot(p[0]-q[0],p[2]-q[2])>.38};
+    const todo=[],done=[];
+    // the two faces between the inside and the outside of a wall are never seen
+    const lost=t=>[0,2].some(a=>t.every(v=>Math.abs(Math.abs(b.p[v*3+a])-E+.14)<.004&&Math.abs(b.n[v*3+a])>.99));
+    for(let i=0;i<b.i.length;i+=3){
+      const t=[b.i[i],b.i[i+1],b.i[i+2]];
+      if(!lost(t))todo.push(t)
+    }
+    while(todo.length){
+      const t=todo.pop(),L=[0,1,2].map(i=>long(t[i],t[(i+1)%3])),n=L.filter(Boolean).length;
+      if(!n){done.push(...t);continue}
+      const s=n==1?L.indexOf(true):n==2?(L.indexOf(false)+1)%3:0,[x,y,z]=[t[s],t[(s+1)%3],t[(s+2)%3]],xy=half(x,y);
+      if(n==1)todo.push([x,xy,z],[xy,y,z]);
+      else{
+        const yz=half(y,z);
+        if(n==2)todo.push([xy,y,yz],[x,xy,yz],[x,yz,z]);
+        else{const zx=half(z,x);todo.push([x,xy,zx],[xy,y,yz],[zx,yz,z],[xy,yz,zx])}
+      }
+    }
+    b.i=done;
+    for(let v=0;v<b.p.length;v+=3){
+      const x=b.p[v],z=b.p[v+2];
+      if(Math.abs(x)<=c||Math.abs(z)<=c)continue;
+      const e=.002,[X,Z]=to(x,z),[a1,a2]=to(x+e,z),[b1,b2]=to(x,z+e),xx=(a1-X)/e,xz=(a2-Z)/e,zx=(b1-X)/e,zz=(b2-Z)/e,n=b.n,
+        nx=zz*n[v]-xz*n[v+2],nz=xx*n[v+2]-zx*n[v],ny=n[v+1]*(xx*zz-xz*zx),l=Math.hypot(nx,ny,nz)||1;
+      b.p[v]=X;
+      b.p[v+2]=Z;
+      n[v]=nx/l;
+      n[v+1]=ny/l;
+      n[v+2]=nz/l
+    }
+  }
+}
 function outside(k,e){
   const R=3.6,far=e*1.145;
   // a soft edge all the way round the roof
-  const q=.5,edge=[[0,e],[e-q,e],[e,e-q],[e,q-e],[e-q,-e],[q-e,-e],[-e,q-e],[-e,e-q],[q-e,e],[0,e]].map(([x,z])=>[x,R+.1,z]);
+  const q=.5,arc=[0,1,2,3].flatMap(n=>[0,1,2,3,4].map(i=>{const a=(n+i/4)*PI/2,c=e-BEND,s=[[1,1],[1,-1],[-1,-1],[-1,1]][n];return[s[0]*c+S(a)*BEND,s[1]*c+C(a)*BEND]})),
+    edge=(ROOMS.soft?[[0,e],...arc,[0,e]]:[[0,e],[e-q,e],[e,e-q],[e,q-e],[e-q,-e],[q-e,-e],[-e,q-e],[-e,e-q],[q-e,e],[0,e]]).map(([x,z])=>[x,R+.1,z]);
   k.pipe(edge,.15,HUL);
   k.pipe(edge.map(([x,y,z])=>[x*1.012,R-.12,z*1.012]),.03,TEA,1);
   k.la([[1.25,R-.02],[1.2,R+.1],[.86,R+.3],[.74,R+.62],[.86,R+.92],[1.3,R+1.16],[1.86,R+1.27],[2,R+1.33],[2.02,R+1.4],[1.96,R+1.45],[1.8,R+1.45],[1.76,PAD-.02],[0,PAD-.02]],0,0,0,HUL,0,56);
@@ -266,9 +325,9 @@ Object.assign(ITEMS,{
     crate(k,0,.29,.08,.6,.4,.5,'#d9622f',.06)
   }}
 });
-PIECES.depotS={n:'Small warehouse',w:1,d:1,shell:'roomS',high:HIGH,open:1,add:k=>outside(k,2.48),kit:[['binsiron',1.42,-1.76,0],['binscopper',-1.42,1.76,PI],['binssand',1.42,1.76,PI],
+PIECES.depotS={n:'Small warehouse',w:1,d:1,shell:'roomS',high:HIGH,open:1,add:k=>outside(k,2.48),bend:k=>bend(k,2.5),kit:[['binsiron',1.42,-1.76,0],['binscopper',-1.42,1.76,PI],['binssand',1.42,1.76,PI],
   ['sbay',-1.5,-1.5,0]]};
-PIECES.depot={n:'Big warehouse',w:2,d:2,shell:'roomL',high:HIGH,open:1,add:k=>outside(k,4.98),in:inside,kit:[['rackiron',0,-4.2,0],['rackcopper',-4.2,0,H],['racksand',4.2,0,-H],['rackfood',0,4.2,PI],['dbay',0,0,0],
+PIECES.depot={n:'Big warehouse',w:2,d:2,shell:'roomL',high:HIGH,open:1,add:k=>outside(k,4.98),bend:k=>bend(k,5),in:inside,kit:[['rackiron',0,-4.2,0],['rackcopper',-4.2,0,H],['racksand',4.2,0,-H],['rackfood',0,4.2,PI],['dbay',0,0,0],
   ['cratest',-4.05,-4.1,.0],['cart',4.1,-3.95,0],['cratest',4.05,4.1,PI],['snake',-4.15,4.15,0]]};
 VENUES.FLOOR.depot=VENUES.FLOOR.depotS=['#8d9ea3',RUBBER];
 Object.assign(VENUES.COST,{rackiron:[2,0,0],racksand:[2,0,0],rackcopper:[2,0,0],rackfood:[2,0,0],binsiron:[1,0,0],binssand:[1,0,0],binscopper:[1,0,0],sbay:[0,0,1],rackgoods:[2,0,0],dbay:[2,2,2],cratest:[1,0,0],cart:[1,0,0]});

@@ -451,7 +451,7 @@ Tyler picked this look on Dec 27 2026 ("Solid homes, glass large dome"), because
 - **Fill this room** uses the styles of `furnish.js` with plans of its own (`ROUND.plan`): groups along the wall, something in the middle, a way in from every door.
 - Leaks and fuse boxes sit between two windows (`ROUND.crack`).
 - **Ready-made rooms** (`js/roundrooms.js`): dorm, bathroom, canteen, bar, gym, workshop, theater, pool and shops are furnished domes in a new game. Their id is the square one with an R behind it (`dormR`), `was` names the square one, and `ROUND.now('dorm')` gives the one a game builds with. Prefer checking furniture (`does`, `cook`) to checking room ids. The theater and the bathroom have no windows (`blind`). A new ready-made room gets a line in `KITS`; packs, power use, floor and search words come from the square one by themselves. The tech tree planner lists each room once, under its square id.
-- Warehouses are still square.
+- **Warehouses** keep their square inside, with round corners outside in a new game: `bend` in `js/depot.js` bends whatever `rooms.js` built, when `ROOMS.soft` is on (set with `G.domes` in `main.js`). It costs about 20,000 triangles each.
 - Cost: a dome is 43,000 triangles up close and 29,000 from further off, less than a large square room.
 
 ## The apartment tower, windows and skybridges
