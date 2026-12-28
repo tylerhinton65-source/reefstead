@@ -115,7 +115,7 @@ const STEPS=[
     say:()=>make('farmdome',press('the Farm dome')),
     tip:()=>short('farmdome')?rocks()+'.':'Four big beds under glass. You decide what grows in them.'},
   {id:'plant',in:4,done:()=>planted||COLONY.here||base.it.some(q=>q.crop),wait:400,
-    say:()=>coarse?'Plant something: go up to an empty bed in your dome and tap Plant':'Plant something: aim at an empty bed in your dome and press E',
+    say:()=>'Plant something in your dome. '+FARMING.howTo(),
     tip:()=>'Lettuce is the quickest. Come back now and then to look after it, and it is ready sooner.'},
 
   // the plants need a few minutes: time for the rest of the gear
