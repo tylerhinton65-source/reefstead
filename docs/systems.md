@@ -451,7 +451,7 @@ Tyler picked this look on Dec 27 2026 ("Solid homes, glass large dome"), because
 - **Fill this room** uses the styles of `furnish.js` with plans of its own (`ROUND.plan`): groups along the wall, something in the middle, a way in from every door.
 - Leaks and fuse boxes sit between two windows (`ROUND.crack`).
 - **Ready-made rooms** (`js/roundrooms.js`): dorm, bathroom, canteen, bar, gym, workshop, theater, pool and shops are furnished domes in a new game. Their id is the square one with an R behind it (`dormR`), `was` names the square one, and `ROUND.now('dorm')` gives the one a game builds with. Prefer checking furniture (`does`, `cook`) to checking room ids. The theater and the bathroom have no windows (`blind`). A new ready-made room gets a line in `KITS`; packs, power use, floor and search words come from the square one by themselves. The tech tree planner lists each room once, under its square id.
-- Warehouses are still square.
+- **Warehouses** keep their square inside, with round corners outside in a new game: `bend` in `js/depot.js` bends whatever `rooms.js` built, when `ROOMS.soft` is on (set with `G.domes` in `main.js`). It costs about 20,000 triangles each.
 - Cost: a dome is 43,000 triangles up close and 29,000 from further off, less than a large square room.
 
 ## The apartment tower, windows and skybridges
@@ -517,6 +517,16 @@ The ruins stand on a flat rock in a round chasm at (1150, -60), past The Listeni
 - **Looking for visual mistakes:** `node tests/find-blinking.js . ATLANTIS blink float cross holes` goes over every shape without a browser (use `HARBOR` for the harbor). It lists faces that lie exactly on each other (they blink), things that touch nothing, things that go through a wall, and shapes without a back. The usual fix for blinking is .015 of space, or a frame a little narrower than its opening. The sand is not in it, so what stands on the sand counts as floating.
 - **Look:** one effect, `mRuin`, with its own surface kinds: 40 blocks, 41 fluted column, 42 key pattern, 43 old gold, 44 mosaic floor, 45 line of light, 46 crystal, 47 statue stone, 48 window, 49 round picture, 60 clay roof tiles, 58 painted shelves of books, for phones (`uv` in metres, one whole number of `v` for each shelf), 59 real books and scrolls (`volumes` in `masonry.js` says what its `uv` means). Crystal light is worked out in that effect for the nearest few lamps (`lampsStep`), so no real lights are added. A lamp with `reach:0` is only a soft halo and costs none of those places.
 - **Water and ground:** `ATLANTIS.calm` makes the water clearer and sunnier there, `ground` shapes the rock, `near` colours it and `street` keeps wild plants off the avenue. `wilds.js` calls these. Walls are simple shapes in `ATLANTIS.solid`, asked by `solidAt` in `player.js`: a new building needs its `block` or `bar` too.
+
+### Hidden until the ring reveals it (`js/game/veil.js`, `VEIL`)
+Tyler, Dec 28 2026: "make Atlantis invisible until you reach the listening ring", so that finding it is the middle of the game. A new game (`veil:1` in the save) has only a coral garden on the city's flat rock.
+- **`ATLANTIS.hid` is what everything asks** (walls, finds, map, Discord, building, animals). It is true only in a game that still hides the city; dev mode and the film camera always show it. The ground is the same before and after, so nothing has to be painted or levelled again. Something new that belongs to the city must look at `hid` too.
+- **The way there:** once the pack before Atlantis is open, `TECH` points to the ring instead ("five notes"). The ring's tune then reveals the city. Earlier it only wakes the ring, and that is no loss: it can be played again.
+- **The scene:** the whale sings, a pillar of light, a ring of light that folds the corals away (`fold`), then the city rises out of the sand (`RUINS.sink`) while a current carries the diver to a good seat (`drift`, swimming lets go of it) and the sea goes dark (`dusk`). Its times are at the top of the file. Whoever is over the garden is lifted above the roofs (`carry`).
+- **No stutter:** the city is made while the game leads you to the ring, and handed to the graphics card a few pieces at a time, out of sight (`feed` in `js/game/atlantis.js`). If it is not ready, the pillar of light waits for it.
+- **The garden:** `BEDS`, five bent arms, one for each note. `free:1` lets its corals stand where wild plants may not.
+- **Older games:** one with tech packs that never came near the ring or the city gets the secret too (`first`). Everybody else keeps the city.
+- **To see it again:** dev mode, map, "Watch Atlantis rise".
 
 ## The Greedy Magpie, a pirate galleon (`js/galleon.js` shapes, `js/game/galleon.js` looks, light and relic)
 A 90 m galleon with a hole in her side, on the Long Sands at (-292, 507), about 585 m from home. Everything is in the ship's own space (x across, the hole is on +x; y up from the keel; z along, the bow is +z), tilted against the sea: use `GALLEON.toShip` and `toWorld`. She was sunk by greed: the crew kept a shiny thing that hummed.
