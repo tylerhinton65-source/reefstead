@@ -18,10 +18,15 @@ const WHEN={
   signal:[2,60],moveit:[2,60],relic:[3,5],relichome:[3,5],
   iron:[2,60],enter:[2,60],long:[2,60],night:[2,200],gasp:[2,60],dark:[2,120],pod:[2,240],boat:[2,240],leave:[1,420],idle:[1,200]
 };
+// jokes and remarks nobody needs. They share one rest between them, all other lines come when they are needed
+// (Tyler, Dec 27 2026: "only make a joke every 20 min orr so"). The same kind also skips a turn, so they take turns
+const REST=20*60;
+const JOKES=new Set(['enter','long','night','gasp','dark','pod','boat','leave','idle','dusk','dawn','ripe','room','machine','mine','sub',
+  'station','train','dock','join','patched','mended','power']);
 // said once in a whole game. G.said remembers it in the save
 const ONCE={whale:1,iron:1};
 const NAMES={on:'on',text:'words only',off:'off'},KEY='reefstead-voice';
-let mode='on',now=0,free=0,lastTalk=-99,queue=null,bags={},told={},was=null,game=null,rank=0,speaking=null;
+let mode='on',now=0,free=0,lastTalk=-99,lastJoke=-REST,queue=null,bags={},told={},was=null,game=null,rank=0,speaking=null;
 try{const v=localStorage.getItem(KEY);if(NAMES[v])mode=v}catch(e){}
 
 /* ---- the words on screen ---- */
@@ -111,11 +116,13 @@ function line(n){
 function say(n){
   if(mode=='off'||!LINES[n])return false;
   if(ONCE[n]&&G.said[n])return false;
-  const[r,gap]=WHEN[n]||[2,60];
-  if(told[n]!=null&&now-told[n]<gap)return false;
+  const[r,gap]=WHEN[n]||[2,60],joke=JOKES.has(n);
+  if(joke&&now-lastJoke<REST)return false;
+  if(told[n]!=null&&now-told[n]<(joke?REST*1.5:gap))return false;
   if(r==1&&(now-lastTalk<QUIET||now<free))return false;
   if(now<free&&r<=rank){queue=[n,now+12];return false} // wait for the line before it, but not so long that it is old news
   told[n]=lastTalk=now;
+  if(joke)lastJoke=now;
   if(n=='first')G.hello=1;
   if(ONCE[n])G.said[n]=1;
   rank=r;
@@ -213,7 +220,7 @@ function dug(k,n){
   if(q>=10&&q<25)say('iron')
 }
 // a different game: nothing said yet
-function reset(){hush();bags={};told={};queue=null;lastTalk=now-QUIET;lastHi=-99;idle=140;low=99;away=gone=0}
+function reset(){hush();bags={};told={};queue=null;lastTalk=now-QUIET;lastJoke=now-REST;lastHi=-99;idle=140;low=99;away=gone=0}
 
 /* ---- settings ---- */
 const btn=$('mVoice'),label=()=>option('mVoice','PAM, your base computer',NAMES[mode]);
