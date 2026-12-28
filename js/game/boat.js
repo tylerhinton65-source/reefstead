@@ -85,7 +85,7 @@ const out=(x,y,z,v)=>v.set(x,y,z).applyMatrix4(m4);
 const inn=(p,v)=>v.copy(p).applyMatrix4(inv);
 function float(dt,t){
   const c=Math.cos(b.r),s=Math.sin(b.r),h=(x,z)=>SURFACE.level(b.x+x*c+z*s,b.z-x*s+z*c,t)-SURFACE.SEA;
-  const f=h(0,5),a=h(0,-5),l=h(1.8,0),r=h(-1.8,0),k=Math.min(1,dt*2.2);
+  const f=h(0,5),a=h(0,-5),l=h(1.8,0),r=h(-1.8,0),k=Math.min(1,dt*(STORM.live?7:2.2)); // in the storm of the film it follows every wave
   sway.y=mix(sway.y,(f+a+l+r)/4*.85,k);
   sway.p=mix(sway.p,-(f-a)/10*TILT,k);
   sway.r=mix(sway.r,(l-r)/3.6*TILT*.7+Math.sin(t*.83)*.006,k);

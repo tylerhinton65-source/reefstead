@@ -417,7 +417,7 @@ function lampsStep(t){
 const woken=z=>ss(0,.12,api.wake*1.12-clamp((150-z)/170,0,1));
 // the first in the list always shines, and the nearest of the others. Only one place at a time: Atlantis or the galleon
 function shine(lamps,t,lit=()=>1){
-  const big=lamps[0],L=lamps.slice(1);
+  const big=api.star&&lamps==api.lamps?api.star:lamps[0],L=lamps.slice(1);
   for(const l of L)l.d=l.w.distanceTo(cam.position)/(l.reach+30);
   L.sort((a,b)=>a.d-b.d);
   // the first one left out sets where the others fade, so none of them ever pops on or off
@@ -434,6 +434,10 @@ const api={
   // js/game/galleon.js is made of the same stuff
   m:mRuin,shine,uFoot,uPulse,plantAll,
   get made(){return made},
+  // how bright the pillar of light is. A film shot turns it down, because Poseidon stands behind it
+  beam:1,
+  // and a lamp to shine on him, in place of the one in the temple: {x,y,z,w,reach,k,c} like those in `lamps`
+  star:null,
   // how much of the city's own light and water there is here, 0 to 1
   now:false
 };
@@ -464,7 +468,7 @@ api.step=(dt,t)=>{
   if(glow){
     const w=api.wake,all=glow.geometry.attributes.position.count;
     if(w!=null)uPulse.value*=w*w;
-    mBeam.uniforms.k.value=w==null?1:ss(.8,1,w);
+    mBeam.uniforms.k.value=(w==null?1:ss(.8,1,w))*api.beam;
     glow.geometry.setDrawRange(0,w==null?all:Math.round(all*w))
   }
   fish.im.visible=d<230;

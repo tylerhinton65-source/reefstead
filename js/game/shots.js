@@ -154,12 +154,15 @@ const plain=(time=.42)=>{
   swim()
 };
 const town=(time=.42,skip=['mjerry'])=>{
+  // the one square farm dome in there becomes a round one, like in a new game
+  const old=SHOWCASE.TOWNS.flat().find(m=>m[0]=='farmdome');
+  if(old)old[0]='domeF';
   SHOWCASE.stage(time,skip); // Tyler, Dec 27: Jerry's statue stays out of the pictures
   swim()
 };
 // let the place fill up: landmarks are built a little each frame, fish arrive, plants grow in
 // is anything still on its way? Files come at their own pace, and people need a body and the right clothes
-const loading=()=>CAST.busy||MONUMENTS.busy||
+const loading=()=>CAST.busy||MONUMENTS.busy||RIDERS.L.length&&RIDERS.L.length<RIDERS.WHO.length||
   COLONY.L.some(c=>c.p&&c.near&&(!c.r||c.r.skin&&c.r.skin.kind!=WARDROBE.wish(c,0)&&c.task&&String(c.task.key).startsWith('film')));
 // it takes at least `sec` seconds of game time, and goes on until nothing has been on its way for half a second
 async function settle(sec,go){
@@ -273,13 +276,20 @@ const beside={async set(){
   }
 },each(){hold(this.time||SUNSET)}};
 LIST.push({...beside,name:'A sub races the monorail',loose:1,no:9,px:1.5,sec:4.5,out:13,race:1});
-LIST.push({...beside,name:'The train at night',loose:1,no:12,px:1.5,sec:3,out:8,time:.93});
+LIST.push({...beside,name:'The train at night',loose:1,no:17,px:1.5,sec:3,out:8,time:.93});
 // up along the lit towers, fast
-LIST.push({name:'Up the towers at night',no:12,px:1.5,sec:3,async set(){
-  town(.93);
+const LATE=.05; // the last light, with every lamp in the city on
+LIST.push({name:'Up the towers',no:13,px:1.5,sec:3,async set(){
+  town(SUNSET+LATE);
   this.pose=flight([[-60,13,45],[-59,22,43],[-55,38,42]],[[-24,14,4],[-24,20,2],[-24,22,0]],this.sec,.5);
   await settle(5)
-},each(){hold(.93)}});
+},each(){hold(SUNSET+LATE)}});
+// the whole city from the side of the pyramid. The logo goes over it
+LIST.push({name:'The city at twilight',no:13,px:1.5,sec:8,async set(){
+  town(SUNSET+LATE);
+  this.pose=flight([[-60,17,84],[-62,18.5,92],[-64,20,100]],[[-30,15,0],[-31,19,0]],this.sec,.5);
+  await settle(5)
+},each(){hold(SUNSET+LATE)}});
 
 LIST.push({name:'Atlantis',no:15,sec:12,async set(){
   plain(.45);
@@ -482,37 +492,49 @@ LIST.push({name:'The storm',no:1,storm:1,sec:4.8,async set(){
   STORM.step(t)
 },after:()=>STORM.light()});
 
-LIST.push({name:'Atlantis wakes up',no:2,sec:7.5,async set(){
+LIST.push({name:'Atlantis wakes up',no:2,sec:6.7,async set(){
   plain(.95);
   RUINS.go();
-  this.pose=flight(local(ATLANTIS,[[4,156,5],[2,122,8],[0,88,17]]),local(ATLANTIS,[[0,60,12],[0,20,18],[0,0,24]]),this.sec);
+  this.pose=flight(local(ATLANTIS,[[4,156,5],[1,118,10],[-11,66,40]]),local(ATLANTIS,[[0,60,12],[0,20,24],[0,-26,52]]),this.sec);
   await settle(8);
-  RUINS.wake=0
+  RUINS.wake=0;
+  RUINS.beam=.1;
+  const[x,z]=ATLANTIS.toWorld(-10,-14);
+  RUINS.star={x:-10,y:66,z:-14,reach:80,k:24,c:new T.Color('#9ff0dc'),w:new T.Vector3(x,66+ATLANTIS.PLAN.y,z)}
 },each(t){
   hold(.95);
   RUINS.wake=clamp((t-1.9)/2.4,0,1) // dark under the logo, then the lights come on
 }});
 
 LIST.push({name:'The first dome',no:3,sec:3.5,async set(){
-  // a small starter base: a glass dome, then a corridor, a room and a place to grow food
-  const P=[['farmdome',-7,1,0,{}],['hall',-5,1,1,{}],['roomL',-4,1,0,{'-4,1,2':'hatch','-3,1,0':'pano','-3,2,0':'pano','-4,2,0':'pano','-3,1,1':'pano','-3,2,1':'pano'}],['hall',-6,0,0,{}],['roomS',-6,-1,0,{'-6,-1,1':'pano','-6,-1,3':'pano'}]];
-  const y=Math.max(...P.flatMap(([t,i,k])=>cellsOf({t,i,k,l:0,r:0}).map(c=>LEVEL.seat(c[0],c[1])[0])))+1.1;
+  // a small starter base: a solid dome in the middle, the farm on one side, a big glass dome on the other, and a bedroom behind
+  const P=[['domeM',-6,2,0,{'-5,3,0':'hatch','-6,2,2':'solid'}],['hall',-7,2,1,{}],['domeF',-9,2,0,{}],['hall',-4,2,1,{}],['domeL',-3,1,0,{}],['hall',-2,4,0,{}],['domeS',-2,5,0,{'-2,5,1':'win'}]];
+  const STEPS=[0,1,3,5,7]; // how many of them stand after each beat
+  const y=Math.max(...P.flatMap(([t,i,k])=>cellsOf({t,i,k,l:0,r:0}).map(c=>LEVEL.seat(c[0],c[1])[0])))+.95;
   this.base=n=>{
     load({v:1,story:1,time:.42,best:0,b:n?[['turbine',-46,-2,0,0],['turbine',-50,20,0,0]]:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
-      base:{m:P.slice(0,n).map(([t,i,k,r,w])=>[t,i,k,0,y,r,w]),f:[],it:[],food:20}});
+      base:{m:P.slice(0,STEPS[n]).map(([t,i,k,r,w])=>[t,i,k,0,y,r,w]),f:[],it:[],food:20}});
+    // something to see through the glass: a living room, and beds full of ripe plants
+    for(const m of base.m){
+      if(m.t=='domeL')for(const q of FURNISH.plan(m,'live',3))addItem({...q,out:0,crop:0,age:0});
+      const[X,Z]=SKY.mid(m);
+      if(m.t=='domeF')['tomato','berry','pepper','tomato'].forEach((crop,i)=>{
+        addItem({t:'bedgrow',x:X+(i%2?1.5:-1.5),y:m.y0,z:Z+(i>1?1.3:-1.3),r:0,out:0,crop,age:CROPS[crop].time})
+      })
+    }
     swim();
     this.pose(this.t||0);
     D.p.copy(out.p);
     step(1/240)
   };
-  this.pose=flight([[-38,y+4.6,27],[-34,y+4.2,25],[-30,y+3.8,23]],[[-27,y+1.6,6],[-24.5,y+1.6,6]],this.sec);
+  this.pose=flight([[-29,y+7.8,36],[-26,y+7.2,36],[-23,y+6.6,35.5]],[[-26,y+.2,13],[-23,y+.2,13]],this.sec);
   this.n=0;
   this.base(0);
   await settle(5)
 },each(t){
   this.t=t;
   hold(.42);
-  const n=Math.min(5,Math.floor((t-.25)/BEAT+1+1e-6)); // one on every beat, the first as the shot is cut in
+  const n=Math.min(4,Math.floor((t-.25)/BEAT+1+1e-6)); // one on every beat, the first as the shot is cut in
   if(n>this.n)this.base(this.n=n)
 }});
 
@@ -534,7 +556,7 @@ LIST.push({name:'Life inside, the whale at the window',whale:1,no:4,px:1.5,sec:4
   const m=floorOf('twist',5),[x,y,z]=middle(m);
   this.pose=flight([[x-2.2,y+1.62,z+.4],[x-1.2,y+1.62,z+2.2],[x-.4,y+1.62,z+3.3]],[[x+2,y+2,z+30],[x-5,y+6.5,z+30]],this.sec,.6);
   await settle(6);
-  person(2,x-3.3,y,z+5.1,0,'stand');
+  person(2,x-2.7,y,z+4.1,0,'stand'); // at the window, but well inside it
   // the whale steers by where you are, so stand at the window
   D.dry=true;
   D.feet=y;
@@ -575,12 +597,11 @@ LIST.push({name:'The sub turns at sunset',no:9,px:1.5,sec:4.5,async set(){
   for(let i=0;i<110;i++)FLYBY.step(1/60)
 }});
 
-LIST.push({name:'The fallen giant',no:11,sec:2.75,async set(){
+LIST.push({name:'The sunken harbor',no:11,sec:2.75,async set(){
   plain(.42);
   PORT.go();
-  const w=(...q)=>{const[a,b,c]=COLOSSUS.at(...q),[x,z]=HARBOR.toWorld(a,c);return[x,HARBOR.PLAN.y+b,z]};
-  this.pose=flight([w(.8,7.4,2.2),w(.6,7.45,1.9),w(.4,7.5,1.6)],[w(0,7.45,.2),w(0,7.5,.2)],this.sec);
-  await settle(8)
+  this.pose=flight(local(HARBOR,[[-10,158,43],[-6,149,40],[-2,141,37]]),local(HARBOR,[[6,60,16],[7,56,16]]),this.sec);
+  await settle(9)
 },each(){hold(.42)}});
 
 LIST.push({name:'A plane on the carrier',no:11,sec:2.75,async set(){
@@ -591,6 +612,21 @@ LIST.push({name:'A plane on the carrier',no:11,sec:2.75,async set(){
   await settle(8)
 },each(){hold(.42)}});
 
+// 12: more to find. In through the lion gate, then the whole mountain from the canal
+const eden=(P,L)=>[P,L].map(q=>q.map(([a,y,b])=>{const[x,z]=BABYLON.toWorld(a,b);return[x,y+BABYLON.PLAN.y,z]}));
+LIST.push({name:'The lion gate',no:12,sec:3,async set(){
+  plain(.42);
+  EDEN.go();
+  this.pose=flight(...eden([[0,-23,158],[0,-22,146],[0,-19,133]],[[0,8,60],[0,9,50]]),this.sec);
+  await settle(9)
+},each(){hold(.42)}});
+LIST.push({name:'The Hanging Gardens',no:12,sec:3,async set(){
+  plain(.42);
+  EDEN.go();
+  this.pose=flight(...eden([[127,-19,112],[121,-14,106],[113,-7,100]],[[80,-19,20],[70,-12,14]]),this.sec);
+  await settle(9)
+},each(){hold(.42)}});
+
 LIST.push({name:'Glowing mushrooms',no:11,sec:2.75,async set(){
   plain(.42);
   UNDER.go('wood');
@@ -599,7 +635,7 @@ LIST.push({name:'Glowing mushrooms',no:11,sec:2.75,async set(){
   await settle(8)
 },each(){hold(.42)}});
 
-LIST.push({name:'Your city at night',no:12,px:1.5,sec:14,async set(){
+LIST.push({name:'Your city at night',no:18,px:1.5,sec:14,async set(){
   town(.93);
   const m=floorOf('twist',5),[x,y,z]=middle(m),a=-.45,s=Math.sin(a),c=Math.cos(a),far=(d,u,q=0)=>[x+s*d+c*q,y+u,z+c*d-s*q];
   // from someone at a window all the way out. The last seconds hardly move: the logo goes there
@@ -703,6 +739,7 @@ function save9(blob,name){
 }
 // to: takes the frames instead of the video file, for stills.js and tests: {take(first,shot,frame),wide,failed(shot,error)}
 async function film(which,live,to){
+  const seats=[...RIDERS.TUNE.see];
   if(api.on||!FILM.on)return;
   save();
   mine=dump();
@@ -710,6 +747,7 @@ async function film(which,live,to){
   let q=null,end='';
   halt=false;
   api.on=api.rush=true;
+  RIDERS.TUNE.see.fill(130); // people in the trains show from further off
   try{
     q=live?null:to||await camera(which.length>4?28e6:5e7); // all of them have to stay under 400 MB
     if(!live&&!q)throw Error('This computer has no way to make the video file. Hold Shift with the number and record the screen instead.');
@@ -743,7 +781,10 @@ async function film(which,live,to){
   }finally{
     api.pose=null;
     FLYBY.end();
+    seats.forEach((n,i)=>{RIDERS.TUNE.see[i]=n});
     RUINS.wake=null;
+    RUINS.beam=1;
+    RUINS.star=null;
     for(const d of SWIMMERS.pod.L)d.star=null;
     G.grab=false;
     if(FILM.on)FILM.stop();
@@ -781,7 +822,7 @@ function keys(e){
   if(first)pick(10+d,live);
   else if(d==1){
     first=1;
-    tell('Shot 1, or a second number for 10 to 16');
+    tell('Shot 1, or a second number for 10 to 18');
     late=setTimeout(()=>{tell('');pick(1,live)},900)
   }else pick(d,live);
   return true
