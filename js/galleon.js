@@ -36,6 +36,8 @@ function ground(x,z,h){
 // the water is a little clearer round the ship, so it shows from far off
 const calm=(x,z)=>{const d=Math.hypot(x-P.at[0],z-P.at[1]);return d>270?0:1-ss(110,270,d)};
 const near=(x,z,r=0)=>{const[a,b]=local(x,z);return Math.abs(a)<22+r&&Math.abs(b)<58+r};
+// is this where wreckage lies on the sand? Nothing else grows there
+const littered=(x,z,r=0)=>FLOTSAM.near(...local(x,z),r);
 
 /* ---------- the hull: how wide the ship is at each spot ---------- */
 const sheer=z=>17+3.2*((z+2)/46)**2;
@@ -87,6 +89,8 @@ const open=(id,x,z)=>HATCH[id].some(h=>x>h[0]&&x<h[1]&&z>h[2]&&z<h[3]);
 const torn=(id,x,z)=>(id=='gun'||id=='hold')&&x>0&&x>(id=='gun'?5.4:8.6)+Math.abs(z-1.5)*.42+1.2*S(Math.floor(x)*3.1+Math.floor(z)*1.7);
 function solid(x,y,z){
   if(Math.abs(x-P.at[0])>80||Math.abs(z-P.at[1])>80||!api.made)return null;
+  const[u,w]=local(x,z);
+  if(FLOTSAM.hit(u,y-P.y,w))return api.site; // what lies on the sand
   const[a,b,c]=toShip(x,y,z);
   if(b<-1||b>70)return null;
   if(c>-52&&c<52&&b<28.5){
@@ -561,11 +565,11 @@ function anchor(){
 /* ---------- masts, yards and rigging ---------- */
 const sails=[]; // cloth, drawn by game/galleon.js so it can sway: {x,y,z,w,h,ry,sd,flag}
 const MASTS=[{z:-5,h:59,tops:[33,47],yards:[[27,31],[39,23],[51,14]],r:.95},{z:24,h:51,tops:[31.5,43],yards:[[27,26],[37,19],[46.5,12]],r:.85}];
-function basket(y,z,R){
+function basket(y,z,R,free){
   k.add(lathe([[.7,-1.1],[R*.8,-.15],[R,0],[R,.12],[.6,.12]],small?10:18),OAK,0,k.m(0,y,z),50);
   for(let i=0;i<(small?8:14);i++){const a=i/(small?8:14)*TAU;pole([S(a)*R*.95,y,z+C(a)*R*.95],[S(a)*R*1.06,y+1.2,z+C(a)*R*1.06],.07,.07,OAK,5)}
   k.add(new T.TorusGeometry(R*1.06,.1,6,small?14:26),GOLD,0,k.m(0,y+1.2,z,PI/2),52);
-  note((X,Y,Z)=>Y>y-.6&&Y<y+.2&&Math.hypot(X,Z-z)<R,-R,R,z-R,z+R)
+  if(!free)note((X,Y,Z)=>Y>y-.6&&Y<y+.2&&Math.hypot(X,Z-z)<R,-R,R,z-R,z+R)
 }
 function mast(m){
   const{z,h,tops,yards,r}=m,foot=3.2;
@@ -611,17 +615,11 @@ function rigging(){
   rope([0,33,24],[0,46,-4.4],.07,1.4);
   rope([0,20,P.f0+.4],[0,33,-5],.08,.8);
   rope([0,44,24.6],[0,58,-4.2],.05,1.8);
-  // the third mast snapped, and its top lies on the sand on the low side. It starts on the poop, to keep the cabins below open
+  // the third mast snapped. Its top leans on the rail on the open side (js/flotsam.js). It starts on the poop, to keep the cabins below open
   pole([0,P.poop-.2,-33],[.3,37.5,-33],.72,.6,OAK,12);
   bar([0,P.poop-.2,-33],[.3,37.5,-33],.7);
   for(let i=0;i<9;i++){const a=i/9*TAU;tilt(.3+S(a)*.4,37.5,-33+C(a)*.4,C(a)*.2,0,-S(a)*.2,()=>k.add(new T.ConeGeometry(.16,1+hash(i,4)*1.6,4),PALE,0,k.m(0,.5,0),50))}
   basket(33,-33,1.7);
-  onSand(-24,-20,0,.35,0,()=>{
-    pole([0,.5,-13],[0,1.1,14],.55,.25,OAK,10);
-    tilt(0,1.1,3,0,0,.09,()=>pole([-9,0,0],[9,.3,0],.28,.16,OAK,8));
-    k.add(lathe([[.5,-.9],[1.4,-.1],[1.6,.1],[.5,.1]],12),OAK,0,k.m(0,1,8,PI/2-.1),50)
-  });
-  {const a=[-24*1,0,-20],l=(x,y,z)=>new T.Vector3(S(.35)*z+C(.35)*x+a[0],y+bed(a[0],a[2]),C(.35)*z-S(.35)*x+a[2]).applyMatrix4(levelM).toArray();bar(l(0,.5,-13),l(0,1.1,14),.55)}
   // loose ends hanging down
   for(let i=0;i<(small?6:16);i++){const m=MASTS[i%2],y=m.yards[i%3],x=(hash(i,2)-.5)*y[1]*.9;rope(m.on[i%3](x),[x+hash(i,5)-.5,y[0]-3-hash(i,3)*9,m.z+1.5+hash(i,4)],.04,.3)}
 }
@@ -642,7 +640,7 @@ function crate(x,y,z,q,ry=0,o={}){
     for(const a of[-1,1]){for(const e of[-1,1]){wood(.13,q+.04,.13,a*q*.47,q/2,e*q*.47,TAR,o);wood(q*.94,.13,.06,0,q*(.5+a*.44),e*(q*.47+.06),TAR,o)}}
   })
 }
-function heap(x,y,z,R,h,sx=1,sz=1,ry=0,sand){ // a hill of coins. sand: where it lies beside the ship, as [x,z]
+function heap(x,y,z,R,h,sx=1,sz=1,ry=0,sand,tidy){ // a hill of coins. sand: where it lies beside the ship, as [x,z]. tidy: no loose coins round it
   const n=small?18:34,m=small?8:14,p=[],u=[],ix=[];
   // how much higher the ground is there than under the middle
   const low=(X,Z)=>sand?bed(sand[0]+x+X,sand[1]+z+Z)-bed(sand[0],sand[1]):0;
@@ -652,10 +650,10 @@ function heap(x,y,z,R,h,sx=1,sz=1,ry=0,sand){ // a hill of coins. sand: where it
   };
   for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const q=at(i/n*TAU,j/m);p.push(...q);u.push(q[0],q[2])}
   for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+n+1;ix.push(a,b,a+1,a+1,b,b+1)}
-  k.add(geom(p,u,ix),GOLD,sand?0:-.35,k.m(x,y,z,0,ry),51);
+  k.add(geom(p,u,ix),GOLD,sand||tidy?0:-.35,k.m(x,y,z,0,ry),51);
   // loose coins round the foot, and richer things on top
   const floor=sand?0:[P.hold,P.gun,P.main].reduce((a,b)=>Math.abs(b-y)<Math.abs(a-y)?b:a);
-  for(let i=0;i<(small?14:46);i++){
+  for(let i=0;i<(tidy?0:small?14:46);i++){
     const a=hash(i,x)*TAU,r=R*(.92+hash(i,z)*.5),X=S(a)*r*sx,Z=C(a)*r*sz;
     if(!sand&&(Math.abs(x+X)>half(z+Z,floor)-.5||floor==P.hold&&torn('hold',x+X+.2,z+Z)))continue;
     tilt(x,(sand?0:floor)+low(X,Z)+.02,z,0,ry,0,()=>k.add(new T.CylinderGeometry(.11,.11,.03,9),GOLD,0,k.m(X,hash(i,1)*.03,Z,hash(i,2)*.3,0,hash(i,3)*.3),52))
@@ -1162,7 +1160,7 @@ function garden(){
   for(let i=0;i<10*n;i++)grow('vine',mix(-8,8,i/9),P.main-.3,TZ(P.main)-2.1,.7+hash(i,3)*.5,greens[i%3],PI);
   for(let i=0;i<6*n;i++){const t=.45+i*.09;grow('vine',0,mix(18.6,33.5,t)-.3,mix(32,68,t),.7+hash(i,8)*.5,greens[i%3],PI/2)}
   // round the ship on the sand
-  const v=new T.Vector3,sand=(kd,a,b,s,c)=>{v.set(a,bed(a,b)-.12,b).applyMatrix4(levelM);grow(kd,v.x,v.y,v.z,s,c)};
+  const v=new T.Vector3,sand=(kd,a,b,s,c)=>{if(FLOTSAM.near(a,b,.8))return;v.set(a,bed(a,b)-.12,b).applyMatrix4(levelM);grow(kd,v.x,v.y,v.z,s,c)};
   for(let i=0;i<170*n;i++){const c=Math.floor(hash(i,41)*26),g=c/26*TAU+(hash(i,42)-.5)*.16,r=1.14+hash(c,43)*.35+hash(i,44)*.12,a=S(g)*17*r,b=C(g)*50*r;if(a>14&&Math.abs(b-2)<17)continue;const q=hash(i,45),r2=hash(i,46),K=[['stag',.8],['frill',1.4],['fanc',1.1],['barrel',1],['fern',1.3],['anem',1.5]][Math.floor(q*6)];sand(K[0],a,b,K[1]*(.7+r2*.9),K[0]=='fern'?greens[i%3]:col(r2))}
   for(let i=0;i<34*n;i++){const c=i%6,g=c/6*TAU+.4+(hash(i,51)-.5)*.2;if(S(g)>.3&&Math.abs(C(g))<.62)continue;sand('gkelp',S(g)*34+(hash(i,52)-.5)*7,C(g)*62+(hash(i,53)-.5)*7,.7+hash(i,54)*.5,['#8c9e3d','#a3a83f','#6f8f3f'][i%3])}
 }
@@ -1182,10 +1180,19 @@ function*parts(s){
   yield p('rigging',[0,36,5],45,0,rigging);
   yield p('sand',[22,3,0],36,120,strewn);
   for(const[n,z,r,f]of[['hold',0,20,hold],['vault',-30,9,vault],['brig',24,8,brig],['guns',0,20,guns],['officers',-32,14,officers],['crew',29,9,crew],['galley',29,10,galley],['mess',-21,9,mess],['captain',-37,11,captain],['bedroom',-38,10,bedroom]])yield p(n,[0,12,z],r,n=='hold'?110:n=='captain'?80:46,f);
+  yield*FLOTSAM.parts({small,p,wood,pole,rope,belt,gold,lathe,ball,chest,crate,barrel,heap,goblet,crown,candle,anchor,basket,onSand,tilt,bed,grow,sails,
+    c:{OAK,TAR,PALE,BLUE,RED,GOLD,BRASS,IRON,ROPE,LINEN},
+    get k(){return k},
+    // between the ship's own space and level space: 1 to level, -1 back
+    level:(v,d)=>new T.Vector3(...v).applyMatrix4(d>0?tiltM:levelM).toArray(),
+    flat(f){const o=k.o;k.o=o.clone().multiply(levelM);f();k.o=o},
+    scaled(q,f){const o=k.o;k.o=o.clone().multiply(new T.Matrix4().makeScale(q,q,q));f();k.o=o},
+    rail:hullAt(-33,top(-33),1),   // where the fallen mast leans
+    hawse:hullAt(36,14.4,1,-.1)}); // where the chain comes out of her side
   garden();
   api.made=true
 }
-const api={PLAN,ground,near,calm,solid,parts,toShip,toWorld,worldM,lamps,plants,sails,DESK,made:false,site:null,
+const api={PLAN,ground,near,littered,calm,solid,parts,toShip,toWorld,worldM,lamps,plants,sails,DESK,made:false,site:null,
   board:[0,14.65,TZ(14.65)-.22],rake:-.17,
   relic:[0,P.main+2.35,-37]};
 const w3=(x,y,z)=>{const v=new T.Vector3(x,y,z).applyMatrix4(tiltM);return[v.x,v.y-bed(0,0),v.z]};
@@ -1200,7 +1207,8 @@ PLACES.list.galleon={
     {at:w3(-1.3,P.gun+1.9,-39.6),name:'Chart room, a note in the margin',txt:'"X marks a city of gold under the sea. Cook says cities can\'t be under the sea. Cook also said the soup was fine."'},
     {at:w3(4.6,P.main+1.7,-39.5),name:'Captain\'s log, last page',txt:'"Day 40. The shiny thing hums at night, and now the whole crew hums along. We are far off course and nobody minds. I do not think we stole it. I think it wanted a lift."'},
     {at:w3(-1,P.hold+1.6,28.2),name:'Scratched on a cell wall',txt:'"Day 23. Let out for good behavior. Asked to stay. The cell is the only room without a glowing thing in it or a man singing to it."'},
-    {at:w3(0,P.gun+2.1,31.5),name:'Card game, unfinished',txt:'"Whoever wins this hand gets the parrot. Whoever loses also gets the parrot. The parrot knows eleven words and ten are about me."'}
+    {at:w3(0,P.gun+2.1,31.5),name:'Card game, unfinished',txt:'"Whoever wins this hand gets the parrot. Whoever loses also gets the parrot. The parrot knows eleven words and ten are about me."'},
+    {at:[47.4,2.6,-13.2],sand:1,name:'Carved into the rowing boat',txt:'"Room for six people, or for the gold. We took a vote. The gold won."'}
   ]
 };
 return api})();
