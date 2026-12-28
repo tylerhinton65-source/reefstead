@@ -704,6 +704,9 @@ Tyler's idea (Dec 26 2026), instead of an intro video: a cubicle, Jerry's talk, 
 - **The look** (Tyler, Dec 26 2026: like a real cabin cruiser): dark blue hull with a red line, white cabin, wheelhouse with big dark windows, steel bow rail, kayak on the roof. The dark glass (`shade` in `js/boat.js`) is only drawn from the outside, so from the wheel and from the cabin you see out. The wheelhouse roof is `shelter`, its lean `RAKE` and `REAR`.
 - **In and out:** `dive()` and `climb()` glide you along a curve at the ladder. A lamp-lit line runs from there down to the reef.
 - **The sea** leaves a hole where the hull is and foams along it (`hullW` in `surface.js`, which must match `hull` in `js/boat.js`).
+- **Below deck:** walls and ceiling are `boards` with a gap between them, `rib` bends one walnut piece from rail to rail, `casing` frames a window. After the lamplight, `settle` paints soft shadows into the colours (a coarse grid of filled cells, worked out once). It can only darken a corner of a triangle, so use `slab` or `skin` with enough corners on big flat things. Kind 15 gets a dark band near y = 0, which is halfway up these walls: use 0.
+- **The workshop** is the bench on deck. On the rack beside it (`rack`, `HUNG`, `PLANS`) hangs a blue plan for each piece of gear; once `GEAR.has(id)` is true the thing itself hangs there while you are aboard.
+- **The flag** turns round the leaning staff (`STAFF`, `STAFFQ`), so its whole edge stays on it.
 - **Behind the boat** the water is held down below the step you dive from (`calm` in `surface.js`, the same sum in the sea's shader), so waves never wash over it.
 - **The dock in the opening** has the same sea and sky: `SURFACE.twin(height, wave)` makes a copy of them for another scene.
 - **Light:** `SHIP.shade()` turns the sunlight to where the sun stands in the sky and draws small sharp shadows round the boat, on every other frame. The shadow box stops just under the water, so the reef costs nothing.
