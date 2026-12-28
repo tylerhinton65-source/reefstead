@@ -10,7 +10,7 @@ const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{hash}=MODELS;
 const ROCK=28; // the surface kind that carries on the layers and cracks of the cliff behind it
 
 /* A ball with flat faces cut off it, as if split from a cliff. d: detail, seed: which rock, s: size each way, cuts: how many faces */
-function hew(d,seed,s,cuts=13){
+function hew(d,seed,s,cuts=13,foot=0){
   const g=new T.IcosahedronGeometry(1,d),p=g.attributes.position,v=new T.Vector3,L=[];
   for(let i=0;i<cuts;i++){
     const y=1-2*(i+.5)/cuts,a=i*2.4+hash(seed,i)*1.3,r=Math.sqrt(1-y*y);
@@ -22,7 +22,28 @@ function hew(d,seed,s,cuts=13){
     const w=1+.05*S(v.x*7+seed)*S(v.y*8+seed*2)*S(v.z*7);
     p.setXYZ(i,v.x*w*s[0],v.y*w*s[1],v.z*w*s[2])
   }
+  if(foot)root(g);
   return crease(g,.8)
+}
+// A rock that stands in sand must not tuck in at the bottom, or it looks cut off just above the ground, most of all on a slope.
+// Below its widest part it goes straight down instead, a little wider the deeper it gets.
+function root(g){
+  const p=g.attributes.position,n=p.count,BINS=24,wide=new Float32Array(BINS),bin=(x,z)=>(Math.atan2(x,z)/TAU+1)*BINS;
+  for(let i=0;i<n;i++){
+    const y=p.getY(i);
+    if(y<-.12||y>.4)continue;
+    const b=Math.floor(bin(p.getX(i),p.getZ(i)))%BINS;
+    wide[b]=Math.max(wide[b],Math.hypot(p.getX(i),p.getZ(i)))
+  }
+  for(let i=0;i<BINS;i++)if(!wide[i])wide[i]=Math.max(wide[(i+1)%BINS],wide[(i+BINS-1)%BINS]);
+  for(let i=0;i<n;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=Math.hypot(x,z);
+    if(y>.05||r<.3)continue;
+    const b=bin(x,z)-.5,j=Math.floor(b),t=b-j,w=wide[(j+BINS)%BINS]*(1-t)+wide[(j+1)%BINS]*t;
+    const to=Math.max(r,w*(1+.12*Math.min(1,-y+.05))),k=1+(to/r-1)*Math.min(1,(.05-y)/.15);
+    p.setX(i,x*k);
+    p.setZ(i,z*k)
+  }
 }
 // smooth shading inside each flat face, sharp edges between them. k: how alike two faces must point to blend
 function crease(g,k){
