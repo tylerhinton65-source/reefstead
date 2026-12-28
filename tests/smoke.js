@@ -638,6 +638,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const L=Array.from({length:97},(_,i)=>{const t=i/96*Math.PI*2;return[Math.sin(t)*12.35,Math.cos(t)*12.35,Math.sin(t),Math.cos(t),t*12.35]}),B=Array.from({length:32},(_,i)=>{const t=(i+.5)/16*Math.PI;return[Math.sin(t)*12.55,Math.cos(t)*12.55]});
     const seams=HOMEKIT.portholes(new K,L,[],false,B);want(seams.length==32&&seams.every(q=>B.some(b=>Math.hypot(b[0]-q[0],b[1]-q[1])<.3)),'windows are not between the bars: '+seams.length);
     return{n,fail:bad.join('; ')||0}`);
+  // corridors: the round end is closed right down to the floor, and nothing of a tower's doorway comes out inside the glass
+  await run('corridor ends',`const bad=[],want=(q,t)=>q||bad.push(t),R=new THREE.Raycaster,mat=new THREE.MeshBasicMaterial({side:2}),cell=e=>({x:0,z:0,e,hu:0,hd:0,top:false,legs:0});
+    const hits=(sp,x,y,z)=>{const m=new THREE.Mesh(ROOMS.buildModule(sp).geo(),mat);m.updateMatrixWorld(true);R.set(new THREE.Vector3(x,y,z),new THREE.Vector3(0,0,1));R.far=2.6-z;return R.intersectObject(m).length};
+    for(const e of['hatch','win','solid'])for(const t of['hall','turn'])for(const s of[-1,1])for(const y of[.08,.3,.6,.9])want(hits({t,r:0,i:1,k:1,l:0,cells:[cell([e,t=='turn'?'door':'win',t=='turn'?'win':'door','win'])]},s*(t=='turn'?1.02:1.07),y,2.12),t+' '+e+' is open at '+s+','+y);
+    const k=new MODELS.Kit;SKYKIT.doors(k,{cuts:[{d:0,at:0,x:0,z:0,e:'door'}]},1);const p=k.geo().attributes.position;let out=0;for(let i=0;i<p.count;i++)if(p.getZ(i)>2.5&&Math.hypot(p.getX(i),p.getY(i)-1.38)<1.3)out++;want(!out,out+' corners of a doorway inside the corridor');
+    return{fail:bad.join('; ')||0}`);
   // the finished city from dev mode: whole, furnished, lit, joined by trains, and beside every other save
   await run('finished city',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),B=F.base,others=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('fathom-game')||k.startsWith('fathom-city')||k.startsWith('fathom-story'))o[k]=(localStorage.getItem(k)||'').replace(/"at":\\d+/,'')}return o},dev=F.G.dev;
     F.setDev(false);want(document.getElementById('mShow').hidden,'the button shows outside dev mode');F.setDev(true);SAVES.write();const old=others();document.getElementById('mShow').click();
@@ -673,6 +679,13 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const r=L.find(c=>c.r&&c.r.skin);if(r){const b=r.r.skin.body,G=b.geometry.groups,n=k=>G.reduce((a,g)=>a+(g[k]?g[k][1]:0),0);want(!G[0].far||n('far')<n('near')*.35,'the light body is not light: '+n('far')+' of '+n('near'))}
     F.CREW.toggle(true);const t=document.getElementById('crew');want(t.querySelectorAll('ul.many li').length>=60,'the panel does not list everybody');return{steps,longest:most,fail:wrong.join('; ')}`);
   // somebody left standing on a bar stool steps off it, and a hand lies on the belly in bed, not in it
+  // whoever sits on the floor has a hand on each knee, and whoever sleeps lies on the mattress: not above it, not in it
+  await run('floor and beds',`const wrong=[],V=(r,n)=>new THREE.Vector3().setFromMatrixPosition(r.skin.j[n].matrixWorld),ray=new THREE.Raycaster,v=new THREE.Vector3;
+    const pose=(w,i,p)=>{for(let k=0;k<9&&!FOLK.ready(w);k++)for(let t=performance.now();performance.now()-t<13;);const r=FOLK.rig(w),c={i,w,r,p:new THREE.Vector3(0,0,0),yaw:0,speed:0,stride:0,legs:[],task:{},pose:p,out:false};r.g.visible=true;r.far=false;CAST.wear(r.skin,w,p=='sleep'?'bed':'tee');for(let k=0;k<90;k++)FOLK.pose(c,1/30,k/30);r.g.updateMatrixWorld(true);return r};
+    const low=[];for(const i of[0,2,5,12]){const w=[...PEOPLE.WHO,...PEOPLE.MORE][i];let r=pose(w,i,'floor');for(const e of['L_','R_']){const d=V(r,e+'Hand').distanceTo(V(r,e+'Calf'));if(d>.13||d<.06)wrong.push(w.id+' has a hand '+d.toFixed(2)+' from the knee')}F.scene.remove(r.g);
+      r=pose(w,i,'sleep');const b=r.skin.body,P=b.geometry.attributes.position;b.skeleton.update();let m=9;for(let n=0;n<P.count;n++){v.fromBufferAttribute(P,n);b.applyBoneTransform(n,v);v.applyMatrix4(b.matrixWorld);if(Math.abs(v.z)<.12&&Math.abs(v.x)<.12)m=Math.min(m,v.y)}low.push(+m.toFixed(3));F.scene.remove(r.g)}
+    for(const t in ITEMS)if(ITEMS[t].beds){const k=new MODELS.Kit;ITEMS[t].mk(k);let g=k.geo();const m=new THREE.Mesh(g.geometry||g,new THREE.MeshBasicMaterial({side:2}));m.updateMatrixWorld();for(const[x,y,z]of ITEMS[t].beds){ray.set(new THREE.Vector3(x,y+.35,z),new THREE.Vector3(0,-1,0));const h=ray.intersectObject(m)[0];for(const l of low){const gap=h?y+l-h.point.y:9;if(gap>.012||gap<-.06)wrong.push(t+' has a sleeper '+gap.toFixed(3)+' over it')}}}
+    return{low:low.join(),fail:wrong.slice(0,5).join(', ')}`);
   await run('finished city, chairs and arms',`const C=F.COLONY,wrong=[],q=F.base.it.find(q=>ITEMS[q.t].does=='bar'&&ITEMS[q.t].arc),c=C.L[0];if(!q)return{fail:'no bar in the finished city'};
     const u=ITEMS[q.t].uses[1],co=Math.cos(q.r),si=Math.sin(q.r);F.city.time=.4;Object.assign(c,{task:null,legs:[],back:null,ride:null,out:false,hide:false,spot:{pose:'stand'},rest:99,t:0});Object.assign(c.nd,{food:1,water:1,air:1,clean:1,fun:1});
     c.p.set(q.x+u[0]*co+u[2]*si,q.y,q.z-u[0]*si+u[2]*co);if(canStand(c.p.x,c.p.z,c.p.y))wrong.push('a bar stool counts as empty floor');
@@ -1032,12 +1045,20 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const size of['roomS','roomM','roomL']){const w={};for(const i of[-6,-5])for(const k of[2,3])for(let d=0;d<4;d++)w[i+','+k+','+d]=k==2&&d==2?'hatch':d==1?'win':'solid';
       F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m:[[size,-6,2,0,y0,0,w]],f:[],it:[['plantp',-31.6,y0,11.6,0,0,0,0]]}});
       D.dry=true;D.feet=y0;D.p.set(-30,y0+1.62,9);const m=B.m[0],R=F.G.res,was=JSON.stringify(R),pot=B.it[0],box=q=>{const d=ITEMS[q.t],o=Math.round(q.r/(Math.PI/2))%2;return[(o?d.d:d.w)/2,(o?d.w:d.d)/2]};
-      for(const id in FURNISH.STYLES)for(let s=1;s<4;s++){FURNISH.seed(s*31);const got=FURNISH.fill(m,id,true).done;n[size]=Math.max(n[size]||0,got.length);want(got.length>3,size+' '+id+' stayed empty');
+      for(const id in FURNISH.STYLES)for(let s=1;s<4;s++){FURNISH.seed(s*31);const got=FURNISH.fill(m,id,true).done;n[size]=Math.max(n[size]||0,got.length);want(got.length>3,size+' '+id+' stayed empty');want(!FURNISH.flood(FURNISH.survey(m),[]).length,size+' '+id+': something is blocked');
         const L=B.it.filter(q=>!ITEMS[q.t].wall&&!ITEMS[q.t].flat);for(const a of L)for(const b of L)if(a!=b){const p=box(a),q=box(b);want(Math.abs(a.x-b.x)>p[0]+q[0]-.03||Math.abs(a.z-b.z)>p[1]+q[1]-.03,size+' '+id+': '+a.t+' is inside '+b.t)}
         FURNISH.undo(got);want(B.it.length==1&&B.it[0]==pot&&JSON.stringify(R)==was,size+' '+id+' did not go back')}
       R.iron=R.sand=2;R.copper=0;const poor=FURNISH.fill(m,'bed',true);want(poor.short&&R.iron>=0&&R.sand>=0,'spent more than there was: '+JSON.stringify([size,poor.short,poor.done.map(q=>q.t),R]))}
-    F.beginPart('auto');const L=[...document.querySelectorAll('#card button')].map(b=>b.textContent);want(L.includes('Kitchen')&&L.includes('Close'),'no styles to pick from: '+L);closeCard();
+    F.beginPart('auto');const L=[...document.querySelectorAll('#card button')].map(b=>b.textContent);want(L.some(t=>/^Kitchen/.test(t))&&L.includes('Close'),'no styles to pick from: '+L);want(/^[A-Z][a-z ]+\\d+ iron/.test(L[0]),'no price on '+L[0]);closeCard();D.menu=false;const up=menuUp;menuUp=false;D.in=false;go(1);want(!document.getElementById('fillTip').hidden,'no word about it in an empty room');dispatchEvent(new KeyboardEvent('keydown',{code:'KeyF'}));want(!document.getElementById('card').hidden,'F does not open it');closeCard();menuUp=up;
     return{most:JSON.stringify(n),fail:[...new Set(bad)].slice(0,5).join('; ')||0}`);
+  // ready-made rooms with a hatch in every place there can be one: you can walk from each to all the others
+  await run('fill room, ready-made',`const h=(x,z)=>{let a=-99;for(let i=-8;i<9;i++)for(let j=-8;j<9;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,B=F.base,bad=[];let n=0;
+    for(const t in PIECES){if(!PIECES[t].kit||!PIECES[t].shell)continue;const w={},put=()=>F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,base:{m:[[t,-6,2,0,y0,0,w]],f:[],it:[]}});
+      put();for(const[i,k]of cellsOf(B.m[0]))for(let d=0;d<4;d++)if(edge(B.m[0],i,k,d)!='open')w[i+','+k+','+d]='hatch';put();const m=B.m[0];TOWN.furnish(m);n++;
+      const S=.125,can=(a,c)=>cellAt(a*S,y0+.2,c*S)?.m==m&&canStand(a*S,c*S,y0),near=g=>{const L=[];for(let u=-3;u<4;u++)for(let v=-3;v<4;v++)L.push([Math.round(g[0]/S)+u,Math.round(g[1]/S)+v]);return L},G=FURNISH.survey(m).go,Q=[near(G[0]).find(q=>can(...q))||[0,0]],seen=new Set([Q[0].join()]);
+      while(Q.length){const[a,c]=Q.pop();for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const j=(a+u)+','+(c+v);if(!seen.has(j)&&can(a+u,c+v)){seen.add(j);Q.push([a+u,c+v])}}}
+      const cut=G.filter(g=>!near(g).some(q=>seen.has(q.join()))).length;if(cut)bad.push(t+': '+cut+' doors cut off')}
+    return{rooms:n,fail:bad.join('; ')||0}`);
   // signs: hang one over the door, write on it with real keys, and find it again after moving and loading
   // the big farm dome: joins a small room, every bed can be reached, and the small beds of an old save grow where they stand, unless furniture is in the way
   await run('big dome',`const h=(x,z)=>{let a=-99;for(let i=-18;i<13;i+=2)for(let j=-12;j<13;j+=2)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-25,15)+.6,B=F.base,bad=[],want=(q,t)=>q||bad.push(t);
