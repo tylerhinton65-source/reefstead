@@ -3,10 +3,10 @@
    Shapes only. js/game/under.js decides when they are made, how they are lit and what you can do there.
    Everything is measured from the foot of the Lantern Cave: x and z run with the world, y=0 is the sand there. The sea floor above
    never gets lower than -6, so every ceiling stays under -13.
-     wood    the Lantern Wood: mushrooms as tall as houses. Some caps hold air
+     wood    the Lantern Wood: willows with curtains of light, and paper lanterns as big as rooms. Some of those hold air
      vault   the crystal vault: beams of crystal from wall to wall
      lake    the Starry Lake: air under a ceiling of glowworms, islands to walk on, a waterfall with a room behind it
-     river   the River of Light: a tunnel whose water carries you from the lake to the vault
+     river   the River of Light: a tunnel whose water carries you from the vault to the lake
    cav(x,y,z): below 0 is open water or air, above 0 is rock. The mesh, the walls you bump into and the spots of all plants come from it. */
 const DEEPKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{Kit,hash}=MODELS,n3=PLACES.n3;
@@ -25,9 +25,13 @@ const ROOMS=[WOOD,VAULT,LAKE];
 const SHAFT=[[-.4,2.5,-1.2,1.75],[-.4,-6.5,-1.2,1.9],[3.5,-12,-3.5,2.3],[10,-17,-3,2.7],[17,-22,1,3.2],[25,-26,0,3.8]];
 const GATE=[[94,-39,16,6],[106,-45,23,5],[118,-51,30,5.5]];
 const DIVE=[[57,-40,-30,6],[59,-46,-46,5],[65,-47,-62,5.5],[70,-46,-74,6]];
-const RIVER=[[112,-50,-100,4.5],[126,-52,-92,3.6],[139,-54,-76,3.4],[137,-56,-56,3.3],[147,-57,-37,3.4],[158,-59,-19,3.3],[151,-59,0,3.3],[143,-58,14,3.6],[138,-57,26,4]];
+const RIVER=[[138,-57,26,4],[143,-58,14,3.6],[151,-59,0,3.3],[158,-59,-19,3.3],[147,-57,-37,3.4],[137,-56,-56,3.3],[139,-54,-76,3.4],[126,-52,-92,3.6],[112,-50,-100,4.5]];
 const NOOK=[[74,-37,-142,3.2],[75,-36.5,-153,5.2]];
-const TUNNELS=[SHAFT,GATE,DIVE,RIVER,NOOK];
+// a river of its own, high in the wall over the lake. It ends in the waterfall
+const BROOK=[[54,-13,-160,2.8],[64,-14.5,-156,3.2],[71,-17.5,-149,3.6],[73.5,-22.5,-143,3.8],[74.5,-25.8,-137.5,3.9]];
+const TUNNELS=[SHAFT,GATE,DIVE,RIVER,NOOK,BROOK];
+// the way from the wood down to the lake, lined with small lanterns
+const PATH=[[31,-32,-3,4.5],[41,-37.5,-8,5],[50,-39.5,-19,5.5],...DIVE];
 // what holds the roof up: [x,z,radius]
 const PILLARS=[[44,-20,2.6],[84,18,3],[70,-24,2],[38,18,1.8],[96,-10,2.4],[122,50,1.8],[145,30,2.2],[34,-106,2.4],[114,-84,2.2]];
 // islands: [x,z,height over the water,radius]
@@ -231,110 +235,10 @@ function*lit(q,stone){
   return g
 }
 
-/* ---------- mushrooms as tall as houses ---------- */
-const HUE=['#45d8c6','#a287ee','#ee86b4','#86dc92'],WARM=['#ffb35a','#ff7a8a','#ffd36a'];
-// one side of a cap from the middle (v=0) to the lip (v=1): [part of the radius, part of the height]
-const dome=v=>[S(v*PI/2),Math.pow(C(v*PI/2),.8)];
-function sheet(nu,nv,at){
-  const p=[],ix=[];
-  for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++)p.push(...at(i/nu,j/nv));
-  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+nu+1;ix.push(a,b,a+1,b,b+1,a+1)}
-  const g=new T.BufferGeometry;
-  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
-  g.setIndex(ix);
-  g.computeVertexNormals();
-  const n=g.attributes.normal,q=g.attributes.position;
-  // round shapes close on themselves: share the direction there
-  for(let j=0;j<=nv;j++){
-    const a=j*(nu+1),b=a+nu;
-    if(hy(q.getX(a)-q.getX(b),q.getY(a)-q.getY(b),q.getZ(a)-q.getZ(b))>1e-3)continue;
-    const x=n.getX(a)+n.getX(b),y=n.getY(a)+n.getY(b),z=n.getZ(a)+n.getZ(b),l=hy(x,y,z)||1;
-    n.setXYZ(a,x/l,y/l,z/l);
-    n.setXYZ(b,x/l,y/l,z/l)
-  }
-  return g
-}
-const paint=(k,g,tone,glow,kind)=>{let n=0;k.add(g,()=>tone(n++),glow,null,kind)};
-const ink=new T.Color,cream=new T.Color('#fff4da');
-/* m: {x,y,z foot, h height of the lip, R cap radius, H cap height, lx,lz how far the top leans, c colour, id, air: hollow} */
-function giant(k,m,hi){
-  const A=new T.Color(m.c),deep=A.clone().offsetHSL(.05,.02,-.3),pale=A.clone().lerp(cream,.55),{x,y,z,h,R,H,id}=m;
-  const X=x+m.lx,Z=z+m.lz,Y=y+h,r0=R*.13+.25,waves=5+(id*7)%4;
-  const sn=hi?22:12,sm=hi?16:8,mid=t=>[x+m.lx*t*t,y+(h+H*(m.air?.8:.45))*t,z+m.lz*t*t];
-  paint(k,sheet(sn,sm,(u,v)=>{
-    const a=-u*TAU,c=mid(v),r=r0*(1+1.1*Math.pow(1-v,5)+(m.air?.9*ss(.86,1,v)**2:.1*ss(.75,1,v)))*(1+.06*S(a*6+id+v*3));
-    return[c[0]+S(a)*r,c[1]-(v?0:m.root),c[2]+C(a)*r]
-  }),n=>{
-    const v=Math.floor(n/(sn+1))/sm,u=(n%(sn+1))/sn;
-    return ink.set('#a9b4c8').multiplyScalar(.42+.12*S(u*TAU*6+id)).lerp(A,.12+.6*v*v)
-  },.1,24);
-  // the ruffled skirt
-  const q=mid(m.air?.72:.8),rs=r0*2.3;
-  paint(k,sheet(hi?40:18,3,(u,v)=>{
-    const a=-u*TAU,r=mix(r0*1.05,rs,v)*(1+.09*S(a*9+id)*v);
-    return[q[0]+S(a)*r,q[1]-v*v*rs*.55+.09*rs*S(a*9+id)*v,q[2]+C(a)*r]
-  }),n=>ink.copy(pale).multiplyScalar(.35+.65*Math.floor(n/((hi?40:18)+1))/3),.22,24);
-  const nu=hi?56:26,nv=hi?16:8;
-  const rim=(a,r)=>1+.045*S(a*waves+id)*r*r,wob=(a,r)=>H*.07*S(a*(waves+1)+id*2)*r*r*r;
-  const cap=sheet(nu,nv,(u,v)=>{
-    const a=-u*TAU,[r,e]=v<.86?dome(v/.86*.985):[S(.985*PI/2)+.035*S((v-.86)/.14*PI)-.05*(v-.86)/.14,.04-.1*(v-.86)/.14],w=rim(a,r)*R*r;
-    return[X+S(a)*w,Y+H*e+wob(a,r)+H*.03*S(a*14+id)*ss(.3,.8,r),Z+C(a)*w]
-  });
-  paint(k,cap,n=>{
-    const v=Math.floor(n/(nu+1))/nv,a=(n%(nu+1))/nu*TAU,r=Math.min(1,v/.86),st=.7+.3*S(a*14+id)*ss(.15,.5,r);
-    return ink.copy(deep).lerp(A,.15+.7*r*r*r).multiplyScalar(st).lerp(pale,.8*ss(.8,.97,v))
-  },.55,31);
-  // underneath: a glowing roof with gills, or in the hollow ones a smooth dome that holds the air
-  const under=q=>m.air?H*.8*Math.pow(Math.max(0,1-Math.pow(q/.9,2.6)),.55):H*.34*(1-q*q)+.02*H;
-  const un=hi?6:3;
-  paint(k,sheet(nu,un,(u,v)=>{const a=u*TAU,q=mix(m.air?.02:.1,.93,v);return[X+S(a)*q*R*rim(-a,q),Y+under(q)+wob(-a,q),Z+C(a)*q*R*rim(-a,q)]}),n=>{
-    const v=Math.floor(n/(nu+1))/un;
-    return ink.copy(A).lerp(pale,.25+.3*v).multiplyScalar(m.air?.5+.4*v:1-.35*v)
-  },m.air?.42:.85,m.air?24:0);
-  if(!m.air){
-    const gills=Math.round((hi?64:26)*cl(R/8,.6,1.2));
-    k.fine(()=>{
-      for(let i=0;i<gills;i++){
-        const a=(i+.5)/gills*TAU,s=i%2?.4:.16,g=new T.BufferGeometry,p=[],ix=[],M=5;
-        for(let j=0;j<=M;j++){
-          const q=mix(s,.9,j/M),yy=Y+under(q)+wob(-a,q),w=q*R*rim(-a,q);
-          p.push(X+S(a)*w,yy,Z+C(a)*w,X+S(a)*w,yy-H*.2*S((.1+.85*j/M)*PI),Z+C(a)*w)
-        }
-        for(let j=0;j<M;j++){const b=j*2;ix.push(b,b+1,b+2,b+2,b+1,b+3,b,b+2,b+1,b+2,b+3,b+1)}
-        g.setAttribute('position',new T.Float32BufferAttribute(p,3));
-        g.setAttribute('normal',new T.Float32BufferAttribute(p.map((v,j)=>j%3==0?C(a):j%3==1?0:-S(a)),3));
-        g.setIndex(ix);
-        k.add(g,pale,.5,null,24)
-      }
-    })
-  }
-  // warts of light on top
-  k.fine(()=>{
-    for(let i=0;i<R*2.2;i++){
-      const a=hash(i,id)*TAU,v=.2+.68*Math.sqrt(hash(i,id+3)),[r,e]=dome(v),b=.05+.12*hash(i,id+5);
-      k.sp(b*Math.sqrt(R),X+S(a)*r*R*rim(a,r),Y+H*e+wob(a,r),Z+C(a)*r*R*rim(a,r),pale,.4,1,.4,1,hi?14:8)
-    }
-  });
-  // beads that hang from the lip on threads
-  k.fine(()=>{
-    const n=Math.round(R*(hi?2.4:1.3));
-    for(let i=0;i<n;i++){
-      const a=(i+.3*hash(i,id))/n*TAU,l=.5+hash(i,id+1)*R*.32,w=R*rim(a,1)*.985,px=X+S(a)*w,pz=Z+C(a)*w,py=Y+wob(a,1);
-      k.st([px,py,pz],[px,py-l,pz],.012,'#bfeee8',3,.35);
-      k.sp(.06+.05*hash(i,2),px,py-l,pz,pale,1.3,1,1.3,1,6)
-    }
-  })
-}
-// is there mushroom here?
-function inGiant(m,x,y,z){
-  const X=m.x+m.lx,Z=m.z+m.lz,Y=m.y+m.h,r=hy(x-X,z-Z)/m.R;
-  if(r<1.02&&y>Y-.15){
-    const top=Y+m.H*Math.pow(Math.max(0,1-r*r),.4),low=m.air?Y+m.H*.8*Math.pow(Math.max(0,1-Math.pow(r/.9,2.6)),.55):Y+m.H*.1;
-    if(y>low&&y<top+.1)return true
-  }
-  const t=(y-m.y)/(m.h+m.H*.45);
-  return t>-.1&&t<1&&hy(x-m.x-m.lx*t*t,z-m.z-m.lz*t*t)<(m.R*.13+.25)*(1+1.1*Math.pow(1-Math.max(0,t),5))
-}
+/* ---------- colors ---------- */
+// LEAF: the willows' threads, and what grows under them. LAMP: paper lanterns. HUE: the mushrooms of the cave above
+const ink=new T.Color;
+const HUE=['#45d8c6','#a287ee','#ee86b4','#86dc92'],WARM=['#ffc46a','#ff9a7a','#ffe08a'],LEAF=['#5fe6cf','#a8ee9a','#74b8ff','#e6eaa0'],LAMP=['#ff9a52','#ff7a78','#ffc06a'];
 
 /* ---------- crystals ---------- */
 const ICE=['#7fe6ff','#a98bff','#ff8fe0','#7fa8ff','#8fffe0'];
@@ -362,6 +266,7 @@ function crystal(k,a,b,r,c,id,both){
 }
 
 /* ---------- where everything stands ---------- */
+// giants: the trees
 const giants=[],beams=[],solids=[],air=[],threads=[],plants={},walls=[];
 const G8=8,cells=new Map,ck=(x,y,z)=>Math.floor(x/G8)+','+Math.floor(y/G8)+','+Math.floor(z/G8);
 function fill(q,x0,y0,z0,x1,y1,z1){
@@ -375,36 +280,45 @@ const stick=(a,b,r)=>fill({a:[...a,r],b:[...b,r]},Math.min(a[0],b[0])-r,Math.min
 function solid(x,y,z){
   if(cav(x,y,z)>0)return true;
   const L=cells.get(ck(x,y,z));
-  if(L)for(const q of L)if(q.a?capD(x,y,z,q.a,q.b)<0:inGiant(q,x,y,z))return true;
+  if(L)for(const q of L)if(q.a?capD(x,y,z,q.a,q.b)<0:WILLOWS.inside(q,x,y,z))return true;
   return false
 }
-const lanes=[...SHAFT.slice(3),...GATE,...DIVE,...RIVER,...NOOK];
+const lanes=[...SHAFT.slice(3),...GATE,...PATH,...RIVER,...NOOK];
 // how far a spot is from the ways in and out, which stay open
 const lane=(x,y,z)=>{let d=1e9;for(const q of lanes)d=Math.min(d,hy(x-q[0],y-q[1],z-q[2])-q[3]);return d};
+// a tree (js/willows.js). hook: a giant lantern on a stem, with air in it or not
 function grow(x,z,y0,h,R,c,id,o={}){
   const y=floorAt(x,z,y0);
   if(y==null)return null;
-  const a=hash(id,11)*TAU,l=o.lean??h*.14,m={x,y,z,h,R,H:R*(o.air?.62:.42+.18*hash(id,4)),lx:S(a)*l,lz:C(a)*l,c,id,air:!!o.air,root:.8};
+  const a=o.a??hash(id,11)*TAU,hk=!!(o.hook||o.air),l=hk?R*1.15+.3:h*.12,H=hk?R*1.36:R*.62,m={x,y,z,h,R,H,lx:S(a)*l,lz:C(a)*l,c,id,kind:hk?'hook':'willow',air:!!o.air,root:.8,lamp:LAMP[id%3]};
   const X=x+m.lx,Z=z+m.lz,Y=y+h;
   if(!o.sure){
-    for(let i=0;i<10;i++){const b=i/10*TAU;if(cav(X+S(b)*R,Y+m.H*.3,Z+C(b)*R)>-.6)return null}
-    if(cav(X,Y+m.H+1,Z)>-.8||lane(X,Y,Z)<R*.75+2)return null;
+    for(let i=0;i<10;i++){const b=i/10*TAU;if(cav(X+S(b)*R,Y+H*.3,Z+C(b)*R)>-.6)return null}
+    if(cav(X,Y+H*(hk?1.35:1)+1,Z)>-.6||cav(x,Y+H,z)>-.8||lane(X,Y,Z)<R*.75+2||hk&&lane(X,Y-1,Z)<R+1.5)return null;
     for(const g of giants){
       const d=hy(X-g.x-g.lx,Z-g.z-g.lz),v=Math.abs(Y-g.y-g.h);
-      if(d<(R+g.R)*(v>4.5?.5:.92)||hy(x-g.x-g.lx,z-g.z-g.lz)<g.R*.45&&y+h>g.y+g.h||hy(X-g.x,Z-g.z)<R*.6)return null
+      if(d<(R+g.R)*(v>4.5?.5:.9)||hy(x-g.x-g.lx,z-g.z-g.lz)<g.R*(g.air?1.25:.45)&&y+h>g.y+g.h||hy(X-g.x,Z-g.z)<R*(hk?1.2:.6))return null
     }
   }
   // on a slope the foot goes deeper, so that no side of it hangs in the open
+  const foot=(hk?R*.07+.1:WILLOWS.thick(m))*2.6;
+  m.foot=foot;
   for(let i=0;i<12;i++){
-    const b=i/12*TAU,f=(R*.13+.25)*2.1,q=floorAt(x+S(b)*f,z+C(b)*f,y+1.5);
+    const b=i/12*TAU,q=floorAt(x+S(b)*foot,z+C(b)*foot,y+1.5);
     if(q!=null&&y-q<5)m.root=Math.max(m.root,y-q+.3)
   }
   giants.push(m);
-  fill(m,Math.min(x,X-R)-1,y-1,Math.min(z,Z-R)-1,Math.max(x,X+R)+1,Y+m.H+1,Math.max(z,Z+R)+1);
-  if(m.air)air.push({x:X,z:Z,y:Y+m.H*.2,r:R*.86,top:Y+m.H*.8});
-  // the light comes from under the cap, and a little from the top
-  lamp(X,Y-R*.12,Z,c,2.6*Math.sqrt(R/6),R*2.6+7);
-  lamp(X,Y+m.H+2,Z,c,.7,R*1.6+4);
+  if(hk)fill(m,X-R-1,Y-1,Z-R-1,X+R+1,Y+H+1,Z+R+1);
+  for(const[p,q,r]of WILLOWS.sticks(m))stick(p,q,r);
+  if(m.air)air.push({x:X,z:Z,y:Y+H*.2,r:R*.8,top:Y+H*.82});
+  // light: from the lantern, or from the crown and the threads under it
+  if(hk){
+    lamp(X,Y-R*.25,Z,c,3.2*Math.sqrt(R/6),R*3+8);
+    lamp(X,Y+H*.5,Z,c,1.5,R*2.2+5)
+  }else{
+    lamp(X,Y-h*.3,Z,c,2.3*Math.sqrt(R/6),R*2.4+7);
+    lamp(X,Y+H+1.5,Z,c,.8,R*1.7+4)
+  }
   return m
 }
 // the botanist's camp, kept free of plants: tent, desk, pots, chair, gramophone, boat [x,z,radius]
@@ -412,22 +326,30 @@ const CAMP=[[76.4,-109.6,3],[79.1,-105.7,2.1],[82.1,-102.1,2.1],[77,-102,1],[78.
 const put=(kind,p,s,c,n)=>{
   if(cav(p[0]-n.x*.03,p[1]-n.y*.03,p[2]-n.z*.03)>.4)return;
   if(p[1]>LEVEL-.3&&CAMP.some(q=>hy(p[0]-q[0],p[2]-q[1])<q[2]))return;
-  if(giants.some(m=>Math.abs(p[1]-m.y)<3&&hy(p[0]-m.x,p[2]-m.z)<(m.R*.13+.25)*1.9))return;
+  if(giants.some(m=>Math.abs(p[1]-m.y)<3&&hy(p[0]-m.x,p[2]-m.z)<m.foot*.8))return;
   (plants[kind]||=[]).push({p,s,c,n})
 };
 
 function*lay(){
-  // the wood: a few great ones first, then smaller ones wherever there is room
-  const BIG=[[60,3,20,10.5,0,1],[36,-7,13,6.5,1],[80,-13,17,8.5,2],[74,23,14,7.5,3,1],[48,21,17,7,2],[90,4,11,6,1,1],[52,-23,11,5.5,3],[66,-15,8,4.5,1]];
-  BIG.forEach(([x,z,h,R,c,a],i)=>grow(x,z,-31,h,R,HUE[c],i+1,{air:a}));
+  // the wood: a few great ones first, then smaller ones wherever there is room. [x, z, height, radius, color, air]
+  const BIG=[[57,-2,11,7.2,0,1],[37,-9,12,7.5,0],[80,-13,15,9,2],[73,24,8.4,5.2,2,1],[48,21,14,8,1],[91,4,8,4.8,1,1],[52,-26,8.5,5,3],[67,-19,6,4,0,1]];
+  BIG.forEach(([x,z,h,R,c,a],i)=>{for(let j=0;j<8&&!grow(x,z,-31,h,R,(a?LAMP:LEAF)[c],i+1,{air:a,a:a?j*.785+i:null});j++);});
   yield;
-  for(let i=0,n=0;i<220&&n<20;i++){
-    const a=hash(i,21)*TAU,r=Math.sqrt(hash(i,22));
-    if(grow(WOOD.x+S(a)*r*42,WOOD.z+C(a)*r*35,-33,3+hash(i,23)*8,2+hash(i,24)*3,HUE[i%4],20+i))n++;
+  for(let i=0,n=0;i<320&&n<22;i++){
+    const a=hash(i,21)*TAU,r=Math.sqrt(hash(i,22)),hk=n%3==2;
+    if(grow(WOOD.x+S(a)*r*42,WOOD.z+C(a)*r*35,-33,hk?2.6+hash(i,23)*4:4.5+hash(i,23)*7,hk?.8+hash(i,24)*1.1:2.6+hash(i,24)*3,hk?LAMP[i%3]:LEAF[i%4],20+i,{hook:hk}))n++;
     if(i%20==19)yield
   }
-  // the lake: warm ones on the islands
-  [[84,-113,11,6.5,0],[90,-104,5,3,1],[49,-88,8,4.6,2],[46,-124,9,5.2,1],[50,-119,3.6,2.1,0],[84,-74,4.2,2.6,0]].forEach(([x,z,h,R,c],i)=>grow(x,z,-30,h,R,WARM[c],70+i,{sure:1,lean:h*.1}));
+  // the lake: golden ones on the islands
+  [[85,-113.5,10,8.4,0],[92,-103,5.2,3.4,2],[49,-88,7.5,5.4,1],[46,-124,8,6,0],[51.5,-118.5,3.4,1.1,0,1],[84,-74,4.6,3.2,2]].forEach(([x,z,h,R,c,hk],i)=>grow(x,z,-30,h,R,(hk?LAMP:WARM)[c],900+i,{sure:1,hook:hk}));
+  // small gold lanterns on both sides show the way down to the lake, from the middle of the wood through the tunnel
+  PATH.forEach((a,i)=>{
+    const b=PATH[i+1];
+    if(b)for(let j=0;j<3;j++)for(const s of[-1,1]){
+      const f=(j+.25+(s>0?.4:0))/3,l=hy(b[0]-a[0],b[2]-a[2]),r=mix(a[3],b[3],f)*.62,x=mix(a[0],b[0],f)+(b[2]-a[2])/l*r*s,z=mix(a[2],b[2],f)-(b[0]-a[0])/l*r*s,n=920+i*8+j*2+(s>0);
+      grow(x,z,mix(a[1],b[1],f)+1,1.5+hash(n,3)*.9,.42+hash(n,4)*.16,LAMP[2],n,{sure:1,hook:1,a:Math.atan2((b[2]-a[2])*-s,(b[0]-a[0])*s)})
+    }
+  });
   yield;
   // the vault: beams from wall to wall
   const o=[VAULT.x,-55,VAULT.z];
@@ -495,8 +417,8 @@ function*lay(){
       const f=(j+.5)/4,c=t[i].map((v,e)=>mix(v,t[i+1][e],f)),a=i*2.1+j*2.7;
       if(c[1]>-4)continue;
       const u=va.set(t[i+1][0]-t[i][0],t[i+1][1]-t[i][1],t[i+1][2]-t[i][2]).normalize().clone(),w=new T.Vector3(S(a),C(a),S(a*1.3)).cross(u).normalize(),q=hit(c.slice(0,3),w.toArray(),12);
-      const col=T0==3?['#3fffd0','#5fd8ff'][j%2]:T0==1?ICE[j%5]:HUE[(i+j)%4];
-      lamp(c[0],c[1],c[2],col,T0==3?1.1:.8,c[3]*3.2+3);
+      const col=T0==3?['#3fffd0','#5fd8ff'][j%2]:T0==5?'#8fe4ff':T0==2?LAMP[2]:T0==1?ICE[j%5]:LEAF[(i+j)%4];
+      lamp(c[0],c[1],c[2],col,T0==3?1.1:T0==5?.75:T0==2?1.15:.8,c[3]*3.2+3);
       if(q&&(T0==1||T0==3&&j==1))burst(q,.5+hash(i,j)*.8,300+T0*40+i*4+j,col);
       else if(q)walls.push([q,col])
     }
@@ -506,11 +428,16 @@ function*lay(){
   lamp(76,-36.5,-151,'#ffc96a',2.2,13);
   lamp(74,-30,-140,'#7fe0ff',2,24);
   lamp(74,-48,-104,'#2a6fd0',1.5,48);
+  // where the river starts, bright enough to see from across the vault
+  lamp(138,-57,27,'#3fffd0',3,17);
+  // the camp: the lantern on the table, and the one in the tent
+  lamp(79.6,-34.3,-105.6,'#ffbe70',1.5,8);
+  lamp(76.4,-34.6,-109.4,'#ffa860',1.1,5);
   lamp(-.4,-3.5,-1.2,'#4fffe0',2.2,9);
   lamp(1,-10,-2.5,'#7fb0ff',2,10);
   // small life on the floors: [room, how many, height to drop from, colours]
   const BED=['glowg','glowg','fern','anem','glowg','frill','sea5','tubes'];
-  for(const[R,N,y0,L]of[[WOOD,760,-33,HUE],[LAKE,520,-30,[...WARM,'#5fd8ff','#38e8d0']],[VAULT,120,-55,ICE]]){
+  for(const[R,N,y0,L]of[[WOOD,760,-33,LEAF],[LAKE,520,-30,[...WARM,'#5fd8ff','#38e8d0']],[VAULT,120,-55,ICE]]){
     for(let i=0;i<N;i++){
       const a=i*2.39996,r=Math.sqrt((i+.5)/N)*.93,x=R.x+S(a)*r*R.rx,z=R.z+C(a)*r*R.rz,y=floorAt(x,z,y0);
       if(y==null)continue;
@@ -526,7 +453,7 @@ function*lay(){
   for(const[R,N]of[[WOOD,260],[LAKE,150]])for(let i=0;i<N;i++){
     const a=hash(i,41)*TAU,v=(hash(i,42)-.42)*1.4,q=hit([R.x,R==LAKE?-34:R.y,R.z],[S(a)*C(v),S(v),C(a)*C(v)],80);
     if(!q||q.n.y>.6||lane(...q.p)<1)continue;
-    const c=(R==LAKE?WARM:HUE)[Math.floor(a*2)%3];
+    const c=(R==LAKE?WARM:LEAF)[Math.floor(a*2)%3];
     if(q.n.y<-.5){if(R==WOOD){
         const long=1.5+hash(i,3)*7;
         let l=.5;
@@ -540,6 +467,6 @@ function*lay(){
 }
 // a spot in the caves, in the Lantern Cave's own space, which is turned
 const spot=(x,y,z)=>{const r=PLACES.list.cave.ry,c=C(r),s=S(r);return[x*c-z*s,y,x*s+z*c]};
-return{spot,cav,near,hit,normal,floorAt,rock,lit,shine,lamp,lamps,giant,crystal,lay,solid,stick,lane,giants,beams,air,threads,plants,sheet,paint,
-  LEVEL,WOOD,VAULT,LAKE,SHAFT,GATE,DIVE,RIVER,NOOK,ISLES,HUE,WARM,ICE}
+return{spot,cav,near,hit,normal,floorAt,rock,lit,shine,lamp,lamps,crystal,lay,solid,stick,lane,giants,beams,air,threads,plants,
+  LEVEL,WOOD,VAULT,LAKE,SHAFT,GATE,DIVE,RIVER,NOOK,BROOK,PATH,ISLES,HUE,WARM,LEAF,LAMP,ICE}
 })();

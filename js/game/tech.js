@@ -43,7 +43,7 @@ const PACKS={
     way:'When you like: '+(PORT?'go where all those ships were going':'the strange parts all pull the same way')},
   // side: a place to find by yourself. Nothing on the way to Atlantis waits for it, and it gives no showpiece. in: when you are there
   cave:{l:'the Lantern Deep',opens:['capout','gemout','capin','axotank'],side:1,in:()=>UNDER.deep,
-    words:'giant lantern mushrooms and crystal clusters for the sea floor, a mushroom lamp for your rooms, and a tank with a very small axolotl in it',near:170,say:'deep'},
+    words:'lantern willows and crystal clusters for the sea floor, a lantern plant for your rooms, and a tank with a very small axolotl in it',near:170,say:'deep'},
   // the four plants are a first proposal: change opens and words together
   babylon:{l:'the Hanging Gardens',opens:['edentree','edenpillar','edenpot','edenbowl'],side:1,
     words:'coral trees and tall pillar corals for the sea floor, a small coral tree in a glazed pot, and a hanging garden in a golden stand for your rooms',near:240,say:'eden'}
