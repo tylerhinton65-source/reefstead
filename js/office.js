@@ -141,7 +141,7 @@ function rooms(k){
   k.bx(1.38,TOP-2.19,.12,0,(TOP+2.19)/2,END+.06,WALL);
   both(s=>k.bx(.08,2.11,.18,s*.69,1.055,END+.05,STEEL,0,0,0,0,0));
   k.bx(1.46,.12,.18,0,2.17,END+.05,STEEL,0,0,0,0,0);
-  k.bx(1.3,.012,.2,0,.004,END+.06,STEEL,0,0,0,0,2);
+  k.bx(1.3,.012,.2,0,.004,END+.06,STEEL,0,0,0,0,0);
   rb(k,.13,.3,.02,.012,.9,.99,END-.04,STEEL,0,0,2);k.cy(.036,.036,.012,.9,1.14,END-.052,DARK,0,24,PI/2);
   k.bx(.05,.006,.004,.9,1.245,END-.052,DARK);k.bx(.05,.006,.004,.9,1.035,END-.052,DARK);
   k.bx(.3,.14,.03,0,2.48,END-.01,DARK);
@@ -282,7 +282,7 @@ const half=s=>k=>{ // the keyboard is two halves, so it can break
   for(const[x,z]of KEYS)if(x*s>0)k.bx(.025,.012,.023,x,.024,z,x<-.16||x>.18?'#9aa0a0':PAPER)
 };
 // thin brass lines on the elevator doors
-const leaf=(k,x,z)=>{for(const s of[-.21,.21])k.bx(.008,1.78,.004,x+s,1.09,z,'#c9a24b',0,0,0,0,2);for(const y of[.2,1.98])k.bx(.428,.008,.004,x,y,z,'#c9a24b',0,0,0,0,2)};
+const leaf=(k,x,z)=>{for(const s of[-.21,.21])k.bx(.011,1.78,.006,x+s,1.09,z,'#b8923f',0,0,0,0,0);for(const y of[.2,1.98])k.bx(.431,.011,.006,x,y,z,'#b8923f',0,0,0,0,0)};
 const PRINTER=[-1.95,.44,1.2];
 const parts={
   printer:{at:PRINTER,mk:k=>{ // faces your desk. The base of it is at 0
@@ -315,6 +315,13 @@ const parts={
     k.la([[0,0],[.038,0],[.042,.008],[.042,.1],[.037,.1],[.037,.012],[0,.012]],0,0,0,'#f0ece0',0,28);
     k.to(.028,.007,.05,.052,0,'#f0ece0',0,0);
     k.cy(.0425,.0425,.03,0,.05,0,'#2d7f86',0,28)
+  }},
+  // the one Jerry carries about (js/game/jerry.js)
+  bossMug:{at:[0,-9,0],mk:k=>{
+    k.indoor=true;
+    k.la([[0,0],[.038,0],[.042,.008],[.042,.1],[.037,.1],[.037,.012],[0,.012]],0,0,0,'#a5352c',0,28);
+    k.to(.028,.007,.05,.052,0,'#a5352c',0,0);
+    k.cy(.036,.036,.004,0,.085,0,'#2b160b',0,24)
   }},
   coffee:{at:[-2.02,DESKY+.085,-.93],mk:k=>{k.indoor=true;k.cy(.036,.036,.004,0,0,0,'#2b160b',0,24)}},
   spill:{at:[-2.1,DESKY+.002,-.86],mk:k=>{k.indoor=true;const c='#3a1f10';k.cy(.16,.16,.003,0,0,0,c,0,30);k.cy(.1,.1,.003,-.15,0,.04,c,0,24);k.cy(.07,.07,.003,.1,0,.12,c,0,20);k.cy(.05,.05,.003,-.27,0,.1,c,0,18)}},
