@@ -32,7 +32,7 @@ const WAYS=[ // lines that are true in the game today
   ['quay','tadpole'],['quay','minnow'],['quay','manatee'],['mine','x:mine1'],['x:mine1','x:mine2'],
   ['multi','blade'],['multi','claw'],['multi','gear:lamp'],['multi','gear:cutter']
 ];
-const NAMED={start:'The boat and your first base',explore:'Found out in the sea',outpost:'Outpost 7',galleon:'The Greedy Magpie',wreck:'The Cold Comfort',harbor:'Farewell Harbor',atlantis:'Atlantis',cave:'The Lantern Deep'};
+const NAMED={start:'The boat and your first base',explore:'Found out in the sea',outpost:'Outpost 7',galleon:'The Greedy Magpie',wreck:'The Cold Comfort',harbor:'Farewell Harbor',atlantis:'Atlantis',cave:'The Lantern Deep',babylon:'The Hanging Gardens'};
 const FIRST=['roomS','hall','hatch','turbine','oxygen','filter','farmdome','bedgrow','twin']; // nobody can live down here without these
 const CANTEEN=['ltable','food1','food7']; // open from the start today, like FOOD in tech.js
 const LINE={ // simple drawings for what has no model of its own
