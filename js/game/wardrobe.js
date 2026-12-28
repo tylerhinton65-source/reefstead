@@ -41,10 +41,11 @@ const DRESS=[['#c8505a'],['#f2efe6','#5b7ba3'],['#4f8a94'],['#f0c25a'],['#e58a5c
 const GYM=[['#e0605a','#2f3a48'],['#4fa3a8','#3a3f4a'],['#d8dde0','#46566e'],['#7d6fb0','#2d3340'],['#f0a04a','#39424f'],['#5f86c8','#30363f'],['#8fc06a','#3b4656']];
 /* `looks` is what they have besides `home`: the kind, and its two colors. dye in cast.js looks its colors up there */
 const EVERYONE=[...PEOPLE.WHO,...PEOPLE.MORE];
+let dresses=0;
 EVERYONE.forEach((w,i)=>{
-  const sum=SUMMER[w.id]||(i>14&&i>>1&1?[i>>2&1?'shorts':'tank',TOPS[i%7],SHORTS[i%5]]:null),d=DRESS[i*4%9];
-  w.looks=[...sum?[sum]:[],...w.bust&&i%3?[['dress',d[0],d[1]||d[0]]]:[]];
-  w.gym=['gym',...GYM[i*3%7]]
+  const sum=SUMMER[w.id]||(i>14&&i>>1&1?[i>>2&1?'shorts':'tank',TOPS[i%7],SHORTS[i%5]]:null),d=w.bust&&i%3&&DRESS[dresses++%9];
+  w.looks=[...sum?[sum]:[],...d?[['dress',d[0],d[1]||d[0]]]:[]];
+  w.gym=['gym',...GYM[(i+Math.floor(i/7)*3)%7]]
 });
 // what they wear at home today: something else after a night's sleep
 const home=c=>{
