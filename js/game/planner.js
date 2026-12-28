@@ -26,8 +26,8 @@ const GEARS=[ // id, name, layer, what it does
   ['scooter','Dive scooter','outpost','Pulls you along, quicker than swimming.']
 ];
 const EXTRA=[ // id, name, group, layer, what it does
-  ['mine1','Mine upgrade 1','dig','start','The mine digs twice as fast.'],
-  ['mine2','Mine upgrade 2','dig','start','Three times as fast. Costs fire glass.'],
+  ['mine1','Mine upgrade 1','dig','','The mine digs twice as fast.'],
+  ['mine2','Mine upgrade 2','dig','','Three times as fast. Costs fire glass.'],
   ['floors','Towers as tall as you like','base','atlantis','Until then a tower stops at three floors.']
 ];
 const WAYS=[ // lines that are true in the game today
@@ -36,8 +36,8 @@ const WAYS=[ // lines that are true in the game today
 ];
 const GONE=['blade','claw','flask','tin']; // Tyler, Dec 28 2026: these leave the game
 const ALSO=[];
-const NAMED={start:'The boat and your first base',explore:'Found out in the sea',outpost:'Outpost 7',galleon:'The Greedy Magpie',wreck:'The Cold Comfort',harbor:'Farewell Harbor',atlantis:'Atlantis',cave:'The Lantern Deep'};
-const FIRST=['roomS','hall','hatch','turbine','oxygen','filter','farmdome','bedgrow','twin']; // nobody can live down here without these
+const NAMED={start:'The boat and your first base',explore:'Found out in the sea',outpost:'Outpost 7',galleon:'The Greedy Magpie',wreck:'The Cold Comfort',harbor:'Farewell Harbor',atlantis:'Atlantis',cave:'The Lantern Deep',babylon:'The Hanging Gardens'};
+const FIRST=['domeM','hall','hatch','turbine','oxygen','filter','domeF','bedgrow','twin']; // nobody can live down here without these
 const CANTEEN=['ltable','food1','food7']; // open from the start today, like FOOD in tech.js
 const LINE={ // simple drawings for what has no model of its own
   builder:'M4 20l8-8M10 6l4-3 7 7-3 4zM12 12l3 3',fins:'M8 3c0 5-4 8-4 14 0 3 6 3 6 0V3zM16 3c0 5 4 8 4 14 0 3-6 3-6 0V3z',
@@ -62,13 +62,13 @@ function gather(){
   const known=l=>GEARS.find(g=>g[0]==l);
   for(const[id,n,at,txt]of GEARS)add('gear:'+id,n,'gear',txt,null,at);
   // gear that was added to the game after this list was written
-  if(typeof GEAR!='undefined'&&Array.isArray(GEAR.L))for(const q of GEAR.L)if(q&&q.id){
+  if(typeof GEAR!='undefined'&&Array.isArray(GEAR.L))for(const q of GEAR.L)if(q&&q.id&&!GONE.includes(q.id)){
     if(!known(q.id))add('gear:'+q.id,q.n||q.name||q.id,'gear',q.txt,null,'start');
     else if(q.n||q.name)ALL.get('gear:'+q.id).n=q.n||q.name
   }
   for(const S of SUBS)add(S.k,S.d.name,'subs',S.txt,S.cost&&RK.map(k=>S.cost[k]||0));
   for(const g of GROUPS)for(const l of g.slice(2))if(l!='city')for(const id of TABS[l].slice(1)){
-    if(GONE.includes(id))continue;
+    if(GONE.includes(id)||ROUND.SQUARE.includes(id))continue; // the square rooms are only in games from before the domes
     const q=PIECES[id]||WALLS[id]||ITEMS[id]||{};
     add(id,PN(id),{tools:'gear',travel:'subs',fun:'fun',wash:'fun'}[l=='fun'||l=='wash'?l:g[0]]||(GROUP.some(a=>a[0]==g[0])?g[0]:'base'),q.txt,COST[id])
   }
@@ -81,13 +81,14 @@ function gather(){
 // the layer where the game opens a piece now
 function today(id,q){
   if(q.at)return q.at;
+  if(id.startsWith('x:mine'))return today('mine',{});
   const P=TECH.PACKS,l=Object.keys(P).find(l=>P[l].opens.includes(id));
   if(TECH.LATER.includes(id))return SHELF;
   if(TECH.PICKS.some(p=>p.opens.includes(id)))return'galleon';
   if(l)return l;
   if(TABS.fun.indexOf(id)>0&&!CANTEEN.includes(id))return'galleon';
   // since the first hour was reworked, all but the basics waits for the first big landmark
-  if(typeof GEAR!='undefined'&&Array.isArray(GEAR.BASICS)&&!GEAR.BASICS.includes(id)&&(q.g=='home'||TABS.town.indexOf(id)>0||['pad','mine','depot','depotS'].includes(id)))return'galleon';
+  if(!GEAR.BASICS.has(id))return'galleon';
   return'start'
 }
 const pickNote=id=>{
@@ -262,6 +263,12 @@ const subPic={},broken=new Set;
 let want=[],picT=0;
 const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${LINE[k]||LINE.idea}"/></svg>`;
 const lineOf=id=>id.startsWith('gear:')||id.startsWith('x:')?id.slice(id.indexOf(':')+1):id.startsWith('idea:')?'idea':id.startsWith('food:')?'food':SUBS.some(S=>S.k==id)?'sub':'';
+// gear has models of its own in GEAR.LIST
+const worn=id=>{
+  if(!id.startsWith('gear:'))return'';
+  const p=id=='gear:knife'?'blade':GEAR.LIST.find(q=>'gear:'+q.id==id)?.pic;
+  return p&&ITEMS[p]?p:''
+};
 const carried=id=>id.startsWith('food:')&&ALSO.find(q=>'food:'+q.id==id&&q.pic);
 const picOf=id=>thumb[id]||subPic[id];
 function subShot(id){
@@ -288,7 +295,7 @@ function face(id){
     e.append(i)
   }else{
     e.innerHTML=icon(lineOf(id)||'floors');
-    if(!lineOf(id)||lineOf(id)=='sub'||carried(id)){
+    if(!lineOf(id)||lineOf(id)=='sub'||carried(id)||worn(id)){
       if(!lineOf(id))e.classList.add('wait');
       if(!broken.has(id)&&!want.includes(id))want.push(id)
     }
@@ -301,7 +308,7 @@ function nextPic(){
   const id=want.shift();
   if(!id)return;
   try{
-    if(!picOf(id))if(carried(id))subPic[id]=carried(id).pic();else if(lineOf(id)=='sub')subPic[id]=subShot(id);else thumb[id]=partThumb(id);
+    if(!picOf(id))if(worn(id))subPic[id]=partThumb(worn(id));else if(carried(id))subPic[id]=carried(id).pic();else if(lineOf(id)=='sub')subPic[id]=subShot(id);else thumb[id]=partThumb(id);
     for(const e of box.querySelectorAll('.pic'))if(e.dataset.p==id)e.replaceWith(face(id))
   }catch(e){broken.add(id)}
   if(want.length)picT=setTimeout(nextPic,12)

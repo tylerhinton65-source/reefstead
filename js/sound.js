@@ -1,7 +1,7 @@
 /* Fathom City: all sound, made in code. No audio files. One global: SOUND.
    SOUND.start()          call on the first tap or key press (browsers only allow sound after one).
    SOUND.toggle(on)       on or off. Remembers the choice in 'fathom-sound', as the game's first sound file did.
-   SOUND.update(dt,s)     every frame. s: {on, out, depth, speed, day, region, ring, cave, wreck, buoy, dry, rise, motor}
+   SOUND.update(dt,s)     every frame. s: {on, out, depth, speed, day, region, ring, cave, lair, wreck, buoy, dry, rise, motor}
    SOUND.play(name)       place, note, grab, stored, build, remove, splash, low, map, tap, hatch, comm,
                           alarm, gate, gateup, burst, groan, drip, horn, ding, lower, plunge (out into the sea), drain (in from the sea), rung, land, weld, switch, powerdown, powerup
    SOUND.near({air, spin, dig, sub})  0 to 1 each: how close a pump, a turbine, a mine and your submarine's engine are. pass, drop, side: a sub going by (wake.js). dull: heard through a wall
@@ -307,7 +307,7 @@ const SONGS={
 const TRACKS=[
  {id:'home',n:'Home reef',t:'Slow and warm, where you start'},{id:'sands',n:'Open sands',t:'Wide and calm'},{id:'kelp',n:'In the kelp',t:'Green and a little sad'},
  {id:'meadow',n:'Meadow',t:'Soft and bright'},{id:'ember',n:'Ember vents',t:'Dark and warm'},{id:'deep',n:'The deep',t:'Low and strange'},
- {id:'mesa',n:'Mesa',t:'High and glassy'},{id:'top',n:'Above water',t:'Sun on the surface'},
+ {id:'mesa',n:'Mesa',t:'High and glassy'},{id:'top',n:'Above water',t:'Belongs to a glowing place far below'},
  {id:'waltz',n:'No meetings today',t:'A small piano waltz'},{id:'lantern',n:'Slow lantern',t:'Rolling piano for building'},{id:'blue',n:'Bar at the bottom of the sea',t:'Late and jazzy'},
  {id:'bubbles',n:'Crab with a plan',t:'Bouncy and silly'},{id:'home2',s:'home',n:'The long way home',t:'Slow, like a hymn'},
  {id:'jelly',n:'Nowhere to be',t:'New: floating, slow and dreamy'},{id:'leap',n:'Showing off',t:'New: for the sea lions and dolphins'}];
@@ -316,8 +316,13 @@ let track='auto',heard='',at4=0;
 const TURN=150; // seconds for one song, and then to the end of its tune
 const songOf=id=>{const q=TRACKS.find(q=>q.id==id);return q&&(q.s||SONGS[id]&&id)};
 let order=[],turn=0,since0=0;
+// one song belongs to the Lantern Deep and stays out of the shuffle (Tyler loves it there). It starts when you come down,
+// has two turns, and then takes turns with the shuffle for as long as you stay
+const LAIR='top';
+let lair=false,wasLair=false,mine=false;
+const here=()=>track!='auto'?track:mine?LAIR:order[turn];
 function deal(){
-  const last=order[order.length-1],L=TRACKS.map(q=>q.id);
+  const last=order[order.length-1],L=TRACKS.map(q=>q.id).filter(id=>id!=LAIR);
   for(let i=L.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}
   // the wandering moods sound alike, so a written song comes between two of them
   const A=L.filter(songOf),B=L.filter(id=>!songOf(id));
@@ -358,6 +363,10 @@ function song(t,id){
 }
 function music(t,s){
   let gap=0;
+  if(lair!=wasLair){
+    wasLair=mine=lair;
+    if(lair&&heard==order[turn])skip(1) // the song that was playing has had its turn
+  }
   // a song you picked had its turn: on with the shuffle. It used to stay for good, even after a restart (Tyler: "the same song over and over")
   if(track!='auto'&&track==heard&&since0>=TURN&&(!songOf(track)||at4%SONGS[songOf(track)].ch.length==0)){
     const i=order.indexOf(track);
@@ -366,13 +375,16 @@ function music(t,s){
     track='auto';
     gap=4
   }
+  else if(track=='auto'&&mine){
+    if(heard==LAIR&&since0>=TURN*2){mine=false;gap=4}
+  }
   else if(track=='auto'){
     // change over between two rounds of a tune, with a breath in between
     const id=order[turn],k=songOf(id);
     if(id==heard&&cue())gap=3;
-    else if(id==heard&&since0>=TURN&&(!k||at4%SONGS[k].ch.length==0)){skip(1);gap=4}
+    else if(id==heard&&since0>=TURN&&(!k||at4%SONGS[k].ch.length==0)){skip(1);mine=lair;gap=4}
   }
-  const id=track=='auto'?order[turn]:track,k=songOf(id);
+  const id=here(),k=songOf(id);
   if(id!=heard){heard=id;at4=0;since0=0}
   const L=gap+(k?song(t+gap,k):phrase(t+gap,MODE[id]||MODE.home,s.day??1));
   since0+=L;
@@ -393,8 +405,8 @@ api.hide=h=>{hidden=h;if(solo&&(!h||document.hidden))api.listen(false);rest()};
 const cut=()=>{if(!A)return;tape();T0.mus=now()+.12;at4=0;heard=''};
 api.cue=id=>{asked=id||''}; // the song of the animal close by, or nothing
 api.tracks=TRACKS;
-api.skip=n=>{skip(n);cut()};
-Object.defineProperty(api,'song',{get:()=>track=='auto'?order[turn]:track});
+api.skip=n=>{if(mine)mine=false;else skip(n);cut()};
+Object.defineProperty(api,'song',{get:here});
 api.track=id=>{
   if(id!=null&&id!=track&&(id=='auto'||TRACKS.some(q=>q.id==id))){
     track=id;
@@ -446,7 +458,7 @@ api.level=o=>{
 };
 // turn the sea and the music down while someone speaks
 api.duck=v=>{if(A&&!solo)for(const k of['music','sea'])to(N[k].gain,vol[k]*(v?.35:1),v?.12:.6)};
-api.update=(dt,s)=>{if(!A||!on)return;const t=now();to(N.fall.gain,(s.fall||0)*.5,.3);to(N.fallF.frequency,s.dry?900:380,.3);to(N.cut.gain,ex.cut?.16:0,.04);const out=!!s.out,dry=!!s.dry,u=s.on&&!out&&!dry,dp=cl((s.depth||0)/140,0,1);
+api.update=(dt,s)=>{lair=!!s.lair;if(!A||!on)return;const t=now();to(N.fall.gain,(s.fall||0)*.5,.3);to(N.fallF.frequency,s.dry?900:380,.3);to(N.cut.gain,ex.cut?.16:0,.04);const out=!!s.out,dry=!!s.dry,u=s.on&&!out&&!dry,dp=cl((s.depth||0)/140,0,1);
   to(N.under.gain,u?.5:dry?.1:s.on?.04:.3,.18);to(N.uf.frequency,mix(520,190,dp),.8);to(N.drone.gain,u?mix(.008,.085,dp):0,1.5);to(N.over.gain,out?dry?.16:.62:u&&s.depth<12?.13*(1-s.depth/12):0,.16);to(N.dry.gain,dry?.6:0,.3);
   const sp=s.on&&!dry?cl(s.speed/17,0,1):0;to(N.rush.gain,sp*sp*.42+sp*.05,.12);to(N.rf.frequency,mix(260,1050,sp)*(out?1.6:1),.12);{
     // sounds from behind a wall lose their top
