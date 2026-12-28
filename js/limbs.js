@@ -18,9 +18,6 @@ const F=[.031,.0105,-.0105,-.03].map((x,i)=>{
   return{x,r,k:[x,-.0225,.086-.004*Math.abs(i-1)],p:[x*.96,-.027,.086+.042*l],d:[x*.92,-.0245,.086+.066*l],t:[x*.9,-.0205,.086+.084*l]}
 });
 const TH=[[.021,-.02,.02],[.041,.004,.052],[.034,.0205,.082],[.026,.0205,.108]];
-// the other way to hold it: one finger out, to press a button. The rest are curled up under the thumb
-const F1=F.map((q,i)=>i?{...q,p:[q.x*.96,.007,.112],d:[q.x*.92,.014,.09],t:[q.x*.9,0,.078]}:{...q,p:[q.x,-.021,.13],d:[q.x*.97,-.02,.156],t:[q.x*.94,-.0185,.178]});
-const TH1=[[.021,-.02,.02],[.04,.003,.047],[.024,.0265,.068],[-.001,.031,.074]];
 function hand(p,F,TH){
   let d=1;
   for(const q of F){
@@ -42,10 +39,9 @@ function hand(p,F,TH){
 }
 const G={};
 const tint=new T.Color,red=new T.Color('#c4694f'),pale=new T.Color('#e8bda0');
-function mkHand(k,s,press){
-  const f=press?F1:F,th=press?TH1:TH,n=press?1:0;
-  G[n]=G[n]||PLACES.carve((x,y,z)=>hand([x,y,z],f,th)*12,[-.06,-.064,-.1],[.066,n?.052:.04,n?.2:.185],.0031)[0];
-  const g=G[n].clone(),P=g.attributes.position,N=g.attributes.normal;
+function mkHand(k,s){
+  G[0]=G[0]||PLACES.carve((x,y,z)=>hand([x,y,z],F,TH)*12,[-.06,-.064,-.1],[.066,.04,.185],.0031)[0];
+  const g=G[0].clone(),P=g.attributes.position,N=g.attributes.normal;
   if(s<0){
     for(let i=0;i<P.count;i++){P.setX(i,-P.getX(i));N.setX(i,-N.getX(i))}
     // mirrored, so every triangle has to turn round again
@@ -56,8 +52,8 @@ function mkHand(k,s,press){
     x*=s;
     tint.set(SKIN).multiplyScalar(.96+.06*S(x*300)*S(z*260));
     let j=0;
-    for(const q of f)j=Math.max(j,Math.exp(-((z-q.p[2])**2+(x-q.p[0])**2)*9000),Math.exp(-((z-q.t[2])**2+(x-q.t[0])**2)*9000),.8*Math.exp(-((z-q.k[2])**2+(x-q.k[0])**2)*7000));
-    for(const q of th.slice(1))j=Math.max(j,.8*Math.exp(-((z-q[2])**2+(x-q[0])**2+(y-q[1])**2)*8000));
+    for(const q of F)j=Math.max(j,Math.exp(-((z-q.p[2])**2+(x-q.p[0])**2)*9000),Math.exp(-((z-q.t[2])**2+(x-q.t[0])**2)*9000),.8*Math.exp(-((z-q.k[2])**2+(x-q.k[0])**2)*7000));
+    for(const q of TH.slice(1))j=Math.max(j,.8*Math.exp(-((z-q[2])**2+(x-q[0])**2+(y-q[1])**2)*8000));
     tint.lerp(red,.24*j);
     if(y>-.02&&z>.0&&z<.08)tint.lerp(pale,.25*ss(-.02,-.008,y));
     return tint
@@ -69,8 +65,8 @@ function mkHand(k,s,press){
     const M=new T.Matrix4().makeBasis(x,z,v).setPosition(b[0]*s+z.x*r*.62-v.x*.002,b[1]+z.y*r*.62-v.y*.002,b[2]+z.z*r*.62-v.z*.002);
     k.add(new T.SphereGeometry(1,16,10).scale(r*.74,r*.42,r*1.02),'#efc6b1',0,M,21)
   };
-  nail(th[2],th[3],.0092,1);
-  for(const q of press?[f[0]]:f)nail(q.d,q.t,q.r*.84,-1)
+  nail(TH[2],TH[3],.0092,1);
+  for(const q of F)nail(q.d,q.t,q.r*.84,-1)
 }
 // cloth or skin around the z axis, from [z, half width, half height] on, with folds
 function tube(k,rings,c,kd,fold=0,seed=0){
@@ -93,7 +89,6 @@ function tube(k,rings,c,kd,fold=0,seed=0){
 const ARM=[.29,.265],LEG=[.45,.43]; // upper and lower
 const PIECES={
   hand:s=>k=>mkHand(k,s),
-  point:s=>k=>mkHand(k,s,1),
   // the wrist and the bare end of the forearm, then the sleeve, rolled up twice
   fore:s=>k=>{
     tube(k,[[-.01,.043,.041],[.07,.043,.039],[.14,.038,.033],[.2,.031,.026],[.235,.0285,.024],[.262,.0215,.0185],[.29,.012,.01],[.292,.003,.003]],SKIN,0);
@@ -170,34 +165,52 @@ const leg=mesh=>limb(mesh,['thigh','shin','shoe'],1,LEG);
 /* ---- all of you, below the neck ---- body(mesh) keeps two arms and a leg out of sight until there is something to do.
    Everything is in the room's own space. step(dt,me) wants where your eyes are and where they look: me.x y z yaw pit.
    grab(L,R,rest,hit): both hands take the keyboard by its right end, swing it up like a bat and bring it down. hit() is the moment it lands
-   kick(point,hit): your foot goes there. reach(point,press): your right hand does, press with one finger. throws(): it follows through
-   slap(point,hit): the right hand sweeps from the right to the left, through the point
+   kick(point,hit): your foot goes there. throws(): your right hand follows through
    hold: something your right hand carries. edge: the edge of the desk you hold on to, or null */
 const body=mesh=>{
-  const g=new T.Group,A={1:arm(mesh,1),[-1]:arm(mesh,-1)},lg=leg(mesh);
+  const g=new T.Group,A={1:arm(mesh,1),[-1]:arm(mesh,-1)};
+  let lg=leg(mesh);
   g.add(A[1],A[-1],lg);
-  const flat=A[-1].tip,point=(()=>{const k=new MODELS.Kit;k.indoor=true;PIECES.point(-1)(k);const o=mesh(k);o.frustumCulled=false;A[-1].add(o);return o})();
-  const one=on=>{A[-1].tip=on?point:flat;point.visible=on;flat.visible=!on};
-  one(false);
+  // your real arms (js/sleeves.js), as soon as the person they come from is there
+  let real=false;
+  const LOW=.021; // how far the middle of a real wrist lies under what the hand holds
   const f=new T.Vector3,look=new T.Vector3,r=new T.Vector3,over=new T.Vector3,root=new T.Vector3,end=new T.Vector3,off=new T.Vector3,bend=new T.Vector3,dir=new T.Vector3,up=new T.Vector3,v=new T.Vector3,UPW=new T.Vector3(0,1,0);
-  const q=new T.Quaternion,kq=new T.Quaternion,grip=new T.Vector3,kp=new T.Vector3,tq=new T.Quaternion,e=new T.Euler(0,0,0,'YXZ'),out={1:0,[-1]:0};
-  const b={g,hold:null,edge:null,nod:0,kb:null,kicking:null,far:null};
-  b.reset=()=>{b.hold=b.edge=b.kb=b.kicking=b.far=null;b.nod=0;out[1]=out[-1]=0;for(const o of[A[1],A[-1],lg])o.visible=false};
+  const q=new T.Quaternion,kq=new T.Quaternion,grip=new T.Vector3,kp=new T.Vector3,tq=new T.Quaternion,hq=new T.Quaternion,e=new T.Euler(0,0,0,'YXZ'),out={1:0,[-1]:0};
+  const b={g,wear:(l,r,foot)=>{
+    g.remove(A[1],A[-1],lg);
+    A[1]=l;
+    A[-1]=r;
+    lg=foot;
+    g.add(l,r,foot);
+    real=true
+  },get real(){return real},hold:null,edge:null,nod:0,kb:null,kicking:null,far:null};
+  b.reset=()=>{if(b.lean)b.lean.set(0,0,0);b.hold=b.edge=b.kb=b.kicking=b.far=null;b.nod=0;out[1]=out[-1]=0;for(const o of[A[1],A[-1],lg])o.visible=false};
   // one hand at a point, fingers along dir, thumb towards up. k: 0 hanging down out of sight, 1 there
-  function put(s,me,p,k){
-    const o=A[s];
+  // how: which way the real fingers lie (HOLDS in js/sleeves.js)
+  let tick=0;
+  function put(s,me,p,k,how='mug'){
+    const o=A[s],was=o.visible;
     o.visible=k>.02;
     if(!o.visible)return;
+    if(real){o.hold(how);o.squeeze(was?1-Math.exp(-tick*16):1)}
     k=ss(0,1,k);
-    root.set(me.x,me.y-.25,me.z).addScaledVector(r,-s*.19).addScaledVector(f,.02);
+    root.set(me.x,me.y-.25,me.z).addScaledVector(r,-s*.19).addScaledVector(f,real?-.17:.02);
+    if(real)root.y+=.05;
     dir.normalize();
     X.crossVectors(up,dir).normalize();
     Y.crossVectors(dir,X);
     q.setFromRotationMatrix(Q.makeBasis(X,Y,dir));
     end.copy(p).addScaledVector(dir,-HOLD);
+    if(real)end.addScaledVector(Y,how=='bat'?-.032:-LOW);
     off.copy(root).addScaledVector(f,.24).addScaledVector(r,-s*.06);
     off.y-=.42;
+    if(how=='bat'){off.addScaledVector(r,-s*.2);off.y-=.22} // out to the sides and down, not through the keys
     end.lerpVectors(off,end,k);
+    if(how=='bat'){const w=Math.min(1,(1-k)*5);end.addScaledVector(r,-s*.1*w);end.y-=.035*w}
+    if(real){ // too far for an arm: you lean over, shoulders first
+      const d=v.subVectors(end,root).length(),far=d-o.reach*.96;
+      if(far>0)root.addScaledVector(v,Math.min(far,.12)/d)
+    }
     bend.copy(r).multiplyScalar(-s*.75);
     bend.y-=1;
     v.copy(UPW).addScaledVector(r,s*.4);
@@ -210,10 +223,16 @@ const body=mesh=>{
     return true
   };
   b.kick=(p,hit)=>{if(b.kicking)return false;b.kicking={p:new T.Vector3(...p),t:0,on:hit};return true};
-  b.reach=(p,press)=>b.far={p:p.isVector3?p.clone():new T.Vector3(...p),t:0,len:press?.62:.5,press};
-  b.slap=(p,hit)=>b.far={p:new T.Vector3(...p),t:0,len:.62,on:hit,slap:1};
   b.throws=()=>b.far={t:0,len:.42};
+  b.lean=new T.Vector3; // how far you bend over what you are doing, for the camera
+  let low=0;
+  const self={};
   b.step=(dt,me)=>{
+    tick=dt;
+    const lk=b.kb,bow=!real||!lk||lk.t>lk.hit+.62?0:lk.t<.34?1:mix(.3,1,1-ss(.2,.42,lk.t)*(1-ss(lk.hit-.13,lk.hit,lk.t)));
+    low+=(bow-low)*(1-Math.exp(-dt*(lk&&lk.t>.4&&bow?26:9)));
+    b.lean.set(-S(me.yaw)*.15*low,-.25*low,-C(me.yaw)*.15*low);
+    me=Object.assign(self,me,{x:me.x+b.lean.x,y:me.y+b.lean.y,z:me.z+b.lean.z});
     e.set(me.pit,me.yaw,0);
     look.set(0,0,-1).applyEuler(e);
     over.set(0,1,0).applyEuler(e);
@@ -232,6 +251,8 @@ const body=mesh=>{
       if(holds){
         const near=k.n>1?1:ss(.1,.34,k.t); // the first time it still lies across the desk
         tq.setFromEuler(e.set(a,turn+(me.yaw-turn)*lift,.05*S(k.n*2.3)*lift)).multiply(kq.setFromAxisAngle(UPW,-PI/2*near));
+        // hands reach straight ahead the whole time, also while it still lies across the desk
+        hq.copy(tq).multiply(kq.setFromAxisAngle(UPW,-PI/2*(1-near)));
         v.set(.19,0,0).applyQuaternion(tq);
         grip.copy(v).add(off.set(...k.rest));
         kp.set(me.x,me.y,me.z).addScaledVector(look,.52).addScaledVector(over,-.2);
@@ -252,11 +273,12 @@ const body=mesh=>{
         ease(s,want[s]);
         if(k.free&&!k.last)k.last=1;
         // where the hands sit on it: next to each other at the one end, thumbs on top
-        v.set(.135,.014,s*.068).applyQuaternion(tq);
+        // real hands take it by its two sides, fingers round the back
+        if(real)v.set(.115,.012,s*.036).applyQuaternion(tq);else v.set(.135,.014,s*.068).applyQuaternion(tq);
         const p=k.free?off.set(...k.rest).addScaledVector(r,-s*.09).addScaledVector(f,-.12).setY(k.rest[1]+.03).clone():v.add(kp).clone();
-        dir.set(-1,0,-s*.42).applyQuaternion(tq);
-        up.set(0,1,0).applyQuaternion(tq);
-        put(s,me,p,out[s])
+        dir.set(-1,0,-s*(real?.8:.42)).applyQuaternion(real?hq:tq);
+        up.set(0,1,0).applyQuaternion(real?hq:tq);
+        put(s,me,p,out[s],k.free?'flat':'bat')
       }
       if(k.t>k.hit+.4&&!out[1])b.kb=null
     }else if(b.edge){
@@ -267,54 +289,37 @@ const body=mesh=>{
         p.x+=(Math.random()-.5)*.005*b.edge[3];
         dir.set(s*.18,0,-1);
         up.set(0,-1,0);
-        put(s,me,p,out[s])
+        put(s,me,p,out[s],'desk')
       }
     }else{
       put(1,me,end.copy(root),ease(1,0));
       const a=b.far;
       let to=b.hold||a?1:0;
       if(a){a.t+=dt;if(a.t>a.len){b.far=null;to=b.hold?1:0}}
-      ease(-1,to,a&&a.p?9:6);
+      ease(-1,to,6);
       const p=kp.set(me.x,me.y,me.z);
       dir.copy(look).addScaledVector(r,-.55).addScaledVector(over,.25);
       up.copy(over).addScaledVector(r,-.35).addScaledVector(look,-.3);
       const eye=(x,y,z)=>p.addScaledVector(r,x).addScaledVector(over,y).addScaledVector(look,z);
-      if(a)one(!!a.press); // and it stays that way until it is out of sight
-      if(a&&a.slap){ // from the right, palm first, and whatever stands there goes over
-        const w=ss(0,.2,a.t),x=ss(.2,.36,a.t);
-        p.copy(a.p).addScaledVector(r,mix(.26,-.16,x)).addScaledVector(f,mix(-.12,-.04,w));
-        dir.copy(f).addScaledVector(r,mix(.1,-.45,x)).addScaledVector(UPW,-.12);
-        up.copy(r).negate().addScaledVector(UPW,.25);
-        if(a.on&&a.t>=.27){a.on();a.on=null}
-      }else if(a&&a.press){
-        const w=ss(0,.24,a.t)*(1-ss(.36,a.len,a.t)),x=a.p.x-me.x,z=a.p.z-me.z,far=Math.hypot(x,z);
-        if(a.t<.3&&far>.72&&b.lunge)b.lunge(x/far*Math.min(dt*2,far-.7),z/far*Math.min(dt*2,far-.7)); // a small step, never into the wall
-        dir.copy(a.p).sub(v.copy(root.set(me.x,me.y-.3,me.z).addScaledVector(r,.2))).normalize();
-        up.copy(UPW).multiplyScalar(-1).addScaledVector(r,-.35);
-        eye(.2,-.3,.3);
-        X.crossVectors(up,dir).normalize();
-        p.lerp(v.copy(a.p).addScaledVector(dir,-.104).addScaledVector(X,.029),w)
-      }else if(a&&a.p){ // out to a button, or to what lies on the counter
-        const w=S(PI*ss(0,1,a.t/a.len));
-        eye(.2,-.24,.34);
-        p.lerp(v.copy(a.p).addScaledVector(look,-.09),w);
-        dir.copy(look).addScaledVector(r,-.12);
-        up.copy(over).addScaledVector(r,-.9)
-      }else if(a){
+      if(a){
         const w=ss(0,.12,a.t);
-        eye(mix(.2,.1,w),mix(-.12,-.1,w)-.35*ss(.15,.42,a.t),mix(.36,.6,w));
+        eye(mix(.2,.14,w),mix(-.12,-.13,w)-.45*ss(.1,.36,a.t),mix(.36,real?.48:.6,w));
         dir.copy(look).addScaledVector(over,-.4)
+      }else if(b.hold&&real){ // round it from the right, thumb on top: a palm held up looked upside down
+        eye(.17,-.19,.42);
+        dir.copy(look).addScaledVector(over,.3).addScaledVector(r,-.3);
+        up.copy(r).negate().addScaledVector(over,-.12)
       }else eye(.15,-.17,.45);
-      put(-1,me,p,out[-1]);
+      put(-1,me,p,out[-1],a?'flat':real?'grip':'mug');
       if(b.hold){
         const h=b.hold;
         // it lies across the fingers, under the thumb
         X.crossVectors(up,dir).normalize();
         Y.crossVectors(dir,X).normalize();
-        h.position.copy(p).addScaledVector(dir,.035).addScaledVector(Y,(h.low||0));
+        h.position.copy(p).addScaledVector(dir,real?.02:.035).addScaledVector(Y,real?-.004:h.low||0);
         h.position.lerp(v.copy(h.position).addScaledVector(UPW,-.4),1-ss(0,1,out[-1]));
-        h.quaternion.setFromRotationMatrix(Q.makeBasis(dir.clone().negate(),Y,X.clone().negate()));
-        if(h.lie)h.quaternion.multiply(h.lie)
+        h.quaternion.setFromRotationMatrix(Q.makeBasis(real?dir:dir.clone().negate(),Y,X.clone().negate()));
+        if(h.lie&&!real)h.quaternion.multiply(h.lie)
       }
     }
     // the kick: knee up, out, and back
