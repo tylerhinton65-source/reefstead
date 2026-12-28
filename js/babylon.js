@@ -14,7 +14,7 @@ const PLAN={
   r:128,                       // nothing else grows or is built inside this
   gate:100,street:172,canal:[80,7.5] // how far out the gate stands, where the street starts, the canal and half its width
 };
-const BRICK='#f0b672',PALE='#ffdda6',DARK='#b98548',BLUE='#1f78d8',DEEP='#1450a0',SKYB='#37a3e6',WHITE='#fff2d8',YEL='#f5b52e';
+const BRICK='#f7a868',PALE='#ffd6a0',DARK='#c4814c',BLUE='#1f78d8',DEEP='#1450a0',SKYB='#37a3e6',WHITE='#fff2d8',YEL='#ffae2b';
 const co=C(PLAN.ry),si=S(PLAN.ry);
 const toWorld=(a,b)=>[PLAN.at[0]+a*co+b*si,PLAN.at[1]-a*si+b*co];
 const toLocal=(x,z)=>{x-=PLAN.at[0];z-=PLAN.at[1];return[x*co-z*si,x*si+z*co]};

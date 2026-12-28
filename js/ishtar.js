@@ -241,10 +241,8 @@ const BULLS=[[-11.9,58.8+1.2,0,WB.s],[11.9,60,0,WB.s]];
 function court(k){
   for(const[x,z,ry,s]of BULLS.map(q=>[Math.sign(q[0])*18.6,57.4,0,q[3]])){
     blk(k,5.2,1.2,10.4,x,1.8,z-.4,DEEP,0,0,0,.12,62);blk(k,5.6,.3,10.8,x,2.4,z-.4,YEL,0,0,0,.08,62);block(x,z-.4,5.4,10.6,1,2.55);
-    k.add(SHAPE.winged[0].clone(),'#ffe0ae',0,k.m(x,2.52,z,0,ry,0,s,s,s),47);
+    k.add(SHAPE.winged[0].clone(),'#ffd3a0',0,k.m(x,2.52,z,0,ry,0,s,s,s),47);
     note((X,Y,Z)=>sphinx((X-x)/s,(Y-2.52)/s,(Z-z)/s)<0,x-2.2,x+2.2,z-5,z+4.4);
-    // eyes that still catch the light
-    for(const e of[-1,1])k.sp(.105*s,x+e*.185*s,2.52+(HEAD[1]+.045)*s,z+(HEAD[2]+.435)*s,'#fff6e0',.05,1,.8,.8,small?6:12),k.sp(.055*s,x+e*.182*s,2.52+(HEAD[1]+.04)*s,z+(HEAD[2]+.505)*s,'#164a86',0,1,1,.7,small?5:10)
   }
   // steps up from the street to the paving
   for(let i=0;i<4;i++){const h=B.kit.BASE-(i+1)*.3;blk(k,22-i*.02,.32,.9,0,h-.15,62.3+i*.85,PALE,0,0,0,.05,40);block(0,62.3+i*.85,22,.9,-1,h)}
