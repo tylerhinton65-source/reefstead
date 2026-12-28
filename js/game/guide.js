@@ -60,7 +60,7 @@ const kelp=id=>GEAR.lack(id).some(l=>l[1]=='kelp');
 const KELPTIP=()=>`Kelp is the tall plant that sways. ${coarse?'Swim up to one and tap Cut kelp':'Aim at one and press E'}: your knife does the rest.`;
 const SHOPTIP=()=>D.boat?'It is the workbench on the back deck, next to the cabin door.':'Climb aboard at the back. The workshop is on the deck, next to the cabin door.';
 const beds=()=>COLONY.L.length||3;
-const ROOMS1=['roomS','roomM','roomL'];
+const ROOMS1=()=>G.domes?['domeM','domeS','domeL']:['roomS','roomM','roomL'];
 const old=()=>!G.fh; // a game from before the first hour changed: it knows its people already
 
 /* The order of the first hour: your own gear, a small base, food you grow yourself, the ruins next door, the galleon.
@@ -85,8 +85,8 @@ const STEPS=[
     say:()=>craft('tank'),tip:()=>GEAR.lack('tank').length?'A minute and a half more air. '+rocks()+'.':SHOPTIP()},
 
   {id:'room',in:2,want:ROOMS1,done:()=>base.m.length>0,
-    say:()=>ROOMS1.every(t=>short(t))?make('roomS'):D.menu?'Pick a room, any size you like':coarse?'Tap Builder and pick a room':`Press ${TOOLBAR.builderKey()} for your builder and pick a room`,
-    tip:()=>short('roomS')?rocks()+'.':`Small, medium or large, it is up to you. Aim at open sand and ${coarse?'tap Place':'click'}. You can move it later.`},
+    say:()=>ROOMS1().every(t=>short(t))?make(ROUND.first()):D.menu?`Pick a ${G.domes?'dome':'room'}, any size you like`:`${coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`} and pick a ${G.domes?'dome':'room'}`,
+    tip:()=>short(ROUND.first())?rocks()+'.':`Small, medium or large, it is up to you. Aim at open sand and ${coarse?'tap Place':'click'}. You can move it later.`},
   {id:'door',in:2,want:'hatch',done:()=>base.m.length>0&&!FIX.sealed().length,
     say:()=>make('hatch','Your room needs a door. '+press('the Hatch')),
     tip:()=>`Then ${coarse?'look at':'click'} the wall where you want it.`},
@@ -111,9 +111,9 @@ const STEPS=[
     say:()=>coarse?'Good to know: with the Builder out, tap a piece to move it':`Good to know: with the builder out (${TOOLBAR.builderKey()}), aim at a piece and press R to move it`,
     tip:()=>coarse?'You can also take it apart there, and you get everything back.':'Holding X takes it apart, and you get everything back.'},
 
-  {id:'food',in:4,want:'farmdome',done:()=>base.it.some(q=>ITEMS[q.t].grow),wait:400,
-    say:()=>make('farmdome',press('the Farm dome')),
-    tip:()=>short('farmdome')?rocks()+'.':'Four big beds under glass. You decide what grows in them.'},
+  {id:'food',in:4,want:()=>ROUND.farm(),done:()=>base.it.some(q=>ITEMS[q.t].grow),wait:400,
+    say:()=>make(ROUND.farm(),press('the Farm dome')),
+    tip:()=>short(ROUND.farm())?rocks()+'.':'Four big beds under glass. You decide what grows in them.'},
   {id:'plant',in:4,done:()=>planted||COLONY.here||base.it.some(q=>q.crop),wait:400,
     say:()=>'Plant something in your dome. '+FARMING.howTo(),
     tip:()=>'Lettuce is the quickest. Come back now and then to look after it, and it is ready sooner.'},
@@ -156,8 +156,8 @@ const STEPS=[
 
   // from here on you get help
   {id:'join',in:8,want:ROOMS1,done:()=>base.m.length>1||COLONY.here,wait:240,
-    say:()=>ROOMS1.every(t=>short(t))?make('roomS'):'You could use some help down here. Make space: join another room to your base',
-    tip:()=>short('roomS')?rocks()+'.':'With a room picked, look at a side of the one you have. The new one snaps onto it.'},
+    say:()=>ROOMS1().every(t=>short(t))?make(ROUND.first()):'You could use some help down here. Make space: join another room to your base',
+    tip:()=>short(ROUND.first())?rocks()+'.':'With a room picked, look at a side of the one you have. The new one snaps onto it.'},
   {id:'beds',in:8,want:'bunk',done:()=>TOWN.beds()>=beds(),wait:600,
     say:()=>make('bunk',D.menu?press('the '+PN('bunk').toLowerCase()):`Nobody moves in without a bed. Put some in a room: ${TOWN.beds()} of ${beds()}`),
     tip:()=>short('bunk')?rocks()+'.':'They go in any room. A dorm is four beds in one go, when you can afford it.'},
@@ -241,7 +241,7 @@ function step(dt){
   if(!on()||menuUp||!D.on||G.out)return;
   shown+=dt;
   // the shape won't fit anywhere they try: say what to look for
-  if(bp&&ROOMS1.includes(bp.t)&&bp.bad&&bp.bad!='.'&&base.m.length<2){
+  if(bp&&ROOMS1().includes(bp.t)&&bp.bad&&bp.bad!='.'&&base.m.length<2){
     if((lost+=dt)>6&&nudge<3){
       lost=-14;
       nudge++;

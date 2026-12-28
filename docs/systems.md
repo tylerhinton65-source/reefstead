@@ -406,6 +406,20 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 - `U.uHome` lights dry surfaces warmly when seen from outside at night. It is off indoors and in a base without power.
 - Cost: a furnished dome, a three floor tower and a two floor tower together draw 5.1 to 5.4 million triangles with the reef at the best quality.
 
+## Domes: the first rooms of a new game (`js/domes.js` models, `DOMEKIT`; `js/game/domes.js` rules, `ROUND`)
+Tyler picked this look on Dec 27 2026 ("Solid homes, glass large dome"), because early bases were square next to round towers.
+- `domeM` (2 by 2 squares), `domeS` (1 by 1) and `domeL` (3 by 3) are rooms, `domeF` is the farm. `domeM` and `domeS` have solid walls with round windows; `domeL` and `domeF` are glass. Sizes are in `DOMES`.
+- **Which game has what:** `G.domes` (saved as `dm`, set in `START_STORY`) hides the square rooms and the square farm dome from the build list (`ROUND.gone`). Games without it keep those and can build the three round rooms as well. Nothing that is already built ever changes. `ROUND.first()` and `ROUND.farm()` say which piece a goal should name.
+- They are `sky` pieces like the towers, with `soft`: the round wall, the doors and the water level come from `SKY`.
+- **Doors:** in the middle of each side, but a 2 by 2 dome opens near its four corners. Both sides of a corner square lead to the same bit of wall, so only one can be used: `ROUND.corners` closes the other (`m.no`) whenever the base changes, and `ROUND.taken` tells the player before they build. A porch reaches from the wall to the square's edge.
+- **Nothing goes on top or underneath.** Lamps and landing pads go on the sea floor.
+- **Walls:** window, small window or solid, free of charge; only a hatch costs something (`freeWall` in `base.js`). Pictures and signs need a solid wall or a door (`ROUND.hang`).
+- **Furniture:** the wall is straight for two metres. Near it a piece turns its back to the wall and faces the middle (`ROUND.snap`), R still turns it.
+- **Fill this room** uses the styles of `furnish.js` with plans of its own (`ROUND.plan`): groups along the wall, something in the middle, a way in from every door.
+- Leaks and fuse boxes sit between two windows (`ROUND.crack`).
+- Ready-made rooms (dorm, canteen, bar and so on) and warehouses are still square.
+- Cost: a dome is 43,000 triangles up close and 29,000 from further off, less than a large square room.
+
 ## The apartment tower, windows and skybridges
 - `oval` (`js/spires.js`): "Apartment tower", 7 by 5 squares without corners, a long soft oval with balconies in waves. `sky.X` is how far out the doors at its long ends are; `sky.same` says every floor has the same outline. Its "Apartments" are the plan `suites` (`js/homes.js`): four bigger homes whose quarters are mirrored, not turned (`mirror`).
 - **Windows** on a tower floor's card (`SKY.windows`): `m.glass` is `clear`, `frost`, `tall` (light gray panels just outside the glass, with tall windows frosted up to your chest) or `port` (the same with portholes), saved last in the piece, optional and free. "Homes" floors start frosted. A floor with inner walls keeps its own mix until you pick something else. Models: `HOMEKIT.frost`, `HOMEKIT.portholes`. The panels are laid out between the bars outside (`bars` in `STYLE`, or the usual fins and diagonals), so no bar crosses a window; a round tower with tall windows has straight bars instead of diagonals. The columns inside stand behind the seams.

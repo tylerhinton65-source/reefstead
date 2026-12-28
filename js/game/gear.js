@@ -11,8 +11,8 @@ const GEAR=(()=>{
 const START=120;                                  // seconds of air in the first tank of a new game
 /* What a new game can build before that trip. Everything else in the build list waits, so people focus on the basics (Tyler, Dec 27 2026:
    "heavily restrict furniture and stuff out of the gate"). After it, only what js/game/tech.js locks is still locked. */
-const BASICS=new Set(('multi blade claw flask tin roomS roomM roomL found hall turn ramp hatch bulkhead stairs ladder pano win solid '+
-  'turbine solar battery pylon oxygen filter farmdome bedgrow plot twin bunk bunks locker table kitchen lampf').split(' '));
+const BASICS=new Set(('multi blade claw flask tin domeS domeM domeL roomS roomM roomL found hall turn ramp hatch bulkhead stairs ladder pano win solid '+
+  'turbine solar battery pylon oxygen filter domeF farmdome bedgrow plot twin bunk bunks locker table kitchen lampf').split(' '));
 const PEOPLE1=['pad','mine','depotS','depot'];    // these get a reason of their own
 const KELP={each:2,most:12,back:240,reach:4};     // lengths from one plant, how many you carry, seconds before it can be cut again
 const DARK='#26343a',STEEL='#aebbc0',PALE='#e9efe9',TEAL='#2f9fb0',CORAL='#ff7a4d';

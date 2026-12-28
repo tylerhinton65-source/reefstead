@@ -283,6 +283,7 @@ function planner(R,rnd){
 }
 /* a list of pieces for this room in this style. The same seed always gives the same room */
 function plan(m,id,seed,skip){
+  if(ROUND.fits(m))return ROUND.plan(m,id,seed,skip).filter(q=>!TECH.no(q.t));
   let s=seed*7919+13;
   const rnd=()=>(s=(s*16807)%2147483647)/2147483647,R=survey(m,skip),P=planner(R,rnd);
   rnd();
@@ -313,7 +314,7 @@ function tag(name,L){
   b.append(c)
 }
 // can this room be filled? While it is still locked (TECH.no('auto')) the buttons for it stay away
-const fits=m=>!!m&&!m.todo&&/^room/.test(m.t)&&!PIECES[m.t].kit; // rooms with a kit come furnished
+const fits=m=>!!m&&!m.todo&&(/^room/.test(m.t)&&!PIECES[m.t].kit||ROUND.fits(m)); // rooms with a kit come furnished
 const undo=L=>{for(const q of L)if(base.it.includes(q)){dropItem(q);refund(q.t)}};
 function fill(m,id,now){
   const L=plan(m,id,seed),done=[];
@@ -360,7 +361,7 @@ function open(m){
   if(TECH.no('auto'))return say(TECH.no('auto'));
   m=m||D.dry&&cellAt(D.p.x,D.p.y-.6,D.p.z)?.m;
   if(!m)return say('Go inside the room you want to fill');
-  if(!fits(m))return say('This works in rooms, not in corridors or domes');
+  if(!fits(m))return say('This works in rooms, not in corridors or farms');
   D.menu=false;
   diveUI();
   unlock();
