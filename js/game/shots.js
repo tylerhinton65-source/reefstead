@@ -318,7 +318,6 @@ LIST.push({name:'The Greedy Magpie',no:10,sec:5,async set(){
 
 LIST.push({name:'Gathering by hand',no:6,sec:4,hands:true,async set(){
   plain(.42);
-  SEALIFE.away(99);
   await settle(3);
   // a lump of ore in the grass of the home reef, with nothing in front of either arm
   const all=[],arm=new T.Vector3;
@@ -386,7 +385,7 @@ LIST.push({name:'Fire glass by the lava',no:16,sec:6,hands:true,async set(){
   G.grab=t>.8&&this.o.on&&this.o.hp>0
 }});
 
-LIST.push({name:'Wildlife at the Painted Arch',no:5,ok:1,sec:9,async set(){
+LIST.push({name:'Wildlife at the Painted Arch',whale:1,no:5,ok:1,sec:9,async set(){
   plain(.4);
   TRAVEL.go('arch');
   const p=D.p.clone(),b=PLACES.sites.find(b=>b.t=='arch'),to=new T.Vector3(b.x,b.y+TYPES.arch.h*.45,b.z),side=new T.Vector3(p.z-to.z,0,to.x-p.x).normalize();
@@ -482,7 +481,6 @@ LIST.push({name:'The first dome',no:3,sec:4.5,async set(){
   this.pose=flight([[-38,y+4.6,27],[-34,y+4.2,25],[-30,y+3.8,23]],[[-27,y+1.6,6],[-24.5,y+1.6,6]],this.sec);
   this.n=0;
   this.base(0);
-  SEALIFE.away(99);
   await settle(5)
 },each(t){
   this.t=t;
@@ -503,7 +501,7 @@ LIST.push({name:'Life inside, the garden dome',no:4,k:1.5,sec:4,async set(){
   await settle(2)
 },each(){hold(.42)}});
 
-LIST.push({name:'Life inside, the whale at the window',no:4,k:1.5,sec:4.5,async set(){
+LIST.push({name:'Life inside, the whale at the window',whale:1,no:4,k:1.5,sec:4.5,async set(){
   town(.42);
   const m=floorOf('twist',5),[x,y,z]=middle(m);
   this.pose=flight([[x-2.2,y+1.62,z+.4],[x-1.2,y+1.62,z+2.2],[x-.4,y+1.62,z+3.3]],[[x+2,y+2,z+30],[x-5,y+6.5,z+30]],this.sec,.6);
@@ -602,6 +600,9 @@ async function play(i,cam9,live){
   await wait(30);
   await S.set();
   if(halt)return;
+  // the big ones only come when a shot asks for them, or they swim right through the camera
+  SEALIFE.away(99);
+  if(!S.whale)WHALE.away(99);
   api.hands=!!S.hands;
   if(S.hands)FILM.clear(true);
   else{
