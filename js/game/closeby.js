@@ -76,7 +76,7 @@ const CLOSEBY=(()=>{
       if(!full.boundingSphere)full.computeBoundingSphere();
       d.fade=clamp(.3+full.boundingSphere.radius*.5,.4,1) // small things sooner
     }
-    const g=q>AWAY[level]*d.fade?plainer(full):full;
+    const g=level<3&&q>AWAY[level]*d.fade?plainer(full):full; // on Low, lean.js does this for each plant by itself
     if(d.im.geometry!=g)d.im.geometry=g
   }
   // called for every square, every frame. q: how far its edge is

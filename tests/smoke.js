@@ -724,6 +724,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const O=B.m.find(m=>m.t=='oval'&&m.l==1),W=B.m.find(m=>m.t=='round'&&m.l==1),n=SKY.fill(O,'flats')[0];want(O.plan=='suites'&&n==HOMES.things('suites').length,n+' things of '+HOMES.things('suites').length);
     // from the round tower's side, on its second floor
     const was=pile(),e=[-58,y0+5.4,46];for(let i=0;i<4;i++){D.dry=false;D.p.set(-44,y0+6.1,54);D.v.set(0,0,0);D.yaw=Math.atan2(-(e[0]-D.p.x),-(e[2]-D.p.z));D.pit=Math.atan2(e[1]-D.p.y,Math.hypot(e[0]-D.p.x,e[2]-D.p.z));F.G.air=99;F.step(.02)}F.beginPart('bridge');const no=F.bp.bad;if(!no)F.placePart();F.cancel();
+    // the arches once were inside out: seen from above, the rods showed through them (Tyler, Dec 28)
+    {const P=new THREE.Vector3,Q=P.clone(),R=P.clone(),N=P.clone();let out=0,tri=0;B.m.find(m=>m.t=='bridge').g.traverse(o=>{const g=o.geometry,x=g&&g.index;if(!x||o.material.side==2||!g.attributes.normal)return;
+      for(let i=0;i+2<x.count;i+=3){const[a,b,c]=[0,1,2].map(j=>x.getX(i+j));P.fromBufferAttribute(g.attributes.position,a);Q.fromBufferAttribute(g.attributes.position,b).sub(P);R.fromBufferAttribute(g.attributes.position,c).sub(P);
+        N.fromBufferAttribute(g.attributes.normal,a);const l=Q.cross(R).length();if(l<1e-5)continue;tri++;if(Q.dot(N)/l<-.5)out++}});want(tri&&out<tri*.08,'the bridge is inside out: '+out+' of '+tri)}
     const S=B.m.filter(m=>m.t=='bridge');want(S.length==6&&S.every(m=>m.l==1&&BRIDGE.run(m).of==6),'the bridge has '+S.length+' pieces: '+no+S.map(m=>[m.i,m.k,m.l,m.r]));want(was-pile()==6*13,'it cost '+(was-pile()));
     SKY.windows(W);[...document.querySelectorAll('#card button')].find(b=>/portholes/.test(b.textContent)).click();SKY.fill(B.m.find(m=>m.t=='round'&&m.l==2),'homes');
     F.load(JSON.parse(JSON.stringify(F.dump())));for(const q of[...B.m,...B.it]){q.old=POWER.uses(q.t);q.o2=1}refreshBase();go(.3);const o=B.m.find(m=>m.t=='oval'&&m.l==1);
@@ -809,6 +813,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     }
     return{people:C.L.length,walked:Math.round(walked),gone,pole:pole.size,fail:!C.L.length?'nobody lives there':pole.size?'walked through a column: '+[...pole].join(', '):walked<40?'nobody walks anywhere: '+walked:far.length?'somebody vanished in plain sight: '+far.slice(0,4).join(', '):0}`);
   await run('finished city, sixty people',`const C=F.COLONY,L=C.L,wrong=[],want=(ok,t)=>ok||wrong.push(t),since=new Map;want(L.length==60&&C.MOST==60,L.length+' people of '+C.MOST);want(TOWN.beds()>=60,TOWN.beds()+' beds');
+    for(const h of POWER.bases.filter(h=>h.rooms)){const a=SUPPORT.air(h);want(a.free||a.make>=L.length+7,h.name+' makes air for only '+a.make);want(h.g.make>=h.g.use+10,h.name+' has '+h.g.make+' kW for '+h.g.use)}
     want(new Set([...PEOPLE.WHO,...PEOPLE.MORE].map(w=>w.n)).size==60,'two people have one name');let most=0;const t0=performance.now();let steps=0;
     for(let i=0;i<4000&&performance.now()-t0<150000;i++){steps=i;F.city.time=(.42+i*.1/420)%1;cam.position.set(-72,26,80);D.p.copy(cam.position);C.step(.1,i*.1);
       for(const c of L){const g=c.legs[0],s=since.get(c);if(!s||s.g!=g)since.set(c,{g,i});else if(g)most=Math.max(most,(i-s.i)/10)}}
@@ -1275,6 +1280,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const l of[0,2,3]){setQuality(l);for(let i=0;i<8;i++){D.p.set(o.x+1,o.y+3,o.z+1);D.v.set(0,0,0);F.G.air=99;F.step(1/30)}
       const A=d.im.instanceMatrix.array;let all=0;for(let i=0;i<d.L.length;i++)if(A[i*16+5]||A[i*16+4]||A[i*16+6])all++;n0[l]=d.plain?d.hi.count+'+'+d.plain.count+'/'+all:'none';if(!d.plain||d.im.visible||d.hi.count+d.plain.count!=all)wrong.push('level '+l+': '+n0[l])}
     if(QW.length!=LEVELS.length||STEPS.some(l=>!LEVELS[l]))wrong.push('the picture settings do not match');setQuality(was);return{n0,fail:wrong.join(', ')}`);
+  // Low draws plainer shapes: every plant is still there once, and High gets everything back
+  await run('low',`const wrong=[],was=level,p=D.p.clone();if(!D.on)F.diveIn();const stay=n=>{for(let i=0;i<n;i++){D.p.copy(p);D.v.set(0,0,0);F.G.air=99;F.step(1/30)}};
+    setQuality(0);stay(20);if(LEAN.seen.size)wrong.push('High is touched');const mask=new Map;scene.traverse(o=>mask.set(o,[o.layers.mask,o.castShadow]));
+    setQuality(3);let t=0;do stay(30);while(LEAN.busy&&t++<80);stay(40);let many=0,cut=0;
+    for(const[o,e]of LEAN.seen){if(!e.live)continue;if(e.L)cut++;if(!e.a||o.layers.mask)continue;many++;const A=o.instanceMatrix.array;let n=0;for(let i=0;i<o.count;i++)if(A[i*16+4]||A[i*16+5]||A[i*16+6])n++;if(e.a.count+e.b.count!=n&&wrong.length<4)wrong.push((o.name||o.userData.kd||'plants')+': '+e.a.count+'+'+e.b.count+' of '+n)}
+    if(!many)wrong.push('nothing is plainer on Low');setQuality(0);stay(3);if(LEAN.seen.size)wrong.push('Low is still on');
+    let left=0;scene.traverse(o=>{const m=mask.get(o);if(m&&(o.layers.mask!=m[0]||m[1]&&!o.castShadow&&base.it.some(q=>!q.out&&q.g==o.parent)))left++});if(left)wrong.push(left+' things did not come back on High');
+    setQuality(was);return{many,cut,fail:wrong.join(', ')}`);
   await run('auto quality',`if(choice!='auto')return{fail:'not automatic'};const play=(ms,s)=>{for(let t=0;t<s;t+=ms/1000)tune(ms/1000)},was=level;T1.top=T1.rest=0;setQuality(4);play(16.7,60);const up=level;restTune(8);play(100,7);const rest=level;T1.rest=0;play(60,9);const down=level;play(16.7,400);const back=level;setQuality(was);T1.top=T1.wait=0;T1.again=30;return{up,rest,down,back,fail:up!=0?'stayed dull':rest!=0?'dropped while loading':down<2?'did not draw less':back!=0?'never came back':0}`);
   await run('lights',`const n=()=>{let k=0;F.scene.traverseVisible(o=>k+=o.isLight?1:0);return k};F.leaveSub();F.podIn();F.podOut();go(.5);const a=n(),e=F.launch(1,{x:210,z:60,r:0});F.enterSub(e);go(.3);const b=n();F.leaveSub();F.podIn();F.podOut();go(1);const c=n();return{a,b,c,fail:a!=b||b!=c?'the number of lights changed, which freezes the game':0}`);
   // a new game swims by hand, a save from before the scooter was a blueprint keeps it
@@ -1372,7 +1385,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       want(CLIPS.LIST.length>50&&new Set(CLIPS.LIST.map(s=>s.id)).size==CLIPS.LIST.length,'two clips with one id, or some are gone');
       key('F8');key('KeyR');want(CLIPS.open&&!document.getElementById('clips').hidden,'R does not open the list');key('Escape');want(!CLIPS.open&&F.FILM.on,'Escape does not close it');
       SHOTS.save=(b,n)=>S.files.push([n,b.size,b.marks]);
-      SHOTS.camera=async(rate,w,h)=>{const q={size:0,n:0,enc:{close(){}},async take(){q.n++;S.shape=[w,h,cam.aspect]},async done(m){const b=new Blob(['x']);b.marks=m;return b}};return q};
+      SHOTS.camera=async(rate,w,h)=>{const q={size:0,n:0,enc:{close(){}},async take(){q.n++;S.shape=[w,h,cam.aspect]},async keep(){q.kept=q.n},async done(m){if(q.kept!=q.n)S.wrong.push('the last clip was not kept');const b=new Blob(['x']);b.marks=m;return b}};return q};
       const L=['lionfish','grouper'].map(id=>Object.assign(Object.create(CLIPS.LIST.find(s=>s.id==id)),{sec:.1,px:.2}));L.splice(1,0,{name:'broken',id:'broken',sec:1,loose:1,async set(){throw Error('on purpose, for this test')},pose(){}});
       S.stored=saves();const say=console.error;console.error=()=>{};S.done=CLIPS.take(L,'test').then(r=>{S.r=r}).catch(e=>S.wrong.push(e.message)).finally(()=>{console.error=say});return{}`);
     await p.evaluate('window.CLIP&&CLIP.done');

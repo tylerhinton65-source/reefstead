@@ -15,9 +15,13 @@ const SHOTS=(()=>{
 const W=1920,H9=1080,FPS=60;
 const api={on:false,rush:false,wide:0,tall:0,k:2,hands:false,film,camera,cancel,keys,pose:null,LIST:[]};
 let halt=false;
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // let the page and the computer breathe. A timer is slowed down a lot in a window that is out of sight, a message isn't
-const breath=()=>document.hidden?new Promise(r=>{const m=new MessageChannel;m.port1.onmessage=()=>{m.port1.close();r()};m.port2.postMessage(0)}):wait(1);
+const breath=()=>document.hidden?new Promise(r=>{const m=new MessageChannel;m.port1.onmessage=()=>{m.port1.close();r()};m.port2.postMessage(0)}):new Promise(r=>setTimeout(r,1));
+async function wait(ms){
+  if(!document.hidden)return new Promise(r=>setTimeout(r,ms));
+  const end=performance.now()+ms;
+  do await breath();while(performance.now()<end)
+}
 // wait until the graphics card has really finished what it was given, so work can't pile up
 async function drawn(){
   const G=gl.getContext(),f=G.fenceSync(G.SYNC_GPU_COMMANDS_COMPLETE,0);
@@ -97,28 +101,46 @@ async function camera(rate=5e7,w=W,h=H9){
   for(const[c,id]of[['avc1.64002A','V_MPEG4/ISO/AVC'],['avc1.4D402A','V_MPEG4/ISO/AVC'],['vp09.00.41.08','V_VP9']]){
     const o={codec:c,width:w,height:h,framerate:FPS,bitrate:rate,latencyMode:'quality',...(c[0]=='a'?{avc:{format:'avc'}}:{})};
     try{if(!(await VideoEncoder.isConfigSupported(o)).supported)continue}catch(e){continue}
-    const q={frames:[],id,extra:null,bad:null,n:0,size:0};
-    q.enc=new VideoEncoder({
-      output(k,m){
-        const d=new Uint8Array(k.byteLength);
-        k.copyTo(d);
-        q.frames.push({data:d,key:k.type=='key'});
-        q.size+=d.length;
-        if(m&&m.decoderConfig&&m.decoderConfig.description)q.extra=new Uint8Array(m.decoderConfig.description.slice?m.decoderConfig.description.slice(0):m.decoderConfig.description)
-      },
-      error(e){q.bad=e}
-    });
-    q.enc.configure(o);
+    const q={frames:[],id,extra:null,bad:null,n:0,size:0,safe:0};
+    const open=()=>{
+      q.bad=null;
+      q.enc=new VideoEncoder({
+        output(k,m){
+          const d=new Uint8Array(k.byteLength);
+          k.copyTo(d);
+          q.frames.push({data:d,key:k.type=='key'});
+          q.size+=d.length;
+          if(m&&m.decoderConfig&&m.decoderConfig.description)q.extra=new Uint8Array(m.decoderConfig.description.slice?m.decoderConfig.description.slice(0):m.decoderConfig.description)
+        },
+        error(e){q.bad=e}
+      });
+      q.enc.configure(o)
+    };
+    open();
+    const gone=()=>q.bad||q.enc.state=='closed';
+    // everything so far is really in the file. Between shots, so a lost recorder never costs more than one shot
+    q.keep=async()=>{
+      await q.enc.flush();
+      if(gone())throw q.bad||Error('the recorder was closed');
+      q.safe=q.n
+    };
+    // Windows can take the recorder away, for example while the game is out of sight. Get a new one, back to the last keep()
+    q.back=()=>{
+      try{q.enc.close()}catch(e){}
+      q.frames.length=q.n=q.safe;
+      q.size=q.frames.reduce((a,f)=>a+f.data.length,0);
+      open()
+    };
     const cv=document.createElement('canvas'),x=cv.getContext('2d',{alpha:false});
     cv.width=w;
     cv.height=h;
     x.imageSmoothingQuality='high';
     // what: a canvas to film instead of the game (clips.js). play() passes the shot here, which is not a picture
     q.take=async(first,what)=>{
+      if(first&&gone()&&q.safe==q.n)q.back(); // lost while the next shot was set up: nothing is missing
       x.drawImage(what instanceof HTMLCanvasElement?what:gl.domElement,0,0,w,h);
       const f=new VideoFrame(cv,{timestamp:Math.round(q.n*1e6/FPS),duration:Math.round(1e6/FPS)});
-      q.enc.encode(f,{keyFrame:first||q.n%FPS==0});
-      f.close();
+      try{q.enc.encode(f,{keyFrame:first||q.n%FPS==0})}catch(e){throw q.bad||e}finally{f.close()}
       q.n++;
       while(q.enc.encodeQueueSize>6&&!q.bad)await wait(4);
       if(q.bad)throw q.bad
@@ -776,6 +798,21 @@ function save9(blob,name){
   a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),6e5)
 }
+// the computer stays awake while it films. The lock ends by itself when the game is out of sight, so it is asked for again
+let lock=null;
+const relight=()=>{
+  if(document.hidden||!navigator.wakeLock)return;
+  navigator.wakeLock.request('screen').then(l=>{
+    if(!api.on)return l.release();
+    lock=l
+  }).catch(()=>{})
+};
+function awake(on){
+  document[on?'addEventListener':'removeEventListener']('visibilitychange',relight);
+  if(on)return relight();
+  if(lock)lock.release().catch(()=>{});
+  lock=null
+}
 // to: takes the frames instead of the video file, for stills.js and tests: {take(first,shot,frame),wide,failed(shot,error)}
 async function film(which,live,to){
   const seats=[...RIDERS.TUNE.see];
@@ -786,6 +823,7 @@ async function film(which,live,to){
   let q=null,end='';
   halt=false;
   api.on=api.rush=true;
+  awake(true);
   RIDERS.TUNE.see.fill(130); // people in the trains show from further off
   try{
     q=live?null:to||await camera(which.length>4?28e6:5e7); // all of them have to stay under 400 MB
@@ -801,7 +839,19 @@ async function film(which,live,to){
     }
     for(const i of which){
       if(halt)break;
-      try{await play(i,q,live)}catch(e){
+      try{for(let again=2;;again--){
+        const was=made;
+        try{
+          await play(i,q,live);
+          if(q&&q.keep&&!halt)await q.keep();
+          break
+        }catch(e){
+          if(to||!q||!again||!q.bad&&q.enc.state!='closed')throw e;
+          console.warn('the recorder was lost, this shot again: '+(e.message||e));
+          q.back();
+          made=was
+        }
+      }}catch(e){
         if(!to||!to.failed)throw e;
         to.failed(shotOf(i),e) // the other pictures still come
       }
@@ -817,7 +867,13 @@ async function film(which,live,to){
   }catch(e){
     console.error(e);
     if(to)to.bad=e;
-    end='That shot failed: '+(e.message||e)
+    end='That shot failed: '+(e.message||e);
+    // the shots before it are fine, so they are saved
+    if(!to&&q&&q.safe>FPS)try{
+      q.back();
+      save9(await q.done(),'Gone to Atlantis - first shots.mkv');
+      end+='. The shots before it are saved.'
+    }catch(e){console.error(e)}
   }finally{
     api.pose=null;
     FLYBY.end();
@@ -843,6 +899,7 @@ async function film(which,live,to){
     restTune(8);
     tell('');
     api.on=api.rush=false;
+    awake(false);
     if(end)say(end)
   }
 }

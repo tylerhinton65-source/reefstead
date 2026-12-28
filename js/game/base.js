@@ -1299,6 +1299,7 @@ function baseStep(dt,t){
   MONUMENTS.step(dt,t);
   HOMES.step(dt);
   FARAWAY.step(dt);
+  LEAN.step(dt);
   FISHFARM.step(t);
   DEPOT.step(dt,t);
   GOODS.step(dt);

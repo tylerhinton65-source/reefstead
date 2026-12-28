@@ -26,7 +26,7 @@ function spar(k,s,of,n,r){
       const a=j/M*PI*2,N=[0,1,2].map(c=>C(a)*b[c]+S(a)*e[c]),o=i*M+j,z=i*M+(j+1)%M;
       p.push(s*(2.62-y*.13)+N[0]*r,.1+y+N[1]*r,-2.5+q*5+N[2]*r);
       m.push(...N);
-      if(i<G)ix.push(o,z,o+M,z,z+M,o+M)
+      if(i<G)ix.push(o,o+M,z,z,o+M,z+M) // this way round, or the arch is inside out and everything in it shows
     }
   }
   const g=new T.BufferGeometry;

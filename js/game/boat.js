@@ -141,7 +141,7 @@ function shade(){
       shR=0 // the usual shadows come back on the next frame
     }
   }
-  if(!w||tick++%2)return;
+  if(!w||tick++%(level>2?5:2))return; // the boat rocks slowly, so Low can wait a little longer
   ray.copy(SURFACE.uni.uSD.value);
   if(d<.12&&q<.1)ray.set(.45,.75,.35);
   ray.y=Math.max(ray.y,.3);
