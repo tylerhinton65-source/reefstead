@@ -1,7 +1,7 @@
-/* ---------- Sea drones: they carry what the mines dig to the supply warehouse ----------
-   Survival only, and for show: what a mine digs is already in your stores. Two drones for each mine, eight at most.
-   They land on the roof of the nearest warehouse (js/depot.js). Without one they use a small hatch on the nearest roof, which comes
-   by itself, free, with the first mine. It is never saved, and moves when something you build gets in its way. Nothing stands by a door.
+/* ---------- Sea drones: they carry what the mines dig to a warehouse ----------
+   Survival only. No warehouse, no drones: the ore then waits at the mine (mines.js). A small warehouse has room for 3 drones, a big one for 6
+   (Tyler, Dec 28 2026). Every mine needs one of them, and gets a second when there are drones to spare. serves(mine) says whether it has one.
+   They land on the warehouse's roof (js/depot.js).
    PAD is any place where only one drone fits: a roof, or the bin of a mine. The others line up beside it (pad.q). */
 const DRONES=(()=>{
 const TUNE={
@@ -13,12 +13,13 @@ const TUNE={
   line:3,    // how many may be on their way to one roof; the rest wait at their mine
   lane:2.4,  // empty ones fly this much higher than full ones, so they never meet head on
   rest:2.2,  // seconds on a pad
-  sink:9     // seconds until the ore on a roof is gone
+  sink:4,    // seconds until the ore on a roof is gone
+  most:14    // never more in the picture than this
 };
 const LAND=1.22,  // how high over a pad a loaded drone stops
+  HANG=1.2,       // and how far below it the underside of its load is
   CORNER=1.72;    // the small hatch sits this far from the middle of its square, clear of the skylight
-let geo=null;
-const boxes=[]; // where drones land now: {x,y,z,g,heap,left,pad}, and m if it is a warehouse
+const boxes=[]; // where drones land now: {x,y,z,m,g,heap,left,pad}, m is the warehouse
 
 /* ---- where it can go ---- */
 // is there open water above this spot on a roof, for a drone?
@@ -63,55 +64,43 @@ function home(p){
 }
 function put(q){
   const g=new T.Group,heap=new T.Mesh(undefined,mRock);
-  if(!q.m){
-    const a=new T.Mesh(geo??=DEPOTKIT.hatch().geo(),mHull);
-    a.castShadow=a.receiveShadow=true;
-    g.add(a)
-  }
   heap.visible=false;
   g.add(heap);
   g.position.set(q.x,q.y,q.z);
   scene.add(g);
   return{...q,g,heap,left:0,pad:{x:q.x,y:q.y+LAND,z:q.z,q:[]}}
 }
-// every mine gets the nearest box. Only looked at again after something was built, moved or taken away
-let sig='',feetWas=null;
-const roofs=new Map; // no free roof: over the nearest building, or over the pod
+// every mine gets the nearest warehouse with a drone to spare, the oldest mine first. Only looked at again after something was built, moved or taken away
+let sig='',feetWas=null,jobs=[]; // jobs: the mine each drone works for
 function plan(M){
   const s=M.map(m=>m.id+':'+m.x+','+m.z).join()+'|'+city.b.length+'|'+city.l.length;
   if(s==sig&&feetWas==feetL)return;
   sig=s;
   feetWas=feetL;
-  roofs.clear();
-  const stores=DEPOT.all(),L=!M.length?[]:stores.length?stores:spots(),want=new Set;
+  const L=M.length?DEPOT.all().map(o=>({...o,left:DEPOT.crew(o.m),at:0})):[];
   for(const m of M){
-    let o=nearest(L,m);
-    // one hatch for a whole base. Warehouses each keep their own
-    for(const q of want)if(o&&Math.hypot(q.x-o.x,q.z-o.z)<(o.m?TUNE.gap:40))o=q;
-    if(o)want.add(o);
+    const o=nearest(L.filter(q=>q.at<q.left),m);
+    if(o)o.at++;
     m.box=o
   }
-  const same=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z)<.05&&a.m==b.m;
-  for(let i=boxes.length;i--;)if(![...want].some(q=>same(q,boxes[i]))){scene.remove(boxes[i].g);boxes.splice(i,1);dirtyShadow=true}
-  for(const q of want)if(!boxes.some(b=>same(q,b))){boxes.push(put(q));dirtyShadow=true}
-  for(const m of M)m.box=m.box&&boxes.find(b=>same(m.box,b))
-}
-function roof(m){
-  if(roofs.has(m))return roofs.get(m);
-  let o=null,d=1e9;
-  for(const r of base.m){
-    const x=r.i*CE,z=r.k*CE,q=Math.hypot(x-m.x,z-m.z);
-    if(q<d){d=q;o={x,y:r.y0+(r.l+1)*LV+2.1,z,q:[]}}
+  // what is left goes round once more
+  jobs=M.filter(m=>m.box);
+  for(const m of[...jobs])if(m.box.at<m.box.left){m.box.at++;jobs.push(m)}
+  jobs.length=Math.min(jobs.length,TUNE.most);
+  const want=L.filter(o=>o.at),same=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z)<.05&&a.m==b.m;
+  for(let i=boxes.length;i--;)if(!want.some(q=>same(q,boxes[i]))){scene.remove(boxes[i].g);boxes.splice(i,1)}
+  for(const q of want)if(!boxes.some(b=>same(q,b)))boxes.push(put(q));
+  for(const m of M)m.box=m.box&&boxes.find(b=>same(m.box,b));
+  // whoever still has a job keeps it, the others leave
+  const open=[...jobs];
+  for(let i=crews.length;i--;){
+    const c=crews[i],j=open.indexOf(c.m);
+    if(j>=0)open.splice(j,1);
+    else{leave(c);scene.remove(c.load);crews.splice(i,1)}
   }
-  const b=podB();
-  if(!o&&b)o={x:b.x,y:b.t=='boat'?H(b.x,b.z)+9:b.y+TYPES.pod.h+1.6,z:b.z,q:[]};
-  // above anything that stands on that roof
-  if(o)for(const f of feetL)if(Math.hypot(f.x-o.x,f.z-o.z)<f.r+TUNE.body)o.y=Math.max(o.y,f.y+f.h+1.6);
-  // mines that share a roof share the line for it
-  for(const p of roofs.values())if(p&&o&&Math.hypot(p.x-o.x,p.z-o.z)<TUNE.gap)o=p;
-  roofs.set(m,o);
-  return o
+  for(const m of open)crews.push(hire(m,crews.some(c=>c.m==m)))
 }
+const serves=m=>!!m.box;
 const bin=m=>{
   const c=Math.cos(m.r),s=Math.sin(m.r),[x,y]=MINEKIT.BIN;
   m.pad??={q:[]};
@@ -165,34 +154,25 @@ const leave=c=>{quit(c,c.pad);quit(c,c.from);c.pad=c.from=null};
 const away=(c,p)=>Math.hypot(c.p.x-p.x,c.p.z-p.z);
 // is this its turn, and is it there?
 const holds=c=>!!c.from&&c.from.q[0]==c||!!c.pad&&c.pad.q[0]==c&&away(c,c.pad)<TUNE.gap*1.5;
-function fly(dt,t){
-  const M=MINES.list().filter(b=>b.p!=4).slice(0,4),n=M.length*2;
-  plan(M);
-  if((thinT-=dt)<0){thinT=1;lookout()}
-  while(crews.length<n){
-    const load=new T.Mesh(undefined,mRock);
-    load.scale.setScalar(.62);
-    load.visible=false;
-    scene.add(load);
-    crews.push({p:new T.Vector3(0,-90,0),v:new T.Vector3,y:0,load,k:'',full:false,wait:0,m:null,pad:null,from:null,look:0,high:0})
+// a new drone for this mine. The second one starts halfway, on its way back with a load
+function hire(m,second){
+  const load=new T.Mesh(undefined,mRock),mine=bin(m),home=m.box.pad,c={p:new T.Vector3(mine.x,mine.y,mine.z),v:new T.Vector3,y:0,load,k:'',full:second,wait:TUNE.rest,m,pad:null,from:null,look:0,high:0};
+  load.visible=false;
+  scene.add(load);
+  if(second){
+    c.p.x=mix(mine.x,home.x,.5);
+    c.p.z=mix(mine.z,home.z,.5);
+    c.p.y=height(c.p.x,c.p.z,0,0)
   }
+  return c
+}
+function fly(dt,t){
+  plan(MINES.list().filter(b=>b.p!=4));
+  const n=crews.length;
+  if((thinT-=dt)<0){thinT=1;lookout()}
   bots.count=n;
-  crews.forEach((c,i)=>{
-    const m=M[i>>1];
-    if(!m){c.load.visible=false;c.m=null;leave(c);return}
-    const home=m.box?m.box.pad:roof(m),mine=bin(m);
-    if(c.m!=m){
-      leave(c);
-      c.m=m;
-      c.full=i%2>0;
-      c.wait=TUNE.rest;
-      c.p.set(mine.x,mine.y,mine.z);
-      c.v.set(0,0,0);
-      c.look=0;
-      if(i%2&&home){c.p.x=mix(mine.x,home.x,.5);c.p.z=mix(mine.z,home.z,.5)}
-      if(i%2)c.p.y=height(c.p.x,c.p.z,0,0)
-    }
-    if(!home)c.full=false;
+  crews.forEach(c=>{
+    const m=c.m,home=m.box.pad,mine=bin(m);
     const to=c.full?home:mine;
     if(c.pad!=to){leave(c);c.pad=to;to.q.push(c)}
     // the pad it leaves stays taken until it is well clear
@@ -204,7 +184,7 @@ function fly(dt,t){
     const turn=to.q.indexOf(c),go=turn==0;
     if(turn>0){
       // not its turn yet: hold still beside the pad, on alternating sides
-      const o=home||mine,ax=m.x-o.x,az=m.z-o.z,l=Math.hypot(ax,az)||1,ux=ax/l,uz=az/l,s=(turn%2?1:-1)*TUNE.gap*1.5*Math.ceil(turn/2);
+      const o=home,ax=m.x-o.x,az=m.z-o.z,l=Math.hypot(ax,az)||1,ux=ax/l,uz=az/l,s=(turn%2?1:-1)*TUNE.gap*1.5*Math.ceil(turn/2);
       dx+=-uz*s;
       dz+=ux*s;
       h=Math.hypot(dx,dz)
@@ -242,11 +222,11 @@ function fly(dt,t){
       const l=vb.length()||.01;
       if(l<3)c.p.addScaledVector(vb,(3-l)/l*Math.min(1,dt*4))
     }
-    if(down&&Math.abs(c.p.y-to.y)<.5&&(c.wait-=dt)<=0&&home&&(c.full||home.q.length<TUNE.line)){
-      if(c.full&&m.box){
+    if(down&&Math.abs(c.p.y-to.y)<.5&&(c.wait-=dt)<=0&&(c.full||home.q.length<TUNE.line)){
+      if(c.full){
         m.box.left=1;
         m.box.k=MINES.kind(m);
-        if(m.box.m)DEPOT.landed(m.box.m)
+        DEPOT.landed(m.box.m)
       }
       c.full=!c.full;
       c.from=to;
@@ -264,10 +244,8 @@ function fly(dt,t){
     b.left=Math.max(0,b.left-dt/TUNE.sink);
     b.heap.visible=b.left>0;
     if(!b.left)continue;
-    b.heap.geometry=MINES.pile(b.k);
-    const w=b.m?1:.5; // it sinks through the hatch
-    b.heap.scale.set(w*.9,w*(.55*b.left+.02),w*.8);
-    b.heap.position.y=b.m?.01:.1
+    b.heap.geometry=MINES.bundle(b.k);
+    b.heap.position.y=(b.left-1)*1.25 // it sinks through the round door
   }
 }
 // two drones never share a place. The one that has the pad keeps its way, the other gives room, a little every frame
@@ -309,14 +287,13 @@ function draw(c,i,dt,t){
   c.load.visible=c.full&&cam.position.distanceTo(c.p)<110;
   if(!c.load.visible)return;
   const k=MINES.kind(c.m);
-  if(c.k!=k){c.k=k;c.load.geometry=MINES.pile(k)}
-  c.load.position.set(c.p.x,O.position.y-1.05,c.p.z);
+  if(c.k!=k){c.k=k;c.load.geometry=MINES.bundle(k)}
+  c.load.position.set(c.p.x,O.position.y-HANG,c.p.z);
   c.load.rotation.y=c.y
 }
 // no mines to work for outside survival
 function ground(){
-  for(const c of crews){c.load.visible=false;c.m=null;leave(c)}
   plan([])
 }
-return{TUNE,crews,boxes,home,fly,ground}
+return{TUNE,crews,boxes,home,serves,fly,ground}
 })();
