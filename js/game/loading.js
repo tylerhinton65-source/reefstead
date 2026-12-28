@@ -60,7 +60,9 @@ async function warm(tell){
 
 /* Small pictures of models for the build menu. They use the same number and kind of lights as the sea,
    so the effects prepared above are used again instead of making a second set. */
-let snapS=null,snapT=null,snapC=null;
+// o.size: another size than the menu's. o.raw: the picture itself, not its address. o.last: no more of this size, so let go of it
+let snapS=null;
+const snapL={};
 function snap(g,c,o={}){
   if(!snapS){
     snapS=new T.Scene;
@@ -75,11 +77,13 @@ function snap(g,c,o={}){
       snapS.add(q);
       if(q.target){q.target.position.set(0,0,0);q.target.updateMatrixWorld()}
     });
-    snapT=new T.WebGLRenderTarget(240,190,{samples:4,colorSpace:T.SRGBColorSpace});
-    snapC=document.createElement('canvas');
-    snapC.width=240;
-    snapC.height=190
   }
+  const[W,Q]=o.size||[240,190],{t:snapT,c:snapC}=snapL[W+'x'+Q]||=(()=>{
+    const c=document.createElement('canvas');
+    c.width=W;
+    c.height=Q;
+    return{t:new T.WebGLRenderTarget(W,Q,{samples:4,colorSpace:T.SRGBColorSpace}),c}
+  })();
   const{hemi:h,sun:s}=snapS,g0=U.uGlow.value,s0=U.uSun.value,d0=U.uDay.value,n0=gl.shadowMap.needsUpdate;
   h.color.set(0xffffff);
   h.groundColor.set(o.ground||0x9fc0c0);
@@ -97,7 +101,7 @@ function snap(g,c,o={}){
   gl.setRenderTarget(snapT);
   gl.clear();
   gl.render(snapS,c);
-  const W=240,Q=190,a=new Uint8Array(W*Q*4);
+  const a=new Uint8Array(W*Q*4);
   gl.readRenderTargetPixels(snapT,0,0,W,Q,a);
   gl.setRenderTarget(null);
   gl.shadowMap.needsUpdate=n0;
@@ -115,6 +119,11 @@ function snap(g,c,o={}){
     I.data[q+3]=A
   }
   x.putImageData(I,0,0);
+  if(o.last){
+    snapT.dispose();
+    delete snapL[W+'x'+Q]
+  }
+  if(o.raw)return snapC;
   if(!o.square)return snapC.toDataURL();
   const m=document.createElement('canvas');
   m.width=m.height=Q;
