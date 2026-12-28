@@ -383,7 +383,7 @@ function*make(){
   heartOf();
   yield;
   fishOf();
-  glow=new T.Points(haloGeo([[HX,HY,HZ,'#5ff5e2',26],[HX,HY+3,HZ,'#ffe0a0',12],...A.lamps.map(l=>[l.x,l.y,l.z,l.c,l.s])]),mHalo);
+  glow=new T.Points(haloGeo([[HX,HY,HZ,'#5ff5e2',26],[HX,HY+3,HZ,'#ffe0a0',12],...A.lamps.map(l=>[l.x,l.y,l.z,l.c,l.s])].sort((a,b)=>b[2]-a[2])),mHalo);
   glow.frustumCulled=false;
   g.add(glow)
 }
@@ -398,17 +398,19 @@ function lampsStep(t){
     for(const l of A.lamps)if(l.reach)lamps.push({x:l.x,y:l.y,z:l.z,reach:l.reach,k:l.k,c:new T.Color(l.c)});
     for(const l of lamps){const[x,z]=A.toWorld(l.x,l.z);l.w=new T.Vector3(x,l.y+P.y,z)}
   }
-  shine(lamps,t)
+  shine(lamps,t,api.wake==null?undefined:l=>woken(l))
 }
+/* For filming (shots.js): api.wake from 0 to 1 lights the city from the avenue to the temple. null is as it always is */
+const woken=z=>ss(0,.12,api.wake*1.12-clamp((150-z)/170,0,1));
 // the first in the list always shines, and the nearest of the others. Only one place at a time: Atlantis or the galleon
-function shine(lamps,t){
+function shine(lamps,t,lit=()=>1){
   const big=lamps[0],L=lamps.slice(1);
   for(const l of L)l.d=l.w.distanceTo(cam.position)/(l.reach+30);
   L.sort((a,b)=>a.d-b.d);
   // the first one left out sets where the others fade, so none of them ever pops on or off
   const last=Math.max(.01,L[NL-1].d),night=mix(1.7,1,U.uDay.value);
   [big,...L.slice(0,NL-1)].forEach((l,i)=>{
-    const k=(i?1-ss(.72,1,l.d/last):1)*l.k*night*(.92+.08*Math.sin(t*1.1+l.x));
+    const k=(i?1-ss(.72,1,l.d/last):1)*l.k*night*(.92+.08*Math.sin(t*1.1+l.x))*lit(l.z);
     uL.value[i].set(l.w.x,l.w.y,l.w.z,l.reach);
     uLc.value[i].set(l.c.r*k,l.c.g*k,l.c.b*k)
   })
@@ -446,6 +448,12 @@ api.step=(dt,t)=>{
   rings.forEach((r,i)=>{r.rotation.set(.5+t*(.11-.05*i),t*(.16+.04*i)*(i%2?-1:1),i*.9)});
   globe.forEach((r,i)=>r.rotation.set(.35+i*.5+t*(i%2?-.05:.04)*(i+1),t*.07*(i%2?-1:1)*(1+i*.3),i*.7));
   mBeam.uniforms.fd.value=scene.fog.density;
+  if(glow){
+    const w=api.wake,all=glow.geometry.attributes.position.count;
+    if(w!=null)uPulse.value*=w*w;
+    mBeam.uniforms.k.value=w==null?1:ss(.8,1,w);
+    glow.geometry.setDrawRange(0,w==null?all:Math.round(all*w))
+  }
   fish.im.visible=d<230;
   if(d<230)fishStep(dt,t);
   lampsStep(t)

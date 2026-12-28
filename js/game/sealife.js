@@ -26,7 +26,7 @@ const arms=(()=>{
   })
 })();
 const STAY=45,AWAY=[150,240]; // seconds they play, and how long until they come again
-let here=false,clock=35;
+let here=false,clock=35,quiet=0;
 const mode=(q,name,left)=>{
   q.mode=name;
   q.left=left;
@@ -269,6 +269,7 @@ function swimTeam(k,dt,t){
 
 function step(dt,t){
   const free=outside();
+  quiet-=dt;
   if((clock-=dt)<0){
     here=!here;
     clock=here?STAY:AWAY[0]+R()*(AWAY[1]-AWAY[0])
@@ -281,7 +282,7 @@ function step(dt,t){
   if(!free)here=out=false;
   else if(GATHER.on){
     // at the Painted Arch they stay, and come soon
-    if(!here)clock=Math.min(clock,6);
+    if(!here&&quiet<=0)clock=Math.min(clock,6);
     if(!out)teamClock=Math.min(teamClock,12)
   }
   TEAMS.forEach((k,i)=>k.here=out&&i==turn);
@@ -323,4 +324,10 @@ function run(i=0){
   teamClock=45;
   return TEAMS[i].lead
 }
-return{step,hello,run,lions,arms,tunas,mahis,get here(){return here}}})();
+// nobody for `s` seconds, for a film shot that needs the picture to itself
+function away(s){
+  here=false;
+  clock=quiet=s;
+  for(const q of lions.L)q.on=false
+}
+return{step,hello,away,run,lions,arms,tunas,mahis,get here(){return here}}})();
