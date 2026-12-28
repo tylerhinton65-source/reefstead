@@ -13,14 +13,14 @@ const V2=(x,y)=>new T.Vector2(x,y),tilt=(k,p,r,f)=>{const o=k.o;k.o=o.clone().mu
 
 /* ---------- blueprints: find the pieces, make it once, keep it for good ---------- cost: iron, sand, copper */
 const BP=[
-{id:'fins',name:'Long fins',n:2,cost:[4,6,0],txt:'Swim a quarter faster.',fx:{swim:1.25}},
+{id:'fins',name:'Long fins',n:2,cost:[4,6,0],txt:'The better version of your swim fins. Swim a quarter faster.',fx:{swim:1.25}},
 {id:'satchel',name:'Big satchel',n:2,cost:[3,8,2],txt:'One more piece from every lump of ore you clear.',fx:{lump:1}},
 {id:'lamp',name:'Lamp head',n:2,cost:[4,6,6],txt:'Fits your multitool. A much stronger light for caves, wrecks and the deep.',fx:{lamp:2.1}},
 {id:'cutter',name:'Cutter head',n:2,cost:[10,2,6],txt:'Fits your multitool. Cuts ore loose twice as fast.',fx:{cut:2}},
 {id:'tank',name:'Twin tank',n:3,cost:[12,4,8],txt:'A minute and a half more air on every dive.',fx:{air:90}},
 {id:'scan',name:'Finder',n:3,cost:[6,8,12],txt:'Your compass points at crates, blueprints and keepsakes nearby.',fx:{scan:95}},
-{id:'reb',name:'Rebreather',n:3,cost:[14,10,16],txt:'Your air lasts half again as long, and you make fewer bubbles.',fx:{use:.66}},
-{id:'scooter',name:'Dive scooter',n:2,cost:[8,3,6],txt:'Pulls you along, quicker than swimming. Hold Shift to go faster still.',fx:{}}];
+{id:'reb',name:'Deep rebreather',n:3,cost:[14,10,16],txt:'The better version of the rebreather. Your air lasts half again as long.',fx:{use:.66}},
+{id:'scooter',name:'The Commuter',n:2,cost:[8,3,6],txt:'A dive scooter. It pulls you along, quicker than swimming. Hold Shift to go faster still.',fx:{}}];
 /* ---------- models ---------- */
 const wood=(b=1)=>(x,y,z)=>new T.Color('#8a6540').multiplyScalar(b*(.72+.4*hs(x*9,y*22,z*4)));
 const M={
@@ -91,7 +91,7 @@ const FAROUT={
  mesa:[BOX(0,'chest',{sand:18,copper:12}),BOX(0,'case',{iron:18,copper:10}),BOX(0,'shell',{sand:24,iron:6})]};
 for(const id in OUT)OUT[id].push(...FAROUT[id]); // always add at the end: saves remember finds by their number
 const items=[],api={BP,KEEP,items,n:{},made:new Set,ready:false};let X=null,tgt=null,B={},toastT=0,el=null,tab='print',shots={};
-const calc=()=>{const n={air:0,swim:1,lump:0,use:1,lamp:1,cut:1,scan:0};for(const b of BP)if(api.made.has(b.id))Object.assign(n,b.fx);Object.assign(api.n,n)};calc();
+const calc=()=>{const n={air:0,swim:1,lump:0,use:1,lamp:1,cut:1,scan:0};for(const b of BP)if(api.made.has(b.id))Object.assign(n,b.fx);if(typeof GEAR!='undefined')GEAR.add(n);Object.assign(api.n,n)};calc();api.count=calc; // GEAR (js/game/gear.js) adds what the workshop made
 const wilds=()=>typeof WILDS!='undefined'&&WILDS;
 /* pick quiet, level spots in each region, far enough from each other */
 // every other find lies near enough to swim or take the Tadpole, the rest are spread over the far sea
