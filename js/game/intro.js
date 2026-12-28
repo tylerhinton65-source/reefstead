@@ -600,27 +600,15 @@ function*pier(){
   yield*until(close(7));
   if(c)c.wave=clock+2;
   yield*ask(W.hey);
+  // no speeches: he asks, you pay, it's yours (Tyler, Dec 28 2026)
   yield*until(close(3.4));
-  yield*tell(Y.obvious);
-  yield*ask(W.shoes);
-  // he shows you the big one first. They always do
-  if(c)c.you={i:0,p:new T.Vector3(B.LOOK[0],UP,B.LOOK[1])};
-  yield*ask(W.two);
-  if(c)c.you=YOU;
-  yield*tell(Y.other);
   if(c)c.mood=[1,.6,0,0];
   yield*ask(W.much);
   yield*tell(Y.savings);
-  yield*ask(W.price);
-  yield*tell(Y.driven);
   SOUND.play('till');
   pic.price[0].q.sold(pic.price[0],true);
   if(c)c.mood=[1,.7,0,0];
-  yield*ask(W.close);
-  yield*ask(W.where);
-  yield*tell(Y.atlantis);
-  if(c)c.mood=[.5,1,0,0];
-  yield*ask(W.left);
+  yield*ask(W.sold);
   if(c)c.wave=clock+4;
   goal('Get on your boat');
   yield*until(()=>me.z<B.END+.62&&Math.abs(me.x-B.ON)<.75);
