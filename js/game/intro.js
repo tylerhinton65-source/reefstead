@@ -4,7 +4,7 @@
    ready on the boat, and nothing out there costs anything.
    play() is the whole story from top to bottom, one step after the other: `yield` means "until the next frame". To add a step, add a line there.
    Everybody plays it once. After quitting (SEEN, kept per device) it can be skipped, and dev mode has a button to play it again.
-   After the elevator come the bank and the boat dealer (shapes in js/errands.js), black in between, and the radio on the way out.
+   After the elevator come the bank and the boat dealer (shapes in js/errands.js), black in between, and then you drive your boat out with the radio on.
    Only one place exists on screen at a time: stage('bank') builds it the first time and hides the others.
    The whole opening should take about two minutes. */
 const INTRO=(()=>{
@@ -618,16 +618,32 @@ function*pier(){
   yield*until(()=>me.z<B.END+.62&&Math.abs(me.x-B.ON)<.75);
   yield*black()
 }
-// on the way out, in the dark: an old engine and the radio
-function*radio(){
-  $('ofCard').innerHTML='<div class="ofRadio"><i></i></div>';
-  ui.classList.add('radio');
-  SOUND.play('tune');
+// you drive your own boat out to sea while the radio talks (js/game/drive.js)
+function*drive(){
+  if(here!='pier')stage('pier');
+  $('ofCard').textContent='';
+  DRIVE.start(air,places.pier,solid);
+  Object.assign(me,{yaw:DRIVE.at.h+PI,pit:-.08,jx:0,jy:0});
   go.motor=1;
+  if(folk.dealer)Object.assign(folk.dealer,{wave:clock+12,mood:[1,.7,0,0]});
+  yield*wait(.7);
+  $('ofFade').className='';
+  goal(coarse?'Drive out to sea. Slide left or right to steer':'Drive out to sea. A and D to steer, W to go faster');
+  yield*wait(3.2);
+  SOUND.play('tune');
+  show('Radio','Kssshhh...');
   yield*wait(1.1);
-  for(const n in OFFICETALK.radio)yield*says(OFFICETALK.radio[n],1,null,'Radio');
-  yield*wait(.3);
-  go.motor=0
+  let n=0;
+  for(const i in OFFICETALK.radio){
+    yield*says(OFFICETALK.radio[i],1,null,'Radio');
+    yield*wait(.7);
+    if(++n==2)goal('')
+  }
+  yield*thinks('A hum. Five million dollars. No meetings.',2.6);
+  yield*wait(.6);
+  yield*black();
+  go.motor=0;
+  DRIVE.stop()
 }
 function*play(){
   // 4:52 on a Tuesday
@@ -755,7 +771,7 @@ function*play(){
   yield*wait(1.3);
   yield*bank();
   yield*pier();
-  yield*radio();
+  yield*drive();
   end()
 }
 function floor(n){
@@ -807,7 +823,6 @@ function begin(b){
   me.v.set(0,0,0);
   for(const k in K)K[k]=0;
   stage('office');
-  ui.classList.remove('radio');
   keysOff();
   VOICE.hush();
   $('msg').hidden=true;
@@ -837,6 +852,7 @@ function end(){
 // off the screen, without saving: also when another game is opened halfway
 function halt(){
   on=false;
+  if(DRIVE.on)DRIVE.stop();
   back=null;
   it=null;
   fx.of=null;
@@ -941,6 +957,17 @@ function free(x,z){
   if(doorA>-.9&&Math.abs(x)<.6&&z>O.GLASS-r&&z<O.GLASS+r)return false;
   return!(!me.sit&&go.up&&m.chair&&Math.hypot(x-m.chair.position.x,z-m.chair.position.z)<.42&&inCube(x,z)&&!did.chair)
 }
+// at the wheel: the same keys, or the thumb stick. Your head turns with the boat
+function helm(dt){
+  const f=clamp((K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)+me.jy,-1,1),r=clamp((K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+me.jx,-1,1);
+  me.yaw+=DRIVE.step(dt,clock,Math.abs(r)>.15?-r:0,Math.abs(f)>.4?Math.sign(f):0);
+  air.updateWorldMatrix(true,false);
+  DRIVE.eye(va);
+  me.x=va.x;
+  me.y=va.y-UP;
+  me.z=va.z;
+  focus=null
+}
 function walk(dt){
   const f=clamp((K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)+me.jy,-1,1),r=clamp((K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+me.jx,-1,1),s=Math.sin(me.yaw),c=Math.cos(me.yaw);
   wish.set(c*r-s*f,0,-s*r-c*f);
@@ -983,8 +1010,7 @@ function step(dt){
   arrive();
   const r=it&&it.next();
   if(!on||r&&r.done)return;
-  walk(dt);
-  aim();
+  if(DRIVE.on)helm(dt);else{walk(dt);aim()}
   for(const n in folk)bossStep(folk[n],dt);
   flyStep(dt);
   capStep();
@@ -1038,14 +1064,16 @@ function step(dt){
   if(here=='pier'){
     sea.un.uT.value=clock+40;
     // the dock is longer than the light's reach, so the light walks along with you
-    const sz=Math.round(me.z/2)*2-3,[a,b]=SETS.pier.sun;
-    sun2.position.set(a[0],UP+a[1],a[2]+sz);
-    sun2.target.position.set(b[0],UP,sz);
+    const sz=Math.round(me.z/2)*2-3,sx=DRIVE.on?Math.round(me.x/2)*2:0,[a,b]=SETS.pier.sun;
+    sun2.position.set(a[0]+sx,UP+a[1],a[2]+sz);
+    sun2.target.position.set(b[0]+sx,UP,sz);
     sea.sea.position.set(cam.position.x,-UP,cam.position.z);
     sea.sky.position.set(cam.position.x,cam.position.y-UP,cam.position.z);
     SETS.pier.step(clock);
-    air.position.y=SETS.pier.SEA+Math.sin(clock*.9)*.05;
-    air.rotation.z=Math.sin(clock*.7)*.012;
+    if(!DRIVE.on){
+      air.position.y=SETS.pier.SEA+Math.sin(clock*.9)*.05;
+      air.rotation.z=Math.sin(clock*.7)*.012
+    }
     air.updateWorldMatrix(true,false);
     sea.un.uBoat.value.copy(air.matrixWorld).invert();
     perch(dt)
@@ -1069,7 +1097,7 @@ function perch(dt){
   }
   bill.step(clock,dt,cam.position)
 }
-const from=n=>{it=function*(){yield*{bank,pier,radio}[n]()}()}; // for tests: straight to a later part
+const from=n=>{it=function*(){yield*{bank,pier,drive}[n]()}()}; // for tests: straight to a later part
 const test=()=>blocks.add('cube'); // for tests: let the smashing start
 return{begin,from,test,end,step,folk,make,me,get bill(){return bill},get hands(){return hands},get on(){return on},get due(){return due},set due(v){if(on)halt();due=v},get scene(){return sc},get boss(){return boss},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
 })();
