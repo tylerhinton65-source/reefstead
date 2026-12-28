@@ -513,7 +513,7 @@ const fx=(()=>{const cam2=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(n
        pass(ry2,b);
        pass(bl,a2,b,1/b.width,0);
        pass(bl,e,a2,0,1/b.height);
-       ri=(coarse?.6:1)*(D.on||ride?1:.5)
+       ri=(coarse?.6:1)*(D.on||ride?1:.5)*Math.min(1,(61-cam.position.y)/4) // they come in softly as you dive
      }
      co.uniforms.ri.value=ri;pass(co,null)}}})();
 
