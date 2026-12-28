@@ -23,7 +23,7 @@ mRuin.onBeforeCompile=s=>{
   Object.assign(s.uniforms,{uL,uLc,uPulse,uFoot});
   const LOOK=`
 uniform vec4 uL[${NL}];uniform vec3 uLc[${NL}];uniform float uPulse,uFoot;
-float gA,gB,gG; // how deep in a groove this dot is, how overgrown, how golden
+float gA,gB,gG,gZ; // how deep in a groove this dot is, how overgrown, how golden
 float seg2(vec2 p,vec2 a,vec2 b){vec2 q=p-a,d=b-a;return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.));}
 // the carved key pattern: how far from its line
 float keyed(vec2 u){u.x=fract(u.x/1.15)*1.15;u.y=(u.y-.17)/.66;
@@ -64,12 +64,14 @@ float stoneH(vec3 w,vec2 u,float px){
     if(px<.03){vec2 r=vec2(abs(q.x-.07),(fract(u.y/.15)-.5)*.15),s=vec2(abs(q.y-.07),(fract(u.x/.15)-.5)*.15);h+=.011*smoothstep(.026,.012,min(length(r),length(s)))*(1.-smoothstep(.012,.03,px));}
     h+=nr*.004*v3(w*21.);}
   if(kd(60.)){float x=abs(fract(u.x/.38)-.5)*2.,y=fract(u.y/.62);h=.02*n+(.075*sqrt(max(0.,1.-x*x))+.035*y)*(1.-smoothstep(.06,.3,px));} // clay tiles, round ones in rows
+  if(kd(61.)){float l=u.y/2.3;h=.05*n-.035*joints(u,vec2(.78,.29),.045)*(1.-smoothstep(.02,.12,px))-.05*smoothstep(.06,.0,abs(fract(l)-.5)*2.3)*(1.-smoothstep(.04,.3,px));} // brick, with a layer of reed mats every eighth row
+  if(kd(62.)||kd(63.))h=.012*n-.016*joints(u*(kd(63.)?vec2(.8,.8):vec2(1.)),vec2(.72,.31),.03)*(1.-smoothstep(.015,.08,px));
   if(kd(55.))h=.035*n+nr*(.012*v3(w*9.)+.008*v3(w*26.));
   return h;}
 void ruin(inout vec3 c){
   float px=max(dotW.x,max(dotW.y,dotW.z));
   float big=v3(vW*.17+3.),mid=v3(vW*.8),fine=v3(vW*4.1),near=1.-smoothstep(.02,.1,px);
-  gA=0.;gB=0.;gG=0.;
+  gA=0.;gB=0.;gG=0.;gZ=0.;
   if(kd(46.)||kd(45.)||kd(56.))return;
   bool steel=vMk.y>53.5&&vMk.y<57.5;
   if(kd(48.)){vec2 f=vU;c=mix(vec3(.012,.035,.045),vec3(.03,.16,.17),h1(floor(vO.xz*.7)));return;}
@@ -129,6 +131,17 @@ void ruin(inout vec3 c){
       c=mix(c,m*(.65+.6*tile)*(.8+.3*mid),smoothstep(.3,.5,big+.2*mid)*.85*(r<24.?1.:smoothstep(.0,.6,min(r-29.,36.-r))+smoothstep(.0,.6,min(r-46.,54.-r))));
       gA=(1.-smoothstep(.04,.12,min(min(fract(q.x*3.4),1.-fract(q.x*3.4)),min(fract(q.y*3.4),1.-fract(q.y*3.4)))))*.5*near;}
     gA=max(gA,joints(vU,vec2(1.5,1.5),.07)*(1.-smoothstep(.06,.4,px)));}
+  if(kd(61.)){vec2 q=vU/vec2(.78,.29);float r=floor(q.y);q.x+=.5*mod(r,2.)+.13*h1(vec2(r,3.));float f=1.-smoothstep(.04,.3,px);
+    c*=mix(1.,.8+.42*h1(vec2(floor(q.x),r)),f);c*=.9+.2*h1(vec2(floor(vU.y/2.3+.5),7.));gA=max(.5*joints(vU,vec2(.78,.29),.05)*(1.-smoothstep(.03,.16,px)),.42*smoothstep(.09,.02,abs(fract(vU.y/2.3)-.5)*2.3)*(1.-smoothstep(.1,.6,px)));}
+  if(kd(62.)||kd(63.)){
+    // glazed brick, and a band of daisies between two rows of teeth. Here and there the glaze has come off
+    vec2 b=kd(63.)?vU*.8:vU;vec2 q=b/vec2(.72,.31);float r=floor(q.y);q.x+=.5*mod(r,2.)+.13*h1(vec2(r,3.));
+    if(kd(63.)){float w=max(dotU.x,dotU.y)*1.2+.012;vec2 p=vec2(fract(vU.x)-.5,vU.y-.5);float d=length(p),a=atan(p.x,p.y),e=abs(p.y);
+      float pet=.235+.05*cos(a*10.);c=mix(c,vec3(1.,.93,.78),smoothstep(w,-w,d-pet));c=mix(c,vec3(.98,.62,.10),smoothstep(w,-w,d-.095));
+      float t=abs(fract(vU.x*4.)-.5)*.16;c=mix(c,mix(vec3(1.,.93,.78),vec3(.98,.62,.10),step(.0,p.y)),smoothstep(-w,w,e-.40+t));c=mix(c,vec3(.05,.07,.10),smoothstep(w,0.,abs(e-.345)-.012)*.8);}
+    c*=mix(1.,.74+.5*h1(vec2(floor(q.x),r)+3.),1.-smoothstep(.05,.4,px));
+    float off=smoothstep(.60,.66,v3(vW*.55+80.)*.62+mid*.25+(fine-.5)*.3+.12*h1(vec2(floor(q.x),r)+9.));
+    c=mix(c,vec3(.50,.33,.18)*(.7+.5*fine),off*.85);gZ=1.-off;gA=.45*joints(b,vec2(.72,.31),.035)*(1.-smoothstep(.02,.12,px));}
   if(kd(60.)){vec2 q=floor(vU/vec2(.38,.62));float x=abs(fract(vU.x/.38)-.5)*2.,f=1.-smoothstep(.1,.45,px);c*=.8+.42*h1(q+5.);gA=f*max(.85*smoothstep(.62,1.,x),.6*smoothstep(.12,.0,fract(vU.y/.62)));}
   if(kd(50.)){vec2 b=floor(board(vU));float g=1.-smoothstep(.02,.14,px),gr=v3(vec3(vU.x*.7,vU.y*17.,b.y*3.));c*=(.66+.6*h1(b+9.))*mix(1.,.68+.6*gr,g);
     gA=.85*gaps(vU,.055)*(1.-smoothstep(.04,.3,px));}
@@ -155,13 +168,13 @@ void ruin(inout vec3 c){
     if(raw<.5)gA=.5*(1.-smoothstep(.006,.024,e))*(1.-smoothstep(.02,.16,px));}
   if(!kd(43.)&&!kd(51.)&&!kd(52.)){
     c*=mix(1.,.42,gA);
-    c=mix(c,c*vec3(.50,.60,.50),smoothstep(.5,.78,streak)*(1.-abs(vUp))*(steel?.4:.75));                 // dark runs down the walls
+    c=mix(c,c*vec3(.50,.60,.50),smoothstep(.5,.78,streak)*(1.-abs(vUp))*(steel?.4:gZ>.5?.3:.75));                 // dark runs down the walls
     float foot=smoothstep(3.5,.0,vW.y+uFoot);
     // green on whatever faces up, and thick at the foot of the walls
-    gB=smoothstep(.52,.74,mid*.5+big*.5+.2*vUp+.16*foot-.06*gA)*smoothstep(-.45,.35,vUp+foot*.5)*(kd(44.)?.55:kd(42.)?.3:kd(50.)?.62*ins:steel?.38*ins:ins);
+    gB=smoothstep(.52,.74,mid*.5+big*.5+.2*vUp+.16*foot-.06*gA)*smoothstep(-.45,.35,vUp+foot*.5)*(kd(44.)?.55:kd(61.)?.6:kd(62.)||kd(63.)?.32:kd(42.)?.3:kd(50.)?.62*ins:steel?.38*ins:ins);
     c=mix(c,mix(vec3(.055,.13,.07),vec3(.20,.30,.09),fine)*(.8+.5*v3(vW*9.)),gB*.82);
     // crusts of living colour: rose, orange and violet
-    float cr=v3(vW*.42+41.),hue=v3(vW*.21+70.),sp=smoothstep(.665,.70,cr*.72+mid*.3+(fine-.5)*.22)*(kd(44.)||kd(49.)?.25:kd(47.)?.45:1.)*ins*(kd(50.)?.8:steel?.4:1.);
+    float cr=v3(vW*.42+41.),hue=v3(vW*.21+70.),sp=smoothstep(.665,.70,cr*.72+mid*.3+(fine-.5)*.22)*(kd(44.)||kd(49.)||kd(61.)||gZ>.5?.25:kd(47.)?.45:1.)*ins*(kd(50.)?.8:steel?.4:1.);
     vec3 liv=hue<.44?vec3(.62,.15,.22):hue<.62?vec3(.74,.34,.1):vec3(.34,.17,.46);
     c=mix(c,liv*(.55+.9*fine),sp*.7);
     if(near>.02&&!kd(49.)&&ins>.5){float b=kd(50.)||steel?barn(vU*7.):polyp(vW*.38);c=mix(c,vec3(.72,.68,.58)*(.45+.7*b),near*(kd(50.)||steel?smoothstep(.62,.78,v3(vW*.9+15.))*(1.-smoothstep(.012,.04,px)):smoothstep(.55,.75,v3(vW*1.1+15.)))*smoothstep(.25,.6,b)*.75);}
@@ -174,11 +187,11 @@ void ruin(inout vec3 c){
     .replace('void main() {',LOOK+'void main() {')
     .replace('surf(diffuseColor.rgb);','ruin(diffuseColor.rgb);')
     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n')
-    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n if(gG>.01){roughnessFactor=mix(roughnessFactor,.34,gG);}else roughnessFactor=kd(46.)||kd(56.)?.12:vMk.y>53.5?.6:.88;')
+    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n if(gG>.01){roughnessFactor=mix(roughnessFactor,.34,gG);}else roughnessFactor=gZ>.01?mix(.8,.22,gZ):kd(46.)||kd(56.)?.12:vMk.y>53.5?.6:.88;')
     .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n metalnessFactor=gG*.72;')
     .replace('#include <lights_physical_fragment>',`{
       vec3 wx=dFdx(vW),wy=dFdy(vW);vec2 ux=dFdx(vU),uy=dFdy(vU);float px=max(length(wx),length(wy)),fz=1.-smoothstep(.08,.6,px);
-      if(fz>.01&&vMk.y>39.&&(vMk.y<44.5||vMk.y>49.5&&vMk.y<52.5||vMk.y>53.5&&vMk.y<57.5&&!kd(56.))||(kd(47.)||kd(60.))&&fz>.01){
+      if(fz>.01&&vMk.y>39.&&(vMk.y<44.5||vMk.y>49.5&&vMk.y<52.5||vMk.y>53.5&&vMk.y<57.5&&!kd(56.))||(kd(47.)||vMk.y>59.5&&vMk.y<63.5)&&fz>.01){
         if(length(ux)+length(uy)>2.){ux=vec2(0.);uy=vec2(0.);} // the seam where a round thing closes
         float st=max(1.,.012/max(1e-6,min(length(wx),length(wy))));
         // one copy of stoneH, run three times (see uTri in graphics.js)
