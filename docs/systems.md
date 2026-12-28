@@ -448,6 +448,7 @@ A sunken WWII carrier at 525,-470, about 150 m long, with ten plane wrecks round
 - `loft` and `lathe` in `warbirds.js` turn every shape the right way out by themselves; use `in` for one that is seen from inside. Planes and bombs were once drawn inside out. A `sheet` without `ci` can only be seen from one side.
 - The bottom room of the tower is a war room: `chart` draws the Atlantic from the rough outlines in `LAND`. The hull closes round the stern, with one torn gap (`sterngap`). The big radar on the mast is stopped halfway through a turn.
 - Nothing grows on the hull where it would come through into a room (`garden`).
+- **Clean shapes** (Tyler's bug sweep, Dec 27 2026): give two paints on one spot a centimetre between them, end floors and ceilings inside the walls (flush with the outside they blink, and `dark` lets daylight in along the edge), and measure `uv` in metres (`tubUV`, `girth`) or barnacles come out smeared. `stance` puts a plane's three wheels on the deck.
 - The hull is narrower than the hangar towards both ends, so `hangar` adds floor out to the walls. End walls made by `across` with a width `w` stand upright; without one they lean with the bow and stern.
 - `ladder` stairs are solid. Keep two metres clear past every landing: a mast leg once blocked the top one. The top must meet the edge of a hatch, and the fifth number of a `HATCH` says which end is open for it.
 - Real plates lie on the floors and boards on the flight deck, and walls have beams on both faces. Phones leave the plates and boards out.
