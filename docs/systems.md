@@ -305,6 +305,14 @@ P in the film camera opens a list of 26 places. "Take them all" sets up each one
 - A new picture is one `add(id, name, {...})`, explained at the top of the file, and its place in `ORDER`. `film(id, name, shot, {takes})` takes moments out of a shot for the promo video. `fill(room, first, most, kinds)` puts people on the furniture of a floor, and `inside` waits in the room, or they stay in their work suits.
 - When a place changes a lot, take its picture again. New landmarks and rooms should get one here.
 
+### Upright clips for social media (`js/game/clips.js`, `CLIPS`; `css/clips.css`)
+R in the film camera opens six batches, 62 short shots for TikTok, Shorts and Reels. R again (or Enter) films the next batch that isn't filmed yet, a number one of them, 9 all of them, and Escape goes back. Each place is filmed once it has loaded. F8 stops, and keeps what is done. Which batches are filmed is remembered on that computer (`reefstead-clips`).
+- 1080 x 1920, 60 a second, 20 megabits. A batch is one file, or parts of up to 330 MB (`MOST`), saved as soon as each is full. No sound and no words. Every shot is a chapter named by its id, so the cutting tool finds it. Keep an id once something has been filmed with it.
+- It runs on `SHOTS.film`, like the Steam pictures: your own game is put aside and comes back, and no save is written. A shot that fails is skipped and named.
+- A new clip is one `add(id, name, {...})`, explained at the top of the file. `film(id, name, shot, {...})` uses a shot for the promo video, upright: it goes by the shot's name, so rename both together.
+- Words go on later, between 120 and 960 across and 260 and 1260 down. Everything else can be under an app's buttons, so keep what matters in the middle.
+- Never in a clip (Tyler): the lake under the Lantern Cave, its waterfall and camp, and Noodle.
+
 ## Finding pieces in the build list (`js/game/catalog.js`, `CATALOG`)
 Eight big tabs. A tab shows its short lists below each other, each under a gold heading, and the buttons above jump to a heading (sideways on a phone). They used to be hidden behind those buttons, and Tyler couldn't find the corridors. "Find a piece" searches every name, plus everyday words in `ALSO` ("electricity" finds the turbine).
 - **Locked pieces** come last in their list. More than two (`FOLD`) are folded into one row, "6 more to unlock", with their shadows; a click opens it until the list closes. `js/game/locks.js` (`LOCKS`) is the one look for anything locked, anywhere: `LOCKS.mark(button, id)` gives the dark shape, the padlock and a word on where it opens. What is locked is only ever decided by `TECH.no`.

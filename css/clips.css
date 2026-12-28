@@ -1,0 +1,8 @@
+/* the list of upright clips, in the film camera (js/game/clips.js) */
+#clips{position:fixed;inset:0;z-index:71;display:grid;place-items:center;background:#02121ab0;padding:12px}#clips[hidden]{display:none}
+#clips>.metal{width:min(560px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding-bottom:18px}
+#clips p{margin:12px 18px;font-size:16px;line-height:1.45;color:var(--soft)}
+#clips div>div:not(.plate){display:grid;gap:8px;padding:0 18px}
+#clips div>button[data-n]{display:flex;align-items:center;gap:14px;text-align:left;padding:9px 14px;font-size:17px}
+#clips button b{font-size:22px}#clips small{display:block;font-size:14px;opacity:.75}
+#clips .metal>button{margin:0 18px}

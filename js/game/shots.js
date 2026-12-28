@@ -13,7 +13,7 @@
    A new shot is one more entry in LIST: name, its number on the storyboard (`no`, shared by the parts of one shot), seconds, set() to build the scene, and pose(t) for where the camera is, or each(t). */
 const SHOTS=(()=>{
 const W=1920,H9=1080,FPS=60;
-const api={on:false,rush:false,wide:0,k:2,hands:false,film,camera,cancel,keys,pose:null,LIST:[]};
+const api={on:false,rush:false,wide:0,tall:0,k:2,hands:false,film,camera,cancel,keys,pose:null,LIST:[]};
 let halt=false;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // let the page and the computer breathe. A timer is slowed down a lot in a window that is out of sight, a message isn't
@@ -46,7 +46,11 @@ const mini=card.querySelector('canvas').getContext('2d',{alpha:false});
 let made=0,total=0,began=0;
 function show(name,picture){
   card.hidden=false;
-  if(picture)mini.drawImage(gl.domElement,0,0,640,360);
+  if(picture){
+    const c=gl.domElement,k=Math.min(640/c.width,360/c.height),w=c.width*k,h=c.height*k;
+    mini.fillRect(0,0,640,360);
+    mini.drawImage(c,(640-w)/2,(360-h)/2,w,h)
+  }
   const k=total?made/total:0,left=k>.03?(performance.now()-began)/k*(1-k)/60000:0;
   card.querySelector('h3').textContent=name;
   card.querySelector('b').style.transform=`scaleX(${k})`;
@@ -59,14 +63,17 @@ const text=s=>[...new TextEncoder().encode(s)];
 const float=x=>[...new Uint8Array(new Float64Array([x]).buffer)].reverse();
 const long=n=>[1,...Array.from({length:7},(_,i)=>Math.floor(n/256**(6-i))%256)];
 const tag=(id,...L)=>{const b=L.flat();return[...bytes(id),...long(b.length),...b]};
-function movie(codec,extra,frames){
+// marks: [[name, first frame, one past the last]], put in as chapters, so whoever cuts it knows what is where
+function movie(codec,extra,frames,w=W,h=H9,marks=[]){
   const parts=[],STEP=100000; // times in tenths of a millisecond
   parts.push(new Uint8Array([
     ...tag(0x1A45DFA3,tag(0x4286,[1]),tag(0x42F7,[1]),tag(0x42F2,[4]),tag(0x42F3,[8]),tag(0x4282,text('matroska')),tag(0x4287,[4]),tag(0x4285,[2])),
     ...bytes(0x18538067),1,255,255,255,255,255,255,255, // as long as it turns out to be
     ...tag(0x1549A966,tag(0x2AD7B1,bytes(STEP)),tag(0x4489,float(frames.length/FPS*1e4)),tag(0x4D80,text('shots')),tag(0x5741,text('shots'))),
     ...tag(0x1654AE6B,tag(0xAE,tag(0xD7,[1]),tag(0x73C5,[1]),tag(0x83,[1]),tag(0x9C,[0]),tag(0x86,text(codec)),tag(0x23E383,bytes(Math.round(1e9/FPS))),
-      extra?tag(0x63A2,[...extra]):[],tag(0xE0,tag(0xB0,bytes(W)),tag(0xBA,bytes(H9)))))
+      extra?tag(0x63A2,[...extra]):[],tag(0xE0,tag(0xB0,bytes(w)),tag(0xBA,bytes(h))))),
+    ...marks.length?tag(0x1043A770,tag(0x45B9,...marks.map(([name,a,b],i)=>tag(0xB6,tag(0x73C4,[i+1]),tag(0x91,bytes(Math.round(a*1e9/FPS))),tag(0x92,bytes(Math.round(b*1e9/FPS))),
+      tag(0x80,tag(0x85,text(name)),tag(0x437C,text('eng'))))))):[]
   ]));
   let at=0;
   for(let i=0;i<frames.length;){
@@ -85,28 +92,29 @@ function movie(codec,extra,frames){
   }
   return new Blob(parts,{type:'video/x-matroska'})
 }
-async function camera(rate=5e7){
+async function camera(rate=5e7,w=W,h=H9){
   if(!window.VideoEncoder)return null;
   for(const[c,id]of[['avc1.64002A','V_MPEG4/ISO/AVC'],['avc1.4D402A','V_MPEG4/ISO/AVC'],['vp09.00.41.08','V_VP9']]){
-    const o={codec:c,width:W,height:H9,framerate:FPS,bitrate:rate,latencyMode:'quality',...(c[0]=='a'?{avc:{format:'avc'}}:{})};
+    const o={codec:c,width:w,height:h,framerate:FPS,bitrate:rate,latencyMode:'quality',...(c[0]=='a'?{avc:{format:'avc'}}:{})};
     try{if(!(await VideoEncoder.isConfigSupported(o)).supported)continue}catch(e){continue}
-    const q={frames:[],id,extra:null,bad:null,n:0};
+    const q={frames:[],id,extra:null,bad:null,n:0,size:0};
     q.enc=new VideoEncoder({
       output(k,m){
         const d=new Uint8Array(k.byteLength);
         k.copyTo(d);
         q.frames.push({data:d,key:k.type=='key'});
+        q.size+=d.length;
         if(m&&m.decoderConfig&&m.decoderConfig.description)q.extra=new Uint8Array(m.decoderConfig.description.slice?m.decoderConfig.description.slice(0):m.decoderConfig.description)
       },
       error(e){q.bad=e}
     });
     q.enc.configure(o);
     const cv=document.createElement('canvas'),x=cv.getContext('2d',{alpha:false});
-    cv.width=W;
-    cv.height=H9;
+    cv.width=w;
+    cv.height=h;
     x.imageSmoothingQuality='high';
-    q.take=async first=>{
-      x.drawImage(gl.domElement,0,0,W,H9);
+    q.take=async(first,from=gl.domElement)=>{
+      x.drawImage(from,0,0,w,h);
       const f=new VideoFrame(cv,{timestamp:Math.round(q.n*1e6/FPS),duration:Math.round(1e6/FPS)});
       q.enc.encode(f,{keyFrame:first||q.n%FPS==0});
       f.close();
@@ -114,7 +122,7 @@ async function camera(rate=5e7){
       while(q.enc.encodeQueueSize>6&&!q.bad)await wait(4);
       if(q.bad)throw q.bad
     };
-    q.done=async()=>{await q.enc.flush();q.enc.close();return movie(q.id,q.extra,q.frames)};
+    q.done=async marks=>{await q.enc.flush();q.enc.close();return movie(q.id,q.extra,q.frames,w,h,marks)};
     return q
   }
   return null
@@ -759,6 +767,7 @@ async function film(which,live,to){
     if(!live&&!q)throw Error('This computer has no way to make the video file. Hold Shift with the number and record the screen instead.');
     if(!live){
       api.wide=to?to.wide:W;
+      api.tall=to&&to.tall||0; // upright, for clips.js
       made=0;
       total=which.reduce((a,i)=>a+frames(shotOf(i)),0);
       began=performance.now();
@@ -800,7 +809,7 @@ async function film(which,live,to){
     STORM.off();
     load(mine);
     mine=null;
-    api.wide=0;
+    api.wide=api.tall=0;
     api.k=2;
     api.hands=false;
     card.hidden=true;
