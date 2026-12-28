@@ -996,7 +996,7 @@ function aimPart(){
       const cx=(I+a+(w-1)/2)*CE-X,cz=(K+c+(d-1)/2)*CE-Z,cy=(f.y0-f.up+l*LV+1.7-Y)*(base.m.length?1.15:.15),
         // a dome upstairs needs stairs to get in, so it goes beside your rooms unless you aim well up.
         // a spot that joins your rooms beats one that leaves a gap
-        v=cx*cx+cz*cz+cy*cy+(DOME(t)||SKYP(t)?.soft?l*45:0)-(f.side?DOME(t)?110:60:0)+(l&&!f.under?12:0)+f.lift.reduce((q,g)=>q+Math.abs(g[1]-f.up)*2,0);
+        v=cx*cx+cz*cz+cy*cy+(DOME(t)||SKYP(t)?.soft?l*45:0)-(f.side?DOME(t)||SKYP(t)?.soft?110:60:0)+(l&&!f.under?12:0)+f.lift.reduce((q,g)=>q+Math.abs(g[1]-f.up)*2,0);
       if(v<bv){bv=v;best={i:I+a,k:K+c,l,y0:f.y0,lift:f.lift,used:f.up,under:f.under,back:f.back}}
     }
     if(best&&bv<110){bad=best.back;Object.assign(b,best);b.g.position.set((b.i+(w-1)/2)*CE,b.y0+b.l*LV,(b.k+(d-1)/2)*CE);b.g.rotation.y=b.mod?(b.r-b.mod.r)*PI/2:t=='quay'?b.r%4*PI/2:PIECES[t].w!=PIECES[t].d&&b.r%2?PI/2:0}else{b.g.visible=false;bad=bad||'Aim at open space'}
