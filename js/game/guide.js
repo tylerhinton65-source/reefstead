@@ -1,4 +1,4 @@
-/* ---------- The first ten minutes: one goal at a time, from the first dive to the first landmark ----------
+/* ---------- The tutorial: one goal at a time, from the first dive to the first people and the first mine ----------
    Only for games started since this was added (`gd` in START_STORY): older saves have no `gd` and are never pushed through it.
    It fills the goal line that was always there. A leak, trouble, hunger and thirst still go first (storyGoal in survival.js),
    and when the last step is done the usual goals take over.
@@ -6,12 +6,12 @@
    ever locked. `wait` is for a step that is only good to know: it passes by itself after that many seconds on show.
    say: what to do. tip: a smaller line below it. want: the piece in the build list that glows. k: how far along, 0 to 1. */
 const GUIDE=(()=>{
-const CHAPTERS=['Into the water','Your first room','Power, air and water','Company','Room to grow','Time to explore','A strange signal'];
+const CHAPTERS=['Into the water','Your own gear','Your first room','Power, air and water','Food of your own','Ready to explore','The ruins next door','A strange signal','Some help at last','Room to grow'];
 const CUT=10;     // pieces to cut loose by hand before the first room
 const AIRTIP=14;  // seconds between the word about power for the night and the one about oxygen
 const LOOK=90;    // seconds on the boat before it mentions the sea
 const CLOSE=75;   // this near the ship you have found it
-let id='',cut=0,moved=false,met=false,shown=0,wait=0,lost=0,nudge=0,hum=0,ride1=0;
+let id='',cut=0,moved=false,planted=false,picked=false,shown=0,wait=0,lost=0,nudge=0,hum=0,ride1=0;
 
 const press=t=>D.menu?`Pick ${t}, the one that glows`:coarse?`Tap Builder and pick ${t}`:`Press ${TOOLBAR.builderKey()} for your builder and pick ${t}`;
 const ship=()=>PLACES.sites.find(b=>b.t=='galleon');
@@ -36,20 +36,35 @@ const onlySun=()=>gens().length>0&&gens().every(b=>POWER.isSun(b.t));
 const thin=()=>!G.easy&&POWER.bases.some(h=>{const a=h.g.on&&SUPPORT.air(h);return a&&a.make&&a.use>a.make});
 const dim=()=>POWER.grids.some(g=>g.rooms&&POWER.nightLack(g)>0);
 const mines=()=>city.b.filter(b=>b.t=='mine');
-// joined to the base, but there isn't enough to go round
-const starved=()=>mines().some(b=>b.pg&&b.pg.rooms&&!b.pg.on);
 const SANDS=DEPOSITS.L.find(d=>d.k=='sand');
-const settled=()=>COLONY.here||COLONY.ready();
 // air and water: colony.js knows what is missing, also when a machine stands too far from the rooms to share their power
 const needs=t=>{
   if(!lit())return'Your base has no power. Add a turbine, solar raft or battery close to it';
-  if(has(t)){const g=COLONY.soon(null,true);if(g)return g[0]}
+  if(has(t))return`Your ${PN(t).toLowerCase()} has no power. Move it closer to your room, or make more power`;
   return make(t,press(t=='oxygen'?'the oxygen generator':'the water filter'))
 };
 
+const wayHome=()=>{const b=podB();return b&&!D.boat?LEAKS.way(b.x,b.z):''};
 // at home, or this close to it
 const home=d=>D.in||D.dry||[...feetL,...(podB()?[podB()]:[])].some(q=>far(q)<d);
 
+// gear from the workshop: what to gather for it, then where to make it
+const shop=()=>SHIP.b?'the workshop on your boat':'the workbench in your pod';
+const craft=id=>{
+  const L=GEAR.lack(id),n=(NEEDS.TOOLS[id]||ITEMS[GEAR.LIST.find(q=>q.id==id).pic]).n.toLowerCase();
+  if(!L.length)return`Make ${/s$/.test(n)?'':'a '}${n} at ${shop()}`;
+  const k=L[0][1]=='kelp'&&GEAR.nearKelp();
+  return`For the ${n}, cut `+L.map(([v,k])=>`${v} more ${k}`).join(', ').replace(/, (?=[^,]*$)/,' and ')+(k&&far(k)>6?LEAKS.way(k.x,k.z):'')
+};
+const kelp=id=>GEAR.lack(id).some(l=>l[1]=='kelp');
+const KELPTIP=()=>`Kelp is the tall plant that sways. ${coarse?'Swim up to one and tap Cut kelp':'Aim at one and press E'}: your knife does the rest.`;
+const SHOPTIP=()=>D.boat?'It is the workbench on the back deck, next to the cabin door.':'Climb aboard at the back. The workshop is on the deck, next to the cabin door.';
+const beds=()=>COLONY.L.length||3;
+const ROOMS1=()=>G.domes?['domeM','domeS','domeL']:['roomS','roomM','roomL'];
+const old=()=>!G.fh; // a game from before the first hour changed: it knows its people already
+
+/* The order of the first hour: your own gear, a small base, food you grow yourself, the ruins next door, the galleon.
+   Then GEAR.open, and only after that people, a warehouse and mines. */
 const STEPS=[
   // nothing to do until you first jump in the water (Tyler): the boat is for looking round
   {id:'deck',in:0,done:()=>!D.boat&&!D.in,
@@ -57,21 +72,29 @@ const STEPS=[
   {id:'cut',in:0,done:()=>cut>=CUT||base.m.length>0,k:()=>cut/CUT,
     say:()=>`Cut iron, sand and copper with your multitool: ${Math.min(cut,CUT)} of ${CUT}`,
     tip:()=>rocks()+'. Keep an eye on your air: the surface always fills it up again.'},
-  {id:'crate',in:0,done:()=>!!G.kit||base.m.length>0,wait:120,
-    say:()=>'Fetch the supply crate from the back of your boat',
-    tip:()=>'It holds enough for a first room, some power and an oxygen generator. You get fresh air up there too.'},
 
-  {id:'room',in:1,want:'roomS',done:()=>base.m.length>0,
-    say:()=>make('roomS',press('the Small room')),
-    tip:()=>short('roomS')?rocks()+'.':`Aim at open sand and ${coarse?'tap Place':'click'}. You can move it later, so any spot will do.`},
-  {id:'door',in:1,want:'hatch',done:()=>base.m.length>0&&!FIX.sealed().length,
+  {id:'crate',in:1,boat:1,done:()=>!!G.kit||base.m.length>0,
+    say:()=>D.boat?'Open the supply crate, on the back deck':'Go back to your boat and open the supply crate'+wayHome(),
+    tip:()=>D.boat?`Walk up to the crate at the very back and ${coarse?'tap Open':'press E'}.`:'Climb aboard at the back. The crate is right there on the deck, and it holds enough to start a base.'},
+  {id:'builder',in:1,boat:1,done:()=>GEAR.has('builder'),say:()=>craft('builder'),tip:()=>GEAR.lack('builder').length?rocks()+'.':SHOPTIP()},
+  {id:'knife',in:1,boat:1,want:'blade',done:()=>GEAR.has('knife'),wait:600,
+    say:()=>craft('blade'),tip:()=>GEAR.lack('blade').length?rocks()+'.':'It cuts kelp, and you need kelp for fins. '+SHOPTIP()},
+  {id:'fins',in:1,boat:1,want:'fins',done:()=>GEAR.has('fins'),wait:600,
+    say:()=>craft('fins'),tip:()=>kelp('fins')?KELPTIP():GEAR.lack('fins').length?rocks()+'.':SHOPTIP()},
+  {id:'tank',in:1,boat:1,want:'tank',done:()=>GEAR.has('tank'),wait:600,
+    say:()=>craft('tank'),tip:()=>GEAR.lack('tank').length?'A minute and a half more air. '+rocks()+'.':SHOPTIP()},
+
+  {id:'room',in:2,want:ROOMS1,done:()=>base.m.length>0,
+    say:()=>ROOMS1().every(t=>short(t))?make(ROUND.first()):D.menu?`Pick a ${G.domes?'dome':'room'}, any size you like`:`${coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`} and pick a ${G.domes?'dome':'room'}`,
+    tip:()=>short(ROUND.first())?rocks()+'.':`Small, medium or large, it is up to you. Aim at open sand and ${coarse?'tap Place':'click'}. You can move it later.`},
+  {id:'door',in:2,want:'hatch',done:()=>base.m.length>0&&!FIX.sealed().length,
     say:()=>make('hatch','Your room needs a door. '+press('the Hatch')),
     tip:()=>`Then ${coarse?'look at':'click'} the wall where you want it.`},
-  {id:'inside',in:1,done:()=>!!D.dry||lit()||COLONY.here,
+  {id:'inside',in:2,done:()=>!!D.dry||lit()||COLONY.here,
     say:()=>coarse?'Swim to your new door and tap Go inside':'Go inside: aim at your new door and press E',
     tip:()=>'You can breathe in there.'},
 
-  {id:'power',in:2,want:()=>onlySun()?'battery':['turbine','solar'],done:()=>lit()&&(!onlySun()||has('battery')||has('batbig')),
+  {id:'power',in:3,want:()=>onlySun()?'battery':['turbine','solar'],done:()=>lit()&&(!onlySun()||has('battery')||has('batbig')),
     say:()=>{
       if(!gens().length)return make('turbine',(D.dry?'Swim outside. ':'')+press('a turbine or a solar raft'));
       if(onlySun()&&!has('battery')&&!has('batbig'))return make('battery',press('a battery'));
@@ -80,85 +103,100 @@ const STEPS=[
     },
     tip:()=>onlySun()?'Solar makes nothing at night. A battery close to your room fills up by day and keeps the lights on.':
       'A turbine on the sea floor runs day and night. Solar is strong by day, but wants a battery for the night.'},
-  {id:'air',in:2,want:'oxygen',done:()=>settled()||has('oxygen')&&lit()&&!!COLONY.runs('oxygen'),
+  {id:'air',in:3,want:'oxygen',done:()=>COLONY.here||has('oxygen')&&lit()&&!!COLONY.runs('oxygen'),
     say:()=>needs('oxygen'),tip:()=>'With this, your base fills your whole tank. It fits inside the room or beside it.'},
-  {id:'water',in:2,want:'filter',done:settled,
-    say:()=>needs('filter'),tip:()=>short('filter')?rocks()+'.':'Clean water, for you and for the people who are coming.'},
-
-  {id:'join',in:3,want:'roomS',done:()=>base.m.length>1,wait:240,
-    say:()=>make('roomS',D.menu?press('the Small room'):'Join a second room to the first'),
-    tip:()=>short('roomS')?rocks()+'.':'With the Small room picked, look at a side of your first room. The new one snaps onto it.'},
+  {id:'water',in:3,want:'filter',done:()=>COLONY.here||has('filter')&&lit()&&!!COLONY.runs('filter'),
+    say:()=>needs('filter'),tip:()=>short('filter')?rocks()+'.':'Clean water to drink, and plants grow three times faster with it.'},
   {id:'move',in:3,done:()=>moved,wait:25,
     say:()=>coarse?'Good to know: with the Builder out, tap a piece to move it':`Good to know: with the builder out (${TOOLBAR.builderKey()}), aim at a piece and press R to move it`,
     tip:()=>coarse?'You can also take it apart there, and you get everything back.':'Holding X takes it apart, and you get everything back.'},
-  {id:'people',in:3,want:'pad',done:()=>COLONY.here,
-    say:()=>{if(COLONY.ready()&&!BELL.pads().length)return make('pad',(D.dry?'Swim outside. ':'')+press('the landing pad'));const g=COLONY.soon(null,true);return g?g[0]:'Get your base ready for people: power, air, water and a door'},
-    tip:()=>COLONY.ready()&&!BELL.pads().length?'Put it on the seafloor near your base, with open water above. New people come down there.':COLONY.ready()?COLONY.night()?'You can sleep until then, or keep building.':BELL.trip?'Look up: the bell is coming down on its cable.':'':''},
-  {id:'hello',in:3,done:()=>met||!STORIES.TUNE.talk,wait:75,
-    say:()=>coarse?'Say hello: go up to one of your people and tap Talk':'Say hello: aim at one of your people and press E',
-    tip:()=>'They came a long way to live here.'},
 
-  {id:'jobs',in:3,done:()=>CREW.open,wait:90,
-    say:()=>`${coarse?'Tap the people button':'Press T'} to see your people and choose their jobs`,
-    tip:()=>'Plus and minus set how many do each job. Anyone left over helps where it is needed.'},
+  {id:'food',in:4,want:()=>ROUND.farm(),done:()=>base.it.some(q=>ITEMS[q.t].grow),wait:400,
+    say:()=>make(ROUND.farm(),press('the Farm dome')),
+    tip:()=>short(ROUND.farm())?rocks()+'.':'Four big beds under glass. You decide what grows in them.'},
+  {id:'plant',in:4,done:()=>planted||COLONY.here||base.it.some(q=>q.crop),wait:400,
+    say:()=>'Plant something in your dome. '+FARMING.howTo(),
+    tip:()=>'Lettuce is the quickest. Come back now and then to look after it, and it is ready sooner.'},
 
-  {id:'food',in:4,want:'farmdome',done:()=>base.it.some(q=>ITEMS[q.t].grow),wait:300,
-    say:()=>make('farmdome',press('the Farm dome')),
-    tip:()=>short('farmdome')?rocks()+'.':'It comes planted, and feeds you and your people.'},
-  {id:'mine',in:4,want:'mine',done:()=>city.b.some(b=>b.t=='mine'),wait:300,
-    say:()=>make('mine',press('the mine')+(D.menu?'':', then put it on the big sand deposit'+LEAKS.way(SANDS.x,SANDS.z))),
-    tip:()=>'A mine digs all day, so you don\'t have to. It uses power, so check that you have some to spare.'},
-  // both mines and beds are easy to get half right: a mine out of reach of the cables digs at a third of its speed
-  {id:'cable',in:4,want:()=>starved()?['turbine','solar']:'pylon',done:()=>!mines().length||mines().some(POWER.on),wait:300,
-    say:()=>starved()?make('turbine','Your mine needs more power. '+press('a turbine or a solar raft')):
-      make('pylon',D.menu?press('the pylon'):'Give your mine power: put a pylon halfway between it and your base'),
-    tip:()=>'With power it digs three times faster. A pylon carries power 60 m each way. A turbine right beside the mine works too.'},
-  {id:'beds',in:4,want:'bunk',done:()=>TOWN.beds()>=COLONY.L.length,wait:300,
-    say:()=>make('bunk',D.menu?press('the '+PN('bunk').toLowerCase()):`Your people sleep on the floor. Give them beds: ${TOWN.beds()} of ${COLONY.L.length}`),
-    tip:()=>short('bunk')?rocks()+'.':'Put them in any room. A dorm is four beds in one go, when you can afford it.'},
-  // enough for the night and for everyone. It passes by itself once there is, but stays long enough to read
-  {id:'spare',in:4,want:()=>thin()?'oxygen':dim()?['battery','turbine']:'',done:()=>shown>AIRTIP+12&&!thin()&&!dim(),wait:300,
-    say:()=>thin()?make('oxygen','More people than air. '+press('another oxygen generator')):
-      dim()?make('battery','Not enough power for the night. '+press('a battery or a turbine')):
-      'Good to know: keep enough power for the night, and enough oxygen for everyone',
-    tip:()=>`Solar stops at night, so batteries or turbines take over. One oxygen generator is enough for ${SUPPORT.OXYGEN} people, and you count too.`},
-
-  // out of the front door (Tyler): food and water, the ruins next door, then a scooter for the long swim to the galleon
+  // the plants need a few minutes: time for the rest of the gear
+  {id:'light',in:5,boat:1,want:'light',done:()=>GEAR.has('light'),wait:300,
+    say:()=>craft('light'),tip:()=>GEAR.lack('light').length?'It comes on by itself in the dark. '+rocks()+'.':SHOPTIP()},
+  {id:'reb',in:5,boat:1,want:'reb',done:()=>GEAR.has('reb')||LOOT.made.has('reb'),wait:400,
+    say:()=>craft('reb'),tip:()=>kelp('reb')?KELPTIP():GEAR.lack('reb').length?'It makes your air last longer. '+rocks()+'.':SHOPTIP()},
+  {id:'pick',in:5,done:()=>picked||COLONY.here||base.food>3,wait:480,
+    say:()=>base.it.some(q=>q.crop&&q.st>2)?`Something is ripe in your dome. ${coarse?'Go up to it and tap Pick':'Aim at it and press E to pick it'}`:'Look after your plants until something is ripe',
+    tip:()=>'Everything you pick goes into your stores, and you eat from them at home.'},
   {id:'pack',in:5,want:()=>NEEDS.has('flask')?'tin':'flask',done:()=>NEEDS.has('flask')&&NEEDS.has('tin'),wait:300,
-    say:()=>NEEDS.has('flask')?make('tin','Pack some food. '+press('the Lunch tin')):make('flask','Pack some water. '+press('the Water flask')),
-    tip:()=>'Your base can look after itself for a while. Flask and tin fill themselves from it whenever you are home.'},
-  {id:'ruins',in:5,done:()=>LOOT.made.has('scooter')||LOOT.pieces('scooter')>1,wait:480,
+    say:()=>craft(NEEDS.has('flask')?'tin':'flask'),
+    tip:()=>'Your base can look after itself for a while. Flask and tin fill themselves whenever you are home.'},
+
+  // out of the front door (Tyler): the ruins next door, then a scooter for the long swim to the galleon
+  {id:'ruins',in:6,done:()=>LOOT.made.has('scooter')||LOOT.pieces('scooter')>1,wait:480,
     say:()=>far(ruins())>25?'Explore the ruins next door'+LEAKS.way(ruins().x,ruins().z):
-      `Find the plans for a dive scooter: ${LOOT.pieces('scooter')} of 2`+(shown>90?LEAKS.way(plan().x,plan().z):''),
+      `Find the plans for ${RIDE}: ${LOOT.pieces('scooter')} of 2`+(shown>90?LEAKS.way(plan().x,plan().z):''),
     tip:()=>far(ruins())>25?'They are the purple mark on your heading strip and your maps. People lived there long before you.':
       'Two rolled up blueprints, one inside and one outside. The crates are yours too.'},
-  {id:'scooter',in:5,done:()=>LOOT.made.has('scooter'),wait:300,
+  {id:'scooter',in:6,done:()=>LOOT.made.has('scooter'),wait:300,
     say:()=>{
       const c=LOOT.cost('scooter'),L=RK.map((k,i)=>[c[i]-G.res[k],k]).filter(a=>a[0]>0).map(([v,k])=>`${v} more ${k}`);
-      return L.length?'For the dive scooter, cut '+L.join(', ').replace(/, (?=[^,]*$)/,' and '):`Make your dive scooter: ${coarse?'open your journal':'press J'}, then Blueprints`
+      return L.length?`For ${RIDE}, cut `+L.join(', ').replace(/, (?=[^,]*$)/,' and '):`Make ${RIDE}: ${coarse?'open your journal':'press J'}, then Blueprints`
     },
     tip:()=>'It pulls you along, quicker than swimming. The next trip is a long one.'},
 
-  {id:'signal',in:6,done:()=>MAGPIE.got()||found()>0||far(ship())<CLOSE,k:()=>1-far(ship())/600,
+  {id:'signal',in:7,done:()=>MAGPIE.got()||found()>0||far(ship())<CLOSE,k:()=>1-far(ship())/600,
     say:()=>'Follow the strange signal'+LEAKS.way(ship().x,ship().z),
     tip:()=>'It is the purple mark on your heading strip and your maps. Come up to the surface for air whenever you like.'},
   // with several things to find in the ship, js/game/tech.js says how many and where to look
-  {id:'relic',in:6,done:()=>MAGPIE.got(),k:()=>TECH.seek?TECH.seek()[1]:0,
+  {id:'relic',in:7,done:()=>MAGPIE.got()||!old()&&GEAR.open&&!G.dev,k:()=>TECH.seek?TECH.seek()[1]:0,
     say:()=>TECH.seek?TECH.seek()[0]:'Something in this ship is humming. Find it'+(shown>100?LEAKS.way(relic().x,relic().z):''),
-    tip:()=>TECH.seek&&found()?'The crew collected anything that glowed. There is one in almost every room.':shown>45?'A captain keeps the best things close. Try the cabin at the back, behind the big windows.':'Swim in through the hole in her side. The hum gets louder as you get closer.'},
-  {id:'home',in:6,done:()=>MAGPIE.got()&&!MAGPIE.carrying(),
-    say:()=>MAGPIE.goal()?MAGPIE.goal()[0]+(D.boat?'':LEAKS.way(SHIP.b?SHIP.b.x:0,SHIP.b?SHIP.b.z:0)):'Take the relic home',
-    tip:()=>'Whatever it is, it is not pirate work.'}
+    tip:()=>TECH.seek&&found()?'The crew collected anything that glowed. There is one in almost every room. Take home what you have whenever you like.':shown>45?'A captain keeps the best things close. Try the cabin at the back, behind the big windows.':'Swim in through the hole in her side. The hum gets louder when you are close.'},
+  {id:'home',in:7,done:()=>GEAR.open&&!MAGPIE.carrying(),
+    say:()=>MAGPIE.goal()&&MAGPIE.carrying()?MAGPIE.goal()[0]+(D.boat?'':wayHome()):'Take what you found home'+wayHome(),
+    tip:()=>'Whatever it is, it is not pirate work.'},
+
+  // from here on you get help
+  {id:'join',in:8,want:ROOMS1,done:()=>base.m.length>1||COLONY.here,wait:240,
+    say:()=>ROOMS1().every(t=>short(t))?make(ROUND.first()):'You could use some help down here. Make space: join another room to your base',
+    tip:()=>short(ROUND.first())?rocks()+'.':'With a room picked, look at a side of the one you have. The new one snaps onto it.'},
+  {id:'beds',in:8,want:'bunk',done:()=>TOWN.beds()>=beds(),wait:600,
+    say:()=>make('bunk',D.menu?press('the '+PN('bunk').toLowerCase()):`Nobody moves in without a bed. Put some in a room: ${TOWN.beds()} of ${beds()}`),
+    tip:()=>short('bunk')?rocks()+'.':'They go in any room. A dorm is four beds in one go, when you can afford it.'},
+  {id:'dock',in:8,want:'pad',done:()=>BELL.pads().length>0||COLONY.here,
+    say:()=>make('pad',(D.dry?'Swim outside. ':'')+press('the '+PN('pad').toLowerCase())),
+    tip:()=>'This is how people get here: a boat stops overhead and a diving bell comes down to it. Put it on the sea floor near your base, with open water above.'},
+  {id:'people',in:8,want:'pad',done:()=>COLONY.here,
+    say:()=>{const g=COLONY.soon(null,true);return g?g[0]:'Get your base ready for people: power, air, water, food and beds'},
+    tip:()=>COLONY.ready()?COLONY.night()?'You can sleep until then, or keep building.':BELL.trip?'Look up: the bell is coming down on its cable.':'You decide who moves in.':'They need what you need: power, air, water, food and a bed.'},
+  {id:'jobs',in:8,done:()=>CREW.open||old(),wait:90,
+    say:()=>`${coarse?'Tap the people button':'Press T'} to see your people and choose their jobs`,
+    tip:()=>'Plus and minus set how many do each job. Anyone left over helps where it is needed.'},
+
+  {id:'store',in:9,want:()=>PIECES.depotS?['depotS','depot']:'depot',done:()=>DEPOT.all().length>0,wait:480,
+    say:()=>make(PIECES.depotS?'depotS':'depot',press(PIECES.depotS?'a warehouse':'the '+PN('depot').toLowerCase())),
+    tip:()=>'Next comes a mine, and its drones need a warehouse to bring the ore to. So the warehouse goes first.'},
+  {id:'mine',in:9,want:'mine',done:()=>mines().length>0,wait:480,
+    say:()=>make('mine',press('the mine')+(D.menu?'':', then put it on the big sand deposit'+LEAKS.way(SANDS.x,SANDS.z))),
+    tip:()=>'It digs all day, and drones fly the ore to your warehouse. With power it digs three times faster: a turbine right beside it will do.'},
+  // enough for the night and for everyone. It passes by itself once there is, but stays long enough to read
+  {id:'spare',in:9,want:()=>thin()?'oxygen':dim()?['battery','turbine']:'',done:()=>shown>AIRTIP+12&&!thin()&&!dim(),wait:300,
+    say:()=>thin()?make('oxygen','More people than air. '+press('another oxygen generator')):
+      dim()?make('battery','Not enough power for the night. '+press('a battery or a turbine')):
+      'Good to know: keep enough power for the night, and enough oxygen for everyone',
+    tip:()=>`Solar stops at night, so batteries or turbines take over. One oxygen generator is enough for ${SUPPORT.OXYGEN} people, and you count too.`}
 ];
+const AWAY=['ruins','scooter','signal','relic','home']; // steps that also show far from home
+const WAS={cable:'spare',hello:'jobs'}; // steps that are gone, for older saves
 const now=()=>STEPS.find(s=>s.id==id);
 const on=()=>G.story&&!!id;
 
 function enter(s){
   shown=0;
+  flash();
   if(s.id=='signal')hum=0;
   // a step can have a line of its own in js/lines.js: goalcut, goalpower, goalmine and so on
   const other={
     move:'moveit',
+    air:'goaloxygen', // goalair is the second half of the word about spare power
     signal:LOOT.made.has('scooter')&&LINES.signalride?'signalride':'signal',
     jobs:coarse&&LINES.goaljobstouch?'goaljobstouch':'goaljobs'
   };
@@ -182,7 +220,7 @@ function step(dt){
   if(!on()||menuUp||!D.on||G.out)return;
   shown+=dt;
   // the shape won't fit anywhere they try: say what to look for
-  if(bp&&bp.t=='roomS'&&bp.bad&&bp.bad!='.'&&base.m.length<2){
+  if(bp&&ROOMS1().includes(bp.t)&&bp.bad&&bp.bad!='.'&&base.m.length<2){
     if((lost+=dt)>6&&nudge<3){
       lost=-14;
       nudge++;
@@ -213,8 +251,17 @@ tip.id='goalS';
 $('goalT').before(head);
 $('goalT').after(tip);
 const css=document.createElement('style');
-css.textContent=`#goal.guide{width:min(430px,100%);padding:8px 15px 11px}#goal.guide #goalT{display:block;font-size:17px;line-height:1.25;font-weight:600}
-#goalH{display:block;font-size:13px;line-height:1.3;font-weight:600;color:var(--gold)}#goalS{display:block;margin-top:3px;font-style:normal;font-size:14px;line-height:1.3;color:var(--soft)}
+css.textContent=`#goal.guide{width:min(500px,100%);padding:11px 18px 14px}#goal.guide #goalT{display:block;font-size:20px;line-height:1.25;font-weight:600}
+#goalH{display:block;font-size:14px;line-height:1.3;font-weight:600;color:var(--gold)}#goalS{display:block;margin-top:3px;font-style:normal;font-size:16px;line-height:1.35;color:var(--soft)}
+/* a new step steps forward for a moment, so nobody misses it */
+#goal.guide.fresh{animation:goalnew 1.1s ease-in-out 5;transform-origin:100% 0}@keyframes goalnew{50%{transform:scale(1.07);box-shadow:0 0 0 3px #ffb14d,0 0 34px #ffb14daa}}
+@media(prefers-reduced-motion:reduce){#goal.guide.fresh{animation:none;box-shadow:0 0 0 3px #ffb14d}}
+/* at the top right, below the heading strip and beside the round buttons (Tyler, Dec 27 2026: not on the toolbar).
+   Wide windows have room for it next to the strip. z-index: the open build list goes over it */
+.story.diving #goal{position:fixed;z-index:-1;right:86px;top:calc(var(--bar) + 82px);width:min(380px,40vw);box-sizing:border-box;pointer-events:none}
+@media(min-width:1400px){.story.diving #goal{top:calc(var(--bar) + 12px);width:min(420px,calc(50vw - 366px))}}
+@media(max-width:760px){.story.diving #goal{left:10px;right:74px;width:auto;top:calc(var(--bar) + 132px)}}
+@media(max-height:480px){.story.diving #goal{left:auto;right:100px;width:250px;top:calc(var(--bar) + 64px)}}
 #goal.idle.idle.idle.idle{display:none!important}
 /* a find is shown in the same place, so the goal waits behind it */
 body:has(#ltoast.on) #goal.guide{visibility:hidden}
@@ -222,12 +269,21 @@ body:has(#ltoast.on) #goal.guide{visibility:hidden}
 #tray .want{animation:toolnew 1.4s ease-in-out infinite}@media(prefers-reduced-motion:reduce){#tray .want{background:#a8691c}}
 @media(max-height:480px){.story.diving:not(.insub) #goal.guide:not([hidden]){display:block!important;padding:5px 12px 7px}#goal.guide :is(#goalH,#goalS){display:none}#goal.guide #goalT{font-size:14px}}`;
 document.head.append(css);
+let glow=0;
+function flash(){
+  if(id=='deck')return;
+  clearTimeout(glow);
+  box.classList.remove('fresh');
+  void box.offsetWidth; // so it starts over
+  box.classList.add('fresh');
+  glow=setTimeout(()=>box.classList.remove('fresh'),6000)
+}
 let line=null; // what goal() last gave, so that hud() can tell whether the line on show is ours
 // near: at home or not far from it. The steps before the signal are all about home, so they only show there
 function goal(near=true){
   const s=on()&&now();
   // no hurry: a while after the signal came, the usual goals show while you are at home. It stays on the strip and the maps
-  if(!s||!near&&(s.in<5||id=='pack')||id=='signal'&&shown>150&&home(60))return line=null;
+  if(!s||!near&&!AWAY.includes(id)||id=='signal'&&shown>150&&home(60))return line=null;
   const t=s.say();
   if(!t)return line=['',0];
   const L=STEPS.filter(q=>q.in==s.in),n=L.indexOf(s),k=s.k?clamp(s.k(),0,1):0;
@@ -246,25 +302,27 @@ function paint(q){
 function note(what,n=1){
   if(what=='cut')cut+=n;
   if(what=='moved')moved=true;
-  if(what=='met')met=true
+  if(what=='planted')planted=true;
+  if(what=='picked')picked=true
 }
 // the piece that glows in the build list, and the short list it is in
 const want=()=>{const w=on()&&now().want;return[].concat(typeof w=='function'?w():w||[])};
 const wants=k=>want().includes(k);
 const shelf=()=>{const w=want()[0];return w?Object.keys(TABS).find(k=>TABS[k].indexOf(w)>0):''};
 // where to go, for the heading strip and the maps
-const signal=()=>!on()?null:id=='signal'||id=='relic'?ship():id=='ruins'?ruins():null;
+const signal=()=>!on()?null:id=='signal'||id=='relic'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&podB()?podB():null;
+const sign=()=>id=='ruins'?'Ruins':now()&&now().boat?'Workshop':'Strange signal';
 
 /* ---- saves: `gd` is only there while there are steps left ---- */
 const dumpG=()=>on()?{gd:{s:id,c:cut}}:{};
 function loadG(s){
   const g=G.story&&s.gd;
-  id=g?(STEPS.find(q=>q.id==g.s)||STEPS[0]).id:'';
+  id=g?(STEPS.find(q=>q.id==(WAS[g.s]||g.s))||STEPS[0]).id:'';
   cut=g&&g.c||0;
-  moved=met=false;
+  moved=planted=picked=false;
   ride1=0;
   shown=wait=lost=nudge=hum=0;
   line=null
 }
-return{step,home,goal,paint,note,wants,shelf,signal,dump:dumpG,load:loadG,STEPS,get at(){return id}}
+return{step,home,goal,paint,note,wants,shelf,signal,sign,dump:dumpG,load:loadG,STEPS,get at(){return id}}
 })();

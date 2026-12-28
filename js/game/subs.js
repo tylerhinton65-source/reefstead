@@ -161,7 +161,9 @@ function subAct(){
   if(a=='Sub yard'){subYard(nearDock());return true}
   if(a=='Sleep'){ABOARD.sleep();return true}
   if(a=='Climb in'){const n=nearSub();quick(()=>enterSub(n,!!n.d.walk));return true}
+  // during the short fade you may have left the sub or opened another game
   quick(()=>{
+    if(D.sub!=e)return;
     if(a=='Stand up'){subFoot(...e.d.walk.spawn,PI);size();diveUI()}else if(a=='Take the helm'){D.sm='seat';D.yaw=e.s.yaw-PI;D.pit=0;size();diveUI()}else if(QUAY.at(e))QUAY.ashore(e,QUAY.at(e));else swimOut(e)
   });
   return true
@@ -186,7 +188,7 @@ function swimOut(e){
   diveUI();
   save()
 }
-function subView(){const e=D.sub;if(!e||D.sm=='walk')return;quick(()=>{D.sm=D.sm=='seat'?'out':'seat';D.yaw=e.s.yaw-PI;D.pit=0;size();diveUI()})}
+function subView(){const e=D.sub;if(!e||D.sm=='walk')return;quick(()=>{if(D.sub!=e)return;D.sm=D.sm=='seat'?'out':'seat';D.yaw=e.s.yaw-PI;D.pit=0;size();diveUI()})}
 const subLamp=()=>{lampOn=!(lampOn??day<.45);$('subL').setAttribute('aria-pressed',lampOn)};
 function pilot(dt){
   const e=D.sub,d=e.d,s=e.s,b=d.body,t=U.uT.value,K=(...c)=>c.some(q=>keys[q])?1:0,wk=D.sm=='walk',go=clamp(K('KeyW','ArrowUp')-K('KeyS','ArrowDown')+D.jy+(D.cruise?1:0),-1,1),lr=clamp(K('KeyD','ArrowRight')-K('KeyA','ArrowLeft')+D.jx,-1,1),up=K('Space')-K('KeyC','ControlLeft'),fast=!!K('ShiftLeft','ShiftRight')||D.cruise&&D.jy>.5;
