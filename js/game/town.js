@@ -12,6 +12,7 @@ const TUNE={
   treat:1100,
   low:.45,      // they go and do something about it here
   share:{start:.3,bed:.2,clean:.15,fun:.2,table:.15}, // what makes them happy, adds up to 1
+  self:12,      // from this many people on, the bell comes by itself when there is room
   nice:.12,     // something nice from the shops comes on top, and makes up for what is missing
 };
 const DOES={
@@ -195,6 +196,7 @@ function next(){
   if(!BELL.pads().length)return'Somebody new wants to come. Build a landing pad for the diving bell.';
   if(BELL.trip)return'Somebody new is on their way.';
   if(over())return'More people can come tomorrow.'+(MORALE.boats()<3?' A happier base gets more boats a day.':'');
+  if(n>=TUNE.self)return'There is room for somebody new. The boat comes by itself, by day.';
   return'There is room for somebody new. Call the diving bell at your landing pad.'
 }
 function step(dt){
@@ -206,6 +208,12 @@ function step(dt){
   const now=day0+'/'+(last==day0?trips:0);
   if(nudged==now||BELL.trip||COLONY.night()||!room()||!BELL.pads().length||G.dev)return;
   nudged=now;
+  // a city is known by now: nobody has to be called
+  if(COLONY.L.length>=TUNE.self){
+    const n=Math.min(BELL.TUNE.most,room()),q=BELL.pads().find(q=>!BELL.blocked(q.x,q.y,q.z));
+    if(q&&BELL.come(q,n))say(n>1?`${n==2?'Two':'Three'} new people are on their way`:'Somebody new is on their way');
+    return
+  }
   say('There is room for somebody new. Call the diving bell at your landing pad')
 }
 // how many more people could live here now

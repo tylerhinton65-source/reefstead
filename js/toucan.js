@@ -80,7 +80,7 @@ function head(k){
     return one.lerp(two.set('#a3202a'),ss(.74,.86,u+.05*v)).lerp(two.set('#5c1118'),ss(.93,1,u))
   },0,null,21);
   // where it opens. It turns down at the corners
-  for(const s of[1,-1])k.pipe(Array.from({length:12},(_,i)=>{const u=.02+i*.085,[y,z]=beakAt(u);return[s*(wide(u)*.985+.0004),y-high(u)*(.16+.3*Math.pow(1-u,6)),z]}),.0012,'#2a1512');
+  for(const s of[1,-1])k.pipe(Array.from({length:12},(_,i)=>{const u=.075+i*.08,[y,z]=beakAt(u);return[s*(wide(u)*.985+.0004),y-high(u)*(.16+.3*Math.pow(1-u,6)),z]}),.0012,'#2a1512');
   // eyes that face forward more than they should, and a flat lid for that look
   for(const s of[1,-1])k.at(s*.0335,.046,.0235,s*.92,()=>{
     k.sp(1,0,0,0,LIME,0,.0155,.0165,.008,22);k.sp(1,0,0,.0035,'#5fa83a',0,.0118,.0125,.0072,20);

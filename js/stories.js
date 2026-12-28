@@ -349,6 +349,7 @@ const CHATS=[
   {say:['I still say "per my last email" in my sleep.','I know. We can all hear it.']},
   {say:['Our office had a ping-pong table.','Was it fun?','Nobody dared to touch it. It was a test.']}
 ];
-const of=id=>PEOPLE[id]||PLAIN;
+// everybody after the first fifteen has their words in js/neighbors.js
+const of=id=>PEOPLE[id]||(NEIGHBORS[id]?{wish:[],...NEIGHBORS[id]}:PLAIN);
 return{of,PEOPLE,PLAIN,FAVORS,BONDS,WHY,SMALL,PALS,CHATS}
 })();
