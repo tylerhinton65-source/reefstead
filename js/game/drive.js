@@ -3,7 +3,7 @@
    js/game/intro.js plays it: DRIVE.start(boat, place, solid) once you are aboard, DRIVE.step(dt, clock, turn, gas) every frame,
    DRIVE.eye(v) for where your eyes are, DRIVE.stop() at the end. Everything here is in the dock's own room. One global: DRIVE. */
 const DRIVE=(()=>{
-const SEAT=[-.95,2.12,-3.86],GATE=[[-13,-20],[-20,-45],[-22,-74],[-17,-106],[-10,-140],[-6,-176],[-8,-214],[-12,-254]],WIDE=4.6;
+const SEAT=[-1.14,2.12,-3.96],GATE=[[-13,-20],[-20,-45],[-22,-74],[-17,-106],[-10,-140],[-6,-176],[-8,-214],[-12,-254]],WIDE=4.6;
 const at={x:0,z:0,h:0,v:0,w:0,idle:9,gate:0,t:0};
 let boat=null,home=null,wheel=null,buoys=null,foam=null,on=false;
 function buoy(k,c){ // a steel can on the water with a light on top

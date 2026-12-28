@@ -109,6 +109,15 @@ function go(t){
     ground();
     say(p.name)
   }else if(t=='vent')next(t,VENTS,'Hot vent');
+  else if(t=='otters'){
+    const{x,z}=OTTERS.SITE;
+    look(new T.Vector3(x+5,61.4,z+6),new T.Vector3(x,62,z));
+    say('The sea otters. Look just above the water')
+  }else if(t=='moray'){
+    const h=MORAYS.next(),p=MORAYS.near(h.id,3.4);
+    look(new T.Vector3(p.x,p.y,p.z),h.p);
+    say('The moray eel. Press again for its next home')
+  }
   else if(t=='boat'){
     const b=SHIP.b.g.position;
     look(new T.Vector3(.93,-3,-15).applyMatrix4(SHIP.b.g.matrixWorld),b);
@@ -165,6 +174,8 @@ function list(){
     if(b.t=='atlantis')add('rise','Watch Atlantis rise')
   }
   for(const p of FLATS.L)add(p.id,p.name);
+  add('otters','The sea otters');
+  add('moray','The moray eel');
   add('garden','Next coral garden');
   add('sand','Next find in the sands');
   add('lava','Next lava pool');
