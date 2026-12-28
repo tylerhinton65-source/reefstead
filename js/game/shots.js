@@ -123,7 +123,7 @@ const plain=(time=.42)=>{
   swim()
 };
 const town=(time=.42)=>{
-  SHOWCASE.stage(time);
+  SHOWCASE.stage(time,'mjerry'); // Tyler, Dec 27: Jerry's statue stays out of the pictures
   swim()
 };
 // let the place fill up: landmarks are built a little each frame, fish arrive, plants grow in
@@ -546,10 +546,10 @@ LIST.push({name:'Your city at night',no:12,sec:14,async set(){
   town(.93);
   const m=floorOf('twist',5),[x,y,z]=middle(m),a=-.45,s=Math.sin(a),c=Math.cos(a),far=(d,u,q=0)=>[x+s*d+c*q,y+u,z+c*d-s*q];
   // from someone at a window all the way out. The last seconds hardly move: the logo goes there
-  const go=flight([far(9.5,1.7),far(16,2.6),far(42,8,-5),far(84,13,-22),far(106,16,-32)],[far(0,1.4),far(0,0),[-24,14,6]],7,1);
+  const go=flight([far(9.2,1.7,2.6),far(16,2.6,1),far(42,8,-5),far(84,13,-22),far(106,16,-32)],[far(0,1.4),far(0,0),[-24,14,6]],7,1);
   this.pose=t=>go(Math.min(7,t*.985+.1));
   await settle(6);
-  person(3,...far(5.2,0),a,'stand');
+  person(3,...far(5,0,2),a,'stand');
   await settle(2)
 },each(){hold(.93)}});
 
