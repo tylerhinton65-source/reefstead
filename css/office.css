@@ -7,10 +7,6 @@ body.office #top>:not(#menuBtn),body.office :is(#res,#pack,#way,#side,#dock,#pla
 #ofCard{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:14px;padding:24px;text-align:center}
 #ofCard p{margin:0;font-size:clamp(19px,2.6vw,30px);font-weight:500;animation:ofIn .9s both}
 @keyframes ofIn{from{opacity:0;transform:translateY(8px)}}
-#office.radio #ofSay{z-index:1;bottom:30vh;background:none}
-.ofRadio{position:relative;width:min(420px,74vw);height:64px;margin-bottom:12vh;border-radius:14px;background:repeating-linear-gradient(90deg,#3a2410 0 2px,transparent 2px 5%) 0 12px/100% 22px no-repeat,radial-gradient(ellipse at 50% 40%,#ffd38a,#d88a34);box-shadow:0 0 60px #ffb45a66,inset 0 0 18px #7a430f}
-.ofRadio i{position:absolute;top:6px;bottom:6px;left:68%;width:4px;border-radius:2px;background:#c3200e;animation:ofTune 1.2s cubic-bezier(.3,0,.3,1) both}
-@keyframes ofTune{0%{left:8%}45%{left:82%}70%{left:61%}100%{left:68%}}
 #ofRed{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 160px 50px #c3200e}
 #ofDot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ffffffa0;box-shadow:0 0 0 1.5px #0006}
 #ofDot.on{width:12px;height:12px;margin:-6px;background:#ffd98a}
