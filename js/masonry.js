@@ -32,8 +32,8 @@ function wall(k,[x0,z0],[x1,z1],y,h,ops=[],o={}){
       const r=w/2,b=Math.min(.5,w*.16),P=[],e=t/2+.1,p=[],n=[],u=[],ix=[];
       P.push([a-r,y0]);for(let i=0;i<=seg;i++){const f=PI-i/seg*PI;P.push([a+C(f)*r,y0+oh-r+S(f)*r])}P.push([a+r,y0]);
       const N=P.map(([X,Y])=>Y<=y0+oh-r+.001?[X<a?-1:1,0]:[(X-a)/r,(Y-y0-oh+r)/r]);
-      // the face in front, the face behind, and the edge all round
-      for(const[f,A,B,za,zb,nm]of[[1,0,b,e,e,(m)=>[0,0,1]],[-1,0,b,-e,-e,m=>[0,0,-1]],[1,b,b,e,-e,m=>[m[0],m[1],0]],[1,0,0,-e,e,m=>[-m[0],-m[1],0]]]){
+      // the face in front, the face behind, and the edge all round. It reaches a hair into the opening: exactly on the cut of the wall, the two blink
+      for(const[f,A,B,za,zb,nm]of[[1,-.02,b,e,e,(m)=>[0,0,1]],[-1,-.02,b,-e,-e,m=>[0,0,-1]],[1,b,b,e,-e,m=>[m[0],m[1],0]],[1,-.02,-.02,-e,e,m=>[-m[0],-m[1],0]]]){
         const v=p.length/3;
         P.forEach(([X,Y],i)=>{const m=N[i];p.push(X+m[0]*A,Y+m[1]*A,za,X+m[0]*B,Y+m[1]*B,zb);n.push(...nm(m),...nm(m));u.push(i*.4,0,i*.4,b);
           if(i){const j=v+i*2;f>0?ix.push(j-2,j-1,j,j,j-1,j+1):ix.push(j-2,j,j-1,j,j+1,j-1)}})
@@ -93,7 +93,7 @@ function dome(k,R,H,y,o={}){
   put(k,g,GOLD,43);
   inside(k,()=>{
     put(k,sweep(P.map(p=>[p[0]*.97,y+(p[1]-y)*.97]).reverse(),0,TAU,seg,{round:1,skip:flip}),NAVY,47);
-    for(let i=0;i<(small?30:90);i++){const a=hash(i,R)*TAU,q=(.08+hash(i,H)*.8)*top,[r,h]=f(q);if(o.gone&&o.gone(a,q/top))continue;k.sp(.07+.1*hash(i,5),S(a)*r*.955,y+(h-y)*.955,C(a)*r*.955,'#ffd27a',.6,1,1,1,5)}
+    for(let i=0;i<(small?30:90);i++){const a=hash(i,R)*TAU,q=(.08+hash(i,H)*.8)*top,[r,h]=f(q);if(o.gone&&o.gone(a,q/top))continue;k.sp(.07+.1*hash(i,5),S(a)*r*.967,y+(h-y)*.967,C(a)*r*.967,'#ffd27a',.6,1,1,1,5)}
   },.25);
   for(let i=0;i<16;i++){const a=i/16*TAU,L=[];for(let j=0;j<=7;j++){const[r,h]=f(j/7*top);L.push(new T.Vector3(S(a)*r*1.012,h,C(a)*r*1.012))}k.add(new T.TubeGeometry(new T.CatmullRomCurve3(L),small?7:12,R*.013,5),GOLD,0,null,43)}
   if(o.eye)k.add(new T.TorusGeometry(o.eye*1.04,R*.03,6,seg),GOLD,0,k.m(0,f(top)[1],0,PI/2),43);
@@ -216,7 +216,7 @@ function shelf(k,x,y,z,ry,w,n,bare){
 function sconce(k,x,y,z,ry,c=EMBER,reach=12,power=2.4){
   k.at(x,y,z,ry,()=>{
     put(k,sweep([[0,-.3],[.2,-.22],[.34,.05],[.3,.05],[0,-.05]],0,TAU,small?6:12,{round:1}),GOLD,43,0,0,.5);
-    blk(k,.3,.7,.12,0,-.1,.06,GOLD,0,0,0,.03,43);k.st([0,-.2,.1],[0,-.2,.5],.05,GOLD,5);
+    blk(k,.3,.7,.42,0,-.1,-.09,GOLD,0,0,0,.03,43);k.st([0,-.2,.1],[0,-.2,.5],.05,GOLD,5);
     shard(k,0,.32,.5,.17,.75,0,0,c)
   });
   lamp(x+S(ry)*.6,y+.4,z+C(ry)*.6,3.5,reach,c,power)
@@ -238,24 +238,25 @@ function table(k,x,y,z,w,d,h=.95,c=PALE,ry=0){
   block(x,z,w,d,y,y+h,ry)
 }
 const bench=(k,x,y,z,w,ry=0)=>k.at(x,y,z,ry,()=>{box(k,w,.14,.5,0,.5,0,WOOD);for(const s of[-1,1])box(k,.16,.44,.44,s*w*.42,.22,0,STONE)});
-const stool=(k,x,y,z,c=WINE)=>{turn(k,[[.3,0],[.12,.12],[.1,.34],[.3,.48],[0,.48]],x,y,z,GOLD,43,10);turn(k,[[.33,.48],[.35,.55],[.28,.62],[0,.63]],x,y,z,c,47,10)};
+const stool=(k,x,y,z,c=WINE)=>{turn(k,[[.3,0],[.12,.12],[.1,.34],[.3,.48],[0,.48]],x,y,z,GOLD,43,10);turn(k,[[.28,.44],[.35,.55],[.28,.62],[0,.63]],x,y,z,c,47,10)};
 const plate=(k,x,y,z,c=GOLD)=>turn(k,[[0,.01],[.12,.01],[.2,.05],[.18,.05],[0,.03]],x,y,z,c,43,10);
 const cup=(k,x,y,z)=>turn(k,[[.09,0],[.03,.04],[.03,.13],[.09,.18],[.1,.32],[.07,.31],[0,.2]],x,y,z,GOLD,43,8);
 const carpet=(k,x,y,z,w,d,c=WINE,ry=0)=>k.at(x,y,z,ry,()=>{box(k,w,.05,d,0,.03,0,GOLD,.01,43);box(k,w-.4,.07,d-.4,0,.03,0,c,.01)});
 // a long banner with a golden rod and a golden trident on it, facing +z
 function banner(k,x,y,z,ry,w,h,c=TEAL){
   k.at(x,y,z,ry,()=>{
-    k.add(new T.CylinderGeometry(.07,.07,w+.5,6),GOLD,0,k.m(0,0,.14,0,0,PI/2),43);
+    k.add(new T.CylinderGeometry(.07,.07,w+.5,6),GOLD,0,k.m(0,0,.14,0,0,PI/2),43);for(const s of[-1,1])k.st([s*(w/2+.1),0,.14],[s*(w/2+.1),0,-.14],.05,GOLD,5);
     const g=new T.PlaneGeometry(w,h,6,8),p=g.attributes.position;for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i);p.setZ(i,.12+.09*S(X*5.5+Y*.8)*(.5-Y/h));if(Y<-h*.49)p.setY(i,Y-(1-Math.abs(X)/w*2)*w*.35)}g.computeVertexNormals();
-    put(k,g,c,47,0,-h/2,0);
-    const m=(a,b,W,H)=>box(k,W,H,.05,a,b,.26,GOLD,.01,43);m(0,-h*.52,.09,h*.5);m(0,-h*.4,w*.5,.09);for(const s of[-1,1])m(s*w*.25,-h*.33,.09,h*.16)
+    // its back, so that it never vanishes from behind
+    const b=g.clone(),q=b.index.array,N=b.attributes.normal.array;for(let i=0;i<q.length;i+=3)[q[i],q[i+1]]=[q[i+1],q[i]];for(let i=0;i<N.length;i++)N[i]=-N[i];put(k,g,c,47,0,-h/2,0);put(k,b,c,47,0,-h/2,-.02);
+    const m=(a,b,W,H)=>box(k,W,H,.16,a,b,.2,GOLD,.01,43);m(0,-h*.52,.09,h*.5);m(0,-h*.4,w*.5,.09);for(const s of[-1,1])m(s*w*.25,-h*.33,.09,h*.16)
   })
 }
 function bed(k,x,y,z,ry,w,l,c=NAVY,canopy=true){
   k.at(x,y,z,ry,()=>{
-    box(k,w,.5,l,0,.3,0,WOOD,.08);box(k,w-.2,.3,l-.2,0,.66,0,'#efe8d6',.12);box(k,w+.04,.16,l*.62,0,.8,l*.17,c,.06);
+    box(k,w,.6,l,0,.27,0,WOOD,.08);box(k,w-.2,.3,l-.2,0,.66,0,'#efe8d6',.12);box(k,w+.04,.16,l*.62,0,.8,l*.17,c,.06);
     for(const s of w>1.6?[-1,1]:[0])box(k,Math.min(w*.4,.9),.24,.55,s*w*.24,.88,-l*.36,'#efe8d6',.1);
-    for(let i=0;i<7;i++){const a=(i-3)*.3;turnAt(k,0,.5,-l/2-.05,-a,w*.62-.1*Math.abs(i-3),i%2?PALE:GOLD)}
+    for(let i=0;i<7;i++){const a=(i-3)*.3;turnAt(k,0,.5,-l/2+.02,-a,w*.62-.1*Math.abs(i-3),i%2?PALE:GOLD)}
     if(canopy){for(const a of[-1,1])for(const b of[-1,1])turn(k,[[.14,0],[.08,.3],[.07,2.7],[.16,2.95],[0,3.2]],a*w*.5,0,b*l*.5,GOLD,43,8);box(k,w+.3,.12,l+.3,0,2.95,0,c,.04);for(const s of[-1,1]){box(k,.06,2.2,.7,s*w*.52,1.8,-l*.36,c,.02);box(k,.06,.36,l+.2,s*(w*.5+.12),2.74,0,GOLD,.02,43)}}
   });
   block(x,z,w,l,y,y+1,ry)
@@ -263,7 +264,7 @@ function bed(k,x,y,z,ry,w,l,c=NAVY,canopy=true){
 // one rib of a shell, for the backs of beds and chairs
 const turnAt=(k,x,y,z,rz,L,c)=>put(k,sweep([[.08,0],[.17,L*.5],[.24,L*.86],[.16,L],[0,L+.06]],0,TAU,small?5:8,{round:1}).scale(1,1,.5),c,c==GOLD?43:47,x,y,z,0,0,rz);
 function chair(k,x,y,z,ry,s=1,c=WINE){
-  k.at(x,y,z,ry,()=>{box(k,.9*s,.5*s,.8*s,0,.3*s,0,PALE,.06);box(k,.8*s,.14*s,.7*s,0,.6*s,.02,c,.05);for(let i=0;i<5;i++)turnAt(k,0,.45*s,-.36*s,-(i-2)*.32,(1.25-.1*Math.abs(i-2))*s,i%2?GOLD:PALE)});
+  k.at(x,y,z,ry,()=>{box(k,.9*s,.6*s,.8*s,0,.27*s,0,PALE,.06);box(k,.8*s,.14*s,.7*s,0,.6*s,.02,c,.05);for(let i=0;i<5;i++)turnAt(k,0,.45*s,-.36*s,-(i-2)*.32,(1.25-.1*Math.abs(i-2))*s,i%2?GOLD:PALE)});
   post(x,z,.5*s,y,y+1.4*s)
 }
 // a wooden cupboard with two golden doors

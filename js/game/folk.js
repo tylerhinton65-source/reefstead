@@ -548,7 +548,7 @@ function pose(c,dt,clock){
     quick=22
   }else if(p=='wash'){ // both hands in the hair, face up to the water
     const u=wob(t,5.2);
-    q.aL=-2.3+.1*u;q.aR=-2.3-.1*u;q.oL=q.oR=.42;q.wL=q.wR=.85;q.eL=-1.95+.12*wob(t,4.6,1);q.eR=-1.95-.12*wob(t,4.9);q.gL=q.gR=.4;q.pL=q.pR=.3;
+    q.aL=-2.55+.1*u;q.aR=-2.55-.1*u;q.oL=q.oR=.5;q.wL=q.wR=.8;q.eL=-2.15+.12*wob(t,4.6,1);q.eR=-2.15-.12*wob(t,4.9);q.gL=q.gR=.4;q.pL=q.pR=.3;
     q.hx=-.24+.06*wob(t,1.1);q.hy=.12*wob(t,.6);q.bx=-.05;q.sL=q.sR=.07;q.kL=q.kR=.08
   }else if(p=='shop'){ // picking things up, and looking at them for a while
     const u=ss(-.3,.5,wob(t,.55)),v=ss(.1,.8,wob(t,.55,2.4));
@@ -557,7 +557,7 @@ function pose(c,dt,clock){
     q.bx=.1+.08*(1-u);q.hx=mix(.3,.38,u);q.hy=mix(.3*wob(t,.3),-.12,u);q.by=.08*wob(t,.4);q.kL=.1;q.lL=-.05
   }else if(p=='soak'){ // sitting in the pool, arms along the rim
     q.up=c.task&&c.task.up||.42;q.lL=-1.42+.08*wob(t,.9);q.lR=-1.36+.08*wob(t,.9,2);q.kL=1.12;q.kR=1.2;q.fL=q.fR=.35;q.sL=q.sR=.16;
-    q.aL=q.aR=.12;q.oL=q.oR=1.18;q.wL=q.wR=-.1;q.eL=q.eR=-.3;q.gL=q.gR=.3;
+    q.aL=q.aR=.22;q.oL=q.oR=.92;q.wL=q.wR=.1;q.eL=q.eR=-.5;q.gL=q.gR=.3;
     q.bx=-.12+.02*br;q.hx=-.05+.05*wob(t,.4);q.hy=.35*wob(t,.27,c.i)
   }else if(p=='crawl'){ // laps: one arm over, then the other, legs fluttering behind
     const w=t*2.9,f=Math.sin(t*9),arm=a=>{const m=((a/(PI*2))%1+1)%1,e=m<.5?ss(0,.5,m)*.5:.5+ss(.5,1,m)*.5;return[-PI*1.02+e*PI*2,m<.5?-.25:-1.0*Math.sin((m-.5)*PI*2)]};
@@ -576,8 +576,12 @@ function pose(c,dt,clock){
     q.up=.13;q.lL=q.lR=-2.06;q.kL=q.kR=1.29;q.fL=q.fR=.89;q.sL=q.sR=.09;q.oL=q.oR=.1;q.aL=q.aR=-1.02;q.wL=q.wR=.35;q.eL=q.eR=-.35;q.gL=q.gR=.35;q.pL=q.pR=.3;
     q.lean=-.14;q.bx=.26+.02*br;q.hx=.2+.05*wob(t,.23);q.hz=.05*wob(t,.17)
   }else if(p=='sleep'){
-    q.lean=-PI/2;q.up=.15;q.aL=-.05;q.aR=-.3;q.oL=.16;q.oR=.12;q.wR=1.4;q.eL=-.15;q.eR=-1.4;q.lL=-.02;q.lR=-.1;q.kR=.2;q.sL=q.sR=.06;q.fL=q.fR=.45;
-    q.bx=.012*br;q.hy=.35*(c.i%2?1:-1);q.hx=.08;q.gL=q.gR=.4
+    q.lean=-PI/2;q.up=.15;q.aL=q.aR=.02;q.oL=q.oR=.2;q.eL=q.eR=-.18;q.wL=q.wR=.5;q.lL=-.02;q.lR=-.1;q.kR=.2;q.sL=q.sR=.06;q.fL=q.fR=.45;
+    q.bx=.012*br;q.hy=.35*(c.i%2?1:-1);q.hx=.08;q.gL=q.gR=.4;
+    // one hand on the belly, both, or neither
+    const way=c.i%3;
+    if(way<2){q.aR=-.2;q.oR=.3;q.wR=1.15;q.eR=-1.25}
+    if(way==1){q.aL=-.12;q.oL=.32;q.wL=1.2;q.eL=-1.05}
   }else{
     // weight on one leg, then the other, and now and then something to do with the hands
     const m=FEEL.way(c),mate=FEEL.mate(c,clock),n=t*.09+c.i*.37,k=Math.floor(n),u=n-k,s=ss(.0,.1,u),side=mix(k%2?-1:1,k%2?1:-1,s),act=[0,1,0,2,0,3][((k+c.i*2)%6+6)%6],h=ss(.15,.24,u)*ss(.95,.86,u);
@@ -605,7 +609,9 @@ function pose(c,dt,clock){
   const at=angle(Math.atan2(face.x,face.z)-c.yaw),near=D.on&&d<(c.out?6:4.5)&&Math.abs(at)<1.25&&p!='sleep'&&!(c.mate&&d>1.7&&!(c.wave>clock)&&!(c.talk>clock));
   if(still&&near&&d<3.6&&!(c.hello>clock)){c.hello=clock+90;c.wave=clock+2.3}
   if(near)c.hello=Math.max(c.hello||0,clock+40);
-  if(c.wave>clock&&still){const h=ss(0,.35,c.wave-clock);q.aR=mix(q.aR,-.35,h);q.oR=mix(q.oR,1.15,h);q.wR=mix(q.wR,-1.3,h);q.eR=mix(q.eR,-1.95,h);q.pR=0;q.gR=0;q.wR+=Math.sin(clock*9)*.3*h;q.hz+=.07*h}
+  // ready-made people have a wave of their own, in cast.js. Up and down again without a jump
+  r.hi=c.wave>clock&&still?Math.min(1,(r.hi||0)+dt*2.6):Math.max(0,(r.hi||0)-dt*2.6);
+  if(c.wave>clock&&still&&!r.skin){const h=ss(0,.35,c.wave-clock);q.aR=mix(q.aR,-.35,h);q.oR=mix(q.oR,1.15,h);q.wR=mix(q.wR,-1.3,h);q.eR=mix(q.eR,-1.95,h);q.pR=0;q.gR=0;q.wR+=Math.sin(clock*9)*.3*h;q.hz+=.07*h}
   const a=r.a,k=a.up==null?1:Math.min(1,dt*quick);
   // the head turns to you, the eyes get there first
   if(near&&!['desk','cut','eat','run','curl','punch','wash','shop','crawl'].includes(p)&&!(p=='sit'&&(r.bowl.visible||r.mug.visible))){
@@ -655,7 +661,7 @@ function pose(c,dt,clock){
   if(r.side){r.g.position.x+=Math.cos(c.yaw)*r.side;r.g.position.z-=Math.sin(c.yaw)*r.side}
   r.g.rotation.set(a.lean,c.yaw+r.hip,a.tilt);
   // a look at you or at whoever they talk to, or just a little of it
-  if(r.skin&&r.g.visible)CAST.follow(r,c,dt,clock,go,near||c.mate?.8:.35,c.wave>clock&&still?ss(0,.35,c.wave-clock):0);
+  if(r.skin&&r.g.visible)CAST.follow(r,c,dt,clock,go,near||c.mate?.8:.35,ss(0,1,r.hi));
   if(p=='eat'||p=='sit'&&(r.bowl.visible||r.mug.visible)){
     r.g.updateMatrixWorld(true);
     level3(r.bowl,c.yaw,0);

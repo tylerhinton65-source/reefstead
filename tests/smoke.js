@@ -649,6 +649,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       C.L.forEach((c,j)=>{if(!P[j]||c.ride)return;const d=c.p.distanceTo(P[j]);if(d<.2)walked+=d;if(d>3.2){gone++;if(Math.min(P[j].distanceTo(cam.position),c.p.distanceTo(cam.position))<39)far.push(c.w.n+' '+Math.round(d)+' m')}})
     }
     return{people:C.L.length,walked:Math.round(walked),gone,fail:!C.L.length?'nobody lives there':walked<40?'nobody walks anywhere: '+walked:far.length?'somebody vanished in plain sight: '+far.slice(0,4).join(', '):0}`);
+  // somebody left standing on a bar stool steps off it, and a hand lies on the belly in bed, not in it
+  await run('finished city, chairs and arms',`const C=F.COLONY,wrong=[],q=F.base.it.find(q=>ITEMS[q.t].does=='bar'&&ITEMS[q.t].arc),c=C.L[0];if(!q)return{fail:'no bar in the finished city'};
+    const u=ITEMS[q.t].uses[1],co=Math.cos(q.r),si=Math.sin(q.r);F.city.time=.4;Object.assign(c,{task:null,legs:[],back:null,ride:null,out:false,hide:false,spot:{pose:'stand'},rest:99,t:0});Object.assign(c.nd,{food:1,water:1,air:1,clean:1,fun:1});
+    c.p.set(q.x+u[0]*co+u[2]*si,q.y,q.z-u[0]*si+u[2]*co);if(canStand(c.p.x,c.p.z,c.p.y))wrong.push('a bar stool counts as empty floor');
+    for(let i=0;i<200;i++)C.step(.05,900+i*.05);if(!canStand(c.p.x,c.p.z,c.p.y))wrong.push('somebody stays standing on a bar stool');
+    let high=null;if(c.r&&c.r.skin){const o={...c,i:0,p:c.p.clone(),pose:'sleep',spot:null,task:null,legs:[],speed:0};c.r.g.visible=true;cam.position.copy(o.p);cam.position.y+=1.5;for(let i=0;i<60;i++)FOLK.pose(o,.05,i*.05);
+      const y=n=>c.r.skin.j[n].matrixWorld.elements[13];high=+(y('R_Hand')-y('Spine1')).toFixed(3);if(!(high>.09&&high<.3))wrong.push('the hand of a sleeper is '+high+' above the spine')}
+    return{high,fail:wrong.join('; ')}`);
   await run('finished city update',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),W=SHOWCASE,keys=()=>SAVES.list().map(g=>g.k),was=keys(),read=k=>JSON.parse(localStorage.getItem(k)),put=(k,s)=>localStorage.setItem(k,JSON.stringify(s)),tall=()=>F.base.m.some(m=>m.glass=='tall');
     SAVES.fresh({v:1,story:1,b:[],l:[],time:.3,best:0,base:{m:[],f:[],it:[],food:9}});const other=SAVES.cur,seen=JSON.stringify(read(other).base);
     W.open();const k=SAVES.cur;want(k!=other,'the city took over another save');want(W.age(read(k))==0,'a new city counts as old');go(6);SAVES.write();want(W.age({...read(k),city:{...read(k).city,plan:1}})==1,'playing alone counts as building on it');
@@ -1104,11 +1112,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('voice',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,G=F.G;
     F.load({v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,kit:1,ox:1,res:{iron:20,sand:20,copper:20},base:{m:[['roomL',-6,2,0,y0,0,{'-6,2,2':'hatch'}]],f:[],it:[],food:9}});
     F.podOut();VOICE.reset();const sea=()=>{D.dry=false;D.p.set(-20,y0+6,-8);D.v.set(0,0,0);G.air=99},room=()=>{D.dry=true;D.feet=y0;D.p.set(-24,y0+1.62,14);D.v.set(0,0,0)};
-    sea();go(1);room();go(1);const a=VOICE.text;if(!LINES.first.includes(a))return{fail:'no hello: '+a};
+    G.said={whale:1};sea();go(1);VOICE.reset();room();go(1);const a=VOICE.text;if(!LINES.first.includes(a))return{fail:'no hello: '+a};
     if(!F.dump().hello)return{fail:'the hello is not saved'};
     sea();for(let i=0;i<70;i++){sea();go(1)}room();go(.6);const b=VOICE.text;if(![...LINES.enter,...LINES.gasp,...LINES.night].includes(b))return{fail:'no greeting: '+b};
     go(12);const c=VOICE.text;if(VOICE.say('room')||VOICE.say('enter'))return{fail:'two jokes within 20 minutes'};if(!VOICE.say('leak'))return{fail:'a warning was held back'};go(12);sea();go(1);VOICE.step(1190);if(!VOICE.say('room')||VOICE.say('mine'))return{fail:'no joke after 20 minutes, or two'};go(12);sea();go(.6);const T=[];for(const[at,k]of[[60.2,'airmin'],[30.2,'air'],[10.1,'airlast'],[5.1,'airend']]){G.air=at;go(1);const w=VOICE.text;T.push(w);if(!LINES[k].includes(w))return{fail:'no word about air at '+at+': '+w};G.air=k=='airend'?99:at-1;go(k=='airlast'?3.5:9)}const d=T.join(' / ');G.air=99;
-    G.said={};const had=LINES.iron;LINES.iron=['iron test'];VOICE.dug('iron',9);const e1=VOICE.text;VOICE.dug('iron',1);const e2=VOICE.text,e3=VOICE.say('iron');had?LINES.iron=had:delete LINES.iron;if(e1=='iron test'||e2!='iron test'||e3||!F.dump().said.iron)return{fail:'the iron remark does not come once, at ten: '+[e1,e2,e3]};go(9);
+    G.said={};VOICE.reset();const had=LINES.iron;LINES.iron=['iron test'];VOICE.dug('iron',9);const e1=VOICE.text;VOICE.dug('iron',1);const e2=VOICE.text,e3=VOICE.say('iron');had?LINES.iron=had:delete LINES.iron;if(e1=='iron test'||e2!='iron test'||e3||!F.dump().said.iron)return{fail:'the iron remark does not come once, at ten: '+[e1,e2,e3]};go(9);
     const n=document.getElementById('mVoice');n.click();n.click();if(VOICE.say('blackout')||VOICE.text)return{fail:'it talks when switched off'};n.click();
     const long=Object.values(LINES).flat().filter(t=>t.length>300);G.air=99;VOICE.say('blackout');return{a,b,c,d,fail:long.length?'too long: '+long[0]:VOICE.mode!='on'?'it did not come back on':0}`);
   // the sounds that follow what you do: the sea at the hatch, no footsteps, a machine close by. Nobody can hear them here, so count the calls

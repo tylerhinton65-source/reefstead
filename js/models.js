@@ -79,7 +79,13 @@ class Kit{
   glass(){if(!this.G.length)return null;const p=[],n=[];this.G.forEach(g=>{for(const v of g.attributes.position.array)p.push(v);for(const v of g.attributes.normal.array)n.push(v)});const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));return g}
 }
 function figure(k,c){k.add(new T.CapsuleGeometry(.17,.3,2,7),c,0,k.m(0,.62,0));k.sp(.17,0,1.02,0,WHT,0,1,1,1,9);k.sp(.13,0,1.03,.08,'#ffd58a',.7,1,.75,.8,8);k.bx(.26,.36,.14,0,.68,-.2,DRK);for(const s of[-1,1]){k.st([s*.09,.42,0],[s*.1,.02,0],.075,PET,5);k.st([s*.2,.82,0],[s*.27,.5,.1],.055,c,5)}}
-function blade(k,x,y,z,w,h,ry,c){const g=new T.PlaneGeometry(w,h,1,6);g.translate(0,h/2,0);const p=g.attributes.position;for(let i=0;i<p.count;i++){const t=p.getY(i)/h;p.setX(i,p.getX(i)*(.55+1.3*t-1.750*t*t)+S(t*5+ry)*.12*h/4)}g.computeVertexNormals();k.add(g,c,.04,k.m(x,y,z,0,ry),0)}
+function blade(k,x,y,z,w,h,ry,c){const g=new T.PlaneGeometry(w,h,1,6);g.translate(0,h/2,0);const p=g.attributes.position;for(let i=0;i<p.count;i++){const t=p.getY(i)/h;p.setX(i,p.getX(i)*(.55+1.3*t-1.750*t*t)+S(t*5+ry)*.12*h/4)}g.computeVertexNormals();
+  // the other side of the leaf too, or it is gone when you look from behind
+  const b=g.clone(),N=b.attributes.normal.array,I=b.index.array;
+  for(let i=0;i<N.length;i++)N[i]*=-1;
+  for(let i=0;i<I.length;i+=3)[I[i],I[i+1]]=[I[i+1],I[i]];
+  k.add(g,c,.04,k.m(x,y,z,0,ry),0);
+  k.add(b,c,.04,k.m(x,y,z,0,ry),0)}
 function coral(k,x,y,z,c,h,seed,lo,kd=0){const f=h/3,A=lo?5:9,B=lo?3:7;for(let i=0;i<8;i++){const a=i/7*TAU+seed,l=i==7?h:h*(.5+hash(i,seed)*.4),t=i==7?0:.3+hash(seed,i)*.35,M=k.m(x,y,z,0,a).multiply(k.m(0,0,0,t));
   k.add(new T.CylinderGeometry(.12*f,.25*f,l,A,1,true),c,.08,M.clone().multiply(k.m(0,l/2,0)),kd);
   for(let j=0;j<(lo?2:4);j++){const q=l*(.38+j*(lo?.25:.16)),L=l*(lo?.38:.42-j*.06),N=M.clone().multiply(k.m(0,q,0,.75,j*PI*(lo?1:.62)+i));k.add(new T.CylinderGeometry(.07*f,.12*f,L,lo?4:7,1,true),c,.1,N.clone().multiply(k.m(0,L/2,0)),kd);k.add(new T.SphereGeometry(.09*f,A,B),c,.45,N.multiply(k.m(0,L,0)),kd)}
