@@ -51,6 +51,8 @@ function weld(g){
 function swimmer(s){
   const k=new Kit,g=new T.Group,h=new T.Group,hand=new T.Mesh(palm,mHull);
   ARMS.mk(k,{side:s,open:true,part:'sleeve'});
+  k.sp(.045,.47*s,-.27,-.9,'#2b4650');
+  k.st([.47*s,-.27,-.9],[.57*s,-.52,-1.22],.045,'#2b4650',24); // the upper arm, or a long reach shows where the sleeve ends
   const m=new T.Mesh(k.geo(),mHull);
   m.position.set(-W[0]*s,-W[1],-W[2]);
   hand.position.set(-W[0]*s,-W[1],-W[2]);
@@ -66,15 +68,15 @@ const left=swimmer(1),bare=swimmer(-1); // bare: the right one with nothing in i
 /* One breaststroke. When, where the wrist is (out, up, forward), how the forearm turns, how the hand turns on it
    (out, down, rolled so the palm faces out), and how curled the fingers are. */
 const STROKE=[
-  [0,.12,.125,0,-.12,.03,0,.06,-.36,.1,.06], // stretched out ahead, gliding
-  [.1,.13,.13,.01,-.1,.03,.05,.08,-.33,.14,.05],
-  [.26,.24,.135,-.02,.1,.02,.25,.2,-.24,.3,.1], // palms turn out and catch the water
-  [.47,.46,.11,-.14,.36,.02,.35,.2,-.1,.25,.16], // sweep wide
-  [.63,.4,.045,-.27,.12,.05,.1,-.08,.2,.05,.26], // elbows bend, pull back
-  [.77,.21,.045,-.28,-.22,-.02,-.05,-.1,-.02,-.08,.3], // hands come together under the chin
-  [.89,.13,.09,-.14,-.2,0,0,0,-.26,.05,.16] // and slip forward again
+  [0,.12,.17,.24,-.12,.02,0,.06,-.3,.1,.05], // stretched right out ahead, gliding
+  [.12,.13,.175,.25,-.1,.02,.05,.08,-.28,.14,.04],
+  [.27,.27,.175,.19,.1,.01,.25,.2,-.22,.3,.09], // palms turn out and catch the water
+  [.47,.58,.14,-.01,.38,.02,.35,.2,-.1,.25,.16], // sweep wide
+  [.63,.47,.05,-.24,.14,.05,.1,-.08,.2,.05,.26], // elbows bend, pull back
+  [.77,.21,.045,-.26,-.22,-.02,-.05,-.1,-.02,-.08,.3], // hands come together under the chin
+  [.89,.13,.12,.02,-.18,0,0,0,-.22,.05,.15] // and shoot forward again
 ];
-const REST=[.3,.065,-.16,.08,0,.08,0,-.04,.12,.26],pose=new Array(10);
+const REST=[.31,.085,-.08,.08,0,.08,0,-.04,.12,.26],pose=new Array(10);
 // a smooth line through the rows above, round and round
 function stroke(u,o){
   u-=Math.floor(u);
@@ -96,6 +98,7 @@ function place(a,t,u,narrow){
   o[1]+=idle*.012*Math.cos(w*.8);
   o[2]+=idle*.012*Math.cos(w);
   o[8]+=idle*.16*Math.cos(w);
+  if(narrow)o[2]-=Math.max(0,o[2]+.05)*.6; // a tall screen sees more of the arm, so it reaches less far
   a.g.position.set(s*(narrow?o[0]*.62+.05:o[0]),o[1],o[2]);
   a.g.rotation.set(o[4],o[3]*s,o[5]*s,'YXZ');
   a.h.rotation.set(o[7],o[6]*s,o[8]*s,'YXZ');

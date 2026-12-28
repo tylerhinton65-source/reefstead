@@ -67,6 +67,7 @@ void main(){
   // none of it inside a dry submarine
   if(uCut.x>0.){vec3 i=(uSubM*vec4(p,1.)).xyz;if(length(i.xy/uCut.xy)<1.08&&abs(i.z)<uCut.z*1.12)a=0.;}
   vec4 v=viewMatrix*vec4(p,1.);
+  if(k>1.5&&k<2.5)a*=smoothstep(.9,2.4,-v.z); // no bubble right before your eyes
   gl_Position=projectionMatrix*v;
   float z=max(-v.z,.05),px=size*projectionMatrix[1][1]*uPx/z*2.;
   a*=exp(-z*.022)*min(1.,px*px/2.6);
