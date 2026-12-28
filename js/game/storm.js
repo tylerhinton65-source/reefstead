@@ -190,9 +190,9 @@ api.on=(boat,from)=>{
     q.sky.material=sky
   }
   SURFACE.swell(SWELL);
-  un.uAt.value.set(boat.x,boat.z,40,0);
   // behind the boat, a little to the right as the camera sees it
   const d=new T.Vector3(boat.x-from.x,0,boat.z-from.z).normalize();
+  un.uAt.value.set(boat.x-d.x*9,boat.z-d.z*9,40,0); // a little this side of the boat, so the middle of the city shows
   let at;
   for(const m of bolt.children){
     const[a,b,seed,fat,high]=BOLTS[m.name],p=new T.Vector3(boat.x+d.x*a-d.z*b,SURFACE.SEA-1,boat.z+d.z*a+d.x*b);
