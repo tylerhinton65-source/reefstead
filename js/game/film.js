@@ -54,7 +54,8 @@ function go(){
   held.clear();
   F.on=true;
   look();
-  tell('Film camera. W A S D to fly, mouse to look, Space up, C down, Shift faster.\nWheel changes the speed. G keeps gliding by itself. N day or night, T sunset. L lamp.\nV a sub swoops past, B a sub races the train, X another sub.'+(cues()?' J dolphin roll, K whale, U sea lion, O the fish that live here.':'')+'\nF8 when you are done. This text goes away before you record.',11)
+  if(SHOTS.on)return;
+  tell('Film camera. Keys 1 to 7 each film a ready-made shot to a video file, 0 films all of them.\nOr by hand: W A S D to fly, mouse to look, Space up, C down, Shift faster.\nWheel changes the speed. G keeps gliding by itself. N day or night, T sunset. L lamp.\nV a sub swoops past, B a sub races the train, X another sub.'+(cues()?' J dolphin roll, K whale, U sea lion, O the fish that live here.':'')+'\nF8 when you are done. This text goes away before you record.',11)
 }
 function stop(){
   if(!F.on)return;
@@ -92,6 +93,13 @@ function camera(dt){
   const q=Math.hypot(p.x,p.z);
   if(q>WILDS.EDGE){p.x*=WILDS.EDGE/q;p.z*=WILDS.EDGE/q}
   p.y=clamp(p.y,UNDER.open(p)?-1e4:H(p.x,p.z)+.35,HIGHEST);
+  if(SHOTS.pose){
+    const q=SHOTS.pose();
+    p.copy(q.p);
+    yaw=wantYaw=q.yaw;
+    pit=wantPit=q.pit;
+    v.set(0,0,0)
+  }
   cam.position.copy(p);
   cam.rotation.set(pit,yaw,0,'YXZ');
   cam.updateMatrixWorld();
@@ -108,7 +116,7 @@ function camera(dt){
   return true
 }
 // after the camera has moved: no hands or scooter in the picture
-function tidy(){if(F.on||clean)scoot.visible=HANDS.root.visible=false}
+function tidy(){if((F.on||clean)&&!SHOTS.hands)scoot.visible=HANDS.root.visible=false}
 
 const cues=()=>typeof GATHER!='undefined';
 // T: the light glides to sunset and stays there. T again lets the evening go on
@@ -129,6 +137,13 @@ function setGlide(){
 const mine=()=>F.on&&!SAVES.paused();
 addEventListener('keydown',e=>{
   if(menuUp||SAVES.paused()||e.target.tagName=='INPUT')return;
+  if(SHOTS.on){ // a ready-made shot is being filmed: only stopping it works
+    if(e.code=='F3'||e.code=='F11'||e.altKey||e.metaKey)return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    if(e.code=='F8'||e.code=='Escape')SHOTS.cancel();
+    return
+  }
   if(e.code=='F9'||e.code=='F8'){
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -143,6 +158,7 @@ addEventListener('keydown',e=>{
   e.preventDefault();
   held.add(e.code);
   if(e.repeat)return;
+  if(SHOTS.keys(e))return;
   if(e.code=='Escape')stop();
   if(e.code=='KeyG')setGlide();
   if(e.code=='KeyL')lamp=!lamp;
@@ -165,9 +181,9 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>held.delete(e.code),true);
 addEventListener('blur',()=>held.clear());
 addEventListener('mousemove',e=>{
-  if(!mine())return;
+  if(!mine()&&!SHOTS.on)return;
   e.stopImmediatePropagation();
-  if(!locked())return;
+  if(SHOTS.on||!locked())return;
   wantYaw-=clamp(e.movementX,-150,150)*.0016;
   wantPit=clamp(wantPit-clamp(e.movementY,-150,150)*.0016,-1.45,1.45)
 },true);

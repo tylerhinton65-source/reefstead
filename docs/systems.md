@@ -246,6 +246,7 @@ F8 is a free camera for trailers: it glides through anything with a clear screen
 - T glides to sunset (`SUNSET` in `main.js`) and holds the sun there until T, N or F8. Every evening in the game has the same colors: `EVE` beside it, gold above and violet far off, with the city lights coming on. Sunrise keeps its own, `DUS`.
 - `js/game/flyby.js` (`FLYBY`) has the subs on cue: V sends one past the camera, by turns from the left and the right, on the way with the least in it; B has one come up beside the nearest train and overtake it; X picks which sub. They are copies nobody owns, built the first time they are called.
 - J, K and U call animals (`GATHER` and `SEALIFE`).
+- `js/game/shots.js` (`SHOTS`) has ready-made shots: a number key films one, 0 all of them, Shift and a number only plays it. Each frame is drawn at its own pace, a 60th of a second of game time apart, at 3840 x 2160, shrunk to 1920 x 1080 and put in one video file (H.264, or VP9 where that is missing). The scenes are other games: the player's is saved, kept in `mine`, and loaded again at the end, and `SAVES` writes nothing while `SHOTS.on`. A new shot is one more entry in `LIST`.
 
 ## Finding pieces in the build list (`js/game/catalog.js`, `CATALOG`)
 Eight big tabs. A tab shows its short lists below each other, each under a gold heading, and the buttons above jump to a heading (sideways on a phone). They used to be hidden behind those buttons, and Tyler couldn't find the corridors. "Find a piece" searches every name, plus everyday words in `ALSO` ("electricity" finds the turbine).

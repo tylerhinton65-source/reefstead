@@ -18,7 +18,7 @@ const SAVES=(()=>{
   const newName=st=>{const w=st?'Survival ':'Sandbox ',L=list().map(g=>nameOf(g.s));let n=1;while(L.includes(w+n))n++;return w+n};
   // a name nobody has yet: Finished city, Finished city 2
   const own=n=>{const L=list().map(g=>nameOf(g.s));let q=n,i=2;while(L.includes(q))q=n+' '+i++;return q};
-  const write=()=>!busy&&!!cur&&put(cur,{...dump(),name,at:Date.now()});
+  const write=()=>!busy&&!SHOTS.on&&!!cur&&put(cur,{...dump(),name,at:Date.now()});
 
   // The game saving by itself. A small sign says so, about once a minute; a save that fails says so every time
   const sign=document.createElement('div');
@@ -27,7 +27,7 @@ const SAVES=(()=>{
   document.body.append(sign);
   let shown=0,hide=0;
   function auto(){
-    if(busy||!cur||paused())return;
+    if(busy||!cur||paused()||SHOTS.on)return;
     const ok=write(),now=performance.now();
     if(ok&&now-shown<60000)return;
     shown=ok?now:0;
@@ -318,7 +318,7 @@ const SAVES=(()=>{
     // a request for the mouse that fell through is not the same as losing it
     const asked=ours||!had;
     ours=had=false;
-    if(!asked&&D.on&&!ride&&!FILM.on){relock=true;pause()}
+    if(!asked&&D.on&&!ride&&!FILM.on&&!SHOTS.on){relock=true;pause()}
   });
   const busyScreen=()=>ride||hold||bp||sel||mode||D.card||D.on&&D.menu||WILDS.open||journal()||CREW.open||TECH.open||$('top').style.visibility=='hidden';
   // a ride goes on where you paused it, so Escape never puts you off the train
