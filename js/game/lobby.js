@@ -378,10 +378,7 @@ function hour(){
 function enter(){
   on=true;
   t=slow=0;
-  keep={of:fx.of,near:cam.near,far:cam.far,room:U.uRoom.value,home:U.uHome.value,fade:U.uFade.value.clone(),ao:fx.aoOn};
-  U.uRoom.value=0;
-  U.uHome.value=.6;
-  U.uFade.value.set(.4,1.6);
+  keep={of:fx.of,ao:fx.aoOn};
   fx.ao(0); // the pictures have their soft shading already
   fx.of=set.sc;
   set.sc.add(specks);
@@ -392,11 +389,6 @@ function leave(){
   document.documentElement.classList.remove('alive');
   if(fx.of==set.sc)fx.of=INTRO.on?keep.of:null; // the opening has a scene of its own too
   scene.add(specks);
-  cam.near=keep.near;
-  cam.far=keep.far;
-  U.uRoom.value=keep.room;
-  U.uHome.value=keep.home;
-  U.uFade.value.copy(keep.fade);
   fx.ao(keep.ao);
   size();
   shR=0;
@@ -422,11 +414,22 @@ function draw(dt){
   t+=dt;
   U.uT.value+=dt;
   view.uK.value=ss(...NIGHTFALL,t);
+  // borrowed from the game for this one picture and given back right after it. A game sets its own while the menu is still up:
+  // the menu once put its old ones back over them, and everything within half a metre of your eyes was cut off, arms included
+  const{near,far}=cam,room=U.uRoom.value,home=U.uHome.value,fade=[U.uFade.value.x,U.uFade.value.y];
+  U.uRoom.value=0;
+  U.uHome.value=.6;
+  U.uFade.value.set(.4,1.6);
   look(dt);
   hour();
   live(dt);
   specks.userData.step(U.uT.value,dt);
   fx.draw();
+  cam.near=near;
+  cam.far=far;
+  U.uRoom.value=room;
+  U.uHome.value=home;
+  U.uFade.value.set(...fade);
   SOUND.update(dt,{on:false,out:false,dry:false,depth:40,speed:0,motor:false,day,region:'home',ring:1e9,cave:1e9,fall:0,wreck:1e9,buoy:1e9})
 }
 return{got,load,frame,draw,enter,leave,get on(){return on},get state(){return quit?'still':state},get t(){return t},set t(v){t=v},get set(){return set},view}
