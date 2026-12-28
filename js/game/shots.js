@@ -238,7 +238,7 @@ function clearRun(l,far,run){
 }
 
 const LIST=api.LIST;
-const BEAT=.625; // seconds in one beat of the promo music. Things that land do it on a beat, so a new tempo is one number
+const BEAT=.5; // seconds in one beat of the promo music. Things that land do it on a beat, so a new tempo is one number
 LIST.push({name:'Sunset over the city',no:14,sec:10,async set(){
   town(SUNSET);
   this.pose=flight([[-112,20,112],[-92,25,96],[-70,31,72]],[[-22,20,0],[-20,19,0]],this.sec);
@@ -248,9 +248,9 @@ LIST.push({name:'Sunset over the city',no:14,sec:10,async set(){
   if(t>2.6&&!this.sub){this.sub=1;FLYBY.swoop()}
 }});
 
-LIST.push({name:'A sub races the monorail',loose:1,no:9,px:1.5,sec:4.5,async set(){
-  town(SUNSET,['mjerry','mwhale']); // the camera flies right through where the whale statue stands
-  const l=this.l=city.l[0],{s0,d,side}=clearRun(l,13,76);
+const beside={async set(){
+  town(this.time||SUNSET,['mjerry','mwhale']); // the camera flies right through where the whale statue stands
+  const l=this.l=city.l[0],{s0,d,side}=clearRun(l,this.out,76);
   Object.assign(l,{d,wait:0,v:8,s:s0});
   const p=new T.Vector3,to=new T.Vector3,along=new T.Vector3,at=new T.Vector3;
   let s=null;
@@ -259,7 +259,7 @@ LIST.push({name:'A sub races the monorail',loose:1,no:9,px:1.5,sec:4.5,async set
     const u=clamp((l.s+d*mix(15,10,ss01(clamp(t/this.sec,0,1))))/l.len,.001,.999);
     l.cv.getPointAt(u,at);
     l.cv.getTangentAt(u,along);
-    p.set(at.x-along.z*13*side,at.y+3.4,at.z+along.x*13*side);
+    p.set(at.x-along.z*this.out*side,at.y+3.4,at.z+along.x*this.out*side);
     p.y=Math.max(p.y,H(p.x,p.z)+3);
     l.cv.getPointAt(clamp((l.s-d)/l.len,.001,.999),to);
     to.y+=1.6;
@@ -267,9 +267,19 @@ LIST.push({name:'A sub races the monorail',loose:1,no:9,px:1.5,sec:4.5,async set
     return aimed(s[0],s[1])
   };
   await settle(4,()=>{l.s=s0;l.d=d;l.wait=0;l.v=8;s=null});
-  FLYBY.race();
-  await settle(2.6)
-},each(){hold(SUNSET)}});
+  if(this.race){
+    FLYBY.race();
+    await settle(2.6)
+  }
+},each(){hold(this.time||SUNSET)}};
+LIST.push({...beside,name:'A sub races the monorail',loose:1,no:9,px:1.5,sec:4.5,out:13,race:1});
+LIST.push({...beside,name:'The train at night',loose:1,no:12,px:1.5,sec:3,out:8,time:.93});
+// up along the lit towers, fast
+LIST.push({name:'Up the towers at night',no:12,px:1.5,sec:3,async set(){
+  town(.93);
+  this.pose=flight([[-60,13,45],[-59,22,43],[-55,38,42]],[[-24,14,4],[-24,20,2],[-24,22,0]],this.sec,.5);
+  await settle(5)
+},each(){hold(.93)}});
 
 LIST.push({name:'Atlantis',no:15,sec:12,async set(){
   plain(.45);
@@ -278,7 +288,7 @@ LIST.push({name:'Atlantis',no:15,sec:12,async set(){
   await settle(8)
 },each(){hold(.45)}});
 
-LIST.push({name:'The city goes up',no:8,px:1.5,sec:13,async set(){
+LIST.push({name:'The city goes up',no:8,px:1.5,sec:11,async set(){
   town(.42);
   const full=dump();
   // three turbines would stand between the camera and Poseidon: they give their power from behind the city
@@ -472,7 +482,7 @@ LIST.push({name:'The storm',no:1,storm:1,sec:4.8,async set(){
   STORM.step(t)
 },after:()=>STORM.light()});
 
-LIST.push({name:'Atlantis wakes up',no:2,sec:10.5,async set(){
+LIST.push({name:'Atlantis wakes up',no:2,sec:7.5,async set(){
   plain(.95);
   RUINS.go();
   this.pose=flight(local(ATLANTIS,[[4,156,5],[2,122,8],[0,88,17]]),local(ATLANTIS,[[0,60,12],[0,20,18],[0,0,24]]),this.sec);
@@ -480,10 +490,10 @@ LIST.push({name:'Atlantis wakes up',no:2,sec:10.5,async set(){
   RUINS.wake=0
 },each(t){
   hold(.95);
-  RUINS.wake=clamp((t-.3)/5,0,1)
+  RUINS.wake=clamp((t-1.9)/2.4,0,1) // dark under the logo, then the lights come on
 }});
 
-LIST.push({name:'The first dome',no:3,sec:5.5,async set(){
+LIST.push({name:'The first dome',no:3,sec:3.5,async set(){
   // a small starter base: a glass dome, then a corridor, a room and a place to grow food
   const P=[['farmdome',-7,1,0,{}],['hall',-5,1,1,{}],['roomL',-4,1,0,{'-4,1,2':'hatch','-3,1,0':'pano','-3,2,0':'pano','-4,2,0':'pano','-3,1,1':'pano','-3,2,1':'pano'}],['hall',-6,0,0,{}],['roomS',-6,-1,0,{'-6,-1,1':'pano','-6,-1,3':'pano'}]];
   const y=Math.max(...P.flatMap(([t,i,k])=>cellsOf({t,i,k,l:0,r:0}).map(c=>LEVEL.seat(c[0],c[1])[0])))+1.1;
@@ -502,7 +512,7 @@ LIST.push({name:'The first dome',no:3,sec:5.5,async set(){
 },each(t){
   this.t=t;
   hold(.42);
-  const n=Math.min(5,Math.floor(t/BEAT+1e-6)); // one on every beat
+  const n=Math.min(5,Math.floor((t-.25)/BEAT+1+1e-6)); // one on every beat, the first as the shot is cut in
   if(n>this.n)this.base(this.n=n)
 }});
 
