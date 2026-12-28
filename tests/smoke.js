@@ -1257,7 +1257,21 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     await run('ready-made shots put your game back',`const S=window.SHOT,shut=[],want=(ok,t)=>ok||shut.push(t);
       want(S.rooms>20,'the city is not there');want(S.n>=20&&S.n<40,'F8 does not stop it: '+S.n);want(S.same,'something was saved while filming');want(!SHOTS.on&&!F.FILM.on,'it did not end');
       want(base.m.length==0&&F.G.res.iron==S.iron&&D.p.distanceTo(S.x)<1,'your own game did not come back: '+[base.m.length,F.G.res.iron,D.p.distanceTo(S.x)]);want(!document.body.classList.contains('film'),'the screen stayed clear');
-      return{fail:shut.join(', ')}`)
+      return{fail:shut.join(', ')}`);
+    // pictures for the Steam page: the list opens, two places are taken in one go, and Enter takes the view. None of the places is saved, and your own game comes back
+    await run('steam pictures',`SAVES.resume();F.load({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:7}});F.podOut();go(.2);SAVES.write();
+      const key=c=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true}));
+      const S=window.STILL={x:D.p.clone(),iron:F.G.res.iron,was:Object.keys(localStorage).filter(k=>/^fathom-game-/.test(k)&&/"boat":1/.test(localStorage[k])),files:[],save:SHOTS.save,wrong:[]},want=(ok,t)=>ok||S.wrong.push(t);SHOTS.save=(b,n)=>S.files.push([n,b.size]);
+      want(new Set(STILLS.LIST.map(s=>s.id)).size==STILLS.LIST.length,'two pictures with one id');
+      key('F8');key('KeyP');want(STILLS.open&&!document.getElementById('stills').hidden,'P does not open the list');key('KeyP');want(!STILLS.open&&F.FILM.on,'P does not close it');
+      const L=['boat','magpie'].map(id=>Object.assign(Object.create(STILLS.LIST.find(s=>s.id==id)),{px:1}));L[1].takes=[0];
+      S.done=STILLS.take(L,{wide:320}).then(r=>{S.r=r;S.open=STILLS.open;key('KeyP');return STILLS.here({wide:320})}).catch(e=>S.wrong.push(e.message));return{}`);
+    await p.evaluate('window.STILL&&STILL.done');
+    await run('steam pictures put your game back',`const S=window.STILL,{wrong}=S,want=(ok,t)=>ok||wrong.push(t);SHOTS.save=S.save;
+      want(S.r&&S.r.done.join()=='boat,magpie'&&!S.r.failed.length,'not all were taken: '+JSON.stringify(S.r));want(S.open,'the list did not come back');
+      want(S.files.length==2&&/zip$/.test(S.files[0][0])&&/jpg$/.test(S.files[1][0])&&S.files.every(f=>f[1]>2e4),'the files are wrong: '+S.files);for(const k of Object.keys(localStorage).filter(k=>/^fathom-game-/.test(k)))want(!/"boat":1/.test(localStorage[k])||S.was.includes(k),'a place for a picture was saved as '+k);
+      want(!SHOTS.on&&!SHOTS.wide&&!STILLS.busy,'it did not end');if(F.FILM.on)F.FILM.stop();want(base.m.length==0&&F.G.res.iron==S.iron&&D.p.distanceTo(S.x)<1,'your own game did not come back: '+D.p.distanceTo(S.x));
+      return{fail:wrong.join(', ')}`)
   }
   // the browser refuses the mouse just after Escape: the game asks once more by itself, but not while paused
   // an earlier step may still be getting the real mouse, so the page is told that it has none

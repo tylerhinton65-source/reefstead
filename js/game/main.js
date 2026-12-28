@@ -647,6 +647,7 @@ window.FATHOM={
   EDEN,
   FILM,
   SHOTS,
+  STILLS,
   podC,
   jelly,
   eels,
