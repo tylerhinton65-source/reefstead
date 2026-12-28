@@ -157,7 +157,11 @@ const town=(time=.42,skip=['mjerry'])=>{
   // the one square farm dome in there becomes a round one, like in a new game
   const old=SHOWCASE.TOWNS.flat().find(m=>m[0]=='farmdome');
   if(old)old[0]='domeF';
-  SHOWCASE.stage(time,skip); // Tyler, Dec 27: Jerry's statue stays out of the pictures
+  try{
+    SHOWCASE.stage(time,skip) // Tyler, Dec 27: Jerry's statue stays out of the pictures
+  }finally{
+    if(old)old[0]='farmdome'
+  }
   swim()
 };
 // let the place fill up: landmarks are built a little each frame, fish arrive, plants grow in
