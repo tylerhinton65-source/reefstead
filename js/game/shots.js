@@ -13,7 +13,7 @@
    A new shot is one more entry in LIST: name, its number on the storyboard (`no`, shared by the parts of one shot), seconds, set() to build the scene, and pose(t) for where the camera is, or each(t). */
 const SHOTS=(()=>{
 const W=1920,H9=1080,FPS=60;
-const api={on:false,rush:false,wide:0,k:2,hands:false,film,camera,cancel,keys,pose:null,LIST:[]};
+const api={on:false,rush:false,wide:0,tall:0,k:2,hands:false,film,camera,cancel,keys,pose:null,LIST:[]};
 let halt=false;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // let the page and the computer breathe. A timer is slowed down a lot in a window that is out of sight, a message isn't
@@ -46,7 +46,11 @@ const mini=card.querySelector('canvas').getContext('2d',{alpha:false});
 let made=0,total=0,began=0;
 function show(name,picture){
   card.hidden=false;
-  if(picture)mini.drawImage(gl.domElement,0,0,640,360);
+  if(picture){
+    const c=gl.domElement,k=Math.min(640/c.width,360/c.height),w=c.width*k,h=c.height*k;
+    mini.fillRect(0,0,640,360);
+    mini.drawImage(c,(640-w)/2,(360-h)/2,w,h)
+  }
   const k=total?made/total:0,left=k>.03?(performance.now()-began)/k*(1-k)/60000:0;
   card.querySelector('h3').textContent=name;
   card.querySelector('b').style.transform=`scaleX(${k})`;
@@ -59,14 +63,17 @@ const text=s=>[...new TextEncoder().encode(s)];
 const float=x=>[...new Uint8Array(new Float64Array([x]).buffer)].reverse();
 const long=n=>[1,...Array.from({length:7},(_,i)=>Math.floor(n/256**(6-i))%256)];
 const tag=(id,...L)=>{const b=L.flat();return[...bytes(id),...long(b.length),...b]};
-function movie(codec,extra,frames){
+// marks: [[name, first frame, one past the last]], put in as chapters, so whoever cuts it knows what is where
+function movie(codec,extra,frames,w=W,h=H9,marks=[]){
   const parts=[],STEP=100000; // times in tenths of a millisecond
   parts.push(new Uint8Array([
     ...tag(0x1A45DFA3,tag(0x4286,[1]),tag(0x42F7,[1]),tag(0x42F2,[4]),tag(0x42F3,[8]),tag(0x4282,text('matroska')),tag(0x4287,[4]),tag(0x4285,[2])),
     ...bytes(0x18538067),1,255,255,255,255,255,255,255, // as long as it turns out to be
     ...tag(0x1549A966,tag(0x2AD7B1,bytes(STEP)),tag(0x4489,float(frames.length/FPS*1e4)),tag(0x4D80,text('shots')),tag(0x5741,text('shots'))),
     ...tag(0x1654AE6B,tag(0xAE,tag(0xD7,[1]),tag(0x73C5,[1]),tag(0x83,[1]),tag(0x9C,[0]),tag(0x86,text(codec)),tag(0x23E383,bytes(Math.round(1e9/FPS))),
-      extra?tag(0x63A2,[...extra]):[],tag(0xE0,tag(0xB0,bytes(W)),tag(0xBA,bytes(H9)))))
+      extra?tag(0x63A2,[...extra]):[],tag(0xE0,tag(0xB0,bytes(w)),tag(0xBA,bytes(h))))),
+    ...marks.length?tag(0x1043A770,tag(0x45B9,...marks.map(([name,a,b],i)=>tag(0xB6,tag(0x73C4,[i+1]),tag(0x91,bytes(Math.round(a*1e9/FPS))),tag(0x92,bytes(Math.round(b*1e9/FPS))),
+      tag(0x80,tag(0x85,text(name)),tag(0x437C,text('eng'))))))):[]
   ]));
   let at=0;
   for(let i=0;i<frames.length;){
@@ -85,28 +92,29 @@ function movie(codec,extra,frames){
   }
   return new Blob(parts,{type:'video/x-matroska'})
 }
-async function camera(){
+async function camera(rate=5e7,w=W,h=H9){
   if(!window.VideoEncoder)return null;
   for(const[c,id]of[['avc1.64002A','V_MPEG4/ISO/AVC'],['avc1.4D402A','V_MPEG4/ISO/AVC'],['vp09.00.41.08','V_VP9']]){
-    const o={codec:c,width:W,height:H9,framerate:FPS,bitrate:5e7,latencyMode:'quality',...(c[0]=='a'?{avc:{format:'avc'}}:{})};
+    const o={codec:c,width:w,height:h,framerate:FPS,bitrate:rate,latencyMode:'quality',...(c[0]=='a'?{avc:{format:'avc'}}:{})};
     try{if(!(await VideoEncoder.isConfigSupported(o)).supported)continue}catch(e){continue}
-    const q={frames:[],id,extra:null,bad:null,n:0};
+    const q={frames:[],id,extra:null,bad:null,n:0,size:0};
     q.enc=new VideoEncoder({
       output(k,m){
         const d=new Uint8Array(k.byteLength);
         k.copyTo(d);
         q.frames.push({data:d,key:k.type=='key'});
+        q.size+=d.length;
         if(m&&m.decoderConfig&&m.decoderConfig.description)q.extra=new Uint8Array(m.decoderConfig.description.slice?m.decoderConfig.description.slice(0):m.decoderConfig.description)
       },
       error(e){q.bad=e}
     });
     q.enc.configure(o);
     const cv=document.createElement('canvas'),x=cv.getContext('2d',{alpha:false});
-    cv.width=W;
-    cv.height=H9;
+    cv.width=w;
+    cv.height=h;
     x.imageSmoothingQuality='high';
-    q.take=async first=>{
-      x.drawImage(gl.domElement,0,0,W,H9);
+    q.take=async(first,from=gl.domElement)=>{
+      x.drawImage(from,0,0,w,h);
       const f=new VideoFrame(cv,{timestamp:Math.round(q.n*1e6/FPS),duration:Math.round(1e6/FPS)});
       q.enc.encode(f,{keyFrame:first||q.n%FPS==0});
       f.close();
@@ -114,7 +122,7 @@ async function camera(){
       while(q.enc.encodeQueueSize>6&&!q.bad)await wait(4);
       if(q.bad)throw q.bad
     };
-    q.done=async()=>{await q.enc.flush();q.enc.close();return movie(q.id,q.extra,q.frames)};
+    q.done=async marks=>{await q.enc.flush();q.enc.close();return movie(q.id,q.extra,q.frames,w,h,marks)};
     return q
   }
   return null
@@ -154,12 +162,19 @@ const plain=(time=.42)=>{
   swim()
 };
 const town=(time=.42,skip=['mjerry'])=>{
-  SHOWCASE.stage(time,skip); // Tyler, Dec 27: Jerry's statue stays out of the pictures
+  // the one square farm dome in there becomes a round one, like in a new game
+  const old=SHOWCASE.TOWNS.flat().find(m=>m[0]=='farmdome');
+  if(old)old[0]='domeF';
+  try{
+    SHOWCASE.stage(time,skip) // Tyler, Dec 27: Jerry's statue stays out of the pictures
+  }finally{
+    if(old)old[0]='farmdome'
+  }
   swim()
 };
 // let the place fill up: landmarks are built a little each frame, fish arrive, plants grow in
 // is anything still on its way? Files come at their own pace, and people need a body and the right clothes
-const loading=()=>CAST.busy||MONUMENTS.busy||
+const loading=()=>CAST.busy||MONUMENTS.busy||RIDERS.L.length&&RIDERS.L.length<RIDERS.WHO.length||
   COLONY.L.some(c=>c.p&&c.near&&(!c.r||c.r.skin&&c.r.skin.kind!=WARDROBE.wish(c,0)&&c.task&&String(c.task.key).startsWith('film')));
 // it takes at least `sec` seconds of game time, and goes on until nothing has been on its way for half a second
 async function settle(sec,go){
@@ -273,13 +288,20 @@ const beside={async set(){
   }
 },each(){hold(this.time||SUNSET)}};
 LIST.push({...beside,name:'A sub races the monorail',loose:1,no:9,px:1.5,sec:4.5,out:13,race:1});
-LIST.push({...beside,name:'The train at night',loose:1,no:12,px:1.5,sec:3,out:8,time:.93});
+LIST.push({...beside,name:'The train at night',loose:1,no:17,px:1.5,sec:3,out:8,time:.93});
 // up along the lit towers, fast
-LIST.push({name:'Up the towers at night',no:12,px:1.5,sec:3,async set(){
-  town(.93);
+const LATE=.05; // the last light, with every lamp in the city on
+LIST.push({name:'Up the towers',no:13,px:1.5,sec:3,async set(){
+  town(SUNSET+LATE);
   this.pose=flight([[-60,13,45],[-59,22,43],[-55,38,42]],[[-24,14,4],[-24,20,2],[-24,22,0]],this.sec,.5);
   await settle(5)
-},each(){hold(.93)}});
+},each(){hold(SUNSET+LATE)}});
+// the whole city from the side of the pyramid. The logo goes over it
+LIST.push({name:'The city at twilight',no:13,px:1.5,sec:8,async set(){
+  town(SUNSET+LATE);
+  this.pose=flight([[-60,17,84],[-62,18.5,92],[-64,20,100]],[[-30,15,0],[-31,19,0]],this.sec,.5);
+  await settle(5)
+},each(){hold(SUNSET+LATE)}});
 
 LIST.push({name:'Atlantis',no:15,sec:12,async set(){
   plain(.45);
@@ -372,7 +394,7 @@ LIST.push({name:'Gathering by hand',no:6,sec:4,hands:true,async set(){
   G.grab=t>.4&&this.o.on&&this.o.hp>0
 }});
 
-LIST.push({name:'Fire glass by the lava',no:16,sec:6,hands:true,async set(){
+LIST.push({name:'Fire glass by the lava',no:6,sec:3.5,hands:true,async set(){
   plain(.42);
   // a clump of fire glass by the lava of Hearth Hollow, seen with the lava behind it
   const f=FLATS.L[0];
@@ -392,8 +414,9 @@ LIST.push({name:'Fire glass by the lava',no:16,sec:6,hands:true,async set(){
     const n=w.q-inView(new T.Vector3(w.x,w.y,w.z),new T.Vector3(w.o.x,w.o.y+.9*w.o.s,w.o.z),.8,1)*3;
     if(n>most){most=n;best=w}
   }
-  const o=this.o=best.o;
-  D.p.set(best.x,best.y,best.z);
+  const o=this.o=best.o,l=Math.hypot(best.x-o.x,best.z-o.z);
+  // a step to the left, past the big red flower that stands there
+  D.p.set(best.x-(best.z-o.z)/l*1.25,best.y+.25,best.z+(best.x-o.x)/l*1.25);
   D.yaw=Math.atan2(D.p.x-o.x,D.p.z-o.z);
   D.pit=Math.atan2(o.y+.7*o.s-D.p.y,2.9);
   const at=D.p.clone();
@@ -472,7 +495,7 @@ LIST.push({name:'The storm',no:1,storm:1,sec:4.8,async set(){
   const b=SHIP.b,S=SURFACE.SEA;
   // high over the tiny boat, so the city shows under it in the flash (STRIKES in storm.js), then down to the waves
   this.pose=flight([[b.x-45,S+21,b.z-25],[b.x-40,S+18,b.z-22],[b.x-34,S+13,b.z-19],[b.x-25,S+3,b.z-14]],
-    [[b.x,S+3.5,b.z],[b.x,S+3,b.z],[b.x,S+2,b.z],[b.x-4,S-3,b.z-2]],this.sec,.6);
+    [[b.x,S+7,b.z],[b.x,S+6,b.z],[b.x,S+3.5,b.z],[b.x-4,S-3,b.z-2]],this.sec,.6);
   const p=this.pose(0).p.clone();
   STORM.on(b,this.pose(2).p.clone());
   D.p.copy(p);
@@ -482,37 +505,49 @@ LIST.push({name:'The storm',no:1,storm:1,sec:4.8,async set(){
   STORM.step(t)
 },after:()=>STORM.light()});
 
-LIST.push({name:'Atlantis wakes up',no:2,sec:7.5,async set(){
+LIST.push({name:'Atlantis wakes up',no:2,sec:6.7,async set(){
   plain(.95);
   RUINS.go();
-  this.pose=flight(local(ATLANTIS,[[4,156,5],[2,122,8],[0,88,17]]),local(ATLANTIS,[[0,60,12],[0,20,18],[0,0,24]]),this.sec);
+  this.pose=flight(local(ATLANTIS,[[4,156,5],[1,118,10],[-11,66,40]]),local(ATLANTIS,[[0,60,12],[0,20,24],[0,-26,52]]),this.sec);
   await settle(8);
-  RUINS.wake=0
+  RUINS.wake=0;
+  RUINS.beam=.1;
+  const[x,z]=ATLANTIS.toWorld(-10,-14);
+  RUINS.star={x:-10,y:66,z:-14,reach:80,k:24,c:new T.Color('#9ff0dc'),w:new T.Vector3(x,66+ATLANTIS.PLAN.y,z)}
 },each(t){
   hold(.95);
   RUINS.wake=clamp((t-1.9)/2.4,0,1) // dark under the logo, then the lights come on
 }});
 
 LIST.push({name:'The first dome',no:3,sec:3.5,async set(){
-  // a small starter base: a glass dome, then a corridor, a room and a place to grow food
-  const P=[['farmdome',-7,1,0,{}],['hall',-5,1,1,{}],['roomL',-4,1,0,{'-4,1,2':'hatch','-3,1,0':'pano','-3,2,0':'pano','-4,2,0':'pano','-3,1,1':'pano','-3,2,1':'pano'}],['hall',-6,0,0,{}],['roomS',-6,-1,0,{'-6,-1,1':'pano','-6,-1,3':'pano'}]];
-  const y=Math.max(...P.flatMap(([t,i,k])=>cellsOf({t,i,k,l:0,r:0}).map(c=>LEVEL.seat(c[0],c[1])[0])))+1.1;
+  // a small starter base: a solid dome in the middle, the farm on one side, a big glass dome on the other, and a bedroom behind
+  const P=[['domeM',-6,2,0,{'-5,3,0':'hatch','-6,2,2':'solid'}],['hall',-7,2,1,{}],['domeF',-9,2,0,{}],['hall',-4,2,1,{}],['domeL',-3,1,0,{}],['hall',-2,4,0,{}],['domeS',-2,5,0,{'-2,5,1':'win'}]];
+  const STEPS=[0,1,3,5,7]; // how many of them stand after each beat
+  const y=Math.max(...P.flatMap(([t,i,k])=>cellsOf({t,i,k,l:0,r:0}).map(c=>LEVEL.seat(c[0],c[1])[0])))+.95;
   this.base=n=>{
     load({v:1,story:1,time:.42,best:0,b:n?[['turbine',-46,-2,0,0],['turbine',-50,20,0,0]]:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
-      base:{m:P.slice(0,n).map(([t,i,k,r,w])=>[t,i,k,0,y,r,w]),f:[],it:[],food:20}});
+      base:{m:P.slice(0,STEPS[n]).map(([t,i,k,r,w])=>[t,i,k,0,y,r,w]),f:[],it:[],food:20}});
+    // something to see through the glass: a living room, and beds full of ripe plants
+    for(const m of base.m){
+      if(m.t=='domeL')for(const q of FURNISH.plan(m,'live',3))addItem({...q,out:0,crop:0,age:0});
+      const[X,Z]=SKY.mid(m);
+      if(m.t=='domeF')['tomato','berry','pepper','tomato'].forEach((crop,i)=>{
+        addItem({t:'bedgrow',x:X+(i%2?1.5:-1.5),y:m.y0,z:Z+(i>1?1.3:-1.3),r:0,out:0,crop,age:CROPS[crop].time})
+      })
+    }
     swim();
     this.pose(this.t||0);
     D.p.copy(out.p);
     step(1/240)
   };
-  this.pose=flight([[-38,y+4.6,27],[-34,y+4.2,25],[-30,y+3.8,23]],[[-27,y+1.6,6],[-24.5,y+1.6,6]],this.sec);
+  this.pose=flight([[-29,y+7.8,36],[-26,y+7.2,36],[-23,y+6.6,35.5]],[[-26,y+.2,13],[-23,y+.2,13]],this.sec);
   this.n=0;
   this.base(0);
   await settle(5)
 },each(t){
   this.t=t;
   hold(.42);
-  const n=Math.min(5,Math.floor((t-.25)/BEAT+1+1e-6)); // one on every beat, the first as the shot is cut in
+  const n=Math.min(4,Math.floor((t-.25)/BEAT+1+1e-6)); // one on every beat, the first as the shot is cut in
   if(n>this.n)this.base(this.n=n)
 }});
 
@@ -534,7 +569,7 @@ LIST.push({name:'Life inside, the whale at the window',whale:1,no:4,px:1.5,sec:4
   const m=floorOf('twist',5),[x,y,z]=middle(m);
   this.pose=flight([[x-2.2,y+1.62,z+.4],[x-1.2,y+1.62,z+2.2],[x-.4,y+1.62,z+3.3]],[[x+2,y+2,z+30],[x-5,y+6.5,z+30]],this.sec,.6);
   await settle(6);
-  person(2,x-3.3,y,z+5.1,0,'stand');
+  person(2,x-2.7,y,z+4.1,0,'stand'); // at the window, but well inside it
   // the whale steers by where you are, so stand at the window
   D.dry=true;
   D.feet=y;
@@ -575,12 +610,11 @@ LIST.push({name:'The sub turns at sunset',no:9,px:1.5,sec:4.5,async set(){
   for(let i=0;i<110;i++)FLYBY.step(1/60)
 }});
 
-LIST.push({name:'The fallen giant',no:11,sec:2.75,async set(){
+LIST.push({name:'The sunken harbor',no:11,sec:2.75,async set(){
   plain(.42);
   PORT.go();
-  const w=(...q)=>{const[a,b,c]=COLOSSUS.at(...q),[x,z]=HARBOR.toWorld(a,c);return[x,HARBOR.PLAN.y+b,z]};
-  this.pose=flight([w(.8,7.4,2.2),w(.6,7.45,1.9),w(.4,7.5,1.6)],[w(0,7.45,.2),w(0,7.5,.2)],this.sec);
-  await settle(8)
+  this.pose=flight(local(HARBOR,[[-10,158,43],[-6,149,40],[-2,141,37]]),local(HARBOR,[[6,60,16],[7,56,16]]),this.sec);
+  await settle(9)
 },each(){hold(.42)}});
 
 LIST.push({name:'A plane on the carrier',no:11,sec:2.75,async set(){
@@ -591,15 +625,31 @@ LIST.push({name:'A plane on the carrier',no:11,sec:2.75,async set(){
   await settle(8)
 },each(){hold(.42)}});
 
+// 12: more to find. In through the lion gate, then the whole mountain from the canal
+const eden=(P,L)=>[P,L].map(q=>q.map(([a,y,b])=>{const[x,z]=BABYLON.toWorld(a,b);return[x,y+BABYLON.PLAN.y,z]}));
+LIST.push({name:'The lion gate',no:12,sec:3,async set(){
+  plain(.42);
+  EDEN.go();
+  this.pose=flight(...eden([[0,-23,158],[0,-22,146],[0,-19,133]],[[0,8,60],[0,9,50]]),this.sec);
+  await settle(9)
+},each(){hold(.42)}});
+LIST.push({name:'The Hanging Gardens',no:12,sec:3,async set(){
+  plain(.42);
+  EDEN.go();
+  this.pose=flight(...eden([[127,-19,112],[121,-14,106],[113,-7,100]],[[80,-19,20],[70,-12,14]]),this.sec);
+  await settle(9)
+},each(){hold(.42)}});
+
 LIST.push({name:'Glowing willows',no:11,sec:2.75,async set(){
   plain(.42);
   UNDER.go('wood');
   const w=(...q)=>UNDER.world(...q).toArray();
-  this.pose=flight([w(27,-25,0),w(33,-26,.5),w(39,-26.6,1)],[w(60,-30,3),w(66,-30,3)],this.sec);
+  // towards the big blue willow in the middle. The lake stays a secret (Tyler, Dec 28)
+  this.pose=flight([w(63,-27.5,4),w(66,-28,.5),w(69,-28,-3)],[w(80,-27,-13),w(81,-26.5,-13)],this.sec);
   await settle(8)
 },each(){hold(.42)}});
 
-LIST.push({name:'Your city at night',no:12,px:1.5,sec:14,async set(){
+LIST.push({name:'Your city at night',no:18,px:1.5,sec:14,async set(){
   town(.93);
   const m=floorOf('twist',5),[x,y,z]=middle(m),a=-.45,s=Math.sin(a),c=Math.cos(a),far=(d,u,q=0)=>[x+s*d+c*q,y+u,z+c*d-s*q];
   // from someone at a window all the way out. The last seconds hardly move: the logo goes there
@@ -703,6 +753,7 @@ function save9(blob,name){
 }
 // to: takes the frames instead of the video file, for stills.js and tests: {take(first,shot,frame),wide,failed(shot,error)}
 async function film(which,live,to){
+  const seats=[...RIDERS.TUNE.see];
   if(api.on||!FILM.on)return;
   save();
   mine=dump();
@@ -710,11 +761,13 @@ async function film(which,live,to){
   let q=null,end='';
   halt=false;
   api.on=api.rush=true;
+  RIDERS.TUNE.see.fill(130); // people in the trains show from further off
   try{
-    q=live?null:to||await camera(which.length>4?28e6:5e7); // all of them have to stay under 400 MB
+    q=live?null:to||await camera(which.length>4?32e6:5e7); // all of them have to stay under 400 MB
     if(!live&&!q)throw Error('This computer has no way to make the video file. Hold Shift with the number and record the screen instead.');
     if(!live){
       api.wide=to?to.wide:W;
+      api.tall=to&&to.tall||0; // upright, for clips.js
       made=0;
       total=which.reduce((a,i)=>a+frames(shotOf(i)),0);
       began=performance.now();
@@ -743,7 +796,10 @@ async function film(which,live,to){
   }finally{
     api.pose=null;
     FLYBY.end();
+    seats.forEach((n,i)=>{RIDERS.TUNE.see[i]=n});
     RUINS.wake=null;
+    RUINS.beam=1;
+    RUINS.star=null;
     for(const d of SWIMMERS.pod.L)d.star=null;
     G.grab=false;
     if(FILM.on)FILM.stop();
@@ -753,7 +809,7 @@ async function film(which,live,to){
     STORM.off();
     load(mine);
     mine=null;
-    api.wide=0;
+    api.wide=api.tall=0;
     api.k=2;
     api.hands=false;
     card.hidden=true;
@@ -781,7 +837,7 @@ function keys(e){
   if(first)pick(10+d,live);
   else if(d==1){
     first=1;
-    tell('Shot 1, or a second number for 10 to 16');
+    tell('Shot 1, or a second number for 10 to 18');
     late=setTimeout(()=>{tell('');pick(1,live)},900)
   }else pick(d,live);
   return true
