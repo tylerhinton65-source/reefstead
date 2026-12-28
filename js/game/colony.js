@@ -102,6 +102,7 @@ const inView=p=>{
   return d<3||d<40&&viewF.intersectsSphere(body.set(va0.set(p.x,p.y+.9,p.z),1.2))
 };
 const body=new T.Sphere;
+const BEDWALK=45,LONGWALK=90; // seconds on the way, to bed and to anywhere else. On the way to bed, from the second on just out of view is enough
 const STUCK=4; // times in a row they found no way, about half a minute
 let crampedAt=-1e9;
 function crammed(c){
@@ -257,6 +258,12 @@ function walkOn(c,g,dt){
     if(g.b)g.path.push(g.to.clone());
     g.i=1
   }
+  // a long way through a big city: once they have walked for a while and you can't see them, they are there. Otherwise some walk half the night
+  if(!c.ride){
+    g.on=(g.on||0)+dt;
+    const bed=!!c.spot&&c.spot.pose=='sleep',seen=bed&&g.on>LONGWALK?inView:seenAt;
+    if(g.on>(bed?BEDWALK:LONGWALK)&&!seen(c.p)&&!seen(g.to)){c.p.copy(g.to);return true}
+  }
   c.pose='walk';
   const to=g.path[g.i];
   if(!to)return true;
@@ -292,7 +299,7 @@ function swimLeg(c,g,dt){
   c.pose='swim';
   if(all<.3){c.speed=0;return true}
   // not getting closer: go higher, and after three tries just be there
-  if(g.best==null||all<g.best-.5){g.best=all;g.stall=0}else if((g.stall=(g.stall||0)+dt)>7){
+  if(g.best==null||all<g.best-.5){g.best=all;g.stall=0}else if((g.stall=(g.stall||0)+dt)>(h<9?3:7)){
     g.stall=0;
     g.best=all;
     g.lift=(g.lift||0)+7;
@@ -302,14 +309,15 @@ function swimLeg(c,g,dt){
     }
   }
   let y=to.y;
-  if(h>4.5||g.lift&&h>2.5){
+  if(h>4.5||g.lift&&h>.8){
     y=Math.max(H(p.x,p.z),H(p.x+ux*3,p.z+uz*3),H(p.x+ux*6,p.z+uz*6))+2.4+(g.lift||0);
     for(const s of[0,4]){
       const X=p.x+ux*s,Z=p.z+uz*s;
       for(const b of feetL)if(Math.hypot(b.x-X,b.z-Z)<b.r+1.6)y=Math.max(y,b.y+b.h+1.4);
       for(const b of city.b)if(TYPES[b.t].h<9&&Math.hypot(b.x-X,b.z-Z)<TYPES[b.t].r+1.2)y=Math.max(y,b.y+(b.high||TYPES[b.t].h)+1)
     }
-    y=mix(Math.max(y,to.y),to.y,ss(9,4.5,h))
+    // a door can be in a narrow gap, beside the sub dock for one. Then they stay up until they are right above it
+    y=mix(Math.max(y,to.y),to.y,g.lift?ss(2.4,.8,h):ss(9,4.5,h))
   }
   const v=TUNE.swim*clamp(all/2.2,.22,1),e=clamp((y-p.y)*1.1,-2.6,2.6),k=Math.min(1,dt*2.6);
   c.v.x=mix(c.v.x,ux*v,k);
