@@ -90,10 +90,12 @@ function floor(m,x,z,pad){
   if(s.in){const d=Math.hypot(u,v);if(d<s.in+pad*.5)return Math.abs(u)<.95-pad*.4&&v<-5&&v>-s.in-1}
   return s.grand!==0||Math.hypot(u-GARDEN[0],v-GARDEN[1])>TREE+pad*.5
 }
+// a slim column by the glass, or closer than r to the middle of one
+const post=(m,u,v,r=.27)=>!!m.posts&&m.posts.some(p=>Math.hypot(u-p[0],v-p[1])<r);
 function stand(m,x,z){
   if(!SKYP(m.t))return true;
   const[u,v]=own(m,x,z);
-  if(m.plan&&HOMES.hit(m,u,v,.25))return false;
+  if(m.plan&&HOMES.hit(m,u,v,.25)||post(m,u,v))return false;
   if(floor(m,x,z,.55))return true;
   return out(m,u,v)>-.6-(SKYP(m.t).pad||0)&&lane(m,x,z,.58,SKYP(m.t).soft?.2:1,/door/)
 }
@@ -674,5 +676,5 @@ function sample(g,t,ghost){
   o.position.set(GARDEN[0],0,GARDEN[1]);
   g.add(o)
 }
-return{inWall,lane,THEME,GLASS,windows,fill,planned,themes,port,ports,face,solid,stand,holds,bowl,water,fit,spans,liftAt,lifts,isLift,fits,tall,topOf,grow,raise,above,spec,stacks,walls,furnish,aimLift,go,ask,levelOf,doorOf,ride:ride1,step,held,sample,mid,own,world,has}
+return{inWall,lane,THEME,GLASS,windows,fill,planned,themes,port,ports,face,solid,stand,holds,bowl,water,fit,spans,liftAt,lifts,isLift,fits,tall,topOf,grow,raise,above,spec,stacks,walls,furnish,aimLift,go,ask,levelOf,doorOf,ride:ride1,step,held,sample,mid,own,post,world,has}
 })();

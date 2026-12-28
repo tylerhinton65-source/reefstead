@@ -223,7 +223,9 @@ function refreshBase(){
     if(j==m.j)continue;
     m.j=j;
     if(m.g){scene.remove(m.g);freeB(m.B)}
-    m.B=kitB(buildModule(s));
+    const k=buildModule(s);
+    m.posts=k.posts;
+    m.B=kitB(k);
     m.g=panes(build(m.B));
     const[w,d]=dims(m.t,m.r);
     for(const[leaves,y]of[[m.B.pl,m.B.soil],[m.B.pl2,m.B.soil2]])if(leaves){ // what grows on a terrace or a balcony, only up close

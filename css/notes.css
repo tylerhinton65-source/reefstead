@@ -6,13 +6,20 @@
 .notes #boot #logo{display:block;width:min(480px,82vw,62vh);height:auto;margin:0 auto 18px}
 /* the title is in the picture. The words stay for screen readers */
 .notes #boot h1{position:absolute!important;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
-.notes #garden .city{position:absolute;left:-2%;top:-2%;width:104%;height:104%;object-fit:cover;object-position:62% 60%;animation:drift 32s ease-in-out infinite alternate}
+.notes #garden .city{position:absolute;left:-2%;top:-2%;width:104%;height:104%;object-fit:cover;object-position:62% 60%;animation:closer 24s linear both}
+@keyframes closer{from{transform:scale(1)}to{transform:scale(1.07)}}
+.notes #garden .places .city{transition:opacity 1.6s}
+/* the first one is there at once */
+.notes #garden .places .city:only-child{transition-duration:.6s}
 .notes #garden .shade{background:linear-gradient(#03182c33,#03182c00 40%,#03182c80)}
-/* the picture stays behind the menu, and stands still there: sliding it by parts of a pixel softens fine lines */
-.notes #boot.ready #garden .city{animation:none}
-.notes #boot.ready #garden{opacity:1;visibility:visible}
+/* until the living menu is ready, the last place stays behind the menu */
+.notes #boot.ready #garden{opacity:1;visibility:visible;transition:opacity 1.6s,visibility 0s}
+/* the living menu is drawn by the game itself, behind everything (js/game/lobby.js). "lively" stays once it has been there */
+.notes.lively #boot.ready #garden{opacity:0;visibility:hidden;transition:opacity 1.6s,visibility 0s 1.6s}
+/* the opening pauses behind it when you come from there */
+.notes.alive #office{display:none}
 
-/* loading: the city is the picture. The logo sits above it, and a slim glass bar runs along the sea floor */
+/* loading: the places are the picture. The logo sits above it, and a slim glass bar runs along the sea floor */
 .notes #boot:not(.ready){display:flex;flex-direction:column;align-items:center;padding:clamp(14px,5vh,56px) 20px clamp(12px,3.5vh,36px)}
 .notes #boot:not(.ready) #logo{width:min(380px,66vw,52vh);margin:0 auto auto}
 .notes #boot:not(.ready) #garden .shade{background:linear-gradient(#03182c33,#03182c00 30%,#03182c00 72%,#03182ccc)}
@@ -54,12 +61,12 @@
 html:not(.notes) #bQuit{display:none}
 /* the options, opened from the main menu: the pause menu without what belongs to a game in progress */
 body.menu #menu{z-index:10}body.menu #menu~#shade{z-index:9}
-body.menu #menu :is(#mSave,#mSaved,#mUnstuck,#mDev,#mHome,#mQuit,#mUI,#mShow,#mMode,#mAgain,#mOffice,.sandy){display:none!important}
+body.menu #menu :is(#mSave,#mSaved,#mUnstuck,#mDev,#mHome,#mQuit,#mUI,#mShow,#mTree,#mMode,#mAgain,#mOffice,.sandy){display:none!important}
 @media(max-width:760px){
   .notes #boot.ready{justify-content:center;padding:16px}
   .notes #boot.ready #logo{margin:0 auto 18px}
   .notes #boot.ready :is(#modes,#bootRow){margin-left:auto;margin-right:auto}
-  .notes #garden .city{object-position:46% 100%}
+  .notes #garden .menu{object-position:46% 100%}
 }
 /* a low window, or a phone on its side */
 @media(max-height:560px){
