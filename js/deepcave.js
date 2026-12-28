@@ -6,7 +6,7 @@
      wood    the Lantern Wood: mushrooms as tall as houses. Some caps hold air
      vault   the crystal vault: beams of crystal from wall to wall
      lake    the Starry Lake: air under a ceiling of glowworms, islands to walk on, a waterfall with a room behind it
-     river   the River of Light: a tunnel whose water carries you from the lake to the vault
+     river   the River of Light: a tunnel whose water carries you from the vault to the lake
    cav(x,y,z): below 0 is open water or air, above 0 is rock. The mesh, the walls you bump into and the spots of all plants come from it. */
 const DEEPKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{Kit,hash}=MODELS,n3=PLACES.n3;
@@ -25,7 +25,7 @@ const ROOMS=[WOOD,VAULT,LAKE];
 const SHAFT=[[-.4,2.5,-1.2,1.75],[-.4,-6.5,-1.2,1.9],[3.5,-12,-3.5,2.3],[10,-17,-3,2.7],[17,-22,1,3.2],[25,-26,0,3.8]];
 const GATE=[[94,-39,16,6],[106,-45,23,5],[118,-51,30,5.5]];
 const DIVE=[[57,-40,-30,6],[59,-46,-46,5],[65,-47,-62,5.5],[70,-46,-74,6]];
-const RIVER=[[112,-50,-100,4.5],[126,-52,-92,3.6],[139,-54,-76,3.4],[137,-56,-56,3.3],[147,-57,-37,3.4],[158,-59,-19,3.3],[151,-59,0,3.3],[143,-58,14,3.6],[138,-57,26,4]];
+const RIVER=[[138,-57,26,4],[143,-58,14,3.6],[151,-59,0,3.3],[158,-59,-19,3.3],[147,-57,-37,3.4],[137,-56,-56,3.3],[139,-54,-76,3.4],[126,-52,-92,3.6],[112,-50,-100,4.5]];
 const NOOK=[[74,-37,-142,3.2],[75,-36.5,-153,5.2]];
 const TUNNELS=[SHAFT,GATE,DIVE,RIVER,NOOK];
 // what holds the roof up: [x,z,radius]

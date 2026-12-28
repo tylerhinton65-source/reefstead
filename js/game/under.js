@@ -431,7 +431,8 @@ api.float=(p,v,dt,want)=>{
     SOUND.play('splash')
   }
 };
-// the river carries you along
+// the river carries you along, from the crystal vault to the lake. Swim against it and it gives way: nobody is ever pushed back
+let yields=1;
 api.flow=(p,dt,hit)=>{
   if(!live||!open)return;
   const x=p.x-O.x,y=p.y-O.y,z=p.z-O.z,L=K.RIVER;
@@ -442,7 +443,9 @@ api.flow=(p,dt,hit)=>{
     if(d<best){best=d;b=[a,c,t]}
   }
   if(best>4.6||!b)return;
-  const[a,c,t]=b,l=Math.hypot(c[0]-a[0],c[1]-a[1],c[2]-a[2]),k=ss(4.6,2.5,best)*5.2*dt;
+  const[a,c,t]=b,l=Math.hypot(c[0]-a[0],c[1]-a[1],c[2]-a[2]),w=D.v,up=(w.x*(c[0]-a[0])+w.y*(c[1]-a[1])+w.z*(c[2]-a[2]))/l;
+  yields=mix(yields,up<-.4?.05:1,Math.min(1,dt*4));
+  const k=ss(4.6,2.5,best)*5.2*yields*dt;
   // along the tunnel, and gently back to its middle
   vB.set((c[0]-a[0])/l*k+(mix(a[0],c[0],t)-x)*dt*.35,(c[1]-a[1])/l*k+(mix(a[1],c[1],t)-y)*dt*.35,(c[2]-a[2])/l*k+(mix(a[2],c[2],t)-z)*dt*.35);
   for(const e of['x','y','z']){const o=p[e];p[e]+=vB[e];if(hit(p.x,p.y,p.z))p[e]=o}
@@ -517,7 +520,7 @@ function mirror(){
   mir.up.copy(vB);
   mir.lookAt(vA.add(rP));
   mir.updateMatrixWorld();
-  uw.uM.value.copy(mA.makeScale(-1,1,1)).multiply(mir.projectionMatrix).multiply(mir.matrixWorldInverse);
+  uw.uM.value.copy(mir.projectionMatrix).multiply(mir.matrixWorldInverse);
   const was=[lake.visible,cam.visible,specks.visible];
   lake.visible=cam.visible=specks.visible=false;
   u.uClip.value=LV-.05;
@@ -551,14 +554,9 @@ api.step=(dt,t)=>{
   if(!made){
     if(!inside&&(far>MAKE||menuUp))return;
     work||=make();
-<<<<<<< HEAD
-    const t0=performance.now(),ms=api.now||inside&&y<DOWN?1e9:inside?25:far<60?10:5;
+    const t0=performance.now(),ms=api.now||inside&&y<DOWN?1e9:budget(inside?25:far<60?10:5);
     // the crack in the floor is never seen without its walls: if you got here faster than they were made, they come first
     while(performance.now()-t0<ms||!door&&far<60){
-=======
-    const t0=performance.now(),ms=api.now||inside&&y<DOWN?1e9:budget(inside?25:far<50?10:5);
-    while(performance.now()-t0<ms){
->>>>>>> 30e0a46fed0b1979953df5adcf44ca4598d8a40a
       if(work.next().done){
         made=true;
         work=null;
