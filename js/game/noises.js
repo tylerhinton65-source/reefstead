@@ -36,6 +36,8 @@ function machines(){
 function company(){
   const p=cam.position,by=(L,d,n)=>L.filter(q=>q.on!==false&&q.p.distanceToSquared(p)<d*d).length>=n;
   if(by(SEALIFE.lions.L,20,1)||by(SWIMMERS.pod.L,24,1))return'leap';
+  if(by([SEALIFE.mahis.lead],18,1))return'shirt';
+  if(by([SEALIFE.tunas.lead],22,1))return'rush';
   return JELLIES.kin.visible&&by(JELLIES.cave,14,2)||by(jelly.userData.L,20,2)?'jelly':''
 }
 function rungs(on,p){

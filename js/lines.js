@@ -3,6 +3,7 @@
    Each list is shuffled and used up before a line comes round again. Keep lines short, dry and kind, with no names or
    numbers that change, so that every one can be recorded. The computer teases, but it is on your side.
    Her name is PAM, Personal Aquatic Manager (Tyler, Dec 27 2026).
+   Her voice (Tyler's pick, Dec 28 2026): a warm Northern English woman with a light computer sound. One sentence a thought: a pause follows each.
    After changing lines run tools/record-voice.py, which records the new ones into voice/. Until then the computer's own voice says them.
    FRIENDLY (Tyler, Dec 27 2026: "make PAM sound more friendly, and talk way less often"): she likes you and is glad you are here. She jokes about
    herself, the crab or the old office, never at your expense. A warning is calm, says what helps, and trusts you to do it.

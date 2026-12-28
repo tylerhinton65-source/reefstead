@@ -1,20 +1,30 @@
 #!/usr/bin/env python3
-"""Records what the base computer says (js/lines.js) into voice/, one small mp3 a line, with a light machine effect,
-and the radio in the opening, without it. What the people there say, and your own yell, is recorded by record-people.py.
+"""Records what the base computer says (js/lines.js) into voice/, one small mp3 a line, and the radio in the opening.
+What the people there say, and your own yell, is recorded by record-people.py.
 Run it after adding or changing lines: only new ones are recorded, and clips no line uses any more are deleted.
 
-  python3 -m venv /tmp/v && /tmp/v/bin/pip install kokoro-onnx onnx soundfile scipy
-  /tmp/v/bin/python tools/record-voice.py            (needs node and ffmpeg)
-  add --all to record everything again, for example after changing VOICE, or --office for just the radio
+  python3 -m venv /tmp/q/v && /tmp/q/v/bin/pip install qwen-tts faster-whisper scipy pyworld "setuptools<81" kokoro-onnx onnx
+  HF_HUB_DISABLE_XET=1 /tmp/q/v/bin/python tools/record-voice.py            (needs node and ffmpeg, about half a minute a line)
+  add --all to record everything again, --sound to only do the computer sound again from the takes kept in /tmp (it records the ones that are missing),
+  or --office for just the radio
 
-The voice is Kokoro (Apache 2.0, fine in a game that is sold). Its 325 MB model is fetched once into /tmp and never
-goes in the repo. A line without a clip still works: the game falls back to the voice built into the computer."""
-import json,os,subprocess,sys,urllib.request
-import numpy as np,onnx,onnxruntime as ort,soundfile as sf
+PAM is Tyler's pick from samples (Dec 28 2026): "Northern light computer", a warm woman from Yorkshire who talks to you like
+somebody who likes you, with a little machine laid over it. Nobody real is behind her: she was described in words to
+Qwen3-TTS (Apache 2.0, fine in a game that is sold), and that one recording is tools/voices/pam.mp3, so a new line comes out
+in the same voice. A line is said again until a listener (Whisper) hears the right words.
+The radio is Kokoro (Apache 2.0 too). The models are fetched once into /tmp and never go in the repo.
+A line without a clip still works: the game falls back to the voice built into the computer."""
+import difflib,json,os,re,subprocess,sys,urllib.request
+import numpy as np,soundfile as sf
 from scipy import signal
-from kokoro_onnx.tokenizer import Tokenizer
 
-VOICE,SPEED='bf_emma',.98
+# what PAM says in tools/voices/pam.mp3, how high she speaks (Hz), and how much machine is in her voice, 0 to 1
+SAID=("Welcome home. You have zero meetings today. I checked twice, because it makes me happy. You're still cutting iron by hand. "
+      "It's very noble. Let the machine do it. I'd help, but I have no arms. Thirty seconds of oxygen. Up is a lovely direction.")
+PITCH=194
+MACHINE=.3
+TAKES=4
+RAW='/tmp/pam-takes/'
 # the radio in the opening (OFFICETALK in js/lines.js): voice, speed, and how long they stop between two thoughts next to
 # the base computer. More than one voice is said together. The people themselves are in record-people.py
 WHO={'radio':(('am_puck',),1.05,.6)}
@@ -34,6 +44,7 @@ def fetch(name):
 
 def model():
     """the voice, also telling how long each sound lasts: it works that out inside but doesn't hand it over"""
+    import onnx,onnxruntime as ort
     m=onnx.load(fetch('onnx/model.onnx'))
     m.graph.output.append(onnx.helper.make_empty_tensor_value_info('/encoder/Clip_output_0'))
     return ort.InferenceSession(m.SerializeToString(),providers=['CPUExecutionProvider'])
@@ -45,8 +56,9 @@ def name(text):
     return format(h,'08x')
 
 # she says one thought at a time and stops to think in between. In seconds:
-BEAT=.35        # added between two thoughts
-JOKE=.6         # added before the last one, which is mostly the joke
+BEAT=.5         # between two thoughts
+JOKE=.8         # before the last one, which is mostly the joke
+RADIO=(.35,.6)  # the same for the radio, added to the gaps it has
 HURRY=.75       # warnings that can't wait take this share of a pause
 URGENT=('air','airmin','airlast','airend','leak','seam','blackout','nopower','fuse','fusewarn','clog','clogwarn','current','currentwarn')
 
@@ -72,7 +84,7 @@ def think(x,spans,said,share=1):
         if i:p[:120]*=np.linspace(0,1,120)
         if i<len(at):p[-240:]*=np.linspace(1,0,240)
         parts.append(p)
-        if i<len(at):parts.append(np.zeros(int(SR*share*(JOKE if i==len(at)-1 else BEAT))))
+        if i<len(at):parts.append(np.zeros(int(SR*share*RADIO[i==len(at)-1])))
     return trim(np.concatenate(parts))
 
 def trim(x):
@@ -85,25 +97,120 @@ def trim(x):
     x[-960:]*=np.linspace(1,0,960)
     return x
 
-def effect(x):
-    """two copies a hair off pitch, a very short metallic echo, clean top, no boom, and a small room"""
-    x=np.concatenate([x,np.zeros(int(SR*.35))])
-    i=np.arange(len(x));t=i/SR
-    copy=lambda d,r,ph:np.interp(i-(d+.0011*np.sin(2*np.pi*r*t+ph))*SR,i,x,left=0)
-    y=x+.42*copy(.011,.7,0)+.36*copy(.017,.9,2)
+def words(t):
+    t=t.lower().replace('...',' ').replace('-',' ')
+    for a,b in(('60','sixty'),('30','thirty'),('10','ten'),('okay','ok')):t=t.replace(a,b)
+    return re.sub(r"[^a-z ]",'',t).split()
+
+def pauses(x,text,heard,share=1):
+    """every gap between two thoughts the same length, and a longer one before the last. heard: Whisper's words with their times"""
+    H=[''.join(words(w.word)) for w in heard]
+    M={a+k:b+k for a,b,c in difflib.SequenceMatcher(None,words(text),H,False).get_matching_blocks() for k in range(c)}
+    ends=np.cumsum([len(words(q)) for q in re.split(r'(?<=[.?!]) ',text)])[:-1]-1
+    env=np.convolve(np.abs(x),np.ones(480)/480,'same')
+    out=[]
+    pos=0
+    for j,e in enumerate(ends):
+        i=M.get(e,M.get(e+1,0)-1)
+        if i<0 or i+1>=len(heard):continue
+        a,b=(int((heard[k].start+heard[k].end)/2*SR) for k in(i,i+1))
+        # the longest quiet stretch between the middles of the two words
+        best=(0,0)
+        start=None
+        for k,q in enumerate([*(env[a:b]<.03*env.max()),False]):
+            if q and start is None:start=k
+            if not q and start is not None:
+                if k-start>best[1]-best[0]:best=(start,k)
+                start=None
+        if best[1]-best[0]<.04*SR:continue
+        A,B=a+best[0],a+best[1]
+        keep=min(int(.09*SR),(B-A)//2)
+        p=x[pos:A+keep].copy()
+        p[-keep:]*=np.linspace(1,0,keep)
+        out+=[p,np.zeros(max(0,int((JOKE if j==len(ends)-1 else BEAT)*share*SR)-2*keep))]
+        x=x.copy()
+        x[B-keep:B]*=np.linspace(0,1,keep)
+        pos=B-keep
+    return np.concatenate([*out,x[pos:]])
+
+def level(y,to=.17):
+    """the same loudness for every line, without clipping"""
+    return np.tanh(y/np.sqrt(np.mean(y[np.abs(y)>.05*np.abs(y).max()]**2))*to)*.95
+
+def computer(x,much=MACHINE):
+    """her voice taken apart and put together again: steps between the notes, less breath, a quiet copy an octave up,
+    a very short metallic echo, less chest and more small speaker, and a small room. She still talks like a person"""
+    import pyworld as pw
+    x=np.concatenate([np.zeros(600),x,np.zeros(int(SR*.4))]).astype(np.float64)
+    f,t=pw.harvest(x,SR,f0_floor=80,f0_ceil=600)
+    f=pw.stonemask(x,f,t,SR)
+    tone=pw.cheaptrick(x,f,t,SR)
+    breath=pw.d4c(x,f,t,SR)
+    note=12*np.log2(np.maximum(f,1)/440)
+    f=np.where(f>0,440*2**((note+(np.round(note)-note)*(.35+.6*much))/12),0)
+    fit=lambda y:level(np.pad(y[:len(x)],(0,max(0,len(x)-len(y)))))
+    v=fit(pw.synthesize(f,tone,breath**(1+1.2*much),SR))
+    high=fit(pw.synthesize(f*2,tone,breath**2,SR))
+    i=np.arange(len(x))
+    late=np.interp(i-(.013+.0009*np.sin(2*np.pi*.8*i/SR))*SR,i,v,left=0)
+    y=(.62-.5*much)*level(x)+(.38+.5*much)*v+(.03+.09*much)*high+(.1+.24*much)*late
     c=np.zeros_like(y)
-    for d,g in((.0043,.34),(.0071,-.24),(.0113,.17)):
+    for d,g in((.0043,.3),(.0071,-.2)):
         k=int(d*SR)
-        c[k:]+=g*y[:-k]
-    y=y+c+.1*x*np.sin(2*np.pi*62*t)
-    y=signal.sosfilt(signal.butter(2,170,'highpass',fs=SR,output='sos'),y)
-    y=y+.45*signal.sosfilt(signal.butter(1,2600,'highpass',fs=SR,output='sos'),y)
-    n=int(SR*.3)
-    room=np.random.default_rng(4).standard_normal(n)*np.exp(-np.arange(n)/SR/.055)
-    y=y+.13*signal.fftconvolve(y,room/np.sqrt((room**2).sum()))[:len(y)]
-    # the same loudness for every line, without clipping
-    loud=np.sqrt(np.mean(y[np.abs(y)>.05*np.abs(y).max()]**2))
-    return np.tanh(y/loud*.17)*.95
+        c[k:]+=g*(.25+.75*much)*y[:-k]
+    y=signal.sosfilt(signal.butter(2,130,'highpass',fs=SR,output='sos'),y+c)
+    y=y-(.3+.3*much)*signal.sosfiltfilt(signal.butter(1,320,'lowpass',fs=SR,output='sos'),y)
+    y=y+(.5+.7*much)*signal.sosfiltfilt(signal.butter(1,2200,'highpass',fs=SR,output='sos'),y)
+    n=int(SR*.25)
+    room=np.random.default_rng(4).standard_normal(n)*np.exp(-np.arange(n)/SR/.05)
+    return level(y+.1*signal.fftconvolve(y,room/np.sqrt((room**2).sum()))[:len(y)])
+
+def listener():
+    from faster_whisper import WhisperModel
+    ear=WhisperModel('base.en',compute_type='int8')
+    def hear(x):
+        return [w for s in ear.transcribe(signal.resample_poly(x,2,3).astype(np.float32),word_timestamps=True)[0] for w in s.words]
+    return hear
+
+def pam(todo,urgent):
+    """record these lines ({clip name: words}), or only do the sound of kept takes again"""
+    import pyworld as pw
+    os.makedirs(RAW,exist_ok=True)
+    hear=listener()
+    say=None
+    for h,t in todo.items():
+        raw=f'{RAW}{h}.wav'
+        if '--sound' in sys.argv and os.path.exists(raw):x=sf.read(raw)[0]
+        else:
+            if not say:
+                import torch
+                from qwen_tts import Qwen3TTSModel
+                m=Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-Base',device_map='cpu',dtype=torch.bfloat16)
+                me=m.create_voice_clone_prompt(ref_audio=os.path.join(ROOT,'tools/voices/pam.mp3'),ref_text=SAID)
+                def say(t,i):
+                    torch.manual_seed(i+1)
+                    long=int((3+len(t)*.1)*12.5) # 12.5 steps a second. Without a limit it sometimes never stops
+                    return trim(np.asarray(m.generate_voice_clone(text=t,language='English',voice_clone_prompt=me,max_new_tokens=long)[0][0],dtype=np.float64))
+            best=(-9,None,'')
+            for i in range(TAKES):
+                x=say(t,i)
+                got=' '.join(w.word.strip() for w in hear(x))
+                f=pw.harvest(x,SR,f0_floor=80,f0_ceil=600)[0]
+                off=abs(12*np.log2(np.median(f[f>0])/PITCH))
+                like=difflib.SequenceMatcher(None,words(t),words(got),False).ratio()-.04*max(0,off-2)-.5*(len(x)/SR>2.5+len(t)*.1)
+                if like>best[0]:best=(like,x,got)
+                if like>.97:break
+            x=best[1]
+            sf.write(raw,x,SR)
+            print(f'{h} {best[0]:.2f} {len(x)/SR:.1f}s, take {i+1}: {t} | {best[2]}',flush=True)
+        x=pauses(x,t,hear(x),HURRY if t in urgent else 1)
+        save(computer(x),f'{OUT}/{h}.mp3')
+
+def save(x,to):
+    wav=f'/tmp/line-{os.path.basename(to)}.wav'
+    sf.write(wav,x,SR)
+    subprocess.check_call(['ffmpeg','-loglevel','error','-y','-i',wav,'-map_metadata','-1','-b:a','40k',to])
+    os.remove(wav)
 
 def radio(x):
     """a small old speaker: no lows, no highs, a little overdriven, with some hiss"""
@@ -126,12 +233,17 @@ def main():
     os.makedirs(OUT,exist_ok=True)
     for f in os.listdir(OUT):
         if f.endswith('.mp3') and f[:-4] not in want:os.remove(os.path.join(OUT,f))
-    todo={h:t for h,t in want.items() if '--all' in sys.argv or '--office' in sys.argv and t in by or not os.path.exists(f'{OUT}/{h}.mp3')}
+    todo={h:t for h,t in want.items() if '--all' in sys.argv or '--sound' in sys.argv and t not in by or '--office' in sys.argv and t in by or not os.path.exists(f'{OUT}/{h}.mp3')}
     people=[h for h,t in todo.items() if by.get(t,'radio') not in WHO]
     for h in people:
         if not os.path.exists(f'{OUT}/{h}.mp3'):print('for record-people.py:',todo[h])
         del todo[h]
     if not todo:return print('nothing new to record')
+    hers={h:t for h,t in todo.items() if t not in by}
+    if hers:pam(hers,urgent)
+    todo={h:t for h,t in todo.items() if t in by}
+    if not todo:return print(len(hers),'recorded,',len(want),'in all')
+    from kokoro_onnx.tokenizer import Tokenizer
     run=model()
     key=[q.name for q in run.get_inputs()]
     vocab=json.load(open(fetch('tokenizer.json')))['model']['vocab']
@@ -143,17 +255,11 @@ def main():
         x,spans=run.run(None,{key[0]:np.array([ids],dtype=np.int64),key[1]:style[min(len(said),509)],key[2]:np.array([speed],dtype=np.float32)})[:2]
         return np.squeeze(x).astype(np.float64),spans,said
     for h,t in todo.items():
-        if t in by:
-            voices,speed,share=WHO[by[t]]
-            all=[think(*read(t,v,speed),share) if share else trim(read(t,v,speed)[0]) for v in voices]
-            x=np.zeros(max(map(len,all)))
-            for a in all:x[:len(a)]+=a/np.abs(a).max()
-            sf.write(HERE+'line.wav',radio(x),SR)
-            subprocess.check_call(['ffmpeg','-loglevel','error','-y','-i',HERE+'line.wav','-map_metadata','-1','-b:a','40k',f'{OUT}/{h}.mp3'])
-            continue
-        x,spans,said=read(t,VOICE,SPEED)
-        sf.write(HERE+'line.wav',effect(think(x,spans,said,HURRY if t in urgent else 1)),SR)
-        subprocess.check_call(['ffmpeg','-loglevel','error','-y','-i',HERE+'line.wav','-map_metadata','-1','-b:a','40k',f'{OUT}/{h}.mp3'])
-    print(len(todo),'recorded,',len(want),'in all')
+        voices,speed,share=WHO[by[t]]
+        all=[think(*read(t,v,speed),share) if share else trim(read(t,v,speed)[0]) for v in voices]
+        x=np.zeros(max(map(len,all)))
+        for a in all:x[:len(a)]+=a/np.abs(a).max()
+        save(radio(x),f'{OUT}/{h}.mp3')
+    print(len(todo)+len(hers),'recorded,',len(want),'in all')
 
 main()
