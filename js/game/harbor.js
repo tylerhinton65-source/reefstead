@@ -156,7 +156,7 @@ api.step=(dt,t)=>{
   if(!made){
     if(d>MAKE||menuUp)return;
     if(!work)work=make();
-    const t0=performance.now(),ms=api.now?1e9:d<190?9:4;
+    const t0=performance.now(),ms=api.now?1e9:budget(d<190?9:4);
     while(performance.now()-t0<ms)if(work.next().done){TECH.dress('harbor');made=true;work=null;dirtyShadow=true;break}
     if(d<SEEN)g.visible=true;
     if(!made)return
