@@ -126,13 +126,26 @@ add('pool','The pool',{time:.42,px:1.5,fov:72,takes:[.5,3],async set(){
 }});
 film('arch','Dolphins and a sea lion at the Painted Arch','Wildlife at the Painted Arch',{takes:[2,3,8.2]});
 film('magpie','The Greedy Magpie','The Greedy Magpie',{takes:[0,5]});
-add('train','Driving the monorail',{time:'sunset',px:1.5,hands:true,own:1,takes:[3,6,9],async set(){
+add('train','Driving the monorail',{time:'sunset',px:1.5,hands:true,own:1,takes:[.5,1.2,1.9],async set(){
   town(SUNSET);
   await settle(4);
   const l=city.l[0];
   startRide(l,'train');
-  TRAIN.begin(l,l.d>0?l.a:l.b,l.d>0?l.b:l.a);
-  await settle(3)
+  l.d=1;
+  l.wait=0;
+  l.v=8;
+  l.s=l.len*.35;
+  TRAIN.begin(l,l.a,l.b);
+  await settle(1)
+},each(t){
+  // three places along the line, always on the move: by the tower, under the skybridge, out into the city
+  const l=city.l[0],at=[.44,.665,.775],i=Math.floor(t/.7);
+  if(i==this.spot)return;
+  this.spot=i;
+  l.d=1;
+  l.wait=0;
+  l.v=8;
+  l.s=l.len*at[Math.min(i,2)]
 }});
 add('sub','At the helm of a sub',{time:.45,hands:true,own:1,async set(){
   plain(.45);
@@ -141,6 +154,22 @@ add('sub','At the helm of a sub',{time:.45,hands:true,own:1,async set(){
   const[p]=local(ATLANTIS,[[10,150,16]]),[to]=local(ATLANTIS,[[0,0,22]]),e=this.e=addSub(1,...p,Math.atan2(to[0]-p[0],to[2]-p[2]));
   enterSub(e);
   await settle(1)
+}});
+add('gardens','The Hanging Gardens',{time:.42,look:[[0,0,0],[0,0,0]],async set(){
+  plain(.42);
+  EDEN.go();
+  const P=BABYLON.PLAN,w=(x,y,z)=>{const[a,b]=BABYLON.toWorld(x,z);return[a,P.y+y,b]};
+  this.look=[w(74,16,128),w(-6,20,0)];
+  await settle(9)
+}});
+add('home','A first home',{time:.42,async set(){
+  const R=[['domeM',-7,1,0],['hall',-5,1,1],['domeF',-4,1,0],['hall',-6,0,0],['domeL',-7,-3,0]];
+  const y=Math.max(...R.flatMap(([t,i,k])=>cellsOf({t,i,k,l:0,r:0}).map(c=>LEVEL.seat(c[0],c[1])[0])))+1.1;
+  load({v:1,story:1,time:.42,best:0,b:[['turbine',-8,-34,0,0],['turbine',8,-26,0,0]],l:[],told:1,told3:1,hello:1,kit:1,ox:1,dm:1,pw:{v:1},
+    base:{m:R.map(([t,i,k,r])=>[t,i,k,0,y,r,{}]),f:[],it:[],food:20}});
+  SHOTS.swim();
+  this.look=[[-36,y+3.4,20],[-26,y+1.8,2]];
+  await settle(5)
 }});
 add('carrier','The Cold Comfort',{time:.42,async set(){
   plain(.42);
@@ -180,12 +209,14 @@ add('harbor','Farewell Harbor',{time:.45,async set(){
   this.look=[p.toArray(),to.toArray()];
   await settle(8)
 }});
-add('cinema','The movie theater',{time:.42,px:1.5,fov:55,takes:[.5,4,7,10],async set(){
+add('cinema','The movie theater',{time:.42,px:1.5,fov:55,takes:[.5,3,5],async set(){
   town(.42);
   await settle(3);
   const m=base.m.find(m=>m.use=='cinema'),[x,y,z]=middle(m);
   fill(m,0,30,['cseats']);
-  await inside(this,[x+.9,y+2.2,z+3],[x-.2,y+1.15,z+9])
+  await inside(this,[x+.9,y+2.2,z+3],[x-.2,y+1.15,z+9]);
+  // on to the part of the film with the little fish and its lamp (js/reels.js)
+  U.uT.value+=(REELS.LOOP+9.5-U.uT.value%REELS.LOOP)%REELS.LOOP
 }});
 add('gym','The gym',{time:.42,px:1.5,async set(){
   town(.42);
@@ -232,7 +263,7 @@ add('office','A bad day at the office',{hands:true,own:1,takes:[.25,.75,.9],asyn
   this.go();
   if(!this.hit){this.hit=1;INTRO.use()}
 },after(){INTRO.step(1/FPS)}});
-const ORDER=['city-night','build','sub-race','atlantis','dome','whale','pool','arch','magpie','train','bar','sub','cinema','city-day','lake',
+const ORDER=['city-night','build','sub-race','atlantis','dome','whale','pool','arch','gardens','magpie','train','bar','sub','cinema','home','city-day','lake',
   'noodle','sunset','carrier','harbor','towers','atlantis-night','gym','boat','office'];
 const rank=S=>ORDER.indexOf(S.id)<0?99:ORDER.indexOf(S.id);
 LIST.sort((a,b)=>rank(a)-rank(b));
