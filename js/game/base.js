@@ -288,6 +288,7 @@ function cropB(t,c,s){
 }
 const stage=q=>Math.min(3,Math.floor(q.age/CROPS[q.crop].time*3+.0001));
 function showCrop(q){
+  FARAWAY.stale();
   if(q.cg){q.g.remove(q.cg);q.cg=null}
   if(!q.crop)return;
   q.st=stage(q);
