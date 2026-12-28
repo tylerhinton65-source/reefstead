@@ -446,7 +446,7 @@ addEventListener('keydown',e=>{
 function panel(){
   const d=el('div','life');
   d.append(el('h3','','Wishes'));
-  if(!wishes.length)d.append(el('p','soft','Everybody has what they need for now.'));
+  if(!wishes.length)d.append(el('p','soft','No special wishes right now.'));
   for(const w of wishes){
     const p=el('p','',`${name(w.id)} ${what(w)}. `);
     p.append(el('span','',w.got?`It came true! Say hello to ${name(w.id)}.`:how(w)));
