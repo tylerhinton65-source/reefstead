@@ -10,6 +10,8 @@ How each part of the game works, one section each. Read only the ones you need: 
 
 Built in that order at a sub dock. Too deep and the sub floats back up. The Quiet Deep goes to about 150 m, deeper than any sub.
 - `PLAYERSUB.assemble(d,build)` makes one from its description; `PLAYERSUB.drive(s,input,dt,d.handling)` moves it.
+- **Nobody sits in a parked sub** (Tyler, Dec 28 2026). The figure at the helm (`pilot`) shows only while you drive and look from outside, or in subs the game drives for the film camera and the lobby. `fleetStep` says so with `st.empty`.
+- **The Manatee handles easily** (Tyler, same day: "more maneuverable so its more fun to drive"): it turns about one and a half times as fast as it did, starts and stops turning sooner, drifts sideways less, and rises and dives a good deal quicker. It still turns and gets going slower than the Minnow. The numbers are `handling` in `js/moresubs.js`.
 - `d.walk` says where you can stand in the Manatee. `near(x,z)` names what is in reach: helm, pool or bunk.
 - After a turn the sub glides out of it and stays there: `PLAYERSUB.coast` works out how far it still swings, and `pilot` lets the view swing along. The view, outside and at the helm, stays right behind the nose. Holding the right button looks around (`free`, `D.fy`), and letting go brings it back.
 - **Speeds** of swimming and every sub are in one table, `PACE` in `js/game/moves.js`, with the old numbers beside it. Survival swims at 4, fast 5, and with the dive scooter at 4.6, fast 5.8; dev mode and the sandbox swim at 8.5, fast 11. Swimming fast makes no sound, only subs do (`speed` in `main.js`). Every sub's normal speed should stay above fast swimming.
