@@ -181,8 +181,16 @@ function water(){
 /* the botanist's camp, on the big island */
 function*camp(kitted){
   const k=new Kit,f=(x,z)=>K.floorAt(x,z,-33)??-36.4,CX=77.5,CZ=-103.5,at=(x,z,ry,h)=>k.at(CX+x,f(CX+x,CZ+z),CZ+z,ry,h);
+  // for things that stand on a slope: they lean with the ground
+  const lean=(x,z,ry,h)=>{
+    const X=CX+x,Z=CZ+z,n=new T.Vector3(f(X-.8,Z)-f(X+.8,Z),1.6,f(X,Z-.8)-f(X,Z+.8)).normalize(),q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),n),was=k.o;
+    q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),ry));
+    k.o=new T.Matrix4().compose(new T.Vector3(X,f(X,Z)-.03,Z),q,new T.Vector3(1,1,1));
+    h();
+    k.o=was
+  };
   // a tent, open in front, with a cot in it
-  at(-3.4,-3.4,.7,()=>{
+  lean(-1.1,-6.1,.7,()=>{
     for(const s of[-1,1]){
       const p=new T.BufferGeometry;
       p.setAttribute('position',new T.Float32BufferAttribute([0,2.2,-1.7,0,2.2,1.7,s*1.6,0,-1.9,s*1.6,0,1.9].map((v,i)=>v+(i%3==1?-.03:0)),3));
@@ -201,7 +209,7 @@ function*camp(kitted){
   });
   // the desk: planks on two crates, a microscope, a lamp and far too many jars
   at(1.6,-2.2,-.35,()=>{
-    for(const x of[-.85,.85])k.rb(.6,.72,.6,.03,x,.36,0,'#80603f');
+    for(const x of[-.85,.85])k.rb(.6,1.5,.6,.03,x,-.03,0,'#80603f');
     k.rb(2.7,.07,.86,.02,0,.76,0,'#a37b50');
     k.cy(.13,.15,.05,-.5,.82,.05,'#2f3a44',0,16);
     k.st([-.5,.84,-.02],[-.5,1.12,-.06],.028,'#c9a24a',8);
@@ -216,10 +224,10 @@ function*camp(kitted){
     }
     k.rb(.34,.025,.26,.01,-1,.81,.12,'#f6efd8',.3);
     k.rb(.34,.03,.26,.01,-1.02,.835,.12,'#7a2f3a',.1);
-    k.cy(.22,.2,.42,.1,.2,.85,'#80603f',0,16)
+    k.cy(.22,.2,.92,.1,-.05,.85,'#80603f',0,16)
   });
   // a garden in rows: mushrooms in pots, each with a stick and a label
-  at(4.6,1.4,.3,()=>{
+  lean(4.6,1.4,.3,()=>{
     for(let i=0;i<12;i++){
       const x=(i%4)*.75-1.1,z=(i/4|0)*.8-.8,s=.24+.2*hash(i,7);
       k.la([[0,0],[.15,0],[.2,.24],[.22,.25],[.19,.26],[.17,.21],[0,.21]],x,0,z,'#c07048',0,18);
@@ -230,14 +238,14 @@ function*camp(kitted){
   });
   // a string of lights from the great mushroom to a pole
   {
-    const a=[84.6,f(84,-111)+4.6,-111.2],px=74.5,pz=-99.6,b=[px,f(px,pz)+3,pz],p=[];
+    const a=[83.3,f(84,-111)+4.6,-112.2],px=74.5,pz=-99.6,b=[px,f(px,pz)+3,pz],p=[];
     for(let i=0;i<=14;i++){const t=i/14;p.push([mix(a[0],b[0],t),mix(a[1],b[1],t)-S(t*Math.PI)*.9,mix(a[2],b[2],t)])}
     k.pipe(p,.014,'#2a323a');
     k.st([px,f(px,pz)-.4,pz],[px,b[1]+.1,pz],.05,'#8a6a45',8);
     p.forEach((q,i)=>{if(i&&i<14){k.sp(.085,q[0],q[1]-.12,q[2],['#ffd27a','#ff9d6c','#ffe8b0'][i%3],1.7,1,1.25,1,10)}})
   }
   // a folding chair facing the water, a gramophone, a pair of boots, and the small boat, pulled ashore
-  at(-.8,3.4,2.9,()=>{
+  at(-.5,1.5,2.9,()=>{
     for(const s of[-1,1]){k.st([s*.3,0,.3],[s*.3,.95,-.35],.022,'#c9d2d6',6);k.st([s*.3,0,-.3],[s*.3,.5,.3],.022,'#c9d2d6',6)}
     k.rb(.58,.04,.5,.02,0,.45,.02,'#d85a4a');
     k.add(new T.BoxGeometry(.58,.46,.03),'#d85a4a',0,k.m(0,.76,-.24,-.42),17)
@@ -247,12 +255,12 @@ function*camp(kitted){
     k.cy(.18,.18,.02,0,.28,0,'#17191d',0,24);
     k.la([[.03,0],[.05,.14],[.1,.26],[.22,.36],[.3,.4]],0,.3,-.16,'#d9ab45',.05,24)
   });
-  at(-6.6,1.6,1.1,()=>{
+  lean(-3.9,-.1,.25,()=>{
     // a dinghy, upside down: the hull is a stretched half ball
     const q=new T.SphereGeometry(1,26,12,0,TAU,0,Math.PI/2);
     k.add(q,'#f4efe2',0,k.m(0,.05,0,0,0,0,.72,.52,1.65),21);
-    k.st([0,.56,-1.3],[0,.56,1.3],.035,'#c23d33',8);
-    k.sign('OUT OF OFFICE',1.1,.0,.32,1.62,0,'#c23d33','#f4efe2')
+    k.pipe([-1.2,-.8,-.4,0,.4,.8,1.2].map(a=>[0,.05+.53*Math.cos(a),1.66*S(a)]),.035,'#c23d33');
+    for(const s of[-1,1])k.sign('OUT OF OFFICE',1,s*.73,.24,0,s*Math.PI/2,'#c23d33','#f4efe2')
   });
   DEEPKIT.stick([CX+.75,f(CX+1.6,CZ-2.2),CZ-1.9],[CX+2.45,f(CX+1.6,CZ-2.2)+.6,CZ-2.5],.5);
   yield*kitted(k,60);

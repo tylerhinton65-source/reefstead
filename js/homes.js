@@ -76,10 +76,17 @@ function walls(k,plan,s,glass){
   for(let n=0;n<4;n++){
     const to=(x,z)=>turn(n,x,z,P),flip=!P.mirror&&n%2;
     for(const w of P.walls){
-      const A=to(w[0],w[1]),B=to(w[2],w[3]),{l,a}=span([...A,...B]),at=w[4];
+      const A=to(w[0],w[1]),B=to(w[2],w[3]),{l:L,a}=span([...A,...B]),at=w[4];
       k.at(A[0],0,A[1],a,()=>{
         // a touch longer at both ends, so corners close
         const e=THICK/2-.005;
+        // but never out through the glass: where there is no doorway, the outside wall is closer in
+        let l=L;
+        const pokes=q=>[-1,1].some(o=>{
+          const x=A[0]+C(a)*q+S(a)*o*THICK/2,z=A[1]-S(a)*q+C(a)*o*THICK/2;
+          return Math.hypot(x,z)>far(Math.atan2(x,z))-.07
+        });
+        while(l>1&&pokes(l+e))l-=.02;
         if(at==null)return piece(k,-e,l+e);
         piece(k,-e,at-GAP/2);
         piece(k,at+GAP/2,l+e);
@@ -202,9 +209,24 @@ function leaves(plan){
 }
 /* light gray panels all round, just outside the glass, so a floor reads as a solid building from afar. They run from one doorway to the next.
    `tall`: each has a tall window, frosted up to your chest and clear above it. Otherwise a round one */
-function portholes(k,L,cuts,tall){
+/* B: where the bars outside stand, as [x, z]. The panels are laid out between them, so that no window has a bar across it. one: a single
+   window in each space. Gives the seams between the panels, for the columns inside */
+function portholes(k,L,cuts,tall,B=[],one=false){
   const T=THREE,P=L.slice(0,-1),N=P.length,shut=i=>{const a=P[i%N],b=P[(i+1)%N];return SKYKIT.inCut(cuts,(a[0]+b[0])/2,(a[1]+b[1])/2)},
     from=Math.max(0,P.findIndex((p,i)=>shut((i+N-1)%N)&&!shut(i))),runs=[];
+  // the closest spot to a bar on the line r: how far off, how far along, and the piece of r it is on
+  const spot=(r,D,[x,z])=>{
+    let m=[9,0,0,x,z];
+    for(let i=0;i<r.length-1;i++){
+      const a=r[i],u=r[i+1][0]-a[0],v=r[i+1][1]-a[1],l=u*u+v*v||1,q=Math.min(1,Math.max(0,((x-a[0])*u+(z-a[1])*v)/l)),X=a[0]+u*q,Z=a[1]+v*q,d=Math.hypot(x-X,z-Z);
+      if(d<m[0])m=[d,D[i]+(D[i+1]-D[i])*q,i,X,Z]
+    }
+    return m
+  },long=r=>{
+    const D=[0];
+    r.slice(1).forEach((p,i)=>D.push(D[i]+Math.hypot(p[0]-r[i][0],p[1]-r[i][1])));
+    return D
+  },seams=[];
   let R=null;
   for(let q=0;q<N;q++){
     const i=from+q;
@@ -212,10 +234,12 @@ function portholes(k,L,cuts,tall){
     if(!R)runs.push(R=[P[i%N]]);
     R.push(P[(i+1)%N])
   }
+  if(B.length&&runs.length==1&&runs[0].length>N){ // no doorway at all: begin at a bar, or the window on the seam would be cut in half
+    const r=runs[0],[,,i,x,z]=spot(r,long(r),B[0]);
+    runs[0]=[[x,z],...r.slice(i+1),...r.slice(1,i+1),[x,z]].filter((p,j,A)=>!j||Math.hypot(p[0]-A[j-1][0],p[1]-A[j-1][1])>1e-3)
+  }
   for(const r of runs){
-    const D=[0];
-    r.slice(1).forEach((p,i)=>D.push(D[i]+Math.hypot(p[0]-r[i][0],p[1]-r[i][1])));
-    const all=D[D.length-1],n=Math.max(1,Math.round(all/2.05)),at=l=>{
+    const D=long(r),all=D[D.length-1],at=l=>{
       let i=0;
       while(i<D.length-2&&D[i+1]<l)i++;
       const q=Math.min(1,(l-D[i])/((D[i+1]-D[i])||1)),a=r[i],b=r[i+1];
@@ -229,9 +253,17 @@ function portholes(k,L,cuts,tall){
         const c=at(p+(q-p)*i/8),d=((c[1]-a[1])*(b[0]-a[0])-(c[0]-a[0])*(b[1]-a[1]))/l;
         far=Math.max(far,d>0?d*.15:-d,d>0?-d:d) // how far it bends in, or a sixth of how far out
       }
-      return far>.02&&q-p>.3?[...cut(p,(p+q)/2),...cut((p+q)/2,q)]:[[p,q]]
+      if(far<=.03||q-p<=.3)return[[p,q]];
+      if(one&&q-p>2.6)return[...cut(p,p*.75+q*.25),...cut(p*.75+q*.25,p*.25+q*.75),...cut(p*.25+q*.75,q)]; // keep one in the middle
+      return[...cut(p,(p+q)/2),...cut((p+q)/2,q)]
     };
-    for(const[p,q]of Array.from({length:n},(_,i)=>cut(all*i/n,all*(i+1)/n)).flat()){
+    const M=[0,...B.map(b=>spot(r,D,b)).filter(m=>m[0]<1&&m[1]>.25&&m[1]<all-.25).map(m=>m[1]).sort((a,b)=>a-b),all],W=[];
+    for(let i=0;i<M.length-1;i++){
+      const l=M[i+1]-M[i],n=one&&B.length?1:Math.max(1,Math.round(l/2.05));
+      for(let j=0;j<n;j++)W.push(...cut(M[i]+l*j/n,M[i]+l*(j+1)/n));
+      seams.push(...Array.from({length:n},(_,j)=>at(M[i]+l*j/n)))
+    }
+    for(const[p,q]of W){
       const a=at(p),b=at(q),w=Math.hypot(b[0]-a[0],b[1]-a[1]),s=new T.Shape,o=new T.Path;
       // the outline runs so that out is to the left of where it goes
       const nx=-(b[1]-a[1])/w,nz=(b[0]-a[0])/w,x=(a[0]+b[0])/2-nx*.02,z=(a[1]+b[1])/2-nz*.02,y=Math.atan2(nx,nz);
@@ -274,6 +306,7 @@ function portholes(k,L,cuts,tall){
       })
     }
   }
+  return seams
 }
 return{PLANS,GAP,THICK,turn,walls,frost,portholes,leaf,leaves}
 })();

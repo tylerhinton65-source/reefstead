@@ -1071,5 +1071,5 @@ function perch(dt){
 }
 const from=n=>{it=function*(){yield*{bank,pier,radio}[n]()}()}; // for tests: straight to a later part
 const test=()=>blocks.add('cube'); // for tests: let the smashing start
-return{begin,from,test,end,step,folk,make,me,get bill(){return bill},get on(){return on},get due(){return due},set due(v){if(on)halt();due=v},get scene(){return sc},get boss(){return boss},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
+return{begin,from,test,end,step,folk,make,me,get bill(){return bill},get hands(){return hands},get on(){return on},get due(){return due},set due(v){if(on)halt();due=v},get scene(){return sc},get boss(){return boss},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
 })();
