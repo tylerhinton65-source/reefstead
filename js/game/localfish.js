@@ -155,6 +155,11 @@ function step(dt,t){
         if(!here||(g.wait-=dt)>0)continue;
         g.wait=1.5;
         if(!settleSpot(k,g)||k.G.some(q=>q!=g&&q.on&&q.home.distanceTo(g.home)<14))continue;
+        // not at the foot of a cliff you are on top of, where you would never see them
+        if(g.tries<9&&Math.abs(H(g.home.x,g.home.z)-H(c.x,c.z))>6){
+          g.wait=.4;
+          continue
+        }
         settle(k,g)
       }
       if(d>60||!SHY.seen(g.home,k.reach+1.5))continue;
