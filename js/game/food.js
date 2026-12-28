@@ -24,7 +24,7 @@ const RULES={
   veg:{f:.2,txt:'Lettuce, carrots and whatever else your gardens grew.'}
 };
 const IDS=Object.keys(RULES),MEALS=IDS.filter(k=>RULES[k].from),{KINDS,BINS,COOKED}=FOODKIT;
-// what a plant in a bed gives you. Older crops all count as vegetables
+// what a plant in a bed gives you. Anything else counts as vegetables, but no bed in a game grows that any more (NOW in farming.js)
 const GIVES={tomato:'tomato',corn:'corn',wheat:'wheat',orange:'orange'};
 const worth=k=>RULES[k].p||1,name=(k,n=2)=>n==1?KINDS[k].one:KINDS[k].n.toLowerCase();
 const zero=()=>Object.fromEntries(IDS.map(k=>[k,0]));
