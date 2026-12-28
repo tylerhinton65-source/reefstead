@@ -12,6 +12,11 @@ const pair=m=>soft(m)&&size(m)==2;
 const id=(i,k,d)=>i+','+k+','+d;
 const turnOf=a=>((a%TAU)+TAU)%TAU;
 
+/* ---- which rooms are in the build list. Games from before Dec 28 2026 keep the square ones, and can build the domes too ---- */
+const SQUARE=['roomS','roomM','roomL','farmdome'];
+const gone=t=>G.domes?SQUARE.includes(t):t=='domeF';
+const first=()=>G.domes?'dome':'roomS',farm=()=>G.domes?'domeF':'farmdome';
+
 /* ---- doors ---- */
 // the two outer sides of a corner square
 const outer=(m,i,k)=>[i==m.i?3:1,k==m.k?2:0];
@@ -193,5 +198,5 @@ function plan(m,style,seed,skip){
   }
   return out
 }
-return{soft,pair,corners,opens,taken,TAKEN,hang,crack,snap,doorway,hatchAt,angleOf,plan,fits:m=>soft(m)&&!DOME(m.t)}
+return{SQUARE,gone,first,farm,soft,pair,corners,opens,taken,TAKEN,hang,crack,snap,doorway,hatchAt,angleOf,plan,fits:m=>soft(m)&&!DOME(m.t)}
 })();

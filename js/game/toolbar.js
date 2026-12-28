@@ -6,7 +6,7 @@
    while you cut; its key puts it away again. TOOLBAR.held says what is out: 'multi', 'build', 'scoot', or 'none' for empty hands.
    The sandbox has no inventory, so its bar shows only the builder.
    A crate in the pod (KIT) holds enough for a first room, the turbine that powers it and an oxygen generator. It opens once, saved as `kit`. */
-const KIT={iron:14,sand:5,copper:8};
+const KIT={iron:15,sand:6,copper:8};
 const TOOLBAR=(()=>{
 let held='multi',zap=0,used=false; // used: the player has found the builder
 
@@ -252,8 +252,9 @@ function goal(w){
   const low=NEEDS.TUNE.low,how=t=>`${D.in?SHIP.b?'Dive in, ':'Swim out, ':''}${coarse?'tap Builder':'press '+builderKey()}${D.in||coarse?'':' for your builder'} and pick ${t}`,up=s=>s[0].toUpperCase()+s.slice(1);
   if(G.dev||Math.min(NEEDS.S.food,NEEDS.S.water)<low)return null;
   if(!base.m.length){
-    if(!short('roomS'))return[up(how('a Small room')),100];
-    return G.kit?w('roomS'):[SHIP.b?'Open the supply crate, up on deck at the back':'Open the supply crate in your pod, on the bench beside the hatch',0]
+    const t=ROUND.first();
+    if(!short(t))return[up(how(t=='dome'?'a Dome':'a Small room')),100];
+    return G.kit?w(t):[SHIP.b?'Open the supply crate, up on deck at the back':'Open the supply crate in your pod, on the bench beside the hatch',0]
   }
   if(FIX.sealed().length)return['Your room needs a door. '+FIX.HOWDOOR(),100];
   if(!base.m.some(m=>m.old)&&!city.b.some(b=>POWER.isGen(b.t)))return short('turbine')?w('turbine'):[up(how('Power and air, then the turbine')),100];

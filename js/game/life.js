@@ -146,7 +146,7 @@ const note=t=>G.story&&ABOUT[t]?' '+ABOUT[t]:'';
 const has=t=>base.it.some(q=>q.t==t);
 function goal(w){
   if(G.dev||!base.m.length||Math.min(NEEDS.S.food,NEEDS.S.water)<NEEDS.TUNE.low)return null;
-  const t=!G.easy&&!has('oxygen')?'oxygen':!has('filter')?'filter':!base.it.some(q=>ITEMS[q.t].grow)?'farmdome':'';
+  const t=!G.easy&&!has('oxygen')?'oxygen':!has('filter')?'filter':!base.it.some(q=>ITEMS[q.t].grow)?ROUND.farm():'';
   const dark=POWER.grids.some(g=>g.rooms&&!g.on),
     thin=!G.easy&&POWER.bases.find(h=>{const a=h.g.on&&air(h);return a&&a.make&&a.use>a.make});
   if(dark)return['A base has no power. Add a turbine, solar raft or battery nearby.',50];

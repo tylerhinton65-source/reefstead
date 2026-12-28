@@ -11,9 +11,9 @@ Object.assign(COST,{
   roomM:[8,6,2],
   roomL:[14,10,3],
   // the domes a new game builds with (js/domes.js)
-  pod:[5,4,1],
-  dome:[8,7,1],
-  domeL:[14,14,3],
+  pod:[4,3,1],
+  dome:[6,5,1],
+  domeL:[14,13,3],
   domeF:[6,8,2],
   hatch:[2,1,0],
   pano:[1,4,0],

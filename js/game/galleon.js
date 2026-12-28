@@ -197,7 +197,7 @@ function fishStep(dt,t){
 /* ---- every frame ---- */
 const local=new T.Vector3,at=new T.Vector3(...A.relic).applyMatrix4(A.worldM);
 let away=1e9,drawn=-1;
-const api={g,pieces,beds,known:k=>TECH.tree()||!ITEMS[k]||!ITEMS[k].relic||!G.story||G.dev||LOOT.made.has(ITEMS[k].relic),
+const api={g,pieces,beds,known:k=>!ROUND.gone(k)&&(TECH.tree()||!ITEMS[k]||!ITEMS[k].relic||!G.story||G.dev||LOOT.made.has(ITEMS[k].relic)),
   spare:[mSail],now:false,got:done,carrying,
   get made(){return made}};
 api.step=(dt,t)=>{
