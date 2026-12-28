@@ -221,7 +221,7 @@ function goal(){
     return[`New people come when happiness is ${need}, and it is ${v}. ${cheer()}`,v/need*100]
   }
   if(beds()>n)return null;
-  return[`Somebody new would come if there was a bed: ${beds()} beds for ${n} ${n==1?'person':'people'}`,n/TUNE.town*100]
+  return[`Somebody new would come if there was a bed: ${beds()} for ${n} ${n==1?'person':'people'}. A dorm has four`,n/TUNE.town*100]
 }
 function step(dt){
   if(!COLONY.here||!D.on)return;
