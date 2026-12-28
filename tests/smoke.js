@@ -1486,7 +1486,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('menu office',`document.getElementById('svClose').click();const n=JSON.stringify(Object.keys(localStorage).sort());document.getElementById('bOffice').click();const a=INTRO.on&&!SAVES.paused(),b=document.getElementById('ofSkip').offsetParent;INTRO.step(.02);document.getElementById('ofSkip').click();return{fail:!a?'did not start':!b?'no way back':INTRO.on||!SAVES.paused()?'the menu did not come back':JSON.stringify(Object.keys(localStorage).sort())!=n?'it made a save':0}`);
   // the aquarium from the main menu: no game is touched, the way round stays clear of stone, keys don't end it but Escape does, and the menu is back
   if(!process.argv[4]||new RegExp(process.argv[4]).test('aquarium')){
-    await p.evaluate(`window.AQ={keys:JSON.stringify(Object.entries(localStorage).filter(e=>/^fathom-/.test(e[0])).sort())};document.getElementById('svClose').click();if(!SAVES.paused())SAVES.goHome();document.getElementById('bAqua').click()`);
+    await p.evaluate(`document.getElementById('svClose').click();if(!SAVES.paused())SAVES.goHome();window.AQ={keys:JSON.stringify(Object.entries(localStorage).filter(e=>/^fathom-/.test(e[0])).sort())};document.getElementById('bAqua').click()`);
     await p.waitForFunction("document.getElementById('aqua').classList.contains('up')",null,{timeout:120000,polling:200}).catch(()=>bad.push(tag+': the aquarium never filled'));
     await run('aquarium',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),key=c=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true}));
       want(AQUA.on&&F.FILM.on&&!SAVES.paused(),'it did not start');const long=AQUA.pose(0).long,x=cam.position.clone();
