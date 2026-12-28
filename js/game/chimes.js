@@ -146,13 +146,13 @@ api.play=(hard=1)=>{
   plays=TUNE.map((i,n)=>({i,n,t:.35+n*BEAT,hard}))
 };
 function wake(){
-  const first=!api.awake;
+  const first=!api.awake,big=VEIL.hear(); // big: the city answers too (veil.js)
   api.awake=true;
   since=-.9;
   rest=1e9;
   sang=3.2;
-  if(first){
-    say('The ring is awake. Something out there heard you');
+  if(first||big){
+    say(big?'The whole sea went quiet. Something very big heard you':'The ring is awake. Something out there heard you');
     save()
   }else say('Someone out there knows this one')
 }
@@ -201,7 +201,7 @@ api.step=(dt,t)=>{
   if(!g.visible)return;
   aim();
   // near a ring that sleeps, it plays the tune by itself now and then
-  if(D.on&&!api.awake&&d<42&&!menuUp){
+  if(D.on&&(!api.awake&&d<42||VEIL.due()&&d<70)&&!menuUp){
     rest-=dt;
     if(rest<0){
       rest=55;

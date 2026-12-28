@@ -386,7 +386,7 @@ LIST.push({name:'Gathering by hand',no:6,sec:4,hands:true,async set(){
   G.grab=t>.4&&this.o.on&&this.o.hp>0
 }});
 
-LIST.push({name:'Fire glass by the lava',no:16,sec:6,hands:true,async set(){
+LIST.push({name:'Fire glass by the lava',no:6,sec:3.5,hands:true,async set(){
   plain(.42);
   // a clump of fire glass by the lava of Hearth Hollow, seen with the lava behind it
   const f=FLATS.L[0];
@@ -403,7 +403,9 @@ LIST.push({name:'Fire glass by the lava',no:16,sec:6,hands:true,async set(){
   all.sort((a,b)=>b.q-a.q);
   let best=all[0],most=-1e9;
   for(const w of all.slice(0,45)){
-    const n=w.q-inView(new T.Vector3(w.x,w.y,w.z),new T.Vector3(w.o.x,w.o.y+.9*w.o.s,w.o.z),.8,1)*3;
+    const eye=new T.Vector3(w.x,w.y,w.z),low=new T.Vector3(w.x*.55+w.o.x*.45,w.y-.75,w.z*.55+w.o.z*.45);
+    // nothing in front of the glass, and no big flower right under the camera
+    const n=w.q-inView(eye,new T.Vector3(w.o.x,w.o.y+.9*w.o.s,w.o.z),.8,1)*3-inView(eye,low,.75,0)*2.5;
     if(n>most){most=n;best=w}
   }
   const o=this.o=best.o;

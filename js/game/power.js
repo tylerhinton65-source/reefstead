@@ -487,7 +487,7 @@ function goal(cost){
   if(grids.some(g=>g.rooms&&!g.on))return dim();
   if(!base.it.some(q=>ITEMS[q.t].grow))return cost(ROUND.farm());
   if(!has('dock')&&!TECH.no('quay'))return cost('quay');
-  if(TECH.no('stop'))return null;
+  if(TECH.no('stop')||!has('station')&&COLONY.L.length<TOWN.TUNE.town)return null; // a train is for a town, not for one room
   if(!has('station'))return cost('stop');
   if(has('station')<2)return['Build a second Monorail station somewhere far off',50];
   if(!city.l.length)return['Go up to a station platform and connect a track',75];

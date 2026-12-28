@@ -16,7 +16,7 @@ function line(){
   if(ride)return ride.kind=='train'?'Riding a train under the sea':'Along for the ride in a submarine';
   if(!D.on)return'Building a city under the sea';
   if(D.boat)return'On a small boat, out of office';
-  if(close(ATLANTIS,230))return'Exploring Atlantis. It was real!';
+  if(!ATLANTIS.hid&&close(ATLANTIS,230))return'Exploring Atlantis. It was real!';
   if(close(BABYLON,210))return'Lost in the Hanging Gardens';
   if(close(HARBOR,150))return'Exploring a sunken harbor';
   if(UNDER.deep)return'Lost in a glowing cave, on purpose';

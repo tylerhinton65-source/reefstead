@@ -495,7 +495,7 @@ function choose(c){
     }
     return b
   };
-  return c.role&&pick(JOBS.filter(j=>j.id==c.role))||pick(JOBS)
+  return c.role&&pick(JOBS.filter(j=>j.id==c.role))||pick(JOBS)||PASTIME.find(c) // with nothing to do: small things (pastime.js)
 }
 
 /* ---- what they do next ---- */
