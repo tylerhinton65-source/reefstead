@@ -474,6 +474,16 @@ add('temple','Inside the temple',{time:.45,sec:12,fov:78,async set(){
   dolly(this,local(ATLANTIS,[[0,31,18],[0,27,18.6],[0,20,20]]),local(ATLANTIS,[[0,0,22],[0,0,26]]))
 }});
 film('galleon','The pirate ship','The Greedy Magpie',{sec:13});
+// the wreckage on the sand (js/flotsam.js): past the open chest, and under the mast that leans on the rail
+const magpie=(P,L)=>async function(){
+  sea(.42);
+  MAGPIE.go();
+  await settle(8);
+  const w=q=>GALLEON.toWorld(...q).toArray();
+  dolly(this,P.map(w),L.map(w))
+};
+add('chest','The open chest by the pirate ship',{time:.42,sec:13,fov:80,set:magpie([[64,-2.6,-5.6],[60.5,-2.6,-4],[52,-1,-2.5]],[[20,16,-2],[14,9,0]])});
+add('mast','Under the leaning mast',{time:.42,sec:13,fov:80,set:magpie([[60,7.4,-48],[56,8.4,-43],[50,9,-35]],[[20,16,-14],[16,13,-8]])});
 add('treasure','The treasure in the hold',{time:.42,sec:12,fov:78,async set(){
   sea(.42);
   MAGPIE.go();
