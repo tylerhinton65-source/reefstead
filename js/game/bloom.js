@@ -209,7 +209,7 @@ const LAND={
 
 /* the landmarks far out are planted by their own files. How far from the middle of each one nothing grows here; the ones that are not
    named keep off as far as their ground reaches */
-const OFF={galleon:60,wreck:150,harbor:150,ring:75,bones:95,cave:48};
+const OFF={babylon:185,galleon:60,wreck:150,harbor:150,ring:75,bones:95,cave:48};
 const sites=Object.entries(PLACES.list).map(([t,d])=>({x:d.at[0],z:d.at[1],r:OFF[t]??(d.own?d.reach||300:d.r+30)}));
 
 function sow(c){
