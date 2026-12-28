@@ -625,7 +625,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     S.page(A);want(!/Friends|Say hello/.test(document.getElementById('folk').textContent)&&document.querySelector('#folk ol li'),'their page: '+document.getElementById('folk').textContent.slice(-120));S.shut();return{fail:wrong.slice(0,5).join('; ')}`);
   await run('city life, open a page',`F.CREW.toggle(true);F.STORIES.page(F.COLONY.L.find(c=>c.w.id=='otto'))`);await p.waitForTimeout(1500);
   await run('city life, their page',`go(1.2);F.STORIES.page(F.COLONY.L.find(c=>c.w.id=='otto'));const e=document.getElementById('folk'),img=e.querySelector('img');return{fail:e.hidden||!img||img.src.length<4000?'no page or no portrait':0}`);
-  await run('city life, the panel',`F.STORIES.shut();go(.5);const t=document.getElementById('crew').textContent;return{fail:!/Wishes/.test(t)||!/Otto/.test(t)?'no wishes in the panel':0}`);
+  await run('city life, the panel',`F.STORIES.shut();go(.5);const t=document.getElementById('crew').textContent;return{notes:document.querySelectorAll('#crew .notes div').length,fail:!document.querySelector('#crew .notes div')?'no wishes in the panel':!/Otto/.test(t)?'nobody called Otto':0}`);
   await p.evaluate("FATHOM.CREW.toggle(false)");
   // towers and the grand dome: aimed, stacked, walked through, ridden, lived in, saved and taken apart
   await run('towers',`let y0=-99;for(let i=-16;i<3;i++)for(let k=0;k<12;k++)y0=Math.max(y0,LEVEL.seat(i,k)[0]);y0+=.4;const C=F.COLONY,G=F.G,B=F.base,K=F.keys,wrong=[],want=(ok,t)=>ok||wrong.push(t),pile=()=>G.res.iron+G.res.sand+G.res.copper;
