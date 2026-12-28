@@ -215,7 +215,7 @@ function cheer(){
 // the goal line: somebody new would come, if only they were happier or there was a bed. Until there are enough people for a small town
 function goal(){
   const n=COLONY.L.length;
-  if(G.dev||!COLONY.here||n>=TUNE.town)return null;
+  if(G.dev||!COLONY.here||n>=TUNE.town||POWER.dim())return null; // nothing counts in the dark, so power comes first
   if(!MORALE.boats()){
     const v=MORALE.now.v,need=MORALE.TUNE.steps[1][0];
     return[`New people come when happiness is ${need}, and it is ${v}. ${cheer()}`,v/need*100]

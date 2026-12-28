@@ -298,7 +298,7 @@ function storyGoal(){
     // far from home the first steps wait, and come back when you do
     const near=!D.on||GUIDE.home(140),
       // a new piece can take the place of your only door, long after the step about doors
-      shut=near&&base.m.length&&!['room','door'].includes(GUIDE.at)&&FIX.sealed().length?['Your base needs a door. '+FIX.HOWDOOR(),100]:null,
+      shut=near&&base.m.length&&!['room','door'].includes(GUIDE.at)&&FIX.sealed().length?[FIX.NODOOR()+FIX.HOWDOOR(),100]:null,
       first=LEAKS.goal()||TROUBLE.goal()||NEEDS.urgent()||shut||GUIDE.goal(near)||near&&TOOLBAR.goal(w);
     if(first)return first;
     // what to build next is for when you are at home. Out exploring, only what you can do out there

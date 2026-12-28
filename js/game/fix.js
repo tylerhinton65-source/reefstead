@@ -241,6 +241,11 @@ function sealed(){
   return shut
 }
 const HOWDOOR=()=>coarse?'Find the Hatch in your builder and look at the wall where you want the door':'Find the Hatch in your builder and click the wall where you want the door';
+// for the goal line. When only one of several buildings is shut it says which, and where: a door anywhere else doesn't help
+const NODOOR=()=>{
+  const m=sealed()[0],some=base.m.some(m=>cellsOf(m).some(([i,k])=>[0,1,2,3].some(d=>edge(m,i,k,d)=='hatch')));
+  return some?`Your ${PN(m.t).toLowerCase()} has no door yet${LEAKS.way(m.i*CE,m.k*CE)}. `:'Your base needs a door. '
+};
 /* a room is finished and has no way in. With the builder in hand you get the hatch to place right away */
 function door(m){
   if(!sealed().length)return false;
@@ -269,5 +274,5 @@ function step(dt){
     `${v?`E: ${v}   `:''}${at.n}: ${at.f||at.it&&at.it.link?'':'R to move, '}hold X to take apart`;
   if(locked()&&e.textContent!=s)e.textContent=s
 }
-return{step,move,apart,start,go,stop(){mode=''},get mode(){return mode},raise,carry,stuck,sealed,door,HOWDOOR,stale(){shut=null},get at(){return at}}
+return{step,move,apart,start,go,stop(){mode=''},get mode(){return mode},raise,carry,stuck,sealed,door,HOWDOOR,NODOOR,stale(){shut=null},get at(){return at}}
 })();
