@@ -1,4 +1,4 @@
-/* ---------- Colonists: people who move in once a base has power, oxygen, water and a landing pad, and help where they are needed ----------
+/* ---------- Colonists: people who move in once a base has power, oxygen, water, food and an arrivals dock, and help where they are needed ----------
    Survival only. By day each takes a task from JOBS and does it. What they get goes straight into your stores.
    At night they sleep, in a bed if there is a free one. They eat, drink and get air by themselves (care.js) and can't be hurt.
    A job is {id,n,t,room,find(c)}. n and t are its name and what it does, room() is how many people it has work for. find returns the best task for that person right now, or null:
@@ -7,7 +7,6 @@
    Another building can offer work with COLONY.JOBS.push({...}). Saved as `co`. */
 const COLONY=(()=>{
 const TUNE={
-  wait:12,      // seconds from when the base is ready until the boat sets out with the first three (bell.js)
   swim:3.3,     // metres a second
   walk:1.35,
   trip:6,       // pieces they dig by hand before heading home
@@ -23,7 +22,7 @@ const TUNE={
   stock:[20,15] // and with the Farm job
 };
 const WHO=[...PEOPLE.WHO,...PEOPLE.MORE||[]],FIRST=PEOPLE.WHO.length,{HIP}=PEOPLE;
-let L=[],want={},here=false,timer=0,clock=0;
+let L=[],want={},here=false,clock=0;
 const v0=new T.Vector3,v1=new T.Vector3;
 const night=()=>city.time<.2||city.time>.78;
 
@@ -277,7 +276,10 @@ function swimLeg(c,g,dt){
     g.stall=0;
     g.best=all;
     g.lift=(g.lift||0)+7;
-    if(g.lift>21){p.copy(to);return true}
+    if(g.lift>21){
+      g.lift=0;
+      if(!seenAt(p)&&!seenAt(to)){p.copy(to);return true}
+    }
   }
   let y=to.y;
   if(h>4.5||g.lift&&h>2.5){
@@ -294,7 +296,15 @@ function swimLeg(c,g,dt){
   c.v.z=mix(c.v.z,uz*v,k);
   c.v.y=mix(c.v.y,h<1?clamp((to.y-p.y)*2,-2,2):e,k);
   p.addScaledVector(c.v,dt);
-  if(h>4.5){push(p,.45);rocks(p);WILDS.push(p,.35)}
+  if(h>4.5){
+    // out of the way of rooms and rocks, but gliding, never in one jump
+    v0.copy(p);
+    push(p,.45);
+    rocks(p);
+    WILDS.push(p,.35);
+    const d=p.distanceTo(v0);
+    if(d>5*dt)p.lerpVectors(v0,p,5*dt/d)
+  }
   p.y=Math.max(p.y,H(p.x,p.z)+.6);
   // a little room for each other, and for you
   if(h>3){
@@ -308,20 +318,34 @@ function swimLeg(c,g,dt){
   if(R()<dt*1.6&&c.r&&c.r.g.visible)bubble(p.x,p.y+.4,p.z,1,.12);
   return false
 }
-// through the hatch: out of sight for a moment, as it is for you
+// through the hatch
+const PASS=1.7; // seconds
 function hatchLeg(c,g,dt){
   if(!g.t){
     if(D.on&&c.p.distanceTo(D.p)<16)SOUND.door();
     if(c.out)bubble(c.p.x,c.p.y,c.p.z,8,.4)
   }
-  g.t=(g.t||0)+dt;
-  c.hide=true;
-  if(g.t<.9)return false;
   // someone is still standing inside the door
-  if(!g.out&&g.t<5&&L.some(o=>o!=c&&o.p&&!o.out&&!o.hide&&o.p.distanceTo(doorIn(g.h,v1))<.6))return false;
-  c.hide=false;
-  c.out=g.out;
+  if(!g.out&&!g.t&&(g.w=(g.w||0)+dt)<5&&L.some(o=>o!=c&&o.p&&!o.out&&!o.hide&&o.p.distanceTo(doorIn(g.h,v1))<.6)){
+    c.speed=0;
+    return false
+  }
+  if(!g.from)g.from=c.p.clone();
+  g.t=(g.t||0)+dt;
+  // you see them go in on one side and come out on the other. Only inside the door itself they are out of sight
+  const k=Math.min(1,g.t/PASS),half=k>=.5,a=doorIn(g.h,v0),b=doorOut(g.h,v1),y=(half==g.out?b:a).y;
+  c.hide=k>.36&&k<.64;
+  c.out=half==g.out;
   c.v.set(0,0,0);
+  c.pose=c.out?'swim':'walk';
+  c.speed=TUNE.walk;
+  c.stride=(c.stride||0)+dt*TUNE.walk;
+  turnTo(c,Math.atan2(DX[g.h.d],DZ[g.h.d])+(g.out?0:PI),dt,8);
+  if(k<1){
+    const e=g.out?b:a;
+    c.p.set(mix(g.from.x,e.x,k),half?y:mix(g.from.y,y,Math.min(1,k*4)),mix(g.from.z,e.z,k));
+    return false
+  }
   if(g.out)doorOut(g.h,c.p);else doorIn(g.h,c.p);
   c.yaw=Math.atan2(DX[g.h.d],DZ[g.h.d])+(g.out?0:PI);
   c.pose=g.out?'swim':'walk';
@@ -330,6 +354,7 @@ function hatchLeg(c,g,dt){
 }
 const LEG={walk:walkLeg,swim:swimLeg,hatch:hatchLeg};
 function travel(c,to,out){
+  c.hide=false; // they may have been halfway through a door
   c.ride=null;
   // called away from a chair or a treadmill: off it first
   if(c.back){
@@ -585,11 +610,13 @@ function start(c,q){
 const doing=c=>c.legs.some(g=>g.k!='walk')&&c.home?'Heading home':c.task?c.task.text:night()?'Getting some sleep':'Having a break';
 
 /* ---- arriving, and every frame ---- */
-const newOne=i=>({w:WHO[i],i,p:null,near:false,show:false,away:1e9,v:new T.Vector3,yaw:0,out:true,pose:'swim',legs:[],task:null,spot:null,n:0,t:0,rest:1+i*2,total:0,think:0,role:''});
+const newOne=i=>({w:WHO[i],i,p:null,near:false,show:false,away:1e9,v:new T.Vector3,yaw:0,out:true,pose:'swim',legs:[],task:null,spot:null,n:0,t:0,rest:1+i%12*2,total:0,think:0,role:''});
 const lit=()=>POWER.grids.some(g=>g.rooms&&g.on);
 // a base with a way in, power, oxygen and water is ready for people
 const runs=(g,t)=>g.own.some(q=>q.t==t);
-const ready=()=>hatches().length>0&&POWER.grids.some(g=>g.rooms&&g.on&&runs(g,'filter')&&(G.easy||runs(g,'oxygen')));
+const works=()=>hatches().length>0&&POWER.grids.some(g=>g.rooms&&g.on&&runs(g,'filter')&&(G.easy||runs(g,'oxygen')));
+// and before anybody asks to live there: food put by, and a free bed (guests.js)
+const ready=()=>works()&&!GUESTS.lack();
 // without the bell: they swim down. For tests
 function arrive(){
   const h=hatches()[0];
@@ -610,12 +637,15 @@ function arrive(){
   save()
 }
 // n people step out of the diving bell (bell.js). put(i) says where each of them stands and how they walk out
-function land(n,first,put){
+// who: their names in PEOPLE. Without it, the next ones in line
+function land(n,first,put,who){
   if(first&&here)return;
-  const from=L.length;
+  const from=L.length,ids=who||GUESTS.line(n);
   here=true;
-  for(let i=0;i<n&&L.length<WHO.length;i++){
-    const c=newOne(L.length),q=put(i);
+  for(let i=0;i<ids.length;i++){
+    const k=WHO.findIndex(w=>w.id==ids[i]);
+    if(k<0||L.some(c=>c.i==k))continue;
+    const c=newOne(k),q=put(i);
     L.push(c);
     q.place(c.p=new T.Vector3);
     c.yaw=q.yaw;
@@ -654,9 +684,6 @@ function step(dt,t){
   looks=0;
   for(let i=asks.length;i--;){const c=asks[i];if(!L.includes(c)||!c.legs[0]||c.legs[0].k!='walk'||c.legs[0].path)asks.splice(i,1)}
   if(!here){
-    if(menuUp||!D.on||night()||!ready()||BELL.trip||!BELL.pads().length){timer=0;return}
-    WHO.slice(0,FIRST).every(FOLK.ready);
-    if((timer+=dt)>TUNE.wait){timer=0;BELL.come(BELL.pads()[0],FIRST,true)}
     return
   }
   TOWN.step(dt);
@@ -708,8 +735,7 @@ function step(dt,t){
 function clearAll(){
   for(const c of L){if(c.r)scene.remove(c.r.g);if(c.beam)scene.remove(c.beam)}
   L=[];
-  here=false;
-  timer=0
+  here=false
 }
 NEAR.L.push(()=>{
   let q=null;
@@ -734,9 +760,13 @@ function soon(w,always){
   if(!POWER.grids.some(g=>g.rooms)||POWER.grids.some(g=>g.rooms&&!g.on))return null; // power comes first, SUPPORT and TOOLBAR say so
   const press=coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()}`;
   if(!hatches().length)return[`${press}, then add a hatch to a room, so there is a way in`,100];
-  if(ready()){
-    if(BELL.pads().length)return[night()?'Your base is ready for people. The boat comes in the morning':'Your base is ready. A boat is bringing your first people to the landing pad',100];
-    return short('pad')&&w?w('pad'):[`${press}, then For your people, Arrivals: put a landing pad on the seafloor near your base, so people can come`,100]
+  if(GUESTS.busy||BELL.trip&&BELL.trip.n)return[GUESTS.word(),110];
+  if(works()){
+    if(TECH.no('pad'))return null;
+    const no=GUESTS.lack();
+    if(no)return[no,90];
+    if(BELL.pads().length)return['Your base is ready for people. Somebody will ask to come soon',90];
+    return short('pad')&&w?w('pad'):[`${press}, then For your people, Arrivals: put an arrivals dock on the seafloor near your base, so people can come`,100]
   }
   for(const[t,n]of[['oxygen','an oxygen generator'],['filter','a water filter']]){
     if(t=='oxygen'&&G.easy)continue;
@@ -747,7 +777,7 @@ function soon(w,always){
 }
 
 /* ---- saves ---- */
-const dumpC=()=>here?{co:{v:2,tot:L.map(c=>c.total),nd:L.map(CARE.dump),want:{...want}}}:{};
+const dumpC=()=>here?{co:{v:2,who:L.map(c=>c.w.id),tot:L.map(c=>c.total),nd:L.map(CARE.dump),want:{...want}}}:{};
 function loadC(s){
   clearAll();
   CARE.fresh();
@@ -758,11 +788,15 @@ function loadC(s){
   here=true;
   // saves go by place in the list. The eleventh of the first twelve is gone (Tyler), so whoever came after moves up
   const mine=k=>(o[k]||[]).filter((_,i)=>o.v>1||i!=10),tot=mine('tot'),nd=mine('nd');
-  L=WHO.slice(0,Math.max(FIRST,tot.length)).map((_,i)=>newOne(i));
+  // a game from before you could choose has the first ones in the list
+  const ids=o.who?o.who.map(id=>WHO.findIndex(w=>w.id==id)):null;
+  L=ids?ids.map(k=>k<0?null:newOne(k)):WHO.slice(0,Math.max(FIRST,tot.length)).map((_,i)=>newOne(i));
   L.forEach((c,i)=>{
+    if(!c)return;
     c.total=tot[i]||0;
     c.nd=CARE.load(nd[i])
   });
+  L=L.filter(Boolean);
   for(const j of JOBS)want[j.id]=clamp(o.want&&o.want[j.id]|0,0,L.length);
   roles()
 }
@@ -770,6 +804,7 @@ function loadC(s){
 function settleIn(who){
   for(const c of who){
     c.legs=[];
+    c.hide=false;
     if(!hatches().length||!cellAt(c.p.x,c.p.y+.6,c.p.z))place(c);
     goHome(c)
   }
