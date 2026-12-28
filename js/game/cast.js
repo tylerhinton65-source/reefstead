@@ -668,7 +668,7 @@ function follow(r,c,dt,clock,go,see,hello){
   }
   if(f)clear(s,r.w.id,c.pose=='sleep');
   s.knees=mix(s.knees||0,c.pose=='floor'?1:0,Math.min(1,dt*5));
-  if(f&&s.knees>.02)onKnees(s,s.knees);
+  if(s.knees>.02)onKnees(s,s.knees);
   if(f){
     for(const q of s.curl)q.b.quaternion.copy(q.q).multiply(qA.setFromAxisAngle(q.x,Math.max(0,r.a['g'+q.e]-.1)*q.k*(1-k)));
     qA.setFromEuler(eul.set(-u.z,u.y,0)).premultiply(s.headIn).multiply(s.headB);
