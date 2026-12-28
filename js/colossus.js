@@ -15,13 +15,15 @@ const jag=(x,y,z)=>(n3(x*3.1+4,y*3.1,z*3.1)-.5)*.34+(n3(x*8,y*8+3,z*8)-.5)*.1;
 // the head, in the space of the busts
 const headAt=(x,y,z)=>{
   const X=x/HD,Y=(y-NECK[0])/HD,Z=(z-NECK[1])/HD,cut=-.72-Y;
-  // thick locks, combed back from the face and down to the neck
-  const w=Math.atan2(X,Z+.12),q=S(w*8.5+2.2*S(Y*4.2)+Z*2.4),fine=S(w*31+5*S(Y*4.2)+Z*7);
-  let h=ell(X,Y,Z,0,.27,-.17,.7,.67,.7)-.055*(1-q*q)-.01*fine;
-  h=smin(h,ell(X,Y,Z,0,-.28,-.42,.5,.42,.3)-.05*(1-q*q)-.008*fine,.14);
-  h=smax(h,-ell(X,Y,Z,0,-.13,.68,.47,.56,.5),.05);
-  h=smax(h,-.66-Y,.08);
-  return[Math.max(bustParts(X,Y,Z,2)[0],cut)*HD,h*HD]
+  // short curls, a heavy brow and jaw, and the full beard of the king among the busts
+  const curl=S(X*15+2.4*S(Y*9))*S(Y*14+2*S(Z*8))*S(Z*13+1.7*S(X*7)),a=Math.abs(X),[skin,beard]=bustParts(X,Y,Z,0);
+  let h=ell(X,Y,Z,0,.27,-.15,.665,.64,.68)-.05*curl;
+  h=smin(h,ell(X,Y,Z,0,-.14,-.36,.5,.42,.32)-.045*curl,.14);
+  h=smax(h,-ell(X,Y,Z,0,-.16,.68,.5,.53,.5),.05);
+  h=smax(h,-.5-Y,.06);
+  let d=smin(skin,lim(a,Y,Z,[.03,.17,.6],[.4,.185,.42],.085,.06),.05);
+  d=smin(d,ell(a,Y,Z,.3,-.4,.22,.2,.2,.26),.1);
+  return[Math.max(d,cut)*HD,Math.min(h,beard)*HD]
 };
 function bodyD(x,y,z){ // all of what fell, as if it were solid
   const a=Math.abs(x);let d=9;
@@ -31,7 +33,7 @@ function bodyD(x,y,z){ // all of what fell, as if it were solid
     d=smin(d,lim(a,y,z,[.62,6.25,-.22],[.55,5.2,-.18],.24,.2),.2);                     // back
     for(let i=0;i<3;i++)d=smin(d,ell(a,y,z,.16,5.42-i*.3,.4-i*.015,.15,.14,.1),.05);
     d=smin(d,ell(a,y,z,.54,4.72,.1,.2,.36,.3),.12);
-    d=smin(d,lim(x,y,z,[0,6.45,-.02],[0,7.15,.04],.43,.38),.16);d=smin(d,lim(a,y,z,[.12,6.85,-.12],[.8,6.45,-.08],.17,.19),.18);
+    d=smin(d,lim(x,y,z,[0,6.45,-.02],[0,7.15,.02],.5,.46),.18);d=smin(d,lim(a,y,z,[.12,6.85,-.12],[.8,6.45,-.08],.17,.19),.18);
     d=smin(d,ell(a,y,z,.98,6.28,-.02,.33,.36,.33),.12);
     // legs down to where they broke, and the cloth round his hips
     let L=smin(lim(x,y,z,[.38,4.15,0],[.42,2.2,.05],.43,.31),lim(x,y,z,[-.38,4.15,0],[-.42,2.2,.05],.43,.31),.12);
@@ -90,17 +92,22 @@ HARBOR.more.push(function*(o){
   yield o.part();
   const P=at(0,5.2,0);
   k=o.open('giant',P,26);
-  {const st=low?.085:.05,g=yield*skinOf(shell,[-1.75,2.05,-1.05],[1.75,8.5,1.12],st),p=g.attributes.position,L=[];
+  {const st=low?.075:.04,g=yield*skinOf(shell,[-1.75,2.05,-1.05],[1.75,8.5,1.12],st),p=g.attributes.position,L=[];
     for(let i=0;i<p.count;i++)L.push(room(p.getX(i),p.getY(i),p.getZ(i))<.03?-.3:0);
     const v0=k.cur.m.length;place(k,g,LIE.clone(),BRONZE);L.forEach((d,i)=>{if(d)k.cur.m[v0+i*3]=d});
     const lo=[1e9,1e9],hi=[-1e9,-1e9];for(const x of[-1.75,1.75])for(const y of[2,8.5])for(const z of[-1.1,1.1]){const q=at(x,y,z);[0,2].forEach((j,i)=>{lo[i]=Math.min(lo[i],q[j]);hi[i]=Math.max(hi[i],q[j])})}
     note((x,y,z)=>{v.set(x,y,z).applyMatrix4(BACK);return Math.abs(v.x)<1.8&&v.y>2&&v.y<8.5&&Math.abs(v.z)<1.2&&shell(v.x,v.y,v.z)<0},lo[0],hi[0],lo[1],hi[1])}
   yield o.part();
-  // the crown of rays, the iron frame inside him, and the lights
-  k=o.open('giant crown',at(0,7.6,0),12);
-  {const was=k.o;k.o=LIE.clone().multiply(m4(0,NECK[0]+.36,NECK[1]-.12,-.24,0,0));
-    put(k,sweep([[.54,-.05],[.6,-.05],[.625,.02],[.6,.09],[.54,.09],[.54,-.05]],0,TAU,low?20:44),GOLD,43);
-    for(let i=0;i<9;i++){const a=(i-4)*.36,L=i==6?.26:.62+.1*(i%2);put(k,sweep([[.055,0],[.045,L*.5],[i==6?.03:.004,L]],0,TAU,low?5:8,{round:1}),GOLD,43,S(a)*.52,.1+C(a)*.28,-.1,0,0,-a)}
+  // a wreath of laurel instead of a crown, open over the brow. Then the iron frame inside him, and the lights
+  k=o.open('giant wreath',at(0,7.6,0),12);
+  {const was=k.o;k.o=LIE.clone().multiply(m4(0,NECK[0]+.36,NECK[1]-.12,-.2,0,0));
+    const leaf=new T.SphereGeometry(1,low?6:10,low?4:6).scale(.036,.105,.014),n=low?9:15;
+    for(const s of[-1,1]){
+      const P=[];
+      for(let i=0;i<=n;i++){const a=s*(.34+i/n*2.8);P.push([S(a)*.585,.02*S(i*1.3),C(a)*.6])}
+      k.pipe(P,.022,GOLD);
+      for(let i=0;i<n;i++)for(const e of[-1,1]){const a=s*(.34+i/n*2.75);k.add(leaf.clone().rotateZ(-s*(1.57-e*.5)).rotateX(.1*e),GOLD,0,k.m(S(a)*.605,e*.045,C(a)*.62,0,a,0),43)}
+    }
     k.o=was}
   yield o.part();
   k=o.open('giant inside',P,18,60);

@@ -1,11 +1,12 @@
 /* ---------- Ready-made shots for the promo video ----------
-   In the film camera (F8, film.js) the keys 1 to 7 each film one shot, and 0 films them all. The game sets up the scene, flies the
+   In the film camera (F8, film.js) the number of a shot on the storyboard films it (1 waits a moment for a
+   second digit), and 0 films shots 1 to 12, all of the storyboard. The game sets up the scene, flies the
    camera, and draws every frame on its own time: a 60th of a second passes in the game however long the drawing takes, so the film
    is perfectly smooth on any computer, always 1920 x 1080 and drawn at twice that size first. It comes out as one video file
    without sound. Shift and a number only plays the shot on the screen.
    The scenes are other games than yours. Yours is saved and set aside first (`mine`), nothing at all is saved while SHOTS.on (saves.js),
    and yours is put back at the end, also when you stop halfway with F8 or something goes wrong.
-   A new shot is one more entry in LIST: name, seconds, set() to build the scene, and pose(t) for where the camera is, or each(t). */
+   A new shot is one more entry in LIST: name, its number on the storyboard (`no`, shared by the parts of one shot), seconds, set() to build the scene, and pose(t) for where the camera is, or each(t). */
 const SHOTS=(()=>{
 const W=1920,H9=1080,FPS=60;
 const api={on:false,wide:0,hands:false,film,camera,cancel,keys,pose:null,LIST:[]};
@@ -122,7 +123,7 @@ const plain=(time=.42)=>{
   swim()
 };
 const town=(time=.42)=>{
-  SHOWCASE.stage(time);
+  SHOWCASE.stage(time,'mjerry'); // Tyler, Dec 27: Jerry's statue stays out of the pictures
   swim()
 };
 // let the place fill up: landmarks are built a little each frame, fish arrive, plants grow in
@@ -199,7 +200,8 @@ function clearRun(l,far,run){
 }
 
 const LIST=api.LIST;
-LIST.push({name:'Sunset over the city',sec:10,async set(){
+const BEAT=.625; // seconds in one beat of the promo music. Things that land do it on a beat, so a new tempo is one number
+LIST.push({name:'Sunset over the city',no:14,sec:10,async set(){
   town(SUNSET);
   this.pose=flight([[-112,20,112],[-92,25,96],[-70,31,72]],[[-22,20,0],[-20,19,0]],this.sec);
   await settle(4)
@@ -208,8 +210,8 @@ LIST.push({name:'Sunset over the city',sec:10,async set(){
   if(t>2.6&&!this.sub){this.sub=1;FLYBY.swoop()}
 }});
 
-LIST.push({name:'A sub races the monorail',sec:8,async set(){
-  town(.45);
+LIST.push({name:'A sub races the monorail',no:9,sec:4.5,async set(){
+  town(SUNSET);
   const l=this.l=city.l[0],{s0,d,side}=clearRun(l,13,76);
   Object.assign(l,{d,wait:0,v:8,s:s0});
   const p=new T.Vector3,to=new T.Vector3,along=new T.Vector3,at=new T.Vector3;
@@ -229,22 +231,26 @@ LIST.push({name:'A sub races the monorail',sec:8,async set(){
   await settle(4,()=>{l.s=s0;l.d=d;l.wait=0;l.v=8;s=null});
   FLYBY.race();
   await settle(2.6)
-},each(){hold(.45)}});
+},each(){hold(SUNSET)}});
 
-LIST.push({name:'Atlantis',sec:12,async set(){
+LIST.push({name:'Atlantis',no:15,sec:12,async set(){
   plain(.45);
   RUINS.go();
   this.pose=flight(local(ATLANTIS,[[5,176,3.2],[3,150,4.5],[0,118,9],[0,84,21]]),local(ATLANTIS,[[0,60,9],[0,20,16],[0,0,22]]),this.sec);
   await settle(8)
 },each(){hold(.45)}});
 
-LIST.push({name:'The city goes up',sec:12,async set(){
+LIST.push({name:'The city goes up',no:8,sec:13,async set(){
   town(.42);
-  const full=dump(),M=full.base.m,c=M.map(m=>[m[1]*CE,m[2]*CE]),cx=-24,cz=6,NEAR=55;
+  const full=dump();
+  // three turbines would stand between the camera and Poseidon: they give their power from behind the city
+  const back=[[-24,-52],[-14,-60],[26,-32]];
+  for(const b of full.b)if(b[0]=='turbine'&&b[1]<-90)[b[1],b[2]]=back.pop();
+  const M=full.base.m,c=M.map(m=>[m[1]*CE,m[2]*CE]),cx=-24,cz=6,NEAR=55;
   const far=i=>Math.hypot(c[i][0]-cx,c[i][1]-cz)+(M[i][3]||0)*7,big=i=>cellsOf(base.m[i]).length;
   const order=[...M.keys()].sort((a,b)=>far(a)-far(b)),front=order.filter(i=>Math.hypot(c[i][0]-cx,c[i][1]-cz)<NEAR),all=front.reduce((a,i)=>a+big(i),0),upTo=[];
   front.reduce((a,i)=>(upTo.push((a+big(i))/all),a+big(i)),0);
-  this.pose=flight([[-80,17,84],[-74,25,82],[-68,31,78]],[[-24,8,6],[-24,13,4]],this.sec);
+  this.pose=flight([[-86,15,84],[-98,18,68],[-109,17,40]],[[-32,8,8],[-46,12,4],[-75,21,-10]],this.sec);
   // from the middle outward and from the bottom up, a step on every beat of the music
   this.grow=async k=>{
     const n=k<1?Math.max(1,upTo.filter(q=>q<=k).length):M.length,d=structuredClone(full);
@@ -266,22 +272,56 @@ LIST.push({name:'The city goes up',sec:12,async set(){
 },async each(t){
   this.t=t;
   hold(.42);
-  const MOST=24,n=Math.min(MOST,Math.floor(t/.375+1e-6)); // two steps a beat of the promo music (.75 s), done at 9 s
+  const MOST=32,n=Math.min(MOST,Math.floor(t/BEAT*2+1e-6)); // two steps a beat, done on the 16th
   if(n>this.k){
     this.k=n;
     await this.grow(n/MOST)
   }
 }});
 
-LIST.push({name:'The Greedy Magpie',sec:10,async set(){
+LIST.push({name:'The Greedy Magpie',no:10,sec:5,async set(){
   plain(.42);
   MAGPIE.go();
   const w=L=>L.map(q=>GALLEON.toWorld(...q).toArray());
-  this.pose=flight(w([[62,24,-34],[56,24,14],[34,27,66]]),w([[0,16,-14],[0,17,8],[0,17,20]]),this.sec);
+  this.pose=flight(w([[60,24,-22],[56,24,14],[40,26,50]]),w([[0,16,-14],[0,17,8],[0,17,20]]),this.sec);
   await settle(8)
 },each(){hold(.42)}});
 
-LIST.push({name:'Gathering by hand',sec:6,hands:true,async set(){
+LIST.push({name:'Gathering by hand',no:6,sec:4,hands:true,async set(){
+  plain(.42);
+  await settle(3);
+  // a lump of ore in the grass of the home reef, with nothing in front of either arm
+  const all=[],arm=new T.Vector3;
+  for(const o of ores.L)if(o.on&&o.k!='glass'&&Math.hypot(o.x,o.z)<75)for(let a=0;a<6.3;a+=.4){
+    const x=o.x+Math.sin(a)*2.9,z=o.z+Math.cos(a)*2.9,y=Math.max(o.y+1.9,H(x,z)+1.5);
+    if(blocked(x,y,z)||H((x+o.x)/2,(z+o.z)/2)>o.y+.5)continue;
+    all.push({o,x,y,z,a,q:o.s*2+R()*.5-Math.abs(H(x,z)-o.y)})
+  }
+  all.sort((a,b)=>b.q-a.q);
+  let best=all[0],most=-1e9;
+  for(const w of all.slice(0,70)){
+    const eye=new T.Vector3(w.x,w.y,w.z),fx=-Math.sin(w.a),fz=-Math.cos(w.a);
+    let n=w.q-inView(eye,arm.set(w.o.x,w.o.y+.9*w.o.s,w.o.z),.8,1)*3;
+    for(const s of[-1.1,-.7,-.3,.3,.7,1.1,1.5])for(const d of[.8,1.5,2.3])
+      n-=inView(eye,arm.set(w.x+fx*d-fz*s,w.y-.42*d,w.z+fz*d+fx*s),.25,0);
+    if(n>most){most=n;best=w}
+  }
+  const o=this.o=best.o;
+  D.p.set(best.x,best.y,best.z);
+  D.yaw=Math.atan2(D.p.x-o.x,D.p.z-o.z);
+  D.pit=Math.atan2(o.y+.7*o.s-D.p.y,2.9);
+  const at=D.p.clone();
+  await settle(4,()=>D.p.copy(at));
+  TOOLBAR.use('multi');
+  await settle(1,()=>D.p.copy(at))
+},each(t){
+  hold(.42);
+  D.v.set(0,0,0);
+  if(t<2.4&&this.o.on)this.o.hp=Math.max(this.o.hp,2);
+  G.grab=t>.4&&this.o.on&&this.o.hp>0
+}});
+
+LIST.push({name:'Fire glass by the lava',no:16,sec:6,hands:true,async set(){
   plain(.42);
   // a clump of fire glass by the lava of Hearth Hollow, seen with the lava behind it
   const f=FLATS.L[0];
@@ -316,20 +356,204 @@ LIST.push({name:'Gathering by hand',sec:6,hands:true,async set(){
   G.grab=t>.8&&this.o.on&&this.o.hp>0
 }});
 
-LIST.push({name:'Wildlife at the Painted Arch',sec:14,async set(){
+LIST.push({name:'Wildlife at the Painted Arch',no:5,sec:9,async set(){
   plain(.4);
   TRAVEL.go('arch');
   const p=D.p.clone(),b=PLACES.sites.find(b=>b.t=='arch'),to=new T.Vector3(b.x,b.y+TYPES.arch.h*.45,b.z),side=new T.Vector3(p.z-to.z,0,to.x-p.x).normalize();
   const at=(s,k,u)=>{const q=p.clone().lerp(to,k).addScaledVector(side,s);return[q.x,Math.max(q.y+u,H(q.x,q.z)+2),q.z]};
-  this.pose=flight([at(-5,-.25,1),at(0,-.1,1.6),at(5,.05,2.2)],[to.toArray(),[to.x,to.y+1.5,to.z]],this.sec);
-  await settle(6);
+  this.pose=flight([at(-3,-.2,1),at(0,-.1,1.6),at(3,.02,2.1)],[to.toArray(),[to.x,to.y+1.5,to.z]],this.sec);
+  const o=this.pose(0),q=o.p.clone(),still=()=>D.p.copy(q);
+  still();
+  D.yaw=o.yaw;
+  D.pit=o.pit;
+  SEALIFE.away(99);
+  await settle(8,still);
   GATHER.whale();
-  await settle(12)
+  await settle(9,still);
+  // the star: one dolphin swims a path of its own, close by the camera, and rolls right over in the middle
+  const F=new T.Vector3(-Math.sin(o.yaw),0,-Math.cos(o.yaw)),X=new T.Vector3(-F.z,0,F.x);
+  const cv=new T.CatmullRomCurve3([[17,17,2.4],[8,8,.5],[0,4.8,.1],[-8,6.5,.9],[-20,15,4]].map(([r,f,u])=>{
+    const v=q.clone().addScaledVector(X,r).addScaledVector(F,f);
+    v.y+=u;
+    return v
+  }),false,'centripetal'),len=cv.getLength(),v=new T.Vector3,S=this;
+  SWIMMERS.pod.L[0].star=(d,dt)=>{
+    const t=S.now||0,u=clamp((t+.9)*5.4/len,0,1),y=d.yaw;
+    cv.getPointAt(u,d.p);
+    cv.getTangentAt(u,v);
+    d.on=true;
+    d.act=null;
+    d.v=5.4;
+    d.ph+=dt*7;
+    d.yaw=Math.atan2(v.x,v.z);
+    d.pitch=-Math.asin(clamp(v.y,-1,1));
+    d.turn=mix(d.turn,clamp((d.yaw-y)/Math.max(dt,.001),-1,1),Math.min(1,dt*4));
+    d.roll=mix(d.roll,-d.turn*.4,Math.min(1,dt*3));
+    d.spin=clamp((u-.5)*len/5.4/1.7+.5,0,1)%1;
+    if(u>=1)d.star=null
+  }
 },each(t){
   hold(.4);
-  const cue=[[.6,()=>GATHER.roll()],[4,()=>SEALIFE.hello()],[8,()=>GATHER.roll()]][this.n||0];
-  if(cue&&t>cue[0]){this.n=(this.n||0)+1;cue[1]()}
+  // the sea lion only comes to say hello at the end
+  if(t>3.4&&!this.n){this.n=1;SEALIFE.hello()}
 }});
+
+// one of your people, put to one thing for the whole shot. Without x it is whoever stands there already
+function person(i,x,y,z,yaw,pose,out=false){
+  const c=COLONY.L[i];
+  if(!c)return null;
+  c.p=new T.Vector3(x,y,z);
+  c.yaw=yaw;
+  c.out=out;
+  c.legs=[];
+  c.spot=null;
+  c.hide=false;
+  c.pose=pose;
+  c.task={key:'film'+i,x,y,z,yaw,out,pose,score:9,text:'',step:()=>false};
+  return c
+}
+const middle=m=>{const L=cellsOf(m);return[L.reduce((a,q)=>a+q[0],0)/L.length*CE,m.y0+(m.l||0)*LV,L.reduce((a,q)=>a+q[1],0)/L.length*CE]};
+const floorOf=(t,l=0)=>base.m.find(m=>m.t==t&&(m.l||0)==l);
+
+LIST.push({name:'The hook',no:1,sec:7,async set(){
+  const time=this.time=SUNSET+.018;
+  load({v:1,story:1,boat:1,time,best:0,b:[],l:[],told:1,told3:1,hello:1,kit:1});
+  swim();
+  const b=SHIP.b,S=SURFACE.SEA;
+  // low over the water toward the tiny boat, then under, and down
+  this.pose=flight([[b.x-66,S+7,b.z-46],[b.x-52,S+4.4,b.z-36],[b.x-43,S+1.6,b.z-30],[b.x-37,S-3,b.z-26],[b.x-33,S-13,b.z-23]],
+    [[b.x,S+3,b.z],[b.x,S+2,b.z],[b.x,S-1,b.z],[b.x-6,S-8,b.z-14],[b.x-20,S-17,b.z-50]],this.sec,.5);
+  await settle(5)
+},each(t){hold(this.time+.09*ss01(clamp((t-4)/3,0,1)))}}); // the light goes while it sinks
+
+LIST.push({name:'Atlantis wakes up',no:2,sec:6.5,async set(){
+  plain(.95);
+  RUINS.go();
+  this.pose=flight(local(ATLANTIS,[[4,150,5],[2,122,8],[0,96,15]]),local(ATLANTIS,[[0,60,12],[0,20,18],[0,0,24]]),this.sec);
+  await settle(8);
+  RUINS.wake=0
+},each(t){
+  hold(.95);
+  RUINS.wake=clamp((t-.6)/4.2,0,1)
+}});
+
+LIST.push({name:'The first dome',no:3,sec:4.5,async set(){
+  // a small starter base: a glass dome, then a corridor, a room and a place to grow food
+  const P=[['farmdome',-7,1,0,{}],['hall',-5,1,1,{}],['roomL',-4,1,0,{'-4,1,2':'hatch','-3,1,0':'pano','-3,2,0':'pano','-4,2,0':'pano','-3,1,1':'pano','-3,2,1':'pano'}],['hall',-6,0,0,{}],['roomS',-6,-1,0,{'-6,-1,1':'pano','-6,-1,3':'pano'}]];
+  const y=Math.max(...P.flatMap(([t,i,k])=>cellsOf({t,i,k,l:0,r:0}).map(c=>LEVEL.seat(c[0],c[1])[0])))+1.1;
+  this.base=n=>{
+    load({v:1,story:1,time:.42,best:0,b:n?[['turbine',-46,-2,0,0],['turbine',-50,20,0,0]]:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
+      base:{m:P.slice(0,n).map(([t,i,k,r,w])=>[t,i,k,0,y,r,w]),f:[],it:[],food:20}});
+    swim();
+    this.pose(this.t||0);
+    D.p.copy(out.p);
+    step(1/240)
+  };
+  this.pose=flight([[-38,y+4.6,27],[-34,y+4.2,25],[-30,y+3.8,23]],[[-27,y+1.6,6],[-24.5,y+1.6,6]],this.sec);
+  this.n=0;
+  this.base(0);
+  await settle(5)
+},each(t){
+  this.t=t;
+  hold(.42);
+  const n=Math.min(5,Math.floor(t/BEAT+1e-6)); // one on every beat
+  if(n>this.n)this.base(this.n=n)
+}});
+
+LIST.push({name:'Life inside, the garden dome',no:4,sec:4,async set(){
+  town(.42);
+  const[x,y,z]=middle(floorOf('grand'));
+  this.pose=flight([[x+7.5,y+1.62,z+6.4],[x+4,y+1.62,z+7.8],[x+.8,y+1.62,z+8.2]],[[x,y+1.7,z+4],[x-5,y+1.9,z+4],[x-8,y+2.1,z+1]],this.sec,.2);
+  await settle(6);
+  person(0,x+1.2,y,z+6,1.5,'stand');
+  person(1,x+2.5,y,z+6.1,-1.5,'stand');
+  person(4,x-3.6,y,z+5,2.4,'stand');
+  person(5,x-5.6,y,z+3.4,.6,'stand');
+  await settle(2)
+},each(){hold(.42)}});
+
+LIST.push({name:'Life inside, the whale at the window',no:4,sec:4.5,async set(){
+  town(.42);
+  const m=floorOf('twist',5),[x,y,z]=middle(m);
+  this.pose=flight([[x-2.2,y+1.62,z+.4],[x-1.2,y+1.62,z+2.2],[x-.4,y+1.62,z+3.3]],[[x+2,y+2,z+30],[x-5,y+6.5,z+30]],this.sec,.6);
+  await settle(6);
+  person(2,x-2.1,y,z+5.3,0,'stand');
+  // the whale steers by where you are, so stand at the window
+  D.dry=true;
+  D.feet=y;
+  D.p.set(x-.4,y+1.62,z+3.3);
+  D.yaw=PI;
+  D.pit=0;
+  await settle(1);
+  WHALE.come(50,30);
+  await settle(7.5)
+},each(){hold(.42)}});
+
+LIST.push({name:'The mine',no:7,sec:3.5,async set(){
+  const d=DEPOSITS.L.find(d=>d.k=='iron'),s=d.spots[0],r=.6;
+  load({v:1,story:1,time:.42,best:0,b:[['mine',s.x,s.z,r,2],['turbine',s.x+16,s.z+10,0,0]],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},base:{m:[],f:[],it:[],food:99},co:{v:2,tot:[0,0,0]}});
+  swim();
+  const m=city.b.find(b=>b.t=='mine'),at=(x,y,z)=>[m.x+x*Math.cos(r)+z*Math.sin(r),m.y+y,m.z-x*Math.sin(r)+z*Math.cos(r)];
+  this.pose=flight([at(6.6,2.7,6.4),at(5.4,2.4,6.4),at(4.2,2.1,6.2)],[at(0,2,1),at(0,1.9,1.4)],this.sec);
+  await settle(4);
+  const[a,b,c]=MINEKIT.STAND;
+  person(0,...at(a,b+.9,c),r+PI,'desk',true);
+  this.m=m;
+  await settle(3)
+},each(){
+  hold(.42);
+  this.m.busy=.5
+}});
+
+LIST.push({name:'The sub turns at sunset',no:9,sec:4.5,async set(){
+  town(SUNSET);
+  this.pose=flight([[-100,22,104],[-92,25,96],[-84,28,86]],[[-22,20,0],[-20,19,0]],this.sec);
+  await settle(4)
+},each(){
+  hold(SUNSET);
+  if(this.sub)return;
+  this.sub=1;
+  FLYBY.swoop();
+  // it starts behind the camera, so it is well on its way when the picture begins
+  for(let i=0;i<110;i++)FLYBY.step(1/60)
+}});
+
+LIST.push({name:'The fallen giant',no:11,sec:2.75,async set(){
+  plain(.42);
+  PORT.go();
+  const w=(...q)=>{const[a,b,c]=COLOSSUS.at(...q),[x,z]=HARBOR.toWorld(a,c);return[x,HARBOR.PLAN.y+b,z]};
+  this.pose=flight([w(.8,7.4,2.2),w(.6,7.45,1.9),w(.4,7.5,1.6)],[w(0,7.45,.2),w(0,7.5,.2)],this.sec);
+  await settle(8)
+},each(){hold(.42)}});
+
+LIST.push({name:'A plane on the carrier',no:11,sec:2.75,async set(){
+  plain(.42);
+  FLATTOP.go();
+  const w=(x,y,z)=>CARRIER.toWorld(x,y,z).toArray(),f=CARRIER.PLAN.fly;
+  this.pose=flight([w(1,f+5,45),w(-1,f+4,41),w(-2.5,f+3.4,38)],[w(-7,f+2,30),w(-7,f+2.2,29)],this.sec);
+  await settle(8)
+},each(){hold(.42)}});
+
+LIST.push({name:'Glowing mushrooms',no:11,sec:2.75,async set(){
+  plain(.42);
+  UNDER.go('wood');
+  const w=(...q)=>UNDER.world(...q).toArray();
+  this.pose=flight([w(27,-25,0),w(33,-26,.5),w(39,-26.6,1)],[w(60,-30,3),w(66,-30,3)],this.sec);
+  await settle(8)
+},each(){hold(.42)}});
+
+LIST.push({name:'Your city at night',no:12,sec:14,async set(){
+  town(.93);
+  const m=floorOf('twist',5),[x,y,z]=middle(m),a=-.45,s=Math.sin(a),c=Math.cos(a),far=(d,u,q=0)=>[x+s*d+c*q,y+u,z+c*d-s*q];
+  // from someone at a window all the way out. The last seconds hardly move: the logo goes there
+  const go=flight([far(9.2,1.7,2.6),far(16,2.6,1),far(42,8,-5),far(84,13,-22),far(106,16,-32)],[far(0,1.4),far(0,0),[-24,14,6]],7,1);
+  this.pose=t=>go(Math.min(7,t*.985+.1));
+  await settle(6);
+  person(3,...far(5,0,2),a,'stand');
+  await settle(2)
+},each(){hold(.93)}});
+
+LIST.sort((a,b)=>a.no-b.no);
 
 /* ---- filming ---- */
 let mine=null;
@@ -396,7 +620,7 @@ async function film(which,live,to){
   halt=false;
   api.on=true;
   try{
-    q=live?null:to||await camera();
+    q=live?null:to||await camera(which.length>4?28e6:5e7); // all of them have to stay under 400 MB
     if(!live&&!q)throw Error('This computer has no way to make the video file. Hold Shift with the number and record the screen instead.');
     if(!live){
       api.wide=to?to.wide:W;
@@ -410,7 +634,7 @@ async function film(which,live,to){
     if(to)end='';
     else if(q&&q.n>FPS){
       tell('Finishing the file');
-      const name=which.length>1?'all shots':LIST[which[0]].name,b=await q.done();
+      const S=LIST[which[0]],name=LIST[which.at(-1)].no==S.no?`${S.no} ${S.name}`:'all shots',b=await q.done();
       api.last=b;
       save9(b,`Gone to Atlantis - ${name}.mkv`);
       end='The video is ready. You are back in your own game.'
@@ -421,6 +645,8 @@ async function film(which,live,to){
   }finally{
     api.pose=null;
     FLYBY.end();
+    RUINS.wake=null;
+    for(const d of SWIMMERS.pod.L)d.star=null;
     G.grab=false;
     if(FILM.on)FILM.stop();
     FILM.clear(false);
@@ -438,11 +664,24 @@ async function film(which,live,to){
   }
 }
 function cancel(){halt=true}
-// a key from the film camera. True if it was one of ours
+// a key from the film camera. True if it was one of ours. The numbers are those of the storyboard, so 1 waits a moment for a second digit
+let first=0,late=0;
+function pick(n,live){
+  first=0;
+  const L=LIST.map((S,i)=>i).filter(i=>n?LIST[i].no==n:LIST[i].no<14);
+  if(L.length)film(L,live)
+}
 function keys(e){
   const m=/^(?:Digit|Numpad)(\d)$/.exec(e.code);
-  if(!m||+m[1]>LIST.length)return false;
-  film(+m[1]?[m[1]-1]:LIST.map((_,i)=>i),e.shiftKey);
+  if(!m)return false;
+  const d=+m[1],live=e.shiftKey;
+  clearTimeout(late);
+  if(first)pick(10+d,live);
+  else if(d==1){
+    first=1;
+    tell('Shot 1, or a second number for 10 to 16');
+    late=setTimeout(()=>{tell('');pick(1,live)},900)
+  }else pick(d,live);
   return true
 }
 return api})();
