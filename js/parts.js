@@ -463,14 +463,14 @@ const RELIC={galleon:{room:'the captain\'s cabin, behind the big windows'}};
 /* the Lantern Deep: seeds of light, each grown into something of its own. They need no gold: the cave made them, or the botanist did */
 const deep=DEEPKIT.spot,stem=(k,p,r,c=GOLD)=>k.add(new T.TubeGeometry(new T.CatmullRomCurve3(p.map(q=>new T.Vector3(...q))),18,r,8),c,0,null,52);
 const cave={n:'The Lantern Deep',one:'light seed',more:'light seeds',L:[
-  {name:'Breath of a mushroom',room:'the air inside the biggest mushroom',at:deep(64.6,-24.3,3.4),
-    txt:'A bubble the mushroom has been holding since before there were lungs. Please do not pop it.',
+  {name:'Breath of a lantern',room:'the air inside the biggest lantern',at:deep(57.6,-30.6,6.2),
+    txt:'A bubble the lantern has been holding since before there were lungs. Please do not pop it.',
     mk(k){
       glow(k,ball(.24,24),0,0,0,0,0,0,'#8fffe8');
       for(let i=0;i<3;i++)gold(k,ring(.29+i*.03,.01),0,0,0,i*1.05,i*.7);
       for(let i=0;i<5;i++)glow(k,ball(.03,10),S(i*1.3)*.36,-.2+i*.1,C(i*1.3)*.36,0,0,0,MOON)
     }},
-  {name:'Hat for a small axolotl',room:'the edge of the mushroom wood, under the big roots of rock',at:deep(44,-39.5,-28),
+  {name:'Hat for a small axolotl',room:'the edge of the lantern wood, under the big roots of rock',at:deep(44,-39.5,-28),
     txt:'Knitted out of light. It has a hole on each side for the feathers. There is a whole box of these somewhere.',
     mk(k){
       glow(k,lathe([[.25,-.1],[.24,.02],[.18,.14],[.08,.22],[0,.24]]),0,0,0,0,0,0,'#ffb0d0');
@@ -478,8 +478,8 @@ const cave={n:'The Lantern Deep',one:'light seed',more:'light seeds',L:[
       glow(k,ball(.07,14),0,.28,0,0,0,0,SUN);
       for(const s of[-1,1])gold(k,ring(.06,.012,18),s*.22,.02,0,0,PI/2)
     }},
-  {name:'Seed that hums back',room:'the top of the tall pink mushroom',at:deep(79.2,-22.1,-10.8),
-    txt:'Hum to it and it hums back, a little better than you did.',
+  {name:'Seed with a bell in it',room:'the crown of the tall blue willow',at:deep(79.2,-22.1,-10.8),
+    txt:'It rings by itself, once an hour, roughly. It has never been right.',
     mk(k){
       glow(k,ball(.17,20).scale(1,1.45,1),0,0,0,0,0,0,'#ffd0e8');
       for(let i=0;i<6;i++){const a=i/6*TAU;stem(k,[[S(a)*.02,-.27,C(a)*.02],[S(a)*.2,-.12,C(a)*.2],[S(a+.4)*.23,.1,C(a+.4)*.23],[S(a+.8)*.1,.3,C(a+.8)*.1]],.012)}
@@ -508,16 +508,17 @@ const cave={n:'The Lantern Deep',one:'light seed',more:'light seeds',L:[
       for(const s of[-1,1])stem(k,[[s*.05,.22,0],[s*.26,.16,0],[s*.28,-.1,0],[s*.1,-.26,0]],.013);
       glow(k,ring(.23,.012),0,-.06,0,PI/2,.35,0,MOON)
     }},
-  {name:'Jar of daylight',room:'the desk on the island',at:deep(79.5,-34.95,-104.9),
+  {name:'Jar of daylight',room:'the desk on the island',at:deep(79.68,-35.2,-105.47),
     txt:'Best before: the ninth of June. Still good.',
     mk(k){
-      glow(k,rod(.15,.3),0,0,0,0,0,0,'#ffe2b8');
+      glow(k,rod(.13,.28),0,0,0,0,0,0,'#b06a22');
+      glow(k,ball(.06,16),0,0,0,0,0,0,'#ffd890');
       gold(k,rod(.16,.05),0,.17,0);
       gold(k,rod(.16,.03),0,-.16,0);
       for(let i=0;i<8;i++){const a=i/8*TAU;gold(k,gem(.03),S(a)*.27,0,C(a)*.27,0,0,0,PALE)}
     }},
   {name:'Record of one long note',room:'the camp, by the folding chair',at:deep(78.4,-35.7,-100.9),
-    txt:'Side A: the mushrooms, humming. Side B: Noodle, trying to join in.',
+    txt:'Side A: Noodle, singing. Side B: Noodle, singing, but louder.',
     mk(k){
       gold(k,rod(.3,.02),0,0,0,PI/2,0,0,'#5a4a8a');
       for(let i=0;i<4;i++)glow(k,ring(.12+i*.045,.006),0,0,.012,0,0,0,i%2?AQUA:'#c9a7ff');

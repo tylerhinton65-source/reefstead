@@ -2,8 +2,8 @@
    The first hour is about you: gather, make gear, build a small base, explore. People, mines and warehouses come after your first
    big landmark (Tyler, Dec 27 2026: "once we get back from a landmark we say ok lets have some people help with this").
    LIST is everything the workshop makes. The workbench on the boat (or in the pod) opens it. To change what something costs or does, change it there.
-     cost: iron, sand, copper. kelp: lengths of kelp, cut with the dive knife. fx: what it does, the same words as in js/loot.js, and `air` adds up.
-     tool: it is one of NEEDS.TOOLS. up: the blueprint (js/loot.js) that is the better version of it.
+     cost: iron, sand, copper. kelp: lengths of kelp, picked by hand. fx: what it does, the same words as in js/loot.js, and `air` adds up.
+     up: the blueprint (js/loot.js) that is the better version of it.
    `fh` in the save says which kind of game it is. 1: a new game before its first landmark. 2: the colony is open. Without it, an older game:
    it keeps its bigger first tank and its builder, and everything is open.
    GEAR.has(id)   made it. GEAR.open: people, mines and warehouses are allowed. GEAR.no(id): why a piece is still locked (TECH.no asks this first). */
@@ -11,29 +11,23 @@ const GEAR=(()=>{
 const START=120;                                  // seconds of air in the first tank of a new game
 /* What a new game can build before that trip. Everything else in the build list waits, so people focus on the basics (Tyler, Dec 27 2026:
    "heavily restrict furniture and stuff out of the gate"). After it, only what js/game/tech.js locks is still locked. */
-const BASICS=new Set(('multi blade claw flask tin domeS domeM domeL roomS roomM roomL found hall turn ramp hatch bulkhead stairs ladder pano win solid '+
-  'turbine solar battery pylon oxygen filter domeF farmdome bedgrow plot twin bunk bunks locker table kitchen lampf').split(' '));
+const BASICS=new Set(('multi domeS domeM domeL roomS roomM roomL found hall turn ramp hatch bulkhead stairs ladder pano win solid '+
+  'turbine solar battery pylon oxygen filter domeF farmdome fishfarm bedgrow ftree plot twin bunk bunks locker table kitchen foodbox lampf').split(' '));
 const PEOPLE1=['pad','mine','depotS','depot'];    // these get a reason of their own
-const KELP={each:2,most:12,back:240,reach:4};     // lengths from one plant, how many you carry, seconds before it can be cut again
+const KELP={each:2,most:12,back:240,reach:4};     // lengths from one plant, how many you carry, seconds before it can be picked again
 const DARK='#26343a',STEEL='#aebbc0',PALE='#e9efe9',TEAL='#2f9fb0',CORAL='#ff7a4d';
 const LIST=[
   {id:'builder',n:'Builder',cost:[4,2,3],pic:'builder',txt:'Makes rooms, power and everything else your base needs.'},
-  {id:'blade',tool:1,txt:'Cuts kelp and sea grapes. It clips onto your multitool.'},
   {id:'fins',n:'Swim fins',cost:[2,3,0],kelp:4,pic:'gfins',up:'fins',txt:'You swim a little faster, all the time.',fx:{swim:1.12}},
   {id:'tank',n:'Bigger tank',cost:[8,0,4],pic:'gtank',up:'tank',txt:'A minute and a half more air on every dive.',fx:{air:90}},
   {id:'light',n:'Flashlight',cost:[2,3,4],pic:'glight',up:'lamp',txt:'Comes on by itself at night and in deep water.'},
-  {id:'reb',n:'Rebreather',cost:[6,4,8],kelp:4,pic:'greb',up:'reb',txt:'Your air lasts a fifth longer.',fx:{use:1/1.2}},
-  {id:'flask',tool:1},
-  {id:'tin',tool:1},
-  {id:'claw',tool:1}
+  {id:'reb',n:'Rebreather',cost:[6,4,8],kelp:4,pic:'greb',up:'reb',txt:'Your air lasts a fifth longer.',fx:{use:1/1.2}}
 ];
 const S={made:new Set,kelp:0};
 const by=id=>LIST.find(q=>q.id==id);
 const fresh=()=>G.story&&!!G.fh;
 const has=id=>{
-  const q=by(id=='knife'?'blade':id);
-  if(!q)return false;
-  if(q.tool)return NEEDS.has(q.id);
+  if(!by(id))return false;
   return!G.story||G.dev||S.made.has(id)||!fresh()&&(id=='builder'||id=='light')
 };
 
@@ -75,12 +69,9 @@ ITEMS.greb={n:'Rebreather',...show(.7,k=>{
 })};
 
 /* ---- making things ---- */
-const cost=q=>q.tool?NEEDS.TOOLS[q.id].cost:q.cost;
-const name=q=>q.tool?NEEDS.TOOLS[q.id].n:q.n;
-const words=q=>q.txt||NEEDS.TOOLS[q.id].txt;
 // what is still missing for it: [['3','iron'],...]
 const lack=id=>{
-  const q=by(id),L=RK.map((k,i)=>[cost(q)[i]-G.res[k],k]);
+  const q=by(id),L=RK.map((k,i)=>[q.cost[i]-G.res[k],k]);
   L.push([(q.kelp||0)-S.kelp,'kelp']);
   return G.dev?[]:L.filter(a=>a[0]>0)
 };
@@ -88,19 +79,16 @@ const list=L=>L.map(([v,k])=>`${v} more ${k}`).join(', ').replace(/, (?=[^,]*$)/
 function make(id){
   const q=by(id);
   if(!q||has(id)||lack(id).length)return false;
-  if(q.tool)NEEDS.make(id);
-  else{
-    if(!G.dev){
-      RK.forEach((k,i)=>G.res[k]-=q.cost[i]);
-      S.kelp-=q.kelp||0
-    }
-    S.made.add(id);
-    LOOT.count();
-    SOUND.place();
-    say(`${q.n} made. ${q.txt}`);
-    resHud();
-    save()
+  if(!G.dev){
+    RK.forEach((k,i)=>G.res[k]-=q.cost[i]);
+    S.kelp-=q.kelp||0
   }
+  S.made.add(id);
+  LOOT.count();
+  SOUND.place();
+  say(`${q.n} made. ${q.txt}`);
+  resHud();
+  save();
   if(id=='tank')G.air=airMax();
   draw();
   return true
@@ -115,28 +103,28 @@ function add(n){
   }
 }
 // for the inventory
-const worn=()=>LIST.filter(q=>!q.tool&&q.id!='builder'&&S.made.has(q.id)&&!(q.up&&q.up!='tank'&&LOOT.made.has(q.up))).map(q=>({name:q.n,txt:q.txt,pic:picOf(q.pic)}));
+const worn=()=>LIST.filter(q=>q.id!='builder'&&S.made.has(q.id)&&!(q.up&&q.up!='tank'&&LOOT.made.has(q.up))).map(q=>({name:q.n,txt:q.txt,pic:picOf(q.pic)}));
 const firstAir=()=>fresh()?START:AIR;
 // how strong the light on you is. Without a flashlight there is only the glow of the multitool
 const lamp=()=>has('light')||LOOT.made.has('lamp')?1:.25;
 
-/* ---- kelp: the plants round home, cut with the knife ---- */
+/* ---- kelp: the plants round home, picked by hand ---- */
 let plants=null,aim=null; // in NEAR (mines.js), so what you look at most directly wins, ore or kelp
 const wild=()=>plants=plants||decor.filter(d=>d.im&&d.im.material==mKelp).flatMap(d=>d.L);
 // the nearest one, for the tutorial
 const nearKelp=()=>wild().filter(o=>!(o.back>U.uT.value)).map(o=>[Math.hypot(o.x-D.p.x,o.z-D.p.z),o]).sort((a,b)=>a[0]-b[0])[0]?.[1];
 NEAR.L.push(()=>{
   aim=null;
-  if(!NEEDS.has('blade')||S.kelp>=KELP.most||G.dev||D.dry)return null;
+  if(S.kelp>=KELP.most||G.dev||D.dry)return null;
   let bs=0;
   for(const o of wild()){
     if(Math.abs(o.x-D.p.x)>KELP.reach||Math.abs(o.z-D.p.z)>KELP.reach||o.back>U.uT.value)continue;
     const v=NEAR.score(o.x,clamp(D.p.y,o.y+.6,o.y+6*o.s),o.z,KELP.reach);
     if(v>bs&&!feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r)){bs=v;aim=o}
   }
-  return aim&&{v:bs,n:'Cut kelp',f:cut}
+  return aim&&{v:bs,n:'Pick kelp',f:pick}
 });
-function cut(){
+function pick(){
   const o=aim;
   if(!o)return false;
   o.back=U.uT.value+KELP.back;
@@ -182,7 +170,7 @@ css.textContent=`#gear{position:fixed;inset:0;z-index:7;background:#03202cb0;dis
 #gear .all{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
 #gear article{overflow:hidden;display:grid;grid-template-columns:84px 1fr;gap:2px 12px;padding:10px 12px;border-radius:12px;background:var(--well);box-shadow:inset 0 1px 3px #000a;align-content:start}
 #gear article.want{box-shadow:inset 0 0 0 2px #ffb14d,0 0 16px #ffb14d88}
-#gear article>img{width:84px;height:84px;object-fit:contain;grid-row:1/4;transform:scale(1.9)}#gear article>img.small{transform:scale(1.15)}#gear article.done>img{opacity:.55}
+#gear article>img{width:84px;height:84px;object-fit:contain;grid-row:1/4;transform:scale(1.9)}#gear article.done>img{opacity:.55}
 #gear h3{margin:0;font-size:18px;line-height:1.2}#gear p{margin:0;font-size:15px;line-height:1.35;color:var(--soft)}
 #gear .foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:4px;font-size:15px;font-weight:600}#gear .foot i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;transform:rotate(45deg)}
 #gear .foot .no{color:#ffb09a}#gear .foot button{min-height:40px;padding:0 18px;margin-left:auto}#gear .made{color:#9ff0c0}
@@ -205,16 +193,15 @@ function draw(){
   const all=el('div','all');
   for(const q of LIST){
     const a=el('article'),i=new Image,f=el('div','foot'),on=has(q.id),L=lack(q.id);
-    i.src=picOf(q.pic||q.id);
+    i.src=picOf(q.pic);
     i.alt='';
-    if(q.id=='flask'||q.id=='tin')i.className='small';
     a.className=on?'done':GUIDE.wants(q.id)?'want':'';
     if(on){
       f.append(el('span','made','Made'));
       const b=q.up&&LOOT.BP.find(b=>b.id==q.up);
       if(b)f.append(el('span','',LOOT.made.has(q.up)?`Upgraded: ${b.name}`:`Upgrade: ${LOOT.pieces(q.up)} of ${b.n} blueprint pieces found`))
     }else{
-      [...RK.map((k,n)=>[k,cost(q)[n],RCOL[k],RN[k]]),['kelp',q.kelp||0,'#8a9a34','Kelp']].forEach(([k,n,c,w])=>{
+      [...RK.map((k,n)=>[k,q.cost[n],RCOL[k],RN[k]]),['kelp',q.kelp||0,'#8a9a34','Kelp']].forEach(([k,n,c,w])=>{
         if(!n)return;
         const s=el('span',L.some(l=>l[1]==k)?'no':''),d=el('i');
         d.style.background=c;
@@ -226,7 +213,7 @@ function draw(){
       b.onclick=()=>make(q.id);
       f.append(b)
     }
-    a.append(i,el('h3','',name(q)),el('p','',words(q)),f);
+    a.append(i,el('h3','',q.n),el('p','',q.txt),f);
     all.append(a)
   }
   const y=body.scrollTop;
@@ -260,6 +247,6 @@ function loadG(s){
   if(plants)for(const o of plants)o.back=0;
   box.hidden=true
 }
-return{LIST,BASICS,L:LIST.map(q=>({id:q.id=='blade'?'knife':q.id,n:name(q)})),KELP,S,has,make,lack,list,add,firstAir,lamp,nearKelp,row,worn,no,lists,step,toggle,load:loadG,dump:dumpG,
+return{LIST,BASICS,L:LIST.map(q=>({id:q.id,n:q.n})),KELP,S,has,make,lack,list,add,firstAir,lamp,nearKelp,row,worn,no,lists,step,toggle,load:loadG,dump:dumpG,
   get open(){return open()},get shown(){return!box.hidden}}
 })();
