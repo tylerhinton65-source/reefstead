@@ -99,7 +99,7 @@ function put(t,x,z,r){
   if(baseSolid(x,y+1,z,R*.7))return;
   addItem({t,x,z,y,r,out:1})
 }
-function build(){
+function build(skip){
   for(const[P,way]of TOWNS.map((P,i)=>[P,WAY[i]])){
     const L=P.map(([t,i,k,l,r])=>({t,i,k,l,r,y0:0,w:{}})),y0=Math.max(...L.filter(m=>!m.l).map(m=>seat(m,squares(m))))+1.3;
     for(const m of L){
@@ -123,7 +123,7 @@ function build(){
   for(const q of[...base.m,...base.it])q.old=POWER.uses(q.t);
   for(const m of base.m)m.o2=1;
   for(const[x,z]of TURBINES)if(!blockedAt(x,z))addB('turbine',x,z,0,0,false);
-  for(const q of SAND)put(...q);
+  for(const q of SAND)if(q[0]!=skip)put(...q);
   MONO.link();
   QUAY.link();
   // the trains: one station in the city and one in the north
@@ -194,10 +194,10 @@ function open(old={},key,name){
   }finally{busy=false}
 }
 // the finished city on the screen without a save, for shots.js. Whoever calls this puts the player's own game back
-function stage(time){
+function stage(time,skip){
   load({v:1,story:1,time,best:0,b:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
     base:{m:[],f:[],it:[],food:200},co:{v:2,tot:Array(COLONY.MOST).fill(0)}});
-  build();
+  build(skip);
   refreshBase();
   tidyDecor();
   ores.draw()

@@ -26,8 +26,8 @@ function clear(x,z){
 }
 // make sure she sets out within s seconds
 api.soon=s=>{wait=Math.min(wait,s)};
-// from: how far away she starts. Always from the side, out of the picture
-api.come=(from=FAR)=>{
+// from: how far away she starts, wide: how far to the side she passes. Always from the side, out of the picture
+api.come=(from=FAR,wide=0)=>{
   sings=false;
   // of a few ways past, take the one over the lowest ground
   const c=cam.position,look=D.on?D.yaw+PI:0;
@@ -40,7 +40,7 @@ api.come=(from=FAR)=>{
   }
   // pass on the side the player is looking
   side=Math.sin(look)*Math.cos(yaw)-Math.cos(look)*Math.sin(yaw)>0?1:-1;
-  off=14+R()*9;
+  off=wide||14+R()*9;
   p.set(c.x-Math.sin(yaw)*from+side*Math.cos(yaw)*off,0,c.z-Math.cos(yaw)*from-side*Math.sin(yaw)*off);
   p.y=Math.min(54,Math.max(clear(p.x,p.z),c.y+4));
   turn=pitch=vy=eye=dodge=0;
