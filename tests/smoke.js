@@ -24,7 +24,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     L.leave();want(!F.fx.of&&!H.contains('alive')&&specks.parent==F.scene,'the sea is not back');[cam.near,cam.far,U.uRoom.value,F.fx.aoOn].forEach((v,i)=>want(v==was[i],'not put back: '+i));return{fail:wrong.join(', ')}`);
   await p.evaluate("document.getElementById('goSand').click();document.getElementById('boot').style.display='none'");
   // the ready-made people are fetched when somebody asks for them, which takes real time: get them all now
-  await p.evaluate('window.EVERY=[...CAST.SUITED,"jerry","nora","teller","dealer"];window.CLOTHES=["tee","hood","bed","swim","tank","shorts"].flatMap(k=>[k+"m",k+"f"]);[...EVERY,...CLOTHES].map(CAST.get)');await p.waitForFunction('[...EVERY,...CLOTHES].map(CAST.get).every(v=>v)',null,{timeout:90000,polling:100}).catch(()=>bad.push(tag+': the people never loaded'));
+  await p.evaluate('window.EVERY=[...CAST.SUITED,"jerry","nora","teller","dealer"];window.CLOTHES=["tee","hood","bed","swim","tank","shorts","gym","dress"].flatMap(k=>[k+"m",k+"f"]).filter(k=>k!="gymm"&&k!="dressm");[...EVERY,...CLOTHES].map(CAST.get)');await p.waitForFunction('[...EVERY,...CLOTHES].map(CAST.get).every(v=>v)',null,{timeout:90000,polling:100}).catch(()=>bad.push(tag+': the people never loaded'));
   // the first eleven: an old save with twelve opens without the one who left, and the last one keeps what was theirs
   await run('cast saves',`const was=F.dump(),o={v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,kit:1},T=[0,1,2,3,4,5,6,7,8,9,10,11];F.load({...o,co:{v:1,tot:T,nd:[]}});const a=F.COLONY.L.map(c=>c.w.id+c.total).join(),d=F.dump();F.load(d);const b=F.COLONY.L.map(c=>c.w.id+c.total).join();
     F.load(was);return{a,fail:!/freya9,bo11$/.test(a)?'the last ones are wrong':a!=b?'saved again it is '+b:0}`);
@@ -32,11 +32,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const w of[...PEOPLE.WHO,...PEOPLE.MORE]){if(!CAST.SUITED.has(w.id))continue;for(let i=0;i<9&&!FOLK.ready(w);i++)for(let t=performance.now();performance.now()-t<13;);const r=FOLK.rig(w),c={i:n++,w,r,p:new THREE.Vector3(0,9,0),yaw:1,speed:1,stride:0,legs:[],task:{up:.5}};r.g.visible=true;if(!r.skin){wrong.push(w.id+' is the old one');continue}
       for(const q of P){c.pose=q;c.out=q=='swim'||q=='cut';FOLK.wear(r,c.out);for(let i=0;i<40;i++){c.stride+=1/30;FOLK.pose(c,1/30,i/30)}r.g.updateMatrixWorld(true);
         const y=b=>r.skin.j[b].matrixWorld.elements[13]-9,low=Math.min(y('L_Toe0'),y('R_Toe0')),top=y('Head');if(!isFinite(low+top))wrong.push(w.id+' '+q+' is lost');if(!c.out&&!['soak','sleep','crawl'].includes(q)&&(low<-.12||low>.35))wrong.push(w.id+' '+q+' has feet at '+low.toFixed(2));if(/stand|walk|eat|desk|shop/.test(q)&&(top<1.25||top>1.8))wrong.push(w.id+' '+q+' has the head at '+top.toFixed(2))}
-      for(const k of['tee','hood','bed','swim','tank','shorts','suit'])if(!CAST.wear(r.skin,w,k)||r.skin.body.geometry.groups.length<2)wrong.push(w.id+' has no '+k);
+      for(const k of['tee','hood','bed','swim','tank','shorts','gym','dress','suit'])if(!CAST.wear(r.skin,w,k)||r.skin.body.geometry.groups.length<2)wrong.push(w.id+' has no '+k);
       F.scene.remove(r.g)}
     // what they put on: at work, at home, in the water, in bed, outside
     const W=(c,k)=>{const g=WARDROBE.wish({w:PEOPLE.WHO[0],...c},99);if(g!=k)wrong.push('wears '+g+', not '+k)};
-    W({pose:'stand',out:true},'suit');W({pose:'desk',task:{job:'farm'}},'suit');W({pose:'sit',task:{job:'care'}},'tee');W({pose:'sit',i:1,task:{job:'care'}},'tank');W({pose:'sit',i:1,nights:1,task:{job:'care'}},'tee');W({pose:'sit',wear:'shorts',task:{job:'farm'}},'shorts');W({pose:'soak',task:{job:'care'}},'swim');W({pose:'sleep'},'bed');W({pose:'cut',task:{job:'care',pose:'cut'}},'suit');
+    W({pose:'stand',out:true},'suit');W({pose:'desk',task:{job:'farm'}},'suit');W({pose:'sit',task:{job:'care'}},'tee');W({pose:'sit',i:1,task:{job:'care'}},'tank');W({pose:'sit',i:1,nights:1,task:{job:'care'}},'tee');W({pose:'run',task:{job:'care'}},'gym');W({pose:'sit',wear:'shorts',task:{job:'farm'}},'shorts');W({pose:'soak',task:{job:'care'}},'swim');W({pose:'sleep'},'bed');W({pose:'cut',task:{job:'care',pose:'cut'}},'suit');
     return{people:n,fail:wrong.slice(0,6).join(', ')}`);
   await run('city',`go(2);return{buildings:F.city.b.length}`);
   await run('swim',`F.diveIn();go(1);return{y:+D.p.y.toFixed(1)}`);

@@ -32,11 +32,12 @@ const srv=http.createServer((q,r)=>{if(q.url=='/'){r.writeHead(200,{'content-typ
 (async()=>{await new Promise(r=>srv.listen(0,r));const b=await pw.chromium.launch();
 await Promise.all([0,1,2,3].map(async w=>{const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.setDefaultTimeout(200000);await p.goto(`http://localhost:${srv.address().port}/`);
 for(const[I0,file]of ALL.filter((_,i)=>i%4==w)){
-const id=I0.split('+')[0],cloth=/^(suit|tee|hood|bed|swim|tank|shorts)[mf]$/.test(id),dressed=I0.includes('+suit'),sex=cloth?id.slice(-1):/Female/.test(file)?'f':'m',idle=sex+'_idle_neutral_01.fbx',keep=cloth?[1]:dressed?[0,2]:[0,1,2];
+const id=I0.split('+')[0],cloth=/^(suit|tee|hood|bed|swim|tank|shorts|gym|dress)[mf]$/.test(id),dressed=I0.includes('+suit'),sex=cloth?id.slice(-1):/Female/.test(file)?'f':'m',idle=sex+'_idle_neutral_01.fbx',keep=cloth?[1]:dressed?[0,2]:[0,1,2];
 const o=await p.evaluate(PACK,[file,idle,sex=='m'?1.9:1.25,keep,NECK[id]]);
-if(id=='swimf'||id=='tankf')o.top=await p.evaluate(PACK,['/p/Sports_Female_02.fbx',idle,1.25,[1],NECK.top]);
+if(['swimf','tankf','gymf','dressf'].includes(id))o.top=await p.evaluate(PACK,['/p/Sports_Female_02.fbx',idle,1.25,[1],NECK.top]);
 if(id=='shortsf')o.top=await p.evaluate(PACK,['/p/Female_Adult_17.fbx',idle,1.25,[1],NECK.topt]);
-if(id=='tankf'||id=='shortsf')o.shoe=await p.evaluate(PACK,['/p/Female_Adult_12.fbx',idle,1.25,[1]]);
+if(id=='dressf')o.skirt=await p.evaluate(PACK,['/p/Female_Adult_02.fbx',idle,1.25,[1]]);
+if(['tankf','shortsf','gymf','dressf'].includes(id))o.shoe=await p.evaluate(PACK,['/p/Female_Adult_12.fbx',idle,1.25,[1]]);
 // the person in this shirt has no skin at the back of the neck, under the hair: half a tube of it, moving with the neck of somebody who has
 if(id=='teef'){
   const b=await p.evaluate(PACK,['/p/Medical_Female_01.fbx',idle,1.25,[],[...NECK.teef.slice(0,3),NECK.bedf[3]]]),n=o.n,to=b.bones.map(q=>o.bones.findIndex(z=>z[0]==q[0]));
@@ -68,7 +69,7 @@ if(id=='teef'){
   o.mo=o.mo.map(()=>[]);
 }
 if(o.miss.length)console.log(id,'missing',o.miss);console.log(id,'corners',o.n,'triangles',o.I.map(x=>x.length/3),'morphs',o.mo.map(x=>x.length),o.bones.length);
-if(/^swim/.test(id)||id=='tankf'||id=='shortsf')require('./swim.js')(o,sex,id);
+if(/^swim/.test(id)||['tankf','shortsf','gymf','dressf'].includes(id))require('./swim.js')(o,sex,id);
 const S=1/8192,bufs=[],put=(A,a)=>{const x=Buffer.from(new A(a).buffer);bufs.push(x);while(bufs.at(-1).length%4)bufs[bufs.length-1]=Buffer.concat([bufs.at(-1),Buffer.alloc(4-x.length%4)]);return a.length};
 const r=x=>Math.round(x*1e5)/1e5,H={n:o.n,sex,...(dressed?{suit:'suit'+sex,skin:JSON.parse(fs.readFileSync(__dirname+'/n/skin.json'))[id]}:{}),i:[]};
 put(Int16Array,o.pos.map(x=>x/S));put(Int8Array,o.nor.map(x=>x*127));put(Float32Array,o.uv);put(Uint8Array,o.si);put(Uint8Array,o.sw);
