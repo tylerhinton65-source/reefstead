@@ -367,7 +367,9 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 
 ## The apartment tower, windows and skybridges
 - `oval` (`js/spires.js`): "Apartment tower", 7 by 5 squares without corners, a long soft oval with balconies in waves. `sky.X` is how far out the doors at its long ends are; `sky.same` says every floor has the same outline. Its "Apartments" are the plan `suites` (`js/homes.js`): four bigger homes whose quarters are mirrored, not turned (`mirror`).
-- **Windows** on a tower floor's card (`SKY.windows`): `m.glass` is `clear`, `frost`, `tall` (light gray panels just outside the glass, with tall windows frosted up to your chest) or `port` (the same with portholes), saved last in the piece, optional and free. "Homes" floors start frosted. A floor with inner walls keeps its own mix until you pick something else. Models: `HOMEKIT.frost`, `HOMEKIT.portholes`.
+- **Windows** on a tower floor's card (`SKY.windows`): `m.glass` is `clear`, `frost`, `tall` (light gray panels just outside the glass, with tall windows frosted up to your chest) or `port` (the same with portholes), saved last in the piece, optional and free. "Homes" floors start frosted. A floor with inner walls keeps its own mix until you pick something else. Models: `HOMEKIT.frost`, `HOMEKIT.portholes`. The panels are laid out between the bars outside (`bars` in `STYLE`, or the usual fins and diagonals), so no bar crosses a window; a round tower with tall windows has straight bars instead of diagonals. The columns inside stand behind the seams.
+- Every floor with another on top gets a thin lid (`sp.over` in `tower`), or you could see in through the crack above the line of light. Balconies of the apartment tower are planted with `PLANTING` like the terraces. Inner walls (`walls` in `homes.js`) stop at the glass, which is closer in where there is no doorway.
+- The big arches of a skybridge are drawn by `spar` in `bridge.js`, which gives both sides of every joint exactly the same corners.
 - **Skybridge** (`js/bridge.js`, `js/game/bridge.js`, `BRIDGE`): a kind of corridor (`HALL`) of one square per piece that joins only at its two ends and turns by itself. Put one on a building with another straight across, up to 9 squares, and the whole bridge comes at once (`reach`, `finish`). Each piece knows its place in the bridge (`sp.run`), so the arches run on. A piece with something right above it has no arch.
 
 ## Apartments: inner walls on a floor (`js/homes.js` shapes, `HOMEKIT`; `js/game/homes.js` rules, `HOMES`)
@@ -476,6 +478,10 @@ Tyler, Dec 27 2026: "expand the cave into a huge cave system", "we could go nuts
 - **The lake** mirrors the cave with a second, smaller picture on High and Medium, and with a painted one on Low and phones.
 - **Hum to it** (action button by a mushroom): a wave of light runs out through the caves, and Noodle, the giant axolotl in the lake, comes to you. Noodle follows `loop`, checked to keep clear of the islands: check it again after moving one.
 - **The ten light seeds** (`PARTS.cave`) open a pack on the side (`side:1` in `PACKS`): giant lantern mushroom, crystal cluster, mushroom lamp, axolotl tank. Nothing on the way to Atlantis waits for it.
+- Nothing floats or sticks out: a big stem's `root` reaches down to the lowest ground round its foot, small crystals start inside
+  the rock, and the vault's beams go on until their points are hidden. `CAMP` (`deepcave.js`) keeps plants out of the camp and
+  `lean(x,z,ry,h)` (`deeplife.js`) stands a thing on the slope: use both when you move something there. `UNDER.lip` tucks the
+  sea floor's square corners under the boulders at the way in.
 - To look: dev mode, map, "The Lantern Deep", or `UNDER.go('wood' | 'vault' | 'lake' | 'river')`. Names, notes, finds and the pack are proposals until Tyler has judged them.
 
 ## Tech packs: what starts locked, and what each landmark opens (`js/game/tech.js`, `TECH`; the finds in `js/parts.js`, `PARTS`)

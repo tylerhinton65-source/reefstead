@@ -162,8 +162,9 @@ const mPane=new T.ShaderMaterial({
   fragmentShader:'varying vec3 n,p;uniform float uDay,uHome;void main(){float f=pow(max(0.,1.-abs(dot(normalize(n),normalize(p)))),3.),h=uHome*(1.-uDay);gl_FragColor=vec4(mix(mix(vec3(.12,.3,.4),vec3(.6,.95,1.),uDay),vec3(1.,.66,.34),h*.8),.045+.42*f*(1.-.5*h)+.1*h);}'
 });
 const panes=g=>{g.traverse(o=>{if(o.material==mGlass)o.material=mPane});return g};
-const kitB=k=>({a:k.geo(),b:k.B.p.length?k.geo(k.B):null,g:k.glass(),h:k.lamps.length?haloGeo(k.lamps):null,s:k.signs,pl:k.plants?k.plants.geo():null,soil:k.soil});
-function freeB(B){for(const q of['a','b','g','h','t','pl'])B[q]&&B[q].dispose()}
+const kitB=k=>({a:k.geo(),b:k.B.p.length?k.geo(k.B):null,g:k.glass(),h:k.lamps.length?haloGeo(k.lamps):null,s:k.signs,pl:k.plants?k.plants.geo():null,soil:k.soil,
+  pl2:k.plants2?k.plants2.geo():null,soil2:k.soil2});
+function freeB(B){for(const q of['a','b','g','h','t','pl','pl2'])B[q]&&B[q].dispose()}
 // is there a room, or a foundation, somewhere under this square to stand on?
 const below=(i,k,l)=>{for(let q=l-1;q>=LOW;q--)if(cm.has(key(i,k,q)))return true;return l==0&&fm.has(i+','+k)};
 function specOf(m){
@@ -219,9 +220,9 @@ function refreshBase(){
     m.B=kitB(buildModule(s));
     m.g=panes(build(m.B));
     const[w,d]=dims(m.t,m.r);
-    if(m.B.pl){ // what grows on a terrace, only up close
-      const q=new T.Mesh(m.B.pl,OUTSIDE.leaf);
-      q.position.y=m.B.soil;
+    for(const[leaves,y]of[[m.B.pl,m.B.soil],[m.B.pl2,m.B.soil2]])if(leaves){ // what grows on a terrace or a balcony, only up close
+      const q=new T.Mesh(leaves,OUTSIDE.leaf);
+      q.position.y=y;
       q.receiveShadow=true;
       q.userData.fine=1;
       q.userData.wide=Math.max(w,d)*CE/2; // they stand at the edge, not in the middle
