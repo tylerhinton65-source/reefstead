@@ -10,6 +10,7 @@ const TUNE={
   clean:900,    // seconds from clean to not
   fun:660,
   treat:1100,
+  town:9,       // with this many people the goals stop asking for more beds, and trains come up
   low:.45,      // they go and do something about it here
   share:{start:.3,bed:.2,clean:.15,fun:.2,table:.15}, // what makes them happy, adds up to 1
   nice:.12,     // something nice from the shops comes on top, and makes up for what is missing
@@ -205,6 +206,12 @@ function next(){
   if(over())return'More people can come tomorrow.'+(MORALE.boats()<3?' A happier base gets more boats a day.':'');
   return'There is room for somebody new. Somebody will ask to come soon.'
 }
+// the goal line: somebody new would come, if only there was a bed. Until there are enough people for a small town
+function goal(){
+  const n=COLONY.L.length;
+  if(G.dev||!COLONY.here||n>=TUNE.town||beds()>n||!MORALE.boats())return null;
+  return[`Somebody new would come if there was a bed: ${beds()} beds for ${n} ${n==1?'person':'people'}`,n/TUNE.town*100]
+}
 function step(dt){
   if(!COLONY.here||!D.on)return;
   // a new day
@@ -240,5 +247,5 @@ const ABOUT={
   shops:'Clothes, toys and flowers. Shoppers pay you with something they found.'
 };
 const note=t=>ABOUT[t]?' '+ABOUT[t]:'';
-return{TUNE,DOES,BONUS,works,furnish,sample,find,seat,tick,happy,score,wants,word,all,beds,next,room,spare,came,step,load,note,has}
+return{goal,TUNE,DOES,BONUS,works,furnish,sample,find,seat,tick,happy,score,wants,word,all,beds,next,room,spare,came,step,load,note,has}
 })();
