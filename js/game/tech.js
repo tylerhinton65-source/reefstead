@@ -43,7 +43,10 @@ const PACKS={
     way:'When you like: '+(PORT?'go where all those ships were going':'the strange parts all pull the same way')},
   // side: a place to find by yourself. Nothing on the way to Atlantis waits for it, and it gives no showpiece. in: when you are there
   cave:{l:'the Lantern Deep',opens:['capout','gemout','capin','axotank'],side:1,in:()=>UNDER.deep,
-    words:'lantern willows and crystal clusters for the sea floor, a lantern plant for your rooms, and a tank with a very small axolotl in it',near:170,say:'deep'}
+    words:'lantern willows and crystal clusters for the sea floor, a lantern plant for your rooms, and a tank with a very small axolotl in it',near:170,say:'deep'},
+  // the four plants are a first proposal: change opens and words together
+  babylon:{l:'the Hanging Gardens',opens:['edentree','edenpillar','edenpot','edenbowl'],side:1,
+    words:'coral trees and tall pillar corals for the sea floor, a small coral tree in a glazed pot, and a hanging garden in a golden stand for your rooms',near:240,say:'eden'}
 };
 const FOOD=['ltable','food1','food7']; // what a canteen needs stays open
 const FEW=7;   // from this many on, the hints name the rooms that are left
@@ -70,14 +73,14 @@ const packOf=id=>Object.keys(PACKS).find(l=>(packs()||PACKS[l].first)&&(PACKS[l]
 const ready=()=>Object.keys(PACKS).find(l=>(packs()||PACKS[l].first)&&all(l)&&!opened(l));
 const bench=()=>`the workbench ${SHIP.b?'on your boat':'in the pod'}`;
 function no(id){
-  if(!tree()||G.dev)return'';
+  if(!tree()||G.dev)return GEAR.no(id);
   const p=pickOf(id),l=packOf(id);
-  if(l&&opened(l)||p&&chosen(p)||kept(id))return'';
+  if(l&&opened(l)||p&&chosen(p)||kept(id))return GEAR.no(id);
   if(l&&!p){
     return all(l)?`Locked. Take the ${many(l)} ${PARTS[l].more} to ${bench()} to open it`:
       `Locked. ${PACKS[l].l[0].toUpperCase()+PACKS[l].l.slice(1)} has the tech for this: ${count(l)} of ${finds(l).length} ${PARTS[l].more} found`
   }
-  if(!p&&!LATER.includes(id))return'';
+  if(!p&&!LATER.includes(id))return GEAR.no(id);
   if(p&&left())return`Locked. Take what you found to ${bench()} to choose what it opens`;
   if(p&&more()){
     const l=MAIN.find(l=>!all(l));

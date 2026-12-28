@@ -95,6 +95,7 @@ function go(t){
   else if(t=='galleon')MAGPIE.go();
   else if(t=='wreck')FLATTOP.go();
   else if(t=='harbor')PORT.go();
+  else if(t=='babylon')EDEN.go();
   else if(t=='deep')UNDER.go();
   else if(t=='garden')next(t,[...GARDENS,...OASES.samples(1)],'Coral garden');
   else if(t=='sand')next(t,OASES.finds(2),'Find in the sands');
@@ -150,7 +151,7 @@ function list(){
   if(home())add('base','Back to base');
   if(SHIP.b)add('boat','Back to the boat');
   if(pod)add('pod','Back to the pod');
-  const first=['atlantis','harbor','galleon'],rank=b=>(first.indexOf(b.t)+1)||9;
+  const first=['atlantis','babylon','harbor','galleon'],rank=b=>(first.indexOf(b.t)+1)||9;
   for(const b of[...PLACES.sites].sort((a,b)=>rank(a)-rank(b))){
     add(b.t,TYPES[b.t].name);
     if(b.t=='cave')add('deep','The Lantern Deep')
