@@ -55,10 +55,11 @@ function setDev(on){
   G.dev=on;
   try{on?localStorage.setItem(DEVKEY,'1'):localStorage.removeItem(DEVKEY)}catch(e){}
   option('mDev','Dev mode',on?'on':'off');
-  $('mShow').hidden=$('mTree').hidden=$('bTree').hidden=!on
+  $('mShow').hidden=$('mEmber').hidden=$('mTree').hidden=$('bTree').hidden=!on
 }
 try{setDev(localStorage.getItem(DEVKEY)=='1')}catch(e){setDev(false)}
 $('mShow').onclick=()=>SHOWCASE.open();
+$('mEmber').onclick=()=>EMBERCITY.open();
 $('mDev').onclick=()=>{
   setDev(!G.dev);
   ABOARD.lend();
