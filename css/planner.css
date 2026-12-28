@@ -79,3 +79,5 @@ body.planning #version{display:none!important}
   #plan main{flex:1;min-height:0}#plan aside{flex:none;max-height:26%}
   #plan .plate{padding:6px 8px;gap:6px}#plan .plate h2,#plan .plate .ck{display:none}#plan .plate button{padding:0 9px;font-size:14px}
 }
+/* what to do to open a landmark, and its buttons once the mouse is on the box */
+@media(hover:hover){#plan article:not(:hover,:focus-within) .acts button:not(.on){display:none}}
