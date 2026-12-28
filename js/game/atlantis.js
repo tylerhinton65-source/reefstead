@@ -53,7 +53,7 @@ float stoneH(vec3 w,vec2 u,float px){
   if(kd(44.))h-=.05*joints(u,vec2(1.5,1.5),.06)*(1.-smoothstep(.05,.25,px));
   if(kd(41.)){float x=fract(u.x*20.)*2.-1.,f=1.-smoothstep(.12,.4,dotU.x*20.);h-=.085*(1.-x*x)*f+.05*(1.-smoothstep(.02,.05,abs(fract(u.y/2.6)-.02)*2.6));}
   if(kd(42.))h+=.13*smoothstep(.13,.07,keyed(u)*.66)+.1*smoothstep(.07,.03,min(u.y,1.-u.y));
-  if(kd(43.)){vec2 q=u*vec2(1.,1.15);q.x+=.5*mod(floor(q.y),2.);vec2 f=fract(q);h=.08*f.y-.09*smoothstep(.42,.5,abs(f.x-.5))+.03*n+.02*v3(w*6.);}
+  if(kd(43.)){vec2 q=u*vec2(1.,1.15);q.x+=.5*mod(floor(q.y),2.);vec2 f=fract(q);float e=clamp(px*5.,.1,.6);h=.055*f.y*(1.-smoothstep(1.-e,1.,f.y))-.09*smoothstep(.42,.5,abs(f.x-.5))*(1.-smoothstep(.05,.25,px))+.03*n+.02*v3(w*6.);}
   if(kd(47.))h-=.035*smoothstep(.022,.0,abs(v3(w*vec3(.6,.35,.6)+7.)+.12*v3(w*2.3)-.56))*smoothstep(.5,.66,v3(w*.23+2.));
   if(kd(50.)){vec2 b=board(u);h=.03*n-.045*gaps(u,.05)*(1.-smoothstep(.03,.2,px))-.03*pow(abs(fract(u.y/.46)-.5)*2.,5.)*nr+nr*.005*v3(vec3(u.x*5.,u.y*75.,b.y))+.02*h1(floor(b)+3.)+nr*.012*v3(vec3(u.x*1.1,u.y*26.,b.y*3.));}
   if(kd(51.)){vec3 q=coin(u*5.2);h=.05*max(q.x,0.)+.012*smoothstep(.6,.5,q.z)-.008*smoothstep(.48,.42,q.z)+.06*n;}
