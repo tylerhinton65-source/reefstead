@@ -343,6 +343,7 @@ function step(dt){
   if(G.story&&!FILM.on)survive(dt);
   if(!FILM.on)GUIDE.step(dt);
   city.l.forEach(l=>moveTrain(l,dt));
+  SHOVE.step(dt);
   TRAIN.step(dt);
   SMOKERS.step(dt);
   for(let i=0;i<NB;i++)if(bub.p[i*3+1]>-900){bub.p[i*3+1]+=bub.v[i]*dt;bub.p[i*3]+=Math.sin(t*3+i)*dt*.5;if(bub.p[i*3+1]>62)bub.p[i*3+1]=-999}

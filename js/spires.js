@@ -43,6 +43,7 @@ function rib(k,s,cuts,sp,a,b,r,c,seg,g=0,off=OUT){
 
 /* ---- the terrace tower: broad and calm, with slim fins ---- */
 STYLE.wide={line:MINT,pale:1,sides:96,posts:16,
+  bars:()=>Array.from({length:32},(_,i)=>(i+.5)/32),
   frame(k,s,cuts){
     for(let i=0;i<32;i++){const[x,z,a]=round(s,(i+.5)/32,.2);if(!inCut(cuts,x,z))k.bx(.1,3.62,.4,x,1.5,z,PEARL,0,a,0,0,0)}
   },
@@ -62,7 +63,9 @@ STYLE.wide={line:MINT,pale:1,sides:96,posts:16,
   }};
 
 /* ---- the twisting tower: every floor is an oval, turned a little further than the one below ---- */
-STYLE.twist={line:ROSE,sides:72,posts:8,foot:5,
+STYLE.twist={line:ROSE,sides:72,posts:8,foot:5,one:true,
+  // where they are at the height of the windows
+  bars:sp=>Array.from({length:FINS},(_,i)=>i/FINS+((sp.n||0)+.45)*TURN/TAU),
   frame(k,s,cuts,sp){
     const n=sp.n||0;
     for(let i=0;i<FINS;i++){const a=i/FINS*TAU+n*TURN;rib(k,s,cuts,sp,a,a+TURN,.13,PEARL,12)}
@@ -92,6 +95,7 @@ STYLE.twist={line:ROSE,sides:72,posts:8,foot:5,
 
 /* ---- the spire: every floor a little slimmer, and a long needle that glows at the tip ---- */
 STYLE.spire={line:ICE,sides:64,posts:6,foot:4.6,
+  bars:()=>Array.from({length:RIBS},(_,i)=>(i+.5)/RIBS),
   frame(k,s,cuts,sp){
     for(let i=0;i<RIBS;i++){
       const a=(i+.5)/RIBS*TAU;
@@ -133,7 +137,7 @@ STYLE.spire={line:ICE,sides:64,posts:6,foot:4.6,
   }};
 
 /* ---- the apartment tower: white balconies that run round it in waves, a little further on every floor, with sea gardens on them ---- */
-const HONEY='#ffcf8f',REEF=['#ff8d7a','#ffc46b','#c58bff','#ff9fc4','#7fe0c0'];
+const HONEY='#ffcf8f';
 STYLE.oval={line:HONEY,pale:1,sides:112,posts:16,foot:8.6,
   frame(k,s,cuts,sp){
     const n=sp.n||0,A=[],N=112;
@@ -169,17 +173,27 @@ STYLE.oval={line:HONEY,pale:1,sides:112,posts:16,foot:8.6,
       k.add(band(L,[[-.2,-.215],[-.12,-.215]]),HONEY,1,null,5);
       i=j
     }
-    // where the balcony is widest: a long planter with soft corals
+    // where the balcony is widest: long planters that follow its edge, with the same corals and greenery as the terraces
+    const wide=i=>i>=0&&i<N&&A[i][5]>=.95&&A[i+1][5]>=.95&&!open(i)&&!open((i+N-1)%N);
     for(let i=0;i<N;i++){
-      if(A[i][5]<.95||open(i)||open((i+N-1)%N))continue;
-      const[x,z,nx,nz]=A[i],a=Math.atan2(nx,nz),X=x-nx*.3,Z=z-nz*.3,l=Math.hypot(A[i+1][0]-x,A[i+1][1]-z)+.02;
-      k.bx(l,.24,.34,X,.31,Z,SILVER,0,a);
-      k.fine(()=>{
-        for(let q=0;q<3;q++){
-          const h=.3+hash(i,q+n*7)*.5,b=hash(q,i+n)*TAU,u=(q-1)*l*.3,px=X+C(a)*u,pz=Z-S(a)*u;
-          for(let j=0;j<2;j++)k.st([px,.4,pz],[px+S(b+j*2.4)*h*.35,.42+h,pz+C(b+j*2.4)*h*.35],.05,REEF[(i+q+n)%5],5)
-        }
-      })
+      if(!wide(i))continue;
+      let j=i;
+      while(wide(j))j++;
+      const L=[];
+      for(let q=i;q<=j;q++)L.push(at(q));
+      k.add(band(L,[[-.12,.18],[-.12,.56],[-.17,.56],[-.17,.5]],[],{round:1}),SILVER,0,null,0);
+      k.add(band(L,[[-.66,.5],[-.66,.56],[-.71,.56],[-.71,.18]],[],{round:1}),SILVER,0,null,0);
+      k.add(band(L,[[-.16,.51],[-.4,.54],[-.67,.51]]),'#4a3428',0,null,20);
+      for(const q of[i,j]){
+        // a flat end, where the planter stops
+        const[x,z,nx,nz]=A[q];
+        k.bx(.05,.38,.59,x-nx*.415,.37,z-nz*.415,SILVER,0,Math.atan2(nx,nz))
+      }
+      for(let q=i;q<j;q++)PLANTING.bed(k,q+n*5,(u,v)=>{
+        const e=u*.9+.5,[a,b]=[A[q],A[q+1]],o=.6-v*.38,m=f=>a[f]+(b[f]-a[f])*e;
+        return[m(0)-m(2)*o,m(1)-m(3)*o,Math.atan2(m(2),m(3))]
+      },.52,.34,q%2==1);
+      i=j
     }
   },
   roof(k,s,L){

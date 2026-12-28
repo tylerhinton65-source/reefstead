@@ -104,5 +104,5 @@ $('mUnstuck').onclick=()=>{
   $('menu').hidden=true;
   go()
 };
-return{go,place}
+return{go,place,open}
 })();

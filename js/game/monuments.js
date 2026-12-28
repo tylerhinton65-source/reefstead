@@ -6,7 +6,7 @@
    - The pyramid is a base piece. Its walls, pillars and tomb are in SKY (js/game/skyline.js) through the marks in PIECES.pyr. */
 const MONUMENTS=(()=>{
 const{LIST,JOY,CRY}=MONUMENTKIT;
-const VERSION=1,MOST=15; // raise VERSION when people/statues.js changes, or browsers keep the old one
+const VERSION=2,MOST=15; // raise VERSION when people/statues.js changes, or browsers keep the old one
 const figures={},wait=[];
 let asked=false,job=null,cry=null,sum=0,due=0;
 
