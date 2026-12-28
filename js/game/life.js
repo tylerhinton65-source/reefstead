@@ -6,7 +6,7 @@
    - Food: a farm dome comes with four empty beds. Planting, tending and picking are in farming.js.
    Nothing here can hurt you: a base without them is still dry and safe. Bases from saves made before this (G.easy) keep their air for free. */
 const SUPPORT=(()=>{
-const CROP=['lettuce','tomato','carrot','berry'],HEAD=.7; // what grows in the domes of the finished city and in pictures, and how far along it is
+const CROP=['wheat','tomato','corn','tomato'],HEAD=.7; // what grows in the domes of the finished city and in pictures, and how far along it is
 const OXYGEN=6;                                            // people one generator supports
 const FILL=[15,8],SINK=240;                                // seconds one generator needs to fill a base: to start with, and for each square of floor. Seconds to run empty
 const NEAR=7;                                              // a generator outside also fills your tank this close
@@ -50,7 +50,7 @@ function airOn(p){
 /* ---- what a dome comes with: four beds around the mast. A big one has eight long beds around those, and a fruit tree in each corner ---- */
 const PI=Math.PI;
 const mid=m=>[(m.i+(PIECES[m.t].w-1)/2)*CE,m.y0+m.l*LV,(m.k+(PIECES[m.t].d-1)/2)*CE];
-const OUTER=['corn','tomato','pumpkin','pepper','sun','berry','carrot','lettuce'],TREES=['orange','apple','lemon','apple'];
+const OUTER=['corn','tomato','wheat','tomato','corn','wheat','tomato','wheat'],TREES=['orange','orange','orange','orange'];
 // the food crate every dome comes with: against the glass, between two doors (food.js)
 const BOX=t=>t=='bigdome'?['domebox',2.6,6.75,PI]:['domebox',0,t=='domeF'?3.95:4.25,PI];
 // [what, x and z from the middle, turn, what grows]

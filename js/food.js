@@ -197,21 +197,6 @@ function grilled(k,lo){
   for(let i=0;i<7;i++){const a=i*2.4;blade(k,[[0,-.05,0],[S(a)*.012,-.045+.003*i,C(a)*.012],[S(a)*.024,-.044+.003*i,C(a)*.024]],.0042,[0,1,0],'#3f7f3c','#8cc063',.2)}
 }
 
-/* ---- vegetables: what the older crops give (lettuce, carrots, pumpkins and so on) ---- */
-function veg(k,lo){
-  for(let j=0;j<3;j++){
-    const x=(j-1)*.0165,z=j==1?.013:-.006,t=(j-1)*.1;
-    inside(k,k.m(x,-.01,z,0,j,t),()=>{
-      ball(k,lo?8:18,lo?8:22,([X,Y,Z],a,h)=>{const r=.0165*Math.pow(ss(-1.08,.75,h),.8)*Math.sqrt(1-Math.pow(cl(h),6))*(1+.02*S(h*40+a));return[S(a)*r,h*.052,C(a)*r]},(X,Y)=>blend(col('#e8772a'),col('#f59a45'),.5+.5*S(Y*420+j)),SKIN);
-      for(let i=0;i<(lo?3:7);i++){
-        const a=i*2.4+j,l=.045+.02*hash(i,j);
-        blade(k,[[0,.05,0],[S(a)*l*.15,.05+l*.5,C(a)*l*.15],[S(a)*l*.45,.05+l,C(a)*l*.45]],.007,[S(a),.4,C(a)],'#3f8a3f','#8cc063',.3)
-      }
-    })
-  }
-  k.to(.027,.0028,0,.034,.001,'#cbb27a',0,PI/2,0,TAU,30)
-}
-
 /* ---- sea grapes, a handful ---- */
 function grapes(k,lo){
   const n=lo?2:5;
@@ -251,8 +236,7 @@ const KINDS={
   bread:{n:'Bread',one:'loaf of bread',mk:bread},
   hotcorn:{n:'Grilled corn',one:'grilled corn',mk:(k,lo)=>corn(k,lo,true)},
   hotfish:{n:'Grilled fish',one:'grilled fish',mk:grilled},
-  grapes:{n:'Sea grapes',one:'sea grapes',mk:grapes},
-  veg:{n:'Vegetables',one:'vegetables',mk:veg}
+  grapes:{n:'Sea grapes',one:'sea grapes',mk:grapes}
 };
 /* the pictures, a few pieces together so they fill a slot */
 const lay=(k,x,y,z,rx,ry,rz,f)=>inside(k,k.m(x,y,z,rx,ry,rz),()=>f(k));
@@ -267,7 +251,6 @@ const PIC={
   hotcorn(k){lay(k,-.022,.08,0,0,0,.35,KINDS.hotcorn.mk);lay(k,.034,.07,.035,0,2,-.5,KINDS.hotcorn.mk)},
   hotfish(k){lay(k,0,.1,0,0,.5,-.6,grilled)},
   grapes(k){lay(k,0,.07,0,0,0,0,grapes)},
-  veg(k){lay(k,0,.07,0,0,0,-.25,veg)},
   bottle(k){lay(k,0,.1,0,0,0,-.18,bottle)}
 };
 for(const t in PIC)ITEMS['f_'+t]={n:t=='bottle'?'Water bottle':KINDS[t].n,w:.5,d:.5,h:1.6,mk:k=>inside(k,k.m(0,0,0,0,0,0,BIG,BIG,BIG),()=>PIC[t](k))};
