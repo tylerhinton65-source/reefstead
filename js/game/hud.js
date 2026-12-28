@@ -44,7 +44,7 @@ function hudDraw(dt,t){
   hudT=.045;
   const p=D.p,inn=D.in||D.dry||inS()||SURFACE.air||UNDER.air;
   if(G.story){
-    const mx=airMax()+(G.snack||0),d=Math.min(homeOf(p)[0],UNDER.breath(p)),nd=inn?0:(d/(swimPace()[0]*LOOT.n.swim*NEEDS.slow())*1.15+(d>1?2:0))*LOOT.n.use,a=Math.max(0,G.air),lo=!inn&&!G.dev&&(a<nd+6||a<=LOWAIR),bad=!inn&&!G.dev&&(a<nd||a<10);
+    const mx=airMax()+(G.snack||0),d=Math.min(homeOf(p)[0],UNDER.breath(p)),nd=inn?0:(d/(swimPace()[0]*LOOT.n.swim*NEEDS.slow())*1.15+(d>1?2:0))*LOOT.n.use,a=Math.max(0,G.air),lo=!inn&&!G.dev&&(a<nd+6||a<=LOWAIR()),bad=!inn&&!G.dev&&(a<nd||a<10);
     airS=mix(airS,a/mx,.25);
     $('pAir').textContent=clock(a);
     TANK.s.className='air'+(bad?' bad':lo?' warn':'');
