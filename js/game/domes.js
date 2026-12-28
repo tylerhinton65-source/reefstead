@@ -1,0 +1,197 @@
+/* ---------- Living in a round room: doors, things on the wall, furniture along it, and "Fill this room" ----------
+   One global: ROUND, for the domes in js/domes.js (`soft` in their sky). Where you can walk is in js/game/skyline.js, like for the towers.
+   - A two by two dome opens near its four corners. Both sides of a corner square lead to the same bit of wall, so one doorway there
+     closes the other side (`corners`, `taken`).
+   - Things stand with their back against the curve and face the middle (`snap`). Pictures hang on a wall you closed (`hang`).
+   - `plan` furnishes a dome in the styles of furnish.js: groups along the wall, something nice in the middle, and every door kept clear. */
+const ROUND=(()=>{
+const PI=Math.PI,TAU=PI*2,EDGE=.3; // furniture stays this far inside the outline: the wall and a little air
+const soft=m=>!!m&&!!SKYP(m.t)?.soft;
+const size=m=>PIECES[m.t].w;
+const pair=m=>soft(m)&&size(m)==2;
+const id=(i,k,d)=>i+','+k+','+d;
+const turnOf=a=>((a%TAU)+TAU)%TAU;
+
+/* ---- doors ---- */
+// the two outer sides of a corner square
+const outer=(m,i,k)=>[i==m.i?3:1,k==m.k?2:0];
+const other=(m,i,k,d)=>outer(m,i,k).find(e=>e!=d);
+const way=e=>e=='door'||e=='hatch';
+/* when the base changes: a corner with something on both sides joins one of them. The piece that was there first wins, then a corridor
+   over a hatch, so a base always comes out the same */
+function corners(){
+  for(const m of base.m)if(pair(m))m.no=null;
+  for(const m of base.m)if(pair(m)){
+    const no=new Set;
+    for(const[i,k]of cellsOf(m)){
+      const rank=d=>{const n=mateOf(m,i,k,d);return n&&!n.todo&&Math.abs(n.y0-m.y0)<.05?base.m.indexOf(n):m.w[id(i,k,d)]=='hatch'?1e6:1e9},
+        [a,b]=outer(m,i,k),A=rank(a),B=rank(b);
+      if(Math.min(A,B)<1e9)no.add(id(i,k,A<=B?b:a))
+    }
+    m.no=no
+  }
+}
+const opens=(m,i,k,d)=>!m.no||!m.no.has(id(i,k,d));
+// is the doorway of this corner used on its other side already?
+const taken=(m,i,k,d,skip)=>{
+  if(!pair(m))return false;
+  const e=other(m,i,k,d),n=mateOf(m,i,k,e);
+  return n?n!=skip&&edge(m,i,k,e)=='door':m.w[id(i,k,e)]=='hatch'
+};
+const TAKEN='There is already a door in this corner. Try another corner';
+
+/* ---- the wall ---- */
+// which way a side of a square looks, seen from the middle of the dome
+const angleOf=(m,i,k,d)=>{
+  const[X,Z]=SKY.mid(m),x=i*CE-X,z=k*CE-Z,s=x*DZ[d]-z*DX[d];
+  return turnOf(d*PI/2+Math.asin(clamp(s/SKYP(m.t).R,-1,1)))
+};
+const step=m=>TAU/(size(m)==1?4:8);
+const slot=(m,a)=>Math.round(turnOf(a)/step(m))%Math.round(TAU/step(m));
+// how far out the middle of something w wide and d deep can be, with its back corners against the wall
+const reach=(m,w,d)=>Math.sqrt(Math.max(.01,(SKYP(m.t).R-EDGE)**2-w*w/4))-d/2;
+// a picture or a cupboard on the wall you point at: {x,z,a}, or what is wrong
+function hang(m,x,z,w,sign){
+  const[X,Z]=SKY.mid(m),a=Math.atan2(x-X,z-Z),n=slot(m,a),S=SKY.ports(m).map(p=>({...p,e:edge(m,p.i,p.k,p.d),a:angleOf(m,p.i,p.k,p.d)}));
+  if(sign){
+    const p=S.find(p=>way(p.e)&&slot(m,p.a)==n);
+    if(p){
+      const r=Math.sqrt((SKYP(m.t).R-.36)**2-(SKYP(m.t).R*Math.sin(p.a-p.d*PI/2))**2);
+      return{x:p.d%2?X+DX[p.d]*r:p.i*CE,z:p.d%2?p.k*CE:Z+DZ[p.d]*r,a:p.d*PI/2+PI,over:1}
+    }
+  }
+  if(!S.some(p=>p.e=='solid'&&slot(m,p.a)==n))return'Hang this on a solid wall. You can close a window with one';
+  const R=SKYP(m.t).R,half=Math.max(0,step(m)/2-(w/2+.1)/R),mid=n*step(m),off=clamp(((a-mid)%TAU+TAU+PI)%TAU-PI,-half,half),b=mid+Math.round(off*R*4)/4/R,
+    r=Math.sqrt((R-.25)**2-w*w/4)-.03;
+  return{x:X+Math.sin(b)*r,z:Z+Math.cos(b)*r,a:b+PI}
+}
+// where trouble starts on a wall: between two windows, and where you stand for it
+function crack(m,i,k,d){
+  const[X,Z]=SKY.mid(m),a=slot(m,angleOf(m,i,k,d))*step(m)+step(m)/2,R=SKYP(m.t).R,s=Math.sin(a),c=Math.cos(a);
+  return{m,i,k,d,a,x:X+s*(R-.27),z:Z+c*(R-.27),sx:X+s*(R-1.1),sz:Z+c*(R-1.1)}
+}
+
+/* ---- one piece of furniture in your hand: near the wall it backs up against it, further in it stands as you like ---- */
+function snap(m,I,x,z,turn,free){
+  const[X,Z]=SKY.mid(m),q=turn*PI/4,C=Math.abs(Math.cos(q)),S=Math.abs(Math.sin(q)),w=C*I.w+S*I.d,d=S*I.w+C*I.d,most=reach(m,w,d);
+  let r=Math.hypot(x-X,z-Z),a=Math.atan2(x-X,z-Z);
+  if(!I.flat&&r>most-.7){
+    a=Math.round(a*72/PI)*PI/72;
+    return{x:X+Math.sin(a)*most,z:Z+Math.cos(a)*most,a:a+PI+q}
+  }
+  const c=Math.cos(free),s=Math.sin(free),
+    far=r=>Math.max(...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([u,v])=>Math.hypot(Math.sin(a)*r+u*I.w/2*c+v*I.d/2*s,Math.cos(a)*r-u*I.w/2*s+v*I.d/2*c)));
+  while(r>0&&far(r)>SKYP(m.t).R-EDGE-.02)r=Math.max(0,r-.1);
+  return{x:X+Math.sin(a)*r,z:Z+Math.cos(a)*r,a:free}
+}
+// how far from the middle of its square, towards a door, the floor has to stay free
+const DOORWAY=[.8,-.3,.4],INSIDE=[1.2,.35,1.15];
+const doorway=m=>DOORWAY[size(m)-1];
+const hatchAt=m=>[INSIDE[size(m)-1],4.1];
+
+/* ---- "Fill this room" ----
+   A step is ['wall',list] or ['mid',list], and `n` more tries of the same. A list is one group, best version first in V.
+   On the wall: [piece, across, turn, out]. Without `out` its back is against the wall. In the middle: [piece, x, z, quarter turns] ---- */
+const V={
+  bed:[[['bunk',0],['nights',1.12]],[['bunk',0],['nights',-1.12]],[['bunk',0]],[['twin',0,1]]],
+  twin:[[['twin',0],['nights',.85]],[['twin',0]],[['twin',0,1]]],
+  bunks:[[['bunks',0]],[['bunks',0,1]]],
+  kitchen:[
+    [['kfrid',-1.56],['kcount',-.78],['ksink',0],['kstove',.78],['kdoors',1.56]],
+    [['kfrid',-.78],['ksink',0],['kstove',.78]],[['ksink',-.39],['kstove',.39]],[['kitchen',0]]],
+  tv:[[['tv',0],['rug',0,0,1.75],['coffee',0,0,1.75],['sofa',0,4,3.1],['armch',1.75,6,1.9]],[['tv',0],['rug',0,0,1.7],['coffee',0,0,1.7],['sofa',0,4,3]],
+    [['tv',0],['sofa2',0,4,2.3]]],
+  sofa:[[['sofa',0]],[['sofa2',0]],[['armch',0]]],
+  desk:[[['desk',0]]]
+};
+const one=t=>[[[t,0]]];
+const CHAT=[['rug2',0,0,0],['coffee',0,0,0],['armch',0,1.3,2],['armch',0,-1.3,0]],SEATS=[['rug2',0,0,0],['coffee',0,0,0],['sofa',0,1.5,2],['sofa',0,-1.5,0]],
+  TABLE=[['rug2',0,0,0],['table',0,0,0]],LONG=[['rug2',0,0,0],['ltable',0,0,0]],RUG=[['rug2',0,0,0]];
+const POTS=['monst','snake','palm','fern','plantp'];
+// n: 0 small, 1 the ordinary dome, 2 large
+const STYLES={
+  bed:n=>[['wall',V.bed,[1,1,2][n]],['wall',V.bunks,[0,1,3][n]],['wall',V.twin,[0,0,2][n]],['mid',n>1?SEATS:n?RUG:null],['wall',one('locker'),[0,1,2][n]],['wall',one('armch'),[0,1,2][n]],
+    ['wall',one('lampf'),[1,1,3][n]],['pot',[1,2,5][n]]],
+  cook:n=>[['wall',V.kitchen,1],['mid',n>1?LONG:TABLE],['wall',one('shelf'),n],['wall',one('sofa'),[0,1,2][n]],['wall',one('lampf'),[0,1,3][n]],['pot',[1,3,6][n]]],
+  live:n=>[n<2?['wall',V.tv,1]:['mid',SEATS],['wall',one('tank'),[0,1,2][n]],['wall',one('shelf'),[1,1,3][n]],...(n>1?[['wall',V.sofa,3]]:[]),
+    ['wall',one('lampf'),[1,2,4][n]],['pot',[1,3,7][n]]],
+  study:n=>[['wall',V.desk,[1,2,4][n]],['wall',one('shelf'),[1,2,4][n]],['mid',n>1?SEATS:n?CHAT:null],['wall',V.sofa,[0,0,1][n]],['wall',one('lampf'),[0,1,3][n]],['pot',[1,2,5][n]]],
+  green:n=>[['wall',one('ftree'),[1,2,4][n]],['mid',n?CHAT:RUG],['wall',one('lounge'),[0,1,2][n]],['wall',one('lampf'),[0,1,2][n]],['pot',[3,6,10][n]]],
+  home:n=>[['wall',V.kitchen,1],['wall',V.bed,1],['mid',n>1?LONG:TABLE],...(n>1?[['wall',V.desk,1],['wall',V.twin,1],['wall',one('shelf'),2]]:[]),['wall',V.sofa,[0,1,2][n]],
+    ['wall',one('locker'),1],['wall',one('lampf'),[0,1,3][n]],['pot',[1,2,5][n]]],
+  gaps:n=>[['wall',one('lampf'),[1,1,3][n]],['pot',[2,4,8][n]],['mid',RUG]]
+};
+// points spread over the floor a piece stands on
+function spread(t,x,z,r){
+  const d=ITEMS[t],c=Math.cos(r),s=Math.sin(r),L=[],n=Math.ceil(d.w/.45),m=Math.ceil(d.d/.45);
+  if(d.pts)return d.pts.map(([u,v])=>[x+u*c+v*s,z-u*s+v*c]);
+  for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const u=(i/n-.5)*d.w*.97,v=(j/m-.5)*d.d*.97;L.push([x+u*c+v*s,z-u*s+v*c])}
+  return L
+}
+function plan(m,style,seed,skip){
+  let s=seed*7919+13;
+  const rnd=()=>(s=(s*16807)%2147483647)/2147483647,[X,Z]=SKY.mid(m),y=m.y0+m.l*LV,n=size(m)-1,R=SKYP(m.t).R-EDGE+.03,out=[],
+    // what is here already
+    was=base.it.filter(q=>!q.out&&!ITEMS[q.t].wall&&!(skip||[]).includes(q)&&Math.abs(q.y-y)<1&&cellAt(q.x,q.y+.4,q.z)?.m==m),
+    // the way in from each door, to where you can walk round
+    ways=cellsOf(m).flatMap(([i,k])=>[0,1,2,3].filter(d=>way(edge(m,i,k,d))).map(d=>{
+      const a=angleOf(m,i,k,d),A=[X+Math.sin(a)*R,Z+Math.cos(a)*R],q=n?R-2.1:.2;
+      return[A,[X+Math.sin(a)*q,Z+Math.cos(a)*q]]
+    })),
+    off=([x,z],[[a,b],[c,d]])=>{const u=c-a,v=d-b,t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v||1),0,1);return Math.hypot(x-a-u*t,z-b-v*t)};
+  function free(L,mid){
+    const at=L.map(q=>({q,flat:!!ITEMS[q.t].flat,P:spread(q.t,q.x,q.z,q.r)}));
+    return at.every(({q,flat,P})=>{
+      if(P.some(([x,z])=>Math.hypot(x-X,z-Z)>R))return false;
+      if(!flat){
+        if(P.some(p=>ways.some(w=>off(p,w)<.62)))return false;
+        // walls keep out of the middle, so there is a way round
+        if(!mid&&q.r!=null&&!q.in&&P.some(([x,z])=>Math.hypot(x-X,z-Z)<(n?[0,1.75,3.6][n]:.42)))return false;
+        if(D.dry&&Math.abs(D.feet-y)<1&&inRect(q,D.p.x,D.p.z,.35))return false
+      }
+      return[...was,...out].every(o=>!!ITEMS[o.t].flat!=flat||!P.some(([x,z])=>inRect(o,x,z,flat?0:.04))&&!spread(o.t,o.x,o.z,o.r).some(([x,z])=>inRect(q,x,z,flat?0:.04)))
+    })
+  }
+  const onWall=(L,a)=>L.map(([t,x,q=0,far])=>{
+    const I=ITEMS[t],r=q*PI/4;
+    if(far!=null){
+      const o=R-far;
+      return{t,x:X+Math.sin(a)*o+Math.cos(a)*x,z:Z+Math.cos(a)*o-Math.sin(a)*x,r:a+PI+r,in:1}
+    }
+    // turn is in eighths here, so a bed can lie along the wall: 1 means a quarter
+    const along=q==1,w=along?I.d:I.w,d=along?I.w:I.d,o=reach(m,w,d)-.01,b=a+x/(R-d);
+    return{t,x:X+Math.sin(b)*o,z:Z+Math.cos(b)*o,r:b+PI+(along?PI/2:0)}
+  });
+  const put=L=>{for(const{t,x,z,r}of L)out.push({t,x,z,y,r})};
+  function wall(list){
+    const from=rnd()*TAU;
+    for(const L of list){
+      let b=null;
+      for(let i=0;i<72;i++){
+        const a=from+i/72*TAU,Q=onWall(L,a);
+        if(!free(Q))continue;
+        // nice and even: away from what stands there, but not all on one side
+        const v=rnd()*.7+Math.min(1.6,...out.filter(o=>!ITEMS[o.t].flat).map(o=>Math.hypot(o.x-Q[0].x,o.z-Q[0].z)*.4));
+        if(!b||v>b.v)b={v,Q}
+      }
+      if(b)return put(b.Q)
+    }
+  }
+  function mid(list){
+    if(!list)return;
+    const a=Math.floor(rnd()*8)*PI/8;
+    for(let i=0;i<8;i++){
+      const r=a+i*PI/8,Q=list.map(([t,x,z,q])=>({t,x:X+x*Math.cos(r)+z*Math.sin(r),z:Z-x*Math.sin(r)+z*Math.cos(r),r:r+q*PI/2}));
+      if(free(Q,1))return put(Q)
+    }
+  }
+  rnd();
+  for(const[k,a,c=1]of STYLES[style](n)){
+    if(k=='mid')mid(a);
+    else if(k=='wall')for(let i=0;i<c;i++)wall(a);
+    else for(let i=0;i<a;i++)wall(one(POTS[Math.floor(rnd()*POTS.length)]))
+  }
+  return out
+}
+return{soft,pair,corners,opens,taken,TAKEN,hang,crack,snap,doorway,hatchAt,angleOf,plan,fits:m=>soft(m)&&!DOME(m.t)}
+})();

@@ -61,6 +61,8 @@ function port(m,i,k,d){
   if(has(m,i+DX[d],k+DZ[d]))return true;
   const s=SKYP(m.t);
   if(s.shut)return false;
+  // a two by two dome opens near its corners, once in each
+  if(ROUND.pair(m))return ROUND.opens(m,i,k,d);
   const[u,v]=own(m,i*CE,k*CE),D=m.r%2?(d+3)%4:d;
   return D%2?Math.abs(v)<.1:Math.abs(u)<=s.a+.1
 }
@@ -71,7 +73,15 @@ function face(m,x,z,reach=99){
   for(const p of ports(m)){const d=Math.hypot(p.x-x,p.z-z);if(d<v){v=d;b=p}}
   return b&&{i:b.i,k:b.k,d:b.d}
 }
-const solid=(m,x,z)=>{const[u,v]=own(m,x,z);return out(m,u,v)<.3};
+const solid=(m,x,z)=>{
+  const[u,v]=own(m,x,z);
+  return out(m,u,v)<.3||!!SKYP(m.t).soft&&lane(m,x,z,1.45,0)
+};
+// on the way through a doorway, or in the porch of a hatch: `wide` to each side, from `from` outwards
+const lane=(m,x,z,wide,from,ways=/door|hatch/)=>ports(m).some(p=>Math.abs((x-p.i*CE)*DZ[p.d]-(z-p.k*CE)*DX[p.d])<wide&&
+  (x-p.i*CE)*DX[p.d]+(z-p.k*CE)*DZ[p.d]>from&&ways.test(edge(m,p.i,p.k,p.d)));
+// indoors: is this point in the wall of a dome?
+const inWall=(m,x,z)=>{const[u,v]=own(m,x,z);return out(m,u,v)>-.26&&!lane(m,x,z,.85,.2,/door/)};
 // is there floor here, `pad` in from the glass and the railings?
 function floor(m,x,z,pad){
   const s=SKYP(m.t),[u,v]=own(m,x,z);
@@ -85,12 +95,16 @@ function stand(m,x,z){
   const[u,v]=own(m,x,z);
   if(m.plan&&HOMES.hit(m,u,v,.25))return false;
   if(floor(m,x,z,.55))return true;
-  return out(m,u,v)>-.6-(SKYP(m.t).pad||0)&&ports(m).some(p=>Math.abs((x-p.i*CE)*DZ[p.d]-(z-p.k*CE)*DX[p.d])<.58&&(x-p.i*CE)*DX[p.d]+(z-p.k*CE)*DZ[p.d]>1&&edge(m,p.i,p.k,p.d)=='door')
+  return out(m,u,v)>-.6-(SKYP(m.t).pad||0)&&lane(m,x,z,.58,SKYP(m.t).soft?.2:1,/door/)
 }
-const holds=(m,x,z)=>!SKYP(m.t)||floor(m,x,z,.4)&&!(m.plan&&HOMES.hit(m,...own(m,x,z),.01));
+const holds=(m,x,z)=>!SKYP(m.t)||floor(m,x,z,SKYP(m.t).soft?.14:.4)&&!(m.plan&&HOMES.hit(m,...own(m,x,z),.01));
 // the great glass bowl of the dome, and the pyramid, from outside
 function bowl(x,y,z){
-  for(const m of base.m)if(m.t=='pyr'){
+  for(const m of base.m)if(SKYP(m.t)?.soft){
+    // the round roof, above the height of a room
+    const q=DOMEKIT.DOMES[m.t],h=y-m.y0-m.l*LV,[u,v]=own(m,x,z);
+    if(h>-.75&&h<q.up+q.cap+.3&&Math.hypot(u,v)<.3+q.R*(h<q.up?1:Math.sqrt(Math.max(0,1-((h-q.up)/(q.cap+.3))**2))))return true
+  }else if(m.t=='pyr'){
     const[u,v]=own(m,x,z);
     if(MONUMENTKIT.inside(u,y-m.y0-m.l*LV,v))return true
   }else if(m.t=='grand2'){
@@ -140,7 +154,7 @@ function fit(){
   }
 }
 // which floors each elevator reaches, now that every piece is on the map
-const full=(i,k,l,y0)=>{const m=at3(i,k,l,y0);return m&&!HALL(m.t)&&!RAMP(m.t)&&!DOME(m.t)&&m.t!='stop'&&m.t!='plat'&&m.t!='quay'?m:null};
+const full=(i,k,l,y0)=>{const m=at3(i,k,l,y0);return m&&!HALL(m.t)&&!RAMP(m.t)&&!DOME(m.t)&&!SKYP(m.t)?.solo&&m.t!='stop'&&m.t!='plat'&&m.t!='quay'?m:null};
 function spans(){
   for(const q of lifts()){
     if(!full(q.i,q.k,q.l,q.y0)){q.lo=q.hi=q.l;continue}
@@ -165,6 +179,11 @@ function fits(t,cells,l,r,skip){
       if(l)return'The grand dome stands on the seafloor';
       return cells.some(([i,k])=>[1,2,3,4,5].some(q=>!mine(cm.get(key(i,k,q)))))?'The grand dome needs open water above it':''
     }
+    if(s.soft){
+      // on the sand or beside your rooms, with nothing over or under it
+      for(const[i,k]of cells)for(let q=LOW;q<=HIGH;q++)if(q!=l&&!mine(cm.get(key(i,k,q))))return q<l?'A dome stands on its own legs, beside your rooms':'A dome needs open water above it';
+      return''
+    }
     if(s.solo){
       if(l)return'The pyramid stands on the seafloor';
       return cells.some(([i,k])=>[1,2,3,4,5,6].some(q=>!mine(cm.get(key(i,k,q)))))?'The pyramid needs open water above it':''
@@ -179,7 +198,7 @@ function fits(t,cells,l,r,skip){
   }
   if(t!='found')for(const[i,k]of cells)for(let q=LOW;q<=HIGH;q++){
     const m=cm.get(key(i,k,q));
-    if(m&&!mine(m)&&SKYP(m.t))return q<l?'Only another tower floor goes on top':'Something is already there'
+    if(m&&!mine(m)&&SKYP(m.t))return q<l?SKYP(m.t).soft?'Nothing goes on top of a dome. Build beside it':'Only another tower floor goes on top':'Something is already there'
   }
   return''
 }
@@ -655,5 +674,5 @@ function sample(g,t,ghost){
   o.position.set(GARDEN[0],0,GARDEN[1]);
   g.add(o)
 }
-return{THEME,GLASS,windows,fill,planned,themes,port,ports,face,solid,stand,holds,bowl,water,fit,spans,liftAt,lifts,isLift,fits,tall,topOf,grow,raise,above,spec,stacks,walls,furnish,aimLift,go,ask,levelOf,doorOf,ride:ride1,step,held,sample,mid,own,world,has}
+return{inWall,lane,THEME,GLASS,windows,fill,planned,themes,port,ports,face,solid,stand,holds,bowl,water,fit,spans,liftAt,lifts,isLift,fits,tall,topOf,grow,raise,above,spec,stacks,walls,furnish,aimLift,go,ask,levelOf,doorOf,ride:ride1,step,held,sample,mid,own,world,has}
 })();

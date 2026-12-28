@@ -171,7 +171,7 @@ function show(t){
   const q=leak,y=floorOf(q)+1.35,on=q.state=='leak';
   // z points into the room
   spray.position.set(q.x,y,q.z);
-  spray.rotation.y=q.d*PI/2+PI;
+  spray.rotation.y=(q.a??q.d*PI/2)+PI;
   jet.visible=on;
   jet.rotation.x=-1.05+Math.sin(t*23)*.03;
   jet.scale.set(1+Math.sin(t*31)*.08,1,1+Math.sin(t*27)*.08);
@@ -191,11 +191,12 @@ const floorOf=q=>q.m.y0+q.m.l*LV;
 
 /* ---- where one starts ---- */
 function find(near,wall=/^(solid|win)$/){
+  const round=/^(solid|win|pano)$/; // between the windows of a dome there is always a bit of wall
   const L=[];
   for(const m of base.m){
-    if(m.todo||!/^room[SML]$/.test(m.t))continue;
+    if(m.todo||!/^(room[SML]|pod|dome)$/.test(m.t))continue;
     for(const[i,k]of cellsOf(m))for(let d=0;d<4;d++){
-      if(!wall.test(edge(m,i,k,d)))continue;
+      if(!(ROUND.soft(m)?round:wall).test(edge(m,i,k,d)))continue;
       const q=spotOn(m,i,k,d),{x,z,sx,sz}=q,y=m.y0+m.l*LV;
       if(Math.hypot(x-near.x,z-near.z)>70||!canStand(sx,sz,y))continue;
       if(base.it.some(o=>ITEMS[o.t].wall&&Math.hypot(o.x-x,o.z-z)<1.3&&Math.abs(o.y-y)<3))continue;
@@ -205,7 +206,7 @@ function find(near,wall=/^(solid|win)$/){
   return L.length?L[R()*L.length|0]:null
 }
 // one wall as a place for trouble: the wall itself, and where you stand for it
-const spotOn=(m,i,k,d)=>({m,i,k,d,x:i*CE+DX[d]*2.15,z:k*CE+DZ[d]*2.15,sx:i*CE+DX[d]*1.35,sz:k*CE+DZ[d]*1.35});
+const spotOn=(m,i,k,d)=>ROUND.soft(m)?ROUND.crack(m,i,k,d):({m,i,k,d,x:i*CE+DX[d]*2.15,z:k*CE+DZ[d]*2.15,sx:i*CE+DX[d]*1.35,sz:k*CE+DZ[d]*1.35});
 const rest=()=>{next=TUNE.every[0]+R()*(TUNE.every[1]-TUNE.every[0])};
 const roomName=()=>PIECES[leak.m.t].n.toLowerCase();
 function start(now){

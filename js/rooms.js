@@ -97,8 +97,8 @@ function sprig(k,x,y,z,s,seed=0){for(let i=0;i<9;i++)leaf(k,x,y,z,s*(.7+hash(i,s
 
 /* ---------- a whole room or corridor from its cell list ---------- */
 function buildModule(sp){const k=new Kit;k.indoor=true;
-  if(PIECES[sp.t].dome){LIFEKIT.dome(k,sp);return k}
   if(ROOMS.MORE&&ROOMS.MORE[sp.t]){ROOMS.MORE[sp.t](k,sp);return k}
+  if(PIECES[sp.t].dome){LIFEKIT.dome(k,sp);return k}
   if(sp.t=='ramp'){ramp(k,sp);return k}
   for(const c of sp.cells)k.at(c.x*CELL,0,c.z*CELL,0,()=>sp.t=='hall'||sp.t=='turn'?hall(k,c,sp):cell(k,c,sp));
   if(PIECES[sp.t].add&&!sp.cells.some(c=>c.top))PIECES[sp.t].add(k);
