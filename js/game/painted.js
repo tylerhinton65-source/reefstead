@@ -91,7 +91,7 @@ api.step=()=>{
   if(!made){
     if(d>MAKE||menuUp)return;
     work||=make();
-    const t0=performance.now(),ms=api.now?1e9:d<130?9:4;
+    const t0=performance.now(),ms=api.now?1e9:budget(d<130?9:4);
     while(performance.now()-t0<ms)if(work.next().done){made=true;work=null;dirtyShadow=true;break}
     if(!made)return
   }

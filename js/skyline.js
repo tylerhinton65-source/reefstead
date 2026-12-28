@@ -241,6 +241,7 @@ function dry(k,s,L,cuts,up=[],dn=[],o={}){
 }
 // a slim column with a dark foot and a ring of light. The ring is flat: a round one costs four times as much
 function post(k,x,z){
+  (k.posts=k.posts||[]).push([x,z]); // nobody walks through them (SKY.stand)
   k.cy(.1,.1,2.98,x,1.49,z,TRIM,0,14,0,0,0);
   k.cy(.15,.16,.16,x,.08,z,INK,0,16);
   k.cy(.152,.152,.014,x,.172,z,AQUA,.95,16);

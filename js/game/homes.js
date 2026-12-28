@@ -18,12 +18,15 @@ function hit(m,u,v,pad){
   })
 }
 
-// is there a wall between two spots on the same floor? So nobody uses a bed from the room next door
+// is there a wall or a column between two spots on the same floor? So nobody uses a bed from the room next door
 function between(x,z,X,Z,y){
   const m=cellAt(x,y+.3,z)?.m;
-  if(!m||!PLANS[m.plan])return false;
+  if(!m||!PLANS[m.plan]&&!m.posts)return false;
   const n=Math.ceil(Math.hypot(X-x,Z-z)/.1);
-  for(let i=1;i<n;i++)if(hit(m,...SKY.own(m,mix(x,X,i/n),mix(z,Z,i/n)),0))return true;
+  for(let i=1;i<n;i++){
+    const[u,v]=SKY.own(m,mix(x,X,i/n),mix(z,Z,i/n));
+    if(hit(m,u,v,0)||SKY.post(m,u,v,.2))return true
+  }
   return false
 }
 
