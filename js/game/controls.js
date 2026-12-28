@@ -507,6 +507,7 @@ function fpsTick(raw){
   if(++fpN<30)return;
   fpsE.textContent=`${Math.round(fpN/fpT)} frames a second
 ${innerWidth*dpr|0} x ${innerHeight*dpr|0}, picture ${QW[level]} (${QN[choice]})
+${METER.text()}
 ${gpu}
 ${$('version')?.textContent||''}${looking?'\nPicture test: '+LOOKS[looking]:''}`;
   fpN=fpT=0
