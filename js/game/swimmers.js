@@ -153,6 +153,10 @@ function dolphins(dt,t){
   near=vis;
   const a=t*.075,wide=D.sub?5:0;
   for(const q of pod.L){
+    if(q.star){ // it follows a path of its own while a shot is filmed (shots.js)
+      q.star(q,dt);
+      continue
+    }
     const i=q.i,b=vis?t*(.5+i*.03)+i*1.35:a-i*.055;
     if(!q.on){
       q.on=true;
