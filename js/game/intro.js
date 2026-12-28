@@ -177,9 +177,10 @@ function build2(n){
   for(const i in q.pictures)pic[i]=[picture(q.pictures[i])];
   for(const i in q.pictures)if(q.pictures[i].on)m[n+q.pictures[i].on].add(pic[i][0].o); // it lies on something that moves
   if(n!='pier')return;
-  root.add(...q.flags(mPic));
+  root.add(...q.flags(mPic),...COAST.woods(mHull));
   // the real sea and sky from the game, with smaller waves because this is a dock, and your own boat
-  sea=SURFACE.twin(UP+q.SEA,.32);
+  sea=SURFACE.twin(UP+q.SEA,.22);
+  sea.un.uShore.value=1;
   sea.un.uSD.value.set(...q.sun[0]).normalize();
   root.add(sea.sea,sea.sky);
   sea.sea.position.y=sea.sky.position.y=-UP;
@@ -322,7 +323,7 @@ function paper(n,x,y,z,v=1){
   for(let i=0;i<n;i++){
     const o=new T.Object3D;
     o.position.set(x+(R()-.5)*.2,y,z);
-    sheets.push({o,v:new T.Vector3((R()-.5)*2.6*v,(1.2+R()*2.4)*v,-(.4+R()*2)*v),a:R()*PI*2,s:R()*PI*2,w:R()*4-2,y:0});
+    sheets.push({o,v:new T.Vector3((R()-.5)*2.6*v,(1+R()*1.6)*v,-(.2+R()*1.6)*v),a:R()*PI*2,s:R()*PI*2,w:R()*4-2,y:0});
     if(sheets.length>SHEETS)sheets.shift()
   }
 }
@@ -340,6 +341,9 @@ function paperStep(dt){
       p.x=clamp(p.x+(q.v.x+Math.cos(q.a)*s*.55)*dt,O.L+.2,p.z>0?.9:-1.3);
       p.z=clamp(p.z+(q.v.z-Math.sin(q.a)*s*.55)*dt,-1.4,1.34);
       p.y+=(q.v.y+Math.abs(s)*.25)*dt;
+      // never in front of your eyes: whatever comes too close slides past, below and to the side
+      const dx=p.x-me.x,dy=p.y-me.y+.35,dz=p.z-me.z,far=Math.hypot(dx,dy,dz);
+      if(far<1.05){const e=Math.min(1,dt*9)*(1.05/Math.max(far,.1)-1);p.x+=dx*e;p.y+=(dy-.3)*e;p.z+=dz*e}
       o.rotation.set(s*.5,q.a,Math.cos(q.s)*.35+(q.v.y>0?q.v.y*.5:0));
       const f=(under(p.x,p.z)||.014)+.004+i*.0011;
       if(p.y<f){p.y=f;q.down=1;o.rotation.set(0,q.a,0)}
@@ -428,7 +432,7 @@ function printerStep(dt){
   // and now, of course, it works
   if(go.last&&clock>go.last){go.last=0;leaf=.001;SOUND.play('switch');SOUND.play('whoosh')}
 }
-// the one page it had in it: up in front of your face, long enough to read, then down on the pile
+// the one page it had in it: it sails out over the printer and lands on the floor, face up. Never in front of your eyes (Tyler)
 let leaf=0;
 const screen=n=>{const p=pic.jam[0];p.q.say(p.x,...p.q.px,n);p.t.needsUpdate=true};
 function leafStep(dt){
@@ -436,18 +440,10 @@ function leafStep(dt){
   if(!leaf){o.position.y=-9;return}
   const was=leaf;
   leaf+=dt;
-  if(leaf<3.3){
-    const k=ss(0,1,leaf),f=face3(),[x,,z]=P.printer.at;
-    va.set(me.x,me.y-.02,me.z).addScaledVector(f,.62);
-    o.position.set(mix(x+.4,va.x,k),mix(.3,va.y,k)+.2*Math.sin(k*PI),mix(z-.3,va.z,k));
-    o.rotation.set(mix(-1.4,me.pit,k)+.05*Math.sin(leaf*3),me.yaw+(1-k)*2.5,.06*Math.sin(leaf*2.3))
-  }else if(o.position.y>.06){
-    o.position.y=Math.max(.058,o.position.y-dt*(.5+.3*Math.sin(leaf*5)));
-    o.position.x+=Math.cos(leaf*4)*dt*.25;
-    o.rotation.x=mix(o.rotation.x,-PI/2,Math.min(1,dt*4));
-    o.rotation.z*=.97
-  }
-  if(was<3.3&&leaf>=3.3)go.read=1
+  const k=Math.min(1,leaf/1.9),[x,,z]=P.printer.at,sway=Math.sin(k*PI*3)*(1-k);
+  o.position.set(mix(x+.35,x-.12,k)+.12*sway,mix(.45,.06,k*k)+.4*Math.sin(k*PI),mix(z-.25,z-.8,k));
+  o.rotation.set(-PI/2+.5*sway,mix(1.6,PI-.25,k),.3*sway);
+  if(was<1.9&&leaf>=1.9)go.read=1
 }
 const qT=new T.Quaternion,qY=new T.Quaternion,ax=new T.Vector3,YY=new T.Vector3(0,1,0);
 function chairStep(dt){
@@ -613,7 +609,7 @@ function*pier(){
 function*drive(){
   if(here!='pier')stage('pier');
   $('ofCard').textContent='';
-  DRIVE.start(air,places.pier,solid);
+  DRIVE.start(air,places.pier);
   Object.assign(me,{yaw:DRIVE.at.h+PI,pit:-.08,jx:0,jy:0});
   go.motor=1;
   if(folk.dealer)Object.assign(folk.dealer,{wave:clock+12,mood:[1,.7,0,0]});
@@ -827,7 +823,7 @@ function begin(b){
   lock();
   it=play()
 }
-const may=()=>!!back||seen();
+const may=()=>!!back||seen()||G.dev;
 const skipSign=()=>{
   $('ofSkip').hidden=!may();
   $('ofSkip').textContent=(coarse?'':'X: ')+(back?coarse?'Main menu':'main menu':coarse?'Skip':'skip the office')
@@ -874,6 +870,7 @@ function use(){
   if(go.line){if(near())go.line=null;return}
   if(go.take){if(focus==go.take){go.fly={t:0,p:m.cash.position.clone()};go.take=null;SOUND.play('grab')}return}
   if(heldM==m.stapler&&heldM)return staple();
+  if(hands.holding()&&did.keys<3)return smash();
   if(focus)focus.f()
 }
 const near=()=>go.who?Math.hypot(me.x-go.who.x,me.z-go.who.z)<2.4:boss?Math.hypot(me.x-boss.p.x,me.z-boss.p.z)<2.5:me.z<-9.6;
@@ -988,7 +985,7 @@ function aim(){
     if(d<(q.r||2.4)&&k>most){most=k;best=q}
   }
   focus=best;
-  const t=go.yell==1?'Yell for Jerry':go.line?near()?`"${go.line}"`:'':heldM?heldM==m.stapler?'Throw it':'':best==go.take&&best?best.n:best?best.n():'';
+  const t=go.yell==1?'Yell for Jerry':go.line?near()?`"${go.line}"`:'':heldM?heldM==m.stapler?'Throw it':'':hands&&hands.holding()?best?.id=='keys'?best.n():['','Again','One more time'][did.keys]||'':best==go.take&&best?best.n:best?best.n():'';
   $('ofUse').textContent=t?`${click()}: ${t}`:'';
   $('ofDot').className=t?'on':''
 }
@@ -1035,6 +1032,8 @@ function step(dt){
   hands.edge=$('ofBar').hidden||!me.sit?null:[-2.5,O.DESKY,-.74,rage+grip];
   if(hands.hold!=heldM)hands.hold=heldM;
   hands.step(dt,me);
+  // you lay it down when you walk off
+  if(hands.holding()&&!hands.busy()&&Math.hypot(me.x-P.keyL.at[0],me.z-P.keyL.at[2])>1.5)hands.drop();
   if(go.again&&!hands.busy()){go.again=0;if(did.keys<3)smash()}
   // where you look from
   const s=shake*.035;
@@ -1056,6 +1055,8 @@ function step(dt){
   // the news doesn't stop, and neither does the sea
   if(here=='bank'&&(go.tv=(go.tv||0)-dt)<0){go.tv=coarse||level>2?.2:.1;const q=pic.tv[0];SETS.bank.news(q.x,...q.q.px,clock);q.t.needsUpdate=true}
   if(here=='pier'){
+    COAST.thin(level);
+    sea.un.uLie.value.y=DRIVE.on?mix(.22,.4,ss(-20,-90,DRIVE.at.z)):.22; // small waves in the harbour
     sea.un.uT.value=clock+40;
     // the dock is longer than the light's reach, so the light walks along with you
     const sz=Math.round(me.z/2)*2-3,sx=DRIVE.on?Math.round(me.x/2)*2:0,[a,b]=SETS.pier.sun;
