@@ -6,7 +6,7 @@ const HALLKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
 const {STL,DRK,COR,AMB,CRM,LIM}=MODELS.C,{UP}=STATIONKIT,{ITEMS}=ROOMS;
 const PEARL='#e6eceb',GRAY='#aab8bc',SLATE='#33454d',NAVY='#0d2a34',MINT='#7ff0d0',WARM='#ffdfa8',OAK='#c0925f',WALNUT='#75503a',BRASS='#d0a556';
-const plant=(k,t,x,y,z,ry=0)=>k.at(x,y,z,ry,()=>{ITEMS[t].mk(k);if(ITEMS[t].pl)ITEMS[t].pl(k)});
+const plant=(k,t,x,y,z,ry=0)=>k.at(x,y,z,ry,()=>{ITEMS[t].mk(k);if(ITEMS[t].pl)ROOMS.both(k,()=>ITEMS[t].pl(k))});
 
 /* ---- benches: slats that curl up into a back, on pearl hoops. Its back is at -z ---- */
 const CURL=[[.3,.4],[.21,.435],[.11,.44],[.01,.43],[-.09,.425],[-.19,.47],[-.245,.56],[-.28,.66],[-.31,.76],[-.335,.86]];
@@ -56,6 +56,44 @@ function ticket(k){
     k.cy(.13,.13,.01,-1.02,.6,.02,DRK,0,20)
   })
 }
+/* what the board says, painted as one picture */
+const BOARD='#1d2b2c',MENU=[['Flat white','2'],['Kelp latte','3'],['Deep roast','2'],['Sea foam','3'],['Mint tea','1'],['Hot cocoa','2']];
+function menu(x,W,H){
+  x.fillStyle=BOARD;
+  x.fillRect(0,0,W,H);
+  // a little wiped chalk
+  for(let i=0;i<14;i++){
+    x.save();
+    x.translate(W*(i*.37%1),H*(i*.61%1));
+    x.rotate(-.3+i%5*.06);
+    x.scale(1,.22);
+    const g=x.createRadialGradient(0,0,0,0,0,150);
+    g.addColorStop(0,'rgba(220,235,230,.05)');
+    g.addColorStop(1,'rgba(220,235,230,0)');
+    x.fillStyle=g;
+    x.fillRect(-150,-150,300,300);
+    x.restore()
+  }
+  const say=(t,a,b,size,c,where)=>{
+    x.font='700 '+size+'px Saira,"Arial Narrow",Arial,sans-serif';
+    x.textAlign=where;
+    x.fillStyle=c;
+    x.fillText(t,a,b)
+  };
+  x.textBaseline='middle';
+  say('TODAY AT THE BAR',W/2,54,50,'#ffcf7a','center');
+  x.fillStyle='#d0a556';
+  for(const s of[-1,1])x.fillRect(W/2+(s>0?250:-250-150),52,150,4);
+  x.fillRect(W/2-1.5,110,3,H-150);
+  MENU.forEach(([n,c],i)=>{
+    // the name begins at the left of its column, the price ends at the right
+    const a=i%2?W/2+44:52,b=i%2?W-52:W/2-44,y=138+Math.floor(i/2)*82;
+    say(n,a,y,46,'#f3ead6','left');
+    const from=a+x.measureText(n).width+16;
+    say(c,b,y,48,MINT,'right');
+    for(let q=b-46;q>from;q-=15)x.fillRect(q,y+12,4,4)
+  })
+}
 function coffee(k){
   k.rb(1.9,.98,.56,.08,0,.49,.06,PEARL);
   for(let i=0;i<15;i++)k.rb(.1,.8,.03,.012,-.84+i*.12,.5,.345,i%2?OAK:'#b98552',0,0,29);
@@ -76,15 +114,15 @@ function coffee(k){
     for(let i=0;i<7;i++)k.cy(.036,.027,.085,-.72+(i%4)*.09,1.535+(i>3?.06:0),-.1+(i%2)*.12,[CRM,MINT,AMB][i%3],0,16);
     for(let i=0;i<3;i++)k.cy(.036,.027,.085,.0+i*.09,1.075,.2,CRM,0,16)
   });
-  // the menu on the wall, and three lamps over the bar
-  k.rb(1.5,.56,.05,.05,0,2.1,-.3,WALNUT,0,0,29);
-  k.bx(1.38,.44,.02,0,2.1,-.268,'#1d2b2c');
-  k.fine(()=>{
-    for(const s of[-1,1])for(let i=0;i<4;i++){k.bx(.34+.08*((i*3)%4),.024,.01,-.36+s*.33+(s>0?.02:0),2.22-i*.085,-.254,i?CRM:AMB,.9);k.bx(.07,.024,.01,.0+s*.33+.02,2.22-i*.085,-.254,MINT,.9)}
-  });
-  for(const x of[-.6,0,.6]){
-    k.cy(.008,.008,.42,x,2.79,.12,DRK,0,6);
-    k.la([[.13,-.01],[.135,.02],[.05,.12],[.02,.15]],x,2.47,.12,BRASS,0,26);
+  // the menu on the wall, and three lamps that reach over the bar from the top of its frame
+  k.rb(1.5,.62,.05,.05,0,2.08,-.3,WALNUT,0,0,29);
+  k.bx(1.38,.5,.02,0,2.08,-.268,BOARD);
+  k.signs.push({paint:menu,W:1024,H:370,w:1.36,m:k.o.clone().multiply(k.m(0,2.08,-.256))});
+  for(const x of[-.5,0,.5]){
+    k.cy(.03,.034,.02,x,2.398,-.3,BRASS,0,20);
+    RAILKIT.rod(k,[[x,2.39,-.3],[x,2.62,-.29],[x,2.76,-.16],[x,2.75,.02],[x,2.66,.12],[x,2.6,.12]],.011,BRASS,24,0,8);
+    k.la([[.13,-.01],[.135,.02],[.05,.12],[.02,.15],[0,.155]],x,2.47,.12,BRASS,0,26);
+    k.la([[.018,.14],[.048,.115],[.13,.018],[.126,-.008]],x,2.47,.12,WARM,.5,26);
     k.sp(.05,x,2.47,.12,WARM,1,1,1,1,14)
   }
 }

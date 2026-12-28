@@ -1,6 +1,7 @@
 /* The great tree in the middle of the grand dome: an old giant on spreading roots, with hanging blossom, warm lanterns, a mossy garden
    at its foot, and falling petals. Load after skyline.js. One global: GREATTREE.
-   Two versions: the full one while you are in the dome, and a light one (`away`) for everything further off, which costs a fifth.
+   Three versions of the same tree: the full one near you, one with fewer and slightly bigger leaves, and a light one for far off.
+   They trade places cloud of leaves by cloud of leaves as you come closer (`fit`), so the tree never jumps from one look to another.
    ITEMS.bigtree only points here, so its place in saves and the room it needs stay as they were. */
 const GREATTREE=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{Kit}=MODELS;
@@ -16,7 +17,11 @@ const n3=(x,y,z)=>{
 const V=(x,y,z)=>new T.Vector3(x,y,z),col=c=>new T.Color(c),tmp=new T.Color;
 const BARK=20,LEAF=19;
 
-/* ---- the shape: where the trunk, branches and clouds of leaves are. Both versions use it ---- */
+// which version is being made: 0 full, 1 middle, 2 far. `by` picks the number for it
+let ver=0;
+const by=(a,b,c)=>ver==0?a:ver==1?b:c;
+
+/* ---- the shape: where the trunk, branches and clouds of leaves are. All versions use it ---- */
 const TOP=7.4,BED=3.05;
 // how high the mossy ground is, r metres from the trunk's middle
 const soil=(x,z)=>{
@@ -73,15 +78,14 @@ function skin(k,pts,seg,sides,rad){
   for(const i of I)b.i.push(v0+i)
 }
 const j0=(i,w)=>i%w;
-function wood(k,fine){
-  // the light tree is one mesh with the leaves, whose effect does not know bark (KINDS.plant in graphics.js)
-  k.rough=fine?BARK:0;
+function wood(k){
+  k.rough=BARK;
   // the trunk: seven ribs that twist up it and run out into the roots
   const pts=[];
   for(let y=.35;y<=TOP+.01;y+=.47)pts.push(spine(y));
-  skin(k,pts,fine?58:13,fine?56:12,(t,a,c)=>{
+  skin(k,pts,by(58,26,14),by(56,28,14),(t,a,c)=>{
     const y=c.y,tw=a*7+y*.75,rib=.5+.5*S(tw),flare=Math.pow(1-ss(.3,2.1,y),2);
-    const crack=fine?n3(a*7.6,y*1.15,1)*.6+n3(a*17,y*2.4,7)*.4:.55;
+    const crack=ver<2?n3(a*7.6,y*1.15,1)*.6+n3(a*17,y*2.4,7)*.4:.5;
     const r=thick(y)*(1+.17*rib*(1-t*.6))+flare*(.22+.62*Math.pow(rib,1.5))+(crack-.5)*.13*(1-t*.6);
     const moss=ss(.45,.75,n3(a*2.2+4,y*1.2,3))*ss(3.6,.7,y)*.8*(.4+.6*rib);
     return[r,cl(crack*1.25-.12+rib*.18,0,1),moss]
@@ -93,11 +97,11 @@ function wood(k,fine){
       const t=j/5,d=.35+L*t,b=a+S(t*4+i*1.7)*.3*t,x=S(b)*d,z=C(b)*d;
       q.push(V(x,soil(x,z)+(1-t)*.26-t*t*.2+.05*S(t*9+i),z))
     }
-    skin(k,q,fine?22:5,fine?12:5,(t,b)=>{const g=n3(b*3,t*14+i*9,2);return[mix(.2,.05,t)*(1+(g-.5)*.4),g,ss(.5,.8,n3(t*5,i,b))*.6]})
+    skin(k,q,by(22,9,5),by(12,7,5),(t,b)=>{const g=n3(b*3,t*14+i*9,2);return[mix(.2,.05,t)*(1+(g-.5)*.4),g,ss(.5,.8,n3(t*5,i,b))*.6]})
   }
   LIMBS.forEach((l,i)=>{
-    if(!fine&&l.twig)return;
-    skin(k,l.p,fine?(l.twig?8:22):5,fine?(l.twig?7:14):5,(t,a)=>{const g=n3(a*2.6,t*9+i*7,5);return[mix(l.a,l.b,t)*(1+(g-.5)*.3),g*.95,l.twig?0:ss(.55,.85,n3(t*6,i*3,a))*.5]})
+    if(ver==2&&l.twig)return;
+    skin(k,l.p,l.twig?by(8,4):by(22,10,6),l.twig?by(7,4):by(14,8,5),(t,a)=>{const g=n3(a*2.6,t*9+i*7,5);return[mix(l.a,l.b,t)*(1+(g-.5)*.3),g*.95,l.twig?0:ss(.55,.85,n3(t*6,i*3,a))*.5]})
   })
 }
 
@@ -124,16 +128,19 @@ function blade(b,p,d,n,L,w,c,fold,kind=LEAF,glow=.02){
   if(fold)b.i.push(v0,v0+3,v0+2,v0,v0+2,v0+1,v0+2,v0+3,v0+4,v0+2,v0+4,v0+1);
   else b.i.push(v0,v0+3,v0+4,v0,v0+4,v0+1)
 }
+// remembers where one bunch ends in the list of triangles, so a version can be shown in part
+const mark=k=>(k.marks=k.marks||[0]).push(k.cur.i.length);
 const lowest=Math.min(...TIPS.map(t=>t.p.y)),highest=Math.max(...TIPS.map(t=>t.p.y));
-function canopy(k,fine){
+function canopy(k){
+  const fine=ver==0;
   const n=V(0,0,0),d=V(0,0,0),p=V(0,0,0);
   TIPS.forEach((o,q)=>{
     // how far out the cloud reaches in a direction
     const puff=(x,y,z)=>.8+.42*n3(x*1.9+q*3,y*1.9,z*1.9);
-    const many=Math.round((fine?450:62)*o.r*o.r);
+    const many=Math.round(by(450,235,135)*o.r*o.r);
     // the outer leaves first, then the darker ones behind them
     for(let v=0;v<many;v++){
-      const outer=Math.ceil(many*.75),deep=fine&&v>=outer,i=fine?(deep?(v-outer)*4+3:v+Math.floor(v/3)):v,u=1-1.98*(i+.5)/many,a=i*2.39996+q,h=Math.sqrt(1-u*u),bump=puff(S(a)*h,u,C(a)*h);
+      const outer=Math.ceil(many*.75),deep=v>=outer&&ver<2,i=ver<2?(deep?(v-outer)*4+3:v+Math.floor(v/3)):v,u=1-1.98*(i+.5)/many,a=i*2.39996+q,h=Math.sqrt(1-u*u),bump=puff(S(a)*h,u,C(a)*h);
       n.set(S(a)*h,u*1.1+.25,C(a)*h).normalize();
       const R=o.r*bump*(deep?.72:.86+.2*h1(i,q));
       p.set(o.p.x+S(a)*h*R,o.p.y+.1+u*R*.64,o.p.z+C(a)*h*R);
@@ -143,17 +150,18 @@ function canopy(k,fine){
       // sunny on top and on the ridges, deep green below and inside
       const lit=cl(.2+.34*u+.8*(bump-.95)+.42*(o.p.y-lowest)/(highest-lowest)+(h1(i,q,3)-.5)*.3-(deep?.18:0),0,.999)*4,e=Math.floor(lit);
       tmp.copy(GREENS[e]).lerp(GREENS[Math.min(4,e+1)],lit-e);
-      const L=(fine?.21:.5)*(.8+.5*h1(i,q,4));
-      blade(k.cur,p,d,n,L,L*(fine?.3:.42),tmp,fine)
+      const L=by(.21,.275,.345)*(.8+.5*h1(i,q,4));
+      blade(k.cur,p,d,n,L,L*by(.3,.33,.36),tmp,fine)
     }
     // a green heart, so there is leaf wherever you look through. It comes last: what the leaves already cover is not painted again
-    const g=new T.IcosahedronGeometry(1,fine?2:1),P=g.attributes.position,N=g.attributes.normal;
+    const g=new T.IcosahedronGeometry(1,by(2,2,1)),P=g.attributes.position,N=g.attributes.normal;
     for(let i=0;i<P.count;i++){
-      const x=P.getX(i),y=P.getY(i),z=P.getZ(i),f=o.r*puff(x,y,z)*(fine?.66:.84);
+      const x=P.getX(i),y=P.getY(i),z=P.getZ(i),f=o.r*puff(x,y,z)*by(.66,.68,.73);
       P.setXYZ(i,x*f,y*f*.62,z*f);
       N.setXYZ(i,x,y,z)
     }
-    k.add(g,(x,y)=>tmp.set('#2c5c28').lerp(GREENS[1],ss(-.5,.6,y/o.r)*.7),.03,k.m(o.p.x,o.p.y+.1,o.p.z),fine?LEAF:0);
+    k.add(g,(x,y)=>tmp.set('#2c5c28').lerp(GREENS[1],ss(-.5,.6,y/o.r)*.7),.03,k.m(o.p.x,o.p.y+.1,o.p.z),LEAF);
+    mark(k)
   })
 }
 
@@ -167,10 +175,11 @@ TIPS.forEach((o,q)=>{
   }
 });
 const BLOOM=[['#f7e6ff','#c99cf0','#9a78e8'],['#fff4fa','#ffb3d6','#e988c8']].map(L=>L.map(col));
-function blossom(k,fine){
+function blossom(k){
+  const fine=ver==0;
   const n=V(0,0,0),d=V(0,0,0),p=V(0,0,0);
   HANG.forEach((o,q)=>{
-    const K=BLOOM[o.k<.68?0:1],N=Math.round(o.l*(fine?62:11));
+    const K=BLOOM[o.k<.68?0:1],N=Math.round(o.l*by(62,32,18));
     if(fine)k.st([o.p.x,o.p.y+.3,o.p.z],[o.p.x,o.p.y-o.l,o.p.z],.008,'#6f8a45',4);
     for(let i=0;i<N;i++){
       const t=(i+.5)/N,a=i*2.39996+q,r=(.12*Math.pow(1-t,.65)+.018)*(.7+.5*h1(i,q));
@@ -178,18 +187,18 @@ function blossom(k,fine){
       p.set(o.p.x+S(a)*r*.6,o.p.y-t*o.l,o.p.z+C(a)*r*.6);
       d.set(S(a+.5),-.5,C(a+.5)).normalize();
       tmp.copy(K[0]).lerp(K[1],ss(0,.55,t)).lerp(K[2],ss(.5,1,t)).multiplyScalar(.86+.28*h1(i,q,2));
-      const L=(fine?.105:.24)*(1.1-.5*t);
+      const L=by(.105,.145,.19)*(1.1-.5*t);
       blade(k.cur,p,d,n,L,L*.46,tmp,0,LEAF,.1)
     }
+    if(q%6==5||q==HANG.length-1)mark(k)
   })
 }
 
 /* ---- the garden at its foot ---- */
-function moss(k,fine){
-  k.rough=fine?BARK:0;
+function moss(k){
+  k.rough=BARK;
   // soft green ground with paths of dark soil, over the round bed
-  const g=new T.CircleGeometry(BED-.04,fine?56:20,0,TAU),R=fine?16:4,A=fine?64:18,b=k.cur,v0=b.p.length/3;
-  g.dispose();
+  const R=by(16,9,4),A=by(64,36,18),b=k.cur,v0=b.p.length/3;
   for(let i=0;i<=R;i++)for(let j=0;j<=A;j++){
     const r=(BED-.03)*Math.sqrt(i/R),a=j%A/A*TAU,x=S(a)*r,z=C(a)*r,e=.06;
     const nx=(soil(x-e,z)-soil(x+e,z))/(2*e),nz=(soil(x,z-e)-soil(x,z+e))/(2*e),l=Math.hypot(nx,1,nz),m=n3(x*2.1,1,z*2.1),f=n3(x*7,2,z*7);
@@ -204,14 +213,15 @@ function moss(k,fine){
 }
 // a spot in the bed, away from the trunk and roots
 const bed=(i,k,from=1.25,to=2.75)=>{const a=i*2.39996+k*1.3,r=Math.sqrt(mix(from*from,to*to,h1(i,k)));return V(S(a)*r,soil(S(a)*r,C(a)*r)+.02,C(a)*r)};
-function garden(k,fine){
+function garden(k){
+  const fine=ver==0;
   const n=V(0,0,0),d=V(0,0,0),p=V(0,0,0);
   // ferns: arching fronds with leaflets down both sides
-  const ferns=fine?13:7;
+  const ferns=by(13,13,7);
   for(let i=0;i<ferns;i++){
-    const o=bed(i,1,1.5,2.5),big=.55+.4*h1(i,4),F=fine?9:5;
+    const o=bed(i,1,1.5,2.5),big=.55+.4*h1(i,4),F=by(9,8,5);
     for(let f=0;f<F;f++){
-      const a=f/F*TAU+h1(i,f)*.6,M=fine?13:3;
+      const a=f/F*TAU+h1(i,f)*.6,M=by(13,6,3);
       const at=t=>V(o.x+S(a)*big*t*.95,o.y+big*(1.25*t-1.05*t*t),o.z+C(a)*big*t*.95);
       for(let j=1;j<=M;j++){
         const t=j/M,q=at(t*.97);
@@ -219,16 +229,16 @@ function garden(k,fine){
         for(const s of[-1,1]){
           n.set(-S(a)*.3,1,-C(a)*.3).normalize();
           d.set(S(a+s*1.15),.1,C(a+s*1.15)).normalize();
-          const L=big*(fine?.27:.5)*S(PI*Math.min(1,t*.8+.2))+.02;
-          blade(k.cur,q,d,n,L,L*(fine?.17:.3),tmp,0)
+          const L=big*by(.27,.36,.5)*S(PI*Math.min(1,t*.8+.2))+.02;
+          blade(k.cur,q,d,n,L,L*by(.17,.23,.3),tmp,0)
         }
       }
     }
   }
   // broad leaves, in clumps
-  for(let i=0;i<(fine?9:5);i++){
+  for(let i=0;i<by(9,9,5);i++){
     const o=bed(i,5,1.5,2.7);
-    for(let j=0;j<(fine?11:5);j++){
+    for(let j=0;j<by(11,8,5);j++){
       const a=j*2.4,u=.35+.06*j;
       d.set(S(a),u,C(a)).normalize();
       n.set(-S(a)*u,1,-C(a)*u).normalize();
@@ -238,29 +248,30 @@ function garden(k,fine){
   }
   // flowers: little stars, and tall blue spikes
   const FL=['#fff6e8','#ff9fc4','#ffd66b','#ffffff','#c7a0ff'].map(col);
-  for(let i=0;i<(fine?120:34);i++){
-    const o=bed(i,9,1.15,2.85),h=.13+.16*h1(i,6),c=FL[Math.floor(h1(Math.floor(i/6),7)*5)],P=fine?6:3;
+  for(let i=0;i<by(120,90,34);i++){
+    const o=bed(i,9,1.15,2.85),h=.13+.16*h1(i,6),c=FL[Math.floor(h1(Math.floor(i/6),7)*5)],P=by(6,4,3);
     if(fine)k.st([o.x,o.y,o.z],[o.x,o.y+h,o.z],.007,'#5b8a3c',3);
     for(let j=0;j<P;j++){
       const a=j/P*TAU+i;
       d.set(S(a),.35,C(a)).normalize();
       n.set(-S(a)*.3,1,-C(a)*.3).normalize();
       p.set(o.x,o.y+h,o.z);
-      blade(k.cur,p,d,n,fine?.1:.14,fine?.034:.06,c,0,LEAF,.08)
+      blade(k.cur,p,d,n,by(.1,.11,.14),by(.034,.045,.06),c,0,LEAF,.08)
     }
     if(fine)k.sp(.014,o.x,o.y+h+.012,o.z,'#ffc83d',.1,1,.7,1,6)
   }
-  for(let i=0;i<(fine?16:6);i++){
-    const o=bed(i,13,1.6,2.8),h=.42+.3*h1(i,8),N=fine?26:6;
+  for(let i=0;i<by(16,16,6);i++){
+    const o=bed(i,13,1.6,2.8),h=.42+.3*h1(i,8),N=by(26,13,6);
     for(let j=0;j<N;j++){
       const t=j/N,a=j*2.4;
       n.set(S(a),.3,C(a)).normalize();
       d.set(S(a),.25,C(a)).normalize();
       p.set(o.x,o.y+h*(.3+.75*t),o.z);
       tmp.set('#5f7fe8').lerp(col('#b79bff'),t);
-      blade(k.cur,p,d,n,(fine?.075:.13)*(1.1-.7*t),(fine?.025:.06),tmp,0,LEAF,.1)
+      blade(k.cur,p,d,n,by(.075,.1,.13)*(1.1-.7*t),by(.025,.038,.06),tmp,0,LEAF,.1)
     }
   }
+  mark(k)
 }
 // smooth stones, glowing mushrooms by the roots, and the lanterns. They go in the piece's solid mesh
 const LAMPS=[];
@@ -268,7 +279,8 @@ for(let i=0;i<13;i++){
   const o=TIPS[(i*2+1)%25],a=i*2.1,r=o.r*.5;
   LAMPS.push({p:V(o.p.x+S(a)*r,o.p.y-o.r*.4,o.p.z+C(a)*r),l:.45+.8*h1(i,30),s:.095+.035*h1(i,31)})
 }
-function extras(k,fine){
+function extras(k){
+  const fine=ver==0;
   for(const[i,L]of LAMPS.entries()){
     const y=L.p.y-L.l,s=L.s;
     if(fine){
@@ -276,11 +288,11 @@ function extras(k,fine){
       k.cy(s*.42,s*.6,s*.4,L.p.x,y+s*.98,L.p.z,'#c79a4a',0,12);
       k.to(s*.86,.007,L.p.x,y,L.p.z,'#c79a4a',0,0,i,TAU,20)
     }
-    k.sp(s,L.p.x,y,L.p.z,'#ffd48a',.95,1,1.15,1,fine?14:6)
+    k.sp(s,L.p.x,y,L.p.z,'#ffd48a',.95,1,1.15,1,by(14,9,6))
   }
-  if(!fine)return;
+  if(ver==2)return;
   for(let i=0;i<17;i++){const o=bed(i,17,1.5,2.85),s=.1+.16*h1(i,18);k.add(CLIFFS.hew(1,40+i,[s*1.3,s*.7,s]),i%3?'#a9aca4':'#c9c4b6',0,k.m(o.x,o.y+s*.1,o.z,0,i),BARK)}
-  for(let i=0;i<22;i++){
+  if(fine)for(let i=0;i<22;i++){
     // little teal ones, like the glowing trees outside
     const a=Math.floor(i/4)*1.27+.3+(i%4)*.09,r=.95+(i%4)*.13+.2*h1(i,20),x=S(a)*r,z=C(a)*r,y=soil(x,z),h=.07+.1*h1(i,21),s=.03+.028*h1(i,22);
     k.cy(s*.2,s*.32,h,x,y+h/2,z,'#d8efe6',.1,6);
@@ -323,53 +335,100 @@ function blow(m,t){
 
 /* ---- what the game uses ---- */
 const LOW=()=>typeof coarse!='undefined'&&coarse;
+const solid=k=>{
+  wood(k);
+  moss(k);
+  extras(k)
+};
+const leafy=k=>{
+  canopy(k);
+  blossom(k);
+  garden(k);
+  return k.marks
+};
+// makes one version. Whatever happens, `ver` is back at the full one afterwards
+const as=(v,f)=>{
+  ver=v;
+  try{return f()}finally{ver=0}
+};
+let full=null,rest=null,small=null;
 const mk=k=>{
   if(LOW())return;
-  wood(k,1);
-  moss(k,1);
-  extras(k,1);
+  solid(k);
   for(const i of[1,4,7,10,12]){const L=LAMPS[i];k.lamps.push([L.p.x,L.p.y-L.l,L.p.z,'#ffcf86',3])}
 };
 const pl=k=>{
-  if(LOW())return;
-  canopy(k,1);
-  blossom(k,1);
-  garden(k,1)
+  if(!LOW())full=leafy(k)
 };
-let far=null,small=null;
-// adds the light version and the falling petals to a tree g, and swaps them by how far you are
+// the same corners and triangles as g, but with its own choice of which of them to draw
+const part=g=>{
+  const q=new T.BufferGeometry;
+  for(const n in g.attributes)q.setAttribute(n,g.attributes[n]);
+  q.setIndex(g.index);
+  if(!g.boundingSphere)g.computeBoundingSphere();
+  q.boundingSphere=g.boundingSphere;
+  return q
+};
+// the bunches from a up to b
+const show=(m,M,a,b)=>{
+  m.visible=b>a;
+  if(b>a)m.geometry.setDrawRange(M[a],M[b]-M[a])
+};
+/* Adds the two lighter versions and the falling petals to a tree g. Between FULL[0] and FULL[1] metres its bunches of leaves change one
+   after another from full to middle, and between AWAY[0] and AWAY[1] from middle to far. Low quality and phones have no full one */
+const FULL=[15,25],AWAY=[42,60];
 const fit=g=>{
-  if(!far){
-    const k=new Kit;
-    wood(k,0);
-    moss(k,0);
-    extras(k,0);
-    canopy(k,0);
-    blossom(k,0);
-    garden(k,0);
-    far=k.geo()
+  rest=rest||[1,2].map(v=>as(v,()=>{
+    const a=new Kit,b=new Kit;
+    a.indoor=b.indoor=true;
+    solid(a);
+    const marks=leafy(b);
+    return{a:a.geo(),b:b.geo(),marks}
+  }));
+  const low=LOW(),glow=[],whole=[];
+  let leaves=null;
+  for(const o of[...g.children]){
+    if(low)g.remove(o);
+    else if(o.isPoints)glow.push(o);
+    else if(o.material==mLeaf)leaves=o;
+    else whole.push(o)
   }
-  const whole=[...g.children],away=new T.Mesh(far,mLeaf);
-  away.castShadow=away.receiveShadow=true;
-  if(LOW()){
-    for(const o of whole)g.remove(o);
-    g.add(away);
-    return
-  }
+  if(leaves)leaves.geometry=part(leaves.geometry);
+  const add=(geo,mat)=>{
+    const m=new T.Mesh(geo,mat);
+    m.castShadow=m.receiveShadow=true;
+    m.visible=false;
+    g.add(m);
+    return m
+  };
+  const[mid,far]=rest.map(r=>({a:add(r.a,mHull),b:add(part(r.b),mLeaf),marks:r.marks})),N=mid.marks.length-1,p=V(0,0,0);
   small=small||drift();
   const petals=new T.Mesh(small,mLeaf);
-  away.visible=false;
-  g.add(away,petals);
-  let was=null;
-  const p=V(0,0,0);
+  g.add(petals);
+  let was=low?1:0;
+  const look=d=>{
+    const thin=level>1?.75:1,
+      share=([a,b])=>Math.round(N*cl((d-a*thin)/((b-a)*thin),0,1)),
+      n=low||level>2?N:share(FULL),    // so many bunches are no longer full
+      f=n<N?0:share(low||level>2?[24,36]:AWAY), // and so many are far
+      v=f>N/2?2:n>N/2?1:0;
+    // the full tree gives up its last bunches first, the middle one its first
+    if(leaves)show(leaves,full,0,N-n);
+    show(mid.b,mid.marks,f?f:N-n,N);
+    show(far.b,far.marks,0,f);
+    for(const o of whole)o.visible=v==0;
+    mid.a.visible=v==1;
+    far.a.visible=v==2;
+    for(const o of glow)o.visible=v<2&&g.userData.lit!==false;
+    // the shadows follow when the trunk has changed
+    if(v!=was){was=v;dirtyShadow=true}
+  };
+  look(0);
   g.userData.an.push([petals,(m,t)=>{
-    const near=level<3&&cam.position.distanceTo(g.getWorldPosition(p).setY(p.y+4))<15;
-    // only one of the two casts a shadow and is drawn
-    for(const o of whole)o.visible=near&&(!o.isPoints||g.userData.lit!==false);
-    away.visible=!near;
-    m.visible=near;
-    if(near!=was){was=near;dirtyShadow=true}
-    if(near)blow(m,t)
+    const d=cam.position.distanceTo(g.getWorldPosition(p).setY(p.y+4));
+    look(d);
+    m.visible=!low&&level<3&&d<18;
+    if(m.visible)blow(m,t)
   }])
 };
 return{mk,pl,fit,TIPS,HANG}

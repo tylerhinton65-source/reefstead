@@ -71,18 +71,24 @@ def summer():
     c=rd('Male_Adult_01__body_color');sh=(d>.18)&(y<.25);shirt=(d<.178)&(y<.93)|(d>.18)&(y>.435)&(y<.625)&(c[...,0]-c[...,2]<.17);shoe=(d<.28)&(y>.70)&~shirt&~isskin(c);sk=~shirt&~sh&~shoe&(mx_(c)>.3)
     put('shortsm',c,shirt&(L0(c)>.02),sh&(L0(c)>.02),sk,.8,1.5);nrm('shortsm','Male_Adult_01')
     # women: the top of one, the legs of another, the sneakers of a third, and plain shorts (BOX in swim.js)
-    for n,av in(('tankf','Sports_Female_02'),('shortsf','Female_Adult_17')):
-        tee=n[0]=='s';B=(.33,.885,.67,.995) if tee else (.33,.845,.67,.99);a,b0,A,B1=B;t2=rd(av+'__body_color');leg=rd('Sports_Female_01__body_color');low=(y>.52)&(d>.17);foot=(y<.30)&(d>.17)&(d<.335)
+    for n,av in(('tankf','Sports_Female_02'),('shortsf','Female_Adult_17'),('gymf','Sports_Female_02'),('dressf','Sports_Female_02')):
+        tee=n[0]=='s';B=(.33,.885,.67,.995) if tee else (.33,.845,.67,.99);a,b0,A,B1=B;t2=rd(av+'__body_color');leg=rd('Sports_Female_01__body_color');low=(y>.52)&(d>.17);foot=(y<.30)&(d>.17)&(d<.335)|(y<.11)&(d>.33)&(d<.35)
         r,g,b,mx,s=hue(t2);top=(d<.335)&(y<.86)&((g>r*1.12)|((y<.80)&(s<.22)&(mx>.12)))&~isskin(t2) if tee else box(.31,0,.69,.83)&~isskin(t2)&(mx_(t2)>.1)
         if tee:top=(blur(top.astype('float32'),2)>.5)|((d<.17)&(y>.74)&(y<.86));top&=(d<.235)&((y>.27)&(y<.53)|(d<.17))
+        top&=~foot
         c=np.where(low[...,None],leg,t2);sn=rd('Female_Adult_12__body_color');hand=(d>.335)
         c=np.where(foot[...,None],sn,c);green=foot&(c[...,1]>c[...,0]*1.3)&(c[...,1]>c[...,2]*1.3);c[green]=(L0(c)[green]*.55+.45)[:,None];dark=foot&~isskin(sn);c[dark]=np.clip(.30+(L0(c)-blur(L0(c),7))[dark]*2.6+.55*ss(.0,.5,blur(L0(c),7))[dark]+.18,0,.95)[:,None]
         cover=low&(y<.70);sm=np.median(leg[(mx_(leg)>.5)&(y>.75)&low],0);m=blur(cover.astype('float32'),6)[...,None];c=c*(1-m)+sm*m
         big=box(a-.01,b0-.008,A+.01,B1+.008);t=np.clip((y-b0)/(B1-b0),0,1);u=((x-a)/(A-a)*2)%1
         q=.60+blur(rng.normal(0,1,(1024,1024)).astype('float32')*.5+.5,4)*.2-.1+rng.normal(0,.018,(1024,1024));q=q+.05*np.sin(u*60)*(t>.8)
-        q=np.where((abs(t-.13)<.012)|(abs(t-.85)<.012),q-.14,q);q=np.where(t>.85,q+.08,q);q=np.where((abs(u-.5)<.005)&(t>.13)&(t<.5),q-.13,q)
-        for k in(.22,.78):q=np.where((abs(t-.13-1.6*abs(u-k)*(1 if k<.5 else 1))<.014)&(abs(u-k)<.13)&(t>.13),q-.10,q)
-        c[big]=q[big][:,None];ankle=foot&isskin(sn);sk=~big&~top&(~foot|ankle)&(mx_(c)>.02);put(n,c,top&~big,big,sk,1.5,1.0)
+        if n in('tankf','shortsf'):
+            q=np.where((abs(t-.13)<.012)|(abs(t-.85)<.012),q-.14,q);q=np.where(t>.85,q+.08,q);q=np.where((abs(u-.5)<.005)&(t>.13)&(t<.5),q-.13,q)
+            for k in(.22,.78):q=np.where((abs(t-.13-1.6*abs(u-k)*(1 if k<.5 else 1))<.014)&(abs(u-k)<.13)&(t>.13),q-.10,q)
+        elif n=='gymf': # smooth leggings with a wide waistband
+            q=.60+blur(rng.normal(0,1,(1024,1024)).astype('float32')*.5+.5,9)*.14-.07+rng.normal(0,.010,(1024,1024));q=np.where(abs(t-.07)<.006,q-.12,q)
+        else: # a skirt that falls in soft folds, with a hem
+            q=.60+.045*np.sin(u*40+np.sin(u*17)*1.5)*ss(.15,.8,t)+blur(rng.normal(0,1,(1024,1024)).astype('float32')*.5+.5,6)*.16-.08+rng.normal(0,.014,(1024,1024));q=np.where(abs(t-.95)<.008,q-.12,q)
+        c[big]=q[big][:,None];ankle=foot&isskin(sn);c[foot&(y>.2445)]=sm;ankle|=foot&(y>.2445);sk=~big&~top&(~foot|ankle)&(mx_(c)>.02);put(n,c,top&~big,big,sk,1.5,1.0)
         if not tee: # the shadow her hair left on the back
             q=np.asarray(Image.open(O+n+'_body.webp').convert('RGBA'),'float32')/255;q=q.copy();G=L0(t2);e=(ss(.40,.43,x)*ss(.60,.57,x)*ss(.15,.18,y)*ss(.31,.295,y)*top)[...,None];q[...,:3]=q[...,:3]*(1-e)+e*(.60+(G-blur(G,5))*1.5)[...,None];im(q).save(O+n+'_body.webp',quality=84,method=6,exact=True)
         N=np.where(low[...,None],rd('Sports_Female_01__body_normal'),rd(av+'__body_normal'));N=np.where(foot[...,None],rd('Female_Adult_12__body_normal'),N);nrm(n,av,big|(m[...,0]>.4),N)
