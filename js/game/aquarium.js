@@ -253,7 +253,6 @@ function end(){
   untidy();
   if(FILM.on)FILM.stop();
   SHOTS.pose=null;
-  Object.assign(V,view); // the city view looks at home again, not at the arch
   SHOTS.stage(false);
   SOUND.only(null);
   api.on=false;
@@ -263,7 +262,8 @@ function end(){
   full=false;
   const f=done;
   done=null;
-  if(f)f()
+  if(f)f();
+  Object.assign(V,view); // the city view looks at home again, not at the arch
 }
 let was=0,run=0;
 function live(){
