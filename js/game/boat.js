@@ -21,6 +21,7 @@ function make(){
     d.mk(q);
     const m=build(bakeKit(q));
     m.position.set(...d.at);
+    m.rotation.x=d.rx||0;
     g.add(m);
     an.push([m,d.an])
   }
