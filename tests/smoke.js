@@ -1363,7 +1363,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       want(CLIPS.LIST.length>50&&new Set(CLIPS.LIST.map(s=>s.id)).size==CLIPS.LIST.length,'two clips with one id, or some are gone');
       key('F8');key('KeyR');want(CLIPS.open&&!document.getElementById('clips').hidden,'R does not open the list');key('Escape');want(!CLIPS.open&&F.FILM.on,'Escape does not close it');
       SHOTS.save=(b,n)=>S.files.push([n,b.size,b.marks]);
-      SHOTS.camera=async(rate,w,h)=>{const q={size:0,n:0,enc:{close(){}},async take(){q.n++;S.shape=[w,h,cam.aspect]},async done(m){const b=new Blob(['x']);b.marks=m;return b}};return q};
+      SHOTS.camera=async(rate,w,h)=>{const q={size:0,n:0,enc:{close(){}},async take(){q.n++;S.shape=[w,h,cam.aspect]},async keep(){q.kept=q.n},async done(m){if(q.kept!=q.n)S.wrong.push('the last clip was not kept');const b=new Blob(['x']);b.marks=m;return b}};return q};
       const L=['lionfish','grouper'].map(id=>Object.assign(Object.create(CLIPS.LIST.find(s=>s.id==id)),{sec:.1,px:.2}));L.splice(1,0,{name:'broken',id:'broken',sec:1,loose:1,async set(){throw Error('on purpose, for this test')},pose(){}});
       S.stored=saves();const say=console.error;console.error=()=>{};S.done=CLIPS.take(L,'test').then(r=>{S.r=r}).catch(e=>S.wrong.push(e.message)).finally(()=>{console.error=say});return{}`);
     await p.evaluate('window.CLIP&&CLIP.done');
