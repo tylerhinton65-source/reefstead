@@ -101,7 +101,6 @@ function apart(c,dt){
       if(!fits(c,x*8,z*8))continue;
       c.p.x+=x;
       c.p.z+=z;
-      c.stride=(c.stride||0)+.6*dt;
       return true
     }
   }

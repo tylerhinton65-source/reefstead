@@ -101,9 +101,27 @@ function use(c,q,i,o,secs,done){
       this.yaw=lap?q.r+lap[2]:yaw+w;
       c.p.lerpVectors(p,v,g);
       c.p.y+=Math.sin(g*Math.PI)*.75
-    }else c.p.lerp(end?p:to,Math.min(1,dt*(end?6:4.5)));
-    if(end&&c.pose!='stand')c.pose='stand';
-    if(c.t<secs+(hop?1.1:.6))return false;
+      if(end)c.pose='stand'
+    }else{
+      // they walk up to it, and away again. Only the last bit, sitting down, is not a step
+      const g=end?p:to,dx=g.x-c.p.x,dz=g.z-c.p.z,d=Math.hypot(dx,dz);
+      if(!end&&d<.3)this.on=true;
+      if(end||!this.on){
+        const s=Math.min(d,COLONY.TUNE.walk*dt);
+        if(d>.01){
+          c.p.x+=dx/d*s;
+          c.p.z+=dz/d*s
+        }
+        c.p.y=mix(c.p.y,g.y,Math.min(1,dt*6));
+        c.pose=d>.02?'walk':'stand';
+        this.yaw=d>.12?Math.atan2(dx,dz):end?this.yaw:yaw;
+        if(end&&d>.02&&c.t<secs+4)return false
+      }else{
+        this.yaw=yaw;
+        c.p.lerp(to,Math.min(1,dt*4.5))
+      }
+    }
+    if(c.t<secs+(hop?1.1:.3))return false;
     c.p.copy(p);
     c.back=null;
     done();

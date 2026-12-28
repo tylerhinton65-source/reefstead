@@ -808,6 +808,17 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       if(i%3==0)for(const c of C.L)if(c.p&&!c.out&&c.legs.length&&K.some(([x,z,y])=>Math.abs(c.p.y-y)<.5&&Math.hypot(c.p.x-x,c.p.z-z)<.12))pole.add(c.w.n);
     }
     return{people:C.L.length,walked:Math.round(walked),gone,pole:pole.size,fail:!C.L.length?'nobody lives there':pole.size?'walked through a column: '+[...pole].join(', '):walked<40?'nobody walks anywhere: '+walked:far.length?'somebody vanished in plain sight: '+far.slice(0,4).join(', '):0}`);
+  // nobody glides: whoever moves over a floor takes steps for it, into and out of the elevators, and on and off furniture. Nobody jumps to a place either
+  await run('finished city, feet',`const C=F.COLONY,L=C.L,P=[],slid={},jump={},rides=new Set;let out=0,moved=0;const lift=SKY.lifts().sort((a,b)=>b.hi-a.hi)[0];if(!lift||!L.length)return{fail:'no elevator or nobody home'};
+    const kind=c=>c.ride&&c.ride.in?'elevator '+c.ride.in:c.legs[0]?'way: '+c.legs[0].k:c.task?'task: '+c.task.key.slice(0,3):'spot: '+(c.spot||{}).pose;F.city.time=.4;
+    // half of them get somewhere to go on another floor, by the elevator you stand beside
+    const[X,Z]=SKY.doorOf(lift);L.forEach((c,i)=>{if(i%2||!c.p)return;const l=lift.lo+(i/2)%(lift.hi-lift.lo+1),y=lift.y0+l*LV,p=C.standBy(X,Z,y,1.2,i);if(!p)return;c.hide=c.out=false;c.p.copy(p);Object.assign(c,{task:null,ride:null,back:null,spot:{pose:'stand'},t:0,rest:60});
+      const m=lift.lo+((i/2)%(lift.hi-lift.lo+1)+1)%(lift.hi-lift.lo+1),q=C.standBy(X,Z,lift.y0+m*LV,2.4,i);if(q)c.legs=[{k:'walk',to:q}]});
+    for(let i=0;i<3000;i++){if(i%1000==500)L.forEach(c=>{if(c.nd)c.nd.food=c.nd.water=c.nd.fun=c.nd.clean=.3});if(i==2000)F.city.time=.9;
+      cam.position.set(X,lift.y0+lift.lo*LV+1.6+(i/600|0)%3*LV,Z);D.p.copy(cam.position);L.forEach((c,j)=>P[j]=c.p&&!c.hide&&!c.out&&c.away<26?[c.p.x,c.p.z,c.stride||0,kind(c),c.pose]:null);C.step(1/30,i/30);SKY.step(1/30);
+      L.forEach((c,j)=>{const o=P[j];if(!o||c.hide||c.out)return;const d=Math.hypot(c.p.x-o[0],c.p.z-o[1]),s=(c.stride||0)-o[2],k=o[3];if(c.ride&&c.ride.in)rides.add(c.i);if(c.ride&&c.ride.in==3)out++;if(d>.35){jump[k]=(jump[k]||0)+1;return}
+        moved+=d;if(['stand','walk'].includes(c.pose)&&d-s>.004)slid[k]=(slid[k]||0)+d-s;if(k.startsWith('elev')&&d*30>1.7)slid['too fast '+k]=1})}
+    const sum=o=>Object.entries(o).map(([k,v])=>k+' '+(+v).toFixed(1)).join(', ');return{rides:rides.size,out,moved:Math.round(moved),slid:sum(slid),jump:sum(jump),fail:rides.size<5||!out?'hardly anybody took the elevator: '+rides.size:sum(slid)?'somebody glides: '+sum(slid):sum(jump)?'somebody jumps: '+sum(jump):0}`);
   await run('finished city, sixty people',`const C=F.COLONY,L=C.L,wrong=[],want=(ok,t)=>ok||wrong.push(t),since=new Map;want(L.length==60&&C.MOST==60,L.length+' people of '+C.MOST);want(TOWN.beds()>=60,TOWN.beds()+' beds');
     want(new Set([...PEOPLE.WHO,...PEOPLE.MORE].map(w=>w.n)).size==60,'two people have one name');let most=0;const t0=performance.now();let steps=0;
     for(let i=0;i<4000&&performance.now()-t0<150000;i++){steps=i;F.city.time=(.42+i*.1/420)%1;cam.position.set(-72,26,80);D.p.copy(cam.position);C.step(.1,i*.1);
