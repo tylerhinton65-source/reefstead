@@ -79,7 +79,7 @@ vec3 sky(vec3 d,int n){float y=max(d.y,0.);vec2 p=d.xz/(y+.2)*.95+vec2(uT*.05,uT
 vec3 sky0(vec3 d,int n){`],['vec3 orb(vec3 d){','vec3 orb(vec3 d){return vec3(0.);']];
   // no wave comes over the side: near the hull the sea stays below the rail
   const wet9=s=>s.includes('uShip>.5')?swap(s,[['vP=w;vN=',
-    'if(uShip>.5){vec3 q=(uBoat*vec4(w,1.)).xyz;w.y-=max(0.,q.y-.12)*(1.-smoothstep(.6,5.,length(max(vec2(0.),abs(q.xz-vec2(0.,.4))-vec2(1.7,6.)))));}vP=w;vN=']]):s;
+    'if(uShip>.5){vec3 q=(uBoat*vec4(w,1.)).xyz;w.y-=max(0.,q.y-.12)*(1.-smoothstep(.6,5.,length(max(vec2(0.),abs(q.xz-vec2(0.,.4))-vec2(2.,6.)))));}vP=w;vN=']]):s;
   const mk=(o,L)=>new T.ShaderMaterial({side:o.material.side,transparent:true,depthWrite:o.material.depthWrite,uniforms:{...o.material.uniforms,...un},vertexShader:wet9(o.material.vertexShader),
     fragmentShader:swap(o.material.fragmentShader,[...dark,...L])});
   sky=mk(S0.sky,[['c+=vec3(.85,.92,1.)*step','c+=0.*step'],['smoothstep(0.,-.05,n.y))','.25*smoothstep(0.,-.05,n.y))']]);
@@ -133,7 +133,7 @@ void main(){float k=mod(w,2.),e=step(1.5,w),B=mix(9.,34.,k);vec3 v=vec3(-7.,-(24
   spray=new T.Points(h,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uFl:un.uFl,uS:{value:0},uH:{value:900},uB:{value:new T.Matrix4}},
     vertexShader:`attribute vec3 w;uniform float uS,uH;uniform mat4 uB;varying float a;
 void main(){float T0=1.9,k=uS/T0+w.y/3.+w.x*.09,n=floor(k),t=fract(k)*T0,f=fract(sin(n*12.9+w.y*7.)*437.5);
-  float side=w.y<.5?1.:-1.,z=w.y>1.5?5.4:mix(-3.,4.6,f)+(position.x-.5)*3.4,x=w.y>1.5?(position.x-.5)*2.6:side*1.9;
+  float side=w.y<.5?1.:-1.,z=w.y>1.5?5.4:mix(-3.,4.6,f)+(position.x-.5)*3.4,x=w.y>1.5?(position.x-.5)*2.6:side*2.2;
   vec4 b=uB*vec4(x,.1,z,1.);vec3 v=vec3(w.y>1.5?(position.x-.5)*5.:side*(1.+3.*position.z),3.+6.5*position.y*(.5+.5*f),w.y>1.5?2.+2.5*position.z:(position.x-.5)*3.);
   v=mat3(uB)*v;b.xyz+=v*t+vec3(-4.5,-9.,2.)*.5*t*t;vec4 m=viewMatrix*b;
   a=smoothstep(0.,.05,t)*(1.-smoothstep(.55,1.35,t))*mix(.75,.16,smoothstep(0.,.5,w.z));gl_PointSize=min(uH*.16,uH*(.03+.5*pow(w.z,4.)+.35*t*w.z)/max(-m.z,1.));gl_Position=projectionMatrix*m;}`,
