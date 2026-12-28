@@ -1,9 +1,12 @@
 /* "Fill this room": picks furniture that suits the room, finds places for it, and pays for it like anything else you build.
    One global: FURNISH. A style is a list of steps in STYLES; each step puts down one group from SETS, or one piece.
    Doorways, stairs, whoever stands there and everything already in the room are kept clear, and every door
-   and everything you use can always be walked to (`reach`). */
+   and everything you use can always be walked to (`reach`). Nothing goes in front of a fridge, a stove or a locker (FRONT). */
 const FURNISH=(()=>{
 const IN=2.12,STEP=.25;
+// the floor that stays free in front of things with doors and drawers, so you can open them and stand there
+const FRONT={kfrid:.9,kstove:.8,ksink:.7,kdoors:.7,kcount:.7,kcorn:.6,kitchen:.9,locker:.75,maker:.8};
+const WIDE=.34,SLIM=.25; // half the width of a path, and of a tight one
 const POTS=['plantp','monst','snake','palm','fern','cactus'],PICS=['art','artw','artp','artc','artm'];
 /* Groups stand against a wall. Each piece: [what, along the wall, out from the wall to its middle, quarter turns, height on the wall].
    The first version that fits is used, so the best ones come first. */
@@ -58,8 +61,8 @@ const STYLES={
 };
 
 /* ---- what the room looks like ---- */
-function survey(m){
-  const R={m,y:m.y0+m.l*LV,cells:cellsOf(m),walls:[],box:[],flat:[],hung:[],go:[]};
+function survey(m,skip=[]){
+  const R={m,y:m.y0+m.l*LV,cells:cellsOf(m),walls:[],box:[],flat:[],hung:[],go:[],front:[],pad:WIDE,lost:new Set};
   const zone=(x,z,hx,hz)=>R.box.push({x,z,hx,hz,h:3,soft:true}); // must stay empty, but you can walk there
   for(const[i,k]of R.cells){
     for(let d=0;d<4;d++){
@@ -79,13 +82,29 @@ function survey(m){
     }
   }
   for(const q of base.it){
-    if(q.out||q.link||cellAt(q.x,R.y+.5,q.z)?.m!=m||q.y<R.y-.3||q.y>R.y+3)continue;
+    if(skip.includes(q)||q.out||q.link||cellAt(q.x,R.y+.5,q.z)?.m!=m||q.y<R.y-.3||q.y>R.y+3)continue;
     const d=ITEMS[q.t];
     if(d.wall)R.hung.push({x:q.x,z:q.z,y:q.y-R.y,w:d.w,h:d.h});
-    else(d.flat?R.flat:R.box).push(boxOf(q.t,q.x,q.z,q.r))
+    else lay(R,boxOf(q.t,q.x,q.z,q.r))
   }
   for(const p of[D.dry?D.p:null,...COLONY.L.map(c=>c.p)])if(p&&cellAt(p.x,R.y+.5,p.z)?.m==m&&p.y>R.y&&p.y<R.y+3)zone(p.x,p.z,.42,.42);
+  // what you can't get to now, because of how you built it yourself, is no reason to leave the room empty
+  let miss=flood(R,[]);
+  if(miss.length){R.pad=SLIM;miss=flood(R,[])}
+  for(const g of miss)R.lost.add(g.k);
   return R
+}
+function lay(R,b){
+  (ITEMS[b.t].flat?R.flat:R.box).push(b);
+  const f=frontOf(b);
+  if(f)R.front.push(f)
+}
+// the free floor in front of b
+function frontOf(b){
+  const f=FRONT[b.t];
+  if(!f)return null;
+  const s=Math.round(Math.sin(b.r)),c=Math.round(Math.cos(b.r)),w=ITEMS[b.t].w/2-.04,o=ITEMS[b.t].d/2+f/2;
+  return{x:b.x+s*o,z:b.z+c*o,hx:c?w:f/2,hz:c?f/2:w}
 }
 const boxOf=(t,x,z,r)=>{
   const d=ITEMS[t],c=Math.abs(Math.cos(r)),s=Math.abs(Math.sin(r));
@@ -99,16 +118,23 @@ function inside(R,x,z,pad){
   return R.walls.every(w=>w.i!=i||w.k!=k||(x-i*CE)*DX[w.d]+(z-k*CE)*DZ[w.d]<=2.2-pad)
 }
 const fitsIn=(R,b)=>[-1,0,1].every(u=>[-1,0,1].every(v=>inside(R,b.x+u*b.hx,b.z+v*b.hz,.07)));
-const clear=(R,b,g=0)=>fitsIn(R,b)&&!(ITEMS[b.t].flat?R.flat.some(o=>hit(b,o))||R.box.some(o=>o.stair&&hit(b,o)):R.box.some(o=>hit(b,o,g)));
+function clear(R,b,g=0){
+  if(!fitsIn(R,b))return false;
+  if(ITEMS[b.t].flat)return!R.flat.some(o=>hit(b,o))&&!R.box.some(o=>o.stair&&hit(b,o));
+  const f=frontOf(b);
+  return!R.box.some(o=>hit(b,o,g))&&!R.front.some(o=>hit(b,o))&&!(f&&(!fitsIn(R,f)||R.box.some(o=>!o.soft&&hit(f,o))))
+}
 /* flood the floor from the first door: can you still get to every other door, and to everything you use? */
-function reach(R,add){
-  const L=[...R.box.filter(o=>!o.soft&&!o.stair),...add.filter(b=>!ITEMS[b.t].flat)],go=[...R.go];
-  for(const b of L)if(b.t&&(ITEMS[b.t].act||ITEMS[b.t].cook||ITEMS[b.t].grow))go.push({b});
-  if(!go.length)return true;
+const reach=(R,add)=>flood(R,add).every(g=>R.lost.has(g.k));
+// everything you can't get to: {p, a doorway} or {b, a piece}, with a name in k
+function flood(R,add){
+  const L=[...R.box.filter(o=>!o.soft&&!o.stair),...add.filter(b=>!ITEMS[b.t].flat)],go=R.go.map(p=>({p,k:p.join()}));
+  for(const b of L)if(b.t&&(FRONT[b.t]||ITEMS[b.t].act||ITEMS[b.t].cook||ITEMS[b.t].grow))go.push({b,k:[b.t,b.x,b.z].join()});
+  if(!go.length)return go;
   const can=new Map,at=(x,z)=>Math.round(x/STEP)+','+Math.round(z/STEP),
     free=(a,c)=>{
       const j=a+','+c;
-      if(!can.has(j)){const x=a*STEP,z=c*STEP;can.set(j,inside(R,x,z,.2)&&!L.some(o=>Math.abs(x-o.x)<o.hx+.24&&Math.abs(z-o.z)<o.hz+.24))}
+      if(!can.has(j)){const x=a*STEP,z=c*STEP;can.set(j,inside(R,x,z,R.pad)&&!L.some(o=>Math.abs(x-o.x)<o.hx+R.pad&&Math.abs(z-o.z)<o.hz+R.pad))}
       return can.get(j)
     };
   const seen=new Set,p0=R.go[0]||[D.p.x,D.p.z],Q=[[Math.round(p0[0]/STEP),Math.round(p0[1]/STEP)]];
@@ -120,12 +146,13 @@ function reach(R,add){
       if(!seen.has(j)&&free(u,v)){seen.add(j);Q.push([u,v])}
     }
   }
-  return go.every(g=>{
-    if(Array.isArray(g))return[-1,0,1].some(u=>[-1,0,1].some(v=>seen.has(at(g[0]+u*STEP,g[1]+v*STEP))));
-    // some spot right beside it
-    const b=g.b;
-    for(let a=-1;a<1.01;a+=.25)for(const s of[-1,1])if(seen.has(at(b.x+a*b.hx,b.z+s*(b.hz+.4)))||seen.has(at(b.x+s*(b.hx+.4),b.z+a*b.hz)))return true;
-    return false
+  return go.filter(g=>{
+    if(g.p)return![-1,0,1].some(u=>[-1,0,1].some(v=>seen.has(at(g.p[0]+u*STEP,g.p[1]+v*STEP))));
+    const b=g.b,f=frontOf(b);
+    // right in front of it, or some spot beside it
+    if(f)return![-.25,0,.25].some(u=>[-.25,0,.25].some(v=>seen.has(at(f.x+u,f.z+v))));
+    for(let a=-1;a<1.01;a+=.25)for(const s of[-1,1])if(seen.has(at(b.x+a*b.hx,b.z+s*(b.hz+.4)))||seen.has(at(b.x+s*(b.hx+.4),b.z+a*b.hz)))return false;
+    return true
   })
 }
 
@@ -151,7 +178,7 @@ function planner(R,rnd){
   const out=[];
   const put=(t,x,z,r,y=0)=>{
     out.push({t,x,y:R.y+y,z,r});
-    if(y)R.hung.push({x,z,y,w:ITEMS[t].w,h:ITEMS[t].h});else(ITEMS[t].flat?R.flat:R.box).push(boxOf(t,x,z,r))
+    if(y)R.hung.push({x,z,y,w:ITEMS[t].w,h:ITEMS[t].h});else lay(R,boxOf(t,x,z,r))
   };
   const have=t=>base.it.some(q=>q.t==t&&cellAt(q.x,q.y+.5,q.z)?.m==R.m)||out.some(q=>q.t==t);
   const pick=L=>L[rnd()*L.length|0];
@@ -255,18 +282,37 @@ function planner(R,rnd){
   return{out,step}
 }
 /* a list of pieces for this room in this style. The same seed always gives the same room */
-function plan(m,id,seed){
+function plan(m,id,seed,skip){
   let s=seed*7919+13;
-  const rnd=()=>(s=(s*16807)%2147483647)/2147483647,R=survey(m),P=planner(R,rnd);
+  const rnd=()=>(s=(s*16807)%2147483647)/2147483647,R=survey(m,skip),P=planner(R,rnd);
   rnd();
   for(const[k,...a]of STYLES[id].f(R.cells.length))P.step[k](...a);
-  return P.out
+  return P.out.filter(q=>!TECH.no(q.t)) // not what is still locked
 }
 
 /* ---- putting it down, and the cards ---- */
 let busy=null,seed=1;
 const canPay=t=>!G.story||G.dev||RK.every((k,i)=>G.res[k]>=COST[t][i])&&!HAUL.lack(t).length;
-const words=L=>RK.map((k,i)=>[L.reduce((n,q)=>n+COST[q.t][i],0),k]).filter(a=>a[0]).map(a=>a.join(' ')).join(', ');
+const sum=L=>RK.map((k,i)=>L.reduce((n,q)=>n+COST[q.t][i],0));
+const words=L=>sum(L).map((n,i)=>[n,RK[i]]).filter(a=>a[0]).map(a=>a.join(' ')).join(', ');
+/* the price under a button on the card, in the colors of the build list. What you are short of is red */
+function tag(name,L){
+  const b=[...$('card').querySelectorAll('button')].find(b=>b.textContent==name);
+  if(!b||!G.story)return;
+  const c=document.createElement('div');
+  c.className='cost';
+  sum(L).forEach((n,i)=>{
+    if(!n)return;
+    const e=document.createElement('span'),o=document.createElement('i');
+    o.style.background=RCOL[RK[i]];
+    e.append(o,n+' '+RK[i]);
+    if(!G.dev&&G.res[RK[i]]<n)e.className='no';
+    c.append(e)
+  });
+  if(!L.length)c.textContent='No space for it';
+  b.append(c)
+}
+// can this room be filled? While it is still locked (TECH.no('auto')) the buttons for it stay away
 const fits=m=>!!m&&!m.todo&&/^room/.test(m.t)&&!PIECES[m.t].kit; // rooms with a kit come furnished
 const undo=L=>{for(const q of L)if(base.it.includes(q)){dropItem(q);refund(q.t)}};
 function fill(m,id,now){
@@ -306,10 +352,12 @@ function result(m,id,done,short){
     ['Try another look',()=>{undo(done);seed++;closeCard();fill(m,id)}],
     ['Another style',()=>{undo(done);save();open(m)}],
     ['Take it all back',()=>{undo(done);save();end()},'bad']
-  ]:[['Another style',()=>open(m)],['Close',end]])
+  ]:[['Another style',()=>open(m)],['Close',end]]);
+  if(done.length)tag('Try another look',plan(m,id,seed+1,done))
 }
 function open(m){
   if(busy)return;
+  if(TECH.no('auto'))return say(TECH.no('auto'));
   m=m||D.dry&&cellAt(D.p.x,D.p.y-.6,D.p.z)?.m;
   if(!m)return say('Go inside the room you want to fill');
   if(!fits(m))return say('This works in rooms, not in corridors or domes');
@@ -319,10 +367,50 @@ function open(m){
   D.card={m};
   seed=1+Math.floor(Math.random()*9999);
   const n=cellsOf(m).length;
-  card('Fill this room','Pick a style. What is already here stays where it is, and you can move or take apart any piece later.',[
-    ...Object.keys(STYLES).filter(id=>n>=(STYLES[id].min||1)).map(id=>[STYLES[id].n,()=>{closeCard();fill(m,id)}]),
+  const ids=Object.keys(STYLES).filter(id=>n>=(STYLES[id].min||1));
+  card('Fill this room','Pick a style. You pay for the furniture that goes in, and get it all back if you take it out. What is here now stays.',[
+    ...ids.map(id=>[STYLES[id].n,()=>{closeCard();fill(m,id)},'go']),
     ['Close',()=>{closeCard();lock()}]
-  ])
+  ]);
+  $('card').classList.add('fill');
+  // one price at a time, so the card is there at once
+  const mine=D.card,next=()=>{
+    const id=ids.shift();
+    if(!id||D.card!=mine||$('card').hidden)return;
+    tag(STYLES[id].n,plan(m,id,seed));
+    setTimeout(next)
+  };
+  next()
 }
-return{open,fill,plan,fits,undo,STYLES,seed(n){seed=n}}
+
+/* ---- a word about it when you walk into an empty room, and F to open it in any room ---- */
+const tip=document.createElement('button');
+tip.id='fillTip';
+tip.className='metal small';
+tip.hidden=true;
+tip.onclick=()=>open();
+document.body.append(tip);
+let look=0,room=null,left=0;
+const SHOW=15;
+const here=()=>{const m=D.on&&D.dry&&!D.in&&!D.sub&&!menuUp&&cellAt(D.p.x,D.p.y-.6,D.p.z)?.m;return fits(m)?m:null};
+const bare=m=>base.it.filter(q=>!q.out&&!q.link&&!ITEMS[q.t].wall&&!ITEMS[q.t].flat&&cellAt(q.x,q.y+.5,q.z)?.m==m).length<3;
+function step(dt){
+  if((look+=dt)<.25)return;
+  const m=here();
+  if(m!=room){room=m;left=m&&bare(m)&&!TECH.no('auto')?SHOW:0}
+  const quiet=busy||bp||hold||D.card||D.menu||D.sit||!$('card').hidden;
+  if(left>0&&!quiet){left-=look;if(!bare(m))left=0}
+  look=0;
+  const show=left>0&&!quiet;
+  if(tip.hidden==show){
+    tip.hidden=!show;
+    if(show)tip.innerHTML=(coarse?'':'<kbd>F</kbd>')+'<b>Fill this room</b><span>Pick a style, see the price</span>'
+  }
+}
+addEventListener('keydown',e=>{
+  if(e.code!='KeyF'||e.repeat||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA/.test(e.target.tagName)||bp||hold||D.card||D.menu||FILM.on||!here())return;
+  e.preventDefault();
+  open()
+});
+return{open,fill,tag,plan,fits,words,step,frontOf,boxOf,survey,flood,undo,STYLES,seed(n){seed=n}}
 })();

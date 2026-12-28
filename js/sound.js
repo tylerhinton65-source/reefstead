@@ -314,12 +314,16 @@ const TRACKS=[
 let track='auto',heard='',at4=0;
 // the shuffle: every song once, in a new random order each time round, and never the same one twice in a row
 const TURN=150; // seconds for one song, and then to the end of its tune
+const songOf=id=>{const q=TRACKS.find(q=>q.id==id);return q&&(q.s||SONGS[id]&&id)};
 let order=[],turn=0,since0=0;
 function deal(){
   const last=order[order.length-1],L=TRACKS.map(q=>q.id);
   for(let i=L.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}
-  if(L[0]==last)L.push(L.shift());
-  order=L;
+  // the wandering moods sound alike, so a written song comes between two of them
+  const A=L.filter(songOf),B=L.filter(id=>!songOf(id));
+  order=[];
+  while(A.length||B.length)order.push(...(A.length>B.length?[A,B]:[B,A]).filter(q=>q.length).slice(0,1).map(q=>q.shift()));
+  if(order[0]==last)[order[0],order[2]]=[order[2],order[0]];
   turn=0
 }
 deal();
@@ -352,10 +356,17 @@ function song(t,id){
   }
   return L
 }
-const songOf=id=>{const q=TRACKS.find(q=>q.id==id);return q&&(q.s||SONGS[id]&&id)};
 function music(t,s){
   let gap=0;
-  if(track=='auto'){
+  // a song you picked had its turn: on with the shuffle. It used to stay for good, even after a restart (Tyler: "the same song over and over")
+  if(track!='auto'&&track==heard&&since0>=TURN&&(!songOf(track)||at4%SONGS[songOf(track)].ch.length==0)){
+    const i=order.indexOf(track);
+    if(i>turn)order.splice(i,1);
+    else if(i==turn)skip(1);
+    track='auto';
+    gap=4
+  }
+  else if(track=='auto'){
     // change over between two rounds of a tune, with a breath in between
     const id=order[turn],k=songOf(id);
     if(id==heard&&cue())gap=3;
@@ -376,7 +387,7 @@ api.toggle=v=>{on=v??!on;if(on&&!A)api.start();if(A){if(on)A.resume();to(N.maste
 let hidden=false,solo=false,solot=0;
 const rest=()=>{if(A&&on&&A.suspend)hidden&&!solo?A.suspend():A.resume()};
 api.hide=h=>{hidden=h;if(solo&&(!h||document.hidden))api.listen(false);rest()};
-/* the music player (js/game/jukebox.js). SOUND.track(id) picks a song or 'auto', which shuffles through all of them.
+/* the music player (js/game/jukebox.js). SOUND.track(id) picks a song, which plays for one turn before the shuffle goes on, or 'auto', the shuffle.
    SOUND.skip(1) goes to the next one in the shuffle, SOUND.song is the one playing.
    SOUND.listen(on) plays just the music while the game is paused */
 const cut=()=>{if(!A)return;tape();T0.mus=now()+.12;at4=0;heard=''};
@@ -387,12 +398,10 @@ Object.defineProperty(api,'song',{get:()=>track=='auto'?order[turn]:track});
 api.track=id=>{
   if(id!=null&&id!=track&&(id=='auto'||TRACKS.some(q=>q.id==id))){
     track=id;
-    try{localStorage.setItem('reefstead-track',id)}catch(e){}
     cut()
   }
   return track
 };
-try{const v=localStorage.getItem('reefstead-track');if(TRACKS.some(q=>q.id==v))track=v}catch(e){}
 // music and sound effects each have a switch and a volume of their own. The sea counts as an effect. Kept per device
 const MIX={music:{on:true,v:vol.music},fx:{on:true,v:1}},SEA=vol.sea,FX=vol.fx;
 const wet=()=>.9*vol.fx/FX;
