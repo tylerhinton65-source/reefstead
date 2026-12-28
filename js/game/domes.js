@@ -14,7 +14,10 @@ const turnOf=a=>((a%TAU)+TAU)%TAU;
 
 /* ---- which rooms are in the build list. Games from before Dec 28 2026 keep the square ones, and can build the domes too ---- */
 const SQUARE=['roomS','roomM','roomL','farmdome'];
-const gone=t=>G.domes?SQUARE.includes(t):t=='domeF';
+for(const t in PIECES)if(PIECES[t].was)SQUARE.push(PIECES[t].was); // js/roundrooms.js
+const gone=t=>G.domes?SQUARE.includes(t):t=='domeF'||!!PIECES[t]?.was;
+// the room that comes furnished, as this game builds it: 'bath' or 'bathR'
+const now=t=>G.domes&&PIECES[t+'R']?t+'R':t;
 const first=()=>G.domes?'domeM':'roomS',farm=()=>G.domes?'domeF':'farmdome';
 
 /* ---- doors ---- */
@@ -199,5 +202,5 @@ function plan(m,style,seed,skip){
   }
   return out
 }
-return{SQUARE,gone,first,farm,soft,pair,corners,opens,taken,TAKEN,hang,crack,snap,doorway,hatchAt,angleOf,plan,fits:m=>soft(m)&&!DOME(m.t)}
+return{SQUARE,gone,now,first,farm,soft,pair,corners,opens,taken,TAKEN,hang,crack,snap,doorway,hatchAt,angleOf,plan,fits:m=>soft(m)&&!DOME(m.t)&&!PIECES[m.t].kit}
 })();

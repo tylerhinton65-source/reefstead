@@ -48,6 +48,7 @@ const PACKS={
   babylon:{l:'the Hanging Gardens',opens:['edentree','edenpillar','edenpot','edenbowl'],side:1,
     words:'coral trees and tall pillar corals for the sea floor, a small coral tree in a glazed pot, and a hanging garden in a golden stand for your rooms',near:240,say:'eden'}
 };
+for(const l in PACKS)PACKS[l].opens.push(...PACKS[l].opens.filter(id=>PIECES[id+'R']).map(id=>id+'R')); // the same rooms as domes
 const FOOD=['ltable','food1','food7']; // what a canteen needs stays open
 const FEW=7;   // from this many on, the hints name the rooms that are left
 const LATER=[],FLOORS=3; // LATER: locked, but in no pack yet

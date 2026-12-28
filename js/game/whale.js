@@ -53,10 +53,10 @@ api.come=(from=FAR,wide=0)=>{
   song=2;
   on=true
 };
-// she heard the tune: she comes at once, and sings it back. If she is here already she only sings.
-// She can be on her way to where the player was before a fast travel: that is not here
+// she heard the tune: she comes at once, and sings it back. If she is here already she only sings. On her way to where you were
+// before you travelled does not count
 api.answer=from=>{
-  if(!on||passed||p.distanceTo(cam.position)>FAR+10)api.come(from);
+  if(!on||passed||p.distanceTo(cam.position)>FAR*1.5)api.come(from);
   song=1;
   sings=true
 };

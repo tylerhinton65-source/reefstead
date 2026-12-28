@@ -93,11 +93,12 @@ function dome(k,sp){
     gap=(a,b)=>Math.abs(((a-b)%TAU+TAU+PI)%TAU-PI),WAY=Math.min(.62,1.5/R),free=(a,m=0)=>!doors.some(o=>gap(a,o.a)<WAY+m);
   const eyeF=glass?1.42:Math.acos(Q.eye/R),line=(y,dep,n=96)=>Array.from({length:n},(_,i)=>at(i/n*TAU*R,y,dep));
   k.indoor=true;
-  dry(k,s,outline(s,doors,96),doors,[],[],{ceil:false,sky:1,...(Q.farm?{c:'#c9cfbf',kd:18}:{})});
+  dry(k,s,outline(s,doors,96),doors,[],[],{ceil:false,sky:1,...(Q.farm?{c:'#c9cfbf',kd:18}:VENUES.FLOOR[sp.t]?{c:VENUES.FLOOR[sp.t][0],kd:VENUES.FLOOR[sp.t][1]}:{})});
   // the wall, in stretches of equal size: a doorway, a window or a plain wall in each
   const H0=-.32,WTOP=up+cap*.33,n=Q.w==1?4:8,step=TAU/n;
   const slots=Array.from({length:n},(_,i)=>({a:i*step,o:null})),nearest=a=>slots.reduce((p,q)=>gap(p.a,a)<gap(q.a,a)?p:q);
   for(const a of shut)nearest(a).shut=1;
+  if(Q.blind)for(const q of slots)q.shut=1; // no windows at all, only the one on top
   for(const a of small)nearest(a).small=1;
   for(const o of doors)nearest(o.a).o=o;
   const skins=[[0,HUL,0,false],[.21,PANEL,15,true]]; // just behind the dark skirting
@@ -113,7 +114,7 @@ function dome(k,sp){
   const wayRing=o=>t=>{const[x,y]=ringAt({x:0,y:.98,w:1.72,h:2.76,r:.52},t);return[(o.d*PI/2+Math.asin((o.x+x)/R))*R,y]};
   const wrap=(x,m)=>{while(x-m>PI*R)x-=TAU*R;while(x-m<-PI*R)x+=TAU*R;return x};
   // the glass of a large dome only stops for the doorway itself
-  const side=Q.w>2?TAU/24:step/2;
+  const side=Q.w>2&&glass?TAU/24:step/2;
   for(const q of slots){
     const m=q.a*R,x0=m-side*R,x1=m+side*R,o=q.o;
     if(o||!glass||q.shut){
