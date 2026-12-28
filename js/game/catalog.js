@@ -64,7 +64,29 @@ function parts(){
   if(words(find).length)return[['','',search()]];
   const L=lists(group()).map(l=>[l,TABS[l][0],of(l)]).filter(p=>p[2].length);
   if(L.length<2)for(const p of L)p[1]='';
-  return L
+  return L.map(([l,name,K])=>{
+    // what you can build comes first. Many locked ones are folded into one row, so a new game looks as simple as it is
+    const shut=K.filter(k=>TECH.no(k)),free=K.filter(k=>!shut.includes(k)),fold=shut.length>FOLD&&!opened.has(l);
+    return[l,name,fold?free:[...free,...shut],fold?shut:[]]
+  })
+}
+const FOLD=2,opened=new Set; // the lists where you asked to see the locked ones
+function folded(l,K){
+  const b=document.createElement('button'),t=document.createElement('b'),pics=document.createElement('span');
+  b.className='fold';
+  t.textContent=`${K.length} more to unlock`;
+  pics.className='peek';
+  for(const k of K.slice(0,9)){
+    const i=new Image;
+    i.dataset.t=k;
+    i.alt='';
+    if(thumb[k])i.src=thumb[k];else picture(k);
+    pics.append(i)
+  }
+  b.append(LOCKS.badge(),t,pics);
+  b.setAttribute('aria-label',`${K.length} locked pieces. Show them`);
+  b.onclick=()=>{opened.add(l);drawParts()};
+  return b
 }
 /* the heading of `tab` comes to the front when you pick it, and `tab` follows when you scroll. On a phone the list runs sideways */
 let at='',put=[0,0];
@@ -104,6 +126,40 @@ empty.id='nofind';
 empty.hidden=true;
 empty.textContent='Nothing by that name. Try a shorter word, like "bed" or "light".';
 $('tray').before(empty);
+/* the line under the list: what the piece you point at does, and what it still needs. On a phone it only shows for a locked one you tap */
+const info=document.createElement('div');
+info.id='info';
+info.setAttribute('role','status');
+$('tray').after(info);
+let told='';
+function tell(k,tapped){
+  const no=k&&TECH.no(k),short=k&&G.story&&!G.dev&&!no&&COST[k]&&!NEEDS.has(k)?RK.map((q,j)=>[COST[k][j]-G.res[q],RN[q].toLowerCase()]).filter(q=>q[0]>0):[],
+    key=[k,no,tapped,short].join();
+  if(tapped&&no){
+    SOUND.play('map');
+    info.classList.remove('nudge');
+    void info.offsetWidth;
+    info.classList.add('nudge')
+  }
+  if(key==told)return;
+  told=key;
+  info.classList.toggle('tap',!!(tapped&&no));
+  info.classList.toggle('shut',!!no);
+  if(!k)return info.replaceChildren('Point at a piece to see what it does.');
+  const n=document.createElement('b'),t=document.createElement('span');
+  n.textContent=PN(k);
+  t.textContent=BLURBS[k]||'';
+  info.replaceChildren(...(no?[LOCKS.badge()]:[]),n,t);
+  if(!no&&!short.length)return;
+  const s=document.createElement('em');
+  s.textContent=no?no.replace(/^Locked(\.| for now\.)\s*/,''):'You need '+short.map(q=>q.join(' more ')).join(' and ');
+  info.append(s)
+}
+for(const e of['pointerover','focusin'])$('tray').addEventListener(e,ev=>{
+  const b=ev.target.closest('button[data-k]');
+  if(b&&ev.pointerType!='touch')tell(b.dataset.k)
+});
+tell('');
 inp.oninput=()=>{
   find=inp.value;
   $('tray').scrollLeft=$('tray').scrollTop=0;
@@ -143,6 +199,11 @@ function marks(){
     b.classList.toggle('on',on&&k==tab);
     b.setAttribute('aria-pressed',on&&k==tab)
   }
+  // on a phone both rows run sideways: keep the chosen one in sight
+  for(const e of[$('tabs'),chips]){
+    const b=e.querySelector('.on');
+    if(b&&e.scrollWidth>e.clientWidth+2)e.scrollLeft=b.offsetLeft-(e.clientWidth-b.offsetWidth)/2
+  }
 }
 let shown='';
 function draw(){
@@ -151,7 +212,11 @@ function draw(){
   $('fixrow').hidden=true;
   if(!D.on&&tab!='city')tab='city';
   if(D.on&&tab=='city'&&solo())tab='rooms';
-  if(!D.on||!D.menu)find=inp.value='';
+  if(!D.on||!D.menu){
+    find=inp.value='';
+    opened.clear();
+    tell('')
+  }
   if(!D.on)none(false);
   const g=group(),L=lists(g),sig=[D.on,solo(),g[0]].join();
   if(sig!=shown){
@@ -184,5 +249,5 @@ function draw(){
   marks()
 }
 function none(v){empty.hidden=!v}
-return{draw,list,parts,place,none,go,search:s=>{find=inp.value=s;return list()}}
+return{draw,tell,folded,list,parts,place,none,go,search:s=>{find=inp.value=s;return list()}}
 })();

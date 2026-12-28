@@ -64,6 +64,9 @@ function hudDraw(dt,t){
         l.append(i,n,u);
         return l
       }));
+      // always two rows, so the bar keeps its height when new kinds are added
+      $('pRes').style.setProperty('--n',Math.max(2,Math.ceil(L.length/2)));
+      $('pRes').classList.toggle('many',L.length>4)
     }
   }
   // heading strip: where north, home and the places you have found are
