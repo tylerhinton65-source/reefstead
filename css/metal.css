@@ -137,6 +137,9 @@ body:has(#ltoast.on,#place.find.on) #goal{visibility:hidden}
 #tray button:hover{background:radial-gradient(76% 58% at 50% 36%,#86f3e7a6,#86f3e700),linear-gradient(#22596a,#113b4a)}#tray button.on{background:radial-gradient(76% 58% at 50% 36%,#86f3e7a6,#86f3e700),linear-gradient(#1f8d95,#115e6a)}
 #tray img{width:106px;height:78px;object-fit:contain;display:block;filter:drop-shadow(0 4px 4px #00131b80)}#tray img:not([src]){visibility:hidden}#tray button:hover img{transform:scale(1.06)}
 #tray .cost{margin-top:auto;padding-top:5px;gap:0 6px;flex-wrap:wrap;justify-content:center}#tray .cost span{white-space:nowrap}
+/* "Fill this room" is twice as wide as a piece, with a gold rim */
+#tray .big{grid-column:span 2;box-shadow:inset 0 0 0 2px var(--gold);font-weight:700}
+#tray .big .cost{color:var(--gold)}
 /* locked, everywhere the same (js/game/locks.js): a dark shape, a gold padlock, and where it opens */
 .metal .lock,.metal .lock:hover,#tray .lock,#tray .lock:hover{position:relative;color:var(--soft);background:repeating-linear-gradient(135deg,#8ff5e408 0 7px,#0000 7px 14px),linear-gradient(#0a2631,#061a23);box-shadow:inset 0 0 0 1px #8ff5e424,inset 0 2px 8px #000a}
 .metal .lock:hover{box-shadow:inset 0 0 0 1.5px #f2cf8699,inset 0 2px 8px #000a}
@@ -217,6 +220,21 @@ body:has(#ltoast.on,#place.find.on) #goal{visibility:hidden}
 }
 
 /* the elevator's panel: brushed steel, a dark display on top, a round button and an engraved label for each floor */
+/* Fill this room: two buttons side by side, each with its price */
+#card.fill .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#card.fill .row button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;line-height:1.2}
+#card.fill .row button:last-child{grid-column:1/-1;min-height:42px}
+#card.fill .cost{margin:0;gap:1px 9px;flex-wrap:wrap;font-weight:600}
+#card.fill .cost span{white-space:nowrap}
+#card .go .cost .no{color:#ffd0c4;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
+.inside #card.fill{width:min(440px,100%)}
+.inside #card.fill p{display:block}
+#fillTip{position:fixed;left:50%;bottom:calc(208px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;padding:9px 16px;font-size:16px;white-space:nowrap;color:var(--ink);cursor:pointer}
+#fillTip[hidden]{display:none}
+#fillTip b{font-weight:700;color:var(--gold)}
+#fillTip span{color:var(--soft);font-size:14px}
+#fillTip kbd{min-width:24px;padding:5px 0;text-align:center;font:700 15px/1 Saira,sans-serif;color:#0b2f3a;background:#e8f7f4;border-radius:5px}
+@media(max-width:480px){#fillTip span{display:none}}
 #card.elevator{color:#16323c;background:repeating-linear-gradient(90deg,#ffffff14 0 1px,#0000 1px 3px) padding-box,linear-gradient(160deg,#e9f0f0,#b9c8ca 45%,#d5dfe0 70%,#a9babd) padding-box,var(--rim) border-box;max-height:min(86vh,720px);overflow:auto}
 #card.elevator h2{font-size:13px;letter-spacing:.22em;text-transform:uppercase;text-align:center;color:#3c5760;margin:0 0 7px}
 #card.elevator>p{display:none}
