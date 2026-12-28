@@ -245,11 +245,12 @@ const TUB={r:.86,y:.78};
 ITEMS.hottub={n:'Hot tub',w:2.3,d:2.3,h:1,round:1,does:'pool',act:'Sit',seat:[0,.42,-.6,0],tub:TUB,
   uses:[0,1,2,3].map(i=>{const a=i*PI/2+PI/4;return[S(a)*.62,0,C(a)*.62,a+PI,'soak',.42]}),mk(k){
   // staves held by brass bands, a stone rim, steps up to it
-  for(let i=0;i<34;i++){const a=i/34*TAU;k.bx(.196,.84,.05,S(a)*1.05,.42,C(a)*1.05,[OAK,'#b3844f','#cc9f6b'][i%3],0,a,0,0,WOOD)}
+  for(let i=0;i<34;i++){const a=i/34*TAU;k.bx(.196,.83,.05,S(a)*1.05,.415,C(a)*1.05,[OAK,'#b3844f','#cc9f6b'][i%3],0,a,0,0,WOOD)}
   for(const y of[.16,.68])k.to(1.085,.016,0,y,0,BRASS,0,PI/2,0,TAU,48);
-  k.la([[TUB.r,.02],[TUB.r,.86],[.88,.9],[1.1,.9],[1.13,.88],[1.12,.84],[1.04,.84]],0,0,0,'#d9d2c0',0,44,WALL);
+  // from the outside over the rim and down the inside: a shape turned the other way round shows only its back
+  k.la([[1.02,.835],[1.115,.835],[1.13,.86],[1.125,.885],[1.1,.9],[.89,.9],[.868,.89],[TUB.r,.865],[TUB.r,.02]],0,0,0,'#d9d2c0',0,44,WALL);
   k.cy(TUB.r,TUB.r,.04,0,.03,0,'#7cc5c8',0,40);
-  k.la([[.5,.05],[.5,.34],[TUB.r,.34]],0,0,0,'#a9dad6',0,40,WALL);
+  k.la([[TUB.r,.34],[.52,.34],[.5,.32],[.5,.05]],0,0,0,'#a9dad6',0,40,WALL);
   k.to(TUB.r-.012,.012,0,.68,0,GLOW,.95,PI/2,0,TAU,40);
   k.fine(()=>{
     // foam, a rubber duck, two glasses and a towel
@@ -261,7 +262,8 @@ ITEMS.hottub={n:'Hot tub',w:2.3,d:2.3,h:1,round:1,does:'pool',act:'Sit',seat:[0,
       for(const s of[-1,1])k.sp(.007,s*.02,.115,.092,INK,0,1,1,1,6)
     });
     for(const a of[2.2,2.45])k.la([[0,0],[.026,0],[.004,.012],[.004,.07],[.03,.1],[.034,.15],[.031,.15],[0,.1]],S(a)*.99,.9,C(a)*.99,a>2.3?'#e6b0a0':'#ecd9a0',.1,14,GLOSS);
-    for(let i=0;i<3;i++)k.cy(.055,.055,.3,S(-.9)*1.0,.955+(i==2?.09:0),C(-.9)*1.0+(i<2?(i-.5)*.12:0),[BLUSH,CREAM,TEAL][i],0,14,PI/2,0,PI/2)
+    // three rolled towels lying along the rim
+    k.at(S(-.9)*1.0,.9,C(-.9)*1.0,-.9,()=>{for(let i=0;i<3;i++)k.cy(.052,.052,.3,0,.052+(i==2?.088:0),i<2?(i-.5)*.106:0,[BLUSH,CREAM,TEAL][i],0,14,PI/2,0,PI/2)})
   });
   for(const[h,z]of[[.22,1.45],[.5,1.24]])k.at(0,0,0,0,()=>k.rb(.8,.05,.26,.015,0,h,z-.12,OAK,0,0,WOOD));
   for(const s of[-.36,.36])k.rb(.05,.5,.3,.015,s,.25,1.2,WALNUT,0,0,WOOD)
@@ -292,20 +294,41 @@ ITEMS.cabana={n:'Cabana',w:2.3,d:1.7,h:2.5,act:'Sit',seat:[0,.42,.1,0],mk(k){
     k.sp(.055,0,1.89,0,'#ffeac0',.95,1,1,1,12)
   })
 }};
+// the scalloped edge of one panel of a parasol: three round flaps in one strip of cloth, seen from both sides.
+// It follows the two straight pieces the panel is made of
+function frill(k,r,y,a0,w,c){
+  const n=24,p=[],N=[],u=[],at=t=>{
+    const q=Math.min(1,Math.floor(t*2)),f=t*2-q,A=a0+w*q/2,B=a0+w*(q+1)/2;
+    return[(S(A)*(1-f)+S(B)*f)*r,(C(A)*(1-f)+C(B)*f)*r]
+  },low=t=>y-.045-.075*Math.sqrt(Math.max(0,1-Math.pow(((t*3)%1)*2-1,2)));
+  for(let i=0;i<n;i++){
+    const s=i/n,e=(i+1)/n,[x,z]=at(s),[X,Z]=at(e-1e-6),h=low(s),H=low(e-1e-6),m=a0+w*(s+e)/2;
+    for(const d of[1,-1]){
+      const o=d>0?.004:-.004,ox=S(m)*o,oz=C(m)*o,L=[[x,h,z,s],[X,H,Z,e],[X,y,Z,e],[x,h,z,s],[X,y,Z,e],[x,y,z,s]];
+      if(d<0)L.reverse();
+      for(const v of L){p.push(v[0]+ox,v[1],v[2]+oz);N.push(S(m)*d,0,C(m)*d);u.push(v[3]*w*r,v[1])}
+    }
+  }
+  const g=new T.BufferGeometry;
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setAttribute('normal',new T.Float32BufferAttribute(N,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(u,2));
+  k.add(g,c,0,null,CLOTH)
+}
 ITEMS.parasol={n:'Parasol table',w:.8,d:.8,h:2.5,round:1,mk(k){
   k.la([[0,0],[.26,0],[.27,.02],[.25,.06],[.06,.08],[0,.08]],0,0,0,'#d9d2c0',0,28,WALL);
   k.cy(.024,.024,2.36,0,1.2,0,OAK,0,12);
   k.la([[0,.66],[.38,.66],[.4,.675],[.4,.695],[.385,.705],[0,.705]],0,0,0,WHITE,0,36,WOOD);
-  // eight panels in two colors that sag a little between the ribs, with a frill
+  // eight panels in two colors, and a scalloped edge that hangs from them in one piece
   const n=8,P=[[1.22,2.06],[1.2,2.1],[.85,2.24],[.45,2.35],[0,2.42]].map(p=>new T.Vector2(...p));
   for(let i=0;i<n;i++){
     const a=i*TAU/n;
     k.add(new T.LatheGeometry(P,2,a,TAU/n),i%2?CREAM:CLAY,0,k.m(0,0,0),CLOTH);
     k.add(new T.LatheGeometry(P.map(p=>new T.Vector2(p.x,p.y-.012)).reverse(),2,a,TAU/n),i%2?CREAM:CLAY,0,k.m(0,0,0),CLOTH);
-    k.st([0,2.02,0],[S(a)*.7,2.25,C(a)*.7],.009,OAK,6)
+    k.st([0,2.02,0],[S(a)*.7,2.25,C(a)*.7],.009,OAK,6);
+    frill(k,1.22,2.065,a,TAU/n,i%2?CREAM:CLAY)
   }
   k.fine(()=>{
-    for(let i=0;i<32;i++){const a=(i+.5)/32*TAU;k.sp(.11,S(a)*1.205,2.05,C(a)*1.205,(i>>2)%2?CREAM:CLAY,0,1,.6,.12,8)}
     k.sp(.04,0,2.45,0,BRASS,0,1,1,1,12);
     for(const[x,z,c]of[[.2,.1,'#f0a24a'],[-.18,.16,'#e2577f']]){
       k.la([[0,0],[.03,0],[.004,.01],[.004,.05],[.045,.09],[.04,.16],[.036,.16],[0,.08]],x,.705,z,c,.1,14,GLOSS);

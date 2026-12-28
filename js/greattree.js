@@ -1,5 +1,5 @@
 /* The great tree in the middle of the grand dome: an old giant on spreading roots, with hanging blossom, warm lanterns, a mossy garden
-   at its foot, falling petals and a few butterflies. Load after skyline.js. One global: GREATTREE.
+   at its foot, and falling petals. Load after skyline.js. One global: GREATTREE.
    Two versions: the full one while you are in the dome, and a light one (`away`) for everything further off, which costs a fifth.
    ITEMS.bigtree only points here, so its place in saves and the room it needs stay as they were. */
 const GREATTREE=(()=>{
@@ -288,17 +288,17 @@ function extras(k,fine){
   }
 }
 
-/* ---- petals that fall and butterflies, all in one small shape that is moved while you are near ---- */
-const PET=26,FLY=5;
+/* ---- petals that fall, all in one small shape that is moved while you are near ---- */
+const PET=26;
 function drift(){
-  const b=new T.BufferGeometry,n=PET+FLY*2,P=new Float32Array(n*12),N=new Float32Array(n*12),K=new Float32Array(n*12),M=new Float32Array(n*12),U=new Float32Array(n*8),I=[];
+  const b=new T.BufferGeometry,n=PET,P=new Float32Array(n*12),N=new Float32Array(n*12),K=new Float32Array(n*12),M=new Float32Array(n*12),U=new Float32Array(n*8),I=[];
   for(let i=0;i<n;i++){
-    const fly=i>=PET,c=fly?col(['#ffb04a','#6fc8ff','#ffe27a','#ff8fb5','#a9e07a'][(i-PET)>>1]):BLOOM[i%3?0:1][1];
+    const c=BLOOM[i%3?0:1][1];
     for(let v=0;v<4;v++){
       const e=i*4+v;
       N[e*3+1]=1;
       K.set([c.r,c.g,c.b],e*3);
-      M.set([fly?.18:.12,LEAF,-2],e*3);
+      M.set([.12,LEAF,-2],e*3);
       U.set([v&1,v>>1],e*2)
     }
     I.push(i*4,i*4+1,i*4+2,i*4+1,i*4+3,i*4+2)
@@ -317,14 +317,6 @@ function blow(m,t){
     const o=HANG[i*5%HANG.length],life=9+5*h1(i,40),T0=(t/life+h1(i,41))%1,h=o.p.y-o.l*.5,y=mix(h,.75,T0),w=t*1.1+i*2;
     const x=o.p.x+S(w)*.35+S(i)*T0*1.1,z=o.p.z+C(w*.8)*.35+C(i)*T0*1.1,s=.034*Math.min(1,(1-T0)*9,T0*20),r=t*2.2+i; // small as it leaves the flower and as it lands
     quad(x,Math.max(y,.4),z,C(r)*s,S(r)*s*.7,S(r*.6)*s,-S(r)*s*.5,C(r*.7)*s*.7,C(r)*s,.35)
-  }
-  for(let i=0;i<FLY;i++){
-    // they wander round the tree, and rest on nothing for long
-    const w=t*(.22+.05*i)+i*2.3,R=1.9+.9*S(t*.31+i*1.7),x=S(w)*R,z=C(w)*R,y=1.55+i*.35+.4*S(t*.9+i*2)+.12*S(t*3+i),dx=C(w),dz=-S(w),flap=S(t*15+i*3)*.95+.25;
-    for(const s of[-1,1]){
-      const L=.055,ux=-dz*s*C(flap)*L,uz=dx*s*C(flap)*L,uy=S(flap)*L;
-      quad(x+ux,y+uy,z+uz,ux,uy,uz,dx*.05-ux*.35,0,dz*.05-uz*.35,.18)
-    }
   }
   a.needsUpdate=true
 }

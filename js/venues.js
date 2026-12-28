@@ -449,20 +449,26 @@ ITEMS.cposter={n:'Film poster',w:.95,d:.36,h:1.95,mk(k){
 }};
 
 /* ---------- pool ---------- */
-// a diving board, fixed to the rim. +z is out over the water
+// a diving board on the rim. +z is out over the water and y=0 the top of the rim, .9 above the floor.
+// The ladder stands on the floor; its rails go over the top and come down on the bar that carries the board
 const springboard=k=>{
+  const X=.25,B=.35;
   for(const s of[-1,1]){
-    k.pipe([[s*.23,0,-.06],[s*.23,.62,-.06],[s*.23,.74,.06],[s*.23,.74,.62],[s*.23,.62,.7]],.018,STEEL);
-    k.st([s*.23,0,.02],[s*.2,.34,.3],.016,STEEL,8)
+    k.pipe([[s*X,-.88,-.34],[s*X,.94,-.34],[s*X,1.1,-.2],[s*X,1.1,.44],[s*X,.95,.6],[s*X,B,.6]],.02,STEEL);
+    k.cy(.045,.05,.03,s*X,-.885,-.34,STEEL,0,14);
+    k.st([s*.19,.05,0],[s*.19,B,0],.02,STEEL,8);
+    k.st([s*.19,.05,.04],[s*.19,B,.6],.018,STEEL,8)
   }
-  k.rb(.5,.07,.2,.02,0,.05,-.02,STONE);
-  k.st([-.23,.36,.3],[.23,.36,.3],.022,STEEL,10);
-  k.rb(.42,.05,2.1,.02,0,.4,.62,'#3f8d9c',0,0,GLOSS);
-  k.rb(.38,.012,1.86,.005,0,.43,.7,'#dfeeea',0,0,RUBBER);
+  k.rb(.5,.05,.2,.02,0,.045,0,STONE);
+  for(const z of[-.34,0,.6])k.st([-X,B,z],[X,B,z],.02,STEEL,10);
+  k.rb(.42,.05,2.06,.02,0,B+.044,.66,'#3f8d9c',0,0,GLOSS);
+  k.rb(.38,.012,1.86,.005,0,B+.074,.7,'#dfeeea',0,0,RUBBER);
+  // the rungs reach into both rails
+  for(let i=0;i<4;i++)k.rb(X*2,.03,.1,.01,0,-.64+i*.25,-.34,OAK,0,0,WOOD);
   k.fine(()=>{
-    k.bx(.43,.052,.09,0,.4,1.6,CLAY,0,0,0,0,GLOSS);
-    for(const y of[.13,.25])k.rb(.42,.025,.1,.01,0,y,-.12,OAK,0,0,WOOD);
-    k.sign('DEPTH: KNEES',.5,0,.2,-.16,PI,'#efe7d8','#c65f3f')
+    k.bx(.43,.052,.09,0,B+.044,1.6,CLAY,0,0,0,0,GLOSS);
+    k.rb(.56,.17,.02,.01,.62,-.32,-.135,CLAY);
+    k.sign('DEPTH: KNEES',.5,.62,-.32,-.148,PI,'#efe7d8','#c65f3f')
   })
 };
 const POOL={w:5.6,d:4,y:.78,t:.3}; // the water's height, and how thick the rim is
