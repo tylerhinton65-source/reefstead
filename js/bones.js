@@ -122,6 +122,8 @@ function skeleton(o){
       cv.getTangentAt(t,d);
       vertebra(k,p,d,size(t),paint,(hash(i,o.n)-.5)*.14,t>.1)
     }
+    // one cord through all of them, or the back is a row of bones hanging in the water
+    put(k,tube(cv,u=>size(u)*.42,small?24:48,small?5:8),null,paint);
     yield k;
     k=new Kit;
     for(const q of ribs)put(k,tube(q.line,width(q.R,q.cut),small?14:26,small?6:9),null,paint);

@@ -301,7 +301,7 @@ const pictures={
     x.fillStyle=lit(x,'#23404f','#16303d',0,H2*.78,0,H2);x.fillRect(0,H2*.78,W,H2*.22);
     text(x,'Pay it off by age 104!',W/2,H2*.88,H2*.085,'#ffd27a',700);text(x,'Roof sold separately.',W/2,H2*.955,H2*.048,'#dfe9ec',500)
   },1000),
-  vote:ad([-X+.03,2.3,.3],1.1,1.5,PI/2,(x,W,H2)=>{
+  vote:ad([-X+.03,2.3,3],1.1,1.5,PI/2,(x,W,H2)=>{
     x.fillStyle='#ece7da';x.fillRect(0,0,W,H2);
     x.save();x.beginPath();x.rect(0,H2*.13,W,H2*.45);x.clip();sky(x,W,H2*.6,'#9fbccb','#e9e2f4');burst(x,W/2,H2*.36,W,24,'rgba(91,74,125,.16)','rgba(255,255,255,.1)');face(x,W/2,H2*.32,W*.165,{tie:'#5b4a7d'});
     // a thumb, up
@@ -310,45 +310,6 @@ const pictures={
     text(x,'RE-ELECT SOMEBODY',W/2,H2*.09,W*.085,'#fff',700);
     text(x,'PROTECT YOUR ASSETS.',W/2,H2*.67,W*.08,'#23303a',700);text(x,'TAX THE YOUTH!',W/2,H2*.78,W*.118,'#b3261e',800);
     text(x,'Paid for by people with assets',W/2,H2*.945,W*.05,'#e9e2f4',500)
-  }),
-  coffee:ad([-X+.03,2.3,3],1.1,1.5,PI/2,(x,W,H2)=>{
-    sky(x,W,H2,'#f8ecd9','#d9b48a');burst(x,W/2,H2*.4,W,28,'rgba(255,255,255,.25)','rgba(255,255,255,0)');
-    text(x,'THE LATTE',W/2,H2*.13,W*.135,'#4a2a1a',800);text(x,'CALCULATOR',W/2,H2*.215,W*.115,'#4a2a1a',800);
-    blob(x,'rgba(74,42,26,.25)',W*.5,H2*.51,W*.2,H2*.016);
-    poly(x,lit(x,'#ffffff','#d5cbbd',W*.36,0,W*.64,0),[W*.37,H2*.28],[W*.63,H2*.28],[W*.59,H2*.51],[W*.41,H2*.51]);
-    poly(x,lit(x,'#c79a6b','#94653a',W*.36,0,W*.64,0),[W*.38,H2*.34],[W*.62,H2*.34],[W*.603,H2*.44],[W*.397,H2*.44]);text(x,'$9',W/2,H2*.41,W*.1,'#fff3dc',800);
-    x.fillStyle=lit(x,'#6d4227','#3a2012',W*.35,0,W*.65,0);x.fillRect(W*.35,H2*.262,W*.3,H2*.024);x.fillRect(W*.38,H2*.246,W*.24,H2*.018);
-    text(x,'Skip one a day',W/2,H2*.6,W*.085,'#4a2a1a',600);text(x,'and buy a house in',W/2,H2*.665,W*.075,'#4a2a1a',500);
-    text(x,'274 YEARS',W/2,H2*.79,W*.165,'#b3261e',800);text(x,'(275 with a garage)',W/2,H2*.86,W*.06,'#4a2a1a',500);text(x,'We are here to help.',W/2,H2*.935,W*.055,'#7b5233',500)
-  }),
-  grad:ad([-X+.03,2.3,5.9],1.1,1.5,PI/2,(x,W,H2)=>{
-    sky(x,W,H2,'#3f6fb0','#a9d0ea');burst(x,W/2,H2*.42,W,30,'rgba(255,255,255,.1)','rgba(255,255,255,0)');
-    text(x,'STUDENT LOANS',W/2,H2*.13,W*.115,'#fff',800);text(x,'now a FAMILY plan!',W/2,H2*.21,W*.08,'#ffe39a',700);
-    // three hats: you, your children, their children
-    [[.5,.36,.2],[.25,.52,.14],[.74,.545,.1]].forEach(([a,b,r])=>{const s=W*r,X0=W*a,Y=H2*b;poly(x,'#141b26',[X0-s*.5,Y],[X0+s*.5,Y],[X0+s*.42,Y+s*.5],[X0-s*.42,Y+s*.5]);poly(x,'#26313f',[X0,Y-s*.42],[X0+s*1.05,Y],[X0,Y+s*.42],[X0-s*1.05,Y]);x.strokeStyle='#e0b13c';x.lineWidth=s*.06;x.beginPath();x.moveTo(X0,Y);x.lineTo(X0+s*.8,Y+s*.1);x.lineTo(X0+s*.8,Y+s*.65);x.stroke();blob(x,'#e0b13c',X0+s*.8,Y+s*.72,s*.07,s*.14)});
-    x.fillStyle='#f4efe2';x.fillRect(0,H2*.68,W,H2*.32);
-    text(x,'Learn today.',W/2,H2*.76,W*.09,'#23404f',700);text(x,'Your grandchildren',W/2,H2*.84,W*.085,'#23404f',600);text(x,'finish paying in 2091.',W/2,H2*.905,W*.085,'#b3261e',700)
-  }),
-  safe:ad([X-.03,2.3,.3],1.1,1.5,-PI/2,(x,W,H2)=>{
-    sky(x,W,H2,'#3f7563','#17332b');
-    text(x,'YOUR MONEY',W/2,H2*.14,W*.13,'#f4efe2',800);text(x,'IS SAFE HERE',W/2,H2*.23,W*.13,'#f4efe2',800);
-    // the pen, big as life, behind its chain
-    x.save();x.translate(W*.5,H2*.5);x.rotate(-.7);x.fillStyle=lit(x,'#ffd982','#a87818',0,-W*.05,0,W*.05);x.fillRect(-W*.3,-W*.045,W*.52,W*.09);x.fillStyle=lit(x,'#3a4a5c','#0f1720',0,-W*.05,0,W*.05);x.fillRect(-W*.3,-W*.048,W*.2,W*.096);poly(x,'#d5dadb',[W*.22,-W*.04],[W*.34,0],[W*.22,W*.04]);x.restore();
-    x.lineWidth=W*.026;for(let i=0;i<13;i++){x.strokeStyle=i%2?'#e4eaeb':'#98a4a7';x.beginPath();x.ellipse(W*(.06+i*.073),H2*(.42+.09*S(i*.5)+.012*i),W*.05,W*.028,i%2?.3:1.2,0,TAU);x.stroke()}
-    x.fillStyle='#e0b13c';rr(x,W*.4,H2*.5,W*.2,H2*.12,W*.03);x.strokeStyle='#d5dadb';x.lineWidth=W*.03;x.beginPath();x.arc(W*.5,H2*.5,W*.062,PI,TAU);x.stroke();blob(x,'#5a3f12',W*.5,H2*.55,W*.018,W*.018);x.fillStyle='#5a3f12';x.fillRect(W*.492,H2*.55,W*.016,H2*.035);
-    text(x,'(The pen is on a chain.)',W/2,H2*.78,W*.072,'#ffd27a',600);text(x,'Savings now earn 0.01%',W/2,H2*.87,W*.07,'#dff0e8',600);text(x,'before fees',W/2,H2*.93,W*.05,'#9fc0b2',500)
-  }),
-  retire:ad([X-.03,2.3,3],1.1,1.5,-PI/2,(x,W,H2)=>{
-    sky(x,W,H2,'#f9b85f','#f07f5a');ball(x,W/2,H2*.47,W*.21,'#fff6cf','#ffd274');
-    x.fillStyle=lit(x,'#3fa0a6','#1f6b78',0,H2*.48,0,H2*.64);x.fillRect(0,H2*.48,W,H2*.18);x.fillStyle='rgba(255,240,190,.55)';for(let i=0;i<7;i++)x.fillRect(W*(.5-.15+i*.012),H2*(.495+i*.018),W*(.3-i*.024),H2*.005);
-    x.fillStyle=lit(x,'#f3e0b2','#d8bb80',0,H2*.6,0,H2*.72);x.beginPath();x.ellipse(W/2,H2*.73,W*.8,H2*.13,0,0,TAU);x.fill();
-    // a desk on the beach, and you, still at it
-    x.fillStyle='#4a2a1a';x.fillRect(W*.27,H2*.56,W*.46,H2*.018);x.fillRect(W*.3,H2*.57,W*.025,H2*.1);x.fillRect(W*.675,H2*.57,W*.025,H2*.1);
-    x.fillStyle='#23282c';x.fillRect(W*.53,H2*.475,W*.16,H2*.07);x.fillRect(W*.6,H2*.54,W*.02,H2*.02);blob(x,'#d9a688',W*.4,H2*.46,W*.05,W*.055);blob(x,'#f4f1e8',W*.4,H2*.442,W*.055,W*.03);poly(x,'#5f8fb0',[W*.33,H2*.56],[W*.36,H2*.495],[W*.44,H2*.495],[W*.49,H2*.56]);
-    x.strokeStyle='#6b4a2c';x.lineWidth=W*.025;x.beginPath();x.moveTo(W*.88,H2*.66);x.quadraticCurveTo(W*.9,H2*.5,W*.83,H2*.38);x.stroke();for(let i=0;i<6;i++){const a=-2.9+i*.62;x.strokeStyle='#3f7a4a';x.lineWidth=W*.03;x.beginPath();x.moveTo(W*.83,H2*.38);x.quadraticCurveTo(W*.83+C(a)*W*.12,H2*.36+S(a)*W*.1,W*.83+C(a)*W*.2,H2*.41+S(a)*W*.07);x.stroke()}
-    text(x,'RETIRE EARLY!',W/2,H2*.13,W*.128,'#fff',800);text(x,'at 87',W/2,H2*.225,W*.12,'#fff3d0',800);
-    x.fillStyle=lit(x,'#23404f','#16303d',0,H2*.74,0,H2);x.fillRect(0,H2*.74,W,H2*.26);
-    text(x,'Ask about our plan:',W/2,H2*.81,W*.07,'#dfe9ec',500);text(x,'DON\'T.',W/2,H2*.925,W*.17,'#ffd27a',800)
   }),
   avo:ad([X-.03,2.75,5.65],1,.95,-PI/2,(x,W,H2)=>{
     sky(x,W,H2,'#f7efd9','#cfe0b4');burst(x,W/2,H2*.46,W,30,'rgba(255,255,255,.28)','rgba(255,255,255,0)');
@@ -368,19 +329,10 @@ const pictures={
     text(x,'NEW! RENT-TO-RENT',W/2,H2*.17,H2*.14,'#7d2a35',800);text(x,'Pay every month. Then keep paying.',W/2,H2*.29,H2*.07,'#4a2a1a',600);
     x.fillStyle='#7d2a35';x.fillRect(0,H2*.78,W,H2*.22);text(x,'After 30 years, it is still ours!',W/2,H2*.915,H2*.095,'#ffe39a',700)
   },900),
-  cloudy:ad([3.35,2.55,FRONT-.03],1.9,1.35,PI,(x,W,H2)=>{
-    sky(x,W,H2,'#5a6f86','#a9b8c4');cloud(x,W*.3,H2*.22,W*.1);cloud(x,W*.7,H2*.26,W*.09);
-    // an umbrella with nothing between the ribs
-    x.strokeStyle='#f4efe2';x.lineWidth=W*.012;x.beginPath();x.arc(W*.24,H2*.62,W*.15,PI,TAU);x.stroke();for(let i=0;i<5;i++){x.beginPath();x.moveTo(W*.24,H2*.62-W*.15);x.quadraticCurveTo(W*(.24+(i-2)*.05),H2*.62-W*.1,W*(.09+i*.075),H2*.62);x.stroke()}x.beginPath();x.moveTo(W*.24,H2*.62-W*.15);x.lineTo(W*.24,H2*.86);x.stroke();
-    for(let i=0;i<9;i++)coin(x,W*(.08+i*.045+.02*S(i*3)),H2*(.3+.09*(i%4)),W*.018);
-    text(x,'OVERDRAFT',W*.7,H2*.45,H2*.13,'#fff',800);text(x,'PROTECTION',W*.7,H2*.58,H2*.12,'#fff',800);
-    text(x,'It protects our right',W*.7,H2*.72,H2*.07,'#ffe39a',600);text(x,'to charge you $35.',W*.7,H2*.81,H2*.07,'#ffe39a',600);text(x,'It is not that kind of umbrella.',W*.7,H2*.93,H2*.045,'#e1e8ec',500)
-  },900),
   serve:{at:[0,2.36,TILL-.056],w:2.04,h:.25,px:[1020,125],draw:(x,W,H2)=>{x.fillStyle='#14080a';x.fillRect(0,0,W,H2);text(x,'NOW SERVING',W*.04,H2*.64,H2*.38,'#ff5a48',600,'left',W*.29);text(x,'0012',W*.475,H2*.75,H2*.7,'#ffb03a',700,'center',W*.2);text(x,'WAIT: 6 TO 8 YEARS',W*.96,H2*.61,H2*.28,'#ff5a48',600,'right',W*.33)}},
   number:{at:[1.72-S(.5)*.084,1.245,5.05+C(.5)*.084],w:.205,h:.158,ry:-.5,px:[390,300],draw:(x,W,H2)=>{x.fillStyle='#f6f3ea';x.fillRect(0,0,W,H2);text(x,'YOU ARE NUMBER',W/2,H2*.24,H2*.14,'#23303a',700);text(x,'8,412',W/2,H2*.66,H2*.42,'#b3261e',800);text(x,'Your time matters to someone',W/2,H2*.88,H2*.095,'#6a7378',500)}},
   app:{at:[-2.75,H+.53,TILL-.158],w:.95,h:.6,px:[760,480],draw:(x,W,H2)=>{sky(x,W,H2,'#ffffff','#dcebf0');text(x,'THIS WINDOW',W*.62,H2*.27,H2*.13,'#23404f',800);text(x,'IS NOW AN APP!',W*.62,H2*.43,H2*.12,'#2d7f86',800);text(x,'The app is down.',W*.62,H2*.62,H2*.09,'#b3261e',600);text(x,'Please visit a window.',W*.62,H2*.75,H2*.08,'#23404f',500);x.fillStyle='#1c2226';rr(x,W*.07,H2*.14,W*.2,H2*.72,W*.03);x.fillStyle='#9fd3e0';x.fillRect(W*.085,H2*.21,W*.17,H2*.56);text(x,':(',W*.17,H2*.55,H2*.2,'#23404f',800)}},
   vip:{at:[2.75,H+.53,TILL-.158],w:.95,h:.6,px:[760,480],draw:(x,W,H2)=>{sky(x,W,H2,'#2a2320','#120d0b');x.strokeStyle='#d8b04e';x.lineWidth=W*.012;x.strokeRect(W*.04,H2*.07,W*.92,H2*.86);text(x,'EXPRESS LANE',W/2,H2*.36,H2*.17,'#ffd98a',800);text(x,'Balances over',W/2,H2*.56,H2*.1,'#e8dcc0',500);text(x,'$10,000,000 only',W/2,H2*.72,H2*.12,'#ffd98a',700)}},
-  lunch:{at:[4.25,H+.53,TILL-.158],w:.8,h:.5,rz:-.03,px:[640,400],draw:(x,W,H2)=>{x.fillStyle='#f3dc6b';x.fillRect(0,0,W,H2);text(x,'Back in 5 min',W/2,H2*.42,H2*.2,'#23303a',700);text(x,'(since March)',W/2,H2*.68,H2*.14,'#6a5a20',500)}},
   small:{at:[3.485,1.0,3],w:.62,h:.2,ry:-PI/2,px:[620,200],draw:(x,W,H2)=>{x.fillStyle='#2f5a4c';x.fillRect(0,0,W,H2);text(x,'LOANS',W/2,H2*.5,H2*.42,'#ffd27a',800);text(x,'Please have a (small) seat',W/2,H2*.83,H2*.2,'#f4efe2',500)}},
   atm:{at:[X-.632,1.24,5.65],w:.62,h:.46,ry:-PI/2,px:[620,460],draw:(x,W,H2)=>{sky(x,W,H2,'#1b4a7a','#0c2440');text(x,'Take out YOUR money?',W/2,H2*.18,H2*.11,'#fff',700);[['Withdrawal fee','$7.50'],['Fee for being a fee','$3.00'],['Fee for reading this','$1.25']].forEach(([a,b],i)=>{text(x,a,W*.07,H2*(.36+i*.13),H2*.085,'#cfe3f4',500,'left');text(x,b,W*.93,H2*(.36+i*.13),H2*.09,'#ffd27a',700,'right')});x.fillStyle='#3b8a5a';rr(x,W*.06,H2*.74,W*.4,H2*.17,12);x.fillStyle='#3b8a5a';rr(x,W*.54,H2*.74,W*.4,H2*.17,12);text(x,'YES',W*.26,H2*.86,H2*.1,'#fff',800);text(x,'ALSO YES',W*.74,H2*.86,H2*.1,'#fff',800)}},
   atmtop:{at:[X-.632,1.73,5.65],w:.74,h:.27,ry:-PI/2,px:[740,270],draw:(x,W,H2)=>{x.fillStyle='#23404f';x.fillRect(0,0,W,H2);text(x,'CASH-ISH',W/2,H2*.66,H2*.52,'#ffd27a',800)}},
@@ -390,14 +342,10 @@ const pictures={
     text(x,'OUR SIMPLE FEES',W/2,H2*.145,H2*.11,'#fff',700);
     [['Having money','$4'],['Not having money','$35'],['Asking about fees','$12'],['This sign','$2']].forEach(([a,b],i)=>{const y=H2*(.35+i*.165);text(x,a,W*.06,y,H2*.098,'#23303a',500,'left',W*.64);text(x,b,W*.94,y,H2*.108,'#b3261e',700,'right')})
   }},
-  sticker:{at:[-4.25,H+.55,TILL-.108],w:.9,h:.54,rz:.05,px:[500,300],draw:(x,W,H2)=>{
-    x.fillStyle='#e0b13c';x.fillRect(0,0,W,H2);x.fillStyle='#23303a';x.fillRect(W*.03,H2*.05,W*.94,H2*.9);
-    text(x,'TOO BIG',W/2,H2*.4,H2*.29,'#ffd27a',800);text(x,'TO WAIT IN LINE',W/2,H2*.66,H2*.17,'#fff',700);text(x,'VIP counter coming soon',W/2,H2*.85,H2*.1,'#b8c4c8',500)
-  }},
   shut:{at:[1.45,H+.1,TILL+.133],w:.4,h:.14,ry:.1,px:[400,140],draw:(x,W,H2)=>{x.fillStyle='#f2efe6';x.fillRect(0,0,W,H2);text(x,'NEXT WINDOW',W/2,H2*.45,H2*.32,'#23303a',700);text(x,'(closed since 2008)',W/2,H2*.8,H2*.24,'#6a7378',500)}},
   ...bills('bill')
 };
-const ADS=['ad','loan','vote','coffee','grad','safe','retire','avo','rent','cloudy']; // the big ones, in a frame
+const ADS=['ad','loan','vote','avo','rent']; // the big ones, in a frame. There were ten: too many (Tyler)
 const walls=[[-X-1,-X,-9,9],[X,X+1,-9,9],[-X,X,FRONT-.05,FRONT+2],[-X,X,-9,TILL+.42],[-1.3,-1.2,.9,4.1],[1.2,1.3,.9,4.1],
   ...COLS.flatMap(z=>[-2.6,2.6].map(x=>[x-.3,x+.3,z-.3,z+.3])),
   [-X,-3,1.6,4.2],[2.85,X,2.05,3.95],[X-.62,X,5.2,6.1],[-4.15,-2.85,5.4,6.6],[1.55,1.9,4.9,5.25],[-X,-4.1,0,.65],[4.1,X,0,.65],[-X,-4.35,4.5,4.95],[1.65,X,6.4,FRONT],[-X,-1.65,6.4,FRONT]];

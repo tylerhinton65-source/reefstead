@@ -174,22 +174,23 @@ const lines=(a,b,st)=>{const n=Math.max(1,Math.round((b-a)/st));return Array.fro
 function badge(x,y,z,rx,ry,rz,r,cone){
   // painted steel like the rest, so weed takes to it no more than to the wing, but with no seams or rivets across it
   const flat=(g,...q)=>{const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,.8,.62);put(g,...q)};
+  // each layer stands a centimetre over the last one, or they flicker from far off
   tilt(x,y,z,rx,ry,rz,()=>{
     flat(disc(r,.012,28),'#f0e2bc',54,0,0,0,PI/2,0,0,.08);
-    flat(disc(r*.9,.014,28),'#0f4f63',54,0,0,.002,PI/2);
+    flat(disc(r*.9,.014,28),'#0f4f63',54,0,0,.012,PI/2);
     const s=new T.Shape,q=new T.Shape,n=small?16:32;
     if(!cone){
       for(let i=0;i<10;i++){const a=i/10*TAU,e=r*(i%2?.36:.8);i?s.lineTo(S(a)*e,C(a)*e):s.moveTo(0,e)}
-      flat(new T.ShapeGeometry(s),'#ffc928',54,0,0,.014,0,0,0,.14);
+      flat(new T.ShapeGeometry(s),'#ffc928',54,0,0,.032,0,0,0,.14);
       return
     }
     s.moveTo(0,-r*.74);s.lineTo(r*.34,r*.06);s.lineTo(-r*.34,r*.06);
-    flat(new T.ShapeGeometry(s),'#e89a3c',54,0,0,.012,0,0,0,.14);
+    flat(new T.ShapeGeometry(s),'#e89a3c',54,0,0,.03,0,0,0,.14);
     // the scoop, with a wavy edge where it has started to melt
     for(let i=0;i<=n;i++){const a=i/n*TAU,e=r*.4*(C(a)<-.2?1+.13*C(a*8):1);i?q.lineTo(S(a)*e,r*.28+C(a)*e*.92):q.moveTo(0,r*.28+e*.92)}
-    flat(new T.ShapeGeometry(q),'#ffa9c0',54,0,0,.016,0,0,0,.16);
-    flat(disc(r*.1,.012,12),RED,54,r*.04,r*.7,.016,PI/2);
-    if(!small)for(const e of[-1,1])box(r*.5,r*.03,.004,e*r*.02,-r*.17,.016,'#8a5220',{kd:47,rz:e*.9})
+    flat(new T.ShapeGeometry(q),'#ffa9c0',54,0,0,.044,0,0,0,.16);
+    flat(disc(r*.1,.012,12),RED,54,r*.04,r*.7,.048,PI/2);
+    if(!small)for(const e of[-1,1])box(r*.5,r*.03,.004,e*r*.02,-r*.17,.036,'#8a5220',{kd:47,rz:e*.9})
   })
 }
 function propeller(z,R,o){
@@ -292,7 +293,12 @@ function plane(o={}){
   if(!small&&!o.open)pole([.2,1.2,B?-2:-1.6],[.2,2.2,B?-2:-1.6],.02,.01,DARK,4)
 }
 // on its own wheels on a deck at y 0, tail down
-const stands=(o={})=>{const g=o.big?2.72:2.47;tilt(0,g*.985,0,-.17,0,0,()=>plane(o))};
+// how high her middle is, and how far she leans back, with both big wheels and the tail wheel on the deck
+const stance=(o={})=>{
+  const gy=o.big?-2.3:-2.05,L=1.05-(o.big?-5.95:-5.25),t=Math.atan2(-.68-gy,L)+Math.asin(.26/Math.hypot(gy+.68,L));
+  return[.42-gy*C(t)-1.05*S(t),-t]
+};
+const stands=(o={})=>{const[h,a]=stance(o);tilt(0,h,0,a,0,0,()=>plane(o))};
 /* a flying boat: a big slow plane with a ship for a body, which looked for people in the water. y 0 is the middle of her body.
    Her side is torn open behind the wing, so you can swim in and sit in front */
 const FB=[[9,.12,.35,-.1],[8.6,.62,.85,-.62],[7.6,1.05,1.25,-1.15],[6,1.32,1.5,-1.5],[3,1.42,1.62,-1.72],[0,1.42,1.66,-1.7],[-2.4,1.36,1.62,-1.5],[-5,1.12,1.5,-1.02],[-8,.72,1.35,-.35],[-10.6,.4,1.25,.2],[-11.6,.1,1.05,.6]];
@@ -498,7 +504,7 @@ function tractor(){ // the little tug that pushed planes about, front along +z
   // an exhaust, a can and a fire bottle
   pipe([[.6,.6,.3],[.68,.62,.2],[.7,1,.12],[.7,1.56,.1],[.72,1.64,.02]],.032,RUST,55,7);
   tilt(-.42,1.12,-1.27,0,.1,0,()=>{shell([[-.09,.15,.36,0],[.09,.15,.36,0]],OLIVE);box(.18,.03,.03,0,.39,0,OLIVE)});
-  put(lathe([[0,0],[.06,0],[.065,.03],[.065,.28],[.03,.34],[.03,.38],[0,.38]],14),RED,54,-.68,.9,-.2)
+  put(lathe([[0,0],[.06,0],[.065,.03],[.065,.28],[.03,.34],[.03,.38],[0,.38]],14),RED,54,-.68,.79,-.2)
 }
 function crane(){ // the lorry that lifted whole planes: a cab, a winch and a long lattice arm. Front along +z
   shell([[-2,.72,.98,.6],[0,.76,.98,.58],[2,.68,.98,.6]],GUN);
@@ -578,7 +584,7 @@ function subShell(){
   {const R=tw(5.88,.06),b=[7,8,9,10,11,12,13].map(i=>R[i]);rail(b,.8,GUN,9)}
   wire([0,8.4,6.4],[0,3.3,-20],.025,1.4);wire([0,9.2,7.4],[0,3.3,37.6],.025,.6);
   // a deck gun, planes and rudders, two screws
-  tilt(0,3.12,19,0,.35,0,()=>{put(lathe([[.7,0],[.7,.15],[.34,.3],[.3,.8],[0,.8]],16),GUN,54);tilt(0,1.05,0,-.12,0,0,()=>{box(.5,.45,1.1,0,0,-.2,GUN);pole([0,.05,.2],[0,.05,3.1],.13,.08,GUN,12);pole([0,.05,3],[0,.05,3.25],.12,.12,DARK,12)});for(const s of[-1,1])put(ring(.2,.02,16),PALE,55,s*.45,1.1,-.3,0,PI/2)});
+  tilt(0,3.12,19,0,.35,0,()=>{put(lathe([[.7,0],[.7,.15],[.34,.3],[.3,.8],[0,.8]],16),GUN,54);tilt(0,1.05,0,-.12,0,0,()=>{box(.5,.45,1.1,0,0,-.2,GUN);pole([0,.05,.2],[0,.05,3.1],.13,.08,GUN,12);pole([0,.05,3],[0,.05,3.25],.12,.12,DARK,12)});pole([-.45,1.1,-.3],[.45,1.1,-.3],.03,.03,GUN,7);for(const s of[-1,1]){put(ring(.2,.02,16),PALE,55,s*.45,1.1,-.3,0,PI/2);pole([s*.45,.91,-.3],[s*.45,1.29,-.3],.014,.014,PALE,5)}});
   for(const s of[-1,1]){
     foil([[s*.6,1.6,33.4,.09,.6],[s*3.3,1.1,33.1,.07,.6]],'#56646b',{uv:1});
     foil([[s*.4,1.8,-22.4,.09,0],[s*3,1.2,-22.8,.07,0]],'#56646b',{uv:1});
@@ -600,7 +606,7 @@ function subRooms(lamp){
   for(const z of[1.2,11.4,23.4]){
     const s=new T.Shape;s.absarc(0,0,SUB.r-.2,0,TAU);const h=new T.Path;h.ellipse(0,.02,.85,1.32,0,TAU);s.holes.push(h);
     const g=new T.ExtrudeGeometry(s,{depth:.14,bevelEnabled:false,curveSegments:seg(28)});put(g,'#8b9a94',54,0,0,z-.07);
-    put(ring(1,.08,30).scale(.88,1.36,1),GUN,54,0,.02,z);
+    put(ring(1,.1,30).scale(.88,1.36,1),GUN,54,0,.02,z);
     tilt(.95,.02,z+.1,0,-2.2,0,()=>{put(new T.CylinderGeometry(1,1,.1,seg(28)).scale(.85,1,1.32),'#7f8d88',54,.85,0,0,PI/2);put(ring(.3,.03,18),PALE,55,.85,0,.12)})
   }
   // control room: the periscope with its handles, wheels, dials, a chart table and one stool
@@ -608,7 +614,7 @@ function subRooms(lamp){
   tilt(0,.25,7.4,0,.5,0,()=>{box(.34,.5,.36,0,0,.12,GUN);for(const s of[-1,1])pole([s*.17,-.1,.12],[s*.62,-.12,.12],.035,.04,DARK,8);put(disc(.07,.12,10),DARK,56,-.07,.1,.34,PI/2);put(disc(.07,.12,10),DARK,56,.09,.1,.34,PI/2)});
   pole([.12,1.2,6.4],[.12,2.6,6.4],.12,.12,PALE,10);
   for(const s of[-1,1]){
-    for(let i=0;i<(small?3:6);i++){const z=2.6+i*1.35;tilt(s*2.02,.1+(i%2)*.5,z,0,-s*PI/2,0,()=>{put(disc(.24,.08,20),BRASS,55,0,0,0,PI/2);put(disc(.2,.1,20),WHITE,47,0,0,.005,PI/2);box(.02,.15,.01,.02,.05,.06,RED,{kd:47,rz:i})})}
+    for(let i=0;i<(small?3:6);i++){const z=2.6+i*1.35;tilt(s*2.02,.1+(i%2)*.5,z,0,-s*PI/2,0,()=>{pole([0,0,-.55],[0,0,0],.05,.05,GUN,7);put(disc(.24,.08,20),BRASS,55,0,0,0,PI/2);put(disc(.2,.1,20),WHITE,47,0,0,.005,PI/2);box(.02,.15,.01,.02,.05,.06,RED,{kd:47,rz:i})})}
     for(let i=0;i<4;i++){const z=3.2+i*1.9;pole([s*2.5,-.5,z],[s*1.75,-.5,z],.03,.03,GUN,5);put(ring(.24,.03,16),[RED,BRASS,PALE,RED][i],55,s*1.75,-.5,z,0,PI/2);if(!small)for(let j=0;j<3;j++)tilt(s*1.75,-.5,z,j*PI/3,0,0,()=>pole([0,-.24,0],[0,.24,0],.018,.018,GUN,4))}
   }
   box(1,.08,1.5,1.35,-.45,4.2,'#7a6a52',{kd:47});box(.9,.7,1.3,1.4,-.9,4.2,GUN);box(.75,.01,1.1,1.3,-.4,4.2,WHITE,{kd:47,ry:.1});
@@ -636,7 +642,7 @@ function subRooms(lamp){
     if(i==1)put(ball(.09,10).scale(1.2,.45,.8),'#c9a070',47,-1.36,-.35,z);
     if(i%2)put(lathe([[0,.01],[.055,0],[.06,.13],[.05,.13],[.045,.02],[0,.02]],10),['#7fa3a8',WHITE][i>>1],47,-1.28,-.39,z+.3)
   }
-  tilt(-1.55,-.39,14.75,0,.5,0,()=>{box(.5,.02,.5,0,0,0,'#c9b98c',{kd:47});for(let i=0;i<8;i++)for(let j=0;j<8;j++)if((i+j)%2)box(.055,.022,.055,(i-3.5)*.058,.001,(j-3.5)*.058,'#6b4a30',{kd:47});for(let i=0;i<9;i++)put(disc(.022,.03,8),i%2?DARK:RED,47,(Math.floor(hash(i,3)*8)-3.5)*.058,.025,(Math.floor(hash(i,8)*8)-3.5)*.058)});
+  tilt(-1.55,-.39,14.75,0,.5,0,()=>{box(.5,.02,.5,0,0,0,'#c9b98c',{kd:47});for(let i=0;i<8;i++)for(let j=0;j<8;j++)if((i+j)%2)box(.055,.026,.055,(i-3.5)*.058,.001,(j-3.5)*.058,'#6b4a30',{kd:47});for(let i=0;i<9;i++)put(disc(.022,.03,8),i%2?DARK:RED,47,(Math.floor(hash(i,3)*8)-3.5)*.058,.025,(Math.floor(hash(i,8)*8)-3.5)*.058)});
   // stove, sink and a coffee pot that was never once empty
   box(.75,.85,3.2,1.72,-.92,14.2,PALE);box(.8,.05,3.25,1.7,-.48,14.2,GUN,{kd:55});
   for(const z of[13.1,13.7])put(ring(.17,.025,16),DARK,55,1.62,-.45,z,PI/2);
@@ -655,13 +661,16 @@ function subRooms(lamp){
     // the curtain, pushed to one end
     pole([x-s*.42,y+.76,z-1.3],[x-s*.42,y+.76,z+1.3],.012,.012,BRASS,5);
     if(!small)for(let i=0;i<6;i++)box(.03,.58,.1,x-s*(.42+(i%2)*.04),y+.47,z+1.28-i*.085-q*.05,'#4b6a5e',{kd:47,ry:i%2?.5:-.5});
-    k.sp(.035,x+s*.3,y+.6,z-1.2,'#ffd9a0',1,1,1,1,8)
+    // a small reading light on the hull
+    const X=s*(Math.sqrt(2.54**2-(y+.6)**2)-.07);
+    put(disc(.05,.1,10),GUN,55,X+s*.05,y+.6,z-1.2,0,0,PI/2);
+    k.sp(.035,X,y+.6,z-1.2,'#ffd9a0',1,1,1,1,8)
   }
   for(const s of[-1,1])for(const z of[16.62,19.75,22.88])pole([s*1.36,f,z],[s*1.36,1.7,z],.035,.035,GUN,6);
   // three photographs, a pair of boots, a guitar
   for(let i=0;i<3;i++)box(.012,.16,.22,-1.32,.12+i*.24,16.6,i%2?'#c9b98c':WHITE,{kd:47,rz:(i-1)*.1,ry:PI/2});
   for(const e of[0,.2]){put(lathe([[0,0],[.07,0],[.075,.24],[.06,.24],[0,.05]],10),DARK,47,1.1,f+.02,19.8+e);box(.15,.07,.09,1.02,f+.05,19.8+e,DARK,{kd:47})}
-  tilt(1.16,f+.42,23.1,-.12,PI,.12,()=>{for(const[r,y]of[[.21,0],[.15,.27]])put(disc(r,.09,18),'#a8703a',47,0,y-.12,0,PI/2);put(disc(.06,.1,12),DARK,47,0,.02,0,PI/2);box(.05,.62,.03,0,.55,.02,'#5a3a26',{kd:47});box(.09,.14,.03,0,.9,.02,'#5a3a26',{kd:47});for(let i=0;i<4;i++)pole([-.015+i*.01,-.2,.06],[-.015+i*.01,.9,.045],.003,.003,PALE,3)});
+  tilt(1.16,f+.32,23.1,-.12,PI,.12,()=>{for(const[r,y]of[[.21,0],[.15,.27]])put(disc(r,.09,18),'#a8703a',47,0,y-.12,0,PI/2);put(disc(.06,.1,12),DARK,47,0,.02,0,PI/2);box(.05,.62,.03,0,.55,.02,'#5a3a26',{kd:47});box(.09,.14,.03,0,.9,.02,'#5a3a26',{kd:47});for(let i=0;i<4;i++)pole([-.015+i*.01,-.2,.06],[-.015+i*.01,.9,.045],.003,.003,PALE,3)});
   // aft: two long diesels with a walk between them
   for(const s of[-1,1]){
     box(1.05,1.25,7.4,s*1.32,-.75,-14.2,'#5f7f86');box(.8,.35,7,s*1.32,.05,-14.2,GUN);
@@ -673,6 +682,7 @@ function subRooms(lamp){
   for(let i=0;i<8;i++)tilt(-.5+i%4*.34,.4-Math.floor(i/4)*.45,-19.33,0,0,0,()=>{put(disc(.13,.04,14),BRASS,55,0,0,0,PI/2);put(disc(.105,.05,14),WHITE,47,0,0,.005,PI/2)});
   // and the reason it came
   tilt(-1.2,f,9.8,0,.4,0,()=>{put(lathe([[0,0],[.34,0],[.36,.9],[.3,1],[0,1.02]],16),PALE,54);for(const y of[.2,.8])put(ring(.36,.03,18),GUN,55,0,y,0,PI/2);box(.4,.22,.01,0,.5,.36,WHITE,{kd:47})});
+  for(const[x,z]of[[0,6.2],[0,26.2],[-.2,14.4],[0,19.8],[0,-14]])pole([x,2.04,z],[x,2.52,z],.045,.045,GUN,8);
   lamp(0,2.1,6.2,'#ff5648',1.5,9);lamp(0,2.05,26.2,'#cfe6ff',1.4,10);lamp(-.2,2.1,14.4,'#ffd9a0',1.6,8);lamp(0,2.1,19.8,'#ffd9a0',1.1,7);lamp(0,2.05,-14,'#ffd9a0',1.4,10)
 }
 function inSub(x,y,z){
@@ -692,7 +702,7 @@ function inSub(x,y,z){
   return z>30.7||Math.hypot(x,z-7.4)<.3
 }
 const api={use,tilt,by,put,box,lathe,ball,ring,disc,pole,pipe,wire,rail,loft,foil,sheet,lines,seg:n=>seg(n),
-  plane,stands,inPlane,flyingBoat,inBoat,boatIn,scout,inScout,badge,wheel,quad,single,bomb,torpedo,tractor,crane,shell,motor,SUB,subShell,subRooms,inSub,signs:[],
+  plane,stands,stance,inPlane,flyingBoat,inBoat,boatIn,scout,inScout,badge,wheel,quad,single,bomb,torpedo,tractor,crane,shell,motor,SUB,subShell,subRooms,inSub,signs:[],
   get k(){return k},get small(){return small},
   col:{NAVY,SKYB,GUN,GREY,PALE,RUST,DARK,RUBBER,BRASS,WHITE,YELLOW,RED,OLIVE,CANVAS}};
 return api})();
