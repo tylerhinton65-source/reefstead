@@ -113,8 +113,9 @@ async function camera(rate=5e7,w=W,h=H9){
     cv.width=w;
     cv.height=h;
     x.imageSmoothingQuality='high';
-    q.take=async(first,from=gl.domElement)=>{
-      x.drawImage(from,0,0,w,h);
+    // what: a canvas to film instead of the game (clips.js). play() passes the shot here, which is not a picture
+    q.take=async(first,what)=>{
+      x.drawImage(what instanceof HTMLCanvasElement?what:gl.domElement,0,0,w,h);
       const f=new VideoFrame(cv,{timestamp:Math.round(q.n*1e6/FPS),duration:Math.round(1e6/FPS)});
       q.enc.encode(f,{keyFrame:first||q.n%FPS==0});
       f.close();
