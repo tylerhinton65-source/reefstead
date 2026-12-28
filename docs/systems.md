@@ -313,7 +313,10 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 
 ## Hot vents (`js/vents.js` shapes, `js/game/vents.js` lava, smoke and rules, `SMOKERS`)
 - `VENTS` in `core.js` says where they are. Three looks are shared by all of them; only the hot ground is made for each vent, because it follows the sand.
-- Two small effects: `mLava` (seams in the ground and on the chimneys) and `mSmoke` (smoke and sparks). The graphics card moves everything, nothing is worked out per frame.
+- **Mostly rock, a little lava** (Tyler, Dec 28 2026). The ground is plates of cooled stone, and only a few cracks close to the chimneys glow. Loose stones lie on it (`stone`), and the tube worms and mussels sit on the cold rim.
+- The second number of `a` in `mLava` says what a corner belongs to: 0 the ground round a vent, .25 a pool or river (more of its cracks glow), 1 a chimney.
+- No plants on the hot ground: `tidyDecor` hides the home reef's there, `taken` in `main.js` keeps the far ones off.
+- Two small effects: `mLava` (the ground, its glowing cracks and those on the chimneys) and `mSmoke` (smoke and sparks). The graphics card moves everything, nothing is worked out per frame.
 - Chimneys are solid for the player (`SMOKERS.solid`). `WILDS.hot` keeps grass off the hot ground.
 
 - A geothermal plant (`geo`, `vent:1` in `TYPES`) stands over a vent without hiding it. `SMOKERS.open()` lists the free vents, `where()` is the hint with distance and direction, `marks()` puts them on the compass while you hold a plant. `vent`, the old city's power plant, does hide the vent.
@@ -578,7 +581,7 @@ Tyler, Dec 27 2026: "one other starter spot in a different biome". A bowl in Emb
 
 ## Ember Ridge (`js/game/embers.js`, `EMBERLIFE`)
 The barest region until Tyler asked to fill in the sparse ones (Dec 27 2026). It works like the Long Sands: every plant square on the ridge is one kind of small place (`PATCH`): a lava pool, basalt steps, a meadow of tube worms, dark coral, standing stones, or nothing. Steep squares stay bare. In every 3 by 3 squares one level spot can have a big pool with a stone arch over it (`bigOf`, about 60 in all; "Next lava pool" in dev mode travel shows them).
-- A pool is one small mesh that follows the ground, with the vents' lava effect. It sits in the square's own list (`c.big`) with an empty plant list, so `wilds.js` hides and drops it with the square.
+- A pool is one small mesh that follows the ground, with the vents' lava effect: mostly dark cooled plates, with veins of lava between them. It sits in the square's own list (`c.big`) with an empty plant list, so `wilds.js` hides and drops it with the square.
 - It keeps off level ground for bases, gardens, vents, landmarks and Hearth Hollow.
 
 ## Table Reefs (`js/game/mesas.js`, `MESALIFE`)
@@ -634,7 +637,7 @@ Sea life goes round the pod, rooms, city buildings and parked subs. `bulks()` li
 Big animals also steer round thin and tall things (`AROUND` in `game/fish.js`): solar cables, the boat's hull, dive line and anchor rope, the buoy's rope, towers, corals, rocks, monorail tracks and the ruins of Atlantis. `AROUND.lines` lists the ropes, once a second: a new rope needs a line there. `AROUND.top` says how high corals, rocks, tracks and ruins reach, so animals pass over them. `AROUND.course` picks the nearest free heading a few times a second (the whale looks 75 m ahead, because she turns slowly), and `AROUND.slip` is a slow slide when that was not enough. Dolphins and sharks also stop short of the walls of Atlantis, the palace and the library, and rise over them (`go` in `swimmers.js`), and none comes to a diver who is under a roof (`AROUND.indoors`). Where it is narrow the calf falls in line behind its mother. Kelp does not count, and small fish still go through ropes.
 
 ## The surface (`surface.js`)
-Waves, sky, stars, gulls, a buoy. No diving mask, no drops on the glass and no big bubbles over the view (Tyler, Dec 27 2026: nothing may cover the edges of the screen). `SURFACE.air` is true when your head is out. `SURFACE.level(x,z,t)` gives the water height.
+Waves, sky, stars, gulls, a buoy. No diving mask, no drops on the glass and no bubbles close to your eyes, also not when you jump in (Tyler, Dec 27 2026: nothing may cover the edges of the screen). `SURFACE.air` is true when your head is out. `SURFACE.level(x,z,t)` gives the water height.
 
 ### Sixty people (`js/neighbors.js` who, `NEIGHBORS`; `js/game/crowd.js`, `CROWD`; `js/game/spots.js`, `SPOTS`; `js/game/ways.js`, `WAYS`)
 Tyler, Dec 27 2026: a player who puts in the time must be able to have 50 people or more. The list holds 60: the 15 in `people.js`, then 45 in `neighbors.js`, where one entry is everything about a person (name, look, clothes, what they were, two greetings, a story in two parts). 24 have a head of their own. The others share one as brother or sister of somebody (`face`), in other clothes. Only add at the end: saves name people by their place.
@@ -661,11 +664,12 @@ Ready-made people from the Microsoft Rocketbox library (MIT, the notice is in ev
 - They are 6,700 to 9,800 triangles each, against about 100,000 for the Jerry made in code. Moving one costs about 0.1 ms.
 
 ## The opening at the office (`js/office.js`, `js/errands.js` and `js/marina.js` shapes, `js/game/intro.js` the story, `INTRO`)
-Tyler's idea (Dec 26 2026), instead of an intro video: a cubicle, Jerry's talk, an anger bar that always runs out, the rage quit, "JERRY!", quitting, the elevator. Then black, the bank (all your savings), black, the boat dealer's dock, and the radio in the dark on the way out: the hum, the five million dollars, the volunteers. No street (Tyler, Dec 26 2026). The office takes about 90 seconds and the rest about 90; keep the whole opening near three minutes and politically neutral.
+Tyler's idea (Dec 26 2026), instead of an intro video: a cubicle, Jerry's talk, an anger bar that always runs out, the rage quit, "JERRY!", quitting, the elevator. Then black, the bank (all your savings), black, the boat dealer's dock, and you drive your boat out to sea with the radio on: the hum, the five million dollars, the volunteers. No street (Tyler, Dec 26 2026). The office takes about 90 seconds and the rest about 90; keep the whole opening near three minutes and politically neutral.
 - **The story** is `play()`, one long function from top to bottom. `yield` waits a frame, `yield*wait(s)`, `yield*until(f)`, `yield*says(line)` wait for longer. Add a step by adding a line.
 - **Places:** `stage(name)` shows `office`, `bank` or `pier`, builds it the first time, and sets its light. The boat at the pier is the real one, copied from `SHIP.model`. The news in the bank is drawn again a few times a second.
 - **Up close:** the camera cuts off at 3 cm in here (`cam.near` in `begin`) and nothing fades near it (`uFade`). With the sea's own numbers, arms, walls and doors look cut open.
 - **The dock** (`js/marina.js`): Hank's shop on the beach, a long dock, Jerry's boat Annual Bonus, a skiff called Severance, and your boat across the end. No ads or joke signs here, and hardly any talk: Hank asks what you have, you pay with one click, the boat is yours (Tyler, Dec 28 2026). The beach (`LAND`, height from `ground`) is a mainland, not an island (Tyler). The two flags, American and Florida (Tyler), are cloth moved point by point in `step`. `SETS.pier` is `MARINA`. The sunlight's shadow box walks along with you. Bill the toucan (`js/toucan.js`, Tyler) sits on Hank's left shoulder and stares at you (`perch` in `js/game/intro.js`).
+- **The drive** (`js/game/drive.js`, `drive()` in the story; Tyler asked for it twice): the dock's own scene, with you in the captain's seat of the copied boat. A and D or the thumb stick steer, W is faster; hands off, she follows the buoys by herself, so nobody gets lost. It lasts as long as the radio talks, about 30 seconds, then it goes black and the game starts on the boat.
 - **People** are in `ROLES`, one line each, `real` for the ready-made ones: change the line to give someone another face. They get ready one after the other while you play.
 - **A scene of its own.** While `INTRO.on`, `frame()` in `main.js` runs `INTRO.step` instead of the sea, and `fx.of` is the scene to draw. It has copies of all the lights of the sea, so no effect is prepared twice: if a light is added to the game it is copied by itself. It stands at y = 100, above the water, so nothing grows algae.
 - **When it plays:** a save with `of:1` (`START_STORY`), until it is over. The game underneath is ready on the boat and nothing in it moves. Closing the game halfway starts the office again.
