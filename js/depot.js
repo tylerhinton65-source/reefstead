@@ -1,18 +1,20 @@
-/* The supply warehouse, the hatch on a roof, and the little drone that takes finds home. One global: DEPOTKIT.
-   The warehouse is a large room that comes furnished (`kit`, like the rooms in venues.js) with its own roof: a landing pad for the
-   sea drones, so nothing stands beside a door. What fills the shelves is in js/game/depot.js (DEPOT). */
+/* The two supply warehouses, the ore that lies in them, and the little drone that takes finds home. One global: DEPOTKIT.
+   A warehouse is a room that comes furnished (`kit`, like the rooms in venues.js) with its own roof: a landing pad for the sea drones,
+   so nothing stands beside a door. `depotS` is the small one, `depot` the big one. What fills the shelves is in js/game/depot.js (DEPOT). */
 const DEPOTKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{WHT,GRY,STL,DRK,COR,TEA,AMB}=MODELS.C;
 const{PIECES,ITEMS}=ROOMS,HUL='#dbe3e2',PET='#8399a0',PEARL='#e3e8e6',INK='#1d3a48',AQUA='#7feee2',WARM='#ffdfa8',GLOSS=21,RUBBER=18;
 const PAD=5.02,HIGH=5.3;             // how high the pad is above the floor, and the whole building
+const CREWS={depotS:3,depot:6};      // how many mine drones each warehouse has room for (Tyler, Dec 28 2026)
 const BAY=.75,ROWS=[.16,.94,1.72];   // a rack: how wide one bin is, and where the three shelves are
 const GOODS={iron:['Iron','#c2552f'],sand:['Sand','#e3c67c'],copper:['Copper','#2a9f83'],food:['Food','#7fb04a'],goods:['Goods','#d9789a']};
 
 /* ---------- the roof: a pad on a smooth stem, with four ribs that run down to the corners ---------- */
-function outside(k){
-  const R=3.6;
+// e: how far the walls are from the middle
+function outside(k,e){
+  const R=3.6,far=e*1.145;
   // a soft edge all the way round the roof
-  const e=4.98,q=.5,edge=[[0,e],[e-q,e],[e,e-q],[e,q-e],[e-q,-e],[q-e,-e],[-e,q-e],[-e,e-q],[q-e,e],[0,e]].map(([x,z])=>[x,R+.1,z]);
+  const q=.5,edge=[[0,e],[e-q,e],[e,e-q],[e,q-e],[e-q,-e],[q-e,-e],[-e,q-e],[-e,e-q],[q-e,e],[0,e]].map(([x,z])=>[x,R+.1,z]);
   k.pipe(edge,.15,HUL);
   k.pipe(edge.map(([x,y,z])=>[x*1.012,R-.12,z*1.012]),.03,TEA,1);
   k.la([[1.25,R-.02],[1.2,R+.1],[.86,R+.3],[.74,R+.62],[.86,R+.92],[1.3,R+1.16],[1.86,R+1.27],[2,R+1.33],[2.02,R+1.4],[1.96,R+1.45],[1.8,R+1.45],[1.76,PAD-.02],[0,PAD-.02]],0,0,0,HUL,0,56);
@@ -20,9 +22,10 @@ function outside(k){
   k.to(1.9,.045,0,PAD+.05,0,AMB,1,PI/2,0,TAU,64);
   k.to(.79,.03,0,R+.62,0,TEA,1,PI/2,0,TAU,48);
   for(let i=0;i<4;i++)k.at(0,0,0,PI/4+i*PI/2,()=>{
-    k.pipe([[0,R-.05,5.7],[0,R+.5,5],[0,R+.98,3.6],[0,R+1.24,1.95]],.13,HUL);
-    k.pipe([[0,R+.09,5.7],[0,R+.64,4.95],[0,R+1.12,3.58]],.025,COR);
-    k.la([[.3,0],[.3,.06],[.2,.12],[.14,.2]],0,R,5.62,PET,0,24);
+    const z=u=>1.95+(far-1.95)*u;
+    k.pipe([[0,R-.05,far],[0,R+.5,z(.81)],[0,R+.98,z(.44)],[0,R+1.24,1.95]],.13,HUL);
+    k.pipe([[0,R+.09,far],[0,R+.64,z(.8)],[0,R+1.12,z(.435)]],.025,COR);
+    k.la([[.3,0],[.3,.06],[.2,.12],[.14,.2]],0,R,far-.08,PET,0,24);
     k.lamp(0,PAD+.12,1.92,AMB,1.3)
   });
   k.fine(()=>{
@@ -35,28 +38,60 @@ function outside(k){
   })
 }
 
-/* ---------- a small hatch on a roof, for a base without a warehouse ---------- */
-function hatch(){
-  const k=new MODELS.Kit;
-  k.la([[.62,0],[.62,.05],[.52,.12],[.5,.17],[.44,.17],[.43,.1],[0,.1]],0,0,0,HUL,0,40);
-  k.to(.47,.025,0,.17,0,AMB,1,PI/2,0,TAU,44);
-  k.fine(()=>{
-    k.cy(.42,.42,.02,0,.105,0,'#4d646c',0,32);
-    for(let i=0;i<6;i++){const a=i/6*TAU;k.st([S(a)*.42,.12,C(a)*.42],[S(a+1.9)*.13,.12,C(a+1.9)*.13],.009,DRK,4)}
-  });
-  return k
+/* ---------- loose ore ----------
+   heap: a pile for a bin, 1.08 by 1.26 wide and .86 high, all stones, open underneath.
+   bundle: what a drone carries, stones in a net that hangs from a ring. y=0 is its underside */
+const hash=MODELS.hash,tint=(c,v)=>new T.Color(c).offsetHSL(0,0,v).getStyle();
+function stone(k,s,x,y,z,c,i,glow,fine){
+  k.add(new T.IcosahedronGeometry(s,fine?1:0),tint(c,(hash(i,9)-.55)*.16),glow,k.m(x,y,z,hash(i,4)*6,hash(i,5)*6,hash(i,6)*6,1+hash(i,7)*.35,.8+hash(i,8)*.25,1),13)
+}
+function heap(k,c,glow=.12,soft=false){
+  const W=1.08,D=1.26,nx=8,nz=10,top=(x,z)=>.84-Math.pow(Math.hypot(x*1.02,z*.92),1.7)*.95;
+  const p=[],ix=[];
+  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+    const x=(i/nx-.5)*W,z=(j/nz-.5)*D;
+    p.push(x,top(x,z)-(soft?0:.07)+(hash(i,j)-.5)*(soft?.03:.07),z)
+  }
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;ix.push(a,b,a+1,a+1,b,b+1)}
+  const g=new T.BufferGeometry;
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setIndex(ix);
+  g.computeVertexNormals();
+  k.add(g,tint(c,soft?0:-.09),glow,k.m(0,0,0),13);
+  // stones of every size, the big ones on top. Sand is a soft pile with a few lumps in it
+  for(let i=0;i<(soft?12:54);i++){
+    const u=(i+.5)/(soft?12:54),r=Math.sqrt(u),a=i*2.4,x=S(a)*r*.6*W/1.08,z=C(a)*r*.7,s=soft?.04+hash(i,3)*.05:.085+hash(i,3)*.085*(1.25-u*.5);
+    if(Math.abs(x)>W/2-.05||Math.abs(z)>D/2-.05)continue;
+    stone(k,s,x,top(x,z)-s*.15,z,c,i,glow,i%3==0)
+  }
+}
+function bundle(k,c,glow=.12){
+  const mid=.44,R=.41;
+  k.sp(R*.93,0,mid,0,tint(c,-.1),glow,1,.92,1,12);
+  for(let i=0;i<46;i++){
+    const y=1-(i+.5)/46*2,r=Math.sqrt(1-y*y),a=i*2.4,s=.085+hash(i,3)*.06;
+    stone(k,s,S(a)*r*R*.95,mid+y*R*.88,C(a)*r*R*.95,c,i,glow,i%2)
+  }
+  // the net: ropes that wind both ways round the stones and come together in a ring
+  const P=[[.05,-.03],[.33,.06],[.52,.3],[.54,.54],[.4,.8],[.17,.98],[.05,1.08]];
+  for(let i=0;i<9;i++)for(const w of[-1,1])k.pipe(P.map(([r,y],j)=>{const a=i/9*TAU+w*j*.22;return[S(a)*r,y,C(a)*r]}),.013,'#f3e7c8');
+  k.to(.075,.02,0,1.12,0,'#cdd5d3',0,0,0,TAU,18);
+  k.cy(.06,.06,.05,0,1.04,0,COR,0,12)
 }
 
 /* ---------- shelves with twelve bins ---------- */
-const spots=[];
-for(const y of ROWS)for(let i=0;i<4;i++)spots.push([(i-1.5)*BAY,y+.05,.02]);
-function rack(k,c){
-  const W=BAY*4+.1;
+// n: bins side by side, 4 on the long shelves and 2 on the short ones
+const spotsOf=n=>ROWS.flatMap(y=>Array.from({length:n},(_,i)=>[(i-(n-1)/2)*BAY,y+.05,.02]));
+const spots=spotsOf(4),few=spotsOf(2);
+function rack(k,c,n=4){
+  const W=BAY*n+.1;
   for(const s of[-1,1]){
     k.rb(.07,2.42,.86,.03,s*W/2,1.21,0,PEARL,0,0,GLOSS);
     k.bx(.012,2.2,.03,s*(W/2+.038),1.2,.3,AQUA,.95)
   }
-  k.bx(W-.06,2.3,.02,0,1.2,-.42,'#c4cbcb',0,0,0,0,0);
+  k.bx(W-.06,2.3,.02,0,1.2,-.42,'#8ea2a8',0,0,0,0,0);
+  // a soft light under every shelf falls on what is below it
+  for(const y of[ROWS[1],ROWS[2],2.42])k.bx(W-.16,.014,.05,0,y-.032,.3,WARM,.95);
   for(const y of[...ROWS,2.42]){
     k.rb(W,.05,.86,.02,0,y,0,PEARL,0,0,GLOSS);
     k.bx(W-.1,.02,.012,0,y,.434,y>2?WARM:c,y>2?.95:0)
@@ -64,9 +99,10 @@ function rack(k,c){
   k.bx(W,.12,.8,0,.07,0,INK);
   // the plate over the top, where js/game/depot.js writes what is in it
   k.rb(1.5,.34,.05,.05,0,2.64,.36,INK);
+  k.bx(1.4,.014,.012,0,2.455,.386,c,.8);
   for(const s of[-1,1])k.st([s*.5,2.44,.34],[s*.5,2.5,.34],.02,STL,8);
   // the bins: open boxes, a little lower in front
-  for(const[x,y,z]of spots){
+  for(const[x,y,z]of n==4?spots:few){
     k.bx(.66,.03,.7,x,y,z,GRY,0,0,0,0,GLOSS);
     k.bx(.66,.3,.025,x,y+.15,z-.35,GRY,0,0,0,0,GLOSS);
     for(const s of[-1,1])k.bx(.025,.3,.7,x+s*.33,y+.15,z,GRY,0,0,0,0,GLOSS);
@@ -93,12 +129,22 @@ function produce(){
 /* ---------- crates ---------- */
 function crate(k,x,y,z,w,h,d,c,ry=0){
   k.at(x,y,z,ry,()=>{
-    k.rb(w,h,d,.06,0,h/2,0,c,0,0,GLOSS);
-    for(const s of[-1,1])k.rb(.07,h+.025,d+.025,.03,s*w*.32,h/2,0,DRK,0,0,2);
+    const e=Math.min(.05,h*.12),lid=h*.24;
+    // a tub that narrows a little at the seam, a lid, and rubber corners
+    k.rb(w,h-lid-.02,d,.07,0,(h-lid-.02)/2,0,c,0,0,GLOSS);
+    k.rb(w-.05,.05,d-.05,.05,0,h-lid-.01,0,INK);
+    k.rb(w,lid,d,.07,0,h-lid/2,0,c,0,0,GLOSS);
+    for(const s of[-1,1])for(const q of[-1,1])k.rb(e*2.2,h+.012,e*2.2,e*.8,s*(w/2-e*.95),h/2,q*(d/2-e*.95),DRK);
     k.fine(()=>{
-      k.bx(w*.34,h*.34,.008,0,h*.55,d/2+.004,'#f4f1e6');
-      k.bx(w*.24,.02,.01,0,h*.62,d/2+.006,COR);
-      k.bx(w*.18,.014,.01,-w*.03,h*.5,d/2+.006,STL)
+      for(const s of[-1,1]){
+        // latches in front, a handle on each side
+        k.rb(w*.09,h*.2,.022,.008,s*w*.24,h-lid-.01,d/2+.006,STL,0,0,2);
+        k.pipe([[s*(w/2),h*.42,-d*.16],[s*(w/2+.03),h*.42,-d*.13],[s*(w/2+.03),h*.42,d*.13],[s*(w/2),h*.42,d*.16]],.012,DRK)
+      }
+      k.rb(w*.3,h*.26,.01,.012,0,h*.36,d/2+.004,'#f4f1e6');
+      k.bx(w*.22,.016,.006,0,h*.41,d/2+.011,COR);
+      k.bx(w*.16,.011,.006,-w*.03,h*.33,d/2+.011,STL);
+      k.bx(w*.07,.018,.006,0,h-lid*.5,d/2+.004,TEA,.9)
     })
   })
 }
@@ -116,9 +162,67 @@ function bay(k){
   k.fine(()=>{
     k.cy(.8,.8,.02,0,.405,0,'#4d646c',0,40);
     for(let i=0;i<16;i++){const a=i/16*TAU;k.sp(.016,S(a)*1.08,.075,C(a)*1.08,STL,0,1,.7,1,6)}
-    // a small panel to read
-    k.at(0,0,0,PI/4,()=>{k.rb(.42,.3,.05,.03,0,.72,1.02,INK);k.bx(.34,.2,.01,0,.73,1.048,TEA,.7);k.st([0,.3,1],[0,.6,1.01],.03,STL,8)})
+  });
+  // a desk with a screen: a map of the mines, and how full the stores are
+  k.at(0,0,0,PI/4,()=>{
+    k.la([[.17,0],[.17,.03],[.07,.08],[.055,.62],[.1,.74],[0,.74]],0,.0,1.24,PEARL,0,28,GLOSS);
+    const o=k.o;
+    k.o=o.clone().multiply(k.m(0,.86,1.22,.62));
+    k.rb(.66,.045,.44,.05,0,0,0,PEARL,0,0,GLOSS);
+    k.rb(.6,.012,.38,.03,0,.026,0,'#0c2a34',0,.25);
+    k.fine(()=>{
+      for(const[r,g]of[[.15,.75],[.1,.6],[.05,.9]])k.to(r,.0035,-.1,.035,0,AQUA,g,PI/2,0,TAU,40);
+      for(const[x,z,c]of[[-.18,.07,AMB],[-.04,-.1,AMB],[-.1,0,WARM]])k.sp(.011,x,.036,z,c,1,1,.4,1,10);
+      for(let i=0;i<4;i++)k.bx(.022,.004,.05+hash(i,7)*.16,.12+i*.045,.035,.13-(.05+hash(i,7)*.16)/2,['#e0784f','#e3c67c','#3fbf9f','#8fd14f'][i],.8);
+      for(let i=0;i<3;i++)k.cy(.018,.018,.014,.24,.034,-.13+i*.05,[COR,TEA,AMB][i],.4,14)
+    });
+    k.o=o
   })
+}
+/* the small one, for a corner: a slimmer tube with its screen on the collar */
+function bayS(k){
+  k.la([[.62,0],[.62,.05],[.57,.1],[.54,.36],[.56,.41],[.53,.45],[.46,.45],[.45,.41],[0,.41]],0,0,0,PEARL,0,40,GLOSS);
+  k.to(.565,.014,0,.3,0,AQUA,.95,PI/2,0,TAU,48);
+  k.la([[.44,2.98],[.57,2.98],[.59,2.9],[.55,2.68],[.5,2.62],[.44,2.64]],0,0,0,PEARL,0,40,GLOSS);
+  k.to(.53,.013,0,2.67,0,WARM,.95,PI/2,0,TAU,48);
+  k.cy(.45,.45,.02,0,2.96,0,'#4d646c',0,32);
+  k.gl(new T.CylinderGeometry(.48,.48,2.2,36,1,true),k.m(0,1.54,0));
+  for(let i=0;i<4;i++){const a=i*PI/2;k.st([S(a)*.45,.42,C(a)*.45],[S(a)*.45,2.72,C(a)*.45],.016,STL,8)}
+  k.fine(()=>k.at(0,0,0,PI/4,()=>{
+    k.rb(.34,.24,.04,.04,0,1.18,.54,INK);
+    k.bx(.28,.17,.006,0,1.18,.563,'#0c2a34',.25);
+    for(let i=0;i<3;i++)k.bx(.05,.04+i*.035,.006,-.08+i*.08,1.12+(.04+i*.035)/2,.568,['#e0784f','#e3c67c','#3fbf9f'][i],.85);
+    k.st([-.12,1.18,.5],[-.12,1.18,.44],.015,STL,8);
+    k.st([.12,1.18,.5],[.12,1.18,.44],.015,STL,8)
+  }))
+}
+
+/* ---------- what is built into the big one: painted lanes, a crane under the ceiling, lights over the shelves ---------- */
+function inside(k){
+  const y=.006,LINE='#eaa93a';
+  // a dark mat round the station inside a striped ring, and corner marks where the crates stand
+  k.la([[1.6,y-.004],[1.6,y],[1.14,y],[1.14,y-.004]],0,0,0,'#4f656d',0,72,RUBBER);
+  k.la([[1.86,y-.004],[1.86,y],[1.62,y],[1.62,y-.004]],0,0,0,'#2c4049',0,72);
+  k.fine(()=>{
+    for(let i=0;i<28;i++)k.at(0,0,0,i/28*TAU,()=>k.at(0,y+.003,1.74,.62,()=>k.bx(.13,.004,.25,0,0,0,LINE)));
+    for(const[x,z]of[[-4.02,-4.02],[4.05,-3.95],[4.02,4.02]])for(const s of[-1,1])for(const q of[-1,1]){
+      if(Math.abs(x+s*.72)>4.7||Math.abs(z+q*.72)>4.7)continue;
+      k.bx(.3,.004,.05,x+s*.59,y,z+q*.72,LINE);
+      k.bx(.05,.004,.3,x+s*.72,y,z+q*.59,LINE)
+    }
+  });
+  // the crane: two rails, a bridge between them, and a grab that holds a crate
+  for(const s of[-1,1]){
+    k.bx(9.2,.12,.07,0,2.8,s*3.08,PET);
+    k.bx(9.2,.03,.16,0,2.735,s*3.08,STL,0,0,0,0,2);
+    k.fine(()=>{for(let i=0;i<5;i++)k.cy(.03,.03,.14,-4.2+i*2.1,2.92,s*3.08,STL,0,10)})
+  }
+  k.at(2.55,0,0,0,()=>{
+    k.rb(.3,.16,6.3,.05,0,2.62,0,COR,0,0,GLOSS);
+    for(const s of[-1,1]){k.rb(.44,.14,.24,.04,0,2.69,s*3.08,DRK);k.bx(.31,.03,.5,0,2.62,s*2.6,'#f4f1e6')}
+    k.rb(.46,.2,.5,.05,0,2.5,1.0,PEARL,0,0,GLOSS);
+    k.lamp(0,2.38,1.0,AMB,.5)
+  });
 }
 
 /* ---------- the little drone: a smooth body, two fans, and a case in its grip ---------- */
@@ -149,7 +253,9 @@ function courier(){
 /* ---------- the pieces ---------- */
 const H=PI/2;
 for(const t in GOODS)ITEMS['rack'+t]={n:GOODS[t][0]+' shelves',w:3.2,d:.92,h:2.82,mk:k=>rack(k,GOODS[t][1]),fit:g=>DEPOT.fill(t,g)};
+for(const t of['iron','sand','copper'])ITEMS['bins'+t]={n:'Small '+GOODS[t][0].toLowerCase()+' shelves',w:1.6,d:.92,h:2.82,mk:k=>rack(k,GOODS[t][1],2),fit:g=>DEPOT.fill(t,g,few)};
 Object.assign(ITEMS,{
+  sbay:{n:'Small delivery station',w:1.24,d:1.24,h:2.98,round:1,mk:bayS,dyn:[{mk:k=>crate(k,0,0,0,.5,.36,.4,'#d9622f'),an(){}}],fit:g=>{g.userData.an[0][0].position.y=.42}},
   dbay:{n:'Drone delivery station',w:2.3,d:2.3,h:2.98,round:1,mk:bay,dyn:[{mk:k=>crate(k,0,0,0,.78,.5,.6,'#d9622f'),an(){}}],fit:g=>{g.userData.an[0][0].position.y=.42}},
   cratest:{n:'Stack of crates',w:1.1,d:.9,h:1.42,mk(k){crate(k,0,0,0,1.06,.56,.82,'#d9622f');crate(k,-.04,.57,0,.86,.46,.68,PEARL,.1);crate(k,.08,1.04,.02,.54,.34,.46,'#2a9f83',-.3)}},
   cart:{n:'Trolley',w:.8,d:1.2,h:1.1,mk(k){
@@ -160,10 +266,12 @@ Object.assign(ITEMS,{
     crate(k,0,.29,.08,.6,.4,.5,'#d9622f',.06)
   }}
 });
-PIECES.depot={n:'Supply warehouse',w:2,d:2,shell:'roomL',high:HIGH,open:1,kit:[['rackiron',0,-4.2,0],['rackcopper',-4.2,0,H],['racksand',4.2,0,-H],['rackfood',0,4.2,PI],['dbay',0,0,0],
+PIECES.depotS={n:'Small warehouse',w:1,d:1,shell:'roomS',high:HIGH,open:1,add:k=>outside(k,2.48),kit:[['binsiron',1.42,-1.76,0],['binscopper',-1.42,1.76,PI],['binssand',1.42,1.76,PI],
+  ['sbay',-1.5,-1.5,0]]};
+PIECES.depot={n:'Big warehouse',w:2,d:2,shell:'roomL',high:HIGH,open:1,add:k=>outside(k,4.98),in:inside,kit:[['rackiron',0,-4.2,0],['rackcopper',-4.2,0,H],['racksand',4.2,0,-H],['rackfood',0,4.2,PI],['dbay',0,0,0],
   ['cratest',-4.05,-4.1,.0],['cart',4.1,-3.95,0],['cratest',4.05,4.1,PI],['snake',-4.15,4.15,0]]};
-VENUES.FLOOR.depot=['#aeb9ba',RUBBER];
-Object.assign(VENUES.COST,{rackiron:[2,0,0],racksand:[2,0,0],rackcopper:[2,0,0],rackfood:[2,0,0],rackgoods:[2,0,0],dbay:[2,2,2],cratest:[1,0,0],cart:[1,0,0]});
-VENUES.TABS.store=['Warehouse','rackiron','racksand','rackcopper','rackfood','rackgoods','dbay','cratest','cart'];
-return{PAD,HIGH,GOODS,spots,outside,hatch,produce,courier}
+VENUES.FLOOR.depot=VENUES.FLOOR.depotS=['#8d9ea3',RUBBER];
+Object.assign(VENUES.COST,{rackiron:[2,0,0],racksand:[2,0,0],rackcopper:[2,0,0],rackfood:[2,0,0],binsiron:[1,0,0],binssand:[1,0,0],binscopper:[1,0,0],sbay:[0,0,1],rackgoods:[2,0,0],dbay:[2,2,2],cratest:[1,0,0],cart:[1,0,0]});
+VENUES.TABS.store=['Warehouse','rackiron','racksand','rackcopper','rackfood','rackgoods','dbay','binsiron','binssand','binscopper','sbay','cratest','cart'];
+return{PAD,HIGH,CREWS,GOODS,spots,heap,bundle,produce,courier}
 })();

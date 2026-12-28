@@ -4,7 +4,7 @@
    sky.rad(angle, floor) is how far out the glass is. Doors stay where they are: `rho` in js/skyline.js bends the glass out to them. */
 const SPIRES=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
-const{hash,C:{RED}}=MODELS,{PIECES}=ROOMS,{STYLE,band,sheet,round,rod,inCut,terrace,tower}=SKYKIT;
+const{hash,C:{RED}}=MODELS,{PIECES}=ROOMS,{STYLE,band,sheet,round,rod,inCut,BESIDE,terrace,tower}=SKYKIT;
 const PEARL='#dfe6e5',SILVER='#b4c0c3',WARM='#ffd9a0',GLOW='#fff0d4',ICE='#a8f4ff',MINT='#7ff0d0',ROSE='#ffb39a';
 const TURN=.36,WAIST=4.9,FINS=14,RIBS=12; // how far each floor turns, and the short side of the twisting tower
 const slim=n=>Math.max(4.5,7.15-.45*n);
@@ -45,7 +45,7 @@ function rib(k,s,cuts,sp,a,b,r,c,seg,g=0,off=OUT){
 STYLE.wide={line:MINT,pale:1,sides:96,posts:16,
   bars:()=>Array.from({length:32},(_,i)=>(i+.5)/32),
   frame(k,s,cuts){
-    for(let i=0;i<32;i++){const[x,z,a]=round(s,(i+.5)/32,.2);if(!inCut(cuts,x,z))k.bx(.1,3.62,.4,x,1.5,z,PEARL,0,a,0,0,0)}
+    for(let i=0;i<32;i++){const[x,z,a]=round(s,(i+.5)/32,.2);if(!inCut(cuts,x,z,BESIDE))k.bx(.1,3.62,.4,x,1.5,z,PEARL,0,a,0,0,0)}
   },
   roof(k,s,L){
     terrace(k,s,L,null,[],MINT);
