@@ -89,15 +89,15 @@ function lack(){
 
 /* ---- their cards, at the top of the people panel ---- */
 const st=document.createElement('style');
-st.textContent=`#crew .guests{margin:12px 12px 0}#crew .guests:last-child{margin-bottom:12px}#crew .guests h3{color:var(--gold);margin:0 4px}
+st.textContent=`#crew .asks{margin:12px 12px 0}#crew .asks:last-child{margin-bottom:12px}#crew .asks h3{color:var(--gold);margin:0 4px}
 #crew .guest{display:grid;grid-template-columns:84px 1fr;gap:4px 12px;margin-top:8px;padding:10px 12px;border-radius:9px;background:var(--well);box-shadow:inset 0 1px 3px #000a,0 1px #ffffff1c}
 #crew .guest img,#crew .guest>i{grid-row:1/3;width:84px;height:84px;border-radius:8px;object-fit:cover;background:#02141c}
-#crew .guest p.q{color:var(--ink);font-style:italic}#crew .guest .do{display:flex;gap:8px;margin-top:6px}#crew .guest .do button,#crew .guests>button{padding:7px 16px;font-size:16px;min-height:40px}
-#crew .guests>button{margin-top:8px}#bCrew.asks:after{content:'';position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--gold,#ffd15c);box-shadow:0 0 0 2px #03202c}`;
+#crew .guest p.q{color:var(--ink);font-style:italic}#crew .guest .do{display:flex;gap:8px;margin-top:6px}#crew .guest .do button,#crew .asks>button{padding:7px 16px;font-size:16px;min-height:40px}
+#crew .asks>button{margin-top:8px}#bCrew.asking:after{content:'';position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--gold,#ffd15c);box-shadow:0 0 0 2px #03202c}`;
 document.head.append(st);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 function panel(){
-  const b=el('div','guests');
+  const b=el('div','asks');
   if(!ask.length){
     const w=word();
     b.hidden=!w;
@@ -106,7 +106,7 @@ function panel(){
   }
   b.append(el('h3','',ask.length>1?'They would like to live here':'Somebody would like to live here'));
   for(const id of ask){
-    const w=who(id),T=TALES.of(id),pic=STORIES.face({w,i:ALL.indexOf(w)}),c=el('div','guest'),im=el(pic?'img':'i'),t=el('div'),go=el('div','do'),y=el('button','go','Accept'),n=el('button','','Turn down');
+    const w=who(id),T=TALES.of(id),pic=STORIES.face({w,i:ALL.indexOf(w)}),c=el('article','guest'),im=el(pic?'img':'i'),t=el('div'),go=el('div','do'),y=el('button','go','Accept'),n=el('button','bad','Turn down');
     if(pic){im.src=pic;im.alt=w.n}
     t.append(el('h3','',w.n),el('p','',T.was),el('p','q',`"${T.hi[0]}"`));
     y.setAttribute('aria-label',`Accept ${w.n}`);

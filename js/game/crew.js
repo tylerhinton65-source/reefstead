@@ -176,7 +176,7 @@ addEventListener('keydown',e=>{
 });
 function step(dt){
   const show=(COLONY.here||GUESTS.busy)&&G.story,ask=GUESTS.ask.length>0;
-  if(btn.classList.contains('asks')!=ask)btn.classList.toggle('asks',ask);
+  if(btn.classList.contains('asking')!=ask)btn.classList.toggle('asking',ask);
   if(btn.hidden==show)btn.hidden=!show;
   if(!open)return;
   if(!show)return toggle(false);
