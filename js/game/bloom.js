@@ -65,7 +65,7 @@ const PLANTS={
         p.setXYZ(j,C(a)*x+S(a)*o,y+Math.abs(u)*.05*t,-S(a)*x+C(a)*o)
       }
       g.computeVertexNormals();
-      k.add(g,(x,y,z)=>tone.setScalar(.4+1.35*Math.max(0,y)+.25*Math.hypot(x,z)),.05,null,10)
+      k.add(g,(x,y,z)=>tone.setScalar(.4+1.35*Math.max(0,y)+.25*Math.hypot(x,z)),.05,null,0)
     }
   }),
   daisy:make((k,hi)=>{
