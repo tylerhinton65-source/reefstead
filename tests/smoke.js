@@ -24,7 +24,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     L.leave();want(!F.fx.of&&!H.contains('alive')&&specks.parent==F.scene,'the sea is not back');[cam.near,cam.far,U.uRoom.value,F.fx.aoOn].forEach((v,i)=>want(v==was[i],'not put back: '+i));return{fail:wrong.join(', ')}`);
   await p.evaluate("document.getElementById('goSand').click();document.getElementById('boot').style.display='none'");
   // the ready-made people are fetched when somebody asks for them, which takes real time: get them all now
-  await p.evaluate('window.EVERY=[...CAST.SUITED,"jerry","nora","teller","dealer"];window.CLOTHES=["tee","hood","bed","swim","tank","shorts"].flatMap(k=>[k+"m",k+"f"]);[...EVERY,...CLOTHES].map(CAST.get)');await p.waitForFunction('[...EVERY,...CLOTHES].map(CAST.get).every(v=>v)',null,{timeout:90000,polling:100}).catch(()=>bad.push(tag+': the people never loaded'));
+  await p.evaluate('window.EVERY=[...CAST.SUITED,"jerry","nora","teller","dealer"];window.CLOTHES=["tee","hood","bed","swim","tank","shorts","gym","dress"].flatMap(k=>[k+"m",k+"f"]).filter(k=>k!="gymm"&&k!="dressm");[...EVERY,...CLOTHES].map(CAST.get)');await p.waitForFunction('[...EVERY,...CLOTHES].map(CAST.get).every(v=>v)',null,{timeout:90000,polling:100}).catch(()=>bad.push(tag+': the people never loaded'));
   // the first eleven: an old save with twelve opens without the one who left, and the last one keeps what was theirs
   await run('cast saves',`const was=F.dump(),o={v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,kit:1},T=[0,1,2,3,4,5,6,7,8,9,10,11];F.load({...o,co:{v:1,tot:T,nd:[]}});const a=F.COLONY.L.map(c=>c.w.id+c.total).join(),d=F.dump();F.load(d);const b=F.COLONY.L.map(c=>c.w.id+c.total).join();
     F.load(was);return{a,fail:!/freya9,bo11$/.test(a)?'the last ones are wrong':a!=b?'saved again it is '+b:0}`);
@@ -32,11 +32,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const w of[...PEOPLE.WHO,...PEOPLE.MORE]){if(!CAST.SUITED.has(w.id))continue;for(let i=0;i<9&&!FOLK.ready(w);i++)for(let t=performance.now();performance.now()-t<13;);const r=FOLK.rig(w),c={i:n++,w,r,p:new THREE.Vector3(0,9,0),yaw:1,speed:1,stride:0,legs:[],task:{up:.5}};r.g.visible=true;if(!r.skin){wrong.push(w.id+' is the old one');continue}
       for(const q of P){c.pose=q;c.out=q=='swim'||q=='cut';FOLK.wear(r,c.out);for(let i=0;i<40;i++){c.stride+=1/30;FOLK.pose(c,1/30,i/30)}r.g.updateMatrixWorld(true);
         const y=b=>r.skin.j[b].matrixWorld.elements[13]-9,low=Math.min(y('L_Toe0'),y('R_Toe0')),top=y('Head');if(!isFinite(low+top))wrong.push(w.id+' '+q+' is lost');if(!c.out&&!['soak','sleep','crawl'].includes(q)&&(low<-.12||low>.35))wrong.push(w.id+' '+q+' has feet at '+low.toFixed(2));if(/stand|walk|eat|desk|shop/.test(q)&&(top<1.25||top>1.8))wrong.push(w.id+' '+q+' has the head at '+top.toFixed(2))}
-      for(const k of['tee','hood','bed','swim','tank','shorts','suit'])if(!CAST.wear(r.skin,w,k)||r.skin.body.geometry.groups.length<2)wrong.push(w.id+' has no '+k);
+      for(const k of['tee','hood','bed','swim','tank','shorts','gym','dress','suit'])if(!CAST.wear(r.skin,w,k)||r.skin.body.geometry.groups.length<2)wrong.push(w.id+' has no '+k);
       F.scene.remove(r.g)}
     // what they put on: at work, at home, in the water, in bed, outside
     const W=(c,k)=>{const g=WARDROBE.wish({w:PEOPLE.WHO[0],...c},99);if(g!=k)wrong.push('wears '+g+', not '+k)};
-    W({pose:'stand',out:true},'suit');W({pose:'desk',task:{job:'farm'}},'suit');W({pose:'sit',task:{job:'care'}},'tee');W({pose:'sit',i:1,task:{job:'care'}},'tank');W({pose:'sit',i:1,nights:1,task:{job:'care'}},'tee');W({pose:'sit',wear:'shorts',task:{job:'farm'}},'shorts');W({pose:'soak',task:{job:'care'}},'swim');W({pose:'sleep'},'bed');W({pose:'cut',task:{job:'care',pose:'cut'}},'suit');
+    W({pose:'stand',out:true},'suit');W({pose:'desk',task:{job:'farm'}},'suit');W({pose:'sit',task:{job:'care'}},'tee');W({pose:'sit',i:1,task:{job:'care'}},'tank');W({pose:'sit',i:1,nights:1,task:{job:'care'}},'tee');W({pose:'run',task:{job:'care'}},'gym');W({pose:'sit',wear:'shorts',task:{job:'farm'}},'shorts');W({pose:'soak',task:{job:'care'}},'swim');W({pose:'sleep'},'bed');W({pose:'cut',task:{job:'care',pose:'cut'}},'suit');
     return{people:n,fail:wrong.slice(0,6).join(', ')}`);
   await run('city',`go(2);return{buildings:F.city.b.length}`);
   await run('swim',`F.diveIn();go(1);return{y:+D.p.y.toFixed(1)}`);
@@ -573,6 +573,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     }
     // nothing in a curved shop may come out through its back wall
     for(const t in ITEMS)if(/7$/.test(t)&&ITEMS[t].built)for(const j of['a','b']){const g=itemB(t)[j];if(!g)continue;const p=g.attributes.position.array,d=t=='bar7'||SHOPS.KINDS[t]?SHOPS.KINDS[t].o:{R:6.95,D:2.7};let most=0;for(let i=0;i<p.length;i+=3)most=Math.max(most,Math.hypot(p[i],d.R-d.D/2-p[i+2])-d.R);want(most<.08,t+' sticks '+most.toFixed(2)+' out of its back')}
+    // the photographs for the film, the television and the posters: all are taken, none is empty, and they need no new effect
+    {const n=gl.info.programs.length,ids=Object.keys(STUDIO.SETS);for(const q of ids)STUDIO.get(q);let i=0;while(STUDIO.step()&&++i<400);const x=document.createElement('canvas').getContext('2d',{willReadFrequently:true});x.canvas.width=x.canvas.height=40;
+      for(const q of ids){const L=STUDIO.get(q);if(!L){want(0,'no photograph of '+q);continue}want(L.length==STUDIO.SETS[q].n,q+' has '+L.length+' pictures');x.clearRect(0,0,40,40);x.drawImage(L[0],0,0,40,40);const d=x.getImageData(0,0,40,40).data;let on=0;for(let j=3;j<d.length;j+=4)on+=d[j]>60;want(on>60,'the photograph of '+q+' is empty: '+on)}
+      want(gl.info.programs.length==n,'the photographs made '+(gl.info.programs.length-n)+' new effects');
+      for(let t=0;t<REELS.LOOP;t+=3.5)REELS.draw(x,t);for(let t=0;t<9;t+=2)REELS.tele(x,t);want(REELS.posters().ready,'the posters wait for a picture')}
     // swimmers in the big pool stay in the water
     for(let i=0;i<4;i++)for(let d=0;d<30;d+=.4){const[x,z]=ITEMS.upool.lap(i,d);want(ITEMS.upool.arc(x,z,-.55),'swimmer '+i+' leaves the big pool')}
     D.dry=false;return{got:JSON.stringify(got),fail:wrong.join('; ')}`);
@@ -675,6 +680,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     s.cv=null;s.home=true;s.wait=5;berth(s,s.m.position);
     return{trips,back,looks,ms:+ms.toFixed(1),fail:hit?'a sub drove through '+hit:trips<24?'only '+trips+' ways found in '+looks+' looks':!stopped?'it did not stop for a new tower':0}`);
   // a finished city from an older plan: made anew in the same save, or beside it, and never touched once you have built on it
+  // the great tree changes bunch by bunch, and the whole crown is there at every distance
+  await run('finished city, great tree',`const wrong=[],q=F.base.it.find(q=>q.t=='bigtree');if(!q)return{fail:'no great tree'};
+    const c=F.cam,at=c.position.clone(),[petals,turn]=q.g.userData.an[q.g.userData.an.length-1],seen=[];
+    for(const d of[8,18,20,24,30,45,50,58,90]){c.position.set(q.x+d,q.y+4,q.z);turn(petals,3);const L=q.g.children.filter(o=>o.visible&&o.material==mLeaf&&o!=petals),n=L.reduce((s,o)=>s+Math.min(o.geometry.drawRange.count,o.geometry.index.count)/3,0);
+      if(!L.length||n<12000||n>100000)wrong.push(d+' m: '+n+' leaves in '+L.length);seen.push(Math.round(n/1000))}
+    c.position.copy(at);turn(petals,3);if(seen[0]<=seen[8]&&innerWidth>600)wrong.push('the far tree is no lighter');return{seen:seen.join(),fail:wrong.join('; ')}`);
   await run('finished city, nobody vanishes',`const C=F.COLONY,q=F.base.it.filter(q=>ITEMS[q.t].eat)[0],P=[],far=[];if(!q)return{fail:'no table in the finished city'};
     const at=C.L[0].p.clone();let walked=0,gone=0,pole=new Set;F.city.time=.4;
     // the columns by the glass of every tower: nobody walks through one
@@ -819,10 +830,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('monorail skin',`const wrong=[],V=(a,i)=>new THREE.Vector3(a[i*3],a[i*3+1],a[i*3+2]);
     const line=Array.from({length:20},(_,i)=>new THREE.Vector3(Math.sin(i/6)*20,0,i*1.5));
     const make={nose:k=>MODELS.VEH.trainNose(k),mid:k=>MODELS.VEH.trainMid(k),beam:k=>RAILKIT.beam(k,line,[4,14]),pylon:k=>RAILKIT.pylon(k,0,0,0,0,9),coach:k=>CABKIT.coach(k)};
-    HALLKIT.PARTS.forEach((f,i)=>{if(![4,5,9].includes(i))make['station part '+i]=f.mk}); // not the potted plants: leaves show from both sides
+    HALLKIT.PARTS.forEach((f,i)=>make['station part '+i]=f.mk);
     for(const n in make){
       const k=new MODELS.Kit;make[n](k);let c=0;
+      // leaves have every triangle twice, once for each side: those are fine
+      const seen=new Map,id=(b,i)=>(b==k.A)+[b.i[i],b.i[i+1],b.i[i+2]].sort((a,b)=>a-b).join();
+      for(const b of[k.A,k.B])for(let i=0;i<b.i.length;i+=3)seen.set(id(b,i),(seen.get(id(b,i))||0)+1);
       for(const b of[k.A,k.B])for(let i=0;i<b.i.length;i+=3){
+        if(seen.get(id(b,i))==2)continue;
         const[x,y,z]=[b.i[i],b.i[i+1],b.i[i+2]],P=V(b.p,x),N=V(b.p,y).sub(P).cross(V(b.p,z).sub(P));
         if(N.length()>1e-9&&N.normalize().dot(V(b.n,x).add(V(b.n,y)).add(V(b.n,z)))<-.1)c++
       }
