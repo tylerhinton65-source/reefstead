@@ -1348,7 +1348,7 @@ function loadBase(s){
   }
   refreshBase();
   if(s)
-    for(const[t,x,y,z,r,crop,age,out,K,name]of s.it||[])if(ITEMS[t])addItem({t,x,y,z,r,...FARMING.read(crop),age,out,...(SIGNS.clean(name)?{name:SIGNS.clean(name)}:{}),...(K?{link:1,i:K[0],k:K[1],l:K[2],y0:K[3],d:K[4]}:{})})
+    for(const[t,x,y,z,r,crop,age,out,K,name]of s.it||[])if(ITEMS[t])addItem({t,x,y,z,r,...FARMING.read(crop,age),out,...(SIGNS.clean(name)?{name:SIGNS.clean(name)}:{}),...(K?{link:1,i:K[0],k:K[1],l:K[2],y0:K[3],d:K[4]}:{})})
 }
 function drawParts(){
   const f=$('fixrow'),P=CATALOG.parts();
