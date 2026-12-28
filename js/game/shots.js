@@ -742,6 +742,7 @@ async function play(i,cam9,live){
   if(halt)return;
   // the big ones only come when a shot asks for them, or they swim right through the camera
   SEALIFE.away(99);
+  BIGFISH.away(99);
   if(!S.whale)WHALE.away(99);
   SURFACE.moor(!S.px&&!S.storm); // its rope hangs right in front of the city
   api.hands=!!S.hands;

@@ -1,5 +1,6 @@
 /* Fish that each live in one region of the sea (models only, js/game/localfish.js moves them): an emperor angelfish, a Moorish
-   idol, a pufferfish (calm and blown up), a seahorse, a leafy sea dragon, a deep sea angler, and the clownfish of the home reef.
+   idol, a pufferfish (calm and blown up), a seahorse, a leafy sea dragon, a deep sea angler, the clownfish and
+   parrotfish of the home reef, and a mandarinfish.
    All face +z and are about 1.6 long. The fish effect waves whatever is wider than .17, so the round ones (puffer, angler) are
    modelled thin and the game makes them wider: FAT says how much. */
 const FISHKIT=(()=>{
@@ -8,7 +9,7 @@ const K=c=>new T.Color(c),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{
   x=Math.max(0,Math.min(1,(x-a)/(b-a)));
   return x*x*(3-2*x)
 };
-const FAT={puffer:1.9,ball:3,angler:2.3};
+const FAT={mandarin:1.45,puffer:1.9,ball:3,angler:2.3};
 const hump=u=>Math.pow(S(PI*Math.min(1,u*.86+.1)),.65);
 /* ---------- emperor angelfish ---------- blue and yellow lines from head to tail, a dark mask with bright blue edges */
 function emperor(hi){
@@ -295,4 +296,89 @@ function angler(hi){
   for(let i=0;i<3;i++)k.st([0,.46,.79],[(i-1)*.02,.38-.02*(i%2),.8+.02*(i-1)],.004,'#c8fff4',4);
   return k
 }
-return{emperor,idol,clown,puffer,seahorse,dragon,angler,FAT}})();
+/* ---------- stoplight parrotfish ---------- every color at once: green scales with rose edges, a sunset face, and a beak */
+function parrot(hi){
+  const k=new Kit,TEAL=K('#12b3a0'),GREEN=K('#3fd07a'),ROSE=K('#ff5d8f'),SUN=K('#ffc93a'),VIOLET=K('#7a4be0'),SKY=K('#2f9dff'),BEAK=K('#f4f1df'),INK=K('#123a44');
+  const B=torso([[-.76,.0,.002,.03],[-.74,.0,.03,.095],[-.62,.0,.046,.115],[-.46,.0,.075,.165],[-.2,.0,.118,.25],[.06,.0,.142,.285],[.3,.0,.145,.27],[.48,-.005,.132,.225],[.62,-.02,.104,.165],[.71,-.035,.075,.11],[.765,-.045,.05,.068],[.79,-.048,.03,.04],[.8,-.05,.001,.002]],oval);
+  sheet(k,hi?64:18,hi?96:28,(u,v)=>B.skin(u*TAU,v),(u,v,x,y,z)=>{
+    // big scales in rows, each with a rose edge toward the tail
+    const row=y*17,r=Math.floor(row),gz=z*14+(r&1)*.5,s=gz-Math.floor(gz),edge=Math.max(sst(.3,.08,s),sst(.36,.5,Math.abs(row-r-.5))*.7);
+    const c=TEAL.clone().lerp(GREEN,sst(.18,-.12,y)).lerp(SKY,.5*sst(.1,.26,y));
+    if(hi)c.lerp(ROSE,.72*edge*sst(.42,.3,z)*sst(-.66,-.55,z));
+    else c.lerp(ROSE,.2);
+    c.lerp(SUN,.95*sst(1.1,.7,Math.hypot((z+.58)/.13,y/.07)));       // the yellow light before its tail
+    // the face: rose with teal ribbons that run back from the mouth past the eye
+    const face=sst(.36,.44,z+.12*Math.abs(y)),wave=y+.05-.42*(z-.72)*sst(.9,.4,z)*S(z*5);
+    const m=mix(0,1,face);
+    if(m>0){
+      const f=ROSE.clone().lerp(SUN,.65*sst(.02,-.12,y)).lerp(VIOLET,.6*sst(.06,.2,y));
+      f.lerp(TEAL,.95*Math.max(sst(.02,.008,Math.abs(wave)),sst(.02,.008,Math.abs(y-.1-.12*(z-.55))),sst(.016,.006,Math.abs(y-.035-.05*(z-.55)))));
+      c.lerp(f,m)
+    }
+    c.lerp(SUN,.9*sst(.03,.014,Math.hypot(z-.36,y-.075)));           // and one on its shoulder
+    c.lerp(BEAK,sst(.742,.756,z));
+    const d=y+.05;
+    return c.lerp(INK,sst(.735,.75,z)*Math.exp(-d*d*30000)*.9)
+  },24);
+  const back=edgeOf(B,1),under=edgeOf(B,-1),n=hi?30:10,m=hi?7:3;
+  const lined=(u,v)=>ROSE.clone().lerp(SUN,.55*sst(.3,.6,v)*sst(.85,.6,v)).lerp(TEAL,.95*sst(.2,.05,v)).lerp(SKY,.95*sst(.86,.93,v));
+  sail(k,n,m,u=>{const z=mix(.36,-.56,u);return[[0,back(z)-.02,z],[0,.86,-.5]]},u=>.06+.075*hump(u)*(1+.1*S(u*90)),lined);
+  sail(k,n,m,u=>{const z=mix(-.06,-.56,u);return[[0,under(z)+.02,z],[0,-.86,-.5]]},u=>.05+.075*hump(u),lined);
+  // the tail: a crescent with long corners and a yellow moon in it
+  sail(k,hi?26:9,m+2,u=>{const f=mix(-1,1,u);return[[0,.09*f,-.72],[0,S(f*.62),-C(f*.62)]]},u=>.24+.17*Math.pow(Math.abs(2*u-1),3),(u,v)=>{
+    const f=Math.abs(2*u-1),c=TEAL.clone().lerp(ROSE,.8*sst(.62,.8,f));
+    c.lerp(SUN,.95*sst(.16,.05,Math.abs(v-.6-.1*f))*sst(.75,.6,f));
+    return c.lerp(SKY,.9*sst(.88,.95,v))
+  });
+  for(const s of[-1,1]){
+    const[x,y,z]=B.on(B.aOf(-.03,.3,s),.3);
+    sail(k,hi?11:5,m,u=>{const f=mix(-.7,.8,u);return[[x-s*.01,y+.06*f,z],[s*.6,S(f)*.8,-C(f)*.75],[.7,0,s*.5]]},u=>.2+.08*u,(u,v)=>ROSE.clone().lerp(SKY,sst(.5,.95,v)));
+    sail(k,5,4,u=>[[s*.05,-.25,.2-.07*u],[s*.25,-.75,-.6]],u=>.19*(1-u)+.04,(u,v)=>SKY.clone().lerp(ROSE,.7*v));
+    eye(k,B,.075,.53,s,.034,'#ffd24a',hi)
+  }
+  return k
+}
+/* ---------- mandarinfish ---------- the most colorful fish there is: blue with orange rivers over it, big green eyes and round fans.
+   Modelled thin, see FAT */
+function mandarin(hi){
+  const k=new Kit,BLUE=K('#1534e0'),SKY=K('#22b8f2'),ORANGE=K('#ff6a12'),GREEN=K('#1fd08a'),YEL=K('#ffe04a'),INK=K('#0a1240');
+  const B=torso([[-.72,.0,.002,.02],[-.7,.0,.03,.06],[-.56,.0,.05,.082],[-.34,.0,.082,.125],[-.06,.0,.112,.17],[.2,.0,.13,.195],[.42,.004,.135,.2],[.56,.0,.128,.18],[.67,-.015,.1,.135],[.74,-.03,.066,.085],[.775,-.04,.036,.045],[.785,-.042,.001,.002]],oval);
+  // rivers: where a slow, folded noise crosses the middle
+  const river=(a,b)=>{
+    const p=nz(a*3.1+9,b*3.1+4)*2.2,q=nz(a*3.1+40,b*3.1+70)*2.2;
+    return Math.abs(S((a+.35*p)*9+(b+.35*q)*13+p*2.4))
+  };
+  const paint=(a,b,calm=0)=>{
+    const f=river(a,b),c=BLUE.clone().lerp(SKY,.45*sst(.8,1,f));
+    c.lerp(INK,.7*sst(.5,.42,f)*sst(.3,.4,f));
+    return c.lerp(ORANGE,.97*sst(.4,.31,f)*(1-calm))
+  };
+  sheet(k,hi?80:18,hi?120:28,(u,v)=>B.skin(u*TAU,v),(u,v,x,y,z)=>{
+    const c=paint(z*1.25+Math.abs(x)*.6,y*1.5+(x>0?0:.6)),d=y+.045;
+    // a green face with blue lines, a yellow chin
+    const face=sst(.42,.56,z+.35*(.05-y));
+    if(face>0)c.lerp(GREEN.clone().lerp(YEL,.7*sst(-.02,-.12,y)).lerp(BLUE,.95*sst(.36,.24,river(z*1.7+3,y*2+8))),face*.9);
+    return c.lerp(INK,sst(.72,.745,z)*Math.exp(-d*d*26000)*.75)
+  },24);
+  const back=edgeOf(B,1),under=edgeOf(B,-1),n=hi?34:10,m=hi?12:4;
+  const fan=(u,v)=>paint(u*.9+2,v*.7+1,.25*v).lerp(SKY,.95*sst(.86,.93,v)).lerp(ORANGE,.35*Math.pow(Math.abs(S(u*28)),8));
+  // a first fin like a flag with a long ray in front, then the second one
+  sail(k,hi?18:7,m,u=>{const z=mix(.3,.06,u);return[[0,back(z)-.02,z],[0,.95,-.3-.35*u]]},u=>.13+.17*Math.pow(1-u,3)+.07*S(u*PI),fan);
+  sail(k,n,m,u=>{const z=mix(-.02,-.54,u);return[[0,back(z)-.02,z],[0,.86,-.5]]},u=>.06+.17*hump(u),fan);
+  sail(k,n,m,u=>{const z=mix(-.02,-.54,u);return[[0,under(z)+.02,z],[0,-.86,-.5]]},u=>.05+.13*hump(u),fan);
+  // a round fan of a tail
+  sail(k,n,m,u=>{const f=mix(-1,1,u);return[[0,.055*f,-.68],[0,S(f*.85),-C(f*.85)]]},u=>.36-.05*Math.pow(2*u-1,2),fan);
+  for(const s of[-1,1]){
+    const[x,y,z]=B.on(B.aOf(-.05,.26,s),.26);
+    sail(k,n,m,u=>{const f=mix(-1.1,1,u);return[[x-s*.01,y+.05*f,z],[s*.75,S(f)*.75,-C(f)*.6],[.6,0,s*.6]]},u=>.24,fan);
+    // it stands on two broad fins under its chest
+    sail(k,hi?16:6,m,u=>{const f=mix(-.7,.8,u);return[[s*.05,-.17,.36-.03*u],[s*.62,-.62,.35*S(f)-.12],[.5,.4,s*.6]]},u=>.24+.03*S(u*PI),fan);
+    // eyes on top of its head, like a frog's
+    k.sp(.052,s*.07,.165,.53,'#17a56e',0,.75,1,1,hi?18:9);
+    k.sp(.041,s*.086,.172,.538,'#ff8a2a',0,.62,1,1,hi?18:9);
+    k.sp(.026,s*.1,.176,.545,'#07080f',0,.6,1,1,hi?16:8);
+    k.sp(.008,s*.113,.186,.555,'#ffffff',.6,.7,1,1,6)
+  }
+  return k
+}
+return{parrot,mandarin,emperor,idol,clown,puffer,seahorse,dragon,angler,FAT}})();
