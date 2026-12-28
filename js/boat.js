@@ -124,7 +124,7 @@ function shell(k){
   const W=.86,low=(u,y,o=0)=>{const z=mix(BACK,nose(y),u);return[hull(z,y)+o,y,z]},red=u=>.25+.17*u*u;
   both(s=>{
     const on=(q)=>[s*q[0],q[1],q[2]];
-    sheet(k,(u,v)=>at(u,v*W,s),60,14,HULL,21,-s);
+    sheet(k,(u,v)=>at(u,v*W,s),60,14,HULL,0,-s);
     sheet(k,(u,v)=>at(u,mix(W,1,v),s,.022),60,2,SNOW,0,-s);
     sheet(k,(u,v)=>at(u,W,s,.022*v),60,1,SNOW,0,s);
     sheet(k,(u,v)=>on(low(u,red(u)+.075*v,.007)),60,1,LINE,21,-s);
@@ -143,11 +143,11 @@ function shell(k){
   });
   // the flat back, with a gate in it
   const GATE=[.5,1.36],Yb=z=>sheer(z);
-  sheet(k,(u,v)=>{const y=KEEL+(SOLE-KEEL)*v*v;return[(u*2-1)*hull(BACK,y),y,BACK]},16,10,(x,y)=>y<-.1?KEELC:HULL,21,-1);
+  sheet(k,(u,v)=>{const y=KEEL+(SOLE-KEEL)*v*v;return[(u*2-1)*hull(BACK,y),y,BACK]},16,10,(x,y)=>y<-.1?KEELC:HULL,0,-1);
   sheet(k,(u,v)=>{const y=.25+.075*v;return[(u*2-1)*(hull(BACK,y)+.007),y,BACK-.007]},8,1,LINE,21,-1);
   for(const[a,b]of[[-1,GATE[0]],[GATE[1],1]]){
     const X=(u,y)=>mix(a==-1?-hull(BACK,y):a,b==1?hull(BACK,y):b,u);
-    sheet(k,(u,v)=>{const y=mix(SOLE,Yb(BACK),v);return[X(u,y),y,BACK]},8,2,HULL,21,-1);
+    sheet(k,(u,v)=>{const y=mix(SOLE,Yb(BACK),v);return[X(u,y),y,BACK]},8,2,HULL,0,-1);
     sheet(k,(u,v)=>{const y=mix(SOLE,Yb(BACK),v);return[X(u,y)*(.97),y,BACK+.1]},8,2,WHITE,0,1);
     sheet(k,(u,v)=>[X(u,1)*1.01,Yb(BACK)+.03,BACK+.13-v*.19],8,1,SNOW,0,1)
   }
