@@ -34,19 +34,21 @@
     ...CORALS.map(([g,hi,c])=>({g,hi,mat:mRock,n:.42,min:2,a:.22,b:.62,flat:.35,up:.6,c,see:120})),
     {g:barnacles,mat:mRock,n:4,min:1.2,a:.45,b:1,flat:-.35,up:0,c:[W,'#e9ddc8','#cfd6d4'],see:42},
     {g:fingers,mat:mRock,n:1.6,min:1.2,a:.8,b:1.9,flat:.1,up:.3,c:['#ff8a5c','#f7c948','#e06a9a','#9a86f0','#66d0b0'],see:60},
-    {g:weed,mat:mFarm,n:3,min:1.2,a:.8,b:1.7,flat:.35,up:.7,c:['#7da04a','#5c8a45','#a08a3c','#8a4f58'],see:48},
-    // starfish hold on to the rock at any angle
-    {g:geoOf('sea5'),hi:near('sea5'),mat:mRock,n:.75,min:1,a:.7,b:1.35,flat:-.1,up:0,c:STARRY,see:60},
-    {g:geoOf('s_pad'),hi:near('s_pad'),mat:mRock,n:.2,min:1.4,a:.8,b:1.3,flat:.3,up:0,c:STARRY,see:60}
+    {g:weed,mat:mFarm,n:3,min:1.2,a:.8,b:1.7,flat:.35,up:.7,c:['#7da04a','#5c8a45','#a08a3c','#8a4f58'],see:48}
   ];
+  // starfish hold on to the rock, where it is flat enough for all their arms (SEABED.cling)
+  const CLING=[{id:'sea5',n:1,min:1,a:.7,b:1.35},{id:'s_pad',n:.25,min:1.4,a:.8,b:1.3}];
   const URCHIN={g:geoOf('s_urchin'),hi:near('s_urchin'),mat:mRock,see:60,c:['#8f7bb8','#5f5a78','#c0506a','#4a4560']};
-  const LYING=['sea5','sea5','sea5','s_pad','s_sun'].map(id=>({id,g:geoOf(id),hi:near(id),mat:mRock,see:60}));
+  const LYING=Object.fromEntries(['sea5','s_pad'].map(id=>[id,{id,g:geoOf(id),hi:near(id),mat:mRock,see:60}]));
+  // from reef.js: spiny is its urchin, crude its old blob of a starfish, which is swapped for the good one here
+  const{spiny,crude}=OLDLOW;
   const cells=new Map,rocks=decor.filter(d=>d.rock).flatMap(d=>d.L.map(o=>({o,g:d.im.geometry})));
   const at=new T.Vector3,no=new T.Vector3;
   const add=(q,host,m,colour,id)=>{
     const key=id+','+Math.floor(host.x/38)+','+Math.floor(host.z/38);
     let c=cells.get(key);
     if(!c)cells.set(key,c={q,L:[]});
+    if(!q.id&&q!=URCHIN)SEABED.reef.add(m.elements[12],m.elements[13],m.elements[14],SEABED.foot(q.g)*.8*Math.hypot(m.elements[0],m.elements[1],m.elements[2]));
     c.L.push({host,m,x:m.elements[12],y:m.elements[13],z:m.elements[14],s:1,c:col(colour)})
   };
   rocks.forEach(({o,g},r)=>{
@@ -79,23 +81,65 @@
       X.compose(at.set(x,H(x,z)-.03,z),spin.setFromAxisAngle(UP,a*3),va0.set(s,s,s));
       add({g:stones,mat:mRock,see:70},o,X.clone(),'#'+o.c.getHexString(),'s')
     }
+  });
+  // starfish and sea urchins come last, so they know what is in their way
+  for(const d of decor){
+    const g=d.im.geometry,r=SEABED.foot(g);
+    if(g==crude||g==spiny||d.L[0]?.host)continue;
+    for(const o of d.L)SEABED.reef.add(o.x,o.y,o.z,o.s*(d.rock?1.3:r*.85),d.rock&&{o,g})
+  }
+  // the ones that lie about by themselves (scattered in reef.js) move to a free spot too
+  const lost=(d,id,k)=>{
+    d.L=d.L.filter((o,i)=>{
+      o.m=SEABED.home({x:o.x,z:o.z,s:o.s*k,id,turn:o.r});
+      return o.m
+    });
+    d.im.count=d.L.length;
+    d.L.forEach((o,i)=>{
+      d.im.setMatrixAt(i,o.m);
+      d.im.setColorAt(i,o.c)
+    })
+  };
+  for(const d of decor){
+    const g=d.im.geometry;
+    if(g==spiny)lost(d,'s_urchin',2.2);
+  }
+  const blobs=decor.findIndex(d=>d.im.geometry==crude);
+  if(blobs>=0){
+    const[d]=decor.splice(blobs,1);
+    scene.remove(d.im);
+    d.im.dispose();
+    for(const o of d.L){
+      const m=SEABED.home({x:o.x,z:o.z,s:o.s*.85,id:'sea5',turn:o.r});
+      if(m)add(LYING.sea5,o,m,'#'+o.c.getHexString(),'sea5')
+    }
+  }
+  rocks.forEach(({o,g},r)=>{
+    if(o.s<.8||r>400)return;
+    const size=Math.pow(o.s,1.35),sx=o.x*.37+o.z*.11;
+    CLING.forEach((q,k)=>{
+      if(o.s<q.min)return;
+      const left=Math.floor(q.n*size*(coarse?.4:1)+hash(sx,k+6));
+      for(let i=0;i<left;i++){
+        const t=hash(sx+i,k+15),s=q.a+(q.b-q.a)*t*t;
+        const m=SEABED.cling({o,g,s,id:q.id,turn:hash(i,sx)*6.28,f:n=>hash(sx+i*1.3+n*.71,k*3.1+n*1.7)});
+        if(m)add(LYING[q.id],o,m,STARRY[Math.floor(hash(i+k,sx*2)*STARRY.length)],q.id)
+      }
+    });
     // and starfish on the sand around it
     for(let i=0;i<(coarse?1:3);i++){
-      const h=hash(sx+i*.7,70);
-      if(h<.3)continue;
-      const a=hash(sx+i,71)*6.28,d=o.s*(1.15+hash(i,sx+5)*.7)+.3,x=o.x+Math.sin(a)*d,z=o.z+Math.cos(a)*d,s=.8+hash(sx+i,72)*.7,y=sandAt(x,z),q=LYING[Math.floor(hash(sx+i*.9,73)*5)];
-      no.set(sandAt(x-.3,z)-sandAt(x+.3,z),.6,sandAt(x,z-.3)-sandAt(x,z+.3)).normalize();
-      turn.setFromUnitVectors(UP,no).multiply(spin.setFromAxisAngle(UP,a*7));
-      X.compose(at.set(x,y,z),turn,va0.set(s,s,s));
-      add(q,o,X.clone(),STARRY[Math.floor(hash(sx+i*.3,74)*STARRY.length)],q.id)
+      if(hash(sx+i*.7,70)<.3)continue;
+      const a=hash(sx+i,71)*6.28,d=o.s*(1.15+hash(i,sx+5)*.7)+.3,s=.8+hash(sx+i,72)*.7,id=hash(sx+i*.9,73)<.75?'sea5':'s_pad';
+      const m=SEABED.home({x:o.x+Math.sin(a)*d,z:o.z+Math.cos(a)*d,s,id,turn:a*7});
+      if(m)add(LYING[id],o,m,STARRY[Math.floor(hash(sx+i*.3,74)*STARRY.length)],id)
     }
     // most rocks have a little family of sea urchins at their foot
-    if(hash(sx,60)<.3)return;
-    const many=coarse?2:2+Math.floor(hash(sx,61)*3.9),side=hash(sx,62)*6.28;
+    if(hash(sx,60)<.1)return;
+    const many=coarse?2:3+Math.floor(hash(sx,61)*3.9),side=hash(sx,62)*6.28;
     for(let i=0;i<many;i++){
-      const a=side+(i-many/2)*(.75/Math.max(1,o.s*.8))+hash(i,sx+3)*.25,d=o.s*(1.08+hash(sx+i,63)*.3)+.15,x=o.x+Math.sin(a)*d,z=o.z+Math.cos(a)*d,s=.75+hash(sx+i,64)*.7;
-      X.compose(at.set(x,sandAt(x,z)-.02,z),spin.setFromAxisAngle(UP,a*5),va0.set(s,s,s));
-      add(URCHIN,o,X.clone(),URCHIN.c[Math.floor(hash(sx+i*.3,65)*4)],'u')
+      const a=side+(i-many/2)*(.75/Math.max(1,o.s*.8))+hash(i,sx+3)*.25,d=o.s*(1.08+hash(sx+i,63)*.3)+.15,s=.75+hash(sx+i,64)*.7;
+      const m=SEABED.home({x:o.x+Math.sin(a)*d,z:o.z+Math.cos(a)*d,s,id:'s_urchin',turn:a*5});
+      if(m)add(URCHIN,o,m,URCHIN.c[Math.floor(hash(sx+i*.3,65)*4)],'u')
     }
   });
   for(const{q,L}of cells.values()){
