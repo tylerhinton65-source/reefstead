@@ -41,7 +41,9 @@ const ALSO={roomS:'house',roomM:'house',roomL:'house',grand:'skyline glass',roun
   wc:'bathroom',tv:'screen',tank:'aquarium',stop:'train',quay:'submarine',lampf:'light',lampp:'light',lampo:'light',flood:'light',stairs:'steps',found:'floor platform',
   workshop:'goods factory shop stock',maker:'goods workshop factory',depotS:'storage store drone delivery supplies mine ore',depot:'storage store drone delivery supplies mine ore',dorm:'beds sleep',canteen:'eat food',gym:'fitness',cinema:'film',juke:'music',bill:'ad sign',billt:'ad sign'};
 const shows=k=>solo()?k!='city':!['travel','power','tools','mine'].includes(k);
-const lists=g=>g.slice(2).filter(shows);
+// a new game only lists the basics (gear.js), and a list without pieces has no button
+const seen=k=>MAGPIE.known(k)&&GEAR.lists(k);
+const lists=g=>g.slice(2).filter(l=>shows(l)&&(l=='city'||of(l).length));
 const group=()=>GROUPS.find(g=>g.includes(tab,2))||GROUPS[1];
 const words=s=>s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 // every word typed must begin a word of the piece's name, its lists, or the extra words above
@@ -50,7 +52,7 @@ function search(){
   for(const g of GROUPS)for(const l of lists(g)){
     if(l=='city')continue;
     for(const k of TABS[l].slice(1)){
-      if(!MAGPIE.known(k))continue;
+      if(!seen(k))continue;
       const name=words(PN(k)),all=[...name,...words(TABS[l][0]+' '+g[1]+' '+(ALSO[k]||''))];
       if(!q.every(w=>all.some(a=>a.startsWith(w))))continue;
       hit.set(k,Math.max(hit.get(k)||0,q.every(w=>name.some(a=>a.startsWith(w)))?2:1))
@@ -58,7 +60,7 @@ function search(){
   }
   return[...hit.keys()].sort((a,b)=>hit.get(b)-hit.get(a))
 }
-const of=l=>TABS[l].slice(1).filter(MAGPIE.known);
+const of=l=>TABS[l].slice(1).filter(seen);
 const list=()=>words(find).length?search():of(tab);
 // what to show: [short list, its heading, its pieces]
 function parts(){
@@ -132,7 +134,7 @@ function go(k){
   at='';
   drawTray()
 }
-let tabsL=[],chipsL=[];
+let tabsL=[],chipsL=[],tabsFor='';
 function marks(){
   const on=!words(find).length;
   for(const[b,g]of tabsL){
@@ -154,10 +156,12 @@ function draw(){
   if(D.on&&tab=='city'&&solo())tab='rooms';
   if(!D.on||!D.menu)find=inp.value='';
   if(!D.on)none(false);
-  const g=group(),L=lists(g),sig=[D.on,solo(),g[0]].join();
+  const g=group(),L=lists(g),sig=[D.on,solo(),g[0],GEAR.open].join();
   if(sig!=shown){
     // only made again when it changes, so the box keeps what you are typing
-    if(!tabsL.length||shown.split(',')[1]!=''+solo()){
+    const mode=solo()+'/'+GEAR.open;
+    if(!tabsL.length||tabsFor!=mode){
+      tabsFor=mode;
       const back=document.createElement('button');
       back.className='back';
       back.innerHTML=tabPic('back');
