@@ -12,8 +12,8 @@ const TUNE={
   close:[8,8,5.5,4.5,4]   // up to here with every detail. Past it a fifth of the triangles does
 };
 // whoever moves in last, so you seldom know them yet: whose face, what they wear, its color, a second color
-const WHO=[['clara','tee','#c8505a'],['owen','hood','#5b7ba3','#d8cbb0'],['lani','tank','#f0e6d2','#51688a'],['zeke','tee','#e9b44c'],
-  ['greta','hood','#8a6f9c','#efe3cf'],['walt','tee','#6f8f7d'],['tess','shorts','#8fc3d1','#e9e2d2']].slice(0,coarse?4:7);
+const WHO=[['clara','tee','#c8505a'],['owen','hood','#5b7ba3','#d8cbb0'],['lani','easy','#f0e6d2','#2f3f58'],['zeke','tee','#e9b44c'],
+  ['greta','hood','#8a6f9c','#efe3cf'],['walt','easy','#6f8f7d','#3a3e46'],['tess','shorts','#8fc3d1','#e9e2d2']].slice(0,coarse?4:7);
 // where they sit in a car: x, z, which way they face. The seats themselves are in js/monorail.js and js/traincab.js
 const SEATS={
   nose:[[-.62,-1.9,0],[.62,-1.9,0],[.62,-1,0]],
@@ -31,7 +31,7 @@ function make(){
   if(!q.w){
     const p=[...PEOPLE.WHO,...PEOPLE.MORE].find(w=>w.id==id);
     // somebody of their own with the same head, so their clothes don't change along with the colonist's
-    q.w={...p,id:'rider'+i,face:id,home:[kind,a,b||p.trim],sum:[kind,a,b||p.trim]};
+    q.w={...p,id:'rider'+i,face:id,home:[kind,a,b||p.trim],looks:[[kind,a,b||p.trim]]};
     CAST.twin(q.w)
   }
   if(!q.r){
