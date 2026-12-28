@@ -482,12 +482,15 @@ LIST.push({name:'The storm',no:1,storm:1,sec:4.8,async set(){
   STORM.step(t)
 },after:()=>STORM.light()});
 
-LIST.push({name:'Atlantis wakes up',no:2,sec:7.5,async set(){
+LIST.push({name:'Atlantis wakes up',no:2,sec:6.7,async set(){
   plain(.95);
   RUINS.go();
-  this.pose=flight(local(ATLANTIS,[[4,156,5],[2,122,8],[0,88,17]]),local(ATLANTIS,[[0,60,12],[0,20,18],[0,0,24]]),this.sec);
+  this.pose=flight(local(ATLANTIS,[[4,156,5],[1,118,10],[-11,66,40]]),local(ATLANTIS,[[0,60,12],[0,20,24],[0,-26,52]]),this.sec);
   await settle(8);
-  RUINS.wake=0
+  RUINS.wake=0;
+  RUINS.beam=.1;
+  const[x,z]=ATLANTIS.toWorld(-10,-14);
+  RUINS.star={x:-10,y:66,z:-14,reach:80,k:24,c:new T.Color('#9ff0dc'),w:new T.Vector3(x,66+ATLANTIS.PLAN.y,z)}
 },each(t){
   hold(.95);
   RUINS.wake=clamp((t-1.9)/2.4,0,1) // dark under the logo, then the lights come on
@@ -534,7 +537,11 @@ LIST.push({name:'Life inside, the whale at the window',whale:1,no:4,px:1.5,sec:4
   const m=floorOf('twist',5),[x,y,z]=middle(m);
   this.pose=flight([[x-2.2,y+1.62,z+.4],[x-1.2,y+1.62,z+2.2],[x-.4,y+1.62,z+3.3]],[[x+2,y+2,z+30],[x-5,y+6.5,z+30]],this.sec,.6);
   await settle(6);
-  person(2,x-3.3,y,z+5.1,0,'stand');
+  // at the window, but well inside it
+  let far=5.1;
+  while(far>2&&!(canStand(x-3.3,z+far+.55,y)&&canStand(x-3.3,z+far,y)))far-=.1;
+  this.far=far;
+  person(2,x-3.3,y,z+far,0,'stand');
   // the whale steers by where you are, so stand at the window
   D.dry=true;
   D.feet=y;
@@ -575,12 +582,11 @@ LIST.push({name:'The sub turns at sunset',no:9,px:1.5,sec:4.5,async set(){
   for(let i=0;i<110;i++)FLYBY.step(1/60)
 }});
 
-LIST.push({name:'The fallen giant',no:11,sec:2.75,async set(){
+LIST.push({name:'The sunken harbor',no:11,sec:2.75,async set(){
   plain(.42);
   PORT.go();
-  const w=(...q)=>{const[a,b,c]=COLOSSUS.at(...q),[x,z]=HARBOR.toWorld(a,c);return[x,HARBOR.PLAN.y+b,z]};
-  this.pose=flight([w(.8,7.4,2.2),w(.6,7.45,1.9),w(.4,7.5,1.6)],[w(0,7.45,.2),w(0,7.5,.2)],this.sec);
-  await settle(8)
+  this.pose=flight(local(HARBOR,[[-8,176,52],[-6,166,47],[-3,157,43]]),local(HARBOR,[[6,60,16],[7,56,16]]),this.sec);
+  await settle(9)
 },each(){hold(.42)}});
 
 LIST.push({name:'A plane on the carrier',no:11,sec:2.75,async set(){
@@ -610,6 +616,7 @@ LIST.push({name:'Your city at night',no:12,px:1.5,sec:14,async set(){
   await settle(2)
 },each(){hold(.93)}});
 
+for(const[i,[a,b,t]]of[[[[70,14,-40],[60,20,-60]],[[-20,16,0],[-20,16,0]],.93],[[[30,10,80],[20,16,90]],[[-30,16,0],[-30,16,0]],.93],[[[-130,16,-30],[-140,22,-34]],[[-30,16,0],[-30,16,0]],.93],[[[-30,12,110],[-30,18,120]],[[-30,17,0],[-30,17,0]],.8],[[[-30,60,-100],[-30,70,-110]],[[-30,10,0],[-30,10,0]],.93]].entries())LIST.push({name:'T'+i,no:20+i,px:1.5,sec:1,async set(){town(t);this.pose=flight(a,b,1);await settle(3)},each(){hold(t)}}); // TEMP
 LIST.sort((a,b)=>a.no-b.no);
 
 /* ---- filming ---- */
@@ -732,6 +739,8 @@ async function film(which,live,to){
     api.pose=null;
     FLYBY.end();
     RUINS.wake=null;
+    RUINS.beam=1;
+    RUINS.star=null;
     for(const d of SWIMMERS.pod.L)d.star=null;
     G.grab=false;
     if(FILM.on)FILM.stop();

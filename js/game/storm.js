@@ -72,7 +72,10 @@ vec3 sky(vec3 d,int n){float y=max(d.y,0.);vec2 p=d.xz/(y+.2)*.95+vec2(uT*.05,uT
   float a=max(dot(normalize(d+vec3(0.,.001,0.)),uFd),0.);
   g+=uFl*vec3(.62,.76,1.)*(.07+.3*pow(a,5.)+.12*pow(a,30.))*(.12+1.5*smoothstep(.3,.75,q)+.5*r);return g;}
 vec3 sky0(vec3 d,int n){`],['vec3 orb(vec3 d){','vec3 orb(vec3 d){return vec3(0.);']];
-  const mk=(o,L,more)=>new T.ShaderMaterial({side:o.material.side,transparent:true,depthWrite:o.material.depthWrite,uniforms:{...o.material.uniforms,...un},vertexShader:o.material.vertexShader,
+  // no wave comes over the side: near the hull the sea stays below the rail
+  const wet9=s=>s.includes('uShip>.5')?swap(s,[['vP=w;vN=',
+    'if(uShip>.5){vec3 q=(uBoat*vec4(w,1.)).xyz;w.y-=max(0.,q.y-.12)*(1.-smoothstep(.6,5.,length(max(vec2(0.),abs(q.xz-vec2(0.,.4))-vec2(1.7,6.)))));}vP=w;vN=']]):s;
+  const mk=(o,L)=>new T.ShaderMaterial({side:o.material.side,transparent:true,depthWrite:o.material.depthWrite,uniforms:{...o.material.uniforms,...un},vertexShader:wet9(o.material.vertexShader),
     fragmentShader:swap(o.material.fragmentShader,[...dark,...L])});
   sky=mk(S0.sky,[['c+=vec3(.85,.92,1.)*step','c+=0.*step'],['smoothstep(0.,-.05,n.y))','.25*smoothstep(0.,-.05,n.y))']]);
   sea=mk(S0.sea,[['void main(){float sd=9.;','uniform vec4 uAt;uniform sampler2D uMap;\nvoid main(){float sd=9.;'],
