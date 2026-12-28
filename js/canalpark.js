@@ -6,7 +6,7 @@
 const CANALPARK=(()=>{
 const K=ATLANTIS.kit,B=BABYLON,M=MASONRY,{T,PI,TAU,S,C,mix,hash,EMBER,GOLD,frame,within,note,post,block,geom,hewn,sweep,put,tone,blk,lamp}=K;
 const{GL,BRICK,PALE,DARK,BLUE,DEEP,SKYB,WHITE,YEL,plant}=B.kit,{LEN,LOOP,loopAt}=B;
-const DEPTH=5.6,TOP=GL-1.5; // how deep the canal is below its banks, and where the top of its water lies
+const DEPTH=5.6,TOP=GL-3; // how deep the canal is below its banks, and where the top of the brine lies
 const REED='#d8ac62',REED2='#b98a46',CLAY='#c9764a',WINE='#a83a4a',TEAL='#2f9a98';
 const FRONT=(LOOP.x-LOOP.r);  // the street crosses here
 const crossing=s=>Math.abs(s-FRONT)<7;
@@ -33,11 +33,13 @@ function strip(s0,s1,[d0,y0],[d1,y1],c,kd,band=0){
 }
 const W=LOOP.w;
 function reach(s0,s1){
-  // the pool: blue tiles below, brick walls with a row of daisies
-  strip(s0,s1,[-W,-DEPTH],[W,-DEPTH],SKYB,62);
+  // brick walls with a row of daisies, and a glazed course where the brine reaches
+  strip(s0,s1,[-W,-DEPTH],[W,-DEPTH],DARK,61);
   for(const e of[-1,1]){
     const run=(L,...r)=>strip(s0,s1,...(e<0?L:[L[1],L[0]].map(q=>[-q[0],q[1]])),...r);
-    run([[-W,-1.1],[-W,-DEPTH]],BRICK,61);
+    run([[-W,-3],[-W,-DEPTH]],DARK,61);
+    run([[-W,-2.7],[-W,-3]],SKYB,62);
+    run([[-W,-1.1],[-W,-2.7]],BRICK,61);
     run([[-W,-.95],[-W,-1.1]],YEL,62);
     run([[-W,-.1],[-W,-.95]],BLUE,63,.85);
     if(crossing((s0+s1)/2))continue;
@@ -82,10 +84,20 @@ function bridge(s,i){
     const e=new T.ExtrudeGeometry(g,{depth:w*2,bevelEnabled:false,curveSegments:1});
     e.translate(0,0,-w);e.rotateY(PI/2);
     put(k,e,i%2?BRICK:PALE,61);
-    // sides you can lean on, with little stepped crowns
-    for(const x of[-1,1])for(let j=0,m=small?9:15;j<m;j++){
-      const z=mix(-L+.5,L-.5,j/(m-1)),h=j%2?.62:.9;
-      blk(k,.34,h+.5,(2*L-1)/(m-1)-.02,x*(w-.1),top(z)+h/2-.25,z,j%2?BLUE:YEL,0,0,0,.06,62)
+    // smooth sides you can lean on, with a rounded rail along the top
+    const along=(lo,hi,t,x,c,kd)=>{
+      const g=new T.Shape;
+      for(let j=0;j<=n;j++){const z=mix(-L,L,j/n);j?g.lineTo(z,top(z)+lo):g.moveTo(z,top(z)+lo)}
+      for(let j=n;j>=0;j--){const z=mix(-L,L,j/n);g.lineTo(z,top(z)+hi)}
+      const e=new T.ExtrudeGeometry(g,{depth:t,bevelEnabled:false,curveSegments:1});
+      e.translate(0,0,-t/2);e.rotateY(PI/2);
+      put(k,e,c,kd,x)
+    };
+    for(const x of[-1,1]){
+      along(-.32,.1,.36,x*(w-.1),YEL,62);
+      along(.1,.62,.3,x*(w-.1),BLUE,62);
+      const rail=[...Array(n+1)].map((_,j)=>{const z=mix(-L,L,j/n);return new T.Vector3(x*(w-.1),top(z)+.68,z)});
+      k.add(new T.TubeGeometry(new T.CatmullRomCurve3(rail),n*2,.2,small?6:10),YEL,0,null,62)
     }
     note((x,y,z)=>Math.abs(x)<w+.1&&Math.abs(z)<L&&y<top(z)+(Math.abs(x)>w-.3?.8:0)&&y>(Math.abs(z)<6.9?Math.min(under(z),top(z)-.42):-1),-w-.1,w+.1,-L,L);
     for(const x of[-1,1])for(const z of[-1,1]){
@@ -225,16 +237,32 @@ function reeds(s,i){
 /* ---------- coral beds: every stretch of the banks has a colour family of its own ---------- */
 const FAMILY=[2,3,1,0,2,5,1,3];
 const CORNERS=[]; // {s,r}: keep these spots on the outer bank free
+const taken=(x,z,m=0)=>Math.abs(x)<17&&z>40||Math.abs(x)<83&&z<82&&z>-76||CORNERS.some(q=>{const a=loopAt(q.s),X=a.x-a.dz*20,Z=a.z+a.dx*20;return Math.hypot(x-X,z-Z)<q.r-m});
+const colours=s=>B.HUES[FAMILY[Math.floor(s/LEN*FAMILY.length)%FAMILY.length]];
 function beds(){
-  const n=small?260:980;
+  const spot=(s,d)=>{const p=loopAt(s);return[p.x-p.dz*d,p.z+p.dx*d]};
+  const n=small?300:1250;
   for(let i=0;i<n;i++){
-    const s=hash(i,31)*LEN,e=hash(i,32)<.62?1:-1,d=13.4+Math.pow(hash(i,33),1.5)*(e>0?15:8.5),p=loopAt(s),x=p.x-p.dz*e*d,z=p.z+p.dx*e*d;
+    const s=hash(i,31)*LEN,e=hash(i,32)<.68?1:-1,[x,z]=spot(s,e*(14.5+Math.pow(hash(i,33),1.5)*(e>0?50:7.5)));
     // they stand together in groups, with lawn between
-    if(K.n3(x*.09,3,z*.09)<.42)continue;
-    if(Math.abs(x)<17&&z>40||Math.abs(x)<83&&z<82&&z>-76)continue;
-    if(CORNERS.some(q=>{const a=loopAt(q.s),X=a.x-a.dz*20,Z=a.z+a.dx*20;return Math.hypot(x-X,z-Z)<q.r}))continue;
-    const f=Math.floor(s/LEN*FAMILY.length),H=B.HUES[FAMILY[f]],q=hash(i,34),kd=q<.06?'pillar':q<.12?'kelp':['tree','plate','stag','fan','vase','brain'][Math.floor((q*7+f*2)%4+(f%3))];
+    if(K.n3(x*.09,3,z*.09)<.42||taken(x,z))continue;
+    const f=Math.floor(s/LEN*FAMILY.length),H=colours(s),q=hash(i,34),kd=q<.07?'pillar':q<.12?'kelp':['tree','plate','stag','fan','vase','brain'][Math.floor((q*7+f*2)%4+(f%3))];
     plant(kd,x,B.kit.bed0(x,z)-.08,z,kd=='pillar'?.6+hash(i,35)*.5:kd=='kelp'?.7+hash(i,35)*.4:.8+hash(i,35)*1.1,kd=='kelp'?B.GREENS[i%5]:H[Math.floor(hash(i,36)*5)])
+  }
+  // green and small coral hang down the walls of the canal
+  for(const e of[-1,1])for(let s=2,i=0;s<LEN;s+=small?14:4.6,i++){
+    const q=hash(i,51+e),[x,z]=spot(s+q*3,e*(W-.06)),p=loopAt(s+q*3);
+    if(q<.3||Math.abs(x)<9&&z>40)continue;
+    plant(q<.86?'drape':'beads',x,GL+.12,z,.42+hash(i,52+e)*.42,q<.86?B.GREENS[i%5]:colours(s)[i%5],'',Math.atan2(-p.dz*-e,p.dx*-e))
+  }
+  // a border right along the paths: low and bright, each colour a few metres long
+  const step=small?5:1.5;
+  for(const e of[-1,1])for(let s=0,i=0;s<LEN;s+=step,i++){
+    if(K.n3(s*.045,e*5,2)<.4)continue;
+    const[x,z]=spot(s+hash(i,41)*.8,e*(13.1+hash(i,42+e)*1.5)),run=Math.floor(s/7);
+    if(taken(x,z,2.4)||BRIDGES.some(b=>Math.abs(b-s)<2.6))continue;
+    const kd=['brain','stag','vase','fan'][Math.floor(hash(run,e+44)*4)];
+    plant(kd,x,B.kit.bed0(x,z)-.06,z,.55+hash(i,45)*.55,colours(s)[Math.floor(hash(run,e+46)*5)])
   }
 }
 

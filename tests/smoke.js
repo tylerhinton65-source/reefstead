@@ -100,8 +100,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       'the hanging room':[[25,30.4,-6.6],[18,30.4,-6.6],[10,30.4,-6.6]],'the cellar':[[17,-22,90],[17,-21.4,70],[17,-21,45]],'the well':[[0,5,26],[0,-12,26]],'the shaft':[[0,46,-5],[0,31,-5],[0,20,-5]]});
     for(const[n,p]of W)if(!swim(p))shutOut.push(n);
     for(const[n,p]of[['the back wall',[[5,-20,-80],[5,-20,-66]]],['the gate tower',[[9.6,-20,172],[9.6,-20,158]]],['the great arch',[[24,20,60],[12,20,50]]]])if(swim(p,110))thru.push(n);
+    // the canal carries you all the way round, under every bridge, without a push from you; the reed halls and quiet corners are open; and you can swim out
+    const K=CANALPARK,wet=[];{const q=A.loopAt(5);D.on=true;D.in=D.dry=false;D.p.copy(V(q.x,K.TOP+.2,q.z));D.v.set(0,0,0);F.G.air=99;F.step(1/30);let lap=0,was=null,off=0;
+      for(let i=0;i<5200;i++){D.v.set(0,0,0);LAZY.step(.1,i*.1);const[x,z]=A.toLocal(D.p.x,D.p.z),b=Math.atan2(x,z-A.LOOP.mid);if(was!=null)lap+=Math.atan2(Math.sin(b-was),Math.cos(b-was));was=b;if(!LAZY.in)off++}
+      if(Math.abs(lap)<6.4)wet.push('went only '+(lap/6.283).toFixed(2)+' times round');if(off)wet.push('washed out of the canal')}
+    for(const s of K.HALLS){const p=(d,y)=>{const f=K.at(s,d);return[f.x,A.kit.GL+y,f.z]};if(!swim([p(0,-2.4),p(4,2.6),p(12.5,2.4),p(20,2.2)]))shutOut.push('a reed hall')}
+    for(const s of K.BOWERS){const p=(d,y)=>{const f=K.at(s,d);return[f.x,A.kit.GL+y,f.z]};if(!swim([p(8,2.4),p(12,2.4),p(17,2.2)]))shutOut.push('a quiet corner')}
     const buried=LOOT.items.filter(q=>q.where=='babylon'&&(solidAt(q.x,q.y,q.z)||!q.spin.children.length)).map(q=>q.d.name),n1=lights();EDEN.go();go(1);
-    return{frames,worst:Math.round(worst),fail:!EDEN.made?'the gardens were never finished':shutOut.length?'could not swim into '+shutOut:thru.length?'swam through '+thru:buried.length?'in a wall or without a shape: '+buried:n1!=n0?'the number of lights changed':0}`);
+    return{frames,worst:Math.round(worst),fail:!EDEN.made?'the gardens were never finished':wet.length?'the canal: '+wet:shutOut.length?'could not swim into '+shutOut:thru.length?'swam through '+thru:buried.length?'in a wall or without a shape: '+buried:n1!=n0?'the number of lights changed':0}`);
   // the aircraft carrier: made a little at a time, a way into every room and the submarine, and steel you can't swim through
   await run('carrier',`const A=CARRIER,dev=F.G.dev,lights=()=>{let n=0;F.scene.traverse(o=>{if(o.isLight)n++});return n},n0=lights(),at=(q,m)=>m?A.fromSub(...q):A.toWorld(...q);
     const put=(q,m)=>{D.p.copy(at(q,m));D.v.set(0,0,0);F.G.air=99};let frames=0,worst=0;
@@ -335,7 +341,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await p.evaluate("TECH.toggle(false)");
   // tech packs: ten finds in the galleon, each one within reach, then the whole pack and one showpiece at the workbench
   await run('ancient tech packs',`const wrong=[],want=(ok,t)=>{if(!ok)wrong.push(t)},G=F.G,dev=G.dev,box=document.getElementById('tech'),press=t=>[...box.querySelectorAll('button')].find(b=>b.textContent.includes(t)).click(),
-      PACK=[...TECH.PACKS.galleon.opens,...TABS.fun.slice(1).filter(k=>!['ltable','food1','food7'].includes(k))],ALL=new Set([...PACK,...TECH.PICKS.flatMap(p=>p.opens),...TECH.LATER,...TECH.PACKS.wreck.opens,...TECH.PACKS.cave.opens,...TECH.PACKS.atlantis.opens,'manatee']),L=TECH.finds('galleon');
+      PACK=[...TECH.PACKS.galleon.opens,...TABS.fun.slice(1).filter(k=>!['ltable','food1','food7'].includes(k))],ALL=new Set([...PACK,...TECH.PICKS.flatMap(p=>p.opens),...TECH.LATER,...TECH.PACKS.wreck.opens,...TECH.PACKS.cave.opens,...TECH.PACKS.babylon.opens,...TECH.PACKS.atlantis.opens,'manatee']),L=TECH.finds('galleon');
     F.setDev(false);SAVES.fresh(START_STORY);go(.3);want(L.length==10,'the galleon has '+L.length+' finds');
     for(const g of GROUPS)for(const l of g.slice(2))if(l!='city'&&l!='tools')for(const k of TABS[l].slice(1))want(!!TECH.no(k)==ALL.has(k),k+' should be '+(ALL.has(k)?'locked':'open'));
     for(const k of ['roomS','roomL','hall','hatch','stairs','turbine','solar','battery','oxygen','filter','farmdome','bedgrow','dorm','bath','canteen','food1','ltable','bunk','mine','lampp'])want(!TECH.no(k),k+' is locked: nobody may get stuck');

@@ -74,7 +74,7 @@ function lush(x,z){
   const c=canal(a,b);
   if(c<12.6||quiet.some(q=>Math.hypot(a-q[0],b-q[1])<q[2]))return 0;
   // lawns of seagrass along both banks
-  return Math.max(.95*ss(10.8,12.5,c)*ss(36,24,c)*ss(.36,.5,soft(a*.06+9,b*.06,8)),d>205?-1:ss(.5,.7,soft(a*.08+4,b*.08,5)*.7+soft(a*.22,b*.22,6)*.3)*.6)
+  return Math.max(.95*ss(10.8,12.5,c)*ss(66,30,c)*ss(.36,.5,soft(a*.06+9,b*.06,8)),d>205?-1:ss(.5,.7,soft(a*.08+4,b*.08,5)*.7+soft(a*.22,b*.22,6)*.3)*.6)
 }
 function solid(x,y,z){
   if(Math.abs(x-PLAN.at[0])>240||Math.abs(z-PLAN.at[1])>240)return null;
