@@ -46,16 +46,18 @@ function hull(k,L,B,F,colors,deck){
   for(const s of[1,-1])for(const[a,b,c,o]of colors)sheet(k,(u,v)=>at(s,u,mix(a,b,v),o),36,Math.max(2,Math.round((b-a)*12)),c,21,s);
   // the stern, and the deck a little below the edge
   sheet(k,(u,v)=>[at(1,0,Math.max(.001,v))[0]*(u*2-1),-.45+v*(top(0)+.45),0],8,8,colors[0][2],21,1);
-  sheet(k,(u,v)=>[edge(v)*(u*2-1)*.985,top(v)-.06,-(v*(L-.9)+v*v*.9)],2,30,deck,16,-1);
+  sheet(k,(u,v)=>[edge(v)*(u*2-1)*.985,top(v)-.06,-(v*(L-.9)+v*v*.9)],2,30,deck,16,1);
+  // the inside of the edge, down to the deck
+  for(const s of[1,-1])sheet(k,(u,v)=>{const[x,y,z]=at(s,u,1,-.012);return[x,y-.09*v,z]},36,1,colors[0][2],21,s);
   // a rubbing strip all the way round
   for(const s of[1,-1])k.pipe(Array.from({length:19},(_,i)=>{const[x,y,z]=at(s,i/18*.985,1);return[x,y,z]}),.035,'#e9e4d6');
-  return{top,edge,z:u=>-(u*(L-.9)+u*u*.9)}
+  return{top,edge,at,z:u=>-(u*(L-.9)+u*u*.9)}
 }
 function yacht(k){ // Jerry's. It has never left the dock
   const L=12.4,h=hull(k,L,2.05,1.25,[[0,1,WHITE,0],[.2,.4,NAVY,.004],[.82,.86,BRASS,.004]],'#b98a5a'),y=h.top(0)-.06;
   // a long low cabin with one dark band of glass, and an open bridge on top
-  slab(k,2.9,[[-3.2,y],[-3.05,y+1.35],[-7,y+1.35],[-8.9,y+.45],[-9.5,y]],WHITE);
-  slab(k,2.94,[[-3.35,y+.62],[-3.3,y+1.12],[-7.05,y+1.12],[-8.15,y+.62]],'#14242e',21,.02);
+  slab(k,2.9,[[-3.2,y],[-3.05,y+1.35],[-7,y+1.35],[-7.85,y+.5],[-8.15,y]],WHITE);
+  slab(k,2.94,[[-3.35,y+.62],[-3.3,y+1.12],[-7.05,y+1.12],[-7.72,y+.62]],'#14242e',21,.02);
   slab(k,3.3,[[-2.1,y+1.36],[-2.1,y+1.48],[-7.2,y+1.48],[-7.5,y+1.36]],WHITE,21,.04);
   slab(k,2.6,[[-3.6,y+1.45],[-3.5,y+1.95],[-3.7,y+1.95],[-3.8,y+1.6],[-6.1,y+1.6],[-6.5,y+2.1],[-6.65,y+2.1],[-7.1,y+1.45]],WHITE,21,.03);
   slab(k,2.4,[[-6.35,y+2.05],[-6.05,y+2.5],[-6.09,y+2.5],[-6.42,y+2.05]],'#27414f',21,.008);
@@ -86,7 +88,8 @@ function yacht(k){ // Jerry's. It has never left the dock
     k.pipe([[s*1.8,y+.1,-.1],[s*1.8,y+.75,-.15],[s*1.95,y+.75,-1.4],[s*1.98,y+.7,-3]],.02,STEEL)
   }
   // portholes, a swim step, an anchor that is still in its wrapping
-  for(const z of[-5,-6.1,-7.2])both(s=>{k.at(s*2.045,.86,z,s*PI/2,()=>{k.cy(.13,.13,.03,0,0,-.005,'#14242e',0,28,PI/2);k.to(.135,.018,0,0,.012,STEEL,0,0)})});
+  const round=(s,u,r,o,c,kd)=>{const v=1.31/(h.top(u)+.45);sheet(k,(a,b)=>h.at(s,u+C(a*TAU)*b*r/(L-.9+1.8*u),v+S(a*TAU)*b*r/(h.top(u)+.45),o),28,2,c,kd,-s)};
+  for(const u of[.4,.49,.58])both(s=>{round(s,u,.165,.006,STEEL,2);round(s,u,.13,.011,'#14242e',21)});
   rb(k,3.1,.07,.75,.06,0,.16,.36,'#b98a5a',0,0,16)
 }
 function slabAt(k,x,w,pts,c){k.at(x,0,0,0,()=>slab(k,w,pts,c,21,.02))}
@@ -124,14 +127,18 @@ function palm(k,x,y,z,h,lean,turn){
     k.add(g,'#3d7034',.02,null,0)
   })
 }
+const LAND=[[0,-1.9,80,130,2.6,64],[0,-1.75,33,10,1.55,9.5]]; // the sand: middle and size of each hump
+const ground=(x,z)=>Math.max(...LAND.map(([X,y,Z,a,b,c])=>y+b*Math.sqrt(Math.max(0,1-((x-X)/a)**2-((z-Z)/c)**2))));
 function shore(k){
-  k.sp(1,0,-1.9,38,'#ecd9ac',0,46,2.35,15,48,);
-  k.sp(1,24,-1.9,33,'#e8d3a2',0,22,1.75,9,32);
-  for(const[x,z,h,l,t]of[[-6.6,26.5,6.2,1.2,.4],[-9.5,29,7.4,1.7,2.7],[6.3,27.5,6.8,1.4,3.4],[10.5,30.5,5.6,1.1,.9],[-14.5,31,6.4,1.5,1.7],[15.8,32,7,1.6,2.4],[2,32,7.6,1.2,5]])palm(k,x,-.2+S(x)*.05,z,h,l,t);
+  // the mainland: a long beach with green hills behind it, all the way across (it was an island, Tyler noticed)
+  for(const[x,y,z,a,b,c]of LAND)k.sp(1,x,y,z,'#ecd9ac',0,a,b,c,64);
+  for(const[x,z,a,b,c,q]of[[-46,64,42,7.5,17,'#7d9c5c'],[40,68,48,8.6,19,'#74955a'],[-4,70,34,5.6,18,'#86a563'],[-92,72,46,9.5,24,'#6c8c56'],[92,74,44,9,24,'#6c8c56']])k.sp(1,x,-1.6,z,q,0,a,b,c,40);
+  k.fine(()=>{for(let i=0;i<46;i++){const x=-64+i*2.85+S(i*5)*1.1,z=46+S(i*2.3)*3.4+Math.abs(x)*.06,r=.75+.45*Math.abs(S(i*3.7));for(let j=0;j<3;j++)k.sp(r*(1-.16*j),x+S(j*2.3+i)*r*.8,ground(x,z)+r*.35,z+C(j*2.1+i)*r*.6,['#4c7a3f','#5b8a48','#6a9550'][(i+j)%3],0,1.25,.85,1,14)}});
+  for(const[x,z,h,l,t]of[[-6.6,26.5,6.2,1.2,.4],[-9.5,29,7.4,1.7,2.7],[6.3,27.5,6.8,1.4,3.4],[10.5,30.5,5.6,1.1,.9],[-14.5,31,6.4,1.5,1.7],[15.8,32,7,1.6,2.4],[2,32,7.6,1.2,5]])palm(k,x,ground(x,z)-.12,z,h,l,t);
   // sea grass
-  k.fine(()=>{for(let i=0;i<70;i++){const x=-20+i*.58+S(i*7)*.6,z=27+Math.abs(S(i*3.3))*4;if(Math.abs(x)<5.6)continue;const y=-1.95+2.35*Math.sqrt(Math.max(0,1-(x/46)**2-((z-38)/15)**2));for(let j=0;j<5;j++)k.st([x+S(j)*.06,y-.05,z+C(j)*.06],[x+S(j*2.2+i)*.24,y+.45+.12*S(i+j),z+C(j*1.7)*.2],.009,j%2?'#8ba05a':'#b7b56d',4)}});
+  k.fine(()=>{for(let i=0;i<70;i++){const x=-20+i*.58+S(i*7)*.6,z=27+Math.abs(S(i*3.3))*4;if(Math.abs(x)<5.6)continue;const y=ground(x,z)-.05;for(let j=0;j<5;j++)k.st([x+S(j)*.06,y-.05,z+C(j)*.06],[x+S(j*2.2+i)*.24,y+.45+.12*S(i+j),z+C(j*1.7)*.2],.009,j%2?'#8ba05a':'#b7b56d',4)}});
   // a lighthouse on the point
-  k.at(23,-.2,32,0,()=>{
+  k.at(23,ground(23,32)-.1,32,0,()=>{
     const r=y=>mix(1.7,1.05,y/11);
     for(let i=0;i<5;i++)k.la([[r(i*2.2),i*2.2],[r(i*2.2+2.2),i*2.2+2.2]],0,0,0,i%2?WHITE:'#c0463a',0,36);
     k.cy(1.5,1.4,.22,0,11.1,0,'#e9e4d6',0,36);k.to(1.42,.03,0,11.95,0,DARK,0,PI/2);for(let i=0;i<14;i++)k.st([S(i*TAU/14)*1.42,11.2,C(i*TAU/14)*1.42],[S(i*TAU/14)*1.42,11.95,C(i*TAU/14)*1.42],.02,DARK,6);
@@ -188,12 +195,11 @@ function rooms(k){
   for(const z of[17.3,14,10.7])k.at(-1.78,-.15,z,0,()=>{k.cap(.12,.4,0,0,0,NAVY);k.st([0,.25,0],[-.25,.75,0],.012,ROPE,6)});
   k.pipe([[-HALF-.12,.55,17.6],[-1.9,.5,18],[-2.25,.62,18.4]],.022,ROPE);k.pipe([[-HALF-.12,.55,9.2],[-2,.45,9.4],[-2.5,.95,9.7]],.022,ROPE);
   k.at(2.75,SEA,17,0,()=>skiff(k));k.pipe([[HALF+.12,.55,14.8],[2.1,.05,14.5],[2.7,-.15,14.1]],.016,ROPE);
-  // the gas dock. Take a left there
+  // the gas dock
   k.at(8.2,0,9.5,-.25,()=>{
     for(let i=0;i<14;i++)k.bx(3,.05,.18,0,-.025,-1.25+i*.19,PLANK[i*5%3],0,0,0,0,16);
     both(s=>{for(const z of[-1.2,1.2])post(k,s*1.5,z,.4)});
     both(s=>{rb(k,.55,1.35,.42,.05,s*.5,0,0,s>0?'#c0463a':WHITE,0,0,21);rb(k,.4,.3,.02,.02,s*.5,.92,-.22,DARK);k.pipe([[s*.8,1,0],[s*1,.5,-.05],[s*.95,.25,-.1],[s*.82,.75,-.12]],.022,'#1c2225')});
-    k.st([0,0,.5],[0,3.1,.5],.05,WHITE,14);rb(k,1.5,.75,.1,.05,0,2.7,.5,'#c0463a',0,0,21)
   });
   // Hank's corner: an umbrella, a chair, a barrel with his radio and his lunch, crab pots, rope and floats
   k.at(3.5,0,2.6,0,()=>{
@@ -228,8 +234,6 @@ function rooms(k){
   k.at(-5.6,0,4.2,PI-.2,()=>{rb(k,.7,.36,.4,.05,0,.02,0,'#e8efec',0,0,21);rb(k,.72,.09,.42,.05,0,.38,0,'#d9603c',0,0,21)});
   // the price, on a board in front of your boat
   k.at(1.05,0,-1.6,-.18,()=>{both(s=>{k.st([s*.36,0,.12],[s*.36,1.35,-.05],.025,WOOD,10);k.st([s*.36,0,-.3],[s*.36,1.3,-.07],.02,WOOD,10)});k.bx(.9,.72,.03,0,1,-.005,DARK,0,0,-.13)});
-  // a board where the wide part begins
-  k.at(-2.2,0,4.7,.25,()=>{both(s=>k.st([s*.5,0,0],[s*.5,1.75,0],.035,WOOD,12));rb(k,1.24,.74,.04,.02,0,.98,0,WOOD,0,0,29)});
   // a step up onto your boat
   rb(k,.95,.2,.42,.02,ON,0,END+.3,'#b98a5a',0,0,16);rb(k,.95,.2,.24,.02,ON,.2,END+.2,'#b98a5a',0,0,16);
   k.pipe([[-4,.3,END-.16],[-4.1,.1,-3.1],[-3.9,.25,-3.6]],.02,ROPE);k.pipe([[5.9,.42,-2.6],[6,.15,-3.1],[6.1,.1,-3.6]],.02,ROPE);
@@ -321,21 +325,11 @@ const price=(x,W,H)=>{
   text(x,'STARTER HOME',W/2,H*.2,H*.13,'#f4efe2',700,'center',W*.86);text(x,'Sea view. All sides.',W/2,H*.35,H*.09,'#bcd3cc',500,'center',W*.8);
   text(x,'ALL YOUR SAVINGS',W/2,H*.6,H*.118,'#ffd27a',700,'center',W*.86);text(x,'No mortgage. No lawn. No boss.',W/2,H*.8,H*.085,'#f4efe2',500,'center',W*.86)
 };
-const gas=(d,ry)=>({at:[8.2+S(-.25)*(.5+d),3.075,9.5+C(-.25)*(.5+d)],w:1.3,h:.56,ry,px:[650,280],draw:(x,W,H)=>{
-  board(x,W,H,'#c0463a');
-  text(x,'GAS DOCK',W/2,H*.5,H*.38,'#fff',700,'center',W*.86);
-  text(x,'Take a left here',W/2,H*.82,H*.2,'#ffe3dc',500,'center',W*.8)
-}});
 const pictures={
   shop:{at:[0,2.98,LONG-.33],w:4.6,h:.74,ry:PI,px:[1120,180],draw:(x,W,H)=>{board(x,W,H);x.strokeStyle='#d9603c';x.lineWidth=8;x.strokeRect(10,10,W-20,H-20);text(x,'HONEST HANK\'S BOATS',W/2,H*.56,H*.43,'#8d4a38',700,'center',W*.88);text(x,'They float when they leave',W/2,H*.84,H*.2,'#4c6a72',600,'center',W*.8)}},
-  deal:{at:[2.6,1.475,LONG+.38],w:1.3,h:.88,ry:PI,px:[780,528],draw:(x,W,H)=>{board(x,W,H,'#fbe3a0');text(x,'0% INTEREST',W/2,H*.32,H*.2,'#b3261e',700,'center',W*.86);text(x,'in where you',W/2,H*.56,H*.12,'#23404f',600,'center',W*.8);text(x,'used to work',W/2,H*.72,H*.12,'#23404f',600,'center',W*.8);text(x,'(ask your bank what 0% means)',W/2,H*.9,H*.062,'#6d5a2e',500,'center',W*.8)}},
-  ice:{at:[-1.55,.5,LONG-.211],w:.62,h:.2,ry:PI,px:[496,160],draw:(x,W,H)=>{board(x,W,H,'#2f7fb0');text(x,'ICE & BAIT',W/2,H*.52,H*.4,'#fff',700,'center',W*.86);text(x,'Different bags. Mostly.',W/2,H*.83,H*.2,'#dff0f8',500,'center',W*.86)}},
-  rule:{at:[-2.194,1.35,4.7215],w:1.12,h:.62,ry:.25,px:[896,496],draw:(x,W,H)=>{board(x,W,H);text(x,'NO MEETINGS',W/2,H*.33,H*.21,'#b3261e',700,'center',W*.86);text(x,'past this point',W/2,H*.53,H*.13,'#23404f',600,'center',W*.8);text(x,'This could have been',W/2,H*.75,H*.085,'#4c6a72',500,'center',W*.8);text(x,'a message in a bottle.',W/2,H*.86,H*.085,'#4c6a72',500,'center',W*.8)}},
   stern:name([-4.05,SEA+.93,18.612],1.9,0,'ANNUAL BONUS','Not yours'),
   bow:name([-2.0,SEA+.93,15.55],1.5,PI/2,'ANNUAL BONUS','Not yours'),
   skiff:{at:[2.6,SEA+.2,17.012],w:.62,h:.15,px:[620,150],draw:(x,W,H)=>{board(x,W,H,'#8fa9a4');text(x,'SEVERANCE',W/2,H*.72,H*.62,'#fbf5e6',700,'center',W*.9)}},
-  gas:gas(-.055,PI-.25),
-  gas2:gas(.055,-.25),
   bill:{at:[-2.3,.44,-.548],w:.46,h:.3,ry:.12,rx:-.02,px:[552,360],draw:(x,W,H)=>{board(x,W,H);text(x,'BILL',W/2,H*.42,H*.34,'#b3261e',700,'center',W*.8);text(x,'Head of Sales',W/2,H*.64,H*.15,'#23404f',600,'center',W*.8);text(x,'Do not haggle with Bill.',W/2,H*.86,H*.11,'#4c6a72',500,'center',W*.84)}},
   price:{at:[1.047,1.003,-1.584],w:.84,h:.66,ry:-.18,rx:-.13,px:[504,396],draw:price,sold:(p,on)=>{ // stamped, once it is yours
     const{x}=p,[W,H]=p.q.px;
@@ -348,7 +342,7 @@ const walls=[
   [-12,-6.5,-9,DEEP],[5.7,12,-9,DEEP],[-12,12,-9,END+.12],                       // round the wide end
   [-12,-HALF+.12,DEEP-.1,LONG-1.2],[HALF-.12,12,DEEP-.1,LONG-1.2],                 // both sides of the long part
   [-12,-4.2,LONG-1.3,30],[4.2,12,LONG-1.3,30],[-12,12,LONG+.1,30],[-2.2,-.95,LONG-.4,LONG+.4], // the porch of the shop
-  [-2.75,-1.95,-1.3,-.5],[-5.1,-3.7,-1.1,.7],[.5,1.6,-2,-1.3],[3.1,3.7,-1.5,-.9],[3.2,4.7,2.3,3.5],[-6.5,-5.9,1.9,3.3],[-6,-5.2,3.9,4.5],[-2.8,-1.6,4.55,4.85]
+  [-2.75,-1.95,-1.3,-.5],[-5.1,-3.7,-1.1,.7],[.5,1.6,-2,-1.3],[3.1,3.7,-1.5,-.9],[3.2,4.7,2.3,3.5],[-6.5,-5.9,1.9,3.3],[-6,-5.2,3.9,4.5]
 ];
 return{rooms,parts:{},pictures,walls,flags,step,SEA,END,BOATAT,BOATRY,ON,START:[0,20.9],DEALER:[-.85,.9,.1],LOOK:[-4,9],
   sun:[[6,12,7],[0,0,-1.5],2.5,'#ffe9c4'],sky:['#eef5f5','#b5ab92',1.5],room:0}
