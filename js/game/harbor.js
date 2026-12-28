@@ -66,13 +66,6 @@ function*make(){
   const m=new T.Mesh(k.geo(),RUINS.m);
   lens.add(m);
   yield;
-  const board=new Kit;
-  for(const q of A.signs){
-    board.o=q.m;
-    board.sign(q.t,q.w,0,0,0,0,q.c,q.bg)
-  }
-  g.add(build(bakeKit(board)));
-  yield;
   // the first in the list always shines: it is where the beam falls on the town (see step)
   lamps.push({x:0,y:0,z:0,reach:46,k:2.6,c:new T.Color('#ffdc9c'),w:new T.Vector3});
   for(const l of A.lamps)if(l.reach){

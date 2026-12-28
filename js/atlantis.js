@@ -736,8 +736,8 @@ function scrolls(k,x,y,z,ry,id){
 function lantern(k,x,y,z,drop,c=EMBER,reach=0){
   k.add(new T.CylinderGeometry(.035,.035,drop,5),GOLD,0,k.m(x,y-drop/2,z),43);
   k.at(x,y-drop,z,0,()=>{
-    put(k,sweep([[.05,.1],[.5,-.15],[.55,-.25],[.05,-.2]],0,TAU,small?8:14),GOLD,43);
-    put(k,sweep([[0,-1.25],[.3,-1.2],[.5,-1.05],[.42,-1]],0,TAU,small?8:14),GOLD,43);
+    put(k,sweep([[.05,-.2],[.55,-.25],[.5,-.15],[.05,.1]],0,TAU,small?8:14),GOLD,43);
+    put(k,sweep([[0,-1.25],[.3,-1.2],[.5,-1.05],[.42,-1],[0,-1.12]],0,TAU,small?8:14),GOLD,43);
     for(let i=0;i<6;i++){const a=i/6*TAU;put(k,new T.CylinderGeometry(.03,.03,.86,4),GOLD,43,S(a)*.46,-.62,C(a)*.46)}
     shard(k,0,-.66,0,.24,.75,0,0,c)
   });
