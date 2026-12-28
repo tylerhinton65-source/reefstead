@@ -638,6 +638,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       C.L.forEach((c,j)=>{if(!P[j]||c.ride)return;const d=c.p.distanceTo(P[j]);if(d<.2)walked+=d;if(d>3.2){gone++;if(Math.min(P[j].distanceTo(cam.position),c.p.distanceTo(cam.position))<39)far.push(c.w.n+' '+Math.round(d)+' m')}})
     }
     return{people:C.L.length,walked:Math.round(walked),gone,fail:!C.L.length?'nobody lives there':walked<40?'nobody walks anywhere: '+walked:far.length?'somebody vanished in plain sight: '+far.slice(0,4).join(', '):0}`);
+  // somebody left standing on a bar stool steps off it, and a hand lies on the belly in bed, not in it
+  await run('finished city, chairs and arms',`const C=F.COLONY,wrong=[],q=F.base.it.find(q=>ITEMS[q.t].does=='bar'&&ITEMS[q.t].arc),c=C.L[0];if(!q)return{fail:'no bar in the finished city'};
+    const u=ITEMS[q.t].uses[1],co=Math.cos(q.r),si=Math.sin(q.r);F.city.time=.4;Object.assign(c,{task:null,legs:[],back:null,ride:null,out:false,hide:false,spot:{pose:'stand'},rest:99,t:0});Object.assign(c.nd,{food:1,water:1,air:1,clean:1,fun:1});
+    c.p.set(q.x+u[0]*co+u[2]*si,q.y,q.z-u[0]*si+u[2]*co);if(canStand(c.p.x,c.p.z,c.p.y))wrong.push('a bar stool counts as empty floor');
+    for(let i=0;i<200;i++)C.step(.05,900+i*.05);if(!canStand(c.p.x,c.p.z,c.p.y))wrong.push('somebody stays standing on a bar stool');
+    let high=null;if(c.r&&c.r.skin){const o={...c,i:0,p:c.p.clone(),pose:'sleep',spot:null,task:null,legs:[],speed:0};c.r.g.visible=true;cam.position.copy(o.p);cam.position.y+=1.5;for(let i=0;i<60;i++)FOLK.pose(o,.05,i*.05);
+      const y=n=>c.r.skin.j[n].matrixWorld.elements[13];high=+(y('R_Hand')-y('Spine1')).toFixed(3);if(!(high>.09&&high<.3))wrong.push('the hand of a sleeper is '+high+' above the spine')}
+    return{high,fail:wrong.join('; ')}`);
   await run('finished city update',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),W=SHOWCASE,keys=()=>SAVES.list().map(g=>g.k),was=keys(),read=k=>JSON.parse(localStorage.getItem(k)),put=(k,s)=>localStorage.setItem(k,JSON.stringify(s)),tall=()=>F.base.m.some(m=>m.glass=='tall');
     SAVES.fresh({v:1,story:1,b:[],l:[],time:.3,best:0,base:{m:[],f:[],it:[],food:9}});const other=SAVES.cur,seen=JSON.stringify(read(other).base);
     W.open();const k=SAVES.cur;want(k!=other,'the city took over another save');want(W.age(read(k))==0,'a new city counts as old');go(6);SAVES.write();want(W.age({...read(k),city:{...read(k).city,plan:1}})==1,'playing alone counts as building on it');
