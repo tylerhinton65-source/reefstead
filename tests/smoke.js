@@ -1059,7 +1059,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       const stored=()=>JSON.stringify(Object.keys(localStorage).filter(k=>/^fathom-/.test(k)).sort().map(k=>k+localStorage[k])),key=()=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'F8',bubbles:true})),draw=F.fx.draw;
       const S=window.SHOT={x:D.p.clone(),iron:F.G.res.iron,n:0};key();
       const to={wide:320,n:0,async take(){if(!S.n++){const a=stored();S.rooms=base.m.length;SAVES.write();SAVES.auto();S.same=a==stored()}if(S.n==20)key()}};
-      F.fx.draw=()=>{};S.done=SHOTS.film([0],false,to).then(()=>{F.fx.draw=draw});return{}`);
+      F.fx.draw=()=>{};S.done=SHOTS.film([SHOTS.LIST.findIndex(s=>s.no==14)],false,to).then(()=>{F.fx.draw=draw});return{}`);
     await p.evaluate('window.SHOT&&SHOT.done'); // not there when only some steps run
     await run('ready-made shots put your game back',`const S=window.SHOT,shut=[],want=(ok,t)=>ok||shut.push(t);
       want(S.rooms>20,'the city is not there');want(S.n>=20&&S.n<40,'F8 does not stop it: '+S.n);want(S.same,'something was saved while filming');want(!SHOTS.on&&!F.FILM.on,'it did not end');
@@ -1081,7 +1081,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     sea();go(1);room();go(1);const a=VOICE.text;if(!LINES.first.includes(a))return{fail:'no hello: '+a};
     if(!F.dump().hello)return{fail:'the hello is not saved'};
     sea();for(let i=0;i<70;i++){sea();go(1)}room();go(.6);const b=VOICE.text;if(![...LINES.enter,...LINES.gasp,...LINES.night].includes(b))return{fail:'no greeting: '+b};
-    go(12);const c=VOICE.text;sea();go(.6);const T=[];for(const[at,k]of[[60.2,'airmin'],[30.2,'air'],[10.1,'airlast'],[5.1,'airend']]){G.air=at;go(1);const w=VOICE.text;T.push(w);if(!LINES[k].includes(w))return{fail:'no word about air at '+at+': '+w};G.air=k=='airend'?99:at-1;go(k=='airlast'?3.5:9)}const d=T.join(' / ');G.air=99;
+    go(12);const c=VOICE.text;if(VOICE.say('room')||VOICE.say('enter'))return{fail:'two jokes within 20 minutes'};if(!VOICE.say('leak'))return{fail:'a warning was held back'};go(12);sea();go(1);VOICE.step(1190);if(!VOICE.say('room')||VOICE.say('mine'))return{fail:'no joke after 20 minutes, or two'};go(12);sea();go(.6);const T=[];for(const[at,k]of[[60.2,'airmin'],[30.2,'air'],[10.1,'airlast'],[5.1,'airend']]){G.air=at;go(1);const w=VOICE.text;T.push(w);if(!LINES[k].includes(w))return{fail:'no word about air at '+at+': '+w};G.air=k=='airend'?99:at-1;go(k=='airlast'?3.5:9)}const d=T.join(' / ');G.air=99;
     G.said={};const had=LINES.iron;LINES.iron=['iron test'];VOICE.dug('iron',9);const e1=VOICE.text;VOICE.dug('iron',1);const e2=VOICE.text,e3=VOICE.say('iron');had?LINES.iron=had:delete LINES.iron;if(e1=='iron test'||e2!='iron test'||e3||!F.dump().said.iron)return{fail:'the iron remark does not come once, at ten: '+[e1,e2,e3]};go(9);
     const n=document.getElementById('mVoice');n.click();n.click();if(VOICE.say('blackout')||VOICE.text)return{fail:'it talks when switched off'};n.click();
     const long=Object.values(LINES).flat().filter(t=>t.length>300);G.air=99;VOICE.say('blackout');return{a,b,c,d,fail:long.length?'too long: '+long[0]:VOICE.mode!='on'?'it did not come back on':0}`);
