@@ -303,7 +303,7 @@ const H=PI/2,BED=[['bunk',0,1,PI],['nights',1.05,1.75,PI],['rug',0,-.6,0],['mons
   TABLE=[['ltable',0,.45,0],['palm',1.9,1.1,0],['snake',-1.9,1.1,0]],DESK=[['desk',-1.05,.1,0],['desk',1.05,.1,0],['shelf',0,2,PI],['snake',-1.5,1.75,0]],
   MEET=[['rug2',0,.2,0],['ltable',0,.2,0],['fern',1.9,1.2,0],['snake',-1.9,1.2,0]],
   CAFE=[['table',-.1,.9,0],['table',0,-.9,0],['fern',1.75,.9,0]],
-  GREEN=[['bedgrow',-1.15,-.3,0,'tomato'],['bedgrow',1.15,-.3,0,'lettuce'],['bedgrow',-1.15,.95,0,'berry'],['bedgrow',1.15,.95,0,'pepper'],['ftree',0,2,0,'orange']];
+  GREEN=[['bedgrow',-1.15,-.3,0,'tomato'],['bedgrow',1.15,-.3,0,'wheat'],['bedgrow',-1.15,.95,0,'corn'],['bedgrow',1.15,.95,0,'tomato'],['ftree',0,2,0,'orange']];
 // the movie theater: a screen by the glass with two rows, the snack bar, and where you buy a ticket
 const FILM=[['cscreen',0,1.4,PI],['cseats',0,-.4,0],['cseats',0,-1.55,0]],
   SNACK=[['snack7',0,1.15,PI]],
@@ -573,11 +573,22 @@ NEAR.L.push(()=>{
 // up to four share a cab when they go the same way. Whoever has waited longest calls it.
 // Far from you nobody waits for a cab: they ride on their own, and the cab stays where it is
 const CAB=[[0,0],[.42,.3],[-.42,.3],[0,-.45]];
+const turn=(c,yaw,dt)=>{c.yaw+=angle(yaw-c.yaw)*Math.min(1,dt*7)};
+// a few steps at walking speed. True when they are there. Their legs move by themselves (`steps` in colony.js)
+function strollTo(c,x,z,dt){
+  const dx=x-c.p.x,dz=z-c.p.z,d=Math.hypot(dx,dz),s=Math.min(d,COLONY.TUNE.walk*dt);
+  c.pose='walk';
+  if(d<.01)return true;
+  c.p.x+=dx/d*s;
+  c.p.z+=dz/d*s;
+  turn(c,Math.atan2(dx,dz),dt);
+  return d-s<.01
+}
 function ride1(c,to,dt){
-  const q=to.lift,[x,z]=doorOf(q),r=c.ride||(c.ride={t:0,wait:0}),up=Math.sign(to.y-c.p.y);
+  const q=to.lift,[x,z]=doorOf(q),r=c.ride||(c.ride={wait:0}),up=Math.sign(to.y-c.p.y);
   c.speed=0;
   c.pose='stand';
-  r.t+=dt;
+  if(!r.in)turn(c,Math.atan2(q.x-c.p.x,q.z-c.p.z),dt);
   if(!r.in){
     const seen=D.on&&Math.hypot(D.p.x-x,D.p.z-z)<45;
     r.q=q;
@@ -598,33 +609,33 @@ function ride1(c,to,dt){
     }else{r.alone=true;r.at=0}
     r.up=up;
     r.in=1;
-    r.t=0
+    // from here on they go exactly where this says, without leaning aside (manners.js)
+    c.p.x+=c.off.x;
+    c.p.z+=c.off.z;
+    c.off.x=c.off.z=0;
+    // from beside the door they go to the middle of it first, not through the glass
+    r.door=Math.hypot(c.p.x-x,c.p.z-z)>.3
   }
-  const k=Math.min(1,r.t/.8),X=q.x+CAB[r.at][0],Z=q.z+CAB[r.at][1];
+  const X=q.x+CAB[r.at][0],Z=q.z+CAB[r.at][1];
   if(r.in==1){
-    c.p.x=mix(x,X,k);
-    c.p.z=mix(z,Z,k);
-    c.pose='walk';
-    c.speed=1;
-    c.yaw=Math.atan2(X-x,Z-z);
-    if(k>=1){r.in=2;r.t=0;c.yaw=Math.atan2(x-X,z-Z)}
+    if(r.door)r.door=!strollTo(c,x,z,dt);
+    else if(strollTo(c,X,Z,dt))r.in=2;
     return false
   }
   if(r.in==2){
+    // round to face the door again
+    turn(c,Math.atan2(x-X,z-Z),dt);
+    c.pose=Math.abs(angle(Math.atan2(x-X,z-Z)-c.yaw))>.15?'walk':'stand';
     // the cab leaves when everybody is in
     if(!r.alone&&!r.off&&COLONY.L.some(o=>o!=c&&o.ride&&o.ride.q==q&&o.ride.in==1&&!o.ride.alone))return false;
     r.off=true;
     const s=Math.sign(to.y-c.p.y)*2.6*dt;
     c.p.y=Math.abs(to.y-c.p.y)<=Math.abs(s)?to.y:c.p.y+s;
     if(!r.alone)q.call={y:c.p.y,by:c,now:1};
-    if(c.p.y==to.y){r.in=3;r.t=0}
+    if(c.p.y==to.y)r.in=3
     return false
   }
-  c.p.x=mix(X,x,k);
-  c.p.z=mix(Z,z,k);
-  c.pose='walk';
-  c.speed=1;
-  if(k<1)return false;
+  if(!strollTo(c,x,z,dt))return false;
   c.ride=null;
   return true
 }

@@ -355,8 +355,9 @@ let order=[],turn=0,since0=0;
 const LAIR='top';
 let lair=false,wasLair=false,mine=false;
 const here=()=>track!='auto'?track:mine?LAIR:order[turn];
+let few=null; // only these songs, while Aquarium mode is on
 function deal(){
-  const last=order[order.length-1],L=TRACKS.map(q=>q.id).filter(id=>id!=LAIR);
+  const last=order[order.length-1],L=few?[...few]:TRACKS.map(q=>q.id).filter(id=>id!=LAIR);
   for(let i=L.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}
   // the wandering moods sound alike, so a written song comes between two of them
   const A=L.filter(songOf),B=L.filter(id=>!songOf(id));
@@ -425,7 +426,7 @@ function music(t,s){
   return L
 }
 /* ---------- each frame ---------- */
-let was={},bp=9,mac={};
+let was={},bp=9,mac={},noted=null;
 const api={get on(){return on},get ready(){return!!A}};
 try{on=localStorage.getItem('fathom-sound')!=='0'}catch(e){}
 api.start=()=>{if(A||!on)return;const Q=window.AudioContext||window.webkitAudioContext;if(!Q)return;try{make(new Q)}catch(e){A=null;return}to(N.master.gain,.95,.9)};
@@ -439,6 +440,14 @@ api.hide=h=>{hidden=h;if(solo&&(!h||document.hidden))api.listen(false);rest()};
 const cut=()=>{if(!A)return;tape();T0.mus=now()+.12;at4=0;heard=''};
 api.cue=id=>{asked=id||''}; // the song of the animal close by, or nothing
 api.tracks=TRACKS;
+// the shuffle keeps to these songs, a new one right away. Nothing: all of them again
+api.only=L=>{
+  few=L||null;
+  track='auto';
+  mine=false;
+  deal();
+  cut()
+};
 api.skip=n=>{if(mine)mine=false;else skip(n);cut()};
 Object.defineProperty(api,'song',{get:here});
 api.track=id=>{
@@ -492,7 +501,7 @@ api.level=o=>{
 };
 // turn the sea and the music down while someone speaks
 api.duck=v=>{if(A&&!solo)for(const k of['music','sea'])to(N[k].gain,vol[k]*(v?.35:1),v?.12:.6)};
-api.update=(dt,s)=>{lair=!!s.lair;if(!A||!on)return;const t=now();to(N.fall.gain,(s.fall||0)*.5,.3);to(N.fallF.frequency,s.dry?900:380,.3);to(N.cut.gain,ex.cut?.16:0,.04);const out=!!s.out,dry=!!s.dry,u=s.on&&!out&&!dry,dp=cl((s.depth||0)/140,0,1);
+api.update=(dt,s)=>{lair=!!s.lair;if(!A||!on||noted)return;const t=now();to(N.fall.gain,(s.fall||0)*.5,.3);to(N.fallF.frequency,s.dry?900:380,.3);to(N.cut.gain,ex.cut?.16:0,.04);const out=!!s.out,dry=!!s.dry,u=s.on&&!out&&!dry,dp=cl((s.depth||0)/140,0,1);
   to(N.under.gain,u?.5:dry?.1:s.on?.04:.3,.18);to(N.uf.frequency,mix(520,190,dp),.8);to(N.drone.gain,u?mix(.008,.085,dp):0,1.5);to(N.over.gain,out?dry?.16:.62:u&&s.depth<12?.13*(1-s.depth/12):0,.16);to(N.dry.gain,dry?.6:0,.3);
   const sp=s.on&&!dry?cl(s.speed/17,0,1):0;to(N.rush.gain,sp*sp*.42+sp*.05,.12);to(N.rf.frequency,mix(260,1050,sp)*(out?1.6:1),.12);{
     // sounds from behind a wall lose their top
@@ -522,7 +531,7 @@ api.update=(dt,s)=>{lair=!!s.lair;if(!A||!on)return;const t=now();to(N.fall.gain
     if(s.rise!=null&&s.rise>bp+.5)breath(t+.02)}bp=s.rise??bp;
   if(out){if(s.day>.35&&t>T0.gull){T0.gull=t+rnd(3,11);gull(t+.05)}}if((out||s.depth<6)&&(s.buoy??1e9)<70&&t>T0.bell){T0.bell=t+rnd(2.4,5.5);bell(t,392,.09*cl(1-s.buoy/70,0,1),out?N.fx:filt('lowpass',600,.5,N.fx))}
   if(s.on&&was.on&&out!=was.out)api.play('splash');was={on:s.on,out,dry}};
-api.play=n=>{if(!A||!on)return;const t=now()+.01;
+api.play=n=>{if(!A||!on||noted)return;const t=now()+.01;
   if(n=='place'){[62,69,74,77,81].forEach((m,i)=>soft(t+i*.16,nt(m),.075,3.4,N.fx));[62,69,74].forEach((m,i)=>soft(t+i*.16,nt(m),.04,3,N.wet))}
   else if(n=='note'){puff(t,.22,2600,.09,N.fx,1500);puff(t+.16,.3,3200,.06,N.fx,1700);[76,83].forEach((m,i)=>soft(t+.28+i*.12,nt(m),.06,1.8,N.fx))}
   else if(n=='grab'){bell(t,rnd(620,760),.07,N.fx,[[1,1,.5],[2.4,.6,.35],[4.1,.35,.2]],.5);puff(t,.12,900,.1,N.fx,500);bub(t+.05,420,.05,0)}
@@ -634,9 +643,9 @@ Object.assign(OFFICE_FX,{
   gulp:t=>{for(const d of[0,.12]){const g=gain(0,N.fx),o=osc('sine',210,g,t+d,t+d+.16);o.frequency.setValueAtTime(230-d*300,t+d);o.frequency.exponentialRampToValueAtTime(105,t+d+.12);env(g,t+d,.015,.12,.02,.08)}bub(t+.1,420,.04,0)},
   fry:t=>{puff(t,2.6,4200,.07,N.fx,3200);for(let i=0;i<26;i++)puff(t+rnd(.05,2.5),.02,rnd(2400,5200),rnd(.03,.1),N.fx,rnd(1500,3000))}
 });
-api.play=n=>{if(OFFICE_FX[n]){if(A&&on)OFFICE_FX[n](now()+.01)}else live0(n)};
+api.play=n=>{if(OFFICE_FX[n]){if(A&&on&&!noted)OFFICE_FX[n](now()+.01)}else live0(n)};
 api.quiet=()=>{if(!A)return;tape();T0.mus=now()+3}; // the music fades out, and waits while update() is told to mute
-const live=f=>(...a)=>{if(A&&on)f(now()+.01,...a)};
+const live=f=>(...a)=>{if(noted)noted.push([noted.t||0,f,a]);else if(A&&on)f(now()+.01,...a)};
 // The Listening Ring (js/game/chimes.js). Its stones stand in tune with its hum, dusk included: `lift` is how far that has moved.
 const STONES=[220,277.2,330.4,370,440],lift=()=>N.rs[0].frequency.value/110;
 // a struck stone: a dull knock, a clear note, and a long tail that goes out into the sea
@@ -735,4 +744,71 @@ Object.assign(api,{croon:live(croon),heart:live(heartbeat),bones:live(bones),chi
  tone:live((t,f,v=.04,at=.01,dc=.4)=>soft(t,f,v,dc,N.fx)),pick:()=>api.play('grab'),store:()=>api.play('stored'),place:()=>api.play('build'),door:()=>api.play('hatch'),found:()=>api.play('place'),warn:()=>api.play('low'),alarm:()=>api.play('alarm')});
 // for tests: run it without a speaker
 api._offline=(ctx,fn)=>{make(ctx);on=true;N.master.gain.value=.95;fn(t=>{clock=t});clock=null};
+/* Sound for a long film (js/game/aquarium.js). While it is drawn, slower or faster than real time, nothing is played: note(t) writes down
+   which animal called at which second instead, and note(null) hands over that list. Afterwards score() plays the sea, one song and
+   those calls into a buffer, much faster than real time. */
+api.note=t=>{
+  if(t==null){
+    const L=noted||[];
+    noted=null;
+    return L
+  }
+  noted||=[];
+  noted.t=t
+};
+// seconds for one turn of a song, to the end of its last round. The music starts at 1.5
+api.turnOf=id=>{
+  const k=songOf(id),S=SONGS[k],L=k?S.ch.length*S.n*S.beat:9;
+  return Math.ceil(TURN/L)*L
+};
+// calls: [second, voice, what it was given], as from note(). s(t): what update() is told at that second.
+// It is written a few seconds ahead at a time, because thousands of notes waiting for their turn make it slow
+api.score=(id,sec,calls,s)=>{
+  const C=new OfflineAudioContext(2,Math.ceil(sec*48000),48000),end=1.5+api.turnOf(id)-1.2,STEP=4;
+  const all=()=>[A,N,T0,clock,on,track,heard,at4,since0,lair,wasLair,mine,ex,mac,was,bp,bar,mel,noted,{...vol}];
+  const set=q=>{
+    [A,N,T0,clock,on,track,heard,at4,since0,lair,wasLair,mine,ex,mac,was,bp,bar,mel,noted]=q;
+    Object.assign(vol,q.at(-1))
+  };
+  let own=null,n=0,i=0;
+  // the game's own sound is set aside for a moment, and put back before anything else runs
+  const write=(to,first)=>{
+    const game=all();
+    try{
+      if(own)set(own);
+      if(first)first();
+      for(;n*.1<Math.min(sec,to);n++){
+        clock=n*.1;
+        api.update(.1,{...s(clock),mute:clock>end});
+        for(;i<calls.length&&calls[i][0]<clock+.1;i++)calls[i][1](Math.max(0,calls[i][0]),...calls[i][2])
+      }
+      own=all()
+    }finally{set(game)}
+  };
+  write(STEP*2,()=>{
+    N={};
+    noted=null;
+    on=true;
+    clock=0;
+    Object.assign(vol,{music:.75,sea:.7,fx:1.15});
+    make(C);
+    N.master.gain.value=.95;
+    track=id;
+    heard='';
+    at4=since0=0;
+    lair=wasLair=mine=false;
+    ex={};
+    mac={};
+    was={}
+  });
+  let bad=null;
+  for(let t=STEP;t<sec-STEP;t+=STEP)C.suspend(t).then(()=>{
+    try{write(t+STEP*2)}catch(e){bad=e}
+    C.resume()
+  }).catch(e=>{bad=e});
+  return C.startRendering().then(b=>{
+    if(bad)throw bad;
+    return b
+  })
+};
 return api})();

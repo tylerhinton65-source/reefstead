@@ -223,6 +223,7 @@ const DIR=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]];
 const turnTo=(c,yaw,dt,s=5)=>{c.yaw+=angle(yaw-c.yaw)*Math.min(1,dt*s)};
 const walkLeg=(c,g,dt)=>MANNERS.walk(c,()=>walkOn(c,g,dt));
 function walkOn(c,g,dt){
+  g.on=(g.on||0)+dt;
   if(!g.path){
     c.speed=0;
     if(c.pose!='stand')c.pose='stand';
@@ -260,7 +261,6 @@ function walkOn(c,g,dt){
   }
   // a long way through a big city: once they have walked for a while and you can't see them, they are there. Otherwise some walk half the night
   if(!c.ride){
-    g.on=(g.on||0)+dt;
     const bed=!!c.spot&&c.spot.pose=='sleep',seen=bed&&g.on>LONGWALK?inView:seenAt;
     if(g.on>(bed?BEDWALK:LONGWALK)&&!seen(c.p)&&!seen(g.to)){c.p.copy(g.to);return true}
   }
@@ -270,7 +270,6 @@ function walkOn(c,g,dt){
   if(to.lift){
     if(!base.it.includes(to.lift)){c.ride=null;return true} // it was taken out
     if(!c.ride||!c.ride.in)MANNERS.pass(c,Math.sin(c.yaw),Math.cos(c.yaw),dt);
-    else{c.off.x*=1-Math.min(1,dt*5);c.off.z*=1-Math.min(1,dt*5)}
     if(SKY.ride(c,to,dt))g.i++;
     return g.i>=g.path.length
   }
@@ -278,7 +277,6 @@ function walkOn(c,g,dt){
   const v=TUNE.walk*(d>.01?MANNERS.pass(c,dx/d,dz/d,dt):1),s=Math.min(d,v*dt);
   c.speed=v;
   if(d>.01){c.p.x+=dx/d*s;c.p.z+=dz/d*s;turnTo(c,Math.atan2(dx,dz),dt,8)}
-  c.stride=(c.stride||0)+s;
   const f=floorAt(c.p.x,c.p.z,c.p.y);
   if(f!=null)c.p.y=mix(c.p.y,f,Math.min(1,dt*12));
   if(d-s<.06)g.i++;
@@ -367,7 +365,6 @@ function hatchLeg(c,g,dt){
   c.v.set(0,0,0);
   c.pose=c.out?'swim':'walk';
   c.speed=TUNE.walk;
-  c.stride=(c.stride||0)+dt*TUNE.walk;
   turnTo(c,Math.atan2(DX[g.h.d],DZ[g.h.d])+(g.out?0:PI),dt,8);
   if(k<1){
     const e=g.out?b:a;
@@ -380,16 +377,43 @@ function hatchLeg(c,g,dt){
   if(!g.out)c.n=0;
   return true
 }
-const LEG={walk:walkLeg,swim:swimLeg,hatch:hatchLeg};
+// out of bed or off a chair, to the free spot beside it
+function offLeg(c,g,dt){
+  const dx=g.to.x-c.p.x,dz=g.to.z-c.p.z,d=Math.hypot(dx,dz),s=Math.min(d,TUNE.walk*dt);
+  c.pose='walk';
+  if(d>.01){
+    c.p.x+=dx/d*s;
+    c.p.z+=dz/d*s;
+    turnTo(c,Math.atan2(dx,dz),dt,8)
+  }
+  c.p.y=mix(c.p.y,g.to.y,Math.min(1,dt*9));
+  if(d-s>.02)return false;
+  c.p.copy(g.to);
+  return true
+}
+const LEG={walk:walkLeg,swim:swimLeg,hatch:hatchLeg,off:offLeg};
+/* The legs follow the floor: however somebody was moved, they take steps for exactly as far as they came, and for turning on the spot.
+   So nobody can glide. x, z and yaw are from before */
+function steps(c,x,z,yaw,dt){
+  if(c.out||c.pose!='walk'&&c.pose!='stand')return;
+  const d=Math.max(Math.hypot(c.p.x-x,c.p.z-z),Math.abs(angle(c.yaw-yaw))*.16);
+  if(d>1)return; // put somewhere else out of sight
+  if(c.pose=='stand'){
+    if(d<.12*dt)return;
+    c.pose='walk'
+  }
+  c.stride=(c.stride||0)+d;
+  c.speed=d/dt
+}
 function travel(c,to,out){
   c.hide=false; // they may have been halfway through a door
   c.ride=null;
-  // called away from a chair or a treadmill: off it first
+  const G1=[];
+  // called away from a bed, a chair or a treadmill: off it first
   if(c.back){
-    c.p.copy(c.back);
+    if(c.p.distanceTo(c.back)<4)G1.push({k:'off',to:c.back.clone()});else c.p.copy(c.back);
     c.back=null
   }
-  const G1=[];
   if(!c.out&&!out)G1.push({k:'walk',to});
   else if(c.out&&out)G1.push({k:'swim',to});
   else{
@@ -571,8 +595,10 @@ function settle(c,dt){
     const q=s.q,l=.93,[x,y,z]=ITEMS[q.t].beds[s.b],co=Math.cos(q.r),si=Math.sin(q.r);
     // where they get up again, whatever calls them
     if(!c.back)c.back=c.p.clone();
-    c.p.set(q.x+x*co+z*si,q.y+y,q.z-x*si+z*co);
-    c.yaw=q.r;
+    v0.set(q.x+x*co+z*si,q.y+y,q.z-x*si+z*co);
+    if(c.p.distanceTo(v0)>3)c.p.copy(v0);
+    c.p.lerp(v0,Math.min(1,dt*6));
+    turnTo(c,q.r,dt,8);
     c.lying=l
   }else if(s.q){
     c.spot={pose:'floor'};
@@ -627,7 +653,7 @@ function live(c,dt){
 }
 function start(c,q){
   // out of bed first
-  if(c.spot&&c.spot.q){const b=c.spot.q,p=standBy(b.x,b.z,b.y,.9,b.r);if(p)c.p.copy(p)}
+  if(c.spot&&c.spot.q&&!c.back){const b=c.spot.q,p=standBy(b.x,b.z,b.y,.9,b.r);if(p)c.p.copy(p)}
   c.spot=null;
   c.home=false;
   c.task=q;
@@ -722,7 +748,11 @@ function step(dt,t){
   if(next&&made(next.w)){next.r=rig(next.w);next.r.fresh=next.r.idle=true}
   for(const c of L){
     const own=CROWD.time(c,dt);
-    if(own)live(c,Math.min(own,.1));
+    if(own){
+      const{x,z}=c.p,yaw=c.yaw,t=Math.min(own,.1);
+      live(c,t);
+      steps(c,x,z,yaw,t)
+    }
     if(!c.r)continue;
     const show=c.show&&!c.hide;
     c.r.g.visible=show;

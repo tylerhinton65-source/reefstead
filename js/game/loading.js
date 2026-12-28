@@ -173,6 +173,7 @@ const keepQ=()=>{try{localStorage.setItem(QK,JSON.stringify({v:2,c:choice,l:leve
 // a chip built into the processor starts low, a real card starts high. After that, carry on from last time,
 // unless the game is now on a different card: what the old one managed says nothing about this one
 const basicChip=/swiftshader|basic render|intel(?!.*\barc\b)/i.test(gpu);
+if(basicChip)THRIFT.plainShadows();
 // A real card has pixels to spare: what slows it down is the number of things. So it leaves out small things first,
 // and edges stay smooth. Without this the picture went blocky on a card that ran everything at full speed.
 if(!coarse&&!basicChip){
@@ -210,8 +211,11 @@ function setQuality(l){
    and don't count: `rest` after a load, `made` for the rest. */
 const T1={t:0,n:0,bad:0,good:0,slow:0,top:0,wait:0,again:30,trial:0,rest:0,busy:0,made:0,told:false,from:-1,was:0,cap:false};
 try{if(+sessionStorage.getItem('again'))T1.top=known?level:0}catch(e){} // the graphics just gave up: don't climb back
+// how long a frame may take before the picture gets plainer. A chip built into the processor stays on Low down to about 27 frames a second:
+// the lowest setting is faster, but blocky (Tyler's laptop, Dec 28)
+const tooSlow=()=>basicChip&&level==3?1/27:1/38;
 function tune(raw){
-  const q=T1,last=STEPS.at(-1);
+  const q=T1,last=STEPS.at(-1),most=tooSlow(),up=basicChip&&level==4?1/42:1/55;
   if(choice!='auto'||document.hidden||raw>4)return;
   if(q.rest>0){
     q.rest-=Math.min(raw,.1);
@@ -222,9 +226,9 @@ function tune(raw){
   if(q.wait>0&&(q.wait-=raw)<=0)q.top=0;
   q.t+=raw;
   q.n++;
-  if(raw>1/38)q.slow++;
+  if(raw>most)q.slow++;
   if(q.t<1||q.n<4)return;
-  const f=q.t/q.n,slow=f>1/38&&q.slow>q.n/2; // one long hitch in a smooth second doesn't count
+  const f=q.t/q.n,slow=f>most&&q.slow>q.n/2; // one long hitch in a smooth second doesn't count
   q.t=q.n=q.slow=0;
   const made=gl.info.memory.geometries+gl.info.programs.length*5,building=Math.abs(made-q.made)>5;
   q.made=made;
@@ -232,18 +236,18 @@ function tune(raw){
   if(!building)q.busy=0;
   if(q.trial>0){
     q.trial--;
-    if(f>1/50&&++q.bad>1){ // drawing more was too much here
+    if(f>Math.max(1/50,basicChip?most:0)&&++q.bad>1){ // drawing more was too much here
       q.trial=q.good=0;
       ceiling(less(level));
       return setQuality(less(level))
     }
-    if(f<=1/50)q.bad=0;
+    else if(f<=Math.max(1/50,basicChip?most:0))q.bad=0;
     return
   }
-  q.good=f<1/55?q.good+1:0;
+  q.good=f<up?q.good+1:0;
   if(!slow){
     q.bad=0;
-    if(f<1/38){q.from=-1;q.cap=false}
+    if(f<most){q.from=-1;q.cap=false}
     if(q.good>=5&&level>q.top){
       q.good=0;
       setQuality(more(level));

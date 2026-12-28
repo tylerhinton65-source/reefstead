@@ -175,7 +175,6 @@ function hello(){
         if(d>.001){x+=(tx-x)/d*m;z+=(tz-z)/d*m}
         w.pose='walk';
         w.speed=TUNE.walk;
-        w.stride=(w.stride||0)+m;
         this.yaw=q.r+Math.atan2(tx-x,Math.max(.05,tz-z));
         at(w.p,x,z,FLOOR*(1-ease((z-1.75)/.55)));
         s=z;

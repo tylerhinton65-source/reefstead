@@ -280,6 +280,24 @@ add('lionfish','A lionfish spreads its fans',{time:.42,sec:12,fov:50,dark:1,asyn
   await settle(2,stay(p,SHY.lion.p));
   watch(this,()=>SHY.lion.p,p,{move:.9})
 }});
+add('otters','Two otters hold hands',{time:.42,sec:14,fov:40,async set(){
+  sea(.42);
+  const{SITE,L}=OTTERS,p=V3(SITE.x+2,62.9,SITE.z+2),mid=V3(),get=()=>mid.copy(L[0].p).lerp(L[1].p,.5);
+  OTTERS.hold();
+  await settle(5,()=>D.p.copy(p));
+  // from beyond their feet, a little to one side
+  const a=OTTERS.RAFT.yaw+PI-.35;
+  get();
+  p.set(mid.x+Math.sin(a)*2.3,62.95,mid.z+Math.cos(a)*2.3);
+  await settle(1.5,stay(p,get()));
+  watch(this,get,p,{move:.6})
+}});
+add('moray','A moray eel looks out of a cannon',{time:.42,sec:13,fov:44,async set(){
+  sea(.42);
+  const s=MORAYS.near('cannon',2.4),h=s.home,p=V3(s.x+Math.cos(s.yaw)*1.5,s.y+.1,s.z-Math.sin(s.yaw)*1.5),to=h.p.clone().addScaledVector(h.out,.55);
+  await settle(5,stay(p,to));
+  watch(this,()=>to,p,{move:.5})
+}});
 const local1=(region,n,far,o={})=>async function(){
   sea(.42);
   await garden(region,n,8,1.5);
@@ -303,18 +321,48 @@ add('puffer','The puffer has had enough',{time:.42,sec:12,fov:46,set:local1('san
 add('seahorse','Seahorses in the grass',{time:.42,sec:12,fov:42,set:local1('meadow',2,2.4)});
 add('seadragon','That is not a plant',{time:.42,sec:12,fov:50,set:local1('kelp',0,2.6)});
 add('angler','A little light in the dark',{time:.42,sec:12,fov:50,set:local1('deep',0,5.5,{one:0})});
-add('manta','A manta ray turns a somersault',{time:.42,sec:14,fov:70,async set(){
+add('manta','A manta ray glides past',{time:.42,sec:14,fov:70,async set(){
   sea(.42);
   TRAVEL.go('arch');
   await settle(4);
   const m=this.m=rays[1];
   follow(this,()=>({p:m.position,yaw:m.rotation.y}),{r:[10,8],a:[.5,1.5],u:[-4,-1.5]});
-  for(let i=0;i<4;i++)await settle(.5,this.here);
-  m.userData.flip=0;
-  m.rotation.x=0
-},each(t){
-  const q=this.m.userData;
-  if(t>2.6&&!this.n&&!q.flip){this.n=1;q.flip=.001;q.off=V3()}
+  for(let i=0;i<4;i++)await settle(.5,this.here)
+}});
+add('stingray','A stingray lies in the sand',{time:.42,sec:12,fov:46,async set(){
+  sea(.42);
+  await garden('sands',1,12,1.3);
+  const at=V3();
+  for(let i=0;i<40&&!SHY.spot(4,40,false,at);i++);
+  const p=V3(at.x+2.2,H(at.x+2.2,at.z+1.6)+1.1,at.z+1.6);
+  await settle(1,stay(p,at));
+  const q=STINGRAYS.near(false,2.7);
+  await settle(1,stay(p,q.p));
+  watch(this,()=>q.p,p,{move:.7})
+}});
+add('parrot','Parrotfish nibble the coral',{time:.42,sec:12,fov:46,async set(){
+  sea(.42);
+  await garden('sands',0,7,1.5);
+  const q=LOCALS.near('parrot',2.6).f[0],p=D.p.clone();
+  await settle(1,stay(p,q.p));
+  watch(this,()=>q.p,p,{move:.6})
+}});
+add('mandarin','The most colorful fish there is',{time:.42,sec:12,fov:26,async set(){
+  sea(.42);
+  await garden('mesa',1,6,1.2);
+  const q=LOCALS.near('mandarin',2).f[1],p=D.p.clone();
+  await settle(.5,stay(p,q.p));
+  watch(this,()=>q.p,p,{move:.3})
+}});
+add('sailfish','A sailfish raises its sail',{time:.42,sec:13,fov:64,async set(){
+  const p=await openWater(9),q=BIGFISH.run('sail',45);
+  D.p.copy(p);
+  watch(this,()=>q.p,p,{quick:.12})
+}});
+add('sunfish','A sunfish bigger than you',{time:.42,sec:15,fov:66,async set(){
+  const p=await openWater(10),q=BIGFISH.run('sun',14);
+  await settle(5,()=>D.p.copy(p));
+  watch(this,()=>q.p,p,{move:.5})
 }});
 
 /* ================= 2: more animals ================= */

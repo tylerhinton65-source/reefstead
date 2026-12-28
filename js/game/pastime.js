@@ -46,6 +46,7 @@ function watch(c){
 }
 const coffee=c=>TOWN.seat(c,{text:'Having a coffee',mug:true},22,()=>{});
 const KINDS=[
+  {id:'outing',find:c=>OUTINGS.find(c),most:99,w:9,again:true}, // the gym, the pool, a sofa, a garden: see outings.js
   {id:'coffee',find:coffee,most:4,w:3},
   {id:'watch',find:watch,most:3,w:2},
   {id:'check',find:check,most:2,w:2},
@@ -55,8 +56,8 @@ function find(c){
   if(!G.story||c.idle>clock())return null;
   c.idle=clock()+TUNE.gap*(1+Math.random());
   const doing=k=>COLONY.L.filter(o=>o.task&&o.task.idle==k).length;
-  // in a mixed order, the likely ones first, never the same thing twice in a row
-  const L=KINDS.filter(k=>k.id!=c.did&&doing(k.id)<k.most).map(k=>[Math.random()**(1/k.w),k]).sort((a,b)=>b[0]-a[0]);
+  // in a mixed order, the likely ones first, never the same thing twice in a row (an outing sees to that itself)
+  const L=KINDS.filter(k=>(k.again||k.id!=c.did)&&doing(k.id)<k.most).map(k=>[Math.random()**(1/k.w),k]).sort((a,b)=>b[0]-a[0]);
   for(const[,k]of L){
     const q=k.find(c);
     if(!q)continue;
