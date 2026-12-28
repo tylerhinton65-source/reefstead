@@ -258,6 +258,10 @@ const lineOf=id=>id.startsWith('gear:')||id.startsWith('x:')?id.slice(id.indexOf
 const picOf=id=>thumb[id]||subPic[id];
 function subShot(id){
   const S=SUBS.find(S=>S.k==id),m=PLAYERSUB.assemble(S.d,k=>build(bakeKit(k)),{small:true}).g,c=new T.PerspectiveCamera(24,1.26,.1,200);
+  // the headlight beams are light in the water: here they would be black cones
+  const glow=[];
+  m.traverse(o=>{if(o.isMesh&&(o.material.isShaderMaterial||o.material.blending==T.AdditiveBlending))glow.push(o)});
+  for(const o of glow)o.removeFromParent();
   m.rotation.y=.9;
   m.updateMatrixWorld(true);
   const b=new T.Box3().setFromObject(m),o=b.getCenter(new T.Vector3),s=b.getSize(new T.Vector3),z=Math.max(s.y*1.26,s.x)*.62;
