@@ -193,7 +193,7 @@ const L={
       for(let v=0;v<P.count;v++){const y=P.getY(v)/h,b=1+.09*S(Math.atan2(P.getX(v),P.getZ(v))*4+y*11+i);P.setXYZ(v,P.getX(v)*b+lx*y*y*2,P.getY(v),P.getZ(v)*b+lz*y*y*2)}
       g.computeVertexNormals();
       k.add(g,(x,y)=>grey(.55+.6*y/h),.05,k.m(S(a)*q,-.15,C(a)*q),10);
-      if(!low)for(let j=0;j<26;j++){const y=.2+.78*(j+.5)/26,b=j*2.4,r=w*1.02;k.add(new T.ConeGeometry(.035,.15,4,1,true),grey(1.35),.14,k.m(S(a)*q+lx*y*y*2+S(b)*r,h*y-.15,C(a)*q+lz*y*y*2+C(b)*r,C(b)*1.3,0,-S(b)*1.3),10)}
+      if(!low)for(let j=0;j<26;j++){const y=.2+.78*(j+.5)/26,b=j*2.4,r=w*1.02;k.add(new T.ConeGeometry(.04,.08,5,1,true),grey(1.35),.14,k.m(S(a)*q+lx*y*y*2+S(b)*r,h*y-.15,C(a)*q+lz*y*y*2+C(b)*r,C(b)*1.3,0,-S(b)*1.3),10)}
     }
   }},
   // a stand of tall kelp

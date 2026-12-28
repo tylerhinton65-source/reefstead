@@ -66,7 +66,7 @@ function sands(L){
 
 /* ---- the plants. Each kind is planted by squares of CELL metres, once with all its leaves and once light ---- */
 const CELL=26,beds=[],mats={};
-const FINE=[42,34,24,16,12]; // how close you must be for all the leaves, by picture quality
+const FINE=[35,29,22,16,12]; // how close you must be for all the leaves, by picture quality
 const matOf=(sway)=>mats[sway]||=wet(std({side:T.DoubleSide,envMapIntensity:.35}),sway?{sway,wild:1}:{wild:1});
 function*plantAll(){
   const L={},G={},o=new T.Object3D,c=new T.Color;

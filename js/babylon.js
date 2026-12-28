@@ -217,8 +217,8 @@ function arch(q,ax,s,at,grow,w,d,c,kd=62){
   const D=A.map((e,i)=>{if(i)run+=Math.hypot(B[i][0]-B[i-1][0],B[i][1]-B[i-1][1]);return run});
   const out=i=>{const a=A[Math.max(0,i-1)],b=A[Math.min(A.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[-(b[1]-a[1])/l,(b[0]-a[0])/l,0]};
   strip(A,B,d,d,()=>[0,0,1],0,1);
-  strip(B,B,d,-.02,out,1,1);
-  strip(A,A,d,-.02,i=>out(i).map(v=>-v),0,0);
+  strip(B,B,d,0,out,1,1);
+  strip(A,A,d,0,i=>out(i).map(v=>-v),0,0);
   const F=[];
   for(const[a,b,e]of ix){
     const V=(i,j)=>[0,1,2].map(m=>p[j*3+m]-p[i*3+m]),X=V(a,b),Y=V(a,e),N=[X[1]*Y[2]-X[2]*Y[1],X[2]*Y[0]-X[0]*Y[2],X[0]*Y[1]-X[1]*Y[0]];
@@ -233,7 +233,7 @@ function tube(q,o={}){
   let run=0;
   for(let i=1;i<P.length;i++){
     const[a,b]=[P[i-1],P[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);
-    if(l<1e-5)continue;
+    if(l<1e-5||o.arch&&(i==1||i==P.length-1))continue; // arch: only the vault, because the walls below it are panels
     const N=[(b[1]-a[1])/l,-(b[0]-a[0])/l],arc=q.rise&&i>1&&i<P.length-1,v=p.length/3;
     const nm=e=>{if(!arc)return N;const X=e[0]/q.w/q.w,Y=(e[1]-q.h+q.rise)/q.rise/q.rise,m=Math.hypot(X,Y)||1;return[-X/m,-Y/m]};
     const cuts=q.gap&&arc&&Math.abs((a[0]+b[0])/2)<WELL[2]?[[q.a,WELL[1]],[WELL[3],q.b]]:q.cut&&arc&&Math.abs((a[0]+b[0])/2)<SHAFT.r?[[q.a,GAP[1]],[GAP[3],q.b]]:[[q.a,q.b]];
@@ -262,13 +262,13 @@ const merlon=()=>{
 };
 // a low wall along an edge with merlons on it. dir: which way it looks out. skip(t): leave it open here
 function parapet(ax,s,at,a,b,y,o={}){
-  const L=b-a,n=Math.max(1,Math.round(L/(o.step||3.6))),d=L/n,h=o.h??.75,q=at-s*.42,put1=(t,f)=>ax=='z'?f(t,q):f(q,t);
+  const L=b-a,n=Math.max(1,Math.round(L/(o.step||3.6))),d=L/n,h=o.h??.75,q=at-s*.42,lie=ax=='x'?.015:0,put1=(t,f)=>ax=='z'?f(t,q):f(q,t);
   let from=null;
   const wall=(p,e)=>{
     const m=(p+e)/2,l=e-p;
     put1(m,(x,z)=>{
       const[w,dd]=ax=='z'?[l,.8]:[.8,l];
-      blk(k,w,h,dd,x,y+h/2,z,o.c||PALE,0,0,0,.05,61);
+      blk(k,w,h,dd,x,y+h/2-lie,z,o.c||PALE,0,0,0,.05,61);
       block(x,z,w,dd,y,y+h)
     })
   };
@@ -421,7 +421,7 @@ function niche(q){
 }
 function doorway(q){
   tube(q);
-  flat(q.ax=='z'?[[q.c-q.w,q.a,q.c+q.w,q.b]]:[[q.a,q.c-q.w,q.b,q.c+q.w]],q.y+.004,{c:DARK});
+  flat(q.ax=='z'?[[q.c-q.w,q.a,q.c+q.w,q.b]]:[[q.a,q.c-q.w,q.b,q.c+q.w]],q.y+.02,{c:DARK});
   // a glazed frame wherever it comes out in the open
   for(const F of FACES)if(F.ax==q.ax&&q.y>=F.y0-.1&&q.y<F.y1&&(Math.abs(q.a-F.at)<.03||Math.abs(q.b-F.at)<.03)){
     arch(q,q.ax,F.s,F.at,0,.5,.2,YEL);
@@ -451,10 +451,10 @@ const foot=(tier,side)=>t=>STAIRS.some(q=>q.front&&side=='z1'&&q.tier==tier+1&&M
 const gap=(tier,side)=>t=>OPENINGS.some(q=>q[0]==tier&&q[1]==side&&t>q[2]-1.6&&t<q[3]+1.6);
 function stairs(q){
   on(frame(q.x,q.z,0,q.ry),()=>{
-    M.flight(k,0,0,q.run,q.w,q.y0,q.y1,q.front?[-1,1]:[]);
+    M.flight(k,0,0,q.run,q.w,q.y0,q.y1-.015,q.front?[-1,1]:[]);
     if(q.front)return;
     // the landing at the top
-    blk(k,q.w,q.y1-q.y0,3.4,0,(q.y0+q.y1)/2-.004,q.run+1.7,BRICK,0,0,0,.05,61);
+    blk(k,q.w,q.y1-q.y0,3.4,0,(q.y0+q.y1)/2-.03,q.run+1.7,BRICK,0,0,0,.05,61);
     block(0,q.run+1.7,q.w,3.4,q.y0,q.y1)
   });
   if(q.front)return;
@@ -577,7 +577,7 @@ function flanks(){
         arch(q,'x',s,at,.4,.62,.24,YEL);
         for(const e of[-1,1])blk(k,.5,h+2.2,.5,at+s*.2,y+h/2+.5,q.c+e*(z1-z0)/n/2,PALE,0,0,0,.08,61)
       }
-      blk(k,.7,.4,z1-z0,at+s*.3,y-.2,(z0+z1)/2,YEL,0,0,0,.06,62)
+      blk(k,.7,.4,z1-z0,at+s*.284,y-.2,(z0+z1)/2,YEL,0,0,0,.06,62)
     };
     row(48.8,53.8,1,3,4.6,1.45);
     row(39,53.8,3,11.4,5,1.5);
@@ -594,7 +594,7 @@ function greatStair(){
   const{w,z:[a,b,c,d],m}=STAIR,W=2.8,X=w/2+W/2;
   M.flight(k,0,a,b,w,GL,m);
   M.flight(k,0,c,d,w,m,BASE);
-  blk(k,w,.9,b-c+.5,0,m-.45,(b+c)/2,PALE,0,0,0,.05,61);
+  blk(k,w-.04,.9,b-c+.5,0,m-.466,(b+c)/2,PALE,0,0,0,.05,61);
   block(0,(b+c)/2,w,b-c+.5,m-.9,m);
   // a strip of blue and gold up the middle, laid on the steps
   for(const[z0,z1,y0,y1]of[[a,b,GL,m],[c,d,m,BASE]]){
@@ -652,7 +652,7 @@ function cellarShell(){
 function hallShell(){
   const q=HALL;
   M.inside(k,()=>{
-    tube(q);
+    tube(q,{arch:1});
     flat(around([-q.w,q.a,q.w,q.b],WELL),q.y+.004,{c:PALE,kd:61});
     for(const s of[-1,1]){blk(k,.5,1,6.2,s*2.95,q.y+.5,26,BLUE,0,0,0,.05,62);block(s*2.95,26,.5,6.2,q.y,q.y+1);blk(k,5.4,.96,.5,0,q.y+.48,26+s*2.85,BLUE,0,0,0,.05,62);block(0,26+s*2.85,5.4,.5,q.y,q.y+1)}
     for(const s of[-1,1])panel('x',-s,s*q.w,q.a,q.b,q.y,q.y+q.h-q.rise);
@@ -670,7 +670,7 @@ const LOOKS={};
 function shell(q){
   const o=LOOKS[q.id]||{},c=o.c||BRICK,z=q.ax=='z';
   M.inside(k,()=>{
-    if(q.rise)tube(q,{c:o.top||c});
+    if(q.rise)tube(q,{c:o.top||c,arch:1});
     else flat(q.cut?around([q.a,q.c-q.w,q.b,q.c+q.w],GAP):[[q.a,q.c-q.w,q.b,q.c+q.w]],q.y+q.h,{up:-1,c:o.top||c});
     const f=z?[q.c-q.w,q.a,q.c+q.w,q.b]:[q.a,q.c-q.w,q.b,q.c+q.w];
     flat(q.cut?around(f,GAP):[f],q.y+.004,{c:o.floor||PALE,kd:o.fk||61,shift:o.fk==44?90:0});
