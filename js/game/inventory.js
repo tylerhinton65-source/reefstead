@@ -182,7 +182,7 @@ function draw(){
       if(g.pic){const p=new Image;p.src=g.pic;p.alt='';e.append(p)}
       else e.innerHTML=`<svg viewBox="0 0 64 68"><path d="${g.icon}"/></svg>`;
       e.append(mk('span','',g.name));
-      e.onclick=()=>show(g.name,g.txt);
+      e.onclick=()=>show(g.name,g.txt,g.pic);
       W.append(e)
     }
     L.push(mk('h3','','Gear, always on'),W)

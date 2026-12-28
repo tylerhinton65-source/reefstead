@@ -153,7 +153,7 @@ body:has(#ltoast.on,#place.find.on) #goal{visibility:hidden}
 #tray .fold img{flex:none;width:56px;height:40px;transform:none!important;filter:brightness(0) invert(.55) sepia(1) saturate(1.6) hue-rotate(140deg);opacity:.4}
 /* the line under the list: what the piece you point at does */
 #info{display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 16px;font-size:15px;line-height:1.25;color:var(--soft);border-top:1px solid #8ff5e424;background:#02161e80;border-radius:0 0 9px 9px}
-#info b{color:var(--ink);font-size:16px;white-space:nowrap}#info em{margin-left:auto;padding-left:10px;font-style:normal;font-weight:600;text-align:right;color:var(--coral)}#info.shut em{color:var(--gold)}
+#info b{flex:none;color:var(--ink);font-size:16px;white-space:nowrap}#info em{margin-left:auto;padding-left:10px;font-style:normal;font-weight:600;text-align:right;color:var(--coral)}#info.shut em{color:var(--gold)}
 #info.nudge .padlock{animation:nudge .4s}@keyframes nudge{25%{transform:rotate(-16deg)}50%{transform:rotate(14deg)}75%{transform:rotate(-8deg)}}
 #fixrow svg{display:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:760px),(max-height:480px){
