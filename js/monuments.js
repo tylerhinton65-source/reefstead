@@ -12,7 +12,7 @@ const lathe=(k,P,c,n=64,kd=0,g=0)=>k.la(P,0,0,0,c,g,n,kd);
 
 /* ---- what they stand on: two round steps, a drum with a line of light, and room for a plaque. It reaches far down for uneven ground ---- */
 function plinth(k,R,h){
-  lathe(k,[[R+.1,-3],[R+.1,.02],[R+.04,.1],[R-.24,.12]],PET);
+  lathe(k,[[R+.1,-6],[R+.1,.02],[R+.04,.1],[R-.24,.12]],PET);
   lathe(k,[[R-.2,.1],[R-.2,.3],[R-.26,.36],[R-.5,.38]],HUL);
   const r=R-.62;
   lathe(k,[[R-.45,.36],[r+.12,.46],[r,.66],[r-.05,h-.4],[r+.04,h-.24],[r+.18,h-.18],[r+.2,h-.08],[r+.14,h],[0,h]],PEARL,72);
@@ -59,19 +59,22 @@ I.mjerry={n:'Gold statue of Jerry',w:5,d:5,h:8.4,round:1,out:1,sea:1,free:1,stee
     k.at(.66,6.36,.98,.5,()=>{
       k.la([[0,-.27],[.18,-.27],[.2,-.24],[.2,.22],[.215,.25],[.18,.25],[.17,-.2],[0,-.2]],0,0,0,'#f0b62e',.1,24,2);
       k.to(.12,.035,.27,0,0,'#f0b62e',.1,0,0,TAU,18)
+    });
+    // and the other hand has your paperwork, a bit of everything that was due yesterday
+    k.at(-.78,6.1,.98,.1,()=>{
+      for(let i=0;i<9;i++)k.bx(.64,.034,.9,(i*37%10-5)*.007,.02+i*.038,(i*53%10-5)*.008,i%3==1?'#d99a1f':'#ffcf5c',.1,0,(i*29%10-5)*.014)
     })
   }};
 
 /* ---- a fountain. Water would not show down here, so it is a fountain of light and bubbles, with three dolphins leaping round it ---- */
-// a jet is a hair of light with drops running along it. The drops are in three sets that take turns, so they seem to flow
+// a jet is a hair of light that swells a little towards where it lands
 const arc=([r0,y0,r1,y1,up],a,t)=>{const r=r0+(r1-r0)*t;return[S(a)*r,y0+(y1-y0)*t+up*4*t*(1-t),C(a)*r]};
 const row=(n,A,w,turn,c)=>[
-  {mk(k){for(let i=0;i<n;i++)k.pipe(Array.from({length:10},(_,j)=>arc(A,i/n*TAU,j/9)),w*.32,c,.8)},an(m,t){m.rotation.y=t*turn}},
-  ...[0,1,2].map(q=>({mk(k){for(let i=0;i<n;i++)for(let j=0;j<4;j++){const v=(j+(q+i%3)/3)/4;k.sp(w*(1.5-.6*v),...arc(A,i/n*TAU,v),i%2?ICE:'#ffffff',1,1,1.35,1,6)}},an(m,t){m.rotation.y=t*turn;m.visible=Math.floor(t*7)%3==q}}))
+  {mk(k){for(let i=0;i<n;i++)k.pipe(Array.from({length:10},(_,j)=>arc(A,i/n*TAU,j/9)),w*.32,c,.8)},an(m,t){m.rotation.y=t*turn}}
 ];
 let dolphin=null;
 I.mfount={n:'Fountain of light',w:7.6,d:7.6,h:6.4,round:1,out:1,sea:1,stop:1,steep:2.4,big:1,gap:y=>y<1.1?0:y<3?1.9:2.7,bub:[0,5.2,0],mk(k){
-  lathe(k,[[3.9,-3],[3.9,.02],[3.82,.1],[3.5,.12]],PET,80);
+  lathe(k,[[3.9,-6],[3.9,.02],[3.82,.1],[3.5,.12]],PET,80);
   lathe(k,[[3.55,.1],[3.62,.3],[3.72,.72],[3.74,.86],[3.62,.95],[3.42,.93],[3.34,.8],[3.3,.42],[0,.4]],PEARL,88);
   k.to(3.6,.03,0,.3,0,TEA,1,PI/2,0,TAU,88);
   // light in the bowl, and rings that run out from the middle
@@ -110,25 +113,30 @@ function plain(g){
 }
 
 /* ---- a humpback whale leaping out of a wave ---- */
-I.mwhale={n:'Leaping whale',w:9,d:9,h:14,round:1,out:1,sea:1,free:1,steep:2.6,big:1,gap:y=>y<1?0:y<3.4?1.6:2.9,glow:{at:[0,1.2,3.4],r:8,c:2},mk(k){
-  lathe(k,[[4.6,-3],[4.6,.02],[4.52,.1],[4.1,.12]],PET,88);
-  lathe(k,[[4.2,.1],[4.24,.42],[4.16,.52],[0,.7]],PEARL,88);
-  k.to(4.23,.035,0,.26,0,TEA,1,PI/2,0,TAU,88);
-  uplights(k,3.8,10,.52);
-  const o=k.o;
-  // the whale, a little on its side, with its tail still in the wave
-  k.o=o.clone().multiply(k.m(0,6.35,.35,-1.06,.35,0)).multiply(k.m(0,0,0,0,0,.42,.76,.76,.76));
-  k.add(plain(CREATURES.whale(false)),'#cfdadb',.05,null,21);
-  k.o=o;
-  // the wave: curls of pearl and glass that open outwards
-  for(let ring=0;ring<3;ring++){
-    const n=[9,11,13][ring],R=[1.1,1.9,2.7][ring],H=[3,2.2,1.4][ring];
-    for(let i=0;i<n;i++){
-      const a=(i+ring*.5)/n*TAU+ring*.3,h=H*(.82+.3*MODELS.hash(i,ring+3)),glass=(i+ring)%3==1;
-      fin(k,a,R,h,[.5,.52,.5][ring],glass)
+I.mwhale={n:'Leaping whale',w:9,d:9,h:15.2,round:1,out:1,sea:1,free:1,steep:2.6,big:1,gap:y=>y<2.2?0:y<4.6?1.6:2.9,glow:{at:[0,2.4,3.4],r:8,c:2},mk(k){
+  lathe(k,[[4.6,-6],[4.6,.02],[4.52,.1],[4.1,.12]],PET,88);
+  // a drum lifts the wave clear of the sand, which is nearly its colour
+  lathe(k,[[4.3,.1],[4.28,.28],[4.06,.42],[3.98,.6],[3.98,1.1],[4.2,1.32]],'#8fa3aa',88);
+  k.to(4.02,.03,0,.62,0,AMB,1,PI/2,0,TAU,88);
+  k.at(0,1.2,0,0,()=>{
+    lathe(k,[[4.2,.1],[4.24,.42],[4.16,.52],[0,.7]],PEARL,88);
+    k.to(4.23,.035,0,.26,0,TEA,1,PI/2,0,TAU,88);
+    uplights(k,3.8,10,.52);
+    const o=k.o;
+    // the whale, a little on its side, with its tail still in the wave
+    k.o=o.clone().multiply(k.m(0,6.35,.35,-1.06,.35,0)).multiply(k.m(0,0,0,0,0,.42,.76,.76,.76));
+    k.add(plain(CREATURES.whale(false)),'#cfdadb',.05,null,21);
+    k.o=o;
+    // the wave: curls of pearl and glass that open outwards
+    for(let ring=0;ring<3;ring++){
+      const n=[9,11,13][ring],R=[1.1,1.9,2.7][ring],H=[3,2.2,1.4][ring];
+      for(let i=0;i<n;i++){
+        const a=(i+ring*.5)/n*TAU+ring*.3,h=H*(.82+.3*MODELS.hash(i,ring+3)),glass=(i+ring)%3==1;
+        fin(k,a,R,h,[.5,.52,.5][ring],glass)
+      }
     }
-  }
-  k.sign('LOOK UP',1.7,0,.3,4.27,0,'#a8f4ff','#0c3441')
+    k.sign('LOOK UP',1.7,0,.3,4.27,0,'#a8f4ff','#0c3441')
+  })
 }};
 // one curl: broad at the foot, bending out and over to a point
 function fin(k,a,R,h,w,lit){
@@ -149,7 +157,7 @@ const BW=15.2,BH=7.6,BY=9.1;
 I.mbill={n:'Giant billboard',w:17.6,d:3.2,h:15.6,out:1,sea:1,stop:1,steep:3.4,big:1,gap:y=>y<3.4?9:.5,
   scr:[0,1].flatMap(s=>[[0,BY,1.02,BW,BH,0,0,0],[0,4.62,1.06,BW,.86,0,1,0],[0,14.05,.86,4.6,1.15,0,1,3]].map(q=>s?[-q[0],q[1],-q[2],q[3],q[4],PI,q[6],q[7]+4]:q)),mk(k){
     for(const s of[-1,1]){
-      k.la([[0,.4],[.9,.4],[1.12,.26],[1.2,.06],[1.24,-3.4]],s*5.4,0,0,PET,0,44);
+      k.la([[0,.4],[.9,.4],[1.12,.26],[1.2,.06],[1.24,-6]],s*5.4,0,0,PET,0,44);
       k.la([[.86,.3],[.6,.8],[.52,1.6],[.52,4.2]],s*5.4,0,0,HUL,0,40);
       k.to(.6,.04,s*5.4,.86,0,TEA,1,PI/2,0,TAU,40);
       k.to(.545,.05,s*5.4,2.4,0,AMB,1,PI/2,0,TAU,36);
@@ -189,7 +197,7 @@ I.mbill={n:'Giant billboard',w:17.6,d:3.2,h:15.6,out:1,sea:1,stop:1,steep:3.4,bi
 const PS=3.2,PY=3.6;
 I.mpos={n:'Giant Poseidon',w:15.6,d:11.6,h:39.5,out:1,sea:1,free:1,steep:3.6,big:1,gap:y=>y<2.4?0:y<PY?1.2:y<PY+13?2.4:3.2,
   man:{who:'poseidon',y:PY,s:PS,c:'#f4f5ef',kd:15,glow:.07},glow:{at:[1,5,5.4],r:9,c:2},mk(k){
-    k.rb(15.6,3.6,11.6,.5,0,-1.6,0,PET);
+    k.rb(15.6,7.2,11.6,.5,0,-3.4,0,PET);
     k.rb(14.8,.5,10.8,.4,0,.45,0,HUL);
     k.rb(13.6,2.1,9.6,.4,0,1.6,0,PEARL);
     k.rb(14.2,.4,10.2,.3,0,2.7,0,SILVER,0,0,2);
