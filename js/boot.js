@@ -72,7 +72,7 @@ try{
   const g=document.createElement('div');
   g.id='garden';
   g.setAttribute('aria-hidden','true');
-  // the look of this screen and the main menu. 'notes' is the note logo over the best places of the game, then the living menu (css/notes.css, js/game/lobby.js), 'reef' the one before it
+  // the look of this screen and the main menu. 'notes' (the logo was a sticky note at first) is the logo over the best places of the game, then the living menu (css/notes.css, js/game/lobby.js), 'reef' the one before it
   const LOOK='notes',notes=LOOK=='notes';
   document.documentElement.classList.toggle('notes',notes);
   // loading shows the best places of the game, another one first at every start. The big pictures are for screens wider than 1280 real
