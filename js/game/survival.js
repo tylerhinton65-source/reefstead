@@ -61,7 +61,8 @@ let gotT;const got=t=>{$('got').textContent=t;$('got').style.opacity=1;clearTime
 const ores=(()=>{
   const L=[],add=(k,x,z,s)=>DEPOSITS.at(x,z,3)||L.push({k,x,z,y:H(x,z),s,r:hash(x,z)*6.3,hp:3,back:0});
   [['iron',10,7],['iron',-11,9],['iron',4,-14],['sand',12,-6],['sand',-5,14],['sand',-14,-4],['copper',23,11],['copper',-21,-15],['copper',5,27],['iron',17,17],['sand',20,-12],['iron',-18,18]].forEach(a=>add(a[0],a[1],a[2],1));
-  const C={iron:[78,16,104],sand:[66,16,92],copper:[62,30,106]};
+  // how many, and between which distances from home. Copper was 62 from 30 m on: new players kept running out of it
+  const C={iron:[78,16,104],sand:[66,16,92],copper:[84,18,100]};
   for(const k in C){
     const[n,a,b]=C[k];
     let c=0;
