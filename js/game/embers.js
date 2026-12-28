@@ -61,11 +61,11 @@ function bigOf(a,b){
 }
 /* a pool of lava on the ground. It goes in the square's own list, so it leaves with the square */
 function pool(c,x,z,r){
-  const N=coarse?5:8,M=coarse?22:36,y0=H(x,z),P=[0,.08,0],A=[0,0],Q=[x,z],I=[],e=.35;
+  const N=coarse?5:8,M=coarse?22:36,y0=H(x,z),P=[0,.08,0],A=[0,.25],Q=[x,z],I=[],e=.35;
   for(let j=1;j<=N;j++)for(let i=0;i<M;i++){
     const a=i/M*TAU,w=r*j/N*(1+.13*S(a*2+x)+.09*S(a*5+z)),X=x+S(a)*w,Z=z+C(a)*w;
     P.push(X-x,Math.max(H(X,Z),H(X+e,Z),H(X-e,Z),H(X,Z+e),H(X,Z-e))+.08-y0,Z-z);
-    A.push(j/N,0);
+    A.push(j/N,.25);
     Q.push(X,Z)
   }
   for(let i=0;i<M;i++){

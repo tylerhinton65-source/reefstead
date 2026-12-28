@@ -48,7 +48,7 @@ const va0=new T.Vector3;
 // corals that rocklife.js also grows on the rocks: [far model, near model, colours]
 // Half of the single corals are left out: they grow in the gardens instead (gardens.js)
 const CORALS=[],keepCoral=()=>{const d=decor.at(-1);CORALS.push([d.im.geometry,d.hi&&d.hi.geometry,d.L.slice(0,9).map(o=>'#'+o.c.getHexString())])};
-{const rock=(d,sd)=>{const k=new Kit;k.add(CLIFFS.hew(d,sd,[1.2,.9,1],17),'#ffffff',0,null,CLIFFS.ROCK);return weld(k.geo())};
+{const rock=(d,sd)=>{const k=new Kit;k.add(CLIFFS.hew(d,sd,[1.2,.9,1],17,1),'#ffffff',0,null,CLIFFS.ROCK);return weld(k.geo())};
  const RC=['#8b9c9e','#74888d','#9ba6a0','#98907f'];
  scatter(rock(5,5),mRock,110,(x,z)=>Math.hypot(x,z)>30&&(fbm(x*.05,z*.05)>.52||rnd()<.05),[1.5,7],RC,1);decor.forEach(d=>d.rock=1);scatter(rock(2,9),mRock,420,(x,z)=>fbm(x*.05,z*.05)>.44,[.15,1.3],RC,1,150);
  const kit=(f,d)=>{const k=new Kit;k.dk=d;f(k);return k.geo()},W='#ffffff';let k;
@@ -170,6 +170,7 @@ function tidyDecor(){
       const o=q.host||q; // what grows on a rock comes and goes with it
       const hide=G.story&&o.s<3&&ores.L.some(q=>Math.abs(q.x-o.x)<1.7&&Math.abs(q.z-o.z)<1.7)
         ||!d.ore&&DEPOSITS.at(o.x,o.z,-.5)
+        ||!d.ore&&!d.rock&&VENTS.some(v=>Math.hypot(v.x-o.x,v.z-o.z)<5.6+(q.host?0:o.s*.6)) // nothing grows on a hot vent
         ||[...city.b,...PLACES.sites].some(b=>Math.hypot(b.x-o.x,b.z-o.z)<TYPES[b.t].r+o.s*.9)
         ||feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r+o.s*.9);
       if(q.m)O.matrix.copy(q.m);
@@ -282,7 +283,7 @@ function paddle(m,t,dt){
   p.head.rotation.x=mix(p.head.rotation.x,hx,Math.min(1,dt*1.6));
 }
 const podC={t:0}; // the dolphins' clock (js/game/swimmers.js)
-const eels=(()=>{const G=CREATURES.eel(!coarse).geo(),L=[];for(let c=0,g=0;c<(coarse?7:15)&&g++<900;){const x=(rnd()-.5)*150,z=(rnd()-.5)*150,y=H(x,z);if(y<-16||y>5||fbm(x*.045+60,z*.045)>.42||Math.hypot(x,z)<14||Math.abs(H(x+1.5,z)-y)>.35)continue;c++;const n=14+rnd()*16|0;for(let i=0;i<n;i++){const a=rnd()*6.28,r=Math.sqrt(rnd())*2.4;const e=[x+Math.sin(a)*r,z+Math.cos(a)*r,1.1+rnd()*.7];if(c%3==0&&i%2)L.push(e)}}
+const eels=(()=>{const G=CREATURES.eel(!coarse).geo(),L=[];for(let c=0,g=0;c<(coarse?7:15)&&g++<900;){const x=(rnd()-.5)*150,z=(rnd()-.5)*150,y=H(x,z);if(y<-16||y>5||fbm(x*.045+60,z*.045)>.42||Math.hypot(x,z)<14||Math.abs(H(x+1.5,z)-y)>.35)continue;c++;const n=14+rnd()*16|0;for(let i=0;i<n;i++){const a=rnd()*6.28,r=Math.sqrt(rnd())*2.4;const e=[x+Math.sin(a)*r,z+Math.cos(a)*r,1.1+rnd()*.7];if(c%3==0&&i%2&&!VENTS.some(v=>Math.hypot(v.x-e[0],v.z-e[1])<6))L.push(e)}}
   // a mesh for each part of the reef, so eels out of view cost nothing
   const parts={},all=new T.Group;
   for(const e of L)(parts[Math.floor(e[0]/30)+','+Math.floor(e[1]/30)]||=[]).push(e);

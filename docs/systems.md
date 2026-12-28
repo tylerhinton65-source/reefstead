@@ -314,7 +314,10 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 
 ## Hot vents (`js/vents.js` shapes, `js/game/vents.js` lava, smoke and rules, `SMOKERS`)
 - `VENTS` in `core.js` says where they are. Three looks are shared by all of them; only the hot ground is made for each vent, because it follows the sand.
-- Two small effects: `mLava` (seams in the ground and on the chimneys) and `mSmoke` (smoke and sparks). The graphics card moves everything, nothing is worked out per frame.
+- **Mostly rock, a little lava** (Tyler, Dec 28 2026). The ground is plates of cooled stone, and only a few cracks close to the chimneys glow. Loose stones lie on it (`stone`), and the tube worms and mussels sit on the cold rim.
+- The second number of `a` in `mLava` says what a corner belongs to: 0 the ground round a vent, .25 a pool or river (more of its cracks glow), 1 a chimney.
+- No plants on the hot ground: `tidyDecor` hides the home reef's there, `taken` in `main.js` keeps the far ones off.
+- Two small effects: `mLava` (the ground, its glowing cracks and those on the chimneys) and `mSmoke` (smoke and sparks). The graphics card moves everything, nothing is worked out per frame.
 - Chimneys are solid for the player (`SMOKERS.solid`). `WILDS.hot` keeps grass off the hot ground.
 
 - A geothermal plant (`geo`, `vent:1` in `TYPES`) stands over a vent without hiding it. `SMOKERS.open()` lists the free vents, `where()` is the hint with distance and direction, `marks()` puts them on the compass while you hold a plant. `vent`, the old city's power plant, does hide the vent.
@@ -551,7 +554,8 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - Grass keeps clear of rooms by their square shape (`onFeet` in `base.js`). The pictures it is read from have a dot every 1.6, so stay at least that far off or it leans in through a corner.
 - Grass grows in thick patches with bare sand between (`grass` in `wilds.js`). `turf` tints the ground green under them, so a patch still shows past the last blades. Lower quality draws fewer, wider blades.
 - All grass is one even field (`game/pasture.js`), about 110 far. Clumps thin out little by little with distance and the ones left get wider (`kp` and `big` in `CARPET`, `kept` in `pasture.js`: keep the two sums the same). Nothing special is drawn close by, apart from rounder blades in the same places. Close squares read the fine height picture, far ones a coarse one that follows the player. Height above the ground counts as distance too. Blades are lit like the ground and lose their dark roots as they get further away (`kd(6.)` in `graphics.js`), otherwise they read as dark specks.
-- Rocks of the home reef carry corals, barnacles, weed and loose stones (`game/rocklife.js`, table `KINDS`). Each sits on a real spot of the rock's surface, so if a rock's shape or place changes they follow by themselves. A base over the rock hides them with it. Grain, cracks and pale crusts on stone are painted in `graphics.js` and only show up close.
+- Rocks of the home reef carry corals, barnacles, weed and loose stones (`game/rocklife.js`, table `KINDS`). Each sits on a real spot of the rock's surface, so if a rock's shape or place changes they follow by themselves. They are stiff, so `bend` measures how far the rock drops away under each one (`foot` is how wide it stands): it sits that much deeper, or takes another spot when that is more than `deep`. Rocks that stand in sand get a base that goes straight down (`root` in `cliffs.js`, last argument of `hew`), so no edge shows above the ground. A base over the rock hides them with it. Grain, cracks and pale crusts on stone are painted in `graphics.js` and only show up close.
+- Kelp leaves (kind 26) lift and curl on their own on top of the whole plant swaying (`LEAVES` in `graphics.js`), only within `uLeaf` metres: 30 on High, 18 on Medium, 9 on Low (`loading.js`). It moves corners that are there already, so nothing extra is drawn.
 - Crabs, eels and lumps of ore (`ores.look`) out of view are not drawn. Skipping them pays for what grows on the rocks.
 - Black dots or dashes along far edges mean a color fell below zero or broke. On a thin edge the card guesses past the end of the shape, so any value passed to a fragment effect can leave its range there. Clamp it before `pow` and at the end of the effect. The last picture step (`co` in `graphics.js`) also gives a broken dot the color of its neighbors. Test with `broken()`, which reads the raw bits: a graphics driver may throw away `isnan`. In dev mode F4 turns picture steps off one at a time, and the last one paints broken dots pink. F3 shows the version and which test is on.
 - `MOOD` in `wilds.js` gives each region its water color, sunbeams and drifting specks. It costs nothing to draw, so change it freely.
@@ -578,7 +582,7 @@ Tyler, Dec 27 2026: "one other starter spot in a different biome". A bowl in Emb
 
 ## Ember Ridge (`js/game/embers.js`, `EMBERLIFE`)
 The barest region until Tyler asked to fill in the sparse ones (Dec 27 2026). It works like the Long Sands: every plant square on the ridge is one kind of small place (`PATCH`): a lava pool, basalt steps, a meadow of tube worms, dark coral, standing stones, or nothing. Steep squares stay bare. In every 3 by 3 squares one level spot can have a big pool with a stone arch over it (`bigOf`, about 60 in all; "Next lava pool" in dev mode travel shows them).
-- A pool is one small mesh that follows the ground, with the vents' lava effect. It sits in the square's own list (`c.big`) with an empty plant list, so `wilds.js` hides and drops it with the square.
+- A pool is one small mesh that follows the ground, with the vents' lava effect: mostly dark cooled plates, with veins of lava between them. It sits in the square's own list (`c.big`) with an empty plant list, so `wilds.js` hides and drops it with the square.
 - It keeps off level ground for bases, gardens, vents, landmarks and Hearth Hollow.
 
 ## Table Reefs (`js/game/mesas.js`, `MESALIFE`)
