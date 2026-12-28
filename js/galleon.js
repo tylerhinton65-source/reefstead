@@ -245,7 +245,7 @@ function trim(){
       for(const e of L){if(e[1]<sheer(e[0])-.4&&(isGone(e[0]-.2,e[1],s)||isGone(e[0]+.2,e[1],s)))flush();else q.push(e)}
       flush()
     };
-    for(const[y,w,t]of[[4.7,.6,.56],[7.4,.5,.48],[9.7,.65,.62],[13.7,.6,.58]])run(line(-46,42,y,1),w,t,TAR);
+    for(const[y,w,t]of[[4.7,.6,.56],[7.4,.5,.48],[9.7,.65,.62],[13.7,.6,.58]])run([...line(-46,38,y,1),...line(38.25,43.75,y,.25)],w,t,TAR); // all the way to the stem
     run(line(-46,42,0).map(([z])=>[z,sheer(z)-1.35]),.26,.4,GOLD,{kd:52});
     // rails: gold on the castles, oak in the waist
     const rail=(z0,z1,f,c,kd)=>{const L=[];for(let z=z0;z<=z1;z+=1.5)L.push(z);belt(L.map(z=>{const q=hullAt(Math.min(z,43.6),f(z),s,.2);q[1]+=.02;return q}),()=>[0,1,0],.8,.3,c,{kd})};
@@ -295,7 +295,7 @@ function deck(id,z0,z1,c,up,down){
   k.add(geom(q,r,iy,m),OAK,down,null,50);
   // beams across underneath
   for(let z=z0+1.5;z<z1;z+=3){
-    const w=half(z,y-.6)-.45;
+    const w=Math.min(half(z,y-.6),half(z+1,y-.8))-.45; // the bow narrows fast
     if(w<1)continue;
     const H=HATCH[id].find(h=>z>h[2]&&z<h[3]),far=[...Array(14)].findIndex((_,x)=>torn(id,x,z)),R=far>0&&far<w?far-.5+hash(z,1):w;
     for(const[a,b]of H?[[-w,H[0]-.1],[H[1]+.1,R]]:[[-w,R]])if(b-a>.4)wood(b-a,.42,.4,(a+b)/2,y-.54,z+shift(z,y),TAR,{in:down})
@@ -476,11 +476,22 @@ function bow(){
   const z0=43.6+shift(43.6,17);
   // the beak of the ship under it
   for(const s of[-1,1]){
-    belt([hullAt(33,15,s,.1),hullAt(38,15,s,-.1),[s*1.6,16,z0+1.5],[s*.6,17.6,z0+6],[0,19.2,z0+8.6]],()=>[0,1,0],.5,.45,GOLD,{kd:52});
-    belt([hullAt(33,18.4,s,.1),hullAt(38,18.4,s,-.1),[s*2,18.6,z0+1.5],[s*.8,19.6,z0+6],[0,20.6,z0+8.4]],()=>[0,1,0],.4,.35,GOLD,{kd:52});
-    for(let i=0;i<5;i++){const t=i/5;pole([s*mix(2.2,.5,t),mix(16.2,18.4,t),z0+1+t*6],[s*mix(2.4,.7,t),mix(18.7,20,t),z0+1+t*6],.12,.1,BLUE,6)}
+    const lo=[hullAt(33,15,s,.1),hullAt(38,15,s,-.1),[s*1.6,16,z0+1.5],[s*.6,17.6,z0+6],[0,19.2,z0+8.6]];
+    const hi=[hullAt(33,18.4,s,.1),hullAt(38,18.4,s,-.1),[s*2,18.6,z0+1.5],[s*.8,19.6,z0+6],[0,20.6,z0+8.4]];
+    belt(lo,()=>[0,1,0],.5,.45,GOLD,{kd:52});
+    belt(hi,()=>[0,1,0],.4,.35,GOLD,{kd:52});
+    // posts from the middle of the lower rail to the upper one
+    const on=(L,z)=>{const i=Math.max(1,L.findIndex(q=>q[2]>=z)),a=L[i-1],b=L[i],t=(z-a[2])/(b[2]-a[2]);return a.map((v,j)=>mix(v,b[j],t))};
+    for(let i=0;i<5;i++){const z=z0+.6+i*1.25,a=on(lo,z),b=on(hi,z);a[1]+=.2;b[1]+=.15;pole(a,b,.12,.1,BLUE,6)}
   }
-  belt([[0,13.5,z0-.6],[0,15.4,z0+2.6],[0,17.4,z0+6.4],[0,19.4,z0+9]],()=>[0,-1,0],1,.9,TAR);
+  // the beam that carries the bird: it starts low on the stem, lies against it, then curves out
+  {
+    const stem=y=>43.7+shift(44,y),L=[];
+    for(const y of[7.5,9,10.5,12])L.push([0,y,stem(y)+.75]);
+    L.push([0,13.4,stem(13.4)+1.05],[0,14.6,z0+1.3],[0,15.6,z0+3],[0,17.4,z0+6.4],[0,19.4,z0+9]);
+    belt(L,()=>[0,-1,.2],1,.9,TAR,{taper:t=>Math.min(1,.35+t*2)});
+    bar([0,14,z0],[0,17.4,z0+6.4],.6)
+  }
   tilt(0,20.2,z0+9.6,-.5,0,0,()=>{
     gold(ball(1.5,22).scale(.85,.9,1.55));
     gold(ball(.85,18).scale(.95,1,1.05),0,1.25,2);
@@ -490,9 +501,9 @@ function bow(){
       for(let r=0;r<2;r++)for(let i=0;i<(small?4:6);i++){const L=(r?2.6:4.4)-i*.32,a=.35+i*.2;tilt(s*1,.6-r*.25,.7-i*.42,0,0,0,()=>gold(ball(1,10).scale(.12,.36,L/2),s*L*.36*S(a+.5),L*.34*C(a)*.9,-L*.33,.55-i*.03,-s*(.75+i*.07),0))}
     }
     for(let i=-2;i<3;i++)gold(ball(1,10).scale(.24,.09,2.3),i*.32,-.35-Math.abs(i)*.06,-3.3,.12,i*.13);
-    k.add(new T.OctahedronGeometry(.5),'#ff3f5e',.6,k.m(0,1,4.75,.3,.4),46);
+    k.add(new T.OctahedronGeometry(.5),'#ff3f5e',.6,k.m(0,1,4.32,.3,.4),46); // the tip of the beak is inside it
   });
-  lamps.push({x:0,y:21,z:z0+15,c:'#ff5a70',s:4,reach:12,k:1.3});
+  lamps.push({x:0,y:23.2,z:z0+12.9,c:'#ff5a70',s:4,reach:12,k:1.3});
   // bowsprit
   pole([0,19.45,34],[0,33.5,68],.7,.3,OAK,14);
   bar([0,20,36],[0,33.5,68],.6);
