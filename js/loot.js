@@ -71,6 +71,7 @@ const IN={
   ...TEN(PARTS.galleon)],
  atlantis:TEN(PARTS.atlantis),
  harbor:TEN(PARTS.harbor),
+ babylon:TEN(PARTS.babylon),
  bones:[BOX([-2,0,-6.4],'chest',{iron:7},{sand:1,ry:.8}),BOX([3.6,0,17.6],'shell',{sand:5,copper:3},{sand:1,ry:3}),BPR([1.1,1.7,2.4],'cutter',{sand:1}),KP([-.4,.75,-2.2],'whale',{sand:1}),BOX(PLACES.boneyard(-67.5,0,-481.5),'chest',{iron:8,copper:4},{sand:1,ry:2}),KP(PLACES.boneyard(-110.6,.55,-549.4),'pebble',{sand:1,wait:()=>BONES.woken})]};
 const OUT={
  sands:[BOX(0,'case',{iron:9,copper:4}),BOX(0,'shell',{sand:12}),BOX(0,'chest',{iron:6,sand:5}),BPR(0,'satchel'),BPR(0,'scan'),KP(0,'compass')],

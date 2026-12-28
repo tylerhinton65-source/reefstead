@@ -171,7 +171,7 @@ WILDS.install({
   hemi,
   kelpKind:26,
   story:()=>G.story,
-  taken:(x,z,r)=>LOOT.near(x,z,r)||ATLANTIS.street(x,z)||GALLEON.near(x,z,14)||CARRIER.near(x,z,14)||HARBOR.street(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<5.4+r),
+  taken:(x,z,r)=>LOOT.near(x,z,r)||ATLANTIS.street(x,z)||GALLEON.near(x,z,14)||CARRIER.near(x,z,14)||HARBOR.street(x,z)||BABYLON.street(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<5.4+r),
   bareAt:(x,z)=>CLAMS.bare(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>onFeet(b,x,z,1.6)),
   all:()=>G.dev,
   marks:()=>[...(TECH.signal()&&!GUIDE.signal()?[{...TECH.signal(),s:4.4,c:'#d9a6ff',n:TECH.sign()}]:[]),...(GUIDE.signal()?[{x:GUIDE.signal().x,z:GUIDE.signal().z,s:4.4,c:'#d9a6ff',n:GUIDE.sign()}]:[]),...(SHIP.b?[{x:SHIP.b.x,z:SHIP.b.z,s:3.4,c:'#ff8a5c',n:'Boat'}]:[]),...(city.b.length?[{x:0,z:0,n:'Home reef',s:0}]:[]),...city.b.map(b=>({x:b.x,z:b.z,s:3,n:b.t=='pod'?'Pod':''})),...feetL.map(b=>({x:b.x,z:b.z,s:2.4,c:'#ffc877'})),
@@ -474,6 +474,8 @@ function step(dt){
   BONES.step(dt,t);
   FLATTOP.step(dt,t);
   PORT.step(dt,t);
+  EDEN.step(dt,t);
+  LAZY.step(dt,t);
   LOOT.update(dt,t,{on:D.on&&!ride&&!D.in&&!D.dry&&!D.sub&&!menuUp&&!FILM.on,p:D.p,fw});
   ABOARD.step(dt);
   fleetStep(dt,t);
@@ -650,6 +652,7 @@ window.FATHOM={
   MAGPIE,
   FLATTOP,
   PORT,
+  EDEN,
   FILM,
   SHOTS,
   podC,
