@@ -365,7 +365,7 @@ function*plantAll(all=A.plants,into=g,out=beds,cell=45){
     im.receiveShadow=true;
     im.castShadow=!coarse&&kd!='vine'&&kd!='gkelp';
     into.add(im);
-    out.push({im,see:K.see||62,at:im.boundingSphere});
+    out.push({im,see:K.see||62,at:im.boundingSphere,keep:l.filter(q=>!q.wild).length});
     yield
   }
 }

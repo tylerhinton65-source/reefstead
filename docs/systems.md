@@ -617,6 +617,8 @@ The port at (-700, -250) where the ships for Atlantis once left (Tyler, Dec 27 2
 - **Blinking:** two faces in exactly the same place blink. So where a wall, a corner stone or a pillar meets a floor, let one end a little inside the other, and give two boxes that cross at a corner slightly different heights.
 - **Making it:** one piece at a time within 430 m, drawn within 330 (`PORT.step`). `HARBOR.solid` is asked by `solidAt`. The ground always stays about a metre below the paving (`ground`), because far ground is drawn roughly.
 - **Look:** Atlantis's effect, with kind 60 for clay roof tiles. Fish swim round it by themselves, jellyfish stay out, and the big animals feel out its walls (`js/game/fish.js`).
+- **Plants:** weaker settings leave some out, but only those marked `wild` (corals on the rocks, kelp, vines). What somebody planted in a pot or a bed always stays. Vines keep clear of doors.
+- **Lanterns in small rooms** burn at `DIM`: at full power a vault turns plain yellow.
 
 ### The Lantern Deep, the caves under the Lantern Cave (`js/deepcave.js` shapes, `DEEPKIT`; `js/game/under.js` looks and rules, `UNDER`; `js/game/deeplife.js` animals and waterfall, `DEEPLIFE`; `js/game/deepcamp.js` the botanist's camp; `js/willows.js` the trees, `WILLOWS`; `js/axolotl.js` Noodle's body, `AXOLOTL`; `js/game/deepfinds.js` what it opens)
 Tyler, Dec 27 2026: "expand the cave into a huge cave system", "we could go nuts with glowy things". A crack in the floor of the Lantern Cave leads down to the lantern wood, on to the crystal vault, and to the starry lake: straight on through a tunnel from the wood, or along a glowing river that carries you there from the vault (swim against it and it gives way, `UNDER.flow`). No danger anywhere.

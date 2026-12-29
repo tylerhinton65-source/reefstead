@@ -238,7 +238,7 @@ function table(k,x,y,z,w,d,h=.95,c=PALE,ry=0){
   block(x,z,w,d,y,y+h,ry)
 }
 const bench=(k,x,y,z,w,ry=0)=>k.at(x,y,z,ry,()=>{box(k,w,.14,.5,0,.5,0,WOOD);for(const s of[-1,1])box(k,.16,.44,.44,s*w*.42,.22,0,STONE)});
-const stool=(k,x,y,z,c=WINE)=>{turn(k,[[.3,0],[.12,.12],[.1,.34],[.3,.48],[0,.48]],x,y,z,GOLD,43,10);turn(k,[[.28,.44],[.35,.55],[.28,.62],[0,.63]],x,y,z,c,47,10)};
+const stool=(k,x,y,z,c=WINE)=>{turn(k,[[.3,0],[.12,.12],[.1,.34],[.3,.48],[0,.48]],x,y,z,GOLD,43,14);turn(k,[[.3,.44],[.35,.5],[.35,.57],[.3,.62],[0,.63]],x,y,z,c,47,20)};
 const plate=(k,x,y,z,c=GOLD)=>turn(k,[[0,.01],[.12,.01],[.2,.05],[.18,.05],[0,.03]],x,y,z,c,43,10);
 const cup=(k,x,y,z)=>turn(k,[[.09,0],[.03,.04],[.03,.13],[.09,.18],[.1,.32],[.07,.31],[0,.2]],x,y,z,GOLD,43,8);
 const carpet=(k,x,y,z,w,d,c=WINE,ry=0)=>k.at(x,y,z,ry,()=>{box(k,w,.05,d,0,.03,0,GOLD,.01,43);box(k,w-.4,.07,d-.4,0,.03,0,c,.01)});
