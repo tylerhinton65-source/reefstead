@@ -217,6 +217,7 @@ function light(dt){
   m(U.uTop.value,'top');
   m(U.uDeep.value,'deep');
   scene.fog.density=.62/(V.now+62);
+  U.uMurk.value=1; // WILDS.update sets it near a landmark
   hemi.color.copy(NIT.hemi).lerp(DAY.hemi,day);
   hemi.color.lerp(EVE.hemi,eve*.6);
   hemi.intensity=mix(.42,.72,day);

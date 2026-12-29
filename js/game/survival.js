@@ -5,11 +5,11 @@ const RK=['iron','sand','copper'],RN={iron:'Iron',sand:'Sand',copper:'Copper',gl
 const SOLO=true,KEEP=['station','dock','turbine','solar','solarbig','geo','mine','silker'],solo=()=>SOLO&&G.story;
 const COST={
   pods:[6,3,0],
-  turbine:[5,0,4],
+  turbine:[8,0,4],
   kelp:[6,5,2],
   terrace:[10,8,2],
-  station:[8,6,4],
-  dock:[12,4,6],
+  station:[12,9,4],
+  dock:[18,6,6],
   garden:[2,6,0],
   spire:[24,20,12],
   aqua:[12,24,6],
@@ -20,10 +20,7 @@ const COST={
   yard:[30,6,16],
   vent:[34,10,30],
   dome:[20,50,8],
-  solar:[4,6,3],
-  solarbig:[12,18,9],
-  geo:[24,8,16],
-  mine:[8,4,2],
+  mine:[12,6,2],
   silker:[30,23,12]
 };
 const AIR=300; // seconds of air in the first tank. New games start with a smaller one (gear.js)

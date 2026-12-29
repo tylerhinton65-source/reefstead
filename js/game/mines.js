@@ -30,7 +30,7 @@ const TUNE={
   power:3,    // how much faster with power
   work:2,     // and with someone working there
   lv:[1,2,3], // and how much faster after no, one and two upgrades
-  up:[[20,15,12],[60,45,40]], // what each upgrade costs, in iron, sand and copper
+  up:[[30,23,12],[90,68,40]], // what each upgrade costs, in iron, sand and copper
   hold:30,    // how much ore waits at a mine without a drone before it rests
   high:[0,8.9,9.8] // how tall it is then, for whoever swims or flies over
 };
