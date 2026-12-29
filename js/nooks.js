@@ -37,7 +37,10 @@ const tip=(k,x,y,z,rx,ry,rz,f,s=1)=>{const o=k.o;k.o=o.clone().multiply(k.m(x,y,
 /* ---------- hidden furniture plans ---------- */
 const PLANS=[
   {id:'rockhorse',at:'trireme'},{id:'shieldwall',at:'longship'},{id:'goldcat',at:'pyramid'},
-  {id:'eggswing',w:'kelp'},{id:'rockturtle',w:'meadow'},{id:'lavalamp',w:'ember'},{id:'armil',w:'deep'},{id:'dartjerry',w:'mesa'}
+  {id:'eggswing',w:'kelp'},{id:'rockturtle',w:'meadow'},{id:'lavalamp',w:'ember'},{id:'armil',w:'deep'},{id:'dartjerry',w:'mesa'},
+  // new ones go at the end, so the others stay where they are
+  {id:'boltjar',at:'forge'},{id:'handchair',at:'hand'},{id:'runelamp',at:'runes'},
+  {id:'turtletable',at:'turtles'},{id:'clamlamp',at:'clams'},{id:'starthrone',at:'stars'}
 ];
 
 /* ---------- the coins. All twelve pictures were really on the money of that city ---------- */

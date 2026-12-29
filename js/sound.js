@@ -790,7 +790,10 @@ const warhorn=t=>{
   });
   [[293.7,.03,3.4],[440,.026,4.2],[587.3,.022,5],[880,.014,5.8]].forEach(([f,v,d])=>soft(t+d,f,v,7,N.wet))
 };
-Object.assign(api,{warhorn:live(warhorn),croon:live(croon),heart:live(heartbeat),bones:live(bones),chime:live(chime),sing:live(sing),wake:live(wake),rise:live(rise),veil:live(veil),grunt:live(grunt),bark:live(bark),orca:live(orca),blow:live(blow),crash:live(crash),bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
+// a great bronze hammer on an anvil, and thunder close by
+const clang=t=>{puff(t,.12,240,.8,N.fx,70);puff(t,.05,2600,.3,N.fx,1200);bell(t,196,.16,N.fx,[[1,1,1.6],[2.76,.7,1.1],[5.4,.45,.6],[8.9,.25,.3]],1.4);bell(t,196,.08,N.wet,[[1,1,2.4],[2.76,.6,1.6]],2)};
+const thunder=t=>{puff(t,.09,3200,.55,N.fx,900);puff(t+.03,.5,700,.7,N.fx,120);puff(t+.1,3.6,150,.9,N.fx,42);puff(t+.5,3,90,.6,N.wet,38);for(let i=0;i<16;i++)bub(t+.2+rnd(0,1.6),rnd(180,620),.03,rnd(-.8,.8))};
+Object.assign(api,{warhorn:live(warhorn),clang:live(clang),thunder:live(thunder),croon:live(croon),heart:live(heartbeat),bones:live(bones),chime:live(chime),sing:live(sing),wake:live(wake),rise:live(rise),veil:live(veil),grunt:live(grunt),bark:live(bark),orca:live(orca),blow:live(blow),crash:live(crash),bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
  clicks:live(t=>{for(let i=0;i<9;i++)bell(t+i*.05+rnd(0,.02),rnd(2400,3300),.02,N.wet,[[1,1,1]],.03);for(const[d,a,b]of[[.6,1300,3000],[.95,2600,1500]]){const g=gain(0,N.wet),o=osc('sine',a,g,t+d,t+d+.5);o.frequency.setValueAtTime(a,t+d);o.frequency.exponentialRampToValueAtTime(b,t+d+.3);env(g,t+d,.04,.035,.05,.3)}}),
  tone:live((t,f,v=.04,at=.01,dc=.4)=>soft(t,f,v,dc,N.fx)),pick:()=>api.play('grab'),store:()=>api.play('stored'),place:()=>api.play('build'),door:()=>api.play('hatch'),found:()=>api.play('place'),warn:()=>api.play('low'),alarm:()=>api.play('alarm')});
 // for tests: run it without a speaker

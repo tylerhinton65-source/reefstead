@@ -171,7 +171,100 @@ ITEMS.coincase={n:'Coin case',w:1.8,d:.14,h:.86,wall:1,early:()=>NOOKS.coins().s
   },
   sample:g=>NOOKS.fill(g,NOOKKIT.COINS.map(q=>q.id))};
 
-const PRICE={rockhorse:[1,3,1],shieldwall:[4,2,1],goldcat:[2,2,6],eggswing:[3,3,1],rockturtle:[2,3,1],lavalamp:[4,5,3],armil:[2,3,5],dartjerry:[1,2,1],coincase:[1,3,2]};
+/* a tall jar with a bit of Zeus's lightning. It jumps about: a few crooked lines, one of them showing at a time */
+const arcs=Array.from({length:5},(_,j)=>Array.from({length:9},(_,i)=>{const h=MODELS.hash,e=S(i/8*PI)*.13;return[(h(i,j+3)-.5)*2*e,.36+i*.095,(h(j+9,i)-.5)*2*e]}));
+ITEMS.boltjar={n:'Bottled lightning',w:.5,d:.5,h:1.4,glow:{at:[0,.8,0],r:4,c:1},early:has('boltjar'),mk(k){
+  k.la([[0,0],[.23,0],[.24,.04],[.17,.1],[.13,.2],[.19,.28],[.2,.33],[0,.33]],0,0,0,BRASS,0,36,METAL);
+  k.la([[0,1.16],[.13,1.16],[.15,1.19],[.13,1.25],[.05,1.28],[.04,1.33],[.06,1.37],[0,1.4]],0,0,0,BRASS,0,32,METAL);
+  k.gl(new THREE.LatheGeometry([[.17,.33],[.205,.45],[.215,.7],[.2,.95],[.14,1.1],[.13,1.17]].map(p=>new THREE.Vector2(...p)),36),k.m(0,0,0));
+  for(let i=0;i<3;i++){const a=i/3*TAU;tube(k,[[S(a)*.2,.3,C(a)*.2],[S(a)*.245,.7,C(a)*.245],[S(a)*.15,1.2,C(a)*.15]],.012,BRASS,{kind:METAL,seg:20})}
+  k.lamps.push([0,.8,0,'#9fe4ff',2.4])
+},dyn:arcs.map((P,j)=>({
+  mk(k){for(let i=0;i<8;i++)k.st(P[i],P[i+1],.013,'#d8f6ff',6,1);k.sp(.024,...P[0],'#d8f6ff',1);k.sp(.024,...P[8],'#d8f6ff',1)},
+  an(m,t){const q=Math.floor(t*7+Math.sin(t*2.3)*2);m.visible=q%5==j||(q*3+1)%5==j;m.rotation.y=q*1.7}
+}))};
+ITEMS.boltjar.sample=still;
+
+// a chair in the shape of a hand: you sit in the palm and lean on the fingers
+ITEMS.handchair={n:'Golden hand chair',w:1.15,d:1.1,h:1.55,act:'Sit',seat:[0,.5,.1],early:has('handchair'),mk(k){
+  const GO='#e0ad4a';
+  k.la([[0,0],[.36,0],[.37,.03],[.3,.06],[.2,.1],[.16,.2],[.17,.27],[0,.3]],0,0,0,GO,0,40,METAL);
+  k.sp(.5,0,.36,.02,GO,0,1.02,.34,.98,36);
+  k.sp(.2,-.36,.42,.16,GO,0,.8,.7,1.3,20);
+  soft(k,.66,.09,.6,0,.48,.08,'#8f2f3a',{r:.04});
+  for(const[x,h,r]of[[-.33,1.24,.088],[-.11,1.44,.096],[.115,1.38,.094],[.325,1.16,.084]]){
+    tube(k,[[x*.8,.36,-.28],[x*.95,.62,-.45],[x*1.05,h*.72,-.5],[x*1.08,h-.05,-.42]],r,GO,{kind:METAL,seg:26,n:16});
+    k.sp(r*1.04,x*1.08,h-.05,-.42,GO,0,1,1.15,1,18);
+    k.fine(()=>{for(const t of[.5,.74])k.to(r*.98,.008,x*1.03,h*t+.06,-.485,'#a87c2c',PI/2,0,0,TAU,20)})
+  }
+  tube(k,[[-.4,.4,.05],[-.55,.52,.16],[-.57,.72,.24],[-.53,.84,.28]],.085,GO,{kind:METAL,seg:22,n:16});
+  k.sp(.09,-.53,.85,.285,GO,0,1,1.15,1,18)
+}};
+
+// a rune stone as a lamp
+ITEMS.runelamp={n:'Rune stone lamp',w:.6,d:.5,h:1.25,glow:{at:[0,.7,.2],r:3.5,c:1},early:has('runelamp'),mk(k){
+  const G='#7dffc4';
+  k.la([[0,0],[.28,0],[.29,.04],[.25,.09],[0,.1]],0,0,0,'#6b4428',0,36,GLOSS);
+  slabOf(k,[[-.2,.08],[.2,.08],[.205,.7],[.16,1.1],[.03,1.22],[-.12,1.17],[-.19,.98],[-.215,.5]],.17,0,0,-.085,'#8d9590',8,{e:.02});
+  const L=(x0,y0,x1,y1)=>k.st([x0,y0,.1],[x1,y1,.1],.0125,G,6,1);
+  L(-.06,.86,-.06,1.06);L(-.06,1.05,.05,.98);L(-.06,.98,.05,.91);
+  L(0,.58,0,.78);L(0,.78,-.07,.7);L(0,.78,.07,.7);
+  L(-.06,.3,-.06,.5);L(.06,.3,.06,.5);L(-.06,.45,.06,.36);
+  k.lamps.push([0,.7,.3,G,1.8])
+}};
+
+// a round table: a turtle of small stones under glass, on three flippers
+ITEMS.turtletable={n:'Turtle mosaic table',w:1.3,d:1.3,h:.5,table:1,early:has('turtletable'),mk(k){
+  const R=.62,s=.0215,q=s*.44,p=[],n=[],u=[],ix=[],M=Math.ceil(R/s),G='#e0ad4a',Z=THOLOS.ROOM/(R-.03);
+  for(let i=-M;i<=M;i++)for(let j=-M;j<=M;j++){
+    const x=i*s,y=j*s;
+    if(Math.hypot(x,y)>R-.03)continue;
+    const b=p.length/3;
+    for(const[e,f]of[[-1,-1],[1,-1],[1,1],[-1,1]]){p.push(x+e*q,0,-y-f*q);n.push(0,1,0);u.push(x,y)}
+    ix.push(b,b+1,b+2,b,b+2,b+3)
+  }
+  const g=new T.BufferGeometry;
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setAttribute('normal',new T.Float32BufferAttribute(n,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(u,2));
+  g.setIndex(ix);
+  k.add(g,(x,y,z)=>new T.Color(THOLOS.pic(Math.round(x/s)*s*Z,-Math.round(z/s)*s*Z)),0,k.m(0,.482,0),GLOSS);
+  k.la([[0,.42],[R-.03,.42],[R+.01,.44],[R+.015,.475],[R-.005,.49],[R-.03,.484],[R-.03,.478],[0,.478]],0,0,0,'#5a4a38',0,64,GLOSS);
+  k.to(R+.012,.011,0,.462,0,G,0,PI/2,0,TAU,64);
+  for(let i=0;i<3;i++){const a=i/3*TAU+.5;tube(k,[[S(a)*.2,.42,C(a)*.2],[S(a)*.3,.3,C(a)*.3],[S(a)*.34,.14,C(a)*.34],[S(a)*.47,.03,C(a)*.47]],.035,G,{kind:METAL,seg:22,n:12});k.sp(.07,S(a)*.49,.025,C(a)*.49,G,0,1,.36,1,16)}
+}};
+
+// a clam on a foot, open, with a pearl that glows
+ITEMS.clamlamp={n:'Pearl lamp',w:.75,d:.6,h:.72,glow:{at:[0,.45,.1],r:4,c:0},early:has('clamlamp'),mk(k){
+  k.la([[0,0],[.2,0],[.21,.03],[.15,.07],[.07,.1],[.06,.17],[.12,.21],[0,.23]],0,0,0,'#e0ad4a',0,40,METAL);
+  const o=k.o;
+  for(const e of[0,1]){k.o=o.clone().multiply(k.m(0,.2,0,0,0,0,.42,.42,.42)).multiply(k.m(0,0,0,0,e*PI,0)).multiply(k.m(0,0,0,e?.24:.95,0,0));HAULKIT.shell(k,false)}
+  k.o=o;
+  k.sp(.115,0,.375,.07,'#ffe6ef',.9,1,1,1,28);
+  k.lamps.push([0,.42,.12,'#ffd3e4',2])
+}};
+
+// the empty throne, but in your size
+ITEMS.starthrone={n:'Throne of stars',w:1.1,d:1,h:1.95,act:'Sit',seat:[0,.52,.08],early:has('starthrone'),mk(k){
+  const N='#27324f',G='#e0ad4a',W='#dfe9ff';
+  board(k,1.05,.12,.95,0,.06,0,'#c9cfe0',GLOSS,.02);
+  board(k,.86,.32,.74,0,.28,0,N,GLOSS,.02);
+  board(k,.92,.04,.8,0,.45,.01,G,METAL,.012);
+  soft(k,.7,.09,.64,0,.5,.03,'#6d2f4a',{r:.04});
+  for(const s of[-1,1]){
+    board(k,.13,.26,.62,s*.42,.6,.03,N,GLOSS,.02);
+    board(k,.16,.045,.7,s*.42,.75,.05,G,METAL,.015);
+    k.sp(.085,s*.42,.75,.4,G,0,1,1,.8,20);
+    k.cy(.03,.036,1.18,s*.43,1.04,-.34,G,0,18);
+    k.sp(.05,s*.43,1.66,-.34,W,.25,1,1,1,16)
+  }
+  slabOf(k,[[-.38,.45],[.38,.45],[.38,1.4],[.3,1.62],[.16,1.74],[0,1.78],[-.16,1.74],[-.3,1.62],[-.38,1.4]],.07,0,0,-.38,N,GLOSS,{e:.02});
+  for(let i=0;i<26;i++){const h=MODELS.hash,x=(h(i,1)-.5)*.64,y=.66+h(i,2)*.96;if(Math.abs(x)>.3&&y>1.4)continue;k.sp(.006+.011*h(i,3),x,y,-.297,i%4?W:G,i%4?.7:.1,1,1,.4,8)}
+  k.sp(.085,0,1.86,-.345,G,0,1,1,.7,22);
+  for(let i=0;i<12;i++){const a=i/12*TAU,l=i%2?.08:.13;k.st([S(a)*.08,1.86+C(a)*.08,-.345],[S(a)*(.08+l),1.86+C(a)*(.08+l),-.345],.009,G,6)}
+}};
+
+const PRICE={turtletable:[2,4,2],clamlamp:[1,4,2],starthrone:[3,3,6],handchair:[2,2,5],runelamp:[1,3,1],boltjar:[2,3,4],rockhorse:[1,3,1],shieldwall:[4,2,1],goldcat:[2,2,6],eggswing:[3,3,1],rockturtle:[2,3,1],lavalamp:[4,5,3],armil:[2,3,5],dartjerry:[1,2,1],coincase:[1,3,2]};
 Object.assign(COST,PRICE);
-TABS.decor.push('coincase','shieldwall','goldcat','armil','rockhorse','dartjerry','lavalamp','rockturtle','eggswing')
+TABS.decor.push('coincase','shieldwall','goldcat','armil','rockhorse','dartjerry','lavalamp','boltjar','runelamp','clamlamp','turtletable','handchair','starthrone','rockturtle','eggswing')
 }
