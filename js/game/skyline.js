@@ -432,7 +432,7 @@ function clearFor(m,t,x,z,r,more=[]){
   if(P.some(([a,b])=>!floor(m,a,b,d.flat?.3:.36)||m.plan&&!d.flat&&HOMES.hit(m,...own(m,a,b),0)||lifts().some(q=>Math.hypot(q.x-a,q.z-b)<(d.flat?1.45:1.7)&&y>q.y-1&&y<q.y0+(q.hi+1)*LV+1)))return false;
   if(!d.flat&&P.some(([a,b])=>ports(m).some(p=>Math.hypot(p.x-a,p.z-b)<1.25)))return false;
   if(D.dry&&!d.flat&&Math.abs(D.feet-y)<1&&inRect(me,D.p.x,D.p.z,.35))return false;
-  return![...base.it,...more].some(o=>!o.link&&Math.abs(o.y-y)<1&&!ITEMS[o.t].wall&&!!ITEMS[o.t].flat==!!d.flat&&Math.hypot(o.x-x,o.z-z)<Math.max(6,(d.w+ITEMS[o.t].w)/2+1)&&(P.some(([a,b])=>inRect(o,a,b))||pts(o).some(([a,b])=>inRect(me,a,b))))
+  return![...base.it,...more].some(o=>!o.link&&Math.abs(o.y-y)<1&&!ITEMS[o.t].wall&&!ITEMS[o.t].small&&!!ITEMS[o.t].flat==!!d.flat&&Math.hypot(o.x-x,o.z-z)<Math.max(6,(d.w+ITEMS[o.t].w)/2+1)&&(P.some(([a,b])=>inRect(o,a,b))||pts(o).some(([a,b])=>inRect(me,a,b))))
 }
 // what a floor can be. Some plans need a wide one
 const uses=m=>Object.keys(THEME).filter(id=>!HOMES.planned(id)||HOMES.planOf(m.t,id));

@@ -113,7 +113,7 @@ function sort(){
   const by=new Map;
   for(const q of base.it){
     q.room=null;
-    if(q.out||q.link||ITEMS[q.t].seen||ITEMS[q.t].wall)continue;
+    if(q.out||q.link||ITEMS[q.t].seen||ITEMS[q.t].wall||ITEMS[q.t].small)continue;
     const c=cellAt(q.x,q.y+.5,q.z),m=c&&c.m;
     if(!m||HALL(m.t))continue;
     let e=by.get(m);

@@ -3,6 +3,8 @@
    Say what it does for the player, in plain words, under about 110 characters. No prices and no numbers that may change.
    A piece without a line here works too: it just shows its name and price. */
 const BLURBS={
+// small things, and the shelves for them (js/trinkets.js)
+...TRINKETS.BLURBS,
 // from hidden plans (js/nooks.js)
 rockhorse:'The Greeks built theirs bigger. This one is empty. You checked.',
 boltjar:'A small piece of lightning that never left the workshop. The lid stays on.',
@@ -177,6 +179,7 @@ cratest:'A stack of crates. Looks busy.',
 cart:'A trolley for heavy things.',
 maker:'Turns spare ore into goods for your shops. Faster with somebody working at it.',
 // living room
+paint:'New colors, floors and lamplight for the room you are in. Free, and you can change it whenever you like.',
 auto:'Furnishes the room you are in. You see the price first, and pay for each piece.',
 sofa:'Three seats and no meetings.',
 sofa2:'A small sofa for two.',
