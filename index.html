@@ -48,7 +48,7 @@
 <div id="top">
   <div id="stats">
     <div id="dTank"><b id="sTank">75 s</b><span>Air</span></div>
-    <div id="dDep" hidden><b id="sDep">0 m</b><span>Depth</span></div>
+    <div id="dDep" hidden><b id="sDep">0 ft</b><span>Depth</span></div>
     <div class="cty"><b id="sPop">0</b><span>Residents</span></div>
     <div id="dPow" class="cty"><b id="sPow">0</b><span>Power left</span></div>
     <div id="dAir" class="cty"><b id="sAir">0</b><span>Air left</span></div>
@@ -65,19 +65,21 @@
   <button class="ico" id="bOut" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
   <button class="ico" id="bTurn" aria-label="Turn the camera"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.500-5.400M19 3v4.500h-4.500"/></svg></button>
 </div>
-<div id="menu" class="metal" role="dialog" aria-label="Paused" hidden>
-  <div class="plate"><h2>Paused</h2><span id="mTime"></span></div>
-  <div class="body"><div class="acts">
+<div id="menu" role="dialog" aria-label="Paused" hidden>
+  <div class="acts">
+    <header><h2>Paused</h2><span id="mTime"></span></header>
     <button id="mResume" class="go">Resume</button>
     <button id="mSave">Save game</button>
     <button id="mSaved">Saved games</button>
+    <div id="mTabs" aria-label="Pages"></div>
+    <hr>
     <button id="mAgain" class="storyless">New survival game</button>
     <button id="mHome">Main menu</button>
     <button id="mQuit" hidden>Save and quit</button>
-    <h3>Something wrong?</h3>
-    <div class="two"><button id="mUnstuck">Unstuck</button><button id="mReport">Report a bug</button></div>
+    <button id="mUnstuck">Unstuck</button>
+    <button id="mReport">Report a bug</button>
   </div><div class="side">
-    <div id="mTabs" role="tablist" aria-label="Settings"></div>
+    <button id="mBack">Back</button>
     <section data-n="Options">
       <div class="opts">
         <button id="mSound"></button>
@@ -105,7 +107,7 @@
     </section>
     <section data-n="Music" hidden><div id="juke"></div></section>
     <section data-n="How to play" hidden><div id="help"></div></section>
-  </div></div>
+  </div>
 </div>
 <div id="shade"></div>
 <div id="saves" role="dialog" aria-label="Saved games" hidden><div class="metal">
@@ -117,7 +119,7 @@
   <div class="row"><button id="svOut">Back up to a file</button><button id="svIn">Open a backup</button><input id="svFile" type="file" accept=".json,application/json" hidden></div>
 </div></div></div>
 <style>
-#shade{display:none;position:fixed;inset:0;z-index:7;background:#04212ca6}#menu:not([hidden])+#shade{display:block}
+#shade{display:none;position:fixed;inset:0}#menu:not([hidden])+#shade{display:block}
 #bootRow{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;max-width:560px}#bootRow button{flex:1 1 200px}
 body.menu #pack.metal,body.menu #way,body.menu #dive,body.menu #ltoast{display:none!important}
 #saves{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:12px;background:#04212cb3}
@@ -161,14 +163,15 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 @media(min-width:700px){.inside #card{justify-self:start;width:330px}}
 .inside #card p{display:none}.inside #card h2{margin-bottom:8px}
 #act{min-width:92px;height:76px;border-radius:38px;padding:0 18px;background:var(--coral);color:#fff;font-weight:700;font-size:16px;touch-action:none}
-#place{position:absolute;left:50%;top:21%;transform:translateX(-50%);width:min(560px,calc(100vw - 40px));text-align:center;color:#fff;text-shadow:0 1px 10px #04212c,0 0 3px #04212c;opacity:0;transition:opacity .9s}#place.on{opacity:1}
+#place{position:absolute;left:50%;top:21%;transform:translateX(-50%);width:min(560px,calc(100vw - 40px));text-align:center;color:#fff;text-shadow:0 1px 10px #04212c,0 0 3px #04212c;opacity:0;transition:opacity .9s,bottom .25s}#place.on{opacity:1}
 #place b{display:block;font-size:clamp(30px,6vw,46px);line-height:1.08;font-weight:600}#place span{display:block;font-size:17px;margin-top:6px}
-#place.find{top:auto;bottom:128px;width:min(440px,calc(100vw - 28px));background:#f3e9cf;color:#3a2c1c;text-shadow:none;border-radius:10px;padding:14px 18px 16px;text-align:left}#place.find b{font-size:19px;font-weight:700}#place.find span{font-size:16px;margin-top:3px}
+#place.find{top:auto;bottom:calc(var(--dock,120px) + 8px);width:min(440px,calc(100vw - 28px));background:#f3e9cf;color:#3a2c1c;text-shadow:none;border-radius:10px;padding:14px 18px 16px;text-align:left}#place.find b{font-size:19px;font-weight:700}#place.find span{font-size:16px;margin-top:3px}
 #cut{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;opacity:0;transition:opacity .2s;transform:rotate(-90deg)}#cut circle{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:126;stroke-dashoffset:126;stroke-linecap:round}
 #subV,#subL{min-width:70px;height:76px;border-radius:38px;background:var(--hull);font-weight:700;font-size:14px;padding:0 9px}#subL[aria-pressed=true]{background:#ffe08a}.insub #build,.insub.story #goal:not([hidden]),.insub #goal,.insub #aim,.insub #home{display:none!important}.insub #hand{gap:7px}#hand{justify-self:end;display:flex;gap:10px}#fps{position:fixed;left:184px;top:45%;padding:6px 10px;background:#06212ce0;color:#e9fbf8;border-radius:8px;font-size:14px;pointer-events:none;z-index:9;white-space:pre}#pick{width:76px;height:76px;border-radius:50%;background:var(--hull);font-weight:700;font-size:15px}
 .diving #bIn,.diving #bOut,.diving #bTurn{display:none}.diving #bDive{background:var(--teal);color:#fff}
 </style>
 <link rel="stylesheet" href="css/metal.css">
+<link rel="stylesheet" href="css/pause.css">
 <link rel="stylesheet" href="css/topbar.css">
 <link rel="stylesheet" href="css/office.css">
 <link rel="stylesheet" href="css/planner.css">
@@ -353,6 +356,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/game/mines.js"></script>
 <script src="js/game/fireglass.js"></script>
 <script src="js/game/haul.js"></script>
+<script src="js/game/carry.js"></script>
 <script src="js/game/clams.js"></script>
 <script src="js/game/silk.js"></script>
 <script src="js/game/skyline.js"></script>
@@ -372,6 +376,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/mappics.js"></script>
 <script src="js/game/chart.js"></script>
 <script src="js/game/minimap.js"></script>
+<script src="js/game/pins.js"></script>
 <script src="js/game/player.js"></script>
 <script src="js/game/hands.js"></script>
 <script src="js/game/podwalk.js"></script>
@@ -413,6 +418,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/game/aquarium.js"></script>
 <script src="js/game/stills.js"></script>
 <script src="js/game/clips.js"></script>
+<script src="js/game/night.js"></script>
 <script src="js/game/lobby.js"></script>
 <script src="js/game/aboard.js"></script>
 <script src="js/game/wake.js"></script>
@@ -439,6 +445,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/game/drive.js"></script>
 <script src="js/game/intro.js"></script>
 <script src="js/game/jukebox.js"></script>
+<script src="js/game/hush.js"></script>
 <script src="js/game/studio.js"></script>
 <script src="js/game/loading.js"></script>
 <script src="js/game/faraway.js"></script>
