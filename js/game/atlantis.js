@@ -355,7 +355,7 @@ const KINDS={
   fanc:{see:78,mk(k){const f=(x,y,a,l,d)=>{const X=x+Math.sin(a)*l,Y=y+Math.cos(a)*l;k.st([x,y,Math.sin(x*3)*.05],[X,Y,Math.sin(X*3)*.05],.011+.012*d,'#ffffff',d>1?5:3,.1);if(d)for(const e of[-.5,0,.5])f(X,Y,a+e*(.85+hash(d,e)*.3),l*.72,d-1)};for(const a of[-.4,0,.4])f(0,0,a,.55,3)}},
   gkelp:{sway:.0011,see:105,kind:'kelp',mk(k){for(let q=0;q<2;q++){const h=15+q*5,pt=y=>[q*.6+Math.sin(y*.35+q)*.5,y,Math.cos(y*.29+q*2)*.5];for(let i=0;i<6;i++)k.st(pt(i*h/6-.4),pt((i+1)*h/6),.055,'#8d8a45',5);const n=coarse?12:24;for(let i=0;i<n;i++){const y=1.4+(h-1.6)*i/n,b=i*2.4+q,p=pt(y);k.add(leafG(2.4-i/n,.5,.55),'#ffffff',.04,k.m(p[0]+Math.sin(b)*.12,y,p[2]+Math.cos(b)*.12,.8,b),26)}}}}
 };
-const plantM={};
+const plantM={},UP=new T.Vector3(0,1,0),leanTo=new T.Vector3,turned=new T.Quaternion;
 function*plantAll(all=A.plants,into=g,out=beds,cell=45){
   const L={};
   for(const q of all)(L[q.kd+','+Math.floor(q.x/cell)+','+Math.floor(q.z/cell)]||=[]).push(q);
@@ -368,6 +368,7 @@ function*plantAll(all=A.plants,into=g,out=beds,cell=45){
     l.forEach((q,i)=>{
       O.position.set(q.x,q.y,q.z);
       O.rotation.set((hash(q.x,i)-.5)*.2,kd=='vine'?(q.ry??Math.atan2(q.x,q.z))+(hash(q.z,i)-.5)*.6:hash(q.x,q.z)*6.3,(hash(i,q.z)-.5)*.2);
+      if(q.dir)O.quaternion.setFromUnitVectors(UP,leanTo.set(...q.dir).normalize()).multiply(turned.setFromAxisAngle(UP,hash(q.x,q.z)*6.3)); // out of a wall
       O.scale.setScalar(q.s);
       O.updateMatrix();
       im.setMatrixAt(i,O.matrix);
@@ -378,7 +379,7 @@ function*plantAll(all=A.plants,into=g,out=beds,cell=45){
     im.receiveShadow=true;
     im.castShadow=!coarse&&kd!='vine'&&kd!='gkelp';
     into.add(im);
-    out.push({im,see:K.see||62,at:im.boundingSphere});
+    out.push({im,see:K.see||62,at:im.boundingSphere,keep:l.filter(q=>!q.wild).length});
     yield
   }
 }

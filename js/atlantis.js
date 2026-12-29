@@ -747,7 +747,7 @@ function scrolls(k,x,y,z,ry,id){
   const c=C(ry),s=S(ry);block(x,z,3.4,.9,y,y+2.8,ry)
 }
 // a golden lantern on a chain
-function lantern(k,x,y,z,drop,c=EMBER,reach=0){
+function lantern(k,x,y,z,drop,c=EMBER,reach=0,power=3.4){
   k.add(new T.CylinderGeometry(.035,.035,drop,5),GOLD,0,k.m(x,y-drop/2,z),43);
   k.at(x,y-drop,z,0,()=>{
     put(k,sweep([[.05,-.2],[.55,-.25],[.5,-.15],[.05,.1]],0,TAU,small?8:14),GOLD,43);
@@ -755,7 +755,7 @@ function lantern(k,x,y,z,drop,c=EMBER,reach=0){
     for(let i=0;i<6;i++){const a=i/6*TAU;put(k,new T.CylinderGeometry(.03,.03,.86,4),GOLD,43,S(a)*.46,-.62,C(a)*.46)}
     shard(k,0,-.66,0,.24,.75,0,0,c)
   });
-  lamp(x,y-drop-.6,z,4,reach,c);
+  lamp(x,y-drop-.6,z,4,reach,c,power);
   post(x,z,.55,y-drop-1.35,y-drop+.15)
 }
 // the great shell throne, facing +z

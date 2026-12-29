@@ -970,7 +970,7 @@ function waySign(){
   e.style.transform=`translate(-50%,-100%) translate(${(innerWidth/2+x).toFixed(1)}px,${(innerHeight/2+y).toFixed(1)}px)`;
   const t=side<0?'left':side>0?'right':'';
   if(e.dataset.to!=t)e.dataset.to=t;
-  const d=Math.max(5,Math.round(a.d/5)*5)+' m';
+  const d=toFeet(Math.max(5,a.d),20);
   if(e.lastChild.textContent!=d)e.lastChild.textContent=d
 }
 function walk(dt){
@@ -1095,7 +1095,7 @@ function step(dt){
   }
   if(go.motor&&(go.putt=(go.putt||0)-dt)<0){go.putt=.16;SOUND.play('putt')}
   if(level<2||++go.n%(level>2?5:3)==0)gl.shadowMap.needsUpdate=true;
-  SOUND.update(dt,{on:true,dry:true,depth:0,speed:0,motor:false,day:1,region:'home',mute:true});
+  SOUND.update(dt,{on:true,dry:true,depth:0,speed:0,day:1,region:'home',mute:true});
   SOUND.near({})
 }
 // Bill the toucan rides on Hank's left shoulder. If Hank couldn't be loaded, he runs the place alone from the price board
