@@ -137,6 +137,7 @@ function setGlide(){
 const mine=()=>F.on&&!AQUA.on&&!SAVES.paused()&&!STILLS.open&&!CLIPS.open;
 addEventListener('keydown',e=>{
   if(AQUA.on)return AQUA.key(e);
+  if(NIGHT.on)return NIGHT.key(e);
   if(menuUp||SAVES.paused()||e.target.tagName=='INPUT')return;
   if(SHOTS.on){ // a ready-made shot is being filmed: only stopping it works
     if(e.code=='F3'||e.code=='F11'||e.altKey||e.metaKey)return;

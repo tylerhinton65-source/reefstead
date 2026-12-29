@@ -169,7 +169,7 @@ const wreck={n:'The Cold Comfort',one:'artifact',more:'artifacts',L:[
       for(const s of[-1,1])glow(k,gem(.05),0,s*.28);
       gold(k,new T.TorusGeometry(.2,.008,6,20,2),.1,-.12,.05,0,0,-1.4,SUN)
     }},
-  {name:'Wheel that floats',room:'the hangar, by the engine on its stand',at:to(-2.4,Q.hang+1.7,1.9),
+  {name:'Wheel that floats',room:'the hangar, by the engine on its stand',at:to(-1.5,Q.hang+1.7,2.6),
     txt:'It hangs a finger above any rail and will not say why. The mechanics used it as a doorstop.',
     mk(k){
       gold(k,ring(.24,.05));
@@ -587,7 +587,7 @@ const babylon={n:'The Hanging Gardens',one:'cutting',more:'cuttings',L:[
       gold(k,ring(.19,.035),0,-.06,0,PI/2);
       for(let i=0;i<7;i++){const a=i/7*TAU;gold(k,new T.ConeGeometry(.045,.2,6),S(a)*.19,.05,C(a)*.19);glow(k,ball(.03,10),S(a)*.19,.17,C(a)*.19,0,0,0,i%2?SUN:'#ff9fd0')}
     }},
-  {name:'Fruit you should not bite',room:'behind the golden tree, behind the falling sand',at:eden(0,3.6,-36.6),
+  {name:'Fruit you should not bite',room:'behind the golden tree, behind the falling sand',at:eden(1.9,3.5,-34.4),
     txt:'Solid ruby. There is one with a tooth mark, and next to it, a tooth.',
     mk(k){
       glow(k,new T.IcosahedronGeometry(.21,1),0,-.03,0,0,0,0,'#ff5a7a');

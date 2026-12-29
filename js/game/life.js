@@ -67,14 +67,15 @@ function kit(t,size=LIFEKIT.BIG){
     const r=i*PI/2,c=Math.cos(r),s=Math.sin(r);
     L.push(['domebed'+size.x,b*c+b*s,-b*s+b*c,r,crop])
   });
-  if(size==LIFEKIT.BIG)L.push(BOX(t));
-  if(t!='bigdome')return L;
+  // the crate goes last: `upgrade` matches old beds to new ones by their place in this list
+  const all=()=>size==LIFEKIT.BIG?[...L,BOX(t)]:L;
+  if(t!='bigdome')return all();
   OUTER.forEach((crop,i)=>{
     const r=(i>>1)*PI/2+(i%2?PI/2-size.tilt:size.tilt);
     L.push(['archbed'+size.x+(i%2?'2':''),Math.sin(r)*A,Math.cos(r)*A,r,crop])
   });
   TREES.forEach((crop,i)=>L.push(['dometree',i<2?6.4:-6.4,i%3?6.4:-6.4,0,crop]));
-  return L
+  return all()
 }
 // a dome you build starts empty. The finished city's are `grown`
 function furnish(m,grown){

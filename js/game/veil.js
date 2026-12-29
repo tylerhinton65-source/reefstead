@@ -185,7 +185,7 @@ api.where=()=>({x:ring.x,z:ring.z});
 /* Games from before the garden: one that is played with tech packs and has never been near the city or the ring gets the secret too.
    Everybody else keeps the city they know. */
 function first(s){
-  if(!s.story||s.tree!=2)return undefined;
+  if(!s.story||!(s.tree>1))return undefined;
   const p=s.pl&&s.pl.seen||[],got=s.lt&&s.lt.got||[],w=s.wl&&s.wl.seen||[];
   if(p.includes('atlantis')||p.includes('ring')||got.some(k=>/^atlantis/.test(k)))return 0;
   return w.some(k=>{const[i,j]=String(k).split(',');return far((+i+.5)*K.CELL,(+j+.5)*K.CELL)<330})?0:1
