@@ -439,7 +439,7 @@ function step(dt){
       dry:D.dry||D.in&&!D.deck||!!dryS(),
       depth:62-cam.position.y,
       speed:D.sub?D.v.length():0, // swimming fast makes no sound of its own
-      motor:!!D.sub||scooterOut()&&!FILM.on,
+      ride:scooterOut()&&!D.sub&&!FILM.on?D.v.length()/PACE.scooter[1]:0,
       day,
       region:WILDS.region||"home",
       ring:Math.min(dw("ring"),MAGPIE.hum()),
