@@ -195,7 +195,7 @@ function gather(dt){
     // something still picked, like a building, must never keep the tool from working
     if(sel)select(null);
     if(D.card)closeCard();
-    if(TOOLBAR.held=='build'||TOOLBAR.held=='none')TOOLBAR.use('multi');
+    TOOLBAR.lend();
     NEEDS.tip(va);
     vb.set(best.x+Math.sin(U.uT.value*31)*.12,best.y+.4*best.s,best.z+Math.cos(U.uT.value*27)*.12);
     shine();
