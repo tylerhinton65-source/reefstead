@@ -519,6 +519,7 @@ function frame(n){
   last=n;
   const still=SAVES.held()||SHOTS.on;
   if(LOBBY.frame(raw)||still)return;
+  SAVES.clock(raw);
   const dt=Math.min(raw,.05);
   if(INTRO.due&&!menuUp&&!INTRO.on)INTRO.begin();
   if(INTRO.on){

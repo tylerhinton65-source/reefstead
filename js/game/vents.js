@@ -117,7 +117,23 @@ function look(n){
   g.setAttribute('uv',new T.Float32BufferAttribute(u,2));
   g.setIndex(ix);
   g.boundingSphere=new T.Sphere(new T.Vector3(0,8,0),12);
-  return LOOK[n]={a:k.geo(),b:k.geo(k.B),hot:geo(h.p,h.h.flatMap(q=>[q,1]),h.u,h.i),smoke:g,halo:haloGeo(lam),tubes:m.tubes}
+  return LOOK[n]={a:k.geo(),b:k.geo(k.B),hot:geo(h.p,h.h.flatMap(q=>[q,1]),h.u,h.i),smoke:g,halo:haloGeo(lam),tubes:m.tubes,loose:m.loose}
+}
+// The chimneys are the same everywhere, but the ground is not: stones, worms and mussels each go down (or up) to the sand
+// where they lie, so nothing hangs in the water on a slope. Only the places of the corners are copied, the rest is shared
+function settle(q,fine,v,y,r){
+  const g=fine?q.b:q.a,o=new T.BufferGeometry,p=g.attributes.position.clone(),c=Math.cos(r),s=Math.sin(r);
+  for(const n in g.attributes)o.setAttribute(n,n=='position'?p:g.attributes[n]);
+  o.setIndex(g.index);
+  for(const[f,from,to,x,z,w]of q.loose){
+    if(f!=fine)continue;
+    const X=v.x+x*c+z*s,Z=v.z-x*s+z*c;
+    // the lowest ground under it, so its low side rests too
+    const d=Math.min(H(X,Z),H(X+w,Z),H(X-w,Z),H(X,Z+w),H(X,Z-w))-y;
+    for(let i=from;i<to;i++)p.setY(i,p.getY(i)+d)
+  }
+  o.computeBoundingSphere();
+  return o
 }
 // the hot ground lies on the sand, so every vent has its own
 function crust(v,y){
@@ -139,7 +155,7 @@ function stand(v,i){
   const q=look(i%VENTKIT.LOOKS),g=new T.Group,r=hash(v.x,v.z)*6.28,
     // stand on the lowest ground near the middle, so no chimney floats on a slope
     y=Math.min(...[0,1,2,3,4,5].map(j=>H(v.x+Math.sin(j)*1.4,v.z+Math.cos(j)*1.4)))-.05,
-    a=new T.Mesh(q.a,mRock),b=new T.Mesh(q.b,mLife),hot=new T.Mesh(q.hot,mLava),smoke=new T.Mesh(q.smoke,mSmoke),ground=new T.Mesh(crust(v,y),mLava);
+    a=new T.Mesh(settle(q,false,v,y,r),mRock),b=new T.Mesh(settle(q,true,v,y,r),mLife),hot=new T.Mesh(q.hot,mLava),smoke=new T.Mesh(q.smoke,mSmoke),ground=new T.Mesh(crust(v,y),mLava);
   a.castShadow=a.receiveShadow=b.receiveShadow=true;
   ground.renderOrder=1;
   hot.renderOrder=2;
