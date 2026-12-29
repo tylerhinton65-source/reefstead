@@ -110,7 +110,7 @@ Object.assign(ITEMS,{
 });
 PIECES.workshop={n:'Workshop',w:2,d:1,shell:'roomM',kit:[['maker',0,-1.72,0],['rackgoods',0,1.98,PI],['cratest',-4.1,-1.75,0],['cart',4.15,1.55,PI],['cratest',-4.1,1.75,PI],['snake',4.2,-1.75,0]]};
 VENUES.FLOOR.workshop=['#b9c0bd',RUBBER];
-Object.assign(VENUES.COST,{maker:[10,6,8]});
+Object.assign(VENUES.COST,{maker:[28,16,8]});
 VENUES.TABS.town.splice(VENUES.TABS.town.indexOf('shops')+1,0,'workshop');
 VENUES.TABS.store.push('maker');
 return{BELT,FROM,TO,WARES,wares}

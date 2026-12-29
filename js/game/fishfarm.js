@@ -78,7 +78,7 @@ ROOMS.ITEMS.fishfarm={n:'Fish farm',w:6.1,d:6.1,h:4.6,out:1,round:1,legs:1.6,mk:
   },
   an(o,t){o.position.y=2.75;o.rotation.y=t*.5}
 }]};
-COST.fishfarm=[6,3,2];
+COST.fishfarm=[16,10,2];
 TABS.farm.splice(TABS.farm.indexOf('farmdome')+1,0,'fishfarm');
 
 /* ---- the fish: one mesh for every pen ---- */
