@@ -119,7 +119,7 @@ function eat(c){
   const w=ripe&&Math.max(ITEMS[ripe.t].w,ITEMS[ripe.t].d)/2,b=ripe&&COLONY.standBy(ripe.x,ripe.z,ripe.y,w*.7+.3,ripe.r);
   if(b)return task(c,b,Math.atan2(ripe.x-b.x,ripe.z-b.z),{bed:ripe,out:false,pose:'eat',text:`Eating fresh ${CROPS[ripe.crop].n.toLowerCase()}`,step(){
     if(c.t<7)return false;
-    if(base.it.includes(ripe)&&ripe.crop&&stage(ripe)>2)FARMING.pick(ripe,true);
+    if(base.it.includes(ripe)&&ripe.crop&&stage(ripe)>2)FARMING.pick(ripe);
     meal(c,TUNE.fresh);
     return true
   }});
