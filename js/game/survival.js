@@ -38,6 +38,11 @@ const G={story:false,res:{iron:0,sand:0,copper:0,glass:0,pearl:0,silk:0},spent:{
    40 m away, and there were twice as many round home (C in `ores`). Reckoned for one diver: 12 minutes of gathering up to the first ship, now 19. */
 const ROCK={home:112,back:900,far:75};
 const fullOf=o=>o.k!='glass'&&Math.hypot(o.x,o.z)<ROCK.home?2:3;
+// your own sub, parked close enough to reach in time: its cabin fills your tank
+const subAir=()=>{
+  const e=fleet.map(e=>[e,e.s.p.distanceTo(D.p)]).filter(q=>q[1]<80).sort((a,b)=>a[1]-b[1])[0];
+  return e?`. There is more in your ${e[0].d.name}`+LEAKS.way(e[0].s.p.x,e[0].s.p.z):''
+};
 // a bigger base holds a little more air, but not in the first hour: 90 seconds, or 2:30 with the bigger tank (Tyler)
 const airMax=()=>GEAR.firstAir()+LOOT.n.air+(GEAR.open?5:0)*Math.min(city.b.length-(SHIP.b?0:1)+(SOLO?base.m.length:0),15);
 const short=t=>{
@@ -261,7 +266,7 @@ function survive(dt){
   else{
     if(G.dev)G.air=mx;else G.air-=dt*LOOT.n.use;
     // no word before 30 seconds (Tyler, Dec 28 2026). The dial turns yellow at LOWAIR
-    if(G.air<=30&&G.warn<2){G.warn=2;SOUND.warn();say('30 seconds of air left')}
+    if(G.air<=30&&G.warn<2){G.warn=2;SOUND.warn();say('30 seconds of air left'+subAir())}
     if(G.air<10&&G.warn<3){G.warn=3;SOUND.warn();say('Ten seconds of air left')}
     if(G.air<=0)blackout()
   }

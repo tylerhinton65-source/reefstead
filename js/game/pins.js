@@ -22,7 +22,7 @@ const set=(id,v)=>{
 const SAME=25; // two markers closer than this are one place: the first in the list keeps it
 function list(){
   // while the guide has something for you to do at home, the next landmark stays on the compass and the map only
-  const L=[],next=GUIDE.at&&!['tadpole','tower','carrier'].includes(GUIDE.at)&&!GUIDE.signal()?null:CHART.next();
+  const L=[],next=GUIDE.at&&!['tadpole','tower','town','carrier'].includes(GUIDE.at)&&!GUIDE.signal()?null:CHART.next();
   const add=(id,kind,n,x,y,z,near)=>L.push({id,kind,n,x,y,z,near});
   const site=(x,z)=>PLACES.sites.find(b=>Math.hypot(b.x-x,b.z-z)<20);
   if(next){

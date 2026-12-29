@@ -17,6 +17,8 @@ let ask=[],yes=[],no=[],fed=0,rest=0,timer=0,slow=0;
 const lives=id=>COLONY.L.some(c=>c.w.id==id);
 const names=L=>{const N=L.map(id=>who(id).n);return N.length>1?N.slice(0,-1).join(', ')+' and '+N[N.length-1]:N[0]||''};
 const free=()=>TOWN.beds()-COLONY.L.length;
+// boats come by day. While a new base grows into its first small town they come at night too, so nobody waits for the morning
+const late=()=>COLONY.night()&&!TOWN.young();
 const larder=()=>G.easy&&COLONY.here||fed>=TUNE.hold;
 // the next ones in line. Whoever you turned down comes last
 function line(n){
@@ -53,7 +55,7 @@ function step(dt){
 // the boat brings whoever you accepted: by day, and as many as there are beds for
 function send(){
   const q=BELL.pads().find(q=>!BELL.blocked(q.x,q.y,q.z)),n=Math.min(BELL.TUNE.most,free(),yes.length);
-  if(!q||n<1||COLONY.night())return;
+  if(!q||n<1||late())return;
   const L=yes.slice(0,n);
   if(BELL.come(q,n,!COLONY.here,L))say(`The boat is on its way with ${names(L)}`)
 }
@@ -64,7 +66,7 @@ function answer(id,ok){
   if(ok)yes.push(id);
   else no.push(id);
   if(!ask.length&&!yes.length)rest=TUNE.again;
-  if(!ask.length&&yes.length&&COLONY.night())say(`${names(yes)} will come in the morning`);
+  if(!ask.length&&yes.length&&late())say(`${names(yes)} will come in the morning`);
   slow=0;
   SOUND.play('map');
   save()
@@ -77,7 +79,7 @@ function word(){
   if(!BELL.pads().length)return`${names(yes)} can't come without an arrivals dock.`;
   if(BELL.pads().every(q=>BELL.blocked(q.x,q.y,q.z)))return'The boat can\'t reach your arrivals dock. Move it to open water.';
   if(free()<1)return`${names(yes)} can come as soon as there is a free bed.`;
-  return COLONY.night()?`${names(yes)} will come in the morning.`:'The boat is on its way.'
+  return late()?`${names(yes)} will come in the morning.`:'The boat is on its way.'
 }
 // what a base lacks before the first people ask. '' when nothing
 function lack(){
@@ -138,5 +140,5 @@ function load(s){
   // people already lived here before there was such a thing: their pantry counts as full
   if(!s.gu&&s.co)fed=TUNE.hold
 }
-return{TUNE,step,answer,word,lack,larder,line,panel,state,dump,load,get ask(){return ask},get yes(){return yes},get busy(){return ask.length>0||yes.length>0}}
+return{TUNE,step,answer,word,lack,larder,line,panel,state,dump,load,late,get ask(){return ask},get yes(){return yes},get busy(){return ask.length>0||yes.length>0}}
 })();
