@@ -757,6 +757,12 @@ Tyler, Dec 28 2026: "make sure enough plants and stuff are filled in everywhere"
 - `OFF` keeps them away from landmarks, which are planted by their own files. A new landmark with its own ground (`own`) is kept clear as far as its `reach`, so give it a number in `OFF` if that leaves a bare ring round it, as it did round the galleon.
 - Hearth Hollow, the ground round the carrier and the calm middle of a drift stay bare on purpose. `SCRUB.show` draws them; `KEEP` thins them on Medium and Low. They add 0.2 million triangles at most places on High, 0.7 at most.
 
+### The way to the Greedy Magpie (`js/game/passage.js`, `PASSAGE`)
+Tyler, Dec 28 2026: the sand between home and the galleon was "a little bare", add coral, grass or rock formations, "pretty sparse". The low plants were there, but nothing stood taller than a knee.
+- Eleven rock formations on fixed spots left and right of the straight way, about 30 m or more apart: stone piles with coral on top, leaning slabs, tall spires and two arches to swim through. `SPOTS` lists them, `build` makes one with its square. The most level of a few spots wins, off clearings, gardens, deposits, big finds and vents.
+- `LAWNS` are 18 patches of the home reef's grass, beside the formations and by themselves. `WILDS.lawn` adds them to `grass` in `wilds.js`, so the field and the green ground follow by themselves.
+- Clearings on the way stay open for bases on purpose. Heaviest spot measured: 3.4 million triangles on High, 2.5 on Medium, 1.6 on Low.
+
 ## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome in `game/reef.js`, `game/drift.js`)
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.
 - The beams are drawn in the quarter-size glow pass, 14 short steps a pixel, stopped by the depth picture so hills and buildings cut them. Phones have no depth picture, so theirs reach less far and are fainter. Light close to you is left out, or your hands turn milky. In that loop use `textureLod`: Windows gets slow to prepare plain texture reads in loops.
