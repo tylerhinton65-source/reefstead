@@ -11,7 +11,7 @@ const SLOTS=[
   {k:'head',n:'Head',ids:['light'],free:'Room for a light. The workshop on your boat makes a flashlight.'},
   {k:'face',n:'Face',ids:['reb'],free:'Room for a rebreather, which makes your air last longer.'},
   {k:'back',n:'Back',ids:['tank'],free:'Room for a bigger tank.'},
-  {k:'body',n:'Body',ids:[],free:'Your old swimsuit from the office gym. There is nothing better to wear yet.'},
+  {k:'body',n:'Body',ids:[],free:'Your trusty old swimsuit. There is nothing better to wear yet.'},
   {k:'hip',n:'Hip',ids:['satchel'],free:'Room for a bag. The blueprint for one is out there in pieces.'},
   {k:'wrist',n:'Wrist',ids:['scan'],free:'Room for something that points the way. The blueprint is out there in pieces.'},
   {k:'feet',n:'Feet',ids:['fins'],free:'Bare feet. The workshop on your boat makes fins.'},
@@ -47,7 +47,7 @@ const css=document.createElement('style');
 css.textContent=`#wear{display:grid;grid-template-columns:minmax(0,1fr) 138px minmax(0,1fr);gap:7px 8px;align-items:stretch}
 #wear svg.me{grid-column:2;grid-row:1/5;width:138px;height:100%;min-height:250px;overflow:visible}
 #wear button{display:grid;grid-template-columns:46px 1fr;align-items:center;gap:0 9px;min-height:58px;padding:4px 9px 5px 5px;text-align:left;border-radius:11px;line-height:1.15;background:var(--well);box-shadow:inset 0 1px 3px #000a}
-#wear button:nth-child(odd){grid-column:3}#wear button:nth-child(even){grid-column:1}
+#wear button:nth-child(odd){grid-column:1}#wear button:nth-child(even){grid-column:3}
 #wear button:hover{box-shadow:inset 0 0 0 1.5px #5ff0dc80}#wear button.on{box-shadow:inset 0 0 0 2px var(--lit)}
 #wear .pic{width:46px;height:46px;display:grid;place-items:center;overflow:hidden;border-radius:9px;background:radial-gradient(#59c8cf33,#59c8cf08)}
 #wear .pic img{width:46px;height:46px;object-fit:contain;transform:scale(1.7)}#wear .pic svg{width:32px;height:32px;fill:none;stroke:#7cc6ff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
