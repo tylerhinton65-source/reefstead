@@ -354,6 +354,14 @@ add('mandarin','The most colorful fish there is',{time:.42,sec:12,fov:26,async s
   await settle(.5,stay(p,q.p));
   watch(this,()=>q.p,p,{move:.3})
 }});
+for(const[id,name,region]of[['trigger','A clown triggerfish','sands'],['tusk','A fish with blue teeth','ember'],['gramma','Half purple, half gold','meadow']])
+  add(id,name,{time:.42,sec:12,fov:id=='gramma'?26:42,async set(){
+    sea(.42);
+    await garden(region,1,6,1.2);
+    const q=LOCALS.near(id,2.3).f[0],p=D.p.clone();
+    await settle(.5,stay(p,q.p));
+    watch(this,()=>q.p,p,{move:.4})
+  }});
 add('sailfish','A sailfish raises its sail',{time:.42,sec:13,fov:64,async set(){
   const p=await openWater(9),q=BIGFISH.run('sail',45);
   D.p.copy(p);
@@ -363,6 +371,26 @@ add('sunfish','A sunfish bigger than you',{time:.42,sec:15,fov:66,async set(){
   const p=await openWater(10),q=BIGFISH.run('sun',14);
   await settle(5,()=>D.p.copy(p));
   watch(this,()=>q.p,p,{move:.5})
+}});
+add('orca','A killer whale leaps',{time:.42,sec:13,fov:58,async set(){
+  await openWater(12);
+  const p=V3(OPEN[0],SURFACE.SEA+1.3,OPEN[1]);
+  await settle(1,()=>D.p.copy(p));
+  ORCAS.run(34);
+  await settle(14,()=>D.p.copy(p));
+  let q=null;
+  // the next one is up as soon as the last has landed
+  this.each=()=>{if(!q||!q.act)q=ORCAS.act(q?'breach':'jump')||q};
+  this.each();
+  watch(this,()=>(q||ORCAS.L[0]).p,p,{quick:.09})
+}});
+add('manatee','A manatee wants a belly rub',{time:.42,sec:15,fov:60,async set(){
+  sea(.42);
+  const{x,z}=MANATEES.SITE,p=V3(x+4,H(x+4,z+7)+1.7,z+7),to=V3(x,H(x,z)+1,z);
+  await settle(3,stay(p,to));
+  const q=MANATEES.near(0,6);
+  await settle(3,stay(p,q.p));
+  watch(this,()=>q.p,p,{move:.6})
 }});
 
 /* ================= 2: more animals ================= */
