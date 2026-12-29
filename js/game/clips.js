@@ -682,6 +682,19 @@ const deep=(id,name,fov,P,L)=>add(id,name,{time:.42,sec:13,fov,dark:1,async set(
 deep('lanternwood','The forest of lanterns',74,[[30,-28,0],[39,-31.4,1.4]],[[57,-32.5,3.5],[58,-31.5,8]]);
 deep('vault','Into the crystal vault',74,[[101,-43,20],[110,-48,26],[119,-53,32]],[[130,-54,38],[140,-56,46]]);
 deep('goldtunnel','The golden tunnel',74,[[55,-40,-27],[57,-43.2,-35.4]],[[60,-48,-48],[60,-48,-48]]);
+// the aircraft carrier and the submarine beside her, each in its own metres (js/carrier.js)
+const flat=(id,name,fov,P,L,sub)=>add(id,name,{time:.42,sec:13,fov,async set(){
+  sea(.42);
+  FLATTOP.go();
+  await settle(5);
+  const w=q=>CARRIER[sub?'fromSub':'toWorld'](...q).toArray();
+  await settle(6,()=>D.p.set(...w(P[0])));
+  dolly(this,P.map(w),L.map(w))
+}});
+flat('gunwalk','Up the side of the carrier',76,[[-14.6,20.2,55],[-14.6,20.3,51.5]],[[-15,22,34],[-15,24,30]]);
+flat('bridge','The bridge of the carrier',76,[[-16.4,28.6,5.9],[-16.1,28.5,8]],[[-15,28,14],[-15,28,14]]);
+flat('icecream','The ice cream machine',70,[[2.75,8.3,32.9],[3,8.2,33.7]],[[4.4,7.6,36],[4.4,7.6,36]]);
+flat('subswim','Into the lost submarine',80,[[0,.6,-14],[0,.35,-7],[0,.3,1]],[[0,-.6,0],[0,-.2,12]],1);
 // the Greedy Magpie, in the ship's own metres (magpie, above)
 const ship=(id,name,P,L)=>add(id,name,{time:.42,sec:13,fov:80,set:magpie(P,L)});
 ship('stern','Up the stern of the pirate ship',[[0,3,-60],[0,9,-62],[0,18,-64]],[[0,20,-40],[0,19,-42]]);
