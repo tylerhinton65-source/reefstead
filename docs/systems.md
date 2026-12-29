@@ -803,6 +803,11 @@ Tyler, Dec 28 2026: the sand between home and the galleon was "a little bare", a
 - `LAWNS` are 18 patches of the home reef's grass, beside the formations and by themselves. `WILDS.lawn` adds them to `grass` in `wilds.js`, so the field and the green ground follow by themselves.
 - Clearings on the way stay open for bases on purpose. Heaviest spot measured: 3.4 million triangles on High, 2.5 on Medium, 1.6 on Low.
 
+### No coral through a stone (`js/game/stones.js`, `STONES`)
+Tyler, Dec 29 2026: "One of the big stones has coral growing thru it". Stones and corals are placed by many files, so this one looks at each finished square, and at the ones next to it. A coral whose stem stands in a big stone or arch, or whose crown reaches into one, is left out (`hid`). It is the last hook on `WILDS.dress`, so load new files that add stones or corals before it. It knows a stone only by the balls in `c.rocks`, and only the kinds of coral in `CROWN`, each with the height and width of its crowns: a new wide coral needs a line there. Corals that grow up on a stone stay. The home reef is checked once at the start, and the garden of the Painted Arch in `js/painted.js` (`stuck`).
+
+The skin of all corals is surface kind 10 (`polyp` in `graphics.js`): soft patches, fine wandering lines, and tiny mouths close by that never line up. Don't put little cones or beads on the crowns again (Tyler: "a lot of our coral has little dots on the tops"). Hard things like the clay jugs take no material of their own in `OASES.learn`, so they never sway.
+
 ### A coral of its own for each region (`js/game/newcorals.js`, `NEWCORALS`)
 Tyler, Dec 28 2026: "worth adding more coral types". Six shapes that did not exist yet (Claude's pick): bubble coral in the Long Sands, staircase coral in the Tall Kelp, toadstools in Turtle Meadows, elkhorn on Ember Ridge, spring coral with beads of light in the Quiet Deep, trumpets on Table Reefs. `MODELS` has the shapes, `HOME` which region has which, how big and in what colors.
 - About half of the plant squares have a group of three to six in one set of colors, sometimes with a big one in the middle. They keep off clearings, gardens, landmarks (`BLOOM.sites`), vents and lava.

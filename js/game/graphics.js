@@ -79,7 +79,8 @@ float v3(vec3 p){
 }
 vec3 h33(vec3 p){return fract(sin(vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))))*43758.5453);}
 vec2 cells(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.,id=0.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(float(x),float(y),float(z)),q=g+h33(i+g)*.85-f;float d=dot(q,q);if(d<a){b=a;a=d;id=h3(i+g);}else if(d<b)b=d;}return vec2(sqrt(b)-sqrt(a),id);}
-float polyp(vec3 o){vec3 p=o*13.;p.xz+=.5*mod(floor(p.y),2.);return 1.-smoothstep(.1,.46,length(fract(p)-.5));}
+// the skin of a coral: tiny soft mouths. Turned and bent, so they never line up in rows on a flat one, and each of another size
+float polyp(vec3 o){vec3 p=TW*o*21.;p+=.55*sin(p.zxy*.73+vec3(1.,4.,2.));vec3 i=floor(p);return 1.-smoothstep(.06,.3+.22*h3(i),length(fract(p)-.5));}
 // brain coral: nine waves of nearly one length, crossing in all directions, make long winding grooves an even distance apart.
 // 0 in a groove, 1 on a ridge. Dividing by the slope keeps every groove equally wide
 const mat3 B1=mat3(13.6,12.2,-27.0,2.0,6.2,8.8,32.3,-34.3,14.3),B2=mat3(34.9,-14.6,-5.0,15.3,15.4,23.5,9.0,-22.4,30.0),B3=mat3(18.1,-19.5,8.3,23.9,29.4,34.7,-14.0,-1.5,8.8);
@@ -147,7 +148,7 @@ float relief(vec3 w,vec3 o){
   if(kd(27.)||kd(28.))return(gRk>.01?gRk*cliff(w):0.)+(gRk<.99?(1.-gRk)*sandy(w.xz):0.);
   if(kd(7.)){vec2 p=w.xz;float n=vn(p*.16)*6.+vn(p*.5)*1.6;return .05*sin(p.x*1.1+p.y*2.3+n)+.016*sin(p.x*3.1+p.y*5.7+n*2.)+.012*vn(p*7.)+.005*vn(p*26.);}
   if(kd(8.)){return .3*v3(o*1.4)+.12*v3(TW*o*4.)+.035*v3(TW*o*13.)-.05*smoothstep(.55,.62,v3(o*2.6+9.));}
-  if(kd(9.)){float z=maze(o);return .034*z*(2.-z);}if(kd(10.))return .017*polyp(o)+.03*v3(o*4.);if(kd(13.))return .05*v3(o*9.)+.03*v3(o*23.);if(kd(14.))return .012*v3(o*22.);
+  if(kd(9.)){float z=maze(o);return .034*z*(2.-z);}if(kd(10.))return .008*polyp(o)+.03*v3(o*4.)+.05*min(abs(v3(TW*o*6.4+v3(o*2.3+1.7)*1.4)-.5),.13);if(kd(13.))return .05*v3(o*9.)+.03*v3(o*23.);if(kd(14.))return .012*v3(o*22.);
   if(kd(16.)){vec3 p=o*vec3(1.);float g=abs(vNo.y)>.6?v3(vec3(o.x*34.,o.y,o.z*1.8)):v3(vec3((o.x+o.z)*2.,o.y*30.,o.z*2.));float e=abs(vNo.y)>.6?smoothstep(.465,.5,abs(fract(o.x*4.6)-.5)):0.;return .0007*g-.0028*e;}
   if(kd(17.)){vec2 q=abs(vNo.y)>.6?o.xz:abs(vNo.x)>.6?o.zy:o.xy;return .0004*sin(q.x*560.)*sin(q.y*560.)+.005*v3(o*9.);}
   if(kd(18.)){vec2 q=fract(o.xz*7.)-.5;return .006*(1.-smoothstep(.2,.3,length(q)));}
@@ -208,7 +209,7 @@ void surf(inout vec3 c){
       pit*=1.+near*.9*(polyp(vO*2.2)-.3);
     }
     c=mix(pit,top,h)*mix(.55,1.,smoothstep(-.35,.35,vUp));}
-  if(kd(10.)){float z=polyp(vO),q=1.-smoothstep(.05,.35,dotO.y*13.);c*=mix(1.,mix(.74,1.35,z),q)*(.8+.4*v3(vO*2.));}
+  if(kd(10.)){float z=polyp(vO),q=1.-smoothstep(.05,.35,max(dotO.x,max(dotO.y,dotO.z))*21.);float m=v3(vO*2.3+1.7),w=abs(v3(TW*vO*6.4+m*1.4)-.5);c*=mix(1.,mix(.93,1.16,z),q)*mix(.68,1.1,smoothstep(.2,.8,m))*(.85+.18*smoothstep(0.,.14,w));}
   // fish scales: rounded, each overlapping the one behind it, with a soft outline, a deeper shade of the fish's own color, that fades out with distance
   if(kd(11.)){
     vec2 p=vec2(vO.z*15.,vO.y*15.);

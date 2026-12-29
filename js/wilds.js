@@ -351,7 +351,7 @@ function settle(i,j){
 function place(L){
   const m=L.im;
   L.a.forEach((o,i)=>{
-    const off=!o.free&&X.taken(o.x,o.z,o.b); // free: it may stand where the city will rise (js/game/veil.js)
+    const off=!!o.hid||!o.free&&X.taken(o.x,o.z,o.b); // free: it may stand where the city will rise (js/game/veil.js)
     o.low=sink(o.x,o.z);
     O.position.set(o.x,o.y-o.low,o.z);
     if(o.q)O.quaternion.copy(o.q);
