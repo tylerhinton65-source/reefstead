@@ -248,7 +248,7 @@ api.creak=()=>away<70?away*.35:1e9;
 api.taken=()=>{
   if(!TECH.all('galleon')||!TECH.tree())VOICE.say('relic');
   if(!TECH.tree()&&(!G.story||G.dev)){LOOT.made.add(ID);say('New in the build list, under Outside and Furniture: the everlight')}
-  else if(G.tree<2)say(`Take it to the workbench ${SHIP.b?'on your boat':'in the pod'}`)
+  else if(G.tree<2)say(`Take it to ${GEAR.benchAt()}`)
 };
 // the workbench asks this first. True: something was made
 api.bench=()=>{
@@ -262,7 +262,7 @@ api.bench=()=>{
   return true
 };
 api.goal=()=>{
-  const at=`the workbench ${SHIP.b?'on your boat':'in the pod'}`;
+  const at=GEAR.benchAt();
   if(!carrying())return TECH.goal();
   const l=TECH.ready();
   if(l)return[`Take the ${TECH.many(l)} ${PARTS[l].more} to ${at}`,60];

@@ -186,7 +186,7 @@ function step(dt){
     if(n.air<5&&o.air>=5)say('airend');
     else if(n.air<10&&o.air>=10)say('airlast');
     else if(n.air<=30&&o.air>30)say('air');
-    else if(n.air<=60&&o.air>60&&airMax()>150)say('airmin') // with the small first tank that is half of it, on every dive
+    else if(n.air<=60&&o.air>60&&airMax()>200)say('airmin') // with the small first tank that is half of it, on every dive
   }
   if(n.dark&&!o.dark&&o.lit&&n.rooms==o.rooms&&!TROUBLE.busy())say('nopower');
   if(!n.dark&&o.dark&&told.nopower!=null)say('power');
@@ -205,7 +205,7 @@ function step(dt){
   // coming and going
   if(n.in&&!o.in&&!o.pod){
     const b=POWER.baseAt(D.p);
-    hi(b&&b.g&&!b.g.on?'dark':low<20?'gasp':gone>240?'long':n.night&&R()<.6?'night':'enter')
+    hi(b&&b.g&&!b.g.on?'dark':low<20&&SUPPORT.airOn(D.p)>.9?'gasp':gone>240?'long':n.night&&R()<.6?'night':'enter')
   }
   if(n.pod&&!o.pod&&!o.out)hi(low<20?'gasp':D.boat?'boat':'pod');
   // the first night of a new game. dawn: she has seen the sun come up since you moved out here

@@ -28,11 +28,16 @@ const COST={
 const AIR=300; // seconds of air in the first tank. New games start with a smaller one (gear.js)
 const AIRBY=2;   // how close to the pod or a room you must be to breathe from it
 const givesAir=b=>(b.t=='pod'||b.t=='airplant')&&POWER.on(b);
-const LOWAIR=()=>Math.min(90,airMax()*.35); // the first warning: a minute and a half, or sooner with a small tank
+const LOWAIR=()=>Math.min(90,airMax()*.5); // the first warning: a minute and a half, or half of a small tank
 const clock=s=>{s=Math.max(0,Math.ceil(s));return(s/60|0)+':'+(s%60+'').padStart(2,'0')};
 // G.res is the one shared pool: everything gathered or dug goes straight in, everything built comes out of it
 const G={story:false,res:{iron:0,sand:0,copper:0,glass:0,pearl:0,silk:0},spent:{},air:AIR,tgt:null,grab:false,pulse:false,cool:0,fire:0,warn:0,out:0,said:{}};
-const airMax=()=>GEAR.firstAir()+LOOT.n.air+5*Math.min(city.b.length-(SHIP.b?0:1)+(SOLO?base.m.length:0),15);
+/* What a rock gives and how fast it comes back (Tyler, Dec 28 2026: slower, "so i have to explore out of the base a bit").
+   Rocks near home hold 2, the ones further out 3. They were 3 everywhere, back after 240 seconds and 40 m away. */
+const ROCK={home:55,back:900,far:75};
+const fullOf=o=>o.k!='glass'&&Math.hypot(o.x,o.z)<ROCK.home?2:3;
+// a bigger base holds a little more air, but not in the first hour: 90 seconds, or 2:30 with the bigger tank (Tyler)
+const airMax=()=>GEAR.firstAir()+LOOT.n.air+(GEAR.open?5:0)*Math.min(city.b.length-(SHIP.b?0:1)+(SOLO?base.m.length:0),15);
 const short=t=>{
   if(!G.story||G.dev||!COST[t])return'';
   const L=RK.map((k,i)=>[COST[t][i]-G.res[k],k]).filter(a=>a[0]>0);
@@ -59,7 +64,7 @@ function resHud(){
 let gotT;const got=t=>{$('got').textContent=t;$('got').style.opacity=1;clearTimeout(gotT);gotT=setTimeout(()=>$('got').style.opacity=0,1100)};
 // ore scattered over the reef; the first few sit close to the pod
 const ores=(()=>{
-  const L=[],add=(k,x,z,s)=>DEPOSITS.at(x,z,3)||L.push({k,x,z,y:H(x,z),s,r:hash(x,z)*6.3,hp:3,back:0});
+  const L=[],add=(k,x,z,s)=>DEPOSITS.at(x,z,3)||L.push({k,x,z,y:H(x,z),s,r:hash(x,z)*6.3,hp:fullOf({k,x,z}),back:0});
   [['iron',10,7],['iron',-11,9],['iron',4,-14],['sand',12,-6],['sand',-5,14],['sand',-14,-4],['copper',23,11],['copper',-21,-15],['copper',5,27],['iron',17,17],['sand',20,-12],['iron',-18,18]].forEach(a=>add(a[0],a[1],a[2],1));
   // how many, and between which distances from home. Copper was 62 from 30 m on: new players kept running out of it
   const C={iron:[78,16,104],sand:[66,16,92],copper:[84,18,100]};
@@ -195,7 +200,7 @@ function gather(dt){
     // something still picked, like a building, must never keep the tool from working
     if(sel)select(null);
     if(D.card)closeCard();
-    if(TOOLBAR.held=='build'||TOOLBAR.held=='none')TOOLBAR.use('multi');
+    TOOLBAR.lend();
     NEEDS.tip(va);
     vb.set(best.x+Math.sin(U.uT.value*31)*.12,best.y+.4*best.s,best.z+Math.cos(U.uT.value*27)*.12);
     shine();
@@ -216,7 +221,7 @@ function gather(dt){
       bubble(vb.x,vb.y,vb.z,5,.35);
       got(`+${n} ${RN[best.k].toLowerCase()}`);
       SOUND.pick();
-      if(best.hp<=0)best.back=best.k=='glass'?GLASS.BACK:240;
+      if(best.hp<=0)best.back=best.k=='glass'?GLASS.BACK:ROCK.back;
       ores.draw();
       resHud()
     }
@@ -234,7 +239,7 @@ function survive(dt){
       if(m.userData.t>=1)m.visible=false
     }
   let redraw=false;
-  for(const o of ores.L)if(o.hp<=0&&(o.back-=dt)<0&&(!D.on||Math.hypot(o.x-D.p.x,o.z-D.p.z)>40)){o.hp=3;redraw=true}
+  for(const o of ores.L)if(o.hp<=0&&(o.back-=dt)<0&&(!D.on||Math.hypot(o.x-D.p.x,o.z-D.p.z)>(o.k=='glass'?40:ROCK.far))){o.hp=fullOf(o);redraw=true}
   if(redraw)ores.draw();
   if(!D.on||G.out)return;
   NEEDS.step(dt);
@@ -251,7 +256,7 @@ function survive(dt){
   }
   else{
     if(G.dev)G.air=mx;else G.air-=dt*LOOT.n.use;
-    if(G.air<=LOWAIR()&&G.warn<1){G.warn=1;SOUND.warn();say(`${clock(G.air)} of air left. ${SHIP.b?'The surface or your base':'Your pod, your base or the surface'} refills it.`)}
+    if(G.air<=LOWAIR()&&G.warn<1){G.warn=1;SOUND.warn();say(`${clock(G.air)} of air left. ${SHIP.b?base.it.some(q=>q.t=='oxygen')?'The surface or your base':'The surface':'Your pod, your base or the surface'} refills it.`)}
     if(G.air<=30&&G.warn<2){G.warn=2;SOUND.warn();say('30 seconds of air left')}
     if(G.air<10&&G.warn<3){G.warn=3;SOUND.warn();say('Ten seconds of air left')}
     if(G.air<=0)blackout()

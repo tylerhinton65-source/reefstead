@@ -8,6 +8,8 @@ const ROUND=(()=>{
 const PI=Math.PI,TAU=PI*2,EDGE=.3; // furniture stays this far inside the outline: the wall and a little air
 const soft=m=>!!m&&!!SKYP(m.t)?.soft;
 const size=m=>PIECES[m.t].w;
+// the two outer sides of a corner square
+const outer=(m,i,k)=>[i==m.i?3:1,k==m.k?2:0];
 const pair=m=>soft(m)&&size(m)==2;
 const id=(i,k,d)=>i+','+k+','+d;
 const turnOf=a=>((a%TAU)+TAU)%TAU;
@@ -21,8 +23,6 @@ const now=t=>G.domes&&PIECES[t+'R']?t+'R':t;
 const first=()=>G.domes?'domeM':'roomS',farm=()=>G.domes?'domeF':'farmdome';
 
 /* ---- doors ---- */
-// the two outer sides of a corner square
-const outer=(m,i,k)=>[i==m.i?3:1,k==m.k?2:0];
 const other=(m,i,k,d)=>outer(m,i,k).find(e=>e!=d);
 const way=e=>e=='door'||e=='hatch';
 /* when the base changes: a corner with something on both sides joins one of them. The piece that was there first wins, then a corridor
@@ -54,13 +54,39 @@ const angleOf=(m,i,k,d)=>{
   const[X,Z]=SKY.mid(m),x=i*CE-X,z=k*CE-Z,s=x*DZ[d]-z*DX[d];
   return turnOf(d*PI/2+Math.asin(clamp(s/SKYP(m.t).R,-1,1)))
 };
+/* A large dome also has a wall across each of its four corners. No door can go there, but it can be glass or solid like the others.
+   Both outer sides of the corner square lead to it, and only one of them has its name: the one that comes right after the side's middle */
+const across=(m,i,k,d)=>soft(m)&&size(m)==3&&outer(m,i,k).includes(d)&&(i-m.i)%2==0&&(k-m.k)%2==0&&
+  (i-m.i-1)*DZ[d]-(k-m.k-1)*DX[d]>0;
+const extra=m=>soft(m)&&size(m)==3?cellsOf(m).flatMap(([i,k])=>[0,1,2,3].filter(d=>across(m,i,k,d)).map(d=>({i,k,d}))):[];
+const sides=m=>[...SKY.ports(m),...extra(m)];
+const pane=w=>w=='win'||w=='solid'?w:'pano'; // what a corner's wall can be
+const NOWAY='A hatch goes in the middle of a side';
+/* Walls of a new room. A large dome comes with solid ones to put things against (Tyler, Dec 28 2026: a kitchen stood in front of bare
+   glass, with its cupboards floating), and windows cost sand. The other domes keep the windows they come with */
+const COSTLY='domeL';
+const begin=m=>m.t==COSTLY?'solid':'pano';
+const free=(m,t)=>soft(m)&&t!='hatch'&&(m.t!=COSTLY||t=='solid');
+// games from the first day of the domes had glass all round in the large one
+function walled(){
+  for(const m of base.m)if(m.t==COSTLY)for(const p of sides(m)){
+    const j=id(p.i,p.k,p.d);
+    if((m.w[j]||'pano')=='pano')m.w[j]='solid'
+  }
+}
+// the wall you point at in a large dome: a stretch is wider than you can reach across, so its angle decides
+function facing(m,x,z){
+  const[X,Z]=SKY.mid(m),n=slot(m,Math.atan2(x-X,z-Z));
+  return sides(m).find(p=>slot(m,angleOf(m,p.i,p.k,p.d))==n)
+}
+const wide=m=>soft(m)&&size(m)==3;
 const step=m=>TAU/(size(m)==1?4:8);
 const slot=(m,a)=>Math.round(turnOf(a)/step(m))%Math.round(TAU/step(m));
 // how far out the middle of something w wide and d deep can be, with its back corners against the wall
 const reach=(m,w,d)=>Math.sqrt(Math.max(.01,(SKYP(m.t).R-EDGE)**2-w*w/4))-d/2;
 // a picture or a cupboard on the wall you point at: {x,z,a}, or what is wrong
 function hang(m,x,z,w,sign){
-  const[X,Z]=SKY.mid(m),a=Math.atan2(x-X,z-Z),n=slot(m,a),S=SKY.ports(m).map(p=>({...p,e:edge(m,p.i,p.k,p.d),a:angleOf(m,p.i,p.k,p.d)}));
+  const[X,Z]=SKY.mid(m),a=Math.atan2(x-X,z-Z),n=slot(m,a),S=sides(m).map(p=>({...p,e:edge(m,p.i,p.k,p.d),a:angleOf(m,p.i,p.k,p.d)}));
   if(sign){
     const p=S.find(p=>way(p.e)&&slot(m,p.a)==n);
     if(p){
@@ -202,5 +228,5 @@ function plan(m,style,seed,skip){
   }
   return out
 }
-return{SQUARE,gone,now,first,farm,soft,pair,corners,opens,taken,TAKEN,hang,crack,snap,doorway,hatchAt,angleOf,plan,fits:m=>soft(m)&&!DOME(m.t)&&!PIECES[m.t].kit}
+return{SQUARE,gone,now,first,farm,soft,pair,corners,opens,taken,TAKEN,hang,crack,snap,doorway,hatchAt,angleOf,plan,across,pane,sides,wide,facing,begin,free,walled,NOWAY,where:(m,i,k,d)=>slot(m,angleOf(m,i,k,d))*step(m),fits:m=>soft(m)&&!DOME(m.t)&&!PIECES[m.t].kit}
 })();
