@@ -281,6 +281,159 @@ const w={at:b=>(k,f)=>{const o=k.o;if(SPACE[b.id])k.o=SPACE[b.id].clone();f();k.
     reset(){n=swing=hit=rise=bang=0;k=NOOKS.gave('forge')?1:0;yaw=pit=0}
   }
 }
-w.spare=[mRays,mNorth];
+
+/* ---- the bronze hand: a high five, and it points at the closest thing you have not found ---- */
+{
+  const B=BRONZEHAND,v=new T.Vector3,OPEN=[.07,.1,.08],LAST=20;
+  let arm,wrist,F5=[],t0=0,yaw=0,aimed=0,bend=[],lift=0; // t0: seconds since the high five
+  const joint=(at,on,mk)=>{const g=new T.Group;g.position.set(...at);on.add(g);NOOKS.small(g,mk);return g};
+  const goal=()=>{ // the closest find still lying somewhere: [the way there in the space of the place, how far]
+    let best=null,d0=1e9;
+    const b=NOOKS.byId('hand');
+    for(const q of LOOT.items){
+      if(q.got||!/^(plan|coin|keep)$/.test(q.d.t)||q.d.at=='hand'||q.d.wait&&!q.d.wait())continue;
+      const d=Math.hypot(q.x-b.x,q.z-b.z);
+      if(d<d0){d0=d;best=q}
+    }
+    if(!best)return null;
+    const l=LET(b,best.x,best.z);
+    return[Math.atan2(l[0],l[1]),d0]
+  };
+  w.hand={
+    make(o){
+      arm=new T.Group;
+      o.g.add(arm);
+      wrist=joint([0,B.WRIST,0],arm,B.palm);
+      F5=[...B.FINGERS.map(([x,y,,L],i)=>{
+        const J=[];
+        for(let j=0;j<3;j++)J.push(joint(j?[0,L[j-1],0]:[x,y,0],j?J[j-1]:wrist,B.bone(i,j)));
+        J[0].rotation.z=-x*.055;
+        return J
+      })];
+      const a=joint(B.THUMB,wrist,B.bone(4,0));
+      a.rotation.z=.72;
+      F5.push([a,joint([0,1.7,0],a,B.bone(4,1))]);
+      bend=F5.map(J=>J.map(()=>0));
+      this.reset()
+    },
+    step(o,dt,t){
+      if(t0>0){
+        const was=t0;
+        t0+=dt;
+        if(was<3&&t0>=3){
+          const q=goal();
+          aimed=q?q[0]:0;
+          if(!NOOKS.gave('hand'))NOOKS.did('hand');
+          say(q?`It points somewhere. Something you have not found lies about ${Math.round(q[1]*3.281/50)*50} feet that way`:'It has nothing left to point at. You found everything');
+          SOUND.play('groan')
+        }
+        if(t0>LAST)t0=0
+      }
+      const pt=t0>3&&t0<LAST-2,s=1-Math.exp(-dt*(pt?2.4:1.8));
+      B.state.open=t0<3;
+      yaw+=((pt?aimed:0)-yaw)*s;
+      lift+=((pt?1.42:0)-lift)*s;
+      arm.rotation.y=yaw;
+      wrist.rotation.x=lift-(t0>0?.42*Math.exp(-t0*2)*Math.cos(t0*10):0);
+      wrist.rotation.z=Math.sin(t*.4)*.012;
+      F5.forEach((J,i)=>J.forEach((g,j)=>{
+        let a=i==4?[.1,.15][j]:OPEN[j]+.02*Math.sin(t*.6+i);
+        if(pt)a=i==4?[.75,.7][j]:i?[1.3,1.55,1.15][j]:.03;
+        // it wiggles its fingers first, one after the other
+        else if(t0>1.2&&t0<3)a+=(i==4?.1:.42)*Math.max(0,Math.sin((t0-1.2)*7-i*.8));
+        bend[i][j]+=(a-bend[i][j])*(1-Math.exp(-dt*(t0>0&&t0<3?9:3)));
+        g.rotation.x=bend[i][j]
+      }))
+    },
+    spot:()=>v.set(0,B.WRIST+2.6,.9),reach:3.6,
+    label:()=>t0?'':'High five',
+    act(){t0=.001;SOUND.clang()},
+    reset(){t0=yaw=lift=0}
+  }
+}
+
+/* ---- the ring of runes: touch all the stones, and the serpent of the world swims a few rounds ---- */
+const mSerpent=glowing({},`uniform float uT,k;varying vec2 v;varying vec3 n,p;
+  // where its body is: s 0 the head, 1 the tail. Asleep it is the ring of stone on the ground
+  vec3 way(float s){
+    float a=uT*.34-s*mix(6.,5.4,k);
+    vec3 q=vec3(sin(a),0.,cos(a))*(10.6+2.*sin(a*1.5+uT*.13));
+    q.y=6.6+2.3*sin(a*2.+uT*.21)+.5*sin(s*26.-uT*1.9)*s;
+    return mix(vec3(sin(a)*4.6,.2,cos(a)*4.6),q,k*k*(3.-2.*k));
+  }
+  void main(){
+    v=uv;float s=uv.x,b=uv.y*6.2832;
+    vec3 c=way(s),d=normalize(way(s-.006)-way(s+.006)),e=normalize(cross(d,vec3(0.,1.,0.))),u=cross(e,d);
+    float top=pow(max(0.,sin(b)),10.),saw=abs(fract(s*46.)-.5)*2.;
+    float r=position.x*(1.+top*(.12+saw*.75)*smoothstep(.055,.13,s)*(1.-s));
+    // the head is flat and wide
+    float h=1.-smoothstep(.04,.065,s);
+    vec3 m=e*cos(b)*(1.+.3*h)+u*(sin(b)*(1.-.3*h)+.25*h*smoothstep(.0,.035,s));
+    n=normalMatrix*m;vec4 q=modelViewMatrix*vec4(c+m*r,1.);p=q.xyz;gl_Position=projectionMatrix*q;}`,
+  `uniform float uT,k;varying vec2 v;varying vec3 n,p;
+  void main(){
+    float f=1.-abs(dot(normalize(n),normalize(p))),s=v.x,b=v.y*6.2832;
+    vec2 g=vec2(s*120.,v.y*16.);g.x+=.5*mod(floor(g.y),2.);g=fract(g)-.5;
+    float sc=smoothstep(.28,.5,length(g)),run=.6+.4*sin(s*22.-uT*2.6);
+    vec3 c=mix(vec3(.15,1.,.62),vec3(.2,.62,1.),smoothstep(.1,.9,s));
+    float i=.10+.62*pow(f,1.7)+.22*sc*run;
+    // eyes, and a line of light down each side
+    float y=min(length(vec2((s-.03)*26.,(b-.8)*.8)),length(vec2((s-.03)*26.,(b-2.34)*.8)));
+    float side=smoothstep(.16,.0,min(abs(b-.15),abs(b-2.99)))*step(.07,s);
+    vec3 o=c*(i+side*.5)+vec3(1.,.9,.5)*(1.-smoothstep(.13,.26,y))*2.;
+    gl_FragColor=vec4(o*k*(1.-smoothstep(.93,1.,s))*exp(-length(p)*.006),1.);}`);
+{
+  const Q=RUNES,v=new T.Vector3,LONG=75;
+  let fire=[],on=[],snake,left=0,k=0;
+  // the closest stone that is still dark
+  const next=()=>{
+    const l=LET(NOOKS.byId('runes'),D.p.x,D.p.z);
+    let b=-1,d0=1e9;
+    for(let i=0;i<Q.N;i++){const q=Q.at(i),d=Math.hypot(q[0]-l[0],q[1]-l[1]);if(!on[i]&&d<d0){d0=d;b=i}}
+    return b
+  };
+  w.runes={
+    make(o){
+      fire=Array.from({length:Q.N},(_,i)=>{const m=NOOKS.small(o.g,Q.lit(i)(o.b.floor));m.castShadow=false;return m});
+      const M=coarse?90:200,N=coarse?10:18,P=[],uv=[],ix=[],r=s=>s<.055?.95*Math.sqrt(Math.min(1,s/.004))*(.42+.58*Math.sin(Math.min(1,s/.042)*1.571))*(s<.042?1:1-(s-.042)/.013*.34):.63*(1-Math.max(0,s-.3)/.71);
+      for(let i=0;i<=M;i++)for(let j=0;j<=N;j++){const s=(i/M)**1.6;P.push(r(s),0,0);uv.push(s,j/N);if(i&&j){const a=i*(N+1)+j,c=a-N-1;ix.push(c-1,c,a-1,a-1,c,a)}}
+      const g=new T.BufferGeometry;
+      g.setAttribute('position',new T.Float32BufferAttribute(P,3));
+      g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      g.setIndex(ix);
+      snake=new T.Mesh(g,mSerpent);
+      snake.frustumCulled=false;
+      snake.renderOrder=3;
+      o.g.add(snake);
+      this.reset()
+    },
+    step(o,dt,t){
+      if(left>0){
+        left-=dt;
+        if(left<LONG-2&&!NOOKS.gave('runes')){NOOKS.did('runes');say('The serpent of the world. It only wanted to stretch')}
+        if(left<=0)on=[]
+      }
+      k+=((left>4?1:0)-k)*(1-Math.exp(-dt*(left>4?.6:1)));
+      if(left<=0&&k<.004)k=0;
+      snake.visible=k>0;
+      mSerpent.uniforms.k.value=k;
+      fire.forEach((m,i)=>{m.visible=!!on[i]});
+      o.lamps.forEach((l,i)=>{const a=i<Q.N?on[i]?.8+.2*Math.sin(t*1.3+i):0:k;l.k+=(l.on*a-l.k)*(1-Math.exp(-dt*3))})
+    },
+    spot(){const i=next();if(i<0)return v.set(0,0,0);const q=Q.at(i);return v.set(q[0]*.94,NOOKS.byId('runes').floor(q[0],q[1])+2.7,q[1]*.94)},reach:3.8,
+    label:()=>left>0||next()<0?'':'Touch the runes',
+    act(){
+      const i=next();
+      if(i<0)return;
+      on[i]=true;
+      let n=0;
+      for(let j=0;j<Q.N;j++)n+=on[j]?1:0;
+      SOUND.chime(n-1);
+      if(n==Q.N){left=LONG;SOUND.warhorn();SOUND.play('groan')}
+    },
+    reset(){on=[];left=k=0}
+  }
+}
+w.spare=[mRays,mNorth,mSerpent];
 return w
 })();

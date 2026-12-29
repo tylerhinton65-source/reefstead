@@ -6,6 +6,8 @@ const BLURBS={
 // from hidden plans (js/nooks.js)
 rockhorse:'The Greeks built theirs bigger. This one is empty. You checked.',
 boltjar:'A small piece of lightning that never left the workshop. The lid stays on.',
+handchair:'A golden hand to sit in. It holds you better than most people do.',
+runelamp:'A small rune stone that glows. The runes say: keep out of the serpent pool.',
 shieldwall:'Three round shields and two axes. Looks good over a sofa.',
 goldcat:'She guarded a pyramid. Now she guards your living room.',
 eggswing:'A woven chair to curl up in, with somewhere to put your feet.',

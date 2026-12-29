@@ -1327,7 +1327,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       want(!F.solidAt(w.at.x,w.at.y,w.at.z),b.id+': travel ends inside something');want(!p||!p.d.wait(),b.id+': the plan shows too early');
       // look at each thing you do there from a free spot close by, and use it
       let used=0;
-      for(let k=0;k<4&&!NOOKS.gave(b.id);k++){
+      for(let k=0;k<9&&!NOOKS.gave(b.id);k++){
         if(!W.label()){go(3);if(NOOKS.gave(b.id)||!W.label())break}
         const s=W.spot(),q=NOOKKIT.world(b,s.x,s.z),y=b.y+s.y;let ok=false;
         for(let r=1.2;r<W.reach&&!ok;r+=.5)for(let a=0;a<12&&!ok;a++)for(const h of[.2,1,-.6]){

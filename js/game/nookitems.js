@@ -185,7 +185,35 @@ ITEMS.boltjar={n:'Bottled lightning',w:.5,d:.5,h:1.4,glow:{at:[0,.8,0],r:4,c:1},
 }))};
 ITEMS.boltjar.sample=still;
 
-const PRICE={boltjar:[2,3,4],rockhorse:[1,3,1],shieldwall:[4,2,1],goldcat:[2,2,6],eggswing:[3,3,1],rockturtle:[2,3,1],lavalamp:[4,5,3],armil:[2,3,5],dartjerry:[1,2,1],coincase:[1,3,2]};
+// a chair in the shape of a hand: you sit in the palm and lean on the fingers
+ITEMS.handchair={n:'Golden hand chair',w:1.15,d:1.1,h:1.55,act:'Sit',seat:[0,.5,.1],early:has('handchair'),mk(k){
+  const GO='#e0ad4a';
+  k.la([[0,0],[.36,0],[.37,.03],[.3,.06],[.2,.1],[.16,.2],[.17,.27],[0,.3]],0,0,0,GO,0,40,METAL);
+  k.sp(.5,0,.36,.02,GO,0,1.02,.34,.98,36);
+  k.sp(.2,-.36,.42,.16,GO,0,.8,.7,1.3,20);
+  soft(k,.66,.09,.6,0,.48,.08,'#8f2f3a',{r:.04});
+  for(const[x,h,r]of[[-.33,1.24,.088],[-.11,1.44,.096],[.115,1.38,.094],[.325,1.16,.084]]){
+    tube(k,[[x*.8,.36,-.28],[x*.95,.62,-.45],[x*1.05,h*.72,-.5],[x*1.08,h-.05,-.42]],r,GO,{kind:METAL,seg:26,n:16});
+    k.sp(r*1.04,x*1.08,h-.05,-.42,GO,0,1,1.15,1,18);
+    k.fine(()=>{for(const t of[.5,.74])k.to(r*.98,.008,x*1.03,h*t+.06,-.485,'#a87c2c',PI/2,0,0,TAU,20)})
+  }
+  tube(k,[[-.4,.4,.05],[-.55,.52,.16],[-.57,.72,.24],[-.53,.84,.28]],.085,GO,{kind:METAL,seg:22,n:16});
+  k.sp(.09,-.53,.85,.285,GO,0,1,1.15,1,18)
+}};
+
+// a rune stone as a lamp
+ITEMS.runelamp={n:'Rune stone lamp',w:.6,d:.5,h:1.25,glow:{at:[0,.7,.2],r:3.5,c:1},early:has('runelamp'),mk(k){
+  const G='#7dffc4';
+  k.la([[0,0],[.28,0],[.29,.04],[.25,.09],[0,.1]],0,0,0,'#6b4428',0,36,GLOSS);
+  slabOf(k,[[-.2,.08],[.2,.08],[.205,.7],[.16,1.1],[.03,1.22],[-.12,1.17],[-.19,.98],[-.215,.5]],.17,0,0,-.085,'#8d9590',8,{e:.02});
+  const L=(x0,y0,x1,y1)=>k.st([x0,y0,.1],[x1,y1,.1],.0125,G,6,1);
+  L(-.06,.86,-.06,1.06);L(-.06,1.05,.05,.98);L(-.06,.98,.05,.91);
+  L(0,.58,0,.78);L(0,.78,-.07,.7);L(0,.78,.07,.7);
+  L(-.06,.3,-.06,.5);L(.06,.3,.06,.5);L(-.06,.45,.06,.36);
+  k.lamps.push([0,.7,.3,G,1.8])
+}};
+
+const PRICE={handchair:[2,2,5],runelamp:[1,3,1],boltjar:[2,3,4],rockhorse:[1,3,1],shieldwall:[4,2,1],goldcat:[2,2,6],eggswing:[3,3,1],rockturtle:[2,3,1],lavalamp:[4,5,3],armil:[2,3,5],dartjerry:[1,2,1],coincase:[1,3,2]};
 Object.assign(COST,PRICE);
-TABS.decor.push('coincase','shieldwall','goldcat','armil','rockhorse','dartjerry','lavalamp','boltjar','rockturtle','eggswing')
+TABS.decor.push('coincase','shieldwall','goldcat','armil','rockhorse','dartjerry','lavalamp','boltjar','runelamp','handchair','rockturtle','eggswing')
 }
