@@ -892,6 +892,13 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(let i=0;i<3000;i++){F.city.time=.35+i*.1/420*.5;C.step(.1,i*.1);if(i>600&&i%10==0)for(const c of C.L)if(c.task&&c.task.q&&!c.legs.length){const k=OUTINGS.kind(c.task.q);K[k]=(K[k]||0)+1}}
     const all=['film','bar','gym','pool','shop','sofa','cafe','garden'],n=all.reduce((a,k)=>a+(K[k]||0),0);for(const k of all)want(K[k],'nobody goes to: '+k);want((K.film||0)<n*.35,'most of them sit in the theater');
     return{...K,fail:wrong.join('; ')}`);
+  // from the other side of the map your base is gone in the water, also from the clear water near a landmark, where the landmark itself still shows
+  await run('finished city, far away',`const wrong=[],c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),was=[F.city.time,D.p.clone(),D.yaw,D.pit];c.width=480;c.height=270;
+    const pic=()=>{F.fx.draw();x.drawImage(gl.domElement,0,0,480,270);return x.getImageData(0,0,480,270).data},n={};
+    for(const[name,X,Z,murk]of[['open water',390,-40,1],['gardens',40,650,1.5],['galleon',-230,420,1.2]]){const y=Math.max(20,F.H(X,Z)+6),hold=()=>{F.city.time=.93;D.p.set(X,y,Z);D.v.set(0,0,0);D.yaw=Math.atan2(X,Z);D.pit=0;F.G.air=99};
+      for(let i=0;i<8;i++){hold();F.step(1/30)}const hid=base.m.filter(m=>m.g.visible),a=pic();for(const m of hid)m.g.visible=false;const b=pic();for(const m of hid)m.g.visible=true;let most=0;for(let i=0;i<a.length;i++)most=Math.max(most,Math.abs(a[i]-b[i]));
+      n[name]=[most,+U.uMurk.value.toFixed(2),hid.length];if(most>12)wrong.push('the base still shows from the '+name+': '+most);if(murk==1?U.uMurk.value!=1:U.uMurk.value<murk)wrong.push('the water at the '+name+' is '+U.uMurk.value)}
+    F.city.time=was[0];D.p.copy(was[1]);D.yaw=was[2];D.pit=was[3];F.step(1/30);return{n,fail:wrong.join(', ')}`);
   await run('finished city, sixty people',`const C=F.COLONY,L=C.L,wrong=[],want=(ok,t)=>ok||wrong.push(t),since=new Map;want(L.length==60&&C.MOST==60,L.length+' people of '+C.MOST);want(TOWN.beds()>=60,TOWN.beds()+' beds');
     for(const h of POWER.bases.filter(h=>h.rooms)){const a=SUPPORT.air(h);want(a.free||a.make>=L.length+7,h.name+' makes air for only '+a.make);want(h.g.make>=h.g.use+10,h.name+' has '+h.g.make+' kW for '+h.g.use)}
     want(new Set([...PEOPLE.WHO,...PEOPLE.MORE].map(w=>w.n)).size==60,'two people have one name');let most=0;const t0=performance.now();let steps=0;
