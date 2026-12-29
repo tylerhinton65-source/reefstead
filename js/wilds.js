@@ -613,6 +613,8 @@ api.all=()=>!!(X.all&&X.all())&&!CHART.fogged;
 const shown=k=>api.all()||seen.has(k);
 // which region a spot belongs to: a number for api.R
 api.kindAt=(x,z)=>top(weigh(x,z));
+api.kindHere=()=>top(W); // the same, for the dot shade has just painted
+api.ores=ORES;
 // the squares you have explored, oldest first. api.saw goes up when another game is loaded, so the fog knows to start again
 api.seen=()=>seen;
 api.saw=0;
