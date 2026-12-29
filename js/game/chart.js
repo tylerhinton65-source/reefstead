@@ -37,7 +37,7 @@ function marks(){
     }
     for(const m of HAUL.chart())L.push({...m,k:'ore',rare:true})
   }
-  L.push(...NOOKS.marks(all)); // the small places
+  for(const m of NOOKS.marks(all))L.push({...m,late:true}); // the small places
   for(const b of PLACES.sites){
     const d=TYPES[b.t];
     if(b.t=='atlantis'&&ATLANTIS.hid)continue;
@@ -419,10 +419,11 @@ function draw(p,yaw){
   }
   you(g,px,py,10*dpr,yaw);
   taken.push([px,py,9*dpr,9*dpr]);
-  for(const k of RANK){
+  // the ancient places (late) get their names after the areas, where there is still room
+  const label=late=>{for(const k of RANK){
     if(k=='ore'&&VR>NEAR*1.4)continue;
     for(const m of on){
-      if(m.k!=k||!m.n)continue;
+      if(m.k!=k||!m.n||!m.late!=!late)continue;
       g.font=`600 ${fs}px ${FONT}`;
       const a=g.measureText(m.n).width/2+fs*.2,b=fs*.55,o=m.r+b+fs*.1,s=m.r+a+fs*.1;
       const at=[[0,-o],[0,o],[s,0],[-s,0],[s*.8,-o],[-s*.8,-o],[s*.8,o],[-s*.8,o]].find(q=>fits(m.X+q[0],m.Y+q[1],a,b));
@@ -430,8 +431,9 @@ function draw(p,yaw){
       taken.push([m.X+at[0],m.Y+at[1],a,b]);
       write(m.n,m.X+at[0],m.Y+at[1],k=='next'?'#f0dcff':'#fff')
     }
-  }
-  // the areas last: one name each, on their own colour, where nothing else is
+  }};
+  label(false);
+  // the areas: one name each, on their own colour, where nothing else is
   if(Math.abs(VR-spotVR)>spotVR*.2){spotVR=VR;spots={}}
   const size=fs*(wide?1:1.15);
   api.names={};
@@ -444,6 +446,7 @@ function draw(p,yaw){
     api.names[WILDS.R[k].id]=own(k,q.x,q.z,a/f,b/f);
     write(n,X0(q.x),Z0(q.z),pale(k),600,size)
   }
+  label(true)
 }
 let onMap=new Set;
 // the colour of an area, light enough to read
