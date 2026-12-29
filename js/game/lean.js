@@ -17,6 +17,7 @@ const KIT=new Set(['position','normal','color','mk','uv']),
   FEW=1600,           // and wide enough to hold about this many triangles, or there would be too many blocks
   REAL=[45,45,30,9,6], // how far the real shape reaches on each level, plus a bit for tall things
   FINE=[.03,.042,.06], // how rough a plain shape may be on High and Medium, as a part of its size,
+  LEAF=.1,            // but never rougher than this many metres
   ROUGH=[.06,.085,.12,.16], // and on Low
   FISH=[45,45,30,13,13], // from how far off a school of fish is plain
   MOVE=1.2;           // sort again after swimming this far
@@ -43,15 +44,18 @@ function plainOf(g){
 }
 function*make(g){
   if(low&&g.userData.far)return g.userData.far;
+  if(!low&&g.userData.last)return false; // made for far off already
   if(!g.boundingSphere)g.computeBoundingSphere();
   const n=size(g);
   let o;
   // rougher and rougher, until less than half is left
   for(const k of low?ROUGH:FINE){
-    o=yield*FARAWAY.thinning(g,g.boundingSphere.radius*k);
+    const size=g.boundingSphere.radius*k;
+    if(!low&&size>LEAF)break; // tall things keep their thin leaves
+    o=yield*FARAWAY.thinning(g,size);
     if(o.i.length<n*1.35)break
   }
-  return o.i.length<n*(low?2.1:2)&&FARAWAY.shape(o)
+  return !!o&&o.i.length<n*(low?2.1:2)&&FARAWAY.shape(o)
 }
 let thinner=null; // the shape being made now, a moment each frame
 function thinOut(){
