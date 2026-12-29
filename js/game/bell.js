@@ -36,7 +36,7 @@ ROOMS.ITEMS.pad={
   gap:h=>h<TOP?0:99, // only the deck is solid: you can swim over it and under the arch
   mk:BELLKIT.pad,clear:blocked,verb,use,text
 };
-COST.pad=[4,4,1];
+COST.pad=[6,6,1];
 
 /* ---- the models, made the first time a boat is on its way ---- */
 function make(){
