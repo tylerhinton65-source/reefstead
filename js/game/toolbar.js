@@ -80,12 +80,13 @@ const seen=()=>!menuUp&&!ride&&!D.sub&&(D.on||G.story);
 const out=()=>D.on&&(held=='build'||!!bp||!!hold);
 
 /* ---- the build list ---- */
-function list(v=!D.menu){
+function list(v=!D.menu,first){ // first: from the page with all the shelves
   if(v){
     if(D.card)closeCard();
     if(bp||hold)cancel();
     if(G.story&&!base.m.length)tab='rooms';
     tab=GUIDE.shelf()||tab;
+    if(GUIDE.shelf())CATALOG.go(tab);else if(first)CATALOG.home();
     unlock()
   }
   D.menu=v;
@@ -117,7 +118,7 @@ function pick(id){
   if(id!='build')return use(id);
   const was=held=='build';
   use(id);
-  list(!was||!!(bp||hold)||!D.menu)
+  list(!was||!!(bp||hold)||!D.menu,!bp&&!hold)
 }
 function slot(i){
   const id=G.story?INV.slots[i]:i==1?'build':null,q=INV.THINGS[id];
@@ -149,12 +150,12 @@ function back(){
 // one step out of whatever is open on the way to a new piece: the choices for something built, or the build list
 function leave(){
   if(!D.on||menuUp||ride||!D.menu&&!D.card)return false;
-  if(D.card){closeCard();lock()}else list(false);
+  if(D.card){closeCard();lock()}else if(!CATALOG.up())list(false);
   return true
 }
 // right click anywhere, also on the list itself. It swallows the press, or letting go would open the list again
 addEventListener('pointerdown',e=>{
-  if(e.button!=2||e.target!=cv&&!$('dock').contains(e.target)||!leave())return;
+  if(e.button!=2||e.target!=cv&&e.target.id!='dim'&&!$('dock').contains(e.target)||!leave())return;
   e.preventDefault();
   e.stopImmediatePropagation()
 },true);

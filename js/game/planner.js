@@ -54,6 +54,8 @@ const LINE={ // simple drawings for what has no model of its own
 // the groups inside a layer: the big tabs of the build list, with gear and ideas around them
 const GROUP=[['gear','Gear and tools','#f2cf86'],['food','Food and drink','#b8e986'],['subs','Subs and trains','#7fd4ff'],['base','Rooms and towers','#8ff5e4'],['life','Power and air','#ffe08a'],['dig','Mining','#e0a27a'],
   ['town','For your people','#ffa9c6'],['fun','Bars, shops and bathrooms','#ffc09e'],['home','Furniture','#c9b6ff'],['out','Outside','#9be38a'],['idea','Your ideas','#ffffff']];
+// the shelves and short lists of the build menu, in the kinds above
+const KIND={rooms:'base',join:'base',tall:'base',power:'life',farm:'life',dig:'dig',town:'town',out:'out',tools:'gear',travel:'subs',bell:'town',wash:'fun'};
 let ALL=null,LAYERS=[]; // id -> {n,g,txt,cost}, and the layers of today: {id,n,side}
 function gather(){
   ALL=new Map;
@@ -71,7 +73,7 @@ function gather(){
     // the first square rooms are only in games from before the domes, and a furnished dome is the same thing as its square room
     if(ROUND.SQUARE.includes(id)&&!PIECES[id+'R']||PIECES[id]?.was)continue;
     const q=PIECES[id]||WALLS[id]||ITEMS[id]||{};
-    add(id,PN(id),{tools:'gear',travel:'subs',fun:'fun',wash:'fun'}[l=='fun'||l=='wash'?l:g[0]]||(GROUP.some(a=>a[0]==g[0])?g[0]:'base'),q.txt,COST[id])
+    add(id,PN(id),VENUES.TABS.fun.includes(id)?'fun':KIND[l]||KIND[g[0]]||'home',q.txt,COST[id])
   }
   for(const q of ALSO)add('food:'+q.id,q.n,'food',q.txt,q.cost,q.at||'start');
   for(const[id,n,g,at,txt]of EXTRA)add('x:'+id,n,g,txt,null,at);
@@ -86,7 +88,7 @@ function today(id,q){
   const P=TECH.PACKS,l=Object.keys(P).find(l=>P[l].opens.includes(id));
   if(TECH.LATER.includes(id))return SHELF;
   if(l)return l;
-  if(TABS.fun.indexOf(id)>0&&!CANTEEN.includes(id))return'wreck';
+  if(VENUES.TABS.fun.indexOf(id)>0&&!CANTEEN.includes(id))return'wreck';
   // since the first hour was reworked, all but the basics waits for the first big landmark
   if(!GEAR.BASICS.has(id))return'galleon';
   return'start'

@@ -71,7 +71,7 @@ Object.assign(COST,{
   ...YARD.COST,
   ...MONUMENTKIT.COST
 });
-// one line per short list. Which big tab each belongs to is in GROUPS (js/game/catalog.js)
+// one line per short list. Which shelf of the build menu each is on is in GROUPS (js/game/catalog.js)
 const TABS={
   city:['City'],
   tools:['Tools','multi','workbench'],
@@ -1381,13 +1381,32 @@ function loadBase(s,walls){ // walls: a save from before large domes came with t
   if(s)
     for(const[t,x,y,z,r,crop,age,out,K,name]of s.it||[])if(ITEMS[t])addItem({t,x,y,z,r,...FARMING.read(crop,age),out,...(SIGNS.clean(name)?{name:SIGNS.clean(name)}:{}),...(K?{link:1,i:K[0],k:K[1],l:K[2],y0:K[3],d:K[4]}:{})})
 }
+// a click on a piece in the build menu: hold it, let go of it, or say why not
+function pickPiece(k){
+  if(TECH.no(k))return CATALOG.tell(k,true);
+  if(bp&&bp.t==k){cancel();return lock()}
+  if(TYPES[k]){
+    if(hold&&hold.t==k)return cancel();
+    if(D.dry||D.in)return say('Swim outside to build this');
+    begin(k)
+  }else if(NEEDS.tool(k))NEEDS.make(k);
+  else if(D.in)return say('Swim outside to build this');
+  else beginPart(k);
+  if(bp&&bp.t==k||hold&&hold.t==k)CATALOG.used(k)
+}
 function drawParts(){
-  const f=$('fixrow'),P=CATALOG.parts();
+  const f=$('fixrow');
   f.hidden=D.in||!(base.m.length||base.f.length||base.it.length);
   f.children[0].onclick=()=>FIX.start('move');
   f.children[1].onclick=()=>FIX.start('apart');
   const t=$('tray'),x=t.scrollLeft,y=t.scrollTop;
-  wantPic.clear(); // the tab you are looking at comes first
+  wantPic.clear(); // the page you are looking at comes first
+  if(CATALOG.front){
+    CATALOG.none(false);
+    CATALOG.cards();
+    return missing()
+  }
+  const P=CATALOG.parts();
   CATALOG.none(!P.some(p=>p[2].length||p[3]&&p[3].length));
   const piece=k=>{
     const b=document.createElement('button'),i=new Image,s=document.createElement('span');
@@ -1418,7 +1437,8 @@ function drawParts(){
     }
     b.dataset.k=k;
     b.setAttribute('aria-label',PN(k)+(shut?', locked':k=='auto'?', you pay for each piece':G.story?', costs '+[...RK.map((q,j)=>COST[k][j]+' '+q),HAUL.words(k)].filter(Boolean).join(', '):''));
-    b.onclick=()=>shut?CATALOG.tell(k,true):bp&&bp.t==k?(cancel(),lock()):TYPES[k]?hold&&hold.t==k?cancel():D.dry||D.in?say('Swim outside to build this'):begin(k):NEEDS.tool(k)?NEEDS.make(k):D.in?say('Swim outside to build this'):beginPart(k);
+    b.onclick=()=>pickPiece(k);
+    if(!shut&&k!='auto')b.append(CATALOG.starOf(k));
     return b
   };
   // one short list below the other, each under its own heading
@@ -1433,7 +1453,12 @@ function drawParts(){
   }));
   t.scrollLeft=x;
   t.scrollTop=y;
-  CATALOG.place()
+  CATALOG.place();
+  missing()
+}
+// ask for every picture that is still to be made
+function missing(){
+  for(const i of document.querySelectorAll('#build img'))if(!i.src&&!TYPES[i.dataset.t])picture(i.dataset.t)
 }
 // the pictures are made one at a time, so a long list opens at once
 const wantPic=new Set;
@@ -1448,7 +1473,7 @@ function nextPic(){
   if(!k)return;
   if(!thumb[k])thumb[k]=partThumb(k);
   wantPic.delete(k);
-  for(const i of document.querySelectorAll('#tray img'))if(i.dataset.t==k)i.src=thumb[k];
+  for(const i of document.querySelectorAll('#build img'))if(i.dataset.t==k)i.src=thumb[k];
   if(wantPic.size)picT=setTimeout(nextPic,10)
 }
 // a whole piece by itself, as it looks from the outside
