@@ -20,6 +20,9 @@ const COST={
   yard:[30,6,16],
   vent:[34,10,30],
   dome:[20,50,8],
+  solar:[6,9,3],
+  solarbig:[24,36,9],
+  geo:[52,18,16],
   mine:[12,6,2],
   silker:[30,23,12]
 };
