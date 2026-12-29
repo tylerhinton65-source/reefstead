@@ -537,6 +537,10 @@ function frame(n){
   tune(raw)
 }
 let sv=setInterval(()=>{if(!menuUp)SAVES.auto()},8000);document.addEventListener('visibilitychange',()=>document.hidden&&save());
+// also when the page is left for any reason, such as an update or a reload
+addEventListener('pagehide',()=>save());
+// the side buttons of a mouse mean "back" and "forward", which would leave the game
+for(const n of['mousedown','mouseup','auxclick'])addEventListener(n,e=>{if(e.button==3||e.button==4)e.preventDefault()},true);
 
 async function start(d){
   if(innerWidth<innerHeight){V.gd=V.d=88}

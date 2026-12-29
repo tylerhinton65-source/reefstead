@@ -5,6 +5,7 @@ The app is a small shell (Electron 45.8.2). The game itself is **not** inside it
 - Only changed files are downloaded. Each request is retried, and an interrupted download carries on next time. Pictures and other loose files in the top folder of the repo are never downloaded.
 - It never waits long: about 7 to 12 seconds for the check, 25 seconds without progress while downloading. Then the version already here opens, and `log.txt` says where it stopped. F5 while it checks or downloads skips the wait.
 - The menus show which version is running (`js/fresh.js`), in yellow when a newer one is out.
+- The game is saved before a check. The side buttons of a mouse (back and forward) do nothing: back once showed the old "Checking" page, where nothing was running.
 - F5 checks for a newer version, F11 is full screen, F3 shows the frame rate, F12 opens developer tools.
 - Open it from a shortcut. `Reefstead.exe` copied out of its folder does nothing at all when opened, because the files beside it are missing.
 - Saves and `log.txt` (errors, update results) are in `%APPDATA%\Reefstead`.
