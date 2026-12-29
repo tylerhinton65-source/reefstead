@@ -539,6 +539,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.enterSub(F.fleet[0]);go(1);want(!C.full()&&C.count('silk')==9&&G.res.silk==n,'the sub took nothing');again();want(C.count('pearl')==6&&!C.full(),'the save forgot the hold');
     const b=F.SHIP.b,e=F.fleet[0];F.podOut();F.enterSub(e);e.s.p.set(b.x+20,F.H(b.x+20,b.z)+8,b.z);go(1);want(G.res.silk==n+9&&!C.count('silk')&&!C.count('pearl'),'at home the stores have '+(G.res.silk-n)+' more silk');F.leaveSub();
     at(-400,0);C.take('glass',4);F.setDev(true);go(1);want(!C.count('glass'),'dev mode still carries');F.setDev(false);
+    // the guide: gather it, take it home, then the dock and the Tadpole, and not a word of it without the pack
+    const L={...O,tree:2,fh:2,gd:{s:'silk',v:4},gr:{m:['builder','fins']}},say=()=>{go(.6);return String(GUIDE.goal(true)||GUIDE.at)};
+    F.load({...L,lt:{v:2,got:[],made:['pack-galleon']}});F.setDev(false);F.podOut();at(-300,0);G.res.silk=0;const a=say();want(/Gather kelp silk: 0 of 15/.test(a),'the guide says '+a);
+    C.take('silk',15);const c=say();want(/Take your kelp silk home/.test(c),'with a full bag it says '+c);want(C.row().length==1,'no count of what you carry');
+    F.load({...L,lt:{v:2,got:[],made:['pack-galleon']},res:{...ore,silk:15}});F.podOut();at(-30,0);say();want(GUIDE.at=='tadpole','with the silk at home it is at '+GUIDE.at);
+    F.load({...L,lt:{v:2,got:[],made:[]}});F.podOut();at(-30,0);for(let i=0;i<4;i++)say();want(!/silk|tadpole/.test(GUIDE.at),'without the pack it is at '+GUIDE.at);
     F.load(was);return{fail:wrong.slice(0,6).join(', ')}`);
   await run('right away',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,G=F.G,lights=()=>{let k=0;F.scene.traverse(o=>k+=o.isLight?1:0);return k},n0=lights(),B=F.base,tb=()=>F.city.b.filter(b=>b.t=='turbine').length;
     const s={v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,kit:1,ox:1,res:{iron:90,sand:90,copper:90},base:{m:[['roomL',-6,2,0,y0,0,{'-6,2,2':'hatch'}]],f:[],it:[],food:0},pw:{v:1}},old=JSON.parse(JSON.stringify(s));F.load(s);F.podOut();
