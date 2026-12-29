@@ -38,6 +38,7 @@ function floor(x,z,gap,pad){
 }
 // turn toward the goal and swim on. pace: metres a second, agile: how fast it can turn
 function go(q,pace,agile,gap,dt){
+  if(q.cue)pace=q.cue(q,dt); // on its way through a still picture (parade.js)
   const p=q.p,x0=p.x,z0=p.z,dx=q.goal.x-p.x,dz=q.goal.z-p.z,flat=Math.hypot(dx,dz);
   const aim=Math.atan2(dx,dz),want=flat>.5?clamp(angle(aim+(q.dodge||0)-q.yaw)*1.4,-agile,agile):0;
   q.turn=mix(q.turn,want,Math.min(1,dt*2.5));
@@ -50,7 +51,7 @@ function go(q,pace,agile,gap,dt){
     q.dodge=AROUND.course(p,aim,Math.min(flat+1,6+q.v*2.5),q.r*q.s+1,q.r*q.s+1,2,q.dodge);
     q.under=AROUND.top(p.x,p.z,.6)+q.r*q.s+.3;
     // crossing the picture, only the sea floor and the corals count, or a landmark near by would send it over its roof
-    q.base=q.act?Math.max(H(p.x,p.z)+gap,q.under+.6):Math.max(floor(p.x,p.z,gap,2),floor(p.x+fx*q.v*2,p.z+fz*q.v*2,gap,2))
+    q.base=q.act||q.cue?Math.max(H(p.x,p.z)+gap,q.under+.6):Math.max(floor(p.x,p.z,gap,2),floor(p.x+fx*q.v*2,p.z+fz*q.v*2,gap,2))
   }
   const y=Math.min(57,Math.max(q.base,q.goal.y));
   q.pitch=mix(q.pitch,-clamp(Math.atan2(y-p.y,Math.max(5,flat*.6)),-.6,.75),Math.min(1,dt*1.6));
@@ -99,6 +100,7 @@ function makeRoom(q,dt){
 }
 // put one somewhere the player is not looking, far enough for the water to hide it
 function bringIn(q,far){
+  if(q.cue)return q.cue.place(q);
   const c=cam.position;
   cam.getWorldDirection(to);
   const a=Math.atan2(-to.x,-to.z)+(R()-.5)*1.6,x=c.x+Math.sin(a)*far,z=c.z+Math.cos(a)*far;
