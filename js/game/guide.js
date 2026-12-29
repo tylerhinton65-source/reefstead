@@ -14,6 +14,7 @@ const SIX=6;       // beds for a small base that runs itself
 const CLOSE=75;   // this near the ship you have found it
 let id='',cut=0,moved=false,picked=false,cooked=false,filled=false,shown=0,wait=0,lost=0,nudge=0,hum=0,ride1=0,asked='',won=0,wonT='',lastT='';
 
+const carrier=()=>PLACES.sites.find(b=>b.t=='wreck');
 const ship=()=>PLACES.sites.find(b=>b.t=='galleon');
 const ruins=()=>PLACES.sites.find(b=>b.t=='outpost');
 // the piece of the scooter's plans you have not found yet
@@ -64,7 +65,6 @@ const craftTip=id=>{
 };
 const benchTip=()=>D.boat?D.deck?'At the workshop, beside the cabin door':'At the workshop, up on deck':
   GEAR.inBase()?'At your workbench':SHIP.b?'At the workshop on your boat':'At the workbench in your pod';
-const beds=()=>COLONY.L.length||3;
 const ROOMS1=()=>G.domes?['domeM','domeS','domeL']:['roomS','roomM','roomL'];
 const growing=()=>base.it.filter(q=>q.crop).length;
 const cooker=()=>{const L=base.it.filter(q=>ITEMS[q.t].cook);return L.find(q=>POWER.on(q))||L[0]};
@@ -77,7 +77,7 @@ const ripe=()=>base.it.some(q=>q.crop&&q.st>2);
 const old=()=>!G.fh; // a game from before the first hour changed: it knows its people already
 
 /* The order of the first hour: the supply crate and the builder, still on the boat, then the sea, fins, a small base, food you grow
-   yourself, a bigger tank, the ruins next door, the galleon. Then GEAR.open: a warehouse, a sand and an iron mine, and only after that people.
+   yourself, a bigger tank, the ruins next door, the galleon. Then GEAR.open: a warehouse, a sand and an iron mine, a bigger base, and only after that people, and the carrier.
    Few words (Tyler, Dec 28 2026: "Main objective: Grab the supply crate"): `say` is what to do, about five words, no full stop.
    `tip` is one short line at most. `info` is a step that is only good to know. */
 const STEPS=[
@@ -178,22 +178,18 @@ const STEPS=[
     say:()=>{const o=ore();return make('mine',`Build a mine on the ${o.k} deposit`+LEAKS.way(o.x,o.z))},
     tip:()=>hint('mine','Then you can stop cutting ore')},
 
-  // now you get help
+  // then a bigger base, still on your own (Tyler, Dec 28 2026: "build mines, build base more, get colonists, get onto the carrier").
+  // Only things that are open without any pack
   {id:'join',in:9,want:ROOMS1,done:()=>base.m.length>1||COLONY.here,wait:240,
     say:()=>ROOMS1().every(t=>short(t))?make(ROUND.first()):'Add another room',
     tip:()=>hint(ROUND.first(),'It snaps onto your base')},
-  {id:'beds',in:9,want:'bunk',done:()=>TOWN.beds()>=beds(),wait:600,
-    say:()=>make('bunk',`Build beds: ${TOWN.beds()} of ${beds()}`),
-    tip:()=>hint('bunk','Nobody moves in without one')},
-  {id:'dock',in:9,want:'pad',done:()=>BELL.pads().length>0||COLONY.here,
-    say:()=>make('pad','Build an arrivals dock'),
-    tip:()=>hint('pad','On open sand, near your base')},
-  {id:'people',in:9,want:'pad',done:()=>COLONY.here,
-    say:()=>{const g=COLONY.soon(null,true);return g?g[0]:lit()?'Get ready for people':'Bring your power back'},
-    tip:()=>!lit()?'Add a turbine or a battery close by':!COLONY.ready()?'They need power, air, water, food and a bed':
-      COLONY.night()?'You can sleep until then':BELL.trip?'Look up, the bell is coming down':'You decide who moves in'},
-  {id:'jobs',in:9,done:()=>CREW.open||old(),wait:90,
-    say:()=>'Give your people jobs',tip:()=>coarse?'Tap the people button':'Press T'},
+  // a dorm, not loose beds: by now the first dome is full, and players spent minutes looking for a free spot in it
+  {id:'more',in:9,want:()=>ROUND.now('dorm'),done:()=>TOWN.beds()>=SIX,wait:600,
+    say:()=>make(ROUND.now('dorm'),`Build a dorm: ${TOWN.beds()} of ${SIX} beds`),tip:()=>hint(ROUND.now('dorm'),'Nobody moves in without a bed')},
+  {id:'bath',in:9,want:()=>ROUND.now('bath'),done:()=>TOWN.has('clean'),wait:600,
+    say:()=>make(ROUND.now('bath'),'Build a bathroom'),tip:()=>hint(ROUND.now('bath'),'Your people will thank you')},
+  {id:'eat',in:9,want:()=>ROUND.now('canteen'),done:()=>base.it.some(q=>ITEMS[q.t].eat),wait:600,
+    say:()=>make(ROUND.now('canteen'),'Build a canteen'),tip:()=>hint(ROUND.now('canteen'),'A table and chairs will do too')},
   // enough for the night and for everyone. It passes by itself once there is, but stays long enough to read
   {id:'spare',in:9,info:()=>!thin()&&!dim(),want:()=>thin()?'oxygen':dim()?['battery','turbine']:'',done:()=>shown>AIRTIP+12&&!thin()&&!dim(),wait:300,
     say:()=>thin()?make('oxygen','Build another oxygen generator'):
@@ -202,17 +198,24 @@ const STEPS=[
     tip:()=>thin()?hint('oxygen','More people than air'):dim()?hint('battery','A battery or a turbine'):
       `One oxygen generator is enough for ${SUPPORT.OXYGEN} people, you too`},
 
-  // hour two: comfort for the people you have, and back to the ship for the rest
-  {id:'bath',in:10,want:()=>ROUND.now('bath'),done:()=>TOWN.has('clean')||!COLONY.here,wait:600,
-    say:()=>make(ROUND.now('bath'),'Build a bathroom'),tip:()=>hint(ROUND.now('bath'),'Happy people bring new ones')},
-  {id:'eat',in:10,want:()=>ROUND.now('canteen'),done:()=>base.it.some(q=>ITEMS[q.t].eat)||!COLONY.here,wait:600,
-    say:()=>make(ROUND.now('canteen'),'Build a canteen'),tip:()=>hint(ROUND.now('canteen'),'A table and chairs will do too')},
-  // a dorm, not loose beds: by now the first dome is full, and players spent minutes looking for a free spot in it
-  {id:'more',in:10,want:()=>ROUND.now('dorm'),done:()=>TOWN.beds()>=SIX||!COLONY.here,wait:600,
-    say:()=>make(ROUND.now('dorm'),`Build a dorm: ${TOWN.beds()} of ${SIX} beds`),tip:()=>hint(ROUND.now('dorm'),'More beds, more people')},
-  {id:'back',in:10,done:()=>old()||TECH.all('galleon'),k:()=>TECH.seek('galleon')[1],wait:1200,
+  // now you get help
+  {id:'dock',in:10,want:'pad',done:()=>BELL.pads().length>0||COLONY.here,
+    say:()=>make('pad','Build an arrivals dock'),
+    tip:()=>hint('pad','On open sand, near your base')},
+  {id:'people',in:10,want:'pad',done:()=>COLONY.here,
+    say:()=>{const g=COLONY.soon(null,true);return g?g[0]:lit()?'Get ready for people':'Bring your power back'},
+    tip:()=>!lit()?'Add a turbine or a battery close by':!COLONY.ready()?'They need power, air, water, food and a bed':
+      COLONY.night()?'You can sleep until then':BELL.trip?'Look up, the bell is coming down':'You decide who moves in'},
+  {id:'jobs',in:10,done:()=>CREW.open||old(),wait:90,
+    say:()=>'Give your people jobs',tip:()=>coarse?'Tap the people button':'Press T'},
+
+  // and out again: what is left in the galleon, then the next landmark
+  {id:'back',in:11,done:()=>old()||TECH.all('galleon'),k:()=>TECH.seek('galleon')[1],wait:1200,
     say:()=>far(ship())<CLOSE*1.6?seek()[0]:`Collect artifacts from the Magpie: ${found()} of ${TECH.finds('galleon').length}`+LEAKS.way(ship().x,ship().z),
-    tip:()=>far(ship())<CLOSE*1.6?seek()[1]:'The Lost Cities Society trades them for new technology'}
+    tip:()=>far(ship())<CLOSE*1.6?seek()[1]:'The Lost Cities Society trades them for new technology'},
+  {id:'carrier',in:11,done:()=>old()||G.dev||!MAGPIE.carrying()&&TECH.target()!='wreck'||TECH.count('wreck')>0||far(carrier())<130,k:()=>1-far(carrier())/700,wait:1200,
+    say:()=>MAGPIE.carrying()&&MAGPIE.goal()?MAGPIE.goal()[0]+(D.boat?'':wayHome()):'Swim to the next beacon'+LEAKS.way(carrier().x,carrier().z),
+    tip:()=>MAGPIE.carrying()?'For the Lost Cities Society':'Something very big, far out on the sand'}
 ];
 // where the next mine goes: the nearest deposit of something you don't mine yet
 const ore=()=>{
@@ -221,8 +224,8 @@ const ore=()=>{
   const k=['iron','copper','sand'].find(k=>!had.includes(k));
   return DEPOSITS.L.filter(q=>q.k==k).sort((a,c)=>d(a)-d(c))[0]
 };
-const AWAY=['ruins','scooter','signal','relic','home','back']; // steps that also show far from home
-const WAS={cable:'spare',hello:'jobs',knife:'fins'}; // steps that are gone, for older saves
+const AWAY=['ruins','scooter','signal','relic','home','back','carrier']; // steps that also show far from home
+const WAS={beds:'more',cable:'spare',hello:'jobs',knife:'fins'}; // steps that are gone, for older saves
 const FIRST={deck:'crate',cut:'crate',tank:'room'}; // saves from before the crate came first and the tank later (no `v`)
 const EARLY=['join','beds','dock','people','jobs']; // came before the warehouse and the mines until version 3
 const now=()=>STEPS.find(s=>s.id==id);
@@ -235,11 +238,12 @@ function enter(s){
   // a step can have a line of its own in js/lines.js: goalcut, goalpower, goalmine and so on
   const other={
     move:'moveit',
+    more:LINES.goalmore?'goalmore':'goalbeds',
     air:'goaloxygen', // goalair is the second half of the word about spare power
     signal:LOOT.made.has('scooter')&&LINES.signalride?'signalride':'signal',
     jobs:coarse&&LINES.goaljobstouch?'goaljobstouch':'goaljobs'
   };
-  if(s.id=='join')VOICE.say('goalopen'); // the one about adding a room waits its turn
+  if(s.id=='dock')VOICE.say('goalopen'); // the one about the dock waits its turn
   if(s.id!='pick')VOICE.say(other[s.id]||'goal'+s.id); // that one waits until something is ripe
   if(!s.want||!D.menu)return;
   drawTray()
@@ -387,7 +391,7 @@ const signal=()=>!on()?null:id=='signal'||id=='relic'||id=='back'?ship():id=='ru
 const sign=()=>id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':id=='relic'?'Magpie':'Beacon';
 
 /* ---- saves: `gd` is only there while there are steps left ---- */
-const dumpG=()=>on()?{gd:{s:id,c:cut,v:3}}:{};
+const dumpG=()=>on()?{gd:{s:id,c:cut,v:4}}:{};
 function loadG(s){
   const g=G.story&&s.gd;
   const to=g&&(!g.v&&FIRST[g.s]||!(g.v>2)&&EARLY.includes(g.s)&&'store'||WAS[g.s]||g.s);

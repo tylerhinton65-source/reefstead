@@ -45,7 +45,7 @@ function go(q,pace,agile,gap,dt){
   q.v=mix(q.v,pace,Math.min(1,dt*1.2));
   const fx=Math.sin(q.yaw),fz=Math.cos(q.yaw);
   // what lies below and ahead is looked up a few times a second, not every frame
-  if(!((q.look=(q.look||0)-dt)>0)){
+  if(!((q.look=(q.look||0)-dt)>0)||q.base==null){
     q.look=.15+R()*.06;
     q.dodge=AROUND.course(p,aim,Math.min(flat+1,6+q.v*2.5),q.r*q.s+1,q.r*q.s+1,2,q.dodge);
     q.under=AROUND.top(p.x,p.z,.6)+q.r*q.s+.3;
