@@ -8,20 +8,21 @@ Run it after adding or changing lines: only new ones are recorded, and clips no 
   add --all to record everything again, --sound to only do the computer sound again from the takes kept in /tmp (it records the ones that are missing),
   or --office for just the radio
 
-PAM is Tyler's pick from samples (Dec 28 2026): "Northern light computer", a warm woman from Yorkshire who talks to you like
-somebody who likes you, with a little machine laid over it. Nobody real is behind her: she was described in words to
-Qwen3-TTS (Apache 2.0, fine in a game that is sold), and that one recording is tools/voices/pam.mp3, so a new line comes out
-in the same voice. A line is said again until a listener (Whisper) hears the right words.
+PAM is Tyler's pick from samples (Dec 28 2026): "Northern light, now British", a warm Englishwoman who talks to you like
+somebody who likes you, with a little machine laid over it. Nobody real is behind her. Her accent and way of speaking come
+from tools/voices/pam.mp3 (a British voice of Kokoro) and the color of her voice from tools/voices/pam-tone.mp3 (described in
+words to Qwen3-TTS, which can't do British accents by itself: the first try came out American). Qwen3-TTS puts them together
+(both Apache 2.0, fine in a game that is sold), so a new line comes out in the same voice. A line is said again until a listener (Whisper) hears the right words.
 The radio is Kokoro (Apache 2.0 too). The models are fetched once into /tmp and never go in the repo.
 A line without a clip still works: the game falls back to the voice built into the computer."""
-import difflib,json,os,re,subprocess,sys,urllib.request
+import dataclasses,difflib,json,os,re,subprocess,sys,urllib.request
 import numpy as np,soundfile as sf
 from scipy import signal
 
 # what PAM says in tools/voices/pam.mp3, how high she speaks (Hz), and how much machine is in her voice, 0 to 1
 SAID=("Welcome home. You have zero meetings today. I checked twice, because it makes me happy. You're still cutting iron by hand. "
       "It's very noble. Let the machine do it. I'd help, but I have no arms. Thirty seconds of oxygen. Up is a lovely direction.")
-PITCH=194
+PITCH=205
 MACHINE=.3
 TAKES=4
 RAW='/tmp/pam-takes/'
@@ -59,6 +60,8 @@ def name(text):
 BEAT=.5         # between two thoughts
 JOKE=.8         # before the last one, which is mostly the joke
 RADIO=(.35,.6)  # the same for the radio, added to the gaps it has
+COMMA=.28       # at least, after a comma that joins two thoughts
+MELODY=10       # how far her voice goes up and down in a line, in semitones: flatter lines get more
 HURRY=.75       # warnings that can't wait take this share of a pause
 URGENT=('air','airmin','airlast','airend','leak','seam','blackout','nopower','fuse','fusewarn','clog','clogwarn','current','currentwarn')
 
@@ -102,36 +105,90 @@ def words(t):
     for a,b in(('60','sixty'),('30','thirty'),('10','ten'),('okay','ok')):t=t.replace(a,b)
     return re.sub(r"[^a-z ]",'',t).split()
 
-def pauses(x,text,heard,share=1):
-    """every gap between two thoughts the same length, and a longer one before the last. heard: Whisper's words with their times"""
+def joints(x,text,heard):
+    """where one thought ends and the next begins: (how long to stop there in seconds, start and end of the quiet stretch,
+    whether it is the end of a sentence). heard: Whisper's words with their times"""
     H=[''.join(words(w.word)) for w in heard]
     M={a+k:b+k for a,b,c in difflib.SequenceMatcher(None,words(text),H,False).get_matching_blocks() for k in range(c)}
-    ends=np.cumsum([len(words(q)) for q in re.split(r'(?<=[.?!]) ',text)])[:-1]-1
     env=np.convolve(np.abs(x),np.ones(480)/480,'same')
+    said=[q for q in re.split(r'(?<=[.?!,]) |(?<=[.][.][.])',text) if q]
+    last=max([j for j,q in enumerate(said[:-1]) if q[-1]!=','],default=-1)
     out=[]
-    pos=0
-    for j,e in enumerate(ends):
-        i=M.get(e,M.get(e+1,0)-1)
+    n=0
+    for j,q in enumerate(said[:-1]):
+        n+=len(words(q))
+        # a comma with a whole thought after it is a small stop. "Water and food" and "please" are not a thought
+        if q[-1]==',' and (len(words(said[j+1]))<3 or re.match(r"\w+ (and|or) \w+\W*$",said[j+1])):continue
+        i=M.get(n-1,M.get(n,0)-1)
         if i<0 or i+1>=len(heard):continue
         a,b=(int((heard[k].start+heard[k].end)/2*SR) for k in(i,i+1))
-        # the longest quiet stretch between the middles of the two words
+        # the longest quiet stretch between the middles of the two words, or the quietest moment if she ran on
         best=(0,0)
         start=None
-        for k,q in enumerate([*(env[a:b]<.03*env.max()),False]):
-            if q and start is None:start=k
-            if not q and start is not None:
+        for k,e in enumerate([*(env[a:b]<.03*env.max()),False]):
+            if e and start is None:start=k
+            if not e and start is not None:
                 if k-start>best[1]-best[0]:best=(start,k)
                 start=None
-        if best[1]-best[0]<.04*SR:continue
-        A,B=a+best[0],a+best[1]
-        keep=min(int(.09*SR),(B-A)//2)
+        if best[1]==0:best=(int(np.argmin(env[a:b])),)*2 if b>a else (0,0)
+        out.append((COMMA if q[-1]==',' else JOKE if j==last else BEAT,a+best[0],a+best[1],q[-1]!=','))
+    return out
+
+def rushed(x,text,heard):
+    """how many thoughts she ran together"""
+    return sum(b-a<.05*SR for _,a,b,_ in joints(x,text,heard))
+
+def pauses(x,text,heard,share=1):
+    """every gap between two sentences the same length, a longer one before the last, and a small stop after a comma.
+    Also tells where each sentence starts"""
+    out=[]
+    marks=[0]
+    pos=0
+    for stop,A,B,end in joints(x,text,heard):
+        want=int(stop*share*SR)
+        if not end and B-A>=want:continue # she already took her time
+        keep=min(int(.09*SR),max(72,(B-A)//2))
+        x=x.copy()
         p=x[pos:A+keep].copy()
         p[-keep:]*=np.linspace(1,0,keep)
-        out+=[p,np.zeros(max(0,int((JOKE if j==len(ends)-1 else BEAT)*share*SR)-2*keep))]
-        x=x.copy()
+        out+=[p,np.zeros(max(0,want-2*keep))]
         x[B-keep:B]*=np.linspace(0,1,keep)
         pos=B-keep
-    return np.concatenate([*out,x[pos:]])
+        if end:marks.append(sum(map(len,out)))
+    return np.concatenate([*out,x[pos:]]),marks
+
+def spread(f):
+    """how much her voice goes up and down, in semitones"""
+    return float(np.subtract(*np.percentile(12*np.log2(f[f>0]),[95,5])))
+
+def lively(x,marks,text):
+    """more ups and downs when a line came out flat, and no two sentences in a row at the same height, the way people
+    talk: a question starts higher, and the joke at the end comes a little lower"""
+    import pyworld as pw
+    x=np.concatenate([x,np.zeros(1200)]).astype(np.float64)
+    f,t=pw.harvest(x,SR,f0_floor=80,f0_ceil=600)
+    f=pw.stonemask(x,f,t,SR)
+    note=12*np.log2(np.maximum(f,1))
+    more=np.clip(MELODY/spread(f),1,1.35)
+    said=re.split(r'(?<=[.?!]) |(?<=[.][.][.])',text)
+    ends=[*marks[1:],len(x)]
+    mid=np.median(note[f>0])
+    new=note.copy()
+    before=None
+    for i,(a,b) in enumerate(zip(marks,ends)):
+        at=(t*SR>=a)&(t*SR<b)
+        on=at&(f>0)
+        if on.sum()<10:continue
+        own=np.median(note[on])
+        up=0
+        if before is not None and abs(own-before)<1.2:
+            q=len(said)==len(marks) and said[i].endswith('?')
+            up=1.3 if q else -1 if i==len(marks)-1 else 1 if own>=before else -1
+        new[at]=mid+(own-mid)+up+(note[at]-own)*more
+        before=own+up
+    if more<1.03 and np.allclose(new,note):return x
+    f2=np.where(f>0,np.clip(2**(new/12),90,520),0)
+    return pw.synthesize(f2,pw.cheaptrick(x,f,t,SR),pw.d4c(x,f,t,SR),SR)
 
 def level(y,to=.17):
     """the same loudness for every line, without clipping"""
@@ -186,25 +243,29 @@ def pam(todo,urgent):
                 import torch
                 from qwen_tts import Qwen3TTSModel
                 m=Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-Base',device_map='cpu',dtype=torch.bfloat16)
-                me=m.create_voice_clone_prompt(ref_audio=os.path.join(ROOT,'tools/voices/pam.mp3'),ref_text=SAID)
+                her=lambda f:m.create_voice_clone_prompt(ref_audio=os.path.join(ROOT,'tools/voices',f),ref_text=SAID)[0]
+                me=[dataclasses.replace(her('pam.mp3'),ref_spk_embedding=her('pam-tone.mp3').ref_spk_embedding)]
                 def say(t,i):
                     torch.manual_seed(i+1)
                     long=int((3+len(t)*.1)*12.5) # 12.5 steps a second. Without a limit it sometimes never stops
+                    # she runs over some commas. With a full stop there she takes a breath, so every other try has those
+                    if i%2:t=re.sub(r', (?=(\S+ ){2})(?!\w+ (and|or) )',lambda q:'. ',t)
                     return trim(np.asarray(m.generate_voice_clone(text=t,language='English',voice_clone_prompt=me,max_new_tokens=long)[0][0],dtype=np.float64))
             best=(-9,None,'')
             for i in range(TAKES):
                 x=say(t,i)
-                got=' '.join(w.word.strip() for w in hear(x))
+                h2=hear(x)
+                got=' '.join(w.word.strip() for w in h2)
                 f=pw.harvest(x,SR,f0_floor=80,f0_ceil=600)[0]
                 off=abs(12*np.log2(np.median(f[f>0])/PITCH))
-                like=difflib.SequenceMatcher(None,words(t),words(got),False).ratio()-.04*max(0,off-2)-.5*(len(x)/SR>2.5+len(t)*.1)
+                like=difflib.SequenceMatcher(None,words(t),words(got),False).ratio()-.04*max(0,off-2)-.5*(len(x)/SR>2.5+len(t)*.1)-.04*rushed(x,t,h2)-.02*max(0,7-spread(f))
                 if like>best[0]:best=(like,x,got)
                 if like>.97:break
             x=best[1]
             sf.write(raw,x,SR)
             print(f'{h} {best[0]:.2f} {len(x)/SR:.1f}s, take {i+1}: {t} | {best[2]}',flush=True)
-        x=pauses(x,t,hear(x),HURRY if t in urgent else 1)
-        save(computer(x),f'{OUT}/{h}.mp3')
+        x,marks=pauses(x,t,hear(x),HURRY if t in urgent else 1)
+        save(computer(lively(x,marks,t)),f'{OUT}/{h}.mp3')
 
 def save(x,to):
     wav=f'/tmp/line-{os.path.basename(to)}.wav'
