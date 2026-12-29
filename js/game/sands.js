@@ -166,7 +166,7 @@ const SANDLIFE=(()=>{
       const a=i*2.4,r=1+i*.22,g=new T.SphereGeometry(.3,5,3,0,.9,1.1,.7);
       k.add(g,i%2?RED:TAN,.02,k.m(S(a)*r,.0,C(a)*r,hash(i,1)*2-1,a,hash(i,2)*2-1),0)
     }
-  }),mAnem,null,{});
+  }),null,null,{}); // clay stands still. No material of its own: the shared one that shows both sides, for the broken ones
 
   // columns from Atlantis: pale fluted stone, old gold, and a line of light that still works
   const PALE=(x,y,z)=>tint('#fff6e4',.72+.42*noise(x*1.7+y*2.1,z*1.7+y)-.16*Math.max(0,noise(x*5,z*5+y*3)-.5)),GOLD='#d2a552';

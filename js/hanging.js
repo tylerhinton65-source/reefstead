@@ -63,6 +63,19 @@ function twigs(k,x,y,z,r,seed,low){
     k.dk=undefined
   }
 }
+const fingers=(k,low,pot)=>{
+    const n=low?5:9;
+    for(let i=0;i<n;i++){
+      const a=i*2.4,q=i?pot?.16+.035*i:.32+.13*i:0,h=(i?5.4-.42*i:6.4)*(.85+.3*hash(i,3)),w=(pot?.23:.34)-.012*i,m=low?4:9,seg=low?6:11,b0=pot?i?.5+.1*i:0:.35+.3*hash(i,4),lx=S(a)*b0,lz=C(a)*b0,p=[];
+      for(let j=0;j<=m;j++){const t=j/m;p.push([w*(.72+.34*S(Math.min(1,t*1.06)*PI*.93)+.1*S(t*17+i)),h*t])}
+      p.push([w*.4,h+w*.5],[0,h+w*.66]);
+      const g=new T.LatheGeometry(p.map(e=>new T.Vector2(...e)),seg),P=g.attributes.position;
+      for(let v=0;v<P.count;v++){const y=P.getY(v)/h,b=1+.09*S(Math.atan2(P.getX(v),P.getZ(v))*4+y*11+i);P.setXYZ(v,P.getX(v)*b+lx*y*y*2,P.getY(v),P.getZ(v)*b+lz*y*y*2)}
+      g.computeVertexNormals();
+      k.add(g,(x,y)=>grey(.55+.6*y/h),.05,k.m(S(a)*q,-.15,C(a)*q),10);
+      if(!low)for(let j=0;j<26;j++){const y=.2+.78*(j+.5)/26,b=j*2.4,r=w*1.02;k.add(new T.ConeGeometry(.04,.08,5,1,true),grey(1.35),.14,k.m(S(a)*q+lx*y*y*2+S(b)*r,h*y-.15,C(a)*q+lz*y*y*2+C(b)*r,C(b)*1.3,0,-S(b)*1.3),10)}
+    }
+  };
 const L={
   // a curtain of weed over an edge: its top is at 0, it hangs about 5 down and out along +z
   drape:{sway:.0035,r:3,mk(k,low){
@@ -183,19 +196,9 @@ const L={
   // broad leaves in a tuft, to fill the gaps
   tuft:{r:1,sway:.02,mk(k,low){const n=low?9:20;for(let i=0;i<n;i++){const a=i*2.4,l=.75+hash(i,1)*.65;k.add(leaf(l,low?.32:.2,.95,low?2:4),grey(.75+hash(i,2)*.45),.02,k.m(S(a)*.08,-.05,C(a)*.08,.2+hash(i,3)*.55,a),19)}}},
   // pillar coral: a group of tall fingers, each a little bent, furry with small polyps
-  pillar:{r:4,mk(k,low){
-    const n=low?5:9;
-    for(let i=0;i<n;i++){
-      const a=i*2.4,q=i?.32+.13*i:0,h=(i?5.4-.42*i:6.4)*(.85+.3*hash(i,3)),w=.34-.012*i,m=low?4:9,seg=low?6:11,lx=S(a)*(.35+.3*hash(i,4)),lz=C(a)*(.35+.3*hash(i,4)),p=[];
-      for(let j=0;j<=m;j++){const t=j/m;p.push([w*(.72+.34*S(Math.min(1,t*1.06)*PI*.93)+.1*S(t*17+i)),h*t])}
-      p.push([w*.4,h+w*.5],[0,h+w*.66]);
-      const g=new T.LatheGeometry(p.map(e=>new T.Vector2(...e)),seg),P=g.attributes.position;
-      for(let v=0;v<P.count;v++){const y=P.getY(v)/h,b=1+.09*S(Math.atan2(P.getX(v),P.getZ(v))*4+y*11+i);P.setXYZ(v,P.getX(v)*b+lx*y*y*2,P.getY(v),P.getZ(v)*b+lz*y*y*2)}
-      g.computeVertexNormals();
-      k.add(g,(x,y)=>grey(.55+.6*y/h),.05,k.m(S(a)*q,-.15,C(a)*q),10);
-      if(!low)for(let j=0;j<26;j++){const y=.2+.78*(j+.5)/26,b=j*2.4,r=w*1.02;k.add(new T.ConeGeometry(.04,.08,5,1,true),grey(1.35),.14,k.m(S(a)*q+lx*y*y*2+S(b)*r,h*y-.15,C(a)*q+lz*y*y*2+C(b)*r,C(b)*1.3,0,-S(b)*1.3),10)}
-    }
-  }},
+  pillar:{r:4,mk:(k,low)=>fingers(k,low)},
+  // the same for a pot: its fingers start close together and lean out over the rim
+  cactus:{r:4,mk:(k,low)=>fingers(k,low,1)},
   // a stand of tall kelp
   kelp:{r:4,sway:.003,mk(k,low){
     const n=low?5:8;

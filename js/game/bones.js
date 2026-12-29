@@ -138,7 +138,7 @@ WILDS.bare=(x,z)=>bare0(x,z)*A.bare(x,z);
 
 // for the fish: the stone in her chest, and the skulls
 const cols=[{x:A.Mp.x,z:A.Mp.z,r:9.5,y:A.G0,h:11},{x:-81.5,z:-535.6,r:9,y:H(-81.5,-535.6),h:12},{x:-62,z:-486,r:6,y:H(-62,-486),h:5},{x:-145.3,z:-501,r:4.5,y:H(-145.3,-501),h:5}];
-const api={g,A,spare:[mVein,mGhostW],woken:false,now:false,get made(){return made},get rising(){return rise<LAST},
+const api={g,A,eye:A.eye,spare:[mVein,mGhostW],woken:false,now:false,get made(){return made},get rising(){return rise<LAST},
   solid:(x,y,z)=>A.near(x,z)&&A.solid(x,y,z)&&(site||=PLACES.sites.find(b=>b.t=='bones')),
   top:(x,z)=>A.top(x,z),
   columns:()=>Math.hypot(cam.position.x-X0,cam.position.z-Z0)<150?cols:none,

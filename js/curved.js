@@ -533,6 +533,12 @@ for(const id in PIECES){
   TABS.push(id)
 }
 Object.assign(FURNITURE.COST,COST);
-FURNITURE.TABS.round=['Made for round walls',...TABS];
+// each stands on the shelf where people look for it (GROUPS in js/game/catalog.js)
+const BED=['cbed','cnook','cward'],COOK=TABS.filter(t=>t.startsWith('ck')||t=='cisl'||t=='cbooth');
+Object.assign(FURNITURE.TABS,{
+  round:['Living room for round walls',...TABS.filter(t=>!BED.includes(t)&&!COOK.includes(t))],
+  roundbed:['Bedroom for round walls',...BED],
+  roundcook:['Kitchen for round walls',...COOK]
+});
 return{WALLS,PIECES,LIST:TABS,spot,flat,curl,put}
 })();

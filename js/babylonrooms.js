@@ -20,7 +20,8 @@ Object.assign(B.LOOKS,{
 
 /* ---------- small things ---------- */
 const pot=(x,y,z,s=1,c=CLAY,kd=47)=>{turn(k,[[0,0],[.26,0],[.36,.5],[.4,.52],[.4,.62],[.33,.62],[.3,.5],[0,.48]].map(p=>[p[0]*s,p[1]*s]),x,y,z,c,kd,14);post(x,z,.4*s,y,y+.6*s)};
-const potted=(kd,x,y,z,s,c,p=1,t=CLAY)=>{pot(x,y,z,p,t,t==CLAY?47:62);plant(kd,x,y+.5*p,z,s,c,'')};
+// a tall coral in a pot is the narrow kind
+const potted=(kd,x,y,z,s,c,p=1,t=CLAY)=>{pot(x,y,z,p,t,t==CLAY?47:62);plant(kd=='pillar'?'cactus':kd,x,y+.5*p,z,s,c,'')};
 const ball=(x,y,z,r,c,kd=47,glow=0)=>k.add(new T.SphereGeometry(r,small?7:12,small?5:8),c,glow,k.m(x,y,z),kd);
 const rope=(a,b,r=.03,c='#a98a5a')=>k.st(a,b,r,c,small?3:5);
 // how high the ceiling is right above a spot in a room, so that whatever hangs there really hangs from something
@@ -43,15 +44,6 @@ function bowl(x,y,z,y1,r,o={}){
   if(o.lit){shard(k,x,y+r*.5,z,.13*r+.05,.8*r,0,0,o.lit);lamp(x,y+r*.6,z,3.4,o.reach||13,o.lit,o.power||1.8)}
 }
 const tablet=(x,y,z,ry,s=1,c=CLAY)=>{box(k,.62*s,.1*s,.82*s,x,y,z,K.tone(c,x*7+z*3+y,.14),.035,47,ry);if(!small)for(let i=0;i<4;i++)k.at(x,y,z,ry,()=>box(k,.46*s,.012,.05*s,0,.052*s,(-.26+i*.17)*s,'#8a5232',.004,47))};
-// a clay duck: they were used as weights
-function duck(x,y,z,ry,s,c='#ffc93a'){
-  k.at(x,y,z,ry,()=>{
-    const e=(a,b,c1,r,sx,sy,sz,q=c)=>k.add(new T.SphereGeometry(r*s,small?9:18,small?7:12),q,0,k.m(a*s,b*s,c1*s,0,0,0,sx,sy,sz),47);
-    e(0,.42,0,.5,.9,.78,1.25);e(0,1,.42,.32,1,1,1);e(0,.55,-.62,.2,.9,.6,1.3);
-    k.add(new T.ConeGeometry(.14*s,.34*s,10).scale(1.5,1,.7),'#e8743a',0,k.m(0,.94*s,.8*s,PI/2),62);
-    for(const a of[-1,1]){e(a*.2,1.1,.66,.05,1,1,1,'#1c2440');e(a*.42,.5,-.05,.3,.35,.7,1.2)}
-  })
-}
 const cushion=(x,y,z,c,s=1,ry=0)=>k.add(new T.SphereGeometry(.5*s,small?8:14,small?5:8).scale(1,.36,1),c,0,k.m(x,y+.17*s,z,0,ry),47);
 const vineCeil=(x0,x1,z0,z1,y,n,seed,s=.5)=>{for(let i=0;i<n;i++){const x=mix(x0,x1,hash(i,seed)),z=mix(z0,z1,hash(seed,i));plant('drape',x,y,z,s*(.7+hash(i,seed+2)*.7),G[i%5],'',hash(i,seed+5)*TAU)}};
 const lampBowl=(x,y,z,y1,c=EMBER,reach=13,p=1.7)=>{y1=roof(x,y,z,y1);rope([x,y+.3,z],[x,y1,z],.03,GOLD);turn(k,[[0,-.22],[.3,-.12],[.42,.08],[.36,.08],[0,-.04]],x,y,z,GOLD,43,14);shard(k,x,y+.25,z,.17,.7,0,0,c);lamp(x,y+.3,z,3.6,reach,c,p)};
@@ -114,44 +106,95 @@ function pots(){ // x -38..-16, z 26.4..41.6. Doors: front -23.75, hall side z 3
   bowl(-31,y+4.6,31.4,y+7,.7,{kd:'fan',s:.6,pc:H[1][0]});bowl(-23,y+4.8,36.4,y+7.1,.75,{kd:'stag',s:.6,pc:H[0][2]});
   lampBowl(-27,y+5.1,34,y+7.55,EMBER,17,2.2)
 }
+// a bridge between the two doors upstairs of a room two floors high: across at x, from z0 to z1, hung from the ceiling
+function gallery(k,x,z0,z1,y){
+  const L=z1-z0,m=(z0+z1)/2,w=1.15;
+  blk(k,w*2,.16,L,x,y-.08,m,WOOD,0,0,0,.02,47);
+  for(let i=0;i<(small?0:Math.round(L/.5));i++)k.st([x-w,y+.012,z0+.5*i+.5],[x+w,y+.012,z0+.5*i+.5],.012,'#4a2f1c',3);
+  for(const s of[-1,1]){
+    const X=x+s*w;
+    blk(k,.24,.42,L,X,y-.14,m,BLUE,0,0,0,.05,62);
+    blk(k,.12,.12,L,X,y+1.02,m,GOLD,0,0,0,.03,43);
+    rope([X,y+.52,z0],[X,y+.52,z1],.03,GOLD);
+    for(let i=0;i<=8;i++){const z=mix(z0+.1,z1-.1,i/8);k.st([X,y,z],[X,y+1,z],.05,GOLD,6)}
+    // rods up to the ceiling, and a stepped bracket at both ends
+    for(const t of[.28,.72]){const z=mix(z0,z1,t);k.st([X,y+.9,z],[X,roof(X,y-4,z,y+6),z],.045,GOLD,6);ball(X,y+1.1,z,.1,GOLD,43)}
+    for(const[z,e]of[[z0,1],[z1,-1]]){blk(k,.5,.5,1.3,X-s*.1,y-.55,z+e*.62,YEL,0,0,0,.1,62);blk(k,.44,.5,.7,X-s*.1,y-1.02,z+e*.33,YEL,0,0,0,.1,62)}
+    block(X,m,.24,L,y-.3,y+1.06)
+  }
+  block(x,m,w*2,L,y-.3,y)
+}
+// how the great screw lies: from the basin in the front corner up to the tank on the back wall, and the gears at its foot
+const SCREW={x:-32.5,a:[14.1,BASE+1.55],b:[3.2,BASE+13],gear:.12};
+SCREW.l=Math.hypot(SCREW.a[0]-SCREW.b[0],SCREW.b[1]-SCREW.a[1]);
+SCREW.t=-Math.atan2(SCREW.a[0]-SCREW.b[0],SCREW.b[1]-SCREW.a[1]);
+SCREW.on=f=>[mix(SCREW.a[1],SCREW.b[1],f),mix(SCREW.a[0],SCREW.b[0],f)]; // y and z, f of the way up
+SCREW.axle=[SCREW.on(SCREW.gear)[0]+.98*C(SCREW.t),SCREW.on(SCREW.gear)[1]+.98*S(SCREW.t)];
 function screw(){
   // a blade that winds round a shaft: both of its sides are drawn
-  const q=new MODELS.Kit,L=17,N=small?80:170,r0=.24,r1=1.42,turns=6.5,p=[],n=[],u=[],ix=[];
+  const q=new MODELS.Kit,L=SCREW.l,N=small?80:170,r0=.24,r1=1.42,turns=6.5,p=[],n=[],u=[],ix=[];
   for(let i=0;i<=N;i++){const t=i/N,a=t*turns*TAU,y=(t-.5)*L*.97;for(const e of[0,1])for(const r of[r0,r1]){p.push(S(a)*r,y+(e?.045:-.045),C(a)*r);n.push(0,e?1:-1,0);u.push(r*3,t*40)}if(i){const v=i*4;ix.push(v-4,v,v-3,v-3,v,v+1, v-2,v-1,v+2,v+2,v-1,v+3)}}
   for(let i=0;i<=N;i++){const t=i/N,a=t*turns*TAU,y=(t-.5)*L*.97;for(const e of[-1,1]){p.push(S(a)*r1,y+e*.05,C(a)*r1);n.push(S(a),0,C(a));u.push(t*40,e)}if(i){const v=(N+1)*4+i*2;ix.push(v-2,v-1,v,v,v-1,v+1, v-2,v,v-1,v,v+1,v-1)}}
   put(q,geom(p,n,u,ix),'#d98a48',47);
-  put(q,new T.CylinderGeometry(.26,.26,L,small?8:14),WOOD,47);
-  for(const e of[-1,1])put(q,new T.CylinderGeometry(.42,.42,.5,small?8:14),GOLD,43,0,e*L/2,0);
+  put(q,new T.CylinderGeometry(.26,.26,L+1.2,small?8:14),WOOD,47);
+  for(const e of[-1,1])put(q,new T.CylinderGeometry(.42,.42,.4,small?8:14),GOLD,43,0,e*(L/2+.4),0);
+  // the big toothed ring round its foot
+  const y=(SCREW.gear-.5)*L;
+  q.add(new T.TorusGeometry(1.68,.15,8,small?24:48),'#9a6d42',0,q.m(0,y,0,PI/2),47);
+  for(let i=0;i<6;i++){const a=i/6*TAU;q.st([S(a)*.2,y,C(a)*.2],[S(a)*1.6,y,C(a)*1.6],.07,WOOD,5)}
+  for(let i=0;i<20;i++){const a=i/20*TAU;q.st([S(a)*1.68,y+.05,C(a)*1.68],[S(a)*1.68,y+.42,C(a)*1.68],.075,GOLD,6)}
   return q
 }
+// the wheel people walked in, on one long axle: from its bearing in the wall to a cage of rods that turns the ring on the screw
+const WHEELX=-20.5;
 function wheel(){
   const q=new MODELS.Kit,R=2.9;
   for(const e of[-.6,.6])q.add(new T.TorusGeometry(R,.13,6,small?20:44),WOOD,0,q.m(0,e,0,PI/2),47);
   for(let i=0;i<16;i++){const a=i/16*TAU;put(q,new T.BoxGeometry(.55,1.3,.09),i%2?WOOD:'#9a6d42',47,S(a)*R,0,C(a)*R,0,a);if(i%2==0)for(const e of[-.6,.6])q.st([0,e,0],[S(a)*R,e,C(a)*R],.07,WOOD,5)}
-  put(q,new T.CylinderGeometry(.26,.26,2.4,small?8:14),GOLD,43);
+  // the kit's y is minus x in the room
+  const y0=WHEELX+16.1,y1=WHEELX-SCREW.x-1.45,L=y1-y0,m=y1-.3;
+  put(q,new T.CylinderGeometry(.2,.2,L,small?8:14),WOOD,47,0,(y0+y1)/2,0);
+  for(const e of[-.8,.8])put(q,new T.CylinderGeometry(.34,.34,.24,small?8:14),GOLD,43,0,e,0);
+  for(const e of[-.32,.32])put(q,new T.CylinderGeometry(.9,.9,.12,small?14:28),'#9a6d42',47,0,m+e,0);
+  for(let i=0;i<10;i++){const a=i/10*TAU;q.st([S(a)*.76,m-.32,C(a)*.76],[S(a)*.76,m+.32,C(a)*.76],.075,GOLD,6)}
   return q
 }
 function works(){ // x -37..-16, z 0..16, two floors high. Doors: both ends at z 8, -27 at front and back, and upstairs at -26
-  const y=BASE,a=[-32.6,y+2.1,11.4],b=[-20.4,y+14,11.4],d=[b[0]-a[0],b[1]-a[1],0],l=Math.hypot(...d),t=-Math.atan2(d[0],d[1]),mid=a.map((v,i)=>(v+b[i])/2);
-  B.turning.push({kit:screw(),at:mid,m:new T.Matrix4().makeRotationZ(t),rate:.55},{kit:wheel(),at:[-32.2,y+4.1,3.6],m:new T.Matrix4().makeRotationZ(PI/2),rate:-.35});
-  bar(a,b,1.45);
-  // the trough it turns in
-  {const m=small?8:16,P=[],N=[],U=[],I=[];for(const e of[0,1])for(let i=0;i<=m;i++){const w=PI*(.98+i/m*1.04)-PI/2,r=e?1.72:1.54;for(const h of[-l/2,l/2]){P.push(-C(w)*r*1,h,S(w)*r);N.push(-C(w)*(e?1:-1),0,S(w)*(e?1:-1));U.push(i*.3,h)}if(i){const v=e*(m+1)*2+i*2;I.push(...(e?[v-2,v-1,v,v,v-1,v+1]:[v-2,v,v-1,v,v+1,v-1]))}}
-    const g=geom(P,N,U,I);g.rotateY(-PI/2);put(k,g,'#b9744a',47,...mid,0,0,t)}
-  for(const f of[.12,.63,.86]){const x=mix(a[0],b[0],f),h=mix(a[1],b[1],f)-1.6;for(const e of[-1,1])blk(k,.5,h-y,.5,x+.8,y+(h-y)/2,11.4+e*1.5,WOOD,0,0,0,.06,47);blk(k,.6,.5,3.7,x+.8,h,11.4,WOOD,0,0,0,.06,47);block(x+.8,9.9,.5,.5,y,h);block(x+.8,12.9,.5,.5,y,h)}
-  // the basin it drinks from and the tank it fills
-  blk(k,5.6,1.1,5.2,-33.6,y+.55,12.6,BLUE,0,0,0,.1,62);put(k,new T.PlaneGeometry(4.8,4.4),'#1f9c9c',46,-33.6,y+1.12,12.6,-PI/2,0,0,.12);block(-33.6,12.6,5.6,5.2,y,y+1.1);
-  blk(k,3.2,1.6,5,-17.7,y+12.3,11.4,BLUE,0,0,0,.1,62);put(k,new T.PlaneGeometry(2.6,4.3),'#1f9c9c',46,-17.7,y+13.12,11.4,-PI/2,0,0,.12);block(-17.7,11.4,3.2,5,y+11.5,y+13);
-  for(let i=0;i<3;i++)plant('drape',-19.4,y+13,9.8+i*1.6,.6+i*.15,G[i],'',-PI/2);
-  // the wheel people walked in, and what it stands on
-  for(const e of[-1.1,1.1]){blk(k,.4,4.3,.5,-32.2+e,y+2.1,2.2,WOOD,.33,0,0,.05,47);blk(k,.4,4.3,.5,-32.2+e,y+2.1,5,WOOD,-.33,0,0,.05,47)}
-  note((X,Y,Z)=>Math.abs(X+32.2)<.8&&Math.hypot(Y-y-4.1,Z-3.6)<3,-33.2,-31.2,.4,6.8);
-  // big wooden cogs on the wall, and buckets
-  for(const[x,h,r]of[[-19.4,9.6,1.5],[-21.7,8.2,1]]){put(k,new T.CylinderGeometry(r,r,.35,small?14:28),'#9a6d42',47,x,y+h,.35,PI/2);const n=Math.round(r*9);for(let i=0;i<n;i++){const w=i/n*TAU;blk(k,.2,.3,.34,x+S(w)*(r+.1),y+h+C(w)*(r+.1),.35,WOOD,0,0,-w,.03,47)}ball(x,y+h,.6,.22,GOLD,43)}
+  const y=BASE,q=SCREW,X=q.x,[my,mz]=q.on(.5),[ay,az]=q.axle,down=1.98/C(PI/4);
+  B.turning.push({kit:screw(),at:[X,my,mz],m:new T.Matrix4().makeRotationX(q.t),rate:-.3},{kit:wheel(),at:[WHEELX,ay,az],m:new T.Matrix4().makeRotationZ(PI/2),rate:.57});
+  bar([X,q.a[1],q.a[0]],[X,q.b[1],q.b[0]],1.45);bar([X+1.4,ay,az],[-16,ay,az],.22);
+  // the trough it turns in, open above, from over the gears up to the rim of the tank
+  {const m=small?6:12,P=[],N=[],U=[],I=[],h0=-q.l/2+q.l*.19,h1=q.l/2-.5;for(const e of[0,1])for(let i=0;i<=m;i++){const w=PI+(i/m-.5)*2.3,r=e?1.72:1.54;for(const h of[h0,h1]){P.push(S(w)*r,h,C(w)*r);N.push(S(w)*(e?1:-1),0,C(w)*(e?1:-1));U.push(i*.3,h)}if(i){const v=e*(m+1)*2+i*2;I.push(...(e?[v-2,v,v-1,v,v+1,v-1]:[v-2,v-1,v,v,v-1,v+1]))}}
+    put(k,geom(P,N,U,I),'#b9744a',47,X,my,mz,q.t);
+    // its edges, and hoops round it
+    k.at(X,my,mz,0,()=>{const o=k.o;k.o=o.clone().multiply(k.m(0,0,0,q.t));for(const e of[-1,1])blk(k,.22,h1-h0,.2,e*S(1.15)*1.63,(h0+h1)/2,-C(1.15)*1.63,WOOD,0,0,0,.03,47);for(let j=0;j<5;j++)k.add(new T.TorusGeometry(1.76,.08,5,small?10:22,2.3),GOLD,0,k.m(0,mix(h0+.2,h1-.2,j/4),0,-PI/2,0,PI*1.5-1.15),43);k.o=o})}
+  // what carries it: a trestle on the floor, then two beams out of the wall, each held up by a rod from the ceiling
+  {const[h,z]=q.on(.27),b=h-down;for(const e of[-1,1]){k.st([X+e*1.9,y,z],[X+e*1.45,b,z],.17,WOOD,8);block(X+e*1.7,z,.4,.4,y,b)}blk(k,3.7,.42,.5,X,b,z,WOOD,0,0,0,.05,47)}
+  for(const f of[.56,.84]){
+    const[h,z]=q.on(f),b=h-down;
+    blk(k,6.6,.42,.5,-33.75,b,z,WOOD,0,0,0,.05,47);block(-33.75,z,6.6,.5,b-.2,b+.2);
+    blk(k,.3,1.1,1,-36.86,b,z,YEL,0,0,0,.05,62);
+    k.st([X+1.85,b,z],[X+1.85,roof(X+1.85,y+4,z,y+16),z],.05,GOLD,6);ball(X+1.85,b-.02,z,.17,GOLD,43)
+  }
+  // the basin it drinks from, in the corner
+  blk(k,5.8,1.1,4.8,-34.1,y+.55,13.6,BLUE,0,0,0,.08,62);blk(k,6,.2,5,-34.05,y+1.08,13.55,YEL,0,0,0,.05,62);put(k,new T.PlaneGeometry(5,4),'#1f9c9c',46,-34.1,y+1.2,13.6,-PI/2,0,0,.12);block(-34.1,13.6,5.8,4.8,y,y+1.15);
+  // the tank it fills, on brackets in the back wall, and the pipe that takes the water on to the next floor
+  const ty=y+11.55;
+  blk(k,5.4,1.6,2.5,X,ty-.8,1.25,BLUE,0,0,0,.08,62);blk(k,5.6,.2,2.7,X,ty-.02,1.3,YEL,0,0,0,.05,62);put(k,new T.PlaneGeometry(4.7,1.9),'#1f9c9c',46,X,ty+.1,1.2,-PI/2,0,0,.12);block(X,1.25,5.4,2.5,ty-1.6,ty+.1);
+  for(const e of[-1,1]){blk(k,.42,.42,2.8,X+e*1.9,ty-1.8,1.4,WOOD,0,0,0,.05,47);k.st([X+e*1.9,ty-4,.1],[X+e*1.9,ty-1.9,2.3],.15,WOOD,7);blk(k,.8,.9,.3,X+e*1.9,ty-4,.12,YEL,0,0,0,.05,62)}
+  k.pipe([[X+2.6,ty-.8,.9],[X+3.3,ty-.8,.9],[X+3.65,ty-.45,.9],[X+3.7,ty+.4,.9],[X+3.7,y+16.3,.9]],.2,'#2f8fd8');
+  for(const h of[ty+.6,ty+3.6])k.add(new T.TorusGeometry(.24,.06,6,14),GOLD,0,k.m(X+3.7,h,.9,PI/2),43);
+  for(let i=0;i<3;i++)plant('drape',X-1.8+i*1.8,ty+.05,2.62,.42+i*.08,G[i],'',0);
+  // what the wheel and the axle run in
+  for(const e of[-1.15,1.15]){for(const s of[-1,1]){k.st([WHEELX+e,y,az+s*1.7],[WHEELX+e,ay+.1,az],.16,WOOD,7)}blk(k,.36,.6,.7,WHEELX+e,ay,az,GOLD,0,0,0,.08,43);blk(k,.4,.24,4,WHEELX+e,y+.12,az,WOOD,0,0,0,.04,47)}
+  {const x=X+3.6;for(const s of[-1,1])k.st([x,y,az+s*1.1],[x,ay-.1,az],.15,WOOD,7);blk(k,.4,.6,.66,x,ay,az,GOLD,0,0,0,.08,43)}
+  blk(k,.5,1.7,1.7,-16.2,ay,az,YEL,0,0,0,.08,62);blk(k,.3,.8,.8,-16.5,ay,az,GOLD,0,0,0,.06,43);
+  note((a,b,c)=>Math.abs(a-WHEELX)<.8&&Math.hypot(b-ay,c-az)<3.05,WHEELX-1,WHEELX+1,az-3.1,az+3.1);
+  gallery(k,-26,0,16,10);
   for(let i=0;i<5;i++)pot(-20.5+hash(i,3)*3,y,1.5+i*.9,.75+hash(i,5)*.4,'#8a5f3a');
-  potted('pillar',-18.4,y,14.2,.55,G[0],1.6,BLUE);potted('tree',-35.4,y,1.7,.65,H[0][2],1.4);
-  bowl(-28.5,y+10.2,5,y+15.6,.95,{n:4,kd:'plate',s:.4,pc:H[1][2],lit:EMBER,reach:19,power:2.6});
-  lampBowl(-21,y+7,5.4,y+15.4,EMBER,17,2)
+  potted('pillar',-23,y,1.6,.5,G[0],1.5,BLUE);potted('tree',-35.6,y,1.7,.65,H[0][2],1.4);
+  bowl(-21,y+10.6,4.6,y+15.6,.95,{n:4,kd:'plate',s:.4,pc:H[1][2],lit:EMBER,reach:19,power:2.6});
+  lampBowl(-29.2,y+6.2,8.2,y+15.4,EMBER,17,2.2)
 }
 function young(){ // x -27.1..-13.9, z -4..20, y 19. Doors: front, and the left side at z 8
   const y=19,X=-20.5;
@@ -224,7 +267,16 @@ function bedroom(){ // x -35..-13, z -31..-13, y 10. Doors: outer side z -22, ha
   table(k,-16.2,y,-30.1,3.6,1.2,.95,PALE);disc(k,-16.2,y+3,-30.98,0,1.15,'#9fe0e8');stool(k,-16.2,y,-28.4,WINE);
   for(let i=0;i<7;i++){const x=-17.6+i*.46;turn(k,[[0,0],[.09,0],[.13,.14],[.05,.26],[.08,.34],[0,.34]],x,y+.95,-30.2+hash(i,3)*.35,[AQUA,'#ff9fd0',GOLD,'#c9a7ff'][i%4],i%4==2?43:46,10)}
   // a harp taller than she was
-  k.at(-32,y,-28.4,.7,()=>{const P=[[0,.2,0],[-.9,1.2,0],[-1.1,2.4,0],[-.5,3.5,0]];k.pipe(P,.12,WOOD);k.pipe([[0,.2,0],[1.1,.35,0],[1.5,.5,0]],.16,GOLD);const neck=new T.CatmullRomCurve3(P.map(p=>new T.Vector3(...p)));for(let i=0;i<11;i++){const t=i/10,a=[mix(.1,1.45,t),.36+.14*t,0],b=neck.getPoint(.36+.62*t).toArray();k.st(a,b,.012,'#ffe6b0',3)}ball(-.5,3.5,0,.2,GOLD,43)});post(-32,-28.4,.8,y,y+3);
+  k.at(-32,y,-28.4,.7,()=>{
+    // it stands upright: a straight gold pillar, a slanting sound box, and a curved neck that joins the two. Every string runs from one to the other
+    const box0=t=>.42+2.4*t,neck=t=>mix(3.5,2.95,t)-.34*S(PI*t),X=t=>mix(1,-.75,t),l=Math.hypot(1.75,2.53);
+    blk(k,2,.26,.95,.4,.13,0,WOOD,0,0,0,.08,47);
+    turn(k,[[.2,0],[.2,.14],[.1,.24],[.085,1.6],[.1,3.1],[.19,3.25],[.12,3.4],[.17,3.62],[0,3.8]],1.06,.2,0,GOLD,43,14);
+    put(k,new T.CylinderGeometry(.13,.27,l,small?8:16),WOOD,47,.125,.42+1.26,-.0,0,0,Math.atan2(1.75,2.53));
+    k.pipe([1,.75,.5,.25,0].map(e=>[X(e),neck(e)+.06,0]),.12,WOOD);
+    ball(-.75,2.98,0,.17,GOLD,43);
+    for(let i=0;i<14;i++){const t=.07+i/13*.86;k.st([X(t),box0(t)+.05,0],[X(t),neck(t)+.03,0],i%4?.016:.022,i%4?'#ffe6b0':'#ff8a6a',3)}
+  });post(-32,-28.4,.8,y,y+3);
   chest(k,-33,y,-16,.4);
   // a game of twenty squares, stopped in the middle. Archaeologists found one like it in Ur, with the rules
   table(k,-29.6,y,-18.4,1.7,2.6,.7,WOOD);
@@ -266,17 +318,17 @@ function cloud(){ // x -17..17, z -16..8, y 28, round the shaft. Doors: both sid
 
 /* ---------- behind the falling sand ---------- */
 function grotto(){ // x -8..8, z -39..-24
-  const y=BASE;
+  const y=BASE,CHESTS=[[-5.8,-28,1.2],[5.8,-29,-1.2],[-5.4,-35.4,1],[5.9,-34.6,-1.3]],clear=(x,z,r)=>CHESTS.every(q=>Math.hypot(q[0]-x,q[1]-z)>r);
   // the king's other garden: a tree of gold, with stones for fruit, that never needed water
   turn(k,[[2.6,0],[2.6,.3],[2.1,.4],[1.9,.9],[2,1.05],[0,1.05]],0,y,-31.5,'#6f6890',47,30);post(0,-31.5,2.2,y,y+1);
   const tips=[],grow=(p,d,l,r,n,s)=>{const q=p.map((v,i)=>v+d[i]*l);put(k,new T.CylinderGeometry(r*.68,r,l*1.04,small?6:10),GOLD,43,...p.map((v,i)=>(v+q[i])/2),...(e=>[e.x,e.y,e.z])(new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(...d)))));if(!n){tips.push(q);return}for(let i=0;i<3;i++){const a=s*2+i*TAU/3,v=[d[0]*.6+S(a)*.75,d[1]*.55+.32,d[2]*.6+C(a)*.75],m=Math.hypot(...v);grow(q,v.map(e=>e/m),l*.68,r*.62,n-1,s*3+i+1)}};
   grow([0,y+1,-31.5],[.05,.998,.03],1.75,.2,2,1);bar([0,y+1,-31.5],[0,y+3.4,-31.5],.35);
   tips.forEach((q,i)=>{for(let j=0;j<(small?3:7);j++)k.add(HANGKIT.leaf(.46,.2,.6,2),GOLD,0,k.m(q[0],q[1],q[2],.9+.4*S(j),j*TAU/7),43);const c=['#ff4f6a','#5fe0ff','#c98aff','#7dffb0'][i%4];put(k,new T.IcosahedronGeometry(.14,0),c,46,q[0],q[1]-.24,q[2],0,i,0,.2)});
   // crystals and glowing coral along the walls
-  for(let i=0;i<(small?20:46);i++){const a=(i/46*1.86+.57)*PI,w=hash(i,1),x=S(a+PI)*(7.2-w),z=-31.5+C(a+PI)*(6.9-w);if(Math.abs(x)<2.3)continue;const h=.7+hash(i,2)*2.3;shard(k,x,y+h*.35,z,.16+hash(i,3)*.22,h,(hash(i,4)-.5)*.5,(hash(i,5)-.5)*.5,['#7fe6ff','#c9a7ff','#ff9fe0'][i%3]);if(i%5==0)post(x,z,.5,y,y+h)}
-  for(let i=0;i<14;i++){const s=i%2?1:-1,x=s*(4.6+hash(i,8)*2.2),z=-37.4+hash(8,i)*11.8;plant(['stag','vase','brain','tuft'][i%4],x,y,z,.5+hash(i,9)*.5,['#8fd8ff','#d8a0ff','#ff9fe0','#9fffd8'][(i>>1)%4],'')}
+  for(let i=0;i<(small?20:46);i++){const a=(i/46*1.86+.57)*PI,w=hash(i,1),x=S(a+PI)*(7.2-w),z=-31.5+C(a+PI)*(6.9-w);if(Math.abs(x)<2.3||!clear(x,z,1.75))continue;const h=.7+hash(i,2)*2.3;shard(k,x,y+h*.35,z,.16+hash(i,3)*.22,h,(hash(i,4)-.5)*.5,(hash(i,5)-.5)*.5,['#7fe6ff','#c9a7ff','#ff9fe0'][i%3]);if(i%5==0)post(x,z,.5,y,y+h)}
+  for(let i=0;i<14;i++){const s=i%2?1:-1,x=s*(4.6+hash(i,8)*2.2),z=-37.4+hash(8,i)*11.8;if(clear(x,z,1.9))plant(['stag','vase','brain','tuft'][i%4],x,y,z,.5+hash(i,9)*.5,['#8fd8ff','#d8a0ff','#ff9fe0','#9fffd8'][(i>>1)%4],'')}
   for(let i=0;i<7;i++){const x=i==3?-2.9:-4.8+i*1.6;plant('beads',x,roof(x,y,-31)-.1,-36.4+(i%3)*3.6,.75+hash(i,3)*.35,['#9fe8ff','#e0b8ff','#ffb8e8'][i%3],'',i)}
-  for(let i=0;i<4;i++)chest(k,[-5.8,5.8,-5.4,5.9][i],y,[-28,-29,-35.4,-34.6][i],[1.2,-1.2,1,-1.3][i]);
+  for(const[x,z,ry]of CHESTS)chest(k,x,y,z,ry);
   lamp(0,y+4.6,-31.5,5,14,'#c8b8ff',2.4);lamp(0,y+1.6,-36.5,0,8,'#7fe6ff',1.6)
 }
 
@@ -291,7 +343,8 @@ function beer(){ // x 16..38, z 26.4..41.6. Doors: front 23.75, hall side z 34, 
   // beer was drunk from the big jar, with straws as long as an arm, and with company
   const jx=27,jz=34.4;
   turn(k,[[0,0],[.5,0],[1.05,.9],[1.1,1.4],[.8,2],[.6,2.15],[.72,2.35],[.55,2.35],[.45,2.1],[0,2]],jx,y+.3,jz,'#d08a52',47,26);k.add(new T.TorusGeometry(1.5,.16,8,small?18:34),WOOD,0,k.m(jx,y+.3,jz,PI/2),47);post(jx,jz,1.1,y,y+2.5);
-  for(let i=0;i<5;i++){const a=i/5*TAU+.3,x=jx+S(a)*2.35,z=jz+C(a)*2.35;stool(k,x,y,z,[WINE,TEAL,'#e0a03a'][i%3]);k.st([jx+S(a)*.2,y+2.1,jz+C(a)*.2],[jx+S(a)*1.45,y+3.05,jz+C(a)*1.45],.035,'#e8d080',5)}
+  for(let i=0;i<5;i++){const a=i/5*TAU+.3,x=jx+S(a)*2.35,z=jz+C(a)*2.35;stool(k,x,y,z,[WINE,TEAL,'#e0a03a'][i%3]);k.pipe([[.12,2.45],[.34,2.86],[.62,3.06],[1,3.1],[1.5,3.02]].map(q=>[jx+S(a)*q[0],y+q[1],jz+C(a)*q[0]]),.032,'#e8d080')}
+  put(k,new T.CylinderGeometry(.56,.56,.06,small?12:24),'#f4e2b0',47,jx,y+2.6,jz);
   // jars in a row in their stand
   blk(k,1.2,.8,7,36.9,y+.4,36.8,'#b9744a',0,0,0,.08,61);block(36.9,36.8,1.2,7,y,y+2);
   for(let i=0;i<6;i++)jar(k,36.9,y+.7,34+i*1.12,.82,i*3+1);
@@ -317,14 +370,26 @@ function seeds(){ // x 16..37, z 0..16, two floors high. Doors: both ends z 8, 2
   for(const[a,b]of[[16.8,24.2],[29.8,36.2]]){wall(a,b,0,1,y+.4,7);wall(a,b,16,-1,y+.4,7)}
   // ladders
   for(const[x,z,s]of[[22,1.9,1],[32,14.1,-1]]){for(const e of[-.35,.35])k.st([x+e,y,z],[x+e,y+7,z-s*.95],.06,WOOD,6);for(let i=1;i<10;i++)k.st([x-.35,y+i*.7,z-s*.095*i],[x+.35,y+i*.7,z-s*.095*i],.045,WOOD,5)}
-  // a round table where they were sorted
-  const X=26.5,Z=8;turn(k,[[1.2,0],[.9,.2],[.5,.5],[.5,.8],[1.9,.92],[2.1,1],[2.1,1.12],[0,1.12]],X,y,Z,PALE,47,30);post(X,Z,2,y,y+1.1);
-  for(let i=0;i<9;i++){const a=i/9*TAU,q=1.45;plate(k,X+S(a)*q,y+1.12,Z+C(a)*q);for(let j=0;j<6;j++)ball(X+S(a)*q+.09*S(j*2.4),y+1.19,Z+C(a)*q+.09*C(j*2.4),.045,['#5a3018','#e8d080','#c8563a','#3a6a3a'][i%4])}
-  // the biggest seed of all, in the middle. It has been thinking about it for 2,500 years
-  k.add(new T.SphereGeometry(.62,small?14:28,small?10:18).scale(1,1.25,.9),'#8a5232',0,k.m(X,y+1.85,Z),47);k.pipe([[X,y+2.55,Z],[X+.05,y+2.85,Z],[X+.16,y+3.05,Z]],.05,LEAF);for(const e of[-1,1])k.add(HANGKIT.leaf(.42,.24,.7,3),LEAF,.15,k.m(X+.14,y+3,Z,.8,e*1.5),47);
-  lamp(X,y+4.2,Z,0,12,'#ffe6b8',1.7);
+  // the sorting table: a bowl of seeds for every kind
+  const X=26.5,Z=8;turn(k,[[1.3,0],[1,.2],[.5,.5],[.5,.75],[2.2,.92],[2.35,1],[2.35,1.12],[0,1.12]],X,y,Z,'#a86a42',47,30);post(X,Z,2.2,y,y+1.1);
+  k.add(new T.TorusGeometry(2.35,.07,6,small?24:48),GOLD,0,k.m(X,y+1.06,Z,PI/2),43);
+  const SEED=['#5a3018','#f0d060','#d8482a','#3f7a3a','#f4ead0'];
+  for(let i=0;i<8;i++){
+    const a=i/8*TAU,x=X+S(a)*1.72,z=Z+C(a)*1.72;
+    turn(k,[[0,0],[.2,0],[.42,.2],[.44,.26],[.37,.24],[0,.12]],x,y+1.12,z,i%2?BLUE:'#e8c890',62,small?10:18);
+    for(let j=0;j<(small?6:13);j++){const q=.1*Math.sqrt(j);k.add(new T.SphereGeometry(.075,7,5).scale(.8,.7,1.35),SEED[i%5],0,k.m(x+S(j*2.4)*q,y+1.4-.02*Math.sqrt(j),z+C(j*2.4)*q,0,j),47)}
+  }
+  // the biggest seed of all, planted in the middle in a glazed pot of soil. It has been thinking about it for 2,500 years, and now it has two leaves
+  turn(k,[[0,0],[.5,0],[.62,.1],[.95,.55],[1.02,.6],[1.02,.72],[.9,.72],[.86,.6],[0,.6]],X,y+1.12,Z,BLUE,62,32);
+  put(k,new T.CylinderGeometry(.88,.88,.06,small?14:28),'#4a3524',47,X,y+1.76,Z);
+  k.add(new T.SphereGeometry(.6,small?14:28,small?10:18).scale(1,.95,.86),'#8a4f2c',0,k.m(X,y+2,Z,0,.4),47);
+  for(let i=0;i<6;i++){const a=i/6*PI+.4;k.pipe([-1,-.5,0,.5,1].map(t=>[X+S(a)*t*.56*.99,y+2+.585*Math.sqrt(Math.max(0,1-t*t)),Z+C(a)*t*.5*.99]),.018,'#5e3218')}
+  k.pipe([[X,y+2.5,Z],[X+.04,y+2.95,Z],[X-.03,y+3.35,Z],[X,y+3.6,Z]],.06,LEAF);
+  for(const[a,b,h]of[[0,1.1,3.55],[PI,1,3.5],[1.6,.55,3.62],[4.7,.5,3.62]])k.add(HANGKIT.leaf(b,b*.5,.5,small?3:6),LEAF,.06,k.m(X,y+h,Z,.75,a),47);
+  lamp(X,y+5.6,Z,0,12,'#ffe6b8',.9);
+  gallery(k,26,0,16,10);
   // seed pods that hang like lanterns
-  for(let i=0;i<9;i++){const a=i*2.4,q=2+i*.55,x=X+S(a)*q*1.05,z=Z+C(a)*q*.62,h=y+8.2+hash(i,3)*3.4;rope([x,h+.5,z],[x,roof(x,y,z),z],.025);k.add(new T.SphereGeometry(.4,small?8:12,small?6:10).scale(1,1.45,1),['#ffb84a','#ff8a5a','#ffd98a'][i%3],.35,k.m(x,h,z),46);if(i%4==0)lamp(x,h,z,3.6,15,EMBER,2)}
+  for(let i=0;i<9;i++){const a=i*2.4,q=2+i*.55,x0=X+S(a)*q*1.05,x=Math.abs(x0-26)<2?26+(x0<26?-2.1:2.1):x0,z=Z+C(a)*q*.62,h=y+8.2+hash(i,3)*3.4;rope([x,h+.5,z],[x,roof(x,y,z),z],.025);k.add(new T.SphereGeometry(.4,small?8:12,small?6:10).scale(1,1.45,1),['#ffb84a','#ff8a5a','#ffd98a'][i%3],.35,k.m(x,h,z),46);if(i%4==0)lamp(x,h,z,3.6,15,EMBER,2)}
   potted('pillar',35.2,y,5.2,.5,G[1],1.4,BLUE);potted('pillar',35.2,y,10.9,.5,G[2],1.4,BLUE)
 }
 function bath(){ // x 14..40, z -35..-13. Doors: outer side z -24, hall side z -14.6, front 27
@@ -333,10 +398,9 @@ function bath(){ // x 14..40, z -35..-13. Doors: outer side z -24, hall side z -
     blk(k,W+1.8,.18,1.2,cx,y+1.36,cz+s*(D/2+.2),YEL,0,0,0,.05,62);blk(k,1.2,.18,D-.7,cx+s*(W/2+.2),y+1.36,cz,YEL,0,0,0,.05,62)}
   put(k,new T.PlaneGeometry(W,D),'#137482',46,cx,y+1.05,cz,-PI/2,0,0,0);block(cx,cz,W+1.6,D+1.6,y,y+1.05);
   for(let i=0;i<3;i++){const h=.36*(3-i);blk(k,5,h,.62,cx,y+h/2,cz+D/2+.95+i*.6,PALE,0,0,0,.05,61);block(cx,cz+D/2+.95+i*.6,5,.62,y,y+h)}
-  // the smallest rule of a royal bath: the duck goes first
-  duck(24.4,y+.98,-26.2,.9,1.5);duck(31.2,y+1.02,-29,-.6,.55,'#5fb8e8');duck(30.2,y+1.02,-27.7,-.4,.4,'#e87a5a');duck(29.4,y+1.02,-26.6,-.3,.3,'#8ad06a');
-  // golden lions let the water in
-  for(const s of[-1,0,1]){const x=cx+s*5;ISHTAR.beast(k,'lion',x,y+2.6,-34.97,0,s>0?-1:1,.95);turn(k,[[0,-.3],[.24,-.2],[.34,.05],[.27,.05],[0,-.05]],x,y+2,-34.6,GOLD,43,14)}
+  // golden lions walk along the wall behind the water, on a ledge at eye height
+  blk(k,17,.26,.7,cx,y+1.02,-34.7,YEL,0,0,0,.05,62);blk(k,17,1,.5,cx,y+.5,-34.76,DEEP,0,0,0,.05,62);
+  for(const e of[-1,0,1])ISHTAR.beast(k,'lion',cx+e*5.2,y+1.18,-34.97,0,e>0?-1:1,1.05);
   for(const a of[-1,1])for(const b of[-1,1])pillar(k,cx+a*(W/2+1.9),y,cz+b*(D/2+1.4)+(b<0?.5:0),.42,6.1-(b<0?1.6:0));
   // towels, oil, and a bench
   bench(k,17.2,y,-29,4,PI/2);block(17.2,-29,.6,4,y,y+.55);for(let i=0;i<8;i++)box(k,.55,.17,.75,17.2,y+.66+(i%4)*.18,-30+(i>>2)*1.2,[LINEN,'#e8a0b0','#a8d8d0'][i%3],.06);
@@ -355,7 +419,7 @@ function feast(){ // on the LEFT, one floor up: x -35..-16, z 21.6..32.4, y 10. 
   // the head of the table, for somebody who did not like to look up at people
   for(let i=0;i<6;i++)cushion(-33.3,y+.05+i*.3,z,['#e0a03a',WINE,TEAL][i%3],1.25-.05*i,i);post(-33.3,z,.6,y,y+1.9);
   for(let i=0;i<4;i++){const x=-30.9+i*2.1;turn(k,[[.3,0],[.1,.12],[.1,.22],[.5,.36],[.62,.5],[.55,.5],[0,.34]],x,y+.72,z,GOLD,43,18);for(let j=0;j<11;j++){const a=j*2.4,q=.09*Math.sqrt(j)*1.2;ball(x+S(a)*q,y+1.2+.09*(3-Math.sqrt(j)),z+C(a)*q,.11,[['#b02a40','#d8483a'],['#6a3a8a','#8a4aa8'],['#e8a030','#f0c040'],['#8a5a30','#a06a3a']][i][j%2])}}
-  for(let i=0;i<8;i++){const x=-34+i*2.35;for(const e of[-1,1])if(Math.abs(x+(e>0?22.8:26))>2.3)plant('drape',x,y+4.5,z+.4+e*5.3,.62+hash(i,e+3)*.3,G[(i+e+5)%5],'',e>0?PI:0)}
+  for(let i=0;i<8;i++){const x=-34+i*2.35;for(const e of[-1,1])if(Math.abs(x+(e>0?22.8:26))>2.3&&!(e>0&&Math.abs(x+32.7)<3))plant('drape',x,y+4.5,z+.4+e*5.3,.62+hash(i,e+3)*.3,G[(i+e+5)%5],'',e>0?PI:0)}
   for(let i=0;i<9;i++)plant('beads',-33+i*2,roof(-26,y,z+(i%3-1)*1.4)-.1,z+(i%3-1)*1.4,.46,['#ffe0a0','#ffb8d0','#ffd0a0'][i%3],'',PI/2);
   jar(k,-17.4,y,22.8,.9,4);jar(k,-18.5,y,22.6,.7,7);potted('tree',-34,y,22.8,.6,H[2][0],1.2,BLUE);potted('tree',-17.6,y,31.3,.55,H[2][3],1.2,BLUE);
   lamp(-30.6,y+3.4,z,4.2,12,'#ffd09a',1.8);lamp(-24,y+3.4,z,4.2,12,'#ffd09a',1.8)
@@ -398,7 +462,8 @@ function stars(){ // x 13..35, z -31..-13, y 10. Doors: outer side z -22, hall s
   // somewhere to lie down and look up
   for(let i=0;i<9;i++)cushion(X+S(i*2.4)*.32*Math.sqrt(i)*1.3,y+.04,Z+C(i*2.4)*.32*Math.sqrt(i)*1.3,[NAVY,'#5a4a9a','#e0b04a',TEAL][i%4],1.05,i);
   table(k,15,y,-28.6,1.6,3.6,.95,WOOD);for(let i=0;i<7;i++)tablet(15+(hash(i,1)-.5)*.6,y+1.01+(i%3)*.105,-29.8+(i%4)*.75,hash(i,2)-.5);
-  K.telescope(k,31.6,y,-28,2.5);post(31.6,-28,.7,y,y+2);
+  // it looks out through the window in the back wall
+  K.telescope(k,30,y,-27.7,PI,.1);
   lamp(33,y+3,-17,0,10,'#a8c0ff',1.5)
 }
 function king(){ // x 13.9..27.1, z -4..20, y 19. Doors: front, and the right side at z 8
@@ -415,7 +480,7 @@ function king(){ // x 13.9..27.1, z -4..20, y 19. Doors: front, and the right si
   }
   box(k,.9,.08,1.1,X+1.7,y+1.05,Z,GOLD,.02,43);tablet(X+1.7,y+1.15,Z,.1,.95);
   tablet(X-.1,y+1.05,Z+.1,.05,1.05,'#e0a070');k.st([X+.45,y+1.06,Z+.3],[X+.75,y+1.1,Z-.2],.03,'#e8d080',5);
-  duck(X+.95,y+1,Z-.55,.4,.22);cup(k,X-.75,y+1,Z-.5);
+  cup(k,X-.75,y+1,Z-.5);
   // in the greatest garden in the world, the one plant he had to water himself
   pot(X+3.9,y,Z-2,1.3,BLUE,62);k.pipe([[X+3.9,y+.7,Z-2],[X+3.95,y+1.4,Z-2],[X+4.25,y+1.75,Z-1.9],[X+4.7,y+1.5,Z-1.8]],.05,'#7a5a3a');for(let i=0;i<4;i++)k.add(HANGKIT.leaf(.5,.2,1.2,3),'#8a6a3a',0,k.m(X+4+.2*i,y+1.5+.08*i-.04*i*i,Z-1.95,2.5,i*1.7),47);for(let i=0;i<5;i++)k.add(HANGKIT.leaf(.4,.18,.3,1),'#8a6a3a',0,k.m(X+3.6+i*.32,y+.04+.01*i,Z-1.1+hash(i,5)*.5,PI/2-.1,i*2),47);
   // shelves of what was already decided
