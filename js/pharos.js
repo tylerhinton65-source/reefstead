@@ -20,14 +20,23 @@ function platform(k){
   blk(k,28,14,28,0,-7,0,SAND,0,0,0,.2);blk(k,26,.5,26,0,.02,0,PALE,0,0,0,.12);block(0,0,28,28,-16,.02);block(0,0,26,26,-1,.27);
   put(k,(()=>{const g=new T.PlaneGeometry(25,25);g.rotateX(-PI/2);const p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<4;i++)u.setXY(i,p.getX(i),p.getZ(i));return g})(),PALE,44,0,.29,0);
   for(const a of[-1,1])for(const b of[-1,1]){stand(k,a*11.4,.2,b*11.4,1.7,2.4);const[g]=dolphinG();k.add(g.scale(1.15,1.15,1.15),GOLD,0,k.m(a*11.4,3.32,b*11.4,0,a*b*.8+(b>0?PI:0),0),43);post(a*11.4,b*11.4,1.1,2.4,4.4)}
-  for(const s of[-1,1])brazier(k,s*4.6,.27,12,.8,14,EMBER,2.8);
+  for(const s of[-1,1])brazier(k,s*4.6,.27,12,.8,14,EMBER,1.7);
   // the ramp up from the mole
   for(let i=0;i<4;i++){blk(k,6.4,.3,.62,3,-.15-i*.27,14.2+i*.6,PALE);block(3,14.2+i*.6,6.4,.62,-2,-i*.27)}
 }
 const at0=[0,0];
 function square(k){
   const c=SAND,w=W;
-  blk(k,w*2+2.4,1.5,w*2+2.4,0,.4,0,DARK,0,0,0,.14);blk(k,w*2+1.5,.7,w*2+1.5,0,1.4,0,PALE,0,0,0,.12);
+  // two courses of stone round its foot, on the outside only and open at the door
+  const foot=(out,h,y,col)=>{
+    const t=out+.1,m=w+out-t/2,l=w+out-2.15;
+    blk(k,w*2+out*2,h,t,0,y,-m,col,0,0,0,.12);block(0,-m,w*2+out*2,t,0,y+h/2);
+    for(const s of[-1,1]){
+      blk(k,t,h-.03,w*2,s*m,y,0,col,0,0,0,.12);block(s*m,0,t,w*2,0,y+h/2);
+      blk(k,l,h,t,s*(2.15+l/2),y,m,col,0,0,0,.12);block(s*(2.15+l/2),m,l,t,0,y+h/2)
+    }
+  };
+  foot(1.2,1.5,.1,DARK);foot(.75,.7,1.1,PALE);
   const win=[[4.4,1.5,2.8,1.8],[w*2-4.4,1.5,2.8,1.8]];
   for(let i=0;i<4;i++){
     const y=i*UP,f=i?[[w,1.9,3.2,1.6],...win]:[[w,3.4,5]],o={out:1,c,t:1.1};
