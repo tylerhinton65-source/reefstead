@@ -57,7 +57,7 @@ const CORALS=[],keepCoral=()=>{const d=decor.at(-1);CORALS.push([d.im.geometry,d
  const tubes=n=>kit(k=>{for(let i=0;i<9;i++){const a=i*2.4,r=.35+i*.13,h=1+hash(i,3)*1.7,S=Math.sin(a),C=Math.cos(a),M=k.m(S*r,-.1,C*r,C*.15,0,-S*.15);k.add(new T.LatheGeometry([[.17,0],[.2,h*.4],[.27,h*.8],[.33,h],[.3,h+.05],[.24,h],[.2,h*.75],[.1,h*.5]].map(p=>new T.Vector2(...p)),n),W,.05,M,10);if(n>10)k.add(new T.TorusGeometry(.3,.035,5,n),W,.5,M.clone().multiply(k.m(0,h+.03,0,PI/2)),10)}},10);
  scatter(tubes(8),mRock,200,(x,z)=>fbm(x*.07,z*.07+30)>.55,[.5,1.7],['#5fd0e6','#8f7bf0','#ffb14d','#58d3a4','#e86fd0'],1,230,tubes(20),2);keepCoral();
  const table=n=>kit(k=>{for(const[x,y,z,r]of[[0,1.3,0,1.5],[.9,2,.4,1.05],[-.7,.8,.6,.95]]){k.cy(.13,.3,y+.2,x*.6,y/2,z*.6,W,0,n>16?12:7);const g=new T.LatheGeometry([[0,-.12],[r*.5,-.06],[r*.8,.02],[r,.1],[r*1.03,.16],[r*.95,.19],[r*.6,.12],[0,.06]].map(p=>new T.Vector2(...p)),n),p=g.attributes.position;for(let i=0;i<p.count;i++){const X=p.getX(i),Z=p.getZ(i),a=Math.atan2(X,Z),q=Math.hypot(X,Z)/r,f=1+q*(.1*Math.sin(a*5+x)+.05*Math.sin(a*11));p.setX(i,X*f);p.setZ(i,Z*f);p.setY(i,p.getY(i)+q*q*.07*Math.sin(a*7+z*4))}g.computeVertexNormals();k.add(g,W,.05,k.m(x,y,z));if(n>16)for(let i=0;i<46;i++){const t=Math.sqrt(i/46)*r*.92;k.add(new T.ConeGeometry(.045,.17,5),W,.25,k.m(x+Math.sin(i*2.4)*t,y+.17,z+Math.cos(i*2.4)*t))}}},10);
- scatter(table(14),mRock,140,(x,z,y)=>y>-12&&fbm(x*.06+15,z*.06+3)>.56,[.6,1.7],['#d9a45f','#c4738a','#7aa6a0','#b7a24c'],1,260,table(34),2);
+ scatter(table(14),mRock,140,(x,z,y)=>y>-12&&fbm(x*.06+15,z*.06+3)>.56,[.6,1.7],['#d9a45f','#c4738a','#7aa6a0','#b7a24c'],1,260,table(34),2);decor.at(-1).im.geometry.userData.crown='table';
  const fanG=q=>kit(k=>{const fan=(x,y,a,l,d)=>{const X=x+Math.sin(a)*l,Y=y+Math.cos(a)*l;k.st([x,y,0],[X,Y,Math.sin(d*3+a)*.08],q?.007+.009*d:.02+.018*d,W,q?6:3,.12);if(d)for(const e of[-.5,0,.5])fan(X,Y,a+e*(.9+hash(d,e)*.3),l*.7,d-1)};fan(0,0,-.35,.8,q?4:3);fan(0,0,.35,.8,q?4:3);fan(0,0,0,.95,q?4:3)},10);
  scatter(fanG(0),mRock,130,(x,z,y)=>fbm(x*.08+40,z*.08)>.58,[.7,1.6],['#ff6fa0','#a56bf0','#ff8a4d','#e8d35a'],1,230,fanG(1),2);keepCoral();
  // a lumpy dome that flares a little at the foot, with a few young ones beside it
@@ -175,7 +175,7 @@ function tidyDecor(){
   for(const d of decor){
     d.L.forEach((q,i)=>{
       const o=q.host||q; // what grows on a rock comes and goes with it
-      const hide=G.story&&o.s<3&&ores.L.some(q=>Math.abs(q.x-o.x)<1.7&&Math.abs(q.z-o.z)<1.7)
+      const hide=!!o.hid||G.story&&o.s<3&&ores.L.some(q=>Math.abs(q.x-o.x)<1.7&&Math.abs(q.z-o.z)<1.7)
         ||!d.ore&&DEPOSITS.at(o.x,o.z,-.5)
         ||!d.ore&&!d.rock&&VENTS.some(v=>Math.hypot(v.x-o.x,v.z-o.z)<5.6+(q.host?0:o.s*.6)) // nothing grows on a hot vent
         ||[...city.b,...PLACES.sites].some(b=>Math.hypot(b.x-o.x,b.z-o.z)<TYPES[b.t].r+o.s*.9)
