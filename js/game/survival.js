@@ -251,7 +251,7 @@ function survive(dt){
   }
   else{
     if(G.dev)G.air=mx;else G.air-=dt*LOOT.n.use;
-    if(G.air<=LOWAIR()&&G.warn<1){G.warn=1;SOUND.warn();say(`${clock(G.air)} of air left. ${SHIP.b?'The surface or your base':'Your pod, your base or the surface'} refills it.`)}
+    if(G.air<=LOWAIR()&&G.warn<1){G.warn=1;SOUND.warn();say(`${clock(G.air)} of air left. ${SHIP.b?base.it.some(q=>q.t=='oxygen')?'The surface or your base':'The surface':'Your pod, your base or the surface'} refills it.`)}
     if(G.air<=30&&G.warn<2){G.warn=2;SOUND.warn();say('30 seconds of air left')}
     if(G.air<10&&G.warn<3){G.warn=3;SOUND.warn();say('Ten seconds of air left')}
     if(G.air<=0)blackout()

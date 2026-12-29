@@ -200,7 +200,7 @@ function step(dt){
   if(n.in&&!o.in&&!o.pod){
     const b=POWER.baseAt(D.p);
     if(!G.hello)say(SHIP.b?'firstboat':'first')
-    else hi(b&&b.g&&!b.g.on?'dark':low<20?'gasp':gone>240?'long':n.night&&R()<.6?'night':'enter')
+    else hi(b&&b.g&&!b.g.on?'dark':low<20&&SUPPORT.airOn(D.p)>.9?'gasp':gone>240?'long':n.night&&R()<.6?'night':'enter')
   }
   if(n.pod&&!o.pod&&!o.out)hi(low<20?'gasp':D.boat?'boat':'pod');
   if(home)low=99;else gone=away;
