@@ -38,6 +38,8 @@ const cave=(o={})=>new T.ShaderMaterial({uniforms:u,...o,
     vec4 q=vec4(position,1.);vC=color;vM=mk;vN=normal;
     #ifdef USE_INSTANCING
     float sw=position.y<0.?position.y*position.y*length(instanceMatrix[1].xyz)*.55:min(1.,position.y)*position.y;
+    // the leaves of a willow get thin right in front of your face
+    if(mk.y>31.5&&mk.y<32.5){vec3 e=(modelMatrix*instanceMatrix*q).xyz-cameraPosition;q.xz*=smoothstep(.35,3.2,length(e));}
     q=instanceMatrix*q;vec3 w0=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
     q.xz+=vec2(sin(uT*.9+w0.x*.7+position.y),cos(uT*.7+w0.z*.8+position.y))*.09*sw;
     vN=mat3(instanceMatrix)*vN;vC*=instanceColor;vL=iL;vD=iD;
@@ -93,7 +95,7 @@ const cave=(o={})=>new T.ShaderMaterial({uniforms:u,...o,
       o+=vec3(1.)*pow(max(dot(N,normalize(E-uF*.6)),0.),90.)*t*1.4;
     }else if(k>31.5&&k<32.5){ // threads of light: drops of it run down them
       float dr=fract(vP.y*.16+uT*.13+fract(vP.x*.37+vP.z*.29)*3.),run=smoothstep(.0,.12,dr)*smoothstep(.3,.12,dr);
-      o=c*(L*.35+lamp*.6)+c*vM.x*(.62+.95*run)*(1.+.5*near+2.4*wv)+c*run*.35;
+      o=c*(L*.35+lamp*.6)+c*vM.x*(.62+.95*run)*(1.+.5*near+2.4*wv)+c*run*.35;o*=mix(.4,1.,smoothstep(.6,4.5,d));
     }else{
       if(k>32.5){ // bark: long grooves, with light rising in the deepest
         vec4 z=n4(vP*vec3(2.1,.42,2.1));N=normalize(N-(z.xyz*vec3(1.,.3,1.)-N*dot(z.xyz,N))*.55);
@@ -260,6 +262,9 @@ function*trees(){
       let[x,y,z,l]=q;
       // over an island they stay above your head, over the lake just above the water
       if(isle)l=Math.min(l,y-Math.max(K.LEVEL+.35,m.y+(Math.hypot(x-m.x,z-m.z)<13?1.6:-9)));
+      // they end above a lantern: a big one under the tree, or the small ones in its crown
+      for(const h of K.giants)if(h.kind=='hook'&&!h.air&&Math.hypot(x-h.x-h.lx,z-h.z-h.lz)<h.R*1.1&&y>h.y+h.h)l=Math.min(l,y-h.y-h.h-h.H*1.1);
+      for(const h of m.lit)if(Math.hypot(x-h[0],z-h[2])<h[3]*1.1&&y>h[1]-h[3])l=Math.min(l,y-h[1]-h[3]*1.05);
       if(l<.4||K.cav(x,y,z)>-.25||K.air.some(a=>Math.hypot(x-a.x,z-a.z)<a.r*1.3&&y-l<a.top+2&&y>a.y-3))continue;
       while(l>.6&&K.cav(x,y-l,z)>-.25)l-=.5;
       L[l>4.2?2:l>1.6?1:0].push([x,y,z,l])
@@ -328,7 +333,10 @@ function*sow(){
 let lake=null;
 function pools(){
   const R=K.LAKE;
-  lake=new T.Mesh(new T.CircleGeometry(1,64).rotateX(-PI/2),mLake);
+  const sheet=new T.CircleGeometry(1,64).rotateX(-PI/2),q=sheet.attributes.position;
+  // on the side of the waterfall it reaches to the back of the room behind it
+  for(let i=0;i<q.count;i++)if(q.getZ(i)<0)q.setZ(i,q.getZ(i)*1.16);
+  lake=new T.Mesh(sheet,mLake);
   lake.scale.set(R.rx+3,1,R.rz+3);
   lake.position.set(R.x,K.LEVEL,R.z);
   lake.renderOrder=3;
