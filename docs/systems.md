@@ -1038,3 +1038,10 @@ The one wonder nobody ever found, at 30, 980 (`BABYLON.PLAN.at`): a mountain of 
 - **The finds** are ten cuttings (`PARTS.babylon`). `TECH.PACKS.babylon` opens four plants to place (`js/game/edenfinds.js`): they come with the towers and the rest of the fifth landmark's pack (Tech packs).
 - **Cost** at the dearest spot, a back corner of the canal: about 4.4M triangles on High, 3.3M on Medium, 3.0M on Low.
 - **Checks.** Smoke steps `babylon` and `far babylon` swim into every room, ride the canal all the way round and look for finds stuck in walls. `node tests/find-blinking.js . BABYLON blink` finds walls that would flicker.
+
+### The island round the gardens
+Tyler (Dec 29 2026) asked how the gardens got under water. Answer, shown and not told: they stood on an island, and the sea rose. No palm trees, nothing beach-like, no story lines yet.
+- **The land** (`js/babylon.js`: `ISLE`, `shoreAt`, `shore`, called by `ground()` beyond 170 m). The gardens stay at their own height and the sea floor round them is lower: a wild coastline about 230 m out, cliffs down to a ledge at the old water line (`ISLE.old`, y -42), then rocky slopes, five sea stacks, and it joins the natural land by about 390 m. Everything that rests on the sea floor asks `H()`, so finds, plants and rocks follow.
+- **The harbor** (`js/isle.js`, pushes its parts to `BABYLON.more`): a bay south of the gate with a quay, two moles, a light tower, a crane and six small houses to swim into (two have an upper floor). Reed boats are still tied up, lying on the bottom; one mooring is empty with its rope loose. A stair and the street lead up to the gate.
+- **Distance:** `SHOWN` and the distance for each part are in `js/game/babylon.js`.
+- **To go back to the gardens without the island:** take these files from commit `3e50d76`: `js/babylon.js`, `js/game/babylon.js`, and leave out `js/isle.js`.
