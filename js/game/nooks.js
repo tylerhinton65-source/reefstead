@@ -149,7 +149,7 @@ const WONS=[
   ['plan','Some Assembly Required','Find three hidden furniture plans.',()=>[nPlans(),3]],
   ['plans','Flat Pack','Find every hidden furniture plan.',()=>[nPlans(),PLANS.length]],
   ['sea','Business Traveler','Swim in all six kinds of sea.',()=>[S0.r.length,6]],
-  ['deep','Under Pressure','Dive to 110 metres.',()=>[Math.round(S0.d),110]],
+  ['deep','Under Pressure','Dive below 360 feet.',()=>[Math.round(S0.d),110]],
   ['ring','Perfect Pitch','Play the Listening Ring its own tune.',()=>[CHIMES.awake?1:0,1]]
 ];
 const won=()=>WONS.filter(([,,,f])=>{const[a,b]=f();return b&&a>=b}).map(q=>q[0]);
@@ -304,7 +304,7 @@ function page(){
 }
 
 /* dots on the map: a place you have found, or all of them in dev mode */
-const marks=all=>L.filter(b=>all||S0.s.includes(b.id)).map(b=>({x:b.x,z:b.z,s:3.4,c:'#9be8c8',n:b.name,k:'spot'}));
+const marks=all=>L.filter(b=>all||S0.s.includes(b.id)).map(b=>({id:b.id,x:b.x,y:b.y,z:b.z,s:3.4,c:'#9be8c8',n:b.name,k:'spot'}));
 const label=()=>near?WONDERS[near].label():'';
 const api={L,step,label,solid,known,gave,did,page,marks,coins,took,fill,taken,made,byId,floor,small,columns,top,now:false,
   get air(){return air},
