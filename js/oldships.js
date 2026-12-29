@@ -174,6 +174,14 @@ HARBOR.more.push(function*(o){
   low=o.small;
   const run=function*(n,p,r,f,see){k=o.open(n,p,r,see);f();yield o.part()};
   for(const[d,m]of SHIPS)yield*run('trader',[m.elements[12],6,m.elements[14]],19,()=>trader(d,m),240);
+  // what the wave carried up into the village: a trader on her side, and a fishing boat on a roof
+  const V=H.land;
+  if(V){
+    const[x,z,ry]=V.SHIP,y=V.ground(x,z);
+    yield*run('ship in the village',[x,y+6,z],19,()=>trader({L:24,B:4.4,D:5.2,c:'#4f7d8c',mast:14,sail:1,id:5},m4(x,y+.9,z,.06,ry,.42)),190);
+    const q=V.HOUSES.find(q=>!q.hurt&&q.k=='a'&&q.n<2&&q.i%2==0);
+    if(q)yield*run('boat on a roof',[q.x,q.y+5,q.z],4,()=>boat(m4(q.x+.4,q.y+4.35,q.z,.05,q.ry+.7,.16),CLAY),200)
+  }
   yield*run('sheds',[S(SA)*60,7,C(SA)*60],27,sheds);
   yield*run('warship',[S(SA)*58,6,C(SA)*58],22,()=>warship(slip(0,15.5).multiply(m4(0,0,0,0,PI))),170);
   yield*run('unfinished ship',[S(SA)*60,8,C(SA)*60],16,()=>skeleton(slip(1,17)),150);
