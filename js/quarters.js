@@ -186,7 +186,7 @@ function stable(){
     for(let i=-1;i<2;i++){solid(.4,2.4,D-3,i*L/4,1.2,-1,STONE,40);k.st([i*L/4,2.6,-3],[i*L/4,2.6,2],.12,WOOD,6)}
     for(let i=0;i<4;i++){
       const x=(i-1.5)*L/4;
-      solid(3.4,.9,1.1,x,.45,-D/2+1.1,PALE,47);box(2.9,.1,.7,x,.93,-D/2+1.1,'#c2a64e',.03,17); // the trough, still full of hay
+      solid(3.4,.9,1.1,x,.45,-D/2+1.1,PALE,47);box(2.9,.1,.7,x,.93,-D/2+1.1,'#c2a64e',.03,47); // the trough, still full of hay
       put(k,new T.TorusGeometry(.3,.06,6,14),BRONZE,52,x,2.6,-D/2+.5);
       for(let j=0;j<5;j++){const g=new T.TorusGeometry(.13,.035,4,8);put(k,g,BRONZE,52,x+j*.12,2.3-j*.42,-D/2+.55+j*.06,j%2*PI/2)}
     }
@@ -250,7 +250,7 @@ function sunteam(){
     const n=small?12:24;for(let i=0;i<n;i++){const a=i/n*TAU,l=i%2?1.15:.75;put(k,sweep([[.1,0],[.07,l*.6],[0,l]],0,TAU,4),GOLD,43,S(a)*1.3,4.75+C(a)*1.3,-6.35,0,0,-a)}
     {const g=new T.CylinderGeometry(1.34,1.34,.16,small?18:36);g.rotateX(PI/2);put(k,g,GOLD,43,0,4.75,-6.4)}
     lamp(0,5.4,-4.6,3,13,EMBER,2.4);
-    for(const s of[-1,1]){brazier(k,s*2.9,.04,4.9,.42,s>0?11:0,EMBER,1.6);k.at(s*3.35,0,1.5,-s*PI/2,()=>M.banner&&box(1.6,3.2,.06,0,4.6,0,s>0?WINE:NAVY,.02,17))}
+    for(const s of[-1,1]){brazier(k,s*2.9,.04,4.9,.42,s>0?11:0,EMBER,1.6);k.at(s*3.35,0,1.5,-s*PI/2,()=>M.banner&&box(1.6,3.2,.06,0,4.6,0,s>0?WINE:NAVY,.02,47))}
     H.kit.amphorae(k,-2.8,.04,2.6,1,3,2);H.kit.amphorae(k,2.8,.04,2.6,1,3,6)
   })
 }

@@ -227,7 +227,7 @@ function house(q,part=0){
     if(near&&q.k=='c'&&!hurt&&id%3==0){ // shade on the roof, where they slept in summer
       const c=[WINE,OCHRE,TEAL][id%9/3|0];
       for(const a of[-1,1])for(const b of[-1,1])k.st([a*(w-.7),y,b*(d-.8)],[a*(w-.7),y+2.3,b*(d-.8)],.07,WOOD,5);
-      for(let i=0;i<5;i++)box((W-1)/5-.02,.07,D-1.2,(i-2)*(W-1)/5,y+2.34+(i%2)*.03,0,i%2?PLASTER:c,.02,17)
+      for(let i=0;i<5;i++)box((W-1)/5-.02,.07,D-1.2,(i-2)*(W-1)/5,y+2.34+(i%2)*.03,0,i%2?PLASTER:c,.02,47)
     }
     if(near&&q.k=='r'&&!hurt&&n<2&&id%2){for(const s of[-1,1])column(k,-.9+s*1.15,.1,d+1.3,.17,2.9);box(3.1,.3,1.9,-.9,3.1,d+1.05,PALE);block(-.9,d+1.05,3.1,1.9,2.95,3.25);box(3.4,.3,2,-.9,.02,d+1.25,PALE)}
     trims=false;
@@ -262,7 +262,7 @@ const LEFT=[
     for(const e of[-1,1])k.st([x+e*1.1,y,z],[x+e*1.1,y+2.5,z-.3],.07,WOOD,6);
     k.st([x-1.25,y+2.4,z-.28],[x+1.25,y+2.4,z-.28],.08,WOOD,6);k.st([x-1.2,y+.5,z-.05],[x+1.2,y+.5,z-.05],.05,WOOD,6);
     for(let i=0;i<(small?8:18);i++){const u=x-.9+i*1.8/(small?7:17);k.st([u,y+.35,z+.02],[u,y+2.35,z-.2],.012,'#d9c79c',3);k.sp(.05,u,y+.33,z+.02,CLAY,0,1,1.3,1,5)}
-    for(let i=0;i<4;i++)put(k,hewn(1.9,.26,.05,.01),[ROSE,OCHRE,SKY,PLASTER][i],17,x,y+2.2-i*.25,z-.22+i*.025,-.11);
+    for(let i=0;i<4;i++)put(k,hewn(1.9,.26,.05,.01),[ROSE,OCHRE,SKY,PLASTER][i],47,x,y+2.2-i*.25,z-.22+i*.025,-.11);
     M.stool(k,x,y,z+1,ROSE);
     for(let i=0;i<5;i++)k.sp(.16,x+1.6+(i%2)*.3,y+.14+(i>3?.24:0),z+.2+i*.16,[ROSE,SKY,OCHRE,TEAL,WINE][i],0,1,1,1,7);
     block(x,z,2.4,.5,y,y+2.5)
@@ -436,7 +436,7 @@ function square(){
     leaning(new T.Matrix4().makeRotationY(a).setPosition(X+x,g(x,z)+(l>1?.9:.2),Z+z).multiply(new T.Matrix4().makeRotationX(l)),3,()=>{
       M.table(k,0,0,0,2.4,1.1,.9,WOOD);
       for(const s of[-1,1])k.st([s*1.2,0,.5],[s*1.2,2.3,.5],.06,WOOD,5),k.st([s*1.2,0,-.5],[s*1.2,2.6,-.5],.06,WOOD,5);
-      for(let i=0;i<5;i++)put(k,hewn(.52,.06,1.6,.02),i%2?PLASTER:c,17,-1.04+i*.52,2.46,0,.28)
+      for(let i=0;i<5;i++)put(k,hewn(.52,.06,1.6,.02),i%2?PLASTER:c,47,-1.04+i*.52,2.46,0,.28)
     });
     for(let i=0;i<5;i++){const u=x*.8+hash(i,a)*2-1,v=z*.8+hash(a,i)*2-1;k.sp(.14,X+u,g(u,v)+.3,Z+v,[CLAY,OCHRE,'#7fa84a'][i%3],0,1,1,1,7)}
   }
