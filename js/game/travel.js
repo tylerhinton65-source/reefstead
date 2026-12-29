@@ -108,11 +108,20 @@ function go(t){
     look(new T.Vector3(p.x+30,p.y+16,p.z-50),new T.Vector3(p.x-30,p.y+2,p.z+20));
     ground();
     say(p.name)
+  }else if(NOOKS.where(t)){
+    const q=NOOKS.where(t);
+    look(q.at,q.look);
+    ground();
+    say(NOOKS.byId(t).name)
   }else if(t=='vent')next(t,VENTS,'Hot vent');
   else if(t=='otters'){
     const{x,z}=OTTERS.SITE;
     look(new T.Vector3(x+5,61.4,z+6),new T.Vector3(x,62,z));
     say('The sea otters. Look just above the water')
+  }else if(t=='manatees'){
+    const{x,z}=MANATEES.SITE,y=H(x,z);
+    look(new T.Vector3(x+7,y+3,z+8),new T.Vector3(x,y+.8,z));
+    say('The manatees. Come close and one says hello')
   }else if(t=='moray'){
     const h=MORAYS.next(),p=MORAYS.near(h.id,3.4);
     look(new T.Vector3(p.x,p.y,p.z),h.p);
@@ -174,8 +183,10 @@ function list(){
     if(b.t=='atlantis')add('rise','Watch Atlantis rise')
   }
   for(const p of FLATS.L)add(p.id,p.name);
+  for(const b of NOOKS.L)add(b.id,b.name);
   add('otters','The sea otters');
   add('moray','The moray eel');
+  add('manatees','The manatees');
   add('garden','Next coral garden');
   add('sand','Next find in the sands');
   add('lava','Next lava pool');
