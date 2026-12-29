@@ -1,0 +1,177 @@
+/* ---------- What the hidden furniture plans let you build, and the case for the coins ----------
+   Extras for fun. NOOKKIT.PLANS (js/nooks.js) says where each plan lies, and NOOKS (js/game/nooks.js) keeps a piece out of the build list
+   until its plan is found, so nothing here shows up as locked and nobody can be missing something they need. */
+{
+const PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{board,soft,tube,slabOf}=FURNITURE,{tip}=NOOKKIT;
+const WOOD=29,CLOTH=17,GLOSS=21,METAL=2,INK='#22323a',CREAM='#f3ead6',BRASS='#d0a556',STEEL='#aab8bd',OAK='#b98a5a';
+const has=id=>()=>NOOKS.known(id);
+const once=(id,L)=>{let n=-1;return()=>say(L[n=(n+1)%L.length])};
+
+ITEMS.eggswing={n:'Hanging egg chair',w:1.15,d:1.15,h:2.05,act:'Sit',seat:[0,.62,.05],early:has('eggswing'),mk(k){
+  k.la([[0,0],[.52,0],[.53,.02],[.5,.04],[0,.045]],0,0,0,INK,0,40,METAL);
+  tube(k,[[0,.03,-.46],[0,.9,-.56],[0,1.75,-.45],[0,1.98,-.2],[0,1.97,.02]],.028,INK,{kind:METAL,seg:30});
+  k.cy(.008,.008,.16,0,1.89,.02,STEEL,0,8);
+  // the egg, woven from thin ropes, open at the front
+  const at=(a,t)=>{const y=t*1.38,r=.47*Math.pow(S(PI*Math.min(1,.08+t*.92)),.62)*(1-.14*t);return[S(a)*r,.43+y,C(a)*r*.93]};
+  const open=(a,t)=>Math.abs(Math.atan2(S(a),C(a)))<1.02*S(PI*Math.min(1,Math.max(0,(t-.2)/.68)));
+  for(let i=0;i<30;i++){
+    const a=i/30*TAU;
+    let P=[];
+    for(let j=0;j<=20;j++){const t=j/20;if(open(a,t)){if(P.length>1)tube(k,P,.009,'#d7b98a',{n:5,kind:CLOTH});P=[]}else P.push(at(a,t))}
+    if(P.length>1)tube(k,P,.009,'#d7b98a',{n:5,kind:CLOTH})
+  }
+  for(let j=1;j<16;j++){
+    const t=j/16,e=t>.2&&t<.88?1.02*S(PI*(t-.2)/.68):0,P=[];
+    for(let i=0;i<=24;i++)P.push(at(e+(TAU-2*e)*i/24,t));
+    tube(k,P,.008,'#c7a673',{n:4,kind:CLOTH})
+  }
+  const R=[];
+  for(let i=0;i<=32;i++){const u=i/32,t=.2+.68*(u<.5?u*2:2-u*2),e=1.02*S(PI*(t-.2)/.68);R.push(at((u<.5?1:-1)*e,t))}
+  tube(k,R,.019,'#d7b98a',{kind:CLOTH,seg:70});
+  soft(k,.66,.15,.62,0,.55,.02,'#3f8f7a',{r:.07,puff:.03});
+  soft(k,.42,.36,.12,0,.84,-.24,'#f2c230',{r:.05,puff:.03,rx:-.25})
+}};
+
+ITEMS.rockturtle={n:'Rocking turtle',w:.75,d:1.3,h:.85,act:'Sit',seat:[0,.62,-.05],early:has('rockturtle'),mk(k){
+  const SK='#6fae6a',SH='#8a5a34';
+  for(const s of[-1,1]){
+    tube(k,[[s*.27,.16,-.62],[s*.27,.05,-.32],[s*.27,.025,0],[s*.27,.05,.32],[s*.27,.16,.62]],.028,'#d9553f',{kind:GLOSS,seg:26});
+    for(const z of[-.26,.26])k.st([s*.27,.05,z],[s*.17,.3,z*.8],.02,OAK,8)
+  }
+  for(const z of[-.42,.42])k.cy(.016,.016,.54,0,.08,z,OAK,0,10,0,0,PI/2);
+  // a wooden sea turtle: belly, shell with its plates, head, flippers
+  k.sp(.3,0,.39,0,'#e4cf9a',0,.86,.36,1.2,26);
+  k.sp(.32,0,.42,-.01,SH,0,.9,.62,1.2,30);
+  k.fine(()=>{for(let r=0;r<2;r++)for(let i=0;i<(r?9:5);i++){const a=i/(r?9:5)*TAU,q=r?.98:.52,X=S(a)*S(q)*.288,Z=C(a)*S(q)*.384,Y=C(q)*.198;k.sp(r?.075:.088,X*1.01,.42+Y*.99,Z*1.01-.01,r?'#a8743f':'#c08a4c',0,1,.28,1.1,10,C(a)*q*.8,0)}});
+  k.sp(.13,0,.55,.5,SK,0,.9,.88,1.15,22);
+  k.cap(.075,.16,0,.47,.38,SK,0,.9);
+  for(const s of[-1,1]){k.sp(.022,s*.085,.59,.58,INK,0,1,1,1,12);k.sp(.17,s*.32,.33,.24,SK,0,1.15,.2,.55,16,0,s*.6);k.sp(.12,s*.25,.33,-.36,SK,0,1,.2,.7,14,0,-s*.7)}
+  k.fine(()=>{const P=[];for(let i=0;i<=8;i++){const a=(i/8-.5)*1.5;P.push([S(a)*.075,.515-C(a)*.02,.5+C(a)*.148])}tube(k,P,.006,INK,{n:4})});
+  k.cy(.018,.018,.46,0,.68,.4,'#d9553f',0,12,0,0,PI/2);
+  k.st([0,.5,.36],[0,.68,.4],.018,OAK,8);
+  soft(k,.32,.07,.36,0,.63,-.08,'#2f9aa8',{r:.034,puff:.02})
+}};
+
+const LAVA=['#ff5a2c','#ff7a35','#ff9a4a'];
+ITEMS.lavalamp={n:'Giant lava lamp',w:.62,d:.62,h:1.75,glow:{at:[0,1,0],r:4,c:0},early:has('lavalamp'),mk(k){
+  k.la([[0,0],[.28,0],[.29,.03],[.17,.24],[.15,.28],[.21,.46],[.215,.5],[0,.5]],0,0,0,BRASS,0,40,METAL);
+  k.la([[0,1.52],[.125,1.52],[.13,1.5],[.085,1.7],[.07,1.72],[0,1.72]],0,0,0,BRASS,0,34,METAL);
+  k.gl(new THREE.LatheGeometry([[.2,.5],[.225,.7],[.2,1],[.125,1.51]].map(p=>new THREE.Vector2(...p)),36),k.m(0,0,0));
+  k.cy(.185,.195,.02,0,.52,0,LAVA[0],.8,30);
+  k.lamps.push([0,1,0,'#ff8a4a',2])
+},dyn:Array.from({length:6},(_,i)=>({
+  mk(k){k.sp(.07+.018*(i%3),0,0,0,LAVA[i%3],.7,1,1.15,1,20)},
+  an(m,t){const u=t*(.05+.013*i)+i*.37,y=.5-.5*C(u*TAU),r=.085*(1-y*.55);m.position.set(S(i*2.1+t*.11)*r,.62+y*.76,C(i*2.7+t*.09)*r);const s=1+.18*S(t*.5+i*2);m.scale.set((1-y*.35)/s,s*(1-y*.2),(1-y*.35)/s)}
+}))};
+
+// its picture in the build list has everything in place
+const still=g=>g.userData.an.forEach(([m,f])=>f(m,21));
+ITEMS.lavalamp.sample=still;
+
+// rings within rings, as the old astronomers had it. It keeps turning by itself
+const hoop=(k,r,w,c)=>k.la([[r-w,-w],[r+w,-w],[r+w,w],[r-w,w],[r-w,-w]],0,0,0,c,0,60,METAL);
+ITEMS.armil={n:'Star globe',w:.9,d:.9,h:1.75,glow:{at:[0,1.1,0],r:3,c:0},early:has('armil'),mk(k){
+  k.la([[0,0],[.3,0],[.32,.03],[.24,.07],[.07,.12],[.045,.2],[.06,.32],[.035,.42],[.035,.56],[0,.56]],0,0,0,'#6b4428',0,36,GLOSS);
+  tube(k,[[-.43,1.12,0],[-.4,.86,0],[-.22,.62,0],[0,.55,0],[.22,.62,0],[.4,.86,0],[.43,1.12,0]],.022,BRASS,{kind:METAL,seg:40});
+  for(const s of[-1,1])k.sp(.032,s*.43,1.13,0,BRASS,0,1,1,1,14)
+},dyn:[
+  {mk(k){hoop(k,.4,.014,BRASS);tip(k,0,0,0,PI/2,0,0,()=>hoop(k,.4,.014,BRASS));k.fine(()=>{for(let i=0;i<24;i++){const a=i/24*TAU;k.bx(.004,.03,.012,S(a)*.415,0,C(a)*.415,INK,0,a)}})},
+    an(m,t){m.position.y=1.12;m.rotation.set(0,t*.12,.41)}},
+  {mk(k){hoop(k,.32,.01,STEEL);k.sp(.035,.32,0,0,'#e07a4a',.15,1,1,1,16)},an(m,t){m.position.y=1.12;m.rotation.set(.3,t*.42,.2)}},
+  {mk(k){hoop(k,.235,.009,BRASS);k.sp(.042,0,0,.235,'#3f8fb8',.15,1,1,1,16);k.sp(.012,.04,.02,.27,'#e8edf0',.2,1,1,1,10)},an(m,t){m.position.y=1.12;m.rotation.set(-.25,-t*.6,.1)}},
+  {mk(k){k.sp(.085,0,0,0,'#ffcf5a',.85,1,1,1,24);for(let i=0;i<8;i++){const a=i/8*TAU;tip(k,S(a)*.1,0,C(a)*.1,PI/2,a,0,()=>k.cy(0,.016,.05,0,.01,0,BRASS,0,8))}},an(m,t){m.position.y=1.12;m.rotation.y=t*.3}}
+]};
+ITEMS.armil.sample=still;
+
+// a board with somebody's face on it. Any likeness is Jerry's
+const thrown=once('dart',['Right in the tie','Between the eyebrows. Very soothing','You miss. He would have written that down','Double top. That was his parking spot','The mug! Two weeks of severance']);
+ITEMS.dartjerry={n:'Jerry dartboard',w:.8,d:.1,h:.8,wall:1,early:has('dartjerry'),
+  verb:()=>D.dry?'Throw a dart':'',use(){SOUND.play('knock');thrown()},
+  mk(k){
+    const ring=(r,z,c,g=0)=>k.cy(r,r,.012,0,0,z,c,g,44,PI/2);
+    k.cy(.39,.39,.05,0,0,.025,INK,0,48,PI/2);
+    k.to(.385,.012,0,0,.05,BRASS,0,0,0,TAU,48);
+    ring(.36,.05,'#e9dcc0');ring(.31,.053,'#c8402e');ring(.29,.056,'#e9dcc0');
+    k.fine(()=>{
+      for(let i=0;i<20;i++){const a=i/20*TAU;k.bx(.003,.36,.002,S(a)*.18,C(a)*.18,.063,'#8b9ca3',0,0,0,-a)}
+      // Jerry: hair with a parting, a very calm smile, a tie
+      const z=.066,flat=(P,c,h=z)=>slabOf(k,P,.008,0,0,h,c,0,{e:.001});
+      flat([[-.16,-.24],[-.07,-.13],[.07,-.13],[.16,-.24],[.09,-.275],[-.09,-.275]],'#f4f6f6');
+      flat([[-.022,-.14],[.022,-.14],[.03,-.24],[0,-.27],[-.03,-.24]],'#2f6fb0',z+.006);
+      k.cy(.15,.15,.012,0,.02,z+.004,'#eab896',0,34,PI/2);
+      flat([[-.155,.04],[-.15,.14],[-.08,.19],[.05,.195],[.13,.16],[.155,.05],[.125,.1],[-.02,.115],[-.06,.14],[-.12,.1]],'#5a3f2c',z+.012);
+      for(const s of[-1,1]){k.sp(.019,s*.056,.035,z+.011,'#ffffff',0,1.2,.75,.3,12);k.sp(.009,s*.056+.004,.033,z+.017,INK,0,1,1,.4,8);k.bx(.05,.009,.006,s*.056,.068+(s>0?.012:0),z+.013,'#5a3f2c',0,0,0,-s*.12)}
+      k.sp(.016,0,.0,z+.012,'#dfa27e',0,1,1.3,.5,10);
+      const P=[];for(let i=0;i<=8;i++){const a=(i/8-.5)*1.5;P.push([S(a)*.065+.008,-.03-C(a)*.03+(i>5?.006:0),z+.012])}
+      tube(k,P,.005,'#a34a3c',{n:5});
+      // the darts so far
+      for(const[x,y,c]of[[.13,.2,'#f2c230'],[-.045,-.19,'#5ff0dc'],[.21,-.1,'#f2c230']])tip(k,x,y,z,.12,.1,0,()=>{k.cy(.004,.002,.05,0,0,.02,STEEL,0,6,PI/2);k.cy(.009,.009,.05,0,0,.06,BRASS,0,8,PI/2);for(let i=0;i<3;i++)k.bx(.03,.002,.035,0,0,.1,c,0,0,0,i*PI/3)})
+    })
+  }};
+
+/* from the trireme: the wooden horse again, for people who are a little smaller */
+ITEMS.rockhorse={n:'Rocking Trojan horse',w:.62,d:1.35,h:1.25,act:'Sit',seat:[0,.74,-.08],early:has('rockhorse'),mk(k){
+  const RED='#a5303a',BLUE='#2b74a4',PINE='#c99a5e';
+  for(const s of[-1,1]){
+    tube(k,[[s*.24,.2,-.66],[s*.24,.06,-.34],[s*.24,.03,0],[s*.24,.06,.34],[s*.24,.2,.66]],.03,RED,{kind:GLOSS,seg:28});
+    for(const z of[-.3,.3]){k.st([s*.24,.06,z*1.1],[s*.15,.55,z*.85],.034,PINE,10)}
+  }
+  for(const z of[-.4,.4])k.cy(.018,.018,.48,0,.09,z,OAK,0,10,0,0,PI/2);
+  k.cap(.19,.44,0,.66,0,PINE,0,PI/2);
+  k.fine(()=>{for(const z of[-.27,-.16,.17,.28])k.to(.192,.009,0,.66,z,BRASS,0,0,0,TAU,30)});
+  k.add(new THREE.CylinderGeometry(.2,.2,.26,30,1,true,PI*.5+.35,PI-.7).rotateX(PI/2).rotateZ(PI),BLUE,0,k.m(0,.66,-.03),CLOTH);
+  // neck, head, ears, and a mane of little boards
+  tip(k,0,.86,.34,.5,0,0,()=>k.cap(.105,.3,0,0,0,PINE));
+  tip(k,0,1.05,.5,1.95,0,0,()=>{k.la([[0,-.13],[.075,-.11],[.095,0],[.07,.14],[.055,.2],[0,.22]],0,0,0,PINE,0,24,0)});
+  for(const s of[-1,1]){tip(k,s*.05,1.16,.42,-.2,0,-s*.2,()=>k.cy(.004,.026,.1,0,.03,0,PINE,0,10));k.sp(.014,s*.083,1.07,.5,INK,0,.6,1,1,10);k.sp(.008,s*.035,.985,.685,INK,0,1,1,1,8)}
+  for(let i=0;i<7;i++)tip(k,0,1.2-i*.066,.37-i*.032,-.55,0,0,()=>board(k,.035,.085,.06,0,.02,0,i%2?RED:'#c8453f',GLOSS,.01));
+  tube(k,[[0,.74,-.4],[0,.8,-.5],[0,.7,-.58],[0,.5,-.57]],.03,RED,{seg:18});
+  k.cy(.016,.016,.42,0,.98,.33,OAK,0,12,0,0,PI/2);
+  // the hatch. It does not open. Probably
+  k.fine(()=>{board(k,.14,.015,.18,0,.472,0,'#8a5a34',WOOD,.01);k.sp(.012,0,.46,.06,BRASS,0,1,1,1,8)})
+}};
+
+ITEMS.shieldwall={n:'Viking shields',w:1.7,d:.16,h:1.05,wall:1,early:has('shieldwall'),mk(k){
+  const face=(x,y,z,r,a,b,n)=>tip(k,x,y,z,0,0,0,()=>{
+    for(let i=0;i<n*2;i++){const s=new THREE.Shape;s.moveTo(0,0);for(let j=0;j<=6;j++){const q=(i+j/6)/(n*2)*TAU;s.lineTo(S(q)*r,C(q)*r)}s.closePath();k.add(new THREE.ExtrudeGeometry(s,{depth:.025,bevelEnabled:false}),i%2?a:b,0,k.m(0,0,0),WOOD)}
+    k.to(r,.018,0,0,.014,STEEL,0,0,0,TAU,44);
+    k.la([[.1,0],[.105,.01],[.075,.015],[.065,.05],[0,.075]],0,0,.022,STEEL,0,26,METAL);
+    k.fine(()=>{for(let i=0;i<12;i++){const q=i/12*TAU;k.sp(.009,S(q)*(r-.035),C(q)*(r-.035),.03,BRASS,0,1,1,.6,8)}})
+  });
+  for(const s of[-1,1])tip(k,0,0,.02,0,0,s*.85,()=>{k.cy(.016,.016,1.55,0,0,0,OAK,0,10);tip(k,0,.62,.0,0,0,0,()=>slabOf(k,[[.01,-.1],[.2,-.17],[.23,0],[.2,.13],[.01,.06]],.018,0,0,0,STEEL,METAL,{e:.004}))});
+  face(-.46,-.06,.05,.35,'#a5303a',CREAM,3);face(.46,-.06,.05,.35,'#2b74a4','#e0a03c',4);face(0,.08,.09,.4,'#e0a03c','#7c2a30',2)
+}};
+
+ITEMS.goldcat={n:'Golden cat',w:.5,d:.75,h:1.35,early:has('goldcat'),verb:()=>D.dry?'Pet the cat':'',use:once('cat',['It is solid gold. It still leans into your hand','You feel judged','Somewhere, very faintly, something purrs','She was worshipped once. She has not forgotten']),mk(k){
+  const G='#d9a441',N='#1d4d6e';
+  board(k,.5,.12,.72,0,.06,0,INK,GLOSS,.02);board(k,.44,.03,.66,0,.135,0,G,METAL,.01);
+  // sitting up straight, as they did in the temples
+  k.la([[0,0],[.17,0],[.185,.08],[.165,.3],[.125,.52],[.09,.66],[0,.7]],0,.15,-.08,G,0,34,METAL);
+  k.sp(.15,0,.27,-.14,G,0,1.25,.9,1.25,24);
+  for(const s of[-1,1]){k.cap(.045,.4,s*.075,.4,.11,G,0,.06);k.sp(.055,s*.08,.18,.17,G,0,1,.6,1.5,14);k.cy(.005,.05,.15,s*.07,1.06,-.0,G,0,4,-.05,0,-s*.12)}
+  k.sp(.115,0,.92,.02,G,0,1,.95,1.05,26);k.sp(.055,0,.885,.12,G,0,1.15,.75,.9,16);k.sp(.014,0,.905,.172,INK,0,1.2,.8,.7,8);
+  for(const s of[-1,1]){k.sp(.024,s*.05,.94,.105,'#5ff0dc',.35,1.2,.8,.5,12);tube(k,[[s*.03,.955,.125],[s*.055,.968,.11],[s*.09,.95,.075],[s*.1,.935,.05]],.005,INK,{n:5})}
+  tube(k,[[.14,.17,-.2],[.21,.17,-.02],[.19,.17,.14],[.12,.17,.22]],.026,G,{kind:METAL,seg:20});
+  // a collar of blue stones, and a ring in one ear
+  for(let i=0;i<3;i++)k.to(.097+i*.016,.011,0,.79-i*.028,-.02+i*.004,i%2?G:N,0,PI/2,0,TAU,30);
+  k.sp(.028,0,.7,.105,'#c8402e',.1,1,.7,.5,12);k.fine(()=>k.to(.022,.004,.1,1.03,.01,G,0,0,PI/2,TAU,16))
+}};
+
+/* the case: twelve hollows in blue velvet. The coins you found lie in them, NOOKS.step puts them there */
+const spot=i=>[(i%6-2.5)*.27,i<6?.165:-.165,.062];
+ITEMS.coincase={n:'Coin case',w:1.8,d:.14,h:.86,wall:1,early:()=>NOOKS.coins().some(q=>q.got),spot,
+  verb:()=>D.dry?'See the coins':'',use:()=>LOOT.show('keep'),
+  text:()=>{const L=NOOKS.coins();return`${L.filter(q=>q.got).length} of ${L.length} old coins found. New ones lie down in it by themselves.`},
+  mk(k){
+    board(k,1.76,.82,.05,0,0,.027,'#6b4428',WOOD,.02);
+    k.bx(1.62,.68,.006,0,0,.053,'#1f3f63',0,0,0,0,CLOTH);
+    for(const s of[-1,1]){board(k,1.76,.06,.05,0,s*.38,.07,'#7a4f30',WOOD,.015);board(k,.06,.82,.05,s*.85,0,.07,'#7a4f30',WOOD,.015)}
+    for(let i=0;i<12;i++)k.to(.124,.005,...spot(i).slice(0,2),.057,BRASS,0,0,0,TAU,36);
+    k.fine(()=>{for(const s of[-1,1])for(const y of[-.38,.38])k.sp(.012,s*.85,y,.096,BRASS,0,1,1,.6,10)})
+  },
+  sample:g=>NOOKS.fill(g,NOOKKIT.COINS.map(q=>q.id))};
+
+const PRICE={rockhorse:[1,3,1],shieldwall:[4,2,1],goldcat:[2,2,6],eggswing:[3,3,1],rockturtle:[2,3,1],lavalamp:[4,5,3],armil:[2,3,5],dartjerry:[1,2,1],coincase:[1,3,2]};
+Object.assign(COST,PRICE);
+TABS.decor.push('coincase','shieldwall','goldcat','armil','rockhorse','dartjerry','lavalamp','rockturtle','eggswing')
+}
