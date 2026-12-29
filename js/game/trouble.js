@@ -1,14 +1,13 @@
-/* ---------- Trouble: a blown fuse, a clogged oxygen generator, a strong current ----------
+/* ---------- Trouble: a blown fuse, a strong current ----------
    The other dangers for the base, next to leaks (leaks.js). They share one clock with the leaks (LEAKS.TUNE), so there is only
    ever one thing going on, and long quiet spells in between. Survival only, never in dev mode.
    Each one works the same way: a warning, when E puts it right before anything happens. Then trouble, which E still puts right in
    two seconds, or a colonist does it. Nobody gets hurt and no building is lost.
    fuse: a fuse box on a wall sparks and the lights there flicker. If it blows, everything on that power goes dark.
-   clog: an oxygen generator rattles. If it stops, the base's oxygen sinks slowly (life.js), never below half a tank.
    current: a strong current is coming. Tie the building down and it holds. If not, it stops working, and mending costs a little. */
 const TROUBLE=(()=>{
 const TUNE={
-  warn:{fuse:75,clog:75,current:100}, // seconds of warning
+  warn:{fuse:75,current:100}, // seconds of warning
   help:45,                            // seconds before a colonist goes
   work:2,                             // seconds to put it right
   gust:26,                            // how long the current blows
@@ -37,11 +36,6 @@ const PICK={
     }
     return null
   },
-  clog(){
-    if(G.easy)return null;
-    const L=base.it.filter(q=>q.t=='oxygen'&&POWER.on(q)&&near(q.x,q.z));
-    return L.length?at(L[R()*L.length|0]):null
-  },
   current(){
     const L=city.b.filter(b=>NAME[b.t]&&near(b.x,b.z));
     return L.length?at(L[R()*L.length|0]):null
@@ -63,7 +57,7 @@ function start(kind,on){
 }
 // the clock has run out: a leak or one of these, but not the same as last time
 function turn(leak){
-  const L=['leak','fuse','clog','current'].filter(k=>k!=last).map(k=>[R(),k]).sort((a,b)=>a[0]-b[0]);
+  const L=['leak','fuse','current'].filter(k=>k!=last).map(k=>[R(),k]).sort((a,b)=>a[0]-b[0]);
   for(const[,k]of L)if(k=='leak'?leak():start(k)){last=k;return true}
   return false
 }
@@ -72,24 +66,21 @@ function turn(leak){
 const room=q=>PIECES[q.m.t].n.toLowerCase();
 const WARN={
   fuse:q=>`A fuse box in the ${room(q)} is sparking. Reset it before the lights go out`,
-  clog:()=>'The oxygen generator is rattling. Clean its filter before it stops',
   current:q=>`A strong current is on its way. Tie down the ${NAME[q.o.t]} before it gets here`
 };
 const HIT={
   fuse:q=>`The fuse blew and the power is out. Reset the fuse box in the ${room(q)}`,
-  clog:()=>'The oxygen generator has stopped. There is plenty of air for now. Clean its filter to start it again',
   current:q=>`The current damaged the ${NAME[q.o.t]}. It needs mending before it works again`
 };
 const LABEL={
   fuse:()=>'Reset the fuse box',
-  clog:()=>'Clean the filter',
   current:q=>hurt()?`Mend the ${NAME[q.o.t]}${bill(q.o.t)}`:`Tie down the ${NAME[q.o.t]}`
 };
 const price=t=>TUNE.mend[t].map((n,i)=>Math.min(n,G.res[RK[i]]|0));
 const bill=t=>{const s=price(t).map((n,i)=>n?`${n} ${RK[i]}`:'').filter(Boolean).join(', ');return s?` (${s})`:''};
 function goal(){
   if(!now||now.held)return null;
-  const s=(now.kind=='fuse'?`${LABEL.fuse()} in the ${room(now)}`:now.kind=='clog'?'Clean the oxygen generator\'s filter':LABEL.current(now))+LEAKS.way(now.x,now.z);
+  const s=(now.kind=='fuse'?`${LABEL.fuse()} in the ${room(now)}`:LABEL.current(now))+LEAKS.way(now.x,now.z);
   return[s,hurt()?30:Math.max(0,100-now.t/TUNE.warn[now.kind]*100)]
 }
 
@@ -129,7 +120,6 @@ function done(who){
   if(on)VOICE.say('mended');
   const W=who||'You';
   say(q.kind=='fuse'?on?`${W} reset the fuse box. The lights are back`:`${W} reset the fuse box in time`
-    :q.kind=='clog'?on?`${W} cleaned the filter. The oxygen generator is running again`:`${W} cleaned the filter in time`
     :`${W} mended the ${NAME[n]}. It works again`);
   save()
 }
@@ -137,11 +127,7 @@ function done(who){
 function place(){
   if(now.kind=='fuse')return{x:now.sx,y:now.y,z:now.sz,out:false};
   const o=now.o;
-  if(now.kind=='clog'&&!o.out){
-    const p=COLONY.standBy(o.x,o.z,o.y,1.3,o.r||0);
-    return p&&{x:p.x,y:p.y,z:p.z,out:false}
-  }
-  const r=now.kind=='clog'?2:3.2,b=base.m[0],a=b?Math.atan2(b.i*CE-o.x,b.k*CE-o.z):0,x=o.x+Math.sin(a)*r,z=o.z+Math.cos(a)*r;
+  const r=3.2,b=base.m[0],a=b?Math.atan2(b.i*CE-o.x,b.k*CE-o.z):0,x=o.x+Math.sin(a)*r,z=o.z+Math.cos(a)*r;
   return{x,y:Math.max(o.y,H(x,z))+1.2,z,out:true}
 }
 function send(){
@@ -155,7 +141,7 @@ function send(){
   }
   if(!b)return;
   me.who=b;
-  COLONY.start(b,{job:'care',key:'trouble',...p,yaw:Math.atan2(me.x-p.x,me.z-p.z),pose:'cut',score:9,text:me.kind=='fuse'?'Resetting the fuse box':me.kind=='clog'?'Cleaning the oxygen generator':'Mending the '+NAME[me.o.t],step(c,dt){
+  COLONY.start(b,{job:'care',key:'trouble',...p,yaw:Math.atan2(me.x-p.x,me.z-p.z),pose:'cut',score:9,text:me.kind=='fuse'?'Resetting the fuse box':'Mending the '+NAME[me.o.t],step(c,dt){
     if(now!=me||me.held)return true;
     if((t+=dt)<4)return false;
     done(c.w.n);
@@ -163,11 +149,10 @@ function send(){
   }})
 }
 const gone=()=>now.kind=='fuse'?!base.m.includes(now.o)||!/^(solid|win|pano)$/.test(edge(now.o,now.i,now.k,now.d))
-  :now.kind=='clog'?!base.it.includes(now.o):!city.b.includes(now.o);
+  :!city.b.includes(now.o);
 // how far you are from it, and whether you are on the right side of the wall
 const reach=()=>{
   if(now.kind=='fuse')return D.dry&&Math.abs(D.feet-now.y)<1?[now.x,now.y+1.4,now.z,2.8]:null;
-  if(now.kind=='clog')return D.dry==!now.o.out?[now.x,now.y+1,now.z,4]:null;
   return D.dry?null:[now.x,now.y+2,now.z,8]
 };
 const handy=more=>{const r=now&&reach();return!!r&&Math.hypot(r[0]-D.p.x,r[1]-D.p.y,r[2]-D.p.z)<r[3]+more};
@@ -225,7 +210,6 @@ function draw(t,dt){
       o.lookAt(show.position.x,show.position.y+2,show.position.z)
     })
   }
-  if(now&&now.kind=='clog'&&now.o.out&&R()<dt*(hurt()?1.5:5))bubble(now.x,now.y+1.6,now.z,2,.5);
   if(gust>0)gust=Math.max(0,gust-dt);
   const e=Math.min(1,gust/4,(TUNE.gust-gust)/3),v=gust>0&&!D.dry&&!D.in;
   streaks.visible=v;
@@ -270,7 +254,7 @@ function step(dt){
     shut=now.kind=='fuse'&&now.state=='warn'&&Math.sin(t*1.9)>.6&&Math.sin(t*31)>.1;
     if((creak-=dt)<0&&!now.held){
       creak=now.kind=='fuse'?6:11;
-      if(near(now.x,now.z)&&!(hurt()&&now.kind=='clog'))SOUND.play(now.kind=='fuse'?'switch':'rung')
+      if(near(now.x,now.z))SOUND.play(now.kind=='fuse'?'switch':'rung')
     }
     if(now.fix!=null){
       if(!handy(1.5))now.fix=null;
@@ -291,16 +275,16 @@ function step(dt){
 function clear(){now=null;gust=0;shut=false;show.visible=streaks.visible=false}
 const dump=()=>{
   if(!now)return{};
-  const q=now,i=q.kind=='fuse'?[base.m.indexOf(q.o),q.i,q.k,q.d]:[(q.kind=='clog'?base.it:city.b).indexOf(q.o)];
+  const q=now,i=q.kind=='fuse'?[base.m.indexOf(q.o),q.i,q.k,q.d]:[city.b.indexOf(q.o)];
   return{tr:{k:q.kind,s:q.state=='on'?1:0,h:q.held?1:0,t:Math.round(q.t),i}}
 };
 function load(s,B){
   clear();
   last='';
-  const r=s.tr;
+  const r=s.tr; // an older save can hold a clogged oxygen generator (`clog`). That is gone, so it just runs again
   if(!r||!r.i)return;
-  const[n,i,k,d]=r.i,o=(r.k=='fuse'?base.m:r.k=='clog'?base.it:B)[n];
-  if(!o||r.k=='clog'&&o.t!='oxygen'||r.k=='current'&&!NAME[o.t]||!PICK[r.k])return;
+  const[n,i,k,d]=r.i,o=(r.k=='fuse'?base.m:B)[n];
+  if(!o||r.k=='current'&&!NAME[o.t]||!PICK[r.k])return;
   now={...(r.k=='fuse'?{...LEAKS.spot(o,i,k,d),o,y:o.y0+o.l*LV}:at(o)),kind:r.k,state:r.s?'on':'warn',held:!!r.h,t:r.t,fix:null};
   last=r.k
 }

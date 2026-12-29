@@ -106,6 +106,16 @@ const torch=new T.SpotLight(0xfff0cf,0,60,.52,.7,1);
 torch.position.set(0,-.35,-1.800);
 torch.target.position.set(0,-.3,-10);
 cam.add(torch,torch.target);
+// the flashlight comes on by itself where it is dark. L turns it off or on: null leaves it to the dark, true and false are your choice
+let torchOn=null;
+const torchNeed=()=>Math.max(1-day*1.6,ss(-8,-20,D.p.y),0);
+const torchGoal=()=>(torchOn==null?torchNeed():+torchOn)*22*LOOT.n.lamp*GEAR.lamp();
+function torchKey(){
+  const dark=torchNeed()>.1,on=!(torchOn??dark);
+  torchOn=on==dark?null:on;
+  torch.intensity=torchGoal(); // at once, like a switch
+  SOUND.play('switch')
+}
 const quiet=()=>document.body.classList.toggle('quiet',D.on&&!ride&&!D.menu);
 document.addEventListener('pointerlockchange',()=>{
   // the browser takes a moment to give the mouse away. If a menu or the aquarium came up meanwhile, let go of it again
@@ -281,7 +291,7 @@ function dive(dt){
   const narrow=innerWidth<innerHeight;
   HANDS.step(dt,t,sp,narrow);
   scoot.userData.pr.rotation.z+=dt*(2+sp*3.5);
-  torch.intensity=mix(torch.intensity,Math.max(1-day*1.6,ss(-8,-20,p.y),0)*22*LOOT.n.lamp*GEAR.lamp(),Math.min(1,dt*2));
+  torch.intensity=mix(torch.intensity,torchGoal(),Math.min(1,dt*2));
   if(sp>3&&R()<dt*sp*1.1)bubble(p.x-fw.x*1.1,p.y-.7,p.z-fw.z*1.1,1,.25);
   D.breath-=dt;
   if(D.breath<0){D.breath=4+R()*2;SOUND.breath();bubble(p.x+fw.x*.7,p.y-.15,p.z+fw.z*.7,5,.18)}
