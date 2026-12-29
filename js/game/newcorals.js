@@ -119,7 +119,7 @@ function dress(c){
   const n=coarse?3:3+Math.floor(rn()*4),big=rn()<.3;
   for(let i=0,k=0;i<n*4&&k<n;i++){
     const a=rn()*TAU,d=k?1.6+rn()*4.2:0,x=b.x+S(a)*d,z=b.z+C(a)*d,s=k?mix(s0,s1,rn()*rn()):s1*(big?1.55:1);
-    if(here.some(p=>Math.hypot(p.x-x,p.z-z)<p.r)||WILDS.plot(x,z,1)||WILDS.hot.some(v=>Math.hypot(v.x-x,v.z-z)<7)||c.big.some(q=>q.pool&&Math.hypot(q.pool.x-x,q.pool.z-z)<q.pool.r*1.25+.8))continue;
+    if(near(x,z,2.5)>2||here.some(p=>Math.hypot(p.x-x,p.z-z)<p.r)||WILDS.plot(x,z,1)||WILDS.hot.some(v=>Math.hypot(v.x-x,v.z-z)<7)||c.big.some(q=>q.pool&&Math.hypot(q.pool.x-x,q.pool.z-z)<q.pool.r*1.25+.8))continue;
     if(P.add('c_'+kd,x,z,s,P.pick(cs),s*(kd=='elkhorn'||kd=='toadstool'?.95:.7)))k++
   }
   plant(c,P.G,rn)
