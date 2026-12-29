@@ -4,7 +4,7 @@
 const RIDE=LOOT.BP.find(b=>b.id=='scooter').name; // what the dive scooter is called: change it in js/loot.js
 const hasScooter=()=>!G.story||G.dev||LOOT.made.has('scooter');
 // owning it is one thing, holding it another: it is a tool in the quick slots. The sandbox always has it out
-const scooterOut=()=>hasScooter()&&(!G.story||TOOLBAR.held=='scoot')&&!TOOLBAR.out()&&!UNDER.out;
+const scooterOut=()=>hasScooter()&&(!G.story||TOOLBAR.held=='scoot')&&!TOOLBAR.out()&&!UNDER.out&&!BELOW.out;
 const HANDS=(()=>{
 const root=new T.Group,body=new T.Group,AT=[.47,-.27,-.9]; // AT: about where the elbow bends, so an arm swings from there
 root.visible=false;

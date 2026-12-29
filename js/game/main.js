@@ -421,7 +421,7 @@ function step(dt){
   {
     const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp||SHOTS.rush,film:FILM.on});
     // by a landmark only the landmark says its name
-    if(e&&e.region&&!UNDER.deep&&!PLACES.sites.some(b=>Math.hypot(b.x-D.p.x,b.z-D.p.z)<TYPES[b.t].r+30))placeCard(e);
+    if(e&&e.region&&!UNDER.deep&&!BELOW.deep&&!PLACES.sites.some(b=>Math.hypot(b.x-D.p.x,b.z-D.p.z)<TYPES[b.t].r+30))placeCard(e);
     HOLLOW.step(dt,pt)
   }
   PASTURE.step(U.uC.value.x,U.uC.value.z);
@@ -472,6 +472,7 @@ function step(dt){
   SURFACE.update(dt,t,{on:D.on&&!ride&&(!D.in||D.boat)&&!D.dry,above:D.boat,time:city.time,day});
   GULLS.step(dt,t);
   UNDER.step(dt,t);
+  BELOW.step(dt,t);
   hudDraw(dt,t);
   MINI.tick(dt);
   PINS.step(dt);
@@ -482,7 +483,7 @@ function step(dt){
   NOISES.step(dt);
   SOUND.tick(dt,{
     swim:D.on&&!D.dry&&!D.in,
-    dry:D.on&&(D.dry||D.in||!!dryS())||SURFACE.air||UNDER.out,
+    dry:D.on&&(D.dry||D.in||!!dryS())||SURFACE.air||UNDER.out||BELOW.out,
     speed:D.on?D.v.length():0,
     night:day<.4,
     cut:beam.m.visible,

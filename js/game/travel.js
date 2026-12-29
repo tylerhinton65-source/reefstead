@@ -98,6 +98,7 @@ function go(t){
   else if(t=='harbor')PORT.go();
   else if(t=='babylon')EDEN.go();
   else if(t=='deep')UNDER.go();
+  else if(t=='below')BELOW.go();
   else if(t=='garden')next(t,[...GARDENS,...OASES.samples(1)],'Coral garden');
   else if(t=='sand')next(t,OASES.finds(2),'Find in the sands');
   else if(t=='lava')next(t,EMBERLIFE.big(12),'Lava pool');
@@ -171,7 +172,10 @@ function list(){
   for(const b of[...PLACES.sites].sort((a,b)=>rank(a)-rank(b))){
     add(b.t,TYPES[b.t].name);
     if(b.t=='cave')add('deep','The Lantern Deep');
-    if(b.t=='atlantis')add('rise','Watch Atlantis rise')
+    if(b.t=='atlantis'){
+      add('rise','Watch Atlantis rise');
+      add('below','The city under Atlantis')
+    }
   }
   for(const p of FLATS.L)add(p.id,p.name);
   add('otters','The sea otters');

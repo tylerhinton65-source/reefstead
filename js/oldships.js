@@ -181,5 +181,7 @@ HARBOR.more.push(function*(o){
   yield*run('small boats',[0,4,0],58,()=>{const b=H.kit.bed0;boat(m4(-31,b(-31,14)+.1,14,.05,.4,.25),SKY);boat(m4(9,b(9,26)+.1,26,0,2.1,-.3),CLAY);boat(m4(-6,b(-6,-31)+.1,-31,.06,1.2,.2),OCHRE);const[x,z]=at(-1.38,55);boat(m4(x,H.PLAN.quay+1.05,z,0,.3,PI),TEAL)},150);
   for(let i=0;i<(low?10:30);i++){const[,m]=SHIPS[i%2],a=hash(i,1)*TAU,r=5.6+hash(i,2)*2,q=new T.Vector3(S(a)*r*.9,0,C(a)*r*2.1).applyMatrix4(m);sprig(q.x,H.kit.bed0(q.x,q.z)-.05,q.z,hash(i,3),hash(i,4))}
 });
-return{SHIPS,SH,inHold:i=>new T.Vector3(0,2.6,2).applyMatrix4(SHIPS[i][1])}
+return{SHIPS,SH,
+// a trader for another place (js/undercity.js): into the kit K2, where m says
+make(K2,d,m){const o=k;k=K2;trader(d,m);k=o},inHold:i=>new T.Vector3(0,2.6,2).applyMatrix4(SHIPS[i][1])}
 })();
