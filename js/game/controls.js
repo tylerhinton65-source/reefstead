@@ -429,7 +429,7 @@ $('bIn').onclick=()=>zoom(.75);$('bOut').onclick=()=>zoom(1.33);$('bTurn').oncli
 $('bNight').onclick=()=>{jump=city.time>.22&&city.time<.72?.86:.3};let jump=null;
 // how to play, in the pause menu: a picture of each key on a computer, a few sentences elsewhere
 const KEYS=[['WASD','Swim or walk'],['Mouse','Look around'],['Space','Up, or jump indoors'],['C','Down'],['Shift','Fast, with a dive scooter'],['E','Use what you aim at'],
-  ['Click','Options for a building'],['B','Builder'],['F','Fill the room you are in'],['L','Lights on or off'],['1 to 8','Quick slots'],['I','Inventory'],['T','Your people'],['J','Journal'],['M','Map'],['Q','Eat and drink'],['P','Pause'],['F2','Report a bug'],['F8','Film camera'],['F9','Clear the screen']];
+  ['Click','Options for a building'],['B','Builder'],['F','Fill the room you are in'],['L','Lights on or off'],['1 to 8','Quick slots'],['I','Inventory'],['T','Your people'],['J','Journal'],['M','Map'],['Shift + click','Eat or drink, in the inventory'],['P','Pause'],['F2','Report a bug'],['F8','Film camera'],['F9','Clear the screen']];
 function helpText(){
   const h=$('help'),p=document.createElement('p');
   h.replaceChildren(p);
@@ -441,7 +441,7 @@ function helpText(){
       s.append(b,t);
       return s
     }))
-  }else if(D.on)p.textContent='Left thumb swims, right thumb looks. Tap Swim to keep moving and steer with one thumb. Tap Builder, pick something, aim, then tap Place. Tap Eat and drink when it shows. In a room, tap a wall or a piece of furniture to change it.';
+  }else if(D.on)p.textContent='Left thumb swims, right thumb looks. Tap Swim to keep moving and steer with one thumb. Tap Builder, pick something, aim, then tap Place. Tap food in your quick slots to eat it. In a room, tap a wall or a piece of furniture to change it.';
   else p.textContent=matchMedia('(pointer:coarse)').matches?'Drag to move, pinch to zoom, twist two fingers to turn. Tap a building for options, or tap a train or sub to ride it. The mask button dives in.':'Drag or WASD to move, right-drag or Q and E to turn, scroll to zoom. R rotates a building. Click a train or sub to ride it. V dives in.'
 }
 $('menuBtn').onclick=()=>{
