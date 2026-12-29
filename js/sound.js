@@ -1,7 +1,7 @@
 /* Fathom City: all sound, made in code. No audio files. One global: SOUND.
    SOUND.start()          call on the first tap or key press (browsers only allow sound after one).
    SOUND.toggle(on)       on or off. Remembers the choice in 'fathom-sound', as the game's first sound file did.
-   SOUND.update(dt,s)     every frame. s: {on, out, depth, speed, day, region, ring, cave, lair, wreck, buoy, dry, rise, motor}
+   SOUND.update(dt,s)     every frame. s: {on, out, depth, speed, day, region, ring, cave, lair, wreck, buoy, dry, rise, ride}  ride: 0 to 1, how hard the hand scooter pulls
    SOUND.play(name)       place, note, grab, stored, build, remove, splash, low, map, tap, hatch, comm,
                           alarm, gate, gateup, burst, groan, drip, horn, ding, lower, plunge (out into the sea), drain (in from the sea), rung, land, weld, switch, powerdown, powerup
    SOUND.near({air, spin, dig, sub})  0 to 1 each: how close a pump, a turbine, a mine and your submarine's engine are. pass, drop, side: a sub going by (wake.js). dull: heard through a wall
@@ -12,7 +12,7 @@
    Volumes: SOUND.level({music, sea, fx}) each 0..1. */
 const SOUND=(()=>{
 const cl=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
-let A=null,N={},on=true,ex={},clock=null,vol={music:.75,sea:.7,fx:1.15};
+let A=null,N={},on=true,ex={},clock=null,cruise=0,vol={music:.75,sea:.7,fx:1.15};
 const now=()=>clock??A.currentTime,to=(p,v,t=.3)=>p.setTargetAtTime(v,now(),t);
 const gain=(v,out)=>{const g=A.createGain();g.gain.value=v;out&&g.connect(out);return g},filt=(t,f,q,out)=>{const b=A.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;out&&b.connect(out);return b};
 const noiseB=(sec,kind)=>{const n=A.sampleRate*sec|0,b=A.createBuffer(2,n,A.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let l=0,p0=0,p1=0,p2=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;if(kind=='brown'){l=(l+.02*w)/1.02;d[i]=l*3.4}else if(kind=='pink'){p0=.99765*p0+w*.099046;p1=.963*p1+w*.2965164;p2=.57*p2+w*1.0526913;d[i]=(p0+p1+p2+w*.1848)*.19}else d[i]=w}const f=A.sampleRate*.4|0;for(let i=0;i<f;i++){const t=i/f;d[i]=d[i]*Math.sqrt(t)+d[n-f+i]*Math.sqrt(1-t)}}b.loopLen=(n-(A.sampleRate*.4|0))/A.sampleRate;return b};
@@ -30,8 +30,18 @@ function make(ctx){A=ctx;const lim=A.createDynamicsCompressor();lim.threshold.va
   N.under=gain(0,N.sea);N.uf=filt('lowpass',260,.4,filt('highpass',95,.4,N.under));loop(br,N.uf);const u2=filt('bandpass',420,.5,gain(.42,N.under));N.usw=gain(1,u2);loop(pk,N.usw,.6);osc('sine',.07,gain(.35,N.usw.gain),0);N.drone=gain(0,N.under);osc('sine',43,N.drone,0);osc('sine',43.35,N.drone,0);osc('sine',64.6,gain(.35,N.drone),0);
   // above water: two sets of waves breathing out of step, and wind
   N.over=gain(0,N.sea);for(const[f,q,r,s,v]of[[520,.5,.9,.093,.75],[1100,.4,1.05,.131,.42]]){const g=gain(.5,gain(v,N.over)),b=filt('lowpass',f*2,.3,g);filt;loop(pk,b,r);osc('sine',s,gain(.42,g.gain),0)}const wf=filt('bandpass',430,.9,gain(.16,N.over));loop(pk,wf,.8);osc('sine',.05,gain(190,wf.frequency),0);
-  // moving: water past the ears, and the scooter's motor
-  N.rush=gain(0,N.fx);N.rf=filt('bandpass',500,.6,N.rush);loop(pk,N.rf,1.1);N.motor=gain(0,N.fx);const mf=N.mf=filt('lowpass',330,1.2,N.motor);N.m1=osc('sawtooth',48,gain(.35,mf),0);N.m2=osc('triangle',96.6,gain(.5,mf),0);N.m3=osc('sine',193,gain(.12,mf),0);
+  // moving: water past the ears
+  N.rush=gain(0,N.fx);N.rf=filt('bandpass',500,.6,N.rush);loop(pk,N.rf,1.1);
+  // the hand scooter, for long rides: a soft electric hum in tune with itself, and the slow gurgle of its propeller. No buzz and no whine
+  N.ride=gain(0,N.fx);
+  {
+    const soft=filt('lowpass',620,.4,N.ride),wash=gain(.5,N.ride);
+    N.rideO=[[1,.42,'sine'],[1.004,.2,'sine'],[2,.3,'triangle'],[3,.07,'sine']].map(([m,v,t])=>[osc(t,98*m,gain(v,soft),0),m]);
+    N.rideF=filt('lowpass',340,.5,wash);
+    loop(pk,N.rideF,.7);
+    N.rideB=osc('sine',4.5,gain(.22,wash.gain),0);
+    osc('sine',.11,gain(60,soft.frequency),0) // it drifts a little, so it never stands still
+  }
   // the ring's one long note, with slow beats in it
   N.ring=gain(0,N.sea);N.ring.connect(gain(.6,N.rev));N.rs=[[110,.4],[110.45,.4],[165.2,.26],[220.7,.24],[329.4,.13]].map(([f,v])=>osc('sine',f,gain(v,N.ring),0));
   // dry inside a base: soft air and a faint hum
@@ -522,7 +532,13 @@ api.update=(dt,s)=>{lair=!!s.lair;if(!A||!on||noted)return;const t=now();to(N.fa
     const e=s.on?mac.sub||0:0,q=cl(mac.push||0,0,1);
     to(N.sub.gain,e*(.08+q*.15),.25);to(N.s1.frequency,31+q*24,.5);to(N.s2.frequency,62.4+q*48,.5);to(N.s3.frequency,124+q*97,.5);to(N.sw.gain,q*.8,.3)
   }
-  to(N.motor.gain,s.on&&!dry&&s.motor!==false&&!mac.sub?.01+sp*.04:0,.1);const mf=46+sp*62;to(N.m1.frequency,mf,.15);to(N.m2.frequency,mf*2.01,.15);to(N.m3.frequency,mf*4,.15);
+  // the hand scooter: up when it starts to pull, and after a few seconds of cruising it settles down and stays in the background
+  const pull=s.on&&!dry?cl(s.ride||0,0,1):0;
+  cruise+=(pull-cruise)*Math.min(1,dt/(pull>cruise?5:1.5));
+  to(N.ride.gain,pull*(.2-.09*cruise),pull?.25:.4);
+  for(const[o,m]of N.rideO)to(o.frequency,(98+33*pull)*m,.45);
+  to(N.rideF.frequency,300+180*pull,.4);
+  to(N.rideB.frequency,4+3*pull,.5);
   to(N.mus.frequency,out?5200:dry?3400:mix(3400,1800,dp),1);const rg=s.on?cl(1-(s.ring??1e9)/55,0,1):0;to(N.ring.gain,rg*rg*.2,.5);const half=s.day<.35?1.0595:1;N.rs.forEach((o,i)=>to(o.frequency,[110,110.45,165.2,220.7,329.4][i]*half,6));
   if(s.mute)T0.mus=Math.max(T0.mus,t+3);
   if(t>T0.mus-1){T0.mus=Math.max(T0.mus,t+.05);T0.mus+=music(T0.mus,s)}
