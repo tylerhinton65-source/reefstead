@@ -209,7 +209,7 @@ function rubble(k,x,z,n,R,s,y=0){for(let i=0;i<n;i++){const a=hash(i,x)*TAU,q=Ma
 const lamps=[],plants=[],domes=[],city={paved,domes};
 const lamp=(x,y,z,s,reach,c=AQUA,k=3.4)=>{if(now){if(now.slim){const g=1-now.slim*y;x*=g;z*=g}[x,z]=now.to(x,z);y+=now.y}(host?host.lamps:lamps).push({x,y,z,s,reach,c,k})};
 // ry: which way a vine hangs out. Its first bit reaches back over the edge it hangs from, so give the very edge as its place
-const grow=(kd,x,y,z,s,c,n,ry)=>{const q={kd,x,y,z,s,c,n,ry};if(now){[q.x,q.z]=now.to(x,z);q.y+=now.y;q.ry=now.ry+(ry||0)}(host?host.plants:plants).push(q)};
+const grow=(kd,x,y,z,s,c,n,ry)=>{const q={kd,x,y,z,s,c,n,ry};if(now){[q.x,q.z]=now.to(x,z);q.y+=now.y;q.ry=now.ry+(ry||0)}(host?host.plants:plants).push(q);return q};
 const mark=(x,z,r,h,R=r)=>{if(now){[x,z]=now.to(x,z);h+=now.y}(host||city).paved.push([x,z,r]);(host||city).domes.push([x,z,R,h])};
 const shard=(k,x,y,z,r,h,rx=0,rz=0,c=AQUA)=>{const P=[[r*.35,-h*.5],[r,-h*.18],[r*.92,h*.25],[0,h*.62]],g=sweep(P.concat(),0,TAU,6).toNonIndexed();g.computeVertexNormals();g.setIndex([...Array(g.attributes.position.count).keys()]);put(k,g,c,46,x,y,z,rx,hash(x,z)*6,rz,.6)};
 // a stone bowl with a crystal in it
