@@ -1,10 +1,16 @@
 /* ---------- The bar along the top (css/topbar.css): your air, with a mark for the swim home, and the supplies ---------- */
 const sizeC=(c,x)=>{
-  const r=Math.min(devicePixelRatio||1,2),w=c.clientWidth*r|0,h=c.clientHeight*r|0;
+  // asking the page for a size makes it lay everything out again, so not for every picture
+  if(!c.wide||!(c.ask-->0)){
+    c.wide=c.clientWidth;
+    c.tall=c.clientHeight;
+    c.ask=20
+  }
+  const r=Math.min(devicePixelRatio||1,2),w=c.wide*r|0,h=c.tall*r|0;
   if(c.width!=w||c.height!=h){c.width=w;c.height=h}
   x.setTransform(r,0,0,r,0,0);
   x.clearRect(0,0,w,h);
-  return[c.clientWidth,c.clientHeight]
+  return[c.wide,c.tall]
 };
 const wx=$('wayC').getContext('2d');
 // fills a gauge in the top bar: v is how full, m what would be added, both 0 to 1

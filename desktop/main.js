@@ -19,9 +19,15 @@ const say=(t,k)=>win.webContents.executeJavaScript(`{const e=document.getElement
 // is already here opens and the update is tried again next time. A download that was cut off carries on where it stopped.
 const CHECK=12000,STALL=25000;
 let skip=null;
+// save the game that is running, before anything can replace it. A game that hangs gets one second
+const keep=()=>Promise.race([
+  win.webContents.executeJavaScript("typeof save=='function'&&window.FATHOM&&FATHOM.ready&&save();0").catch(()=>{}),
+  new Promise(f=>setTimeout(f,1000))
+]);
 async function play(){
   if(busy)return skip&&skip('skipped with F5');
   busy=true;
+  await keep();
   const t0=Date.now(),ac=new AbortController;
   let v=null,timer=null,stage='checking';
   const stopped=new Promise((_,no)=>{skip=why=>{ac.abort();no(new Error(why))}});
@@ -63,6 +69,11 @@ app.whenReady().then(()=>{
   win.once('ready-to-show',()=>{win.maximize();win.show()});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',e=>e.preventDefault());
+  // The side buttons of a mouse mean "back" and "forward". Back went to the old "Checking" page, where nothing was running,
+  // and it stayed there. So they do nothing, there is nothing to go back to, and if that page ever shows by itself the game opens.
+  win.on('app-command',(e,c)=>{if(/^browser-(back|forward)/.test(c))e.preventDefault()});
+  win.webContents.on('did-finish-load',()=>{if(!busy)win.webContents.navigationHistory.clear()});
+  win.webContents.on('did-navigate',(e,url)=>{if(!busy&&url.startsWith('data:')&&current(root()))play()});
   const full=()=>win.setFullScreen(!win.isFullScreen());
   win.webContents.on('before-input-event',(e,i)=>{if(i.type!=='keyDown')return;if(i.key==='F11'||i.alt&&i.key==='Enter'){full();e.preventDefault()}if(i.key==='F5'){e.preventDefault();play()}if(i.key==='F12')win.webContents.toggleDevTools()});
   win.webContents.on('console-message',e=>{if(e.level==='error')log(e.message+' '+e.sourceId+':'+e.lineNumber)});
