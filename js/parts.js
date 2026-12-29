@@ -169,7 +169,7 @@ const wreck={n:'The Cold Comfort',one:'artifact',more:'artifacts',L:[
       for(const s of[-1,1])glow(k,gem(.05),0,s*.28);
       gold(k,new T.TorusGeometry(.2,.008,6,20,2),.1,-.12,.05,0,0,-1.4,SUN)
     }},
-  {name:'Wheel that floats',room:'the hangar, by the engine on its stand',at:to(-2.4,Q.hang+1.7,1.9),
+  {name:'Wheel that floats',room:'the hangar, by the engine on its stand',at:to(-1.5,Q.hang+1.7,2.6),
     txt:'It hangs a finger above any rail and will not say why. The mechanics used it as a doorstop.',
     mk(k){
       gold(k,ring(.24,.05));
