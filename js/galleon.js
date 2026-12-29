@@ -263,9 +263,13 @@ function trim(){
       const y=12,out=(z,y,o)=>{const a=hullAt(z,y,s),b=hullAt(z+.5,y,s);return[a[0]+s*o,y,a[2],Math.atan2(s,-(b[0]-a[0])/.5)]};
       if(isGone(p,y,s)&&!(s>0&&Math.abs(p-1.5)<13)){
         const[x,,z,r]=out(p,y,.12);
+        // the frame fits the gap: how high and low it goes depends on the rows of planks there
+        let lo=y,hi=y;
+        for(const q of[p-.5,p+.5]){let a=y;while(a>y-2.5&&isGone(q,a-.05,s))a-=.05;lo=Math.min(lo,a);a=y;while(a<y+2.5&&isGone(q,a+.05,s))a+=.05;hi=Math.max(hi,a)}
+        lo-=y-.05;hi-=y+.05;
         tilt(x,y,z,0,r,0,()=>{
-          for(const e of[-1,1]){wood(.34,2.96,.45,e*1.2,0,0,TAR,{in:0});wood(2.66,.34,.39,0,e*1.35,0,TAR,{in:0})}
-          if(hash(p,s)>.22)tilt(0,1.35,.2,-1.15+hash(p,s+3)*.5,0,0,()=>{wood(2.1,2.3,.2,0,-1.15,0,BLUE,{in:0});wood(1.9,2.1,.06,0,-1.15,-.12,RED,{in:0});gold(new T.TorusGeometry(.42,.1,6,20),0,-1.15,.12)})
+          for(const e of[-1,1]){wood(.34,hi-lo+.3,.45,e*1.08,(hi+lo)/2,0,TAR,{in:0});wood(2.45,.34,.39,0,e<0?lo:hi,0,TAR,{in:0})}
+          if(hash(p,s)>.22)tilt(0,hi,.2,-1.15+hash(p,s+3)*.5,0,0,()=>{wood(2.1,2.3,.2,0,-1.15,0,BLUE,{in:0});wood(1.9,2.1,.06,0,-1.15,-.12,RED,{in:0});gold(new T.TorusGeometry(.42,.1,6,20),0,-1.15,.12)})
         })
       }
     }
@@ -346,7 +350,8 @@ function stairs(x,z,y0,y1,dir,w=2.2,gl=IN,rail=0){
     k.add(g,TAR,gl,k.m(X,y0,Z(0),0,dir>0?-PI/2:PI/2),50);
     if(!rail)continue;
     newel(X,y0,Z(.09),1.45);
-    pole([X,y0+1.3,Z(.12)],[X,y1+1.18,Z(run-.05)],.085,.085,GOLD,8,0,52);
+    if(rail>1)newel(X,y1,Z(run+.12),1.42); // nothing up there to hold on to: a post of its own
+    pole([X,y0+1.3,Z(.12)],[X,y1+1.18+(rail>1?.12:0),Z(run+(rail>1?.12:-.05))],.085,.085,GOLD,8,0,52);
     for(let i=1;i<(small?3:6);i++){const t=run*i/(small?3:6);pole([X,y0+t*m+.2,Z(t)],[X,y0+t*m+1.24,Z(t)],.05,.05,OAK,6)}
   }
 }
@@ -817,7 +822,7 @@ function hold(){
   crate(-6.3,y+1.9,-19.3,1.3,.5);
   for(const[x,z]of[[-6.8,6.4],[-7.4,7.8],[-6,8.2],[4.6,14.6],[5.8,13.4],[4.4,-14.4]]){barrel(x,y,z,1.25);block(x,z,1.2,1.2,y,y+1.6)}
   tilt(-1.5,y,8.6,0,.6,0,()=>{gold(lathe([[0,0],[.7,0],[.72,.2],[.3,.35],[.3,.6],[0,.6]],14));gold(ball(.6,14).scale(1,1.2,.8),0,1.3,0);gold(ball(.36,12),0,2.2,0);for(const s of[-1,1])gold(ball(1,10).scale(.15,.75,.35),s*.62,1.5,-.15,0,0,s*.4)}); // a golden bird
-  stairs(0,10-(P.gun-y)*RUN/2,y,P.gun,1,2.4,IN,1);
+  stairs(0,10-(P.gun-y)*RUN/2,y,P.gun,1,2.4,IN,2);
   hang(-3,top3(P.gun)-1,-6,.42,{reach:13});hang(-3,top3(P.gun)-1,12.5,.42,{reach:12});
   lamps.push({x:4,y:y+4.4,z:1.5,c:'#ffc35a',s:0,reach:13,k:1.5})
 }
@@ -889,7 +894,7 @@ function guns(){
   // ramrods and swords on the posts
   for(const z of[-10,12]){for(const x of[-1,1]){wood(.42,P.main-y-.4,.42,x*4.4,(y+P.main)/2-.2,z,TAR);block(x*4.4,z,.5,.5,y,P.main);if(!torn('gun',x*4.4,z))sword(x*4.4-.25*x,y+1.7,z+.28,0,0,.5)}}
   // one way up through the ship: the stair from the hold ends at the edge of its hatch, and the next begins right there
-  stairs(0,16-(P.main-y)*RUN/2,y,P.main,1,2.4,IN,1);
+  stairs(0,16-(P.main-y)*RUN/2,y,P.main,1,2.4,IN,2);
   hang(-2.6,top3(P.main)-1.1,-12,.42,{reach:13});hang(-2.6,top3(P.main)-1.1,17.5,.42,{reach:12});hang(-5.2,top3(P.main)-1.1,5,.42,{reach:12})
 }
 function officers(){ // four small cabins on a passage, with the chart room at the end
