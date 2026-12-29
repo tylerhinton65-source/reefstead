@@ -139,7 +139,7 @@ function head(x,h,z,yaw,pit,roll,s,age,jaws=true){
   if(jaws)for(const c of jaw)hard(c,()=>.3*s,6);
   jobs.push(function*(){
     const k=new Kit;
-    SKULL[small?1:0]||=carve(skull,[-3.6,-2.2,-5.2],[3.6,3.2,7.8],small?.42:.26)[0];
+    SKULL[small?1:0]||=carve(skull,[-3.6,-2.2,-5.2],[3.6,3.2,7.8],small?.42:.18)[0];
     put(k,SKULL[small?1:0].clone(),m,paint);
     if(jaws)for(const c of jaw)put(k,tube(c,u=>.31*s*ends(u)*(1.1-.3*u),small?12:24,8),null,paint);
     yield k

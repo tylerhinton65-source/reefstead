@@ -4,8 +4,9 @@
      home reef: blue tangs    Long Sands: pufferfish         Tall Kelp: leafy sea dragons   Turtle Meadows: seahorses
      Ember Ridge: emperor angelfish    Quiet Deep: anglerfish    Table Reefs: Moorish idols
    A pair of parrotfish shares the home reef with the tangs, and three tiny mandarinfish the Table Reefs with the idols.
+   A pair of clown triggerfish lives on the home reef too, harlequin tuskfish on Ember Ridge, and royal grammas in the meadows.
    LOCALS.step(dt,t) every frame. LOCALS.near(id) puts one kind in front of you, without an id the ones that live here.
-   Models: js/localfish.js, the tang in js/sealife.js. */
+   Models: js/localfish.js, js/brightfish.js, the tang in js/sealife.js. */
 const LOCALS=(()=>{
 const v=new T.Vector3,w=new T.Vector3,m=new T.Matrix4,q4=new T.Quaternion,e=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3;
 /* at: the region (null is the home reef), groups and each: how many, size: [smallest, how much more], coral: it hovers over a coral,
@@ -21,7 +22,11 @@ const KINDS=[
   {id:'angler',at:'deep',make:hi=>FISHKIT.angler(hi),fat:FISHKIT.FAT.angler,groups:2,each:1,size:[.5,.15],lift:[1.1,.7],reach:5,pace:.35,quick:.8,rest:6,beat:[2,6],bend:.3,stare:7},
   // two that share a region with others. The parrotfish nibble at the coral, the tiny mandarinfish stay down beside it
   {id:'parrot',at:null,make:hi=>FISHKIT.parrot(hi),groups:1,each:2,size:[.36,.08],coral:1,reach:2,pace:.75,quick:2,rest:5,beat:[2.6,6],bend:.2,nibble:1},
-  {id:'mandarin',at:'mesa',make:hi=>FISHKIT.mandarin(hi),fat:FISHKIT.FAT.mandarin,groups:1,each:3,size:[.15,.03],lift:[.3,.3],reach:1.5,pace:.3,quick:2,rest:6,beat:[3,8],bend:.16}
+  {id:'mandarin',at:'mesa',make:hi=>FISHKIT.mandarin(hi),fat:FISHKIT.FAT.mandarin,groups:1,each:3,size:[.15,.03],lift:[.3,.3],reach:1.5,pace:.3,quick:2,rest:6,beat:[3,8],bend:.16},
+  // a clown triggerfish at home, tuskfish between the warm rocks, and tiny royal grammas in the meadows
+  {id:'trigger',at:null,make:hi=>BRIGHTKIT.trigger(hi),groups:1,each:2,size:[.33,.07],coral:1,reach:2.4,pace:.6,quick:1.9,rest:4,beat:[2.4,6],bend:.14,nibble:1},
+  {id:'tusk',at:'ember',make:hi=>BRIGHTKIT.tusk(hi),groups:1,each:2,size:[.3,.08],coral:1,reach:2.6,pace:.8,quick:2.2,rest:4,beat:[2.8,6],bend:.2},
+  {id:'gramma',at:'meadow',make:hi=>BRIGHTKIT.gramma(hi),groups:2,each:3,size:[.13,.04],coral:1,reach:1.2,pace:.5,quick:3.2,rest:3,beat:[4,9],bend:.2}
 ];
 const instanced=(k,n)=>{
   const im=new T.InstancedMesh(k.geo(),mFish,n);
@@ -47,17 +52,18 @@ KINDS.forEach((k,i)=>{
 let region=null,look=0;
 const lives=k=>region==k.at||k.id=='tang'&&GATHER.on;
 // beside a coral if there is one, or else any quiet bit of ground, grass or not
+const DEEP=24; // never at the foot of a cliff far below you, where nobody sees them
 function settleSpot(k,g){
   const c=cam.position;
   g.tries++;
-  if(g.tries<(k.coral?9:5)&&SHY.spot(9,30,true,g.home)){
+  if(g.tries<(k.coral?9:5)&&SHY.spot(9,30,true,g.home)&&Math.abs(g.home.y-c.y)<DEEP){
     g.bare=false;
     return true
   }
   if(g.tries<3)return false;
   for(let n=0;n<14;n++){
     const a=R()*2*PI,d=10+R()*18,x=c.x+Math.sin(a)*d,z=c.z+Math.cos(a)*d,y=H(x,z);
-    if(Math.hypot(H(x+1,z)-y,H(x,z+1)-y)>.8||y>SURFACE.SEA-12)continue;
+    if(Math.hypot(H(x+1,z)-y,H(x,z+1)-y)>.8||y>SURFACE.SEA-12||Math.abs(y-c.y)>DEEP)continue;
     w.set(x,y+1.2,z);
     if(solidAt(x,y+1.2,z)||AROUND.tight(w,1.5)||AROUND.top(x,z,1)>y+1||domes.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+2)||n<9&&SHY.seen(w,2))continue;
     g.home.copy(w);

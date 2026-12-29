@@ -1,6 +1,6 @@
 /* ---------- The big map (M), its fog, and what stands on both maps ----------
    What you have not explored lies under fog. It lifts for good, square by square, as you swim or drive (WILDS.seen, kept in the save).
-   CHART.marks()        everything with a dot on the maps: {x, z, s: size, c: colour, n: name, k: kind}. Kinds: next home place far ore sub room
+   CHART.marks()        everything with a dot on the maps: {x, z, s: size, c: colour, n: name, k: kind, t: which landmark}. Kinds: next home place far ore sub room
    CHART.next()         where the game wants you to go now: {x, z, n}, or null. The only thing that ever shows through the fog by itself
    CHART.fog(g,X0,Z0)   draws the fog, for a map where X0(x) and Z0(z) turn metres into dots
    CHART.fogged         dev mode shows everything. With this on, it shows what a player would see
@@ -9,7 +9,7 @@ const CHART=(()=>{
 const EDGE=WILDS.EDGE,CELL=40,MR=EDGE+30,NEAR=330,MC=Math.ceil(MR/CELL),SPAN=MC*CELL;
 const PURPLE='#d9a6ff',ORANGE='#ff8a5c',GOLD='#ffd15c',DARK='#04212c';
 const FONT='Saira,"Segoe UI",sans-serif';
-const api={fogged:false};
+const api={fogged:false,where:{},names:{}}; // as last drawn. where: the badges of the landmarks, 0 to 1. names: how much of each area's name lies on its own colour
 
 /* ---- what is on the map ---- */
 function next(){
@@ -30,17 +30,17 @@ function marks(){
   if(city.b.length)L.push({x:0,z:0,n:'Home reef',s:0});
   for(const b of city.b)L.push(b.t=='pod'?{x:b.x,z:b.z,s:3,c:ORANGE,n:'Pod',k:'home'}:{x:b.x,z:b.z,s:3,n:'',k:'room'});
   for(const b of feetL)L.push({x:b.x,z:b.z,s:2.4,c:'#ffc877',k:'room'});
-  for(const m of HOLLOW.marks(chart))L.push({...m,k:m.n=='?'?'far':'place'});
+  for(const m of HOLLOW.marks(chart))L.push({...m,k:m.n=='?'?'far':'place',t:FLATS.L.find(p=>p.x==m.x&&p.z==m.z)?.id});
   if(G.story){
     for(const d of DEPOSITS.L){
-      if(Math.hypot(d.x,d.z)<150||d.k=='glass'&&GLASS.on()||WILDS.knows(d.x,d.z))L.push({x:d.x,z:d.z,s:4.6,c:d.c,n:d.n,k:'ore'})
+      if(Math.hypot(d.x,d.z)<150||d.k=='glass'&&GLASS.on()||WILDS.knows(d.x,d.z))L.push({x:d.x,z:d.z,s:4.6,c:d.c,n:d.n,k:'ore',rare:d.k=='glass'})
     }
-    for(const m of HAUL.chart())L.push({...m,k:'ore'})
+    for(const m of HAUL.chart())L.push({...m,k:'ore',rare:true})
   }
   for(const b of PLACES.sites){
     const d=TYPES[b.t];
     if(b.t=='atlantis'&&ATLANTIS.hid)continue;
-    if(b.seen||all)L.push({x:b.x,z:b.z,s:5,c:GOLD,n:d.name,k:'place'});
+    if(b.seen||all)L.push({x:b.x,z:b.z,s:5,c:GOLD,n:d.name,k:'place',t:b.t});
     else if(chart&&!d.secret&&!later(b.t)&&!(sig&&Math.hypot(sig.x-b.x,sig.z-b.z)<20))L.push({x:b.x,z:b.z,s:5,c:'#d9c89a',n:'?',k:'far'})
   }
   return L
@@ -148,18 +148,24 @@ function remember(){
 }
 
 /* ---- the picture of the sea floor, painted a little each frame, for at most ms milliseconds ---- */
-let floor=null,dot0=0;
+let floor=null,dot0=0,row=null;
 function bake(ms){
   if(floor&&floor.done)return;
   if(!floor){
     floor=sheet(coarse?220:420);
     floor.g=floor.getContext('2d');
-    floor.im=floor.g.createImageData(floor.width,floor.width)
+    floor.im=floor.g.createImageData(floor.width,floor.width);
+    row=new Int8Array(floor.width).fill(-1)
   }
   const n=floor.width,st=2*MR/n,d=floor.im.data,t0=performance.now();
   for(;dot0<n*n;dot0++){
     if(dot0%16==0&&performance.now()-t0>ms)break;
-    WILDS.shade((dot0%n+.5)*st-MR,((dot0/n|0)+.5)*st-MR,st,d,dot0*4)
+    const i=dot0%n,x=(i+.5)*st-MR,z=((dot0/n|0)+.5)*st-MR,o=dot0*4;
+    WILDS.shade(x,z,st,d,o);
+    // a thin dark line where one area ends and the next begins
+    const k=x*x+z*z<150*150||!d[o+3]?-1:WILDS.kindHere(),l=i?row[i-1]:k,u=row[i];
+    row[i]=k;
+    if(k>=0&&(l>=0&&l!=k||u>=0&&u!=k))for(let q=0;q<3;q++)d[o+q]*=.66
   }
   floor.done=dot0>=n*n;
   if(floor.done||WILDS.open)floor.g.putImageData(floor.im,0,0)
@@ -167,19 +173,20 @@ function bake(ms){
 function repaint(){
   if(floor)floor.done=false;
   dot0=0;
+  if(row)row.fill(-1);
   kinds=null;
   namesK='';
   MINI.repaint()
 }
 
-/* ---- a name for each patch of a region you have seen, at the square nearest its middle ---- */
-let kinds=null,names=[],namesK='';
+/* ---- one name for each area: at the best open spot of its own colour that is in the picture ---- */
+const N=MC*2;
+let kinds=null,known=null,deep=null,namesK='',spots={},seenKinds=new Set,spotVR=0;
 function nameOf(){
   const key=WILDS.saw+'|'+WILDS.seen().size+'|'+WILDS.all();
   if(namesK==key)return;
   namesK=key;
-  names=[];
-  const N=MC*2,done=new Uint8Array(N*N);
+  spots={};
   if(!kinds){
     kinds=new Int8Array(N*N).fill(-1);
     for(let i=0;i<N;i++)for(let j=0;j<N;j++){
@@ -187,26 +194,41 @@ function nameOf(){
       if(q>150&&q<EDGE)kinds[i*N+j]=WILDS.kindAt(x,z)
     }
   }
-  const ok=(i,j)=>kinds[i*N+j]>=0&&!done[i*N+j]&&WILDS.knows((i-MC+.5)*CELL,(j-MC+.5)*CELL);
-  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
-    if(!ok(i,j))continue;
-    const k=kinds[i*N+j],L=[[i,j]];
-    done[i*N+j]=1;
-    for(let q=0;q<L.length;q++)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){
-      const u=L[q][0]+a,v=L[q][1]+b;
-      if(u>=0&&v>=0&&u<N&&v<N&&ok(u,v)&&kinds[u*N+v]==k){done[u*N+v]=1;L.push([u,v])}
-    }
-    if(L.length<4)continue;
-    const mx=L.reduce((s,c)=>s+c[0],0)/L.length,mz=L.reduce((s,c)=>s+c[1],0)/L.length;
-    const m=L.reduce((a,b)=>Math.hypot(a[0]-mx,a[1]-mz)<=Math.hypot(b[0]-mx,b[1]-mz)?a:b);
-    names.push({x:(m[0]-MC+.5)*CELL,z:(m[1]-MC+.5)*CELL,n:L.length,name:WILDS.R[k].name})
+  // what you know of it, and how many squares it is to the edge of the area
+  seenKinds=new Set;
+  known=kinds.map((k,q)=>k>=0&&WILDS.knows(((q/N|0)-MC+.5)*CELL,(q%N-MC+.5)*CELL)?k:-1);
+  known.forEach(k=>k>=0&&seenKinds.add(k));
+  deep=new Uint8Array(N*N);
+  const same=(q,o)=>known[q]>=0&&known[q+o]==known[q]?deep[q+o]:0;
+  for(let q=N+1;q<N*N-N-1;q++)if(known[q]>=0)deep[q]=1+Math.min(same(q,-1),same(q,-N),same(q,-N-1),same(q,1-N));
+  for(let q=N*N-N-2;q>N;q--)if(known[q]>=0)deep[q]=Math.min(deep[q],1+Math.min(same(q,1),same(q,N),same(q,N+1),same(q,N-1)))
+}
+const kindIn=(x,z)=>known[(Math.floor(x/CELL)+MC)*N+Math.floor(z/CELL)+MC];
+// how much of a label lies on area k. a, b: half its width and height, in metres
+function own(k,x,z,a,b){
+  let n=0;
+  for(let i=-4;i<5;i++)for(let j=-1;j<2;j++)if(kindIn(x+a*i/4,z+b*j)==k)n++;
+  return n/27
+}
+// fits(x,z): the label is inside the picture and on top of nothing else there
+function spotOf(k,a,b,fits){
+  const was=spots[k];
+  if(was&&own(k,was.x,was.z,a,b)>.8&&fits(was.x,was.z))return was;
+  let best=null,most=.78;
+  for(let q=0;q<N*N;q++){
+    if(known[q]!=k)continue;
+    const x=((q/N|0)-MC+.5)*CELL,z=(q%N-MC+.5)*CELL,s=own(k,x,z,a,b);
+    if(s<.78)continue;
+    const v=s+Math.min(deep[q],6)*.05;
+    if(v>most&&fits(x,z)){most=v;best={x,z}}
   }
-  names.sort((a,b)=>b.n-a.n)
+  return spots[k]=best
 }
 
 /* ---- drawing ---- */
 // the same shapes as on the heading strip: a house is home, a purple diamond is where to go
-function shape(g,k,x,y,s,c){
+function shape(g,k,x,y,s,c,t){
+  if(k=='place')return MAPPICS.draw(g,t,x,y,s);
   g.fillStyle=c||'#f3faf8';
   g.strokeStyle=DARK;
   g.lineWidth=s*.26;
@@ -247,7 +269,7 @@ function you(g,x,y,s,yaw){
   g.stroke();
   g.restore()
 }
-const SIZES={next:6.5,home:6,place:6,far:7.5,ore:4.6,sub:4.6,room:2.6};
+const SIZES={next:6.5,home:6.5,place:12.5,far:7.5,ore:4.6,sub:4.6,room:2.6};
 const RANK=['next','home','place','sub','ore']; // whose name goes first when there isn't room for all
 let el=null,cv=null,cx=null,VR=NEAR,want=NEAR,clock=0;
 function draw(p,yaw){
@@ -313,19 +335,32 @@ function draw(p,yaw){
   write('N',h,fs*1.1,'#bfeeea',700);
   taken.push([h,fs*1.1,fs*.6,fs*.6]);
 
-  const L=marks(),px=X0(p.x),py=Z0(p.z);
+  // seen from far off, rooms and common ore are only clutter
+  const L=marks().filter(m=>!wide||m.k!='room'&&(m.k!='ore'||m.rare)),px=X0(p.x),py=Z0(p.z);
   for(const e of fleet)if(e!=D.sub)L.push({x:e.s.p.x,z:e.s.p.z,c:'#6ff5e2',n:e.d.name||'',k:'sub'});
   if(base.m.length){
     const b=homeAt();
+    // the boat and the pod are often right beside it. From far off one house is enough
+    if(b&&wide)for(let i=L.length;i--;)if(L[i].k=='home'&&Math.hypot(L[i].x-b.x,L[i].z-b.z)<90)L.splice(i,1);
     if(b)L.push({x:b.x,z:b.z,c:ORANGE,n:'Your base',k:'home'})
   }
   if(!wide)for(const b of WILDS.breath)if(WILDS.knows(b.x,b.z))L.push({x:b.x,z:b.z,c:'#5ff5e6',s:2.6,k:'air'});
   for(const m of L){
     m.X=X0(m.x);
     m.Y=Z0(m.z);
-    m.r=(SIZES[m.k]||m.s||0)*dpr*(wide&&(m.k=='ore'||m.k=='room')?.62:1);
+    m.r=(SIZES[m.k]||m.s||0)*dpr*(m.k=='place'?Math.min(1.35,Math.max(.8,w/dpr/800)):1);
     m.off=Math.hypot(m.X-h,m.Y-h)>h-m.r-6*dpr
   }
+  // a badge that would cover a house moves aside
+  for(const m of L)if(m.k=='place')for(const o of L)if(o.k=='home'){
+    const dx=m.X-o.X,dy=m.Y-o.Y,d=Math.hypot(dx,dy)||1,r=m.r+o.r*1.35;
+    if(d>=r)continue;
+    m.X=o.X+dx/d*r;
+    m.Y=o.Y+dy/d*r
+  }
+  api.where={};
+  for(const m of L)if(m.t)api.where[m.t]=[m.X/w,m.Y/w];
+  onMap=new Set(L.map(m=>m.k));
   // the way to the next place
   const go=L.find(m=>m.k=='next');
   if(go){
@@ -378,7 +413,7 @@ function draw(p,yaw){
   const on=L.filter(m=>m.r&&!m.off).reverse(),order=k=>RANK.indexOf(k);
   on.sort((a,b)=>(order(b.k)<0?9:order(b.k))-(order(a.k)<0?9:order(a.k)));
   for(const m of on){
-    shape(g,m.k,m.X,m.Y,m.r,m.c);
+    shape(g,m.k,m.X,m.Y,m.r,m.c,m.t);
     if(m.k!='room')taken.push([m.X,m.Y,m.r,m.r])
   }
   you(g,px,py,10*dpr,yaw);
@@ -395,18 +430,24 @@ function draw(p,yaw){
       write(m.n,m.X+at[0],m.Y+at[1],k=='next'?'#f0dcff':'#fff')
     }
   }
-  // region names last: larger, quieter, and only where nothing else is
-  for(const q of names){
-    if(q.n*(CELL*f)**2<fs*fs*20)continue;
-    const size=fs*(wide?1:1.15);
+  // the areas last: one name each, on their own colour, where nothing else is
+  if(Math.abs(VR-spotVR)>spotVR*.2){spotVR=VR;spots={}}
+  const size=fs*(wide?1:1.15);
+  api.names={};
+  for(const k of seenKinds){
+    const n=WILDS.R[k].name;
     g.font=`600 ${size}px ${FONT}`;
-    const x=X0(q.x),y=Z0(q.z),a=g.measureText(q.name).width/2+fs*.2,b=size*.55;
-    const o=[0,-1.6,1.6,-3,3].find(v=>fits(x,y+v*fs,a,b));
-    if(o==null)continue;
-    taken.push([x,y+o*fs,a,b]);
-    write(q.name,x,y+o*fs,'#d8f4ee',600,size)
+    const a=g.measureText(n).width/2+fs*.2,b=size*.6,q=spotOf(k,a/f,b/f,(x,z)=>fits(X0(x),Z0(z),a,b));
+    if(!q)continue;
+    taken.push([X0(q.x),Z0(q.z),a,b]);
+    api.names[WILDS.R[k].id]=own(k,q.x,q.z,a/f,b/f);
+    write(n,X0(q.x),Z0(q.z),pale(k),600,size)
   }
 }
+let onMap=new Set;
+// the colour of an area, light enough to read
+const pales=[];
+const pale=k=>pales[k]=pales[k]||'#'+new T.Color(WILDS.R[k].map).lerp(new T.Color('#fff'),.72).getHexString();
 // the middle of the biggest base. It only changes when you build, so once a second is plenty
 let baseAt=null,baseT=-9;
 const homeAt=()=>{
@@ -419,22 +460,50 @@ const DIR=['north','north-east','east','south-east','south','south-west','west',
 const side=document.createElement('div');
 side.id='wside';
 side.className='metal small';
-side.innerHTML='<b></b><p></p><small></small><ul></ul>';
-const KEYS=[['you','You'],['next','Where to go next','#d9a6ff'],['home','Home',ORANGE],['place','A place you found',GOLD],['far','Not visited yet','#d9c89a'],
+side.innerHTML='<b></b><p></p><small></small><h4>Areas</h4><ul class="areas"></ul><h4>On the map</h4><ul></ul>';
+const KEYS=[['you','You'],['next','Where to go next','#d9a6ff'],['home','Home',ORANGE],['place','A landmark you found',GOLD],['far','Not visited yet','#d9c89a'],
   ['ore','Ore deposit','#ff8f5a'],['air','Air plant','#5ff5e6'],['sub','Your subs','#6ff5e2']];
 function keys(){
   const ul=side.lastChild;
   for(const[k,n,c]of KEYS){
     const li=document.createElement('li'),q=sheet(40),g=q.getContext('2d');
     if(k=='you')you(g,20,20,15,0);
-    else shape(g,k,20,20,{air:6,sub:9,far:13}[k]||11,c);
+    else shape(g,k,20,20,{air:6,sub:9,far:13,place:16}[k]||11,c,'star');
+    li.dataset.k=k;
     li.append(q,n);
     ul.append(li)
   }
 }
+// the areas you have been to: their colour, and what is worth fetching there. The ones you have not seen are only counted
+let areasK='';
+function areas(){
+  const all=WILDS.all()||!G.story,L=[...seenKinds].sort((a,b)=>a-b).map(k=>{
+    const r=WILDS.R[k],O=WILDS.ores[r.id],most=O.find(o=>O.filter(q=>q==o).length*2>O.length||O.length>3&&O.filter(q=>q==o).length>1);
+    const rare=HAULKIT.MATS.filter(m=>m.at==r.id).map(m=>all||G.said[m.k+'got']||G.said[m.k+'want']?m.n.toLowerCase():'something rare');
+    return[k,r.name,[most?'Mostly '+most:'A little of every ore',...rare].join(', ')]
+  });
+  const key=JSON.stringify(L);
+  if(key==areasK)return;
+  areasK=key;
+  const ul=side.querySelector('.areas'),left=WILDS.R.length-L.length;
+  ul.textContent='';
+  const add=(c,n,t)=>{
+    const li=document.createElement('li'),i=document.createElement('i'),d=document.createElement('span'),s=document.createElement('small');
+    i.style.background=c;
+    d.textContent=n;
+    s.textContent=t;
+    d.append(s);
+    li.append(i,d);
+    ul.append(li)
+  };
+  for(const[k,n,t]of L)add(WILDS.R[k].map,n,t);
+  if(left)add('#1c4351',left==1?'One more area':left+' more areas','Still under the fog')
+}
 let sideT=0;
 function tell(p){
   const[b,t,s]=side.children,q=next();
+  areas();
+  for(const li of side.lastChild.children)li.hidden=li.dataset.k!='you'&&!onMap.has(li.dataset.k);
   const n=WILDS.seen().size/(PI*(EDGE/CELL)**2)*100,found=PLACES.sites.filter(b=>b.seen).length;
   if(q){
     const dx=q.x-p.x,dz=q.z-p.z,a=Math.round(Math.atan2(dx,-dz)/PI*4+8)%8;
@@ -507,8 +576,8 @@ function step(p,yaw){
   last=now;
   clock+=dt;
   fade-=dt;
+  draw(p,yaw);
   if((sideT-=dt)<=0){sideT=.5;tell(p)}
-  draw(p,yaw)
 }
 return Object.assign(api,{install,step,marks,next,fog,repaint})
 })();

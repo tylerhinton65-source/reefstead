@@ -71,7 +71,30 @@ const old=(c,am=.5,lo=1.5)=>{const base=col(c);return(x,y,z)=>{const a=n3(x*.55+
 const stone=(c,m=.5)=>{const base=col(c);return(x,y,z)=>{const a=n3(x*.9,y*.9+5,z*.9),b=n3(x*3.1,y*3.1,z*3.1);return tmp.copy(base).multiplyScalar(.72+.45*b).lerp(MOSS,ss(.62-m*.3,.8,a)*.75)}};
 const bone=(x,y,z)=>{const a=n3(x*.8,y*.8,z*.8),b=n3(x*4,y*4,z*4);return tmp.set('#e3d9bd').multiplyScalar(.74+.36*b).lerp(MOSS,ss(.55,.8,a)*.55)};
 const fan=(k,x,y,z,ry,s,c)=>k.at(x,y,z,ry,()=>{const f=(X,Y,a,l,d)=>{const x2=X+S(a)*l,y2=Y+C(a)*l;k.st([X,Y,0],[x2,y2,S(d*3+a)*.08*s],(.012+.014*d)*s,c,4,.14);if(d)for(const e of[-.5,0,.5])f(x2,y2,a+e*(.9+hash(d,e)*.3),l*.7,d-1)};for(const a of[-.35,.35])f(0,0,a,.8*s,3)});
-const weeds=(k,g,x,z,n,s,c='#5f8f3f')=>{for(let i=0;i<n;i++){const X=x+(hash(i,x)-.5)*1.6,Z=z+(hash(z,i)-.5)*1.6;blade(k,X,g(X,Z)-.1,Z,.24*s,(.8+hash(i,z)*1.4)*s,i*1.3,c)}};
+// tall weeds in the sand: long folded leaves that bend over at the top, dark at the foot
+const frond=(k,x,y,z,w,h,a,lean,c)=>{
+  const n=7,p=[],u=[],ix=[],ex=C(a),ez=-S(a),fx=S(a),fz=C(a),dark=col(c).multiplyScalar(.5),light=col(c).lerp(col('#c9dd6a'),.45);
+  for(let i=0;i<=n;i++){
+    const t=i/n,o=lean*t*t*h,Y=y+h*(t-.28*lean*t*t*t),v=w*(.35+1.5*t)*Math.sqrt(1-t*t*.999)*.62,m=w*.22*(1-t);
+    p.push(x+fx*o-ex*v,Y,z+fz*o-ez*v,x+fx*(o+m),Y,z+fz*(o+m),x+fx*o+ex*v,Y,z+fz*o+ez*v);
+    u.push(0,t,.5,t,1,t);
+    if(i<n){const q=i*3;for(const e of[0,1])ix.push(q+e,q+e+1,q+e+3,q+e+1,q+e+4,q+e+3)}
+  }
+  const G=new T.BufferGeometry;
+  G.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  G.setAttribute('uv',new T.Float32BufferAttribute(u,2));
+  G.setIndex(ix);
+  G.computeVertexNormals();
+  const f=G.toNonIndexed(),paint=(X,Y)=>tmp.copy(dark).lerp(light,ss(0,.9,(Y-y)/h));
+  k.add(f.clone(),paint,.03,null,19);
+  k.add(inside(f),paint,.03,null,19)
+};
+const weeds=(k,g,x,z,n,s,c='#5f9a3f')=>{
+  for(let i=0;i<n*2;i++){
+    const X=x+(hash(i,x)-.5)*1.5,Z=z+(hash(z,i)-.5)*1.5;
+    frond(k,X,g(X,Z)-.1,Z,.1*s,(.6+hash(i,z)*1.3)*s,i*2.4,.15+.4*hash(i,x+z),c)
+  }
+};
 // a mushroom that shines from below, from mushrooms.js
 const shroom=(k,x,y,z,s,c,rx=0,rz=0)=>tilt(k,[x,y,z],[rx,0,rz],()=>MUSHROOMS.lantern(k,s,c,Math.round(x*31+z*17)));
 const gem=(k,x,y,z,w,h,rx,rz,c,gl=.6)=>{const q=new T.LatheGeometry([[w*.8,-h*.3],[w,h*.55],[w*.55,h*.85],[0,h]].map(p=>V2(...p)),6).toNonIndexed();q.computeVertexNormals();k.add(q,c,gl,k.m(x,y,z,rx,x*9,rz),14)};
@@ -254,6 +277,13 @@ const outGap=(x,z)=>Math.min(Math.hypot(Math.max(0,Math.abs(x+3)-6.5),Math.max(0
 const OUTHOLES=[[1,.95,2.05],[2,.95,2.05],[5,.95,2.05],[6,.95,2.05],[3,4.25,5.35],[4,4.25,5.35],[7,4.25,5.35],[8,4.25,5.35],
   [4,0,.4],[4,5.88,TAU],[5,0,.45],[5,5.8,TAU]];
 const outHole=(x,a,m=.12)=>OUTHOLES.some(h=>x>h[0]*1.3-6.5-m*2&&x<h[0]*1.3-5.2+m*2&&a>h[1]-m&&a<h[2]+m);
+// part of a ring with round ends, t from a to b, turned by the matrix m
+const arcTube=(k,R,r,a,b,m,c)=>{
+  const g=new T.TorusGeometry(R,r,9,Math.max(3,Math.ceil((b-a)*11)),b-a);
+  g.rotateZ(a);
+  k.add(g,c,0,m);
+  for(const t of[a,b]){const e=new T.SphereGeometry(r,9,6);e.translate(C(t)*R,S(t)*R,0);k.add(e,c,0,m)}
+};
 // the thickness of the cabin's wall, shown round every opening. Without it you could look in between the two skins
 const windowEdges=(k,c,R=2.9,w=.18)=>{
   for(const[i,a,b]of OUTHOLES){
@@ -397,14 +427,52 @@ function bloom(k,x,h,z,s,n){
 }
 L.outpost={bare:(x,z)=>ss(.2,1.2,outGap(x,z))*ss(1.8,2.5,caseGap(x,z))*ss(1.7,2.6,Math.hypot(x-3.4,z-9.5)),name:'Outpost 7',sub:'The first people to live down here',r:15,h:15,at:[-53,-57],ry:2.35,mk(k,g,add){const W=old('#e6ebe4',.33,.5),I=old('#d9cfb4',.25,-1),F=3;
   // long cabin along x, windows broken out, open at both ends
-  const cab=(L0,R,holes)=>{for(let i=0;i<10;i++){const x0=-L0/2+i*L0/10,skip=holes.filter(h=>h[0]==i);const seg=(a,l)=>{for(const q of[0,1]){const e=new T.CylinderGeometry(R-q*.18,R-q*.18,L0/10,Math.max(3,l*7|0),1,true,a+PI/2,l);k.add(q?inside(e):e,q?I:W,0,k.m(x0+L0/20,0,0,0,0,PI/2),1)}};let a=0;for(const h of skip.sort((p,q)=>p[1]-q[1])){if(h[1]>a)seg(a,h[1]-a);a=h[2]}if(a<TAU)seg(a,TAU-a)}for(let i=0;i<=5;i++)k.to(R+(i%5?.05:.17),.13,-L0/2+i*L0/5,0,0,i%5?P.GRY:P.COR,0,0,PI/2,TAU,64)};
+  // every piece of the wall has corners at the same angles, or thin cracks show between them
+  const cab=(L0,R,holes)=>{
+    const cuts=[...new Set([...Array.from({length:49},(_,i)=>i/48*TAU),...holes.flatMap(h=>[h[1],h[2]])])].sort((a,b)=>a-b);
+    const at=(x,q,o)=>[x,C(q)*o,-S(q)*o];
+    for(let i=0;i<10;i++){
+      const x0=-L0/2+i*L0/10,x1=x0+L0/10;
+      for(const inner of[0,1]){
+        const p=[],nn=[],u=[],o=R-inner*.18,e=inner?-1:1;
+        for(let j=1;j<cuts.length;j++){
+          const a=cuts[j-1],b=cuts[j],m=(a+b)/2;
+          if(b-a<1e-5||holes.some(h=>h[0]==i&&m>h[1]&&m<h[2]))continue;
+          const Q=[[x0,a,0,a],[x1,a,1,a],[x1,b,1,b],[x0,b,0,b]];
+          for(const w of inner?[0,2,1,0,3,2]:[0,1,2,0,2,3]){
+            p.push(...at(Q[w][0],Q[w][1],o));
+            nn.push(0,C(Q[w][1])*e,-S(Q[w][1])*e);
+            u.push(Q[w][1]/TAU,Q[w][2])
+          }
+        }
+        const G=new T.BufferGeometry;
+        G.setAttribute('position',new T.Float32BufferAttribute(p,3));
+        G.setAttribute('normal',new T.Float32BufferAttribute(nn,3));
+        G.setAttribute('uv',new T.Float32BufferAttribute(u,2));
+        k.add(G,inner?I:W,0,null,1)
+      }
+    }
+    // the ribs stop at the windows, so no bar runs across one
+    for(let i=0;i<=5;i++){
+      const x=-L0/2+i*L0/5;
+      if(i%5==0){k.to(R+.17,.13,x,0,0,P.COR,0,0,PI/2,TAU,64);continue}
+      const gaps=holes.filter(h=>h[0]==i*2-1||h[0]==i*2).sort((a,b)=>a[1]-b[1]);
+      let a=0;
+      const rib=b=>{if(b-a>.05)arcTube(k,R+.06,.13,PI/2-b,PI/2-a,k.m(x,0,0,0,PI/2),P.GRY)};
+      for(const h of gaps){
+        if(h[1]>a)rib(h[1]);
+        a=Math.max(a,h[2])
+      }
+      rib(TAU)
+    }
+  };
   k.at(-3,0,-1,0,()=>{for(const x of[-4.5,0,4.5])for(const s of[-1,1]){const y=g(x-3,s*2-1);k.cy(.2,.28,F-y+1,x,(F+y)/2-.4,s*2,'#7d5a44',0,12);k.cy(.6,.75,.35,x,y+.1,s*2,P.GRY,0,16)}
     tilt(k,[0,F+2.2,0],[0,0,0],()=>{cab(13,2.9,OUTHOLES);
       for(const s of[-1,1]){const r=ring(2.95,s>0?2.45:2.2,.3);k.add(r,W,0,k.m(s*6.5,0,0,0,PI/2),1);k.to(s>0?2.35:2.1,.07,s*6.5,0,0,YELLOW,0,0,PI/2,TAU,64)}
       windowEdges(k,I);
-      k.bx(12.6,.14,4.2,0,-1.95,0,'#5a6d74',0,0,0,0,2);k.fine(()=>{for(let i=-6;i<7;i++)k.bx(.04,.03,4.1,i*.95,-1.87,0,'#42555c')});
+      k.bx(12.6,.14,4.02,0,-1.95,0,'#5a6d74',0,0,0,0,2);k.fine(()=>{for(let i=-6;i<7;i++)k.bx(.04,.03,3.9,i*.95,-1.87,0,'#42555c')});
       // bunks, desk, radio, table, shelves, plant wall
-      k.at(-4.6,-1.88,-1.55,0,()=>{for(const y of[.35,1.75]){k.rb(2.3,.16,.95,.08,0,y,0,'#c8d6d4');k.rb(2.2,.14,.9,.07,0,y+.13,0,y>1?P.COR:P.TEA);k.rb(.45,.12,.6,.06,-.8,y+.26,0,P.WHT)}for(const x of[-1.12,1.12])k.cy(.04,.04,2.3,x,1.1,.42,P.STL,0,8)});
+      k.at(-4.6,-1.88,-1.55,0,()=>{for(const y of[.35,1.75]){k.rb(2.3,.16,.95,.08,0,y,0,'#c8d6d4');k.rb(2.2,.14,.9,.07,0,y+.13,0,y>1?P.COR:P.TEA);k.rb(.45,.12,.6,.06,-.8,y+.26,0,P.WHT)}for(const x of[-1.12,1.12]){k.cy(.04,.04,2.3,x,1.1,.42,P.STL,0,8);k.cy(.04,.04,2.1,x,1.15,-.4,P.STL,0,8);k.fine(()=>k.cy(.025,.025,.82,x,2.1,.01,P.STL,0,8,PI/2))}});
       k.at(3,-1.88,-1.65,0,()=>{k.bx(2.5,.1,.85,0,.95,0,'#8a6a48',0,0,0,0,16);for(const x of[-1.1,1.1])k.bx(.1,.95,.7,x,.47,0,P.STL);
         radio(k,-.5,1,-.1);k.fine(()=>{k.cy(.07,.06,.13,.4,1.07,.1,P.WHT,0,14);k.bx(.5,.02,.36,.75,1.01,.05,'#e9dcb8',0,.3)})});
       k.at(.4,-1.88,.9,0,()=>{k.cy(.85,.85,.08,0,.85,0,'#8a6a48',0,28);k.cy(.08,.2,.85,0,.42,0,P.STL,0,12);k.fine(()=>{for(let i=0;i<3;i++){const a=i*2.1;k.cy(.16,.13,.03,S(a)*.5,.91,C(a)*.5,P.WHT,0,18);k.cy(.055,.05,.11,S(a+.5)*.55,.95,C(a+.5)*.55,[P.COR,P.TEA,P.YEL][i],0,12)}});for(const a of[.5,3.4]){k.cy(.3,.26,.08,S(a)*1.3,.5,C(a)*1,P.COR,0,18);k.cy(.04,.12,.5,S(a)*1.3,.25,C(a),P.STL,0,8)}});
@@ -414,17 +482,29 @@ L.outpost={bare:(x,z)=>ss(.2,1.2,outGap(x,z))*ss(1.8,2.5,caseGap(x,z))*ss(1.7,2.
       k.st([-1.3,2.4,0],[-1.3,2.95,0],.03,P.STL,6);k.lamp(-1.3,2.3,0,P.AMB,3.4);k.sign('OUTPOST 7',1.3,0,.2,3.0,0,'#ffffff','#1c5061');k.fine(()=>{for(let i=0;i<16;i++)for(const a of[1.1,5.18])if(![.1,.4,.7].some(d=>outHole(-6+i*.8,a<PI?a+d:a-d,.05)))creeper(k,-6+i*.8,a,.8+hash(i,3)*1.2);
         for(let i=0;i<7;i++)vine(k,-1.2+i*.4,2.45,i%2?1.2:-1.2,.5+hash(i,1)*.7)})})});
   // garden dome, half its panes gone, still growing
-  k.at(8,0,1,0,()=>{const R=5;for(let i=0;i<6;i++){const a=(i+.5)/6*TAU,x=S(a)*4,z=C(a)*4,y=g(8+x,1+z);k.cy(.2,.28,F-y+.6,x,(F+y)/2-.3,z,'#7d5a44',0,12)}k.cy(R,R-.7,.6,0,F-.05,0,W,0,44);k.cy(R-.35,R-.35,.1,0,F+.28,0,'#5b4632',0,40);k.to(R,.16,0,F+.25,0,P.COR,0,PI/2,0,TAU,60);
+  k.at(8,0,1,0,()=>{const R=5;for(let i=0;i<6;i++){const a=(i+.5)/6*TAU,x=S(a)*4,z=C(a)*4,y=g(8+x,1+z);k.cy(.2,.28,F-y+.6,x,(F+y)/2-.3,z,'#7d5a44',0,12)}
+    // the round floor ends where the cabin and its passage begin: nothing of it is further that way than x=-4.42 for z under .6
+    const EDGE=-4.42,SIDE=.6,flat=(q,h,y,c,kd)=>{
+      const sh=new T.Shape,m=Math.min(1,-EDGE/q),b=Math.acos(m);
+      const from=PI+b,to=TAU+PI-Math.asin(SIDE/q);
+      for(let i=0;i<=64;i++){const a=from+(to-from)*i/64;sh[i?'lineTo':'moveTo'](C(a)*q,S(a)*q)}
+      sh.lineTo(EDGE,SIDE);
+      const G=new T.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false});
+      k.add(G,c,0,k.m(0,y+h/2,0,PI/2),kd)
+    };
+    flat(R,.3,F+.1,W);flat(R-.35,.44,F-.27,W);flat(R-.35,.1,F+.28,'#5b4632');
+    arcTube(k,R,.16,PI+Math.asin(3.9/R),TAU+PI-Math.asin(SIDE/R),k.m(0,F+.25,0,PI/2),P.COR);
     // the way in from the cabin: a short round passage, and nothing of the dome in front of it
-    const door=v=>v[0]<0&&Math.hypot(v[1]-F-2.2,v[2]+2)<2.6,mid=(a,b,t)=>a.map((n,i)=>mix(n,b[i],t));
-    for(const q of[0,1]){const e=new T.CylinderGeometry(2.55-q*.08,2.55-q*.08,1.5,36,1,true);k.add(q?inside(e):e,q?I:W,0,k.m(-3.8,F+2.2,-2,0,0,PI/2),1)}
-    k.to(2.52,.12,-3.05,F+2.2,-2,P.COR,0,0,PI/2,TAU,40);
-    const d=new T.IcosahedronGeometry(R,1),p=d.attributes.position,E={};for(let i=0;i<p.count;i+=3){const A=[0,1,2].map(j=>[p.getX(i+j),p.getY(i+j),p.getZ(i+j)]);const cy=(A[0][1]+A[1][1]+A[2][1])/3;for(let j=0;j<3;j++){const a=A[j],b=A[(j+1)%3];if(a[1]<-.4||b[1]<-.4)continue;const h=[a,b].map(v=>v.map(n=>n.toFixed(1)).join()).sort().join('|');if(E[h])continue;E[h]=1;const u=v=>[v[0],Math.max(0,v[1])+F+.25,v[2]];if(hash(i,j)>.09){const A=u(a),B=u(b),N=24;let n0=-1;for(let n=0;n<=N+1;n++){const open=n>N||door(mid(A,B,n/N));if(!open&&n0<0)n0=n;if(open&&n0>=0){if(n-1>n0)k.st(mid(A,B,n0/N),mid(A,B,(n-1)/N),.07,P.WHT,6);n0=-1}}}}
+    const loose=v=>v[0]<-2.4&&Math.hypot(v[1]-F-2.2,v[2]+2)<2.4; // a bar that would end in the open way in
+    const door=v=>v[0]<-2.95&&Math.hypot(v[1]-F-2.2,v[2]+2)<(v[0]<-4.2?3.1:2.6),mid=(a,b,t)=>a.map((n,i)=>mix(n,b[i],t));
+    for(const q of[0,1]){const e=new T.CylinderGeometry(2.55-q*.08,2.55-q*.08,1.5,72,1,true);k.add(q?inside(e):e,q?I:W,0,k.m(-3.8,F+2.2,-2,0,0,PI/2),1)}
+    k.to(2.52,.12,-3.05,F+2.2,-2,P.COR,0,0,PI/2,TAU,72);
+    const d=new T.IcosahedronGeometry(R,1),p=d.attributes.position,E={};for(let i=0;i<p.count;i+=3){const A=[0,1,2].map(j=>[p.getX(i+j),p.getY(i+j),p.getZ(i+j)]);const cy=(A[0][1]+A[1][1]+A[2][1])/3;for(let j=0;j<3;j++){const a=A[j],b=A[(j+1)%3];if(a[1]<-.4||b[1]<-.4)continue;const h=[a,b].map(v=>v.map(n=>n.toFixed(1)).join()).sort().join('|');if(E[h])continue;E[h]=1;const u=v=>[v[0],Math.max(0,v[1])+F+.25,v[2]];{const A=u(a),B=u(b),N=24;let n0=-1;for(let n=0;n<=N+1;n++){const open=n>N||door(mid(A,B,n/N));if(!open&&n0<0)n0=n;if(open&&n0>=0){if(n-1>n0&&!loose(mid(A,B,n0/N))&&!loose(mid(A,B,(n-1)/N)))k.st(mid(A,B,n0/N),mid(A,B,(n-1)/N),.07,P.WHT,6);n0=-1}}}}
       const inWay=[0,.25,.5,.75,1].some(s=>[0,.25,.5,.75,1].some(t=>{const v=mid(mid(A[0],A[1],s),A[2],t);return door([v[0],v[1]+F+.25,v[2]])}));
       if(cy>0&&hash(i,7)>.58&&!inWay){const q=new T.BufferGeometry;q.setAttribute('position',new T.Float32BufferAttribute(A.flatMap(v=>[v[0]*.985,Math.max(0,v[1])*.985,v[2]*.985]),3));q.computeVertexNormals();k.gl(q,k.m(0,F+.25,0))}}
-    ltree(k,2.7,F+.2,1.5,1.2,'#5f9f4a');ltree(k,-.9,F+.2,2.9,.8,'#e983ad');for(let i=0;i<9;i++){const a=i*.7+.5;if(S(a)<-.4&&C(a)<0)continue;k.at(S(a)*3.6,F+.3,C(a)*3.6,a,()=>{k.fine(()=>{for(let j=0;j<4;j++)blade(k,(hash(i,j)-.5)*.8,0,(hash(j,i)-.5)*.5,.17,.6+hash(i,j)*.9,j,i%2?'#8cc63f':'#4aa353')});k.fine(()=>{for(let j=0;j<3;j++)bloom(k,(j-1)*.24+.06,.42+.3*hash(i,j+50),(hash(j,i+50)-.5)*.4,.17+.06*hash(i,j+60),i*2+j)})})}k.st([0,F+3.7,0],[0,F+5.25,0],.025,P.STL,6);k.lamp(0,F+3.6,0,'#fff3c4',4)});
+    ltree(k,1.9,F+.2,1.2,1.05,'#5f9f4a');ltree(k,-.9,F+.2,2.9,.8,'#e983ad');for(let i=0;i<9;i++){const a=i*.7+.5;if(S(a)<-.4&&C(a)<0)continue;k.at(S(a)*3.6,F+.3,C(a)*3.6,a,()=>{k.fine(()=>{for(let j=0;j<4;j++)blade(k,(hash(i,j)-.5)*.8,0,(hash(j,i)-.5)*.5,.17,.6+hash(i,j)*.9,j,i%2?'#8cc63f':'#4aa353')});k.fine(()=>{for(let j=0;j<3;j++)bloom(k,(j-1)*.24+.06,.42+.3*hash(i,j+50),(hash(j,i+50)-.5)*.4,.17+.06*hash(i,j+60),i*2+j)})})}k.st([0,F+3.7,0],[0,F+5.25,0],.025,P.STL,6);k.lamp(0,F+3.6,0,'#fff3c4',4)});
   // a plate over the gap between the two floors, tipped mast, crates, a rowing boat
-  k.bx(2.3,.14,3.3,4.45,F+.25,-1.98,'#5a6d74',0,0,0,0,2);tilt(k,[-6.5,g(-6.5,6),6],[0,.5,1.28],()=>{k.cy(.1,.2,9,0,4.5,0,P.GRY,0,10);k.fine(()=>{for(let i=1;i<9;i++)k.bx(.9-.07*i,.05,.05,0,i,0,P.GRY)});k.dish(0,8.6,0,.9);k.lamp(.27,7.6,0,P.RED,2)});
+  k.bx(2.34,.14,2.9,4.45,F+.23,-1,'#5a6d74',0,0,0,0,2);tilt(k,[-6.5,g(-6.5,6),6],[0,.5,1.28],()=>{k.cy(.1,.2,9,0,4.5,0,P.GRY,0,10);k.fine(()=>{for(let i=1;i<9;i++)k.bx(.9-.07*i,.05,.05,0,i,0,P.GRY)});k.dish(0,8.6,0,.9);k.lamp(.27,7.6,0,P.RED,2)});
   // each stands on the slope it is on, sunk in a little
   for(const[x,z,s,a,c,what]of CASES)tilt(k,[x,g(x,z)-.07,z],[-Math.atan((g(x,z+.6)-g(x,z-.6))/1.2),0,Math.atan((g(x+.7,z)-g(x-.7,z))/1.4)],()=>
     k.at(0,0,0,a,()=>oldCase(k,s,c,what)));
@@ -441,7 +521,7 @@ const YELLOW=P.YEL;
 const BONESPOT=(x,y,z)=>{const c=C(1.62),s=S(1.62),a=x+104,b=z+495;return[a*c-b*s,y,a*s+b*c]};
 // a whale's skull, nose to +z and about 13 long: below 0 is bone
 const skull=(x,y,z)=>{const a=Math.abs(x);let d=(Math.hypot(x/2.5,(y-.5)/1.9,(z+1.9)/2.5)-1)*1.9;const w=mix(1.75,.42,cl((z+.5)/7,0,1));d=smin(d,Math.max(Math.hypot(x/w,(y-.1-.1*z*.5)/.85)-1,(z-6.8)*1.1,-(z+1.6))*.55,1.1);d=smin(d,(Math.hypot((a-2)/.75,(y-.2)/.6,(z-.1)/1.3)-1)*.6,.6);
-      d=Math.max(d,-(Math.hypot((x)/1.75,(y-.45)/1.35,(z+2.6)/2)-1)*1.3);d=Math.max(d,-(Math.hypot((a-2.45)/1.35,(y-.75)/1.05,(z+.9)/1.1)-1));d=Math.max(d,-(Math.hypot((a-.45)/.28,(y-1.1)/.6,(z-2.6)/1)-1)*.28);d=Math.max(d,-capD(a,y,z,[0,.4,-4],[0,.4,-6],1.35));return d+(n3(x*1.4,y*1.4,z*1.4)-.5)*.22};
+      d=-smin(-d,smin((Math.hypot(x/1.75,(y-.45)/1.35,(z+2.6)/2)-1)*1.3,Math.hypot((a-2.45)/1.35,(y-.75)/1.05,(z+.9)/1.1)-1,.35),.3);d=Math.max(d,-(Math.hypot((a-.45)/.28,(y-1.1)/.6,(z-2.6)/1)-1)*.28);d=Math.max(d,-capD(a,y,z,[0,.4,-4],[0,.4,-6],1.35));return d+(n3(x*1.4,y*1.4,z*1.4)-.5)*.22};
 L.bones={name:'Old Grandfather',sub:'He came here to rest a very long time ago',r:21,h:11,at:[-104,-495],ry:1.62,mk(k,g,add){
   const sp=t=>{const z=mix(-19,9,t);return[S(t*3.1)*1.5,g(S(t*3.1)*1.5,z)+mix(.1,5.1,ss(0,.55,t))-ss(.8,1,t)*.7,z]};
   const N=34;for(let i=0;i<N;i++){const t=i/(N-1),q=sp(t),n=sp(Math.min(1,t+.02)),s=mix(.22,.72,ss(0,.6,t));tilt(k,q,[-Math.atan2(n[1]-q[1],n[2]-q[2]),Math.atan2(n[0]-q[0],n[2]-q[2]),0],()=>{k.la([[0,-.28],[s*.95,-.28],[s*.72,-.1],[s*.72,.1],[s*.95,.28],[0,.3]].map(p=>[p[0],p[1]*Math.min(1,s*1.8)]).concat(),0,0,0,bone,0,14);k.add(new T.CylinderGeometry(s*.95,s*.95,.5*Math.min(1,s*1.6),16),bone,0,k.m(0,0,0,PI/2),0);if(i>4){k.add(new T.BoxGeometry(.13,s*1.7,.3),bone,0,k.m(0,s*1.25,-.1,-.35));for(const e of[-1,1])k.add(new T.BoxGeometry(s*1.4,.13,.28),bone,0,k.m(e*s*1.1,.1,0,0,0,e*-.12))}})}
@@ -451,7 +531,7 @@ L.bones={name:'Old Grandfather',sub:'He came here to rest a very long time ago',
   for(let i=0;i<8;i++){const t=.5+i*.058,q=sp(t),w=3.1+1.5*S((i+1)/9*PI);for(const e of[-1,1]){if(i==2&&e>0||i==6&&e<0)continue;const X=q[0]+e*w*.72,by=g(X,q[2]-1.1)-.5,p=[[q[0]+e*.5,q[1]+.05,q[2]],[q[0]+e*w*.75,q[1]+.15,q[2]-.3],[q[0]+e*w*1.12,mix(q[1],by,.38),q[2]-.6],[q[0]+e*w*1.06,mix(q[1],by,.74),q[2]-.9],[X,by,q[2]-1.1]],cv=new T.CatmullRomCurve3(p.map(a=>new T.Vector3(...a)));k.add(new T.TubeGeometry(cv,30,.24,9),bone,0,null,0);k.sp(.3,...p[0],bone,0,1,1,1,10)}}
   {const x=6.4,z=2;tilt(k,[x,g(x,z)+.2,z],[PI/2,.6,0],()=>{k.add(new T.TorusGeometry(3,.24,9,30,1.9),bone,0,null,0);for(const a of[0,1.9])k.sp(.24,3*C(a),3*S(a),0,bone,0,1,1,1,10)})}
   // skull: a carved shape with a hollow to look out of
-  tilt(k,[1.1,g(1,14.5)+2.3,14.2],[.2,-.1,.05],()=>{k.add(carve(skull,[-3.6,-2.2,-5.2],[3.6,3.2,7.8],.24)[0],bone,0,null,0);
+  tilt(k,[1.1,g(1,14.5)+2.3,14.2],[.2,-.1,.05],()=>{k.add(carve(skull,[-3.6,-2.2,-5.2],[3.6,3.2,7.8],small?.24:.15)[0],bone,0,null,0);
     for(const e of[-1,1]){const cv=new T.CatmullRomCurve3([[e*2.1,-.4,-1],[e*2.45,-1.15,1.5],[e*1.7,-1.5,4.6],[e*.45,-1.35,7.3]].map(a=>new T.Vector3(...a)));k.add(new T.TubeGeometry(cv,30,.27,9),bone,0,null,0);for(const t of[0,1])k.sp(.27,...cv.getPoint(t).toArray(),bone,0,1,1,1,10)}});
   // fluke bones and a flipper laid out on the sand
   for(const e of[-1,1]){for(let i=0;i<4;i++){const z=-19.6-i*.28,x=e*(.6+i*.1);k.st([S(0)*0+e*.2,g(0,-19)+.2,-19.1],[e*(3-i*.6),g(e*2,-20)+.18,-20.4+i*.55],.13,bone,8)}k.at(e*6.2,g(e*6.2,7.5)+.16,7.5,e*.9,()=>{k.st([0,.1,1.4],[0,.05,-.4],.26,bone,9);for(let i=0;i<4;i++){let a=(i-1.5)*.22;for(let j=0;j<4;j++){const r0=.2+j*.68,r1=r0+.55;k.st([S(a)*r0,.02,-.6-C(a)*r0],[S(a)*r1,0,-.6-C(a)*r1],.105-.015*j,bone,8)}}})}

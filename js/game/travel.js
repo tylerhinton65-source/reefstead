@@ -113,6 +113,10 @@ function go(t){
     const{x,z}=OTTERS.SITE;
     look(new T.Vector3(x+5,61.4,z+6),new T.Vector3(x,62,z));
     say('The sea otters. Look just above the water')
+  }else if(t=='manatees'){
+    const{x,z}=MANATEES.SITE,y=H(x,z);
+    look(new T.Vector3(x+7,y+3,z+8),new T.Vector3(x,y+.8,z));
+    say('The manatees. Come close and one says hello')
   }else if(t=='moray'){
     const h=MORAYS.next(),p=MORAYS.near(h.id,3.4);
     look(new T.Vector3(p.x,p.y,p.z),h.p);
@@ -176,6 +180,7 @@ function list(){
   for(const p of FLATS.L)add(p.id,p.name);
   add('otters','The sea otters');
   add('moray','The moray eel');
+  add('manatees','The manatees');
   add('garden','Next coral garden');
   add('sand','Next find in the sands');
   add('lava','Next lava pool');
@@ -202,7 +207,7 @@ function install(){
     const r=c.getBoundingClientRect();
     let b=null,least=e.pointerType=='touch'?26:18;
     for(const s of PLACES.sites){
-      const q=WILDS.spot(s.x,s.z),d=Math.hypot(r.left+q[0]*r.width-e.clientX,r.top+q[1]*r.height-e.clientY);
+      const q=CHART.where[s.t]||WILDS.spot(s.x,s.z),d=Math.hypot(r.left+q[0]*r.width-e.clientX,r.top+q[1]*r.height-e.clientY);
       if(d<least){least=d;b=s}
     }
     return b

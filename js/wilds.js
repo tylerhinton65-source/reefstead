@@ -219,12 +219,12 @@ const B={
    for(const[x,z,h,r]of[[0,0,1.9,.42],[.62,.2,1.35,.32],[-.45,.5,1.1,.3],[-.1,-.6,1.5,.34],[.5,-.55,.85,.24]]){const g=new T.LatheGeometry([[r*1.05,-.3],[r*.85,h*.3],[r*.95,h*.7],[r*1.18,h],[r*1.02,h+.07],[r*.72,h-.03],[r*.6,h*.6],[0,h*.5]].map(p=>new T.Vector2(...p)),X_small?18:30);k.add(g,(X,y,Z)=>tmp.set('#d8f0ee').lerp(col('#2fa8a4'),ss(h*.2,h,y)).multiplyScalar(Math.hypot(X,Z)<r*.8&&y>h*.4&&y<h*.95?.5:1),.12,k.m(x,0,z,z*.12,0,-x*.12),10);k.to(r*1.08,.035,x*(1+h*.05),h+.03,z*(1+h*.05),'#5ff5e6',1,PI/2,0,TAU,26)}}}};
 let X_small=false;
 const POOL={ // [kind, how many in a 40 m square, size from, to, colours]
- sands:{big:[['rock',4,.5,2.6,['#a59d8c','#8f8a80']],['whip',3,.8,1.4,['#ff9d5c','#e8604a','#f2c14e']]],small:[['sea5',7,.8,1.6,['#ff7a3c','#e8443a','#ffb42e','#c0489a']],['clam',2,.7,1.2,['#e6d6b4']],['fern',4,.6,1.1,['#a5b85a']],['anem',2,.8,1.2,['#ff8fc0','#ffb27a']],['barrel',1,.6,1,['#c98a62']]]},
- kelp:{big:[['gkelp',24,.8,1.45,['#8c9e3d','#a3a83f','#6f8f3f']],['rock',4,.7,2.6,['#6f7d72','#5d6d68']]],small:[['fern',16,.8,1.7,['#7fa045','#5e8f45','#a3b04c']],['tubes',4,.8,1.3,['#e8503c']],['star',5,.8,1.3,['#ffb14d','#c86fd0']],['kelp',5,.7,1.1,['#8a9c3c']],['sea5',5,.8,1.4,['#e8734a','#c0489a']]]},
- meadow:{big:[['rock',2,.5,1.7,['#8f9c90','#a3a698']],['pen',12,.9,2,['#ffa3c0','#ffc56b','#d9a3ff']]],small:[['fern',18,.8,1.6,['#8fc04c','#b4cf5a']],['anem',6,.9,1.5,['#ff9fd0','#ffffff','#c7a3ff']],['frill',4,.8,1.4,['#ff9fb0','#ffd06b']],['sea5',6,.9,1.5,['#ff7f50','#ffd04d','#7f6fe0']],['clam',2,.8,1.4,['#e8dcc0']]]},
- ember:{big:[['basalt',9,.9,3.1,['#6a5c66','#574d5a','#75615f']],['rock',4,.6,2.4,['#5a4c52','#6e5552']]],small:[['tubes',12,1,2.1,['#ff5436','#ff7a45']],['glowg',5,.8,1.4,['#ff9a45']],['barn',5,1,1.8,['#b0a49c']],['frill',3,.8,1.4,['#d0603c']]]},
- deep:{big:[['lumen',13,.9,2.6,['#59f5e0','#7fb0ff','#b58cff','#8affb0']],['rock',4,.8,3.2,['#48607a','#3b5068']]],small:[['glowg',26,1.1,2.6,['#59f5e0','#7fb0ff','#c58cff']],['star',5,.9,1.5,['#8fb8e8','#d0a3ff']],['anem',4,1,1.7,['#7fd8ff','#b58cff']],['tubes',3,.9,1.5,['#e05a7a']]]},
- mesa:{big:[['slab',4,.9,3,['#c98a66','#b5704f','#d6a37c']],['table',8,.8,2.5,['#e0a35a','#cf6f7c','#7fb0a4','#b98ad0']],['whip',4,.8,1.5,['#ff6f8f','#ffb14d']]],small:[['frill',8,.8,1.6,['#ff8fa0','#ffb85c','#c79be8','#7fd0c0']],['anem',5,.8,1.4,['#ff8fc0','#ffd07a']],['fern',5,.7,1.2,['#a5b85a']],['barrel',2,.8,1.4,['#c77a5a','#a86a9a']],['star',4,.8,1.3,['#ffb14d','#ff6f61']]]}};
+ sands:{big:[['rock',4,.5,2.6,['#a59d8c','#8f8a80']],['whip',.5,.8,1.4,['#ff9d5c','#e8604a','#f2c14e']]],small:[['sea5',7,.8,1.6,['#ff7a3c','#e8443a','#ffb42e','#c0489a']],['clam',2,.7,1.2,['#e6d6b4']],['fern',4,.6,1.1,['#a5b85a']],['anem',2,.8,1.2,['#ff8fc0','#ffb27a']],['barrel',1,.6,1,['#c98a62']]]},
+ kelp:{big:[['gkelp',24,.8,1.45,['#8c9e3d','#a3a83f','#6f8f3f']],['rock',4,.7,2.6,['#6f7d72','#5d6d68']]],small:[['fern',16,.8,1.7,['#7fa045','#5e8f45','#a3b04c']],['tubes',1.5,.8,1.3,['#e8503c']],['star',5,.8,1.3,['#ffb14d','#c86fd0']],['kelp',5,.7,1.1,['#8a9c3c']],['sea5',5,.8,1.4,['#e8734a','#c0489a']]]},
+ meadow:{big:[['rock',2,.5,1.7,['#8f9c90','#a3a698']],['pen',9.4,.9,2,['#ffa3c0','#ffc56b','#d9a3ff']]],small:[['fern',18,.8,1.6,['#8fc04c','#b4cf5a']],['anem',6,.9,1.5,['#ff9fd0','#ffffff','#c7a3ff']],['frill',4,.8,1.4,['#ff9fb0','#ffd06b']],['sea5',6,.9,1.5,['#ff7f50','#ffd04d','#7f6fe0']],['clam',2,.8,1.4,['#e8dcc0']]]},
+ ember:{big:[['basalt',9,.9,3.1,['#6a5c66','#574d5a','#75615f']],['rock',4,.6,2.4,['#5a4c52','#6e5552']]],small:[['tubes',9.2,1,2.1,['#ff5436','#ff7a45']],['glowg',5,.8,1.4,['#ff9a45']],['barn',5,1,1.8,['#b0a49c']],['frill',3,.8,1.4,['#d0603c']]]},
+ deep:{big:[['lumen',13,.9,2.6,['#59f5e0','#7fb0ff','#b58cff','#8affb0']],['rock',4,.8,3.2,['#48607a','#3b5068']]],small:[['glowg',26,1.1,2.6,['#59f5e0','#7fb0ff','#c58cff']],['star',5,.9,1.5,['#8fb8e8','#d0a3ff']],['anem',4,1,1.7,['#7fd8ff','#b58cff']],['tubes',.5,.9,1.5,['#e05a7a']]]},
+ mesa:{big:[['slab',4,.9,3,['#c98a66','#b5704f','#d6a37c']],['table',8,.8,2.5,['#e0a35a','#cf6f7c','#7fb0a4','#b98ad0']],['whip',1.4,.8,1.5,['#ff6f8f','#ffb14d']]],small:[['frill',8,.8,1.6,['#ff8fa0','#ffb85c','#c79be8','#7fd0c0']],['anem',5,.8,1.4,['#ff8fc0','#ffd07a']],['fern',5,.7,1.2,['#a5b85a']],['barrel',2,.8,1.4,['#c77a5a','#a86a9a']],['star',4,.8,1.3,['#ffb14d','#ff6f61']]]}};
 const ORES={sands:['sand','sand','iron'],kelp:['iron','copper','sand'],meadow:['sand','iron','copper'],ember:['iron','iron','iron','copper'],deep:['copper','copper','iron'],mesa:['sand','copper','iron']};
 
 /* ---------- squares of ground ---------- */
@@ -613,6 +613,8 @@ api.all=()=>!!(X.all&&X.all())&&!CHART.fogged;
 const shown=k=>api.all()||seen.has(k);
 // which region a spot belongs to: a number for api.R
 api.kindAt=(x,z)=>top(weigh(x,z));
+api.kindHere=()=>top(W); // the same, for the dot shade has just painted
+api.ores=ORES;
 // the squares you have explored, oldest first. api.saw goes up when another game is loaded, so the fog knows to start again
 api.seen=()=>seen;
 api.saw=0;
