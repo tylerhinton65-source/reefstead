@@ -89,7 +89,7 @@ const free=(x,z,y)=>{
   if(Math.abs(dx)>90||Math.abs(dz)>90)return true;
   const A=PAINTED.A;
   if(Math.abs(dx*ac-dz*as)<4&&Math.abs(dx*as+dz*ac)<20)return false;
-  return!A.solid(x,y+.2,z)&&A.pools.every(p=>Math.hypot(p.x-x,p.z-z)>p.R*1.45+1.6)&&A.garden.every(q=>Math.hypot(q.x-x,q.z-z)>q.s*.5)
+  return!A.solid(x,y+.2,z)&&A.pools.every(p=>Math.hypot(p.x-x,p.z-z)>p.R*1.45+1.6)&&A.garden.every(q=>Math.hypot(q.x-x,q.z-z)>q.s*1.05+.35)
 };
 // puts what is listed in G (kind: [{x,y,z,s,r,b,rx,rz,c,o}]) in the square c, with detailed models near you. bloom.js uses this too
 function show(c,G,keep=KEEP){
@@ -119,6 +119,8 @@ function show(c,G,keep=KEEP){
 function sow(c){
   if(Math.hypot(c.x,c.z)<150||!mesa(c.i,c.j))return;
   let sd=0;
+  // the big corals and stones already here: nothing grows up through them
+  const tall=c.big.flatMap(q=>q.a?.[0]?.s?q.a.filter(e=>e.s>.7).map(e=>[e.x,e.z,(e.s*.95+.25)**2]):[]);
   const rn=()=>hs(c.i*7+sd++,c.j*5+3,60),G={},n=Math.floor(CELL/STEP),skip=coarse?.6:0;
   for(let i=0;i<n;i++)for(let j=0;j<n;j++){
     const x=c.x-CELL/2+(i+rn())*STEP,z=c.z-CELL/2+(j+rn())*STEP,luck=rn(),pick=rn(),big=rn(),turn=rn();
@@ -129,6 +131,7 @@ function sow(c){
     if(Math.abs(gx)+Math.abs(gz)>.85||WILDS.grass(x,z,y,0)*PLACES.bare(x,z)>.25)continue;
     const arch=Math.hypot(x-ARCH.x,z-ARCH.z)<62;
     if(!arch&&WILDS.plot(x,z,.95)||!free(x,z,y))continue;
+    if(tall.some(q=>(q[0]-x)**2+(q[1]-z)**2<q[2]))continue;
     if(c.rocks.some(r=>Math.hypot(r.o.x-x,r.o.z-z)<r.q+.3)||c.ore.some(o=>Math.hypot(o.x-x,o.z-z)<1.3)||DEPOSITS.at(x,z,.5))continue;
     // the kind changes slowly over the land, with some of the next one mixed in
     const v=noise(x*.035+7,z*.035+90)*9+pick*.9,D=DRIFT[Math.floor(v)%DRIFT.length],s=mix(D[1],D[2],big*big)*(.75+.35*thick);
