@@ -280,7 +280,7 @@ add('lionfish','A lionfish spreads its fans',{time:.42,sec:12,fov:50,dark:1,asyn
   await settle(2,stay(p,SHY.lion.p));
   watch(this,()=>SHY.lion.p,p,{move:.9})
 }});
-add('otters','Two otters hold hands',{time:.42,sec:14,fov:40,async set(){
+add('otters','Two otters hold hands',{time:.42,sec:14,fov:52,async set(){
   sea(.42);
   const{SITE,L}=OTTERS,p=V3(SITE.x+2,62.9,SITE.z+2),mid=V3(),get=()=>mid.copy(L[0].p).lerp(L[1].p,.5);
   OTTERS.hold();
@@ -288,9 +288,13 @@ add('otters','Two otters hold hands',{time:.42,sec:14,fov:40,async set(){
   // from beyond their feet, a little to one side
   const a=OTTERS.RAFT.yaw+PI-.35;
   get();
-  p.set(mid.x+Math.sin(a)*2.3,62.95,mid.z+Math.cos(a)*2.3);
+  p.set(mid.x+Math.sin(a)*1.7,mid.y+1.2,mid.z+Math.cos(a)*1.7);
   await settle(1.5,stay(p,get()));
-  watch(this,get,p,{move:.6})
+  // up and down with the waves, like they do
+  this.pose=t=>{
+    const q=get(),b=a+.35*ease(t,this.sec);
+    return aimed(p.set(q.x+Math.sin(b)*1.7,q.y+1.2-.35*ease(t,this.sec),q.z+Math.cos(b)*1.7),V3(q.x,q.y+.05,q.z))
+  }
 }});
 add('moray','A moray eel looks out of a cannon',{time:.42,sec:13,fov:44,async set(){
   sea(.42);
@@ -349,7 +353,9 @@ add('parrot','Parrotfish nibble the coral',{time:.42,sec:12,fov:46,async set(){
 }});
 add('mandarin','The most colorful fish there is',{time:.42,sec:12,fov:26,async set(){
   sea(.42);
-  await garden('mesa',1,6,1.2);
+  // out over the open sand, or the coral hides them
+  await garden('mesa',1,8,1.2);
+  D.yaw+=PI;
   const q=LOCALS.near('mandarin',2).f[1],p=D.p.clone();
   await settle(.5,stay(p,q.p));
   watch(this,()=>q.p,p,{move:.3})
@@ -362,27 +368,35 @@ for(const[id,name,region]of[['trigger','A clown triggerfish','sands'],['tusk','A
     await settle(.5,stay(p,q.p));
     watch(this,()=>q.p,p,{move:.4})
   }});
-add('sailfish','A sailfish raises its sail',{time:.42,sec:13,fov:64,async set(){
-  const p=await openWater(9),q=BIGFISH.run('sail',45);
-  D.p.copy(p);
-  watch(this,()=>q.p,p,{quick:.12})
+// the sailfish and the sunfish are called when the filming starts, because every shot sends the big ones away before that
+const bigfish=(id,up,from,ahead,o)=>({async set(){
+  this.p=await openWater(up);
+  this.q=BIGFISH.L.find(q=>q.id==id);
+  watch(this,()=>this.q.p,this.p,o)
+},each(t){
+  if(t)return;
+  BIGFISH.run(id,from);
+  for(let n=0;n<ahead*60;n++)step(1/60);
+  this.again()
 }});
-add('sunfish','A sunfish bigger than you',{time:.42,sec:15,fov:66,async set(){
-  const p=await openWater(10),q=BIGFISH.run('sun',14);
-  await settle(5,()=>D.p.copy(p));
-  watch(this,()=>q.p,p,{move:.5})
-}});
+add('sailfish','A sailfish raises its sail',{time:.42,sec:13,fov:64,...bigfish('sail',9,45,1.2,{quick:.12})});
+add('sunfish','A sunfish bigger than you',{time:.42,sec:15,fov:66,...bigfish('sun',10,14,6,{move:.5})});
+// the killer whales are called when the filming starts too. As soon as one has landed, the next is on its way up
 add('orca','A killer whale leaps',{time:.42,sec:13,fov:46,async set(){
   await openWater(12);
   const p=V3(OPEN[0],SURFACE.SEA+1.3,OPEN[1]);
   await settle(1,()=>D.p.copy(p));
-  ORCAS.run(34);
-  await settle(14,()=>D.p.copy(p));
-  this.q=ORCAS.act('jump')||ORCAS.L[0];
+  this.here=false;
+  this.q=ORCAS.L[0];
   watch(this,()=>this.q.at3,p,{quick:.09})
 },each(){
-  // the next one is up as soon as the last has landed
-  if(!this.q.act)this.q=ORCAS.act('breach')||this.q
+  if(!this.here){
+    this.here=true;
+    ORCAS.run(34);
+    for(let n=0;n<14*60;n++)step(1/60);
+    this.q=ORCAS.act('jump')||this.q;
+    this.again()
+  }else if(!this.q.act)this.q=ORCAS.act('breach')||this.q
 }});
 add('manatee','A manatee wants a belly rub',{time:.42,sec:15,fov:60,async set(){
   sea(.42);
@@ -454,7 +468,7 @@ add('cavejellies','The Lantern Cave',{time:.42,sec:14,fov:76,async set(){
   const L=JELLIES.cave.filter(j=>j.p.lengthSq()>1),c=V3();
   for(const j of L)c.addScaledVector(j.p,1/L.length);
   this.c=c;
-  dolly(this,[[c.x+4.5,c.y-1.6,c.z+2],[c.x+3.6,c.y-1.2,c.z-1.5],[c.x+1.4,c.y-1,c.z-3.8]],[[c.x,c.y+.2,c.z],[c.x-.6,c.y+.6,c.z+.6]])
+  dolly(this,[[c.x+4.5,c.y-1.6,c.z+2],[c.x+3.6,c.y-.8,c.z-1.5],[c.x+1.8,c.y+.1,c.z-3.4]],[[c.x,c.y+.2,c.z],[c.x-.6,c.y+.6,c.z+.6]])
 }});
 add('oldgrouper','The old one in the shipwreck',{time:.42,sec:13,fov:64,async set(){
   sea(.42);
@@ -703,8 +717,8 @@ async function take(L,name='clips',to={}){
   if(!FILM.on)return;
   busy=true;
   show(false);
-  const failed=[],good=[];
-  let q=null,marks=[],files=0;
+  const good=[];
+  let failed=[],broken=[],q=null,marks=[],files=0;
   // a file is saved as soon as it is full, so nothing is lost if something goes wrong later
   const close=async last=>{
     const c=q,m=marks;
@@ -721,7 +735,13 @@ async function take(L,name='clips',to={}){
     tall:to.tall||H9,
     failed(S,e){
       console.error('clip '+S.id+': '+(e.stack||e));
-      failed.push(S.name)
+      broken.push(S);
+      // half a clip is no use: back to the end of the one before it, with a new recorder
+      if(marks.length&&marks.at(-1)[0]==S.id){
+        marks.pop();
+        good.pop()
+      }
+      if(q&&q.back)q.back()
     },
     keep:()=>q&&q.keep(),
     async take(first,S,n){
@@ -744,6 +764,14 @@ async function take(L,name='clips',to={}){
   };
   try{
     await SHOTS.film(L,false,cam9);
+    // whatever broke gets one more try, unless you stopped it
+    if(broken.length&&!cam9.bad&&good.length+broken.length==L.length){
+      const again=broken;
+      broken=[];
+      if(!FILM.on)FILM.go();
+      await SHOTS.film(again,false,cam9)
+    }
+    failed=broken.map(S=>S.name);
     if(cam9.bad)failed.push('the rest');
     await close(true)
   }catch(e){

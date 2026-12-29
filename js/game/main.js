@@ -117,7 +117,7 @@ function load(s){
   if(G.story){cancel();select(null);if(s.p&&!s.in){D.p.fromArray(s.p);D.yaw=s.p[3];D.in=false;diveIn()}else podIn()}else if(D.on||D.in){D.in=false;diveOut()}
   if(ABOARD.lend())say(`Dev mode: your subs are parked ${SHIP.b?'on the reef under the boat':'by the pod'}`);
 }
-const START_STORY={v:1,story:1,boat:1,tree:2,veil:1,dm:2,fh:1,of:1,gd:{s:'crate',v:4},time:.25,best:0,b:[],l:[]}; // dm: domes instead of square rooms (domes.js), fh: the first hour (gear.js), gd: the first goals (guide.js)
+const START_STORY={v:1,story:1,boat:1,tree:3,veil:1,dm:2,fh:1,of:1,gd:{s:'crate',v:4},time:.25,best:0,b:[],l:[]}; // dm: domes instead of square rooms (domes.js), fh: the first hour (gear.js), gd: the first goals (guide.js)
 const go=st=>SAVES.play(st);
 // behind the start screen: the pod on its reef, which is quick to load
 const BACKDROP={v:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
@@ -441,7 +441,7 @@ function step(dt){
       dry:D.dry||D.in&&!D.deck||!!dryS(),
       depth:62-cam.position.y,
       speed:D.sub?D.v.length():0, // swimming fast makes no sound of its own
-      motor:!!D.sub||scooterOut()&&!FILM.on,
+      ride:scooterOut()&&!D.sub&&!FILM.on?D.v.length()/PACE.scooter[1]:0,
       day,
       region:WILDS.region||"home",
       ring:Math.min(dw("ring"),MAGPIE.hum()),
