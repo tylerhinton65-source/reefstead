@@ -76,7 +76,7 @@ const around=p=>{
 };
 // marks on the compass while you hold a mine, or while you have none and should build one
 const marks=p=>hold&&hold.t=='mine'||G.story&&COLONY.here&&!city.b.some(b=>b.t=='mine')?
-  around(p).filter(d=>Math.hypot(d.x-p.x,d.z-p.z)>d.r).map(d=>[d.x,d.z,d.c,Math.round(Math.hypot(d.x-p.x,d.z-p.z))+' m',0]):[];
+  around(p).filter(d=>Math.hypot(d.x-p.x,d.z-p.z)>d.r).map(d=>[d.x,d.z,d.c,toFeet(Math.hypot(d.x-p.x,d.z-p.z)),0]):[];
 // look at a deposit and use it: a mine goes there
 NEAR.L.push(()=>{
   if(D.dry)return null;

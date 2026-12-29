@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...PINS.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -95,6 +95,7 @@ function load(s){
   SUPPORT.upgrade();
   MINES.load(s,B);
   HAUL.load(s);
+  CARRY.load(s);
   GLASS.load(s,B);
   BELL.clear();
   COLONY.load(s);
@@ -109,6 +110,7 @@ function load(s){
   QUAY.load();
   NEEDS.load(s);
   GUIDE.load(s);
+  PINS.load(s);
   INTRO.due=!!s.of;
   tidyDecor();
   ores.draw();
@@ -307,6 +309,7 @@ function step(dt){
   MINES.step(dt);
   GLASS.step(dt);
   HAUL.step(dt);
+  CARRY.step(dt);
   CLAMS.step(dt);
   SILK.step(dt);
   COLONY.step(dt,t);
@@ -472,6 +475,7 @@ function step(dt){
   UNDER.step(dt,t);
   hudDraw(dt,t);
   MINI.tick(dt);
+  PINS.step(dt);
   INV.step();
   TOOLBAR.step(dt);
   SUPPORT.step(dt);
@@ -521,7 +525,9 @@ function frame(n){
   const raw=Math.max(0,(n-last)/1000)||.016; // never backwards: an animal that has just come in would lose its place for good
   last=n;
   const still=SAVES.held()||SHOTS.on;
-  if(LOBBY.frame(raw)||still)return;
+  const lobby=LOBBY.frame(raw);
+  HUSH.look(lobby||still);
+  if(lobby||still)return;
   SAVES.clock(raw);
   const dt=Math.min(raw,.05);
   if(INTRO.due&&!menuUp&&!INTRO.on)INTRO.begin();
@@ -592,6 +598,7 @@ window.FATHOM={
   MINES,
   GLASS,
   HAUL,
+  CARRY,
   CLAMS,
   SILK,
   MORALE,

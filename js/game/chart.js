@@ -440,7 +440,7 @@ function tell(p){
   if(q){
     const dx=q.x-p.x,dz=q.z-p.z,a=Math.round(Math.atan2(dx,-dz)/PI*4+8)%8;
     b.textContent=q.n;
-    t.textContent=`${Math.round(Math.hypot(dx,dz)/10)*10} m to the ${DIR[a]}. Follow the purple mark.`
+    t.textContent=`${toFeet(Math.hypot(dx,dz),50)} to the ${DIR[a]}. Follow the purple mark.`
   }else{
     const goal=G.story&&storyGoal();
     b.textContent='What next';
