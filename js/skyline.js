@@ -430,7 +430,7 @@ function grand(k,sp){
   if(!n){
     // oak where the market stands, pale stone round the garden
     dry(k,s,L,cuts,[],[],{ceil:false,mid:8.5,sky:1});
-    k.add(near(sheet({R:8.5,a:0},0,.06),9,1),PLAZA,0,k.m(0,-.06,0),15);
+    k.add(near(sheet({R:8.5,a:0},0,.06),9,1),PLAZA,0,k.m(0,-.0585,0),15);
     // inlaid rings and rays, and the garden in the middle
     for(const[a,b,c,g,kd]of[[11.2,11.26,TEA,.9,5],[8.3,8.5,'#8a6a48',0,2],[8.24,8.3,WARM,.9,5],[5.15,5.2,WARM,.9,5]])k.add(new T.RingGeometry(a,b,96).rotateX(-PI/2),c,g,k.m(0,.006,0),kd);
     // thin brass rays run out from the garden

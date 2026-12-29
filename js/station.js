@@ -57,7 +57,7 @@ function tube(k,y0,y1,top){
 function hall(k,sp){
   turned(k,sp,()=>{
     each(sp,({n,z,e,c})=>k.at(0,0,z,0,()=>{
-      plate(k,5,5,.24,0,-.3,0,[],HUL,1);
+      plate(k,5,5,.236,0,-.296,0,[],HUL,1);
       plate(k,5,5,.06,0,-.06,0,[],FLOOR,18);
       // inlaid path down the middle
       for(const s of[-1,1])k.bx(.05,.012,5,s*.62,.004,0,MINT,.9);
@@ -83,7 +83,7 @@ function hall(k,sp){
     }));
     // corner posts all the way up
     for(const x of[-1,1])for(const z of[-1,1]){
-      k.cy(.33,.33,7.3,x*2.36,3.35,z*7.36,HUL,0,24);
+      k.cy(.33,.33,7.28,x*2.36,3.36,z*7.36,HUL,0,24);
       for(const y of[3.3,6.9])k.cy(.37,.37,.13,x*2.36,y,z*7.36,PET,0,24);
       k.cy(.37,.4,.21,x*2.36,-.205,z*7.36,PET,0,24);
       k.cy(.05,.05,5.6,x*2.62,3.4,z*7.62,MINT,1,10)
@@ -105,7 +105,7 @@ function glassDoor(k,s){
   // two sliding leaves where the train stops
   k.at(0,0,0,s>0?PI/2:-PI/2,()=>{
     for(const q of[-1,1]){
-      k.bx(.14,2.5,.24,q*.98,1.25,2.36,HUL);
+      k.bx(.14,2.5,.25,q*.98,1.25,2.36,HUL);
       k.rb(.9,2.3,.07,.04,q*.46,1.17,2.4,GRY);
       k.rb(.6,1.5,.1,.06,q*.46,1.35,2.4,'#0d3a44');
       k.bx(.03,2,.1,q*.84,1.2,2.27,MINT,1);

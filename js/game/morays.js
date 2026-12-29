@@ -1,6 +1,7 @@
 /* ---------- The moray eel in the wrecks ----------
-   A friendly one. It lives in a cannon beside the galleon, in an old clay jar in the Sunken Harbor and in a broken pipe by
-   the aircraft carrier. It is one and the same animal: only the home close to you has it in it. Its head shows, its mouth
+   A friendly one. It lives in a cannon beside the galleon, in an old clay jar in the Sunken Harbor, in a broken pipe by the
+   aircraft carrier, in a barrel near the start, in a diving helmet on the Long Sands, in a lava rock on Ember Ridge and in the
+   eye of a skull in the bone yard. It is one and the same animal: only the home close to you has it in it. Its head shows, its mouth
    slowly opens and closes to breathe, and when you come near it slides out and looks at you. Too close, and it backs in for
    a few seconds. MORAYS.step(dt,t) every frame. MORAYS.near(id) says where to float in front of a home; the travel list on the map
    (dev mode) goes there. Models: js/moray.js. */
@@ -13,7 +14,12 @@ const inSand=(x,z,yaw,up,tip)=>new T.Matrix4().compose(new T.Vector3(x,H(x,z)+up
 const HOMES=[
   {id:'cannon',at:()=>GALLEON.muzzle()},
   {id:'jar',spot:[HARBOR.toWorld(12,31),2.5],up:.34,tip:.13},
-  {id:'pipe',spot:[(v=>[v.x,v.z])(CARRIER.toWorld(33,3,-4)),PIPE],up:.3,tip:.1}
+  {id:'pipe',spot:[(v=>[v.x,v.z])(CARRIER.toWorld(33,3,-4)),PIPE],up:.3,tip:.1},
+  // Tyler, Dec 29 2026: "LOL bro theres an eel in the fucking cannon!!!", and more hiding places are welcome. Few and far apart
+  {id:'barrel',spot:[[-20.5,60.8],2.82],up:.37,tip:.05},
+  {id:'helmet',spot:[[-157.1,44.4],1.85],up:.33,tip:.1},
+  {id:'den',spot:[[208.2,-132.7],-1],up:.42,tip:.05},
+  {id:'skull',at:()=>BONES.eye}
 ];
 const sets=[0,1].map(hi=>{
   if(hi&&coarse)return null;
@@ -38,6 +44,7 @@ for(const h of HOMES){
   h.mesh.position.copy(h.p);
   h.mesh.quaternion.copy(h.q);
   h.mesh.visible=false;
+  LEAN.keep(h.mesh);
   scene.add(h.mesh)
 }
 const E={home:null,out:0,want:0,turn:0,nod:0,mouth:0,shy:0,peek:5,idle:0,p:new T.Vector3};
