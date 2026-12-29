@@ -129,6 +129,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const[n,Q,p]of[['the quay wall',null,[[0,3,-40],[0,3,-56]]],['the lighthouse wall',PHAROS.F,[[13,4.5,0],[4,4.5,0]]],['the giant',null,[g(-1.1,5.6,-.9),g(-.1,5.8,0)]],['the wall of the hall',A.HALL,[[18,2,-11.5],[8,2,-11.5]]]])if(swim(Q,p,110))thru.push(n);
     const buried=LOOT.items.filter(q=>q.where=='harbor'&&(solidAt(q.x,q.y,q.z)||!q.spin.children.length)).map(q=>q.d.name),n1=lights();PORT.go();go(1);
     return{frames,worst:Math.round(worst),fail:!PORT.made?'the harbor was never finished':!shut?'the shortcut shows outside dev mode':!open?'no shortcut in dev mode':Math.hypot(at[0]+10,at[1]-152)>8?'the shortcut went to '+at:shutOut.length?'could not swim into '+shutOut:thru.length?'swam through '+thru:buried.length?'in a wall or without a shape: '+buried:n1!=n0?'the number of lights changed':0}`);
+  // the broken city on the hills behind the harbor: a way into every house and temple, and houses that stand on the ground
+  await run('harbor city',`const A=HARBOR,V=VILLAGE,Q=QUARTERS,fr=ATLANTIS.kit.frame,bad=[],B=(f,x,y,z)=>{const[a,b]=f.to(x,z),[X,Z]=A.toWorld(a,b);return V.ground(a,b)>y+f.y-.2||solidAt(X,y+f.y+A.PLAN.y,Z)};
+    for(const q of V.HOUSES){if(q.over)continue;const f=fr(q.x,q.z,q.y,q.ry);for(let z=1.8;z>-.8;z-=.4)if(B(f,-.9,1.3,q.d/2+z)){bad.push('house '+q.i);break}for(const a of[-1,1])for(const b of[-1,1])if(V.ground(...f.to(a*q.w/2,b*q.d/2))<q.y-3.2)bad.push('house '+q.i+' floats')}
+    const line=(n,f,a,b)=>{for(let t=0;t<=1.001;t+=.04)if(B(f,...a.map((v,i)=>v+(b[i]-v)*t))){bad.push(n);break}};
+    line('Eshmun',Q.ESHMUN,[0,2,13],[0,2,-2.5]);line('Helios',Q.HELIOS,[0,2,16],[0,2,0]);line('the Serapeum',Q.SERAPIS,[0,2,26],[0,3.6,-8]);line('the smaller library, by the crack',Q.SERAPIS,[-25,-3.6,.5],[-18,-3.6,.5]);line('the smaller library, by the stairs',Q.SERAPIS,[13.5,3,-15.5],[13.5,-2.2,-10]);line('the theater',Q.THEATER,[0,2,4],[0,9,-17]);
+    return{houses:V.HOUSES.length,fail:V.HOUSES.length<110?'only '+V.HOUSES.length+' houses':bad.length?'no way in: '+bad:0}`);
   // the Hanging Gardens: made a little at a time, a way into every room, and walls that hold
   await run('babylon',`const A=BABYLON,P=A.PLAN,lights=()=>{let n=0;F.scene.traverse(o=>{if(o.isLight)n++});return n},n0=lights();
     const V=(x,y,z)=>{const[a,b]=A.toWorld(x,z);return new THREE.Vector3(a,y+P.y,b)};
@@ -137,17 +143,21 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       for(const t of path.slice(1)){const q=V(...t);near=99;for(let i=0;i<n&&near>1;i++){const x=q.x-D.p.x,y=q.y-D.p.y,z=q.z-D.p.z;near=Math.hypot(x,y,z);D.yaw=Math.atan2(-x,-z);D.pit=Math.atan2(y,Math.hypot(x,z));F.keys.KeyW=1;F.G.air=99;F.step(1/30)}if(near>1)break}
       F.keys.KeyW=0;return near<=1};
     const shutOut=[],thru=[],W=Object.entries({'the gate':[[0,-22,170],[0,-22,140],[0,-20,118]],'the hall':[[0,6,62],[0,6,34],[0,5,8]],'the golden tree':[[5,4,0],[5,4,-11],[0,3.6,-13],[0,3.6,-20],[0,3.6,-27]],
-      'the workshop':[[-23.75,3.5,51],[-23.75,3.5,44],[-24,3.5,38]],'the brewery':[[23.75,3.5,51],[23.75,3.5,44],[22.6,3.5,39]],'the screw':[[-27,3.5,34],[-27,3.5,20],[-27,3.5,8]],'the seeds':[[27,3.5,20],[27,3.5,14.5],[22,4,12]],
+      'the workshop':[[-23.75,3.5,51],[-23.75,3.5,44],[-24,3.5,38]],'the brewery':[[23.75,3.5,51],[23.75,3.5,44],[22.6,3.5,39]],'the screw':[[-27,3.5,34],[-27,3.5,20],[-27,3.5,8]],'the upstairs doors by the screw':[[-26,12,-5],[-26,12,3],[-26,12,13],[-26,12,20]],'the upstairs doors by the seeds':[[26,12,-5],[26,12,3],[26,12,13],[26,12,20]],
+      'the balcony to supper':[[0,13,27],[-6.4,12.2,27],[-12,12.2,27],[-20,12.4,27]],'the balcony to the perfume':[[0,13,27],[6.4,12.2,27],[12,12.2,27],[19,12.4,27]],'the workshop from the hall':[[-5,3.6,34],[-12,3.6,34],[-19,3.6,34]],'the brewery from the hall':[[5,3.6,34],[12,3.6,34],[19,3.6,34]],
+      'the window by the telescope':[[30,12.8,-42],[30,12.8,-37],[30,12.8,-33]],'the seeds':[[27,3.5,20],[27,3.5,14.5],[22,4,12]],
       'the mountains':[[-44,3.5,-24],[-37.6,4,-24]],'the bath':[[44,3.5,-24],[37.6,4,-24]],'supper':[[-22.8,12.4,42],[-22.8,12.4,36],[-22,12.8,30]],'the perfume':[[22.8,12.4,42],[22.8,12.4,36],[22,12.8,30]],
       'the bedroom':[[-44,12.4,-22],[-38,12.4,-22],[-33,12.4,-22]],'the stars':[[44,12.4,-22],[38,12.4,-22],[33,12.4,-22]],'the seedlings':[[-23.5,21.4,32],[-23.5,21.4,24],[-23.5,21.6,18.4]],'the king':[[23.5,21.4,32],[23.5,21.4,24],[22,21.4,12]],
       'the hanging room':[[25,30.4,-6.6],[18,30.4,-6.6],[10,30.4,-6.6]],'the cellar':[[17,-22,90],[17,-21.4,70],[17,-21,45]],'the well':[[0,5,26],[0,-12,26]],'the shaft':[[0,46,-5],[0,31,-5],[0,20,-5]],'the back door':[[0,3.4,-52],[0,3.4,-46],[0,3.4,-38]],'the hanging room in front':[[0,30.2,20],[0,30.2,15],[0,30.2,6]]});
     // no door reaches into the vault of a room: then its wall would hang down into the opening
     for(const d of A.HOLES)if(d.kind=='door')for(const r of Object.values(A.R))if(r.rise&&r.ax!=d.ax&&d.c>r.a&&d.c<r.b&&Math.abs(d.y-r.y)<.1&&[d.a,d.b].some(t=>Math.abs(Math.abs(t-r.c)-r.w)<.03)&&d.h>r.h-r.rise)shutOut.push('a door of '+r.id);
+    for(const[x,y,z,n]of[[0,-15,158,'The Ishtar Gate'],[0,-24,190,'The Processional Way'],[24,4,8,'The library of seeds'],[-24,13,-22,"The queen's bedroom"]]){const v=V(x,y,z);if(A.nameAt(v.x,v.y,v.z)!=n)shutOut.push('the name of '+n)}
     for(const[n,p]of W)if(!swim(p))shutOut.push(n);
     for(const[n,p]of[['the back wall',[[5,-20,-80],[5,-20,-66]]],['the gate tower',[[9.6,-20,172],[9.6,-20,158]]],['the great arch',[[24,20,60],[12,20,50]]]])if(swim(p,110))thru.push(n);
     // the canal carries you all the way round, under every bridge, without a push from you; the reed halls and quiet corners are open; and you can swim out
     const K=CANALPARK,wet=[];{const q=A.loopAt(5);D.on=true;D.in=D.dry=false;D.p.copy(V(q.x,K.TOP+.2,q.z));D.v.set(0,0,0);F.G.air=99;F.step(1/30);let lap=0,was=null,off=0;
       for(let i=0;i<5200;i++){D.v.set(0,0,0);LAZY.step(.1,i*.1);const[x,z]=A.toLocal(D.p.x,D.p.z),b=Math.atan2(x,z-A.LOOP.mid);if(was!=null)lap+=Math.atan2(Math.sin(b-was),Math.cos(b-was));was=b;if(!LAZY.in)off++}
+      for(const o of LAZY.boats){D.p.copy(o.m.getWorldPosition(new THREE.Vector3));const c=D.p.clone();D.p.x+=.3;for(let i=0;i<6;i++)LAZY.step(1e-4,520);if(D.p.distanceTo(c)<1.2){wet.push('you can swim through a basket boat');break}}
       if(Math.abs(lap)<6.4)wet.push('went only '+(lap/6.283).toFixed(2)+' times round');if(off)wet.push('washed out of the canal')}
     for(const s of K.HALLS){const p=(d,y)=>{const f=K.at(s,d);return[f.x,A.kit.GL+y,f.z]};if(!swim([p(0,-2.4),p(4,2.6),p(12.5,2.4),p(20,2.2)]))shutOut.push('a reed hall')}
     for(const s of K.BOWERS){const p=(d,y)=>{const f=K.at(s,d);return[f.x,A.kit.GL+y,f.z]};if(!swim([p(8,2.4),p(12,2.4),p(17,2.2)]))shutOut.push('a quiet corner')}
