@@ -72,12 +72,12 @@ try{
   const g=document.createElement('div');
   g.id='garden';
   g.setAttribute('aria-hidden','true');
-  // the look of this screen and the main menu. 'notes' (the logo was a sticky note at first) is the logo over the best places of the game, then the living menu (css/notes.css, js/game/lobby.js), 'reef' the one before it
+  // the look of this screen and the main menu. 'notes' (the logo was a sticky note at first) is the logo over the home reef, then the living menu (css/notes.css, js/game/lobby.js), 'reef' the one before it
   const LOOK='notes',notes=LOOK=='notes';
   document.documentElement.classList.toggle('notes',notes);
-  // loading shows the best places of the game, another one first at every start. The big pictures are for screens wider than 1280 real
+  // loading shows only the home reef, never a landmark: those are for the player to find (Tyler, Dec 29). Another view first at every start. The big pictures are for screens wider than 1280 real
   // pixels. A place is fetched when its turn comes, so a quick start only fetches one
-  const BEST=[['atlantis','50% 60%'],['galleon','34% 60%'],['arch','50% 70%'],['carrier','44% 60%']];
+  const BEST=[['turtle','75% 60%'],['kelp','77% 60%'],['manta','61% 60%']];
   const small=matchMedia('(pointer:coarse)').matches||Math.max(innerWidth,innerHeight*16/9)*(devicePixelRatio||1)<1300;
   let turn=0;
   try{

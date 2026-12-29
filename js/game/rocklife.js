@@ -24,6 +24,7 @@
   // short weed that moves with the water
   const weed=make(k=>{for(let i=0;i<(coarse?6:13);i++)blade(k,(hash(i,1)-.5)*.36,-.03,(hash(i,2)-.5)*.36,.03,.16+hash(i,4)*.34,i*1.3,W)});
   // stones fallen from the rock, lying around its foot
+  const PEBBLES=[[.42,.2],[-.3,.36],[.1,-.4]];
   const stones=make(k=>{
     for(const[x,z,s,q]of[[0,0,.3,3],[.42,.2,.17,8],[-.3,.36,.13,12],[.1,-.4,.1,15]])
       k.add(CLIFFS.hew(1,q,[s*1.2,s*.75,s]),W,0,k.m(x,s*.25,z,0,q),CLIFFS.ROCK)
@@ -123,7 +124,8 @@
     const n=coarse?2:Math.min(7,Math.round(2+o.s));
     for(let i=0;i<n;i++){
       const a=hash(sx,i+40)*6.28,d=o.s*(1.02+hash(i,sx)*.4),x=o.x+Math.sin(a)*d,z=o.z+Math.cos(a)*d,s=.5+hash(sx+i,7)*.9;
-      X.compose(at.set(x,H(x,z)-.03,z),spin.setFromAxisAngle(UP,a*3),va0.set(s,s,s));
+      const lie=CLIFFS.rest(H,x,z,a*3,s,PEBBLES);
+      X.compose(at.set(x,lie.y-.03,z),lie.q,va0.set(s,s,s));
       add({g:stones,mat:mRock,see:70},o,X.clone(),'#'+o.c.getHexString(),'s')
     }
   });
