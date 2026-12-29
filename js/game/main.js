@@ -12,7 +12,7 @@ const dump=()=>({
   ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...PINS.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
-  ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
+  ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),...SEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
   ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.domes?{dm:2}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump(),...NOOKS.dump(),...VEIL.dump(),...BONES.dump(),...UNDER.dump()}:{})
@@ -111,6 +111,7 @@ function load(s){
   TROUBLE.load(s,B);
   QUAY.load();
   NEEDS.load(s);
+  SEEDS.load(s);
   GUIDE.load(s);
   PINS.load(s);
   INTRO.due=!!s.of;

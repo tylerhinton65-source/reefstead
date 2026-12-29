@@ -111,7 +111,7 @@ right.m.add(grip);
 let ph=0,go=0; // ph counts strokes, go is 0 at rest and 1 swimming
 function step(dt,t,sp,narrow){
   // the builder takes both hands off the scooter, and can be out indoors too
-  const build=TOOLBAR.out(),own=scooterOut(),busy=beam.m.visible,on=D.on&&!ride&&!D.in&&(!D.dry||build)&&!D.sub;
+  const build=TOOLBAR.out()||TOOLBAR.held=='seeds',own=scooterOut(),busy=beam.m.visible,on=D.on&&!ride&&!D.in&&(!D.dry||build)&&!D.sub;
   scoot.visible=on&&own;
   if(scoot.visible){
     // placed here, so it is never drawn before it is in your hands: right on your eyes it looked like a diving mask
