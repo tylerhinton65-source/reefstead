@@ -109,13 +109,14 @@ function step(dt){
 }
 const ready=o=>!o.off&&!(o.back>0)&&o.o>.55;
 function take(o){
+  const n=CARRY.take('pearl',GIVE);
+  if(!n)return CARRY.tell();
   o.back=BACK;
   o.hp=0; // so wilds.js keeps this square until it has pearls again
   o.open=false;
   o.at=1e9;
-  HAUL.earn('pearl',GIVE);
   bubble(o.x,o.y+o.s*.7,o.z,6,.35);
-  got(`+${GIVE} pearls`);
+  got(`+${n} pearls`);
   SOUND.pick();
   save()
 }

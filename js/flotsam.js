@@ -42,7 +42,7 @@ function*parts(K){
   const PINK=['#ff7fa6','#ff8a5c','#ffc04d','#b98cff','#5fd0e6','#ff5f8a'],GREEN=['#7fa84a','#5f8f4a','#a3b352'];
   const tuft=(a,h,b,i,s=1)=>{const n=Math.floor(hash(i,a)*5);sprout(['stag','frill','fanc','anem','fern'][n],a,h,b,[.6,1,.9,1,1][n]*s,n==4?GREEN[i%3]:PINK[Math.floor(hash(b,i)*6)])};
   // from a thing's own space to level space, for what is solid and what grows on it
-  const from=(q,h=0)=>{const M=new T.Matrix4().makeTranslation(q.a,bed(q.a,q.b)+h,q.b).multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(q.rx||0,q.ry||0,q.rz||0)));return(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(M).toArray()};
+  const from=(q,h=0)=>{const M=new T.Matrix4().makeTranslation(q.a,bed(q.a,q.b)+h,q.b).multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(q.rx||0,q.ry||0,q.rz||0,'YXZ')));return(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(M).toArray()};
 
   /* ---- a piece of her side, torn out whole: it stands in the sand like a breaking wave, ribs inside, and you can swim under it ---- */
   yield p('wave',[41,3,14],11,190,()=>{
@@ -82,8 +82,9 @@ function*parts(K){
       for(let i=0;i<6;i++)bar(W(...at(x,top*i/6)),W(...at(x,top*(i+1)/6)),1.05*.55)
     }
     // weed hangs from its crest, and coral sits on its back
-    for(let i=0;i<(small?3:8);i++){const x=-4.6+i*(small?4:1.32),t=Math.min(1.85,edge(x)),q=W(...at(x,t,-.1));sprout('vine',q[0],q[1]-bed(q[0],q[2]),q[2],.55+hash(i,6)*.4,GREEN[i%3],WAVE.ry)}
-    for(let i=0;i<(small?5:16);i++){const x=(hash(i,21)-.5)*L*.9,t=.75+hash(i,22)*.75;if(t>edge(x)-.1)continue;const q=W(...at(x,t,.2));tuft(q[0],q[1]-bed(q[0],q[2]),q[2],i,.75)}
+    const rib=i=>-L/2+.7+i*(L-1.4)/5; // all of it on the ribs, since planks are missing between them
+    for(let i=0;i<(small?3:6);i++){const x=rib(small?i*2+.5|0:i),t=Math.min(1.85,edge(x)),q=W(...at(x,t,-.05));sprout('vine',q[0],q[1]-bed(q[0],q[2]),q[2],.55+hash(i,6)*.4,GREEN[i%3],WAVE.ry)}
+    for(let i=0;i<(small?5:16);i++){const x=rib(i%6)+(hash(i,21)-.5)*.2,t=.75+hash(i,22)*.75;if(t>edge(x)-.1)continue;const q=W(...at(x,t,.1));tuft(q[0],q[1]-bed(q[0],q[2]),q[2],i,.75)}
   });
 
   /* ---- the ship's rowing boat. It had room for six people, or for the gold ---- */
@@ -130,7 +131,8 @@ function*parts(K){
     const r=W(0,high(1)+.1,L+.1),pts=[r];
     for(let i=1;i<=9;i++){const a=mix(r[0],33,i/9)+S(i*1.7)*.9,b=mix(r[2],-6.5,i/9)+C(i*2.1)*.8;pts.push([a,bed(a,b)+.06,b])}
     flat(()=>pts.forEach((v,i)=>i&&rope(pts[i-1],v,.06,i==1?.5:0)))
-    for(const[x,y,z,i]of[[1.3,1.2,1.6,1],[-1.3,1.2,-1,2],[1.2,1.1,-2.6,5]]){const v=W(x,y,z);tuft(v[0],v[1]-bed(v[0],v[2]),v[2],i,.6)}
+    for(const[s,t,i]of[[1,.4,1],[-1,-.3,2],[1,-.72,5]]){const v=W(...at(s,t,.97,.03)); // on its edge
+      tuft(v[0],v[1]-bed(v[0],v[2]),v[2],i,.6)}
   });
 
   /* ---- the top of the third mast. It toppled over the rail, and leans there with a yard, a torn sail and its crow's nest ---- */

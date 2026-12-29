@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -94,6 +94,7 @@ function load(s){
   SUPPORT.upgrade();
   MINES.load(s,B);
   HAUL.load(s);
+  CARRY.load(s);
   GLASS.load(s,B);
   BELL.clear();
   COLONY.load(s);
@@ -117,7 +118,7 @@ function load(s){
   if(G.story){cancel();select(null);if(s.p&&!s.in){D.p.fromArray(s.p);D.yaw=s.p[3];D.in=false;diveIn()}else podIn()}else if(D.on||D.in){D.in=false;diveOut()}
   if(ABOARD.lend())say(`Dev mode: your subs are parked ${SHIP.b?'on the reef under the boat':'by the pod'}`);
 }
-const START_STORY={v:1,story:1,boat:1,tree:2,veil:1,dm:2,fh:1,of:1,gd:{s:'crate',v:4},time:.25,best:0,b:[],l:[]}; // dm: domes instead of square rooms (domes.js), fh: the first hour (gear.js), gd: the first goals (guide.js)
+const START_STORY={v:1,story:1,boat:1,tree:3,veil:1,dm:2,fh:1,of:1,gd:{s:'crate',v:4},time:.25,best:0,b:[],l:[]}; // dm: domes instead of square rooms (domes.js), fh: the first hour (gear.js), gd: the first goals (guide.js)
 const go=st=>SAVES.play(st);
 // behind the start screen: the pod on its reef, which is quick to load
 const BACKDROP={v:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
@@ -306,6 +307,7 @@ function step(dt){
   MINES.step(dt);
   GLASS.step(dt);
   HAUL.step(dt);
+  CARRY.step(dt);
   CLAMS.step(dt);
   SILK.step(dt);
   COLONY.step(dt,t);
@@ -590,6 +592,7 @@ window.FATHOM={
   MINES,
   GLASS,
   HAUL,
+  CARRY,
   CLAMS,
   SILK,
   MORALE,
