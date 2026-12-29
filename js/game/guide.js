@@ -42,6 +42,10 @@ const mines=()=>city.b.filter(b=>b.t=='mine');
 const dark=()=>now().in>3&&gens().length>0&&POWER.bases.find(h=>h.rooms&&!h.g.on);
 const kw=v=>Math.round(v*10)/10;
 const darkSay=()=>make('turbine','Bring your power back');
+// everything from the Magpie is found, but not handed in: that opens the most, so it goes before whatever step you are at.
+// It happens when you go home early and fetch the rest later
+const bring=()=>now().in>7&&MAGPIE.carrying()&&MAGPIE.goal();
+const bringSay=q=>q[0]+(D.boat?'':wayHome());
 const darkTip=h=>`Your base needs ${kw(h.g.use)} kW and makes ${kw(h.g.make)}. `+(short('turbine')?'For a current turbine':'Add a turbine close by');
 const SANDS=DEPOSITS.L.find(d=>d.k=='sand');
 // air and water: colony.js knows what is missing, also when a machine stands too far from the rooms to share their power
@@ -219,7 +223,7 @@ const STEPS=[
     say:()=>'Give your people jobs',tip:()=>coarse?'Tap the people button':'Press T'},
 
   // and out again: what is left in the galleon, then the next landmark
-  {id:'back',in:11,done:()=>old()||TECH.all('galleon'),k:()=>TECH.seek('galleon')[1],wait:1200,
+  {id:'back',in:11,done:()=>old()||TECH.all('galleon')&&!MAGPIE.carrying(),k:()=>TECH.seek('galleon')[1],wait:1200,
     say:()=>far(ship())<CLOSE*1.6?seek()[0]:`Collect artifacts from the Magpie: ${found()} of ${TECH.finds('galleon').length}`+LEAKS.way(ship().x,ship().z),
     tip:()=>far(ship())<CLOSE*1.6?seek()[1]:'The Lost Cities Society trades them for new technology'},
   // the first thing from another region: silk for the Tadpole, which then carries twice as much (Tyler, Dec 29 2026)
@@ -234,8 +238,8 @@ const STEPS=[
   {id:'tower',in:11,want:'round',done:()=>old()||G.dev||!!TECH.no('round')||base.m.some(m=>SKYP(m.t))||TECH.count('wreck')>0,wait:900,
     say:()=>make('round','Build your first tower'),tip:()=>hint('round','Put another on top for more floors')},
   {id:'carrier',in:11,done:()=>old()||G.dev||!MAGPIE.carrying()&&TECH.target()!='wreck'||TECH.count('wreck')>0||far(carrier())<130,k:()=>1-far(carrier())/700,wait:1200,
-    say:()=>MAGPIE.carrying()&&MAGPIE.goal()?MAGPIE.goal()[0]+(D.boat?'':wayHome()):'Swim to the next beacon'+LEAKS.way(carrier().x,carrier().z),
-    tip:()=>MAGPIE.carrying()?'For the Lost Cities Society':'Something very big, far out on the sand'}
+    say:()=>'Swim to the next beacon'+LEAKS.way(carrier().x,carrier().z),
+    tip:()=>'Something very big, far out on the sand'}
 ];
 // where the next mine goes: the nearest deposit of something you don't mine yet
 const ore=()=>{
@@ -382,8 +386,9 @@ function goal(near=true){
   const s=on()&&now();
   // no hurry: a while after the signal came, the usual goals show while you are at home. It stays on the strip and the maps
   if(won&&on())return line=[wonT,100];
-  if(!s||!near&&!AWAY.includes(id)||id=='signal'&&shown>150&&home(60))return line=null;
-  const h=near&&dark(),t=h?darkSay():s.say();
+  const b=s&&bring();
+  if(!s||!b&&!near&&!AWAY.includes(id)||id=='signal'&&shown>150&&home(60))return line=null;
+  const h=near&&dark(),t=b?bringSay(b):h?darkSay():s.say();
   if(t!=lastT)heldT=0;
   lastT=t;
   const L=STEPS.filter(q=>q.in==s.in),n=L.indexOf(s),k=s.k?clamp(s.k(),0,1):0;
@@ -393,7 +398,8 @@ function paint(q){
   const s=q&&q==line&&q[0]&&now();
   box.classList.toggle('guide',!!s);
   if(!s)return;
-  const info=typeof s.info=='function'?s.info():s.info,h=won?'Done':info?'Good to know:':'Main objective:',d=!won&&dark(),t=won?'':d&&q[0]==darkSay()?darkTip(d):s.tip();
+  const b=!won&&bring(),info=!b&&(typeof s.info=='function'?s.info():s.info),h=won?'Done':info?'Good to know:':'Main objective:',d=!won&&dark();
+  const t=won?'':b&&q[0]==bringSay(b)?'For the Lost Cities Society':d&&q[0]==darkSay()?darkTip(d):s.tip();
   box.classList.toggle('won',won>0);
   box.classList.toggle('long',q[0].length>52);
   if(head.textContent!=h)head.textContent=h;
@@ -409,14 +415,14 @@ function note(what,n=1){
   if(what=='picked')picked=true
 }
 // the piece that glows in the build list, and the short list it is in
-const want=()=>{const w=on()&&(home(140)&&dark()?'turbine':now().want);return[].concat(typeof w=='function'?w():w||[])};
+const want=()=>{const w=on()&&!bring()&&(home(140)&&dark()?'turbine':now().want);return[].concat(typeof w=='function'?w():w||[])};
 const wants=k=>want().includes(k);
 const shelf=()=>{const w=want()[0];return w?Object.keys(TABS).find(k=>TABS[k].indexOf(w)>0):''};
 // where to go, for the heading strip and the maps
 // a deposit or the kelp silk, for the marker on the screen
 const dig=()=>id=='mine'?SANDS:id=='mine2'?ore():id=='silk'&&!CARRY.full()?SILK.first():null;
-const signal=()=>!on()?null:dig()?dig():id=='home'&&!D.boat&&!GEAR.inBase()?podB():id=='signal'||id=='relic'||id=='back'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&!GEAR.inBase()&&!TECH.target()&&podB()?podB():null;
-const sign=()=>id=='home'?'Your '+podWord():on()&&dig()?id=='silk'?'Kelp silk':dig().n||'Deposit':id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':id=='relic'?'Magpie':'Beacon';
+const signal=()=>!on()?null:bring()&&!D.boat&&podB()?podB():dig()?dig():id=='home'&&!D.boat&&!GEAR.inBase()?podB():id=='signal'||id=='relic'||id=='back'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&!GEAR.inBase()&&!TECH.target()&&podB()?podB():null;
+const sign=()=>id=='home'||on()&&bring()?'Your '+podWord():on()&&dig()?id=='silk'?'Kelp silk':dig().n||'Deposit':id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':id=='relic'?'Magpie':'Beacon';
 
 /* ---- saves: `gd` is only there while there are steps left ---- */
 const dumpG=()=>on()?{gd:{s:id,c:cut,v:4}}:{};
