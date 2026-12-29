@@ -340,7 +340,7 @@ const SAVES=(()=>{
     ours=had=false;
     if(!asked&&D.on&&!ride&&!FILM.on&&!SHOTS.on){relock=true;pause()}
   });
-  const busyScreen=()=>ride||hold||bp||sel||mode||D.card||D.on&&D.menu||WILDS.open||journal()||CREW.open||TECH.open||$('top').style.visibility=='hidden';
+  const busyScreen=()=>ride||hold||bp||sel||mode||D.card||D.on&&D.menu||WILDS.open||journal()||CREW.open||TECH.open||FOOD.open||PLANTER.on||$('top').style.visibility=='hidden';
   // a ride goes on where you paused it, so Escape never puts you off the train
   const onTrain=()=>TRAIN.c&&!D.card&&$('top').style.visibility!='hidden';
   // the mouse was refused just now: ask once more, unless something else is on the screen by now

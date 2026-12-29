@@ -459,7 +459,7 @@ const JOBS=[
         if(!q.crop){if(c.t<2)return false;FARMING.plant(q,FARMING.choose(q));return true}
         if(stage(q)>2){
           if(c.t<2.5)return false;
-          FARMING.pick(q,true);
+          FARMING.pick(q);
           resHud();
           return true
         }
