@@ -85,7 +85,8 @@ float v3(vec3 p){
 }
 vec3 h33(vec3 p){return fract(sin(vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))))*43758.5453);}
 vec2 cells(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.,id=0.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(float(x),float(y),float(z)),q=g+h33(i+g)*.85-f;float d=dot(q,q);if(d<a){b=a;a=d;id=h3(i+g);}else if(d<b)b=d;}return vec2(sqrt(b)-sqrt(a),id);}
-float polyp(vec3 o){vec3 p=o*13.;p.xz+=.5*mod(floor(p.y),2.);return 1.-smoothstep(.1,.46,length(fract(p)-.5));}
+// the skin of a coral: tiny soft mouths. Turned and bent, so they never line up in rows on a flat one, and each of another size
+float polyp(vec3 o){vec3 p=TW*o*38.;p+=.55*sin(p.zxy*.73+vec3(1.,4.,2.));float h=h3(floor(p));return (.35+.65*h)*(1.-smoothstep(.05,.2+.2*h,length(fract(p)-.5-.28*(fract(h*vec3(17.,43.,91.))-.5))));}
 // brain coral: nine waves of nearly one length, crossing in all directions, make long winding grooves an even distance apart.
 // 0 in a groove, 1 on a ridge. Dividing by the slope keeps every groove equally wide
 const mat3 B1=mat3(13.6,12.2,-27.0,2.0,6.2,8.8,32.3,-34.3,14.3),B2=mat3(34.9,-14.6,-5.0,15.3,15.4,23.5,9.0,-22.4,30.0),B3=mat3(18.1,-19.5,8.3,23.9,29.4,34.7,-14.0,-1.5,8.8);
@@ -153,7 +154,7 @@ float relief(vec3 w,vec3 o){
   if(kd(27.)||kd(28.))return(gRk>.01?gRk*cliff(w):0.)+(gRk<.99?(1.-gRk)*sandy(w.xz):0.);
   if(kd(7.)){vec2 p=w.xz;float n=vn(p*.16)*6.+vn(p*.5)*1.6;return .05*sin(p.x*1.1+p.y*2.3+n)+.016*sin(p.x*3.1+p.y*5.7+n*2.)+.012*vn(p*7.)+.005*vn(p*26.);}
   if(kd(8.)){return .3*v3(o*1.4)+.12*v3(TW*o*4.)+.035*v3(TW*o*13.)-.05*smoothstep(.55,.62,v3(o*2.6+9.));}
-  if(kd(9.)){float z=maze(o);return .034*z*(2.-z);}if(kd(10.))return .017*polyp(o)+.03*v3(o*4.);if(kd(13.))return .05*v3(o*9.)+.03*v3(o*23.);if(kd(14.))return .012*v3(o*22.);
+  if(kd(9.)){float z=maze(o);return .034*z*(2.-z);}if(kd(10.))return .003*polyp(o)+.03*v3(o*4.)+.05*min(abs(v3(TW*o*6.4+v3(o*2.3+1.7)*1.4)-.5),.13);if(kd(13.))return .05*v3(o*9.)+.03*v3(o*23.);if(kd(14.))return .012*v3(o*22.);
   if(kd(16.)){vec3 p=o*vec3(1.);float g=abs(vNo.y)>.6?v3(vec3(o.x*34.,o.y,o.z*1.8)):v3(vec3((o.x+o.z)*2.,o.y*30.,o.z*2.));float e=abs(vNo.y)>.6?smoothstep(.465,.5,abs(fract(o.x*4.6)-.5)):0.;return .0007*g-.0028*e;}
   if(kd(17.)){vec2 q=abs(vNo.y)>.6?o.xz:abs(vNo.x)>.6?o.zy:o.xy;return .0004*sin(q.x*560.)*sin(q.y*560.)+.005*v3(o*9.);}
   if(kd(18.)){vec2 q=fract(o.xz*7.)-.5;return .006*(1.-smoothstep(.2,.3,length(q)));}
@@ -166,7 +167,7 @@ void surf(inout vec3 c){
     float l=max(smoothstep(.482-w.x,.494,e.x),smoothstep(.474-w.y,.49,e.y))*fd;c*=1.-l*.34;c*=1.+(h1(floor(g)+vMk.z)-.5)*.1*fd;
     float gr=vn(vec2(p.x*2.2,p.y*.35)+vMk.z)*vn(p*.7+3.);c=mix(c,c*vec3(.72,.8,.7),smoothstep(.25,.7,gr)*.55);c=mix(c,vec3(.2,.3,.16),smoothstep(3.,-.5,vO.y)*vn(p*1.7)*.75);}
   if(kd(4.)){float b=step(.5,fract((vO.x+vO.y+vO.z)*.9));c=mix(vec3(.03,.035,.04),vec3(1.,.55,.02),b);}
-  if(kd(7.)){vec2 p=vW.xz;float n=vn(p*.16)*6.+vn(p*.5)*1.6,r=sin(p.x*1.1+p.y*2.3+n);float fd=1.-smoothstep(.12,.7,max(dotW.x,dotW.z));c*=1.+(.11*r-.05*sin(p.x*3.1+p.y*5.7+n*2.))*fd*smoothstep(.75,.95,vUp);c*=.93+.14*vn(p*.09+4.)+(h1(floor(p*9.))-.5)*.12*fd;}
+  if(kd(7.)){vec2 p=vW.xz;float n=vn(p*.16)*6.+vn(p*.5)*1.6,r=sin(p.x*1.1+p.y*2.3+n);float fd=1.-smoothstep(.12,.7,max(dotW.x,dotW.z));c*=1.+(.11*r-.05*sin(p.x*3.1+p.y*5.7+n*2.))*fd*smoothstep(.75,.95,vUp);c*=.93+.14*vn(p*.09+4.)+(vn(p*9.)-.5)*.12*fd;}
   if(kd(27.)||kd(28.)){bool gd=kd(27.);float em=gd?vU.x:0.,dp=gd?vU.y:0.,pw=max(dotW.y,max(dotW.x,dotW.z));
     gRk=gd?smoothstep(.87,.76,vUp+(vn(vW.xz*.8)-.5)*.14-em*.09):1.;gWp=(v3(vW*vec3(.09,.05,.09))-.5)*3.4;
     gPw=pw;gPeb=0.;
@@ -174,7 +175,7 @@ void surf(inout vec3 c){
       gPeb=smoothstep(.5,.68,vn(p*.1+17.)+.16*(pat-.5));
       s*=.8+.26*big+.13*pat+.05*sin(p.x*.21-p.y*.33+r.z*.7);
       s*=1.+mid*(.3*r.x-.14);s*=1.+near*(.17*r.y-.085)*(.3+.7*r.x);
-      s*=1.+(h1(floor(p*24.))-.5)*.13*(1.-smoothstep(.01,.05,pw));
+      s*=1.+(vn(p*19.)-.5)*.09*(1.-smoothstep(.01,.05,pw))+(vn(p*83.)-.5)*.2*(1.-smoothstep(.003,.012,pw));
       s*=1.-.13*gPeb*(.7+.6*vn(p*1.7));
       if(gPeb>.02&&pw<.12)for(int i=0;i<2;i++){vec2 q=pebble(i==0?p:p+9.,i==0?3.1:8.3);vec3 st=q.y>.82?c*vec3(1.25,1.2,1.15):dot(c,vec3(.33))*mix(vec3(.42,.47,.52),vec3(.95,.8,.66),q.y);s=mix(s,st*(.82+.22*q.x),smoothstep(.12,.4,q.x)*near);}
       c=mix(s,c,gRk);}
@@ -214,7 +215,7 @@ void surf(inout vec3 c){
       pit*=1.+near*.9*(polyp(vO*2.2)-.3);
     }
     c=mix(pit,top,h)*mix(.55,1.,smoothstep(-.35,.35,vUp));}
-  if(kd(10.)){float z=polyp(vO),q=1.-smoothstep(.05,.35,dotO.y*13.);c*=mix(1.,mix(.74,1.35,z),q)*(.8+.4*v3(vO*2.));}
+  if(kd(10.)){float z=polyp(vO),q=1.-smoothstep(.05,.35,max(dotO.x,max(dotO.y,dotO.z))*38.);float m=v3(vO*2.3+1.7),w=abs(v3(TW*vO*6.4+m*1.4)-.5);c*=mix(1.,mix(.96,1.14,z),q)*mix(.68,1.1,smoothstep(.2,.8,m))*(.85+.18*smoothstep(0.,.14,w));}
   // fish scales: rounded, each overlapping the one behind it, with a soft outline, a deeper shade of the fish's own color, that fades out with distance
   if(kd(11.)){
     vec2 p=vec2(vO.z*15.,vO.y*15.);
@@ -264,14 +265,15 @@ ground2.half=new Uint16Array(201*201*2);ground2.tex=new T.DataTexture(ground2.ha
 U.uH={value:ground2.tex};U.uG={value:new T.Vector4(0,0,320,201)};
 U.uFarH={value:ground2.tex};
 U.uFarG={value:new T.Vector4(0,0,320,201)};
-const CARPET=o=>`{const float ts=${o.carpet.toFixed(1)};vec2 w=uC.xz+mod(ia.xy*ts-uC.xz+ts*.5,ts)-ts*.5;vec2 hd=texture2D(uH,((w-uG.xy)/uG.z+.5)*((uG.w-1.)/uG.w)+.5/uG.w).xy;float dm=length(w-uC.xz),ds=dm/ts,pt=gn(w*.11+7.)${o.fern?',p2=gn(w*.31+40.)':''};
+const CARPET=o=>`{const float ts=${o.carpet.toFixed(1)};vec2 w=uC.xz+mod(ia.xy*ts-uC.xz+ts*.5,ts)-ts*.5;vec2 hd=texture2D(uH,((w-uG.xy)/uG.z+.5)*((uG.w-1.)/uG.w)+.5/uG.w).xy;${o.inv?'\n  // stones and shells lean with the ground, and none hang on a cliff\n  vec2 e=vec2(.7,0.),lean=vec2(texture2D(uH,((w+e.xy-uG.xy)/uG.z+.5)*((uG.w-1.)/uG.w)+.5/uG.w).x,texture2D(uH,((w+e.yx-uG.xy)/uG.z+.5)*((uG.w-1.)/uG.w)+.5/uG.w).x)-hd.x;lean/=.7;':''}
+  float dm=length(w-uC.xz),ds=dm/ts,pt=gn(w*.11+7.)${o.fern?',p2=gn(w*.31+40.)':''};
   ${o.thin?'// how many of the clumps are kept this far away. The ones left are wider, so it looks equally full\n  float kp=min(1.3,1.3*pow(uThin.x/max(1.,length(vec2(dm,uThin.z))),1.15))*uThin.y,big=min(pow(1.3/kp,.62),5.);':''}
-  float q=${o.inv?'(1.-hd.y)*(.04+.7*smoothstep(.5,.68,gn(w*.1+17.)+.16*(gn(w*.21+30.)-.5)))':o.fern?'hd.y*(.25+.75*p2)':'hd.y'},s=smoothstep(ia.w,ia.w+.1,q*${o.fern?'.8':'1.7'})*(1.-smoothstep(.36,.49,ds))${o.thin?'*(1.-smoothstep(kp*.8,kp,fract(ia.z*61.)))':''};float an=ia.z*47.;mat2 ro=mat2(cos(an),sin(an),-sin(an),cos(an));
+  float q=${o.inv?'(1.-hd.y)*(.04+.7*smoothstep(.5,.68,gn(w*.1+17.)+.16*(gn(w*.21+30.)-.5)))':o.fern?'hd.y*(.25+.75*p2)':'hd.y'},s=smoothstep(ia.w,ia.w+.1,q*${o.fern?'.8':'1.7'})*(1.-smoothstep(.36,.49,ds))${o.inv?'*(1.-smoothstep(.55,.85,length(lean)))':''}${o.thin?'*(1.-smoothstep(kp*.8,kp,fract(ia.z*61.)))':''};float an=ia.z*47.;mat2 ro=mat2(cos(an),sin(an),-sin(an),cos(an));
   if(s<.03)transformed=vec3(0.,-400.,0.);else{ // nothing grows here: skip the rest
   float hh=${o.inv?'(.5+ia.z*.9)':o.fern?'(.5+ia.z*.8)':'(.36+ia.z*.32+smoothstep(.34,.72,pt)*(.42+ia.z*.7))*(.5+q*.65)'}*s;vec3 p=position;p.xz=ro*p.xz*${o.inv?'hh':o.fern?'hh':(o.thin?'2.6*big':'uWide')+'*(.5+.5*s)*(.75+hh*.55)'};p.y*=hh${o.thin?'*(1.05+.08*big)':''};
   ${o.inv?'vNo=vec3(0.,1.,0.);':`float y=position.y,gu=gn(w*.085-vec2(uT*.42,uT*.17)),g2=${o.thin?'.5':'gn(w*.4-vec2(uT*.9,uT*.35))'};vec2 wv=vec2(.86,.42)*(gu*1.15-.18+g2*.25)+vec2(sin(uT*1.7+an+w.x),cos(uT*1.4+an*1.3))*.1;vec2 aw=w-uC.xz;float cl=length(vec3(aw,(hd.x+.5-uC.y)*.8));wv+=normalize(aw+1e-3)*1.5*(1.-smoothstep(.3,2.1,cl));wv*=${o.fern?'.45':'1.'};
   float k=min(length(wv),1.5);vec2 dr=wv/max(k,1e-3);float a1=k*y*1.15;p.xz+=dr*hh*(1.-cos(a1))/max(k*1.15,.05);p.y=k>.05?hh*sin(a1)/(k*1.15)+(position.y<1e-4?0.:0.):p.y;vNormal=normalize(normalMatrix*normalize(vec3(ro*position.xz,0.).xzy*0.+vec3(dr.x*sin(a1),cos(a1)*1.3+.25,dr.y*sin(a1))+vec3(ro[0].x,0.,ro[0].y)*(uv.x-.5)*1.1));vNo=vec3(gu,ia.z,pt);`}
-  transformed=vec3(w.x+p.x,hd.x+p.y-.03,w.y+p.z);vO=position+ia.z*20.;}}`;
+  transformed=vec3(w.x+p.x,hd.x+p.y-.03${o.inv?'+dot(lean,p.xz)':''},w.y+p.z);vO=position+ia.z*20.;}}`;
 // how a crab or a lobster moves. cw on each: where it is in its walk, how big its steps are, how alarmed it is (claws up and open)
 const CRAB=['attribute vec3 lg,cw;\nvec2 turn(vec2 p,vec2 c,float a){p-=c;return c+vec2(p.x*cos(a)+p.y*sin(a),p.y*cos(a)-p.x*sin(a));}\n',`{
   float sd=position.x<0.?1.:0.,idle=sin(uT*.8+ph*3.+sd*2.4);

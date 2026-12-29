@@ -27,6 +27,8 @@ const drink=(k,x,y,z,c,wine)=>{
 const stool=(k,x,z,h,c)=>{
   k.la([[0,0],[.19,0],[.19,.015],[.05,.04],[.028,.07],[.028,h-.09],[.06,h-.06],[0,h-.06]],x,0,z,STEEL,0,24,METAL);
   k.to(.14,.012,x,h*.36,z,STEEL,0,PI/2,0,TAU,24);
+  // three arms hold the ring to the post
+  k.fine(()=>{for(let i=0;i<3;i++){const a=i*TAU/3+.5;k.st([x,h*.36,z],[x+S(a)*.138,h*.36,z+C(a)*.138],.008,STEEL,6)}});
   soft(k,.36,.08,.36,x,h-.04,z,c,{r:.036,puff:.02,n:3})
 };
 // a thin frame laid on a panel
@@ -77,6 +79,8 @@ ITEMS.wc={n:'Toilet',w:1,d:1.25,h:2.05,uses:[[0,0,-.02,0,'stand']],does:'wc',mk(
     board(k,.15,1.8,.036,s*.405,1.06,.585,SAGE,SATIN,.015);
     k.fine(()=>{for(let i=0;i<5;i++)k.bx(.005,1.72,.012,s*.497,1.06,-.44+i*.22,'#64806c')})
   }
+  // a back wall too, for one that stands free
+  board(k,.93,1.8,.03,0,1.06,-.597,SAGE,SATIN,.012);
   board(k,.62,1.7,.036,0,1.05,.588,CREAM,SATIN,.02);
   // two sunk panels in the door, and slats at its foot
   for(const[y,h]of[[1.42,.74],[.74,.38]])trimmed(k,0,y,.606,.44,h,OAT);
@@ -98,6 +102,7 @@ ITEMS.wc={n:'Toilet',w:1,d:1.25,h:2.05,uses:[[0,0,-.02,0,'stand']],does:'wc',mk(
   });
   k.la([[0,0],[.13,0],[.14,.05],[.11,.2],[.18,.36],[.2,.4],[.13,.4],[.1,.3],[0,.24]],0,0,-.2,WHITE,0,26,GLOSS);
   k.to(.16,.025,0,.41,-.2,CREAM,0,PI/2,0,TAU,26);
+  k.rb(.2,.36,.22,.03,0,.24,-.42,WHITE,0,0,GLOSS);
   soft(k,.42,.36,.17,0,.6,-.5,WHITE,{r:.04,puff:0,n:2,kind:GLOSS})
 }};
 ITEMS.basin={n:'Washstand',w:1.2,d:.5,h:2,uses:[[0,0,.52,PI,'desk']],does:'wash2',mk(k){
@@ -116,6 +121,7 @@ ITEMS.basin={n:'Washstand',w:1.2,d:.5,h:2,uses:[[0,0,.52,PI,'desk']],does:'wash2
       k.la([[0,0],[.022,0],[.026,.012],[.022,.03],[0,.034]],s*.12,.812,-.19,BRASS,0,14);
       k.st([s*.12,.838,-.19],[s*.16,.842,-.18],.006,BRASS,8);
       k.cy(.022,.022,.03,s*.34,1.99,-.17,BRASS,0,12,0,0,PI/2);
+      k.st([s*.34,1.99,-.17],[s*.34,1.93,-.215],.008,BRASS,8);
       k.sp(.014,s*.06,.52,.216,BRASS,0,1,1,1,12)
     }
     k.cy(.022,.022,.006,0,.833,.02,STEEL,0,16);
@@ -133,7 +139,8 @@ ITEMS.towels={n:'Towel shelf',w:.9,d:.4,h:1.75,mk(k){
   for(let i=0;i<5;i++)towel(k,-.32+i*.16,.82,0,[CREAM,AQUA,BLUSH,CREAM,SAGE][i]);
   for(let i=0;i<4;i++)towel(k,-.24+i*.16,1.32,0,[OCHRE,CREAM,AQUA,CLAY][i]);
   k.rb(.36,.22,.3,.04,-.2,.38,0,OAT,0,0,CLOTH);
-  k.fine(()=>{for(let i=0;i<3;i++)k.rb(.34,.05,.28,.02,.22,.29+i*.055,0,[CLAY,CREAM,NAVY][i],0,0,CLOTH);for(let i=0;i<9;i++)leaf(k,.25,1.72,0,.24+hash(i,2)*.1,.05,i*2.4,.7,.3,i%2?SAGE:PINE,4)})
+  k.fine(()=>{for(let i=0;i<3;i++)k.rb(.34,.05,.28,.02,.22,.29+i*.055,0,[CLAY,CREAM,NAVY][i],0,0,CLOTH);for(let i=0;i<9;i++)leaf(k,.25,1.8,0,.24+hash(i,2)*.1,.05,i*2.4,.7,.3,i%2?SAGE:PINE,4);
+    k.la([[0,0],[.055,0],[.062,.008],[.078,.105],[.086,.108],[.086,.125],[.072,.125],[.068,.105],[0,.105]],.25,1.694,0,CLAY,0,20,SATIN)})
 }};
 
 /* ---------- canteen ---------- */
@@ -425,7 +432,7 @@ ITEMS.popc={n:'Popcorn cart',w:1.05,d:.65,h:2,mk(k){
     k.la([[.11,.056],[.09,.07],[.03,.085],[0,.087]],0,0,0,STEEL,0,30,METAL);
     k.sp(.013,0,.098,0,VELVET,0,1,1,1,10);
     k.o=o;
-    for(const s of[-1,1]){k.cy(.016,.016,.03,0,0,s*.115,BRASS,0,12,PI/2);tube(k,[[0,0,s*.13],[0,.1,s*.13],[0,.155,s*.1]],.007,BRASS,{n:7})}
+    for(const s of[-1,1]){k.cy(.016,.016,.03,0,0,s*.115,BRASS,0,12,PI/2);tube(k,[[0,0,s*.13],[0,.1,s*.13],[0,.16,s*.21]],.007,BRASS,{n:7})}
   });
   for(const z of[-.15,.15])tube(k,[[-.3,H-.035,z],[.3,H-.035,z]],.009,GLOW,{glow:1,n:8,seg:2});
   // posts carry the cloth roof
@@ -593,10 +600,10 @@ ITEMS.shgift={n:'Book and toy stall',w:2.6,d:1.35,h:2.35,uses:BUY,does:'shop',mk
     const cs=[CLAY,OCHRE,SAGE,CREAM,PINE,BLUSH,OAT];
     for(let r=0;r<2;r++){let x=-1.15;for(let i=0;x<(r?.1:1.1);i++){const w=.025+hash(i,r)*.03,h=.2+hash(r+3,i)*.1;k.bx(w*.92,h,.16,x+w/2,[1.035,1.415][r]+h/2,-.44,cs[(i*5+r)%7]);x+=w}}
     // little submarines, a globe and a whale
-    for(let i=0;i<3;i++){const x=.35+i*.3,c=['#ffb52e',CLAY,AQUA][i];k.sp(.085,x,1.52,-.42,c,.02,1.45,.9,.9,18,);k.cy(.03,.035,.06,x,1.62,-.42,c,0,12);k.sp(.032,x+.09,1.53,-.36,GLASS,.3,1,1,.5,10)}
-    for(let i=0;i<4;i++){k.sp(.07,-1+i*.34,1.86,-.42,[NAVY,BLUSH,SAGE,OCHRE][i],0,1.3,.9,.9,16);k.sp(.05,-1.1+i*.34,1.9,-.42,[NAVY,BLUSH,SAGE,OCHRE][i],0,.5,1.2,1.2,10);k.sp(.012,-.93+i*.34,1.88,-.36,INK,0,1,1,1,6)}
+    for(let i=0;i<3;i++){const x=.35+i*.3,c=['#ffb52e',CLAY,AQUA][i];k.sp(.085,x,1.491,-.42,c,.02,1.45,.9,.9,18,);k.cy(.03,.035,.06,x,1.591,-.42,c,0,12);k.sp(.032,x+.09,1.501,-.36,GLASS,.3,1,1,.5,10)}
+    for(let i=0;i<4;i++){k.sp(.07,-1+i*.34,1.836,-.42,[NAVY,BLUSH,SAGE,OCHRE][i],0,1.3,.9,.9,16);k.sp(.05,-1.1+i*.34,1.876,-.42,[NAVY,BLUSH,SAGE,OCHRE][i],0,.5,1.2,1.2,10);k.sp(.012,-.93+i*.34,1.856,-.36,INK,0,1,1,1,6)}
     k.sp(.15,.8,1.98,-.42,'#4c9db3',0,1,1,1,24);k.to(.17,.009,.8,1.98,-.42,BRASS,0,0,.3,TAU,26);k.sp(.1,.84,2.01,-.34,SAGE,0,1,.8,.7,12);
-    for(let i=0;i<4;i++)k.rb(.24,.035,.32,.006,-.95+i*.32,.875+(i%2)*.037,.2,cs[i],.1*i);
+    for(let i=0;i<4;i++)k.rb(.24,.035,.32,.006,-.95+i*.32,.875,.2,cs[i],.1*i);
     for(let i=0;i<9;i++){const a=i%3,b=i/3|0;k.rb(.075,.075,.075,.012,.5+a*.09+b*.03,.895+b*.077,.2,[CLAY,OCHRE,AQUA,SAGE][i%4],.1*i)}
     k.la([[0,0],[.06,0],[.07,.03],[.03,.09],[0,.16]],1.0,.86,.2,VELVET,0,20,GLOSS)
   })
@@ -629,7 +636,7 @@ Object.assign(PIECES,{
   gym:{n:'Gym',w:2,d:1,shell:'roomM',kit:[['tread',-.75,-1.22,0],['tread',.75,-1.22,0],['dumb',-.8,1.85,PI],['pbag',.95,1.6,PI],['towels',-4.1,-1.88,0],['snake',4.2,-1.7,0],['fern',-4.2,1.7,0]]},
   cinema:{n:'Movie theater',w:2,d:2,shell:'roomL',dark:1,kit:[['cscreen',0,-4.12,0],['carpet',0,-.55,0],...[-1.65,-.4,.85].flatMap(z=>[['cseats',-1.9,z,PI],['cseats',1.9,z,PI]]),['snack1',0,3.65,PI],
     ['pframe',-4.5,0,H],['pframe',4.5,0,-H],['ticket',4.0,4.0,PI+PI/4],['reels',-4.05,4.05,PI-PI/4],['palm',-4.1,-4.1,0],['snake',4.15,-4.15,0]]},
-  swim:{n:'Swimming pool room',w:2,d:2,shell:'roomL',kit:[['pool',.32,0,0],['lounge',-.95,3.55,PI],['parasol',0,3.7,0],['lounge',.95,3.55,PI],['hottub',0,-3.55,0],
+  swim:{n:'Swimming pool room',w:2,d:2,shell:'roomL',kit:[['pool',.32,0,0],['lounge',-.95,3.55,PI],['parasol',0,3.25,0],['lounge',.95,3.55,PI],['hottub',0,-3.55,0],
     ['guard',-3.95,0,H],['floats',4.3,0,-H],['palm',-4.1,4.1,0],['towels',4.05,-4.3,0],['fern',-4.1,-4.1,0],['snake',4.15,4.15,0]]},
   shops:{n:'Shops',w:2,d:2,shell:'roomL',kit:[['clothes1',0,-3.4,0],['books1',-3.4,.5,H],['flowers1',3.4,.5,-H],['sofa',0,3.95,PI],['rug2',0,0,0],['palm',0,0,0],
     ['palm',-4.1,4.1,0],['monst',4.05,4.05,0],['lampf',-4.2,-4.2,0],['lampf',4.2,-4.2,0]]}

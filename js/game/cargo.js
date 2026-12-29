@@ -10,7 +10,7 @@
 const CARGO=(()=>{
 const{KELP,FANS,HANG,DECK}=CARGOKIT;
 const TUNE={
-  each:120,  // seconds a harvester needs for one length of silk. A trip by hand stays the quicker way
+  each:60,   // seconds a harvester needs for one length of silk. It was 120, and a test game had built everything before it mattered. A trip by hand stays the quicker way
   hold:30,   // and how many wait beside it at most
   least:4,   // pieces that must wait before the drone sets off
   load:20,   // and the most it carries

@@ -119,7 +119,8 @@ function use(k){
   }else{
     bag[k]--;
     swallow(k);
-    got(`You ate ${/s$|^bread$/.test(KINDS[k].one)?'some':/^[aeiou]/.test(KINDS[k].one)?'an':'a'} ${k=='bread'?'bread':KINDS[k].one}`)
+    const n=k=='bread'?k:KINDS[k].one;
+    got(`You ate ${/s$|^bread$/.test(n)?'some':/^[aeiou]/.test(n)?'an':'a'} ${n}`)
   }
   done();
   return true

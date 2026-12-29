@@ -380,6 +380,7 @@ const bigfish=(id,up,from,ahead,o)=>({async set(){
   this.again()
 }});
 add('sailfish','A sailfish raises its sail',{time:.42,sec:13,fov:64,...bigfish('sail',9,45,1.2,{quick:.12})});
+add('swordfish','A swordfish comes to look',{time:.42,sec:13,fov:64,...bigfish('sword',9,45,1.2,{quick:.12})});
 add('sunfish','A sunfish bigger than you',{time:.42,sec:15,fov:66,...bigfish('sun',10,14,6,{move:.5})});
 // the killer whales are called when the filming starts too. As soon as one has landed, the next is on its way up
 add('orca','A killer whale leaps',{time:.42,sec:13,fov:46,async set(){

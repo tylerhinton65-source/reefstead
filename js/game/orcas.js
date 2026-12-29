@@ -251,6 +251,13 @@ function swim(dt,t){
         }
       }
     }
+    else{
+      // and down here never closer than its own length beside you
+      const r=2.2+q.s;
+      v.copy(q.p).sub(c);
+      const l=v.length()||.01;
+      if(l<r)q.p.addScaledVector(v,Math.min(r-l,dt*5)/l)
+    }
     if(q.spin&&(q.spin+=dt/2.6)>=1)q.spin=0;
     lift(q,dt,t);
     // the show: one at a time, and only where there is room

@@ -13,7 +13,7 @@ function kit(R,lean,L){
       const{x=0,z=0,r=0}=where;
       return[t,x*C(lean)+z*S(lean),z*C(lean)-x*S(lean),r+lean]
     }
-    const lies=Math.abs(S(turn))>.9,w=lies?I.d:I.w,d=lies?I.w:I.d,far=Math.sqrt((R-EDGE)**2-w*w/4)-d/2,a=where*PI/180+lean+side/(R-d);
+    const lies=Math.abs(S(turn))>.9,w=lies?I.d:I.w,d=lies?I.w:I.d,far=I.brim?R-EDGE-I.brim:Math.sqrt((R-EDGE)**2-w*w/4)-d/2,a=where*PI/180+lean+side/(R-d);
     return[t,S(a)*far,C(a)*far,a+PI+turn]
   })
 }
