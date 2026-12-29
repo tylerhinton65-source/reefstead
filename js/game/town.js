@@ -280,7 +280,21 @@ function dream(){
   const lack=short(t);
   return[`When you like: your first ${(PIECES[t]?PN(t):TYPES[t].name).toLowerCase()}${lack?'. '+lack:''}`,100]
 }
+/* The one big thing to build with what a landmark opened, before the way to the next landmark (Tyler, Dec 29 2026: "each landmark plus
+   corresponding building"). Only a suggestion: it is for when you are at home, the marker of the next landmark stays, and after HEAD
+   seconds the goal line goes on without it. After the Magpie it is the step `tower` in guide.js */
+const TOP={galleon:'round',wreck:'stop',atlantis:'grand',harbor:'shops'},HEAD=900;
+function headline(){
+  if(!TECH.tree()||G.dev||GUIDE.at)return null;
+  const l=Object.keys(TOP).filter(l=>LOOT.made.has('pack-'+l)).pop(),t=l&&ROUND.now(TOP[l]);
+  if(!t||TECH.no(t)||built(t)||built(TOP[l])||(G.said['top'+l]||0)>HEAD)return null;
+  top=l;
+  return[`When you like: your first ${PN(t).toLowerCase()}${short(t)?'. '+short(t):''}`,0]
+}
+let top='';
 function step(dt){
+  if(top&&GUIDE.home(140)&&D.on)G.said['top'+top]=(G.said['top'+top]||0)+dt;
+  top='';
   if(!COLONY.here||!D.on)return;
   // a new day
   if(city.time<was)day0++;
@@ -315,5 +329,5 @@ const ABOUT={
   shops:'Clothes, toys and flowers. Shoppers pay you with something they found.'
 };
 const note=t=>ABOUT[t]?' '+ABOUT[t]:'';
-return{FULL,goal,dream,TUNE,DOES,BONUS,works,free,use,enjoy,furnish,sample,find,seat,tick,happy,score,wants,word,all,beds,next,room,spare,came,step,load,note,has}
+return{FULL,goal,dream,headline,TUNE,DOES,BONUS,works,free,use,enjoy,furnish,sample,find,seat,tick,happy,score,wants,word,all,beds,next,room,spare,came,step,load,note,has}
 })();
