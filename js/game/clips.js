@@ -360,6 +360,14 @@ add('mandarin','The most colorful fish there is',{time:.42,sec:12,fov:26,async s
   await settle(.5,stay(p,q.p));
   watch(this,()=>q.p,p,{move:.3})
 }});
+for(const[id,name,region]of[['trigger','A clown triggerfish','sands'],['tusk','A fish with blue teeth','ember'],['gramma','Half purple, half gold','meadow']])
+  add(id,name,{time:.42,sec:12,fov:id=='gramma'?26:42,async set(){
+    sea(.42);
+    await garden(region,1,6,1.2);
+    const q=LOCALS.near(id,2.3).f[0],p=D.p.clone();
+    await settle(.5,stay(p,q.p));
+    watch(this,()=>q.p,p,{move:.4})
+  }});
 // the sailfish and the sunfish are called when the filming starts, because every shot sends the big ones away before that
 const bigfish=(id,up,from,ahead,o)=>({async set(){
   this.p=await openWater(up);
@@ -373,6 +381,31 @@ const bigfish=(id,up,from,ahead,o)=>({async set(){
 }});
 add('sailfish','A sailfish raises its sail',{time:.42,sec:13,fov:64,...bigfish('sail',9,45,1.2,{quick:.12})});
 add('sunfish','A sunfish bigger than you',{time:.42,sec:15,fov:66,...bigfish('sun',10,14,6,{move:.5})});
+// the killer whales are called when the filming starts too. As soon as one has landed, the next is on its way up
+add('orca','A killer whale leaps',{time:.42,sec:13,fov:46,async set(){
+  await openWater(12);
+  const p=V3(OPEN[0],SURFACE.SEA+1.3,OPEN[1]);
+  await settle(1,()=>D.p.copy(p));
+  this.here=false;
+  this.q=ORCAS.L[0];
+  watch(this,()=>this.q.at3,p,{quick:.09})
+},each(){
+  if(!this.here){
+    this.here=true;
+    ORCAS.run(34);
+    for(let n=0;n<14*60;n++)step(1/60);
+    this.q=ORCAS.act('jump')||this.q;
+    this.again()
+  }else if(!this.q.act)this.q=ORCAS.act('breach')||this.q
+}});
+add('manatee','A manatee wants a belly rub',{time:.42,sec:15,fov:60,async set(){
+  sea(.42);
+  const{x,z}=MANATEES.SITE,p=V3(x+4,H(x+4,z+7)+1.7,z+7),to=V3(x,H(x,z)+1,z);
+  await settle(3,stay(p,to));
+  const q=MANATEES.near(0,6);
+  await settle(3,stay(p,q.p));
+  watch(this,()=>q.p,p,{move:.6})
+}});
 
 /* ================= 2: more animals ================= */
 batch('Animals, part two');
