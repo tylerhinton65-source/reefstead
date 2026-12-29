@@ -106,7 +106,7 @@ function aim(b,I){
 /* ---- what stands on a piece ---- */
 function riders(q){
   if(!q||!holds(q))return[];
-  const d=ITEMS[q.t],c=Math.cos(q.r),s=Math.sin(q.r),X=(d.w||1)/2+.06,Z=(d.d||1)/2+.06,lo=d.wall?-(d.h||.6)/2-.1:.03,hi=d.wall?(d.h||.6)/2+.5:(d.h||1)+.3;
+  const d=ITEMS[q.t],c=Math.cos(q.r),s=Math.sin(q.r),X=(d.brim||(d.w||1)/2)+.06,Z=(d.brim||(d.d||1)/2)+.06,lo=d.wall?-(d.h||.6)/2-.1:.03,hi=d.wall?(d.h||.6)/2+.5:(d.h||1)+.3;
   return base.it.filter(o=>{
     if(!small(o)||o.y-q.y<lo||o.y-q.y>hi)return false;
     const x=o.x-q.x,z=o.z-q.z,u=x*c-z*s,v=x*s+z*c;

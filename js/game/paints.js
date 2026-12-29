@@ -135,8 +135,10 @@ function step(dt){
 function put(m,k,v){
   const L={...m.look};
   if(v)L[k]=v;else delete L[k];
-  setLook(m,L)
+  whole(m,L)
 }
+// the balconies of the grand dome and the platform of a station are rooms of their own, but one room to you
+const whole=(m,L)=>{for(const q of[m,...m.parts||[],m.up])if(q&&base.m.includes(q))setLook(q,L)};
 function setLook(m,L){
   L=clean(L);
   if(L)m.look=L;else delete m.look;
@@ -214,7 +216,7 @@ function draw(){
   const end=el('div','end'),all=el('button','','Same in every room'),back=el('button','','As built'),done=el('button','go','Done');
   all.onclick=()=>everywhere(L);
   back.disabled=!m.look;
-  back.onclick=()=>{setLook(m,null);SOUND.play('switch');save();draw()};
+  back.onclick=()=>{whole(m,null);SOUND.play('switch');save();draw()};
   done.onclick=shut;
   end.append(all,back,done);
   box.append(end);
@@ -271,5 +273,5 @@ ITEMS.paint={n:'Walls, floor and light',w:1.6,d:1.4,h:1,mk(k){
 }};
 COST.paint=[0,0,0];
 TABS.decor.splice(1,0,'paint');
-return{on,clean,step,show,shut,has,put:(m,L)=>{setLook(m,L)},everywhere,tone,WALLC,FLOORC,WALLP,FLOORP,MOODS,get open(){return open},get busy(){return todo.length},room:()=>here}
+return{on,clean,step,show,shut,has,put:whole,everywhere,tone,WALLC,FLOORC,WALLP,FLOORP,MOODS,get open(){return open},get busy(){return todo.length},room:()=>here}
 })();
