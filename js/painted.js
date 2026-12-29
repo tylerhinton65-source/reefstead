@@ -119,8 +119,14 @@ const PICTURES={
   }
 };
 function picture(k,id,w,h,small){
-  const n=small?26:id=='arch'?120:72,m=Math.round(n*h/w),g=new T.PlaneGeometry(w,h,n,m),bare=new T.Color('#efe6d2');
-  k.add(g,(x,y)=>PICTURES[id](x/w+.5,y/h+.5)||bare,.3,null,0);
+  const n=small?26:id=='arch'?160:96,m=Math.round(n*h/w),g=new T.PlaneGeometry(w,h,n,m),bare=new T.Color('#efe6d2');
+  // every spot is the middle of nine around it, so edges look brushed instead of cut in steps
+  const mid=new T.Color,U=.36/n,W=.36/m;
+  k.add(g,(x,y)=>{
+    mid.setRGB(0,0,0);
+    for(let i=0;i<9;i++)mid.add(PICTURES[id](x/w+.5+(i%3-1)*U*1.2,y/h+.5+((i/3|0)-1)*W*1.2)||bare);
+    return mid.multiplyScalar(1/9)
+  },.3,null,0);
   k.bx(w,h,.02,0,0,-.02,'#d9c9a8',.1);
   for(const s of[-1,1]){
     k.bx(.07,h+.14,.07,s*(w/2+.02),0,0,'#8a6238',.1,0,0,0,29);
