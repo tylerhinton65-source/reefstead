@@ -1290,7 +1290,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
         cancel();n+=ok;want(ok>=(q=='hall'?6:/hall|turn|ramp|bridge/.test(t)?1:6),q+' on '+t+': '+ok+' of 8')
       }
     }
-    load('domeS',F.H(-30,20)+2);D.p.set(-30,F.H(-30,20)+4,29);D.yaw=0;D.pit=-.1;D.v.set(0,0,0);F.beginPart('domeS');go(.2);
+    load('domeS',F.H(-30,20)+2);D.p.set(-30,F.H(-30,20)+4,29);D.yaw=0;D.pit=-.1;D.v.set(0,0,0);TOOLBAR.use('build');F.beginPart('domeS');go(.2);
     const up=F.bp.up||0,W=y=>document.getElementById('view').dispatchEvent(new WheelEvent('wheel',{deltaY:y,cancelable:true}));W(100);W(-100);W(-100);want((F.bp.up||0)==up,'the wheel lifts a dome');
     F.beginPart('bulkhead');go(.1);want(/Hatch/.test(F.bp.bad),'the bulkhead door: '+F.bp.bad);cancel();
     return{kinds:all.length,n,fail:wrong.join(', ')}`);
