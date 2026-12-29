@@ -96,12 +96,6 @@ fusewarn:[
 fuse:[
   'The fuse blew, so it\'s a bit dark. Reset the fuse box, and we\'ll be fine.'
 ],
-clogwarn:[
-  'The oxygen generator is rattling. Its filter needs a quick clean, please.'
-],
-clog:[
-  'The oxygen generator has stopped. We have plenty of air for now. A clean filter will get it going again.'
-],
 currentwarn:[
   'A strong current is on its way. Don\'t worry, it will pass, and we\'ll tidy up together afterwards.'
 ],
