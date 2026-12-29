@@ -315,9 +315,12 @@ function dive(dt){
   if(D.hint<0){
     D.hint=.2;
     let b=null;
-    if(!hold&&!sel&&!bp)for(let i=1;i<30&&!b;i+=.45)b=solidAt(p.x+fw.x*i,p.y+fw.y*i,p.z+fw.z*i);
+    let far=1;
+    if(!hold&&!sel&&!bp)for(;far<30&&!b;far+=.45)b=solidAt(p.x+fw.x*far,p.y+fw.y*far,p.z+fw.z*far);
+    // the parts of the Hanging Gardens have names of their own
+    const part=b&&b.t=='babylon'&&BABYLON.nameAt(p.x+fw.x*(far-1.2),p.y+fw.y*(far-1.2),p.z+fw.z*(far-1.2));
     if(!verb(D.look)||hold||G.tgt)
-      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, wheel or R to turn, right click or B to go back')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):D.nearPod?(coarse?'':SHIP.b?'E: Climb aboard':'E: Open the hatch'):b&&b.t!='boat'?(b.t=='pod'?'Life pod. The hatch is round the back':TYPES[b.t]?.name||b.name||''):'';
+      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, wheel or R to turn, right click or B to go back')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):D.nearPod?(coarse?'':SHIP.b?'E: Climb aboard':'E: Open the hatch'):b&&b.t!='boat'?(b.t=='pod'?'Life pod. The hatch is round the back':part||TYPES[b.t]?.name||b.name||''):'';
     if(D.subL&&!coarse)$('aimT').textContent='E: '+D.subL;
   }
 }
