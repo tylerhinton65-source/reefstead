@@ -108,6 +108,8 @@ torch.target.position.set(0,-.3,-10);
 cam.add(torch,torch.target);
 const quiet=()=>document.body.classList.toggle('quiet',D.on&&!ride&&!D.menu);
 document.addEventListener('pointerlockchange',()=>{
+  // the browser takes a moment to give the mouse away. If a menu or the aquarium came up meanwhile, let go of it again
+  if(document.pointerLockElement==cv&&(AQUA.on||SAVES.paused()))return document.exitPointerLock();
   // taking the mouse back shuts the build list
   if(D.menu&&document.pointerLockElement==cv){D.menu=false;diveUI()}else quiet()
 });
