@@ -1,6 +1,6 @@
 /* ---------- Growing your own: plant, tend, pick ----------
    New beds are empty (Tyler, Dec 28 2026), so you look after them until a colonist has the Farm job.
-   - Plant: E on an empty bed. A bed remembers what grew there last, in q.was, so planting again is one press.
+   - Plant: E on an empty bed. A window shows what you can plant (planter.js). A bed remembers what grew there last, in q.was.
    - Tend: once in each stage of growing, for a push forward. Plants you leave alone are only slower. Nothing dies.
    - Pick: trees and the plants in AGAIN stay and bear again. The others leave an empty bed.
    How plants grow and look is in base.js: grow, stage, showCrop, yieldOf. */
@@ -15,8 +15,6 @@ for(const c of AGAIN)CROPS[c].back=Math.ceil(CROPS[c].time*.34);
 
 const name=c=>CROPS[c].n.toLowerCase();
 const kinds=q=>ITEMS[q.t].tree?[TREE]:PLANTS;
-// what grew here last, if you can still plant that. A tree has only one kind to choose from
-const last=q=>ITEMS[q.t].tree?TREE:PLANTS.includes(q.was)?q.was:'';
 const wants=q=>!!q.crop&&stage(q)<3&&q.tended!==stage(q); // this stage has not been tended yet
 function plant(q,c){
   q.crop=c;
@@ -68,15 +66,14 @@ function care(q){
   save()
 }
 const grownBy=q=>Math.round(q.age/CROPS[q.crop].time*100);
-const verb=q=>!q.crop?last(q)?`Plant ${last(q)=='orange'?'an orange tree':name(last(q))}`:'Plant':stage(q)==3?'Harvest':wants(q)?'Tend':'';
+const verb=q=>!q.crop?ITEMS[q.t].tree?'Plant an orange tree':'Plant':stage(q)==3?'Harvest':wants(q)?'Tend':'';
 function act(q){
-  if(!q.crop){if(last(q))sow(q,last(q));else itemCard(q)}
+  if(!q.crop){if(ITEMS[q.t].tree)sow(q,TREE);else PLANTER.open(q)}
   else if(stage(q)==3)harvest(q);
   else if(wants(q))care(q)
 }
 function text(q){
-  if(!q.crop)return ITEMS[q.t].tree?'Plant an orange tree. It bears fruit again and again: food, and a little water.':
-    'Pick something to grow. Tomatoes are the quickest, and bear again after you pick them. Corn is good from the grill, and wheat becomes bread.';
+  if(!q.crop)return'Plant an orange tree. It bears fruit again and again: food, and a little water.';
   const n=CROPS[q.crop].n;
   if(stage(q)==3)return`${n} are ready.`;
   return`${n}, ${grownBy(q)}% grown. `+(watered(q)?'Watered.':'A water filter nearby makes them grow three times faster.')+
@@ -85,7 +82,7 @@ function text(q){
 // the buttons on a bed's card
 function choices(q){
   const done=f=>()=>{f();closeCard();lock()};
-  if(!q.crop)return kinds(q).map(c=>[CROPS[c].n,done(()=>sow(q,c)),...(c==last(q)?['go']:[])]);
+  if(!q.crop)return[['Plant',done(()=>sow(q,TREE)),'go']]; // only trees: beds have a window of their own (planter.js)
   return[
     ...(stage(q)==3?[['Harvest',done(()=>harvest(q)),'go']]:wants(q)?[['Tend',done(()=>care(q)),'go']]:[]),
     [ITEMS[q.t].tree?'Dig it up':'Clear bed',()=>{q.crop=q.was=0;q.tended=null;showCrop(q);itemCard(q)}]
@@ -115,5 +112,5 @@ function read(v,age){
   if(!CROPS[was])return{crop:0,age};
   return{crop:v==old?was:0,was,age:was==old?age:(age||0)*CROPS[was].time/CROPS[old].time}
 }
-return{verb,act,text,choices,plant,tend,pick,free,choose,empty,howTo,keep,read}
+return{PLANTS,sow,verb,act,text,choices,plant,tend,pick,free,choose,empty,howTo,keep,read}
 })();

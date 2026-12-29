@@ -680,6 +680,7 @@ const yieldOf=q=>CROPS[q.crop].food*(ITEMS[q.t].yield||(q.t=='plot'?3:1));
 const closeCard=()=>{D.card=null;if(!ride&&!hold&&!bp&&!sel)$('card').hidden=true;$('goal').hidden=false};
 const refund=t=>pay(PIECES[t]&&PIECES[t].shell||t,-1); // a furnished room gives back its furniture piece by piece
 function itemCard(q){
+  if(ITEMS[q.t].grow&&!ITEMS[q.t].tree&&!q.crop)return PLANTER.open(q); // an empty bed: what to plant
   unlock();
   D.card=q;
   const d=ITEMS[q.t],A=[];
@@ -1448,7 +1449,7 @@ function partModel(t){
   if(DOME(t))SUPPORT.sample(g,t);
   if(SKYP(t))SKY.sample(g,t);
   if(PIECES[t]&&PIECES[t].kit)TOWN.sample(g,t);
-  if(ITEMS[t]&&ITEMS[t].grow){const B=cropB(t,ITEMS[t].tree?'orange':t=='plot'?'pumpkin':'tomato',3),m=new T.Mesh(B.a,mLeaf);g.add(m)}
+  if(ITEMS[t]&&ITEMS[t].grow){const B=cropB(t,ITEMS[t].plant||(ITEMS[t].tree?'orange':t=='plot'?'pumpkin':'tomato'),3),m=new T.Mesh(B.a,mLeaf);g.add(m)}
   return g
 }
 function partThumb(t){
