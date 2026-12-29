@@ -28,6 +28,35 @@ new ResizeObserver(()=>{
   const b=$('pack').getBoundingClientRect().bottom;
   document.documentElement.style.setProperty('--bar',Math.round(b)+'px')
 }).observe($('pack'),{box:'border-box'});
+/* On a PC the bar stays on one line (Tyler, Dec 28 2026). When it gets too long, words go one step at a time: s1 to s5 in css/topbar.css.
+   Only when even that doesn't fit does it take a second row (`wrap`). Phones have rows of their own */
+{
+  const e=$('pack'),STEPS=5,EASE=50,pc=matchMedia('(min-width:761px) and (min-height:481px)');
+  let at=0,due=0;
+  const put=n=>{
+    for(let i=1;i<=STEPS;i++)e.classList.toggle('s'+i,i<=n);
+    e.classList.toggle('wrap',n>STEPS)
+  };
+  // how much room is left at step n
+  const left=n=>{
+    put(n);
+    let w=innerWidth-76-14;
+    for(const id of['me','pRes','pwr','kit'])w-=$(id)?$(id).offsetWidth:0;
+    return w
+  };
+  const fit=()=>{
+    due=0;
+    if(!pc.matches)return put(at=0);
+    let n=0;
+    // a word comes back only when there is room to spare, or it would come and go with every number
+    while(n<=STEPS&&left(n)<(n<at?EASE:0))n++;
+    put(at=n)
+  };
+  const ask=()=>{due=due||setTimeout(fit)},seen=new ResizeObserver(ask);
+  addEventListener('resize',ask);
+  // the base's and the sub's part are made by files that load later
+  addEventListener('load',()=>{for(const id of['me','pRes','pwr','kit'])if($(id))seen.observe($(id))})
+}
 let hudT=0,airS=1,packKey='';
 function homeOf(p){
   let d=1e9,b=null;
