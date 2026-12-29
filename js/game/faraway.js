@@ -141,13 +141,15 @@ function sort(){
 const RICH=9000,SHELL=.1,AFAR=34, // triangles that make it worth it, how close corners join, and from how far it shows
   RICH2=1800,BLUR=.24,HAZE=88;    // the same for the plainest version, seen through a lot of water
 const LITE=new WeakMap;           // full shape: {t,u}, false where it is not worth it
+const PARTS=['position','normal','color','mk','uv'];
 let job=null;
 const count=g=>(g.index?g.index.count:g.attributes.position.count)/3;
 function lite(m,full,far,less,rich){
   const n=count(full);
   if(n<RICH2)return;
   let q=LITE.get(full);
-  if(!q)LITE.set(full,q={});
+  // a shape without all five kinds of numbers (a plain three.js one) stays as it is
+  if(!q)LITE.set(full,q=PARTS.every(a=>full.attributes[a])?{}:{t:false,u:false});
   // a slower card changes over sooner
   const u=far>HAZE*Math.max(less,level>2?.6:.85),t=n>=rich*(level>2?.2:level>1?.6:1)&&far>AFAR*less;
   if(!job){
@@ -175,17 +177,20 @@ function shells(p,less){
 function work(){
   const t0=performance.now();
   while(performance.now()-t0<budget(2)){
+    // done with it either way, or one bad shape would stop the game in every frame from then on
+    const now=job;
+    job=null;
     let s;
-    // a shape that can't be made plainer stays as it is: it must never stop the game
-    try{s=job.w.next()}catch(e){
+    try{s=now.w.next()}catch(e){
+      now.q[now.k]=false;
       console.error(e);
-      job.q[job.k]=false;
-      job=null;
       return
     }
-    if(!s.done)continue;
-    job.q[job.k]=s.value.i.length<count(job.full)*2.4&&shape(s.value); // only when it saves a fifth or more
-    job=null;
+    if(!s.done){
+      job=now;
+      continue
+    }
+    now.q[now.k]=s.value.i.length<count(now.full)*2.4&&shape(s.value); // only when it saves a fifth or more
     wait=0; // and straight on with the next one
     return
   }

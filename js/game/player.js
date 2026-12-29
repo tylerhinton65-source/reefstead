@@ -118,6 +118,8 @@ function torchKey(){
 }
 const quiet=()=>document.body.classList.toggle('quiet',D.on&&!ride&&!D.menu);
 document.addEventListener('pointerlockchange',()=>{
+  // the browser takes a moment to give the mouse away. If a menu or the aquarium came up meanwhile, let go of it again
+  if(document.pointerLockElement==cv&&(AQUA.on||SAVES.paused()))return document.exitPointerLock();
   // taking the mouse back shuts the build list
   if(D.menu&&document.pointerLockElement==cv){D.menu=false;diveUI()}else quiet()
 });
@@ -312,7 +314,7 @@ function dive(dt){
     let b=null;
     if(!hold&&!sel&&!bp)for(let i=1;i<30&&!b;i+=.45)b=solidAt(p.x+fw.x*i,p.y+fw.y*i,p.z+fw.z*i);
     if(!verb(D.look)||hold||G.tgt)
-      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, wheel or R to turn, right click or B to go back')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):D.nearPod?(coarse?'':SHIP.b?'E: Climb aboard':'E: Open the hatch'):!b&&SHIP.seen()||b&&b.t=='boat'?'Your boat. The ladder is at the back':b?(b.t=='pod'?'Life pod. The hatch is round the back':TYPES[b.t].name):'';
+      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, wheel or R to turn, right click or B to go back')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):D.nearPod?(coarse?'':SHIP.b?'E: Climb aboard':'E: Open the hatch'):b&&b.t!='boat'?(b.t=='pod'?'Life pod. The hatch is round the back':TYPES[b.t].name):'';
     if(D.subL&&!coarse)$('aimT').textContent='E: '+D.subL;
   }
 }
