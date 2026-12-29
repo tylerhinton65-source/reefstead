@@ -50,7 +50,7 @@ function solidMap(id,like=id){
   }
   return VX[id]={a,W,Hh}
 }
-function solidAt(x,y,z){return SHIP.solid(x,y,z)&&SHIP.b||solidIn(PLACES.sites,x,y,z)||solidIn(city.b,x,y,z)||ATLANTIS.solid(x,y,z)||GALLEON.solid(x,y,z)||CARRIER.solid(x,y,z)||PAINTED.solid(x,y,z)||CHIMES.solid(x,y,z)||BONES.solid(x,y,z)||HARBOR.solid(x,y,z)||BABYLON.solid(x,y,z)||UNDER.solid(x,y,z)}
+function solidAt(x,y,z){return SHIP.solid(x,y,z)&&SHIP.b||solidIn(PLACES.sites,x,y,z)||solidIn(city.b,x,y,z)||ATLANTIS.solid(x,y,z)||GALLEON.solid(x,y,z)||CARRIER.solid(x,y,z)||PAINTED.solid(x,y,z)||CHIMES.solid(x,y,z)||NOOKS.solid(x,y,z)||BONES.solid(x,y,z)||HARBOR.solid(x,y,z)||BABYLON.solid(x,y,z)||UNDER.solid(x,y,z)}
 function solidIn(L,x,y,z){
   for(const b of L){
     if(b.m||TYPES[b.t].own)continue; // a base piece: baseSolid knows it. Atlantis, the galleon, the carrier and the harbor: their own solid
@@ -317,7 +317,7 @@ function dive(dt){
     // the parts of the Hanging Gardens have names of their own
     const part=b&&b.t=='babylon'&&BABYLON.nameAt(p.x+fw.x*(far-1.2),p.y+fw.y*(far-1.2),p.z+fw.z*(far-1.2));
     if(!verb(D.look)||hold||G.tgt)
-      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, wheel or R to turn, right click or B to go back')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):D.nearPod?(coarse?'':SHIP.b?'E: Climb aboard':'E: Open the hatch'):b&&b.t!='boat'?(b.t=='pod'?'Life pod. The hatch is round the back':part||TYPES[b.t].name):'';
+      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, wheel or R to turn, right click or B to go back')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):D.nearPod?(coarse?'':SHIP.b?'E: Climb aboard':'E: Open the hatch'):b&&b.t!='boat'?(b.t=='pod'?'Life pod. The hatch is round the back':part||TYPES[b.t]?.name||b.name||''):'';
     if(D.subL&&!coarse)$('aimT').textContent='E: '+D.subL;
   }
 }

@@ -144,6 +144,7 @@ function subLabel(){
   if(D.in||D.dry||hold||bp||sel)return'';
   if(LOOT.label())return LOOT.label();
   if(CHIMES.label())return CHIMES.label();
+  if(NOOKS.label())return NOOKS.label();
   if(BONES.label())return BONES.label();
   if(NEEDS.label())return NEEDS.label();
   const n=nearSub();
@@ -154,6 +155,7 @@ function subAct(){
   if(!a)return false;
   if(!e&&LOOT.label()==a)return LOOT.open();
   if(!e&&CHIMES.label()==a)return CHIMES.act();
+  if(!e&&NOOKS.label()==a)return NOOKS.act();
   if(!e&&BONES.label()==a)return BONES.act();
   if(!e&&NEEDS.label()==a)return NEEDS.cut();
   if(a=='Sub yard'){subYard(nearDock());return true}

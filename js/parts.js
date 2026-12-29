@@ -179,7 +179,7 @@ const wreck={n:'The Cold Comfort',one:'artifact',more:'artifacts',L:[
       glow(k,ring(.32,.01))
     }},
   {name:'Ring that listens',room:'the bridge, up in the tower',at:to(IX-.9,Q.isle[1]+1.6,5.2),
-    txt:'It hums when the sea hums first. The radio man wrote "whales". He did not believe it either.',
+    txt:'It hums when the sea hums first. The radio man wrote "enemy base". He did not believe it either.',
     mk(k){
       gold(k,ring(.25,.03));
       for(let i=0;i<4;i++)glow(k,ring(.19-i*.05,.008,30),0,0,(i-1.5)*.03);
