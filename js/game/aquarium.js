@@ -1,8 +1,10 @@
 /* ---------- Aquarium mode ----------
    Tyler, Dec 28 2026: Caleb watched the Painted Arch and its animals, "we could make this into a screensaver". A button in the main menu.
    Nothing on the screen, calm music, and the camera drifts round the arch by itself, through it and past the pools, and turns to look
-   at whatever swims by. Escape leaves. Any other key, or the mouse, only shows two buttons, so small hands can't end it or reach a save.
+   at whatever swims by. Escape leaves. Any other key, or the mouse, only shows its buttons, so small hands can't end it or reach a save.
    It is another game than yours: SHOTS.stage() makes sure nothing is saved, and the main menu puts its own scene back afterwards.
+   "Hold still" stops the camera for screenshots (Tyler, Dec 29 2026: "one that just sits still where I can take some screenshots"): the
+   animals and plants go on, the light stays as it is. Drag to aim, the wheel zooms, left and right go through VIEWS, Enter saves a picture.
    "Make a video" films it for YouTube, with the sound: LENGTHS minutes, each frame at its own pace like the ready-made shots, packed
    while it goes (js/longfilm.js). The sound is made afterwards from a list of who called when (SOUND.note and SOUND.score).
    AQUA.start(done), AQUA.leave(), AQUA.film(minutes), AQUA.pose(t): where the camera is after t seconds, for tests. */
@@ -10,7 +12,9 @@ const AQUA=(()=>{
 const LENGTHS=[[10,'10 minutes'],[60,'1 hour']],RATE=12e6,FPS=60; // bits a second for the picture: 0.9 GB for 10 minutes, 5.4 GB for an hour
 const CALM=['jelly','home','home2','mesa','waltz','sands','lantern','meadow','kelp']; // songs that suit it, in this order in a film
 const PACE=.85; // metres a second
-const api={on:false,start,leave,film,key,pose,step:moment,score,last:null,get filming(){return filming}};
+const VIEWS=[0,13,40,66,95,122,150,250,290,325]; // good places to hold still, in metres along the way
+const LIGHTS=[.5,.72,.76,0]; // noon, evening, sunset, night
+const api={on:false,start,leave,film,key,pose,step:moment,score,hold,view:show,picture,last:null,get filming(){return filming},get still(){return still}};
 
 /* ---- the way it swims ---- a figure of eight, in the arch's own metres: across, up from its foot, and along the way through it */
 const WAY=[[-1.5,6,-26.5],[0,4.6,-17],[0,3.9,-6],[0,3.9,6],[1,5,18],[10,7.5,29],[24,9,27],[33,9.5,12],[33,10,-6],[23,9.5,-21],[8,8.5,-27],
@@ -78,7 +82,7 @@ function watch(o,dt){
 }
 
 /* ---- one moment of it ---- */
-let t=0,roll=0,lion=0;
+let t=0,sun=0,roll=0,lion=0,still=false;
 // a day takes twenty minutes: mostly light, a long sunset, and a short night in which the corals glow
 function hour(s){
   const m=(s/60+1)%20;
@@ -86,7 +90,7 @@ function hour(s){
 }
 const eye={p:new T.Vector3,yaw:0,pit:0};
 function first(){
-  t=0;
+  t=sun=0;
   roll=22;
   lion=48;
   who=null;
@@ -104,11 +108,17 @@ function aim(o){
   eye.pit=pit+Math.sin(t*.29)*.008
 }
 function moment(dt){
-  t+=dt;
-  const o=pose(t);
-  watch(o,dt);
-  aim(o);
-  city.time=hour(t);
+  if(still){
+    lens();
+    city.time=noon
+  }else{
+    t+=dt;
+    sun+=dt;
+    const o=pose(t);
+    watch(o,dt);
+    aim(o);
+    city.time=hour(sun)
+  }
   jump=null;
   if((roll-=dt)<0){
     roll=60+R()*50;
@@ -121,6 +131,88 @@ function moment(dt){
   D.v.set(0,0,0);
   step(dt);
   tidy()
+}
+/* ---- holding still ---- */
+let zoom=1,wide=0,set=0,light=0,noon=.5; // noon: the light that stays
+// a window of another shape has another lens, so what it was before zooming is looked up again each time somebody else changed it
+function lens(){
+  if(cam.fov!=set)wide=cam.fov;
+  set=wide/zoom;
+  if(cam.fov==set)return;
+  cam.fov=set;
+  cam.updateProjectionMatrix()
+}
+function hold(on=!still){
+  if(on==still||!ready||filming)return;
+  still=on;
+  zoom=1;
+  if(on){
+    // from exactly where it is
+    yaw=eye.yaw;
+    pit=eye.pit;
+    noon=city.time;
+    light=0
+  }else{
+    lens();
+    who=null;
+    held=4;
+    vy=vp=0
+  }
+  el.classList.toggle('still',on)
+}
+// another good place, n further on
+function show(n){
+  hold(true);
+  const m=t*PACE%long,L=VIEWS,i=n>0?L.findIndex(v=>v>m+1):L.findLastIndex(v=>v<m-1);
+  t=L[i<0?n>0?0:L.length-1:i]/PACE;
+  const o=pose(t);
+  zoom=1;
+  eye.p.copy(o.p);
+  yaw=eye.yaw=o.yaw;
+  pit=eye.pit=o.pit;
+  restTune(3)
+}
+function turn(x,y){
+  const k=cam.fov*PI/180/innerHeight; // what you hold stays under the mouse
+  yaw=eye.yaw=angle(yaw+x*k);
+  pit=eye.pit=clamp(pit+y*k,-1.2,1.2)
+}
+// the picture without the buttons, large and at the best quality
+let taking=false,shots=0;
+async function picture(o={}){
+  if(!still||taking)return;
+  taking=true;
+  const was=level;
+  let b=null;
+  try{
+    SHOTS.wide=o.wide||(coarse?1920:2560);
+    SHOTS.k=coarse?1:1.5;
+    if(was)setQuality(0);
+    size();
+    for(let i=0;i<4;i++)moment(1/240);
+    fx.draw();
+    const c=document.createElement('canvas');
+    c.width=SHOTS.wide;
+    c.height=SHOTS.wide*9/16;
+    const x=c.getContext('2d',{alpha:false});
+    x.imageSmoothingQuality='high';
+    x.drawImage(gl.domElement,0,0,c.width,c.height);
+    b=await new Promise((f,no)=>c.toBlob(b=>b?f(b):no(Error('no picture')),'image/png'));
+    if(!o.quiet)SHOTS.save(b,`Oceanova - Aquarium ${++shots}.png`);
+    tell('Saved. Look in Downloads.',3000)
+  }catch(e){
+    console.error(e);
+    tell('The picture failed: '+(e.message||e),8000)
+  }finally{
+    SHOTS.wide=0;
+    SHOTS.k=2;
+    if(was)setQuality(was);
+    size();
+    restTune(4);
+    taking=false
+  }
+  if(quit)end();else live();
+  return b
 }
 // blueprints and keepsakes float about here, waiting for a player. Nobody plays now
 let hid=[];
@@ -144,7 +236,7 @@ const el=document.createElement('div');
 el.id='aqua';
 el.hidden=true;
 el.innerHTML=`<div class="cover"><p>Filling the aquarium</p></div>
-  <div class="bar"><button data-a="film">Make a video</button><button data-a="leave">Main menu</button></div>
+  <div class="bar"><span><button data-a="still">Hold still</button><button data-a="film">Make a video</button></span><span class="held"><button data-a="next">Next view</button><button data-a="light">Change the light</button><button data-a="shoot">Save a picture</button><button data-a="go">Swim on</button></span><button data-a="leave">Main menu</button></div>
   <div class="ask metal" hidden><div class="plate"><h2>Make a video</h2></div>
     <p>A smooth 1080p film of the aquarium with its music, ready for YouTube. It lands in your Downloads.</p>
     <div>${LENGTHS.map(([m,n])=>`<button class="go" data-m="${m}">${n}<small>about ${(m*60*(RATE+192e3)/8e9).toFixed(1)} GB</small></button>`).join('')}</div>
@@ -156,7 +248,7 @@ function awaken(){
   if(!ready||filming)return;
   el.classList.add('awake');
   clearTimeout(timer);
-  timer=setTimeout(()=>{if($q('.ask').hidden)el.classList.remove('awake')},3500)
+  timer=setTimeout(()=>{if($q('.ask').hidden)el.classList.remove('awake')},still?2200:3500)
 }
 function ask(on){
   $q('.ask').hidden=!on;
@@ -164,22 +256,49 @@ function ask(on){
   if(on)$q('.ask .go').focus();
   awaken()
 }
-let at=null;
+let at=null,drag=null,dragged=false;
 el.addEventListener('pointermove',e=>{
+  if(drag&&drag[2]==e.pointerId){
+    const x=e.clientX-drag[0],y=e.clientY-drag[1];
+    if(!dragged&&Math.hypot(x,y)<5)return;
+    // a clean picture while you aim
+    dragged=true;
+    el.classList.remove('awake');
+    note.textContent='';
+    turn(x,y);
+    drag=[e.clientX,e.clientY,e.pointerId];
+    at=[e.clientX,e.clientY];
+    return
+  }
   // the mouse sends a move by itself when something under it changes
   if(at&&Math.hypot(e.clientX-at[0],e.clientY-at[1])>6)awaken();
   at=[e.clientX,e.clientY]
 });
 for(const n of['pointerdown','pointerup','pointermove','click','wheel','contextmenu'])el.addEventListener(n,e=>e.stopPropagation());
-el.addEventListener('pointerdown',awaken);
+el.addEventListener('pointerdown',e=>{
+  dragged=false;
+  if(still&&!taking&&!e.target.closest('button,.ask'))drag=[e.clientX,e.clientY,e.pointerId];
+  else awaken()
+});
+for(const n of['pointerup','pointercancel'])el.addEventListener(n,()=>drag=null);
+el.addEventListener('wheel',e=>{
+  e.preventDefault();
+  if(still)zoom=clamp(zoom*Math.exp(-clamp(e.deltaY,-120,120)*.0015),1,5)
+},{passive:false});
 el.addEventListener('click',e=>{
+  if(dragged)return void(dragged=false);
   const b=e.target.closest('button');
   // the first tap only brings the buttons
   if(!b||!el.classList.contains('awake'))return awaken();
   if(b.dataset.m)film(+b.dataset.m);
   else if(b.dataset.a=='film')ask(true);
   else if(b.dataset.a=='back')ask(false);
-  else leave()
+  else if(b.dataset.a=='leave')leave();
+  else{
+    ({still:()=>{hold(true);tell('Drag to aim and scroll to zoom. The left and right arrow keys change the view, Enter saves a picture.',6000)},
+      next:()=>show(1),light:()=>noon=LIGHTS[light++%LIGHTS.length],shoot:picture,go:()=>hold(false)})[b.dataset.a]();
+    awaken()
+  }
 });
 // every key comes here first (film.js)
 function key(e){
@@ -189,6 +308,10 @@ function key(e){
   if(asking&&['Tab','Enter','Space'].includes(e.code))return;
   e.preventDefault();
   if(e.repeat)return;
+  if(still&&!asking){
+    if(e.code=='ArrowRight'||e.code=='ArrowLeft')return show(e.code=='ArrowRight'?1:-1);
+    if(e.code=='Enter'||e.code=='NumpadEnter')return void picture()
+  }
   if(e.code!='Escape')return awaken();
   if(filming)halt=true;
   else if(asking)ask(false);
@@ -243,11 +366,12 @@ function leave(){
   if(!api.on)return;
   quit=true;
   halt=true;
-  if(filming)return; // film() ends first
+  if(filming||taking)return; // film() or picture() ends first
   if(ready)end()
 }
 function end(){
   if(!api.on)return;
+  hold(false);
   ready=false;
   clearTimeout(timer);
   untidy();
@@ -270,7 +394,7 @@ function live(){
   const me=++run;
   was=0;
   const go=now=>{
-    if(me!=run||!ready||filming)return;
+    if(me!=run||!ready||filming||taking)return;
     requestAnimationFrame(go);
     const raw=was?(now-was)/1000:.016;
     was=now;
@@ -316,7 +440,7 @@ async function score(kind,calls,sec,told){
   }
   // each song has a processor core of its own, a few at a time
   const begin=({id,body,from})=>SOUND.score(id,Math.min(body,sec-from)+OVER,calls.filter(c=>c[0]>=from&&c[0]<from+body).map(([t,f,a])=>[t-from,f,a]),
-    s=>({on:true,depth:48,speed:0,motor:false,day:day9(from+s),region:'mesa'}));
+    s=>({on:true,depth:48,speed:0,day:day9(from+s),region:'mesa'}));
   for(let i=0;i<songs.length;i++){
     const{body,from}=songs[i],last=i==songs.length-1;
     for(let j=i;j<Math.min(songs.length,i+side);j++)if(!going[j]){
@@ -470,9 +594,9 @@ const note=document.createElement('p');
 note.className='word';
 el.append(note);
 let gone=0;
-function tell(s){
+function tell(s,ms=20000){
   note.textContent=s;
   clearTimeout(gone);
-  gone=setTimeout(()=>note.textContent='',20000)
+  gone=setTimeout(()=>note.textContent='',ms)
 }
 return api})();
