@@ -81,11 +81,24 @@ const works=q=>!q.out&&cellAt(q.x,q.y+.5,q.z)&&POWER.on(q);
 const LANE=.8/1.15,ss2=v=>{const u=Math.max(0,Math.min(1,v));return u*u*(3-2*u)};
 // `rest` is furniture that is only for sitting (outings.js)
 const seats=q=>ITEMS[q.t].uses||ITEMS[q.t].rest;
+let walled=new Set,walledAt=-1;
+const seatId=(q,i)=>q.t+q.x.toFixed(1)+','+q.z.toFixed(1)+','+q.y.toFixed(1)+','+i;
+function shut(q,i){walled.add(seatId(q,i))}
+function open(q,i){
+  if(walledAt!=SPOTS.version){walledAt=SPOTS.version;walled.clear()}
+  return!walled.size||!walled.has(seatId(q,i))
+}
 // one use of a piece of furniture: walk up to it, get on, and get off again at the end. secs, then done()
 function use(c,q,i,o,secs,done){
   const u=seats(q)[i],to=at(q,u),p=COLONY.standBy(to.x,to.z,q.y,.05,q.r+u[3]);
+  const hop=ITEMS[q.t].does=='pool';
   if(!p)return null;
-  const hop=ITEMS[q.t].does=='pool',yaw=q.r+u[3],where=q.x+','+q.y+','+q.z+','+q.r;
+  // walled in by tables or plants: nobody sits there until something is moved
+  if(!AFOOT.ok(p)||!hop&&Math.hypot(p.x-to.x,p.z-to.z)>1.3){
+    if(SPOTS.on)shut(q,i);
+    return null
+  }
+  const yaw=q.r+u[3],where=q.x+','+q.y+','+q.z+','+q.r;
   return{key:'use'+q.x.toFixed(1)+','+q.z.toFixed(1)+','+q.y.toFixed(1)+','+i,job:'care',score:8,x:p.x,y:p.y,z:p.z,yaw:q.r+u[3],out:false,q,n:i,pose:u[4],up:u[5],...o,step(c,dt){
     if(!base.it.includes(q)||where!=q.x+','+q.y+','+q.z+','+q.r){
       // it was taken away or moved while they sat on it
@@ -136,7 +149,7 @@ function free(c,ok){
   for(const q of base.it){
     const U=seats(q);
     if(!U||!ok(ITEMS[q.t])||!works(q))continue;
-    U.forEach((_,i)=>{if(!busy(c,q,i))L.push([q,i])})
+    U.forEach((_,i)=>{if(open(q,i)&&!busy(c,q,i))L.push([q,i])})
   }
   return L
 }
