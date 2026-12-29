@@ -1,26 +1,27 @@
 /* What is only found far from home, besides fire glass (js/fireglass.js): pearls from the giant clams of Table Reefs, and silk from the
    giant kelp of the Tall Kelp (Tyler, Dec 27 2026: "Wanna take a crack at one or two more?").
    Names, prices and shapes are here. The rules are in js/game/haul.js, clams.js and silk.js.
-   MATS: k is its name in G.res. PRICE: how much of it something costs, on top of its iron, sand and copper. The ids are pieces and
-   things. A furnished room asks for what the things in it ask for. Every kind has its own sort of thing to build: fire glass the tall
+   MATS: k is its name in G.res, at the region it is found in (R in wilds.js). PRICE: how much of it something costs, on top of its iron, sand and copper. The ids are pieces and
+   things. TREE: the same, but only for games with tech packs (tree 2 and later). A furnished room asks for what the things in it ask for. Every kind has its own sort of thing to build: fire glass the tall
    and the grand, pearls what people enjoy, silk what has to hold or stretch. Never put anything here that a base needs to live. */
 const HAULKIT=(()=>{
 const T=THREE,S=Math.sin,C=Math.cos,PI=Math.PI,TAU=PI*2;
 const MATS=[
-  {k:'glass',n:FIREGLASS.NAME,c:FIREGLASS.COL,from:'from Ember Ridge',
+  {k:'glass',at:'ember',n:FIREGLASS.NAME,c:FIREGLASS.COL,from:'from Ember Ridge',
     way:'Fire glass is found by the lava in Ember Ridge, far to the northeast',
     first:'Fire glass! Cut it with your multitool. The grandest buildings and the bigger subs need it',
     gift:40,use:'the grandest things you can build',PRICE:FIREGLASS.PRICE},
-  {k:'pearl',n:'Pearls',c:'#ffd9ec',from:'from the giant clams in Table Reefs',
+  {k:'pearl',at:'mesa',n:'Pearls',c:'#ffd9ec',from:'from the giant clams in Table Reefs',
     way:'Pearls are kept by the giant clams of Table Reefs, far to the south, round the big red stones',
     first:'Giant clams! They shut when you rush at them. Drift up slowly, and take the pearls while they are open',
     gift:20,use:'things people enjoy, like the theater and the pool',
     PRICE:{cscreen:6,pool:8,upool:14,mjerry:12}},
-  {k:'silk',n:'Kelp silk',c:'#ffe28a',from:'from the Tall Kelp',
+  {k:'silk',at:'kelp',n:'Kelp silk',c:'#ffe28a',from:'from the Tall Kelp',
     way:'Kelp silk winds up round the giant kelp of the Tall Kelp, far to the west',
     first:'Kelp silk! It winds up round this giant kelp. Swim along it and it comes with you',
     gift:20,use:'things that have to hold, like skybridges and the big farm dome',
-    PRICE:{bridge:2,bigdome:12,fishfarm:8}}
+    PRICE:{bridge:2,bigdome:12,fishfarm:8},
+    TREE:{tadpole:15,lift:10,bigdome:25}} // the way from the galleon to the carrier: about four trips by hand, fewer with the Tadpole
 ];
 
 /* ---- a giant clam. One half; the other is the same one turned round, so the wavy edges fit into each other ---- */

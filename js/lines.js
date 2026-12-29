@@ -284,6 +284,12 @@ goalscooter:[
 signalride:[
   'Now that you have wheels, sort of, there\'s a beacon out past the sand, calling to nobody. Go and have a look. It might be a clue about Atlantis.'
 ],
+goalsilk:[
+  'Right, new plans. The Tadpole needs kelp silk, and there is none of it round here. Head west to the Tall Kelp, swim along the golden ones, and bring it home.'
+],
+goaltadpole:[
+  'That\'s the silk sorted. Build a sub dock, and make yourself a Tadpole. It carries twice what you can, and it never complains about its back.'
+],
 goalcarrier:[
   'The base can look after itself for a while. There\'s another beacon, very far out on the sand. Whatever it is, it\'s big. Go and have a look.'
 ],

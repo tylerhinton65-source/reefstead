@@ -103,12 +103,12 @@ function step(dt){
       if(!o.left[i])continue;
       const[x,y,z]=place(o,i);
       if(Math.hypot(x-p.x,y-p.y,z-p.z)>REACH)continue;
+      if(!CARRY.take('silk',1))return CARRY.tell();
       o.left[i]=0;
       o.back=BACK;
       o.hp=0;
       run=last<12?run+1:0;
       last=0;
-      HAUL.earn('silk',1);
       got(`+1 kelp silk, ${o.left.reduce((a,b)=>a+b)} left here`);
       // up a gentle scale, one step for each length in a row
       const f=294*Math.pow(2,[0,2,4,7,9,12,14,16,19,21,24,26][Math.min(run,11)]/12);

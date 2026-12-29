@@ -209,10 +209,12 @@ function gather(dt){
     if(G.cool<=0){
       G.pulse=false;
       G.cool=.42/LOOT.n.cut;
+      const far=best.k=='glass';
+      if(far&&CARRY.full())return CARRY.tell();
       best.hp--;
-      const n=best.hp<=0?1+(NEEDS.has('claw')?1:0)+LOOT.n.lump:1;
-      G.res[best.k]+=n;
-      if(best.k=='glass')G.said.glassgot=1;
+      let n=best.hp<=0?1+(NEEDS.has('claw')?1:0)+LOOT.n.lump:1;
+      if(far)n=CARRY.take('glass',n);
+      else G.res[best.k]+=n;
       GUIDE.note('cut',n);
       VOICE.dug(best.k,n);
       const m=bits[best.k].find(m=>m.userData.t>=1)||bits[best.k][0];
