@@ -316,7 +316,7 @@ async function score(kind,calls,sec,told){
   }
   // each song has a processor core of its own, a few at a time
   const begin=({id,body,from})=>SOUND.score(id,Math.min(body,sec-from)+OVER,calls.filter(c=>c[0]>=from&&c[0]<from+body).map(([t,f,a])=>[t-from,f,a]),
-    s=>({on:true,depth:48,speed:0,motor:false,day:day9(from+s),region:'mesa'}));
+    s=>({on:true,depth:48,speed:0,day:day9(from+s),region:'mesa'}));
   for(let i=0;i<songs.length;i++){
     const{body,from}=songs[i],last=i==songs.length-1;
     for(let j=i;j<Math.min(songs.length,i+side);j++)if(!going[j]){
