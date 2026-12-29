@@ -128,7 +128,7 @@ function step(dt){
     const v=flat<q.near?0:mid<46&&!out?.5:1;
     if(o.v!==v)o.e.style.opacity=o.v=v;
     put(o.b,q.n);
-    put(o.d,toFeet(d))
+    put(o.d,toFeet(flat)); // along the sea floor, like the compass and the objective
   }
 }
 

@@ -53,7 +53,7 @@
 #mix input::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-7px;border-radius:50%;background:#fff;box-shadow:0 0 12px var(--lit)}
 #mix input::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 12px var(--lit)}
 #menu .two{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:14px}#menu .two button{flex:none}
-#menu :is(.two button,.dev>button){min-height:38px;font-size:16px;color:var(--soft)}
+#menu :is(.two button,.dev:not(.opts)>button){min-height:38px;font-size:16px;color:var(--soft)}
 #menu .dev{margin-top:6px}
 @media(hover:hover){#menu .opts button:hover{border-color:var(--lit)}#mix div:hover{border-color:var(--lit)}#menu .two button:hover,#menu .dev>button:hover,#juke .songs button:hover{color:#fff}}
 
