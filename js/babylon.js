@@ -140,6 +140,12 @@ for(const s of[-1,1]){
 door('z',0,1.6,-24,-16,BASE,4.6);   // behind the falling sand
 door('z',0,1.6,-46,-39,BASE,4.4);   // and out at the back
 door('z',0,1.7,8,15,28,4.8);
+// a door in the long side of a vaulted room stays below the daisies that run along the foot of the vault. Higher than that wall and
+// the wall can't be cut out properly: it hangs down into the opening
+for(const d of HOLES)if(d.kind=='door')for(const r of Object.values(R)){
+  if(!r.rise||r.ax==d.ax||d.c<r.a||d.c>r.b||Math.abs(d.y-r.y)>.1)continue;
+  if([d.a,d.b].some(t=>Math.abs(Math.abs(t-r.c)-r.w)<.03))d.h=Math.min(d.h,r.h-r.rise-.66)
+}
 // inside this hole? u across, t along, v up
 const inHole=(q,x,y,z)=>{
   const u=(q.ax=='z'?x:z)-q.c,t=q.ax=='z'?z:x,v=y-q.y;
@@ -300,11 +306,42 @@ const HUES=[
   ['#ff5f8a','#ff9a4a','#c86bff','#ffd25a','#ff6ad0']
 ],GREENS=['#6fae45','#8cc04a','#4f9a5a','#a9c94e','#3f8f6a'];
 const WARM=['#ffb03a','#ff7a4a','#ff5f7a','#ffd45a','#ff7fb8','#c88aff'];
-const plant=(kd,x,y,z,s,c,side='',ry=hash(x,z)*TAU)=>green.push({kd,x,y,z,s,c:kd=='pillar'?WARM[Math.floor(hash(x*1.3,z)*6)]:c,side,ry});
+let loose=false; // may it step aside when something is in its way? Not if it stands in a pot
+const plant=(kd,x,y,z,s,c,side='',ry=hash(x,z)*TAU)=>green.push({mv:loose||y<GL-.2,kd,x,y,z,s,c:kd=='pillar'?WARM[Math.floor(hash(x*1.3,z)*6)]:c,side,ry});
+/* No plant grows through a wall. WIDE: how far each kind reaches out, at which height. Whatever would stick into something solid steps
+   aside, and what can't, or still has no room, stays smaller. This looks at every plant once, when everything else stands */
+const WIDE={tree:[[1.75,1.2],[2.5,2.6]],plate:[[.8,1.75]],stag:[[.7,.85]],brain:[[.4,1.15]],vase:[[1.2,1]],fan:[[.75,1.2]],tuft:[[.5,1.2]],pillar:[[.6,1.7],[1.75,2.4],[2.75,2.4],[4.5,1.6]]};
+function*makeRoom(){
+  let n=0;
+  for(const q of green){
+    const W=WIDE[q.kd];
+    if(!W)continue;
+    if(++n%300==0)yield;
+    const x0=q.x,z0=q.z;
+    for(let i=0;i<9;i++){
+      let a=0,b=0,hit=0;
+      for(const[h,r]of W)for(let j=0;j<8;j++){
+        const e=S(j*PI/4),f=C(j*PI/4),R=r*q.s;
+        for(const m of[.35,.62,.9])if(K.feel(guest.solids,q.x+e*R*m,q.y+h*q.s,q.z+f*R*m)){
+          const d=R*(1-m)+.06;
+          a-=e*d;b-=f*d;hit++;
+          break
+        }
+      }
+      if(!hit)break;
+      const l=Math.hypot(a,b),g=Math.min(l,.4);
+      // aside first, at most a metre. Then smaller
+      if(q.mv&&i<4&&l>.05&&Math.hypot(q.x+a/l*g-x0,q.z+b/l*g-z0)<1){q.x+=a/l*g;q.z+=b/l*g}
+      else q.s*=.84
+    }
+    if(q.y<GL-.2&&(q.x!=x0||q.z!=z0)){const G=api.kit.bed0;q.y+=G(q.x,q.z)-G(x0,z0)}
+  }
+}
 // a bed along an edge, 4 metres deep, with a kerb on the inside. skip as for parapet
 function bed(tier,ax,s,at,a,b,y,skip=()=>false,deep=4){
   const n=Math.max(1,Math.round((b-a)/3.6)),d=(b-a)/n,H=HUES[tier],side=ax+s,xz=(t,o)=>ax=='z'?[t,at-s*o]:[at-s*o,t];
   let from=null;
+  loose=true;
   for(let i=0;i<=n;i++){
     const t=a+(i+.5)*d,no=i==n||skip(t);
     if(!no&&from==null)from=a+i*d;
@@ -324,7 +361,7 @@ function bed(tier,ax,s,at,a,b,y,skip=()=>false,deep=4){
     // weed over the edge between the merlons
     for(const e of[-.5,0]){
       const q=hash(t+e,at+tier);
-      if(q<.13)continue;
+      if(q<.13||skip(t+e*d)||gateAt(ax,at,t+e*d,y,.7))continue; // and none in front of a door
       const[x,z]=xz(t+(e+.02)*d+.1,.02);
       plant('drape',x,y+.78,z,.75+q*.85,GREENS[Math.floor(q*77)%5],side,DIRS[side]+(hash(t,e)-.5)*.25)
     }
@@ -338,6 +375,7 @@ function bed(tier,ax,s,at,a,b,y,skip=()=>false,deep=4){
       q<.3?plant('stag',x,y+.5,z,s,pick(j),side):q<.5?plant('brain',x,y+.45,z,s*.9,pick(j),side):q<.72?plant('tuft',x,y+.5,z,s*1.2,GREENS[(i+j)%5],side):q<.86?plant('vase',x,y+.5,z,s*.9,pick(j),side):plant('plate',x,y+.4,z,s*.6,pick(j),side)
     }
   }
+  loose=false
 }
 
 /* ---------- the outside of the mountain ---------- */
@@ -380,6 +418,8 @@ LOW.forEach((t,i)=>{
   for(const s of[-1,1]){add('z',1,t.z1,s<0?-t.x:0,s<0?0:t.x);add('x',s,s*t.x,t.z0,t.z1)}
   add('z',-1,t.z0,-t.x,t.x)
 });
+// is there a door in this wall, within m of t along it, that starts below y?
+const gateAt=(ax,at,t,y,m)=>HOLES.some(q=>q.kind=='door'&&q.ax==ax&&(Math.abs(q.a-at)<.03||Math.abs(q.b-at)<.03)&&q.y<y&&q.y>y-20&&Math.abs(q.c-t)<q.w+m);
 function face(F){
   const{ax,s,at,a,b,y0,y1,n,d,i}=F;
   panel(ax,s,at,a,b,y0,y1);
@@ -387,6 +427,7 @@ function face(F){
   // stepped pillars between the bays
   for(let j=0;j<=n;j++){
     const t=a+j*d,e=j==0||j==n;
+    if(gateAt(ax,at,t,y1,.9))continue; // never in the middle of a doorway
     for(const[w,o,h]of[[1.7,.32,y1-y0-1.55],[.9,.62,y1-y0-2.3]]){
       const x=ax=='z'?t:at+s*o/2,z=ax=='z'?at+s*o/2:t,[W,D]=ax=='z'?[w,o+.1]:[o+.1,w];
       blk(k,W,h,D,x,y0+h/2,z,w>1?BRICK:PALE,0,0,0,.05,61)
@@ -464,6 +505,12 @@ function stairs(q){
     const out=q.ax=='z'?(q.from>0?1:-1):-q.sd*-1,e=out*(q.w/2-.2);
     k.at(e,(q.y0+q.y1)/2+.62,q.run/2,0,()=>blk(k,.42,.8,L,0,0,0,BLUE,-t,0,0,.05,62));
     blk(k,.42,1.02,3.4,e,q.y1+.5,q.run+1.7,BLUE,0,0,0,.05,62);
+    // solid all the way up, for you and for the corals beside it
+    const c=C(q.ry),n=S(q.ry),far=q.run+3;
+    note((X,Y,Z)=>{
+      const x=X-q.x,z=Z-q.z,t=x*n+z*c;
+      return t>0&&t<q.run&&Math.abs(x*c-z*n-e)<.3&&Math.abs(Y-q.y0-(q.y1-q.y0)*t/q.run-.6)<.6
+    },q.x-far,q.x+far,q.z-far,q.z+far);
     block(e,q.run+1.7,.42,3.4,q.y1,q.y1+1)
   })
 }
@@ -546,7 +593,7 @@ function portal(){
   // green on its roof, and long weed down over its brow
   flat([[-P.x+1.6,P.z0+1.6,P.x-1.6,P.z1-1.6]],P.y1+.5,{c:'#5b4a35',kd:47});
   for(let i=0;i<13;i++){const x=-13.2+i*2.2,q=hash(i,71);if(Math.abs(Math.abs(x)-11.9)<1.2)continue;plant('drape',x,P.y1+.7,P.z1+.05,1.1+q*(Math.abs(x)<8?.75:1.5),GREENS[i%5],'z1',(q-.5)*.3)}
-  for(const s of[-1,1])for(let i=0;i<9;i++)plant('drape',s*(P.x+.05),P.y1+.7,P.z0+2+i*3.4,1+hash(i,s+5)*.9,GREENS[(i+2)%5],'x'+s,s*PI/2);
+  for(const s of[-1,1])for(let i=0;i<9;i++)plant('drape',s*(P.x+.05),P.y1+.1,P.z0+2+i*3.4,1+hash(i,s+5)*.9,GREENS[(i+2)%5],'x'+s,s*PI/2);
   for(let i=0;i<34;i++){const x=(hash(i,81)-.5)*25,z=24.4+hash(i,82)*27,q=hash(i,83),c=HUES[3][i%5];plant(q<.28?'tree':q<.5?'plate':q<.7?'stag':q<.85?'tuft':'vase',x,P.y1+.45,z,.8+hash(i,84)*.6,q>=.7&&q<.85?GREENS[i%5]:c,'')}
 }
 // the long sides of the great arch: rows of blind arches, two hanging gardens on ledges, and a top that time has bitten
@@ -633,8 +680,8 @@ function lowEdges(i){
   if(!i)for(let j=0;j<(small?30:64);j++){
     const q=hash(j,91),e=j%4,s=e%2?1:-1,x=e<2?s*(70+hash(j,92)*3):(hash(j,93)-.5)*150,z=e<2?-66+hash(j,93)*136:s>0?72:-66-hash(j,92)*2;
     if(e>1&&s>0&&Math.abs(x)<24||falls.some(f=>f.tier==21&&f.y>0&&Math.hypot(f.x-x,f.z-z)<6))continue;
-    plant(q<.42?'pillar':q<.72?'tree':q<.9?'plate':'fan',x,y,z,q<.42?.8+q:1.1+q*.7,q<.42?GREENS[j%5]:HUES[j%2?5:0][j%5],'');
-    if(q<.42){turn2(x,y,z)}
+    plant(q<.42?'pillar':q<.72?'tree':q<.9?'plate':'fan',x,y+.3,z,q<.42?.8+q:1.1+q*.7,q<.42?GREENS[j%5]:HUES[j%2?5:0][j%5],'');
+    turn2(x,y,z)
   }
 }
 // a round blue kerb for a tree that stands in the paving
@@ -660,7 +707,7 @@ function hallShell(){
     // the shaft: up to the hanging room, and from there into the open
     for(const[y0,y1]of[[24.6,28],[34.6,TOP]])for(const[ax,s,at]of[['x',1,GAP[0]],['x',-1,GAP[2]],['z',1,GAP[1]],['z',-1,GAP[3]]]){const c=ax=='x'?SHAFT.z:SHAFT.x;panel(ax,s,at,c-SHAFT.r,c+SHAFT.r,y0,y1,{c:BLUE,kd:62})}
     // glazed ribs over the hall, and a blue foot along the walls
-    for(let z=q.b-3;z>q.a+2;z-=6.4){if(z>GAP[1]-1&&z<GAP[3]+1)continue;arch({...q,w:q.w-.42,h:q.h-.42,rise:q.rise-.42},'z',1,z,0,.5,.5,YEL);arch({...q,w:q.w-.42,h:q.h-.42,rise:q.rise-.42},'z',-1,z,0,.5,.5,YEL)}
+    for(const z of[51,44.6,38.2,31.7,25.1,19,12.6,5.7,-.2,-12.6]){arch({...q,w:q.w-.42,h:q.h-.42,rise:q.rise-.42},'z',1,z,0,.5,.5,YEL);arch({...q,w:q.w-.42,h:q.h-.42,rise:q.rise-.42},'z',-1,z,0,.5,.5,YEL)}
     for(const[a,b,e]of[[GAP[0],0,1],[GAP[2],0,1]]){blk(k,.5,.9,SHAFT.r*2+1,a,25.1,SHAFT.z,YEL,0,0,0,.06,62)}
     for(const z of[GAP[1],GAP[3]])blk(k,SHAFT.r*2-.5,.86,.5,0,25.1,z,YEL,0,0,0,.06,62)
   })
@@ -710,6 +757,7 @@ function*parts(low){
   yield*step('falls',[0,20,0],62,()=>falls.forEach(gutter));
   for(const q of Object.values(R))yield*step('room '+q.id,wide(q),16,()=>shell(q),46);
   for(const f of api.more)yield*f({kit:()=>k,part:()=>part,open,step,on,small});
+  yield*makeRoom();
   api.made=true
 }
 const api={PLAN,TIERS,HOLES,R,HALL,SHAFT,TOP,PORTAL,LOOKS,HUES,GREENS,ground,calm,tint,near,street,lush,solid,LOOP,LEN,loopD,loopAt,parts,toWorld,toLocal,guest,green,falls,quiet,turning,lamps:guest.lamps,plants:guest.plants,more:[],made:false,site:null,
