@@ -1498,7 +1498,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     INV.toggle(true);document.querySelectorAll('#invN button')[1].click();const rows=()=>[...document.querySelectorAll('.pinrow')];want(rows().length>1&&rows()[0].getAttribute('aria-checked')=='true','the page does not list them');rows()[0].click();rows()[1].click();want(!PINS.shows('goal')&&rows()[1].getAttribute('aria-checked')=='true','the switches do nothing');INV.toggle(false);
     const s=JSON.parse(JSON.stringify(PINS.dump()));PINS.load({});want(PINS.shows('goal'),'an old save has no marker');PINS.load(s);want(!PINS.shows('goal')&&s.pn.length==1,'the save forgot them');look(0);want(!box.querySelector('.goal'),'turned off, it still shows');
     want(!/\\d m\\b|met(re|er)s/.test([...document.querySelectorAll('#pack,#pins,#goal,#home,#dDep')].map(e=>e.textContent).join(' ')),'metres on the screen');
-    PINS.load({});CHART.next=next;[D.in,D.dry,D.boat,D.deck,D.yaw,D.pit]=was;D.p.copy(was[6]);go(.1);return{fail:wrong.join(', ')}`);
+    PINS.load({});look(0);D.menu=true;go(.1);want(box.hidden,'markers lie on the build menu');D.menu=false;CHART.next=next;[D.in,D.dry,D.boat,D.deck,D.yaw,D.pit]=was;D.p.copy(was[6]);go(.1);return{fail:wrong.join(', ')}`);
   // the pause menu: words over a still, soft picture of the game, every page opens, nothing falls off the screen
   if(!process.argv[4]||new RegExp(process.argv[4]).test('pause words')){await p.evaluate("D.in=D.dry=false;SAVES.pause();SAVES.held();HUSH.look(false)");await p.waitForTimeout(900);
     const r=await p.evaluate(`(async()=>{const W=[],m=document.getElementById('menu'),c=document.querySelector('#shade canvas'),wait=n=>new Promise(r=>setTimeout(r,n));

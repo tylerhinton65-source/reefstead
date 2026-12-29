@@ -89,7 +89,7 @@ function make(q){
 const put=(e,t)=>{if(e.textContent!=t)e.textContent=t};
 function step(dt){
   // not indoors, on rides or while you build: there the screen belongs to that
-  const see=D.on&&(!D.in||D.deck)&&!D.dry&&!ride&&!menuUp&&!FILM.on&&!hold&&!bp;
+  const see=D.on&&(!D.in||D.deck)&&!D.dry&&!ride&&!menuUp&&!FILM.on&&!hold&&!bp&&!D.menu;
   if(box.hidden==see)box.hidden=!see;
   if(!see)return;
   // what there is changes rarely, where it is on the screen changes every frame
