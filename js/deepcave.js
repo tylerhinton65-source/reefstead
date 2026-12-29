@@ -36,10 +36,10 @@ const PATH=[[31,-32,-3,4.5],[41,-37.5,-8,5],[50,-39.5,-19,5.5],...DIVE];
 const PILLARS=[[44,-20,2.6],[84,18,3],[70,-24,2],[38,18,1.8],[96,-10,2.4],[122,50,1.8],[145,30,2.2],[34,-106,2.4],[114,-84,2.2]];
 // islands: [x,z,height over the water,radius]
 const ISLES=[[84,-108,1.7,14],[49,-87,1.2,7.5],[46,-122,1.4,8.5],[84,-74,.9,4.5]];
-// lumps of rock that would hang in the open without touching a wall: taken away [x,y,z,radius]
+// lumps of rock that would hang in the open without touching a wall: taken away [x,y,z,radius]. The last one is a sharp edge on the way down
 const LOOSE=[[37.75,-28.75,-128,3.1],[48.2,-43.5,-134,1.7],[42,-29.5,-137,1.7],[33.2,-33.6,-128,1.6],[111,-37,9.5,1.1],[37.5,-29,-124,1.1],
   [38.5,-29,-137,1.1],[32.5,-37,-91,1.1],[96.7,-29,-26,1.1],[123,-45,-119.5,1.1],[118,-50,-93,1.1],[79,-24,-32.5,1.1],
-  [26.8,-33.6,-19.2,1.9],[66.4,-29,33,1.1],[104.9,-20.3,-95.4,1.6]];
+  [26.8,-33.6,-19.2,1.9],[66.4,-29,33,1.1],[104.9,-20.3,-95.4,1.6],[4,-10.9,0,1.1]];
 const capD=(x,y,z,a,b)=>{
   const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],t=cl(((x-a[0])*ux+(y-a[1])*uy+(z-a[2])*uz)/(ux*ux+uy*uy+uz*uz),0,1);
   return hy(x-a[0]-ux*t,y-a[1]-uy*t,z-a[2]-uz*t)-mix(a[3],b[3],t)
@@ -79,7 +79,7 @@ function cav(x,y,z){
     d=smin(d,q,1.6)
   }
   if(d>-3&&d<3)d+=(n3(x*.62,y*.62,z*.62)-.5)*.9;
-  if(d>-1)for(const q of LOOSE)if(Math.abs(y-q[1])<4&&Math.abs(x-q[0])<4&&Math.abs(z-q[2])<4)d=Math.min(d,hy(x-q[0],y-q[1],z-q[2])-q[3]);
+  if(d>-1)for(const q of LOOSE)if(Math.abs(y-q[1])<4&&Math.abs(x-q[0])<4&&Math.abs(z-q[2])<4)d=smin(d,hy(x-q[0],y-q[1],z-q[2])-q[3],.8);
   return d
 }
 const near=(x,y,z)=>x>-8&&x<176&&z>-166&&z<74&&y<8&&y>-88;
@@ -290,7 +290,7 @@ function solid(x,y,z){
 }
 const lanes=[...SHAFT.slice(3),...GATE,...PATH,...RIVER,...NOOK];
 // how far a spot is from the ways in and out, which stay open
-const lane=(x,y,z)=>{let d=1e9;for(const q of lanes)d=Math.min(d,hy(x-q[0],y-q[1],z-q[2])-q[3]);return d};
+const lane=(x,y,z)=>{let d=1e9;for(const q of lanes)d=smin(d,hy(x-q[0],y-q[1],z-q[2])-q[3],.8);return d};
 // a tree (js/willows.js). hook: a giant lantern on a stem, with air in it or not
 function grow(x,z,y0,h,R,c,id,o={}){
   const y=floorAt(x,z,y0);
