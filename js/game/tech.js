@@ -14,7 +14,7 @@ const TECH=(()=>{
 /* The story (Tyler, Dec 28 2026): the finds are ancient artifacts. Hand in all of a landmark's at the workshop on your boat (a workbench
    in the base works too), and the scientists of the Lost Cities Society send you plans for new technology. */
 const SOCIETY='the Lost Cities Society',HANDIN=()=>SHIP.b?'your boat':bench();
-// What each pack opens. on: its short name, for "Collect artifacts from the Magpie". About a fifth of all blueprints each (Tyler, Dec 28 2026), and what belongs together opens together.
+// What each pack opens. on: its short name, for "Collect artifacts from the Magpie". dear: how the letter begins. About a fifth of all blueprints each (Tyler, Dec 28 2026), and what belongs together opens together.
 // Each landmark gives a better ride to the next one. The order here is the order the game leads you in
 const PACKS={
   galleon:{l:'the galleon',on:'the Magpie',opens:['tadpole','quay','lift','round','solarbig','batbig','bigdome','juke','snack1','snack7','popc','cposter','pframe','borne','rugstar'],
@@ -24,23 +24,23 @@ const PACKS={
     way:'When you like: there is more of that glow in the galleon'},
   wreck:{l:'the sunken aircraft carrier',on:'the Cold Comfort',opens:['minnow','stop','geo','bar','gym','mwhale','barc','bar1','bar3','bar7','tread','dumb','pbag','reels','pwall'],
     words:'the Minnow, a bigger and faster sub, monorail stations, geothermal plants, a bar, a gym, an old film projector, and the leaping whale statue',
-    near:115,say:'carrier',sign:'Star plate',
+    dear:'All ten artifacts have arrived. Two of our professors are no longer speaking to each other about it, so thank you.',near:115,say:'carrier',sign:'Star plate',
     lit:'One more thing. Your star plate is a chart, and it has a cross on it. Something very big lies there, far out on the sand. It is on your map now.',
     way:'When you like: the star plate points to something big'},
   atlantis:{l:'Atlantis',opens:['bridge','grand','swim','cinema','everin','everout','pool','hottub','lounge','parasol','guard','floats','cscreen','cseats','cbig','ticket','ropes','carpet'],
     words:'the grand dome, skybridges from tower to tower, towers of six floors, a swimming pool, a movie theater, and Everlights, which shine for good and never need power',
-    near:230,few:10,say:'atlantis',sign:'Atlantis',
+    dear:'Twenty artifacts from Atlantis. There was cake.',near:230,few:10,say:'atlantis',sign:'Atlantis',
     lit:'One more thing, and please sit down first. We know where Atlantis is. It is really there, and it is on your map now. You quit your job for this.',
     way:'Atlantis is really there. Go and see it'},
   harbor:{l:'Farewell Harbor',opens:['manatee','fishfarm','shops','workshop','shclo','shgift','shflo','clothes1','clothes7','books1','books7','flowers1','flowers7',
       'bill','billt','tvt','radar','mbill'],
     words:'the Manatee, the biggest sub of all, shops, a workshop to keep them stocked, the fish farm, signs and screens, and a giant billboard',
-    near:130,say:'harbor',sign:'A lost harbor',
+    dear:'All ten artifacts are here, and only one of them has floated away.',near:130,say:'harbor',sign:'A lost harbor',
     lit:'One more thing. Everybody who ever moved to Atlantis took a ship from the same harbor, and nobody has seen that harbor since. It is on your map now.',
     way:'When you like: find the harbor where the ships to Atlantis left'},
   babylon:{l:'the Hanging Gardens',opens:['twist','spire','oval','long','wide','pyr','mpos','mjerry','edentree','edenpillar','edenpot','edenbowl','upool','wet1','wet7','cabana'],
     words:'five new kinds of tower, as tall as you like, a pyramid, a giant Poseidon, coral trees and hanging plants, a big pool with its own bar, and Jerry in solid gold',
-    near:240,say:'eden',sign:'A garden',
+    dear:'The ten cuttings are in water, and our office is a jungle already.',near:240,say:'eden',sign:'A garden',
     lit:'One more thing. In the harbor papers is a bill for two hundred palm trees, delivered by ship to a garden on a mountain. We thought that garden was a fairy tale. It is on your map now.',
     way:'When you like: find out where all those palm trees went'},
   // side: a place to find by yourself. Nothing waits for it. in: when you are there
@@ -205,7 +205,7 @@ function draw(){
   head.append(el('h2','','From the Lost Cities Society'));
   go.onclick=()=>toggle(false);
   end.append(go);
-  body.append(el('p','',`Our scientists have your ${many(l)} ${PARTS[l].more}, and they can hardly sit still. As promised, here are the plans. `+
+  body.append(el('p','',`${PACKS[l].dear||`Our scientists have your ${many(l)} ${PARTS[l].more}, and they can hardly sit still.`} As promised, here are the plans. `+
     `You can now build ${L.map(l=>PACKS[l].words).join(', ')}.`));
   // a side pack is no news about the next landmark
   if(main&&target())body.append(el('p','',litOf(target())));
