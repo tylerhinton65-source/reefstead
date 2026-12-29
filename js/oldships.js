@@ -15,15 +15,16 @@ function pose(m,f,R){
 }
 const boxAt=(x,y,z,w,h,d)=>(X,Y,Z)=>Math.abs(X-x)<w/2&&Math.abs(Y-y)<h/2&&Math.abs(Z-z)<d/2;
 const rod=(a,b,r)=>{const u=b.map((v,i)=>v-a[i]),l=u.reduce((t,v)=>t+v*v,0);return(...p)=>{const t=cl(u.reduce((s,v,i)=>s+v*(p[i]-a[i]),0)/l,0,1);return Math.hypot(...p.map((v,i)=>v-a[i]-u[i]*t))<r}};
-/* L long, B half as wide, D deep. gone(z,y,side) below 0: a hole. stripes: colours from the keel up */
+/* L long, B half as wide, D deep. gone(z,y,side) below 0: a hole. stripes: colours from the keel up.
+   rake, sheer: how far keel and rim sweep up at the ends. rows: this many planks that follow the rim, not level ones */
 function hull(d,add){
-  const{L,B,D}=d,hz=L/2,T0=.42,keel=z=>D*.75*Math.abs(z/hz)**5,gun=z=>D*(1+.42*Math.abs(z/hz)**3);
+  const{L,B,D}=d,hz=L/2,T0=.42,keel=z=>D*(d.rake||.75)*Math.abs(z/hz)**5,gun=z=>D*(1+(d.sheer||.42)*Math.abs(z/hz)**3);
   const half=(z,y)=>{const t=Math.min(1,Math.abs(z/hz)),a=keel(z),b=gun(z),v=(y-a)/(b-a);return v<=0?0:B*Math.pow(1-t**2.7,.62)*Math.pow(Math.min(1,v),d.sharp||.42)};
   const NZ=low?22:44,NV=low?7:12,gone=d.gone||(()=>1),cols=d.stripes||[WET];
   const at=(i,j,s,off)=>{const z=mix(-hz,hz,i/NZ),a=keel(z)+off,y=mix(a,gun(z),j/NV);return[s*(j?Math.max(.02,half(z,Math.max(keel(z)+.02,y))-off):.01),y,z]};
   for(const s of[-1,1])for(const off of[0,T0]){
     const p=[],n=[],u=[],ix=[],keep=(i,j)=>{if(i<0||j<0||i>=NZ||j>=NV)return true;const[,y,z]=at(i+.5,j+.5,s,0);return gone(z,y,s)>0};
-    for(let i=0;i<=NZ;i++)for(let j=0;j<=NV;j++){const q=at(i,j,s,off);p.push(...q);u.push(q[2]+hz,q[1]*1.25);const e=.3,a=at(Math.max(0,i-e),j,s,off),b=at(Math.min(NZ,i+e),j,s,off),c=at(i,Math.max(0,j-e),s,off),g=at(i,Math.min(NV,j+e),s,off),U=b.map((v,x)=>v-a[x]),V=g.map((v,x)=>v-c[x]);
+    for(let i=0;i<=NZ;i++)for(let j=0;j<=NV;j++){const q=at(i,j,s,off);p.push(...q);u.push(q[2]+hz,d.rows?j/NV*d.rows*.46:q[1]*1.25);const e=.3,a=at(Math.max(0,i-e),j,s,off),b=at(Math.min(NZ,i+e),j,s,off),c=at(i,Math.max(0,j-e),s,off),g=at(i,Math.min(NV,j+e),s,off),U=b.map((v,x)=>v-a[x]),V=g.map((v,x)=>v-c[x]);
       let N=[U[1]*V[2]-U[2]*V[1],U[2]*V[0]-U[0]*V[2],U[0]*V[1]-U[1]*V[0]];const l=(Math.hypot(...N)||1)*(N[0]*s*(off?-1:1)<0?-1:1);n.push(...N.map(v=>v/l))}
     const id=(i,j)=>i*(NV+1)+j,flip=(s>0)==!off;
     const quad=(a,b,c,e)=>flip?ix.push(a,c,b,b,c,e):ix.push(a,b,c,b,e,c);
@@ -58,11 +59,11 @@ function deck(h,add,y,z0,z1,cut=[]){
 }
 // a painted eye, so that she can see where she is going
 function eyes(h,y,z){for(const s of[-1,1]){const x=h.half(z,y),q=h.half(z+.5,y),ry=s*(PI/2-Math.atan2(x-q,.5));k.at(s*(x+.06),y,z,ry,()=>{const c=(r,col,o)=>{const g=new T.CircleGeometry(r,low?12:24);put(k,g,col,47,0,0,o)};k.o=k.o.clone().multiply(k.m(0,0,0,0,0,0,1.5,.85,1));c(.72,'#2a2420',.03);c(.62,'#f3ead2',.05);c(.34,SKY,.07);c(.17,'#1a1512',.09)})}}
-// a sail that hangs from its yard, torn. Two sides, so it never vanishes from behind
-function sail(x,y,z,w,h,c1,c2,id){
+// a sail that hangs from its yard, torn. fine: 2 for one you get close to. Two sides, so it never vanishes from behind
+function sail(x,y,z,w,h,c1,c2,id,fine=1){
   for(const f of[0,1]){
-    const g=new T.PlaneGeometry(w,h,low?12:24,low?8:16),p=g.attributes.position,ix=[],q=g.index.array,o=[];
-    for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i),t=.5-Y/h;o.push([X,Y]);p.setZ(i,S(t*PI*.9)*1.5*(1-(X/w*2)**2*.5)+.12*S(X*2.3+Y)+(f?-.05:.05));p.setX(i,X*(1-.1*t))}
+    const g=new T.PlaneGeometry(w,h,(low?12:24)*fine,(low?8:16)*fine),p=g.attributes.position,ix=[],q=g.index.array,o=[];
+    for(let i=0;i<p.count;i++){let X=p.getX(i),Y=p.getY(i);if(fine>1&&Math.abs(X)<w*.49&&Math.abs(Y)<h*.49){const q=w/24/fine*.8;X+=(hash(X*3,Y+id)-.5)*q;Y+=(hash(Y*3,X+id)-.5)*q;p.setY(i,Y)}const t=.5-Y/h;o.push([X,Y]);p.setZ(i,S(t*PI*.9)*1.5*(1-(X/w*2)**2*.5)+.12*S(X*2.3+Y)+(f?-.05:.05));p.setX(i,X*(1-.1*t))}
     for(let i=0;i<q.length;i+=3){const a=[0,1,2].reduce((t,j)=>[t[0]+o[q[i+j]][0]/3,t[1]+o[q[i+j]][1]/3],[0,0]),t=.5-a[1]/h;if(n3(a[0]*.5+id,a[1]*.5,2)>.66-.2*t||t>.8+.35*(n3(a[0]*1.2,id,1)-.5))continue;f?ix.push(q[i],q[i+2],q[i+1]):ix.push(q[i],q[i+1],q[i+2])}
     g.setIndex(ix);g.computeVertexNormals();
     k.add(g,(X)=>Math.floor((X+w/2)/(w/7))%2?c1:c2,0,k.m(x,y-h/2,z),47)
@@ -189,5 +190,8 @@ HARBOR.more.push(function*(o){
   yield*run('small boats',[0,4,0],58,()=>{const b=H.kit.bed0;boat(m4(-31,b(-31,14)+.1,14,.05,.4,.25),SKY);boat(m4(9,b(9,26)+.1,26,0,2.1,-.3),CLAY);boat(m4(-6,b(-6,-31)+.1,-31,.06,1.2,.2),OCHRE);const[x,z]=at(-1.38,55);boat(m4(x,H.PLAN.quay+1.05,z,0,.3,PI),TEAL)},150);
   for(let i=0;i<(low?10:30);i++){const[,m]=SHIPS[i%2],a=hash(i,1)*TAU,r=5.6+hash(i,2)*2,q=new T.Vector3(S(a)*r*.9,0,C(a)*r*2.1).applyMatrix4(m);sprig(q.x,H.kit.bed0(q.x,q.z)-.05,q.z,hash(i,3),hash(i,4))}
 });
-return{SHIPS,SH,inHold:i=>new T.Vector3(0,2.6,2).applyMatrix4(SHIPS[i][1])}
+return{SHIPS,SH,
+  // for ships in other places (js/trireme.js). use(k,small) first: the Kit they are drawn in
+  kit:{use(q,s){k=q;low=!!s},hull,deck,eyes,sail,pose,boxAt,rod,m4},
+  inHold:i=>new T.Vector3(0,2.6,2).applyMatrix4(SHIPS[i][1])}
 })();

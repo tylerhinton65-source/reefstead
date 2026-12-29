@@ -913,6 +913,7 @@ function fitStruct(t,i,k,l,r,skip,up=0,wait=false){
     if(VEIL.no(x,z,CE/2))return{bad:VEIL.no(x,z,CE/2)};
     if(HARBOR.street(x,z))return{bad:'Too close to '+TYPES.harbor.name};
     for(const c of[...city.b,...PLACES.sites])if(!c.m&&offCell(x,z,c.x,c.z)<TYPES[c.t].r+.3)return{bad:'Too close to the '+TYPES[c.t].name.toLowerCase()};
+    if(NOOKS.taken(x,z,CE/2))return{bad:'Somebody left something here. Try a little further away'};
     if(VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<6))return{bad:'Leave the hot vent clear'}
   }
   const f=LEVEL.plan(t,t=='quay'?[...L,...QUAY.slip(me)]:L,l,touch,skip,up);

@@ -85,7 +85,7 @@ api.step=(dt,t,labs)=>{
   if(!on){
     im.visible=false;
     api.near=0;
-    if(under&&(wait-=dt)<0)api.come();
+    if(under&&(wait-=dt)<0&&!ORCAS.on)api.come();
     if(!on)return
   }
   const d=p.distanceTo(c);

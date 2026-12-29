@@ -567,7 +567,7 @@ function mole(P,w=7.4){
 /* ---------- what grows ---------- */
 const PINKS=['#ff7fa6','#ff8a5c','#ffc04d','#b98cff','#5fd0e6','#ff5f8a','#f2e07a'],GREENS=['#7fa84a','#5f8f4a','#a3b352'];
 const bed0=(a,b)=>{const[x,z]=toWorld(a,b);return ground(x,z,0)-PLAN.y};
-function sprig(x,y,z,r,q,s=1){const c=PINKS[r*70%7|0],t=q*13%1;const[kd,m]=t<.2?['stag',.6+r]:t<.36?['fanc',.8+r*1.3]:t<.5?['anem',1.2+r*1.4]:t<.66?['frill',1.1+r*1.4]:t<.76?['tubes',1.1+r]:t<.9?['fern',1.1+r*1.2]:['barrel',.8+r];grow(kd,x,y,z,m*s,kd=='fern'?GREENS[r*60%3|0]:c);guest.plants.at(-1).wild=1}
+function sprig(x,y,z,r,q,s=1){const c=PINKS[r*70%7|0],t=q*13%1;const[kd,m]=t<.2?['stag',.6+r]:t<.36?['fanc',.8+r*1.3]:t<.5?['anem',1.2+r*1.4]:t<.66?['frill',1.1+r*1.4]:t<.76?['tubes',1.1+r]:t<.9?['fern',1.1+r*1.2]:['barrel',.8+r];grow(kd,x,y,z,m*s,kd=='fern'?GREENS[r*60%3|0]:c).wild=1}
 function growth(){
   const n=small?.4:1;
   // along the foot of the quay, on the floor of the basin, on the rocks by the moles

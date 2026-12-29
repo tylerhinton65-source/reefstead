@@ -306,6 +306,49 @@ partsall:[
 packopen:[ // handed in, at any landmark
   'The Lost Cities Society has your artifacts. The scientists are beside themselves. They sent you plans for new technology.'
 ],
+/* her story, Tyler's own words (Dec 29 2026): change nothing here without asking. Told by js/lore.js, set up in js/game/galleon.js: swimming in, the two
+   books of the captain's log (the same words are in js/galleon.js), and then the humming, which leads to the relic */
+magpie:[
+  'Wow. This ship has seen better days. Do you think any of them made it after the storm? There\'s no one left down here.'
+],
+magpielog1:[
+  'We found a treasure hidden in a cave in Crete, and a mysterious artifact with it. I have never seen anything like it. It just won\'t stop humming.'
+],
+magpielog2:[
+  'We\'ve lost five men to disease, and we\'re limping home. Bad luck has followed us ever since we found that artifact. I have to go. There\'s a monster storm coming.'
+],
+magpiehum:[
+  'That story will keep me up at night. Do you hear something? Humming?'
+],
+/* the aircraft carrier's story (Tyler's, Dec 29 2026: 6 and 7 are Tyler's own words, so don't change them without asking). When each is said: the end of
+   js/game/carrier.js. fleetlog and fleetdot are the same words as the finds in js/carrier.js */
+fleet1:[
+  '1943. The Allies were getting ready to land in Sicily, and this ship was part of the fleet.'
+],
+fleet2:[
+  'The fleet picked up a strange humming noise. The admiral thought it was a hidden base, where Italian and German submarines set out to hunt Allied ships.'
+],
+fleet3:[
+  'But when they got there, there was no base. Just humming, off the coast of North Africa. So they sent a team ashore.'
+],
+fleet4:[
+  'In the ruins of an ancient city, the team found an artifact. They brought it back, and soon the whole crew was complaining about the humming. The admiral demanded to see it. Then they locked it away in here, all on its own.'
+],
+fleet5:[
+  'That night the Luftwaffe came, and a submarine with them. The ship went down, and she took the artifact to the bottom with her.'
+],
+fleet6:[
+  'All of these lives lost. Do you think they ever stood a chance? The humming gave away the location of the whole fleet.'
+],
+fleet7:[
+  'A pirate ship lost to a storm. A fleet exposed at sea. Do you think we\'re next?'
+],
+fleetlog:[
+  'Had the thing brought to me at last. The men can\'t sleep for the humming. I\'ve ordered it locked in the cold room, away from everyone. If we can hear it through four decks of steel, I\'d like to know who else can.'
+],
+fleetdot:[
+  'Dad says the music comes from the bottom of the sea. Mum says to be quiet in here, because people died. So I was quiet. They had an ice cream machine. I left them my spoon.'
+],
 /* the relic from the galleon: taking it, and what the workbench makes of it */
 relic:[
   'That hum has been going for a very long time. You\'re the first one to pick up. Nicely done.'

@@ -1,5 +1,6 @@
 /* ---------- A sailfish that flashes by, and a giant ocean sunfish ----------
-   Two rare visitors that come in turn, one every few minutes, and never together with the tuna or the mahi mahi (sealife.js).
+   Two rare visitors that take turns with the killer whales (orcas.js): one of the three every few minutes (TURNS), and never
+   together with the tuna, the mahi mahi or the humpback.
    The sailfish shoots in with its sail folded, puts on the brakes beside you, raises the sail for a lap, and is gone. The
    sunfish, bigger than you are, drifts past, looks you over and rows on. Neither minds you, and neither ever swims at you.
    BIGFISH.step(dt,t) every frame. BIGFISH.run('sail') or run('sun') calls one now, away(s) keeps both away. Models: js/bigfish.js. */
@@ -26,8 +27,9 @@ const L=[
   fish('sun',BIGFISHKIT.sunfish(!coarse),{s:1.75,r:.75,l:.8,pace:[.75,1.5],wide:6.5,from:24,stay:55,agile:.45})
 ];
 let next=100,turn=0,quiet=0;
+const TURNS=[()=>ORCAS.run(80),()=>start(L[0]),()=>start(L[1])];
 const outside=()=>D.on&&!D.dry&&!D.in&&!SWIMMERS.inside;
-const busy=()=>SEALIFE.tunas.here||SEALIFE.mahis.here;
+const busy=()=>SEALIFE.tunas.here||SEALIFE.mahis.here||WHALE.im.visible||ORCAS.on;
 function start(q){
   const c=cam.position;
   SWIMMERS.bringIn(q,q.from);
@@ -107,8 +109,8 @@ function hide(q){
 function step(dt,t){
   quiet-=dt;
   if(outside()&&quiet<0&&!L.some(q=>q.on)&&(next-=dt)<0&&!busy()){
-    next=150+R()*110;
-    start(L[turn++%2])
+    next=110+R()*80;
+    TURNS[turn++%TURNS.length]()
   }
   for(const q of L){
     if(q.on&&(D.on||ride))swim(q,dt,t);
@@ -129,4 +131,4 @@ function away(s){
   quiet=s;
   for(const q of L)q.on=false
 }
-return{step,run,away,L}})();
+return{step,run,away,any:()=>L.some(q=>q.on),L}})();
