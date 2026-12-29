@@ -59,6 +59,24 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     RUINS.go();go(1);
     return{frames,worst:Math.round(worst),wall:+wall.toFixed(1),fail:!RUINS.made?'the city was never finished':!shut?'the shortcut shows outside dev mode':!open?'no shortcut in dev mode':Math.hypot(at[0]-2,at[1]-168)>6?'the shortcut went to '+at:wall<58?'swam through the terrace':shutOut.length?'could not swim into '+shutOut:lights()!=n0?'the number of lights changed':0}`);
   // the galleon: made a little at a time, wood you can't swim through, a way into every deck, and a relic that opens the everlights
+  await run('atlantis sealed door',`const was=F.dump(),wrong=[],A=ATLANTIS;SEAL.go();for(let i=0;i<4000&&!RUINS.made;i++){SEAL.go();F.step(1/30)}
+    const free=(x,y,z)=>!A.solid(...SEALED.toWorld(x,y,z)),want=(ok,t)=>{if(!ok)wrong.push(t)};
+    // from the hall down the stair to the door, and not through it, nor through the floor
+    for(const p of[[0,11,16],[0,11,22],[0,10.5,25],[0,8,29],[0,5,33],[0,9,35.4],[4,12,34]])want(free(...p),'in the way at '+p);
+    for(const p of[[0,9.7,36.6],[0,9.7,37.4],[0,8,22.4],[6,11,22.3],[7,9,30],[0,17.9,30],[0,2.5,34]])want(!free(...p),'a hole at '+p);
+    SEAL.go();F.step(1/30);want(SEAL.hum()<14,'no hum at the door: '+SEAL.hum());F.draw();
+    F.load(was);if(wrong.length)throw Error(wrong.join('; '));return{fail:0}`);
+  await run('atlantis city below',`const was=F.dump(),wrong=[],want=(ok,t)=>{if(!ok)wrong.push(t)},U=UNDERCITY,O=BELOW.O,L=U.LAND,e=1.62,S=Math.sin,C=Math.cos;G.dev=true;if(D.in)F.podOut();
+    const lights=()=>{let n=0;F.scene.traverse(o=>{if(o.isLight)n++});return n},n0=lights();BELOW.go();D.on=true;D.in=D.dry=D.boat=false;F.step(1/30);want(BELOW.made&&BELOW.deep,'it was not made');F.draw();
+    // walk from place to place: how high the floor is where you end up
+    const walk=(from,P)=>{if(from){D.p.copy(BELOW.world(...from));D.v.set(0,0,0)}for(const[x,z]of P){for(let i=0;i<260&&Math.hypot(O.x+x-D.p.x,O.z+z-D.p.z)>.5;i++){D.yaw=Math.atan2(D.p.x-O.x-x,D.p.z-O.z-z);D.pit=0;keys.KeyW=true;F.step(1/30)}}keys.KeyW=false;const d=P[P.length-1];return Math.hypot(O.x+d[0]-D.p.x,O.z+d[1]-D.p.z)>.7?'stuck at '+[D.p.x-O.x,D.p.y-O.y-e,D.p.z-O.z].map(v=>v.toFixed(1)):+(D.p.y-O.y-e).toFixed(1)};
+    const ring=(r,a,b,n,z=0)=>[...Array(n+1)].map((_,i)=>[S(a+(b-a)*i/n)*r,C(a+(b-a)*i/n)*r+z]);
+    let h=walk([0,L.up.y+e,L.up.z+11],[...ring(11.4,.2,6.283,22,L.up.z),[0,-83]]);want(Math.abs(h-L.y2)<.2,'down the great stair: '+h);
+    const b=Math.PI-.62;h=walk([S(b+.27)*70,L.y2+e,C(b+.27)*70],[...ring(66.2,b+.27,b-.25,8),...ring(63.6,b-.25,b+.27,4),...ring(59.7,b+.27,b-.25,8)]);want(Math.abs(h-L.y0)<.3,'down to the quay: '+h);
+    h=walk([0,L.y0+e,-58],[[0,-48],[0,-35],[0,-22],[0,-10]]);want(h>4,'over the bridges to the heart: '+h);
+    D.p.copy(BELOW.world(48,-1,8));D.v.set(0,0,0);for(let i=0;i<60;i++)F.step(1/30);want(Math.abs(D.p.y-O.y-.12)<.2,'not afloat: '+(D.p.y-O.y));keys.Space=true;for(let i=0;i<40;i++)F.step(1/30);keys.Space=false;for(let i=0;i<20;i++)F.step(1/30);want(BELOW.foot,'could not climb out of the canal');
+    want(lights()==n0,'the number of lights changed');h=walk([0,L.up.y+e,L.up.z+12],[[0,L.up.z+8.6]]);want(!BELOW.open(D.p),'the water in the arch does not lead back: '+h);
+    F.step(1/30);want(!BELOW.deep&&!BELOW.g.visible,'still drawn from outside');F.load(was);BELOW.drop();if(wrong.length)throw Error(wrong.join('; '));return{fail:0}`);
   await run('atlantis walls',`const was=F.dump(),A=ATLANTIS,P=A.PLAN,keep=b=>{const[X,Z]=A.toWorld(b[0],b[1]);D.on=true;D.in=false;D.boat=false;D.p.set(X,P.y+b[2]+4,Z);D.v.set(0,0,0);F.G.air=99};
     for(let i=0;i<4000&&!RUINS.made;i++){keep(P.palace);F.step(1/30)}
     let bad=0,near=99;for(const b of[P.palace,P.library])for(let i=0;i<400;i++){keep(b);F.step(1/20);if(i>60)for(const q of[...SWIMMERS.pod.L,...SWIMMERS.sharks])if(q.on){near=Math.min(near,q.p.distanceTo(D.p));if(A.solid(q.p.x,q.p.y,q.p.z))bad++}}
