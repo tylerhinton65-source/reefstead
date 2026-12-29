@@ -1337,6 +1337,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     want(['domeM','domeS','domeL','domeF'].every(MAGPIE.known)&&!['roomS','roomM','roomL','farmdome'].some(MAGPIE.known),'the wrong rooms in a new game');at([['roomS',-6,2,0,y0,0,{}]],0);want(['roomS','roomM','roomL','farmdome','domeM'].every(MAGPIE.known)&&!G.domes&&F.dump().dm==null,'an old game lost its rooms');want(START_STORY.dm==2,'new games start without domes');G.domes=was;
     return{n,fail:wrong.join(', ')}`);
   // signs: hang one over the door, write on it with real keys, and find it again after moving and loading
+  // an old save of a large dome with crops in all its small beds: every bed grows, and none turns into the food crate
+  await run('old large dome',`const B=F.base,bad=[],want=(q,t)=>q||bad.push(t),o=(t,r,a,c)=>[t,-25+Math.sin(a)*r,8,15+Math.cos(a)*r,a,c,50,0],it=[],K=LIFEKIT.SMALL;
+    for(let i=0;i<4;i++){const r=i*Math.PI/2,c=Math.cos(r),s=Math.sin(r);it.push(['domebed',-25+K.bed*(c+s),8,15+K.bed*(c-s),r,'tomato',50,0])}
+    for(let i=0;i<8;i++){const r=(i>>1)*Math.PI/2+(i%2?Math.PI/2-K.tilt:K.tilt);it.push(o(i%2?'archbed2':'archbed',K.arc,r,'corn'))}
+    F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,base:{m:[['bigdome',-6,2,0,8,0,{}]],f:[],it}});
+    const n=t=>B.it.filter(q=>q.t.startsWith(t)&&(q.crop||t=='domebox')).length;
+    want(n('domebedbig')==4&&n('archbedbig')==8,'the beds became '+B.it.map(q=>q.t+' '+q.crop));want(n('domebox')==1,n('domebox')+' food crates');
+    return{fail:bad.join(', ')}`);
   // the big farm dome: joins a small room, every bed can be reached, and the small beds of an old save grow where they stand, unless furniture is in the way
   await run('big dome',`const h=(x,z)=>{let a=-99;for(let i=-18;i<13;i+=2)for(let j=-12;j<13;j+=2)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-25,15)+.6,B=F.base,bad=[],want=(q,t)=>q||bad.push(t);
     F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,res:{iron:20,sand:20,copper:9},base:{m:[['bigdome',-6,2,0,y0,0,{'-5,2,2':'hatch'}],['farmdome',-8,2,0,y0,0,{}]],f:[],it:[['domebed',-36.55,y0,13.45,0,'berry',50,0]]}});
