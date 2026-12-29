@@ -165,7 +165,7 @@ const mPane=new T.ShaderMaterial({
   side:T.DoubleSide,
   uniforms:{uDay:U.uDay,uHome:U.uHome},
   vertexShader:'varying vec3 n,p;void main(){vec4 q=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;p=q.xyz;gl_Position=projectionMatrix*q;}',
-  fragmentShader:'varying vec3 n,p;uniform float uDay,uHome;void main(){float f=pow(max(0.,1.-abs(dot(normalize(n),normalize(p)))),3.),h=uHome*(1.-uDay);gl_FragColor=vec4(mix(mix(vec3(.12,.3,.4),vec3(.6,.95,1.),uDay),vec3(1.,.66,.34),h*.8),.045+.42*f*(1.-.5*h)+.1*h);}'
+  fragmentShader:'varying vec3 n,p;uniform float uDay,uHome;void main(){float f=pow(max(0.,1.-abs(dot(normalize(n),normalize(p)))),3.),h=uHome*(1.-uDay);gl_FragColor=vec4(mix(mix(vec3(.12,.3,.4),vec3(.6,.95,1.),uDay),vec3(1.,.66,.34),h*.8),(.045+.42*f*(1.-.5*h)+.1*h)*exp(-dot(p,p)*dot(p,p)*1e-9));}' // gone in the water by 250 metres
 });
 const panes=g=>{g.traverse(o=>{if(o.material==mGlass)o.material=mPane});return g};
 const kitB=k=>({a:k.geo(),b:k.B.p.length?k.geo(k.B):null,g:k.glass(),h:k.lamps.length?haloGeo(k.lamps):null,s:k.signs,pl:k.plants?k.plants.geo():null,soil:k.soil,
@@ -914,6 +914,7 @@ function fitStruct(t,i,k,l,r,skip,up=0,wait=false){
     if(Math.hypot(x,z)>WILDS.EDGE-20)return{bad:'Too close to the edge of the sea'};
     if(VEIL.no(x,z,CE/2))return{bad:VEIL.no(x,z,CE/2)};
     for(const c of[...city.b,...PLACES.sites])if(!c.m&&offCell(x,z,c.x,c.z)<TYPES[c.t].r+.3)return{bad:'Too close to the '+TYPES[c.t].name.toLowerCase()};
+    if(NOOKS.taken(x,z,CE/2))return{bad:'Somebody left something here. Try a little further away'};
     if(VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<6))return{bad:'Leave the hot vent clear'}
   }
   const f=LEVEL.plan(t,t=='quay'?[...L,...QUAY.slip(me)]:L,l,touch,skip,up);

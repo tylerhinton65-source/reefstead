@@ -594,7 +594,7 @@ function subShell(){
   tilt(0,0,0,0,0,PI/2,()=>{foil([[.4,2,-23,.1],[2.9,1.4,-23.4,.08]],'#56646b',{uv:1});foil([[-.4,2,-23,.1],[-2.6,1.4,-23.4,.08]],'#56646b',{uv:1})});
   for(const s of[-1,1])for(const y of[-.55,.55])put(ring(.42,.05,18),DARK,55,s*.62,y,37,0,s*.28);
   // its number, on the tower
-  api.signs.push({t:'SMALL FRY',w:2.4,x:1.17,y:4.6,z:7,ry:PI/2},{t:'SMALL FRY',w:2.4,x:-1.17,y:4.6,z:7,ry:-PI/2})
+  api.signs.push({t:'47',w:1.1,x:1.17,y:4.6,z:7,ry:PI/2},{t:'47',w:1.1,x:-1.17,y:4.6,z:7,ry:-PI/2})
 }
 function subRooms(lamp){
   const f=SUB.floor,half=y=>Math.sqrt(Math.max(.1,(SUB.r-.2)**2-y*y));
