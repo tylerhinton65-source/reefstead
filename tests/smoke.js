@@ -127,6 +127,8 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const shutOut=[],thru=[],W=Object.entries({'the gate':[[0,-22,170],[0,-22,140],[0,-20,118]],'the hall':[[0,6,62],[0,6,34],[0,5,8]],'the golden tree':[[5,4,0],[5,4,-11],[0,3.6,-13],[0,3.6,-20],[0,3.6,-27]],
       'the workshop':[[-23.75,3.5,51],[-23.75,3.5,44],[-24,3.5,38]],'the brewery':[[23.75,3.5,51],[23.75,3.5,44],[22.6,3.5,39]],'the screw':[[-27,3.5,34],[-27,3.5,20],[-27,3.5,8]],'the upstairs doors by the screw':[[-26,12,-5],[-26,12,3],[-26,12,13],[-26,12,20]],'the upstairs doors by the seeds':[[26,12,-5],[26,12,3],[26,12,13],[26,12,20]],
       'the balcony to supper':[[0,13,27],[-6.4,12.2,27],[-12,12.2,27],[-20,12.4,27]],'the balcony to the perfume':[[0,13,27],[6.4,12.2,27],[12,12.2,27],[19,12.4,27]],'the workshop from the hall':[[-5,3.6,34],[-12,3.6,34],[-19,3.6,34]],'the brewery from the hall':[[5,3.6,34],[12,3.6,34],[19,3.6,34]],
+      'the harbor stair':[[0,-42,290],[0,-38,268],[0,-30,246],[0,-22,222]],'the harbor master':[[-18.8,-39,264],[-18.8,-39,258.5],[-17.5,-39,255]],'the upper floor by the harbor':[[-32.5,-39,264],[-32.5,-39,258.5],[-29,-39,253],[-27.7,-39,251.2],[-27.7,-35,251.2]],
+      'the house behind':[[-16,-39,240.6],[-20,-39,240.6],[-24,-39,241.5]],'the other side of the harbor':[[29.6,-39,262],[29.6,-39,257.5],[31,-39,253]],'the small house':[[16,-39,240.4],[20,-39,240.4],[24,-39,241]],
       'the window by the telescope':[[30,12.8,-42],[30,12.8,-37],[30,12.8,-33]],'the seeds':[[27,3.5,20],[27,3.5,14.5],[22,4,12]],
       'the mountains':[[-44,3.5,-24],[-37.6,4,-24]],'the bath':[[44,3.5,-24],[37.6,4,-24]],'supper':[[-22.8,12.4,42],[-22.8,12.4,36],[-22,12.8,30]],'the perfume':[[22.8,12.4,42],[22.8,12.4,36],[22,12.8,30]],
       'the bedroom':[[-44,12.4,-22],[-38,12.4,-22],[-33,12.4,-22]],'the stars':[[44,12.4,-22],[38,12.4,-22],[33,12.4,-22]],'the seedlings':[[-23.5,21.4,32],[-23.5,21.4,24],[-23.5,21.6,18.4]],'the king':[[23.5,21.4,32],[23.5,21.4,24],[22,21.4,12]],
@@ -135,6 +137,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const d of A.HOLES)if(d.kind=='door')for(const r of Object.values(A.R))if(r.rise&&r.ax!=d.ax&&d.c>r.a&&d.c<r.b&&Math.abs(d.y-r.y)<.1&&[d.a,d.b].some(t=>Math.abs(Math.abs(t-r.c)-r.w)<.03)&&d.h>r.h-r.rise)shutOut.push('a door of '+r.id);
     for(const[x,y,z,n]of[[0,-15,158,'The Ishtar Gate'],[0,-24,190,'The Processional Way'],[24,4,8,'The library of seeds'],[-24,13,-22,"The queen's bedroom"]]){const v=V(x,y,z);if(A.nameAt(v.x,v.y,v.z)!=n)shutOut.push('the name of '+n)}
     for(const[n,p]of W)if(!swim(p))shutOut.push(n);
+    for(const q of LOOT.items){const d=Math.hypot(q.x-30,q.z-980);if(d>200&&d<420&&(q.y-H(q.x,q.z)>2.6||q.y<H(q.x,q.z)-.3))thru.push('nothing: '+q.where+' hangs over the lower sea floor')}
     for(const[n,p]of[['the back wall',[[5,-20,-80],[5,-20,-66]]],['the gate tower',[[9.6,-20,172],[9.6,-20,158]]],['the great arch',[[24,20,60],[12,20,50]]]])if(swim(p,110))thru.push(n);
     // the canal carries you all the way round, under every bridge, without a push from you; the reed halls and quiet corners are open; and you can swim out
     const K=CANALPARK,wet=[];{const q=A.loopAt(5);D.on=true;D.in=D.dry=false;D.p.copy(V(q.x,K.TOP+.2,q.z));D.v.set(0,0,0);F.G.air=99;F.step(1/30);let lap=0,was=null,off=0;
