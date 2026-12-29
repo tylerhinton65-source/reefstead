@@ -9,13 +9,13 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
-  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.domes?{dm:1}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump(),...VEIL.dump(),...BONES.dump(),...UNDER.dump()}:{})
+  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.domes?{dm:2}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump(),...VEIL.dump(),...BONES.dump(),...UNDER.dump()}:{})
 });
 function save(){if(!menuUp)SAVES.write()}
 /* Older saves were made when hills stood round the home reef. Rooms keep their height and get longer legs, buildings find the ground
@@ -54,6 +54,7 @@ function load(s){
     for(const a of s.subs||[])G.res[k]+=Math.round(a[8+i])||0
   });
   packKey='';
+  WEAR.load(s);
   GEAR.load(s); // before the quick slots and the blueprints, which ask what you have made
   G.air=s.air??GEAR.firstAir();
   G.told=s.told;
@@ -72,7 +73,7 @@ function load(s){
   INV.reset(s.inv);
   ores.L.forEach(o=>o.hp=fullOf(o));
   while(city.b.length)dropB(city.b[0]);
-  loadBase(s.base);
+  loadBase(s.base,s.dm==1);
   if(!(s.wl&&s.wl.low))settleItems();
   PLACES.load(s.pl||{seen:[],got:[]});
   WILDS.load(s.wl);
@@ -116,7 +117,7 @@ function load(s){
   if(G.story){cancel();select(null);if(s.p&&!s.in){D.p.fromArray(s.p);D.yaw=s.p[3];D.in=false;diveIn()}else podIn()}else if(D.on||D.in){D.in=false;diveOut()}
   if(ABOARD.lend())say(`Dev mode: your subs are parked ${SHIP.b?'on the reef under the boat':'by the pod'}`);
 }
-const START_STORY={v:1,story:1,boat:1,tree:2,veil:1,dm:1,fh:1,of:1,gd:{s:'crate',v:2},time:.25,best:0,b:[],l:[]}; // dm: domes instead of square rooms (domes.js), fh: the first hour (gear.js), gd: the first goals (guide.js)
+const START_STORY={v:1,story:1,boat:1,tree:2,veil:1,dm:2,fh:1,of:1,gd:{s:'crate',v:2},time:.25,best:0,b:[],l:[]}; // dm: domes instead of square rooms (domes.js), fh: the first hour (gear.js), gd: the first goals (guide.js)
 const go=st=>SAVES.play(st);
 // behind the start screen: the pod on its reef, which is quick to load
 const BACKDROP={v:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
