@@ -11,10 +11,13 @@ const shade=new THREE.ShaderMaterial({
   polygonOffset:true,
   polygonOffsetFactor:-1,
   polygonOffsetUnits:-2,
-  vertexShader:`varying vec2 p,s;
+  // q is only there under curved furniture, whose shadow is bent: where in the straight shadow this is, and how big that is
+  vertexShader:`attribute vec4 q;
+    varying vec2 p,s;
     void main(){
       s=vec2(length(modelMatrix[0].xyz),length(modelMatrix[2].xyz));
       p=position.xz*s;
+      if(q.z>0.){p=q.xy;s=q.zw;}
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     }`,
   fragmentShader:`varying vec2 p,s;
@@ -28,8 +31,8 @@ const shade=new THREE.ShaderMaterial({
 function ground(t,g){
   const d=ITEMS[t];
   if(d.out||d.wall||d.flat||d.at||d.built||t=='stairs'||t=='ladder')return;
-  const m=new THREE.Mesh(flat,shade);
-  m.scale.set(d.w+.42,1,d.d+.42);
+  const m=new THREE.Mesh(d.bend?d.shadow():flat,shade);
+  if(!d.bend)m.scale.set(d.w+.42,1,d.d+.42);
   m.position.y=.034;
   m.userData.fine=1;
   g.add(m)
@@ -47,22 +50,23 @@ function start(){
   mat=new T.MeshBasicMaterial({map:tex,transparent:true});
   REELS.tele(x,3)
 }
+const isTV=t=>t=='tv'||!!ITEMS[t].tv;
 const isOn=q=>POWER.on(q)&&!q.age; // age 1 means switched off; it is saved with every item
 return{
   // the screen, added to each television as it is put together
   spare:[shade],
   fit(t,g){
     ground(t,g);
-    if(t!='tv')return;
+    if(!isTV(t))return;
     if(!c)start();
     const m=new T.Mesh(new T.PlaneGeometry(TV.w,TV.h),mat);
     m.position.set(0,TV.y,TV.z);
     g.add(m);
     g.userData.screen=m
   },
-  verb:q=>q.t=='tv'&&D.dry?q.age?'Turn on':'Turn off':'',
+  verb:q=>isTV(q.t)&&D.dry?q.age?'Turn on':'Turn off':'',
   act(q){
-    if(q.t!='tv')return false;
+    if(!isTV(q.t))return false;
     q.age=q.age?0:1;
     if(!q.age&&!POWER.on(q))say('The television needs power.');
     SOUND.pick();

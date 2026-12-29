@@ -193,5 +193,7 @@ HARBOR.more.push(function*(o){
 return{SHIPS,SH,
   // for ships in other places (js/trireme.js). use(k,small) first: the Kit they are drawn in
   kit:{use(q,s){k=q;low=!!s},hull,deck,eyes,sail,pose,boxAt,rod,m4},
+  // a trader for another place (js/undercity.js): into the kit K2, where m says
+  make(K2,d,m){const o=k;k=K2;trader(d,m);k=o},
   inHold:i=>new T.Vector3(0,2.6,2).applyMatrix4(SHIPS[i][1])}
 })();
