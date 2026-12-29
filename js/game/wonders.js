@@ -27,7 +27,7 @@ const mNorth=glowing({},`uniform float uT;varying vec2 v;varying float d;
   void main(){float x=v.x*34.+sin(uT*.13)*2.;
     float r=.35+.65*ns(x*1.7+uT*.35),t=.5+.5*ns(x*.45-uT*.22);
     float y=v.y/(.45+.55*t),a=smoothstep(0.,.07,v.y)*pow(max(0.,1.-y),1.5);
-    a*=(.55+.45*r)*smoothstep(0.,.12,v.x)*smoothstep(1.,.88,v.x)*(.5+.5*ns(x*.12+uT*.1+7.));
+    a*=(.55+.45*r)*smoothstep(0.,.12,v.x)*(1.-smoothstep(.88,1.,v.x))*(.5+.5*ns(x*.12+uT*.1+7.));
     // it comes up from one side when it wakes
     a*=smoothstep(0.,.35,k*1.35-v.x);
     vec3 c=mix(vec3(.12,1.,.55),vec3(.12,.75,.95),smoothstep(.1,.45,y));c=mix(c,vec3(.72,.3,1.),smoothstep(.4,.95,y));
