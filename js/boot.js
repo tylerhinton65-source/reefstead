@@ -75,16 +75,18 @@ try{
   // the look of this screen and the main menu. 'notes' (the logo was a sticky note at first) is the logo over the home reef, then the living menu (css/notes.css, js/game/lobby.js), 'reef' the one before it
   const LOOK='notes',notes=LOOK=='notes';
   document.documentElement.classList.toggle('notes',notes);
-  // loading shows only the home reef, never a landmark: those are for the player to find (Tyler, Dec 29). Another view first at every start. The big pictures are for screens wider than 1280 real
-  // pixels. A place is fetched when its turn comes, so a quick start only fetches one
-  const BEST=[['turtle','75% 60%'],['kelp','77% 60%'],['manta','61% 60%']];
-  const small=matchMedia('(pointer:coarse)').matches||Math.max(innerWidth,innerHeight*16/9)*(devicePixelRatio||1)<1300;
+  // loading shows only the home reef, never a landmark: those are for the player to find (Tyler, Dec 29), and it is packed with animals, as sharp as the screen can show
+  // (Tyler, Dec 29). Another view first at every start. A place is fetched when its turn comes, so a quick start only fetches one
+  const BEST=[['whale','58% 60%'],['sealion','68% 60%'],['manta','66% 60%']];
+  // three sizes: 1280 wide for phones and small windows, 2560, and 3840. The picture is drawn up to 11% larger than the window (css/notes.css)
+  const wide=Math.max(innerWidth,innerHeight*16/9)*(devicePixelRatio||1)*1.11,slow=navigator.connection&&navigator.connection.downlink<4;
+  const small=matchMedia('(pointer:coarse)').matches||wide<1450,cut=small?'-small':wide<2700||slow?'-mid':'';
   let turn=0;
   try{
     turn=(+localStorage.getItem('reefstead-place')||0)%BEST.length;
     localStorage.setItem('reefstead-place',turn+1)
   }catch(e){}
-  const place=()=>{const[n,at]=BEST[turn++%BEST.length];return pic('load-'+n+(small?'-small':''),'city',`object-position:${at}`)};
+  const place=()=>{const[n,at]=BEST[turn++%BEST.length];return pic('load-'+n+cut,'city',`object-position:${at}`)};
   const BUBBLES=Array.from({length:14},(_,i)=>`<i style="left:${(i*37+9)%100}%;--s:${(5+i*7%11)}px;animation-duration:${7+i*3%6}s;animation-delay:-${i*2.3}s"></i>`).join('');
   g.innerHTML=notes?'<div class="places">'+place()+'</div><div class="shade"></div>'+BUBBLES:pic('reef','reef')
     +`<div class="sub"><div>${pic('sub','')}</div></div>`

@@ -64,6 +64,8 @@ float vn(vec2 p){
   d.xy=mix(d.xz,d.yw,f.x);
   return mix(d.x,d.y,f.y);
 }
+// turns the fine grain a little, or its square cells show on flat rock seen from close by
+const mat3 TW=mat3(.8,.36,-.48,-.6,.48,-.64,0.,.8,.6);
 float h3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float v3(vec3 p){
   vec3 i=floor(p),f=fract(p);
@@ -144,7 +146,7 @@ float cliff(vec3 w){vec2 g=crag(w);float L=w.y*.42+gWp,f=fract(L);
 float relief(vec3 w,vec3 o){
   if(kd(27.)||kd(28.))return(gRk>.01?gRk*cliff(w):0.)+(gRk<.99?(1.-gRk)*sandy(w.xz):0.);
   if(kd(7.)){vec2 p=w.xz;float n=vn(p*.16)*6.+vn(p*.5)*1.6;return .05*sin(p.x*1.1+p.y*2.3+n)+.016*sin(p.x*3.1+p.y*5.7+n*2.)+.012*vn(p*7.)+.005*vn(p*26.);}
-  if(kd(8.)){return .3*v3(o*1.4)+.12*v3(o*4.)+.035*v3(o*13.)-.05*smoothstep(.55,.62,v3(o*2.6+9.));}
+  if(kd(8.)){return .3*v3(o*1.4)+.12*v3(TW*o*4.)+.035*v3(TW*o*13.)-.05*smoothstep(.55,.62,v3(o*2.6+9.));}
   if(kd(9.)){float z=maze(o);return .034*z*(2.-z);}if(kd(10.))return .017*polyp(o)+.03*v3(o*4.);if(kd(13.))return .05*v3(o*9.)+.03*v3(o*23.);if(kd(14.))return .012*v3(o*22.);
   if(kd(16.)){vec3 p=o*vec3(1.);float g=abs(vNo.y)>.6?v3(vec3(o.x*34.,o.y,o.z*1.8)):v3(vec3((o.x+o.z)*2.,o.y*30.,o.z*2.));float e=abs(vNo.y)>.6?smoothstep(.465,.5,abs(fract(o.x*4.6)-.5)):0.;return .0007*g-.0028*e;}
   if(kd(17.)){vec2 q=abs(vNo.y)>.6?o.xz:abs(vNo.x)>.6?o.zy:o.xy;return .0004*sin(q.x*560.)*sin(q.y*560.)+.005*v3(o*9.);}

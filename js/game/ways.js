@@ -5,7 +5,7 @@
    Worked out once for each square somebody heads for, and forgotten when the base changes (WAYS.stale, from refreshBase). */
 const WAYS=(()=>{
 const HOP=5; // metres an elevator or stairs count for, on top of the height
-let rooms=null,far=new Map;
+let rooms=null,far=new Map,version=0;
 const name=(i,k,l)=>((i+2048)*4096+k+2048)*32+l+8;
 function build(){
   rooms=new Map;
@@ -80,5 +80,12 @@ function to(p){
     return b
   }
 }
-return{to,stale(){rooms=null;far.clear()}}
+// where one leaves this piece: its doors, stairs and elevator
+function doors(m){
+  if(!rooms)build();
+  const L=[],own=new Set(cellsOf(m).map(([i,k])=>rooms.get(name(i,k,m.l))));
+  for(const c of own)if(c)for(const[o,x,z]of c.to)if(!own.has(o))L.push([x,z]);
+  return L
+}
+return{to,doors,stale(){rooms=null;far.clear();version++},get version(){return version}}
 })();
