@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -94,6 +94,7 @@ function load(s){
   SUPPORT.upgrade();
   MINES.load(s,B);
   HAUL.load(s);
+  CARRY.load(s);
   GLASS.load(s,B);
   BELL.clear();
   COLONY.load(s);
@@ -306,6 +307,7 @@ function step(dt){
   MINES.step(dt);
   GLASS.step(dt);
   HAUL.step(dt);
+  CARRY.step(dt);
   CLAMS.step(dt);
   SILK.step(dt);
   COLONY.step(dt,t);
@@ -590,6 +592,7 @@ window.FATHOM={
   MINES,
   GLASS,
   HAUL,
+  CARRY,
   CLAMS,
   SILK,
   MORALE,

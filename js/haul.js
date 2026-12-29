@@ -2,7 +2,7 @@
    giant kelp of the Tall Kelp (Tyler, Dec 27 2026: "Wanna take a crack at one or two more?").
    Names, prices and shapes are here. The rules are in js/game/haul.js, clams.js and silk.js.
    MATS: k is its name in G.res. PRICE: how much of it something costs, on top of its iron, sand and copper. The ids are pieces and
-   things. A furnished room asks for what the things in it ask for. Every kind has its own sort of thing to build: fire glass the tall
+   things. TREE: the same, but only for games with tech packs (tree 2 and later). A furnished room asks for what the things in it ask for. Every kind has its own sort of thing to build: fire glass the tall
    and the grand, pearls what people enjoy, silk what has to hold or stretch. Never put anything here that a base needs to live. */
 const HAULKIT=(()=>{
 const T=THREE,S=Math.sin,C=Math.cos,PI=Math.PI,TAU=PI*2;
@@ -20,7 +20,8 @@ const MATS=[
     way:'Kelp silk winds up round the giant kelp of the Tall Kelp, far to the west',
     first:'Kelp silk! It winds up round this giant kelp. Swim along it and it comes with you',
     gift:20,use:'things that have to hold, like skybridges and the big farm dome',
-    PRICE:{bridge:2,bigdome:12,fishfarm:8}}
+    PRICE:{bridge:2,bigdome:12,fishfarm:8},
+    TREE:{tadpole:15,lift:10,bigdome:25}} // the way from the galleon to the carrier: about four trips by hand, fewer with the Tadpole
 ];
 
 /* ---- a giant clam. One half; the other is the same one turned round, so the wavy edges fit into each other ---- */

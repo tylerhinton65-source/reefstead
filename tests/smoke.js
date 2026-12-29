@@ -528,6 +528,18 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     near(s);const y=Y.L.find(o=>Math.hypot(o.x-s.x,o.z-s.z)<1),n=G.res.silk;want(y,'no thread');if(y)for(let i=0;i<12;i++){const[x,h,z]=Y.place(y,i);want(h<58&&h>F.H(x,z)+.4,'length '+i+' is in the ground or the air');D.p.set(x,h,z);D.v.set(0,0,0);G.air=99;F.step(1/30)}want(G.res.silk==n+12,'the thread gave '+(G.res.silk-n));
     let far=1e9,m=0;for(const o of OASES.nearest(4,Y.spotOf,()=>1,99)){far=Math.min(far,Math.hypot(o.x,o.z));m++}want(far>300&&m>5,m+' giants, the nearest at '+far);
     F.load(was);return{clams:L.length,giants:m,fail:wrong.slice(0,6).join(', ')}`);
+  // far materials are carried: by hand, in a sub, and into the stores at home. Older games and dev mode get them at once
+  await run('carrying home',`const C=F.CARRY,A=F.HAUL,G=F.G,was=F.dump(),wrong=[],want=(ok,s)=>ok||wrong.push(s),ore={iron:999,sand:999,copper:999},h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a};
+    const O={v:1,story:1,time:.45,best:0,l:[],told:1,boat:1,kit:1,ox:1,b:[],res:ore},at=(x,z)=>{D.p.set(x,F.H(x,z)+6,z);D.v.set(0,0,0);G.air=99},again=()=>F.load(JSON.parse(JSON.stringify(F.dump())));
+    F.load(O);F.setDev(false);F.podOut();at(-400,0);want(A.need('bigdome','silk')==12&&!A.need('lift','silk')&&!A.need('tadpole','silk'),'an older game pays more');let n=G.res.silk;want(C.take('silk',40)==40&&G.res.silk==n+40,'an older game has to carry');
+    const k=F.SILK.first(),i=Math.round(k.x/CE),j=Math.round(k.z/CE),X=k.x+30;
+    F.load({...O,tree:2,lt:{v:2,got:[],made:['pack-galleon']},subs:[[0,X,F.H(X,k.z)+9,k.z,0]],base:{m:[['roomL',i,j,0,h(k.x,k.z)+.6,0,{}]],f:[],it:[],food:0}});F.setDev(false);F.podOut();want(A.need('tadpole','silk')==15&&A.need('lift','silk')==10&&A.need('bigdome','silk')==25,'prices '+['tadpole','lift','bigdome'].map(t=>A.need(t,'silk')));
+    at(k.x+4,k.z);n=G.res.silk;want(C.take('silk',9)==9&&C.take('pearl',9)==6&&C.full()&&C.take('glass',1)==0,'the bag holds '+[C.count('silk'),C.count('pearl')]);go(1);want(G.res.silk==n&&C.count('silk')==9,'an outpost beside the kelp counts as home');
+    again();want(C.count('silk')==9&&C.count('pearl')==6,'the save forgot the bag');F.podOut();at(k.x+4,k.z);
+    F.enterSub(F.fleet[0]);go(1);want(!C.full()&&C.count('silk')==9&&G.res.silk==n,'the sub took nothing');again();want(C.count('pearl')==6&&!C.full(),'the save forgot the hold');
+    const b=F.SHIP.b,e=F.fleet[0];F.podOut();F.enterSub(e);e.s.p.set(b.x+20,F.H(b.x+20,b.z)+8,b.z);go(1);want(G.res.silk==n+9&&!C.count('silk')&&!C.count('pearl'),'at home the stores have '+(G.res.silk-n)+' more silk');F.leaveSub();
+    at(-400,0);C.take('glass',4);F.setDev(true);go(1);want(!C.count('glass'),'dev mode still carries');F.setDev(false);
+    F.load(was);return{fail:wrong.slice(0,6).join(', ')}`);
   await run('right away',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,G=F.G,lights=()=>{let k=0;F.scene.traverse(o=>k+=o.isLight?1:0);return k},n0=lights(),B=F.base,tb=()=>F.city.b.filter(b=>b.t=='turbine').length;
     const s={v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,kit:1,ox:1,res:{iron:90,sand:90,copper:90},base:{m:[['roomL',-6,2,0,y0,0,{'-6,2,2':'hatch'}]],f:[],it:[],food:0},pw:{v:1}},old=JSON.parse(JSON.stringify(s));F.load(s);F.podOut();
     D.p.set(-14,y0+3,4);D.v.set(0,0,0);D.pit=-.2;F.step(.02);D.yaw=Math.atan2(8,-8);F.beginPart('roomS');go(.1);const no=F.bp.bad;F.placePart();F.cancel();if(B.m.length!=2)return{fail:'the room was not there at once: '+no};
