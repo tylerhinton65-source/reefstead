@@ -43,6 +43,7 @@ function start(q){
     if(!solidAt(q.p.x,q.p.y,q.p.z))break
   }
   q.on=true;
+  q.called=false; // on cue it stays, whoever else is here
   q.mode='in';
   q.left=q.bill?12:45;
   q.v=q.pace[1];
@@ -75,7 +76,7 @@ function swim(q,dt,t){
       q.goal.set(c.x+fz*s*wide+fx*(6+pace),c.y+.4,c.z-fx*s*wide+fz*(6+pace));
       along=Math.min(q.pace[1],pace+1)
     }
-    if(q.left<0||sail&&giants())q.mode='off'
+    if(q.left<0||sail&&ORCAS.on&&!q.called)q.mode='off'
   }else{
     v.copy(p).sub(c).setY(0).normalize();
     q.goal.copy(p).addScaledVector(v,40);
@@ -156,6 +157,7 @@ function run(id='sail',from){
   for(const o of L)if(o!=q)o.on=false;
   q.from=from||was;
   start(q);
+  q.called=true;
   q.from=was;
   return q
 }
