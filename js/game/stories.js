@@ -97,7 +97,7 @@ function how(w){
   const[k,v]=parts(w),t=k=='it'?v.split(',').find(allowed):k=='does'?PLACE[v]:0,n=name(w.id);
   if(k=='tell')return w.told?`Talk to ${name(w.f)}.`:`Talk to ${n} to hear what it is.`;
   if(k=='bring')return`Take it to ${n}. You have ${G.res[bring(w).r]}.`;
-  if(k=='seen'){const s=PLACES.sites.find(b=>b.t==v),d=s?Math.hypot(s.x-D.p.x,s.z-D.p.z):0;return s?`It's about ${Math.max(10,Math.round(d/10)*10)} m from where you are.`:''}
+  if(k=='seen'){const s=PLACES.sites.find(b=>b.t==v),d=s?Math.hypot(s.x-D.p.x,s.z-D.p.z):0;return s?`It's about ${toFeet(Math.max(10,d),50)} from where you are.`:''}
   if(k=='crop')return'Plant them in a bed.';
   return t&&(ITEMS[t]||PIECES[t])?`In your builder, find "${PN(t)}".`:''
 }

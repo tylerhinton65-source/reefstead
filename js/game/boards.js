@@ -91,7 +91,7 @@ function draw(b){
 // the screen in the passenger car
 let told='';
 function next(c){
-  const b=TRAIN.here(),m=b?'':Math.round(TRAIN.left()/10)*10+' m',t=b?'This is':'Next stop',n=MONO.name(b||c.to);
+  const b=TRAIN.here(),m=b?'':toFeet(TRAIN.left(),50),t=b?'This is':'Next stop',n=MONO.name(b||c.to);
   if(told==t+n+m)return;
   told=t+n+m;
   x.fillStyle=INK;

@@ -119,7 +119,7 @@ function apply(lift){
   refreshBase()
 }
 const note=(L,up)=>{
-  const d=L&&L.length?Math.max(...L.map(q=>Math.abs(q[1]))):0,m=v=>Math.abs(v)<1?'a little':Math.round(Math.abs(v))+' m',way=up>0?'higher':'lower';
+  const d=L&&L.length?Math.max(...L.map(q=>Math.abs(q[1]))):0,m=v=>Math.abs(v)<1?'a little':toFeet(Math.abs(v),1),way=up>0?'higher':'lower';
   if(Math.abs(up||0)>.05)return d>.05?` Your whole base goes ${m(up)} ${way}.`:` ${m(up)} ${way} than usual.`.replace(' a',' A');
   return d>.05?` Your base shifts ${m(d)} to line up.`:''
 };

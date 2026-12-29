@@ -61,7 +61,7 @@
 html:not(.notes) #bQuit{display:none}
 /* the options, opened from the main menu: the pause menu without what belongs to a game in progress */
 body.menu #menu{z-index:10}body.menu #menu~#shade{z-index:9}
-body.menu #menu :is(#mTime,#mSave,#mSaved,#mUnstuck,#mDev,#mHome,#mQuit,#mUI,#mShow,#mTree,#mMode,#mAgain,#mOffice,.sandy){display:none!important}
+body.menu #menu :is(#mTime,#mSave,#mSaved,#mUnstuck,#mDev,#mHome,#mQuit,#mUI,#mShow,#mEmber,#mTree,#mMode,#mAgain,#mOffice,.sandy){display:none!important}
 @media(max-width:760px){
   .notes #boot.ready{justify-content:center;padding:16px}
   .notes #boot.ready #logo{margin:0 auto 18px}
