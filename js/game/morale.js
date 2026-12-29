@@ -37,7 +37,7 @@ function count(){
   now={v:Math.round(life)+fun,life:Math.round(life),fun,open}
 }
 const at=v=>TUNE.steps.reduce((a,s,i)=>v>=s[0]?i:a,0);
-const boats=()=>{count();return TUNE.steps[at(now.v)][1]};
+const boats=()=>{count();return Math.max(TUNE.steps[at(now.v)][1],TOWN.young()?TOWN.TUNE.young:0)}; // a new base fills up faster (town.js)
 const word=()=>TUNE.steps[at(now.v)][2];
 // the four parts of daily life: p is how well it goes for everybody, 0 to 1, lost the points it costs, t what is missing in words
 function needs(){
@@ -83,7 +83,7 @@ function panel(){
 function draw(){
   if(!box)return;
   count();
-  const N=needs(),plus=ideas().slice(0,2),n=TUNE.steps[at(now.v)][1],
+  const N=needs(),plus=ideas().slice(0,2),n=boats(),
     key=JSON.stringify([now.v,now.open.map(p=>p.id),N.map(q=>[Math.round(q.p*100),q.t]),plus.map(p=>p.id),COLONY.L.length]);
   if(key==shown)return;
   shown=key;

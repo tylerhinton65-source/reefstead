@@ -10,7 +10,10 @@ const TUNE={
   clean:900,    // seconds from clean to not
   fun:660,
   treat:1100,
-  town:9,       // with this many people the goals stop asking for more beds, and trains come up
+  // the size of a small town (Tyler, Dec 29 2026: "lets try to make 10 before the carrier", a trial). Change it here and everything follows:
+  // the step `town` in guide.js, the goals that ask for more beds, how freely boats come, and when trains come up. It was 9
+  town:10,
+  young:3,      // boats a day until then, however happy they are, as long as everyone has a bed, a shower and a table
   low:.45,      // they go and do something about it here
   shop:.2,      // shopping can wait: until here they only go when they feel like it (outings.js)
   share:{start:.3,bed:.2,clean:.15,fun:.2,table:.15}, // what makes them happy, adds up to 1
@@ -223,6 +226,28 @@ function air(){
   const h=POWER.bases.find(h=>h.g.on&&SUPPORT.air(h).make),a=h&&SUPPORT.air(h);
   return G.easy||!!a&&(a.free||a.make>a.use)
 }
+const eats=()=>base.it.some(q=>ITEMS[q.t].eat&&works(q));
+// a new game on its way to its first small town: nobody waits for happiness or for tomorrow, only for what there is to build
+const young=()=>G.fh>0&&COLONY.here&&COLONY.L.length<TUNE.town&&beds()>=COLONY.L.length&&has('clean')&&eats();
+/* What stands between this base and a small town, for the step `town` in guide.js: [a short line, the piece to build].
+   Always one thing to do, in the order it stops people from coming */
+function grow(){
+  const n=COLONY.L.length,free=beds()-n,make=(t,why)=>{
+    const L=short(t)?RK.map((k,i)=>[COST[t][i]-G.res[k],k]).filter(a=>a[0]>0).map(([v,k])=>`${v} more ${k}`).join(', ').replace(/, (?=[^,]*$)/,' and '):'';
+    return[L?`${why}. Gather ${L}`:why,t]
+  };
+  if(GUESTS.ask.length)return[coarse?'Tap the people button to say who moves in':'Press T to say who moves in',''];
+  if(BELL.trip)return['New people are on their way',''];
+  if(free<1)return make(ROUND.now('dorm'),`Next: a dorm. All ${beds()} beds are taken`);
+  if(!air())return make('oxygen','Next: an oxygen generator, for more air');
+  if(!has('clean'))return make(ROUND.now('bath'),'Next: a bathroom');
+  if(!eats())return make(ROUND.now('canteen'),'Next: a canteen');
+  if(!BELL.pads().length)return make('pad','Next: an arrivals dock');
+  if(GUESTS.yes.length)return[COLONY.night()?'They come in the morning. You can sleep until then':GUESTS.word(),''];
+  if(!GUESTS.larder())return base.food<GUESTS.TUNE.food?[`Next: food in store, ${Math.floor(base.food)} of ${GUESTS.TUNE.food}. Plant and pick more`,ROUND.farm()]:['Somebody will ask to move in soon',''];
+  if(!MORALE.boats())return[cheer(),''];
+  return[over()?'More people can come tomorrow':'Somebody will ask to move in soon','']
+}
 // what they lack for one more person
 function stops(){
   if(beds()<=COLONY.L.length)return'Everyone who comes needs a bed. Build one more and somebody new can come.';
@@ -329,5 +354,5 @@ const ABOUT={
   shops:'Clothes, toys and flowers. Shoppers pay you with something they found.'
 };
 const note=t=>ABOUT[t]?' '+ABOUT[t]:'';
-return{FULL,goal,dream,headline,TUNE,DOES,BONUS,works,free,use,enjoy,furnish,sample,find,seat,tick,happy,score,wants,word,all,beds,next,room,spare,came,step,load,note,has}
+return{FULL,goal,grow,young,dream,headline,TUNE,DOES,BONUS,works,free,use,enjoy,furnish,sample,find,seat,tick,happy,score,wants,word,all,beds,next,room,spare,came,step,load,note,has}
 })();
