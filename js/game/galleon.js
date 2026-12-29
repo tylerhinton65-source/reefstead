@@ -36,7 +36,7 @@ const got=()=>{const q=item();return!!q&&q.got};
 const home=()=>LOOT.made.has(ID);
 // in games with the packs, got means all ten of the ship's finds (js/parts.js), the relic among them
 const done=()=>G.tree>1&&TECH.tree()?TECH.all('galleon'):got();
-const carrying=()=>TECH.tree()?TECH.left()>0||!!TECH.ready():G.story&&got()&&!home();
+const carrying=()=>TECH.tree()?!!TECH.ready():G.story&&got()&&!home();
 
 /* the Jolly Roger, by how far each spot is from the edge of the drawing. x and y in metres from the middle of the skull.
    Gives how much of the spot is bone, and how much is the one gold tooth */
@@ -248,7 +248,6 @@ api.creak=()=>away<70?away*.35:1e9;
 api.taken=()=>{
   if(!TECH.all('galleon')||!TECH.tree())VOICE.say('relic');
   if(!TECH.tree()&&(!G.story||G.dev)){LOOT.made.add(ID);say('New in the build list, under Outside and Furniture: the everlight')}
-  else if(G.tree<2)say(`Take it to ${GEAR.benchAt()}`)
 };
 // the workbench asks this first. True: something was made
 api.bench=()=>{
@@ -262,11 +261,10 @@ api.bench=()=>{
   return true
 };
 api.goal=()=>{
-  const at=GEAR.benchAt();
   if(!carrying())return TECH.goal();
   const l=TECH.ready();
-  if(l)return[`Take the ${TECH.many(l)} ${PARTS[l].more} to ${at}`,60];
-  return[TECH.tree()&&G.tree>1?`Pick your showpiece at ${at}`:`Take the relic to ${at}`,60]
+  if(l)return[`Take the ${TECH.many(l)} ${PARTS[l].more} to ${TECH.HANDIN()}`,60];
+  return[`Take the relic to ${GEAR.benchAt()}`,60]
 };
 
 /* Dev mode: straight to the ship, looking at the hole in its side. */

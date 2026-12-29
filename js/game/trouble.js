@@ -4,7 +4,7 @@
    Each one works the same way: a warning, when E puts it right before anything happens. Then trouble, which E still puts right in
    two seconds, or a colonist does it. Nobody gets hurt and no building is lost.
    fuse: a fuse box on a wall sparks and the lights there flicker. If it blows, everything on that power goes dark.
-   clog: an oxygen generator rattles. If it stops, the base's oxygen sinks slowly (life.js), never below half a tank.
+   clog: an oxygen generator rattles. If it stops, the base's oxygen sinks slowly (life.js), but your own tank always gets half of the small one.
    current: a strong current is coming. Tie the building down and it holds. If not, it stops working, and mending costs a little. */
 const TROUBLE=(()=>{
 const TUNE={

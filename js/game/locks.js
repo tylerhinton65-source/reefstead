@@ -15,11 +15,9 @@ const badge=()=>{
   return b
 };
 function word(id){
-  const P=TECH.PACKS;
-  if(TECH.PICKS.some(p=>p.opens.includes(id)))return'Ancient tech';
   // only packs that are still closed: some pieces are locked for another reason first
-  const l=Object.keys(P).find(l=>!TECH.opened(l)&&(P[l].opens.includes(id)||l=='galleon'&&TABS.fun.indexOf(id)>0));
-  return NAMES[l]||(l?P[l].l:'Explore first')
+  const l=TECH.packOf(id);
+  return l&&!TECH.opened(l)?NAMES[l]||TECH.PACKS[l].l:'Explore first'
 }
 function mark(b,id,why){
   const c=document.createElement('div');
