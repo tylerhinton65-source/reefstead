@@ -606,7 +606,7 @@ add('pool','A pool at the bottom of the sea',{time:.42,px:1.5,sec:12,fov:74,asyn
   await settle(4,()=>D.p.copy(at));
   dolly(this,[[x+1.7,y+2.2,z+6.5],[x+1.3,y+2.15,z+6.1],[x+.9,y+2.1,z+5.6]],[[x+1.6,y+.6,z-1],[x+2,y+.6,z-1]])
 }});
-add('cinema','Movie night, 40 meters down',{time:.42,px:1.5,sec:12,fov:70,async set(){
+add('cinema','Movie night, 130 feet down',{time:.42,px:1.5,sec:12,fov:70,async set(){
   town(.42);
   await settle(3);
   const m=base.m.find(m=>m.use=='cinema'),[x,y,z]=middle(m);

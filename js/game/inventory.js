@@ -119,13 +119,14 @@ css.textContent=`#inv{position:fixed;inset:0;z-index:7;display:grid;place-items:
 #inv .pack{grid-template-columns:repeat(4,1fr)}#inv .cell.free{background:var(--well);box-shadow:inset 0 1px 4px #000c,0 1px #ffffff1c;border-radius:12px}
 #invB{display:flex;align-items:center;gap:10px}#invB small{font-size:15px;font-weight:600;color:var(--soft)}#invB small.full{color:var(--coral)}#inv #invH{margin-left:auto;min-height:32px;padding:2px 14px;font-size:14px}
 #invK{display:flex;align-items:center;justify-content:space-between}#inv #invK button{min-height:32px;padding:2px 14px;font-size:14px}
+#invN{display:flex;gap:6px;margin:0 auto 0 18px}#invN button{min-height:38px;padding:0 15px;font-size:15px}#inv .body.wide{display:block;min-height:min(420px,60vh)}#invL[hidden],#invQ[hidden]{display:none!important}
 #invL{padding:9px 16px 0;font-size:14px;line-height:1.2;color:var(--soft);background:#031a2380;border-top:2px solid #031a23}#inv #invQ{border-top:0;padding-top:7px}
 /* what the picked thing is: a card on the right, or under the things on a phone */
 #inv .body{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:0 18px;align-content:start}#inv .body>*{grid-column:1}
 #invT{grid-column:2!important;grid-row:1/9;align-self:start;position:sticky;top:0;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;border-radius:14px;font-size:15px;line-height:1.4;text-align:center;color:var(--soft);background:radial-gradient(70% 45% at 50% 28%,#59c8cf40,#59c8cf00),var(--well);box-shadow:inset 0 0 0 1px #8ff5e424}
 #invT img{width:170px;height:110px;object-fit:contain;filter:drop-shadow(0 6px 6px #00131b80)}#invT .art{display:grid;place-items:center;height:110px}#invT .art img{transform:scale(1.5)}#invT .art svg{width:80px;height:84px;fill:none;stroke:#7cc6ff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#invT p{margin:0}#invT b{display:block;margin-bottom:5px;font-size:20px;line-height:1.15;color:var(--ink)}#invT button{padding:0 14px;width:100%}
 #invR{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:7px}#invR span{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 10px;padding:7px 11px;border-radius:10px;background:var(--well)}#invR i{grid-row:1/3;width:17px;height:17px;clip-path:polygon(50% 0,100% 30%,86% 100%,14% 100%,0 30%);box-shadow:inset 6px 6px 0 -1px #ffffff59,inset -4px -5px 0 -1px #00131b59}#invR b{font-size:18px;line-height:1.1;font-variant-numeric:tabular-nums}#invR small{font-size:13px;color:var(--soft)}
-@media(max-width:560px){#inv{padding:6px}.cells{grid-template-columns:repeat(3,1fr)}#inv .pack .cell{min-height:84px;font-size:13px}#inv .pack .cell img{width:60px;height:44px}#invQ{grid-template-columns:repeat(4,1fr);padding:8px 10px}#invT .art{height:56px}#invT .art svg{width:46px;height:50px}#inv #invQ button{min-height:58px}#invQ kbd{display:none}#inv .body{display:block}#invT{position:static;min-height:0;margin-top:10px;flex-direction:row;flex-wrap:wrap;text-align:left;padding:10px 12px;gap:10px}#invT img{width:72px;height:50px}#invT p{flex:1 1 170px}#invT b{font-size:17px;margin:0}}
+@media(max-width:560px){#inv .plate{flex-wrap:wrap}#invN{order:3;width:100%;margin:0}#invN button{flex:1}#inv{padding:6px}.cells{grid-template-columns:repeat(3,1fr)}#inv .pack .cell{min-height:84px;font-size:13px}#inv .pack .cell img{width:60px;height:44px}#invQ{grid-template-columns:repeat(4,1fr);padding:8px 10px}#invT .art{height:56px}#invT .art svg{width:46px;height:50px}#inv #invQ button{min-height:58px}#invQ kbd{display:none}#inv .body{display:block}#invT{position:static;min-height:0;margin-top:10px;flex-direction:row;flex-wrap:wrap;text-align:left;padding:10px 12px;gap:10px}#invT img{width:72px;height:50px}#invT p{flex:1 1 170px}#invT b{font-size:17px;margin:0}}
 @media(max-height:480px){.cell{min-height:70px}.cell img{height:36px}#inv #invQ button{min-height:46px}#invQ span{display:none}#invQ img{height:32px}}`;
 document.head.append(css);
 const mk=(t,c,...x)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...x);return e};
@@ -138,7 +139,11 @@ row.id='invQ';
 shut.onclick=()=>toggle(false);
 const label=mk('div','','Quick slots along the bottom of your screen');
 label.id='invL';
-box.append(mk('div','plate',mk('h2','','Inventory'),shut),body,label,row);
+// two pages: what you have, and the markers on your screen (js/game/pins.js)
+let page='have';
+const tabs=mk('nav'),PAGES=[['have','What you have'],['pins','Markers']];
+tabs.id='invN';
+box.append(mk('div','plate',mk('h2','','Inventory'),tabs,shut),body,label,row);
 win.append(box);
 document.body.append(win);
 win.addEventListener('pointerdown',e=>{if(e.target==win)toggle(false)});
@@ -173,6 +178,20 @@ const press=(id,e)=>e.shiftKey&&THINGS[id].use?(THINGS[id].use(),draw()):choose(
 function draw(){
   if(win.hidden)return;
   sync();
+  tabs.replaceChildren(...PAGES.map(([k,n])=>{
+    const b=mk('button',page==k?'on':'',n);
+    b.setAttribute('aria-pressed',page==k);
+    b.onclick=()=>{page=k;pick=look=spot=null;body.scrollTop=0;draw()};
+    return b
+  }));
+  label.hidden=row.hidden=page=='pins';
+  body.classList.toggle('wide',page=='pins');
+  if(page=='pins'){
+    const y=body.scrollTop;
+    body.replaceChildren(PINS.page(draw));
+    body.scrollTop=y;
+    return
+  }
   const P=packed(),hand=mk('button',pick=='none'?'on':'',THINGS.none.n);
   hand.id='invH';
   hand.onclick=()=>choose('none');
@@ -275,6 +294,7 @@ function toggle(v=win.hidden,quietly){
     keysOff()
   }
   pick=look=spot=null;
+  page='have';
   win.hidden=!v;
   draw();
   if(!v&&!quietly&&!menuUp&&$('menu').hidden&&lastPtr=='mouse')lock()

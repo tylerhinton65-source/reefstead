@@ -294,7 +294,7 @@ function homeMark(){
   const k=Math.max(Math.abs(x)/(innerWidth<innerHeight?.76:.88),Math.abs(y)/.62,1);
   e.style.left=(x/k*.5+.5)*100+'%';
   e.style.top=(.5-y/k*.5)*100+'%';
-  e.textContent=`${b.t=='pod'?'Pod':b.t=='base'?'Base':'Air'} ${Math.round(d)} m`
+  e.textContent=`${b.t=='pod'?'Pod':b.t=='base'?'Base':'Air'} ${toFeet(d)}`
 }
 const NOGOAL=['',0]; // nothing to suggest: the goal line goes away
 function storyGoal(){

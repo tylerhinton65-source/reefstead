@@ -72,7 +72,7 @@ const other=(l,s)=>l.a==s?l.b:l.a;
 // what keeps a mine's glass from going home by itself, or ''
 function stuck(m){
   const S=city.b.filter(b=>b.t=='station'&&far(b,m)<=NEARBY);
-  if(!S.length)return`Swim by to take it, or build a monorail station within ${NEARBY} m, joined to one at home, and the train brings it.`;
+  if(!S.length)return`Swim by to take it, or build a monorail station within ${toFeet(NEARBY)}, joined to one at home, and the train brings it.`;
   const seen=new Set(S),Q=[...S];
   while(Q.length){
     const s=Q.shift();
