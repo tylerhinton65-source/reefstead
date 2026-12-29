@@ -808,7 +808,7 @@ function hold(){
   wall(-22,y,P.gun-.3,[[-1.6,1.6,3.6]]);
   wall(17,y,P.gun-.3,[[-1.6,1.6,3.6]]);
   // the great heap, spilling out through the hole
-  heap(3.4,y-.1,1.5,6.2,3.3,1,1.15);
+  heap(4.3,y-.1,-2.3,5.3,3.2,1,1.15); // clear of the foot of the stairs
   heap(-5.2,y-.1,-8,3.4,1.7);
   heap(-4.4,y-.1,11.5,3,1.5);
   onSand(20,3,0,0,0,()=>heap(0,-.05,0,5.6,1.35,1,1.5,0,[20,3]));
@@ -817,14 +817,14 @@ function hold(){
   onSand(18.5,-12,0,-.5,.35,()=>chest(0,.1,0,0,1.1,1,{in:0,free:1}));
   onSand(30,2.5,.4,2,1.2,()=>barrel(0,.4,0,1.1,{in:0}));
   chest(-6.2,y,2.4,1.2,1.3);chest(-5.6,y,-3.5,1.9,1.15);chest(-1.8,y,-13.5,.3,1.3);chest(1.6,y,13.8,2.8,1.2);
-  chest(4.8,y+2.38,-1.6,-.9,1.1,1,{rx:.14,free:1});
+  chest(5.5,y+1.85,-4.9,-.9,1.1,1,{rx:.14,free:1});
   for(const[x,z,q,a]of[[-6.4,-16.5,1.7,.2],[-4.4,-17.6,1.4,.7],[-6.2,-19.4,1.9,0],[5.6,-18.5,1.8,.4],[6.6,-15.6,1.3,1]]){crate(x,y,z,q,a);block(x,z,q,q,y,y+q,a)}
   crate(-6.3,y+1.9,-19.3,1.3,.5);
   for(const[x,z]of[[-6.8,6.4],[-7.4,7.8],[-6,8.2],[4.6,14.6],[5.8,13.4],[4.4,-14.4]]){barrel(x,y,z,1.25);block(x,z,1.2,1.2,y,y+1.6)}
   tilt(-1.5,y,8.6,0,.6,0,()=>{gold(lathe([[0,0],[.7,0],[.72,.2],[.3,.35],[.3,.6],[0,.6]],14));gold(ball(.6,14).scale(1,1.2,.8),0,1.3,0);gold(ball(.36,12),0,2.2,0);for(const s of[-1,1])gold(ball(1,10).scale(.15,.75,.35),s*.62,1.5,-.15,0,0,s*.4)}); // a golden bird
   stairs(0,10-(P.gun-y)*RUN/2,y,P.gun,1,2.4,IN,2);
   hang(-3,top3(P.gun)-1,-6,.42,{reach:13});hang(-3,top3(P.gun)-1,12.5,.42,{reach:12});
-  lamps.push({x:4,y:y+4.4,z:1.5,c:'#ffc35a',s:0,reach:13,k:1.5})
+  lamps.push({x:4.3,y:y+4.3,z:-2,c:'#ffc35a',s:0,reach:13,k:1.5})
 }
 function vault(){ // behind the hold, toward the stern: what the crew never got to spend
   const y=P.hold;
