@@ -8,7 +8,7 @@ multi:'Cuts iron, sand and copper loose. You have had it from day one.',
 // rooms
 domeS:'One small round room with a glass eye on top. Fills your air tank once it has power and oxygen.',
 domeM:'A round room with big windows under a glass eye. A good first home.',
-domeL:'A big round room, glass from the window sill up. Space for a real living room.',
+domeL:'A big round room under a glass roof, with walls to put furniture against. Windows can go in any of them.',
 domeF:'A glass farm dome with beds inside. Plant them, look after them, and pick what grows.',
 edentree:'A coral tree from the Hanging Gardens, for the sea floor.',
 edenpillar:'Tall pillar corals from the Hanging Gardens, for the sea floor.',
