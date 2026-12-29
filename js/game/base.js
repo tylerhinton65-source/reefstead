@@ -1318,6 +1318,7 @@ function baseStep(dt,t){
   if(growT>2){grow(growT);growT=0}
   const p=cam.position,less=closer();
   HOME.step(t);
+  KEEPSAKES.step(dt);
   SHOWS.step(t);
   FURNISH.step(dt);
   OUTSIDE.step(dt);
@@ -1476,6 +1477,7 @@ function partModel(t){
   if(DOME(t))SUPPORT.sample(g,t);
   if(SKYP(t))SKY.sample(g,t);
   if(PIECES[t]&&PIECES[t].kit)TOWN.sample(g,t);
+  if(ITEMS[t]&&ITEMS[t].sample)ITEMS[t].sample(g);
   if(ITEMS[t]&&ITEMS[t].grow){const B=cropB(t,ITEMS[t].tree?'orange':t=='plot'?'pumpkin':'tomato',3),m=new T.Mesh(B.a,mLeaf);g.add(m)}
   return g
 }

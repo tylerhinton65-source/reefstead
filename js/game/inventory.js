@@ -118,6 +118,7 @@ css.textContent=`#inv{position:fixed;inset:0;z-index:7;display:grid;place-items:
 /* the backpack: how many slots it has, and which are free */
 #inv .pack{grid-template-columns:repeat(4,1fr)}#inv .cell.free{background:var(--well);box-shadow:inset 0 1px 4px #000c,0 1px #ffffff1c;border-radius:12px}
 #invB{display:flex;align-items:center;gap:10px}#invB small{font-size:15px;font-weight:600;color:var(--soft)}#invB small.full{color:var(--coral)}#inv #invH{margin-left:auto;min-height:32px;padding:2px 14px;font-size:14px}
+#invK{display:flex;align-items:center;justify-content:space-between}#inv #invK button{min-height:32px;padding:2px 14px;font-size:14px}
 #invL{padding:9px 16px 0;font-size:14px;line-height:1.2;color:var(--soft);background:#031a2380;border-top:2px solid #031a23}#inv #invQ{border-top:0;padding-top:7px}
 /* what the picked thing is: a card on the right, or under the things on a phone */
 #inv .body{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:0 18px;align-content:start}#inv .body>*{grid-column:1}
@@ -232,7 +233,10 @@ function draw(){
       e.onclick=()=>show(k.name,k.txt,k.pic);
       W.append(e)
     }
-    L.push(mk('h3','','Keepsakes you found'),W)
+    const all=mk('button','','See the collection'),h=mk('h3','',`Keepsakes, ${K.length} of ${LOOT.keeps().length} `,all);
+    h.id='invK';
+    all.onclick=()=>KEEPSAKES.open();
+    L.push(h,W)
   }
   const y=body.scrollTop;
   body.replaceChildren(...L);
