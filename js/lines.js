@@ -10,7 +10,7 @@
    RULE (Tyler, Dec 26 2026): it must never sound like the computer in Subnautica. That one is cold, formal and reports facts.
    Ours is a person with a dry sense of humor who happens to be a building: it has opinions, feelings about crabs, and no arms.
    So never "welcome aboard" or "captain", not even as a joke (Tyler asked twice), and no "warning", "detecting" or "oxygen" as an opening, no survival tips.
-   Tyler asked for air warnings at 60, 30, 10 and 5 seconds and wrote them (Dec 27 2026): the first three say the time first, then stay in character.
+   Tyler asked for air warnings at 30, 10 and 5 seconds and wrote the first ones (Dec 27 2026; no word before 30, Dec 28): the first two say the time first, then stay in character.
    A warning says what is wrong and what helps in everyday words, then makes the joke. */
 const LINES={
 /* coming home */
@@ -60,11 +60,13 @@ start:[
   'Good morning, and welcome to your new home. No boss, no meetings, great view. I\'m Pam, and I\'ll help wherever I can.'
 ],
 /* warnings: useful first, funny second */
-airmin:[
-  'One minute of oxygen left. That\'s plenty, if you leave now.'
-],
 air:[
-  'Thirty seconds of oxygen. Up is a lovely direction.'
+  'Thirty seconds of oxygen. Up is a lovely direction.',
+  'Thirty seconds of oxygen. That\'s about one email. Time to go up.',
+  'Thirty seconds of oxygen. Whatever you\'re looking at, it\'ll wait.',
+  'Thirty seconds of oxygen. The fish make this look so easy. Up you go.',
+  'Thirty seconds of oxygen. There\'s plenty more at the top, and it\'s free.',
+  'Thirty seconds of oxygen. I counted twice. Let\'s head up.'
 ],
 airlast:[
   'Ten seconds remaining.'
@@ -166,7 +168,7 @@ moveit:[
   'If you don\'t like where something is, pick it up and move it. I do the same with my opinions.'
 ],
 signal:[
-  'Do you hear that? Something is humming, far out past the sand. It isn\'t me. I hum higher.'
+  'There\'s a beacon out past the sand, and it has been calling for a very long time. Go and have a look. It might be a clue about Atlantis.'
 ],
 goalcut:[
   'Right, let\'s start a colony. We need materials, so cut some loose with your multitool. Keep an eye on your oxygen. The surface refills it for free. Once our base makes its own, going inside will too. I don\'t have a desk for you, or a laptop...I guess that\'s what you wanted, right?'
@@ -217,13 +219,16 @@ goalhome:[
   'That\'s a very good find. Bring it home, and let\'s have a proper look at it together.'
 ],
 goalopen:[
-  'Look at you. You built a home, you found a shipwreck, and you came back in one piece. I think it\'s time we got you some help.'
+  'Look at this place. Air, food, and room to spare. I love our little chats, but I think it\'s time we got you some help.'
 ],
 goaljoin:[
-  'People will need somewhere to be. Add another room to your base. Pick one in your builder, and it snaps onto the side of the one you have.'
+  'The machines are doing the digging now. So let\'s give this place some room. Add another one to your base. It snaps onto the side of the one you have.'
 ],
 goalbeds:[
   'Nobody moves in without a bed. Fair enough, really. Put a few beds in your rooms, one for each person.'
+],
+goalmore:[
+  'One day, somebody is going to want to live here. They\'ll want a bed. Build a dorm, with room for six.'
 ],
 goaldock:[
   'Now build an arrivals dock on the sea floor, near your base. A boat stops up top and lowers people down to it in a diving bell. It\'s much nicer than it sounds.'
@@ -277,11 +282,27 @@ goalscooter:[
   'You found the plans for a scooter. Better than a company vehicle, although remember that time Sandra fell out of the golf cart at the company outing? Good times...anyway...back to work.'
 ],
 signalride:[
-  'Now that you have wheels, sort of, something is humming, far out past the sand. It isn\'t me. It might be worth checking into.'
+  'Now that you have wheels, sort of, there\'s a beacon out past the sand, calling to nobody. Go and have a look. It might be a clue about Atlantis.'
+],
+goalcarrier:[
+  'The base can look after itself for a while. There\'s another beacon, very far out on the sand. Whatever it is, it\'s big. Go and have a look.'
+],
+/* the Magpie: arriving, the first of the ten finds, and the last (parts… is said by js/game/tech.js) */
+goalrelic:[
+  'A pirate galleon. Of course it is. Have a look around the ship, and see if you can find any ancient technology or blueprints.'
+],
+partsfirst:[
+  'That\'s no pirate treasure. It\'s an ancient artifact, much older than the ship. Find all ten, and the Lost Cities Society will trade you new technology for them.'
+],
+partsall:[
+  'That\'s all ten. I\'m so impressed. Take them back to the boat, and we\'ll send them to the Lost Cities Society.'
+],
+packopen:[ // handed in, at any landmark
+  'The Lost Cities Society has your artifacts. The scientists are beside themselves. They sent you plans for new technology.'
 ],
 /* the relic from the galleon: taking it, and what the workbench makes of it */
 relic:[
-  'You found something that glows, on a sunken pirate ship, and picked it up. Good. Nothing bad has ever started like that.'
+  'That hum has been going for a very long time. You\'re the first one to pick up. Nicely done.'
 ],
 relichome:[
   'Your relic makes light forever, for free. Please don\'t tell the turbine. The turbine is sensitive.'
