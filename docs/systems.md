@@ -412,6 +412,9 @@ One goal at a time for a new game, in the goal line: the supply crate and the bu
 - Leaks, trouble, hunger and thirst go before it. It works in dev mode too.
 - All steps but those in `AWAY` are only on show within 140 m of home (`near` in `storyGoal`), so they don't follow you round a wreck. They come back when you do.
 - Tips on what to build next only show near home (`GUIDE.home`), and with nothing to suggest the goal line goes away. Once every landmark is found, `TOWN.dream` fills the empty line: what keeps the city from growing, then the next big building you don't have yet (`BIG` in `town.js`). How to ride a train is said once (`MONO.hinted`).
+- **A dark base comes first:** from the farm step on, a base without enough power makes the line say `Bring your power back`, with the kW it needs and makes (`dark` in guide.js). A step that is ticked off keeps the words you could read (`goodT`), not the ones after paying.
+- **One big thing per landmark:** the step `tower` after the Magpie, then `TOWN.headline` (`TOP`: monorail station, grand dome, shops) at home, before the way to the next landmark. Only a suggestion: it lets go after 15 minutes at home (`G.said.top…`), and the next marker stays on the screen.
+- **Markers** (`GUIDE.signal`): the deposits, the kelp silk and the trip home have one. During the other building steps the next landmark shows on the compass and the map only.
 - Saved as `gd`, only while there are steps left. Saves without it never see it; new games get it from `START_STORY`.
 
 ## Inside the rooms (`js/shell.js` shapes, `SHELLFX` in `js/game/graphics.js` light)
