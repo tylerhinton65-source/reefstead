@@ -579,6 +579,7 @@ api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;
   lawn(p);
   // the water takes on the mood of the place
   const r=Math.hypot(x,z),cold=o.on?CARRIER.calm(x,z)*(1-FLATS.calm(x,z)):0,k=ss(112,190,r)*(o.on?1:0)*(1-cold);weigh(x,z);let R0=0,G0=0,B0=0;for(let i=0;i<6;i++){R0+=W[i]*R[i].tint[0];G0+=W[i]*R[i].tint[1];B0+=W[i]*R[i].tint[2]}const port=o.on?Math.max(HARBOR.calm(x,z),BABYLON.calm(x,z)):0,at=o.on?Math.max(ATLANTIS.calm(x,z),port):0,dk=o.on?mix(mix(1,.2,ss(-22,-66,p.y)),1,at*.8):1,tr=mix(1,R0,k*(1-at))*dk,tg=mix(1,G0,k*(1-at))*mix(1,dk,.95),tb=mix(1,B0,k*(1-at*.4))*mix(1,dk,.85);mood(k);if(at>0)(port>0?lagoon:haven)(at);if(cold>0)chill(cold);for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value]){const l=LUM(c)*lean;c.r=mix(c.r,sea.r*l,sea.a);c.g=mix(c.g,sea.g*l,sea.a);c.b=mix(c.b,sea.b*l,sea.a);c.r*=tr;c.g*=tg;c.b*=tb}if(at>0){X.sun.color.lerp(GILT,at*.6);X.sun.intensity*=1+.5*at;for(const c of[X.scene.fog.color,X.U.uFog.value,X.U.uTop.value,X.U.uDeep.value])c.multiplyScalar(1-.4*at)}if(dk<1){X.U.uGlow.value*=1+(1-dk)*1.3;X.sun.intensity*=mix(1,dk,.85);X.hemi.intensity*=mix(1,dk,.6);X.U.uSun.value*=dk}if(k>0)X.scene.fog.density*=(1+k*(W[1]*.7+W[4]*.35)*(1-at))*(1-.78*at)*(1-.4*(o.on?GALLEON.calm(x,z):0));if(cold>0)X.scene.fog.density*=1-.42*cold;
+  if(o.on)waterEnds(x,z,at,cold);
   // fish and jellies move with you once you are far from home
   if(o.on&&r>120&&X.schools&&(inView-=dt)<0){inView=1.5;for(const s of X.schools)if(Math.hypot((s.x??s.cx)-x,(s.z??s.cz)-z)>s.R+85){const a=Math.random()*TAU;s.cx=x+S(a)*(s.R+38);s.cz=z+C(a)*(s.R+38);s.x=s.z=null;s.y=Math.max(p.y-4,hAt(s.cx,s.cz)+7)+Math.random()*9}for(const s of X.jelly){if(Math.hypot(s.x-x,s.z-z)>95){const a=Math.random()*TAU,d=50+Math.random()*30;s.x=x+S(a)*d;s.z=z+C(a)*d;s.y=hAt(s.x,s.z)+8+Math.random()*16}}}
   // air plants
@@ -588,6 +589,18 @@ api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;
   CHART.step(p,o.yaw||0);return ev};
 const e3=new T.Vector3;
 api.push=(p,ex=.5)=>{for(const c of near)for(const{o,q,h}of c.rocks){if(o.off)continue;const dx=p.x-o.x,dy=(p.y-o.y+(o.low||0))/h,dz=p.z-o.z,d=Math.hypot(dx,dy,dz),g=q+ex;if(d<g){const f=(g-d)/(d||1);p.x+=dx*f;p.z+=dz*f;p.y+=Math.max(0,dy*f*.7)}}};
+// the clear water ends some way from the landmark: [its middle, all clear up to, over by], as in its calm() (MURK in game/graphics.js)
+const CLEAR=[[BABYLON,260,450],[HARBOR,190,370],[ATLANTIS,285,440],[CARRIER,120,290],[GALLEON,110,270]];
+function waterEnds(x,z,at,cold){
+  let most=.02,b=null;
+  for(const q of CLEAR){
+    const k=q[0].calm(x,z);
+    if(k>most){most=k;b=q}
+  }
+  if(!b)return;
+  X.U.uClear.value.set(b[0].PLAN.at[0],b[0].PLAN.at[1],b[1],b[2]);
+  X.U.uMurk.value=1/(1-(b[0]==CARRIER?.42*cold:b[0]==GALLEON?.4*most:.78*at))
+}
 /* ---------- what the maps are made from. They are drawn in js/game/chart.js (the big one) and js/game/minimap.js ---------- */
 const MCOL=R.map(r=>col(r.map)),MSEA=col('#5fbfb4');
 // one dot of a map picture: the colour of the region, lighter on slopes that rise to the east. Dots go left to right, st metres apart
