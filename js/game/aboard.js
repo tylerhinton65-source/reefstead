@@ -1,7 +1,8 @@
 /* ---------- Life aboard: what your subs carry, and how they hold up ----------
    Survival only; the sandbox and dev mode keep every sub full and fresh.
    Nothing here can strand you. An empty battery means slow, a battered hull means no fast speed, and both
-   mend by themselves. Near the pod, a base or a building everything refills. Ore goes straight to your stores, so nothing is carried.
+   mend by themselves. Near the pod, a base or a building everything refills. Iron, sand and copper go straight to your stores;
+   what a sub carries from far away is in carry.js.
    Each sub keeps its own numbers in e.kit: {batt 0..1, hull 0..1}. Every one has a dry cabin that keeps your air full. */
 const ABOARD=(()=>{
 // run: seconds of normal driving on a full battery (0: pedals, never runs out)
