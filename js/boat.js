@@ -188,7 +188,7 @@ function decks(k){
     k.bx(.66,.36,.03,s*2.09,.67,DOORZ,SNOW,0,0,0,0,0);
     rb(k,.48,.17,.3,.03,s*1.99,.585,DOORZ-.17,TEAK,0,0,16)
   });
-  sheet(k,(u,v)=>{const z=mix(FWD-.02,7.1,v);return[mix(-1,1,u)*Math.max(.02,hull(z,deck(z))-.06),deck(z),z]},4,10,TEAK,16,-1);
+  sheet(k,(u,v)=>{const z=mix(FWD-.16,7.1,v);return[mix(-1,1,u)*Math.max(.02,hull(z,deck(z))-.06),deck(z),z]},4,10,TEAK,16,-1);
 }
 /* the wheelhouse: its big dark windows come down over the cabin's own, and lean with the windscreen.
    The dark glass is only there from the outside, so from the wheel and from below you see straight out */
@@ -222,14 +222,15 @@ function cabin(k){
   });
   // the windscreen: three panes, bowed forward
   const scr=(x,y,o=0)=>{const e=RAKE(y)+.16;return[x*wallX(e,y),y,e+.3*(1-x*x)+o]};
-  sheet(k,(u,v)=>scr(mix(-.97,.97,u),mix(1.74,2.56,v),.012),40,10,tint,21,1);
-  for(const[a,b,c,d]of[[-1,1,2.5,2.68],[-.36,-.31,1.74,2.52],[.31,.36,1.74,2.52]])for(const o of[1,-1])
-    sheet(k,(u,v)=>scr(mix(a,b,u),mix(c,d,v),o>0?.016:-.03),b-a>1?20:2,3,SNOW,0,o);
+  const foot=x=>1.66+.1*(1-(.96*x)**2); // it stands on the roof, which is lower at the sides
+  sheet(k,(u,v)=>{const x=mix(-.97,.97,u);return scr(x,mix(foot(x),2.56,v),.012)},40,10,tint,21,1);
+  for(const[a,b,c,d]of[[-1,1,2.5,2.68],[-.36,-.31,0,2.52],[.31,.36,0,2.52],[-1.006,-.95,0,2.6],[.95,1.006,0,2.6]])for(const o of[1,-1])
+    sheet(k,(u,v)=>{const x=mix(a,b,u);return scr(x,mix(c||foot(x),d,v),o>0?.016:-.03)},b-a>1?20:2,3,SNOW,0,o);
   // wipers
   k.fine(()=>{for(const x of[-.62,.02,.62]){const a=V(...scr(x,1.86,.03)),b=V(...scr(x+.2,2.3,.03));k.st(a.toArray(),b.toArray(),.008,DARK,5)}});
   // front face, back wall either side of the steps
   const fw=(u,y)=>[mix(1,-1,u)*wallX(front(y),y),y,front(y)];
-  sheet(k,(u,v)=>fw(u,mix(deck(FWD),top(front(1.6)),v)),6,3,SNOW,0,-1);
+  sheet(k,(u,v)=>fw(u,mix(deck(FWD),roofY(mix(1,-1,u)*(side(FWD)-.03),front(1.6))-.012,v)),14,4,SNOW,0,-1); // up into the curve of the roof
   both(s=>{
     sheet(k,(u,v)=>{const x=mix(.46,side(DOORZ)-.05,u),y=mix(SOLE,top(DOORZ)+.1*(1-(x/side(DOORZ))**2)+.01,v);return[s*x,y,DOORZ-.072*ss(1.5,1.7,y)]},10,6,SNOW,0,-s);
     rb(k,.075,top(-2)+.05-SOLE,.13,.02,s*.475,(top(-2)+.05+SOLE)/2,DOORZ-.02,WAL,0,0,29)
@@ -237,18 +238,19 @@ function cabin(k){
   roof(k,.1,1,SNOW,0,.07)
 }
 // the roof, with a gap over the steps. up is how high it sits, over how far it sticks out
-const HATCH=[DOORZ,-1.42,.47];
+const HATCH=[DOORZ,-1.42,.47],roofY=(x,z)=>top(z)+.1*(1-(x/(side(z)+.07))**2);
 function roof(k,up,s,c,kind,over){
-  const Z1=front(1.6)+over*.7,Y=(x,z)=>{const w=side(z)+over;return top(z)-.1+up+.1*(1-(x/w)**2)},X=z=>side(Math.min(z,FWD))-.06+(over&&mix(-.02,over,cl((z-2)/.25,0,1)));
+  const Z1=front(1.6)+over*.7,Y=(x,z)=>{const w=side(z)+over;return top(z)-.1+up+.1*(1-(x/w)**2)},X=z=>side(Math.min(z,FWD))-.06+(over&&mix(-.02,over,cl((z-1.6)/.18,0,1)));
   const z0=DOORZ-over;
   sheet(k,(u,v)=>{const z=mix(HATCH[1],Z1,v),x=mix(-1,1,u)*X(z);return[x,Y(x,z),z]},14,14,c,kind,-s);
   both(q=>sheet(k,(u,v)=>{const z=mix(z0,HATCH[1],v),x=q*mix(HATCH[2],X(z),u);return[x,Y(x,z),z]},5,3,c,kind,-s*q));
   if(over){
     // rounded edge all the way round
     const P=[];
-    for(let i=0;i<=12;i++){const z=mix(2.1,Z1,i/12);P.push(V(X(z),Y(X(z),z)-.015,z))}
-    const L=[...P,...P.slice().reverse().map(p=>V(-p.x,p.y,p.z))];
-    k.add(new T.TubeGeometry(new T.CatmullRomCurve3(L,false,'centripetal'),90,.03,7),SNOW,0,null,0);
+    for(let i=0;i<=12;i++){const z=mix(1.74,Z1,i/12);P.push(V(X(z),Y(X(z),z)-.015,z))}
+    const L=[...P,...[.75,.5,.25,0,-.25,-.5,-.75].map(q=>V(q*X(Z1),Y(q*X(Z1),Z1)-.015,Z1)),...P.slice().reverse().map(p=>V(-p.x,p.y,p.z))];
+    k.add(new T.TubeGeometry(new T.CatmullRomCurve3(L,false,'centripetal'),110,.03,7),SNOW,0,null,0);
+    both(q=>k.sp(.031,q*P[0].x,P[0].y,P[0].z,SNOW,0,1,1,1,10));
     {
       const y=top(-2)+.085,l=HATCH[1]-DOORZ+.12;
       both(q=>rb(k,.075,.075,l,.018,q*.475,y,(HATCH[1]+DOORZ-.1)/2,WAL,0,0,29));
@@ -263,7 +265,12 @@ function onRoof(k){
   const R=z=>top(z)+.1;
   k.fine(()=>{
     // grab rails
-    both(s=>{const X=z=>s*(side(z)-.22);k.pipe([[X(2.35),R(2.3)-.05,2.3],[X(2.4),R(2.4)+.08,2.42],[X(3),R(3)+.08,3],[X(3.7),R(3.7)+.07,3.7],[X(3.8),R(3.8)-.05,3.82]],.016,CHROME);k.st([X(3),R(3)-.05,3],[X(3),R(3)+.08,3],.013,CHROME,6)});
+    both(s=>{
+      const X=z=>s*(side(z)-.22),y=z=>roofY(X(z),z);
+      k.pipe([[X(2.35),y(2.35),2.35],[X(2.4),y(2.4)+.1,2.45],[X(3),y(3)+.11,3],[X(3.7),y(3.7)+.1,3.7],[X(3.8),y(3.8),3.8]],.016,CHROME);
+      k.st([X(3),y(3),3],[X(3),y(3)+.11,3],.013,CHROME,8);
+      for(const z of[2.35,3,3.8])k.cy(.032,.036,.014,X(z),y(z)+.004,z,CHROME,0,14)
+    });
     // herbs in a box behind the windscreen, and a skylight over the bed
     rb(k,.34,.17,1.1,.03,-.72,R(.6)+.06,.75,OAK,0,0,16);
     k.bx(.27,.02,1.02,-.72,R(.6)+.14,.75,'#4a3324',0,0,0,0,20);
@@ -278,15 +285,19 @@ function onRoof(k){
 function rails(k){
   // a steel rail that rises from the side decks and runs right round the bow
   const H=z=>.74*cl((z-.7)/1.5,0,1)**.7,P=(z,h)=>V(hull(z,sheer(z))-.05,sheer(z)+h,z);
+  // one bent tube from side to side, so it runs round the bow without a kink
+  for(const[q,a,r]of[[1,.7,.024],[.5,1.5,.014]]){
+    const L=[];
+    for(let i=0;i<=14;i++){const z=mix(a,6.95,i/14);L.push(P(z,H(z)*q+.03))}
+    k.add(new T.TubeGeometry(new T.CatmullRomCurve3([...L,V(0,sheer(7.1)+.74*q+.05,7.55),...L.slice().reverse().map(p=>V(-p.x,p.y,p.z))],false,'centripetal'),140,r,8),CHROME,0,null,2)
+  }
   both(s=>{
     const F=v=>[s*v.x,v.y,v.z];
-    for(const[q,a,r]of[[1,.7,.024],[.5,1.5,.014]]){
-      const L=[];
-      for(let i=0;i<=14;i++){const z=mix(a,7.05,i/14);L.push(V(...F(P(z,H(z)*q+.02))))}
-      L.push(V(0,sheer(7.1)+.74*q+.05,7.55));
-      k.add(new T.TubeGeometry(new T.CatmullRomCurve3(L,false,'centripetal'),70,r,8),CHROME,0,null,2)
+    for(const z of[1.5,2.5,3.5,4.5,5.4,6.2,6.85]){
+      const b=F(P(z,.03));
+      k.st(b,F(P(z,H(z)+.03)),.017,CHROME,8);
+      k.fine(()=>{k.cy(.036,.042,.016,b[0],b[1]+.006,b[2],CHROME,0,16);k.cy(.022,.028,.03,b[0],b[1]+.028,b[2],CHROME,0,12)}) // the foot it is bolted down by
     }
-    for(const z of[1.5,2.5,3.5,4.5,5.4,6.2,6.85])k.st(F(P(z,0)),F(P(z,H(z)+.02)),.017,CHROME,8);
     // cleats
     k.fine(()=>{for(const z of[-5.7,-2.2,.3])k.at(s*(hull(z,1)-.04),sheer(z)+.05,z,0,()=>{k.cy(.02,.03,.05,0,.01,0,CHROME,0,10);cap(k,.013,.14,0,.045,0,CHROME,PI/2)})})
   });
@@ -347,7 +358,7 @@ function shelter(k){
   k.fine(()=>{
     // a rail on the roof to hold on to
     both(s=>{
-      k.pipe([[s*1.6,R(1.6,0)-.02,-2.9],[s*1.6,R(1.6,0)+.09,-2.75],[s*1.6,R(1.6,0)+.09,.35],[s*1.58,R(1.6,0)-.02,.5]],.014,CHROME);
+      k.pipe([[s*1.6,R(1.6,0)-.02,-2.9],...[-2.78,-2.55,-1.9,-1,-.1,.2].map(z=>[s*1.6,R(1.6,0)+.09,z]),[s*1.6,R(1.6,0)+.075,.4],[s*1.58,R(1.6,0)-.02,.5]],.014,CHROME);
       for(const z of[-1.9,-1,-.1])k.st([s*1.6,R(1.6,0)-.03,z],[s*1.6,R(1.6,0)+.09,z],.011,CHROME,6)
     })
   });
@@ -636,12 +647,15 @@ function below(k){
     both(q=>skin(k,(u,v)=>{const z=mix(DOORZ,HATCH[1],v),x=q*mix(HATCH[2],w(z),u);return[x,Y(x,z)-.006,z]},8,8,'#f6eeda',0,[0,-1,0]))
   }
   // the wall over the pillows leans back with the front of the cabin, right up to the ceiling
-  sheet(k,(u,v)=>{const y=mix(LOW,top(END)+.06,v);return[mix(-1,1,u)*(y<deck(END)?sX(END,y):side(END)+.02),y,Math.min(END,front(y)-.06)]},16,24,CREAM,0,-1);
+  // two pieces: in one, the step between them pushed out through the side decks and the roof
+  sheet(k,(u,v)=>{const y=mix(LOW,deck(END)-.045,v);return[mix(-1,1,u)*sX(END,y),y,Math.min(END,front(y)-.06)]},16,14,CREAM,0,-1);
+  sheet(k,(u,v)=>{const q=mix(-1,1,u),y=mix(deck(END)-.05,top(END)-.03+.1*(1-q*q),v);return[q*(wallX(END,y)-.05),y,Math.min(END,front(y)-.06)]},16,10,CREAM,0,-1);
   steps(k);
   both(s=>{
     // tall lockers either side of the steps
-    const x=s*1.15,h=top(-1.2)-LOW-.02;
-    slab(k,1.38,h,.05,x,LOW+h/2,Z0-.02,SAGE);
+    const h=top(-1.2)-LOW-.02;
+    // narrower above the side deck, where the cabin's own wall stands further in
+    for(const[y0,y1,o]of[[LOW,.8,1.84],[.8,LOW+h,1.71]])slab(k,o-.46,y1-y0,.05,s*(o+.46)/2,(y0+y1)/2,Z0-.02,SAGE);
     slab(k,.05,h,1.3,s*.49,LOW+h/2,-1.86,CREAM);
     k.fine(()=>{
       door(k,.9,1.06,s*1.07,LOW+.66,Z0+.018,'#8fae9a','#7f9f8b');
