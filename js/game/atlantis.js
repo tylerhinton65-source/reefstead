@@ -21,6 +21,9 @@ const first=mRuin.onBeforeCompile;
 mRuin.onBeforeCompile=s=>{
   first(s);
   Object.assign(s.uniforms,{uL,uLc,uPulse,uFoot});
+  // how dim it is indoors is blended from corner to corner. One value for each triangle showed as rows of dark spikes
+  s.vertexShader=s.vertexShader.replace('void main() {','varying float vDk;\nvoid main() {').replace('vMk=vec3(','vDk=mk.x;vMk=vec3(');
+  s.fragmentShader='varying float vDk;float gDk;\n'+s.fragmentShader.replaceAll('vMk.x','gDk').replace('void main() {','void main() {\n gDk=vMk.x>.001?vMk.x:min(vDk,0.);');
   const LOOK=`
 uniform vec4 uL[${NL}];uniform vec3 uLc[${NL}];uniform float uPulse,uFoot;
 float gA,gB,gG,gZ; // how deep in a groove this dot is, how overgrown, how golden
@@ -115,7 +118,7 @@ void ruin(inout vec3 c){
       c*=.55+.6*sqrt(max(0.,1.-x*x*3.4));}
     else if(vU.x>3.5){float d=vU.x-4.;c*=.62+.4*sin(d*26.)*(1.-smoothstep(.2,.8,w));c=mix(c,vec3(.55,.33,.09),step(d,.2));}
     c*=.82+.3*fine;return;}
-  float ins=vMk.x<-.01?.3:1.;
+  float ins=mix(1.,.3,smoothstep(.0,.2,-gDk));
   vec3 base=c;
   c*=.72+.34*mid+.22*(fine-.5);
   if(!steel)c=mix(c,c*vec3(1.1,.95,.78),smoothstep(.45,.8,v3(vW*.33+20.))*.7);          // warmer veins
@@ -161,8 +164,8 @@ void ruin(inout vec3 c){
     vec3 q=plateAt(vU,plateOf());float e=min(q.x,q.y),far1=1.-smoothstep(.06,.5,px),raw=kd(55.)?1.:0.;
     c*=(raw>.5?1.:.93+.14*q.z);
     float r=v3(vW*.47+31.)*.5+mid*.3+fine*.2+(1.-raw)*far1*.07*(1.-smoothstep(.0,.16,e))+.05*max(0.,vUp);
-    float rust=smoothstep(mix(.60,.50,raw),mix(.70,.66,raw),r)*(vMk.x<-.01?.6:.95);
-    float run=(1.-abs(vUp))*smoothstep(.55,.8,v3(vec3(vW.x*2.6,vW.y*.22,vW.z*2.6)+60.))*(vMk.x<-.01?.35:.6);
+    float rust=smoothstep(mix(.60,.50,raw),mix(.70,.66,raw),r)*mix(.95,.6,smoothstep(.0,.2,-gDk));
+    float run=(1.-abs(vUp))*smoothstep(.55,.8,v3(vec3(vW.x*2.6,vW.y*.22,vW.z*2.6)+60.))*mix(.6,.35,smoothstep(.0,.2,-gDk));
     c=mix(c,c*vec3(.86,.58,.40),run);
     c=mix(c,mix(vec3(.13,.055,.03),vec3(.36,.17,.075),fine)*(.7+.6*mid),rust*.88);
     if(raw<.5)gA=.5*(1.-smoothstep(.006,.024,e))*(1.-smoothstep(.02,.16,px));}
@@ -174,8 +177,8 @@ void ruin(inout vec3 c){
     gB=smoothstep(.52,.74,mid*.5+big*.5+.2*vUp+.16*foot-.06*gA)*smoothstep(-.45,.35,vUp+foot*.5)*(kd(44.)?.55:kd(61.)?.6:kd(62.)||kd(63.)?.32:kd(42.)?.3:kd(50.)?.62*ins:steel?.38*ins:ins);
     c=mix(c,mix(vec3(.055,.13,.07),vec3(.20,.30,.09),fine)*(.8+.5*v3(vW*9.)),gB*.82);
     // crusts of living colour: rose, orange and violet
-    float cr=v3(vW*.42+41.),hue=v3(vW*.21+70.),sp=smoothstep(.665,.70,cr*.72+mid*.3+(fine-.5)*.22)*(kd(44.)||kd(49.)||kd(61.)||gZ>.5?.25:kd(47.)?.45:1.)*ins*(kd(50.)?.8:steel?.4:1.);
-    vec3 liv=hue<.44?vec3(.62,.15,.22):hue<.62?vec3(.74,.34,.1):vec3(.34,.17,.46);
+    float cr=v3(vW*.42+41.),hue=v3(vW*.21+70.)+(mid-.5)*.12+(fine-.5)*.05,sp=smoothstep(.665,.70,cr*.72+mid*.3+(fine-.5)*.22)*(kd(44.)||kd(49.)||kd(61.)||gZ>.5?.25:kd(47.)?.45:1.)*ins*(kd(50.)?.8:steel?.4:1.);
+    vec3 liv=mix(mix(vec3(.62,.15,.22),vec3(.74,.34,.1),smoothstep(.425,.455,hue)),vec3(.34,.17,.46),smoothstep(.605,.635,hue));
     c=mix(c,liv*(.55+.9*fine),sp*.7);
     if(near>.02&&!kd(49.)&&ins>.5){float b=kd(50.)||steel?barn(vU*7.):polyp(vW*.38);c=mix(c,vec3(.72,.68,.58)*(.45+.7*b),near*(kd(50.)||steel?smoothstep(.62,.78,v3(vW*.9+15.))*(1.-smoothstep(.012,.04,px)):smoothstep(.55,.75,v3(vW*1.1+15.)))*smoothstep(.25,.6,b)*.75);}
     // sand that settled on the floors
@@ -206,10 +209,10 @@ void ruin(inout vec3 c){
       // it is dim in the hall under the temple, so its own lamps show
       float hall=(1.-smoothstep(22.,23.3,length(vW.xz-vec2(${P.at[0].toFixed(1)},${P.at[1].toFixed(1)}))))*step(${(P.y+P.t1[1]-.1).toFixed(2)},vW.y)*step(vW.y,${(P.y+P.t2[1]-.6).toFixed(2)});
       if(vMk.y<44.5||kd(47.)||kd(49.))outgoingLight*=1.-.55*hall;
-      if(vMk.x<-.01)outgoingLight=max(vec3(0.),outgoingLight-diffuseColor.rgb*vMk.x*uGlow)*(1.+vMk.x); // indoors in the galleon
+      if(gDk<0.)outgoingLight=max(vec3(0.),outgoingLight-diffuseColor.rgb*gDk*uGlow)*(1.+gDk); // indoors in the galleon
       if(kd(53.))outgoingLight=mix(diffuseColor.rgb*mix(2.1,1.35,uDay)*(.9+.1*sin(uT*1.3+floor(vMk.z*50.))),vec3(.03,.025,.02),gA);
       else if(kd(46.)){float f=pow(1.-abs(dot(wn,vd)),2.),q=v3(vO*1.7+vec3(0.,-uT*.25,0.));outgoingLight=outgoingLight*.25+vColor.rgb*(.28+.7*q+1.5*f)*uPulse*mix(1.35,.95,uDay);}
-      else if(kd(56.))outgoingLight+=vec3(.10,.26,.32)*pow(1.-abs(dot(wn,vd)),2.5)*(vMk.x<-.01?.5:1.)*mix(.35,1.,uDay);
+      else if(kd(56.))outgoingLight+=vec3(.10,.26,.32)*pow(1.-abs(dot(wn,vd)),2.5)*(gDk<-.01?.5:1.)*mix(.35,1.,uDay);
       else if(kd(45.)){float w=.5+.5*sin(vU.x*.55-uT*1.6);outgoingLight=mix(outgoingLight*vec3(.9,.45,.4),vColor.rgb*(.62+.95*w*w)*uPulse,vU.y);}
       else if(kd(48.)){float a=h1(vec2(floor(vMk.z*50.),7.));float g=vU.y;outgoingLight+=mix(vec3(.02,.22,.22),vec3(.5,.26,.07),step(.6,a))*(.25+.9*(1.-g))*step(.3,a)*(.8+.2*sin(uT*.7+a*40.))*uPulse;}
       else for(int i=0;i<${NL};i++){vec3 L=uL[i].xyz-vW;float d=length(L),r=uL[i].w,q=max(0.,1.-d/r);if(i==0)q*=1.-.5*hall;

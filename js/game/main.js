@@ -584,7 +584,8 @@ async function start(d){
   FATHOM.ready=true;
   requestAnimationFrame(frame);
   thumbs();
-  LOBBY.load()
+  LOBBY.load();
+  NIGHT.wake()
 }
 const hot=window.claude&&window.claude.hot;hot&&hot.snapshot&&hot.snapshot(()=>menuUp?{}:dump());
 // Small handle for testing and tinkering from the console.
@@ -668,6 +669,7 @@ window.FATHOM={
   SHOTS,
   STILLS,
   CLIPS,
+  NIGHT,
   AQUA,
   podC,
   jelly,
