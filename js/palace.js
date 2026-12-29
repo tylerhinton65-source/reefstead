@@ -30,22 +30,26 @@ function podium(k){
 function shell(k){
   const w=[1.7,4.2,2],l=(...a)=>a.map(x=>[x,...w]),O={out:1};
   // great rooms
-  wall(k,[-W,D],[W,D],0,8.4,[[W,5.4,7.2],...l(4.5,9.5,14.5),...l(2*W-4.5,2*W-9.5,2*W-14.5),[W-7.5,1.7,4.2,2],[W+7.5,1.7,4.2,2]],O);
-  wall(k,[W,-D],[-W,-D],0,8.4,[[4,2.4,5,1.6],[9,2.4,5,1.6],...l(2*W-4.5,2*W-9)],O);
-  wall(k,[W,D],[W,-D],0,8.4,[...l(4,9,14,19,24,29),[36,3,5.4,1],[42,3,5.4,1]],O);
-  wall(k,[-W,-D],[-W,D],0,8.4,l(4,9.5,15,20,28,33,38,43),O);
+  wall(k,[-W,D],[W,D],0,8.4,[[W,5.4,7.2],...l(5.2,9.5,14.5),...l(2*W-5.2,2*W-9.5,2*W-14.5),[W-7.5,1.7,4.2,2],[W+7.5,1.7,4.2,2]],O);
+  wall(k,[W,-D],[-W,-D],0,8.4,[[5.6,2.4,5,1.6],[10.2,2.4,5,1.6],...l(2*W-5.3,2*W-9)],O);
+  wall(k,[W,D],[W,-D],0,8.4,[...l(5,9,14,19,24,29),[35.8,3,5.4,1],[41.2,3,5.4,1]],O);
+  wall(k,[-W,-D],[-W,D],0,8.4,l(5.6,9.5,15,20,28,33,38,42.6),O);
   // private rooms
   const v=[1.9,4.2,1.2],m=(...a)=>a.map(x=>[x,...v]);
   wall(k,[-W,D],[W,D],UP,7,[[W,3.4,5.6],...m(5,10,15,W-7.5,W+7.5,2*W-5,2*W-10,2*W-15)],O);
-  wall(k,[W,-D],[-W,-D],UP,7,[[4,2.4,4.8,1],[9,2.4,4.8,1],...m(W-6,W,W+6,2*W-4.5,2*W-9)],O);
-  wall(k,[W,D],[W,-D],UP,7,[...m(4,10,16,23,28),[36,3,5,1],[42,3,5,1]],O);
-  wall(k,[-W,-D],[-W,D],UP,7,m(4,9.5,17,22,27,33,38,43),O);
+  wall(k,[W,-D],[-W,-D],UP,7,[[5.6,2.4,4.8,1],[10.2,2.4,4.8,1],...m(W-6,W,W+6,2*W-5.4,2*W-9)],O);
+  wall(k,[W,D],[W,-D],UP,7,[...m(5,10,16,23,28),[35.8,3,5,1],[41.2,3,5,1]],O);
+  wall(k,[-W,-D],[-W,D],UP,7,m(5.6,9.5,17,22,27,33,38,42.6),O);
   // the stone ledges that run round it, with golden points along the top
   // flat piers stand between the windows: how far along each side
-  const PIERS=[[7.3,12.3,19.5,28.2,35.8,44.5,51.7,56.7],[6.7,21,32.5,39],[13,20,29,35,44,50],[6.7,12.3,24.5,30.5,35.5,40.5]];
+  const PIERS=[[7.3,12.3,19.5,28.2,35.8,44.5,51.7,56.7],[7,21,32.5,38.4],[12.6,20,29,35,44,50],[7.55,12.3,24.5,30.5,35.5,40.5]];
   for(const[i,[a,c]]of[[[-W,D],[W,D]],[[W,D],[W,-D]],[[W,-D],[-W,-D]],[[-W,-D],[-W,D]]].entries()){
     const x=(a[0]+c[0])/2,z=(a[1]+c[1])/2,L=Math.abs(a[0]-c[0])+Math.abs(a[1]-c[1]),r=Math.atan2(a[1]-c[1],c[0]-a[0]),X=x+S(r)*.3,Z=z+C(r)*.3;
-    for(const[y,h,d]of[[8.75,.6,1.7],[.2,.7,1.3],[16.45,.7,2.1]])blk(k,L+d-.4,h,d,X,y-(i%2)*.015,Z,PALE,0,r,0,.12,47);
+    for(const[y,h,d]of[[8.75,.6,1.7],[.2,.7,1.3],[16.45,.7,2.1]]){
+      // the lowest ledge leaves the front door open
+      if(!i&&y<1){const l=(L+d-.4)/2-3.15;for(const s of[-1,1])blk(k,l,h,d,X+s*(3.15+l/2),y,Z,PALE,0,r,0,.12,47)}
+      else blk(k,L+d-.4,h,d,X,y-(i%2)*.015,Z,PALE,0,r,0,.12,47)
+    }
     band(k,a,c,7.7,1,.46);band(k,a,c,15.5,1,.46);
     rail(k,[a[0]+S(r)*.2,a[1]+C(r)*.2],[c[0]+S(r)*.2,c[1]+C(r)*.2],ROOF);
     for(const e of PIERS[i]){const t=e-L/2,px=X+C(r)*t,pz=Z-S(r)*t;blk(k,1,16.2,.7,px,8.2,pz,PALE,0,r,0,.1,47)}
@@ -90,12 +94,17 @@ function crownOf(k){
   note((X,Y,Z)=>{const r=Math.hypot(X,Z-HALL[1]);if(Y<y||Y>y+8.4||r<R-.9||r>R+.7)return false;return!(open(Math.atan2(X,Z-HALL[1]))&&Y>y+1.2&&Y<y+6)},-13,13,-15,11)
 }
 function towers(k){
+  // the wide foot of a corner tower stays outside: it goes from the middle of one wall round to the middle of the other
+  const foot=(x,z,r)=>{
+    const e=Math.asin(1/(r*1.27)),in0=x<0?z<0?0:PI/2:z<0?-PI/2:PI; // where the quarter that is indoors starts
+    return[in0+PI/2-e,in0+TAU+e]
+  };
   for(const[x,z,h,r]of[[-W-1,D+1,31,4.3],[W+1,D+1,31,4.3],[-W-1,-D-1,43,5],[W+1,-D-1,43,5]]){
-    tower(k,x,z,h,r,Math.round(x+z*2+300),{blind:[Math.atan2(-x,-z*W/D),ROOF-3]});put(k,sweep([[r*1.5,-10],[r*1.35,-1.8]],0,TAU,small?14:28),DARK,40,x,0,z);post(x,z,r*1.42,-10,0)
+    tower(k,x,z,h,r,Math.round(x+z*2+300),{blind:[Math.atan2(-x,-z*W/D),ROOF-3],foot:foot(x,z,r)});put(k,sweep([[r*1.5,-10],[r*1.35,-1.8]],0,TAU,small?14:28),DARK,40,x,0,z);post(x,z,r*1.42,-10,0)
   }
   // lights that still burn in the tops of the towers, so the palace shows from far away
   for(const[x,z,h]of[[-W-1,D+1,31],[W+1,D+1,31],[-W-1,-D-1,43],[W+1,-D-1,43]])lamp(x,h-5,z,9,0,EMBER);
-  lamp(0,ROOF+19,HALL[1],22,0,EMBER);
+  lamp(0,ROOF+25,HALL[1],13,0,EMBER);
   // two small golden domes on the front corners of the roof
   for(const s of[-1,1])k.at(s*22,ROOF,14,0,()=>{
     for(let i=0;i<8;i++){const a=(i+.5)/8*TAU;pillar(k,S(a)*4.2,0,C(a)*4.2,.32,4.4)}
@@ -171,8 +180,8 @@ function banquet(k){
     if(i%2)for(let j=0;j<5;j++)k.sp(.14,x+S(j*1.3)*.27,1.68,z+C(j*1.3)*.27,['#d0713c','#c9a23c','#8c3340'][j%3],0,1,1,1,7);else shard(k,x,2.05,z,.09,.4,0,0,EMBER)}
   for(const z of[7.2,17.6])chandelier(k,x,8.4,z,2.6,1.7,EMBER,17);
   // the pictures the royal family ate under
-  k.at(-12.45,4.6,11,-PI/2,()=>mural(k,2.2,1));for(const z of[8,22])banner(k,-12.45,7.6,z-.2,-PI/2,1.6,4.6,WINE);
-  k.at(-24.6,4.7,.45,0,()=>mural(k,1.9,3));
+  k.at(-12.45,4.4,11,-PI/2,()=>mural(k,1.75,1));for(const z of[8,22])banner(k,-12.45,7.6,z-.2,-PI/2,1.6,4.6,WINE);
+  k.at(-21,4.9,.45,0,()=>mural(k,1.6,3));
   cupboard(k,-20.4,0,.4,0,2.6,2.6);for(let i=0;i<4;i++)jar(k,-30.6,0,2+i*1.1,.6+hash(i,2)*.3,i+11);
 }
 function kitchen(k){
@@ -215,7 +224,9 @@ function garden(k){
   k.add(new T.TorusGeometry(4.1,.12,5,small?20:40),GOLD,0,k.m(x,.84,z,PI/2),43);
   for(let i=0;i<(small?5:9);i++){const a=i*2.4,r=1.1+(i%3)*.9;grow(['gkelp','stag','fanc','kelp','anem'][i%5],x+S(a)*r,.5,z+C(a)*r,i%5==0?.75:1.3+hash(i,2),['#8c9e3d','#ff8a5c','#b98cff','#7f9a3c','#ff7fa6'][i%5])}
   for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,.25]]){const X=x+a*4.9,Z=z+b*6;turn(k,[[.7,0],[.9,.5],[.8,1],[.6,1],[0,.8]],X,0,Z,'#b98a6a',47,16);post(X,Z,.8,0,1);grow(a*b>0?'fern':'frill',X,.8,Z,2,a*b>0?'#7fa84a':'#ffc04d')}
-  for(let i=0;i<12;i++)grow('vine',i<6?31.3:20+(i-6)*2.2,ROOF-.3-(i%2)*7.6,i<6?-22+i*2.5:-23.3,1.1+hash(i,6)*1.4,i%2?'#7fa84a':'#93ad52',0,i<6?-PI/2:0);
+  // vines hang down from the edge of the roof, between the windows
+  for(const[i,z0]of[-9.2,-14.2,-14.9,-19.9].entries())grow('vine',31.25,ROOF-.05,z0,1.3+hash(i,6)*1.1,i%2?'#7fa84a':'#93ad52',0,-PI/2);
+  for(const[i,x0]of[20.2,23.8,24.5,28].entries())grow('vine',x0,ROOF-.05,-23.25,1.3+hash(i,9)*1.1,i%2?'#93ad52':'#7fa84a',0,0);
   bench(k,20.3,0,-18.4,2.4,PI/2);lamp(x,4,z,6,18,'#a8ffb0',2.6);shard(k,x,1.6,z,.4,2.2,0,0,'#8dffb8')
 }
 function stairsAll(k){
@@ -228,7 +239,7 @@ function stairsAll(k){
   // only the west side goes on up to the roof
   flight(k,-17.05,-12.3,-20.3,w,UP,ROOF,[1]);rail(k,[15.5,a+.2],[18.6,a+.2],UP);
   sconce(k,-12.4,5,-13,-PI/2);sconce(k,12.4,5,-20.4,PI/2);sconce(k,-12.4,UP+4,-5,-PI/2);sconce(k,12.4,UP+4,-5,PI/2);
-  for(const s of[-1,1])for(let i=0;i<3;i++)jar(k,s*(18-.2*i),UP,1.6-i,.6+.15*i,i+40)
+  for(const s of[-1,1])for(let i=0;i<3;i++)jar(k,s*[18,18.1,17.2][i],UP,[2.2,3.2,3.3][i],.6+.12*i,i+40)
 }
 
 /* ---------- private rooms ---------- */
@@ -252,17 +263,24 @@ function kingsRoom(k){
   cupboard(k,-20,y,4.45,0,3.4,3.6);disc(k,-13-.05+.6,y+3.2,10.4,-PI/2,1.2);
   table(k,-17.4,y,18.4,2.6,1.3,.95,WOOD);chair(k,-17.4,y,16.8,0,1.1);plate(k,-17,y+.95,18.4);cup(k,-18.2,y+.95,18.2);box(k,.7,.03,.5,-17.6,y+.97,18.5,'#e6d9b0',.01);
   // his armour still stands by the bed: a helmet, a trident and a shield
-  k.at(-24.6,y,5.6,.2,()=>{turn(k,[[.5,0],[.4,.15],[.1,.2],[.08,1],[.4,1.2],[.46,1.8],[.3,2.05],[0,2.1]],0,0,0,'#b08a4a',43);turn(k,[[.24,2.1],[.3,2.35],[.22,2.65],[0,2.75]],0,0,0);k.st([.9,0,0],[.9,3.4,0],.05,GOLD,6);for(const q of[-.24,0,.24])k.st([.9+q,3.1,0],[.9+q,3.9-(q?.15:0),0],.04,GOLD,5);k.st([.64,3.1,0],[1.16,3.1,0],.045,GOLD,5)});
-  chest(k,-24.4,y,21.8,PI);chandelier(k,-22,ROOF-.6,13,1.6,1.4);k.at(-31.5,y+4.5,11.5,PI/2,()=>mural(k,1.1,0))
+  k.at(-29.6,y,6,.8,()=>{turn(k,[[.5,0],[.4,.15],[.1,.2],[.08,1],[.4,1.2],[.46,1.8],[.3,2.05],[0,2.1]],0,0,0,'#b08a4a',43);turn(k,[[.24,2.1],[.3,2.35],[.22,2.65],[0,2.75]],0,0,0);k.st([.9,0,0],[.9,3.4,0],.05,GOLD,6);for(const q of[-.24,0,.24])k.st([.9+q,3.1,0],[.9+q,3.9-(q?.15:0),0],.04,GOLD,5);k.st([.64,3.1,0],[1.16,3.1,0],.045,GOLD,5)});
+  chest(k,-24.4,y,21.8,PI);chandelier(k,-22,ROOF-.6,13,1.6,1.4);k.at(-31.5,y+3.9,11.5,PI/2,()=>mural(k,.85,0))
 }
 function dressing(k){
   trim(k,-W,-10,-19,4,ROOF-.6,.95,'#a86a7a');
   const y=UP;carpet(k,-25.5,y,-3,6,6,TEAL);
   disc(k,-25.5,y+2.9,-9.5,0,1.6);table(k,-25.5,y,-8.6,3.6,1,.95);stool(k,-25.5,y,-7.2);
   for(let i=0;i<5;i++)turn(k,[[.12,0],[.16,.2],[.05,.32],[.07,.42],[0,.42]],-26.9+i*.62,y+.95,-8.8,['#4fb0a8',GOLD,'#b05a78'][i%3],i%3==1?43:47,8);
-  cupboard(k,-31.4,y,.5,PI/2,2.4,3.8);cupboard(k,-31.4,y,-4.5,PI/2,2.4,3.8);
-  // robes on a golden rail
-  k.st([-29,y+2.6,3.2],[-22.6,y+2.6,3.2],.06,GOLD,6);for(const x of[-29,-22.6])k.st([x,y,3.2],[x,y+2.75,3.2],.06,GOLD,6);for(let i=0;i<7;i++){const x=-28.5+i*.85;put(k,sweep([[.5,0],[.34,.9],[.3,1.6],[.36,2],[.1,2.3],[0,2.35]],0,TAU,small?6:10,{round:1}).scale(.75,1,.5),[WINE,TEAL,'#e6d9b0',NAVY,'#7a4a8c'][i%5],47,x,y+.25,3.2)}
+  cupboard(k,-31.4,y,.5,PI/2,2.1,3.8);cupboard(k,-31.4,y,-4.5,PI/2,2.1,3.8);
+  // robes on a golden rail, along the wall between the two doors
+  k.at(-20.15,y,-6.6,PI/2,()=>{
+    k.st([-2.6,2.6,0],[2.6,2.6,0],.06,GOLD,6);
+    for(const x of[-2.6,2.6])k.st([x,0,0],[x,2.75,0],.06,GOLD,6);
+    for(let i=0;i<6;i++){
+      const g=sweep([[.5,0],[.34,.9],[.3,1.6],[.36,2],[.1,2.3],[0,2.35]],0,TAU,small?6:10,{round:1}).scale(.75,1,.5);
+      put(k,g,[WINE,TEAL,'#e6d9b0',NAVY,'#7a4a8c'][i%5],47,-2.1+i*.84,.25,0)
+    }
+  });
   lantern(k,-25.5,ROOF-.6,-3,1.6,EMBER,14)
 }
 function childrensRoom(k){
@@ -313,7 +331,14 @@ function musicRoom(k){
   // drums, a lyre on the wall and seats to listen from
   for(const[x,z,s]of[[29.6,19.6,1],[30.4,17.8,.7]]){turn(k,[[.7*s,0],[.85*s,.5*s],[.7*s,1.1*s],[0,1.1*s]],x,y,z,WINE,47,16);k.add(new T.TorusGeometry(.72*s,.06,5,16),GOLD,0,k.m(x,y+1.08*s,z,PI/2),43)}
   for(let i=0;i<4;i++)bench(k,18.4+(i%2)*6,y,16.6-(i>1?2:0),3.4);
-  k.at(12.4,y+4,12,PI/2,()=>{for(const s of[-1,1])k.add(new T.TorusGeometry(.8,.08,5,14,2.4),GOLD,0,k.m(s*.55,0,.1,0,0,s>0?-1.2:PI-1.2),43);for(let i=0;i<5;i++)k.st([-.4+i*.2,-.7,.1],[-.4+i*.2,.7,.1],.015,'#efe8d6',3)});
+  k.at(12.45,y+3.5,12,PI/2,()=>{
+    // a lyre: a round sound box, two arms that curve up from it, a bar across, and the strings
+    k.sp(.62,0,-.62,.1,WOOD,0,1,.82,.32,small?10:18);k.add(new T.TorusGeometry(.2,.035,5,16),GOLD,0,k.m(0,-.55,.29),43);
+    for(const s of[-1,1])k.add(new T.TubeGeometry(new T.CatmullRomCurve3([[.42,-.42],[.82,-.02],[.72,.5],[.5,.86],[.62,1.24]].map(p=>new T.Vector3(p[0]*s,p[1],.12))),small?8:16,.07,6),GOLD,0,null,43);
+    k.st([-.74,.98,.14],[.74,.98,.14],.055,GOLD,6);for(const s of[-1,1])k.sp(.1,.62*s,1.27,.12,GOLD,0,1,1,1,8);
+    box(k,.5,.06,.1,0,-.86,.3,GOLD,.01,43);
+    for(let i=0;i<7;i++)k.st([-.21+i*.07,-.86,.34],[-.3+i*.1,.98,.2],.011,'#f3ead2',3)
+  });
   chandelier(k,22.4,ROOF-.6,13.6,1.7,2);sconce(k,31.6,y+4.2,11,-PI/2);k.at(12.5,y+4,20.4,PI/2,()=>mural(k,1.2,1))
 }
 function trophies(k){
@@ -325,7 +350,7 @@ function trophies(k){
     if(i==1){k.add(new T.TorusGeometry(.5,.2,8,20,5),'#d9c39a',0,k.m(x,y+1.96,-6.4,.3),47);k.add(new T.ConeGeometry(.24,1,10),'#d9c39a',0,k.m(x+.62,y+2.16,-6.4,0,0,-.4),47)}
     if(i==2)for(let j=0;j<6;j++)shard(k,x+S(j*1.05)*.2,y+1.68+.1*(j%3),-6.4+C(j*1.05)*.2,.13,.9,C(j)*.4,-S(j)*.4,['#c58bff','#7dfbe8'][j%2])}
   // a great jaw on the wall, and spears
-  k.at(31.66,y+3.4,-1.4,-PI/2,()=>{k.add(new T.TorusGeometry(1.3,.16,6,24,PI*1.5),PALE,0,k.m(0,0,.2,0,0,-PI*.25),47);for(let i=0;i<13;i++){const a=-PI*.2+i/12*PI*1.4;put(k,new T.ConeGeometry(.09,.36,5),'#fff8e6',47,C(a)*1.08,S(a)*1.08,.2,0,0,a+PI/2)}});
+  k.at(29.1,y+3.2,3.56,PI,()=>{k.add(new T.TorusGeometry(1.3,.16,6,24,PI*1.5),PALE,0,k.m(0,0,.2,0,0,-PI*.25),47);for(let i=0;i<13;i++){const a=-PI*.2+i/12*PI*1.4;put(k,new T.ConeGeometry(.09,.36,5),'#fff8e6',47,C(a)*1.08,S(a)*1.08,.2,0,0,a+PI/2)}});
   for(let i=0;i<5;i++)k.st([20+i*.4,y,3.4],[20.3+i*.4,y+3.6,3.5],.04,i%2?GOLD:WOOD,5);
   lantern(k,25.5,ROOF-.6,-2,1.6,EMBER,13)
 }
@@ -342,7 +367,7 @@ function cellar(k){
   // an old storeroom, a bed of crystals that broke through the floor
   for(let i=0;i<10;i++){const a=i*2.4,r=.4+.32*i;shard(k,-26+S(a)*r,y+.7,14+C(a)*r,.26+.12*(i%3),1.7+hash(i,3)*1.9,C(a)*.3,-S(a)*.3,'#b98cff')}lamp(-26,y+2.4,14,9,17,'#b98cff',3.6);
   rubble(k,-26,14,8,4.4,.8,y);
-  for(let i=0;i<5;i++)jar(k,-10+i*1.3,y,22-(i%2),.9+.3*hash(i,2),i+52,i==3);for(const[x,z,r]of[[-2,20,.4],[-14,20.4,-.5]])chest(k,x,y,z,r);
+  for(let i=0;i<5;i++)jar(k,i<3?-5+i*1.3:-13.2+(i-3)*1.4,y,22.6-(i%2)*.8,.9+.3*hash(i,2),i+52,i==3);for(const[x,z,r]of[[-2,20,.4],[-14,18.6,-.5]])chest(k,x,y,z,r);
   for(const[x,z]of[[-8,-10],[-8,15],[-26,-8]])lantern(k,x,-.8,z,1.4,EMBER,17)
 }
 function boathouse(k){
