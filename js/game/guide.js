@@ -156,15 +156,16 @@ const STEPS=[
     tip:()=>/^Make/.test(now().say())?benchTip():`For ${RIDE}, your scooter`},
 
   {id:'signal',in:7,done:()=>MAGPIE.got()||found()>0||far(ship())<CLOSE,k:()=>1-far(ship())/600,
-    say:()=>'Follow the strange signal'+LEAKS.way(ship().x,ship().z),
-    tip:()=>'It is the purple mark. Come up for air'},
+    say:()=>'Swim to the beacon'+LEAKS.way(ship().x,ship().z),
+    tip:()=>'Look for clues about Atlantis'},
   // with several things to find in the ship, js/game/tech.js says how many and where to look
-  {id:'relic',in:7,done:()=>MAGPIE.got()||!old()&&GEAR.open&&!G.dev,k:()=>TECH.seek()[1],
-    say:()=>seek()[0]+(shown>100&&!found()?LEAKS.way(relic().x,relic().z):''),
-    tip:()=>found()?seek()[1]:shown>45?'Try the captain\'s cabin, at the back':'Swim in through the hole in her side'},
+  // all of them in one go (Tyler, Dec 28 2026). Going home early is fine too: that opens the colony, and `back` asks for the rest later
+  {id:'relic',in:7,done:()=>TECH.all('galleon')||old()&&MAGPIE.got()||!old()&&GEAR.open&&!G.dev,k:()=>TECH.seek()[1],
+    say:()=>far(ship())>CLOSE*1.6?'Collect artifacts from the Magpie'+LEAKS.way(ship().x,ship().z):seek()[0],
+    tip:()=>shown>600&&found()&&shown%40>20?'Or go home, and come back for the rest':found()?seek()[1]:shown>45?'Try the captain\'s cabin, at the back':'Swim in through the hole in her side'},
   {id:'home',in:7,done:()=>GEAR.open&&!MAGPIE.carrying(),
-    say:()=>MAGPIE.goal()&&MAGPIE.carrying()?MAGPIE.goal()[0]+(D.boat?'':wayHome()):'Take your find home'+wayHome(),
-    tip:()=>''},
+    say:()=>MAGPIE.goal()&&MAGPIE.carrying()?MAGPIE.goal()[0]+(D.boat?'':wayHome()):'Take your artifacts home'+wayHome(),
+    tip:()=>TECH.ready()?'For the Lost Cities Society':''},
 
   // from here on you get help
   {id:'join',in:8,want:ROOMS1,done:()=>base.m.length>1||COLONY.here,wait:240,
@@ -209,8 +210,8 @@ const STEPS=[
     say:()=>{const o=ore();return make('mine',`Build a mine on the ${o.k} deposit`+LEAKS.way(o.x,o.z))},
     tip:()=>hint('mine','Then you can stop cutting ore')},
   {id:'back',in:10,done:()=>old()||TECH.all('galleon'),k:()=>TECH.seek('galleon')[1],wait:1200,
-    say:()=>far(ship())<CLOSE*1.6?seek()[0]:`Search the galleon: ${found()} of ${TECH.finds('galleon').length} found`+LEAKS.way(ship().x,ship().z),
-    tip:()=>far(ship())<CLOSE*1.6?seek()[1]:'All of them open bigger buildings and a small sub'}
+    say:()=>far(ship())<CLOSE*1.6?seek()[0]:`Collect artifacts from the Magpie: ${found()} of ${TECH.finds('galleon').length}`+LEAKS.way(ship().x,ship().z),
+    tip:()=>far(ship())<CLOSE*1.6?seek()[1]:'The Lost Cities Society trades them for new technology'}
 ];
 // where the next mine goes: the nearest deposit of something you don't mine yet
 const ore=()=>{
@@ -380,7 +381,7 @@ const wants=k=>want().includes(k);
 const shelf=()=>{const w=want()[0];return w?Object.keys(TABS).find(k=>TABS[k].indexOf(w)>0):''};
 // where to go, for the heading strip and the maps
 const signal=()=>!on()?null:id=='signal'||id=='relic'||id=='back'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&!GEAR.inBase()&&!TECH.target()&&podB()?podB():null;
-const sign=()=>id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':'Strange signal';
+const sign=()=>id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':id=='relic'?'Magpie':'Beacon';
 
 /* ---- saves: `gd` is only there while there are steps left ---- */
 const dumpG=()=>on()?{gd:{s:id,c:cut,v:2}}:{};

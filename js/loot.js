@@ -117,10 +117,10 @@ const full=b=>pieces(b.id)>=b.n;
 api.label=()=>tgt?tgt.d.t=='box'?'Open':tgt.d.t=='relic'?'Take the relic':tgt.d.t=='part'?'Take it':tgt.d.t=='print'?'Take blueprint':'Take keepsake':'';
 api.open=()=>{const q=tgt;if(!q||q.got)return false;q.got=true;tgt=null;const d=q.d;mark(q);
   if(d.t=='box'){X.give(d.g);X.sound('note');toast(d.kind=='shell'?'Giant shell':d.kind=='chest'?'Sea chest':'Supply case',goods(d.g)[0].toUpperCase()+goods(d.g).slice(1)+'. A little drone takes it home for you.');X.send(q.x,q.y+.4,q.z)}
-  else if(d.t=='relic'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,20,.5);MAGPIE.taken();TECH.taken(q,'The humming relic','Warm, very old, and certainly not made by pirates. It stopped humming when you picked it up. It seems pleased.')}
-  else if(d.t=='part'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,14,.4);TECH.taken(q,d.name,d.txt)}
+  else if(d.t=='relic'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,20,.5);MAGPIE.taken();TECH.taken(q,'The humming relic')}
+  else if(d.t=='part'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,14,.4);TECH.taken(q,d.name)}
   else if(d.t=='print'){const b=BP.find(b=>b.id==d.id),n=pieces(b.id);X.sound(full(b)?'place':'note');q.g.visible=false;X.bubble(q.x,q.y,q.z,8,.3);toast(b.name,full(b)?`That is the last piece. ${X.story()?`Make it at ${GEAR.benchAt()}`:`${api.hint()} to make it`}.`:`Blueprint piece ${n} of ${b.n}. ${b.txt}`);badge()}
-  else{const k=KEEP[d.id];X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,8,.3);toast(k.name,k.txt)}
+  else{const k=KEEP[d.id];X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,8,.3);toast(k.name,k.txt+KEEPSAKES.news())}
   X.changed();return true};
 /* Made at a workbench, on the boat or in the base, with the rest of your gear (Tyler, Dec 28 2026: "so i need a crafter to make the commuter").
    js/game/gear.js shows them there. The old sandbox has no workbench, so there the journal still makes them. */
@@ -167,14 +167,20 @@ const ICON={scooter:'M8 32h34a10 10 0 0 1 0 20H8zM20 32V18h16v14M50 36h6M50 48h6
 function draw(){const{nav,main}=el,T3=[['print','Blueprints'],['keep','Keepsakes'],['note','Notes']];nav.replaceChildren(...T3.map(([k,n])=>{const b=mk('button','',n);b.setAttribute('aria-pressed',tab==k);b.onclick=()=>{tab=k;draw()};return b}));const x=mk('button','x','Close');x.onclick=()=>api.toggle(false);nav.append(x);const L=[];
   if(tab=='print')for(const b of BP){const n=pieces(b.id),a=mk('article'),on=api.made.has(b.id),known=n>0;a.className=on?'done':known?'':'none';a.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 64 68" fill="none" stroke="${known?'#7cc6ff':'#5f8289'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[b.id]}"/></svg>`);a.append(mk('h3','',known?b.name:'Unknown blueprint'),mk('p','',known?b.txt:'Look for glowing blue sheets.'));const r=mk('div','pc');
       if(on)r.append(mk('span','','Made. You have it with you.'));else{for(let i=0;i<b.n;i++)r.append(mk('i',i<n?'on':''));r.append(mk('span','',`${n} of ${b.n} pieces`))}a.append(r);if(!on&&full(b)){if(X.story())r.append(mk('span','',`Make it at ${GEAR.benchAt()}`));else{const bt=mk('button','go','Make it');bt.style.gridColumn='2';bt.onclick=()=>{api.make(b.id);draw()};a.append(bt)}}L.push(a)}
-  else if(tab=='keep'){for(const id in KEEP){const q=items.find(q=>q.d.t=='keep'&&q.d.id==id),a=mk('article',q&&q.got?'':'none');if(q&&q.got){const i=new Image;i.src=shot(id,KEEP[id].mk);i.alt='';a.append(i,mk('h3','',KEEP[id].name),mk('p','',KEEP[id].txt))}else{a.insertAdjacentHTML('beforeend','<svg viewBox="0 0 64 64" fill="none" stroke="#7fa6ad" stroke-width="4" stroke-linecap="round"><path d="M24 26a8 8 0 1 1 11 7c-3 1.500-3 3-3 6M32 48v.5"/></svg>');a.append(mk('h3','','Not found yet'),mk('p','',({wreck:'Aboard the Cold Comfort, a sunken aircraft carrier north-east of home.',outpost:'Somewhere at Outpost 7.',ring:'Near the Listening Ring.',bones:'Under Old Grandfather\'s ribs.',galleon:'Aboard the Greedy Magpie, a sunken galleon in the Long Sands.'})[q&&q.where]||(wilds()&&q?`Out in ${WILDS.R.find(r=>r.id==q.where)?.name||'the wilds'}.`:'Hidden around the reef.')))}L.push(a)}}
+  else if(tab=='keep')L.push(KEEPSAKES.page()); // js/game/keepsakes.js
   else{const F=PLACES.items.filter(q=>q.got);if(!F.length)L.push(mk('p','full','No notes yet. Little brass canisters hold them, at the old places around the reef.'));for(const q of F){const a=mk('article','full');a.style.gridTemplateColumns='1fr';a.append(mk('h3','',q.name),mk('p','',q.txt));L.push(a)}}
   if(tab=='keep'){const t=TECH.list();if(t)L.push(mk('p','full',t))}
   const bx=items.filter(q=>q.d.t=='box');const s=mk('p','full',`${bx.filter(q=>q.got).length} of ${bx.length} crates opened, ${items.filter(q=>q.got&&q.d.t=='print').length} of ${items.filter(q=>q.d.t=='print').length} blueprint pieces, ${items.filter(q=>q.got&&q.d.t=='keep').length} of ${Object.keys(KEEP).length} keepsakes, ${PLACES.items.filter(q=>q.got).length} of ${PLACES.items.length} notes.`);s.style.fontWeight=600;main.replaceChildren(s,...L)}
 // for the inventory: gear you made, and keepsakes you found with their pictures
 api.gear=()=>BP.filter(b=>api.made.has(b.id)).map(b=>({id:b.id,name:b.name,txt:b.txt,icon:ICON[b.id]})); // where each is worn: js/game/wear.js
 api.kept=()=>items.filter(q=>q.got&&q.d.t=='keep').map(q=>({name:KEEP[q.d.id].name,txt:KEEP[q.d.id].txt,pic:shot(q.d.id,KEEP[q.d.id].mk)}));
+// the same for the collection (js/game/keepsakes.js): every keepsake, found or not
+api.keeps=()=>items.filter(q=>q.d.t=='keep').map(q=>({id:q.d.id,got:q.got,where:q.where,name:KEEP[q.d.id].name,txt:KEEP[q.d.id].txt}));
+api.shot=id=>shot(id,KEEP[id].mk);
+api.model=id=>mesh(id,KEEP[id].mk);
+api.show=t=>{tab=t;api.toggle(true)};
+api.loads=0; // goes up with every game that is opened
 api.dump=()=>({v:2,got:items.filter(q=>q.got).map(q=>q.key),made:[...api.made]});
-api.load=d=>{d=d||{};const g=new Set(d.got||[]);api.made.clear();for(const m of d.made||[])api.made.add(m);if(d.got&&!d.v)api.made.add('scooter'); // everyone had the scooter before it was a blueprint
+api.load=d=>{api.loads++;d=d||{};const g=new Set(d.got||[]);api.made.clear();for(const m of d.made||[])api.made.add(m);if(d.got&&!d.v)api.made.add('scooter'); // everyone had the scooter before it was a blueprint
   for(const q of items){q.got=g.has(q.key);q.a=q.got?1:0;mark(q)}X.recall();tgt=null;calc();badge()};
 return api})();

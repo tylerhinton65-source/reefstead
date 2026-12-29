@@ -3,7 +3,7 @@
    - Air: each generator with power supports OXYGEN people, however many rooms there are. While it runs, the base's oxygen level climbs
      bit by bit, and it sinks slowly when it stops. Your own tank fills to the top as soon as one runs, and half your first tank before that.
    - Water: a filter waters every bed on the same power, however far off. Drinking is in needs.js.
-   - Food: a farm dome comes with four empty beds. Planting, tending and picking are in farming.js.
+   - Food: a farm dome comes with four empty beds. Planting and picking are in farming.js.
    Nothing here can hurt you: a base without them is still dry and safe. Bases from saves made before this (G.easy) keep their air for free. */
 const SUPPORT=(()=>{
 const CROP=['wheat','tomato','corn','tomato'],HEAD=.7; // what grows in the domes of the finished city and in pictures, and how far along it is

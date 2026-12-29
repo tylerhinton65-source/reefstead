@@ -28,13 +28,14 @@ const COST={
 const AIR=300; // seconds of air in the first tank. New games start with a smaller one (gear.js)
 const AIRBY=2;   // how close to the pod or a room you must be to breathe from it
 const givesAir=b=>(b.t=='pod'||b.t=='airplant')&&POWER.on(b);
-const LOWAIR=()=>Math.min(90,airMax()*.5); // the first warning: a minute and a half, or half of a small tank
+const LOWAIR=()=>Math.min(90,airMax()*.5); // from here on the dial is yellow: a minute and a half, or half of a small tank
 const clock=s=>{s=Math.max(0,Math.ceil(s));return(s/60|0)+':'+(s%60+'').padStart(2,'0')};
 // G.res is the one shared pool: everything gathered or dug goes straight in, everything built comes out of it
 const G={story:false,res:{iron:0,sand:0,copper:0,glass:0,pearl:0,silk:0},spent:{},air:AIR,tgt:null,grab:false,pulse:false,cool:0,fire:0,warn:0,out:0,said:{}};
-/* What a rock gives and how fast it comes back (Tyler, Dec 28 2026: slower, "so i have to explore out of the base a bit").
-   Rocks near home hold 2, the ones further out 3. They were 3 everywhere, back after 240 seconds and 40 m away. */
-const ROCK={home:55,back:900,far:75};
+/* What a rock gives and how fast it comes back. Rocks on the home reef hold 2, the ones out in the wilds 3 (Tyler, Dec 28 2026: slower,
+   "so i have to explore out of the base a bit", then "like 50% or 60% harder to get"). They were 3 everywhere, back after 240 seconds and
+   40 m away, and there were twice as many round home (C in `ores`). Reckoned for one diver: 12 minutes of gathering up to the first ship, now 19. */
+const ROCK={home:112,back:900,far:75};
 const fullOf=o=>o.k!='glass'&&Math.hypot(o.x,o.z)<ROCK.home?2:3;
 // a bigger base holds a little more air, but not in the first hour: 90 seconds, or 2:30 with the bigger tank (Tyler)
 const airMax=()=>GEAR.firstAir()+LOOT.n.air+(GEAR.open?5:0)*Math.min(city.b.length-(SHIP.b?0:1)+(SOLO?base.m.length:0),15);
@@ -66,8 +67,8 @@ let gotT;const got=t=>{$('got').textContent=t;$('got').style.opacity=1;clearTime
 const ores=(()=>{
   const L=[],add=(k,x,z,s)=>DEPOSITS.at(x,z,3)||L.push({k,x,z,y:H(x,z),s,r:hash(x,z)*6.3,hp:fullOf({k,x,z}),back:0});
   [['iron',10,7],['iron',-11,9],['iron',4,-14],['sand',12,-6],['sand',-5,14],['sand',-14,-4],['copper',23,11],['copper',-21,-15],['copper',5,27],['iron',17,17],['sand',20,-12],['iron',-18,18]].forEach(a=>add(a[0],a[1],a[2],1));
-  // how many, and between which distances from home. Copper was 62 from 30 m on: new players kept running out of it
-  const C={iron:[78,16,104],sand:[66,16,92],copper:[84,18,100]};
+  // how many, and between which distances from home. Copper starts close by: new players kept running out of it. Twice as many until Dec 28 2026
+  const C={iron:[39,16,104],sand:[33,16,92],copper:[42,18,100]};
   for(const k in C){
     const[n,a,b]=C[k];
     let c=0;
@@ -256,7 +257,7 @@ function survive(dt){
   }
   else{
     if(G.dev)G.air=mx;else G.air-=dt*LOOT.n.use;
-    if(G.air<=LOWAIR()&&G.warn<1){G.warn=1;SOUND.warn();say(`${clock(G.air)} of air left. ${SHIP.b?base.it.some(q=>q.t=='oxygen')?'The surface or your base':'The surface':'Your pod, your base or the surface'} refills it.`)}
+    // no word before 30 seconds (Tyler, Dec 28 2026). The dial turns yellow at LOWAIR
     if(G.air<=30&&G.warn<2){G.warn=2;SOUND.warn();say('30 seconds of air left')}
     if(G.air<10&&G.warn<3){G.warn=3;SOUND.warn();say('Ten seconds of air left')}
     if(G.air<=0)blackout()
