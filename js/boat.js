@@ -6,7 +6,7 @@
 const BOAT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,V=(x,y,z)=>new T.Vector3(x,y,z),mix=(a,b,t)=>a+(b-a)*t,cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const{Kit,hash,blade,C:{COR,TEA,YEL}}=MODELS,{pill,cush,mug}=ROOMS.bits,{rb,cap,tip,pot,greens,hollow,knob,maker,helmet,lamplight}=POD.bits;
-const NAVY='#1d4654',CREAM='#f3ead6',WHITE='#f4f1e8',TEAK='#b98a5a',OAK='#b98350',WAL='#80502f',BRASS='#d9a441',CHROME='#c3cdd0',DARK='#26343a',LINEN='#e9dfcb',SAGE='#7d9a86',BRICK='#c4623f',OCHRE='#dd9b45',WARM='#ffdfa8',GLOW='#ffc56b',ROPE='#cdb588',HULL='#10243d',KEELC='#17212c',LINE='#d2212e',TINT='#0d1820',SNOW='#f7f8f6';
+const NAVY='#1d4654',CREAM='#f3ead6',WHITE='#f4f1e8',TEAK='#b98a5a',OAK='#b98350',WAL='#80502f',BRASS='#d9a441',CHROME='#c3cdd0',DARK='#26343a',LINEN='#e9dfcb',SAGE='#7d9a86',BRICK='#c4623f',OCHRE='#dd9b45',WARM='#ffdfa8',GLOW='#ffc56b',ROPE='#cdb588',HULL='#10243d',KEELC='#22313f',FIN='#2d3f4e',LINE='#d2212e',TINT='#0d1820',SNOW='#f7f8f6';
 
 /* ---------- the lines of the hull ---------- */
 const KEEL=-1.15,BACK=-6.2,SOLE=.5,LOW=-.45,DOORZ=-2.5,FWD=4.7; // deck at the back, floor below, where the cabin starts and ends
@@ -128,7 +128,7 @@ function shell(k){
     sheet(k,(u,v)=>at(u,mix(W,1,v),s,.022),60,2,SNOW,0,-s);
     sheet(k,(u,v)=>at(u,W,s,.022*v),60,1,SNOW,0,s);
     sheet(k,(u,v)=>on(low(u,red(u)+.075*v,.007)),60,1,LINE,21,-s);
-    sheet(k,(u,v)=>on(low(u,KEEL+(-.1-KEEL)*v*v)),46,9,KEELC,21,-s);
+    sheet(k,(u,v)=>on(low(u,KEEL+(-.1-KEEL)*v*v)),46,12,KEELC,0,-s);
     // a steel strip to rub against the dock, and the white top edge
     for(const[t,r,c,g]of[[W,.017,CHROME,2],[1,.04,SNOW,21]])k.add(new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:22},(_,i)=>V(...at(i/21,t,s,.025)))),60,r,7),c,0,null,g);
     sheet(k,(u,v)=>{const z=mix(BACK,7.15,u),x=hull(z,sheer(z));return[s*mix(Math.max(0,x-.13),x+.04,v),sheer(z)+.03,z]},46,1,SNOW,0,s);
@@ -154,14 +154,32 @@ function shell(k){
   for(const x of GATE)rb(k,.05,.62,.14,.02,x,.8,BACK+.05,SNOW,0,0,0);
   k.sign('OUT OF OFFICE',1.7,-.62,.78,BACK-.016,PI,'#f0d48a',HULL);
   // keel, rudder, propeller, stem
-  k.bx(.14,.34,8.6,0,KEEL-.08,.2,KEELC,0,0,0,0,21);
-  k.bx(.07,.85,.5,0,-.95,BACK+.1,KEELC,0,0,0,0,21);
-  k.pipe([[0,KEEL,5.3],[0,-.8,6.3],[0,0,nose(0)+.01],[0,sheer(7.2)+.05,nose(1.33)+.03]],.04,HULL);
-  k.cy(.06,.06,1.1,0,-.98,BACK+.95,BRASS,0,12,PI/2);
+  k.add(new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:25},(_,i)=>{const a=i/12-1,y=KEEL+(SOLE-KEEL)*a*a;return V(Math.sign(a)*hull(BACK,y),y,BACK)})),60,.022,7),(x,y)=>y<-.1?KEELC:HULL,0,null,0);
+  // a fin along the keel: it grows out of the bow, is deepest near the back and ends in a slope
+  const deep=z=>.42*ss(5.4,-2.6,z),thick=.055,Zf=v=>-4.15+.5*v;
+  both(s=>sheet(k,(u,v)=>{const z=mix(Zf(v),5.4,u);return[s*mix(.13,thick,Math.sqrt(v)),KEEL+.06-(deep(z)+.06)*v,z]},30,6,FIN,0,-s));
+  sheet(k,(u,v)=>{const z=mix(Zf(1),5.4,u);return[mix(-thick,thick,v),KEEL-deep(z),z]},30,1,FIN,0,1);
+  sheet(k,(u,v)=>[mix(-1,1,u)*mix(.13,thick,Math.sqrt(v)),KEEL+.06-(deep(Zf(v))+.06)*v,Zf(v)],1,6,FIN,0,1);
+  // the shaft comes out behind it, through a bracket, to the propeller, with the rudder in its stream
+  const P0=[0,KEEL-.07,-4.06],P1=[0,KEEL-.3,-5.42];
+  k.st(P0,P1,.032,CHROME,12);
+  k.fine(()=>{
+    k.bx(.035,.34,.13,0,KEEL-.13,-5.12,FIN,0,0,0,0,0);
+    k.cy(.06,.06,.2,0,KEEL-.255,-5.12,FIN,0,16,PI/2-.18);
+    tip(k,0,P1[1],P1[2],.18,0,()=>{
+      k.cy(.05,.066,.17,0,0,-.03,BRASS,0,18,PI/2);
+      k.sp(.05,0,0,-.115,BRASS,0,1,1,1.3,14);
+      for(let i=0;i<4;i++){const a=i*PI/2+.3,o=k.o;k.o=o.clone().multiply(k.m(0,0,0,0,0,a));k.add(new T.SphereGeometry(1,16,10),BRASS,0,k.m(0,.165,0,0,.6,0,.085,.14,.012),2);k.o=o}
+    })
+  });
+  const rud=(u,v)=>[.045*S(Math.pow(u,.6)*PI),mix(KEEL+.1,KEEL-.66,v),mix(-5.72-.06*v,-6.17+.07*v,u)];
+  both(s=>sheet(k,(u,v)=>{const q=rud(u,v);q[0]*=s;return q},12,4,FIN,0,s));
+  sheet(k,(u,v)=>{const q=rud(u,1);q[0]*=mix(-1,1,v);return q},12,1,FIN,0,-1);
+  // the stem
+  k.pipe([[0,KEEL+.06,6.18],[0,-.8,nose(-.8)-.02],[0,0,nose(0)+.01],[0,sheer(7.2)+.05,nose(1.33)+.03]],.04,HULL);
 }
 function platform(k){
   rb(k,3.7,.09,.86,.12,0,.08,BACK-.44,TEAK,0,0,16);
-  both(s=>k.st([s*1.45,.04,BACK-.75],[s*1.3,-.55,BACK-.02],.03,CHROME,8));
   k.fine(()=>{
     // the ladder you climb in by
     both(s=>k.pipe([[.93+s*.2,.12,BACK-.55],[.93+s*.2,.72,BACK-.62],[.93+s*.2,.72,BACK-.86],[.93+s*.2,.1,BACK-.93],[.93+s*.2,-1.15,BACK-1.02]],.022,CHROME));
@@ -566,7 +584,7 @@ function aft(k){
 
 /* ---------- the gear rack beside the workshop ----------
    Teak rails over the cool box. A plan hangs there for each thing the workshop can make; once it is made, the thing itself
-   hangs there while you are aboard and you wear it in the water. The names are the ones GEAR uses */
+   hangs there for good: if it came and went with you, it popped up as you climbed aboard. The names are the ones GEAR uses */
 const RACK=[2.12,-3.95],HUNG={
   tank:[-.36,1.36,k=>{
     cap(k,.075,.34,0,-.27,.09,YEL);k.cy(.024,.03,.05,0,-.035,.09,BRASS,0,14);k.to(.028,.008,0,.0,.09,DARK,0,PI/2,0,TAU,14);
@@ -590,7 +608,7 @@ const PLANS={ // white lines on a blue sheet
   builder:[[-.02,.03,.02,.03],[-.02,-.055,.02,-.055],[-.02,.03,-.02,-.055],[.02,.03,.02,-.055],[-.012,.015,.012,.015],[-.012,-.01,.012,-.01],[0,.03,0,.06]]
 };
 const RACKED=Object.entries(HUNG).flatMap(([id,[x,y,f]])=>[
-  {at:[RACK[0]-.035,y,RACK[1]+x],mk:onRack(x,y,f),an(o){o.visible=made(id)&&typeof D!='undefined'&&!!D.in}},
+  {at:[RACK[0]-.035,y,RACK[1]+x],mk:onRack(x,y,f),an(o){o.visible=made(id)}},
   {at:[RACK[0]-.035,y,RACK[1]+x],mk:onRack(x,y,k=>tip(k,0,-.12,.02,.06,0,()=>{
     k.bx(.17,.21,.004,0,0,0,'#2a62a6',0,0,0,0,0);
     for(const[a,b,c,d]of[[-.075,.095,.075,.095],[-.075,-.095,.075,-.095],[-.075,-.095,-.075,.095],[.075,-.095,.075,.095]])k.st([a,b,.003],[c,d,.003],.0012,'#9cc4ee',4);
@@ -1033,6 +1051,11 @@ const B={
     // the home below is lit by its own lamps, painted into the colours
     const a=k.A.p.length,b=k.B.p.length,from=[k.A,k.B].map(q=>({p:q.p.length,i:q.i.length}));
     dry(k,()=>k.fine(()=>below(k)));
+    // nothing below deck may come out through the hull, so what does is pushed back in
+    for(const[q,i]of[[k.A.p,a],[k.B.p,b]])for(let j=i;j<q.length;j+=3){
+      const w=hull(q[j+2],q[j+1])-.07;
+      if(q[j+1]<.8&&Math.abs(q[j])>w)q[j]=Math.sign(q[j])*Math.max(0,w)
+    }
     lamplight(k.A,a,0,0,0,LAMPS,LOW);
     lamplight(k.B,b,0,0,0,LAMPS,LOW);
     settle(k,from)
