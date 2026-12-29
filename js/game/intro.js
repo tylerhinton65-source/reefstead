@@ -25,6 +25,7 @@ ui.hidden=true;
 ui.innerHTML=`<div id="ofRed"></div><div id="ofDot"></div><div id="ofUse"></div><div id="ofBig" aria-hidden="true"></div>
 <div id="ofBar" hidden><b>Keeping it together</b><i><u></u></i><span></span></div>
 <ul id="ofList" class="metal small" hidden></ul><div id="ofGoal" class="metal small" hidden></div>
+<div id="ofWay" class="metal small" hidden><i></i><b>Go here</b><span></span></div>
 <div id="ofSay" role="status" hidden><b></b><span></span></div><div id="ofFade"></div><div id="ofCard"></div>
 <button id="ofSkip" class="steel" hidden></button>`;
 document.body.append(ui);
@@ -184,7 +185,7 @@ function build2(n){
   sea.un.uSD.value.set(...q.sun[0]).normalize();
   root.add(sea.sea,sea.sky);
   sea.sea.position.y=sea.sky.position.y=-UP;
-  air=SHIP.model.clone(true);
+  air=FARAWAY.copy(SHIP.model);
   air.position.set(...q.BOATAT);
   air.rotation.set(0,q.BOATRY,0);
   air.traverse(o=>{if(o.isSprite||o.isPoints)o.visible=false}); // lamps don't glow by day
@@ -612,24 +613,26 @@ function*drive(){
   DRIVE.start(air,places.pier);
   Object.assign(me,{yaw:DRIVE.at.h+PI,pit:-.08,jx:0,jy:0});
   go.motor=1;
+  go.there=0;
   if(folk.dealer)Object.assign(folk.dealer,{wave:clock+12,mood:[1,.7,0,0]});
   yield*wait(.7);
   $('ofFade').className='';
-  goal(coarse?'Drive out to sea. Slide left or right to steer':'Drive out to sea. A and D to steer, W to go faster');
+  goal(coarse?'Drive to the gold light. Slide left or right to steer':'Drive to the gold light. A and D to steer, W to go faster');
   yield*wait(3.2);
   SOUND.play('tune');
   show('Radio','Kssshhh...');
   yield*wait(1.1);
-  let n=0;
   for(const i in OFFICETALK.radio){
     yield*says(OFFICETALK.radio[i],1,null,'Radio');
-    yield*wait(.7);
-    if(++n==2)goal('')
+    yield*wait(.7)
   }
+  yield*until(()=>DRIVE.at.there||DRIVE.at.t>75);
   yield*thinks('A hum. Five million dollars. No meetings.',2.6);
   yield*wait(.6);
   yield*black();
   go.motor=0;
+  $('ofWay').hidden=true;
+  goal('');
   DRIVE.stop()
 }
 function*play(){
@@ -838,6 +841,7 @@ function end(){
 function halt(){
   on=false;
   if(DRIVE.on)DRIVE.stop();
+  $('ofWay').hidden=true;
   back=null;
   it=null;
   fx.of=null;
@@ -954,6 +958,21 @@ function helm(dt){
   me.z=va.z;
   focus=null
 }
+// the sign over the gold light: how far, and an arrow at the edge of the screen when you look somewhere else
+function waySign(){
+  const e=$('ofWay'),a=DRIVE.at;
+  if(a.there&&!go.there){go.there=1;goal('You made it');SOUND.play('ding')}
+  if(e.hidden=a.t<1.5||!!a.there)return;
+  va.set(DRIVE.SPOT[0],UP+4+a.d*.035,DRIVE.SPOT[1]).applyMatrix4(cam.matrixWorldInverse);
+  const back=va.z>-1,s=innerHeight/2/Math.tan(cam.fov*PI/360)/Math.max(1,-va.z),W=innerWidth/2-Math.min(90,innerWidth*.17);
+  const x=back?Math.sign(va.x||1)*W:clamp(va.x*s,-W,W),y=back?0:clamp(-va.y*s,-innerHeight*.2,innerHeight*.12);
+  const side=back||Math.abs(va.x*s)>W?Math.sign(x):0;
+  e.style.transform=`translate(-50%,-100%) translate(${(innerWidth/2+x).toFixed(1)}px,${(innerHeight/2+y).toFixed(1)}px)`;
+  const t=side<0?'left':side>0?'right':'';
+  if(e.dataset.to!=t)e.dataset.to=t;
+  const d=Math.max(5,Math.round(a.d/5)*5)+' m';
+  if(e.lastChild.textContent!=d)e.lastChild.textContent=d
+}
 function walk(dt){
   const f=clamp((K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)+me.jy,-1,1),r=clamp((K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+me.jx,-1,1),s=Math.sin(me.yaw),c=Math.cos(me.yaw);
   wish.set(c*r-s*f,0,-s*r-c*f);
@@ -1042,6 +1061,7 @@ function step(dt){
   const fov=(innerWidth<innerHeight?80:68)-punch*punch*16;
   if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
   cam.updateMatrixWorld();
+  if(DRIVE.on)waySign();
   // light: fluorescent, and it flickers when you shout
   const f=flick>0&&Math.sin(clock*47)*Math.sin(clock*31)>.1?.35:1;
   U.uSun.value=0;

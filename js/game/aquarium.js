@@ -438,7 +438,7 @@ async function film(minutes,o={}){
       else word=' It has no sound, because this computer can\'t pack it.';
       const b=LONGFILM.file([pic,ear]);
       api.last=b;
-      if(o.save)o.save(b);else SHOTS.save(b,'Gone to Atlantis - Aquarium.mp4');
+      if(o.save)o.save(b);else SHOTS.save(b,'Oceanova - Aquarium.mp4');
       word='Your video is ready. Look in Downloads if you weren\'t asked where.'+word
     }else word='Stopped, and nothing was saved.'
   }catch(e){
@@ -446,7 +446,7 @@ async function film(minutes,o={}){
     word='The video failed: '+(e.message||e);
     // an hour's work is not thrown away for its last minute
     if(pic&&pic.seconds>5){
-      SHOTS.save(api.last=LONGFILM.file([pic]),'Gone to Atlantis - Aquarium.mp4');
+      SHOTS.save(api.last=LONGFILM.file([pic]),'Oceanova - Aquarium.mp4');
       word+='. What was filmed before that is saved, without sound.'
     }
   }finally{

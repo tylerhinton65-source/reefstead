@@ -193,7 +193,7 @@ const plain=(time=.42)=>{
   load({v:1,story:1,time,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,told3:1,hello:1,kit:1});
   swim()
 };
-const ADBOARDS=['bill','billt']; // Tyler, Dec 28: no Soggy Puffs in the promo, so nothing with ads
+const ADBOARDS=['bill','billt','mbill']; // Tyler, Dec 28: no Soggy Puffs in the promo, so nothing with ads
 const town=(time=.42,skip=['mjerry'])=>{
   // the one square farm dome in there becomes a round one, like in a new game
   const old=SHOWCASE.TOWNS.flat().find(m=>m[0]=='farmdome');
@@ -723,8 +723,24 @@ LIST.push({name:'Your city at night',no:18,px:1.5,sec:14,async set(){
 /* ---- the short trailer (Tyler, Dec 29 2026): one small base, more room under the ore, and landmarks only from the inside ---- */
 const again=(name,o)=>LIST.push({...LIST.find(S=>S.name==name),no:19,next:1,...o});
 again('Gathering by hand',{name:'Gathering, with room for words',tilt:.3});
-again('Fire glass by the lava',{name:'Fire glass, with room for words',tilt:.3});
-again('The first dome',{name:'One small base, noon to dusk',sec:4.75,steps:[0,1,2,3,4,5,6,7],dusk:.783,wide:4});
+again('The first dome',{name:'One small base, noon to dusk',sec:5.75,steps:[0,1,2,3,4,5,6,7],dusk:.783,wide:4});
+// low over a coral garden, then up, and there is the whole city behind it (Tyler, Dec 29: "show the city and the reef")
+LIST.push({name:'The reef, then the city',no:19,next:1,px:1.5,sec:4.5,garden:3,aside:-6,async set(){
+  const TIME=SUNSET-.02;
+  this.time=TIME;
+  town(TIME);
+  const q=this.aside,o=GARDENS[this.garden],l=Math.hypot(o.x+24,o.z),dx=(-24-o.x)/l,dz=-o.z/l;
+  const at=(d,w,u)=>{
+    const x=o.x+dx*d-dz*w,z=o.z+dz*d+dx*w;
+    return[x,H(x,z)+u,z]
+  };
+  this.pose=flight([at(-18,q,2.3),at(-13.5,q,4.6),at(-9,q,8.6)],[at(4,q*.4,2.6),at(16,0,5.5),[-24,11,0]],this.sec,.6);
+  D.p.set(...at(-18,q,2.3));
+  await settle(7)
+},each(t){
+  hold(this.time);
+  if(t>.7&&!this.sub){this.sub=1;FLYBY.swoop()}
+}});
 const inside=(name,go,where,P,L)=>LIST.push({name,no:19,next:1,sec:2.5,async set(){
   plain(.42);
   go();
@@ -741,7 +757,7 @@ const ship=q=>GALLEON.toWorld(...q).toArray();
 inside('Inside the Magpie, the treasure',()=>MAGPIE.go(),ship,[[-2.6,6.9,13.5],[-3.3,6.3,8.5]],[[.2,5,-4],[1.2,4.8,-5]]);
 const deck=q=>CARRIER.toWorld(...q).toArray();
 inside('Inside the carrier, the hangar',()=>FLATTOP.go(),deck,[[2,15.5,-26],[1,14.6,-15]],[[0,13.5,8],[0,13,14]]);
-inside('Inside the library',()=>RUINS.go(),books,[[2,4,15],[-3,7,13],[-7,10,10]],[[0,12,-3],[0,14.5,-2]]);
+inside('Inside the library',()=>RUINS.go(),books,[[1.5,3.6,10.5],[-2.5,7.5,9.5],[-5.5,11,8]],[[0,12,-3],[0,14.5,-2]]);
 const temple=([a,y,b])=>local(ATLANTIS,[[a,b,y]])[0];
 inside('Under the crystal',()=>RUINS.go(),temple,[[10,24,15],[5,24.5,10]],[[0,31,0],[0,32,0]]);
 
@@ -898,7 +914,7 @@ async function film(which,live,to){
       show('Finishing the file');
       const S=LIST[which[0]],name=LIST[which.at(-1)].no==S.no?`${S.no} ${S.name}`:'new shots',b=await q.done();
       api.last=b;
-      save9(b,`Gone to Atlantis - ${name}.mkv`);
+      save9(b,`Oceanova - ${name}.mkv`);
       end='The video is ready. You are back in your own game.'
     }else end='You are back in your own game.'
   }catch(e){
@@ -908,7 +924,7 @@ async function film(which,live,to){
     // the shots before it are fine, so they are saved
     if(!to&&q&&q.safe>FPS)try{
       q.back();
-      save9(await q.done(),'Gone to Atlantis - first shots.mkv');
+      save9(await q.done(),'Oceanova - first shots.mkv');
       end+='. The shots before it are saved.'
     }catch(e){console.error(e)}
   }finally{

@@ -100,6 +100,8 @@ function stone(k,x,z,r,flat,turn,c,n){
   k.add(g,(px,py,pz)=>py<r*flat*.05?SOOT:c,0,k.m(x,r*flat*.4,z,0,turn),8)
 }
 function make(v){
+  // what only lies on the ground, as [fine part?, first corner, last corner, x, z, how wide]. Each vent lets these down onto its own slope
+  const loose=[],lay=(x,z,r,f)=>{const b=k.cur,a=b.p.length/3;f();loose.push([b==k.B,a,b.p.length/3,x,z,r])};
   const k=new Kit,hot={p:[],u:[],h:[],i:[]},tubes=[],s=v*7.3+1,n=[6,5,7][v%3],tall=[5.4,4.4,6.2][v%3];
   for(let i=0;i<n;i++){
     const a=i*2.4+s,r=i?1.15+.32*i*(.7+.5*hash(i,s)):0,h=i?tall*(.25+.42*hash(s,i)):tall,out=i?.1+.12*hash(i,s+2):.03;
@@ -115,24 +117,24 @@ function make(v){
     const a=hash(i,s+21)*TAU,d=1.3+3.7*Math.sqrt(hash(s+21,i)),r=.34+.5*hash(i+5,s+2),x=S(a)*d,z=C(a)*d,near=(X,Z,w)=>Math.hypot(X-x,Z-z)<w+r;
     if(nest.some(q=>near(q[0],q[1],.45))||took.some(q=>near(q[0],q[1],q[2]*.55))||tubes.some(q=>near(q.x,q.z,wide(q,0)*.6)))continue;
     took.push([x,z,r]);
-    stone(k,x,z,r,.5+.35*hash(s,i+9),a*3,i%3?SLAG:ROCK,2)
+    lay(x,z,r*.7,()=>stone(k,x,z,r,.5+.35*hash(s,i+9),a*3,i%3?SLAG:ROCK,2))
   }
   k.fine(()=>{
-    nest.forEach(([x,z],i)=>worms(k,x,z,6+(hash(i,s+5)*7|0),s+i));
+    nest.forEach(([x,z],i)=>lay(x,z,.3,()=>worms(k,x,z,6+(hash(i,s+5)*7|0),s+i)));
     // broken chimney pieces and beds of mussels
     for(let i=0;i<16;i++){
       const a=hash(i,s+9)*TAU,r=2.3+2.4*hash(s+9,i),z=.12+.22*hash(i+2,s);
       const g=new T.IcosahedronGeometry(z,1),P=g.attributes.position;
       for(let j=0;j<P.count;j++){const f=.75+.5*hash(Math.round(P.getX(j)*90)+i,Math.round(P.getY(j)*90+P.getZ(j)*70));P.setXYZ(j,P.getX(j)*f,P.getY(j)*f,P.getZ(j)*f)}
       g.computeVertexNormals();
-      k.add(g,i%4?ROCK:RUST,0,k.m(S(a)*r,z*.3,C(a)*r,0,a),8)
+      lay(S(a)*r,C(a)*r,z*.6,()=>k.add(g,i%4?ROCK:RUST,0,k.m(S(a)*r,z*.3,C(a)*r,0,a),8))
     }
     for(let i=0;i<34;i++){
       const c=i%4,a=c*1.63+s+(hash(i,s)-.5)*.5,r=3.4+c*.3+(hash(s,i)-.5)*.8;
-      k.sp(.1,S(a)*r,.06,C(a)*r,i%3?'#8a6a2e':'#c79a45',0,.55,.6,1.25,8,.5*hash(i,2),i*1.7)
+      lay(S(a)*r,C(a)*r,.1,()=>k.sp(.1,S(a)*r,.06,C(a)*r,i%3?'#8a6a2e':'#c79a45',0,.55,.6,1.25,8,.5*hash(i,2),i*1.7))
     }
   });
-  return{k,hot,tubes}
+  return{k,hot,tubes,loose}
 }
 return{make,LOOKS,wide}
 })();
