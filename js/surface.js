@@ -5,6 +5,7 @@
    SURFACE.level(x,z,t)            height of the water at a spot
    SURFACE.float(p,v,dt,t,want)    keeps a swimmer in the water: bobbing, breaching, falling back. want = upward wish
    SURFACE.update(dt,t,o)          call after the camera moves. o: {on, time (0..1), day (0..1)}
+   SURFACE.low                     0 to 1: the leaping dolphins stay down, because the killer whales are here (js/game/orcas.js)
    SURFACE.air                     true while the player's head is out of the water */
 const SURFACE=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,SEA=62,cl=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -131,13 +132,13 @@ api.update=(dt,t,o)=>{const{scene,cam,U,dome,specks,hemi,sun}=X,c=cam.position,n
   if(near){sea.position.set(c.x,0,c.z);dome2.position.copy(c);sea.material.transparent=!out;sea.material.depthWrite=out||c.y>SEA-20}
   if(o.on&&o.above&&!was)was=true; // woke up aboard: no splash
   if(o.on&&out!=was){const sp=Math.abs(c.y-lastY)/Math.max(dt,.001);splash(c.x-S(cam.rotation.y)*1.1,c.z-C(cam.rotation.y)*1.1,Math.min(46,12+sp*4|0),1.3+Math.min(3,sp*.28),t);was=out}lastY=c.y;
-  if(out){const d=U.uDay.value,q=uni.uDusk.value;U.uSun.value=.015;scene.fog.density=.0022;scene.fog.color.setRGB(mix(.03,.46,d)+.3*q,mix(.06,.66,d)*(1-.25*q),mix(.1,.74,d)*(1-.35*q));hemi.intensity*=1.5;sun.intensity*=1.12}
+  if(out){U.uMurk.value=1;const d=U.uDay.value,q=uni.uDusk.value;U.uSun.value=.015;scene.fog.density=.0022;scene.fog.color.setRGB(mix(.03,.46,d)+.3*q,mix(.06,.66,d)*(1-.25*q),mix(.1,.74,d)*(1-.35*q));hemi.intensity*=1.5;sun.intensity*=1.12}
   if(X.fx&&X.fx.ao){if(near&&ao0==null)ao0=X.fx.aoOn;if(ao0){X.fx.ao(near?ao0*ss(-14,-34,c.y-SEA):ao0);if(!near)ao0=null}}
   // buoy rides the waves
   {const b=buoy.position,y=level(b.x,b.z,t),e=1.3,dx=(level(b.x+e,b.z,t)-level(b.x-e,b.z,t))/(2*e),dz=(level(b.x,b.z+e,t)-level(b.x,b.z-e,t))/(2*e);b.y=mix(b.y,y-.1,Math.min(1,dt*5));buoy.rotation.set(dz*.9+S(t*.9)*.05,S(t*.1)*.6,-dx*.9+C(t*.7)*.05);
    end.set(0,-1.45,0).applyEuler(buoy.rotation).add(b).sub(tie.position);tie.scale.y=end.length();tie.quaternion.setFromUnitVectors(UP,end.normalize())}
   // the pod swims in a wide loop and leaps in turn
-  for(const q of pod){const m=q.m;m.visible=near;if(!near)continue;const b=t*.075-q.o*.05,R=27+q.o*1.7,x=c.x*.35+S(b)*R,z=c.z*.35+C(b)*R*1.15,T0=8.5,ph=((t-q.o*.55)%T0)/T0,J=.2,j=ph<J?ph/J:-1,base=level(x,z,t),y=j>=0?base-1.1+S(j*PI)*3:base-1.1-.5*S((ph-J)/(1-J)*PI),sl=j>=0?C(j*PI)*1.05:.12*S(t*2+q.o);
+  for(const q of pod){const m=q.m;m.visible=near&&!(api.low>.97);if(!m.visible)continue;const b=t*.075-q.o*.05,R=27+q.o*1.7,x=c.x*.35+S(b)*R,z=c.z*.35+C(b)*R*1.15,T0=8.5,ph=((t-q.o*.55)%T0)/T0,J=.2,j=ph<J?ph/J:-1,base=level(x,z,t),y=(j>=0?base-1.1+S(j*PI)*3:base-1.1-.5*S((ph-J)/(1-J)*PI))-9*(api.low||0),sl=j>=0?C(j*PI)*1.05:.12*S(t*2+q.o);
     m.position.set(x,y,z);m.rotation.set(-sl,Math.atan2(C(b),-S(b)*1.15),S(t*1.3+q.o)*.08);const up=y>base-.15;if(up!=q.up){q.up=up;if(e1.copy(m.position).distanceTo(c)<60)splash(x,z,9,1.5,t)}}
   {const p=spl.geometry.attributes.position,u=spl.userData;for(let i=0;i<u.n;i++){if(p.array[i*3+1]<-900)continue;u.v[i*3+1]-=9.8*dt;for(let j=0;j<3;j++)p.array[i*3+j]+=u.v[i*3+j]*dt;if(p.array[i*3+1]<SEA-1.6)p.array[i*3+1]=-999}p.needsUpdate=true}
   api.out=out;api.near=near;return{out,air:api.air,level:lv}};

@@ -120,6 +120,26 @@ const grunt=(t,k=1,at=0)=>{
     env(g,t+d,.012,.34*k*v,.04,.24)
   }
 };
+// Killer whales talk: short squealing calls that jump up or slide down, with an answer or two. k: how loud, at: left to right
+const OCALL=[[620,1150,900,.7],[980,720,1420,.55],[540,560,1250,.9],[1300,860,620,.6]];
+const orca=(t,k=1,at=0)=>{
+  let x=t;
+  for(let i=0,n=2+(Math.random()*2|0);i<n;i++){
+    const[f0,f1,f2,l0]=pick(OCALL),low=rnd(.85,1.1),l=l0*rnd(.9,1.3),v=(i?.55:1)*.075*k,p=pan(Math.max(-1,Math.min(1,at+rnd(-.3,.3)*(i?1:0))),N.wet);
+    const g=gain(0,p),b=filt('bandpass',1500,.6,g);
+    for(const[h,a,kind]of[[1,1,'sawtooth'],[2.01,.4,'triangle'],[3.02,.2,'sine']]){
+      const o=osc(kind,f0*low*h,gain(a,b),x,x+l+.2);
+      o.frequency.setValueAtTime(f0*low*h,x);
+      o.frequency.exponentialRampToValueAtTime(f1*low*h,x+l*.45);
+      o.frequency.exponentialRampToValueAtTime(f2*low*h,x+l)
+    }
+    env(g,x,.05,v,l*.5,l*.45);
+    x+=l+rnd(.15,.7)
+  }
+};
+// a killer whale breathes out at the surface, and falls back into the sea
+const blow=(t,k=1)=>{puff(t,.5,1500,.2*k,N.fx,700);puff(t+.5,.55,900,.05*k,N.fx,1500)};
+const crash=(t,k=1)=>{puff(t,1.1,420,.6*k,N.fx,140);puff(t+.04,1.5,1900,.24*k,N.fx,800);for(let i=0;i<14;i++)bub(t+.15+rnd(0,.9),rnd(200,700),.035*k,rnd(-.7,.7))};
 // A sea lion says hello: three hoarse barks, muffled by the water
 const bark=(t,k=1,at=0)=>{
   const p=pan(at,N.fx);
@@ -755,7 +775,22 @@ const croon=(t,k=1,at=0)=>{
     }
   })
 };
-Object.assign(api,{croon:live(croon),heart:live(heartbeat),bones:live(bones),chime:live(chime),sing:live(sing),wake:live(wake),rise:live(rise),veil:live(veil),grunt:live(grunt),bark:live(bark),bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
+// a great horn, blown by hand: two long notes, the second a fifth higher, and the sea hums along
+const warhorn=t=>{
+  puff(t,.5,300,.12,N.fx,180);
+  [[0,73.4,2.1],[2.3,110,3.6]].forEach(([d,f,l])=>{
+    [[1,.13],[2,.11],[3,.07],[4,.04],[5,.02]].forEach(([h,v])=>{
+      for(const[out,k]of[[N.fx,.8],[N.wet,.9]]){
+        const g=gain(0,out),o=osc('sine',f*h*.94,g,t+d,t+d+l+1.4);
+        o.frequency.setValueAtTime(f*h*.94,t+d);
+        o.frequency.exponentialRampToValueAtTime(f*h,t+d+.28);
+        env(g,t+d,.22,v*k,l*.6,.9)
+      }
+    })
+  });
+  [[293.7,.03,3.4],[440,.026,4.2],[587.3,.022,5],[880,.014,5.8]].forEach(([f,v,d])=>soft(t+d,f,v,7,N.wet))
+};
+Object.assign(api,{warhorn:live(warhorn),croon:live(croon),heart:live(heartbeat),bones:live(bones),chime:live(chime),sing:live(sing),wake:live(wake),rise:live(rise),veil:live(veil),grunt:live(grunt),bark:live(bark),orca:live(orca),blow:live(blow),crash:live(crash),bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
  clicks:live(t=>{for(let i=0;i<9;i++)bell(t+i*.05+rnd(0,.02),rnd(2400,3300),.02,N.wet,[[1,1,1]],.03);for(const[d,a,b]of[[.6,1300,3000],[.95,2600,1500]]){const g=gain(0,N.wet),o=osc('sine',a,g,t+d,t+d+.5);o.frequency.setValueAtTime(a,t+d);o.frequency.exponentialRampToValueAtTime(b,t+d+.3);env(g,t+d,.04,.035,.05,.3)}}),
  tone:live((t,f,v=.04,at=.01,dc=.4)=>soft(t,f,v,dc,N.fx)),pick:()=>api.play('grab'),store:()=>api.play('stored'),place:()=>api.play('build'),door:()=>api.play('hatch'),found:()=>api.play('place'),warn:()=>api.play('low'),alarm:()=>api.play('alarm')});
 // for tests: run it without a speaker
