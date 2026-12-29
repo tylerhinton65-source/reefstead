@@ -5,7 +5,7 @@
    multitool, and cutting ore does that by itself. The dive scooter has the multitool on its nose, so it can stay out
    while you cut; its key puts it away again. TOOLBAR.held says what is out: 'multi', 'build', 'scoot', or 'none' for empty hands.
    The sandbox has no inventory, so its bar shows only the builder.
-   A crate in the pod (KIT) holds enough for a first room, the turbine that powers it and an oxygen generator. It opens once, saved as `kit`. */
+   A crate in the pod (KIT) is a head start on the first room and the turbine that powers it; the rest is gathered. It opens once, saved as `kit`. */
 const KIT={iron:15,sand:6,copper:8};
 const TOOLBAR=(()=>{
 let held='multi',zap=0,used=false; // used: the player has found the builder
