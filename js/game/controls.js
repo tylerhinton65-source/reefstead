@@ -333,7 +333,7 @@ function diveUp(e){
 }
 addEventListener('keydown',e=>{
   if(menuUp||e.target.closest&&e.target.closest('#menu'))return;
-  if(D.sub&&!e.repeat&&!ride){if(e.code=='KeyV')return subView();if(e.code=='KeyF')return subLamp();if(e.code=='KeyE')return void subAct()}
+  if(D.sub&&!e.repeat&&!ride){if(e.code=='KeyV')return subView();if(e.code=='KeyF'||e.code=='KeyL')return subLamp();if(e.code=='KeyE')return void subAct()}
   if(D.sub){if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();return}
   if(!D.on&&!ride&&!e.repeat&&TOOLBAR.key(e.code))return;
   if(ride&&TRAIN.c){if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();return}
@@ -341,6 +341,7 @@ addEventListener('keydown',e=>{
   if(!D.on||ride)return;
   if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.repeat)return;
+  if(e.code=='KeyL')return D.dry||D.in||/INPUT|TEXTAREA/.test(e.target.tagName)?void 0:torchKey();
   if(e.code=='KeyE'&&D.in)return void podAct();
   if(e.code=='KeyE'&&!bp){if(D.subL&&!G.tgt&&subAct())return;if(G.tgt||!act())if(!D.dry&&!(D.look&&(D.look.it||D.look.m)))tap(innerWidth/2,innerHeight/2)}
   if(TOOLBAR.key(e.code))return;
@@ -428,7 +429,7 @@ $('bIn').onclick=()=>zoom(.75);$('bOut').onclick=()=>zoom(1.33);$('bTurn').oncli
 $('bNight').onclick=()=>{jump=city.time>.22&&city.time<.72?.86:.3};let jump=null;
 // how to play, in the pause menu: a picture of each key on a computer, a few sentences elsewhere
 const KEYS=[['WASD','Swim or walk'],['Mouse','Look around'],['Space','Up, or jump indoors'],['C','Down'],['Shift','Fast, with a dive scooter'],['E','Use what you aim at'],
-  ['Click','Options for a building'],['B','Builder'],['F','Fill the room you are in'],['1 to 8','Quick slots'],['I','Inventory'],['T','Your people'],['J','Journal'],['M','Map'],['Shift + click','Eat or drink, in the inventory'],['P','Pause'],['F2','Report a bug'],['F8','Film camera'],['F9','Clear the screen']];
+  ['Click','Options for a building'],['B','Builder'],['F','Fill the room you are in'],['L','Lights on or off'],['1 to 8','Quick slots'],['I','Inventory'],['T','Your people'],['J','Journal'],['M','Map'],['Shift + click','Eat or drink, in the inventory'],['P','Pause'],['F2','Report a bug'],['F8','Film camera'],['F9','Clear the screen']];
 function helpText(){
   const h=$('help'),p=document.createElement('p');
   h.replaceChildren(p);

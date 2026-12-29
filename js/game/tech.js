@@ -19,29 +19,32 @@ const PICKS=[
     txt:'Lamps that shine for good, day and night, and never need power. One for indoors and one for the seafloor.'}
 ];
 const PORT=!!PARTS.harbor; // the sunken harbor counts as soon as js/parts.js has its finds. Until then its sub comes with Atlantis
-// what each pack opens. The things for the fun rooms come out of their list, so new ones are locked by themselves.
+/* The story (Tyler, Dec 28 2026): the finds are ancient artifacts. Hand in all of a landmark's at the workshop on your boat (a workbench
+   in the base works too), and the scientists of the Lost Cities Society send you plans for new technology. */
+const SOCIETY='the Lost Cities Society',HANDIN=()=>SHIP.b?'your boat':bench();
+// what each pack opens. on: its short name, for "Collect artifacts from the Magpie". The things for the fun rooms come out of their list, so new ones are locked by themselves.
 // Each landmark gives a better ride to the next one (Tyler, Dec 27 2026). was: things it opened in an earlier version, so it still does
 const PACKS={
-  galleon:{l:'the galleon',opens:['tadpole','quay','lift','bridge','solarbig','batbig','bigdome','fishfarm','bar','gym','cinema','swim','shops','workshop','bill','billt','tvt','radar','mbill','mjerry'],
+  galleon:{l:'the galleon',on:'the Magpie',opens:['tadpole','quay','lift','bridge','solarbig','batbig','bigdome','fishfarm','bar','gym','cinema','swim','shops','workshop','bill','billt','tvt','radar','mbill','mjerry'],
     words:'the Tadpole, a small sub, with a dock to build it in, elevators, skybridges, a large solar array, battery banks, the big farm dome, the fish farm, a bar, a gym, a movie theater, a pool, shops, a workshop to keep them stocked, signs and screens, a giant billboard, and Jerry in solid gold',
     near:75,say:'parts',sign:'Galleon',
     way:'When you like: there is more of that glow in the galleon'},
   // first: these were locked in the first version already
-  wreck:{l:'the sunken aircraft carrier',opens:['stop','geo','minnow','mwhale'],was:['quay'],
+  wreck:{l:'the sunken aircraft carrier',on:'the Cold Comfort',opens:['stop','geo','minnow','mwhale'],was:['quay'],
     words:'monorail stations, geothermal plants, the leaping whale statue, and the Minnow, a bigger and faster sub',near:115,say:'carrier',first:1,sign:'Star plate',
     lit:'And the star plate has lit up. It points to something very big, far out on the sand. It is on your map now.',
     way:'When you like: the star plate points to something big'},
   ...(PORT?{harbor:{l:'Farewell Harbor',opens:['manatee'],words:'the Manatee, the biggest sub of all',
     near:130,say:'harbor',first:1,sign:'A strange pull',
-    lit:'And the strange parts have started to pull, gently, all the same way, to a place that is on no chart. It is on your map now.',
-    way:'When you like: the strange parts all pull the same way'}}:{}),
+    lit:'And the artifacts have started to pull, gently, all the same way, to a place that is on no chart. It is on your map now.',
+    way:'When you like: the artifacts all pull the same way'}}:{}),
   atlantis:{l:'Atlantis',opens:['grand','long','wide','oval','twist','spire','pyr','mpos',...(PORT?[]:['manatee'])],was:['manatee'],
     words:'the grand dome, five new kinds of tower, a pyramid, the giant Poseidon for your own base, '+(PORT?'and towers as tall as you like':'towers as tall as you like, and the Manatee, the biggest sub of all'),
     near:230,say:'atlantis',
     first:1,few:10,sign:'The last heading',
     lit:PORT?'And now you know where every ship in that harbor was going. It is on your map now. You quit your job for this.':
-      'And the strange parts have started to pull, gently, all the same way: far out, and deep. It is on your map now. You quit your job for this.',
-    way:'When you like: '+(PORT?'go where all those ships were going':'the strange parts all pull the same way')},
+      'And the artifacts have started to pull, gently, all the same way: far out, and deep. It is on your map now. You quit your job for this.',
+    way:'When you like: '+(PORT?'go where all those ships were going':'the artifacts all pull the same way')},
   // side: a place to find by yourself. Nothing on the way to Atlantis waits for it, and it gives no showpiece. in: when you are there
   cave:{l:'the Lantern Deep',opens:['capout','gemout','capin','axotank'],side:1,in:()=>UNDER.deep,
     words:'lantern willows and crystal clusters for the sea floor, a lantern plant for your rooms, and a tank with a very small axolotl in it',near:170,say:'deep'},
@@ -79,8 +82,8 @@ function no(id){
   const p=pickOf(id),l=packOf(id);
   if(l&&opened(l)||p&&chosen(p)||kept(id))return GEAR.no(id);
   if(l&&!p){
-    return all(l)?`Locked. Take the ${many(l)} ${PARTS[l].more} to ${bench()} to open it`:
-      `Locked. ${PACKS[l].l[0].toUpperCase()+PACKS[l].l.slice(1)} has the tech for this: ${count(l)} of ${finds(l).length} ${PARTS[l].more} found`
+    return all(l)?`Locked. Take the ${many(l)} ${PARTS[l].more} to ${HANDIN()}, and ${SOCIETY} sends you the plans`:
+      `Locked. The Lost Cities Society trades the plans for the ${many(l)} ${PARTS[l].more} from ${PACKS[l].l}: ${count(l)} found so far`
   }
   if(!p&&!LATER.includes(id))return GEAR.no(id);
   if(p&&left())return`Locked. Take what you found to ${bench()} to choose what it opens`;
@@ -109,12 +112,12 @@ const hid=l=>l=='atlantis'&&ATLANTIS.hid;
 const near=()=>Object.keys(PACKS).find(l=>!all(l)&&!hid(l)&&(!PACKS[l].in||PACKS[l].in())&&Math.hypot(at(l).x-D.p.x,at(l).z-D.p.z)<PACKS[l].near);
 const roomOf=q=>q.d.room||PARTS.RELIC[q.where].room;
 function seek(l=near()||'galleon'){
-  const n=count(l),L=finds(l),q=L.filter(q=>!q.got),w=PARTS[l].more,W=w[0].toUpperCase()+w.slice(1);
+  const n=count(l),L=finds(l),q=L.filter(q=>!q.got),w=PARTS[l].more,from=PACKS[l].on||PACKS[l].l;
   if(!q.length)return[`All ${L.length} ${w} found`,1];
   // the last few: the room that is nearest to you
   const d=q=>Math.hypot(q.x-D.p.x,q.y-D.p.y,q.z-D.p.z),next=q.sort((a,b)=>d(a)-d(b))[0];
-  const hint=n>=fewOf(l)?'Try '+roomOf(next):n?'Almost every room has one':'Look for anything that glows';
-  return[`${W}: ${n} of ${L.length}. ${hint}`,n/L.length]
+  const hint=n>=fewOf(l)?'Try '+roomOf(next):n?'Almost every room has one':'Look around for ancient technology';
+  return[`Collect ${w} from ${from}: ${n} of ${L.length}. ${hint}`,n/L.length]
 }
 // the goal line while you are at the landmark
 const goal=()=>{
@@ -152,12 +155,14 @@ const marks=p=>{
   return!l||count(l)<fewOf(l)?[]:finds(l).filter(q=>!q.got).map(q=>[q.x,q.z,'#7dfbe8',toFeet(Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)),0])
 };
 // one of them is taken: LOOT calls this. The voice only speaks when js/lines.js has these lines
-function taken(q,name,txt){
+function taken(q,name){
   const l=q.where,n=count(l),N=finds(l).length;
+  // the relic has a line of its own, so the first of the others explains what all of this is for
+  const first=q.d.t!='relic'&&finds(l).filter(p=>p.got&&p.d.t!='relic').length==1&&n<N;
   let end='';
-  if(n==N)end=G.story&&!G.dev&&tree()?` That is all of them. Take them to ${bench()}.`:' That is all of them. This game already has everything they open.';
-  LOOT.toast(`${name}, ${n} of ${N}`,txt+end);
-  const s=n==1?'first':n==N/2?'half':n==fewOf(l)?'few':n==N-1?'last':n==N?'all':'';
+  if(n==N)end=G.story&&!G.dev&&tree()?`That is all of them. Take them to ${HANDIN()}, and they go to ${SOCIETY}.`:'That is all of them. This game already has everything they open.';
+  LOOT.toast(`${name}, ${n} of ${N}`,end);
+  const s=first?'first':n==N/2?'half':n==fewOf(l)?'few':n==N-1?'last':n==N?'all':'';
   if(s&&(n==N||q.d.t!='relic'))VOICE.say(PACKS[l].say+s)
 }
 // for the journal
@@ -221,7 +226,7 @@ let pick=null,fresh='',woke='ten',aside=false; // aside: only a side pack opened
 function draw(){
   const L=left()?PICKS.filter(p=>!chosen(p)):[],card=el('div','metal'),head=el('div','plate'),body=el('div','body'),three=el('div','three'),end=el('div','end'),
     one=L.length==1,go=el('button','go',!L.length?'Good to know':pick?`Open: ${pick.n}`:'Pick one of them first'),later=el('button','','Decide later');
-  head.append(el('h2','',packs()||fresh?`The ${woke} have woken up`:'The relic is humming again'));
+  head.append(el('h2','',packs()||fresh?'From the Lost Cities Society':'The relic is humming again'));
   for(const p of L){
     const b=el('button',p==pick?'on':''),i=new Image;
     i.src=pic(p.pic);
@@ -236,10 +241,10 @@ function draw(){
   go.onclick=()=>L.length?take(pick):toggle(false);
   later.onclick=()=>toggle(false);
   end.append(go,...(L.length?[later]:[]));
-  if(fresh)body.append(el('p','',`Together they know a great deal. You can now build ${fresh}.`));
+  if(fresh)body.append(el('p','',`Our scientists have your ${woke} artifacts, and they can hardly sit still. As promised, here are the plans. You can now build ${fresh}.`));
   if(fresh&&target()&&!aside)body.append(el('p','',litOf(target())));
-  if(L.length)body.append(el('p','',one?'They have the strength for one more thing, the one you left last time.':
-    fresh?'They have the strength for one more thing, and it is a big one. Which will it be?':
+  if(L.length)body.append(el('p','',one?'And there is one more plan, the one you left last time.':
+    fresh?'We can share one more plan, and it is a big one. Which will it be?':
     'It wants to show you how to build something, but it only has the strength for one. Which will it be?'),three);
   body.append(end);
   card.append(head,body);
@@ -274,6 +279,6 @@ addEventListener('keydown',e=>{
   e.stopImmediatePropagation();
   if(e.code=='Escape')toggle(false)
 },true);
-return{PICKS,PACKS,LATER,no,left,floors,tree,toggle,take,count,all,finds,many,sign:()=>target()?signOf(target()):'',ready,dress,target,signal,next,seek,goal,marks,taken,list,opened,
+return{PICKS,PACKS,HANDIN,LATER,no,left,floors,tree,toggle,take,count,all,finds,many,sign:()=>target()?signOf(target()):'',ready,dress,target,signal,next,seek,goal,marks,taken,list,opened,
   choose:()=>{const L=openPacks();if(!left()&&!L.length)return false;fresh=L.map(l=>PACKS[l].words).join(', ');if(L.length)woke=many(L[L.length-1]);aside=L.every(l=>PACKS[l].side);toggle(true);return true},get open(){return!box.hidden}}
 })();

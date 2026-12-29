@@ -2,7 +2,7 @@
    Everything you build passes power on to whatever is within RANGE of it, so the grid grows with the base.
    Cables appear by themselves, and monorail tracks carry power any distance. Things that share are a "grid" (q.pg).
    Things joined without a track are a "base" (q.hb): Base 1, Base 2, in the order you built them. A grid with too little goes dark, never breaks:
-   rooms stay dry and give half a tank of air, trains wait at the platform, plants grow slowly.
+   rooms stay dry and give half a small tank of air, trains wait at the platform, plants grow slowly.
    Only survival uses power. Rooms from saves made before power existed bring their own supply (q.old). */
 const POWER=(()=>{
 const RANGE=REACH,FAR=60, // how far anything passes power on, and how far a pylon does

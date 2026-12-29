@@ -303,7 +303,6 @@ function near(){
   inn(D.p,v2);
   return d<5.5&&v2.z<-6.2&&(d<1.6||v1.dot(fw)/d>.6)
 }
-const seen=()=>b&&D.p.distanceTo(b.g.position)<26&&(v1.copy(b.g.position).sub(D.p),v1.dot(fw)/v1.length()>.93);
 
 function aboard(){
   snack();
@@ -362,5 +361,5 @@ const solid=(x,y,z)=>{
   inn(v2.set(x,y,z),v2);
   return BOAT.solid(v2.x,v2.y,v2.z)
 };
-return{get model(){if(!g)make();return g},set,step,shade,walk,glide,act,near,seen,solid,climb,dive,board,leave,below,me,get b(){return b},get ropes(){return b?ropes:[]},get go(){return go},get look(){return look}}
+return{get model(){if(!g)make();return g},set,step,shade,walk,glide,act,near,solid,climb,dive,board,leave,below,me,get b(){return b},get ropes(){return b?ropes:[]},get go(){return go},get look(){return look}}
 })();
