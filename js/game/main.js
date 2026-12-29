@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...PINS.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...PINS.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -48,6 +48,7 @@ function load(s){
   HAUL.clear();
   CLAMS.clear();
   SILK.clear();
+  CARGO.clear();
   // older saves had ore in the bag and in the subs' holds: it all goes in the pool
   RK.forEach((k,i)=>{
     G.res[k]+=s.bag&&+s.bag[k]||0;
@@ -96,6 +97,7 @@ function load(s){
   MINES.load(s,B);
   HAUL.load(s);
   CARRY.load(s);
+  CARGO.load(s);
   GLASS.load(s,B);
   BELL.clear();
   COLONY.load(s);
@@ -318,6 +320,7 @@ function step(dt){
   CARRY.step(dt);
   CLAMS.step(dt);
   SILK.step(dt);
+  CARGO.step(dt,t);
   COLONY.step(dt,t);
   GUESTS.step(dt);
   STORIES.step(dt);
@@ -608,6 +611,7 @@ window.FATHOM={
   GLASS,
   HAUL,
   CARRY,
+  CARGO,
   CLAMS,
   SILK,
   MORALE,

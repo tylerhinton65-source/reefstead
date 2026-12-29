@@ -589,6 +589,19 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.load({...L,lt:{v:2,got:[],made:['pack-galleon']},res:{...ore,silk:15}});F.podOut();at(-30,0);say();want(GUIDE.at=='tadpole','with the silk at home it is at '+GUIDE.at);
     F.load({...L,lt:{v:2,got:[],made:[]}});F.podOut();at(-30,0);for(let i=0;i<4;i++)say();want(!/silk|tadpole/.test(GUIDE.at),'without the pack it is at '+GUIDE.at);
     F.load(was);return{fail:wrong.slice(0,6).join(', ')}`);
+  // a harvester beside a giant kelp and a mine on the fire glass: the dock's drone brings both home, and nothing is lost on the way
+  await run('cargo drone',`const X=F.CARGO,G=F.G,was=F.dump(),wrong=[],want=(ok,s)=>ok||wrong.push(s),ore={iron:999,sand:999,copper:999,silk:9},s=X.standAt(F.SILK.first()),g=DEPOSITS.L.find(d=>d.k=='glass').spots[0];
+    let q=null;for(let i=-9;i<9&&!q;i++)for(let k=-9;k<9&&!q;k++){const f=fitStruct('quay',i,k,0,0);if(!f.bad&&f.y0!=null)q=[i,k,f.y0]}
+    const S={v:1,story:1,time:.45,best:0,l:[],told:1,boat:1,kit:1,ox:1,res:ore,tree:3,lt:{v:2,got:[],made:['pack-galleon']}},B=[['silker',s.x,s.z,s.r,0],['mine',g.x,g.z,0,0]],dock={m:[['quay',q[0],q[1],0,q[2],0,{}]],f:[],it:[],food:0};
+    const fly=(n,end)=>{for(let i=0;i<n*20&&!(end&&end());i++)X.step(.05,i*.05)},again=()=>{F.load(JSON.parse(JSON.stringify(F.dump())));go(.7)},of=t=>F.city.b.find(b=>b.t==t);
+    F.load({...S,b:[]});F.setDev(false);F.podOut();want(!why('silker',s.x,s.z),'no room beside the kelp: '+why('silker',s.x,s.z));want(/giant golden kelp/.test(why('silker',-40,30)),'a harvester fits anywhere');want(F.HAUL.need('silker','silk')==5,'it costs '+F.HAUL.need('silker','silk')+' silk');
+    F.load({...S,b:[],lt:{v:2,got:[],made:[]}});want(TECH.no('silker'),'it is open before the pack');
+    F.load({...S,b:B});F.podOut();go(.7);let b=of('silker'),m=of('mine');want(!X.serves(b)&&!X.crews.length,'a drone without a dock');b.bin=0;fly(130);want(b.bin==1,'after two minutes there are '+b.bin);fly(1);X.skip(9999);want(b.bin==X.TUNE.hold&&G.res.silk==9,'without a dock '+b.bin+' wait and the stores have '+G.res.silk);again();want(of('silker').bin==X.TUNE.hold,'the save forgot what waits');
+    F.load({...S,b:B,base:dock});F.podOut();go(.7);b=of('silker');m=of('mine');const c=X.crews[0],n=G.res.glass;want(X.crews.length==1&&X.serves(b)&&X.serves(m),'the dock has no drone');want(Math.abs(F.MINES.rate(m)*60-1)<.01,'the glass mine digs '+F.MINES.rate(m)*60);
+    b.bin=22;m.bin=6;fly(200,()=>c.n);want(c.k=='silk'&&c.n==X.TUNE.load,'it took '+c.n+' '+c.k);fly(9);want(c.air&&G.res.silk==9,'it did not leave');
+    const kept=JSON.parse(JSON.stringify(F.dump()));fly(200,()=>!c.n);want(G.res.silk==29,'at home there is '+G.res.silk+' silk');fly(300,()=>G.res.glass>n);want(G.res.glass>=n+6,'no fire glass came: '+(G.res.glass-n));
+    F.load(kept);go(.7);want(G.res.silk==29,'after loading there is '+G.res.silk+' silk');b=of('silker');b.bin=11;X.skip(1);want(G.res.silk==40&&!b.bin,'asleep: '+G.res.silk);b.bin=7;dropCity(b);want(G.res.silk>=47,'taken apart: '+G.res.silk);
+    F.load(was);return{fail:wrong.slice(0,6).join(', ')}`);
   await run('right away',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,G=F.G,lights=()=>{let k=0;F.scene.traverse(o=>k+=o.isLight?1:0);return k},n0=lights(),B=F.base,tb=()=>F.city.b.filter(b=>b.t=='turbine').length;
     const s={v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,kit:1,ox:1,res:{iron:90,sand:90,copper:90},base:{m:[['roomL',-6,2,0,y0,0,{'-6,2,2':'hatch'}]],f:[],it:[],food:0},pw:{v:1}},old=JSON.parse(JSON.stringify(s));F.load(s);F.podOut();
     D.p.set(-14,y0+3,4);D.v.set(0,0,0);D.pit=-.2;F.step(.02);D.yaw=Math.atan2(8,-8);F.beginPart('roomS');go(.1);const no=F.bp.bad;F.placePart();F.cancel();if(B.m.length!=2)return{fail:'the room was not there at once: '+no};

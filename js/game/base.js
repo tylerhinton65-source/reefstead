@@ -86,7 +86,7 @@ const TABS={
   ...FURNITURE.TABS,
   ...YARD.TABS,
   ...MONUMENTKIT.TABS,
-  mine:['Mining','mine'],
+  mine:['Mining','mine','silker'],
   travel:['Travel','stop','quay']
 };
 const PN=t=>TYPES[t]?TYPES[t].name:(PIECES[t]||WALLS[t]||ITEMS[t]).n,mLeaf=wet(std({side:T.DoubleSide,envMapIntensity:.4}),{sway:.006});
@@ -680,7 +680,7 @@ function act(){
 }
 function sleepNow(){
   $('fade').style.opacity=1;
-  setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);GOODS.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
+  setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);CARGO.skip(150);GOODS.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
 }
 // one farm dome should feed a small colony, not a hundred people. Ages in saves count the same as before, plants only take longer
 const CROPPACE=.4,cropPace=q=>CROPS[q.crop].tree?1:CROPPACE;

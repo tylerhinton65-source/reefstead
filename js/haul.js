@@ -20,7 +20,7 @@ const MATS=[
     way:'Kelp silk winds up round the giant kelp of the Tall Kelp, far to the west',
     first:'Kelp silk! It winds up round this giant kelp. Swim along it and it comes with you',
     gift:20,use:'things that have to hold, like skybridges and the big farm dome',
-    PRICE:{bridge:2,bigdome:12,fishfarm:8},
+    PRICE:{silker:5,bridge:2,bigdome:12,fishfarm:8},
     TREE:{tadpole:15,lift:10,bigdome:25}} // the way from the galleon to the carrier: about four trips by hand, fewer with the Tadpole
 ];
 

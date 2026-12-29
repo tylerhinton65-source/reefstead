@@ -36,7 +36,8 @@ const TUNE={
 };
 const list=()=>city.b.filter(b=>b.t=='mine');
 const KINDS=[...RK,'glass'],kind=b=>KINDS[clamp((b.p||1)-1,0,3)],named=b=>RN[kind(b)].toLowerCase();
-const rate=b=>(POWER.on(b)?TUNE.power:1)*(b.busy>0?TUNE.work:1)*TUNE.lv[b.lv||0]*(b.p==4?GLASS.SLOW:1)/TUNE.each;
+const fed=b=>POWER.on(b)||CARGO.serves(b); // a cargo drone charges the mine it serves
+const rate=b=>(fed(b)?TUNE.power:1)*(b.busy>0?TUNE.work:1)*TUNE.lv[b.lv||0]*(b.p==4?GLASS.SLOW:1)/TUNE.each;
 
 /* ---- the deposits, drawn like the rocks: solid when big, and gone where something is built ---- */
 for(const d of DEPOSITS.L){
@@ -210,7 +211,7 @@ const waits=b=>{
   return`. ${n} of ${TUNE.hold} ${n==1?'piece waits':'pieces wait'} here${full(b)?', so it rests':''}. `+
     (some?'All drones are busy. Another warehouse brings more of them: a small one has 3, a big one 6.':'No drone comes for it: they need a warehouse to land on. Build a Small warehouse, or swim by and take it.')
 };
-const text=b=>`Level ${(b.lv||0)+1} of 3. Digs ${perMin(b)} ${named(b)} a minute${b.p==4?'.'+GLASS.text(b):served(b)?'. Drones bring it to your warehouse.':waits(b)}`+(b.busy>0?' Someone is working here, so it goes twice as fast.':'')+(POWER.on(b)?'':' It has no power. With power it digs three times faster: put a pylon between it and your base, or a turbine beside it.')+more(b);
+const text=b=>`Level ${(b.lv||0)+1} of 3. Digs ${perMin(b)} ${named(b)} a minute${b.p==4?'.'+GLASS.text(b):served(b)?'. Drones bring it to your warehouse.':waits(b)}`+(b.busy>0?' Someone is working here, so it goes twice as fast.':'')+(fed(b)?'':' It has no power. With power it digs three times faster: put a pylon between it and your base, or a turbine beside it.')+more(b);
 const more=b=>{
   const n=b.lv||0,c=TUNE.up[n];
   return c?` An upgrade takes it from ${perMin(b)} to ${Math.round(perMin(b)*TUNE.lv[n+1]/TUNE.lv[n]*10)/10} a minute, for ${c.map((v,i)=>v+' '+RK[i]).concat(n==1&&HAUL.words('mine2')||[]).join(', ').replace(/, (?=[^,]*$)/,' and ')}.`:' It is as big as mines get.'
