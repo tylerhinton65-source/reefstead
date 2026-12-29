@@ -1348,6 +1348,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   // the dock and the drive show a copy of your boat from close by: never its plain version for far off
   await run('boat copy',`const m=SHIP.model,L=m.children.filter(o=>o.isMesh&&o.geometry.index&&o.geometry.index.count>9000),was=L.map(o=>o.geometry),tiny=new THREE.BoxGeometry();for(const o of L){o.userData.full=o.geometry;o.geometry=tiny}
     const c=FARAWAY.copy(m),real=c.children.filter(o=>was.includes(o.geometry)).length,back=L.every(o=>o.geometry==tiny&&was.includes(o.userData.full));L.forEach((o,i)=>o.geometry=was[i]);return{n:L.length,fail:!L.length?'no boat':real!=L.length?'the copy is the plain boat':!back?'the boat itself changed':0}`);
+  // far squares of plants are drawn together: every plant is there once, and close up each square is itself again
+  await run('herds',`const wrong=[],p=D.p.clone(),was=level;setQuality(0);if(!D.on)F.diveIn();if(D.in)F.podOut();go(.3);D.dry=false;const at=(x,y,z)=>{for(let i=0;i<3;i++){D.p.set(x,y,z);D.v.set(0,0,0);F.G.air=99;F.step(1/30)}};
+    const real=im=>{const A=im.instanceMatrix.array;let n=0;for(let i=0;i<im.count;i++)if(A[i*16+4]||A[i*16+5]||A[i*16+6])n++;return n};let joined=0;
+    at(20,40,150);for(const h of HERDS.all.values()){if(!h.mesh||!h.mesh.visible)continue;joined++;let n=0;for(const{d}of h.had){n+=real(d.im);if(d.im.visible)wrong.push('drawn twice')}if(n!=h.mesh.count)wrong.push(n+' plants, '+h.mesh.count+' drawn')}
+    if(joined<10)wrong.push('only '+joined+' joined');const h=[...HERDS.all.values()].find(h=>h.mesh&&h.mesh.visible),d=h.had[0].d,c=d.im.boundingSphere.center;at(c.x,c.y+4,c.z);if(h.mesh.visible&&h.had.some(q=>q.d==d))wrong.push('a close square is still in a herd');
+    let bad=0;scene.updateMatrixWorld();for(const q of base.it)if(!q.g.visible)bad++;if(bad)wrong.push(bad+' things stayed hidden');setQuality(was);at(p.x,p.y,p.z);return{joined,fail:[...new Set(wrong)].slice(0,3).join(', ')}`);
   // Low draws plainer shapes: every plant is still there once, and everything comes back
   await run('low',`const wrong=[],was=level,p=D.p.clone();if(!D.on)F.diveIn();const stay=n=>{for(let i=0;i<n;i++){D.p.copy(p);D.v.set(0,0,0);F.G.air=99;F.step(1/30)}};
     LEAN.restore();const mask=new Map;scene.traverse(o=>mask.set(o,[o.layers.mask,o.castShadow]));
