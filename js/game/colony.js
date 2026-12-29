@@ -45,15 +45,18 @@ function nearHatch(x,z){
 // without a hatch, home is the water beside the pod
 const camp=(c,v)=>{const b=podB()||{x:0,z:0},a=c.i*.5+2.6,x=b.x+Math.sin(a)*8.5,z=b.z+Math.cos(a)*8.5;return v.set(x,H(x,z)+1.8,z)};
 let asking=null; // who is looking for a place to stand
+// a spot people can walk to comes first, then a free one
 function standBy(x,z,y,r=.3,face){
-  let full=null;
+  let full=null,shut=null;
   for(;r<2.6;r+=.2)for(let i=0;i<12;i++){
     const a=i*PI/6+(face||0),X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r;
     if(!cellAt(X,y+.3,Z)||!canStand(X,Z,y)||HOMES.between(x,z,X,Z,y))continue;
-    if(MANNERS.free(asking,X,Z,y))return new T.Vector3(X,y,Z);
-    full=full||new T.Vector3(X,y,Z)
+    const v=new T.Vector3(X,y,Z);
+    if(!AFOOT.ok(v)){shut=shut||v;continue}
+    if(MANNERS.free(asking,X,Z,y))return v;
+    full=full||v
   }
-  return full
+  return full||shut
 }
 
 /* ---- walking indoors: look for a way a few steps at a time, so it never holds up a frame ---- */
@@ -84,14 +87,27 @@ function roomy(p){
   }
   return false
 }
-// the nearest spot with room round it, in the same room: one straight step from a tight one
+// is something as tall as a locker between two spots? Past a chair or a plant they can squeeze, through that they can't
+function tall(a,b){
+  const n=Math.ceil(a.distanceTo(b)/.12);
+  for(let i=1;i<n;i++){
+    const x=mix(a.x,b.x,i/n),z=mix(a.z,b.z,i/n);
+    for(const q of SPOTS.near(x,z)){
+      const d=ITEMS[q.t],c=Math.cos(q.r),s=Math.sin(q.r),X=x-q.x,Z=z-q.z;
+      if(d.flat||d.wall||!(d.h>1.3)||Math.abs(q.y-a.y)>1)continue;
+      if(Math.abs(X*c-Z*s)<d.w/2&&Math.abs(X*s+Z*c)<d.d/2)return true
+    }
+  }
+  return false
+}
+// the nearest spot with room round it, in the same room: one straight step from a tight one, or from a walled in one
 function step1(p){
   const m=cellAt(p.x,p.y+.3,p.z)?.m,v=new T.Vector3;
-  for(let r=.3;r<2.2;r+=.3)for(let i=0;i<12;i++){
+  for(let r=.3;r<3.2;r+=.3)for(let i=0;i<12;i++){
     v.set(p.x+Math.sin(i*PI/6)*r,p.y,p.z+Math.cos(i*PI/6)*r);
     if(cellAt(v.x,v.y+.3,v.z)?.m!=m||HOMES.between(p.x,p.z,v.x,v.z,p.y)||railing(p.x,p.z,v.x,v.z,p.y))continue;
     looks++;
-    if(canStand(v.x,v.z,p.y)&&roomy(v))return v
+    if(canStand(v.x,v.z,p.y)&&AFOOT.ok(v)&&!tall(p,v)&&roomy(v))return v
   }
   return null
 }
@@ -230,8 +246,8 @@ function walkOn(c,g,dt){
     if(!asks.includes(c))asks.push(c);
     if(looks>LOOKS||asks[0]!=c&&asks[1]!=c)return false;
     if(!g.find){
-      g.a=roomy(c.p)?null:step1(c.p);
-      g.b=roomy(g.to)?null:step1(g.to);
+      g.a=AFOOT.ok(c.p)&&roomy(c.p)?null:step1(c.p);
+      g.b=AFOOT.ok(g.to)&&roomy(g.to)?null:step1(g.to);
       g.find=seek(g.a||c.p,g.b||g.to)
     }
     const q=g.find.next();

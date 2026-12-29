@@ -862,16 +862,16 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   // nobody made up sits in a train: it is empty unless somebody real rides
   await run('finished city, empty trains',`const n=F.city.l.flatMap(l=>l.cars).filter(c=>{let k=0;c.traverse(o=>{if(o.isSkinnedMesh)k++});return k}).length;return{fail:n?n+' cars with people in them':0}`);
   await run('finished city, nobody vanishes',`const C=F.COLONY,q=F.base.it.filter(q=>ITEMS[q.t].eat)[0],P=[],far=[];if(!q)return{fail:'no table in the finished city'};
-    const at=C.L[0].p.clone();let walked=0,gone=0,pole=new Set;F.city.time=.4;
+    const at=C.L[0].p.clone();let walked=0,gone=0,lost=0,pole=new Set;const S=[];F.city.time=.4;
     // the columns by the glass of every tower: nobody walks through one
     const K=F.base.m.filter(m=>m.posts).flatMap(m=>m.posts.map(([u,v])=>[...SKY.world(m,u,v),m.y0+m.l*LV]));if(K.length<50||K.some(([x,z,y])=>canStand(x,z,y)))return{fail:'you can walk through a column'};
     for(let i=0;i<2400;i++){
       cam.position.set(q.x,q.y+1.6,q.z);if(i%800==1)C.L.forEach(c=>{if(c.nd)c.nd.food=c.nd.water=c.nd.fun=c.nd.clean=.3});
-      C.L.forEach((c,j)=>P[j]=c.p&&!(c.legs[0]&&c.legs[0].k=='hatch')&&!c.ride?c.p.clone():null);C.step(.05,i*.05);
+      C.L.forEach((c,j)=>S[j]=c.stuck||0);C.L.forEach((c,j)=>P[j]=c.p&&!(c.legs[0]&&c.legs[0].k=='hatch')&&!c.ride?c.p.clone():null);C.step(.05,i*.05);C.L.forEach((c,j)=>{if((c.stuck||0)>S[j])lost++});
       C.L.forEach((c,j)=>{if(!P[j]||c.ride)return;const d=c.p.distanceTo(P[j]);if(d<.2)walked+=d;if(d>3.2){gone++;if(Math.min(P[j].distanceTo(cam.position),c.p.distanceTo(cam.position))<39)far.push(c.w.n+' '+Math.round(d)+' m')}})
       if(i%3==0)for(const c of C.L)if(c.p&&!c.out&&c.legs.length&&K.some(([x,z,y])=>Math.abs(c.p.y-y)<.5&&Math.hypot(c.p.x-x,c.p.z-z)<.12))pole.add(c.w.n);
     }
-    return{people:C.L.length,walked:Math.round(walked),gone,pole:pole.size,fail:!C.L.length?'nobody lives there':pole.size?'walked through a column: '+[...pole].join(', '):walked<40?'nobody walks anywhere: '+walked:far.length?'somebody vanished in plain sight: '+far.slice(0,4).join(', '):0}`);
+    return{people:C.L.length,lost,walked:Math.round(walked),gone,pole:pole.size,fail:!C.L.length?'nobody lives there':lost>6?lost+' times somebody found no way to where they wanted to go':pole.size?'walked through a column: '+[...pole].join(', '):walked<40?'nobody walks anywhere: '+walked:far.length?'somebody vanished in plain sight: '+far.slice(0,4).join(', '):0}`);
   // nobody glides: whoever moves over a floor takes steps for it, into and out of the elevators, and on and off furniture. Nobody jumps to a place either
   await run('finished city, feet',`const C=F.COLONY,L=C.L,P=[],slid={},jump={},rides=new Set;let out=0,moved=0;const lift=SKY.lifts().sort((a,b)=>b.hi-a.hi)[0];if(!lift||!L.length)return{fail:'no elevator or nobody home'};
     const kind=c=>c.ride&&c.ride.in?'elevator '+c.ride.in:c.legs[0]?'way: '+c.legs[0].k:c.task?'task: '+c.task.key.slice(0,3):'spot: '+(c.spot||{}).pose;F.city.time=.4;
