@@ -277,5 +277,5 @@ WILDS.dress=c=>{
   was(c);
   sow(c)
 };
-return{LAND,PLANTS}
+return{LAND,PLANTS,sites}
 })();
