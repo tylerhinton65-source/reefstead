@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -54,6 +54,7 @@ function load(s){
     for(const a of s.subs||[])G.res[k]+=Math.round(a[8+i])||0
   });
   packKey='';
+  WEAR.load(s);
   GEAR.load(s); // before the quick slots and the blueprints, which ask what you have made
   G.air=s.air??GEAR.firstAir();
   G.told=s.told;
@@ -70,7 +71,7 @@ function load(s){
   G.domes=s.dm; // a game that begins with domes, without square rooms in its build list (js/game/domes.js)
   TOOLBAR.reset();
   INV.reset(s.inv);
-  ores.L.forEach(o=>o.hp=3);
+  ores.L.forEach(o=>o.hp=fullOf(o));
   while(city.b.length)dropB(city.b[0]);
   loadBase(s.base,s.dm==1);
   if(!(s.wl&&s.wl.low))settleItems();
@@ -116,7 +117,7 @@ function load(s){
   if(G.story){cancel();select(null);if(s.p&&!s.in){D.p.fromArray(s.p);D.yaw=s.p[3];D.in=false;diveIn()}else podIn()}else if(D.on||D.in){D.in=false;diveOut()}
   if(ABOARD.lend())say(`Dev mode: your subs are parked ${SHIP.b?'on the reef under the boat':'by the pod'}`);
 }
-const START_STORY={v:1,story:1,boat:1,tree:2,veil:1,dm:2,fh:1,of:1,gd:{s:'deck'},time:.25,best:0,b:[],l:[]}; // dm: domes instead of square rooms (domes.js), fh: the first hour (gear.js), gd: the first goals (guide.js)
+const START_STORY={v:1,story:1,boat:1,tree:2,veil:1,dm:2,fh:1,of:1,gd:{s:'crate',v:2},time:.25,best:0,b:[],l:[]}; // dm: domes instead of square rooms (domes.js), fh: the first hour (gear.js), gd: the first goals (guide.js)
 const go=st=>SAVES.play(st);
 // behind the start screen: the pod on its reef, which is quick to load
 const BACKDROP={v:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
@@ -199,7 +200,7 @@ SURFACE.install({
   dolphin:i=>{const m=new T.Mesh(SWIMMERS.leaper,mWave);m.scale.setScalar(.95-.12*i);return m}
 });
 function light(dt){
-  if(jump!=null){let d=((jump-city.time)%1+1)%1;const s=dt*.22;if(d<s||d>1-1e-6){city.time=jump;jump=null}else city.time=(city.time+s)%1}else if(!(G.story&&GUIDE.at=='deck'))city.time=(city.time+dt/420)%1; // the first morning waits until you dive in
+  if(jump!=null){let d=((jump-city.time)%1+1)%1;const s=dt*.22;if(d<s||d>1-1e-6){city.time=jump;jump=null}else city.time=(city.time+s)%1}else if(!(G.story&&GUIDE.early))city.time=(city.time+dt/420)%1; // the first morning waits until you dive in
   const a=city.time;
   day=ss(.14,.25,a)*(1-ss(.68,.8,a));
   const dk=Math.max(0,1-Math.abs(a-.72)/.08,1-Math.abs(a-.19)/.07);
