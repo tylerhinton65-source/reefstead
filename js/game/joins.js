@@ -45,12 +45,6 @@ function porch(m,i,k,d,e){
   }
   part(made[j],X,m.y0+m.l*LV,Z,a)
 }
-// a window or a plain wall, bent like the wall it goes on
-function patch(m,i,k,d){
-  const[X,Z]=SKY.mid(m),Q=DOMEKIT.DOMES[m.t],j='wall'+Q.w+','+Q.R,h=Math.PI/(Q.w==1?4:8)*.92;
-  if(!made[j])made[j]=new T.CylinderGeometry(Q.R+.12,Q.R+.12,2.1,20,1,true,-h,h*2).translate(0,1.25,0);
-  part(made[j],X,m.y0+m.l*LV,Z,ROUND.angleOf(m,i,k,d))
-}
 // every side of the piece that would open into a room, a corridor or a tower you have
 function sides(b){
   const q={t:b.t,i:b.i,k:b.k,l:b.l,y0:b.y0,r:b.rr??b.r,w:{}},L=[];
@@ -65,14 +59,14 @@ function sides(b){
 }
 function show(b){
   // also while you are short of something or in the way yourself: where it goes doesn't change
-  const t=b.t,wall=WALLS[t]&&b.g.visible&&b.q&&ROUND.soft(b.q.m)?b.q:null,L=PIECES[t]&&t!='found'&&b.g.visible?sides(b):[];
+  const t=b.t,wall=t=='hatch'&&b.g.visible&&b.q&&ROUND.soft(b.q.m)&&!ROUND.across(b.q.m,b.q.i,b.q.k,b.q.d)?b.q:null,L=PIECES[t]&&t!='found'&&b.g.visible?sides(b):[];
   b.joins=L.length;
   if(wall)b.g.visible=false;
   const j=wall?['w',t,wall.m.i,wall.m.k,wall.m.l,wall.i,wall.k,wall.d,wall.m.y0].join():L.map(p=>[t,p.i,p.k,p.d,p.l,b.y0].join()).join(';');
   if(j!=was){
     was=j;
     g.clear();
-    if(wall)t=='hatch'?porch(wall.m,wall.i,wall.k,wall.d,t):patch(wall.m,wall.i,wall.k,wall.d);
+    if(wall)porch(wall.m,wall.i,wall.k,wall.d,t);
     for(const p of L){
       part(ringG(),(p.i+DX[p.d]/2)*CE,b.y0+p.l*LV,(p.k+DZ[p.d]/2)*CE,p.d*Math.PI/2,mRing);
       if(ROUND.soft(p.q))porch(p.q,p.i,p.k,p.d,'door');

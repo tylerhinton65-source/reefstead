@@ -16,8 +16,8 @@ Object.assign(COST,{
   domeL:[14,13,3],
   domeF:[6,8,2],
   hatch:[2,1,0],
-  pano:[1,4,0],
-  win:[1,2,0],
+  pano:[0,4,0],
+  win:[0,2,0],
   solid:[0,0,0], // free: rooms come with solid walls, and you choose where the doors go
   stairs:[5,0,0],
   ladder:[2,0,0],
@@ -136,11 +136,11 @@ const joined=m=>cellsOf(m).flatMap(([i,k])=>[
 const DOME=t=>PIECES[t]?.dome; // farm domes: what is known about their glass, or nothing
 const plain=t=>DOME(t)||SKYP(t)?'pano':'win'; // a wall with nothing saved for it: rooms from before Dec 26 2026 had windows all round
 const HALL=t=>t=='hall'||t=='turn'||t=='bridge';
-const first=t=>DOME(t)||SKYP(t)?'pano':HALL(t)||RAMP(t)?'win':'solid'; // what a new one starts with: solid walls, easy to put things against
+const first=t=>t=='domeL'?'solid':DOME(t)||SKYP(t)?'pano':HALL(t)||RAMP(t)?'win':'solid'; // what a new one starts with: solid walls, easy to put things against
 // `todo` marks squares that are taken but have no floor: the upper storey of a station (MONO.fill)
 const at3=(i,k,l,y0)=>{const m=cm.get(key(i,k,l));return m&&!m.todo&&(y0==null||Math.abs(m.y0-y0)<.05)?m:null};
 const edge=(m,i,k,d)=>{
-  if(portOf(m,i,k,d)==null)return'tube';
+  if(portOf(m,i,k,d)==null)return ROUND.across(m,i,k,d)?ROUND.pane(m.w[i+','+k+','+d]):'tube';
   const n=mateOf(m,i,k,d);
   if(n==m)return'open';
   if(n&&!n.todo&&Math.abs(n.y0-m.y0)<.05)return'door';
@@ -749,13 +749,13 @@ function modCard(q){
   card(PIECES[m.t].n,q.wall&&WALLS[q.e]?'Swap this wall, move this piece with everything in it, or raise and lower the whole base.':'Raise and lower move the whole base.',A)
 }
 // the glass of a dome is part of it: there only the hatches cost something
-const freeWall=(m,t)=>ROUND.soft(m)&&t!='hatch';
+const freeWall=(m,t)=>ROUND.free(m,t);
 const after=()=>{refreshBase();tidyDecor();ores.draw();closeCard();hud();save();lock()};
-function setWall(q,t){const s=short(t);if(s)return say(s);if(q.e==t)return say('That wall already has one');if(t=='hatch'&&ROUND.taken(q.m,q.i,q.k,q.d))return say(ROUND.TAKEN);if(!freeWall(q.m,t))pay(t,1);if(!freeWall(q.m,q.e))refund(q.e);q.m.w[q.i+','+q.k+','+q.d]=t;after()}
+function setWall(q,t){const s=short(t);if(s)return say(s);if(q.e==t)return say('That wall already has one');if(t=='hatch'&&ROUND.taken(q.m,q.i,q.k,q.d))return say(ROUND.TAKEN);if(t=='hatch'&&ROUND.across(q.m,q.i,q.k,q.d))return say(ROUND.NOWAY);if(!freeWall(q.m,t))pay(t,1);if(!freeWall(q.m,q.e))refund(q.e);q.m.w[q.i+','+q.k+','+q.d]=t;after()}
 const onTop=m=>!MONO.upper(m)&&m.t!='quay'&&cellsOf(m).some(([i,k])=>cm.get(key(i,k,m.l+(RAMP(m.t)?2:1))));
 // hatches and windows go back too, but not the glass a piece came with, which was in its price
 function wallsBack(m){
-  const was=m.t=='stop'?MONO.doors(m.t,m):m.t=='quay'?QUAY.doors(m):SKYP(m.t)?SKY.walls(m):{};
+  const was=m.t=='stop'?MONO.doors(m.t,m):m.t=='quay'?QUAY.doors(m):SKYP(m.t)?SKY.walls(m,ROUND.begin(m)):{};
   for(const[j,w]of Object.entries(m.w||{})){
     const o=was[j]||first(m.t);
     if(w==o||!COST[w])continue;
@@ -1033,7 +1033,14 @@ function aimPart(){
       b.g.position.set(q.i*CE+DX[q.d]*h,sideY(q.m,q.d),q.k*CE+DZ[q.d]*h);
       b.g.rotation.y=q.d*PI/2;
       b.g.scale.set(h?.62:1.004,1.004,1.004);
+      if(ROUND.soft(q.m)&&t!='hatch'){
+        // on the curve itself
+        const[X,Z]=SKY.mid(q.m),a=ROUND.where(q.m,q.i,q.k,q.d),R=SKYP(q.m.t).R,o=R>3?Math.sqrt(R*R-6.25)-2.5:-.4;
+        b.g.position.set(X+Math.sin(a)*o,b.g.position.y,Z+Math.cos(a)*o);
+        b.g.rotation.y=a
+      }
       if(q.e==t)bad='That wall already has one';
+      else if(t=='hatch'&&ROUND.across(q.m,q.i,q.k,q.d))bad=ROUND.NOWAY;
       else if(t=='hatch'&&ROUND.taken(q.m,q.i,q.k,q.d))bad=ROUND.TAKEN
     }else{b.g.visible=false;bad=q&&q.m&&q.m.t=='plat'?'The platform keeps its glass':q&&q.e=='tube'?'Corridor sides are glass. This goes on a room or at the end of a corridor':base.m.length?'Aim at an outside wall':'Build a room first'}
   }
@@ -1249,7 +1256,7 @@ function placePart(){
     const m={t,i:b.i,k:b.k,l:b.l,y0:b.y0,r:HALL(t)||RAMP(t)?b.rr:b.r%(t=='quay'?4:2),w:{}};
     if(t=='stop')m.w=MONO.doors(t,m);
     else if(t=='quay')m.w=QUAY.doors(m);
-    else if(SKYP(t))m.w=SKY.walls(m);
+    else if(SKYP(t))m.w=SKY.walls(m,ROUND.begin(m));
     else if(first(t)!=plain(t))for(const[i,k]of cellsOf(m))for(let d=0;d<4;d++)m.w[i+','+k+','+d]=first(t);
     newRoom(m);
     if(b.span)BRIDGE.finish(b.span,m);
@@ -1350,7 +1357,7 @@ const dumpBase=()=>({
   it:base.it.map(q=>[q.t,+q.x.toFixed(3),+q.y.toFixed(3),+q.z.toFixed(3),+q.r.toFixed(4),FARMING.keep(q),Math.round(q.age||0),q.out||0,q.link?[q.i,q.k,q.l,+q.y0.toFixed(3),q.d??0]:0,...(q.name?[q.name]:[])]),
   food:base.food
 });
-function loadBase(s){
+function loadBase(s,walls){ // walls: a save from before large domes came with them
   LEVEL.clear();
   endPart();
   for(const m of[...base.m,...base.f]){scene.remove(m.g);freeB(m.B)}
@@ -1366,6 +1373,7 @@ function loadBase(s){
     base.m=(s.m||[]).filter(a=>PIECES[a[0]]).map(([t,i,k,l,y0,r,w,use,plan,glass])=>({t,i,k,l,y0,r,w:w||{},...(use?{use}:{}),...(plan&&HOMES.may(t,plan)?{plan}:{}),...(SKYP(t)&&SKY.GLASS[glass]?{glass}:{})}));
     base.f=(s.f||[]).map(([i,k,y0])=>({i,k,y0}))
   }
+  if(walls)ROUND.walled();
   refreshBase();
   if(s)
     for(const[t,x,y,z,r,crop,age,out,K,name]of s.it||[])if(ITEMS[t])addItem({t,x,y,z,r,...FARMING.read(crop,age),out,...(SIGNS.clean(name)?{name:SIGNS.clean(name)}:{}),...(K?{link:1,i:K[0],k:K[1],l:K[2],y0:K[3],d:K[4]}:{})})

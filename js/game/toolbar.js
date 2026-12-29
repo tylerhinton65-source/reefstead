@@ -273,5 +273,5 @@ function goal(w){
   if(!base.m.some(m=>m.old)&&!city.b.some(b=>POWER.isGen(b.t)))return short('turbine')?w('turbine'):[up(how('Power and air, then the turbine')),100];
   return null
 }
-return{builderKey,key,click,back,leave,use,lend,list,made,step,goal,crate,out,pick,get held(){return held},reset(){held='multi';used=false}}
+return{builderKey,key,click,back,leave,use,lend,list,made,step,goal,crate,out,pick,get held(){return held},reset(){held='multi';lent=0;used=false}}
 })();
