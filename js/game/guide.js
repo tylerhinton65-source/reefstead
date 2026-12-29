@@ -240,9 +240,14 @@ const STEPS=[
   // (domes count as `sky` pieces too, so ask for the tower itself)
   {id:'tower',in:11,want:'round',done:()=>old()||G.dev||!!TECH.no('round')||base.m.some(m=>m.t=='round')||TECH.count('wreck')>0,wait:900,
     say:()=>make('round','Build your first tower'),tip:()=>spool(hint('round','Put another on top for more floors'))},
+  // a small town first (Tyler, Dec 29 2026). How many: TOWN.TUNE.town. Away from home the next landmark shows, and going there early is fine
+  {id:'town',in:11,want:()=>TOWN.grow()[1],done:()=>old()||G.dev||COLONY.L.length>=TOWN.TUNE.town||!MAGPIE.carrying()&&TECH.target()!='wreck'||TECH.count('wreck')>0,
+    k:()=>COLONY.L.length/TOWN.TUNE.town,wait:3600,
+    say:()=>`Grow your town: ${COLONY.L.length} of ${TOWN.TUNE.town} people`,tip:()=>TOWN.grow()[0]},
   {id:'carrier',in:11,done:()=>old()||G.dev||!MAGPIE.carrying()&&TECH.target()!='wreck'||TECH.count('wreck')>0||far(carrier())<130,k:()=>1-far(carrier())/700,wait:1200,
     say:()=>'Swim to the next beacon'+LEAKS.way(carrier().x,carrier().z),
-    tip:()=>'Something very big, far out on the sand'}
+    // it lies deep, and half a tank is gone when you get there (Dec 29 2026: the scripted player blacked out four times)
+    tip:()=>fleet.length?`Take your ${fleet[0].d.name}. Its cabin keeps your air full`:'Something very big, far out on the sand'}
 ];
 // where the next mine goes: the nearest deposit of something you don't mine yet
 const ore=()=>{
@@ -428,10 +433,10 @@ const signal=()=>!on()?null:bring()&&!D.boat&&podB()?podB():dig()?dig():id=='hom
 const sign=()=>id=='home'||on()&&bring()?'Your '+podWord():on()&&dig()?id=='silk'?'Kelp silk':dig().n||'Deposit':id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':id=='relic'?'Magpie':'Beacon';
 
 /* ---- saves: `gd` is only there while there are steps left ---- */
-const dumpG=()=>on()?{gd:{s:id,c:cut,v:4}}:{};
+const dumpG=()=>on()?{gd:{s:id,c:cut,v:5}}:{};
 function loadG(s){
   const g=G.story&&s.gd;
-  const to=g&&(!g.v&&FIRST[g.s]||!(g.v>2)&&EARLY.includes(g.s)&&'store'||WAS[g.s]||g.s);
+  const to=g&&(!g.v&&FIRST[g.s]||!(g.v>2)&&EARLY.includes(g.s)&&'store'||!(g.v>4)&&g.s=='carrier'&&'town'||WAS[g.s]||g.s);
   id=g?(STEPS.find(q=>q.id==to)||STEPS[0]).id:'';
   cut=g&&g.c||0;
   moved=picked=cooked=filled=false;
