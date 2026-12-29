@@ -165,6 +165,7 @@ function dome(k,sp){
         near=win&&doors.some(o=>gap(o.a,q.a)<step*1.05&&Q.w==2)&&q.a%(PI/2)<.01;
       if(win&&glass)win.w=3.4,win.h=1.36,win.y=1.6,win.r=.62;
       else if(win&&q.small)win.w=win.h=1.1,win.r=.55;
+      else if(win&&Q.w==1)win.w=1.95,win.h=1.56,win.y=1.52,win.r=.72; // under the line of light
       else if(near)win.w=win.h=1.7,win.r=.85;
       for(const[dep,col,kind,flip]of skins){
         k.indoor=dep>0;
@@ -201,8 +202,8 @@ function dome(k,sp){
     k.gl(new T.SphereGeometry(er,48,12,0,TAU,0,PI/2),k.m(0,ey,0,0,0,0,1,h/er,1));
     for(let i=0;i<(Q.w==1?2:3);i++){const a=(i+.5)/(Q.w==1?2:3)*PI;rod(k,span(-1,1,10).map(t=>[S(a)*t*er,ey+h*Math.sqrt(Math.max(0,1-t*t))+.02,C(a)*t*er]),.045,HUL,18,6)}
     if(Q.w>1)k.to(er*.5,.04,0,ey+h*.866+.02,0,HUL,0,PI/2,0,TAU,48);
-    // ribs that run up the shell
-    for(let i=0;i<N;i++){const a=(i+.5)/N*TAU;if(!free(a,-.1))continue;
+    // ribs that run up the shell, between the windows. A small dome has four wide ones, so it gets four
+    for(let i=0;i<n;i++){const a=(i+.5)/n*TAU;if(!free(a,-.1))continue;
       const P=[...span(-.1,up,3).map(y=>at(a*R,y,-.02)),...span(.15,eyeF,6).map(f=>roof(-.02,a*R,f))];rod(k,P,.055,SILVER,18,6)}
     k.indoor=true;
     rim(up+.72,.27,.03,PEARL,0,15);
@@ -230,8 +231,10 @@ function dome(k,sp){
     }
     const M=Q.w==1?8:Q.w==2?12:16;
     for(let i=0;i<M;i++){
-      const a=(i+.5)/M*TAU,low=free(a,.02);
-      const P=[...(low?span(.2,up,3).map(y=>at(a*R,y,-.05)):[]),...span(low?.12:g0,eyeF,8).map(f=>roof(-.05,a*R,f))];
+      const a=(i+.5)/M*TAU,q=nearest(a),
+        // in a dome with walls they end on the rail above a window, never in front of it (Tyler, Dec 28 2026)
+        low=free(a,.02)&&!(Q.w>2&&walls.length&&(q.small||side>.3&&!q.o&&!q.shut));
+      const P=[...(low?span(.2,up,3).map(y=>at(a*R,y,-.05)):[]),...span(low?.12:g0+.02,eyeF,8).map(f=>roof(-.05,a*R,f))];
       rod(k,P,Q.farm&&i%2?.07:.075,Q.farm&&i%2?COR:HUL,20,8)
     }
     for(const f of[g0+.02,.95]){const[x,y]=[(R+.03)*C(f),up+(cap+.03)*S(f)];k.to(x,.05,0,y,0,HUL,0,PI/2,0,TAU,72)}
