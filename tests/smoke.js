@@ -264,6 +264,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('lantern deep',`const was=F.dump(),K=UNDER.K,U=UNDER,O=U.O,lights=()=>{let n=0;F.scene.traverse(o=>{if(o.isLight)n++});return n},n0=lights(),wrong=[],want=(ok,t)=>{if(!ok)wrong.push(t)};if(D.in)F.podOut();U.now=true;G.dev=true;
     const at=(x,y,z)=>{D.on=true;D.in=false;D.dry=false;D.p.copy(U.world(x,y,z));D.v.set(0,0,0);G.air=99;cam.position.copy(D.p);F.step(1/30)};
     for(let i=0;i<9&&!U.made;i++)at(27,-25,0);want(U.made,'never made');want(lights()==n0,'a light was added');
+    // trees with their own effect must never be sent to be made plainer: that stopped the whole game on High
+    {const lv=level,lite=FARAWAY.lite;let n=0,bad=0;FARAWAY.lite=(m,g,...a)=>{n++;if(!g.attributes.mk||!g.attributes.uv||!g.attributes.color)bad++;return lite(m,g,...a)};
+      for(const l of[0,2,3]){setQuality(l);for(const q of[[60,-44,-100],[50,-38,14]])for(let i=0;i<24;i++)at(...q)}
+      FARAWAY.lite=lite;setQuality(lv);want(!bad,bad+' of '+n+' shapes can not be made plainer')}
+    // shelf plants sit on the wall with all their caps
+    {const bad=K.plants.shelf.filter(q=>[-.7,0,.7].some(e=>K.cav(q.p[0]+(q.n.z*(e*.38-.38)-q.n.x*.06)*q.s,q.p[1],q.p[2]-(q.n.x*(e*.38-.38)+q.n.z*.06)*q.s)<-.1));want(K.plants.shelf.length>90&&!bad.length,bad.length+' of '+K.plants.shelf.length+' shelves off the wall')}
     // the ways in and round are open, wide enough for a diver
     for(const[n,L]of Object.entries({shaft:K.SHAFT,gate:K.GATE,dive:K.DIVE,river:K.RIVER,nook:K.NOOK}))for(let i=0;i<L.length-1;i++)for(let j=0;j<=10;j++){const q=[0,1,2].map(v=>L[i][v]+(L[i+1][v]-L[i][v])*j/10);if([[0,0,0],[.7,0,0],[-.7,0,0],[0,0,.7],[0,0,-.7]].some(o=>K.solid(q[0]+o[0],q[1],q[2]+o[2]))){want(0,n+' is shut at '+q.map(v=>v.toFixed(1)));break}}
     // each cavern says its name, and every find hangs in open water or air
