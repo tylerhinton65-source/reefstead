@@ -117,7 +117,6 @@ function step(dt,t,sp,narrow){
     // placed here, so it is never drawn before it is in your hands: right on your eyes it looked like a diving mask
     scoot.scale.setScalar(narrow?.82:1.12);
     scoot.position.set(-D.lx*.35,(narrow?-.4:-.42)+D.ly*.25+Math.sin(t*1.6)*.008,(narrow?-1.05:-1.02)-Math.min(.08,sp*.005));
-    scoot.position.y-=FOOD.hand.up*.45;
     scoot.rotation.set(.1-D.ly*.5,-D.lx*.7,-D.lx*.5)
   }
   root.visible=on&&!own;
@@ -133,9 +132,7 @@ function step(dt,t,sp,narrow){
   const c=place(left,t,ph,narrow);
   if(empty)place(bare,t,ph-.015,narrow);
   curl(c+(1-go)*.07*Math.sin(t*1.1),.09);
-  // what it holds goes down while you eat with that hand
-  right.g.position.y=AT[1]-FOOD.hand.up*.7;
-  if(empty)bare.g.position.y-=FOOD.hand.up*.7;
+  right.g.position.y=AT[1];
   const a=ph*PI*2;
   right.g.rotation.set(.015*Math.sin(t*1.1)+(busy?0:go*.05*(1+Math.sin(a))),busy?-.06:go*.05*Math.sin(a),0,'YXZ');
   root.scale.setScalar(narrow?.82:1.12);
