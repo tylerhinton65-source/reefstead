@@ -1,0 +1,86 @@
+/* The pause menu: a slim column of words over the blurred sea (js/game/hush.js). No boxes, no frames: thin lines and light only.
+   Everything of the game that lies on the screen is under #shade, so it is out of the way by itself. */
+#shade{z-index:7;background:#062a36;overflow:hidden}
+#menu:not([hidden])+#shade{animation:hush .35s ease-out}
+#shade canvas{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover}
+#shade::after{content:'';position:absolute;inset:0;background:
+  linear-gradient(90deg,#021820e0,#02182099 24%,#02182033 52%,#02182000 74%),radial-gradient(130% 100% at 50% 40%,#02182000 45%,#021820a6)}
+#menu.page+#shade::after{background:linear-gradient(90deg,#021820e6,#021820b8 60%,#02182059 88%,#0218204d)}
+@keyframes hush{from{opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateX(-14px)}}
+
+#menu{position:fixed;inset:0;z-index:8;display:flex;gap:clamp(20px,4vw,72px);pointer-events:none;color:var(--ink);
+  padding:0 clamp(18px,6vw,110px);font-size:16px;text-shadow:0 1px 8px #02141bb3}
+#menu[hidden]{display:none}
+#menu .acts,#menu .side{pointer-events:auto;overflow:auto;scrollbar-width:none;max-height:100dvh;margin:auto 0;padding:22px 0}
+#menu .acts{flex:none;width:270px;padding-left:20px;margin-left:-20px;display:flex;flex-direction:column;align-items:flex-start}
+#menu .acts>*{animation:rise .4s backwards ease-out}
+#menu .acts>:nth-child(n+3){animation-delay:.04s}#menu .acts>:nth-child(n+5){animation-delay:.08s}#menu .acts>:nth-child(n+7){animation-delay:.12s}
+#menu header{margin-bottom:min(26px,3vh)}
+#menu h2{margin:0;font-size:15px;line-height:1.3;font-weight:600;letter-spacing:.02em;color:var(--gold)}
+#mTime{display:block;font-size:14px;color:var(--soft)}
+#menu hr{width:44px;height:1px;margin:min(18px,2vh) 0;border:0;background:linear-gradient(90deg,var(--gold),#f2cf8600)}
+
+/* every button is a word */
+#menu button{appearance:none;border:0;padding:0;margin:0;min-height:0;background:none;box-shadow:none;color:inherit;font:inherit;text-align:left;text-shadow:inherit;cursor:pointer}
+#menu button[hidden]{display:none}
+#menu button:focus-visible{outline:2px solid var(--lit);outline-offset:4px;border-radius:4px}
+#menu .acts>button,#mTabs button{position:relative;display:block;padding:min(7px,.9vh) 0;font-size:clamp(17px,3.3vh,24px);line-height:1.25;font-weight:500;color:#dcf0ef;
+  transition:color .18s,transform .18s}
+#menu .acts>#mResume{font-size:clamp(26px,6vh,46px);line-height:1.1;font-weight:600;color:#fff;margin-bottom:min(10px,1.2vh)}
+#menu .acts hr~button{font-size:clamp(15px,2.4vh,17px);color:var(--soft)}
+/* the one you point at slides out, and a thin light comes on beside it */
+#menu .acts>button::before,#mTabs button::before{content:'';position:absolute;left:-18px;top:24%;bottom:24%;width:2px;border-radius:2px;background:var(--lit);box-shadow:0 0 12px var(--lit);
+  opacity:0;transform:scaleY(.2);transition:opacity .18s,transform .18s}
+#menu #mTabs .on{color:var(--lit)}
+#menu .acts :is(button:focus-visible,.on)::before{opacity:1;transform:none}
+@media(hover:hover){#menu .acts>button:hover,#mTabs button:hover{color:#fff;transform:translateX(5px)}#menu .acts button:hover::before{opacity:1;transform:none}}
+
+/* a page, beside the words */
+#menu .side{flex:0 1 600px;min-width:0;display:none}
+#menu.page .side{display:block}
+#menu section{animation:rise .3s ease-out}#menu section[hidden]{display:none}
+#mBack{display:none!important}
+#menu p{margin:0;font-size:15px;line-height:1.45;color:var(--soft)}
+#menu .opts button,#mix button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:46px;font-size:17px;border-bottom:1px solid #ffffff24;border-radius:0;transition:border-color .18s}
+#menu .opts button[hidden]{display:none}
+#menu .opts b{font-weight:600;color:var(--soft)}#menu .opts b.yes{color:var(--lit)}
+#menu .opts u{position:absolute;opacity:0}
+#mix div{display:grid;grid-template-columns:1.2fr 1fr;border-bottom:1px solid #ffffff24}#menu #mix button{border:0}
+#mix input{appearance:none;width:100%;min-width:0;height:46px;margin:0;padding-left:24px;box-sizing:border-box;background:none;cursor:pointer}
+#mix input::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,var(--lit),#5ff0dc59)}
+#mix input::-moz-range-track{height:2px;background:linear-gradient(90deg,var(--lit),#5ff0dc59)}
+#mix input::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-7px;border-radius:50%;background:#fff;box-shadow:0 0 12px var(--lit)}
+#mix input::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 12px var(--lit)}
+#menu .two{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:14px}#menu .two button{flex:none}
+#menu :is(.two button,.dev>button){min-height:38px;font-size:16px;color:var(--soft)}
+#menu .dev{margin-top:6px}
+@media(hover:hover){#menu .opts button:hover{border-color:var(--lit)}#mix div:hover{border-color:var(--lit)}#menu .two button:hover,#menu .dev>button:hover,#juke .songs button:hover{color:#fff}}
+
+#juke .now{display:flex;gap:6px;align-items:center}
+#juke .now button{flex:none;width:44px;height:44px;display:grid;place-items:center}
+#juke svg{width:24px;height:24px;fill:currentColor;stroke:none}
+#juke .now p{flex:1;min-width:0;padding-left:12px;line-height:1.3}
+#juke p b{display:block;color:var(--ink);font-size:20px;font-weight:600}
+#juke .songs{margin-top:16px;padding-top:10px;border-top:1px solid #ffffff24;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0 20px}
+#juke .songs button{min-height:40px;font-size:16px;color:var(--soft)}
+#juke .songs [aria-pressed=true]{color:#fff;font-weight:600}
+#juke .songs .now{display:block;color:var(--lit)}
+#help{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 22px}#help p{grid-column:1/-1;margin-bottom:6px!important}
+#help span{display:flex;align-items:center;gap:12px;font-size:16px;line-height:1.25}
+#help kbd{min-width:28px;color:var(--ink);background:none;box-shadow:0 0 0 1px #ffffff66;text-shadow:none}
+
+/* a phone held upright: a page takes the place of the words */
+@media(max-width:760px){
+  #menu{padding:0 26px 0 34px}
+  #menu.page .acts{display:none}
+  #menu .side{flex:1}
+  #mBack{display:block!important;margin-bottom:16px!important;min-height:44px!important;font-size:17px!important;color:var(--gold)!important}
+  #mBack::before{content:'';display:inline-block;width:9px;height:9px;margin-right:10px;border:solid;border-width:0 0 2px 2px;transform:rotate(45deg)}
+  #menu .acts>button,#mTabs button{padding:8px 0}
+  #help{grid-template-columns:1fr 1fr}
+  #shade::after,#menu.page+#shade::after{background:linear-gradient(90deg,#021820d9,#0218208c 60%,#02182066)}
+}
+@media(max-height:480px){#menu:not([hidden])~#version{display:none}#menu .acts,#menu .side{padding:10px 0 10px}#menu .acts{padding-left:20px}#menu header{display:flex;gap:12px;align-items:baseline;margin-bottom:2px}}
+@media(prefers-reduced-motion:reduce){#menu *,#shade{animation:none!important;transition:none!important}}
+#menu:not([hidden])~#version:not(.old){background:none;opacity:.65}

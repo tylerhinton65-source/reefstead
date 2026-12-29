@@ -521,7 +521,9 @@ function frame(n){
   const raw=(n-last)/1000||.016;
   last=n;
   const still=SAVES.held()||SHOTS.on;
-  if(LOBBY.frame(raw)||still)return;
+  const lobby=LOBBY.frame(raw);
+  HUSH.look(lobby||still);
+  if(lobby||still)return;
   SAVES.clock(raw);
   const dt=Math.min(raw,.05);
   if(INTRO.due&&!menuUp&&!INTRO.on)INTRO.begin();

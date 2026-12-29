@@ -61,26 +61,6 @@ kbd{display:inline-block;flex:none;min-width:24px;padding:4px 6px;text-align:cen
 /* the main menu's buttons (the title and the picture behind it are in index.html and boot.css) */
 #modes button{padding:14px 20px;transition:transform .15s}#modes button:hover{transform:translateY(-2px)}#modes .metal b{font-size:26px;text-shadow:0 0 22px #5ff0dc66}
 #bootRow button{min-height:50px;font-size:17px}
-/* pause: what you came for on the left, three pages on the right that never change its size */
-#menu{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(900px,calc(100vw - 16px));max-height:calc(100dvh - 16px);z-index:8;display:flex;flex-direction:column}
-#menu .body{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);padding:0;overflow:hidden;flex:0 1 auto}
-#menu .acts{display:flex;flex-direction:column;gap:9px;padding:18px;overflow:auto;background:#02161e66;box-shadow:inset -1px 0 #8ff5e426}
-#menu .acts h3{margin:auto 0 0;padding-top:12px}#menu .acts>button{min-height:48px;font-size:17px;flex:none}
-#menu .side{display:flex;flex-direction:column;min-height:0;padding:14px 18px 18px}
-#menu section{overflow:auto;height:min(470px,calc(100dvh - 180px));padding:2px}#menu section[hidden]{display:none}
-#mTabs{display:flex;gap:6px;margin:0 2px 12px;padding:4px;border-radius:13px;background:var(--well)}#mTabs button{flex:1;min-height:40px;font-size:16px}
-#mTabs button:not(.on){background:none;box-shadow:none;color:var(--soft)}#mTabs button:hover{color:#fff}
-#menu .two{margin-top:8px}#menu .acts .two{margin:0}#menu .dev{margin-top:8px}
-#menu button{padding:6px 12px;line-height:1.2}#menu #mResume{min-height:66px;font-size:23px}
-/* an option: its name, and what it is set to */
-#mTime{margin-left:auto;font-weight:600;color:var(--gold)}
-#menu .opts{display:grid;gap:7px}#menu .opts button{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:6px 14px}
-#menu .opts b{min-width:46px;padding:4px 10px;border-radius:20px;text-align:center;font-size:14px;color:#d5e8e8;background:#02161eb0}#menu .opts b.yes{color:#03302f;background:var(--lit)}
-#menu .opts u{position:absolute;opacity:0}
-#help{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:9px 14px}#help span{display:flex;align-items:center;gap:8px;font-size:15px;line-height:1.2;color:var(--ink)}#help p{grid-column:1/-1}
-@media(max-width:760px){#menu .body{display:block;overflow:auto}#menu .acts{display:grid;grid-template-columns:1fr 1fr;padding:12px;box-shadow:inset 0 -1px #8ff5e426}#menu .acts :is(#mResume,h3,.two){grid-column:1/-1}#menu .acts h3{display:none}#menu .side{padding:12px}#menu section{height:auto}#mTabs button{font-size:15px;padding:4px 6px;white-space:nowrap}#help{grid-template-columns:1fr 1fr}}
-@media(max-height:480px) and (min-width:761px){#menu .acts{gap:6px;padding:10px 14px}#menu .acts>button{min-height:40px}#menu #mResume{min-height:46px;font-size:19px}#menu .plate{padding:5px 14px}#menu .side{padding:8px 14px}#menu section{height:calc(100dvh - 130px)}#mTabs{margin-bottom:8px}}
-#menu p{margin:0;font-size:15px;line-height:1.45;color:var(--soft)}
 /* saved games */
 #saves>div{width:min(620px,100%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column}
 #saves .body{display:flex;flex-direction:column;gap:10px}
@@ -196,17 +176,6 @@ body:has(#ltoast.on,#place.find.on) #goal{visibility:hidden}
 #train [data-k=down] u{transform:rotate(180deg)}
 #train .on{background:linear-gradient(#12a096,#0b7771)}
 @media(max-width:760px){#train{display:block}#train .at{margin:0 2px 9px}#train .row{flex-wrap:wrap}#train [data-k=up],#train [data-k=down]{flex:1 1 40%;min-height:56px}#train button{font-size:14px}}
-/* the music player in the pause menu (js/game/jukebox.js) */
-#juke .now{display:flex;gap:8px;align-items:center;background:var(--well);border-radius:9px;padding:8px}
-#juke .now button{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center}
-#juke svg{width:22px;height:22px;fill:currentColor;stroke:none}
-#juke p{flex:1;min-width:0;padding-left:6px;line-height:1.25}
-#juke p b{display:block;color:var(--ink);font-size:16px}
-#mix{display:grid;gap:7px}#mix div{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;align-items:center}
-#mix input{width:100%;min-width:0;accent-color:var(--lit);height:28px}
-#juke .songs{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:6px}
-#juke .songs button{min-height:40px;font-size:14px}
-#juke .songs .now{justify-content:center;padding:6px 8px;background:var(--btn);box-shadow:inset 0 0 0 2px var(--soft)}
 /* the big map, in the same steel ring as the small one */
 #wmap{position:fixed;inset:0;z-index:6;display:grid;place-items:center}
 #wmap[hidden]{display:none}
