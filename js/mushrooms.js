@@ -144,5 +144,20 @@ const MUSHROOMS=(()=>{
       k.add(sheet(m,2,(u,v)=>at(u,.05+.92*v,.045-.012*(Math.round(u*m)%2)*S(v*PI))),()=>{const u=q++%(m+1);return tmp.setScalar(u%2?.95:.4)},.7,null,0)
     }
   }
-  return{lantern,shelf}
+  /* A place on a wall where all four caps of a shelf touch it: p a spot on the wall, n the level way out of it, s the size, rock(x,y,z) over 0
+     inside the rock. It goes a little deeper, or gets smaller. {p,s}, or null where the wall is too uneven */
+  function snug(p,n,s,rock){
+    for(;s>.55;s*=.85)for(let t=0;t<=.24;t+=.06){
+      let ok=true;
+      for(let i=0;i<4&&ok;i++)for(const e of[-.7,0,.7]){
+        const X=((i-1.4)*.27+(.38-i*.06)*e)*s,Y=S(i*2.1)*.1*s,Z=-(t+.05)*s;
+        // the caps may bend out of the wall by a hand's breadth at most
+        if(rock(p[0]+n.z*X+n.x*Z,p[1]+Y,p[2]-n.x*X+n.z*Z)<-.03){ok=false;break}
+      }
+      // and the big cap must still be seen
+      if(ok&&rock(p[0]-n.z*.38*s+n.x*(.36-t)*s,p[1],p[2]+n.x*.38*s+n.z*(.36-t)*s)<0)return{p:[p[0]-n.x*t*s,p[1],p[2]-n.z*t*s],s}
+    }
+    return null
+  }
+  return{lantern,shelf,snug}
 })();

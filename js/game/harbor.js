@@ -60,7 +60,7 @@ function*make(){
     p.kit.A=p.kit.B=null;
     yield
   }
-  yield*RUINS.plantAll(A.plants,g,beds,28);
+  yield*RUINS.plantAll(A.plants.sort((a,b)=>(a.wild||0)-(b.wild||0)),g,beds,28);
   const k=new Kit;
   PHAROS.turns(k,coarse);
   const m=new T.Mesh(k.geo(),RUINS.m);
@@ -171,7 +171,8 @@ api.step=(dt,t)=>{
     drawn=level;
     for(const q of pieces)if(q.see>100&&q.see<1e9)q.m.castShadow=level<2;
     for(const q of beds){
-      q.im.count=Math.ceil(q.im.instanceMatrix.count*[.9,.8,.6,.45,.4][level])
+      // what somebody planted in a pot or a bed always stays: an empty bed looks broken
+      q.im.count=Math.max(q.keep,Math.ceil(q.im.instanceMatrix.count*[.9,.8,.6,.45,.4][level]))
     }
     fish.im.count=Math.ceil(fish.f.length*[1,.9,.6,.45,.4][level])
   }

@@ -216,5 +216,5 @@ function install(){
   c.addEventListener('click',e=>{const b=at(e);if(b)go(b.t)});
   c.addEventListener('pointermove',e=>{const b=at(e);c.style.cursor=b?'pointer':'';c.title=b?'Go to '+TYPES[b.t].name:''})
 }
-return{go,home,install,FACE,el}
+return{go,home,install,FACE,turn,el}
 })();

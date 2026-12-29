@@ -208,8 +208,8 @@ function rubble(k,x,z,n,R,s,y=0){for(let i=0;i<n;i++){const a=hash(i,x)*TAU,q=Ma
 /* ---------- light, and things that grow ---------- */
 const lamps=[],plants=[],domes=[],city={paved,domes};
 const lamp=(x,y,z,s,reach,c=AQUA,k=3.4)=>{if(now){if(now.slim){const g=1-now.slim*y;x*=g;z*=g}[x,z]=now.to(x,z);y+=now.y}(host?host.lamps:lamps).push({x,y,z,s,reach,c,k})};
-// ry: which way a vine hangs out, only needed inside a building's own space
-const grow=(kd,x,y,z,s,c,n,ry=0)=>{const q={kd,x,y,z,s,c,n};if(now){[q.x,q.z]=now.to(x,z);q.y+=now.y;q.ry=now.ry+ry}(host?host.plants:plants).push(q)};
+// ry: which way a vine hangs out. Its first bit reaches back over the edge it hangs from, so give the very edge as its place
+const grow=(kd,x,y,z,s,c,n,ry)=>{const q={kd,x,y,z,s,c,n,ry};if(now){[q.x,q.z]=now.to(x,z);q.y+=now.y;q.ry=now.ry+(ry||0)}(host?host.plants:plants).push(q);return q};
 const mark=(x,z,r,h,R=r)=>{if(now){[x,z]=now.to(x,z);h+=now.y}(host||city).paved.push([x,z,r]);(host||city).domes.push([x,z,R,h])};
 const shard=(k,x,y,z,r,h,rx=0,rz=0,c=AQUA)=>{const P=[[r*.35,-h*.5],[r,-h*.18],[r*.92,h*.25],[0,h*.62]],g=sweep(P.concat(),0,TAU,6).toNonIndexed();g.computeVertexNormals();g.setIndex([...Array(g.attributes.position.count).keys()]);put(k,g,c,46,x,y,z,rx,hash(x,z)*6,rz,.6)};
 // a stone bowl with a crystal in it
@@ -280,7 +280,11 @@ const cornice=(k,R,y,s,a0=0,a1=TAU,seg=48,ends=false)=>put(k,sweep([[R-.6*s,y],[
 function tower(k,x,z,h,r,id,o={}){
   const n=Math.max(2,Math.round(h/11)),seg=small?14:28,y0=-2,turn=hash(id,2)*6;let y=0,R=r;
   k.at(x,0,z,turn,()=>{
-    put(k,sweep([[R*1.35,y0],[R*1.35,1.2],[R*1.2,1.5],[R*1.2,2.2],[R,2.5]],0,TAU,seg),DARK,40);y=2.5;
+    // o.foot: from where to where its wide foot goes round. A tower in the corner of a building has none indoors
+    const[f0,f1]=o.foot?o.foot.map(a=>a-turn):[0,TAU];
+    put(k,sweep([[R*1.35,y0],[R*1.35,1.2],[R*1.2,1.5],[R*1.2,2.2],[R,2.5]],f0,f1,seg),DARK,40);
+    if(o.foot)put(k,sweep([[R,y0],[R,2.5]],0,TAU,seg),DARK,40);
+    y=2.5;
     for(let i=0;i<n;i++){
       const H=h/n*(1.12-.12*i),R2=R*.93,last=o.cut&&i==o.cut-1,c=tone(STONE,id+i,.08);
       if(last){
@@ -348,7 +352,10 @@ function aqueduct(k,R,a0,a1,bays,hs){
     });
     for(const s of[-1,1]){const q=a+s*w/2/R;post(S(q)*R,C(q)*R,1.25,-2,lv<1?6*lv:11)}
     if(lv>=1)block(x,z,w,2.2,9.4,lv>1?17.6:11.6,a);
-    if(lv>=1)for(let j=0;j<3;j++)grow('vine',x+C(a)*(j-1)*w*.3,(lv>1?17:11.2),z-S(a)*(j-1)*w*.3,.8+hash(i,j)*.9,'#6f9a4a')
+    if(lv>=1)for(let j=0;j<3;j++){
+      const f=j%2?-1:1,o=f*(lv>1?1.36:1.5);
+      grow('vine',x+C(a)*(j-1)*w*.3+S(a)*o,lv>1?17.5:11.45,z-S(a)*(j-1)*w*.3+C(a)*o,.8+hash(i,j)*.9,'#6f9a4a',0,a+(f<0?PI:0))
+    }
   }
 }
 // steps: w wide, n of them, going down along +z from y1
@@ -606,7 +613,7 @@ function arena(k,x,z,R){
   for(let i=0;i<6;i++){const a=a0+(i+.5)/6*TAU;brazier(k,x+S(a)*9.4,.9,z+C(a)*9.4,.8,12,EMBER,1.8)}
   glowRing2(k,x,z,6,.94);
   chute(k,x,z,a0,R+3.1,.93,R+5.2);
-  for(let i=0;i<n;i++)if(hash(i,31)>.3){const a=(i+hash(i,8)*.6)/n*TAU;grow('vine',x+S(a)*(R+1.2),fell(i)<1?9.6:i%7==4?9.6:16.4,z+C(a)*(R+1.2),1+hash(i,3)*1.6,i%2?'#7fa84a':'#5f8f4a')}
+  for(let i=0;i<n;i++)if(hash(i,31)>.3){const a=(i+hash(i,8)*.6)/n*TAU;grow('vine',x+S(a)*(R+1.2),fell(i)<1?9.6:i%7==4?9.6:16.4,z+C(a)*(R+1.2),1+hash(i,3)*1.6,i%2?'#7fa84a':'#5f8f4a',0,a)}
   rubble(k,x+S(13.9/n*TAU)*(R+4),z+C(13.9/n*TAU)*(R+4),16,4.5,1.7);
   paved.push([x,z,R+5]);domes.push([x,z,R,17])
 }
@@ -634,7 +641,7 @@ function observatory(k,x,z,R){
   {const g=new T.CircleGeometry(2.2,small?20:40);g.rotateX(-PI/2);const p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)*7,p.getZ(i)*7);put(k,g,PALE,44,x,y0+1.56,z)}
   shard(k,x,y0+2.28,z,.3,1.5);post(x,z,2.3,y0,y0+1.6);lamp(x,y0+3,z,8,20);lamp(x,G[1],z,16,30);
   for(let i=0;i<4;i++){const a=(i+.5)/4*TAU;brazier(k,x+S(a)*8.4,y0,z+C(a)*8.4,.75,13,EMBER)}
-  for(let i=0;i<n;i++)if(hash(i,41)>.35){const a=(i+hash(i,8)*.6)/n*TAU;grow('vine',x+S(a)*(R+1.2),y1,z+C(a)*(R+1.2),.9+hash(i,3)*1.3,i%2?'#7fa84a':'#93ad52')}
+  for(let i=0;i<n;i++)if(hash(i,41)>.35){const a=(i+hash(i,8)*.6)/n*TAU;grow('vine',x+S(a)*(R+1.2),y1,z+C(a)*(R+1.2),.9+hash(i,3)*1.3,i%2?'#7fa84a':'#93ad52',0,a)}
   glowRing2(k,x,z,4.2,y0+.04);
   chute(k,x,z,-PI/3,R+2.75,y0+.03,R+5.75);
   paved.push([x,z,R+5]);domes.push([x,z,R,y2+4])
@@ -689,7 +696,7 @@ function villa(k,x,z,ry,id){
   }
   solidBox(0,D/2-t/2,3,t,y+3.8,top);solidBox(0,-D/2+t/2,W,t,0,top);solidBox(0,0,W+2.4,D+2.4,-2,y-.02);
   solidBox(-2.9,1.5,2.6,1.3,0,y+.95);solidBox(3.9,-2.1,2.1,4,0,y+.7);solidBox(0,D/2+1.2,8.4,2.7,y+4.5,y+4.95);
-  for(let i=0;i<7;i++){if(i==3)continue;const[a,b]=to((i-3)*1.7,i%2?D/2+.4:-D/2-.8);grow('vine',a,y+H+.4,b,.7+hash(i,id)*.9,i%3?'#7fa84a':'#93ad52')}
+  for(let i=0;i<7;i++){if(i==3)continue;const f=i%2,[a,b]=to((i-3)*1.7,f?D/2+2.7:-D/2-.6);grow('vine',a,y+(f?4.92:H+.45),b,f?.45+hash(i,id)*.25:.7+hash(i,id)*.9,i%3?'#7fa84a':'#93ad52',0,ry+(f?0:PI))}
   paved.push([x,z,W*.75]);domes.push([x,z,W*.6,top+1])
 }
 
@@ -740,7 +747,7 @@ function scrolls(k,x,y,z,ry,id){
   const c=C(ry),s=S(ry);block(x,z,3.4,.9,y,y+2.8,ry)
 }
 // a golden lantern on a chain
-function lantern(k,x,y,z,drop,c=EMBER,reach=0){
+function lantern(k,x,y,z,drop,c=EMBER,reach=0,power=3.4){
   k.add(new T.CylinderGeometry(.035,.035,drop,5),GOLD,0,k.m(x,y-drop/2,z),43);
   k.at(x,y-drop,z,0,()=>{
     put(k,sweep([[.05,-.2],[.55,-.25],[.5,-.15],[.05,.1]],0,TAU,small?8:14),GOLD,43);
@@ -748,7 +755,7 @@ function lantern(k,x,y,z,drop,c=EMBER,reach=0){
     for(let i=0;i<6;i++){const a=i/6*TAU;put(k,new T.CylinderGeometry(.03,.03,.86,4),GOLD,43,S(a)*.46,-.62,C(a)*.46)}
     shard(k,0,-.66,0,.24,.75,0,0,c)
   });
-  lamp(x,y-drop-.6,z,4,reach,c);
+  lamp(x,y-drop-.6,z,4,reach,c,power);
   post(x,z,.55,y-drop-1.35,y-drop+.15)
 }
 // the great shell throne, facing +z
@@ -944,7 +951,7 @@ function*parts(low){
     put(k,sweep(P,b,e,s,{ends:1}),PALE,47);put(k,sweep([[RC+1.03,y4+1.12],[RC+1.03,y4+2.18]],b,e,s,{band:1}),PALE,42);
     note((X,Y,Z)=>{if(Y<y4||Y>y4+3)return false;const r=Math.hypot(X,Z);if(Math.abs(r-RC)>1.4)return false;return!open1(Math.atan2(X,Z))},-26,26,-26,26);
     for(let i=0;i<s;i+=2){const a=mix(b,e,(i+.5)/s);k.at(S(a)*(RC+1.5),y4+3.05,C(a)*(RC+1.5),a,()=>put(k,sweep([[.34,0],[.42,.25],[.2,.7],[0,1]],0,TAU,6),GOLD,43))}
-    for(let i=0;i<s;i++)if(hash(i,b)>.35){const a=mix(b,e,(i+hash(i,3))/s);grow('vine',S(a)*(RC+1.8),y4+3,C(a)*(RC+1.8),.7+hash(i,7)*1.3,['#7fa84a','#5f8f4a','#93ad52'][i%3])}
+    for(let i=0;i<s;i++)if(hash(i,b)>.35){const a=mix(b,e,(i+hash(i,3))/s);grow('vine',S(a)*(RC+1.97),y4+3.03,C(a)*(RC+1.97),.7+hash(i,7)*1.3,['#7fa84a','#5f8f4a','#93ad52'][i%3],0,a)}
   }
   const RI=13,hi=12;for(let i=0;i<12;i++){const a=(i+.5)/12*TAU;column(k,S(a)*RI,Y3,C(a)*RI,.8,hi,{ry:a})}
   const y5=Y3+hi;
@@ -985,6 +992,8 @@ function*parts(low){
     for(const q of[-1,1])prong([[tx,9.35,tz],[tx+q*.36,9.4,tz],[tx+q*.52,9.75,tz],[tx+q*.46,10.5,tz]],.055);
     const tip=(a,b,h,w)=>put(k,sweep([[.06*s,0],[w*s,.06*s],[w*.7*s,.25*s],[0,h*s]],0,TAU,4),GOLD,43,...P(a,b,tz),0,.78,0);tip(tx,9.5,1.75,.13);tip(tx-.46,10.45,.6,.12);tip(tx+.46,10.45,.6,.12);
     put(k,sweep([[.1*s,-.1*s],[.13*s,0],[.1*s,.1*s]],0,TAU,16,{round:1}),GOLD,43,...P(tx,9.3,tz));put(k,sweep([[.09*s,-.06*s],[.11*s,0],[.09*s,.06*s]],0,TAU,16,{round:1}),GOLD,43,...P(tx,6.45,tz));
+    // the underside of the round stone at his feet
+    {const g=sweep([[0,-.33],[1,-.33]],0,TAU,small?24:48);g.scale(1.05/.62*s,s,1.05/.8*s);put(k,g,PALE,47,x,y,z)}
     crown(k,x,y,z,s);
     yield part;
     for(const[n,f,a,b,st]of[['giant',bodyD,[-2.45,-.35,-1.25],[1.95,7.05,1.3],small?.085:.052],['giant head',headD,[-.85,6.2,-.75],[.85,8.35,.85],small?.05:.026]]){
@@ -1046,13 +1055,13 @@ function*parts(low){
     const n=21,r0=11.2,r1=14.4,yc=11;
     for(let i=0;i<n;i++){if(i>4&&i<13)continue;const am=(i+.5)/n*PI,o=(hash(i,3)-.5)*.3,w=(r0+r1)/2*PI/n,drop=i==4||i==13?.08:0;
       blk(k,r1-r0+(hash(i,8)-.5)*.3,w*1.1,5.4+o,C(am)*(r0+r1)/2,yc+S(am)*(r0+r1)/2-drop,z,STONE,0,0,am+drop,.14,47);
-      if(i>13&&i<18)grow('vine',C(am)*r0,yc+S(am)*r0+.5,z+(i%2?2.4:-2.4),1+hash(i,3)*1.4,i%2?'#7fa84a':'#5f8f4a')}
+      if(i>13&&i<18)grow('vine',C(am)*r0,yc+S(am)*r0+.5,z+(i%2?2.85:-2.85),1+hash(i,3)*1.4,i%2?'#7fa84a':'#5f8f4a',0,i%2?0:PI)}
     note((X,Y,Z)=>{if(Math.abs(Z-z)>2.8||Y<yc-1)return false;const q=Math.atan2(Y-yc,X)/PI*n;return Math.abs(Math.hypot(X,Y-yc)-12.8)<1.7&&(q<5||q>13)},-15,15,z-3,z+3);
     // its keystone lies on the avenue, with a golden sun on it
     tilt(k,[5.2,1.1,z+1],[.5,.7,.25],1,()=>{blk(k,3.8,2.7,3.6,0,0,0,STONE,0,0,0,.2,47);k.at(0,0,1.86,0,()=>{put(k,new T.CylinderGeometry(.8,.8,.2,28),GOLD,43,0,0,0,PI/2);for(let i=0;i<12;i++){const a=i/12*TAU;put(k,sweep([[.12,0],[0,.6]],0,TAU,4),GOLD,43,S(a)*.84,C(a)*.84,0,0,0,-a)}})});
     block(5.2,z+1,3.6,3.6,-1,2.4);rubble(k,-4.5,z-1.5,7,2.6,1.2);
     for(const f of[-1,1])k.at(-X0,24.6,z+f*3.9,f>0?0:PI,()=>{put(k,new T.CylinderGeometry(1.5,1.5,.3,32),GOLD,43,0,0,0,PI/2);for(let i=0;i<12;i++){const a=i/12*TAU;put(k,sweep([[.2,0],[0,1.1]],0,TAU,4),GOLD,43,S(a)*1.55,C(a)*1.55,0,0,0,-a)}});
-    for(let i=0;i<9;i++)grow('vine',-X0+(i-4)*.95,30-(i%3)*.4,z+(i%2?4:-4),1+hash(i,3)*2,i%2?'#7fa84a':'#5f8f4a')}
+    for(let i=0;i<9;i++)grow('vine',-X0+(i-4)*.95,30.2,z+(i%2?4.2:-4.2),1+hash(i,3)*2,i%2?'#7fa84a':'#5f8f4a',0,i%2?0:PI)}
   yield part;
 
   /* the second giant came down: his head and one hand lie by the avenue */
