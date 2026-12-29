@@ -1,37 +1,58 @@
-/* ---------- Finding your way in the build list ----------
-   Eight big tabs, and a box that finds a piece by name. A tab shows all its short lists below each other, each under a heading, because
-   Tyler could not find the corridors when they were behind a second row of tabs. The buttons above them jump to a heading.
-   What is in a short list is a line in TABS (base.js, and the files that add to it). A new short list needs its key in GROUPS here.
-   `tab`, in base.js, is the short list you are looking at. */
+/* ---------- The build menu: picture shelves ----------
+   Tyler picked this look on Dec 29 2026 ("picture shelves"): one page of picture cards, one for each kind of thing, and a click opens
+   the shelf with its pieces. Above them a box that finds anything by name, the pieces you starred, and what you used lately.
+   What is in a short list is a line in TABS (base.js, and the files that add to it). GROUPS says which shelf each list is on, and a new
+   list needs its key there. `tab`, in base.js, is the short list you are looking at. The look is css/build.css. */
+// the long list of things for bars, shops and fun, split up. What nobody gave a place goes with the bars
+{
+  const PUT={
+    canteen:['In a canteen','ltable','food1','food7'],
+    bars:['Bars and snacks'],
+    shop:['Shops','shclo','shgift','shflo','clothes1','clothes7','books1','books7','flowers1','flowers7'],
+    gym:['Gym','tread','dumb','pbag'],
+    pool:['Swimming pool','pool','upool','lounge','hottub','cabana','parasol','guard','floats','wet1','wet7'],
+    film:['Movie theater','cscreen','cbig','cseats','popc','cposter','pwall','pframe','ropes','carpet','ticket','reels']
+  },LIVING=['borne','rugstar'],has=Object.values(PUT).flat();
+  for(const id of TABS.fun.slice(1))if(LIVING.includes(id))TABS.home.push(id);else if(!has.includes(id))PUT.bars.push(id);
+  delete TABS.fun; // the whole list stays in VENUES.TABS.fun
+  Object.assign(TABS,PUT);
+  TABS.air=['Air and water','oxygen','filter'];
+  TABS.farm=['Farming',...TABS.farm.slice(1).filter(id=>!TABS.air.includes(id))]
+}
 const GROUPS=[
   ['city','City','city'],
-  ['base','Base','rooms','join','walls','tall'],
-  ['life','Power and air','power','farm'],
-  ['dig','Mining','mine'],
-  ['town','For your people','bell','town','wash','fun'],
-  ['home','Furniture','home','sleep','cook','plants','decor','store'],
-  ['out','Outside','out','show','monu'],
-  ['travel','Travel','travel'],
-  ['tools','Tools','tools']
+  ['rooms','Rooms','rooms'],
+  ['join','Corridors, doors, windows','join','walls'],
+  ['tall','Towers','tall'],
+  ['power','Power and air','power','air'],
+  ['farm','Farming','farm'],
+  ['dig','Mining and travel','mine','travel','bell'],
+  ['town','Ready-made rooms','town'],
+  ['home','Living room','home'],
+  ['sleep','Bedroom','sleep'],
+  ['cook','Kitchen','cook','canteen'],
+  ['wash','Bathroom','wash'],
+  ['shop','Bar and shops','bars','shop'],
+  ['swim','Gym and pool','gym','pool'],
+  ['film','Movie theater','film'],
+  ['plants','Plants','plants'],
+  ['decor','Rugs and art','decor'],
+  ['store','Storage and tools','store','tools'],
+  ['out','Outside','out','show','monu']
 ];
-// a line picture for each big tab
+// the three pieces on each card, the middle one in front. Pieces you can't see yet are left out, and others from the shelf step in
+const FACES={
+  rooms:'domeM domeL depot',join:'hall bridge pano',tall:'spire round twist',power:'geo solar oxygen',farm:'bigdome bedgrow ftree',dig:'mine stop quay',
+  town:'barR swimR cinemaR',home:'lampf sofal tv',sleep:'nights twin desk',cook:'kfrid kisl kstove',wash:'wc shower basin',shop:'flowers1 shclo barc',
+  swim:'tread upool cabana',film:'ticket cscreen popc',plants:'palm monst cactus',decor:'artw keeps clock',store:'rackiron cart maker',out:'gbed edentree bill'
+};
 const TABPIC={
   back:'M14 5l-7 7 7 7',
-  city:'M4 20V9l5-3v14M9 20V4h6v16M15 20v-9l5 3v6',
-  tools:'M14.5 6.5a4 4 0 0 1 5-2.500l-2.500 2.500.5 2 2 .5 2.500-2.500a4 4 0 0 1-5.500 4.500L8 20l-3.500-3.500 9-9z',
-  base:'M4 18v-6a8 8 0 0 1 16 0v6zM9 18v-5h6v5M3 21h18',
-  find:'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L21 21',
-  life:'M13 2L5 13.500h6L9.500 22 19 9.500h-6.500z',
-  dig:'M4.500 9.500C8 5 15 3.500 20.500 5.500M12.700 6L4 20.500M12.700 6l3.300 2M4.500 9.500l1 2M20.500 5.500l-1 2',
-  town:'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c0-3.500 2.900-6 6.500-6s6.500 2.500 6.500 6M16 11a3.200 3.200 0 1 0-1-6.200M18 14.400c2.100.7 3.500 2.700 3.500 5.600',
-  home:'M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM6 18v2M18 18v2',
-  out:'M12 21V9M8 21h8M9 9h6l-1.200-4.500h-3.600zM5 8L3 7M5 4.500l-1-1.500M19 8l2-1M19 4.500l1-1.500',
-  travel:'M6 4h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2zM4 11h16M8 14.500v.01M16 14.500v.01M8 18l-2 3M16 18l2 3'
+  find:'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L21 21'
 };
-const tabPic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TABPIC[k]||TABPIC.base}"/></svg>`;
+const tabPic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TABPIC[k]}"/></svg>`;
 const CATALOG=(()=>{
-const last={}; // the short list you had open in each big tab
-let find='';
+let find='',front=true; // front: the page with a card for each shelf
 // other words people may type
 const ALSO={domeM:'house room round',domeS:'house room round bedroom',domeL:'house room round glass big',domeF:'food grow round',roomS:'house',roomM:'house',roomL:'house',grand:'skyline glass',round:'skyscraper skyline',long:'skyscraper skyline',wide:'skyscraper skyline terrace',oval:'skyscraper skyline homes flats balcony',twist:'skyscraper skyline',spire:'skyscraper skyline',lift:'lift',hatch:'door',bulkhead:'door',
   turbine:'electricity',solar:'electricity',solarbig:'electricity panels',geo:'electricity vent heat lava volcano',battery:'electricity storage',batbig:'electricity storage',pylon:'electricity cable',oxygen:'air',filter:'drink',farmdome:'food grow',bigdome:'food grow',bedgrow:'food',plot:'food',fishfarm:'food',
@@ -41,9 +62,10 @@ const ALSO={domeM:'house room round',domeS:'house room round bedroom',domeL:'hou
   wc:'bathroom',tv:'screen',tank:'aquarium',stop:'train',quay:'submarine',lampf:'light',lampp:'light',lampo:'light',flood:'light',stairs:'steps',found:'floor platform',
   workshop:'goods factory shop stock',maker:'goods workshop factory',depotS:'storage store drone delivery supplies mine ore',depot:'storage store drone delivery supplies mine ore',dorm:'beds sleep',canteen:'eat food',gym:'fitness',cinema:'film',juke:'music',bill:'ad sign',billt:'ad sign'};
 for(const t in PIECES)if(PIECES[t].was)ALSO[t]='round dome '+(ALSO[PIECES[t].was]||'');
-const shows=k=>solo()?k!='city':!['travel','power','tools','mine'].includes(k);
-// a new game only lists the basics (gear.js), and a list without pieces has no button
-const seen=k=>MAGPIE.known(k)&&GEAR.lists(k)&&NOOKS.known(k); // hidden plans stay a surprise
+const shows=k=>solo()?k!='city':!['travel','power','air','tools','mine'].includes(k);
+// a new game only lists the basics (gear.js), and a list without pieces is not there
+const seen=k=>MAGPIE.known(k)&&GEAR.lists(k);
+const of=l=>TABS[l].slice(1).filter(seen);
 const lists=g=>g.slice(2).filter(l=>shows(l)&&(l=='city'||of(l).length));
 const group=()=>GROUPS.find(g=>g.includes(tab,2))||GROUPS[1];
 const words=s=>s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
@@ -52,8 +74,7 @@ function search(){
   const q=words(find),hit=new Map;
   for(const g of GROUPS)for(const l of lists(g)){
     if(l=='city')continue;
-    for(const k of TABS[l].slice(1)){
-      if(!seen(k))continue;
+    for(const k of of(l)){
       const name=words(PN(k)),all=[...name,...words(TABS[l][0]+' '+g[1]+' '+(ALSO[k]||''))];
       if(!q.every(w=>all.some(a=>a.startsWith(w))))continue;
       hit.set(k,Math.max(hit.get(k)||0,q.every(w=>name.some(a=>a.startsWith(w)))?2:1))
@@ -61,16 +82,15 @@ function search(){
   }
   return[...hit.keys()].sort((a,b)=>hit.get(b)-hit.get(a))
 }
-const of=l=>TABS[l].slice(1).filter(seen);
 const list=()=>words(find).length?search():of(tab);
-// what to show: [short list, its heading, its pieces]
+// what to show: [short list, its heading, its pieces, the locked ones folded away]
 function parts(){
   if(words(find).length)return[['','',search()]];
-  const L=lists(group()).map(l=>[l,TABS[l][0],of(l)]).filter(p=>p[2].length);
+  const L=lists(group()).map(l=>[l,TABS[l][0],of(l)]);
   if(L.length<2)for(const p of L)p[1]='';
   return L.map(([l,name,K])=>{
     // what you can build comes first. Many locked ones are folded into one row, so a new game looks as simple as it is
-    const shut=K.filter(k=>TECH.no(k)),free=K.filter(k=>!shut.includes(k)),fold=shut.length>FOLD&&!opened.has(l);
+    const shut=K.filter(k=>TECH.no(k)),free=K.filter(k=>!shut.includes(k)),fold=free.length&&shut.length>FOLD&&!opened.has(l);
     return[l,name,fold?free:[...free,...shut],fold?shut:[]]
   })
 }
@@ -92,44 +112,129 @@ function folded(l,K){
   b.onclick=()=>{opened.add(l);drawParts()};
   return b
 }
-/* the heading of `tab` comes to the front when you pick it, and `tab` follows when you scroll. On a phone the list runs sideways */
-let at='',put=[0,0];
-const tray=$('tray'),wide=()=>getComputedStyle(tray).display=='grid',heads=()=>[...tray.querySelectorAll('h3')];
+
+/* ---- your stars, and what you used lately ---- kept on this device, for every game */
+const KEEP_AT='reefstead-build',MOST=12;
+let mine={star:[],used:[]};
+try{
+  const q=JSON.parse(localStorage.getItem(KEEP_AT));
+  for(const k in mine)if(q&&Array.isArray(q[k]))mine[k]=q[k].filter(id=>typeof id=='string').slice(0,k=='used'?MOST:60)
+}catch(e){}
+const keep=()=>{try{localStorage.setItem(KEEP_AT,JSON.stringify(mine))}catch(e){}};
+const real=k=>GROUPS.some(g=>g.slice(2).some(l=>TABS[l].indexOf(k)>0))&&seen(k)&&!TECH.no(k);
+function used(k){
+  if(k=='auto'||k=='multi'||mine.used[0]==k)return;
+  mine.used=[k,...mine.used.filter(q=>q!=k)].slice(0,MOST);
+  keep()
+}
+function star(k){
+  mine.star=mine.star.includes(k)?mine.star.filter(q=>q!=k):[...mine.star,k];
+  keep();
+  SOUND.play('switch');
+  for(const s of tray.querySelectorAll('.star'))if(s.dataset.s==k)dress(s,k);
+  quick()
+}
+function dress(s,k){
+  const on=mine.star.includes(k);
+  s.classList.toggle('on',on);
+  s.title=on?'Take it out of your favorites (F)':'Keep it with your favorites (F)'
+}
+// the star in the corner of a piece
+function starOf(k){
+  const s=document.createElement('span');
+  s.className='star';
+  s.dataset.s=k;
+  s.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.200l2.700 5.600 6.100.8-4.500 4.300 1.100 6.100-5.400-3-5.400 3 1.100-6.100-4.500-4.300 6.100-.8z"/></svg>';
+  s.onclick=e=>{e.stopPropagation();star(k)};
+  dress(s,k);
+  return s
+}
+function face(k){
+  const i=new Image;
+  i.dataset.t=k;
+  i.alt='';
+  if(thumb[k])i.src=thumb[k];else if(!TYPES[k])picture(k);
+  return i
+}
+let quickFor='';
+function quick(){
+  const q=$('quick'),S=mine.star.filter(real).slice(0,8),U=mine.used.filter(k=>real(k)&&!S.includes(k)).slice(0,6),sig=S+'/'+U;
+  if(sig==quickFor)return;
+  quickFor=sig;
+  const row=(name,L)=>{
+    const t=document.createElement('b');
+    t.textContent=name;
+    return[t,...L.map(k=>{
+      const b=document.createElement('button');
+      b.dataset.k=k;
+      b.title=PN(k);
+      b.setAttribute('aria-label',PN(k));
+      b.append(face(k));
+      b.onclick=()=>pickPiece(k);
+      return b
+    })]
+  };
+  q.replaceChildren(...(S.length?row('Favorites',S):[]),...(U.length?row('Used lately',U):[]))
+}
+
+/* ---- the first page ---- */
+const tray=$('tray');
+let cardsFor='';
+function cards(){
+  const L=GROUPS.filter(g=>g[0]!='city'&&lists(g).length).map(g=>{
+    const K=[...new Set(lists(g).flatMap(of))],free=K.filter(k=>!TECH.no(k)),want=K.some(k=>GUIDE.wants(k)),
+      first=(FACES[g[0]]||'').split(' ').filter(k=>K.includes(k)),pics=[...new Set([...first,...free,...K])].filter(k=>k!='auto').slice(0,3);
+    return{g,n:K.filter(k=>k!='auto').length,free:free.filter(k=>k!='auto').length,want,pics}
+  }),sig=L.map(q=>[q.g[0],q.n,q.free,q.want,q.pics].join()).join('|');
+  tray.style.setProperty('--n',L.length>12?6:L.length>8?5:L.length>6?4:3);
+  if(sig==cardsFor&&tray.querySelector('.shelf'))return;
+  cardsFor=sig;
+  tray.replaceChildren(...L.map(({g,n,free,want,pics})=>{
+    const b=document.createElement('button'),p=document.createElement('span'),t=document.createElement('b'),s=document.createElement('small');
+    b.className='shelf'+(want?' want':'')+(free?'':' shut');
+    b.dataset.g=g[0];
+    p.className='pics n'+pics.length;
+    p.append(...pics.map(face));
+    t.textContent=g[1];
+    s.textContent=!free?`${n} to unlock`:free<n?`${free} of ${n} open`:n==1?'1 piece':n+' pieces';
+    b.append(p,t,s);
+    if(!free)b.append(LOCKS.badge());
+    b.onclick=()=>go((lists(g).find(l=>of(l).some(k=>GUIDE.wants(k)))||lists(g)[0]));
+    return b
+  }))
+}
+/* the heading of `tab` comes to the front when it is not the first of its shelf */
+let at='';
+const heads=()=>[...tray.querySelectorAll('h3')];
 function place(){
   if(!tray.offsetParent){at='';return}
-  if(at==tab||words(find).length)return;
+  if(front||at==tab||words(find).length)return;
   at=tab;
   const h=heads().find(h=>h.dataset.l==tab);
-  tray.scrollTop=h&&wide()&&h!=heads()[0]?h.offsetTop-6:0;
-  tray.scrollLeft=h&&!wide()?h.offsetLeft-6:0;
-  put=[tray.scrollLeft,tray.scrollTop];
-  marks()
+  tray.scrollTop=h&&h!=heads()[0]?h.offsetTop-6:0
 }
-tray.addEventListener('scroll',()=>{
-  const x=tray.scrollLeft,y=tray.scrollTop,H=heads();
-  if(!tray.offsetParent||!H.length||Math.abs(x-put[0])+Math.abs(y-put[1])<3)return;
-  put=[-9,-9];
-  const g=wide(),end=g?y+tray.clientHeight>tray.scrollHeight-3:x+tray.clientWidth>tray.scrollWidth-3,
-    h=end?H[H.length-1]:H.filter(h=>g?h.offsetTop<y+60:h.offsetLeft<x+60).pop()||H[0];
-  if(h.dataset.l==tab)return;
-  at=tab=h.dataset.l;
-  last[group()[0]]=tab;
-  marks()
-},{passive:true});
 
-const box=document.createElement('label'),inp=document.createElement('input'),chips=$('chips'),empty=document.createElement('p');
+/* ---- the row on top ---- */
+const box=document.createElement('label'),inp=document.createElement('input'),empty=document.createElement('p'),backB=document.createElement('button'),title=document.createElement('h2');
 box.id='find';
 box.innerHTML=tabPic('find');
 inp.type='search';
-inp.placeholder='Find a piece';
+inp.placeholder='Find anything';
 inp.setAttribute('aria-label','Find a piece to build');
 inp.autocomplete='off';
 inp.maxLength=30;
 box.append(inp);
+backB.className='back';
+backB.innerHTML=tabPic('back');
+backB.append('Back');
+backB.title='Or right click';
+backB.onclick=()=>TOOLBAR.leave();
+$('tabs').append(backB,title,box,$('quick'),$('fixrow'));
 empty.id='nofind';
 empty.hidden=true;
 empty.textContent='Nothing by that name. Try a shorter word, like "bed" or "light".';
-$('tray').before(empty);
+tray.before(empty);
+const IDLE=()=>front&&!words(find).length?'':GUIDE.shelf()&&of(tab).some(k=>GUIDE.wants(k))?'Pick the one that glows.':coarse?'Tap the star to keep a piece with your favorites.':'Point at a piece to see what it does. F keeps it with your favorites.';
 /* the line under the list: what the piece you point at does, and what it still needs. On a phone it only shows for a locked one you tap */
 const info=document.createElement('div');
 info.id='info';
@@ -149,7 +254,7 @@ function tell(k,tapped){
   told=key;
   info.classList.toggle('tap',!!(tapped&&no));
   info.classList.toggle('shut',!!no);
-  if(!k)return info.replaceChildren('Point at a piece to see what it does.');
+  if(!k)return info.replaceChildren(IDLE());
   const n=document.createElement('b'),t=document.createElement('span');
   n.textContent=PN(k);
   t.textContent=BLURBS[k]||BLURBS[PIECES[k]?.was]||''; // a furnished dome says what its square room said
@@ -159,21 +264,34 @@ function tell(k,tapped){
   s.textContent=no?no.replace(/^Locked(\.| for now\.)\s*/,''):'You need '+short.map(q=>q.join(' more ')).join(' and ');
   info.append(s)
 }
-for(const e of['pointerover','focusin'])$('tray').addEventListener(e,ev=>{
+let hot='';
+for(const e of['pointerover','focusin'])tray.addEventListener(e,ev=>{
   const b=ev.target.closest('button[data-k]');
+  hot=b?b.dataset.k:'';
   if(b&&ev.pointerType!='touch')tell(b.dataset.k)
 });
-tell('');
+tray.addEventListener('pointerleave',()=>hot='');
+addEventListener('keydown',e=>{
+  if(e.code!='KeyF'||e.repeat||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA/.test(e.target.tagName)||!D.on||!D.menu||menuUp||!hot||hot=='auto'||TECH.no(hot))return;
+  star(hot)
+});
+// a click beside the menu closes it, like a click on the sea
+const shade=document.createElement('div');
+shade.id='dim';
+$('dock').before(shade);
+shade.onclick=()=>TOOLBAR.list(false);
+
 inp.oninput=()=>{
   find=inp.value;
-  $('tray').scrollLeft=$('tray').scrollTop=0;
-  marks();
-  drawParts()
+  tray.scrollTop=0;
+  told=null;
+  tell('');
+  drawTray()
 };
 // typing is for the box, not for the game. Escape empties it first, then leaves it
 inp.onkeydown=e=>{
   e.stopPropagation();
-  if(e.code=='Enter'){const b=$('tray').querySelector('button');if(find&&b){inp.blur();b.click()}}
+  if(e.code=='Enter'){const b=tray.querySelector('button[data-k]');if(find&&b){inp.blur();b.click()}}
   if(e.code!='Escape')return;
   e.preventDefault();
   find?clear():inp.blur()
@@ -185,34 +303,32 @@ function clear(){
 }
 function go(k){
   tab=k;
-  last[group()[0]]=k;
+  front=false;
   find=inp.value='';
   inp.blur();
-  at='';
+  at=hot='';
+  tray.scrollTop=0;
+  told=null;
+  tell('');
   drawTray()
 }
-let tabsL=[],chipsL=[],tabsFor='';
-function marks(){
-  const on=!words(find).length;
-  for(const[b,g]of tabsL){
-    const v=on&&g==group();
-    b.classList.toggle('on',v);
-    b.setAttribute('aria-pressed',v)
-  }
-  for(const[b,k]of chipsL){
-    b.classList.toggle('on',on&&k==tab);
-    b.setAttribute('aria-pressed',on&&k==tab)
-  }
-  // on a phone both rows run sideways: keep the chosen one in sight
-  for(const e of[$('tabs'),chips]){
-    const b=e.querySelector('.on');
-    if(b&&e.scrollWidth>e.clientWidth+2)e.scrollLeft=b.offsetLeft-(e.clientWidth-b.offsetWidth)/2
-  }
+function home(){
+  front=true;
+  find=inp.value='';
+  at=hot='';
+  tray.scrollTop=0;
+  told=null;
+  tell('');
+  drawTray()
 }
-let shown='';
+// one step back inside the menu: from what you typed, or from a shelf, to the first page. False when that is where you are
+function up(){
+  if(front&&!words(find).length)return false;
+  home();
+  return true
+}
 function draw(){
-  const e=$('tabs');
-  e.hidden=chips.hidden=!D.on;
+  $('tabs').hidden=!D.on;
   $('fixrow').hidden=true;
   if(!D.on&&tab!='city')tab='city';
   if(D.on&&tab=='city'&&solo())tab='rooms';
@@ -221,39 +337,13 @@ function draw(){
     opened.clear();
     tell('')
   }
-  if(!D.on)none(false);
-  const g=group(),L=lists(g),sig=[D.on,solo(),g[0],GEAR.open].join();
-  if(sig!=shown){
-    // only made again when it changes, so the box keeps what you are typing
-    const mode=solo()+'/'+GEAR.open;
-    if(!tabsL.length||tabsFor!=mode){
-      tabsFor=mode;
-      const back=document.createElement('button');
-      back.className='back';
-      back.innerHTML=tabPic('back');
-      back.append('Back');
-      back.title='Or right click';
-      back.onclick=()=>TOOLBAR.leave();
-      tabsL=GROUPS.filter(g=>lists(g).length).map(g=>{
-        const b=document.createElement('button');
-        b.innerHTML=tabPic(g[0]);
-        b.append(g[1]);
-        b.onclick=()=>go(last[g[0]]||lists(g)[0]);
-        return[b,g]
-      });
-      e.replaceChildren(back,...tabsL.map(t=>t[0]),box)
-    }
-    chipsL=L.length<2?[]:L.map(k=>{
-      const b=document.createElement('button');
-      b.textContent=TABS[k][0];
-      b.onclick=()=>go(k);
-      return[b,k]
-    });
-    chips.replaceChildren(...chipsL.map(t=>t[0]));
-    shown=sig
-  }
-  marks()
+  if(!D.on)return none(false);
+  const typed=words(find).length;
+  title.textContent=typed?'Found':front?'Build':group()[1];
+  tray.classList.toggle('front',front&&!typed);
+  $('build').classList.toggle('deep',!front||!!typed);
+  quick()
 }
 function none(v){empty.hidden=!v}
-return{draw,tell,folded,list,parts,place,none,go,search:s=>{find=inp.value=s;return list()}}
+return{draw,tell,folded,list,parts,place,none,go,home,up,cards,used,starOf,star,get front(){return front&&!words(find).length},get stars(){return mine.star},search:s=>{find=inp.value=s;return list()}}
 })();

@@ -786,11 +786,11 @@ function model(k,x,y,z){
   post(x,z,2.6,y,y+1.6)
 }
 // a golden spyglass on a stand, pointing up and away
-function telescope(k,x,y,z,ry){
+function telescope(k,x,y,z,ry,up=.62){
   k.at(x,y,z,ry,()=>{
     for(let i=0;i<3;i++){const a=i/3*TAU;k.dk=43;k.st([S(a)*1.1,0,C(a)*1.1],[0,2.1,0],.09,GOLD,8);k.dk=undefined}
     k.sp(.3,0,2.2,0,AQUA,.6,1,1,1,12);
-    k.o=k.o.clone().multiply(k.m(0,2.5,0,-.62));
+    k.o=k.o.clone().multiply(k.m(0,2.5,0,-up));
     put(k,sweep([[0,-1.9],[.2,-1.9],[.2,-1.2],[.27,-1.15],[.27,.4],[.34,.45],[.34,2],[.46,2.1],[.46,2.4],[.38,2.4],[.38,2.2],[0,2.2]],0,TAU,small?12:22),GOLD,43,0,0,0,PI/2)
   });
   post(x,z,.9,y,y+3.4)

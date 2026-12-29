@@ -2,47 +2,47 @@
 const {PIECES,WALLS,ITEMS,CROPS,buildModule,hallShape,foundation}=ROOMS,CE=5,LV=3.6,DX=[0,1,0,-1],DZ=[1,0,-1,0],EYE=1.62;
 const base={m:[],f:[],it:[],food:0};let cm=new Map,fm=new Map,y0s=[],bp=null,tab='city';
 Object.assign(COST,{
-  found:[4,0,0],
-  hall:[3,4,0],
-  bridge:[5,8,0],
-  turn:[3,4,0],
-  ramp:[6,8,0],
-  roomS:[5,4,1],
-  roomM:[8,6,2],
-  roomL:[14,10,3],
+  found:[6,0,0],
+  hall:[5,6,0],
+  bridge:[12,18,0],
+  turn:[5,6,0],
+  ramp:[9,12,0],
+  roomS:[8,6,1],
+  roomM:[12,9,2],
+  roomL:[21,15,3],
   // the domes a new game builds with (js/domes.js)
-  domeS:[4,3,1],
-  domeM:[6,5,1],
-  domeL:[14,13,3],
-  domeF:[6,8,2],
-  hatch:[2,1,0],
-  pano:[0,4,0],
-  win:[0,2,0],
+  domeS:[6,5,1],
+  domeM:[9,8,1],
+  domeL:[21,20,3],
+  domeF:[9,12,2],
+  hatch:[3,2,0],
+  pano:[0,6,0],
+  win:[0,3,0],
   solid:[0,0,0], // free: rooms come with solid walls, and you choose where the doors go
-  stairs:[5,0,0],
-  ladder:[2,0,0],
-  bedgrow:[2,3,1],
-  plot:[4,4,1],
-  filter:[3,2,3],
-  oxygen:[4,1,3],
-  farmdome:[6,8,2],
-  stop:[14,10,5],
+  stairs:[8,0,0],
+  ladder:[3,0,0],
+  bedgrow:[3,5,1],
+  plot:[6,6,1],
+  filter:[5,3,3],
+  oxygen:[6,2,3],
+  farmdome:[9,12,2],
+  stop:[30,22,5],
   plat:[0,0,0],
-  quay:[14,8,7],
-  round:[12,12,3],
-  long:[14,14,4],
-  wide:[24,26,8],
-  oval:[32,34,10],
-  twist:[13,16,4],
-  spire:[10,14,4],
-  grand:[30,40,12],
+  quay:[21,12,7],
+  round:[24,24,3],
+  long:[42,42,4],
+  wide:[70,78,8],
+  oval:[96,100,10],
+  twist:[39,48,4],
+  spire:[30,42,4],
+  grand:[80,105,12],
   grand1:[0,0,0],
   grand2:[0,0,0],
-  lift:[4,2,3],
+  lift:[6,3,3],
   lift0:[0,0,0],
   bigtree:[0,0,0],
   vines:[0,0,0],
-  bigdome:[14,18,5],
+  bigdome:[28,36,5],
   domebed:[0,0,0],
   domebedbig:[0,0,0],
   archbed:[0,0,0],
@@ -62,16 +62,16 @@ Object.assign(COST,{
   rug:[0,2,0],
   plantp:[1,2,0],
   art:[1,1,0],
-  workbench:[5,2,3],
-  battery:[4,2,4],
-  batbig:[14,8,14],
-  pylon:[2,0,1],
+  workbench:[8,3,3],
+  battery:[6,3,4],
+  batbig:[28,16,14],
+  pylon:[3,0,1],
   ...FURNITURE.COST,
   ...VENUES.COST,
   ...YARD.COST,
   ...MONUMENTKIT.COST
 });
-// one line per short list. Which big tab each belongs to is in GROUPS (js/game/catalog.js)
+// one line per short list. Which shelf of the build menu each is on is in GROUPS (js/game/catalog.js)
 const TABS={
   city:['City'],
   tools:['Tools','multi','workbench'],
@@ -913,6 +913,7 @@ function fitStruct(t,i,k,l,r,skip,up=0,wait=false){
     const x=a*CE,z=b*CE;
     if(Math.hypot(x,z)>WILDS.EDGE-20)return{bad:'Too close to the edge of the sea'};
     if(VEIL.no(x,z,CE/2))return{bad:VEIL.no(x,z,CE/2)};
+    if(HARBOR.street(x,z))return{bad:'Too close to '+TYPES.harbor.name};
     for(const c of[...city.b,...PLACES.sites])if(!c.m&&offCell(x,z,c.x,c.z)<TYPES[c.t].r+.3)return{bad:'Too close to the '+TYPES[c.t].name.toLowerCase()};
     if(NOOKS.taken(x,z,CE/2))return{bad:'Somebody left something here. Try a little further away'};
     if(VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<6))return{bad:'Leave the hot vent clear'}
@@ -1383,13 +1384,32 @@ function loadBase(s,walls){ // walls: a save from before large domes came with t
   if(s)
     for(const[t,x,y,z,r,crop,age,out,K,name]of s.it||[])if(ITEMS[t])addItem({t,x,y,z,r,...FARMING.read(crop,age),out,...(SIGNS.clean(name)?{name:SIGNS.clean(name)}:{}),...(K?{link:1,i:K[0],k:K[1],l:K[2],y0:K[3],d:K[4]}:{})})
 }
+// a click on a piece in the build menu: hold it, let go of it, or say why not
+function pickPiece(k){
+  if(TECH.no(k))return CATALOG.tell(k,true);
+  if(bp&&bp.t==k){cancel();return lock()}
+  if(TYPES[k]){
+    if(hold&&hold.t==k)return cancel();
+    if(D.dry||D.in)return say('Swim outside to build this');
+    begin(k)
+  }else if(NEEDS.tool(k))NEEDS.make(k);
+  else if(D.in)return say('Swim outside to build this');
+  else beginPart(k);
+  if(bp&&bp.t==k||hold&&hold.t==k)CATALOG.used(k)
+}
 function drawParts(){
-  const f=$('fixrow'),P=CATALOG.parts();
+  const f=$('fixrow');
   f.hidden=D.in||!(base.m.length||base.f.length||base.it.length);
   f.children[0].onclick=()=>FIX.start('move');
   f.children[1].onclick=()=>FIX.start('apart');
   const t=$('tray'),x=t.scrollLeft,y=t.scrollTop;
-  wantPic.clear(); // the tab you are looking at comes first
+  wantPic.clear(); // the page you are looking at comes first
+  if(CATALOG.front){
+    CATALOG.none(false);
+    CATALOG.cards();
+    return missing()
+  }
+  const P=CATALOG.parts();
   CATALOG.none(!P.some(p=>p[2].length||p[3]&&p[3].length));
   const piece=k=>{
     const b=document.createElement('button'),i=new Image,s=document.createElement('span');
@@ -1420,7 +1440,8 @@ function drawParts(){
     }
     b.dataset.k=k;
     b.setAttribute('aria-label',PN(k)+(shut?', locked':k=='auto'?', you pay for each piece':G.story?', costs '+[...RK.map((q,j)=>COST[k][j]+' '+q),HAUL.words(k)].filter(Boolean).join(', '):''));
-    b.onclick=()=>shut?CATALOG.tell(k,true):bp&&bp.t==k?(cancel(),lock()):TYPES[k]?hold&&hold.t==k?cancel():D.dry||D.in?say('Swim outside to build this'):begin(k):NEEDS.tool(k)?NEEDS.make(k):D.in?say('Swim outside to build this'):beginPart(k);
+    b.onclick=()=>pickPiece(k);
+    if(!shut&&k!='auto')b.append(CATALOG.starOf(k));
     return b
   };
   // one short list below the other, each under its own heading
@@ -1435,7 +1456,12 @@ function drawParts(){
   }));
   t.scrollLeft=x;
   t.scrollTop=y;
-  CATALOG.place()
+  CATALOG.place();
+  missing()
+}
+// ask for every picture that is still to be made
+function missing(){
+  for(const i of document.querySelectorAll('#build img'))if(!i.src&&!TYPES[i.dataset.t])picture(i.dataset.t)
 }
 // the pictures are made one at a time, so a long list opens at once
 const wantPic=new Set;
@@ -1450,7 +1476,7 @@ function nextPic(){
   if(!k)return;
   if(!thumb[k])thumb[k]=partThumb(k);
   wantPic.delete(k);
-  for(const i of document.querySelectorAll('#tray img'))if(i.dataset.t==k)i.src=thumb[k];
+  for(const i of document.querySelectorAll('#build img'))if(i.dataset.t==k)i.src=thumb[k];
   if(wantPic.size)picT=setTimeout(nextPic,10)
 }
 // a whole piece by itself, as it looks from the outside
