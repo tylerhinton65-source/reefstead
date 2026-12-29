@@ -96,17 +96,17 @@ function make(id){
 // LOOT adds up what your gear does and asks this for the workshop's share. A blueprint is never made worse by it
 function add(n){
   for(const q of LIST){
-    if(!q.fx||!S.made.has(q.id))continue;
+    if(!q.fx||!S.made.has(q.id)||WEAR.off(q.id))continue;
     if(q.fx.air)n.air+=q.fx.air;
     if(q.fx.swim)n.swim=Math.max(n.swim,q.fx.swim);
     if(q.fx.use)n.use=Math.min(n.use,q.fx.use)
   }
 }
 // for the inventory
-const worn=()=>LIST.filter(q=>q.id!='builder'&&S.made.has(q.id)&&!(q.up&&q.up!='tank'&&LOOT.made.has(q.up))).map(q=>({name:q.n,txt:q.txt,pic:picOf(q.pic)}));
+const worn=()=>LIST.filter(q=>q.id!='builder'&&(S.made.has(q.id)||q.id=='light'&&has('light'))&&!(q.up&&q.up!='tank'&&LOOT.made.has(q.up))).map(q=>({id:q.id,name:q.n,txt:q.txt,pic:picOf(q.pic)}));
 const firstAir=()=>fresh()?START:AIR;
 // how strong the light on you is. Without a flashlight there is only the glow of the multitool
-const lamp=()=>has('light')||LOOT.made.has('lamp')?1:.25;
+const lamp=()=>has('light')&&!WEAR.off('light')||LOOT.made.has('lamp')?1:.25;
 
 /* ---- kelp: the plants round home, picked by hand ---- */
 let plants=null,aim=null; // in NEAR (mines.js), so what you look at most directly wins, ore or kelp

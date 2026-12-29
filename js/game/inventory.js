@@ -123,9 +123,9 @@ css.textContent=`#inv{position:fixed;inset:0;z-index:7;display:grid;place-items:
 /* what the picked thing is: a card on the right, or under the things on a phone */
 #inv .body{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:0 18px;align-content:start}#inv .body>*{grid-column:1}
 #invT{grid-column:2!important;grid-row:1/9;align-self:start;position:sticky;top:0;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;border-radius:14px;font-size:15px;line-height:1.4;text-align:center;color:var(--soft);background:radial-gradient(70% 45% at 50% 28%,#59c8cf40,#59c8cf00),var(--well);box-shadow:inset 0 0 0 1px #8ff5e424}
-#invT img{width:170px;height:110px;object-fit:contain;filter:drop-shadow(0 6px 6px #00131b80)}#invT p{margin:0}#invT b{display:block;margin-bottom:5px;font-size:20px;line-height:1.15;color:var(--ink)}#invT button{padding:0 14px;width:100%}
+#invT img{width:170px;height:110px;object-fit:contain;filter:drop-shadow(0 6px 6px #00131b80)}#invT .art{display:grid;place-items:center;height:110px}#invT .art img{transform:scale(1.5)}#invT .art svg{width:80px;height:84px;fill:none;stroke:#7cc6ff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#invT p{margin:0}#invT b{display:block;margin-bottom:5px;font-size:20px;line-height:1.15;color:var(--ink)}#invT button{padding:0 14px;width:100%}
 #invR{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:7px}#invR span{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 10px;padding:7px 11px;border-radius:10px;background:var(--well)}#invR i{grid-row:1/3;width:17px;height:17px;clip-path:polygon(50% 0,100% 30%,86% 100%,14% 100%,0 30%);box-shadow:inset 6px 6px 0 -1px #ffffff59,inset -4px -5px 0 -1px #00131b59}#invR b{font-size:18px;line-height:1.1;font-variant-numeric:tabular-nums}#invR small{font-size:13px;color:var(--soft)}
-@media(max-width:560px){#inv{padding:6px}.cells{grid-template-columns:repeat(3,1fr)}#inv .pack .cell{min-height:84px;font-size:13px}#inv .pack .cell img{width:60px;height:44px}#invQ{grid-template-columns:repeat(4,1fr);padding:8px 10px}#inv #invQ button{min-height:58px}#invQ kbd{display:none}#inv .body{display:block}#invT{position:static;min-height:0;margin-top:10px;flex-direction:row;flex-wrap:wrap;text-align:left;padding:10px 12px;gap:10px}#invT img{width:72px;height:50px}#invT p{flex:1 1 170px}#invT b{font-size:17px;margin:0}}
+@media(max-width:560px){#inv{padding:6px}.cells{grid-template-columns:repeat(3,1fr)}#inv .pack .cell{min-height:84px;font-size:13px}#inv .pack .cell img{width:60px;height:44px}#invQ{grid-template-columns:repeat(4,1fr);padding:8px 10px}#invT .art{height:56px}#invT .art svg{width:46px;height:50px}#inv #invQ button{min-height:58px}#invQ kbd{display:none}#inv .body{display:block}#invT{position:static;min-height:0;margin-top:10px;flex-direction:row;flex-wrap:wrap;text-align:left;padding:10px 12px;gap:10px}#invT img{width:72px;height:50px}#invT p{flex:1 1 170px}#invT b{font-size:17px;margin:0}}
 @media(max-height:480px){.cell{min-height:70px}.cell img{height:36px}#inv #invQ button{min-height:46px}#invQ span{display:none}#invQ img{height:32px}}`;
 document.head.append(css);
 const mk=(t,c,...x)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...x);return e};
@@ -164,9 +164,10 @@ function face(id,b){
   b.ondragstart=e=>e.dataTransfer.setData('text/plain',id);
   return b
 }
+let spot=null; // the place on your body you picked (js/game/wear.js)
 let look=null; // a piece of gear or a keepsake you tapped, to read about
-const choose=id=>{pick=pick==id?null:id;look=null;draw()};
-const show=(n,txt,src)=>{pick=null;look=look&&look.n==n?null:{n,txt,src};draw()};
+const choose=id=>{pick=pick==id?null:id;look=spot=null;draw()};
+const show=(n,txt,src)=>{pick=spot=null;look=look&&look.n==n?null:{n,txt,src};draw()};
 function draw(){
   if(win.hidden)return;
   sync();
@@ -194,6 +195,15 @@ function draw(){
     i.alt='';
     t.append(i,mk('p','',mk('b','',q.n),`${q.txt} ${coarse?'Tap':'Click'} a quick slot below to put it there.`));
     if(at(pick)>=0){const b=mk('button','','Take off the bar'),id=pick;b.onclick=()=>off(id);t.append(b)}
+  }else if(spot){
+    const a=WEAR.about(spot);
+    if(a.pic||a.icon)t.append(mk('div','art',WEAR.picture(a)));
+    t.append(mk('p','',mk('b','',a.n),a.txt+(a.worn===false?' You took it off, so it does nothing now.':'')));
+    if(a.worn!==undefined){
+      const b=mk('button','',a.worn?'Take it off':'Put it on'),k=spot;
+      b.onclick=()=>{WEAR.turn(k);draw()};
+      t.append(b)
+    }
   }else if(look){
     const i=new Image;
     i.src=look.src||'';
@@ -210,19 +220,8 @@ function draw(){
     R.append(mk('span','',i,mk('b','',v),mk('small','',n)))
   }
   L.push(mk('h3','','In your stores, for building and making things'),R);
-  const G1=[...GEAR.worn(),...LOOT.gear()];
-  if(G1.length){
-    const W=mk('div','cells');
-    for(const g of G1){
-      const e=mk('button','cell worn');
-      if(g.pic){const p=new Image;p.src=g.pic;p.alt='';e.append(p)}
-      else e.innerHTML=`<svg viewBox="0 0 64 68"><path d="${g.icon}"/></svg>`;
-      e.append(mk('span','',g.name));
-      e.onclick=()=>show(g.name,g.txt,g.pic);
-      W.append(e)
-    }
-    L.push(mk('h3','','Gear, always on'),W)
-  }
+  // what you wear. Only the scooter has no place on you: it is a tool
+  L.splice(2,0,mk('h3','','What you wear'),WEAR.section(spot,k=>{pick=look=null;spot=spot==k?null:k;draw()}));
   const K=LOOT.kept();
   if(K.length){
     const W=mk('div','cells');
@@ -263,7 +262,7 @@ function toggle(v=win.hidden,quietly){
     unlock();
     keysOff()
   }
-  pick=look=null;
+  pick=look=spot=null;
   win.hidden=!v;
   draw();
   if(!v&&!quietly&&!menuUp&&$('menu').hidden&&lastPtr=='mouse')lock()
@@ -283,7 +282,7 @@ function step(){
   if(!G.story)return;
   sync();
   if(win.hidden)return;
-  const k=owned().map(id=>id+(count(id)??'')).join()+RK.map(q=>G.res[q]).join()+HAUL.row().join()+GEAR.row().join()+base.food+G.dev;
+  const k=owned().map(id=>id+(count(id)??'')).join()+RK.map(q=>G.res[q]).join()+HAUL.row().join()+GEAR.row().join()+base.food+G.dev+GEAR.worn().length+LOOT.gear().length;
   if(k!=last){last=k;draw()}
 }
 return{THINGS,N,used,room,step,toggle,put,off,at,count,picOf,reset,dump,get slots(){return slots},get open(){return !win.hidden}}
