@@ -289,7 +289,7 @@ const SANDLIFE=(()=>{
     const FLAT={s_dollar:1,s_conch:1,sea5:1,s_pad:1,clam:1,s_urchin:1};
     const grow=(kd,x,z,s,col)=>{
       const room=s*(FLAT[kd]?.25:kd=='anem'||kd=='star'||kd=='s_tube'?.3:kd=='c_table'?1.1:.6);
-      if(all.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]+room)||WILDS.flatAt(x,z)>.3)return false;
+      if(all.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]+room)||WILDS.flatAt(x,z)>.3||WILDS.plot(x,z,0))return false;
       all.push([x,z,room]);
       add(kd,lay(x,z,{s,f:FLAT[kd]?1:.4,r:FLAT[kd]&&Math.abs(H(x+.6,z)-H(x-.6,z))+Math.abs(H(x,z+.6)-H(x,z-.6))>.15?0:rn()*TAU,c:col}));
       return true

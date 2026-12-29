@@ -94,7 +94,7 @@ function takeOut(k,n=1,now){
 const count=k=>k=='bottle'?water:bag[k];
 const carried=()=>IDS.reduce((a,k)=>a+bag[k],0);
 
-/* ---- eating and drinking ---- */
+/* ---- eating and drinking: it just happens, with a sound. No hand with food in it (Tyler, Dec 29 2026) ---- */
 const S=NEEDS.S;
 const wants=k=>S.food<.95||RULES[k].w>.1&&S.water<.9;
 function swallow(k){
@@ -102,7 +102,7 @@ function swallow(k){
   NEEDS.fill('food',r.f);
   if(r.w)NEEDS.fill('water',r.w);
   if(r.f>=.2)S.fed=true;
-  HAND.eat(k)
+  SOUND.play('crunch')
 }
 // from a quick slot or a button: one piece
 function use(k){
@@ -114,7 +114,7 @@ function use(k){
   if(bottle){
     water--;
     NEEDS.fill('water',SIP);
-    HAND.eat('bottle');
+    SOUND.play('gulp');
     got('You had a drink')
   }else{
     bag[k]--;
@@ -138,91 +138,8 @@ function fillUp(){
   water=BOTTLES;
   had=true;
   got(n?`${n} full bottle${n>1?'s':''} of water`:'Fresh water');
-  if(S.water<.95)HAND.eat('bottle')
+  if(S.water<.95)SOUND.play('gulp')
 }
-
-/* ---- your hand, with what you eat in it ----
-   A right hand of its own, palm up, that comes from below to just under your eyes. It works indoors too */
-const HAND=(()=>{
-  const root=new T.Group,LONG=2,A={};
-  let arm=null,food=null,t=9,kind='',bites=0,full=1;
-  root.visible=false;
-  cam.add(root);
-  // how each lies in the palm: where, how it is turned, how far the fingers close
-  const HOLD={
-    tomato:[[-.283,.026,-.112],[PI,0,.2],.5],orange:[[-.283,.026,-.112],[PI,0,.2],.5],
-    bottle:[[-.285,.032,-.12],[0,0,PI/2-.25],.75],any:[[-.285,.034,-.12],[0,0,PI/2-.25],.8]
-  };
-  function build(){
-    const k=new Kit;
-    ARMS.mk(k,{side:1,open:true,part:'hand'});
-    const palm=new T.Mesh(k.geo(),mHull),q=new Kit;
-    ARMS.mk(q,{side:-1,open:true,part:'sleeve'});
-    const sleeve=new T.Mesh(q.geo(),mHull);
-    arm=new T.Group;
-    palm.scale.x=-1;
-    palm.frustumCulled=sleeve.frustumCulled=false;
-    arm.add(palm,sleeve);
-    arm.curl=ARMS.fingers(palm.geometry);
-    root.add(arm)
-  }
-  const mesh=k=>{
-    if(A[k])return A[k];
-    const q=new Kit;
-    (k=='bottle'?FOODKIT.bottle:KINDS[k].mk)(q);
-    const g=A[k]=new T.Group,m=new T.Mesh(q.geo(),mHull);
-    m.frustumCulled=false;
-    if(k=='bread')m.rotation.y=PI;  // its cuts up
-    g.add(m);
-    if(q.G.length){const c=new T.Mesh(q.glass(),mGlass);c.frustumCulled=false;c.renderOrder=3;g.add(c)}
-    return g
-  };
-  function eat(k){
-    if(!arm)build();
-    if(food)arm.remove(food);
-    food=mesh(k);
-    const h=HOLD[k]||HOLD.any;
-    food.position.fromArray(h[0]);
-    food.rotation.set(...h[1]);
-    full=k=='hotfish'?.78:1;
-    food.scale.setScalar(full);
-    arm.curl(h[2],.05);
-    arm.add(food);
-    t=0;
-    kind=k;
-    bites=0
-  }
-  const AT=[.62,1.02,1.42]; // when you bite
-  function step(dt,now){
-    root.visible=t<LONG&&D.on&&!menuUp;
-    if(!root.visible)return;
-    t+=dt;
-    const drink=kind=='bottle',up=ss(0,.42,t)*ss(LONG,LONG-.4,t),b=drink?0:AT.reduce((v,a)=>v+Math.max(0,1-Math.abs(t-a)/.13),0),tip=drink?ss(.35,.7,t)*ss(1.75,1.45,t):0;
-    const narrow=innerWidth<innerHeight,s=D.dry?.42:1;
-    if(!drink&&bites<3&&t>AT[bites]){
-      bites++;
-      food.scale.setScalar([1,.86,.68,.001][bites]*full);
-      SOUND.play('crunch');
-      if(!D.dry&&!D.in){va.set(0,-.12,-.5).applyMatrix4(cam.matrixWorld);bubble(va.x,va.y,va.z,5,.2)}
-    }
-    if(drink&&bites<3&&t>.7+bites*.28){bites++;SOUND.play('gulp')}
-    root.scale.setScalar(s);
-    root.position.set(mix(.3,narrow?.05:.13,up)*s-D.lx*.1,(mix(-.72,-.165,up)+b*.035+tip*.03+Math.sin(now*1.7)*.004)*s,(mix(-.42,-.47,up)+b*.03)*s);
-    root.rotation.set(mix(-.5,.1,up)+b*.1+tip*.75,mix(-.2,.42,up),mix(.5,.12,up),'YXZ')
-  }
-  // the hand turned palm up, with its wrist at the origin of root
-  function pose(){
-    if(!arm||arm.set)return;
-    arm.set=1;
-    const o=new T.Group;
-    root.remove(arm);
-    root.add(o);
-    o.add(arm);
-    o.rotation.set(0,PI,PI,'YXZ');
-    arm.position.set(.285,-.078,.13)
-  }
-  return{eat:k=>{eat(k);pose()},step,root,get up(){return root.visible?ss(0,.3,t)*ss(LONG,LONG-.3,t):0},at(k,x){eat(k);pose();t=x}}
-})();
 
 /* ---- the food you see in the crates: the stores are shared, so all crates show the same ---- */
 const heaps=BINS.map(b=>{
@@ -461,7 +378,6 @@ addEventListener('keydown',e=>{
 /* ---- every frame ---- */
 let wait=0;
 function step(dt,now){
-  HAND.step(dt,now);
   sizzle(dt);
   if(bar&&pan)bar.style.transform=`scaleX(${Math.min(1,pan.t/SECS)})`;
   if((wait-=dt)>0)return;
@@ -504,6 +420,6 @@ function load(s){
 if(PLANNER.also)PLANNER.also([...IDS.map(k=>({id:'food:'+k,n:KINDS[k].n,txt:RULES[k].txt,at:'start',pic:()=>pic(k)})),
   {id:'food:bottle',n:'Water bottles',txt:'Filled at a water filter. You carry three.',at:'start',pic:()=>pic('bottle')}]);
 
-return{MAX,BOTTLES,RULES,IDS,GIVES,verb,act,use,best,canEat,canDrink,fillUp,give,crop,bring,add,put,takeOut,cook,count,carried,step,toggle,load,dump,hand:HAND,raw,
+return{MAX,BOTTLES,RULES,IDS,GIVES,verb,act,use,best,canEat,canDrink,fillUp,give,crop,bring,add,put,takeOut,cook,count,carried,step,toggle,load,dump,raw,
   get bag(){return bag},get store(){return settle()},get pan(){return pan},get had(){return had},get open(){return !win.hidden}}
 })();
