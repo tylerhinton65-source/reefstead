@@ -513,7 +513,7 @@ const JOBS=[
       G.res[o.k]++;
       resHud();
       o.hp--;
-      if(o.hp<=0){o.back=240;ores.draw()}
+      if(o.hp<=0){o.back=ROCK.back;ores.draw()}
       return o.hp<=0||c.n>=TUNE.trip
     }}
   }}

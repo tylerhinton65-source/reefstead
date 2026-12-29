@@ -117,7 +117,7 @@ function hudDraw(dt,t){
   x.shadowBlur=0;
   const c=$('cut'),bz=beam.m.visible&&G.tgt;
   c.style.opacity=bz?1:0;
-  if(bz)c.firstElementChild.style.strokeDashoffset=126*(1-(3-G.tgt.hp+clamp(1-G.cool/.42,0,1))/3)
+  if(bz)c.firstElementChild.style.strokeDashoffset=126*(1-(fullOf(G.tgt)-G.tgt.hp+clamp(1-G.cool/.42,0,1))/fullOf(G.tgt))
 }
 
 /* ---------- Economy: gentle, nothing is ever lost ---------- */

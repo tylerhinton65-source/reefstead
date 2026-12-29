@@ -180,7 +180,7 @@ function step(dt){
     if(n.air<5&&o.air>=5)say('airend');
     else if(n.air<10&&o.air>=10)say('airlast');
     else if(n.air<=30&&o.air>30)say('air');
-    else if(n.air<=60&&o.air>60&&airMax()>150)say('airmin') // with the small first tank that is half of it, on every dive
+    else if(n.air<=60&&o.air>60&&airMax()>200)say('airmin') // with the small first tank that is half of it, on every dive
   }
   if(n.dark&&!o.dark&&o.lit&&n.rooms==o.rooms&&!TROUBLE.busy())say('nopower');
   if(!n.dark&&o.dark&&told.nopower!=null)say('power');

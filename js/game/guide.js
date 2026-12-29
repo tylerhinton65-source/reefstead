@@ -12,7 +12,7 @@ const HELLO=12;   // seconds on the boat before PAM mentions the crate
 const WON=1.3;    // seconds a finished goal stays on show, ticked off
 const SIX=6;       // beds for a small base that runs itself
 const CLOSE=75;   // this near the ship you have found it
-let id='',cut=0,moved=false,planted=0,picked=false,cooked=false,filled=false,shown=0,wait=0,lost=0,nudge=0,hum=0,ride1=0,asked=false,won=0,wonT='',lastT='';
+let id='',cut=0,moved=false,picked=false,cooked=false,filled=false,shown=0,wait=0,lost=0,nudge=0,hum=0,ride1=0,asked='',won=0,wonT='',lastT='';
 
 const ship=()=>PLACES.sites.find(b=>b.t=='galleon');
 const ruins=()=>PLACES.sites.find(b=>b.t=='outpost');
@@ -55,7 +55,7 @@ const craft=id=>{
 const craftTip=id=>{
   const L=GEAR.lack(id),n=GEAR.LIST.find(q=>q.id==id).n.toLowerCase();
   if(L.length&&L[0][1]=='kelp')return`For the ${n}. Kelp is the tall plant that sways`;
-  return L.length?`For the ${n}. ${rocks()}`:!D.boat?SHIP.b?'At the workshop on your boat':'At the workbench in your pod':D.deck?'At the workshop, beside the cabin door':'At the workshop, up on deck'
+  return L.length?`For the ${n}. ${rocks()}`:!D.boat?GEAR.inBase()?'At your workbench':SHIP.b?'At the workshop on your boat':'At the workbench in your pod':D.deck?'At the workshop, beside the cabin door':'At the workshop, up on deck'
 };
 const beds=()=>COLONY.L.length||3;
 const ROOMS1=()=>G.domes?['domeM','domeS','domeL']:['roomS','roomM','roomL'];
@@ -64,6 +64,8 @@ const cooker=()=>{const L=base.it.filter(q=>ITEMS[q.t].cook);return L.find(q=>PO
 const cookable=()=>FOOD.IDS.some(k=>FOOD.RULES[k].from&&FOOD.raw(FOOD.RULES[k].from));
 // the finds in the ship: how many you have, and a hint
 const seek=()=>TECH.seek('galleon')[0].split('. ').concat('');
+// bread needs wheat and the grill wants corn, so one of those comes first (Tyler)
+const grain=()=>base.it.some(q=>q.crop=='corn'||q.crop=='wheat');
 const ripe=()=>base.it.some(q=>q.crop&&q.st>2);
 const old=()=>!G.fh; // a game from before the first hour changed: it knows its people already
 
@@ -110,16 +112,20 @@ const STEPS=[
 
   {id:'food',in:4,want:()=>ROUND.farm(),done:()=>base.it.some(q=>ITEMS[q.t].grow),wait:400,
     say:()=>make(ROUND.farm(),'Build a farm dome'),tip:()=>hint(ROUND.farm(),'It snaps onto your base')},
-  {id:'plant',in:4,done:()=>planted>1||COLONY.here||growing()>1,wait:400,k:()=>Math.max(planted,growing())/2,
-    say:()=>`Plant two beds: ${Math.min(2,Math.max(planted,growing()))} of 2`,
+  {id:'plant',in:4,done:()=>COLONY.here||growing()>1&&grain(),wait:400,k:()=>grain()?.5:0,
+    say:()=>grain()?'Plant one more bed':'Plant corn or wheat',
     tip:()=>FARMING.howTo()},
+
+  // the same workshop as on the boat, at home (Tyler, Dec 28 2026)
+  {id:'bench',in:4,want:'workbench',done:()=>GEAR.inBase()||COLONY.here,wait:600,
+    say:()=>make('workbench','Build a workbench'),tip:()=>hint('workbench','No more trips to the boat')},
 
   // the plants need a few minutes: time for the rest of the gear
   {id:'light',in:5,boat:1,want:'light',done:()=>GEAR.has('light'),wait:300,say:()=>craft('light'),tip:()=>craftTip('light')},
   {id:'reb',in:5,boat:1,want:'reb',done:()=>GEAR.has('reb')||LOOT.made.has('reb'),wait:400,say:()=>craft('reb'),tip:()=>craftTip('reb')},
   {id:'pick',in:5,done:()=>picked||COLONY.here,wait:480,
-    say:()=>ripe()?'Pick something ripe':'Look after your plants',
-    tip:()=>ripe()?coarse?'Go up to it and tap Harvest':'Aim at it and press E':'They ripen sooner with some care'},
+    say:()=>ripe()?'Pick something ripe':'Let your plants grow',
+    tip:()=>ripe()?coarse?'Go up to it and tap Harvest':'Aim at it and press E':'It takes a few minutes'},
   {id:'cook',in:5,want:()=>cooker()?'cook':'kitchen',done:()=>cooked||COLONY.here,wait:420,
     say:()=>!cooker()?make('kitchen','Build a kitchen'):!POWER.on(cooker())?'Give your kitchen power':cookable()?'Cook a meal':'Pick some corn or wheat',
     tip:()=>!cooker()?hint('kitchen','It goes in your room'):!POWER.on(cooker())?'Move it closer, or make more power':
@@ -223,7 +229,7 @@ function enter(s){
     signal:LOOT.made.has('scooter')&&LINES.signalride?'signalride':'signal',
     jobs:coarse&&LINES.goaljobstouch?'goaljobstouch':'goaljobs'
   };
-  VOICE.say(other[s.id]||'goal'+s.id);
+  if(s.id!='pick')VOICE.say(other[s.id]||'goal'+s.id); // that one waits until something is ripe
   if(!s.want||!D.menu)return;
   drawTray()
 }
@@ -247,9 +253,13 @@ function step(dt){
     hud()
   }
   // the first step begins with the game, so nothing else says its line
-  if(id=='crate'&&D.boat&&!asked&&shown>HELLO&&!VOICE.text){
-    asked=true;
+  if(id=='crate'&&D.boat&&asked!=id&&shown>HELLO&&!VOICE.text){
+    asked=id;
     VOICE.say('goalcrate')
+  }
+  if(id=='pick'&&asked!=id&&ripe()){
+    asked=id;
+    VOICE.say('goalpick')
   }
   // the steps about home wait while you are away, so none of them gives up during a trip
   if(AWAY.includes(id)||home(140))shown+=dt;
@@ -353,7 +363,6 @@ function paint(q){
 function note(what,n=1){
   if(what=='cut')cut+=n;
   if(what=='moved')moved=true;
-  if(what=='planted')planted+=n;
   if(what=='cooked')cooked=true;
   if(what=='water')filled=true;
   if(what=='picked')picked=true
@@ -363,7 +372,7 @@ const want=()=>{const w=on()&&now().want;return[].concat(typeof w=='function'?w(
 const wants=k=>want().includes(k);
 const shelf=()=>{const w=want()[0];return w?Object.keys(TABS).find(k=>TABS[k].indexOf(w)>0):''};
 // where to go, for the heading strip and the maps
-const signal=()=>!on()?null:id=='signal'||id=='relic'||id=='back'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&!TECH.target()&&podB()?podB():null;
+const signal=()=>!on()?null:id=='signal'||id=='relic'||id=='back'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&!GEAR.inBase()&&!TECH.target()&&podB()?podB():null;
 const sign=()=>id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':'Strange signal';
 
 /* ---- saves: `gd` is only there while there are steps left ---- */
@@ -374,10 +383,9 @@ function loadG(s){
   id=g?(STEPS.find(q=>q.id==to)||STEPS[0]).id:'';
   cut=g&&g.c||0;
   moved=picked=cooked=filled=false;
-  planted=0;
   ride1=0;
   shown=wait=lost=nudge=hum=0;
-  asked=false;
+  asked='';
   won=0;
   wonT=lastT='';
   line=null

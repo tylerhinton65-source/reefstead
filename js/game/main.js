@@ -70,7 +70,7 @@ function load(s){
   G.domes=s.dm; // a game that begins with domes, without square rooms in its build list (js/game/domes.js)
   TOOLBAR.reset();
   INV.reset(s.inv);
-  ores.L.forEach(o=>o.hp=3);
+  ores.L.forEach(o=>o.hp=fullOf(o));
   while(city.b.length)dropB(city.b[0]);
   loadBase(s.base);
   if(!(s.wl&&s.wl.low))settleItems();
