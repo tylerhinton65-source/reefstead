@@ -19,7 +19,7 @@ const PATCH=[
 const SOLID={basalt:[1,1.7],c_spire:[.8,2.6],rock:[.92,.85]},SMALL={tubes:1,glowg:1,frill:1,barn:1,anem:1};
 const slope=(x,z)=>[(H(x+1,z)-H(x-1,z))/2,(H(x,z+1)-H(x,z-1))/2];
 const clear=(x,z,r)=>!FLATS.near(x,z)&&WILDS.flatAt(x,z)<.2&&!WILDS.pads.some(p=>Math.hypot(p.x-x,p.z-z)<p.R+r)
-  &&!PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<PLACES.list[b.t].r+r+14)&&!VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<r+8);
+  &&!PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<PLACES.list[b.t].r+r+14)&&!VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<r+8)&&!NOOKKIT.near(x,z,r);
 // the ground here from lowest to highest, r metres round
 const rough=(x,z,r)=>{
   let lo=1e9,hi=-1e9;

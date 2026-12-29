@@ -97,6 +97,32 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const n1=lights();LOOT.load(was);Object.assign(F.G.res,res);F.G.story=story;F.G.dev=dev;MAGPIE.go();go(1);
     return{frames,worst:Math.round(worst),fail:!MAGPIE.made?'the ship was never finished':!shut?'the shortcut shows outside dev mode':!open?'no shortcut in dev mode':Math.hypot(at[0]-66,at[2]-58)>8?'the shortcut went to '+at:shutOut.length?'could not swim into '+shutOut:thru.length?'swam through '+thru:label!='Take the relic'?'could not take the relic, only '+label:hum>10?'the relic does not hum':k0||k1?'everlights before the workbench':!goal?'no hint to carry the relic home':!k2||!kept?'the workbench did not open the everlights':!lit?'an everlight lights the wrong rooms':n1!=n0?'the number of lights changed':0}`);
   // the sunken harbor: made a little at a time, a way into every kind of room, the giant and the ships, and walls that hold
+  // her story: PAM's words are the words in the log, the first book you reach is part one, nothing is said over anything else, and a pause only delays it
+  await run('galleon story',`const was=F.dump(),A=GALLEON,vox=document.getElementById('vox'),L=[1,2].map(i=>PLACES.items.find(q=>q.log==i)),R=LOOT.items.find(q=>q.d.t=='relic');
+    const bad=[],want=(ok,s)=>{if(!ok)bad.push(s)},heard=[];let last='';
+    const stay=(p,sec)=>{const a=A.toWorld(...p);for(let i=0;i<sec*10;i++){D.p.copy(a);D.v.set(0,0,0);F.G.air=99;F.step(.1);const t=vox.hidden?'':vox.lastChild.textContent;if(t&&t!=last)heard.push(t);last=t}};
+    [1,2].forEach(i=>want(L[i-1].txt.slice(1,-1)==LINES['magpielog'+i][0],'PAM does not read what log '+i+' says'));
+    A.logs.forEach((q,i)=>want(!A.solid(...A.toWorld(q[0],q[1]+.4,q[2]).toArray())&&A.indoors(q[0],q[1]+.4,q[2]),'log '+(i+1)+' cannot be reached'));
+    D.in=D.boat=D.dry=false;D.on=true;F.G.dev=false;F.G.story=true;F.G.said={};L.forEach(q=>{q.got=false;q.m.visible=true});R.got=false;VOICE.reset();
+    for(let i=0;i<60&&!VOICE.text;i++)stay([0,7,-2],1);VOICE.hush();last='';stay([2,17.7,-30],3);want(L[0].got&&!L[1].got,'the first book found is not the first part');
+    stay([0,17.9,-34],40);want(heard.length>1&&!heard.some(t=>t==LINES.magpielog2[0]||t==LINES.magpiehum[0]),'before the second log: '+heard);
+    const far=MAGPIE.hum();stay([3,17.7,-23],2);want(L[1].got,'the second log was not found');stay([0,17.9,-34],45);
+    const S=heard.filter(t=>['magpie','magpielog1','magpielog2','magpiehum'].some(n=>LINES[n][0]==t));
+    want(S.join()==[LINES.magpie[0],LINES.magpie[0],LINES.magpielog1[0],LINES.magpielog2[0],LINES.magpiehum[0]].join(),'told in the wrong order: '+S.map(t=>t.slice(0,30)));
+    want(MAGPIE.follow()&&MAGPIE.hum()<far*.7,'the humming does not swell');want(F.dump().said.magpiehum&&F.dump().pl.got.includes('galleon5'),'the story is not saved');
+    F.load(was);VOICE.reset();return{heard:heard.length,fail:bad.length?bad.join('; '):0}`);
+  // the carrier's story: always in the same order, also for somebody who goes straight to the cold room, and the end only when all is found
+  await run('carrier story',`const was=F.dump(),A=CARRIER,vox=document.getElementById('vox'),N=[1,2,3,4,5,6,7].map(i=>'fleet'+i),T=LOOT.items.filter(q=>q.where=='wreck'&&q.d.t=='part'),bad=[],want=(ok,s)=>{if(!ok)bad.push(s)};
+    const books=['fleetlog','fleetdot'].map((n,i)=>[n,PLACES.items.find(q=>q.site.t=='wreck'&&q.log==i+1)]);let heard=[],last='';
+    const stay=(p,sec)=>{const a=A.toWorld(...p);for(let i=0;i<sec*10;i++){D.p.copy(a);D.v.set(0,0,0);F.G.air=99;F.step(.1);const t=vox.hidden?'':vox.lastChild.textContent;if(t&&t!=last){const n=[...N,'fleetlog','fleetdot'].find(n=>LINES[n][0]==t);if(n)heard.push(n)}last=t}};
+    const fresh=()=>{D.in=D.boat=D.dry=false;D.on=true;F.G.dev=false;F.G.story=true;F.G.said={};T.forEach(q=>q.got=false);books.forEach(([,q])=>{q.got=false;q.m.visible=true});VOICE.reset();heard=[];last=''};
+    books.forEach(([n,q])=>want(q.txt.slice(1,-1)==LINES[n][0],'PAM does not read what '+q.name+' says'));
+    fresh();stay([-14.5,22,9],28);want(heard.join()=='fleet1,fleet2','in the war room: '+heard);stay([-16,25,8],25);want(heard.join()=='fleet1,fleet2,fleet3','in the radio room: '+heard);
+    stay([-14.6,28.4,7.4],25);want(heard.pop()=='fleetlog'&&books[0][1].got,'the log is not read');stay([16,6,7],20);want(heard.length==3,'the end before the cold room: '+heard);
+    stay([0,3.5,36.5],25);want(heard.join()=='fleet1,fleet2,fleet3,fleet4','in the cold room: '+heard);stay([14,6,7],40);want(heard.join()==N.slice(0,6).join(),'at the hole: '+heard);
+    stay([90,20,0],20);want(heard.length==6,'the end with things still to find');T.forEach(q=>q.got=true);stay([90,20,0],20);want(heard.join()==N.join(),'leaving: '+heard);want(F.dump().said.fleet7,'the story is not saved');
+    fresh();stay([0,3.5,36.5],75);want(heard.join()=='fleet1,fleet2,fleet3,fleet4','straight to the cold room: '+heard);stay([3.4,7.9,34.4],25);want(heard.pop()=='fleetdot','the note is not read');
+    F.load(was);VOICE.reset();return{fail:bad.length?bad.join('; '):0}`);
   // the wreckage on the sand: the way in is free, big things are solid, and all of it lies where nobody can build
   await run('galleon wreckage',`const was=F.dump(),A=GALLEON,P=A.PLAN,W=(a,y,b)=>{const c=Math.cos(P.ry),s=Math.sin(P.ry);return[P.at[0]+a*c+b*s,P.y+y,P.at[1]-a*s+b*c]},bad=[];
     D.on=true;D.in=false;const q=W(70,8,-4);D.p.set(...q);F.G.air=99;MAGPIE.now=true;for(let i=0;i<400&&!MAGPIE.made;i++)MAGPIE.step(.05,i);if(!MAGPIE.made)bad.push('not made');
@@ -330,6 +356,15 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const q=GULLS.near(8);at(62.7);if(q.mode!='sit'||!all('sit'))bad.push('none sits on the water');const n=GULLS.near(2);at(62.7);for(let i=0;i<40;i++)at(62.7);out.off=n.mode;if(n.mode!='off'||n.p.distanceTo(cam.position)<3)bad.push('it does not fly off');
     let back='';for(let i=0;i<2400&&back!='sit';i++){at(62.7,i*.01);back=n.mode}out.back=back;if(back!='sit')bad.push('it never lands again');
     for(let i=0;i<5;i++)at(30);if(all('body')+all('sit'))bad.push('seagulls drawn in the deep');F.load(was);return{...out,fail:bad.join('; ')||0}`);
+  await run('killer whales',`const was=F.dump(),out={},bad=[],X=-470,Z=790,at=y=>{D.on=true;D.in=D.boat=D.deck=D.dry=false;D.p.set(X,y,Z);D.v.set(0,0,0);D.pit=0;const q=ORCAS.L[0];D.yaw=Math.atan2(X-q.p.x,Z-q.p.z);F.G.air=99;F.step(1/30)};
+    F.go(true);F.podOut&&F.podOut();city.time=.42;const deep=F.H(X,Z)+12;for(let i=0;i<20;i++)at(deep);let near=99,wrong=0,shown=0,i=0;const look=()=>{for(const q of ORCAS.L){if(!q.on&&q.on!==undefined)continue;if(!isFinite(q.p.x+q.at3.y+q.yaw))wrong++}if(ORCAS.on)near=Math.min(near,...ORCAS.L.map(q=>q.at3.distanceTo(cam.position)))};
+    ORCAS.run(40);for(;i<4500&&ORCAS.on;i++){at(deep);look();if(ORCAS.sets.some(o=>o&&Object.values(o).some(m=>m.visible)))shown++}out.under=[i,+near.toFixed(1),shown];if(!shown)bad.push('nobody saw them');if(ORCAS.on)bad.push('they never leave');if(near<1.8)bad.push('one swims into you');
+    ORCAS.run(34);for(i=0;i<420;i++)at(62.9);for(const a of ['jump','spy']){let q=null,top=-9;for(i=0;i<900&&!q;i++){at(62.9);q=ORCAS.act(a)}if(!q){bad.push('none does '+a);continue}for(i=0;i<400&&q.act;i++){at(62.9);look();top=Math.max(top,q.at3.y-SURFACE.level(q.p.x,q.p.z,U.uT.value))}out[a]=+top.toFixed(1);if(!(top>(a=='jump'?.8:-2.5)))bad.push(a+' stays down')}
+    if(wrong)bad.push('lost');ORCAS.away(99);F.load(was);return{...out,fail:bad.join('; ')||0}`);
+  await run('manatees',`const was=F.dump(),out={},bad=[],S=MANATEES.SITE,X=S.x+5,Z=S.z+6,Y=F.H(X,Z)+2.5,at=()=>{D.on=true;D.in=D.boat=D.deck=D.dry=false;D.p.set(X,Y,Z);D.v.set(0,0,0);D.pit=0;D.yaw=Math.atan2(X-S.x,Z-S.z);F.G.air=99;F.step(1/30)};
+    F.go(true);F.podOut&&F.podOut();let low=9,near=99,wrong=0,roll=0;for(let i=0;i<60;i++)at();if(!MANATEES.on)bad.push('nobody grazes there');const q=MANATEES.greet(MANATEES.L[0]);
+    for(let i=0;i<1500;i++){at();roll=Math.max(roll,q.roll);for(const o of MANATEES.L){if(!isFinite(o.p.x+o.p.y+o.yaw+o.roll))wrong++;low=Math.min(low,o.p.y-F.H(o.p.x,o.p.z));near=Math.min(near,o.p.distanceTo(cam.position))}}
+    Object.assign(out,{low:+low.toFixed(2),near:+near.toFixed(1),roll:+roll.toFixed(1)});if(wrong)bad.push('lost');if(low<.05)bad.push('one is in the ground');if(near<.9)bad.push('one swims into you');if(roll<2)bad.push('no belly rub');F.load(was);return{...out,fail:bad.join('; ')||0}`);
   await run('stingrays and big fish',`const was=F.dump(),out={},at=(x,y,z)=>{D.on=true;D.in=D.boat=D.deck=D.dry=false;D.p.set(x,y,z);D.v.set(0,0,0);D.pit=0;F.G.air=99;F.step(1/30)};let bad='';
     F.go(true);F.podOut&&F.podOut();const X=18,Z=22,Y=F.H(X,Z)+12;let tip=0;for(let i=0;i<30;i++)at(X,Y,Z);
     const s=STINGRAYS.near(),y0=s.p.y;for(let i=0;i<30;i++)at(X,Y-9,Z);out.rest=+(s.p.y-F.H(s.p.x,s.p.z)).toFixed(2);if(s.up||Math.abs(out.rest)>.4)bad+=' the stingray does not rest on the sand '+out.rest;
@@ -1295,6 +1330,42 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const s=JSON.parse(JSON.stringify(F.dump()));F.load(s);turn();go(.1);q=B.it.find(q=>q.t=='keeps');want(q&&q.has.length==6,'after loading it holds '+(q&&q.has.length));
     keep.forEach(k=>k.got=true);go(9);want(q.has.length==ids.length&&q.g.userData.an[0][0].visible,'it is full and stays dark');D.p.set(q.x,y0+1.62,q.z+2.1);D.yaw=0;D.pit=-.05;go(.1);
     return{fail:bad.join('; ')||0}`);
+  // the ancient places: all built, you can swim to what you do there and it works, the plan behind it shows after that, coins and plans lie in open water, and it is all saved
+  await run('ancient places',`const bad=[],want=(q,t)=>q||bad.push(t),L=NOOKKIT.L,out={},lights=()=>{let n=0;scene.traverse(o=>{if(o.isLight)n++});return n};
+    F.load({v:1,story:1,fh:1,ox:1,kit:1,time:.45,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},pw:{v:1}});F.setDev(false);F.podOut();D.dry=false;D.sub=null;NOOKS.now=true;
+    const n0=lights(),P=LOOT.items.filter(q=>q.d.t=='plan'),C=LOOT.items.filter(q=>q.d.t=='coin');
+    want(P.length==NOOKKIT.PLANS.length&&C.length==NOOKKIT.COINS.length,'only '+P.length+' plans and '+C.length+' coins lie in the sea');
+    for(const q of[...P,...C])if(!q.d.at){const y=F.H(q.x,q.z);want(q.y>y-.2&&q.y<y+2.5&&!F.solidAt(q.x,q.y+1,q.z),q.key+' is out of reach')}
+    want(!GEAR.lists('goldcat')&&!GEAR.lists('coincase'),'a new game lists the hidden furniture');
+    const still=(x,y,z)=>{D.p.set(x,y,z);D.v.set(0,0,0);G.air=99};
+    for(const b of L){
+      const w=NOOKS.where(b.id),W=WONDERS[b.id],p=LOOT.items.find(q=>q.d.at==b.id);
+      for(let i=0;i<30;i++){still(w.at.x,w.at.y,w.at.z);F.step(1/30)}
+      want(NOOKS.made[b.id]&&NOOKS.made[b.id].done&&NOOKS.made[b.id].g.visible,b.id+' is not there');
+      want(!F.solidAt(w.at.x,w.at.y,w.at.z),b.id+': travel ends inside something');want(!p||!p.d.wait(),b.id+': the plan shows too early');
+      // look at each thing you do there from a free spot close by, and use it
+      let used=0;
+      for(let k=0;k<4&&!NOOKS.gave(b.id);k++){
+        if(!W.label()){go(3);if(NOOKS.gave(b.id)||!W.label())break}
+        const s=W.spot(),q=NOOKKIT.world(b,s.x,s.z),y=b.y+s.y;let ok=false;
+        for(let r=1.2;r<W.reach&&!ok;r+=.5)for(let a=0;a<12&&!ok;a++)for(const h of[.2,1,-.6]){
+          const x=q[0]+Math.sin(a*.5236)*r,z=q[1]+Math.cos(a*.5236)*r;
+          if(ok||y+h<F.H(x,z)+.9||F.solidAt(x,y+h,z)||F.solidAt((x+q[0])/2,y+h/2,(z+q[1])/2))continue;
+          still(x,y+h,z);D.yaw=Math.atan2(x-q[0],z-q[1]);D.pit=Math.atan2(-h,r);F.step(1/30);if(NOOKS.label())ok=true
+        }
+        if(!ok){want(0,b.id+': no way to reach '+W.label());break}
+        NOOKS.act();used++;go(4)
+      }
+      want(NOOKS.gave(b.id),b.id+': nothing happened after '+used);
+      if(p){want(p.d.wait(),b.id+': no plan');still(p.x,p.y+.6,p.z);want(!F.solidAt(p.x,p.y+.7,p.z),b.id+': the plan is stuck in something')}
+      still(w.at.x,w.at.y,w.at.z);D.yaw=Math.atan2(w.at.x-w.look.x,w.at.z-w.look.z);D.pit=0;go(.5);gl.info.autoReset=false;gl.info.reset();F.draw();out[b.id]=gl.info.render.triangles;gl.info.autoReset=true
+    }
+    want(lights()==n0,'the number of lights changed');want(NOOKS.state.s.length==L.length,'places found: '+NOOKS.state.s);
+    for(const q of[...P,...C.slice(0,5)])q.got=true;want(GEAR.lists('goldcat')&&GEAR.lists('coincase'),'found furniture is not listed');go(1);
+    const s=JSON.stringify(F.dump().nk);F.load(JSON.parse(JSON.stringify(F.dump())));want(JSON.stringify(F.dump().nk)==s,'it changed when loading: '+s+' '+JSON.stringify(F.dump().nk));go(1);
+    LOOT.show('keep');go(1.5);const im=[...document.querySelectorAll('#nooks img')];want(im.length==P.length+C.length&&im.every(i=>i.src),'the collection page lacks pictures');want(im.filter(i=>i.className=='miss').length==C.length-5,'wrong shadows on the page');LOOT.toggle(false);
+    F.load({v:1,story:1,fh:1,time:.45,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:9}});go(.3);want(!NOOKS.state.o.length&&!NOOKS.state.a.length,'a new game remembers the last one');NOOKS.now=false;
+    return{...out,fail:bad.join('; ')||0}`);
   // things for the outside: on the sand and on a roof, a lamp's color, what a moved or removed room does with them, and saving
   await run('outside',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,B=F.base,bad=[],want=(q,t)=>q||bad.push(t);
     F.load({v:1,story:1,ox:1,kit:1,time:.02,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m:[['roomL',-6,2,0,y0,0,{'-6,2,3':'hatch'}]],f:[],it:[]},pw:{v:1}});F.setDev(false);F.podOut();D.dry=false;

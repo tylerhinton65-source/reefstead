@@ -3,6 +3,16 @@
    Say what it does for the player, in plain words, under about 110 characters. No prices and no numbers that may change.
    A piece without a line here works too: it just shows its name and price. */
 const BLURBS={
+// from hidden plans (js/nooks.js)
+rockhorse:'The Greeks built theirs bigger. This one is empty. You checked.',
+shieldwall:'Three round shields and two axes. Looks good over a sofa.',
+goldcat:'She guarded a pyramid. Now she guards your living room.',
+eggswing:'A woven chair to curl up in, with somewhere to put your feet.',
+rockturtle:'For small people, and for everybody else when nobody is looking.',
+lavalamp:'Taller than some of your colonists, and a lot calmer.',
+armil:'Sun, moon and planets on brass rings that never stop turning.',
+dartjerry:'It is good for you to let things out.',
+coincase:'Blue velvet, and a place for each old coin you find in the sea.',
 // tools
 multi:'Cuts iron, sand and copper loose. You have had it from day one.',
 // rooms

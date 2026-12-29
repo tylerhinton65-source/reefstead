@@ -15,7 +15,7 @@ const dump=()=>({
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
-  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.domes?{dm:2}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump(),...VEIL.dump(),...BONES.dump(),...UNDER.dump()}:{})
+  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.domes?{dm:2}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump(),...NOOKS.dump(),...VEIL.dump(),...BONES.dump(),...UNDER.dump()}:{})
 });
 function save(){if(!menuUp)SAVES.write()}
 /* Older saves were made when hills stood round the home reef. Rooms keep their height and get longer legs, buildings find the ground
@@ -64,6 +64,7 @@ function load(s){
   G.kit=s.kit;
   G.show=s.city; // which plan a finished city was built from (showcase.js)
   CHIMES.load(s);
+  NOOKS.load(s);
   BONES.load(s);
   UNDER.load(s);
   G.tree=s.tree; // the bigger buildings start locked (tech.js)
@@ -176,7 +177,7 @@ WILDS.install({
   hemi,
   kelpKind:26,
   story:()=>G.story,
-  taken:(x,z,r)=>LOOT.near(x,z,r)||ATLANTIS.street(x,z)||GALLEON.near(x,z,14)||GALLEON.littered(x,z,r+.5)||CARRIER.near(x,z,14)||HARBOR.street(x,z)||BABYLON.street(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<5.4+r),
+  taken:(x,z,r)=>LOOT.near(x,z,r)||NOOKS.taken(x,z,r)||ATLANTIS.street(x,z)||GALLEON.near(x,z,14)||GALLEON.littered(x,z,r+.5)||CARRIER.near(x,z,14)||HARBOR.street(x,z)||BABYLON.street(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<5.4+r),
   bareAt:(x,z)=>CLAMS.bare(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>onFeet(b,x,z,1.6)),
   all:()=>G.dev,
   marks:()=>CHART.marks()
@@ -242,6 +243,12 @@ let plT;
 const charted=()=>PLACES.sites.some(b=>b.t=='outpost'&&b.seen);
 function placeCard(e){
   const el=$('place'),d=e.place?TYPES[e.place.t]:e.region||0,q=e.find;
+  // PAM reads a log aloud, with the words on screen (js/lore.js), so it needs no card
+  if(q&&q.log&&VOICE.mode!='off'){
+    SOUND.play('note');
+    say(q.name+': kept in your journal');
+    return save()
+  }
   el.className=q?'find':'';
   el.firstChild.textContent=d?d.name:q.name;
   el.lastChild.textContent=d?d.sub:q.txt;
@@ -416,6 +423,8 @@ function step(dt){
   MORAYS.step(dt,t);
   STINGRAYS.step(dt,t);
   BIGFISH.step(dt,t);
+  ORCAS.step(dt,t);
+  MANATEES.step(dt,t);
   camera(dt);
   FILM.tidy();
   {
@@ -460,6 +469,7 @@ function step(dt){
   MAGPIE.step(dt,t);
   PAINTED.step();
   CHIMES.step(dt,t);
+  NOOKS.step(dt,t);
   BONES.step(dt,t);
   FLATTOP.step(dt,t);
   PORT.step(dt,t);
@@ -479,7 +489,7 @@ function step(dt){
   INV.step();
   TOOLBAR.step(dt);
   SUPPORT.step(dt);
-  if(!FILM.on)VOICE.step(dt);
+  if(!FILM.on){VOICE.step(dt);LORE.step(dt)}
   NOISES.step(dt);
   SOUND.tick(dt,{
     swim:D.on&&!D.dry&&!D.in,
@@ -653,7 +663,7 @@ window.FATHOM={
   JELLIES,
   GATHER,
   SEALIFE,
-  OTTERS,MORAYS,STINGRAYS,BIGFISH,GULLS,
+  OTTERS,MORAYS,STINGRAYS,BIGFISH,GULLS,ORCAS,MANATEES,
   LOCALS,
   GROUPERS,
   LOBSTERS,
