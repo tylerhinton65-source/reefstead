@@ -52,17 +52,18 @@ KINDS.forEach((k,i)=>{
 let region=null,look=0;
 const lives=k=>region==k.at||k.id=='tang'&&GATHER.on;
 // beside a coral if there is one, or else any quiet bit of ground, grass or not
+const DEEP=24; // never at the foot of a cliff far below you, where nobody sees them
 function settleSpot(k,g){
   const c=cam.position;
   g.tries++;
-  if(g.tries<(k.coral?9:5)&&SHY.spot(9,30,true,g.home)){
+  if(g.tries<(k.coral?9:5)&&SHY.spot(9,30,true,g.home)&&Math.abs(g.home.y-c.y)<DEEP){
     g.bare=false;
     return true
   }
   if(g.tries<3)return false;
   for(let n=0;n<14;n++){
     const a=R()*2*PI,d=10+R()*18,x=c.x+Math.sin(a)*d,z=c.z+Math.cos(a)*d,y=H(x,z);
-    if(Math.hypot(H(x+1,z)-y,H(x,z+1)-y)>.8||y>SURFACE.SEA-12)continue;
+    if(Math.hypot(H(x+1,z)-y,H(x,z+1)-y)>.8||y>SURFACE.SEA-12||Math.abs(y-c.y)>DEEP)continue;
     w.set(x,y+1.2,z);
     if(solidAt(x,y+1.2,z)||AROUND.tight(w,1.5)||AROUND.top(x,z,1)>y+1||domes.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+2)||n<9&&SHY.seen(w,2))continue;
     g.home.copy(w);
