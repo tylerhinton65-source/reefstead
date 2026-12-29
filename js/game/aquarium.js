@@ -489,6 +489,23 @@ const day9=s=>{
   const a=still?noon:hour(s);
   return ss(.14,.25,a)*(1-ss(.68,.8,a))
 };
+// the logo in the bottom right corner of every video (Tyler, Dec 29 2026: "shameless promotion"). Never on a saved picture
+async function signed(){
+  const im=new Image,cv=document.createElement('canvas'),x=cv.getContext('2d',{alpha:false}),W=320;
+  cv.width=1920;
+  cv.height=1080;
+  x.imageSmoothingQuality='high';
+  im.src=FILMLOGO;
+  await im.decode();
+  const h=W*im.height/im.width;
+  return()=>{
+    x.drawImage(gl.domElement,0,0,cv.width,cv.height);
+    x.globalAlpha=.82;
+    x.drawImage(im,cv.width-W-48,cv.height-h-44,W,h);
+    x.globalAlpha=1;
+    return cv
+  }
+}
 // minutes: how long. o.save: gets the file instead of a download, for tests
 async function film(minutes,o={}){
   if(!ready||filming)return;
@@ -519,7 +536,7 @@ async function film(minutes,o={}){
     SHOTS.show('Getting ready',false,0,began);
     q=await SHOTS.camera(RATE);
     if(!q)throw Error('this computer has no way to make the video file');
-    const kind=await sound();
+    const kind=await sound(),sign=await signed();
     SHOTS.wide=1920;
     SHOTS.k=1.5; // drawn at 2880 x 1620 and shrunk
     setQuality(0);
@@ -540,7 +557,7 @@ async function film(minutes,o={}){
       moment(1/FPS);
       fx.draw();
       try{
-        await q.take(fresh);
+        await q.take(fresh,sign());
         fresh=false;
         if(q.n%(FPS*10)==0){
           await q.keep();
