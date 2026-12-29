@@ -677,10 +677,11 @@ ship('desk','The desk of the captain',[[0,17.6,-29],[0,17.5,-35]],[[0,17.8,-40],
 ship('wheel','The wheel of the pirate ship',[[0,29,-49],[0,29.3,-44.6]],[[0,30.5,-20],[0,32,-20]]);
 ship('roger','Under the Jolly Roger',[[7,63,-17],[7,60,-17]],[[0,30,6],[0,32,6]]);
 ship('magpie','The golden magpie on the bow',[[5,20,71],[0,21,74],[-7,22,71]],[[0,25,45],[0,25,45]]);
-// the small landmarks, in the map's own metres: [x, height, z]. go: the name TRAVEL knows
+// the small landmarks, in the map's own metres: [x, height, z]. go: the name TRAVEL knows, or a way there
 const spot=(id,name,fov,go,P,L,first)=>add(id,name,{time:.42,sec:13,fov,async set(){
   sea(.42);
-  TRAVEL.go(go);
+  if(go.call)go();
+  else TRAVEL.go(go);
   for(const q of LOOT.items)if(q.d.t!='box')q.got=true; // no blueprint in the way
   await settle(4);
   if(first)first();
@@ -693,6 +694,12 @@ spot('ringgate','Between the pillars of the Listening Ring',72,'ring',[[962.3,-4
 spot('ghosts','The ghosts of the bone yard',80,'bones',[[-108,7,-474],[-108,8.5,-484]],[[-112,15,-545],[-112,25,-545]],()=>BONES.rise());
 spot('jawgate','Through the jawbone',74,'bones',[[-101,3.6,-440],[-101,3.8,-446],[-101,4.1,-452]],[[-101,8,-466],[-101,8,-490]]);
 spot('cavemouth','Into the Lantern Cave',74,'cave',[[-691.3,-5.8,489.8],[-688.4,-5.3,490.8]],[[-676,-2.6,495],[-676,-2.6,495]]);
+const port=()=>PORT.go();
+spot('lighthouse','Up the sunken lighthouse',78,port,[[-624,-1,-254.6],[-624.6,8,-254.4]],[[-604.2,26,-262.3],[-604.2,32,-262.3]]);
+spot('lamp','The lamp of the lighthouse',78,port,[[-606.4,29,-262.1],[-606.4,34,-262.1]],[[-606.9,41,-262.2],[-606.9,41.4,-262.2]]);
+spot('warship','The ship with painted eyes',74,port,[[-667,-10.6,-260.7],[-662,-10.8,-264.1]],[[-648.7,-7.5,-273.1],[-648.7,-7.5,-273.1]]);
+spot('trader','The sunken trader',76,port,[[-697,-10.2,-227.5],[-701.5,-9.6,-223.5]],[[-714.2,-8,-237],[-714.2,-7,-237]]);
+spot('goldmap','The map in the harbor hall',74,port,[[-762.5,3.6,-272.4],[-774,4.2,-276.6]],[[-792.2,6.3,-283.1],[-792.2,6.3,-283.1]]);
 // more of the Hanging Gardens, in the garden's own metres (js/babylon.js): [a, height, b]
 const eden=(P,L)=>async function(){
   sea(.42);
