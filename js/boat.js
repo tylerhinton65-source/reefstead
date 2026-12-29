@@ -244,8 +244,8 @@ function cabin(k){
   sheet(k,(u,v)=>{const x=mix(-.97,.97,u);return scr(x,mix(foot(x),2.56,v),.012)},40,10,tint,21,1);
   for(const[a,b,c,d]of[[-1,1,2.5,2.68],[-.36,-.31,0,2.52],[.31,.36,0,2.52],[-1.006,-.95,0,2.6],[.95,1.006,0,2.6]])for(const o of[1,-1])
     sheet(k,(u,v)=>{const x=mix(a,b,u);return scr(x,mix(c||foot(x),d,v),o>0?.016:-.03)},b-a>1?20:2,3,SNOW,0,o);
-  // wipers
-  k.fine(()=>{for(const x of[-.62,.02,.62]){const a=V(...scr(x,1.86,.03)),b=V(...scr(x+.2,2.3,.03));k.st(a.toArray(),b.toArray(),.008,DARK,5)}});
+  // wipers: strips on the outside of the glass only. From the wheel the glass is not there, and they would be sticks in the air
+  k.fine(()=>{for(const x of[-.62,.02,.62])sheet(k,(u,v)=>scr(x+.2*v+(u-.5)*.016,mix(1.86,2.3,v),.026),1,8,DARK,0,1)});
   // front face, back wall either side of the steps
   const fw=(u,y)=>[mix(1,-1,u)*wallX(front(y),y),y,front(y)];
   sheet(k,(u,v)=>fw(u,mix(deck(FWD),roofY(mix(1,-1,u)*(side(FWD)-.03),front(1.6))-.012,v)),14,4,SNOW,0,-1); // up into the curve of the roof
