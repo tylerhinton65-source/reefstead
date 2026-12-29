@@ -4,7 +4,7 @@
    colony.js does that round everybody's turn, when nothing gets built or moved. Everywhere else they look at everything, so building needs no care. */
 const SPOTS=(()=>{
 const S=2.5,none=[];
-let on=false,sum=null,grid=new Map,links=none;
+let on=false,version=0,turn=0,sum=null,grid=new Map,links=none;
 // did anything come, go or move since last time?
 function mark(){
   let v=base.it.length;
@@ -12,6 +12,7 @@ function mark(){
   return v
 }
 function build(){
+  version++;
   grid=new Map;
   links=base.it.filter(q=>q.t=='stairs'||q.t=='ladder'||ITEMS[q.t].lift);
   for(const q of base.it){
@@ -30,8 +31,9 @@ function start(){
     sum=v;
     build()
   }
-  on=true
+  on=true;
+  turn++
 }
 const near=(x,z)=>grid.get(Math.floor(x/S)*4096+Math.floor(z/S))||none;
-return{start,stop(){on=false},near:(x,z)=>on?near(x,z):base.it,get links(){return on?links:base.it}}
+return{start,stop(){on=false},near:(x,z)=>on?near(x,z):base.it,get links(){return on?links:base.it},get on(){return on},get version(){return version},get turn(){return turn}}
 })();
