@@ -1,0 +1,97 @@
+/* The build menu (js/game/catalog.js): a page of picture cards over the blurred view, and behind each card a shelf of pieces.
+   It fills the screen under the top bar, so you still see your air and what you have in store. body.building is on while it is open.
+   Nothing here blurs live: #dim holds one small picture of where you opened it (js/game/hush.js). */
+#dim{display:none;position:fixed;inset:0;z-index:3;background:#062a36;overflow:hidden}
+.building #dim{display:block;animation:hush .25s ease-out}
+#dim canvas{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover}
+#dim::after{content:'';position:absolute;inset:0;background:radial-gradient(120% 100% at 50% 30%,#02182080,#021820c2)}
+.building :is(#top,#pack,#res){z-index:4}.building #dock{z-index:4}
+.building :is(#goal,#tools,#hand,#fillTip,#mini,#under,#saved){display:none!important}
+#build{display:flex;flex-direction:column;width:min(1120px,100%);min-height:0}#build:has(#tray[hidden]){display:none}
+/* it stands on whatever else is at the bottom: PAM's words, a message, a card */
+.building #build{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--bar) + 8px);bottom:calc(var(--dock,10px) + 4px);
+  width:min(1400px,calc(100vw - clamp(12px,5vw,90px)));border:0;border-radius:0;background:none;box-shadow:none}
+.building:has(#ltoast.on) #build{bottom:calc(var(--dock,10px) + var(--note,90px) + 14px)}
+.building #build::before,.building #build::after{display:none}
+
+/* the row on top: back, where you are, the search box, your favorites, and changing what is there */
+#tabs{display:flex;align-items:center;gap:12px;padding:6px 2px 10px;border:0;background:none;box-shadow:none;flex:none}#tabs[hidden]{display:none}
+#tabs::after{display:none}
+#tabs h2{margin:0;font-size:clamp(21px,3.4vh,32px);line-height:1.1;font-weight:600;white-space:nowrap;text-shadow:0 1px 8px #02141bb3}
+#tabs .back{display:flex;align-items:center;gap:6px;flex:none;min-height:42px;padding:0 14px 0 9px;font-size:16px}
+#tabs .back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#find{display:flex;align-items:center;gap:9px;flex:0 1 340px;min-width:150px;padding:0 15px;height:44px;border-radius:14px;background:#02161ecc;box-shadow:inset 0 0 0 1px #8ff5e440}
+#find:focus-within{box-shadow:inset 0 0 0 2px var(--lit),0 0 18px #5ff0dc59}#find svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--lit);stroke-width:2.2;stroke-linecap:round}
+#find input{flex:1;min-width:0;width:100%;border:0;outline:0;background:none;color:var(--ink);font:500 17px/1 Saira,sans-serif;user-select:text;-webkit-user-select:text}#find input::placeholder{color:#a9d0d2;opacity:1}
+#quick{display:flex;align-items:center;gap:2px;flex:1 1 0;min-width:0;margin-left:auto;overflow-x:auto;scrollbar-width:none;justify-content:safe flex-end}
+#quick b{flex:none;font-size:14px;font-weight:600;color:var(--gold);white-space:nowrap;padding:0 5px 0 12px}
+#quick button{flex:none;width:54px;height:46px;min-height:0;padding:2px;border-radius:12px;background:none;box-shadow:none}
+#quick button:hover{background:#5ff0dc29}#quick img{width:100%;height:100%;object-fit:contain;display:block}#quick img:not([src]){visibility:hidden}
+#fixrow{display:flex;gap:6px;flex:none}#fixrow[hidden]{display:none}
+#fixrow button{display:grid;place-items:center;width:42px;min-height:42px;padding:0;color:var(--gold);background:#02161e99;box-shadow:inset 0 0 0 1px #f2cf8666}#fixrow button:hover{background:#f2cf8622;box-shadow:inset 0 0 0 1.5px var(--gold)}
+#fixrow svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#fixrow span{display:none}
+#nofind{margin:0;padding:22px 4px;font-size:17px;color:var(--soft)}#nofind[hidden]{display:none}
+
+/* the first page: a card for each shelf, all of them on the screen at once */
+#tray{display:grid;gap:10px;padding:3px 3px 10px;overflow:auto;position:relative;flex:1 1 auto;min-height:0;scrollbar-color:#5ff0dc66 #0000;scrollbar-width:thin;align-content:start;
+  grid-template-columns:repeat(auto-fill,minmax(148px,1fr));grid-auto-rows:max-content}
+body:not(.building) #tray{max-height:40vh;padding:10px}
+#tray.front{grid-template-columns:repeat(var(--n,6),1fr);grid-auto-rows:minmax(96px,240px);align-content:center;gap:clamp(6px,1.5vh,13px)}
+@supports(grid-auto-rows:minmax(0,1fr)){#tray.front{grid-auto-rows:minmax(96px,1fr);align-content:stretch}}
+#tray button{position:relative;text-align:center;display:flex;flex-direction:column;align-items:center;border-radius:16px;line-height:1.15;
+  background:linear-gradient(#1a5b6bd9,#062430e6);box-shadow:inset 0 0 0 1px #8ff5e42e,0 6px 16px #0005;transition:box-shadow .15s}
+#tray button:hover,#tray button:focus-visible{background:linear-gradient(#247385e6,#0a3040f0);box-shadow:inset 0 0 0 2px var(--lit),0 0 26px #5ff0dc4d}
+#tray .shelf{padding:4px 4px 9px;min-height:0;max-height:250px;overflow:hidden;justify-content:flex-end}
+#tray .shelf b{font-size:clamp(13.5px,2.1vh,18px);font-weight:600;color:var(--ink)}#tray .shelf small{font-size:13.5px;line-height:1.3;color:var(--soft)}
+.pics{position:relative;flex:1 1 0;width:100%;min-height:0;margin-bottom:3px}
+.pics img{position:absolute;object-fit:contain;filter:drop-shadow(0 6px 6px #0007);transition:transform .2s}.pics img:not([src]){visibility:hidden}
+.pics img:nth-child(1){width:52%;height:66%;left:-1%;top:7%}.pics img:nth-child(3){width:52%;height:66%;right:-1%;top:7%}
+.pics img:nth-child(2){width:74%;height:80%;left:13%;bottom:-3%;z-index:1}
+.pics.n1 img{width:86%;height:94%;left:7%;top:3%}.pics.n2 img:nth-child(1){width:58%;height:80%;left:0;top:4%}.pics.n2 img:nth-child(2){width:58%;height:80%;left:42%}
+@media(hover:hover){.shelf:hover .pics img:nth-child(2){transform:scale(1.06)}}
+#tray .shut .pics img{filter:brightness(0) invert(.55) sepia(1) saturate(1.6) hue-rotate(140deg);opacity:.34}#tray .shut b{color:var(--soft)}#tray .shut small{color:var(--gold)}#tray .shut .padlock{position:absolute;right:9px;top:9px}
+
+/* a shelf: its pieces, each short list under its own heading */
+#tray h3{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin:8px 2px 0;font-size:17px;font-weight:600;line-height:1.2;color:var(--gold)}#tray h3:first-child{margin-top:0}
+#tray h3::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,#f2cf8680,#f2cf8600)}
+#tray:not(.front) button{padding:8px 6px 10px;font-size:16px;font-weight:600}
+#tray:not(.front) button>img{width:130px;height:94px;max-width:100%;object-fit:contain;display:block;filter:drop-shadow(0 6px 6px #0007)}#tray img:not([src]){visibility:hidden}#tray button:hover>img{transform:scale(1.05)}
+#tray button.on{background:linear-gradient(#1f8d95,#115e6a)}
+#tray .cost{margin-top:auto;padding-top:5px;gap:0 6px;flex-wrap:wrap;justify-content:center;font-weight:500}#tray .cost span{white-space:nowrap}
+#tray .big{grid-column:span 2;box-shadow:inset 0 0 0 2px var(--gold);font-weight:700}#tray .big .cost{color:var(--gold)}
+.star{position:absolute;right:2px;top:2px;width:36px;height:36px;display:grid;place-items:center;opacity:0;cursor:pointer}
+.star svg{width:20px;height:20px;fill:#02161e80;stroke:var(--gold);stroke-width:1.7;stroke-linejoin:round}.star:hover svg{transform:scale(1.2)}
+#tray .star.on{opacity:1;background:none;box-shadow:none}.star.on svg{fill:var(--gold)}#tray button:is(:hover,:focus-visible) .star{opacity:1}@media(hover:none){.star{opacity:.75}}
+/* the locked ones of a list, folded into one row */
+#tray .fold,#tray .fold:hover{grid-column:1/-1;flex-direction:row;gap:12px;min-height:54px;padding:5px 16px;text-align:left;color:var(--soft);background:repeating-linear-gradient(135deg,#8ff5e408 0 7px,#0000 7px 14px),linear-gradient(#0a2631d9,#061a23d9);box-shadow:inset 0 0 0 1px #8ff5e424}
+#tray .fold:hover{color:#fff;box-shadow:inset 0 0 0 1.5px #f2cf8699}#tray .fold b{font-weight:600;font-size:16px;white-space:nowrap}
+#tray .fold .peek{display:flex;gap:4px;margin-left:auto;overflow:hidden;-webkit-mask:linear-gradient(90deg,#000 60%,#0000);mask:linear-gradient(90deg,#000 60%,#0000)}
+#tray .fold img{flex:none;width:60px;height:44px;transform:none!important;object-fit:contain;filter:brightness(0) invert(.55) sepia(1) saturate(1.6) hue-rotate(140deg);opacity:.4}
+
+/* the line under a shelf: what the piece you point at does */
+#info{display:flex;align-items:center;gap:12px;flex:none;min-height:46px;padding:6px 16px;font-size:16px;line-height:1.25;color:var(--soft);background:#02161ea6;border-radius:14px}
+#build:not(.deep) #info{display:none}
+#info b{flex:none;color:var(--ink);font-size:17px;white-space:nowrap}#info em{margin-left:auto;padding-left:10px;font-style:normal;font-weight:600;text-align:right;color:var(--coral)}#info.shut em{color:var(--gold)}
+#info.nudge .padlock{animation:nudge .4s}@keyframes nudge{25%{transform:rotate(-16deg)}50%{transform:rotate(14deg)}75%{transform:rotate(-8deg)}}
+
+/* less room beside the search box: the favorites get a row of their own */
+@media(max-width:1180px){#tabs{flex-wrap:wrap;gap:8px 10px;padding-bottom:7px}#quick{order:9;flex:1 0 100%;justify-content:flex-start}#quick:empty{display:none}#quick b:first-child{padding-left:0}#fixrow{margin-left:auto}#quick button{height:42px}}
+/* a phone held upright: three cards in a row */
+@media(max-width:760px){
+  .building #build{width:calc(100vw - 16px);top:calc(var(--bar) + 6px)}
+  #tabs{gap:7px}#tabs h2{flex:1 1 auto;font-size:19px;white-space:normal}#tabs .back{padding:0 11px 0 6px;font-size:15px}#fixrow{margin:0}
+  #find{order:5;flex:1 0 100%;height:42px}#quick button{width:50px;height:38px}
+  #tray{gap:7px;grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}#tray.front{grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(92px,1fr);gap:7px}
+  #tray .shelf{padding:3px 3px 6px;border-radius:13px}#tray .shelf b{font-size:13.5px}#tray .shelf small{font-size:12px}
+  #tray:not(.front) button{font-size:14px;padding:5px 3px 8px}#tray:not(.front) button>img{height:70px}#tray .cost{font-size:13px;gap:0 5px}
+  #tray .fold .peek{display:none}
+  #info:not(.tap){display:none}#info{flex-wrap:wrap;gap:4px 9px;padding:7px 12px 9px;font-size:14.5px}#info span:not(.padlock){flex:1 1 60%}#info em{margin:0;padding:0;text-align:left;flex:1 1 100%}
+}
+/* a phone on its side: everything in one row on top */
+@media(max-height:480px){
+  .building #build{width:calc(100vw - 20px);top:calc(var(--bar) + 4px)}
+  #tabs{flex-wrap:nowrap;padding:2px 0 5px}#tabs h2{font-size:18px}#quick{order:0;flex:1 1 0}#quick b{display:none}#find{height:36px;flex-basis:200px}#tabs .back,#fixrow button{min-height:36px}#quick button{height:36px}
+  #tray.front{grid-auto-rows:minmax(74px,1fr);gap:6px}#tray .shelf{padding:2px 3px 4px}#tray .shelf small{display:none}#tray .shelf b{font-size:13px}
+  #tray:not(.front) button>img{height:56px}#info:not(.tap){display:none}
+}
+@media(prefers-reduced-motion:reduce){.building #dim{animation:none}#tray *{transition:none!important}}
