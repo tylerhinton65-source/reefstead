@@ -62,6 +62,7 @@ Object.assign(COST,{
   rug:[0,2,0],
   plantp:[1,2,0],
   art:[1,1,0],
+  workbench:[5,2,3],
   battery:[4,2,4],
   batbig:[14,8,14],
   pylon:[2,0,1],
@@ -73,7 +74,7 @@ Object.assign(COST,{
 // one line per short list. Which big tab each belongs to is in GROUPS (js/game/catalog.js)
 const TABS={
   city:['City'],
-  tools:['Tools','multi'],
+  tools:['Tools','multi','workbench'],
   rooms:['Rooms','domeS','domeM','domeL','roomS','roomM','roomL','depotS','depot','found'],
   join:['Corridors, doors and stairs','hall','turn','ramp','bridge','hatch','stairs','ladder','lift'],
   walls:['Walls and windows','pano','win','solid'],
