@@ -293,6 +293,13 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.load(was);return{...out,fail:bad||0}`);
   // rays never turn over, the stingray rests in the sand and glides off when you come close, the parrotfish pecks, and the two big ones come,
   // show themselves and leave without swimming into you
+  await run('seagulls',`const was=F.dump(),out={},bad=[],X=60,Z=60,at=(y,yaw=0)=>{D.on=true;D.in=D.boat=D.deck=D.dry=false;D.p.set(X,y,Z);D.v.set(0,0,0);D.pit=0;D.yaw=yaw;F.G.air=99;F.step(1/30)};
+    F.go(true);F.podOut&&F.podOut();city.time=.42;for(let i=0;i<40;i++)at(62.7);const all=k=>GULLS.sets.reduce((n,o)=>n+(o?o[k].count:0),0);
+    out.fly=all('body');out.rest=GULLS.resting.map(q=>q.mode).join();if(out.fly<3)bad.push('no seagulls over you');if(all('inL')!=all('outR')||all('head')!=all('body')+all('sit'))bad.push('a seagull lost a part');
+    let min=99,fall=0;for(let i=0;i<900;i++){at(62.7);for(const q of GULLS.flock.slice(0,4)){min=Math.min(min,q.p.distanceTo(cam.position));if(!(q.p.y>SURFACE.level(q.p.x,q.p.z,U.uT.value)+.1))fall++}}out.near=+min.toFixed(1);out.wet=fall;if(fall)bad.push('a seagull flies into the water');if(!(min>1.2))bad.push('a seagull flies into you');
+    const q=GULLS.near(8);at(62.7);if(q.mode!='sit'||!all('sit'))bad.push('none sits on the water');const n=GULLS.near(2);at(62.7);for(let i=0;i<40;i++)at(62.7);out.off=n.mode;if(n.mode!='off'||n.p.distanceTo(cam.position)<3)bad.push('it does not fly off');
+    let back='';for(let i=0;i<2400&&back!='sit';i++){at(62.7,i*.01);back=n.mode}out.back=back;if(back!='sit')bad.push('it never lands again');
+    for(let i=0;i<5;i++)at(30);if(all('body')+all('sit'))bad.push('seagulls drawn in the deep');F.load(was);return{...out,fail:bad.join('; ')||0}`);
   await run('stingrays and big fish',`const was=F.dump(),out={},at=(x,y,z)=>{D.on=true;D.in=D.boat=D.deck=D.dry=false;D.p.set(x,y,z);D.v.set(0,0,0);D.pit=0;F.G.air=99;F.step(1/30)};let bad='';
     F.go(true);F.podOut&&F.podOut();const X=18,Z=22,Y=F.H(X,Z)+12;let tip=0;for(let i=0;i<30;i++)at(X,Y,Z);
     const s=STINGRAYS.near(),y0=s.p.y;for(let i=0;i<30;i++)at(X,Y-9,Z);out.rest=+(s.p.y-F.H(s.p.x,s.p.z)).toFixed(2);if(s.up||Math.abs(out.rest)>.4)bad+=' the stingray does not rest on the sand '+out.rest;
@@ -1513,9 +1520,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('voice',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,G=F.G;
     F.load({v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,kit:1,ox:1,res:{iron:20,sand:20,copper:20},base:{m:[['roomL',-6,2,0,y0,0,{'-6,2,2':'hatch'}]],f:[],it:[],food:9}});
     F.podOut();VOICE.reset();const sea=()=>{D.dry=false;D.p.set(-20,y0+6,-8);D.v.set(0,0,0);G.air=99},room=()=>{D.dry=true;D.feet=y0;D.p.set(-24,y0+1.62,14);D.v.set(0,0,0)};
-    G.said={whale:1};sea();go(1);VOICE.reset();room();go(1);const a=VOICE.text;if(!LINES.first.includes(a))return{fail:'no hello: '+a};
-    if(!F.dump().hello)return{fail:'the hello is not saved'};
-    sea();for(let i=0;i<70;i++){sea();go(1)}room();go(.6);const b=VOICE.text;if(![...LINES.enter,...LINES.gasp,...LINES.night].includes(b))return{fail:'no greeting: '+b};
+    G.said={whale:1};sea();go(1);VOICE.reset();room();go(1);if(VOICE.text)return{fail:'she talks before you are in'};go(2);const a=VOICE.text,hi=[...LINES.enter,...LINES.gasp,...LINES.night];if(!hi.includes(a))return{fail:'no greeting: '+a};
+    // a task comes before a greeting, and she goes on a night dive joke once, only in the first night
+    go(12);sea();go(1);VOICE.reset();room();go(.5);VOICE.say('goalwater');go(3);if(!LINES.goalwater.includes(VOICE.text))return{fail:'a greeting on top of a task: '+VOICE.text};
+    go(12);G.said={whale:1,startboat:1};const dive=()=>{F.city.time=.9;room();go(1);sea();go(1);return VOICE.text},b=dive();if(!LINES.nightdive.includes(b))return{fail:'no word about the night dive: '+b};go(14);if(LINES.nightdive.includes(dive()))return{fail:'the night dive joke came twice'};
+    go(12);G.said={whale:1,startboat:1};room();go(1);F.city.time=.4;go(1);if(LINES.nightdive.includes(dive()))return{fail:'the night dive joke in the second night'};F.city.time=.4;G.said={whale:1};if(VOICE.say('startboat')&&(go(70),VOICE.say('startboat')))return{fail:'good morning twice'};
+    VOICE.reset();sea();go(1);room();go(3);
     go(12);const c=VOICE.text;if(VOICE.say('idle')||VOICE.say('enter'))return{fail:'two jokes close together'};if(!VOICE.say('leak'))return{fail:'a warning was held back'};VOICE.say('goalpower');const wait=VOICE.text;go(12);if(LINES.goalpower.includes(wait)||!LINES.goalpower.includes(VOICE.text))return{fail:'a tutorial line did not wait its turn: '+VOICE.text};go(14);sea();go(1);VOICE.step(2690);if(!VOICE.say('idle')||VOICE.say('mine'))return{fail:'no joke after 45 minutes, or two'};go(12);sea();go(.6);const T=[];for(const[at,k]of[[60.2,'airmin'],[30.2,'air'],[10.1,'airlast'],[5.1,'airend']]){G.air=at;go(1);const w=VOICE.text;T.push(w);if(!LINES[k].includes(w))return{fail:'no word about air at '+at+': '+w};G.air=k=='airend'?99:at-1;go(k=='airlast'?3.5:9)}const d=T.join(' / ');G.air=99;
     G.said={};VOICE.reset();const had=LINES.iron;LINES.iron=['iron test'];VOICE.dug('iron',9);const e1=VOICE.text;VOICE.dug('iron',1);const e2=VOICE.text,e3=VOICE.say('iron');had?LINES.iron=had:delete LINES.iron;if(e1=='iron test'||e2!='iron test'||e3||VOICE.say('idle')||!F.dump().said.iron)return{fail:'the iron remark does not come once, at ten: '+[e1,e2,e3]};go(9);
     const n=document.getElementById('mVoice');n.click();n.click();if(VOICE.say('blackout')||VOICE.text)return{fail:'it talks when switched off'};n.click();

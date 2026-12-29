@@ -3,7 +3,7 @@
    Each list is shuffled and used up before a line comes round again. Keep lines short, dry and kind, with no names or
    numbers that change, so that every one can be recorded. The computer teases, but it is on your side.
    Her name is PAM, Personal Aquatic Manager (Tyler, Dec 27 2026).
-   Her voice (Tyler's pick, Dec 28 2026): a warm Northern English woman with a light computer sound. One sentence a thought: a pause follows each.
+   Her voice (Tyler's pick, Dec 28 2026): a warm Englishwoman with a light computer sound. One sentence a thought: a pause follows each.
    After changing lines run tools/record-voice.py, which records the new ones into voice/. Until then the computer's own voice says them.
    FRIENDLY (Tyler, Dec 27 2026: "make PAM sound more friendly, and talk way less often"): she likes you and is glad you are here. She jokes about
    herself, the crab or the old office, never at your expense. A warning is calm, says what helps, and trusts you to do it.
@@ -14,12 +14,6 @@
    A warning says what is wrong and what helps in everyday words, then makes the joke. */
 const LINES={
 /* coming home */
-first:[
-  'Hello again, it\'s me, Pam. I moved in from the pod. It\'s lovely in here already.'
-],
-firstboat:[
-  'Hello, it\'s Pam, from the boat. I\'ve moved in here too. I love what you\'ve done with the place.'
-],
 enter:[
   'Welcome home. You have zero meetings today. I checked twice, because it makes me happy.',
   'Oh good, it\'s you. I was hoping it was you.',
@@ -39,6 +33,9 @@ long:[
 night:[
   'You\'re up late. Sleep in tomorrow. There\'s no alarm clock for miles.',
   'Good evening. It\'s lovely and quiet down here tonight.'
+],
+nightdive:[ // Tyler's own words
+  'Going on a night dive on your first day out of office? You really have gone off the deep end.'
 ],
 gasp:[
   'Easy, you made it. Take a nice deep breath. There\'s plenty in here.',
@@ -175,7 +172,7 @@ goalcut:[
   'Right, let\'s start a colony. We need materials, so cut some loose with your multitool. Keep an eye on your oxygen. The surface refills it for free. Once our base makes its own, going inside will too. I don\'t have a desk for you, or a laptop...I guess that\'s what you wanted, right?'
 ],
 goalcrate:[
-  'You left a supply crate on the back deck of your boat. Go up and open it. It has enough in it to start a base, and I promise it isn\'t a gift basket.'
+  'First things first. There\'s a supply crate on the back deck of your boat. Go and open it. It has enough in it to start a base, and I promise it isn\'t a gift basket.'
 ],
 goalbuilder:[
   'Now, the workshop. It\'s the bench on deck, next to the cabin door. Make yourself a builder there. It does all the heavy lifting, which suits us both.'
@@ -202,7 +199,10 @@ goalfood:[
   'Time to grow some lunch. Build a farm dome. It\'s a greenhouse, only wetter on the outside.'
 ],
 goalplant:[
-  'Fresh soil, and nothing in it yet. Plant two of the beds. Tomatoes are quickest, and corn or wheat gives you something to cook. Look in on them now and then, they grow faster with company.'
+  'Fresh soil, and nothing in it yet. Plant some corn or wheat first. You\'ll thank me when there\'s bread.'
+],
+goalbench:[
+  'All this swimming back to the boat. Build a workbench in here, and you can work from home. Like you always asked.'
 ],
 goallight:[
   'While that grows, make a flashlight at the workshop. It gets very dark down here, and I\'d like you to see things before you swim into them.'
@@ -211,7 +211,7 @@ goalreb:[
   'One more thing for your kit. A rebreather makes your air last longer. You\'ll want a little more kelp for it.'
 ],
 goalpick:[
-  'Something should be ripe in the dome soon. Pick it yourself, it tastes better that way. So I\'m told.'
+  'Something in the dome is ripe. Pick it yourself, it tastes better that way. So I\'m told.'
 ],
 goalhome:[
   'That\'s a very good find. Bring it home, and let\'s have a proper look at it together.'
@@ -297,7 +297,6 @@ idle:[
   'You\'re doing really well, by the way. I don\'t think anybody said that at your old job.',
   'I wrote a little poem about bolts. It\'s about you, really. You hold this place together.',
   'I tried to order us a pizza. The driver had questions.',
-  'I like what you\'ve done with the place. It used to be mostly water.',
   'The crab outside waved at me today. It may have been a threat, but I\'m choosing waved.'
 ]
 };
