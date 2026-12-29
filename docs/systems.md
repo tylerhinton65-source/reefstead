@@ -634,6 +634,9 @@ Tyler, Dec 27 2026: "expand the cave into a huge cave system", "we could go nuts
 - **Noodle**, the giant axolotl in the lake, comes up beside you, looks at you, keeps you company and dives again (`noodle.next`: soon after you arrive, then every minute or two). Her skin is one soft shape made from round parts, so legs and toes grow out of it. She sways, paddles and folds her gills in the effect in `deeplife.js`, and when she sings a wave of light runs out through the caves (`UNDER.wave`). You could hum to call her once; Tyler had that taken out. She follows `loop`, checked to keep clear of the islands: check it again after moving one.
 - **The fish** (`js/cavefish.js` models, `FISH` and `swim` in `deeplife.js`) live only here: small schools that follow the trail of their first one round the rock. They use the sea's own fish effect, so they hang in `DEEPLIFE.shoal`, outside `UNDER.g`, and the lake's mirror leaves them out.
 - **The ten light seeds** (`PARTS.cave`) open a pack on the side (`side:1` in `PACKS`): lantern willow, crystal cluster, lantern plant, axolotl tank (their ids are still `capout` and `capin`). Nothing on the way to Atlantis waits for it.
+- **Nothing hangs loose** (bug hunt, Dec 29 2026): `LOOSE` lists lumps of rock that hung in the open, which `cav` leaves out; if you
+  change a cavern, look for new ones. `MUSHROOMS.snug` moves a shelf plant until all four caps touch the wall, here and in the
+  Lantern Cave. Willow threads end above lanterns, get thin right in front of your face, and glow less there.
 - Nothing floats or sticks out: a big stem's `root` reaches down to the lowest ground round its foot, small crystals start inside
   the rock, and the vault's beams go on until their points are hidden. `CAMP` (`deepcave.js`) keeps plants out of the camp and
   `lean(x,z,ry,h)` (`deeplife.js`) stands a thing on the slope: use both when you move something there. `UNDER.lip` tucks the
