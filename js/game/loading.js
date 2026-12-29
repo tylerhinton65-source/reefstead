@@ -147,7 +147,7 @@ function thumbs(){
     const t=L.shift();
     if(!t)return;
     cityThumb(t);
-    for(const i of document.querySelectorAll('#tray img'))if(i.dataset.t==t)i.src=thumb[t];
+    for(const i of document.querySelectorAll('#build img'))if(i.dataset.t==t)i.src=thumb[t];
     setTimeout(next,40)
   };
   next()

@@ -1,12 +1,14 @@
-/* ---------- The quiet sea behind the pause menu ----------
+/* ---------- The quiet sea behind the pause menu and the build menu ----------
    One small, blurred picture of the last frame, laid over the whole screen while #menu is open. It is taken once when the menu
    opens, so pausing costs the graphics card nothing. HUSH.look(drawn) is called every frame, right after drawing: the picture
    can only be taken in the same frame as the drawing. */
 const HUSH=(()=>{
-const c=document.createElement('canvas'),x=c.getContext('2d'),soft='filter'in x;
-let open=false;
-$('shade').append(c);
-function take(){
+const sheet=()=>{const c=document.createElement('canvas');return[c,c.getContext('2d')]};
+const A=sheet(),B=sheet(),soft='filter'in A[1];
+let open=false,built=false;
+$('shade').append(A[0]);
+$('dim').append(B[0]); // behind the build menu, the same way. The game goes on there, so it is a picture of where you opened it
+function take([c,x]){
   // a browser that can't blur a drawing gets a much smaller one: stretched to the screen it is soft as well
   c.width=soft?480:120;
   c.height=Math.max(1,Math.round(c.width*innerHeight/innerWidth));
@@ -19,12 +21,14 @@ function take(){
   x.filter='none'
 }
 function look(drawn){
-  const now=!$('menu').hidden;
-  if(now==open)return;
+  const now=!$('menu').hidden,build=document.body.classList.contains('building');
+  const a=now&&!open,b=build&&!built;
   open=now;
-  if(!now)return;
+  built=build;
+  if(!a&&!b)return;
   if(!drawn)fx.draw();
-  take()
+  if(a)take(A);
+  if(b)take(B)
 }
 // the arrow keys walk through the words
 $('menu').addEventListener('keydown',e=>{

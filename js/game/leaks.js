@@ -56,7 +56,7 @@ ITEMS.bulkhead={n:'Bulkhead door',w:2.4,d:.3,h:2.5,flat:1,gate:1,mk(k){
   o.position.y=2.17;
   o.scale.y=.03+o.userData.y*.97
 }}]};
-COST.bulkhead=[3,0,1];
+COST.bulkhead=[5,0,1];
 TABS.join.push('bulkhead'); // last: next to the hatch it was taken for the way in (Tyler, Dec 28 2026)
 const gates=()=>base.it.filter(q=>q.t=='bulkhead');
 const spot=(x,y,z)=>Math.round(x*4)+','+Math.round(y*4)+','+Math.round(z*4);

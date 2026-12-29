@@ -214,6 +214,13 @@ function make(H,small){
     for(const p of pools)if(y<p.y&&V(x-p.x,z-p.z)<p.R*1.04)return true;
     return bridge(x,y,z)<0||nose(x,y,z)<0
   };
+  // a wide coral on the ground never reaches into a stone (the others: js/game/stones.js)
+  const WIDE={c_table:[[1.15,1.6],[1.75,1.5]],c_tree:[[1.3,.65]],c_fan:[[.9,.4]],c_stag:[[.9,.55]],c_thicket:[[.9,.75]],c_rose:[[.4,.65]],c_tubes:[[.9,.6]],c_pillars:[[.9,.5]]};
+  const stuck=q=>(WIDE[q.kind]||[]).some(([y,w])=>{
+    for(let i=0;i<8;i++)for(const d of[.1,.55,1])if(solid(q.x+S(i*TAU/8)*w*d*q.s,q.y+y*q.s,q.z+C(i*TAU/8)*w*d*q.s))return true;
+    return false
+  });
+  for(let i=garden.length;i--;)if(stuck(garden[i]))garden.splice(i,1);
   const top=(x,z)=>{
     let y=-999;
     if(x<288||x>410||z<460||z>614)return y;

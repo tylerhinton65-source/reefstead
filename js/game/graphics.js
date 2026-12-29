@@ -13,7 +13,13 @@ sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun
 Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:10,far:260});
 scene.add(hemi,sun,sun.target);
 
-const U={uT:{value:0},uWide:{value:1},uFine:{value:.06},uLeaf:{value:30},uTri:{value:3},uThin:{value:new T.Vector3(14,1,0)},uSun:{value:1},uGlow:{value:.3},uWild:{value:.3},uCab:{value:1},uRoom:{value:0},uHome:{value:0},uSubM:{value:new T.Matrix4},uSubR:{value:new T.Vector3(.001,.001,.001)},uC:{value:new T.Vector3},uDay:{value:1},uFade:{value:new T.Vector2(9,26)},uFog:{value:new T.Color()},uTop:{value:new T.Color()},uDeep:{value:new T.Color()}};
+/* Near a big landmark the water is clear for hundreds of metres, so you can see all of it. But only the water round the landmark: what
+   lies beyond, your base on the other side of the map too, fades as it does anywhere else. uClear: its middle, how far it is all clear and
+   where that ends. uMurk: how many times thicker the water is out there; 1 where no landmark is near. Set in wilds.js, every frame */
+const MURK=`uniform vec4 uClear;uniform float uMurk;
+float murk(vec3 p){return uMurk>1.?mix(1.,uMurk,smoothstep(uClear.z,uClear.w,distance(p.xz,uClear.xy))):1.;}
+`;
+const U={uClear:{value:new T.Vector4(0,0,1,2)},uMurk:{value:1},uT:{value:0},uWide:{value:1},uFine:{value:.06},uLeaf:{value:30},uTri:{value:3},uThin:{value:new T.Vector3(14,1,0)},uSun:{value:1},uGlow:{value:.3},uWild:{value:.3},uCab:{value:1},uRoom:{value:0},uHome:{value:0},uSubM:{value:new T.Matrix4},uSubR:{value:new T.Vector3(.001,.001,.001)},uC:{value:new T.Vector3},uDay:{value:1},uFade:{value:new T.Vector2(9,26)},uFog:{value:new T.Color()},uTop:{value:new T.Color()},uDeep:{value:new T.Color()}};
 /* ---------- The light in the water ---------- */
 // One small picture of soft blotches says where the waves let the sun through. The beams in the water, the pools of light
 // on the sea floor and the glitter overhead all read it, so they line up and drift together.
@@ -50,7 +56,7 @@ const VSH=`attribute vec3 mk;flat varying vec3 vMk;varying vec3 vW,vO,vNo;varyin
 `;
 // Is any part of a color broken? Looks at the raw bits: graphics drivers may throw away isnan() and comparisons that do the same job
 const BROKEN='bool broken(vec3 c){return any(equal(floatBitsToUint(c)&uvec3(0x7f800000u),uvec3(0x7f800000u)));}\n';
-const FSH=BROKEN+SEA+`flat varying vec3 vMk;varying vec3 vW,vO,vNo;varying vec2 vU;varying float vUp;uniform float uDay,uFine;uniform vec2 uFade;uniform int uTri;
+const FSH=BROKEN+MURK+SEA+`flat varying vec3 vMk;varying vec3 vW,vO,vNo;varying vec2 vU;varying float vUp;uniform float uDay,uFine;uniform vec2 uFade;uniform int uTri;
 // how much of vO, vW and vU one dot on the screen covers. Worked out once at the start: asking for it inside an if makes Windows run every branch
 vec3 dotO,dotW;vec2 dotU;
 ${CA}
@@ -79,7 +85,8 @@ float v3(vec3 p){
 }
 vec3 h33(vec3 p){return fract(sin(vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))))*43758.5453);}
 vec2 cells(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.,id=0.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(float(x),float(y),float(z)),q=g+h33(i+g)*.85-f;float d=dot(q,q);if(d<a){b=a;a=d;id=h3(i+g);}else if(d<b)b=d;}return vec2(sqrt(b)-sqrt(a),id);}
-float polyp(vec3 o){vec3 p=o*13.;p.xz+=.5*mod(floor(p.y),2.);return 1.-smoothstep(.1,.46,length(fract(p)-.5));}
+// the skin of a coral: tiny soft mouths. Turned and bent, so they never line up in rows on a flat one, and each of another size
+float polyp(vec3 o){vec3 p=TW*o*38.;p+=.55*sin(p.zxy*.73+vec3(1.,4.,2.));float h=h3(floor(p));return (.35+.65*h)*(1.-smoothstep(.05,.2+.2*h,length(fract(p)-.5-.28*(fract(h*vec3(17.,43.,91.))-.5))));}
 // brain coral: nine waves of nearly one length, crossing in all directions, make long winding grooves an even distance apart.
 // 0 in a groove, 1 on a ridge. Dividing by the slope keeps every groove equally wide
 const mat3 B1=mat3(13.6,12.2,-27.0,2.0,6.2,8.8,32.3,-34.3,14.3),B2=mat3(34.9,-14.6,-5.0,15.3,15.4,23.5,9.0,-22.4,30.0),B3=mat3(18.1,-19.5,8.3,23.9,29.4,34.7,-14.0,-1.5,8.8);
@@ -147,7 +154,7 @@ float relief(vec3 w,vec3 o){
   if(kd(27.)||kd(28.))return(gRk>.01?gRk*cliff(w):0.)+(gRk<.99?(1.-gRk)*sandy(w.xz):0.);
   if(kd(7.)){vec2 p=w.xz;float n=vn(p*.16)*6.+vn(p*.5)*1.6;return .05*sin(p.x*1.1+p.y*2.3+n)+.016*sin(p.x*3.1+p.y*5.7+n*2.)+.012*vn(p*7.)+.005*vn(p*26.);}
   if(kd(8.)){return .3*v3(o*1.4)+.12*v3(TW*o*4.)+.035*v3(TW*o*13.)-.05*smoothstep(.55,.62,v3(o*2.6+9.));}
-  if(kd(9.)){float z=maze(o);return .034*z*(2.-z);}if(kd(10.))return .017*polyp(o)+.03*v3(o*4.);if(kd(13.))return .05*v3(o*9.)+.03*v3(o*23.);if(kd(14.))return .012*v3(o*22.);
+  if(kd(9.)){float z=maze(o);return .034*z*(2.-z);}if(kd(10.))return .003*polyp(o)+.03*v3(o*4.)+.05*min(abs(v3(TW*o*6.4+v3(o*2.3+1.7)*1.4)-.5),.13);if(kd(13.))return .05*v3(o*9.)+.03*v3(o*23.);if(kd(14.))return .012*v3(o*22.);
   if(kd(16.)){vec3 p=o*vec3(1.);float g=abs(vNo.y)>.6?v3(vec3(o.x*34.,o.y,o.z*1.8)):v3(vec3((o.x+o.z)*2.,o.y*30.,o.z*2.));float e=abs(vNo.y)>.6?smoothstep(.465,.5,abs(fract(o.x*4.6)-.5)):0.;return .0007*g-.0028*e;}
   if(kd(17.)){vec2 q=abs(vNo.y)>.6?o.xz:abs(vNo.x)>.6?o.zy:o.xy;return .0004*sin(q.x*560.)*sin(q.y*560.)+.005*v3(o*9.);}
   if(kd(18.)){vec2 q=fract(o.xz*7.)-.5;return .006*(1.-smoothstep(.2,.3,length(q)));}
@@ -160,7 +167,7 @@ void surf(inout vec3 c){
     float l=max(smoothstep(.482-w.x,.494,e.x),smoothstep(.474-w.y,.49,e.y))*fd;c*=1.-l*.34;c*=1.+(h1(floor(g)+vMk.z)-.5)*.1*fd;
     float gr=vn(vec2(p.x*2.2,p.y*.35)+vMk.z)*vn(p*.7+3.);c=mix(c,c*vec3(.72,.8,.7),smoothstep(.25,.7,gr)*.55);c=mix(c,vec3(.2,.3,.16),smoothstep(3.,-.5,vO.y)*vn(p*1.7)*.75);}
   if(kd(4.)){float b=step(.5,fract((vO.x+vO.y+vO.z)*.9));c=mix(vec3(.03,.035,.04),vec3(1.,.55,.02),b);}
-  if(kd(7.)){vec2 p=vW.xz;float n=vn(p*.16)*6.+vn(p*.5)*1.6,r=sin(p.x*1.1+p.y*2.3+n);float fd=1.-smoothstep(.12,.7,max(dotW.x,dotW.z));c*=1.+(.11*r-.05*sin(p.x*3.1+p.y*5.7+n*2.))*fd*smoothstep(.75,.95,vUp);c*=.93+.14*vn(p*.09+4.)+(h1(floor(p*9.))-.5)*.12*fd;}
+  if(kd(7.)){vec2 p=vW.xz;float n=vn(p*.16)*6.+vn(p*.5)*1.6,r=sin(p.x*1.1+p.y*2.3+n);float fd=1.-smoothstep(.12,.7,max(dotW.x,dotW.z));c*=1.+(.11*r-.05*sin(p.x*3.1+p.y*5.7+n*2.))*fd*smoothstep(.75,.95,vUp);c*=.93+.14*vn(p*.09+4.)+(vn(p*9.)-.5)*.12*fd;}
   if(kd(27.)||kd(28.)){bool gd=kd(27.);float em=gd?vU.x:0.,dp=gd?vU.y:0.,pw=max(dotW.y,max(dotW.x,dotW.z));
     gRk=gd?smoothstep(.87,.76,vUp+(vn(vW.xz*.8)-.5)*.14-em*.09):1.;gWp=(v3(vW*vec3(.09,.05,.09))-.5)*3.4;
     gPw=pw;gPeb=0.;
@@ -168,7 +175,7 @@ void surf(inout vec3 c){
       gPeb=smoothstep(.5,.68,vn(p*.1+17.)+.16*(pat-.5));
       s*=.8+.26*big+.13*pat+.05*sin(p.x*.21-p.y*.33+r.z*.7);
       s*=1.+mid*(.3*r.x-.14);s*=1.+near*(.17*r.y-.085)*(.3+.7*r.x);
-      s*=1.+(h1(floor(p*24.))-.5)*.13*(1.-smoothstep(.01,.05,pw));
+      s*=1.+(vn(p*19.)-.5)*.09*(1.-smoothstep(.01,.05,pw))+(vn(p*83.)-.5)*.2*(1.-smoothstep(.003,.012,pw));
       s*=1.-.13*gPeb*(.7+.6*vn(p*1.7));
       if(gPeb>.02&&pw<.12)for(int i=0;i<2;i++){vec2 q=pebble(i==0?p:p+9.,i==0?3.1:8.3);vec3 st=q.y>.82?c*vec3(1.25,1.2,1.15):dot(c,vec3(.33))*mix(vec3(.42,.47,.52),vec3(.95,.8,.66),q.y);s=mix(s,st*(.82+.22*q.x),smoothstep(.12,.4,q.x)*near);}
       c=mix(s,c,gRk);}
@@ -208,7 +215,7 @@ void surf(inout vec3 c){
       pit*=1.+near*.9*(polyp(vO*2.2)-.3);
     }
     c=mix(pit,top,h)*mix(.55,1.,smoothstep(-.35,.35,vUp));}
-  if(kd(10.)){float z=polyp(vO),q=1.-smoothstep(.05,.35,dotO.y*13.);c*=mix(1.,mix(.74,1.35,z),q)*(.8+.4*v3(vO*2.));}
+  if(kd(10.)){float z=polyp(vO),q=1.-smoothstep(.05,.35,max(dotO.x,max(dotO.y,dotO.z))*38.);float m=v3(vO*2.3+1.7),w=abs(v3(TW*vO*6.4+m*1.4)-.5);c*=mix(1.,mix(.96,1.14,z),q)*mix(.68,1.1,smoothstep(.2,.8,m))*(.85+.18*smoothstep(0.,.14,w));}
   // fish scales: rounded, each overlapping the one behind it, with a soft outline, a deeper shade of the fish's own color, that fades out with distance
   if(kd(11.)){
     vec2 p=vec2(vO.z*15.,vO.y*15.);
@@ -258,14 +265,15 @@ ground2.half=new Uint16Array(201*201*2);ground2.tex=new T.DataTexture(ground2.ha
 U.uH={value:ground2.tex};U.uG={value:new T.Vector4(0,0,320,201)};
 U.uFarH={value:ground2.tex};
 U.uFarG={value:new T.Vector4(0,0,320,201)};
-const CARPET=o=>`{const float ts=${o.carpet.toFixed(1)};vec2 w=uC.xz+mod(ia.xy*ts-uC.xz+ts*.5,ts)-ts*.5;vec2 hd=texture2D(uH,((w-uG.xy)/uG.z+.5)*((uG.w-1.)/uG.w)+.5/uG.w).xy;float dm=length(w-uC.xz),ds=dm/ts,pt=gn(w*.11+7.)${o.fern?',p2=gn(w*.31+40.)':''};
+const CARPET=o=>`{const float ts=${o.carpet.toFixed(1)};vec2 w=uC.xz+mod(ia.xy*ts-uC.xz+ts*.5,ts)-ts*.5;vec2 hd=texture2D(uH,((w-uG.xy)/uG.z+.5)*((uG.w-1.)/uG.w)+.5/uG.w).xy;${o.inv?'\n  // stones and shells lean with the ground, and none hang on a cliff\n  vec2 e=vec2(.7,0.),lean=vec2(texture2D(uH,((w+e.xy-uG.xy)/uG.z+.5)*((uG.w-1.)/uG.w)+.5/uG.w).x,texture2D(uH,((w+e.yx-uG.xy)/uG.z+.5)*((uG.w-1.)/uG.w)+.5/uG.w).x)-hd.x;lean/=.7;':''}
+  float dm=length(w-uC.xz),ds=dm/ts,pt=gn(w*.11+7.)${o.fern?',p2=gn(w*.31+40.)':''};
   ${o.thin?'// how many of the clumps are kept this far away. The ones left are wider, so it looks equally full\n  float kp=min(1.3,1.3*pow(uThin.x/max(1.,length(vec2(dm,uThin.z))),1.15))*uThin.y,big=min(pow(1.3/kp,.62),5.);':''}
-  float q=${o.inv?'(1.-hd.y)*(.04+.7*smoothstep(.5,.68,gn(w*.1+17.)+.16*(gn(w*.21+30.)-.5)))':o.fern?'hd.y*(.25+.75*p2)':'hd.y'},s=smoothstep(ia.w,ia.w+.1,q*${o.fern?'.8':'1.7'})*(1.-smoothstep(.36,.49,ds))${o.thin?'*(1.-smoothstep(kp*.8,kp,fract(ia.z*61.)))':''};float an=ia.z*47.;mat2 ro=mat2(cos(an),sin(an),-sin(an),cos(an));
+  float q=${o.inv?'(1.-hd.y)*(.04+.7*smoothstep(.5,.68,gn(w*.1+17.)+.16*(gn(w*.21+30.)-.5)))':o.fern?'hd.y*(.25+.75*p2)':'hd.y'},s=smoothstep(ia.w,ia.w+.1,q*${o.fern?'.8':'1.7'})*(1.-smoothstep(.36,.49,ds))${o.inv?'*(1.-smoothstep(.55,.85,length(lean)))':''}${o.thin?'*(1.-smoothstep(kp*.8,kp,fract(ia.z*61.)))':''};float an=ia.z*47.;mat2 ro=mat2(cos(an),sin(an),-sin(an),cos(an));
   if(s<.03)transformed=vec3(0.,-400.,0.);else{ // nothing grows here: skip the rest
   float hh=${o.inv?'(.5+ia.z*.9)':o.fern?'(.5+ia.z*.8)':'(.36+ia.z*.32+smoothstep(.34,.72,pt)*(.42+ia.z*.7))*(.5+q*.65)'}*s;vec3 p=position;p.xz=ro*p.xz*${o.inv?'hh':o.fern?'hh':(o.thin?'2.6*big':'uWide')+'*(.5+.5*s)*(.75+hh*.55)'};p.y*=hh${o.thin?'*(1.05+.08*big)':''};
   ${o.inv?'vNo=vec3(0.,1.,0.);':`float y=position.y,gu=gn(w*.085-vec2(uT*.42,uT*.17)),g2=${o.thin?'.5':'gn(w*.4-vec2(uT*.9,uT*.35))'};vec2 wv=vec2(.86,.42)*(gu*1.15-.18+g2*.25)+vec2(sin(uT*1.7+an+w.x),cos(uT*1.4+an*1.3))*.1;vec2 aw=w-uC.xz;float cl=length(vec3(aw,(hd.x+.5-uC.y)*.8));wv+=normalize(aw+1e-3)*1.5*(1.-smoothstep(.3,2.1,cl));wv*=${o.fern?'.45':'1.'};
   float k=min(length(wv),1.5);vec2 dr=wv/max(k,1e-3);float a1=k*y*1.15;p.xz+=dr*hh*(1.-cos(a1))/max(k*1.15,.05);p.y=k>.05?hh*sin(a1)/(k*1.15)+(position.y<1e-4?0.:0.):p.y;vNormal=normalize(normalMatrix*normalize(vec3(ro*position.xz,0.).xzy*0.+vec3(dr.x*sin(a1),cos(a1)*1.3+.25,dr.y*sin(a1))+vec3(ro[0].x,0.,ro[0].y)*(uv.x-.5)*1.1));vNo=vec3(gu,ia.z,pt);`}
-  transformed=vec3(w.x+p.x,hd.x+p.y-.03,w.y+p.z);vO=position+ia.z*20.;}}`;
+  transformed=vec3(w.x+p.x,hd.x+p.y-.03${o.inv?'+dot(lean,p.xz)':''},w.y+p.z);vO=position+ia.z*20.;}}`;
 // how a crab or a lobster moves. cw on each: where it is in its walk, how big its steps are, how alarmed it is (claws up and open)
 const CRAB=['attribute vec3 lg,cw;\nvec2 turn(vec2 p,vec2 c,float a){p-=c;return c+vec2(p.x*cos(a)+p.y*sin(a),p.y*cos(a)-p.x*sin(a));}\n',`{
   float sd=position.x<0.?1.:0.,idle=sin(uT*.8+ph*3.+sd*2.4);
@@ -355,7 +363,7 @@ function wet(m,o={}){
   const leafy=!!o.sway&&list.includes(26);
   const key='wet'+JSON.stringify(sway?{...rest,sway:1}:rest);
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{uBeam,uTop:U.uTop,uDeep:U.uDeep,uSway,uSwim,uLeaf:U.uLeaf,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uThin:U.uThin,uFine:U.uFine,uTri:U.uTri,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:wild?U.uWild:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uHome:U.uHome,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
+    Object.assign(s.uniforms,{uClear:U.uClear,uMurk:U.uMurk,uBeam,uTop:U.uTop,uDeep:U.uDeep,uSway,uSwim,uLeaf:U.uLeaf,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uThin:U.uThin,uFine:U.uFine,uTri:U.uTri,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:wild?U.uWild:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uHome:U.uHome,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
     s.vertexShader=(o.sway?'uniform float uSway;\n':'')+(leafy?'uniform float uLeaf;\n':'')+(o.swim?'attribute vec3 fi;\n':'')+(o.crab?CRAB[0]:'')+(o.whale?'attribute vec3 wv;uniform vec2 uSwim;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC,uThin;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
         vMk=vec3(mk.x,mk.y,floor(mk.z*50.+.5)/50.);vU=uv;vO=position;vNo=objectNormal;vec3 nq=objectNormal;float ph=position.x*.4;
         #ifdef USE_INSTANCING
@@ -423,7 +431,7 @@ function wet(m,o={}){
      // Out in the air (uSun is almost 0 there) it is plain haze
      .replace('#include <fog_fragment>',`
       #ifdef USE_FOG
-      {vec3 v=vW-cameraPosition;float d=length(v),f=1.-exp(-fogDensity*fogDensity*d*d),wet=step(.02,uSun);
+      {vec3 v=vW-cameraPosition;float d=length(v),g=fogDensity*d*murk(vW),f=1.-exp(-g*g),wet=step(.02,uSun);
       gl_FragColor.rgb*=exp(-max(d-12.,0.)*wet*vec3(.009,.0015,.0005));
       gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,haze(fogColor,v/max(d,.01)),wet),f);}
       #endif`)
@@ -440,12 +448,24 @@ function wet(m,o={}){
   };
   m.customProgramCacheKey=()=>key;return m;
 }
+// the same for glass, signs and screens, which have the plain haze of three.js
+function murky(m){
+  const was=m.onBeforeCompile;
+  m.onBeforeCompile=(s,g)=>{
+    was.call(m,s,g);
+    Object.assign(s.uniforms,{uClear:U.uClear,uMurk:U.uMurk});
+    s.vertexShader=MURK+s.vertexShader.replace('#include <fog_vertex>',`#include <fog_vertex>
+      vFogDepth*=murk(cameraPosition+mvPosition.xyz*mat3(viewMatrix));`)
+  };
+  m.customProgramCacheKey=()=>'murky';
+  return m
+}
 const std=o=>new T.MeshStandardMaterial({vertexColors:true,...o});
 // one field of grass, drawn from two pictures of the ground: a fine one close by, a coarse one beyond
 const PASTURE_W=coarse?120:220;
 const [mPasture,mPastureFar]=[0,1].map(far=>wet(std({side:T.DoubleSide,envMapIntensity:.18}),{carpet:PASTURE_W,thin:1,far}));
 const mHull=wet(std()),mRock=wet(std({envMapIntensity:.4}),{wild:1}),mFern=wet(std({side:T.DoubleSide,envMapIntensity:.25}),{carpet:coarse?24:38,fern:1,wild:1}),mBeast=wet(std({envMapIntensity:.6}),{kinds:'shelled'}),mWave=wet(std({envMapIntensity:.6}),{wave:1}),mCrab=wet(std({envMapIntensity:.6}),{crab:1}),mWhale=wet(std({envMapIntensity:.6}),{whale:1}),mDolphin=wet(std({envMapIntensity:.6}),{whale:4.7}),mShark=wet(std({envMapIntensity:.6}),{whale:4.3,side:1}),mEel=wet(std({envMapIntensity:.4}),{eel:1}),mShell=wet(std({envMapIntensity:.3}),{carpet:coarse?20:26,inv:1,wild:1}),mAnem=wet(std({envMapIntensity:.3}),{sway:.16,wild:1}),mKelp=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.012,fade:1,wild:1}),mFarm=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.004,wild:1}),mFish=wet(std({envMapIntensity:.7}),{swim:1}),mFlap=wet(std({envMapIntensity:.5}),{flap:1.4});
-const mGlass=new T.MeshStandardMaterial({color:0x8fe3ee,transparent:true,opacity:.17,roughness:.04,metalness:.25,envMapIntensity:2.4,depthWrite:false,side:T.DoubleSide});
+const mGlass=murky(new T.MeshStandardMaterial({color:0x8fe3ee,transparent:true,opacity:.17,roughness:.04,metalness:.25,envMapIntensity:2.4,depthWrite:false,side:T.DoubleSide}));
 // soft underwater reflections
 {const s=new T.Scene,m=new T.Mesh(new T.SphereGeometry(50,32,20),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=mix(vec3(.09,.42,.5),vec3(.75,1.25,1.25),smoothstep(0.,.9,n.y));c=mix(c,vec3(.42,.42,.3),smoothstep(-.05,-.5,n.y));c+=vec3(3.,2.9,2.4)*smoothstep(.93,1.,dot(n,normalize(vec3(.4,.85,.3))));gl_FragColor=vec4(c,1.);}'}));s.add(m);const g=new T.PMREMGenerator(gl);scene.environment=g.fromScene(s,.03).texture;g.dispose()}
 
@@ -559,14 +579,14 @@ function paintedSign(s){
     const t=new T.CanvasTexture(c);
     t.colorSpace=T.SRGBColorSpace;
     t.anisotropy=4;
-    e=signTex[s.paint.name]=new T.MeshBasicMaterial({map:t,transparent:true});
+    e=signTex[s.paint.name]=murky(new T.MeshBasicMaterial({map:t,transparent:true}));
     if(document.fonts)document.fonts.load('700 46px Saira').then(()=>{p();t.needsUpdate=true}).catch(()=>{})
   }
   const m=new T.Mesh(new T.PlaneGeometry(s.w,s.w*s.H/s.W),e);
   m.applyMatrix4(s.m);
   return m
 }
-function signMesh(s){if(s.paint)return paintedSign(s);const key=s.t+s.c+s.bg;let e=signTex[key];if(!e){const c=document.createElement('canvas');c.height=96;const x=c.getContext('2d'),f='700 62px Saira,"Arial Narrow",Arial,sans-serif';x.font=f;c.width=Math.ceil(x.measureText(s.t).width+56);const p=()=>{x.fillStyle=s.bg;x.beginPath();x.roundRect?x.roundRect(0,0,c.width,96,18):x.rect(0,0,c.width,96);x.fill();x.fillStyle=s.c;x.font=f;x.textBaseline='middle';x.textAlign='center';x.fillText(s.t,c.width/2,51)};p();const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;e=signTex[key]={m:new T.MeshBasicMaterial({map:t,transparent:true}),a:96/c.width};if(document.fonts)document.fonts.load(f).then(()=>{p();t.needsUpdate=true}).catch(()=>{})}
+function signMesh(s){if(s.paint)return paintedSign(s);const key=s.t+s.c+s.bg;let e=signTex[key];if(!e){const c=document.createElement('canvas');c.height=96;const x=c.getContext('2d'),f='700 62px Saira,"Arial Narrow",Arial,sans-serif';x.font=f;c.width=Math.ceil(x.measureText(s.t).width+56);const p=()=>{x.fillStyle=s.bg;x.beginPath();x.roundRect?x.roundRect(0,0,c.width,96,18):x.rect(0,0,c.width,96);x.fill();x.fillStyle=s.c;x.font=f;x.textBaseline='middle';x.textAlign='center';x.fillText(s.t,c.width/2,51)};p();const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;e=signTex[key]={m:murky(new T.MeshBasicMaterial({map:t,transparent:true})),a:96/c.width};if(document.fonts)document.fonts.load(f).then(()=>{p();t.needsUpdate=true}).catch(()=>{})}
   const m=new T.Mesh(new T.PlaneGeometry(s.w,s.w*e.a),e.m);m.applyMatrix4(s.m);return m}
 const bakeKit=k=>({a:k.geo(),b:k.B.p.length?k.geo(k.B):null,g:k.glass(),h:k.lamps.length?haloGeo(k.lamps):null,s:k.signs});
 const far=[];
