@@ -721,11 +721,11 @@ LIST.push({name:'Your city at night',no:18,px:1.5,sec:14,async set(){
 },each(){hold(.93)}});
 
 /* ---- the short trailer (Tyler, Dec 29 2026): one small base, more room under the ore, and landmarks only from the inside ---- */
-const again=(name,o)=>LIST.push({...LIST.find(S=>S.name==name),no:19,next:1,...o});
+const again=(name,o)=>LIST.push({...LIST.find(S=>S.name==name),no:19,...o});
 again('Gathering by hand',{name:'Gathering, with room for words',tilt:.3});
 again('The first dome',{name:'One small base, noon to dusk',sec:5.75,steps:[0,1,2,3,4,5,6,7],dusk:.783,wide:4});
 // low over a coral garden, then up, and there is the whole city behind it (Tyler, Dec 29: "show the city and the reef")
-LIST.push({name:'The reef, then the city',no:19,next:1,px:1.5,sec:4.5,garden:3,aside:-6,async set(){
+LIST.push({name:'The reef, then the city',no:19,px:1.5,sec:4.5,garden:3,aside:-6,async set(){
   const TIME=SUNSET-.02;
   this.time=TIME;
   town(TIME);
@@ -741,7 +741,7 @@ LIST.push({name:'The reef, then the city',no:19,next:1,px:1.5,sec:4.5,garden:3,a
   hold(this.time);
   if(t>.7&&!this.sub){this.sub=1;FLYBY.swoop()}
 }});
-const inside=(name,go,where,P,L)=>LIST.push({name,no:19,next:1,sec:2.5,async set(){
+const inside=(name,go,where,P,L)=>LIST.push({name,no:19,sec:2.5,async set(){
   plain(.42);
   go();
   await settle(2);
@@ -766,6 +766,35 @@ LIST.sort((a,b)=>a.no-b.no);
 /* ---- filming ---- */
 let mine=null;
 // a shot is a number in LIST, or a shot of its own (stills.js)
+// the storm leads to the city: a flash shows it far below the boat, the camera sinks to it, and its lamps come on under the logo
+LIST.push({name:'Down to the lost city',no:19,next:1,sec:6.2,async set(){
+  load({v:1,story:1,boat:1,time:.95,best:0,b:[],l:[],told:1,told3:1,hello:1,kit:1});
+  swim();
+  RUINS.go();
+  const top=SURFACE.SEA-ATLANTIS.PLAN.y,L=q=>local(ATLANTIS,q);
+  const dive=flight(L([[8,196,top-9],[7,190,top-20],[4,176,34],[2,168,20]]),L([[2,130,top-17],[0,70,34],[0,10,34],[0,-14,40]]),2.1,1);
+  const slow=flight(L([[2,168,20],[0,146,17]]),L([[0,-14,40],[0,-14,40]]),4.3,0);
+  this.pose=t=>t<2?dive(t):slow(t-2);
+  this.boat=L([[-5,162,top]])[0];
+  D.p.set(...L([[8,196,top-9]])[0]);
+  await settle(8);
+  RUINS.wake=0;
+  RUINS.beam=.35
+},each(t){
+  hold(.95);
+  RUINS.wake=clamp((t-1.95)/1.6,0,1)
+},after(){
+  const t=this.now,g=SHIP.model,h=[0,.2,.42].reduce((a,s,i)=>t<s?a:Math.max(a,[1,.75,.5][i]*Math.exp(-(t-s)*4.5)),0);
+  // black water, and in a flash the city stands dark against the light behind it. Then, slowly, what it really looks like
+  const dark=1-ss(1.6,3.4,t),glow=new T.Color(.13,.46,.56);
+  for(const c of[scene.fog.color,U.uFog.value,U.uTop.value,U.uDeep.value])c.multiplyScalar(1-.8*dark).lerp(glow,h*.95);
+  scene.fog.density=mix(scene.fog.density,h>.04?.0042:.0085,dark);
+  hemi.intensity*=1-.86*dark;
+  sun.intensity*=1-.9*dark;
+  g.visible=t<1.4;
+  g.position.set(...this.boat);
+  g.updateMatrixWorld(true)
+}});
 const shotOf=i=>typeof i=='object'?i:LIST[i];
 const frames=S=>S.takes?Math.max(...S.takes)+1:Math.round(S.sec*FPS); // takes: only these frames are wanted
 async function play(i,cam9,live){
