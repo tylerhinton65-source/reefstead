@@ -1,7 +1,7 @@
 /* ---------- Life support: air, water and food for your base ----------
    Survival only. An oxygen generator, a water filter and a farm dome, each with power, make a base you can live in.
    - Air: each generator with power supports OXYGEN people, however many rooms there are. While it runs, the base's oxygen level climbs
-     bit by bit, and it sinks slowly when it stops. A base at 0% still fills half a tank, one at 100% the whole tank.
+     bit by bit, and it sinks slowly when it stops. Your own tank fills to the top as soon as one runs, and half your first tank before that.
    - Water: a filter waters every bed on the same power, however far off. Drinking is in needs.js.
    - Food: a farm dome comes with four empty beds. Planting and picking are in farming.js.
    Nothing here can hurt you: a base without them is still dry and safe. Bases from saves made before this (G.easy) keep their air for free. */
@@ -39,7 +39,14 @@ function breathe(h,dt){
   h.o2=v;
   for(const m of M)m.o2=v
 }
-// how much of your tank fills here, from half to all of it
+// how much of your first tank fills here: all of it once a generator runs, half before that. It used to follow the level in the
+// rooms, so a bigger tank gave less air than the small one had on the boat (Tyler, Dec 28 2026)
+function fill(p){
+  if(airOn(p)>=1)return 1;
+  const h=POWER.roomOn(p)&&POWER.baseAt(p),a=h&&air(h);
+  return a&&(a.free||a.make)?1:.5
+}
+// how fresh the air is here, .5 to 1: for the colonists
 function airOn(p){
   if(!G.story||G.dev)return 1;
   if(base.it.some(q=>q.t=='oxygen'&&POWER.on(q)&&Math.hypot(q.x-p.x,q.z-p.z)<NEAR&&Math.abs(q.y-p.y)<6))return 1;
@@ -186,5 +193,5 @@ function loadL(s){
   G.life=s.life?1:0;
   G.easy=s.ox===0||s.ox==null&&(base.m.length>0||city.b.some(b=>POWER.isGen(b.t)))
 }
-return{OXYGEN,air,airOn,airMake,furnish,upgrade,roof,sample,status,itemText,note,goal,step,dump:dumpL,load:loadL}
+return{OXYGEN,air,airOn,fill,airMake,furnish,upgrade,roof,sample,status,itemText,note,goal,step,dump:dumpL,load:loadL}
 })();

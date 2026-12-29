@@ -91,6 +91,11 @@ const FAROUT={
  deep:[BOX(0,'case',{copper:28}),BOX(0,'chest',{copper:20,iron:16}),BOX(0,'shell',{sand:20,copper:18})],
  mesa:[BOX(0,'chest',{sand:18,copper:12}),BOX(0,'case',{iron:18,copper:10}),BOX(0,'shell',{sand:24,iron:6})]};
 for(const id in OUT)OUT[id].push(...FAROUT[id]); // always add at the end: saves remember finds by their number
+/* Tyler, Dec 29 2026: two thirds fewer crates. These stay, by number: one near and one far in each region, and one or two at a landmark.
+   The others are `off`, so they keep their number and nothing else moves */
+const STAY={wreck:[0,10],ring:[1],arch:[2],outpost:[0],galleon:[0,4],bones:[0]};
+for(const id in IN)IN[id].forEach((d,n)=>{if(d.t=='box'&&!(STAY[id]||[]).includes(n))d.off=1});
+for(const id in OUT){const far=OUT[id].length-3;OUT[id].forEach((d,n)=>{if(d.t=='box'&&n&&n!=far)d.off=1})}
 const items=[],api={BP,KEEP,items,n:{},made:new Set,ready:false};let X=null,tgt=null,B={},toastT=0,el=null,tab='print',shots={};
 const calc=()=>{const n={air:0,swim:1,lump:0,use:1,lamp:1,cut:1,scan:0};for(const b of BP)if(api.made.has(b.id)&&!(typeof WEAR!='undefined'&&WEAR.off(b.id)))Object.assign(n,b.fx);if(typeof GEAR!='undefined')GEAR.add(n);Object.assign(api.n,n)};calc();api.count=calc; // GEAR (js/game/gear.js) adds what the workshop made
 const wilds=()=>typeof WILDS!='undefined'&&WILDS;
@@ -98,7 +103,7 @@ const wilds=()=>typeof WILDS!='undefined'&&WILDS;
 // every other find lies near enough to swim or take the Tadpole, the rest are spread over the far sea
 const ring=(n,v)=>n%2||n>5?Math.sqrt(mix(430**2,(WILDS.EDGE-90)**2,v)):155+v*220;
 function spread(){const used=[],W=wilds(),H=X.H,ok=(x,z,g,lim)=>{const y=H(x,z),s=Math.hypot(H(x+1.2,z)-y,H(x,z+1.2)-y)/1.2;return s<lim&&used.every(u=>Math.hypot(u[0]-x,u[1]-z)>g)&&!PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<PLACES.list[b.t].r+4)};
-  let r=0;for(const id in OUT){r++;OUT[id].forEach((d,n)=>{let at=null;for(let i=0;i<900&&!at;i++){const a=hs(i,n,r*7)*TAU,q=W?ring(n,hs(i,n,r*7+1)):58+hs(i,n,r*7+1)*42,x=S(a)*q,z=C(a)*q;if(W){if(FLATS.near(x,z))continue;const g=W.regionAt(x,z);if(!g||g.id!=id||W.clears.some(c=>Math.hypot(c.x-x,c.z-z)<c.r*.8))continue}if(ok(x,z,W?(i<500?42:20):i<500?13:7,i<500?.3:.6))at=[x,z]}if(!at)at=[S(n+r)*70,C(n+r)*70];used.push(at);items.push({key:id+n,d,x:at[0],z:at[1],y:H(...at)+(d.t=='print'?1.5:d.t=='keep'?.55:d.kind=='shell'?-.13:-.03),ry:hs(n,r,3)*TAU,where:id})})}}
+  let r=0;for(const id in OUT){r++;OUT[id].forEach((d,n)=>{let at=null;for(let i=0;i<900&&!at;i++){const a=hs(i,n,r*7)*TAU,q=W?ring(n,hs(i,n,r*7+1)):58+hs(i,n,r*7+1)*42,x=S(a)*q,z=C(a)*q;if(W){if(FLATS.near(x,z))continue;const g=W.regionAt(x,z);if(!g||g.id!=id||W.clears.some(c=>Math.hypot(c.x-x,c.z-z)<c.r*.8))continue}if(ok(x,z,W?(i<500?42:20):i<500?13:7,i<500?.3:.6))at=[x,z]}if(!at)at=[S(n+r)*70,C(n+r)*70];used.push(at);if(!d.off)items.push({key:id+n,d,x:at[0],z:at[1],y:H(...at)+(d.t=='print'?1.5:d.t=='keep'?.55:d.kind=='shell'?-.13:-.03),ry:hs(n,r,3)*TAU,where:id})})}}
 const mesh=(id,f)=>{if(!B[id]){const k=new X.Kit;f(k);B[id]=X.bakeKit(k)}return X.build(B[id])};
 api.install=ctx=>{X=ctx;const H=ctx.H;
   for(const id in IN){const b=PLACES.sites.find(b=>b.t==id);if(!b)continue;const c=C(b.r),s=S(b.r);IN[id].forEach((d,n)=>{if(d.off)return;const[a,h,e]=d.at,x=b.x+a*c+e*s,z=b.z-a*s+e*c;items.push({key:id+n,d,x,z,y:(d.sand?H(x,z)-(d.kind=='shell'?.13:0):b.y+(d.base?PLACES.list[id].Y||0:0))+h,ry:b.r+(d.ry||0),rz:d.rz||0,where:id})})}
@@ -116,12 +121,17 @@ const full=b=>pieces(b.id)>=b.n;
 /* ---------- finding things ---------- */
 api.label=()=>tgt?tgt.d.t=='box'?'Open':tgt.d.t=='relic'?'Take the relic':tgt.d.t=='part'?'Take it':tgt.d.t=='print'?'Take blueprint':'Take keepsake':'';
 api.open=()=>{const q=tgt;if(!q||q.got)return false;q.got=true;tgt=null;const d=q.d;mark(q);
-  if(d.t=='box'){X.give(d.g);X.sound('note');toast(d.kind=='shell'?'Giant shell':d.kind=='chest'?'Sea chest':'Supply case',goods(d.g)[0].toUpperCase()+goods(d.g).slice(1)+'. A little drone takes it home for you.');X.send(q.x,q.y+.4,q.z)}
-  else if(d.t=='relic'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,20,.5);MAGPIE.taken();TECH.taken(q,'The humming relic','Warm, very old, and certainly not made by pirates. It stopped humming when you picked it up. It seems pleased.')}
-  else if(d.t=='part'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,14,.4);TECH.taken(q,d.name,d.txt)}
-  else if(d.t=='print'){const b=BP.find(b=>b.id==d.id),n=pieces(b.id);X.sound(full(b)?'place':'note');q.g.visible=false;X.bubble(q.x,q.y,q.z,8,.3);toast(b.name,full(b)?`That is the last piece. ${api.hint()} to make it.`:`Blueprint piece ${n} of ${b.n}. ${b.txt}`);badge()}
+  if(d.t=='box'){X.give(d.g);X.sound('note');toast(d.kind=='shell'?'Giant shell':d.kind=='chest'?'Sea chest':'Supply case',goods(d.g)[0].toUpperCase()+goods(d.g).slice(1)+'. A drone takes it back for you.');X.send(q.x,q.y+.4,q.z)}
+  else if(d.t=='relic'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,20,.5);MAGPIE.taken();TECH.taken(q,'The humming relic')}
+  else if(d.t=='part'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,14,.4);TECH.taken(q,d.name)}
+  else if(d.t=='print'){const b=BP.find(b=>b.id==d.id),n=pieces(b.id);X.sound(full(b)?'place':'note');q.g.visible=false;X.bubble(q.x,q.y,q.z,8,.3);toast(b.name,full(b)?`That is the last piece. ${X.story()?`Make it at ${GEAR.benchAt()}`:`${api.hint()} to make it`}.`:`Blueprint piece ${n} of ${b.n}. ${b.txt}`);badge()}
   else{const k=KEEP[d.id];X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,8,.3);toast(k.name,k.txt+KEEPSAKES.news())}
   X.changed();return true};
+/* Made at a workbench, on the boat or in the base, with the rest of your gear (Tyler, Dec 28 2026: "so i need a crafter to make the commuter").
+   js/game/gear.js shows them there. The old sandbox has no workbench, so there the journal still makes them. */
+api.whole=id=>full(BP.find(b=>b.id==id))&&!api.made.has(id);
+api.make=id=>{if(!api.whole(id))return false;api.made.add(id);calc();badge();X.sound('build');X.changed();return true};
+api.icon=id=>ICON[id];
 api.hint=()=>X.small||matchMedia('(pointer:coarse)').matches?'Open your journal':'Press J';
 const mark=q=>{const i=items.indexOf(q),a=api.gleam.geometry.attributes.k;a.setX(i,q.got?0:1);a.needsUpdate=true};
 const e1=new T.Vector3,d0=q=>q.d.t=='relic';
@@ -161,7 +171,7 @@ api.toggle=v=>{const o=v??el.jr.hidden;if(!o&&el.jr.hidden)return;if(o&&typeof I
 const ICON={scooter:'M8 32h34a10 10 0 0 1 0 20H8zM20 32V18h16v14M50 36h6M50 48h6M14 18h28',fins:'M10 34c0-14 4-26 10-26s7 12 6 26c-1 14-4 30-9 30S10 48 10 34zM36 34c0-14 4-26 10-26s7 12 6 26c-1 14-4 30-9 30S36 48 36 34z',satchel:'M12 28h40v28a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6zM20 28v-8a12 12 0 0 1 24 0v8M12 40h40M29 37h6v8h-6z',lamp:'M8 26h26v16H8zM34 22l10-4v32l-10-4zM50 26l8-4M51 34h9M50 42l8 4',cutter:'M10 54l22-22M28 22l14 14M35 15l14 14-7 7-14-14zM48 12v6M56 20h-6M55 11l-5 5',tank:'M14 22a8 8 0 0 1 16 0v34a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4zM34 22a8 8 0 0 1 16 0v34a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4zM22 14V8h20v6M32 8V4',scan:'M32 56a24 24 0 1 1 24-24M32 44a12 12 0 1 1 12-12M32 32l18-18M46 50l6 6M52 50l-6 6',reb:'M14 24h36v14a18 18 0 0 1-36 0zM24 38h16M14 28C6 28 6 48 16 50M50 28c8 0 8 20-2 22'};
 function draw(){const{nav,main}=el,T3=[['print','Blueprints'],['keep','Keepsakes'],['note','Notes']];nav.replaceChildren(...T3.map(([k,n])=>{const b=mk('button','',n);b.setAttribute('aria-pressed',tab==k);b.onclick=()=>{tab=k;draw()};return b}));const x=mk('button','x','Close');x.onclick=()=>api.toggle(false);nav.append(x);const L=[];
   if(tab=='print')for(const b of BP){const n=pieces(b.id),a=mk('article'),on=api.made.has(b.id),known=n>0;a.className=on?'done':known?'':'none';a.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 64 68" fill="none" stroke="${known?'#7cc6ff':'#5f8289'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[b.id]}"/></svg>`);a.append(mk('h3','',known?b.name:'Unknown blueprint'),mk('p','',known?b.txt:'Look for glowing blue sheets.'));const r=mk('div','pc');
-      if(on)r.append(mk('span','','Made. You have it with you.'));else{for(let i=0;i<b.n;i++)r.append(mk('i',i<n?'on':''));r.append(mk('span','',`${n} of ${b.n} pieces`))}a.append(r);if(!on&&full(b)){const c={iron:b.cost[0],sand:b.cost[1],copper:b.cost[2]},free=!X.story(),ok=free||X.has(c),bt=mk('button','go','Make it');bt.disabled=!ok;if(!free)r.append(mk('span','',`${ok?'Takes':'Needs'} ${goods(c)}`));bt.style.gridColumn='2';bt.onclick=()=>{if(!free)X.take(c);api.made.add(b.id);calc();badge();X.sound('build');X.changed();draw()};a.append(bt)}L.push(a)}
+      if(on)r.append(mk('span','','Made. You have it with you.'));else{for(let i=0;i<b.n;i++)r.append(mk('i',i<n?'on':''));r.append(mk('span','',`${n} of ${b.n} pieces`))}a.append(r);if(!on&&full(b)){if(X.story())r.append(mk('span','',`Make it at ${GEAR.benchAt()}`));else{const bt=mk('button','go','Make it');bt.style.gridColumn='2';bt.onclick=()=>{api.make(b.id);draw()};a.append(bt)}}L.push(a)}
   else if(tab=='keep')L.push(KEEPSAKES.page()); // js/game/keepsakes.js
   else{const F=PLACES.items.filter(q=>q.got);if(!F.length)L.push(mk('p','full','No notes yet. Little brass canisters hold them, at the old places around the reef.'));for(const q of F){const a=mk('article','full');a.style.gridTemplateColumns='1fr';a.append(mk('h3','',q.name),mk('p','',q.txt));L.push(a)}}
   if(tab=='keep'){const t=TECH.list();if(t)L.push(mk('p','full',t))}
