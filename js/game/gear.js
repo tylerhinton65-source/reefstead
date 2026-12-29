@@ -85,7 +85,6 @@ const waits=id=>id!='tank'||!fresh()||G.dev||G.fh>1||GUIDE.wants('tank')||LOOT.m
   RUNS.every(t=>base.it.some(q=>q.t==t))&&base.it.some(q=>ITEMS[q.t].grow)?'':'Get your base going first: air, water and a farm';
 const list=L=>L.map(([v,k])=>`${v} more ${k}`).join(', ').replace(/, (?=[^,]*$)/,' and ');
 function make(id){
-  if(!by(id))return design(id);
   const q=by(id);
   if(!q||owned(id)||waits(id)||lack(id).length)return false;
   if(!G.dev){
@@ -102,7 +101,7 @@ function make(id){
   draw();
   return true
 }
-// a design you found (js/loot.js), like the scooter. It needs a workbench too
+// a design you found (js/loot.js), like the scooter. It needs a workbench too. Some share an id with the gear they improve, so never use make() for one
 const lackD=id=>G.dev?[]:RK.map((k,i)=>[LOOT.cost(id)[i]-G.res[k],k]).filter(a=>a[0]>0);
 function design(id){
   if(!LOOT.whole(id)||lackD(id).length)return false;
@@ -204,8 +203,8 @@ function step(dt){
   wait=.5;
   if(near(TECH))return;
   G.fh=2;
-  LOOT.toast('Time for some help','You found something down there and made it home. People can move in now, you can build mines and warehouses, and there is a lot more furniture to choose from.');
-  VOICE.say('goalopen');
+  // no card and no word about people yet: the tutorial asks for the mines first (Tyler, Dec 28 2026)
+  if(!GUIDE.at)VOICE.say('goalopen');
   drawTray();
   save()
 }
@@ -262,7 +261,7 @@ function designs(whole){
     const a=el('article',GUIDE.wants(b.id)?'want':''),f=el('div','foot'),w=LOOT.whole(b.id);
     a.dataset.d=b.id;
     a.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 64 68"><path d="${LOOT.icon(b.id)}"/></svg>`);
-    if(w)price(f,lackD(b.id),b.cost,0,()=>make(b.id));
+    if(w)price(f,lackD(b.id),b.cost,0,()=>design(b.id));
     else f.append(el('span','why',`${LOOT.pieces(b.id)} of ${b.n} blueprint pieces found`));
     a.append(el('h3','',b.name),el('p','',b.txt),f);
     return a
