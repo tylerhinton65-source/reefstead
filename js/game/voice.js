@@ -15,7 +15,7 @@ const WHEN={
   start:[2,60],startboat:[2,60],nightdive:[2,60],colonists:[2,60],alive:[2,60],
   join:[2,60],train:[1,1200],station:[2,300],dock:[2,300],
   mine:[2,240],sub:[2,60],whale:[1,900],ripe:[1,900],
-  signal:[2,60],moveit:[2,60],relic:[3,5],relichome:[3,5],
+  signal:[2,60],moveit:[2,60],relic:[2,5],relichome:[3,5],
   iron:[2,60],enter:[2,60],long:[2,60],night:[2,200],gasp:[2,60],dark:[2,120],pod:[2,240],boat:[2,240],idle:[1,200]
 };
 // jokes and remarks nobody needs. They share one rest between them, all other lines come when they are needed
@@ -28,8 +28,9 @@ const ONCE={whale:1,iron:1,mine:1,sub:1,station:1,train:1,dock:1,ripe:1,join:1,s
 const BREATH=1.5; // seconds of quiet between two lines
 const AFTER=30; // and how long jokes stay away after a step of the tutorial
 const LESSON=/^(goal|signal|moveit)/;
+const PATIENT=/^(relic$|parts|packopen)/; // these wait as long as it takes, one after the other
 const NAMES={on:'on',text:'words only',off:'off'},KEY='reefstead-voice';
-let mode='on',now=0,free=0,lastTalk=-99,lastJoke=-REST,queue=null,lesson=null,lastLesson=-99,greet=null,bags={},told={},was=null,game=null,rank=0,speaking=null;
+let mode='on',now=0,free=0,lastTalk=-99,lastJoke=-REST,queue=null,lesson=null,lastLesson=-99,greet=null,bags={},told={},was=null,game=null,rank=0,speaking=null,later=[],cur='';
 try{const v=localStorage.getItem(KEY);if(NAMES[v])mode=v}catch(e){}
 
 /* ---- the words on screen ---- */
@@ -102,7 +103,16 @@ function still(){
   if(player)player.pause();
   if(synth)synth.cancel()
 }
+// a line of a story (js/lore.js) that was cut off is told again
+function lost(){
+  if(now<free-BREATH&&LORE.is(cur)&&game==SAVES.cur){
+    delete G.said[cur];
+    delete told[cur]
+  }
+  cur=''
+}
 function hush(){
+  lost();
   still();
   SOUND.duck(false);
   el.hidden=true;
@@ -120,22 +130,26 @@ function line(n){
 }
 function say(n){
   if(mode=='off'||!LINES[n])return false;
-  if(ONCE[n]&&G.said[n])return false;
+  if((ONCE[n]||LORE.is(n))&&G.said[n])return false;
   const[r,gap]=WHEN[n]||[2,60],joke=JOKES.has(n);
   if(joke&&(now-lastJoke<REST||now<free||lesson||queue||now-lastLesson<AFTER))return false; // tasks come first
   if(told[n]!=null&&now-told[n]<(joke?REST*1.5:gap))return false;
   if(r==1&&(now-lastTalk<QUIET||now<free))return false;
   // a step of the tutorial waits as long as it takes, and only a newer step takes its place
   if(now<free&&(r<3||r<=rank)&&LESSON.test(n)){lesson=n;return false}
+  if(now<free&&PATIENT.test(n)){if(!later.includes(n))later.push(n);return false}
   if(now<free&&(r<3||r<=rank)){queue=[n,now+12];return false} // wait for the line before it, but not so long that it is old news
+  lost();
+  cur=n;
   told[n]=lastTalk=now;
   if(joke||ONCE[n])lastJoke=now; // a joke that comes once is never held back, but the next one waits for it
   if(LESSON.test(n))lastLesson=now;
-  if(ONCE[n])G.said[n]=1;
+  if(ONCE[n]||LORE.is(n))G.said[n]=1;
   rank=r;
   queue=null;
   const t=line(n);
   free=now+2.2+t.length*.068;
+  el.firstChild.textContent=LORE.title(n);
   el.lastChild.textContent=t;
   el.hidden=false;
   talk(t);
@@ -171,6 +185,7 @@ function step(dt){
   if(!G.story||!D.on||ride||menuUp){was=null;return}
   if(lesson&&now>=free){const n=lesson;lesson=null;say(n)}
   if(queue&&now>=free){const[n,t]=queue;queue=null;if(now<t)say(n)}
+  if(later.length&&now>=free)say(later.shift());
   if(greet&&now>=greet[1]){const n=greet[0];greet=null;if(D.dry||D.in)say(n)}
   if(D.dry||D.in){since+=dt;away=0}else{away+=dt;since=0;low=Math.min(low,G.air)}
   if((wait-=dt)>0)return;
@@ -227,7 +242,7 @@ function dug(k,n){
   if(q>=10&&q<25)say('iron')
 }
 // a different game: nothing said yet
-function reset(){hush();bags={};told={};queue=lesson=greet=null;lastLesson=-99;lastTalk=now-QUIET;lastJoke=now-REST;lastHi=-99;idle=140;low=99;away=gone=0}
+function reset(){cur='';later=[];LORE.reset();hush();bags={};told={};queue=lesson=greet=null;lastLesson=-99;lastTalk=now-QUIET;lastJoke=now-REST;lastHi=-99;idle=140;low=99;away=gone=0}
 
 /* ---- settings ---- */
 const btn=$('mVoice'),label=()=>option('mVoice','PAM, your base computer',NAMES[mode]);
@@ -243,5 +258,5 @@ const hide=SOUND.hide;
 SOUND.hide=h=>{hide(h);if(h)hush()};
 const toggle=SOUND.toggle;
 SOUND.toggle=v=>{const on=toggle(v);if(!on)hush();return on};
-return{clip,say,step,dug,hush,reset,WHEN,get mode(){return mode},get text(){return el.hidden?'':el.lastChild.textContent}}
+return{clip,say,quiet:()=>now>=free&&!lesson&&!queue&&!later.length&&!greet,step,dug,hush,reset,WHEN,get mode(){return mode},get text(){return el.hidden?'':el.lastChild.textContent}}
 })();
