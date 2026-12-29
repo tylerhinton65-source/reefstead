@@ -59,6 +59,24 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     RUINS.go();go(1);
     return{frames,worst:Math.round(worst),wall:+wall.toFixed(1),fail:!RUINS.made?'the city was never finished':!shut?'the shortcut shows outside dev mode':!open?'no shortcut in dev mode':Math.hypot(at[0]-2,at[1]-168)>6?'the shortcut went to '+at:wall<58?'swam through the terrace':shutOut.length?'could not swim into '+shutOut:lights()!=n0?'the number of lights changed':0}`);
   // the galleon: made a little at a time, wood you can't swim through, a way into every deck, and a relic that opens the everlights
+  await run('atlantis sealed door',`const was=F.dump(),wrong=[],A=ATLANTIS;SEAL.go();for(let i=0;i<4000&&!RUINS.made;i++){SEAL.go();F.step(1/30)}
+    const free=(x,y,z)=>!A.solid(...SEALED.toWorld(x,y,z)),want=(ok,t)=>{if(!ok)wrong.push(t)};
+    // from the hall down the stair to the door, and not through it, nor through the floor
+    for(const p of[[0,11,16],[0,11,22],[0,10.5,25],[0,8,29],[0,5,33],[0,9,35.4],[4,12,34]])want(free(...p),'in the way at '+p);
+    for(const p of[[0,9.7,36.6],[0,9.7,37.4],[0,8,22.4],[6,11,22.3],[7,9,30],[0,17.9,30],[0,2.5,34]])want(!free(...p),'a hole at '+p);
+    SEAL.go();F.step(1/30);want(SEAL.hum()<14,'no hum at the door: '+SEAL.hum());F.draw();
+    F.load(was);if(wrong.length)throw Error(wrong.join('; '));return{fail:0}`);
+  await run('atlantis city below',`const was=F.dump(),wrong=[],want=(ok,t)=>{if(!ok)wrong.push(t)},U=UNDERCITY,O=BELOW.O,L=U.LAND,e=1.62,S=Math.sin,C=Math.cos;G.dev=true;if(D.in)F.podOut();
+    const lights=()=>{let n=0;F.scene.traverse(o=>{if(o.isLight)n++});return n},n0=lights();BELOW.go();D.on=true;D.in=D.dry=D.boat=false;F.step(1/30);want(BELOW.made&&BELOW.deep,'it was not made');F.draw();
+    // walk from place to place: how high the floor is where you end up
+    const walk=(from,P)=>{if(from){D.p.copy(BELOW.world(...from));D.v.set(0,0,0)}for(const[x,z]of P){for(let i=0;i<260&&Math.hypot(O.x+x-D.p.x,O.z+z-D.p.z)>.5;i++){D.yaw=Math.atan2(D.p.x-O.x-x,D.p.z-O.z-z);D.pit=0;keys.KeyW=true;F.step(1/30)}}keys.KeyW=false;const d=P[P.length-1];return Math.hypot(O.x+d[0]-D.p.x,O.z+d[1]-D.p.z)>.7?'stuck at '+[D.p.x-O.x,D.p.y-O.y-e,D.p.z-O.z].map(v=>v.toFixed(1)):+(D.p.y-O.y-e).toFixed(1)};
+    const ring=(r,a,b,n,z=0)=>[...Array(n+1)].map((_,i)=>[S(a+(b-a)*i/n)*r,C(a+(b-a)*i/n)*r+z]);
+    let h=walk([0,L.up.y+e,L.up.z+11],[...ring(11.4,.2,6.283,22,L.up.z),[0,-83]]);want(Math.abs(h-L.y2)<.2,'down the great stair: '+h);
+    const b=Math.PI-.62;h=walk([S(b+.27)*70,L.y2+e,C(b+.27)*70],[...ring(66.2,b+.27,b-.25,8),...ring(63.6,b-.25,b+.27,4),...ring(59.7,b+.27,b-.25,8)]);want(Math.abs(h-L.y0)<.3,'down to the quay: '+h);
+    h=walk([0,L.y0+e,-58],[[0,-48],[0,-35],[0,-22],[0,-10]]);want(h>4,'over the bridges to the heart: '+h);
+    D.p.copy(BELOW.world(48,-1,8));D.v.set(0,0,0);for(let i=0;i<60;i++)F.step(1/30);want(Math.abs(D.p.y-O.y-.12)<.2,'not afloat: '+(D.p.y-O.y));keys.Space=true;for(let i=0;i<40;i++)F.step(1/30);keys.Space=false;for(let i=0;i<20;i++)F.step(1/30);want(BELOW.foot,'could not climb out of the canal');
+    want(lights()==n0,'the number of lights changed');h=walk([0,L.up.y+e,L.up.z+12],[[0,L.up.z+8.6]]);want(!BELOW.open(D.p),'the water in the arch does not lead back: '+h);
+    F.step(1/30);want(!BELOW.deep&&!BELOW.g.visible,'still drawn from outside');F.load(was);BELOW.drop();if(wrong.length)throw Error(wrong.join('; '));return{fail:0}`);
   await run('atlantis walls',`const was=F.dump(),A=ATLANTIS,P=A.PLAN,keep=b=>{const[X,Z]=A.toWorld(b[0],b[1]);D.on=true;D.in=false;D.boat=false;D.p.set(X,P.y+b[2]+4,Z);D.v.set(0,0,0);F.G.air=99};
     for(let i=0;i<4000&&!RUINS.made;i++){keep(P.palace);F.step(1/30)}
     let bad=0,near=99;for(const b of[P.palace,P.library])for(let i=0;i<400;i++){keep(b);F.step(1/20);if(i>60)for(const q of[...SWIMMERS.pod.L,...SWIMMERS.sharks])if(q.on){near=Math.min(near,q.p.distanceTo(D.p));if(A.solid(q.p.x,q.p.y,q.p.z))bad++}}
@@ -145,6 +163,8 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const shutOut=[],thru=[],W=Object.entries({'the gate':[[0,-22,170],[0,-22,140],[0,-20,118]],'the hall':[[0,6,62],[0,6,34],[0,5,8]],'the golden tree':[[5,4,0],[5,4,-11],[0,3.6,-13],[0,3.6,-20],[0,3.6,-27]],
       'the workshop':[[-23.75,3.5,51],[-23.75,3.5,44],[-24,3.5,38]],'the brewery':[[23.75,3.5,51],[23.75,3.5,44],[22.6,3.5,39]],'the screw':[[-27,3.5,34],[-27,3.5,20],[-27,3.5,8]],'the upstairs doors by the screw':[[-26,12,-5],[-26,12,3],[-26,12,13],[-26,12,20]],'the upstairs doors by the seeds':[[26,12,-5],[26,12,3],[26,12,13],[26,12,20]],
       'the balcony to supper':[[0,13,27],[-6.4,12.2,27],[-12,12.2,27],[-20,12.4,27]],'the balcony to the perfume':[[0,13,27],[6.4,12.2,27],[12,12.2,27],[19,12.4,27]],'the workshop from the hall':[[-5,3.6,34],[-12,3.6,34],[-19,3.6,34]],'the brewery from the hall':[[5,3.6,34],[12,3.6,34],[19,3.6,34]],
+      'the harbor stair':[[0,-42,290],[0,-38,268],[0,-30,246],[0,-22,222]],'the harbor master':[[-18.8,-39,264],[-18.8,-39,258.5],[-17.5,-39,255]],'the upper floor by the harbor':[[-32.5,-39,264],[-32.5,-39,258.5],[-29,-39,253],[-27.7,-39,251.2],[-27.7,-35,251.2]],
+      'the house behind':[[-16,-39,240.6],[-20,-39,240.6],[-24,-39,241.5]],'the other side of the harbor':[[29.6,-39,262],[29.6,-39,257.5],[31,-39,253]],'the small house':[[16,-39,240.4],[20,-39,240.4],[24,-39,241]],
       'the window by the telescope':[[30,12.8,-42],[30,12.8,-37],[30,12.8,-33]],'the seeds':[[27,3.5,20],[27,3.5,14.5],[22,4,12]],
       'the mountains':[[-44,3.5,-24],[-37.6,4,-24]],'the bath':[[44,3.5,-24],[37.6,4,-24]],'supper':[[-22.8,12.4,42],[-22.8,12.4,36],[-22,12.8,30]],'the perfume':[[22.8,12.4,42],[22.8,12.4,36],[22,12.8,30]],
       'the bedroom':[[-44,12.4,-22],[-38,12.4,-22],[-33,12.4,-22]],'the stars':[[44,12.4,-22],[38,12.4,-22],[33,12.4,-22]],'the seedlings':[[-23.5,21.4,32],[-23.5,21.4,24],[-23.5,21.6,18.4]],'the king':[[23.5,21.4,32],[23.5,21.4,24],[22,21.4,12]],
@@ -153,6 +173,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const d of A.HOLES)if(d.kind=='door')for(const r of Object.values(A.R))if(r.rise&&r.ax!=d.ax&&d.c>r.a&&d.c<r.b&&Math.abs(d.y-r.y)<.1&&[d.a,d.b].some(t=>Math.abs(Math.abs(t-r.c)-r.w)<.03)&&d.h>r.h-r.rise)shutOut.push('a door of '+r.id);
     for(const[x,y,z,n]of[[0,-15,158,'The Ishtar Gate'],[0,-24,190,'The Processional Way'],[24,4,8,'The library of seeds'],[-24,13,-22,"The queen's bedroom"]]){const v=V(x,y,z);if(A.nameAt(v.x,v.y,v.z)!=n)shutOut.push('the name of '+n)}
     for(const[n,p]of W)if(!swim(p))shutOut.push(n);
+    for(const q of LOOT.items){const d=Math.hypot(q.x-30,q.z-980);if(d>200&&d<420&&(q.y-H(q.x,q.z)>2.6||q.y<H(q.x,q.z)-.3))thru.push('nothing: '+q.where+' hangs over the lower sea floor')}
     for(const[n,p]of[['the back wall',[[5,-20,-80],[5,-20,-66]]],['the gate tower',[[9.6,-20,172],[9.6,-20,158]]],['the great arch',[[24,20,60],[12,20,50]]]])if(swim(p,110))thru.push(n);
     // the canal carries you all the way round, under every bridge, without a push from you; the reed halls and quiet corners are open; and you can swim out
     const K=CANALPARK,wet=[];{const q=A.loopAt(5);D.on=true;D.in=D.dry=false;D.p.copy(V(q.x,K.TOP+.2,q.z));D.v.set(0,0,0);F.G.air=99;F.step(1/30);let lap=0,was=null,off=0;
@@ -584,7 +605,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     // the outpost, and a track of half a kilometre
     const S=(x,z)=>{const i=Math.round(x/CE),k=Math.round(z/CE),y=h(i*CE,k*CE)+.6;return[['stop',i,k,0,y,0,{}]]};
     F.load({...O,b:[['mine',s0.x,s0.z,0,4],['turbine',s0.x+14,s0.z-12,0,0]],res:{iron:999,sand:999,copper:999,glass:0},base:{m:[...S(P.x-8,P.z+14),...S(60,-40)],f:[],it:[],food:0},pw:{v:1}});F.podOut();go(.5);
-    const m=A.list()[0],T=F.city.b.filter(b=>b.t=='station');want(m&&T.length==2,'no mine or stations: '+T.length);want(/track/.test(A.stuck(m)),'the mine says '+A.stuck(m));
+    const m=A.list()[0],T=F.city.b.filter(b=>b.t=='station');want(m&&T.length==2,'no mine or stations: '+T.length);want(/sub dock/.test(A.stuck(m)),'the mine says '+A.stuck(m));
     F.MONO.lay(T[0],T[1]);const l=F.city.l[0];if(!l)return{fail:'no track home: '+document.getElementById('msgT').textContent};want(!A.stuck(m),'still stuck: '+A.stuck(m));
     m.bin=0;F.MINES.skip(400);const dug=m.bin;want(dug>=2&&G.res.glass==0,'dug '+dug+', in the stores '+G.res.glass);F.MINES.skip(1e5);want(m.bin==A.CAP,'the pile grew to '+m.bin);
     let seen=0,t=0;for(;t<3000&&!G.res.glass;t++){D.p.set(P.x,P.y+8,P.z);G.air=99;F.step(.1);if(l.load){if(!seen){F.load(JSON.parse(JSON.stringify(F.dump())));want(G.res.glass==A.CAP,'saved on the way: '+G.res.glass);seen=1;break}}}
@@ -625,6 +646,22 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.load({...L,lt:{v:2,got:[],made:['pack-galleon']},res:{...ore,silk:15}});F.podOut();at(-30,0);say();want(GUIDE.at=='tadpole','with the silk at home it is at '+GUIDE.at);
     F.load({...L,lt:{v:2,got:[],made:[]}});F.podOut();at(-30,0);for(let i=0;i<4;i++)say();want(!/silk|tadpole/.test(GUIDE.at),'without the pack it is at '+GUIDE.at);
     F.load(was);return{fail:wrong.slice(0,6).join(', ')}`);
+  // a harvester beside a giant kelp and a mine on the fire glass: the dock's drone brings both home, and nothing is lost on the way
+  await run('cargo drone',`const X=F.CARGO,G=F.G,was=F.dump(),wrong=[],want=(ok,s)=>ok||wrong.push(s),ore={iron:999,sand:999,copper:999,silk:9},s=X.standAt(F.SILK.first()),g=DEPOSITS.L.find(d=>d.k=='glass').spots[0];
+    let q=null;for(let i=-9;i<9&&!q;i++)for(let k=-9;k<9&&!q;k++){const f=fitStruct('quay',i,k,0,0);if(!f.bad&&f.y0!=null)q=[i,k,f.y0]}
+    const S={v:1,story:1,time:.45,best:0,l:[],told:1,boat:1,kit:1,ox:1,res:ore,tree:3,lt:{v:2,got:[],made:['pack-galleon']}},B=[['silker',s.x,s.z,s.r,0],['mine',g.x,g.z,0,0]],dock={m:[['quay',q[0],q[1],0,q[2],0,{}]],f:[],it:[],food:0};
+    const fly=(n,end)=>{for(let i=0;i<n*20&&!(end&&end());i++)X.step(.05,i*.05)},again=()=>{F.load(JSON.parse(JSON.stringify(F.dump())));go(.7)},of=t=>F.city.b.find(b=>b.t==t);
+    F.load({...S,b:[]});F.setDev(false);F.podOut();want(!why('silker',s.x,s.z),'no room beside the kelp: '+why('silker',s.x,s.z));want(/giant golden kelp/.test(why('silker',-40,30)),'a harvester fits anywhere');want(F.HAUL.need('silker','silk')==5,'it costs '+F.HAUL.need('silker','silk')+' silk');
+    F.load({...S,b:[],lt:{v:2,got:[],made:[]}});want(TECH.no('silker'),'it is open before the pack');
+    F.load({...S,b:B});F.podOut();go(.7);let b=of('silker'),m=of('mine');want(!X.serves(b)&&!X.crews.length,'a drone without a dock');b.bin=0;fly(130);want(b.bin==2,'after two minutes there are '+b.bin);fly(1);X.skip(9999);want(b.bin==X.TUNE.hold&&G.res.silk==9,'without a dock '+b.bin+' wait and the stores have '+G.res.silk);again();want(of('silker').bin==X.TUNE.hold,'the save forgot what waits');
+    F.load({...S,b:B,base:dock});F.podOut();go(.7);b=of('silker');m=of('mine');const c=X.crews[0],n=G.res.glass;want(X.crews.length==1&&X.serves(b)&&X.serves(m),'the dock has no drone');want(Math.abs(F.MINES.rate(m)*60-1)<.01,'the glass mine digs '+F.MINES.rate(m)*60);
+    b.bin=22;m.bin=6;fly(200,()=>c.n);want(c.k=='silk'&&c.n==X.TUNE.load,'it took '+c.n+' '+c.k);fly(9);want(c.air&&G.res.silk==9,'it did not leave');
+    const kept=JSON.parse(JSON.stringify(F.dump()));fly(200,()=>!c.n);want(G.res.silk==29,'at home there is '+G.res.silk+' silk');fly(300,()=>G.res.glass>n);want(G.res.glass>=n+6,'no fire glass came: '+(G.res.glass-n));
+    // the dock first, then two harvesters: one drone looks after both, also after saving in the middle
+    const s2=X.stands({x:s.x,z:s.z},300).find(q=>Math.hypot(q.x-s.x,q.z-s.z)>20);F.load({...S,b:[],base:dock});F.podOut();go(.7);want(!X.crews.length,'a drone with nothing to do');for(const q of[s,s2])raise('silker',q.x,q.z,q.r);go(.7);
+    const two=F.city.b.filter(b=>b.t=='silker');want(two.length==2&&two.every(X.serves),'two harvesters after the dock: '+two.length);let h=G.res.silk;two[0].bin=8;two[1].bin=5;fly(60);again();F.podOut();fly(420,()=>G.res.silk>=h+13);want(G.res.silk>=h+13,'two harvesters brought '+(G.res.silk-h));
+    F.load(kept);go(.7);want(G.res.silk==29,'after loading there is '+G.res.silk+' silk');b=of('silker');b.bin=11;X.skip(1);want(G.res.silk==40&&!b.bin,'asleep: '+G.res.silk);b.bin=7;dropCity(b);want(G.res.silk>=47,'taken apart: '+G.res.silk);
+    F.load(was);return{fail:wrong.slice(0,6).join(', ')}`);
   await run('right away',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,G=F.G,lights=()=>{let k=0;F.scene.traverse(o=>k+=o.isLight?1:0);return k},n0=lights(),B=F.base,tb=()=>F.city.b.filter(b=>b.t=='turbine').length;
     const s={v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,kit:1,ox:1,res:{iron:90,sand:90,copper:90},base:{m:[['roomL',-6,2,0,y0,0,{'-6,2,2':'hatch'}]],f:[],it:[],food:0},pw:{v:1}},old=JSON.parse(JSON.stringify(s));F.load(s);F.podOut();
     D.p.set(-14,y0+3,4);D.v.set(0,0,0);D.pit=-.2;F.step(.02);D.yaw=Math.atan2(8,-8);F.beginPart('roomS');go(.1);const no=F.bp.bad;F.placePart();F.cancel();if(B.m.length!=2)return{fail:'the room was not there at once: '+no};
@@ -663,6 +700,23 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.load({v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0],['turbine',i*5+(i<0?-13:13),k*5+3,0,0]],l:[],told:1,kit:1,res:{iron:99,sand:99,copper:99},base:{m:[['roomS',i+(i<0?2:-2),k,0,y+up*1.5,0,{}],['hall',i+(i<0?1:-1),k,1,y,0,{}],['roomS',i,k,0,y,0,{}]],f:[],it:[],food:0}});F.podOut();go(.3);
     const v=new THREE.Vector3;for(const o of F.scene.children){if(!o.isMesh||o.isInstancedMesh||o.material!=mHull)continue;const a=o.geometry.attributes.position;let c=0;for(let q=0;q<a.count;q++){v.fromBufferAttribute(a,q);if(Math.abs(v.x-i*5)<2.2&&Math.abs(v.z-k*5)<2.2){c++;if(v.y>y-.02&&v.y<y+2.9){wrong.push([i,k,up,+(v.y-y).toFixed(2)].join('/'));break}}}if(c)seen++}}
     return{seen,fail:!seen?'no cable found':wrong.length?'a cable in the room: '+wrong:0}`);
+  // furniture for round walls: it finds the wall in every round room, clicks together, and what an older save holds stays exactly where it is
+  await run('round walls',String.raw`const wrong=[],want=(ok,s)=>ok||wrong.push(s),B=F.base,D=F.D,y0=(()=>{let a=-99;for(let i=-9;i<10;i++)for(let j=-9;j<10;j++)a=Math.max(a,F.H(-30+i,10+j));return a+1})();
+    const world=(t,it=[])=>{F.load({v:1,story:1,time:.42,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,kit:1,ox:1,dm:2,res:{iron:999,sand:999,copper:999},base:{m:[[t,-6,2,0,y0,0,{}]],f:[],it},pw:{v:1}});F.setDev(true);F.podOut();const m=B.m[0],e=SKY.mid(m);D.dry=true;D.feet=y0;D.p.set(e[0],y0+1.62,e[1]);return[m,...e]};
+    // aim at the floor and click, like a player
+    const put=(t,x,z)=>{F.beginPart(t);F.bp.r=0;const c=F.cam;c.position.copy(D.p);c.lookAt(x,y0,z);c.updateMatrixWorld();fw.set(0,0,-1).applyQuaternion(c.quaternion);aimPart();const bad=F.bp.bad;if(!bad)F.placePart();F.cancel();return bad};
+    const LIST=['round','roundbed','roundcook'].flatMap(l=>TABS[l].slice(1));want(LIST.length==19,'pieces are missing from the lists');for(const t of LIST){want(BLURBS[t],'no line about '+t);want(CATALOG&&GROUPS.some(g=>g.slice(2).some(l=>TABS[l]?.includes(t))),t+' is on no shelf')}
+    const all=LIST.filter(t=>t!='cisl');
+    for(const[t,far]of[['domeS',2],['domeM',3.9],['domeL',6.4],['round',6]])for(const k of all){const[m,X,Z]=world(t),a=1.2;D.p.x-=Math.sin(a);D.p.z-=Math.cos(a);const bad=put(k,X+Math.sin(a)*far,Z+Math.cos(a)*far),q=B.it.find(q=>ITEMS[q.t].bend);
+      if(!q){want(0,k+' does not fit in '+t+': '+bad);continue}want(ITEMS[q.t].bend.id==k,'got '+q.t+' for '+k);want(Math.hypot(q.x-X,q.z-Z)>far-1.6,k+' is not at the wall of '+t);want(F.cellAt(q.x,q.y+.5,q.z)?.m==m,k+' sticks out of '+t)}
+    // a kitchen without gaps
+    {const[m,X,Z]=world('domeM');let a=.4;for(const k of['ckfrid','ckcount','cksink','ckstove','ckdoors']){const bad=put(k,X+Math.sin(a)*3.9,Z+Math.cos(a)*3.9);want(!bad,k+' beside the last one: '+bad);a+=.17}
+      const L=B.it.filter(q=>q.t.startsWith('ck')),end=(q,s)=>{const o=ITEMS[q.t].bend,[u,v]=CURVEKIT.spot(o,s*o.W/2,-o.D/2),c=Math.cos(q.r),n=Math.sin(q.r);return[q.x+u*c+v*n,q.z-u*n+v*c]};
+      for(let i=1;i<L.length;i++){const g=Math.min(...[-1,1].map(s=>{const p=end(L[i-1],s),q=end(L[i],-s);return Math.hypot(p[0]-q[0],p[1]-q[1])}));want(g<.02,'a gap of '+g.toFixed(3)+' in the kitchen')}}
+    // furniture from before, and a new piece, through saving and loading
+    {const it=[['sofa',-26.1,y0,11.2,.7,0,0,0,0],['bunk',-23.4,y0,13.6,2.1,0,0,0,0],['cshelfS',-29,y0,12,1.2,0,0,0,0]],pos=()=>B.it.map(q=>[q.t,q.x,q.y,q.z,q.r].map(v=>v.toFixed?v.toFixed(2):v).join());world('domeM',it);const a=pos();want(a.length==3&&it.every((q,i)=>a[i]==[q[0],...q.slice(1,5).map(v=>v.toFixed(2))].join()),'a saved piece moved: '+a);
+      F.load(JSON.parse(JSON.stringify(F.dump())));want(pos().join('|')==a.join('|'),'saving moved furniture: '+pos())}
+    F.setDev(false);return{fail:wrong.join(', ')}`);
   // the warehouse: its price is what comes back, shelves show the stores, drones land on its roof and nowhere else, finds come home, nothing goes on top
   await run('warehouse',`const h=(x,z)=>{let a=-99;for(let i=-6;i<12;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,X=F.DRONES,S=F.DEPOT,B=F.base,P=DEPOSITS.L.flatMap(d=>d.spots),wrong=[],want=(ok,s)=>ok||wrong.push(s),lights=()=>{let n=0;F.scene.traverse(o=>{if(o.isLight)n++});return n},n0=lights();
     F.load({v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0],...[0,1,3,6].map(i=>['mine',P[i].x,P[i].z,0]),['turbine',-20,-12,0,0]],l:[],told:1,kit:1,res:{iron:99,sand:99,copper:99},base:{m:[['roomL',-6,2,0,y0,0,{'-6,2,2':'hatch'}]],f:[],it:[],food:9}});F.podOut();go(.1);want(!X.boxes.length&&!X.crews.length,'drones without a warehouse');
@@ -1191,7 +1245,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const k in TABS)want(GROUPS.some(g=>g.includes(k,2)),'no big tab for '+k);for(const g of GROUPS)for(const l of g.slice(2))want(TABS[l],'no list '+l);
     const has=(w,t)=>want(CATALOG.search(w).includes(t),w+' does not find '+t);has('bunk','bunks');has('electricity','turbine');has('large ro','roomL');has('kitchen','kstove');want(!CATALOG.search('zzz').length,'nonsense finds something');CATALOG.search('');
     const i=document.querySelector('#find input');i.focus();i.value='bed';i.oninput();for(const code of['KeyB','KeyM'])i.dispatchEvent(new KeyboardEvent('keydown',{code,bubbles:true}));want(D.menu&&!WILDS.open,'typing pressed a key of the game');
-    const n=document.querySelectorAll('#tray button').length;want(n>3,'the list did not follow the box');CATALOG.go('sleep');want(!i.value&&tab=='sleep','a list did not open');CATALOG.go('rooms');const T=document.getElementById('tray'),H=[...T.querySelectorAll('h3')],see=()=>[...T.querySelectorAll('button')].some(b=>b.textContent.startsWith('Corridor'));want(!see(),'the corridors are still under the rooms');CATALOG.go('join');want(see()&&T.querySelectorAll('h3').length==2,'the corridors and windows are not on one shelf');CATALOG.go('mine');want([...T.querySelectorAll('button')].some(b=>b.dataset.k=='mine'),'the mine is on no shelf');want(COST.hatch.some(Boolean),'a hatch is free');TOOLBAR.list(false);TOOLBAR.use('multi');return{n,fail:wrong.join(', ')}`);
+    const n=document.querySelectorAll('#tray button').length;want(n>3,'the list did not follow the box');CATALOG.go('sleep');want(!i.value&&tab=='sleep','a list did not open');CATALOG.go('rooms');const T=document.getElementById('tray'),H=[...T.querySelectorAll('h3')],see=()=>[...T.querySelectorAll('button')].some(b=>b.textContent.startsWith('Corridor'));want(!see(),'the corridors are still under the rooms');CATALOG.go('join');want(see()&&T.querySelectorAll('h3').length==2,'the corridors and windows are not on one shelf');CATALOG.go('mine');want([...T.querySelectorAll('button')].some(b=>b.dataset.k=='mine'),'the mine is on no shelf');want(T.querySelector('button[data-k=silker]'),'the silk harvester is on no shelf');want(!KEEP.some(t=>!COST[t]),'no price for '+KEEP.filter(t=>!COST[t]));want(COST.hatch.some(Boolean),'a hatch is free');TOOLBAR.list(false);TOOLBAR.use('multi');return{n,fail:wrong.join(', ')}`);
   // two bases at different heights join, a room moves with what is in it, and holding X takes one apart
   await run('fit and change',`const h=(x,z)=>{let a=-99;for(let i=-10;i<22;i+=2)for(let j=-6;j<12;j+=2)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-25,20)+.6,B=F.base,wrong=[],want=(ok,t)=>{if(!ok)wrong.push(t)};
     F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m:[['roomS',-6,4,0,y0,0,{'-6,4,3':'hatch'}],['roomM',-4,4,0,y0+1.4,0,{'-3,4,1':'hatch'}]],f:[],it:[['sofa',-19,y0+1.4,21,0]]}});F.setDev(false);F.podOut();
@@ -1369,8 +1423,8 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       want(!F.solidAt(w.at.x,w.at.y,w.at.z),b.id+': travel ends inside something');want(!p||!p.d.wait(),b.id+': the plan shows too early');
       // look at each thing you do there from a free spot close by, and use it
       let used=0;
-      for(let k=0;k<4&&!NOOKS.gave(b.id);k++){
-        if(!W.label()){go(3);if(NOOKS.gave(b.id)||!W.label())break}
+      for(let k=0;k<9&&!NOOKS.gave(b.id);k++){
+        if(!W.label()){for(let j=0;j<5&&!NOOKS.gave(b.id)&&!W.label();j++)go(3);if(NOOKS.gave(b.id)||!W.label())break}
         const s=W.spot(),q=NOOKKIT.world(b,s.x,s.z),y=b.y+s.y;let ok=false;
         for(let r=1.2;r<W.reach&&!ok;r+=.5)for(let a=0;a<12&&!ok;a++)for(const h of[.2,1,-.6]){
           const x=q[0]+Math.sin(a*.5236)*r,z=q[1]+Math.cos(a*.5236)*r;

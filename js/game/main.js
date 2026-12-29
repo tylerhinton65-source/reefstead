@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...PINS.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...PINS.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -48,6 +48,7 @@ function load(s){
   HAUL.clear();
   CLAMS.clear();
   SILK.clear();
+  CARGO.clear();
   // older saves had ore in the bag and in the subs' holds: it all goes in the pool
   RK.forEach((k,i)=>{
     G.res[k]+=s.bag&&+s.bag[k]||0;
@@ -96,6 +97,7 @@ function load(s){
   MINES.load(s,B);
   HAUL.load(s);
   CARRY.load(s);
+  CARGO.load(s);
   GLASS.load(s,B);
   BELL.clear();
   COLONY.load(s);
@@ -319,6 +321,7 @@ function step(dt){
   CARRY.step(dt);
   CLAMS.step(dt);
   SILK.step(dt);
+  CARGO.step(dt,t);
   COLONY.step(dt,t);
   GUESTS.step(dt);
   STORIES.step(dt);
@@ -431,7 +434,7 @@ function step(dt){
   {
     const pt=D.on&&!ride,e=WILDS.update(dt,t,pt?D.p:{x:ride?cam.position.x:V.x,y:0,z:ride?cam.position.z:V.z},{on:pt,yaw:pt?D.yaw:V.yaw,fast:menuUp||SHOTS.rush,film:FILM.on});
     // by a landmark only the landmark says its name
-    if(e&&e.region&&!UNDER.deep&&!PLACES.sites.some(b=>Math.hypot(b.x-D.p.x,b.z-D.p.z)<TYPES[b.t].r+30))placeCard(e);
+    if(e&&e.region&&!UNDER.deep&&!BELOW.deep&&!PLACES.sites.some(b=>Math.hypot(b.x-D.p.x,b.z-D.p.z)<TYPES[b.t].r+30))placeCard(e);
     HOLLOW.step(dt,pt)
   }
   PASTURE.step(U.uC.value.x,U.uC.value.z);
@@ -455,7 +458,7 @@ function step(dt){
       ride:scooterOut()&&!D.sub&&!FILM.on?D.v.length()/PACE.scooter[1]:0,
       day,
       region:WILDS.region||"home",
-      ring:Math.min(dw("ring"),MAGPIE.hum()),
+      ring:Math.min(dw("ring"),MAGPIE.hum(),SEAL.hum()),
       cave:UNDER.deep?0:dw("cave"),
       lair:UNDER.deep, // the caves have a song of their own
       fall:UNDER.fall(),
@@ -466,6 +469,7 @@ function step(dt){
   {const q=D.on&&!ride&&!D.in&&!menuUp&&!FILM.on,e=PLACES.tick(q?D.p:{x:cam.position.x,y:1e4,z:cam.position.z},t);if(e)placeCard(e)}
   VEIL.step(dt,t);
   RUINS.step(dt,t);
+  SEAL.step(dt);
   MAGPIE.step(dt,t);
   PAINTED.step();
   CHIMES.step(dt,t);
@@ -482,6 +486,7 @@ function step(dt){
   SURFACE.update(dt,t,{on:D.on&&!ride&&(!D.in||D.boat)&&!D.dry,above:D.boat,time:city.time,day});
   GULLS.step(dt,t);
   UNDER.step(dt,t);
+  BELOW.step(dt,t);
   hudDraw(dt,t);
   MINI.tick(dt);
   PINS.step(dt);
@@ -492,7 +497,7 @@ function step(dt){
   NOISES.step(dt);
   SOUND.tick(dt,{
     swim:D.on&&!D.dry&&!D.in,
-    dry:D.on&&(D.dry||D.in||!!dryS())||SURFACE.air||UNDER.out,
+    dry:D.on&&(D.dry||D.in||!!dryS())||SURFACE.air||UNDER.out||BELOW.out,
     speed:D.on?D.v.length():0,
     night:day<.4,
     cut:beam.m.visible,
@@ -609,6 +614,7 @@ window.FATHOM={
   GLASS,
   HAUL,
   CARRY,
+  CARGO,
   CLAMS,
   SILK,
   MORALE,

@@ -2,7 +2,7 @@
 const RK=['iron','sand','copper'],RN={iron:'Iron',sand:'Sand',copper:'Copper',glass:FIREGLASS.NAME},RCOL={iron:'#c2552f',sand:'#e3c67c',copper:'#2a9f83',glass:FIREGLASS.COL};
 /* The game is a solo survival builder now. true hides the city: the sandbox town, and in survival every city
    building except the ones in KEEP. Nothing is deleted; set it to false and the whole city is back. */
-const SOLO=true,KEEP=['station','dock','turbine','solar','solarbig','geo','mine'],solo=()=>SOLO&&G.story;
+const SOLO=true,KEEP=['station','dock','turbine','solar','solarbig','geo','mine','silker'],solo=()=>SOLO&&G.story;
 const COST={
   pods:[6,3,0],
   turbine:[8,0,4],
@@ -23,7 +23,8 @@ const COST={
   solar:[6,9,3],
   solarbig:[24,36,9],
   geo:[52,18,16],
-  mine:[12,6,2]
+  mine:[12,6,2],
+  silker:[30,23,12]
 };
 const AIR=300; // seconds of air in the first tank. New games start with a smaller one (gear.js)
 const AIRBY=2;   // how close to the pod or a room you must be to breathe from it
@@ -250,7 +251,7 @@ function survive(dt){
   if(G.out)return;
   const p=D.p,mx=airMax()+(G.snack||0),
     // outside, only right beside the pod, an air plant or your rooms: power, stations and docks give no air
-    full=SURFACE.air||WILDS.air||PAINTED.air||NOOKS.air||UNDER.air||inS()||D.in||ride||city.b.some(b=>givesAir(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+AIRBY&&p.y<b.y+TYPES[b.t].h+AIRBY),
+    full=SURFACE.air||WILDS.air||PAINTED.air||NOOKS.air||UNDER.air||BELOW.air||inS()||D.in||ride||city.b.some(b=>givesAir(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+AIRBY&&p.y<b.y+TYPES[b.t].h+AIRBY),
     near=full||D.dry||nearBase(p,AIRBY);
   if(near){
     // a base without power, or without an oxygen generator, keeps you safe but only fills half your first tank. A bigger one always adds its share

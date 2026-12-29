@@ -2,7 +2,7 @@
    Survival only. It is found by the lava of Ember Ridge, about 500 m from home, and only grand things cost it (FIREGLASS.PRICE).
    - By hand: clumps stand round the big lava pools far out on the ridge (OUT) and along the lava of Hearth Hollow. The multitool cuts them like any ore, and
      you carry it home (carry.js). They grow back slowly.
-   - By mine: Hearth Hollow has a deposit. A mine there keeps what it digs beside it (b.bin, CAP at most) until you take it, or a train does.
+   - By mine: Hearth Hollow has a deposit. A mine there keeps what it digs beside it (b.bin, CAP at most) until you take it, the drone of a sub dock does (cargo.js), or a train.
    - By train: a station within REACH60 of the mine, joined by track to one at least HOME away from it. The train takes all there is
      and it is in your stores when it stops there. Shorter tracks work as a chain: what waits at a station between is b.bin too.
    - A new game asks for none of it until the galleon's pack is open (on). Paying, messages and marks are in haul.js, for all far materials.
@@ -72,14 +72,14 @@ const other=(l,s)=>l.a==s?l.b:l.a;
 // what keeps a mine's glass from going home by itself, or ''
 function stuck(m){
   const S=city.b.filter(b=>b.t=='station'&&far(b,m)<=NEARBY);
-  if(!S.length)return`Swim by to take it, or build a monorail station within ${toFeet(NEARBY)}, joined to one at home, and the train brings it.`;
+  if(!S.length)return CARGO.wayHome(m);
   const seen=new Set(S),Q=[...S];
   while(Q.length){
     const s=Q.shift();
     if(isHome(s))return'';
     for(const l of city.l)if(l.a==s||l.b==s){const o=other(l,s);if(!seen.has(o)&&far(o,m)>far(s,m)){seen.add(o);Q.push(o)}}
   }
-  return'The station here needs a track to one at home. Then the train brings it.'
+  return CARGO.wayHome(m)
 }
 // a train stands at station s
 function arrive(l,s){
