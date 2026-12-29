@@ -1393,6 +1393,15 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     LEVEL.apply([[LEVEL.of(B.m[0]),1]]);want(Math.abs(r.y-y0-ROOF-1)<.01&&Math.abs(l.y-y0-ROOF-1)<.01,'the roof went up without the dish');
     const s=JSON.stringify(F.dump().base.it);F.load(JSON.parse(JSON.stringify(F.dump())));want(JSON.stringify(F.dump().base.it)==s,'they changed when loading');
     const n=B.it.length;dropModule(B.m[0]);want(n==3&&B.it.length==1&&B.it[0].t=='bill','taking the room apart left things floating');F.G.mods=0;go(.3);return{made:L.length,fail:bad.join('; ')||0}`);
+  // machines on a slope reach the sand, a roof piece stays out of the room below, and a parasol keeps its top inside the glass
+  await run('footing',`const bad=[],want=(q,t)=>q||bad.push(t),B=F.base,low=g=>{g.updateMatrixWorld(true);let a=99;const v=new THREE.Vector3;g.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++)a=Math.min(a,v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).y)});return a};
+    const h=(x,z)=>{let a=-99;for(let i=-9;i<10;i+=2)for(let j=-9;j<10;j+=2)a=Math.max(a,F.H(x+i,z+j));return a},y0=Math.max(h(-27.5,12.5),h(-57.5,12.5))+.6;
+    F.load({v:1,story:1,ox:1,kit:1,dm:2,time:.4,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m:[['roomL',-6,2,0,y0,0,{}],['domeL',-13,1,0,y0,0,{}]],f:[],it:[]},pw:{v:1}});F.podOut();
+    const spot=t=>{const I=ITEMS[t];for(let x=-60;x<200;x+=3)for(let z=-200;z<200;z+=3){const[l,a]=groundUnder(x,z,I.w,I.d,0,2);if(a-l>.5&&a-l<.78&&a<20)return{x,z,l,a}}},n=Object.keys(FOOTING.UNDER).map(t=>{const s=spot(t);if(!s){want(0,'no slope for '+t);return t}
+      const q=addItem({t,x:s.x,z:s.z,y:s.a-.02,r:0,out:1,crop:0,age:0});want(low(q.g)<(t=='flood'?H(s.x,s.z):s.l+.05),t+' hangs '+(low(q.g)-s.l).toFixed(2)+' above the sand');dropItem(q);return t});
+    for(const t of['batbig','bill','tvt','gbed']){const q=addItem({t,x:-27.5,z:12.5,y:y0+ROOF,r:0,out:2,crop:0,age:0});want(low(q.g)>y0+3,t+' hangs from the ceiling below, at '+(low(q.g)-y0).toFixed(2));dropItem(q)}
+    const m=B.m[1],[X,Z]=SKY.mid(m);for(let i=0;i<12;i++){const a=i*.52,s=ROUND.snap(m,ITEMS.parasol,X+Math.sin(a)*6.8,Z+Math.cos(a)*6.8,0,0);want(SKY.roomy(m,ITEMS.parasol,s.x,s.z),'a parasol goes through the glass at '+i)}
+    F.G.mods=0;go(.3);return{n:n.length,fail:bad.join('; ')||0}`);
   // status symbols: each can be placed, brings its figure, makes people happy only with power, and is saved. The pyramid is walked into and can't be swum through
   await run('monuments',`const X=-70,Z=-265,h=(x,z,r=13)=>{let a=-99;for(let i=-r;i<=r;i+=2)for(let j=-r;j<=r;j+=2)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(X,Z)+.6,B=F.base,G=F.G,M=MONUMENTS,bad=[],want=(q,t)=>q||bad.push(t),big=9999;
     F.load({v:1,story:1,ox:1,kit:1,time:.45,best:0,b:[['pod',0,0,.7,0],...[0,1,2].map(i=>['turbine',-30,-252-i*9,0,0])],l:[],told:1,res:{iron:big,sand:big,copper:big,glass:200},base:{m:[['pyr',-16,-55,0,y0,0,{'-14,-51,0':'hatch'}]],f:[],it:[]},pw:{v:1}});F.setDev(false);F.podOut();D.dry=false;go(1);

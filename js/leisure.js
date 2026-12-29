@@ -80,7 +80,7 @@ function snacks(k,o){
     run(k,o,-a+.2,a-.2,1.86,2.42,y+.05,y+.12,INK,SATIN,.01);
     line(k,o,-a+.24,a-.24,1.845,y+.1);
     // the front: round slats, a glass case for the sweets, a cream top
-    run(k,o,c0,c1,0,.12,f-.5,f-.09,INK,WALL,0);
+    run(k,o,c0-.006,c1+.006,0,.12,f-.5,f-.09,INK,WALL,0);
     run(k,o,c0,c1,.06,.42,f-.52,f-.06,WINE,SATIN,.01);
     slats(k,o,c0,c1,.13,.42,f-.06,VELVET);
     run(k,o,c0,c1,.42,.45,f-.54,f-.03,BRASS,METAL,.006);
@@ -313,7 +313,8 @@ function frill(k,r,y,a0,w,c){
   g.setAttribute('uv',new T.Float32BufferAttribute(u,2));
   k.add(g,c,0,null,CLOTH)
 }
-ITEMS.parasol={n:'Parasol table',w:.8,d:.8,h:2.5,round:1,mk(k){
+// `brim`: the top is this much wider than the foot, so it keeps that far from a wall
+ITEMS.parasol={n:'Parasol table',w:.8,d:.8,h:2.5,round:1,brim:1.27,mk(k){
   k.la([[0,0],[.26,0],[.27,.02],[.25,.06],[.06,.08],[0,.08]],0,0,0,'#d9d2c0',0,28,WALL);
   k.cy(.024,.024,2.41,0,1.205,0,OAK,0,12);
   k.la([[0,.66],[.38,.66],[.4,.675],[.4,.695],[.385,.705],[0,.705]],0,0,0,WHITE,0,36,WOOD);
@@ -348,7 +349,9 @@ ITEMS.guard={n:"Lifeguard's chair",w:1.15,d:1.3,h:2.6,act:'Sit',seat:[0,1.3,-.1,
   soft(k,.66,.09,.48,0,1.29,-.07,CLAY,{r:.04,puff:.02,n:3});
   for(let i=0;i<4;i++)board(k,.7,.1,.025,0,1.5+i*.15,-.27-i*.028,i%2?CLAY:WHITE,WOOD,.012);
   k.fine(()=>{
-    // a ring, a whistle and a pair of binoculars
+    // a ring on a peg, a whistle and a pair of binoculars
+    k.st([-.424,1.02,-.462],[.424,1.02,-.462],.02,WHITE,8);
+    k.st([0,1.0,-.46],[0,1.0,-.6],.012,OAK,8);
     for(let i=0;i<12;i++)k.add(new T.TorusGeometry(.2,.055,9,5,TAU/12),i%3?WHITE:CLAY,0,k.m(0,.82,-.53,0,0,i/12*TAU),GLOSS);
     k.st([.4,1.5,.15],[.42,1.28,.2],.004,CLAY,5);
     k.sp(.022,.42,1.26,.2,BRASS,0,1.3,1,1,8);
@@ -445,7 +448,7 @@ ITEMS.upool={n:'U-shaped pool',w:13.4,d:13.4,h:1.05,big:1,built:1,does:'pool',ac
     sweep(k,block(-w+t,-w+t+.5,.04,.34),IN,WALL);
     for(const e of[-1,1]){
       const x=e*U.R,z=-U.leg+t/2;
-      k.bx(w*2-t*2,.84,t,x,.42,z,TILE,0,0,0,0,WALL);
+      k.bx(w*2-t*2+.06,.836,t,x,.42,z,TILE,0,0,0,0,WALL);
       k.rb(w*2+.06,.08,t+.07,.03,x,.88,z-.01,STONE,0,0,WALL);
       k.bx(w*2-t*2,.03,.016,x,.705,z+t/2+.004,GLOW,.9)
     }

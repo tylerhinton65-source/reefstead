@@ -467,6 +467,8 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 ## Things for the outside (`js/yard.js` shapes, `js/ads.js` ads, `js/game/outside.js` lights and screens)
 - Path light, sea lamp, floodlight, garden bed, round planter, radar dish, billboard, screen tower and TV tower, in the Outside tab. The marks each one can have are listed at the top of `yard.js`.
 - **Where:** the sea floor, a foundation, or the flat roof of a room (`roofAt`, saved as `out` 2). What stands on a roof moves, rises and is taken apart with its room, shares its power, and stops a room being put on top.
+- **On a slope** a machine stands level on the highest sand under it, and `FOOTING` (`js/game/footing.js`) puts a block or posts under its lower side, as deep as that spot needs. A new machine without deep feet of its own gets a line in `UNDER`. A plant (`root` in ITEMS) sinks in a little instead. On a roof `FOOTING` cuts off what would hang from the ceiling below, and in the menu pictures what is under the sand.
+- **A top wider than the foot** (`brim`, the parasol) keeps that far from walls and glass: when you place it, in ready-made rooms and in towers (`SKY.roomy`).
 - **Lamps are not real lights.** Their bright patches and beams are one mesh for the whole base, drawn at night only. The one real light that lights rooms while you are inside is lent to the lamp nearest you outside (`OUTSIDE.lend`), so the number of lights never changes.
 - **Screens** share one picture, drawn once, and one effect that moves the ads. Add an ad as a line in `ADS.L`. Made-up brands only.
 - Click a lamp with the builder to change its color, a billboard to change its ad. The choice is saved as the item's age.
