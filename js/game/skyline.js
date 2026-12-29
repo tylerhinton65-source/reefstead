@@ -69,6 +69,10 @@ function port(m,i,k,d){
 const ports=m=>cellsOf(m).flatMap(([i,k])=>[0,1,2,3].filter(d=>!has(m,i+DX[d],k+DZ[d])&&port(m,i,k,d)).map(d=>({i,k,d,x:i*CE+DX[d]*2.35,z:k*CE+DZ[d]*2.35})));
 // the doorway or window nearest to a point, if it is within `reach`
 function face(m,x,z,reach=99){
+  if(ROUND.wide(m)){
+    const p=ROUND.facing(m,x,z),way=p&&/door|hatch/.test(edge(m,p.i,p.k,p.d));
+    return p&&!(way&&Math.hypot(p.i*CE+DX[p.d]*2.35-x,p.k*CE+DZ[p.d]*2.35-z)>reach)?{i:p.i,k:p.k,d:p.d}:null
+  }
   let b=null,v=reach;
   for(const p of ports(m)){const d=Math.hypot(p.x-x,p.z-z);if(d<v){v=d;b=p}}
   return b&&{i:b.i,k:b.k,d:b.d}
@@ -257,8 +261,8 @@ function grow(m,id){
   after();
   say(`Floor ${o.l+1-lowest(o)} is up${id?': '+THEME[id][0]:''}. The elevator goes there already${left?`. Not enough materials for ${left} more pieces`:''}`)
 }
-// new pieces start with glass at every place a door could go
-const walls=m=>{const w={};for(const p of ports(m))w[p.i+','+p.k+','+p.d]='pano';return w};
+// new pieces start with glass at every place a door could go. `t`: with something else (ROUND.begin)
+const walls=(m,t='pano')=>{const w={};for(const p of ROUND.sides(m))w[p.i+','+p.k+','+p.d]=t;return w};
 
 /* ---- what comes with them ---- */
 function furnish(m){

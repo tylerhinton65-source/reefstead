@@ -93,7 +93,16 @@ function list(v=!D.menu){
   CATALOG.place();
   if(!v)lock()
 }
+/* You gather with the builder out: the multitool comes by itself, and a moment after the last cut the builder is back (Tyler, Dec 28 2026).
+   Picking anything yourself in between counts instead */
+let lent=0;
+function lend(){
+  if(held=='build'){use('multi');lent=1.4}
+  else if(held=='none')use('multi');
+  else if(lent)lent=1.4
+}
 function use(id){
+  lent=0;
   if(id!='build'&&(bp||hold))cancel();
   held=id;
   if(id!='build'&&D.menu){D.menu=false;diveUI();lock()}
@@ -223,6 +232,7 @@ function draw(){
 function step(dt){
   FIX.step(dt);
   if(held=='scoot'&&G.story&&!hasScooter())use('multi');
+  if(lent&&!G.fire&&!G.grab&&!G.pulse&&!keys.KeyE&&(lent-=dt)<=0)use('build');
   rig.visible=out();
   draw();
   zap-=dt;
@@ -263,5 +273,5 @@ function goal(w){
   if(!base.m.some(m=>m.old)&&!city.b.some(b=>POWER.isGen(b.t)))return short('turbine')?w('turbine'):[up(how('Power and air, then the turbine')),100];
   return null
 }
-return{builderKey,key,click,back,leave,use,list,made,step,goal,crate,out,pick,get held(){return held},reset(){held='multi';used=false}}
+return{builderKey,key,click,back,leave,use,lend,list,made,step,goal,crate,out,pick,get held(){return held},reset(){held='multi';lent=0;used=false}}
 })();

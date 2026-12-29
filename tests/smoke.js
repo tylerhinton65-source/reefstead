@@ -293,6 +293,13 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.load(was);return{...out,fail:bad||0}`);
   // rays never turn over, the stingray rests in the sand and glides off when you come close, the parrotfish pecks, and the two big ones come,
   // show themselves and leave without swimming into you
+  await run('seagulls',`const was=F.dump(),out={},bad=[],X=60,Z=60,at=(y,yaw=0)=>{D.on=true;D.in=D.boat=D.deck=D.dry=false;D.p.set(X,y,Z);D.v.set(0,0,0);D.pit=0;D.yaw=yaw;F.G.air=99;F.step(1/30)};
+    F.go(true);F.podOut&&F.podOut();city.time=.42;for(let i=0;i<40;i++)at(62.7);const all=k=>GULLS.sets.reduce((n,o)=>n+(o?o[k].count:0),0);
+    out.fly=all('body');out.rest=GULLS.resting.map(q=>q.mode).join();if(out.fly<3)bad.push('no seagulls over you');if(all('inL')!=all('outR')||all('head')!=all('body')+all('sit'))bad.push('a seagull lost a part');
+    let min=99,fall=0;for(let i=0;i<900;i++){at(62.7);for(const q of GULLS.flock.slice(0,4)){min=Math.min(min,q.p.distanceTo(cam.position));if(!(q.p.y>SURFACE.level(q.p.x,q.p.z,U.uT.value)+.1))fall++}}out.near=+min.toFixed(1);out.wet=fall;if(fall)bad.push('a seagull flies into the water');if(!(min>1.2))bad.push('a seagull flies into you');
+    const q=GULLS.near(8);at(62.7);if(q.mode!='sit'||!all('sit'))bad.push('none sits on the water');const n=GULLS.near(2);at(62.7);for(let i=0;i<40;i++)at(62.7);out.off=n.mode;if(n.mode!='off'||n.p.distanceTo(cam.position)<3)bad.push('it does not fly off');
+    let back='';for(let i=0;i<2400&&back!='sit';i++){at(62.7,i*.01);back=n.mode}out.back=back;if(back!='sit')bad.push('it never lands again');
+    for(let i=0;i<5;i++)at(30);if(all('body')+all('sit'))bad.push('seagulls drawn in the deep');F.load(was);return{...out,fail:bad.join('; ')||0}`);
   await run('stingrays and big fish',`const was=F.dump(),out={},at=(x,y,z)=>{D.on=true;D.in=D.boat=D.deck=D.dry=false;D.p.set(x,y,z);D.v.set(0,0,0);D.pit=0;F.G.air=99;F.step(1/30)};let bad='';
     F.go(true);F.podOut&&F.podOut();const X=18,Z=22,Y=F.H(X,Z)+12;let tip=0;for(let i=0;i<30;i++)at(X,Y,Z);
     const s=STINGRAYS.near(),y0=s.p.y;for(let i=0;i<30;i++)at(X,Y-9,Z);out.rest=+(s.p.y-F.H(s.p.x,s.p.z)).toFixed(2);if(s.up||Math.abs(out.rest)>.4)bad+=' the stingray does not rest on the sand '+out.rest;
@@ -1288,12 +1295,32 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       while(Q.length){const[a,c]=Q.pop();for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const j=(a+u)+','+(c+v);if(!seen.has(j)&&can(a+u,c+v)){seen.add(j);Q.push([a+u,c+v])}}}
       const cut=G.filter(g=>!near(g).some(q=>seen.has(q.join()))).length;if(cut)bad.push(t+': '+cut+' doors cut off')}}
     return{rooms:n,fail:bad.join('; ')||0}`);
+  // a corridor and a hatch go on every building there is, from every side, and the preview says so. The wheel turns, it never lifts
+  await run('all joins',`const wrong=[],want=(q,t)=>q||wrong.push(t),load=(t,y0)=>{F.load({v:1,story:1,ox:1,kit:1,dm:1,time:.5,best:0,b:[['pod',60,60,.7,0]],l:[],told:1,res:{iron:999,sand:999,copper:999},base:{m:t?[[t,-6,4,0,y0,0,{}]]:[],f:[],it:[]},pw:{v:1}});D.in&&F.podOut();D.on=true};
+    const all=Object.keys(PIECES).filter(t=>!PIECES[t].part&&t!='found');let n=0;
+    for(const t of all){
+      load();const f=F.fitStruct(t,-6,4,0,0);if(f.bad){wrong.push(t+' does not stand: '+f.bad);continue}
+      load(t,f.y0);const w=PIECES[t].w,d=PIECES[t].d,X=-30+(w-1)*2.5,Z=20+(d-1)*2.5;
+      for(const q of['hall','hatch']){
+        let ok=0;F.beginPart(q);
+        for(let a=0;a<8;a++){
+          const A=a*Math.PI/4+.1,R=2.5/Math.max(Math.abs(Math.sin(A))/w,Math.abs(Math.cos(A))/d)+7,x=X+Math.sin(A)*R,z=Z+Math.cos(A)*R,y=Math.max(f.y0+1.6,F.H(x,z)+1);
+          D.dry=false;D.p.set(x,y,z);cam.position.copy(D.p);cam.rotation.set(Math.atan2(f.y0+1.6-y,R),A,0,'YXZ');cam.updateMatrixWorld();cam.getWorldDirection(fw);
+          F.aimPart();if(!F.bp.bad&&(q=='hatch'||F.bp.joins))ok++
+        }
+        cancel();n+=ok;want(ok>=(q=='hall'?6:/hall|turn|ramp|bridge/.test(t)?1:ROUND.soft(base.m[0])&&w>2?4:6),q+' on '+t+': '+ok+' of 8')
+      }
+    }
+    load('domeS',F.H(-30,20)+2);D.p.set(-30,F.H(-30,20)+4,29);D.yaw=0;D.pit=-.1;D.v.set(0,0,0);TOOLBAR.use('build');F.beginPart('domeS');go(.2);
+    const up=F.bp.up||0,W=y=>document.getElementById('view').dispatchEvent(new WheelEvent('wheel',{deltaY:y,cancelable:true}));W(100);W(-100);W(-100);want((F.bp.up||0)==up,'the wheel lifts a dome');
+    F.beginPart('bulkhead');go(.1);want(/Hatch/.test(F.bp.bad),'the bulkhead door: '+F.bp.bad);cancel();
+    return{kinds:all.length,n,fail:wrong.join(', ')}`);
   // the domes a new game builds with: they join at their corners once, you can walk through every door, a hatch lets you in, filling keeps the doors free, and old games keep square rooms
   await run('round rooms',`const wrong=[],want=(q,t)=>q||wrong.push(t),B=F.base,was=G.domes;let y0=-99;for(let x=-50;x<=0;x+=2)for(let z=-8;z<=30;z+=2)y0=Math.max(y0,F.H(x,z));y0+=.9;
     const at=(m,dm=1)=>{F.load({v:1,story:1,ox:1,kit:1,dm,time:.5,best:0,b:[['pod',0,0,.7,0],['turbine',-60,-14,0,0],['turbine',-26,-24,0,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m,f:[],it:[],food:0},pw:{v:1}});F.podOut();F.setDev(false)};
     at([['domeM',-6,2,0,y0,0,{'-5,3,0':'hatch','-6,2,2':'solid'}],['hall',-7,2,0,y0,1,{}],['domeF',-9,2,0,y0,0,{}],['hall',-4,2,0,y0,1,{}],['domeL',-3,1,0,y0,0,{}],['hall',-2,4,0,y0,0,{}],['domeS',-2,5,0,y0,0,{}]]);go(.1);
     const d=B.m[0];want(edge(d,-5,2,1)=='door'&&edge(d,-5,2,2)=='tube','one corner has two ways: '+edge(d,-5,2,2));want(!F.fitStruct('hall',-6,4,0,0).bad,'no room for a corridor: '+F.fitStruct('hall',-6,4,0,0).bad);want(/corner/.test(F.fitStruct('hall',-5,1,0,0).bad||''),'a second corridor in one corner');
-    want(/top of a dome/.test(F.fitStruct('hall',-6,2,1,0).bad||'')&&F.fitStruct('domeM',-6,2,1,0).bad,'something fits on a dome');want(!FIX.sealed().length,'no way in');for(const t of['depotS','depot']){const at=q=>{ROOMS.soft=q;const k=ROOMS.buildModule(specOf({t,i:0,k:0,l:0,r:0,y0:0,w:{}})),E=PIECES[t].w*2.5;let far=-9;for(let i=0;i<k.A.p.length;i+=3)if(k.A.p[i+1]>-.5&&k.A.p[i+1]<4)far=Math.max(far,Math.abs(k.A.p[i])+Math.abs(k.A.p[i+2])-E*2);return far},o=at(false),n=at(true);want(o>.2&&n<-.3&&n>-.6,t+' corners reach '+n+', square ones '+o)}ROOMS.soft=true;
+    want(/top of a dome/.test(F.fitStruct('hall',-6,2,1,0).bad||'')&&F.fitStruct('domeM',-6,2,1,0).bad,'something fits on a dome');want(!FIX.sealed().length,'no way in');for(const t of['depotS','depot']){const at=q=>{ROOMS.soft=q;const k=ROOMS.buildModule(specOf({t,i:0,k:0,l:0,r:0,y0:0,w:{}})),E=PIECES[t].w*2.5;let far=-9;for(let i=0;i<k.A.p.length;i+=3)if(k.A.p[i+1]>-.5&&k.A.p[i+1]<4)far=Math.max(far,Math.abs(k.A.p[i])+Math.abs(k.A.p[i+2])-E*2);return far},o=at(false),n=at(true);want(o>.2&&n<-.3&&n>-.6,t+' corners reach '+n+', square ones '+o)}ROOMS.soft=true;{const L=B.m.find(m=>m.t=='domeL'),[X,Z]=SKY.mid(L),at=a=>{const f=SKY.face(L,X+Math.sin(a)*6.7,Z+Math.cos(a)*6.7);return{m:L,...f,e:edge(L,f.i,f.k,f.d)}},all=[0,1,2,3,4,5,6,7].map(n=>at(n*Math.PI/4));want(new Set(all.map(q=>[q.i,q.k,q.d]+'')).size==8,'the large dome has no eight walls');ROUND.walled();want(ROUND.sides(L).every(p=>L.w[p.i+','+p.k+','+p.d]!='pano'),'an old large dome keeps bare glass');want(ROUND.begin({t:'domeL'})=='solid'&&ROUND.begin({t:'domeM'})=='pano','the wrong walls to begin with');refreshBase();const dev=G.dev,res={...G.res},q=at(Math.PI/4);G.dev=0;G.res.sand=50;G.res.iron=50;setWall(q,'hatch');want(edge(L,q.i,q.k,q.d)=='solid','a hatch across a corner');setWall(q,'pano');want(edge(L,q.i,q.k,q.d)=='pano'&&G.res.sand==46&&G.res.iron==50,'a window costs '+(50-G.res.sand)+' sand');setWall(at(Math.PI/4),'solid');want(G.res.sand==50,'the sand of a window is lost');G.dev=dev;Object.assign(G.res,res)}
     const S=.25,x0=-25,z0=15+hatchOff(d,-5,3)[0],seen=new Set(['0,0']),Q=[[0,0]],got=new Set;want(canStand(x0,z0,y0),'you cannot stand behind the hatch');
     while(Q.length){const[a,b]=Q.pop();got.add(cellAt(x0+a*S,y0+.2,z0+b*S)?.m);for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=(a+u)+','+(b+v);if(!seen.has(n)&&canStand(x0+(a+u)*S,z0+(b+v)*S,y0)){seen.add(n);Q.push([a+u,b+v])}}}
     want(B.m.every(m=>got.has(m)),'cannot walk to '+B.m.filter(m=>!got.has(m)).map(m=>m.t));
@@ -1301,8 +1328,8 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const m of B.m.filter(ROUND.fits))for(const id in FURNISH.STYLES)for(let s=1;s<4;s++){const L=FURNISH.plan(m,id,s).map(q=>addItem({...q,out:0,crop:0,age:0}));n+=L.length;if(L.length<2)want(0,m.t+' '+id+' stays empty');const no=doors(m).filter(([x,z])=>!canStand(x,z,y0)).length,off=L.filter(q=>cellAt(q.x,q.y+.4,q.z)?.m!=m).length;want(!no&&!off,m.t+' '+id+': '+no+' doors blocked, '+off+' pieces outside');L.forEach(dropItem)}
     D.dry=true;D.feet=y0;D.p.set(-26,y0+1.62,14);D.v.set(0,0,0);D.yaw=0;D.pit=-.35;F.beginPart('bunk');go(.1);const no=F.bp&&F.bp.bad;want(F.bp&&/^$|doorway|solid|not|more/i.test(no),'a bed: '+no);const e=F.bp&&Math.hypot(F.bp.x+27.5,F.bp.z-12.5);want(e<4,'the bed is in the wall: '+e);F.cancel();
     LEAKS.load({});let k=0;do{LEAKS.load({});LEAKS.start(true)}while(LEAKS.leak&&LEAKS.leak.m!=d&&k++<40);want(LEAKS.leak&&canStand(LEAKS.leak.sx,LEAKS.leak.sz,y0),'a dome never leaks, or out of reach');LEAKS.load({});
-    F.podIn();F.podOut();const j=JSON.stringify(F.dump().base.m),o=JSON.parse(JSON.stringify(F.dump()));F.load(o);want(o.dm==1&&JSON.stringify(F.dump().base.m)==j,'not saved the same');
-    want(['domeM','domeS','domeL','domeF'].every(MAGPIE.known)&&!['roomS','roomM','roomL','farmdome'].some(MAGPIE.known),'the wrong rooms in a new game');at([['roomS',-6,2,0,y0,0,{}]],0);want(['roomS','roomM','roomL','farmdome','domeM'].every(MAGPIE.known)&&!G.domes&&F.dump().dm==null,'an old game lost its rooms');want(START_STORY.dm==1,'new games start without domes');G.domes=was;
+    F.podIn();F.podOut();const j=JSON.stringify(F.dump().base.m),o=JSON.parse(JSON.stringify(F.dump()));F.load(o);want(o.dm==2&&JSON.stringify(F.dump().base.m)==j,'not saved the same');
+    want(['domeM','domeS','domeL','domeF'].every(MAGPIE.known)&&!['roomS','roomM','roomL','farmdome'].some(MAGPIE.known),'the wrong rooms in a new game');at([['roomS',-6,2,0,y0,0,{}]],0);want(['roomS','roomM','roomL','farmdome','domeM'].every(MAGPIE.known)&&!G.domes&&F.dump().dm==null,'an old game lost its rooms');want(START_STORY.dm==2,'new games start without domes');G.domes=was;
     return{n,fail:wrong.join(', ')}`);
   // signs: hang one over the door, write on it with real keys, and find it again after moving and loading
   // the big farm dome: joins a small room, every bed can be reached, and the small beds of an old save grow where they stand, unless furniture is in the way
@@ -1384,7 +1411,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('empty hands',`const v={v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[],told:1},shut=[],want=(ok,t)=>ok||shut.push(t),tool=()=>HANDS.grip.children.filter(c=>c.visible).length;
     SAVES.resume();F.load(v);F.podOut();D.p.set(20,40,30);go(.3);const i=INV.at('none'),key=()=>{document.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit'+(i+1),bubbles:true}));go(.2)};want(i>=0,'no slot for it');want(tool()==1,'no multitool to begin with');key();want(TOOLBAR.held=='none'&&!tool(),'a tool is still in the hand');want(HANDS.root.visible,'no hands');
     F.load(JSON.parse(JSON.stringify(F.dump())));go(.3);want(TOOLBAR.held=='none','not kept in the save');key();want(TOOLBAR.held=='multi'&&tool()==1,'the same key does not bring the multitool back');key();
-    const o=ores.L.find(o=>o.on&&H(o.x,o.z)<30);D.p.set(o.x,o.y+1.6,o.z+1.2);D.yaw=0;D.pit=-.8;D.v.set(0,0,0);go(.1);const near=!!F.G.tgt;F.G.grab=true;go(.3);F.G.grab=false;want(!near||TOOLBAR.held=='multi','ore does not bring the multitool out');want(near,'no ore to try it on');return{i,fail:shut.join(', ')}`);
+    const o=ores.L.find(o=>o.on&&H(o.x,o.z)<30);D.p.set(o.x,o.y+1.6,o.z+1.2);D.yaw=0;D.pit=-.8;D.v.set(0,0,0);go(.1);const near=!!F.G.tgt;F.G.grab=true;go(.3);F.G.grab=false;want(!near||TOOLBAR.held=='multi','ore does not bring the multitool out');want(near,'no ore to try it on');TOOLBAR.use('build');F.G.grab=true;go(.3);const cut=TOOLBAR.held;F.G.grab=false;go(1);const soon=TOOLBAR.held;go(1);want(!near||cut=='multi'&&soon=='multi'&&TOOLBAR.held=='build','the builder does not come back after gathering: '+[cut,soon,TOOLBAR.held]);TOOLBAR.use('multi');return{i,fail:shut.join(', ')}`);
   // empty hands move to slot 1 once in older saves, and stay where the player puts things after that
   // eight kinds of things at most: a new food goes to the base, tools and water push the smallest food out, and nothing is lost
   // what you wear: every piece of gear has a place, and what you take off stops working until you put it on again, in a save too

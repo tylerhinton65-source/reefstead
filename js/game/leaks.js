@@ -57,7 +57,7 @@ ITEMS.bulkhead={n:'Bulkhead door',w:2.4,d:.3,h:2.5,flat:1,gate:1,mk(k){
   o.scale.y=.03+o.userData.y*.97
 }}]};
 COST.bulkhead=[3,0,1];
-TABS.join.splice(TABS.join.indexOf('hatch')+1,0,'bulkhead');
+TABS.join.push('bulkhead'); // last: next to the hatch it was taken for the way in (Tyler, Dec 28 2026)
 const gates=()=>base.it.filter(q=>q.t=='bulkhead');
 const spot=(x,y,z)=>Math.round(x*4)+','+Math.round(y*4)+','+Math.round(z*4);
 // every open doorway: the piece, its square and side, and where it is
@@ -73,7 +73,7 @@ function aim(b){
     const dx=o.x-p.x,dy=o.y+1.2-p.y,dz=o.z-p.z,n=Math.hypot(dx,dy,dz),c=(dx*fw.x+dy*fw.y+dz*fw.z)/n-n*.012;
     if(n<11&&c>best){best=c;q=o}
   }
-  if(!q){b.g.visible=false;return D.dry?'Look at a doorway between two rooms':'Go inside and look at a doorway between two rooms'}
+  if(!q){b.g.visible=false;return D.dry?'Look at a doorway between two rooms':'This door goes inside, between two rooms. The way in from the sea is the Hatch'}
   b.x=q.x;
   b.y=q.y;
   b.z=q.z;
