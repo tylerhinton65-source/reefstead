@@ -60,6 +60,7 @@ const across=(m,i,k,d)=>soft(m)&&size(m)==3&&outer(m,i,k).includes(d)&&(i-m.i)%2
   (i-m.i-1)*DZ[d]-(k-m.k-1)*DX[d]>0;
 const extra=m=>soft(m)&&size(m)==3?cellsOf(m).flatMap(([i,k])=>[0,1,2,3].filter(d=>across(m,i,k,d)).map(d=>({i,k,d}))):[];
 const sides=m=>[...SKY.ports(m),...extra(m)];
+const pane=w=>w=='win'||w=='solid'?w:'pano'; // what a corner's wall can be
 const NOWAY='A hatch goes in the middle of a side';
 /* Walls of a new room. A large dome comes with solid ones to put things against (Tyler, Dec 28 2026: a kitchen stood in front of bare
    glass, with its cupboards floating), and windows cost sand. The other domes keep the windows they come with */
@@ -227,5 +228,5 @@ function plan(m,style,seed,skip){
   }
   return out
 }
-return{SQUARE,gone,now,first,farm,soft,pair,corners,opens,taken,TAKEN,hang,crack,snap,doorway,hatchAt,angleOf,plan,across,sides,wide,facing,begin,free,walled,NOWAY,where:(m,i,k,d)=>slot(m,angleOf(m,i,k,d))*step(m),fits:m=>soft(m)&&!DOME(m.t)&&!PIECES[m.t].kit}
+return{SQUARE,gone,now,first,farm,soft,pair,corners,opens,taken,TAKEN,hang,crack,snap,doorway,hatchAt,angleOf,plan,across,pane,sides,wide,facing,begin,free,walled,NOWAY,where:(m,i,k,d)=>slot(m,angleOf(m,i,k,d))*step(m),fits:m=>soft(m)&&!DOME(m.t)&&!PIECES[m.t].kit}
 })();

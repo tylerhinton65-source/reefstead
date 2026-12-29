@@ -139,7 +139,7 @@ const first=t=>t=='domeL'?'solid':DOME(t)||SKYP(t)?'pano':HALL(t)||RAMP(t)?'win'
 // `todo` marks squares that are taken but have no floor: the upper storey of a station (MONO.fill)
 const at3=(i,k,l,y0)=>{const m=cm.get(key(i,k,l));return m&&!m.todo&&(y0==null||Math.abs(m.y0-y0)<.05)?m:null};
 const edge=(m,i,k,d)=>{
-  if(portOf(m,i,k,d)==null)return ROUND.across(m,i,k,d)?m.w[i+','+k+','+d]||'pano':'tube';
+  if(portOf(m,i,k,d)==null)return ROUND.across(m,i,k,d)?ROUND.pane(m.w[i+','+k+','+d]):'tube';
   const n=mateOf(m,i,k,d);
   if(n==m)return'open';
   if(n&&!n.todo&&Math.abs(n.y0-m.y0)<.05)return'door';
