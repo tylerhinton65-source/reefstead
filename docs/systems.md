@@ -349,7 +349,7 @@ Tyler, Dec 27 2026, after his own play-through: "make it so people can make and 
 - **It opens** when you are home (aboard, or in a room away from the wreck) with at least one find from any landmark in `TECH.PACKS` that is not a side one. Outpost 7 does not count.
 - **Until then** the build list only shows `BASICS`, plus the arrivals dock, mine and warehouses as locked (`PEOPLE1`). `TECH.no` asks `GEAR.no` for the reason. A new piece is hidden by itself until it is in `BASICS`. Never take out something a base needs to live.
 - **The workshop** is the workbench on the boat (or in the pod): `NEEDS.bench` opens the window unless there is ancient tech to unpack. `LIST` holds everything it makes, with prices. A new game has no builder until it is made there.
-- **Gear** adds up in `LOOT.n`, together with the blueprints (`GEAR.add`): swim fins 12% faster, a bigger tank 90 seconds, a rebreather a fifth longer. Long fins, twin tank, lamp head and deep rebreather are the found upgrades (`up`). Without a flashlight your light is a quarter as strong (`GEAR.lamp`).
+- **Gear** adds up in `LOOT.n`, together with the blueprints (`GEAR.add`): swim fins 12% faster, a bigger tank 90 seconds, a rebreather a fifth longer. Long fins, twin tank, lamp head and deep rebreather are the found upgrades (`up`). Without a flashlight your light is a quarter as strong (`GEAR.lamp`). It comes on by itself in the dark; L turns it off or on (`torchKey` in `player.js`), and in a sub L does the same as F.
 - **The first tank** holds 2 minutes (`START`). The first warning comes at 90 seconds, or at 35% of a small tank (`LOWAIR()`).
 - **Kelp** is picked by hand from every tall plant, round home and in the wilds (`WILDS.kelp`), for fins and the rebreather. A picked one is cut to a stump (`o.cut`) and is whole again after four minutes, once you are 14 m away. You carry 12 at most (`KELP`), and the button says so when you are full. How much you have shows in the top bar and the inventory (`GEAR.row`).
 - **Sand to gather** is plain heaped sand, no crystals (Tyler, Dec 28 2026: "so it looks just like sand"). The grass leaves a small open patch round each heap (`sandPatch`, `sandy`), or nobody would find it.
@@ -900,10 +900,10 @@ Built December 24 2026 in several Claude chats, then combined here from game ver
 - **Bulkhead door** (`ITEMS.bulkhead`, Rooms tab): place it by looking at a doorway from inside. It is an item in `base.it` with `gate:1`. It stands open, shuts by itself while there is a leak or water, slides open for people and always blocks water. If its doorway goes away, you get its price back.
 - Saved as `lk`, optional. For a test: `FATHOM.LEAKS.start()` for the warning, `start(true)` for the leak.
 
-## Trouble: fuses, clogs and currents
+## Trouble: fuses and currents
 `js/game/trouble.js` (`TROUBLE`), numbers in `TUNE`. The other dangers, on the same clock as the leaks (`LEAKS.TUNE.first` and `every`), so only one thing goes wrong at a time and never the same kind twice in a row (`turn`). A warning first (E puts it right for free), then trouble (E, two seconds), and after 45 seconds the nearest colonist does it. Nobody is hurt, no building is lost.
 - **fuse:** a box on a solid room wall sparks and that room's lights flicker. When it blows, its whole grid is off (`cut`, asked in `flowOf`) until it is reset.
-- **clog:** an oxygen generator stops (`off`), so the base's oxygen sinks over four minutes. A base at 0% still fills half a tank.
+- There used to be a third, an oxygen generator with a clogged filter. Tyler had it taken out (Dec 29). An old save with one going on loads with the generator running.
 - **current:** aims at a turbine, solar raft or mine. Tied down in time (`held`), it only blows past. Otherwise that building is `broken` until mended for 2 iron (solar raft: and 1 sand), or whatever is left of that.
 - Batteries about to run empty get a warning a minute before (`batteries`).
 - Saved as `tr`, optional. For a test: `FATHOM.TROUBLE.start('fuse')` for the warning, `start('fuse',true)` for the trouble.

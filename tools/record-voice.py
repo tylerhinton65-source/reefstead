@@ -60,7 +60,7 @@ BEAT=.5         # between two thoughts
 JOKE=.8         # before the last one, which is mostly the joke
 RADIO=(.35,.6)  # the same for the radio, added to the gaps it has
 HURRY=.75       # warnings that can't wait take this share of a pause
-URGENT=('air','airmin','airlast','airend','leak','seam','blackout','nopower','fuse','fusewarn','clog','clogwarn','current','currentwarn')
+URGENT=('air','airmin','airlast','airend','leak','seam','blackout','nopower','fuse','fusewarn','current','currentwarn')
 
 def cuts(tokens,spans,x):
     """where one thought ends and the next begins: the quietest moment around each full stop inside the line.

@@ -21,7 +21,7 @@ const LIST=[
   {id:'builder',n:'Builder',cost:[4,2,3],pic:'builder',txt:'Makes rooms, power and everything else your base needs.'},
   {id:'fins',n:'Swim fins',cost:[2,3,0],kelp:4,pic:'gfins',up:'fins',txt:'You swim a little faster, all the time.',fx:{swim:1.12}},
   {id:'tank',n:'Bigger tank',cost:[8,0,4],pic:'gtank',up:'tank',txt:'A whole minute more air on every dive.',fx:{air:60}},
-  {id:'light',n:'Flashlight',cost:[2,3,4],pic:'glight',up:'lamp',txt:'Comes on by itself at night and in deep water.'},
+  {id:'light',n:'Flashlight',cost:[2,3,4],pic:'glight',up:'lamp',txt:'Comes on by itself at night and in deep water. L turns it off and on.'},
   {id:'reb',n:'Rebreather',cost:[6,4,8],kelp:4,pic:'greb',up:'reb',txt:'Your air lasts a fifth longer.',fx:{use:1/1.2}}
 ];
 const S={made:new Set,kelp:0};
@@ -282,6 +282,7 @@ addEventListener('keydown',e=>{
 /* ---- saves ---- */
 const dumpG=()=>G.fh||S.made.size||S.kelp?{gr:{m:[...S.made],k:S.kelp},...(G.fh?{fh:G.fh}:{})}:{};
 function loadG(s){
+  torchOn=null;
   G.fh=s.fh||0;
   S.made=new Set((s.gr&&s.gr.m||[]).filter(by));
   S.kelp=s.gr&&s.gr.k||0;
