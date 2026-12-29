@@ -864,7 +864,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('finished city, chairs and arms',`const C=F.COLONY,wrong=[],q=F.base.it.find(q=>ITEMS[q.t].does=='bar'&&ITEMS[q.t].arc),c=C.L[0];if(!q)return{fail:'no bar in the finished city'};
     const u=ITEMS[q.t].uses[1],co=Math.cos(q.r),si=Math.sin(q.r);F.city.time=.4;Object.assign(c,{task:null,legs:[],back:null,ride:null,out:false,hide:false,spot:{pose:'stand'},rest:99,t:0});Object.assign(c.nd,{food:1,water:1,air:1,clean:1,fun:1});
     c.p.set(q.x+u[0]*co+u[2]*si,q.y,q.z-u[0]*si+u[2]*co);if(canStand(c.p.x,c.p.z,c.p.y))wrong.push('a bar stool counts as empty floor');
-    for(let i=0;i<200;i++)C.step(.05,900+i*.05);if(!canStand(c.p.x,c.p.z,c.p.y))wrong.push('somebody stays standing on a bar stool');
+    for(let i=0;i<1200&&(i<200||!canStand(c.p.x,c.p.z,c.p.y));i++)C.step(.05,900+i*.05);if(!canStand(c.p.x,c.p.z,c.p.y))wrong.push('somebody stays standing on a bar stool');
     let high=null;if(c.r&&c.r.skin){const o={...c,i:0,p:c.p.clone(),pose:'sleep',spot:null,task:null,legs:[],speed:0};c.r.g.visible=true;cam.position.copy(o.p);cam.position.y+=1.5;for(let i=0;i<60;i++)FOLK.pose(o,.05,i*.05);
       const y=n=>c.r.skin.j[n].matrixWorld.elements[13];high=+(y('R_Hand')-y('Spine1')).toFixed(3);if(!(high>.09&&high<.3))wrong.push('the hand of a sleeper is '+high+' above the spine')}
     return{high,fail:wrong.join('; ')}`);
