@@ -570,6 +570,8 @@ const mPearl=new T.ShaderMaterial({uniforms:{uT:U.uT},vertexShader:`varying vec3
       const kit=(id,hi)=>{const k=new Kit;HAULKIT[id](k,hi);return k.geo()};
       const inst=(geo,n)=>{const m=new T.InstancedMesh(geo,mRock,n);m.frustumCulled=false;m.castShadow=!coarse;m.receiveShadow=true;o.g.add(m);return m};
       M={big:inst(kit('shell',!coarse),2),bed:inst(kit('cushion',!coarse),1),shell:inst(kit('shell',false),20),soft:inst(kit('cushion',false),20)};
+      LEAN.keep(M.big);
+      LEAN.keep(M.bed);
       const geo=new T.SphereGeometry(1,coarse?18:36,coarse?12:24);
       gem=new T.Mesh(geo,mPearl);
       gem.scale.setScalar(.98);
@@ -659,7 +661,7 @@ const mStars=glowing({nod:{value:0},px:{value:1},neck:{value:new T.Vector3(ORRER
     else q+=.12*vec3(sin(uT*.3+a.y),cos(uT*.23+a.y*3.),sin(uT*.27+a.y*2.));
     vec4 p=modelViewMatrix*vec4(q,1.);float d=max(.1,-p.z),tw=.72+.28*sin(uT*(1.2+fract(a.y)*2.)+a.y*9.);
     c=tint*tw*smoothstep(a.z,a.z+.18,k)*exp(-d*.006)*smoothstep(.5,2.5,d);
-    gl_PointSize=clamp(a.x*px/d,1.6,px*.07);gl_Position=projectionMatrix*p;}`,
+    gl_PointSize=clamp(a.x*px/d,1.6,px*.09);gl_Position=projectionMatrix*p;}`,
   `varying vec3 c;
   void main(){vec2 q=gl_PointCoord*2.-1.;float r=length(q),s=exp(-r*r*7.)+.35*max(0.,1.-r)*exp(-abs(q.x*q.y)*60.);gl_FragColor=vec4(c*s*(1.-smoothstep(.8,1.,r)),1.);}`);
 const mSigns=glowing({},`uniform float k;attribute float a;varying float v;varying float d;
@@ -765,7 +767,7 @@ const mSigns=glowing({},`uniform float k;attribute float a;varying float v;varyi
       spin+=((t0>0&&t0<9?7:on?2.2:1)-spin)*(1-Math.exp(-dt*1.1));
       turn+=dt*spin;
       mStars.uniforms.k.value=mSigns.uniforms.k.value=k;
-      mStars.uniforms.px.value=gl.domElement.height*.9;
+      mStars.uniforms.px.value=mHalo.uniforms.px.value;
       const n=t0-13.5;
       mStars.uniforms.nod.value=n>0&&n<4?.3*Math.sin(n/4*PI)**2:0;
       sky.visible=lines.visible=k>0;
