@@ -310,6 +310,17 @@ function showCrop(q){
   q.g.add(g);
   dirtyShadow=true
 }
+// the lowest and the highest sand under a thing w by d, turned by r, looked at in n steps from its middle to each side
+function groundUnder(x,z,w,d,r=0,n=1){
+  const c=Math.cos(r)/n/2,s=Math.sin(r)/n/2;
+  let a=-1e9,l=1e9;
+  for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){
+    const h=H(x+i*w*c+j*d*s,z-i*w*s+j*d*c);
+    a=Math.max(a,h);
+    l=Math.min(l,h)
+  }
+  return[l,a]
+}
 function addItem(q){
   // a monument stands on the highest sand under it, also one from a save from before that was so
   const I=ITEMS[q.t];
