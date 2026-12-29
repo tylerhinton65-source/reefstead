@@ -162,7 +162,7 @@ ITEMS.bunks={n:'Bunk bed',w:1.1,d:2.15,h:2.1,act:'Sleep',beds:[[0,.47,.04],[0,1.
   for(const z of[.46,.86])k.st([.535,.02,z],[.535,1.8,z],.02,WALNUT,10);
   for(let i=0;i<5;i++)k.st([.535,.3+i*.29,.46],[.535,.3+i*.29,.86],.017,WALNUT,8);
   // a reading light for each
-  k.fine(()=>{for(const y of[1.08,1.98]){board(k,.12,.05,.05,0,y,-.98,WHITE,SATIN,.02);k.bx(.1,.012,.03,0,y-.03,-.97,GLOW,1)}})
+  k.fine(()=>{for(const y of[1.08,1.98]){k.st([0,y-.26,-1.012],[0,y+.01,-1.0],.011,WALNUT,8);board(k,.12,.05,.05,0,y,-.98,WHITE,SATIN,.02);k.bx(.1,.012,.03,0,y-.03,-.97,GLOW,1)}})
 }};
 ITEMS.nights={n:'Nightstand',w:.5,d:.45,h:.95,mk(k){
   for(const x of[-.19,.19])for(const z of[-.16,.16])post(k,x,z,0,.17,.014,.02,WALNUT);
@@ -332,7 +332,7 @@ ITEMS.shelf={n:'Bookshelf',w:1.5,d:.36,h:2.1,mk(k){
 ITEMS.locker={n:'Lockers',w:1.5,d:.5,h:2,mk(k){
   const BODY='#8d9ea3',DARK='#5f7177',zf=.215;
   k.bx(1.4,.08,.38,0,.04,-.01,INK);
-  board(k,1.5,1.9,.02,0,1.03,-.22,DARK,SATIN,.01);
+  board(k,1.5,1.89,.02,0,1.03,-.215,DARK,SATIN,.01);
   for(const y of[.1,1.965])board(k,1.5,.03,.45,0,y,-.005,BODY,SATIN,.01);
   for(const x of[-.74,-.25,.25,.74])board(k,.02,1.87,.45,x,1.03,-.005,BODY,SATIN,.008);
   for(const s of[-1,1]){

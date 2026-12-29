@@ -46,6 +46,36 @@ function loopAt(s){
   }
   return loopAt(0)
 }
+/* The gardens stood on an island, and the island went down in one piece (Tyler, Dec 29 2026). So the sea floor drops away all round them:
+   a cliff to where the water once stood, a ledge the waves cut, and rocks down to the old sea bed. All heights are the gardens' own.
+   old: the sea level of back then. In front is a bay with a harbor (js/isle.js) between two headlands. stacks: rocks that stand in the sea */
+const ISLE={old:-42,quay:-40.5,ledge:-40.6,bed:-55,pool:-47.6,x:44,back:228,edge:272,out:300,top:224,foot:264,
+  stacks:[[-128,262,8,-35],[-112,281,5,-40],[126,262,9,-32],[143,247,5,-39],[262,66,10,-33],[270,97,6,-41],[-262,-34,11,-30],[-268,16,6,-39],[64,-266,10,-32],[-92,-262,8,-37],[-206,176,7,-38],[196,-190,8,-34]]};
+// how far out beyond the edge of the cliff a spot is. Inside is below 0
+function shoreAt(a,b){
+  const d=Math.hypot(a,b),th=Math.atan2(a,b),s=d>1?a/d:0,c=d>1?b/d:0,q=Math.abs(th)-.265;
+  return d-(229+38*(soft(s*2.6+7,c*2.6,5)-.5)+20*(soft(s*8+3,c*8,6)-.5)+50*Math.exp(-q*q*95))+(soft(a*.11,b*.11,7)-.5)*9
+}
+function shore(a,b,t){
+  const e=shoreAt(a,b),I=ISLE,way=ss(24,12,Math.abs(a))*(b>0?1:0);
+  // a rim of rock along the edge, then the cliff, the ledge and the way down
+  t+=4.5*ss(-26,-5,e)*ss(.42,.7,soft(a*.045,b*.045,9))*(1-way);
+  t-=3.5*ss(-34,-8,e)*ss(.5,.3,soft(a*.03,b*.03,13))*(1-way);
+  t=mix(t,I.ledge-GL,ss(-2,6,e));
+  t=mix(t,I.old-1.6-GL,ss(8,17,e));
+  t=mix(t,I.bed-GL+(soft(a*.04,b*.04,10)-.5)*5,ss(17,38,e));
+  for(const[x,z,w,top]of I.stacks){
+    const d=Math.hypot(a-x,b-z);
+    if(d<w*2.6)t=Math.max(t,top-GL-2.6*Math.max(0,d*(.8+.45*soft(a*.16,b*.16,11))-w*.5))
+  }
+  // the bay: level ground behind the quay, and deep enough for boats in front of it
+  const m=ss(I.x+12,I.x+1,Math.abs(a))*ss(I.back-1,I.back+7,b);
+  if(m>0){
+    const y=b<I.edge-2.4?I.quay-.45:mix(mix(I.quay-.45,I.pool,ss(I.edge-2.4,I.edge-.4,b)),I.bed,ss(I.out+4,I.out+34,b));
+    t=mix(t,y-GL+(b>I.edge+2?(soft(a*.2,b*.2,12)-.5)*.5:0),m)
+  }
+  return t
+}
 function ground(x,z,h){
   const[a,b]=toLocal(x,z),d=Math.hypot(a,b);
   if(d>REACH)return h;
@@ -57,14 +87,16 @@ function ground(x,z,h){
   const c=canal(a,b);
   t=mix(t,-.55,ss(26,13,c));
   t=mix(t,-7.4,ss(9.8,7.8,c));
-  // the hill the unfinished tower stands on
-  return mix(PLAN.y+GL+t,h,ss(245,REACH-3,d))
+  if(d>170)t=shore(a,b,t);
+  // the hills on the other side of the water
+  return mix(PLAN.y+GL+t,h,ss(322,REACH-3,d))
 }
 const far=(x,z)=>Math.hypot(x-PLAN.at[0],z-PLAN.at[1]);
 const calm=(x,z)=>{const d=far(x,z);return d>450?0:1-ss(260,450,d)};
 const tint=(x,z)=>{const d=far(x,z);return d>330?0:1-ss(195,330,d)};
 const near=(x,z,r=0)=>far(x,z)<PLAN.r+r;
-const street=(x,z)=>{const d=far(x,z);if(d>245)return false;if(d<120)return true;const[a,b]=toLocal(x,z);return loopD(a,b)<17||b>0&&Math.abs(a)<24};
+const harbor=(a,b)=>Math.abs(a)<ISLE.x+3&&b>PLAN.street-6&&b<ISLE.out+12;
+const street=(x,z)=>{const d=far(x,z);if(d>330)return false;if(d>200&&harbor(...toLocal(x,z)))return true;if(d>245)return false;if(d<120)return true;const[a,b]=toLocal(x,z);return loopD(a,b)<17||b>0&&Math.abs(a)<24};
 // how much grass wants to grow: along the canal, and in patches round the walls. -1: no say
 // what stands on the sea floor round the gardens, with a metre to spare, so that no blade of grass comes up through it:
 // the mountain and its basins, the court, the street, the gate, and the town wall with its towers (js/ishtar.js)
@@ -77,16 +109,17 @@ function built(a,b){
 }
 function lush(x,z){
   const d=far(x,z);
-  if(d>260)return-1;
+  if(d>330)return-1;
   const[a,b]=toLocal(x,z);
-  if(built(a,b))return 0;
+  // bare rock on the cliffs and the ledge, and in the harbor
+  if(built(a,b)||d>195&&(harbor(a,b)||shoreAt(a,b)>-6))return 0;
   const c=canal(a,b);
   if(c<13.3||quiet.some(q=>Math.hypot(a-q[0],b-q[1])<q[2]))return 0;
   // lawns of seagrass along both banks
   return Math.max(.95*ss(10.8,12.5,c)*ss(66,30,c)*ss(.36,.5,soft(a*.06+9,b*.06,8)),d>205?-1:ss(.5,.7,soft(a*.08+4,b*.08,5)*.7+soft(a*.22,b*.22,6)*.3)*.6)
 }
 function solid(x,y,z){
-  if(Math.abs(x-PLAN.at[0])>240||Math.abs(z-PLAN.at[1])>240)return null;
+  if(Math.abs(x-PLAN.at[0])>330||Math.abs(z-PLAN.at[1])>330)return null;
   const[a,b]=toLocal(x,z);
   return K.feel(guest.solids,a,y-PLAN.y,b)?api.site:null
 }
@@ -838,8 +871,9 @@ function nameAt(x,y,z){
   if(q)return NAMES[q.id];
   if(Math.abs(a)<24&&Math.abs(b-PLAN.gate)<11)return'The Ishtar Gate';
   if(Math.abs(a)<16&&b>PLAN.gate&&b<PLAN.street+4)return'The Processional Way';
+  if(harbor(a,b))return'The old harbor';
 }
-const api={nameAt,PLAN,TIERS,HOLES,R,HALL,SHAFT,TOP,PORTAL,LOOKS,HUES,GREENS,ground,calm,tint,near,street,lush,solid,LOOP,LEN,loopD,loopAt,parts,toWorld,toLocal,guest,green,falls,quiet,turning,lamps:guest.lamps,plants:guest.plants,more:[],made:false,site:null,
+const api={ISLE,shoreAt,nameAt,PLAN,TIERS,HOLES,R,HALL,SHAFT,TOP,PORTAL,LOOKS,HUES,GREENS,ground,calm,tint,near,street,lush,solid,LOOP,LEN,loopD,loopAt,parts,toWorld,toLocal,guest,green,falls,quiet,turning,lamps:guest.lamps,plants:guest.plants,more:[],made:false,site:null,
   WELL,LOW,inner:[...TIERS,...LOW].map(q=>[-q.x+.5,q.x-.5,q.y0,q.y1-.5,q.z0+.5,q.z1-.5]).concat([[-PORTAL.x+.5,PORTAL.x-.5,PORTAL.y0,PORTAL.y1-.5,PORTAL.z0,PORTAL.z1-7]]),
   kit:{BASE,GL,BRICK,PALE,DARK,BLUE,DEEP,SKYB,WHITE,YEL,merlon,parapet,daisies,flat,plant,heap,outline,arch,DIRS,canal,panel,spot:(x,y,z)=>[x,y+PLAN.y-ground(...PLAN.at,0),z],bed0:(a,b)=>{const[x,z]=toWorld(a,b);return ground(x,z,0)-PLAN.y}}};
 PLACES.list.babylon={

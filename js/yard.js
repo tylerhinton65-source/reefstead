@@ -167,7 +167,7 @@ I.bill={n:'Billboard',w:6.8,d:1.3,h:6.6,out:1,sea:1,stop:1,steep:1.8,gap:y=>y<2.
     k.to(.19,.03,s*2,.55,-.1,COR,0,PI/2,0,TAU,28);
     k.st([s*2,.5,-.1],[s*2,2.6,-.55],.06,STL,12)
   }
-  k.rb(6.8,3.62,.34,.08,0,4.5,.02,PET);
+  k.rb(6.76,3.58,.34,.08,0,4.5,.02,PET);
   // a frame round the screen, and a dark face for when the power is out
   k.bx(6.36,3.2,.04,0,4.5,.2,INK,0,0,0,0,21);
   for(const s of[-1,1]){k.rb(6.8,.2,.5,.06,0,4.5+s*1.71,.08,HUL);k.rb(.2,3.3,.5,.06,s*3.3,4.5,.08,HUL)}

@@ -318,6 +318,7 @@ function addItem(q){
   q.g=itemG(q.t);
   q.g.position.set(q.x,q.y,q.z);
   q.g.rotation.y=q.r;
+  FOOTING.fit(q);
   scene.add(q.g);
   OUTSIDE.stale();
   FARAWAY.stale();
@@ -336,6 +337,7 @@ function swapItem(q,to){
   q.g=itemG(q.t);
   q.g.position.set(q.x,q.y,q.z);
   q.g.rotation.y=q.r;
+  FOOTING.fit(q);
   scene.add(q.g);
   OUTSIDE.stale();
   FARAWAY.stale();
@@ -1183,11 +1185,11 @@ function aimItem(b,I,q){
       const{m,i,k}=c;
       let lx=x-i*CE,lz=z-k*CE;
       const lim=HALL(m.t)?1.15:2.12;
-      for(let d=0;d<4;d++){if(edge(m,i,k,d)=='open')continue;const e=DX[d]?hx:hz,al=lx*DX[d]+lz*DZ[d];if(al+e>lim){const o=lim-e-al;lx+=DX[d]*o;lz+=DZ[d]*o}}
+      for(let d=0;d<4;d++){if(edge(m,i,k,d)=='open')continue;const e=I.brim||(DX[d]?hx:hz),al=lx*DX[d]+lz*DZ[d];if(al+e>lim){const o=lim-e-al;lx+=DX[d]*o;lz+=DZ[d]*o}}
       x=i*CE+lx;
       z=k*CE+lz
     }
-    else if(y==null){const[l,a]=I.big?groundUnder(x,z,I.w,I.d,b.a,4):groundUnder(x,z,hx*2,hz*2);y=a+(I.big?.05:-.02);b.steep=a-l>(I.steep||I.legs||.8)}
+    else if(y==null){const[l,a]=I.big?groundUnder(x,z,I.w,I.d,b.a,4):groundUnder(x,z,hx*2,hz*2);y=I.root?l+(a-l)*.35:a+(I.big?.05:-.02);b.steep=a-l>(I.steep||I.legs||.8)}
     b.x=x;
     b.y=y;
     b.z=z;
@@ -1217,6 +1219,7 @@ function aimItem(b,I,q){
       if(o.t=='stairs'||ITEMS[o.t].lift?P.some(([X,Z])=>Math.hypot(X-o.x,Z-o.z)<1.42):P.some(([X,Z])=>inRect(o,X,Z))||pts(o).some(([X,Z])=>inRect(me,X,Z)))return'Something is in the way'
     }
     if(c&&P.some(([X,Z])=>!MONO.stand(cellAt(X,y+.3,Z)||c,X,Z,0)||!QUAY.stand(c.m,X,Z,0)||!SKY.holds(cellAt(X,y+.3,Z)?.m||c.m,X,Z)))return'Something is in the way';
+    if(c&&!SKY.roomy(c.m,I,x,z))return'Too close to the glass';
     if(c&&!I.flat){
       if(P.some(([X,Z])=>{
         const w=cellAt(X,y+.3,Z);
@@ -1523,6 +1526,7 @@ function partModel(t){
 // `size`: in dots, when it is shown bigger than in the menus
 function partThumb(t,size){
   const g=partModel(t);
+  const done=ITEMS[t]?.out&&FOOTING.bare(g);
   g.rotation.y=WALLS[t]?-.45:ITEMS[t]&&ITEMS[t].wall?-.3:.55;
   g.updateMatrixWorld(true);
   const bb=new T.Box3;
@@ -1531,5 +1535,7 @@ function partThumb(t,size){
   const c=bb.getCenter(new T.Vector3),s=bb.getSize(new T.Vector3),z=Math.max(s.y*.62,s.x*.42)*1.08,k=new T.PerspectiveCamera(22,1.26,.1,300);
   k.position.set(c.x,c.y+z*1.9,c.z+z*5.4);
   k.lookAt(c);
-  return snap(g,k,{size,ground:0xb8b0a0,hemi:1.5,sun:0xfff4e0,bright:2.2,from:[5,8,7]})
+  const pic=snap(g,k,{size,ground:0xb8b0a0,hemi:1.5,sun:0xfff4e0,bright:2.2,from:[5,8,7]});
+  if(done)done();
+  return pic
 }

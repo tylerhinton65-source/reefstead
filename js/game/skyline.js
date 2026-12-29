@@ -104,6 +104,8 @@ function stand(m,x,z){
   return out(m,u,v)>-.6-(SKYP(m.t).pad||0)&&lane(m,x,z,.58,SKYP(m.t).soft?.2:1,/door/)
 }
 const holds=(m,x,z)=>!SKYP(m.t)||floor(m,x,z,SKYP(m.t).soft?.14:.4)&&!(m.plan&&HOMES.hit(m,...own(m,x,z),.01));
+// something with a top wider than its foot (`brim`) needs that much room to the glass
+const roomy=(m,I,x,z)=>!I.brim||!SKYP(m.t)||floor(m,x,z,I.brim);
 // the great glass bowl of the dome, and the pyramid, from outside
 function bowl(x,y,z){
   for(const m of base.m)if(SKYP(m.t)?.soft){
@@ -369,7 +371,10 @@ const SLIM={bar7:['bar3','barc'],clothes7:['clothes1','shclo'],books7:['books1',
 function layout(m,id){
   const s=SKYP(m.t),L=[],put=(o,ang,r,u0,list)=>{
     for(const[t,a,b,q,crop]of list){
-      const R=r+b,u=u0+S1(ang)*R+C1(ang)*a,v=C1(ang)*R-S1(ang)*a,[x,z]=world(o,u,v);
+      const at=R=>world(o,u0+S1(ang)*R+C1(ang)*a,C1(ang)*R-S1(ang)*a);
+      let R=r+b,[x,z]=at(R);
+      // a parasol moves in until its top is clear of the glass
+      for(let n=0;n<14&&!roomy(o,ITEMS[t],x,z);n++)[x,z]=at(R-=.1);
       L.push([o,t,x,z,ang+q+(o.r%2?H:0),crop||0])
     }
   };
@@ -691,5 +696,5 @@ function sample(g,t,ghost){
   o.position.set(GARDEN[0],0,GARDEN[1]);
   g.add(o)
 }
-return{gap:(m,x,z)=>out(m,...own(m,x,z)),inWall,lane,THEME,GLASS,windows,fill,planned,themes,port,ports,face,solid,stand,holds,bowl,water,fit,spans,liftAt,lifts,isLift,fits,tall,topOf,grow,raise,above,spec,stacks,walls,furnish,aimLift,go,ask,levelOf,doorOf,ride:ride1,step,held,sample,mid,own,post,world,has}
+return{gap:(m,x,z)=>out(m,...own(m,x,z)),inWall,roomy,lane,THEME,GLASS,windows,fill,planned,themes,port,ports,face,solid,stand,holds,bowl,water,fit,spans,liftAt,lifts,isLift,fits,tall,topOf,grow,raise,above,spec,stacks,walls,furnish,aimLift,go,ask,levelOf,doorOf,ride:ride1,step,held,sample,mid,own,post,world,has}
 })();

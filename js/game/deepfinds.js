@@ -20,7 +20,7 @@ ITEMS.capout={n:'Lantern willow',w:2.6,d:2.6,h:4.4,out:1,sea:1,free:1,glow:{at:[
   WILLOWS.hang(k,m,coarse?.5:.85,coarse?5:9,1.1);
   k.lamps.push([0,2.35,0,'#8fffe8',7])
 }};
-ITEMS.gemout={n:'Crystal cluster',w:2.4,d:2.4,h:3,out:1,sea:1,free:1,glow:{at:[0,1.4,0],r:7.5,c:0},mk(k){
+ITEMS.gemout={n:'Crystal cluster',w:2.4,d:2.4,h:3,out:1,root:1,sea:1,free:1,glow:{at:[0,1.4,0],r:7.5,c:0},mk(k){
   cluster(k,11,3,1.25);
   k.lamp(0,.9,.2,'#a8d8ff',6)
 }};

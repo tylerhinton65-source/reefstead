@@ -74,7 +74,7 @@ ITEMS.oxygen={n:'Oxygen generator',w:1.8,d:1.15,h:2.3,out:1,mk(k){
   // the head over it all, and a round chimney the air leaves by
   k.rb(1.68,.18,.9,.085,0,2.13,-.06,HEAD,0,0,15);
   k.bx(1.36,.016,.012,0,2.045,.392,AQUA,.95,0,0,0,5);
-  k.la([[.25,2.2],[.25,2.235],[.23,2.25],[.19,2.25],[.19,2.22],[0,2.22]],0,0,-.06,STEEL,0,30,2);
+  k.la([[.25,2.2],[.25,2.235],[.23,2.25],[.19,2.25],[.19,2.226],[0,2.226]],0,0,-.06,STEEL,0,30,2);
   // the glass: a glowing heart with a brass coil round it
   collar(k,0,O.y0-.04,O.z,O.r,1);
   collar(k,0,O.y1+.04,O.z,O.r,-1);

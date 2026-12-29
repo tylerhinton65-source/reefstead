@@ -258,7 +258,7 @@ function tell(k,tapped){
   if(!k)return info.replaceChildren(IDLE());
   const n=document.createElement('b'),t=document.createElement('span');
   n.textContent=PN(k);
-  t.textContent=BLURBS[k]||'';
+  t.textContent=BLURBS[k]||BLURBS[PIECES[k]?.was]||''; // a furnished dome says what its square room said
   info.replaceChildren(...(no?[LOCKS.badge()]:[]),n,t);
   if(!no&&!short.length)return;
   const s=document.createElement('em');

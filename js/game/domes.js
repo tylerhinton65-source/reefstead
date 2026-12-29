@@ -107,7 +107,8 @@ function crack(m,i,k,d){
 
 /* ---- one piece of furniture in your hand: near the wall it backs up against it, further in it stands as you like ---- */
 function snap(m,I,x,z,turn,free){
-  const[X,Z]=SKY.mid(m),q=turn*PI/4,C=Math.abs(Math.cos(q)),S=Math.abs(Math.sin(q)),w=C*I.w+S*I.d,d=S*I.w+C*I.d,most=reach(m,w,d);
+  const[X,Z]=SKY.mid(m),q=turn*PI/4,C=Math.abs(Math.cos(q)),S=Math.abs(Math.sin(q)),w=C*I.w+S*I.d,d=S*I.w+C*I.d,
+    most=I.brim?SKYP(m.t).R-EDGE-I.brim:reach(m,w,d);
   let r=Math.hypot(x-X,z-Z),a=Math.atan2(x-X,z-Z);
   if(!I.flat&&r>most-.7){
     a=Math.round(a*72/PI)*PI/72;
@@ -115,6 +116,7 @@ function snap(m,I,x,z,turn,free){
   }
   const c=Math.cos(free),s=Math.sin(free),
     far=r=>Math.max(...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([u,v])=>Math.hypot(Math.sin(a)*r+u*I.w/2*c+v*I.d/2*s,Math.cos(a)*r-u*I.w/2*s+v*I.d/2*c)));
+  if(I.brim)r=Math.min(r,most);
   while(r>0&&far(r)>SKYP(m.t).R-EDGE-.02)r=Math.max(0,r-.1);
   return{x:X+Math.sin(a)*r,z:Z+Math.cos(a)*r,a:free}
 }
