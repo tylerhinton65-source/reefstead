@@ -445,7 +445,7 @@ function step(dt){
       ride:scooterOut()&&!D.sub&&!FILM.on?D.v.length()/PACE.scooter[1]:0,
       day,
       region:WILDS.region||"home",
-      ring:Math.min(dw("ring"),MAGPIE.hum()),
+      ring:Math.min(dw("ring"),MAGPIE.hum(),SEAL.hum()),
       cave:UNDER.deep?0:dw("cave"),
       lair:UNDER.deep, // the caves have a song of their own
       fall:UNDER.fall(),
@@ -456,6 +456,7 @@ function step(dt){
   {const q=D.on&&!ride&&!D.in&&!menuUp&&!FILM.on,e=PLACES.tick(q?D.p:{x:cam.position.x,y:1e4,z:cam.position.z},t);if(e)placeCard(e)}
   VEIL.step(dt,t);
   RUINS.step(dt,t);
+  SEAL.step(dt);
   MAGPIE.step(dt,t);
   PAINTED.step();
   CHIMES.step(dt,t);

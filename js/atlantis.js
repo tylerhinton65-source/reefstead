@@ -508,8 +508,11 @@ function*skinOf(f,a,b,st){
 }
 
 /* ---------- the hall under the temple ---------- */
+// the forecourt of the sealed door (js/sealed.js), dug into both terraces on the side of the giant: half its width, from where to where, floor, ceiling
+const GATE={w:6.5,z0:21.5,z1:37,y0:3,y1:17.7};
+const inGate=(X,Y,Z)=>Z<-GATE.z0&&Z>-GATE.z1&&Math.abs(X)<GATE.w&&Y<GATE.y1&&Y>GATE.y0-1;
 const HALL={r:23,o:4.4,w:3.4,h:7.6}; // how wide the hall, the opening over it and its two doors are, and how high the doors
-const inHall=(X,Y,Z)=>{const y=Y-PLAN.t1[1],r=Math.hypot(X,Z);return y>0&&(r<HALL.r-.3&&y<8.2||r<HALL.o||Math.abs(Z)<HALL.w&&y<HALL.h-.8&&r>20)};
+const inHall=(X,Y,Z)=>{if(inGate(X,Y,Z))return true;const y=Y-PLAN.t1[1],r=Math.hypot(X,Z);return y>0&&(r<HALL.r-.3&&y<8.2||r<HALL.o||Math.abs(Z)<HALL.w&&y<HALL.h-.8&&r>20)};
 // a round-headed passage seen from inside, len long, from z=0 on
 function vault(k,w,h,len,c=STONE){
   const P=[[-w,0],[-w,h-w]],p=[],n=[],u=[],ix=[],m=small?8:16;let run=0;
@@ -530,18 +533,18 @@ function mural(k,R,id){
   k.add(new T.TorusGeometry(R,.16,6,small?24:48),GOLD,0,null,43)
 }
 function hall(k,Y1,Y2,Y3,R2,sg){
-  const R=HALL.r,seg=sg,W=HALL.w,H=HALL.h,side=a=>Math.abs(Math.abs(angle(a))-PI/2);
-  put(k,ringTop(0,R2,Y1+.01,seg),STONE,44);
-  put(k,sweep([[R,Y1+8.1],[R,Y1+H+.6],[R,Y1]],0,TAU,seg,{skip:(a,t,i,j)=>j==1&&side(a)<.17}),STONE,40);
+  const R=HALL.r,seg=sg,W=HALL.w,H=HALL.h,side=a=>Math.abs(Math.abs(angle(a))-PI/2),back=a=>PI-Math.abs(angle(a));
+  put(k,ringTop(0,R,Y1+.01,seg),STONE,44);put(k,ringTop(R,R2,Y1+.01,seg,-2.5,2.5),STONE,44);
+  put(k,sweep([[R,Y1+8.1],[R,Y1+H+.6],[R,Y1]],0,TAU,seg,{skip:(a,t,i,j)=>j==1&&(side(a)<.17||back(a)<.27)}),STONE,40);
   put(k,sweep([[HALL.o,Y2-1],[13.6,Y2-1.3],[14.4,Y2-2.1],[19.6,Y2-2.1],[20.2,Y1+8.1],[R,Y1+8.1]],0,TAU,seg),PALE,47);
   put(k,sweep([[14.38,Y2-1.35],[14.38,Y2-2.05]].reverse(),0,TAU,seg,{band:1}),GOLD,42);
-  put(k,sweep([[R-.04,Y1+8.05],[R-.04,Y1+7]],0,TAU,seg,{band:1,skip:a=>side(a)<.17}),GOLD,42);
+  put(k,sweep([[R-.04,Y1+8.05],[R-.04,Y1+7]],0,TAU,seg,{band:1,skip:a=>side(a)<.17||back(a)<.27}),GOLD,42);
   // the round opening, with a golden rim above and below
   put(k,sweep([[HALL.o,Y3],[HALL.o,Y2-1]],0,TAU,seg),STONE,40);
   for(const[y,r]of[[Y3+.05,.3],[Y2-1,.22]])k.add(new T.TorusGeometry(HALL.o+.1,r,8,small?32:64),GOLD,0,k.m(0,y,0,PI/2),43);
   for(let i=0;i<12;i++){const a=(i+.5)/12*TAU;column(k,S(a)*17,Y1,C(a)*17,.72,Y2-2.1-Y1,{ry:a})}
   // pictures on the wall between the columns
-  for(let i=0;i<12;i++){const a=i/12*TAU;if(side(a)<.3||i%6==1||i%6==5)continue;k.at(S(a)*(R-.12),Y1+3.9,C(a)*(R-.12),a+PI,()=>mural(k,2.3,i%4))}
+  for(let i=0;i<12;i++){const a=i/12*TAU;if(side(a)<.3||i%6==1||i%6==5||i==6)continue;k.at(S(a)*(R-.12),Y1+3.9,C(a)*(R-.12),a+PI,()=>mural(k,2.3,i%4))}
   // under the opening: a round basin with crystals, where the light comes down
   put(k,sweep([[4.6,0],[4.6,.3],[4.1,.3],[4.1,.6],[3.6,.6],[3.6,1.05],[3.2,1.05],[3.1,.6],[0,.6]],0,TAU,small?24:48),PALE,47,0,Y1,0);
   k.add(new T.TorusGeometry(3.4,.13,6,small?24:48),GOLD,0,k.m(0,Y1+1.07,0,PI/2),43);
@@ -837,10 +840,11 @@ function*things(open){
   // three golden dolphins leap out of the basin
   for(let i=0;i<3;i++){const a=i/3*TAU+.5;leap(k,S(a)*3,Y1+3.5,C(a)*3,a-PI/2,1.1,Y1+.95)}
   for(const[i,a]of[[0,1],[1,5],[2,7],[3,11]].map(([i,q])=>[i,q/12*TAU]))face(k,S(a)*20.6,Y1,C(a)*20.6,a+PI,1.35,i%2);
-  throne(k,0,Y1,-13.2);model(k,0,Y1,12.6);
-  for(const s of[-1,1]){chest(k,s*5.4,Y1,-13.6,-s*.5);chest(k,s*7.6,Y1,-16.2,-s*.9)}
+  // the throne looks across the basin at the sealed door
+  within(k,frame(0,0,0,PI),()=>{throne(k,0,Y1,-13.2);for(const s of[-1,1]){chest(k,s*5.4,Y1,-13.6,-s*.5);chest(k,s*7.6,Y1,-16.2,-s*.9)}});
+  model(k,-9.2,Y1,-8.6);
   for(let i=0;i<8;i++){const a=(i+.5)/8*TAU;lantern(k,S(a)*11,Y2-1.25,C(a)*11,1.7+(i%2)*.8)}
-  for(const[a,n]of[[.34,4],[-.34,3],[2.8,3],[-2.8,4],[1.02,2],[-2.1,2]])for(let i=0;i<n;i++)jar(k,S(a+i*.055)*(21.6-i%2*.9),Y1,C(a+i*.055)*(21.6-i%2*.9),.8+hash(i,a)*.5,i+Math.round(a*9)+30,i==2);
+  for(const[a,n]of[[.34,4],[-.34,3],[2.74,3],[-2.8,4],[1.02,2],[-2.1,2]])for(let i=0;i<n;i++)jar(k,S(a+i*.055)*(21.6-i%2*.9),Y1,C(a+i*.055)*(21.6-i%2*.9),.8+hash(i,a)*.5,i+Math.round(a*9)+30,i==2);
   yield part;
   [k,part]=open('temple things',[0,24,0],16,120);
   // on the temple floor: a ring of light, four dolphins on stands, golden bowls and gifts
@@ -901,7 +905,7 @@ function*parts(low){
         if(i%2)shard(k,0,.55,-.25,.3,1.5,.1*(hash(i,1)-.5),.2*(hash(i,2)-.5))
       })
     }
-    note((X,Y,Z)=>Y<y1&&X*X+Z*Z<R*R&&!(up&&inHall(X,Y,Z)),-R,R,-R,R)
+    note((X,Y,Z)=>Y<y1&&X*X+Z*Z<R*R&&!(up?inHall(X,Y,Z):inGate(X,Y,Z)),-R,R,-R,R)
   }
   put(k,ringTop(R2-1,R1-.6,Y1,sg),STONE,44);put(k,ringTop(R3-1,R2-.6,Y2,sg),STONE,44);
   // lines of light run from ring to ring: round the foot of the temple, and round the edge of each terrace
@@ -1161,7 +1165,7 @@ const api={
   kit:{lend,feel,GRID,skinOf,handD,bustParts,smin,smax,ell,lim,vault,T,PI,TAU,S,C,mix,cl,ss,hash,n3,STONE,PALE,DARK,GOLD,AQUA,EMBER,GLOW,frame,within,note,post,block,bar,geom,hewn,sweep,archWall,ringTop,put,tone,blk,column,fallen,rubble,
     lamp,grow,mark,shard,brazier,light,glowRing,arched,bandRing,cornice,tower,mural,stand,jar,chest,scrolls,lantern,throne,planet,telescope,tilt,crown,dolphinG,stairs,angle:a=>angle(a)},
   giant:{bodyD,headD,handD,skinOf,smin,lim,ell,HAND}, // js/monuments.js builds him again, whole and smaller
-  PLAN,ground,near,calm,street,roofed,lush,solid,parts,toWorld,toLocal,lamps,plants,domes,made:false,site:null,hid:false,clear:1,
+  PLAN,GATE,ground,near,calm,street,roofed,lush,solid,parts,toWorld,toLocal,lamps,plants,domes,made:false,site:null,hid:false,clear:1,
   // the heart of the city, high in the temple
   heart:[0,PLAN.pod[1]+8.5,0],
   // the golden globe over the observatory: where, and how wide

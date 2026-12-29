@@ -59,6 +59,13 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     RUINS.go();go(1);
     return{frames,worst:Math.round(worst),wall:+wall.toFixed(1),fail:!RUINS.made?'the city was never finished':!shut?'the shortcut shows outside dev mode':!open?'no shortcut in dev mode':Math.hypot(at[0]-2,at[1]-168)>6?'the shortcut went to '+at:wall<58?'swam through the terrace':shutOut.length?'could not swim into '+shutOut:lights()!=n0?'the number of lights changed':0}`);
   // the galleon: made a little at a time, wood you can't swim through, a way into every deck, and a relic that opens the everlights
+  await run('atlantis sealed door',`const was=F.dump(),wrong=[],A=ATLANTIS;SEAL.go();for(let i=0;i<4000&&!RUINS.made;i++){SEAL.go();F.step(1/30)}
+    const free=(x,y,z)=>!A.solid(...SEALED.toWorld(x,y,z)),want=(ok,t)=>{if(!ok)wrong.push(t)};
+    // from the hall down the stair to the door, and not through it, nor through the floor
+    for(const p of[[0,11,16],[0,11,22],[0,10.5,25],[0,8,29],[0,5,33],[0,9,35.4],[4,12,34]])want(free(...p),'in the way at '+p);
+    for(const p of[[0,9.7,36.6],[0,9.7,37.4],[0,8,22.4],[6,11,22.3],[7,9,30],[0,17.9,30],[0,2.5,34]])want(!free(...p),'a hole at '+p);
+    SEAL.go();F.step(1/30);want(SEAL.hum()<14,'no hum at the door: '+SEAL.hum());F.draw();
+    F.load(was);if(wrong.length)throw Error(wrong.join('; '));return{fail:0}`);
   await run('atlantis walls',`const was=F.dump(),A=ATLANTIS,P=A.PLAN,keep=b=>{const[X,Z]=A.toWorld(b[0],b[1]);D.on=true;D.in=false;D.boat=false;D.p.set(X,P.y+b[2]+4,Z);D.v.set(0,0,0);F.G.air=99};
     for(let i=0;i<4000&&!RUINS.made;i++){keep(P.palace);F.step(1/30)}
     let bad=0,near=99;for(const b of[P.palace,P.library])for(let i=0;i<400;i++){keep(b);F.step(1/20);if(i>60)for(const q of[...SWIMMERS.pod.L,...SWIMMERS.sharks])if(q.on){near=Math.min(near,q.p.distanceTo(D.p));if(A.solid(q.p.x,q.p.y,q.p.z))bad++}}
