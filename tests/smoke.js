@@ -1507,20 +1507,21 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       want(S.files.length==2&&/zip$/.test(S.files[0][0])&&/jpg$/.test(S.files[1][0])&&S.files.every(f=>f[1]>2e4),'the files are wrong: '+S.files);for(const k of Object.keys(localStorage).filter(k=>/^fathom-game-/.test(k)))want(!/"boat":1/.test(localStorage[k])||S.was.includes(k),'a place for a picture was saved as '+k);
       want(!SHOTS.on&&!SHOTS.wide&&!STILLS.busy,'it did not end');if(F.FILM.on)F.FILM.stop();want(base.m.length==0&&F.G.res.iron==S.iron&&D.p.distanceTo(S.x)<1,'your own game did not come back: '+D.p.distanceTo(S.x));
       return{fail:wrong.join(', ')}`)
-    // upright clips: R opens the list, two are filmed into one file, one that breaks is skipped, and your own game comes back. No save is written
+    // upright clips: R opens the list, two are filmed into one file, one that breaks half way is filmed again whole, one that always breaks is skipped, and your own game comes back. No save is written
     await run('upright clips',`SAVES.resume();F.load({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:7}});F.podOut();go(.2);SAVES.write();
       const key=c=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true})),saves=()=>Object.keys(localStorage).filter(k=>/^fathom-game-/.test(k)).sort().map(k=>k+localStorage[k].replace(/"at":\\d+/,'')).join(); // the time of a save may differ, nothing else
       const S=window.CLIP={x:D.p.clone(),iron:F.G.res.iron,stored:'',saves,files:[],save:SHOTS.save,camera:SHOTS.camera,n:{},wrong:[]},want=(ok,t)=>ok||S.wrong.push(t);
       want(CLIPS.LIST.length>50&&new Set(CLIPS.LIST.map(s=>s.id)).size==CLIPS.LIST.length,'two clips with one id, or some are gone');
       key('F8');key('KeyR');want(CLIPS.open&&!document.getElementById('clips').hidden,'R does not open the list');key('Escape');want(!CLIPS.open&&F.FILM.on,'Escape does not close it');
       SHOTS.save=(b,n)=>S.files.push([n,b.size,b.marks]);
-      SHOTS.camera=async(rate,w,h)=>{const q={size:0,n:0,enc:{close(){}},async take(){q.n++;S.shape=[w,h,cam.aspect]},async keep(){q.kept=q.n},async done(m){if(q.kept!=q.n)S.wrong.push('the last clip was not kept');const b=new Blob(['x']);b.marks=m;return b}};return q};
+      SHOTS.camera=async(rate,w,h)=>{const q={size:0,n:0,enc:{close(){}},async take(){q.n++;S.shape=[w,h,cam.aspect]},async keep(){q.kept=q.n},back(){S.backs=(S.backs||0)+1;q.n=q.kept||0},async done(m){if(q.kept!=q.n)S.wrong.push('the last clip was not kept');const b=new Blob(['x']);b.marks=m;return b}};return q};
       const L=['lionfish','grouper'].map(id=>Object.assign(Object.create(CLIPS.LIST.find(s=>s.id==id)),{sec:.1,px:.2}));L.splice(1,0,{name:'broken',id:'broken',sec:1,loose:1,async set(){throw Error('on purpose, for this test')},pose(){}});
+      let hic=0;const lf=CLIPS.LIST.find(s=>s.id=='lionfish');L.splice(1,0,Object.assign(Object.create(lf),{id:'hiccup',name:'hiccup',sec:.1,px:.2,each(t){if(t>.04&&!hic++)throw Error('half way, once, for this test');return lf.each.call(this,t)}}));
       S.stored=saves();const say=console.error;console.error=()=>{};S.done=CLIPS.take(L,'test').then(r=>{S.r=r}).catch(e=>S.wrong.push(e.message)).finally(()=>{console.error=say});return{}`);
     await p.evaluate('window.CLIP&&CLIP.done');
     await run('upright clips put your game back',`const S=window.CLIP,{wrong}=S,want=(ok,t)=>ok||wrong.push(t);SHOTS.save=S.save;SHOTS.camera=S.camera;
-      want(S.r&&S.r.done.join()=='lionfish,grouper'&&S.r.failed.join()=='broken','the wrong ones were filmed: '+JSON.stringify(S.r));
-      want(S.files.length==1&&S.files[0][2]&&S.files[0][2].map(m=>m[0]).join()=='lionfish,grouper','the file is wrong: '+JSON.stringify(S.files));want(S.shape&&S.shape[0]==1080&&S.shape[1]==1920&&Math.abs(S.shape[2]-.5625)<.01,'not upright: '+S.shape);
+      want(S.r&&S.r.done.join()=='lionfish,grouper,hiccup'&&S.r.failed.join()=='broken','the wrong ones were filmed: '+JSON.stringify(S.r));
+      want(S.files.length==1&&S.files[0][2]&&S.files[0][2].map(m=>m[0]).join()=='lionfish,grouper,hiccup'&&S.files[0][2].every(m=>m[2]-m[1]==6)&&S.backs>=2,'the file is wrong: '+JSON.stringify(S.files));want(S.shape&&S.shape[0]==1080&&S.shape[1]==1920&&Math.abs(S.shape[2]-.5625)<.01,'not upright: '+S.shape);
       {const a=S.stored,b=S.saves();let i=0;while(i<a.length&&a[i]==b[i])i++;want(a==b,'something was saved while filming: '+a.slice(i-60,i+60)+' became '+b.slice(i-60,i+60))};want(!SHOTS.on&&!SHOTS.tall&&!CLIPS.busy,'it did not end');if(F.FILM.on)F.FILM.stop();go(.1);
       want(base.m.length==0&&F.G.res.iron==S.iron&&D.p.distanceTo(S.x)<1,'your own game did not come back');want(cam.aspect>1,'the picture stayed upright');
       return{fail:wrong.join(', ')}`)
