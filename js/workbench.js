@@ -26,6 +26,8 @@ ROOMS.ITEMS.workbench={n:'Workbench',w:1.7,d:.8,h:2.05,power:0,act:'Use the work
   board(k,1.66,.86,.03,0,1.44,-.33,'#23505e',0,.012);
   k.rb(1.7,.05,.2,.015,0,1.93,-.26,DARK,0,0,2);
   k.bx(1.5,.014,.05,0,1.9,-.22,'#fff0c9',.95);
+  // two posts carry the wall and the light
+  for(const s of[-1,1])k.rb(.05,1.05,.035,.01,s*.76,1.42,-.36,DARK,0,0,2);
   k.fine(()=>{
     // wrench
     k.rb(.035,.3,.02,.008,-.66,1.45,-.3,STEEL,0,0,2);

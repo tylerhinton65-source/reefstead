@@ -1,7 +1,7 @@
 /* ---------- A moray eel, the front of it ----------
    Only what comes out of its hole: from the nose at z = .62 back to z = -1.15, where it stays open, because that end never
    leaves the hole. MORAYKIT.build(hi) gives {body, jaw}; the jaw turns on GAPE [height, z]. It moves with the fish effect.
-   MORAYKIT.homes(hi) gives the two homes made for it: {jar, pipe}, each with the opening at the origin, facing +z. */
+   MORAYKIT.homes(hi) gives the homes made for it: {jar, pipe, barrel, helmet, den}, each with the opening at the origin, facing +z. */
 const MORAYKIT=(()=>{
 const T=THREE,{Kit}=MODELS,{sheet,nz}=CREATURES,PI=Math.PI,TAU=PI*2,K=c=>new T.Color(c),GAPE=[-.022,.385];
 const GOLD=K('#c99a44'),PALE=K('#ecd294'),DARK=K('#2c1a0e'),GUM=K('#c98a78'),THROAT=K('#3a1412');
@@ -125,6 +125,86 @@ function homes(hi){
     const a=(i+.5)/8*TAU;
     pipe.sp(.028,Math.sin(a)*.31,Math.cos(a)*.31,.008,'#5d3a24',0,1,1,.8,hi?8:5)
   }
-  return{jar,pipe}
+  /* ---- three more, for places where nothing else would hide it ---- */
+  const barrel=new Kit,helmet=new Kit,den=new Kit;
+  // a ring of points at each step along the hole, moved about by f(angle, z, radius)
+  const lumpy=(k,P,m,f,col,kind)=>sheet(k,hi?72:20,m,(u,v)=>{
+    const s=v*(P.length-1),i=Math.min(P.length-2,Math.floor(s)),t=s-i,a=u*TAU;
+    return f(a,mix(P[i][1],P[i+1][1],t),mix(P[i][0],P[i+1][0],t),v)
+  },col,kind,0,true);
+  // a big barrel: staves, iron hoops, and a lid with a hole broken in it
+  const OAK=K('#7d5a38'),WET=K('#43301f'),IRON=K('#4a3a32'),plank=x=>Math.floor(x/.125+40),STAVES=20;
+  const jag=a=>.2+.05*nz(plank(Math.sin(a)*.2)*3.7+2,9)+.02*nz(a*4+3,5);
+  lumpy(barrel,[[0,-1.9],[.36,-.09],[0,-.09],[0,-.045],[1,-.045],[1,.03],[1.1,.03],[1.11,-.02],[1.22,-.35],[1.3,-.95],[1.22,-1.55],[1.1,-1.99],[0,-1.99]],hi?120:42,(a,z,r,v)=>{
+    const i=v*12;
+    if(i>=1&&i<2)r=mix(.36,jag(a),i-1);
+    else if(i>=2&&i<=3)r=jag(a);
+    else if(i>3&&i<4)r=mix(jag(a),.36,i-3);
+    else if(i>=4)r*=.36;
+    if(i>6&&i<11){
+      const f=a/TAU*STAVES;
+      r-=.014*Math.pow(Math.abs(2*(f-Math.floor(f))-1),10)
+    }
+    return[Math.sin(a)*r,Math.cos(a)*r,z]
+  },(u,v,x,y,z)=>{
+    const i=v*12,r=Math.hypot(x,y);
+    if(i<2)return K('#1c130c');
+    const lid=i<4.2,id=lid?plank(x):Math.floor(u*STAVES)+60,c=OAK.clone().lerp(WET,.7*nz(id*5.3,3)+.25*nz(lid?y*24:z*20,id*3+(lid?x:u)*30));
+    if(lid){
+      const f=x/.125+40;
+      c.lerp(K('#1c130c'),.8*ss(.46,.5,Math.abs(f-Math.floor(f)-.5)))
+    }else for(const h of[-.13,-.6,-1.35])c.lerp(IRON.clone().lerp(K('#8a4a2a'),nz(u*40,h*9)),ss(.04,.03,Math.abs(z-h)));
+    return c.lerp(MOSS,.7*ss(.5,.75,nz(x*4+7,z*4+y*3))*ss(-.05,.3,y))
+  },0);
+  for(const h of[-.13,-.6,-1.35])barrel.to(.36*mix(1.13,1.27,ss(-.1,-.6,h)*ss(-1.99,-1.1,h))+.004,.012,0,0,h,'#54382a',0,0,0,TAU,hi?48:18);
+  // a copper diving helmet from long ago, with its front window swung open. It leans on a mossy rock, which hides the rest of the eel
+  const COPPER=K('#b5673a'),GREEN=K('#5fae98'),BRASS=K('#c79a45'),R0=.42;
+  const metal=(x,y,z)=>COPPER.clone().multiplyScalar(.75+.4*nz(x*6+4,z*6+y*5)).lerp(GREEN,.85*ss(.45,.68,nz(x*5+y*3+12,z*5+8)));
+  turned(helmet,[[0,-.8],[.26,-.4],[.165,-.06],[.165,.05],[.225,.05],[.235,.03],[.235,-.02]],(u,v,x,y,z)=>v<.45?K('#17110d'):BRASS.clone().lerp(GREEN,.5*ss(.5,.7,nz(u*9,z*20+3))),21,hi?48:20);
+  const ball=[];
+  for(let i=0;i<=16;i++){
+    const a=mix(.55,2.75,i/16);
+    ball.push([Math.sin(a)*R0,Math.cos(a)*R0-.36])
+  }
+  turned(helmet,ball,(u,v,x,y,z)=>metal(x,y,z),21,hi?60:18);
+  for(let i=0;i<8;i++)helmet.sp(.017,Math.sin(i/8*TAU+.2)*.2,Math.cos(i/8*TAU+.2)*.2,.052,'#e0bb6a',0,1,1,.7,hi?8:5);
+  for(const s of[1,-1]){
+    // side windows, dark, with a cross of brass
+    helmet.at(s*.375,.05,-.36,s*PI/2,()=>{
+      helmet.sp(.13,0,0,.02,'#12262c',.1,1,1,.3,hi?18:9);
+      helmet.to(.135,.024,0,0,.035,'#c79a45',0,0,0,TAU,hi?28:12);
+      helmet.st([-.12,0,.06],[.12,0,.06],.012,'#c79a45',6);
+      helmet.st([0,-.12,.06],[0,.12,.06],.012,'#c79a45',6)
+    })
+  }
+  // the window it opened, on its hinge
+  helmet.at(-.27,0,.05,-1.9,()=>{
+    helmet.to(.17,.026,-.2,0,0,'#c79a45',0,0,0,TAU,hi?32:14);
+    helmet.sp(.16,-.2,0,0,'#9cc9cf',.05,1,1,.12,hi?18:9)
+  });
+  helmet.st([.0,.4,-.36],[0,.49,-.36],.04,'#c79a45',hi?10:6);
+  const boulder=(k,B,o)=>sheet(k,hi?56:16,hi?40:12,(u,v)=>{
+    const a=u*TAU,b=v*PI,x=Math.sin(b)*Math.sin(a),y=Math.cos(b),z=Math.sin(b)*Math.cos(a),q=.8+.42*nz(x*1.7+o,z*1.7+y*1.3+o*2)+.1*nz(x*6+o,z*6+y*5);
+    return[B[0]+x*q*B[3],B[1]+y*q*B[4],B[2]+z*q*B[5]]
+  },(u,v,x,y,z)=>B[6].clone().multiplyScalar(.7+.55*nz(x*5+o,z*5+y*6)).lerp(MOSS,.75*ss(.42,.7,nz(x*2.6+o,z*2.6+3))*ss(-.2,.35,y)),8,0,false);
+  boulder(helmet,[.1,-.02,-1.5,.95,.72,1.02,K('#77706a')],7);
+  boulder(helmet,[-.8,-.25,-1,.4,.36,.42,K('#6e6862')],21);
+  // a black lava rock with a hole in it, a rim of orange crust, and little tubes growing on top
+  const LAVA=K('#3a3233'),CRUST=K('#e0793a'),r1=[[0,-2.2],[.19,-.6],[.18,-.08],[.215,-.01],[.33,.0],[.62,-.14],[.92,-.5],[1.08,-1],[1.02,-1.6],[.75,-2.1],[.3,-2.4],[0,-2.45]];
+  lumpy(den,r1,hi?110:34,(a,z,r,v)=>{
+    const i=v*11,x=Math.sin(a),y=Math.cos(a),k=ss(3,6,i),q=1+k*(.55*nz(x*1.6+31,y*1.6+z*1.4+20)-.22)+(.12*k+.05*ss(2,3,i))*(nz(x*5+z*3+8,y*5+z*4+2)-.5);
+    return[x*r*q*1.1,y*r*q*.86,z+k*.12*(nz(x*3+5,y*3+9)-.5)]
+  },(u,v,x,y,z)=>{
+    if(v<2.3/11)return K('#120d0d');
+    const c=LAVA.clone().multiplyScalar(.7+.7*nz(x*6+3,z*6+y*7)),r=Math.hypot(x,y);
+    c.lerp(CRUST,.8*ss(.42,.24,r+.16*(nz(u*14,z*9)-.5)));
+    return c.lerp(K('#8a3f52'),.7*ss(.55,.72,nz(x*3+50,z*3+y*2)))
+  },8);
+  for(let i=0;i<9;i++){
+    const x=.42+.42*Math.sin(i*2.4),z=-.75-.35*Math.cos(i*1.7),h=.16+.05*(i%4),r=.035+.008*(i%3);
+    den.st([x,.55,z],[x+.05*Math.sin(i),.82+h,z+.04],r,'#ff9a3d',hi?10:6);
+    den.sp(r*.72,x+.05*Math.sin(i),.822+h,z+.04,'#5a2410',0,1,.25,1,hi?10:6)
+  }
+  return{jar,pipe,barrel,helmet,den}
 }
 return{build,homes,GAPE}})();
