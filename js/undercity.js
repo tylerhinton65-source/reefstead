@@ -70,12 +70,12 @@ function railing(k,R,y,a0,a1,skip,bare){ // bare: somebody else says what is sol
   if(!bare)wallRing(R,.5,y-.2,y+1.5,a0,a1,skip&&(a=>skip(a0+(Math.floor((angle(a-(a0+a1)/2)+(a1-a0)/2)/da)+.5)*da)))
 }
 function tree(k,x,y,z,s,id){
-  k.st([x,y,z],[x+.2*s,y+2.2*s,z],.16*s,'#7a5a3c',lo?4:7);
+  k.st([x,y,z],[x+.2*s,y+3.2*s,z],.16*s,'#7a5a3c',lo?4:7);
   const n=lo?6:18;
   for(let i=0;i<n;i++){
     const a=i*2.4,h=(i+.5)/n,r=S(h*PI)*1.45*s,g=new T.IcosahedronGeometry((lo?1:.66+hash(i,id)*.35)*s,lo?0:2),p=g.attributes.position;
     for(let j=0;j<p.count;j++){const f=.74+.5*n3(p.getX(j)*1.6/s+i,p.getY(j)*1.6/s,p.getZ(j)*1.6/s+id);p.setXYZ(j,p.getX(j)*f,p.getY(j)*f*.8,p.getZ(j)*f)}
-    g.computeVertexNormals();put(k,g,tone(LEAF[(i+id)%3],i+id,.2),65,x+.2*s+S(a)*r,y+(2+h*2.1)*s,z+C(a)*r)
+    g.computeVertexNormals();put(k,g,tone(LEAF[(i+id)%3],i+id,.2),65,x+.2*s+S(a)*r,y+(3.1+h*2)*s,z+C(a)*r)
   }
   if(!lo)K.post(x,z,.3*s,y,y+2.4*s)
 }
