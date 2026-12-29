@@ -56,7 +56,9 @@ const domeMid=(b,y)=>b.y+clamp(y-b.y,0,b.low);
 // how far out a point is: 1 is right on the dome, less is inside. gap widens it.
 // A skybridge hangs in the open (air), so it is rounded underneath too: a fish that comes up from below is parted slowly, not in one jump
 const depth=(b,x,y,z,gap)=>{
-  const h=Math.hypot(x-b.x,z-b.z)/(b.r+gap),v=(y-domeMid(b,y))/((y<b.y?1.6:b.h-b.low)+gap);
+  const X=x-b.x,Z=z-b.z,h=Math.sqrt(X*X+Z*Z)/(b.r+gap);
+  if(h>2)return h; // well clear of it, whatever the height
+  const v=(y-domeMid(b,y))/((y<b.y?1.6:b.h-b.low)+gap);
   return v<-1e-6&&!b.air?9:Math.sqrt(Math.sqrt(h*h*h*h+v*v*v*v))
 };
 // parts small fish: p moves smoothly outward, most near the middle and not at all at SPAN times the size
@@ -346,6 +348,10 @@ function moveSchool(s,on,dt,t){
   ball.center.fromArray(back(s,5/speed));
   ball.radius=17;
   if(!viewF.intersectsSphere(ball)||ball.center.distanceTo(cam.position)>210){s.im.visible=false;return}
+  // far off, every other picture is enough
+  if(!fresh&&(s.rest=!s.rest)&&ball.center.distanceTo(cam.position)>45){s.owed=(s.owed||0)+dt;return}
+  dt+=s.owed||0;
+  s.owed=0;
   const swimmer=D.on&&!D.dry,A=D.sub?D.sub.s.p:cam.position,Q=D.sub?5+D.sub.d.body.l*1.1:7,L=domesBy(...ball.center,ball.radius+6); // a few swim outside the ball
   O.rotation.order='YXZ';
   for(let j=0;j<PERS;j++){

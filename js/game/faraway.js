@@ -152,7 +152,7 @@ function lite(m,full,far,less,rich){
   const u=far>HAZE*Math.max(less,level>2?.6:.85),t=n>=rich*(level>2?.2:level>1?.6:1)&&far>AFAR*less;
   if(!job){
     if(u&&q.u===undefined)job={q,k:'u',full,w:thinning(full,BLUR,.09)};
-    else if(t&&!q.t)job={q,k:'t',full,w:thinning(full,SHELL)}
+    else if(t&&q.t===undefined)job={q,k:'t',full,w:thinning(full,SHELL)}
   }
   const g=u&&q.u||t&&q.t||full;
   if(m.geometry!=g)m.geometry=g
@@ -179,6 +179,7 @@ function work(){
     if(!s.done)continue;
     job.q[job.k]=s.value.i.length<count(job.full)*2.4&&shape(s.value); // only when it saves a fifth or more
     job=null;
+    wait=0; // and straight on with the next one
     return
   }
 }

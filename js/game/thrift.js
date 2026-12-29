@@ -7,7 +7,13 @@
    have places of their own, so whenever two of them share a shape, the library sent the whole layout again for each of them, every frame. In the
    finished city that was more than half of everything sent. Here each of them gets a memory of its own: `own` hands the library a stand-in
    that is the shape in everything but its number, and the number is what the library remembers it by.
-   THRIFT.on=false switches the second one off, to compare. It leans on three.js r160: check it again if `lib/` ever changes. */
+   THRIFT.on=false switches the second one off, to compare. It leans on three.js r160: check it again if `lib/` ever changes.
+   3. Finding out where everything is. The library works out the place of every part in the scene each frame, two thirds of them hidden.
+      `walk` leaves out what is hidden: a part that is hidden has no place of its own until it shows again, so before you use its
+      `matrixWorld`, call `updateWorldMatrix(true,false)`.
+   4. Rooms and furniture out of view. `aside` takes them out as a whole just before a picture and `back` returns them, so nobody has to ask
+      each of their parts whether it can be seen.
+   THRIFT.all=true switches the last two off, to compare. */
 const THRIFT=(()=>{
 const C=T.ShaderChunk;
 C.lights_fragment_begin=C.lights_fragment_begin.replace(/RE_Direct\( directLight/g,'if(directLight.visible)RE_Direct( directLight');
@@ -69,5 +75,68 @@ function own(o,g){
 }
 const draw=gl.renderBufferDirect;
 gl.renderBufferDirect=(c,s,g,m,o,r)=>draw(c,s,api.on&&o.isInstancedMesh?own(o,g):g,m,o,r);
+/* ---- places ---- */
+const plainWay=T.Object3D.prototype.updateMatrixWorld;
+function walk(o,force){
+  if(o.matrixAutoUpdate)o.updateMatrix();
+  if(o.matrixWorldNeedsUpdate||force){
+    if(o.parent)o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix);
+    else o.matrixWorld.copy(o.matrix);
+    o.matrixWorldNeedsUpdate=false;
+    force=true
+  }
+  const L=o.children;
+  for(let i=0,n=L.length;i<n;i++){
+    const c=L[i];
+    if(!c.visible){
+      // one that doesn't look after itself has to hear later that its parent moved
+      if(force&&!c.matrixAutoUpdate)c.matrixWorldNeedsUpdate=true;
+      continue
+    }
+    if(c.matrixWorldAutoUpdate===false&&!force)continue;
+    // cameras and bodies with joints have more to do
+    if(c.updateMatrixWorld===plainWay)walk(c,force);
+    else c.updateMatrixWorld(force)
+  }
+}
+scene.matrixAutoUpdate=false; // the sea itself never moves
+scene.updateMatrixWorld=function(force){
+  if(api.all)return plainWay.call(this,force);
+  walk(this,force)
+};
+/* ---- out of view ---- */
+const gone=[],reach=new WeakMap,view=new T.Frustum,both=new T.Matrix4,box=new T.Box3,ball=new T.Sphere;
+// how far a room or a piece of furniture reaches, with room to spare for what moves or grows on it
+function round(g){
+  const p=g.position,r=g.rotation.y,n=g.children.length;
+  let e=reach.get(g);
+  if(!e||e.n!=n||e.x!=p.x||e.y!=p.y||e.z!=p.z||e.r!=r){
+    box.setFromObject(g).getBoundingSphere(ball);
+    e={n,x:p.x,y:p.y,z:p.z,r,s:ball.clone()};
+    e.s.radius=box.isEmpty()?1e9:ball.radius*1.1+1.5;
+    reach.set(g,e)
+  }
+  return e.s
+}
+api.aside=()=>{
+  if(api.all||gl.shadowMap.needsUpdate)return; // what is behind you can still throw a shadow
+  cam.updateMatrixWorld();
+  view.setFromProjectionMatrix(both.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+  for(const q of base.it){
+    const g=q.g;
+    if(!g.visible||!q.far&&view.intersectsSphere(round(g)))continue;
+    if(q.far&&g.children.some(c=>c.visible))continue;
+    g.visible=false;
+    gone.push(g)
+  }
+  for(const m of base.m)if(m.g.visible&&!view.intersectsSphere(round(m.g))){
+    m.g.visible=false;
+    gone.push(m.g)
+  }
+};
+api.back=()=>{
+  for(const g of gone)g.visible=true;
+  gone.length=0
+};
 return api
 })();
