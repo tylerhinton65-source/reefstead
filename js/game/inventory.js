@@ -282,7 +282,8 @@ function step(){
   if(!G.story)return;
   sync();
   if(win.hidden)return;
-  const k=owned().map(id=>id+(count(id)??'')).join()+RK.map(q=>G.res[q]).join()+HAUL.row().join()+GEAR.row().join()+base.food+G.dev+GEAR.worn().length+LOOT.gear().length;
+  const k=owned().map(id=>id+(count(id)??'')).join()+RK.map(q=>G.res[q]).join()+HAUL.row().join()+GEAR.row().join()+base.food+G.dev+
+    [...GEAR.worn(),...LOOT.gear()].length;
   if(k!=last){last=k;draw()}
 }
 return{THINGS,N,used,room,step,toggle,put,off,at,count,picOf,reset,dump,get slots(){return slots},get open(){return !win.hidden}}

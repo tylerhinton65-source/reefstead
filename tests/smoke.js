@@ -875,6 +875,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const s=read(k),old={...s,at:Date.now()+9e5,res:{iron:77,sand:5,copper:5},city:{...s.city,plan:1},base:{...s.base,m:s.base.m.map(m=>m.slice(0,9))}},sumless={...old};delete sumless.city;
     SAVES.open(other);put(k,sumless);SAVES.play(true);const n=SAVES.cur;want(n!=k&&n!=other&&tall(),'Continue shows an old city');want(read(k).base.m.length==s.base.m.length&&W.age(read(k))==3,'the old city was not kept as it was');
     SAVES.open(k);want(SAVES.cur==k&&!tall()&&!document.getElementById('msgB').hidden,'a changed city was rebuilt, or nothing said there is a newer one');document.getElementById('msgB').click();want(SAVES.cur!=k&&tall(),'the offer does not open the newest city');
+    // a city you built on, from when it made too little air: it gets the missing machines once, and keeps everything of yours
+    {const few=s.base.it.map((q,i)=>i).filter(i=>['oxygen','batbig'].includes(s.base.it[i][0])).slice(-5),n8=s.base.it.filter(q=>q[0]=='oxygen').length,cut=L=>L.filter((_,i)=>!few.includes(i)),dev=F.G.dev;F.setDev(false);
+      put(k,{...s,city:{plan:1,sum:0},pw:{...s.pw,i:cut(s.pw.i)},base:{...s.base,it:cut(s.base.it)}});SAVES.open(other);SAVES.open(k);const ox=()=>F.base.it.filter(q=>q.t=='oxygen').length;
+      want(SAVES.cur==k&&ox()==n8,'your own city still has '+ox()+' oxygen generators');want(F.base.it.length>=s.base.it.length&&F.city.b.length==s.b.length,'the help is wrong: '+[F.base.it.length,s.base.it.length,F.city.b.length,s.b.length]);
+      SAVES.write();want(read(k).city.help==1,'it does not remember that it helped');const n1=F.base.it.length;SAVES.open(other);SAVES.open(k);want(F.base.it.length==n1,'it helped twice');F.setDev(dev)}
     put(n,{...s,at:Date.now()+9e6,res:{iron:77,sand:5,copper:5},city:{...s.city,plan:1}});SAVES.play(true);want(SAVES.cur==n&&tall()&&W.age(read(n))==0&&F.G.res.iron==77&&F.base.it.length>=s.base.it.length,'an untouched city was not rebuilt in its own save');
     want(JSON.stringify(read(other).base)==seen,'another save changed');SAVES.open(was[0]||other);for(const q of keys())if(!was.includes(q)&&q!=SAVES.cur)localStorage.removeItem(q);return{fail:wrong.join('; ')}`);
   // somebody walled in by furniture: the game says so while you look, and they get out as soon as you look away
@@ -1326,6 +1331,9 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.draw();F.draw();const on=count();THRIFT.on=false;F.draw();const off=count();THRIFT.on=true;const g=new THREE.BoxGeometry(),m=[0,1].map(()=>{const m=new THREE.InstancedMesh(g,mHull,1);m.frustumCulled=false;scene.add(m);return m});
     for(const k of['color','mk'])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(72),3));F.draw();const was=gl.info.memory.geometries;for(const q of m){scene.remove(q);q.dispose()}g.dispose();const left=was-gl.info.memory.geometries,e=c.getError();
     return{on,off,left,fail:e?'gl error '+e:on>off*.5?'layouts are sent again':left!=1?'shapes counted wrong':0}`);
+  // the dock and the drive show a copy of your boat from close by: never its plain version for far off
+  await run('boat copy',`const m=SHIP.model,L=m.children.filter(o=>o.isMesh&&o.geometry.index&&o.geometry.index.count>9000),was=L.map(o=>o.geometry),tiny=new THREE.BoxGeometry();for(const o of L){o.userData.full=o.geometry;o.geometry=tiny}
+    const c=FARAWAY.copy(m),real=c.children.filter(o=>was.includes(o.geometry)).length,back=L.every(o=>o.geometry==tiny&&was.includes(o.userData.full));L.forEach((o,i)=>o.geometry=was[i]);return{n:L.length,fail:!L.length?'no boat':real!=L.length?'the copy is the plain boat':!back?'the boat itself changed':0}`);
   // Low draws plainer shapes: every plant is still there once, and everything comes back
   await run('low',`const wrong=[],was=level,p=D.p.clone();if(!D.on)F.diveIn();const stay=n=>{for(let i=0;i<n;i++){D.p.copy(p);D.v.set(0,0,0);F.G.air=99;F.step(1/30)}};
     LEAN.restore();const mask=new Map;scene.traverse(o=>mask.set(o,[o.layers.mask,o.castShadow]));
