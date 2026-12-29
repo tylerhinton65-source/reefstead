@@ -478,7 +478,7 @@ function step(dt){
   INV.step();
   TOOLBAR.step(dt);
   SUPPORT.step(dt);
-  if(!FILM.on)VOICE.step(dt);
+  if(!FILM.on){VOICE.step(dt);LORE.step(dt)}
   NOISES.step(dt);
   SOUND.tick(dt,{
     swim:D.on&&!D.dry&&!D.in,

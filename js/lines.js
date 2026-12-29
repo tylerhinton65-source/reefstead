@@ -306,7 +306,7 @@ partsall:[
 packopen:[ // handed in, at any landmark
   'The Lost Cities Society has your artifacts. The scientists are beside themselves. They sent you plans for new technology.'
 ],
-/* her story, Tyler's own words (Dec 29 2026): change nothing here without asking. Said by js/game/galleon.js: swimming in, the two
+/* her story, Tyler's own words (Dec 29 2026): change nothing here without asking. Told by js/lore.js, set up in js/game/galleon.js: swimming in, the two
    books of the captain's log (the same words are in js/galleon.js), and then the humming, which leads to the relic */
 magpie:[
   'Wow. This ship has seen better days. Do you think any of them made it after the storm? There\'s no one left down here.'

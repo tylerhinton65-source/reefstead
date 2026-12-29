@@ -24,14 +24,11 @@ const REST=45*60;
 const JOKES=new Set(['enter','long','night','gasp','dark','pod','boat','idle','ripe','mine','sub',
   'station','train','dock','join','patched','mended','power']);
 // said once in a whole game. G.said remembers it in the save
-const ONCE={whale:1,iron:1,mine:1,sub:1,station:1,train:1,dock:1,ripe:1,join:1,magpie:1,magpielog1:1,magpielog2:1,magpiehum:1,start:1,startboat:1,nightdive:1};
+const ONCE={whale:1,iron:1,mine:1,sub:1,station:1,train:1,dock:1,ripe:1,join:1,start:1,startboat:1,nightdive:1};
 const BREATH=1.5; // seconds of quiet between two lines
 const AFTER=30; // and how long jokes stay away after a step of the tutorial
 const LESSON=/^(goal|signal|moveit)/;
 const PATIENT=/^(relic$|parts|packopen)/; // these wait as long as it takes, one after the other
-// a story: said to the end, or said again from the start when danger or the pause menu cut it off (js/game/galleon.js asks for it)
-const STORY=/^magpie/;
-const TITLE={magpielog1:'PAM reads the captain\'s log',magpielog2:'PAM reads the captain\'s log'};
 const NAMES={on:'on',text:'words only',off:'off'},KEY='reefstead-voice';
 let mode='on',now=0,free=0,lastTalk=-99,lastJoke=-REST,queue=null,lesson=null,lastLesson=-99,greet=null,bags={},told={},was=null,game=null,rank=0,speaking=null,later=[],cur='';
 try{const v=localStorage.getItem(KEY);if(NAMES[v])mode=v}catch(e){}
@@ -106,9 +103,9 @@ function still(){
   if(player)player.pause();
   if(synth)synth.cancel()
 }
-// the story that is being told was cut off
+// a line of a story (js/lore.js) that was cut off is told again
 function lost(){
-  if(now<free-BREATH&&STORY.test(cur)&&game==SAVES.cur){
+  if(now<free-BREATH&&LORE.is(cur)&&game==SAVES.cur){
     delete G.said[cur];
     delete told[cur]
   }
@@ -133,7 +130,7 @@ function line(n){
 }
 function say(n){
   if(mode=='off'||!LINES[n])return false;
-  if(ONCE[n]&&G.said[n])return false;
+  if((ONCE[n]||LORE.is(n))&&G.said[n])return false;
   const[r,gap]=WHEN[n]||[2,60],joke=JOKES.has(n);
   if(joke&&(now-lastJoke<REST||now<free||lesson||queue||now-lastLesson<AFTER))return false; // tasks come first
   if(told[n]!=null&&now-told[n]<(joke?REST*1.5:gap))return false;
@@ -147,12 +144,12 @@ function say(n){
   told[n]=lastTalk=now;
   if(joke||ONCE[n])lastJoke=now; // a joke that comes once is never held back, but the next one waits for it
   if(LESSON.test(n))lastLesson=now;
-  if(ONCE[n])G.said[n]=1;
+  if(ONCE[n]||LORE.is(n))G.said[n]=1;
   rank=r;
   queue=null;
   const t=line(n);
   free=now+2.2+t.length*.068;
-  el.firstChild.textContent=TITLE[n]||'PAM';
+  el.firstChild.textContent=LORE.title(n);
   el.lastChild.textContent=t;
   el.hidden=false;
   talk(t);
@@ -245,7 +242,7 @@ function dug(k,n){
   if(q>=10&&q<25)say('iron')
 }
 // a different game: nothing said yet
-function reset(){cur='';later=[];hush();bags={};told={};queue=lesson=greet=null;lastLesson=-99;lastTalk=now-QUIET;lastJoke=now-REST;lastHi=-99;idle=140;low=99;away=gone=0}
+function reset(){cur='';later=[];LORE.reset();hush();bags={};told={};queue=lesson=greet=null;lastLesson=-99;lastTalk=now-QUIET;lastJoke=now-REST;lastHi=-99;idle=140;low=99;away=gone=0}
 
 /* ---- settings ---- */
 const btn=$('mVoice'),label=()=>option('mVoice','PAM, your base computer',NAMES[mode]);

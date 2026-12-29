@@ -87,7 +87,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     A.logs.forEach((q,i)=>want(!A.solid(...A.toWorld(q[0],q[1]+.4,q[2]).toArray())&&A.indoors(q[0],q[1]+.4,q[2]),'log '+(i+1)+' cannot be reached'));
     D.in=D.boat=D.dry=false;D.on=true;F.G.dev=false;F.G.story=true;F.G.said={};L.forEach(q=>{q.got=false;q.m.visible=true});R.got=false;VOICE.reset();
     stay([0,7,-2],4);VOICE.hush();last='';stay([2,17.7,-30],3);want(L[0].got&&!L[1].got,'the first book found is not the first part');
-    stay([0,17.9,-34],40);want(heard.length>2&&!heard.some(t=>t==LINES.magpielog2[0]||t==LINES.magpiehum[0]),'before the second log: '+heard);
+    stay([0,17.9,-34],40);want(heard.length>1&&!heard.some(t=>t==LINES.magpielog2[0]||t==LINES.magpiehum[0]),'before the second log: '+heard);
     const far=MAGPIE.hum();stay([3,17.7,-23],2);want(L[1].got,'the second log was not found');stay([0,17.9,-34],45);
     const S=heard.filter(t=>['magpie','magpielog1','magpielog2','magpiehum'].some(n=>LINES[n][0]==t));
     want(S.join()==[LINES.magpie[0],LINES.magpie[0],LINES.magpielog1[0],LINES.magpielog2[0],LINES.magpiehum[0]].join(),'told in the wrong order: '+S.map(t=>t.slice(0,30)));

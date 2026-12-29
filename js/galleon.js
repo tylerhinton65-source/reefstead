@@ -1359,15 +1359,6 @@ const api={PLAN,ground,near,littered,calm,solid,parts,toShip,toWorld,worldM,muzz
 // the two books of the captain's log: on the table of the long room, and just inside the captain's door
 const LOGS=[[3.9,P.main+1.27,-24.4],[1.75,P.main+1.27,-30.7]];
 api.logs=LOGS;
-function book(k){ // open, with a red cover and a ribbon that shines a little, so nobody swims past it
-  for(const s of[-1,1]){
-    k.add(new T.BoxGeometry(.52,.03,.74),'#8c2f2a',0,k.m(s*.255,.03,0,0,0,s*.09),17);
-    k.add(new T.BoxGeometry(.47,.07,.66),'#f1e4bd',.3,k.m(s*.245,.075,0,0,0,s*.09),0);
-    for(let i=0;i<7;i++)k.add(new T.BoxGeometry(i%3==2?.22:.34,.004,.022),'#5a4630',0,k.m(s*.245,.115,-.24+i*.08,0,0,s*.09),0)
-  }
-  k.add(new T.BoxGeometry(.05,.012,.86),'#ffd27a',1,k.m(0,.125,.08),17);
-  k.lamps.push([0,.2,0,'#ffd27a',1.6])
-}
 const w3=(x,y,z)=>{const v=new T.Vector3(x,y,z).applyMatrix4(tiltM);return[v.x,v.y-bed(0,0),v.z]};
 api.placed=w3; // a spot on the ship, measured from the sand under its middle, as finds and crates want it
 PLACES.list.galleon={
@@ -1377,12 +1368,12 @@ PLACES.list.galleon={
   ground,reach:P.reach,
   mk(){},
   // n: the number a find is saved under, so 0 to 2 (older notes that no longer fit the story) stay unused.
-  // The story is Tyler's (Dec 29 2026), word for word, and PAM reads it: the same words are in js/lines.js (magpielog1, magpielog2)
+  // The logs are Tyler's story (Dec 29 2026), word for word, and PAM reads them: the same words are in js/lines.js (magpielog1, magpielog2)
   finds:[
     {at:w3(0,P.gun+2.1,31.5),name:'Card game, unfinished',txt:'"Whoever wins this hand gets the parrot. Whoever loses also gets the parrot. The parrot knows eleven words and ten are about me."',n:3},
-    {at:w3(...LOGS[0]),n:4,log:1,still:1,mk:book,lie:()=>api.worldM,name:'Captain\'s log',
+    {at:w3(...LOGS[0]),n:4,log:1,still:1,mk:LORE.book,lie:()=>api.worldM,name:'Captain\'s log',
       txt:'"We found a treasure hidden in a cave in Crete, and a mysterious artifact with it. I have never seen anything like it. It just won\'t stop humming."'},
-    {at:w3(...LOGS[1]),n:5,log:2,still:1,mk:book,lie:()=>api.worldM,name:'Captain\'s log, last entry',
+    {at:w3(...LOGS[1]),n:5,log:2,still:1,mk:LORE.book,lie:()=>api.worldM,name:'Captain\'s log, last entry',
       txt:'"We\'ve lost five men to disease, and we\'re limping home. Bad luck has followed us ever since we found that artifact. I have to go. There\'s a monster storm coming."'}
   ]
 };
