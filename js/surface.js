@@ -1,6 +1,6 @@
 /* Fathom City: the surface. Load after models.js. One global: SURFACE.
    Real waves you can swim up through, the water's skin seen from below, open sky, clouds, islands, a marker buoy,
-   gulls and a pod of dolphins. The sea level is y = 62, the same number the depth gauge uses.
+   and a pod of dolphins (the gulls are in js/game/gulls.js). The sea level is y = 62, the same number the depth gauge uses.
    SURFACE.install(ctx)            build it once. ctx: {scene,cam,U,dome,specks,hemi,sun,Kit,build,bakeKit,H,bubble,small}
    SURFACE.level(x,z,t)            height of the water at a spot
    SURFACE.float(p,v,dt,t,want)    keeps a swimmer in the water: bobbing, breaching, falling back. want = upward wish
@@ -32,7 +32,7 @@ vec3 orb(vec3 d){float s=dot(d,uSD);vec3 c=vec3(0.);float up=max(uDay,uDusk);c+=
 const FOAM=`float foamy(vec2 p){float a=vn(p*1.3+vec2(uT*.12,0.)),b=vn(p*3.1-vec2(0.,uT*.2)),c=vn(p*8.7+uT*.1);return smoothstep(.42,.8,abs(a-.5)*-2.+1.)*(.45+.55*b)*(.5+.5*c);}
 vec2 rip(vec2 p,float t){float e=.09;vec2 g=vec2(0.);for(int i=0;i<3;i++){float f=float(i),s=1.15+f*1.75;vec2 q=p*s+vec2(t*(.55+f*.2),-t*(.4-f*.33))+f*7.;float a=vn(q);g+=vec2(vn(q+vec2(e,0.))-a,vn(q+vec2(0.,e))-a)/e*(.17-.035*f);}return g;}
 `;
-let X=null,sea,dome2,buoy,tie,gulls=[],pod=[],spl,was=false,lastY=0,time=.4,ao0=null;
+let X=null,sea,dome2,buoy,tie,pod=[],spl,was=false,lastY=0,time=.4,ao0=null;
 const uni={uSD:{value:new T.Vector3(0,1,0)},uDusk:{value:0},uUnder:{value:1},uHaze:{value:new T.Color},uSeen:{value:1},uShip:{value:0},uBoat:{value:new T.Matrix4},uLie:{value:new T.Vector2(SEA,1)},uShore:{value:0}}; // uLie: how high the sea lies and how big its waves are
 const end=new T.Vector3,UP=new T.Vector3(0,1,0);
 const api={SEA,level,swell(k){big=uni.uLie.value.y=k},parts:()=>({sea,sky:dome2}),air:false,active:false,uni};
@@ -109,9 +109,6 @@ void main(){float sd=9.; // how far this bit of sea is from the boat
    const m=build(bakeKit(q),false);m.position.set(bx,0,bz);scene.add(m);
    const e=new Kit;e.cy(.05,.05,1,0,.5,0,'#8a765c',0,10);tie=build(bakeKit(e),false);tie.position.set(bx,top,bz);scene.add(tie);api.buoy=buoy;
    api.moor=on=>{buoy.visible=tie.visible=m.visible=on}} // the buoy and its rope can be left out of a film shot
-  /* ---- gulls ---- */
-  const wing=s=>{const k=new Kit,g=new T.BufferGeometry,p=[],A=[[0,.17,.0],[.34,.15,.07],[.66,.02,.04],[.98,-.2,-.03]],B=[[0,-.13,0],[.34,-.13,.07],[.66,-.16,.04],[.98,-.24,-.03]];for(let i=0;i<3;i++){const f=(a)=>[s*a[0],a[2],a[1]],q=[A[i],A[i+1],B[i+1],A[i],B[i+1],B[i]].map(f);for(const v of[...q,...q.slice().reverse()])p.push(...v)}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals();k.add(g,(x)=>Math.abs(x)>.8?'#2a3034':Math.abs(x)>.1?'#c9d3d8':'#ffffff',.25,null,0);return build(bakeKit(k),false)};
-  for(let i=0;i<7;i++){const k=new Kit;k.add(new T.LatheGeometry([[0,-.42],[.05,-.36],[.1,-.1],[.105,.08],[.07,.24],[.065,.3],[.05,.37],[0,.4]].map(p=>new T.Vector2(...p)),14).rotateX(PI/2),'#f7fafa',.3,null,0);k.add(new T.ConeGeometry(.022,.13,7),'#f0a63a',.2,k.m(0,-.015,.45,PI/2));for(const e of[-1,1])k.sp(.012,e*.045,.02,.34,'#10181c');k.add(new T.ConeGeometry(.09,.2,4),'#ffffff',.25,k.m(0,0,-.46,PI/2,0,0,1,1,.2));const g=new T.Group,b=build(bakeKit(k),false),l=wing(-1),r=wing(1);g.add(b,l,r);g.scale.setScalar(1.15);g.visible=false;scene.add(g);gulls.push({g,l,r,o:i*1.7,R:13+i*4.5,h:6+i*2.1,d:i%3?1:-1,x:0,z:0})}
   /* ---- dolphins ---- */
   if(ctx.dolphin)for(let i=0;i<3;i++){const m=ctx.dolphin(i);m.rotation.order='YXZ';m.visible=false;scene.add(m);pod.push({m,o:i})}else
   {const k=new Kit,top=new T.Color('#4d6b7c'),bel=new T.Color('#dfe8ea'),q=new T.Color,g=new T.LatheGeometry([[0,-1.25],[.05,-1.2],[.09,-1],[.2,-.6],[.31,-.1],[.34,.25],[.3,.6],[.22,.85],[.12,1.0],[.075,1.08],[.065,1.25],[.045,1.33],[0,1.35]].map(p=>new T.Vector2(...p)),30).rotateX(PI/2);k.add(g,(x,y,z)=>q.copy(top).lerp(bel,ss(-.02,-.17,y-Math.max(0,z-.7)*.12)),.02,null,0);
@@ -139,10 +136,9 @@ api.update=(dt,t,o)=>{const{scene,cam,U,dome,specks,hemi,sun}=X,c=cam.position,n
   // buoy rides the waves
   {const b=buoy.position,y=level(b.x,b.z,t),e=1.3,dx=(level(b.x+e,b.z,t)-level(b.x-e,b.z,t))/(2*e),dz=(level(b.x,b.z+e,t)-level(b.x,b.z-e,t))/(2*e);b.y=mix(b.y,y-.1,Math.min(1,dt*5));buoy.rotation.set(dz*.9+S(t*.9)*.05,S(t*.1)*.6,-dx*.9+C(t*.7)*.05);
    end.set(0,-1.45,0).applyEuler(buoy.rotation).add(b).sub(tie.position);tie.scale.y=end.length();tie.quaternion.setFromUnitVectors(UP,end.normalize())}
-  for(const g of gulls){g.g.visible=near&&(out||c.y>SEA-9)&&U.uDay.value>.25;if(!g.g.visible)continue;const b=t*.22*g.d*(12/g.R+.35)+g.o,cx=c.x*.25-6+S(g.o)*14,cz=c.z*.25+20+C(g.o)*14,x=cx+S(b)*g.R,z=cz+C(b)*g.R;g.g.position.set(x,SEA+g.h+S(t*.37+g.o)*1.6,z);g.g.rotation.set(0,b+g.d*PI/2,-g.d*.3);const f=S(t*7+g.o*3)*ss(-.1,.5,S(t*.45+g.o*2))*.65+.12;g.l.rotation.z=-f;g.r.rotation.z=f}
   // the pod swims in a wide loop and leaps in turn
   for(const q of pod){const m=q.m;m.visible=near;if(!near)continue;const b=t*.075-q.o*.05,R=27+q.o*1.7,x=c.x*.35+S(b)*R,z=c.z*.35+C(b)*R*1.15,T0=8.5,ph=((t-q.o*.55)%T0)/T0,J=.2,j=ph<J?ph/J:-1,base=level(x,z,t),y=j>=0?base-1.1+S(j*PI)*3:base-1.1-.5*S((ph-J)/(1-J)*PI),sl=j>=0?C(j*PI)*1.05:.12*S(t*2+q.o);
     m.position.set(x,y,z);m.rotation.set(-sl,Math.atan2(C(b),-S(b)*1.15),S(t*1.3+q.o)*.08);const up=y>base-.15;if(up!=q.up){q.up=up;if(e1.copy(m.position).distanceTo(c)<60)splash(x,z,9,1.5,t)}}
   {const p=spl.geometry.attributes.position,u=spl.userData;for(let i=0;i<u.n;i++){if(p.array[i*3+1]<-900)continue;u.v[i*3+1]-=9.8*dt;for(let j=0;j<3;j++)p.array[i*3+j]+=u.v[i*3+j]*dt;if(p.array[i*3+1]<SEA-1.6)p.array[i*3+1]=-999}p.needsUpdate=true}
-  api.out=out;return{out,air:api.air,level:lv}};
+  api.out=out;api.near=near;return{out,air:api.air,level:lv}};
 return api})();
