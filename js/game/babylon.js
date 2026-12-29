@@ -4,7 +4,7 @@
    Nothing is made until you come within MAKE metres; then it is made a few milliseconds a frame.
    EDEN.step(dt,t) every frame. EDEN.go() takes you there (the list beside the map in dev mode). */
 const EDEN=(()=>{
-const A=BABYLON,P=A.PLAN,MAKE=480,SEEN=410;
+const A=BABYLON,P=A.PLAN,MAKE=480,SEEN=410,SHOWN=330; // when it is made, when any of it is drawn, and how far a single part can be seen
 const g=new T.Group;
 g.position.set(P.at[0],P.y,P.at[1]);
 g.rotation.y=P.ry;
@@ -175,13 +175,13 @@ api.step=(dt,t)=>{
   if(!g.visible)return;
   g.worldToLocal(local.copy(p));
   const less=[1,1,.75,.6,.45][level],fine=FINE[level];
-  for(const q of pieces)q.m.visible=!turned(q,local)&&(q.see==1e9||Math.hypot(q.at[0]-local.x,q.at[1]-local.y,q.at[2]-local.z)-q.r<q.see*less);
+  for(const q of pieces)q.m.visible=!turned(q,local)&&Math.hypot(q.at[0]-local.x,q.at[1]-local.y,q.at[2]-local.z)-q.r<(q.see==1e9?SHOWN:q.see*less);
   for(const q of pieces)if(q.rate&&q.m.visible){
     q.m.matrix.copy(q.base).multiply(SPIN.makeRotationY(t*q.rate));
     q.m.matrixWorldNeedsUpdate=true
   }
   for(const q of beds){
-    const e=q.at.distanceTo(local)-q.r,on=!turned(q,local)&&e<(q.small?150:1e9)*less;
+    const e=q.at.distanceTo(local)-q.r,on=!turned(q,local)&&e<(q.small?150:SHOWN)*less;
     const close=on&&q.fine&&e<fine-q.r*.4;
     if(q.fine)q.fine.visible=!!close;
     q.far.visible=on&&!close;
