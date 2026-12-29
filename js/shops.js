@@ -107,7 +107,7 @@ function side(k,o,s,x,z0,z1,c,inner){
   z0-=.012;
   const a=Math.min(x,x-s*.132),b=Math.max(x,x-s*.132);
   run(k,o,a,b,0,TOP,z0,z1,c,WOOD,.012);
-  run(k,o,a-.012,b+.012,0,.16,z0,z1+.012,INK,WALL,.006);
+  run(k,o,a-.012,b+.012,0,.16,z0-.004,z1+.012,INK,WALL,.006);
   line(k,o,a-.014,b+.014,.17,z1+.004,AQUA,.012);
   k.fine(()=>{
     const n=Math.round((z1-z0-.1)/.11);
@@ -203,7 +203,7 @@ function bar(k,o){
     // the counter: round slats, a thick top with a soft nose, and a rail for your feet
     const c0=-a+(o.gap||0)+.12,c1=a-.12,f=front;
     run(k,o,c0,c1,.06,1.02,f-.5,f-.06,deep,SATIN,.01);
-    run(k,o,c0,c1,0,.12,f-.46,f-.09,INK,WALL,0);
+    run(k,o,c0-.006,c1+.006,0,.12,f-.46,f-.09,INK,WALL,0);
     slats(k,o,c0,c1,.13,.99,f-.06,pine);
     strip(k,o,c0-.04,c1+.02,[[f+.1,1.045],[f+.112,1.062],[f+.1,1.085],[f+.08,1.092],[f-.55,1.092],[f-.56,1.08],[f-.56,1.03],[f+.08,1.03]],walnut,GLOSS);
     run(k,o,c0,c1,.995,1.03,f-.52,f+.02,BRASS,METAL,.008);
@@ -277,8 +277,8 @@ function wings(k,o){
   for(const s of[-1,1]){
     const[p,q]=[a+.0,a+1.72],X=(u,v)=>s>0?[u,v]:[-v,-u];
     for(const[u,v]of[[p,p+.14],[q,q+.14]])run(k,o,...X(u,v),0,2.47,zw,z0+.42,WALNUT,WOOD,.014);
-    for(const[u,v]of[[p,p+.14],[q,q+.14]])run(k,o,...X(u-.01,v+.01),0,.16,zw,z0+.43,INK,WALL,.006);
-    run(k,o,...X(p,q+.14),2.3,2.47,zw,z0+.42,WALNUT,WOOD,.012);
+    for(const[u,v]of[[p,p+.14],[q,q+.14]])run(k,o,...X(u-.01,v+.01),0,.16,zw-.004,z0+.43,INK,WALL,.006);
+    run(k,o,...X(p+.006,q+.134),2.3,2.464,zw+.006,z0+.414,WALNUT,WOOD,.012);
     line(k,o,...X(p+.16,q-.02),2.29,z0+.4);
     // the corner: a padded bench under a lit shelf
     const[u,v]=[q+.14,W/2],m=s*(u+v)/2,w=v-u;
@@ -730,7 +730,7 @@ function canteen(k,o){
     // the serving counter: slats, a steel top, a rail to slide your tray along
     const c0=-a+(o.gap||.13),c1=a-.13;
     run(k,o,c0,c1,.06,.9,f-.46,f-.06,'#5a2a20',SATIN,.01);
-    run(k,o,c0,c1,0,.12,f-.42,f-.09,INK,WALL,0);
+    run(k,o,c0-.006,c1+.006,0,.12,f-.42,f-.09,INK,WALL,0);
     slats(k,o,c0,c1,.13,.88,f-.06,RED);
     run(k,o,c0-.02,c1,.9,.94,f-.52,f+.0,'#c9d1d0',METAL,.012);
     line(k,o,c0+.02,c1-.02,.885,f+.004);
