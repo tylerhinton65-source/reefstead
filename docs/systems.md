@@ -350,7 +350,8 @@ Tyler, Dec 27 2026, after his own play-through: "make it so people can make and 
 - **The workshop** is the workbench on the boat (or in the pod): `NEEDS.bench` opens the window unless there is ancient tech to unpack. `LIST` holds everything it makes, with prices. A new game has no builder until it is made there.
 - **Gear** adds up in `LOOT.n`, together with the blueprints (`GEAR.add`): swim fins 12% faster, a bigger tank 90 seconds, a rebreather a fifth longer. Long fins, twin tank, lamp head and deep rebreather are the found upgrades (`up`). Without a flashlight your light is a quarter as strong (`GEAR.lamp`).
 - **The first tank** holds 2 minutes (`START`). The first warning comes at 90 seconds, or at 35% of a small tank (`LOWAIR()`).
-- **Kelp** is picked by hand from the tall plants round home, for fins and the rebreather. A plant can be picked again after four minutes. You carry 12 at most (`KELP`). How much you have shows in the top bar and the inventory (`GEAR.row`).
+- **Kelp** is picked by hand from every tall plant, round home and in the wilds (`WILDS.kelp`), for fins and the rebreather. A picked one is cut to a stump (`o.cut`) and is whole again after four minutes, once you are 14 m away. You carry 12 at most (`KELP`), and the button says so when you are full. How much you have shows in the top bar and the inventory (`GEAR.row`).
+- **Sand to gather** is plain heaped sand, no crystals (Tyler, Dec 28 2026: "so it looks just like sand"). The grass leaves a small open patch round each heap (`sandPatch`, `sandy`), or nobody would find it.
 - The scooter's name, The Commuter, is written once, in `js/loot.js`; `RIDE` has it.
 - Saved as `gr` (what was made, how much kelp) and `fh`.
 
@@ -404,7 +405,7 @@ For players who don't want to decorate every corner. "Fill this room" is a butto
 A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens a card to write on as soon as it is placed (up to 20 letters, with a first idea taken from the furniture in the room). E writes on it again. The words are `name` on the piece, the optional tenth value of a piece in a save, and moving a sign keeps them. While you type, the text box keeps every key from the game.
 
 ## Hot vents (`js/vents.js` shapes, `js/game/vents.js` lava, smoke and rules, `SMOKERS`)
-- `VENTS` in `core.js` says where they are. Three looks are shared by all of them; only the hot ground is made for each vent, because it follows the sand.
+- `VENTS` in `core.js` says where they are. Three looks are shared by all of them; only the hot ground is made for each vent, because it follows the sand. What lies loose round the chimneys (`lay` in `vents.js`) goes down to the sand for each vent (`settle`), or it floats where the ground slopes.
 - **Mostly rock, a little lava** (Tyler, Dec 28 2026). The ground is plates of cooled stone, and only a few cracks close to the chimneys glow. Loose stones lie on it (`stone`), and the tube worms and mussels sit on the cold rim.
 - The second number of `a` in `mLava` says what a corner belongs to: 0 the ground round a vent, .25 a pool or river (more of its cracks glow), 1 a chimney.
 - No plants on the hot ground: `tidyDecor` hides the home reef's there, `taken` in `main.js` keeps the far ones off.
@@ -681,7 +682,7 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - The sea floor is one surface kind, 27. It turns from sand to layered rock by itself where it is steep (`cliff` and `crag` in `graphics.js`), so cliff detail costs no model points. Rocks and ledges use kind 28, which carries the same layers on.
 - **Glow at night:** lamps, windows and signs follow `U.uGlow`, which rises at night. Plants, corals, crystals and ore follow `U.uWild`, which falls, so they show softly without lighting up the sea. Give a new plant or resource material `wild:1` in `wet`, and use `mHaloWild` for its soft light.
 - `uv` on kind 27 holds how much Ember Ridge and Quiet Deep is there: glowing veins in one, small lights in the other.
-- `CLIFFS.WALL` and `CLIFFS.FOOT` list what grows on steep walls and lies below them, by region. `cliff()` in `wilds.js` places it near the player, the home reef included. Looks only: the ground itself keeps its shape.
+- `CLIFFS.WALL` and `CLIFFS.FOOT` list what grows on steep walls and lies below them, by region. `cliff()` in `wilds.js` places it near the player, the home reef included. Looks only: the ground itself keeps its shape. A group of stones modelled as one piece lies on a slope with `CLIFFS.rest`; give such a model `lie`, the spots of its stones.
 - The drawn edge of a sharp drop is rounded slightly downward to avoid saw teeth. Collisions still use the exact height.
 - Squares of ground are made a few rows per frame (`ground` is a generator, `dig` runs it).
 - Grass, ferns and shells (`carpet` in `reef.js`) are split into patches, and `carpetStep` draws only those in view with something growing. This cut the points drawn by a third to nearly three quarters (Dec 25 2026).
@@ -873,7 +874,7 @@ She is called PAM, Personal Aquatic Manager. A dry, kind computer that greets yo
 
 ## Saved games and pausing (`game/saves.js`)
 - The pause menu (`#menu` in `index.html`): what you came for on the left (resume, save, main menu, unstuck), and three pages on the right, Options, Music and How to play. A new page is one more `<section data-n="Name">`; dev tools go in the last `.two.dev` row of Options.
-Each game is one entry in browser storage and saves itself every 8 seconds, when paused and when leaving. A small "Saved" sign shows about once a minute (`SAVES.auto`), and every time if a save fails. "Save game" also makes a save point (`point:1`), which never changes: opening it carries on as a new game. Names and times are stored inside the save (`name`, `at`). A save that will not open is left alone. "Back up to a file" puts every game in one `.json` file and "Open a backup" adds those games beside the ones already there.
+Each game is one entry in browser storage and saves itself every 8 seconds, when paused and when leaving. A small "Saved" sign shows about once a minute (`SAVES.auto`), and every time if a save fails. "Save game" also makes a save point (`point:1`), which never changes: opening it carries on as a new game. Names and times are stored inside the save (`name`, `at`). `pt` is the seconds played (`SAVES.clock`, called from `frame`): it stands still while paused, in menus and in photo mode, and shows on the pause menu and in the list of saves. A save that will not open is left alone. "Back up to a file" puts every game in one `.json` file and "Open a backup" adds those games beside the ones already there.
 Escape, P or the pause button pauses. Losing the mouse (Escape or switching windows while swimming) pauses too, unless the game called `document.exitPointerLock()` itself.
 
 ## The living menu (`js/game/lobby.js`, `LOBBY`)

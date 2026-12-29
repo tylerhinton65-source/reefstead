@@ -73,6 +73,7 @@ kbd{display:inline-block;flex:none;min-width:24px;padding:4px 6px;text-align:cen
 #menu .two{margin-top:8px}#menu .acts .two{margin:0}#menu .dev{margin-top:8px}
 #menu button{padding:6px 12px;line-height:1.2}#menu #mResume{min-height:66px;font-size:23px}
 /* an option: its name, and what it is set to */
+#mTime{margin-left:auto;font-weight:600;color:var(--gold)}
 #menu .opts{display:grid;gap:7px}#menu .opts button{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:6px 14px}
 #menu .opts b{min-width:46px;padding:4px 10px;border-radius:20px;text-align:center;font-size:14px;color:#d5e8e8;background:#02161eb0}#menu .opts b.yes{color:#03302f;background:var(--lit)}
 #menu .opts u{position:absolute;opacity:0}
