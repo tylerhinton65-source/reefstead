@@ -93,6 +93,18 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     want(S.join()==[LINES.magpie[0],LINES.magpie[0],LINES.magpielog1[0],LINES.magpielog2[0],LINES.magpiehum[0]].join(),'told in the wrong order: '+S.map(t=>t.slice(0,30)));
     want(MAGPIE.follow()&&MAGPIE.hum()<far*.7,'the humming does not swell');want(F.dump().said.magpiehum&&F.dump().pl.got.includes('galleon5'),'the story is not saved');
     F.load(was);VOICE.reset();return{heard:heard.length,fail:bad.length?bad.join('; '):0}`);
+  // the carrier's story: always in the same order, also for somebody who goes straight to the cold room, and the end only when all is found
+  await run('carrier story',`const was=F.dump(),A=CARRIER,vox=document.getElementById('vox'),N=[1,2,3,4,5,6,7].map(i=>'fleet'+i),T=LOOT.items.filter(q=>q.where=='wreck'&&q.d.t=='part'),bad=[],want=(ok,s)=>{if(!ok)bad.push(s)};
+    const books=['fleetlog','fleetdot'].map((n,i)=>[n,PLACES.items.find(q=>q.site.t=='wreck'&&q.log==i+1)]);let heard=[],last='';
+    const stay=(p,sec)=>{const a=A.toWorld(...p);for(let i=0;i<sec*10;i++){D.p.copy(a);D.v.set(0,0,0);F.G.air=99;F.step(.1);const t=vox.hidden?'':vox.lastChild.textContent;if(t&&t!=last){const n=[...N,'fleetlog','fleetdot'].find(n=>LINES[n][0]==t);if(n)heard.push(n)}last=t}};
+    const fresh=()=>{D.in=D.boat=D.dry=false;D.on=true;F.G.dev=false;F.G.story=true;F.G.said={};T.forEach(q=>q.got=false);books.forEach(([,q])=>{q.got=false;q.m.visible=true});VOICE.reset();heard=[];last=''};
+    books.forEach(([n,q])=>want(q.txt.slice(1,-1)==LINES[n][0],'PAM does not read what '+q.name+' says'));
+    fresh();stay([-14.5,22,9],28);want(heard.join()=='fleet1,fleet2','in the war room: '+heard);stay([-16,25,8],25);want(heard.join()=='fleet1,fleet2,fleet3','in the radio room: '+heard);
+    stay([-14.6,28.4,7.4],25);want(heard.pop()=='fleetlog'&&books[0][1].got,'the log is not read');stay([16,6,7],20);want(heard.length==3,'the end before the cold room: '+heard);
+    stay([0,3.5,36.5],25);want(heard.join()=='fleet1,fleet2,fleet3,fleet4','in the cold room: '+heard);stay([14,6,7],40);want(heard.join()==N.slice(0,6).join(),'at the hole: '+heard);
+    stay([90,20,0],20);want(heard.length==6,'the end with things still to find');T.forEach(q=>q.got=true);stay([90,20,0],20);want(heard.join()==N.join(),'leaving: '+heard);want(F.dump().said.fleet7,'the story is not saved');
+    fresh();stay([0,3.5,36.5],75);want(heard.join()=='fleet1,fleet2,fleet3,fleet4','straight to the cold room: '+heard);stay([3.4,7.9,34.4],25);want(heard.pop()=='fleetdot','the note is not read');
+    F.load(was);VOICE.reset();return{fail:bad.length?bad.join('; '):0}`);
   // the wreckage on the sand: the way in is free, big things are solid, and all of it lies where nobody can build
   await run('galleon wreckage',`const was=F.dump(),A=GALLEON,P=A.PLAN,W=(a,y,b)=>{const c=Math.cos(P.ry),s=Math.sin(P.ry);return[P.at[0]+a*c+b*s,P.y+y,P.at[1]-a*s+b*c]},bad=[];
     D.on=true;D.in=false;const q=W(70,8,-4);D.p.set(...q);F.G.air=99;MAGPIE.now=true;for(let i=0;i<400&&!MAGPIE.made;i++)MAGPIE.step(.05,i);if(!MAGPIE.made)bad.push('not made');
