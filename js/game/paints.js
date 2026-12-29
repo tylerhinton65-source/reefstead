@@ -36,7 +36,7 @@ function on(k,s){
   const L=s.look;
   if(!L)return;
   const wall=L.w||L.p?lin(WALLC[L.w||'shell'][1]):null,wp=WALLP[L.p||'plain'],low=wall&&wall.clone().multiplyScalar(wp[2]&&wp[1]?1:.78),gap=wall&&wall.clone().multiplyScalar(.45),
-    fp=L.g&&FLOORP[L.g],floor=L.f||L.g?lin(FLOORC[L.f||fp[2]][1]):null,line=L.m?lin(MOODS[L.m][2]):null,round=PIECES[s.t].dome||SKYP(s.t)?.soft,hall=HALL(s.t)||RAMP(s.t);
+    fp=L.g&&FLOORP[L.g],floor=L.f||L.g?lin(FLOORC[L.f||fp[2]][1]):null,line=L.m?lin(MOODS[L.m][2]):null,round=PIECES[s.t].dome||SKYP(s.t)?.soft,hall=HALL(s.t)||RAMP(s.t),R=SKYP(s.t)?.R||0;
   for(const b of[k.A,k.B]){
     const set=(v,c)=>{b.c[v*3]=c.r;b.c[v*3+1]=c.g;b.c[v*3+2]=c.b};
     for(let v=0,n=b.p.length/3;v<n;v++){
@@ -60,7 +60,12 @@ function on(k,s){
         set(v,lo?low:wall);
         if(wp[1]&&(main||wp[2])){
           b.m[v*3+1]=15+wp[1];
-          if(round){b.u[v*2]=700;b.u[v*2+1]=Math.round(Math.hypot(b.p[v*3],b.p[v*3+2])*2)/2}
+          if(round){
+            // how often a pattern fits around: one number for the whole wall, also where its top leans in, or it breaks up
+            const r=Math.hypot(b.p[v*3],b.p[v*3+2]);
+            b.u[v*2]=700;
+            b.u[v*2+1]=R-r<1.3?R:Math.round(r)
+          }
         }
       }
     }
