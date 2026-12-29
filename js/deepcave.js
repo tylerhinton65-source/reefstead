@@ -36,6 +36,10 @@ const PATH=[[31,-32,-3,4.5],[41,-37.5,-8,5],[50,-39.5,-19,5.5],...DIVE];
 const PILLARS=[[44,-20,2.6],[84,18,3],[70,-24,2],[38,18,1.8],[96,-10,2.4],[122,50,1.8],[145,30,2.2],[34,-106,2.4],[114,-84,2.2]];
 // islands: [x,z,height over the water,radius]
 const ISLES=[[84,-108,1.7,14],[49,-87,1.2,7.5],[46,-122,1.4,8.5],[84,-74,.9,4.5]];
+// lumps of rock that would hang in the open without touching a wall: taken away [x,y,z,radius]. The last one is a sharp edge on the way down
+const LOOSE=[[37.75,-28.75,-128,3.1],[48.2,-43.5,-134,1.7],[42,-29.5,-137,1.7],[33.2,-33.6,-128,1.6],[111,-37,9.5,1.1],[37.5,-29,-124,1.1],
+  [38.5,-29,-137,1.1],[32.5,-37,-91,1.1],[96.7,-29,-26,1.1],[123,-45,-119.5,1.1],[118,-50,-93,1.1],[79,-24,-32.5,1.1],
+  [26.8,-33.6,-19.2,1.9],[66.4,-29,33,1.1],[104.9,-20.3,-95.4,1.6],[4,-10.9,0,1.1]];
 const capD=(x,y,z,a,b)=>{
   const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],t=cl(((x-a[0])*ux+(y-a[1])*uy+(z-a[2])*uz)/(ux*ux+uy*uy+uz*uz),0,1);
   return hy(x-a[0]-ux*t,y-a[1]-uy*t,z-a[2]-uz*t)-mix(a[3],b[3],t)
@@ -75,6 +79,7 @@ function cav(x,y,z){
     d=smin(d,q,1.6)
   }
   if(d>-3&&d<3)d+=(n3(x*.62,y*.62,z*.62)-.5)*.9;
+  if(d>-1)for(const q of LOOSE)if(Math.abs(y-q[1])<4&&Math.abs(x-q[0])<4&&Math.abs(z-q[2])<4)d=smin(d,hy(x-q[0],y-q[1],z-q[2])-q[3],.8);
   return d
 }
 const near=(x,y,z)=>x>-8&&x<176&&z>-166&&z<74&&y<8&&y>-88;
@@ -285,7 +290,7 @@ function solid(x,y,z){
 }
 const lanes=[...SHAFT.slice(3),...GATE,...PATH,...RIVER,...NOOK];
 // how far a spot is from the ways in and out, which stay open
-const lane=(x,y,z)=>{let d=1e9;for(const q of lanes)d=Math.min(d,hy(x-q[0],y-q[1],z-q[2])-q[3]);return d};
+const lane=(x,y,z)=>{let d=1e9;for(const q of lanes)d=smin(d,hy(x-q[0],y-q[1],z-q[2])-q[3],.8);return d};
 // a tree (js/willows.js). hook: a giant lantern on a stem, with air in it or not
 function grow(x,z,y0,h,R,c,id,o={}){
   const y=floorAt(x,z,y0);
@@ -327,6 +332,16 @@ const put=(kind,p,s,c,n)=>{
   if(cav(p[0]-n.x*.03,p[1]-n.y*.03,p[2]-n.z*.03)>.4)return;
   if(p[1]>LEVEL-.3&&CAMP.some(q=>hy(p[0]-q[0],p[2]-q[1])<q[2]))return;
   if(giants.some(m=>Math.abs(p[1]-m.y)<3&&hy(p[0]-m.x,p[2]-m.z)<m.foot*.8))return;
+  // not inside a crystal, a trunk or a lantern
+  if(kind!='shelf'){
+    const h=.35*s,q=p.map((v,i)=>v+[n.x,n.y,n.z][i]*h);
+    if(cav(...q)<0&&solid(...q))return
+  }
+  if(kind=='shelf'){
+    const q=MUSHROOMS.snug(p,n,s,cav);
+    if(!q)return;
+    ({p,s}=q)
+  }
   (plants[kind]||=[]).push({p,s,c,n})
 };
 
@@ -352,7 +367,7 @@ function*lay(){
   });
   yield;
   // the vault: beams from wall to wall
-  const o=[VAULT.x,-55,VAULT.z];
+  const o=[VAULT.x,-55,VAULT.z],collars=[];
   for(let i=0,n=0;i<90&&n<15;i++){
     const f=k=>(hash(i,k)-.5)*2,a=[f(1),f(2)*.75,f(3)],l=hy(...a),d=a.map(v=>v/l),s=[o[0]+f(4)*13,o[1]+f(5)*9,o[2]+f(6)*13];
     if(cav(...s)>-3)continue;
@@ -384,9 +399,25 @@ function*lay(){
     },a2=deep(A,1),b2=deep(B,-1);
     beams.push({a:a2,b:b2,A,B,r,c,id:i});
     stick(a2,b2,r*.95);
+    // a collar of small crystals where it comes out of the wall: on dark rock the end would look sawn off
+    for(const[P,w]of[[a2,1],[b2,-1]]){
+      let t=0;
+      while(t<8&&cav(...P.map((v,j)=>v-w*d[j]*t))>-.05)t+=.1;
+      if(t>=8)continue;
+      const m=P.map((v,j)=>v-w*d[j]*t),X=va.set(...d).cross(up).normalize().toArray(),Y=va.set(...X).cross(new T.Vector3(...d)).toArray();
+      for(let j=0;j<6;j++){
+        const e=j/6*TAU+hash(i,j+60),L=r*(1.1+1.2*hash(i,j+66)),q=X.map((v,o)=>v*S(e)+Y[o]*C(e)),f=.55+.5*hash(i,j+72),g=m.map((v,o)=>v+q[o]*r*1.05);
+        // the foot goes along the beam until it is inside the rock
+        for(let o=0;o<14&&cav(...g)<L*.22;o++)g.forEach((v,o)=>g[o]=v+w*d[o]*.15);
+        if(cav(...g)<0)continue;
+        collars.push({a:g,b:g.map((v,o)=>v+(q[o]*f-w*d[o])*L),r:L*.15+.04,c,id:i*17+j+(w>0?0:7),small:1})
+      }
+      lamp(...m.map((v,o)=>v-w*d[o]*r*1.2),c,.9,6+r*3)
+    }
     for(const t of[.2,.5,.8])lamp(...A.map((v,j)=>mix(v,B[j],t)),c,1.5,17);
     n++
   }
+  beams.push(...collars);
   yield;
   // clusters on every side of the vault, and a few in the wood and the river
   const burst=(q,big,i,c)=>{
@@ -456,8 +487,8 @@ function*lay(){
     const c=(R==LAKE?WARM:LEAF)[Math.floor(a*2)%3];
     if(q.n.y<-.5){if(R==WOOD){
         const long=1.5+hash(i,3)*7;
-        let l=.5;
-        while(l<long&&!solid(q.p[0],q.p[1]-l-.7,q.p[2]))l+=.25;
+        let l=-.2;
+        while(l<long&&![[0,0],[.25,0],[-.25,0],[0,.25],[0,-.25]].slice(0,l<.8?1:5).some(e=>solid(q.p[0]+e[0],q.p[1]-l-.7,q.p[2]+e[1])))l+=.25;
         if(l>1)threads.push([q.p,Math.min(l,long),c])
       }}
     else put(i%4?'shelf':'glowg',q.p,1.2+hash(i,5)*2.4,c,i%4?new T.Vector3(q.n.x,0,q.n.z).normalize():q.n);

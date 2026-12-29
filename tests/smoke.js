@@ -266,6 +266,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('lantern deep',`const was=F.dump(),K=UNDER.K,U=UNDER,O=U.O,lights=()=>{let n=0;F.scene.traverse(o=>{if(o.isLight)n++});return n},n0=lights(),wrong=[],want=(ok,t)=>{if(!ok)wrong.push(t)};if(D.in)F.podOut();U.now=true;G.dev=true;
     const at=(x,y,z)=>{D.on=true;D.in=false;D.dry=false;D.p.copy(U.world(x,y,z));D.v.set(0,0,0);G.air=99;cam.position.copy(D.p);F.step(1/30)};
     for(let i=0;i<9&&!U.made;i++)at(27,-25,0);want(U.made,'never made');want(lights()==n0,'a light was added');
+    // trees with their own effect must never be sent to be made plainer: that stopped the whole game on High
+    {const lv=level,lite=FARAWAY.lite;let n=0,bad=0;FARAWAY.lite=(m,g,...a)=>{n++;if(!g.attributes.mk||!g.attributes.uv||!g.attributes.color)bad++;return lite(m,g,...a)};
+      for(const l of[0,2,3]){setQuality(l);for(const q of[[60,-44,-100],[50,-38,14]])for(let i=0;i<24;i++)at(...q)}
+      FARAWAY.lite=lite;setQuality(lv);want(!bad,bad+' of '+n+' shapes can not be made plainer')}
+    // shelf plants sit on the wall with all their caps
+    {const bad=K.plants.shelf.filter(q=>[-.7,0,.7].some(e=>K.cav(q.p[0]+(q.n.z*(e*.38-.38)-q.n.x*.06)*q.s,q.p[1],q.p[2]-(q.n.x*(e*.38-.38)+q.n.z*.06)*q.s)<-.1));want(K.plants.shelf.length>90&&!bad.length,bad.length+' of '+K.plants.shelf.length+' shelves off the wall')}
     // the ways in and round are open, wide enough for a diver
     for(const[n,L]of Object.entries({shaft:K.SHAFT,gate:K.GATE,dive:K.DIVE,river:K.RIVER,nook:K.NOOK}))for(let i=0;i<L.length-1;i++)for(let j=0;j<=10;j++){const q=[0,1,2].map(v=>L[i][v]+(L[i+1][v]-L[i][v])*j/10);if([[0,0,0],[.7,0,0],[-.7,0,0],[0,0,.7],[0,0,-.7]].some(o=>K.solid(q[0]+o[0],q[1],q[2]+o[2]))){want(0,n+' is shut at '+q.map(v=>v.toFixed(1)));break}}
     // each cavern says its name, and every find hangs in open water or air
@@ -858,16 +864,16 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   // nobody made up sits in a train: it is empty unless somebody real rides
   await run('finished city, empty trains',`const n=F.city.l.flatMap(l=>l.cars).filter(c=>{let k=0;c.traverse(o=>{if(o.isSkinnedMesh)k++});return k}).length;return{fail:n?n+' cars with people in them':0}`);
   await run('finished city, nobody vanishes',`const C=F.COLONY,q=F.base.it.filter(q=>ITEMS[q.t].eat)[0],P=[],far=[];if(!q)return{fail:'no table in the finished city'};
-    const at=C.L[0].p.clone();let walked=0,gone=0,pole=new Set;F.city.time=.4;
+    const at=C.L[0].p.clone();let walked=0,gone=0,lost=0,pole=new Set;const S=[];F.city.time=.4;
     // the columns by the glass of every tower: nobody walks through one
     const K=F.base.m.filter(m=>m.posts).flatMap(m=>m.posts.map(([u,v])=>[...SKY.world(m,u,v),m.y0+m.l*LV]));if(K.length<50||K.some(([x,z,y])=>canStand(x,z,y)))return{fail:'you can walk through a column'};
     for(let i=0;i<2400;i++){
       cam.position.set(q.x,q.y+1.6,q.z);if(i%800==1)C.L.forEach(c=>{if(c.nd)c.nd.food=c.nd.water=c.nd.fun=c.nd.clean=.3});
-      C.L.forEach((c,j)=>P[j]=c.p&&!(c.legs[0]&&c.legs[0].k=='hatch')&&!c.ride?c.p.clone():null);C.step(.05,i*.05);
+      C.L.forEach((c,j)=>S[j]=c.stuck||0);C.L.forEach((c,j)=>P[j]=c.p&&!(c.legs[0]&&c.legs[0].k=='hatch')&&!c.ride?c.p.clone():null);C.step(.05,i*.05);C.L.forEach((c,j)=>{if((c.stuck||0)>S[j])lost++});
       C.L.forEach((c,j)=>{if(!P[j]||c.ride)return;const d=c.p.distanceTo(P[j]);if(d<.2)walked+=d;if(d>3.2){gone++;if(Math.min(P[j].distanceTo(cam.position),c.p.distanceTo(cam.position))<39)far.push(c.w.n+' '+Math.round(d)+' m')}})
       if(i%3==0)for(const c of C.L)if(c.p&&!c.out&&c.legs.length&&K.some(([x,z,y])=>Math.abs(c.p.y-y)<.5&&Math.hypot(c.p.x-x,c.p.z-z)<.12))pole.add(c.w.n);
     }
-    return{people:C.L.length,walked:Math.round(walked),gone,pole:pole.size,fail:!C.L.length?'nobody lives there':pole.size?'walked through a column: '+[...pole].join(', '):walked<40?'nobody walks anywhere: '+walked:far.length?'somebody vanished in plain sight: '+far.slice(0,4).join(', '):0}`);
+    return{people:C.L.length,lost,walked:Math.round(walked),gone,pole:pole.size,fail:!C.L.length?'nobody lives there':lost>6?lost+' times somebody found no way to where they wanted to go':pole.size?'walked through a column: '+[...pole].join(', '):walked<40?'nobody walks anywhere: '+walked:far.length?'somebody vanished in plain sight: '+far.slice(0,4).join(', '):0}`);
   // nobody glides: whoever moves over a floor takes steps for it, into and out of the elevators, and on and off furniture. Nobody jumps to a place either
   await run('finished city, feet',`const C=F.COLONY,L=C.L,P=[],slid={},jump={},rides=new Set;let out=0,moved=0;const lift=SKY.lifts().sort((a,b)=>b.hi-a.hi)[0];if(!lift||!L.length)return{fail:'no elevator or nobody home'};
     const kind=c=>c.ride&&c.ride.in?'elevator '+c.ride.in:c.legs[0]?'way: '+c.legs[0].k:c.task?'task: '+c.task.key.slice(0,3):'spot: '+(c.spot||{}).pose;F.city.time=.4;
@@ -1696,6 +1702,19 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       want(cam.rotation.y!=y,'it can not be aimed');want(cam.fov<f,'it does not zoom');AQUA.view(1);AQUA.step(1/30);want(cam.position.distanceTo(p)>3,'there is no next view');AQUA.hold(false);const q=cam.position.clone();go();want(Math.abs(cam.fov-f)<.01,'the zoom stays');want(cam.position.distanceTo(q)>.5,'it does not swim on');AQUA.hold(true);return{fail:wrong.join(', ')}`);
     await run('aquarium ends',`document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true}));const same=JSON.stringify(Object.entries(localStorage).filter(e=>/^fathom-/.test(e[0])).sort())==AQ.keys;
       return{fail:AQUA.on||F.FILM.on||SHOTS.on?'Escape does not end it':!SAVES.paused()||!menuUp?'the menu did not come back':!same?'it changed a save':0}`);
+  }
+  // the night check: one place from start to end, then the main menu again, with the saves and the picture quality as they were
+  if(!phone&&(!process.argv[4]||new RegExp(process.argv[4]).test('night check'))){
+    await p.evaluate(`document.getElementById('svClose').click();if(!SAVES.paused())SAVES.goHome();window.NC={level,choice,keys:JSON.stringify(Object.entries(localStorage).filter(e=>/^fathom-/.test(e[0])).sort()),save:SHOTS.save};
+      SHOTS.save=(b,n)=>{NC.file=n;b.text().then(t=>NC.page=t)};NIGHT.start({only:'^(0 0.42 boat|2 0.42 sea vent2)',quick:true})`);
+    await p.waitForFunction('NC.page&&!NIGHT.on',null,{timeout:240000,polling:300}).catch(()=>bad.push(tag+': the night check never ended'));
+    await run('night check',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),d=JSON.parse((NC.page||'').match(/id="data">([^]*?)<.script>/)?.[1]||'{"rows":[]}').rows;SHOTS.save=NC.save;
+      want(d.length==2,'it did '+d.length+' places');for(const r of d)want(r.fps>0&&r.draws>50&&r.light>5&&!r.errors.length,r.name+': '+JSON.stringify(r).slice(0,300));
+      want((NC.page.match(/<figure/g)||[]).length==2,'pictures are missing');want(level==NC.level&&choice==NC.choice,'another picture quality');want(!SHOTS.on&&SAVES.held(),'the main menu is not back');
+      want(NC.keys==JSON.stringify(Object.entries(localStorage).filter(e=>/^fathom-/.test(e[0])).sort()),'a save changed');want(!localStorage.getItem('reefstead-night'),'it is not over');
+      const n=[NIGHT.plan().length];document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',bubbles:true}));want(!NIGHT.on,'Enter started it again');return{n,fail:wrong.join(', ')}`);
+    await p.keyboard.press('F10');await p.waitForTimeout(500);
+    await run('night check asks first',`const up=document.body.innerText.includes('Plug the computer in');document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true}));return{fail:!up?'F10 shows nothing':NIGHT.on?'it started by itself':0}`)
   }
   await run('main menu',`document.getElementById('svClose').click();const q=document.getElementById('goStory').textContent;document.getElementById('boot').style.display='';return{q,fail:SAVES.held()?0:'the game runs behind the main menu'}`);
   }finally{await b.close()}}));
