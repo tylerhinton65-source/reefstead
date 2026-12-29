@@ -372,7 +372,7 @@ function goal(w,near=true){
   if(near&&!base.it.some(q=>ITEMS[q.t].cook))return w('kitchen');
   if(!LOOT.made.has('scooter')){
     const n=LOOT.pieces('scooter');
-    if(n>1)return[`Make ${RIDE}: ${LOOT.hint().toLowerCase().replace(' j',' J')}`,100];
+    if(n>1)return[`Make ${RIDE} at ${GEAR.benchAt()}`,100];
     if(base.it.some(q=>q.t=='filter'))return[n?'Find the other half of the scooter plans at Outpost 7':'Swim northwest to Outpost 7. Someone left plans for a dive scooter.',n*50]
   }
   return null

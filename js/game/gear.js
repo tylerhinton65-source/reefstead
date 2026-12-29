@@ -4,6 +4,7 @@
    LIST is everything the workshop makes. The workbench on the boat (or in the pod) opens it, and so does one in your base (js/workbench.js). To change what something costs or does, change it there.
      cost: iron, sand, copper. kelp: lengths of kelp, picked by hand. fx: what it does, the same words as in js/loot.js, and `air` adds up.
      up: the blueprint (js/loot.js) that is the better version of it.
+   The designs you find in pieces (js/loot.js), the scooter among them, are made in the same window (`designs`).
    GEAR.waits(id) says why the workshop won't make something yet.
    `fh` in the save says which kind of game it is. 1: a new game before its first landmark. 2: the colony is open. Without it, an older game:
    it keeps its bigger first tank and its builder, and everything is open.
@@ -84,6 +85,7 @@ const waits=id=>id!='tank'||!fresh()||G.dev||G.fh>1||GUIDE.wants('tank')||LOOT.m
   RUNS.every(t=>base.it.some(q=>q.t==t))&&base.it.some(q=>ITEMS[q.t].grow)?'':'Get your base going first: air, water and a farm';
 const list=L=>L.map(([v,k])=>`${v} more ${k}`).join(', ').replace(/, (?=[^,]*$)/,' and ');
 function make(id){
+  if(!by(id))return design(id);
   const q=by(id);
   if(!q||owned(id)||waits(id)||lack(id).length)return false;
   if(!G.dev){
@@ -96,6 +98,19 @@ function make(id){
   say(`${q.n} made. ${q.txt}`);
   resHud();
   save();
+  if(id=='tank')G.air=airMax();
+  draw();
+  return true
+}
+// a design you found (js/loot.js), like the scooter. It needs a workbench too
+const lackD=id=>G.dev?[]:RK.map((k,i)=>[LOOT.cost(id)[i]-G.res[k],k]).filter(a=>a[0]>0);
+function design(id){
+  if(!LOOT.whole(id)||lackD(id).length)return false;
+  if(!G.dev)RK.forEach((k,i)=>G.res[k]-=LOOT.cost(id)[i]);
+  LOOT.make(id);
+  const q=LOOT.BP.find(b=>b.id==id);
+  say(`${q.name} made. ${q.txt}`);
+  resHud();
   if(id=='tank')G.air=airMax();
   draw();
   return true
@@ -205,10 +220,11 @@ css.textContent=`#gear{position:fixed;inset:0;z-index:7;background:#03202cb0;dis
 #gear article{overflow:hidden;display:grid;grid-template-columns:84px 1fr;gap:2px 12px;padding:10px 12px;border-radius:12px;background:var(--well);box-shadow:inset 0 1px 3px #000a;align-content:start}
 #gear article.want{box-shadow:inset 0 0 0 2px #ffb14d,0 0 16px #ffb14d88}
 #gear article>img{width:84px;height:84px;object-fit:contain;grid-row:1/4;transform:scale(1.9)}#gear article.done>img{opacity:.55}
+#gear article>svg{width:84px;height:84px;padding:12px;box-sizing:border-box;grid-row:1/4;fill:none;stroke:#7cc6ff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 #gear h3{margin:0;font-size:18px;line-height:1.2}#gear p{margin:0;font-size:15px;line-height:1.35;color:var(--soft)}
 #gear .foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:4px;font-size:15px;font-weight:600}#gear .foot i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;transform:rotate(45deg)}
 #gear .foot .no{color:#ffb09a}#gear .foot button{min-height:40px;padding:0 18px;margin-left:auto}#gear .made{color:#9ff0c0}#gear .why{color:var(--gold)}
-@media(max-width:560px){#gear{padding:6px}#gear .all{grid-template-columns:1fr}#gear article{grid-template-columns:60px 1fr;padding:8px 10px}#gear article>img{width:60px;height:60px}}`;
+@media(max-width:560px){#gear{padding:6px}#gear .all{grid-template-columns:1fr}#gear article{grid-template-columns:60px 1fr;padding:8px 10px}#gear article>img,#gear article>svg{width:60px;height:60px;padding:0}}`;
 document.head.append(css);
 const box=el('div'),card=el('div','metal'),head=el('div','plate'),shut=el('button','x','Close'),body=el('div','body');
 box.id='gear';
@@ -225,9 +241,36 @@ box.addEventListener('pointerdown',e=>{if(e.target==box)toggle(false)});
 const inBase=()=>base.it.some(q=>q.t=='workbench');
 const benchAt=()=>inBase()?'your workbench':`the workbench ${SHIP.b?'on your boat':'in the pod'}`;
 const picOf=p=>thumb[p]||(thumb[p]=partThumb(p));
+// what a thing costs, red where you are short, and the button
+function price(f,L,cost,kelp,f2){
+  [...RK.map((k,n)=>[k,cost[n],RCOL[k],RN[k]]),['kelp',kelp,'#8a9a34','Kelp']].forEach(([k,n,c,w])=>{
+    if(!n)return;
+    const s=el('span',L.some(l=>l[1]==k)?'no':''),d=el('i');
+    d.style.background=c;
+    s.append(d,`${w} ${n}`);
+    f.append(s)
+  });
+  const b=el('button','go','Make');
+  b.disabled=!!L.length;
+  b.onclick=f2;
+  f.append(b)
+}
+// the designs you found pieces of: complete ones go on top, the others at the end. Made ones step aside, they are in the inventory
+function designs(whole){
+  return LOOT.BP.filter(b=>LOOT.pieces(b.id)&&!LOOT.made.has(b.id)&&LOOT.whole(b.id)==whole).map(b=>{
+    const a=el('article',GUIDE.wants(b.id)?'want':''),f=el('div','foot'),w=LOOT.whole(b.id);
+    a.dataset.d=b.id;
+    a.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 64 68"><path d="${LOOT.icon(b.id)}"/></svg>`);
+    if(w)price(f,lackD(b.id),b.cost,0,()=>make(b.id));
+    else f.append(el('span','why',`${LOOT.pieces(b.id)} of ${b.n} blueprint pieces found`));
+    a.append(el('h3','',b.name),el('p','',b.txt),f);
+    return a
+  })
+}
 function draw(){
   if(box.hidden)return;
   const all=el('div','all');
+  all.append(...designs(true));
   for(const q of LIST){
     const a=el('article'),i=new Image,f=el('div','foot'),on=owned(q.id),L=lack(q.id),why=on?'':waits(q.id);
     i.src=picOf(q.pic);
@@ -242,21 +285,12 @@ function draw(){
       a.append(LOCKS.badge());
       f.append(el('span','why',why))
     }else{
-      [...RK.map((k,n)=>[k,q.cost[n],RCOL[k],RN[k]]),['kelp',q.kelp||0,'#8a9a34','Kelp']].forEach(([k,n,c,w])=>{
-        if(!n)return;
-        const s=el('span',L.some(l=>l[1]==k)?'no':''),d=el('i');
-        d.style.background=c;
-        s.append(d,`${w} ${n}`);
-        f.append(s)
-      });
-      const b=el('button','go','Make');
-      b.disabled=!!L.length;
-      b.onclick=()=>make(q.id);
-      f.append(b)
+      price(f,L,q.cost,q.kelp||0,()=>make(q.id))
     }
     a.append(i,el('h3','',q.n),el('p','',q.txt),f);
     all.append(a)
   }
+  all.append(...designs(false));
   const y=body.scrollTop;
   body.replaceChildren(all);
   body.scrollTop=y

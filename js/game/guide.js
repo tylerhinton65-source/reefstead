@@ -41,6 +41,11 @@ const SANDS=DEPOSITS.L.find(d=>d.k=='sand');
 const needs=t=>!lit()?'Bring your power back':has(t)?`Give your ${nameOf(t)} power`:make(t,`Build ${t=='oxygen'?'an':'a'} ${nameOf(t)}`);
 const needsTip=(t,more)=>!lit()?'Add a turbine or a battery close by':has(t)?'Move it closer, or make more power':hint(t,more);
 
+// to the nearest place to make things, when you are not beside it
+const wayBench=()=>{
+  const b=D.boat?null:base.it.find(q=>q.t=='workbench')||podB();
+  return b&&far(b)>20?LEAKS.way(b.x,b.z):''
+};
 const wayHome=()=>{const b=podB();return b&&!D.boat?LEAKS.way(b.x,b.z):''};
 // at home, or this close to it
 const home=d=>D.in||D.dry||[...feetL,...(podB()?[podB()]:[])].some(q=>far(q)<d);
@@ -55,8 +60,10 @@ const craft=id=>{
 const craftTip=id=>{
   const L=GEAR.lack(id),n=GEAR.LIST.find(q=>q.id==id).n.toLowerCase();
   if(L.length&&L[0][1]=='kelp')return`For the ${n}. Kelp is the tall plant that sways`;
-  return L.length?`For the ${n}. ${rocks()}`:!D.boat?GEAR.inBase()?'At your workbench':SHIP.b?'At the workshop on your boat':'At the workbench in your pod':D.deck?'At the workshop, beside the cabin door':'At the workshop, up on deck'
+  return L.length?`For the ${n}. ${rocks()}`:benchTip()
 };
+const benchTip=()=>D.boat?D.deck?'At the workshop, beside the cabin door':'At the workshop, up on deck':
+  GEAR.inBase()?'At your workbench':SHIP.b?'At the workshop on your boat':'At the workbench in your pod';
 const beds=()=>COLONY.L.length||3;
 const ROOMS1=()=>G.domes?['domeM','domeS','domeL']:['roomS','roomM','roomL'];
 const growing=()=>base.it.filter(q=>q.crop).length;
@@ -141,12 +148,12 @@ const STEPS=[
     say:()=>far(ruins())>25?'Explore the ruins'+LEAKS.way(ruins().x,ruins().z):
       `Find the scooter plans: ${LOOT.pieces('scooter')} of 2`+(shown>90?LEAKS.way(plan().x,plan().z):''),
     tip:()=>far(ruins())>25?'Follow the purple mark':'Blue rolls, one inside and one outside'},
-  {id:'scooter',in:6,done:()=>LOOT.made.has('scooter'),wait:300,
+  {id:'scooter',in:6,boat:1,want:'scooter',done:()=>LOOT.made.has('scooter'),wait:300,
     say:()=>{
       const c=LOOT.cost('scooter'),L=RK.map((k,i)=>[c[i]-G.res[k],k]).filter(a=>a[0]>0);
-      return L.length?'Gather '+words(L):`Make ${RIDE}`
+      return L.length?'Gather '+words(L):`Make ${RIDE}`+wayBench()
     },
-    tip:()=>/^Make/.test(now().say())?coarse?'Open your journal, then Blueprints':'Press J, then Blueprints':`For ${RIDE}, your scooter`},
+    tip:()=>/^Make/.test(now().say())?benchTip():`For ${RIDE}, your scooter`},
 
   {id:'signal',in:7,done:()=>MAGPIE.got()||found()>0||far(ship())<CLOSE,k:()=>1-far(ship())/600,
     say:()=>'Follow the strange signal'+LEAKS.way(ship().x,ship().z),
