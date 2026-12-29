@@ -200,6 +200,24 @@ let away=1e9,drawn=-1;
 const api={g,pieces,beds,known:k=>!ROUND.gone(k)&&(TECH.tree()||!ITEMS[k]||!ITEMS[k].relic||!G.story||G.dev||LOOT.made.has(ITEMS[k].relic)),
   spare:[mSail],now:false,got:done,carrying,
   get made(){return made}};
+/* ---- her story, told by PAM: swimming in, the captain's log, the humming. The words are in js/lines.js. Everything is remembered
+   in G.said, and nothing is said before PAM is free, so no line falls on another one ---- */
+let swell=0,logs=null;
+const told=n=>G.said[n];
+function tell(dt){
+  swell=Math.max(0,swell-dt);
+  if(!G.story||told('magpiehum')||!VOICE.quiet())return;
+  logs=logs||[1,2].map(i=>PLACES.items.find(q=>q.log==i&&q.site.t=='galleon'));
+  const n=!told('magpie')?GALLEON.indoors(local.x,local.y,local.z)&&'magpie':
+    !told('magpielog1')?logs[0].got&&'magpielog1':
+    !told('magpielog2')?logs[1].got&&'magpielog2':'magpiehum';
+  if(!n)return;
+  // the humming thing went home long ago (older games): then there is nothing to hear
+  if(n=='magpiehum'&&got()&&!mine()){G.said[n]=1;return}
+  if(VOICE.say(n)&&n=='magpiehum')swell=60
+}
+const mine=()=>TECH.tree()?!TECH.opened('galleon'):carrying();
+api.follow=()=>swell>0&&!got();
 api.step=(dt,t)=>{
   const p=cam.position,d=Math.hypot(p.x-P.at[0],p.z-P.at[1]);
   away=d;
@@ -214,6 +232,7 @@ api.step=(dt,t)=>{
   g.visible=d<SEEN;
   if(!g.visible)return;
   g.worldToLocal(local.copy(p));
+  tell(dt);
   const less=[1,1,.75,.55,.4][level];
   for(const q of pieces)if(q.see<1e9)q.m.visible=Math.hypot(q.at[0]-local.x,q.at[1]-local.y,q.at[2]-local.z)-q.r<q.see*less;
   if(drawn!=level){
@@ -241,7 +260,12 @@ api.step=(dt,t)=>{
   RUINS.shine(lamps,t)
 };
 // how far off the humming is, for SOUND: the relic sings until somebody takes it
-api.hum=()=>got()||away>90?1e9:at.distanceTo(cam.position)*.9;
+// after her story it swells for a while, and if you have it with you already, it hums in your bag
+api.hum=()=>{
+  if(away>90)return 1e9;
+  if(got())return swell>0&&mine()?22-10*Math.min(1,swell/8):1e9;
+  return at.distanceTo(cam.position)*(swell>0?.9-.45*Math.min(1,swell/8):.9)
+};
 api.creak=()=>away<70?away*.35:1e9;
 
 /* ---- bringing it home ---- */

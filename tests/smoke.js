@@ -79,6 +79,20 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const n1=lights();LOOT.load(was);Object.assign(F.G.res,res);F.G.story=story;F.G.dev=dev;MAGPIE.go();go(1);
     return{frames,worst:Math.round(worst),fail:!MAGPIE.made?'the ship was never finished':!shut?'the shortcut shows outside dev mode':!open?'no shortcut in dev mode':Math.hypot(at[0]-66,at[2]-58)>8?'the shortcut went to '+at:shutOut.length?'could not swim into '+shutOut:thru.length?'swam through '+thru:label!='Take the relic'?'could not take the relic, only '+label:hum>10?'the relic does not hum':k0||k1?'everlights before the workbench':!goal?'no hint to carry the relic home':!k2||!kept?'the workbench did not open the everlights':!lit?'an everlight lights the wrong rooms':n1!=n0?'the number of lights changed':0}`);
   // the sunken harbor: made a little at a time, a way into every kind of room, the giant and the ships, and walls that hold
+  // her story: PAM's words are the words in the log, the first book you reach is part one, nothing is said over anything else, and a pause only delays it
+  await run('galleon story',`const was=F.dump(),A=GALLEON,vox=document.getElementById('vox'),L=[1,2].map(i=>PLACES.items.find(q=>q.log==i)),R=LOOT.items.find(q=>q.d.t=='relic');
+    const bad=[],want=(ok,s)=>{if(!ok)bad.push(s)},heard=[];let last='';
+    const stay=(p,sec)=>{const a=A.toWorld(...p);for(let i=0;i<sec*10;i++){D.p.copy(a);D.v.set(0,0,0);F.G.air=99;F.step(.1);const t=vox.hidden?'':vox.lastChild.textContent;if(t&&t!=last)heard.push(t);last=t}};
+    [1,2].forEach(i=>want(L[i-1].txt.slice(1,-1)==LINES['magpielog'+i][0],'PAM does not read what log '+i+' says'));
+    A.logs.forEach((q,i)=>want(!A.solid(...A.toWorld(q[0],q[1]+.4,q[2]).toArray())&&A.indoors(q[0],q[1]+.4,q[2]),'log '+(i+1)+' cannot be reached'));
+    D.in=D.boat=D.dry=false;D.on=true;F.G.dev=false;F.G.story=true;F.G.said={};L.forEach(q=>{q.got=false;q.m.visible=true});R.got=false;VOICE.reset();
+    stay([0,7,-2],4);VOICE.hush();last='';stay([2,17.7,-30],3);want(L[0].got&&!L[1].got,'the first book found is not the first part');
+    stay([0,17.9,-34],40);want(heard.length>2&&!heard.some(t=>t==LINES.magpielog2[0]||t==LINES.magpiehum[0]),'before the second log: '+heard);
+    const far=MAGPIE.hum();stay([3,17.7,-23],2);want(L[1].got,'the second log was not found');stay([0,17.9,-34],45);
+    const S=heard.filter(t=>['magpie','magpielog1','magpielog2','magpiehum'].some(n=>LINES[n][0]==t));
+    want(S.join()==[LINES.magpie[0],LINES.magpie[0],LINES.magpielog1[0],LINES.magpielog2[0],LINES.magpiehum[0]].join(),'told in the wrong order: '+S.map(t=>t.slice(0,30)));
+    want(MAGPIE.follow()&&MAGPIE.hum()<far*.7,'the humming does not swell');want(F.dump().said.magpiehum&&F.dump().pl.got.includes('galleon5'),'the story is not saved');
+    F.load(was);VOICE.reset();return{heard:heard.length,fail:bad.length?bad.join('; '):0}`);
   // the wreckage on the sand: the way in is free, big things are solid, and all of it lies where nobody can build
   await run('galleon wreckage',`const was=F.dump(),A=GALLEON,P=A.PLAN,W=(a,y,b)=>{const c=Math.cos(P.ry),s=Math.sin(P.ry);return[P.at[0]+a*c+b*s,P.y+y,P.at[1]-a*s+b*c]},bad=[];
     D.on=true;D.in=false;const q=W(70,8,-4);D.p.set(...q);F.G.air=99;MAGPIE.now=true;for(let i=0;i<400&&!MAGPIE.made;i++)MAGPIE.step(.05,i);if(!MAGPIE.made)bad.push('not made');

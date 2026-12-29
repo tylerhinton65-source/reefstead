@@ -991,9 +991,9 @@ function mess(){ // the long room before the captain's door
   wall(P.q0+.1,y,P.quarter-.3,[[-4.8,-2.2,3.6],[2.2,4.8,3.6]],BLUE,-.15);
   wall(-28,y,P.quarter-.3,[[-1.4,1.4,3.7]]);
   for(const s of[-1,1]){tilt(s*2.2,y,-27.7,0,0,0,()=>{gold(lathe([[.34,0],[.36,.3],[.22,.45],[.2,3.2],[.36,3.5],[.3,3.7]],12),0,0,0,0,0,0,GOLD,-.3)})}
-  table(4.6,y,-21.5,2.4,8);
+  table(4.6,y,-21.5,2.4,8); // the captain's log lies on its near corner (LOGS)
   for(let i=0;i<4;i++){stool(2.8,y,-24.6+i*2.1,i);stool(6.5,y,-24.4+i*2.1,i*2,i==2?1.4:0)}
-  for(let i=0;i<8;i++){k.add(lathe([[0,0],[.26,.02],[.34,.08],[.3,.09],[0,.05]],12),BRASS,IN,k.m(4.6+(i%2?.7:-.7),y+1.23,-24.8+i*.9),52);if(i%2)goblet(4.3,y+1.23,-24.4+i*.9,.42)}
+  for(let i=1;i<8;i++){k.add(lathe([[0,0],[.26,.02],[.34,.08],[.3,.09],[0,.05]],12),BRASS,IN,k.m(4.6+(i%2?.7:-.7),y+1.23,-24.8+i*.9),52);if(i%2&&i>1)goblet(4.3,y+1.23,-24.4+i*.9,.42)}
   candle(4.6,y+1.23,-23,1.4);candle(4.6,y+1.23,-20,1.4);
   wallShelf(-1,y,-18.6,3.6,3.6,'bottles');
   // the wall of wanted posters, all of the same bird
@@ -1160,6 +1160,8 @@ function captain(){ // the relic stands on the desk, against the great windows
   tilt(1.25,y+1.34,z+.2,0,-.3,0,()=>{for(const s of[-1,1])k.add(new T.BoxGeometry(.5,.05,.66),'#e6d8b0',-.1,k.m(s*.25,.05,0,0,0,s*.09),47);wood(1.06,.04,.72,0,.01,0,'#7a2e2a')});
   candle(-1.4,y+1.32,z-.3,1.3);candle(-1.65,y+1.32,z+.25,1);
   chair(0,y,-40.2,0,1.25);
+  table(2,y,-30.7,1.3,1); // for the last entry of the log (LOGS)
+  candle(2.4,y+1.23,-31,1);
   hat(.69,y+2.93,-40.9,.72);
   for(const s of[-1,1])wallShelf(s,y,-32.8,5,4);
   globe(-5.6,y,-39.6,1.15);
@@ -1354,6 +1356,18 @@ const api={PLAN,ground,near,littered,calm,solid,parts,toShip,toWorld,worldM,muzz
   },
   board:[0,14.65,TZ(14.65)-.22],rake:-.17,
   relic:[0,P.main+2.35,-37]};
+// the two books of the captain's log: on the table of the long room, and just inside the captain's door
+const LOGS=[[3.9,P.main+1.27,-24.4],[1.75,P.main+1.27,-30.7]];
+api.logs=LOGS;
+function book(k){ // open, with a red cover and a ribbon that shines a little, so nobody swims past it
+  for(const s of[-1,1]){
+    k.add(new T.BoxGeometry(.52,.03,.74),'#8c2f2a',0,k.m(s*.255,.03,0,0,0,s*.09),17);
+    k.add(new T.BoxGeometry(.47,.07,.66),'#f1e4bd',.3,k.m(s*.245,.075,0,0,0,s*.09),0);
+    for(let i=0;i<7;i++)k.add(new T.BoxGeometry(i%3==2?.22:.34,.004,.022),'#5a4630',0,k.m(s*.245,.115,-.24+i*.08,0,0,s*.09),0)
+  }
+  k.add(new T.BoxGeometry(.05,.012,.86),'#ffd27a',1,k.m(0,.125,.08),17);
+  k.lamps.push([0,.2,0,'#ffd27a',1.6])
+}
 const w3=(x,y,z)=>{const v=new T.Vector3(x,y,z).applyMatrix4(tiltM);return[v.x,v.y-bed(0,0),v.z]};
 api.placed=w3; // a spot on the ship, measured from the sand under its middle, as finds and crates want it
 PLACES.list.galleon={
@@ -1362,11 +1376,14 @@ PLACES.list.galleon={
   own:1,           // it shapes its own ground and is drawn by game/galleon.js
   ground,reach:P.reach,
   mk(){},
+  // n: the number a find is saved under, so 0 to 2 (older notes that no longer fit the story) stay unused.
+  // The story is Tyler's (Dec 29 2026), word for word, and PAM reads it: the same words are in js/lines.js (magpielog1, magpielog2)
   finds:[
-    {at:w3(-1.3,P.gun+1.9,-39.6),name:'Chart room, a note in the margin',txt:'"X marks a city of gold under the sea. Cook says cities can\'t be under the sea. Cook also said the soup was fine."'},
-    {at:w3(4.6,P.main+1.7,-39.5),name:'Captain\'s log, last page',txt:'"Day 40. The shiny thing hums at night, and now the whole crew hums along. We are far off course and nobody minds. I do not think we stole it. I think it wanted a lift."'},
-    {at:w3(-1,P.hold+1.6,28.2),name:'Scratched on a cell wall',txt:'"Day 23. Let out for good behavior. Asked to stay. The cell is the only room without a glowing thing in it or a man singing to it."'},
-    {at:w3(0,P.gun+2.1,31.5),name:'Card game, unfinished',txt:'"Whoever wins this hand gets the parrot. Whoever loses also gets the parrot. The parrot knows eleven words and ten are about me."'}
+    {at:w3(0,P.gun+2.1,31.5),name:'Card game, unfinished',txt:'"Whoever wins this hand gets the parrot. Whoever loses also gets the parrot. The parrot knows eleven words and ten are about me."',n:3},
+    {at:w3(...LOGS[0]),n:4,log:1,still:1,mk:book,lie:()=>api.worldM,name:'Captain\'s log',
+      txt:'"We found a treasure hidden in a cave in Crete, and a mysterious artifact with it. I have never seen anything like it. It just won\'t stop humming."'},
+    {at:w3(...LOGS[1]),n:5,log:2,still:1,mk:book,lie:()=>api.worldM,name:'Captain\'s log, last entry',
+      txt:'"We\'ve lost five men to disease, and we\'re limping home. Bad luck has followed us ever since we found that artifact. I have to go. There\'s a monster storm coming."'}
   ]
 };
 return api})();

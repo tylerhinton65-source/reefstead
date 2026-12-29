@@ -306,6 +306,20 @@ partsall:[
 packopen:[ // handed in, at any landmark
   'The Lost Cities Society has your artifacts. The scientists are beside themselves. They sent you plans for new technology.'
 ],
+/* her story, Tyler's own words (Dec 29 2026): change nothing here without asking. Said by js/game/galleon.js: swimming in, the two
+   books of the captain's log (the same words are in js/galleon.js), and then the humming, which leads to the relic */
+magpie:[
+  'Wow. This ship has seen better days. Do you think any of them made it after the storm? There\'s no one left down here.'
+],
+magpielog1:[
+  'We found a treasure hidden in a cave in Crete, and a mysterious artifact with it. I have never seen anything like it. It just won\'t stop humming.'
+],
+magpielog2:[
+  'We\'ve lost five men to disease, and we\'re limping home. Bad luck has followed us ever since we found that artifact. I have to go. There\'s a monster storm coming.'
+],
+magpiehum:[
+  'That story will keep me up at night. Do you hear something? Humming?'
+],
 /* the relic from the galleon: taking it, and what the workbench makes of it */
 relic:[
   'That hum has been going for a very long time. You\'re the first one to pick up. Nicely done.'

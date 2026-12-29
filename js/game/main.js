@@ -244,10 +244,11 @@ function placeCard(e){
   const el=$('place'),d=e.place?TYPES[e.place.t]:e.region||0,q=e.find;
   el.className=q?'find':'';
   el.firstChild.textContent=d?d.name:q.name;
-  el.lastChild.textContent=d?d.sub:q.txt;
+  const read=q&&q.log&&VOICE.mode!='off'; // PAM reads it, so the words come with her voice
+  el.lastChild.textContent=d?d.sub:read?'PAM reads it to you. It stays in your journal.':q.txt;
   el.classList.add('on');
   clearTimeout(plT);
-  plT=setTimeout(()=>el.classList.remove('on'),q?9500:4200);
+  plT=setTimeout(()=>el.classList.remove('on'),q&&!read?9500:4200);
   SOUND.play(q?'note':'place');
   if(e.place&&e.place.t=='outpost'&&!menuUp)say('The neighbors left a sea chart. New places are marked ? on your map');
   if(q&&!menuUp){const n=PLACES.items;say(`${n.filter(a=>a.got).length} of ${n.length} notes found`)}
