@@ -666,6 +666,43 @@ add('boat','Home is a small boat',{time:'sunset',sec:12,fov:62,async set(){
   dolly(this,[[b.x+17,S+3.2,b.z+18],[b.x+15,S+3.6,b.z+11],[b.x+14,S+4,b.z+3]],[[b.x,S+2,b.z]]);
   await settle(5)
 }});
+
+/* ================= 7: more landmarks ================= */
+// the best spots from checking every landmark for mistakes. Each one is a slow glide between a few points
+batch('Landmarks, up close');
+// more of the Hanging Gardens, in the garden's own metres (js/babylon.js): [a, height, b]
+const eden=(P,L)=>async function(){
+  sea(.42);
+  EDEN.go();
+  await settle(9);
+  const w=([a,y,b])=>{
+    const[x,z]=BABYLON.toWorld(a,b);
+    return[x,y+BABYLON.PLAN.y,z]
+  };
+  dolly(this,P.map(w),L.map(w))
+};
+add('edengate','Through the blue gate',{time:.42,sec:13,fov:72,set:eden([[0,-23,212],[0,-23,190],[0,-22.5,158]],[[0,-6,100],[0,-4,96]])});
+add('edenhall','The great hall in the mountain',{time:.42,sec:13,fov:72,set:eden([[0,4,60],[0,5,48],[0,6,36]],[[0,12,20],[0,14,-5]])});
+add('edencrown','Up the light shaft into the crown tree',{time:.42,sec:13,fov:72,set:eden([[0,14,-5],[0,23,-5],[0,33,-5]],[[.2,42,-5.2],[.2,46,-5.2]])});
+add('edenside','The gardens from the side',{time:.42,sec:13,fov:72,set:eden([[95,-8,120],[80,-10,111],[60,-13,100]],[[10,8,0],[20,10,10]])});
+// Atlantis, in the city's own metres: [x, z, height]
+const lost=(P,L)=>async function(){
+  sea(.42);
+  RUINS.go();
+  await settle(4);
+  const at=local(ATLANTIS,P);
+  await settle(6,()=>D.p.set(...at[0]));
+  dolly(this,at,local(ATLANTIS,L))
+};
+const ruin=(id,name,fov,P,L)=>add(id,name,{time:.42,sec:13,fov,dark:1,set:lost(P,L)});
+ruin('library','The sky machine in the library',78,[[138.4,-72,15.8],[142.9,-74.3,16.2]],[[155,-80.6,29],[154.4,-80.3,31.6]]);
+ruin('planets','The planets go by',72,[[143.3,-63.8,31],[141.3,-64.4,31.1]],[[154.9,-84.9,29.3],[155.7,-84.4,29.6]]);
+ruin('throne','The throne room',72,[[-131.4,-68.3,15.8],[-150,-78,16.2]],[[-158.9,-82.6,19.6],[-160.6,-83.5,20.1]]);
+ruin('palace','The palace',72,[[-75.5,-39.2,16],[-107.4,-55.8,15.8]],[[-132.3,-68.8,27.6],[-132.3,-68.8,26.6]]);
+ruin('undertemple','The hall under the temple',74,[[19,0,10.8],[9,3,11.2]],[[0,0,12.5],[-3,0,13]]);
+ruin('brokengate','The broken gate',74,[[0,146,3],[0,126,4]],[[0,100,16],[0,40,22]]);
+ruin('stars','The room of stars',72,[[159.6,-59.5,23],[162.9,-57.6,22.8]],[[165.7,-47.8,24.4],[163.9,-49.2,25]]);
+ruin('seagod','The giant in Atlantis',70,[[26,-26,22],[16,-22,34]],[[0,-50,46],[0,-49,62]]);
 film('firstdome','The first dome','The first dome',{sec:8,fov:90});
 film('mine','The first mine','The mine',{sec:9});
 
