@@ -253,7 +253,7 @@ Asked for by Tyler, Dec 28 2026: food is something you grow, pick, carry, cook a
 - **The stores**: `base.food` is still the number of meals, and older code may add to it or take from it. `store` says which foods they are, and `settle()` makes the two match. Cooked food counts as two meals. One pool, wherever you put it in.
 - **The window** (`toggle`) opens with E at anything with `cook` in `ITEMS` (kitchens, stoves, canteens), with `store:1` (the food crate), and at the fridge, the food rack and the small warehouse's station (`WORD`). Every food is a card with a big picture; a click on it takes one or puts one in. In a kitchen you type how many to make, or change it with plus and minus (`meal`; Tyler, Dec 29 2026). Cooking needs power, takes 3 seconds a piece, uses what you carry first, and goes on when the window closes.
 - **The food crate** (`foodbox` under Kitchen, `domebox` in every farm dome, also added to older domes when nothing is in its way). Its five bins show up to eight pieces of what is really in store; a cooked food lies with what it was made of. All crates share the same meshes, drawn shorter when there is less (`setDrawRange`).
-- **Eating** shows a hand of its own with the food in it (`HAND`), which works in the water, on the boat and in rooms. `HOLD` says how each thing lies in the palm.
+- **Eating and drinking** just happen, with a sound and a line of text. There is no hand with food in it any more (Tyler, Dec 29 2026).
 - Saved as `fd`. The flask's drinks, the tin's meals and the sea grapes of older saves move over.
 
 ## Inventory and quick slots (`js/game/inventory.js`, bar in `js/game/toolbar.js`)
