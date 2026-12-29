@@ -1,7 +1,8 @@
 /* ---------- The ancient things each landmark hides: that together open its tech pack ----------
    Load after atlantis.js, galleon.js, carrier.js, harbor.js and what stands in the harbor, before loot.js. One global: PARTS. The packs themselves are in js/game/tech.js.
    PARTS.galleon, .wreck, .harbor, .atlantis, .cave (the Lantern Deep), .babylon   {n, one, more, L}: the landmark, what one find is called, and more than one. L is the finds:
-     name, txt      what the card says when you take it
+     name           what the card says when you take it
+     txt            its little story. Not shown: Tyler wants only names (Dec 28 2026)
      room           where to look, for the hint: "Try the galley"
      at             where it floats, in the landmark's own space
      mk(k)          its shape, about half a metre, round the middle of the Kit. Kinds of js/masonry.js: 46 crystal, 52 old gold
@@ -21,7 +22,7 @@ const rod=(r,h,r1=r)=>new T.CylinderGeometry(r1,r,h,12);
 const disc=(k,R,col)=>{gold(k,rod(R,.035),0,0,0,PI/2,0,0,col);gold(k,ring(R,.028))};
 const P=GALLEON.PLAN,on=(x,deck,up,z)=>GALLEON.placed(x,P[deck]+up,z);
 
-const galleon={n:'The Greedy Magpie',one:'shiny thing',more:'shiny things',L:[
+const galleon={n:'The Greedy Magpie',one:'artifact',more:'artifacts',L:[
   {name:'Sun plate',room:'the hold',at:on(-3.6,'hold',1.7,-1.6),
     txt:'A golden plate with the sun on it. It is warm, as if somebody has only just finished lunch.',
     mk(k){
@@ -119,7 +120,7 @@ const cog=(k,R,n,z=0,col=GOLD)=>{
   for(let i=0;i<n;i++){const a=i/n*TAU;gold(k,new T.BoxGeometry(.05,.07,.06),S(a)*(R+.05),C(a)*(R+.05),z,0,0,-a,col)}
   for(let i=0;i<3;i++)gold(k,rod(.014,R*2),0,0,z,0,0,i/3*PI,PALE)
 };
-const wreck={n:'The Cold Comfort',one:'strange part',more:'strange parts',L:[
+const wreck={n:'The Cold Comfort',one:'artifact',more:'artifacts',L:[
   {name:'The part nobody ordered',room:'the engine room, at the bottom',at:to(-1.6,Q.low+1.6,-19.6),
     txt:'The engineers fitted it by mistake. She went three knots faster, and nobody wanted to write the report.',
     mk(k){
@@ -213,7 +214,7 @@ const A=ATLANTIS,AP=A.PLAN,fr=A.kit.frame;
 const inF=(F,x,y,z)=>{const[a,b]=F.to(x,z);return[a,F.y+y,b]};
 const pal=fr(...AP.palace),lib=fr(...AP.library),wing=i=>fr(0,0,0,i*PI/2,lib),house=i=>fr(AP.villas[i][0],AP.villas[i][1],0,AP.villas[i][2]);
 const slab=(w,h,d)=>new T.BoxGeometry(w,h,d);
-const atlantis={n:'Atlantis',one:'fragment',more:'fragments',L:[
+const atlantis={n:'Atlantis',one:'artifact',more:'artifacts',L:[
   {name:'First brick',room:'the hall under the temple',at:[7.4,10.7,7.4],
     txt:'The very first stone of the city. Somebody scratched on it: that will do for now.',
     mk(k){
@@ -373,7 +374,7 @@ const atlantis={n:'Atlantis',one:'fragment',more:'fragments',L:[
 // what the travelers left at Farewell Harbor on the last day
 const port=HARBOR.spotIn,shop=HARBOR.shopAt,tallHouse=(q=>ATLANTIS.kit.frame(q.x,q.z,HARBOR.PLAN.high,q.a+PI))(HARBOR.HOUSES[3]);
 const free={y:0,to:(x,z)=>[x,z]},face=COLOSSUS.at(0,7.5,.02),hold=OLDSHIPS.inHold(0);
-const harbor={n:'Farewell Harbor',one:'lost thing',more:'lost things',L:[
+const harbor={n:'Farewell Harbor',one:'artifact',more:'artifacts',L:[
   {name:'Boat that winds itself',room:'the toy shop',at:port(shop('toys'),1.6,1.8,-7.9),
     txt:'Wind it once and it swims for a hundred years. The box says: batteries never included.',
     mk(k){

@@ -265,7 +265,7 @@ api.goal=()=>{
   const at=GEAR.benchAt();
   if(!carrying())return TECH.goal();
   const l=TECH.ready();
-  if(l)return[`Take the ${TECH.many(l)} ${PARTS[l].more} to ${at}`,60];
+  if(l)return[`Take the ${TECH.many(l)} ${PARTS[l].more} to ${TECH.HANDIN()}`,60];
   return[TECH.tree()&&G.tree>1?`Pick your showpiece at ${at}`:`Take the relic to ${at}`,60]
 };
 
