@@ -241,7 +241,7 @@ const SAVES=(()=>{
     if(!menuUp||home)write();
     const n=list().length;
     if(!n)return note('There are no saved games to back up yet.');
-    const file=`Gone to Atlantis saves ${new Date().toLocaleDateString('sv')}.json`,b=new File([pack()],file,{type:'application/json'});
+    const file=`Oceanova saves ${new Date().toLocaleDateString('sv')}.json`,b=new File([pack()],file,{type:'application/json'});
     // phones hand files to the share sheet, computers download them
     if(coarse&&navigator.canShare&&navigator.canShare({files:[b]}))
       try{await navigator.share({files:[b]});return note('Backup made.')}catch(e){if(e.name=='AbortError')return}
