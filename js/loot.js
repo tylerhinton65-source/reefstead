@@ -92,7 +92,7 @@ const FAROUT={
  mesa:[BOX(0,'chest',{sand:18,copper:12}),BOX(0,'case',{iron:18,copper:10}),BOX(0,'shell',{sand:24,iron:6})]};
 for(const id in OUT)OUT[id].push(...FAROUT[id]); // always add at the end: saves remember finds by their number
 const items=[],api={BP,KEEP,items,n:{},made:new Set,ready:false};let X=null,tgt=null,B={},toastT=0,el=null,tab='print',shots={};
-const calc=()=>{const n={air:0,swim:1,lump:0,use:1,lamp:1,cut:1,scan:0};for(const b of BP)if(api.made.has(b.id))Object.assign(n,b.fx);if(typeof GEAR!='undefined')GEAR.add(n);Object.assign(api.n,n)};calc();api.count=calc; // GEAR (js/game/gear.js) adds what the workshop made
+const calc=()=>{const n={air:0,swim:1,lump:0,use:1,lamp:1,cut:1,scan:0};for(const b of BP)if(api.made.has(b.id)&&!(typeof WEAR!='undefined'&&WEAR.off(b.id)))Object.assign(n,b.fx);if(typeof GEAR!='undefined')GEAR.add(n);Object.assign(api.n,n)};calc();api.count=calc; // GEAR (js/game/gear.js) adds what the workshop made
 const wilds=()=>typeof WILDS!='undefined'&&WILDS;
 /* pick quiet, level spots in each region, far enough from each other */
 // every other find lies near enough to swim or take the Tadpole, the rest are spread over the far sea
@@ -167,7 +167,7 @@ function draw(){const{nav,main}=el,T3=[['print','Blueprints'],['keep','Keepsakes
   if(tab=='keep'){const t=TECH.list();if(t)L.push(mk('p','full',t))}
   const bx=items.filter(q=>q.d.t=='box');const s=mk('p','full',`${bx.filter(q=>q.got).length} of ${bx.length} crates opened, ${items.filter(q=>q.got&&q.d.t=='print').length} of ${items.filter(q=>q.d.t=='print').length} blueprint pieces, ${items.filter(q=>q.got&&q.d.t=='keep').length} of ${Object.keys(KEEP).length} keepsakes, ${PLACES.items.filter(q=>q.got).length} of ${PLACES.items.length} notes.`);s.style.fontWeight=600;main.replaceChildren(s,...L)}
 // for the inventory: gear you made, and keepsakes you found with their pictures
-api.gear=()=>BP.filter(b=>api.made.has(b.id)).map(b=>({name:b.name,txt:b.txt,icon:ICON[b.id]}));
+api.gear=()=>BP.filter(b=>api.made.has(b.id)).map(b=>({id:b.id,name:b.name,txt:b.txt,icon:ICON[b.id]})); // where each is worn: js/game/wear.js
 api.kept=()=>items.filter(q=>q.got&&q.d.t=='keep').map(q=>({name:KEEP[q.d.id].name,txt:KEEP[q.d.id].txt,pic:shot(q.d.id,KEEP[q.d.id].mk)}));
 api.dump=()=>({v:2,got:items.filter(q=>q.got).map(q=>q.key),made:[...api.made]});
 api.load=d=>{d=d||{};const g=new Set(d.got||[]);api.made.clear();for(const m of d.made||[])api.made.add(m);if(d.got&&!d.v)api.made.add('scooter'); // everyone had the scooter before it was a blueprint

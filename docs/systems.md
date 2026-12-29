@@ -263,6 +263,7 @@ Eight slots along the bottom, keys 1 to 8. A new game has empty hands in 1, the 
 - "Empty hands" (`none`) puts the tools away: two open hands, no beam. Its key again, ore or sea grapes bring the multitool back. It shows in the inventory and takes a slot by itself, also in older saves.
 - In the window: pick a thing, then a slot, or drag it, or press 1 to 8. The card on the right says what the picked thing is; gear and keepsakes can be tapped to read about too. Building materials are in the shared stores, so the window only shows them. Gear and keepsakes are shown too (`LOOT.gear()`, `LOOT.kept()`).
 - `TOOLBAR.builderKey()` gives the key for hints on screen, because the builder can be moved. B always works.
+- **What you wear** (`js/game/wear.js`, `WEAR`; Tyler, Dec 28 2026): a diver with places for gear: head, face, back, body (still empty), hip, wrist, feet, and the parts of the multitool. New gear goes on by itself. Click a place to read about it or take it off; `WEAR.off(id)` is asked wherever gear counts. New gear needs its id in a place there, or the smoke test complains. Saved as `wr`, only what is off.
 - Saved as `inv`; saves without it start with the two tools and whatever was made. The sandbox has no inventory, only the builder.
 
 ## The bar along the top (`css/topbar.css`)
