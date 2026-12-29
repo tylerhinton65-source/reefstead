@@ -35,7 +35,7 @@ css.textContent=`#planter{position:fixed;inset:0;z-index:7;background:#03202c99;
 #planter .all button{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:0 0 14px;overflow:hidden;
   border-radius:16px;text-align:left;font-weight:400;background:linear-gradient(#123f4d,#072631)}
 #planter .all button:hover{background:linear-gradient(#1b5767,#0b3340)}
-#planter .all .lock .scene{background:none}#planter .all .lock .padlock{right:12px;top:12px;width:34px;height:34px}#planter .all .lock .cost{font-size:16px;text-align:left}
+#planter .all .lock .scene{background:none}#planter .all .lock .padlock{right:12px;top:12px;width:34px;height:34px}#planter .all .lock .cost{font-size:16px;text-align:left;padding:0}
 #planter .scene{display:block;height:210px;margin-bottom:8px;overflow:hidden;
   background:radial-gradient(75% 80% at 50% 38%,#a5f3e266,#6fe0cf00),linear-gradient(#2a8a98,#0e4552)}
 #planter .scene img{width:100%;height:100%;object-fit:cover;transition:transform .25s}
