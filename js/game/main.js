@@ -293,8 +293,10 @@ function step(dt){
   }
   for(const d of decor){
     const q=d.im.boundingSphere.center.distanceTo(cam.position)-d.im.boundingSphere.radius,seen=q<d.see*SEE;
-    CLOSEBY.show(d,q,seen)
+    CLOSEBY.show(d,q,seen);
+    HERDS.take(d,q,seen)
   }
+  HERDS.step();
   const low=D.on||!!ride;
   shells.visible=ferns.visible=low;
   PASTURE.g.visible=low||!coarse;

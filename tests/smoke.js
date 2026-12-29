@@ -1322,6 +1322,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.draw();F.draw();const on=count();THRIFT.on=false;F.draw();const off=count();THRIFT.on=true;const g=new THREE.BoxGeometry(),m=[0,1].map(()=>{const m=new THREE.InstancedMesh(g,mHull,1);m.frustumCulled=false;scene.add(m);return m});
     for(const k of['color','mk'])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(72),3));F.draw();const was=gl.info.memory.geometries;for(const q of m){scene.remove(q);q.dispose()}g.dispose();const left=was-gl.info.memory.geometries,e=c.getError();
     return{on,off,left,fail:e?'gl error '+e:on>off*.5?'layouts are sent again':left!=1?'shapes counted wrong':0}`);
+  // far squares of plants are drawn together: every plant is there once, and close up each square is itself again
+  await run('herds',`const wrong=[],p=D.p.clone(),was=level;setQuality(0);if(!D.on)F.diveIn();D.dry=false;D.in=false;const at=(x,y,z)=>{for(let i=0;i<3;i++){D.p.set(x,y,z);D.v.set(0,0,0);F.G.air=99;F.step(1/30)}};
+    const real=im=>{const A=im.instanceMatrix.array;let n=0;for(let i=0;i<im.count;i++)if(A[i*16+4]||A[i*16+5]||A[i*16+6])n++;return n};let joined=0;
+    at(20,40,150);for(const h of HERDS.all.values()){if(!h.mesh||!h.mesh.visible)continue;joined++;let n=0;for(const{d}of h.had){n+=real(d.im);if(d.im.visible)wrong.push('drawn twice')}if(n!=h.mesh.count)wrong.push(n+' plants, '+h.mesh.count+' drawn')}
+    if(joined<10)wrong.push('only '+joined+' joined');const h=[...HERDS.all.values()].find(h=>h.mesh&&h.mesh.visible),d=h.had[0].d,c=d.im.boundingSphere.center;at(c.x,c.y+4,c.z);if(h.mesh.visible&&h.had.some(q=>q.d==d))wrong.push('a close square is still in a herd');
+    let bad=0;scene.updateMatrixWorld();for(const q of base.it)if(!q.g.visible)bad++;if(bad)wrong.push(bad+' things stayed hidden');setQuality(was);at(p.x,p.y,p.z);return{joined,fail:[...new Set(wrong)].slice(0,3).join(', ')}`);
   // Low draws plainer shapes: every plant is still there once, and everything comes back
   await run('low',`const wrong=[],was=level,p=D.p.clone();if(!D.on)F.diveIn();const stay=n=>{for(let i=0;i<n;i++){D.p.copy(p);D.v.set(0,0,0);F.G.air=99;F.step(1/30)}};
     LEAN.restore();const mask=new Map;scene.traverse(o=>mask.set(o,[o.layers.mask,o.castShadow]));
