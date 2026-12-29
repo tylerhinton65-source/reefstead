@@ -193,7 +193,9 @@ L.cave={bare:(x,z)=>ss(12,15,Math.hypot(x,z)),name:'Lantern Cave',sub:'It makes 
 
 /* ================= 3. The Listening Ring ================= */
 const GLY='#59f5e0';
-const ring=(R,r2,w,c)=>{const s=new T.Shape;s.absarc(0,0,R,0,TAU);const h=new T.Path;h.absarc(0,0,r2,0,TAU,true);s.holes.push(h);const g=new T.ExtrudeGeometry(s,{depth:w-.2,bevelEnabled:true,bevelSize:.1,bevelThickness:.1,bevelSegments:2,curveSegments:44});g.translate(0,0,-w/2+.1);return g};
+// a flat round frame. The points go round once without a double one at the end, which left a spike in the rim
+const ringPts=(R,n,s)=>Array.from({length:n},(_,i)=>new T.Vector2(C(i/n*TAU)*R,S(i/n*TAU)*R*s));
+const ring=(R,r2,w,c)=>{const s=new T.Shape(ringPts(R,88,1));s.holes.push(new T.Path(ringPts(r2,88,-1)));const g=new T.ExtrudeGeometry(s,{depth:w-.2,bevelEnabled:true,bevelSize:.1,bevelThickness:.1,bevelSegments:2,curveSegments:44});g.translate(0,0,-w/2+.1);return g};
 const column=(k,x,y,z,h,broke,c)=>{k.rb(1.9,.4,1.9,.15,x,y+.2,z,c,0,0,8);k.cy(.78,.86,.3,x,y+.55,z,c,0,20,0,0,0);const g=new T.CylinderGeometry(.58,.72,h,30,Math.max(2,h/.7|0)),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),r=Math.hypot(p.getX(i),p.getZ(i)),f=1-.07*Math.pow(Math.abs(S(a*7.5)),.6);if(r>.3){p.setX(i,p.getX(i)*f);p.setZ(i,p.getZ(i)*f)}if(broke&&p.getY(i)>h/2-.05)p.setY(i,p.getY(i)-.75*n3(p.getX(i)*2.3+x,z,p.getZ(i)*2.3))}g.computeVertexNormals();k.add(g,c,0,k.m(x,y+.7+h/2,z),8);if(!broke){k.la([[.58,0],[.95,.35],[1,.5],[0,.5]],x,y+.6+h,z,c,0,20,8);k.rb(2,.35,2,.12,x,y+1.27+h,z,c,0,0,8)}};
 L.ring={bare:(x,z)=>ss(11.5,13,Math.hypot(x,z)),name:'The Listening Ring',sub:'Older than the reef. Still humming.',r:18,h:17,at:[977,218],ry:-1.05,mk(k,g,add){const c=stone('#8d9aa3',.45),c2=stone('#6d7d88',.6);
   let hi=-9,lo=9;for(let i=0;i<20;i++)for(const r of[0,6,11]){const y=g(S(i/20*TAU)*r,C(i/20*TAU)*r);hi=Math.max(hi,y);lo=Math.min(lo,y)}const Y=hi+.3;L.ring.Y=Y;
@@ -273,12 +275,83 @@ const creeper=(k,x,a,l,c=MOSS)=>{
     k.add(new T.SphereGeometry(.09,6,4),i%2?'#5f8f3f':'#79a84a',.03,k.m(p[0]+S(i*2.4)*.09,p[1],p[2],0,i,0,1,.35,.7))
   }
 };
-L.outpost={bare:(x,z)=>ss(.2,1.2,outGap(x,z))*ss(1.7,2.6,Math.hypot(x-3.4,z-9.5)),name:'Outpost 7',sub:'The first people to live down here',r:15,h:15,at:[-53,-57],ry:2.35,mk(k,g,add){const W=old('#e6ebe4',.33,.5),I=old('#d9cfb4',.25,-1),F=3;
+// the three supply cases in the sand: [x, z, size, turn, colour, what became of it]
+const CASES=[[1.35,5.55,1,.4,P.COR,0],[3.35,6.75,.85,1.1,P.TEA,1],[-9.4,-4.9,1,.2,P.YEL,2]];
+const caseGap=(x,z)=>Math.min(...CASES.map(q=>Math.hypot(x-q[0],z-q[1])));
+/* An old supply case, long since emptied, so it stands open and nobody tries the lid. A hollow box with ribs, corner guards, latches
+   and handles, faded and rusty. what: 0 the lid leans back over tins and a blanket, 1 the lid lies next to it, 2 cups packed in straw */
+function oldCase(k,s,c,what){
+  const O=old(c,.3,-.4),D=old('#33444c',.35,-1),n=(a,f)=>{for(let i=0;i<a;i++)f(i)},w=.74,d=.47,h=.78,q=v=>v*s;
+  const bx=(a,b,e,x,y,z,col=O,kd=0,rx=0,rz=0,ry=0)=>k.bx(q(a),q(b),q(e),q(x),q(y),q(z),col,0,ry,rx,rz,kd);
+  const rb=(a,b,e,x,y,z,col,kd=0)=>k.rb(q(a),q(b),q(e),q(.045),q(x),q(y),q(z),col,0,0,kd);
+  // floor and four walls, dark inside
+  bx(w*2,.06,d*2,0,.03,0);
+  for(const t of[-1,1]){
+    bx(w*2,h,.05,0,h/2,t*(d-.025));
+    bx(.05,h,d*2-.1,t*(w-.025),h/2,0);
+    bx(w*2-.1,h-.1,.01,0,h/2,t*(d-.056),'#4c5f63');
+    bx(.01,h-.1,d*2-.12,t*(w-.056),h/2,0,'#4c5f63');
+    // a rim all round the top, a skid underneath
+    rb(w*2+.07,.075,.09,0,h-.01,t*(d-.01),D);
+    rb(.09,.075,d*2-.07,t*(w-.01),h-.01,0,D);
+    rb(.16,.1,d*2+.05,t*w*.62,.03,0,D);
+    for(const v of[-1,1])rb(.13,h-.03,.13,t*(w-.03),h/2,v*(d-.03),D)
+  }
+  // the lid: a shallow tray, seen from outside or inside
+  const lid=()=>{
+    rb(w*2+.06,.09,d*2+.06,0,.12,0,O);
+    for(const t of[-1,1]){bx(w*2+.05,.12,.05,0,.05,t*d);bx(.05,.12,d*2-.05,t*w,.05,0);rb(.12,.17,.12,t*w,.075,d,D);rb(.12,.17,.12,t*w,.075,-d,D)}
+    bx(w*2-.06,.012,d*2-.06,0,.07,0,'#54676b');
+    k.fine(()=>n(3,i=>rb(.09,.035,d*1.7,(i-1)*.42,.175,0,O)))
+  };
+  if(what==1)k.at(q(1.5),0,q(.5),.5,()=>tilt(k,[0,q(.02),0],[.1,0,-.13],lid));
+  else tilt(k,[0,q(h+.02),q(-d-.03)],[-1.82,0,0],()=>k.at(0,0,q(d),0,lid));
+  k.fine(()=>{
+    // ribs pressed into the front and back, a plate with the stencil, latches hanging open, handles
+    for(const t of[-1,1])n(5,i=>{if(t<0||i!=2)rb(.085,h-.24,.035,(i-2)*.265,h/2-.01,t*(d+.004),O)});
+    rb(.36,.25,.03,0,.42,d+.008,old('#efe8d2',.25,-1));
+    bx(.24,.028,.012,0,.47,d+.022,'#3b4a50');
+    bx(.17,.028,.012,-.035,.41,d+.022,'#3b4a50');
+    bx(.09,.045,.012,.07,.345,d+.022,P.COR);
+    for(const t of[-1,1]){
+      rb(.1,.15,.035,t*.4,h-.12,d+.02,'#aab4b4',2);
+      bx(.055,.15,.018,t*.4,h-.2,d+.06,'#8d9896',2,.35);
+      k.pipe([[t*w,.5,-.15],[t*(w+.075),.47,-.13],[t*(w+.075),.47,.13],[t*w,.5,.15]].map(v=>v.map(q)),q(.02),'#8d9896');
+      for(const v of[-1,1])k.cy(q(.034),q(.034),q(.05),q(t*(w+.01)),q(.5),q(v*.15),'#8d9896',0,8,0,0,PI/2)
+    }
+    // barnacles low on two corners
+    n(14,i=>{
+      const t=i%2?1:-1,a=hash(i,71),b=hash(i,72),e=.018+.022*hash(i,73),f=i%4<2;
+      const x=f?t*(w-.12-a*a*.35):t*(w+.008),z=f?d+.008:d-.12-a*a*.35;
+      k.cy(q(e*.5),q(e),q(e),q(x),q(.08+b*b*.3),q(z),'#cfc4a8',0,9,f?PI/2:0,0,f?0:-t*PI/2)
+    });
+    // what is left inside, on sand that washed in
+    bx(w*2-.13,.05,d*2-.13,0,.36,0,'#d9c79c',7);
+    if(what==2){
+      n(26,i=>bx(.3,.012,.02,(hash(i,81)-.5)*1.05,.4+.03*hash(i,82),(hash(i,83)-.5)*.6,['#d8b765','#c39c4a'][i%2],0,.15,.1,i*1.7));
+      n(7,i=>{
+        const x=-.48+(i%4)*.32,z=i<4?-.17:.2,y=.43;
+        tilt(k,[q(x),q(y),q(z)],[i%3==1?1.3:.1,i,.12],()=>{
+          k.la([[0,0],[.055,0],[.085,.05],[.1,.14],[.088,.14],[.07,.05],[0,.02]].map(v=>v.map(q)),0,0,0,['#f4efe2','#8fd6cf','#f0a58c'][i%3],0,14);
+          k.to(q(.04),q(.011),q(.115),q(.08),0,['#f4efe2','#8fd6cf','#f0a58c'][i%3],0,0,0,TAU,10)
+        })
+      })
+    }else{
+      n(what?3:6,i=>{
+        const x=-.5+(i%3)*.24,z=i<3?-.18:.12;
+        k.cy(q(.09),q(.09),q(.22),q(x),q(.49),q(z),'#b5bdba',0,14,0,0,(hash(i,85)-.5)*.3,2);
+        k.cy(q(.093),q(.093),q(.13),q(x),q(.49),q(z),[P.COR,'#e8dcb4',P.TEA][i%3],0,14,0,0,(hash(i,85)-.5)*.3)
+      });
+      tilt(k,[q(.36),q(.44),0],[.04,.2,.05],()=>n(3,i=>rb(.44,.085,.56,0,i*.085,0,['#7f96a8','#c9b48a','#7f96a8'][i],17)))
+    }
+  })
+}
+L.outpost={bare:(x,z)=>ss(.2,1.2,outGap(x,z))*ss(1.8,2.5,caseGap(x,z))*ss(1.7,2.6,Math.hypot(x-3.4,z-9.5)),name:'Outpost 7',sub:'The first people to live down here',r:15,h:15,at:[-53,-57],ry:2.35,mk(k,g,add){const W=old('#e6ebe4',.33,.5),I=old('#d9cfb4',.25,-1),F=3;
   // long cabin along x, windows broken out, open at both ends
-  const cab=(L0,R,holes)=>{for(let i=0;i<10;i++){const x0=-L0/2+i*L0/10,skip=holes.filter(h=>h[0]==i);const seg=(a,l)=>{for(const q of[0,1]){const e=new T.CylinderGeometry(R-q*.18,R-q*.18,L0/10,Math.max(3,l*7|0),1,true,a+PI/2,l);k.add(q?inside(e):e,q?I:W,0,k.m(x0+L0/20,0,0,0,0,PI/2),1)}};let a=0;for(const h of skip.sort((p,q)=>p[1]-q[1])){if(h[1]>a)seg(a,h[1]-a);a=h[2]}if(a<TAU)seg(a,TAU-a)}for(let i=0;i<=5;i++)k.to(R+.05,.13,-L0/2+i*L0/5,0,0,i%5?P.GRY:P.COR,0,0,PI/2,TAU,44)};
+  const cab=(L0,R,holes)=>{for(let i=0;i<10;i++){const x0=-L0/2+i*L0/10,skip=holes.filter(h=>h[0]==i);const seg=(a,l)=>{for(const q of[0,1]){const e=new T.CylinderGeometry(R-q*.18,R-q*.18,L0/10,Math.max(3,l*7|0),1,true,a+PI/2,l);k.add(q?inside(e):e,q?I:W,0,k.m(x0+L0/20,0,0,0,0,PI/2),1)}};let a=0;for(const h of skip.sort((p,q)=>p[1]-q[1])){if(h[1]>a)seg(a,h[1]-a);a=h[2]}if(a<TAU)seg(a,TAU-a)}for(let i=0;i<=5;i++)k.to(R+(i%5?.05:.17),.13,-L0/2+i*L0/5,0,0,i%5?P.GRY:P.COR,0,0,PI/2,TAU,64)};
   k.at(-3,0,-1,0,()=>{for(const x of[-4.5,0,4.5])for(const s of[-1,1]){const y=g(x-3,s*2-1);k.cy(.2,.28,F-y+1,x,(F+y)/2-.4,s*2,'#7d5a44',0,12);k.cy(.6,.75,.35,x,y+.1,s*2,P.GRY,0,16)}
     tilt(k,[0,F+2.2,0],[0,0,0],()=>{cab(13,2.9,OUTHOLES);
-      for(const s of[-1,1]){const r=ring(2.95,s>0?2.45:2.2,.3);k.add(r,W,0,k.m(s*6.5,0,0,0,PI/2),1);k.to(s>0?2.5:2.25,.13,s*6.5,0,0,YELLOW,0,0,PI/2,TAU,36)}
+      for(const s of[-1,1]){const r=ring(2.95,s>0?2.45:2.2,.3);k.add(r,W,0,k.m(s*6.5,0,0,0,PI/2),1);k.to(s>0?2.35:2.1,.07,s*6.5,0,0,YELLOW,0,0,PI/2,TAU,64)}
       windowEdges(k,I);
       k.bx(12.6,.14,4.2,0,-1.95,0,'#5a6d74',0,0,0,0,2);k.fine(()=>{for(let i=-6;i<7;i++)k.bx(.04,.03,4.1,i*.95,-1.87,0,'#42555c')});
       // bunks, desk, radio, table, shelves, plant wall
@@ -302,12 +375,14 @@ L.outpost={bare:(x,z)=>ss(.2,1.2,outGap(x,z))*ss(1.7,2.6,Math.hypot(x-3.4,z-9.5)
     ltree(k,2.7,F+.2,1.5,1.2,'#5f9f4a');ltree(k,-.9,F+.2,2.9,.8,'#e983ad');for(let i=0;i<9;i++){const a=i*.7+.5;if(S(a)<-.4&&C(a)<0)continue;k.at(S(a)*3.6,F+.3,C(a)*3.6,a,()=>{k.fine(()=>{for(let j=0;j<4;j++)blade(k,(hash(i,j)-.5)*.8,0,(hash(j,i)-.5)*.5,.17,.6+hash(i,j)*.9,j,i%2?'#8cc63f':'#4aa353')});k.sp(.17,.1,.5,0,[P.COR,P.YEL,P.PNK][i%3],.15,1,1,1,10)})}k.st([0,F+3.7,0],[0,F+5.25,0],.025,P.STL,6);k.lamp(0,F+3.6,0,'#fff3c4',4)});
   // a plate over the gap between the two floors, tipped mast, crates, a rowing boat
   k.bx(2.3,.14,3.3,4.45,F+.25,-1.98,'#5a6d74',0,0,0,0,2);tilt(k,[-6.5,g(-6.5,6),6],[0,.5,1.28],()=>{k.cy(.1,.2,9,0,4.5,0,P.GRY,0,10);k.fine(()=>{for(let i=1;i<9;i++)k.bx(.9-.07*i,.05,.05,0,i,0,P.GRY)});k.dish(0,8.6,0,.9);k.lamp(.27,7.6,0,P.RED,2)});
-  k.crate(1.5,g(1.5,5.5),5.5,.9,P.COR,.4);k.crate(2.9,g(2.9,6.3),6.3,.75,P.TEA,1.1);k.crate(-9.8,g(-9.8,-4.5),-4.5,.9,P.YEL,.2);
+  // each stands on the slope it is on, sunk in a little
+  for(const[x,z,s,a,c,what]of CASES)tilt(k,[x,g(x,z)-.07,z],[-Math.atan((g(x,z+.6)-g(x,z-.6))/1.2),0,Math.atan((g(x+.7,z)-g(x-.7,z))/1.4)],()=>
+    k.at(0,0,0,a,()=>oldCase(k,s,c,what)));
   tilt(k,[3.4,g(3.4,9.5)+.58,9.5],[.05,.9,.16],()=>{const q=(o)=>{const b=new T.SphereGeometry(1,24,10,0,TAU,PI/2,PI/2);b.scale(.85-o,.6-o,2.3-o*1.5);return b};k.add(q(0),old('#c9562f',.3,-2),0,null,16);k.add(inside(q(.09)),'#8a6a48',0,null,16);for(const z of[-.8,.6])k.bx(1.5,.07,.35,0,-.12,z,'#a9825a',0,0,0,0,16);k.st([.3,-.045,-1.3],[-.35,-.045,1.35],.04,'#a9825a',6)});
-  for(let i=0;i<70;i++){const a=hash(i,31)*TAU,q=4+hash(i,32)*12,x=S(a)*q-1,z=C(a)*q;if(outGap(x,z)>(i%8==1?4:1.4))add(['fern','kelp','anem','tubes','frill','clam','fern','sea5'][i%8],x,g(x,z)-.04,z,[1.2,.6,1,1,1.1,.8,1,1.2][i%8]*(.7+hash(i,33)*.6),['#9ac05a','#8a9c3c','#ff8fc0','#e8503c','#b58cff','#e0cda8','#6fa04a','#ff8a4d'][i%8])}
+  for(let i=0;i<70;i++){const a=hash(i,31)*TAU,q=4+hash(i,32)*12,x=S(a)*q-1,z=C(a)*q;if(outGap(x,z)>(i%8==1?4:1.4)&&caseGap(x,z)>1.5)add(['fern','kelp','anem','tubes','frill','clam','fern','sea5'][i%8],x,g(x,z)-.04,z,[1.2,.6,1,1,1.1,.8,1,1.2][i%8]*(.7+hash(i,33)*.6),['#9ac05a','#8a9c3c','#ff8fc0','#e8503c','#b58cff','#e0cda8','#6fa04a','#ff8a4d'][i%8])}
   for(let i=0;i<60;i++){const a=(hash(i,41)-.5)*2.6,x=-9+hash(i,42)*12,y=F+2.2+C(a)*2.93,z=-1+S(a)*2.93;if(!outHole(x+3,(TAU-a)%TAU,.3))add(['fern','barn','star','frill','barn','anem'][i%6],x,y,z,.5+hash(i,43)*.6,['#7f9a45','#d8cfb8','#ffb14d','#ff8fc0','#d8cfb8','#a77bf0'][i%6],new T.Vector3(0,C(a),S(a)))}
   for(let i=0;i<34;i++){const a=i*2.4,q=1+Math.sqrt(i/34)*3.4;if(S(a)*q>-1.6||Math.abs(C(a)*q+2)>2)add(i%4==3?'anem':'fern',8+S(a)*q,F+.3,1+C(a)*q,.6+hash(i,44)*.7,['#9ac05a','#6fa04a','#b8cf62','#ff8fc0'][i%4])}
-  for(const[x,z,n]of[[-8,3.8,7],[-11,-4,8],[7,8,7],[12.5,-4.5,8],[0,-6,7],[4.4,7.4,5]])weeds(k,g,x,z,n,1.2);coral(k,-1.5,g(-1.5,4.6)-.1,4.6,P.PNK,1.5,3,1);coral(k,14.2,g(14.2,3)-.1,3,P.YEL,1.6,6,1);coral(k,-11.8,g(-11.8,3)-.1,3,P.VIO,1.4,9,1)},
+  for(const[x,z,n]of[[-8,3.8,7],[-12.4,-3.4,8],[7,8,7],[12.5,-4.5,8],[0,-6,7],[4.4,7.4,5]])weeds(k,g,x,z,n,1.2);coral(k,-1.5,g(-1.5,4.6)-.1,4.6,P.PNK,1.5,3,1);coral(k,14.2,g(14.2,3)-.1,3,P.YEL,1.6,6,1);coral(k,-11.8,g(-11.8,3)-.1,3,P.VIO,1.4,9,1)},
  finds:[{at:[-.2,4.6,-2.5],name:'Radio log',txt:'Day 212. Everyone moves to the big reef tomorrow. Leaving the kettle, the garden and the good chairs for whoever comes next.'},{at:[9.4,4,-1.6],name:'Garden journal',txt:'Tomatoes, no. Peppers, no. The pink tree that came with the ship as a joke gift: thriving.'},{at:[3.4,1,9.5],base:0,sand:1,name:'Message in a bottle',txt:'To the next neighbors: the big old skeleton to the north is friendly. Say good morning to him.'}]};
 const YELLOW=P.YEL;
 
