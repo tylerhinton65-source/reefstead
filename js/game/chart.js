@@ -9,7 +9,7 @@ const CHART=(()=>{
 const EDGE=WILDS.EDGE,CELL=40,MR=EDGE+30,NEAR=330,MC=Math.ceil(MR/CELL),SPAN=MC*CELL;
 const PURPLE='#d9a6ff',ORANGE='#ff8a5c',GOLD='#ffd15c',DARK='#04212c';
 const FONT='Saira,"Segoe UI",sans-serif';
-const api={fogged:false,where:{}}; // where: the badges of the landmarks as they were drawn, 0 to 1
+const api={fogged:false,where:{},names:{}}; // as last drawn. where: the badges of the landmarks, 0 to 1. names: how much of each area's name lies on its own colour
 
 /* ---- what is on the map ---- */
 function next(){
@@ -433,12 +433,14 @@ function draw(p,yaw){
   // the areas last: one name each, on their own colour, where nothing else is
   if(Math.abs(VR-spotVR)>spotVR*.2){spotVR=VR;spots={}}
   const size=fs*(wide?1:1.15);
+  api.names={};
   for(const k of seenKinds){
     const n=WILDS.R[k].name;
     g.font=`600 ${size}px ${FONT}`;
     const a=g.measureText(n).width/2+fs*.2,b=size*.6,q=spotOf(k,a/f,b/f,(x,z)=>fits(X0(x),Z0(z),a,b));
     if(!q)continue;
     taken.push([X0(q.x),Z0(q.z),a,b]);
+    api.names[WILDS.R[k].id]=own(k,q.x,q.z,a/f,b/f);
     write(n,X0(q.x),Z0(q.z),pale(k),600,size)
   }
 }
