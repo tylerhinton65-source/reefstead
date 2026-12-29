@@ -11,7 +11,7 @@ const GLASS=(()=>{
 const CAP=40,NEARBY=60,HOME=200,BACK=600,SLOW=.5,OUT=330; // OUT: no clumps closer to home than this, or it would be no journey. BACK: seconds until a clump is there again. SLOW: how fast a mine digs it, next to ore
 const word=FIREGLASS.NAME.toLowerCase();
 const DEP=DEPOSITS.L.find(d=>d.k=='glass');
-const on=()=>G.story&&(G.tree!==2||TECH.opened('galleon'));
+const on=()=>G.story&&(!(G.tree>1)||TECH.opened('galleon'));
 const mines=()=>city.b.filter(b=>b.t=='mine'&&b.p==4);
 
 /* ---- clumps by the lava: they belong to the squares of wilds.js, like all far ore ---- */
