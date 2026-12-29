@@ -699,6 +699,98 @@ add('boat','Home is a small boat',{time:'sunset',sec:12,fov:62,async set(){
   dolly(this,[[b.x+17,S+3.2,b.z+18],[b.x+15,S+3.6,b.z+11],[b.x+14,S+4,b.z+3]],[[b.x,S+2,b.z]]);
   await settle(5)
 }});
+
+/* ================= 7: more landmarks ================= */
+// the best spots from checking every landmark for mistakes. Each one is a slow glide between a few points
+batch('Landmarks, up close');
+// the caves under the Lantern Cave, in their own metres (js/deepcave.js). Never the lake, its waterfall and camp, or Noodle
+const deep=(id,name,fov,P,L)=>add(id,name,{time:.42,sec:13,fov,dark:1,async set(){
+  sea(.42);
+  UNDER.go('wood');
+  await settle(5);
+  const w=q=>UNDER.world(...q).toArray();
+  await settle(6,()=>D.p.set(...w(P[0])));
+  dolly(this,P.map(w),L.map(w))
+}});
+deep('lanternwood','The forest of lanterns',74,[[30,-28,0],[39,-31.4,1.4]],[[57,-32.5,3.5],[58,-31.5,8]]);
+deep('vault','Into the crystal vault',74,[[101,-43,20],[110,-48,26],[119,-53,32]],[[130,-54,38],[140,-56,46]]);
+deep('goldtunnel','The golden tunnel',74,[[55,-40,-27],[57,-43.2,-35.4]],[[60,-48,-48],[60,-48,-48]]);
+// the aircraft carrier and the submarine beside her, each in its own metres (js/carrier.js)
+const flat=(id,name,fov,P,L,sub)=>add(id,name,{time:.42,sec:13,fov,async set(){
+  sea(.42);
+  FLATTOP.go();
+  await settle(5);
+  const w=q=>CARRIER[sub?'fromSub':'toWorld'](...q).toArray();
+  await settle(6,()=>D.p.set(...w(P[0])));
+  dolly(this,P.map(w),L.map(w))
+}});
+flat('gunwalk','Up the side of the carrier',76,[[-14.6,20.2,55],[-14.6,20.3,51.5]],[[-15,22,34],[-15,24,30]]);
+flat('bridge','The bridge of the carrier',76,[[-16.4,28.6,5.9],[-16.1,28.5,8]],[[-15,28,14],[-15,28,14]]);
+flat('icecream','The ice cream machine',70,[[2.75,8.3,32.9],[3,8.2,33.7]],[[4.4,7.6,36],[4.4,7.6,36]]);
+flat('subswim','Into the lost submarine',80,[[0,.6,-14],[0,.35,-7],[0,.3,1]],[[0,-.6,0],[0,-.2,12]],1);
+// the Greedy Magpie, in the ship's own metres (magpie, above)
+const ship=(id,name,P,L)=>add(id,name,{time:.42,sec:13,fov:80,set:magpie(P,L)});
+ship('stern','Up the stern of the pirate ship',[[0,3,-60],[0,9,-62],[0,18,-64]],[[0,20,-40],[0,19,-42]]);
+ship('desk','The desk of the captain',[[0,17.6,-29],[0,17.5,-35]],[[0,17.8,-40],[0,17.4,-40]]);
+ship('wheel','The wheel of the pirate ship',[[0,29,-49],[0,29.3,-44.6]],[[0,30.5,-20],[0,32,-20]]);
+ship('roger','Under the Jolly Roger',[[7,63,-17],[7,60,-17]],[[0,30,6],[0,32,6]]);
+ship('magpie','The golden magpie on the bow',[[5,20,71],[0,21,74],[-7,22,71]],[[0,25,45],[0,25,45]]);
+// the small landmarks, in the map's own metres: [x, height, z]. go: the name TRAVEL knows, or a way there
+const spot=(id,name,fov,go,P,L,first)=>add(id,name,{time:.42,sec:13,fov,async set(){
+  sea(.42);
+  if(go.call)go();
+  else TRAVEL.go(go);
+  for(const q of LOOT.items)if(q.d.t!='box')q.got=true; // no blueprint in the way
+  await settle(4);
+  if(first)first();
+  await settle(6,()=>D.p.set(...P[0]));
+  dolly(this,P,L)
+}});
+spot('outpost','Inside Outpost 7',76,'outpost',[[-55.3,5.3,-57.9],[-53.5,5.4,-56.1]],[[-48,5.6,-50.6],[-48,6,-50.6]]);
+spot('ringgate','Between the pillars of the Listening Ring',72,'ring',[[962.3,-47.7,226.5],[966.2,-47.4,224.3]],[[976,-45,218.6],[976,-45,218.6]]);
+// they need a few seconds to come out of their bones
+spot('ghosts','The ghosts of the bone yard',80,'bones',[[-108,7,-474],[-108,8.5,-484]],[[-112,15,-545],[-112,25,-545]],()=>BONES.rise());
+spot('jawgate','Through the jawbone',74,'bones',[[-101,3.6,-440],[-101,3.8,-446],[-101,4.1,-452]],[[-101,8,-466],[-101,8,-490]]);
+spot('cavemouth','Into the Lantern Cave',74,'cave',[[-691.3,-5.8,489.8],[-688.4,-5.3,490.8]],[[-676,-2.6,495],[-676,-2.6,495]]);
+const port=()=>PORT.go();
+spot('lighthouse','Up the sunken lighthouse',78,port,[[-624,-1,-254.6],[-624.6,8,-254.4]],[[-604.2,26,-262.3],[-604.2,32,-262.3]]);
+spot('lamp','The lamp of the lighthouse',78,port,[[-606.4,29,-262.1],[-606.4,34,-262.1]],[[-606.9,41,-262.2],[-606.9,41.4,-262.2]]);
+spot('warship','The ship with painted eyes',74,port,[[-667,-10.6,-260.7],[-662,-10.8,-264.1]],[[-648.7,-7.5,-273.1],[-648.7,-7.5,-273.1]]);
+spot('trader','The sunken trader',76,port,[[-697,-10.2,-227.5],[-701.5,-9.6,-223.5]],[[-714.2,-8,-237],[-714.2,-7,-237]]);
+spot('goldmap','The map in the harbor hall',74,port,[[-762.5,3.6,-272.4],[-774,4.2,-276.6]],[[-792.2,6.3,-283.1],[-792.2,6.3,-283.1]]);
+// more of the Hanging Gardens, in the garden's own metres (js/babylon.js): [a, height, b]
+const eden=(P,L)=>async function(){
+  sea(.42);
+  EDEN.go();
+  await settle(9);
+  const w=([a,y,b])=>{
+    const[x,z]=BABYLON.toWorld(a,b);
+    return[x,y+BABYLON.PLAN.y,z]
+  };
+  dolly(this,P.map(w),L.map(w))
+};
+add('edengate','Through the blue gate',{time:.42,sec:13,fov:72,set:eden([[0,-23,212],[0,-23,190],[0,-22.5,158]],[[0,-6,100],[0,-4,96]])});
+add('edenhall','The great hall in the mountain',{time:.42,sec:13,fov:72,set:eden([[0,4,60],[0,5,48],[0,6,36]],[[0,12,20],[0,14,-5]])});
+add('edencrown','Up the light shaft into the crown tree',{time:.42,sec:13,fov:72,set:eden([[0,14,-5],[0,23,-5],[0,33,-5]],[[.2,42,-5.2],[.2,46,-5.2]])});
+add('edenside','The gardens from the side',{time:.42,sec:13,fov:72,set:eden([[95,-8,120],[80,-10,111],[60,-13,100]],[[10,8,0],[20,10,10]])});
+// Atlantis, in the city's own metres: [x, z, height]
+const lost=(P,L)=>async function(){
+  sea(.42);
+  RUINS.go();
+  await settle(4);
+  const at=local(ATLANTIS,P);
+  await settle(6,()=>D.p.set(...at[0]));
+  dolly(this,at,local(ATLANTIS,L))
+};
+const ruin=(id,name,fov,P,L)=>add(id,name,{time:.42,sec:13,fov,dark:1,set:lost(P,L)});
+ruin('library','The sky machine in the library',78,[[138.4,-72,15.8],[142.9,-74.3,16.2]],[[155,-80.6,29],[154.4,-80.3,31.6]]);
+ruin('planets','The planets go by',72,[[143.3,-63.8,31],[141.3,-64.4,31.1]],[[154.9,-84.9,29.3],[155.7,-84.4,29.6]]);
+ruin('throne','The throne room',72,[[-131.4,-68.3,15.8],[-150,-78,16.2]],[[-158.9,-82.6,19.6],[-160.6,-83.5,20.1]]);
+ruin('palace','The palace',72,[[-75.5,-39.2,16],[-107.4,-55.8,15.8]],[[-132.3,-68.8,27.6],[-132.3,-68.8,26.6]]);
+ruin('undertemple','The hall under the temple',74,[[19,0,10.8],[9,3,11.2]],[[0,0,12.5],[-3,0,13]]);
+ruin('brokengate','The broken gate',74,[[0,146,3],[0,126,4]],[[0,100,16],[0,40,22]]);
+ruin('stars','The room of stars',72,[[159.6,-59.5,23],[162.9,-57.6,22.8]],[[165.7,-47.8,24.4],[163.9,-49.2,25]]);
+ruin('seagod','The giant in Atlantis',70,[[26,-26,22],[16,-22,34]],[[0,-50,46],[0,-49,62]]);
 film('firstdome','The first dome','The first dome',{sec:8,fov:90});
 film('mine','The first mine','The mine',{sec:9});
 
