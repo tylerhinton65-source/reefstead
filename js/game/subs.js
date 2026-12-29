@@ -32,7 +32,7 @@ function subHit(e,x,y,z,yaw){
   return false
 }
 const canPay=q=>!G.story||G.dev||RK.every(k=>G.res[k]>=q.cost[k])&&!HAUL.lack(q.k).length,
-  costT=q=>[...RK.map(k=>`${q.cost[k]} ${k}`),HAUL.words(q.k)].filter(Boolean).join(', ')+(HAUL.lack(q.k).length?', and fire glass is found by the lava in Ember Ridge':'');
+  costT=q=>[...RK.map(k=>`${q.cost[k]} ${k}`),HAUL.words(q.k)].filter(Boolean).join(', ')+HAUL.lack(q.k).map(([n,w])=>`. You need ${n} more ${w}`).join('');
 const nearDock=()=>D.on&&!D.in&&!D.dry&&!D.sub&&city.b.find(b=>b.t=='dock'&&Math.hypot(b.x-D.p.x,b.z-D.p.z)<TYPES.dock.r+7);
 function launch(i,b){
   const o=fleet.find(e=>e.i==i),d=SUBS[i].d,t={i,d};
