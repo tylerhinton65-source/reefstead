@@ -4,12 +4,25 @@
    CLIFFS.WALL    what grows on steep ground in each region, and in the home reef: [kind, how many in a 40 m square, size from, to, colours].
                   Rock has no colours of its own: it takes the colour of the ground there.
    CLIFFS.FOOT    what lies at the bottom of a drop, written the same way.
+   CLIFFS.rest(H,x,z,r,s,spots)  how a group of stones lies on a slope.
    CLIFFS.hew     makes one chiselled rock. These are looks only: the ground itself never changes shape. */
 const CLIFFS=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{hash}=MODELS;
 const ROCK=28; // the surface kind that carries on the layers and cracks of the cliff behind it
 
 /* A ball with flat faces cut off it, as if split from a cliff. d: detail, seed: which rock, s: size each way, cuts: how many faces */
+// How a little group of stones lies on uneven ground H: leaning with the slope, and deep enough that each stone rests on it.
+// spots: where the stones are in the model, r: which way it is turned, s: its size. Gives its height y and turn q
+function rest(H,x,z,r,s,spots){
+  const w=s*Math.max(...spots.map(p=>Math.hypot(...p))),n=new T.Vector3(H(x-w,z)-H(x+w,z),2*w,H(x,z-w)-H(x,z+w)).normalize();
+  const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),n).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),r));
+  let y=H(x,z);
+  for(const[a,b]of spots){
+    n.set(a*s,0,b*s).applyQuaternion(q);
+    y=Math.min(y,H(x+n.x,z+n.z)-n.y)
+  }
+  return{y,q}
+}
 function hew(d,seed,s,cuts=13,foot=0){
   const g=new T.IcosahedronGeometry(1,d),p=g.attributes.position,v=new T.Vector3,L=[];
   for(let i=0;i<cuts;i++){
@@ -80,7 +93,7 @@ const B={
     k.add(hew(low?1:2,37,[.55,1.35,.6]),W,0,k.m(.75,-.7,.1,-.1,1.1),ROCK)
   }},
   // broken blocks that have fallen to the bottom
-  fallen:{solid:.9,mk(k,low){
+  fallen:{solid:.9,lie:[[1.35,.5],[-1.1,.85],[.3,1.5]],mk(k,low){
     k.add(hew(low?2:3,41,[1,.8,.9]),W,0,k.m(0,.2,0,.2,.3),ROCK);
     for(const[x,z,s,q]of[[1.35,.5,.42,43],[-1.1,.85,.5,47],[.3,1.5,.3,53]])k.add(hew(1,q,[s,s*.8,s*.9]),W,0,k.m(x,s*.2,z,q,q*.7),ROCK)
   }},
@@ -125,5 +138,5 @@ const WALL={
 };
 const FOOT={};
 for(const r in WALL)FOOT[r]=[['fallen',r=='sands'?2:4,.5,1.9]];
-return{B,WALL,FOOT,hew,ROCK}
+return{B,WALL,FOOT,hew,rest,ROCK}
 })();

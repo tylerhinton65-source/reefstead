@@ -18,7 +18,12 @@ const SAVES=(()=>{
   const newName=st=>{const w=st?'Survival ':'Sandbox ',L=list().map(g=>nameOf(g.s));let n=1;while(L.includes(w+n))n++;return w+n};
   // a name nobody has yet: Finished city, Finished city 2
   const own=n=>{const L=list().map(g=>nameOf(g.s));let q=n,i=2;while(L.includes(q))q=n+' '+i++;return q};
-  const write=()=>!busy&&!SHOTS.on&&!!cur&&put(cur,{...dump(),name,at:Date.now()});
+  // Seconds played in this game, saved as `pt`. Pausing, menus and photo mode don't count. Games from before start from what hunger counted
+  let played=0;
+  const clock=dt=>{if(!menuUp&&cur)played+=Math.min(dt,1)};
+  const timeOf=s=>s.pt??(s.nd&&s.nd.t)??0;
+  const span=t=>{const m=t/60|0;return m<1?'under a minute':m<60?m+' min':`${m/60|0} h ${m%60} min`};
+  const write=()=>!busy&&!SHOTS.on&&!!cur&&put(cur,{...dump(),name,at:Date.now(),pt:Math.round(played)});
 
   // The game saving by itself. A small sign says so, about once a minute; a save that fails says so every time
   const sign=document.createElement('div');
@@ -51,6 +56,7 @@ const SAVES=(()=>{
     jump=null;
     G.snack=0;
     try{load(s)}catch(e){console.error(e);ok=false;load(s.story?START_STORY:START)}
+    played=ok?timeOf(s):0;
     cur=ok&&k||newKey();
     name=ok&&n||newName(s.story);
     busy=false;
@@ -179,7 +185,7 @@ const SAVES=(()=>{
         put(k,{...q,name:v})||note(FULL)
       };
       const rooms=s.base&&s.base.m?s.base.m.length:0,n=s.b.length;
-      t.textContent=[s.story?'Survival':'Sandbox',s.point?'save point':here?'playing now':'',ago(s.at),rooms?`${rooms} room${rooms>1?'s':''}`:n>1?`${n} buildings`:''].filter(Boolean).join(', ');
+      t.textContent=[s.story?'Survival':'Sandbox',s.point?'save point':here?'playing now':'',ago(s.at),timeOf(s)?'played '+span(timeOf(s)):'',rooms?`${rooms} room${rooms>1?'s':''}`:n>1?`${n} buildings`:''].filter(Boolean).join(', ');
       r.className='row';
       const p=document.createElement('button'),x=document.createElement('button');
       p.textContent=here?'Resume':'Play';
@@ -278,7 +284,7 @@ const SAVES=(()=>{
     e.target.value=''
   };
   $('mSave').onclick=()=>{
-    const ok=write()&&put(newKey(),{...dump(),name:name+' save point',at:Date.now()-1,point:1});
+    const ok=write()&&put(newKey(),{...dump(),name:name+' save point',at:Date.now()-1,pt:Math.round(played),point:1});
     if(!ok)return say(FULL),$('menu').hidden=true;
     $('mSave').textContent='Saved';
     setTimeout(()=>$('mSave').textContent='Save game',1500)
@@ -315,7 +321,7 @@ const SAVES=(()=>{
       was=p;
       stale=true;
       SOUND.hide(p);
-      if(p){save();$('mSave').textContent='Save game';$('mUnstuck').hidden=!D.on||INTRO.on}else relock=false
+      if(p){save();$('mTime').textContent='Played '+span(played);$('mSave').textContent='Save game';$('mUnstuck').hidden=!D.on||INTRO.on}else relock=false
     }
     if(p&&stale){stale=false;fx.draw()}
     return p
@@ -355,5 +361,5 @@ const SAVES=(()=>{
     if(esc)listUp?$('saves').hidden=true:home&&!optionsUp()||resume();
     else if(e.code=='KeyP'&&!listUp&&(!home||optionsUp()))resume()
   },true);
-  return{auto,pack,restore,write,play,fresh,open,list,menu,hideMenu,backdrop,held,paused,pause,resume,retake,goHome,get cur(){return cur}}
+  return{clock,get played(){return played},auto,pack,restore,write,play,fresh,open,list,menu,hideMenu,backdrop,held,paused,pause,resume,retake,goHome,get cur(){return cur}}
 })();

@@ -73,7 +73,7 @@ function arms(c,dt,mug){
   at(H,mug.position).addScaledVector(along,.085).addScaledVector(palm,.052);
   mug.position.y-=.05;
   mug.parent.worldToLocal(mug.position);
-  mug.rotation.y=c.yaw-2.5
+  mug.rotation.y=c.yaw-.35 // the handle around the fingers, not out in front (Tyler, Dec 29 2026)
 }
 return{arms}
 })();

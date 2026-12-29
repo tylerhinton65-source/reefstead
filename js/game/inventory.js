@@ -19,6 +19,8 @@ for(const k of FOOD.IDS)THINGS[k]={
   n:FOODKIT.KINDS[k].n,food:1,raw:FOOD.RULES[k].raw,pic:'f_'+k,have:()=>FOOD.count(k)>0,n1:()=>FOOD.count(k),use:()=>FOOD.use(k),txt:FOOD.RULES[k].txt
 };
 let slots=[],known=new Set,pick=null,last='';
+// dev mode lends tools you have not made yet. They work, but only what you own goes on the bar by itself (Tyler, Dec 28 2026)
+const lent=id=>G.dev&&!!G.fh&&(id=='build'?!GEAR.S.made.has('builder'):id=='scoot'&&!LOOT.made.has('scooter'));
 const at=id=>slots.indexOf(id);
 const owned=()=>Object.keys(THINGS).filter(id=>THINGS[id].have());
 const packed=()=>owned().filter(id=>!THINGS[id].free);
@@ -45,7 +47,7 @@ function reset(d){
   slots=Array.from({length:N},(_,i)=>THINGS[q[i]]&&q.indexOf(q[i])==i?q[i]:null);
   known=new Set(d&&d.k?now(d.k).filter(Boolean):['none','multi','build']);
   // a new game makes its builder first (gear.js)
-  if(!THINGS.build.have()){
+  if(!THINGS.build.have()||lent('build')){
     known.delete('build');
     slots=slots.map(id=>id=='build'?null:id)
   }
@@ -59,12 +61,9 @@ const dump=()=>({a:1,q:slots,k:[...known],...(TOOLBAR.held=='scoot'?{o:1}:TOOLBA
 // something new goes in the first empty slot, but never comes back by itself after the player takes it off
 function sync(){
   fit();
-  // dev mode only lends the scooter
-  if(known.has('scoot')&&!THINGS.scoot.have()){
-    known.delete('scoot');
-    if(at('scoot')>=0)slots[at('scoot')]=null
-  }
-  for(const id of owned())if(!known.has(id)&&!THINGS[id].raw){
+  // what dev mode lent goes back when it is switched off
+  for(const id of['build','scoot'])if(!THINGS[id].have()&&(known.delete(id),at(id)>=0))slots[at(id)]=null;
+  for(const id of owned())if(!known.has(id)&&!THINGS[id].raw&&!lent(id)){
     // a food that ran out makes room, and a new tool may take the place of a food
     const food=j=>!!slots[j]&&!!THINGS[slots[j]].food,all=slots.map((_,j)=>j);
     let i=slots.indexOf(null);
