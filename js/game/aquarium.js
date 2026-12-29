@@ -1,7 +1,7 @@
 /* ---------- Aquarium mode ----------
    Tyler, Dec 28 2026: Caleb watched the Painted Arch and its animals, "we could make this into a screensaver". A button in the main menu.
    Nothing on the screen, calm music, and the camera drifts round the arch by itself, through it and past the pools, and turns to look
-   at whatever swims by. Escape leaves. Any other key, or the mouse, only shows two buttons, so small hands can't end it or reach a save.
+   at whatever swims by. Escape leaves. Any other key, or the mouse, only shows its buttons, so small hands can't end it or reach a save.
    It is another game than yours: SHOTS.stage() makes sure nothing is saved, and the main menu puts its own scene back afterwards.
    "Hold still" stops the camera for screenshots (Tyler, Dec 29 2026: "one that just sits still where I can take some screenshots"): the
    animals and plants go on, the light stays as it is. Drag to aim, the wheel zooms, left and right go through VIEWS, Enter saves a picture.
