@@ -50,7 +50,7 @@ const PACKS={
 /* Nobody loses anything. What a pack gave in games that began before the five landmarks (tree 1 and 2), it still gives there, on top of what it
    gives now. Then you also chose between a tower and everlights with every pack, and the second pack brought the one you had left.
    FIRST: with tree 1 only this was locked at all */
-const FUN=id=>TABS.fun.indexOf(id)>0&&!['ltable','food1','food7'].includes(id); // what a canteen needs was always open
+const FUN=id=>VENUES.TABS.fun.indexOf(id)>0&&!['ltable','food1','food7'].includes(id); // what a canteen needs was always open
 const WAS={
   galleon:['tadpole','quay','lift','bridge','solarbig','batbig','bigdome','fishfarm','bar','gym','cinema','swim','shops','workshop',
     'bill','billt','tvt','radar','mbill','mjerry'],

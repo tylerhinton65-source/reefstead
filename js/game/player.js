@@ -116,7 +116,10 @@ function torchKey(){
   torch.intensity=torchGoal(); // at once, like a switch
   SOUND.play('switch')
 }
-const quiet=()=>document.body.classList.toggle('quiet',D.on&&!ride&&!D.menu);
+const quiet=()=>{
+  document.body.classList.toggle('quiet',D.on&&!ride&&!D.menu);
+  document.body.classList.toggle('building',D.on&&!ride&&!!D.menu)
+};
 document.addEventListener('pointerlockchange',()=>{
   // the browser takes a moment to give the mouse away. If a menu or the aquarium came up meanwhile, let go of it again
   if(document.pointerLockElement==cv&&(AQUA.on||SAVES.paused()))return document.exitPointerLock();

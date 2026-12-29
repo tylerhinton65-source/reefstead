@@ -297,9 +297,6 @@ const slow=()=>G.story&&!G.dev&&!(S.food&&S.water)?TUNE.swim:1;
 const well=()=>G.story&&S.fed&&S.food>.5&&S.water>.5;
 
 /* ---- the two cells in the top bar ---- */
-const css=document.createElement('style');
-css.textContent='@media(max-width:420px){#dock #tabs{gap:1px}#dock #tabs button{padding:0 6px;font-size:14px}}';
-document.head.append(css);
 const cells={};
 for(const k of KINDS){
   const e=cells[k]=document.createElement('section');
