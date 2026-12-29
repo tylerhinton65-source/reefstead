@@ -53,7 +53,7 @@ function guess(q){
   const m=cellAt(q.x+Math.sin(q.r)*.4,q.y,q.z+Math.cos(q.r)*.4)?.m,L=m?base.it.filter(o=>o!=q&&!o.link&&cellAt(o.x,o.y+.3,o.z)?.m==m):[],
     has=f=>L.some(o=>f(ITEMS[o.t],o.t));
   const n=has((d,t)=>t=='oxygen'||t=='filter')?'Life support':has(d=>d.cook)?'Kitchen':has(d=>d.beds)?'Bedroom':
-    has((d,t)=>t=='tv')?'Living room':has(d=>d.grow)?'Garden':has((d,t)=>t=='desk')?'Study':'My room';
+    has((d,t)=>t=='tv'||d.tv)?'Living room':has(d=>d.grow)?'Garden':has((d,t)=>t=='desk'||d.bend?.id=='cdesk')?'Study':'My room';
   return n
 }
 function edit(q){

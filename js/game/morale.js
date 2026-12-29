@@ -23,9 +23,9 @@ const PLACES=[
   {id:'bar',n:'Bar',v:6,is:does('bar')},
   {id:'shops',n:'Shops',v:6,is:q=>does('shop')(q)&&!/^snack/.test(q.t)},
   {id:'gym',n:'Gym',v:5,is:does('gym')},
-  {id:'tv',n:'Television',v:4,is:is('tv')},
+  {id:'tv',n:'Television',v:4,is:q=>q.t=='tv'||!!ITEMS[q.t].tv},
   {id:'tank',n:'Fish tank',v:3,is:is('tank')},
-  {id:'plantp',n:'Plants indoors',v:3,is:is('plantp','monst','snake','palm','fern','cactus')}
+  {id:'plantp',n:'Plants indoors',v:3,is:is('plantp','monst','snake','palm','fern','cactus','cplant','cplantS','cplantL','cplantW','cplantF')}
 ];
 let now={v:0,life:0,fun:0,open:[]},wait=0,had=null,was=-1;
 

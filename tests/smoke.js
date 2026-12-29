@@ -666,6 +666,23 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.load({v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0],['turbine',i*5+(i<0?-13:13),k*5+3,0,0]],l:[],told:1,kit:1,res:{iron:99,sand:99,copper:99},base:{m:[['roomS',i+(i<0?2:-2),k,0,y+up*1.5,0,{}],['hall',i+(i<0?1:-1),k,1,y,0,{}],['roomS',i,k,0,y,0,{}]],f:[],it:[],food:0}});F.podOut();go(.3);
     const v=new THREE.Vector3;for(const o of F.scene.children){if(!o.isMesh||o.isInstancedMesh||o.material!=mHull)continue;const a=o.geometry.attributes.position;let c=0;for(let q=0;q<a.count;q++){v.fromBufferAttribute(a,q);if(Math.abs(v.x-i*5)<2.2&&Math.abs(v.z-k*5)<2.2){c++;if(v.y>y-.02&&v.y<y+2.9){wrong.push([i,k,up,+(v.y-y).toFixed(2)].join('/'));break}}}if(c)seen++}}
     return{seen,fail:!seen?'no cable found':wrong.length?'a cable in the room: '+wrong:0}`);
+  // furniture for round walls: it finds the wall in every round room, clicks together, and what an older save holds stays exactly where it is
+  await run('round walls',String.raw`const wrong=[],want=(ok,s)=>ok||wrong.push(s),B=F.base,D=F.D,y0=(()=>{let a=-99;for(let i=-9;i<10;i++)for(let j=-9;j<10;j++)a=Math.max(a,F.H(-30+i,10+j));return a+1})();
+    const world=(t,it=[])=>{F.load({v:1,story:1,time:.42,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,kit:1,ox:1,dm:2,res:{iron:999,sand:999,copper:999},base:{m:[[t,-6,2,0,y0,0,{}]],f:[],it},pw:{v:1}});F.setDev(true);F.podOut();const m=B.m[0],e=SKY.mid(m);D.dry=true;D.feet=y0;D.p.set(e[0],y0+1.62,e[1]);return[m,...e]};
+    // aim at the floor and click, like a player
+    const put=(t,x,z)=>{F.beginPart(t);F.bp.r=0;const c=F.cam;c.position.copy(D.p);c.lookAt(x,y0,z);c.updateMatrixWorld();fw.set(0,0,-1).applyQuaternion(c.quaternion);aimPart();const bad=F.bp.bad;if(!bad)F.placePart();F.cancel();return bad};
+    const LIST=['round','roundbed','roundcook'].flatMap(l=>TABS[l].slice(1));want(LIST.length==19,'pieces are missing from the lists');for(const t of LIST){want(BLURBS[t],'no line about '+t);want(CATALOG&&GROUPS.some(g=>g.slice(2).some(l=>TABS[l]?.includes(t))),t+' is on no shelf')}
+    const all=LIST.filter(t=>t!='cisl');
+    for(const[t,far]of[['domeS',2],['domeM',3.9],['domeL',6.4],['round',6]])for(const k of all){const[m,X,Z]=world(t),a=1.2;D.p.x-=Math.sin(a);D.p.z-=Math.cos(a);const bad=put(k,X+Math.sin(a)*far,Z+Math.cos(a)*far),q=B.it.find(q=>ITEMS[q.t].bend);
+      if(!q){want(0,k+' does not fit in '+t+': '+bad);continue}want(ITEMS[q.t].bend.id==k,'got '+q.t+' for '+k);want(Math.hypot(q.x-X,q.z-Z)>far-1.6,k+' is not at the wall of '+t);want(F.cellAt(q.x,q.y+.5,q.z)?.m==m,k+' sticks out of '+t)}
+    // a kitchen without gaps
+    {const[m,X,Z]=world('domeM');let a=.4;for(const k of['ckfrid','ckcount','cksink','ckstove','ckdoors']){const bad=put(k,X+Math.sin(a)*3.9,Z+Math.cos(a)*3.9);want(!bad,k+' beside the last one: '+bad);a+=.17}
+      const L=B.it.filter(q=>q.t.startsWith('ck')),end=(q,s)=>{const o=ITEMS[q.t].bend,[u,v]=CURVEKIT.spot(o,s*o.W/2,-o.D/2),c=Math.cos(q.r),n=Math.sin(q.r);return[q.x+u*c+v*n,q.z-u*n+v*c]};
+      for(let i=1;i<L.length;i++){const g=Math.min(...[-1,1].map(s=>{const p=end(L[i-1],s),q=end(L[i],-s);return Math.hypot(p[0]-q[0],p[1]-q[1])}));want(g<.02,'a gap of '+g.toFixed(3)+' in the kitchen')}}
+    // furniture from before, and a new piece, through saving and loading
+    {const it=[['sofa',-26.1,y0,11.2,.7,0,0,0,0],['bunk',-23.4,y0,13.6,2.1,0,0,0,0],['cshelfS',-29,y0,12,1.2,0,0,0,0]],pos=()=>B.it.map(q=>[q.t,q.x,q.y,q.z,q.r].map(v=>v.toFixed?v.toFixed(2):v).join());world('domeM',it);const a=pos();want(a.length==3&&it.every((q,i)=>a[i]==[q[0],...q.slice(1,5).map(v=>v.toFixed(2))].join()),'a saved piece moved: '+a);
+      F.load(JSON.parse(JSON.stringify(F.dump())));want(pos().join('|')==a.join('|'),'saving moved furniture: '+pos())}
+    F.setDev(false);return{fail:wrong.join(', ')}`);
   // the warehouse: its price is what comes back, shelves show the stores, drones land on its roof and nowhere else, finds come home, nothing goes on top
   await run('warehouse',`const h=(x,z)=>{let a=-99;for(let i=-6;i<12;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,X=F.DRONES,S=F.DEPOT,B=F.base,P=DEPOSITS.L.flatMap(d=>d.spots),wrong=[],want=(ok,s)=>ok||wrong.push(s),lights=()=>{let n=0;F.scene.traverse(o=>{if(o.isLight)n++});return n},n0=lights();
     F.load({v:1,story:1,time:.4,best:0,b:[['pod',0,0,.7,0],...[0,1,3,6].map(i=>['mine',P[i].x,P[i].z,0]),['turbine',-20,-12,0,0]],l:[],told:1,kit:1,res:{iron:99,sand:99,copper:99},base:{m:[['roomL',-6,2,0,y0,0,{'-6,2,2':'hatch'}]],f:[],it:[],food:9}});F.podOut();go(.1);want(!X.boxes.length&&!X.crews.length,'drones without a warehouse');

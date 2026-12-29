@@ -444,6 +444,14 @@ The look every room and new building shares: pearl white frames, panels with rea
 - Small parts disappear beyond 14 (7 on a phone) and cast no shadow, and furniture is not drawn beyond 48 (28). Lower picture quality shortens both (`closer()` in `loading.js`). Keep a piece under about 10,000 triangles.
 - Fittings on solid walls stay out of the band from .9 to 2.4 high, where pictures and cupboards hang.
 
+### Furniture for round walls (`js/curved.js` models, `CURVEKIT`; `js/game/curved.js` placing, `CURVES`)
+Tyler asked for it on Dec 29 2026: pieces that snap to a round wall and follow its curve. The state before it is commit `e8028f1`.
+- 19 pieces on the living room, bedroom and kitchen shelves, each in a list "... for round walls" (`TABS.round`, `roundbed`, `roundcook`). Each is drawn straight and then bent (`curl`). Things that must not bend, like a mug, are only moved and turned (`put`).
+- **One piece, several bends.** The build list shows one, and aiming picks the version for the wall in front of you. The id says which: `csofaS` small dome, `csofa` dome, `csofaL` large dome, `csofaW` the wide towers, `csofaF` flat (`WALLS`). Saves hold the id with its letter, so never rename a version or change its size.
+- `CURVES.aim` finds the wall in domes, towers, the odd outlines (long, oval, twisting) and on flat walls. Close to a neighbor on the same wall a piece clicks onto its side, so a kitchen has no gaps. Turned with R, or away from the wall, it stands free. `cisl` is only for mid-room.
+- `ITEMS[t].bend` has the radius and size, `arc(x,z)` says whether a spot is on the piece (so you can walk into the hollow of a sofa) and `shadow` is its bent floor shadow. The fourth number in `beds` turns the sleeper, for a bed along the wall.
+- "Fill this room" uses these pieces first in domes, and straight ones where they don't fit. Pieces that were placed before are never changed.
+
 ### Fill this room (`js/game/furnish.js`, `FURNISH`)
 For players who don't want to decorate every corner. "Fill this room" is a button on a room's card, the wide first picture in the Furniture tab, and F in any room. A small sign (`#fillTip`) says so for 15 seconds when you walk into a room with fewer than three pieces of furniture. Pick a style: every button shows what it will cost (`plan` runs first, `tag` writes the price), and "Fill this floor" does the same (`SKY.planned`). The pieces go in one by one, paid for like any other. Then: Keep it, Try another look, Another style, or Take it all back for a full refund.
 - A style in `STYLES` is a list of steps for a room of n squares: a group against a wall (`SETS`: a bed with a nightstand, a kitchen row, a television with a couch facing it), a single piece, a rug, a pot or a picture. New furniture only shows up here if you add it to a style, `POTS` or `PICS`.
