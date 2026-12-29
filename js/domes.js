@@ -242,7 +242,14 @@ function dome(k,sp){
   // a post where the glass meets the wall round a door, and an end to the sill
   if(glass)for(const q of slots)if(q.o||q.shut||q.small)for(const e of[-1,1]){
     const a=e<0?q.lo:q.hi,x=a*R;
-    if(slots.some(p=>p!=q&&(p.o||p.shut||p.small)&&gap(p.a,a)<side+.01))continue;
+    if(slots.some(p=>p!=q&&(p.o||p.shut||p.small)&&gap(p.a,a)<side+.01)){
+      // two walls side by side: a slim rib on the seam, indoors and out
+      if(e>0)for(const dep of[-.01,.225]){
+        k.indoor=dep>0;
+        rod(k,[...span(dep>0?.2:-.3,up,3),2.4,2.74].map(y=>at(x,y,dep)),.03,dep>0?PEARL:HUL,10,6)
+      }
+      continue
+    }
     k.indoor=false;
     rod(k,[...span(-.1,up,3),2.4,2.76].map(y=>at(x,y,-.03)),.075,HUL,14,8);
     k.at(0,0,0,a-PI/2,()=>k.add(new T.ExtrudeGeometry(new T.Shape(SILL.map(([u,v])=>new T.Vector2(R+u,v))),{depth:.05,bevelEnabled:false}),HUL,0,k.m(0,0,-.025),0))

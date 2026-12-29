@@ -1033,7 +1033,7 @@ function aimPart(){
       b.g.scale.set(h?.62:1.004,1.004,1.004);
       if(ROUND.soft(q.m)&&t!='hatch'){
         // on the curve itself
-        const[X,Z]=SKY.mid(q.m),a=ROUND.where(q.m,q.i,q.k,q.d),o=SKYP(q.m.t).R-2.45;
+        const[X,Z]=SKY.mid(q.m),a=ROUND.where(q.m,q.i,q.k,q.d),R=SKYP(q.m.t).R,o=R>3?Math.sqrt(R*R-6.25)-2.5:-.4;
         b.g.position.set(X+Math.sin(a)*o,b.g.position.y,Z+Math.cos(a)*o);
         b.g.rotation.y=a
       }
