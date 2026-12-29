@@ -1,5 +1,5 @@
 /* ---------- Your submarines: built at a sub dock, parked wherever you leave them ---------- */
-const SUBS=[['tadpole',{iron:6,sand:4,copper:3},'A little sub with a dry cabin under a clear dome, so your air stays full. You pedal, so it never runs out of power. Goes to 68 m.'],['minnow',{iron:14,sand:8,copper:9},'A bigger cabin with sonar. The fastest one. No depth limit, deep enough for the wreck and the cave.'],['manatee',{iron:30,sand:18,copper:20},'A home that moves, with rooms to walk around, a bunk and a pool to swim out of. Goes to 130 m.']].map(([k,cost,txt],i)=>({k,cost,txt,i,d:MORESUBS.all[i]}));
+const SUBS=[['tadpole',{iron:6,sand:4,copper:3},'A little sub with a dry cabin under a clear dome, so your air stays full. You pedal, so it never runs out of power. Goes down to 220 ft.'],['minnow',{iron:14,sand:8,copper:9},'A bigger cabin with sonar. The fastest one. No depth limit, deep enough for the wreck and the cave.'],['manatee',{iron:30,sand:18,copper:20},'A home that moves, with rooms to walk around, a bunk and a pool to swim out of. Goes down to 425 ft.']].map(([k,cost,txt],i)=>({k,cost,txt,i,d:MORESUBS.all[i]}));
 const fleet=[],made=[];let lampOn=null,lampK=0,deepT=0,subF=0;
 const shade={p:new T.Vector3,w:0,t:0}; // where your sub was when the shadows were last drawn
 const cabL=coarse?[]:[0,1,2].map(()=>{const p=new T.PointLight(0xffffff,0,3,1.6);p.userData.i=0;scene.add(p);return p}),headL=coarse?null:new T.SpotLight(0xfff0cf,0,70,.5,.75,1);
@@ -32,7 +32,7 @@ function subHit(e,x,y,z,yaw){
   return false
 }
 const canPay=q=>!G.story||G.dev||RK.every(k=>G.res[k]>=q.cost[k])&&!HAUL.lack(q.k).length,
-  costT=q=>[...RK.map(k=>`${q.cost[k]} ${k}`),HAUL.words(q.k)].filter(Boolean).join(', ')+(HAUL.lack(q.k).length?', and fire glass is found by the lava in Ember Ridge':'');
+  costT=q=>[...RK.map(k=>`${q.cost[k]} ${k}`),HAUL.words(q.k)].filter(Boolean).join(', ')+HAUL.lack(q.k).map(([n,w])=>`. You need ${n} more ${w}`).join('');
 const nearDock=()=>D.on&&!D.in&&!D.dry&&!D.sub&&city.b.find(b=>b.t=='dock'&&Math.hypot(b.x-D.p.x,b.z-D.p.z)<TYPES.dock.r+7);
 function launch(i,b){
   const o=fleet.find(e=>e.i==i),d=SUBS[i].d,t={i,d};
@@ -289,7 +289,7 @@ function pilot(dt){
       dirtyShadow=true
     }
   }
-  $('sDep').textContent=Math.max(1,Math.round(62-s.p.y))+' m';
+  $('sDep').textContent=toFeet(Math.max(1,62-s.p.y),1);
   subHint();
 }
 function subPose(e,t){

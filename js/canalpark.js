@@ -13,7 +13,7 @@ const crossing=s=>Math.abs(s-FRONT)<7;
 let small=false,k=null;
 // a space of its own at s,d: x runs along the canal, z away from its middle
 const at=(s,d,y=GL,turn=0)=>{const p=loopAt(s),nx=-p.dz,nz=p.dx;return frame(p.x+nx*d,p.z+nz*d,y,Math.atan2(nx,nz)+turn)};
-const grow=(F,kd,x,y,z,s,c)=>{const[a,b]=F.to(x,z);plant(kd,a,F.y+y,b,s,c)};
+const grow=(F,kd,x,y,z,s,c)=>{const[a,b]=F.to(x,z);plant(kd,a,y<-.3?B.kit.bed0(a,b)-.06:F.y+y,b,s,c)};
 
 /* ---------- the canal itself ---------- */
 // a strip along the canal between two points of its cross-section. Seen from its left when you go from the first point to the second
@@ -145,7 +145,7 @@ function tub(s,d,i){
 function bower(s,i){
   const F=at(s,19),R=5.4,H=7.2,rib=(t,o=0)=>{const x=(t*2-1);return[x*(R+o),(H+o)*(1-Math.pow(Math.abs(x),2.6))]};
   within(k,F,()=>{
-    put(k,sweep([[6.6,-1.2],[6.6,-.02],[6.1,.12],[6.1,.13]],0,TAU,small?24:48),BLUE,62);
+    put(k,sweep([[6.6,-2.4],[6.6,-.02],[6.1,.12],[6.1,.13]],0,TAU,small?24:48),BLUE,62);
     put(k,K.ringTop(3.2,6.1,.13,small?24:48),PALE,61);
     put(k,K.ringTop(0,3.2,.135,small?18:36),WHITE,44);
     post(0,0,6.4,-1.2,.1);
@@ -185,7 +185,7 @@ function reeds(s,i){
   const F=at(s,20.5),X=3.5,H=5.4,Z0=-6.2,Z1=6.2,bend=q=>[X*Math.sign(C(q))*Math.pow(Math.abs(C(q)),.62),H*Math.pow(S(q),.8)];
   const m=small?10:20,out=(o)=>[...Array(m+1)].map((_,j)=>{const q=j/m*PI,[x,y]=bend(q);return[x+C(q)*o,y+S(q)*o]});
   within(k,F,()=>{
-    blk(k,8.6,1.2,14,0,-.48,0,BRICK,0,0,0,.1,61);
+    blk(k,8.6,2.2,14,0,-.98,0,BRICK,0,0,0,.1,61);
     blk(k,8.8,.16,14.2,0,.08,0,BLUE,0,0,0,.05,62);
     put(k,new T.PlaneGeometry(7,12.6).rotateX(-PI/2),PALE,61,0,.17,0);
     block(0,0,8.7,14.1,-1.2,.16);

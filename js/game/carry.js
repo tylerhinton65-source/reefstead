@@ -1,0 +1,109 @@
+/* ---------- Carrying what comes from far away ----------
+   Fire glass, pearls and kelp silk don't land in the stores the moment you pick them up: you carry them home (Tyler, Dec 29 2026, about
+   Planet Crafter: "bring resources in from other biomes, thats where i spend half my time"). Iron, sand and copper stay as they were.
+   - By hand you hold HAND pieces, all kinds together. Climb into your sub and they go into its hold (HOLD), so you can fill up again.
+   - They count (HAUL.earn) once you are home: aboard your boat, at your pod, or at a room of yours. On foot or in the sub, nothing to press.
+     An outpost closer than APART to where you found them doesn't count, or a single room beside the kelp would save you every trip.
+   - Nothing is ever lost, also not when you run out of air. A full bag leaves what is there for next time.
+   - Only games with tech packs (tree 2 and later) work like this. Older games, dev mode and the finished city get everything at once.
+   CARRY.take(k,n)  you pick up n of k. Gives back how many you had room for
+   CARRY.full()     no room left. tell(): says so
+   CARRY.count(k)   how many you have with you or in a sub, but not home yet
+   `ca` in the save: b what you hold, s where it is from, h what each sub holds. */
+const CARRY=(()=>{
+const HAND=15,HOLD={tadpole:30,minnow:60,manatee:120},APART=200;
+const NEARBOAT=30,NEARROOM=14,NEARSUB=45; // metres that count as home
+const KINDS=HAULKIT.MATS.map(m=>m.k),NAMES=Object.fromEntries(HAULKIT.MATS.map(m=>[m.k,m.n.toLowerCase()]));
+let bag={},holds={},from=null,wait=0,hush=0;
+const on=()=>G.story&&!G.dev&&G.tree>=2;
+const sum=o=>KINDS.reduce((n,k)=>n+(o[k]||0),0);
+const words=o=>KINDS.filter(k=>o[k]).map(k=>`${o[k]} ${NAMES[k]}`).join(' and ');
+const holdOf=e=>holds[e.i]??={};
+const free=()=>on()?Math.max(0,HAND-sum(bag)):1e9;
+const full=()=>!free();
+function move(a,b,room){
+  for(const k of KINDS){
+    const n=Math.min(a[k]||0,room);
+    if(!n)continue;
+    a[k]-=n;
+    b[k]=(b[k]||0)+n;
+    room-=n
+  }
+}
+function take(k,n){
+  if(!on()){HAUL.earn(k,n);return n}
+  n=Math.min(n,free());
+  if(!n)return 0;
+  bag[k]=(bag[k]||0)+n;
+  from=[Math.round(D.p.x),Math.round(D.p.z)];
+  G.said[k+'got']=1;
+  if(!G.said.carry){G.said.carry=1;say(`You can carry ${HAND}. Take it home and it goes into your stores`)}
+  resHud();
+  return n
+}
+function tell(){
+  if(hush>0)return;
+  hush=8;
+  got(fleet.length?'You carry all you can. Load your sub, or take it home':'You carry all you can. Take it home')
+}
+// is this place home, for what you found at `from`?
+function home(p,sub){
+  if(D.in)return true;
+  const b=podB();
+  if(b&&Math.hypot(b.x-p.x,b.z-p.z)<(sub?NEARSUB:NEARBOAT))return true;
+  const r=sub?NEARSUB:NEARROOM;
+  return base.m.some(m=>{
+    const x=m.i*CE,z=m.k*CE;
+    return Math.hypot(x-p.x,z-p.z)<r&&(!from||Math.hypot(x-from[0],z-from[1])>APART)
+  })
+}
+function unload(...L){
+  const all={};
+  for(const o of L)move(o,all,1e9);
+  if(!sum(all))return;
+  for(const k of KINDS)if(all[k])HAUL.earn(k,all[k]);
+  got(`In your stores: ${words(all)}`);
+  SOUND.pick();
+  save()
+}
+function step(dt){
+  hush-=dt;
+  if(!G.story||(wait-=dt)>0)return;
+  wait=.4;
+  // dev mode was switched on: nothing is carried there
+  if(!on())return unload(bag,...Object.values(holds));
+  if(!D.on&&!D.in)return;
+  const e=D.sub;
+  if(e&&sum(bag)){
+    const h=holdOf(e),n=sum(bag);
+    move(bag,h,HOLD[e.k]-sum(h));
+    const put=n-sum(bag);
+    if(put){got(`Loaded: ${sum(h)} of ${HOLD[e.k]} in the ${e.d.name}`);resHud();save()}
+  }
+  if(e?sum(holdOf(e))+sum(bag)&&home(e.s.p,true):sum(bag)&&home(D.p))unload(bag,e?holdOf(e):{})
+}
+const count=k=>(bag[k]||0)+Object.values(holds).reduce((n,h)=>n+(h[k]||0),0);
+// for the lists of what you own
+function row(){
+  if(!on())return[];
+  const e=D.sub,n=sum(bag),h=e?sum(holdOf(e)):0,L=[];
+  if(e&&h)L.push([`In the ${e.d.name}`,`${h}/${HOLD[e.k]}`,'#6ff5e2']);
+  if(n)L.push(['Carrying',`${n}/${HAND}`,'#ffd9a0']);
+  return L
+}
+
+/* ---- saves ---- */
+const some=o=>Object.fromEntries(KINDS.filter(k=>o[k]).map(k=>[k,o[k]]));
+function dump(){
+  const h=Object.entries(holds).filter(q=>sum(q[1])).map(([i,o])=>[+i,some(o)]);
+  return sum(bag)||h.length?{ca:{b:some(bag),s:from,h}}:{}
+}
+function load(s){
+  const q=s.ca||{};
+  bag={...q.b};
+  from=q.s||null;
+  holds=Object.fromEntries((q.h||[]).map(([i,o])=>[i,{...o}]));
+  wait=.4
+}
+return{HAND,HOLD,on,take,free,full,tell,count,row,step,dump,load}
+})();
