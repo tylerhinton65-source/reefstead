@@ -182,6 +182,11 @@ const note=t=>G.story&&ABOUT[t]?' '+ABOUT[t]:'';
 
 /* ---- the next thing to aim for: air, then water, then food. The first room and its power come before, in toolbar.js ---- */
 const has=t=>base.it.some(q=>q.t==t);
+// more people than the plots can feed. Played by script: 14 places fed 11 people, and just about
+function hungry(){
+  const n=COLONY.L.length;
+  return n&&base.food<n*3&&base.it.reduce((a,q)=>a+(q.s?q.s.length*(ITEMS[q.t].tree?4:1):0),0)<n*1.3
+}
 function goal(w){
   if(G.dev||!base.m.length||Math.min(NEEDS.S.food,NEEDS.S.water)<NEEDS.TUNE.low)return null;
   const t=!G.easy&&!has('oxygen')?'oxygen':!has('filter')?'filter':base.it.some(q=>ITEMS[q.t].grow)?'':base.m.some(m=>DOME(m.t))?'plotq':ROUND.farm();
@@ -189,7 +194,8 @@ function goal(w){
     thin=!G.easy&&POWER.bases.find(h=>{const a=h.g.on&&air(h);return a&&a.make&&a.use>a.make});
   if(dark)return POWER.dim();
   if(thin)return[`${thin.name} makes air for ${air(thin).make} people, and ${air(thin).use} live there. Add an oxygen generator.`,80];
-  if(!t)return!G.life&&FARMING.idle()?[`Your plots are empty. ${FARMING.howTo()}.`,100]:null;
+  if(!t&&!G.life&&FARMING.idle())return[`Your plots are empty. ${FARMING.howTo()}.`,100];
+  if(!t)return hungry()?short('plotq')?w('plotq'):[`Food is getting low for ${COLONY.L.length} people. Place another plot in any room`,80]:null;
   if(short(t))return w(t);
   return[`${coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`}, then ${ITEMS[t]&&ITEMS[t].grow||DOME(t)?'Farming':'Power and air, Life support'}: ${PN(t)}`,100]
 }

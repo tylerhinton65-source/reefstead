@@ -118,7 +118,7 @@ css.textContent=`#inv{position:fixed;inset:0;z-index:7;display:grid;place-items:
 #invQ kbd{position:absolute;left:6px;top:5px;min-width:20px;padding:3px 0;z-index:1}
 /* the backpack: how many slots it has, and which are free */
 #inv .pack{grid-template-columns:repeat(4,1fr)}#inv .cell.free{background:var(--well);box-shadow:inset 0 1px 4px #000c,0 1px #ffffff1c;border-radius:12px}
-#invB{display:flex;align-items:center;gap:10px}#invB small{font-size:15px;font-weight:600;color:var(--soft)}#invB small.full{color:var(--coral)}#inv #invH{margin-left:auto;min-height:32px;padding:2px 14px;font-size:14px}
+#invB{display:flex;align-items:center;gap:10px}#invB small{font-size:15px;font-weight:600;color:var(--soft)}#invB small.full{color:var(--coral)}#invH{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}#inv #invH button{min-height:32px;padding:2px 14px;font-size:14px}
 #invK{display:flex;align-items:center;justify-content:space-between}#inv #invK button{min-height:32px;padding:2px 14px;font-size:14px}
 #invN{display:flex;gap:6px;margin:0 auto 0 18px}#invN button{min-height:38px;padding:0 15px;font-size:15px}#inv .body.wide{display:block;min-height:min(420px,60vh)}#invL[hidden],#invQ[hidden]{display:none!important}
 #invL{padding:9px 16px 0;font-size:14px;line-height:1.2;color:var(--soft);background:#031a2380;border-top:2px solid #031a23}#inv #invQ{border-top:0;padding-top:7px}
@@ -193,11 +193,17 @@ function draw(){
     body.scrollTop=y;
     return
   }
-  const P=packed(),hand=mk('button',pick=='none'?'on':'',THINGS.none.n);
+  // what takes no place in the backpack still has to be easy to put in a slot
+  const P=packed(),hand=mk('span');
   hand.id='invH';
-  hand.onclick=()=>choose('none');
-  hand.draggable=true;
-  hand.ondragstart=e=>e.dataTransfer.setData('text/plain','none');
+  for(const id of['none','seeds']){
+    if(!THINGS[id].have())continue;
+    const b=mk('button',pick==id?'on':'',THINGS[id].n);
+    b.onclick=()=>choose(id);
+    b.draggable=true;
+    b.ondragstart=e=>e.dataTransfer.setData('text/plain',id);
+    hand.append(b)
+  }
   const top=mk('h3','','Backpack ',mk('small',P.length<N?'':'full',P.length<N?`${P.length} of ${N} slots`:`${N} of ${N} slots, full`),hand);
   top.id='invB';
   const L=[top],C=mk('div','cells pack');

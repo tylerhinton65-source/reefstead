@@ -446,7 +446,8 @@ function loadG(s){
   heldT=0;
   line=null
 }
-return{step,home,goal,paint,note,wants,shelf,signal,sign,dump:dumpG,load:loadG,STEPS,get at(){return id},get won(){return won>0},
+const nth=n=>STEPS.findIndex(s=>s.id==n);
+return{step,home,goal,paint,note,wants,shelf,signal,sign,dump:dumpG,load:loadG,STEPS,get at(){return id},get unpicked(){return!!id&&!picked&&nth(id)<=nth('pick')},get won(){return won>0},
   // the clock stands still until the first dive
   get early(){return on()&&['crate','builder','deck'].includes(id)&&!!D.boat}}
 })();

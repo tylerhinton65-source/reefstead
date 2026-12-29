@@ -57,6 +57,8 @@ const count=(q,f)=>q.s.reduce((n,s)=>n+(f(s)?1:0),0);
 const bare=q=>count(q,s=>!s),ready=q=>count(q,ripe);
 
 /* ---- growing ---- */
+// the very first crop is quicker: a test player had nothing else left to do for two minutes
+const EAGER=1.35;
 let due=0;
 function grow(sec){
   if((due+=sec)<TICK)return;
@@ -64,7 +66,7 @@ function grow(sec){
   due=0;
   for(const q of base.it){
     if(!q.crop||!q.s||q.s.every(s=>!s||ripe(s)))continue;
-    const was=sign(q),v=sec*(watered(q)&&POWER.on(q)?1:1/3);
+    const was=sign(q),v=sec*(watered(q)&&POWER.on(q)?1:1/3)*(GUIDE.unpicked?EAGER:1);
     for(const s of q.s)if(s)s[1]=Math.min(CROPS[s[0]].time,s[1]+v*cropPace(s[0]));
     if(sign(q)!=was)showCrop(q);else tally(q)
   }
