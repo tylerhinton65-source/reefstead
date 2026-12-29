@@ -741,7 +741,7 @@ const ship=q=>GALLEON.toWorld(...q).toArray();
 inside('Inside the Magpie, the treasure',()=>MAGPIE.go(),ship,[[-2.6,6.9,13.5],[-3.3,6.3,8.5]],[[.2,5,-4],[1.2,4.8,-5]]);
 const deck=q=>CARRIER.toWorld(...q).toArray();
 inside('Inside the carrier, the hangar',()=>FLATTOP.go(),deck,[[2,15.5,-26],[1,14.6,-15]],[[0,13.5,8],[0,13,14]]);
-inside('Inside the library',()=>RUINS.go(),books,[[2,4,15],[-3,7,13],[-7,10,10]],[[0,12,-3],[0,14.5,-2]]);
+inside('Inside the library',()=>RUINS.go(),books,[[1.5,3.6,10.5],[-2.5,7.5,9.5],[-5.5,11,8]],[[0,12,-3],[0,14.5,-2]]);
 const temple=([a,y,b])=>local(ATLANTIS,[[a,b,y]])[0];
 inside('Under the crystal',()=>RUINS.go(),temple,[[10,24,15],[5,24.5,10]],[[0,31,0],[0,32,0]]);
 
