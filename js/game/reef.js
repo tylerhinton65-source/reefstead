@@ -21,7 +21,7 @@ const gardenBare=(x,z)=>{
 /* ---------- Seafloor mesh and wild reef ---------- */
 {const S=320,N=200,g=new T.PlaneGeometry(S,S,N,N).rotateX(-PI/2),p=g.attributes.position,c=[],sand=col('#e6d6b0'),san2=col('#c4ab82'),rock=col('#54707a'),deep=col('#3b6f86'),k=new T.Color;
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=H(x,z),sl=Math.hypot(H(x+1.5,z)-y,H(x,z+1.5)-y)/1.5;p.setY(i,y+(noise(x*.6,z*.6)-.5)*.25);
-  k.copy(sand).lerp(san2,ss(.35,.7,fbm(x*.09,z*.09))).lerp(rock,ss(.42,.85,sl)).lerp(deep,ss(-16,-34,y)*.8);const plain=k.clone();WILDS.turf(k,x,z,y,sl).lerp(plain,1-gardenBare(x,z));c.push(k.r,k.g,k.b)}
+  k.copy(sand).lerp(san2,ss(.35,.7,fbm(x*.09,z*.09))).lerp(rock,ss(.42,.85,sl)).lerp(deep,ss(-16,-34,y)*.8);const plain=k.clone();WILDS.turf(k,x,z,y,sl).lerp(plain,1-gardenBare(x,z)*DEPOSITS.bare(x,z));c.push(k.r,k.g,k.b)}
  g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('mk',new T.Float32BufferAttribute(Array.from({length:p.count*3},(_,i)=>i%3==1?27:0),3));
  g.attributes.uv.array.fill(0); // no ember or deep in the home reef
  {const q=g.index.array;for(let i=0;i<q.length;i+=6){const a=q[i],c=q[i+1],b=q[i+2],d=q[i+4];if(Math.abs(p.getY(a)-p.getY(d))<Math.abs(p.getY(b)-p.getY(c)))q.set([a,c,d,a,d,b],i)}} // no saw teeth
@@ -88,7 +88,13 @@ const kelpG=(hi,far)=>kit(k=>{const ns=hi?4:3;for(let q=0;q<ns;q++){const bx=(ha
  k=new Kit;for(let i=0;i<9;i++)blade(k,(hash(i,1)-.5)*1.4,0,(hash(i,2)-.5)*1.4,.13,.7+hash(i,4)*.8,i*1.3,'#ffffff');
  scatter(k.geo(),mFarm,1500,(x,z,y)=>y>-20&&fbm(x*.045+60,z*.045)>.5&&rnd()<.8,[.6,1.500],['#6fa844','#4d9150','#92b84e'],0,95);
  k=new Kit;for(let i=0;i<5;i++){const a=i/5*2*PI;k.sp(.22,Math.sin(a)*.28,.08,Math.cos(a)*.28,'#ffffff',.05,.5,.35,1.300,8,0,a)}k.sp(.17,0,.1,0,'#ffffff',.05,1,.5,1,8);scatter(OLDLOW.crude=k.geo(),mRock,150,(x,z,y)=>y>-20&&rnd()<.5,[.7,1.700],[COR,'#ffb14d','#d65a8c'],0,80,null,3)}
-function bakeGround(){const{n,d,half,tex}=ground2,F=T.DataUtils.toHalfFloat;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=(j*n+i)*2,x=(i/(n-1)-.5)*320,z=(j/(n-1)-.5)*320,y=d[q];let v=WILDS.homeGrass(x,z,y);v=WILDS.grass(x,z,y,v)*PLACES.bare(x,z)*DEPOSITS.bare(x,z);for(const b of city.b){const r=TYPES[b.t].r;v*=ss(r*.5,r+1,Math.hypot(x-b.x,z-b.z))}for(const b of feetL)v*=b.sq?ss(1.5,2,offCell(b.x,b.z,x,z)):ss(b.r*.86,b.r*.86+.5,Math.hypot(x-b.x,z-b.z));half[q]=F(y);half[q+1]=F(v)}tex.needsUpdate=true}
+// the heaps of sand you gather lie in a little open patch, or tall grass hides them
+const sandPatch=(x,z)=>{
+  let v=1;
+  for(const o of ores.L)if(o.k=='sand'&&!o.wild)v*=ss(1.1,2.4,Math.hypot(o.x-x,o.z-z)/o.s);
+  return v
+};
+function bakeGround(){const{n,d,half,tex}=ground2,F=T.DataUtils.toHalfFloat;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=(j*n+i)*2,x=(i/(n-1)-.5)*320,z=(j/(n-1)-.5)*320,y=d[q];let v=WILDS.homeGrass(x,z,y);v=WILDS.grass(x,z,y,v)*PLACES.bare(x,z)*DEPOSITS.bare(x,z);if(v>0)v*=sandPatch(x,z);for(const b of city.b){const r=TYPES[b.t].r;v*=ss(r*.5,r+1,Math.hypot(x-b.x,z-b.z))}for(const b of feetL)v*=b.sq?ss(1.5,2,offCell(b.x,b.z,x,z)):ss(b.r*.86,b.r*.86+.5,Math.hypot(x-b.x,z-b.z));half[q]=F(y);half[q+1]=F(v)}tex.needsUpdate=true}
 /* Grass, ferns and shells are thousands of small copies that follow you. They are sorted into square patches, tied to
    places on the sea floor, and only patches that are in view and have something growing on them are drawn.
    side: how many patches along each edge. all: also draw where no grass grows. */
@@ -178,9 +184,10 @@ function tidyDecor(){
       else{
         O.position.set(o.x,o.y-.15,o.z);
         O.rotation.set(0,o.r,0);
-        O.scale.setScalar(o.s);
+        O.scale.set(o.s,o.s*(o.cut||1),o.s); // cut: picked kelp (gear.js)
         O.updateMatrix()
       }
+      q.gone=hide;
       if(hide)O.matrix.makeScale(0,0,0);
       d.im.setMatrixAt(i,O.matrix)
     });

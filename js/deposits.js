@@ -42,9 +42,8 @@ function pieces(d){
 function model(kind,hi){
   const k=new Kit;
   if(kind=='sand'){
-    // a drift of pale sand with quartz standing in it
-    ORE.sand(k,hi);
-    k.add(new T.SphereGeometry(1,hi?26:12,hi?10:6),'#ecd9a6',0,k.m(.3,-.14,.25,0,.5,0,1.25,.5,.95),7)
+    // a drift of pale sand with smaller heaps on it
+    ORE.sand(k,hi)
   }else{
     // rock with the ore breaking out of it
     ORE[kind](k,hi);

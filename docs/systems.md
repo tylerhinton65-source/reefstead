@@ -349,7 +349,8 @@ Tyler, Dec 27 2026, after his own play-through: "make it so people can make and 
 - **The workshop** is the workbench on the boat (or in the pod): `NEEDS.bench` opens the window unless there is ancient tech to unpack. `LIST` holds everything it makes, with prices. A new game has no builder until it is made there.
 - **Gear** adds up in `LOOT.n`, together with the blueprints (`GEAR.add`): swim fins 12% faster, a bigger tank 90 seconds, a rebreather a fifth longer. Long fins, twin tank, lamp head and deep rebreather are the found upgrades (`up`). Without a flashlight your light is a quarter as strong (`GEAR.lamp`).
 - **The first tank** holds 2 minutes (`START`). The first warning comes at 90 seconds, or at 35% of a small tank (`LOWAIR()`).
-- **Kelp** is picked by hand from the tall plants round home, for fins and the rebreather. A plant can be picked again after four minutes. You carry 12 at most (`KELP`).
+- **Kelp** is picked by hand from every tall plant, round home and in the wilds (`WILDS.kelp`), for fins and the rebreather. A picked one is cut to a stump (`o.cut`) and is whole again after four minutes, once you are 14 m away. You carry 12 at most (`KELP`), and the button says so when you are full.
+- **Sand to gather** is plain heaped sand, no crystals (Tyler, Dec 28 2026: "so it looks just like sand"). The grass leaves a small open patch round each heap (`sandPatch`, `sandy`), or nobody would find it.
 - The scooter's name, The Commuter, is written once, in `js/loot.js`; `RIDE` has it.
 - Saved as `gr` (what was made, how much kelp) and `fh`.
 
