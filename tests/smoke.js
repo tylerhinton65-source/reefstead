@@ -267,7 +267,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       for(const l of[0,2,3]){setQuality(l);for(const q of[[60,-44,-100],[50,-38,14]])for(let i=0;i<24;i++)at(...q)}
       FARAWAY.lite=lite;setQuality(lv);want(!bad,bad+' of '+n+' shapes can not be made plainer')}
     // shelf plants sit on the wall with all their caps
-    {const bad=K.plants.shelf.filter(q=>!MUSHROOMS.snug(q.p,q.n,q.s,(x,y,z)=>K.cav(x,y,z)+.05));want(K.plants.shelf.length>90&&!bad.length,bad.length+' of '+K.plants.shelf.length+' shelves off the wall')}
+    {const bad=K.plants.shelf.filter(q=>[-.7,0,.7].some(e=>K.cav(q.p[0]+(q.n.z*(e*.38-.38)-q.n.x*.06)*q.s,q.p[1],q.p[2]-(q.n.x*(e*.38-.38)+q.n.z*.06)*q.s)<-.1));want(K.plants.shelf.length>90&&!bad.length,bad.length+' of '+K.plants.shelf.length+' shelves off the wall')}
     // the ways in and round are open, wide enough for a diver
     for(const[n,L]of Object.entries({shaft:K.SHAFT,gate:K.GATE,dive:K.DIVE,river:K.RIVER,nook:K.NOOK}))for(let i=0;i<L.length-1;i++)for(let j=0;j<=10;j++){const q=[0,1,2].map(v=>L[i][v]+(L[i+1][v]-L[i][v])*j/10);if([[0,0,0],[.7,0,0],[-.7,0,0],[0,0,.7],[0,0,-.7]].some(o=>K.solid(q[0]+o[0],q[1],q[2]+o[2]))){want(0,n+' is shut at '+q.map(v=>v.toFixed(1)));break}}
     // each cavern says its name, and every find hangs in open water or air
