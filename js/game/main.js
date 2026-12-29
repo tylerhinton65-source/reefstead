@@ -463,6 +463,7 @@ function step(dt){
   fleetStep(dt,t);
   WAKE.step(dt);
   SURFACE.update(dt,t,{on:D.on&&!ride&&(!D.in||D.boat)&&!D.dry,above:D.boat,time:city.time,day});
+  GULLS.step(dt,t);
   UNDER.step(dt,t);
   hudDraw(dt,t);
   MINI.tick(dt);
@@ -634,7 +635,7 @@ window.FATHOM={
   JELLIES,
   GATHER,
   SEALIFE,
-  OTTERS,MORAYS,STINGRAYS,BIGFISH,
+  OTTERS,MORAYS,STINGRAYS,BIGFISH,GULLS,
   LOCALS,
   GROUPERS,
   LOBSTERS,
