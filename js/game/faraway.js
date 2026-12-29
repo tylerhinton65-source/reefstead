@@ -175,7 +175,14 @@ function shells(p,less){
 function work(){
   const t0=performance.now();
   while(performance.now()-t0<budget(2)){
-    const s=job.w.next();
+    let s;
+    // a shape that can't be made plainer stays as it is: it must never stop the game
+    try{s=job.w.next()}catch(e){
+      console.error(e);
+      job.q[job.k]=false;
+      job=null;
+      return
+    }
     if(!s.done)continue;
     job.q[job.k]=s.value.i.length<count(job.full)*2.4&&shape(s.value); // only when it saves a fifth or more
     job=null;
