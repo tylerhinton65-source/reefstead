@@ -152,7 +152,7 @@ function lite(m,full,far,less,rich){
   const u=far>HAZE*Math.max(less,level>2?.6:.85),t=n>=rich*(level>2?.2:level>1?.6:1)&&far>AFAR*less;
   if(!job){
     if(u&&q.u===undefined)job={q,k:'u',full,w:thinning(full,BLUR,.09)};
-    else if(t&&!q.t)job={q,k:'t',full,w:thinning(full,SHELL)}
+    else if(t&&q.t===undefined)job={q,k:'t',full,w:thinning(full,SHELL)}
   }
   const g=u&&q.u||t&&q.t||full;
   if(m.geometry!=g)m.geometry=g
@@ -169,7 +169,8 @@ function shells(p,less){
   };
   for(const b of city.b)more(b.g,p.distanceTo(b.g.position)-TYPES[b.t].r);
   for(const q of base.it)if(ITEMS[q.t].big)more(q.g,p.distanceTo(q.g.position)-ITEMS[q.t].w/2);
-  if(SHIP.b)more(SHIP.model,p.distanceTo(SHIP.model.position)-12)
+  // the boat stands alone in the open, where thin rails show for longer
+  if(SHIP.b)more(SHIP.model,(p.distanceTo(SHIP.model.position)-12)/(level>1?1:1.7))
 }
 function work(){
   const t0=performance.now();
@@ -178,6 +179,7 @@ function work(){
     if(!s.done)continue;
     job.q[job.k]=s.value.i.length<count(job.full)*2.4&&shape(s.value); // only when it saves a fifth or more
     job=null;
+    wait=0; // and straight on with the next one
     return
   }
 }
@@ -185,11 +187,11 @@ function step(dt){
   if(job)work();
   if((wait-=dt)>0)return;
   wait=.15;
-  if(bp)return;
-  if(old)sort();
   const p=cam.position,less=closer();
   let made=0;
   shells(p,less);
+  if(bp)return;
+  if(old)sort();
   for(const e of L){
     const d=Math.hypot(p.x-e.x,p.y-e.y,p.z-e.z)-e.r,here=Math.abs(p.y-e.y-1.5)<2.6,
       shut=/tall|port/.test(e.m.glass)&&!D.dry,near=shut||e.m.plan&&!here?HOME:here&&!e.m.plan?NEAR:ELSE,far=d>(coarse?Math.min(16,near):near)*less;
@@ -203,5 +205,22 @@ function step(dt){
     }
   }
 }
-return{step,stale:()=>{old=true},away:q=>!!q.room&&q.room.far,thin,thinning,shape,lite,drop,get busy(){return !!job},get L(){return L}}
+// a copy of something that may be showing its light version just now, to be looked at from close by: the copy always gets the real shapes
+function copy(g){
+  const now=[];
+  g.traverse(o=>{
+    const f=o.userData.full;
+    if(!f)return;
+    now.push([o,f,o.geometry]);
+    o.geometry=f;
+    delete o.userData.full
+  });
+  const c=g.clone(true);
+  for(const[o,f,was]of now){
+    o.geometry=was;
+    o.userData.full=f
+  }
+  return c
+}
+return{step,copy,stale:()=>{old=true},away:q=>!!q.room&&q.room.far,thin,thinning,shape,lite,drop,get busy(){return !!job},get L(){return L}}
 })();

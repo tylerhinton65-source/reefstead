@@ -185,7 +185,7 @@ function build2(n){
   sea.un.uSD.value.set(...q.sun[0]).normalize();
   root.add(sea.sea,sea.sky);
   sea.sea.position.y=sea.sky.position.y=-UP;
-  air=SHIP.model.clone(true);
+  air=FARAWAY.copy(SHIP.model);
   air.position.set(...q.BOATAT);
   air.rotation.set(0,q.BOATRY,0);
   air.traverse(o=>{if(o.isSprite||o.isPoints)o.visible=false}); // lamps don't glow by day
