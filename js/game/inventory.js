@@ -203,12 +203,12 @@ function draw(){
   L.push(t);
   const R=mk('div');
   R.id='invR';
-  for(const[n,v,c]of[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],RCOL[k]]),...HAUL.row(),['Food',base.food,'#8fd14f']]){
+  for(const[n,v,c]of[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],RCOL[k]]),...HAUL.row(),...GEAR.row(),['Food',base.food,'#8fd14f']]){
     const i=mk('i');
     i.style.background=c;
     R.append(mk('span','',i,mk('b','',v),mk('small','',n)))
   }
-  L.push(mk('h3','','In your stores, for building anywhere'),R);
+  L.push(mk('h3','','In your stores, for building and making things'),R);
   const G1=[...GEAR.worn(),...LOOT.gear()];
   if(G1.length){
     const W=mk('div','cells');
@@ -282,7 +282,7 @@ function step(){
   if(!G.story)return;
   sync();
   if(win.hidden)return;
-  const k=owned().map(id=>id+(count(id)??'')).join()+RK.map(q=>G.res[q]).join()+HAUL.row().join()+base.food+G.dev;
+  const k=owned().map(id=>id+(count(id)??'')).join()+RK.map(q=>G.res[q]).join()+HAUL.row().join()+GEAR.row().join()+base.food+G.dev;
   if(k!=last){last=k;draw()}
 }
 return{THINGS,N,used,room,step,toggle,put,off,at,count,picOf,reset,dump,get slots(){return slots},get open(){return !win.hidden}}
