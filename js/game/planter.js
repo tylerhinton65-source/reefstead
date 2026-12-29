@@ -35,7 +35,7 @@ css.textContent=`#planter{position:fixed;inset:0;z-index:7;background:#03202c99;
 #planter .all button{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:0 0 14px;overflow:hidden;
   border-radius:16px;text-align:left;font-weight:400;background:linear-gradient(#123f4d,#072631)}
 #planter .all button:hover{background:linear-gradient(#1b5767,#0b3340)}
-#planter .all .lock .scene{background:none}#planter .all .lock .padlock{right:12px;top:12px;width:34px;height:34px}#planter .all .lock .cost{font-size:16px}
+#planter .all .lock .scene{background:none}#planter .all .lock .padlock{right:12px;top:12px;width:34px;height:34px}#planter .all .lock .cost{font-size:16px;text-align:left}
 #planter .scene{display:block;height:210px;margin-bottom:8px;overflow:hidden;
   background:radial-gradient(75% 80% at 50% 38%,#a5f3e266,#6fe0cf00),linear-gradient(#2a8a98,#0e4552)}
 #planter .scene img{width:100%;height:100%;object-fit:cover;transition:transform .25s}
@@ -52,7 +52,7 @@ css.textContent=`#planter{position:fixed;inset:0;z-index:7;background:#03202c99;
 @media(max-width:700px){#planter{padding:6px}#planter .all{grid-template-columns:1fr;gap:10px}
   #planter .all button{display:grid;grid-template-columns:126px 1fr;column-gap:12px;padding:0;align-content:center;min-height:118px}
   #planter h2{font-size:21px}#planter .scene{grid-row:1/4;height:100%;min-height:118px;margin:0}#planter .all button>:not(.scene,kbd,.padlock){margin:0 10px 0 0}
-  #planter .all button>b{align-self:end}#planter .all button>.gives{align-self:start}}`;
+  #planter .all button>b{align-self:end}#planter .all button>.gives{align-self:start}#planter .all .lock .padlock{left:46px;right:auto;top:42px}}`;
 document.head.append(css);
 const win=el('div'),panel=el('div','metal'),head=el('div','plate'),shut=el('button','x','Close'),body=el('div','body');
 win.id='planter';

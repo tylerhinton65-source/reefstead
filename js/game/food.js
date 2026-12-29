@@ -303,8 +303,8 @@ css.textContent=`#food{position:fixed;inset:0;z-index:7;background:#03202c99;dis
 #food .scene{display:block;width:100%;height:104px;min-height:0;margin:0 0 6px;padding:0;overflow:hidden;border-radius:0;box-shadow:none;
   background:radial-gradient(75% 80% at 50% 45%,#a5f3e255,#6fe0cf00),linear-gradient(#2a8a98,#0e4552)}
 #food .meals .scene{height:150px;background:radial-gradient(75% 80% at 50% 45%,#ffd58a66,#ffb14d00),linear-gradient(#8a5a32,#3a2a22)}
-#food .scene img{width:100%;height:100%;object-fit:contain;transform:scale(1.75);transition:transform .2s}
-#food button.scene:not(:disabled):hover img{transform:scale(1.95)}#food button.scene:disabled{opacity:1}
+#food .scene img{width:100%;height:100%;object-fit:contain;transform:scale(1.35);transition:transform .2s}
+#food button.scene:not(:disabled):hover img{transform:scale(1.5)}#food button.scene:disabled{opacity:1}
 #food .none .scene img{opacity:.4}
 #food article>:not(.scene,em,.bar){margin:0 12px}
 #food h4{margin:0;font-size:18px;line-height:1.2}#food .meals h4{font-size:21px}
@@ -320,7 +320,7 @@ css.textContent=`#food{position:fixed;inset:0;z-index:7;background:#03202c99;dis
 #food .bar{position:absolute;left:0;bottom:0;height:6px;width:100%;background:#ffb14d;transform-origin:0 0}
 #food .tail{margin:16px 0 0}
 @media(max-width:700px){#food{padding:6px}#food .all{grid-template-columns:repeat(2,1fr);gap:8px}#food .all.meals{grid-template-columns:1fr}
-  #food .meals article{display:grid;grid-template-columns:112px 1fr;column-gap:0;padding:0 0 10px}
+  #food .meals article{display:grid;grid-template-columns:112px 1fr;column-gap:0;padding:0}#food .meals .foot{margin-bottom:10px!important}
   #food .meals .scene{grid-row:1/6;height:100%;margin:0}#food .meals h4{margin-top:10px!important}}`;
 document.head.append(css);
 const win=el('div'),panel=el('div','metal'),head=el('div','plate'),title=el('h2'),shut=el('button','x','Close'),body=el('div','body');
@@ -363,7 +363,7 @@ function meal(k,on){
   const r=RULES[k],n=raw(r.from),busy=pan&&pan.k==k,most=n-(busy?pan.n:0),a=card(k);
   const off=!on||most<1||pan&&!busy,v=many[k]=clamp(many[k]||1,1,Math.max(1,most));
   a.className=n?GUIDE.wants('cook')?'want':'':'none';
-  a.append(el('p','',busy?`Cooking, ${pan.n} to go`:`${n} ${name(r.from,n)} to use`));
+  a.append(el('p','',busy?`Cooking, ${pan.n} to go`:pan&&n?'The stove is busy':`${n} ${name(r.from,n)} to use`));
   const row=el('div','num'),i=el('input'),go=el('button','go');
   const set=x=>{
     many[k]=clamp(Math.floor(+x)||1,1,Math.max(1,most));
@@ -401,7 +401,7 @@ function meal(k,on){
 }
 function stored(k){
   const no=bag[k]>=MAX||!fits(k),a=card(k,store[k],()=>take(k,1),no),f=el('div','foot');
-  button(f,'Take 1',()=>take(k,1),'',no);
+  button(f,'Take',()=>take(k,1),'',no);
   if(store[k]>1)button(f,'All',()=>take(k,MAX),'',no);
   if(!RULES[k].raw&&!bag[k])button(f,'Eat',()=>eat(k),'',!wants(k));
   a.append(f);
