@@ -222,7 +222,7 @@ const lack=c=>G.dev?[]:c.map((n,i)=>[n-G.res[RK[i]],RK[i]]).filter(q=>q[0]>0);
 const pays=(c,s)=>{if(c&&!(G.dev&&s<0)){c.forEach((n,i)=>G.res[RK[i]]+=n*s);resHud()}};
 const refund=c=>pays(c,1);
 // a train takes it easy: a new track may only climb so much. Tracks from before this rule stay
-const tooSteep=k=>`Too steep for a calm ride. A track may climb ${Math.round(TRACK.STEEP*100)} m in every 100 m, and this one would climb ${
+const tooSteep=k=>`Too steep for a calm ride. A track may climb ${Math.round(TRACK.STEEP*100)} feet in every 100 feet, and this one would climb ${
   Math.max(Math.round(k*100),Math.round(TRACK.STEEP*100)+1)}. Try stations further apart, or closer to the same height`;
 function lay(a,b){
   const c=cost(a,b),no=lack(c);
@@ -243,7 +243,7 @@ function tracks(b){
     'Build a second station somewhere else first. Then connect the two from here.',[
     ...L.map(o=>{
       const l=city.l.find(l=>l.a==b&&l.b==o||l.b==b&&l.a==o),c=cost(b,o);
-      return[l?`Take up the track to ${name(o)}`:`Connect to ${name(o)}, ${away(b,o)} m: ${c[0]} iron, ${c[1]} sand`,()=>{
+      return[l?`Take up the track to ${name(o)}`:`Connect to ${name(o)}, ${toFeet(away(b,o))}: ${c[0]} iron, ${c[1]} sand`,()=>{
         if(l){refund(l.paid);dropL(l);say('Track taken up')}else lay(b,o);
         tick();
         save();

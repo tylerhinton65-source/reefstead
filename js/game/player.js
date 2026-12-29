@@ -295,7 +295,7 @@ function dive(dt){
   if(sp>3&&R()<dt*sp*1.1)bubble(p.x-fw.x*1.1,p.y-.7,p.z-fw.z*1.1,1,.25);
   D.breath-=dt;
   if(D.breath<0){D.breath=4+R()*2;SOUND.breath();bubble(p.x+fw.x*.7,p.y-.15,p.z+fw.z*.7,5,.18)}
-  $('sDep').textContent=Math.max(1,Math.round(62-p.y))+' m';
+  $('sDep').textContent=toFeet(Math.max(1,62-p.y),1);
   baseAim(dt);
   if(G.story)gather(dt);
   homeMark();

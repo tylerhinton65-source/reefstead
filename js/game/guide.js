@@ -74,6 +74,9 @@ const seek=()=>TECH.seek('galleon')[0].split('. ').concat('');
 // bread needs wheat and the grill wants corn, so one of those comes first (Tyler)
 const grain=()=>base.it.some(q=>q.crop=='corn'||q.crop=='wheat');
 const ripe=()=>base.it.some(q=>q.crop&&q.st>2);
+const docked=()=>base.m.some(m=>m.t=='quay')||city.b.some(b=>b.t=='dock');
+const silkFor=()=>HAUL.need('tadpole','silk');
+const silky=()=>!old()&&!G.dev&&silkFor()>0&&!TECH.no('tadpole')&&!fleet.some(e=>e.k=='tadpole');
 const old=()=>!G.fh; // a game from before the first hour changed: it knows its people already
 
 /* The order of the first hour: the supply crate and the builder, still on the boat, then the sea, fins, a small base, food you grow
@@ -213,6 +216,14 @@ const STEPS=[
   {id:'back',in:11,done:()=>old()||TECH.all('galleon'),k:()=>TECH.seek('galleon')[1],wait:1200,
     say:()=>far(ship())<CLOSE*1.6?seek()[0]:`Collect artifacts from the Magpie: ${found()} of ${TECH.finds('galleon').length}`+LEAKS.way(ship().x,ship().z),
     tip:()=>far(ship())<CLOSE*1.6?seek()[1]:'The Lost Cities Society trades them for new technology'},
+  // the first thing from another region: silk for the Tadpole, which then carries twice as much (Tyler, Dec 29 2026)
+  {id:'silk',in:11,done:()=>!silky()||G.res.silk>=silkFor(),k:()=>(G.res.silk+CARRY.count('silk'))/silkFor(),wait:1200,
+    say:()=>G.res.silk+CARRY.count('silk')>=silkFor()||CARRY.full()?'Take your kelp silk home'+wayHome():
+      `Gather kelp silk: ${G.res.silk+CARRY.count('silk')} of ${silkFor()}`+(SILK.first()?LEAKS.way(SILK.first().x,SILK.first().z):''),
+    tip:()=>CARRY.count('silk')?'It counts once you are home':'For the Tadpole. Look for golden kelp'},
+  {id:'tadpole',in:11,want:()=>docked()?'':'quay',done:()=>!silky(),wait:900,
+    say:()=>docked()?'Build the Tadpole at your sub dock':make('quay','Build a sub dock'),
+    tip:()=>docked()?'It carries twice as much as you do':hint('quay','For the Tadpole, a small sub')},
   {id:'carrier',in:11,done:()=>old()||G.dev||!MAGPIE.carrying()&&TECH.target()!='wreck'||TECH.count('wreck')>0||far(carrier())<130,k:()=>1-far(carrier())/700,wait:1200,
     say:()=>MAGPIE.carrying()&&MAGPIE.goal()?MAGPIE.goal()[0]+(D.boat?'':wayHome()):'Swim to the next beacon'+LEAKS.way(carrier().x,carrier().z),
     tip:()=>MAGPIE.carrying()?'For the Lost Cities Society':'Something very big, far out on the sand'}
@@ -224,7 +235,7 @@ const ore=()=>{
   const k=['iron','copper','sand'].find(k=>!had.includes(k));
   return DEPOSITS.L.filter(q=>q.k==k).sort((a,c)=>d(a)-d(c))[0]
 };
-const AWAY=['ruins','scooter','signal','relic','home','back','carrier']; // steps that also show far from home
+const AWAY=['ruins','scooter','signal','relic','home','back','silk','carrier']; // steps that also show far from home
 const WAS={beds:'more',cable:'spare',hello:'jobs',knife:'fins'}; // steps that are gone, for older saves
 const FIRST={deck:'crate',cut:'crate',tank:'room'}; // saves from before the crate came first and the tank later (no `v`)
 const EARLY=['join','beds','dock','people','jobs']; // came before the warehouse and the mines until version 3
