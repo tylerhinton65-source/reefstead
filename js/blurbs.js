@@ -77,6 +77,7 @@ bedgrow:'A small bed for any room. Plant something, and pick it when it is ripe.
 ftree:'Grows oranges, again and again from the same tree. Food, and a little water.',
 plot:'Grows food outside, on the sea floor.',
 // mine
+silker:'Stands beside a giant kelp and winds silk by itself. The cargo drone of your sub dock brings it home.',
 mine:'Digs iron, sand or copper by itself, but only on a big deposit. The compass shows the way.',
 // people
 pad:'Where new people arrive.',

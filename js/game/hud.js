@@ -132,7 +132,7 @@ function hudDraw(dt,t){
   if(G.story||feetL.length||city.b.length){const[d,b]=homeOf(p);if(b&&!b.top&&!inn&&d>4)marks.push([b.x,b.z,'#ff8a5c',toFeet(d),1])}
   for(const e of fleet)if(e!=D.sub){const q=e.s.p,d=p.distanceTo(q);if(d>e.d.body.l+3)marks.push([q.x,q.z,'#6ff5e2',toFeet(d),0])}
   for(const q of PLACES.sites)if(q.seen||G.dev){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d>12)marks.push([q.x,q.z,'#ffe08a',toFeet(d),0])}
-  marks.push(...MINES.marks(p));
+  marks.push(...MINES.marks(p),...CARGO.marks(p));
   marks.push(...HAUL.marks(p));
   marks.push(...SMOKERS.marks());
   marks.push(...LOOT.marks(p));

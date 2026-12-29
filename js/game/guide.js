@@ -86,6 +86,8 @@ const grain=()=>base.it.some(q=>q.crop=='corn'||q.crop=='wheat');
 const ripe=()=>base.it.some(q=>q.crop&&q.st>2);
 const docked=()=>base.m.some(m=>m.t=='quay')||city.b.some(b=>b.t=='dock');
 const silkFor=()=>HAUL.need('tadpole','silk');
+// the harvester that makes the next trips for you (cargo.js)
+const spool=t=>city.b.some(b=>b.t=='silker')||TECH.no('silker')?t:'A silk harvester beside a golden kelp saves you trips';
 const silky=()=>!old()&&!G.dev&&silkFor()>0&&!TECH.no('tadpole')&&!fleet.some(e=>e.k=='tadpole');
 const old=()=>!G.fh; // a game from before the first hour changed: it knows its people already
 
@@ -230,13 +232,13 @@ const STEPS=[
   {id:'silk',in:11,done:()=>!silky()||G.res.silk>=silkFor(),k:()=>(G.res.silk+CARRY.count('silk'))/silkFor(),wait:1200,
     say:()=>G.res.silk+CARRY.count('silk')>=silkFor()||CARRY.full()?'Take your kelp silk home'+wayHome():
       `Gather kelp silk: ${G.res.silk+CARRY.count('silk')} of ${silkFor()}`+(SILK.first()?LEAKS.way(SILK.first().x,SILK.first().z):''),
-    tip:()=>CARRY.count('silk')?'It counts once you are home':'For the Tadpole. Look for golden kelp'},
+    tip:()=>CARRY.count('silk')?spool('It counts once you are home'):'For the Tadpole. Look for golden kelp'},
   {id:'tadpole',in:11,want:()=>docked()?'':'quay',done:()=>!silky(),wait:900,
     say:()=>docked()?'Build the Tadpole at your sub dock':make('quay','Build a sub dock'),
     tip:()=>docked()?'It carries twice as much as you do':hint('quay','For the Tadpole, a small sub')},
   // the first thing for the skyline, with what the Magpie opened. Swimming on to the carrier is fine too
   {id:'tower',in:11,want:'round',done:()=>old()||G.dev||!!TECH.no('round')||base.m.some(m=>SKYP(m.t))||TECH.count('wreck')>0,wait:900,
-    say:()=>make('round','Build your first tower'),tip:()=>hint('round','Put another on top for more floors')},
+    say:()=>make('round','Build your first tower'),tip:()=>spool(hint('round','Put another on top for more floors'))},
   {id:'carrier',in:11,done:()=>old()||G.dev||!MAGPIE.carrying()&&TECH.target()!='wreck'||TECH.count('wreck')>0||far(carrier())<130,k:()=>1-far(carrier())/700,wait:1200,
     say:()=>'Swim to the next beacon'+LEAKS.way(carrier().x,carrier().z),
     tip:()=>'Something very big, far out on the sand'}

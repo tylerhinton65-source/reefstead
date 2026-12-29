@@ -128,6 +128,14 @@ Tyler, Dec 29 2026: "we really need to figure out how to bring resources in from
 - Only with tech packs (`tree` 2 and later) and not in dev mode. Whatever you add that is found far away should call `CARRY.take(k,n)`, which gives back how many fitted, and `CARRY.tell()` when none did.
 - `TREE` in `HAULKIT.MATS` holds prices that only those games have: silk for the Tadpole, each elevator piece (a tower's own elevator is free) and the big farm dome. The guide's steps `silk` and `tadpole` come after the rest of the galleon's artifacts.
 
+### Cargo drones (`js/cargo.js` models, `CARGOKIT`; `js/game/cargo.js` rules, `CARGO`)
+Tyler, Dec 29 2026: "place a mine in the biome with the unique resource and have it come back", "like a drone that goes back and forth", and no monorails for cargo. So the first load is carried by hand, and then it comes by itself.
+- **Silk harvester** (`silker`, a building like the mine; opens with the galleon's pack, costs 5 silk on top): stands beside a giant kelp (`standAt` picks the flattest side, `snapTo` finds the kelp you mean). One length every `TUNE.each` seconds, `TUNE.hold` at most. The current drives it: no power, no upgrades. A trip by hand stays the quicker way.
+- **Cargo drone**: every sub dock with a room has one, for nothing. It goes to the fullest place with `TUNE.least` pieces waiting, takes up to `TUNE.load` and lands on the dock's right pier. It flies high over the open sea and uses the sea drones' way round buildings (`DRONES.height`, `DRONES.round`). It really flies the whole way, but is only drawn within 220 m.
+- It also serves fire glass mines, unless a train already does (`GLASS.stuck`), and charges them, so they dig as if they had power (`fed` in `mines.js`).
+- Without a dock everything waits, and you can take it by hand. What is in the air is `cd` in the save and is home when you load. While you sleep everything comes home at once (`CARGO.skip`).
+- Pearls have no harvester yet. A new one: a building with `b.bin`, a line in `sites` and `kind`, and a place for the drone in `stop`.
+
 ## The supply warehouses and finds (`js/depot.js` models, `DEPOTKIT`; `js/game/depot.js` rules, `DEPOT`)
 - Two sizes in `PIECES`, both furnished like the rooms for your people, under Base, Rooms: `depotS`, the Small warehouse, one square and as cheap as a mine, and `depot`, the Big warehouse, two by two. Every warehouse from an older save is a big one. `add` puts the landing pad on the roof, `in` the painted floor and the crane inside. `open` on a piece means nothing goes on top of it, `high` is how tall it is with its pad.
 - What you own is one shared pool either way. A warehouse is what lets the mine drones fly (Mines, above). `goal` suggests the small one once a mine runs.

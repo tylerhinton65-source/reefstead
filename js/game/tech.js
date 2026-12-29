@@ -17,8 +17,8 @@ const SOCIETY='the Lost Cities Society',HANDIN=()=>SHIP.b?'your boat':bench();
 // What each pack opens. on: its short name, for "Collect artifacts from the Magpie". dear: how the letter begins. About a fifth of all blueprints each (Tyler, Dec 28 2026), and what belongs together opens together.
 // Each landmark gives a better ride to the next one. The order here is the order the game leads you in
 const PACKS={
-  galleon:{l:'the galleon',on:'the Magpie',opens:['tadpole','quay','lift','round','solarbig','batbig','bigdome','juke','snack1','snack7','popc','cposter','pframe','borne','rugstar'],
-    words:'the Tadpole, a small sub, with a dock to build it in, your first tower, elevators, a large solar array, battery banks, the big farm dome, '+
+  galleon:{l:'the galleon',on:'the Magpie',opens:['tadpole','quay','silker','lift','round','solarbig','batbig','bigdome','juke','snack1','snack7','popc','cposter','pframe','borne','rugstar'],
+    words:'the Tadpole, a small sub, with a dock to build it in, a silk harvester, whose silk a cargo drone brings to that dock, your first tower, elevators, a large solar array, battery banks, the big farm dome, '+
       'and small comforts like a jukebox, snack bars and movie posters',
     near:75,say:'parts',sign:'Galleon',
     way:'When you like: there is more of that glow in the galleon'},
