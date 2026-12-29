@@ -560,7 +560,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     // the outpost, and a track of half a kilometre
     const S=(x,z)=>{const i=Math.round(x/CE),k=Math.round(z/CE),y=h(i*CE,k*CE)+.6;return[['stop',i,k,0,y,0,{}]]};
     F.load({...O,b:[['mine',s0.x,s0.z,0,4],['turbine',s0.x+14,s0.z-12,0,0]],res:{iron:999,sand:999,copper:999,glass:0},base:{m:[...S(P.x-8,P.z+14),...S(60,-40)],f:[],it:[],food:0},pw:{v:1}});F.podOut();go(.5);
-    const m=A.list()[0],T=F.city.b.filter(b=>b.t=='station');want(m&&T.length==2,'no mine or stations: '+T.length);want(/track/.test(A.stuck(m)),'the mine says '+A.stuck(m));
+    const m=A.list()[0],T=F.city.b.filter(b=>b.t=='station');want(m&&T.length==2,'no mine or stations: '+T.length);want(/sub dock/.test(A.stuck(m)),'the mine says '+A.stuck(m));
     F.MONO.lay(T[0],T[1]);const l=F.city.l[0];if(!l)return{fail:'no track home: '+document.getElementById('msgT').textContent};want(!A.stuck(m),'still stuck: '+A.stuck(m));
     m.bin=0;F.MINES.skip(400);const dug=m.bin;want(dug>=2&&G.res.glass==0,'dug '+dug+', in the stores '+G.res.glass);F.MINES.skip(1e5);want(m.bin==A.CAP,'the pile grew to '+m.bin);
     let seen=0,t=0;for(;t<3000&&!G.res.glass;t++){D.p.set(P.x,P.y+8,P.z);G.air=99;F.step(.1);if(l.load){if(!seen){F.load(JSON.parse(JSON.stringify(F.dump())));want(G.res.glass==A.CAP,'saved on the way: '+G.res.glass);seen=1;break}}}
