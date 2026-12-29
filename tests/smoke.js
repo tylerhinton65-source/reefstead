@@ -1328,7 +1328,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       // look at each thing you do there from a free spot close by, and use it
       let used=0;
       for(let k=0;k<9&&!NOOKS.gave(b.id);k++){
-        if(!W.label()){go(3);if(NOOKS.gave(b.id)||!W.label())break}
+        if(!W.label()){for(let j=0;j<5&&!NOOKS.gave(b.id)&&!W.label();j++)go(3);if(NOOKS.gave(b.id)||!W.label())break}
         const s=W.spot(),q=NOOKKIT.world(b,s.x,s.z),y=b.y+s.y;let ok=false;
         for(let r=1.2;r<W.reach&&!ok;r+=.5)for(let a=0;a<12&&!ok;a++)for(const h of[.2,1,-.6]){
           const x=q[0]+Math.sin(a*.5236)*r,z=q[1]+Math.cos(a*.5236)*r;
