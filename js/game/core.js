@@ -24,3 +24,10 @@ function H0(x,z){
 }
 const VENTS=[[62,40],[74,-6],[66,-44]].map(([x,z])=>({x,z})).concat(WILDS.vents,FLATS.vents); // new ones go last: the others keep their looks
 WILDS.hot=VENTS;
+/* The game measures in metres, the player reads feet (Tyler, Dec 29 2026). Every distance or depth on the screen goes through these.
+   toFeet(12) is '40 ft': to the foot when it is close, then to 5 and 10, so the number stays calm. toFeet(12,1) is always to the foot */
+const footage=(m,step)=>{
+  const n=m*3.28084,by=step||(n<50?1:n<1000?5:10);
+  return(Math.round(n/by)*by).toLocaleString('en-US')
+};
+const toFeet=(m,step)=>footage(m,step)+' ft';

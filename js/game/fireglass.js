@@ -1,7 +1,7 @@
 /* ---------- Fire glass: a reason to go far out ----------
    Survival only. It is found by the lava of Ember Ridge, about 500 m from home, and only grand things cost it (FIREGLASS.PRICE).
    - By hand: clumps stand round the big lava pools far out on the ridge (OUT) and along the lava of Hearth Hollow. The multitool cuts them like any ore, and
-     what you cut is yours at once. They grow back slowly.
+     you carry it home (carry.js). They grow back slowly.
    - By mine: Hearth Hollow has a deposit. A mine there keeps what it digs beside it (b.bin, CAP at most) until you take it, or a train does.
    - By train: a station within REACH60 of the mine, joined by track to one at least HOME away from it. The train takes all there is
      and it is in your stores when it stops there. Shorter tracks work as a chain: what waits at a station between is b.bin too.
@@ -56,10 +56,10 @@ const full=b=>(b.bin||0)>=CAP;
 function dug(b,n){b.bin=Math.min(CAP,(b.bin||0)+n)}
 const earn=n=>HAUL.earn('glass',n);
 function take(b){
-  const n=b.bin||0;
-  if(!n)return;
-  b.bin=0;
-  earn(n);
+  if(!b.bin)return;
+  const n=CARRY.take('glass',b.bin);
+  if(!n)return CARRY.tell();
+  b.bin-=n;
   got(`+${n} ${word}`);
   SOUND.pick();
   save();
@@ -72,7 +72,7 @@ const other=(l,s)=>l.a==s?l.b:l.a;
 // what keeps a mine's glass from going home by itself, or ''
 function stuck(m){
   const S=city.b.filter(b=>b.t=='station'&&far(b,m)<=NEARBY);
-  if(!S.length)return`Swim by to take it, or build a monorail station within ${NEARBY} m, joined to one at home, and the train brings it.`;
+  if(!S.length)return`Swim by to take it, or build a monorail station within ${toFeet(NEARBY)}, joined to one at home, and the train brings it.`;
   const seen=new Set(S),Q=[...S];
   while(Q.length){
     const s=Q.shift();

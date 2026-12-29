@@ -46,7 +46,7 @@ function wall(k,[x0,z0],[x1,z1],y,h,ops=[],o={}){
       if(y0)blk(k,w+b*2+.2,.24,t+.5,a,y0-.1,0,PALE,0,0,0,.05,47)
     }
   });
-  walls.push({x0,z0,c,q,L,ops:ops.map(([a,w,oh,y0=0])=>[a,w/2+Math.min(.5,w*.16)+.06,y+y0-.2,y+y0+oh+Math.min(.5,w*.16)+.04])});
+  walls.push({x0,z0,c,q,L,ops:ops.map(([a,w,oh,y0=0])=>[a,w/2+Math.min(.5,w*.16)+.06,y+y0-.2,y+y0+oh+Math.min(.5,w*.16)+.04,y+y0+oh-w/2])});
   const e=t/2+.02;
   note((X,Y,Z)=>{
     if(Y<y||Y>y+h)return false;
@@ -88,11 +88,29 @@ function ring(k,r0,r1,y,o={}){
    o.gone(angle,up): a spot where the tiles are missing, up runs from 0 to 1. The ribs stay */
 function dome(k,R,H,y,o={}){
   const seg=small?32:64,n=small?8:14,top=o.eye?Math.acos(o.eye/R):PI/2,f=q=>[Math.max(.01,C(q)*R*(1+.05*S(q*2))),y+S(q)*H],P=[...Array(n+1)].map((_,i)=>f(i/n*top));
+  const fine=o.gone?small?2:3:1,Q=o.gone?[...Array(n*fine+1)].map((_,i)=>f(i/(n*fine)*top)):P;
   const skip=o.gone?(a,t)=>o.gone(a,t):0,flip=o.gone?(a,t)=>o.gone(a,1-t):0;
-  const g=sweep(P,0,TAU,seg,{round:1,skip}),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setX(i,(i>>1)%(seg+1)/seg*Math.round(R*1.7));
+  // the edge of the hole: corners between a tile that is there and one that is gone slide along to where the break really runs
+  const da=TAU/seg/fine/2,dt=.5/(n*fine);
+  const ragged=(g,m)=>{
+    if(!o.gone)return g;
+    const p=g.attributes.position,at=(a,t)=>{const[r,h]=f(Math.max(0,Math.min(1,t))*top);return[S(a)*r*m,y+(h-y)*m,C(a)*r*m]};
+    for(let i=0;i<p.count;i++){
+      const X=p.getX(i),Z=p.getZ(i),a=Math.atan2(X,Z),t=Math.asin(Math.max(0,Math.min(1,(p.getY(i)-y)/m/H)))/top;
+      const near=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([u,v])=>o.gone(a+u*da,t+v*dt)?1:0),sum=near[0]+near[1]+near[2]+near[3];
+      if(!sum||sum==4)continue;
+      // toward the middle of the corners that are gone, half a tile at most, until the break is reached
+      let u=near[1]+near[3]-near[0]-near[2],v=near[2]+near[3]-near[0]-near[1];if(!u&&!v)continue;
+      const here=o.gone(a,t),s=here?-1:1;let b=0;for(let e=1;e<=8;e++){if(!!o.gone(a+s*u*da*e/8,t+s*v*dt*e/8)!=!!here)break;b=e}
+      p.setXYZ(i,...at(a+s*u*da*b/8,t+s*v*dt*b/8))
+    }
+    return g
+  };
+  const g=ragged(sweep(Q,0,TAU,seg*fine,{round:1,skip}),1),u=g.attributes.uv,sg=seg*fine;
+  for(let i=0;i<u.count;i++)u.setX(i,(i>>1)%(sg+1)/sg*Math.round(R*1.7));
   put(k,g,GOLD,43);
   inside(k,()=>{
-    put(k,sweep(P.map(p=>[p[0]*.97,y+(p[1]-y)*.97]).reverse(),0,TAU,seg,{round:1,skip:flip}),NAVY,47);
+    put(k,ragged(sweep(Q.map(p=>[p[0]*.97,y+(p[1]-y)*.97]).reverse(),0,TAU,seg*fine,{round:1,skip:flip}),.97),NAVY,47);
     for(let i=0;i<(small?30:90);i++){const a=hash(i,R)*TAU,q=(.08+hash(i,H)*.8)*top,[r,h]=f(q);if(o.gone&&o.gone(a,q/top))continue;k.sp(.07+.1*hash(i,5),S(a)*r*.967,y+(h-y)*.967,C(a)*r*.967,'#ffd27a',.6,1,1,1,5)}
   },.25);
   for(let i=0;i<16;i++){const a=i/16*TAU,L=[];for(let j=0;j<=7;j++){const[r,h]=f(j/7*top);L.push(new T.Vector3(S(a)*r*1.012,h,C(a)*r*1.012))}k.add(new T.TubeGeometry(new T.CatmullRomCurve3(L),small?7:12,R*.013,5),GOLD,0,null,43)}
@@ -238,7 +256,7 @@ function table(k,x,y,z,w,d,h=.95,c=PALE,ry=0){
   block(x,z,w,d,y,y+h,ry)
 }
 const bench=(k,x,y,z,w,ry=0)=>k.at(x,y,z,ry,()=>{box(k,w,.14,.5,0,.5,0,WOOD);for(const s of[-1,1])box(k,.16,.44,.44,s*w*.42,.22,0,STONE)});
-const stool=(k,x,y,z,c=WINE)=>{turn(k,[[.3,0],[.12,.12],[.1,.34],[.3,.48],[0,.48]],x,y,z,GOLD,43,10);turn(k,[[.28,.44],[.35,.55],[.28,.62],[0,.63]],x,y,z,c,47,10)};
+const stool=(k,x,y,z,c=WINE)=>{turn(k,[[.3,0],[.12,.12],[.1,.34],[.3,.48],[0,.48]],x,y,z,GOLD,43,14);turn(k,[[.3,.44],[.35,.5],[.35,.57],[.3,.62],[0,.63]],x,y,z,c,47,20)};
 const plate=(k,x,y,z,c=GOLD)=>turn(k,[[0,.01],[.12,.01],[.2,.05],[.18,.05],[0,.03]],x,y,z,c,43,10);
 const cup=(k,x,y,z)=>turn(k,[[.09,0],[.03,.04],[.03,.13],[.09,.18],[.1,.32],[.07,.31],[0,.2]],x,y,z,GOLD,43,8);
 const carpet=(k,x,y,z,w,d,c=WINE,ry=0)=>k.at(x,y,z,ry,()=>{box(k,w,.05,d,0,.03,0,GOLD,.01,43);box(k,w-.4,.07,d-.4,0,.03,0,c,.01)});
@@ -254,7 +272,9 @@ function banner(k,x,y,z,ry,w,h,c=TEAL){
 }
 function bed(k,x,y,z,ry,w,l,c=NAVY,canopy=true){
   k.at(x,y,z,ry,()=>{
-    box(k,w,.6,l,0,.27,0,WOOD,.08);box(k,w-.2,.3,l-.2,0,.66,0,'#efe8d6',.12);box(k,w+.04,.16,l*.62,0,.8,l*.17,c,.06);
+    box(k,w,.6,l,0,.27,0,WOOD,.08);box(k,w-.2,.3,l-.2,0,.66,0,'#efe8d6',.12);
+    // the blanket: on top, and tucked in down the sides and at the foot
+    box(k,w-.07,.1,l*.62,0,.83,l*.18,c,.04);for(const s of[-1,1])box(k,.07,.34,l*.62,s*(w/2-.085),.7,l*.18,c,.02);box(k,w-.1,.34,.07,0,.7,l*.49-.02,c,.02);box(k,w-.06,.13,.34,0,.84,-l*.1,'#efe8d6',.04);
     for(const s of w>1.6?[-1,1]:[0])box(k,Math.min(w*.4,.9),.24,.55,s*w*.24,.88,-l*.36,'#efe8d6',.1);
     for(let i=0;i<7;i++){const a=(i-3)*.3;turnAt(k,0,.5,-l/2+.02,-a,w*.62-.1*Math.abs(i-3),i%2?PALE:GOLD)}
     if(canopy){for(const a of[-1,1])for(const b of[-1,1])turn(k,[[.14,0],[.08,.3],[.07,2.7],[.16,2.95],[0,3.2]],a*w*.5,0,b*l*.5,GOLD,43,8);box(k,w+.3,.12,l+.3,0,2.95,0,c,.04);for(const s of[-1,1]){box(k,.06,2.2,.7,s*w*.52,1.8,-l*.36,c,.02);box(k,.06,.36,l+.2,s*(w*.5+.12),2.74,0,GOLD,.02,43)}}
@@ -275,6 +295,9 @@ const disc=(k,x,y,z,ry,R,c='#3fa8a8',kd=46)=>{const g=new T.CircleGeometry(R,sma
 const pool=(k,g,x,y,z)=>put(k,g,'#1f9c9c',46,x,y,z,0,0,0,.1);
 // a painted strip along the top of the walls of a room, h high, with a golden key pattern under it. y1: the ceiling.
 function trim(k,x0,z0,x1,z1,y1,h,c){
+  // low enough to leave room for the strip? Then it gets narrower, and goes round the whole room in one piece
+  const near=q=>Math.max(q.x0,q.x0+q.c*q.L)>x0-.7&&Math.min(q.x0,q.x0+q.c*q.L)<x1+.7&&Math.max(q.z0,q.z0-q.q*q.L)>z0-.7&&Math.min(q.z0,q.z0-q.q*q.L)<z1+.7;
+  for(const q of walls)if(near(q))for(const o of q.ops)if(o[2]<y1&&o[3]<y1-.66)h=Math.min(h,y1-.33-o[3]);
   const low=y1-h-.32;
   for(const[a,b,L,ry]of[[(x0+x1)/2,z0,x1-x0,0],[(x0+x1)/2,z1,x1-x0,PI],[x0,(z0+z1)/2,z1-z0,PI/2],[x1,(z0+z1)/2,z1-z0,-PI/2]]){
     // leave out the stretches where a door or a window reaches this high
@@ -282,15 +305,16 @@ function trim(k,x0,z0,x1,z1,y1,h,c){
     const at=(X,Z)=>(X-a)*u+(Z-b)*v,off=(X,Z)=>Math.abs((X-a)*S(ry)+(Z-b)*C(ry));
     for(const q of walls){
       if(off(q.x0,q.z0)>.7||off(q.x0+q.c*q.L,q.z0-q.q*q.L)>.7)continue;
-      for(const[m,w,o0,o1]of q.ops)if(o1>low&&o0<y1){const t=at(q.x0+q.c*m,q.z0-q.q*m);cut.push([t-w,t+w])}
+      for(const[m,w,o0,o1,cy]of q.ops)if(o1>low&&o0<y1){const t=at(q.x0+q.c*m,q.z0-q.q*m),e=low>cy?Math.sqrt(Math.max(0,w*w-(low-cy)**2)):w;cut.push([t-e,t+e,o1])}
     }
-    let from=-(L-.8)/2;const to=-from,P=[];
+    let from=-(L-.8)/2;const to=-from,P=[],over=[];
     for(const[s,e]of cut.sort((p,q)=>p[0]-q[0])){if(e<from||s>to)continue;if(s>from+.05)P.push([from,s]);from=Math.max(from,e)}
+    for(const[s,e,o]of cut)if(o<y1-.12)over.push([Math.max(s,-to),Math.min(e,to),y1-o]); // what fits over the frame
     if(from<to-.05)P.push([from,to]);
     k.at(a+S(ry)*.42,0,b+C(ry)*.42,ry,()=>{for(const[s,e]of P){
       const l=e-s,g=new T.PlaneGeometry(l,.5),t=g.attributes.uv;for(let i=0;i<4;i++)t.setX(i,t.getX(i)*Math.max(1,Math.round(l/.5)));
       put(k,new T.PlaneGeometry(l,h),c,47,(s+e)/2,y1-h/2,0);put(k,g,PALE,42,(s+e)/2,y1-h-.05,.03)
-    }})
+    }for(const[s,e,q]of over)if(e>s)put(k,new T.PlaneGeometry(e-s,Math.min(q,h)),c,47,(s+e)/2,y1-Math.min(q,h)/2,0)})
   }
 }
 const glowRingAt=(k,x,y,z,R)=>k.at(x,y,z,0,()=>glowRing(k,R,0,small?20:40));

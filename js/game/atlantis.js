@@ -179,7 +179,7 @@ void ruin(inout vec3 c){
     c=mix(c,liv*(.55+.9*fine),sp*.7);
     if(near>.02&&!kd(49.)&&ins>.5){float b=kd(50.)||steel?barn(vU*7.):polyp(vW*.38);c=mix(c,vec3(.72,.68,.58)*(.45+.7*b),near*(kd(50.)||steel?smoothstep(.62,.78,v3(vW*.9+15.))*(1.-smoothstep(.012,.04,px)):smoothstep(.55,.75,v3(vW*1.1+15.)))*smoothstep(.25,.6,b)*.75);}
     // sand that settled on the floors
-    float sd=smoothstep(.75,.95,vUp)*smoothstep(.5,.72,v3(vW*vec3(.23,.4,.23)+50.)+.15*foot);c=mix(c,vec3(.72,.62,.44)*(.8+.25*fine),sd*.85*(kd(50.)?.6*ins:1.));}
+    float sd=smoothstep(.75,.95,vUp)*smoothstep(.5,.72,v3(vW*vec3(.23,.4,.23)+50.)+.15*foot);c=mix(c,vec3(.72,.62,.44)*(.8+.25*fine),sd*.85*(kd(50.)?.6*ins:kd(47.)&&ins<.5?.22:1.));}
   if(gG>0.&&!kd(43.)&&!kd(51.)&&!kd(52.))c=mix(c,vec3(.92,.58,.17)*(.7+.5*fine),gG);
 }
 `;
@@ -337,12 +337,25 @@ function fishStep(dt,t){
 const beds=[],leafG=(L,w,cu)=>{const q=new T.PlaneGeometry(w,L,2,5),p=q.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)/L+.5,x=p.getX(i);p.setXYZ(i,x*Math.sin(Math.min(1,y*.9+.1)*PI),y*L,y*y*L*cu)}q.computeVertexNormals();return q};
 const KINDS={
   // weed that hangs over an edge
-  vine:{sway:.012,see:80,mk(k){for(let i=0;i<5;i++){const x=(i-2)*.34,L=1.5+hash(i,2)*2.4,q=i*1.3;k.pipe([[x,0,0],[x+.06,-L*.4,.13],[x-.05,-L*.8,.1],[x,-L,.16]],.022,'#6a7a40');const n=coarse?5:11;for(let j=0;j<n;j++){const y=-L*(j+.4)/n;k.add(leafG(.42-.012*j,.2,.5),'#ffffff',.02,k.m(x+Math.sin(j*2.4+q)*.05,y,.12,1.9+Math.sin(j)*.4,j*2.4+q),19)}}}},
+  vine:{sway:.012,see:80,mk(k){
+    for(let i=0;i<5;i++){
+      const L=1.5+hash(i,2)*2.4,q=i*1.3,m=coarse?4:6,n=coarse?6:13;
+      const at=t=>[(i-2)*.34+Math.sin(t*4.4+q)*.13*t,-L*t,.03+.11*Math.min(1,t*4)+.05*Math.sin(t*5+q*2)*t];
+      // over the edge, then down, thinner and thinner
+      const P=[[(i-2)*.3,-.16,-.6],[(i-2)*.32,.05,-.24],at(0),...[...Array(m)].map((_,j)=>at((j+1)/m))];
+      for(let j=1;j<P.length;j++)k.st(P[j-1],P[j],.026-.017*j/P.length,'#b4c48c',coarse?3:4);
+      for(let j=0;j<n;j++){
+        const t=(j+.3)/n,p=at(t);
+        k.add(leafG(.44-.2*t,.24-.1*t,.5),'#ffffff',.02,k.m(p[0],p[1],p[2]+.02,1.9+Math.sin(j*1.7)*.4,j*2.4+q),19)
+      }
+      k.add(leafG(.26,.12,.3),'#ffffff',.02,k.m(...at(.99),2.9,q),19)
+    }
+  }},
   stag:{see:78,mk(k){coral(k,0,0,0,'#ffffff',2.4,3,coarse,10)}},
   fanc:{see:78,mk(k){const f=(x,y,a,l,d)=>{const X=x+Math.sin(a)*l,Y=y+Math.cos(a)*l;k.st([x,y,Math.sin(x*3)*.05],[X,Y,Math.sin(X*3)*.05],.011+.012*d,'#ffffff',d>1?5:3,.1);if(d)for(const e of[-.5,0,.5])f(X,Y,a+e*(.85+hash(d,e)*.3),l*.72,d-1)};for(const a of[-.4,0,.4])f(0,0,a,.55,3)}},
   gkelp:{sway:.0011,see:105,kind:'kelp',mk(k){for(let q=0;q<2;q++){const h=15+q*5,pt=y=>[q*.6+Math.sin(y*.35+q)*.5,y,Math.cos(y*.29+q*2)*.5];for(let i=0;i<6;i++)k.st(pt(i*h/6-.4),pt((i+1)*h/6),.055,'#8d8a45',5);const n=coarse?12:24;for(let i=0;i<n;i++){const y=1.4+(h-1.6)*i/n,b=i*2.4+q,p=pt(y);k.add(leafG(2.4-i/n,.5,.55),'#ffffff',.04,k.m(p[0]+Math.sin(b)*.12,y,p[2]+Math.cos(b)*.12,.8,b),26)}}}}
 };
-const plantM={};
+const plantM={},UP=new T.Vector3(0,1,0),leanTo=new T.Vector3,turned=new T.Quaternion;
 function*plantAll(all=A.plants,into=g,out=beds,cell=45){
   const L={};
   for(const q of all)(L[q.kd+','+Math.floor(q.x/cell)+','+Math.floor(q.z/cell)]||=[]).push(q);
@@ -355,6 +368,7 @@ function*plantAll(all=A.plants,into=g,out=beds,cell=45){
     l.forEach((q,i)=>{
       O.position.set(q.x,q.y,q.z);
       O.rotation.set((hash(q.x,i)-.5)*.2,kd=='vine'?(q.ry??Math.atan2(q.x,q.z))+(hash(q.z,i)-.5)*.6:hash(q.x,q.z)*6.3,(hash(i,q.z)-.5)*.2);
+      if(q.dir)O.quaternion.setFromUnitVectors(UP,leanTo.set(...q.dir).normalize()).multiply(turned.setFromAxisAngle(UP,hash(q.x,q.z)*6.3)); // out of a wall
       O.scale.setScalar(q.s);
       O.updateMatrix();
       im.setMatrixAt(i,O.matrix);
@@ -365,7 +379,7 @@ function*plantAll(all=A.plants,into=g,out=beds,cell=45){
     im.receiveShadow=true;
     im.castShadow=!coarse&&kd!='vine'&&kd!='gkelp';
     into.add(im);
-    out.push({im,see:K.see||62,at:im.boundingSphere});
+    out.push({im,see:K.see||62,at:im.boundingSphere,keep:l.filter(q=>!q.wild).length});
     yield
   }
 }

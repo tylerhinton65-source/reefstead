@@ -202,9 +202,9 @@ function step(dt){
     lever.rotation.x=.5-.1+(c.auto?clamp(v/TOP,0,1):c.lev)*.75;
     needle.rotation.z=-2.2+Math.min(1,Math.abs(v)/20)*4.4+Math.sin(c.t*21)*.01*shake
   }
-  const at=b?`At ${MONO.name(b)}`:`${Math.round(far)} m to ${MONO.name(c.to)}`,no=!POWER.on(l.a);
+  const at=b?`At ${MONO.name(b)}`:`${toFeet(far,far>30?50:0)} to ${MONO.name(c.to)}`,no=!POWER.on(l.a);
   put(by.out,b?'Get off':!c.sit||c.off?'Hop out':'Get off next stop');
-  put(el.querySelector('b'),Math.round(Math.abs(v)*3.6)+' km/h');
+  put(el.querySelector('b'),Math.round(Math.abs(v)*2.237)+' mph');
   put(el.querySelector('p'),no?'No power':at);
   el.querySelector('i').style.width=clamp(100-far/all*100,0,100)+'%';
   by.auto.classList.toggle('on',c.auto);

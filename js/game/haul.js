@@ -2,7 +2,7 @@
    Survival only. Fire glass (fireglass.js), pearls (clams.js) and kelp silk (silk.js) are only found far from home, and only big things
    for later cost them: MATS and their PRICE in js/haul.js. Everything about paying is here, for all three.
    A new game asks for none of it until the galleon's pack is open (on). Games from before get a gift of each to start with.
-   G.res[k] is what you have, G.spent[k] what went into things you built. Taking something apart never gives back more than was ever paid,
+   What you pick up is carried home first (carry.js). G.res[k] is what is in your stores, G.spent[k] what went into things you built. Taking something apart never gives back more than was ever paid,
    because what older saves had built was built without it. `fr` in the save, and `fg` for fire glass.
    G.said remembers per material: want (you looked at something that needs it), got, map, seen, gift. */
 const HAUL=(()=>{
@@ -10,7 +10,9 @@ const{MATS}=HAULKIT,by={};
 for(const m of MATS)by[m.k]=m;
 const on=()=>GLASS.on();
 // how much of m this costs. A furnished room costs what is in it
-const cost=(m,t)=>m.PRICE[t]||(PIECES[t]?.kit&&PIECES[t].shell?PIECES[t].kit.reduce((n,[q])=>n+(m.PRICE[q]||0),0):0);
+// TREE: prices only games with tech packs have, so an older game never finds something dearer than it was
+const price=(m,t)=>(G.tree>=2?m.TREE?.[t]:0)||m.PRICE[t]||0;
+const cost=(m,t)=>price(m,t)||(PIECES[t]?.kit&&PIECES[t].shell?PIECES[t].kit.reduce((n,[q])=>n+price(m,q),0):0);
 const need=(t,k)=>on()?cost(by[k],t):0;
 // what you are short of: [how many, in words]
 const lacks=t=>G.dev?[]:MATS.map(m=>[need(t,m.k)-G.res[m.k],m]).filter(q=>q[0]>0);
@@ -41,7 +43,7 @@ const list=C=>MATS.filter(m=>C(m)).map(m=>`${C(m)} ${m.n.toLowerCase()}`).join('
 // in words, for one thing or a whole list
 const words=(...L)=>list(m=>L.reduce((n,t)=>n+need(t,m.k),0));
 // for the lists of what you own: only once it means something to you
-const row=()=>MATS.filter(m=>G.res[m.k]||G.said[m.k+'got']).map(m=>[m.n,G.dev?'∞':G.res[m.k],m.c]);
+const row=()=>[...MATS.filter(m=>G.res[m.k]||G.said[m.k+'got']).map(m=>[m.n,G.dev?'∞':G.res[m.k],m.c]),...CARRY.row()];
 function earn(k,n){
   G.res[k]+=n;
   G.said[k+'got']=1;
@@ -64,7 +66,7 @@ function step(dt){
 }
 // on the heading strip from the moment you want some until you have your first
 const marks=p=>!on()||G.dev?[]:MATS.filter(m=>G.said[m.k+'want']&&!G.said[m.k+'got']).map(m=>[spots[m.k](),m]).filter(([q])=>q&&Math.hypot(q.x-p.x,q.z-p.z)>q.r)
-  .map(([q,m])=>[q.x,q.z,m.c,Math.round(Math.hypot(q.x-p.x,q.z-p.z))+' m',0]);
+  .map(([q,m])=>[q.x,q.z,m.c,toFeet(Math.hypot(q.x-p.x,q.z-p.z)),0]);
 // on the map. The deposit of fire glass is there already
 const chart=()=>!on()?[]:MATS.filter(m=>m.k!='glass').map(m=>[spots[m.k](),m]).filter(q=>q[0]).map(([q,m])=>({x:q.x,z:q.z,s:4.6,c:m.c,n:m.n}));
 
