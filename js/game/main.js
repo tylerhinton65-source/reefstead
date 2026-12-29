@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...PINS.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -108,6 +108,7 @@ function load(s){
   QUAY.load();
   NEEDS.load(s);
   GUIDE.load(s);
+  PINS.load(s);
   INTRO.due=!!s.of;
   tidyDecor();
   ores.draw();
@@ -470,6 +471,7 @@ function step(dt){
   UNDER.step(dt,t);
   hudDraw(dt,t);
   MINI.tick(dt);
+  PINS.step(dt);
   INV.step();
   TOOLBAR.step(dt);
   SUPPORT.step(dt);

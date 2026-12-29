@@ -330,7 +330,7 @@ function planText(t){
   const p=plan();
   if(t=='pylon'){
     const n=p&&p.a.t==t?[...new Set(p.near.map(kin).map(h=>h.name).filter(Boolean))]:[];
-    return` Carries power ${FAR} m.`+(n.length>1?` Joins ${n[0]} and ${n[1]}.`:n.length?` Joins ${n[0]}.`:p&&p.near.length?' Joins what is near.':bases.length?' Too far from your base to join it.':'')
+    return` Carries power ${toFeet(FAR,5)}.`+(n.length>1?` Joins ${n[0]} and ${n[1]}.`:n.length?` Joins ${n[0]}.`:p&&p.near.length?' Joins what is near.':bases.length?' Too far from your base to join it.':'')
   }
   if(!p||p.a.t!=t||p.a.from)return uses(t)?` Uses ${uses(t)} kW.`:isBat(t)?` Stores ${kwh(HOLDS[t])} kWh of spare power for the night.`:'';
   const n=p.h&&(p.h.name||'This grid'),both=p.named.length>1?` Joins ${p.named[0].name} and ${p.named[1].name}.`:'';

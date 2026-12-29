@@ -149,7 +149,7 @@ const next=()=>{
 // the last few are on the heading strip as well
 const marks=p=>{
   const l=tree()&&near();
-  return!l||count(l)<fewOf(l)?[]:finds(l).filter(q=>!q.got).map(q=>[q.x,q.z,'#7dfbe8',Math.round(Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z))+' m',0])
+  return!l||count(l)<fewOf(l)?[]:finds(l).filter(q=>!q.got).map(q=>[q.x,q.z,'#7dfbe8',toFeet(Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)),0])
 };
 // one of them is taken: LOOT calls this. The voice only speaks when js/lines.js has these lines
 function taken(q,name,txt){

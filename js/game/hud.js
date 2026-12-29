@@ -63,6 +63,14 @@ new ResizeObserver(()=>{
   // the base's and the sub's part are made by files that load later
   addEventListener('load',()=>{for(const id of['me','pRes','pwr','kit'])if($(id))seen.observe($(id))})
 }
+// and what floats above the bottom of the screen stands on the highest thing there: PAM's words, a message, the build menu
+{
+  const root=document.documentElement.style,seen=new ResizeObserver(()=>{
+    root.setProperty('--dock',Math.min($('dock').offsetHeight,Math.round(innerHeight*.62))+'px');
+    root.setProperty('--note',$('ltoast').offsetHeight+'px')
+  });
+  addEventListener('load',()=>{seen.observe($('dock'));seen.observe($('ltoast'))})
+}
 let hudT=0,airS=1,packKey='';
 function homeOf(p){
   let d=1e9,b=null;
@@ -119,16 +127,16 @@ function hudDraw(dt,t){
     if(big){x.font=`700 ${a%90?13:17}px Saira,sans-serif`;x.fillText(['N','NE','E','SE','S','SW','W','NW'][a/45],q,21)}else x.fillRect(q-.75,12,1.5,6)
   }
   const marks=[];
-  if(SHIP.b&&!inn)marks.push([SHIP.b.x,SHIP.b.z,'#ff8a5c',Math.round(p.distanceTo(SHIP.b.g.position))+' m',1]);
-  if(G.story||feetL.length||city.b.length){const[d,b]=homeOf(p);if(b&&!b.top&&!inn&&d>4)marks.push([b.x,b.z,'#ff8a5c',Math.round(d)+' m',1])}
-  for(const e of fleet)if(e!=D.sub){const q=e.s.p,d=p.distanceTo(q);if(d>e.d.body.l+3)marks.push([q.x,q.z,'#6ff5e2',Math.round(d)+' m',0])}
-  for(const q of PLACES.sites)if(q.seen||G.dev){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d>12)marks.push([q.x,q.z,'#ffe08a',Math.round(d)+' m',0])}
+  if(SHIP.b&&!inn)marks.push([SHIP.b.x,SHIP.b.z,'#ff8a5c',toFeet(p.distanceTo(SHIP.b.g.position)),1]);
+  if(G.story||feetL.length||city.b.length){const[d,b]=homeOf(p);if(b&&!b.top&&!inn&&d>4)marks.push([b.x,b.z,'#ff8a5c',toFeet(d),1])}
+  for(const e of fleet)if(e!=D.sub){const q=e.s.p,d=p.distanceTo(q);if(d>e.d.body.l+3)marks.push([q.x,q.z,'#6ff5e2',toFeet(d),0])}
+  for(const q of PLACES.sites)if(q.seen||G.dev){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d>12)marks.push([q.x,q.z,'#ffe08a',toFeet(d),0])}
   marks.push(...MINES.marks(p));
   marks.push(...HAUL.marks(p));
   marks.push(...SMOKERS.marks());
   marks.push(...LOOT.marks(p));
   const sig=CHART.next();
-  if(sig)marks.unshift([sig.x,sig.z,'#d9a6ff',Math.round(Math.hypot(sig.x-p.x,sig.z-p.z))+' m',2]); // 2: stays on the strip, like home. First, so its distance is never left out
+  if(sig)marks.unshift([sig.x,sig.z,'#d9a6ff',toFeet(Math.hypot(sig.x-p.x,sig.z-p.z)),2]); // 2: stays on the strip, like home. First, so its distance is never left out
   const used=[];
   for(const[a,b,c,l,hm]of marks){
     const[q,f]=X(Math.atan2(a-p.x,-(b-p.z))*180/PI),qx=clamp(q,8,w-8);
@@ -138,7 +146,7 @@ function hudDraw(dt,t){
     x.beginPath();
     if(hm==1){x.moveTo(qx,25);x.lineTo(qx+7,31);x.lineTo(qx+5,31);x.lineTo(qx+5,38);x.lineTo(qx-5,38);x.lineTo(qx-5,31);x.lineTo(qx-7,31)}else{x.moveTo(qx,25);x.lineTo(qx+5.5,31.5);x.lineTo(qx,38);x.lineTo(qx-5.5,31.5)}
     x.fill();
-    if(l&&Math.abs(qx-w/2)>(w<260?74:66)&&!used.some(u=>Math.abs(u-qx)<44)){used.push(qx);x.font='600 13px Saira,sans-serif';x.fillStyle='#fff';x.fillText(l,clamp(qx,18,w-18),52)}
+    if(l&&Math.abs(qx-w/2)>(w<260?74:66)&&!used.some(u=>Math.abs(u-qx)<54)){used.push(qx);x.font='600 13px Saira,sans-serif';x.fillStyle='#fff';x.fillText(l,clamp(qx,18,w-18),52)}
   }
   x.globalAlpha=1;
   x.fillStyle='#fff';
@@ -148,7 +156,7 @@ function hudDraw(dt,t){
   x.lineTo(w/2,5);
   x.fill();
   x.font='700 17px Saira,sans-serif';
-  x.fillText(D.boat?'Sea level':Math.max(1,Math.round(62-p.y))+' m deep',w/2,h-4);
+  x.fillText(D.boat?'Sea level':toFeet(Math.max(1,62-p.y),1)+' deep',w/2,h-4);
   x.shadowBlur=0;
   const c=$('cut'),bz=beam.m.visible&&G.tgt;
   c.style.opacity=bz?1:0;

@@ -250,8 +250,10 @@ body:has(#ltoast.on,#place.find.on) #goal{visibility:hidden}
 #card .go .cost .no{color:#ffd0c4;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
 .inside #card.fill{width:min(440px,100%)}
 .inside #card.fill p{display:block}
-#fillTip{position:fixed;left:50%;bottom:calc(208px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;padding:9px 16px;font-size:16px;white-space:nowrap;color:var(--ink);cursor:pointer}
+#fillTip{position:fixed;left:50%;bottom:calc(var(--dock,200px) + 8px);transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;padding:9px 16px;font-size:16px;white-space:nowrap;color:var(--ink);cursor:pointer}
 #fillTip[hidden]{display:none}
+/* what floats above the bottom of the screen stands on whatever is there (--dock, hud.js), and two of them stand on each other */
+body:has(#ltoast.on) #fillTip{visibility:hidden}body:has(#ltoast.on) #place.find{bottom:calc(var(--dock,120px) + var(--note,90px) + 16px)}
 #fillTip b{font-weight:700;color:var(--gold)}
 #fillTip span{color:var(--soft);font-size:14px}
 #fillTip kbd{min-width:24px;padding:5px 0;text-align:center;font:700 15px/1 Saira,sans-serif;color:#0b2f3a;background:#e8f7f4;border-radius:5px}

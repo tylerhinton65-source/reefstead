@@ -64,7 +64,7 @@ function step(dt){
 }
 // on the heading strip from the moment you want some until you have your first
 const marks=p=>!on()||G.dev?[]:MATS.filter(m=>G.said[m.k+'want']&&!G.said[m.k+'got']).map(m=>[spots[m.k](),m]).filter(([q])=>q&&Math.hypot(q.x-p.x,q.z-p.z)>q.r)
-  .map(([q,m])=>[q.x,q.z,m.c,Math.round(Math.hypot(q.x-p.x,q.z-p.z))+' m',0]);
+  .map(([q,m])=>[q.x,q.z,m.c,toFeet(Math.hypot(q.x-p.x,q.z-p.z)),0]);
 // on the map. The deposit of fire glass is there already
 const chart=()=>!on()?[]:MATS.filter(m=>m.k!='glass').map(m=>[spots[m.k](),m]).filter(q=>q[0]).map(([q,m])=>({x:q.x,z:q.z,s:4.6,c:m.c,n:m.n}));
 
