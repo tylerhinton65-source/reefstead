@@ -180,7 +180,7 @@ void ruin(inout vec3 c){
     float cr=v3(vW*.42+41.),hue=v3(vW*.21+70.)+(mid-.5)*.12+(fine-.5)*.05,sp=smoothstep(.665,.70,cr*.72+mid*.3+(fine-.5)*.22)*(kd(44.)||kd(49.)||kd(61.)||gZ>.5?.25:kd(47.)?.45:1.)*ins*(kd(50.)?.8:steel?.4:1.);
     vec3 liv=mix(mix(vec3(.62,.15,.22),vec3(.74,.34,.1),smoothstep(.425,.455,hue)),vec3(.34,.17,.46),smoothstep(.605,.635,hue));
     c=mix(c,liv*(.55+.9*fine),sp*.7);
-    if(near>.02&&!kd(49.)&&ins>.5){float b=kd(50.)||steel?barn(vU*7.):polyp(vW*.38);c=mix(c,vec3(.72,.68,.58)*(.45+.7*b),near*(kd(50.)||steel?smoothstep(.62,.78,v3(vW*.9+15.))*(1.-smoothstep(.012,.04,px)):smoothstep(.55,.75,v3(vW*1.1+15.)))*smoothstep(.25,.6,b)*.75);}
+    if(near>.02&&!kd(49.)&&ins>.5){bool ba=kd(50.)||steel||kd(61.)||kd(62.)||kd(63.);float b=ba?barn(vU*7.):polyp(vW*.38);c=mix(c,vec3(.72,.68,.58)*(.45+.7*b),near*(ba?smoothstep(.62,.78,v3(vW*.9+15.))*(1.-smoothstep(.012,.04,px)):smoothstep(.55,.75,v3(vW*1.1+15.))*(1.-smoothstep(.01,.04,px)))*smoothstep(.25,.6,b)*.75);}
     // sand that settled on the floors
     float sd=smoothstep(.75,.95,vUp)*smoothstep(.5,.72,v3(vW*vec3(.23,.4,.23)+50.)+.15*foot);c=mix(c,vec3(.72,.62,.44)*(.8+.25*fine),sd*.85*(kd(50.)?.6*ins:kd(47.)&&ins<.5?.22:1.));}
   if(gG>0.&&!kd(43.)&&!kd(51.)&&!kd(52.))c=mix(c,vec3(.92,.58,.17)*(.7+.5*fine),gG);
