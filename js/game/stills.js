@@ -165,7 +165,7 @@ add('gardens','The Hanging Gardens',{time:.42,look:[[0,0,0],[0,0,0]],async set()
 add('home','A first home',{time:.42,async set(){
   const R=[['domeM',-7,1,0],['hall',-5,1,1],['domeF',-4,1,0],['hall',-6,0,0],['domeL',-7,-3,0]];
   const y=Math.max(...R.flatMap(([t,i,k])=>cellsOf({t,i,k,l:0,r:0}).map(c=>LEVEL.seat(c[0],c[1])[0])))+1.1;
-  load({v:1,story:1,time:.42,best:0,b:[['turbine',-8,-34,0,0],['turbine',8,-26,0,0]],l:[],told:1,told3:1,hello:1,kit:1,ox:1,dm:1,pw:{v:1},
+  load({v:1,story:1,time:.42,best:0,b:[['turbine',-8,-34,0,0],['turbine',8,-26,0,0]],l:[],told:1,told3:1,hello:1,kit:1,ox:1,dm:2,pw:{v:1},
     base:{m:R.map(([t,i,k,r])=>[t,i,k,0,y,r,{}]),f:[],it:[],food:20}});
   SHOTS.swim();
   this.look=[[-36,y+3.4,20],[-26,y+1.8,2]];
