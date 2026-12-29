@@ -43,7 +43,7 @@ const ALSO={domeM:'house room round',domeS:'house room round bedroom',domeL:'hou
 for(const t in PIECES)if(PIECES[t].was)ALSO[t]='round dome '+(ALSO[PIECES[t].was]||'');
 const shows=k=>solo()?k!='city':!['travel','power','tools','mine'].includes(k);
 // a new game only lists the basics (gear.js), and a list without pieces has no button
-const seen=k=>MAGPIE.known(k)&&GEAR.lists(k);
+const seen=k=>MAGPIE.known(k)&&GEAR.lists(k)&&NOOKS.known(k); // hidden plans stay a surprise
 const lists=g=>g.slice(2).filter(l=>shows(l)&&(l=='city'||of(l).length));
 const group=()=>GROUPS.find(g=>g.includes(tab,2))||GROUPS[1];
 const words=s=>s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);

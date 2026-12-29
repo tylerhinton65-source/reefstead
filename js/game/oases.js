@@ -104,7 +104,7 @@ const OASES={}; // tools shared with sands.js
       const x=(i+.5)*CELL+(hs(i,j,2)-.5)*8,z=(j+.5)*CELL+(hs(i,j,3)-.5)*8,q=Math.hypot(x,z),r=10.5+hs(i,j,4)*3;
       if(q<158||q>WILDS.EDGE-50||WILDS.pads.some(p=>Math.hypot(p.x-x,p.z-z)<p.R+r))continue;
       if(Object.values(PLACES.list).some(p=>Math.hypot(p.at[0]-x,p.at[1]-z)<p.r+r+14))continue;
-      if(WILDS.vents.some(p=>Math.hypot(p.x-x,p.z-z)<r+12))continue;
+      if(WILDS.vents.some(p=>Math.hypot(p.x-x,p.z-z)<r+12)||NOOKKIT.near(x,z,r))continue;
       let lo=1e9,hi=-1e9,open=false;
       for(let k=0;k<13;k++){
         const w=k?r*(k%2?1:.55):0,X=x+S(k*TAU/12)*w,Z=z+C(k*TAU/12)*w,y=H(X,Z);

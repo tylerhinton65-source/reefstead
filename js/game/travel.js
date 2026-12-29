@@ -108,6 +108,11 @@ function go(t){
     look(new T.Vector3(p.x+30,p.y+16,p.z-50),new T.Vector3(p.x-30,p.y+2,p.z+20));
     ground();
     say(p.name)
+  }else if(NOOKS.where(t)){
+    const q=NOOKS.where(t);
+    look(q.at,q.look);
+    ground();
+    say(NOOKS.byId(t).name)
   }else if(t=='vent')next(t,VENTS,'Hot vent');
   else if(t=='otters'){
     const{x,z}=OTTERS.SITE;
@@ -174,6 +179,7 @@ function list(){
     if(b.t=='atlantis')add('rise','Watch Atlantis rise')
   }
   for(const p of FLATS.L)add(p.id,p.name);
+  for(const b of NOOKS.L)add(b.id,b.name);
   add('otters','The sea otters');
   add('moray','The moray eel');
   add('garden','Next coral garden');

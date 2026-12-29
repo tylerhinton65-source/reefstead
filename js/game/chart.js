@@ -37,6 +37,7 @@ function marks(){
     }
     for(const m of HAUL.chart())L.push({...m,k:'ore'})
   }
+  L.push(...NOOKS.marks(all)); // the small places
   for(const b of PLACES.sites){
     const d=TYPES[b.t];
     if(b.t=='atlantis'&&ATLANTIS.hid)continue;
@@ -248,7 +249,7 @@ function you(g,x,y,s,yaw){
   g.restore()
 }
 const SIZES={next:6.5,home:6,place:6,far:7.5,ore:4.6,sub:4.6,room:2.6};
-const RANK=['next','home','place','sub','ore']; // whose name goes first when there isn't room for all
+const RANK=['next','home','place','sub','ore','spot']; // whose name goes first when there isn't room for all
 let el=null,cv=null,cx=null,VR=NEAR,want=NEAR,clock=0;
 function draw(p,yaw){
   bake(14);
