@@ -190,7 +190,24 @@ function renew(k,s){
   open(old,k,s.name,which(s));
   say('The finished city has been rebuilt with everything new')
 }
-const offer=s=>say('There is a newer version of this city. This one stays as it is',()=>open({},undefined,undefined,which(s)),'Open it');
+/* A city with your own changes keeps them, so it misses what the plan got since. Too little air for its people would leave it with a red
+   warning forever: it gets the plan's machines and turbines it lacks, once, and nothing of yours is touched */
+const MACHINES=['oxygen','filter','battery','batbig'];
+function help(C){
+  if(!G.show||G.show.help)return false;
+  POWER.wire();
+  if(!POWER.bases.some(h=>{const a=SUPPORT.air(h);return!a.free&&a.make<a.use}))return false;
+  G.show={...G.show,help:1};
+  const n=base.it.length+city.b.length,free=(L,x,z,r)=>!L.some(q=>Math.hypot(q.x-x,q.z-z)<r);
+  for(const[x,z]of C.TURBINES)if(!blockedAt(x,z)&&free(city.b,x,z,6)&&free(base.it.filter(q=>q.out),x,z,3))addB('turbine',x,z,0,0,false);
+  for(const q of C.SAND)if(MACHINES.includes(q[0])&&free(base.it.filter(o=>o.out),q[1],q[2],1.5)&&free(city.b,q[1],q[2],4))put(...q);
+  return base.it.length+city.b.length>n
+}
+function offer(s){
+  const C=which(s);
+  say(help(C)?'Your city got more oxygen generators and power. There is also a newer version of it'
+    :'There is a newer version of this city. This one stays as it is',()=>open({},undefined,undefined,C),'Open it')
+}
 function open(old={},key,name,C=HOME){
   if(busy)return;
   busy=true;
