@@ -876,6 +876,7 @@ async function film(which,live,to){
   mine=dump();
   const quality=level;
   let q=null,end='';
+  const missed=[];
   halt=false;
   api.on=api.rush=true;
   awake(true);
@@ -900,7 +901,16 @@ async function film(which,live,to){
           if(q&&q.keep&&!halt)await q.keep();
           break
         }catch(e){
-          if(to||!q||!again||!q.bad&&q.enc.state!='closed')throw e;
+          if(to||!q)throw e;
+          if(!q.bad&&q.enc.state!='closed'){
+            // something in this one shot went wrong: the others still come
+            console.error(e);
+            q.back();
+            made=was+frames(shotOf(i));
+            missed.push(shotOf(i).name);
+            break
+          }
+          if(!again)throw e;
           console.warn('the recorder was lost, this shot again: '+(e.message||e));
           q.back();
           made=was
@@ -916,8 +926,9 @@ async function film(which,live,to){
       const S=LIST[which[0]],name=LIST[which.at(-1)].no==S.no?`${S.no} ${S.name}`:'new shots',b=await q.done();
       api.last=b;
       save9(b,`Oceanova - ${name}.mkv`);
-      end='The video is ready. You are back in your own game.'
-    }else end='You are back in your own game.'
+      end='The video is ready. You are back in your own game.'+(missed.length?'\nMissing, tell Claude: '+missed.join(', '):'')
+    }else if(missed.length)throw Error(missed.join(', '));
+    else end='You are back in your own game.'
   }catch(e){
     console.error(e);
     if(to)to.bad=e;
