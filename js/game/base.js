@@ -666,7 +666,7 @@ function sleepNow(){
   setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);GOODS.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
 }
 // one farm dome should feed a small colony, not a hundred people. Ages in saves count the same as before, plants only take longer
-const CROPPACE=.25,cropPace=q=>CROPS[q.crop].tree?1:CROPPACE;
+const CROPPACE=.4,cropPace=q=>CROPS[q.crop].tree?1:CROPPACE;
 function grow(s){
   FISHFARM.grow(s);
   for(const q of base.it){
@@ -1262,7 +1262,6 @@ function placePart(){
     const from=b.from,q={t,x:b.x,y:b.y,z:b.z,r:b.a,out:ITEMS[t].out&&!D.dry?ITEMS[t].sea?b.top:1:0,crop:from?from.crop:0,age:from?from.age:0,old:from?from.old:0};
     if(ITEMS[t].snap)Object.assign(q,{link:1,i:b.i,k:b.k,l:b.l,y0:b.y0,d:b.d});
     if(from&&from.name)q.name=from.name;
-    if(from&&from.was)q.was=from.was;
     if(from){from.g.visible=true;dropItem(from);b.from=null}else pay(t,1);
     addItem(q);
     if(q.out){tidyDecor();ores.draw()}
@@ -1452,7 +1451,8 @@ function partModel(t){
   if(ITEMS[t]&&ITEMS[t].grow){const B=cropB(t,ITEMS[t].plant||(ITEMS[t].tree?'orange':t=='plot'?'pumpkin':'tomato'),3),m=new T.Mesh(B.a,mLeaf);g.add(m)}
   return g
 }
-function partThumb(t){
+// `size`: in dots, when it is shown bigger than in the menus
+function partThumb(t,size){
   const g=partModel(t);
   g.rotation.y=WALLS[t]?-.45:ITEMS[t]&&ITEMS[t].wall?-.3:.55;
   g.updateMatrixWorld(true);
@@ -1462,5 +1462,5 @@ function partThumb(t){
   const c=bb.getCenter(new T.Vector3),s=bb.getSize(new T.Vector3),z=Math.max(s.y*.62,s.x*.42)*1.08,k=new T.PerspectiveCamera(22,1.26,.1,300);
   k.position.set(c.x,c.y+z*1.9,c.z+z*5.4);
   k.lookAt(c);
-  return snap(g,k,{ground:0xb8b0a0,hemi:1.5,sun:0xfff4e0,bright:2.2,from:[5,8,7]})
+  return snap(g,k,{size,ground:0xb8b0a0,hemi:1.5,sun:0xfff4e0,bright:2.2,from:[5,8,7]})
 }

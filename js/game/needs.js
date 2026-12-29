@@ -180,11 +180,6 @@ function cut(){
 
 /* ---- where food and water are ---- */
 const near=(q,r)=>Math.hypot(q.x-D.p.x,q.z-D.p.z)<r;
-// a water filter with power, close by or anywhere on the same power as the room you are in
-function tap(){
-  const c=D.dry&&cellAt(D.p.x,D.p.y-.6,D.p.z),g=c&&c.m.pg;
-  return base.it.some(q=>q.t=='filter'&&POWER.on(q)&&(near(q,9)||g&&q.pg==g))
-}
 const byPod=()=>{const b=podB();return D.in||!!b&&near(b,9.5)&&(b.t!='boat'||D.p.y>56)};
 const home=()=>D.in||D.dry;
 const cosy=()=>D.dry&&POWER.roomOn(D.p);
@@ -193,26 +188,6 @@ function fill(k,v){
   if(S[k]>0){S.e[k]=0;S.lvl[k]=S[k]<TUNE.low?1:0}
 }
 const drink=()=>fill('water',1);
-const canDrink=()=>S.water<=.9&&(tap()||FOOD.canDrink());
-// one key for both: a drink and one thing to eat, if you need them
-function bite(){
-  if(!G.story||!D.on||G.out)return;
-  const a=canDrink(),b=FOOD.canEat();
-  if(!a&&!b){
-    const low=Math.min(S.food,S.water)<=.8;
-    return say(!low?'You\'re not hungry or thirsty.':!FOOD.best()&&FOOD.carried()&&S.food<=.8?'What you carry has to be cooked first. A kitchen does that.':
-      `Nothing with you ${S.food<=.8?'to eat':'to drink'}. The ${podWord()} always has some.`)
-  }
-  if(a&&tap()){
-    drink();
-    if(!b)FOOD.hand.eat('bottle');
-    got('You had a drink')
-  }else if(a)FOOD.use('bottle');
-  if(b)FOOD.use(FOOD.best());
-  resHud();
-  show();
-  save()
-}
 // the action button on things in your base
 const verb=q=>!G.story?'':q.t=='filter'?'Get water':FOOD.verb(q);
 function act(q){
@@ -314,7 +289,7 @@ function warn(k){
   if(l<=S.lvl[k])return;
   S.lvl[k]=l;
   SOUND.warn();
-  const fix=(k=='water'?canDrink():FOOD.canEat())?(coarse?'Tap Eat and drink.':'Press Q.'):`The ${podWord()} always has food and water.`;
+  const fix=(k=='water'?FOOD.canDrink():FOOD.canEat())?(coarse?'Tap something in your quick slots.':'Use something from your quick slots.'):`The ${podWord()} always has food and water.`;
   say(l==1?`You're getting ${WORD[k]}. ${fix}`:l==2?`You're very ${WORD[k]}, so you swim slower. ${fix}`:`You'll black out soon. ${fix}`)
 }
 const slow=()=>G.story&&!G.dev&&!(S.food&&S.water)?TUNE.swim:1;
@@ -331,9 +306,6 @@ for(const k of KINDS){
   e.innerHTML='<b></b><span></span><i></i><small></small>'
 }
 $('me').append(cells.water,cells.food);
-{const b=document.createElement('button');b.id='bite';b.className='steel';b.hidden=true;$('under').append(b)}
-$('bite').textContent=coarse?'Eat and drink':'Q: Eat and drink';
-$('bite').onclick=e=>{bite();e.currentTarget.blur()};
 const put=(e,k,v)=>{if(e[k]!=v)e[k]=v};
 function show(){
   const w=FOOD.count('bottle'),f=FOOD.carried(),carry={water:FOOD.had?w==1?'1 bottle':w+' bottles':'',food:f?f+' with you':''};
@@ -345,12 +317,7 @@ function show(){
     dial(e,S[k]);
     put(n,'textContent',carry[k])
   }
-  put($('bite'),'hidden',!(FOOD.canEat()||canDrink()))
 }
-addEventListener('keydown',e=>{
-  if(e.code!='KeyQ'||e.repeat||menuUp||ride||!D.on||!$('menu').hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;
-  bite()
-});
 
 /* ---- the next thing to aim for ---- */
 // hunger and thirst go before every other goal
@@ -403,5 +370,5 @@ function load(all){
   FOOD.load(all);
   show()
 }
-return{tip,model,podDrink,podEat,bench,TUNE,TOOLS,S,has,make,tool:t=>!!TOOLS[t],label,cut,verb,act,bite,fill,show,step,slow,well,goal,urgent,dump,load,draw:grapes.draw,grapes:grapes.L}
+return{tip,model,podDrink,podEat,bench,TUNE,TOOLS,S,has,make,tool:t=>!!TOOLS[t],label,cut,verb,act,fill,show,step,slow,well,goal,urgent,dump,load,draw:grapes.draw,grapes:grapes.L}
 })();
