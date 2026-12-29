@@ -40,6 +40,12 @@ return{
     send+=performance.now()-t1;
     n++
   },
+  // the same as numbers, for the night check (night.js)
+  take(){
+    const o={game:n?code/n:0,send:n?send/n:0,card:cards?card/cards:null,draws,tris,shade:n?shade/n:0};
+    n=code=send=card=cards=shade=0;
+    return o
+  },
   text(){
     if(!n)return'';
     const f=(a,b)=>(a/b).toFixed(1),s=`Each frame: game ${f(code,n)} ms, sending ${f(send,n)} ms, graphics card ${cards?f(card,cards)+' ms':'not known'}

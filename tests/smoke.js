@@ -1704,6 +1704,19 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     await run('aquarium ends',`document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true}));const same=JSON.stringify(Object.entries(localStorage).filter(e=>/^fathom-/.test(e[0])).sort())==AQ.keys;
       return{fail:AQUA.on||F.FILM.on||SHOTS.on?'Escape does not end it':!SAVES.paused()||!menuUp?'the menu did not come back':!same?'it changed a save':0}`);
   }
+  // the night check: one place from start to end, then the main menu again, with the saves and the picture quality as they were
+  if(!phone&&(!process.argv[4]||new RegExp(process.argv[4]).test('night check'))){
+    await p.evaluate(`document.getElementById('svClose').click();if(!SAVES.paused())SAVES.goHome();window.NC={level,choice,keys:JSON.stringify(Object.entries(localStorage).filter(e=>/^fathom-/.test(e[0])).sort()),save:SHOTS.save};
+      SHOTS.save=(b,n)=>{NC.file=n;b.text().then(t=>NC.page=t)};NIGHT.start({only:'^(0 0.42 boat|2 0.42 sea vent2)',quick:true})`);
+    await p.waitForFunction('NC.page&&!NIGHT.on',null,{timeout:240000,polling:300}).catch(()=>bad.push(tag+': the night check never ended'));
+    await run('night check',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),d=JSON.parse((NC.page||'').match(/id="data">([^]*?)<.script>/)?.[1]||'{"rows":[]}').rows;SHOTS.save=NC.save;
+      want(d.length==2,'it did '+d.length+' places');for(const r of d)want(r.fps>0&&r.draws>50&&r.light>5&&!r.errors.length,r.name+': '+JSON.stringify(r).slice(0,300));
+      want((NC.page.match(/<figure/g)||[]).length==2,'pictures are missing');want(level==NC.level&&choice==NC.choice,'another picture quality');want(!SHOTS.on&&SAVES.held(),'the main menu is not back');
+      want(NC.keys==JSON.stringify(Object.entries(localStorage).filter(e=>/^fathom-/.test(e[0])).sort()),'a save changed');want(!localStorage.getItem('reefstead-night'),'it is not over');
+      const n=[NIGHT.plan().length];document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',bubbles:true}));want(!NIGHT.on,'Enter started it again');return{n,fail:wrong.join(', ')}`);
+    await p.keyboard.press('F10');await p.waitForTimeout(500);
+    await run('night check asks first',`const up=document.body.innerText.includes('Plug the computer in');document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true}));return{fail:!up?'F10 shows nothing':NIGHT.on?'it started by itself':0}`)
+  }
   await run('main menu',`document.getElementById('svClose').click();const q=document.getElementById('goStory').textContent;document.getElementById('boot').style.display='';return{q,fail:SAVES.held()?0:'the game runs behind the main menu'}`);
   }finally{await b.close()}}));
  srv.close();if(bad.length){console.log('\nFAILED\n'+[...new Set(bad)].join('\n'));process.exit(1)}console.log('\nAll good')})();
