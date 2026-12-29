@@ -229,24 +229,29 @@ function air(){
 const eats=()=>base.it.some(q=>ITEMS[q.t].eat&&works(q));
 // a new game on its way to its first small town: nobody waits for happiness or for tomorrow, only for what there is to build
 const young=()=>G.fh>0&&COLONY.here&&COLONY.L.length<TUNE.town&&beds()>=COLONY.L.length&&has('clean')&&eats();
+// the oxygen the whole small town will need, you too
+const airTown=()=>{
+  const h=POWER.bases.find(h=>h.g.on&&SUPPORT.air(h).make),a=h&&SUPPORT.air(h);
+  return G.easy||!!a&&(a.free||a.make>TUNE.town)
+};
 /* What stands between this base and a small town, for the step `town` in guide.js: [a short line, the piece to build].
-   Always one thing to do, in the order it stops people from coming */
+   It asks for all of it right away, beds and air for everyone who is still to come, so there is something to build while the boats are on
+   their way. Only when it is all there does it say what you are waiting for, with something that would cheer them up */
 function grow(){
-  const n=COLONY.L.length,free=beds()-n,make=(t,why)=>{
+  const make=(t,why)=>{
     const L=short(t)?RK.map((k,i)=>[COST[t][i]-G.res[k],k]).filter(a=>a[0]>0).map(([v,k])=>`${v} more ${k}`).join(', ').replace(/, (?=[^,]*$)/,' and '):'';
     return[L?`${why}. Gather ${L}`:why,t]
   };
   if(GUESTS.ask.length)return[coarse?'Tap the people button to say who moves in':'Press T to say who moves in',''];
-  if(BELL.trip)return['New people are on their way',''];
-  if(free<1)return make(ROUND.now('dorm'),`Next: a dorm. All ${beds()} beds are taken`);
-  if(!air())return make('oxygen','Next: an oxygen generator, for more air');
   if(!has('clean'))return make(ROUND.now('bath'),'Next: a bathroom');
   if(!eats())return make(ROUND.now('canteen'),'Next: a canteen');
   if(!BELL.pads().length)return make('pad','Next: an arrivals dock');
-  if(GUESTS.yes.length)return[COLONY.night()?'They come in the morning. You can sleep until then':GUESTS.word(),''];
-  if(!GUESTS.larder())return base.food<GUESTS.TUNE.food?[`Next: food in store, ${Math.floor(base.food)} of ${GUESTS.TUNE.food}. Plant and pick more`,ROUND.farm()]:['Somebody will ask to move in soon',''];
-  if(!MORALE.boats())return[cheer(),''];
-  return[over()?'More people can come tomorrow':'Somebody will ask to move in soon','']
+  if(beds()<TUNE.town)return make(ROUND.now('dorm'),`Next: a dorm. You have ${beds()} beds for ${TUNE.town} people`);
+  if(!airTown())return make('oxygen',`Next: an oxygen generator, so there is air for ${TUNE.town}`);
+  if(!GUESTS.larder()&&base.food<GUESTS.TUNE.food)return[`Next: food in store, ${Math.floor(base.food)} of ${GUESTS.TUNE.food}. Plant and pick more`,ROUND.farm()];
+  const on=BELL.trip||GUESTS.yes.length,wait=on?GUESTS.late()?'They come in the morning':'New people are on their way':over()?'More people can come tomorrow':'Somebody will ask to move in soon',
+    p=MORALE.ideas().filter(p=>COST[p.id]&&PN(p.id)&&!short(p.id)).sort((a,b)=>b.v-a.v)[0];
+  return[p?`${wait}. Meanwhile: ${p.ask||p.n.toLowerCase()} would cheer them up`:wait,p?p.id:'']
 }
 // what they lack for one more person
 function stops(){
