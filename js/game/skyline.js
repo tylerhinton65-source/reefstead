@@ -221,7 +221,7 @@ function above(m,b,h){
   return{X:i*CE-(b.r%2?v:u),Y:q.y0+(q.l+1)*LV+1.7,Z:k*CE-(b.r%2?-u:v),hit:1}
 }
 // a new game starts with low towers (TECH). q is the top floor
-const SMALL=()=>TECH.no('grand')||'',room=q=>q.l+2-lowest(q)<=TECH.floors();
+const SMALL=()=>TECH.low(),room=q=>q.l+2-lowest(q)<=TECH.floors();
 const rise=q=>fitStruct(q.t,q.i,q.k,q.l+1,q.r);
 const bill=C=>RK.map((k,n)=>C[n]?C[n]+' '+k:'').filter(Boolean).join(', ');
 // first you pick what the new floor will be
