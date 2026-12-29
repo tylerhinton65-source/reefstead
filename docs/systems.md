@@ -266,7 +266,7 @@ Eight slots along the bottom, keys 1 to 8. A new game has empty hands in 1, the 
 - Saved as `inv`; saves without it start with the two tools and whatever was made. The sandbox has no inventory, only the builder.
 
 ## The bar along the top (`css/topbar.css`)
-One bar for everything you keep an eye on: your air, water and food, the shared supplies, then the base, or the sub you are in. Don't add another readout to the screen, add a cell: the top of `css/topbar.css` says how. Anything hanging under it uses `--bar`, the height where it ends. Two or three rows on a phone. Each cell is a round gauge with its picture in the middle: `dial(cell, how full, what would be added)` in `hud.js` fills it. The picture and color come from the cell's class (`--i`, `--c`). A cell is as wide as its words, so text can't overlap; on smaller windows the least needed words go first, then the base moves to a second row.
+One bar for everything you keep an eye on: your air, water and food, the shared supplies, then the base, or the sub you are in. Don't add another readout to the screen, add a cell: the top of `css/topbar.css` says how. Anything hanging under it uses `--bar`, the height where it ends. Two or three rows on a phone. Each cell is a round gauge with its picture in the middle: `dial(cell, how full, what would be added)` in `hud.js` fills it. The picture and color come from the cell's class (`--i`, `--c`). A cell is as wide as its words, so text can't overlap; on a PC everything stays on one line (Tyler, Dec 28 2026): `hud.js` measures it and takes the least needed words away in five steps (`s1` to `s5` on `#pack`), and notes that warn go last. Only a window too narrow for step 5 gets a second row (`wrap`).
 
 ## The small map (`js/game/minimap.js`)
 A round map under the top bar while you swim or drive a sub, 115 m in each direction, north up. It shows the sea floor under the same fog as the big map, bases, places you have found, your subs, and home, which stays on the rim when it is out of sight. Tap it (or press M) for the big map. It hides inside the pod and on phones held sideways. The floor picture is painted half a millisecond a frame and only again after 30 m.
@@ -349,7 +349,7 @@ Tyler, Dec 27 2026, after his own play-through: "make it so people can make and 
 - **The workshop** is the workbench on the boat (or in the pod): `NEEDS.bench` opens the window unless there is ancient tech to unpack. `LIST` holds everything it makes, with prices. A new game has no builder until it is made there.
 - **Gear** adds up in `LOOT.n`, together with the blueprints (`GEAR.add`): swim fins 12% faster, a bigger tank 90 seconds, a rebreather a fifth longer. Long fins, twin tank, lamp head and deep rebreather are the found upgrades (`up`). Without a flashlight your light is a quarter as strong (`GEAR.lamp`).
 - **The first tank** holds 2 minutes (`START`). The first warning comes at 90 seconds, or at 35% of a small tank (`LOWAIR()`).
-- **Kelp** is picked by hand from the tall plants round home, for fins and the rebreather. A plant can be picked again after four minutes. You carry 12 at most (`KELP`).
+- **Kelp** is picked by hand from the tall plants round home, for fins and the rebreather. A plant can be picked again after four minutes. You carry 12 at most (`KELP`). How much you have shows in the top bar and the inventory (`GEAR.row`).
 - The scooter's name, The Commuter, is written once, in `js/loot.js`; `RIDE` has it.
 - Saved as `gr` (what was made, how much kelp) and `fh`.
 

@@ -3,7 +3,7 @@
    A cell is <section><b>name</b><span>number</span><i><u></u></i><small>note</small></section>, with class low when it needs you.
    The <i> is a round gauge with the cell's picture in it. dial() in hud.js fills it: --fill is how full, 0 to 1, and --add what the piece in your hand would add.
    Its color and picture come from the cell's class: --c and --i, further down.
-   Text can't overlap: every cell is as wide as its words, and a group that doesn't fit goes to the next row.
+   Text can't overlap: every cell is as wide as its words. On a PC it is one line: see "less room" below.
    --bar is where the bar ends, set in hud.js, so whatever hangs under it follows its height */
 @property --fill{syntax:"<number>";inherits:true;initial-value:0}
 @property --add{syntax:"<number>";inherits:true;initial-value:0}
@@ -68,14 +68,24 @@
 .diving #way{display:block}#way canvas{position:static;width:100%;height:100%}
 .story.diving #side{top:max(66px,calc(var(--bar) + 8px))}
 
-/* less room: first the words you can do without, then a second row */
-@media(max-width:1640px){#pack :is(.water,.food) :is(b,small){display:none}#pack :is(.water,.food) span{align-self:center;grid-row:1/4}#pack :is(.water,.food){column-gap:8px}#me,#pRes,#pwr,#kit{gap:14px;padding:0 13px}#pRes{gap:5px 14px}}
-/* with the far materials as well, the base's own notes make room */
-@media(max-width:1700px) and (min-width:1331px){#pack:has(.many) #pwr section:not(.p) small{display:none}#pack:has(.many) #pwr section:not(.p){grid-template-rows:auto auto}#pack:has(.many) :is(#me,#pRes,#pwr){gap:11px;padding:0 11px}#pack .many{gap:5px 11px}#pack .many strong{font-size:17px}}
-@media(max-width:1500px){#pRes li{font-size:0}#pRes li strong{margin-left:0}#pack section i{--w:42px}#pack .air i{--w:52px}}
-@media(max-width:1330px){#pack :is(#pwr,#kit) :is(b,small){display:none}#pack :is(#pwr,#kit) section span{align-self:center;grid-row:1/4}#me,#pRes,#pwr,#kit{gap:12px;padding:0 11px}#pRes{gap:5px 12px}#pack section{column-gap:7px}}
-/* two rows. Each group spreads out, so the bar has no empty end */
-@media(max-width:1180px) and (min-width:761px) and (min-height:481px){#pack{width:660px}#me,#pwr,#kit{flex:1 0 auto;justify-content:space-between}#pack>*+*:not(#under,#mini,#pRes){box-shadow:none}}
+/* less room: the bar stays on one line, and hud.js takes words away step by step until it fits. Each step keeps the ones before it */
+@media(min-width:761px) and (min-height:481px){#pack{flex-wrap:nowrap}#me,#pRes,#pwr,#kit{flex:none}}
+/* 1: water and food show only their number */
+#pack.s1 :is(.water,.food) :is(b,small){display:none}#pack.s1 :is(.water,.food) span{align-self:center;grid-row:1/4}#pack.s1 :is(.water,.food){column-gap:8px}
+#pack.s1 :is(#me,#pRes,#pwr,#kit){gap:14px;padding:0 13px}#pack.s1 #pRes{gap:5px 14px}
+/* 2: the base's notes go, except where something needs you */
+#pack.s2 #pwr section:not(.low,.bat,.bad) small{display:none}#pack.s2 #pwr section:not(.low,.bat,.bad){grid-template-rows:auto auto}
+#pack.s2 :is(#me,#pRes,#pwr,#kit){gap:11px;padding:0 11px}#pack.s2 #pRes{gap:5px 11px}#pack.s2 #pRes strong{font-size:17px;min-width:0}
+/* 3: supplies are only their stone and number */
+#pack.s3 #pRes li{font-size:0;gap:3px}#pack.s3 #pRes li strong{margin-left:0;min-width:1.2ch}#pack.s3 section i{--w:42px}#pack.s3 .air i{--w:52px}
+/* 4: the base and the sub show only their numbers */
+#pack.s4 :is(#pwr,#kit) section :is(b,small){display:none}#pack.s4 :is(#pwr,#kit) section span{align-self:center;grid-row:1/4}#pack.s4 section{column-gap:7px}
+/* 5: small gauges, and the notes under the air and the base's name go */
+#pack.s5 :is(h3,.air) small{display:none}#pack.s5 :is(#me,#pRes,#pwr,#kit){gap:9px;padding:0 8px}#pack.s5 #pRes{gap:5px 9px}
+#pack.s5 section{column-gap:5px}#pack.s5 section i{--w:32px}#pack.s5 .air i{--w:44px}#pack.s5 section i::after{width:15px;height:15px}
+#pack.s5 section span,#pack.s5 #pRes strong{font-size:16px}#pack.s5 .air span{font-size:21px;min-width:2.2em}
+/* a very narrow window: two rows. Each group spreads out, so the bar has no empty end */
+#pack.wrap{flex-wrap:wrap;width:640px}#pack.wrap :is(#me,#pwr,#kit){flex:1 0 auto;justify-content:space-between}#pack.wrap>*+*:not(#under,#mini,#pRes){box-shadow:none}
 @media(max-width:760px),(max-height:480px){
   #pack{left:8px;max-width:calc(100vw - 72px);padding:3px 0;gap:6px 0;font-size:12px}
   #pack section{column-gap:6px}#pack section i{--w:30px;padding:4px}#pack section i::after{width:13px;height:13px}
@@ -83,7 +93,7 @@
   #pack section b,#pack section:not(.air) small,#pack .j{display:none}#pack section:not(.air) span{align-self:center;grid-row:1/4}
   #pack section span{font-size:14px}#pack .air span{font-size:19px;align-self:end}#pack small{font-size:11.5px}
   #me,#pRes,#pwr,#kit{gap:10px;padding:0 7px}
-  #pRes{gap:3px 10px}#pRes li{gap:5px}#pRes strong{font-size:14px;min-width:0}#pRes i{width:12px;height:12px}
+  #pRes{gap:3px 10px}#pRes li{gap:5px;font-size:0}#pRes li strong{margin-left:0}#pRes strong{font-size:14px;min-width:0}#pRes i{width:12px;height:12px}
   #pack h3{font-size:14px}
 }
 @media(max-width:760px){
