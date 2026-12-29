@@ -381,7 +381,7 @@ const wade=()=>{
 /* the goal line: what, and which way */
 function way(x,z){
   const dx=x-D.p.x,dz=z-D.p.z,n=Math.hypot(dx,dz),s=Math.sin(D.yaw),c=Math.cos(D.yaw),f=-dx*s-dz*c,r=dx*c-dz*s;
-  return n<4?'':`, ${Math.round(n)} m ${Math.abs(r)>Math.abs(f)?r>0?'to your right':'to your left':f>0?'ahead':'behind you'}`
+  return n<4?'':`, ${toFeet(n)} ${Math.abs(r)>Math.abs(f)?r>0?'to your right':'to your left':f>0?'ahead':'behind you'}`
 }
 function goal(){
   if(!leak)return null;

@@ -37,7 +37,7 @@ const GONE=['blade','claw','flask','tin']; // Tyler, Dec 28 2026: these leave th
 const ALSO=[];
 const NAMED={start:'The boat and your first base',explore:'Found out in the sea',outpost:'Outpost 7',galleon:'The Greedy Magpie',wreck:'The Cold Comfort',harbor:'Farewell Harbor',atlantis:'Atlantis',cave:'The Lantern Deep',babylon:'The Hanging Gardens'};
 const FIRST=['domeM','hall','hatch','turbine','oxygen','filter','domeF','bedgrow','twin']; // nobody can live down here without these
-const CANTEEN=['ltable','food1','food7']; // open from the start today, like FOOD in tech.js
+const CANTEEN=['ltable','food1','food7']; // open from the start today, like in tech.js (FUN)
 const LINE={ // simple drawings for what has no model of its own
   builder:'M4 20l8-8M10 6l4-3 7 7-3 4zM12 12l3 3',fins:'M8 3c0 5-4 8-4 14 0 3 6 3 6 0V3zM16 3c0 5 4 8 4 14 0 3-6 3-6 0V3z',
   tank:'M8 8a4 4 0 0 1 8 0v11a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM12 4V2M9 2h6M8 13h8',light:'M3 10h9l4-3v10l-4-3H3zM19 12h3M18.500 7.500l2-2M18.500 16.500l2 2',
@@ -85,18 +85,12 @@ function today(id,q){
   if(id.startsWith('x:mine'))return today('mine',{});
   const P=TECH.PACKS,l=Object.keys(P).find(l=>P[l].opens.includes(id));
   if(TECH.LATER.includes(id))return SHELF;
-  if(TECH.PICKS.some(p=>p.opens.includes(id)))return'galleon';
   if(l)return l;
-  if(TABS.fun.indexOf(id)>0&&!CANTEEN.includes(id))return'galleon';
+  if(TABS.fun.indexOf(id)>0&&!CANTEEN.includes(id))return'wreck';
   // since the first hour was reworked, all but the basics waits for the first big landmark
   if(!GEAR.BASICS.has(id))return'galleon';
   return'start'
 }
-const pickNote=id=>{
-  const p=TECH.PICKS.find(p=>p.opens.includes(id));
-  return p?` The player chooses between ${TECH.PICKS.map(p=>p.n.toLowerCase()).join(' and ')} there, and gets the other one with the next pack.`:''
-};
-
 /* ---- the plan ---- layers [{id,n,side}], at {piece:layer}, was {piece:where the game had it}, order [pieces], links [[needed, opens]], notes, ideas, fold, seen [layers the game had] */
 let plan=null,hist=[],later=[],fresh=new Set;
 const blank=()=>({v:1,layers:LAYERS.map(l=>({id:l.id,n:l.n,side:l.side?1:0})),at:{},was:{},order:[],links:WAYS.filter(w=>w.every(id=>ALL.has(id))).map(w=>[...w]),notes:{},ideas:{},fold:{},seen:LAYERS.map(l=>l.id)});
@@ -567,7 +561,7 @@ function drawSide(bad){
     if(d.txt)A.push(el('p','',d.txt));
     if(d.cost&&d.cost.some(Boolean))A.push(el('p','','Costs '+d.cost.map((v,i)=>v&&v+' '+RK[i]).filter(Boolean).join(', ')+'.'));
     if(!d.idea){
-      const p=el('p','',`In the game now: ${layerName(d.at)}.${pickNote(id)}`);
+      const p=el('p','',`In the game now: ${layerName(d.at)}.`);
       A.push(p);
       if(plan.at[id]!=d.at)A.push(btn('Put it back there',()=>move([id],plan.layers.some(l=>l.id==d.at)?d.at:SHELF)))
     }

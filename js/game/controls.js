@@ -444,25 +444,29 @@ function helpText(){
   }else if(D.on)p.textContent='Left thumb swims, right thumb looks. Tap Swim to keep moving and steer with one thumb. Tap Builder, pick something, aim, then tap Place. Tap food in your quick slots to eat it. In a room, tap a wall or a piece of furniture to change it.';
   else p.textContent=matchMedia('(pointer:coarse)').matches?'Drag to move, pinch to zoom, twist two fingers to turn. Tap a building for options, or tap a train or sub to ride it. The mask button dives in.':'Drag or WASD to move, right-drag or Q and E to turn, scroll to zoom. R rotates a building. Click a train or sub to ride it. V dives in.'
 }
-$('menuBtn').onclick=()=>{
-  $('menu').hidden=!$('menu').hidden;
-  helpText()
-};
-// the pause menu's three pages: what you came for is on the left, the rest is one tap away
+// The pause menu's pages are words in its column, like the rest: a page opens beside them, and the same word closes it.
+// The game pauses with none open. "Options" on the main menu goes straight to the first.
 {
   const S=[...$('menu').querySelectorAll('section[data-n]')],B=S.map(s=>{
     const b=document.createElement('button');
     b.textContent=s.dataset.n;
-    b.setAttribute('role','tab');
-    b.onclick=()=>show(s);
+    b.onclick=()=>show(s.hidden?s:null);
     return b
-  }),show=s=>S.forEach((q,i)=>{
-    q.hidden=q!=s;
-    B[i].classList.toggle('on',q==s);
-    B[i].setAttribute('aria-selected',q==s)
-  });
+  }),show=s=>{
+    S.forEach((q,i)=>{
+      q.hidden=q!=s;
+      B[i].classList.toggle('on',q==s);
+      B[i].setAttribute('aria-expanded',q==s)
+    });
+    $('menu').classList.toggle('page',!!s)
+  };
   $('mTabs').append(...B);
-  show(S[0])
+  $('mBack').onclick=()=>menuUp?SAVES.resume():show(null); // on a phone, where a page covers the column
+  $('menuBtn').onclick=()=>{
+    $('menu').hidden=!$('menu').hidden;
+    helpText();
+    show(menuUp?S[0]:null)
+  }
 }
 const showUI=v=>{for(const i of['top','side','dock'])$(i).style.visibility=v?'':'hidden'};
 const sndT=()=>option('mSound','All sound',SOUND.on?'on':'off');

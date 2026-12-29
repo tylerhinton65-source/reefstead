@@ -225,8 +225,8 @@ function next(){
   if(beds()<n)return`Build a dorm: ${n-beds()} of them sleep on the floor.`;
   if(!has('clean'))return'A bathroom would make them happier.';
   if(!base.it.some(q=>ITEMS[q.t].eat&&works(q)))return'A canteen would make them happier.';
-  const fun=has('fun')?'':TECH.no('bar')?'They would love a bar, a gym or a pool. The tech for those is in the sunken galleon.':'A bar, a gym, a pool or a movie theater would make them happier.';
-  if(n>=COLONY.MOST)return fun||(has('treat')?FULL:TECH.no('shops')?'Everyone is here. The tech for shops is in the sunken galleon.':'Everyone is here. Shops would give them something nice to look forward to.');
+  const fun=has('fun')?'':TECH.no('bar')?'They would love a bar or a gym. The plans for those come from the aircraft carrier.':'A bar, a gym, a pool or a movie theater would make them happier.';
+  if(n>=COLONY.MOST)return fun||(has('treat')?FULL:TECH.no('shops')?'Everyone is here. The plans for shops come from Farewell Harbor.':'Everyone is here. Shops would give them something nice to look forward to.');
   // from here on: what keeps somebody new from coming. The arrivals dock shows this line too
   if(!MORALE.boats())return fun||'When they are happier, somebody new will want to come.';
   if(stops())return stops();
