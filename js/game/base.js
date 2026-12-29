@@ -21,7 +21,7 @@ Object.assign(COST,{
   solid:[0,0,0], // free: rooms come with solid walls, and you choose where the doors go
   stairs:[8,0,0],
   ladder:[3,0,0],
-  bedgrow:[3,5,1],
+  bedgrow:[2,3,0],
   plot:[6,6,1],
   filter:[5,3,3],
   oxygen:[6,2,3],
@@ -82,7 +82,7 @@ const TABS={
   tall:['Towers and dome','round','long','wide','oval','twist','spire','grand','lift'],
   power:['Power','turbine','solar','solarbig','geo','battery','batbig','pylon'],
   bell:['Arrivals','pad'],
-  farm:['Life support','oxygen','filter','domeF','farmdome','bigdome','bedgrow','ftree','plot'],
+  farm:['Life support','oxygen','filter','domeF','farmdome','bigdome','plotq','plotsq','bedgrow','potgrow','ftree','seaplot'],
   ...VENUES.TABS,
   ...FURNITURE.TABS,
   ...TRINKETS.TABS,
@@ -285,24 +285,34 @@ function itemG(t){
   if(ITEMS[t].small)g.traverse(o=>{o.castShadow=false}); // dozens of them, and nobody misses it
   return panes(g)
 }
-function cropB(t,c,s){
-  const j=t+c+s;
+// what grows in a plot, all of it or only the plant at place `one`, around where that stands. Four plants of a kind take turns
+function cropB(t,c,s,one){
+  const d=ITEMS[t],z=d.zoom||(d.out?1.55:d.big?1.25:1),j=one==null?t+c+s:'one'+c+s+one%4+z+!!d.out;
   if(CB[j])return CB[j];
-  const k=new Kit,d=ITEMS[t],z=d.out?1.55:d.big?1.25:1;
+  const k=new Kit;
   k.indoor=!d.out;
   const wide=CROPS[c].wide&&d.grow.length>8;
-  d.grow.forEach(([x,y],i)=>{if(wide&&i%2)return;const o=k.o;k.o=k.m(x,d.gy,y,0,0,0,z,z,z);CROPS[c].mk(k,s,i*1.3+1);k.o=o});
+  const at=(x,h,y,i)=>{const o=k.o;k.o=k.m(x,h,y,0,0,0,z,z,z);CROPS[c].mk(k,s,i%4*1.3+1);k.o=o};
+  if(one!=null)at(0,0,0,one);
+  else d.grow.forEach(([x,y],i)=>{if(!wide||i%2==0)at(x,d.gy,y,i)});
   return CB[j]={a:k.geo(),b:k.B.p.length?k.geo(k.B):null}
 }
 const stage=q=>Math.min(3,Math.floor(q.age/CROPS[q.crop].time*3+.0001));
+// after anything changed in a plot
 function showCrop(q){
   FARAWAY.stale();
   if(q.cg){q.g.remove(q.cg);q.cg=null}
+  FARMING.tally(q);
   if(!q.crop)return;
-  q.st=stage(q);
   q.fine=null; // the new plant has small parts to hide or show
-  const B=cropB(q.t,q.crop,q.st),g=new T.Group;
-  for(const n of['a','b'])if(B[n]){const m=new T.Mesh(B[n],mLeaf);m.castShadow=m.receiveShadow=true;if(n=='b')m.userData.fine=1;g.add(m)}
+  const g=new T.Group;
+  for(const p of FARMING.parts(q))for(const n of['a','b'])if(p.B[n]){
+    const m=new T.Mesh(p.B[n],mLeaf);
+    m.position.set(p.x,p.y,p.z);
+    m.castShadow=m.receiveShadow=true;
+    if(n=='b')m.userData.fine=1;
+    g.add(m)
+  }
   q.cg=g;
   q.g.add(g);
   dirtyShadow=true
@@ -330,7 +340,7 @@ function addItem(q){
   OUTSIDE.stale();
   FARAWAY.stale();
   base.it.push(q);
-  if(q.crop)showCrop(q);
+  if(I.grow)FARMING.fill(q);
   if(q.name)SIGNS.draw(q);
   if(q.link)refreshBase();else feetL=feet();
   dirtyShadow=true;
@@ -348,7 +358,7 @@ function swapItem(q,to){
   scene.add(q.g);
   OUTSIDE.stale();
   FARAWAY.stale();
-  if(q.crop)showCrop(q);
+  if(ITEMS[q.t].grow)FARMING.fill(q);
   dirtyShadow=true
 }
 function dropItem(q){OUTSIDE.stale();FARAWAY.stale();scene.remove(q.g);base.it.splice(base.it.indexOf(q),1);if(q.link)refreshBase();else feetL=feet();dirtyShadow=true}
@@ -461,7 +471,7 @@ function floorAt(x,z,y){
 const NEAR_IT=Math.max(5,...Object.values(ITEMS).filter(d=>!d.out||d.solidIn).map(d=>Math.hypot(d.w||0,d.d||0)/2+.3)); // nothing indoors reaches further than this
 function canStand(x,z,y){
   const c=cellAt(x,y+.2,z);
-  if(!c||!MONO.stand(c,x,z)||!QUAY.stand(c.m,x,z)||!SKY.stand(c.m,x,z))return false;
+  if(!c||SUPPORT.mast(c.m,x,z,.24)||!MONO.stand(c,x,z)||!QUAY.stand(c.m,x,z)||!SKY.stand(c.m,x,z))return false;
   const{m}=c;
   if(RAMP(m.t)){
     const q=onRamp(m,x,z);
@@ -692,21 +702,15 @@ function sleepNow(){
   setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);CARGO.skip(150);GOODS.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
 }
 // one farm dome should feed a small colony, not a hundred people. Ages in saves count the same as before, plants only take longer
-const CROPPACE=.4,cropPace=q=>CROPS[q.crop].tree?1:CROPPACE;
+const CROPPACE=.4,cropPace=c=>CROPS[c].tree?1:CROPPACE;
 function grow(s){
   FISHFARM.grow(s);
-  for(const q of base.it){
-    if(!q.crop||q.st>=3)continue;
-    q.age=Math.min(CROPS[q.crop].time,q.age+s*cropPace(q)*(watered(q)&&POWER.on(q)?1:1/3));
-    if(stage(q)!=q.st)showCrop(q)
-  }
+  FARMING.grow(s)
 }
-const yieldOf=q=>CROPS[q.crop].food*(ITEMS[q.t].yield||(q.t=='plot'?3:1));
 /* cards for things you built */
 const closeCard=()=>{D.card=null;if(!ride&&!hold&&!bp&&!sel)$('card').hidden=true;$('goal').hidden=false};
 const refund=t=>pay(PIECES[t]&&PIECES[t].shell||t,-1); // a furnished room gives back its furniture piece by piece
 function itemCard(q){
-  if(ITEMS[q.t].grow&&!ITEMS[q.t].tree&&!q.crop)return PLANTER.open(q); // an empty bed: what to plant
   unlock();
   D.card=q;
   const d=ITEMS[q.t],A=[];
@@ -726,6 +730,7 @@ function itemCard(q){
 }
 function takeItem(q){
   const n=ITEMS[q.t].n,on=TABLETOP.riders(q);
+  if(q.s)FARMING.empty(q);
   for(const o of[q,...on]){dropItem(o);refund(o.t)}
   closeCard();
   save();
@@ -1183,8 +1188,14 @@ function aimItem(b,I,q){
     const C=Math.abs(Math.cos(b.a)),S=Math.abs(Math.sin(b.a)),hx=(C*I.w+S*I.d)/2,hz=(S*I.w+C*I.d)/2;
     x=Math.round(x*8)/8;
     z=Math.round(z*8)/8;
-    const curve=c&&I.bend?CURVES.aim(b,c,x,z,b.a):null; // furniture for round walls picks its own place
-    if(curve&&(!curve.free||SKYP(c.m.t))){
+    const curve=c&&I.bend?CURVES.aim(b,c,x,z,b.a):null, // furniture for round walls picks its own place
+      nest=c&&I.quarter&&SUPPORT.nest(c.m,x,z,b.from); // and a quarter plot clicks into a farm dome
+    if(nest){
+      x=nest.x;
+      z=nest.z;
+      b.a=nest.a
+    }
+    else if(curve&&(!curve.free||SKYP(c.m.t))){
       x=curve.x;
       z=curve.z;
       b.a=curve.a
@@ -1232,7 +1243,7 @@ function aimItem(b,I,q){
       if(o.link&&I.flat&&o.t=='ladder')continue;
       if(o.t=='stairs'||ITEMS[o.t].lift?P.some(([X,Z])=>Math.hypot(X-o.x,Z-o.z)<1.42):P.some(([X,Z])=>inRect(o,X,Z))||pts(o).some(([X,Z])=>inRect(me,X,Z)))return'Something is in the way'
     }
-    if(c&&P.some(([X,Z])=>!MONO.stand(cellAt(X,y+.3,Z)||c,X,Z,0)||!QUAY.stand(c.m,X,Z,0)||!SKY.holds(cellAt(X,y+.3,Z)?.m||c.m,X,Z)))return'Something is in the way';
+    if(c&&P.some(([X,Z])=>SUPPORT.mast(c.m,X,Z,.03)||!MONO.stand(cellAt(X,y+.3,Z)||c,X,Z,0)||!QUAY.stand(c.m,X,Z,0)||!SKY.holds(cellAt(X,y+.3,Z)?.m||c.m,X,Z)))return'Something is in the way';
     if(c&&!SKY.roomy(c.m,I,x,z))return'Too close to the glass';
     if(c&&!I.flat){
       if(P.some(([X,Z])=>{
@@ -1316,7 +1327,7 @@ function placePart(){
     }
   }
   else{
-    const from=b.from,q={t,x:b.x,y:b.y,z:b.z,r:b.a,out:ITEMS[t].out&&!D.dry?ITEMS[t].sea?b.top:1:0,crop:from?from.crop:0,age:from?from.age:0,old:from?from.old:0};
+    const from=b.from,q={t,x:b.x,y:b.y,z:b.z,r:b.a,out:ITEMS[t].out&&!D.dry?ITEMS[t].sea?b.top:1:0,crop:from?from.crop:0,age:from?from.age:0,s:from?from.s:undefined,old:from?from.old:0};
     if(ITEMS[t].snap)Object.assign(q,{link:1,i:b.i,k:b.k,l:b.l,y0:b.y0,d:b.d});
     if(from&&from.name)q.name=from.name;
     if(from){from.g.visible=true;dropItem(from);b.from=null}else pay(t,1);
@@ -1339,7 +1350,7 @@ function baseAim(dt){
     D.look=bp||hold||D.climb?null:look3(D.dry?3.3:6);
     const v=verb(D.look);
     if(D.dry||v){
-      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):v?(coarse?v:'E: '+v):D.look&&D.look.it?ITEMS[D.look.it.t].n:'';
+      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):v?(coarse?v:'E: '+v):D.look&&D.look.it?SEEDS.word(D.look.it)||ITEMS[D.look.it.t].n:'';
       if(D.dry){const a=$('act');if(v)a.textContent=v.replace('Climb ','').replace('Go inside','Go in');a.hidden=!v}
     }
   }

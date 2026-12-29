@@ -1,22 +1,24 @@
-/* ---------- What to plant: a window with a picture of every plant ----------
-   Tyler, Dec 29 2026: "maybe it can show each vegetable and click which one i want". It opens on an empty bed (farming.js), and in place of
-   the bed's card. A click, a tap or its number plants it. Nothing is picked beforehand (also Tyler: "make me choose each time").
+/* ---------- Which seeds to take in your hand: a window with a picture of every plant ----------
+   Tyler, Dec 29 2026: "maybe it can show each vegetable and click which one i want". It opens at a plot while no seeds are chosen, and with
+   the pouch's key while the pouch is in your hand (seeds.js). A click, a tap or its number takes those seeds, and the first one goes in the
+   plot in front of you. Nothing is picked beforehand (also Tyler: "make me choose each time").
    In the first hour tomatoes wait until corn or wheat grows somewhere, because the next step is cooking (`later`; Tyler: "force them").
    A new plant needs its crop in PLANTS (farming.js) and a line in SAY. Its picture is a corner of a bed full of it, ripe, taken in the game. */
 const PLANTER=(()=>{
 const SAY={
   tomato:'Quick. Eat them raw.',
   corn:'Best from the grill.',
-  wheat:'Bake it into bread.'
+  wheat:'Bake it into bread.',
+  orange:'Goes in a tree tub. Bears again and again.'
 };
 // plants in two rows, the ones in front between the ones behind, on a strip of soil that runs out of the picture
 const ROWS=[[-.9,-.42],[-.3,-.42],[.3,-.42],[.9,-.42],[-.6,.1],[0,.1],[.6,.1]];
-for(const c in SAY)ITEMS['p_'+c]={n:CROPS[c].n,w:4,d:2,h:2,grow:ROWS,gy:0,plant:c,mk(k){
+for(const c in SAY)ITEMS['p_'+c]={n:CROPS[c].n,w:4,d:2,h:2,grow:c=='orange'?[[0,-.2]]:ROWS,gy:0,plant:c,mk(k){
   k.sp(1,0,-.3,-.2,'#4a3423',0,2.6,.32,1.15,20);
   for(let i=0;i<26;i++){const a=i*2.4,r=.25+.72*(i/26);k.sp(.05+.03*(i%3),Math.sin(a)*r*2,-.01-.1*r*r,Math.cos(a)*r*.85-.2,i%4?'#5b412c':'#7a6a58',0,1,.6,1,20)}
 }};
 const small=k=>thumb[k]||(thumb[k]=partThumb(k));
-const HIGH={tomato:.95,corn:1.5,wheat:1.05}; // how much of the plant to show, in metres
+const HIGH={tomato:.95,corn:1.5,wheat:1.05,orange:1.75}; // how much of the plant to show, in metres
 const pics={};
 function big(c){
   if(pics[c])return pics[c];
@@ -30,8 +32,8 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const css=el('style');
 css.textContent=`#planter{position:fixed;inset:0;z-index:7;background:#03202c99;display:grid;place-items:center;grid-template-rows:100%;padding:12px}
 #planter[hidden]{display:none}
-#planter>div{width:min(860px,100%);max-height:100%;display:flex;flex-direction:column}
-#planter .all{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+#planter>div{width:min(960px,100%);max-height:100%;display:flex;flex-direction:column}
+#planter .all{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
 #planter .all button{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:0 0 14px;overflow:hidden;
   border-radius:16px;text-align:left;font-weight:400;background:linear-gradient(#123f4d,#072631)}
 #planter .all button:hover{background:linear-gradient(#1b5767,#0b3340)}
@@ -59,7 +61,7 @@ win.id='planter';
 win.hidden=true;
 win.setAttribute('role','dialog');
 win.setAttribute('aria-label','What to plant');
-head.append(el('h2','','What will you plant?'),shut);
+head.append(el('h2','','Which seeds?'),shut);
 panel.append(head,body);
 win.append(panel);
 document.body.append(win);
@@ -68,52 +70,54 @@ win.addEventListener('pointerdown',e=>{if(e.target==win)close()});
 
 let bed=null,list=[];
 // the first thing you plant is something to cook
-const later=c=>!G.dev&&G.story&&GUIDE.at=='plant'&&c=='tomato'&&!base.it.some(q=>q.crop=='corn'||q.crop=='wheat');
+const none=c=>!SEEDS.left(c);
+const later=c=>!G.dev&&G.story&&['food','plots','plant'].includes(GUIDE.at)&&c=='tomato'&&!base.it.some(q=>q.s&&q.s.some(s=>s&&/corn|wheat/.test(s[0])));
 // how long it takes in this bed, as it is now
 function minutes(c){
-  const q={...bed,crop:c},slow=watered(bed)&&POWER.on(bed)?1:3;
-  return Math.max(1,Math.round(CROPS[c].time/cropPace(q)*slow/60))
+  const slow=!bed||watered(bed)&&POWER.on(bed)?1:3;
+  return Math.max(1,Math.round(CROPS[c].time/cropPace(c)*slow/60))
 }
 function choice(c,i){
-  const b=el('button'),s=el('span','scene'),p=new Image,g=el('span','gives'),f=new Image,n=yieldOf({...bed,crop:c});
+  const b=el('button'),s=el('span','scene'),p=new Image,g=el('span','gives'),f=new Image,n=SEEDS.left(c);
+  if(SEEDS.kind==c)b.classList.add('on');
   p.src=big(c);
   f.src=small('f_'+c);
   p.alt=f.alt='';
   s.append(p);
-  g.append(f,el('span','',`${n} in ${minutes(c)} minutes`));
+  g.append(f,el('span','',`${G.dev||!G.story?'Seeds':n+(n==1?' seed':' seeds')}, ripe in ${minutes(c)} minutes`));
   b.append(s,el('b','',CROPS[c].n));
   if(!coarse)b.append(el('kbd','',i+1));
   if(later(c))LOCKS.mark(b,'','After corn or wheat');
-  else b.append(el('span','say',SAY[c]||''),g);
+  else b.append(el('span','say',none(c)?'None left. Pick a ripe one to get more.':SAY[c]||''),g);
+  if(none(c))b.disabled=true;
   b.onclick=()=>choose(i);
   return b
 }
 function draw(){
-  const all=el('div','all'),tail=el('div','tail'),d=ITEMS[bed.t],q=bed;
+  const all=el('div','all'),tail=el('div','tail'),q=bed;
   all.append(...list.map(choice));
-  tail.append(el('p','',!POWER.on(q)?'This bed has no power, so everything grows three times slower.':
-    !watered(q)?'There is no working water filter nearby. With one, everything grows three times faster.':
-    'They grow by themselves. Come back when they are ripe.'));
-  if(!d.fixed)for(const[t,f,c]of[['Move the bed',()=>beginPart(q.t,q),''],['Take apart',()=>takeItem(q),'bad']]){
-    const b=el('button',c,t);
-    b.onclick=()=>{close(true);f()};
-    tail.append(b)
-  }
+  tail.append(el('p','',q&&FARMING.slow(q)||(coarse?'Look at the soil and tap Plant. Hold it for a whole row.':
+    'Look at the soil and press E. Hold it for a whole row.')+' Every plant you pick gives two seeds back.'));
   body.replaceChildren(all,tail);
   body.scrollTop=0
 }
 function choose(i){
   const q=bed,c=list[i];
-  if(!c)return;
+  if(!c||none(c))return;
   if(later(c))return say('Plant corn or wheat first. You can cook those.');
   close();
-  if(base.it.includes(q)&&!q.crop)FARMING.sow(q,c)
+  SEEDS.choose(c);
+  TOOLBAR.use('seeds');
+  if(q&&base.it.includes(q)&&FARMING.suits(q,c))SEEDS.act(q)
 }
+// q: the plot in front of you, or nothing to only choose
 function open(q){
   if(bp||hold)cancel();
   if(D.card)closeCard();
-  bed=q;
-  list=FARMING.PLANTS;
+  if(D.menu)TOOLBAR.list(false);
+  bed=q||null;
+  SEEDS.few();
+  list=q?FARMING.PLANTS:SEEDS.KINDS;
   unlock();
   keysOff();
   win.hidden=false;

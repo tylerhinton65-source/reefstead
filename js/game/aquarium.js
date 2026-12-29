@@ -5,6 +5,7 @@
    It is another game than yours: SHOTS.stage() makes sure nothing is saved, and the main menu puts its own scene back afterwards.
    "Hold still" stops the camera for screenshots (Tyler, Dec 29 2026: "one that just sits still where I can take some screenshots"): the
    animals and plants go on, the light stays as it is. Drag to aim, the wheel zooms, left and right go through VIEWS, Enter saves a picture.
+   The big animals then cross the picture one after the other (parade.js), and "Make a video" films just that view.
    "Make a video" films it for YouTube, with the sound: LENGTHS minutes, each frame at its own pace like the ready-made shots, packed
    while it goes (js/longfilm.js). The sound is made afterwards from a list of who called when (SOUND.note and SOUND.score).
    AQUA.start(done), AQUA.leave(), AQUA.film(minutes), AQUA.pose(t): where the camera is after t seconds, for tests. */
@@ -110,7 +111,8 @@ function aim(o){
 function moment(dt){
   if(still){
     lens();
-    city.time=noon
+    city.time=noon;
+    PARADE.step(dt)
   }else{
     t+=dt;
     sun+=dt;
@@ -120,11 +122,11 @@ function moment(dt){
     city.time=hour(sun)
   }
   jump=null;
-  if((roll-=dt)<0){
+  if(!still&&(roll-=dt)<0){
     roll=60+R()*50;
     GATHER.roll()
   }
-  if((lion-=dt)<0){
+  if(!still&&(lion-=dt)<0){
     lion=130+R()*90;
     SEALIFE.hello()
   }
@@ -151,8 +153,10 @@ function hold(on=!still){
     yaw=eye.yaw;
     pit=eye.pit;
     noon=city.time;
-    light=0
+    light=0;
+    PARADE.start()
   }else{
+    PARADE.stop();
     lens();
     who=null;
     held=4;
@@ -236,9 +240,11 @@ const el=document.createElement('div');
 el.id='aqua';
 el.hidden=true;
 el.innerHTML=`<div class="cover"><p>Filling the aquarium</p></div>
-  <div class="bar"><span><button data-a="still">Hold still</button><button data-a="film">Make a video</button></span><span class="held"><button data-a="next">Next view</button><button data-a="light">Change the light</button><button data-a="shoot">Save a picture</button><button data-a="go">Swim on</button></span><button data-a="leave">Main menu</button></div>
+  <div class="bar"><span><button data-a="still">Hold still</button></span><span class="held"><button data-a="next">Next view</button><button data-a="light">Change the light</button><button data-a="shoot">Save a picture</button><button data-a="go">Swim on</button></span><button data-a="film">Make a video</button><button data-a="leave">Main menu</button></div>
   <div class="ask metal" hidden><div class="plate"><h2>Make a video</h2></div>
     <p>A smooth 1080p film of the aquarium with its music, ready for YouTube. It lands in your Downloads.</p>
+    <p class="held">The camera stays exactly where it is now, and the big animals come through the picture.</p>
+    <p class="swims">The camera swims around by itself. For a still shot, press Back and choose Hold still first.</p>
     <div>${LENGTHS.map(([m,n])=>`<button class="go" data-m="${m}">${n}<small>about ${(m*60*(RATE+192e3)/8e9).toFixed(1)} GB</small></button>`).join('')}</div>
     <p>You can use your computer while it films, but keep the game open.</p><button data-a="back">Back</button></div>`;
 document.body.append(el);
@@ -480,7 +486,7 @@ async function score(kind,calls,sec,told){
   return T1
 }
 const day9=s=>{
-  const a=hour(s);
+  const a=still?noon:hour(s);
   return ss(.14,.25,a)*(1-ss(.68,.8,a))
 };
 // minutes: how long. o.save: gets the file instead of a download, for tests
@@ -519,7 +525,11 @@ async function film(minutes,o={}){
     setQuality(0);
     size();
     SOUND.note(0);
-    first();
+    if(still){
+      // the view and the light stay as they are, and the animals begin again
+      PARADE.stop();
+      PARADE.start()
+    }else first();
     SHOTS.rush=true;
     await SHOTS.settle(4);
     SHOTS.rush=false;
@@ -586,7 +596,7 @@ async function film(minutes,o={}){
     filming=halt=false
   }
   if(quit)return end();
-  first();
+  if(!still)first();
   tell(word);
   live()
 }
