@@ -40,11 +40,6 @@ const MODELS={
       return g
     },lathe=P=>new T.LatheGeometry(P.map(p=>new T.Vector2(...p)),n);
     k.add(fold(lathe([[.4,-.15],[.3,.12],[.24,.4],[.32,.62],[.62,.72],[.93,.78],[.97,.84],[.9,.9],[.55,.88],[0,.8]]),1),(x,y,z)=>shade(y<.6?.5+.35*y:y<.79?.5:.62+.3*Math.hypot(x,z)),.04,null,12);
-    // the little pale flowers on top
-    for(let i=0,m=hi?84:0;i<m;i++){
-      const t=Math.sqrt((i+.5)/m)*.9,a=i*2.4,e=Math.pow(t/.95,3),r=t*(1+e*.1*S(a*3+1));
-      k.add(new T.SphereGeometry(.03,5,3),()=>q.setScalar(1.35),.3,k.m(S(a)*r,.85+.07*ss(0,.6,t)+e*(.13*S(a*5)+.06*S(a*3+2)),C(a)*r,C(a)*t*.5,0,-S(a)*t*.5),10)
-    }
   },
   elkhorn(k,hi){
     // flat paddles that reach out and up, each with a fan of round fingers at its end

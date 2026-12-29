@@ -99,14 +99,14 @@ const PLANTS={
   }),
   curl:make((k,hi)=>{
     // young ferns, rolled up at the tip
-    const n=hi?6:3,seg=hi?10:4;
+    const n=hi?6:3,seg=hi?15:4,step=j=>hi?j<3?j/6:.5+(j-3)/24:j/4; // most of the pieces go into the curl, so it is round
     for(let i=0;i<n;i++){
       const a=i*2.4,h=.42+.3*hash(i,1),lean=.12+.3*Math.sqrt(i/n),at=t=>{
         if(t<.5){const u=t*2;return[S(a)*lean*u*h,u*h-.04,C(a)*lean*u*h]}
         const u=(t-.5)*2,r=.13*(1-.78*u),b=u*TAU*1.25,o=lean*h+.13-r*C(b);
         return[S(a)*o,h-.04+r*S(b),C(a)*o]
       };
-      for(let j=0;j<seg;j++)k.st(at(j/seg),at((j+1)/seg),.024-.012*j/seg,'#'+tone.setScalar(.5+.7*j/seg).getHexString(),3,.03+.1*j/seg)
+      for(let j=0;j<seg;j++)k.st(at(step(j)),at(step(j+1)),.024-.012*j/seg,'#'+tone.setScalar(.5+.7*j/seg).getHexString(),3,.03+.1*j/seg)
     }
   }),
   coal:make((k,hi)=>{

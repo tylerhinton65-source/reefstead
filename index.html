@@ -171,6 +171,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 .diving #bIn,.diving #bOut,.diving #bTurn{display:none}.diving #bDive{background:var(--teal);color:#fff}
 </style>
 <link rel="stylesheet" href="css/metal.css">
+<link rel="stylesheet" href="css/build.css">
 <link rel="stylesheet" href="css/pause.css">
 <link rel="stylesheet" href="css/topbar.css">
 <link rel="stylesheet" href="css/office.css">
@@ -189,7 +190,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
     <div class="row"><button data-k="down" aria-label="Slower"><u></u></button><button data-k="up" aria-label="Faster"><u></u></button><button data-k="seat">Other seat</button><button data-k="sit">Drive</button><button data-k="auto" aria-pressed="true">Drives itself</button><button data-k="horn">Horn</button><button data-k="view">Outside</button><button data-k="out">Hop out</button></div></div>
   <div id="build" class="metal">
     <div id="tabs" class="plate" hidden></div>
-    <div id="subrow"><div id="chips" hidden></div><div id="fixrow" hidden><button aria-label="Move something"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3L9 6M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span>Move something</span></button><button aria-label="Take something apart"><svg viewBox="0 0 24 24"><path d="M5 7h14M9.500 7V4.500h5V7M7 7l1 13h8l1-13M10.500 10.500v6M13.500 10.500v6"/></svg><span>Take something apart</span></button></div></div>
+    <div id="quick"></div><div id="fixrow" hidden><button aria-label="Move something" title="Move something"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3L9 6M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span>Move something</span></button><button aria-label="Take something apart" title="Take something apart"><svg viewBox="0 0 24 24"><path d="M5 7h14M9.500 7V4.500h5V7M7 7l1 13h8l1-13M10.500 10.500v6M13.500 10.500v6"/></svg><span>Take something apart</span></button></div>
     <div id="tray"></div>
   </div>
 </div>
@@ -279,6 +280,8 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/pharos.js"></script>
 <script src="js/colossus.js"></script>
 <script src="js/oldships.js"></script>
+<script src="js/village.js"></script>
+<script src="js/quarters.js"></script>
 <script src="js/nooks.js"></script>
 <script src="js/trireme.js"></script>
 <script src="js/longship.js"></script>
@@ -437,6 +440,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/game/moves.js"></script>
 <script src="js/game/atlantis.js"></script>
 <script src="js/game/veil.js"></script>
+<script src="js/game/stones.js"></script>
 <script src="js/game/tech.js"></script>
 <script src="js/game/gear.js"></script>
 <script src="js/game/wear.js"></script>
