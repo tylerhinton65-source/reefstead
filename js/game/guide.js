@@ -12,7 +12,7 @@ const HELLO=12;   // seconds on the boat before PAM mentions the crate
 const WON=1.3;    // seconds a finished goal stays on show, ticked off
 const SIX=6;       // beds for a small base that runs itself
 const CLOSE=75;   // this near the ship you have found it
-let id='',cut=0,moved=false,picked=false,cooked=false,filled=false,shown=0,wait=0,lost=0,nudge=0,hum=0,ride1=0,asked='',won=0,wonT='',lastT='';
+let id='',cut=0,moved=false,picked=false,cooked=false,filled=false,shown=0,wait=0,lost=0,nudge=0,hum=0,ride1=0,asked='',won=0,wonT='',lastT='',goodT='',heldT=0;
 
 const carrier=()=>PLACES.sites.find(b=>b.t=='wreck');
 const ship=()=>PLACES.sites.find(b=>b.t=='galleon');
@@ -37,6 +37,12 @@ const onlySun=()=>gens().length>0&&gens().every(b=>POWER.isSun(b.t));
 const thin=()=>!G.easy&&POWER.bases.some(h=>{const a=h.g.on&&SUPPORT.air(h);return a&&a.make&&a.use>a.make});
 const dim=()=>POWER.grids.some(g=>g.rooms&&POWER.nightLack(g)>0);
 const mines=()=>city.b.filter(b=>b.t=='mine');
+/* A base that went dark comes before the next thing to build: rooms, mines and drones all want power, and without it there is no air or
+   water at home either. Only once you have been shown power, air and water (the steps with in:3) */
+const dark=()=>now().in>3&&gens().length>0&&POWER.bases.find(h=>h.rooms&&!h.g.on);
+const kw=v=>Math.round(v*10)/10;
+const darkSay=()=>make('turbine','Bring your power back');
+const darkTip=h=>`Your base needs ${kw(h.g.use)} kW and makes ${kw(h.g.make)}. `+(short('turbine')?'For a current turbine':'Add a turbine close by');
 const SANDS=DEPOSITS.L.find(d=>d.k=='sand');
 // air and water: colony.js knows what is missing, also when a machine stands too far from the rooms to share their power
 const needs=t=>!lit()?'Bring your power back':has(t)?`Give your ${nameOf(t)} power`:make(t,`Build ${t=='oxygen'?'an':'a'} ${nameOf(t)}`);
@@ -255,7 +261,8 @@ function enter(s){
     jobs:coarse&&LINES.goaljobstouch?'goaljobstouch':'goaljobs'
   };
   if(s.id=='dock')VOICE.say('goalopen'); // the one about the dock waits its turn
-  if(s.id!='pick')VOICE.say(other[s.id]||'goal'+s.id); // that one waits until something is ripe
+  // the one about ripe plants waits until something is. These two are about the people who live here, and nobody does yet
+  if(s.id!='pick'&&(COLONY.L.length||!['bath','eat'].includes(s.id)))VOICE.say(other[s.id]||'goal'+s.id);
   if(!s.want||!D.menu)return;
   drawTray()
 }
@@ -303,11 +310,14 @@ function step(dt){
     [196,233,294].forEach((f,i)=>SOUND.tone(f,.035,.3+i*.55,2.6))
   }
   if(id=='spare'&&shown>=AIRTIP&&shown-dt<AIRTIP)VOICE.say('goalair');
+  // making something spends what you gathered, so for a blink the line asks for it again: what gets ticked off is the line you could read
+  if((heldT+=dt)>.6)goodT=lastT;
   if((wait-=dt)>0)return;
   wait=.25;
-  const was=id,seen=shown>.5&&!box.classList.contains('idle')&&lastT;
+  const was=id,seen=shown>.5&&!box.classList.contains('idle')&&(goodT||lastT);
   for(let s=now();s&&(s.done()||s.wait&&shown>s.wait);s=now())next();
   if(id!=was){
+    goodT='';
     if(seen){
       won=WON;
       wonT=seen;
@@ -370,7 +380,9 @@ function goal(near=true){
   // no hurry: a while after the signal came, the usual goals show while you are at home. It stays on the strip and the maps
   if(won&&on())return line=[wonT,100];
   if(!s||!near&&!AWAY.includes(id)||id=='signal'&&shown>150&&home(60))return line=null;
-  const t=lastT=s.say();
+  const h=near&&dark(),t=h?darkSay():s.say();
+  if(t!=lastT)heldT=0;
+  lastT=t;
   const L=STEPS.filter(q=>q.in==s.in),n=L.indexOf(s),k=s.k?clamp(s.k(),0,1):0;
   return line=[t,(n+k)/L.length*100]
 }
@@ -378,7 +390,7 @@ function paint(q){
   const s=q&&q==line&&q[0]&&now();
   box.classList.toggle('guide',!!s);
   if(!s)return;
-  const info=typeof s.info=='function'?s.info():s.info,h=won?'Done':info?'Good to know:':'Main objective:',t=won?'':s.tip();
+  const info=typeof s.info=='function'?s.info():s.info,h=won?'Done':info?'Good to know:':'Main objective:',d=!won&&dark(),t=won?'':d&&q[0]==darkSay()?darkTip(d):s.tip();
   box.classList.toggle('won',won>0);
   box.classList.toggle('long',q[0].length>52);
   if(head.textContent!=h)head.textContent=h;
@@ -394,12 +406,14 @@ function note(what,n=1){
   if(what=='picked')picked=true
 }
 // the piece that glows in the build list, and the short list it is in
-const want=()=>{const w=on()&&now().want;return[].concat(typeof w=='function'?w():w||[])};
+const want=()=>{const w=on()&&(home(140)&&dark()?'turbine':now().want);return[].concat(typeof w=='function'?w():w||[])};
 const wants=k=>want().includes(k);
 const shelf=()=>{const w=want()[0];return w?Object.keys(TABS).find(k=>TABS[k].indexOf(w)>0):''};
 // where to go, for the heading strip and the maps
-const signal=()=>!on()?null:id=='signal'||id=='relic'||id=='back'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&!GEAR.inBase()&&!TECH.target()&&podB()?podB():null;
-const sign=()=>id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':id=='relic'?'Magpie':'Beacon';
+// a deposit or the kelp silk, for the marker on the screen
+const dig=()=>id=='mine'?SANDS:id=='mine2'?ore():id=='silk'&&!CARRY.full()?SILK.first():null;
+const signal=()=>!on()?null:dig()?dig():id=='home'&&!D.boat&&!GEAR.inBase()?podB():id=='signal'||id=='relic'||id=='back'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&!GEAR.inBase()&&!TECH.target()&&podB()?podB():null;
+const sign=()=>id=='home'?'Your '+podWord():on()&&dig()?id=='silk'?'Kelp silk':dig().n||'Deposit':id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':id=='relic'?'Magpie':'Beacon';
 
 /* ---- saves: `gd` is only there while there are steps left ---- */
 const dumpG=()=>on()?{gd:{s:id,c:cut,v:4}}:{};
@@ -413,7 +427,8 @@ function loadG(s){
   shown=wait=lost=nudge=hum=0;
   asked='';
   won=0;
-  wonT=lastT='';
+  wonT=lastT=goodT='';
+  heldT=0;
   line=null
 }
 return{step,home,goal,paint,note,wants,shelf,signal,sign,dump:dumpG,load:loadG,STEPS,get at(){return id},get won(){return won>0},

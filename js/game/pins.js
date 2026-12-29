@@ -21,7 +21,8 @@ const set=(id,v)=>{
 };
 const SAME=25; // two markers closer than this are one place: the first in the list keeps it
 function list(){
-  const L=[],next=CHART.next();
+  // while the guide has something for you to do at home, the next landmark stays on the compass and the map only
+  const L=[],next=GUIDE.at&&GUIDE.at!='carrier'&&!GUIDE.signal()?null:CHART.next();
   const add=(id,kind,n,x,y,z,near)=>L.push({id,kind,n,x,y,z,near});
   const site=(x,z)=>PLACES.sites.find(b=>Math.hypot(b.x-x,b.z-z)<20);
   if(next){
@@ -79,7 +80,7 @@ box.hidden=true;
 box.setAttribute('aria-hidden','true');
 document.body.append(box);
 const shown=new Map,at=new T.Vector3;
-let wait=0,L=[],bar=0,taken=[]; // where the bar ends, and the boxes along the edges the bubbles keep clear of
+let wait=0,L=[],bar=0,floor=0,taken=[]; // where the bar ends, and the boxes along the edges the bubbles keep clear of
 function make(q){
   const e=document.createElement('div');
   e.style.setProperty('--c',KINDS[q.kind].c);
@@ -103,9 +104,11 @@ function step(dt){
       shown.delete(id)
     }
     bar=$('pack').getBoundingClientRect().bottom;
+    // PAM's words stay readable
+    floor=Math.min(...['vox','ltoast'].map(id=>$(id)).map(e=>e&&!e.hidden&&(e.id=='vox'||e.classList.contains('on'))&&e.offsetHeight?e.getBoundingClientRect().top-14:1e9));
     taken=['mini','goal'].map(id=>$(id)).filter(e=>e&&e.offsetWidth).map(e=>e.getBoundingClientRect())
   }
-  const W=innerWidth,V=innerHeight,small=W<761||V<481,top=bar+142,low=V-(small?170:130),
+  const W=innerWidth,V=innerHeight,small=W<761||V<481,top=bar+142,low=Math.min(V-(small?170:130),floor),
     l=small?34:46,r=W-(small?92:104),p=D.sub?D.sub.s.p:D.p;
   for(const q of L){
     const o=shown.get(q.id)||shown.set(q.id,make(q)).get(q.id),d=Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z),flat=Math.hypot(q.x-p.x,q.z-p.z);
