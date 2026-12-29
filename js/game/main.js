@@ -242,6 +242,12 @@ let plT;
 const charted=()=>PLACES.sites.some(b=>b.t=='outpost'&&b.seen);
 function placeCard(e){
   const el=$('place'),d=e.place?TYPES[e.place.t]:e.region||0,q=e.find;
+  // PAM reads a log aloud, with the words on screen (js/lore.js), so it needs no card
+  if(q&&q.log&&VOICE.mode!='off'){
+    SOUND.play('note');
+    say(q.name+': kept in your journal');
+    return save()
+  }
   el.className=q?'find':'';
   el.firstChild.textContent=d?d.name:q.name;
   el.lastChild.textContent=d?d.sub:q.txt;
@@ -416,6 +422,8 @@ function step(dt){
   MORAYS.step(dt,t);
   STINGRAYS.step(dt,t);
   BIGFISH.step(dt,t);
+  ORCAS.step(dt,t);
+  MANATEES.step(dt,t);
   camera(dt);
   FILM.tidy();
   {
@@ -477,7 +485,7 @@ function step(dt){
   INV.step();
   TOOLBAR.step(dt);
   SUPPORT.step(dt);
-  if(!FILM.on)VOICE.step(dt);
+  if(!FILM.on){VOICE.step(dt);LORE.step(dt)}
   NOISES.step(dt);
   SOUND.tick(dt,{
     swim:D.on&&!D.dry&&!D.in,
@@ -651,7 +659,7 @@ window.FATHOM={
   JELLIES,
   GATHER,
   SEALIFE,
-  OTTERS,MORAYS,STINGRAYS,BIGFISH,GULLS,
+  OTTERS,MORAYS,STINGRAYS,BIGFISH,GULLS,ORCAS,MANATEES,
   LOCALS,
   GROUPERS,
   LOBSTERS,

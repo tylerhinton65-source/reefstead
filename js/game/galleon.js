@@ -200,9 +200,21 @@ let away=1e9,drawn=-1;
 const api={g,pieces,beds,known:k=>!ROUND.gone(k)&&(TECH.tree()||!ITEMS[k]||!ITEMS[k].relic||!G.story||G.dev||LOOT.made.has(ITEMS[k].relic)),
   spare:[mSail],now:false,got:done,carrying,
   get made(){return made}};
+/* ---- her story, told by PAM (js/lore.js): swimming in, the captain's log, the humming ---- */
+let swell=0;
+const mine=()=>TECH.tree()?!TECH.opened('galleon'):carrying();
+LORE.add('galleon',[
+  {say:'magpie',when:()=>GALLEON.indoors(local.x,local.y,local.z)},
+  {say:'magpielog1',log:1,after:'magpie',title:'PAM reads the captain\'s log'},
+  {say:'magpielog2',log:2,after:'magpielog1',title:'PAM reads the captain\'s log'},
+  // the humming thing went home long ago (older games): then there is nothing to hear
+  {say:'magpiehum',after:'magpielog2',skip:()=>got()&&!mine(),then(){swell=60}}
+]);
+api.follow=()=>swell>0&&!got();
 api.step=(dt,t)=>{
   const p=cam.position,d=Math.hypot(p.x-P.at[0],p.z-P.at[1]);
   away=d;
+  swell=Math.max(0,swell-dt);
   if(!made){
     if(d>MAKE||menuUp)return;
     if(!work)work=make();
@@ -241,7 +253,12 @@ api.step=(dt,t)=>{
   RUINS.shine(lamps,t)
 };
 // how far off the humming is, for SOUND: the relic sings until somebody takes it
-api.hum=()=>got()||away>90?1e9:at.distanceTo(cam.position)*.9;
+// after her story it swells for a while, and if you have it with you already, it hums in your bag
+api.hum=()=>{
+  if(away>90)return 1e9;
+  if(got())return swell>0&&mine()?22-10*Math.min(1,swell/8):1e9;
+  return at.distanceTo(cam.position)*(swell>0?.9-.45*Math.min(1,swell/8):.9)
+};
 api.creak=()=>away<70?away*.35:1e9;
 
 /* ---- bringing it home ---- */
