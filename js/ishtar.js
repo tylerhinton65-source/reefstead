@@ -183,22 +183,32 @@ function gate(k){
   // two lamps in the way through
   for(const s of[-1,1])for(const z of[GATE+16.5,GATE-13]){brazier(k,s*(OPEN+2.4),0,z,.95,17,EMBER,3)}
 }
-/* the town wall runs out from the gate on both sides, falls in steps and is lost in the sand */
+/* the town wall runs out from the gate on both sides in one smooth curve, all at one height, and ends in a watch tower */
 function walls(k){
+  const X0=G2.x+G2.w-.2,X1=52,N=small?8:12,H=14,D=2.2,at=x=>GATE-4+.0108*(x-X0)*(x-X0);
   for(const s of[-1,1]){
-    let x=G2.x+G2.w;
-    const H=[15,14,14,11.5,8.5,5.5,2.6];
-    H.forEach((h,i)=>{
-      const L=i==1?9:8,m=x+L/2,z=GATE-4+.09*(x-18)*(x-18)*.12,tow=i==1;
-      const g=bed0(s*m,z),y0=Math.min(-1.5,g-1);
-      blk(k,L+.05,h-y0,tow?7:4.4,s*m,(h+y0)/2,z,i<3?BRICK:DARK,0,0,0,.1,61);
-      block(s*m,z,L,tow?7:4.4,y0,h);
-      if(i<3)for(const e of[-1,1]){daisies('z',e,z+e*(tow?3.5:2.2),Math.min(s*x,s*(x+L)),Math.max(s*x,s*(x+L)),h-1.3,1);parapet('z',e,z+e*(tow?3.5:2.2),Math.min(s*x,s*(x+L))+.1,Math.max(s*x,s*(x+L))-.1,h,{step:2.6,h:.5})}
-      else K.rubble(k,s*m,z+3.4,small?3:7,3.4,.9,g);
-      if(i<4)for(let j=0;j<3;j++)plant('drape',s*(x+1.4+j*2.6),h+(i<3?.55:.05),z+(tow?3.45:2.15),.8+hash(i,j+s)*1.1,B.GREENS[(i+j)%5],'',0);
-      for(let j=0;j<3;j++){const a=s*(x+hash(i,j+9)*L),b=z+3+hash(j,i+3)*4;plant(['stag','plate','tree','vase','tuft'][Math.floor(hash(a,b)*5)],a,bed0(a,b)-.05,b,1+hash(b,a)*.6,B.HUES[(i+j)%4][j],'')}
-      x+=L-.05
-    })
+    for(let i=0;i<N;i++){
+      const a=mix(X0,X1,i/N),b=mix(X0,X1,(i+1)/N),x=(a+b)/2,z=(at(a)+at(b))/2,L=Math.hypot(b-a,at(b)-at(a))+.14,ry=-s*Math.atan2(at(b)-at(a),b-a);
+      k.at(s*x,0,z,ry,()=>{
+        blk(k,L,H+3,D*2,0,(H-3)/2,0,BRICK,0,0,0,.02,61);
+        blk(k,L,.5,D*2+.5,0,H-1.5,0,YEL,0,0,0,.03,62);
+        blk(k,L,.34,D*2+.36,0,.9,0,BLUE,0,0,0,.03,62);
+        for(const e of[-1,1]){
+          const g=new T.PlaneGeometry(L,1),u=g.attributes.uv;
+          for(let j=0;j<4;j++)u.setX(j,Math.round(L)*(u.getX(j)+i));
+          put(k,g,BLUE,63,0,H-.7,e*(D+.05),0,e>0?0:PI);
+          blk(k,L,.7,.7,0,H+.33,e*(D-.35),PALE,0,0,0,.03,61);
+          put(k,merlon().clone(),PALE,61,0,H+.66,e*(D-.35));
+          // a flat brick pillar at every joint hides it and gives the wall its rhythm
+          if(i)blk(k,1.3,H-1.7,.5,-L/2,(H-1.7)/2,e*(D+.1),PALE,0,0,0,.05,61)
+        }
+      });
+      block(s*x,z,L,D*2,-2,H+.7,ry);
+      for(let j=0;j<2;j++){const t=(j-.5)*L*.5;plant('drape',s*x+C(ry)*t+S(ry)*(D+.1),H+.6,z-S(ry)*t+C(ry)*(D+.1),.8+hash(i,j+s)*.9,B.GREENS[(i+j)%5],'',ry)}
+      for(let j=0;j<4;j++){const t=(hash(i,j+9)-.5)*L,o=D+2+hash(j,i+3)*4,X=s*x+C(ry)*t+S(ry)*o,Z=z-S(ry)*t+C(ry)*o;plant(['stag','plate','tree','vase','tuft'][Math.floor(hash(X,Z)*5)],X,bed0(X,Z)-.05,Z,1+hash(Z,X)*.6,B.HUES[(i+j)%4][j],'')}
+    }
+    tower(k,s*(X1+3.6),at(X1)+1,4.3,4.3,17.5,{});
+    for(const y of[2.4,7,11.4])beast(k,y==7?'dragon':'bull',s*(X1+3.6),y,at(X1)+5.32,0,-s,1.12)
   }
 }
 let small=false;
@@ -222,7 +232,7 @@ function street(k){
       else K.rubble(k,s*(W+3),z,small?2:5,2.4,.7,-.6);
       if(i%2==0)plant('drape',s*(W+1.75),h+(i<5?.5:.06),z,.7+hash(i,s+4)*.4,B.GREENS[i%5],'',s*PI/2);
       // corals behind the walls
-      for(let j=0;j<4;j++){const a=s*(W+3.6+hash(i,j+s)*7),b=z+(hash(j,i+s*2)-.5)*L,q=hash(a,b);plant(q<.22?'pillar':q<.45?'tree':q<.65?'plate':q<.8?'stag':'tuft',a,bed0(a,b)-.05,b,q<.22?.8+q:1+hash(b,a)*.7,q<.22||q>.8?B.GREENS[j]:B.HUES[(i+j)%4][j],'')}
+      for(let j=0;j<4;j++){const a=s*(W+4.4+hash(i,j+s)*6.2),b=z+(hash(j,i+s*2)-.5)*L,q=hash(a,b);plant(q<.22?'pillar':q<.45?'tree':q<.65?'plate':q<.8?'stag':'tuft',a,bed0(a,b)-.05,b,q<.22?.8+q:1+hash(b,a)*.7,q<.22||q>.8?B.GREENS[j]:B.HUES[(i+j)%4][j],'')}
     }
   }
 }

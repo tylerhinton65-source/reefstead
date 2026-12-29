@@ -70,6 +70,7 @@ const FINE=[35,29,22,16,12]; // how close you must be for all the leaves, by pic
 const matOf=(sway)=>mats[sway]||=wet(std({side:T.DoubleSide,envMapIntensity:.35}),sway?{sway,wild:1}:{wild:1});
 function*plantAll(){
   const L={},G={},o=new T.Object3D,c=new T.Color;
+  const bow=new T.Quaternion,axis=new T.Vector3;
   o.rotation.order='YXZ';
   for(const q of A.green)(L[[q.kd,q.side,Math.floor(q.x/CELL),Math.floor(q.y/14),Math.floor(q.z/CELL)].join()]||=[]).push(q);
   for(const id in L){
@@ -83,6 +84,7 @@ function*plantAll(){
     l.forEach((q,i)=>{
       o.position.set(q.x,q.y,q.z);
       o.rotation.set((hash(q.x,i)-.5)*.12,q.ry,(hash(i,q.z)-.5)*.12);
+      if(q.lean)o.quaternion.premultiply(bow.setFromAxisAngle(axis.set(q.lean[1],0,-q.lean[0]),q.lean[2]));
       o.scale.setScalar(q.s);
       o.updateMatrix();
       c.set(q.c).offsetHSL((hash(q.z,q.x)-.5)*.04,0,(hash(q.x+1,q.z)-.5)*.1);

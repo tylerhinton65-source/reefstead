@@ -558,7 +558,7 @@ const babylon={n:'The Hanging Gardens',one:'cutting',more:'cuttings',L:[
       glow(k,lathe([[0,-.24],[.14,-.18],[.18,-.05],[.11,.12],[.03,.27],[0,.32]]),0,0,0,0,0,0,'#7fe6ff');
       for(const y of[-.3,-.36])gold(k,ring(.16+(y+.36)*1.4,.012),0,y,0,PI/2)
     }},
-  {name:'Water that went uphill',room:'the tank at the top of the great screw',at:eden(-17.7,15.6,11.4),
+  {name:'Water that went uphill',room:'the tank at the top of the great screw',at:eden(-32.5,14.4,1.1),
     txt:'It climbed forty feet to get here and it will not shut up about it.',
     mk(k){
       const P=[];for(let i=0;i<=40;i++){const t=i/40;P.push(V3(S(t*TAU*3)*.16,-.3+.6*t,C(t*TAU*3)*.16))}
@@ -581,8 +581,8 @@ const babylon={n:'The Hanging Gardens',one:'cutting',more:'cuttings',L:[
       glow(k,new T.ConeGeometry(.105,.17,7),0,.135,0,0,0,0,MOON);
       gold(k,ring(.34,.02),0,-.21,0,PI/2)
     }},
-  {name:'The duck\'s crown',room:'the bath, over somebody important',at:eden(24.4,5.2,-26.2),
-    txt:'The other ducks have been told. They are fine with it.',
+  {name:'Crown she bathed in',room:'the royal bath, over the middle of the water',at:eden(27,4.4,-27),
+    txt:'She took off everything but this. People kept asking who was in charge.',
     mk(k){
       gold(k,ring(.19,.035),0,-.06,0,PI/2);
       for(let i=0;i<7;i++){const a=i/7*TAU;gold(k,new T.ConeGeometry(.045,.2,6),S(a)*.19,.05,C(a)*.19);glow(k,ball(.03,10),S(a)*.19,.17,C(a)*.19,0,0,0,i%2?SUN:'#ff9fd0')}
