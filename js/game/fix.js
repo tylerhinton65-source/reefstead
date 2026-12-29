@@ -127,7 +127,24 @@ return{plan,apply,note,seat,of,legs,track,stale(){groups=null},clear(){groups=nu
 })();
 
 const FIX=(()=>{
-const HOLD=.6;
+const HOLD=.8;
+/* the bar while you hold X: slanted pieces that light up one after the other, then a flash */
+const bar=document.createElement('div');
+bar.id='undo';
+bar.hidden=true;
+bar.innerHTML='<b></b><i>'+'<u></u>'.repeat(12)+'</i>';
+$('dive').append(bar);
+let shown='',flash=0;
+function drawBar(dt){
+  flash=Math.max(0,flash-dt);
+  const on=held>0&&!!at&&!coarse,n=on?Math.min(12,1+Math.floor(held/HOLD*12)):12,j=on?n+at.n:flash?'flash':'';
+  if(j==shown)return;
+  shown=j;
+  bar.hidden=!j;
+  bar.classList.toggle('flash',j=='flash');
+  if(on)bar.firstChild.textContent='Taking apart: '+at.n;
+  if(on)[...bar.lastChild.children].forEach((u,i)=>u.classList.toggle('on',i<n))
+}
 let at=null,wait=0,held=0,done=false;
 const able=()=>D.on&&!D.in&&!D.sub&&!ride&&!bp&&!hold&&!D.menu&&!D.climb&&!menuUp&&TOOLBAR.held=='build';
 /* what is straight ahead: a piece of furniture, a room, a foundation or a building */
@@ -256,6 +273,10 @@ function door(m){
 }
 
 function step(dt){
+  watch(dt);
+  drawBar(dt)
+}
+function watch(dt){
   wait-=dt;
   if(mode&&(D.menu||bp||hold||!D.on||TOOLBAR.held!='build'))mode='';
   if(!able()){at=null;held=0;return}
@@ -266,11 +287,11 @@ function step(dt){
     at=q
   }
   if(!keys.KeyX){held=0;done=false}
-  else if(at&&!done&&(held+=dt)>HOLD){done=true;held=0;const q=at;at=null;apart(q)}
+  else if(at&&!done&&(held+=dt)>HOLD){done=true;held=0;flash=.3;const q=at;at=null;apart(q)}
   if(mode&&!coarse&&locked()){const t=mode=='move'?'move':'take apart';$('aimT').textContent=at?`Click to ${t}: ${at.n}`:`Point at what you want to ${t}, right click to stop`}
   if(!at)return;
   if(coarse||mode)return;
-  const e=$('aimT'),v=verb(D.look),s=held?`Taking apart ${'■'.repeat(1+(held/HOLD*5|0))}`:
+  const e=$('aimT'),v=verb(D.look),s=held?'':
     `${v?`E: ${v}   `:''}${at.n}: ${at.f||at.it&&at.it.link?'':'R to move, '}hold X to take apart`;
   if(locked()&&e.textContent!=s)e.textContent=s
 }

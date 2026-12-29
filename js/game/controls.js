@@ -383,7 +383,7 @@ const up=e=>{
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 // Turn the piece in your hand one step, forward (1) or back (-1)
 function spin(n){
-  if(bp){if(turns(bp)){bp.r+=n>0?1:7;aimPart()}else if(PIECES[bp.t])hoist(-n)} // 7 forward is 1 back, and r never goes below 0
+  if(bp){if(turns(bp)){bp.r+=n>0?1:7;aimPart()}} // 7 forward is 1 back, and r never goes below 0
   else if(hold){hold.r+=n*PI/4;moveHold(hold.x,hold.z)}
 }
 // One notch of a mouse wheel is one step. A touch pad sends many small moves, so they are added up first.
