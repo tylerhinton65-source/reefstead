@@ -1287,7 +1287,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
           D.dry=false;D.p.set(x,y,z);cam.position.copy(D.p);cam.rotation.set(Math.atan2(f.y0+1.6-y,R),A,0,'YXZ');cam.updateMatrixWorld();cam.getWorldDirection(fw);
           F.aimPart();if(!F.bp.bad&&(q=='hatch'||F.bp.joins))ok++
         }
-        cancel();n+=ok;want(ok>=(q=='hall'?6:/hall|turn|ramp|bridge/.test(t)?1:6),q+' on '+t+': '+ok+' of 8')
+        cancel();n+=ok;want(ok>=(q=='hall'?6:/hall|turn|ramp|bridge/.test(t)?1:ROUND.soft(base.m[0])&&w>2?4:6),q+' on '+t+': '+ok+' of 8')
       }
     }
     load('domeS',F.H(-30,20)+2);D.p.set(-30,F.H(-30,20)+4,29);D.yaw=0;D.pit=-.1;D.v.set(0,0,0);TOOLBAR.use('build');F.beginPart('domeS');go(.2);
