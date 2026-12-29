@@ -307,7 +307,7 @@ function step(dt){
     if(!e.live)continue;
     if(e.im)split(e);
     else if(low&&wide(e.full))blocks(e);
-    else{
+    else if(e.kit??=made(e.full)){ // trees and rock with their own effect have no plainer version
       const o=e.one,s=e.full.boundingSphere||(e.full.computeBoundingSphere(),e.full.boundingSphere);
       ball.copy(s).applyMatrix4(o.matrixWorld);
       FARAWAY.lite(o,e.full,cam.position.distanceTo(ball.center)-ball.radius,low?closer():closer()*1.5,9000)

@@ -607,7 +607,7 @@ function subRooms(lamp){
     const s=new T.Shape;s.absarc(0,0,SUB.r-.2,0,TAU);const h=new T.Path;h.ellipse(0,.02,.85,1.32,0,TAU);s.holes.push(h);
     const g=new T.ExtrudeGeometry(s,{depth:.14,bevelEnabled:false,curveSegments:seg(28)});put(g,'#8b9a94',54,0,0,z-.07);
     put(ring(1,.1,30).scale(.88,1.36,1),GUN,54,0,.02,z);
-    tilt(.95,.02,z+.1,0,-2.2,0,()=>{put(new T.CylinderGeometry(1,1,.1,seg(28)).scale(.85,1,1.32),'#7f8d88',54,.85,0,0,PI/2);put(ring(.3,.03,18),PALE,55,.85,0,.12)})
+    tilt(.95,.02,z+.1,0,-1.45,0,()=>{put(new T.CylinderGeometry(1,1,.1,seg(28)).scale(.85,1,1.32),'#7f8d88',54,.85,0,0,PI/2);put(ring(.3,.03,18),PALE,55,.85,0,.12)})
   }
   // control room: the periscope with its handles, wheels, dials, a chart table and one stool
   pole([0,f,7.4],[0,2.6,7.4],.16,.16,PALE,14);
