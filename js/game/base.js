@@ -74,7 +74,7 @@ Object.assign(COST,{
 const TABS={
   city:['City'],
   tools:['Tools','multi'],
-  rooms:['Rooms','domeM','domeS','domeL','roomS','roomM','roomL','depotS','depot','found'],
+  rooms:['Rooms','domeS','domeM','domeL','roomS','roomM','roomL','depotS','depot','found'],
   join:['Corridors, doors and stairs','hall','turn','ramp','bridge','hatch','stairs','ladder','lift'],
   walls:['Walls and windows','pano','win','solid'],
   tall:['Towers and dome','round','long','wide','oval','twist','spire','grand','lift'],
@@ -856,9 +856,9 @@ const turns=b=>b.mod||HALL(b.t)||RAMP(b.t)||PIECES[b.t]&&PIECES[b.t].w!=PIECES[b
 function hoist(n){if(!bp||!PIECES[bp.t])return;bp.up=(bp.used??bp.up??0)+n;aimPart()}
 const partCard=()=>{
   if(!bp)return;
-  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(RAMP(bp.t)?(bp.down?'Goes down one level from here.':'Goes up one level from here.')+(coarse?' Rotate switches between up and down.':' The wheel or R switches between up and down.'):bp.l>0&&bp.under?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?'Snaps to your base.':'Your base starts here.')+(bp.t=='bridge'?BRIDGE.note(bp):'')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+TOWN.note(bp.t)+POWER.note(bp.t),[[bp.from||bp.mod?'Cancel':'Back',()=>TOOLBAR.back()],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
+  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(RAMP(bp.t)?(bp.down?'Goes down one level from here.':'Goes up one level from here.')+(coarse?' Rotate switches between up and down.':' The wheel or R switches between up and down.'):bp.l>0&&bp.under?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?bp.t!='found'&&!bp.joins?'It does not touch your base here, so nobody can walk across. Move it closer until a green ring shows.':'Joins your base at the green ring.':'Your base starts here.')+(bp.t=='bridge'?BRIDGE.note(bp):'')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+TOWN.note(bp.t)+POWER.note(bp.t),[[bp.from||bp.mod?'Cancel':'Back',()=>TOOLBAR.back()],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
 };
-function fitStruct(t,i,k,l,r,skip,up=0){
+function fitStruct(t,i,k,l,r,skip,up=0,wait=false){
   const me={t,i,k,l,r:r%4},L=cellsOf(me),touch=[],mine=q=>QUAY.own(q,skip),near=q=>q&&!mine(q)&&touch.push(q);
   let side=false,under=false,back='',corner=false;
   const high=SKY.fits(t,L,l,r,skip);
@@ -907,8 +907,9 @@ function fitStruct(t,i,k,l,r,skip,up=0){
     for(const c of city.l)for(const q of c.pts)if(Math.abs(q.x-x)<3.6&&Math.abs(q.z-z)<3.6&&q.y>Y-1&&q.y<Y+(DOME(t)?DOME(t).high+1:RAMP(t)?9:t=='grand'?18:(PIECES[t].high||4)+1))return{bad:'A monorail track runs through here'};
     if(!D.dry&&Math.abs(D.p.x-x)<3.1&&Math.abs(D.p.z-z)<3.1&&D.p.y>Y-1&&D.p.y<Y+(RAMP(t)?8:t=='grand'?18:(PIECES[t].high||3.6)+.8))back='Back up a little'
   }
-  // a tower keeps its place and waits for you to swim clear. Other pieces look for a spot beside you
-  if(back&&(!SKYP(t)||SKYP(t).soft))return{bad:back};
+  // a tower keeps its place and waits for you to swim clear, and so does a piece in your hand that would join your base (`wait`).
+  // Other pieces look for a spot beside you
+  if(back&&(!SKYP(t)||SKYP(t).soft)&&!(wait&&side))return{bad:back};
   return{...f,side,under,back}
 }
 /* where you are pointing. Aim at a room and it is the place on that side of it, or on its roof */
@@ -996,12 +997,12 @@ function aimPart(){
     const{X,Y,Z}=pointAt(w,d,b.mod),I=Math.round(X/CE-(w-1)/2),K=Math.round(Z/CE-(d-1)/2);
     let best=null,bv=1e9;
     for(let a=-2;a<3;a++)for(let c=-2;c<3;c++)for(let l=t=='found'?0:base.low;l<(t=='found'||!base.m.length?1:HIGH);l++){
-      const f=fitStruct(t,I+a,K+c,l,t=='bridge'?BRIDGE.facing(I+a,K+c,l,b.r,b.mod):b.r,b.mod,b.up||0);
+      const f=fitStruct(t,I+a,K+c,l,t=='bridge'?BRIDGE.facing(I+a,K+c,l,b.r,b.mod):b.r,b.mod,b.up||0,true);
       if(f.bad){if(!a&&!c&&!l)bad=f.bad;continue}
       const cx=(I+a+(w-1)/2)*CE-X,cz=(K+c+(d-1)/2)*CE-Z,cy=(f.y0-f.up+l*LV+1.7-Y)*(base.m.length?1.15:.15),
         // a dome upstairs needs stairs to get in, so it goes beside your rooms unless you aim well up.
         // a spot that joins your rooms beats one that leaves a gap
-        v=cx*cx+cz*cz+cy*cy+(DOME(t)||SKYP(t)?.soft?l*45:0)-(f.side?DOME(t)||SKYP(t)?.soft?110:60:0)+(l&&!f.under?12:0)+f.lift.reduce((q,g)=>q+Math.abs(g[1]-f.up)*2,0);
+        v=cx*cx+cz*cz+cy*cy+(DOME(t)||SKYP(t)?.soft?l*45:0)-(f.side?DOME(t)||SKYP(t)?.soft?110:60:0)+(l&&!f.under?12:0)+(!f.back||SKYP(t)&&!SKYP(t).soft?0:DOME(t)||SKYP(t)?105:55)+f.lift.reduce((q,g)=>q+Math.abs(g[1]-f.up)*2,0);
       if(v<bv){bv=v;best={i:I+a,k:K+c,l,y0:f.y0,lift:f.lift,used:f.up,under:f.under,back:f.back}}
     }
     if(best&&bv<110){bad=best.back;Object.assign(b,best);b.g.position.set((b.i+(w-1)/2)*CE,b.y0+b.l*LV,(b.k+(d-1)/2)*CE);b.g.rotation.y=b.mod?(b.r-b.mod.r)*PI/2:t=='quay'?b.r%4*PI/2:PIECES[t].w!=PIECES[t].d&&b.r%2?PI/2:0}else{b.g.visible=false;bad=bad||'Aim at open space'}
@@ -1022,8 +1023,9 @@ function aimPart(){
   else{const I=ITEMS[t],q=look3(9);bad=aimItem(b,I,q)}
   if(!bad&&!b.from)bad=short(t);
   mGhost.color.set(bad?0xff5a36:0x3df0dc);
-  const sh=LEVEL.note(b.lift,b.used);
-  if(b.bad!=bad||b.cl!=b.l+(b.down?.5:0)||b.sh!=sh||b.pw!=POWER.aimText){b.bad=bad;b.cl=b.l+(b.down?.5:0);b.sh=sh;b.pw=POWER.aimText;partCard()}
+  const sh=LEVEL.note(b.lift,b.used),jn=b.joins;
+  JOINS.show(b);
+  if(b.bad!=bad||b.joins!=jn||b.cl!=b.l+(b.down?.5:0)||b.sh!=sh||b.pw!=POWER.aimText){b.bad=bad;b.cl=b.l+(b.down?.5:0);b.sh=sh;b.pw=POWER.aimText;partCard()}
 }
 function aimItem(b,I,q){
   if(I.gate)return LEAKS.aim(b);
@@ -1271,7 +1273,7 @@ function placePart(){
   }
   if(lastPtr!='mouse'||short(t)||ITEMS[t]?.snap){cancel();lock()}else{b.bad='.';b.up=b.used=0;lock()}
 }
-const placeHint=()=>`Click to place${turns(bp)?', wheel or R to turn':''}${PIECES[bp.t]?', E higher, Q lower':''}, right click or B to go back`;
+const placeHint=()=>`${JOINS.words(bp)}Click to place${turns(bp)?', wheel or R to turn':''}${PIECES[bp.t]?', E higher, Q lower':''}, right click or B to go back`;
 /* shared by swimming, walking and the pod */
 function baseAim(dt){
   if(bp)aimPart();
@@ -1296,6 +1298,7 @@ function baseStep(dt,t){
   FURNISH.step(dt);
   OUTSIDE.step(dt);
   SKY.step(dt);
+  JOINS.step();
   MONUMENTS.step(dt,t);
   HOMES.step(dt);
   FARAWAY.step(dt);

@@ -1265,6 +1265,26 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       while(Q.length){const[a,c]=Q.pop();for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const j=(a+u)+','+(c+v);if(!seen.has(j)&&can(a+u,c+v)){seen.add(j);Q.push([a+u,c+v])}}}
       const cut=G.filter(g=>!near(g).some(q=>seen.has(q.join()))).length;if(cut)bad.push(t+': '+cut+' doors cut off')}}
     return{rooms:n,fail:bad.join('; ')||0}`);
+  // a corridor and a hatch go on every building there is, from every side, and the preview says so. The wheel turns, it never lifts
+  await run('all joins',`const wrong=[],want=(q,t)=>q||wrong.push(t),load=(t,y0)=>{F.load({v:1,story:1,ox:1,kit:1,dm:1,time:.5,best:0,b:[['pod',60,60,.7,0]],l:[],told:1,res:{iron:999,sand:999,copper:999},base:{m:t?[[t,-6,4,0,y0,0,{}]]:[],f:[],it:[]},pw:{v:1}});D.in&&F.podOut();D.on=true};
+    const all=Object.keys(PIECES).filter(t=>!PIECES[t].part&&t!='found');let n=0;
+    for(const t of all){
+      load();const f=F.fitStruct(t,-6,4,0,0);if(f.bad){wrong.push(t+' does not stand: '+f.bad);continue}
+      load(t,f.y0);const w=PIECES[t].w,d=PIECES[t].d,X=-30+(w-1)*2.5,Z=20+(d-1)*2.5;
+      for(const q of['hall','hatch']){
+        let ok=0;F.beginPart(q);
+        for(let a=0;a<8;a++){
+          const A=a*Math.PI/4+.1,R=2.5/Math.max(Math.abs(Math.sin(A))/w,Math.abs(Math.cos(A))/d)+7,x=X+Math.sin(A)*R,z=Z+Math.cos(A)*R,y=Math.max(f.y0+1.6,F.H(x,z)+1);
+          D.dry=false;D.p.set(x,y,z);cam.position.copy(D.p);cam.rotation.set(Math.atan2(f.y0+1.6-y,R),A,0,'YXZ');cam.updateMatrixWorld();cam.getWorldDirection(fw);
+          F.aimPart();if(!F.bp.bad&&(q=='hatch'||F.bp.joins))ok++
+        }
+        cancel();n+=ok;want(ok>=(q=='hall'?6:/hall|turn|ramp|bridge/.test(t)?1:6),q+' on '+t+': '+ok+' of 8')
+      }
+    }
+    load('domeS',F.H(-30,20)+2);D.p.set(-30,F.H(-30,20)+4,29);D.yaw=0;D.pit=-.1;D.v.set(0,0,0);F.beginPart('domeS');go(.2);
+    const up=F.bp.up||0,W=y=>document.getElementById('view').dispatchEvent(new WheelEvent('wheel',{deltaY:y,cancelable:true}));W(100);W(-100);W(-100);want((F.bp.up||0)==up,'the wheel lifts a dome');
+    F.beginPart('bulkhead');go(.1);want(/Hatch/.test(F.bp.bad),'the bulkhead door: '+F.bp.bad);cancel();
+    return{kinds:all.length,n,fail:wrong.join(', ')}`);
   // the domes a new game builds with: they join at their corners once, you can walk through every door, a hatch lets you in, filling keeps the doors free, and old games keep square rooms
   await run('round rooms',`const wrong=[],want=(q,t)=>q||wrong.push(t),B=F.base,was=G.domes;let y0=-99;for(let x=-50;x<=0;x+=2)for(let z=-8;z<=30;z+=2)y0=Math.max(y0,F.H(x,z));y0+=.9;
     const at=(m,dm=1)=>{F.load({v:1,story:1,ox:1,kit:1,dm,time:.5,best:0,b:[['pod',0,0,.7,0],['turbine',-60,-14,0,0],['turbine',-26,-24,0,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m,f:[],it:[],food:0},pw:{v:1}});F.podOut();F.setDev(false)};

@@ -76,6 +76,37 @@ for(const[t,q]of Object.entries(DOMES)){
 }
 // the soft rim under the glass: out from the wall, and up
 const SILL=[[-.05,-.4],[.16,-.38],[.32,-.2],[.36,0],[.3,.22],[.12,.4],[-.14,.44]];
+const wideAt=({R,up,cap})=>(y,dep=0)=>y<=up?R-dep:(R-dep)*Math.sqrt(Math.max(0,1-((y-up)/(cap-dep*.8))**2));
+/* a porch: from the round wall to the square's edge. o: which side (d), how far along it (x), a door or a hatch (e).
+   The preview of a new piece draws one as well (js/game/joins.js) */
+function porch(k,Q,o){
+  const HALF=Q.w*2.5,wide=wideAt(Q);
+  const slab=(P,H,z,d,c,kind)=>{const sh=new T.Shape(P.map(p=>new T.Vector2(...p)));if(H)sh.holes.push(new T.Path(H.map(p=>new T.Vector2(...p))));k.add(new T.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false}),c,0,k.m(0,0,z),kind)};
+  k.at(0,0,0,o.d*PI/2,()=>k.at(o.x,0,0,0,()=>{
+    const IN={x:0,y:.98,w:1.72,h:2.76,r:.52},OUTR={x:0,y:1.23,w:2.96,h:3.1,r:1.35},Z=HALF-.012,A=angles(IN,null,72),B=angles(OUTR,null,72),
+      wall0=(x,y,dep)=>Math.sqrt(Math.max(.01,wide(y,dep)**2-(o.x+x)**2));
+    k.indoor=false;
+    // both stop where the slab begins: two surfaces in one place flicker
+    const tube=(O,L,dep,c,kind,flip)=>sheet(k,(t,j)=>{const[x,y]=ringAt(O,t),E=Z-.1,z=Math.min(E-.02,wall0(x,Math.max(y,-.3),dep));return[x,y,z+(E-z)*j]},[0,.5,1].map(j=>L.map(t=>[t,j])),c,kind,flip);
+    tube(OUTR,B,.12,HUL,0,true);
+    k.indoor=true;
+    tube(IN,A,.24,'#eef2f0',15,false);
+    k.indoor=false;
+    const ring=(O,n)=>angles(O,null,n).slice(0,-1).map(t=>ringAt(O,t));
+    if(o.e=='hatch'){slab(ring(OUTR,72),null,Z-.1,.1,HUL,0);k.at(0,0,HALF-2.5,0,()=>hatch(k,2.2,2.36))}
+    else slab(ring(OUTR,72),ring(IN,72).reverse(),Z-.1,.1,HUL,0);
+    const P=(O,z,g)=>angles(O,null,72).slice(0,-1).map(t=>{const[x,y]=ringAt({...O,w:O.w+g*2,h:O.h+g*2,r:O.r+g},t);return[x,y,z]});
+    loop(k,P(OUTR,Z-.1,.0),.07,SILVER,0,8,2);
+    k.indoor=true;
+    // a frame round the opening inside, on the curved wall
+    const F=angles(IN,null,80).slice(0,-1).map(t=>{const[x,y]=ringAt({...IN,w:IN.w+.16,h:IN.h+.16,r:IN.r+.08},t);return[x,y,wall0(x,y,.25)]});
+    loop(k,F,.075,PEARL,0,8,15);
+    k.fine(()=>loop(k,angles(IN,null,64).slice(0,-1).map(t=>{const[x,y]=ringAt({...IN,w:IN.w+.36,h:IN.h+.36,r:IN.r+.18},t);return[x,y,wall0(x,Math.max(y,0),.23)]}),.02,COR,.3,5));
+    const from=Math.min(wall0(.85,0,0),wall0(-.85,0,0))-.6; // the boards start under the floor of the room
+    k.bx(1.72,.05,HALF-from,0,-.03,(HALF+from)/2-.02,'#ab7547',0,0,0,0,16);
+    k.bx(1.2,.03,.05,0,2.33,Z-.5,WARM,.95)
+  }));
+}
 function dome(k,sp){
   const Q=DOMES[sp.t],{R,up,cap,glass}=Q,N=8,{outline,rod,dry}=SKYKIT,doors=[],s={R,a:0},HALF=Q.w*2.5;
   const shut=[],small=[]; // walls somebody closed, or gave a small window
@@ -87,7 +118,7 @@ function dome(k,sp){
     else if(e=='win')small.push(a)
   });
   // how wide the dome is at height y. dep: in from the outside
-  const wide=(y,dep=0)=>y<=up?R-dep:(R-dep)*Math.sqrt(Math.max(0,1-((y-up)/(cap-dep*.8))**2)),
+  const wide=wideAt(Q),
     at=(x,y,dep=0)=>{const a=x/R,q=wide(y,dep);return[S(a)*q,y,C(a)*q]},
     roof=(dep,x,f)=>{const a=x/R,q=(R-dep)*C(f);return[S(a)*q,up+(cap-dep*.8)*S(f),C(a)*q]},
     gap=(a,b)=>Math.abs(((a-b)%TAU+TAU+PI)%TAU-PI),WAY=Math.min(.62,1.5/R),free=(a,m=0)=>!doors.some(o=>gap(a,o.a)<WAY+m);
@@ -194,31 +225,7 @@ function dome(k,sp){
   // underneath: a bowl
   k.la([[0,-.72],[R*.55,-.7],[R-.5,-.62],[R-.12,-.46],[R+.02,-.28],[R+.02,-.2]],0,0,0,PET,0,72,0);
   if(!glass)k.fine(()=>rim(-.27,-.03,.07,PET));
-  /* the porches */
-  const slab=(P,H,z,d,c,kind)=>{const sh=new T.Shape(P.map(p=>new T.Vector2(...p)));if(H)sh.holes.push(new T.Path(H.map(p=>new T.Vector2(...p))));k.add(new T.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false}),c,0,k.m(0,0,z),kind)};
-  for(const o of doors)k.at(0,0,0,o.d*PI/2,()=>k.at(o.x,0,0,0,()=>{
-    const IN={x:0,y:.98,w:1.72,h:2.76,r:.52},OUTR={x:0,y:1.23,w:2.96,h:3.1,r:1.35},Z=HALF-.012,A=angles(IN,null,72),B=angles(OUTR,null,72),
-      wall0=(x,y,dep)=>Math.sqrt(Math.max(.01,wide(y,dep)**2-(o.x+x)**2));
-    k.indoor=false;
-    const tube=(O,L,dep,c,kind,flip)=>sheet(k,(t,j)=>{const[x,y]=ringAt(O,t),z=Math.min(Z-.02,wall0(x,Math.max(y,-.3),dep));return[x,y,z+(Z-z)*j]},[0,.5,1].map(j=>L.map(t=>[t,j])),c,kind,flip);
-    tube(OUTR,B,.12,HUL,0,true);
-    k.indoor=true;
-    tube(IN,A,.24,'#eef2f0',15,false);
-    k.indoor=false;
-    const ring=(O,n)=>angles(O,null,n).slice(0,-1).map(t=>ringAt(O,t));
-    if(o.e=='hatch'){slab(ring(OUTR,72),null,Z-.1,.1,HUL,0);k.at(0,0,HALF-2.5,0,()=>hatch(k,2.2,2.36))}
-    else slab(ring(OUTR,72),ring(IN,72).reverse(),Z-.1,.1,HUL,0);
-    const P=(O,z,g)=>angles(O,null,72).slice(0,-1).map(t=>{const[x,y]=ringAt({...O,w:O.w+g*2,h:O.h+g*2,r:O.r+g},t);return[x,y,z]});
-    loop(k,P(OUTR,Z-.1,.0),.07,SILVER,0,8,2);
-    k.indoor=true;
-    // a frame round the opening inside, on the curved wall
-    const F=angles(IN,null,80).slice(0,-1).map(t=>{const[x,y]=ringAt({...IN,w:IN.w+.16,h:IN.h+.16,r:IN.r+.08},t);return[x,y,wall0(x,y,.25)]});
-    loop(k,F,.075,PEARL,0,8,15);
-    k.fine(()=>loop(k,angles(IN,null,64).slice(0,-1).map(t=>{const[x,y]=ringAt({...IN,w:IN.w+.36,h:IN.h+.36,r:IN.r+.18},t);return[x,y,wall0(x,Math.max(y,0),.23)]}),.02,COR,.3,5));
-    const from=Math.min(wall0(.85,0,0),wall0(-.85,0,0))-.6; // the boards start under the floor of the room
-    k.bx(1.72,.05,HALF-from,0,-.03,(HALF+from)/2-.02,'#ab7547',0,0,0,0,16);
-    k.bx(1.2,.03,.05,0,2.33,Z-.5,WARM,.95)
-  }));
+  for(const o of doors)porch(k,Q,o);
   // a post where the glass meets the wall round a door, and an end to the sill
   if(glass)for(const q of slots)if(q.o||q.shut)for(const e of[-1,1]){
     const a=q.a+e*side,x=a*R;
@@ -248,5 +255,5 @@ function farm(k,R){
   k.sp(.17,0,2.18,0,'#8cf5ff',.6,1,.8,1,20);
   for(let i=0;i<4;i++){const a=i*PI/2+PI/4;k.pipe([[0,1.95,0],[S(a),2.22,C(a)],[S(a)*1.95,1.95,C(a)*1.95]],.025,GRY)}
 }
-return{DOMES}
+return{DOMES,porch}
 })();
