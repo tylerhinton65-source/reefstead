@@ -115,29 +115,56 @@ const firstAir=()=>fresh()?START:AIR;
 // how strong the light on you is. Without a flashlight there is only the glow of the multitool
 const lamp=()=>has('light')||LOOT.made.has('lamp')?1:.25;
 
-/* ---- kelp: the plants round home, picked by hand ---- */
-let plants=null,aim=null; // in NEAR (mines.js), so what you look at most directly wins, ore or kelp
-const wild=()=>plants=plants||decor.filter(d=>d.im&&d.im.material==mKelp).flatMap(d=>d.L);
+/* ---- kelp: every tall plant, round home and out in the wilds, picked by hand ----
+   A picked one is cut down to a stump (`cut`, read where plants are drawn), so you see which ones have something to give.
+   It is whole again after KELP.back seconds, once you are not next to it. */
+let plants=null,aim=null,cuts=[]; // in NEAR (mines.js), so what you look at most directly wins, ore or kelp
+const wild=()=>plants=plants||decor.filter(d=>d.im&&d.im.material==mKelp).flatMap(d=>{
+  d.L.forEach((o,i)=>o.again=()=>{
+    if(o.gone)return;
+    O.position.set(o.x,o.y-.15,o.z);
+    O.rotation.set(0,o.r,0);
+    O.scale.set(o.s,o.s*(o.cut||1),o.s);
+    O.updateMatrix();
+    d.im.setMatrixAt(i,O.matrix);
+    d.im.instanceMatrix.needsUpdate=true
+  });
+  return d.L
+});
+function regrow(){
+  cuts=cuts.filter(q=>{
+    if(q.o.back>U.uT.value||Math.hypot(q.o.x-D.p.x,q.o.z-D.p.z)<14)return true;
+    q.o.cut=0;
+    q.again()
+  })
+}
 // the nearest one, for the tutorial
-const nearKelp=()=>wild().filter(o=>!(o.back>U.uT.value)).map(o=>[Math.hypot(o.x-D.p.x,o.z-D.p.z),o]).sort((a,b)=>a[0]-b[0])[0]?.[1];
+const nearKelp=()=>wild().filter(o=>!o.cut&&!o.gone).map(o=>[Math.hypot(o.x-D.p.x,o.z-D.p.z),o]).sort((a,b)=>a[0]-b[0])[0]?.[1];
 NEAR.L.push(()=>{
   aim=null;
-  if(S.kelp>=KELP.most||G.dev||D.dry)return null;
+  if(G.dev||D.dry)return null;
+  regrow();
   let bs=0;
-  for(const o of wild()){
-    if(Math.abs(o.x-D.p.x)>KELP.reach||Math.abs(o.z-D.p.z)>KELP.reach||o.back>U.uT.value)continue;
-    const v=NEAR.score(o.x,clamp(D.p.y,o.y+.6,o.y+6*o.s),o.z,KELP.reach);
-    if(v>bs&&!feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r)){bs=v;aim=o}
-  }
-  return aim&&{v:bs,n:'Pick kelp',f:pick}
+  const see=(o,tall,again)=>{
+    if(Math.abs(o.x-D.p.x)>KELP.reach||Math.abs(o.z-D.p.z)>KELP.reach||o.cut||o.gone)return;
+    const v=NEAR.score(o.x,clamp(D.p.y,o.y+.6,o.y+tall*o.s),o.z,KELP.reach);
+    if(v>bs&&!feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r)){bs=v;aim={o,tall,again}}
+  };
+  for(const o of wild())see(o,8,o.again);
+  WILDS.kelp(D.p.x,D.p.z,KELP.reach,see);
+  const full=S.kelp>=KELP.most;
+  return aim&&{v:full?bs*.4:bs,n:full?`Kelp: you carry all you can (${KELP.most})`:'Pick kelp',f:full?()=>got('Your kelp pouch is full'):pick}
 });
 function pick(){
-  const o=aim;
-  if(!o)return false;
+  if(!aim)return false;
+  const{o,tall,again}=aim;
   o.back=U.uT.value+KELP.back;
+  o.cut=.22;
+  cuts.push({o,again});
+  again();
   aim=null;
   S.kelp=Math.min(KELP.most,S.kelp+KELP.each);
-  for(let i=0;i<4;i++)bubble(o.x,clamp(D.p.y,o.y+.6,o.y+6*o.s)+(i-2)*.3,o.z,4,.35);
+  for(let i=0;i<4;i++)bubble(o.x,clamp(D.p.y,o.y+.6,o.y+tall*o.s)+(i-2)*.3,o.z,4,.35);
   SOUND.pick();
   got(`+${KELP.each} kelp`);
   resHud();

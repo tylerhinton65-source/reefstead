@@ -345,10 +345,25 @@ const VEH={
  drone(k){k.dk=0;k.indoor=true;k.sp(.5,0,0,0,WHT,0,1,.6,1,16);k.to(.52,.05,0,0,0,TEA,1,PI/2,0,TAU,20);k.sp(.16,0,-.02,.45,'#0c2a34',0,1,1,.6,9);for(const a of[.785,2.356,3.927,5.498]){k.st([0,0,0],[S(a)*.85,.1,C(a)*.85],.05);k.to(.26,.05,S(a)*.95,.12,C(a)*.95,DRK,0,PI/2,0,TAU,14)}k.st([.15,-.25,.2],[.2,-.7,.4],.04);k.st([-.15,-.25,.2],[-.2,-.7,.4],.04)},
 };
 GREENPIPE=GRN;
-/* ore: iron nodules, quartz sand, copper crust */
+/* ore: iron nodules, heaps of plain sand, copper crust */
 const ORE={
  iron(k,hi){const n=hi?4:2;for(let i=0;i<5;i++){const a=i*2.5,r=i?.42:0,s=i?.32+hash(i,1)*.2:.55,g=new T.IcosahedronGeometry(s,n),p=g.attributes.position;for(let j=0;j<p.count;j++){const x=p.getX(j),y=p.getY(j),z=p.getZ(j),f=.82+.3*S(x*9+i)*C(z*8)*S(y*7+1)+.12*S(x*21+y*17);p.setXYZ(j,x*f,y*f*.9,z*f)}k.add(rounded(g),(x,y,z)=>S(x*13+z*9)*C(y*12)>.35?'#e0763a':S(x*7-z*11)>.2?'#7a4a3c':'#58474a',0,k.m(S(a)*r,.18+s*.4,C(a)*r),13)}},
- sand(k,hi){k.add(new T.SphereGeometry(1,hi?30:14,hi?14:7),'#f6e9c6',.02,k.m(0,-.12,0,0,0,0,.95,.42,.85),14);for(let i=0;i<13;i++){const a=i*2.4,r=.08+i*.055,h=(.3+hash(i,3)*.75)*(1-i*.03),w=.055+hash(i,8)*.06;crystal(k,S(a)*r,.12,C(a)*r,w,h,(.12+r*.5)*C(a),-(.12+r*.5)*S(a),i%4?'#d8f2f5':'#fdf1cf')}},
+ // plain sand heaped up by the water: one long drift and two small ones, with fine ripples. Nothing else in it (Tyler, Dec 28 2026)
+ sand(k,hi){
+  for(const[x,z,r,h,turn]of[[0,0,1.12,.44,.3],[.72,.42,.6,.22,.5],[-.68,-.4,.55,.18,.1]]){
+    const n=hi?36:16,m=hi?14:7,p=[],ix=[];
+    for(let j=0;j<=m;j++)for(let i=0;i<n;i++){
+      const q=j/m,a=i/n*Math.PI*2,R=r*q*(1+.1*S(a*2+x*5)+.05*S(a*5+z*7)),X=S(a)*R,Z=C(a)*R*.86,e=1-q*q;
+      p.push(X+.14*r*e,h*e*e*(1.2-.2*e)-.04+(hi?.02:.012)*S((X*C(turn)+Z*S(turn))*21+1.5*S(Z*4))*Math.sqrt(e)-(j==m?.12:0),Z);
+      if(j<m){const b=j*n+i,c=j*n+(i+1)%n;ix.push(b,b+n,c,c,b+n,c+n)}
+    }
+    const g=new T.BufferGeometry;
+    g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+    g.setIndex(ix);
+    g.computeVertexNormals();
+    k.add(g,'#e8d8b4',.02,k.m(x,0,z),7)
+  }
+ },
  copper(k,hi){const g=new T.IcosahedronGeometry(.72,hi?4:2),p=g.attributes.position;for(let j=0;j<p.count;j++){const x=p.getX(j),y=p.getY(j),z=p.getZ(j),f=.8+.28*S(x*5+1)*C(z*6)+.1*S(y*15+x*11);p.setXYZ(j,x*f*1.2,y*f*.85,z*f)}k.add(rounded(g),'#6f7f84',0,k.m(0,.25,0),8);for(let i=0;i<26;i++){const a=i*2.4,y=.97-i*.035,r=Math.sqrt(Math.max(.05,1-y*y))*.78,X=S(a)*r*1.1,Z=C(a)*r*.95;crystal(k,X*.92,.25+y*.56,Z*.92,.05+hash(i,1)*.055,.13+hash(i,4)*.26,Z*1.5,-X*1.5,i%4?'#2fbf9c':'#ff9a4d',13)}}};
 function crystal(k,x,y,z,w,h,rx,rz,c,kd=14){const g=new T.LatheGeometry([[w*.8,-h*.3],[w,h*.55],[w*.55,h*.85],[0,h]].map(p=>new T.Vector2(...p)),6).toNonIndexed();g.computeVertexNormals();k.add(g,c,.14,k.m(x,y,z,rx,x*9,rz),kd)}
 function rounded(g){g.computeVertexNormals();const p=g.attributes.position,n=g.attributes.normal,m={},key=i=>p.getX(i).toFixed(3)+p.getY(i).toFixed(3)+p.getZ(i).toFixed(3);for(let i=0;i<p.count;i++){const a=m[key(i)]||(m[key(i)]=[0,0,0]);a[0]+=n.getX(i);a[1]+=n.getY(i);a[2]+=n.getZ(i)}for(let i=0;i<p.count;i++){const a=m[key(i)],l=Math.hypot(...a)||1;n.setXYZ(i,a[0]/l,a[1]/l,a[2]/l)}return g}
