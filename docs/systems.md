@@ -335,6 +335,14 @@ R in the film camera opens six batches, 71 short shots for TikTok, Shorts and Re
 - Words go on later, between 120 and 960 across and 260 and 1260 down. Everything else can be under an app's buttons, so keep what matters in the middle.
 - Never in a clip (Tyler): the lake under the Lantern Cave, its waterfall and camp, and Noodle.
 
+### The night check (`js/game/night.js`, `NIGHT`)
+Nothing we test has a real graphics card, so the game checks itself on a computer that has one, while Tyler sleeps (Tyler, Dec 29 2026). F10 anywhere on a PC, then Enter. About 300 places in one to two hours (a guess, until it has run on a real card), with nothing to do meanwhile.
+- **Where:** the finished city from four sides, one floor of every kind in it, the lava city, the boat, every landmark in `PLACES`, the far places and all the clips, by day and at night. First all of it on High, then the main places and the 16 slowest rooms on Medium and on Low. A new landmark or clip comes along by itself. Anything else is one line in `plan()`.
+- **What:** in each place it turns round twice (`TURN` seconds each), once to see what gets stuck when a place is new, once to see how smoothly it runs. The times come from `METER`, the same as F3. `flicker()` stops the world, moves the eye a few millimetres and marks whole patches that change: two surfaces in the same place. Errors are kept with the place they came from.
+- **Safe:** `SHOTS.stage(true)` stops all saving, as in aquarium mode, and `SAVES.borrow` puts the main menu back. The player's picture quality comes back too. It is silent, and keeps the screen on.
+- **After a crash** the game opens again by itself, and goes on with the next place when that was less than ten minutes ago. Later than that it only offers to go on. The rows are in the browser's own database (`reefstead-night`), one for each place as soon as it is done.
+- **The report** is one page, `Oceanova night check.html`, in the downloads: errors, the slowest places, freezes, flickering and every picture. The same numbers are in it as JSON (`#data`), for a script. The Windows app asks where to save it.
+
 ## Aquarium mode (`js/game/aquarium.js`, `AQUA`; `js/longfilm.js`, `LONGFILM`; `css/aquarium.css`)
 Tyler, Dec 28 2026: Caleb was mesmerized by the Painted Arch, "we could make this into a screensaver". A button in the main menu.
 - **The camera** follows `WAY`, a closed figure of eight round and through the arch (about 7 minutes at `PACE`), and `watch()` turns it slowly to whoever swims by. If a stone or a pillar near the arch moves, the smoke test (`aquarium`) says where it is in the way. A day takes 20 minutes (`hour`), mostly light.
