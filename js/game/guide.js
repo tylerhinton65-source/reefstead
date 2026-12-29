@@ -242,7 +242,8 @@ const STEPS=[
     say:()=>make('round','Build your first tower'),tip:()=>spool(hint('round','Put another on top for more floors'))},
   {id:'carrier',in:11,done:()=>old()||G.dev||!MAGPIE.carrying()&&TECH.target()!='wreck'||TECH.count('wreck')>0||far(carrier())<130,k:()=>1-far(carrier())/700,wait:1200,
     say:()=>'Swim to the next beacon'+LEAKS.way(carrier().x,carrier().z),
-    tip:()=>'Something very big, far out on the sand'}
+    // it lies deep, and half a tank is gone when you get there (Dec 29 2026: the scripted player blacked out four times)
+    tip:()=>fleet.length?`Take your ${fleet[0].d.name}. Its cabin keeps your air full`:'Something very big, far out on the sand'}
 ];
 // where the next mine goes: the nearest deposit of something you don't mine yet
 const ore=()=>{
