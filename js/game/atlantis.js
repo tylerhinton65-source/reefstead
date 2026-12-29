@@ -355,7 +355,7 @@ function*plantAll(all=A.plants,into=g,out=beds,cell=45){
     l.forEach((q,i)=>{
       O.position.set(q.x,q.y,q.z);
       O.rotation.set((hash(q.x,i)-.5)*.2,kd=='vine'?(q.ry??Math.atan2(q.x,q.z))+(hash(q.z,i)-.5)*.6:hash(q.x,q.z)*6.3,(hash(i,q.z)-.5)*.2);
-      if(q.n)O.quaternion.setFromUnitVectors(UP,leanTo.set(...q.n).normalize()).multiply(turned.setFromAxisAngle(UP,hash(q.x,q.z)*6.3)); // out of a wall
+      if(q.dir)O.quaternion.setFromUnitVectors(UP,leanTo.set(...q.dir).normalize()).multiply(turned.setFromAxisAngle(UP,hash(q.x,q.z)*6.3)); // out of a wall
       O.scale.setScalar(q.s);
       O.updateMatrix();
       im.setMatrixAt(i,O.matrix);

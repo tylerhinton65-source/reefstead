@@ -357,7 +357,7 @@ function newel(x,y,z,h=1.4){
   gold(ball(.17,10),x,y+h+.2,z)
 }
 function ribs(){
-  for(let z=-43;z<40;z+=3)for(const s of[-1,1]){
+  for(let z=-42.5;z<40;z+=3)for(const s of[-1,1]){ // the gun ports are in the middle between two of them (PORTS)
     let L=[];
     const flush=()=>{if(L.length>2)belt(L,()=>[-s,0,0],.5,.5,TAR,{in:IN*.8});L=[]};
     for(let i=0;i<=(small?9:16);i++){
@@ -577,7 +577,7 @@ function mast(m){
   const L=[[foot,tops[0]+3,r,r*.75,0],[tops[0]-1.5,tops[1]+2,r*.66,r*.5,.55],[tops[1]-1,h,r*.42,r*.16,.9]];
   for(const[a,b,p,q,f]of L){pole([0,a,z+f],[0,b,z+f],p,q,OAK,14);bar([0,a,z+f],[0,b,z+f],p)}
   if(z>16)k.add(lathe([[0,0],[1.5,0],[1.5,.26],[1.24,.36],[1.1,.7],[0,.7]],12),TAR,-.3,k.m(0,P.main,z),50); // its foot
-  for(let y=P.main+2;y<tops[0];y+=3)k.add(new T.TorusGeometry(r*.92,.07,5,16),IRON,0,k.m(0,y,z,PI/2),47);
+  for(let y=P.main+2;y<tops[0];y+=3)hoop(mix(r,r*.75,(y-foot)/(tops[0]+3-foot)),.08,0,y,z,14);
   basket(tops[0],z+.2,2.3);
   basket(tops[1],z+.6,1.5);
   k.add(ball(.35,10),GOLD,0,k.m(0,h+.2,z+.9),52);
@@ -630,12 +630,14 @@ function rigging(){
 
 /* ---------- things on board ---------- */
 const BIN={in:IN};
+// an iron band round something turned, with the same corners as the wood, or it dips in and out of it
+const hoop=(r,q,x,y,z,n,i=0)=>k.add(new T.TorusGeometry(r,q,4,n),IRON,i,k.m(x,y,z,PI/2,0,PI/2),47);
 function barrel(x,y,z,q=1,o={}){
   const g=lathe([[0,0],[.42,0],[.54,.35],[.58,.65],[.54,.95],[.42,1.3],[.4,1.24],[0,1.24]].map(([a,b])=>[a*q,b*q]),14),u=g.attributes.uv;
   for(let i=0;i<u.count;i++)u.setXY(i,u.getY(i)*1.3*q,u.getX(i)*3.7*q);
   tilt(x,y,z,o.rx||0,o.ry||hash(x,z)*6,o.rz||0,()=>{
     k.add(g,tone(o.c||OAK,x*7+z),o.in??IN,null,50);
-    for(const h of[.2,.45,.86,1.12])k.add(new T.TorusGeometry((.565-.13*Math.abs(h-.65)/.65)*q,.035*q,4,small?8:14),IRON,o.in??IN,k.m(0,h*q,0,PI/2),47)
+    for(const h of[.2,.45,.86,1.12])hoop(mix(.42,.58,1-Math.abs(h-.65)/.65*(h<.36||h>.94?1:.75))*q,.035*q,0,h*q,0,14,o.in??IN)
   })
 }
 function crate(x,y,z,q,ry=0,o={}){
@@ -904,7 +906,7 @@ function officers(){ // four small cabins on a passage, with the chart room at t
   chest(6.6,y,-22.4,-1.4,1.1,0);barrel(4,y,-21,.9);
   for(let i=0;i<5;i++)pole([3+i*.5,y,-20.6],[3+i*.5,y+3.6,-20.35],.05,.05,OAK,5,IN);
   // the rum store: nobody is in charge of it, everybody is
-  shelf(-4.5,y,-27.5,PI,3.4,3.4,'bottles');wallShelf(-1,y,-29.6,2.3,3.4,'bottles');
+  shelf(-4.5,y,-27.5,PI,3.4,3.4,'bottles');wallShelf(-1,y,-29,2.3,3.4,'bottles');
   for(const[x,z]of[[-3,-33],[-4.3,-33.1],[-5.5,-32.8]]){tilt(x,y+.62,z,PI/2,0,0,()=>barrel(0,-.6,0,1))}
   // the musician, and a cage with the door open
   bunk(6.8,y,-32,0,'#1f4f63');
@@ -918,8 +920,8 @@ function officers(){ // four small cabins on a passage, with the chart room at t
   table(0,y,-39.4,4.6,2.4,0);
   chart(0,y+1.24,-39.4,4,2);
   globe(-4.6,y,-42,1);
-  onSide(1,y,-38.6,2.3,3,()=>chartRack(2.3,3));
-  onSide(-1,y,-38.6,2.3,1.9,()=>planChest(2.3));
+  onSide(1,y,-38,2.3,3,()=>chartRack(2.3,3));
+  onSide(-1,y,-38,2.3,1.9,()=>planChest(2.3));
   for(const s of[-1,1])tilt(s*3.6,y+2.35,wallZ(-34,y,P.main-.3)-.2,0,PI,0,()=>framed(2.6,1.8,s>0));
   chair(0,y,-41.7,0,.95,'#1f4f63');stool(3.1,y,-38.4);
   gold(new T.TorusGeometry(.16,.025,5,16),1.4,y+1.28,-38.9,PI/2);candle(-1.8,y+1.22,-40.2);
@@ -1181,7 +1183,7 @@ function bedroom(){ // on top: the captain's bed and, for some reason, a bathtub
     for(const s of[-1,1])k.add(ball(1,12).scale(.66,.22,.38),LINEN,-.35,k.m(s*.75,1.3,-1.5),47);
     for(const a of[-1,1])for(const b of[-1,1])k.add(lathe([[.13,0],[.2,.3],[.1,.8],[.16,1.6],[.08,2.4],[.14,3.2]],9),GOLD,-.3,k.m(a*1.65,0,b*2.05),52);
     wood(3.7,.24,4.5,0,3.3,0,BLUE);
-    for(const s of[-1,1])for(let i=0;i<4;i++)k.add(new T.CylinderGeometry(.13,.2,3,7),'#1f4f63',-.35,k.m(s*1.68,1.75,-2+i*.26),47)
+    for(const s of[-1,1])for(let i=0;i<4;i++)k.add(new T.CylinderGeometry(.13,.2,3,7),'#1f4f63',-.35,k.m(s*1.68,1.75,-1.6+i*.26),47)
   });
   block(-3.7,-40.4,3.4,4.2,y,y+1.3);
   tilt(3.6,y,-38.6,0,.3,0,()=>{
@@ -1273,7 +1275,7 @@ function topside(){
 }
 /* ---------- what lies round the ship, and what grows on it ---------- */
 const plants=[];
-const grow=(kd,x,y,z,s,c,ry,n)=>plants.push({kd,x,y,z,s,c,ry,n}); // n: which way it grows, if not straight up
+const grow=(kd,x,y,z,s,c,ry,dir)=>plants.push({kd,x,y,z,s,c,ry,dir}); // dir: which way it grows, if not straight up
 function strewn(){
   // planks and ribs torn out of the side
   for(let i=0;i<(small?14:34);i++){
