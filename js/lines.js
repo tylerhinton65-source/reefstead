@@ -219,13 +219,16 @@ goalhome:[
   'That\'s a very good find. Bring it home, and let\'s have a proper look at it together.'
 ],
 goalopen:[
-  'Look at you. You built a home, you found a shipwreck, and you came back in one piece. I think it\'s time we got you some help.'
+  'Look at this place. Air, food, and room to spare. I love our little chats, but I think it\'s time we got you some help.'
 ],
 goaljoin:[
-  'People will need somewhere to be. Add another room to your base. Pick one in your builder, and it snaps onto the side of the one you have.'
+  'The machines are doing the digging now. So let\'s give this place some room. Add another one to your base. It snaps onto the side of the one you have.'
 ],
 goalbeds:[
   'Nobody moves in without a bed. Fair enough, really. Put a few beds in your rooms, one for each person.'
+],
+goalmore:[
+  'One day, somebody is going to want to live here. They\'ll want a bed. Build a dorm, with room for six.'
 ],
 goaldock:[
   'Now build an arrivals dock on the sea floor, near your base. A boat stops up top and lowers people down to it in a diving bell. It\'s much nicer than it sounds.'
@@ -280,6 +283,9 @@ goalscooter:[
 ],
 signalride:[
   'Now that you have wheels, sort of, there\'s a beacon out past the sand, calling to nobody. Go and have a look. It might be a clue about Atlantis.'
+],
+goalcarrier:[
+  'The base can look after itself for a while. There\'s another beacon, very far out on the sand. Whatever it is, it\'s big. Go and have a look.'
 ],
 /* the Magpie: arriving, the first of the ten finds, and the last (parts… is said by js/game/tech.js) */
 goalrelic:[
