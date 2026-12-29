@@ -55,7 +55,7 @@ function go(){
   F.on=true;
   look();
   if(SHOTS.on)return;
-  tell('Film camera. 0 films the shots the trailer still needs to one video file, the number of a shot films only that one.\nP takes pictures for Steam, all by itself. Enter takes one of what you see. R films upright clips for TikTok, Shorts and Reels.\nOr by hand: W A S D to fly, mouse to look, Space up, C down, Shift faster.\nWheel changes the speed. G keeps gliding by itself. N day or night, T sunset. L lamp.\nV a sub swoops past, B a sub races the train, X another sub.'+(cues()?' J dolphin roll, K whale, U sea lion, O the fish that live here. Comma brings killer whales, again at the surface and one jumps. Period brings manatees.':'')+'\nF8 when you are done. This text goes away before you record.',11)
+  tell('Film camera. 0 films the shots the trailer still needs to one video file, the number of a shot films only that one.\nP takes pictures for Steam, all by itself. Enter takes one of what you see. R films upright clips for TikTok, Shorts and Reels.\nOr by hand: W A S D to fly, mouse to look, Space up, C down, Shift faster.\nWheel changes the speed. G keeps gliding by itself. N day or night, T sunset. L lamp.\nV a sub swoops past, B a sub races the train, X another sub.'+(cues()?' J dolphin roll, K whale, U sea lion, O the fish that live here. Comma brings killer whales, again at the surface and one jumps. Period brings manatees. / a swordfish, again a sailfish.':'')+'\nF8 when you are done. This text goes away before you record.',11)
 }
 function stop(){
   if(!F.on)return;
@@ -192,7 +192,8 @@ addEventListener('keydown',e=>{
   if(e.code=='KeyU'&&cues())SEALIFE.hello();
   if(e.code=='KeyO'&&cues())LOCALS.near();
   if(e.code=='Comma'&&cues())GATHER.orcas();
-  if(e.code=='Period'&&cues())MANATEES.near()
+  if(e.code=='Period'&&cues())MANATEES.near();
+  if(e.code=='Slash'&&cues())GATHER.spear()
 },true);
 addEventListener('keyup',e=>held.delete(e.code),true);
 addEventListener('blur',()=>held.clear());
