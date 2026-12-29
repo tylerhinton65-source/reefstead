@@ -73,7 +73,7 @@ const left=()=>tree()?Math.max(0,Math.min(PICKS.length,(packs()?0:found())+full(
 const more=()=>MAIN.some(l=>!all(l));
 const packOf=id=>Object.keys(PACKS).find(l=>(packs()||PACKS[l].first)&&(PACKS[l].opens.includes(id)||l=='galleon'&&TABS.fun.indexOf(id)>0&&!FOOD.includes(id)));
 const ready=()=>Object.keys(PACKS).find(l=>(packs()||PACKS[l].first)&&all(l)&&!opened(l));
-const bench=()=>`the workbench ${SHIP.b?'on your boat':'in the pod'}`;
+const bench=()=>GEAR.benchAt();
 function no(id){
   if(!tree()||G.dev)return GEAR.no(id);
   const p=pickOf(id),l=packOf(id);
