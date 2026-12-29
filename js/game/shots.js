@@ -1,6 +1,6 @@
 /* ---------- Ready-made shots for the promo video ----------
    In the film camera (F8, film.js) the number of a shot on the storyboard films it (1 waits a moment for a
-   second digit), and 0 films all of them, one after the other. A shot marked `ok:1` is left out. The game sets up the scene, flies the
+   second digit), and 0 films what the newest cut still needs (`next:1`), one after the other. The game sets up the scene, flies the
    camera, and draws every frame on its own time: a 60th of a second passes in the game however long the drawing takes, so the film
    is perfectly smooth on any computer, always 1920 x 1080 and drawn at twice that size first. It comes out as one video file
    without sound. Shift and a number only plays the shot on the screen.
@@ -439,7 +439,7 @@ LIST.push({name:'Gathering by hand',no:6,sec:4,hands:true,async set(){
   const o=this.o=best.o;
   D.p.set(best.x,best.y,best.z);
   D.yaw=Math.atan2(D.p.x-o.x,D.p.z-o.z);
-  D.pit=Math.atan2(o.y+.7*o.s-D.p.y,2.9);
+  D.pit=Math.atan2(o.y+.7*o.s-D.p.y,2.9)-(this.tilt||0);
   const at=D.p.clone();
   await settle(4,()=>D.p.copy(at));
   TOOLBAR.use('multi');
@@ -475,7 +475,7 @@ LIST.push({name:'Fire glass by the lava',no:6,sec:3.5,hands:true,async set(){
   // a step to the left, past the big red flower that stands there
   D.p.set(best.x-(best.z-o.z)/l*1.25,best.y+.25,best.z+(best.x-o.x)/l*1.25);
   D.yaw=Math.atan2(D.p.x-o.x,D.p.z-o.z);
-  D.pit=Math.atan2(o.y+.7*o.s-D.p.y,2.9);
+  D.pit=Math.atan2(o.y+.7*o.s-D.p.y,2.9)-(this.tilt||0);
   const at=D.p.clone();
   await settle(4,()=>D.p.copy(at));
   TOOLBAR.use('multi');
@@ -579,10 +579,10 @@ LIST.push({name:'Atlantis wakes up',no:2,sec:6.7,async set(){
 LIST.push({name:'The first dome',no:3,sec:3.5,async set(){
   // a small starter base: a solid dome in the middle, the farm on one side, a big glass dome on the other, and a bedroom behind
   const P=[['domeM',-6,2,0,{'-5,3,0':'hatch','-6,2,2':'solid'}],['hall',-7,2,1,{}],['domeF',-9,2,0,{}],['hall',-4,2,1,{}],['domeL',-3,1,0,{}],['hall',-2,4,0,{}],['domeS',-2,5,0,{'-2,5,1':'win'}]];
-  const STEPS=[0,1,3,5,7]; // how many of them stand after each beat
+  const STEPS=this.steps||[0,1,3,5,7]; // how many of them stand after each beat
   const y=Math.max(...P.flatMap(([t,i,k])=>cellsOf({t,i,k,l:0,r:0}).map(c=>LEVEL.seat(c[0],c[1])[0])))+.95;
   this.base=n=>{
-    load({v:1,story:1,time:.42,best:0,b:n?[['turbine',-46,-2,0,0],['turbine',-50,20,0,0]]:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
+    load({v:1,story:1,time:this.now||.42,best:0,b:n?[['turbine',-46,-2,0,0],['turbine',-50,20,0,0]]:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
       base:{m:P.slice(0,STEPS[n]).map(([t,i,k,r,w])=>[t,i,k,0,y,r,w]),f:[],it:[],food:20}});
     // something to see through the glass: a living room, and beds full of ripe plants
     for(const m of base.m){
@@ -597,14 +597,17 @@ LIST.push({name:'The first dome',no:3,sec:3.5,async set(){
     D.p.copy(out.p);
     step(1/240)
   };
-  this.pose=flight([[-29,y+7.8,36],[-26,y+7.2,36],[-23,y+6.6,35.5]],[[-26,y+.2,13],[-23,y+.2,13]],this.sec);
+  const w=this.wide||0; // further back and more to the right, for the bigger one
+  this.pose=flight([[-29+w*.6,y+7.8,36+w],[-26+w*.6,y+7.2,36+w],[-23+w*.6,y+6.6,35.5+w]],[[-26+w*.5,y+.2,13],[-23+w*.5,y+.2,13]],this.sec);
   this.n=0;
   this.base(0);
   await settle(5)
 },each(t){
   this.t=t;
-  hold(.42);
-  const n=Math.min(4,Math.floor((t-.25)/BEAT+1+1e-6)); // one on every beat, the first as the shot is cut in
+  // with `dusk` the day goes by while it is built, and the lamps come on
+  this.now=this.dusk?mix(.42,this.dusk,ss01(clamp(t/this.sec*1.1,0,1))):.42;
+  hold(this.now);
+  const n=Math.min((this.steps||[0,1,2,3,4]).length-1,Math.floor((t-.25)/BEAT+1+1e-6)); // one on every beat, the first as the shot is cut in
   if(n>this.n)this.base(this.n=n)
 }});
 
@@ -716,6 +719,31 @@ LIST.push({name:'Your city at night',no:18,px:1.5,sec:14,async set(){
   person(3,...far(5,0,2),a,'stand');
   await settle(2)
 },each(){hold(.93)}});
+
+/* ---- the short trailer (Tyler, Dec 29 2026): one small base, more room under the ore, and landmarks only from the inside ---- */
+const again=(name,o)=>LIST.push({...LIST.find(S=>S.name==name),no:19,next:1,...o});
+again('Gathering by hand',{name:'Gathering, with room for words',tilt:.3});
+again('Fire glass by the lava',{name:'Fire glass, with room for words',tilt:.3});
+again('The first dome',{name:'One small base, noon to dusk',sec:4.75,steps:[0,1,2,3,4,5,6,7],dusk:.783,wide:4});
+const inside=(name,go,where,P,L)=>LIST.push({name,no:19,next:1,sec:2.5,async set(){
+  plain(.42);
+  go();
+  await settle(2);
+  this.pose=flight(P.map(where),L.map(where),this.sec);
+  D.p.set(...where(P[0]));
+  await settle(7)
+},each(){hold(.42)}});
+const books=([x,y,z])=>{
+  const[a,b,h,r]=ATLANTIS.PLAN.library,q=ATLANTIS.toWorld(a+x*Math.cos(r)+z*Math.sin(r),b-x*Math.sin(r)+z*Math.cos(r));
+  return[q[0],ATLANTIS.PLAN.y+h+y,q[1]]
+};
+const ship=q=>GALLEON.toWorld(...q).toArray();
+inside('Inside the Magpie, the treasure',()=>MAGPIE.go(),ship,[[-2.6,6.9,13.5],[-3.3,6.3,8.5]],[[.2,5,-4],[1.2,4.8,-5]]);
+const deck=q=>CARRIER.toWorld(...q).toArray();
+inside('Inside the carrier, the hangar',()=>FLATTOP.go(),deck,[[2,15.5,-26],[1,14.6,-15]],[[0,13.5,8],[0,13,14]]);
+inside('Inside the library',()=>RUINS.go(),books,[[1.5,3.6,10.5],[-2.5,7.5,9.5],[-5.5,11,8]],[[0,12,-3],[0,14.5,-2]]);
+const temple=([a,y,b])=>local(ATLANTIS,[[a,b,y]])[0];
+inside('Under the crystal',()=>RUINS.go(),temple,[[10,24,15],[5,24.5,10]],[[0,31,0],[0,32,0]]);
 
 LIST.sort((a,b)=>a.no-b.no);
 
@@ -916,7 +944,7 @@ function cancel(){halt=true}
 let first=0,late=0;
 function pick(n,live){
   first=0;
-  const L=LIST.map((S,i)=>i).filter(i=>n?LIST[i].no==n:LIST[i].no<15&&!LIST[i].ok);
+  const L=LIST.map((S,i)=>i).filter(i=>n?LIST[i].no==n:LIST[i].next); // 0 films what the newest cut still needs
   if(L.length)film(L,live)
 }
 function keys(e){
