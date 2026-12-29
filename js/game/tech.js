@@ -150,6 +150,9 @@ const next=()=>{
   if(VEIL.goal())return VEIL.goal();
   const q=signal();
   if(!q&&hid(target())&&D.on&&!D.in)return['Play the ring its own tune, on the five stones. Touch the light to hear it',CHIMES.right*20];
+  // been there already: say what is left, not that the place exists
+  const l=target(),n=q&&count(l);
+  if(n)return[`Collect ${PARTS[l].more} from ${PACKS[l].on||PACKS[l].l}: ${n} of ${finds(l).length}${D.on&&!D.in?LEAKS.way(q.x,q.z):''}`,n/finds(l).length*100];
   return q?[`${wayTo(target())}${D.on&&!D.in?LEAKS.way(q.x,q.z):''}`,0]:null
 };
 // the last few are on the heading strip as well
