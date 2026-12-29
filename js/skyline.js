@@ -221,9 +221,10 @@ function dry(k,s,L,cuts,up=[],dn=[],o={}){
   const wide=H=>H.reduce((w,[x,z,r])=>Math.min(w,s.R-Math.hypot(Math.max(0,Math.abs(x)-s.a),z)-r-.06),1.7);
   // corners come four at a time: two on the near side of a strip, two on the far side
   const flat=(P,y,H,h,c,g,kd,at)=>{
-    const w=wide(H),e=P>0?[[-.12,y],[-w,y]]:[[-w,y],[-.12,y]];
+    // the ring has a small lip that goes on under the sheet: the two have different corners, and thin cracks showed between them
+    const w=wide(H),e=P>0?[[-.12,y],[-w,y],[-w-.07,y-.004]]:[[-w-.07,y+.004],[-w,y],[-.12,y]];
     k.add(near(sheet(s,-w,h,H,o.mid),w-IN,sky),c,g,k.m(0,at,0),kd);
-    k.add(near(band(L,e),i=>-e[i%4<2?0:1][0]-IN,sky),c,g,null,kd)
+    k.add(near(band(L,e),i=>-e[Math.floor(i%8/4)+(i%4<2?0:1)][0]-IN,sky),c,g,null,kd)
   };
   flat(1,0,dn,.06,o.c||OAK,0,o.kd||16,-.06);
   // a pearl sill under the glass, the dark skirting, and a hair of light between them
