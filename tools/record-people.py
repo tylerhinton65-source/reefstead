@@ -28,6 +28,8 @@ ROOT=os.path.join(HERE,'..')
 OUT=os.path.join(ROOT,'voice')
 SR=24000
 TAKES=4
+# real pauses (seconds) after these words, where a line ran together (Tyler, Dec 28 2026)
+PAUSE={'You get two weeks':{'severance':.85,'one':.9}}
 
 def name(text):
     """the same sum as clip() in js/game/voice.js"""
@@ -43,6 +45,30 @@ def trim(x):
     x[:240]*=np.linspace(0,1,240)
     x[-960:]*=np.linspace(1,0,960)
     return x
+
+def pauses(x,text,heard):
+    """silence put in after the words in PAUSE. heard: Whisper's words with their times"""
+    want=next((dict(v) for k,v in PAUSE.items() if text.startswith(k)),{})
+    env=np.convolve(np.abs(x),np.ones(480)/480,'same')
+    out,pos=[],0
+    for w,n in zip(heard,heard[1:]):
+        s=want.pop(re.sub('[^a-z]','',w.word.lower()),0)
+        if not s:continue
+        # the quietest spot between the middles of the two words
+        a,b=(int((k.start+k.end)/2*SR) for k in(w,n))
+        c=a+int(np.argmin(env[a:b]))
+        still=env[a:b]<.05*env.max()
+        l=r=c-a
+        while l>0 and still[l-1]:l-=1
+        while r<b-a-1 and still[r+1]:r+=1
+        p=x[pos:c].copy()
+        p[-240:]*=np.linspace(1,0,240)
+        out+=[p,np.zeros(max(0,int(s*SR)-(r-l)))]
+        x=x.copy()
+        x[c:c+240]*=np.linspace(0,1,240)
+        pos=c
+    if want:print('no pause after',*want)
+    return np.concatenate([*out,x[pos:]])
 
 def room(x,ring=.05,long=.04,rest=.15,level=.17):
     """a touch of an ordinary room, and the same loudness for every line"""
@@ -95,7 +121,10 @@ def main():
             if len(x)/SR>2+len(t)*.11:like-=.5 # it sometimes rambles on
             if like>best[0]:best=(like,x,heard)
             if like>.92:break
-        save(room(best[1]),t)
+        x=best[1]
+        if any(t.startswith(k) for k in PAUSE):
+            x=pauses(x,t,[w for s in ear.transcribe(signal.resample_poly(x,2,3).astype(np.float32),word_timestamps=True)[0] for w in s.words])
+        save(room(x),t)
         print(f'{p} {best[0]:.2f} {len(best[1])/SR:.1f}s, take {i+1}: {t} | {best[2]}',flush=True)
 
-main()
+if __name__=='__main__':main()

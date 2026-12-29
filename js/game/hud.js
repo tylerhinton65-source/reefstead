@@ -83,7 +83,7 @@ function hudDraw(dt,t){
     airS=mix(airS,a/mx,.25);
     $('pAir').textContent=clock(a);
     TANK.s.className='air'+(bad?' bad':lo?' warn':'');
-    const nt=inn?(UNDER.air?'Cave air':SURFACE.air&&!D.sub?'Fresh air':'Breathing cabin air'):d<1?'Refilling':bad?'Head for air now':lo?a<nd+6?'Time to turn back':'Air is getting low':`Air is ${nd<60?Math.ceil(nd)+' s':clock(nd)} away`;
+    const nt=inn?(UNDER.air?'Cave air':SURFACE.air&&!D.sub?'Fresh air':D.dry&&!D.in&&SUPPORT.airOn(p)<.99?'No fresh air yet':'Breathing cabin air'):d<1?'Refilling':bad?'Head for air now':lo?a<nd+6?'Time to turn back':'Air is getting low':`Air is ${nd<60?Math.ceil(nd)+' s':clock(nd)} away`;
     if($('pNote').textContent!=nt)$('pNote').textContent=nt;
     dial(TANK.s,airS);
     TANK.home.hidden=!(nd>1&&!inn);
@@ -152,7 +152,7 @@ function hudDraw(dt,t){
   x.shadowBlur=0;
   const c=$('cut'),bz=beam.m.visible&&G.tgt;
   c.style.opacity=bz?1:0;
-  if(bz)c.firstElementChild.style.strokeDashoffset=126*(1-(3-G.tgt.hp+clamp(1-G.cool/.42,0,1))/3)
+  if(bz)c.firstElementChild.style.strokeDashoffset=126*(1-(fullOf(G.tgt)-G.tgt.hp+clamp(1-G.cool/.42,0,1))/fullOf(G.tgt))
 }
 
 /* ---------- Economy: gentle, nothing is ever lost ---------- */
