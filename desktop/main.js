@@ -1,4 +1,4 @@
-// Gone to Atlantis, the desktop shell: gets the newest game from GitHub, then opens it in its own window. Works offline with the last version.
+// Oceanova, the desktop shell: gets the newest game from GitHub, then opens it in its own window. Works offline with the last version.
 const {app,BrowserWindow,Menu,ipcMain,session}=require('electron'),path=require('path'),fs=require('fs'),{update,current}=require('./update');
 app.commandLine.appendSwitch('force_high_performance_gpu');
 app.commandLine.appendSwitch('disable-gpu-watchdog'); // building the first view can take a while; without this Windows may restart the graphics
@@ -10,7 +10,7 @@ const root=()=>path.join(app.getPath('userData'),'versions'),bundled=path.join(_
 const log=t=>{try{fs.appendFileSync(path.join(app.getPath('userData'),'log.txt'),new Date().toISOString()+' '+t+'\n')}catch(e){}};
 // what your friends see on Discord. The game must open the same with or without it
 let discord=null;try{discord=require('./discord')(log)}catch(e){log('Discord: '+e.message)}
-const wait=t=>win.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(`<title>Gone to Atlantis</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b3a4a;color:#e9fbf8;font:600 20px Segoe UI,sans-serif"><div style="text-align:center"><div id=upText>${t}</div><div id=upBar style="visibility:hidden;width:min(420px,78vw);height:16px;margin:20px auto 0;border-radius:9px;background:#03202b;overflow:hidden;box-shadow:0 0 0 2px #0b2a34,0 0 0 4px #8fa5aa"><div style="height:100%;border-radius:9px;background:linear-gradient(#a5fff0,#2cc4bb 45%,#128f97);transform:translateX(-100%);transition:transform .4s ease-out"></div></div></div>`));
+const wait=t=>win.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(`<title>Oceanova</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b3a4a;color:#e9fbf8;font:600 20px Segoe UI,sans-serif"><div style="text-align:center"><div id=upText>${t}</div><div id=upBar style="visibility:hidden;width:min(420px,78vw);height:16px;margin:20px auto 0;border-radius:9px;background:#03202b;overflow:hidden;box-shadow:0 0 0 2px #0b2a34,0 0 0 4px #8fa5aa"><div style="height:100%;border-radius:9px;background:linear-gradient(#a5fff0,#2cc4bb 45%,#128f97);transform:translateX(-100%);transition:transform .4s ease-out"></div></div></div>`));
 const HINT='<div style="font-weight:400;font-size:15px;opacity:.75;margin-top:10px">Press F5 to skip this and play</div>';
 // k: how far the download is, 0 to 1. The bar shows once there is something to fetch.
 // After F5 the old game can still be on the screen for a moment, without a bar to move: then do nothing
@@ -54,12 +54,12 @@ async function play(){
   busy=false;
   if(!fs.existsSync(path.join(dir,'index.html')))return wait('The first start needs internet to download the game. Connect, then press F5.');
   say('Opening the game',1);
-  win.loadFile(path.join(dir,'index.html')).then(()=>win.setTitle('Gone to Atlantis')).catch(e=>log('load: '+e.message))
+  win.loadFile(path.join(dir,'index.html')).then(()=>win.setTitle('Oceanova')).catch(e=>log('load: '+e.message))
 }
 app.whenReady().then(()=>{
   Menu.setApplicationMenu(null);
   session.defaultSession.setPermissionRequestHandler((w,p,cb)=>cb(p==='pointerLock'||p==='fullscreen'||p==='screen-wake-lock'));
-  win=new BrowserWindow({width:1600,height:900,minWidth:800,minHeight:560,backgroundColor:'#0b3a4a',title:'Gone to Atlantis',show:false,icon:path.join(__dirname,'icon.ico'),webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+  win=new BrowserWindow({width:1600,height:900,minWidth:800,minHeight:560,backgroundColor:'#0b3a4a',title:'Oceanova',show:false,icon:path.join(__dirname,'icon.ico'),webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
   win.once('ready-to-show',()=>{win.maximize();win.show()});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',e=>e.preventDefault());

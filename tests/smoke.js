@@ -875,6 +875,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const s=read(k),old={...s,at:Date.now()+9e5,res:{iron:77,sand:5,copper:5},city:{...s.city,plan:1},base:{...s.base,m:s.base.m.map(m=>m.slice(0,9))}},sumless={...old};delete sumless.city;
     SAVES.open(other);put(k,sumless);SAVES.play(true);const n=SAVES.cur;want(n!=k&&n!=other&&tall(),'Continue shows an old city');want(read(k).base.m.length==s.base.m.length&&W.age(read(k))==3,'the old city was not kept as it was');
     SAVES.open(k);want(SAVES.cur==k&&!tall()&&!document.getElementById('msgB').hidden,'a changed city was rebuilt, or nothing said there is a newer one');document.getElementById('msgB').click();want(SAVES.cur!=k&&tall(),'the offer does not open the newest city');
+    // a city you built on, from when it made too little air: it gets the missing machines once, and keeps everything of yours
+    {const few=s.base.it.map((q,i)=>i).filter(i=>['oxygen','batbig'].includes(s.base.it[i][0])).slice(-5),n8=s.base.it.filter(q=>q[0]=='oxygen').length,cut=L=>L.filter((_,i)=>!few.includes(i)),dev=F.G.dev;F.setDev(false);
+      put(k,{...s,city:{plan:1,sum:0},pw:{...s.pw,i:cut(s.pw.i)},base:{...s.base,it:cut(s.base.it)}});SAVES.open(other);SAVES.open(k);const ox=()=>F.base.it.filter(q=>q.t=='oxygen').length;
+      want(SAVES.cur==k&&ox()==n8,'your own city still has '+ox()+' oxygen generators');want(F.base.it.length>=s.base.it.length&&F.city.b.length==s.b.length,'the help is wrong: '+[F.base.it.length,s.base.it.length,F.city.b.length,s.b.length]);
+      SAVES.write();want(read(k).city.help==1,'it does not remember that it helped');const n1=F.base.it.length;SAVES.open(other);SAVES.open(k);want(F.base.it.length==n1,'it helped twice');F.setDev(dev)}
     put(n,{...s,at:Date.now()+9e6,res:{iron:77,sand:5,copper:5},city:{...s.city,plan:1}});SAVES.play(true);want(SAVES.cur==n&&tall()&&W.age(read(n))==0&&F.G.res.iron==77&&F.base.it.length>=s.base.it.length,'an untouched city was not rebuilt in its own save');
     want(JSON.stringify(read(other).base)==seen,'another save changed');SAVES.open(was[0]||other);for(const q of keys())if(!was.includes(q)&&q!=SAVES.cur)localStorage.removeItem(q);return{fail:wrong.join('; ')}`);
   // somebody walled in by furniture: the game says so while you look, and they get out as soon as you look away
