@@ -237,7 +237,8 @@ const STEPS=[
     say:()=>docked()?'Build the Tadpole at your sub dock':make('quay','Build a sub dock'),
     tip:()=>docked()?'It carries twice as much as you do':hint('quay','For the Tadpole, a small sub')},
   // the first thing for the skyline, with what the Magpie opened. Swimming on to the carrier is fine too
-  {id:'tower',in:11,want:'round',done:()=>old()||G.dev||!!TECH.no('round')||base.m.some(m=>SKYP(m.t))||TECH.count('wreck')>0,wait:900,
+  // (domes count as `sky` pieces too, so ask for the tower itself)
+  {id:'tower',in:11,want:'round',done:()=>old()||G.dev||!!TECH.no('round')||base.m.some(m=>m.t=='round')||TECH.count('wreck')>0,wait:900,
     say:()=>make('round','Build your first tower'),tip:()=>spool(hint('round','Put another on top for more floors'))},
   {id:'carrier',in:11,done:()=>old()||G.dev||!MAGPIE.carrying()&&TECH.target()!='wreck'||TECH.count('wreck')>0||far(carrier())<130,k:()=>1-far(carrier())/700,wait:1200,
     say:()=>'Swim to the next beacon'+LEAKS.way(carrier().x,carrier().z),
