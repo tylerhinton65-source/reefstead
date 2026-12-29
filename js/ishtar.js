@@ -208,7 +208,7 @@ function street(k){
   // big slabs, some of them sunk or gone
   for(let z=66;z<z1;z+=3.05){
     if(z>71&&z<89)continue; // the bridge
-    const n=3;for(let i=0;i<n;i++){const x=(i-1)*4.1,q=hash(x+z,z);if(z>146&&q<(z-146)/34)continue;blk(k,4.02,.7,2.98,x,-.36+.05*(q-.5)+(z<67?.02:0),z,i==1?PALE:'#d98f62',(q-.5)*.03,0,(hash(z,x)-.5)*.03,.07,40)}
+    const n=3;for(let i=0;i<n;i++){const x=(i-1)*4.1,q=hash(x+z,z);if(z>146&&q<(z-146)/34)continue;const top=.05*(q-.5)+(z<67?.01:-.01),foot=Math.min(-.7,...[-2,0,2].map(e=>bed0(x+e,z)-.3));blk(k,4.02,top-foot,2.98,x,(top+foot)/2,z,i==1?PALE:'#d98f62',(q-.5)*.03,0,(hash(z,x)-.5)*.03,.07,40)}
   }
   note((x,y,z)=>Math.abs(x)<6.2&&(z>64&&z<72||z>88&&z<z1)&&y<0&&y>-3,-7,7,64,z1);
   for(const s of[-1,1]){
@@ -220,7 +220,7 @@ function street(k){
       if(i<8){daisies('x',-s,s*W,z-L/2,z+L/2,.35,.7,.05);beast(k,'lion',s*(W-.02),1.35,z,-s*PI/2,-s,i<8?1.25:1)}
       if(i<5){daisies('x',-s,s*W,z-L/2,z+L/2,H-.95,.75,.05);parapet('x',-s,s*W,z-L/2,z+L/2,H,{step:2.6,h:.4,c:BLUE,m:BLUE});parapet('x',s,s*(W+1.7),z-L/2,z+L/2,H,{step:2.6,h:.4,c:BLUE,plain:1})}
       else K.rubble(k,s*(W+3),z,small?2:5,2.4,.7,-.6);
-      if(i%2==0)plant('drape',s*(W+1.75),h+.5,z,.7+hash(i,s+4)*.4,B.GREENS[i%5],'',s*PI/2);
+      if(i%2==0)plant('drape',s*(W+1.75),h+(i<5?.5:.06),z,.7+hash(i,s+4)*.4,B.GREENS[i%5],'',s*PI/2);
       // corals behind the walls
       for(let j=0;j<4;j++){const a=s*(W+3.6+hash(i,j+s)*7),b=z+(hash(j,i+s*2)-.5)*L,q=hash(a,b);plant(q<.22?'pillar':q<.45?'tree':q<.65?'plate':q<.8?'stag':'tuft',a,bed0(a,b)-.05,b,q<.22?.8+q:1+hash(b,a)*.7,q<.22||q>.8?B.GREENS[j]:B.HUES[(i+j)%4][j],'')}
     }
@@ -254,12 +254,12 @@ function court(k){
   // and two more at the foot of the great stair
   for(const e of[-1,1]){
     const x=e*19.4,z=108.5,s=WB.s*.94,y=GL-.4;
-    blk(k,5.2,2,10,x,y+.9,z-.4,DEEP,0,0,0,.12,62);blk(k,5.6,.3,10.4,x,y+2,z-.4,YEL,0,0,0,.08,62);block(x,z-.4,5.4,10.2,y-1,y+2.15);
+    blk(k,5.2,3.2,10,x,y+.3,z-.4,DEEP,0,0,0,.12,62);blk(k,5.6,.3,10.4,x,y+2,z-.4,YEL,0,0,0,.08,62);block(x,z-.4,5.4,10.2,y-1,y+2.15);
     k.add(SHAPE.winged[0].clone(),'#ffd3a0',0,k.m(x,y+2.12,z,0,0,0,s,s,s),47);
     note((X,Y,Z)=>sphinx((X-x)/s,(Y-y-2.12)/s,(Z-z)/s)<0,x-2.2,x+2.2,z-5,z+4.4)
   }
   // beds on the paving, full of colour
-  for(const s of[-1,1])for(const[x0,x1,z0,z1]of[[26,56,55,60.5],[53,58.6,8,50],[53,58.6,-44,2],[8,54,-54.6,-49.6]]){
+  for(const s of[-1,1])for(const[x0,x1,z0,z1]of[[26,56,55,60.5],[53,58.6,8,50],[53,58.6,-44,-27.6],[53,58.6,-20.4,2],[8,54,-54.6,-49.6]]){
     const a=s*(x0+x1)/2,b=(z0+z1)/2,w=x1-x0,d=z1-z0,y=B.kit.BASE;
     for(const e of[-1,1]){blk(k,w,.8,.5,a,y+.38,b+e*(d/2-.25),BLUE,0,0,0,.05,62);blk(k,.5,.76,d-1,a+e*(w/2-.25),y+.38,b,BLUE,0,0,0,.05,62)}
     flat([[a-w/2+.4,z0+.4,a+w/2-.4,z1-.4]],y+.6,{c:'#5b4a35',kd:47});block(a,b,w,d,y,y+.62);

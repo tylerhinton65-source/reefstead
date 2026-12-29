@@ -970,7 +970,7 @@ function waySign(){
   e.style.transform=`translate(-50%,-100%) translate(${(innerWidth/2+x).toFixed(1)}px,${(innerHeight/2+y).toFixed(1)}px)`;
   const t=side<0?'left':side>0?'right':'';
   if(e.dataset.to!=t)e.dataset.to=t;
-  const d=Math.max(5,Math.round(a.d/5)*5)+' m';
+  const d=toFeet(Math.max(5,a.d),20);
   if(e.lastChild.textContent!=d)e.lastChild.textContent=d
 }
 function walk(dt){

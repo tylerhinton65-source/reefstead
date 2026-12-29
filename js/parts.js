@@ -586,7 +586,7 @@ const babylon={n:'The Hanging Gardens',one:'cutting',more:'cuttings',L:[
       gold(k,ring(.19,.035),0,-.06,0,PI/2);
       for(let i=0;i<7;i++){const a=i/7*TAU;gold(k,new T.ConeGeometry(.045,.2,6),S(a)*.19,.05,C(a)*.19);glow(k,ball(.03,10),S(a)*.19,.17,C(a)*.19,0,0,0,i%2?SUN:'#ff9fd0')}
     }},
-  {name:'Fruit you should not bite',room:'behind the golden tree, behind the falling sand',at:eden(0,3.6,-36.6),
+  {name:'Fruit you should not bite',room:'behind the golden tree, behind the falling sand',at:eden(1.9,3.5,-34.4),
     txt:'Solid ruby. There is one with a tooth mark, and next to it, a tooth.',
     mk(k){
       glow(k,new T.IcosahedronGeometry(.21,1),0,-.03,0,0,0,0,'#ff5a7a');
