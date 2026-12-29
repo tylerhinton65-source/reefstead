@@ -516,7 +516,7 @@ let FINE=coarse?52:85,SEE=coarse?.7:1;let last=0,acc=0,run=true;
 function frame(n){
   if(!run)return;
   requestAnimationFrame(frame);
-  const raw=(n-last)/1000||.016;
+  const raw=Math.max(0,(n-last)/1000)||.016; // never backwards: an animal that has just come in would lose its place for good
   last=n;
   const still=SAVES.held()||SHOTS.on;
   if(LOBBY.frame(raw)||still)return;
