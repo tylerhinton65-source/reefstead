@@ -1,9 +1,11 @@
-/* ---------- A sailfish that flashes by, and a giant ocean sunfish ----------
-   Two rare visitors that take turns with the killer whales (orcas.js): one of the three every few minutes (TURNS), and never
-   together with the tuna, the mahi mahi or the humpback.
-   The sailfish shoots in with its sail folded, puts on the brakes beside you, raises the sail for a lap, and is gone. The
-   sunfish, bigger than you are, drifts past, looks you over and rows on. Neither minds you, and neither ever swims at you.
-   BIGFISH.step(dt,t) every frame. BIGFISH.run('sail') or run('sun') calls one now, away(s) keeps both away. Models: js/bigfish.js. */
+/* ---------- A sailfish and a swordfish that flash by, and a giant ocean sunfish ----------
+   Tyler, Dec 29 2026: "you added swordfish? theyre my favorite! can you make them pretty common". So one of the two with a spear
+   (`bill`) comes about every minute (BILLS), the swordfish twice as often as the sailfish, and stays for half a minute. The
+   sunfish is rare: it takes turns with the killer whales (orcas.js), one of them every few minutes (TURNS), never together with
+   the tuna, the mahi mahi or the humpback.
+   The sailfish shoots in with its sail folded, puts on the brakes beside you, raises the sail for a few laps, and is gone. When you swim along, it keeps to your side and leaves the way ahead free. The
+   sunfish, bigger than you are, drifts past, looks you over and rows on. None of them minds you, and none ever swims at you.
+   BIGFISH.step(dt,t) every frame. BIGFISH.run('sail'), run('sword') or run('sun') calls one now, away(s) keeps them all away. Models: js/bigfish.js. */
 const BIGFISH=(()=>{
 const{SAIL,TOP,UNDER,FAT}=BIGFISHKIT;
 const v=new T.Vector3,m=new T.Matrix4,M=new T.Matrix4,part=new T.Matrix4,q4=new T.Quaternion,e=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3;
@@ -23,19 +25,26 @@ const fish=(id,kit,o)=>{
   return Object.assign({id,ims,p:new T.Vector3,goal:new T.Vector3,yaw:0,pitch:0,turn:0,v:0,ph:0,beat:1,oar:0,look:0,on:false,mode:'in',left:0,a:0,way:1,up:0,far0:0},o)
 };
 const L=[
-  fish('sail',BIGFISHKIT.sailfish(!coarse),{s:1.55,r:.3,l:.9,pace:[2.4,13],wide:6,from:55,stay:13,agile:1.7}),
-  fish('sun',BIGFISHKIT.sunfish(!coarse),{s:1.75,r:.75,l:.8,pace:[.75,1.5],wide:6.5,from:24,stay:55,agile:.45})
+  fish('sail',BIGFISHKIT.sailfish(!coarse),{bill:1,s:1.55,r:.3,l:1,pace:[2.4,13],wide:7,from:55,stay:30,agile:1.6}),
+  fish('sun',BIGFISHKIT.sunfish(!coarse),{s:1.75,r:.75,l:.8,pace:[.75,1.5],wide:6.5,from:24,stay:55,agile:.45}),
+  fish('sword',BIGFISHKIT.swordfish(!coarse),{bill:1,s:1.75,r:.34,l:1.25,pace:[2.6,12],wide:8,from:55,stay:32,agile:1.4})
 ];
-let next=100,turn=0,quiet=0;
-const TURNS=[()=>ORCAS.run(80),()=>start(L[0]),()=>start(L[1])];
+const[SAILS,SUN,SWORD]=L,BILLS=[SWORD,SAILS,SWORD];
+let next=100,turn=0,soon=22,bill=0,quiet=0;
+const TURNS=[()=>ORCAS.run(80),()=>start(SUN)];
+const giants=()=>WHALE.im.visible||ORCAS.on;
 const outside=()=>D.on&&!D.dry&&!D.in&&!SWIMMERS.inside;
-const busy=()=>SEALIFE.tunas.here||SEALIFE.mahis.here||WHALE.im.visible||ORCAS.on;
+const busy=()=>SEALIFE.tunas.here||SEALIFE.mahis.here||giants();
 function start(q){
   const c=cam.position;
-  SWIMMERS.bringIn(q,q.from);
+  // from open water, not out of the wall of a landmark
+  for(let n=0;n<8;n++){
+    SWIMMERS.bringIn(q,q.from);
+    if(!solidAt(q.p.x,q.p.y,q.p.z))break
+  }
   q.on=true;
   q.mode='in';
-  q.left=q.id=='sail'?12:45;
+  q.left=q.bill?12:45;
   q.v=q.pace[1];
   q.up=0;
   q.way=R()<.5?-1:1;
@@ -43,7 +52,8 @@ function start(q){
   return q
 }
 function swim(q,dt,t){
-  const p=q.p,c=cam.position,d=p.distanceTo(c),sail=q.id=='sail',wide=q.wide+(D.sub||ride?6:0);
+  const p=q.p,c=cam.position,d=p.distanceTo(c),sail=q.bill,wide=q.wide+(D.sub||ride?6:0);
+  let along=0;
   q.left-=dt;
   if(q.mode=='in'){
     // to a spot beside you, not to you
@@ -58,7 +68,14 @@ function swim(q,dt,t){
     // round you, always a little ahead of itself on the circle
     q.a=Math.atan2(p.x-c.x,p.z-c.z)+q.way*.8;
     q.goal.set(c.x+Math.sin(q.a)*wide,c.y+(sail?.4:.6)+.7*Math.sin(t*.25),c.z+Math.cos(q.a)*wide);
-    if(q.left<0)q.mode='off'
+    // on your way somewhere: it swims along at your side
+    const pace=Math.hypot(D.v.x,D.v.z);
+    if(sail&&D.on&&pace>1.2){
+      const fx=D.v.x/pace,fz=D.v.z/pace,s=(p.x-c.x)*fz-(p.z-c.z)*fx>0?1:-1;
+      q.goal.set(c.x+fz*s*wide+fx*(6+pace),c.y+.4,c.z-fx*s*wide+fz*(6+pace));
+      along=Math.min(q.pace[1],pace+1)
+    }
+    if(q.left<0||sail&&giants())q.mode='off'
   }else{
     v.copy(p).sub(c).setY(0).normalize();
     q.goal.copy(p).addScaledVector(v,40);
@@ -68,17 +85,26 @@ function swim(q,dt,t){
   if(!q.on)return;
   push(q.goal,2);
   const fast=q.mode!='show';
-  SWIMMERS.go(q,q.mode=='in'&&sail?clamp((d-wide)*.9,q.pace[0]*1.3,q.pace[1]):fast?q.pace[1]:q.pace[0],q.agile*(fast&&sail?.8:1),1.8,dt);
+  SWIMMERS.go(q,q.mode=='in'&&sail?clamp((d-wide)*.9,q.pace[0]*1.3,q.pace[1]):fast?q.pace[1]:Math.max(q.pace[0],along),q.agile*(fast&&sail?.8:1),1.8,dt);
   // the sail goes up when it slows down
-  q.up=mix(q.up,sail&&q.mode=='show'&&q.v<6?1:0,Math.min(1,dt*(q.mode=='show'?2.2:7)));
+  q.up=mix(q.up,q==SAILS&&q.mode=='show'&&q.v<6?1:0,Math.min(1,dt*(q.mode=='show'?2.2:7)));
   q.oar+=dt*(sail?2.5+q.v*1.5:1.5+q.v*.6);
   // never closer than an arm's length
   v.copy(p).sub(c);
   const room=q.s+1.1,l=v.length();
-  if(l<room)p.addScaledVector(v,Math.min(room-l,dt*3)/(l||1))
+  if(l<room)p.addScaledVector(v,Math.min(room-l,dt*3)/(l||1));
+  if(sail&&q.mode!='off'&&l<9){
+    // nor right in front of your face: it slides out to the side it is on
+    const a=cam.rotation.y,ahead=-v.x*Math.sin(a)-v.z*Math.cos(a),side=v.x*Math.cos(a)-v.z*Math.sin(a);
+    if(ahead>0&&ahead<5.5&&Math.abs(side)<2.4){
+      const k=(side<0?-1:1)*dt*2.4;
+      v.set(p.x+Math.cos(a)*k,p.y,p.z-Math.sin(a)*k);
+      if(!solidAt(v.x,v.y,v.z))p.copy(v)
+    }
+  }
 }
 function draw(q,t){
-  const sail=q.id=='sail',s=q.s,o=q.ims;
+  const sail=q.bill,s=q.s,o=q.ims;
   const on=q.p.distanceTo(cam.position)<120&&SWIMMERS.seen(q,s*1.6);
   for(const n in o)o[n].visible=on;
   if(!on)return;
@@ -88,8 +114,8 @@ function draw(q,t){
   o.body.userData.beat.needsUpdate=true;
   if(sail){
     o.body.setMatrixAt(0,M);
-    m.compose(v.set(0,SAIL,0),q4.identity(),size.set(1,.16+.84*q.up,1)).premultiply(M);
-    o.sail.setMatrixAt(0,m)
+    if(o.sail)m.compose(v.set(0,SAIL,0),q4.identity(),size.set(1,.16+.84*q.up,1)).premultiply(M);
+    o.sail?.setMatrixAt(0,m)
   }else{
     m.copy(M).multiply(part.makeScale(FAT,1,1));
     o.body.setMatrixAt(0,m);
@@ -108,9 +134,15 @@ function hide(q){
 }
 function step(dt,t){
   quiet-=dt;
-  if(outside()&&quiet<0&&!L.some(q=>q.on)&&(next-=dt)<0&&!busy()){
-    next=110+R()*80;
-    TURNS[turn++%TURNS.length]()
+  if(outside()&&quiet<0){
+    if(!SUN.on&&(next-=dt)<0&&!busy()){
+      next=120+R()*80;
+      TURNS[turn++%TURNS.length]()
+    }
+    if(!SAILS.on&&!SWORD.on&&(soon-=dt)<0&&!giants()){
+      soon=16+R()*18;
+      start(BILLS[bill++%BILLS.length])
+    }
   }
   for(const q of L){
     if(q.on&&(D.on||ride))swim(q,dt,t);
@@ -131,4 +163,4 @@ function away(s){
   quiet=s;
   for(const q of L)q.on=false
 }
-return{step,run,away,any:()=>L.some(q=>q.on),L}})();
+return{step,run,away,any:()=>SUN.on,L}})();
