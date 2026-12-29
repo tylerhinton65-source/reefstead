@@ -354,8 +354,10 @@ function place(L){
     const off=!o.free&&X.taken(o.x,o.z,o.b); // free: it may stand where the city will rise (js/game/veil.js)
     o.low=sink(o.x,o.z);
     O.position.set(o.x,o.y-o.low,o.z);
-    O.rotation.set(o.rx||0,o.r,o.rz||0);
+    if(o.q)O.quaternion.copy(o.q);
+    else O.rotation.set(o.rx||0,o.r,o.rz||0);
     O.scale.setScalar(off?0:o.s);
+    O.scale.y*=o.cut||1; // picked kelp (gear.js)
     o.off=off;
     O.updateMatrix();
     m.setMatrixAt(i,O.matrix)
@@ -401,6 +403,11 @@ function cliff(c,rn){
       left--;
       // half buried in the wall, facing away from it
       const o={x,y:y+(wall?.1:-.1)*s,z,s,r:Math.atan2(-gx,-gz)+(tilt-.5)*(wall?.5:6),c:cc,b:s,rx:wall?(tilt-.5)*.2:0,rz:(rn()-.5)*.24};
+      if(B[kd].lie){
+        const l=CLIFFS.rest(hAt,x,z,o.r,s,B[kd].lie);
+        o.y=l.y-.1*s;
+        o.q=l.q
+      }
       add(kd,o);
       const sol=B[kd].solid;
       if(sol&&s*sol>.8)c.rocks.push({o,q:s*sol,h:kd=='crag'?.55:kd=='rib'?2:.85})
@@ -423,6 +430,18 @@ function cliff(c,rn){
     X.scene.add(m)
   }
 }
+// the kelp within w metres that can be picked. f(plant, how tall it is at size 1, draw it again)
+api.kelp=(x,z,w,f)=>{
+  for(const c of cells.values()){
+    if(!c.on||Math.abs(c.x-x)>CELL/2+w||Math.abs(c.z-z)>CELL/2+w)continue;
+    const all=[...c.big,...c.small];
+    for(const{a,kd}of all){
+      if(kd!='gkelp'&&kd!='kelp')continue;
+      const again=()=>all.filter(L=>L.a==a).forEach(place);
+      for(const o of a)if(!o.off&&Math.abs(o.x-x)<w&&Math.abs(o.z-z)<w)f(o,kd=='kelp'?3:19,again)
+    }
+  }
+};
 // how high rocks and corals reach within w metres of here (-999: none). Soft tall plants do not count
 api.tallest=(x,z,w)=>{
   let y=-999;
@@ -446,11 +465,16 @@ function drawOre(px,pz){const st=X.story();for(const k of['iron','sand','copper'
     if(st)for(const c of cells.values()){if(Math.hypot(c.x-px,c.z-pz)>105){for(const o of c.ore)if(o.k==k)o.on=false;continue}for(const o of c.ore){if(o.k!=k)continue;o.on=o.hp>0&&i<M.n&&!X.taken(o.x,o.z,1)&&!PAINTED.solid(o.x,o.y+.6,o.z);if(!o.on)continue;O.position.set(o.x,o.y-.08,o.z);O.rotation.set(0,o.r,0);O.scale.setScalar(o.s*(.55+.15*o.hp));O.updateMatrix();M.im.setMatrixAt(i,O.matrix);pos.setXYZ(i,o.x,o.y+.7*o.s,o.z);i++}}
     for(let q=i;q<M.n;q++)pos.setY(q,-900);pos.needsUpdate=true;M.im.count=i;M.im.instanceMatrix.needsUpdate=true;M.im.visible=M.h.visible=i>0}oreDirty=false}
 /* ---------- grass that follows you: a small height picture, redrawn a few rows at a time ---------- */
+// heaps of sand lie in an open patch, so they can be seen
+const sandy=(x,z)=>{
+  const c=cells.get(Math.floor(x/CELL)+','+Math.floor(z/CELL));
+  return!!c&&c.ore.some(o=>o.k=='sand'&&Math.hypot(o.x-x,o.z-z)<1.7*o.s)
+};
 const GN=101,GS=1.6;let gA=null,gB=null,gj=null;
 const gtex=()=>{const d=new Uint16Array(GN*GN*2),t=new T.DataTexture(d,GN,GN,T.RGFormat,T.HalfFloatType);t.minFilter=t.magFilter=T.LinearFilter;return{d,t,x:1e9,z:1e9}};
 function lawn(p){const U=X.U,home=Math.hypot(p.x,p.z)<104;if(home){if(U.uH.value!=X.ground2.tex){U.uH.value=X.ground2.tex;U.uG.value.set(0,0,320,201)}gj=null;return}
   if(!gA){gA=gtex();gB=gtex()}const act=U.uH.value==gA.t?gA:U.uH.value==gB.t?gB:null;if(!gj&&(!act||Math.hypot(p.x-act.x,p.z-act.z)>22||api.redo)){api.redo=false;gj={b:act==gA?gB:gA,j:0};gj.b.x=Math.round(p.x/GS)*GS;gj.b.z=Math.round(p.z/GS)*GS}
-  if(gj){const F=T.DataUtils.toHalfFloat,b=gj.b;for(let r=0;r<(act?5:GN)&&gj.j<GN;r++,gj.j++)for(let i=0;i<GN;i++){const x=b.x+(i-(GN-1)/2)*GS,z=b.z+(gj.j-(GN-1)/2)*GS,y=hAt(x,z)+(n1(x*.6,z*.6)-.5)*.25,q=(gj.j*GN+i)*2;let v=grass(x,z,y,homeGrass(x,z,y));if(X.bareAt(x,z))v=0;b.d[q]=F(y);b.d[q+1]=F(v*PLACES.bare(x,z))}if(gj.j>=GN){b.t.needsUpdate=true;U.uH.value=b.t;U.uG.value.set(b.x,b.z,(GN-1)*GS,GN);gj=null}}}
+  if(gj){const F=T.DataUtils.toHalfFloat,b=gj.b;for(let r=0;r<(act?5:GN)&&gj.j<GN;r++,gj.j++)for(let i=0;i<GN;i++){const x=b.x+(i-(GN-1)/2)*GS,z=b.z+(gj.j-(GN-1)/2)*GS,y=hAt(x,z)+(n1(x*.6,z*.6)-.5)*.25,q=(gj.j*GN+i)*2;let v=grass(x,z,y,homeGrass(x,z,y));if(X.bareAt(x,z)||v>0&&sandy(x,z))v=0;b.d[q]=F(y);b.d[q+1]=F(v*PLACES.bare(x,z))}if(gj.j>=GN){b.t.needsUpdate=true;U.uH.value=b.t;U.uG.value.set(b.x,b.z,(GN-1)*GS,GN);gj=null}}}
 /* ---------- air plants: only the ones near the player are drawn ---------- */
 const AIRN=16;let airM=null;
 function drawAir(x,z){
