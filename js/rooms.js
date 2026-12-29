@@ -134,7 +134,7 @@ function cell(k,c,sp){const dn=holeOf(c.hd),up=holeOf(c.hu),big=sp.t!='roomS'&&s
     for(const[d,q]of[[0,1],[2,-1]])if(c.e[d]!='open')k.cy(.075,.075,.1,s*1.95,2.88,q*2.03,STL,0,16,PI/2)
   }});
   c.e.forEach((e,d)=>k.at(0,0,0,d*PI/2,()=>{if(e!='open')wall(k,e,CELL,0,sp.i*3+sp.k*5+d+c.x*7+c.z*11+sp.l*13)}));
-  for(const[d,x,z]of[[0,1,1],[1,1,-1],[2,-1,-1],[3,-1,1]]){const a=c.e[d],b=c.e[(d+1)%4===0?0:(d+1)%4],pr=d==0?c.e[1]:d==1?c.e[2]:d==2?c.e[3]:c.e[0];if(a!='open'||pr!='open'){if(!(PIECES[sp.t].bend&&ROOMS.soft&&a!='open'&&pr!='open')){k.cy(.33,.33,3.9,x*2.36,1.65,z*2.36,HUL,0,24,0,0,0);k.cy(.36,.36,.12,x*2.36,3.3,z*2.36,COR,0,24);k.cy(.06,.06,2.9,x*2.62,1.6,z*2.62,TEA,1,10);k.cy(.37,.4,.21,x*2.36,-.205,z*2.36,PET,0,24);SHELL.column(k,x*2.36,z*2.36)}
+  for(const[d,x,z]of[[0,1,1],[1,1,-1],[2,-1,-1],[3,-1,1]]){const a=c.e[d],b=c.e[(d+1)%4===0?0:(d+1)%4],pr=d==0?c.e[1]:d==1?c.e[2]:d==2?c.e[3]:c.e[0];if(a!='open'||pr!='open'){if(!(PIECES[sp.t].bend&&ROOMS.soft&&a!='open'&&pr!='open')){k.cy(.33,.33,3.88,x*2.36,1.66,z*2.36,HUL,0,24,0,0,0);k.cy(.36,.36,.12,x*2.36,3.3,z*2.36,COR,0,24);k.cy(.06,.06,2.9,x*2.62,1.6,z*2.62,TEA,1,10);k.cy(.37,.4,.21,x*2.36,-.205,z*2.36,PET,0,24);SHELL.column(k,x*2.36,z*2.36)}
     else{const o=k.o;k.o=o.clone().multiply(k.m(x*2.2,0,z*2.2,0,0,0,.8,1,.8));k.cy(.34,.34,3,0,1.5,0,HUL,0,24);SHELL.column(k,0,0);k.o=o}}}
   if(c.legs)legs(k,2.1,-.3,c.legs);
   // ship's lights on the outside corners of the roof: red on one side, green on the other
