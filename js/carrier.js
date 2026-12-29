@@ -682,32 +682,33 @@ function mast(){
   tilt(ISL.x0+1.4,y,12.4,0,-.5,0,()=>{pole([0,0,0],[0,1.4,0],.1,.07,GUN,8);box(.3,.08,.16,0,1.42,0,GUN);for(const s of[-1,1]){pole([s*.11,1.46,-.3],[s*.11,1.54,.35],.06,.1,DARK,10)}});
   tilt(cx,y,11.6,0,0,0,()=>{box(.7,1.1,.5,0,.55,0,GREY);put(disc(.3,.05,20),BRASS,55,0,1.13,0)})
 }
-/* the ocean and the land round it, as [east, north] in degrees. Drawn by eye: good enough for a wall, not for steering */
+/* the sea between Sicily and North Africa in 1943 and the land round it, as [east, north] in degrees. Drawn by eye: good enough for a wall */
 const LAND=[
-  [[-88,65],[-78,62],[-70,60],[-64,60],[-60,54],[-56,52],[-60,50],[-66,50],[-64,46],[-60,46],[-66,44],[-70,43],[-70,41.5],[-74,40],[-76,36],[-81,31],[-80,26],[-82,28],[-84,30],[-88,30]],
-  [[-59,48],[-55,51.5],[-53,47]],[[-54,65],[-50,61],[-44,60],[-39,65]],[[-24,64.5],[-22,63.5],[-14,64.5],[-17,65],[-23,65]],
-  [[-88,16],[-83,15],[-83,10],[-78,9],[-72,12],[-62,10.5],[-52,5],[-50,0],[-88,0]],[[-84,22],[-80,23],[-74,20],[-77,20]],[[-74,19.5],[-69,19.5],[-69,18],[-74,18]],
-  [[12,37],[-2,35],[-6,35.5],[-10,31],[-13,28],[-17,21],[-17,15],[-15,11],[-8,4.5],[2,6],[9,4],[10,0],[12,0]],
-  [[12,54],[8,54],[4,52],[1.5,50.5],[-4.5,48.5],[-1.5,46],[-2,43.5],[-9,43.3],[-9,37],[-6,36.2],[0,39],[3,42.5],[8,44],[12,42]],
-  [[-5.5,50],[1.3,51.2],[0,53],[-2,56],[-3,58.6],[-6,57],[-3,54.5],[-5,52]],[[-10,52],[-6,52.3],[-6,55],[-9.5,54]],[[5,59],[7,58],[11,59.5],[12,65],[10,64],[5,62]]
+  [[0,30.6],[0,36],[3,36.9],[7,37],[9.8,37.3],[11,37],[10.5,36.3],[10.1,34.3],[11,33.6],[13,32.9],[15.2,32.3],[16,31.3],[18,30.8],[19.5,30.8],[20,31.2],[20,32.1],[21.7,32.9],[23,32.5],[25,31.7],[28,31.1],[28,30.6]],
+  [[12.4,37.9],[13.4,38.2],[15.6,38.3],[15.1,37.4],[15.1,36.7],[14.3,37],[13,37.5]],[[14.2,36.05],[14.55,35.95],[14.5,35.8],[14.25,35.85]],
+  [[12,41.9],[12.5,41.5],[14.2,40.8],[15.6,40],[15.9,39],[15.7,38],[16.1,37.9],[16.6,38.5],[17.1,39],[16.6,39.7],[17,40.5],[18.4,39.8],[18.5,40.2],[17,41.1],[16,41.6],[16,41.9]],
+  [[8.2,41],[9.2,41.3],[9.8,40.5],[9.6,39.2],[8.9,38.9],[8.4,39.2]],[[8.6,41.9],[9.4,41.9],[9.3,41.45],[8.8,41.6]],[[2.4,39.6],[3.2,40],[3.4,39.5],[3,39.3]],
+  [[19.3,41.9],[19.4,40.6],[20.2,39.5],[21.1,38.4],[21.2,37.4],[21.8,36.8],[22.5,36.5],[23.1,36.5],[22.8,37.5],[23.8,37.9],[24,38.3],[23,39.2],[22.8,40.3],[24,40.2],[26,40.8],[26,41.9]],
+  [[23.6,35.5],[24.8,35.4],[26.3,35.2],[26.2,35],[24.8,34.95],[23.6,35.25]],[[28,41.9],[28,41],[26.3,40.2],[26.2,39],[27,38],[27.3,37],[28,36.7]]
 ];
 // a chart in a wooden frame, facing +z. all: with routes, pins and a red ring somebody drew
 function chart(w,h,all){
-  const at=(a,b)=>[(a+38)/100*w,(b-32.5)/65*h],say=(t,q,a,b,c='#3a2c18',bg='#d9cfa8')=>signs.push({t,w:q,c,bg,m:k.o.clone().multiply(k.m(...at(a,b),.035))});
+  const at=(a,b)=>[(a-14)/28*w,(b-36.25)/11.5*h],say=(t,q,a,b,c='#3a2c18',bg='#d9cfa8')=>signs.push({t,w:q,c,bg,m:k.o.clone().multiply(k.m(...at(a,b),.035))});
   if(all){for(const e of[-1,1]){box(w+.2,.1,.09,0,e*(h/2+.05),0,'#6b4a30',{kd:47});box(.1,h+.2,.09,e*(w/2+.05),0,0,'#6b4a30',{kd:47})}}
   box(w,h,.04,0,0,0,'#5f8fa0',{kd:47});
-  for(let a=-80;a<12;a+=10)box(.006,h,.004,at(a,0)[0],0,.022,'#8fb4be',{kd:47});for(let b=10;b<65;b+=10)box(w,.006,.004,0,at(0,b)[1],.022,'#8fb4be',{kd:47});
+  for(let a=4;a<28;a+=4)box(.006,h,.004,at(a,0)[0],0,.022,'#8fb4be',{kd:47});for(let b=32;b<42;b+=2)box(w,.006,.004,0,at(0,b)[1],.022,'#8fb4be',{kd:47});
   for(const L of LAND){
     const q=L.map(e=>at(...e));
     put(new T.ExtrudeGeometry(new T.Shape(q.map(e=>new T.Vector2(...e))),{depth:.008,bevelEnabled:false}),'#d9c793',47,0,0,.02);
     if(!small)q.forEach((e,i)=>{const f=q[(i+1)%q.length];pole([...e,.028],[...f,.028],.007,.007,'#7a5f38',3,47)})
   }
   const dash=(L,c)=>{for(let i=0;i<L.length-1;i++){const a=at(...L[i]),b=at(...L[i+1]),n=Math.max(2,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/.09));for(let j=0;j<n;j++){const t=j/n,u=(j+.55)/n;pole([mix(a[0],b[0],t),mix(a[1],b[1],t),.03],[mix(a[0],b[0],u),mix(a[1],b[1],u),.03],.008,.008,c,3,47)}}};
-  dash([[-73,40],[-55,43],[-30,50],[-8,50]],RED);dash([[-75,37],[-50,32],[-25,33],[-7,36]],'#34506b');
+  // the fleet from the west and from the east, meeting south of Sicily, and in red the way the submarines were thought to take
+  dash([[.2,37.6],[7,38],[11.6,37.4],[12.8,36],[14.4,36.5]],'#34506b');dash([[27.8,32.6],[24.5,34],[18.5,35.4],[15.2,36.3]],'#34506b');dash([[21.9,34],[20,36],[18.4,38]],RED);
   if(!all)return;
-  for(const[a,b,c]of[[-73,40,RED],[-8,50,RED],[-75,37,YELLOW],[-7,36,YELLOW],[-50,32,WHITE],[-30,50,WHITE],[-17,21,YELLOW]]){const q=at(a,b);pole([...q,.02],[q[0],q[1],.1],.006,.006,PALE,4);put(ball(.03,8),c,47,q[0],q[1],.11)}
-  const o=at(-34,25);for(let i=0;i<2;i++)put(ring(.2+i*.035,.009,28),RED,47,o[0],o[1],.032);
-  say('WHAT IS HUMMING?',.8,-34,15.5,'#f4e9d0','#99423a');say('THE ATLANTIC',1.1,-38,40.5,'#e8f0ee','#5f8fa0');say('ICE. CHECK FOR CREAM',.75,-36,58.5)
+  for(const[a,b,c]of[[7,38,WHITE],[12.8,36,WHITE],[14.4,36.5,YELLOW],[24.5,34,WHITE],[18.5,35.4,WHITE],[20,36,RED],[18.4,38,RED]]){const q=at(a,b);pole([...q,.02],[q[0],q[1],.1],.006,.006,PALE,4);put(ball(.03,8),c,47,q[0],q[1],.11)}
+  const o=at(21.9,34);for(let i=0;i<2;i++)put(ring(.14+i*.03,.009,28),RED,47,o[0],o[1],.032);
+  say('HIDDEN BASE?',.62,18.4,33.3,'#f4e9d0','#99423a');say('SICILY',.36,13.9,37.65);say('NORTH AFRICA',1,6,33.2);say('CRETE',.34,25,34.45,'#e8f0ee','#5f8fa0')
 }
 /* the rooms in the island */
 const IX=(ISL.x0+ISL.x1)/2;
@@ -731,7 +732,7 @@ function rack(w,h,ry,x,y,z,o={}){ // a cabinet of dials, switches and small ligh
 }
 function isleRooms(){
   const {x0,x1,z1}=ISL,y=P.fly,y1=P.isle[0],y2=P.isle[1];
-  // on the deck, the war room: a chart of the ocean on the wall, and another one on the table with small wooden ships to push about
+  // on the deck, the war room: a chart of the sea round Sicily on the wall, and another one on the table with small wooden ships to push about
   sheet(lines(2.1,z1-.16,1.6),lines(x0+.16,x1-.16,1.6),(z,x,off)=>[x,y+.05-off,z],{t:.04,c:FLOOR});
   tilt(IX,y+1.62,z1-.25,0,PI,0,()=>chart(4.9,2.5,1));
   tilt(IX,y,9.6,0,0,0,()=>{
@@ -1234,18 +1235,31 @@ const onSub=(x,y,z)=>{const v=new T.Vector3(x,y,z).applyMatrix4(subM);return w3(
 api.onSub=onSub;
 api.fromBoat=(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(boatI.clone().invert()).applyMatrix4(worldM); // the flying boat, once she is made
 api.fromSub=(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(subM).applyMatrix4(worldM);
+// a page out of a school book, held up by the ice cream machine, and the spoon that a child left there. It faces -z
+function spoonNote(k){
+  k.add(new T.BoxGeometry(.3,.38,.012),'#f6edcf',.35,k.m(-.08,.2,.09,.3),0);
+  for(let i=0;i<6;i++)k.add(new T.BoxGeometry(i==5?.1:.22,.012,.006),'#4a6a9a',0,k.m(-.08+(i==5?.05:0),.32-i*.045,.043+(5-i)*.0135,.3),0);
+  k.add(new T.BoxGeometry(.035,.012,.24),'#e6eef0',.3,k.m(.17,.03,.02,0,.2),2);
+  k.add(new T.SphereGeometry(.062,14,8).scale(.8,.3,1.15),'#e6eef0',.3,k.m(.14,.035,-.13),2);
+  k.lamps.push([0,.25,-.1,'#ffd27a',1.1])
+}
 PLACES.list.wreck={
-  name:'The Cold Comfort',sub:'An aircraft carrier. Everyone got off, even the cat',
+  name:'The Cold Comfort',sub:'An aircraft carrier, lost in 1943',
   r:84,h:44,at:P.at,ry:P.ry,
   own:1,           // she shapes her own ground and is drawn by game/carrier.js
   ground,reach:P.reach,
   mk(){},
   finds:[
-    {at:w3(IX+1.2,P.isle[1]+1.5,9.6),name:'Captain\'s log, last page',txt:'"All 1,204 of us are in the boats, and the cat. Nobody hurt. One man went back for his hat. I have told the crew she will make somebody a fine reef one day."'},
-    {at:w3(2.4,P.crew+1.5,34.8),name:'Notice by the ice cream machine',txt:'"One scoop each. This means you, Commander. The machine is the most important thing on this ship, and the enemy must never learn of it."'},
-    {at:w3(4.8,P.crew+1.6,-42.4),name:'Ready room blackboard',txt:'"Today: clear skies, light wind. Tomorrow: clear skies, light wind. Whoever keeps drawing the cat in a flying helmet, please do not stop."'},
-    {at:onSub(-.6,.6,8.6),name:'Submarine log',txt:'"Came alongside at 1400 to ask for ice cream. Bumped her. Terribly sorry. They sent some over anyway."'},
-    {at:w3(IX,P.isle[0]+1.5,12.2),name:'Radio slip',txt:'"Strange hum on all channels again, from the south-east, very deep. Reported it. Was told it is whales. It is not whales. Whales do not keep time."'}
+    // n: the number a find is saved under. 0 was the bridge's old logbook, which no longer fits the story, so it stays unused
+    {n:1,at:w3(2.4,P.crew+1.5,34.8),name:'Notice by the ice cream machine',txt:'"One scoop each. This means you, Commander. The machine is the most important thing on this ship, and the enemy must never learn of it."'},
+    {n:2,at:w3(4.8,P.crew+1.6,-42.4),name:'Ready room blackboard',txt:'"Today: clear skies, light wind. Tomorrow: clear skies, light wind. Whoever keeps drawing the cat in a flying helmet, please do not stop."'},
+    {n:3,at:onSub(-.6,.6,8.6),name:'Submarine log',txt:'"We heard the humming from forty miles away. It never stops, so we can\'t lose them. The planes come at midnight, and so do we. Nobody is singing tonight."'},
+    {n:4,at:w3(IX,P.isle[0]+1.5,12.2),name:'Radio slip',txt:'"Strange hum on all channels again, from the south, very deep. Reported it. The admiral says it is a hidden submarine base. It is not a base. A base does not keep time."'},
+    // PAM reads these two: the same words are in js/lines.js (fleetlog, fleetdot)
+    {n:5,log:2,loose:1,still:1,lie:()=>worldM,mk:spoonNote,at:w3(4.2,P.crew+.985,35.84),name:'Dot\'s note',
+      txt:'"Dad says the music comes from the bottom of the sea. Mum says to be quiet in here, because people died. So I was quiet. They had an ice cream machine. I left them my spoon."'},
+    {n:6,log:1,loose:1,still:1,lie:()=>worldM,mk:LORE.book,at:w3(IX+2.25,P.isle[1]+1.09,8.72),name:'The admiral\'s log',
+      txt:'"Had the thing brought to me at last. The men can\'t sleep for the humming. I\'ve ordered it locked in the cold room, away from everyone. If we can hear it through four decks of steel, I\'d like to know who else can."'}
   ]
 };
 return api})();

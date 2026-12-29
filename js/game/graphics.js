@@ -13,7 +13,13 @@ sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun
 Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:10,far:260});
 scene.add(hemi,sun,sun.target);
 
-const U={uT:{value:0},uWide:{value:1},uFine:{value:.06},uLeaf:{value:30},uTri:{value:3},uThin:{value:new T.Vector3(14,1,0)},uSun:{value:1},uGlow:{value:.3},uWild:{value:.3},uCab:{value:1},uRoom:{value:0},uHome:{value:0},uSubM:{value:new T.Matrix4},uSubR:{value:new T.Vector3(.001,.001,.001)},uC:{value:new T.Vector3},uDay:{value:1},uFade:{value:new T.Vector2(9,26)},uFog:{value:new T.Color()},uTop:{value:new T.Color()},uDeep:{value:new T.Color()}};
+/* Near a big landmark the water is clear for hundreds of metres, so you can see all of it. But only the water round the landmark: what
+   lies beyond, your base on the other side of the map too, fades as it does anywhere else. uClear: its middle, how far it is all clear and
+   where that ends. uMurk: how many times thicker the water is out there; 1 where no landmark is near. Set in wilds.js, every frame */
+const MURK=`uniform vec4 uClear;uniform float uMurk;
+float murk(vec3 p){return uMurk>1.?mix(1.,uMurk,smoothstep(uClear.z,uClear.w,distance(p.xz,uClear.xy))):1.;}
+`;
+const U={uClear:{value:new T.Vector4(0,0,1,2)},uMurk:{value:1},uT:{value:0},uWide:{value:1},uFine:{value:.06},uLeaf:{value:30},uTri:{value:3},uThin:{value:new T.Vector3(14,1,0)},uSun:{value:1},uGlow:{value:.3},uWild:{value:.3},uCab:{value:1},uRoom:{value:0},uHome:{value:0},uSubM:{value:new T.Matrix4},uSubR:{value:new T.Vector3(.001,.001,.001)},uC:{value:new T.Vector3},uDay:{value:1},uFade:{value:new T.Vector2(9,26)},uFog:{value:new T.Color()},uTop:{value:new T.Color()},uDeep:{value:new T.Color()}};
 /* ---------- The light in the water ---------- */
 // One small picture of soft blotches says where the waves let the sun through. The beams in the water, the pools of light
 // on the sea floor and the glitter overhead all read it, so they line up and drift together.
@@ -50,7 +56,7 @@ const VSH=`attribute vec3 mk;flat varying vec3 vMk;varying vec3 vW,vO,vNo;varyin
 `;
 // Is any part of a color broken? Looks at the raw bits: graphics drivers may throw away isnan() and comparisons that do the same job
 const BROKEN='bool broken(vec3 c){return any(equal(floatBitsToUint(c)&uvec3(0x7f800000u),uvec3(0x7f800000u)));}\n';
-const FSH=BROKEN+SEA+`flat varying vec3 vMk;varying vec3 vW,vO,vNo;varying vec2 vU;varying float vUp;uniform float uDay,uFine;uniform vec2 uFade;uniform int uTri;
+const FSH=BROKEN+MURK+SEA+`flat varying vec3 vMk;varying vec3 vW,vO,vNo;varying vec2 vU;varying float vUp;uniform float uDay,uFine;uniform vec2 uFade;uniform int uTri;
 // how much of vO, vW and vU one dot on the screen covers. Worked out once at the start: asking for it inside an if makes Windows run every branch
 vec3 dotO,dotW;vec2 dotU;
 ${CA}
@@ -357,7 +363,7 @@ function wet(m,o={}){
   const leafy=!!o.sway&&list.includes(26);
   const key='wet'+JSON.stringify(sway?{...rest,sway:1}:rest);
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{uBeam,uTop:U.uTop,uDeep:U.uDeep,uSway,uSwim,uLeaf:U.uLeaf,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uThin:U.uThin,uFine:U.uFine,uTri:U.uTri,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:wild?U.uWild:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uHome:U.uHome,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
+    Object.assign(s.uniforms,{uClear:U.uClear,uMurk:U.uMurk,uBeam,uTop:U.uTop,uDeep:U.uDeep,uSway,uSwim,uLeaf:U.uLeaf,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uThin:U.uThin,uFine:U.uFine,uTri:U.uTri,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:wild?U.uWild:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uHome:U.uHome,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
     s.vertexShader=(o.sway?'uniform float uSway;\n':'')+(leafy?'uniform float uLeaf;\n':'')+(o.swim?'attribute vec3 fi;\n':'')+(o.crab?CRAB[0]:'')+(o.whale?'attribute vec3 wv;uniform vec2 uSwim;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC,uThin;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
         vMk=vec3(mk.x,mk.y,floor(mk.z*50.+.5)/50.);vU=uv;vO=position;vNo=objectNormal;vec3 nq=objectNormal;float ph=position.x*.4;
         #ifdef USE_INSTANCING
@@ -425,7 +431,7 @@ function wet(m,o={}){
      // Out in the air (uSun is almost 0 there) it is plain haze
      .replace('#include <fog_fragment>',`
       #ifdef USE_FOG
-      {vec3 v=vW-cameraPosition;float d=length(v),f=1.-exp(-fogDensity*fogDensity*d*d),wet=step(.02,uSun);
+      {vec3 v=vW-cameraPosition;float d=length(v),g=fogDensity*d*murk(vW),f=1.-exp(-g*g),wet=step(.02,uSun);
       gl_FragColor.rgb*=exp(-max(d-12.,0.)*wet*vec3(.009,.0015,.0005));
       gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,haze(fogColor,v/max(d,.01)),wet),f);}
       #endif`)
@@ -442,12 +448,24 @@ function wet(m,o={}){
   };
   m.customProgramCacheKey=()=>key;return m;
 }
+// the same for glass, signs and screens, which have the plain haze of three.js
+function murky(m){
+  const was=m.onBeforeCompile;
+  m.onBeforeCompile=(s,g)=>{
+    was.call(m,s,g);
+    Object.assign(s.uniforms,{uClear:U.uClear,uMurk:U.uMurk});
+    s.vertexShader=MURK+s.vertexShader.replace('#include <fog_vertex>',`#include <fog_vertex>
+      vFogDepth*=murk(cameraPosition+mvPosition.xyz*mat3(viewMatrix));`)
+  };
+  m.customProgramCacheKey=()=>'murky';
+  return m
+}
 const std=o=>new T.MeshStandardMaterial({vertexColors:true,...o});
 // one field of grass, drawn from two pictures of the ground: a fine one close by, a coarse one beyond
 const PASTURE_W=coarse?120:220;
 const [mPasture,mPastureFar]=[0,1].map(far=>wet(std({side:T.DoubleSide,envMapIntensity:.18}),{carpet:PASTURE_W,thin:1,far}));
 const mHull=wet(std()),mRock=wet(std({envMapIntensity:.4}),{wild:1}),mFern=wet(std({side:T.DoubleSide,envMapIntensity:.25}),{carpet:coarse?24:38,fern:1,wild:1}),mBeast=wet(std({envMapIntensity:.6}),{kinds:'shelled'}),mWave=wet(std({envMapIntensity:.6}),{wave:1}),mCrab=wet(std({envMapIntensity:.6}),{crab:1}),mWhale=wet(std({envMapIntensity:.6}),{whale:1}),mDolphin=wet(std({envMapIntensity:.6}),{whale:4.7}),mShark=wet(std({envMapIntensity:.6}),{whale:4.3,side:1}),mEel=wet(std({envMapIntensity:.4}),{eel:1}),mShell=wet(std({envMapIntensity:.3}),{carpet:coarse?20:26,inv:1,wild:1}),mAnem=wet(std({envMapIntensity:.3}),{sway:.16,wild:1}),mKelp=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.012,fade:1,wild:1}),mFarm=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.004,wild:1}),mFish=wet(std({envMapIntensity:.7}),{swim:1}),mFlap=wet(std({envMapIntensity:.5}),{flap:1.4});
-const mGlass=new T.MeshStandardMaterial({color:0x8fe3ee,transparent:true,opacity:.17,roughness:.04,metalness:.25,envMapIntensity:2.4,depthWrite:false,side:T.DoubleSide});
+const mGlass=murky(new T.MeshStandardMaterial({color:0x8fe3ee,transparent:true,opacity:.17,roughness:.04,metalness:.25,envMapIntensity:2.4,depthWrite:false,side:T.DoubleSide}));
 // soft underwater reflections
 {const s=new T.Scene,m=new T.Mesh(new T.SphereGeometry(50,32,20),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=mix(vec3(.09,.42,.5),vec3(.75,1.25,1.25),smoothstep(0.,.9,n.y));c=mix(c,vec3(.42,.42,.3),smoothstep(-.05,-.5,n.y));c+=vec3(3.,2.9,2.4)*smoothstep(.93,1.,dot(n,normalize(vec3(.4,.85,.3))));gl_FragColor=vec4(c,1.);}'}));s.add(m);const g=new T.PMREMGenerator(gl);scene.environment=g.fromScene(s,.03).texture;g.dispose()}
 
@@ -561,14 +579,14 @@ function paintedSign(s){
     const t=new T.CanvasTexture(c);
     t.colorSpace=T.SRGBColorSpace;
     t.anisotropy=4;
-    e=signTex[s.paint.name]=new T.MeshBasicMaterial({map:t,transparent:true});
+    e=signTex[s.paint.name]=murky(new T.MeshBasicMaterial({map:t,transparent:true}));
     if(document.fonts)document.fonts.load('700 46px Saira').then(()=>{p();t.needsUpdate=true}).catch(()=>{})
   }
   const m=new T.Mesh(new T.PlaneGeometry(s.w,s.w*s.H/s.W),e);
   m.applyMatrix4(s.m);
   return m
 }
-function signMesh(s){if(s.paint)return paintedSign(s);const key=s.t+s.c+s.bg;let e=signTex[key];if(!e){const c=document.createElement('canvas');c.height=96;const x=c.getContext('2d'),f='700 62px Saira,"Arial Narrow",Arial,sans-serif';x.font=f;c.width=Math.ceil(x.measureText(s.t).width+56);const p=()=>{x.fillStyle=s.bg;x.beginPath();x.roundRect?x.roundRect(0,0,c.width,96,18):x.rect(0,0,c.width,96);x.fill();x.fillStyle=s.c;x.font=f;x.textBaseline='middle';x.textAlign='center';x.fillText(s.t,c.width/2,51)};p();const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;e=signTex[key]={m:new T.MeshBasicMaterial({map:t,transparent:true}),a:96/c.width};if(document.fonts)document.fonts.load(f).then(()=>{p();t.needsUpdate=true}).catch(()=>{})}
+function signMesh(s){if(s.paint)return paintedSign(s);const key=s.t+s.c+s.bg;let e=signTex[key];if(!e){const c=document.createElement('canvas');c.height=96;const x=c.getContext('2d'),f='700 62px Saira,"Arial Narrow",Arial,sans-serif';x.font=f;c.width=Math.ceil(x.measureText(s.t).width+56);const p=()=>{x.fillStyle=s.bg;x.beginPath();x.roundRect?x.roundRect(0,0,c.width,96,18):x.rect(0,0,c.width,96);x.fill();x.fillStyle=s.c;x.font=f;x.textBaseline='middle';x.textAlign='center';x.fillText(s.t,c.width/2,51)};p();const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;e=signTex[key]={m:murky(new T.MeshBasicMaterial({map:t,transparent:true})),a:96/c.width};if(document.fonts)document.fonts.load(f).then(()=>{p();t.needsUpdate=true}).catch(()=>{})}
   const m=new T.Mesh(new T.PlaneGeometry(s.w,s.w*e.a),e.m);m.applyMatrix4(s.m);return m}
 const bakeKit=k=>({a:k.geo(),b:k.B.p.length?k.geo(k.B):null,g:k.glass(),h:k.lamps.length?haloGeo(k.lamps):null,s:k.signs});
 const far=[];

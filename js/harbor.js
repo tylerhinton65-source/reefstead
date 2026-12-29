@@ -32,7 +32,7 @@ const guest={solids:new Map,lamps:[],plants:[],paved:[],domes:[]};
 const at=(a,r)=>[S(a)*r,C(a)*r],wrap=a=>((a+PI)%TAU+TAU)%TAU-PI;
 
 /* ---------- the ground ---------- */
-const REACH=290;
+const REACH=330;
 const soft=(x,z,k=0)=>n3(x,k*7.3,z);
 function ground(x,z,h){
   const[a,b]=toLocal(x,z),d=Math.hypot(a,b);
@@ -43,6 +43,7 @@ function ground(x,z,h){
   const hill=t+5.8*ss(80,83.5,d)+5.8*ss(96,100,b<0?d-4*(1-ss(PLAN.hall+1,PLAN.hall+6,Math.abs(a))):d)+(1+lumps*2)*ss(101,110,d);
   const shore=t+lumps*ss(64,74,d)-9*ss(63,86,d)-12*ss(84,175,b)*(1-back);
   t=mix(shore,hill,back);
+  if(b<-40&&api.land)t=api.land.land(a,b,t,d);
   if(a>0&&th>PLAN.sheds[0]-.03&&th<PLAN.sheds[1]+.03&&d<78)t=Math.min(t,mix(-1.6,5.6,ss(44,74,d)));
   const chan=-13*ss(55,175,b)+lumps*.6;
   if(b>0)t=mix(t,chan,1-ss(17,26+6*ss(80,150,b),Math.abs(a)));
@@ -50,28 +51,30 @@ function ground(x,z,h){
   // the rock the lighthouse stands on
   const q=Math.hypot(a-PLAN.tower[0],b-PLAN.tower[1]);
   t=mix(Math.max(t,6.4),t,ss(13,25,q+lumps*2));
-  const f=ss(-.3,.6,b/(d||1)),e=mix(116,150,f),out=mix(200,REACH-3,f);
+  const f=ss(-.3,.6,b/(d||1)),e=mix(api.land?240:116,150,f),out=mix(api.land?REACH-3:200,287,f);
   return mix(PLAN.y+t,h,ss(e,out,d))
 }
 const far=(x,z)=>Math.hypot(x-PLAN.at[0],z-PLAN.at[1]);
 // clear warm water, 1 in the harbor and 0 out at sea
 const calm=(x,z)=>{const d=far(x,z);return d>370?0:1-ss(190,370,d)};
 // how pale the sand is
-const tint=(x,z)=>{const d=far(x,z);return d>250?0:1-ss(130,250,d)};
+const tint=(x,z)=>{const d=far(x,z);return d>320?0:1-(api.land?ss(200,320,d):ss(130,250,d))};
 const near=(x,z,r=0)=>far(x,z)<PLAN.r+r;
 // what stands or lies here, so nothing wild grows in it
-const street=(x,z)=>{const d=far(x,z);if(d>124)return false;if(d<109)return true;const[a,b]=toLocal(x,z);return b>60&&Math.abs(a)<60};
+const street=(x,z)=>{const d=far(x,z);if(d>252)return false;if(d<109)return true;const[a,b]=toLocal(x,z);if(api.land&&api.land.clear(a,b))return true;return d<124&&b>60&&Math.abs(a)<60};
 // how much grass wants to grow: some on the floor of the basin and out in the channel, none in the streets. -1: no say
 function lush(x,z){
   const d=far(x,z);
-  if(d>190)return-1;
+  if(d>252)return-1;
   const[a,b]=toLocal(x,z);
+  if(api.land&&api.land.clear(a,b))return api.land.lush(a,b);
+  if(d>190)return-1;
   if(d>112)return b>30?.55*ss(.5,.74,soft(a*.06+4,b*.06,5)):-1;
   if(d>43&&!(b>40&&Math.abs(a)<17))return 0;
   return ss(.44,.66,soft(a*.09+4,b*.09,5)*.7+soft(a*.24,b*.24,6)*.3)*.7*ss(0,3,43-d+(b>40?60:0))
 }
 function solid(x,y,z){
-  if(Math.abs(x-PLAN.at[0])>124||Math.abs(z-PLAN.at[1])>124)return null;
+  if(Math.abs(x-PLAN.at[0])>256||Math.abs(z-PLAN.at[1])>256)return null;
   const[a,b]=toLocal(x,z);
   return K.feel(guest.solids,a,y-PLAN.y,b)?api.site:null
 }
@@ -564,7 +567,7 @@ function mole(P,w=7.4){
 /* ---------- what grows ---------- */
 const PINKS=['#ff7fa6','#ff8a5c','#ffc04d','#b98cff','#5fd0e6','#ff5f8a','#f2e07a'],GREENS=['#7fa84a','#5f8f4a','#a3b352'];
 const bed0=(a,b)=>{const[x,z]=toWorld(a,b);return ground(x,z,0)-PLAN.y};
-function sprig(x,y,z,r,q,s=1){const c=PINKS[r*70%7|0],t=q*13%1;const[kd,m]=t<.2?['stag',.6+r]:t<.36?['fanc',.8+r*1.3]:t<.5?['anem',1.2+r*1.4]:t<.66?['frill',1.1+r*1.4]:t<.76?['tubes',1.1+r]:t<.9?['fern',1.1+r*1.2]:['barrel',.8+r];grow(kd,x,y,z,m*s,kd=='fern'?GREENS[r*60%3|0]:c);guest.plants.at(-1).wild=1}
+function sprig(x,y,z,r,q,s=1){const c=PINKS[r*70%7|0],t=q*13%1;const[kd,m]=t<.2?['stag',.6+r]:t<.36?['fanc',.8+r*1.3]:t<.5?['anem',1.2+r*1.4]:t<.66?['frill',1.1+r*1.4]:t<.76?['tubes',1.1+r]:t<.9?['fern',1.1+r*1.2]:['barrel',.8+r];grow(kd,x,y,z,m*s,kd=='fern'?GREENS[r*60%3|0]:c).wild=1}
 function growth(){
   const n=small?.4:1;
   // along the foot of the quay, on the floor of the basin, on the rocks by the moles
@@ -605,7 +608,7 @@ function*parts(low){
   growth();
   api.made=true
 }
-const api={PLAN,ground,calm,tint,near,street,lush,solid,parts,toWorld,toLocal,guest,lamps:guest.lamps,plants:guest.plants,more:[],made:false,site:null,
+const api={PLAN,ground,calm,tint,near,street,lush,solid,parts,toWorld,toLocal,guest,lamps:guest.lamps,plants:guest.plants,more:[],land:null,made:false,site:null,
   SHOPS,HOMES,HOUSES,HALL,
   kit:{STONE,PALE,SAND,PLASTER,CLAY,SKY,ROSE,OCHRE,WET,at,spot,wrap,roof,dome,amphora,amphorae,crate,sack,coil,fishy,pot,bed0,sprig}};
 // a spot in the harbor's space, measured from the ground under its middle, as finds want it

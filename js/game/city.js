@@ -35,9 +35,11 @@ function why(t,x,z,skip){
   if(!d.vent&&VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<d.r+3))return'Leave the hot vent clear';
   if(d.node&&MINES.bad(x,z))return MINES.bad(x,z);
   if(Math.hypot(x,z)>WILDS.EDGE-20)return'Too close to the edge of the sea';
+  if(NOOKS.taken(x,z,d.r))return'Somebody left something here. Try a little further away';
   if(s.slope>5.5)return'Too steep here';
   if(feetL.some(b=>b.sq?offCell(b.x,b.z,x,z)<d.r+.3:Math.hypot(b.x-x,b.z-z)<d.r+b.r))return'Too close to your base';
   if(VEIL.no(x,z,d.r))return VEIL.no(x,z,d.r);
+  if(HARBOR.street(x,z))return'Too close to '+TYPES.harbor.name;
   for(const b of[...city.b,...PLACES.sites])if(b!=skip&&Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+d.r+.6)return'Too close to the '+TYPES[b.t].name.toLowerCase();
   for(const l of city.l)if(l.a!=skip&&l.b!=skip)for(const q of l.pts)if(Math.hypot(q.x-x,q.z-z)<d.r+1)return'A monorail track runs through here';
   return''
