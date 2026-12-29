@@ -363,7 +363,7 @@ const want=()=>{const w=on()&&now().want;return[].concat(typeof w=='function'?w(
 const wants=k=>want().includes(k);
 const shelf=()=>{const w=want()[0];return w?Object.keys(TABS).find(k=>TABS[k].indexOf(w)>0):''};
 // where to go, for the heading strip and the maps
-const signal=()=>!on()?null:id=='signal'||id=='relic'||id=='back'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&podB()?podB():null;
+const signal=()=>!on()?null:id=='signal'||id=='relic'||id=='back'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&!TECH.target()&&podB()?podB():null;
 const sign=()=>id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':'Strange signal';
 
 /* ---- saves: `gd` is only there while there are steps left ---- */
