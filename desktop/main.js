@@ -65,6 +65,14 @@ async function play(){
 app.whenReady().then(()=>{
   Menu.setApplicationMenu(null);
   session.defaultSession.setPermissionRequestHandler((w,p,cb)=>cb(p==='pointerLock'||p==='fullscreen'||p==='screen-wake-lock'));
+  // films, pictures and reports go straight to the downloads. A "Save as" window would wait for someone who may be asleep
+  session.defaultSession.on('will-download',(e,item)=>{
+    const dir=app.getPath('downloads'),{name,ext}=path.parse(path.basename(item.getFilename())||'Oceanova');
+    let f=path.join(dir,name+ext);
+    for(let n=2;fs.existsSync(f);n++)f=path.join(dir,`${name} (${n})${ext}`);
+    item.setSavePath(f);
+    item.once('done',(e,how)=>log(`saved ${path.basename(f)}: ${how}`))
+  });
   win=new BrowserWindow({width:1600,height:900,minWidth:800,minHeight:560,backgroundColor:'#0b3a4a',title:'Oceanova',show:false,icon:path.join(__dirname,'icon.ico'),webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
   win.once('ready-to-show',()=>{win.maximize();win.show()});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));

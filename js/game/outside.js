@@ -13,7 +13,7 @@ const uNight={value:0},uBright={value:1};
 let art=null;
 const blank=new T.DataTexture(new Uint8Array([20,40,50,255]),1,1);
 blank.needsUpdate=true;
-const mScreen=new T.ShaderMaterial({
+const mScreen=murky(new T.ShaderMaterial({
   fog:true,
   uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),map:{value:blank},uT:U.uT,uB:uBright},
   vertexShader:`attribute vec2 ad;varying vec2 v;flat varying vec2 a;
@@ -47,7 +47,7 @@ const mScreen=new T.ShaderMaterial({
   #include <colorspace_fragment>
   #include <fog_fragment>
   }`
-});
+}));
 function picture(){
   if(art)return;
   art=new T.CanvasTexture(ADS.draw(coarse?1:2));
