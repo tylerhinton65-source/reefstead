@@ -292,6 +292,9 @@ A round map under the top bar while you swim or drive a sub, 115 m in each direc
 Tyler, Dec 28 2026: you should have to "explore to unlock" the map, "but have the UI tell you where to go when landmarks need to be found".
 - **Fog:** squares of 40 m clear up for good when you swim or drive near them (`WILDS.seen`, saved as `wl.seen` like before, so old saves keep what they explored). The home reef is always clear. The fog is two canvases, `murk` and a thin `mist`; a new square only wipes a round hole in both, so it costs next to nothing. The small map draws the same fog. What you explored since you last looked clears up while you watch (`old`, `fade`).
 - **What shows through the fog:** the next place to go (`CHART.next`: the guide's signal, else `TECH.signal` with the name from `sign` in `PACKS`, which must not say what is there), your home, boat and subs, and after Outpost 7 a ? for the places that are not part of the trail. Landmarks whose turn has not come get no ? (`later`), and Atlantis none while `ATLANTIS.hid`.
+- **Landmarks you found** have a round badge with their own small picture (`js/mappics.js`, `MAPPICS.L`, one 24 by 24 drawing per id of `PLACES`). A new landmark needs a drawing there, or it gets a star and the smoke test complains. Tyler, Dec 28 2026: "make it easier to follow".
+- **Areas:** each has its name once (`spotOf`), at the widest open spot of its own colour that is in the picture, or not at all when it does not fit. Thin dark lines divide the areas. The list beside the map names only areas you have seen, with the ore they have most of (`WILDS.ores`) and far materials whose `at` in `HAULKIT.MATS` is that area; it says "something rare" until you know that material.
+- **The whole sea** leaves out rooms and common ore, and home is one house, so the badges stay readable.
 - **All dots of both maps** come from `CHART.marks`. `k` is the kind: `next home place far ore sub room`. Shapes match the heading strip. Names are placed one by one in the order of `RANK` and left out when there is no room; deposits lose theirs when zoomed out.
 - When the next place is outside the picture it waits on the rim with an arrow. The panel beside the map (`tell`) says how far and which way, or the current goal when nothing is calling.
 - **Dev mode** shows everything. "See it with fog" on top of the travel list (`CHART.fogged`) shows what a player would see.
@@ -799,6 +802,11 @@ Tyler, Dec 28 2026: the sand between home and the galleon was "a little bare", a
 - Eleven rock formations on fixed spots left and right of the straight way, about 30 m or more apart: stone piles with coral on top, leaning slabs, tall spires and two arches to swim through. `SPOTS` lists them, `build` makes one with its square. The most level of a few spots wins, off clearings, gardens, deposits, big finds and vents.
 - `LAWNS` are 18 patches of the home reef's grass, beside the formations and by themselves. `WILDS.lawn` adds them to `grass` in `wilds.js`, so the field and the green ground follow by themselves.
 - Clearings on the way stay open for bases on purpose. Heaviest spot measured: 3.4 million triangles on High, 2.5 on Medium, 1.6 on Low.
+
+### A coral of its own for each region (`js/game/newcorals.js`, `NEWCORALS`)
+Tyler, Dec 28 2026: "worth adding more coral types". Six shapes that did not exist yet (Claude's pick): bubble coral in the Long Sands, staircase coral in the Tall Kelp, toadstools in Turtle Meadows, elkhorn on Ember Ridge, spring coral with beads of light in the Quiet Deep, trumpets on Table Reefs. `MODELS` has the shapes, `HOME` which region has which, how big and in what colors.
+- About half of the plant squares have a group of three to six in one set of colors, sometimes with a big one in the middle. They keep off clearings, gardens, landmarks (`BLOOM.sites`), vents and lava.
+- The sea did not get fuller: as many whips, tube worms and sea pens went from `POOL` in `wilds.js`, and in the far coral gardens they took the places of older corals. On High a view changes by 3% at most.
 
 ## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome in `game/reef.js`, `game/drift.js`)
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.

@@ -201,6 +201,11 @@ body:has(#ltoast.on,#place.find.on) #goal{visibility:hidden}
 #wside small{display:block;font-size:13px;line-height:1.35;color:var(--soft)}
 #wside ul{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--line);display:grid;gap:5px;font-size:14px;line-height:1.2}
 #wside li{display:flex;align-items:center;gap:8px}
+#wside li[hidden]{display:none}
+#wside h4{margin:10px 0 0;padding:9px 0 0;border-top:1px solid var(--line);font-size:14px;line-height:1.2;font-weight:600;color:var(--gold)}
+#wside h4+ul{margin:0;padding:7px 0 0;border:0}
+#wside i{width:20px;height:20px;flex:none;border-radius:6px;box-shadow:inset 0 0 0 1.5px #ffffff40,0 0 0 1px #02141c}
+#wside li small{margin-top:1px}
 #wside canvas{position:static;width:20px;height:20px;flex:none}
 @media(max-aspect-ratio:3/2){
   #wmap:not(.go)>canvas{align-self:start;margin-top:84px;width:min(92vw,calc(100dvh - 380px))}
@@ -208,7 +213,7 @@ body:has(#ltoast.on,#place.find.on) #goal{visibility:hidden}
   #wside ul{grid-template-columns:1fr 1fr}
   #wmap.go #wside{display:none}
 }
-@media(max-height:480px){#wside ul{display:none}}
+@media(max-height:480px){#wside ul,#wside h4{display:none}}
 
 /* the elevator's panel: brushed steel, a dark display on top, a round button and an engraved label for each floor */
 /* Fill this room: two buttons side by side, each with its price */
