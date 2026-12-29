@@ -607,8 +607,9 @@ function settle(c,dt){
   }else if(!c.out&&(c.sure=(c.sure||0)-dt)<0){
     // something was put where they stand, or they ended up on a chair: they step off it
     c.sure=1+R();
-    const p=!canStand(c.p.x,c.p.z,c.p.y)&&standBy(c.p.x,c.p.z,c.p.y,.2,c.yaw);
-    if(p)c.legs=[{k:'walk',to:p}]
+    // straight to the nearest spot with room round it. Looking for a way from the seat itself often finds none, and they stood there for good
+    const p=!canStand(c.p.x,c.p.z,c.p.y)&&(step1(c.p)||standBy(c.p.x,c.p.z,c.p.y,.2,c.yaw));
+    if(p)c.legs=[{k:c.p.distanceTo(p)<1.5?'off':'walk',to:p}]
   }
   else if(c.mate&&s.pose=='stand')turnTo(c,Math.atan2(c.mate.p.x-c.p.x,c.mate.p.z-c.p.z),dt,2.5);
   else if(s.yaw!=null)turnTo(c,s.yaw,dt,4)
