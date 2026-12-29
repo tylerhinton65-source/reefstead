@@ -114,7 +114,9 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       'the workshop':[[-23.75,3.5,51],[-23.75,3.5,44],[-24,3.5,38]],'the brewery':[[23.75,3.5,51],[23.75,3.5,44],[22.6,3.5,39]],'the screw':[[-27,3.5,34],[-27,3.5,20],[-27,3.5,8]],'the seeds':[[27,3.5,20],[27,3.5,14.5],[22,4,12]],
       'the mountains':[[-44,3.5,-24],[-37.6,4,-24]],'the bath':[[44,3.5,-24],[37.6,4,-24]],'supper':[[-22.8,12.4,42],[-22.8,12.4,36],[-22,12.8,30]],'the perfume':[[22.8,12.4,42],[22.8,12.4,36],[22,12.8,30]],
       'the bedroom':[[-44,12.4,-22],[-38,12.4,-22],[-33,12.4,-22]],'the stars':[[44,12.4,-22],[38,12.4,-22],[33,12.4,-22]],'the seedlings':[[-23.5,21.4,32],[-23.5,21.4,24],[-23.5,21.6,18.4]],'the king':[[23.5,21.4,32],[23.5,21.4,24],[22,21.4,12]],
-      'the hanging room':[[25,30.4,-6.6],[18,30.4,-6.6],[10,30.4,-6.6]],'the cellar':[[17,-22,90],[17,-21.4,70],[17,-21,45]],'the well':[[0,5,26],[0,-12,26]],'the shaft':[[0,46,-5],[0,31,-5],[0,20,-5]]});
+      'the hanging room':[[25,30.4,-6.6],[18,30.4,-6.6],[10,30.4,-6.6]],'the cellar':[[17,-22,90],[17,-21.4,70],[17,-21,45]],'the well':[[0,5,26],[0,-12,26]],'the shaft':[[0,46,-5],[0,31,-5],[0,20,-5]],'the back door':[[0,3.4,-52],[0,3.4,-46],[0,3.4,-38]],'the hanging room in front':[[0,30.2,20],[0,30.2,15],[0,30.2,6]]});
+    // no door reaches into the vault of a room: then its wall would hang down into the opening
+    for(const d of A.HOLES)if(d.kind=='door')for(const r of Object.values(A.R))if(r.rise&&r.ax!=d.ax&&d.c>r.a&&d.c<r.b&&Math.abs(d.y-r.y)<.1&&[d.a,d.b].some(t=>Math.abs(Math.abs(t-r.c)-r.w)<.03)&&d.h>r.h-r.rise)shutOut.push('a door of '+r.id);
     for(const[n,p]of W)if(!swim(p))shutOut.push(n);
     for(const[n,p]of[['the back wall',[[5,-20,-80],[5,-20,-66]]],['the gate tower',[[9.6,-20,172],[9.6,-20,158]]],['the great arch',[[24,20,60],[12,20,50]]]])if(swim(p,110))thru.push(n);
     // the canal carries you all the way round, under every bridge, without a push from you; the reed halls and quiet corners are open; and you can swim out
