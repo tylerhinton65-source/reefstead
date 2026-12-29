@@ -44,6 +44,7 @@ function list(){
     const t=TYPES[b.t];
     add('place:'+b.t,'place',t.name,b.x,b.y+Math.min(t.h||8,16),b.z,Math.min(60,t.r+4))
   }
+  for(const b of NOOKS.marks(G.dev))add('nook:'+b.id,'place',b.n,b.x,b.y+9,b.z,30);
   return L
 }
 
