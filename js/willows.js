@@ -99,9 +99,9 @@ function shade(k,X,Y,Z,R,H,c,id,hi,air,glow=.62,kind){
   if(air){
     const it=nv;
     sheet(k,nu,it,(u,v)=>{
-      const a=u*TAU,w=mix(.02,.97,v),[r,e]=on(L,w),f=rib(-a),q=R*r*(.91+.09*f)*mix(.88,.95,ss(.7,1,v));
+      const a=u*TAU,w=mix(.02,.97,v),[r,e]=on(L,w),f=rib(a),q=R*r*(.91+.09*f)*mix(.88,.95,ss(.7,1,v));
       return[X+S(a)*q,Y+H*(e-.02-.13*ss(.8,1,w)*f),Z+C(a)*q]
-    },(u,v)=>ink.copy(own).lerp(pale,.35+.35*ss(0,.8,v)).multiplyScalar((.45+.4*v)*(.62+.38*ss(0,.5,rib(u*TAU)))),.42,24)
+    },(u,v)=>ink.copy(own).lerp(pale,.15+.25*ss(0,.8,v)).multiplyScalar(.85*(.45+.4*v)*(.62+.38*ss(0,.5,rib(u*TAU)))),.42,kind)
   }
   // ribs you can see from far, and a green star of leaves where the stem holds it
   if(big)for(let i=0;i<RIBS;i++){
@@ -156,11 +156,13 @@ function willow(k,m,hi){
   const L=lines(m),r0=thick(m),id=m.id,own=new T.Color(m.c),wood=m.plain?24:33;
   const bark=(v0,v1)=>(u,v)=>ink.copy(BARK).multiplyScalar(.62+.2*S(u*TAU*4+v*9+id)).lerp(own,.04+.22*mix(v0,v1,v));
   // three stems twisted into one, with roots that spread
-  const root=[L.trunk[0][0],L.trunk[0][1]-m.root,L.trunk[0][2]],T0=[root,...L.trunk];
+  // its top is round and closes a little above the fork, inside the limbs that start there
+  const root=[L.trunk[0][0],L.trunk[0][1]-m.root,L.trunk[0][2]],F=L.F,E=L.trunk[2],T0=[root,...L.trunk,F.map((v,e)=>v+(v-E[e])/Math.hypot(F[0]-E[0],F[1]-E[1],F[2]-E[2])*r0*3)];
   limb(k,T0,(v,a)=>{
-    const f=Math.max(0,1-v*1.6);
-    return r0*(1+.2*S(a*3+v*7+id)+1.5*f*f*f*(.55+.45*S(a*5+id)))*(1.05-.25*v)
-  },hi?24:12,hi?22:10,bark(0,.3),.1,wood);
+    v*=1.25;
+    const f=Math.max(0,1-v*1.6),o=Math.max(0,v-1)*4;
+    return r0*Math.sqrt(Math.max(.0004,1-o*o))*(1+.2*S(a*3+v*7+id)+1.5*f*f*f*(.55+.45*S(a*5+id)))*(1.05-.3*Math.min(1,v))
+  },hi?24:12,hi?35:15,bark(0,.38),.1,wood);
   for(const q of L.limbs)limb(k,q,(v,a)=>r0*mix(.62,.07,Math.pow(v,.7))*(1+.12*S(a*3+v*9)),hi?10:6,hi?24:9,bark(.3,1),.16,wood);
   for(const q of L.twigs)limb(k,q,v=>r0*mix(.2,.035,v),hi?6:4,hi?14:5,bark(.7,1),.22,wood);
   // paper lanterns in the crown
@@ -168,6 +170,8 @@ function willow(k,m,hi){
   m.lit=[];
   for(let i=0;i<n;i++){
     const q=L.twigs[(i*5+id)%L.twigs.length],p=on(q,.45+.5*hash(id,i+83)),R=(.2+.2*hash(id,i+93))*(.6+m.R*.09),cord=.3+hash(id,i+103)*m.h*.14;
+    // never two in one place
+    if(m.lit.some(l=>Math.hypot(p[0]-l[0],p[1]-cord-R*.9-l[1],p[2]-l[2])<(R+l[3])*1.15))continue;
     lantern(k,p[0],p[1],p[2],R,m.lamp||'#ffae42',i+id,hi,cord,.95,m.plain&&24);
     m.lit.push([p[0],p[1]-cord-R*.9,p[2],R])
   }
