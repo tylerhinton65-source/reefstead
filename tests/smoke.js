@@ -76,7 +76,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     h=walk([0,L.y0+e,-58],[[0,-48],[0,-35],[0,-22],[0,-10]]);want(h>4,'over the bridges to the heart: '+h);
     D.p.copy(BELOW.world(48,-1,8));D.v.set(0,0,0);for(let i=0;i<60;i++)F.step(1/30);want(Math.abs(D.p.y-O.y-.12)<.2,'not afloat: '+(D.p.y-O.y));keys.Space=true;for(let i=0;i<40;i++)F.step(1/30);keys.Space=false;for(let i=0;i<20;i++)F.step(1/30);want(BELOW.foot,'could not climb out of the canal');
     want(lights()==n0,'the number of lights changed');h=walk([0,L.up.y+e,L.up.z+12],[[0,L.up.z+8.6]]);want(!BELOW.open(D.p),'the water in the arch does not lead back: '+h);
-    F.step(1/30);want(!BELOW.deep&&!BELOW.g.visible,'still drawn from outside');F.load(was);if(wrong.length)throw Error(wrong.join('; '));return{fail:0}`);
+    F.step(1/30);want(!BELOW.deep&&!BELOW.g.visible,'still drawn from outside');F.load(was);BELOW.drop();if(wrong.length)throw Error(wrong.join('; '));return{fail:0}`);
   await run('atlantis walls',`const was=F.dump(),A=ATLANTIS,P=A.PLAN,keep=b=>{const[X,Z]=A.toWorld(b[0],b[1]);D.on=true;D.in=false;D.boat=false;D.p.set(X,P.y+b[2]+4,Z);D.v.set(0,0,0);F.G.air=99};
     for(let i=0;i<4000&&!RUINS.made;i++){keep(P.palace);F.step(1/30)}
     let bad=0,near=99;for(const b of[P.palace,P.library])for(let i=0;i<400;i++){keep(b);F.step(1/20);if(i>60)for(const q of[...SWIMMERS.pod.L,...SWIMMERS.sharks])if(q.on){near=Math.min(near,q.p.distanceTo(D.p));if(A.solid(q.p.x,q.p.y,q.p.z))bad++}}

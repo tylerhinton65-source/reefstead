@@ -411,6 +411,16 @@ api.step=(dt,t)=>{
     if(!told){told=true;placeCard({region:{name:'The city below',sub:'It goes a long way down'}})}
   }
 };
+// give its memory back: it is made anew the next time
+api.drop=()=>{
+  g.traverse(o=>o.geometry&&o.geometry.dispose());
+  g.clear();
+  pieces.length=spin.length=0;
+  cells.clear();
+  rt.dispose();
+  water=halos=work=null;
+  made=deep=api.now=api.air=api.out=false
+};
 // dev travel: on the balcony, just out of the water
 api.go=()=>{
   api.now=true;

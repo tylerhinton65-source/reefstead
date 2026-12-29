@@ -180,6 +180,7 @@ const bridge=(a,w)=>Math.abs(S(a*2))<w;
 const STAIRS=[[PI-.62,.24,1],[PI+.62,.24,-1],[.62,.24,1],[-.62,.24,-1]];
 const G0=.17; // half of the gap between two blocks of the inner ring
 function*parts(low){
+  lamps.length=floors.length=0;guest.solids.clear();spare.solids.clear();
   const out=[];let k;
   const open=(n,at,r,lod)=>{k=new MODELS.Kit;out.push({n,kit:k,at,r,lod});return k};
   // f twice: with its detail for nearby, and plain for afar. A phone only gets the plain one
