@@ -608,13 +608,13 @@ function settle(c,dt){
     c.speed=.6
   }
   if(s.q&&base.it.includes(s.q)){
-    const q=s.q,l=.93,[x,y,z]=ITEMS[q.t].beds[s.b],co=Math.cos(q.r),si=Math.sin(q.r);
+    const q=s.q,l=.93,[x,y,z,ry=0]=ITEMS[q.t].beds[s.b],co=Math.cos(q.r),si=Math.sin(q.r);
     // where they get up again, whatever calls them
     if(!c.back)c.back=c.p.clone();
     v0.set(q.x+x*co+z*si,q.y+y,q.z-x*si+z*co);
     if(c.p.distanceTo(v0)>3)c.p.copy(v0);
     c.p.lerp(v0,Math.min(1,dt*6));
-    turnTo(c,q.r,dt,8);
+    turnTo(c,q.r+ry,dt,8); // ry: in a bed along the wall they lie across the piece
     c.lying=l
   }else if(s.q){
     c.spot={pose:'floor'};

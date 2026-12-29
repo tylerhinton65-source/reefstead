@@ -9,7 +9,7 @@ const GROUPS=[
   ['life','Power and air','power','farm'],
   ['dig','Mining','mine'],
   ['town','For your people','bell','town','wash','fun'],
-  ['home','Furniture','home','sleep','cook','plants','decor','store'],
+  ['home','Furniture','home','round','sleep','cook','plants','decor','store'],
   ['out','Outside','out','show','monu'],
   ['travel','Travel','travel'],
   ['tools','Tools','tools']
@@ -33,7 +33,8 @@ const CATALOG=(()=>{
 const last={}; // the short list you had open in each big tab
 let find='';
 // other words people may type
-const ALSO={domeM:'house room round',domeS:'house room round bedroom',domeL:'house room round glass big',domeF:'food grow round',roomS:'house',roomM:'house',roomL:'house',grand:'skyline glass',round:'skyscraper skyline',long:'skyscraper skyline',wide:'skyscraper skyline terrace',oval:'skyscraper skyline homes flats balcony',twist:'skyscraper skyline',spire:'skyscraper skyline',lift:'lift',hatch:'door',bulkhead:'door',
+const ALSO={csofa:'couch round',clong:'couch round',cbench:'seat round',cshelf:'shelf books round',clow:'shelf books round',ckitch:'round cook',cisl:'round stools island',cdesk:'round computer',cbed:'round sleep',cnook:'round sleep',cward:'round closet locker',ctv:'round screen',cplant:'round flowers',cbooth:'round eat table seat',
+  domeM:'house room round',domeS:'house room round bedroom',domeL:'house room round glass big',domeF:'food grow round',roomS:'house',roomM:'house',roomL:'house',grand:'skyline glass',round:'skyscraper skyline',long:'skyscraper skyline',wide:'skyscraper skyline terrace',oval:'skyscraper skyline homes flats balcony',twist:'skyscraper skyline',spire:'skyscraper skyline',lift:'lift',hatch:'door',bulkhead:'door',
   turbine:'electricity',solar:'electricity',solarbig:'electricity panels',geo:'electricity vent heat lava volcano',battery:'electricity storage',batbig:'electricity storage',pylon:'electricity cable',oxygen:'air',filter:'drink',farmdome:'food grow',bigdome:'food grow',bedgrow:'food',plot:'food',fishfarm:'food',
   everin:'light relic atlantis',everout:'light street relic atlantis',
   edentree:'plant coral garden babylon',edenpillar:'plant coral garden babylon',edenpot:'plant coral garden babylon',edenbowl:'plant vine garden babylon',

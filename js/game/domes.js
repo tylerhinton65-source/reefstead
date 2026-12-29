@@ -126,17 +126,26 @@ const hatchAt=m=>[INSIDE[size(m)-1],4.1];
 /* ---- "Fill this room" ----
    A step is ['wall',list] or ['mid',list], and `n` more tries of the same. A list is one group, best version first in V.
    On the wall: [piece, across, turn, out]. Without `out` its back is against the wall. In the middle: [piece, x, z, quarter turns] ---- */
+// the furniture for round walls (js/curved.js) comes first. What does not fit falls back on the straight pieces
+const side=(L,w=.75)=>L.map((t,i)=>[t,(i-(L.length-1)/2)*w]);
 const V={
-  bed:[[['bunk',0],['nights',1.12]],[['bunk',0],['nights',-1.12]],[['bunk',0]],[['twin',0,1]]],
-  twin:[[['twin',0],['nights',.85]],[['twin',0]],[['twin',0,1]]],
+  bed:[[['cbed',0]],[['bunk',0],['nights',1.12]],[['bunk',0],['nights',-1.12]],[['bunk',0]],[['cnook',0]],[['twin',0,1]]],
+  twin:[[['cnook',0]],[['twin',0],['nights',.85]],[['twin',0]],[['twin',0,1]]],
   bunks:[[['bunks',0]],[['bunks',0,1]]],
-  kitchen:[
-    [['kfrid',-1.56],['kcount',-.78],['ksink',0],['kstove',.78],['kdoors',1.56]],
-    [['kfrid',-.78],['ksink',0],['kstove',.78]],[['ksink',-.39],['kstove',.39]],[['kitchen',0]]],
-  tv:[[['tv',0],['rug',0,0,1.75],['coffee',0,0,1.75],['sofa',0,4,3.1],['armch',1.75,6,1.9]],[['tv',0],['rug',0,0,1.7],['coffee',0,0,1.7],['sofa',0,4,3]],
-    [['tv',0],['sofa2',0,4,2.3]]],
-  sofa:[[['sofa',0]],[['sofa2',0]],[['armch',0]]],
-  desk:[[['desk',0]]]
+  kitchen:[side(['ckfrid','ckcount','cksink','ckstove','ckdoors']),side(['ckfrid','cksink','ckstove','ckcount']),side(['ckfrid','cksink','ckstove']),
+    side(['cksink','ckstove']),[['kitchen',0]]],
+  nook:[side(['ckfrid','cksink','ckstove']),side(['cksink','ckstove'])], // for a small dome, so a table fits too
+  tv:[[['ctv',0],['rug',0,0,1.75],['coffee',0,0,1.75],['csofaS',0,4,3.3]],[['ctv',0],['rug',0,0,1.7],['coffee',0,0,1.7],['sofa',0,4,3.05]],
+    [['ctv',0],['sofa2',0,4,2.5]],[['tv',0],['sofa2',0,4,2.3]]],
+  sofa:[[['csofa',0]],[['sofa2',0]],[['armch',0]]],
+  long:[[['clong',0]],[['csofa',0]],[['sofa2',0]]],
+  bench:[[['cbench',0]],[['armch',0]]],
+  shelf:[[['cshelf',0]],[['clow',0]],[['shelf',0]]],
+  low:[[['clow',0]],[['shelf',0]]],
+  ward:[[['cward',0]],[['locker',0]]],
+  plant:[[['cplant',0]],[['fern',0]]],
+  eat:[[['cbooth',0]]],
+  desk:[[['cdesk',0]],[['desk',0]]]
 };
 const one=t=>[[[t,0]]];
 const CHAT=[['rug2',0,0,0],['coffee',0,0,0],['armch',0,1.3,2],['armch',0,-1.3,0]],SEATS=[['rug2',0,0,0],['coffee',0,0,0],['sofa',0,1.5,2],['sofa',0,-1.5,0]],
@@ -144,15 +153,17 @@ const CHAT=[['rug2',0,0,0],['coffee',0,0,0],['armch',0,1.3,2],['armch',0,-1.3,0]
 const POTS=['monst','snake','palm','fern','plantp'];
 // n: 0 small, 1 the ordinary dome, 2 large
 const STYLES={
-  bed:n=>[['wall',V.bed,[1,1,2][n]],['wall',V.bunks,[0,1,3][n]],['wall',V.twin,[0,0,2][n]],['mid',n>1?SEATS:n?RUG:null],['wall',one('locker'),[0,1,2][n]],['wall',one('armch'),[0,1,2][n]],
+  bed:n=>[['wall',V.bed,[1,1,2][n]],['wall',V.bunks,[0,1,3][n]],['wall',V.twin,[0,0,2][n]],['mid',n>1?SEATS:n?RUG:null],['wall',V.ward,[0,1,2][n]],['wall',V.bench,[0,1,2][n]],
     ['wall',one('lampf'),[1,1,3][n]],['pot',[1,2,5][n]]],
-  cook:n=>[['wall',V.kitchen,1],['mid',n>1?LONG:TABLE],['wall',one('shelf'),n],['wall',one('sofa'),[0,1,2][n]],['wall',one('lampf'),[0,1,3][n]],['pot',[1,3,6][n]]],
-  live:n=>[n<2?['wall',V.tv,1]:['mid',SEATS],['wall',one('tank'),[0,1,2][n]],['wall',one('shelf'),[1,1,3][n]],...(n>1?[['wall',V.sofa,3]]:[]),
+  cook:n=>[['wall',n?V.kitchen:V.nook,1],...(n?[['wall',V.eat,1]]:[]),['mid',n>1?LONG:n?RUG:TABLE],['wall',V.shelf,[0,1,2][n]],['wall',V.sofa,[0,0,2][n]],['wall',one('lampf'),[0,1,3][n]],
+    ...(n?[['wall',V.plant,1]]:[]),['pot',[1,2,5][n]]],
+  live:n=>[n<2?['wall',V.tv,1]:['mid',SEATS],...(n>1?[['wall',V.long,1]]:[]),['wall',one('tank'),[0,1,2][n]],['wall',V.shelf,[1,1,2][n]],...(n>1?[['wall',V.sofa,1],['wall',V.bench,1]]:[]),
     ['wall',one('lampf'),[1,2,4][n]],['pot',[1,3,7][n]]],
-  study:n=>[['wall',V.desk,[1,2,4][n]],['wall',one('shelf'),[1,2,4][n]],['mid',n>1?SEATS:n?CHAT:null],['wall',V.sofa,[0,0,1][n]],['wall',one('lampf'),[0,1,3][n]],['pot',[1,2,5][n]]],
-  green:n=>[['wall',one('ftree'),[1,2,4][n]],['mid',n?CHAT:RUG],['wall',one('lounge'),[0,1,2][n]],['wall',one('lampf'),[0,1,2][n]],['pot',[3,6,10][n]]],
-  home:n=>[['wall',V.kitchen,1],['wall',V.bed,1],['mid',n>1?LONG:TABLE],...(n>1?[['wall',V.desk,1],['wall',V.twin,1],['wall',one('shelf'),2]]:[]),['wall',V.sofa,[0,1,2][n]],
-    ['wall',one('locker'),1],['wall',one('lampf'),[0,1,3][n]],['pot',[1,2,5][n]]],
+  study:n=>[['wall',V.desk,[1,2,4][n]],['wall',V.shelf,[1,1,3][n]],['mid',n>1?SEATS:n?CHAT:null],['wall',V.low,[0,1,1][n]],['wall',V.sofa,[0,0,1][n]],['wall',one('lampf'),[0,1,3][n]],
+    ['pot',[1,2,5][n]]],
+  green:n=>[['wall',one('ftree'),[1,2,4][n]],['wall',V.plant,[1,2,4][n]],['mid',n?CHAT:RUG],['wall',V.bench,[0,1,2][n]],['wall',one('lampf'),[0,1,2][n]],['pot',[2,4,7][n]]],
+  home:n=>[['wall',n?V.kitchen:V.nook,1],['wall',V.bed,1],['mid',n>1?LONG:TABLE],...(n>1?[['wall',V.desk,1],['wall',V.twin,1],['wall',V.shelf,2]]:[]),['wall',V.sofa,[0,1,2][n]],
+    ['wall',V.ward,1],['wall',one('lampf'),[0,1,3][n]],['pot',[1,2,5][n]]],
   gaps:n=>[['wall',one('lampf'),[1,1,3][n]],['pot',[2,4,8][n]],['mid',RUG]]
 };
 // points spread over the floor a piece stands on
@@ -193,6 +204,7 @@ function plan(m,style,seed,skip){
       const o=R-far;
       return{t,x:X+Math.sin(a)*o+Math.cos(a)*x,z:Z+Math.cos(a)*o-Math.sin(a)*x,r:a+PI+r,in:1}
     }
+    if(I.bend)return CURVES.onWall(t,m,a,x);
     // turn is in eighths here, so a bed can lie along the wall: 1 means a quarter
     const along=q==1,w=along?I.d:I.w,d=along?I.w:I.d,o=reach(m,w,d)-.01,b=a+x/(R-d);
     return{t,x:X+Math.sin(b)*o,z:Z+Math.cos(b)*o,r:b+PI+(along?PI/2:0)}

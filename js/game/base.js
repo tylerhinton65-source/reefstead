@@ -843,6 +843,12 @@ function hallGhost(b){
   b.g.visible=true;
   scene.add(b.g)
 }
+// another version of the same piece in your hand
+function ghostTo(b){
+  scene.remove(b.g);
+  b.g=ghostOf(b.t);
+  scene.add(b.g)
+}
 function beginPart(t,from){
   if(t=='auto')return FURNISH.open();
   if(!from&&TECH.no(t))return say(TECH.no(t));
@@ -1160,7 +1166,13 @@ function aimItem(b,I,q){
     const C=Math.abs(Math.cos(b.a)),S=Math.abs(Math.sin(b.a)),hx=(C*I.w+S*I.d)/2,hz=(S*I.w+C*I.d)/2;
     x=Math.round(x*8)/8;
     z=Math.round(z*8)/8;
-    if(c&&ROUND.soft(c.m)){
+    const curve=c&&I.bend?CURVES.aim(b,c,x,z,b.a):null; // furniture for round walls picks its own place
+    if(curve&&(!curve.free||SKYP(c.m.t))){
+      x=curve.x;
+      z=curve.z;
+      b.a=curve.a
+    }
+    else if(c&&ROUND.soft(c.m)){
       const s=ROUND.snap(c.m,I,x,z,b.r,b.a);
       x=s.x;
       z=s.z;
