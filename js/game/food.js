@@ -290,18 +290,38 @@ function sizzle(dt){
 /* ---- the window ---- */
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const css=el('style');
-css.textContent=`#food{position:fixed;inset:0;z-index:7;background:#03202cb0;display:grid;place-items:center;grid-template-rows:100%;padding:12px}#food[hidden]{display:none}
-#food>div{width:min(850px,100%);max-height:100%;display:flex;flex-direction:column}#food .body{overflow:auto}
-#food h3{margin:16px 0 8px}#food h3:first-child{margin-top:0}
-#food .all{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:10px}
-#food article{position:relative;overflow:hidden;display:grid;grid-template-columns:78px 1fr;gap:2px 12px;padding:10px 12px;border-radius:12px;background:var(--well);box-shadow:inset 0 1px 3px #000a;align-content:start}
-#food article.want{box-shadow:inset 0 0 0 2px #ffb14d,0 0 16px #ffb14d88}
-#food img{width:78px;height:74px;object-fit:contain;grid-row:1/4;transform:scale(1.7)}#food article.none img{opacity:.45}
-#food h4{margin:0;font-size:18px;line-height:1.2}#food p{margin:0;font-size:15px;line-height:1.35;color:var(--soft)}
-#food .foot{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#food .foot button{min-height:38px;padding:0 10px;font-size:15px}
-#food .bar{position:absolute;left:0;bottom:0;height:5px;width:100%;background:#ffb14d;transform-origin:0 0}
-#food .tail{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:14px}#food .tail p{flex:1;min-width:200px}
-@media(max-width:560px){#food{padding:6px}#food .all{grid-template-columns:1fr}#food article{grid-template-columns:62px 1fr;padding:8px 10px}#food img{width:62px;height:60px}#food .foot{gap:5px}#food .foot button{padding:0 6px;font-size:14px}}`;
+css.textContent=`#food{position:fixed;inset:0;z-index:7;background:#03202c99;display:grid;place-items:center;grid-template-rows:100%;padding:12px}
+#food[hidden]{display:none}
+#food>div{width:min(900px,100%);max-height:100%;display:flex;flex-direction:column}
+#food h3{display:flex;align-items:center;gap:12px;margin:22px 0 10px;font-size:19px}#food h3:first-child{margin-top:0}
+#food h3 small{font-size:15px;font-weight:600;color:var(--soft)}#food h3 button{margin-left:auto;min-height:38px;padding:0 16px;font-size:15px}
+#food .all{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+#food .all.meals{grid-template-columns:repeat(3,1fr)}
+#food article{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:3px;padding:0 0 12px;border-radius:16px;
+  background:linear-gradient(#123f4d,#072631)}
+#food article.want{box-shadow:0 0 0 2px #ffb14d,0 0 16px #ffb14d88}
+#food .scene{display:block;width:100%;height:104px;min-height:0;margin:0 0 6px;padding:0;overflow:hidden;border-radius:0;box-shadow:none;
+  background:radial-gradient(75% 80% at 50% 45%,#a5f3e255,#6fe0cf00),linear-gradient(#2a8a98,#0e4552)}
+#food .meals .scene{height:150px;background:radial-gradient(75% 80% at 50% 45%,#ffd58a66,#ffb14d00),linear-gradient(#8a5a32,#3a2a22)}
+#food .scene img{width:100%;height:100%;object-fit:contain;transform:scale(1.75);transition:transform .2s}
+#food button.scene:not(:disabled):hover img{transform:scale(1.95)}#food button.scene:disabled{opacity:1}
+#food .none .scene img{opacity:.4}
+#food article>:not(.scene,em,.bar){margin:0 12px}
+#food h4{margin:0;font-size:18px;line-height:1.2}#food .meals h4{font-size:21px}
+#food p{font-size:15px;line-height:1.35;color:var(--soft)}
+#food em{position:absolute;right:8px;top:8px;min-width:30px;padding:3px 8px;border-radius:9px;text-align:center;font:700 17px/1.2 Saira,sans-serif;
+  color:var(--ink);background:#04202ad9}
+#food .foot{display:flex;gap:6px;margin-top:auto!important;padding-top:8px}
+#food .foot button{flex:1 1 0;min-height:38px;padding:0 4px;font-size:15px}
+#food .num{display:grid;grid-template-columns:44px 1fr 44px;gap:6px;margin-top:8px!important}
+#food .num button{min-height:42px;padding:0;font-size:24px;line-height:1}
+#food .num input{width:100%;min-width:0;height:42px;border:0;border-radius:10px;text-align:center;font:700 21px/1 Saira,sans-serif;color:var(--ink);
+  background:var(--well);box-shadow:inset 0 1px 4px #000c}
+#food .bar{position:absolute;left:0;bottom:0;height:6px;width:100%;background:#ffb14d;transform-origin:0 0}
+#food .tail{margin:16px 0 0}
+@media(max-width:700px){#food{padding:6px}#food .all{grid-template-columns:repeat(2,1fr);gap:8px}#food .all.meals{grid-template-columns:1fr}
+  #food .meals article{display:grid;grid-template-columns:112px 1fr;column-gap:0;padding:0 0 10px}
+  #food .meals .scene{grid-row:1/6;height:100%;margin:0}#food .meals h4{margin-top:10px!important}}`;
 document.head.append(css);
 const win=el('div'),panel=el('div','metal'),head=el('div','plate'),title=el('h2'),shut=el('button','x','Close'),body=el('div','body');
 let at=null,bar=null;
@@ -316,54 +336,107 @@ win.append(panel);
 document.body.append(win);
 win.addEventListener('pointerdown',e=>{if(e.target==win)toggle(false)});
 const pic=k=>{const p='f_'+k;return thumb[p]||(thumb[p]=partThumb(p))};
+const pics={},big=k=>pics[k]||(pics[k]=partThumb('f_'+k,[480,380]));
 const button=(b,x,f,c,off)=>{const e=el('button',c||'',x);e.disabled=!!off;e.onclick=()=>{f();done()};b.append(e);return e};
-function row(k,text){
-  const a=el('article'),i=new Image,f=el('div','foot');
-  i.src=pic(k);
+// a card with a big picture. `f`: what a click on the picture does
+function card(k,n,f,off){
+  const a=el('article'),s=el(f?'button':'span','scene'),i=new Image;
+  i.src=big(k);
   i.alt='';
-  a.append(i,el('h4','',KINDS[k].n),el('p','',text),f);
-  return[a,f]
+  s.append(i);
+  if(f){
+    s.setAttribute('aria-label',KINDS[k].n);
+    s.disabled=!!off;
+    s.onclick=()=>{f();done()}
+  }
+  a.append(s,el('h4','',KINDS[k].n));
+  if(n!=null)a.append(el('em','',n));
+  return a
+}
+const eat=k=>{if(!bag[k])takeOut(k,1,true);use(k)};
+const take=(k,n)=>{if(takeOut(k,n))SOUND.pick()};
+const stow=(k,n)=>{if(put(k,n))SOUND.store()};
+
+/* what you can cook: a number you type, or change by one, and a button (Tyler, Dec 29 2026) */
+const many={};
+function meal(k,on){
+  const r=RULES[k],n=raw(r.from),busy=pan&&pan.k==k,most=n-(busy?pan.n:0),a=card(k);
+  const off=!on||most<1||pan&&!busy,v=many[k]=clamp(many[k]||1,1,Math.max(1,most));
+  a.className=n?GUIDE.wants('cook')?'want':'':'none';
+  a.append(el('p','',busy?`Cooking, ${pan.n} to go`:`${n} ${name(r.from,n)} to use`));
+  const row=el('div','num'),i=el('input'),go=el('button','go');
+  const set=x=>{
+    many[k]=clamp(Math.floor(+x)||1,1,Math.max(1,most));
+    go.textContent=`${r.how} ${many[k]}${busy?' more':''}`;
+    less.disabled=off||many[k]<2;
+    more.disabled=off||many[k]>=most
+  };
+  const by=(t,d,l)=>{
+    const b=el('button','',t);
+    b.setAttribute('aria-label',l);
+    b.onclick=()=>{set(many[k]+d);i.value=many[k]};
+    return b
+  };
+  const less=by('\u2212',-1,'One less'),more=by('+',1,'One more');
+  i.type='text';
+  i.inputMode='numeric';
+  i.maxLength=3;
+  i.value=v;
+  i.disabled=off;
+  i.dataset.k=k;
+  i.setAttribute('aria-label',`How many: ${KINDS[k].n}`);
+  i.onfocus=()=>i.select();
+  i.oninput=()=>{i.value=i.value.replace(/\D/g,'');set(i.value)};
+  i.onblur=()=>{i.value=many[k]};
+  i.onkeydown=e=>{if(e.key=='Enter'&&!off)go.click()};
+  go.disabled=off;
+  go.onclick=()=>{const c=many[k];many[k]=1;cook(k,c);done()};
+  row.append(less,i,more);
+  set(v);
+  const f=el('div','foot');
+  f.append(go);
+  a.append(row,f);
+  if(busy){bar=el('i','bar');a.append(bar)}
+  return a
+}
+function stored(k){
+  const no=bag[k]>=MAX||!fits(k),a=card(k,store[k],()=>take(k,1),no),f=el('div','foot');
+  button(f,'Take 1',()=>take(k,1),'',no);
+  if(store[k]>1)button(f,'All',()=>take(k,MAX),'',no);
+  if(!RULES[k].raw&&!bag[k])button(f,'Eat',()=>eat(k),'',!wants(k));
+  a.append(f);
+  return a
+}
+function mine(k){
+  const a=card(k,bag[k],()=>stow(k,1)),f=el('div','foot');
+  if(!RULES[k].raw)button(f,'Eat',()=>eat(k),'',!wants(k));
+  button(f,'Put in',()=>stow(k));
+  a.append(f);
+  return a
 }
 function draw(){
   if(win.hidden)return;
   settle();
-  const L=[],kitchen=cooks(at),on=kitchen&&POWER.on(at);
+  const L=[],kitchen=cooks(at),on=kitchen&&POWER.on(at),was=document.activeElement,typing=body.contains(was)&&was.dataset.k;
+  const group=(h,l,cards,none)=>{
+    const t=el('h3','',h);
+    if(l)t.append(el('small','',l));
+    const all=el('div','all');
+    all.append(...cards);
+    L.push(t,cards.length?all:el('p','',none));
+    return[t,all]
+  };
   title.textContent=ITEMS[at.t].n;
   bar=null;
-  if(kitchen){
-    L.push(el('h3','',on?'Cook':'Cooking needs power'));
-    const all=el('div','all');
-    for(const k of MEALS){
-      const r=RULES[k],n=raw(r.from),busy=pan&&pan.k==k,[a,f]=row(k,busy?`On the stove, ${pan.n} to go.`:n?`From ${name(r.from)}. You have ${n}.`:`From ${name(r.from)}. You have none yet.`);
-      if(GUIDE.wants('cook')&&n)a.className='want';
-      else if(!n)a.className='none';
-      const wait=pan&&!busy||busy&&pan.n>=n;
-      button(f,`${r.how} one`,()=>cook(k),'go',!on||!n||wait);
-      if(n>1)button(f,'All',()=>cook(k,n),'',!on||wait);
-      if(busy){bar=el('i','bar');a.append(bar)}
-      all.append(a)
-    }
-    L.push(all)
-  }
-  const have=IDS.filter(k=>bag[k]||store[k]),all=el('div','all');
-  for(const k of have){
-    const[a,f]=row(k,`You carry ${bag[k]}. In store: ${store[k]}.`);
-    if(!RULES[k].raw)button(f,'Eat',()=>{if(!bag[k])takeOut(k,1,true);use(k)},'',!wants(k));
-    button(f,'Put in',()=>{put(k);SOUND.store()},'',!bag[k]);
-    button(f,'Take',()=>{takeOut(k);SOUND.pick()},'',!store[k]||bag[k]>=MAX||!fits(k));
-    if(store[k]>1)button(f,'Take all',()=>{takeOut(k,MAX);SOUND.pick()},'',bag[k]>=MAX||!fits(k));
-    all.append(a)
-  }
-  L.push(el('h3','',`Your backpack (${INV.used()} of ${INV.N} slots) and the stores`));
-  if(have.length)L.push(all);
-  else L.push(el('p','','No food yet. Pick what you grow in a farm dome, or sea grapes out on the reef.'));
-  const tail=el('div','tail');
-  tail.append(el('p','','Your people eat from the stores, wherever you put it in.'));
-  if(carried())button(tail,'Put everything in',()=>{for(const k of IDS)put(k);SOUND.store()},'go');
-  L.push(tail);
+  if(kitchen)group('Cook',on?'':'Needs power',MEALS.map(k=>meal(k,on)))[1].classList.add('meals');
+  group('In your stores',`${coarse?'Tap':'Click'} a picture to take one`,IDS.filter(k=>store[k]).map(stored),
+    'Nothing here yet. What you grow and pick can go in here, and your people eat from it.');
+  const[t]=group('In your backpack',`${INV.used()} of ${INV.N} slots`,IDS.filter(k=>bag[k]).map(mine),'You carry no food.');
+  if(carried())button(t,'Put everything in',()=>{for(const k of IDS)put(k);SOUND.store()},'go');
   const y=body.scrollTop;
   body.replaceChildren(...L);
-  body.scrollTop=y
+  body.scrollTop=y;
+  if(typing){const i=body.querySelector(`input[data-k=${typing}]`);if(i&&!i.disabled)i.focus()}
 }
 function toggle(v,q){
   if(v==!win.hidden)return;
@@ -382,7 +455,7 @@ function toggle(v,q){
 addEventListener('keydown',e=>{
   if(win.hidden)return;
   e.stopImmediatePropagation();
-  if(e.code=='Escape'||e.code=='KeyE'&&!e.repeat)toggle(false)
+  if(e.code=='Escape'||e.code=='KeyE'&&!e.repeat&&e.target.tagName!='INPUT')toggle(false)
 },true);
 
 /* ---- every frame ---- */

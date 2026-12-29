@@ -1,5 +1,5 @@
 /* ---------- Growing your own: plant, wait, pick ----------
-   New beds are empty (Tyler, Dec 28 2026), so you look after them until a colonist has the Farm job.
+   New beds are empty (Tyler, Dec 28 2026), so you plant them yourself until a colonist has the Farm job.
    - Plant: E on an empty bed. A window shows what you can plant (planter.js).
    - Wait: plants grow by themselves. There is nothing to tend (Tyler, Dec 29 2026: "lets just have them grow").
    - Pick: a bed you pick is empty again, so you choose each time what comes next (also Tyler). Trees stay and bear again.

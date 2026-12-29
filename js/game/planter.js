@@ -1,10 +1,11 @@
 /* ---------- What to plant: a window with a picture of every plant ----------
    Tyler, Dec 29 2026: "maybe it can show each vegetable and click which one i want". It opens on an empty bed (farming.js), and in place of
-   the bed's card. A click, a tap or its number plants it. E plants the marked one: what grew here last, so E twice plants the same again.
+   the bed's card. A click, a tap or its number plants it. Nothing is picked beforehand (also Tyler: "make me choose each time").
+   In the first hour tomatoes wait until corn or wheat grows somewhere, because the next step is cooking (`later`; Tyler: "force them").
    A new plant needs its crop in PLANTS (farming.js) and a line in SAY. Its picture is a corner of a bed full of it, ripe, taken in the game. */
 const PLANTER=(()=>{
 const SAY={
-  tomato:'Eat raw. Grows back.',
+  tomato:'Quick. Eat them raw.',
   corn:'Best from the grill.',
   wheat:'Bake it into bread.'
 };
@@ -34,27 +35,24 @@ css.textContent=`#planter{position:fixed;inset:0;z-index:7;background:#03202c99;
 #planter .all button{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:0 0 14px;overflow:hidden;
   border-radius:16px;text-align:left;font-weight:400;background:linear-gradient(#123f4d,#072631)}
 #planter .all button:hover{background:linear-gradient(#1b5767,#0b3340)}
-#planter .all button.on{background:linear-gradient(#1b5f6a,#0b3a45)}
+#planter .all .lock .scene{background:none}#planter .all .lock .padlock{right:12px;top:12px;width:34px;height:34px}#planter .all .lock .cost{font-size:16px}
 #planter .scene{display:block;height:210px;margin-bottom:8px;overflow:hidden;
   background:radial-gradient(75% 80% at 50% 38%,#a5f3e266,#6fe0cf00),linear-gradient(#2a8a98,#0e4552)}
 #planter .scene img{width:100%;height:100%;object-fit:cover;transition:transform .25s}
 #planter .all button:hover .scene img{transform:scale(1.07)}
-#planter .all button.on::after{content:"";position:absolute;inset:0;border-radius:16px;box-shadow:inset 0 0 0 3px var(--lit);pointer-events:none}
 #planter b{font-size:22px;line-height:1.2;font-weight:700}
-#planter .all button>:not(.scene,kbd){margin:0 16px}
+#planter .all button>:not(.scene,kbd,.padlock){margin:0 16px}
 #planter .say{font-size:16px;line-height:1.35;color:var(--soft);min-height:1.35em}
 #planter .gives{display:flex;align-items:center;gap:8px;margin-top:6px!important;font-size:16px;line-height:1.3}
 #planter .gives img{width:44px;height:36px;flex:none;object-fit:contain;transform:scale(1.35)}
 #planter kbd{position:absolute;left:12px;top:12px}
-#planter .last{position:absolute;right:0;top:12px;margin:0 12px!important;padding:3px 10px;border-radius:9px;font-size:14px;line-height:1.3;
-  color:#062b33;background:var(--gold);font-weight:600}
 #planter .tail{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:16px}
 #planter .tail p{flex:1;min-width:220px;margin:0;font-size:16px;line-height:1.4;color:var(--soft)}
 #planter .tail button{padding:0 14px}
 @media(max-width:700px){#planter{padding:6px}#planter .all{grid-template-columns:1fr;gap:10px}
   #planter .all button{display:grid;grid-template-columns:126px 1fr;column-gap:12px;padding:0;align-content:center;min-height:118px}
-  #planter h2{font-size:21px}#planter .scene{grid-row:1/4;height:100%;min-height:118px;margin:0}#planter .all button>:not(.scene,kbd,.last){margin:0 10px 0 0}
-  #planter .all button>b{align-self:end}#planter .all button>.gives{align-self:start}#planter .last{left:8px;right:auto;top:8px;margin:0!important;padding:2px 7px;font-size:13px}}`;
+  #planter h2{font-size:21px}#planter .scene{grid-row:1/4;height:100%;min-height:118px;margin:0}#planter .all button>:not(.scene,kbd,.padlock){margin:0 10px 0 0}
+  #planter .all button>b{align-self:end}#planter .all button>.gives{align-self:start}}`;
 document.head.append(css);
 const win=el('div'),panel=el('div','metal'),head=el('div','plate'),shut=el('button','x','Close'),body=el('div','body');
 win.id='planter';
@@ -68,22 +66,25 @@ document.body.append(win);
 shut.onclick=()=>close();
 win.addEventListener('pointerdown',e=>{if(e.target==win)close()});
 
-let bed=null,list=[],mark=0;
-// how long it takes in this bed, as it is now. Care makes it shorter
+let bed=null,list=[];
+// the first thing you plant is something to cook
+const later=c=>!G.dev&&G.story&&GUIDE.at=='plant'&&c=='tomato'&&!base.it.some(q=>q.crop=='corn'||q.crop=='wheat');
+// how long it takes in this bed, as it is now
 function minutes(c){
   const q={...bed,crop:c},slow=watered(bed)&&POWER.on(bed)?1:3;
   return Math.max(1,Math.round(CROPS[c].time/cropPace(q)*slow/60))
 }
 function choice(c,i){
-  const b=el('button',i==mark?'on':''),s=el('span','scene'),p=new Image,g=el('span','gives'),f=new Image,n=yieldOf({...bed,crop:c});
+  const b=el('button'),s=el('span','scene'),p=new Image,g=el('span','gives'),f=new Image,n=yieldOf({...bed,crop:c});
   p.src=big(c);
   f.src=small('f_'+c);
   p.alt=f.alt='';
   s.append(p);
   g.append(f,el('span','',`${n} in ${minutes(c)} minutes`));
-  b.append(s,el('b','',CROPS[c].n),el('span','say',SAY[c]||''),g);
+  b.append(s,el('b','',CROPS[c].n));
   if(!coarse)b.append(el('kbd','',i+1));
-  if(bed.was==c)b.append(el('span','last','Grew here last'));
+  if(later(c))LOCKS.mark(b,'','After corn or wheat');
+  else b.append(el('span','say',SAY[c]||''),g);
   b.onclick=()=>choose(i);
   return b
 }
@@ -92,7 +93,7 @@ function draw(){
   all.append(...list.map(choice));
   tail.append(el('p','',!POWER.on(q)?'This bed has no power, so everything grows three times slower.':
     !watered(q)?'There is no working water filter nearby. With one, everything grows three times faster.':
-    'Look in on your plants now and then. A little care makes them grow faster.'));
+    'They grow by themselves. Come back when they are ripe.'));
   if(!d.fixed)for(const[t,f,c]of[['Move the bed',()=>beginPart(q.t,q),''],['Take apart',()=>takeItem(q),'bad']]){
     const b=el('button',c,t);
     b.onclick=()=>{close(true);f()};
@@ -104,6 +105,7 @@ function draw(){
 function choose(i){
   const q=bed,c=list[i];
   if(!c)return;
+  if(later(c))return say('Plant corn or wheat first. You can cook those.');
   close();
   if(base.it.includes(q)&&!q.crop)FARMING.sow(q,c)
 }
@@ -112,7 +114,6 @@ function open(q){
   if(D.card)closeCard();
   bed=q;
   list=FARMING.PLANTS;
-  mark=Math.max(0,list.indexOf(q.was));
   unlock();
   keysOff();
   win.hidden=false;
@@ -130,9 +131,8 @@ addEventListener('keydown',e=>{
   if(win.hidden)return;
   e.stopImmediatePropagation();
   const n=/^(Digit|Numpad)(\d)$/.exec(e.code);
-  if(e.code=='Escape')close();
-  else if(e.repeat)return;
-  else if(e.code=='KeyE')choose(mark);
+  if(e.repeat)return;
+  if(e.code=='Escape'||e.code=='KeyE')close();
   else if(n)choose(n[2]-1)
 },true);
 return{open,close,choose,get on(){return !win.hidden},get list(){return list}}

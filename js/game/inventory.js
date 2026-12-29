@@ -166,6 +166,8 @@ function face(id,b){
 }
 let look=null; // a piece of gear or a keepsake you tapped, to read about
 const choose=id=>{pick=pick==id?null:id;look=null;draw()};
+// Shift and a click eats or drinks one (Tyler, Dec 29 2026: no key of its own for that any more)
+const press=(id,e)=>e.shiftKey&&THINGS[id].use?(THINGS[id].use(),draw()):choose(id);
 const show=(n,txt,src)=>{pick=null;look=look&&look.n==n?null:{n,txt,src};draw()};
 function draw(){
   if(win.hidden)return;
@@ -180,7 +182,7 @@ function draw(){
   const L=[top],C=mk('div','cells pack');
   for(const id of P){
     const b=face(id,mk('button','cell'));
-    b.onclick=()=>choose(id);
+    b.onclick=e=>press(id,e);
     C.append(b)
   }
   for(let i=P.length;i<N;i++)C.append(mk('div','cell free'));
@@ -193,6 +195,13 @@ function draw(){
     i.src=picOf(pick);
     i.alt='';
     t.append(i,mk('p','',mk('b','',q.n),`${q.txt} ${coarse?'Tap':'Click'} a quick slot below to put it there.`));
+    if(q.use&&!q.raw){
+      const b=mk('button','go',pick=='bottle'?'Drink':'Eat'),id=pick;
+      b.disabled=!count(id);
+      b.onclick=()=>{q.use();draw()};
+      t.append(b);
+      if(!coarse)t.append(mk('p','',`Or Shift + click ${pick=='bottle'?'the bottle':'it'}.`))
+    }
     if(at(pick)>=0){const b=mk('button','','Take off the bar'),id=pick;b.onclick=()=>off(id);t.append(b)}
   }else if(look){
     const i=new Image;
@@ -243,7 +252,7 @@ function draw(){
     const b=mk('button','cell'+(id?'':' free'),mk('kbd','',i+1));
     if(id)face(id,b);
     b.setAttribute('aria-label',`Slot ${i+1}: ${id?THINGS[id].n:'empty'}`);
-    b.onclick=()=>pick&&pick!=id?put(pick,i):id&&choose(id);
+    b.onclick=e=>pick&&pick!=id&&!e.shiftKey?put(pick,i):id&&press(id,e);
     b.ondragover=e=>{e.preventDefault();b.classList.add('over')};
     b.ondragleave=()=>b.classList.remove('over');
     b.ondrop=e=>{e.preventDefault();put(e.dataTransfer.getData('text/plain'),i)};
