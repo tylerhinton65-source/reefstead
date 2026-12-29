@@ -803,6 +803,11 @@ Tyler, Dec 28 2026: the sand between home and the galleon was "a little bare", a
 - `LAWNS` are 18 patches of the home reef's grass, beside the formations and by themselves. `WILDS.lawn` adds them to `grass` in `wilds.js`, so the field and the green ground follow by themselves.
 - Clearings on the way stay open for bases on purpose. Heaviest spot measured: 3.4 million triangles on High, 2.5 on Medium, 1.6 on Low.
 
+### A coral of its own for each region (`js/game/newcorals.js`, `NEWCORALS`)
+Tyler, Dec 28 2026: "worth adding more coral types". Six shapes that did not exist yet (Claude's pick): bubble coral in the Long Sands, staircase coral in the Tall Kelp, toadstools in Turtle Meadows, elkhorn on Ember Ridge, spring coral with beads of light in the Quiet Deep, trumpets on Table Reefs. `MODELS` has the shapes, `HOME` which region has which, how big and in what colors.
+- About half of the plant squares have a group of three to six in one set of colors, sometimes with a big one in the middle. They keep off clearings, gardens, landmarks (`BLOOM.sites`), vents and lava.
+- The sea did not get fuller: as many whips, tube worms and sea pens went from `POOL` in `wilds.js`, and in the far coral gardens they took the places of older corals. On High a view changes by 3% at most.
+
 ## Light in the water (`SEA` and `ry2` in `game/graphics.js`, dome in `game/reef.js`, `game/drift.js`)
 - `uBeam` is one small blotchy pattern made at the start. `beam(p,t)` reads it along the sun's direction, so the beams, the bright pools on the sand and the glitter on the waves overhead line up.
 - The beams are drawn in the quarter-size glow pass, 14 short steps a pixel, stopped by the depth picture so hills and buildings cut them. Phones have no depth picture, so theirs reach less far and are fainter. Light close to you is left out, or your hands turn milky. In that loop use `textureLod`: Windows gets slow to prepare plain texture reads in loops.
