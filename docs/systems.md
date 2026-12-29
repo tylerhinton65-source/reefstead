@@ -403,7 +403,7 @@ For players who don't want to decorate every corner. "Fill this room" is a butto
 A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens a card to write on as soon as it is placed (up to 20 letters, with a first idea taken from the furniture in the room). E writes on it again. The words are `name` on the piece, the optional tenth value of a piece in a save, and moving a sign keeps them. While you type, the text box keeps every key from the game.
 
 ## Hot vents (`js/vents.js` shapes, `js/game/vents.js` lava, smoke and rules, `SMOKERS`)
-- `VENTS` in `core.js` says where they are. Three looks are shared by all of them; only the hot ground is made for each vent, because it follows the sand.
+- `VENTS` in `core.js` says where they are. Three looks are shared by all of them; only the hot ground is made for each vent, because it follows the sand. What lies loose round the chimneys (`lay` in `vents.js`) goes down to the sand for each vent (`settle`), or it floats where the ground slopes.
 - **Mostly rock, a little lava** (Tyler, Dec 28 2026). The ground is plates of cooled stone, and only a few cracks close to the chimneys glow. Loose stones lie on it (`stone`), and the tube worms and mussels sit on the cold rim.
 - The second number of `a` in `mLava` says what a corner belongs to: 0 the ground round a vent, .25 a pool or river (more of its cracks glow), 1 a chimney.
 - No plants on the hot ground: `tidyDecor` hides the home reef's there, `taken` in `main.js` keeps the far ones off.
@@ -677,7 +677,7 @@ The sea reaches 1400 from the middle (`EDGE`); inside 96 is the home reef. Out t
 - The sea floor is one surface kind, 27. It turns from sand to layered rock by itself where it is steep (`cliff` and `crag` in `graphics.js`), so cliff detail costs no model points. Rocks and ledges use kind 28, which carries the same layers on.
 - **Glow at night:** lamps, windows and signs follow `U.uGlow`, which rises at night. Plants, corals, crystals and ore follow `U.uWild`, which falls, so they show softly without lighting up the sea. Give a new plant or resource material `wild:1` in `wet`, and use `mHaloWild` for its soft light.
 - `uv` on kind 27 holds how much Ember Ridge and Quiet Deep is there: glowing veins in one, small lights in the other.
-- `CLIFFS.WALL` and `CLIFFS.FOOT` list what grows on steep walls and lies below them, by region. `cliff()` in `wilds.js` places it near the player, the home reef included. Looks only: the ground itself keeps its shape.
+- `CLIFFS.WALL` and `CLIFFS.FOOT` list what grows on steep walls and lies below them, by region. `cliff()` in `wilds.js` places it near the player, the home reef included. Looks only: the ground itself keeps its shape. A group of stones modelled as one piece lies on a slope with `CLIFFS.rest`; give such a model `lie`, the spots of its stones.
 - The drawn edge of a sharp drop is rounded slightly downward to avoid saw teeth. Collisions still use the exact height.
 - Squares of ground are made a few rows per frame (`ground` is a generator, `dig` runs it).
 - Grass, ferns and shells (`carpet` in `reef.js`) are split into patches, and `carpetStep` draws only those in view with something growing. This cut the points drawn by a third to nearly three quarters (Dec 25 2026).

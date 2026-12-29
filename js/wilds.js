@@ -354,7 +354,8 @@ function place(L){
     const off=!o.free&&X.taken(o.x,o.z,o.b); // free: it may stand where the city will rise (js/game/veil.js)
     o.low=sink(o.x,o.z);
     O.position.set(o.x,o.y-o.low,o.z);
-    O.rotation.set(o.rx||0,o.r,o.rz||0);
+    if(o.q)O.quaternion.copy(o.q);
+    else O.rotation.set(o.rx||0,o.r,o.rz||0);
     O.scale.setScalar(off?0:o.s);
     o.off=off;
     O.updateMatrix();
@@ -401,6 +402,11 @@ function cliff(c,rn){
       left--;
       // half buried in the wall, facing away from it
       const o={x,y:y+(wall?.1:-.1)*s,z,s,r:Math.atan2(-gx,-gz)+(tilt-.5)*(wall?.5:6),c:cc,b:s,rx:wall?(tilt-.5)*.2:0,rz:(rn()-.5)*.24};
+      if(B[kd].lie){
+        const l=CLIFFS.rest(hAt,x,z,o.r,s,B[kd].lie);
+        o.y=l.y-.1*s;
+        o.q=l.q
+      }
       add(kd,o);
       const sol=B[kd].solid;
       if(sol&&s*sol>.8)c.rocks.push({o,q:s*sol,h:kd=='crag'?.55:kd=='rib'?2:.85})
