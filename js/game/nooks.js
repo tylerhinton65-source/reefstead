@@ -144,6 +144,7 @@ const WONS=[
   ['keeps','The Curator','Find every keepsake.',()=>[nKeeps(),LOOT.keeps().length]],
   ['horn','Loud and Clear','Blow the horn on the Viking ship.',()=>[gave('longship')?1:0,1]],
   ['sun','Rise and Shine','Bring the sun into the pyramid.',()=>[gave('pyramid')?1:0,1]],
+  ['bolt','Express Delivery','Finish the bolt for Zeus.',()=>[gave('forge')?1:0,1]],
   ['coin','Loose Change','Find four old coins.',()=>[nCoins(),4]],
   ['coins','The Oldest Money in the Sea','Find all twelve old coins.',()=>[nCoins(),COINS.length]],
   ['plan','Some Assembly Required','Find three hidden furniture plans.',()=>[nPlans(),3]],

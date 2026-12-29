@@ -7,6 +7,7 @@
      reset()        another game was loaded
    NOOKS.did(id) keeps for good that you did it. */
 const WONDERS=(()=>{
+const PI=Math.PI;
 const LET=NOOKKIT.local;
 /* two lights that only show when something wakes: a ray of sun, and the northern lights */
 const glowing=(uniforms,vs,fs)=>new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
@@ -17,17 +18,19 @@ const mRays=glowing({},`varying vec2 v;varying vec3 n,p;
   void main(){float e=pow(abs(dot(normalize(n),normalize(p))),1.6);
     float s=.82+.18*sin(v.y*30.-uT*1.4+sin(v.x*12.57));
     gl_FragColor=vec4(vec3(1.,.82,.46)*e*s*k*exp(-length(p)*.006),1.);}`);
-const mNorth=glowing({},`uniform float uT;varying vec2 v;varying float d;
+const mNorth=glowing({},`uniform float uT;varying vec2 v;varying float d;varying vec3 e;
   void main(){v=uv;vec3 q=position;float a=uv.x*9.;
     q.z+=sin(a+uT*.23)*5.+sin(a*2.3-uT*.31)*2.2;q.y+=sin(a*.7+uT*.17)*2.4;q.x+=cos(a*1.3+uT*.19)*2.;
-    vec4 p=modelViewMatrix*vec4(q,1.);d=-p.z;gl_Position=projectionMatrix*p;}`,
-  `uniform float uT,k;varying vec2 v;varying float d;
+    vec4 p=modelViewMatrix*vec4(q,1.);d=-p.z;e=p.xyz;gl_Position=projectionMatrix*p;}`,
+  `uniform float uT,k;varying vec2 v;varying float d;varying vec3 e;
   float h(float x){return fract(sin(x*127.1)*43758.5);}
   float ns(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
   void main(){float x=v.x*34.+sin(uT*.13)*2.;
     float r=.35+.65*ns(x*1.7+uT*.35),t=.5+.5*ns(x*.45-uT*.22);
     float y=v.y/(.45+.55*t),a=smoothstep(0.,.07,v.y)*pow(max(0.,1.-y),1.5);
     a*=(.55+.45*r)*smoothstep(0.,.12,v.x)*(1.-smoothstep(.88,1.,v.x))*(.5+.5*ns(x*.12+uT*.1+7.));
+    // no hard line where the sheet folds and you see it edge-on
+    a*=smoothstep(.03,.4,abs(dot(normalize(cross(dFdx(e),dFdy(e))),normalize(e))));
     // it comes up from one side when it wakes
     a*=smoothstep(0.,.35,k*1.35-v.x);
     vec3 c=mix(vec3(.12,1.,.55),vec3(.12,.75,.95),smoothstep(.1,.45,y));c=mix(c,vec3(.72,.3,1.),smoothstep(.4,.95,y));
@@ -198,6 +201,84 @@ const w={at:b=>(k,f)=>{const o=k.o;if(SPACE[b.id])k.o=SPACE[b.id].clone();f();k.
     label:()=>n<3&&rest<=0?'Turn the mirror':'',
     act(){n++;rest=1.3;SOUND.play('groan')},
     reset(){n=NOOKS.gave('pyramid')?3:0;ang=[0,0,0].map(()=>n?1:0);k=n?1:0;rest=0;beam.forEach((b,i)=>b.userData.k=n||!i?1:0)}
+  }
+}
+
+/* ---- the forge: three blows of the hammer, the bolt goes up to Zeus and Talos wakes. As often as you like ---- */
+{
+  const A=FORGE.ANVIL,P=FORGE.PIVOT,v=new T.Vector3,inv=FORGE.GIANT.clone().invert(),REST=-.42;
+  let n=0,swing=0,hit=0,rise=0,bang=0,k=0,yaw=0,pit=0,hammer,cold,hot,zap,head,eyes; // swing: seconds since the hammer went up
+  const turned=(a,b,s)=>a+(b-a)*s;
+  w.forge={
+    make(o){
+      const floor=(x,z)=>o.b.floor(x,z),l=new T.Mesh(SMOKERS.geo(...FORGE.lava(floor)),SMOKERS.mLava);
+      l.renderOrder=1;
+      o.g.add(l);
+      hammer=NOOKS.small(o.g,FORGE.hammer);
+      hammer.position.set(...P);
+      cold=NOOKS.small(o.g,FORGE.cold);
+      hot=NOOKS.small(o.g,FORGE.zeus);
+      zap=NOOKS.small(o.g,FORGE.strike);
+      zap.position.set(...A);
+      hot.castShadow=zap.castShadow=false;
+      const g=new T.Group;
+      g.matrixAutoUpdate=false;
+      g.matrix.copy(FORGE.GIANT);
+      o.g.add(g);
+      head=new T.Group;
+      head.position.set(...FORGE.NECK);
+      head.rotation.order='YXZ';
+      g.add(head);
+      NOOKS.small(head,FORGE.head);
+      eyes=NOOKS.small(head,FORGE.eyes);
+      this.reset()
+    },
+    step(o,dt,t){
+      hit=Math.max(0,hit-dt*1.6);
+      bang=Math.max(0,bang-dt);
+      let a=REST;
+      if(swing>0){
+        const was=swing;
+        swing+=dt;
+        a=swing<.9?REST-.36*ss(0,.9,swing):swing<1.06?(REST-.36)*(1-((swing-.9)/.16)**2):REST*ss(1.3,2.3,swing);
+        if(was<1.06&&swing>=1.06){hit=1;SOUND.clang();if(++n==3)rise=.001}
+        if(swing>2.3)swing=0
+      }
+      hammer.rotation.z=a;
+      if(rise>0){
+        const was=rise;
+        rise+=dt;
+        if(was<2.6&&rise>=2.6){bang=1.1;SOUND.thunder()}
+        if(was<4&&rise>=4&&!NOOKS.gave('forge')){NOOKS.did('forge');SOUND.play('groan');say('Talos is awake, and he has something for you')}
+        if(rise>6){rise=0;n=0}
+      }
+      const up=ss(.7,2.4,rise),gone=rise>2.6;
+      hot.visible=!gone&&(rise>0||hit>.25);
+      cold.visible=!hot.visible&&!gone;
+      hot.position.set(A[0],A[1]+.2+up*2.6,A[2]);
+      cold.position.set(A[0],A[1]+.13,A[2]);
+      hot.rotation.set(0,up*rise*5,PI/2*(1-up));
+      cold.rotation.z=PI/2;
+      // it flickers, as lightning does
+      zap.visible=bang>.8||bang>.45&&bang<.62;
+      const on=NOOKS.gave('forge');
+      k+=((on?1:0)-k)*(1-Math.exp(-dt*.7));
+      eyes.visible=on;
+      // he looks at you, as far as a stiff neck lets him
+      o.g.worldToLocal(v.copy(cam.position)).applyMatrix4(inv).sub(head.position);
+      const s=1-Math.exp(-dt*1.6),far=v.length()>34;
+      yaw=turned(yaw,far?0:Math.max(-1.1,Math.min(1.1,Math.atan2(v.x,v.z))),s);
+      pit=turned(pit,far?.05:Math.max(-.5,Math.min(.45,-Math.atan2(v.y-.7,Math.hypot(v.x,v.z)))),s);
+      head.rotation.set(turned(.52,pit,k),yaw*k,turned(.2,0,k));
+      for(const l of o.lamps){
+        const mine=l.x==A[0]&&l.z==A[2];
+        l.k=l.on*(mine?.18+n*.2+hit*1.6+up*(gone?0:1)+(zap.visible?5:0):(.86+.14*Math.sin(t*3.1+l.x)*Math.sin(t*1.7+l.z))*(1+hit*.4))
+      }
+    },
+    spot:()=>v.set(A[0]+1.1,A[1]+.1,A[2]),reach:4.6,
+    label:()=>swing||rise?'':n?'Strike again':'Strike the bolt',
+    act(){swing=.001;SOUND.play('groan')},
+    reset(){n=swing=hit=rise=bang=0;k=NOOKS.gave('forge')?1:0;yaw=pit=0}
   }
 }
 w.spare=[mRays,mNorth];

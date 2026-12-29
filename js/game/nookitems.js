@@ -171,7 +171,21 @@ ITEMS.coincase={n:'Coin case',w:1.8,d:.14,h:.86,wall:1,early:()=>NOOKS.coins().s
   },
   sample:g=>NOOKS.fill(g,NOOKKIT.COINS.map(q=>q.id))};
 
-const PRICE={rockhorse:[1,3,1],shieldwall:[4,2,1],goldcat:[2,2,6],eggswing:[3,3,1],rockturtle:[2,3,1],lavalamp:[4,5,3],armil:[2,3,5],dartjerry:[1,2,1],coincase:[1,3,2]};
+/* a tall jar with a bit of Zeus's lightning. It jumps about: a few crooked lines, one of them showing at a time */
+const arcs=Array.from({length:5},(_,j)=>Array.from({length:9},(_,i)=>{const h=MODELS.hash,e=S(i/8*PI)*.13;return[(h(i,j+3)-.5)*2*e,.36+i*.095,(h(j+9,i)-.5)*2*e]}));
+ITEMS.boltjar={n:'Bottled lightning',w:.5,d:.5,h:1.4,glow:{at:[0,.8,0],r:4,c:1},early:has('boltjar'),mk(k){
+  k.la([[0,0],[.23,0],[.24,.04],[.17,.1],[.13,.2],[.19,.28],[.2,.33],[0,.33]],0,0,0,BRASS,0,36,METAL);
+  k.la([[0,1.16],[.13,1.16],[.15,1.19],[.13,1.25],[.05,1.28],[.04,1.33],[.06,1.37],[0,1.4]],0,0,0,BRASS,0,32,METAL);
+  k.gl(new THREE.LatheGeometry([[.17,.33],[.205,.45],[.215,.7],[.2,.95],[.14,1.1],[.13,1.17]].map(p=>new THREE.Vector2(...p)),36),k.m(0,0,0));
+  for(let i=0;i<3;i++){const a=i/3*TAU;tube(k,[[S(a)*.2,.3,C(a)*.2],[S(a)*.245,.7,C(a)*.245],[S(a)*.15,1.2,C(a)*.15]],.012,BRASS,{kind:METAL,seg:20})}
+  k.lamps.push([0,.8,0,'#9fe4ff',2.4])
+},dyn:arcs.map((P,j)=>({
+  mk(k){for(let i=0;i<8;i++)k.st(P[i],P[i+1],.013,'#d8f6ff',6,1);k.sp(.024,...P[0],'#d8f6ff',1);k.sp(.024,...P[8],'#d8f6ff',1)},
+  an(m,t){const q=Math.floor(t*7+Math.sin(t*2.3)*2);m.visible=q%5==j||(q*3+1)%5==j;m.rotation.y=q*1.7}
+}))};
+ITEMS.boltjar.sample=still;
+
+const PRICE={boltjar:[2,3,4],rockhorse:[1,3,1],shieldwall:[4,2,1],goldcat:[2,2,6],eggswing:[3,3,1],rockturtle:[2,3,1],lavalamp:[4,5,3],armil:[2,3,5],dartjerry:[1,2,1],coincase:[1,3,2]};
 Object.assign(COST,PRICE);
-TABS.decor.push('coincase','shieldwall','goldcat','armil','rockhorse','dartjerry','lavalamp','rockturtle','eggswing')
+TABS.decor.push('coincase','shieldwall','goldcat','armil','rockhorse','dartjerry','lavalamp','boltjar','rockturtle','eggswing')
 }
