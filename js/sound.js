@@ -775,7 +775,22 @@ const croon=(t,k=1,at=0)=>{
     }
   })
 };
-Object.assign(api,{croon:live(croon),heart:live(heartbeat),bones:live(bones),chime:live(chime),sing:live(sing),wake:live(wake),rise:live(rise),veil:live(veil),grunt:live(grunt),bark:live(bark),orca:live(orca),blow:live(blow),crash:live(crash),bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
+// a great horn, blown by hand: two long notes, the second a fifth higher, and the sea hums along
+const warhorn=t=>{
+  puff(t,.5,300,.12,N.fx,180);
+  [[0,73.4,2.1],[2.3,110,3.6]].forEach(([d,f,l])=>{
+    [[1,.13],[2,.11],[3,.07],[4,.04],[5,.02]].forEach(([h,v])=>{
+      for(const[out,k]of[[N.fx,.8],[N.wet,.9]]){
+        const g=gain(0,out),o=osc('sine',f*h*.94,g,t+d,t+d+l+1.4);
+        o.frequency.setValueAtTime(f*h*.94,t+d);
+        o.frequency.exponentialRampToValueAtTime(f*h,t+d+.28);
+        env(g,t+d,.22,v*k,l*.6,.9)
+      }
+    })
+  });
+  [[293.7,.03,3.4],[440,.026,4.2],[587.3,.022,5],[880,.014,5.8]].forEach(([f,v,d])=>soft(t+d,f,v,7,N.wet))
+};
+Object.assign(api,{warhorn:live(warhorn),croon:live(croon),heart:live(heartbeat),bones:live(bones),chime:live(chime),sing:live(sing),wake:live(wake),rise:live(rise),veil:live(veil),grunt:live(grunt),bark:live(bark),orca:live(orca),blow:live(blow),crash:live(crash),bubble:live((t,n=1,v=.05)=>{for(let i=0;i<n;i++)bub(t+Math.random()*.09*n,rnd(280,900),v*1.3,rnd(-.6,.6))}),breath:live(t=>{puff(t,1,480,.05,N.fx,980);breath(t+1.25)}),whale:live((t,v,at,close)=>whale(t,v,at,close)),
  clicks:live(t=>{for(let i=0;i<9;i++)bell(t+i*.05+rnd(0,.02),rnd(2400,3300),.02,N.wet,[[1,1,1]],.03);for(const[d,a,b]of[[.6,1300,3000],[.95,2600,1500]]){const g=gain(0,N.wet),o=osc('sine',a,g,t+d,t+d+.5);o.frequency.setValueAtTime(a,t+d);o.frequency.exponentialRampToValueAtTime(b,t+d+.3);env(g,t+d,.04,.035,.05,.3)}}),
  tone:live((t,f,v=.04,at=.01,dc=.4)=>soft(t,f,v,dc,N.fx)),pick:()=>api.play('grab'),store:()=>api.play('stored'),place:()=>api.play('build'),door:()=>api.play('hatch'),found:()=>api.play('place'),warn:()=>api.play('low'),alarm:()=>api.play('alarm')});
 // for tests: run it without a speaker
