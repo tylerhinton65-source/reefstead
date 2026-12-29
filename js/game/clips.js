@@ -372,17 +372,17 @@ add('sunfish','A sunfish bigger than you',{time:.42,sec:15,fov:66,async set(){
   await settle(5,()=>D.p.copy(p));
   watch(this,()=>q.p,p,{move:.5})
 }});
-add('orca','A killer whale leaps',{time:.42,sec:13,fov:58,async set(){
+add('orca','A killer whale leaps',{time:.42,sec:13,fov:46,async set(){
   await openWater(12);
   const p=V3(OPEN[0],SURFACE.SEA+1.3,OPEN[1]);
   await settle(1,()=>D.p.copy(p));
   ORCAS.run(34);
   await settle(14,()=>D.p.copy(p));
-  let q=null;
+  this.q=ORCAS.act('jump')||ORCAS.L[0];
+  watch(this,()=>this.q.at3,p,{quick:.09})
+},each(){
   // the next one is up as soon as the last has landed
-  this.each=()=>{if(!q||!q.act)q=ORCAS.act(q?'breach':'jump')||q};
-  this.each();
-  watch(this,()=>(q||ORCAS.L[0]).p,p,{quick:.09})
+  if(!this.q.act)this.q=ORCAS.act('breach')||this.q
 }});
 add('manatee','A manatee wants a belly rub',{time:.42,sec:15,fov:60,async set(){
   sea(.42);
