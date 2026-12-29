@@ -1,0 +1,235 @@
+/* ---------- Seeds: the pouch you carry, and putting them in the soil by hand ----------
+   Tyler, Dec 29 2026: "you place the plots and put the seeds in". The pouch is in the supply crate on the boat. It is a tool in the quick
+   slots, like the multitool, and takes no place in the backpack. What it looks like is in js/plots.js.
+   - Aim at a plot: a ring shows which place it is about. E, a click with the pouch in hand, or Plant on a phone puts in one seed or picks
+     one plant. Hold it and look along the soil, and it goes on by itself, one after the other (`hold`).
+   - Which seeds: a window (planter.js) opens the first time, and with the pouch's key while it is in your hand. Tree tubs only take orange seeds.
+   - Every plant you pick gives BACK seeds, so there are always more. If you have none of a kind left, and none growing, a few turn up (`few`):
+     nobody can get stuck.
+   Dev mode and the sandbox have as many as they like. Saved as `sd`; a game without it gets a full pouch. */
+const SEEDS=(()=>{
+const KINDS=[...FARMING.PLANTS,FARMING.TREE],START={corn:10,wheat:10,tomato:10,orange:2},BACK={orange:1},TWO=2,MOST=60,FEW=5;
+const EVERY=.13,WAIT=.3; // seconds between two while you hold the key, and before it starts to repeat
+let bag={},on=false,kind='',at=null,mode='',next=0,held=false,swept=false,sum=null,quiet=0,drop=0;
+const free=()=>!G.story||G.dev;
+const left=c=>free()?MOST:bag[c]||0;
+const growing=c=>base.it.some(q=>q.s&&q.s.some(s=>s&&s[0]==c));
+function add(c,n){if(KINDS.includes(c))bag[c]=Math.min(MOST,(bag[c]||0)+n)}
+function start(){
+  if(on)return;
+  on=true;
+  for(const c of KINDS)add(c,START[c])
+}
+// the last one of a kind is gone and nothing of it grows: some were at the bottom of the pouch
+function few(){
+  for(const c of KINDS)if(!left(c)&&!growing(c))add(c,c==FARMING.TREE?1:FEW)
+}
+
+/* ---- which place in a plot you look at ---- */
+const p0=new T.Vector3;
+// how far the line you look along passes from the plant at place i
+function miss(q,i){
+  const d=ITEMS[q.t],[x,z]=d.grow[i],c=Math.cos(q.r),s=Math.sin(q.r),up=q.s[i]?.12+.13*q.st*(d.tree?3:1):0;
+  let best=9;
+  for(const h of up?[0,up*.5,up]:[0]){
+    p0.set(q.x+x*c+z*s,q.y+d.gy+h,q.z-x*s+z*c).sub(cam.position);
+    const t=Math.max(0,p0.dot(fw));
+    best=Math.min(best,Math.sqrt(Math.max(0,p0.lengthSq()-t*t)))
+  }
+  return best
+}
+const chosen=q=>ITEMS[q.t].tree?FARMING.TREE:kind&&kind!=FARMING.TREE?kind:'';
+// what can be done at place i: pick, plant, or nothing
+const can=(q,i)=>FARMING.ripe(q.s[i])?'pick':q.s[i]?'':'plant';
+/* The closest place where there is something to do, even if you only look at the side of the plot. `only`: just this kind of thing.
+   With nothing to do anywhere, the plant you look at */
+function aim(q,only){
+  if(!q||!q.s)return null;
+  let a=null,b=null;
+  q.s.forEach((s,i)=>{
+    const d=miss(q,i),w=can(q,i);
+    if(w&&(!only||w==only)&&(!a||d<a.d))a={q,i,w,d};
+    if(s&&(!b||d<b.d))b={q,i,w:'',d}
+  });
+  // a plant right in front of you, with work only at the other end: say how far along it is
+  return a&&!(b&&!only&&b.d<.1&&a.d>.55)?a:only?null:b
+}
+function verb(q){
+  const a=aim(q);
+  if(!a||!a.w)return'';
+  if(a.w=='pick')return'Pick '+FARMING.name(q.s[a.i][0]);
+  const c=chosen(q);
+  if(!c)return'Choose seeds';
+  if(!left(c))return ITEMS[q.t].tree?'':'Choose other seeds';
+  return c==FARMING.TREE?'Plant an orange seed':'Plant '+FARMING.name(c)+(free()?'':` (${left(c)} left)`)
+}
+const word=q=>{const a=q.s&&aim(q);return a?FARMING.word(q,a.i):''};
+
+/* ---- doing it ---- */
+function one(q,a){
+  if(a.w=='pick'){
+    const got=FARMING.pick(q,true,a.i);
+    for(const c in got){
+      const n=G.story?BACK[c]||TWO:0;
+      add(c,n);
+      tell(c,got[c],n)
+    }
+    GUIDE.note('picked')
+  }else{
+    const c=chosen(q);
+    if(!FARMING.plant(q,c,a.i))return false;
+    if(!free())bag[c]--;
+    tell(c,-1,0);
+    fall(q,a.i,c);
+    few();
+    GUIDE.note('planted')
+  }
+  SOUND.pick();
+  return true
+}
+// E or a tap: one place, and if you keep holding, the next ones follow
+function act(q){
+  const a=aim(q);
+  if(!a||!a.w)return false;
+  if(a.w=='plant'){
+    const c=chosen(q);
+    if(!c||!left(c)){
+      if(ITEMS[q.t].tree)return say('You have no orange seeds. Pick a ripe orange to get one.'),false;
+      few();
+      PLANTER.open(q);
+      return true
+    }
+  }
+  if(G.story&&on&&TOOLBAR.held!='seeds'&&TOOLBAR.held!='build')TOOLBAR.use('seeds');
+  mode=a.w;
+  next=WAIT;
+  one(q,a);
+  return true
+}
+// several in a row make one line on the screen
+function tell(c,n,s){
+  if(!sum||sum.c!=c||sum.n<0!=n<0){flush();sum={c,n:0,s:0,k:0}}
+  sum.n+=n;
+  sum.s+=s;
+  sum.k++;
+  quiet=.7;
+  show()
+}
+const say1=()=>sum.n<0?`Planted ${-sum.n>1?-sum.n+' ':''}${FARMING.name(sum.c)}`:`+${sum.n} ${FARMING.name(sum.c)}${sum.s?`, +${sum.s} seed${sum.s>1?'s':''}`:''}`;
+const show=()=>got(say1());
+function flush(){
+  if(!sum)return;
+  sum=null;
+  resHud();
+  NEEDS.show();
+  save()
+}
+
+/* ---- what you see: a ring round the place, seeds that fall in, and the pouch in your hand ---- */
+const mesh=(f,...a)=>{
+  const k=new Kit;
+  k.indoor=true;
+  f(k,...a);
+  const m=new T.Mesh(k.geo(),mHull);
+  m.visible=false;
+  return m
+};
+const ring=mesh(k=>{
+  k.to(.13,.008,0,0,0,'#8ff5e4',1,Math.PI/2,0,Math.PI*2,40);
+  for(let i=0;i<4;i++){const a=i*Math.PI/2+.785;k.sp(.014,Math.sin(a)*.13,0,Math.cos(a)*.13,'#fff3cf',1,1,.7,1,8)}
+});
+scene.add(ring);
+const falls=Object.fromEntries(KINDS.map(c=>[c,null]));
+let fell=null;
+function fall(q,i,c){
+  const m=falls[c]||(falls[c]=mesh(k=>{for(let j=0;j<5;j++)k.sp(.013,hash(j,1)*.07-.035,hash(j,2)*.12,hash(j,3)*.07-.035,PLOTS.GRAIN[c],0,1,.7,1.3,8,j,j*2)}));
+  if(!m.parent)scene.add(m);
+  if(fell)fell.m.visible=false;
+  const d=ITEMS[q.t],[x,z]=d.grow[i],co=Math.cos(q.r),s=Math.sin(q.r);
+  fell={m,x:q.x+x*co+z*s,y:q.y+d.gy,z:q.z-x*s+z*co};
+  drop=1
+}
+const hand={};
+let tip=0;
+function pouch(){
+  const c=kind||'corn',out=TOOLBAR.held=='seeds'&&!TOOLBAR.out()&&D.on;
+  for(const k in hand)hand[k].visible=out&&k==c;
+  if(!out)return;
+  if(!hand[c]){
+    hand[c]=mesh(PLOTS.pouch,c);
+    hand[c].frustumCulled=false;
+    HANDS.grip.add(hand[c])
+  }
+  const g=hand[c];
+  g.visible=true;
+  g.scale.setScalar(.95);
+  g.position.set(-.01,-.085,.03);
+  g.rotation.set(tip*.9,0,0)
+}
+
+/* ---- every frame ---- */
+function step(dt){
+  const q=D.look&&D.look.it,ok=!!q&&!!q.s&&!menuUp&&!bp&&!hold&&!D.card&&!PLANTER.on&&D.on,down=held||keys.KeyE;
+  at=ok?aim(q):null;
+  if(!down)mode='';
+  if(mode&&ok&&(next-=dt)<=0){
+    const a=aim(q,mode),c=chosen(q);
+    // only what you look at, or the whole plot would be done from one spot
+    if(a&&a.d<.3&&(mode=='pick'||left(c))){one(q,a);swept=true;next=EVERY}
+  }
+  if(sum&&(quiet-=dt)<0)flush();
+  const mark=at&&at.w&&(D.dry||q.out);
+  ring.visible=!!mark;
+  if(mark){
+    const d=ITEMS[q.t],[x,z]=d.grow[at.i],c=Math.cos(q.r),s=Math.sin(q.r),b=1+.06*Math.sin(U.uT.value*5);
+    ring.position.set(q.x+x*c+z*s,q.y+d.gy+.03,q.z-x*s+z*c);
+    ring.scale.set(b*(d.tree?1.7:1),1,b*(d.tree?1.7:1))
+  }
+  if(drop>0){
+    drop-=dt*4.5;
+    fell.m.visible=drop>0;
+    fell.m.position.set(fell.x,fell.y+Math.max(0,drop)**2*.24,fell.z)
+  }
+  tip=mix(tip,drop>0?1:0,Math.min(1,dt*14));
+  pouch()
+}
+
+/* ---- the mouse with the pouch in hand, and a long press on a phone ---- */
+// true: this press was for the plot, so nothing else should hear it
+function press(){
+  const q=D.look&&D.look.it;
+  if(!locked()||TOOLBAR.held!='seeds'||TOOLBAR.out()||!q||!q.s||D.card||!verb(q))return false;
+  held=true;
+  act(q);
+  return true
+}
+const release=()=>{held=false};
+$('act').addEventListener('pointerdown',()=>{
+  const q=D.look&&D.look.it,a=q&&q.s&&!G.tgt&&aim(q);
+  swept=false;
+  if(!a||!a.w||a.w=='plant'&&!left(chosen(q)))return;
+  held=true;
+  mode=a.w;
+  next=WAIT
+});
+for(const n of['pointerup','pointercancel','pointerleave'])$('act').addEventListener(n,release);
+// after a long press the tap at its end does nothing more
+$('act').addEventListener('click',e=>{if(swept){swept=false;e.stopImmediatePropagation()}},true);
+
+/* ---- saves ---- */
+const dump=()=>on?{sd:{...Object.fromEntries(KINDS.filter(c=>bag[c]).map(c=>[c,bag[c]])),...(kind?{k:kind}:{})}}:{};
+function load(s){
+  const o=s.sd;
+  bag={};
+  on=false;
+  at=sum=null;
+  mode=kind='';
+  if(o){
+    on=true;
+    for(const c of KINDS)bag[c]=clamp(Math.floor(+o[c]||0),0,MOST);
+    kind=KINDS.includes(o.k)?o.k:''
+  }else if(s.story&&(s.kit||base.m.length))start()
+}
+return{KINDS,START,left,add,start,few,aim,verb,word,act,press,release,step,dump,load,
+  choose(c){kind=c},get kind(){return kind},get on(){return on},get bag(){return bag},get at(){return at}}
+})();

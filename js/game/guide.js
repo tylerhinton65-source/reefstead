@@ -76,13 +76,14 @@ const craftTip=id=>{
 const benchTip=()=>D.boat?D.deck?'At the workshop, beside the cabin door':'At the workshop, up on deck':
   GEAR.inBase()?'At your workbench':SHIP.b?'At the workshop on your boat':'At the workbench in your pod';
 const ROOMS1=()=>G.domes?['domeM','domeS','domeL']:['roomS','roomM','roomL'];
-const growing=()=>base.it.filter(q=>q.crop).length;
+const room1=()=>base.it.reduce((n,q)=>n+(ITEMS[q.t].grow&&!ITEMS[q.t].tree?ITEMS[q.t].grow.length:0),0); // places for plants
+const SEED=10; // plants to put in the soil before the next step
 const cooker=()=>{const L=base.it.filter(q=>ITEMS[q.t].cook);return L.find(q=>POWER.on(q))||L[0]};
 const cookable=()=>FOOD.IDS.some(k=>FOOD.RULES[k].from&&FOOD.raw(FOOD.RULES[k].from));
 // the finds in the ship: how many you have, and a hint
 const seek=()=>TECH.seek('galleon')[0].split('. ').concat('');
 // bread needs wheat and the grill wants corn, so one of those comes first (Tyler)
-const grain=()=>base.it.some(q=>q.crop=='corn'||q.crop=='wheat');
+const grain=()=>base.it.some(q=>q.s&&q.s.some(s=>s&&(s[0]=='corn'||s[0]=='wheat')));
 const ripe=()=>base.it.some(q=>q.crop&&q.st>2);
 const docked=()=>base.m.some(m=>m.t=='quay')||city.b.some(b=>b.t=='dock');
 const silkFor=()=>HAUL.need('tadpole','silk');
@@ -132,10 +133,12 @@ const STEPS=[
     say:()=>'You can move anything you build',
     tip:()=>coarse?'Tap a piece with the Builder out':`Builder out, aim, press R. Hold X to take it apart`},
 
-  {id:'food',in:4,want:()=>ROUND.farm(),done:()=>base.it.some(q=>ITEMS[q.t].grow),wait:400,
+  {id:'food',in:4,want:()=>ROUND.farm(),done:()=>base.m.some(m=>DOME(m.t))||base.it.some(q=>ITEMS[q.t].grow),wait:400,
     say:()=>make(ROUND.farm(),'Build a farm dome'),tip:()=>hint(ROUND.farm(),'It snaps onto your base')},
-  {id:'plant',in:4,done:()=>COLONY.here||growing()>1&&grain(),wait:400,k:()=>grain()?.5:0,
-    say:()=>grain()?'Plant one more bed':'Plant corn or wheat',
+  {id:'plots',in:4,want:['plotq','plotsq','bedgrow'],done:()=>COLONY.here||room1()>=SEED,wait:400,
+    say:()=>make('plotq','Place a plot in your farm dome'),tip:()=>hint('plotq',D.dry?'It clicks into place round the middle':'Go inside first')},
+  {id:'plant',in:4,done:()=>COLONY.here||grain()&&(FARMING.planted()>=SEED||picked),wait:400,k:()=>FARMING.planted()/SEED,
+    say:()=>grain()?`Put seeds in the soil: ${Math.min(SEED,FARMING.planted())} of ${SEED}`:'Plant corn or wheat',
     tip:()=>FARMING.howTo()},
 
   // the same workshop as on the boat, at home (Tyler, Dec 28 2026)

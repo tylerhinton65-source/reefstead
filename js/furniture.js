@@ -706,7 +706,7 @@ plantIt('cactus','Cactus trio',.7,.95,k=>{
 });
 
 /* ---------- a fruit tree you can farm: pick apples, oranges or lemons, and it bears again without planting ---------- */
-ITEMS.ftree={n:'Fruit tree',w:1.1,d:1.1,h:2.3,tree:1,grow:[[0,0]],gy:.44,mk(k){
+ITEMS.ftree={n:'Fruit tree tub',w:1.1,d:1.1,h:2.3,tree:1,grow:[[0,0]],gy:.44,mk(k){
   // a slatted wooden tub
   k.bx(.92,.4,.92,0,.25,0,OAK,0,0,0,0,WOOD);
   for(let j=0;j<4;j++)k.at(0,0,0,j*PI/2,()=>{for(let i=0;i<4;i++)board(k,.98,.088,.03,0,.1+i*.1,.475,OAK,WOOD,.012);for(const s of[-1,1])k.bx(.06,.42,.02,s*.4,.25,.5,WALNUT,0,0,0,0,WOOD)});

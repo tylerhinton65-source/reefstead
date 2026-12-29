@@ -3,7 +3,7 @@
    - Air: each generator with power supports OXYGEN people, however many rooms there are. While it runs, the base's oxygen level climbs
      bit by bit, and it sinks slowly when it stops. Your own tank fills to the top as soon as one runs, and half your first tank before that.
    - Water: a filter waters every bed on the same power, however far off. Drinking is in needs.js.
-   - Food: a farm dome comes with four empty beds. Planting and picking are in farming.js.
+   - Food: a farm dome has room for plots you place yourself. Planting and picking are in farming.js and seeds.js.
    Nothing here can hurt you: a base without them is still dry and safe. Bases from saves made before this (G.easy) keep their air for free. */
 const SUPPORT=(()=>{
 const CROP=['wheat','tomato','corn','tomato'],HEAD=.7; // what grows in the domes of the finished city and in pictures, and how far along it is
@@ -54,7 +54,9 @@ function airOn(p){
   return a?.5+.5*a.level:.5
 }
 
-/* ---- what a dome comes with: four beds around the mast. A big one has eight long beds around those, and a fruit tree in each corner ---- */
+/* ---- what stands in a dome. One you build comes with only its food crate: you place the plots yourself (Tyler, Dec 29 2026). The finished
+   city's domes, and those from before that day, have beds of their own: four around the mast, and in a big one eight long ones around
+   those and a fruit tree in each corner ---- */
 const PI=Math.PI;
 const mid=m=>[(m.i+(PIECES[m.t].w-1)/2)*CE,m.y0+m.l*LV,(m.k+(PIECES[m.t].d-1)/2)*CE];
 const OUTER=['corn','tomato','wheat','tomato','corn','wheat','tomato','wheat'],TREES=['orange','orange','orange','orange'];
@@ -77,10 +79,27 @@ function kit(t,size=LIFEKIT.BIG){
   TREES.forEach((crop,i)=>L.push(['dometree',i<2?6.4:-6.4,i%3?6.4:-6.4,0,crop]));
   return all()
 }
-// a dome you build starts empty. The finished city's are `grown`
 function furnish(m,grown){
   const[X,Y,Z]=mid(m);
-  for(const[t,x,z,r,crop]of kit(m.t))addItem({t,x:X+x,y:Y,z:Z+z,r,out:0,crop:grown&&crop||0,age:grown&&crop?CROPS[crop].time*HEAD:0})
+  for(const[t,x,z,r,crop]of grown?kit(m.t):[BOX(m.t)])addItem({t,x:X+x,y:Y,z:Z+z,r,out:0,crop:grown&&crop||0,age:grown&&crop?CROPS[crop].time*HEAD:0})
+}
+// the water mast in the middle of a dome is solid. g: how much room to leave around it
+const MAST=.24;
+const mast=(m,x,z,g)=>{
+  if(!DOME(m.t))return false;
+  const[X,,Z]=mid(m);
+  return Math.hypot(x-X,z-Z)<MAST+g
+};
+// a quarter plot clicks into the closest free quarter of the ring round the mast
+function nest(m,x,z,skip){
+  if(!DOME(m.t))return null;
+  const[X,Y,Z]=mid(m),b=LIFEKIT.BIG.bed;
+  if(Math.hypot(x-X,z-Z)>3.4)return null;
+  return[0,1,2,3].map(i=>{
+    const a=i*PI/2,c=Math.cos(a),s=Math.sin(a),q={x:X+b*(c+s),z:Z+b*(c-s),a};
+    const full=base.it.some(o=>o!=skip&&ITEMS[o.t].grow&&Math.abs(o.y-Y)<1&&Math.hypot(o.x-q.x,o.z-q.z)<.4);
+    return{...q,d:Math.hypot(q.x-x,q.z-z)+(full?99:0)}
+  }).sort((a,b)=>a.d-b.d)[0]
 }
 /* Domes from before Dec 27 2026 have small beds. When a game loads they grow to the new size where they stand, with their crops.
    If your own furniture is in the way, that dome keeps its small ones until there is room */
@@ -135,15 +154,15 @@ function sample(g,d){
 function status(h){
   const g=h.g;
   if(!h.rooms||!g.on)return''; // without power the title says all there is to say
-  const L=beds(g),ripe=L.filter(q=>q.st>2).length;
+  const L=beds(g),ripe=L.reduce((n,q)=>n+(q.s?FARMING.ready(q):FISHFARM.ready(q)?1:0),0);
   return[
     runs(g,'filter')?'Water: on':'Water: none',
-    ripe?`Food: ${ripe} ready`:L.length?'Food: growing':FARMING.empty()?'Food: not planted':'Food: none'
+    ripe?`Food: ${ripe} ready`:L.length?'Food: growing':FARMING.idle()?'Food: not planted':'Food: none'
   ].map(s=>s.replace(/ /g,'\u00a0')).join('  ')
 }
 const TEXT={
   oxygen:`Makes air for ${OXYGEN} people in this base. Close by, it fills your tank outside too.`,
-  filter:'Clean water to drink, and for every bed on the same power.'
+  filter:'Clean water to drink, and for every plot on the same power.'
 };
 function itemText(q){
   if(FISHFARM.isFarm(q))return FISHFARM.text(q);
@@ -151,12 +170,12 @@ function itemText(q){
   return t?t+(POWER.on(q)?' It\'s running.':' It has no power, so it\'s switched off.'):''
 }
 const ABOUT={
-  farmdome:`Comes with four big beds to plant. Beside a generator, it makes air for ${LEAVES.farmdome} more people.`,
-  domeF:`Comes with four big beds to plant. Beside a generator, it makes air for ${LEAVES.domeF} more people.`,
-  bigdome:`Comes with twelve big beds and room for four fruit trees. Beside a generator, it makes air for ${LEAVES.bigdome} more people.`,
+  farmdome:`Room for the plots you grow food in. Beside a generator, it makes air for ${LEAVES.farmdome} more people.`,
+  domeF:`Room for the plots you grow food in. Beside a generator, it makes air for ${LEAVES.domeF} more people.`,
+  bigdome:`Room for plots and fruit trees, enough to feed a town. Beside a generator, it makes air for ${LEAVES.bigdome} more people.`,
   grand:`Beside a generator, the great tree makes air for ${LEAVES.grand} more people.`,
   oxygen:`Makes air for ${OXYGEN} people.`,
-  filter:'Water to drink, and beds grow three times faster.',
+  filter:'Water to drink, and plants grow three times faster.',
   fishfarm:'Raises fish for the kitchen. Goes on the sea floor outside.'
 };
 const note=t=>G.story&&ABOUT[t]?' '+ABOUT[t]:'';
@@ -165,14 +184,14 @@ const note=t=>G.story&&ABOUT[t]?' '+ABOUT[t]:'';
 const has=t=>base.it.some(q=>q.t==t);
 function goal(w){
   if(G.dev||!base.m.length||Math.min(NEEDS.S.food,NEEDS.S.water)<NEEDS.TUNE.low)return null;
-  const t=!G.easy&&!has('oxygen')?'oxygen':!has('filter')?'filter':!base.it.some(q=>ITEMS[q.t].grow)?ROUND.farm():'';
+  const t=!G.easy&&!has('oxygen')?'oxygen':!has('filter')?'filter':base.it.some(q=>ITEMS[q.t].grow)?'':base.m.some(m=>DOME(m.t))?'plotq':ROUND.farm();
   const dark=POWER.grids.some(g=>g.rooms&&!g.on),
     thin=!G.easy&&POWER.bases.find(h=>{const a=h.g.on&&air(h);return a&&a.make&&a.use>a.make});
   if(dark)return POWER.dim();
   if(thin)return[`${thin.name} makes air for ${air(thin).make} people, and ${air(thin).use} live there. Add an oxygen generator.`,80];
-  if(!t)return!G.life&&FARMING.empty()?[`Your beds are empty. ${FARMING.howTo()}.`,100]:null;
+  if(!t)return!G.life&&FARMING.idle()?[`Your plots are empty. ${FARMING.howTo()}.`,100]:null;
   if(short(t))return w(t);
-  return[`${coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`}, then Power and air, Life support: ${PN(t)}`,100]
+  return[`${coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`}, then ${ITEMS[t]&&ITEMS[t].grow||DOME(t)?'Farming':'Power and air, Life support'}: ${PN(t)}`,100]
 }
 function step(dt){
   if(!G.story||menuUp)return;
@@ -194,5 +213,5 @@ function loadL(s){
   G.life=s.life?1:0;
   G.easy=s.ox===0||s.ox==null&&(base.m.length>0||city.b.some(b=>POWER.isGen(b.t)))
 }
-return{OXYGEN,air,airOn,fill,airMake,furnish,upgrade,roof,sample,status,itemText,note,goal,step,dump:dumpL,load:loadL}
+return{OXYGEN,air,airOn,fill,airMake,mast,nest,furnish,upgrade,roof,sample,status,itemText,note,goal,step,dump:dumpL,load:loadL}
 })();

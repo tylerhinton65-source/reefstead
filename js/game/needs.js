@@ -234,7 +234,7 @@ function tool(t){
   P.lamp.visible=LOOT.made.has('lamp');
   P.spin.rotation.z=t*.5+(rig.turn+=busy?.35:0);
   g.position.x=busy?Math.sin(t*70)*.0025:0;
-  g.visible=G.story&&!TOOLBAR.out()&&TOOLBAR.held!='none'
+  g.visible=G.story&&!TOOLBAR.out()&&TOOLBAR.held!='none'&&TOOLBAR.held!='seeds'
 }
 // a separate copy to hang on a wall: the body, 0.5 long, pointing along +z
 const model=()=>{const g=new T.Group;for(const p of['body','nozzle','spin']){const m=new T.Mesh(rig.P[p].geometry,mHull);m.castShadow=true;g.add(m)}return g};
