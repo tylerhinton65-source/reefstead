@@ -177,6 +177,7 @@ fern:'A soft fern on a wooden stand.',
 cactus:'Three small ones. Not for hugging.',
 // walls and floors
 sign:'Write whatever you like on it, and hang it up.',
+keeps:'A place for every keepsake you find. They go in by themselves.',
 rug:'Makes a metal floor feel like home.',
 rug2:'The same idea, but round.',
 art:'A painting of the sea, in case you miss it.',

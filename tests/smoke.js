@@ -1211,6 +1211,20 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     D.p.set(-24,y0+1.62,11);const a=put('kcount',b=>b.z<8.3&&Math.abs(b.x+25)<1),b=put('kstove',b=>Math.abs(Math.abs(b.x-a.x)-.75)<.01);want(Math.abs(a.z-b.z)<.01,'the counters do not line up: '+[a.x,a.z,a.r,b.x,b.z,b.r].map(n=>n.toFixed(3)));
     const s=JSON.stringify(F.dump().base.it);F.load(JSON.parse(JSON.stringify(F.dump())));want(JSON.stringify(F.dump().base.it)==s,'furniture changed when loading');
     return{pieces:B.it.length,fail:bad.join('; ')||0}`);
+  // the keepsake cabinet: listed once you have one, fills up as you find them, lights up when it is full, and its page in the journal
+  await run('keepsakes',`const h=(x,z)=>{let a=-99;for(let i=-8;i<9;i++)for(let j=-8;j<9;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,B=F.base,bad=[],want=(q,t)=>q||bad.push(t);
+    const keep=LOOT.items.filter(q=>q.d.t=='keep'),ids=Object.keys(LOOT.KEEP),E=()=>document.getElementById('jr');
+    want(keep.length==ids.length&&ids.every(id=>KEEPSAKES.SPOT[id]),'a keepsake has no place in the cabinet');
+    F.load({v:1,story:1,fh:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m:[['roomL',-6,2,0,y0,0,{'-6,2,3':'hatch','-5,2,2':'solid','-5,2,1':'solid'}]],f:[],it:[]},pw:{v:1}});F.setDev(false);F.podOut();
+    want(!GEAR.lists('keeps')&&GEAR.no('keeps'),'a new game lists it at once');keep[0].got=true;want(GEAR.lists('keeps')&&!GEAR.no('keeps'),'it is not listed with a keepsake');
+    const turn=()=>{D.dry=true;D.feet=y0;D.p.set(-24.5,y0+1.62,11)};turn();go(.1);F.beginPart('keeps');let q;for(let y=-.5;y<.51&&!q;y+=.035){D.yaw=y;D.pit=-.35;go(.04);if(!F.bp.bad&&F.bp.z<8.5){F.placePart();go(.04);q=B.it.find(q=>q.t=='keeps')}}cancel();if(!q)return{fail:'no place for the cabinet'};
+    const star=q.g.userData.an[0][0];go(3);want(q.has.length==1&&q.g.userData.kept,'the first one did not go in');want(!star.visible,'it is lit too early');
+    keep.slice(1,6).forEach(k=>k.got=true);go(6);want(q.has.length==6,'it holds '+q.has.length+' of 6');
+    D.look={it:q};F.act();go(.8);const im=[...document.querySelectorAll('#keeps .row img')];want(!E().hidden&&im.length==ids.length,'no page');want(im.filter(i=>i.className=='miss').length==ids.length-6,'the wrong shadows');want(im.every(i=>i.src),'a picture is missing');
+    [...document.querySelectorAll('#keeps .row button')].find(b=>b.querySelector('.miss')).click();want(/Not found yet/.test(document.getElementById('keepT').textContent),'no hint');go(.1);LOOT.show('print');LOOT.toggle(false);
+    const s=JSON.parse(JSON.stringify(F.dump()));F.load(s);turn();go(.1);q=B.it.find(q=>q.t=='keeps');want(q&&q.has.length==6,'after loading it holds '+(q&&q.has.length));
+    keep.forEach(k=>k.got=true);go(9);want(q.has.length==ids.length&&q.g.userData.an[0][0].visible,'it is full and stays dark');D.p.set(q.x,y0+1.62,q.z+2.1);D.yaw=0;D.pit=-.05;go(.1);
+    return{fail:bad.join('; ')||0}`);
   // things for the outside: on the sand and on a roof, a lamp's color, what a moved or removed room does with them, and saving
   await run('outside',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6,B=F.base,bad=[],want=(q,t)=>q||bad.push(t);
     F.load({v:1,story:1,ox:1,kit:1,time:.02,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m:[['roomL',-6,2,0,y0,0,{'-6,2,3':'hatch'}]],f:[],it:[]},pw:{v:1}});F.setDev(false);F.podOut();D.dry=false;

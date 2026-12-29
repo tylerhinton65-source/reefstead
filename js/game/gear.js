@@ -142,11 +142,12 @@ const row=()=>S.kelp?[['Kelp',S.kelp,'#8a9a34']]:[];
 /* ---- back from a landmark: the colony opens ---- */
 const open=()=>!G.story||G.dev||G.fh!=1;
 const listed=id=>Object.values(TABS).some(l=>l.indexOf(id)>0);
-const no=id=>open()||BASICS.has(id)||!listed(id)?'':PEOPLE1.includes(id)?
+const early=id=>!!(ITEMS[id]&&ITEMS[id].early&&ITEMS[id].early()); // a piece can say for itself that it is ready
+const no=id=>open()||BASICS.has(id)||early(id)||!listed(id)?'':PEOPLE1.includes(id)?
   'Locked. Get by on your own first: explore the strange signal, come home, and then it is time for some help':
   'Locked. The basics first. This opens when you come home from your first big trip';
 // what the build list shows. The rest stays out of sight until then, except the things people bring with them
-const lists=id=>open()||BASICS.has(id)||PEOPLE1.includes(id);
+const lists=id=>open()||BASICS.has(id)||early(id)||PEOPLE1.includes(id);
 const been=()=>Object.keys(TECH.PACKS).some(l=>!TECH.PACKS[l].side&&TECH.count(l)>0);
 let wait=0;
 function step(dt){
