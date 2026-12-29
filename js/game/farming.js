@@ -93,7 +93,8 @@ const keep=q=>q.crop||0;
 const NOW={lettuce:'wheat',carrot:'corn',berry:'tomato',pepper:'tomato',pumpkin:'corn',sun:'wheat',apple:TREE,lemon:TREE};
 function read(v,age){
   const now=G.story&&NOW[v]||v; // an empty bed from an older save can say "-lettuce": it is just empty now
-  return CROPS[now]?{crop:now,age:now==v?age:(age||0)*CROPS[now].time/CROPS[v].time}:{crop:0,age:0}
+  if(!CROPS[now])return{crop:0,age:/^-/.test(v)?0:age}; // things that are no bed keep their age too: fish pens, batteries
+  return{crop:now,age:now==v?age:(age||0)*CROPS[now].time/CROPS[v].time}
 }
 return{PLANTS,sow,verb,act,text,choices,plant,pick,free,choose,empty,howTo,keep,read}
 })();
