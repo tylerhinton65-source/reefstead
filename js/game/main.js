@@ -402,7 +402,8 @@ function step(dt){
     }
     va0.set(x,Math.max(q.y,q.low)+Math.sin(t*.3+q.R)*1.500,z);
     AROUND.detour(va0,Math.sin(q.a),Math.cos(q.a),q.p?1.8:4);
-    swim(m,va0.x,va0.y,va0.z,3.500,q.a+q.d*PI/2,-q.d*.1,dt);
+    const head=q.cue?q.cue(va0,dt):q.a+q.d*PI/2;
+    swim(m,va0.x,va0.y,va0.z,3.500,head,-q.d*.1,dt);
     AROUND.slip(m.position,q.p?1.2:3,dt*4);
     hold1(m.position,q.p?1.2:3);
     m.scale.setScalar(q.s);
