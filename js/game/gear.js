@@ -1,34 +1,37 @@
 /* ---------- Gear, the workshop, and when the colony may start ----------
    The first hour is about you: gather, make gear, build a small base, explore. People, mines and warehouses come after your first
    big landmark (Tyler, Dec 27 2026: "once we get back from a landmark we say ok lets have some people help with this").
-   LIST is everything the workshop makes. The workbench on the boat (or in the pod) opens it. To change what something costs or does, change it there.
+   LIST is everything the workshop makes. The workbench on the boat (or in the pod) opens it, and so does one in your base (js/workbench.js). To change what something costs or does, change it there.
      cost: iron, sand, copper. kelp: lengths of kelp, picked by hand. fx: what it does, the same words as in js/loot.js, and `air` adds up.
      up: the blueprint (js/loot.js) that is the better version of it.
+   GEAR.waits(id) says why the workshop won't make something yet.
    `fh` in the save says which kind of game it is. 1: a new game before its first landmark. 2: the colony is open. Without it, an older game:
    it keeps its bigger first tank and its builder, and everything is open.
    GEAR.has(id)   made it. GEAR.open: people, mines and warehouses are allowed. GEAR.no(id): why a piece is still locked (TECH.no asks this first). */
 const GEAR=(()=>{
-const START=120;                                  // seconds of air in the first tank of a new game
+const START=90;                                   // seconds of air in the first tank of a new game
 /* What a new game can build before that trip. Everything else in the build list waits, so people focus on the basics (Tyler, Dec 27 2026:
    "heavily restrict furniture and stuff out of the gate"). After it, only what js/game/tech.js locks is still locked. */
 const BASICS=new Set(('multi domeS domeM domeL roomS roomM roomL found hall turn ramp hatch bulkhead stairs ladder pano win solid '+
-  'turbine solar battery pylon oxygen filter domeF farmdome fishfarm bedgrow ftree plot twin bunk bunks locker table kitchen foodbox lampf').split(' '));
+  'turbine solar battery pylon oxygen filter domeF farmdome fishfarm bedgrow ftree plot twin bunk bunks locker table workbench kitchen foodbox lampf').split(' '));
 const PEOPLE1=['pad','mine','depotS','depot'];    // these get a reason of their own
 const KELP={each:2,most:12,back:240,reach:4};     // lengths from one plant, how many you carry, seconds before it can be picked again
 const DARK='#26343a',STEEL='#aebbc0',PALE='#e9efe9',TEAL='#2f9fb0',CORAL='#ff7a4d';
 const LIST=[
   {id:'builder',n:'Builder',cost:[4,2,3],pic:'builder',txt:'Makes rooms, power and everything else your base needs.'},
   {id:'fins',n:'Swim fins',cost:[2,3,0],kelp:4,pic:'gfins',up:'fins',txt:'You swim a little faster, all the time.',fx:{swim:1.12}},
-  {id:'tank',n:'Bigger tank',cost:[8,0,4],pic:'gtank',up:'tank',txt:'A minute and a half more air on every dive.',fx:{air:90}},
+  {id:'tank',n:'Bigger tank',cost:[8,0,4],pic:'gtank',up:'tank',txt:'A whole minute more air on every dive.',fx:{air:60}},
   {id:'light',n:'Flashlight',cost:[2,3,4],pic:'glight',up:'lamp',txt:'Comes on by itself at night and in deep water.'},
   {id:'reb',n:'Rebreather',cost:[6,4,8],kelp:4,pic:'greb',up:'reb',txt:'Your air lasts a fifth longer.',fx:{use:1/1.2}}
 ];
 const S={made:new Set,kelp:0};
 const by=id=>LIST.find(q=>q.id==id);
 const fresh=()=>G.story&&!!G.fh;
+const owned=id=>!G.story||S.made.has(id)||!fresh()&&(id=='builder'||id=='light');
+// dev mode lends the builder and a light. Everything else is made there too, for free: it once said Made and did nothing (Tyler, Dec 28 2026)
 const has=id=>{
   if(!by(id))return false;
-  return!G.story||G.dev||S.made.has(id)||!fresh()&&(id=='builder'||id=='light')
+  return owned(id)||G.dev&&(id=='builder'||id=='light')
 };
 
 /* ---- what it looks like ---- */
@@ -75,10 +78,14 @@ const lack=id=>{
   L.push([(q.kelp||0)-S.kelp,'kelp']);
   return G.dev?[]:L.filter(a=>a[0]>0)
 };
+// why the workshop won't make it yet, or ''. The bigger tank waits until the base runs (Tyler, Dec 28 2026), and never stops the tutorial
+const RUNS=['oxygen','filter'];
+const waits=id=>id!='tank'||!fresh()||G.dev||G.fh>1||GUIDE.wants('tank')||LOOT.made.has('scooter')||
+  RUNS.every(t=>base.it.some(q=>q.t==t))&&base.it.some(q=>ITEMS[q.t].grow)?'':'Get your base going first: air, water and a farm';
 const list=L=>L.map(([v,k])=>`${v} more ${k}`).join(', ').replace(/, (?=[^,]*$)/,' and ');
 function make(id){
   const q=by(id);
-  if(!q||has(id)||lack(id).length)return false;
+  if(!q||owned(id)||waits(id)||lack(id).length)return false;
   if(!G.dev){
     RK.forEach((k,i)=>G.res[k]-=q.cost[i]);
     S.kelp-=q.kelp||0
@@ -200,7 +207,7 @@ css.textContent=`#gear{position:fixed;inset:0;z-index:7;background:#03202cb0;dis
 #gear article>img{width:84px;height:84px;object-fit:contain;grid-row:1/4;transform:scale(1.9)}#gear article.done>img{opacity:.55}
 #gear h3{margin:0;font-size:18px;line-height:1.2}#gear p{margin:0;font-size:15px;line-height:1.35;color:var(--soft)}
 #gear .foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:4px;font-size:15px;font-weight:600}#gear .foot i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;transform:rotate(45deg)}
-#gear .foot .no{color:#ffb09a}#gear .foot button{min-height:40px;padding:0 18px;margin-left:auto}#gear .made{color:#9ff0c0}
+#gear .foot .no{color:#ffb09a}#gear .foot button{min-height:40px;padding:0 18px;margin-left:auto}#gear .made{color:#9ff0c0}#gear .why{color:var(--gold)}
 @media(max-width:560px){#gear{padding:6px}#gear .all{grid-template-columns:1fr}#gear article{grid-template-columns:60px 1fr;padding:8px 10px}#gear article>img{width:60px;height:60px}}`;
 document.head.append(css);
 const box=el('div'),card=el('div','metal'),head=el('div','plate'),shut=el('button','x','Close'),body=el('div','body');
@@ -214,12 +221,15 @@ card.append(head,body);
 box.append(card);
 document.body.append(box);
 box.addEventListener('pointerdown',e=>{if(e.target==box)toggle(false)});
+// where to make things: a workbench in the base counts too
+const inBase=()=>base.it.some(q=>q.t=='workbench');
+const benchAt=()=>inBase()?'your workbench':`the workbench ${SHIP.b?'on your boat':'in the pod'}`;
 const picOf=p=>thumb[p]||(thumb[p]=partThumb(p));
 function draw(){
   if(box.hidden)return;
   const all=el('div','all');
   for(const q of LIST){
-    const a=el('article'),i=new Image,f=el('div','foot'),on=has(q.id),L=lack(q.id);
+    const a=el('article'),i=new Image,f=el('div','foot'),on=owned(q.id),L=lack(q.id),why=on?'':waits(q.id);
     i.src=picOf(q.pic);
     i.alt='';
     a.className=on?'done':GUIDE.wants(q.id)?'want':'';
@@ -227,6 +237,10 @@ function draw(){
       f.append(el('span','made','Made'));
       const b=q.up&&LOOT.BP.find(b=>b.id==q.up);
       if(b)f.append(el('span','',LOOT.made.has(q.up)?`Upgraded: ${b.name}`:`Upgrade: ${LOOT.pieces(q.up)} of ${b.n} blueprint pieces found`))
+    }else if(why){
+      a.className='lock';
+      a.append(LOCKS.badge());
+      f.append(el('span','why',why))
     }else{
       [...RK.map((k,n)=>[k,q.cost[n],RCOL[k],RN[k]]),['kelp',q.kelp||0,'#8a9a34','Kelp']].forEach(([k,n,c,w])=>{
         if(!n)return;
@@ -274,6 +288,6 @@ function loadG(s){
   if(plants)for(const o of plants)o.back=0;
   box.hidden=true
 }
-return{LIST,BASICS,L:LIST.map(q=>({id:q.id,n:q.n})),KELP,S,has,make,lack,list,add,firstAir,lamp,nearKelp,row,worn,no,lists,step,toggle,load:loadG,dump:dumpG,
+return{inBase,benchAt,waits,LIST,BASICS,L:LIST.map(q=>({id:q.id,n:q.n})),KELP,S,has,make,lack,list,add,firstAir,lamp,nearKelp,row,worn,no,lists,step,toggle,load:loadG,dump:dumpG,
   get open(){return open()},get shown(){return!box.hidden}}
 })();
