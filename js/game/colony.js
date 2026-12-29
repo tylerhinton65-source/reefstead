@@ -64,7 +64,7 @@ const clear=(a,b,y)=>{
 };
 // each frame has a set amount of looking around to share between everyone. What is left over waits for the next frame
 let looks=0;
-const LOOKS=600;
+const LOOKS=420;
 const asks=[]; // who wants to know the way, first come first served
 const FAR=9000; // the most spots a search looks at: enough to cross a big city
 const PULL=1.15; // a little over 1: rather a good way soon than the very shortest one much later

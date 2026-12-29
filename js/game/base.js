@@ -382,6 +382,17 @@ function roofAt(x,z,y){
 }
 const onRoof=(q,m)=>q.out==2&&roofAt(q.x,q.z,q.y)?.m==m;
 const inRect=(q,x,z,g=0)=>{const c=Math.cos(q.r),s=Math.sin(q.r),dx=x-q.x,dz=z-q.z,d=ITEMS[q.t];if(d.arc)return d.arc(dx*c-dz*s,dx*s+dz*c,g);if(d.round)return Math.hypot(dx,dz)<d.w/2+g;return Math.abs(dx*c-dz*s)<d.w/2+g&&Math.abs(dx*s+dz*c)<d.d/2+g};
+// what stands outside, listed once a frame
+let outs=[],outsAt=null;
+function outNow(){
+  const v=U.uT.value+base.it.length*1e6;
+  if(outsAt!==v||outs.of!=base.it){
+    outsAt=v;
+    outs=base.it.filter(q=>q.out);
+    outs.of=base.it
+  }
+  return outs
+}
 function baseSolid(x,y,z){
   if(!y0s.length)return false;
   const c=cellAt(x,y,z);
@@ -392,7 +403,7 @@ function baseSolid(x,y,z){
   if(SKY.bowl(x,y,z)||SUPPORT.roof(x,y,z)||MONO.solid(x,y,z)||QUAY.solid(x,y,z))return true;
   const f=fm.get(Math.round(x/CE)+','+Math.round(z/CE));
   if(f&&y>f.y0-.8&&y<f.y0-.28)return true;
-  return base.it.some(q=>q.out&&y>q.y&&y<q.y+(q.t=='plot'?.5:ITEMS[q.t].h)&&inRect(q,x,z,ITEMS[q.t].gap?-ITEMS[q.t].gap(y-q.y):0))
+  return outNow().some(q=>y>q.y&&y<q.y+(q.t=='plot'?.5:ITEMS[q.t].h)&&inRect(q,x,z,ITEMS[q.t].gap?-ITEMS[q.t].gap(y-q.y):0))
 }
 const nearBase=(p,m=4)=>feetL.some(b=>Math.hypot(b.x-p.x,b.z-p.z)<b.r+m&&p.y<b.y+b.h+m+1);
 function stepH(q,x,z){
@@ -477,9 +488,14 @@ function canStand(x,z,y){
 /* pick what the eye is on */
 function look3(reach){
   const p=cam.position,o={};
+  // only what is close enough to be pointed at
+  const L=base.it.filter(q=>{
+    const d=ITEMS[q.t],r=reach+1+(d.w||2)+(d.d||2);
+    return Math.abs(q.x-p.x)<r&&Math.abs(q.z-p.z)<r
+  });
   for(let t=.15;t<reach;t+=.05){
     const x=p.x+fw.x*t,y=p.y+fw.y*t,z=p.z+fw.z*t;
-    for(const q of base.it){
+    for(const q of L){
       const d=ITEMS[q.t];
       if(d.flat&&t<reach&&!D.dry)continue;
       const Y=y-q.y;
