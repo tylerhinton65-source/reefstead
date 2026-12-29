@@ -65,21 +65,17 @@ const taper=(k,pts,a,b,seg,sides,c,kind=10)=>{
       }
     }
   });
-  // table coral: wide flat crowns on a stem, their tops full of little knobs
+  // table coral: wide flat crowns on a stem
   const table=hi=>make(k=>{
     for(const[x,y,z,r]of[[0,1.15,0,1.55],[.85,1.75,.35,1],[-.75,.7,.6,.85]]){
       limb(k,[[x*.45,-.2,z*.45],[x*.6,y*.5,z*.6],[x,y,z]],.26,.2,3,hi?9:5,(X,Y)=>shade(Y*.3));
-      const n=hi?36:14,g=new T.LatheGeometry([[0,-.14],[r*.5,-.07],[r*.84,.03],[r,.12],[r*.98,.18],[r*.6,.12],[0,.06]].map(p=>new T.Vector2(...p)),n),p=g.attributes.position;
+      const n=hi?56:14,g=new T.LatheGeometry((hi?[[0,-.14],[r*.5,-.07],[r*.84,.03],[r*.97,.09],[r,.14],[r*.97,.18],[r*.8,.16],[r*.4,.1],[0,.06]]:[[0,-.14],[r*.5,-.07],[r*.84,.03],[r,.12],[r*.98,.18],[r*.6,.12],[0,.06]]).map(p=>new T.Vector2(...p)),n),p=g.attributes.position;
       for(let i=0;i<p.count;i++){
         const X=p.getX(i),Z=p.getZ(i),a=Math.atan2(X,Z),d=Math.hypot(X,Z)/r,f=1+d*(.09*S(a*5+x)+.05*S(a*11+y));
         p.setXYZ(i,X*f,p.getY(i)+d*d*.09*S(a*4+z*4),Z*f)
       }
       g.computeVertexNormals();
       k.add(g,(X,Y,Z)=>shade(Y<.0?.25:.45+.55*ss(.55,1,Math.hypot(X,Z)/r)),.05,k.m(x,y,z),10);
-      if(hi)for(let i=0;i<54;i++){
-        const t=Math.sqrt(i/54)*r*.9;
-        k.add(new T.ConeGeometry(.05,.1,6),(X,Y)=>shade(.85+Y*3),.12,k.m(x+S(i*2.4)*t,y+.14,z+C(i*2.4)*t),10)
-      }
     }
   });
   const kinds={thicket,rose,pillars,tree,table};

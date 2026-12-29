@@ -36,7 +36,7 @@ api.step=()=>{
   if(!api.on&&under&&d<IN){
     move(true);
     WHALE.soon(14);
-    if(G.dev&&!menuUp)say('The animals gather here. J: a dolphin rolls over. K: the whale comes by. U: a sea lion says hello. Comma: killer whales. Period: manatees')
+    if(G.dev&&!menuUp)say('The animals gather here. J: a dolphin rolls over. K: the whale comes by. U: a sea lion says hello. Comma: killer whales. Period: manatees. Slash: a swordfish or a sailfish')
   }
   if(api.on&&(!under||d>OUT))move(false);
   if(api.on)WHALE.soon(50)
@@ -44,7 +44,8 @@ api.step=()=>{
 api.roll=()=>SWIMMERS.roll();
 api.whale=()=>WHALE.come(95);
 // brings the killer whales, and once they are here has one of them jump, breach or look out of the water, in turn
-let act=0;
+let act=0,spear=0;
+api.spear=()=>BIGFISH.run(['sword','sail'][spear++%2],40);
 api.orcas=()=>ORCAS.on?ORCAS.act(['jump','breach','spy'][act++%3]):ORCAS.run(45);
 document.addEventListener('keydown',e=>{
   if(e.repeat||menuUp||!G.dev||!(D.on||ride)||e.target.tagName=='INPUT')return;
@@ -53,6 +54,7 @@ document.addEventListener('keydown',e=>{
   if(e.code=='KeyU')SEALIFE.hello();
   if(e.code=='KeyO')LOCALS.near();
   if(e.code=='Comma')api.orcas();
-  if(e.code=='Period')MANATEES.near()
+  if(e.code=='Period')MANATEES.near();
+  if(e.code=='Slash')api.spear()
 });
 return api})();

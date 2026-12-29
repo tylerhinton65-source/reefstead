@@ -19,12 +19,12 @@ const glazed=(k,s)=>{
   k.la([[0,0],[.2,0],[.27,.34],[.31,.35],[.31,.42],[.25,.42],[.24,.36],[0,.36]].map(p=>p.map(v=>v*s)),0,0,0,GLAZE,0,28,21);
   k.to(.295*s,.016*s,0,.3*s,0,SUNNY,0)
 };
-ITEMS.edentree={n:'Coral tree',w:3.4,d:3.4,h:4,out:1,sea:1,free:1,mk(k){
+ITEMS.edentree={n:'Coral tree',w:3.4,d:3.4,h:4,out:1,root:1,sea:1,free:1,mk(k){
   grown(k,'tree','#ff6ab8',1.15);
   grown(k,'stag','#8a7bff',.6,.9,0,.7);
   grown(k,'stag','#ffb04a',.5,-.8,0,.9)
 }};
-ITEMS.edenpillar={n:'Pillar coral',w:1.8,d:1.8,h:5.2,out:1,sea:1,free:1,mk(k){
+ITEMS.edenpillar={n:'Pillar coral',w:1.8,d:1.8,h:5.2,out:1,root:1,sea:1,free:1,mk(k){
   grown(k,'pillar','#ffb03a',.75);
   grown(k,'tuft','#6fae45',.8,.4,0,.3)
 }};

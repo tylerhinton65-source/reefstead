@@ -71,7 +71,7 @@ Object.assign(COST,{
   ...YARD.COST,
   ...MONUMENTKIT.COST
 });
-// one line per short list. Which big tab each belongs to is in GROUPS (js/game/catalog.js)
+// one line per short list. Which shelf of the build menu each is on is in GROUPS (js/game/catalog.js)
 const TABS={
   city:['City'],
   tools:['Tools','multi','workbench'],
@@ -318,6 +318,7 @@ function addItem(q){
   q.g=itemG(q.t);
   q.g.position.set(q.x,q.y,q.z);
   q.g.rotation.y=q.r;
+  FOOTING.fit(q);
   scene.add(q.g);
   OUTSIDE.stale();
   FARAWAY.stale();
@@ -336,6 +337,7 @@ function swapItem(q,to){
   q.g=itemG(q.t);
   q.g.position.set(q.x,q.y,q.z);
   q.g.rotation.y=q.r;
+  FOOTING.fit(q);
   scene.add(q.g);
   OUTSIDE.stale();
   FARAWAY.stale();
@@ -1171,11 +1173,11 @@ function aimItem(b,I,q){
       const{m,i,k}=c;
       let lx=x-i*CE,lz=z-k*CE;
       const lim=HALL(m.t)?1.15:2.12;
-      for(let d=0;d<4;d++){if(edge(m,i,k,d)=='open')continue;const e=DX[d]?hx:hz,al=lx*DX[d]+lz*DZ[d];if(al+e>lim){const o=lim-e-al;lx+=DX[d]*o;lz+=DZ[d]*o}}
+      for(let d=0;d<4;d++){if(edge(m,i,k,d)=='open')continue;const e=I.brim||(DX[d]?hx:hz),al=lx*DX[d]+lz*DZ[d];if(al+e>lim){const o=lim-e-al;lx+=DX[d]*o;lz+=DZ[d]*o}}
       x=i*CE+lx;
       z=k*CE+lz
     }
-    else if(y==null){const[l,a]=I.big?groundUnder(x,z,I.w,I.d,b.a,4):groundUnder(x,z,hx*2,hz*2);y=a+(I.big?.05:-.02);b.steep=a-l>(I.steep||I.legs||.8)}
+    else if(y==null){const[l,a]=I.big?groundUnder(x,z,I.w,I.d,b.a,4):groundUnder(x,z,hx*2,hz*2);y=I.root?l+(a-l)*.35:a+(I.big?.05:-.02);b.steep=a-l>(I.steep||I.legs||.8)}
     b.x=x;
     b.y=y;
     b.z=z;
@@ -1205,6 +1207,7 @@ function aimItem(b,I,q){
       if(o.t=='stairs'||ITEMS[o.t].lift?P.some(([X,Z])=>Math.hypot(X-o.x,Z-o.z)<1.42):P.some(([X,Z])=>inRect(o,X,Z))||pts(o).some(([X,Z])=>inRect(me,X,Z)))return'Something is in the way'
     }
     if(c&&P.some(([X,Z])=>!MONO.stand(cellAt(X,y+.3,Z)||c,X,Z,0)||!QUAY.stand(c.m,X,Z,0)||!SKY.holds(cellAt(X,y+.3,Z)?.m||c.m,X,Z)))return'Something is in the way';
+    if(c&&!SKY.roomy(c.m,I,x,z))return'Too close to the glass';
     if(c&&!I.flat){
       if(P.some(([X,Z])=>{
         const w=cellAt(X,y+.3,Z);
@@ -1381,13 +1384,32 @@ function loadBase(s,walls){ // walls: a save from before large domes came with t
   if(s)
     for(const[t,x,y,z,r,crop,age,out,K,name]of s.it||[])if(ITEMS[t])addItem({t,x,y,z,r,...FARMING.read(crop,age),out,...(SIGNS.clean(name)?{name:SIGNS.clean(name)}:{}),...(K?{link:1,i:K[0],k:K[1],l:K[2],y0:K[3],d:K[4]}:{})})
 }
+// a click on a piece in the build menu: hold it, let go of it, or say why not
+function pickPiece(k){
+  if(TECH.no(k))return CATALOG.tell(k,true);
+  if(bp&&bp.t==k){cancel();return lock()}
+  if(TYPES[k]){
+    if(hold&&hold.t==k)return cancel();
+    if(D.dry||D.in)return say('Swim outside to build this');
+    begin(k)
+  }else if(NEEDS.tool(k))NEEDS.make(k);
+  else if(D.in)return say('Swim outside to build this');
+  else beginPart(k);
+  if(bp&&bp.t==k||hold&&hold.t==k)CATALOG.used(k)
+}
 function drawParts(){
-  const f=$('fixrow'),P=CATALOG.parts();
+  const f=$('fixrow');
   f.hidden=D.in||!(base.m.length||base.f.length||base.it.length);
   f.children[0].onclick=()=>FIX.start('move');
   f.children[1].onclick=()=>FIX.start('apart');
   const t=$('tray'),x=t.scrollLeft,y=t.scrollTop;
-  wantPic.clear(); // the tab you are looking at comes first
+  wantPic.clear(); // the page you are looking at comes first
+  if(CATALOG.front){
+    CATALOG.none(false);
+    CATALOG.cards();
+    return missing()
+  }
+  const P=CATALOG.parts();
   CATALOG.none(!P.some(p=>p[2].length||p[3]&&p[3].length));
   const piece=k=>{
     const b=document.createElement('button'),i=new Image,s=document.createElement('span');
@@ -1418,7 +1440,8 @@ function drawParts(){
     }
     b.dataset.k=k;
     b.setAttribute('aria-label',PN(k)+(shut?', locked':k=='auto'?', you pay for each piece':G.story?', costs '+[...RK.map((q,j)=>COST[k][j]+' '+q),HAUL.words(k)].filter(Boolean).join(', '):''));
-    b.onclick=()=>shut?CATALOG.tell(k,true):bp&&bp.t==k?(cancel(),lock()):TYPES[k]?hold&&hold.t==k?cancel():D.dry||D.in?say('Swim outside to build this'):begin(k):NEEDS.tool(k)?NEEDS.make(k):D.in?say('Swim outside to build this'):beginPart(k);
+    b.onclick=()=>pickPiece(k);
+    if(!shut&&k!='auto')b.append(CATALOG.starOf(k));
     return b
   };
   // one short list below the other, each under its own heading
@@ -1433,7 +1456,12 @@ function drawParts(){
   }));
   t.scrollLeft=x;
   t.scrollTop=y;
-  CATALOG.place()
+  CATALOG.place();
+  missing()
+}
+// ask for every picture that is still to be made
+function missing(){
+  for(const i of document.querySelectorAll('#build img'))if(!i.src&&!TYPES[i.dataset.t])picture(i.dataset.t)
 }
 // the pictures are made one at a time, so a long list opens at once
 const wantPic=new Set;
@@ -1448,7 +1476,7 @@ function nextPic(){
   if(!k)return;
   if(!thumb[k])thumb[k]=partThumb(k);
   wantPic.delete(k);
-  for(const i of document.querySelectorAll('#tray img'))if(i.dataset.t==k)i.src=thumb[k];
+  for(const i of document.querySelectorAll('#build img'))if(i.dataset.t==k)i.src=thumb[k];
   if(wantPic.size)picT=setTimeout(nextPic,10)
 }
 // a whole piece by itself, as it looks from the outside
@@ -1486,6 +1514,7 @@ function partModel(t){
 // `size`: in dots, when it is shown bigger than in the menus
 function partThumb(t,size){
   const g=partModel(t);
+  const done=ITEMS[t]?.out&&FOOTING.bare(g);
   g.rotation.y=WALLS[t]?-.45:ITEMS[t]&&ITEMS[t].wall?-.3:.55;
   g.updateMatrixWorld(true);
   const bb=new T.Box3;
@@ -1494,5 +1523,7 @@ function partThumb(t,size){
   const c=bb.getCenter(new T.Vector3),s=bb.getSize(new T.Vector3),z=Math.max(s.y*.62,s.x*.42)*1.08,k=new T.PerspectiveCamera(22,1.26,.1,300);
   k.position.set(c.x,c.y+z*1.9,c.z+z*5.4);
   k.lookAt(c);
-  return snap(g,k,{size,ground:0xb8b0a0,hemi:1.5,sun:0xfff4e0,bright:2.2,from:[5,8,7]})
+  const pic=snap(g,k,{size,ground:0xb8b0a0,hemi:1.5,sun:0xfff4e0,bright:2.2,from:[5,8,7]});
+  if(done)done();
+  return pic
 }

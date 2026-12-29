@@ -143,7 +143,8 @@ function head(x,h,z,yaw,pit,roll,s,age,jaws=true){
     put(k,SKULL[small?1:0].clone(),m,paint);
     if(jaws)for(const c of jaw)put(k,tube(c,u=>.31*s*ends(u)*(1.1-.3*u),small?12:24,8),null,paint);
     yield k
-  })
+  });
+  return m
 }
 const SKULL=[],skulls=[];
 
@@ -155,7 +156,9 @@ whales.push({x:-112,y:H(-112,-551)+9,z:-551,yaw:1.09,s:3.5});
 
 /* ---- the others ---- a mother and her calf nose to nose, an old one of whom only the ribs still stand, and a skull in the flowers */
 const mother=skeleton({n:28,s:.56,ribs:[.5,.92,8],wide:3.5,r:.2,age:.1,gone:[6],broke:{'-2':.5},line:[[-172,.2,-522],[-166,.8,-523],[-160,3.2,-520],[-154.5,4.9,-515],[-150,4.7,-509.5],[-147.6,3.4,-505.5]]});
-head(-145.3,1.9,-501,.47,.16,-.12,.78,.1);
+const mothers=head(-145.3,1.9,-501,.47,.16,-.12,.78,.1);
+// one of her eyes, a hole that looks out sideways (+z): somebody lives in it (game/morays.js)
+const eye=mothers.clone().multiply(new T.Matrix4().makeRotationY(PI/2-.3).setPosition(2.45,-.06,-.9)).scale(V3(1/.78,1/.78,1/.78)).multiply(new T.Matrix4().makeTranslation(.35,.28,-.85));
 skeleton({n:18,s:.24,ribs:[.5,.92,6],wide:1.45,r:.095,age:0,line:[[-131,.15,-486],[-133.2,.5,-488.6],[-136,1.5,-490.6],[-138.6,2.1,-492.4],[-140.4,1.5,-494]]});
 head(-141.6,.85,-495.2,PI+.75,.14,.1,.34,0);
 whales.push({x:-156,y:H(-156,-516)+3,z:-516,yaw:.55,s:1.25},{x:-136,y:H(-136,-490)+2,z:-490,yaw:3.9,s:.5},{x:-104,y:H(-104,-495)+4,z:-495,yaw:1.62,s:1.7});
@@ -387,7 +390,7 @@ const bare=(x,z)=>{
   const[u,v]=uv(x,z);
   return Math.min(ss(.92,1.12,V((u+2)/10.5,v/7.2)),Math.max(ss(.7,1.5,away(x,z)),.15))
 };
-return{*bones(){for(const f of jobs)yield*f()},light,heart,garden,heartAt,mouth,inside,whales,solid,top,bare,near,GATE,first,mound,Mp,un,G0}
+return{*bones(){for(const f of jobs)yield*f()},light,heart,garden,heartAt,mouth,inside,whales,eye,solid,top,bare,near,GATE,first,mound,Mp,un,G0}
 }
 return{make,HOME}
 })();

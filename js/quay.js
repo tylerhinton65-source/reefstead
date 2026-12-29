@@ -172,12 +172,12 @@ function suit(k,x,c){
 // an open wardrobe with two suits, beside the doors at the back
 function suits(k,x){
   k.at(x,0,-1.86,0,()=>{
-    k.rb(1.66,2.3,.05,.03,0,1.15,-.29,WALNUT,0,0,TIMBER);
+    k.rb(1.64,2.3,.05,.03,0,1.15,-.29,WALNUT,0,0,TIMBER);
     k.at(0,0,-.28,0,()=>slats(k,1.5,2.1,1.14,.02));
     for(const s of[-1,1]){k.rb(.06,2.3,.64,.025,s*.8,1.15,0,PEARL);k.rb(.02,1.9,.44,.008,s*.835,1.16,0,OAK,0,0,TIMBER)}
     k.rb(.035,1.7,.5,.015,0,.93,-.04,PEARL,0,0,SATIN);
-    k.rb(1.66,.1,.66,.03,0,.05,0,INK);
-    k.rb(1.66,.07,.66,.03,0,2.27,0,PEARL,0,0,SATIN);
+    k.rb(1.67,.1,.66,.03,0,.05,0,INK);
+    k.rb(1.67,.07,.66,.03,0,2.27,0,PEARL,0,0,SATIN);
     k.rb(1.54,.03,.52,.012,0,1.8,-.03,OAK,0,0,TIMBER);
     k.bx(1.5,.012,.02,0,2.225,.26,WARM,1);
     k.bx(1.5,.012,.012,0,1.778,.215,WARM,1);
@@ -330,7 +330,7 @@ function room(k,sp){
       const x=Math.round(c.x*C(a)-c.z*S(a)),e=[0,1,2,3].map(d=>c.e[(d+r)%4]);
       if(c.legs)deep=Math.max(deep,(c.legs===true?8:c.legs)+3);
       k.at(x*5,0,0,0,()=>{
-        plate(k,5,5,.24,0,-.3,0,[],HUL,1);
+        plate(k,5,5,.236,0,-.296,0,[],HUL,1);
         // oak floors and paneled ceilings like every other room, with a skylight in the middle
         const sky=!x,hole=sky?[{x:0,z:0,w:2.2,d:2.2}]:[];
         SHELL.slab(k,.06,-.06,[],SHELL.OAK,16,c.e,sky?2:1,c);

@@ -59,8 +59,8 @@ function piece(k,a,b){
   const l=b-a,x=(a+b)/2;
   if(l<.02)return;
   k.bx(l,TOP,THICK,x,TOP/2,0,WALL,0,0,0,0,15);
-  k.bx(l,.13,THICK+.03,x,.065,0,INK,0,0,0,0,15);
-  k.bx(l,.012,THICK+.02,x,.142,0,AQUA,.9,0,0,0,5);
+  k.bx(l+.008,.13,THICK+.03,x,.065,0,INK,0,0,0,0,15);
+  k.bx(l+.006,.012,THICK+.02,x,.142,0,AQUA,.9,0,0,0,5);
   k.bx(l,.09,THICK+.05,x,TOP-.045,0,PEARL,0,0,0,0,15);
   k.fine(()=>{
     // a slim rail, and joints so a long wall is not one flat sheet
