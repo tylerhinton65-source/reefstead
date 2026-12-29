@@ -285,7 +285,7 @@ signalride:[
   'Now that you have wheels, sort of, there\'s a beacon out past the sand, calling to nobody. Go and have a look. It might be a clue about Atlantis.'
 ],
 goalsilk:[
-  'Right, new plans. The Tadpole needs kelp silk, and there is none of it round here. Head west to the Tall Kelp, swim along the golden ones, and bring it home.'
+  'Right, new plans. The Tadpole needs kelp silk, and there\'s none of it round here. Head for the Tall Kelp, and swim along the golden ones. The silk comes with you.'
 ],
 goaltadpole:[
   'That\'s the silk sorted. Build a sub dock, and make yourself a Tadpole. It carries twice what you can, and it never complains about its back.'

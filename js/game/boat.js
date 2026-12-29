@@ -230,7 +230,7 @@ function walk(dt){
   out(me.x,me.y+EYE+up*.6+Math.abs(Math.sin(steps*2.1))*.03*Math.min(1,sp/2),me.z,D.p);
   view(dt);
   D.deck=!below();
-  $('sDep').textContent='0 m';
+  $('sDep').textContent='0 ft';
   aim();
   if(hold){const q=aimSpot();if(Math.round(q.x)!=hold.x||Math.round(q.z)!=hold.z||q.no!=hold.no)moveHold(q.x,q.z,q.no)}
 }

@@ -206,9 +206,9 @@ function where(){
   const v=open()[0],p=D.on?D.p:cam.position;
   if(!v)return'This goes on a hot vent, and they are all taken';
   const n=Math.round(Math.atan2(v.x-p.x,p.z-v.z)/(PI/4));
-  return`This goes on a hot vent. The nearest is ${Math.round(v.d)} m ${WAY[(n+8)%8]}`
+  return`This goes on a hot vent. The nearest is ${toFeet(v.d)} ${WAY[(n+8)%8]}`
 }
 // marks on the compass while you hold one
-const marks=()=>hold&&TYPES[hold.t].vent?open().filter(v=>v.d>9&&v.d<700).slice(0,4).map(v=>[v.x,v.z,'#ff8a3c',Math.round(v.d)+' m',0]):[];
+const marks=()=>hold&&TYPES[hold.t].vent?open().filter(v=>v.d>9&&v.d<700).slice(0,4).map(v=>[v.x,v.z,'#ff8a3c',toFeet(v.d),0]):[];
 return{step,solid,open,where,marks,list:L,mLava,geo}
 })();
