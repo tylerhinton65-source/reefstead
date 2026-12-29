@@ -1322,6 +1322,9 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.draw();F.draw();const on=count();THRIFT.on=false;F.draw();const off=count();THRIFT.on=true;const g=new THREE.BoxGeometry(),m=[0,1].map(()=>{const m=new THREE.InstancedMesh(g,mHull,1);m.frustumCulled=false;scene.add(m);return m});
     for(const k of['color','mk'])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(72),3));F.draw();const was=gl.info.memory.geometries;for(const q of m){scene.remove(q);q.dispose()}g.dispose();const left=was-gl.info.memory.geometries,e=c.getError();
     return{on,off,left,fail:e?'gl error '+e:on>off*.5?'layouts are sent again':left!=1?'shapes counted wrong':0}`);
+  // the dock and the drive show a copy of your boat from close by: never its plain version for far off
+  await run('boat copy',`const m=SHIP.model,L=m.children.filter(o=>o.isMesh&&o.geometry.index&&o.geometry.index.count>9000),was=L.map(o=>o.geometry),tiny=new THREE.BoxGeometry();for(const o of L){o.userData.full=o.geometry;o.geometry=tiny}
+    const c=FARAWAY.copy(m),real=c.children.filter(o=>was.includes(o.geometry)).length,back=L.every(o=>o.geometry==tiny&&was.includes(o.userData.full));L.forEach((o,i)=>o.geometry=was[i]);return{n:L.length,fail:!L.length?'no boat':real!=L.length?'the copy is the plain boat':!back?'the boat itself changed':0}`);
   // far squares of plants are drawn together: every plant is there once, and close up each square is itself again
   await run('herds',`const wrong=[],p=D.p.clone(),was=level;setQuality(0);if(!D.on)F.diveIn();D.dry=false;D.in=false;const at=(x,y,z)=>{for(let i=0;i<3;i++){D.p.set(x,y,z);D.v.set(0,0,0);F.G.air=99;F.step(1/30)}};
     const real=im=>{const A=im.instanceMatrix.array;let n=0;for(let i=0;i<im.count;i++)if(A[i*16+4]||A[i*16+5]||A[i*16+6])n++;return n};let joined=0;
