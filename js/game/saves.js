@@ -257,18 +257,19 @@ const SAVES=(()=>{
   };
 
   // The game on the screen was written when its player came to the menu. The aquarium takes its place, and "Continue" opens it again
-  $('bAqua').onclick=()=>{
+  function borrow(start){
     home=false;
     cur=null;
     hideMenu();
     menuUp=false;
     document.body.classList.remove('menu');
-    AQUA.start(()=>{
+    start(()=>{
       backdrop();
       step(.02);
       greet()
     })
-  };
+  }
+  $('bAqua').onclick=()=>borrow(AQUA.start);
 
   /* Backups: every game in one file, to keep safe or carry to another device */
   const pack=()=>JSON.stringify({reefstead:1,games:list().map(({k,s})=>({k,s}))});
@@ -390,5 +391,5 @@ const SAVES=(()=>{
     if(esc)listUp?$('saves').hidden=true:home&&!optionsUp()||resume();
     else if(e.code=='KeyP'&&!listUp&&(!home||optionsUp()))resume()
   },true);
-  return{clock,get played(){return played},auto,pack,restore,write,play,fresh,open,list,menu,hideMenu,backdrop,held,paused,pause,resume,retake,goHome,get cur(){return cur}}
+  return{clock,get played(){return played},auto,pack,restore,write,play,fresh,open,list,menu,hideMenu,backdrop,held,paused,pause,resume,retake,goHome,borrow,get cur(){return cur}}
 })();
