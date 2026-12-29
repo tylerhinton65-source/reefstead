@@ -8,13 +8,13 @@
    WEAR.about(key)   its card: {n,txt,pic,icon,worn}. worn is undefined when there is nothing to take off */
 const WEAR=(()=>{
 const SLOTS=[
-  {k:'head',n:'Head',ids:['light'],free:'Room for a light. The workshop on your boat makes a flashlight.'},
+  {k:'head',n:'Head',ids:['light'],free:'Room for a light. The workshop makes a flashlight.'},
   {k:'face',n:'Face',ids:['reb'],free:'Room for a rebreather, which makes your air last longer.'},
   {k:'back',n:'Back',ids:['tank'],free:'Room for a bigger tank.'},
   {k:'body',n:'Body',ids:[],free:'Your trusty old swimsuit. There is nothing better to wear yet.'},
   {k:'hip',n:'Hip',ids:['satchel'],free:'Room for a bag. The blueprint for one is out there in pieces.'},
   {k:'wrist',n:'Wrist',ids:['scan'],free:'Room for something that points the way. The blueprint is out there in pieces.'},
-  {k:'feet',n:'Feet',ids:['fins'],free:'Bare feet. The workshop on your boat makes fins.'},
+  {k:'feet',n:'Feet',ids:['fins'],free:'Bare feet. The workshop makes fins.'},
   {k:'tool',n:'Multitool',ids:['cutter','lamp'],fixed:1,free:'Room for better parts: a cutter head and a lamp head, both from blueprints.'}
 ];
 const of=k=>SLOTS.find(q=>q.k==k);
