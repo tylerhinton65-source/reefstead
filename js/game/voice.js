@@ -1,7 +1,7 @@
 /* ---------- PAM, the base computer: a dry voice that greets you, warns you and now and then says something ----------
    What it says is in js/lines.js. This file watches the game and decides when, so other files need no hooks for it.
    VOICE.say(name)  says a line from LINES[name], unless something more important is being said or it is too soon.
-   WHEN gives each occasion a rank (3 cuts in, 2 waits its turn, 1 is small talk and only comes after a quiet spell)
+   WHEN gives each occasion a rank (3, danger, cuts in, 2 waits its turn, 1 is small talk and only comes after a quiet spell)
    and how many seconds must pass before the same occasion is mentioned again. A new occasion without a row is rank 2.
    Every line is recorded in voice/, one small file each (tools/record-voice.py). A line without a recording is said by the
    voice built into the computer. Both work offline. The words always show on screen as well.
@@ -12,7 +12,7 @@ const WHEN={
   airlast:[3,40],airend:[3,40],airmin:[3,60],leak:[3,60],seam:[3,60],patched:[2,60],mended:[2,60],battery:[3,200],
   fusewarn:[3,60],fuse:[3,60],clogwarn:[3,60],clog:[3,60],currentwarn:[3,60],current:[3,60],air:[3,60],blackout:[3,5],nopower:[3,600],
   thirsty:[2,900],hungry:[2,900],thin:[2,900],nofood:[2,900],power:[2,60],
-  first:[2,5],start:[2,60],colonists:[2,60],alive:[2,60],
+  start:[2,60],startboat:[2,60],nightdive:[2,60],colonists:[2,60],alive:[2,60],
   join:[2,60],train:[1,1200],station:[2,300],dock:[2,300],
   mine:[2,240],sub:[2,60],whale:[1,900],ripe:[1,900],
   signal:[2,60],moveit:[2,60],relic:[3,5],relichome:[3,5],
@@ -24,10 +24,12 @@ const REST=45*60;
 const JOKES=new Set(['enter','long','night','gasp','dark','pod','boat','idle','ripe','mine','sub',
   'station','train','dock','join','patched','mended','power']);
 // said once in a whole game. G.said remembers it in the save
-const ONCE={whale:1,iron:1,mine:1,sub:1,station:1,train:1,dock:1,ripe:1,join:1};
+const ONCE={whale:1,iron:1,mine:1,sub:1,station:1,train:1,dock:1,ripe:1,join:1,start:1,startboat:1,nightdive:1};
+const BREATH=1.5; // seconds of quiet between two lines
+const AFTER=30; // and how long jokes stay away after a step of the tutorial
 const LESSON=/^(goal|signal|moveit)/;
 const NAMES={on:'on',text:'words only',off:'off'},KEY='reefstead-voice';
-let mode='on',now=0,free=0,lastTalk=-99,lastJoke=-REST,queue=null,lesson=null,bags={},told={},was=null,game=null,rank=0,speaking=null;
+let mode='on',now=0,free=0,lastTalk=-99,lastJoke=-REST,queue=null,lesson=null,lastLesson=-99,greet=null,bags={},told={},was=null,game=null,rank=0,speaking=null;
 try{const v=localStorage.getItem(KEY);if(NAMES[v])mode=v}catch(e){}
 
 /* ---- the words on screen ---- */
@@ -73,6 +75,8 @@ function talk(text){
   a.onended=()=>done(u);
   a.onerror=other;
   a.volume=1;
+  // the next line waits until this one is really over, however slowly she says it
+  a.onloadedmetadata=()=>{if(speaking==u&&a.duration<60)free=Math.max(free,now+.42+a.duration+BREATH)};
   a.src=clip(text);
   SOUND.duck(true);
   SOUND.play('comm');
@@ -118,15 +122,15 @@ function say(n){
   if(mode=='off'||!LINES[n])return false;
   if(ONCE[n]&&G.said[n])return false;
   const[r,gap]=WHEN[n]||[2,60],joke=JOKES.has(n);
-  if(joke&&now-lastJoke<REST)return false;
+  if(joke&&(now-lastJoke<REST||now<free||lesson||queue||now-lastLesson<AFTER))return false; // tasks come first
   if(told[n]!=null&&now-told[n]<(joke?REST*1.5:gap))return false;
   if(r==1&&(now-lastTalk<QUIET||now<free))return false;
   // a step of the tutorial waits as long as it takes, and only a newer step takes its place
-  if(now<free&&r<=rank&&LESSON.test(n)){lesson=n;return false}
-  if(now<free&&r<=rank){queue=[n,now+12];return false} // wait for the line before it, but not so long that it is old news
+  if(now<free&&(r<3||r<=rank)&&LESSON.test(n)){lesson=n;return false}
+  if(now<free&&(r<3||r<=rank)){queue=[n,now+12];return false} // wait for the line before it, but not so long that it is old news
   told[n]=lastTalk=now;
   if(joke||ONCE[n])lastJoke=now; // a joke that comes once is never held back, but the next one waits for it
-  if(n=='first')G.hello=1;
+  if(LESSON.test(n))lastLesson=now;
   if(ONCE[n])G.said[n]=1;
   rank=r;
   queue=null;
@@ -140,7 +144,8 @@ function say(n){
 
 // a greeting, unless you only just had one
 let lastHi=-99;
-function hi(n){if(now-lastHi>45){lastHi=now;say(n)}}
+// she lets you get in first, and if there is a new task by then, that is what she says instead
+function hi(n){if(now-lastHi>45){lastHi=now;greet=[n,now+1.5]}}
 
 /* ---- watching the game ---- */
 const night=()=>city.time<.2||city.time>.78;
@@ -166,6 +171,7 @@ function step(dt){
   if(!G.story||!D.on||ride||menuUp){was=null;return}
   if(lesson&&now>=free){const n=lesson;lesson=null;say(n)}
   if(queue&&now>=free){const[n,t]=queue;queue=null;if(now<t)say(n)}
+  if(greet&&now>=greet[1]){const n=greet[0];greet=null;if(D.dry||D.in)say(n)}
   if(D.dry||D.in){since+=dt;away=0}else{away+=dt;since=0;low=Math.min(low,G.air)}
   if((wait-=dt)>0)return;
   wait=.25;
@@ -199,16 +205,18 @@ function step(dt){
   // coming and going
   if(n.in&&!o.in&&!o.pod){
     const b=POWER.baseAt(D.p);
-    if(!G.hello)say(SHIP.b?'firstboat':'first')
-    else hi(b&&b.g&&!b.g.on?'dark':low<20&&SUPPORT.airOn(D.p)>.9?'gasp':gone>240?'long':n.night&&R()<.6?'night':'enter')
+    hi(b&&b.g&&!b.g.on?'dark':low<20&&SUPPORT.airOn(D.p)>.9?'gasp':gone>240?'long':n.night&&R()<.6?'night':'enter')
   }
   if(n.pod&&!o.pod&&!o.out)hi(low<20?'gasp':D.boat?'boat':'pod');
+  // the first night of a new game. dawn: she has seen the sun come up since you moved out here
+  if(o.night&&!n.night&&G.said.startboat)G.said.dawn=1;
+  if(!home&&(o.in||o.pod)&&n.night&&G.said.startboat&&!G.said.dawn)say('nightdive');
   if(home)low=99;else gone=away;
   // small talk
   if(n.whale)say('whale');
   if(home){
     if(n.ripe&&!o.ripe)say('ripe');
-    if(n.pod&&!G.kit&&!base.m.length&&since>3&&told.start==null)say(D.boat?'startboat':'start');
+    if(n.pod&&!G.kit&&!base.m.length&&since>3)say(D.boat?'startboat':'start');
     if(n.in&&since>idle&&say('idle'))idle=since+240+R()*200
   }else idle=140
 }
@@ -220,7 +228,7 @@ function dug(k,n){
   if(q>=10&&q<25)say('iron')
 }
 // a different game: nothing said yet
-function reset(){hush();bags={};told={};queue=lesson=null;lastTalk=now-QUIET;lastJoke=now-REST;lastHi=-99;idle=140;low=99;away=gone=0}
+function reset(){hush();bags={};told={};queue=lesson=greet=null;lastLesson=-99;lastTalk=now-QUIET;lastJoke=now-REST;lastHi=-99;idle=140;low=99;away=gone=0}
 
 /* ---- settings ---- */
 const btn=$('mVoice'),label=()=>option('mVoice','PAM, your base computer',NAMES[mode]);
