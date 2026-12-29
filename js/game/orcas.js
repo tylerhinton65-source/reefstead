@@ -124,7 +124,7 @@ function lift(q,dt,t){
       // down first, then up as hard as it can
       if(q.time<1.2)q.vy=mix(q.vy,clamp((y0-5.2*k-q.y)*1.6,-4.5,2),Math.min(1,dt*4));
       else q.vy=Math.min(V,q.vy+dt*17);
-      if(q.y>y0-.2){
+      if(q.time>1.2&&q.y>y0-.2){
         q.gone=true;
         SURFACE.splash(q.p.x,q.p.z,14,2.4,t);
         spray(q.p.x,y0,q.p.z,coarse?8:22,3.4*k,1.7,1)
