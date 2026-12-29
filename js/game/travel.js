@@ -208,7 +208,7 @@ function install(){
     const r=c.getBoundingClientRect();
     let b=null,least=e.pointerType=='touch'?26:18;
     for(const s of PLACES.sites){
-      const q=WILDS.spot(s.x,s.z),d=Math.hypot(r.left+q[0]*r.width-e.clientX,r.top+q[1]*r.height-e.clientY);
+      const q=CHART.where[s.t]||WILDS.spot(s.x,s.z),d=Math.hypot(r.left+q[0]*r.width-e.clientX,r.top+q[1]*r.height-e.clientY);
       if(d<least){least=d;b=s}
     }
     return b
