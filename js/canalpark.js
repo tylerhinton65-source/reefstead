@@ -1,12 +1,12 @@
 /* The park round the Hanging Gardens: a canal of glazed brick that goes all the way round the mountain, with paths, small bridges, coral
-   beds, and quiet corners to sit in. Load after babylon.js and babylonrooms.js. One global: CANALPARK. js/game/canal.js has the water, the
+   beds, and quiet corners to sit in. Load after babylon.js and babylonrooms.js. One global: CANALPARK. js/game/canal.js has the
    current that carries you, and the fish and turtles that drift along.
    Where the canal runs is BABYLON.LOOP and loopAt(s). Here everything is placed by s (metres along the canal) and d (metres out from its
    middle, inside is below 0). Things from real Iraq: the reed halls and the round basket boats of the marshes, both 5000 years old. */
 const CANALPARK=(()=>{
 const K=ATLANTIS.kit,B=BABYLON,M=MASONRY,{T,PI,TAU,S,C,mix,hash,EMBER,GOLD,frame,within,note,post,block,geom,hewn,sweep,put,tone,blk,lamp}=K;
 const{GL,BRICK,PALE,DARK,BLUE,DEEP,SKYB,WHITE,YEL,plant}=B.kit,{LEN,LOOP,loopAt}=B;
-const DEPTH=5.6,TOP=GL-3; // how deep the canal is below its banks, and where the top of the brine lies
+const DEPTH=5.6,TOP=GL-3; // how deep the canal is below its banks, and where you hang in its current
 const REED='#d8ac62',REED2='#b98a46',CLAY='#c9764a',WINE='#a83a4a',TEAL='#2f9a98';
 const FRONT=(LOOP.x-LOOP.r);  // the street crosses here
 const crossing=s=>Math.abs(s-FRONT)<7;
@@ -33,8 +33,9 @@ function strip(s0,s1,[d0,y0],[d1,y1],c,kd,band=0){
 }
 const W=LOOP.w;
 function reach(s0,s1){
-  // brick walls with a row of daisies, and a glazed course where the brine reaches
-  strip(s0,s1,[-W,-DEPTH],[W,-DEPTH],DARK,61);
+  // the bed: a glazed blue way between two gold lines, so that the canal is a pleasure to look into
+  for(const[a,b,c,kd]of[[-W,-3.1,PALE,61],[-3.1,-2.7,YEL,62],[-2.7,2.7,BLUE,62],[2.7,3.1,YEL,62],[3.1,W,PALE,61]])strip(s0,s1,[a,-DEPTH],[b,-DEPTH],c,kd);
+  // brick walls with a row of daisies
   for(const e of[-1,1]){
     const run=(L,...r)=>strip(s0,s1,...(e<0?L:[L[1],L[0]].map(q=>[-q[0],q[1]])),...r);
     run([[-W,-3],[-W,-DEPTH]],DARK,61);
@@ -104,7 +105,6 @@ function bridge(s,i){
       blk(k,.8,1.9,.8,x*(w-.1),.6,z*(L-.1),DEEP,0,0,0,.08,62);
       blk(k,1,.22,1,x*(w-.1),1.6,z*(L-.1),YEL,0,0,0,.06,62);
       block(x*(w-.1),z*(L-.1),.9,.9,-1,1.7);
-      grow(F,'drape',x*(w+.05),1.2,z*(L-1.6),.6+hash(i,x+z)*.25,B.GREENS[(i+x+z+5)%5])
     }
     for(const x of[-1,1]){k.lamp(x*(w-.1),1.86,L-.1,EMBER,.16);lamp(x*(w-.1),1.9,L-.1,2.2,x>0?9:0,EMBER,1.6)}
   })
@@ -135,8 +135,8 @@ function tub(s,d,i){
     block(0,0,2.3,2.3,-.5,.95);
     const q=i%3;
     if(q==1){grow(F,'tree',0,.85,0,1.5,B.HUES[i%4][i%5])}
-    else grow(F,q?'kelp':'pillar',0,.85,0,q?.7+hash(i,2)*.2:.72+hash(i,3)*.2,q?B.GREENS[i%5]:'#fff');
-    for(let j=0;j<4;j++){const a=j*PI/2+.78;grow(F,j%2?'tuft':'brain',S(a)*.82,.9,C(a)*.82,.38,j%2?B.GREENS[j]:B.HUES[2][(i+j)%5])}
+    else grow(F,q?'kelp':'cactus',0,.85,0,q?.7+hash(i,2)*.2:.72+hash(i,3)*.2,q?B.GREENS[i%5]:'#fff');
+    for(let j=0;j<4;j++){const a=j*PI/2+.78;grow(F,j%2?'tuft':'brain',S(a)*.72,.92,C(a)*.72,.24,j%2?B.GREENS[j]:B.HUES[2][(i+j)%5])}
   })
 }
 
@@ -254,6 +254,13 @@ function beds(){
     const q=hash(i,51+e),[x,z]=spot(s+q*3,e*(W-.06)),p=loopAt(s+q*3);
     if(q<.3||Math.abs(x)<9&&z>40)continue;
     plant(q<.86?'drape':'beads',x,GL+.12,z,.42+hash(i,52+e)*.42,q<.86?B.GREENS[i%5]:colours(s)[i%5],'',Math.atan2(-p.dz*-e,p.dx*-e))
+  }
+  // weed on the bed bends with the current: that is how you see how strong it is
+  for(let i=0;i<(small?70:230);i++){
+    const s=hash(i,71)*LEN,e=i%2?1:-1,d=e*(3.5+hash(i,72)*2.6),[x,z]=spot(s,d),p=loopAt(s),q=hash(i,73);
+    if(Math.abs(x)<9&&z>40||K.n3(s*.05,e*3,4)<.4)continue;
+    plant(q<.3?'kelp':q<.8?'tuft':'brain',x,GL-DEPTH-.05,z,q<.3?.34+q*.4:q<.8?.8+hash(i,74)*.7:.35+hash(i,74)*.3,q<.8?B.GREENS[i%5]:colours(s)[i%5]);
+    if(q<.8)Object.assign(B.green[B.green.length-1],{mv:false,lean:[p.dx,p.dz,.85+hash(i,75)*.25]})
   }
   // a border right along the paths: low and bright, each colour a few metres long
   const step=small?5:1.5;

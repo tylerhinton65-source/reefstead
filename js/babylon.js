@@ -66,13 +66,22 @@ const tint=(x,z)=>{const d=far(x,z);return d>330?0:1-ss(195,330,d)};
 const near=(x,z,r=0)=>far(x,z)<PLAN.r+r;
 const street=(x,z)=>{const d=far(x,z);if(d>245)return false;if(d<120)return true;const[a,b]=toLocal(x,z);return loopD(a,b)<17||b>0&&Math.abs(a)<24};
 // how much grass wants to grow: along the canal, and in patches round the walls. -1: no say
+// what stands on the sea floor round the gardens, with a metre to spare, so that no blade of grass comes up through it:
+// the mountain and its basins, the court, the street, the gate, and the town wall with its towers (js/ishtar.js)
+function built(a,b){
+  const x=Math.abs(a),g=PLAN.gate;
+  if(x<86&&b>-76&&b<86||x<27&&b>50&&b<119||x<13&&b>50&&b<PLAN.street+6)return true;
+  if(x<20.5&&b>g-12&&b<g+16)return true;
+  if(x>18&&x<53&&Math.abs(b-(g-4+.0108*(x-18)*(x-18)))<4.2+x*.02)return true;
+  return Math.abs(x-55.6)<5.6&&Math.abs(b-(g+9.5))<5.6
+}
 function lush(x,z){
   const d=far(x,z);
   if(d>260)return-1;
   const[a,b]=toLocal(x,z);
-  if(Math.abs(a)<13&&b>50||Math.abs(a)<83&&b>-75&&b<81)return 0;
+  if(built(a,b))return 0;
   const c=canal(a,b);
-  if(c<12.6||quiet.some(q=>Math.hypot(a-q[0],b-q[1])<q[2]))return 0;
+  if(c<13.3||quiet.some(q=>Math.hypot(a-q[0],b-q[1])<q[2]))return 0;
   // lawns of seagrass along both banks
   return Math.max(.95*ss(10.8,12.5,c)*ss(66,30,c)*ss(.36,.5,soft(a*.06+9,b*.06,8)),d>205?-1:ss(.5,.7,soft(a*.08+4,b*.08,5)*.7+soft(a*.22,b*.22,6)*.3)*.6)
 }
@@ -135,7 +144,14 @@ for(const s of[-1,1]){
   // from room to room
   door('z',s*27,1.4,16,26.4,BASE,4.6);door('z',s*27,1.4,-13,0,BASE,4.6);door('z',s*26,1.3,-13,0,10,4.4);door('z',s*26,1.3,16,21.6,10,4.4);
   // the hanging room has a door to its terrace on both sides
-  sd(-6.58,17,22,28,4.8,1.6)
+  sd(-6.58,17,22,28,4.8,1.6);
+  // windows: the upstairs rooms look out over the terraces, the park and the current. win: it stands on a sill, not on the floor
+  const win=(ax,c,w,a,b,y,h)=>door(ax,c,w,a,b,y,h,{win:1});
+  win('z',s*32.7,1.4,32.4,38,11.1,2.6);
+  win('z',s*18.5,1.3,20,28,20.1,2.5);
+  win('x',14.2,1.3,...x(27.1,32),20.1,2.5);win('x',.6,1.3,...x(27.1,32),20.1,2.5);
+  if(s>0)win('z',30,1.4,-38,-31,11.4,2.8);                                     // the telescope looks out of this one
+  else{win('z',-29.3,1.1,-38,-31,11.1,2.6);win('z',-20.2,1.1,-38,-31,11.1,2.6)}
 }
 door('z',0,1.6,-24,-16,BASE,4.6);   // behind the falling sand
 door('z',0,1.6,-46,-39,BASE,4.4);   // and out at the back
@@ -307,10 +323,10 @@ const HUES=[
 ],GREENS=['#6fae45','#8cc04a','#4f9a5a','#a9c94e','#3f8f6a'];
 const WARM=['#ffb03a','#ff7a4a','#ff5f7a','#ffd45a','#ff7fb8','#c88aff'];
 let loose=false; // may it step aside when something is in its way? Not if it stands in a pot
-const plant=(kd,x,y,z,s,c,side='',ry=hash(x,z)*TAU)=>green.push({mv:loose||y<GL-.2,kd,x,y,z,s,c:kd=='pillar'?WARM[Math.floor(hash(x*1.3,z)*6)]:c,side,ry});
+const plant=(kd,x,y,z,s,c,side='',ry=hash(x,z)*TAU)=>green.push({mv:loose||y<GL-.2,kd,x,y,z,s,c:kd=='pillar'||kd=='cactus'?WARM[Math.floor(hash(x*1.3,z)*6)]:c,side,ry});
 /* No plant grows through a wall. WIDE: how far each kind reaches out, at which height. Whatever would stick into something solid steps
    aside, and what can't, or still has no room, stays smaller. This looks at every plant once, when everything else stands */
-const WIDE={tree:[[1.75,1.2],[2.5,2.6]],plate:[[.8,1.75]],stag:[[.7,.85]],brain:[[.4,1.15]],vase:[[1.2,1]],fan:[[.75,1.2]],tuft:[[.5,1.2]],pillar:[[.6,1.7],[1.75,2.4],[2.75,2.4],[4.5,1.6]]};
+const WIDE={tree:[[1.75,1.2],[2.5,2.6]],plate:[[.8,1.75]],stag:[[.7,.85]],brain:[[.4,1.15]],vase:[[1.2,1]],fan:[[.75,1.2]],tuft:[[.5,1.2]],pillar:[[.6,1.7],[1.75,2.4],[2.75,2.4],[4.5,1.6]],cactus:[[.6,.8],[1.75,1.2],[2.75,1.8],[4.5,2]]};
 function*makeRoom(){
   let n=0;
   for(const q of green){
@@ -334,6 +350,8 @@ function*makeRoom(){
       if(q.mv&&i<4&&l>.05&&Math.hypot(q.x+a/l*g-x0,q.z+b/l*g-z0)<1){q.x+=a/l*g;q.z+=b/l*g}
       else q.s*=.84
     }
+    // whatever still stands inside a wall is left out
+    if(q.mv&&K.feel(guest.solids,q.x,q.y+.3,q.z))q.s=1e-4;
     if(q.y<GL-.2&&(q.x!=x0||q.z!=z0)){const G=api.kit.bed0;q.y+=G(q.x,q.z)-G(x0,z0)}
   }
 }
@@ -462,24 +480,36 @@ function niche(q){
 }
 function doorway(q){
   tube(q);
-  flat(q.ax=='z'?[[q.c-q.w,q.a,q.c+q.w,q.b]]:[[q.a,q.c-q.w,q.b,q.c+q.w]],q.y+.02,{c:DARK});
+  flat(q.ax=='z'?[[q.c-q.w,q.a,q.c+q.w,q.b]]:[[q.a,q.c-q.w,q.b,q.c+q.w]],q.y+.02,{c:q.win?YEL:DARK,kd:q.win?62:61});
+  // a window has a gold rim and a sill on the inside too
+  if(q.win){
+    const e=FACES.some(F=>F.ax==q.ax&&Math.abs(q.a-F.at)<.03)?1:-1,at=e>0?q.b:q.a,m=at+e*.16;
+    M.inside(k,()=>arch(q,q.ax,e,at,0,.3,.14,YEL));
+    blk(k,...(q.ax=='z'?[q.w*2+1,.22,.5]:[.5,.22,q.w*2+1]),q.ax=='z'?q.c:m,q.y-.1,q.ax=='z'?m:q.c,BLUE,0,0,0,.05,62)
+  }
   // a glazed frame wherever it comes out in the open
   for(const F of FACES)if(F.ax==q.ax&&q.y>=F.y0-.1&&q.y<F.y1&&(Math.abs(q.a-F.at)<.03||Math.abs(q.b-F.at)<.03)){
-    arch(q,q.ax,F.s,F.at,0,.5,.2,YEL);
-    arch(q,q.ax,F.s,F.at,.5,.85,.12,BLUE,63);
+    arch(q,q.ax,F.s,F.at,0,q.win?.4:.5,.2,YEL);
+    q.win?arch(q,q.ax,F.s,F.at,.4,.66,.12,BLUE):arch(q,q.ax,F.s,F.at,.5,.85,.12,BLUE,63);
+    if(q.win){
+      const m=F.at+F.s*.3;
+      blk(k,...(q.ax=='z'?[q.w*2+1.3,.3,.9]:[.9,.3,q.w*2+1.3]),q.ax=='z'?q.c:m,q.y-.14,q.ax=='z'?m:q.c,PALE,0,0,0,.05,61);
+      continue
+    }
     const s=F.s,o=1.2,[x,z]=q.ax=='z'?[q.c,F.at+s*o]:[F.at+s*o,q.c];
     lamp(x,q.y+q.h+.4,z,3,10,EMBER,2)
   }
 }
-// stairs run up along the sides of the second and third floor, and straight up in front near the top
+// every stair leans against the wall it climbs, starts on open paving and ends on a landing at a gap in the edge above.
+// In front, then twice along the sides, then in front again up to the tree
 const STAIRS=[];
 for(const s of[-1,1]){
-  STAIRS.push({x:s*47.6,z:48+1.9,ry:-s*PI/2,run:14.6,y0:BASE,y1:10,w:3.2,tier:0,ax:'z',sd:1,from:s*47.6,to:s*33});
+  STAIRS.push({x:s*48.7,z:48+1.9,ry:-s*PI/2,run:14.6,y0:BASE,y1:10,w:3.2,tier:0,ax:'z',sd:1,from:s*48.7,to:s*34.1});
   STAIRS.push({x:s*(41+1.9),z:-33,ry:0,run:15,y0:10,y1:19,w:3.2,tier:1,ax:'x',sd:s,from:-33,to:-18});
   STAIRS.push({x:s*(32+1.9),z:-26,ry:0,run:15,y0:19,y1:28,w:3.2,tier:2,ax:'x',sd:s,from:-26,to:-11});
-  STAIRS.push({x:s*18.4,z:27.4,ry:PI,run:12.6,y0:28,y1:36,w:3.4,tier:3,front:1})
+  STAIRS.push({x:s*25.2,z:15+1.9,ry:-s*PI/2,run:11,y0:28,y1:36,w:3.2,tier:3,ax:'z',sd:1,from:s*25.2,to:s*14.2})
 }
-STAIRS.push({x:0,z:14.6,ry:PI,run:10.8,y0:36,y1:TOP,w:4,tier:4,front:1});
+STAIRS.push({x:12.4,z:4+1.9,ry:-PI/2,run:10.8,y0:36,y1:TOP,w:3.2,tier:4,ax:'z',sd:1,from:12.4,to:1.6});
 // where a stair arrives, the edge above is open: [tier whose edge it is, side, from, to]
 const OPENINGS=[];
 for(const q of STAIRS){
@@ -551,33 +581,64 @@ const heap=(x,y,z,r,h)=>{
   P.push([0,h]);
   put(k,sweep(P,0,TAU,small?12:24,{round:1}),'#e9bd78',47,x,y,z)
 };
+// the sand in a basin: a funnel down to a drain, or, where a channel carries it on, a slope towards that
+function funnel(W,D,y,on){
+  if(on){
+    const g=new T.PlaneGeometry(W+.2,D+.75,small?4:12,small?4:12),p=g.attributes.position;
+    g.rotateX(-PI/2);
+    for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,.5*Math.exp(-(x*x*.5+(z+D*.2)*(z+D*.2)*1.6))-.2*ss(-D/2,D/2,z)+.03*S(z*5+3*S(x*2)))}
+    g.computeVertexNormals();
+    put(k,g,'#e9bd78',47,0,y-.02,.2);
+    return
+  }
+  const R=.62,P=[];
+  for(let i=0;i<=6;i++){const t=i/6;P.push([mix(1,R/(D/2),t),-.42*Math.pow(t,1.6)])}
+  const g=sweep(P,0,TAU,small?16:36,{round:1}),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+    // round at the drain, square at the rim
+    const x=p.getX(i),z=p.getZ(i),r=Math.hypot(x,z)||1,m=mix(1,1/Math.max(Math.abs(x),Math.abs(z),.01)*r,ss(R/(D/2),1,r));
+    const q=ss(R/(D/2),1,r);
+    p.setXYZ(i,x*m*mix(D/2,W/2,q),p.getY(i),z*m*D/2)
+  }
+  g.computeVertexNormals();
+  put(k,g,'#e9bd78',47,0,y,0);
+  put(k,new T.CylinderGeometry(R+.02,R+.02,.04,small?12:24),'#1a1009',47,0,y-.5,0);
+  k.add(new T.TorusGeometry(R,.09,6,small?14:28),GOLD,0,k.m(0,y-.4,0,PI/2),43);
+  for(let i=-2;i<3;i++)k.st([i*.22,y-.4,-Math.sqrt(R*R-i*i*.05)],[i*.22,y-.4,Math.sqrt(R*R-i*i*.05)],.035,GOLD,4)
+}
 function gutter(f){
   if(f.tier==20)return; // the one in the hall falls into nothing: there is a door behind it
-  // where the sand lands: a square glazed basin with a heap in it, and the gutter that carries it on to the next edge
-  const t=f.tier,y0=f.y-f.h-.6+.1,[dx,dz]=[S(f.ry),C(f.ry)],bx=f.x+dx*1.7,bz=f.z+dz*1.7,W=t==9?2.7:3.6;
-  blk(k,W,.9,W,bx,y0+.45,bz,DEEP,0,0,0,.06,62);
-  blk(k,W+.3,.24,W+.3,bx,y0+.82,bz,YEL,0,0,0,.05,62);
-  block(bx,bz,W,W,y0,y0+.95);
-  heap(bx,y0+.93,bz,W*.46,.85);
+  /* where the sand lands: a glazed basin as wide as the fall. Where the next edge follows, it is open in front and a channel carries the
+     sand on. Everywhere else the sand slides down a funnel into a drain with a bronze grate, and you see where it goes */
+  const t=f.tier,y0=f.y-f.h-.6+.1,[dx,dz]=[S(f.ry),C(f.ry)],D=t==9?2.9:3.8,W=Math.max(D,f.w+1.5),next=TIERS[t-1];
+  const bx=f.x+dx*(D/2-.13),bz=f.z+dz*(D/2-.13),z0=f.ax=='z';
+  k.at(bx,0,bz,f.ry,()=>{
+    for(const e of[-1,1]){blk(k,.42,1,D,e*(W/2-.21),y0+.5,0,DEEP,0,0,0,.06,62);blk(k,.6,.2,D+.2,e*(W/2-.21),y0+1.02,0,YEL,0,0,0,.05,62)}
+    for(const e of next?[-1]:[-1,1]){blk(k,W-.8,1,.42,0,y0+.5,e*(D/2-.21),DEEP,0,0,0,.06,62);blk(k,W-1,.2,.6,0,y0+1.005,e*(D/2-.21),YEL,0,0,0,.05,62)}
+    if(next){for(const e of[-1,1]){blk(k,(W-2.6)/2,1,.42,e*(W/2+1.3)/2,y0+.5,D/2-.21,DEEP,0,0,0,.06,62);blk(k,(W-2.6)/2-.2,.2,.6,e*(W/2+1.3)/2,y0+1.005,D/2-.21,YEL,0,0,0,.05,62)}}
+    funnel(W-.7,D-.7,y0+.92,next)
+  });
+  for(const e of[-1,1])block(bx+dz*e*(W/2-.21),bz-dx*e*(W/2-.21),z0?.5:D,z0?D:.5,y0,y0+1.1);
+  block(bx,bz,z0?W-.5:D-.4,z0?D-.4:W-.5,y0,y0+.45);
   if(t==9){
     // a lion's head high on the arch lets it out
     const q=PORTAL.z1;
     blk(k,2.5,1.5,1.5,f.x,f.y+.1,q+.35,YEL,0,0,0,.2,62);
     return
   }
-  const next=TIERS[t-1];
   if(!next)return;
-  const to=(t&&(f.ax=='z'?next.z1:next.x))-(f.ax=='z'?f.z:Math.abs(f.x))-1.7-1.6,at=o=>[f.x+dx*o,f.z+dz*o],L=to;
-  for(const e of[-1,1]){const[x,z]=at(3.4+L/2);blk(k,...(f.ax=='z'?[.45,1.1,L+.5]:[L+.5,1.1,.45]),x+dz*e*1.45,y0+.5,z+dx*e*1.45,BLUE,0,0,0,.05,62)}
-  {const[x,z]=at(3.4+L/2);const g=new T.PlaneGeometry(2.6,L+.7);g.rotateX(-PI/2);put(k,g,'#e9bd78',47,x,y0+.72,z,0,f.ry);block(x,z,...(f.ax=='z'?[3.2,L]:[L,3.2]),y0,y0+.75)}
+  const to=(t&&(f.ax=='z'?next.z1:next.x))-(f.ax=='z'?f.z:Math.abs(f.x))-D+.1,at=o=>[f.x+dx*o,f.z+dz*o],L=to;
+  for(const e of[-1,1]){const[x,z]=at(D-.1+L/2);blk(k,...(f.ax=='z'?[.45,1.1,L+.5]:[L+.5,1.1,.45]),x+dz*e*1.45,y0+.5,z+dx*e*1.45,BLUE,0,0,0,.05,62)}
+  {const[x,z]=at(D-.1+L/2);const g=new T.PlaneGeometry(2.6,L+.7);g.rotateX(-PI/2);put(k,g,'#e9bd78',47,x,y0+.72,z,0,f.ry);block(x,z,...(f.ax=='z'?[3.2,L]:[L,3.2]),y0,y0+.75)}
 }
 
 /* ---------- the great arch and the hall ---------- */
 function portal(){
   const P=PORTAL;
   panel('z',1,P.z1,-P.x,P.x,P.y0,P.y1);
-  panel('x',1,P.x,P.z0,P.z1,P.y0,P.y1);
-  panel('x',-1,-P.x,P.z0,P.z1,P.y0,P.y1);
+  // its sides, only where they stand in the open. Behind that are rooms and doors, and a wall there would cut them in two
+  TIERS.slice(0,3).forEach((t,i)=>{for(const s of[-1,1])panel('x',s,s*P.x,t.z1-.02,P.z1,t.y0,t.y1)});
+  for(const s of[-1,1])panel('x',s,s*P.x,P.z0,P.z1,TIERS[2].y1,P.y1);
   panel('z',-1,P.z0,-P.x,P.x,28,P.y1);
   flat([[-P.x,P.z0,P.x,P.z1]],P.y1);
   // rings round the arch
@@ -706,8 +767,17 @@ function hallShell(){
     panel('z',1,q.a,-q.w,q.w,q.y,q.y+q.h,{top:q});
     // the shaft: up to the hanging room, and from there into the open
     for(const[y0,y1]of[[24.6,28],[34.6,TOP]])for(const[ax,s,at]of[['x',1,GAP[0]],['x',-1,GAP[2]],['z',1,GAP[1]],['z',-1,GAP[3]]]){const c=ax=='x'?SHAFT.z:SHAFT.x;panel(ax,s,at,c-SHAFT.r,c+SHAFT.r,y0,y1,{c:BLUE,kd:62})}
+    // upstairs doors open onto small balconies that look out over the hall
+    for(const s of[-1,1])for(const[z,l]of[[27,2.3],[-14.35,1.6]]){
+      const y=10,x=s*(q.w-1.1);
+      blk(k,2.2,.4,l*2,x,y-.18,z,PALE,0,0,0,.06,61);block(x,z,2.2,l*2,y-.4,y+.02);
+      for(const e of[-1,1]){blk(k,1.5,.5,.5,s*(q.w-.75),y-.62,z+e*(l-.5),YEL,0,0,0,.12,62);blk(k,.8,.5,.46,s*(q.w-.4),y-1.1,z+e*(l-.5),YEL,0,0,0,.12,62)}
+      blk(k,.24,.8,l*2,s*(q.w-2.08),y+.42,z,BLUE,0,0,0,.05,62);blk(k,.36,.14,l*2+.1,s*(q.w-2.08),y+.87,z,YEL,0,0,0,.04,62);block(s*(q.w-2.08),z,.3,l*2,y,y+.95);
+      for(const e of[-1,1]){if(e<0&&z<0)continue;const Z=z+e*(l-.12);blk(k,2,.8,.24,x,y+.42,Z,BLUE,0,0,0,.05,62);blk(k,2,.14,.36,x,y+.87,Z,YEL,0,0,0,.04,62);block(x,Z,2,.3,y,y+.95)}
+      for(let i=0;i<3;i++)plant('drape',s*(q.w-2.24),y+.9,z+(i-1)*l*.6,.34+.1*hash(i,z),GREENS[(i+2)%5],'',-s*PI/2)
+    }
     // glazed ribs over the hall, and a blue foot along the walls
-    for(const z of[51,44.6,38.2,31.7,25.1,19,12.6,5.7,-.2,-12.6]){arch({...q,w:q.w-.42,h:q.h-.42,rise:q.rise-.42},'z',1,z,0,.5,.5,YEL);arch({...q,w:q.w-.42,h:q.h-.42,rise:q.rise-.42},'z',-1,z,0,.5,.5,YEL)}
+    for(const z of[51,44.6,38.2,31.7,25,19,12.6,5.7,-.2,-12.6]){arch({...q,w:q.w-.42,h:q.h-.42,rise:q.rise-.42},'z',1,z,0,.5,.5,YEL);arch({...q,w:q.w-.42,h:q.h-.42,rise:q.rise-.42},'z',-1,z,0,.5,.5,YEL)}
     for(const[a,b,e]of[[GAP[0],0,1],[GAP[2],0,1]]){blk(k,.5,.9,SHAFT.r*2+1,a,25.1,SHAFT.z,YEL,0,0,0,.06,62)}
     for(const z of[GAP[1],GAP[3]])blk(k,SHAFT.r*2-.5,.86,.5,0,25.1,z,YEL,0,0,0,.06,62)
   })
@@ -760,7 +830,16 @@ function*parts(low){
   yield*makeRoom();
   api.made=true
 }
-const api={PLAN,TIERS,HOLES,R,HALL,SHAFT,TOP,PORTAL,LOOKS,HUES,GREENS,ground,calm,tint,near,street,lush,solid,LOOP,LEN,loopD,loopAt,parts,toWorld,toLocal,guest,green,falls,quiet,turning,lamps:guest.lamps,plants:guest.plants,more:[],made:false,site:null,
+/* what you are looking at, for the name on the screen: the gate, the street and every room have their own */
+const NAMES={hall:'The great hall',pots:"The gardeners' workshop",beer:'The brewery and bakery',works:'The great screw',seeds:'The library of seeds',home:'The little green hills',bath:'The royal bath',
+  grotto:'The golden tree',feast:'The supper room',scent:"The perfume maker's room",bed:"The queen's bedroom",stars:'The star room',young:'The seedling nursery',king:"The king's quiet office",cloud:'The hanging room',cellar:'The vaults'};
+function nameAt(x,y,z){
+  const[a,b]=toLocal(x,z),v=y-PLAN.y,q=HOLES.find(q=>q.kind=='room'&&inHole(q,a,v,b));
+  if(q)return NAMES[q.id];
+  if(Math.abs(a)<24&&Math.abs(b-PLAN.gate)<11)return'The Ishtar Gate';
+  if(Math.abs(a)<16&&b>PLAN.gate&&b<PLAN.street+4)return'The Processional Way';
+}
+const api={nameAt,PLAN,TIERS,HOLES,R,HALL,SHAFT,TOP,PORTAL,LOOKS,HUES,GREENS,ground,calm,tint,near,street,lush,solid,LOOP,LEN,loopD,loopAt,parts,toWorld,toLocal,guest,green,falls,quiet,turning,lamps:guest.lamps,plants:guest.plants,more:[],made:false,site:null,
   WELL,LOW,inner:[...TIERS,...LOW].map(q=>[-q.x+.5,q.x-.5,q.y0,q.y1-.5,q.z0+.5,q.z1-.5]).concat([[-PORTAL.x+.5,PORTAL.x-.5,PORTAL.y0,PORTAL.y1-.5,PORTAL.z0,PORTAL.z1-7]]),
   kit:{BASE,GL,BRICK,PALE,DARK,BLUE,DEEP,SKYB,WHITE,YEL,merlon,parapet,daisies,flat,plant,heap,outline,arch,DIRS,canal,panel,spot:(x,y,z)=>[x,y+PLAN.y-ground(...PLAN.at,0),z],bed0:(a,b)=>{const[x,z]=toWorld(a,b);return ground(x,z,0)-PLAN.y}}};
 PLACES.list.babylon={
