@@ -914,7 +914,7 @@ async function film(which,live,to){
       show('Finishing the file');
       const S=LIST[which[0]],name=LIST[which.at(-1)].no==S.no?`${S.no} ${S.name}`:'new shots',b=await q.done();
       api.last=b;
-      save9(b,`Gone to Atlantis - ${name}.mkv`);
+      save9(b,`Oceanova - ${name}.mkv`);
       end='The video is ready. You are back in your own game.'
     }else end='You are back in your own game.'
   }catch(e){
@@ -924,7 +924,7 @@ async function film(which,live,to){
     // the shots before it are fine, so they are saved
     if(!to&&q&&q.safe>FPS)try{
       q.back();
-      save9(await q.done(),'Gone to Atlantis - first shots.mkv');
+      save9(await q.done(),'Oceanova - first shots.mkv');
       end+='. The shots before it are saved.'
     }catch(e){console.error(e)}
   }finally{
