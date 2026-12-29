@@ -20,10 +20,14 @@ const SAVES=(()=>{
   const own=n=>{const L=list().map(g=>nameOf(g.s));let q=n,i=2;while(L.includes(q))q=n+' '+i++;return q};
   // Seconds played in this game, saved as `pt`. Pausing, menus and photo mode don't count. Games from before start from what hunger counted
   let played=0;
+  // Two groups in the list while the game is being made: real playthroughs, and quick tests. Saved as `keep`, 1 or 0.
+  // Nobody has to sort: a save point starts with the playthroughs, everything else with the tests
+  const kept=s=>!!(s.keep??s.point);
+  let keep; // what the game on the screen has
   const clock=dt=>{if(!menuUp&&cur)played+=Math.min(dt,1)};
   const timeOf=s=>s.pt??(s.nd&&s.nd.t)??0;
   const span=t=>{const m=t/60|0;return m<1?'under a minute':m<60?m+' min':`${m/60|0} h ${m%60} min`};
-  const write=()=>!busy&&!SHOTS.on&&!!cur&&put(cur,{...dump(),name,at:Date.now(),pt:Math.round(played)});
+  const write=()=>!busy&&!SHOTS.on&&!!cur&&put(cur,{...dump(),name,at:Date.now(),pt:Math.round(played),...keep==null?{}:{keep}});
 
   // The game saving by itself. A small sign says so, about once a minute; a save that fails says so every time
   const sign=document.createElement('div');
@@ -57,6 +61,7 @@ const SAVES=(()=>{
     G.snack=0;
     try{load(s)}catch(e){console.error(e);ok=false;load(s.story?START_STORY:START)}
     played=ok?timeOf(s):0;
+    keep=ok&&k?s.keep:undefined; // a game that starts from a save point is a test until you move it
     cur=ok&&k||newKey();
     name=ok&&n||newName(s.story);
     busy=false;
@@ -171,9 +176,18 @@ const SAVES=(()=>{
     n.textContent=t;
     if(f){const b=document.createElement('button');b.textContent='Undo';b.onclick=f;n.append(b)}
   };
+  // the save itself stays as it is, only its group changes
+  function move(k,v){
+    const q=read(k);
+    if(!q)return draw();
+    if(!put(k,{...q,keep:v}))return note(FULL);
+    if(k==cur)keep=v;
+    draw();
+    note(`"${nameOf(q)}" is now with the ${v?'playthroughs':'test saves'}.`)
+  }
   function draw(){
-    const L=list();
-    $('svList').replaceChildren(...L.map(({k,s})=>{
+    const L=list(),box=$('svList'),top=box.scrollTop;
+    const card=({k,s})=>{
       const a=document.createElement('article'),i=document.createElement('input'),t=document.createElement('span'),r=document.createElement('div'),here=k==cur&&(!menuUp||home);
       i.value=nameOf(s);
       i.maxLength=40;
@@ -201,10 +215,25 @@ const SAVES=(()=>{
         draw();
         note(`"${nameOf(s)}" deleted.`,()=>{try{localStorage.setItem(...back)}catch(e){return note(FULL)}draw();note('It is back.')})
       };
-      r.append(p,x);
+      const m=document.createElement('button');
+      m.textContent=kept(s)?'To test saves':'To playthroughs';
+      m.onclick=()=>move(k,kept(s)?0:1);
+      r.append(p,m,x);
       a.append(i,t,r);
       return a
-    }));
+    };
+    const group=(n,why,G)=>{
+      const h=document.createElement('h3'),b=document.createElement('small');
+      h.textContent=`${n} (${G.length})`;
+      b.textContent=why;
+      h.append(b);
+      return[h,...G.map(card)]
+    };
+    box.replaceChildren(...L.length?[
+      ...group('Playthroughs','Good places to come back to',L.filter(g=>kept(g.s))),
+      ...group('Test saves','Everything else',L.filter(g=>!kept(g.s)))
+    ]:[]);
+    box.scrollTop=top;
     if(menuUp)labels()
   }
   function openList(){

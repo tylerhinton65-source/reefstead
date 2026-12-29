@@ -63,7 +63,7 @@ RADIO=(.35,.6)  # the same for the radio, added to the gaps it has
 COMMA=.28       # at least, after a comma that joins two thoughts
 MELODY=10       # how far her voice goes up and down in a line, in semitones: flatter lines get more
 HURRY=.75       # warnings that can't wait take this share of a pause
-URGENT=('air','airmin','airlast','airend','leak','seam','blackout','nopower','fuse','fusewarn','current','currentwarn')
+URGENT=('air','airlast','airend','leak','seam','blackout','nopower','fuse','fusewarn','current','currentwarn')
 
 def cuts(tokens,spans,x):
     """where one thought ends and the next begins: the quietest moment around each full stop inside the line.

@@ -430,7 +430,7 @@ function draw(dt){
   U.uRoom.value=room;
   U.uHome.value=home;
   U.uFade.value.set(...fade);
-  SOUND.update(dt,{on:false,out:false,dry:false,depth:40,speed:0,motor:false,day,region:'home',ring:1e9,cave:1e9,fall:0,wreck:1e9,buoy:1e9})
+  SOUND.update(dt,{on:false,out:false,dry:false,depth:40,speed:0,day,region:'home',ring:1e9,cave:1e9,fall:0,wreck:1e9,buoy:1e9})
 }
 return{got,load,frame,draw,enter,leave,get on(){return on},get state(){return quit?'still':state},get t(){return t},set t(v){t=v},get set(){return set},view}
 })();
