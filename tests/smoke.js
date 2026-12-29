@@ -1427,7 +1427,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     want(!/\\d m\\b|met(re|er)s/.test([...document.querySelectorAll('#pack,#pins,#goal,#home,#dDep')].map(e=>e.textContent).join(' ')),'metres on the screen');
     PINS.load({});CHART.next=next;[D.in,D.dry,D.boat,D.deck,D.yaw,D.pit]=was;D.p.copy(was[6]);go(.1);return{fail:wrong.join(', ')}`);
   // the pause menu: words over a still, soft picture of the game, every page opens, nothing falls off the screen
-  if(!process.argv[4]||new RegExp(process.argv[4]).test('pause menu')){await p.evaluate("SAVES.pause()");await p.waitForTimeout(900);
+  if(!process.argv[4]||new RegExp(process.argv[4]).test('pause words')){await p.evaluate("D.in=D.dry=false;SAVES.pause();SAVES.held();HUSH.look(false)");await p.waitForTimeout(900);
     const r=await p.evaluate(`(async()=>{const W=[],m=document.getElementById('menu'),c=document.querySelector('#shade canvas'),wait=n=>new Promise(r=>setTimeout(r,n));
       if(m.hidden)return 'it did not open';
       const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let lo=999,hi=0;for(let i=0;i<d.length;i+=404){const v=d[i]+d[i+1]+d[i+2];lo=Math.min(lo,v);hi=Math.max(hi,v)}
@@ -1436,11 +1436,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       const fits=n=>{for(const e of m.querySelectorAll('.acts,.side'))if(e.offsetParent!==null||e.offsetWidth){if(e.scrollWidth>e.clientWidth+1)W.push(n+' is too wide');const r=e.getBoundingClientRect();if(r.right>innerWidth+1||r.bottom>innerHeight+1)W.push(n+' leaves the screen')}};
       fits('the column');
       for(const b of document.querySelectorAll('#mTabs button')){b.click();await wait(450);if(!m.classList.contains('page')||!document.querySelector('#menu .side').offsetWidth)W.push(b.textContent+' did not open');fits(b.textContent);b.click();if(m.classList.contains('page'))W.push(b.textContent+' did not close')}
-      SAVES.resume();if(!m.hidden)W.push('it did not close');return W.join(', ')})()`);
-    console.log(tag,'pause menu',r||'good');if(r)bad.push(tag+': pause menu: '+r)}
+      SAVES.resume();SAVES.held();HUSH.look(false);if(!m.hidden)W.push('it did not close');return W.join(', ')})()`);
+    console.log(tag,'pause words',r||'good');if(r)bad.push(tag+': pause words: '+r)}
   // messages stand on each other, never on top of each other: PAM's words, a card, a short message
   if(!process.argv[4]||new RegExp(process.argv[4]).test('messages')){await p.evaluate("document.body.classList.remove('menu');LOOT.toast('Time for some help','You found something down there and made it home. People can move in now, and you can build mines.');window.voxWas=[vox.hidden,vox.lastChild.textContent];vox.hidden=false;vox.lastChild.textContent='Look at you. You built a home, you found a shipwreck, and you came back in one piece. I think it is time we got you some help.';say('A short message')");await p.waitForTimeout(900);
-    const r=await p.evaluate("(()=>{const L=['ltoast','vox','msg'].map(i=>[i,document.getElementById(i).getBoundingClientRect()]).filter(q=>q[1].height);const bad=L.length<3?['only '+L.map(q=>q[0])]:[];L.forEach(([a,r],i)=>L.slice(i+1).forEach(([b,q])=>{if(r.bottom>q.top+1&&q.bottom>r.top+1)bad.push(a+' lies on '+b)}));[vox.hidden,vox.lastChild.textContent]=voxWas;ltoast.classList.remove('on');return bad.join(', ')})()");if(r)bad.push(tag+': messages: '+r)}
+    const r=await p.evaluate("(()=>{const L=['ltoast','vox','msg'].map(i=>[i,document.getElementById(i).getBoundingClientRect()]).filter(q=>q[1].height);const bad=L.length<3?['only '+L.map(q=>q[0])]:[];L.forEach(([a,r],i)=>L.slice(i+1).forEach(([b,q])=>{if(r.bottom>q.top+1&&q.bottom>r.top+1)bad.push(a+' lies on '+b)}));[vox.hidden,vox.lastChild.textContent]=voxWas;ltoast.classList.remove('on');return bad.join(', ')})()");console.log(tag,'messages',r||'good');if(r)bad.push(tag+': messages: '+r+' '+await p.evaluate("JSON.stringify([document.documentElement.style.cssText,dock.offsetHeight,innerHeight,getComputedStyle(ltoast).bottom])"))}
   // what you wear: every piece of gear has a place, and what you take off stops working until you put it on again, in a save too
   await run('gear slots',`const wrong=[],want=(ok,t)=>{if(!ok)wrong.push(t)},was={made:[...GEAR.S.made],bp:[...LOOT.made],dev:G.dev},one=(s,i=0)=>document.querySelectorAll(s)[i],spot=k=>one('#wear button',WEAR.SLOTS.findIndex(q=>q.k==k));F.setDev(false);
     const all=new Set(WEAR.SLOTS.flatMap(q=>q.ids));for(const q of[...GEAR.LIST,...LOOT.BP])want(all.has(q.id)||['builder','scooter'].includes(q.id),q.id+' has no place on the diver');

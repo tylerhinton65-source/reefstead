@@ -66,8 +66,9 @@ new ResizeObserver(()=>{
 // and what floats above the bottom of the screen stands on the highest thing there: PAM's words, a message, the build menu
 {
   const root=document.documentElement.style,seen=new ResizeObserver(()=>{
-    root.setProperty('--dock',Math.min($('dock').offsetHeight,Math.round(innerHeight*.62))+'px');
-    root.setProperty('--note',$('ltoast').offsetHeight+'px')
+    const note=$('ltoast').offsetHeight;
+    root.setProperty('--note',note+'px');
+    root.setProperty('--dock',Math.min($('dock').offsetHeight,innerHeight-note-16)+'px')
   });
   addEventListener('load',()=>{seen.observe($('dock'));seen.observe($('ltoast'))})
 }
