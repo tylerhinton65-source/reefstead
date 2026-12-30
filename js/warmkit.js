@@ -86,6 +86,26 @@ ITEMS.bandage={n:'Kelp bandage',w:.5,d:.4,h:.5,mk(k){
   leaf(k,.02,.2,.215,.1,LEAF)
 }};
 
+// a pony tank: small and round-shouldered, with a clip, a gauge and its own mouthpiece on a short hose
+ITEMS.gpony={n:'Pony tank',w:.6,d:.5,h:.7,mk(k){
+  const Y='#ffc24d';
+  k.cap(.125,.3,0,.33,0,Y);
+  k.cy(.127,.127,.075,0,.33,0,WHITE,0,32);
+  k.cy(.1,.108,.05,0,.095,0,INK,0,28,0,0,0,18);
+  for(const y of[.225,.44])k.to(.127,.012,0,y,0,INK);
+  k.cy(.036,.046,.07,0,.625,0,STEEL,0,20);
+  k.cy(.026,.026,.12,.05,.665,0,STEEL,0,18,0,0,PI/2);
+  k.cy(.045,.045,.03,.125,.665,0,CORAL,0,20,0,0,PI/2);
+  // the gauge
+  k.cy(.04,.04,.022,0,.665,.05,INK,0,22,PI/2);
+  k.cy(.032,.032,.006,0,.665,.063,WHITE,0,22,PI/2);
+  k.st([0,.665,.068],[.016,.683,.068],.004,CORAL,6);
+  k.pipe([[-.03,.665,0],[-.13,.66,.03],[-.215,.54,.08],[-.2,.38,.13],[-.14,.3,.17]],.016,INK);
+  k.cy(.05,.05,.05,-.125,.29,.185,INK,0,22,PI/2);
+  k.cy(.03,.03,.014,-.125,.29,.216,Y,0,20,PI/2);
+  k.rb(.05,.022,.04,.009,-.125,.245,.19,STEEL)
+}};
+
 /* ---- the wetsuits, on a hanger. SUITS says how each one looks, also on you in the inventory (js/game/wear.js) ---- */
 const SUITS={
   suit1:{c:'#1f5f73',line:CORAL,arm:'#173f4d'},

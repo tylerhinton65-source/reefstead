@@ -1,8 +1,8 @@
 /* ---------- The city under Atlantis: its look, and walking in it ----------
    The shapes are in js/undercity.js. It stands in a place of its own 420 m below the temple, and nothing outside is drawn while you are in it.
-   It is dry and the lights are on. Nobody can get there yet but Tyler, from the map in dev mode: the sealed door stays shut. So it is only made
+   It is dry and the lights are on. Nobody can get there yet but Tyler, in dev mode: through the sealed door or from the map. So it is only made
    when somebody goes there, and costs nobody else anything, not even at the start (BELOW.spare is not in SPARE until the door opens).
-   BELOW.go() take me there. BELOW.step(dt,t) every frame. BELOW.solid, open, float, air, out, deep: as in js/game/under.js */
+   BELOW.go() take me there. BELOW.soon() make it bit by bit, because somebody is on the way. BELOW.step(dt,t) every frame. BELOW.solid, open, float, air, out, deep: as in js/game/under.js */
 const BELOW=(()=>{
 const C=UNDERCITY,L=C.LAND,TAU=PI*2,site=PLACES.sites.find(b=>b.t=='atlantis'),O=new T.Vector3(site?site.x:0,(site?site.y:0)-420,site?site.z:0);
 const g=new T.Group;
@@ -12,7 +12,7 @@ scene.add(g);
 
 /* ---- one effect for everything: the heart lights it all, and the light of the lamps is kept in the corners ---- */
 const u={
-  uT:U.uT,uO:{value:O},uFogC:{value:new T.Color('#1a3d4a')},uFogD:{value:.0027},uWet:{value:0},uClip:{value:-1e6},
+  uT:U.uT,uO:{value:O},uFogC:{value:new T.Color('#1a3d4a')},uFogD:{value:.0027},uWet:{value:0},uClip:{value:-1e6},uLid:{value:1e6},
   uRef:{value:null},uM:{value:new T.Matrix4},uHas:{value:0}
 };
 const NOISE=`float h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}float h1(vec2 p){return h3(vec3(p,1.7));}
@@ -26,23 +26,16 @@ vec3 misty(vec3 c,vec3 p){vec3 E=p-(cameraPosition-uO);float d=length(E);
   return mix(uFogC*mix(1.,.8,uWet),c*mix(vec3(1.),vec3(.62,.95,1.),uWet),f)+vec3(.30,.95,.88)*glow;}`;
 const mStone=new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,
   vertexShader:`attribute vec3 color,mk,lit;uniform vec3 uO;varying vec3 vC,vM,vL,vN,vP;varying vec2 vU;
-  #ifdef USE_INSTANCING
-  attribute float id;
-  #endif
   void main(){
     vec4 q=vec4(position,1.);vC=color;vM=mk;vL=lit;vN=normal;vU=uv;
-    #ifdef USE_INSTANCING
-    q=instanceMatrix*q;vec3 s=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
-    vN=mat3(instanceMatrix)*(normal/(s*s));vC*=instanceColor;vL=vec3(.26,.17,.09);if(mk.y>68.5)vL=vec3(abs(normal.x)>.5?s.z:s.x,s.y,id);
-    #endif
     q=modelMatrix*q;vP=q.xyz-uO;vN=mat3(modelMatrix)*vN;gl_Position=projectionMatrix*viewMatrix*q;
   }`,
-  fragmentShader:NOISE+`uniform float uClip;varying vec3 vC,vM,vL,vN,vP;varying vec2 vU;
+  fragmentShader:NOISE+`uniform float uClip,uLid;varying vec3 vC,vM,vL,vN,vP;varying vec2 vU;
 float joints(vec2 u,vec2 size,float w){vec2 g=u/size;g.x+=.5*mod(floor(g.y),2.);vec2 e=(.5-abs(fract(g)-.5))*size;return 1.-smoothstep(w*.35,w,min(e.x,e.y));}
 float seg2(vec2 p,vec2 a,vec2 b){vec2 q=p-a,d=b-a;return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.));}
 float keyed(vec2 u){u.x=fract(u.x/1.15)*1.15;u.y=(u.y-.17)/.66;float d=min(seg2(u,vec2(.0,.0),vec2(1.15,.0)),seg2(u,vec2(.12,.0),vec2(.12,1.)));d=min(d,seg2(u,vec2(.12,1.),vec2(.96,1.)));d=min(d,seg2(u,vec2(.96,1.),vec2(.96,.32)));d=min(d,seg2(u,vec2(.96,.32),vec2(.42,.32)));return min(d,seg2(u,vec2(.42,.32),vec2(.42,.68)));}
 #define kd(a) (abs(k-a)<.5)
-void main(){if(vP.y<uClip)discard;
+void main(){if(vP.y<uClip||vP.y>uLid)discard;
   float k=vM.y;vec3 N=normalize(vN),E=(cameraPosition-uO)-vP;float d=length(E);E/=d;if(dot(N,E)<0.)N=-N;
   float px=max(length(dFdx(vP)),length(dFdy(vP)));
   vec3 c=vC,add=vec3(0.);float gold=0.,big=n3(vP*.21),mid=n3(vP*.9),fine=n3(vP*4.3),rough=1.;
@@ -66,25 +59,25 @@ void main(){if(vP.y<uClip)discard;
     c=mix(c,m,.62*(1.-smoothstep(.3,1.2,px)*.5));c*=1.-.25*joints(q,vec2(1.1,1.1),.04)*(1.-smoothstep(.04,.25,px));rough=.35;}
   if(kd(64.)){ // orichalcum: tall polished sheets that flash like fire
     vec2 q=vU/vec2(1.7,3.9);vec2 e=(.5-abs(fract(q)-.5))*vec2(1.7,3.9);c*=.8+.35*h1(floor(q));c*=1.-.6*(1.-smoothstep(.02,.08+px,min(e.x,e.y)));float br=n3(vec3(vU*vec2(.9,14.),2.));c*=.75+.5*br;c=mix(c,c*vec3(1.25,.72,.5),n3(vP*.3));add+=vec3(1.,.36,.10)*.10*smoothstep(0.,1.,fract(-vU.y/3.9));gold=1.;}
-  if(kd(66.)){ // the dome: a night sky in blue glass, with stars of gold between the ribs
-    vec2 q=vec2(fract(vU.x),fract(vU.y/6.2));float e=min(min(q.x,1.-q.x)*6.,min(q.y,1.-q.y)*6.2);
-    c=mix(vec3(.62,.36,.12),mix(vec3(.018,.05,.13),vec3(.03,.13,.22),n3(vP*.06+4.)),smoothstep(.28,.36,e));gold=1.-smoothstep(.28,.36,e);
-    vec2 z=vU*vec2(9.,.62*1.5),iz=floor(z);float hz=h1(iz),w=fwidth(z.y)+.0;vec2 o=fract(z)-.5-(vec2(h1(iz+3.),h1(iz+7.))-.5)*.6;float big2=step(.86,hz),ds=length(o*vec2(1.,1.)),R=mix(.10,.2,big2);
-    float ray=max(smoothstep(.03,.0,abs(o.x)),smoothstep(.03,.0,abs(o.y)))*smoothstep(.42,.05,ds)*big2;
-    add+=mix(vec3(1.,.72,.34),vec3(.7,1.,.95),step(.6,fract(hz*31.)))*(smoothstep(R,R*.2,ds)*step(.35,hz)*(.7+1.6*big2)+ray)*(.75+.25*sin(uT*1.3+hz*60.))*smoothstep(.36,.6,e);}
   if(kd(65.)){if(d<45.&&n3(vP*8.)<.40*smoothstep(45.,25.,d))discard;float lf=n3(vP*9.),l2=n3(vP*19.+3.);N=normalize(N+(vec3(lf,l2,n3(vP*9.+7.))-.5)*1.7*exp(-d*.02));c*=(.35+1.1*lf*(.5+l2));add+=c*.10;}
   if(kd(50.)||kd(16.)){c*=.8+.3*n3(vec3(vU.x*.7,vU.y*17.,1.));}
-  if(kd(69.)){ // a far house: rows of lit windows, worked out from the wall itself. vM.x: 1 on a wall, vL its size and its number
-    float wall=vM.x,base=vL.y*vU.y;vec2 q=vec2(vU.x*vL.x/2.1,base/2.9);vec2 id=floor(q),f=fract(q)-.5;f.x*=2.1;f.y*=2.9;
-    float n=h3(vec3(id,vL.z*17.+floor(vN.x*2.+vN.z*5.))),top=length(vec2(f.x,max(0.,f.y-.35)))-.52,aa=.03+px;
-    float win=(1.-smoothstep(-aa,aa,top))*step(-1.15,f.y)*wall*step(.5,vL.y*(1.-vU.y))*smoothstep(3.2,.7,px);
-    float edge=(1.-smoothstep(.1,.16+px,abs(top-.13)))*wall*step(-1.15,f.y)*smoothstep(1.2,.2,px);
-    c=mix(c*(.82+.3*n3(vP*.7)),vec3(.93,.84,.68),edge*.6);c*=1.-.25*wall*(1.-smoothstep(.03,.1+px,abs(f.y-1.4)))*smoothstep(1.2,.2,px);
-    add+=win*mix(vec3(1.,.42,.10),vec3(1.,.64,.28),fract(n*7.))*step(.34,n)*(.5+.75*fract(n*31.))*2.1;c*=1.-.8*win;
-    add+=c*vec3(1.,.55,.24)*wall*exp(-base*.33)*1.3*(.4+.6*n3(vP*.18));}
+  float far2=0.;
+  if(kd(70.)){ // rock: layers that lie nearly flat, cracks, and damp here and there
+    float sharp=exp(-px*2.5),wob=n3(vP*.035)*9.,la=n3(vec3(vP.x*.015,vP.y*.42+wob,vP.z*.015)),lb=n3(vec3(vP.x*.05+4.,vP.y*1.7+wob*3.,vP.z*.05)),w1=n3(vP*.13+7.),w2=n3(vP*vec3(.5,.25,.5)+3.),w3=n3(vP*1.6);
+    float cr=smoothstep(.10,.0,abs(n3(vP*vec3(.09,.035,.09)+40.+w2*.25)-.5))*.28;
+    vec3 b=vec3(w1,la,n3(vP*.13+31.))-.5+(vec3(w2,lb,n3(vP*vec3(.5,.25,.5)+23.))-.5)*.9*sharp+(vec3(w3,n3(vP*1.6+9.),n3(vP*1.6+17.))-.5)*.5*exp(-px*9.);
+    N=normalize(N+b*.8);c*=(.5+.6*la)*(.7+.6*lb*sharp+.3*(1.-sharp))*(.6+.8*w1)*(1.-cr);c=mix(c,c*vec3(.5,.95,.98),smoothstep(.5,.75,w2));far2=1.;rough=.55;}
   c*=.86+.24*big+.12*(fine-.5);
-  if(kd(67.)||kd(68.)){float f=kd(68.)?.5*n3(vec3(vU.x*5.,vU.y*.9+uT*5.,1.))+.6*n3(vec3(vU.x*13.,vU.y*2.2+uT*8.,4.)):n3(vec3(vU*1.4,uT*.6))*.8+.5*pow(1.-abs(2.*n3(vec3(vU*.9+3.,uT*.4))-1.),6.);
+  if(kd(67.)||kd(68.)){float f=kd(68.)?.5*n3(vec3(vU.x*5.,vU.y*.9-uT*5.,1.))+.6*n3(vec3(vU.x*13.,vU.y*2.2-uT*8.,4.)):n3(vec3(vU*1.4,uT*.6))*.8+.5*pow(1.-abs(2.*n3(vec3(vU*.9+3.,uT*.4))-1.),6.);
     vec3 o=kd(68.)?mix(vec3(.22,.55,.62),vec3(.9,1.,1.),f*f*1.2)*(.55+vL*.7):vec3(.10,.62,.66)*(.4+f)+vec3(.6,1.,.95)*pow(f,5.)*.6;gl_FragColor=vec4(misty(o,vP),1.);
+    #include <colorspace_fragment>
+    return;}
+  if(kd(71.)){ // the tall falls: torn at the edges, in strands that come apart further down
+    float x=abs(vU.x),y=vU.y,T1=uT*9.,s1=n3(vec3(vU.x*11.,y*.085-T1*.085,1.)),s2=n3(vec3(vU.x*31.,y*.17-T1*.17,4.)),s3=n3(vec3(vU.x*3.1,y*.04-T1*.04,8.)),low=smoothstep(0.,60.,y);
+    if(x+.4*s1+.35*s2>1.12-.1*low||s1*.5+s2*.5<.17+.10*low)discard;
+    float f=smoothstep(.2,.85,s1*.45+s2*.4+s3*.25);
+    vec3 o=mix(vec3(.09,.27,.33),vec3(.72,.95,.98),f*f)*(.34+.4*low+.35*smoothstep(12.,0.,abs(vP.y-18.)))*smoothstep(-1.,7.,y);
+    gl_FragColor=vec4(mix(o,misty(o,vP),.6),1.);
     #include <colorspace_fragment>
     return;}
   // light
@@ -93,7 +86,9 @@ void main(){if(vP.y<uClip)discard;
   float nl=max(dot(N,H),0.),wrap=max(dot(N,H)*.7+.3,0.);
   float up=.5+.5*N.y;
   vec3 amb=mix(vec3(.20,.105,.055),vec3(.035,.07,.10),smoothstep(-4.,44.,vP.y))*mix(1.,.8,up)+vec3(.018,.045,.055);
-  vec3 lig=amb*1.25+heart*wrap*at*1.5+(kd(69.)?vec3(.26,.18,.10):vL)*(.62+.3*up);
+  vec3 lig=amb*1.25+heart*wrap*at*1.5+vL*(.62+.3*up);
+  // the light of the heart reaches the far rock too, just enough to show how it is carved. Its foot is warm from the city
+  if(far2>.5)lig=vec3(.022,.034,.046)+heart*pow(nl,1.3)*(.13+.42*exp(-max(vP.y-20.,0.)*.018))+vec3(.34,.17,.07)*exp(-max(vP.y-18.,0.)*.04)*nl+vL*1.5;
   if(kd(46.)){ // the heart
     float nv=max(dot(N,E),0.),f=pow(1.-nv,2.);vec3 R=refract(-E,N,.7);float in1=n3(vP*.45+R*2.5+vec3(0.,-uT*.2,0.)),in2=n3(vP*1.3+R*4.);
     float ln=smoothstep(.09,.0,abs(fract(dot(vP+R*3.,normalize(vec3(.5,1.,-.3)))*.16)-.5));
@@ -105,9 +100,10 @@ void main(){if(vP.y<uClip)discard;
     vec3 env=mix(vec3(.85,.42,.14)*1.1,vec3(.10,.30,.33),smoothstep(.2,.95,t))+heart*(s*2.4*at*2.2+pow(max(dot(R,H),0.),4.)*.5*at)+vec3(1.,.55,.2)*.8*smoothstep(.12,.0,abs(R.y+.06))*(.4+.6*n3(R*9.));
     o=mix(o,c*(env*1.25+lig*.35),gold);}
   else{vec3 h=normalize(H+E);o+=heart*pow(max(dot(N,h),0.),mix(90.,22.,rough))*at*.45*(1.2-rough);if(rough<.5){vec3 R=reflect(-E,N);o+=c*vec3(1.,.6,.3)*.22*pow(1.-max(dot(N,E),0.),3.);}}
-  o+=add*(kd(66.)?1.15:kd(69.)?1.:.4+at);
+  o+=add*(.4+at);
   if(uWet>.5){float ca=pow(1.-abs(2.*n3(vec3(vP.xz*.8,uT*.5))-1.),7.)*smoothstep(.1,.9,N.y);o+=o*ca*1.2;}
-  gl_FragColor=vec4(misty(o,vP),1.);
+  // the haze would make the far rock as pale as the air
+  gl_FragColor=vec4(far2>.5?mix(o,misty(o,vP),.5):misty(o,vP),1.);
   #include <colorspace_fragment>
 }`});
 const mCanal=new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,side:T.DoubleSide,
@@ -120,6 +116,19 @@ const mCanal=new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,
   float at=1./(1.+dot(vP.xz,vP.xz)/900.);vec3 deep=vec3(.02,.20,.24)+vec3(.06,.42,.40)*at;
   vec3 c=mix(deep,m,clamp(F*1.1+.12,0.,1.));c+=vec3(.6,1.,.95)*smoothstep(.62,.72,n3(vec3(vP.xz*2.6,uT)))*.12*at;
   gl_FragColor=vec4(misty(c,vP),mix(.86,1.,F));
+  #include <colorspace_fragment>
+}`});
+
+// what shows in the lake ends at its surface
+const mBelow=mStone.clone();
+mBelow.uniforms={...u,uLid:{value:CAVERN.LAKE}};
+// the lake: nearly black, and still. What stands round it shows in it upside down
+const mLake=new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,
+  vertexShader:'uniform vec3 uO;varying vec3 vP;void main(){vec4 q=modelMatrix*vec4(position,1.);vP=q.xyz-uO;gl_Position=projectionMatrix*viewMatrix*q;}',
+  fragmentShader:NOISE+`varying vec3 vP;void main(){vec3 E=(cameraPosition-uO)-vP;float d=length(E);E/=d;
+  float w=n3(vec3(vP.xz*.22,uT*.25)),r=pow(1.-abs(2.*n3(vec3(vP.xz*vec2(.5,.5),uT*.35))-1.),9.)*exp(-d*.012);
+  vec3 c=vec3(.006,.030,.042)+vec3(.05,.20,.21)*r*.5;
+  gl_FragColor=vec4(misty(c,vP),mix(.84,.6,pow(1.-abs(E.y),2.5))+.16*(w-.5)+.2*r);
   #include <colorspace_fragment>
 }`});
 
@@ -153,7 +162,8 @@ function light(geo){
 function*make(){
   const all=[];
   for(const p of C.parts(coarse)){if(p)all.push(p);yield}
-  for(const q of C.lamps)
+  const vein=new T.Color('#46e6d6');
+  for(const q of[...C.lamps,...CAVERN.veins.map(([x,y,z,r])=>({x,y,z,r,c:vein,p:.8}))])
     for(let i=Math.floor((q.x-q.r)/16);i<=Math.floor((q.x+q.r)/16);i++)
       for(let j=Math.floor((q.z-q.r)/16);j<=Math.floor((q.z+q.r)/16);j++){
         const e=i*4096+j;
@@ -171,61 +181,22 @@ function*make(){
   }
   water=put(new T.Mesh(new T.RingGeometry(16,56,120,4).rotateX(-PI/2),mCanal),{n:'water',at:[0,0,0],r:57});
   water.renderOrder=3;
-  yield*far();
-  halos=new T.Points(haloGeo(C.lamps.filter(q=>q.r>=11).map(q=>[q.x,q.y,q.z,'#'+tint.copy(q.c).multiplyScalar(.42).getHexString(),q.r*.24])),mHalo);
+  // the lake is dark water over a second cavern, upside down: that is all a still lake is
+  for(const q of pieces.slice()){
+    if(!/cavern|veins|homes/.test(q.n))continue;
+    const m=put(new T.Mesh(q.m.geometry,mBelow),{n:'in the lake',at:q.at,r:q.r});
+    m.scale.y=-1;
+    m.position.y=2*CAVERN.LAKE;
+    m.updateMatrix()
+  }
+  const lake=put(new T.Mesh(new T.RingGeometry(C.LAND.rim+.9,205,coarse?48:120,8).rotateX(-PI/2),mLake),{n:'lake',at:[0,0,0],r:210});
+  lake.position.y=CAVERN.LAKE;
+  lake.updateMatrix();
+  lake.renderOrder=2;
+  halos=new T.Points(haloGeo(C.lamps.filter(q=>q.r>=11).map(q=>[q.x,q.y,q.z,'#'+tint.copy(q.c).multiplyScalar(.42).getHexString(),q.r*.24]).concat(CAVERN.worms)),mHalo);
   halos.renderOrder=4;
   g.add(halos)
 }
-// the far city: thousands of houses from a handful of shapes
-function*far(){
-  const o=C.places(coarse),h=UNDERCITY.hash,body=(k,wall)=>{const q=k.geo();for(let i=0,m=q.attributes.mk,n=q.attributes.normal;i<m.count;i++)m.setX(i,wall&&Math.abs(n.getY(i))<.3?1:0);return q};
-  const shape=(geo,c,kind,wall)=>{const k=new Kit;k.add(geo,c,0,null,kind);const q=body(k,wall);q.setAttribute('lit',new T.BufferAttribute(new Float32Array(q.attributes.position.count*3),3));return q};
-  const box=new T.BoxGeometry(1,1,1).translate(0,.5,0);
-  const SH={
-    wall:shape(box,'#ffffff',69,1),
-    slab:shape(new T.BoxGeometry(1.1,1,1.1).translate(0,.5,0),'#ffffff',47),
-    roof:shape(new T.ConeGeometry(.80,1,4,1).rotateY(PI/4).translate(0,.5,0),'#ffffff',47),
-    dome:shape(new T.SphereGeometry(.5,coarse?8:14,coarse?4:7,0,TAU,0,PI/2),'#ffffff',43),
-    tower:shape(new T.CylinderGeometry(.42,.5,1,coarse?6:10,1,true).translate(0,.5,0),'#ffffff',69,1),
-    tip:shape(new T.ConeGeometry(.6,1,coarse?6:10,1).translate(0,.5,0),'#ffffff',43),
-    tree:shape(new T.IcosahedronGeometry(.5,1).translate(0,.5,0),'#ffffff',65)
-  };
-  const P={};
-  for(const k in SH)P[k]=[];
-  const WALL=['#e6dbc4','#d8c6a6','#cfd3c6','#e2c9a8','#c9bfae'],ROOF=['#8f4a33','#a3593a','#2f6468','#96623a','#7f4334'];
-  for(const[x,y,z,a,w,H,d,s]of o.house){
-    const c=WALL[s%5];
-    P.wall.push([x,y,z,a,w,H,d,c,s]);
-    P.slab.push([x,y+H,z,a,w,.35,d,'#efe6d2',s]);
-    const e=h(s,21);
-    if(e<.42)P.roof.push([x,y+H+.35,z,a,w,1.3+h(s,22)*1.2,d,ROOF[s%5],s]);
-    else if(e<.62)P.dome.push([x,y+H+.35,z,a,w*.8,w*.75,w*.8,s%3?'#d9a23c':'#3f9a96',s]);
-    else if(e<.8){P.wall.push([x,y+H+.35,z,a,w*.6,2.9,d*.6,c,s+7]);P.roof.push([x,y+H+3.25,z,a,w*.66,1.1,d*.66,ROOF[(s+2)%5],s])}
-    else P.tree.push([x,y+H+.2,z,a,w*.7,1.6,d*.6,'#7f9f48',s])
-  }
-  for(const[x,y,z,a,r,H,s]of o.tower){
-    P.tower.push([x,y,z,a,r*2,H,r*2,WALL[s%5],s]);
-    P.slab.push([x,y+H*.62,z,a,r*1.9,.5,r*1.9,'#d9a23c',s]);
-    P.tip.push([x,y+H,z,a,r*2.1,r*2.4,r*2.1,s%2?'#d9a23c':'#2f8a88',s])
-  }
-  for(const[x,y,z,H]of o.tree)P.tree.push([x,y,z,H,H*(H>4?.4:.9),H,H*(H>4?.4:.9),H>4?'#4f7f3c':'#789a42',H]);
-  yield;
-  for(const k in SH){
-    const A=P[k],m=new T.InstancedMesh(SH[k],mStone,A.length),id=new Float32Array(A.length);
-    A.forEach(([x,y,z,a,sx,sy,sz,c,s],i)=>{
-      m.setMatrixAt(i,mA.compose(vA.set(x,y,z),qA.setFromAxisAngle(UPV,a+PI),vB.set(sx,sy,sz)));
-      m.setColorAt(i,tint.set(c).multiplyScalar(.85+.25*h(s,30)));
-      id[i]=h(s,31)
-    });
-    SH[k].setAttribute('id',new T.InstancedBufferAttribute(id,1));
-    m.frustumCulled=false;
-    put(m,{n:'far '+k,at:[0,0,0],r:1e9});
-    yield
-  }
-  const q=new T.Points(haloGeo(o.lamp.map(p=>[...p,'#7a4a1c',2.6])),mHalo);
-  g.add(q)
-}
-
 /* ---- only the city is drawn while you are in it ---- */
 let deep=false,keep=[];
 const draw0=fx.draw,CLEAR=new T.Color;
@@ -277,7 +248,7 @@ function mirror(){
   u.uM.value.copy(mir.projectionMatrix).multiply(mir.matrixWorldInverse);
   const was=pieces.map(q=>q.m.visible);
   // plain versions will do in the water, and what is far from it not at all
-  for(const q of pieces)q.m.visible=q!=water&&q.n!='water'&&(q.lod=='far'||!q.lod&&q.n!='far rings');
+  for(const q of pieces)q.m.visible=q!=water&&q.n!='water'&&(q.lod=='far'||!q.lod&&q.n!='in the lake'&&q.n!='lake');
   water.visible=false;
   halos.visible=false;
   u.uClip.value=.02;
@@ -295,9 +266,9 @@ function mirror(){
 }
 
 /* ---- where you are, and walking ---- */
-const inside=p=>p.y<O.y+C.FAR.y+C.FAR.H+20&&p.y>O.y-30&&Math.hypot(p.x-O.x,p.z-O.z)<C.FAR.R+20;
+const inside=p=>p.y<O.y+C.FAR.y&&p.y>O.y-30&&Math.hypot(p.x-O.x,p.z-O.z)<C.FAR.R;
 const api={
-  g,O,pieces,u,spare:[mStone,mCanal],now:false,air:false,out:false,foot:false,
+  g,O,pieces,u,spare:[mStone,mCanal,mLake],now:false,air:false,out:false,foot:false,
   get made(){return made},get deep(){return deep},
   world:(x,y,z)=>new T.Vector3(O.x+x,O.y+y,O.z+z),
   open:p=>!!site&&inside(p),
@@ -377,21 +348,27 @@ const mood=()=>{
   U.uGlow.value=1;
   U.uWild.value=0
 };
-let told=false;
+let told=false,early=false;
+api.soon=()=>{early=true};
 api.step=(dt,t)=>{
   const p=cam.position,was=deep,here=!!site&&inside(p);
   if(!made){
-    if(!here&&!api.now)return;
+    if(!here&&!api.now&&!early)return;
     work||=make();
-    const t0=performance.now();
-    while(performance.now()-t0<1e6)if(work.next().done){made=true;work=null;break}
+    const t0=performance.now(),ms=here||api.now?1e6:7;
+    while(performance.now()-t0<ms)if(work.next().done){made=true;work=null;break}
   }
   deep=made&&here;
   g.visible=deep;
   if(was!=deep){
     dirtyShadow=true;
     keep=keepers();
-    told=false
+    told=false;
+    // across the whole city, stones that lie close together would blink with the nearest things as near as in a room
+    if(D.on||!deep&&cam.near==.16){
+      cam.near=deep?.16:.06;
+      cam.updateProjectionMatrix()
+    }
   }
   if(!deep){api.air=api.out=false;return}
   mood();
@@ -408,7 +385,7 @@ api.step=(dt,t)=>{
   // the water in the arch leads back to the front of the door
   if(D.on&&!FILM.on&&!menuUp){
     const x=D.p.x-O.x,z=D.p.z-O.z-L.up.z;
-    if(Math.abs(x)<3.4&&z<L.up.r+.5&&z>2&&D.p.y>O.y+L.up.y){SEAL.go();return}
+    if(Math.abs(x)<3.4&&z<L.up.r+.5&&z>2&&D.p.y>O.y+L.up.y){SEAL.back();return}
     if(!told){told=true;placeCard({region:{name:'The city below',sub:'It goes a long way down'}})}
   }
 };
@@ -420,7 +397,7 @@ api.drop=()=>{
   cells.clear();
   rt.dispose();
   water=halos=work=null;
-  made=deep=api.now=api.air=api.out=false
+  made=deep=early=api.now=api.air=api.out=false
 };
 // dev travel: on the balcony, just out of the water
 api.go=()=>{
