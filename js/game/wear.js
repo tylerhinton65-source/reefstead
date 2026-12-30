@@ -10,7 +10,8 @@ const WEAR=(()=>{
 const SLOTS=[
   {k:'head',n:'Head',ids:['light'],free:'Room for a light. The workshop makes a flashlight.'},
   {k:'face',n:'Face',ids:['reb'],free:'Room for a rebreather, which makes your air last longer.'},
-  {k:'back',n:'Back',ids:['tank'],free:'Room for a bigger tank.'},
+  {k:'back',n:'Back',ids:['tank','pony','pony2'],
+    get free(){return G.craft?'Your air tank. There is room beside it for a pony tank with spare air, from the workshop.':'Room for a bigger tank.'}},
   {k:'body',n:'Body',ids:['suit1','suit2'],
     get free(){return G.craft?'Your trusty old swimsuit. The workshop makes a wetsuit, which keeps you warm.':'Your trusty old swimsuit. There is nothing better to wear yet.'}},
   {k:'hip',n:'Hip',ids:['satchel'],free:'Room for a bag. The blueprint for one is out there in pieces.'},
