@@ -1,15 +1,23 @@
-/* ---------- The inventory: what you carry, and the 8 quick slots along the bottom of the screen ----------
-   Survival only. I opens it, or the backpack button. Pick a thing, then a slot; or drag it; or press 1 to 8 while it is picked.
-   The backpack has N slots. Every kind of thing takes one, however many there are of it, except empty hands. Tools and water always
-   fit: when they need a slot, the food you have least of goes to the base (`fit`). Food that finds no slot goes there too (food.js).
-   Building materials are not in here: they are in the shared stores, which the window shows but you never carry.
-   To add something: a line in THINGS. `have` says if the player owns it, `n` how many are left (leave it out for tools),
-   `tool` is what TOOLBAR.use() takes, and anything else needs `use`. New things find an empty slot by themselves, once.
+/* ---------- The inventory: what you carry, what you wear, and the 8 quick slots along the bottom of the screen ----------
+   Survival only. I opens it, or the backpack button. It fills the screen over a blurred picture of the sea, under the top bar.
+   Tyler, Dec 30 2026: "slots for stuff and slots for your diver", like Subnautica's. Of two drawings Tyler picked both: at sea the backpack and
+   the big glowing diver, at a base a smaller diver, the backpack and the stores of the base side by side.
+   - A click does what the thing is for (`acts`): eat it, hold it, put it on, or at a base move one across. Shift and a click eats.
+     Point at something to read about it. On a phone a tap shows the same words with a button for each.
+   - Drag a thing to a quick slot, to the other side (all of it), or press 1 to 8 while you point at it.
+   The backpack has SLOTS places, MORE with a satchel on your hip. Every kind of thing takes one, however many there are of it, and so does
+   gear you took off. Empty hands and seeds take none. Tools and water always fit: when they need a slot, the food you have least of goes to
+   the base (`fit`). Food that finds no slot goes there too (food.js). Building materials are only ever in the stores.
+   To add something: a line in THINGS. `have` says if the player owns it, `n1` how many are left (leave it out for tools),
+   `tool` is what TOOLBAR.pick() takes, and anything else needs `use`. New things find an empty quick slot by themselves, once.
+   How it looks: css/inventory.css. The other pages: BASES.page, PINS.page, KEEPSAKES.page.
    Saved as `inv`; older saves start with the multitool, the builder and whatever they had made. */
 const INV=(()=>{
-const N=8,S=NEEDS.S;
+const Q=8,SLOTS=15,MORE=5; // quick slots, places in the backpack, and what a satchel adds
+const satchel=()=>LOOT.made.has('satchel')&&!WEAR.off('satchel');
+const size=()=>SLOTS+(satchel()?MORE:0);
 const THINGS={
-  multi:{n:'Multitool',s:'Tool',pic:'multi',tool:'multi',have:()=>true,txt:'Cuts iron, sand and copper loose.'},
+  multi:{n:'Multitool',s:'Tool',pic:'multi',tool:'multi',have:()=>true,get txt(){const a=WEAR.about('tool');return'Cuts iron, sand and copper loose.'+(a.n=='Multitool'?'':` On it: ${a.n}.`)}},
   build:{n:'Builder',s:'Build',pic:'builder',tool:'build',have:()=>GEAR.has('builder'),txt:'Opens the build menu. B does the same.'},
   scoot:{n:RIDE,s:RIDE.replace('The ',''),pic:'scooter',tool:'scoot',have:()=>hasScooter(),txt:'Pulls you along, quicker than swimming. Press its slot again to put it away.'},
   seeds:{n:'Seed pouch',free:1,s:'Seeds',pic:'pouch',tool:'seeds',have:()=>SEEDS.on&&GEAR.has('builder'),txt:'Look at the soil of a plot and press E, or hold it for a whole row. Press its slot again for other seeds.'},
@@ -20,13 +28,14 @@ const THINGS={
 for(const k of FOOD.IDS)THINGS[k]={
   n:FOODKIT.KINDS[k].n,food:1,raw:FOOD.RULES[k].raw,pic:'f_'+k,have:()=>FOOD.count(k)>0,n1:()=>FOOD.count(k),use:()=>FOOD.use(k),txt:FOOD.RULES[k].txt
 };
-let slots=[],known=new Set,pick=null,last='';
+let slots=[],known=new Set;
+let pick=null; // what you tapped, on a phone
 // dev mode lends tools you have not made yet. They work, but only what you own goes on the bar by itself (Tyler, Dec 28 2026)
 const lent=id=>G.dev&&!!G.fh&&(id=='build'?!GEAR.S.made.has('builder'):id=='scoot'&&!LOOT.made.has('scooter'));
 const at=id=>slots.indexOf(id);
 const owned=()=>Object.keys(THINGS).filter(id=>THINGS[id].have());
 const packed=()=>owned().filter(id=>!THINGS[id].free);
-const used=()=>packed().length,room=()=>N-used();
+const used=()=>packed().length+WEAR.loose().length,room=()=>size()-used();
 // a new tool, the first bottle, or an older save with more kinds than there are slots
 function fit(){
   if(room()>=0)return;
@@ -46,7 +55,7 @@ function reset(d){
   // the flask and the lunch tin of older saves are water bottles and food now (food.js)
   const now=L=>L.map(id=>id=='flask'?'bottle':id=='tin'?null:id),q=now(d&&Array.isArray(d.q)?d.q:['none','multi','build']);
   if(d&&!d.a)first(q);
-  slots=Array.from({length:N},(_,i)=>THINGS[q[i]]&&q.indexOf(q[i])==i?q[i]:null);
+  slots=Array.from({length:Q},(_,i)=>THINGS[q[i]]&&q.indexOf(q[i])==i?q[i]:null);
   known=new Set(d&&d.k?now(d.k).filter(Boolean):['none','multi','build']);
   // a new game makes its builder first (gear.js)
   if(!THINGS.build.have()||lent('build')){
@@ -103,52 +112,23 @@ const count=id=>THINGS[id].n1?THINGS[id].n1():null;
 const picOf=id=>{const p=THINGS[id].pic;return thumb[p]||(thumb[p]=partThumb(p))};
 
 /* ---- the window ---- */
-const css=document.createElement('style');
-css.textContent=`#inv{position:fixed;inset:0;z-index:7;display:grid;place-items:center;grid-template-rows:100%;padding:12px;background:#03202cb8}
-#inv>div{width:min(860px,100%);max-height:100%;display:flex;flex-direction:column}
-#inv h3:first-child{margin-top:0}
-.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
-.cell{position:relative;min-height:96px;padding:4px 4px 7px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:14px;line-height:1.15;text-align:center;overflow:hidden}
-.cell img{width:72px;height:54px;transform:scale(1.3);object-fit:contain;margin:auto 0;pointer-events:none}.cell img.mid{transform:scale(1.8)}.cell img.big{transform:scale(2.1)}.cell span{z-index:1}
-.cell svg{width:42px;height:42px;margin:auto 0;fill:none;stroke:#7cc6ff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.cell em{position:absolute;right:6px;top:5px;font-style:normal;font-weight:700;font-size:14px;z-index:1}.cell.out img{opacity:.4}
-#inv .cell.worn{background:var(--well);box-shadow:inset 0 1px 3px #000a}#inv .cell.worn:hover{box-shadow:inset 0 0 0 1.5px #5ff0dc80}
-#invQ{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;padding:10px 14px 12px;border-top:2px solid #031a23;background:#031a2380}
-#inv #invQ button{min-height:72px;padding:4px 2px 5px;font-size:12px}#inv #invQ button.free{background:var(--well);box-shadow:inset 0 1px 4px #000c,0 1px #ffffff1c}
-#inv #invQ button.free:hover,#inv #invQ button.over{box-shadow:inset 0 0 0 2px var(--lit)}#invQ .cell img{width:56px;height:42px;transform:scale(1.15)}#invQ .cell img.mid{transform:scale(1.5)}#invQ .cell img.big{transform:translateX(3px) scale(1.7)}
-#invQ kbd{position:absolute;left:6px;top:5px;min-width:20px;padding:3px 0;z-index:1}
-/* the backpack: how many slots it has, and which are free */
-#inv .pack{grid-template-columns:repeat(4,1fr)}#inv .cell.free{background:var(--well);box-shadow:inset 0 1px 4px #000c,0 1px #ffffff1c;border-radius:12px}
-#invB{display:flex;align-items:center;gap:10px}#invB small{font-size:15px;font-weight:600;color:var(--soft)}#invB small.full{color:var(--coral)}#invH{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}#inv #invH button{min-height:32px;padding:2px 14px;font-size:14px}
-#invK{display:flex;align-items:center;justify-content:space-between}#inv #invK button{min-height:32px;padding:2px 14px;font-size:14px}
-#invN{display:flex;gap:6px;margin:0 auto 0 18px}#invN button{min-height:38px;padding:0 15px;font-size:15px}#inv .body.wide{display:block;min-height:min(420px,60vh)}#invL[hidden],#invQ[hidden]{display:none!important}
-#invL{padding:9px 16px 0;font-size:14px;line-height:1.2;color:var(--soft);background:#031a2380;border-top:2px solid #031a23}#inv #invQ{border-top:0;padding-top:7px}
-/* what the picked thing is: a card on the right, or under the things on a phone */
-#inv .body{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:0 18px;align-content:start}#inv .body>*{grid-column:1}
-#invT{grid-column:2!important;grid-row:1/9;align-self:start;position:sticky;top:0;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;border-radius:14px;font-size:15px;line-height:1.4;text-align:center;color:var(--soft);background:radial-gradient(70% 45% at 50% 28%,#59c8cf40,#59c8cf00),var(--well);box-shadow:inset 0 0 0 1px #8ff5e424}
-#invT img{width:170px;height:110px;object-fit:contain;filter:drop-shadow(0 6px 6px #00131b80)}#invT .art{display:grid;place-items:center;height:110px}#invT .art img{transform:scale(1.5)}#invT .art svg{width:80px;height:84px;fill:none;stroke:#7cc6ff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#invT p{margin:0}#invT b{display:block;margin-bottom:5px;font-size:20px;line-height:1.15;color:var(--ink)}#invT button{padding:0 14px;width:100%}
-#invR{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:7px}#invR span{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 10px;padding:7px 11px;border-radius:10px;background:var(--well)}#invR i{grid-row:1/3;width:17px;height:17px;clip-path:polygon(50% 0,100% 30%,86% 100%,14% 100%,0 30%);box-shadow:inset 6px 6px 0 -1px #ffffff59,inset -4px -5px 0 -1px #00131b59}#invR b{font-size:18px;line-height:1.1;font-variant-numeric:tabular-nums}#invR small{font-size:13px;color:var(--soft)}
-@media(max-width:560px){#inv .plate{flex-wrap:wrap}#invN{order:3;width:100%;margin:0}#invN button{flex:1}#inv{padding:6px}.cells{grid-template-columns:repeat(3,1fr)}#inv .pack .cell{min-height:84px;font-size:13px}#inv .pack .cell img{width:60px;height:44px}#invQ{grid-template-columns:repeat(4,1fr);padding:8px 10px}#invT .art{height:56px}#invT .art svg{width:46px;height:50px}#inv #invQ button{min-height:58px}#invQ kbd{display:none}#inv .body{display:block}#invT{position:static;min-height:0;margin-top:10px;flex-direction:row;flex-wrap:wrap;text-align:left;padding:10px 12px;gap:10px}#invT img{width:72px;height:50px}#invT p{flex:1 1 170px}#invT b{font-size:17px;margin:0}}
-@media(max-height:480px){.cell{min-height:70px}.cell img{height:36px}#inv #invQ button{min-height:46px}#invQ span{display:none}#invQ img{height:32px}}`;
-document.head.append(css);
 const mk=(t,c,...x)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...x);return e};
-const win=mk('div'),box=mk('div','metal'),body=mk('div','body'),row=mk('div'),shut=mk('button','x','Close');
+const win=mk('div'),head=mk('div'),tabs=mk('nav'),body=mk('div'),row=mk('div'),tip=mk('div'),shut=mk('button','x','Close');
 win.id='inv';
-win.hidden=true;
+head.id='invHead';
+tabs.id='invN';
+body.id='invBody';
+row.id='invQ';
+tip.id='invT';
+win.hidden=tip.hidden=true;
 win.setAttribute('role','dialog');
 win.setAttribute('aria-label','Inventory');
-row.id='invQ';
 shut.onclick=()=>toggle(false);
-const label=mk('div','','Quick slots along the bottom of your screen');
-label.id='invL';
-// two pages: what you have, and the markers on your screen (js/game/pins.js)
-let page='have';
-const tabs=mk('nav'),PAGES=[['have','What you have'],['pins','Markers']];
-tabs.id='invN';
-box.append(mk('div','plate',mk('h2','','Inventory'),tabs,shut),body,label,row);
-win.append(box);
+head.append(mk('h2','','Inventory'),tabs,shut);
+win.append(head,body,row,tip);
 document.body.append(win);
-win.addEventListener('pointerdown',e=>{if(e.target==win)toggle(false)});
+let page='have';
+const PAGES=[['have','Backpack'],['bases','Bases'],['pins','Markers'],['keeps','Keepsakes']];
 
 const btn=mk('button','ico');
 btn.id='bInv';
@@ -157,140 +137,254 @@ btn.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 20.500V10a6 6 0 0 1 12 0v10.
 btn.onclick=()=>{toggle();btn.blur()};
 $('side').append(btn);
 
-function face(id,b){
-  const p=new Image,n=count(id);
-  p.src=picOf(id);
-  p.alt='';
-  p.className=THINGS[id].tool?'big':THINGS[id].food?'mid':'';
-  b.append(p,mk('span','',THINGS[id].n));
-  if(n!=null)b.append(mk('em','',n));
-  b.classList.toggle('out',n===0);
-  b.classList.toggle('on',pick==id);
-  b.setAttribute('aria-pressed',pick==id);
-  b.draggable=true;
-  b.ondragstart=e=>e.dataTransfer.setData('text/plain',id);
+/* a picture cut down to the thing in it, so that everything fills its slot. Worked out once for each */
+const cut={};
+function image(src){
+  const i=new Image;
+  i.alt='';
+  i.draggable=false;
+  if(cut[src])i.src=cut[src];
+  else if(src){
+    const a=new Image;
+    a.onload=()=>{
+      const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),w=c.width=a.width,h=c.height=a.height;
+      x.drawImage(a,0,0);
+      const d=x.getImageData(0,0,w,h).data;
+      let l=w,r=0,t=h,b=0;
+      for(let y=0;y<h;y++)for(let q=0;q<w;q++)if(d[(y*w+q)*4+3]>40){l=Math.min(l,q);r=Math.max(r,q);t=Math.min(t,y);b=Math.max(b,y)}
+      if(r>l&&b>t){
+        const s=Math.max(r-l,b-t)+6;
+        c.width=c.height=s;
+        x.drawImage(a,(s-r-l)/2,(s-b-t)/2);
+        cut[src]=c.toDataURL()
+      }else cut[src]=src;
+      i.src=cut[src]
+    };
+    a.src=src
+  }
+  return i
+}
+
+/* ---- where you are: the base whose stores stand open, or null out at sea ---- */
+function where(){
+  if(D.in)return SHIP.b?'Your boat':'Your pod';
+  const h=POWER.at();
+  return h&&h.rooms?h.name||'Outpost':null
+}
+
+/* ---- one slot. o: {k what it is, for the tip; id the thing it can put in a quick slot; pic, icon or gem; n how many; name; txt;
+   acts: [[key word, what it does, f]], the first is a click and the second Shift and a click; all: what dragging it across does} ---- */
+let over=null,drag=null,last='';
+const cells=new Map;
+function cell(o,c=''){
+  const b=mk('button','cell'+(c?' '+c:''));
+  if(o.pic)b.append(image(o.pic));
+  else if(o.icon)b.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 64 68"><path d="${o.icon}"/></svg>`);
+  else if(o.gem){
+    const g=mk('i','gem');
+    g.style.background=o.gem;
+    b.append(g)
+  }
+  if(o.n!=null)b.append(mk('em','',o.n));
+  b.classList.toggle('out',o.n===0);
+  b.classList.toggle('on',pick==o.k);
+  b.setAttribute('aria-label',o.name+(o.n==null?'':`, ${o.n}`));
+  b.onclick=e=>{
+    if(coarse){pick=pick==o.k?null:o.k;return draw()}
+    const a=o.acts&&(e.shiftKey&&o.acts[1]||o.acts[0]);
+    if(a){a[1]();draw()}
+  };
+  b.onpointerenter=b.onfocus=()=>{if(!coarse){over=o.k;card()}};
+  b.onpointerleave=b.onblur=()=>{if(over==o.k){over=null;card()}};
+  if(o.id||o.all||o.gear){
+    b.draggable=true;
+    b.ondragstart=e=>{
+      drag=o;
+      over=null;
+      card();
+      e.dataTransfer.setData('text/plain',o.name);
+      win.classList.add('drag')
+    };
+    b.ondragend=()=>{
+      // a thing pulled off the quick slots and let go anywhere else leaves them
+      if(drag&&o.from!=null)off(o.id);
+      drag=null;
+      win.classList.remove('drag')
+    }
+  }
+  cells.set(o.k,[b,o]);
   return b
 }
-let spot=null; // the place on your body you picked (js/game/wear.js)
-let look=null; // a piece of gear or a keepsake you tapped, to read about
-const choose=id=>{pick=pick==id?null:id;look=spot=null;draw()};
-const show=(n,txt,src)=>{pick=spot=null;look=look&&look.n==n?null:{n,txt,src};draw()};
-// Shift and a click eats or drinks one (Tyler, Dec 29 2026: no key of its own for that any more)
-const press=(id,e)=>e.shiftKey&&THINGS[id].use?(THINGS[id].use(),draw()):choose(id);
+function drop(e,ok,f){
+  e.addEventListener('dragover',q=>{if(drag&&ok(drag)){q.preventDefault();e.classList.add('over')}});
+  e.addEventListener('dragleave',q=>{if(!e.contains(q.relatedTarget))e.classList.remove('over')});
+  e.addEventListener('drop',q=>{
+    e.classList.remove('over');
+    if(!drag||!ok(drag))return;
+    q.preventDefault();
+    const o=drag;
+    drag=null;
+    win.classList.remove('drag');
+    f(o);
+    draw()
+  });
+  return e
+}
+/* what the thing you point at is. On a phone it lies above the quick slots and has the buttons */
+function card(){
+  const k=coarse?pick:over,q=k!=null&&cells.get(k);
+  tip.hidden=!q;
+  if(!q)return;
+  const[b,o]=q,L=[mk('b','',o.name),mk('p','',o.txt||'')],id=o.id;
+  tip.className=coarse?'low':'';
+  if(coarse){
+    const a=mk('div','acts');
+    for(const[w,f]of o.acts||[]){
+      const x=mk('button','',w);
+      x.onclick=()=>{f();draw()};
+      a.append(x)
+    }
+    if(o.all){
+      const x=mk('button','',o.all[0]);
+      x.onclick=()=>{o.all[1]();draw()};
+      a.append(x)
+    }
+    if(id&&at(id)>=0){
+      const x=mk('button','','Off the quick slots');
+      x.onclick=()=>off(id);
+      a.append(x)
+    }
+    if(a.children.length)L.push(a);
+    if(id&&at(id)<0)L.push(mk('small','','Tap a quick slot to put it there'))
+  }else{
+    const A=o.acts||[];
+    if(A[0])L.push(mk('small','','Click: '+A[0][0].toLowerCase()));
+    if(A[1])L.push(mk('small','','Shift + click: '+A[1][0].toLowerCase()));
+    if(o.all)L.push(mk('small','','Drag it across: '+o.all[0].toLowerCase()));
+    if(id&&o.from==null)L.push(mk('small','',`Drag, or 1 to ${Q}: quick slot`));
+    if(o.from!=null)L.push(mk('small','','Drag it away: empty this slot'))
+  }
+  tip.replaceChildren(...L);
+  if(coarse)return void(tip.style.left=tip.style.top='');
+  const r=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,
+    x=r.right+10+w<innerWidth-8?r.right+10:r.left-w-10,y=clamp(r.top+r.height/2-h/2,8,innerHeight-h-8);
+  tip.style.left=Math.max(8,x)+'px';
+  tip.style.top=y+'px'
+}
+
+/* ---- what is in the slots ---- */
+const eats=q=>q.use&&!q.raw;
+function thing(id,home,from){
+  const q=THINGS[id],food=FOOD.IDS.includes(id),A=[];
+  if(home&&food&&from==null)A.push(['Put one in the stores',()=>{if(FOOD.put(id,1)){SOUND.store();stocked()}}]);
+  if(eats(q))A.push([q.do||q.word||(id=='bottle'||q.cold||FOOD.RULES[id]&&FOOD.RULES[id].cold?'Drink it':'Eat it'),()=>{q.use();if(q.word)toggle(false)}]);
+  if(q.tool)A.push([q.tool=='build'?'Open the build menu':q.tool=='none'?'Put your tools away':'Take it in your hand',()=>{
+    toggle(false);
+    if(q.tool=='build'||TOOLBAR.held!=q.tool)TOOLBAR.pick(q.tool)
+  }]);
+  return{k:(from==null?'':'q'+from)+id,id,from,pic:picOf(id),n:count(id),name:q.n,txt:q.txt,acts:A,
+    ...(home&&food&&from==null?{all:['Put them all in',()=>{if(FOOD.put(id)){SOUND.store();stocked()}}]}:{})}
+}
+const stocked=()=>{resHud();NEEDS.show();save()};
+function stored(k){
+  const q=THINGS[k],n=FOOD.store[k];
+  return{k:'s_'+k,pic:picOf(k),n,name:q.n,txt:q.txt,side:'store',
+    acts:[['Take one',()=>{FOOD.takeOut(k,1)?SOUND.pick():got(room()>0?'You carry all you can of this':'Your backpack is full');stocked()}],
+      ...(q.raw?[]:[['Eat one',()=>{if(FOOD.count(k)||FOOD.takeOut(k,1,true))FOOD.use(k);stocked()}]])],
+    all:['Take all you can carry',()=>{if(FOOD.takeOut(k,FOOD.MAX))SOUND.pick();stocked()}]}
+}
+// a place on the diver, for WEAR.stage
+function gear(q){
+  const a=WEAR.about(q.k),full=a.worn||a.worn===undefined&&!!a.pic;
+  return drop(cell(full?{k:'g_'+q.k,gear:a.worn&&q.k,pic:a.pic,icon:a.icon,name:a.n,txt:a.txt,acts:a.worn?[['Take it off',()=>WEAR.turn(q.k)]]:[]}:
+    {k:'g_'+q.k,name:q.n,txt:a.worn===false?'What you wear here is in your backpack.':a.txt,icon:HINT[q.k]},full?'':'free'),o=>o.wear==q.k,()=>WEAR.turn(q.k))
+}
+// what belongs in an empty place, faintly
+const HINT={head:'M12 24h26l14-8v36l-14-8H12zM20 24v20',face:'M14 22h36v18a10 10 0 0 1-10 10H24a10 10 0 0 1-10-10zM24 36h16M32 50v8',
+  back:'M22 20a10 10 0 0 1 20 0v36H22zM28 10V6h8v4M22 30h20',body:'M22 8l10 6 10-6 12 8-6 12-4-3v35H34V40h-4v20H20V25l-4 3-6-12z',
+  hip:'M12 28h40v28a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6zM20 28v-8a12 12 0 0 1 24 0v8M12 40h40',wrist:'M18 22h28v24H18zM24 22V8h16v14M24 46v14h16V46M32 28v6l5 3',
+  feet:'M10 34c0-14 4-26 10-26s7 12 6 26c-1 14-4 30-9 30S10 48 10 34zM36 34c0-14 4-26 10-26s7 12 6 26c-1 14-4 30-9 30S36 48 36 34z'};
+const loose=k=>{const a=WEAR.about(k);return{k:'w_'+k,wear:k,gear:1,pic:a.pic,icon:a.icon,name:a.n,txt:a.txt+' You took it off, so it does nothing now.',acts:[['Put it on',()=>WEAR.turn(k)]]}};
+
+const title=(n,s,...x)=>mk('h3','',n+' ',mk('small','',s),...x);
+function pack(home){
+  const P=packed(),W=WEAR.loose(),n=P.length+W.length,N=size(),L=mk('div','cells'),H=mk('span','more');
+  // what takes no place in the backpack still has to be easy to put in a quick slot
+  for(const id of['none','seeds']){
+    if(!THINGS[id].have()||at(id)>=0)continue;
+    const o=thing(id,home);
+    H.append(Object.assign(cell(o),{className:'word'+(pick==o.k?' on':''),textContent:THINGS[id].n}))
+  }
+  if(home&&FOOD.carried()){
+    const b=mk('button','word','Put all food in');
+    b.onclick=()=>{
+      for(const k of FOOD.IDS)FOOD.put(k);
+      SOUND.store();
+      stocked();
+      draw()
+    };
+    H.append(b)
+  }
+  L.append(...P.map(id=>cell(thing(id,home))),...W.map(k=>cell(loose(k))));
+  for(let i=n;i<N;i++)L.append(mk('div','cell free'));
+  const e=mk('section','pack',title('Backpack',`${n} of ${N}${n<N?'':', full'}`,H),L);
+  if(!satchel()){
+    const K=mk('div','cells lock');
+    for(let i=0;i<MORE;i++)K.append(mk('div','cell free'));
+    e.append(mk('p','lockT',`${MORE} more with a satchel`),K)
+  }
+  const C=CARRY.held();
+  if(C)e.append(mk('p','hold',`In your hands: ${C} of ${CARRY.HAND} pieces to take home`));
+  return drop(e,o=>o.side=='store'||!!o.gear&&!o.wear,o=>o.side=='store'?o.all[1]():WEAR.turn(o.gear))
+}
+function stores(home){
+  const L=mk('div','cells'),F=FOOD.IDS.filter(k=>FOOD.store[k]),M=BASES.stores();
+  for(const q of M)L.append(cell({k:'m_'+q.k,gem:q.c,n:q.v,name:q.n,txt:'For building and making things. It is used from here by itself.'}));
+  L.append(...F.map(k=>cell(stored(k))));
+  for(let i=M.length+F.length;i<20;i++)L.append(mk('div','cell free'));
+  return drop(mk('section','store',title(home,'stores'),L),o=>o.all&&!o.side,o=>o.all[1]())
+}
+const small=matchMedia('(max-width:760px),(max-height:480px)');
+let bodyKey='';
 function draw(){
   if(win.hidden)return;
   sync();
+  cells.clear();
   tabs.replaceChildren(...PAGES.map(([k,n])=>{
     const b=mk('button',page==k?'on':'',n);
     b.setAttribute('aria-pressed',page==k);
-    b.onclick=()=>{page=k;pick=look=spot=null;body.scrollTop=0;draw()};
+    b.onclick=()=>{page=k;pick=over=null;draw()};
     return b
   }));
-  label.hidden=row.hidden=page=='pins';
-  body.classList.toggle('wide',page=='pins');
-  if(page=='pins'){
-    const y=body.scrollTop;
-    body.replaceChildren(PINS.page(draw));
-    body.scrollTop=y;
+  const home=page=='have'&&where(),y=body.scrollTop,key=page+!!home;
+  row.hidden=page!='have';
+  body.className=page=='have'?home?'home':'sea':'list';
+  if(page=='have'){
+    const me=mk('section','you',WEAR.stage(home||small.matches?'b':'a',gear));
+    if(home)me.prepend(title('You',''));
+    body.replaceChildren(...(home?[me,pack(home),mk('div','ways'),stores(home)]:[pack(null),me]))
+  }else body.replaceChildren(page=='bases'?BASES.page(draw):page=='pins'?PINS.page(draw):KEEPSAKES.page());
+  body.scrollTop=key==bodyKey?y:0;
+  bodyKey=key;
+  row.replaceChildren(...slots.map((id,i)=>{
+    const b=id?cell(thing(id,home,i)):mk('button','cell free'),was=b.onclick;
+    b.append(mk('kbd','',i+1));
+    b.setAttribute('aria-label',`Slot ${i+1}: ${id?THINGS[id].n:'empty'}`);
+    b.onclick=e=>{
+      const o=coarse&&pick!=null&&cells.get(pick);
+      if(o&&o[1].id&&o[1].id!=id)put(o[1].id,i);
+      else if(was)was(e)
+    };
+    return drop(b,o=>!!o.id,o=>put(o.id,i))
+  }));
+  card()
+}
+// quietly: pausing closes it without taking the mouse back. `on`: which page
+function toggle(v=win.hidden,quietly,on='have'){
+  if(v==!win.hidden){
+    if(v&&page!=on){page=on;draw()}
     return
   }
-  // what takes no place in the backpack still has to be easy to put in a slot
-  const P=packed(),hand=mk('span');
-  hand.id='invH';
-  for(const id of['none','seeds']){
-    if(!THINGS[id].have())continue;
-    const b=mk('button',pick==id?'on':'',THINGS[id].n);
-    b.onclick=()=>choose(id);
-    b.draggable=true;
-    b.ondragstart=e=>e.dataTransfer.setData('text/plain',id);
-    hand.append(b)
-  }
-  const top=mk('h3','','Backpack ',mk('small',P.length<N?'':'full',P.length<N?`${P.length} of ${N} slots`:`${N} of ${N} slots, full`),hand);
-  top.id='invB';
-  const L=[top],C=mk('div','cells pack');
-  for(const id of P){
-    const b=face(id,mk('button','cell'));
-    b.onclick=e=>press(id,e);
-    C.append(b)
-  }
-  for(let i=P.length;i<N;i++)C.append(mk('div','cell free'));
-  L.push(C);
-  // what the picked thing is, and what to do with it
-  const t=mk('div'),q=THINGS[pick];
-  t.id='invT';
-  if(q){
-    const i=new Image;
-    i.src=picOf(pick);
-    i.alt='';
-    t.append(i,mk('p','',mk('b','',q.n),`${q.txt} ${coarse?'Tap':'Click'} a quick slot below to put it there.`));
-    if(q.use&&!q.raw){
-      const b=mk('button','go',q.do||(pick=='bottle'?'Drink':'Eat')),id=pick;
-      b.disabled=!count(id);
-      b.onclick=()=>{q.use();draw()};
-      t.append(b);
-      if(!coarse)t.append(mk('p','',`Or Shift + click ${pick=='bottle'?'the bottle':'it'}.`))
-    }
-    if(at(pick)>=0){const b=mk('button','','Take off the bar'),id=pick;b.onclick=()=>off(id);t.append(b)}
-  }else if(spot){
-    const a=WEAR.about(spot);
-    if(a.pic||a.icon)t.append(mk('div','art',WEAR.picture(a)));
-    t.append(mk('p','',mk('b','',a.n),a.txt+(a.worn===false?' You took it off, so it does nothing now.':'')));
-    if(a.worn!==undefined){
-      const b=mk('button','',a.worn?'Take it off':'Put it on'),k=spot;
-      b.onclick=()=>{WEAR.turn(k);draw()};
-      t.append(b)
-    }
-  }else if(look){
-    const i=new Image;
-    i.src=look.src||'';
-    i.alt='';
-    i.hidden=!look.src;
-    t.append(i,mk('p','',mk('b','',look.n),look.txt))
-  }else t.append(mk('p','',mk('b','','What you carry'),coarse?'Tap something, then tap a quick slot below.':'Click something, then a quick slot below. You can also drag it, or press 1 to 8.'));
-  L.push(t);
-  const R=mk('div');
-  R.id='invR';
-  for(const[n,v,c]of[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],RCOL[k]]),...HAUL.row(),...GEAR.row(),['Food',base.food,'#8fd14f']]){
-    const i=mk('i');
-    i.style.background=c;
-    R.append(mk('span','',i,mk('b','',v),mk('small','',n)))
-  }
-  L.push(mk('h3','','In your stores, for building and making things'),R);
-  // what you wear. Only the scooter has no place on you: it is a tool
-  L.splice(2,0,mk('h3','','What you wear'),WEAR.section(spot,k=>{pick=look=null;spot=spot==k?null:k;draw()}));
-  const K=LOOT.kept();
-  if(K.length){
-    const W=mk('div','cells');
-    for(const k of K){
-      const e=mk('button','cell worn'),p=new Image;
-      p.src=k.pic;
-      p.alt='';
-      e.append(p,mk('span','',k.name));
-      e.onclick=()=>show(k.name,k.txt,k.pic);
-      W.append(e)
-    }
-    const all=mk('button','','See the collection'),h=mk('h3','',`Keepsakes, ${K.length} of ${LOOT.keeps().length} `,all);
-    h.id='invK';
-    all.onclick=()=>KEEPSAKES.open();
-    L.push(h,W)
-  }
-  const y=body.scrollTop;
-  body.replaceChildren(...L);
-  body.scrollTop=y;
-  row.replaceChildren(...slots.map((id,i)=>{
-    const b=mk('button','cell'+(id?'':' free'),mk('kbd','',i+1));
-    if(id)face(id,b);
-    b.setAttribute('aria-label',`Slot ${i+1}: ${id?THINGS[id].n:'empty'}`);
-    b.onclick=e=>pick&&pick!=id&&!e.shiftKey?put(pick,i):id&&press(id,e);
-    b.ondragover=e=>{e.preventDefault();b.classList.add('over')};
-    b.ondragleave=()=>b.classList.remove('over');
-    b.ondrop=e=>{e.preventDefault();put(e.dataTransfer.getData('text/plain'),i)};
-    return b
-  }))
-}
-// quietly: pausing closes it without taking the mouse back
-function toggle(v=win.hidden,quietly){
-  if(v==!win.hidden)return;
   if(v&&(!G.story||menuUp||ride))return;
   if(v){
     if(WILDS.open)WILDS.toggle(false);
@@ -301,9 +395,11 @@ function toggle(v=win.hidden,quietly){
     unlock();
     keysOff()
   }
-  pick=look=spot=null;
-  page='have';
+  pick=over=drag=null;
+  page=on;
   win.hidden=!v;
+  document.body.classList.toggle('packing',v);
+  quiet();
   draw();
   if(!v&&!quietly&&!menuUp&&$('menu').hidden&&lastPtr=='mouse')lock()
 }
@@ -314,17 +410,19 @@ addEventListener('keydown',e=>{
   const n=/^Digit([1-8])$/.exec(e.code);
   if(e.code=='Escape'||n)e.stopImmediatePropagation();
   if(e.code=='Escape')toggle(false);
-  if(n&&pick)put(pick,n[1]-1)
+  const o=n&&cells.get(over??pick);
+  if(o&&o[1].id)put(o[1].id,n[1]-1)
 },true);
-// every frame: redraw only when a number changed
+addEventListener('resize',()=>draw());
+// every frame: redraw only when a number changed, and never while you drag something
 function step(){
   btn.hidden=!G.story;
   if(!G.story)return;
   sync();
-  if(win.hidden)return;
-  const k=owned().map(id=>id+(count(id)??'')).join()+RK.map(q=>G.res[q]).join()+HAUL.row().join()+GEAR.row().join()+base.food+G.dev+
-    [...GEAR.worn(),...LOOT.gear()].length;
+  if(win.hidden||drag)return;
+  const k=owned().map(id=>id+(count(id)??'')).join()+BASES.stores().map(q=>q.v).join()+base.food+G.dev+where()+CARRY.held()+
+    [...GEAR.worn(),...LOOT.gear()].length+(page=='bases'?Math.floor(performance.now()/2000):'');
   if(k!=last){last=k;draw()}
 }
-return{THINGS,N,used,room,step,toggle,put,off,at,count,picOf,reset,dump,get slots(){return slots},get open(){return !win.hidden}}
+return{THINGS,Q,used,room,step,toggle,put,off,at,count,picOf,reset,dump,get N(){return size()},get slots(){return slots},get open(){return !win.hidden}}
 })();

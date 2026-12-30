@@ -18,7 +18,7 @@ const GEARS=[ // id, name, layer, what it does
   ['tank','Bigger air tank','start','More air on every dive.'],
   ['light','Flashlight','start','For caves, wrecks and the night.'],
   ['reb','Rebreather','start','Your air lasts longer.'],
-  ['satchel','Big satchel','explore','One more piece from every lump of ore.'],
+  ['satchel','Big satchel','explore','Five more slots in your backpack, and one more piece from every lump of ore.'],
   ['lamp','Lamp head','explore','A much stronger light on the multitool.'],
   ['cutter','Cutter head','explore','Cuts ore loose twice as fast.'],
   ['scan','Finder','explore','The compass points at crates and finds nearby.'],

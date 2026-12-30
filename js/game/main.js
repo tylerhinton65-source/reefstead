@@ -322,6 +322,7 @@ function step(dt){
   PASTURE.g.visible=low||!coarse;
   baseStep(dt,t);
   POWER.step(dt,t);
+  BASES.step(dt);
   MINES.step(dt);
   GLASS.step(dt);
   HAUL.step(dt);
