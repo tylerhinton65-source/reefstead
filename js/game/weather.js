@@ -368,6 +368,15 @@ function skip(s){
 }
 const sun=()=>1-TUNE.sun*k;
 
+/* ---- for the film shots (survivalshots.js): exactly this hard, whatever the clock says, and lightning only when asked for ---- */
+function film(v,sand=v){
+  k=v;
+  murk=sand;
+  omen=1;
+  zap=99
+}
+const bolt=(s=1)=>bolts.push({t:0,s},{t:-.2,s:s*.6});
+
 /* ---- the switches in the pause menu ---- */
 const label=()=>{option('mStorm','Storms',wish?'on':'off');$('mStorm').hidden=!STORMS};
 label();
@@ -408,7 +417,7 @@ function load(s){
   [k,omen]=aim();
   murk=k
 }
-return{TUNE,S,start,stop,step,look,flow,left,wide,goal,skip,sun,uncover,marks,dump,load,spare:[rain.material],
+return{TUNE,S,film,bolt,start,stop,step,look,flow,left,wide,goal,skip,sun,uncover,marks,dump,load,spare:[rain.material],
   cold:near=>k*(near?TUNE.coldhome:TUNE.cold),
   // for noises.js: how loud the storm is where you are, and how fast the water moves
   sound:()=>under()?null:{storm:k,surge:Math.abs(swing()[1])*TUNE.wave/(2*PI)},
