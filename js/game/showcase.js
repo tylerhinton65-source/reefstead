@@ -229,7 +229,8 @@ function open(old={},key,name,C=HOME){
 // the finished city on the screen without a save, for shots.js. Whoever calls this puts the player's own game back
 function stage(time,skip,C=HOME){
   load({v:1,story:1,time,best:0,b:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
-    base:{m:[],f:[],it:[],food:200},co:{v:2,tot:Array(C.people).fill(0)}});
+    base:{m:[],f:[],it:[],food:200},co:{v:2,tot:Array(C.people).fill(0)},
+    res:{iron:9999,sand:9999,copper:9999,glass:9999,pearl:9999,silk:9999}}); // without it the rooms stay empty unless dev mode is on
   build(skip,C);
   refreshBase();
   tidyDecor();
