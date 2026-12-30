@@ -174,7 +174,7 @@ void ruin(inout vec3 c){
     c=mix(c,c*vec3(.50,.60,.50),smoothstep(.5,.78,streak)*(1.-abs(vUp))*(steel?.4:gZ>.5?.3:.75));                 // dark runs down the walls
     float foot=smoothstep(3.5,.0,vW.y+uFoot);
     // green on whatever faces up, and thick at the foot of the walls
-    gB=smoothstep(.52,.74,mid*.5+big*.5+.2*vUp+.16*foot-.06*gA)*smoothstep(-.45,.35,vUp+foot*.5)*(kd(44.)?.55:kd(61.)?.6:kd(62.)||kd(63.)?.32:kd(42.)?.3:kd(50.)?.62*ins:steel?.38*ins:ins);
+    gB=smoothstep(.52,.74,mid*.5+big*.5+.2*vUp+.16*foot-.06*gA)*smoothstep(-.45,.35,vUp+foot*.5)*(kd(44.)||kd(60.)?.55:kd(61.)?.6:kd(62.)||kd(63.)?.32:kd(42.)?.3:kd(50.)?.62*ins:steel?.38*ins:ins);
     c=mix(c,mix(vec3(.055,.13,.07),vec3(.20,.30,.09),fine)*(.8+.5*v3(vW*9.)),gB*.82);
     // crusts of living colour: rose, orange and violet
     float cr=v3(vW*.42+41.),hue=v3(vW*.21+70.)+(mid-.5)*.12+(fine-.5)*.05,sp=smoothstep(.665,.70,cr*.72+mid*.3+(fine-.5)*.22)*(kd(44.)||kd(49.)||kd(61.)||gZ>.5?.25:kd(47.)?.45:1.)*ins*(kd(50.)?.8:steel?.4:1.);
@@ -182,7 +182,7 @@ void ruin(inout vec3 c){
     c=mix(c,liv*(.55+.9*fine),sp*.7);
     if(near>.02&&!kd(49.)&&ins>.5){bool ba=kd(50.)||steel||kd(61.)||kd(62.)||kd(63.);float b=ba?barn(vU*7.):polyp(vW*.38);c=mix(c,vec3(.72,.68,.58)*(.45+.7*b),near*(ba?smoothstep(.62,.78,v3(vW*.9+15.))*(1.-smoothstep(.012,.04,px)):smoothstep(.55,.75,v3(vW*1.1+15.))*(1.-smoothstep(.01,.04,px)))*smoothstep(.25,.6,b)*.75);}
     // sand that settled on the floors
-    float sd=smoothstep(.75,.95,vUp)*smoothstep(.5,.72,v3(vW*vec3(.23,.4,.23)+50.)+.15*foot);c=mix(c,vec3(.72,.62,.44)*(.8+.25*fine),sd*.85*(kd(50.)?.6*ins:kd(47.)&&ins<.5?.22:1.));}
+    float sd=smoothstep(.75,.95,vUp)*smoothstep(.5,.72,v3(vW*vec3(.23,.4,.23)+50.)+.15*foot);c=mix(c,vec3(.72,.62,.44)*(.8+.25*fine),sd*.85*(kd(60.)?.25:kd(50.)?.6*ins:kd(47.)&&ins<.5?.22:1.));}
   if(gG>0.&&!kd(43.)&&!kd(51.)&&!kd(52.))c=mix(c,vec3(.92,.58,.17)*(.7+.5*fine),gG);
 }
 `;

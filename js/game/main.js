@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...PINS.dump(),...WARM.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...PINS.dump(),...WARM.dump(),...PONY.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),...SEEDS.dump(),inv:INV.dump(),...SUPPORT.dump(),...CAMP.dump()}:{}),
@@ -37,6 +37,7 @@ function load(s){
   restTune();
   G.story=!!s.story;
   G.out=0;
+  G.crafted=!!s.cr; // began with them, whatever the switch says
   G.craft=CRAFT.of(s); // the new survival rules (warm.js), before anything asks about them
   POWER.pace();
   $('fade').style.opacity=0;
@@ -114,6 +115,7 @@ function load(s){
   QUAY.load();
   NEEDS.load(s);
   WARM.load(s);
+  PONY.load(s);
   SEEDS.load(s);
   GUIDE.load(s);
   PINS.load(s);
@@ -648,6 +650,7 @@ window.FATHOM={
   STORIES,
   CARE,
   WARM,
+  PONY,
   CRAFT,
   TOWN,
   addItem,

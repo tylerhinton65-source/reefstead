@@ -24,6 +24,8 @@ const THINGS={
   camp:{n:'Inflatable camp',s:'Camp',pic:'gcamp',do:'Set it up',have:()=>CAMP.carried(),use:()=>CAMP.use(),txt:'A tent, a heater and a bed for nights far from home. Use it from its slot, near a flat bit of sea floor.'},
   none:{n:'Empty hands',free:1,s:'Hands',pic:'hand',tool:'none',have:()=>true,txt:'Puts your tools away. Press its slot again for the multitool.'},
   bottle:{n:'Water',food:1,pic:'f_bottle',have:()=>FOOD.had,n1:()=>FOOD.count('bottle'),use:()=>FOOD.use('bottle'),get txt(){return'One bottle is a good drink. Fill them at '+(G.craft?'your sink.':'a water filter.')}},
+  pony:{n:'Pony tank',s:'Spare air',pic:'gpony',do:'Breathe from it',have:()=>PONY.on(),n1:()=>PONY.n,use:()=>PONY.use(),
+    get txt(){return`${PONY.TUNE.air} more seconds of air each. If you forget, it steps in by itself. Fills up where your own tank does, at home.`}},
   bandage:{n:'Bandage',food:1,pic:'bandage',do:'Use it',have:()=>WARM.on&&WARM.S.aid>0,n1:()=>WARM.S.aid,use:()=>WARM.bandage(),txt:'Kelp and a little know-how. Half a health bar, anywhere.'}
 };
 for(const k of FOOD.IDS)THINGS[k]={
