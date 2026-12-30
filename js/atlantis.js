@@ -1017,12 +1017,13 @@ function*parts(low){
     const h=hash(i+9,j*1.3),z=R1+16.6+j*3.05,x=i*3.05;if(h<.07+.012*Math.max(0,j-12))continue;
     const lift=n3(i*.7,j*.5,8)*.5-.3;blk(k,2.98,.5,2.98,x,-.08+lift*.35,z,i?STONE:PALE,(h-.5)*.05,(hash(j,i)-.5)*.03,(hash(i,j)-.5)*.06,.07,44);
   }
+  // short stones, not one long one: beside a stone that runs on behind you, the light on it would blink
   // two lines of light come out of the sand, follow the avenue, climb both stairs and join the ring round the temple
   for(const s of[-1,1]){
-    const x=s*4.58,za=R1-.6+r1,zb=R1-.6+n1*r1,zc=R2-.6+r2,zd=R2-.6+(n2+1)*r2,ramp=(z0,y0,z1,y1)=>{const t=Math.atan2(y0-y1,z1-z0),l=Math.hypot(z1-z0,y0-y1);put(k,hewn(.9,.5,l,.05),PALE,47,x,(y0+y1)/2-.25/C(t),(z0+z1)/2,t)};
+    const x=s*4.58,za=R1-.6+r1,zb=R1-.6+n1*r1,zc=R2-.6+r2,zd=R2-.6+(n2+1)*r2,ramp=(z0,y0,z1,y1)=>{const t=Math.atan2(y0-y1,z1-z0),l=Math.hypot(z1-z0,y0-y1);for(let i=0,n=Math.ceil(l/2.2);i<n;i++)put(k,hewn(.9,.5,l/n,.02),PALE,47,x,mix(y0,y1,(i+.5)/n)-.25/C(t),mix(z0,z1,(i+.5)/n),t)};
     for(let z=zb+.9;z<169;z+=3.05)blk(k,.62,.7,3.02,x,-.06,z+1.5,PALE,0,0,0,.06,47);
     ramp(za,Y1+.03,zb+r1,.03);ramp(zc,Y2+.03,zd,Y1+.03);
-    light(k,[[x,.32,170],[x,.32,zb+.9],[x,.33,zb],[x,Y1+.07,za],[x,Y1+.07,zd],[x,Y2+.07,zc],[x,Y2+.07,Math.sqrt(G0*G0-x*x)]],.15,{fade0:26});
+    light(k,[[x,.32,170],[x,.32,zb+1.2],[x,.4,zb],[x,Y1+.13,za],[x,Y1+.07,za-.5],[x,Y1+.07,zd+.5],[x,Y1+.13,zd],[x,Y2+.13,zc],[x,Y2+.07,zc-.5],[x,Y2+.07,Math.sqrt(G0*G0-x*x)]],.15,{fade0:26});
     // side ways run to the houses you can go into, and on to the arena and the observatory
     const y=.54;
     for(const v of PLAN.villas)if(v[0]*s>0){
