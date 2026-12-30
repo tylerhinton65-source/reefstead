@@ -211,7 +211,8 @@ const lamp=(x,y,z,s,reach,c=AQUA,k=3.4)=>{if(now){if(now.slim){const g=1-now.sli
 // ry: which way a vine hangs out. Its first bit reaches back over the edge it hangs from, so give the very edge as its place
 const grow=(kd,x,y,z,s,c,n,ry)=>{const q={kd,x,y,z,s,c,n,ry};if(now){[q.x,q.z]=now.to(x,z);q.y+=now.y;q.ry=now.ry+(ry||0)}(host?host.plants:plants).push(q);return q};
 const mark=(x,z,r,h,R=r)=>{if(now){[x,z]=now.to(x,z);h+=now.y}(host||city).paved.push([x,z,r]);(host||city).domes.push([x,z,R,h])};
-const shard=(k,x,y,z,r,h,rx=0,rz=0,c=AQUA)=>{const P=[[r*.35,-h*.5],[r,-h*.18],[r*.92,h*.25],[0,h*.62]],g=sweep(P.concat(),0,TAU,6).toNonIndexed();g.computeVertexNormals();g.setIndex([...Array(g.attributes.position.count).keys()]);put(k,g,c,46,x,y,z,rx,hash(x,z)*6,rz,.6)};
+// a crystal, closed below as well: many of them hang over your head
+const shard=(k,x,y,z,r,h,rx=0,rz=0,c=AQUA)=>{const P=[[0,-h*.58],[r*.35,-h*.5],[r,-h*.18],[r*.92,h*.25],[0,h*.62]],g=sweep(P.concat(),0,TAU,6).toNonIndexed();g.computeVertexNormals();g.setIndex([...Array(g.attributes.position.count).keys()]);put(k,g,c,46,x,y,z,rx,hash(x,z)*6,rz,.6)};
 // a stone bowl with a crystal in it
 function brazier(k,x,y,z,s=1,reach=13,c=AQUA,power){
   k.at(x,y,z,0,()=>{

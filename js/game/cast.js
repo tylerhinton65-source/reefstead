@@ -9,7 +9,7 @@
    CAST.rig(id) gives a body, CAST.pose(c,dt,clock) moves it by the same c.pose, c.says, c.mood, c.you and c.wave as FOLK.pose.
    The pictures are inside the .js files because the Windows app opens the game from disk, where a picture file can't go on a model. */
 const CAST=(()=>{
-const VERSION=9,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
+const VERSION=11,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
 const all={};
 let clips=null,names=null;
 
@@ -165,7 +165,8 @@ function dye(u,w,kind){
     return
   }
   u.uSuit.value=cloth(own?w.home[1]:w.suit,kind=='bed'?.45:0);
-  u.uTrim.value=cloth(own?w.home[2]||w.trim:w.trim,kind=='bed'?.5:0)
+  u.uTrim.value=cloth(own?w.home[2]||w.trim:w.trim,kind=='bed'?.5:0);
+  if(kind=='swim'&&w.bust)u.uTrim.value.copy(u.uSuit.value).multiplyScalar(.42) // the sides of a swimsuit, a darker shade of the same color
 }
 /* ---- baseball hats ----
    Made to measure: how far the head and the hair reach is felt in every direction, and the hat goes just over that. It is part of the clothes'

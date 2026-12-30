@@ -2,7 +2,7 @@
 const pw=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
 const ALL=process.argv.slice(2).map(a=>a.split('='));
 // where the body's picture shows plain skin, and how high up the neck goes (cm): the clothes bring their own neck, under the head's
-const NECK={teem:[.10,.74,157],hoodm:[.12,.76,157],bedm:[.12,.70,157],swimm:[.12,.60,157],teef:[.12,.38,150],hoodf:[.15,.85,150],bedf:[.12,.38,150],top:[.12,.38,150],tankm:[.15,.30,157],shortsm:[.15,.34,157],topt:[.12,.38,150],easym:[.12,.72,157]};
+const NECK={teem:[.10,.74,157],hoodm:[.12,.76,157],bedm:[.12,.70,157],swimm:[.12,.60,157],teef:[.12,.38,150],hoodf:[.15,.85,150],bedf:[.12,.38,150],top:[.12,.38,150],tankm:[.15,.30,157],shortsm:[.15,.34,157],topt:[.12,.38,150],easym:[.12,.72,157],swimf:[.12,.38,150]};
 NECK.logom=NECK.activem=NECK.easym;
 for(const k in NECK)NECK[k][3]=fs.readFileSync(__dirname+'/n/skin_'+({topt:'shortsf',logom:'easym',activem:'easym'}[k]||k)+'.txt','utf8');
 const PACK=async([file,idle,SM,keep,NK])=>{
@@ -35,10 +35,14 @@ await Promise.all([0,1,2,3].map(async w=>{const p=await b.newPage();p.on('pageer
 for(const[I0,file]of ALL.filter((_,i)=>i%4==w)){
 const id=I0.split('+')[0],cloth=/^(suit|tee|hood|bed|swim|tank|shorts|gym|dress|easy|active|logo)[mf]$/.test(id),dressed=I0.includes('+suit'),sex=cloth?id.slice(-1):/Female/.test(file)?'f':'m',idle=sex+'_idle_neutral_01.fbx',keep=cloth?[1]:dressed?[0,2]:[0,1,2];
 const o=await p.evaluate(PACK,[file,idle,sex=='m'?1.9:1.25,keep,NECK[id]]);
-if(['swimf','tankf','gymf','dressf','activef'].includes(id))o.top=await p.evaluate(PACK,['/p/Sports_Female_02.fbx',idle,1.25,[1],NECK.top]);
+if(['tankf','gymf','dressf','activef'].includes(id))o.top=await p.evaluate(PACK,['/p/Sports_Female_02.fbx',idle,1.25,[1],NECK.top]);
 if(['shortsf','easyf','logof'].includes(id))o.top=await p.evaluate(PACK,['/p/Female_Adult_17.fbx',idle,1.25,[1],NECK.topt]);
 if(id=='dressf')o.skirt=await p.evaluate(PACK,['/p/Female_Adult_02.fbx',idle,1.25,[1]]);
 if(['tankf','shortsf','gymf','dressf','easyf','activef','logof'].includes(id))o.shoe=await p.evaluate(PACK,['/p/Female_Adult_12.fbx',idle,1.25,[1]]);
+// a one-piece swimsuit is painted on (swimsuit in clothes.py). The ends of the old ties are tucked in at the sides
+if(id=='swimf')for(let v=0;v<o.n;v++)if(1-o.uv[v*2+1]>.82&&Math.abs(o.uv[v*2]-.5)<.22&&Math.abs(o.pos[v*3])>.118&&o.pos[v*3+2]<.045)o.pos[v*3]=Math.sign(o.pos[v*3])*.118;
+// and the skin round the neck goes by the strip that carries the straps on
+if(id=='swimf')for(let v=0;v<o.n;v++)if(Math.abs(o.uv[v*2]-NECK.swimf[0])<1e-4&&Math.abs(1-o.uv[v*2+1]-NECK.swimf[1])<1e-4)o.uv.splice(v*2,2,.31+Math.min(.13,Math.abs(o.pos[v*3]))/.13*.38,1-.748);
 // this T-shirt, and the legs, gym shorts and shoes of somebody else, whose picture is squeezed there (active in clothes.py)
 if(id=='activem'){
   const b=await p.evaluate(PACK,['/p/Sports_Male_04.fbx',idle,1.9,[1]]),n=o.n,to=b.bones.map(q=>o.bones.findIndex(z=>z[0]==q[0]));
@@ -94,8 +98,8 @@ if(id=='teef'){
   o.n=use.size;
   o.mo=o.mo.map(()=>[]);
 }
-if(o.miss.length)console.log(id,'missing',o.miss);console.log(id,'corners',o.n,'triangles',o.I.map(x=>x.length/3),'morphs',o.mo.map(x=>x.length),o.bones.length);
-if(/^swim/.test(id)||['tankf','shortsf','gymf','dressf','easyf','activef','logof'].includes(id))require('./swim.js')(o,sex,id);
+if(o.miss.length)console.log(id,'missing',o.miss);if(cloth&&process.env.DUMP)fs.writeFileSync(__dirname+'/n/'+id+'.json',JSON.stringify({pos:o.pos,uv:o.uv,I:o.I[1]}));console.log(id,'corners',o.n,'triangles',o.I.map(x=>x.length/3),'morphs',o.mo.map(x=>x.length),o.bones.length);
+if(id=='swimm'||['tankf','shortsf','gymf','dressf','easyf','activef','logof'].includes(id))require('./swim.js')(o,sex,id);
 const S=1/8192,bufs=[],put=(A,a)=>{const x=Buffer.from(new A(a).buffer);bufs.push(x);while(bufs.at(-1).length%4)bufs[bufs.length-1]=Buffer.concat([bufs.at(-1),Buffer.alloc(4-x.length%4)]);return a.length};
 const r=x=>Math.round(x*1e5)/1e5,H={n:o.n,sex,...(dressed?{suit:'suit'+sex,skin:JSON.parse(fs.readFileSync(__dirname+'/n/skin.json'))[id]}:{}),i:[]};
 put(Int16Array,o.pos.map(x=>x/S));put(Int8Array,o.nor.map(x=>x*127));put(Float32Array,o.uv);put(Uint8Array,o.si);put(Uint8Array,o.sw);
