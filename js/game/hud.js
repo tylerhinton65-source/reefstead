@@ -137,6 +137,7 @@ function hudDraw(dt,t){
   marks.push(...HAUL.marks(p));
   marks.push(...SMOKERS.marks());
   marks.push(...LOOT.marks(p));
+  for(const b of WARM.marks())marks.push([b.x,b.z,'#ffb14d',toFeet(Math.hypot(b.x-p.x,b.z-p.z)),0]);
   const sig=CHART.next();
   if(sig)marks.unshift([sig.x,sig.z,'#d9a6ff',toFeet(Math.hypot(sig.x-p.x,sig.z-p.z)),2]); // 2: stays on the strip, like home. First, so its distance is never left out
   const used=[];

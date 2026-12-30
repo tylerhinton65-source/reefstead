@@ -267,6 +267,7 @@ Survival only. One small room, an oxygen generator, a water filter and a farm do
 ## Hunger, thirst and tools (`js/game/needs.js`)
 Survival only. Tyler: "it can kill you but i want it to be very forgiving". Every number is in `TUNE` at the top of the file.
 - A full stomach lasts 30 minutes, a full drink 20. Neither drops in the first 7 minutes or in the pod. In a room with power they drop at a third of the speed, never below 20%, and nobody blacks out there (Tyler, Dec 27 2026: "SOME danger", but not too survival-like).
+- Games with the new survival rules are quicker: see the next section.
 - Warnings at a quarter left, at empty (you swim slower for 5 minutes) and for the last 2 minutes. Then you wake in the pod with everything you had.
 - The pod or boat fills both bars to half, free, forever. A water filter with power gives a drink and fills your bottles. Food is what you carry, next section.
 - You eat and drink from the quick slots, in the inventory (Shift + click, or Eat on its card) and at a food crate. There is no key of its own (Tyler, Dec 29 2026: no more Q). Leaving home well fed gives 25 more seconds of air.
@@ -274,6 +275,16 @@ Survival only. Tyler: "it can kill you but i want it to be very forgiving". Ever
 - How designs unlock (Tyler agreed, Dec 25 2026): simple things from the start, better gear from blueprint pieces found exploring, the best from the story. No scanning.
 - `NEEDS.podDrink()`, `podEat()` and `bench()` are for the fittings inside the pod.
 - Saved as `nd`; saves without it start with both bars full.
+
+## Warmth, health and sleep: the new survival rules (`js/warmkit.js` models, `WARMKIT`; `js/game/warm.js` rules, `WARM` and `CRAFT`)
+Tyler, Dec 29 2026: a warmth meter, "so you cant go too far at night and stuff without an upgraded wetsuit you get later, that way we can force sleep too"; a health bar without violence; after a blackout "they can pick it up from their death spot"; and still cozy.
+- **The switch.** `CRAFT.mode`: `'on'` gives every new game these rules, `'soon'` only one started with `?craft` in the address, `'off'` brings the old rules back everywhere, also in games that began with the new ones (Tyler: "make sure we can go back"). `G.craft` (saved as `cr`) says how a game plays; older games have none of this. The last version of the game before all this is commit `2e30f59`. Pieces in `ITEMS` and gear in `GEAR.LIST` with `craft:1` are only there with the new rules, `craft:0` only without.
+- **Warmth.** `level(p)`: 0 warm (home reef, the way to the Magpie, Ember Ridge, caves, near a hot vent), 1 cool (tall kelp, round the carrier), 2 cold (below about 90 m, Atlantis, the Hanging Gardens, the Listening Ring). Night adds 1.5, near home only .5. Minus the wetsuit (`suit1` takes 1, `suit2` takes 2 and opens with the carrier's pack). What is left over decides how fast you cool down: 3 minutes from full to empty for each step. Depth alone can't do it: the first landmarks lie as deep as home.
+- **Getting warm:** the boat, a camp (`D.camp`), a sub, or any room of a base with a running heater (2 kW). A room without one keeps you safe, but cool. A hot meal (`WARM.meal(k)`) helps at once and for a while.
+- **Health** drops slowly at zero warmth, food or water, and by a bump from a grumpy shark (`WARM.hurt(k,why)`). It comes back by itself, quicker at home. A bandage (2 kelp, made at a first aid station, 3 to carry) gives half; the station heals you for nothing. Nothing can hurt you at home.
+- **Food and water** last 15 and 12 minutes (`CRAFTED` in `needs.js`), half as fast in a room with power, never below 20% there.
+- **Blackout:** you wake on the boat. Kelp, far materials, food, bottles and bandages wait in a bag where you fell, with a marker on the screen, the compass and both maps. Bags are saved, never go away, and merge when they are close.
+- **Days** last 20 minutes (`CRAFT.day`; `POWER.pace()` makes batteries and nights as long). Beds work from sunset to dawn and skip to morning: health and warmth full, a little hungry, and quicker swimming until evening. Batteries drain for as long as you sleep (`POWER.skip`): if the heater goes off, or there is none, you wake cold and without the bonus. Things that make something over time can have a `skip(seconds)`, called in `WARM.sleep`.
 
 ## Food you carry (`js/food.js` models, `FOODKIT`; `js/game/food.js` rules, `FOOD`)
 Asked for by Tyler, Dec 28 2026: food is something you grow, pick, carry, cook and eat, not one number of the base. Tyler wants no melons and no potatoes, which belong to Subnautica.
@@ -285,6 +296,14 @@ Asked for by Tyler, Dec 28 2026: food is something you grow, pick, carry, cook a
 - **The food crate** (`foodbox` under Kitchen, `domebox` in every farm dome, also added to older domes when nothing is in its way). Its five bins show up to eight pieces of what is really in store; a cooked food lies with what it was made of. All crates share the same meshes, drawn shorter when there is less (`setDrawRange`).
 - **Eating and drinking** just happen, with a sound and a line of text. There is no hand with food in it any more (Tyler, Dec 29 2026).
 - Saved as `fd`. The flask's drinks, the tin's meals and the sea grapes of older saves move over.
+
+### Food with the survival rules (`G.craft`, new games only)
+Asked for by Tyler, Dec 30 2026: no ready-made farm dome, wheat and tomatoes with a fruit tree or two, cooking that is worth it, water from the sink, juice. Older games keep everything above.
+- **Two tables**: `PLAIN` (older games) and `CRAFT` in `food.js`. `rules()` puts the right one into `RULES`, in place, when the game changes. A dish lists what goes in as `uses:{wheat:1,tomato:1}`; `warm` is handed to `WARM.meal`, `cold:1` means it needs a tap and no power.
+- **The dishes**: bread, tomato soup, tomato pasta, apple pie, grilled fish, orange juice, apple juice. A raw tomato, orange or apple is about a twentieth of a full stomach, pasta or pie around two thirds. The amounts are Claude's guesses.
+- **Plants**: wheat and tomatoes, and orange and apple trees (`CRAFT` and `TREES` in `farming.js`; `kinds(q)` says what fits where). Corn is left out. The seed pouch remembers the tree you chose apart from the plant (`sd.f`).
+- **No farm dome** in the build list (`FARMS` in `domes.js`). Quarter plots click into the middle of any round dome wider than the small one (`SUPPORT.nest`), and the food crate is on the Farming shelf too.
+- **Taps**: `ITEMS[t].tap` marks sinks, basins and kitchens. `flows(q)`, `pour(q,n)` and `dryTap(q)` ask `WATER` (`js/game/water.js`); one drink, each bottle and each glass of juice take one. Without that file any filter with power nearby will do.
 
 ## Inventory and quick slots (`js/game/inventory.js`, bar in `js/game/toolbar.js`)
 Eight slots along the bottom, keys 1 to 8. A new game has empty hands in 1, the multitool in 2, the builder in 3 and the seed pouch in 4. Saves with the old order (no `a`) are moved over once. I, or the backpack button, opens the inventory.
@@ -1050,7 +1069,7 @@ Tyler's idea (Dec 26 2026), instead of an intro video: a cubicle, Jerry's talk, 
 ## The inflatable camp (`js/camp.js` model, `js/game/camp.js` rules)
 A life raft with a tent on it, for nights far from home (Tyler, Dec 29 2026: "is it like a lifeboat?"). `CAMPKIT` is the model, `CAMP` what it does. Only in games with the survival rules (`G.craft`). You make it at the workshop (`GEAR.LIST`, `craft:1`, once the base runs) and it takes one slot in the backpack. There is one, and no blackout costs it.
 - **Setting up:** its slot calls `CAMP.use()`, which tries spots 5.5 to 12 m ahead. `CAMP.fits(x,z)` gives the height it would lie at, or the reason it can't stand there: add a new kind of obstacle in it. Grass and small corals go away under it and come back (`CAMP.taken`), big rocks don't. `blow` and `shape` are the blowing up and the packing.
-- **Inside** `D.in` and `D.camp` are both true. `D.in` alone means safe air and no swimming. Where you mean "at home", ask `D.in&&!D.camp`: nothing you carry is brought home by crawling in, and it gives no food or water. The bed calls `sleepNow()`, and warmth is in `warm.js`.
+- **Inside** `D.in` and `D.camp` are both true. `D.in` alone means safe air and no swimming. Where you mean "at home", ask `D.in&&!D.camp`: nothing you carry is brought home by crawling in, and it gives no food or water. The bed calls `sleepNow()`: a night in here always counts as a warm one (`WARM.sleep`), and `sense()` in `warm.js` counts it as a warm place.
 - **The locker** has four places for food, water and far materials. The yellow valve outside packs everything up, and what was in the locker goes into your backpack (food that finds no slot goes to the base; far materials must fit first).
 - **Its own directions:** +z is the big window, the door is at the back, y = 0 the sea floor. `CAMPKIT.spots` is where things are used, `free(x,z)` where you can stand, `wall(y)` how wide it is outside. Move furniture and `free` together.
 - **Cost:** about 20,000 triangles outside and 27,000 inside. The inside is only drawn from close by, and no lights are added: the glow is painted (`lamplight`).

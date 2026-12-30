@@ -100,6 +100,22 @@ function row(){
   return L
 }
 
+/* When you black out, what you hold stays there in a bag (warm.js). drop() gives it, or null. back(o) takes as much as you can carry
+   and gives what is left over, or null */
+const held=()=>on()?sum(bag):0;
+function drop(){
+  if(!held())return null;
+  const o={b:some(bag),s:from};
+  bag={};
+  return o
+}
+function back(o){
+  const b={...o.b};
+  move(b,bag,free());
+  from=o.s||from;
+  return sum(b)?{b:some(b),s:o.s}:null
+}
+
 /* ---- saves ---- */
 const some=o=>Object.fromEntries(KINDS.filter(k=>o[k]).map(k=>[k,o[k]]));
 function dump(){
@@ -113,5 +129,5 @@ function load(s){
   holds=Object.fromEntries((q.h||[]).map(([i,o])=>[i,{...o}]));
   wait=.4
 }
-return{HAND,HOLD,on,take,pass,bag:k=>bag[k]||0,free,full,tell,count,row,step,dump,load}
+return{HAND,HOLD,on,take,pass,bag:k=>bag[k]||0,free,full,tell,count,held,drop,back,row,step,dump,load}
 })();

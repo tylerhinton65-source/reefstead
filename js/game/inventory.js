@@ -13,12 +13,13 @@ const THINGS={
   build:{n:'Builder',s:'Build',pic:'builder',tool:'build',have:()=>GEAR.has('builder'),txt:'Opens the build menu. B does the same.'},
   scoot:{n:RIDE,s:RIDE.replace('The ',''),pic:'scooter',tool:'scoot',have:()=>hasScooter(),txt:'Pulls you along, quicker than swimming. Press its slot again to put it away.'},
   seeds:{n:'Seed pouch',free:1,s:'Seeds',pic:'pouch',tool:'seeds',have:()=>SEEDS.on&&GEAR.has('builder'),txt:'Look at the soil of a plot and press E, or hold it for a whole row. Press its slot again for other seeds.'},
-  camp:{n:'Inflatable camp',s:'Camp',pic:'gcamp',word:'Set it up',have:()=>CAMP.carried(),use:()=>CAMP.use(),txt:'A tent, a heater and a bed for nights far from home. Use it from its slot, near a flat bit of sea floor.'},
+  camp:{n:'Inflatable camp',s:'Camp',pic:'gcamp',do:'Set it up',have:()=>CAMP.carried(),use:()=>CAMP.use(),txt:'A tent, a heater and a bed for nights far from home. Use it from its slot, near a flat bit of sea floor.'},
   none:{n:'Empty hands',free:1,s:'Hands',pic:'hand',tool:'none',have:()=>true,txt:'Puts your tools away. Press its slot again for the multitool.'},
-  bottle:{n:'Water',food:1,pic:'f_bottle',have:()=>FOOD.had,n1:()=>FOOD.count('bottle'),use:()=>FOOD.use('bottle'),txt:'One bottle is a good drink. Fill them at a water filter.'}
+  bottle:{n:'Water',food:1,pic:'f_bottle',have:()=>FOOD.had,n1:()=>FOOD.count('bottle'),use:()=>FOOD.use('bottle'),get txt(){return'One bottle is a good drink. Fill them at '+(G.craft?'your sink.':'a water filter.')}},
+  bandage:{n:'Bandage',food:1,pic:'bandage',do:'Use it',have:()=>WARM.on&&WARM.S.aid>0,n1:()=>WARM.S.aid,use:()=>WARM.bandage(),txt:'Kelp and a little know-how. Half a health bar, anywhere.'}
 };
 for(const k of FOOD.IDS)THINGS[k]={
-  n:FOODKIT.KINDS[k].n,food:1,raw:FOOD.RULES[k].raw,pic:'f_'+k,have:()=>FOOD.count(k)>0,n1:()=>FOOD.count(k),use:()=>FOOD.use(k),txt:FOOD.RULES[k].txt
+  n:FOODKIT.KINDS[k].n,food:1,raw:FOOD.RULES[k].raw,pic:'f_'+k,have:()=>FOOD.count(k)>0,n1:()=>FOOD.count(k),use:()=>FOOD.use(k),get txt(){return FOOD.RULES[k].txt}
 };
 let slots=[],known=new Set,pick=null,last='';
 // dev mode lends tools you have not made yet. They work, but only what you own goes on the bar by itself (Tyler, Dec 28 2026)
@@ -224,11 +225,11 @@ function draw(){
     i.alt='';
     t.append(i,mk('p','',mk('b','',q.n),`${q.txt} ${coarse?'Tap':'Click'} a quick slot below to put it there.`));
     if(q.use&&!q.raw){
-      const b=mk('button','go',q.word||(pick=='bottle'?'Drink':'Eat')),id=pick;
+      const b=mk('button','go',q.do||(pick=='bottle'?'Drink':'Eat')),id=pick;
       b.disabled=count(id)===0;
       b.onclick=()=>{q.use();draw()};
       t.append(b);
-      if(!coarse&&!q.word)t.append(mk('p','',`Or Shift + click ${pick=='bottle'?'the bottle':'it'}.`))
+      if(!coarse&&id!='camp')t.append(mk('p','',`Or Shift + click ${pick=='bottle'?'the bottle':'it'}.`))
     }
     if(at(pick)>=0){const b=mk('button','','Take off the bar'),id=pick;b.onclick=()=>off(id);t.append(b)}
   }else if(spot){
