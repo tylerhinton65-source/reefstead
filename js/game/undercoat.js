@@ -6,20 +6,21 @@
    So the large pieces close to you are drawn twice: first without any paint, only for how far away they are, and then for real. By then
    the card knows what is hidden and leaves it out. In tests 14 to 43 percent less work inside, and a little less outside too.
    The bare version lies a hair further away (`polygonOffset`), or the real one could lose against it.
-   It does nothing for the rooms of the base: hardly anything is painted twice there.
+   In the rooms of the base it helps less (4 to 18 percent) and only for the walls and other large pieces, so small ones are left alone.
+   Leaving out whole rooms that are hidden was tried too (asking the card with occlusion queries): 5 percent, and things can turn up late.
    UNDERCOAT.on=false switches it off, to compare. */
 const UNDERCOAT=(()=>{
-const NEAR=8,LARGE=1.5; // metres: how close a piece has to be, and how big
+const NEAR=8,OLD=1.5,NEW=3; // metres: how close a piece has to be, and how big, in a ruin and in a base
 const bare=new T.MeshBasicMaterial({colorWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:4});
 const g=new T.Group,pool=[],ball=new T.Sphere,api={on:true,g,spare:[bare],n:0};
 g.visible=false;
 scene.add(g);
 let all=[],due=0;
-// everything made of the old stuff that is on the screen now. New pieces turn up while you swim, so look again now and then
+// everything made of the two dear paints that is on the screen now. New pieces turn up while you swim, so look again now and then
 function look(){
   all=[];
   scene.traverseVisible(o=>{
-    if(o.material==RUINS.m&&o.isMesh&&!o.isInstancedMesh)all.push(o)
+    if((o.material==RUINS.m||o.material==mHull)&&o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh)all.push(o)
   })
 }
 const shown=o=>{
@@ -37,7 +38,7 @@ THRIFT.before=()=>{
   for(const o of all){
     const s=o.geometry.boundingSphere;
     // a very big shape is switched off by its layers once it is cut into blocks (lean.js), and the blocks are in the list too
-    if(!s||s.radius<LARGE||!o.layers.test(cam.layers)||!shown(o))continue;
+    if(!s||s.radius<(o.material==mHull?NEW:OLD)||!o.layers.test(cam.layers)||!shown(o))continue;
     o.updateWorldMatrix(true,false);
     ball.copy(s).applyMatrix4(o.matrixWorld);
     if(ball.center.distanceTo(cam.position)-ball.radius>NEAR)continue;
