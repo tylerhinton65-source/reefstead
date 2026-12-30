@@ -15,7 +15,7 @@ const START=90;                                   // seconds of air in the first
 /* What a new game can build before that trip. Everything else in the build list waits, so people focus on the basics (Tyler, Dec 27 2026:
    "heavily restrict furniture and stuff out of the gate"). After it, only what js/game/tech.js locks is still locked. */
 const BASICS=new Set(('multi domeS domeM domeL roomS roomM roomL found hall turn ramp hatch bulkhead stairs ladder pano win solid '+
-  'turbine solar battery pylon oxygen filter tidefilter heater aid domeF farmdome fishfarm plotq plotsq bedgrow potgrow ftree seaplot ksink cksink twin bunk bunks locker table workbench kitchen foodbox lampf').split(' '));
+  'turbine solar battery pylon oxygen filter tidefilter heater aid domeF farmdome fishfarm trap plotq plotsq bedgrow potgrow ftree seaplot ksink cksink twin bunk bunks locker table workbench kitchen foodbox lampf').split(' '));
 const PEOPLE1=['pad','mine','depotS','depot'];    // these get a reason of their own
 const KELP={each:2,most:12,back:240,reach:4};     // lengths from one plant, how many you carry, seconds before it can be picked again
 const DARK='#26343a',STEEL='#aebbc0',PALE='#e9efe9',TEAL='#2f9fb0',CORAL='#ff7a4d';
