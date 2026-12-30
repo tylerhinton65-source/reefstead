@@ -129,8 +129,17 @@ const col=c=>new T.Color(c),tmp=col('#fff');
 const leafG=(L,w,n,cu)=>{const g=new T.PlaneGeometry(1,1,1,n),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)*2,t=p.getY(i)+.5;p.setXYZ(i,u*w*Math.pow(S(Math.min(1,t+.08)*PI*.92),.7),t*L*C(cu*t*.6),t*t*L*cu*.7+S(t*11+u)*w*.35)}g.computeVertexNormals();return g};
 const lump=(d,sd,sx,sy,sz)=>{const g=new T.IcosahedronGeometry(1,d),p=g.attributes.position,m={},key=i=>p.getX(i).toFixed(3)+p.getY(i).toFixed(3)+p.getZ(i).toFixed(3);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=.66+n1(x*1.6+sd,z*1.6+y*2)*.55+n1(x*4+sd,z*4+y*4)*.2;p.setXYZ(i,x*f*sx,y*f*sy,z*f*sz)}g.computeVertexNormals();const n=g.attributes.normal;for(let i=0;i<p.count;i++){const a=m[key(i)]||(m[key(i)]=[0,0,0]);a[0]+=n.getX(i);a[1]+=n.getY(i);a[2]+=n.getZ(i)}for(let i=0;i<p.count;i++){const a=m[key(i)],l=Math.hypot(...a)||1;n.setXYZ(i,a[0]/l,a[1]/l,a[2]/l)}return g};
 // tall kelp. fine: 0 with plainer bladders and stems for further off, 1 the one near you
-function tallkelp(k,fine){
-  for(let q=0;q<3;q++){const a=q*2.1,X=S(a)*.5,Z=C(a)*.5,h=17+q*3;const pt=y=>[X*(1+y*.03)+S(y*.35+q)*.5,y,Z*(1+y*.03)+C(y*.29+q*2)*.5];for(let i=0;i<5;i++)k.st(pt(i*h/5-.4),pt((i+1)*h/5),.058,'#8d8a45',fine?5:3);const n=X_small?15:24;for(let i=0;i<n;i++){const y=1.4+(h-1.6)*i/n,b=i*2.4+q,p=pt(y);k.sp(.11,p[0]+S(b)*.14,y,p[2]+C(b)*.14,'#cdbb57',.08,1,1.5,1,fine?5:3);k.add(leafG(2.5-1*(i/n),.27,4,.7),'#ffffff',.05,k.m(p[0]+S(b)*.18,y+.05,p[2]+C(b)*.18,.8,b),X.kelpKind||19)}}
+function tallkelp(k,fine){ // fine: 1 the one near you, 0 a plain one, -1 far off: the same leaves with fewer folds, and no bulbs
+  const far=fine<0,n=X_small?15:24,steps=far?3:5;
+  for(let q=0;q<3;q++){
+    const a=q*2.1,X=S(a)*.5,Z=C(a)*.5,h=17+q*3,pt=y=>[X*(1+y*.03)+S(y*.35+q)*.5,y,Z*(1+y*.03)+C(y*.29+q*2)*.5];
+    for(let i=0;i<steps;i++)k.st(pt(i*h/steps-.4),pt((i+1)*h/steps),.058,'#8d8a45',fine>0?5:3);
+    for(let i=0;i<n;i++){
+      const y=1.4+(h-1.6)*i/n,b=i*2.4+q,p=pt(y);
+      if(!far)k.sp(.11,p[0]+S(b)*.14,y,p[2]+C(b)*.14,'#cdbb57',.08,1,1.5,1,fine?5:3);
+      k.add(leafG(2.5-1*(i/n),.27,far?2:4,.7),'#ffffff',.05,k.m(p[0]+S(b)*.18,y+.05,p[2]+C(b)*.18,.8,b),X.kelpKind||19)
+    }
+  }
 }
 /* The glowing trees of the deep: a twisted trunk on roots, forked branches and hanging lanterns.
    fine: 0 a plain one for further off, 1 the one near you, with tendrils, fronds and beads of light */
@@ -206,6 +215,7 @@ function glowtree(k,fine){
 const B={
  gkelp:{sway:.0011,mk(k){tallkelp(k,0)}},
  gkelpfine:{sway:.0011,mk(k){tallkelp(k,1)}},
+ gkelpfar:{sway:.0011,mk(k){tallkelp(k,-1)}},
  rock:{solid:.92,mk(k){k.add(CLIFFS.hew(X_small?2:4,3,[1.15,.85,1.02],16,1),'#ffffff',0,null,CLIFFS.ROCK)}},
  slab:{solid:.8,mk(k){k.add(CLIFFS.hew(X_small?2:3,8,[1.4,.46,1.15]),'#ffffff',0,null,CLIFFS.ROCK);k.add(CLIFFS.hew(2,5,[.75,.4,.85]),'#ffffff',0,k.m(.4,.42,-.15,0,.6),CLIFFS.ROCK)}},
  ...CLIFFS.B,
@@ -373,6 +383,20 @@ function closeup(c,tree,a,kd){
   m.computeBoundingSphere();
   m.castShadow=m.receiveShadow=true;
   c.big.at(-1).near=L.far;
+  c.big.push(L);
+  X.scene.add(m);
+  if(kd=='gkelpfine')faroff(c,tree,a)
+}
+// giant kelp in the distance, where the water hides the folds and bulbs: a quarter of the triangles
+const KELPFAR=75;
+function faroff(c,tree,a){
+  const m=new T.InstancedMesh(geoOf('gkelpfar'),matOf('gkelpfar'),a.length),L={im:m,a,kd:'gkelpfar',near:KELPFAR};
+  m.instanceColor=tree.instanceColor;
+  m.userData.kd=L.kd;
+  place(L);
+  m.computeBoundingSphere();
+  m.receiveShadow=true;
+  c.big.find(q=>q.im==tree).past=KELPFAR;
   c.big.push(L);
   X.scene.add(m)
 }
@@ -573,7 +597,7 @@ api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;
   if(job&&job.c.gone)job=null; // left behind before it was finished
   // plants
   const BIG=X_small?92:165,SM=o.on?(X_small?34:62):0,a=Math.floor(x/CELL),b=Math.floor(z/CELL),q=Math.ceil(BIG/CELL);near.length=0;let mk=0;const lim=o.fast?999:1;
-  for(let i=a-q;i<=a+q;i++)for(let j=b-q;j<=b+q;j++){const X0=(i+.5)*CELL,Z0=(j+.5)*CELL,d=Math.hypot(X0-x,Z0-z),r=Math.hypot(X0,Z0);if(d>BIG||r<40||r>EDGE+30)continue;const id=i+','+j;let c=cells.get(id);if(!c){if(mk>=lim)continue;c=cell(i,j);cells.set(id,c);oreDirty=true}if(!c.on){if(mk>=lim)continue;c.make();mk++}if(d<SM&&!c.fine&&mk<lim){c.grow();mk++}if(d<44)near.push(c);const sv=d<SM+10,far=d>(X_small?60:95),lv=X.level();for(const L of c.big){if(L.far<1e9)L.im.visible=d<L.far*(lv>2?.6:1);if(L.near)L.im.visible=d>=L.near*(lv>2?.6:1);if(CLIFFS.B[L.kd])L.im.count=lv>2?Math.ceil(L.a.length*(far?.4:.7)):L.a.length}for(const L of c.small)L.im.visible=sv}
+  for(let i=a-q;i<=a+q;i++)for(let j=b-q;j<=b+q;j++){const X0=(i+.5)*CELL,Z0=(j+.5)*CELL,d=Math.hypot(X0-x,Z0-z),r=Math.hypot(X0,Z0);if(d>BIG||r<40||r>EDGE+30)continue;const id=i+','+j;let c=cells.get(id);if(!c){if(mk>=lim)continue;c=cell(i,j);cells.set(id,c);oreDirty=true}if(!c.on){if(mk>=lim)continue;c.make();mk++}if(d<SM&&!c.fine&&mk<lim){c.grow();mk++}if(d<44)near.push(c);const sv=d<SM+10,far=d>(X_small?60:95),lv=X.level();for(const L of c.big){const by=lv>2?.6:1;if(L.far<1e9)L.im.visible=d<L.far*by;if(L.near)L.im.visible=d>=L.near*by&&d<(L.past||1e9)*by;if(CLIFFS.B[L.kd])L.im.count=lv>2?Math.ceil(L.a.length*(far?.4:.7)):L.a.length}for(const L of c.small)L.im.visible=sv}
   for(const c of cells.values()){const d=Math.hypot(c.x-x,c.z-z);if(c.on&&d>BIG+34){drop(c,'big');drop(c,'small');c.on=c.fine=false}else if(c.fine&&d>SM+60){drop(c,'small');c.fine=false}}
   const mv=Math.hypot(x-(api.ox??1e9),z-(api.oz??1e9))>18;if(oreDirty||mv){api.ox=x;api.oz=z;drawOre(x,z);drawAir(x,z);if(cells.size>220)forget(x,z)}
   lawn(p);
