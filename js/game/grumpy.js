@@ -1,0 +1,222 @@
+/* ---------- Grumpy sharks ----------
+   Tyler, Dec 30 2026: "I dont want violence in this game, but running into a shark straight on or something can draw down health, maybe we
+   have some sharks roaming around landmarks to make it a little more intersting." So a bull shark or two keeps watch at a few landmarks, only
+   in games with the new survival rules (G.craft). The hammerheads and the reef sharks stay friendly.
+   A grumpy one never surprises you. It swims its rounds. When you come close it turns to you, grunts and circles you (a warning on the
+   screen, too). Look it in the eye, or back away, and it calms down: that is what real divers do. Turn your back on it for long and it comes
+   at you: one bump, a little health (WARM.hurt), and it swims off, pleased with itself. No bites, no blood, and you can swim out of the way.
+   It leaves you alone in a sub, indoors, on your boat, and while a film or a still picture is being taken.
+   GRUMPY.step(dt,t) every frame. near() sets one in front of you, L is the list, away(s) keeps them away. Model: CREATURES.shark('bull'). */
+const GRUMPY=(()=>{
+const WHERE=['carrier','harbor','galleon','wreck','trireme','longship','pyramid'];
+const COME=150,GONE=190,CLOSE=26;   // metres from a landmark: when they are there, when they are gone, and all the detail
+const SEE=15,LOSE=24,ROUND=7.5;     // metres: it notices you, it forgets you, and how far off it circles
+const HOT=11,CALM=4.5;              // seconds until it has had enough, and until it gives up when you look at it
+const HURT=.15,REST=70;              // of your health, and seconds it leaves you alone afterwards
+const {sin:S,cos:C,hypot:Y}=Math,to=new T.Vector3,look=new T.Vector3,o=new T.Matrix4,e=new T.Euler(0,0,0,'YXZ'),r=new T.Quaternion,size=new T.Vector3;
+let h=null,site=null,scan=0,quiet=0,warned=0;
+const make=()=>{
+  h=SWIMMERS.herd(hi=>CREATURES.shark('bull',hi),mShark,Array.from({length:coarse?1:2},(_,i)=>
+    ({i,s:.86-.1*i,pace:1.9,beat:1.5,bend:.6,r:.55,l:1.75,mood:'round',temper:0,rest:0,way:i?-1:1,low:4.5+2.5*i})));
+  for(const im of new Set([h.far,h.near]))LEAN.keep(im)
+};
+// somebody to be grumpy at: a diver in open water
+const diver=()=>D.on&&!D.in&&!D.dry&&!D.sub&&!ride&&!D.deck&&!D.camp&&!G.out&&!SWIMMERS.inside&&!PARADE.on&&!FILM.on&&!(D.air<=0);
+const wide=b=>Math.min(58,(TYPES[b.t].r||14)*.8+7);
+// the next point on its round
+function onward(q){
+  const a=Math.atan2(q.p.x-site.x,q.p.z-site.z)+q.way*.5,R0=wide(site)+q.i*4;
+  q.goal.set(site.x+S(a)*R0,0,site.z+C(a)*R0);
+  q.goal.y=Math.min(54,Math.max(H(q.goal.x,q.goal.z)+q.low+1.5*S(U.uT.value*.15+q.i*3),AROUND.top(q.goal.x,q.goal.z,4)+1.5))
+}
+function arrive(b){
+  site=b;
+  for(const q of h.L){
+    // on the side of the landmark away from you
+    const a=Math.atan2(b.x-cam.position.x,b.z-cam.position.z)+(q.i?.9:-.4),d=wide(b)+q.i*4,x=b.x+S(a)*d,z=b.z+C(a)*d;
+    q.p.set(x,Math.min(54,Math.max(H(x,z)+q.low,AROUND.top(x,z,2)+2)),z);
+    Object.assign(q,{on:true,yaw:a+PI/2*q.way,pitch:0,turn:0,v:q.pace,look:0,mood:'round',temper:0,rest:0,act:null});
+    onward(q)
+  }
+}
+const growl=(q,k=1)=>{
+  const c=cam.position,a=Math.atan2(q.p.x-c.x,q.p.z-c.z)-D.yaw-PI;
+  SOUND.grunt(k,clamp(-S(a),-1,1)*.5)
+};
+function warn(text,s=6){
+  if(quiet>0)return;
+  quiet=s;
+  say(text)
+}
+function off(q){
+  q.mood='off';
+  q.time=0;
+  q.temper=0;
+  q.act=null;
+  to.copy(q.p).sub(cam.position).setY(0);
+  // on past you, the way it is going
+  q.goal.set(q.p.x+S(q.yaw)*32,q.p.y+2,q.p.z+C(q.yaw)*32)
+}
+function bump(q){
+  D.v.addScaledVector(look.set(S(q.yaw),.22,C(q.yaw)),6.5);
+  growl(q,1.3);
+  SOUND.play('bump');
+  VOICE.say('sharkbump');
+  bubble(D.p.x,D.p.y-.4,D.p.z,16,.5);
+  if(typeof WARM!='undefined')WARM.hurt(HURT,'A shark knocked the wind out of you.');
+  quiet=0;
+  warn('Bump! It has made its point, and swims off');
+  q.rest=REST;
+  api.bumps++;
+  // the other one has seen enough, too
+  for(const w of h.L)w.rest=Math.max(w.rest,25);
+  off(q)
+}
+function swim(q,dt,t){
+  const c=cam.position,p=q.p,d=p.distanceTo(c),ok=diver()&&q.rest<=0;
+  q.rest-=dt;
+  q.time=(q.time||0)+dt;
+  let pace=q.pace,agile=.7,gap=2;
+  if(q.mood=='round'){
+    if(Y(q.goal.x-p.x,q.goal.z-p.z)<6)onward(q);
+    if(ok&&d<SEE&&!h.L.some(w=>w!=q&&w.mood!='round'&&w.mood!='off')){
+      q.mood='watch';
+      q.time=0;
+      q.temper=.1;
+      growl(q,.7);
+      SOUND.play('grump');
+      VOICE.say('shark');
+      if(!G.said.shark){
+        G.said.shark=1;
+        quiet=0
+      }
+      warn('A grumpy shark has seen you. Look it in the eye or back away, and it calms down',9)
+    }
+  }else if(q.mood=='watch'){
+    // round you, close enough to be clear about it. Eyes on it, or some distance, and it calms down
+    cam.getWorldDirection(look);
+    const eyes=to.copy(p).sub(c).normalize().dot(look)>.84,far=ss(ROUND+3,LOSE,d);
+    q.eyes=eyes;
+    q.temper=clamp(q.temper+dt*(eyes?-1/CALM:far>.35?-far/3:1/HOT),0,1);
+    const a=Math.atan2(p.x-c.x,p.z-c.z)+q.way*.75,w=ROUND-2*q.temper;
+    q.goal.set(c.x+S(a)*w,c.y+.3,c.z+C(a)*w);
+    pace=2.4+1.2*q.temper;
+    agile=1.25;
+    q.act=q; // low and straight, not over the roofs (SWIMMERS.go)
+    if(q.temper>.6&&!q.told){
+      q.told=true;
+      growl(q);
+      quiet=0;
+      warn('It is losing its patience. Turn and face it!')
+    }
+    if(q.temper<.3)q.told=false;
+    if(!ok||d>LOSE||q.temper<=0&&q.time>2.5){
+      if(ok&&eyes){
+        quiet=0;
+        warn('It looks away first. You win')
+      }
+      q.rest=ok&&eyes?REST*.6:12;
+      off(q)
+    }else if(q.temper>=1){
+      q.mood='turn';
+      q.time=0;
+      growl(q,1.2);
+      SOUND.play('grump');
+      quiet=0;
+      warn('Here it comes. Swim aside!')
+    }
+  }else if(q.mood=='turn'||q.mood=='rush'){
+    q.goal.copy(c);
+    q.act=q;
+    if(q.mood=='turn'){
+      // it stops and swings its nose round to you: the last moment to get out of the way
+      pace=.9;
+      agile=2.4;
+      const aim=Math.abs(angle(Math.atan2(c.x-p.x,c.z-p.z)-q.yaw));
+      if(q.time>1.1&&aim<.25||q.time>3){
+        q.mood='rush';
+        q.time=0
+      }
+    }else{
+      pace=8;
+      agile=.55; // it can't turn well at that speed, so a step aside is enough
+      gap=1;
+      const nose=to.set(p.x+S(q.yaw)*q.l*q.s,p.y,p.z+C(q.yaw)*q.l*q.s).distanceTo(D.p);
+      const past=(c.x-p.x)*S(q.yaw)+(c.z-p.z)*C(q.yaw)<-.5;
+      if(ok&&(nose<1.25||d<1.5))bump(q);
+      else if(past||q.time>4.5||!ok){
+        if(ok&&past)warn('Missed! It pretends that was the plan');
+        q.rest=30;
+        off(q)
+      }
+    }
+  }else{
+    // off: a little faster, straight away, then back to its round
+    pace=q.time<6?4.2:q.pace;
+    if(q.time>9||Y(q.goal.x-p.x,q.goal.z-p.z)<5){
+      q.mood='round';
+      onward(q)
+    }
+  }
+  SWIMMERS.go(q,pace,agile,gap,dt);
+  if(q.mood=='rush')q.v=Math.max(q.v,mix(q.v,pace,Math.min(1,dt*2.5)));
+  q.roll=mix(q.roll,clamp(-q.turn*.3,-.3,.3),Math.min(1,dt*2))
+}
+function draw(t){
+  let a=0,b=0;
+  if(site)for(const q of h.L){
+    const d=q.p.distanceTo(cam.position);
+    if(q.i>=most()||d>160||!SWIMMERS.seen(q,3))continue;
+    const im=h.near!=h.far&&d<CLOSE*(level?.6:1)&&level<3?h.near:h.far,n=im==h.far?a++:b++;
+    // cross: it lowers its nose and shakes its head
+    const x=q.mood=='watch'?ss(.4,.9,q.temper):q.mood=='turn'?1:0;
+    e.set(q.pitch+.16*x,q.yaw+.13*x*S(t*7),q.roll+.1*x*S(t*3.5));
+    im.setMatrixAt(n,o.compose(q.p,r.setFromEuler(e),size.setScalar(q.s)));
+    im.geometry.attributes.wv.setXYZ(n,q.ph,clamp(.6+q.v*.08+Math.abs(q.turn)*.2,.5,1.3),clamp(-q.turn*q.bend,-.6,.6))
+  }
+  h.far.count=a;
+  if(h.near!=h.far)h.near.count=b;
+  for(const im of[h.far,h.near]){
+    im.visible=im.count>0;
+    if(im.visible)im.instanceMatrix.needsUpdate=im.geometry.attributes.wv.needsUpdate=true
+  }
+}
+const most=()=>Math.min(h.L.length,level>2?1:2);
+function step(dt,t){
+  quiet-=dt;
+  if((scan-=dt)<0){
+    scan=.7;
+    const c=cam.position,far=b=>Y(b.x-c.x,b.z-c.z)-wide(b);
+    if(site&&(!G.craft||far(site)>GONE-60||warned>0||FILM.on||PARADE.on))site=null;
+    if(!site&&G.craft&&!(warned>0)&&!FILM.on&&!PARADE.on&&(D.on||ride)){
+      const b=PLACES.sites.filter(b=>WHERE.includes(b.t)&&far(b)<COME-60).sort((a,b)=>far(a)-far(b))[0];
+      if(b){
+        if(!h)make();
+        arrive(b)
+      }
+    }
+  }
+  warned-=dt;
+  if(!h)return;
+  if(site&&(D.on||ride))for(const q of h.L)if(q.i<most())swim(q,dt,t);
+  draw(t)
+}
+const api={step,WHERE,bumps:0,get L(){return h?h.L:[]},get site(){return site},get h(){return h},
+  away(s){
+    warned=s;
+    scan=0
+  },
+  // for the console, pictures and tests: one of them, d metres in front of you
+  near(d=9){
+    if(!h)make();
+    const c=cam.position,b=PLACES.sites.filter(b=>WHERE.includes(b.t)).sort((a,b)=>Y(a.x-c.x,a.z-c.z)-Y(b.x-c.x,b.z-c.z))[0];
+    warned=0;
+    arrive(b);
+    const q=h.L[0];
+    cam.getWorldDirection(look);
+    q.p.copy(c).addScaledVector(look,d);
+    q.p.y=Math.max(q.p.y,H(q.p.x,q.p.z)+1.2);
+    q.yaw=Math.atan2(look.x,look.z)+PI/2;
+    return q
+  }};
+return api})();

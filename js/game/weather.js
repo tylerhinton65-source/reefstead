@@ -18,7 +18,7 @@ const STORMS=true;
 const WEATHER=(()=>{
 const TUNE={
   first:3600,          // seconds played before the first one can come: the third day
-  every:[2700,4500],   // quiet time after each
+  every:[4500,7200],   // quiet time after each
   hours:[.29,.5],      // it only starts in the morning, so there is a day of it, and batteries have to last into the night
   warn:150,            // from the first sign until it is here
   blow:240,
@@ -265,7 +265,8 @@ function model(){
   return build(made)
 }
 function put(q){
-  q.id=id++;
+  q.id=q.id||id; // saved with it, because its mark on the screen goes by it
+  id=Math.max(id,q.id+1);
   q.g=model();
   q.g.position.set(q.x,q.y-.24,q.z);
   q.g.rotation.set(.2,q.r,.24);
@@ -394,7 +395,7 @@ function clear(){
   bend();
   if(swell!=1){swell=1;SURFACE.swell(1)}
 }
-const dump=()=>G.craft||S.phase||finds.length?{we:{n:Math.round(S.next),p:S.phase,t:Math.round(S.t),c:finds.map(({x,y,z,r,i,c})=>({x,y,z,r,i,c}))}}:{};
+const dump=()=>G.craft||S.phase||finds.length?{we:{n:Math.round(S.next),p:S.phase,t:Math.round(S.t),c:finds.map(({id,x,y,z,r,i,c})=>({id,x,y,z,r,i,c}))}}:{};
 function load(s){
   clear();
   const q=s.we;

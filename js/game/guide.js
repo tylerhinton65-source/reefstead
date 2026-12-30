@@ -181,7 +181,7 @@ const STEPS=[
   // the plants need a few minutes: time for the rest of the gear
   {id:'light',in:5,boat:1,want:'light',done:()=>GEAR.has('light'),wait:300,say:()=>craft('light'),tip:()=>craftTip('light')},
   {id:'reb',in:5,cr:0,boat:1,want:'reb',done:()=>GEAR.has('reb')||LOOT.made.has('reb'),wait:400,say:()=>craft('reb'),tip:()=>craftTip('reb')},
-  {id:'trap',in:5,cr:1,piece:'trap',want:()=>placed('trap')?'':'trap',done:()=>baited||caught||COLONY.here,wait:480,
+  {id:'trap',in:5,cr:1,piece:'trap',want:()=>placed('trap')?'':'trap',done:()=>baited||caught||COLONY.here||base.it.some(q=>q.t=='trap'&&TRAPS.state(q)!='empty'),wait:480,
     say:()=>placed('trap')?'Put bait in your fish trap':make('trap','Build a fish trap'),
     tip:()=>placed('trap')?GEAR.S.kelp?'A length of kelp will do':'Kelp is the bait. Pick some first':hint('trap','On the sand, where the fish are')},
   {id:'pick',in:5,done:()=>picked||COLONY.here,wait:480,
@@ -253,11 +253,11 @@ const STEPS=[
   {id:'eat',in:9,want:()=>ROUND.now('canteen'),done:()=>base.it.some(q=>ITEMS[q.t].eat),wait:600,
     say:()=>make(ROUND.now('canteen'),'Build a canteen'),tip:()=>hint(ROUND.now('canteen'),'A table and chairs will do too')},
   // enough for the night and for everyone. It passes by itself once there is, but stays long enough to read
-  {id:'spare',in:9,info:()=>!thin()&&!dim(),want:()=>thin()?'oxygen':dim()?['battery',GEN()]:'',done:()=>shown>AIRTIP+12&&!thin()&&!dim(),wait:300,
+  {id:'spare',in:9,info:()=>!thin()&&!dim(),want:()=>thin()?'oxygen':dim()?spins()?GEN():['battery',GEN()]:'',done:()=>shown>AIRTIP+12&&!thin()&&!dim(),wait:300,
     say:()=>thin()?make('oxygen','Build another oxygen generator'):
-      dim()?make('battery','Store power for the night'):
+      dim()?spins()?make(GEN(),`Build ${placed(GEN())?'another':'a'} ${nameOf(GEN())} for the night`):make('battery','Store power for the night'):
       'Keep power for the night, and air for everyone',
-    tip:()=>thin()?hint('oxygen','More people than air'):dim()?hint('battery',`A battery or ${aGen()}`):
+    tip:()=>thin()?hint('oxygen','More people than air'):dim()?spins()?hint(GEN(),'It turns at night too'):hint('battery',`A battery or ${aGen()}`):
       `One oxygen generator is enough for ${SUPPORT.OXYGEN} people, you too`},
 
   // now you get help
@@ -266,7 +266,8 @@ const STEPS=[
     tip:()=>hint('pad','On open sand, near your base')},
   {id:'people',in:10,want:'pad',done:()=>COLONY.here,
     say:()=>{const g=COLONY.soon(null,true);return g?g[0]:lit()?'Get ready for people':'Bring your power back'},
-    tip:()=>!lit()?`Add ${aGen()} or a battery close by`:!COLONY.ready()?'They need power, air, water, food and a bed':
+    tip:()=>!lit()?`Add ${aGen()} or a battery close by`:/^Put food by/.test(now().say())?FOOD.carried()>0?'Leave the food you carry in your kitchen or fridge':'Pick what is ripe, then leave it in your kitchen':
+      !COLONY.ready()?'They need power, air, water, food and a bed':
       COLONY.night()?'You can sleep until then':BELL.trip?'Look up, the bell is coming down':'You decide who moves in'},
   {id:'jobs',in:10,done:()=>CREW.open||old(),wait:90,
     say:()=>'Give your people jobs',tip:()=>coarse?'Tap the people button':'Press T'},
@@ -314,9 +315,11 @@ const fits=s=>(s.cr==null||!!s.cr==!!G.craft)&&(!s.piece||!!COST[s.piece]||GEAR.
    power too, and the heater went off that very night, before `spare` asked for a battery (the scripted player, Dec 30 2026) */
 const LATE=[.42,.68];
 const evening=()=>G.craft&&now().in>3&&city.time>LATE[0]&&city.time<LATE[1]&&has('heater')&&lit()&&(weak()||dim());
-const lack=()=>weak()?GEN():'battery';
-const evenSay=()=>weak()?make(GEN(),`Build another ${nameOf(GEN())} before dark`):make('battery','Store more power for the night');
-const evenTip=()=>hint(lack(),'Or your heater goes off tonight');
+// once the Magpie has opened the turbine it beats batteries: it turns at night too, and a town would need eight of them for one night
+const spins=()=>G.craft&&GEN()=='turbine';
+const lack=()=>weak()||spins()?GEN():'battery';
+const evenSay=()=>lack()!='battery'?make(GEN(),`Build ${placed(GEN())?'another':'a'} ${nameOf(GEN())} before dark`):make('battery','Store more power for the night');
+const evenTip=()=>hint(lack(),spins()?'It turns at night too, so your heater stays on':'Or your heater goes off tonight');
 /* The first night (survival rules): too cold and too dark to swim, so the line sends you to bed, from dusk until you have slept once.
    After that you know. Someone who stays up is asked until morning, and not again */
 const bedtime=()=>G.craft&&!slept&&now().in>2&&WARM.bedtime();
@@ -334,6 +337,7 @@ function enter(s){
     move:'moveit',
     more:LINES.goalmore?'goalmore':'goalbeds',
     power:G.craft&&LINES.goalpowersun?'goalpowersun':'goalpower',
+    mine2:G.craft?'goalmine2copper':'goalmine2', // that mine is for copper there
     air:'goaloxygen', // goalair is the second half of the word about spare power
     signal:LOOT.made.has('scooter')&&LINES.signalride?'signalride':'signal',
     jobs:coarse&&LINES.goaljobstouch?'goaljobstouch':'goaljobs'

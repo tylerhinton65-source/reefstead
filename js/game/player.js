@@ -122,7 +122,7 @@ function torchKey(){
   SOUND.play('switch')
 }
 const quiet=()=>{
-  document.body.classList.toggle('quiet',D.on&&!ride&&!D.menu);
+  document.body.classList.toggle('quiet',D.on&&!ride&&!D.menu&&!INV.open);
   document.body.classList.toggle('building',D.on&&!ride&&!!D.menu)
 };
 document.addEventListener('pointerlockchange',()=>{

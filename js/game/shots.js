@@ -930,6 +930,7 @@ async function play(i,cam9,live){
   SEALIFE.away(99);
   BIGFISH.away(99);
   BARRACUDAS.away(99);
+  GRUMPY.away(99);
   ORCAS.away(99);
   if(!S.whale)WHALE.away(99);
   if(S.cast)S.cast();

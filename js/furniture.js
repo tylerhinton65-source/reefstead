@@ -196,8 +196,9 @@ ITEMS.sofa={n:'Sofa',w:2.2,d:.98,h:.9,act:'Sit',seat:[-.5,.62,.12],mk(k){
   pillow(k,.38,.36,.74,.68,-.02,PINE,{rx:PI/2-.42,ry:-.34});
   k.fine(()=>{
     pillow(k,.32,.28,-.44,.65,.06,CREAM,{rx:PI/2-.5,ry:.1});
-    cloth(k,.24,.555,-.16,.48,.0,.22,CREAM,{x:.34,nx:8,nz:14,puff:.012,wave:.006});
-    for(let i=0;i<10;i++)k.st([.12+i*.049,.34,.487],[.12+i*.049,.29,.49],.005,OAT,4)
+    // the throw lies between the two seats, so that nobody's legs go through it
+    cloth(k,.2,.555,-.16,.48,.0,.22,CREAM,{x:0,nx:8,nz:14,puff:.012,wave:.006});
+    for(let i=0;i<9;i++)k.st([-.18+i*.045,.34,.487],[-.18+i*.045,.29,.49],.005,OAT,4)
   })
 }};
 ITEMS.sofa2={n:'Loveseat',w:1.55,d:.95,h:.9,act:'Sit',seat:[-.3,.62,.12],mk(k){

@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...WEATHER.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...PINS.dump(),...WARM.dump(),...PONY.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...WEATHER.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...TRAPS.dump(),...PINS.dump(),...WARM.dump(),...PONY.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),...SEEDS.dump(),inv:INV.dump(),...SUPPORT.dump(),...CAMP.dump()}:{}),
@@ -59,6 +59,7 @@ function load(s){
   });
   packKey='';
   WEAR.load(s);
+  TRAPS.load(s);
   GEAR.load(s); // before the quick slots and the blueprints, which ask what you have made
   G.air=s.air??GEAR.firstAir();
   G.told=s.told;
@@ -327,6 +328,7 @@ function step(dt){
   PASTURE.g.visible=low||!coarse;
   baseStep(dt,t);
   POWER.step(dt,t);
+  BASES.step(dt);
   MINES.step(dt);
   GLASS.step(dt);
   HAUL.step(dt);
@@ -452,6 +454,7 @@ function step(dt){
   STINGRAYS.step(dt,t);
   BIGFISH.step(dt,t);
   BARRACUDAS.step(dt,t);
+  GRUMPY.step(dt,t);
   ORCAS.step(dt,t);
   MANATEES.step(dt,t);
   camera(dt);
@@ -518,6 +521,7 @@ function step(dt){
   PINS.step(dt);
   INV.step();
   TOOLBAR.step(dt);
+  MAKING.step(dt);
   SUPPORT.step(dt);
   if(!FILM.on){VOICE.step(dt);LORE.step(dt)}
   NOISES.step(dt);
@@ -699,11 +703,11 @@ window.FATHOM={
   JELLIES,
   GATHER,
   SEALIFE,
-  OTTERS,MORAYS,STINGRAYS,BIGFISH,BARRACUDAS,GULLS,ORCAS,MANATEES,
+  OTTERS,MORAYS,STINGRAYS,BIGFISH,BARRACUDAS,GRUMPY,GULLS,ORCAS,MANATEES,
   LOCALS,
   GROUPERS,
   LOBSTERS,
-  FISHFARM,
+  FISHFARM,TRAPS,
   BELL,
   GUESTS,
   RUINS,

@@ -68,7 +68,7 @@ function resHud(){
   if(!hold)drawTray();
   hud()
 }
-let gotT;const got=t=>{$('got').textContent=t;$('got').style.opacity=1;clearTimeout(gotT);gotT=setTimeout(()=>$('got').style.opacity=0,1100)};
+let gotT;const got=t=>{if(t[0]=='+')nearT=6;$('got').textContent=t;$('got').style.opacity=1;clearTimeout(gotT);gotT=setTimeout(()=>$('got').style.opacity=0,1100)};
 // ore scattered over the reef; the first few sit close to the pod
 const ores=(()=>{
   const L=[],add=(k,x,z,s)=>DEPOSITS.at(x,z,3)||L.push({k,x,z,y:H(x,z),s,r:hash(x,z)*6.3,hp:fullOf({k,x,z}),back:0});
@@ -321,7 +321,7 @@ function storyGoal(){
       first=LEAKS.goal()||TROUBLE.goal()||NEEDS.urgent()||WEATHER.goal()||shut||GUIDE.goal(near)||near&&TOOLBAR.goal(w);
     if(first)return first;
     // what to build next is for when you are at home. Out exploring, only what you can do out there
-    return near&&(GEAR.open&&COLONY.soon(w)||SUPPORT.goal(w)||GEAR.open&&(COLONY.goal(w)||DEPOT.goal(w)))||NEEDS.goal(w,near)||near&&(TOWN.goal()||POWER.goal(w)||TOWN.headline())||TECH.next()||near&&(STORIES.goal()||TOWN.dream())||NOGOAL
+    return near&&(POWER.dusk(w)||GEAR.open&&COLONY.soon(w)||SUPPORT.goal(w)||GEAR.open&&(COLONY.goal(w)||DEPOT.goal(w)))||NEEDS.goal(w,near)||near&&(TOWN.goal()||POWER.goal(w)||TOWN.headline())||TECH.next()||near&&(STORIES.goal()||TOWN.dream())||NOGOAL
   }
   for(const t of['pods','turbine','kelp','terrace'])if(!has(t))return w(t);
   if(!has('spire'))return best>=20?w('spire'):[`Command Spire at 20 residents`,pop/20*100];

@@ -72,6 +72,9 @@ float vn(vec2 p){
 }
 // turns the fine grain a little, or its square cells show on flat rock seen from close by
 const mat3 TW=mat3(.8,.36,-.48,-.6,.48,-.64,0.,.8,.6);
+// sand grains: two layers, each turned its own way. One layer straight along the map shows as square tiles seen from close by
+const mat2 TW2=mat2(.829,.559,-.559,.829);
+float grain(vec2 p){return .75*(vn(TW2*p*83.)+vn(p*TW2*131.)-1.);}
 float h3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float v3(vec3 p){
   vec3 i=floor(p),f=fract(p);
@@ -139,8 +142,9 @@ vec2 flat2(){vec3 a=abs(vNo);return a.y>.62?vO.xz:(a.x>a.z?vO.zy:vO.xy);}
 float gRk,gWp;
 // sand: broad swells you see from afar, ripples, and small ripples and pebbles close by. Each fades out before it can shimmer
 float gPw,gPeb; // how much sea floor one dot on the screen covers, and how pebbly it is here
-vec2 pebble(vec2 p,float s){p=p*s+vec2(s*.37*vn(floor(p.yx*s)+s),0.);vec2 i=floor(p);float a=h1(i+s),r=.12+.22*h1(i+s+7.3);
-  vec2 o=fract(p)-.5-(vec2(h1(i+3.1),h1(i+5.7))-.5)*(1.-2.*r);o=vec2(o.x+o.y*(a-.5),o.y*(1.+.6*a));return vec2(a<gPeb*.6?sqrt(max(0.,1.-dot(o,o)/(r*r))):0.,h1(i+s+11.));}
+// each row is shifted by one amount of its own, and every stone stays inside its cell. Otherwise some are cut in half
+vec2 pebble(vec2 p,float s){p=p*s+vec2(s*.37*h1(vec2(floor(p.y*s),s)),0.);vec2 i=floor(p);float a=h1(i+s),r=.12+.22*h1(i+s+7.3);
+  vec2 o=fract(p)-.5-(vec2(h1(i+3.1),h1(i+5.7))-.5)*(1.-2.26*r);o=vec2(o.x+o.y*(a-.5),o.y*(1.+.6*a));return vec2(a<gPeb*.6?sqrt(max(0.,1.-dot(o,o)/(r*r))):0.,h1(i+s+11.));}
 vec3 ripples(vec2 p){float n=vn(p*.16)*6.+vn(p*.5)*1.6,a=1.-abs(sin(p.x*.62+p.y*1.3+n*.55));return vec3(a*(.55+.45*a),.5+.5*sin(p.x*7.3+p.y*15.+n*4.5),n);}
 float sandy(vec2 p){vec3 r=ripples(p);float near=1.-smoothstep(.03,.12,gPw),h=.17*r.x+.017*r.y*near*(.35+.65*r.x);
   if(gPeb>.02&&gPw<.12)h+=(.035*pebble(p,3.1).x+.014*pebble(p+9.,8.3).x)*near;return h;}
@@ -216,7 +220,7 @@ void surf(inout vec3 c){
       gPeb=smoothstep(.5,.68,vn(p*.1+17.)+.16*(pat-.5));
       s*=.8+.26*big+.13*pat+.05*sin(p.x*.21-p.y*.33+r.z*.7);
       s*=1.+mid*(.3*r.x-.14);s*=1.+near*(.17*r.y-.085)*(.3+.7*r.x);
-      s*=1.+(vn(p*19.)-.5)*.09*(1.-smoothstep(.01,.05,pw))+(vn(p*83.)-.5)*.2*(1.-smoothstep(.003,.012,pw));
+      s*=1.+(vn(TW2*p*19.)-.5)*.09*(1.-smoothstep(.01,.05,pw))+grain(p)*.2*(1.-smoothstep(.003,.012,pw));
       s*=1.-.13*gPeb*(.7+.6*vn(p*1.7));
       if(gPeb>.02&&pw<.12)for(int i=0;i<2;i++){vec2 q=pebble(i==0?p:p+9.,i==0?3.1:8.3);vec3 st=q.y>.82?c*vec3(1.25,1.2,1.15):dot(c,vec3(.33))*mix(vec3(.42,.47,.52),vec3(.95,.8,.66),q.y);s=mix(s,st*(.82+.22*q.x),smoothstep(.12,.4,q.x)*near);}
       c=mix(s,c,gRk);}
@@ -228,6 +232,7 @@ void surf(inout vec3 c){
       float live=smoothstep(-34.,-8.,vW.y)*(1.-em)*(1.-dp);
       if(pw<.06){float near=1.-smoothstep(.02,.06,pw),gt=v3(vW*13.),sp=v3(vW*5.3+3.);
         b*=1.+near*(.55*(gt-.5)+.22*(v3(vW*37.)-.5));                                          // grain
+        if(pw<.008)b*=1.+(1.-smoothstep(.002,.008,pw))*(.34*(v3(mod(vW,64.)*97.)-.5)+.2*(v3(vW.zxy*61.)-.5)); // and finer, an arm's length away
         b*=1.-near*.5*smoothstep(.05,.0,abs(v3(vW*vec3(1.7,2.6,1.7)+gt*.12)-.5))*smoothstep(.4,.6,big); // hairline cracks
         b=mix(b,c*vec3(1.35,1.32,1.12),near*live*.6*smoothstep(.69,.74,sp+.1*(gt-.5)));}         // pale crusts
       b=mix(b,b*vec3(.62,.95,.5)+vec3(.0,.015,.0),smoothstep(.45,.75,big*.7+g.y*.3)*smoothstep(.3,.9,vUp)*live*.8);
@@ -461,7 +466,8 @@ function wet(m,o={}){
           float top=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(vMk.x<.3&&top>.55)outgoingLight*=(.55+.42*(1.-exp((.55-top)/.42)))/top;
           // shine on metal, ceramic, paint and varnish
           bool mt=kd(2.),gz=kd(21.);if((mt||gz||kd(0.)||kd(29.))&&vMk.x<.3){vec3 vd=normalize(vW-cameraPosition),r=reflect(vd,wn);float f=pow(1.-max(0.,dot(-vd,wn)),4.),on=.45+1.3*uRoom;
-            if(mt)outgoingLight=outgoingLight*.3+diffuseColor.rgb*around(r,.1)*tone*1.5*on;
+            // the blue windows would turn brass and gold green
+            if(mt){vec3 c=around(r,.1);c=mix(c,vec3(dot(c,vec3(.3,.5,.2))),clamp((diffuseColor.r-diffuseColor.b)*2.,0.,.85));outgoingLight=outgoingLight*.3+diffuseColor.rgb*c*tone*1.5*on;}
             else outgoingLight+=around(r,gz?.03:.16)*tone*(gz?.07+.55*f:kd(29.)?.025+.22*f:.03+.25*f)*on;}}
         if(kd(21.)){float f=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),4.);outgoingLight+=vec3(.35,.8,.85)*f*.35*uDay*(vMk.z<0.?.3:1.);}
         float rm=1.-abs(dot(normal,normalize(vViewPosition)));
@@ -616,8 +622,8 @@ const fx=(()=>{const cam2=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(n
 const REACH=36,JOY=26,col=c=>new T.Color(c);
 const dot=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
 const mHalo=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{uT:U.uT,map:{value:dot},g:U.uGlow,px:{value:1},uRoom:U.uRoom},
-  vertexShader:'attribute vec3 color;attribute float size;varying vec3 vC;varying float vF;uniform float px,uRoom,uT;void main(){vC=color;/* below 0: a light that breathes */if(size<0.)vC*=.4+.6*pow(.5+.5*sin(uT*1.5+position.x*.4+position.z*.3),2.);vec4 p=modelViewMatrix*vec4(position,1.);vF=exp(-p.z*p.z*.00006);/* small indoors, or the walls cut the glow into hard wedges */gl_PointSize=min(abs(size)*px/-p.z,260.)*(uRoom>0.?.4:1.);gl_Position=projectionMatrix*p;}',
-  fragmentShader:'uniform sampler2D map;uniform float g;varying vec3 vC;varying float vF;void main(){float a=texture2D(map,gl_PointCoord).a;gl_FragColor=vec4(vC*a*vF*min(g*.8,1.1),1.);}'});
+  vertexShader:'attribute vec3 color;attribute float size;varying vec3 vC;varying float vF;uniform float px,uRoom,uT;void main(){vC=color;/* below 0: a light that breathes */if(size<0.)vC*=.4+.6*pow(.5+.5*sin(uT*1.5+position.x*.4+position.z*.3),2.);vec4 p=modelViewMatrix*vec4(position,1.);vF=exp(-p.z*p.z*.00006);/* small indoors, or the walls cut the glow into hard wedges */gl_PointSize=min(abs(size)*px/-p.z,260.)*(uRoom>0.?.4:1.);gl_Position=projectionMatrix*p;/* judged from a hand closer, so what the light sits on doesn\'t cut it */vec4 q=projectionMatrix*vec4(p.xyz*(1.-min(.3,min(abs(size)*.4,.3)/length(p.xyz))),1.);gl_Position.z=q.z/q.w*gl_Position.w;}',
+  fragmentShader:'uniform sampler2D map;uniform float g;varying vec3 vC;varying float vF;void main(){float a=texture2D(map,gl_PointCoord).a;/* fades out, or a ring shows in dark water */a*=smoothstep(0.,.35,a);gl_FragColor=vec4(vC*a*vF*min(g*.8,1.1),1.);}'});
 // the same soft light, for things that grow or lie on the sea floor
 const mHaloWild=mHalo.clone();
 mHaloWild.uniforms={uT:U.uT,map:mHalo.uniforms.map,g:U.uWild,px:mHalo.uniforms.px,uRoom:U.uRoom};

@@ -18,7 +18,7 @@ const GEARS=[ // id, name, layer, what it does
   ['tank','Bigger air tank','start','More air on every dive.'],
   ['light','Flashlight','start','For caves, wrecks and the night.'],
   ['reb','Rebreather','start','Your air lasts longer.'],
-  ['satchel','Big satchel','explore','One more piece from every lump of ore.'],
+  ['satchel','Big satchel','explore','Five more slots in your backpack, and one more piece from every lump of ore.'],
   ['lamp','Lamp head','explore','A much stronger light on the multitool.'],
   ['cutter','Cutter head','explore','Cuts ore loose twice as fast.'],
   ['scan','Finder','explore','The compass points at crates and finds nearby.'],
@@ -36,7 +36,7 @@ const WAYS=[ // lines that are true in the game today
 const GONE=['blade','claw','flask','tin']; // Tyler, Dec 28 2026: these leave the game
 const ALSO=[];
 const NAMED={start:'The boat and your first base',explore:'Found out in the sea',outpost:'Outpost 7',galleon:'The Greedy Magpie',wreck:'The Cold Comfort',harbor:'Farewell Harbor',atlantis:'Atlantis',cave:'The Lantern Deep',babylon:'The Hanging Gardens'};
-const FIRST=['domeM','hall','hatch','turbine','oxygen','filter','tidefilter','domeF','bedgrow','twin']; // nobody can live down here without these
+const FIRST=['domeM','hall','hatch',CRAFT.mode=='on'?'solar':'turbine','oxygen','filter','tidefilter','domeF','bedgrow','twin']; // nobody can live down here without these
 const CANTEEN=['ltable','food1','food7']; // open from the start today, like in tech.js (FUN)
 const LINE={ // simple drawings for what has no model of its own
   builder:'M4 20l8-8M10 6l4-3 7 7-3 4zM12 12l3 3',fins:'M8 3c0 5-4 8-4 14 0 3 6 3 6 0V3zM16 3c0 5 4 8 4 14 0 3-6 3-6 0V3z',
@@ -85,6 +85,7 @@ function gather(){
 function today(id,q){
   if(q.at)return q.at;
   if(id.startsWith('x:mine'))return today('mine',{});
+  if(id=='turbine'&&CRAFT.mode=='on')return'galleon'; // with the survival rules the sun comes first (tech.js, packOf)
   const P=TECH.PACKS,l=Object.keys(P).find(l=>P[l].opens.includes(id));
   if(TECH.LATER.includes(id))return SHELF;
   if(l)return l;

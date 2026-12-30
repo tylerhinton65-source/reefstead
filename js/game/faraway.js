@@ -205,13 +205,14 @@ function step(dt){
   const p=cam.position,less=closer();
   let made=0;
   shells(p,less);
-  if(bp)return;
-  if(old)sort();
+  // with a piece in hand the list stays as it was: plain rooms still turn real as you come closer, but none turns plain or is made
+  const held=!!bp;
+  if(old&&!held)sort();
   for(const e of L){
     const d=Math.hypot(p.x-e.x,p.y-e.y,p.z-e.z)-e.r,here=Math.abs(p.y-e.y-1.5)<2.6,
-      shut=/tall|port/.test(e.m.glass)&&!D.dry,near=shut||e.m.plan&&!here?HOME:here&&!e.m.plan?NEAR:ELSE,far=d>(coarse?Math.min(16,near):near)*less;
+      shut=/tall|port/.test(e.m.glass)&&!D.dry,near=shut||e.m.plan&&!here?HOME:here&&!e.m.plan?NEAR:ELSE,far=d>(coarse?Math.min(16,near):near)*less&&(!held||e.far);
     // one new shape at a time, and the real furniture stays until it is there
-    if(far&&!e.mesh&&d<SEEN*less&&!made++){e.mesh=join(e);e.full=e.mesh.geometry}
+    if(far&&!held&&!e.mesh&&d<SEEN*less&&!made++){e.mesh=join(e);e.full=e.mesh.geometry}
     e.far=far&&(!!e.mesh||d>(coarse?28:48)*less);
     if(e.mesh){
       e.mesh.visible=e.far&&d<SEEN*less;

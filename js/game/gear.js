@@ -15,7 +15,7 @@ const START=90;                                   // seconds of air in the first
 /* What a new game can build before that trip. Everything else in the build list waits, so people focus on the basics (Tyler, Dec 27 2026:
    "heavily restrict furniture and stuff out of the gate"). After it, only what js/game/tech.js locks is still locked. */
 const BASICS=new Set(('multi domeS domeM domeL roomS roomM roomL found hall turn ramp hatch bulkhead stairs ladder pano win solid '+
-  'turbine solar battery pylon oxygen filter tidefilter heater aid domeF farmdome fishfarm plotq plotsq bedgrow potgrow ftree seaplot ksink cksink twin bunk bunks locker table workbench kitchen foodbox lampf').split(' '));
+  'turbine solar battery pylon oxygen filter tidefilter heater aid domeF farmdome fishfarm trap plotq plotsq bedgrow potgrow ftree seaplot ksink cksink twin bunk bunks locker table workbench kitchen foodbox lampf').split(' '));
 const PEOPLE1=['pad','mine','depotS','depot'];    // these get a reason of their own
 const KELP={each:2,most:12,back:240,reach:4};     // lengths from one plant, how many you carry, seconds before it can be picked again
 const DARK='#26343a',STEEL='#aebbc0',PALE='#e9efe9',TEAL='#2f9fb0',CORAL='#ff7a4d';
@@ -82,8 +82,9 @@ function make(id){
   S.made.add(id);
   if(PONY.IDS.includes(id))PONY.n++; // it comes full
   LOOT.count();
-  SOUND.place();
-  say(`${q.n} made. ${q.txt}`);
+  const told=()=>say(`${q.n} made. ${q.txt}`);
+  if(MAKING.show(q.pic,told))toggle(false);
+  else{SOUND.place();told()}
   resHud();
   save();
   if(id=='tank')G.air=airMax();
@@ -95,9 +96,9 @@ const lackD=id=>G.dev?[]:RK.map((k,i)=>[LOOT.cost(id)[i]-G.res[k],k]).filter(a=>
 function design(id){
   if(!LOOT.whole(id)||lackD(id).length)return false;
   if(!G.dev)RK.forEach((k,i)=>G.res[k]-=LOOT.cost(id)[i]);
-  LOOT.make(id);
-  const q=LOOT.BP.find(b=>b.id==id);
-  say(`${q.name} made. ${q.txt}`);
+  const q=LOOT.BP.find(b=>b.id==id),told=()=>say(`${q.name} made. ${q.txt}`),seen=MAKING.show(id,told);
+  LOOT.make(id,seen);
+  if(seen)toggle(false);else told();
   resHud();
   if(id=='tank')G.air=airMax();
   draw();
