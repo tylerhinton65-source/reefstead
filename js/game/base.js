@@ -617,7 +617,7 @@ function walk(dt){
     if(wish.lengthSq()>1)wish.normalize();
     wish.multiplyScalar(v);
     D.v.y=0;
-    D.v.lerp(wish,1-Math.exp(-dt*11));
+    D.v.lerp(wish,footing(D.v,wish.x,wish.z,dt));
     if(!canStand(p.x,p.z,D.feet))unstick(p);
     const n=Math.max(1,Math.ceil(D.v.length()*dt/.08));
     for(let i=0;i<n;i++)for(const a of['x','z']){
