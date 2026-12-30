@@ -481,6 +481,27 @@ For players who don't want to decorate every corner. "Fill this room" is a butto
 ### Name signs (`js/game/signs.js`, `SIGNS`)
 A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens a card to write on as soon as it is placed (up to 20 letters, with a first idea taken from the furniture in the room). E writes on it again. The words are `name` on the piece, the optional tenth value of a piece in a save, and moving a sign keeps them. While you type, the text box keeps every key from the game.
 
+### Walls, floor and light (`js/game/paints.js`, `PAINTS`)
+
+Tyler, Dec 29 2026: "the more ways to make it yours is worth it". Every room can have its own walls (16 colors, 7 finishes), floor (16 colors, 8 finishes) and light (8 moods). Free, and changed whenever you like.
+
+- **Where:** "Walls, floor and light" is first on the shelf "Walls, floors, art" (piece `paint`, which opens the panel and places nothing), and a button on a room's own card. The panel is a `#card.paint` at the left edge, so you see the room change, and you can look and walk around with it open. "Same in every room" copies the look to all rooms, with undo; "As built" takes it away.
+- **Nothing changes by itself.** A room without `m.look` is drawn exactly as before. `look` is `{w,p,f,g,m}` with only what was picked, the last field of a room in the save. `clean` drops anything it doesn't know, so names may be added, but never renamed.
+- **How it is drawn:** `buildModule` makes the room as always, then `PAINTS.on(k,spec)` changes the colors and surface kinds of its corners before they go to the graphics card. It finds walls and floors by their color and kind: a new room must use the colors in `SHELL` and the usual kinds, or paint won't take. No more triangles or drawings than before. The finishes are tenths of the surface kind (`floorOf`, `wallOf` in `graphics.js`), so no effect is added.
+- **Light** is a color the room's lamplight is multiplied by, for everything in the room's box (`uMoods`, the six closest rooms with a mood). The lights that follow the player get the same color (`PAINTS.tone`). No lights are added.
+- `roomAgain(m)` in `base.js` builds one room again. Many rooms at once go through a queue, a few ms a frame.
+
+### Small things and shelves to fill (`js/trinkets.js` models, `TRINKETS`; `js/game/tabletop.js` placing, `TABLETOP`)
+
+37 small things (`small:1`) and 7 empty shelves and tables, on the shelf "Small things".
+
+- **Placing:** a small thing goes on the first flat top you look at: a table, a shelf of a bookcase, a wall shelf, a window sill, or the floor. Looking at the front of a shelf counts as its top. It says so when there is no room, when the next shelf is too low, or at the edge.
+- **On a table** it is an ordinary item with a height of its own. `riders(q)` works out what stands on a piece: those move and turn along with it, and come back to you when it is taken apart (undo brings all of it back).
+- Taking or looking at a small thing beats the furniture under it (`over`).
+- They have no shadows, are not drawn beyond 16 m, are not in the far city and never in anybody's way.
+- A new one: `add(id, name, width, depth, height, price, line, model)` in its list, standing on y = 0, under about 3,000 triangles.
+- Like other furniture they stay out of a new game's lists until the first big trip.
+
 ## Hot vents (`js/vents.js` shapes, `js/game/vents.js` lava, smoke and rules, `SMOKERS`)
 - `VENTS` in `core.js` says where they are. Three looks are shared by all of them; only the hot ground is made for each vent, because it follows the sand. What lies loose round the chimneys (`lay` in `vents.js`) goes down to the sand for each vent (`settle`), or it floats where the ground slopes.
 - **Mostly rock, a little lava** (Tyler, Dec 28 2026). The ground is plates of cooled stone, and only a few cracks close to the chimneys glow. Loose stones lie on it (`stone`), and the tube worms and mussels sit on the cold rim.
