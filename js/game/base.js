@@ -67,6 +67,7 @@ Object.assign(COST,{
   batbig:[28,16,14],
   pylon:[3,0,1],
   ...FURNITURE.COST,
+  ...TRINKETS.COST,
   ...VENUES.COST,
   ...YARD.COST,
   ...MONUMENTKIT.COST
@@ -84,6 +85,7 @@ const TABS={
   farm:['Life support','oxygen','filter','domeF','farmdome','bigdome','plotq','plotsq','bedgrow','potgrow','ftree','seaplot'],
   ...VENUES.TABS,
   ...FURNITURE.TABS,
+  ...TRINKETS.TABS,
   ...YARD.TABS,
   ...MONUMENTKIT.TABS,
   mine:['Mining','mine','silker'],
@@ -184,6 +186,7 @@ function specOf(m){
     l:m.l,
     ...(SKYP(m.t)?SKY.spec(m):{}),
     ...(BRIDGE.is(m)?{run:BRIDGE.run(m)}:{}),
+    ...(m.look?{look:m.look}:{}),
     cells:cellsOf(m).map(([i,k])=>{
       const up=at3(i,k,m.l+1,m.y0);
       return{
@@ -197,6 +200,29 @@ function specOf(m){
       }
     })
   }
+}
+// one room, built again if anything about it changed
+function roomAgain(m){
+  const s=specOf(m),j=JSON.stringify(s);
+  if(j==m.j)return;
+  m.j=j;
+  if(m.g){scene.remove(m.g);freeB(m.B)}
+  const k=buildModule(s);
+  PAINTS.on(k,s);
+  m.posts=k.posts;
+  m.B=kitB(k);
+  m.g=panes(build(m.B));
+  const[w,d]=dims(m.t,m.r);
+  for(const[leaves,y]of[[m.B.pl,m.B.soil],[m.B.pl2,m.B.soil2]])if(leaves){ // what grows on a terrace or a balcony, only up close
+    const q=new T.Mesh(leaves,OUTSIDE.leaf);
+    q.position.y=y;
+    q.receiveShadow=true;
+    q.userData.fine=1;
+    q.userData.wide=Math.max(w,d)*CE/2; // they stand at the edge, not in the middle
+    m.g.add(q)
+  }
+  m.g.position.set((m.i+(w-1)/2)*CE,m.y0+m.l*LV,(m.k+(d-1)/2)*CE);
+  scene.add(m.g)
 }
 function refreshBase(){
   FARAWAY.stale();
@@ -219,27 +245,7 @@ function refreshBase(){
   LEVEL.stale();
   FIX.stale();
   WAYS.stale();
-  for(const m of base.m){
-    const s=specOf(m),j=JSON.stringify(s);
-    if(j==m.j)continue;
-    m.j=j;
-    if(m.g){scene.remove(m.g);freeB(m.B)}
-    const k=buildModule(s);
-    m.posts=k.posts;
-    m.B=kitB(k);
-    m.g=panes(build(m.B));
-    const[w,d]=dims(m.t,m.r);
-    for(const[leaves,y]of[[m.B.pl,m.B.soil],[m.B.pl2,m.B.soil2]])if(leaves){ // what grows on a terrace or a balcony, only up close
-      const q=new T.Mesh(leaves,OUTSIDE.leaf);
-      q.position.y=y;
-      q.receiveShadow=true;
-      q.userData.fine=1;
-      q.userData.wide=Math.max(w,d)*CE/2; // they stand at the edge, not in the middle
-      m.g.add(q)
-    }
-    m.g.position.set((m.i+(w-1)/2)*CE,m.y0+m.l*LV,(m.k+(d-1)/2)*CE);
-    scene.add(m.g)
-  }
+  base.m.forEach(roomAgain);
   for(const f of base.f){
     const e=[0,1,2,3].map(d=>{const n=fm.get((f.i+DX[d])+','+(f.k+DZ[d]));return!!n&&Math.abs(n.y0-f.y0)<.05}),len=LEVEL.legs(f.i,f.k,f.y0),j=e.join()+len;
     if(j==f.j)continue;
@@ -276,6 +282,7 @@ function itemG(t){
   SHOWS.fit(t,g);
   OUTSIDE.fit(t,g);
   if(ITEMS[t].fit)ITEMS[t].fit(g);
+  if(ITEMS[t].small)g.traverse(o=>{o.castShadow=false}); // dozens of them, and nobody misses it
   return panes(g)
 }
 // what grows in a plot, all of it or only the plant at place `one`, around where that stands. Four plants of a kind take turns
@@ -512,7 +519,7 @@ function look3(reach){
       const d=ITEMS[q.t];
       if(d.flat&&t<reach&&!D.dry)continue;
       const Y=y-q.y;
-      if(d.wall?Math.hypot(x-q.x,z-q.z)<.6&&Math.abs(Y)<.45:Y>-.02&&Y<Math.max(.08,q.t=='stairs'?3.4:q.t=='ladder'?4.7:d.h)&&(q.t=='stairs'?Math.hypot(x-q.x,z-q.z)<.35:inRect(q,x,z,q.t=='ladder'?.1:0)))return{it:q,t}
+      if(d.wall?Math.hypot(x-q.x,z-q.z)<.6&&Math.abs(Y)<.45:Y>-.02&&Y<Math.max(.08,q.t=='stairs'?3.4:q.t=='ladder'?4.7:d.h)&&(q.t=='stairs'?Math.hypot(x-q.x,z-q.z)<.35:inRect(q,x,z,q.t=='ladder'?.1:0)))return D.dry&&TABLETOP.over(q,t)||{it:q,t}
     }
     const c=cellAt(x,y,z);
     if(c&&RAMP(c.m.t)){
@@ -722,13 +729,12 @@ function itemCard(q){
   card(d.n,p,A)
 }
 function takeItem(q){
-  const n=ITEMS[q.t].n;
+  const n=ITEMS[q.t].n,on=TABLETOP.riders(q);
   if(q.s)FARMING.empty(q);
-  dropItem(q);
-  refund(q.t);
+  for(const o of[q,...on]){dropItem(o);refund(o.t)}
   closeCard();
   save();
-  say(n+' taken apart',()=>{pay(q.t,1);addItem(q);save()});
+  say(n+(on.length?` and ${on.length>1?on.length+' things':'the thing'} on it`:'')+' taken apart',()=>{for(const o of[q,...on]){pay(o.t,1);addItem(o)}save()});
   lock()
 }
 function dropFound(f){
@@ -753,6 +759,7 @@ function modCard(q){
   if(SKYP(m.t)&&!SKYP(m.t).solo)A.push(['Fill this floor',()=>{closeCard();SKY.themes(m)},'go']);
   if(SKY.stacks(m.t))A.push(['Windows',()=>{closeCard();SKY.windows(m)},'go']);
   if(FURNISH.fits(m)&&!TECH.no('auto'))A.push(['Fill this room',()=>FURNISH.open(m),'go']);
+  if(D.dry&&!TECH.no('paint'))A.push(['Walls, floor and light',()=>PAINTS.show(),'go']);
   A.push(['Lower',()=>FIX.raise(m,-1)],['Raise',()=>FIX.raise(m,1)],['Move',()=>FIX.move({m})],['Take apart',()=>dropModule(m),'bad'],['Close',()=>{closeCard();lock()}]);
   card(PIECES[m.t].n,q.wall&&WALLS[q.e]?'Swap this wall, move this piece with everything in it, or raise and lower the whole base.':'Raise and lower move the whole base.',A)
 }
@@ -858,6 +865,7 @@ function ghostTo(b){
 }
 function beginPart(t,from){
   if(t=='auto')return FURNISH.open();
+  if(t=='paint')return PAINTS.show();
   if(!from&&TECH.no(t))return say(TECH.no(t));
   select(null);
   cancel();
@@ -865,7 +873,11 @@ function beginPart(t,from){
   const q=from;
   const mod=q&&PIECES[t]?q:null; // moving a whole room: its own shape is the ghost, so you see where the hatch will be
   bp={t,from,mod,r:mod&&!RAMP(t)?mod.r:t=='quay'?QUAY.facing():0,g:mod&&!HALL(t)&&!RAMP(t)?holo(build(mod.B)):ghostOf(t),bad:'Aim where you want it'};
-  if(q){q.g.visible=false;if(mod)for(const o of roomItems(mod))o.g.visible=false}
+  if(q){
+    q.g.visible=false;
+    if(!mod)bp.on=TABLETOP.riders(q); // what stands on it comes along
+    for(const o of mod?roomItems(mod):bp.on)o.g.visible=false
+  }
   scene.add(bp.g);
   D.menu=false;
   diveUI();
@@ -879,6 +891,7 @@ function endPart(){
   if(!bp)return;
   scene.remove(bp.g);
   if(bp.from)bp.from.g.visible=true;
+  if(bp.on)for(const o of bp.on)o.g.visible=true;
   if(bp.mod)for(const o of roomItems(bp.mod))o.g.visible=true;
   bp=null
 }
@@ -1069,6 +1082,7 @@ function aimPart(){
 }
 function aimItem(b,I,q){
   if(I.gate)return LEAKS.aim(b);
+  if(I.small)return TABLETOP.aim(b,I);
   const p=cam.position,no=m=>{b.g.visible=false;return m};
   if(I.wall){
     if(!q||!q.wall||!D.dry)return no('Aim at a solid wall inside');
@@ -1223,7 +1237,7 @@ function aimItem(b,I,q){
     }
     const P=pts(me);
     for(const o of base.it){
-      if(o==b.from||Math.abs(o.y-y)>1||ITEMS[o.t].wall)continue;
+      if(o==b.from||Math.abs(o.y-y)>1||ITEMS[o.t].wall||ITEMS[o.t].small)continue;
       const d=ITEMS[o.t];
       if(!!d.flat!=!!I.flat&&!o.link)continue;
       if(o.link&&I.flat&&o.t=='ladder')continue;
@@ -1318,6 +1332,7 @@ function placePart(){
     if(from&&from.name)q.name=from.name;
     if(from){from.g.visible=true;dropItem(from);b.from=null}else pay(t,1);
     addItem(q);
+    if(from&&b.on)TABLETOP.follow(b.on,from,q);
     if(q.out){tidyDecor();ores.draw()}
     save();
     if(from){GUIDE.note('moved');cancel();lock();return}
@@ -1349,6 +1364,7 @@ function baseStep(dt,t){
   KEEPSAKES.step(dt);
   SHOWS.step(t);
   FURNISH.step(dt);
+  PAINTS.step(dt);
   OUTSIDE.step(dt);
   SKY.step(dt);
   JOINS.step();
@@ -1363,7 +1379,7 @@ function baseStep(dt,t){
     if(q.t!='oxygen'&&!ITEMS[q.t].stop||POWER.on(q))for(const[m,f]of q.g.userData.an)f(m,t);
     const d=p.distanceTo(q.g.position);
     // furniture leaves out its small parts sooner than things in the sea, and is not drawn at all from far off
-    const far=FARAWAY.away(q)||!q.out&&d>(ITEMS[q.t].seen?400:coarse?28:48)*less,fine=!far&&d<(coarse?7:q.out?22:14)*less;
+    const far=FARAWAY.away(q)||!q.out&&d>(ITEMS[q.t].seen?400:ITEMS[q.t].small?TABLETOP.SHOWN*(coarse?.6:1):coarse?28:48)*less,fine=!far&&d<(coarse?7:q.out?22:14)*less;
     if(q.far!=far||q.fine!=fine){
       q.far=far;
       q.fine=fine;
@@ -1381,7 +1397,7 @@ function baseStep(dt,t){
   U.uHome.value=mix(U.uHome.value,D.in||D.sub?0:D.dry&&D.on?.1:mix(1,.16,day),Math.min(1,dt*6))
 }
 const dumpBase=()=>({
-  m:base.m.map(m=>[m.t,m.i,m.k,m.l,+m.y0.toFixed(3),m.r,{...m.w},...(m.use||m.plan||m.glass?[m.use||0]:[]),...(m.plan||m.glass?[m.plan||0]:[]),...(m.glass?[m.glass]:[])]),
+  m:base.m.map(m=>[m.t,m.i,m.k,m.l,+m.y0.toFixed(3),m.r,{...m.w},...(m.use||m.plan||m.glass||m.look?[m.use||0]:[]),...(m.plan||m.glass||m.look?[m.plan||0]:[]),...(m.glass||m.look?[m.glass||0]:[]),...(m.look?[m.look]:[])]),
   f:base.f.map(f=>[f.i,f.k,+f.y0.toFixed(3)]),
   it:base.it.map(q=>[q.t,+q.x.toFixed(3),+q.y.toFixed(3),+q.z.toFixed(3),+q.r.toFixed(4),FARMING.keep(q),Math.round(q.age||0),q.out||0,q.link?[q.i,q.k,q.l,+q.y0.toFixed(3),q.d??0]:0,...(q.name?[q.name]:[])]),
   food:base.food
@@ -1399,7 +1415,7 @@ function loadBase(s,walls){ // walls: a save from before large domes came with t
   D.sit=D.climb=D.card=null;
   if(s){
     base.food=s.food||0;
-    base.m=(s.m||[]).filter(a=>PIECES[a[0]]).map(([t,i,k,l,y0,r,w,use,plan,glass])=>({t,i,k,l,y0,r,w:w||{},...(use?{use}:{}),...(plan&&HOMES.may(t,plan)?{plan}:{}),...(SKYP(t)&&SKY.GLASS[glass]?{glass}:{})}));
+    base.m=(s.m||[]).filter(a=>PIECES[a[0]]).map(([t,i,k,l,y0,r,w,use,plan,glass,look])=>({t,i,k,l,y0,r,w:w||{},...(use?{use}:{}),...(plan&&HOMES.may(t,plan)?{plan}:{}),...(SKYP(t)&&SKY.GLASS[glass]?{glass}:{}),...(PAINTS.clean(look)?{look:PAINTS.clean(look)}:{})}));
     base.f=(s.f||[]).map(([i,k,y0])=>({i,k,y0}))
   }
   if(walls)ROUND.walled();
@@ -1442,7 +1458,7 @@ function drawParts(){
     s.textContent=PN(k);
     b.append(i,s);
     const shut=TECH.no(k);
-    b.className=shut?'':k=='auto'?'big':bp&&bp.t==k||hold&&hold.t==k?'on':GUIDE.wants(k)?'want':'';
+    b.className=shut?'':k=='auto'||k=='paint'?'big':bp&&bp.t==k||hold&&hold.t==k?'on':GUIDE.wants(k)?'want':'';
     if(shut)LOCKS.mark(b,k);
     else if(NEEDS.has(k)){const c=document.createElement('div');c.className='cost';c.textContent='Made';b.append(c)}
     else if(G.story){
@@ -1464,7 +1480,7 @@ function drawParts(){
     b.dataset.k=k;
     b.setAttribute('aria-label',PN(k)+(shut?', locked':k=='auto'?', you pay for each piece':G.story?', costs '+[...RK.map((q,j)=>COST[k][j]+' '+q),HAUL.words(k)].filter(Boolean).join(', '):''));
     b.onclick=()=>pickPiece(k);
-    if(!shut&&k!='auto')b.append(CATALOG.starOf(k));
+    if(!shut&&k!='auto'&&k!='paint')b.append(CATALOG.starOf(k));
     return b
   };
   // one short list below the other, each under its own heading
