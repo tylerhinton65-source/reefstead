@@ -8,6 +8,9 @@ const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 /* How the fingers lie. f: how far each joint is bent from straight ahead, in degrees, first finger first; w: how far they spread.
    t: where the three parts of the thumb point: to its own side, towards the palm, ahead */
 const HOLDS={
+  // under water: easy, long fingers, and closed round a bar
+  swim:{f:[[-3,7,6],[-2,7,6],[-1,8,7],[2,9,8]],w:[5,1,-3,-9],t:[[.8,.25,.55],[.55,.15,.82],[.4,.05,.91]]},
+  bar:{f:[[56,84,46],[58,86,46],[60,86,46],[62,82,44]],w:[2,0,-2,-4],t:[[.4,.62,.66],[-.2,.62,.76],[-.72,.12,.68]]},
   bat:{f:[[-4,12,20],[-4,14,22],[-3,14,24],[-1,16,24]],w:[4,0,-3,-6],t:[[.2,.95,.3],[-.2,.74,.64],[-.3,-.12,.94]]},
   grip:{f:[[30,52,66],[32,56,70],[34,58,72],[36,60,72]],w:[3,0,-3,-6],t:[[.62,.5,.6],[.12,.42,.9],[-.12,.2,.97]]},
   desk:{f:[[8,22,20],[7,20,20],[8,22,22],[10,26,24]],w:[7,1,-5,-11],t:[[.6,.62,.5],[.25,.6,.76],[.05,.35,.94]]},
@@ -24,11 +27,12 @@ function frame(m,p,to,up){
   return m.makeBasis(X,Y,Z).setPosition(p)
 }
 // a skin of its own from the parts of the person that hang on `names`. names[n]: how to share a corner of bone n out: (place, weight) => [[bone, weight]...]
-function cut(rig,names,root,count,tint,size,more){
+function cut(rig,names,root,count,tint,size,more,skip){
   const from=rig.body.geometry,P=from.attributes.position,I=from.attributes.skinIndex,Wt=from.attributes.skinWeight,bones=rig.body.skeleton.bones,keep=new Map,index=[];
   const grp=from.groups[1],ix=from.index,mine=i=>{let s=0;for(let j=0;j<4;j++)if(names[bones[I.getComponent(i,j)].name])s+=Wt.getComponent(i,j);return s};
   for(let t=grp.start;t<grp.start+grp.count;t+=3){
     const v=[ix.getX(t),ix.getX(t+1),ix.getX(t+2)];
+    if(skip&&v.some(skip))continue;
     if(v.every(i=>mine(i)>.45||more&&more(A.fromBufferAttribute(P,i))))for(const i of v){if(!keep.has(i))keep.set(i,keep.size);index.push(keep.get(i))}
   }
   const n=keep.size,g=new T.BufferGeometry,si=new Uint16Array(n*4),sw=new Float32Array(n*4),col=new Float32Array(n*3),p=V(),c=new T.Color;
@@ -86,7 +90,7 @@ function middle(root,end,bend,a,b){
 
 /* ---- an arm ---- side 1 is your left. Bones: 0 upper arm, 1 to 3 the forearm, which twists with the hand, 4 the hand, 5 and on the fingers */
 const MORE=.15,JOINTS=[[1,11,12],[2,21,22],[3,31,32],[4,41,42],[0,'01','02']];
-function arm(rig,side){
+function arm(rig,side,own){
   const e=side>0?'L_':'R_',at=n=>spot(rig,e+n,1),S=at('UpperArm'),L=at('Forearm'),H=at('Hand'),fore=V().subVectors(H,L),len=fore.length();
   rig.g.updateMatrixWorld(true);
   const names={UpperArm:(p,k)=>[[0,k]],Hand:(p,k)=>[[4,k]],Forearm:(p,k)=>{
@@ -96,7 +100,13 @@ function arm(rig,side){
   JOINTS.forEach((q,i)=>q.forEach((n,j)=>names['Finger'+n]=(p,k)=>[[5+i*3+j,k]]));
   for(const n in names){names[e+n]=names[n];delete names[n]}
   // white shirt, not Jerry's blue one, and somewhat younger hands
-  const o=cut(rig,names,0,20,(c,p,hand)=>hand>.5?c.setRGB(1.02,.98,.96):c.setRGB(1.42,1.16,.98),1,p=>p.x*side>.165&&p.y>1.33); // with the whole shoulder, so it never looks hollow
+  const o=cut(rig,names,0,20,(c,p,hand)=>hand>.5?c.setRGB(1.02,.98,.96):c.setRGB(1.42,1.16,.98),1,p=>p.x*side>.165&&p.y>1.33,own&&(i=>{ // Jerry's own hand stays behind when there is a better one
+    const q=rig.body.geometry.attributes;
+    let k=0;
+    if(A.fromBufferAttribute(q.position,i).sub(L).dot(fore)/len/len>.78)return true; // the new cuff begins here
+    for(let e=0;e<4;e++)if(/Hand|Finger/.test(rig.body.skeleton.bones[q.skinIndex.getComponent(i,e)].name))k+=q.skinWeight.getComponent(i,e);
+    return k>.6
+  })); // with the whole shoulder, so it never looks hollow
   // a longer sleeve above the elbow, so that its open end stays behind you
   const PS=o.skin.geometry.attributes.position,back1=V().subVectors(S,L),long=back1.length();
   back1.normalize();
@@ -129,8 +139,9 @@ function arm(rig,side){
   aim(HOLDS.flat,now);
   aim(HOLDS.flat,goal);
   let name='flat';
-  o.hold=n=>{if(n!=name){name=n;aim(HOLDS[n],goal)}};
-  o.squeeze=k=>{for(let i=0;i<5;i++)for(let j=0;j<3;j++)now[i][j].slerp(goal[i][j],k)};
+  if(own)o.add(own);
+  o.hold=n=>{if(own)own.hold(n);if(n!=name){name=n;aim(HOLDS[n],goal)}};
+  o.squeeze=k=>{if(own)own.squeeze(k);for(let i=0;i<5;i++)for(let j=0;j<3;j++)now[i][j].slerp(goal[i][j],k)};
   // the arm, as modelled
   middle(S,H,V(0,0,-1),S.distanceTo(L),len);
   D.subVectors(L,S).addScaledVector(W.subVectors(H,S).normalize(),-A.subVectors(L,S).dot(W)).normalize();
@@ -144,7 +155,9 @@ function arm(rig,side){
     f.subVectors(W,E);
     const near=o.bones[1],last=o.bones[3],half=o.bones[2];
     set(near,frame(M,E,f,D).multiply(G0));
-    set(last,frame(M,E,f,turned(q,f)).multiply(G1));
+    frame(M,E,f,turned(q,f));
+    if(own)own.place(W,q,r.setFromRotationMatrix(M));
+    set(last,M.multiply(G1));
     half.quaternion.copy(near.quaternion).slerp(last.quaternion,.5);
     half.position.copy(L).applyQuaternion(half.quaternion).negate().add(E);
     set(o.bones[4],M.compose(W,q,one).multiply(Fi));

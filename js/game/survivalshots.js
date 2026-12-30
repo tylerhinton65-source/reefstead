@@ -127,6 +127,7 @@ SHOTS.LIST.push({...NEW,name:'A home full of what keeps you alive',sec:6,async s
 // through your own eyes: a dark sea, your lamp, and the lights of home
 SHOTS.LIST.push({...NEW,name:'A cold night swim to the lights of home',hands:true,sec:6,async set(){
   home(NIGHT9);
+  HANDS.wear(2); // gloves, for cold water. film() in shots.js takes them off again
   this.a=new T.Vector3(-36,floor+4.4,61);
   this.to=new T.Vector3(-24,floor+3.4,14);
   this.go=()=>{
@@ -138,6 +139,7 @@ SHOTS.LIST.push({...NEW,name:'A cold night swim to the lights of home',hands:tru
   D.p.copy(this.a);
   this.go();
   await settle(8,()=>{WEATHER.film(.6,.55);D.p.copy(this.a)});
+  for(let n=0;n<100&&HANDKIT.get()!=1;n++)await new Promise(r=>setTimeout(r,100)); // they are a file of their own
   TOOLBAR.use('none')
 },each(t){
   hold(NIGHT9);

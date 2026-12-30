@@ -799,5 +799,6 @@ function away(){for(const id in all){const a=all[id];if(a.ready&&!a.H.suit&&SEX[
 return{SUITED,gone,
   // is a file, or a picture in one, still on its way?
   get busy(){return Object.keys(src).some(n=>!src[n].bad&&(n=='moves'?!clips:!(all[n]&&(all[n].ready||all[n].bad))))},
+  paint,picture,bytes,
   dome:id=>DOME[all[id].sex],get,rig,pose,got,moves,spare,away,place,depth,dress,wear,follow}
 })();
