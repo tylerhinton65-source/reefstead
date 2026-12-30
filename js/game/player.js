@@ -85,8 +85,13 @@ function scootBody(k){
 const scoot=(()=>{
   const k=new Kit;
   scootBody(k);
-  ARMS.mk(k);
-  const g=new T.Group,m=new T.Mesh(k.geo(),mHull);
+  const own=new Kit; // your arms, apart: js/game/hands.js has better ones a moment later
+  ARMS.mk(own);
+  const g=new T.Group,m=new T.Mesh(k.geo(),mHull),arms=new T.Mesh(own.geo(),mHull);
+  arms.frustumCulled=false;
+  m.add(arms);
+  g.userData.m=m;
+  g.userData.arms=arms;
   m.rotation.y=PI;
   g.add(m);
   const f=new Kit;
