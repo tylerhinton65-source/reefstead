@@ -213,7 +213,7 @@ function walk(dt){
   if(wish.lengthSq()>1)wish.normalize();
   wish.multiplyScalar(kk('ShiftLeft','ShiftRight')?3.8:2.5);
   D.v.y=0;
-  D.v.lerp(wish,1-Math.exp(-dt*11));
+  D.v.lerp(wish,footing(D.v,wish.x,wish.z,dt));
   if(BOAT.floor(me.x,me.z,me.f)==null)wake();
   const n=Math.max(1,Math.ceil(D.v.length()*dt/.04));
   for(let i=0;i<n;i++)for(const q of['x','z']){
