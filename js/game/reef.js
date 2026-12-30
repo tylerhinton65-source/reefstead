@@ -103,7 +103,7 @@ const sandPatch=(x,z)=>{
   for(const o of ores.L)if(o.k=='sand'&&!o.wild)v*=ss(1.1,2.4,Math.hypot(o.x-x,o.z-z)/o.s);
   return v
 };
-function bakeGround(){const{n,d,half,tex}=ground2,F=T.DataUtils.toHalfFloat;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=(j*n+i)*2,x=(i/(n-1)-.5)*320,z=(j/(n-1)-.5)*320,y=d[q];let v=WILDS.homeGrass(x,z,y);v=WILDS.grass(x,z,y,v)*PLACES.bare(x,z)*DEPOSITS.bare(x,z);if(v>0)v*=sandPatch(x,z);for(const b of city.b){const r=TYPES[b.t].r;v*=ss(r*.5,r+1,Math.hypot(x-b.x,z-b.z))}for(const b of feetL)v*=b.sq?ss(1.5,2,offCell(b.x,b.z,x,z)):ss(b.r*.86,b.r*.86+.5,Math.hypot(x-b.x,z-b.z));if(CAMP.taken(x,z,2))v*=ss(2.8,3.8,Math.hypot(x-CAMP.b.x,z-CAMP.b.z));half[q]=F(y);half[q+1]=F(v)}tex.needsUpdate=true}
+function bakeGround(){const{n,d,half,tex}=ground2,F=T.DataUtils.toHalfFloat;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=(j*n+i)*2,x=(i/(n-1)-.5)*320,z=(j/(n-1)-.5)*320,y=d[q];let v=WILDS.homeGrass(x,z,y);v=WILDS.grass(x,z,y,v)*PLACES.bare(x,z)*DEPOSITS.bare(x,z);if(v>0)v*=sandPatch(x,z);for(const b of city.b){const r=TYPES[b.t].r;v*=ss(r*.5,r+1,Math.hypot(x-b.x,z-b.z))}for(const b of feetL)if(!DECKS.clear(b,y+1.8))v*=b.sq?ss(1.5,2,offCell(b.x,b.z,x,z)):ss(b.r*.86,b.r*.86+.5,Math.hypot(x-b.x,z-b.z));if(CAMP.taken(x,z,2))v*=ss(2.8,3.8,Math.hypot(x-CAMP.b.x,z-CAMP.b.z));half[q]=F(y);half[q+1]=F(v)}tex.needsUpdate=true}
 /* Grass, ferns and shells are thousands of small copies that follow you. They are sorted into square patches, tied to
    places on the sea floor, and only patches that are in view and have something growing on them are drawn.
    side: how many patches along each edge. all: also draw where no grass grows. */
@@ -177,6 +177,8 @@ const ferns=(()=>{const p=[],nn=[],c=[],mk=[],uv=[],tri=(...v)=>{for(const[x,y,z
  const g=new T.BufferGeometry,f=(k,a,z)=>g.setAttribute(k,new T.Float32BufferAttribute(a,z));f('position',p,3);f('normal',nn,3);f('color',c,3);f('mk',mk,3);f('uv',uv,2);return carpet(g,mFern,coarse?260:900,coarse?24:38,4)})();
 const shells=(()=>{const k=new Kit;const st=new T.IcosahedronGeometry(.09,1);st.scale(1,.55,.8);k.add(st,'#a59a86',0,k.m(0,.02,0),8);k.add(new T.SphereGeometry(.05,7,5),'#cfc3ab',0,k.m(.3,.015,.12,0,0,0,1.2,.5,1),8);k.add(new T.SphereGeometry(.075,9,5,0,PI*2,0,PI/2),'#f0c9b4',0,k.m(-.24,.0,.22,0,.6,0,1,.45,1.15),0);k.add(new T.ConeGeometry(.035,.16,8),'#e9dcc4',0,k.m(-.1,.03,-.3,PI/2-.2,1.1),0);return carpet(k.geo(),mShell,coarse?700:2200,coarse?20:26,3,true)})();
 let farGrass=null; // set by pasture.js
+// how high something in the reef reaches
+const topOf=(d,q)=>{const g=d.im.geometry;if(!g.boundingBox)g.computeBoundingBox();return q.m?1e9:q.y+g.boundingBox.max.y*q.s};
 function tidyDecor(){
   bakeGround();
   WILDS.tidy();
@@ -188,7 +190,7 @@ function tidyDecor(){
         ||!d.ore&&DEPOSITS.at(o.x,o.z,-.5)
         ||!d.ore&&!d.rock&&VENTS.some(v=>Math.hypot(v.x-o.x,v.z-o.z)<5.6+(q.host?0:o.s*.6)) // nothing grows on a hot vent
         ||[...city.b,...PLACES.sites].some(b=>Math.hypot(b.x-o.x,b.z-o.z)<TYPES[b.t].r+o.s*.9)
-        ||feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r+o.s*.9)||CAMP.taken(o.x,o.z,o.s*.8);
+        ||feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r+o.s*.9&&!DECKS.clear(b,topOf(d,q),o.x,o.z,o.s))||CAMP.taken(o.x,o.z,o.s*.8);
       if(q.m)O.matrix.copy(q.m);
       else{
         O.position.set(o.x,o.y-.15,o.z);

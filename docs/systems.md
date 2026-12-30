@@ -595,6 +595,13 @@ Tyler, Dec 29 2026: "the more ways to make it yours is worth it". Every room can
 - Buildings are light gray (`HUL` in `models.js`); vehicles and furniture keep the brighter white.
 - **Light indoors:** `uRoom` in the shader lights everything dry while you are inside, more at night, so it needs no extra lamps. Rooms without power use `mDark` and stay dark.
 
+### Platforms on legs (`js/platforms.js` models, `DECKKIT`; `js/game/platforms.js` rules, `DECKS`)
+**Switched off** until Tyler has seen them (Dec 30 2026): `ON` in `js/game/platforms.js`. On, the build list has a small, a normal and a large platform (`deckS deckM deckL`, 1, 2 and 3 squares wide) in place of the plain foundation. `DECKS.turn(true)` does it while playing, for tests.
+- A platform is saved as single squares in `base.f`, `[i, k, y0, s, n]`: `s` its width, `n` which platform. Old foundations have no `s` and keep their look. So heights, legs and what stands on it work as for a foundation, and `DECKS.group` finds the rest of it: it goes away in one go.
+- **Fitting** (`DECKS.aim`): with a platform in hand, pointing at a deck puts it past the nearest edge, in line. A room goes on top, inside the edges of that platform. Squares that touch at the same height grow into one deck, with a rim and round corners only where it ends, and no rim beside a room.
+- One column per square, down to the sand (`foot`). Coral and grass stay under a deck that is high enough for them (`DECKS.over`, `DECKS.clear`).
+- Claude's picks: 3 iron and 1 sand a square, the look, the names.
+
 ## Towers, the grand dome and the elevator (`js/skyline.js` and `js/spires.js` models, `js/game/skyline.js` rules, `SKY`)
 - **Terrace beds** are planted by `js/planting.js`: light cousins of the reef's corals and sea plants, about 350 triangles for each stretch of bed, in one mesh a floor (`B.pl`) that sways and only shows up close. Phones get about half.
 - The look for new buildings: smooth and futuristic, pearl white, big glass, thin light lines, wood floors and plants. Everything can be walked in.
