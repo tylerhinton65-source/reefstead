@@ -104,8 +104,9 @@ function make(id){
   S.made.add(id);
   if(PONY.IDS.includes(id))PONY.n++; // it comes full
   LOOT.count();
-  SOUND.place();
-  say(`${q.n} made. ${q.txt}`);
+  const told=()=>say(`${q.n} made. ${q.txt}`);
+  if(MAKING.show(q.pic,told))toggle(false);
+  else{SOUND.place();told()}
   resHud();
   save();
   if(id=='tank')G.air=airMax();
@@ -117,9 +118,9 @@ const lackD=id=>G.dev?[]:RK.map((k,i)=>[LOOT.cost(id)[i]-G.res[k],k]).filter(a=>
 function design(id){
   if(!LOOT.whole(id)||lackD(id).length)return false;
   if(!G.dev)RK.forEach((k,i)=>G.res[k]-=LOOT.cost(id)[i]);
-  LOOT.make(id);
-  const q=LOOT.BP.find(b=>b.id==id);
-  say(`${q.name} made. ${q.txt}`);
+  const q=LOOT.BP.find(b=>b.id==id),told=()=>say(`${q.name} made. ${q.txt}`),seen=MAKING.show(id,told);
+  LOOT.make(id,seen);
+  if(seen)toggle(false);else told();
   resHud();
   if(id=='tank')G.air=airMax();
   draw();
