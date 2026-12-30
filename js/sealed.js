@@ -1,18 +1,23 @@
 /* The sealed door under the temple of Atlantis: a forecourt behind the hall, down a wide stair, and a great round door with five empty
    slots. Load after masonry.js, before wilds.js. One global: SEALED. js/game/sealed.js lets it hum.
-   Tyler, Dec 29 2026: a sealed door with five slots, one for the humming artifact of each landmark. It stays shut for now.
+   Tyler, Dec 29 2026: a sealed door with five slots, one for the humming artifact of each landmark. It opens in dev mode only: wheel, bolts
+   and frame are pieces of their own, so js/game/sealed.js can move them. SEALED.open: nothing is in the way any more.
    Space of its own: as the city's, but turned round, so +z runs from the hall down to the door. ATLANTIS.GATE says how big it is. */
 const SEALED=(()=>{
 const K=ATLANTIS.kit,M=MASONRY,{T,PI,TAU,S,C,hash,STONE,PALE,DARK,GOLD,AQUA,EMBER,frame,within,block,note,hewn,sweep,archWall,put,blk,column,lamp,light,glowRing,brazier,mural,stairs,tilt,shard}=K;
 const G=ATLANTIS.GATE,HY=ATLANTIS.PLAN.t1[1],F=frame(0,0,0,PI),AT=[0,9.7,G.z1],R=5.6;
 // the five slots, the first on top. Each is a spot on the door: how far to the side, how high
 const SLOTS=[0,1,2,3,4].map(i=>[S(i/5*TAU)*3.2,C(i/5*TAU)*3.2]);
-const NIGHT='#17394f';
+const NIGHT='#17394f',BOLTS=[0,1,2,3,4].map(i=>PI-i/5*TAU+PI/5);
+let ajar=false;
+// the ring in the wall that the door sits in. It stays where it is
+const rim=(k,low)=>put(k,sweep([[6.35,0],[6.35,.62],[6.2,.8],[5.75,.8],[5.6,.66],[5.6,.05]],0,TAU,low?40:120),PALE,47);
+// a heavy bolt between two slots, out of the door into the wall
+const bolt=(k,b,low)=>k.at(S(b)*5.55,0,C(b)*5.55,b,()=>{put(k,hewn(.95,.5,2.5,.1),GOLD,43,0,.72,0);put(k,hewn(1.35,.36,.4,.08),PALE,47,0,.86,1.02);for(const e of[-1,1])k.sp(.13,e*.28,.98,-.75,PALE,0,1,.6,1,low?6:10)});
 /* The wheel is drawn lying down, as rings round the middle: y is how far it stands out. Then it is stood up against the wall.
    Its rings are the rings of the city below: land and water in turn, round a heart */
 function wheel(k,low){
   const n=low?40:120,m=low?10:22,ring=(P,c,kd,o)=>put(k,sweep(P,0,TAU,n,o),c,kd);
-  ring([[6.35,0],[6.35,.62],[6.2,.8],[5.75,.8],[5.6,.66],[5.6,.05]],PALE,47);
   ring([[5.6,.07],[4.2,.07],[1.9,.07]],NIGHT,47);
   ring([[5.28,.05],[5.28,.5],[5.2,.6],[4.42,.6],[4.34,.5],[4.34,.05]],GOLD,43);
   ring([[5.14,.615],[4.48,.615]],PALE,42,{band:1});
@@ -32,9 +37,7 @@ function wheel(k,low){
       for(let j=0;j<5;j++){const b=j/5*TAU+PI;k.at(S(b)*.62,.7,C(b)*.62,b,()=>k.add(new T.TubeGeometry(new T.CatmullRomCurve3([[0,-.12,.12],[0,.16,.1],[0,.27,-.06],[0,.22,-.2]].map(p=>new T.Vector3(...p))),low?5:10,.05,low?4:7),GOLD,0,null,43))}
       // a thread of dark glass from every slot to the heart: nothing runs in it yet
       put(k,hewn(.16,.06,.62,.02),NIGHT,47,0,.47,-1.08)
-    });
-    // and a heavy bolt between two slots, out of the door into the wall
-    const b=a+PI/5;k.at(S(b)*5.55,0,C(b)*5.55,b,()=>{put(k,hewn(.95,.5,2.5,.1),GOLD,43,0,.72,0);put(k,hewn(1.35,.36,.4,.08),PALE,47,0,.86,1.02);for(const e of[-1,1])k.sp(.13,e*.28,.98,-.75,PALE,0,1,.6,1,low?6:10)})
+    })
   }
 }
 function*build({open,small:low}){
@@ -62,6 +65,7 @@ function*build({open,small:low}){
         for(const z of[31.35,36.35])column(k,s*(G.w-.62),G.y0,z,.46,h-.1,{ry:0});
       }
       put(k,hewn(13.4,.6,L+1.2,.03),STONE,40,0,G.y1+.28,22.9+L/2);
+      put(k,hewn(13.2,.8,1.25,.06),PALE,47,0,G.y1-.3,22.35); // over the arch, up to the ceiling
       for(const z of[25.4,28.4,31.35,36.35])put(k,hewn(13,.5,.8,.06),PALE,47,0,G.y1-.2,z);
       put(k,hewn(14.6,h+1.4,1,.03),STONE,40,0,(G.y0+G.y1)/2,G.z1+.52)
     });
@@ -71,16 +75,18 @@ function*build({open,small:low}){
     light(k,[[0,G.y0+.03,31.5],[0,G.y0+.03,G.z1-.5]],.17);
     lamp(0,AT[1],G.z1-2.2,0,17,AQUA,1.25);
     block(0,G.z1+.5,13.4,1.04,G.y0-1,G.y1+1);
-    note((X,Y,Z)=>Z>G.z1-1.3&&Z<G.z1+.2&&Math.hypot(X,Y-AT[1])<6.4,-6.5,6.5,G.z1-1.4,G.z1+.3);
+    note((X,Y,Z)=>!ajar&&Z>G.z1-1.3&&Z<G.z1+.2&&Math.hypot(X,Y-AT[1])<6.4,-6.5,6.5,G.z1-1.4,G.z1+.3);
     // the wall round the way in, and the floor before the stair
     note((X,Y,Z)=>Z>21.6&&Z<22.85&&Math.abs(X)<7.4&&Y>HY-.1&&Y<G.y1+.4&&(Math.abs(X)>4.7||Y>HY+2.95&&Math.hypot(X,Y-HY-2.95)>4.7),-7.4,7.4,21.6,22.9);
     block(0,22.4,13.2,2.4,G.y0-1,HY+.03);
     block(0,34,13.2,7,G.y0-1.5,G.y0+.01)
   });
   yield part;
-  begin('sealed door',37,8);
-  within(k,F,()=>M.inside(k,()=>k.at(...AT,PI,()=>tilt(k,[0,0,0],[PI/2,0,0],1,()=>wheel(k,low))),.2));
-  yield part
+  for(const[n,f]of[['sealed rim',()=>rim(k,low)],['sealed door',()=>wheel(k,low)],...BOLTS.map((b,i)=>['sealed bolt '+i,()=>bolt(k,b,low)])]){
+    begin(n,37,8);
+    within(k,F,()=>M.inside(k,()=>k.at(...AT,PI,()=>tilt(k,[0,0,0],[PI/2,0,0],1,f)),.2));
+    yield part
+  }
 }
 // a smooth strip down the middle of the stair carries the line of light
 function stairsRamp(k){
@@ -90,5 +96,5 @@ function stairsRamp(k){
 }
 ATLANTIS.more.push(build);
 const toWorld=(x,y,z)=>{const[a,b]=F.to(x,z),[X,Z]=ATLANTIS.toWorld(a,b);return[X,ATLANTIS.PLAN.y+y,Z]};
-return{AT,SLOTS,toWorld}
+return{AT,SLOTS,BOLTS,toWorld,get open(){return ajar},set open(v){ajar=v}}
 })();

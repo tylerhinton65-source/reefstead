@@ -146,6 +146,7 @@ function subLabel(){
   if(CHIMES.label())return CHIMES.label();
   if(NOOKS.label())return NOOKS.label();
   if(BONES.label())return BONES.label();
+  if(SEAL.label())return SEAL.label();
   if(NEEDS.label())return NEEDS.label();
   const n=nearSub();
   return n?'Climb in':nearDock()&&!D.card?'Sub yard':''
@@ -157,6 +158,7 @@ function subAct(){
   if(!e&&CHIMES.label()==a)return CHIMES.act();
   if(!e&&NOOKS.label()==a)return NOOKS.act();
   if(!e&&BONES.label()==a)return BONES.act();
+  if(!e&&SEAL.label()==a)return SEAL.act();
   if(!e&&NEEDS.label()==a)return NEEDS.cut();
   if(a=='Sub yard'){subYard(nearDock());return true}
   if(a=='Sleep'){ABOARD.sleep();return true}

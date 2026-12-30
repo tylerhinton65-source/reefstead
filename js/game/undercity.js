@@ -1,8 +1,8 @@
 /* ---------- The city under Atlantis: its look, and walking in it ----------
    The shapes are in js/undercity.js. It stands in a place of its own 420 m below the temple, and nothing outside is drawn while you are in it.
-   It is dry and the lights are on. Nobody can get there yet but Tyler, from the map in dev mode: the sealed door stays shut. So it is only made
+   It is dry and the lights are on. Nobody can get there yet but Tyler, in dev mode: through the sealed door or from the map. So it is only made
    when somebody goes there, and costs nobody else anything, not even at the start (BELOW.spare is not in SPARE until the door opens).
-   BELOW.go() take me there. BELOW.step(dt,t) every frame. BELOW.solid, open, float, air, out, deep: as in js/game/under.js */
+   BELOW.go() take me there. BELOW.soon() make it bit by bit, because somebody is on the way. BELOW.step(dt,t) every frame. BELOW.solid, open, float, air, out, deep: as in js/game/under.js */
 const BELOW=(()=>{
 const C=UNDERCITY,L=C.LAND,TAU=PI*2,site=PLACES.sites.find(b=>b.t=='atlantis'),O=new T.Vector3(site?site.x:0,(site?site.y:0)-420,site?site.z:0);
 const g=new T.Group;
@@ -376,14 +376,15 @@ const mood=()=>{
   U.uGlow.value=1;
   U.uWild.value=0
 };
-let told=false;
+let told=false,early=false;
+api.soon=()=>{early=true};
 api.step=(dt,t)=>{
   const p=cam.position,was=deep,here=!!site&&inside(p);
   if(!made){
-    if(!here&&!api.now)return;
+    if(!here&&!api.now&&!early)return;
     work||=make();
-    const t0=performance.now();
-    while(performance.now()-t0<1e6)if(work.next().done){made=true;work=null;break}
+    const t0=performance.now(),ms=here||api.now?1e6:7;
+    while(performance.now()-t0<ms)if(work.next().done){made=true;work=null;break}
   }
   deep=made&&here;
   g.visible=deep;
@@ -407,7 +408,7 @@ api.step=(dt,t)=>{
   // the water in the arch leads back to the front of the door
   if(D.on&&!FILM.on&&!menuUp){
     const x=D.p.x-O.x,z=D.p.z-O.z-L.up.z;
-    if(Math.abs(x)<3.4&&z<L.up.r+.5&&z>2&&D.p.y>O.y+L.up.y){SEAL.go();return}
+    if(Math.abs(x)<3.4&&z<L.up.r+.5&&z>2&&D.p.y>O.y+L.up.y){SEAL.back();return}
     if(!told){told=true;placeCard({region:{name:'The city below',sub:'It goes a long way down'}})}
   }
 };
@@ -419,7 +420,7 @@ api.drop=()=>{
   cells.clear();
   rt.dispose();
   water=halos=work=null;
-  made=deep=api.now=api.air=api.out=false
+  made=deep=early=api.now=api.air=api.out=false
 };
 // dev travel: on the balcony, just out of the water
 api.go=()=>{
