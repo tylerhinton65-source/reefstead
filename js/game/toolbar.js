@@ -275,7 +275,10 @@ function goal(w){
     return G.kit?w(t):[SHIP.b?'Open the supply crate, up on deck at the back':'Open the supply crate in your pod, on the bench beside the hatch',0]
   }
   if(FIX.sealed().length)return['Your room needs a door. '+FIX.HOWDOOR(),100];
-  if(!base.m.some(m=>m.old)&&!city.b.some(b=>POWER.isGen(b.t)))return short('turbine')?w('turbine'):[up(how('Power and air, then the turbine')),100];
+  if(!base.m.some(m=>m.old)&&!city.b.some(b=>POWER.isGen(b.t))){
+    const t=POWER.first();
+    return short(t)?w(t):[up(how(`Power and air, then the ${t=='solar'?'solar raft':'turbine'}`)),100]
+  }
   return null
 }
 return{builderKey,key,click,back,leave,use,lend,list,made,step,goal,crate,out,pick,get held(){return held},reset(){held='multi';lent=0;used=false}}
