@@ -266,7 +266,8 @@ const STEPS=[
     tip:()=>hint('pad','On open sand, near your base')},
   {id:'people',in:10,want:'pad',done:()=>COLONY.here,
     say:()=>{const g=COLONY.soon(null,true);return g?g[0]:lit()?'Get ready for people':'Bring your power back'},
-    tip:()=>!lit()?`Add ${aGen()} or a battery close by`:!COLONY.ready()?'They need power, air, water, food and a bed':
+    tip:()=>!lit()?`Add ${aGen()} or a battery close by`:/^Put food by/.test(now().say())?FOOD.carried()>0?'Leave the food you carry in your kitchen or fridge':'Pick what is ripe, then leave it in your kitchen':
+      !COLONY.ready()?'They need power, air, water, food and a bed':
       COLONY.night()?'You can sleep until then':BELL.trip?'Look up, the bell is coming down':'You decide who moves in'},
   {id:'jobs',in:10,done:()=>CREW.open||old(),wait:90,
     say:()=>'Give your people jobs',tip:()=>coarse?'Tap the people button':'Press T'},
