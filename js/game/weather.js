@@ -265,7 +265,8 @@ function model(){
   return build(made)
 }
 function put(q){
-  q.id=id++;
+  q.id=q.id||id; // saved with it, because its mark on the screen goes by it
+  id=Math.max(id,q.id+1);
   q.g=model();
   q.g.position.set(q.x,q.y-.24,q.z);
   q.g.rotation.set(.2,q.r,.24);
@@ -394,7 +395,7 @@ function clear(){
   bend();
   if(swell!=1){swell=1;SURFACE.swell(1)}
 }
-const dump=()=>G.craft||S.phase||finds.length?{we:{n:Math.round(S.next),p:S.phase,t:Math.round(S.t),c:finds.map(({x,y,z,r,i,c})=>({x,y,z,r,i,c}))}}:{};
+const dump=()=>G.craft||S.phase||finds.length?{we:{n:Math.round(S.next),p:S.phase,t:Math.round(S.t),c:finds.map(({id,x,y,z,r,i,c})=>({id,x,y,z,r,i,c}))}}:{};
 function load(s){
   clear();
   const q=s.we;
