@@ -337,6 +337,18 @@ function pack(home){
   }
   const C=CARRY.held();
   if(C)e.append(mk('p','hold',`In your hands: ${C} of ${CARRY.HAND} pieces to take home`));
+  // away from a base there is no box of stores beside it, so what you own is one slim line
+  const M=home?[]:BASES.stores().filter(q=>q.v);
+  if(M.length){
+    const S=mk('p','supplies');
+    S.id='invR';
+    for(const q of M){
+      const g=mk('i');
+      g.style.background=q.c;
+      S.append(mk('span','',g,mk('b','',q.v),q.n))
+    }
+    e.append(S)
+  }
   return drop(e,o=>o.side=='store'||!!o.gear&&!o.wear,o=>o.side=='store'?o.all[1]():WEAR.turn(o.gear))
 }
 function stores(home){
