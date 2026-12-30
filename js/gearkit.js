@@ -119,7 +119,9 @@ const limb=(x,y,z,a,b,ra,rb,q=1)=>{
   return(Math.hypot(p[0]-d[0]*t,p[1]-d[1]*t,p[2]-d[2]*t)-mix(ra,rb,t))*Math.min(1,q*1.15)
 };
 /* A net of corners round the solid: one corner in every little cube the surface goes through */
+const nets=new Map; // o.id: worked out once, because the picture and the workbench both ask for it
 function skin(k,f,lo,hi,s,c,o={}){
+  if(nets.has(o.id))return k.add(nets.get(o.id).clone(),c,0,o.m,o.k);
   const n=[0,1,2].map(i=>Math.ceil((hi[i]-lo[i])/s)+1),X=n[0],Y=n[1],Z=n[2],D=new Float32Array(X*Y*Z),at=(i,j,l)=>i+X*(j+Y*l);
   for(let l=0;l<Z;l++)for(let j=0;j<Y;j++)for(let i=0;i<X;i++)D[at(i,j,l)]=f(lo[0]+i*s,lo[1]+j*s,lo[2]+l*s);
   const id=new Int32Array(X*Y*Z).fill(-1),p=[],nr=[],ix=[],E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
@@ -151,6 +153,7 @@ function skin(k,f,lo,hi,s,c,o={}){
   g.setAttribute('normal',new T.Float32BufferAttribute(nr,3));
   g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(p.length/3*2),2));
   g.setIndex(ix);
+  if(o.id)nets.set(o.id,g.clone());
   return k.add(g,c,0,o.m,o.k)
 }
 
@@ -478,7 +481,7 @@ function suit(k,q,thick){
     return o.multiplyScalar(n)
   };
   k.at(0,0,0,0,()=>{
-    skin(k,solid,[-.44*w,.03,-.15*w],[.44*w,1.42,.15*w],.0115,tone,{k:GLOSS});
+    skin(k,solid,[-.44*w,.03,-.15*w],[.44*w,1.42,.15*w],.0115,tone,{k:GLOSS,id:thick?'suit2':'suit1'});
     // tape on the seams lies exactly on the skin: slide each point in until it touches
     const on=(x,y,front=1)=>{let z=.2;for(let i=0;i<60;i++){const d=solid(x,y,z);z-=Math.max(d*.8,.0004);if(d<.0006||z<-.1)break}return[x,y,(z+.0008)*front]};
     const tape=(P,r,c)=>{for(const s of[-1,1])hose(k,P.map(([x,y])=>{const p=on(x,y);p[0]*=s;return p}),r,c,{n:6,l:P.length*4})};
