@@ -166,7 +166,7 @@ const night=()=>city.time<.2||city.time>.78;
 function look(){
   const rooms=POWER.grids.filter(g=>g.rooms),S=NEEDS.S,c=COLONY.L.filter(q=>q.nd);
   return{
-    in:D.dry,pod:!!D.in,out:!!G.out,air:G.air,
+    in:D.dry,pod:!!D.in&&!D.camp,out:!!G.out,air:G.air,
     rooms:base.m.length,
     mines:city.b.filter(b=>b.t=='mine').length,subs:fleet.length,
     dark:rooms.some(g=>!g.on),lit:rooms.some(g=>g.on),
