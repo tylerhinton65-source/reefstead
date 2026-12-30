@@ -136,10 +136,18 @@ body:has(#ltoast.on,#place.find.on) #goal{visibility:hidden}
 #wgo[hidden]{display:none}
 #wgo b{text-align:center}
 #wgo button{flex-shrink:0;min-height:34px;padding:4px 10px;font-size:14px}
+/* its groups fold: the open one shows its buttons */
+#wgo details{flex-shrink:0;border-top:1px solid var(--line)}
+#wgo summary{display:flex;align-items:center;justify-content:space-between;min-height:34px;padding:0 6px;cursor:pointer;list-style:none;font-size:15px;font-weight:600;color:var(--gold)}
+#wgo summary::-webkit-details-marker{display:none}
+#wgo summary::after{content:'+';font-size:18px;color:var(--soft)}
+#wgo details[open] summary::after{content:'\2212'}
+#wgo details button{display:block;width:100%;margin:0 0 6px}
 @media(max-aspect-ratio:3/2){
   #wmap.go>canvas{align-self:start;margin-top:72px;width:min(92vw,calc(100dvh - 340px))}
   #wgo{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:252px;flex-direction:row;flex-wrap:wrap;justify-content:center}
-  #wgo b{width:100%}
+  #wgo b,#wgo details{width:100%}
+  #wgo details button{display:inline-block;width:auto;margin:0 6px 6px 0}
 }
 /* where to go next and what the shapes mean, right of the map. On a narrow screen it is split above and below */
 #wside{position:absolute;right:12px;top:70px;width:min(250px,calc(50vw - 50dvh + 12px));max-height:calc(100dvh - 90px);overflow:auto;padding:12px 14px}
