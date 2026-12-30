@@ -134,6 +134,7 @@ function state(e){
 /* ---- a night in the bunk ---- */
 function sleep(){
   const e=D.sub;
+  if(G.craft)return WARM.sleep(()=>{if(e){e.kit.batt=e.kit.hull=1}});
   $('fade').style.opacity=1;
   setTimeout(()=>{
     city.time=.3;

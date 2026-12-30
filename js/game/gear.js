@@ -8,13 +8,14 @@
    GEAR.waits(id) says why the workshop won't make something yet.
    `fh` in the save says which kind of game it is. 1: a new game before its first landmark. 2: the colony is open. Without it, an older game:
    it keeps its bigger first tank and its builder, and everything is open.
-   GEAR.has(id)   made it. GEAR.open: people, mines and warehouses are allowed. GEAR.no(id): why a piece is still locked (TECH.no asks this first). */
+   GEAR.has(id)   made it. GEAR.open: people, mines and warehouses are allowed. GEAR.no(id): why a piece is still locked (TECH.no asks this first).
+   `craft` on a piece in ITEMS or a line in LIST: 1 only in games with the new survival rules (warm.js), 0 only in the others. */
 const GEAR=(()=>{
 const START=90;                                   // seconds of air in the first tank of a new game
 /* What a new game can build before that trip. Everything else in the build list waits, so people focus on the basics (Tyler, Dec 27 2026:
    "heavily restrict furniture and stuff out of the gate"). After it, only what js/game/tech.js locks is still locked. */
 const BASICS=new Set(('multi domeS domeM domeL roomS roomM roomL found hall turn ramp hatch bulkhead stairs ladder pano win solid '+
-  'turbine solar battery pylon oxygen filter domeF farmdome fishfarm plotq plotsq bedgrow potgrow ftree seaplot ksink twin bunk bunks locker table workbench kitchen foodbox lampf').split(' '));
+  'turbine solar battery pylon oxygen filter tidefilter heater aid domeF farmdome fishfarm plotq plotsq bedgrow potgrow ftree seaplot ksink twin bunk bunks locker table workbench kitchen foodbox lampf').split(' '));
 const PEOPLE1=['pad','mine','depotS','depot'];    // these get a reason of their own
 const KELP={each:2,most:12,back:240,reach:4};     // lengths from one plant, how many you carry, seconds before it can be picked again
 const DARK='#26343a',STEEL='#aebbc0',PALE='#e9efe9',TEAL='#2f9fb0',CORAL='#ff7a4d';
@@ -23,10 +24,15 @@ const LIST=[
   {id:'fins',n:'Swim fins',cost:[2,3,0],kelp:4,pic:'gfins',up:'fins',txt:'You swim a little faster, all the time.',fx:{swim:1.12}},
   {id:'tank',craft:0,n:'Bigger tank',cost:[8,0,4],pic:'gtank',up:'tank',txt:'A whole minute more air on every dive.',fx:{air:60}},
   {id:'light',n:'Flashlight',cost:[2,3,4],pic:'glight',up:'lamp',txt:'Comes on by itself at night and in deep water. L turns it off and on.'},
-  {id:'reb',craft:0,n:'Rebreather',cost:[6,4,8],kelp:4,pic:'greb',up:'reb',txt:'Your air lasts a fifth longer.',fx:{use:1/1.2}}
+  {id:'reb',craft:0,n:'Rebreather',cost:[6,4,8],kelp:4,pic:'greb',up:'reb',txt:'Your air lasts a fifth longer.',fx:{use:1/1.2}},
+  // warm: how cold the water may be before you lose warmth (js/game/warm.js)
+  {id:'suit1',n:'Wetsuit',craft:1,cost:[2,8,3],kelp:8,pic:'gsuit1',warm:1,txt:'Keeps you warm in cool water, like the tall kelp and the wreck in the blue. Evenings near home are no trouble either.'},
+  {id:'suit2',n:'Thick wetsuit',craft:1,cost:[8,20,10],kelp:12,pic:'gsuit2',warm:2,txt:'Quilted, with a hood. For the deepest and coldest places, and for swimming at night.'}
 ];
 const S={made:new Set,kelp:0};
-const by=id=>LIST.find(q=>q.id==id);
+// `craft` in LIST: 1 only with the new survival rules (warm.js), 0 only without them
+const fits=q=>q.craft==null||q.craft==(G.craft?1:0);
+const by=id=>LIST.find(q=>q.id==id&&fits(q));
 const fresh=()=>G.story&&!!G.fh;
 const owned=id=>!G.story||S.made.has(id)||!fresh()&&(id=='builder'||id=='light');
 // dev mode lends the builder and a light. Everything else is made there too, for free: it once said Made and did nothing (Tyler, Dec 28 2026)
@@ -75,14 +81,14 @@ ITEMS.greb={n:'Rebreather',...show(.7,k=>{
 /* ---- making things ---- */
 // what is still missing for it: [['3','iron'],...]
 const lack=id=>{
-  const q=by(id),L=RK.map((k,i)=>[q.cost[i]-G.res[k],k]);
+  const q=by(id)||LIST.find(q=>q.id==id),L=RK.map((k,i)=>[q.cost[i]-G.res[k],k]);
   L.push([(q.kelp||0)-S.kelp,'kelp']);
   return G.dev?[]:L.filter(a=>a[0]>0)
 };
 // why the workshop won't make it yet, or ''. The bigger tank waits until the base runs (Tyler, Dec 28 2026), and never stops the tutorial
 const RUNS=['oxygen','filter'];
-const waits=id=>id!='tank'||!fresh()||G.dev||G.fh>1||GUIDE.wants('tank')||LOOT.made.has('scooter')||
-  RUNS.every(t=>base.it.some(q=>q.t==t))&&base.it.some(q=>ITEMS[q.t].grow)?'':'Get your base going first: air, water and a farm';
+const waits=id=>id=='suit2'?G.dev||TECH.opened('wreck')?'':'The plans are in an old wreck, somewhere in cold water':id!='tank'||!fresh()||G.dev||G.fh>1||GUIDE.wants('tank')||LOOT.made.has('scooter')||
+  RUNS.every(t=>base.it.some(q=>q.t==t||t=='filter'&&WATER.is(q)))&&base.it.some(q=>ITEMS[q.t].grow)?'':'Get your base going first: air, water and a farm';
 const list=L=>L.map(([v,k])=>`${v} more ${k}`).join(', ').replace(/, (?=[^,]*$)/,' and ');
 function make(id){
   const q=by(id);
@@ -117,14 +123,16 @@ function design(id){
 // LOOT adds up what your gear does and asks this for the workshop's share. A blueprint is never made worse by it
 function add(n){
   for(const q of LIST){
-    if(!q.fx||!S.made.has(q.id)||WEAR.off(q.id))continue;
+    if(!q.fx||!fits(q)||!S.made.has(q.id)||WEAR.off(q.id))continue;
     if(q.fx.air)n.air+=q.fx.air;
     if(q.fx.swim)n.swim=Math.max(n.swim,q.fx.swim);
     if(q.fx.use)n.use=Math.min(n.use,q.fx.use)
   }
 }
 // for the inventory
-const worn=()=>LIST.filter(q=>q.id!='builder'&&(S.made.has(q.id)||q.id=='light'&&has('light'))&&!(q.up&&q.up!='tank'&&LOOT.made.has(q.up))).map(q=>({id:q.id,name:q.n,txt:q.txt,pic:picOf(q.pic)}));
+const worn=()=>LIST.filter(q=>q.id!='builder'&&fits(q)&&(S.made.has(q.id)||q.id=='light'&&has('light'))&&!(q.up&&q.up!='tank'&&LOOT.made.has(q.up))).map(q=>({id:q.id,name:q.n,txt:q.txt,pic:picOf(q.pic)}));
+// how warm your wetsuit is: 0 without one
+const warm=()=>LIST.reduce((v,q)=>q.warm&&fits(q)&&S.made.has(q.id)&&!WEAR.off(q.id)?Math.max(v,q.warm):v,0);
 const firstAir=()=>fresh()&&!G.craft?START:AIR; // the survival rules give the big tank from the start: the cold sends you home, not your air (Tyler, Dec 29 2026)
 // how strong the light on you is. Without a flashlight there is only the glow of the multitool
 const lamp=()=>has('light')&&!WEAR.off('light')||LOOT.made.has('lamp')?1:.25;
@@ -195,7 +203,7 @@ const no=id=>open()||BASICS.has(id)||early(id)||!listed(id)?'':PEOPLE1.includes(
   'Locked. Get by on your own first: explore the beacon, come home, and then it is time for some help':
   'Locked. The basics first. This opens when you come home from your first big trip';
 // what the build list shows. The rest stays out of sight until then, except the things people bring with them
-const lists=id=>open()||BASICS.has(id)||early(id)||PEOPLE1.includes(id);
+const lists=id=>!(G.craft?id=='filter':id=='tidefilter')&&(!ITEMS[id]||ITEMS[id].craft==null||ITEMS[id].craft==(G.craft?1:0))&&(open()||BASICS.has(id)||early(id)||PEOPLE1.includes(id));
 const been=()=>Object.keys(TECH.PACKS).some(l=>!TECH.PACKS[l].side&&TECH.count(l)>0);
 let wait=0;
 function step(dt){
@@ -271,7 +279,7 @@ function draw(){
   if(box.hidden)return;
   const all=el('div','all');
   all.append(...designs(true));
-  for(const q of LIST){
+  for(const q of LIST.filter(fits)){
     const a=el('article'),i=new Image,f=el('div','foot'),on=owned(q.id),L=lack(q.id),why=on?'':waits(q.id);
     i.src=picOf(q.pic);
     i.alt='';
@@ -323,6 +331,6 @@ function loadG(s){
   if(plants)for(const o of plants)o.back=0;
   box.hidden=true
 }
-return{inBase,benchAt,waits,LIST,BASICS,L:LIST.map(q=>({id:q.id,n:q.n})),KELP,S,has,make,lack,list,add,firstAir,lamp,nearKelp,row,worn,no,lists,step,toggle,load:loadG,dump:dumpG,
+return{inBase,benchAt,waits,LIST,BASICS,L:LIST.map(q=>({id:q.id,n:q.n})),KELP,S,has,make,warm,lack,list,add,firstAir,lamp,nearKelp,row,worn,no,lists,step,toggle,load:loadG,dump:dumpG,
   get open(){return open()},get shown(){return!box.hidden}}
 })();
