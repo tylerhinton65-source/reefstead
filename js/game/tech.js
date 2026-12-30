@@ -18,8 +18,8 @@ const SOCIETY='the Lost Cities Society',HANDIN=()=>SHIP.b?'your boat':bench();
 // Each landmark gives a better ride to the next one. The order here is the order the game leads you in
 const PACKS={
   galleon:{l:'the galleon',on:'the Magpie',opens:['tadpole','quay','silker','lift','round','solarbig','batbig','bigdome','juke','snack1','snack7','popc','cposter','pframe','borne','rugstar'],
-    words:'the Tadpole, a small sub, with a dock to build it in, a silk harvester, whose silk a cargo drone brings to that dock, your first tower, elevators, a large solar array, battery banks, the big farm dome, '+
-      'and small comforts like a jukebox, snack bars and movie posters',
+    get words(){return'the Tadpole, a small sub, with a dock to build it in, a silk harvester, whose silk a cargo drone brings to that dock, your first tower, elevators, a large solar array, battery banks, '+(G.craft?'':'the big farm dome, ')+
+      'and small comforts like a jukebox, snack bars and movie posters'},
     near:75,say:'parts',sign:'Galleon',
     way:'When you like: there is more of that glow in the galleon'},
   wreck:{l:'the sunken aircraft carrier',on:'the Cold Comfort',opens:['minnow','stop','geo','bar','gym','mwhale','barc','bar1','bar3','bar7','tread','dumb','pbag','reels','pwall'],
