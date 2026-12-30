@@ -8,7 +8,7 @@
    LOCALS.step(dt,t) every frame. LOCALS.near(id) puts one kind in front of you, without an id the ones that live here.
    Models: js/localfish.js, js/brightfish.js, the tang in js/sealife.js. */
 const LOCALS=(()=>{
-const v=new T.Vector3,w=new T.Vector3,m=new T.Matrix4,q4=new T.Quaternion,e=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3;
+const v=new T.Vector3,w=new T.Vector3,q3=new T.Vector3,m=new T.Matrix4,q4=new T.Quaternion,e=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3;
 /* at: the region (null is the home reef), groups and each: how many, size: [smallest, how much more], coral: it hovers over a coral,
    otherwise it keeps lift above the ground and beside things. reach: how far it strays, pace, quick: how fast it turns, rest: longest wait,
    beat: [tail strokes at rest, more with speed], bend: how much of its body moves */
@@ -74,6 +74,14 @@ function settleSpot(k,g){
 }
 // where one of them goes next. Those over a coral keep above its branches in the middle, and lower only out at the side
 function nook(k,g,out){
+  if(g.tour){
+    // a stroll through a still picture: they keep together
+    const a=R()*2*PI,r=.2+R()*Math.min(1.25,k.reach*.6);
+    out.set(g.home.x+Math.sin(a)*r,g.home.y+(R()-.5)*1.1,g.home.z+Math.cos(a)*r);
+    out.y=Math.max(out.y,H(out.x,out.z)+.35);
+    if(solidAt(out.x,out.y,out.z))out.copy(g.home);
+    return out
+  }
   const a=R()*2*PI,over=k.coral&&!g.bare,r=over?.3+R()*(k.reach-.3):.9+R()*(k.reach-.9);
   out.set(g.home.x+Math.sin(a)*r,0,g.home.z+Math.cos(a)*r);
   const y=H(out.x,out.z);
@@ -137,9 +145,9 @@ function swimOne(k,g,f,dt,t,swimmer){
   f.p.y=Math.max(f.p.y+clamp(v.y,-rise,rise)*dt+Math.sin(t*1.3+f.ph)*.03*dt,H(f.p.x,f.p.z)+Math.max(.3,k.lift?k.lift[0]*.7:0));
   f.ph+=dt*(k.beat[0]+f.v*k.beat[1])
 }
-function put(k,f,t){
+function put(k,f,t,big){
   const ball=k.round&&f.blow>.5,o=ball?k.round:k.calm,b=f.blow*f.blow*(3-2*f.blow),sway=k.sway||0;
-  const s=f.s*(ball?.5+.5*b:1+.5*b),wide=ball?FISHKIT.FAT.ball:k.fat;
+  const s=f.s*big*(ball?.5+.5*b:1+.5*b),wide=ball?FISHKIT.FAT.ball:k.fat;
   o.beat.setXYZ(o.n,f.ph%(4*PI),k.bend+Math.min(.5,f.v*.4),clamp(-f.turn*.18,-.5,.5)*(ball?.2:1));
   // the slow ones rock with the water, like the plants they look like
   e.set(f.nod+clamp(-v.y*.35,-.35,.35)*(sway?.3:1)+sway*Math.sin(t*.9+f.s*60),f.yaw,-f.turn*.08+sway*Math.sin(t*.7+f.s*90)+(ball?.18*Math.sin(t*2+f.s*50):0));
@@ -155,10 +163,19 @@ function step(dt,t){
     const here=water&&lives(k),all=[k.calm,k.round];
     for(const o of all)if(o)o.n=0;
     if(water)for(const g of k.G){
+      if(g.tour){
+        w.copy(g.home);
+        g.tour(g,dt);
+        // the slowest ones are carried along by the water
+        if(k.pace<.5)for(const f of g.f){
+          f.p.add(q3.copy(g.home).sub(w));
+          f.goal.add(q3)
+        }
+      }
       const d=g.home.distanceTo(c);
-      if(g.on&&(d>50||!here&&d>12)&&!SHY.seen(g.home,k.reach+1))g.on=false;
+      if(g.on&&!g.tour&&(d>50||!here&&d>12)&&!SHY.seen(g.home,k.reach+1))g.on=false;
       if(!g.on){
-        if(!here||(g.wait-=dt)>0)continue;
+        if(!here||PARADE.on||(g.wait-=dt)>0)continue; // in a still picture they come when they are sent
         g.wait=1.5;
         if(!settleSpot(k,g)||k.G.some(q=>q!=g&&q.on&&q.home.distanceTo(g.home)<14))continue;
         // not at the foot of a cliff you are on top of, where you would never see them
@@ -172,7 +189,7 @@ function step(dt,t){
       const most=Math.ceil(k.each*LIFE[level]);
       for(let j=0;j<most;j++){
         swimOne(k,g,g.f[j],dt,t,swimmer);
-        put(k,g.f[j],t)
+        put(k,g.f[j],t,g.tour?1.35:1)
       }
     }
     for(const o of all)if(o){
@@ -183,6 +200,16 @@ function step(dt,t){
   }
 }
 // for filming, the console and the tests
+// a group strolls through a still picture (parade.js): tour(g,dt) moves its middle, g.home. Null if they are all in sight
+function send(id,tour,home){
+  const k=KINDS.find(k=>k.id==id),g=k.G.find(g=>!g.tour&&(!g.on||!SHY.seen(g.home,k.reach+1.5)));
+  if(!g)return null;
+  g.tour=tour;
+  g.bare=false;
+  g.home.copy(home);
+  settle(k,g);
+  return g
+}
 function near(id,far=3.2){
   const k=KINDS.find(k=>id?k.id==id:lives(k)),g=k.G[0],c=cam.position;
   cam.getWorldDirection(v);
@@ -199,4 +226,4 @@ function near(id,far=3.2){
   });
   return g
 }
-return{step,near,KINDS,lives}})();
+return{step,near,send,KINDS,lives}})();

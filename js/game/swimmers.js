@@ -39,6 +39,7 @@ function floor(x,z,gap,pad){
 // turn toward the goal and swim on. pace: metres a second, agile: how fast it can turn
 function go(q,pace,agile,gap,dt){
   if(q.cue)pace=q.cue(q,dt); // on its way through a still picture (parade.js)
+  else if(PARADE.on)pace=Math.min(pace,PARADE.CALM); // and nobody else rushes through it
   const p=q.p,x0=p.x,z0=p.z,dx=q.goal.x-p.x,dz=q.goal.z-p.z,flat=Math.hypot(dx,dz);
   const aim=Math.atan2(dx,dz),want=flat>.5?clamp(angle(aim+(q.dodge||0)-q.yaw)*1.4,-agile,agile):0;
   q.turn=mix(q.turn,want,Math.min(1,dt*2.5));

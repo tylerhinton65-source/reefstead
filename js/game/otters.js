@@ -102,25 +102,26 @@ function rest(q,dt,t){
 function swim(q,dt,t){
   const c=cam.position,p=q.p;
   q.dive-=dt;
-  const up=q.dive<=0||!(D.on||ride)||D.dry||D.in;
-  if(up){
+  const send=q.cue&&q.cue(q,dt),up=!send&&(q.dive<=0||!(D.on||ride)||D.dry||D.in);
+  if(send);
+  else if(up){
     q.goal.set(RAFT.x+q.x,64,RAFT.z+q.z);
     if(Math.hypot(p.x-q.goal.x,p.z-q.goal.z)>6)q.goal.y=Math.min(60,p.y+6)
   }else{
     const a=q.from+(17-q.dive)*.62*q.way,far=D.sub||ride?7:3.4;
     q.goal.set(c.x+Math.sin(a)*far,Math.min(60.5,c.y+.3+.9*wander(t*.6)),c.z+Math.cos(a)*far)
   }
-  push(q.goal,1);
+  if(!send)push(q.goal,1);
   v.copy(q.goal).sub(p);
   const d=v.length()||.01,flat=Math.hypot(v.x,v.z),want=clamp(angle(Math.atan2(v.x,v.z)-q.yaw)*2,-2.6,2.6);
   q.turn=mix(q.turn,flat>.4?want:0,Math.min(1,dt*3));
   q.yaw=angle(q.yaw+q.turn*dt);
   q.pitch=mix(q.pitch,-clamp(Math.atan2(v.y,Math.max(1.5,flat*.7)),-1.1,1.1),Math.min(1,dt*2));
-  q.v=mix(q.v,clamp(d*1.1,1.2,4.6),Math.min(1,dt*1.5));
+  q.v=mix(q.v,send||clamp(d*1.1,1.2,4.6),Math.min(1,dt*1.5));
   const f=Math.cos(q.pitch)*q.v*dt,x=p.x,y=p.y,z=p.z;
   p.set(x+Math.sin(q.yaw)*f,y-Math.sin(q.pitch)*q.v*dt,z+Math.cos(q.yaw)*f);
   p.y=Math.max(p.y,H(p.x,p.z)+.5);
-  hold1(p,.6);
+  if(!send)hold1(p,.6);
   w.copy(p).sub(c);
   const near=w.length();
   if(near<1.7)p.addScaledVector(w,Math.min(1.7-near,dt*5)/near);
@@ -230,11 +231,36 @@ function show(yes){
   mats.visible=yes;
   if(!yes)for(const o of sets)if(o)for(const k in o)o[k].count=0
 }
+let guest=false;
+function clean(){
+  for(const o of n)for(const k in o)delete o[k]
+}
+// what was drawn, off to the graphics card
+function sent(){
+  for(let i=0;i<2;i++)if(sets[i])for(const k in sets[i]){
+    const im=sets[i][k];
+    im.count=(n[i][k]??-1)+1;
+    if(!im.count)continue;
+    im.instanceMatrix.needsUpdate=true;
+    if(im.geometry.attributes.wv)im.geometry.attributes.wv.needsUpdate=true
+  }
+}
 function step(dt,t){
   const c=cam.position,far=Math.hypot(c.x-SITE.x,c.z-SITE.z),was=on;
   on=far<SEE&&(D.on||!!ride);
   if(on!=was)show(on);
-  if(!on)return;
+  if(!on){
+    // one of them crosses a still picture (parade.js)
+    const q=L.find(q=>q.cue);
+    if(!q&&!guest)return;
+    guest=!!q;
+    clean();
+    if(q){
+      swim(q,dt,t);
+      if(SWIMMERS.seen(q,1.5))draw(q,t)
+    }
+    return sent()
+  }
   // the raft drifts round its spot and turns slowly
   RAFT.x=SITE.x+3*wander(t*.021);
   RAFT.z=SITE.z+3*wander(t*.017+3);
@@ -257,17 +283,11 @@ function step(dt,t){
     }
     q.diving?swim(q,dt,t):rest(q,was?dt:9,t)
   }
-  for(const o of n)for(const k in o)delete o[k];
+  clean();
   const most=level>2?3:L.length;
   if(c.y>40||far<60)for(const q of L)if((q.i<most||q.diving)&&SWIMMERS.seen(q,1.5))draw(q,t);
   if(level<3&&!L[2].diving&&n[0].body+n[1].body!==undefined&&SWIMMERS.seen(L[2],1.5))drawPup(t);
-  for(let i=0;i<2;i++)if(sets[i])for(const k in sets[i]){
-    const im=sets[i][k];
-    im.count=(n[i][k]??-1)+1;
-    if(!im.count)continue;
-    im.instanceMatrix.needsUpdate=true;
-    if(im.geometry.attributes.wv)im.geometry.attributes.wv.needsUpdate=true
-  }
+  sent();
   mats.count=level>2?4:MATS;
   for(let i=0;i<mats.count;i++){
     const a=i*2.4+.5,r=1.9+1.1*(i%3),x=RAFT.x+Math.sin(a)*r,z=RAFT.z+Math.cos(a)*r,y=SURFACE.level(x,z,t);

@@ -12,10 +12,12 @@
 const AQUA=(()=>{
 const LENGTHS=[[10,'10 minutes'],[60,'1 hour']],RATE=12e6,FPS=60; // bits a second for the picture: 0.9 GB for 10 minutes, 5.4 GB for an hour
 const CALM=['jelly','home','home2','mesa','waltz','sands','lantern','meadow','kelp']; // songs that suit it, in this order in a film
+const TIMES=[[1,'10 minute loop'],[6,'1 hour']],FADE=3; // a still film: ten minutes that go round, once or six times in the file, and the seconds in which the end becomes the beginning
 const PACE=.85; // metres a second
 const VIEWS=[0,13,40,66,95,122,150,250,290,325]; // good places to hold still, in metres along the way
-const LIGHTS=[.5,.72,.76,0]; // noon, evening, sunset, night
-const api={on:false,start,leave,film,key,pose,step:moment,score,hold,view:show,picture,last:null,get filming(){return filming},get still(){return still}};
+// what "Change the light" goes through
+const LIGHTS=[['Daylight',.5],['Soft sunset',.69],['Deep sunset',.735],['Night',0]];
+const api={on:false,start,leave,film,key,pose,step:moment,score,hold,view:show,light:shine,picture,last:null,get filming(){return filming},get still(){return still}};
 
 /* ---- the way it swims ---- a figure of eight, in the arch's own metres: across, up from its foot, and along the way through it */
 const WAY=[[-1.5,6,-26.5],[0,4.6,-17],[0,3.9,-6],[0,3.9,6],[1,5,18],[10,7.5,29],[24,9,27],[33,9.5,12],[33,10,-6],[23,9.5,-21],[8,8.5,-27],
@@ -132,10 +134,21 @@ function moment(dt){
   }
   D.v.set(0,0,0);
   step(dt);
-  tidy()
+  tidy();
+  if(still&&anew){
+    // the picture is another one now, so everybody finds a new way through it
+    anew=false;
+    PARADE.stop();
+    PARADE.start(true)
+  }
 }
 /* ---- holding still ---- */
-let zoom=1,wide=0,set=0,light=0,noon=.5; // noon: the light that stays
+let zoom=1,wide=0,set=0,light=0,anew=false,noon=.5; // noon: the light that stays
+function shine(n=light++){
+  const[name,a]=LIGHTS[n%LIGHTS.length];
+  noon=a;
+  return name
+}
 // a window of another shape has another lens, so what it was before zooming is looked up again each time somebody else changed it
 function lens(){
   if(cam.fov!=set)wide=cam.fov;
@@ -174,6 +187,7 @@ function show(n){
   eye.p.copy(o.p);
   yaw=eye.yaw=o.yaw;
   pit=eye.pit=o.pit;
+  anew=true;
   restTune(3)
 }
 function turn(x,y){
@@ -243,9 +257,10 @@ el.innerHTML=`<div class="cover"><p>Filling the aquarium</p></div>
   <div class="bar"><span><button data-a="still">Hold still</button></span><span class="held"><button data-a="next">Next view</button><button data-a="light">Change the light</button><button data-a="shoot">Save a picture</button><button data-a="go">Swim on</button></span><button data-a="film">Make a video</button><button data-a="leave">Main menu</button></div>
   <div class="ask metal" hidden><div class="plate"><h2>Make a video</h2></div>
     <p>A smooth 1080p film of the aquarium with its music, ready for YouTube. It lands in your Downloads.</p>
-    <p class="held">The camera stays exactly where it is now, and the big animals come through the picture.</p>
+    <p class="held">The camera stays exactly where it is now, and all the animals come by. The end flows into the beginning, so it can play round and round. The hour takes no longer to film: it is the same ten minutes six times, with music for the whole hour.</p>
     <p class="swims">The camera swims around by itself. For a still shot, press Back and choose Hold still first.</p>
-    <div>${LENGTHS.map(([m,n])=>`<button class="go" data-m="${m}">${n}<small>about ${(m*60*(RATE+192e3)/8e9).toFixed(1)} GB</small></button>`).join('')}</div>
+    <div class="held">${TIMES.map(([m,n])=>`<button class="go" data-m="10" data-times="${m}">${n}<small>about ${(m*600*(RATE+192e3)/8e9).toFixed(1)} GB</small></button>`).join('')}</div>
+    <div class="swims">${LENGTHS.map(([m,n])=>`<button class="go" data-m="${m}">${n}<small>about ${(m*60*(RATE+192e3)/8e9).toFixed(1)} GB</small></button>`).join('')}</div>
     <p>You can use your computer while it films, but keep the game open.</p><button data-a="back">Back</button></div>`;
 document.body.append(el);
 const $q=s=>el.querySelector(s);
@@ -296,13 +311,13 @@ el.addEventListener('click',e=>{
   const b=e.target.closest('button');
   // the first tap only brings the buttons
   if(!b||!el.classList.contains('awake'))return awaken();
-  if(b.dataset.m)film(+b.dataset.m);
+  if(b.dataset.m)film(+b.dataset.m,{times:+b.dataset.times||1});
   else if(b.dataset.a=='film')ask(true);
   else if(b.dataset.a=='back')ask(false);
   else if(b.dataset.a=='leave')leave();
   else{
     ({still:()=>{hold(true);tell('Drag to aim and scroll to zoom. The left and right arrow keys change the view, Enter saves a picture.',6000)},
-      next:()=>show(1),light:()=>noon=LIGHTS[light++%LIGHTS.length],shoot:picture,go:()=>hold(false)})[b.dataset.a]();
+      next:()=>show(1),light:()=>tell(shine(),2500),shoot:picture,go:()=>hold(false)})[b.dataset.a]();
     awaken()
   }
 });
@@ -421,7 +436,8 @@ async function sound(){
   return null
 }
 // all of the sound: one song after the other, each fading into the next while its last notes ring
-async function score(kind,calls,sec,told){
+// round: the end lies over the beginning, for a film that goes round and round
+async function score(kind,calls,sec,told,round=false){
   const T1=LONGFILM.track('audio',kind.id,{extra:null}),OVER=6,R8=48000,IN=2,OUT=5;
   let L=[],bad=null,sent=0,tail=null;
   const enc=new AudioEncoder({
@@ -444,24 +460,32 @@ async function score(kind,calls,sec,told){
     songs.push({id,body,from});
     from+=body
   }
+  const last=songs.length-1,over=OVER*R8;
   // each song has a processor core of its own, a few at a time
   const begin=({id,body,from})=>SOUND.score(id,Math.min(body,sec-from)+OVER,calls.filter(c=>c[0]>=from&&c[0]<from+body).map(([t,f,a])=>[t-from,f,a]),
     s=>({on:true,depth:48,speed:0,day:day9(from+s),region:'mesa'}));
+  if(round){
+    // what is still to be heard after the end comes first. The last song may be the first one too
+    const b=await begin(songs[last]),n=all-songs.slice(0,-1).reduce((a,q)=>a+Math.round(q.body*R8),0);
+    tail=[0,1].map(c=>b.getChannelData(c).slice(n,n+over));
+    going[last]=b
+  }
   for(let i=0;i<songs.length;i++){
-    const{body,from}=songs[i],last=i==songs.length-1;
+    const{body}=songs[i];
     for(let j=i;j<Math.min(songs.length,i+side);j++)if(!going[j]){
       going[j]=begin(songs[j]);
       going[j].catch(()=>{}) // heard of when its turn comes
     }
     const b=await going[i];
     going[i]=true;
-    const ch=[b.getChannelData(0),b.getChannelData(1)],n=Math.min(Math.round(body*R8),all-sent),over=OVER*R8;
+    const ch=[b.getChannelData(0),b.getChannelData(1)],n=Math.min(Math.round(body*R8),all-sent);
     // the end of the song before lies over the start of this one
     if(tail)for(let c=0;c<2;c++)for(let j=0;j<over&&j<ch[c].length;j++)ch[c][j]=ch[c][j]*Math.sin(j/over*PI/2)+tail[c][j]*Math.cos(j/over*PI/2);
-    tail=last?null:ch.map(d=>d.slice(n,n+over));
+    tail=i==last?null:ch.map(d=>d.slice(n,n+over));
     // the whole film starts and ends softly
     for(let c=0;c<2;c++)for(let j=0;j<n;j++){
       const at=(sent+j)/R8;
+      if(round)break;
       if(at<IN)ch[c][j]*=at/IN;
       if(at>sec-OUT)ch[c][j]*=Math.max(0,sec-at)/OUT
     }
@@ -497,12 +521,13 @@ async function signed(){
   x.imageSmoothingQuality='high';
   im.src=FILMLOGO;
   await im.decode();
-  const W=im.width>im.height*4?320:240; // a logo in two lines is taller, so less wide
+  // a quarter of the picture, so it can be read on a phone. A logo in more lines is taller, so less wide
+  const k=im.width/im.height,W=k>4?500:k>2?420:300;
   const h=W*im.height/im.width;
   return()=>{
     x.drawImage(gl.domElement,0,0,cv.width,cv.height);
     x.globalAlpha=.82;
-    x.drawImage(im,cv.width-W-48,cv.height-h-44,W,h);
+    x.drawImage(im,cv.width-W-52,cv.height-h-48,W,h);
     x.globalAlpha=1;
     return cv
   }
@@ -514,7 +539,7 @@ async function film(minutes,o={}){
   halt=false;
   ask(false);
   el.classList.remove('awake');
-  const quality=level,all=Math.round(minutes*60*FPS),began=performance.now(),name=`Filming ${LENGTHS.find(q=>q[0]==minutes)?.[1]||minutes+' minutes'} of the aquarium`;
+  const loop=still,times=loop&&o.times||1,quality=level,all=Math.round(minutes*60*FPS),began=performance.now(),name=`Filming ${LENGTHS.find(q=>q[0]==minutes)?.[1]||minutes+' minutes'} of the aquarium`;
   let q=null,pic=null,word='';
   const put=()=>{
     const F=q.out();
@@ -546,19 +571,40 @@ async function film(minutes,o={}){
     if(still){
       // the view and the light stay as they are, and the animals begin again
       PARADE.stop();
-      PARADE.start()
+      PARADE.start(true)
     }else first();
     SHOTS.rush=true;
     await SHOTS.settle(4);
     SHOTS.rush=false;
     SOUND.note(null);
     let fresh=true,lost=0;
-    while(q.n<all&&!halt){
-      SOUND.note(q.n/FPS);
+    // a loop: its first seconds are put aside. At the end they come up through the last ones, and lead on to where the film began
+    const fade=loop?Math.min(FADE*FPS,all>>1):0,opening=[];
+    PARADE.left=loop?all/FPS:1e9;
+    for(let i=0;i<fade&&!halt;i++){
+      SOUND.note(0);
       moment(1/FPS);
       fx.draw();
+      const c=sign();
+      opening.push(await new Promise((f,no)=>c.toBlob(b=>b?f(b):no(Error('no picture')),'image/jpeg',.96)));
+      if(i%30==1)SHOTS.show(name,true,0,began)
+    }
+    SOUND.note(null);
+    while(q.n<all&&!halt){
+      SOUND.note(q.n/FPS);
+      if(loop)PARADE.left=(all-q.n)/FPS;
+      moment(1/FPS);
+      fx.draw();
+      const cv=sign(),k=q.n-all+fade;
+      if(k>=0&&fade){
+        const b=await createImageBitmap(opening[k]),x=cv.getContext('2d'),u=(k+1)/(fade+1);
+        x.globalAlpha=u*u*(3-2*u);
+        x.drawImage(b,0,0);
+        x.globalAlpha=1;
+        b.close()
+      }
       try{
-        await q.take(fresh,sign());
+        await q.take(fresh,cv);
         fresh=false;
         if(q.n%(FPS*10)==0){
           await q.keep();
@@ -578,11 +624,17 @@ async function film(minutes,o={}){
     if(q.bad||q.enc.state=='closed')q.back();
     await q.keep();
     put();
-    const calls=SOUND.note(null).filter(c=>c[0]<pic?.seconds);
+    let calls=SOUND.note(null).filter(c=>c[0]<pic?.seconds);
+    // the whole way round? Then as often as asked for. A film that was stopped has another end, and just fades out
+    const round=loop&&pic&&q.n>=all,long=pic?pic.seconds:0;
+    if(round&&times>1){
+      pic.again(times);
+      calls=Array.from({length:times},(_,i)=>calls.map(([t,f,a])=>[t+i*long,f,a])).flat()
+    }
     if(pic&&(pic.seconds>=5||o.save)){
       let ear=null;
       if(kind)try{
-        ear=await score(kind,calls,pic.seconds,k=>SHOTS.show('Adding the music and the sea',false,.97+.03*k,began))
+        ear=await score(kind,calls,pic.seconds,k=>SHOTS.show('Adding the music and the sea',false,.97+.03*k,began),round)
       }catch(e){
         console.error(e);
         word=' It has no sound, because that part failed: '+(e.message||e)
@@ -591,7 +643,7 @@ async function film(minutes,o={}){
       const b=LONGFILM.file([pic,ear]);
       api.last=b;
       if(o.save)o.save(b);else SHOTS.save(b,`${GAMENAME} - Aquarium.mp4`);
-      word='Your video is ready. Look in Downloads if you weren\'t asked where.'+word
+      word='Your video is ready. Look in Downloads if you weren\'t asked where.'+(times>1&&!round?' It was stopped early, so it is not repeated.':'')+word
     }else word='Stopped, and nothing was saved.'
   }catch(e){
     console.error(e);
@@ -602,6 +654,7 @@ async function film(minutes,o={}){
       word+='. What was filmed before that is saved, without sound.'
     }
   }finally{
+    PARADE.left=1e9;
     SOUND.note(null);
     try{q&&q.enc.state!='closed'&&q.enc.close()}catch(e){}
     SHOTS.wide=0;
