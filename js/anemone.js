@@ -10,9 +10,9 @@ const ROOT=.62,LONG=1.77,SMALL=3.2;
 const sst=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 // column, its folds, the root of an arm, its middle, its tip
 const LOOKS=[
-  ['#8a3f9c','#c274cc','#c0668c','#ffd9b8','#ff3f97'],
-  ['#b8472f','#e8805a','#4f9a62','#c2f0a4','#a052ff'],
-  ['#d8c7a8','#fff0d4','#d0783a','#ffc877','#fffaf0']
+  ['#8a3f9c','#c274cc','#c0668c','#ecb494','#f23a8e'],
+  ['#b8472f','#e8805a','#4f9a62','#a2dc8e','#9650f0'],
+  ['#d8c7a8','#fff0d4','#d0783a','#eaac5c','#ece0cb']
 ].map(L=>L.map(K));
 // where the rings of an arm sit: most of them on the round bulb
 const RINGS=[[0,.3,.62,.88,.925,.965,.99,1],[0,.16,.32,.48,.63,.77,.875,.9,.92,.945,.968,.986,.997,1]],TIP=.948,BULB=.092;
@@ -27,7 +27,7 @@ function arm(i,hi){
     // a soft double bend, no two sides alike once they are turned
     return[S(a)*r+.13*S(t*4.2)*t,C(a)*r-.5*t*t+.16*S(t*PI),ROOT-LONG*t]
   },(u,v)=>{
-    const t=T[Math.round(v*n)],c=A.clone().lerp(B,sst(.0,.5,t));
+    const t=T[Math.round(v*n)],c=A.clone().multiplyScalar(.7).lerp(B,sst(.0,.6,t)); // darker deep down, so a dive lamp does not turn it white
     return c.lerp(E,sst(.84,.91,t))
   },24);
   return k

@@ -188,7 +188,7 @@ function tidyDecor(){
         ||!d.ore&&DEPOSITS.at(o.x,o.z,-.5)
         ||!d.ore&&!d.rock&&VENTS.some(v=>Math.hypot(v.x-o.x,v.z-o.z)<5.6+(q.host?0:o.s*.6)) // nothing grows on a hot vent
         ||[...city.b,...PLACES.sites].some(b=>Math.hypot(b.x-o.x,b.z-o.z)<TYPES[b.t].r+o.s*.9)
-        ||feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r+o.s*.9)||CAMP.taken(o.x,o.z,o.s*.8);
+        ||feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r+o.s*.9)||CAMP.taken(o.x,o.z,o.s*.8)||ANEMONES.near(o.x,o.z,o.s);
       if(q.m)O.matrix.copy(q.m);
       else{
         O.position.set(o.x,o.y-.15,o.z);

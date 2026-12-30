@@ -60,7 +60,23 @@ function find(i,j){
     found=plant(x,y,z,i,j)
   }
   cells.set(id,found);
+  if(found)weed(found);
   return found
+}
+// no coral or grass grows up through it: a plant of size b at x,z is in the way. A square has one anemone, never near its edge
+const near=(x,z,b)=>{
+  const a=cells.get(Math.floor(x/CELL)+','+Math.floor(z/CELL));
+  return!!a&&Y(a.x-x,a.z-z)<a.s*.75+Math.min(b*.5,1.4)
+};
+function weed(a){
+  WILDS.room(a.x,a.z);
+  for(const d of decor)d.L.forEach((q,i)=>{
+    const o=q.host||q;
+    if(q.gone||!near(o.x,o.z,o.s))return;
+    q.gone=true;
+    d.im.setMatrixAt(i,m.makeScale(0,0,0));
+    d.im.instanceMatrix.needsUpdate=true
+  })
 }
 function plant(x,y,z,i,j){
   const s=1.15+.5*hash(i+9,j+4),a={x,y,z,s,look:Math.floor(hash(i+1,j+2)*LOOKS.length)%LOOKS.length,arms:[],top:.47*s,shy:0,calm:0,ph:hash(i,j)*20,hid:false,f:[]};
@@ -234,4 +250,4 @@ function nearest(x=cam.position.x,z=cam.position.z){
   }
   return best
 }
-return{step,nearest,all,arms,bodies,clowns,CELL,find,get L(){return L}}})();
+return{step,near,nearest,all,arms,bodies,clowns,CELL,find,get L(){return L}}})();
