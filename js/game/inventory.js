@@ -21,6 +21,7 @@ const THINGS={
   build:{n:'Builder',s:'Build',pic:'builder',tool:'build',have:()=>GEAR.has('builder'),txt:'Opens the build menu. B does the same.'},
   scoot:{n:RIDE,s:RIDE.replace('The ',''),pic:'scooter',tool:'scoot',have:()=>hasScooter(),txt:'Pulls you along, quicker than swimming. Press its slot again to put it away.'},
   seeds:{n:'Seed pouch',free:1,s:'Seeds',pic:'pouch',tool:'seeds',have:()=>SEEDS.on&&GEAR.has('builder'),txt:'Look at the soil of a plot and press E, or hold it for a whole row. Press its slot again for other seeds.'},
+  camp:{n:'Inflatable camp',s:'Camp',pic:'gcamp',do:'Set it up',have:()=>CAMP.carried(),use:()=>CAMP.use(),txt:'A tent, a heater and a bed for nights far from home. Use it from its slot, near a flat bit of sea floor.'},
   none:{n:'Empty hands',free:1,s:'Hands',pic:'hand',tool:'none',have:()=>true,txt:'Puts your tools away. Press its slot again for the multitool.'},
   bottle:{n:'Water',food:1,pic:'f_bottle',have:()=>FOOD.had,n1:()=>FOOD.count('bottle'),use:()=>FOOD.use('bottle'),get txt(){return'One bottle is a good drink. Fill them at '+(G.craft?'your sink.':'a water filter.')}},
   bandage:{n:'Bandage',food:1,pic:'bandage',do:'Use it',have:()=>WARM.on&&WARM.S.aid>0,n1:()=>WARM.S.aid,use:()=>WARM.bandage(),txt:'Kelp and a little know-how. Half a health bar, anywhere.'}
@@ -73,7 +74,7 @@ const dump=()=>({a:1,q:slots,k:[...known],...(TOOLBAR.held=='scoot'?{o:1}:TOOLBA
 function sync(){
   fit();
   // what dev mode lent goes back when it is switched off
-  for(const id of['build','scoot'])if(!THINGS[id].have()&&(known.delete(id),at(id)>=0))slots[at(id)]=null;
+  for(const id of['build','scoot','camp'])if(!THINGS[id].have()&&(known.delete(id),at(id)>=0))slots[at(id)]=null;
   for(const id of owned())if(!known.has(id)&&!THINGS[id].raw&&!lent(id)){
     // a food that ran out makes room, and a new tool may take the place of a food
     const food=j=>!!slots[j]&&!!THINGS[slots[j]].food,all=slots.map((_,j)=>j);

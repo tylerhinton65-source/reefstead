@@ -73,7 +73,7 @@ const wayBench=()=>{
 };
 const wayHome=()=>{const b=podB();return b&&!D.boat?LEAKS.way(b.x,b.z):''};
 // at home, or this close to it
-const home=d=>D.in||D.dry||[...feetL,...(podB()?[podB()]:[])].some(q=>far(q)<d);
+const home=d=>D.in&&!D.camp||D.dry||[...feetL,...(podB()?[podB()]:[])].some(q=>far(q)<d);
 
 // gear from the workshop: what to gather for it, then where to make it
 const craft=id=>{

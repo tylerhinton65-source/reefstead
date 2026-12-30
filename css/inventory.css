@@ -36,7 +36,7 @@
 .hold{margin:12px 0 0;font-size:15px;font-weight:600;color:#ffd9a0}
 :is(.pack,.store).over .cells{box-shadow:0 0 0 7px #5ff0dc1f,0 0 0 8.5px #5ff0dc;border-radius:14px}
 /* out at sea */
-#invBody.sea{--n:5;--s:clamp(48px,min(7.3vw,calc((100vh - var(--bar) - var(--dock,10px) - 235px)/4)),116px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4.5vw,74px)}
+#invBody.sea{--n:5;--s:clamp(48px,min(7.3vw,calc((100vh - var(--bar) - var(--dock,10px) - 276px)/4)),116px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4.5vw,74px)}
 #inv #invBody.sea .lock .cell{height:calc(var(--s)*.4)}.sea .you{container-type:size;display:grid;justify-items:center}
 .diver{position:relative}.diver .fig{position:absolute;pointer-events:none}.diver .fig img{position:absolute;inset:0;width:100%;height:100%}
 .diver .fig::before{content:"";position:absolute;left:-14%;right:-10%;bottom:-1.5%;height:12%;border-radius:50%;background:radial-gradient(#5ff0dc80,#5ff0dc26 45%,#5ff0dc00 70%)}
