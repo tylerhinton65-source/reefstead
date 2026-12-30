@@ -76,6 +76,7 @@ oxygen:'Makes air for the people in your base. Bigger crews need more than one.'
 filter:'Turns the sea into drinking water. Fill your bottles here. Plants grow faster with one too.',
 farmdome:'A greenhouse for the plots you grow food in. Four quarter plots click into place round the middle.',
 bigdome:'Room for plots and fruit trees enough to feed a small town.',
+tidefilter:'Breathes in the sea and fills the glass on top with drinking water, for every sink in your base. It needs power, and it likes to sing while it works.',
 fishfarm:'A round net on the sea floor. Collect the fish and grill them in a kitchen.',
 plotq:'Soil for fourteen plants. Four of these click together into a ring in a farm dome.',
 plotsq:'Soil for nine plants, for any room. Put your seeds in one by one, or hold E for a row.',
