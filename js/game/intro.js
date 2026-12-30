@@ -207,6 +207,10 @@ const COOLER=[-.95,3.1]; // where Nora stands at first, by the water
 const cooler=()=>{if(here=='office'&&folk.nora){folk.nora.p.set(COOLER[0],UP,COOLER[1]);folk.nora.yaw=2.6}};
 function arrive(){ // one after the other, a little each frame, Jerry first
   let slow=false; // the next one still being modelled
+  if(boss&&boss.r.cast&&!hands.real&&HANDKIT.get()){ // your hands are a file of their own (js/handkit.js); without it they are Jerry's
+    const r=CAST.rig('jerry'),h=s=>HANDKIT.get()>0?HANDKIT.shirt(s):null;
+    hands.wear(SLEEVES.arm(r,1,h(1)),SLEEVES.arm(r,-1,h(-1)),SLEEVES.leg(r))
+  }
   for(const n in ROLES){
     if(folk[n])continue;
     const q=ROLES[n],w=q.w=q.w||q.who(),got=q.real?CAST.get(n):-1,i=99-Object.keys(ROLES).indexOf(n);
@@ -215,7 +219,6 @@ function arrive(){ // one after the other, a little each frame, Jerry first
       if(FOLK.ready(w))folk[n]=person(w,i,FOLK.rig(w));else slow=true
     }
     if(n=='jerry')boss=folk[n]||null;
-    if(n=='jerry'&&boss&&boss.r.cast&&!hands.real){const r=CAST.rig('jerry');hands.wear(SLEEVES.arm(r,1),SLEEVES.arm(r,-1),SLEEVES.leg(r))}
     if(n=='nora')cooler()
   }
 }
