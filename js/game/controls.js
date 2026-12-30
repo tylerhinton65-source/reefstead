@@ -242,7 +242,7 @@ function tap(x,y,click){
   if(D.sub)return;
   if(FIX.mode)return FIX.go();
   if(D.on&&!hold&&!bp&&!G.tgt&&NEAR.act())return;
-  if(D.on&&!D.in&&!D.dry&&!hold&&!bp&&!G.tgt&&(LOOT.label()||CHIMES.label()||NOOKS.label()||BONES.label()||NEEDS.label())){LOOT.label()?LOOT.open():CHIMES.act()||NOOKS.act()||BONES.act()||NEEDS.cut();return}
+  if(D.on&&!D.in&&!D.dry&&!hold&&!bp&&!G.tgt&&(LOOT.label()||CHIMES.label()||NOOKS.label()||BONES.label()||SEAL.label()||NEEDS.label())){LOOT.label()?LOOT.open():CHIMES.act()||NOOKS.act()||BONES.act()||SEAL.act()||NEEDS.cut();return}
   if(bp){if(lastPtr=='mouse')placePart();return}
   if(D.on&&!hold&&!G.tgt&&!D.in){
     const q=D.look;
