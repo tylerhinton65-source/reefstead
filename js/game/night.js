@@ -134,9 +134,10 @@ function plan(R=[]){
 }
 
 /* ---- surfaces that flicker ----
-   Two surfaces in the same place take turns in front when the eye moves by a hair. So the world stands still, the eye moves a few
-   millimetres, and whole patches that change are marked. Edges and fine grain change a little too, but never a whole patch. */
-const TILE=16,CHANGED=100,PATCH=.4;
+   Two surfaces in the same place take turns in front, and which one wins depends on how finely the card measures distance. So the world
+   and the eye stand still and only that measure changes a little (`near`): then nothing else in the picture can change. The first night
+   moved the eye by a hair instead, and marked every leaf that was close by. */
+const TILE=16,CHANGED=60,PATCH=.12;
 const cv1=document.createElement('canvas'),cx=cv1.getContext('2d',{willReadFrequently:true});
 function shoot(){
   fx.draw();
@@ -146,18 +147,17 @@ function shoot(){
   return cx.getImageData(0,0,cv1.width,cv1.height)
 }
 function flicker(){
-  const p=cam.position.clone(),r=cam.rotation.clone();
-  const move=(a,b)=>{
-    cam.position.copy(p);
-    cam.position.x+=a*.004;
-    cam.position.y+=b*.003;
-    cam.position.z-=a*.003;
-    cam.rotation.set(r.x+b*.00012,r.y+a*.00012,r.z,r.order);
-    cam.updateMatrixWorld()
+  const near=cam.near;
+  const measure=k=>{
+    cam.near=near*k;
+    cam.updateProjectionMatrix()
   };
   const A=shoot(),pics=[];
-  for(const[a,b]of[[1,1],[-1,.5],[.4,-1]]){move(a,b);pics.push(shoot())}
-  move(0,0);
+  for(const k of[.93,.81,.67]){
+    measure(k);
+    pics.push(shoot())
+  }
+  measure(1);
   const w=A.width,h=A.height,nx=Math.floor(w/TILE),ny=Math.floor(h/TILE),bad=new Uint8Array(nx*ny);
   let worst=null,most=0,n=0,light=0;
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
@@ -179,7 +179,7 @@ function flicker(){
   return{n,most,light:light/(nx*ny*TILE*TILE/4),worst,A,pics}
 }
 const blob=(c,q=.72)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
-// the marked patch, as it was and a hair further, side by side
+// the marked patch, three times, side by side
 async function pair(f){
   const s=300,c=document.createElement('canvas'),x=c.getContext('2d'),X=clamp(f.worst[0]-s/2,0,f.A.width-s)|0,Y=clamp(f.worst[1]-s/2,0,f.A.height-s)|0;
   c.width=s*3+16;
@@ -405,7 +405,7 @@ async function run(){
         state.now='';
         keep();
         again=true;
-        return location.reload()
+        return FRESH.again()
       }
       state.q=o.q;
       state.now=o.key;
@@ -422,7 +422,7 @@ async function run(){
           state.why='It hung here for '+LONG/6e4+' minutes';
           keep();
           again=true;
-          return location.reload()
+          return FRESH.again()
         }
         r={}
       }
@@ -530,7 +530,7 @@ img{max-width:100%;display:block;margin:6px 0}figure{margin:26px 0}</style><h1>O
     if(!r.pic&&!r.pair)continue;
     T1.push(`<figure id="p${r.no}"><b>${esc(r.name)}, ${hour(r.t)}, ${NAMES[r.q]}</b>`);
     if(r.pic)T1.push(`<img loading="lazy" src="${await url(r.pic)}">`);
-    if(r.pair)T1.push(`${r.flick} patches changed when the eye moved by a hair, ${r.way} degrees round:<img loading="lazy" src="${await url(r.pair)}">`);
+    if(r.pair)T1.push(`${r.flick} patches where two surfaces take turns, ${r.way} degrees round:<img loading="lazy" src="${await url(r.pair)}">`);
     T1.push('</figure>')
   }
   T1.push(`<script type="application/json" id="data">${JSON.stringify({about,rows:flat}).replace(/</g,'\\u003c')}</`+'script>');

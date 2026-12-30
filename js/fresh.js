@@ -85,5 +85,8 @@ if(web){
   setInterval(()=>{if(!document.hidden)look()},300000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()})
 }
-return{look,compare}
+/* Opens the game again from the start. The Windows app stops a page from going anywhere by itself, reloading too (will-navigate in
+   desktop/main.js; found by the first night check, which waited for hours), so there the app is asked to do it */
+const again=()=>window.desktop&&desktop.update?desktop.update():location.reload();
+return{look,compare,again}
 })();

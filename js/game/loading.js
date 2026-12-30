@@ -11,6 +11,10 @@ async function warm(tell){
   const G=gl.getContext(),side=G.getExtension('KHR_parallel_shader_compile'),t0=performance.now(),wait=ms=>new Promise(r=>setTimeout(r,ms)),seen=new Set,looks=[];
   const extra=new T.Group;
   for(const m of SPARE)extra.add(new T.Mesh(spareG,m));
+  // the eels only get their colors once you are near
+  const many=new T.InstancedMesh(spareG,mEel,1);
+  many.setColorAt(0,new T.Color('#ffffff'));
+  extra.add(many);
   extra.add(...FOLK.spare(spareG));
   extra.add(...CAST.spare());
   scene.add(extra);
@@ -308,5 +312,5 @@ cv.addEventListener('webglcontextlost',e=>{
   p.id='gone';
   p.textContent=n<2?'The graphics had to restart. Your game is saved. Reopening…':'The graphics keep stopping on this computer. Your game is saved. Close other games and programs, then reopen Oceanova.';
   document.body.append(p);
-  if(n<2)setTimeout(()=>location.reload(),1800)
+  if(n<2)setTimeout(FRESH.again,1800)
 });

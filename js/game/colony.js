@@ -807,7 +807,15 @@ function step(dt,t){
   for(const c of L)if(c.beam&&(c.pose!='cut'||!c.r.g.visible))c.beam.visible=false
 }
 function clearAll(){
-  for(const c of L){if(c.r)scene.remove(c.r.g);if(c.beam)scene.remove(c.beam)}
+  for(const c of L){
+    if(c.r){
+      scene.remove(c.r.g);
+      // their joints and clothes would stay in the card's memory for good
+      c.r.g.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()});
+      if(c.r.skin)CAST.gone(c.r.skin)
+    }
+    if(c.beam)scene.remove(c.beam)
+  }
   L=[];
   here=false
 }
