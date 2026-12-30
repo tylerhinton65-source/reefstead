@@ -310,7 +310,7 @@ cv.addEventListener('webglcontextlost',e=>{
   try{n=+sessionStorage.getItem('again')||0;sessionStorage.setItem('again',n+1)}catch(_){n=9}
   const p=document.createElement('div');
   p.id='gone';
-  p.textContent=n<2?'The graphics had to restart. Your game is saved. Reopening…':'The graphics keep stopping on this computer. Your game is saved. Close other games and programs, then reopen Oceanova.';
+  p.textContent=n<2?'The graphics had to restart. Your game is saved. Reopening…':`The graphics keep stopping on this computer. Your game is saved. Close other games and programs, then reopen ${GAMENAME}.`;
   document.body.append(p);
   if(n<2)setTimeout(FRESH.again,1800)
 });

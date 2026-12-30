@@ -171,7 +171,7 @@ function card(){
 function file(){
   const s=atob(card().toDataURL('image/jpeg',.88).split(',')[1]),a=new Uint8Array(s.length);
   for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);
-  return new File([a],`Oceanova bug ${new Date().toLocaleString('sv').replace(/:/g,'.')}.jpg`,{type:'image/jpeg'})
+  return new File([a],`${GAMENAME} bug ${new Date().toLocaleString('sv').replace(/:/g,'.')}.jpg`,{type:'image/jpeg'})
 }
 function done(m,t){
   m.kept=true;

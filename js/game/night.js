@@ -7,7 +7,7 @@
    - It never touches a save: SHOTS.stage() stops all saving, and the main menu puts its own scene back at the end.
    - Each place is written down as soon as it is done (a small database in the browser). If the game or the graphics stop halfway, the
      game opens again and goes on with the next place. Only within ten minutes, so it never starts by itself while you want to play.
-   - At the end, or on Escape, all of it goes into one page: "Oceanova night check.html" in your downloads.
+   - At the end, or on Escape, all of it goes into one page: "… night check.html" (the game's name first) in your downloads.
    A new place is one more line in plan(). NIGHT.start({only,quick}) runs a part of it, for tests. */
 const NIGHT=(()=>{
 const KEY='reefstead-night',SOON=6e5,LONG=24e4; // how soon after a crash it goes on by itself, and how long one place may take
@@ -446,7 +446,7 @@ async function end(good){
   try{
     tell('Writing the report');
     api.last=await report();
-    SHOTS.save(api.last,'Oceanova night check.html')
+    SHOTS.save(api.last,`${GAMENAME} night check.html`)
   }catch(e){shout.call(console,e);good=false}
   if(good){state=null;keep()}
   back(was);
@@ -460,7 +460,7 @@ async function end(good){
   done=null;
   if(f)f();
   over=true;
-  line=good?(halt?'Stopped.':'Done.')+' The report is "Oceanova night check.html" in your downloads.':'It stopped early. What it found so far is kept.';
+  line=good?(halt?'Stopped.':'Done.')+` The report is "${GAMENAME} night check.html" in your downloads.`:'It stopped early. What it found so far is kept.';
   show(true)
 }
 // the picture quality the player had
@@ -508,9 +508,9 @@ async function report(){
     version:(document.getElementById('version')||{}).textContent||'',card:gpu,window:[innerWidth,innerHeight,devicePixelRatio],
     from:R.length?R[0].when:0,to:R.length?R.at(-1).when:0,app:!!window.desktop,processors:navigator.hardwareConcurrency,crashes:state?state.crashes:0
   };
-  T1.push(`<!DOCTYPE html><meta charset="utf-8"><title>Oceanova night check</title><style>body{font:15px/1.5 system-ui;margin:24px;background:#0b2530;color:#e6f2f2}
+  T1.push(`<!DOCTYPE html><meta charset="utf-8"><title>${GAMENAME} night check</title><style>body{font:15px/1.5 system-ui;margin:24px;background:#0b2530;color:#e6f2f2}
 a{color:#8fe6da}table{border-collapse:collapse}td,th{padding:3px 10px;border-bottom:1px solid #2b4c58;text-align:right}td:first-child,th:first-child{text-align:left}
-img{max-width:100%;display:block;margin:6px 0}figure{margin:26px 0}</style><h1>Oceanova night check</h1>
+img{max-width:100%;display:block;margin:6px 0}figure{margin:26px 0}</style><h1>${GAMENAME} night check</h1>
 <p>${esc(about.version)}<br>${esc(gpu)}<br>${new Date(about.from).toLocaleString()} to ${new Date(about.to).toLocaleString()}, ${R.length} places</p>`);
   for(const q of[0,2,3]){
     const L=ok.filter(r=>r.q==q),f=L.map(r=>r.fps).sort((a,b)=>a-b);
@@ -562,7 +562,7 @@ async function choose(k){
   show(false);
   if(k=='on'){state=recall();start({again:1})}
   if(k=='new')start();
-  if(k=='file'){state=state||recall();SHOTS.save(api.last=await report(),'Oceanova night check.html')}
+  if(k=='file'){state=state||recall();SHOTS.save(api.last=await report(),`${GAMENAME} night check.html`)}
   if(k=='x'&&recall()){state=null;keep()}
 }
 // while it runs (film.js hears the keys first and passes them on)

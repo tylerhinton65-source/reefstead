@@ -216,7 +216,7 @@ async function picture(o={}){
     x.imageSmoothingQuality='high';
     x.drawImage(gl.domElement,0,0,c.width,c.height);
     b=await new Promise((f,no)=>c.toBlob(b=>b?f(b):no(Error('no picture')),'image/png'));
-    if(!o.quiet)SHOTS.save(b,`Oceanova - Aquarium ${++shots}.png`);
+    if(!o.quiet)SHOTS.save(b,`${GAMENAME} - Aquarium ${++shots}.png`);
     tell('Saved. Look in Downloads.',3000)
   }catch(e){
     console.error(e);
@@ -515,12 +515,14 @@ const day9=s=>{
 };
 // the logo in the bottom right corner of every video (Tyler, Dec 29 2026: "shameless promotion"). Never on a saved picture
 async function signed(){
-  const im=new Image,cv=document.createElement('canvas'),x=cv.getContext('2d',{alpha:false}),W=500; // a quarter of the picture, so it can be read on a phone
+  const im=new Image,cv=document.createElement('canvas'),x=cv.getContext('2d',{alpha:false});
   cv.width=1920;
   cv.height=1080;
   x.imageSmoothingQuality='high';
   im.src=FILMLOGO;
   await im.decode();
+  // a quarter of the picture, so it can be read on a phone. A logo in more lines is taller, so less wide
+  const k=im.width/im.height,W=k>4?500:k>2?420:300;
   const h=W*im.height/im.width;
   return()=>{
     x.drawImage(gl.domElement,0,0,cv.width,cv.height);
@@ -640,7 +642,7 @@ async function film(minutes,o={}){
       else word=' It has no sound, because this computer can\'t pack it.';
       const b=LONGFILM.file([pic,ear]);
       api.last=b;
-      if(o.save)o.save(b);else SHOTS.save(b,'Oceanova - Aquarium.mp4');
+      if(o.save)o.save(b);else SHOTS.save(b,`${GAMENAME} - Aquarium.mp4`);
       word='Your video is ready. Look in Downloads if you weren\'t asked where.'+(times>1&&!round?' It was stopped early, so it is not repeated.':'')+word
     }else word='Stopped, and nothing was saved.'
   }catch(e){
@@ -648,7 +650,7 @@ async function film(minutes,o={}){
     word='The video failed: '+(e.message||e);
     // an hour's work is not thrown away for its last minute
     if(pic&&pic.seconds>5){
-      SHOTS.save(api.last=LONGFILM.file([pic]),'Oceanova - Aquarium.mp4');
+      SHOTS.save(api.last=LONGFILM.file([pic]),`${GAMENAME} - Aquarium.mp4`);
       word+='. What was filmed before that is saved, without sound.'
     }
   }finally{

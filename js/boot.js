@@ -1,6 +1,7 @@
 /* The loading screen: a bar that shows how far along it really is, and the reef behind it, with a submarine passing by.
    Everything that moves here is a plain CSS or Web animation of whole boxes, because the browser keeps those
    going by itself while the game is busy. Anything redrawn by a script would freeze along with it. */
+const GAMENAME=document.title; // the name players see. It is written once, as the <title> in index.html
 const BOOT_KEY='reefstead-ready'; // the version this device last got ready. A new one has to prepare its graphics again
 let bootAt=0,bootMove=null,bootWait=false,bootFrom=0,bootTo=0;
 const BOOT_CREEP=24000;

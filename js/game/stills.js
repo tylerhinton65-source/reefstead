@@ -333,8 +333,8 @@ const nameOf=(S,i)=>`${String(LIST.indexOf(S)+1).padStart(2,'0')} ${S.name}${S.t
 const filesOf=L=>L.flatMap(S=>(got.get(S.id)||[]).map(q=>({name:q.name,blob:q.blob})));
 async function store(files){
   if(!files.length)return;
-  if(files.length==1)SHOTS.save(files[0].blob,'Oceanova - '+files[0].name);
-  else SHOTS.save(await zip(files),'Oceanova - pictures.zip')
+  if(files.length==1)SHOTS.save(files[0].blob,`${GAMENAME} - `+files[0].name);
+  else SHOTS.save(await zip(files),`${GAMENAME} - pictures.zip`)
 }
 // takes these, one place after the other, then saves them in one file. to: other ways out, for tests
 async function take(L,to={}){
@@ -393,7 +393,7 @@ async function here(to={}){
     fx.draw();
     const blob=await grab();
     await SHOTS.drawn();
-    if(!to.quiet)SHOTS.save(blob,`Oceanova - my view ${++mineN}.jpg`);
+    if(!to.quiet)SHOTS.save(blob,`${GAMENAME} - my view ${++mineN}.jpg`);
     return blob
   }finally{
     SHOTS.on=SHOTS.rush=false;
