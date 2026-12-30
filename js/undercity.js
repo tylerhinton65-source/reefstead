@@ -55,6 +55,8 @@ function storey(k,R,y,H,a0,a1,inn,o={}){
   const e=.55,sg=Math.ceil((a1-a0)*(lo?14:30));
   put(k,sweep(inn?[[R+1.2,y+H+.62],[R-e-.75,y+H+.62],[R-e-.7,y+H+.35],[R-e-.2,y+H+.15],[R-e-.1,y+H-.12],[R+.4,y+H-.12]]:[[R-.4,y+H-.12],[R+e+.1,y+H-.12],[R+e+.2,y+H+.15],[R+e+.7,y+H+.35],[R+e+.75,y+H+.62],[R-1.2,y+H+.62]],a0,a1,sg,{ends:1}),PALE,47)
 }
+// a step under an upper storey: without it you see right through between the two
+const plinth=(k,R,y,a0,a1)=>put(k,sweep([[R+.7,y+.01],[R-1.08,y+.01],[R-1.08,y-.24]],a0,a1,Math.ceil((a1-a0)*(lo?14:30)),{ends:1}),PALE,47);
 const band=(k,R,y,h,a0,a1,inn,kd=42)=>put(k,sweep(inn?[[R,y+h],[R,y]]:[[R,y],[R,y+h]],a0,a1,Math.ceil((a1-a0)*(lo?14:32)),{band:1}),PALE,kd);
 function railing(k,R,y,a0,a1,skip,bare){ // bare: somebody else says what is solid
   const n=Math.max(1,Math.round((a1-a0)*R/(lo?4.4:2.2))),da=(a1-a0)/n;
@@ -67,6 +69,25 @@ function railing(k,R,y,a0,a1,skip,bare){ // bare: somebody else says what is sol
   }
   if(!bare)wallRing(R,.5,y-.2,y+1.5,a0,a1,skip&&(a=>skip(a0+(Math.floor((angle(a-(a0+a1)/2)+(a1-a0)/2)/da)+.5)*da)))
 }
+// a straight piece of the same railing, from the middle outward at angle a
+function endRail(k,a,r0,r1){
+  const n=Math.max(1,Math.round((r1-r0)/2.2)),W=(r1-r0)/n;
+  k.at(S(a)*r0,0,C(a)*r0,a-PI/2,()=>{
+    box(k,.4,1,.4,.2,.5,0,PALE);
+    for(let i=0;i<n;i++){
+      box(k,W+.02,.18,.44,(i+.5)*W,1.02,0,PALE);
+      if(i<n-1)box(k,.4,1,.4,(i+1)*W,.5,0,PALE);
+      if(!lo)for(let j=0;j<3;j++)put(k,sweep([[.08,0],[.16,.3],[.07,.65],[.13,.95]],0,TAU,6,{round:1}),PALE,47,(i+.5)*W+(j-1)*(W-1.24)/2,0,0)
+    }
+  })
+}
+// a round stone bed, for a tree that grows out of the paving
+function bed(k,x,y,z,r=.62){
+  const n=lo?7:16;
+  put(k,sweep([[r-.12,.3],[r-.1,.4],[r+.06,.4],[r+.08,.3],[r+.03,.05],[r+.1,-.02]].reverse(),0,TAU,n,{round:1}),PALE,47,x,y,z);
+  k.cy(r-.09,r-.09,.04,x,y+.32,z,'#4a3826',0,n)
+}
+const plant=(f,k,x,y,z,s,id)=>{bed(k,x,y,z);f(k,x,y,z,s,id)};
 function tree(k,x,y,z,s,id){
   k.st([x,y,z],[x+.2*s,y+3.2*s,z],.16*s,'#7a5a3c',lo?4:7);
   const n=lo?6:18;
@@ -246,7 +267,7 @@ function*parts(low){
         note((X,Y,Z)=>{const u=X*C(a)-Z*S(a),r=X*S(a)+Z*C(a);return Math.abs(u)<.5&&r>31&&r<39&&Y>2.2&&Y<8.6&&!(Math.abs(r-35)<1.5&&Y<7)},...span(a-.03,a+.03,30,40))
       }
       for(const e of[a0+.05,a1-.05])k.at(S(e)*34.9,9.3,C(e)*34.9,e+(e==a0+.05?-PI/2:PI/2),()=>{put(k,archWall(5.8,5.84,.7,2.2,3.9,lo?4:10),STONE,40);win(k,0,.1,-.4,0,2.2,3.9,q+9)});
-      railing(k,38.8,10,a0+.02,a1-.02);railing(k,31.2,10,a0+.02,a1-.02);railing(k,37.9,15.85,a0+.07,a1-.07);railing(k,32,15.85,a0+.07,a1-.07)
+      railing(k,38.8,9.34,a0+.02,a1-.02);railing(k,31.2,9.34,a0+.02,a1-.02);railing(k,37.9,15.22,a0+.07,a1-.07);railing(k,32,15.22,a0+.07,a1-.07)
     });
     // what stands in the long hall, and the ribs of its ceiling
     open('hall '+q,[at[0],4,at[2]],20,'near');M.size(!!low);
@@ -312,7 +333,7 @@ function*parts(low){
     const a0=q*PI/4,a1=a0+PI/4,mid=(a0+a1)/2,at=r=>[S(mid)*r,15,C(mid)*r];
     yield*both('terrace '+q,at(65),30,k=>{
       const sg=lo?10:24;
-      storey(k,62,2.4,6.6,a0,a1,1);storey(k,62.4,9.8,5.2,a0,a1,1);put(k,ringTop(61.5,70,15.7,sg,a0,a1),PALE,44);railing(k,61.2,15.75,a0,a1,gap);
+      storey(k,62,2.4,6.6,a0,a1,1);storey(k,62.4,9.8,5.2,a0,a1,1);plinth(k,62.4,9.8,a0,a1);put(k,ringTop(61.5,70,15.7,sg,a0,a1),PALE,44);railing(k,61.2,15.75,a0,a1,gap);
       ringFloor(60.9,68.8,15.7,a0,a1);
       note((X,Y,Z)=>Y>2&&Y<15.6&&Math.abs(Math.hypot(X,Z)-65.6)<4.2&&within(Math.atan2(X,Z),a0,a1),...span(a0,a1,61,70));
       note((X,Y,Z)=>Y>15&&Y<28.3&&Math.abs(Math.hypot(X,Z)-77)<8.6&&within(Math.atan2(X,Z),a0,a1),...span(a0,a1,68,87))
@@ -320,7 +341,7 @@ function*parts(low){
     yield*flush();
     yield*both('high houses '+q,at(72),30,k=>{
       const sg=lo?10:24;
-      storey(k,68.6,15.7,6.2,a0,a1,1);storey(k,69,22.7,5,a0,a1,1);put(k,ringTop(68,LAND.rim+1,28.4,sg,a0,a1),PALE,44);railing(k,67.8,28.45,a0,a1,gap);
+      storey(k,68.6,15.7,6.2,a0,a1,1);storey(k,69,22.7,5,a0,a1,1);plinth(k,69,22.7,a0,a1);put(k,ringTop(68,LAND.rim+1,28.4,sg,a0,a1),PALE,44);railing(k,67.8,28.45,a0,a1,gap);
       ringFloor(67.5,LAND.rim+.6,28.4,a0,a1);
       const cut=a=>Math.abs(angle(a-PI))<.075; // here the great stair comes down
       railing(k,LAND.rim,28.4,a0,a1,a=>Math.abs(angle(a-PI))<.034);
@@ -329,10 +350,10 @@ function*parts(low){
         k.at(S(a+.05)*79,28.4,C(a+.05)*79,a,()=>{box(k,2.4,.16,.7,0,.55,0,PALE);for(const e of[-1,1])box(k,.3,.5,.6,e*.9,.25,0,STONE)})}
       for(let i=0;i<8;i++){
         const a=mix(a0,a1,(i+.5)/8),busy=onStair(a,0,.09);
-        if(!busy)(i%3==1?cypress:tree)(k,S(a)*66.6,15.7,C(a)*66.6,i%3==1?5.2:.9+.25*hash(i,q),i+q*8);
-        if(i%2&&!onStair(a+.03,0,.09))(i%4==1?cypress:tree)(k,S(a+.03)*70.3,28.4,C(a+.03)*70.3,i%4==1?6:1.1,i+q*8+99);
-        if(i%2==0&&!cut(a))(i%4?tree:cypress)(k,S(a)*83.6,28.4,C(a)*83.6,i%4?1.3:6.5,i+q*8+50);
-        if(i%2&&!onStair(a,0,.09))tree(k,S(a)*58.2,2.4,C(a)*58.2,.95,i+q)
+        if(!busy)plant(i%3==1?cypress:tree,k,S(a)*66.6,15.7,C(a)*66.6,i%3==1?5.2:.9+.25*hash(i,q),i+q*8);
+        if(i%2&&!onStair(a+.03,0,.09))plant(i%4==1?cypress:tree,k,S(a+.03)*70.3,28.4,C(a+.03)*70.3,i%4==1?6:1.1,i+q*8+99);
+        if(i%2==0&&!cut(a))plant(i%4?tree:cypress,k,S(a)*83.6,28.4,C(a)*83.6,i%4?1.3:6.5,i+q*8+50);
+        if(i%2&&!onStair(a,0,.09))plant(tree,k,S(a)*58.2,2.4,C(a)*58.2,.95,i+q)
       }
       for(let i=0;i<40;i++){const a=mix(a0,a1,hash(i,q+20));if(onStair(a,0,.04))continue;hang(k,i%2?60.2:66.9,i%2?15.5:28.2,a,1.2+hash(i,q+33)*4,1)}
     });
@@ -360,7 +381,10 @@ function*parts(low){
       great(k,U.r,18,H,n);
       k.at(0,U.y,0,0,()=>{
         const g=sweep([[U.r-1,0],[U.r+U.out,0],[U.r+U.out,-1.2],[U.r+U.out-1,-1.8],[U.r+U.out-4,-3.6],[U.r+3.5,-6],[U.r-.5,-9]].reverse(),-1.25,1.25,lo?16:40,{ends:1});put(k,g,PALE,47);put(k,ringTop(U.r-.5,U.r+U.out,.02,lo?16:40,-1.25,1.25),PALE,44);
-        railing(k,U.r+U.out-.5,0,-1.25,1.25,null,1);band(k,U.r+U.out+.02,-1.1,.9,-1.25,1.25,0);
+        railing(k,U.r+U.out-.5,0,-1.25,1.25,null,1);
+        // the two ends: the stair starts at one, and the other is closed
+        endRail(k,1.23,U.r+5,U.r+U.out-.6);endRail(k,-1.23,U.r+.1,U.r+U.out-.6);
+        band(k,U.r+U.out+.02,-1.1,.9,-1.25,1.25,0);
         // the way in: a tall arch, and the water that stands in it
         k.at(0,0,U.r+.1,0,()=>{
           put(k,archWall(13,13,2.2,7,10.6,lo?6:20),STONE,40,0,0,-.2);put(k,archWall(8.8,11.7,.5,6.96,10.58,lo?6:20),GOLD,42,0,0,1);
@@ -373,7 +397,7 @@ function*parts(low){
     lampAt(0,U.y+6,z1+4,'#6ff0e4',14,.8);for(const s of[-1,1])lampAt(s*8.2,U.y+3.4,z1+3.6,EMBER,15,1.2);
     const onB=(X,Z)=>{const r=Math.hypot(X,Z-U.z);return r>U.r&&r<U.r+U.out&&Math.abs(Math.atan2(X,Z-U.z))<1.25};
     stand((X,Z)=>onB(X,Z)?U.y:null);
-    note((X,Y,Z)=>{const r=Math.hypot(X,Z-U.z);if(r<U.r&&Y>18)return !(Math.abs(X)<3.4&&Z>z1-1.6&&Y>U.y-.2&&Y<U.y+9);if(!onB(X,Z))return false;return Y<U.y-.3&&Y>U.y-3||r>U.r+U.out-.8&&Y>U.y-.3&&Y<U.y+1.5||Y>U.y-.3&&Y<U.y+1.5&&Math.abs(Math.abs(Math.atan2(X,Z-U.z))-1.25)*r<.4&&r>U.r+5.2},-24,24,U.z-10,U.z+23);
+    note((X,Y,Z)=>{const r=Math.hypot(X,Z-U.z);if(r<U.r&&Y>18)return !(Math.abs(X)<3.4&&Z>z1-1.6&&Y>U.y-.2&&Y<U.y+9);if(!onB(X,Z))return false;return Y<U.y-.3&&Y>U.y-3||r>U.r+U.out-.8&&Y>U.y-.3&&Y<U.y+1.5||Y>U.y-.3&&Y<U.y+1.5&&Math.abs(Math.abs(Math.atan2(X,Z-U.z))-1.25)*r<.4&&(X<0||r>U.r+5)},-24,24,U.z-10,U.z+23);
     helix(k,0,U.z,U.r+.2,U.r+4.6,1.25,TAU-.16,U.y,28.6,null);
     // where it sets you down
     k.at(0,28.4,U.z,0,()=>put(k,sweep([[U.r,.25],[U.r+4.7,.25],[U.r+4.7,-1]].reverse(),-.17,.55,8,{ends:1}),PALE,44));

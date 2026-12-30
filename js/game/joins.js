@@ -59,7 +59,7 @@ function sides(b){
 }
 function show(b){
   // also while you are short of something or in the way yourself: where it goes doesn't change
-  const t=b.t,wall=t=='hatch'&&b.g.visible&&b.q&&ROUND.soft(b.q.m)&&!ROUND.across(b.q.m,b.q.i,b.q.k,b.q.d)?b.q:null,L=PIECES[t]&&t!='found'&&b.g.visible?sides(b):[];
+  const t=b.t,wall=t=='hatch'&&b.g.visible&&b.q&&ROUND.soft(b.q.m)&&!ROUND.across(b.q.m,b.q.i,b.q.k,b.q.d)?b.q:null,L=PIECES[t]&&!DECKS.flat(t)&&b.g.visible?sides(b):[];
   b.joins=L.length;
   if(wall)b.g.visible=false;
   const j=wall?['w',t,wall.m.i,wall.m.k,wall.m.l,wall.i,wall.k,wall.d,wall.m.y0].join():L.map(p=>[t,p.i,p.k,p.d,p.l,b.y0].join()).join(';');
