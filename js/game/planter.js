@@ -9,16 +9,18 @@ const SAY={
   tomato:'Quick. Eat them raw.',
   corn:'Best from the grill.',
   wheat:'Bake it into bread.',
-  orange:'Goes in a tree tub. Bears again and again.'
+  orange:'Goes in a tree tub. Bears again and again.',
+  apple:'Goes in a tree tub. For pies and juice.'
 };
+const RAW={tomato:'For soup and pasta sauce.',wheat:'For bread and pasta.',orange:'Goes in a tree tub. For juice, and a snack.'}; // with the survival rules
 // plants in two rows, the ones in front between the ones behind, on a strip of soil that runs out of the picture
 const ROWS=[[-.9,-.42],[-.3,-.42],[.3,-.42],[.9,-.42],[-.6,.1],[0,.1],[.6,.1]];
-for(const c in SAY)ITEMS['p_'+c]={n:CROPS[c].n,w:4,d:2,h:2,grow:c=='orange'?[[0,-.2]]:ROWS,gy:0,plant:c,mk(k){
+for(const c in SAY)ITEMS['p_'+c]={n:CROPS[c].n,w:4,d:2,h:2,grow:CROPS[c].tree?[[0,-.2]]:ROWS,gy:0,plant:c,mk(k){
   k.sp(1,0,-.3,-.2,'#4a3423',0,2.6,.32,1.15,20);
   for(let i=0;i<26;i++){const a=i*2.4,r=.25+.72*(i/26);k.sp(.05+.03*(i%3),Math.sin(a)*r*2,-.01-.1*r*r,Math.cos(a)*r*.85-.2,i%4?'#5b412c':'#7a6a58',0,1,.6,1,20)}
 }};
 const small=k=>thumb[k]||(thumb[k]=partThumb(k));
-const HIGH={tomato:.95,corn:1.5,wheat:1.05,orange:1.75}; // how much of the plant to show, in metres
+const HIGH={tomato:.95,corn:1.5,wheat:1.05,orange:1.75,apple:1.75}; // how much of the plant to show, in metres
 const pics={};
 function big(c){
   if(pics[c])return pics[c];
@@ -71,7 +73,8 @@ win.addEventListener('pointerdown',e=>{if(e.target==win)close()});
 let bed=null,list=[];
 // the first thing you plant is something to cook
 const none=c=>!SEEDS.left(c);
-const later=c=>!G.dev&&G.story&&['food','plots','plant'].includes(GUIDE.at)&&c=='tomato'&&!base.it.some(q=>q.s&&q.s.some(s=>s&&/corn|wheat/.test(s[0])));
+// (with the survival rules everything you grow goes in the pan, so nothing waits)
+const later=c=>!G.dev&&!G.craft&&G.story&&['food','plots','plant'].includes(GUIDE.at)&&c=='tomato'&&!base.it.some(q=>q.s&&q.s.some(s=>s&&/corn|wheat/.test(s[0])));
 // how long it takes in this bed, as it is now
 function minutes(c){
   const slow=!bed||watered(bed)&&POWER.on(bed)?1:3;
@@ -88,7 +91,7 @@ function choice(c,i){
   b.append(s,el('b','',CROPS[c].n));
   if(!coarse)b.append(el('kbd','',i+1));
   if(later(c))LOCKS.mark(b,'','After corn or wheat');
-  else b.append(el('span','say',none(c)?'None left. Pick a ripe one to get more.':SAY[c]||''),g);
+  else b.append(el('span','say',none(c)?'None left. Pick a ripe one to get more.':G.craft&&RAW[c]||SAY[c]||''),g);
   if(none(c))b.disabled=true;
   b.onclick=()=>choose(i);
   return b
@@ -117,7 +120,7 @@ function open(q){
   if(D.menu)TOOLBAR.list(false);
   bed=q||null;
   SEEDS.few();
-  list=q?FARMING.PLANTS:SEEDS.KINDS;
+  list=q?FARMING.kinds(q):SEEDS.KINDS;
   unlock();
   keysOff();
   win.hidden=false;
