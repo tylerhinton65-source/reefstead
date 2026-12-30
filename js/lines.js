@@ -202,6 +202,9 @@ trapfull:[
   'There\'s something in the fish trap. I\'d go and look, but I\'m attached to the building.',
   'The trap has caught something. I think that\'s dinner sorted.'
 ],
+pony:[
+  'You\'re on your spare tank now. Somebody planned ahead. Let\'s head up while it lasts.'
+],
 heatoff:[
   'No power means no heating, either. It\'ll get chilly in here, so let\'s get everything running again.'
 ],

@@ -9,7 +9,7 @@
              heat: a running heater
    SOUND.tide(n,k,at,dull,go)  a stroke of the water filter outside, or 'rinse' (water.js)
    SOUND.duck(on)         turns the sea and music down while the base computer speaks
-   For the survival rules: play cold, warm, dusk, grump and bump (a shark), trap, faint, mybag, bandage
+   For the survival rules: play cold, warm, dusk, grump and bump (a shark), trap, faint, mybag, bandage, pony (a spare air tank)
    It also answers every call of the first sound file: tick hide bubble breath pick store place door found warn whale clicks tone.
    SOUND.mix('music' or 'fx',{on,v})  the player's switch and volume (0 to 1.5) for each, remembered per device
    Volumes: SOUND.level({music, sea, fx}) each 0..1. */
@@ -701,6 +701,7 @@ Object.assign(OFFICE_FX,{
   trap:t=>{[0,.11,.3,.38].forEach((d,i)=>bell(t+d,[330,262,349,277][i],.1,N.fx,[[1,1,.12],[2.6,.4,.06]],.6));for(let i=0;i<4;i++)bub(t+.45+i*.09,rnd(300,620),.04,rnd(-.4,.4));soft(t+.75,nt(67),.05,.5,N.fx);soft(t+.9,nt(74),.05,.9,N.fx)},
   faint:t=>{slide(t,'sine',220,55,.09,2.6);slide(t,'triangle',331,82,.03,2.6);[.2,.45,1.3,1.55,2.7,2.95].forEach((d,i)=>slide(t+d,'sine',64,40,.22*(1-i*.12),.2))},
   mybag:t=>{slide(t,'sine',190,95,.12,.16);puff(t,.16,480,.12,N.fx,260);[62,66,69,74].forEach((m,i)=>soft(t+.14+i*.1,nt(m),.05,.55+i*.15,N.fx))},
+  pony:t=>{bell(t,1240,.09,N.fx,[[1,1,.12],[2.6,.4,.06]],.5);puff(t+.05,.34,760,.42,N.fx,1350);for(let i=0;i<5;i++)bub(t+.3+i*.06,rnd(380,760),.07*(1-i/7),rnd(-.4,.4));bell(t+.42,930,.06,N.fx,[[1,1,.1]],.4)},
   bandage:t=>{[0,.26].forEach(d=>puff(t+d,.22,520,.13,N.fx,900));[.56,.7].forEach(d=>slide(t+d,'sine',170,110,.16,.09));soft(t+.86,nt(69),.045,.8,N.fx);soft(t+.86,nt(73),.03,.8,N.fx)}
 });
 api.play=n=>{if(OFFICE_FX[n]){if(A&&on&&!noted)OFFICE_FX[n](now()+.01)}else live0(n)};
