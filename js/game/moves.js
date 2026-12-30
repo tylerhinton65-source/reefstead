@@ -12,6 +12,13 @@ const PACE={
   manatee:[8,11]
 };
 const swimPace=()=>G.story&&!G.dev?scooterOut()?PACE.scooter:PACE.swim:PACE.free;
+/* How much of the way to the wanted speed (x, z) a walker gets in this frame. Setting off is soft. Letting go of a key stops you within
+   a small step, about 10 cm (Tyler, Dec 30 2026: "he kinda keeps going a bit after you let go"). Before that it was 34. Swimming still glides. */
+function footing(v,x,z,dt){
+  const now=v.x*v.x+v.z*v.z,less=v.x*x+v.z*z<now*.75;
+  if(less&&now<.04&&!x&&!z)return 1;
+  return 1-Math.exp(-dt*(less?36:11))
+}
 for(const S of SUBS)[S.d.handling.top,S.d.handling.fast]=PACE[S.k];
 
 /* ---------- Key presses that never get lost, jumping indoors, and dev mode ---------- */
