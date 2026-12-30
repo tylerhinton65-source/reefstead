@@ -325,6 +325,12 @@ function step(dt,t){
     teamClock=out?45:80+R()*80
   }
   if(!free)here=out=false;
+  else if(PARADE.on){
+    // a still picture: they only come when they are sent
+    here=false;
+    if(TEAMS[turn].lead.cue)teamClock=45;
+    else out=false
+  }
   else if(GATHER.on){
     // at the Painted Arch they stay, and come soon
     if(!here&&quiet<=0)clock=Math.min(clock,6);

@@ -61,7 +61,7 @@ function live(q,dt,t){
       const far=Math.hypot(q.goal.x-p.x,q.goal.z-p.z);
       q.goal.y=floor(p.x,p.z,q.s);
       if(far<1.6)pace=.05;
-      if(p.y<q.goal.y+.6)nose=.2+.09*Math.sin(t*.9+q.i*2);
+      if(p.y<q.goal.y+.6)nose=q.cue?0:.2+.09*Math.sin(t*.9+q.i*2);
       if(q.left<0)eat(q);
       if((q.up-=dt)<0){
         q.mode='up';
@@ -90,8 +90,8 @@ function live(q,dt,t){
   }
   SWIMMERS.go(q,pace,q.mode=='hi'?.9:.45,.5*q.s+.24,dt);
   // up and down is slow for something that hardly moves forward, so it floats there
-  if(q.mode=='hi'||q.calf)p.y+=clamp(Math.max(q.goal.y,floor(p.x,p.z,q.s))-p.y,-.5,.5)*Math.min(1,dt*1.3);
-  if(q.mode=='eat'&&!q.calf&&p.y>q.goal.y)p.y-=Math.min(p.y-q.goal.y,dt*.35);
+  if(q.mode=='hi'||q.calf&&!q.cue)p.y+=clamp(Math.max(q.goal.y,floor(p.x,p.z,q.s))-p.y,-.5,.5)*Math.min(1,dt*1.3);
+  if(q.mode=='eat'&&!q.calf&&!q.cue&&p.y>q.goal.y)p.y-=Math.min(p.y-q.goal.y,dt*.35);
   q.nose=mix(q.nose,nose,Math.min(1,dt*1.2));
   q.roll=mix(q.roll,belly*2.7-q.turn*.3,Math.min(1,dt*.9));
   q.arm+=dt*(.7+q.v*1.6)
@@ -133,7 +133,7 @@ function step(dt,t){
   if(!on)for(const q of L)q.on=false;
   else{
     const near=L.filter(q=>q.on&&q.mode=='eat'&&q.p.distanceTo(c)<11);
-    if(D.on&&!D.in&&!D.dry&&!D.sub&&near.length&&(hello-=dt)<0&&!L.some(q=>q.mode=='hi')){
+    if(D.on&&!D.in&&!D.dry&&!D.sub&&!L[0].cue&&near.length&&(hello-=dt)<0&&!L.some(q=>q.mode=='hi')){
       hello=14+R()*16;
       greet(near[Math.floor(R()*near.length)])
     }
@@ -155,4 +155,24 @@ function near(i=0,from=9){
   for(const q of L)live(q,0,0);
   return greet(L[i])
 }
-return{step,near,greet,L,SITE,sets,get on(){return on}}})();
+// the family crosses a still picture (parade.js): `send` gives each one its cue. free() lets them go home
+function pass(send){
+  home={x:cam.position.x,z:cam.position.z};
+  on=true;
+  for(const q of L){
+    eat(q);
+    q.on=true;
+    q.left=q.up=999;
+    q.nose=q.roll=0;
+    send(q)
+  }
+}
+function free(){
+  if(home!=SITE)on=false;
+  home=SITE;
+  for(const q of L){
+    q.cue=null;
+    if(!on)q.on=false
+  }
+}
+return{step,near,greet,pass,free,L,SITE,sets,get on(){return on}}})();
