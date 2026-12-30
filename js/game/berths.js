@@ -37,7 +37,8 @@ function check(){
   return n
 }
 // cheap: it only looks when something was built or taken away, a sub was added, or you got out of one
-function step(){
+function step(dt=0){
+  tip(dt);
   const n=city.b.length*100+fleet.length;
   if(feet==feetL&&count==n&&mine==D.sub)return;
   feet=feetL;
@@ -45,5 +46,26 @@ function step(){
   mine=D.sub;
   check()
 }
-return{inside,free,check,step}
+/* A sub left far away. Without it every trip is a long swim: a scripted player went to the Hanging Gardens four times that way, 93 minutes
+   instead of 35 (Dec 30 2026). So after a blackout the sub you came with is waiting where you wake up, and when you come home without any,
+   a tip says that a sub yard brings them back (`launch` in subs.js) */
+const FAR=150,LEFT=300; // metres from home, and how far away every sub has to be for the tip
+let told=false,slow=2;
+const gap=(e,p)=>Math.hypot(e.s.p.x-p.x,e.s.p.z-p.z);
+// p: where you blacked out. Gives the sub that came home, or null
+function bring(p){
+  const b=podB();
+  if(!b)return null;
+  const e=fleet.filter(e=>e!=D.sub&&gap(e,p)<FAR*2).sort((a,b)=>gap(a,p)-gap(b,p))[0];
+  return e&&gap(e,b)>FAR?launch(e.i,b):null
+}
+function tip(dt){
+  if(told||!G.story||!fleet.length||(slow-=dt)>0)return;
+  slow=2;
+  if(!D.on||D.in||D.dry||D.sub||menuUp||G.out||FILM.on||!GUIDE.home(60))return;
+  if(!city.b.some(b=>b.t=='dock')||fleet.some(e=>gap(e,D.p)<LEFT))return;
+  told=true;
+  say(`Your ${fleet[0].d.name} is far away. The sub yard at your dock can bring it back here.`)
+}
+return{inside,free,check,step,bring,tip}
 })();
