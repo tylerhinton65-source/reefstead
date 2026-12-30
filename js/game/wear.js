@@ -11,7 +11,8 @@ const SLOTS=[
   {k:'head',n:'Head',ids:['light'],free:'Room for a light. The workshop makes a flashlight.'},
   {k:'face',n:'Face',ids:['reb'],free:'Room for a rebreather, which makes your air last longer.'},
   {k:'back',n:'Back',ids:['tank'],free:'Room for a bigger tank.'},
-  {k:'body',n:'Body',ids:[],free:'Your trusty old swimsuit. There is nothing better to wear yet.'},
+  {k:'body',n:'Body',ids:['suit1','suit2'],
+    get free(){return G.craft?'Your trusty old swimsuit. The workshop makes a wetsuit, which keeps you warm.':'Your trusty old swimsuit. There is nothing better to wear yet.'}},
   {k:'hip',n:'Hip',ids:['satchel'],free:'Room for a bag. The blueprint for one is out there in pieces.'},
   {k:'wrist',n:'Wrist',ids:['scan'],free:'Room for something that points the way. The blueprint is out there in pieces.'},
   {k:'feet',n:'Feet',ids:['fins'],free:'Bare feet. The workshop makes fins.'},
@@ -69,8 +70,10 @@ const PARTS={
   wrist:`<path d="M20 119l15 5" stroke="${DARK}" stroke-width="8"/><circle cx="27" cy="121" r="7.5" fill="#8ff5e4" stroke="#04212c" stroke-width="2"/><path d="M27 121l3-4" stroke="#04212c" stroke-width="1.8"/>`,
   tool:`<path d="M112 137l9 17" stroke="#aebbc0" stroke-width="10"/><path d="M121 154l4 8" stroke="${CORAL}" stroke-width="6"/>`
 };
-const BODY=()=>both('M58 140L56 180L55 214',18,SKIN)+both('M80 140L82 180L83 214',18,SKIN)+both('M48 70L34 98L27 128',14,SKIN)+both('M90 70L104 98L111 128',14,SKIN)+
-  `<path d="M47 62q22-9 44 0q5 2 4 9l-6 38l3 34q-10 8-23 1q-13 7-23-1l3-34l-6-38q-1-7 4-9z" fill="${SUIT}" stroke="#04212c" stroke-width="2"/><path d="M69 62v78" stroke="#5ff0dc" stroke-width="2" opacity=".6"/>
+// the suit you wear, or else your own swimsuit
+const suitOf=()=>WARMKIT.SUITS['suit'+GEAR.warm()];
+const BODY=(q=suitOf(),limb=q?q.arm:SKIN,line=q?q.line:'#5ff0dc')=>both('M58 140L56 180L55 214',18,limb)+both('M80 140L82 180L83 214',18,limb)+both('M48 70L34 98L27 128',14,limb)+both('M90 70L104 98L111 128',14,limb)+
+  `<path d="M47 62q22-9 44 0q5 2 4 9l-6 38l3 34q-10 8-23 1q-13 7-23-1l3-34l-6-38q-1-7 4-9z" fill="${q?q.c:SUIT}" stroke="#04212c" stroke-width="2"/><path d="M69 62v78" stroke="${line}" stroke-width="2" opacity=".6"/>
   <path d="M69 46v13" stroke="${SKIN}" stroke-width="13"/><ellipse cx="69" cy="33" rx="17" ry="20" fill="${SKIN}" stroke="#04212c" stroke-width="2"/><path d="M52 31q-2-21 17-21t17 21q-8-9-17-9t-17 9z" fill="#4a3322"/>
   <rect x="53" y="26" width="32" height="15" rx="7" fill="#9be8f0" stroke="${DARK}" stroke-width="3"/><path d="M58 33l5-4" stroke="#fff" stroke-width="2"/>`;
 function diver(pick){

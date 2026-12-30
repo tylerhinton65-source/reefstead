@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...PINS.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...PINS.dump(),...WARM.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),...SEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -37,6 +37,8 @@ function load(s){
   restTune();
   G.story=!!s.story;
   G.out=0;
+  G.craft=s.cr||0; // the new survival rules (warm.js), before anything asks about them
+  POWER.pace();
   $('fade').style.opacity=0;
   document.body.classList.toggle('story',G.story);
   $('mMode').textContent=G.story?'Go to sandbox':'Go to survival';
@@ -111,6 +113,7 @@ function load(s){
   TROUBLE.load(s,B);
   QUAY.load();
   NEEDS.load(s);
+  WARM.load(s);
   SEEDS.load(s);
   GUIDE.load(s);
   PINS.load(s);
@@ -123,7 +126,7 @@ function load(s){
   if(G.story){cancel();select(null);if(s.p&&!s.in){D.p.fromArray(s.p);D.yaw=s.p[3];D.in=false;diveIn()}else podIn()}else if(D.on||D.in){D.in=false;diveOut()}
   if(ABOARD.lend())say(`Dev mode: your subs are parked ${SHIP.b?'on the reef under the boat':'by the pod'}`);
 }
-const START_STORY={v:1,story:1,boat:1,tree:3,veil:1,dm:2,fh:1,of:1,gd:{s:'crate',v:4},time:.25,best:0,b:[],l:[]}; // dm: domes instead of square rooms (domes.js), fh: the first hour (gear.js), gd: the first goals (guide.js)
+const START_STORY={get cr(){return CRAFT.on?1:0},v:1,story:1,boat:1,tree:3,veil:1,dm:2,fh:1,of:1,gd:{s:'crate',v:4},time:.25,best:0,b:[],l:[]}; // dm: domes instead of square rooms (domes.js), cr: the new survival rules (warm.js), fh: the first hour (gear.js), gd: the first goals (guide.js)
 const go=st=>SAVES.play(st);
 // behind the start screen: the pod on its reef, which is quick to load
 const BACKDROP={v:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[]};
@@ -205,10 +208,11 @@ SURFACE.install({
   small:coarse,
   dolphin:i=>{const m=new T.Mesh(SWIMMERS.leaper,mWave);m.scale.setScalar(.95-.12*i);return m}
 });
+const sunAt=a=>ss(.14,.25,a)*(1-ss(.68,.8,a)); // how much daylight at a time of day
 function light(dt){
-  if(jump!=null){let d=((jump-city.time)%1+1)%1;const s=dt*.22;if(d<s||d>1-1e-6){city.time=jump;jump=null}else city.time=(city.time+s)%1}else if(!(G.story&&GUIDE.early))city.time=(city.time+dt/420)%1; // the first morning waits until you dive in
+  if(jump!=null){let d=((jump-city.time)%1+1)%1;const s=dt*.22;if(d<s||d>1-1e-6){city.time=jump;jump=null}else city.time=(city.time+s)%1}else if(!(G.story&&GUIDE.early))city.time=(city.time+dt/CRAFT.day)%1; // the first morning waits until you dive in
   const a=city.time;
-  day=ss(.14,.25,a)*(1-ss(.68,.8,a));
+  day=sunAt(a);
   const dk=Math.max(0,1-Math.abs(a-.72)/.08,1-Math.abs(a-.19)/.07);
   const eve=a>.5?dk:0;
   const m=(o,k)=>o.copy(NIT[k]).lerp(DAY[k],day).lerp(eve?EVE[k]:DUS[k],dk*(eve?EVK[k]:.55));
@@ -638,6 +642,8 @@ window.FATHOM={
   COLONY,
   STORIES,
   CARE,
+  WARM,
+  CRAFT,
   TOWN,
   addItem,
   cancel,

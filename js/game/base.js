@@ -25,6 +25,8 @@ Object.assign(COST,{
   plot:[6,6,1],
   filter:[5,3,3],
   oxygen:[6,2,3],
+  heater:[6,2,4],
+  aid:[4,2,2],
   farmdome:[9,12,2],
   stop:[30,22,5],
   plat:[0,0,0],
@@ -82,7 +84,7 @@ const TABS={
   tall:['Towers and dome','round','long','wide','oval','twist','spire','grand','lift'],
   power:['Power','turbine','solar','solarbig','geo','battery','batbig','pylon'],
   bell:['Arrivals','pad'],
-  farm:['Life support','oxygen','filter','domeF','farmdome','bigdome','plotq','plotsq','bedgrow','potgrow','ftree','seaplot'],
+  farm:['Life support','oxygen','filter','heater','aid','domeF','farmdome','bigdome','plotq','plotsq','bedgrow','potgrow','ftree','seaplot'],
   ...VENUES.TABS,
   ...FURNITURE.TABS,
   ...TRINKETS.TABS,
@@ -698,6 +700,7 @@ function act(){
   return true
 }
 function sleepNow(){
+  if(G.craft)return WARM.sleep(); // only from dusk to dawn there (warm.js)
   $('fade').style.opacity=1;
   setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);CARGO.skip(150);GOODS.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
 }

@@ -6,11 +6,12 @@
    Only survival uses power. Rooms from saves made before power existed bring their own supply (q.old). */
 const POWER=(()=>{
 const RANGE=REACH,FAR=60, // how far anything passes power on, and how far a pylon does
-  HOUR=420/24,STORE=70*HOUR; // one power is 1 kW. HOUR: seconds in an hour of the game's day (main.js, light). STORE: one battery, 70 kWh
+  KEEPS=70; // one power is 1 kW. KEEPS: what one battery holds, in kWh
+let HOUR=420/24,STORE=KEEPS*HOUR; // HOUR: seconds in an hour of the game's day (CRAFT.day in warm.js). STORE: one battery
 const kwh=v=>Math.round(v/HOUR);
 const SUN={solar:14,solarbig:48},HOLDS={battery:STORE,batbig:STORE*5}; // most a raft makes, and what a battery holds
 const isBat=t=>!!HOLDS[t],holds=L=>L.reduce((a,q)=>a+HOLDS[q.t],0);
-const USE={hall:1,bridge:1,turn:1,ramp:1,roomS:2,roomM:3,roomL:5,domeS:1,domeM:2,domeL:4,domeF:2,bedgrow:1,seaplot:1,filter:2,farmdome:2,bigdome:4,round:4,long:5,wide:7,oval:9,twist:4,spire:3,grand:8,fishfarm:2,dorm:3,bath:2,canteen:3,bar:3,gym:3,cinema:4,swim:4,shops:4,workshop:4,oxygen:2,kitchen:1,food1:1,food7:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2,...MONUMENTKIT.USE};
+const USE={hall:1,bridge:1,turn:1,ramp:1,roomS:2,roomM:3,roomL:5,domeS:1,domeM:2,domeL:4,domeF:2,bedgrow:1,seaplot:1,filter:2,farmdome:2,bigdome:4,round:4,long:5,wide:7,oval:9,twist:4,spire:3,grand:8,fishfarm:2,dorm:3,bath:2,canteen:3,bar:3,gym:3,cinema:4,swim:4,shops:4,workshop:4,oxygen:2,heater:2,kitchen:1,food1:1,food7:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2,...MONUMENTKIT.USE};
 for(const t in PIECES)if(PIECES[t].was)USE[t]=USE[PIECES[t].was]; // furnished domes
 const ABOUT={
   station:'Connect two stations and trains run between them. Tracks carry power too.',
@@ -24,7 +25,15 @@ const ABOUT={
   mine:'Digs this deposit by itself, straight into your stores.',
   silker:'Winds the silk off this giant kelp, all by itself. The current drives it, and the cargo drone of a sub dock brings the silk home.'
 };
-const NIGHT=190; // seconds without enough sun for a solar raft
+let NIGHT=190; // seconds without enough sun for a solar raft
+// a game with longer days has longer nights, and batteries that hold as many hours
+function pace(){
+  HOUR=CRAFT.day/24;
+  STORE=KEEPS*HOUR;
+  HOLDS.battery=STORE;
+  HOLDS.batbig=STORE*5;
+  NIGHT=190/420*CRAFT.day
+}
 let grids=[],bases=[],sig='',feetWas=null,wait=0,cables=null,told=null,ends=[]; // ends: where hanging cables were tied, for the tests
 
 /* ---- how much ---- */
@@ -293,6 +302,22 @@ function step(dt,t){
   for(const g of grids){flowOf(g,dt);for(const q of g.own)if(q.g)dress(q.g,on(q))}
   for(const l of city.l)dress(l.g,on(l.a))
 }
+/* Time that passes while you sleep: batteries run down until the sun is back. Gives the grids that went dark on the way. */
+function skip(secs){
+  const out=new Set,STEP=10;
+  for(const g of grids){
+    const cap=holds(g.bat);
+    let have=g.bat.reduce((a,q)=>a+(q.age||0),0),on=g.on;
+    for(let t=0;t<secs;t+=STEP){
+      const d=sunAt((city.time+t/CRAFT.day)%1),make=TROUBLE.cut(g)?0:g.old+g.gen.reduce((a,b)=>a+(TROUBLE.broken(b)?0:makes(b.t,b.x,b.z,d)),0);
+      have=clamp(have+(make-(on?g.use:0))*STEP,0,cap);
+      on=make>0&&make>=g.use||(on?have>0:have>cap*.15);
+      if(!on)out.add(g)
+    }
+    for(const q of g.bat)q.age=cap?have/cap*HOLDS[q.t]:0
+  }
+  return out
+}
 const SUNWARD=Math.atan2(.355,.215); // where the sun stands (main.js)
 function float(g,x,y,z,t,type){
   const[[c],[r],top]=g.userData.an,h=SURFACE.level(x,z,t),wide=type=='solarbig'?6:3.2,far=wide>4?70:45;
@@ -512,5 +537,5 @@ function loadP(s,B){
 document.body.classList.toggle('solo',SOLO);
 // kWh a base will be short of in one night, with its batteries full
 const nightLack=g=>(g.use-g.old-g.gen.reduce((a,b)=>a+(SUN[b.t]?0:makes(b.t,b.x,b.z)),0))*NIGHT-holds(g.bat);
-return{nightLack,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{pace,skip,nightLack,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();
