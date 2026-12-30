@@ -37,7 +37,7 @@ const TUNE={
   hot:14,         // metres from a hot vent where the water is warm
   low:.35,        // first warning
   meal:240,       // seconds a hot meal keeps you warm, times k
-  slow:.75,       // swimming speed while you are frozen through
+  slow:.85,       // swimming speed while you are frozen through
   // health: seconds from full to empty when a bar is at zero
   cold:100,
   water:170,
