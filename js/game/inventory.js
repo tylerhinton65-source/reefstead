@@ -29,7 +29,7 @@ const THINGS={
   bandage:{n:'Bandage',food:1,pic:'bandage',do:'Use it',have:()=>WARM.on&&WARM.S.aid>0,n1:()=>WARM.S.aid,use:()=>WARM.bandage(),txt:'Kelp and a little know-how. Half a health bar, anywhere.'}
 };
 for(const k of FOOD.IDS)THINGS[k]={
-  n:FOODKIT.KINDS[k].n,food:1,raw:FOOD.RULES[k].raw,pic:'f_'+k,have:()=>FOOD.count(k)>0,n1:()=>FOOD.count(k),use:()=>FOOD.use(k),get txt(){return FOOD.RULES[k].txt}
+  n:FOODKIT.KINDS[k].n,s:{tomato:'Tomato',orange:'Orange'}[k],food:1,raw:FOOD.RULES[k].raw,pic:'f_'+k,have:()=>FOOD.count(k)>0,n1:()=>FOOD.count(k),use:()=>FOOD.use(k),get txt(){return FOOD.RULES[k].txt}
 };
 let slots=[],known=new Set;
 let pick=null; // what you tapped, on a phone

@@ -189,7 +189,7 @@ function stable(){
       const x=(i-1.5)*L/4;
       solid(3.4,.9,1.1,x,.45,-D/2+1.1,PALE,47);box(2.9,.1,.7,x,.93,-D/2+1.1,'#c2a64e',.03,47); // the trough, still full of hay
       put(k,new T.TorusGeometry(.3,.06,6,14),BRONZE,52,x,2.6,-D/2+.5);
-      for(let j=0;j<5;j++){const g=new T.TorusGeometry(.13,.035,4,8);put(k,g,BRONZE,52,x+j*.12,2.3-j*.42,-D/2+.55+j*.06,j%2*PI/2)}
+      for(let j=0;j<8;j++){const g=new T.TorusGeometry(.13,.035,4,8);put(k,g,BRONZE,52,x+j*.03,2.2-j*.215,-D/2+.53+j*.02,j%2*PI/2)}
     }
     // a war tower waiting for its elephant, and the plate for his forehead
     const x=-1.5*L/4;box(1.9,1.4,2.1,x+1,.85,1.6,WOOD,.05,50);block(x+1,1.6,1.9,2.1,.1,1.6);for(const a of[-1,1])for(const b of[-1,1])box(.5,.45,.5,x+1+a*.7,1.75,1.6+b*.8,WINE,.04);

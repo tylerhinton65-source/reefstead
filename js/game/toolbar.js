@@ -181,7 +181,7 @@ css.textContent=`#tools{display:flex;gap:5px;padding:5px}
 #tools em{position:absolute;right:6px;top:4px;font:700 14px/1.2 Saira,sans-serif}#tools .bag svg{width:32px;height:32px;margin:auto 0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#tools .s{display:none}
 #pick{display:none}
 @media(pointer:coarse){#tools kbd,#tools .bag{display:none}}@media(pointer:fine){.diving #bInv{display:none}}
-@media(max-width:800px){#tools{gap:3px;padding:3px;width:100%}#tools button{width:auto;flex:1 1 0;min-height:54px;padding:1px 1px 4px;font-size:11px}#tools img{width:100%;height:30px}#tools .l{display:none}#tools .s{display:inline}.sandbar{max-width:120px!important}}
+@media(max-width:800px){#tools{gap:3px;padding:3px;width:100%}#tools button{width:auto;flex:1 1 0;min-height:54px;padding:1px 1px 4px;font-size:11px}#tools img{width:100%;height:30px}#tools .s{letter-spacing:-.02em}#tools .l{display:none}#tools .s{display:inline}.sandbar{max-width:120px!important}}
 @media(max-height:480px){#tools button{min-height:44px;padding:2px}#tools img{height:28px}#tools span{display:none}}`;
 document.head.append(css);
 const bar=document.createElement('div');
