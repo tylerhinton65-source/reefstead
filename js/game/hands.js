@@ -156,7 +156,10 @@ let kit=null,wore=-1;
 function away(){
   for(const g of kit){
     g.removeFromParent();
-    g.traverse(m=>{if(m.geometry)m.geometry.dispose()})
+    g.traverse(m=>{
+      if(m.geometry)m.geometry.dispose();
+      if(m.skeleton)m.skeleton.dispose()
+    })
   }
   kit=null
 }
