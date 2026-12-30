@@ -764,10 +764,10 @@ inside('Under the crystal',()=>RUINS.go(),temple,[[10,24,15],[5,24.5,10]],[[0,31
 LIST.sort((a,b)=>a.no-b.no);
 
 /* ---- filming ---- */
-let mine=null;
+let mine=null,undo=null; // undo: puts back what a shot moved
 // a shot is a number in LIST, or a shot of its own (stills.js)
 // the storm leads to the city: a flash shows it far below the boat, the camera sinks to it, and its lamps come on under the logo
-LIST.push({name:'Down to the lost city',no:19,next:1,sec:10.5,async set(){
+LIST.push({name:'Down to the lost city',no:19,sec:10.5,async set(){
   load({v:1,story:1,boat:1,time:.95,best:0,b:[],l:[],told:1,told3:1,hello:1,kit:1});
   swim();
   RUINS.go();
@@ -795,6 +795,119 @@ LIST.push({name:'Down to the lost city',no:19,next:1,sec:10.5,async set(){
   g.position.set(...this.boat);
   g.updateMatrixWorld(true)
 }});
+// the dolphin's own show at the Painted Arch (Tyler, Dec 29: "the dolphin barrel rolling is the star of the show with some swordfish and
+// lots of other colorful fish"). Everybody has a path made for this one picture, so it is the same every time.
+// Cut in at ROLL-2: the middle of its two rolls is the beat after the first bar
+const ROLL=3.5;
+LIST.push({name:'The dolphin rolls at the Painted Arch',whale:1,no:19,next:1,sec:7.5,async set(){
+  plain(.4);
+  TRAVEL.go('arch');
+  const S=this,p=D.p.clone(),b=PLACES.sites.find(b=>b.t=='arch'),to=new T.Vector3(b.x,b.y+TYPES.arch.h*.45,b.z),side=new T.Vector3(p.z-to.z,0,to.x-p.x).normalize();
+  const at=(s,k,u)=>{const q=p.clone().lerp(to,k).addScaledVector(side,s);return[q.x,Math.max(q.y+u,H(q.x,q.z)+2),q.z]};
+  this.pose=flight([at(-1.6,-.06,1.4),at(0,0,1.7),at(1.6,.06,2)],[to.toArray(),[to.x,to.y+.8,to.z]],this.sec,0);
+  const o=this.pose(ROLL),q=o.p.clone(),still=()=>D.p.copy(q);
+  still();
+  D.yaw=o.yaw;
+  D.pit=o.pit;
+  SEALIFE.away(99);
+  await settle(8,still);
+  // places in the picture: metres to the right, away from the camera, and up
+  const F=new T.Vector3(-Math.sin(o.yaw),0,-Math.cos(o.yaw)),X=new T.Vector3(-F.z,0,F.x);
+  const spot=(r,f,u)=>new T.Vector3(q.x+X.x*r+F.x*f,q.y+u,q.z+X.z*r+F.z*f);
+  // a path at an even pace that is at point `mid` when the clock says `when`
+  const path=(P,mid,v,when)=>{
+    const c=new T.CatmullRomCurve3(P.map(a=>spot(...a)),false,'centripetal'),len=c.getLength(),n=400,L=c.getLengths(n);
+    const s0=L[Math.round(mid/(P.length-1)*n)],a=new T.Vector3;
+    return(t,out)=>{
+      const s=s0+(t-when)*v,u=clamp(s/len,0,1);
+      c.getPointAt(u,out);
+      c.getTangentAt(u,a);
+      out.addScaledVector(a,s-u*len);
+      return a
+    }
+  };
+  this.path=path;
+  this.spot=spot;
+  const now=()=>S.now||0;
+  // the star comes out of the arch, sweeps round to the camera and rolls over twice. Two more follow, winding round its trail
+  const way=path([[2,30,1],[-1.5,20,.3],[-4.4,10.5,-.2],[0,3.6,.1],[6,5,.6],[17,12,3]],3,5.2,ROLL),v=new T.Vector3,r=new T.Vector3;
+  SWIMMERS.pod.L.slice(0,3).forEach((d,i)=>{
+    d.star=(d,dt)=>{
+      const t=now(),d0=way(t-(i&&.3+i*.62),d.p),y=d.yaw;
+      v.copy(d0);
+      d.yaw=Math.atan2(v.x,v.z);
+      d.pitch=-Math.asin(clamp(v.y,-1,1));
+      if(i){
+        const a=t*1.5+i*PI;
+        r.set(-v.z,0,v.x).normalize();
+        d.p.addScaledVector(r,-1.9+Math.cos(a)*.9); // on the far side of its trail, so the star stays the biggest
+        d.p.y+=Math.sin(a)*.9+.3
+      }
+      d.on=true;
+      d.act=null;
+      d.spin=0;
+      d.v=5.2;
+      d.ph+=dt*8;
+      if(dt)d.turn=mix(d.turn,clamp(angle(d.yaw-y)/dt,-1,1),Math.min(1,dt*4));
+      d.roll=-d.turn*.4+(i?0:ss01(clamp((t-ROLL)/2.6+.5,0,1))*4*PI);
+      if(!i&&dt&&Math.abs(t-ROLL)<1.5&&R()<.5)bubble(d.p.x-v.x*.9,d.p.y,d.p.z-v.z*.9,1,.16)
+    }
+  });
+  // whoever swims by SWIMMERS.go gets its place from a cue
+  const cue=(q,P,mid,pace,when)=>{
+    const w=path(P,mid,pace,when),z=new T.Vector3;
+    q.cue=()=>{
+      const t=now(),a=w(t,q.p);
+      q.yaw=Math.atan2(a.x,a.z);
+      q.pitch=-Math.asin(clamp(a.y,-1,1));
+      w(t+1.2,q.goal);
+      q.v=pace;
+      return pace
+    };
+    q.cue.place=()=>w(now(),q.p)
+  };
+  this.cast=()=>{
+    // a swordfish to the left behind the dolphins, and a sailfish with its sail up over the arch
+    BIGFISH.L.forEach(q=>{
+      if(!q.bill)return;
+      Object.assign(q,{on:true,called:true,mode:'show',left:99,up:1});
+      if(q.id=='sword')cue(q,[[16,10,1.7],[4,7.5,2.1],[-14,10,3]],1,3.6,ROLL);
+      else cue(q,[[-18,12,3.4],[-6,11,3.9],[14,14,5.4]],1,1.4,ROLL)
+    });
+    cue(SEALIFE.mahis.lead,[[20,12,.6],[6.5,8.5,.5],[-12,11,1.6]],1,2.4,ROLL);
+    SEALIFE.mahis.lead.on=false;
+    SEALIFE.run(1);
+    // the biggest manta glides over the arch
+    const m=rays[2],w=path([[-22,24,8.5],[0,19,8],[20,22,9]],1,2.4,ROLL-1);
+    m.userData.cue=to=>{
+      const a=w(now(),to);
+      m.position.copy(to);
+      return m.rotation.y=Math.atan2(a.x,a.z)
+    };
+    // the bright schools turn in circles round the arch, the others stay out of it. They go back to their own rounds afterwards
+    const was=schools.map(({R,cx,cz,y})=>({R,cx,cz,y,x:null,z:null}));
+    undo=()=>schools.forEach((s,i)=>Object.assign(s,was[i]));
+    const near={0:[7,19,5],4:[9,14,1.6],5:[-8,15,2],6:[-5,21,5.5]};
+    schools.forEach((s,i)=>{
+      const n=near[i],c=spot(...n||[90,0,0]);
+      s.R=n?4:8;
+      s.a=i*1.1;
+      s.cx=c.x;
+      s.cz=c.z;
+      s.y=c.y;
+      s.x=s.z=null
+    });
+    // and the reef fish hang close by, in front
+    [['emperor',-3.3,4,-.9],['idol',3.2,3.9,-.8],['trigger',2.1,3.3,-1.3],['tusk',-2.1,3.4,-1.35],['tang',-.2,4.2,-1.7],['parrot',4.6,5.5,-1.8]].forEach(([id,r,f,u])=>{
+      const g=LOCALS.near(id,4),h=g.home.clone();
+      g.home.copy(spot(r,f,u));
+      for(const q of g.f){
+        q.p.add(g.home).sub(h);
+        q.goal.copy(q.p)
+      }
+    })
+  }
+},each(t){hold(.4)}});
 const shotOf=i=>typeof i=='object'?i:LIST[i];
 const frames=S=>S.takes?Math.max(...S.takes)+1:Math.round(S.sec*FPS); // takes: only these frames are wanted
 async function play(i,cam9,live){
@@ -818,6 +931,7 @@ async function play(i,cam9,live){
   BIGFISH.away(99);
   ORCAS.away(99);
   if(!S.whale)WHALE.away(99);
+  if(S.cast)S.cast();
   SURFACE.moor(!S.px&&!S.storm); // its rope hangs right in front of the city
   api.hands=!!S.hands;
   if(S.hands)FILM.clear(true);
@@ -975,6 +1089,9 @@ async function film(which,live,to){
     RUINS.beam=1;
     RUINS.star=null;
     for(const d of SWIMMERS.pod.L)d.star=null;
+    PARADE.stop(); // nobody keeps a path that was made for a shot
+    if(undo)undo();
+    undo=null;
     G.grab=false;
     if(FILM.on)FILM.stop();
     FILM.clear(false);
