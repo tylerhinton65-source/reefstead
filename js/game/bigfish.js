@@ -22,7 +22,7 @@ const instanced=(k,beat)=>{
 const fish=(id,kit,o)=>{
   const names=Object.keys(kit),ims={};
   for(const n of names)ims[n]=instanced(kit[n],ims.body?.userData.beat);
-  return Object.assign({id,ims,p:new T.Vector3,goal:new T.Vector3,yaw:0,pitch:0,turn:0,v:0,ph:0,beat:1,oar:0,look:0,on:false,mode:'in',left:0,a:0,way:1,up:0,far0:0},o)
+  return Object.assign({id,ims,p:new T.Vector3,goal:new T.Vector3,yaw:0,pitch:0,turn:0,v:0,ph:0,beat:1,oar:0,look:0,on:false,mode:'in',left:0,a:0,way:1,up:0,far0:0,pulse:0,work:1,lean:0},o)
 };
 const L=[
   fish('sail',BIGFISHKIT.sailfish(!coarse),{bill:1,s:1.55,r:.3,l:1,pace:[2.4,13],wide:7,from:55,stay:30,agile:1.6}),
@@ -89,7 +89,13 @@ function swim(q,dt,t){
   SWIMMERS.go(q,q.mode=='in'&&sail?clamp((d-wide)*.9,q.pace[0]*1.3,q.pace[1]):fast?q.pace[1]:Math.max(q.pace[0],along),q.agile*(fast&&sail?.8:1),1.8,dt);
   // the sail goes up when it slows down
   q.up=mix(q.up,q==SAILS&&q.mode=='show'&&q.v<6?1:0,Math.min(1,dt*(q.mode=='show'?2.2:7)));
-  q.oar+=dt*(sail?2.5+q.v*1.5:1.5+q.v*.6);
+  if(sail){
+    // a few strong strokes, then it glides with its tail almost still. It works for speed and in a tight turn
+    const push=q.mode=='show'&&!along?ss(-.25,.45,Math.sin((q.pulse+=dt)*.85)):1,hard=clamp(Math.abs(q.turn)*.5+(q.v-6)*.12,0,1);
+    q.work=mix(q.work,Math.max(.14+.86*push,hard),Math.min(1,dt*2.4));
+    q.lean=mix(q.lean,clamp(-q.turn*.55,-.7,.7),Math.min(1,dt*2.6));
+    q.oar+=dt*(1.6+q.work*(1.6+q.v*1.35))
+  }else q.oar+=dt*(1.5+q.v*.6);
   // never closer than an arm's length
   v.copy(p).sub(c);
   const room=q.s+1.1,l=v.length();
@@ -109,9 +115,9 @@ function draw(q,t){
   const on=q.p.distanceTo(cam.position)<120&&SWIMMERS.seen(q,s*1.6);
   for(const n in o)o[n].visible=on;
   if(!on)return;
-  e.set(q.pitch*.8,q.yaw,-q.turn*(sail?.35:.3)+(sail?0:.09*Math.sin(t*.7)));
+  e.set(q.pitch*.8,q.yaw,sail?q.lean+.05*Math.sin(t*.6):-q.turn*.3+.09*Math.sin(t*.7));
   M.compose(q.p,q4.setFromEuler(e),size.setScalar(s));
-  o.body.userData.beat.setXYZ(0,q.oar%(4*PI),sail?.16+Math.min(.3,q.v*.03):.05,clamp(-q.turn*.3,-.35,.35)*(sail?1:.35));
+  o.body.userData.beat.setXYZ(0,q.oar%(4*PI),sail?.05+q.work*(.24+Math.min(.22,q.v*.02)):.05,clamp(-q.turn*.3,-.35,.35)*(sail?1:.35));
   o.body.userData.beat.needsUpdate=true;
   if(sail){
     o.body.setMatrixAt(0,M);
