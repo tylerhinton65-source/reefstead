@@ -2,18 +2,16 @@
    One global: UNDERCITY. js/game/undercity.js draws it and lets you walk in it.
    Tyler, Dec 29 2026: "make it fucking huge and grand", and from three looks: dry, with the lights on, and you walk.
    Rings of land and water round a crystal heart, as Plato tells it. Space of its own: 0,0 is the heart, y 0 the water of the canals,
-   and -z is where you come in, high on a column. What you can walk ends at LAND.rim. Past it the city climbs on as simple houses
-   (js/game/undercity.js draws thousands of them from one shape).
+   and -z is where you come in, high on a column. What you can walk ends at LAND.rim. Past it lies a lake in a dark cavern (js/cavern.js).
    parts(low)   a generator: {n, kit, at, r, lod}. lod 'near' and 'far' are the same thing twice, with and without its small detail.
    floor(x,z,y) the highest place to stand that is not above y. solid(x,y,z): stone. wet(x,z): over a canal
-   Kinds only used here: 64 orichalcum, 65 leaves, 66 the dome, 67 the standing water in the door, 68 falling water, 69 far houses */
+   Kinds only used here: 64 orichalcum, 65 leaves, 67 the standing water in the door, 68 falling water, 70 the rock of the cavern */
 const UNDERCITY=(()=>{
 const K=ATLANTIS.kit,M=MASONRY,{T,PI,TAU,S,C,mix,cl,ss,hash,n3,STONE,PALE,GOLD,AQUA,EMBER,GRID,geom,hewn,sweep,archWall,ringTop,put,tone,blk,column,cornice,shard,tower,light,glowRing,brazier,note,feel}=K;
 const ORI='#c65a30',WARM='#ffb765',LEAF=['#6f9a3e','#86ad4a','#4f7f3c'];
 // how far out, and how high. `up`: the column with the balcony: how far from the middle, how thick, and how high the balcony is
 const LAND={isle:15.5,in0:28,in1:42,quay:54.5,t1:61.2,t2:67.8,rim:86,y0:2.4,y1:15.72,y2:28.42,up:{z:-100,r:9,y:48,out:9}};
-const FAR={r0:92,n:13,run:13,y0:22,rise:6,R:264,y:102,H:150,col:[112,8]}; // the far city: rings that climb, the dome over all, and its columns
-const domeAt=r=>FAR.y+FAR.H*Math.sqrt(Math.max(0,1-(r/FAR.R)**2));
+const FAR={R:215,y:262}; // how far the cavern reaches, and how high
 const guest={solids:new Map,lamps:[],plants:[],paved:[],domes:[]},spare={solids:new Map,lamps:[],plants:[],paved:[],domes:[]};
 const lamps=[],floors=[];
 let lo=false; // the plain version: seen from afar, or on a phone
@@ -357,7 +355,7 @@ function*parts(low){
   // the column you come in at: a balcony, and one great stair that winds down round it
   const U=LAND.up;
   yield*both('gate column',[0,50,U.z],42,k=>{
-    const n=lo?30:72,H=domeAt(100);
+    const n=lo?30:72,H=CAVERN.over(108)-1;
     k.at(0,0,U.z,0,()=>{
       great(k,U.r,18,H,n);
       k.at(0,U.y,0,0,()=>{
@@ -397,31 +395,11 @@ function*parts(low){
   });
   yield*flush();
 
-  // the far rings: only their shape. The houses on them come from places()
-  open('far rings',[0,60,0],270);
-  all(k=>{
-    const n=low?64:128;
-    for(let j=0;j<FAR.n;j++){
-      const r=FAR.r0+j*FAR.run,y=FAR.y0+j*FAR.rise,b=j?y-FAR.rise:y-14;
-      put(k,sweep([[r,y],[r,b]],0,TAU,n),STONE,40);put(k,ringTop(r,r+FAR.run+.1,y,n),STONE,44);
-      put(k,sweep([[r+.5,y+.9],[r-.3,y+.9],[r-.3,y-.6],[r,y-.6]],0,TAU,n),PALE,47)
-    }
-    const r=FAR.r0+FAR.n*FAR.run,y=FAR.y0+(FAR.n-1)*FAR.rise;put(k,sweep([[r,FAR.y+4],[r,y]],0,TAU,n),ORI,64)
-  });
-  open('dome',[0,170,0],280);
-  all(k=>{
-    const m=low?16:30,n=low?48:96,D=[];for(let i=0;i<=m;i++){const t=i/m*1.5;D.push([C(t)*FAR.R,FAR.y+S(t)*FAR.H])}
-    const g=sweep(D.reverse(),0,TAU,n,{round:1}),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setX(i,(i>>1)%(n+1)/n*24);put(k,g,'#1d3f78',66);
-    for(let i=0;i<24;i++){const a=i/24*TAU,P=[],Q=[];for(let j=0;j<=m;j++){const t=j/m*1.5,r=C(t)*FAR.R-1.4;P.push(new T.Vector3(S(a)*r,FAR.y+S(t)*(FAR.H-1),C(a)*r));Q.push([S(a)*(r-1.7),FAR.y+S(t)*(FAR.H-1)-.6,C(a)*(r-1.7)])}
-      k.add(new T.TubeGeometry(new T.CatmullRomCurve3(P),m*2,1.5,low?5:8),GOLD,0,null,43);for(let j=0;j<m;j++)k.st(Q[j],Q[j+1],.22,'#8ffff0',4,1)}
-    for(const t of[.02,.3,.62,.95,1.22]){const R=C(t)*FAR.R-1.2;k.add(new T.TorusGeometry(R,1.1,low?5:8,n),GOLD,0,k.m(0,FAR.y+S(t)*FAR.H,0,PI/2),43)}
-    const R=C(1.5)*FAR.R;put(k,new T.CircleGeometry(R+1,48),'#bffff4',5,0,FAR.y-.5+S(1.5)*FAR.H,0,PI/2,0,0,1);k.add(new T.TorusGeometry(R+1.4,2.2,8,64),GOLD,0,k.m(0,FAR.y-.5+S(1.5)*FAR.H,0,PI/2),43)
-  });
-  open('great columns',[0,110,0],130);
-  all(k=>{for(let i=1;i<8;i++){const a=PI+i/8*TAU;k.at(S(a)*FAR.col[0],0,C(a)*FAR.col[0],a,()=>great(k,FAR.col[1],20,domeAt(FAR.col[0]),low?20:44))}});
+  // and all round it the dark: rock, a lake, falling water and the veins that feed the heart (js/cavern.js)
+  for(const _ of CAVERN.build({open,all,put,geom,shard,win,blk,lampAt,rim:LAND.rim,small:low}))yield;
   yield*flush()
 }
-// one of the columns that hold up the dome: fluted, with rings of gold and a head like an open shell
+// the column that holds up the roof where you come in: fluted, with rings of gold and a head like an open shell
 function great(k,r,y0,y1,n){
   const h=y1-y0,g=sweep([[r,y0+4],[r*.98,y0+h*.3],[r*.9,y0+h*.7],[r*.84,y1-r*2.6]],0,TAU,n,{round:1}),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,(i>>1)%(n+1)/n*2,u.getY(i)*.2);
   put(k,g,STONE,41);
@@ -431,28 +409,7 @@ function great(k,r,y0,y1,n){
 }
 const span=(a0,a1,r0,r1)=>{const X=[],Z=[];for(let i=0;i<=8;i++)for(const r of[r0,r1]){const a=mix(a0,a1,i/8);X.push(S(a)*r);Z.push(C(a)*r)}return[Math.min(...X)-.5,Math.max(...X)+.5,Math.min(...Z)-.5,Math.max(...Z)+.5]};
 
-/* the far city, as a list of places for a handful of simple shapes: {house:[x,y,z,turn,wide,high,deep,number],tower,tree,lamp} */
-function places(low){
-  const o={house:[],roof:[],tower:[],tree:[],lamp:[]};
-  for(let j=0;j<FAR.n;j++){
-    const r0=FAR.r0+j*FAR.run,y=FAR.y0+j*FAR.rise,n=Math.floor(TAU*r0/(low?11:7.6));
-    for(let i=0;i<n;i++){
-      const a=(i+.5*(j%2)+(hash(i,j)-.5)*.25)/n*TAU,s=i*7+j*131,road=Math.abs(angle(a*16))<16*2.2/r0;
-      if(Math.abs(angle(a-PI))<14/r0&&j<2)continue; // the gate column
-      if([1,2,3,4,5,6,7].some(q=>Math.hypot(S(a)*(r0+6)-S(PI+q/8*TAU)*FAR.col[0],C(a)*(r0+6)-C(PI+q/8*TAU)*FAR.col[0])<13))continue;
-      if(road){if(i%2)o.lamp.push([S(a)*(r0+1.4),y+2.6,C(a)*(r0+1.4)]);continue}
-      const k=hash(s,1),w=4.4+hash(s,2)*2.4,h=k<.12?11+hash(s,3)*7:4+Math.floor(hash(s,3)*3)*2.9,d=4.6+hash(s,4)*1.6;
-      if(k>.93){for(let e=0;e<3;e++)o.tree.push([S(a+(e-1)*2/r0)*(r0+3+e*2),y,C(a+(e-1)*2/r0)*(r0+3+e*2),3+hash(s,e)*3]);continue}
-      if(k<.05&&j){o.tower.push([S(a)*(r0+6),y,C(a)*(r0+6),a,2+hash(s,5),17+hash(s,6)*17,s]);continue}
-      o.house.push([S(a)*(r0+4.4),y,C(a)*(r0+4.4),a,w,h,d,s]);
-      if(!low&&hash(s,8)>.35){const h2=h+2+hash(s,9)*4;o.house.push([S(a+.6/r0)*(r0+9.6),y,C(a+.6/r0)*(r0+9.6),a,w*.9,h2,d*.8,s+3])}
-      if(hash(s,11)>.72)o.tree.push([S(a+4/r0)*(r0+2),y,C(a+4/r0)*(r0+2),2.4+hash(s,12)*2.6]);
-      if(i%5==2)o.lamp.push([S(a+3.6/r0)*(r0+1.2),y+2.6,C(a+3.6/r0)*(r0+1.2)])
-    }
-  }
-  return o
-}
 const floor=(x,z,y)=>{let b=null;for(const f of floors){const v=f(x,z);if(v!=null&&v<=y&&(b==null||v>b))b=v}return b};
 const wet=(x,z)=>{const r=Math.hypot(x,z);return r>16.6&&r<28||r>42&&r<54.5};
-return{LAND,FAR,hash,parts,places,floor,wet,lamps,domeAt,solid:(x,y,z)=>feel(guest.solids,x,y,z)}
+return{LAND,FAR,hash,parts,floor,wet,lamps,solid:(x,y,z)=>feel(guest.solids,x,y,z)}
 })();
