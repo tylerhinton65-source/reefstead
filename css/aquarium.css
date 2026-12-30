@@ -15,3 +15,4 @@
 #aqua .word{position:absolute;left:50%;bottom:100px;transform:translateX(-50%);max-width:min(560px,90vw);margin:0;padding:10px 18px;border-radius:10px;background:#06212cd0;color:#e9fbf8;font-size:16px;line-height:1.5;text-align:center;pointer-events:none}
 #aqua .word:empty{display:none}
 #aqua .bar{flex-wrap:wrap;padding:0 12px}#aqua .bar span{display:contents}#aqua .bar .held,#aqua.still .bar span:not(.held){display:none}#aqua.still .bar .held{display:contents}
+#aqua .ask .held,#aqua.still .ask .swims{display:none}#aqua.still .ask .held{display:block}

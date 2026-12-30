@@ -12,7 +12,7 @@ const MAX=20,BOTTLES=3,SIP=.5,SECS=3;
 /* f: how much it fills you, w: how much it helps thirst, raw: only for cooking, p: meals it counts for in the store,
    from: what it is cooked from, how: the word for cooking it */
 const RULES={
-  tomato:{f:.2,w:.04,txt:'A quick snack. The plant bears again after you pick it.'},
+  tomato:{f:.2,w:.04,txt:'A quick snack, straight from the plant.'},
   orange:{f:.2,w:.25,txt:'Food and a little water in one. Good to take on a long dive.'},
   corn:{f:.2,txt:'Filling, and much better from the grill.'},
   wheat:{raw:1,txt:'Bake bread with it in a kitchen.'},

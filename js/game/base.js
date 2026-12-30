@@ -21,7 +21,7 @@ Object.assign(COST,{
   solid:[0,0,0], // free: rooms come with solid walls, and you choose where the doors go
   stairs:[8,0,0],
   ladder:[3,0,0],
-  bedgrow:[3,5,1],
+  bedgrow:[2,3,0],
   plot:[6,6,1],
   filter:[5,3,3],
   oxygen:[6,2,3],
@@ -67,6 +67,7 @@ Object.assign(COST,{
   batbig:[28,16,14],
   pylon:[3,0,1],
   ...FURNITURE.COST,
+  ...TRINKETS.COST,
   ...VENUES.COST,
   ...YARD.COST,
   ...MONUMENTKIT.COST
@@ -81,9 +82,10 @@ const TABS={
   tall:['Towers and dome','round','long','wide','oval','twist','spire','grand','lift'],
   power:['Power','turbine','solar','solarbig','geo','battery','batbig','pylon'],
   bell:['Arrivals','pad'],
-  farm:['Life support','oxygen','filter','domeF','farmdome','bigdome','bedgrow','ftree','plot'],
+  farm:['Life support','oxygen','filter','domeF','farmdome','bigdome','plotq','plotsq','bedgrow','potgrow','ftree','seaplot'],
   ...VENUES.TABS,
   ...FURNITURE.TABS,
+  ...TRINKETS.TABS,
   ...YARD.TABS,
   ...MONUMENTKIT.TABS,
   mine:['Mining','mine','silker'],
@@ -184,6 +186,7 @@ function specOf(m){
     l:m.l,
     ...(SKYP(m.t)?SKY.spec(m):{}),
     ...(BRIDGE.is(m)?{run:BRIDGE.run(m)}:{}),
+    ...(m.look?{look:m.look}:{}),
     cells:cellsOf(m).map(([i,k])=>{
       const up=at3(i,k,m.l+1,m.y0);
       return{
@@ -197,6 +200,29 @@ function specOf(m){
       }
     })
   }
+}
+// one room, built again if anything about it changed
+function roomAgain(m){
+  const s=specOf(m),j=JSON.stringify(s);
+  if(j==m.j)return;
+  m.j=j;
+  if(m.g){scene.remove(m.g);freeB(m.B)}
+  const k=buildModule(s);
+  PAINTS.on(k,s);
+  m.posts=k.posts;
+  m.B=kitB(k);
+  m.g=panes(build(m.B));
+  const[w,d]=dims(m.t,m.r);
+  for(const[leaves,y]of[[m.B.pl,m.B.soil],[m.B.pl2,m.B.soil2]])if(leaves){ // what grows on a terrace or a balcony, only up close
+    const q=new T.Mesh(leaves,OUTSIDE.leaf);
+    q.position.y=y;
+    q.receiveShadow=true;
+    q.userData.fine=1;
+    q.userData.wide=Math.max(w,d)*CE/2; // they stand at the edge, not in the middle
+    m.g.add(q)
+  }
+  m.g.position.set((m.i+(w-1)/2)*CE,m.y0+m.l*LV,(m.k+(d-1)/2)*CE);
+  scene.add(m.g)
 }
 function refreshBase(){
   FARAWAY.stale();
@@ -219,27 +245,7 @@ function refreshBase(){
   LEVEL.stale();
   FIX.stale();
   WAYS.stale();
-  for(const m of base.m){
-    const s=specOf(m),j=JSON.stringify(s);
-    if(j==m.j)continue;
-    m.j=j;
-    if(m.g){scene.remove(m.g);freeB(m.B)}
-    const k=buildModule(s);
-    m.posts=k.posts;
-    m.B=kitB(k);
-    m.g=panes(build(m.B));
-    const[w,d]=dims(m.t,m.r);
-    for(const[leaves,y]of[[m.B.pl,m.B.soil],[m.B.pl2,m.B.soil2]])if(leaves){ // what grows on a terrace or a balcony, only up close
-      const q=new T.Mesh(leaves,OUTSIDE.leaf);
-      q.position.y=y;
-      q.receiveShadow=true;
-      q.userData.fine=1;
-      q.userData.wide=Math.max(w,d)*CE/2; // they stand at the edge, not in the middle
-      m.g.add(q)
-    }
-    m.g.position.set((m.i+(w-1)/2)*CE,m.y0+m.l*LV,(m.k+(d-1)/2)*CE);
-    scene.add(m.g)
-  }
+  base.m.forEach(roomAgain);
   for(const f of base.f){
     const e=[0,1,2,3].map(d=>{const n=fm.get((f.i+DX[d])+','+(f.k+DZ[d]));return!!n&&Math.abs(n.y0-f.y0)<.05}),len=LEVEL.legs(f.i,f.k,f.y0),j=e.join()+len;
     if(j==f.j)continue;
@@ -276,26 +282,37 @@ function itemG(t){
   SHOWS.fit(t,g);
   OUTSIDE.fit(t,g);
   if(ITEMS[t].fit)ITEMS[t].fit(g);
+  if(ITEMS[t].small)g.traverse(o=>{o.castShadow=false}); // dozens of them, and nobody misses it
   return panes(g)
 }
-function cropB(t,c,s){
-  const j=t+c+s;
+// what grows in a plot, all of it or only the plant at place `one`, around where that stands. Four plants of a kind take turns
+function cropB(t,c,s,one){
+  const d=ITEMS[t],z=d.zoom||(d.out?1.55:d.big?1.25:1),j=one==null?t+c+s:'one'+c+s+one%4+z+!!d.out;
   if(CB[j])return CB[j];
-  const k=new Kit,d=ITEMS[t],z=d.out?1.55:d.big?1.25:1;
+  const k=new Kit;
   k.indoor=!d.out;
   const wide=CROPS[c].wide&&d.grow.length>8;
-  d.grow.forEach(([x,y],i)=>{if(wide&&i%2)return;const o=k.o;k.o=k.m(x,d.gy,y,0,0,0,z,z,z);CROPS[c].mk(k,s,i*1.3+1);k.o=o});
+  const at=(x,h,y,i)=>{const o=k.o;k.o=k.m(x,h,y,0,0,0,z,z,z);CROPS[c].mk(k,s,i%4*1.3+1);k.o=o};
+  if(one!=null)at(0,0,0,one);
+  else d.grow.forEach(([x,y],i)=>{if(!wide||i%2==0)at(x,d.gy,y,i)});
   return CB[j]={a:k.geo(),b:k.B.p.length?k.geo(k.B):null}
 }
 const stage=q=>Math.min(3,Math.floor(q.age/CROPS[q.crop].time*3+.0001));
+// after anything changed in a plot
 function showCrop(q){
   FARAWAY.stale();
   if(q.cg){q.g.remove(q.cg);q.cg=null}
+  FARMING.tally(q);
   if(!q.crop)return;
-  q.st=stage(q);
   q.fine=null; // the new plant has small parts to hide or show
-  const B=cropB(q.t,q.crop,q.st),g=new T.Group;
-  for(const n of['a','b'])if(B[n]){const m=new T.Mesh(B[n],mLeaf);m.castShadow=m.receiveShadow=true;if(n=='b')m.userData.fine=1;g.add(m)}
+  const g=new T.Group;
+  for(const p of FARMING.parts(q))for(const n of['a','b'])if(p.B[n]){
+    const m=new T.Mesh(p.B[n],mLeaf);
+    m.position.set(p.x,p.y,p.z);
+    m.castShadow=m.receiveShadow=true;
+    if(n=='b')m.userData.fine=1;
+    g.add(m)
+  }
   q.cg=g;
   q.g.add(g);
   dirtyShadow=true
@@ -323,7 +340,7 @@ function addItem(q){
   OUTSIDE.stale();
   FARAWAY.stale();
   base.it.push(q);
-  if(q.crop)showCrop(q);
+  if(I.grow)FARMING.fill(q);
   if(q.name)SIGNS.draw(q);
   if(q.link)refreshBase();else feetL=feet();
   dirtyShadow=true;
@@ -341,7 +358,7 @@ function swapItem(q,to){
   scene.add(q.g);
   OUTSIDE.stale();
   FARAWAY.stale();
-  if(q.crop)showCrop(q);
+  if(ITEMS[q.t].grow)FARMING.fill(q);
   dirtyShadow=true
 }
 function dropItem(q){OUTSIDE.stale();FARAWAY.stale();scene.remove(q.g);base.it.splice(base.it.indexOf(q),1);if(q.link)refreshBase();else feetL=feet();dirtyShadow=true}
@@ -454,7 +471,7 @@ function floorAt(x,z,y){
 const NEAR_IT=Math.max(5,...Object.values(ITEMS).filter(d=>!d.out||d.solidIn).map(d=>Math.hypot(d.w||0,d.d||0)/2+.3)); // nothing indoors reaches further than this
 function canStand(x,z,y){
   const c=cellAt(x,y+.2,z);
-  if(!c||!MONO.stand(c,x,z)||!QUAY.stand(c.m,x,z)||!SKY.stand(c.m,x,z))return false;
+  if(!c||SUPPORT.mast(c.m,x,z,.24)||!MONO.stand(c,x,z)||!QUAY.stand(c.m,x,z)||!SKY.stand(c.m,x,z))return false;
   const{m}=c;
   if(RAMP(m.t)){
     const q=onRamp(m,x,z);
@@ -502,7 +519,7 @@ function look3(reach){
       const d=ITEMS[q.t];
       if(d.flat&&t<reach&&!D.dry)continue;
       const Y=y-q.y;
-      if(d.wall?Math.hypot(x-q.x,z-q.z)<.6&&Math.abs(Y)<.45:Y>-.02&&Y<Math.max(.08,q.t=='stairs'?3.4:q.t=='ladder'?4.7:d.h)&&(q.t=='stairs'?Math.hypot(x-q.x,z-q.z)<.35:inRect(q,x,z,q.t=='ladder'?.1:0)))return{it:q,t}
+      if(d.wall?Math.hypot(x-q.x,z-q.z)<.6&&Math.abs(Y)<.45:Y>-.02&&Y<Math.max(.08,q.t=='stairs'?3.4:q.t=='ladder'?4.7:d.h)&&(q.t=='stairs'?Math.hypot(x-q.x,z-q.z)<.35:inRect(q,x,z,q.t=='ladder'?.1:0)))return D.dry&&TABLETOP.over(q,t)||{it:q,t}
     }
     const c=cellAt(x,y,z);
     if(c&&RAMP(c.m.t)){
@@ -685,21 +702,15 @@ function sleepNow(){
   setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);CARGO.skip(150);GOODS.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
 }
 // one farm dome should feed a small colony, not a hundred people. Ages in saves count the same as before, plants only take longer
-const CROPPACE=.4,cropPace=q=>CROPS[q.crop].tree?1:CROPPACE;
+const CROPPACE=.4,cropPace=c=>CROPS[c].tree?1:CROPPACE;
 function grow(s){
   FISHFARM.grow(s);
-  for(const q of base.it){
-    if(!q.crop||q.st>=3)continue;
-    q.age=Math.min(CROPS[q.crop].time,q.age+s*cropPace(q)*(watered(q)&&POWER.on(q)?1:1/3));
-    if(stage(q)!=q.st)showCrop(q)
-  }
+  FARMING.grow(s)
 }
-const yieldOf=q=>CROPS[q.crop].food*(ITEMS[q.t].yield||(q.t=='plot'?3:1));
 /* cards for things you built */
 const closeCard=()=>{D.card=null;if(!ride&&!hold&&!bp&&!sel)$('card').hidden=true;$('goal').hidden=false};
 const refund=t=>pay(PIECES[t]&&PIECES[t].shell||t,-1); // a furnished room gives back its furniture piece by piece
 function itemCard(q){
-  if(ITEMS[q.t].grow&&!ITEMS[q.t].tree&&!q.crop)return PLANTER.open(q); // an empty bed: what to plant
   unlock();
   D.card=q;
   const d=ITEMS[q.t],A=[];
@@ -718,12 +729,12 @@ function itemCard(q){
   card(d.n,p,A)
 }
 function takeItem(q){
-  const n=ITEMS[q.t].n;
-  dropItem(q);
-  refund(q.t);
+  const n=ITEMS[q.t].n,on=TABLETOP.riders(q);
+  if(q.s)FARMING.empty(q);
+  for(const o of[q,...on]){dropItem(o);refund(o.t)}
   closeCard();
   save();
-  say(n+' taken apart',()=>{pay(q.t,1);addItem(q);save()});
+  say(n+(on.length?` and ${on.length>1?on.length+' things':'the thing'} on it`:'')+' taken apart',()=>{for(const o of[q,...on]){pay(o.t,1);addItem(o)}save()});
   lock()
 }
 function dropFound(f){
@@ -748,6 +759,7 @@ function modCard(q){
   if(SKYP(m.t)&&!SKYP(m.t).solo)A.push(['Fill this floor',()=>{closeCard();SKY.themes(m)},'go']);
   if(SKY.stacks(m.t))A.push(['Windows',()=>{closeCard();SKY.windows(m)},'go']);
   if(FURNISH.fits(m)&&!TECH.no('auto'))A.push(['Fill this room',()=>FURNISH.open(m),'go']);
+  if(D.dry&&!TECH.no('paint'))A.push(['Walls, floor and light',()=>PAINTS.show(),'go']);
   A.push(['Lower',()=>FIX.raise(m,-1)],['Raise',()=>FIX.raise(m,1)],['Move',()=>FIX.move({m})],['Take apart',()=>dropModule(m),'bad'],['Close',()=>{closeCard();lock()}]);
   card(PIECES[m.t].n,q.wall&&WALLS[q.e]?'Swap this wall, move this piece with everything in it, or raise and lower the whole base.':'Raise and lower move the whole base.',A)
 }
@@ -853,6 +865,7 @@ function ghostTo(b){
 }
 function beginPart(t,from){
   if(t=='auto')return FURNISH.open();
+  if(t=='paint')return PAINTS.show();
   if(!from&&TECH.no(t))return say(TECH.no(t));
   select(null);
   cancel();
@@ -860,7 +873,11 @@ function beginPart(t,from){
   const q=from;
   const mod=q&&PIECES[t]?q:null; // moving a whole room: its own shape is the ghost, so you see where the hatch will be
   bp={t,from,mod,r:mod&&!RAMP(t)?mod.r:t=='quay'?QUAY.facing():0,g:mod&&!HALL(t)&&!RAMP(t)?holo(build(mod.B)):ghostOf(t),bad:'Aim where you want it'};
-  if(q){q.g.visible=false;if(mod)for(const o of roomItems(mod))o.g.visible=false}
+  if(q){
+    q.g.visible=false;
+    if(!mod)bp.on=TABLETOP.riders(q); // what stands on it comes along
+    for(const o of mod?roomItems(mod):bp.on)o.g.visible=false
+  }
   scene.add(bp.g);
   D.menu=false;
   diveUI();
@@ -874,6 +891,7 @@ function endPart(){
   if(!bp)return;
   scene.remove(bp.g);
   if(bp.from)bp.from.g.visible=true;
+  if(bp.on)for(const o of bp.on)o.g.visible=true;
   if(bp.mod)for(const o of roomItems(bp.mod))o.g.visible=true;
   bp=null
 }
@@ -1064,6 +1082,7 @@ function aimPart(){
 }
 function aimItem(b,I,q){
   if(I.gate)return LEAKS.aim(b);
+  if(I.small)return TABLETOP.aim(b,I);
   const p=cam.position,no=m=>{b.g.visible=false;return m};
   if(I.wall){
     if(!q||!q.wall||!D.dry)return no('Aim at a solid wall inside');
@@ -1169,8 +1188,14 @@ function aimItem(b,I,q){
     const C=Math.abs(Math.cos(b.a)),S=Math.abs(Math.sin(b.a)),hx=(C*I.w+S*I.d)/2,hz=(S*I.w+C*I.d)/2;
     x=Math.round(x*8)/8;
     z=Math.round(z*8)/8;
-    const curve=c&&I.bend?CURVES.aim(b,c,x,z,b.a):null; // furniture for round walls picks its own place
-    if(curve&&(!curve.free||SKYP(c.m.t))){
+    const curve=c&&I.bend?CURVES.aim(b,c,x,z,b.a):null, // furniture for round walls picks its own place
+      nest=c&&I.quarter&&SUPPORT.nest(c.m,x,z,b.from); // and a quarter plot clicks into a farm dome
+    if(nest){
+      x=nest.x;
+      z=nest.z;
+      b.a=nest.a
+    }
+    else if(curve&&(!curve.free||SKYP(c.m.t))){
       x=curve.x;
       z=curve.z;
       b.a=curve.a
@@ -1212,13 +1237,13 @@ function aimItem(b,I,q){
     }
     const P=pts(me);
     for(const o of base.it){
-      if(o==b.from||Math.abs(o.y-y)>1||ITEMS[o.t].wall)continue;
+      if(o==b.from||Math.abs(o.y-y)>1||ITEMS[o.t].wall||ITEMS[o.t].small)continue;
       const d=ITEMS[o.t];
       if(!!d.flat!=!!I.flat&&!o.link)continue;
       if(o.link&&I.flat&&o.t=='ladder')continue;
       if(o.t=='stairs'||ITEMS[o.t].lift?P.some(([X,Z])=>Math.hypot(X-o.x,Z-o.z)<1.42):P.some(([X,Z])=>inRect(o,X,Z))||pts(o).some(([X,Z])=>inRect(me,X,Z)))return'Something is in the way'
     }
-    if(c&&P.some(([X,Z])=>!MONO.stand(cellAt(X,y+.3,Z)||c,X,Z,0)||!QUAY.stand(c.m,X,Z,0)||!SKY.holds(cellAt(X,y+.3,Z)?.m||c.m,X,Z)))return'Something is in the way';
+    if(c&&P.some(([X,Z])=>SUPPORT.mast(c.m,X,Z,.03)||!MONO.stand(cellAt(X,y+.3,Z)||c,X,Z,0)||!QUAY.stand(c.m,X,Z,0)||!SKY.holds(cellAt(X,y+.3,Z)?.m||c.m,X,Z)))return'Something is in the way';
     if(c&&!SKY.roomy(c.m,I,x,z))return'Too close to the glass';
     if(c&&!I.flat){
       if(P.some(([X,Z])=>{
@@ -1302,11 +1327,12 @@ function placePart(){
     }
   }
   else{
-    const from=b.from,q={t,x:b.x,y:b.y,z:b.z,r:b.a,out:ITEMS[t].out&&!D.dry?ITEMS[t].sea?b.top:1:0,crop:from?from.crop:0,age:from?from.age:0,old:from?from.old:0};
+    const from=b.from,q={t,x:b.x,y:b.y,z:b.z,r:b.a,out:ITEMS[t].out&&!D.dry?ITEMS[t].sea?b.top:1:0,crop:from?from.crop:0,age:from?from.age:0,s:from?from.s:undefined,old:from?from.old:0};
     if(ITEMS[t].snap)Object.assign(q,{link:1,i:b.i,k:b.k,l:b.l,y0:b.y0,d:b.d});
     if(from&&from.name)q.name=from.name;
     if(from){from.g.visible=true;dropItem(from);b.from=null}else pay(t,1);
     addItem(q);
+    if(from&&b.on)TABLETOP.follow(b.on,from,q);
     if(q.out){tidyDecor();ores.draw()}
     save();
     if(from){GUIDE.note('moved');cancel();lock();return}
@@ -1324,7 +1350,7 @@ function baseAim(dt){
     D.look=bp||hold||D.climb?null:look3(D.dry?3.3:6);
     const v=verb(D.look);
     if(D.dry||v){
-      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):v?(coarse?v:'E: '+v):D.look&&D.look.it?ITEMS[D.look.it.t].n:'';
+      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):v?(coarse?v:'E: '+v):D.look&&D.look.it?SEEDS.word(D.look.it)||ITEMS[D.look.it.t].n:'';
       if(D.dry){const a=$('act');if(v)a.textContent=v.replace('Climb ','').replace('Go inside','Go in');a.hidden=!v}
     }
   }
@@ -1338,6 +1364,7 @@ function baseStep(dt,t){
   KEEPSAKES.step(dt);
   SHOWS.step(t);
   FURNISH.step(dt);
+  PAINTS.step(dt);
   OUTSIDE.step(dt);
   SKY.step(dt);
   JOINS.step();
@@ -1352,7 +1379,7 @@ function baseStep(dt,t){
     if(q.t!='oxygen'&&!ITEMS[q.t].stop||POWER.on(q))for(const[m,f]of q.g.userData.an)f(m,t);
     const d=p.distanceTo(q.g.position);
     // furniture leaves out its small parts sooner than things in the sea, and is not drawn at all from far off
-    const far=FARAWAY.away(q)||!q.out&&d>(ITEMS[q.t].seen?400:coarse?28:48)*less,fine=!far&&d<(coarse?7:q.out?22:14)*less;
+    const far=FARAWAY.away(q)||!q.out&&d>(ITEMS[q.t].seen?400:ITEMS[q.t].small?TABLETOP.SHOWN*(coarse?.6:1):coarse?28:48)*less,fine=!far&&d<(coarse?7:q.out?22:14)*less;
     if(q.far!=far||q.fine!=fine){
       q.far=far;
       q.fine=fine;
@@ -1370,7 +1397,7 @@ function baseStep(dt,t){
   U.uHome.value=mix(U.uHome.value,D.in||D.sub?0:D.dry&&D.on?.1:mix(1,.16,day),Math.min(1,dt*6))
 }
 const dumpBase=()=>({
-  m:base.m.map(m=>[m.t,m.i,m.k,m.l,+m.y0.toFixed(3),m.r,{...m.w},...(m.use||m.plan||m.glass?[m.use||0]:[]),...(m.plan||m.glass?[m.plan||0]:[]),...(m.glass?[m.glass]:[])]),
+  m:base.m.map(m=>[m.t,m.i,m.k,m.l,+m.y0.toFixed(3),m.r,{...m.w},...(m.use||m.plan||m.glass||m.look?[m.use||0]:[]),...(m.plan||m.glass||m.look?[m.plan||0]:[]),...(m.glass||m.look?[m.glass||0]:[]),...(m.look?[m.look]:[])]),
   f:base.f.map(f=>[f.i,f.k,+f.y0.toFixed(3)]),
   it:base.it.map(q=>[q.t,+q.x.toFixed(3),+q.y.toFixed(3),+q.z.toFixed(3),+q.r.toFixed(4),FARMING.keep(q),Math.round(q.age||0),q.out||0,q.link?[q.i,q.k,q.l,+q.y0.toFixed(3),q.d??0]:0,...(q.name?[q.name]:[])]),
   food:base.food
@@ -1388,7 +1415,7 @@ function loadBase(s,walls){ // walls: a save from before large domes came with t
   D.sit=D.climb=D.card=null;
   if(s){
     base.food=s.food||0;
-    base.m=(s.m||[]).filter(a=>PIECES[a[0]]).map(([t,i,k,l,y0,r,w,use,plan,glass])=>({t,i,k,l,y0,r,w:w||{},...(use?{use}:{}),...(plan&&HOMES.may(t,plan)?{plan}:{}),...(SKYP(t)&&SKY.GLASS[glass]?{glass}:{})}));
+    base.m=(s.m||[]).filter(a=>PIECES[a[0]]).map(([t,i,k,l,y0,r,w,use,plan,glass,look])=>({t,i,k,l,y0,r,w:w||{},...(use?{use}:{}),...(plan&&HOMES.may(t,plan)?{plan}:{}),...(SKYP(t)&&SKY.GLASS[glass]?{glass}:{}),...(PAINTS.clean(look)?{look:PAINTS.clean(look)}:{})}));
     base.f=(s.f||[]).map(([i,k,y0])=>({i,k,y0}))
   }
   if(walls)ROUND.walled();
@@ -1431,7 +1458,7 @@ function drawParts(){
     s.textContent=PN(k);
     b.append(i,s);
     const shut=TECH.no(k);
-    b.className=shut?'':k=='auto'?'big':bp&&bp.t==k||hold&&hold.t==k?'on':GUIDE.wants(k)?'want':'';
+    b.className=shut?'':k=='auto'||k=='paint'?'big':bp&&bp.t==k||hold&&hold.t==k?'on':GUIDE.wants(k)?'want':'';
     if(shut)LOCKS.mark(b,k);
     else if(NEEDS.has(k)){const c=document.createElement('div');c.className='cost';c.textContent='Made';b.append(c)}
     else if(G.story){
@@ -1453,7 +1480,7 @@ function drawParts(){
     b.dataset.k=k;
     b.setAttribute('aria-label',PN(k)+(shut?', locked':k=='auto'?', you pay for each piece':G.story?', costs '+[...RK.map((q,j)=>COST[k][j]+' '+q),HAUL.words(k)].filter(Boolean).join(', '):''));
     b.onclick=()=>pickPiece(k);
-    if(!shut&&k!='auto')b.append(CATALOG.starOf(k));
+    if(!shut&&k!='auto'&&k!='paint')b.append(CATALOG.starOf(k));
     return b
   };
   // one short list below the other, each under its own heading

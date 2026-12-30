@@ -71,13 +71,13 @@ const lightOf=t=>{
   const B=itemB(t);
   return light[t]=[thin(B.a),...(B.pl?[thin(B.pl,CELL*1.3)]:[])]
 };
-// what grows in a bed shows through the glass as well
-const grownOf=q=>{
-  const j=q.t+q.crop+q.st;
-  if(light[j])return light[j];
-  const B=cropB(q.t,q.crop,q.st);
-  return light[j]=[B.a,B.b].filter(Boolean).map(g=>thin(g,GROWN))
+// what grows in a plot shows through the glass as well. Each shape once, then moved to where the plant stands
+const leaves=new WeakMap;
+const thinB=B=>{
+  if(!leaves.has(B))leaves.set(B,[B.a,B.b].filter(Boolean).map(g=>thin(g,GROWN)));
+  return leaves.get(B)
 };
+const grownOf=q=>FARMING.parts(q).flatMap(p=>thinB(p.B).map(k=>p.x||p.y||p.z?{...k,p:k.p.map((v,i)=>v+(i%3?i%3>1?p.z:p.y:p.x))}:k));
 // all the furniture of one room as one shape
 function join(e){
   const o={p:[],n:[],c:[],m:[],u:[],i:[]};
@@ -111,7 +111,7 @@ function sort(){
   const by=new Map;
   for(const q of base.it){
     q.room=null;
-    if(q.out||q.link||ITEMS[q.t].seen||ITEMS[q.t].wall)continue;
+    if(q.out||q.link||ITEMS[q.t].seen||ITEMS[q.t].wall||ITEMS[q.t].small)continue;
     const c=cellAt(q.x,q.y+.5,q.z),m=c&&c.m;
     if(!m||HALL(m.t))continue;
     let e=by.get(m);
@@ -120,7 +120,7 @@ function sort(){
       by.set(m,e={m,items:[],x:(m.i+(w-1)/2)*CE,y:m.y0+m.l*LV,z:(m.k+(d-1)/2)*CE,r:Math.max(w,d)*CE/2,sig:'',far:false})
     }
     e.items.push(q);
-    e.sig+=q.t+q.x.toFixed(2)+q.z.toFixed(2)+q.y.toFixed(2)+q.r.toFixed(2)+(q.crop?q.crop+q.st:'');
+    e.sig+=q.t+q.x.toFixed(2)+q.z.toFixed(2)+q.y.toFixed(2)+q.r.toFixed(2)+(q.crop?FARMING.sign(q):'');
     q.room=e
   }
   // rooms where nothing changed keep their shape

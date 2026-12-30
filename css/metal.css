@@ -172,6 +172,24 @@ body:has(#ltoast.on,#place.find.on) #goal{visibility:hidden}
 #card .go .cost .no{color:#ffd0c4;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
 .inside #card.fill{width:min(440px,100%)}
 .inside #card.fill p{display:block}
+/* Walls, floor and light: swatches at the side, while you see the room change */
+#card.paint{max-height:min(74vh,640px);display:flex;flex-direction:column;overflow:hidden}#card.paint[hidden]{display:none}
+#card.paint{width:min(372px,100%)}#card.paint p{display:block;margin:2px 0 8px}
+@media(min-width:900px){#card.paint{position:fixed;left:14px;top:92px;z-index:6;max-height:calc(100vh - 220px)}}
+#card.paint .body{padding:0 2px 2px;overflow:auto;min-height:0}#card.paint h3{margin:11px 0 6px}
+#card.paint .tabs,#card.paint .end{display:flex;gap:6px}#card.paint .tabs button{flex:1;min-height:40px}#card.paint .end{margin-top:12px;position:sticky;bottom:0;background:#06222c;padding-top:6px}
+#card.paint .end button{flex:1 1 auto;padding:0 9px;min-height:44px;font-size:15px}
+#card.paint .dots{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+#card.paint .dot{min-height:42px;padding:0;border-radius:50%;aspect-ratio:1;background:radial-gradient(circle at 36% 28%,#fff6,#fff0 42%),var(--c,#0000);box-shadow:inset 0 0 0 1.5px #0006,0 2px 5px #000a}
+#card.paint .dot.on{box-shadow:0 0 0 2.5px #06222c,0 0 0 5px var(--lit)}
+#card.paint .as{display:block;width:26px;height:20px;margin:auto;border-radius:5px;background:linear-gradient(135deg,#dcdfdc 0 50%,#ab7547 50%)}#card.paint .dot span{display:none}
+#card.paint .kinds,#card.paint .moods{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#card.paint .kind,#card.paint .mood{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 3px 6px;min-height:72px;font-size:13.5px;line-height:1.1}
+#card.paint canvas{width:100%;height:44px;border-radius:7px;display:block}#card.paint .kind .as{width:100%;height:44px}
+#card.paint .mood i{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle,#fff8,var(--c,#ffe2b8) 45%,#0000 72%);background-color:#0000}
+@media(max-height:560px){#card.paint{max-height:calc(100vh - 92px)}#card.paint .tabs button{min-height:34px}#card.paint h2+p,#card.paint .plate+p{display:none}#card.paint .end button{min-height:36px}#card.paint .dots{grid-template-columns:repeat(9,1fr)}#card.paint .dot{min-height:32px}#card.paint canvas,#card.paint .kind .as{height:30px}}
+@media(max-height:560px) and (min-width:640px){#card.paint{position:fixed;left:8px;top:8px;z-index:9;width:350px;max-height:calc(100vh - 16px)}}
+@media(max-width:699px){#card.paint{max-height:46vh}#card.paint .dots{grid-template-columns:repeat(9,1fr);gap:6px}#card.paint .dot{min-height:30px}#card.paint .kinds,#card.paint .moods{grid-template-columns:repeat(4,1fr)}#card.paint .kind,#card.paint .mood{font-size:12.5px;min-height:62px}#card.paint canvas,#card.paint .kind .as{height:32px}}
 #fillTip{position:fixed;left:50%;bottom:calc(var(--dock,200px) + 8px);transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;padding:9px 16px;font-size:16px;white-space:nowrap;color:var(--ink);cursor:pointer}
 #fillTip[hidden]{display:none}
 /* what floats above the bottom of the screen stands on whatever is there (--dock, hud.js), and two of them stand on each other */
