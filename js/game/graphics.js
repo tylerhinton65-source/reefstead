@@ -232,6 +232,7 @@ void surf(inout vec3 c){
       float live=smoothstep(-34.,-8.,vW.y)*(1.-em)*(1.-dp);
       if(pw<.06){float near=1.-smoothstep(.02,.06,pw),gt=v3(vW*13.),sp=v3(vW*5.3+3.);
         b*=1.+near*(.55*(gt-.5)+.22*(v3(vW*37.)-.5));                                          // grain
+        if(pw<.008)b*=1.+(1.-smoothstep(.002,.008,pw))*(.34*(v3(mod(vW,64.)*97.)-.5)+.2*(v3(vW.zxy*61.)-.5)); // and finer, an arm's length away
         b*=1.-near*.5*smoothstep(.05,.0,abs(v3(vW*vec3(1.7,2.6,1.7)+gt*.12)-.5))*smoothstep(.4,.6,big); // hairline cracks
         b=mix(b,c*vec3(1.35,1.32,1.12),near*live*.6*smoothstep(.69,.74,sp+.1*(gt-.5)));}         // pale crusts
       b=mix(b,b*vec3(.62,.95,.5)+vec3(.0,.015,.0),smoothstep(.45,.75,big*.7+g.y*.3)*smoothstep(.3,.9,vUp)*live*.8);
