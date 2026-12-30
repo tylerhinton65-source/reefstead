@@ -14,16 +14,16 @@ const START=90;                                   // seconds of air in the first
 /* What a new game can build before that trip. Everything else in the build list waits, so people focus on the basics (Tyler, Dec 27 2026:
    "heavily restrict furniture and stuff out of the gate"). After it, only what js/game/tech.js locks is still locked. */
 const BASICS=new Set(('multi domeS domeM domeL roomS roomM roomL found hall turn ramp hatch bulkhead stairs ladder pano win solid '+
-  'turbine solar battery pylon oxygen filter tidefilter domeF farmdome fishfarm plotq plotsq bedgrow potgrow ftree seaplot twin bunk bunks locker table workbench kitchen foodbox lampf').split(' '));
+  'turbine solar battery pylon oxygen filter tidefilter domeF farmdome fishfarm plotq plotsq bedgrow potgrow ftree seaplot ksink twin bunk bunks locker table workbench kitchen foodbox lampf').split(' '));
 const PEOPLE1=['pad','mine','depotS','depot'];    // these get a reason of their own
 const KELP={each:2,most:12,back:240,reach:4};     // lengths from one plant, how many you carry, seconds before it can be picked again
 const DARK='#26343a',STEEL='#aebbc0',PALE='#e9efe9',TEAL='#2f9fb0',CORAL='#ff7a4d';
 const LIST=[
   {id:'builder',n:'Builder',cost:[4,2,3],pic:'builder',txt:'Makes rooms, power and everything else your base needs.'},
   {id:'fins',n:'Swim fins',cost:[2,3,0],kelp:4,pic:'gfins',up:'fins',txt:'You swim a little faster, all the time.',fx:{swim:1.12}},
-  {id:'tank',n:'Bigger tank',cost:[8,0,4],pic:'gtank',up:'tank',txt:'A whole minute more air on every dive.',fx:{air:60}},
+  {id:'tank',craft:0,n:'Bigger tank',cost:[8,0,4],pic:'gtank',up:'tank',txt:'A whole minute more air on every dive.',fx:{air:60}},
   {id:'light',n:'Flashlight',cost:[2,3,4],pic:'glight',up:'lamp',txt:'Comes on by itself at night and in deep water. L turns it off and on.'},
-  {id:'reb',n:'Rebreather',cost:[6,4,8],kelp:4,pic:'greb',up:'reb',txt:'Your air lasts a fifth longer.',fx:{use:1/1.2}}
+  {id:'reb',craft:0,n:'Rebreather',cost:[6,4,8],kelp:4,pic:'greb',up:'reb',txt:'Your air lasts a fifth longer.',fx:{use:1/1.2}}
 ];
 const S={made:new Set,kelp:0};
 const by=id=>LIST.find(q=>q.id==id);
@@ -125,7 +125,7 @@ function add(n){
 }
 // for the inventory
 const worn=()=>LIST.filter(q=>q.id!='builder'&&(S.made.has(q.id)||q.id=='light'&&has('light'))&&!(q.up&&q.up!='tank'&&LOOT.made.has(q.up))).map(q=>({id:q.id,name:q.n,txt:q.txt,pic:picOf(q.pic)}));
-const firstAir=()=>fresh()?START:AIR;
+const firstAir=()=>fresh()&&!G.craft?START:AIR; // the survival rules give the big tank from the start: the cold sends you home, not your air (Tyler, Dec 29 2026)
 // how strong the light on you is. Without a flashlight there is only the glow of the multitool
 const lamp=()=>has('light')&&!WEAR.off('light')||LOOT.made.has('lamp')?1:.25;
 
