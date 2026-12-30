@@ -170,7 +170,7 @@ function step(){
   uBright.value=mix(1.25,.95,day);
   if(dirty)make();
   if(glow)glow.visible=uNight.value>.01;
-  if(D.dry&&D.on){lent=null;lampR.color.copy(WARM)}
+  if(D.dry&&D.on){lent=null;lampR.color.copy(WARM).multiply(PAINTS.tone)}
   for(const q of base.it){
     const m=q.g.userData.ads;
     if(!m)continue;
