@@ -344,13 +344,14 @@ api.float=(p,v,dt,wish,up)=>{
     fall=0;
     return
   }
-  const rest=f==null?-1e9:f+EYE,s=Math.hypot(wish.x,wish.z),fast=keys.ShiftLeft||keys.ShiftRight?6.4:3.7,k=1-Math.exp(-dt*11);
+  const rest=f==null?-1e9:f+EYE,s=Math.hypot(wish.x,wish.z),fast=keys.ShiftLeft||keys.ShiftRight?6.4:3.7,
+    X=s>.05?wish.x/s*fast:0,Z=s>.05?wish.z/s*fast:0,k=footing(v,X,Z,dt);
   if(y<=rest+.35&&fall<=0){
     api.foot=true;
     fall=up>.45&&y<rest+.1?4.9:0;
     p.y+=(rest-y)*(1-Math.exp(-dt*13));
-    v.x=mix(v.x,s>.05?wish.x/s*fast:0,k);
-    v.z=mix(v.z,s>.05?wish.z/s*fast:0,k);
+    v.x=mix(v.x,X,k);
+    v.z=mix(v.z,Z,k);
     v.y=fall;
     paces+=Math.hypot(v.x,v.z)*dt;
     if(paces>1.9){paces=0;SOUND.play('land')}

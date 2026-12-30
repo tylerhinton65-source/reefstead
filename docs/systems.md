@@ -15,6 +15,7 @@ Built in that order at a sub dock. Too deep and the sub floats back up. The Quie
 - `d.walk` says where you can stand in the Manatee. `near(x,z)` names what is in reach: helm, pool or bunk.
 - After a turn the sub glides out of it and stays there: `PLAYERSUB.coast` works out how far it still swings, and `pilot` lets the view swing along. The view, outside and at the helm, stays right behind the nose. Holding the right button looks around (`free`, `D.fy`), and letting go brings it back.
 - **Speeds** of swimming and every sub are in one table, `PACE` in `js/game/moves.js`, with the old numbers beside it. Survival swims at 4, fast 5, and with the dive scooter at 4.6, fast 5.8; dev mode and the sandbox swim at 8.5, fast 11. Swimming fast makes no sound, only subs do (`speed` in `main.js`). Every sub's normal speed should stay above fast swimming.
+- **Stopping:** everywhere you walk, `footing` in `js/game/moves.js` says how fast you reach the wanted speed. Setting off is soft, letting go stops you within about 10 cm (Tyler, Dec 30 2026). A new place to walk uses it too. Swimming keeps its glide.
 - **Life aboard** (`aboard.js`, survival only, numbers at the top in `FIT`): within about 45 of the pod, a base or a building a sub mends and charges. The Minnow drives 15 minutes on a battery and the Manatee 40; fast driving uses 1.7 times as much. The Tadpole has pedals and never runs out.
 - Batteries charge in 40 s near anything with power, or in 6 minutes just drifting. Empty means about half speed, never stranded. Hard bumps and pushing at the depth limit wear the hull; under 30% there is no fast speed, and it mends by itself.
 - Each sub's numbers are `e.kit`, saved after its place in `subs`. Saves without them load full. The Manatee's bunk sleeps until morning.
@@ -296,6 +297,14 @@ Asked for by Tyler, Dec 28 2026: food is something you grow, pick, carry, cook a
 - **The food crate** (`foodbox` under Kitchen, `domebox` in every farm dome, also added to older domes when nothing is in its way). Its five bins show up to eight pieces of what is really in store; a cooked food lies with what it was made of. All crates share the same meshes, drawn shorter when there is less (`setDrawRange`).
 - **Eating and drinking** just happen, with a sound and a line of text. There is no hand with food in it any more (Tyler, Dec 29 2026).
 - Saved as `fd`. The flask's drinks, the tin's meals and the sea grapes of older saves move over.
+
+### Food with the survival rules (`G.craft`, new games only)
+Asked for by Tyler, Dec 30 2026: no ready-made farm dome, wheat and tomatoes with a fruit tree or two, cooking that is worth it, water from the sink, juice. Older games keep everything above.
+- **Two tables**: `PLAIN` (older games) and `CRAFT` in `food.js`. `rules()` puts the right one into `RULES`, in place, when the game changes. A dish lists what goes in as `uses:{wheat:1,tomato:1}`; `warm` is handed to `WARM.meal`, `cold:1` means it needs a tap and no power.
+- **The dishes**: bread, tomato soup, tomato pasta, apple pie, grilled fish, orange juice, apple juice. A raw tomato, orange or apple is about a twentieth of a full stomach, pasta or pie around two thirds. The amounts are Claude's guesses.
+- **Plants**: wheat and tomatoes, and orange and apple trees (`CRAFT` and `TREES` in `farming.js`; `kinds(q)` says what fits where). Corn is left out. The seed pouch remembers the tree you chose apart from the plant (`sd.f`).
+- **No farm dome** in the build list (`FARMS` in `domes.js`). Quarter plots click into the middle of any round dome wider than the small one (`SUPPORT.nest`), and the food crate is on the Farming shelf too.
+- **Taps**: `ITEMS[t].tap` marks sinks, basins and kitchens. `flows(q)`, `pour(q,n)` and `dryTap(q)` ask `WATER` (`js/game/water.js`); one drink, each bottle and each glass of juice take one. Without that file any filter with power nearby will do.
 
 ## Inventory and quick slots (`js/game/inventory.js`, bar in `js/game/toolbar.js`)
 Eight slots along the bottom, keys 1 to 8. A new game has empty hands in 1, the multitool in 2, the builder in 3 and the seed pouch in 4. Saves with the old order (no `a`) are moved over once. I, or the backpack button, opens the inventory.
