@@ -709,6 +709,7 @@ function sleepNow(){
 const CROPPACE=.4,cropPace=c=>CROPS[c].tree?1:CROPPACE;
 function grow(s){
   FISHFARM.grow(s);
+  TRAPS.grow(s);
   FARMING.grow(s)
 }
 /* cards for things you built */
@@ -1377,6 +1378,7 @@ function baseStep(dt,t){
   FARAWAY.step(dt);
   LEAN.step(dt);
   FISHFARM.step(t);
+  TRAPS.step(t);
   WATER.step(dt);
   DEPOT.step(dt,t);
   GOODS.step(dt);
