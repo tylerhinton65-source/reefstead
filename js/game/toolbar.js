@@ -11,32 +11,8 @@ const KIT={iron:15,sand:6,copper:8};
 const TOOLBAR=(()=>{
 let held='multi',zap=0,used=false; // used: the player has found the builder
 
-/* ---- the builder itself: same size and grip as the multitool, pointing along +z ---- */
-function mk(k){
-  const DARK='#26343a',PALE='#e9efe9',GLOW='#8ff5e4';
-  k.rb(.105,.1,.27,.035,0,0,-.01,PALE,0,0,21);
-  k.rb(.112,.03,.2,.012,0,-.035,-.02,'#2f9fb0',0,0,21);
-  k.rb(.085,.075,.07,.02,0,0,.145,DARK);
-  // a coil of building stuff on each side
-  for(const s of[-1,1]){
-    k.cy(.036,.036,.03,s*.062,.004,-.05,'#e08a2c',0,24,0,0,PI/2);
-    k.cy(.014,.014,.036,s*.063,.004,-.05,DARK,0,16,0,0,PI/2)
-  }
-  // a little screen, showing the room it will make
-  k.rb(.085,.012,.1,.008,0,.056,-.045,DARK);
-  k.bx(.066,.003,.078,0,.063,-.045,'#0b4a55',.35);
-  for(const s of[-1,1])k.bx(.004,.003,.034,s*.018,.065,-.04,GLOW,1);
-  for(const s of[-1,1])k.bx(.04,.003,.004,0,.065,-.04+s*.017,GLOW,1);
-  // three arms around a bright lens
-  for(let i=0;i<3;i++){
-    const a=i*PI*2/3,x=Math.sin(a),y=Math.cos(a);
-    k.pipe([[x*.035,y*.035,.165],[x*.062,y*.062,.2],[x*.05,y*.05,.25],[x*.026,y*.026,.275]],.008,'#aebbc0');
-    k.sp(.01,x*.026,y*.026,.277,'#ff7a4d',.5)
-  }
-  k.cy(.02,.028,.03,0,0,.19,DARK,0,20,PI/2);
-  k.sp(.018,0,0,.208,GLOW,1);
-  for(const s of[-1,1])k.st([s*.03,-.04,-.04],[s*.05,-.1,-.05],.009,DARK)
-}
+/* ---- the builder itself: same size and grip as the multitool, pointing along +z. Its shape is in js/gearkit.js ---- */
+const mk=GEARKIT.builder;
 ITEMS.builder={n:'Builder',w:.7,d:.7,h:.6,mk(k){
   const o=k.o;
   k.o=o.clone().multiply(k.m(0,.3,0,0,.9,0,2,2,2));

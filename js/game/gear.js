@@ -45,33 +45,11 @@ const has=id=>{
   return owned(id)||G.dev&&(id=='builder'||id=='light')
 };
 
-/* ---- what it looks like ---- */
+/* ---- what it looks like: most of it is in js/gearkit.js ---- */
 const show=(w,mk)=>({w:.7,d:.7,h:.6,mk});
-ITEMS.gfins={n:'Swim fins',...show(.7,k=>{
-  for(const s of[-1,1])k.at(s*.2,.06,0,s*.12,()=>{
-    k.rb(.17,.12,.26,.05,0,.05,-.2,DARK,0,0,18);
-    k.rb(.24,.035,.34,.015,0,.02,.1,TEAL,0,0,21);
-    k.rb(.3,.028,.16,.012,0,.016,.33,TEAL,0,0,21);
-    for(const x of[-.09,0,.09])k.st([x,.045,-.05],[x*1.35,.035,.4],.012,PALE);
-    k.to(.08,.014,0,.1,-.3,CORAL,0,.5,0)
-  })
-})};
-ITEMS.gtank={n:'Bigger tank',...show(.7,k=>{
-  k.cap(.17,.42,0,.36,0,'#e0b32c');
-  for(const y of[.22,.5])k.to(.176,.018,0,y,0,DARK);
-  k.cy(.05,.06,.09,0,.74,0,STEEL,0,20);
-  k.cy(.05,.05,.07,.08,.78,0,DARK,0,18,0,0,PI/2);
-  k.pipe([[-.04,.77,0],[-.2,.76,.05],[-.27,.55,.1],[-.24,.3,.14]],.02,DARK);
-  k.cy(.05,.05,.04,-.24,.27,.14,STEEL,0,18,PI/2)
-})};
-ITEMS.glight={n:'Flashlight',...show(.7,k=>{
-  k.cy(.07,.07,.42,0,.25,-.08,DARK,0,24,PI/2);
-  for(let i=0;i<5;i++)k.to(.071,.008,0,.25,-.24+i*.06,STEEL);
-  k.cy(.13,.075,.14,0,.25,.2,CORAL,0,28,PI/2);
-  k.cy(.115,.115,.012,0,.25,.275,'#fff3c4',.9,28,PI/2);
-  k.to(.125,.014,0,.25,.275,STEEL);
-  k.rb(.04,.03,.07,.01,0,.33,0,CORAL)
-})};
+ITEMS.gfins={n:'Swim fins',...show(.7,GEARKIT.fins)};
+ITEMS.gtank={n:'Bigger tank',...show(.7,GEARKIT.tank)};
+ITEMS.glight={n:'Flashlight',...show(.7,GEARKIT.light)};
 ITEMS.greb={n:'Rebreather',...show(.7,k=>{
   k.rb(.46,.36,.2,.07,0,.25,0,PALE,0,0,21);
   for(const s of[-1,1]){
