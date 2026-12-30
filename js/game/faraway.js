@@ -104,8 +104,6 @@ function join(e){
 }
 // a shape nobody uses any more, and its plainer version
 function drop(g){
-  const q=LITE.get(g);
-  if(q&&q.u)q.u.dispose();
   if(job&&job.full==g)job=null;
   g.dispose()
 }
@@ -149,7 +147,12 @@ function lite(m,full,far,less,rich){
   if(n<RICH2)return;
   let q=LITE.get(full);
   // a shape without all five kinds of numbers (a plain three.js one) stays as it is
-  if(!q)LITE.set(full,q=PARTS.every(a=>full.attributes[a])?{}:{t:false,u:false});
+  if(!q){
+    LITE.set(full,q=PARTS.every(a=>full.attributes[a])?{}:{t:false,u:false});
+    // its light versions go with it, or they would stay in the card's memory each time a building changes
+    const own=q;
+    full.addEventListener('dispose',()=>{for(const k of['t','u'])if(own[k])own[k].dispose()})
+  }
   // a slower card changes over sooner
   const u=far>HAZE*Math.max(less,level>2?.6:.85),t=n>=rich*(level>2?.2:level>1?.6:1)&&far>AFAR*less;
   if(!job){

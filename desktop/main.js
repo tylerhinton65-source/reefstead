@@ -76,7 +76,8 @@ app.whenReady().then(()=>{
   win=new BrowserWindow({width:1600,height:900,minWidth:800,minHeight:560,backgroundColor:'#0b3a4a',title:'Oceanova',show:false,icon:path.join(__dirname,'icon.ico'),webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
   win.once('ready-to-show',()=>{win.maximize();win.show()});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
-  win.webContents.on('will-navigate',e=>e.preventDefault());
+  // no page can take the place of the game. Opening itself again is fine
+  win.webContents.on('will-navigate',(e,url)=>{if(url.split('#')[0]!==win.webContents.getURL().split('#')[0])e.preventDefault()});
   // The side buttons of a mouse mean "back" and "forward". Back went to the old "Checking" page, where nothing was running,
   // and it stayed there. So they do nothing, there is nothing to go back to, and if that page ever shows by itself the game opens.
   win.on('app-command',(e,c)=>{if(/^browser-(back|forward)/.test(c))e.preventDefault()});
