@@ -26,65 +26,12 @@ const KINDS=['water','food'],WORD={water:'thirsty',food:'hungry'};
 /* ---- tools ---- cost: iron, sand, copper */
 const PALE='#e9efe9',STEEL='#aebbc0';
 /* The multitool came with the pod: used, a bit battered, and it cuts ore from the first minute. You hold it, and later it rides on the
-   scooter's nose. Parts are added to it: cutter head and lamp head are blueprints in loot.js.
-   Models point forward along +z, about 0.4 long. */
-const PART={
-  // a dark spine under a scuffed orange shell, with the power cell showing through the middle
-  body(k){
-    const DARK='#1d2b31',GLOW='#8ff5e4',
-      worn=(x,y,z)=>new T.Color(hash(Math.round(x*70),Math.round(z*50+y*90))>.88?'#9aa4a6':'#e08a2c').multiplyScalar(.88+.18*hash(Math.round(z*24),Math.round(x*24)));
-    k.add(new T.LatheGeometry([[0,-.142],[.026,-.14],[.04,-.13],[.044,-.11],[.044,.1],[.04,.125],[.028,.15],[0,.152]].map(p=>new T.Vector2(...p)),28).rotateX(PI/2),DARK,0,null,2);
-    // the shell: a rear half and a front collar, with the cell between them
-    k.add(new T.LatheGeometry([[.044,-.128],[.052,-.122],[.0555,-.108],[.0555,-.034],[.052,-.026],[.045,-.026]].map(p=>new T.Vector2(...p)),36).rotateX(PI/2),worn,0,null,0);
-    k.add(new T.LatheGeometry([[.045,.036],[.052,.036],[.0555,.044],[.053,.085],[.044,.112]].map(p=>new T.Vector2(...p)),36).rotateX(PI/2),worn,0,null,0);
-    k.cy(.046,.046,.052,0,0,.005,GLOW,1,28,PI/2);
-    for(let i=0;i<6;i++){const a=i*PI/3+PI/6;k.st([Math.sin(a)*.05,Math.cos(a)*.05,-.026],[Math.sin(a)*.05,Math.cos(a)*.05,.036],.006,DARK,8)}
-    for(const z of[-.03,.04])k.to(.051,.005,0,0,z,STEEL,0,0,0,PI*2,36);
-    // the back: a turning cap with a lit ring, which is what you see most
-    k.cy(.034,.034,.014,0,0,-.143,STEEL,0,28,PI/2);
-    k.to(.026,.0035,0,0,-.151,GLOW,1,0,0,PI*2,32);
-    k.cy(.016,.016,.012,0,0,-.152,DARK,0,6,PI/2);
-    // cooling fins down both sides
-    for(const s of[-1,1])for(let i=0;i<5;i++)k.bx(.007,.034,.007,s*.057,0,-.105+i*.015,DARK);
-    // a sight rail and a little tilted screen on top
-    k.bx(.022,.014,.15,0,.06,-.03,DARK);
-    k.add(new T.BoxGeometry(.046,.006,.046),DARK,0,k.m(0,.075,-.085,.42),0);
-    k.add(new T.BoxGeometry(.038,.002,.038),'#0b4a55',.4,k.m(0,.0785,-.0865,.42),0);
-    for(let i=0;i<4;i++)k.add(new T.BoxGeometry(.005,.002,.008+i*.006),i<3?'#38ecd8':'#ff9a4a',1,k.m(-.0125+i*.0083,.0799,-.087,.42));
-    // a strip of tape where the last owner fixed it
-    k.add(new T.CylinderGeometry(.0568,.0568,.022,28,1,true).rotateX(PI/2),PALE,0,k.m(0,0,-.05,0,0,.2),17);
-    k.pipe([[.03,-.04,-.1],[.052,-.05,-.03],[.05,-.04,.05],[.034,-.028,.1]],.006,'#c8452c');
-    for(const s of[-1,1])k.st([s*.03,-.03,-.04],[s*.05,-.1,-.05],.009,DARK)
-  },
-  // three claws of steel round a lit crystal. The cutter head takes its place
-  nozzle(k){
-    k.cy(.026,.04,.03,0,0,.155,'#1d2b31',0,28,PI/2);
-    for(let i=0;i<3;i++){
-      const a=i*PI*2/3,x=Math.sin(a),y=Math.cos(a);
-      k.pipe([[x*.036,y*.036,.15],[x*.044,y*.044,.185],[x*.034,y*.034,.215],[x*.014,y*.014,.236]],.006,STEEL);
-      k.sp(.008,x*.043,y*.043,.183,'#ff7a4d')
-    }
-    k.add(new T.OctahedronGeometry(.017),'#8ff5e4',1,k.m(0,0,.205,0,0,0,1,1,1.7))
-  },
-  // turns slowly, and fast while you cut
-  spin(k){
-    k.to(.0605,.004,0,0,.005,'#1d2b31',0,0,0,PI*2,40);
-    for(let i=0;i<8;i++){const a=i*PI/4;k.add(new T.BoxGeometry(.012,.006,.022),i%2?STEEL:'#ff7a4d',0,k.m(Math.sin(a)*.0605,Math.cos(a)*.0605,.005,0,0,-a),2)}
-  },
-  cutter(k){
-    k.cy(.03,.052,.05,0,0,.2,'#c8452c',0,24,PI/2);
-    for(let i=0;i<6;i++){const a=i*PI/3;k.st([Math.sin(a)*.045,Math.cos(a)*.045,.19],[Math.sin(a)*.02,Math.cos(a)*.02,.25],.005,PALE,6)}
-  },
-  lamp(k){
-    k.cy(.024,.018,.06,0,.078,.05,'#26343a',0,24,PI/2);
-    k.cy(.02,.02,.006,0,.078,.082,'#fff3c4',.9,24,PI/2);
-    k.to(.023,.004,0,.078,.081,STEEL,0,0)
-  }
-};
+   scooter's nose. Parts are added to it: cutter head and lamp head are blueprints in loot.js. Its shapes are in js/gearkit.js. */
+const PART=GEARKIT.PART;
 // the same parts for the pictures in the build list, stood up and bigger
 const pose=(...L)=>k=>{const o=k.o;k.o=o.clone().multiply(k.m(0,.3,0,0,.9,0,2,2,2));for(const p of L)PART[p](k);k.o=o};
 const TOOLS={
-  multi:{n:'Multitool',cost:[0,0,0],w:.7,d:.7,h:.6,txt:'It cuts iron, sand and copper. Better heads for it are out there somewhere.',mk:pose('body','nozzle','spin')}
+  multi:{n:'Multitool',cost:[0,0,0],w:.7,d:.7,h:.6,txt:'It cuts iron, sand and copper. Better heads for it are out there somewhere.',mk:pose('body','handle','nozzle','spin')}
 };
 for(const t in TOOLS){ITEMS[t]=TOOLS[t];COST[t]=TOOLS[t].cost}
 const S={food:1,water:1,t:0,e:{food:0,water:0},lvl:{food:0,water:0},made:new Set,fed:false}; // made: only the claw from older saves, which still gives one more piece from every lump
@@ -237,12 +184,13 @@ function tool(t){
   P.cutter.visible=LOOT.made.has('cutter');
   P.nozzle.visible=!P.cutter.visible;
   P.lamp.visible=LOOT.made.has('lamp');
+  P.handle.visible=on!=nose&&HANDS.holds;
   P.spin.rotation.z=t*.5+(rig.turn+=busy?.35:0);
   g.position.x=busy?Math.sin(t*70)*.0025:0;
   g.visible=G.story&&!TOOLBAR.out()&&TOOLBAR.held!='none'&&TOOLBAR.held!='seeds'
 }
 // a separate copy to hang on a wall: the body, 0.5 long, pointing along +z
-const model=()=>{const g=new T.Group;for(const p of['body','nozzle','spin']){const m=new T.Mesh(rig.P[p].geometry,mHull);m.castShadow=true;g.add(m)}return g};
+const model=()=>{const g=new T.Group;for(const p of['body','handle','nozzle','spin']){const m=new T.Mesh(rig.P[p].geometry,mHull);m.castShadow=true;g.add(m)}return g};
 // where the cutting beam leaves the tool
 const tip=v=>rig.tip.getWorldPosition(v);
 
