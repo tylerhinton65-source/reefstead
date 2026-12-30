@@ -658,8 +658,8 @@ function octopus(hi){
     sheet(k,hi?20:10,8,(u,v)=>{const a=u*PI-PI/2,q=.02+v*.62;return[S(a)*.076,C(q)*.078*Math.pow(C(a),.4),.002+S(q)*.066*Math.pow(Math.max(0,C(a)),.6)]},()=>K('#a48e80'),0);
     k.o=o
   }
-  // the spout it swims with
-  k.pipe([[.1,.16,.08],[.2,.1,.13],[.24,.02,.2]],.045,'#d8c3b4');
+  // the spout it swims with, under one eye
+  k.pipe([[.13,.0,.05],[.23,-.03,.08],[.29,-.06,.15]],.045,'#d8c3b4');
   return k
 }
 return{turtle,manta,lobster,lionfish,grouper,GAPE,octopus,dolphin,shark,whale,crab,eel,jelly,sheet,loft,fin,torso,nz}})();

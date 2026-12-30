@@ -55,7 +55,7 @@ const P=new Float32Array(count*3),N=new Float32Array(count*3);
   const w0=ARMS*(RINGS+1)*ROUND;
   for(let j=0;j<ARMS;j++)for(let s=0;s<2;s++)for(let i=0;i<WR;i++)for(let r=0;r<WC;r++){
     const n=w0+((j*2+s)*WR+i)*WC+r;
-    c.copy(dark).lerp(light,s?.9:.25+.5*noise(i*.9+j*3,r*.8));
+    c.copy(dark).lerp(light,s?.9:.12+.5*noise(i*.9+j*3,r*.8));
     col.set([c.r,c.g,c.b],n*3);
     if(i<WR-1&&r<WC-1)s?ix.push(n,n+1,n+WC,n+1,n+WC+1,n+WC):ix.push(n,n+WC,n+1,n+1,n+WC,n+WC+1)
   }
@@ -179,7 +179,7 @@ function flesh(){
   const w0=n;
   for(let j=0;j<ARMS;j++){
     for(let i=0;i<WR;i++)for(let q=0;q<WC;q++){
-      const f=q/(WC-1),s=i/(WR-1)*.42*(1-.5*Math.sin(f*PI)),r=thick(s)*.45;
+      const f=q/(WC-1),s=i/(WR-1)*.4*(1-.55*Math.pow(Math.sin(f*PI),.45)),r=thick(s)*(.04+.41*Math.sin(f*PI)); // it comes out of the arm's side, and never lies on top of it
       along(j,s,c0);
       along((j+1)%ARMS,s,c1);
       c0.lerp(c1,f).sub(p);

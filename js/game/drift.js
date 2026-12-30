@@ -135,13 +135,16 @@ void main(){
   for(const b of[g.attributes.position,g.attributes.aS])b.onUpload(()=>b.clearUpdateRanges());
   // call once a frame, after the camera has moved
   o.userData.step=(t,dt)=>{
-    const c=cam.position,wet=!SURFACE.air&&!UNDER.out&&!BELOW.out&&!(D.on&&(D.dry||D.in));
+    const c=cam.position,air=D.on&&(D.dry||D.in);
+    // the film camera counts as swimming, so indoors it has to look where it is, or it snows in the theater
+    const room=!air&&(FILM.on||SHOTS.pose)&&cellAt(c.x,c.y-.5,c.z);
+    const wet=!SURFACE.air&&!UNDER.out&&!BELOW.out&&!air&&!room;
     o.visible=wet;
     if(!wet)return;
     u.uPx.value=gl.getDrawingBufferSize(size).y*.25;
     u.uSun.value=Math.min(1,LUMA(WILDS.ray));
     const v=D.on?D.v.length():0,shell=D.sub&&D.sub.i!=1?D.sub.d.cut:null;
-    u.uLid.value=UNDER.deep&&UNDER.where=='lake'?UNDER.level:1e3; // nothing drifts in the air over the lake
+    u.uLid.value=UNDER.deep&&UNDER.where=='lake'?UNDER.level:SURFACE.SEA-.3; // nothing drifts in the air over the lake or the sea
     u.uStir.value=mix(u.uStir.value,clamp(v/6,0,1),.04);
     if(shell)u.uCut.value.set(...shell);
     else u.uCut.value.set(0,0,0);

@@ -94,7 +94,7 @@ void main(){float sd=9.; // how far this bit of sea is from the boat
    fragmentShader:SKY+`varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=sky(n,${small?4:6});float a=atan(n.x,n.z);
   if(n.y>0.){vec2 q=n.xz/(n.y+.35)*90.;vec2 id=floor(q);float s=h1(id);vec2 f=fract(q)-.5-(vec2(h1(id+7.),h1(id+13.))-.5)*.6;c+=vec3(.85,.92,1.)*step(.955,s)*smoothstep(.13,.02,length(f))*(.5+.5*sin(uT*1.7+s*900.))*(1.-uDay)*(1.-uDusk)*smoothstep(.02,.25,n.y);}
   c+=orb(n);
-  for(int i=0;i<2;i++){float f=float(i),w=smoothstep(.52,.72,vn(vec2(a*1.15+f*9.+3.,f*4.)))*(.85+.3*f),h=w*(.012+.05*vn(vec2(a*6.+f*20.,1.))+.018*vn(vec2(a*19.,f))+.007*vn(vec2(a*57.,f)));vec3 is=mix(sky(normalize(vec3(n.x,.02,n.z)),0),mix(vec3(.01,.02,.04),vec3(.1,.24,.27),uDay),.36+.24*f);is=mix(is,is*vec3(1.1,.75,.8),uDusk*.5);c=mix(c,is,smoothstep(.0012,-.0012,n.y-h)*step(.001,w));}
+  for(int i=0;i<2;i++){float f=float(i),w=smoothstep(.52,.72,vn(vec2(a*1.15+f*9.+3.,f*4.)))*(.85+.3*f)*smoothstep(0.,.3,3.14159-abs(a)),h=w*(.012+.05*vn(vec2(a*6.+f*20.,1.))+.018*vn(vec2(a*19.,f))+.007*vn(vec2(a*57.,f)));vec3 is=mix(sky(normalize(vec3(n.x,.02,n.z)),0),mix(vec3(.01,.02,.04),vec3(.1,.24,.27),uDay),.36+.24*f);is=mix(is,is*vec3(1.1,.75,.8),uDusk*.5);c=mix(c,is,smoothstep(.0012,-.0012,n.y-h)*step(.001,w));}
   if(n.y<0.)c=mix(sky(normalize(vec3(n.x,.01,n.z)),0),vec3(.004,.05,.07)*(.1+uDay),smoothstep(0.,-.05,n.y));gl_FragColor=vec4(c,1.);}`}));
   dome2.renderOrder=-1;dome2.visible=false;dome2.frustumCulled=false;scene.add(dome2);
   /* ---- a marker buoy tied to the reef ---- */

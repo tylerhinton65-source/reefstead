@@ -100,8 +100,8 @@ function couch(k,o,n,q){
   P(W/2-.42,.4,q.b,-.06,-.26);
   k.fine(()=>{
     P(-W/2+.72,.33,q.d,.02,.1);
-    // a throw over the front edge
-    put(k,o,iw/2-cw*.5,0,0,()=>cloth(k,.23,.572,-.12,.5*D,0,.2,q.d,{nx:10,nz:14,puff:.008,wave:.003}))
+    // a throw over the front edge, between two seats, so that nobody's legs go through it
+    put(k,o,iw/2-cw,0,0,()=>cloth(k,.17,.572,-.12,.5*D,0,.2,q.d,{nx:10,nz:14,puff:.008,wave:.003}))
   })
 }
 // low cupboards under a worktop, w wide round x. fronts: d a door, w drawers, n nothing
