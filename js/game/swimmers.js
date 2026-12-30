@@ -33,7 +33,7 @@ function floor(x,z,gap,pad){
     const k=TYPES[b.t];
     if(Math.hypot(b.x-x,b.z-z)<k.r+pad)y=Math.max(y,AROUND.over(b,x,z)+gap*.5+1)
   }
-  for(const b of feetL)if(Math.hypot(b.x-x,b.z-z)<b.r+pad)y=Math.max(y,b.y+b.h+gap*.5+1);
+  for(const L of[feetL,CAMP.columns()])for(const b of L)if(Math.hypot(b.x-x,b.z-z)<b.r+pad)y=Math.max(y,b.y+b.h+gap*.5+1);
   return Math.max(y,AROUND.top(x,z,1.5)+1.3)
 }
 // turn toward the goal and swim on. pace: metres a second, agile: how fast it can turn
@@ -199,6 +199,8 @@ function visit(){
 }
 function shark(q,dt){
   const c=cam.position,p=q.p,d=p.distanceTo(c);
+  // before a storm they go deeper, as soon as you are not looking (weather.js)
+  if(WEATHER.omen>.3&&(!q.on||!seen(q,4)))return void(q.on=false);
   if(!q.on||d>150&&(d>190||!seen(q,4))){
     bringIn(q,q.on?90:45+R()*40);
     q.on=true;

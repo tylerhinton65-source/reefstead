@@ -68,7 +68,7 @@ function resHud(){
   if(!hold)drawTray();
   hud()
 }
-let gotT;const got=t=>{$('got').textContent=t;$('got').style.opacity=1;clearTimeout(gotT);gotT=setTimeout(()=>$('got').style.opacity=0,1100)};
+let gotT;const got=t=>{if(t[0]=='+')nearT=6;$('got').textContent=t;$('got').style.opacity=1;clearTimeout(gotT);gotT=setTimeout(()=>$('got').style.opacity=0,1100)};
 // ore scattered over the reef; the first few sit close to the pod
 const ores=(()=>{
   const L=[],add=(k,x,z,s)=>DEPOSITS.at(x,z,3)||L.push({k,x,z,y:H(x,z),s,r:hash(x,z)*6.3,hp:fullOf({k,x,z}),back:0});
@@ -257,7 +257,7 @@ function survive(dt){
   if(G.out)return;
   const p=D.p,mx=airMax()+(G.snack||0),
     // outside, only right beside the pod, an air plant or your rooms: power, stations and docks give no air
-    full=SURFACE.air||WILDS.air||PAINTED.air||NOOKS.air||UNDER.air||BELOW.air||inS()||D.in||ride||city.b.some(b=>givesAir(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+AIRBY&&p.y<b.y+TYPES[b.t].h+AIRBY),
+    full=SURFACE.air||WILDS.air||CAMP.near(p,AIRBY)||PAINTED.air||NOOKS.air||UNDER.air||BELOW.air||inS()||D.in||ride||city.b.some(b=>givesAir(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+AIRBY&&p.y<b.y+TYPES[b.t].h+AIRBY),
     near=full||D.dry||nearBase(p,AIRBY);
   if(near){
     // a base without power, or without an oxygen generator, keeps you safe but only fills half your first tank. A bigger one always adds its share
@@ -267,10 +267,11 @@ function survive(dt){
   else{
     if(G.dev)G.air=mx;else G.air-=dt*LOOT.n.use;
     // no word before 30 seconds (Tyler, Dec 28 2026). The dial turns yellow at LOWAIR
-    if(G.air<=30&&G.warn<2){G.warn=2;SOUND.warn();say('30 seconds of air left'+subAir())}
+    if(G.air<=30&&G.warn<2){G.warn=2;SOUND.warn();say('30 seconds of air left'+(PONY.on()&&PONY.n?'. Use your pony tank':subAir()))}
     if(G.air<10&&G.warn<3){G.warn=3;SOUND.warn();say('Ten seconds of air left')}
-    if(G.air<=0)blackout()
+    if(G.air<=0&&!PONY.save())blackout()
   }
+  PONY.step(dt,near);
   $('sTank').textContent=clock(G.air);
   $('dTank').className=G.air<=LOWAIR()?'low':'';
   $('red').style.opacity=Math.max(WARM.red(),clamp((16-G.air)/16,0,1))*(.6+.25*Math.sin(U.uT.value*5))
@@ -317,7 +318,7 @@ function storyGoal(){
     const near=!D.on||GUIDE.home(140),
       // a new piece can take the place of your only door, long after the step about doors
       shut=near&&base.m.length&&!['room','door'].includes(GUIDE.at)&&FIX.sealed().length?[FIX.NODOOR()+FIX.HOWDOOR(),100]:null,
-      first=LEAKS.goal()||TROUBLE.goal()||NEEDS.urgent()||shut||GUIDE.goal(near)||near&&TOOLBAR.goal(w);
+      first=LEAKS.goal()||TROUBLE.goal()||NEEDS.urgent()||WEATHER.goal()||shut||GUIDE.goal(near)||near&&TOOLBAR.goal(w);
     if(first)return first;
     // what to build next is for when you are at home. Out exploring, only what you can do out there
     return near&&(GEAR.open&&COLONY.soon(w)||SUPPORT.goal(w)||GEAR.open&&(COLONY.goal(w)||DEPOT.goal(w)))||NEEDS.goal(w,near)||near&&(TOWN.goal()||POWER.goal(w)||TOWN.headline())||TECH.next()||near&&(STORIES.goal()||TOWN.dream())||NOGOAL

@@ -19,7 +19,7 @@ scene.add(hemi,sun,sun.target);
 const MURK=`uniform vec4 uClear;uniform float uMurk;
 float murk(vec3 p){return uMurk>1.?mix(1.,uMurk,smoothstep(uClear.z,uClear.w,distance(p.xz,uClear.xy))):1.;}
 `;
-const U={uClear:{value:new T.Vector4(0,0,1,2)},uMurk:{value:1},uT:{value:0},uWide:{value:1},uFine:{value:.06},uLeaf:{value:30},uTri:{value:3},uThin:{value:new T.Vector3(14,1,0)},uMoods:{value:0},uMoodA:{value:Array.from({length:6},()=>new T.Vector4)},uMoodB:{value:Array.from({length:6},()=>new T.Vector4)},uMoodH:{value:[0,0,0,0,0,0]},uSun:{value:1},uGlow:{value:.3},uWild:{value:.3},uCab:{value:1},uRoom:{value:0},uHome:{value:0},uSubM:{value:new T.Matrix4},uSubR:{value:new T.Vector3(.001,.001,.001)},uC:{value:new T.Vector3},uDay:{value:1},uFade:{value:new T.Vector2(9,26)},uFog:{value:new T.Color()},uTop:{value:new T.Color()},uDeep:{value:new T.Color()}};
+const U={uClear:{value:new T.Vector4(0,0,1,2)},uMurk:{value:1},uT:{value:0},uSurge:{value:new T.Vector2},uFlow:{value:new T.Vector3},uWide:{value:1},uFine:{value:.06},uLeaf:{value:30},uTri:{value:3},uThin:{value:new T.Vector3(14,1,0)},uMoods:{value:0},uMoodA:{value:Array.from({length:6},()=>new T.Vector4)},uMoodB:{value:Array.from({length:6},()=>new T.Vector4)},uMoodH:{value:[0,0,0,0,0,0]},uSun:{value:1},uGlow:{value:.3},uWild:{value:.3},uCab:{value:1},uRoom:{value:0},uHome:{value:0},uSubM:{value:new T.Matrix4},uSubR:{value:new T.Vector3(.001,.001,.001)},uC:{value:new T.Vector3},uDay:{value:1},uFade:{value:new T.Vector2(9,26)},uFog:{value:new T.Color()},uTop:{value:new T.Color()},uDeep:{value:new T.Color()}};
 /* ---------- The light in the water ---------- */
 // One small picture of soft blotches says where the waves let the sun through. The beams in the water, the pools of light
 // on the sea floor and the glitter overhead all read it, so they line up and drift together.
@@ -259,8 +259,9 @@ void surf(inout vec3 c){
   if(kd(10.)){float z=polyp(vO),q=1.-smoothstep(.05,.35,max(dotO.x,max(dotO.y,dotO.z))*38.);float m=v3(vO*2.3+1.7),w=abs(v3(TW*vO*6.4+m*1.4)-.5);c*=mix(1.,mix(.96,1.14,z),q)*mix(.68,1.1,smoothstep(.2,.8,m))*(.85+.18*smoothstep(0.,.14,w));}
   // fish scales: rounded, each overlapping the one behind it, with a soft outline, a deeper shade of the fish's own color, that fades out with distance
   if(kd(11.)){
-    vec2 p=vec2(vO.z*15.,vO.y*15.);
-    float w=15.*max(dotO.z,dotO.y),q=1.-smoothstep(.12,.6,w),i=floor(p.x)+1.,y=p.y+.5*mod(i,2.);
+    float big=vMk.z>100.?44.:15.; // small ones on the barracudas
+    vec2 p=vec2(vO.z,vO.y)*big;
+    float w=big*max(dotO.z,dotO.y),q=1.-smoothstep(.12,.6,w),i=floor(p.x)+1.,y=p.y+.5*mod(i,2.);
     float d=length(vec2((i-p.x)/1.12,(fract(y)-.5)/.56)),n=floor(y);
     if(d>1.){i-=1.;y=p.y+.5*mod(i,2.);n=floor(y);d=length(vec2((i-p.x)/1.12,(fract(y)-.5)/.56));}
     float line=smoothstep(.84-w,.97,d);
@@ -313,7 +314,7 @@ const CARPET=o=>`{const float ts=${o.carpet.toFixed(1)};vec2 w=uC.xz+mod(ia.xy*t
   float q=${o.inv?'(1.-hd.y)*(.04+.7*smoothstep(.5,.68,gn(w*.1+17.)+.16*(gn(w*.21+30.)-.5)))':o.fern?'hd.y*(.25+.75*p2)':'hd.y'},s=smoothstep(ia.w,ia.w+.1,q*${o.fern?'.8':'1.7'})*(1.-smoothstep(.36,.49,ds))${o.inv?'*(1.-smoothstep(.55,.85,length(lean)))':''}${o.thin?'*(1.-smoothstep(kp*.8,kp,fract(ia.z*61.)))':''};float an=ia.z*47.;mat2 ro=mat2(cos(an),sin(an),-sin(an),cos(an));
   if(s<.03)transformed=vec3(0.,-400.,0.);else{ // nothing grows here: skip the rest
   float hh=${o.inv?'(.5+ia.z*.9)':o.fern?'(.5+ia.z*.8)':'(.36+ia.z*.32+smoothstep(.34,.72,pt)*(.42+ia.z*.7))*(.5+q*.65)'}*s;vec3 p=position;p.xz=ro*p.xz*${o.inv?'hh':o.fern?'hh':(o.thin?'2.6*big':'uWide')+'*(.5+.5*s)*(.75+hh*.55)'};p.y*=hh${o.thin?'*(1.05+.08*big)':''};
-  ${o.inv?'vNo=vec3(0.,1.,0.);':`float y=position.y,gu=gn(w*.085-vec2(uT*.42,uT*.17)),g2=${o.thin?'.5':'gn(w*.4-vec2(uT*.9,uT*.35))'};vec2 wv=vec2(.86,.42)*(gu*1.15-.18+g2*.25)+vec2(sin(uT*1.7+an+w.x),cos(uT*1.4+an*1.3))*.1;vec2 aw=w-uC.xz;float cl=length(vec3(aw,(hd.x+.5-uC.y)*.8));wv+=normalize(aw+1e-3)*1.5*(1.-smoothstep(.3,2.1,cl));wv*=${o.fern?'.45':'1.'};
+  ${o.inv?'vNo=vec3(0.,1.,0.);':`float y=position.y,gu=gn(w*.085-vec2(uT*.42,uT*.17)),g2=${o.thin?'.5':'gn(w*.4-vec2(uT*.9,uT*.35))'};vec2 wv=vec2(.86,.42)*(gu*1.15-.18+g2*.25)+vec2(sin(uT*1.7+an+w.x),cos(uT*1.4+an*1.3))*.1+uSurge*.55;vec2 aw=w-uC.xz;float cl=length(vec3(aw,(hd.x+.5-uC.y)*.8));wv+=normalize(aw+1e-3)*1.5*(1.-smoothstep(.3,2.1,cl));wv*=${o.fern?'.45':'1.'};
   float k=min(length(wv),1.5);vec2 dr=wv/max(k,1e-3);float a1=k*y*1.15;p.xz+=dr*hh*(1.-cos(a1))/max(k*1.15,.05);p.y=k>.05?hh*sin(a1)/(k*1.15)+(position.y<1e-4?0.:0.):p.y;vNormal=normalize(normalMatrix*normalize(vec3(ro*position.xz,0.).xzy*0.+vec3(dr.x*sin(a1),cos(a1)*1.3+.25,dr.y*sin(a1))+vec3(ro[0].x,0.,ro[0].y)*(uv.x-.5)*1.1));vNo=vec3(gu,ia.z,pt);`}
   transformed=vec3(w.x+p.x,hd.x+p.y-.03${o.inv?'+dot(lean,p.xz)':''},w.y+p.z);vO=position+ia.z*20.;}}`;
 // how a crab or a lobster moves. cw on each: where it is in its walk, how big its steps are, how alarmed it is (claws up and open)
@@ -405,13 +406,19 @@ function wet(m,o={}){
   const leafy=!!o.sway&&list.includes(26);
   const key='wet'+JSON.stringify(sway?{...rest,sway:1}:rest);
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{uClear:U.uClear,uMurk:U.uMurk,uBeam,uTop:U.uTop,uDeep:U.uDeep,uSway,uSwim,uLeaf:U.uLeaf,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uThin:U.uThin,uFine:U.uFine,uTri:U.uTri,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:wild?U.uWild:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uHome:U.uHome,uMoods:U.uMoods,uMoodA:U.uMoodA,uMoodB:U.uMoodB,uMoodH:U.uMoodH,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
-    s.vertexShader=(o.sway?'uniform float uSway;\n':'')+(leafy?'uniform float uLeaf;\n':'')+(o.swim?'attribute vec3 fi;\n':'')+(o.crab?CRAB[0]:'')+(o.whale?'attribute vec3 wv;uniform vec2 uSwim;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC,uThin;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    Object.assign(s.uniforms,{uClear:U.uClear,uMurk:U.uMurk,uBeam,uTop:U.uTop,uDeep:U.uDeep,uSurge:U.uSurge,uSway,uSwim,uLeaf:U.uLeaf,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uThin:U.uThin,uFine:U.uFine,uTri:U.uTri,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:wild?U.uWild:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uHome:U.uHome,uMoods:U.uMoods,uMoodA:U.uMoodA,uMoodB:U.uMoodB,uMoodH:U.uMoodH,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
+    s.vertexShader=(o.sway||o.carpet?'uniform vec2 uSurge;\n':'')+(o.sway?'uniform float uSway;\n':'')+(leafy?'uniform float uLeaf;\n':'')+(o.swim?'attribute vec3 fi;\n':'')+(o.crab?CRAB[0]:'')+(o.whale?'attribute vec3 wv;uniform vec2 uSwim;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC,uThin;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
         vMk=vec3(mk.x,mk.y,floor(mk.z*50.+.5)/50.);vU=uv;vO=position;vNo=objectNormal;vec3 nq=objectNormal;float ph=position.x*.4;
         #ifdef USE_INSTANCING
         ph=instanceMatrix[3][0]*.3+instanceMatrix[3][2]*.2;nq=mat3(instanceMatrix)*nq;${o.swim||o.crab||o.whale?'':'vO+=vec3(ph*9.);'}
         #endif
-        vUp=normalize(mat3(modelMatrix)*nq).y;`+(o.sway?`float k=position.y*position.y*uSway;transformed.x+=sin(uT*1.1+ph+position.y*.35)*k;transformed.z+=cos(uT*.8+ph)*k*.6;`:'')
+        vUp=normalize(mat3(modelMatrix)*nq).y;`+(o.sway?`float k=position.y*position.y*uSway;transformed.x+=sin(uT*1.1+ph+position.y*.35)*k;transformed.z+=cos(uT*.8+ph)*k*.6;
+        // a storm pushes everything one way at once, whichever way the plant was turned (weather.js)
+        vec3 sg=vec3(uSurge.x,0.,uSurge.y);
+        #ifdef USE_INSTANCING
+        sg=sg*mat3(instanceMatrix)/max(.01,length(instanceMatrix[1].xyz));
+        #endif
+        transformed.xz+=sg.xz*k;`:'')
         +(leafy?LEAVES:'')
         +(o.swim?`{float u=clamp((.62-position.z)/1.77,0.,1.),w=max(0.,abs(position.x)-.17);transformed.x+=fi.y*(.02+.32*u*u)*sin(fi.x-u*3.9)-fi.y*.03*(1.-u)*sin(fi.x)+fi.z*u*u*.5;transformed.y+=w*sin(fi.x*.5+position.z*3.)*.9;}`:'')+(o.wave?`float wz=position.z;transformed.y+=sin(uT*5.2+modelMatrix[3][0]*.7+wz*1.25)*(.03+.075*(1.2-wz)*(1.2-wz)*.36);`:'')+(o.eel?`{vec2 eb=instanceMatrix[3].xz;float dd=length(eb-uC.xz)+max(0.,uC.y-instanceMatrix[3].y-3.)*.5,ou=smoothstep(1.8,5.2,dd+sin(eb.x*3.)*.5)*smoothstep(.02,.25,1.),yy=position.y;transformed.y=yy-(1.-ou)*.66;float bn=yy*yy*2.2;transformed.x+=(sin(uT*1.3+ph+yy*4.)*.1+.16)*bn;transformed.z+=cos(uT*.9+ph*1.7+yy*3.)*.09*bn+smoothstep(.45,.62,yy)*.05;}`:'')+(o.crab?CRAB[1]:'')+(o.whale?WHALEBEND:'')+(o.carpet?CARPET(o):'')+(o.flap?FLAP(o.flap):''))
       .replace('#include <project_vertex>',`#include <project_vertex>
@@ -463,7 +470,7 @@ function wet(m,o={}){
         else if(kd(19.))outgoingLight+=diffuseColor.rgb*vec3(.75,1.,.4)*(.16+.3*rm)*mix(.45,1.,uDay);
         else if(kd(17.))outgoingLight+=diffuseColor.rgb*rm*rm*.22;
         else if(kd(9.)||kd(10.)||kd(12.))outgoingLight+=diffuseColor.rgb*(.1+.5*rm*rm)*mix(.35,1.,uDay);
-        else if(kd(11.))outgoingLight+=(.5+.5*cos(6.283*(rm*1.2+vec3(0.,.33,.67))))*rm*rm*.35*mix(.25,1.,uDay);
+        else if(kd(11.))outgoingLight+=(.5+.5*cos(6.283*(rm*1.2+vec3(0.,.33,.67))))*rm*rm*(vMk.z>100.?.1:.35)*mix(.25,1.,uDay);
         else if(kd(14.)){float g=h3(floor(vO*34.));outgoingLight+=vec3(1.,.97,.88)*step(.965,g)*(.25+uSun*2.)*(1.-smoothstep(.01,.05,dotO.x+dotO.y));}
         else if(kd(27.)&&gRk>.3&&vU.x+vU.y>.3){float n=1.-smoothstep(.1,.6,dotW.x+dotW.y);
           float hot=smoothstep(.024,.0,crack(vW+.5*v3(vW*1.7)))*smoothstep(.4,.7,v3(vW*.9))*smoothstep(.55,.78,v3(vW*.13+3.))*smoothstep(.45,.8,vU.x)*smoothstep(.93,.7,vUp)*(.7+.3*sin(uT*.9+vW.x*.4));outgoingLight+=vec3(2.6,.62,.12)*hot*gRk*uGlow;

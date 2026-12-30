@@ -40,7 +40,7 @@ let grids=[],bases=[],sig='',feetWas=null,wait=0,cables=null,told=null,ends=[]; 
 const HEAD=.8; // the way every turbine faces: into the one current that runs through this sea
 const flow=(x,z)=>ss(.32,.68,fbm(x*.021+50,z*.021+9));   // 0 calm water, 1 strong current
 const HEAT=60; // a geothermal plant, day and night
-const makes=(t,x,z,d=day)=>t=='geo'?HEAT:t=='turbine'?Math.round(8+8*flow(x,z)):SUN[t]?Math.round(SUN[t]*d):0;
+const makes=(t,x,z,d=day*WEATHER.sun())=>t=='geo'?HEAT:t=='turbine'?Math.round(8+8*flow(x,z)):SUN[t]?Math.round(SUN[t]*d):0;
 // new games start with the sun alone: the turbine comes with the Magpie's pack (tech.js)
 const late=()=>!!G.craft&&!!TECH.no('turbine');
 const first=()=>late()?'solar':'turbine',word=()=>late()?'a solar raft':'a turbine',either=()=>late()?'a solar raft':'a turbine or a solar raft';
@@ -403,15 +403,16 @@ function reach(dt){
   edge.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(P,3))
 }
 
-/* ---- the base's part of the top bar: the base you are at, or else the nearest one ---- */
+/* ---- the base's part of the top bar: only the base you are at (Tyler, Dec 30 2026). bases.js warns about the others ---- */
 const panel=document.createElement('div'),PE={};
 panel.id='pwr';
 panel.hidden=true;
 panel.innerHTML='<h3><span></span><small></small></h3>'+[['p','Power'],['b','Battery'],['o','Oxygen']].map(([c,n])=>
   `<section class="${c}"><b>${n}</b><span></span><i></i><small></small></section>`).join('');
 for(const c of['p','b','o']){const s=panel.querySelector('.'+c);PE[c]={s,v:s.querySelector('span'),t:s.querySelector('small')}}
+let stay=''; // the name of the base you were at last
 const PH=panel.querySelector('h3 span'),PL=panel.querySelector('h3 small'),PT=document.createElement('p');
-$('pack').append(panel);
+$('near').prepend(panel);
 $('under').prepend(PT);
 const txt=(e,s)=>{if(e.textContent!=s)e.textContent=s};
 // used and more are what is there and what the piece in your hand would add
@@ -426,7 +427,8 @@ function here(){
   const p=D.p,c=D.dry&&cellAt(p.x,p.y-.6,p.z);
   if(c)return c.m.hb;
   let d=18,b=null;
-  for(const h of bases)for(const q of h.pts){const v=Math.hypot(q[0]-p.x,q[1]-p.z);if(v<d){d=v;b=h}}
+  // the one you just were at stays a little longer, or it would come and go at the edge
+  for(const h of bases)for(const q of h.pts){const v=Math.hypot(q[0]-p.x,q[1]-p.z)-(h.name&&h.name==stay?12:0);if(v<d){d=v;b=h}}
   return b
 }
 // what will go wrong tonight, if anything
@@ -437,14 +439,10 @@ function tonight(g){
   const n=Math.ceil(miss/STORE),b=Math.ceil(miss/HOLDS.batbig);
   return`Tonight you'll be ${lack} kW short. ${n==1?'One more battery':n<4||TECH.no('batbig')?n+' more batteries':b==1?'A battery bank':b+' battery banks'} would cover it.`
 }
-function nearest(){
-  let d=1e9,b=null;
-  for(const h of bases)if(h.name)for(const q of h.pts){const v=Math.hypot(q[0]-D.p.x,q[1]-D.p.z);if(v<d){d=v;b=h}}
-  return b
-}
 function show(){
-  const on1=D.on&&!D.in&&!D.sub&&!ride,pl=on1&&(bp||hold)?plan():null,at=on1?pl&&pl.h||(q=>q&&kin(q))(here()):null,h=at||(D.on&&!D.sub&&!ride?nearest():null);
+  const on1=D.on&&!D.in&&!D.sub&&!ride,pl=on1&&(bp||hold)?plan():null,at=on1?pl&&pl.h||(q=>q&&kin(q))(here()):null,h=at;
   panel.hidden=!h;
+  stay=h&&h.name||'';
   if(!h){told=null;txt(PT,'');return}
   const g=h.g,a=SUPPORT.air(h),mine=pl&&pl.h==h,make=mine?pl.make:g.make,more=mine?pl.use-g.use:0,use=g.use+more,
     adds=mine&&(more||make!=g.make),bat=g.on&&g.make<g.use;
@@ -471,10 +469,7 @@ function show(){
       a.free?'Full tank in every room':!g.on&&h.own.some(q=>q.t=='oxygen')?'Off without power':!a.make&&!then?'Add a generator':
       then?`For ${a.make}${then}`:a.make<a.use?`For ${a.make} of ${a.use} people`:`${a.level<.995?'Rising, for':'Air for'} ${a.make} people`)
   }
-  // trouble elsewhere, and trouble tonight
-  const dark=bases.filter(q=>q!=h&&q.rooms&&!q.g.on).map(q=>q.name+' has no power.');
-  txt(PT,[at?tonight(g):'',...dark.slice(0,2)].filter(Boolean).join('\n'));
-  if(!at){told=null;return}
+  txt(PT,tonight(g));
   if(!g.on&&told!=g&&!bp&&!hold&&!TROUBLE.cut(g)){
     if(!told)say(g.gen.length?`The power is out here. Add ${late()?'':'a turbine, '}a solar raft or a battery.`:`No power here yet. Build ${either()} nearby.`);
     told=g
@@ -543,5 +538,5 @@ const MEAN=7.6/14;
 const mean=g=>g.old+g.gen.reduce((a,b)=>a+(SUN[b.t]?SUN[b.t]*MEAN:makes(b.t,b.x,b.z)),0);
 // kWh a base will be short of in one night, with its batteries full
 const nightLack=g=>(g.use-g.old-g.gen.reduce((a,b)=>a+(SUN[b.t]?0:makes(b.t,b.x,b.z)),0))*NIGHT-holds(g.bat);
-return{pace,skip,under,nightLack,mean,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,mean,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();

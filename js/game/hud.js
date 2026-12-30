@@ -47,7 +47,7 @@ new ResizeObserver(()=>{
   const left=n=>{
     put(n);
     let w=innerWidth-76-14;
-    for(const id of['me','pRes','pwr','kit'])w-=$(id)?$(id).offsetWidth:0;
+    for(const id of['me','near','alarm'])w-=$(id)&&$(id).offsetWidth?$(id).offsetWidth+8:0;
     return w
   };
   const fit=()=>{
@@ -61,7 +61,7 @@ new ResizeObserver(()=>{
   const ask=()=>{due=due||setTimeout(fit)},seen=new ResizeObserver(ask);
   addEventListener('resize',ask);
   // the base's and the sub's part are made by files that load later
-  addEventListener('load',()=>{for(const id of['me','pRes','pwr','kit'])if($(id))seen.observe($(id))})
+  addEventListener('load',()=>{for(const id of['me','near','alarm'])if($(id))seen.observe($(id))})
 }
 // and what floats above the bottom of the screen stands on the highest thing there: PAM's words, a message, the build menu
 {
@@ -72,7 +72,16 @@ new ResizeObserver(()=>{
   });
   addEventListener('load',()=>{seen.observe($('dock'));seen.observe($('ltoast'))})
 }
-let hudT=0,airS=1,packKey='';
+let hudT=0,airS=1,packKey='',nearT=0;
+/* The second panel: the base you are at or the sub you are in, and your supplies. The supplies also show while you build, before there is
+   a base, and for a few seconds when you pick something up (got() in survival.js) */
+function nearby(dt){
+  nearT-=dt;
+  const at=!$('pwr').hidden||D.in||D.menu||!!bp||!!hold||!base.m.length&&!D.sub||nearT>0;
+  if($('pRes').hidden==at)$('pRes').hidden=!at;
+  const none=!at&&$('pwr').hidden&&$('kit').hidden;
+  if($('near').hidden!=none)$('near').hidden=none
+}
 function homeOf(p){
   let d=1e9,b=null;
   for(const q of city.b){if(G.story?!givesAir(q):!POWER.on(q))continue;const l=Math.max(0,Math.hypot(q.x-p.x,q.z-p.z)-TYPES[q.t].r-AIRBY);if(l<d){d=l;b=q}}
@@ -95,6 +104,7 @@ function hudDraw(dt,t){
     const nt=inn?(UNDER.air?'Cave air':(SURFACE.air||BELOW.air)&&!D.sub?'Fresh air':D.dry&&!D.in&&SUPPORT.fill(p)<1?'No fresh air yet':'Breathing cabin air'):d<1?'Refilling':bad?'Head for air now':lo?a<nd+6?'Time to turn back':'Air is getting low':`Air is ${nd<60?Math.ceil(nd)+' s':clock(nd)} away`;
     if($('pNote').textContent!=nt)$('pNote').textContent=nt;
     dial(TANK.s,airS);
+    nearby(.045);
     TANK.home.hidden=!(nd>1&&!inn);
     TANK.home.style.setProperty('--home',Math.min(1,nd/mx).toFixed(3));
     const k=RK.map(k=>G.res[k]).join()+HAUL.row().join()+GEAR.row().join()+base.food+G.dev;
@@ -129,6 +139,7 @@ function hudDraw(dt,t){
   }
   const marks=[];
   if(SHIP.b&&!inn)marks.push([SHIP.b.x,SHIP.b.z,'#ff8a5c',toFeet(p.distanceTo(SHIP.b.g.position)),1]);
+  if(CAMP.b&&!inn){const d=Math.hypot(CAMP.b.x-p.x,CAMP.b.z-p.z);if(d>5)marks.push([CAMP.b.x,CAMP.b.z,'#ff8a5c',toFeet(d),0])}
   if(G.story||feetL.length||city.b.length){const[d,b]=homeOf(p);if(b&&!b.top&&!inn&&d>4)marks.push([b.x,b.z,'#ff8a5c',toFeet(d),1])}
   for(const e of fleet)if(e!=D.sub){const q=e.s.p,d=p.distanceTo(q);if(d>e.d.body.l+3)marks.push([q.x,q.z,'#6ff5e2',toFeet(d),0])}
   for(const q of PLACES.sites)if(q.seen||G.dev){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d>12)marks.push([q.x,q.z,'#ffe08a',toFeet(d),0])}

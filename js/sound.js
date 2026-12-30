@@ -67,6 +67,8 @@ function make(ctx){A=ctx;const lim=A.createDynamicsCompressor();lim.threshold.va
   mach('rail',o=>{const g=gain(.5,o);loop(br,filt('bandpass',170,.9,g),1.5);N.r1=osc('triangle',150,gain(.12,o),0);N.r2=osc('sine',303,gain(.07,o),0);osc('sine',6.3,gain(.16,g.gain),0)});
   mach('lift',o=>{osc('sine',118,gain(.4,o),0);osc('triangle',236.8,gain(.14,o),0);const g=gain(.2,o);loop(br,filt('bandpass',420,1,g),1.3);osc('sine',7,gain(.09,g.gain),0)});
   mach('crane',o=>{osc('triangle',88,gain(.34,o),0);osc('sine',177,gain(.12,o),0);const g=gain(.25,o);loop(pk,filt('bandpass',700,2,g),.7);osc('square',3.4,gain(.12,g.gain),0)});
+  // a storm: a long low roar that comes and goes with the push of the water, and rain on the surface far above
+  mach('storm',o=>{N.stormS=gain(.6,o);loop(br,filt('lowpass',230,.5,N.stormS),.8);loop(pk,filt('bandpass',340,.6,gain(.3,N.stormS)),.5);N.stormR=gain(.05,o);loop(N.wh,filt('bandpass',3300,.4,N.stormR))});
   // a submarine going past: rushing water and its engine, both a little higher while it comes and lower once it is by
   N.passAt=A.createStereoPanner?A.createStereoPanner():gain(1);
   N.passAt.connect(N.fx);
@@ -545,6 +547,13 @@ api.update=(dt,s)=>{lair=!!s.lair;if(!A||!on||noted)return;const t=now();to(N.fa
     const f=mac.dull?420:2400;
     for(const[k,v]of[['air',.075],['flow',.1],['heat',.1],['spin',.16],['dig',.32],['leak',.4],['rail',.36],['lift',.09],['crane',.1]]){const x=s.on?mac[k]||0:0;to(N[k].gain,x*x*v,.25);to(N[k+'F'].frequency,k=='air'?1900:f,.2)}
     {
+      const x=s.on?mac.storm||0:0;
+      to(N.storm.gain,x*(out&&!dry?1.1:dry?.42:.85),.5);
+      to(N.stormF.frequency,out&&!dry?6500:dry?420:mix(3600,700,dp),.4);
+      to(N.stormS.gain,.45+.55*cl(mac.surge||0,0,1.3),.5);
+      to(N.stormR.gain,out?.2:.06*(1-dp),.4)
+    }
+    {
       const x=s.on?mac.pass||0:0,d=mac.drop||0,up=1+.3*d;
       to(N.pass.gain,x*x*.36,.07);
       to(N.passF.frequency,f,.2);
@@ -663,6 +672,16 @@ api.play=n=>{if(!A||!on||noted)return;const t=now()+.01;
     puff(t+1.3,.9,420,.4,N.fx,130);
     for(let i=0;i<16;i++)bub(t+1.35+i*.07,rnd(180,460),.08*(1-i/20),rnd(-.8,.8))
   }
+  // thunder: through water only the low part is left. Far: a long roll, close: a crack first
+  else if(n=='thunder'||n=='thunderfar'){
+    const near=n=='thunder',wet=!was.out,v=near?.95:.5;
+    if(near)puff(t,.5,wet?210:900,wet?.5:.7,N.fx,70);
+    for(let i=0;i<(near?6:4);i++){
+      const x=t+(near?.05:.2)+i*rnd(.35,.7),g=gain(0,pan(rnd(-.6,.6),N.fx)),b=filt('lowpass',(wet?105:240)*rnd(.8,1.3),.5,g),q=A.createBufferSource();
+      q.buffer=N.br;q.loop=true;q.connect(b);q.start(x,Math.random()*5);q.stop(x+3.2);
+      env(g,x,rnd(.08,.3),v*(1-i*.12),.25,rnd(1.2,2.4))
+    }
+  }
   else if(n=='alarm')[0,.34,.68].forEach(d=>{soft(t+d,nt(69),.08,.3,N.fx);soft(t+d+.14,nt(65),.08,.3,N.fx)});
   else if(n=='comm'){puff(t,.12,2400,.05,N.fx,3200);[74,81].forEach((m,i)=>soft(t+.06+i*.11,nt(m),.06,.5,N.fx))}
   else if(n=='tap')soft(t,nt(79),.03,.14,N.fx);
@@ -682,6 +701,10 @@ const OFFICE_FX={
 };
 // eating, drinking and something in the pan (js/game/food.js)
 Object.assign(OFFICE_FX,{
+  // the inflatable camp (js/game/camp.js): air rushes in and the rubber creaks, all of it runs out again, and the zip of its door
+  inflate:t=>{puff(t+.7,2.5,700,.3,N.fx,2600);puff(t+.7,2.3,3800,.08,N.fx,5200);for(let i=0;i<7;i++){const d=1.1+i*.27+rnd(0,.12),g=gain(0,N.fx),o=osc('triangle',90+i*14,g,t+d,t+d+.2);o.frequency.linearRampToValueAtTime(150+i*18,t+d+.16);env(g,t+d,.03,.035,.05,.09)}for(let i=0;i<20;i++)bub(t+.8+rnd(0,2.4),rnd(260,800),.045,rnd(-.7,.7))},
+  deflate:t=>{puff(t,1.9,2400,.28,N.fx,420);puff(t,1.5,5000,.07,N.fx,1500);for(let i=0;i<18;i++)bub(t+rnd(0,1.6),rnd(300,900),.05,rnd(-.7,.7))},
+  zip:t=>{for(let i=0;i<22;i++)puff(t+i*.022,.016,1500+i*90,.13,N.fx,1100+i*70)},
   crunch:t=>{for(let i=0;i<5;i++)puff(t+i*.028+rnd(0,.02),.03,rnd(900,2600),rnd(.16,.3),N.fx,rnd(500,1100));puff(t+.02,.12,320,.2,N.fx,160)},
   gulp:t=>{for(const d of[0,.12]){const g=gain(0,N.fx),o=osc('sine',210,g,t+d,t+d+.16);o.frequency.setValueAtTime(230-d*300,t+d);o.frequency.exponentialRampToValueAtTime(105,t+d+.12);env(g,t+d,.015,.12,.02,.08)}bub(t+.1,420,.04,0)},
   pour:t=>{puff(t,1.1,1500,.07,N.fx,900);for(let i=0;i<9;i++){const d=.08+i*.1,g=gain(0,N.fx),o=osc('sine',420,g,t+d,t+d+.09);o.frequency.setValueAtTime(380+i*45,t+d);o.frequency.linearRampToValueAtTime(520+i*60,t+d+.08);g.gain.setValueAtTime(.05,t+d);g.gain.exponentialRampToValueAtTime(.001,t+d+.09)}},

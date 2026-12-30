@@ -94,7 +94,7 @@ const sandPatch=(x,z)=>{
   for(const o of ores.L)if(o.k=='sand'&&!o.wild)v*=ss(1.1,2.4,Math.hypot(o.x-x,o.z-z)/o.s);
   return v
 };
-function bakeGround(){const{n,d,half,tex}=ground2,F=T.DataUtils.toHalfFloat;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=(j*n+i)*2,x=(i/(n-1)-.5)*320,z=(j/(n-1)-.5)*320,y=d[q];let v=WILDS.homeGrass(x,z,y);v=WILDS.grass(x,z,y,v)*PLACES.bare(x,z)*DEPOSITS.bare(x,z);if(v>0)v*=sandPatch(x,z);for(const b of city.b){const r=TYPES[b.t].r;v*=ss(r*.5,r+1,Math.hypot(x-b.x,z-b.z))}for(const b of feetL)v*=b.sq?ss(1.5,2,offCell(b.x,b.z,x,z)):ss(b.r*.86,b.r*.86+.5,Math.hypot(x-b.x,z-b.z));half[q]=F(y);half[q+1]=F(v)}tex.needsUpdate=true}
+function bakeGround(){const{n,d,half,tex}=ground2,F=T.DataUtils.toHalfFloat;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=(j*n+i)*2,x=(i/(n-1)-.5)*320,z=(j/(n-1)-.5)*320,y=d[q];let v=WILDS.homeGrass(x,z,y);v=WILDS.grass(x,z,y,v)*PLACES.bare(x,z)*DEPOSITS.bare(x,z);if(v>0)v*=sandPatch(x,z);for(const b of city.b){const r=TYPES[b.t].r;v*=ss(r*.5,r+1,Math.hypot(x-b.x,z-b.z))}for(const b of feetL)v*=b.sq?ss(1.5,2,offCell(b.x,b.z,x,z)):ss(b.r*.86,b.r*.86+.5,Math.hypot(x-b.x,z-b.z));if(CAMP.taken(x,z,2))v*=ss(2.8,3.8,Math.hypot(x-CAMP.b.x,z-CAMP.b.z));half[q]=F(y);half[q+1]=F(v)}tex.needsUpdate=true}
 /* Grass, ferns and shells are thousands of small copies that follow you. They are sorted into square patches, tied to
    places on the sea floor, and only patches that are in view and have something growing on them are drawn.
    side: how many patches along each edge. all: also draw where no grass grows. */
@@ -179,7 +179,7 @@ function tidyDecor(){
         ||!d.ore&&DEPOSITS.at(o.x,o.z,-.5)
         ||!d.ore&&!d.rock&&VENTS.some(v=>Math.hypot(v.x-o.x,v.z-o.z)<5.6+(q.host?0:o.s*.6)) // nothing grows on a hot vent
         ||[...city.b,...PLACES.sites].some(b=>Math.hypot(b.x-o.x,b.z-o.z)<TYPES[b.t].r+o.s*.9)
-        ||feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r+o.s*.9);
+        ||feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r+o.s*.9)||CAMP.taken(o.x,o.z,o.s*.8);
       if(q.m)O.matrix.copy(q.m);
       else{
         O.position.set(o.x,o.y-.15,o.z);
@@ -224,7 +224,7 @@ dome.renderOrder=-1;scene.add(dome);
 // the color and strength of the beams: the region's own by day, gold at dusk, thin moonlight at night
 const duskC=col('#ffb070'),moonC=col('#5f8fe0');
 const sunbeams=c=>{
-  const dusk=Math.min(1,SURFACE.uni.uDusk.value),d=day*(D.dry?.5:1)*mix(.3,1,dusk); // full daylight is held back, sunrise is not
+  const dusk=Math.min(1,SURFACE.uni.uDusk.value),d=day*(D.dry?.5:1)*mix(.3,1,dusk)*(1-.95*WEATHER.k); // full daylight is held back, sunrise is not
   c.copy(WILDS.ray).lerp(duskC,dusk*.6).multiplyScalar(d);
   const m=(1-day)*.2;
   c.r+=moonC.r*m;

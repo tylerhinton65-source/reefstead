@@ -151,7 +151,7 @@ function sleep(){
 const el=document.createElement('div');
 el.id='kit';
 el.hidden=true;
-$('pack').append(el);
+$('near').insertBefore(el,$('pRes'));
 let wait=0;
 function panel(){
   const e=D.sub;

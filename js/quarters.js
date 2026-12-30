@@ -180,6 +180,7 @@ function stable(){
   M.wall(k,[L/2,-D/2],[-L/2,-D/2],0,h,[],{out:1,c:WHITE});
   M.wall(k,[-L/2,-D/2],[-L/2,D/2],0,h,[[D/2,1.2,1.6,2.6]],{out:1,c:WHITE});M.wall(k,[L/2,D/2],[L/2,-D/2],0,h,[[D/2,1.2,1.6,2.6]],{out:1,c:WHITE});
   for(let i=0;i<5;i++)solid(1.1,h,1.1,(i-2)*(L-.6)/4,h/2,D/2,PLASTER);
+  for(let i=1;i<7;i++)solid(5-.3,2.4,.62,L/8,.12-i*.27-1.2,D/2+.5+i*.56-.28,PALE,40); // broad low steps, for big feet
   for(let i=0;i<4;i++){const g=K.archWall(L/4-.3,2.2,.8,L/4-1.3,1.55,small?5:10);put(k,g,WHITE,47,(i-1.5)*L/4,h-2.2,D/2)}
   M.floor(k,-L/2-.6,-D/2-.6,L/2+.6,D/2+.6,h+.5,[[2.6,-3.5,9.8,3]],{t:.5,open:1,c:WHITE,kd:47});
   M.inside(k,()=>{
