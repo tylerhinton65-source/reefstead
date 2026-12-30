@@ -65,6 +65,13 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const p of[[0,11,16],[0,11,22],[0,10.5,25],[0,8,29],[0,5,33],[0,9,35.4],[4,12,34]])want(free(...p),'in the way at '+p);
     for(const p of[[0,9.7,36.6],[0,9.7,37.4],[0,8,22.4],[6,11,22.3],[7,9,30],[0,17.9,30],[0,2.5,34]])want(!free(...p),'a hole at '+p);
     SEAL.go();F.step(1/30);want(SEAL.hum()<14,'no hum at the door: '+SEAL.hum());F.draw();
+    // only dev mode opens it. Then you swim through the water to the city below, and back
+    const near=()=>{D.on=true;D.in=D.dry=D.boat=false;D.p.set(...SEALED.toWorld(0,8,32));D.v.set(0,0,0);F.step(1/30)},dev=G.dev;
+    G.dev=false;near();want(!SEAL.label()&&!SEAL.act(),'it opens in a normal game');G.dev=true;near();want(SEAL.label()=='Open the door','no button: '+SEAL.label());SEAL.act();
+    for(let i=0;i<90;i++){near();if(i==60)F.draw()}want(!SEALED.open&&!free(0,9.7,36.6),'open too soon');for(let i=0;i<160;i++)near();F.draw();want(SEALED.open&&free(0,9.7,36.6),'it does not open');
+    D.p.set(...SEALED.toWorld(0,8,35.8));F.step(1/30);F.step(1/30);want(BELOW.deep&&BELOW.open(D.p),'the water does not lead to the city');
+    D.p.copy(BELOW.world(0,UNDERCITY.LAND.up.y+1.62,UNDERCITY.LAND.up.z+8.6));F.step(1/30);F.step(1/30);want(!BELOW.deep&&D.p.distanceTo(SEAL.at)<9,'no way back');
+    G.dev=false;F.step(1/30);want(!SEALED.open&&!free(0,9.7,36.6),'it does not shut');G.dev=dev;BELOW.drop();
     F.load(was);if(wrong.length)throw Error(wrong.join('; '));return{fail:0}`);
   await run('atlantis city below',`const was=F.dump(),wrong=[],want=(ok,t)=>{if(!ok)wrong.push(t)},U=UNDERCITY,O=BELOW.O,L=U.LAND,e=1.62,S=Math.sin,C=Math.cos;G.dev=true;if(D.in)F.podOut();
     const lights=()=>{let n=0;F.scene.traverse(o=>{if(o.isLight)n++});return n},n0=lights();BELOW.go();D.on=true;D.in=D.dry=D.boat=false;F.step(1/30);want(BELOW.made&&BELOW.deep,'it was not made');F.draw();
