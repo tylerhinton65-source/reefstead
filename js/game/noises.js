@@ -30,6 +30,7 @@ function machines(){
   const q=LEAKS.leak;
   if(q&&q.state=='leak')n.leak=Math.max(0,1-Math.hypot(q.x-p.x,q.m.y0+q.m.l*3.6+1.5-p.y,q.z-p.z)/FAR.leak);
   n.crane=Math.max(n.crane,BELL.hum());
+  if(typeof WARM!='undefined'&&WARM.heat)n.heat=WARM.heat();
   near=n;
   SOUND.cue(D.on&&!D.dry&&!D.in?company():'')
 }

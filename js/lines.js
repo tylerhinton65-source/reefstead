@@ -143,7 +143,7 @@ hungry:[
   'You should eat something. You\'ve earned it.'
 ],
 nopower:[
-  'The power is out. Don\'t worry. Another turbine would bring the lights back.',
+  'The power is out. Don\'t worry. Build a little more of it, and the lights will come back.',
   'We\'re out of power. I\'m on my own little battery, and I\'m fine. Let\'s build a bit more.'
 ],
 power:[
@@ -190,6 +190,53 @@ moveit:[
 ],
 signal:[
   'There\'s a beacon out past the sand, and it has been calling for a very long time. Go and have a look. It might be a clue about Atlantis.'
+],
+// the survival rules: warmth, the first night, sharks that guard something, the fish trap and passing out
+cold:[
+  'You\'re getting cold. Warm up on the boat, in a heated room, or beside a hot vent.',
+  'That water is colder than it looks. Time for the boat, or a room with a heater.',
+  'I felt that shiver from here. Come back to the boat or a heated room, and warm up.'
+],
+colder:[
+  'You\'re very cold now. Please, get to the boat or a heated room.',
+  'This is my serious voice. The boat, or a heated room. Right now, please.'
+],
+warmed:[
+  'There we go. Nice and warm again.',
+  'Much better. I was about to make you a scarf, and I have no arms.'
+],
+dusk:[
+  'The sun is going down, and the water gets colder at night. Home is warm, and so is your bed.',
+  'It\'s getting dark out there. Night shifts are for fish. Come home when you\'re ready.'
+],
+shark:[
+  'Careful. That shark wants some space. Face it, or back away slowly, and it\'ll leave you alone.',
+  'That one is grumpy. I know the type, I\'ve read your office emails. Give it some room.'
+],
+sharkbump:[
+  'Ouch. That was a shove, not a bite. Swim off a little way, and it\'ll forget all about you.'
+],
+trapfull:[
+  'There\'s something in the fish trap. I\'d go and look, but I\'m attached to the building.',
+  'The trap has caught something. I think that\'s dinner sorted.'
+],
+pony:[
+  'You\'re on your spare tank now. Somebody planned ahead. Let\'s head up while it lasts.'
+],
+heatoff:[
+  'No power means no heating, either. It\'ll get chilly in here, so let\'s get everything running again.'
+],
+hurt:[
+  'You\'ve taken a few knocks. Put a kelp bandage on, and go gently for a while.'
+],
+fainted:[
+  'Hello, you. You passed out, so now you\'re back in bed. You\'re all right. Only the crab and I know.'
+],
+dropped:[
+  'You passed out, so I brought you home. Your things are still out there, right where you dropped them. I\'ve marked the spot for you.'
+],
+gotback:[
+  'That\'s everything back. I told the fish not to touch it.'
 ],
 goalcut:[
   'Right, let\'s start a colony. We need materials, so cut some loose with your multitool. Keep an eye on your oxygen. The surface refills it for free. Once our base makes its own, going inside will too. I don\'t have a desk for you, or a laptop...I guess that\'s what you wanted, right?'
@@ -287,6 +334,48 @@ goaljobs:[
 ],
 goaljobstouch:[
   'Your first people have moved in. Tap the people button to choose who does what. Congratulations, you\'re management now. Be better than Jerry.'
+],
+goalpowersun:[
+  'We have a room. It\'s dark, and there\'s nothing to breathe, but it\'s ours. Let\'s get it some power. Build a solar raft, and a battery for the nights.'
+],
+goalnight:[
+  'One solar raft won\'t get us through the night. Build another one, and a battery to keep what it makes. The sun has terrible working hours.'
+],
+goalheat:[
+  'It gets cold down here in the evening. Build a heater, and put it anywhere you like. One is enough to keep the whole base warm.'
+],
+goaltide:[
+  'Time for some clean water. Build a water filter outside, on the sand. It does its work out there, and sends the water in to us.'
+],
+goalsink:[
+  'The water is ready. It just has nowhere to come out. Put a sink inside, and have a drink on me.'
+],
+goaltrap:[
+  'I\'ve been thinking about dinner. Build a fish trap, and put some kelp in it as bait. No spears, no chasing. The fish come to us.'
+],
+goalaid:[
+  'Just in case, let\'s have a first aid station. It makes bandages out of kelp. I hope we never need it.'
+],
+goalsuit1:[
+  'Before you go any further out, let\'s get you dressed for it. Make a wetsuit at the workbench. It\'s warm, it fits, and nobody expects a tie.'
+],
+goalbed:[
+  'It\'s getting dark, and a bit cold. That\'s enough for one day. Go to bed, and I\'ll keep an eye on things.'
+],
+goaltown:[
+  'This is starting to feel like a little town. Let\'s help it grow. Give people beds, food and air, and more of them will want to stay.'
+],
+goaltower:[
+  'You brought back plans for a tower. Up until now, we\'ve only gone sideways. Build your first floor, then put another on top. I\'d like a view.'
+],
+goalmine2copper:[
+  'Copper is the one that runs out. Heaters, batteries and solar rafts all want some. Put a second mine on the copper deposit, and let the machine do the lifting.'
+],
+goalroomy:[
+  'This dome is getting cozy. That\'s the polite word for full. Build a bigger one, and give the garden and the kitchen some room.'
+],
+goalpony:[
+  'It\'s a long swim to that signal. Make yourself a small spare tank first. It steps in when you run out of air, and it never asks for a day off.'
 ],
 goalspare:[
   'A tip before it gets dark. Solar stops working at night, like everyone sensible. Build enough batteries to get us through to morning.'
