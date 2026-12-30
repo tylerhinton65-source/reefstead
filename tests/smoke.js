@@ -149,10 +149,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     return{frames,worst:Math.round(worst),fail:!PORT.made?'the harbor was never finished':!shut?'the shortcut shows outside dev mode':!open?'no shortcut in dev mode':Math.hypot(at[0]+10,at[1]-152)>8?'the shortcut went to '+at:shutOut.length?'could not swim into '+shutOut:thru.length?'swam through '+thru:buried.length?'in a wall or without a shape: '+buried:n1!=n0?'the number of lights changed':0}`);
   // the broken city on the hills behind the harbor: a way into every house and temple, and houses that stand on the ground
   await run('harbor city',`const A=HARBOR,V=VILLAGE,Q=QUARTERS,fr=ATLANTIS.kit.frame,bad=[],B=(f,x,y,z)=>{const[a,b]=f.to(x,z),[X,Z]=A.toWorld(a,b);return V.ground(a,b)>y+f.y-.2||solidAt(X,y+f.y+A.PLAN.y,Z)};
-    for(const q of V.HOUSES){if(q.over)continue;const f=fr(q.x,q.z,q.y,q.ry);for(let z=1.8;z>-.8;z-=.4)if(B(f,-.9,1.3,q.d/2+z)){bad.push('house '+q.i);break}for(const a of[-1,1])for(const b of[-1,1])if(V.ground(...f.to(a*q.w/2,b*q.d/2))<q.y-3.2)bad.push('house '+q.i+' floats')}
+    for(const q of V.HOUSES){if(q.over)continue;const f=fr(q.x,q.z,q.y,q.ry);for(let z=1.8;z>-.8;z-=.4)if(B(f,-.9,1.3,q.d/2+z)){bad.push('house '+q.i);break}for(const a of[-1,1])for(const b of[-1,1])if(V.ground(...f.to(a*q.w/2,b*q.d/2))<q.y-(q.deep||3.2))bad.push('house '+q.i+' floats')}
     const line=(n,f,a,b)=>{for(let t=0;t<=1.001;t+=.04)if(B(f,...a.map((v,i)=>v+(b[i]-v)*t))){bad.push(n);break}};
     line('Eshmun',Q.ESHMUN,[0,2,13],[0,2,-2.5]);line('Helios',Q.HELIOS,[0,2,16],[0,2,0]);line('the Serapeum',Q.SERAPIS,[0,2,26],[0,3.6,-8]);line('the smaller library, by the crack',Q.SERAPIS,[-25,-3.6,.5],[-18,-3.6,.5]);line('the smaller library, by the stairs',Q.SERAPIS,[13.5,3,-15.5],[13.5,-2.2,-10]);line('the theater',Q.THEATER,[0,2,4],[0,9,-17]);
-    return{houses:V.HOUSES.length,fail:V.HOUSES.length<110?'only '+V.HOUSES.length+' houses':bad.length?'no way in: '+bad:0}`);
+    const sandy=V.HOUSES.filter(q=>!q.over&&[-.8,0,.8].some(x=>[-.8,0,.8].some(z=>V.ground(...ATLANTIS.kit.frame(q.x,q.z,q.y,q.ry).to(x*q.w/2,z*q.d/2))>q.y+.1))).map(q=>q.i);
+    return{houses:V.HOUSES.length,fail:V.HOUSES.length<110?'only '+V.HOUSES.length+' houses':V.HOUSES.some(q=>q.n>3)?'a house of more than 3 floors':sandy.length?'sand above the floor in house '+sandy:bad.length?'no way in: '+bad:0}`);
   // the Hanging Gardens: made a little at a time, a way into every room, and walls that hold
   await run('babylon',`const A=BABYLON,P=A.PLAN,lights=()=>{let n=0;F.scene.traverse(o=>{if(o.isLight)n++});return n},n0=lights();
     const V=(x,y,z)=>{const[a,b]=A.toWorld(x,z);return new THREE.Vector3(a,y+P.y,b)};
