@@ -80,7 +80,7 @@
   #inv{width:calc(100vw - 16px);top:calc(var(--bar) + 6px)}
   #invHead{flex-wrap:wrap;gap:4px 8px;padding-bottom:6px}#invHead h2{font-size:21px}#invHead .x{min-height:38px;padding:0 14px}#invN{order:3;width:100%;gap:2px}#invN button{flex:1 1 auto;min-height:38px;padding:0 6px;font-size:14.5px}
   #invBody:is(.sea,.home){display:block;overflow:auto;--n:5;--s:calc((100vw - 56px)/5)}#invBody section{margin-bottom:14px}
-  .sea .you{display:block;container-type:normal}.home .you{max-width:none}#invBody .you{--s:46px}.packing #pRes{display:none}#invBody .diver.b{height:auto;margin:0 6px}#inv section.pack .lock .cell{height:30px}.ways{display:none}
+  .sea .you{display:block;container-type:normal}.home .you{max-width:none}#invBody .you{--s:46px}.packing #pRes{display:none}.packing #near:not(:has(>:not([hidden],#pRes))){display:none}#invBody .diver.b{height:auto;margin:0 6px}#inv section.pack .lock .cell{height:30px}.ways{display:none}
   .sea .you{margin-top:2px}#invBody.sea{display:flex;flex-direction:column}.sea .you{order:-1}
   #invQ{gap:4px;grid-template-columns:repeat(8,1fr);--s:100%}#invQ .cell{aspect-ratio:1;height:auto!important}#invQ kbd{display:none}#invQ .cell em{font-size:13px}
   #invBases .base{gap:7px 14px;padding:7px 12px}#invBases .base h3{flex:1 1 100%;font-size:17px}#invBases .base section{min-width:0}#invBases .base section i{--w:28px}#invBases .base p{flex:1 1 40%;font-size:14.5px}#invBases .base button{min-height:34px}
