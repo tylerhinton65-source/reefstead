@@ -281,6 +281,7 @@ function dive(dt){
   if(p.y<g&&!UNDER.open(p)&&!BELOW.open(p)){p.y=g;D.v.y=Math.max(0,D.v.y)}
   hullPush(p,D.v,dt);
   UNDER.flow(p,dt,blocked);
+  WEATHER.flow(p,dt,blocked);
   UNDER.float(p,D.v,dt,wish.y/swimPace()[0]);
   BELOW.float(p,D.v,dt,wish,u);
   SURFACE.float(p,D.v,dt,U.uT.value,wish.y/swimPace()[0]);
