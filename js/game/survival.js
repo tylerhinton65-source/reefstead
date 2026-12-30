@@ -257,7 +257,7 @@ function survive(dt){
   if(G.out)return;
   const p=D.p,mx=airMax()+(G.snack||0),
     // outside, only right beside the pod, an air plant or your rooms: power, stations and docks give no air
-    full=SURFACE.air||WILDS.air||PAINTED.air||NOOKS.air||UNDER.air||BELOW.air||inS()||D.in||ride||city.b.some(b=>givesAir(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+AIRBY&&p.y<b.y+TYPES[b.t].h+AIRBY),
+    full=SURFACE.air||WILDS.air||CAMP.near(p,AIRBY)||PAINTED.air||NOOKS.air||UNDER.air||BELOW.air||inS()||D.in||ride||city.b.some(b=>givesAir(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+AIRBY&&p.y<b.y+TYPES[b.t].h+AIRBY),
     near=full||D.dry||nearBase(p,AIRBY);
   if(near){
     // a base without power, or without an oxygen generator, keeps you safe but only fills half your first tank. A bigger one always adds its share
@@ -267,10 +267,11 @@ function survive(dt){
   else{
     if(G.dev)G.air=mx;else G.air-=dt*LOOT.n.use;
     // no word before 30 seconds (Tyler, Dec 28 2026). The dial turns yellow at LOWAIR
-    if(G.air<=30&&G.warn<2){G.warn=2;SOUND.warn();say('30 seconds of air left'+subAir())}
+    if(G.air<=30&&G.warn<2){G.warn=2;SOUND.warn();say('30 seconds of air left'+(PONY.on()&&PONY.n?'. Use your pony tank':subAir()))}
     if(G.air<10&&G.warn<3){G.warn=3;SOUND.warn();say('Ten seconds of air left')}
-    if(G.air<=0)blackout()
+    if(G.air<=0&&!PONY.save())blackout()
   }
+  PONY.step(dt,near);
   $('sTank').textContent=clock(G.air);
   $('dTank').className=G.air<=LOWAIR()?'low':'';
   $('red').style.opacity=Math.max(WARM.red(),clamp((16-G.air)/16,0,1))*(.6+.25*Math.sin(U.uT.value*5))

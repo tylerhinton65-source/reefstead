@@ -678,6 +678,10 @@ const OFFICE_FX={
 };
 // eating, drinking and something in the pan (js/game/food.js)
 Object.assign(OFFICE_FX,{
+  // the inflatable camp (js/game/camp.js): air rushes in and the rubber creaks, all of it runs out again, and the zip of its door
+  inflate:t=>{puff(t+.7,2.5,700,.3,N.fx,2600);puff(t+.7,2.3,3800,.08,N.fx,5200);for(let i=0;i<7;i++){const d=1.1+i*.27+rnd(0,.12),g=gain(0,N.fx),o=osc('triangle',90+i*14,g,t+d,t+d+.2);o.frequency.linearRampToValueAtTime(150+i*18,t+d+.16);env(g,t+d,.03,.035,.05,.09)}for(let i=0;i<20;i++)bub(t+.8+rnd(0,2.4),rnd(260,800),.045,rnd(-.7,.7))},
+  deflate:t=>{puff(t,1.9,2400,.28,N.fx,420);puff(t,1.5,5000,.07,N.fx,1500);for(let i=0;i<18;i++)bub(t+rnd(0,1.6),rnd(300,900),.05,rnd(-.7,.7))},
+  zip:t=>{for(let i=0;i<22;i++)puff(t+i*.022,.016,1500+i*90,.13,N.fx,1100+i*70)},
   crunch:t=>{for(let i=0;i<5;i++)puff(t+i*.028+rnd(0,.02),.03,rnd(900,2600),rnd(.16,.3),N.fx,rnd(500,1100));puff(t+.02,.12,320,.2,N.fx,160)},
   gulp:t=>{for(const d of[0,.12]){const g=gain(0,N.fx),o=osc('sine',210,g,t+d,t+d+.16);o.frequency.setValueAtTime(230-d*300,t+d);o.frequency.exponentialRampToValueAtTime(105,t+d+.12);env(g,t+d,.015,.12,.02,.08)}bub(t+.1,420,.04,0)},
   pour:t=>{puff(t,1.1,1500,.07,N.fx,900);for(let i=0;i<9;i++){const d=.08+i*.1,g=gain(0,N.fx),o=osc('sine',420,g,t+d,t+d+.09);o.frequency.setValueAtTime(380+i*45,t+d);o.frequency.linearRampToValueAtTime(520+i*60,t+d+.08);g.gain.setValueAtTime(.05,t+d);g.gain.exponentialRampToValueAtTime(.001,t+d+.09)}},
