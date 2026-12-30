@@ -181,7 +181,7 @@ const STEPS=[
   // the plants need a few minutes: time for the rest of the gear
   {id:'light',in:5,boat:1,want:'light',done:()=>GEAR.has('light'),wait:300,say:()=>craft('light'),tip:()=>craftTip('light')},
   {id:'reb',in:5,cr:0,boat:1,want:'reb',done:()=>GEAR.has('reb')||LOOT.made.has('reb'),wait:400,say:()=>craft('reb'),tip:()=>craftTip('reb')},
-  {id:'trap',in:5,cr:1,piece:'trap',want:()=>placed('trap')?'':'trap',done:()=>baited||caught||COLONY.here,wait:480,
+  {id:'trap',in:5,cr:1,piece:'trap',want:()=>placed('trap')?'':'trap',done:()=>baited||caught||COLONY.here||base.it.some(q=>q.t=='trap'&&TRAPS.state(q)!='empty'),wait:480,
     say:()=>placed('trap')?'Put bait in your fish trap':make('trap','Build a fish trap'),
     tip:()=>placed('trap')?GEAR.S.kelp?'A length of kelp will do':'Kelp is the bait. Pick some first':hint('trap','On the sand, where the fish are')},
   {id:'pick',in:5,done:()=>picked||COLONY.here,wait:480,
