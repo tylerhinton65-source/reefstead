@@ -6,6 +6,7 @@
                           alarm, gate, gateup, burst, groan, drip, horn, ding, lower, plunge (out into the sea), drain (in from the sea), rung, land, weld, switch, powerdown, powerup
    SOUND.near({air, spin, dig, sub})  0 to 1 each: how close a pump, a turbine, a mine and your submarine's engine are. pass, drop, side: a sub going by (wake.js). dull: heard through a wall
              leak, rail (a train passing; run: its speed), lift, crane, the same way
+   SOUND.tide(n,k,at,dull,go)  a stroke of the water filter outside, or 'rinse' (water.js)
    SOUND.duck(on)         turns the sea and music down while the base computer speaks
    It also answers every call of the first sound file: tick hide bubble breath pick store place door found warn whale clicks tone.
    SOUND.mix('music' or 'fx',{on,v})  the player's switch and volume (0 to 1.5) for each, remembered per device
@@ -53,6 +54,8 @@ function make(ctx){A=ctx;const lim=A.createDynamicsCompressor();lim.threshold.va
   // machines close by: a pump that breathes, blades turning in the current, a drill in the rock, a submarine's engine
   const mach=(n,b)=>{N[n]=gain(0,N.fx);b(N[n+'F']=filt('lowpass',2400,.3,N[n]))};
   mach('air',o=>{osc('sine',98,gain(.3,o),0);osc('sine',196.6,gain(.1,o),0);const g=gain(.35,o);loop(pk,filt('bandpass',900,.8,g),.9);osc('sine',.42,gain(.3,g.gain),0)});
+  // clean water running up through sand (js/game/water.js)
+  mach('flow',o=>{const g=gain(.4,o);loop(pk,filt('bandpass',520,1.1,g),.8);osc('sine',.31,gain(.2,g.gain),0);osc('sine',73.4,gain(.16,o),0);osc('sine',110.2,gain(.06,o),0)});
   mach('spin',o=>{const g=gain(.45,o);loop(br,filt('bandpass',210,.8,g),1.2);osc('sine',.85,gain(.38,g.gain),0);osc('sine',61,gain(.12,o),0)});
   mach('dig',o=>{const g=gain(.3,o);loop(br,filt('bandpass',330,1.4,g),1.7);osc('square',5.5,gain(.26,g.gain),0);osc('sawtooth',52,gain(.13,filt('lowpass',260,1,o)),0)});
   // water spraying in through a wall, a train on its beam, the lift, the crane over the dock
@@ -536,7 +539,7 @@ api.update=(dt,s)=>{lair=!!s.lair;if(!A||!on||noted)return;const t=now();to(N.fa
   const sp=s.on&&!dry?cl(s.speed/17,0,1):0;to(N.rush.gain,sp*sp*.42+sp*.05,.12);to(N.rf.frequency,mix(260,1050,sp)*(out?1.6:1),.12);{
     // sounds from behind a wall lose their top
     const f=mac.dull?420:2400;
-    for(const[k,v]of[['air',.075],['spin',.16],['dig',.32],['leak',.4],['rail',.36],['lift',.09],['crane',.1]]){const x=s.on?mac[k]||0:0;to(N[k].gain,x*x*v,.25);to(N[k+'F'].frequency,k=='air'?1900:f,.2)}
+    for(const[k,v]of[['air',.075],['flow',.1],['spin',.16],['dig',.32],['leak',.4],['rail',.36],['lift',.09],['crane',.1]]){const x=s.on?mac[k]||0:0;to(N[k].gain,x*x*v,.25);to(N[k+'F'].frequency,k=='air'?1900:f,.2)}
     {
       const x=s.on?mac.pass||0:0,d=mac.drop||0,up=1+.3*d;
       to(N.pass.gain,x*x*.36,.07);
@@ -677,11 +680,38 @@ const OFFICE_FX={
 Object.assign(OFFICE_FX,{
   crunch:t=>{for(let i=0;i<5;i++)puff(t+i*.028+rnd(0,.02),.03,rnd(900,2600),rnd(.16,.3),N.fx,rnd(500,1100));puff(t+.02,.12,320,.2,N.fx,160)},
   gulp:t=>{for(const d of[0,.12]){const g=gain(0,N.fx),o=osc('sine',210,g,t+d,t+d+.16);o.frequency.setValueAtTime(230-d*300,t+d);o.frequency.exponentialRampToValueAtTime(105,t+d+.12);env(g,t+d,.015,.12,.02,.08)}bub(t+.1,420,.04,0)},
+  pour:t=>{puff(t,1.1,1500,.07,N.fx,900);for(let i=0;i<9;i++){const d=.08+i*.1,g=gain(0,N.fx),o=osc('sine',420,g,t+d,t+d+.09);o.frequency.setValueAtTime(380+i*45,t+d);o.frequency.linearRampToValueAtTime(520+i*60,t+d+.08);g.gain.setValueAtTime(.05,t+d);g.gain.exponentialRampToValueAtTime(.001,t+d+.09)}},
   fry:t=>{puff(t,2.6,4200,.07,N.fx,3200);for(let i=0;i<26;i++)puff(t+rnd(.05,2.5),.02,rnd(2400,5200),rnd(.03,.1),N.fx,rnd(1500,3000))}
 });
 api.play=n=>{if(OFFICE_FX[n]){if(A&&on&&!noted)OFFICE_FX[n](now()+.01)}else live0(n)};
 api.quiet=()=>{if(!A)return;tape();T0.mus=now()+3}; // the music fades out, and waits while update() is told to mute
 const live=f=>(...a)=>{if(noted)noted.push([noted.t||0,f,a]);else if(A&&on)f(now()+.01,...a)};
+/* The water filter outside (js/game/water.js). Each of its three plungers has a note of its own, so together they make a slow little tune:
+   a push, a round wooden note, a gulp and a trickle. n: which plunger, or 'rinse' for when it washes its sand. k: how near, at: left to right,
+   dull: heard from indoors, go: how fast it turns. It gets lower as it stops */
+const TIDES=[50,57,54];
+api.tide=live((t,n,k=1,at=0,dull=false,go=1)=>{
+  if(k<.004)return;
+  const p=filt('lowpass',dull?520:3600,.3,pan(at*.8,N.fx)),v=k*(dull?.6:1);
+  if(n=='rinse'){
+    bell(t,147,.05*v,p,[[1,1,.4],[2.7,.5,.3],[4.6,.2,.2]],.5);
+    puff(t+.1,1.6,260,.3*v,p,900);
+    puff(t+1.4,3.6,900,.2*v,p,420);
+    for(let i=0;i<46;i++){const x=i/46;bub(t+.3+x*5+rnd(0,.1),rnd(170,420)+x*260,rnd(.03,.08)*v*(1-x*.6),at+rnd(-.3,.3),p)}
+    [62,66,69].forEach((m,i)=>soft(t+6+i*.2,nt(m),.03*v,1.2,p));
+    return
+  }
+  const f=nt(TIDES[n])*(.62+.38*go),g=gain(0,p),o=osc('sine',f,g,t,t+.7),h=gain(0,p),q=osc('sine',f*1.5,h,t+.1,t+.4);
+  puff(t,.3,340,.17*v,p,130);
+  o.frequency.setValueAtTime(f*1.12,t);
+  o.frequency.exponentialRampToValueAtTime(f,t+.05);
+  env(g,t,.008,.15*v,.03,.5);
+  bell(t,f*3.93,.018*v,p,[[1,1,.2]],.5);
+  q.frequency.setValueAtTime(f*1.4,t+.1);
+  q.frequency.exponentialRampToValueAtTime(f*3,t+.26);
+  env(h,t+.1,.02,.055*v,.03,.12);
+  for(let i=0;i<4;i++)bub(t+.32+i*.11+rnd(0,.05),rnd(700,1500),.022*v*(1-i*.18),0,p)
+});
 // The Listening Ring (js/game/chimes.js). Its stones stand in tune with its hum, dusk included: `lift` is how far that has moved.
 const STONES=[220,277.2,330.4,370,440],lift=()=>N.rs[0].frequency.value/110;
 // a struck stone: a dull knock, a clear note, and a long tail that goes out into the sea

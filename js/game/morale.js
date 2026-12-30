@@ -37,7 +37,7 @@ function count(){
   now={v:Math.round(life)+fun,life:Math.round(life),fun,open}
 }
 const at=v=>TUNE.steps.reduce((a,s,i)=>v>=s[0]?i:a,0);
-const boats=()=>{count();return Math.max(TUNE.steps[at(now.v)][1],TOWN.young()?TOWN.TUNE.young:0)}; // a new base fills up faster (town.js)
+const boats=()=>{count();return(G.craft?2:1)*Math.max(TUNE.steps[at(now.v)][1],TOWN.young()?TOWN.TUNE.young:0)}; // a new base fills up faster (town.js). Longer days bring more boats
 const word=()=>TUNE.steps[at(now.v)][2];
 // the four parts of daily life: p is how well it goes for everybody, 0 to 1, lost the points it costs, t what is missing in words
 function needs(){

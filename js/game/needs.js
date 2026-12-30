@@ -19,6 +19,8 @@ const TUNE={
   patches:26,       // sea grape plants around the home reef
   regrow:300        // seconds before a cut plant is back
 };
+// quicker in games with the new survival rules (warm.js). Empty bars cost health there, instead of a blackout after a while
+const CRAFTED={start:240,food:900,water:720,indoors:.5},tune=k=>G.craft&&CRAFTED[k]||TUNE[k];
 const KINDS=['water','food'],WORD={water:'thirsty',food:'hungry'};
 
 /* ---- tools ---- cost: iron, sand, copper */
@@ -267,12 +269,12 @@ function step(dt){
   if(G.dev){S.food=S.water=1;S.e.food=S.e.water=0;S.lvl.food=S.lvl.water=0}
   else{
     S.t+=dt;
-    if(D.in)for(const k of KINDS)if(S[k]<TUNE.pod)fill(k,TUNE.pod-S[k]);
+    if(D.in&&!D.camp)for(const k of KINDS)if(S[k]<TUNE.pod)fill(k,TUNE.pod-S[k]);
     const c=cosy();
-    if(!D.in&&S.t>TUNE.start)for(const k of KINDS){
-      S[k]=Math.max(c?Math.min(S[k],TUNE.floor):0,S[k]-dt/TUNE[k]*(c?TUNE.indoors:1));
+    if((!D.in||D.camp)&&S.t>tune('start'))for(const k of KINDS){
+      S[k]=Math.max(c?Math.min(S[k],TUNE.floor):0,S[k]-dt/tune(k)*(c?tune('indoors'):1));
       if(c&&!S[k]){S.e[k]=Math.min(S.e[k],TUNE.slow);continue} // nobody blacks out at home
-      if(!S[k])S.e[k]+=dt;
+      if(!S[k]&&!G.craft)S.e[k]+=dt;
       warn(k);
       if(S.e[k]>TUNE.slow+TUNE.last){
         S.e.food=S.e.water=0;
@@ -290,9 +292,9 @@ function warn(k){
   S.lvl[k]=l;
   SOUND.warn();
   const fix=(k=='water'?FOOD.canDrink():FOOD.canEat())?(coarse?'Tap something in your quick slots.':'Use something from your quick slots.'):`The ${podWord()} always has food and water.`;
-  say(l==1?`You're getting ${WORD[k]}. ${fix}`:l==2?`You're very ${WORD[k]}, so you swim slower. ${fix}`:`You'll black out soon. ${fix}`)
+  say(l==1?`You're getting ${WORD[k]}. ${fix}`:l==2?`You're very ${WORD[k]}, so you swim slower${G.craft?' and lose health':''}. ${fix}`:`You'll black out soon. ${fix}`)
 }
-const slow=()=>G.story&&!G.dev&&!(S.food&&S.water)?TUNE.swim:1;
+const slow=()=>(G.story&&!G.dev&&!(S.food&&S.water)?TUNE.swim:1)*WARM.pace();
 // a good meal of your own food before a dive is worth some extra air
 const well=()=>G.story&&S.fed&&S.food>.5&&S.water>.5;
 
@@ -320,9 +322,10 @@ function show(){
 // hunger and thirst go before every other goal
 function urgent(){
   for(const k of KINDS)if(S[k]<TUNE.low&&!G.dev){
-    return[k=='water'?`You need water. Go to the ${podWord()}, or a water filter with power.`:`You need food. Go to the ${podWord()}, eat what you carry, or pick sea grapes.`,S[k]*100]
+    if(WARM.urgent())break;
+    return[k=='water'?`You need water. Go to the ${podWord()}, or ${G.craft?'a sink at home':'a water filter with power'}.`:`You need food. Go to the ${podWord()}, eat what you carry, or pick sea grapes.`,S[k]*100]
   }
-  return null
+  return WARM.urgent()
 }
 // near: not far from home. Out exploring, nothing asks you to build things
 function goal(w,near=true){
@@ -332,12 +335,12 @@ function goal(w,near=true){
   const lit=base.m.length&&POWER.grids.some(q=>q.rooms)&&!POWER.grids.some(q=>q.rooms&&!q.on);
   if(!lit)return null;
   if(!base.it.some(q=>ITEMS[q.t].grow))return null;
-  if(!base.it.some(q=>q.t=='filter'))return near?w('filter'):null;
+  if(!base.it.some(WATER.is))return near?w(WATER.kind()):null;
   if(near&&!base.it.some(q=>ITEMS[q.t].cook))return w('kitchen');
   if(!LOOT.made.has('scooter')){
     const n=LOOT.pieces('scooter');
     if(n>1)return[`Make ${RIDE} at ${GEAR.benchAt()}`,100];
-    if(base.it.some(q=>q.t=='filter'))return[n?'Find the other half of the scooter plans at Outpost 7':'Swim northwest to Outpost 7. Someone left plans for a dive scooter.',n*50]
+    if(base.it.some(WATER.is))return[n?'Find the other half of the scooter plans at Outpost 7':'Swim northwest to Outpost 7. Someone left plans for a dive scooter.',n*50]
   }
   return null
 }

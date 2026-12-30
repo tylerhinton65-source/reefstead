@@ -60,7 +60,9 @@ function counter(c,q){
   return COLONY.standBy(q.x,q.z,q.y,.9,q.r)
 }
 const kitchen=c=>COLONY.nearest(c,base.it.filter(q=>(q.t=='kitchen'||ITEMS[q.t].cook)&&inside(q)&&POWER.on(q)))[0];
-const filter=()=>base.it.find(q=>q.t=='filter'&&POWER.on(q));
+const filter=()=>base.it.find(q=>WATER.is(q)&&WATER.ready(q)>0);
+// a drink out of its tank: as much as they are short of
+const drinkUp=c=>{const f=filter();if(f){WATER.sip(f,1-c.nd.water);c.nd.water=1}};
 const task=(c,p,yaw,o)=>({key:'care'+c.i,job:'care',score:9,x:p.x,y:p.y,z:p.z,yaw,...o});
 const fill=(c,k,v)=>{c.nd[k]=Math.min(1,c.nd[k]+v)};
 function meal(c,v){
@@ -83,7 +85,7 @@ function atPod(c,text){
 // a cooked meal sitting down together, when there is a kitchen, a free place at a table and food in store
 const dine=c=>base.food>TUNE.keep&&kitchen(c)&&TOWN.seat(c,{text:'Eating at the table',bowl:true},14,()=>{
   meal(c,TUNE.cooked);
-  if(filter())fill(c,'water',1)
+  drinkUp(c)
 });
 function drink(c){
   // thirst comes before hunger: whoever could eat too sits down for both, or nobody would ever use the table
@@ -92,15 +94,15 @@ function drink(c){
   const f=filter(),k=f&&kitchen(c),p=k&&counter(c,k);
   if(p)return task(c,p,k.r+PI,{out:false,pose:'eat',mug:true,text:'Having a drink in the kitchen',step(){
     if(c.t<4)return false;
-    fill(c,'water',1);
+    drinkUp(c);
     if(c.nd.food<TUNE.also&&base.food>TUNE.keep)meal(c,TUNE.cooked);
     return true
   }});
   if(!f)return atPod(c,'Getting a drink from your '+podWord());
-  const r=ITEMS.filter.d/2+.8,q=f.out?{x:f.x+Math.sin(f.r)*r,y:f.y+1.2,z:f.z+Math.cos(f.r)*r}:COLONY.standBy(f.x,f.z,f.y,r,f.r);
+  const r=ITEMS[f.t].d/2+.8,q=f.out?{x:f.x+Math.sin(f.r)*r,y:f.y+1.2,z:f.z+Math.cos(f.r)*r}:COLONY.standBy(f.x,f.z,f.y,r,f.r);
   return q&&task(c,q,Math.atan2(f.x-q.x,f.z-q.z),{out:!!f.out,pose:'desk',text:'Getting a drink at the water filter',step(){
     if(c.t<4)return false;
-    fill(c,'water',1);
+    drinkUp(c);
     return true
   }})
 }
@@ -111,7 +113,7 @@ function eat(c){
   if(p)return task(c,p,k.r+PI,{out:false,pose:'eat',text:'Having a meal in the kitchen',step(){
     if(c.t<9)return false;
     meal(c,TUNE.cooked);
-    if(filter()&&c.nd.water<TUNE.also)fill(c,'water',1);
+    if(c.nd.water<TUNE.also)drinkUp(c);
     return true
   }});
   // straight from the bed: the rest of what was ripe goes into the stores

@@ -164,7 +164,7 @@ function inPod(dt){
   if(wish.lengthSq()>1)wish.normalize();
   wish.multiplyScalar(kk('ShiftLeft','ShiftRight')?3.6:2.4);
   D.v.y=0;
-  D.v.lerp(wish,1-Math.exp(-dt*11));
+  D.v.lerp(wish,footing(D.v,wish.x,wish.z,dt));
   // an old save, or a wall: back to the middle of the rug
   if(!ok())podOf(b,0,MAT[1],0,p);
   const n=Math.max(1,Math.ceil(D.v.length()*dt/.05));

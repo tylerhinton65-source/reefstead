@@ -113,6 +113,9 @@ blackout:[
   'You passed out, so I reeled you in. You\'re safe. Take a minute.',
   'Hello, you\'re all right. You ran out of air, so I brought you home.'
 ],
+waterlow:[
+  'The water filter has stopped, and its tank is nearly empty. It needs power to make more.'
+],
 thirsty:[
   'You look thirsty. Time for a drink. Not the ocean, please.',
   'Don\'t forget to drink something. I\'d bring it over, if I had arms.'
@@ -205,6 +208,19 @@ goalplots:[
 ],
 goalplant:[
   'Fresh soil, and nothing in it yet. Plant some corn or wheat first. You\'ll thank me when there\'s bread.'
+],
+// the same steps with the survival rules (guide.js picks the one that ends in 2)
+goalplots2:[
+  'Time to grow something. Place a plot in your dome, wherever you like. Yes, next to the bed counts. I won\'t tell the other farmers.'
+],
+goalplant2:[
+  'Fresh soil, and nothing in it yet. Tomatoes and wheat will do nicely. A raw tomato is a snack. Soup is a plan.'
+],
+goalcook2:[
+  'You can live on raw tomatoes, in theory. Please don\'t. Take what you picked to a kitchen and make something hot. It\'s cold out there.'
+],
+goalpack2:[
+  'The base can manage without you for a bit. Don\'t take it personally. Fill your bottles at the sink, pack something warm, and let\'s see what\'s out there.'
 ],
 goalbench:[
   'All this swimming back to the boat. Build a workbench in here, and you can work from home. Like you always asked.'

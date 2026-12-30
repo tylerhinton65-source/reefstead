@@ -13,7 +13,7 @@ const NEAR=7;                                              // a generator outsid
 let wait=0;
 
 /* ---- who has what ---- */
-const runs=(g,t)=>!!g&&g.on&&g.own.some(q=>q.t==t);
+const runs=(g,t)=>!!g&&g.on&&(t=='filter'?WATER.runs(g):g.own.some(q=>q.t==t));
 const beds=g=>g?g.own.filter(q=>q.crop||FISHFARM.isFarm(q)):[];
 const airMake=t=>t=='oxygen'?OXYGEN:0;
 const LEAVES={farmdome:3,domeF:3,bigdome:8,grand:15};                 // people the plants in there make air for, once a generator runs. So a big city needs no forest of machines
@@ -91,8 +91,9 @@ const mast=(m,x,z,g)=>{
   return Math.hypot(x-X,z-Z)<MAST+g
 };
 // a quarter plot clicks into the closest free quarter of the ring round the mast
+// With the survival rules every round dome has that ring, there is just no mast in the middle
 function nest(m,x,z,skip){
-  if(!DOME(m.t))return null;
+  if(!DOME(m.t)&&!(G.craft&&ROUND.soft(m)&&PIECES[m.t].w>1))return null;
   const[X,Y,Z]=mid(m),b=LIFEKIT.BIG.bed;
   if(Math.hypot(x-X,z-Z)>3.4)return null;
   return[0,1,2,3].map(i=>{
@@ -156,7 +157,7 @@ function status(h){
   if(!h.rooms||!g.on)return''; // without power the title says all there is to say
   const L=beds(g),ripe=L.reduce((n,q)=>n+(q.s?FARMING.ready(q):FISHFARM.ready(q)?1:0),0);
   return[
-    runs(g,'filter')?'Water: on':'Water: none',
+    WATER.status(g),
     ripe?`Food: ${ripe} ready`:L.length?'Food: growing':FARMING.idle()?'Food: not planted':'Food: none'
   ].map(s=>s.replace(/ /g,'\u00a0')).join('  ')
 }
@@ -176,12 +177,13 @@ const ABOUT={
   grand:`Beside a generator, the great tree makes air for ${LEAVES.grand} more people.`,
   oxygen:`Makes air for ${OXYGEN} people.`,
   filter:'Water to drink, and plants grow three times faster.',
+  tidefilter:`Goes on the sea floor outside. One drink every ${WATER.MAKE} seconds for every sink on the same power, and plants grow three times faster.`,
   fishfarm:'Raises fish for the kitchen. Goes on the sea floor outside.'
 };
 const note=t=>G.story&&ABOUT[t]?' '+ABOUT[t]:'';
 
 /* ---- the next thing to aim for: air, then water, then food. The first room and its power come before, in toolbar.js ---- */
-const has=t=>base.it.some(q=>q.t==t);
+const has=t=>base.it.some(t=='filter'?WATER.is:q=>q.t==t);
 // more people than the plots can feed. Played by script: 14 places fed 11 people, and just about
 function hungry(){
   const n=COLONY.L.length;
@@ -189,7 +191,7 @@ function hungry(){
 }
 function goal(w){
   if(G.dev||!base.m.length||Math.min(NEEDS.S.food,NEEDS.S.water)<NEEDS.TUNE.low)return null;
-  const t=!G.easy&&!has('oxygen')?'oxygen':!has('filter')?'filter':base.it.some(q=>ITEMS[q.t].grow)?'':base.m.some(m=>DOME(m.t))?'plotq':ROUND.farm();
+  const t=!G.easy&&!has('oxygen')?'oxygen':!has('filter')?WATER.kind():base.it.some(q=>ITEMS[q.t].grow)?'':base.m.some(m=>DOME(m.t))?'plotq':ROUND.farm();
   const dark=POWER.grids.some(g=>g.rooms&&!g.on),
     thin=!G.easy&&POWER.bases.find(h=>{const a=h.g.on&&air(h);return a&&a.make&&a.use>a.make});
   if(dark)return POWER.dim();
