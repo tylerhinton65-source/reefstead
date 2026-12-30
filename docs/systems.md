@@ -267,6 +267,7 @@ Survival only. One small room, an oxygen generator, a water filter and a farm do
 ## Hunger, thirst and tools (`js/game/needs.js`)
 Survival only. Tyler: "it can kill you but i want it to be very forgiving". Every number is in `TUNE` at the top of the file.
 - A full stomach lasts 30 minutes, a full drink 20. Neither drops in the first 7 minutes or in the pod. In a room with power they drop at a third of the speed, never below 20%, and nobody blacks out there (Tyler, Dec 27 2026: "SOME danger", but not too survival-like).
+- Games with the new survival rules are quicker: see the next section.
 - Warnings at a quarter left, at empty (you swim slower for 5 minutes) and for the last 2 minutes. Then you wake in the pod with everything you had.
 - The pod or boat fills both bars to half, free, forever. A water filter with power gives a drink and fills your bottles. Food is what you carry, next section.
 - You eat and drink from the quick slots, in the inventory (Shift + click, or Eat on its card) and at a food crate. There is no key of its own (Tyler, Dec 29 2026: no more Q). Leaving home well fed gives 25 more seconds of air.
@@ -274,6 +275,16 @@ Survival only. Tyler: "it can kill you but i want it to be very forgiving". Ever
 - How designs unlock (Tyler agreed, Dec 25 2026): simple things from the start, better gear from blueprint pieces found exploring, the best from the story. No scanning.
 - `NEEDS.podDrink()`, `podEat()` and `bench()` are for the fittings inside the pod.
 - Saved as `nd`; saves without it start with both bars full.
+
+## Warmth, health and sleep: the new survival rules (`js/warmkit.js` models, `WARMKIT`; `js/game/warm.js` rules, `WARM` and `CRAFT`)
+Tyler, Dec 29 2026: a warmth meter, "so you cant go too far at night and stuff without an upgraded wetsuit you get later, that way we can force sleep too"; a health bar without violence; after a blackout "they can pick it up from their death spot"; and still cozy.
+- **The switch.** `CRAFT.mode`: `'on'` gives every new game these rules, `'soon'` only one started with `?craft` in the address, `'off'` brings the old rules back everywhere, also in games that began with the new ones (Tyler: "make sure we can go back"). `G.craft` (saved as `cr`) says how a game plays; older games have none of this. The last version of the game before all this is commit `2e30f59`. Pieces in `ITEMS` and gear in `GEAR.LIST` with `craft:1` are only there with the new rules, `craft:0` only without.
+- **Warmth.** `level(p)`: 0 warm (home reef, the way to the Magpie, Ember Ridge, caves, near a hot vent), 1 cool (tall kelp, round the carrier), 2 cold (below about 90 m, Atlantis, the Hanging Gardens, the Listening Ring). Night adds 1.5, near home only .5. Minus the wetsuit (`suit1` takes 1, `suit2` takes 2 and opens with the carrier's pack). What is left over decides how fast you cool down: 3 minutes from full to empty for each step. Depth alone can't do it: the first landmarks lie as deep as home.
+- **Getting warm:** the boat, a camp (`D.camp`), a sub, or any room of a base with a running heater (2 kW). A room without one keeps you safe, but cool. A hot meal (`WARM.meal(k)`) helps at once and for a while.
+- **Health** drops slowly at zero warmth, food or water, and by a bump from a grumpy shark (`WARM.hurt(k,why)`). It comes back by itself, quicker at home. A bandage (2 kelp, made at a first aid station, 3 to carry) gives half; the station heals you for nothing. Nothing can hurt you at home.
+- **Food and water** last 15 and 12 minutes (`CRAFTED` in `needs.js`), half as fast in a room with power, never below 20% there.
+- **Blackout:** you wake on the boat. Kelp, far materials, food, bottles and bandages wait in a bag where you fell, with a marker on the screen, the compass and both maps. Bags are saved, never go away, and merge when they are close.
+- **Days** last 20 minutes (`CRAFT.day`; `POWER.pace()` makes batteries and nights as long). Beds work from sunset to dawn and skip to morning: health and warmth full, a little hungry, and quicker swimming until evening. Batteries drain for as long as you sleep (`POWER.skip`): if the heater goes off, or there is none, you wake cold and without the bonus. Things that make something over time can have a `skip(seconds)`, called in `WARM.sleep`.
 
 ## Food you carry (`js/food.js` models, `FOODKIT`; `js/game/food.js` rules, `FOOD`)
 Asked for by Tyler, Dec 28 2026: food is something you grow, pick, carry, cook and eat, not one number of the base. Tyler wants no melons and no potatoes, which belong to Subnautica.
