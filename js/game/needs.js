@@ -320,7 +320,7 @@ function show(){
 // hunger and thirst go before every other goal
 function urgent(){
   for(const k of KINDS)if(S[k]<TUNE.low&&!G.dev){
-    return[k=='water'?`You need water. Go to the ${podWord()}, or a water filter with power.`:`You need food. Go to the ${podWord()}, eat what you carry, or pick sea grapes.`,S[k]*100]
+    return[k=='water'?`You need water. Go to the ${podWord()}, or ${G.craft?'a sink at home':'a water filter with power'}.`:`You need food. Go to the ${podWord()}, eat what you carry, or pick sea grapes.`,S[k]*100]
   }
   return null
 }
@@ -332,12 +332,12 @@ function goal(w,near=true){
   const lit=base.m.length&&POWER.grids.some(q=>q.rooms)&&!POWER.grids.some(q=>q.rooms&&!q.on);
   if(!lit)return null;
   if(!base.it.some(q=>ITEMS[q.t].grow))return null;
-  if(!base.it.some(q=>q.t=='filter'))return near?w('filter'):null;
+  if(!base.it.some(WATER.is))return near?w(WATER.kind()):null;
   if(near&&!base.it.some(q=>ITEMS[q.t].cook))return w('kitchen');
   if(!LOOT.made.has('scooter')){
     const n=LOOT.pieces('scooter');
     if(n>1)return[`Make ${RIDE} at ${GEAR.benchAt()}`,100];
-    if(base.it.some(q=>q.t=='filter'))return[n?'Find the other half of the scooter plans at Outpost 7':'Swim northwest to Outpost 7. Someone left plans for a dive scooter.',n*50]
+    if(base.it.some(WATER.is))return[n?'Find the other half of the scooter plans at Outpost 7':'Swim northwest to Outpost 7. Someone left plans for a dive scooter.',n*50]
   }
   return null
 }
