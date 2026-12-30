@@ -845,6 +845,7 @@ Object.assign(P,{FLOOR,free,spots:{
   sink:spot(-SA,.62,2.6,2.2),
   food:spot(-SA,-.72,2.6,2.1),
   bench:spot(2.42,0,2.95,2.2),
+  plate:spot(2.42,0,2.695,2.34), // of the workbench (js/game/making.js)
   hatch:[0,2.95,-2.8],
   crate:spot(-2.42,-.2,2.4,2.25)
 }});
