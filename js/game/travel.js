@@ -123,6 +123,10 @@ function go(t){
     const{x,z}=MANATEES.SITE,y=H(x,z);
     look(new T.Vector3(x+7,y+3,z+8),new T.Vector3(x,y+.8,z));
     say('The manatees. Come close and one says hello')
+  }else if(t=='barracudas'){
+    const p=BARRACUDAS.spot();
+    look(new T.Vector3(p.x+9,p.y+.5,p.z+9),p);
+    say('The barracudas. Swim into the middle')
   }else if(t=='moray'){
     const h=MORAYS.next(),p=MORAYS.near(h.id,3.4);
     look(new T.Vector3(p.x,p.y,p.z),h.p);
@@ -191,6 +195,7 @@ function list(){
   add('otters','The sea otters');
   add('moray','The moray eel');
   add('manatees','The manatees');
+  add('barracudas','The barracudas');
   add('garden','Next coral garden');
   add('sand','Next find in the sands');
   add('lava','Next lava pool');
