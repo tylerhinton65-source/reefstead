@@ -162,7 +162,7 @@ function note(t){
   news.length=Math.min(news.length,8)
 }
 const tell=(n,t)=>queue.push([n,t]);
-const calm=()=>D.on&&!menuUp&&!ride&&!G.out&&!D.menu&&card.hidden&&$('msg').hidden&&!VOICE.text&&GUIDE.home(140)&&!LEAKS.goal()&&!TROUBLE.goal()&&!NEEDS.urgent();
+const calm=()=>D.on&&!menuUp&&!ride&&!G.out&&!D.menu&&card.hidden&&$('msg').hidden&&!VOICE.text&&GUIDE.home(140)&&!LEAKS.goal()&&!TROUBLE.goal()&&!WEATHER.busy&&!NEEDS.urgent();
 
 /* ---- friends ---- */
 const pals=id=>!TUNE.friends?[]:Object.keys(F).filter(k=>F[k].y!=null&&k.split('+').includes(id)).map(k=>{const[a,b]=k.split('+');return{id:a==id?b:a,k}}).filter(q=>who(q.id));

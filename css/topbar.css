@@ -1,4 +1,5 @@
-/* The bar along the top while you swim, walk or drive: you on the left, supplies, then your base or the sub you are in.
+/* The bar along the top while you swim, walk or drive. Two panels (Tyler, Dec 30 2026): #me is you, and always there. #near is the base
+   you are at or the sub you are in, with your supplies, and goes away when you leave (nearby() in hud.js). #alarm warns about another base (bases.js).
    Filled by hud.js (air, supplies), needs.js (water, food), warm.js (health, warmth), power.js (#pwr) and aboard.js (#kit).
    A cell is <section><b>name</b><span>number</span><i><u></u></i><small>note</small></section>, with class low when it needs you.
    The <i> is a round gauge with the cell's picture in it. dial() in hud.js fills it: --fill is how full, 0 to 1, and --add what the piece in your hand would add.
@@ -8,34 +9,40 @@
 @property --fill{syntax:"<number>";inherits:true;initial-value:0}
 @property --add{syntax:"<number>";inherits:true;initial-value:0}
 :root{--bar:0px}
-#pack{position:fixed;left:10px;top:8px;width:max-content;max-width:calc(100vw - 76px);display:none;flex-wrap:wrap;align-items:center;gap:8px 0;padding:5px 2px 6px;font-size:13px;line-height:1.2;pointer-events:none}
+#pack{position:fixed;left:10px;top:8px;width:max-content;max-width:calc(100vw - 76px);display:none;flex-wrap:wrap;align-items:stretch;gap:8px;font-size:13px;line-height:1.2;pointer-events:none}
 .story.diving #pack{display:flex}.story.diving #stats,.story.diving #res,.diving:not(.story) #stats{display:none!important}
 /* groups, with a groove in the glass between them */
 #me,#pRes,#pwr,#kit{display:flex;align-items:center;gap:18px;padding:0 16px}
-#pack>*+*:not(#under,#mini){box-shadow:inset 1.5px 0 #021119,inset 2.5px 0 #ffffff1f}
+#me{padding:5px 18px 6px}#near{display:flex;align-items:center;padding:5px 2px 6px}
+#near[hidden],#near>[hidden]{display:none}
+#near>:not([hidden])~*{box-shadow:inset 1.5px 0 #021119,inset 2.5px 0 #ffffff1f}
+/* another base needs you. A tap opens the page with all of them */
+#alarm{display:grid;grid-template-columns:auto auto;align-self:center;align-content:center;justify-items:start;gap:0 10px;padding:8px 16px 8px 13px;border-radius:13px;background:#33231bf2;color:#ffc3a4;font-size:15px;line-height:1.25;font-weight:600;white-space:nowrap;pointer-events:auto;
+  box-shadow:inset 0 0 0 1.5px #ff9b5e,0 0 0 1.5px #03161d,0 6px 20px #000d1480}#alarm[hidden]{display:none}
+#alarm svg{grid-row:1/3;align-self:center;width:28px;height:28px;fill:none;stroke:#ff9b5e;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#alarm b{font-size:16px;color:#fff}
 /* a cell: the gauge, and beside it the name, the number and a note */
-#pack section{display:grid;grid-template-columns:auto auto;align-content:center;column-gap:9px;min-width:max-content;transition:--fill .5s,--add .3s}
-#pack section>*{min-width:max-content;white-space:nowrap}
-#pack section b{grid-column:2;font-weight:600;color:var(--soft)}
-#pack section span{grid-column:2;font-size:19px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);text-shadow:0 1px 2px #00131b}
-#pack small{grid-column:2;font-size:13px;color:var(--soft);min-height:1.2em}
-#pack section i{--w:46px;grid-column:1;grid-row:1/4;align-self:center;position:relative;width:var(--w);height:var(--w);min-width:0;border-radius:50%;
+:is(#pack,.gauge) section{display:grid;grid-template-columns:auto auto;align-content:center;column-gap:9px;min-width:max-content;transition:--fill .5s,--add .3s}
+:is(#pack,.gauge) section>*{min-width:max-content;white-space:nowrap}
+:is(#pack,.gauge) section b{grid-column:2;font-weight:600;color:var(--soft)}
+:is(#pack,.gauge) section span{grid-column:2;font-size:19px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);text-shadow:0 1px 2px #00131b}
+:is(#pack,.gauge) small{grid-column:2;font-size:13px;color:var(--soft);min-height:1.2em}
+:is(#pack,.gauge) section i{--w:46px;grid-column:1;grid-row:1/4;align-self:center;position:relative;width:var(--w);height:var(--w);min-width:0;border-radius:50%;
   background:radial-gradient(circle at 50% 30%,#12475a,#041c26 64%) content-box,
     conic-gradient(var(--c) calc(var(--fill)*1turn),#ffffffb8 0 calc((var(--fill) + var(--add))*1turn),#0000 0),#02141c;
   padding:5px;background-clip:content-box,border-box,border-box;box-shadow:0 0 0 1.5px #02141c,0 0 0 2.5px #9fb9be8c,0 0 14px -2px var(--c)}
-#pack section i::after{content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;background:var(--c);-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
-#pack section u,#pack section s{display:none}
+:is(#pack,.gauge) section i::after{content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;background:var(--c);-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+:is(#pack,.gauge) section u,:is(#pack,.gauge) section s{display:none}
 /* air matters most: a bigger porthole that empties as you breathe. The white mark is the air you need to get back */
-#pack .air{column-gap:11px}#pack .air span{font-size:25px;line-height:1;min-width:2.6em}
-#pack .air i{--w:56px;isolation:isolate}#pack .air i::after{width:22px;height:22px;background:#fff;filter:drop-shadow(0 1px 2px #04303f)}
-#pack .air u{display:block;position:absolute;inset:6px;border-radius:50%;overflow:hidden;z-index:-1;background:none}
-#pack .air u::before{content:"";position:absolute;inset:0 -100% 0 0;transform:translateY(calc((1 - var(--fill))*100%));
+:is(#pack,.gauge) .air{column-gap:11px}:is(#pack,.gauge) .air span{font-size:25px;line-height:1;min-width:2.6em}
+:is(#pack,.gauge) .air i{--w:56px;isolation:isolate}:is(#pack,.gauge) .air i::after{width:22px;height:22px;background:#fff;filter:drop-shadow(0 1px 2px #04303f)}
+:is(#pack,.gauge) .air u{display:block;position:absolute;inset:6px;border-radius:50%;overflow:hidden;z-index:-1;background:none}
+:is(#pack,.gauge) .air u::before{content:"";position:absolute;inset:0 -100% 0 0;transform:translateY(calc((1 - var(--fill))*100%));
   background:radial-gradient(circle at 12px 14px,#fff0 1.4px,#fff9 1.7px 2.3px,#fff0 2.6px),radial-gradient(circle at 30px 26px,#fff8 1.2px,#fff0 1.7px),linear-gradient(#5fe9dc,#0f7f8d 80%);background-size:44px 44px,44px 44px,auto;border-top:2px solid #d5fffa;animation:fizz 6s linear infinite}
-#pack .air em{position:absolute;inset:-2px;transform:rotate(calc(var(--home,0)*1turn));transition:transform .4s}
-#pack .air em::before{content:"";position:absolute;left:50%;top:0;width:4px;height:10px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px #04212c}
+:is(#pack,.gauge) .air em{position:absolute;inset:-2px;transform:rotate(calc(var(--home,0)*1turn));transition:transform .4s}
+:is(#pack,.gauge) .air em::before{content:"";position:absolute;left:50%;top:0;width:4px;height:10px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px #04212c}
 @keyframes fizz{to{margin-left:-44px}}
 /* supplies: a cut stone in each color, two and two */
-#pRes{list-style:none;margin:0;display:grid;grid-template-columns:repeat(var(--n,2),auto);gap:5px 18px;font-size:14px}
+#pRes{list-style:none;margin:0;display:grid;align-content:center;grid-template-columns:repeat(var(--n,2),auto);gap:5px 18px;font-size:14px}
 #pRes li{display:flex;align-items:center;gap:7px;min-width:max-content;color:var(--soft);font-weight:600}
 #pRes i{flex:none;width:14px;height:14px;clip-path:polygon(50% 0,100% 30%,86% 100%,14% 100%,0 30%);box-shadow:inset 5px 5px 0 -1px #ffffff59,inset -4px -5px 0 -1px #00131b59}
 #pRes strong{margin-left:auto;min-width:2.4ch;font-size:18px;line-height:1.15;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #00131b}
@@ -43,21 +50,21 @@
 #pack h3{margin:0;min-width:max-content;font-size:18px;line-height:1.15;font-weight:700;color:var(--ink);white-space:nowrap}
 #pack h3 small{display:block;margin-top:3px;width:min-content;min-width:78px;font-weight:500;white-space:normal}
 /* the pictures and their colors */
-#pack .air{--c:#7ff7e6;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 1h6v3h-2v1.500a5 5 0 0 1 4 5V21a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V10.500a5 5 0 0 1 4-5V4H9z'/%3E%3C/svg%3E")}
-#pack .water{--c:#5cc8ff;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.500C15.500 6.500 19.500 11 19.500 15.500a7.500 7.500 0 0 1-15 0C4.500 11 8.500 6.500 12 1.500z'/%3E%3C/svg%3E")}
-#pack .food{--c:#a5e05a;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.800 6.200C13 3.800 14.500 2 17 1.500c.2 2.600-1.300 4.600-3.300 5 4-1 7.300 1.600 7.300 6.300C21 18 17.800 23 15 23c-1.300 0-1.800-.7-3-.7S10.300 23 9 23c-2.800 0-6-5-6-10.200 0-5.300 4.600-7.800 9.800-6.600z'/%3E%3C/svg%3E")}
-#pack .health{--c:#ff8fa3;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 2h6v7h7v6h-7v7H9v-7H2V9h7z'/%3E%3C/svg%3E")}
-#pack .warmth{--c:#ffb566;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.500 1c.6 4.300 6.500 6.800 6.500 13.200A7 7 0 0 1 12 22.500a7 7 0 0 1-7-7.500c0-3 1.700-5 3-6.500.3 1.800 1 2.800 2 3.300C10 8 10.500 4 12.500 1z'/%3E%3C/svg%3E")}
-#pack .p{--c:#ffd15c;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14 1 4 13.500h6.500L9 23l11-13.500h-7z'/%3E%3C/svg%3E")}
-#pack .b{--c:#a5e05a;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 7.500A2.500 2.500 0 0 1 4.500 5h13A2.500 2.500 0 0 1 20 7.500V9h2v6h-2v1.500a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 2 16.500zM5 8v8h3V8zm4.500 0v8h3V8zM14 8v8h3V8z' fill-rule='evenodd'/%3E%3C/svg%3E")}
-#pack .o{--c:#5ff0dc;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='14.500' r='6.500'/%3E%3Ccircle cx='18.500' cy='7' r='3.500'/%3E%3Cpath d='M18 17.500v.01'/%3E%3C/g%3E%3C/svg%3E")}
-#pack .j{--c:#ff9fc0;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.500C5 16 2 12.500 2 8.500A5.300 5.300 0 0 1 12 6a5.300 5.300 0 0 1 10 2.500c0 4-3 7.500-10 13z'/%3E%3C/svg%3E")}
-#pack .h{--c:#c4d6da;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.500 21 5v7c0 5.500-4 9-9 10.500C7 21 3 17.500 3 12V5z'/%3E%3C/svg%3E")}
+:is(#pack,.gauge) .air{--c:#7ff7e6;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 1h6v3h-2v1.500a5 5 0 0 1 4 5V21a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V10.500a5 5 0 0 1 4-5V4H9z'/%3E%3C/svg%3E")}
+:is(#pack,.gauge) .water{--c:#5cc8ff;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.500C15.500 6.500 19.500 11 19.500 15.500a7.500 7.500 0 0 1-15 0C4.500 11 8.500 6.500 12 1.500z'/%3E%3C/svg%3E")}
+:is(#pack,.gauge) .food{--c:#a5e05a;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.800 6.200C13 3.800 14.500 2 17 1.500c.2 2.600-1.300 4.600-3.300 5 4-1 7.300 1.600 7.300 6.300C21 18 17.800 23 15 23c-1.300 0-1.800-.7-3-.7S10.300 23 9 23c-2.800 0-6-5-6-10.200 0-5.300 4.600-7.800 9.800-6.600z'/%3E%3C/svg%3E")}
+:is(#pack,.gauge) .health{--c:#ff8fa3;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 2h6v7h7v6h-7v7H9v-7H2V9h7z'/%3E%3C/svg%3E")}
+:is(#pack,.gauge) .warmth{--c:#ffb566;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.500 1c.6 4.300 6.500 6.800 6.500 13.200A7 7 0 0 1 12 22.500a7 7 0 0 1-7-7.500c0-3 1.700-5 3-6.500.3 1.800 1 2.800 2 3.300C10 8 10.500 4 12.500 1z'/%3E%3C/svg%3E")}
+:is(#pack,.gauge) .p{--c:#ffd15c;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14 1 4 13.500h6.500L9 23l11-13.500h-7z'/%3E%3C/svg%3E")}
+:is(#pack,.gauge) .b{--c:#a5e05a;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 7.500A2.500 2.500 0 0 1 4.500 5h13A2.500 2.500 0 0 1 20 7.500V9h2v6h-2v1.500a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 2 16.500zM5 8v8h3V8zm4.500 0v8h3V8zM14 8v8h3V8z' fill-rule='evenodd'/%3E%3C/svg%3E")}
+:is(#pack,.gauge) .o{--c:#5ff0dc;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='14.500' r='6.500'/%3E%3Ccircle cx='18.500' cy='7' r='3.500'/%3E%3Cpath d='M18 17.500v.01'/%3E%3C/g%3E%3C/svg%3E")}
+:is(#pack,.gauge) .j{--c:#ff9fc0;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.500C5 16 2 12.500 2 8.500A5.300 5.300 0 0 1 12 6a5.300 5.300 0 0 1 10 2.500c0 4-3 7.500-10 13z'/%3E%3C/svg%3E")}
+:is(#pack,.gauge) .h{--c:#c4d6da;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.500 21 5v7c0 5.500-4 9-9 10.500C7 21 3 17.500 3 12V5z'/%3E%3C/svg%3E")}
 /* states */
-#pack .low,#pack .bad,#pack .l2,#pack .l3{--c:#ff8a6d}#pack .warn,#pack .l1{--c:#ffb14d}#pack .bat{--c:#ffd15c}
-#pack :is(.low,.bad,.l2,.l3,.warn,.l1,.bat) :is(span,small){color:var(--c)}#pwr.off h3,#pwr.off h3 small{color:#ff8a6d}
-#pack .bad u::before{background:linear-gradient(#ff9a72,#b8341b)}#pack .warn u::before{background:linear-gradient(#ffd27a,#b86f10)}
-#pack :is(.bad,.l3) i{animation:alarm 1s ease-in-out infinite alternate}@keyframes alarm{to{opacity:.5}}
+:is(#pack,.gauge) .low,:is(#pack,.gauge) .bad,:is(#pack,.gauge) .l2,:is(#pack,.gauge) .l3{--c:#ff8a6d}:is(#pack,.gauge) .warn,:is(#pack,.gauge) .l1{--c:#ffb14d}:is(#pack,.gauge) .bat{--c:#ffd15c}
+:is(#pack,.gauge) :is(.low,.bad,.l2,.l3,.warn,.l1,.bat) :is(span,small){color:var(--c)}#pwr.off h3,#pwr.off h3 small{color:#ff8a6d}
+:is(#pack,.gauge) .bad u::before{background:linear-gradient(#ff9a72,#b8341b)}:is(#pack,.gauge) .warn u::before{background:linear-gradient(#ffd27a,#b86f10)}
+:is(#pack,.gauge) :is(.bad,.l3) i{animation:alarm 1s ease-in-out infinite alternate}@keyframes alarm{to{opacity:.5}}
 /* under the bar: what needs your attention, and a meal within reach */
 #under{position:absolute;left:180px;width:max-content;max-width:calc(100vw - 260px);top:calc(100% + 78px);display:grid;justify-items:start;gap:6px}
 #under p{margin:0;padding:5px 12px;border-radius:9px;background:#04202be6;box-shadow:inset 3px 0 #ff8a6d;color:#ffc3b0;font-size:14px;font-weight:600;white-space:pre-line}#under p:empty{display:none}
@@ -70,7 +77,7 @@
 .story.diving #side{top:max(66px,calc(var(--bar) + 8px))}
 
 /* less room: the bar stays on one line, and hud.js takes words away step by step until it fits. Each step keeps the ones before it */
-@media(min-width:761px) and (min-height:481px){#pack{flex-wrap:nowrap}#me,#pRes,#pwr,#kit{flex:none}}
+@media(min-width:761px) and (min-height:481px){#pack{flex-wrap:nowrap}#me,#near,#alarm,#near>*{flex:none}}
 /* 1: health, warmth, water and food show only their number */
 #pack.s1 :is(.water,.food,.health,.warmth) :is(b,small){display:none}#pack.s1 :is(.water,.food,.health,.warmth) span{align-self:center;grid-row:1/4}#pack.s1 :is(.water,.food,.health,.warmth){column-gap:8px}
 #pack.s1 :is(#me,#pRes,#pwr,#kit){gap:14px;padding:0 13px}#pack.s1 #pRes{gap:5px 14px}
@@ -84,32 +91,33 @@
 /* 5: small gauges, and the notes under the air and the base's name go */
 #pack.s5 :is(h3,.air) small{display:none}#pack.s5 :is(#me,#pRes,#pwr,#kit){gap:9px;padding:0 8px}#pack.s5 #pRes{gap:5px 9px}
 #pack.s5 section{column-gap:5px}#pack.s5 section i{--w:32px}#pack.s5 .air i{--w:44px}#pack.s5 section i::after{width:15px;height:15px}
+#pack.s5 .j{display:none}
 #pack.s5 section span,#pack.s5 #pRes strong{font-size:16px}#pack.s5 .air span{font-size:21px;min-width:2.2em}
 /* a very narrow window: two rows. Each group spreads out, so the bar has no empty end */
-#pack.wrap{flex-wrap:wrap;width:640px}#pack.wrap :is(#me,#pwr,#kit){flex:1 0 auto;justify-content:space-between}#pack.wrap>*+*:not(#under,#mini,#pRes){box-shadow:none}
+#pack.wrap{flex-wrap:wrap;width:680px}#pack.wrap :is(#me,#near,#pwr,#kit){flex:1 0 auto;justify-content:space-between}
 @media(max-width:760px),(max-height:480px){
-  #pack{left:8px;max-width:calc(100vw - 72px);padding:3px 0;gap:6px 0;font-size:12px}
-  #pack section{column-gap:6px}#pack section i{--w:30px;padding:4px}#pack section i::after{width:13px;height:13px}
-  #pack .air i{--w:38px}#pack .air u{inset:5px}#pack .air i::after{width:16px;height:16px}#pack .air em::before{width:3px;height:8px}
-  #pack section b,#pack section:not(.air) small,#pack .j{display:none}#pack section:not(.air) span{align-self:center;grid-row:1/4}
-  #pack section span{font-size:14px}#pack .air span{font-size:19px;align-self:end}#pack small{font-size:11.5px}
+  #pack{left:8px;max-width:calc(100vw - 72px);gap:6px;font-size:12px}#me{padding:3px 8px}#near{padding:3px 0}
+  #alarm{font-size:12.5px;padding:4px 11px 4px 8px;gap:0 7px}#alarm b{font-size:13.5px}#alarm svg{width:22px;height:22px}
+  :is(#pack,.gauge) section{column-gap:6px}:is(#pack,.gauge) section i{--w:30px;padding:4px}:is(#pack,.gauge) section i::after{width:13px;height:13px}
+  :is(#pack,.gauge) .air i{--w:38px}:is(#pack,.gauge) .air u{inset:5px}:is(#pack,.gauge) .air i::after{width:16px;height:16px}:is(#pack,.gauge) .air em::before{width:3px;height:8px}
+  :is(#pack,.gauge) section b,:is(#pack,.gauge) section:not(.air) small,:is(#pack,.gauge) .j{display:none}:is(#pack,.gauge) section:not(.air) span{align-self:center;grid-row:1/4}
+  :is(#pack,.gauge) section span{font-size:14px}:is(#pack,.gauge) .air span{font-size:19px;align-self:end}:is(#pack,.gauge) small{font-size:11.5px}
   #me,#pRes,#pwr,#kit{gap:10px;padding:0 7px}
   #pRes{gap:3px 10px}#pRes li{gap:5px;font-size:0}#pRes li strong{margin-left:0}#pRes strong{font-size:14px;min-width:0}#pRes i{width:12px;height:12px}
   #pack h3{font-size:14px}
   /* five gauges in a row: those with a picture leave their number out, unless they need you */
-  #me.five{gap:7px}#me.five section:not(.air,.l1,.l2,.l3) span{display:none}
+  #me.five{gap:7px}#me.five .air small{max-width:86px;overflow:hidden;text-overflow:ellipsis}#me.five .air:not(.warn,.bad) small{display:none}#me.five .air:not(.warn,.bad) span{grid-row:1/4;align-self:center}#me.five section:not(.air,.l1,.l2,.l3) span{display:none}
 }
 @media(max-width:760px){
-  #pack{width:calc(100vw - 72px)}#me,#pRes,#pwr,#kit{flex:1 0 100%;justify-content:space-between;gap:5px 6px}#pack section{column-gap:5px}#pack>*+*:not(#under,#mini){box-shadow:none}#pwr,#kit{flex-wrap:wrap}
+  #pack{width:calc(100vw - 72px)}#me,#near{flex:1 0 100%;min-width:0}#me,#pRes,#pwr,#kit{justify-content:space-between;gap:5px 6px}#near{flex-wrap:wrap;gap:4px 0}#near>*{flex:1 0 100%;box-sizing:border-box}:is(#pack,.gauge) section{column-gap:5px}#near>:not([hidden])~*{box-shadow:none}#pwr,#kit{flex-wrap:wrap}
   #pack h3{flex:1 0 100%;display:flex;align-items:baseline;gap:8px}#pack h3 small{margin:0;width:auto;white-space:nowrap}
   #way{left:134px;right:66px;width:auto;transform:none}.diving:not(.story) #way{left:8px}
   #under{left:122px;top:calc(100% + 84px);max-width:calc(100vw - 200px)}#under p{font-size:13px}
   #place:not(.find){top:36%}
 }
 @media(max-height:480px){
-  #pack{width:560px}
-  #me,#pRes,#pwr,#kit{gap:8px;padding:0 6px}#pRes{gap:3px 7px}#pack #pwr:not(.off) h3{display:none}#pack section{column-gap:4px}
-  #pack h3 small,#pack .air small{display:none}
+  #me,#pRes,#pwr,#kit{gap:8px;padding:0 6px}#pRes{gap:3px 7px}#pack #pwr:not(.off) h3{display:none}:is(#pack,.gauge) section{column-gap:4px}
+  #pack h3 small,:is(#pack,.gauge) .air small{display:none}
   #way{width:min(300px,calc(100vw - 580px))}.story.diving #side{top:calc(var(--bar) + 8px)}#under{left:0}
 }
 @media(prefers-reduced-motion:reduce){#pack *::before,#pack i{animation:none!important}#pack section{transition:none}}

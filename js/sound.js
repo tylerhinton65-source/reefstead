@@ -63,6 +63,8 @@ function make(ctx){A=ctx;const lim=A.createDynamicsCompressor();lim.threshold.va
   mach('rail',o=>{const g=gain(.5,o);loop(br,filt('bandpass',170,.9,g),1.5);N.r1=osc('triangle',150,gain(.12,o),0);N.r2=osc('sine',303,gain(.07,o),0);osc('sine',6.3,gain(.16,g.gain),0)});
   mach('lift',o=>{osc('sine',118,gain(.4,o),0);osc('triangle',236.8,gain(.14,o),0);const g=gain(.2,o);loop(br,filt('bandpass',420,1,g),1.3);osc('sine',7,gain(.09,g.gain),0)});
   mach('crane',o=>{osc('triangle',88,gain(.34,o),0);osc('sine',177,gain(.12,o),0);const g=gain(.25,o);loop(pk,filt('bandpass',700,2,g),.7);osc('square',3.4,gain(.12,g.gain),0)});
+  // a storm: a long low roar that comes and goes with the push of the water, and rain on the surface far above
+  mach('storm',o=>{N.stormS=gain(.6,o);loop(br,filt('lowpass',230,.5,N.stormS),.8);loop(pk,filt('bandpass',340,.6,gain(.3,N.stormS)),.5);N.stormR=gain(.05,o);loop(N.wh,filt('bandpass',3300,.4,N.stormR))});
   // a submarine going past: rushing water and its engine, both a little higher while it comes and lower once it is by
   N.passAt=A.createStereoPanner?A.createStereoPanner():gain(1);
   N.passAt.connect(N.fx);
@@ -541,6 +543,13 @@ api.update=(dt,s)=>{lair=!!s.lair;if(!A||!on||noted)return;const t=now();to(N.fa
     const f=mac.dull?420:2400;
     for(const[k,v]of[['air',.075],['flow',.1],['spin',.16],['dig',.32],['leak',.4],['rail',.36],['lift',.09],['crane',.1]]){const x=s.on?mac[k]||0:0;to(N[k].gain,x*x*v,.25);to(N[k+'F'].frequency,k=='air'?1900:f,.2)}
     {
+      const x=s.on?mac.storm||0:0;
+      to(N.storm.gain,x*(out&&!dry?1.1:dry?.42:.85),.5);
+      to(N.stormF.frequency,out&&!dry?6500:dry?420:mix(3600,700,dp),.4);
+      to(N.stormS.gain,.45+.55*cl(mac.surge||0,0,1.3),.5);
+      to(N.stormR.gain,out?.2:.06*(1-dp),.4)
+    }
+    {
       const x=s.on?mac.pass||0:0,d=mac.drop||0,up=1+.3*d;
       to(N.pass.gain,x*x*.36,.07);
       to(N.passF.frequency,f,.2);
@@ -658,6 +667,16 @@ api.play=n=>{if(!A||!on||noted)return;const t=now()+.01;
     for(let i=0;i<6;i++)puff(t+i*.2,.04,1300,.12,N.fx,700);
     puff(t+1.3,.9,420,.4,N.fx,130);
     for(let i=0;i<16;i++)bub(t+1.35+i*.07,rnd(180,460),.08*(1-i/20),rnd(-.8,.8))
+  }
+  // thunder: through water only the low part is left. Far: a long roll, close: a crack first
+  else if(n=='thunder'||n=='thunderfar'){
+    const near=n=='thunder',wet=!was.out,v=near?.95:.5;
+    if(near)puff(t,.5,wet?210:900,wet?.5:.7,N.fx,70);
+    for(let i=0;i<(near?6:4);i++){
+      const x=t+(near?.05:.2)+i*rnd(.35,.7),g=gain(0,pan(rnd(-.6,.6),N.fx)),b=filt('lowpass',(wet?105:240)*rnd(.8,1.3),.5,g),q=A.createBufferSource();
+      q.buffer=N.br;q.loop=true;q.connect(b);q.start(x,Math.random()*5);q.stop(x+3.2);
+      env(g,x,rnd(.08,.3),v*(1-i*.12),.25,rnd(1.2,2.4))
+    }
   }
   else if(n=='alarm')[0,.34,.68].forEach(d=>{soft(t+d,nt(69),.08,.3,N.fx);soft(t+d+.14,nt(65),.08,.3,N.fx)});
   else if(n=='comm'){puff(t,.12,2400,.05,N.fx,3200);[74,81].forEach((m,i)=>soft(t+.06+i*.11,nt(m),.06,.5,N.fx))}
