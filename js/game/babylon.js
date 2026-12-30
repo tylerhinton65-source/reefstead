@@ -150,7 +150,7 @@ function*make(){
 /* ---- every frame ---- */
 const local=new T.Vector3,SPIN=new T.Matrix4;
 let away=1e9,drawn=-1;
-const api={g,pieces,beds,near,lamps,spare:[mSand],mat:matOf,now:false,get made(){return made},get away(){return away}};
+const api={g,pieces,beds,near,lamps,spare:[mSand,matOf(0)],mat:matOf,now:false,get made(){return made},get away(){return away}};
 // the back of the mountain is hidden by the mountain itself: a wall that looks the other way is not drawn
 const turned=(q,b)=>q.side&&b.y<A.TOP+8&&(q.side[0]=='x'?(b.x-q.at0)*(q.side=='x1'?1:-1):(b.z-q.at0)*(q.side=='z1'?1:-1))<-6;
 api.step=(dt,t)=>{

@@ -115,6 +115,11 @@ function wear(r,w,kind){
   dye(a.u,w,kind);
   return true
 }
+// somebody who is gone for good
+function gone(r){
+  const g=r.body.geometry;
+  if(g.on!=null&&--g.on<1&&r.kind!='suit')g.dispose()
+}
 /* Far off, a tenth of the triangles will do. Corners within a few centimetres of each other become one of them, so it is only a second list of
    triangles over the same corners, right behind the first. Every part of a body has its place in both: near and far in its group. */
 function thin(g){
@@ -791,7 +796,7 @@ function spare(){
 }
 // gives the graphics card its memory back when nobody is on screen. It all comes back by itself
 function away(){for(const id in all){const a=all[id];if(a.ready&&!a.H.suit&&SEX[id]){a.geo.dispose();for(const p of a.pics)p&&p.dispose()}}}
-return{SUITED,
+return{SUITED,gone,
   // is a file, or a picture in one, still on its way?
   get busy(){return Object.keys(src).some(n=>!src[n].bad&&(n=='moves'?!clips:!(all[n]&&(all[n].ready||all[n].bad))))},
   dome:id=>DOME[all[id].sex],get,rig,pose,got,moves,spare,away,place,depth,dress,wear,follow}
