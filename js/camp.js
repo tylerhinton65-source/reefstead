@@ -78,7 +78,8 @@ function shell(k){
   for(let i=0;i<8;i++){
     side(k,i,holeOf(i),0,ORANGE,17,1,.1);
     const a=(i+.5)*EIGHT;
-    tube(k,Array.from({length:9},(_,j)=>at(a,j/8*TOP,.02)),.105,CREAM,14,8)
+    // far enough out that it doesn't show beside the rib inside
+    tube(k,Array.from({length:9},(_,j)=>at(a,j/8*TOP,-.005)),.105,CREAM,14,8)
   }
   const y1=rise(TOP);
   k.to(rad(TOP)+.02,.1,0,y1,0,CREAM,0,PI/2,0,TAU,40);
@@ -153,7 +154,7 @@ function inside(k){
   // the floor is a quilted air mattress, and the tubes show as a round bench along the wall
   k.la([[2.45,FLOOR],[1.2,FLOOR+.004],[0,FLOOR+.004]],0,0,0,'#567f80',0,56,17);
   for(const r of[.62,1.22,1.8])k.to(r,.012,0,FLOOR+.004,0,'#3f6668',0,PI/2,0,TAU,40);
-  for(const[y,r,t,c]of[[.36,2.555,.325,NAVY],[.802,2.54,.262,CREAM]]){
+  for(const[y,r,t,c]of[[.36,2.555,.325,NAVY],[.822,2.54,.264,CREAM]]){
     const g=new T.TorusGeometry(r,t,10,48);
     k.add(g,c,0,k.m(0,y,0,PI/2),17)
   }

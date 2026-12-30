@@ -106,7 +106,7 @@ function glassDoor(k,s){
   k.at(0,0,0,s>0?PI/2:-PI/2,()=>{
     for(const q of[-1,1]){
       k.bx(.14,2.5,.25,q*.98,1.25,2.36,HUL);
-      k.rb(.9,2.3,.07,.04,q*.46,1.17,2.4,GRY);
+      k.rb(.93,2.42,.07,.025,q*.465,1.23,2.4,GRY); // they meet in the middle and reach up into the frame
       k.rb(.6,1.5,.1,.06,q*.46,1.35,2.4,'#0d3a44');
       k.bx(.03,2,.1,q*.84,1.2,2.27,MINT,1);
       k.fine(()=>k.bx(.04,.6,.12,q*.1,1.1,2.4,STL))
