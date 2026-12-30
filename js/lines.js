@@ -177,7 +177,7 @@ signal:[
 cold:[
   'You\'re getting cold. Warm up on the boat, in a heated room, or beside a hot vent.',
   'That water is colder than it looks. Time for the boat, or a room with a heater.',
-  'Brr. I felt that from here. Come back to the boat or a heated room, and warm up.'
+  'I felt that shiver from here. Come back to the boat or a heated room, and warm up.'
 ],
 colder:[
   'You\'re very cold now. Please, get to the boat or a heated room.',
@@ -185,7 +185,7 @@ colder:[
 ],
 warmed:[
   'There we go. Nice and warm again.',
-  'Much better. I was about to knit you something, and I have no arms.'
+  'Much better. I was about to make you a scarf, and I have no arms.'
 ],
 dusk:[
   'The sun is going down, and the water gets colder at night. Home is warm, and so is your bed.',
