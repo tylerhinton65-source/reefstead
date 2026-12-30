@@ -9,6 +9,7 @@
      look     [from, to], or pose(t) for a camera that moves. With hands:true it is the diver's own view instead
      takes    the moments to take, in seconds after it is ready. More than one where something moves, so there is a choice
      time     the time of day (.42 noon, 'sunset', .93 night). fov: how wide. px: how large it is drawn first (1.5 for the city)
+     skip:1   not part of "Take them all", only when asked for by itself
      dark:1   without the diver's lamp, for rooms at night
      each(t), after(), whale:1   as in shots.js
    ORDER below says which come first.
@@ -18,6 +19,30 @@ const W=2560,H9=1440,FPS=60,FOV=68;
 const {flight,aimed,local,town,plain,settle,person,middle,floorOf,hold,inView}=SHOTS;
 const V3=a=>new T.Vector3(...a);
 const LIST=[],got=new Map; // got: id to [{blob,url}]
+/* Every picture is also kept on this computer the moment it is taken. The one file only comes at the very end, so without this a
+   restart half way, or a "Save as" window that gets closed, would lose them all. */
+const KEEP='oceanova-stills';
+let shelf=null,back=false;
+const ask=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+async function kept(mode='readonly'){
+  if(!shelf){
+    const q=indexedDB.open(KEEP,1);
+    q.onupgradeneeded=()=>q.result.createObjectStore('pictures',{keyPath:'id'});
+    shelf=await ask(q)
+  }
+  return shelf.transaction('pictures',mode).objectStore('pictures')
+}
+const keep=async id=>ask((await kept('readwrite')).put({id,L:got.get(id).map(({blob,name})=>({blob,name}))}));
+// the pictures from before, once. A new one that is already here wins
+async function bring(){
+  if(back)return;
+  back=true;
+  try{
+    for(const{id,L}of await ask((await kept()).getAll())){
+      if(!got.has(id)&&LIST.some(S=>S.id==id))got.set(id,L.map(q=>({...q,url:URL.createObjectURL(q.blob)})))
+    }
+  }catch(e){console.warn('stills: '+e)}
+}
 let busy=false,open=false; // open: the panel is on the screen
 
 /* ---- the list ---- */
@@ -117,14 +142,14 @@ add('bar','The bar at night',{time:.93,px:1.5,fov:80,dark:1,async set(){
   fill(m,n,5,['table'],{mug:1});
   await inside(this,[x+.1,y+1.6,z+1.5],[x+3,y+1.45,z+2.6])
 }});
-add('pool','The pool',{time:.42,px:1.5,fov:72,takes:[.5,3],async set(){
+add('pool','The pool',{skip:1,time:.42,px:1.5,fov:72,takes:[.5,3],async set(){
   town(.42);
   await settle(3);
   const m=base.m.find(m=>m.use=='pool'&&m.t=='round'),[x,y,z]=middle(m);
   fill(m,0,16);
   await inside(this,[x+1.6,y+2.1,z+6.4],[x+.9,y+.7,z-1])
 }});
-film('arch','Dolphins and a sea lion at the Painted Arch','Wildlife at the Painted Arch',{takes:[2,3,8.2]});
+film('arch','Dolphins at the Painted Arch','Wildlife at the Painted Arch',{takes:[2,3]});
 film('magpie','The Greedy Magpie','The Greedy Magpie',{takes:[0,5]});
 add('train','Driving the monorail',{time:'sunset',px:1.5,hands:true,own:1,takes:[.5,1.2,1.9],async set(){
   town(SUNSET);
@@ -134,12 +159,12 @@ add('train','Driving the monorail',{time:'sunset',px:1.5,hands:true,own:1,takes:
   l.d=1;
   l.wait=0;
   l.v=8;
-  l.s=l.len*.35;
+  l.s=l.len*.8;
   TRAIN.begin(l,l.a,l.b);
   await settle(1)
 },each(t){
-  // three places along the line, always on the move: by the tower, under the skybridge, out into the city
-  const l=city.l[0],at=[.44,.665,.775],i=Math.floor(t/.7);
+  // three places on the last bend, always on the move, with the station and the towers ahead
+  const l=city.l[0],at=[.825,.875,.9],i=Math.floor(t/.7);
   if(i==this.spot)return;
   this.spot=i;
   l.d=1;
@@ -162,15 +187,8 @@ add('gardens','The Hanging Gardens',{time:.42,look:[[0,0,0],[0,0,0]],async set()
   this.look=[w(74,16,128),w(-6,20,0)];
   await settle(9)
 }});
-add('home','A first home',{time:.42,async set(){
-  const R=[['domeM',-7,1,0],['hall',-5,1,1],['domeF',-4,1,0],['hall',-6,0,0],['domeL',-7,-3,0]];
-  const y=Math.max(...R.flatMap(([t,i,k])=>cellsOf({t,i,k,l:0,r:0}).map(c=>LEVEL.seat(c[0],c[1])[0])))+1.1;
-  load({v:1,story:1,time:.42,best:0,b:[['turbine',-8,-34,0,0],['turbine',8,-26,0,0]],l:[],told:1,told3:1,hello:1,kit:1,ox:1,dm:2,pw:{v:1},
-    base:{m:R.map(([t,i,k,r])=>[t,i,k,0,y,r,{}]),f:[],it:[],food:20}});
-  SHOTS.swim();
-  this.look=[[-36,y+3.4,20],[-26,y+1.8,2]];
-  await settle(5)
-}});
+film('home','A first home','One small base, noon to dusk',{takes:[2.4,3.8,5.6]});
+film('dolphin','A dolphin rolls at the Painted Arch','The dolphin rolls at the Painted Arch',{takes:[3.2,3.6,4.2,4.6]});
 add('carrier','The Cold Comfort',{time:.42,async set(){
   plain(.42);
   FLATTOP.go();
@@ -263,7 +281,7 @@ add('office','A bad day at the office',{hands:true,own:1,takes:[.25,.75,.9],asyn
   this.go();
   if(!this.hit){this.hit=1;INTRO.use()}
 },after(){INTRO.step(1/FPS)}});
-const ORDER=['city-night','build','sub-race','atlantis','dome','whale','pool','arch','gardens','magpie','train','bar','sub','cinema','home','city-day','lake',
+const ORDER=['city-night','build','sub-race','atlantis','dome','whale','dolphin','arch','pool','gardens','magpie','train','bar','sub','cinema','home','city-day','lake',
   'noodle','sunset','carrier','harbor','towers','atlantis-night','gym','boat','office'];
 const rank=S=>ORDER.indexOf(S.id)<0?99:ORDER.indexOf(S.id);
 LIST.sort((a,b)=>rank(a)-rank(b));
@@ -341,18 +359,20 @@ async function take(L,to={}){
         got.set(now=S.id,[]);
         done.push(base9)
       }
-      got.get(S.id).push({blob,url:URL.createObjectURL(blob),name:nameOf(base9,i)})
+      got.get(S.id).push({blob,url:URL.createObjectURL(blob),name:nameOf(base9,i)});
+      if(!to.quiet)await keep(S.id).catch(e=>console.warn('stills: '+e))
     }
   };
   try{
     await SHOTS.film(L,false,cam9);
     if(cam9.bad)failed.push('the rest');
-    if(!to.quiet)await store(filesOf(done))
+    if(!to.quiet)await store(filesOf(to.whole?LIST:done))
   }finally{
     if(INTRO.on)INTRO.due=false;
     busy=false
   }
-  said=failed.length?`Not taken: ${failed.join(', ')}. The others are saved.`:done.length?'Saved. You are back in your own game.':'Nothing was taken.';
+  const left=L.length-done.length;
+  said=!failed.length&&done.length&&left?`Stopped. ${done.length} taken and saved, ${left} to go: "Take the missing ones" goes on from there.`:failed.length?`Not taken: ${failed.join(', ')}. The others are saved.`:done.length?'Saved. You are back in your own game.':'Nothing was taken.';
   if(!FILM.on)FILM.go();
   show(true);
   return{done:done.map(S=>S.id),failed}
@@ -390,13 +410,15 @@ let said='';
 const el=document.createElement('div');
 el.id='stills';
 el.hidden=true;
-el.innerHTML=`<div class="metal"><div class="plate"><h2>Pictures for Steam</h2><button data-k="all" class="go">Take them all</button><button data-k="save">Save all again</button><button data-k="x" aria-label="Close">Close</button></div>
+el.innerHTML=`<div class="metal"><div class="plate"><h2>Pictures for Steam</h2><button data-k="all" class="go">Take them all</button><button data-k="rest">Take the missing ones</button><button data-k="save">Save all again</button><button data-k="x" aria-label="Close">Close</button></div>
 <p></p><div class="grid"></div></div><figure hidden><img alt=""><button data-k="back">Back</button></figure>`;
 document.body.append(el);
 const grid=el.querySelector('.grid'),line=el.querySelector('p'),fig=el.querySelector('figure');
+const all=()=>LIST.filter(S=>!S.skip),missing=()=>all().filter(S=>!got.has(S.id));
 function draw(){
-  line.textContent=said||'Takes a few minutes. The game sets up every place by itself and saves one file. Your own game is put aside and comes back.';
+  line.textContent=said||'Takes a few minutes. The game sets up every place by itself and saves one file at the end. If a window asks where, press Save. Your own game is put aside and comes back.';
   el.querySelector('[data-k=save]').disabled=!got.size;
+  el.querySelector('[data-k=rest]').hidden=!got.size||!missing().length;
   grid.replaceChildren(...LIST.map((S,i)=>{
     const a=document.createElement('article'),L=got.get(S.id)||[],pics=document.createElement('div'),h=document.createElement('h3'),b=document.createElement('button');
     for(const q of L){
@@ -420,11 +442,13 @@ function show(on){
   fig.hidden=true;
   if(!open)return;
   unlock();
-  draw()
+  draw();
+  if(!back)bring().then(()=>open&&draw())
 }
 el.addEventListener('click',e=>{
   const k=e.target.dataset&&e.target.dataset.k;
-  if(k=='all')take([...LIST]);
+  if(k=='all')take(all());
+  if(k=='rest')take(missing(),{whole:true});
   if(k=='save')store(filesOf(LIST));
   if(k=='back')fig.hidden=true;
   if(k=='x'){said='';show(false);lock()}

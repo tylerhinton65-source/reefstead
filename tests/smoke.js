@@ -1787,10 +1787,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       want(new Set(STILLS.LIST.map(s=>s.id)).size==STILLS.LIST.length,'two pictures with one id');
       key('F8');key('KeyP');want(STILLS.open&&!document.getElementById('stills').hidden,'P does not open the list');key('KeyP');want(!STILLS.open&&F.FILM.on,'P does not close it');
       const L=['boat','magpie'].map(id=>Object.assign(Object.create(STILLS.LIST.find(s=>s.id==id)),{px:1}));L[1].takes=[0];
-      S.done=STILLS.take(L,{wide:320}).then(r=>{S.r=r;S.open=STILLS.open;key('KeyP');return STILLS.here({wide:320})}).catch(e=>S.wrong.push(e.message));return{}`);
+      S.done=STILLS.take(L,{wide:320}).then(async r=>{S.r=r;S.open=STILLS.open;key('KeyP');S.kept=await new Promise(f=>{const q=indexedDB.open('oceanova-stills');q.onsuccess=()=>{const a=q.result.transaction('pictures').objectStore('pictures').getAll();a.onsuccess=()=>f(a.result.map(x=>x.id+x.L.length).join())}});return STILLS.here({wide:320})}).catch(e=>S.wrong.push(e.message));return{}`);
     await p.evaluate('window.STILL&&STILL.done');
     await run('steam pictures put your game back',`const S=window.STILL,{wrong}=S,want=(ok,t)=>ok||wrong.push(t);SHOTS.save=S.save;
-      want(S.r&&S.r.done.join()=='boat,magpie'&&!S.r.failed.length,'not all were taken: '+JSON.stringify(S.r));want(S.open,'the list did not come back');
+      want(S.r&&S.r.done.join()=='boat,magpie'&&!S.r.failed.length,'not all were taken: '+JSON.stringify(S.r));want(S.open,'the list did not come back');want(S.kept=='boat1,magpie1','pictures not kept on the computer: '+S.kept);
       want(S.files.length==2&&/zip$/.test(S.files[0][0])&&/jpg$/.test(S.files[1][0])&&S.files.every(f=>f[1]>2e4),'the files are wrong: '+S.files);for(const k of Object.keys(localStorage).filter(k=>/^fathom-game-/.test(k)))want(!/"boat":1/.test(localStorage[k])||S.was.includes(k),'a place for a picture was saved as '+k);
       want(!SHOTS.on&&!SHOTS.wide&&!STILLS.busy,'it did not end');if(F.FILM.on)F.FILM.stop();want(base.m.length==0&&F.G.res.iron==S.iron&&D.p.distanceTo(S.x)<1,'your own game did not come back: '+D.p.distanceTo(S.x));
       return{fail:wrong.join(', ')}`)
