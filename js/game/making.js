@@ -10,7 +10,7 @@
    Nothing here has to be prepared by hand: a model is taken apart by itself (`apart`), so new gear in GEAR.LIST needs nothing extra.
    All the light is one effect (`mHolo`) and no real lights, and the parts wear the paint they always have. */
 const MAKING=(()=>{
-const api={mode:'soon',show,step,clear,get now(){return run&&run.t}};
+const api={mode:'on',show,step,clear,get now(){return run&&run.t}};
 const on=()=>api.mode=='on'||api.mode=='soon'&&/[?&]plan\b/.test(location.search);
 const TAU=PI*2,UP=.42,MOST=[18,14,10]; // metres above the plate at home, and how many parts on High, Medium and Low
 // seconds: the lines are drawn, the parts turn real, they click together, the thing shows itself, and it is in your hands

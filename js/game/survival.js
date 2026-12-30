@@ -282,8 +282,9 @@ function blackout(why=`You blacked out. ${reeled()}`){
   cancel();
   select(null);
   WARM.drop();
+  const fell={x:D.p.x,z:D.p.z};
   $('fade').style.opacity=1;
-  setTimeout(()=>{if(!G.out)return;G.air=airMax();G.out=0;podIn();WARM.wake();$('fade').style.opacity=0;say(why);save()},1100)
+  setTimeout(()=>{if(!G.out)return;G.air=airMax();G.out=0;podIn();WARM.wake();const e=BERTHS.bring(fell);$('fade').style.opacity=0;say(why+(e?` Your ${e.d.name} found its own way home.`:''));save()},1100)
 }
 // home before you have a base: the boat, or the pod in older saves
 const podB=()=>SHIP.b||city.b.find(b=>b.t=='pod');

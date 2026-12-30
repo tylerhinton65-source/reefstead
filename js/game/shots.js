@@ -451,7 +451,7 @@ LIST.push({name:'Gathering by hand',no:6,sec:4,hands:true,async set(){
   G.grab=t>.4&&this.o.on&&this.o.hp>0
 }});
 
-LIST.push({name:'Fire glass by the lava',no:6,sec:3.5,hands:true,async set(){
+LIST.push({name:'Fire glass by the lava',no:6,next:1,sec:3.5,hands:true,async set(){
   plain(.42);
   // a clump of fire glass by the lava of Hearth Hollow, seen with the lava behind it
   const f=FLATS.L[0];
@@ -799,7 +799,7 @@ LIST.push({name:'Down to the lost city',no:19,sec:10.5,async set(){
 // lots of other colorful fish"). Everybody has a path made for this one picture, so it is the same every time.
 // Cut in at ROLL-2: the middle of its two rolls is the beat after the first bar
 const ROLL=3.5;
-LIST.push({name:'The dolphin rolls at the Painted Arch',whale:1,no:19,next:1,sec:7.5,async set(){
+LIST.push({name:'The dolphin rolls at the Painted Arch',whale:1,no:19,sec:7.5,async set(){
   plain(.4);
   TRAVEL.go('arch');
   const S=this,p=D.p.clone(),b=PLACES.sites.find(b=>b.t=='arch'),to=new T.Vector3(b.x,b.y+TYPES.arch.h*.45,b.z),side=new T.Vector3(p.z-to.z,0,to.x-p.x).normalize();
@@ -1026,7 +1026,7 @@ async function film(which,live,to){
   api.on=api.rush=true;
   awake(true);
   try{
-    q=live?null:to||await camera(which.length>4?28e6:5e7); // all of them have to stay under 400 MB
+    q=live?null:to||await camera(which.reduce((n,i)=>n+shotOf(i).sec,0)>60?28e6:5e7); // all of them have to stay under 400 MB
     if(!live&&!q)throw Error('This computer has no way to make the video file. Hold Shift with the number and record the screen instead.');
     if(!live){
       api.wide=to?to.wide:W;
@@ -1095,6 +1095,7 @@ async function film(which,live,to){
     if(undo)undo();
     undo=null;
     G.grab=false;
+    HANDS.wear(null);
     if(FILM.on)FILM.stop();
     FILM.clear(false);
     jump=null;
@@ -1131,7 +1132,7 @@ function keys(e){
   if(first)pick(10+d,live);
   else if(d==1){
     first=1;
-    tell('Shot 1, or a second number for 10 to 18');
+    tell('Shot 1, or a second number for 10 to 19');
     late=setTimeout(()=>{tell('');pick(1,live)},900)
   }else pick(d,live);
   return true
