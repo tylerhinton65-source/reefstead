@@ -225,6 +225,7 @@ async function place(o,fast){
     INTRO.due=false;
     SEALIFE.away(99);
     BIGFISH.away(99);
+    BARRACUDAS.away(99);
     if(!S.whale)WHALE.away(99);
     FILM.go();
     SHOTS.pose=()=>S.pose(S.now||0)

@@ -440,6 +440,7 @@ function step(dt){
   MORAYS.step(dt,t);
   STINGRAYS.step(dt,t);
   BIGFISH.step(dt,t);
+  BARRACUDAS.step(dt,t);
   ORCAS.step(dt,t);
   MANATEES.step(dt,t);
   camera(dt);
@@ -681,7 +682,7 @@ window.FATHOM={
   JELLIES,
   GATHER,
   SEALIFE,
-  OTTERS,MORAYS,STINGRAYS,BIGFISH,GULLS,ORCAS,MANATEES,
+  OTTERS,MORAYS,STINGRAYS,BIGFISH,BARRACUDAS,GULLS,ORCAS,MANATEES,
   LOCALS,
   GROUPERS,
   LOBSTERS,

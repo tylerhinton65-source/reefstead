@@ -381,6 +381,16 @@ const bigfish=(id,up,from,ahead,o)=>({async set(){
 }});
 add('sailfish','A sailfish raises its sail',{time:.42,sec:13,fov:64,...bigfish('sail',9,45,1.2,{quick:.12})});
 add('swordfish','A swordfish comes to look',{time:.42,sec:13,fov:64,...bigfish('sword',9,45,1.2,{quick:.12})});
+// the wheel is called when the filming starts too, and the camera hangs beside it while it turns
+add('barracuda','A wheel of barracudas',{time:.42,sec:14,fov:62,async set(){
+  this.p=await openWater(11);
+  watch(this,()=>BARRACUDAS.p,this.p,{move:.35})
+},each(t){
+  if(t)return;
+  BARRACUDAS.near(9);
+  for(let n=0;n<40;n++)step(1/60);
+  this.again()
+}});
 add('sunfish','A sunfish bigger than you',{time:.42,sec:15,fov:66,...bigfish('sun',10,14,6,{move:.5})});
 // the killer whales are called when the filming starts too. As soon as one has landed, the next is on its way up
 add('orca','A killer whale leaps',{time:.42,sec:13,fov:46,async set(){
