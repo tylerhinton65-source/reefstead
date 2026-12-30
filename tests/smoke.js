@@ -365,7 +365,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   // each of its homes to look at you, and backs in when you are too close
   await run('sea otters and the moray',`const was=F.dump(),O=OTTERS,S=O.SITE,at=(x,y,z)=>{D.on=true;D.in=D.boat=D.deck=D.dry=false;D.p.set(x,y,z);D.v.set(0,0,0);F.G.air=99;F.step(1/30)},out={};let bad='';
     F.go(true);F.podOut&&F.podOut();O.hold();for(let i=0;i<150;i++)at(S.x+3,61,S.z+4);
-    if(!O.held)bad+=' no hands held';for(const q of O.L)if(!q.diving&&Math.abs(q.p.y-SURFACE.level(q.p.x,q.p.z,0))>1.5)bad+=' otter off the water';
+    if(!O.held)bad+=' no hands held';for(const q of O.L)if(!q.diving&&Math.abs(q.p.y-SURFACE.level(q.p.x,q.p.z,U.uT.value))>1.5)bad+=' otter off the water';
     if(!O.mats.visible)bad+=' no kelp';
     if(!coarse){const q=O.dive();let low=99,back=0;for(let i=0;i<1500;i++){at(S.x+3,48,S.z+4);low=Math.min(low,q.p.distanceTo(D.p));if(!q.diving){back=i;break}}out.low=+low.toFixed(1);out.back=back;if(low>6)bad+=' the diver stays away';if(!back)bad+=' the diver never goes home'}
     for(let i=0;i<4;i++)at(18,20,22);if(O.on||O.sets.some(k=>k&&k.body.count))bad+=' otters drawn far away';
