@@ -102,6 +102,24 @@ currentwarn:[
 current:[
   'That was quite a current. Everyone is fine. One thing needs mending when you\'re ready.'
 ],
+stormwarn:[
+  'The pressure is dropping, and the fish have all left. That means a storm. Let\'s get you home.',
+  'A storm is on its way. The sharks have gone deeper already, and they\'re rarely wrong.'
+],
+storm:[
+  'Here it is. It\'s dark, cold and loud out there, so I\'d stay in. We\'re perfectly safe.',
+  'That\'s the storm. The whole sea is rocking back and forth, and we\'re bolted down. Good choice, us.'
+],
+stormpower:[
+  'No sun means no solar. We\'re living on the batteries until this passes.'
+],
+stormover:[
+  'That\'s the worst of it. Give the water a minute to clear.',
+  'It\'s moving on. You can breathe out now. Then in again, please.'
+],
+stormfind:[
+  'The storm moved a lot of sand. Something old is sticking out of it, not far from here.'
+],
 mended:[
   'All fixed. You\'re good at this.',
   'Working again. Thank you. The whole base feels better.'

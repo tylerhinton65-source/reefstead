@@ -10,7 +10,7 @@ const PUT=new Set,WALLS=[],FLOORS=[];globalThis.__W=(...a)=>WALLS.push(a);global
 for(const f of list){let s=fs.readFileSync(path.join(ROOT,f),'utf8');
   if(f.endsWith('masonry.js')){s=s.replace(/(function wall\(k,\[x0,z0\],\[x1,z1\],y,h,ops=\[\],o=\{\}\)\{)/,'$1__W(k.o.clone(),x0,z0,x1,z1,y,h,ops,o.t||.8);').replace(/(function floor\(k,x0,z0,x1,z1,y,holes=\[\],o=\{\}\)\{)/,'$1__F(k.o.clone(),x0,z0,x1,z1,y,holes,o.t||.6);')}
   s.split('\n').forEach((l,i)=>{if(/^const (put|blk|shard)=|^function (blk|shard)\(/.test(l))PUT.add(path.basename(f,'.js')+':'+(i+1))});
-  try{vm.runInThisContext(s,{filename:f})}catch(e){if(/atlantis|masonry|palace|library|harbor|pharos|models|creatures|colossus|oldships/.test(f))console.log('LOAD',f,e.message.slice(0,200))}}
+  try{vm.runInThisContext(s,{filename:f})}catch(e){if(/atlantis|masonry|palace|library|harbor|pharos|models|creatures|colossus|oldships|undercity|cavern/.test(f))console.log('LOAD',f,e.message.slice(0,200))}}
 const T=THREE,comps=[];let part='';
 const Kit=vm.runInThisContext('MODELS').Kit,add=Kit.prototype.add;
 Kit.prototype.add=function(...a){const b=this.cur,v0=b.p.length/3,i0=b.i.length,r=add.apply(this,a);
@@ -20,7 +20,7 @@ Kit.prototype.add=function(...a){const b=this.cur,v0=b.p.length/3,i0=b.i.length,
 const mod=vm.runInThisContext(WHO),t0=Date.now();
 const it=mod.parts(has('low')),AT=vm.runInThisContext('ATLANTIS');let c0=0;
 for(;;){const q=mod.guest?AT.kit.lend(mod.guest,has('low'),()=>it.next()):it.next();if(q.done)break;const p=q.value;if(!p||!p.kit)continue;for(const c of comps)if(!c.n&&c.k==p.kit)c.n=p.n,c.p=p}
-const use=comps.filter(c=>c.n&&(!only||new RegExp(only).test(c.n)));
+const use=comps.filter(c=>c.n&&(has('low')||c.p.lod!='far')&&(!only||new RegExp(only).test(c.n)));
 let N=0;for(const c of use)N+=(c.i1-c.i0)/3;
 const P=new Float64Array(N*9),NR=new Float64Array(N*3),AR=new Float64Array(N),OW=new Int32Array(N);let t=0;
 use.forEach((c,ci)=>{const o=c.p.turn?c.p.at:[0,0,0];c.t0=t;for(let i=c.i0;i<c.i1;i+=3){for(let q=0;q<3;q++){const v=c.b.i[i+q]*3;for(let e=0;e<3;e++)P[t*9+q*3+e]=c.b.p[v+e]+o[e]}
