@@ -533,6 +533,8 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     game({gd:{s:'night',v:5},b:sun(4),base:it('battery','oxygen','filter','oxygen','oxygen','oxygen','oxygen')});at('night','too little for the night');want(/night/.test(line())&&X.wants('battery'),'no word about a battery: '+line());
     game({gd:{s:'night',v:5},b:sun(3),base:it('battery','battery','oxygen')});at('move','enough for the night');
     for(const s of['reb','tank']){game({gd:{s,v:5}});want(!['reb','tank'].includes(X.at),'the old gear is asked for: '+X.at)}
+    // rooms added later: the afternoon asks for power before the heater goes off, and the morning doesn't
+    {const big=it('battery','oxygen','heater','oxygen','filter','heater','heater'),q={gd:{s:'more',v:5,n:1},fh:2,b:sun(3),base:big};game({...q,time:.5});want(X.at=='more'&&/for the night|before dark/.test(line())&&/heater goes off/.test(tip())&&(X.wants('battery')||X.wants('solar')),'no word about tonight: '+line()+' | '+tip());game({...q,time:.35});want(/dorm/.test(line()),'the morning asks for power: '+line())}
     // the first night
     game({gd:{s:'night',v:5},time:.95,b:sun(1),base:it('battery','oxygen')});want(/^Go to bed/.test(line())&&/Sleep|cold/.test(tip()),'nobody sends you to bed: '+line()+' | '+tip());GUIDE.note('slept');go(.6);want(!/^Go to bed/.test(line())&&F.dump().gd.n==1,'to bed again: '+line());
     game({gd:{s:'bench',v:5,n:1},time:.95,b:sun(1)});want(/sun is back/.test(line())&&X.wants('battery'),'a dark base at night: '+line());city.time=.45;G.craft=0;

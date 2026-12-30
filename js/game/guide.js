@@ -301,9 +301,16 @@ const EARLY=['join','beds','dock','people','jobs']; // came before the warehouse
 const now=()=>STEPS.find(s=>s.id==id);
 // steps of the other kind of game are passed over
 const fits=s=>(s.cr==null||!!s.cr==!!G.craft)&&(!s.piece||!!COST[s.piece]||GEAR.LIST.some(q=>q.id==s.piece));
+/* In the afternoon, while there is still time: a base with a heater that won't get through the night. Rooms added since the step `night` use
+   power too, and the heater went off that very night, before `spare` asked for a battery (the scripted player, Dec 30 2026) */
+const LATE=[.42,.68];
+const evening=()=>G.craft&&now().in>3&&city.time>LATE[0]&&city.time<LATE[1]&&has('heater')&&lit()&&(weak()||dim());
+const lack=()=>weak()?GEN():'battery';
+const evenSay=()=>weak()?make(GEN(),`Build another ${nameOf(GEN())} before dark`):make('battery','Store more power for the night');
+const evenTip=()=>hint(lack(),'Or your heater goes off tonight');
 /* The first night (survival rules): too cold and too dark to swim, so the line sends you to bed, from dusk until you have slept once.
    After that you know. Someone who stays up is asked until morning, and not again */
-const bedtime=()=>G.craft&&!slept&&now().in>2&&COLONY.night();
+const bedtime=()=>G.craft&&!slept&&now().in>2&&WARM.bedtime();
 const BEDS=()=>base.it.find(q=>ITEMS[q.t].act=='Sleep')||podB();
 const bedSay=()=>'Go to bed'+(D.dry||D.boat||!BEDS()?'':LEAKS.way(BEDS().x,BEDS().z));
 const bedTip=()=>lit()?'Nights are cold and dark. Sleep until morning':'Too cold to swim, and no sun for power';
@@ -383,7 +390,7 @@ function step(dt){
   if(bedtime()){
     if(!up)VOICE.say('goalbed');
     up=true
-  }else if(up&&!COLONY.night())slept=true;
+  }else if(up&&!WARM.bedtime())slept=true;
   const was=id,seen=shown>.5&&!box.classList.contains('idle')&&(goodT||lastT);
   for(let s=now();s&&(s.done()||s.wait&&shown>s.wait);s=now())next();
   if(id!=was){
@@ -451,7 +458,7 @@ function goal(near=true){
   if(won&&on())return line=[wonT,100];
   const b=s&&bring();
   if(!s||!b&&!near&&!AWAY.includes(id)||id=='signal'&&shown>150&&home(60))return line=null;
-  const n=!b&&near&&bedtime(),h=near&&dark(),t=b?bringSay(b):n?bedSay():h?darkSay():s.say();
+  const n=!b&&near&&bedtime(),h=near&&dark(),e=!h&&near&&evening(),t=b?bringSay(b):n?bedSay():h?darkSay():e?evenSay():s.say();
   if(t!=lastT)heldT=0;
   lastT=t;
   const L=STEPS.filter(q=>q.in==s.in&&fits(q)),at=Math.max(0,L.indexOf(s)),k=s.k?clamp(s.k(),0,1):0;
@@ -462,7 +469,7 @@ function paint(q){
   box.classList.toggle('guide',!!s);
   if(!s)return;
   const b=!won&&bring(),info=!b&&(typeof s.info=='function'?s.info():s.info),h=won?'Done':info?'Good to know:':'Main objective:',d=!won&&dark();
-  const t=won?'':b&&q[0]==bringSay(b)?'For the Lost Cities Society':!won&&bedtime()&&q[0]==bedSay()?bedTip():d&&q[0]==darkSay()?darkTip(d):s.tip();
+  const t=won?'':b&&q[0]==bringSay(b)?'For the Lost Cities Society':!won&&bedtime()&&q[0]==bedSay()?bedTip():d&&q[0]==darkSay()?darkTip(d):!won&&!d&&evening()&&q[0]==evenSay()?evenTip():s.tip();
   box.classList.toggle('won',won>0);
   box.classList.toggle('long',q[0].length>52);
   if(head.textContent!=h)head.textContent=h;
@@ -481,7 +488,7 @@ function note(what,n=1){
   if(what=='picked')picked=true
 }
 // the piece that glows in the build list, and the short list it is in
-const want=()=>{const w=on()&&!bring()&&(home(140)&&dark()?dusky()?'battery':GEN():now().want);return[].concat(typeof w=='function'?w():w||[])};
+const want=()=>{const w=on()&&!bring()&&(home(140)&&dark()?dusky()?'battery':GEN():home(140)&&evening()?lack():now().want);return[].concat(typeof w=='function'?w():w||[])};
 const wants=k=>want().includes(k);
 const shelf=()=>{const w=want()[0];return w?Object.keys(TABS).find(k=>TABS[k].indexOf(w)>0):''};
 // where to go, for the heading strip and the maps
