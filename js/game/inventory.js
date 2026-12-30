@@ -327,10 +327,12 @@ function pack(home){
   }
   L.append(...P.map(id=>cell(thing(id,home))),...W.map(k=>cell(loose(k))));
   for(let i=n;i<N;i++)L.append(mk('div','cell free'));
+  // the places a satchel would add: beside the stores they fill the last row
+  if(!satchel()&&home)for(let i=0;i<MORE;i++)L.append(mk('div','cell free locked'));
   const e=mk('section','pack',title('Backpack',`${n} of ${N}${n<N?'':', full'}`,H),L);
-  if(!satchel()){
+  if(!satchel()&&!home){
     const K=mk('div','cells lock');
-    for(let i=0;i<MORE;i++)K.append(mk('div','cell free'));
+    for(let i=0;i<MORE;i++)K.append(mk('div','cell free locked'));
     e.append(mk('p','lockT',`${MORE} more with a satchel`),K)
   }
   const C=CARRY.held();

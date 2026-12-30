@@ -15,7 +15,7 @@ const START=90;                                   // seconds of air in the first
 /* What a new game can build before that trip. Everything else in the build list waits, so people focus on the basics (Tyler, Dec 27 2026:
    "heavily restrict furniture and stuff out of the gate"). After it, only what js/game/tech.js locks is still locked. */
 const BASICS=new Set(('multi domeS domeM domeL roomS roomM roomL found hall turn ramp hatch bulkhead stairs ladder pano win solid '+
-  'turbine solar battery pylon oxygen filter heater aid domeF farmdome fishfarm plotq plotsq bedgrow potgrow ftree seaplot ksink twin bunk bunks locker table workbench kitchen foodbox lampf').split(' '));
+  'turbine solar battery pylon oxygen filter tidefilter heater aid domeF farmdome fishfarm plotq plotsq bedgrow potgrow ftree seaplot ksink twin bunk bunks locker table workbench kitchen foodbox lampf').split(' '));
 const PEOPLE1=['pad','mine','depotS','depot'];    // these get a reason of their own
 const KELP={each:2,most:12,back:240,reach:4};     // lengths from one plant, how many you carry, seconds before it can be picked again
 const DARK='#26343a',STEEL='#aebbc0',PALE='#e9efe9',TEAL='#2f9fb0',CORAL='#ff7a4d';
@@ -81,14 +81,14 @@ ITEMS.greb={n:'Rebreather',...show(.7,k=>{
 /* ---- making things ---- */
 // what is still missing for it: [['3','iron'],...]
 const lack=id=>{
-  const q=by(id),L=RK.map((k,i)=>[q.cost[i]-G.res[k],k]);
+  const q=by(id)||LIST.find(q=>q.id==id),L=RK.map((k,i)=>[q.cost[i]-G.res[k],k]);
   L.push([(q.kelp||0)-S.kelp,'kelp']);
   return G.dev?[]:L.filter(a=>a[0]>0)
 };
 // why the workshop won't make it yet, or ''. The bigger tank waits until the base runs (Tyler, Dec 28 2026), and never stops the tutorial
 const RUNS=['oxygen','filter'];
 const waits=id=>id=='suit2'?G.dev||TECH.opened('wreck')?'':'The plans are in an old wreck, somewhere in cold water':id!='tank'||!fresh()||G.dev||G.fh>1||GUIDE.wants('tank')||LOOT.made.has('scooter')||
-  RUNS.every(t=>base.it.some(q=>q.t==t))&&base.it.some(q=>ITEMS[q.t].grow)?'':'Get your base going first: air, water and a farm';
+  RUNS.every(t=>base.it.some(q=>q.t==t||t=='filter'&&WATER.is(q)))&&base.it.some(q=>ITEMS[q.t].grow)?'':'Get your base going first: air, water and a farm';
 const list=L=>L.map(([v,k])=>`${v} more ${k}`).join(', ').replace(/, (?=[^,]*$)/,' and ');
 function make(id){
   const q=by(id);
@@ -203,7 +203,7 @@ const no=id=>open()||BASICS.has(id)||early(id)||!listed(id)?'':PEOPLE1.includes(
   'Locked. Get by on your own first: explore the beacon, come home, and then it is time for some help':
   'Locked. The basics first. This opens when you come home from your first big trip';
 // what the build list shows. The rest stays out of sight until then, except the things people bring with them
-const lists=id=>(!ITEMS[id]||ITEMS[id].craft==null||ITEMS[id].craft==(G.craft?1:0))&&(open()||BASICS.has(id)||early(id)||PEOPLE1.includes(id));
+const lists=id=>!(G.craft?id=='filter':id=='tidefilter')&&(!ITEMS[id]||ITEMS[id].craft==null||ITEMS[id].craft==(G.craft?1:0))&&(open()||BASICS.has(id)||early(id)||PEOPLE1.includes(id));
 const been=()=>Object.keys(TECH.PACKS).some(l=>!TECH.PACKS[l].side&&TECH.count(l)>0);
 let wait=0;
 function step(dt){

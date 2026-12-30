@@ -11,7 +11,7 @@ let HOUR=420/24,STORE=KEEPS*HOUR; // HOUR: seconds in an hour of the game's day 
 const kwh=v=>Math.round(v/HOUR);
 const SUN={solar:14,solarbig:48},HOLDS={battery:STORE,batbig:STORE*5}; // most a raft makes, and what a battery holds
 const isBat=t=>!!HOLDS[t],holds=L=>L.reduce((a,q)=>a+HOLDS[q.t],0);
-const USE={hall:1,bridge:1,turn:1,ramp:1,roomS:2,roomM:3,roomL:5,domeS:1,domeM:2,domeL:4,domeF:2,bedgrow:1,seaplot:1,filter:2,farmdome:2,bigdome:4,round:4,long:5,wide:7,oval:9,twist:4,spire:3,grand:8,fishfarm:2,dorm:3,bath:2,canteen:3,bar:3,gym:3,cinema:4,swim:4,shops:4,workshop:4,oxygen:2,heater:2,kitchen:1,food1:1,food7:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2,...MONUMENTKIT.USE};
+const USE={hall:1,bridge:1,turn:1,ramp:1,roomS:2,roomM:3,roomL:5,domeS:1,domeM:2,domeL:4,domeF:2,bedgrow:1,seaplot:1,filter:2,tidefilter:2,farmdome:2,bigdome:4,round:4,long:5,wide:7,oval:9,twist:4,spire:3,grand:8,fishfarm:2,dorm:3,bath:2,canteen:3,bar:3,gym:3,cinema:4,swim:4,shops:4,workshop:4,oxygen:2,heater:2,kitchen:1,food1:1,food7:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2,...MONUMENTKIT.USE};
 for(const t in PIECES)if(PIECES[t].was)USE[t]=USE[PIECES[t].was]; // furnished domes
 const ABOUT={
   station:'Connect two stations and trains run between them. Tracks carry power too.',
@@ -533,10 +533,10 @@ function loadP(s,B){
   set(B,s&&s.b)
 }
 document.body.classList.toggle('solo',SOLO);
-// kWh a base will be short of in one night, with its batteries full
 // what a grid makes on average, day and night together
 const MEAN=7.6/14;
 const mean=g=>g.old+g.gen.reduce((a,b)=>a+(SUN[b.t]?SUN[b.t]*MEAN:makes(b.t,b.x,b.z)),0);
+// kWh a base will be short of in one night, with its batteries full
 const nightLack=g=>(g.use-g.old-g.gen.reduce((a,b)=>a+(SUN[b.t]?0:makes(b.t,b.x,b.z)),0))*NIGHT-holds(g.bat);
-return{pace,skip,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,mean,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,mean,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();
