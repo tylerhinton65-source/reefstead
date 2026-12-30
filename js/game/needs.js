@@ -151,7 +151,7 @@ const grapes=(()=>{
     halo.visible=G.story;
     dirtyShadow=true
   }
-  return{L,draw,im,hi,halo,show(){CLOSEBY.show(this,0,G.story)}}
+  return{L,draw,im,hi,halo,show(){CLOSEBY.show(this,0,G.story&&Math.hypot(cam.position.x,cam.position.z)<280)}}
 })();
 let aimAt=null;
 function look(){
