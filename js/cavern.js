@@ -48,7 +48,7 @@ function ribbon(k,P,w,tools){
   P.forEach((q,i)=>{
     const a=P[Math.max(0,i-1)].p,b=P[Math.min(P.length-1,i+1)].p,d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],N=q.n,s=[d[1]*N[2]-d[2]*N[1],d[2]*N[0]-d[0]*N[2],d[0]*N[1]-d[1]*N[0]],l=Math.hypot(...s)||1,W=w*(q.w??1);
     if(i)run+=Math.hypot(q.p[0]-P[i-1].p[0],q.p[1]-P[i-1].p[1],q.p[2]-P[i-1].p[2]);
-    for(const e of[-1,0,1]){p.push(...[0,1,2].map(j=>q.p[j]+s[j]/l*W*e+N[j]*(e?-.3:.95)));n.push(...N);u.push(run,e?0:1)}
+    for(const e of[-1,0,1]){p.push(...[0,1,2].map(j=>q.p[j]+s[j]/l*W*e+N[j]*(e?-.1:1.25)));n.push(...N);u.push(run,e?0:1)}
     if(i){const c=i*3;for(const o of[0,1])ix.push(c+o-3,c+o,c+o-2,c+o-2,c+o,c+o+1)}
   });
   tools.put(k,tools.geom(p,n,u,ix),GLOW,45,0,0,0,0,0,0,.8)
@@ -74,8 +74,8 @@ function*build({open,all,put,geom,shard,win,blk,lampAt,rim,small}){
     for(let j=0;j<=NT;j+=s)for(let i=0;i<=NA;i+=s,v++){const f=cl(.62+dark[j*NA+i%NA]*1.15,.16,1.5);for(let q=0;q<3;q++)k.A.c[c0+v*3+q]*=f}
     // stone that grew down from the roof, and up out of the lake
     const spike=(x,y,z,r,h,id)=>{
-      const g=new T.ConeGeometry(r,h,small?5:9,small?3:7).translate(0,-h/2+r*.6,0),q=g.attributes.position;
-      for(let i=0;i<q.count;i++){const Y=q.getY(i),f=1+.5*(n3(q.getX(i)*.5+id,Y*.16,q.getZ(i)*.5)-.5)+.25*S(Y*.9+id);q.setX(i,q.getX(i)*f+S(Y*.13+id)*r*.12);q.setZ(i,q.getZ(i)*f)}
+      const g=new T.ConeGeometry(r,h,small?6:12,small?4:10).rotateX(PI).translate(0,-h/2+r*.6,0),q=g.attributes.position;
+      for(let i=0;i<q.count;i++){const Y=q.getY(i),f=1+.45*(n3(q.getX(i)*.5+id,Y*.16,q.getZ(i)*.5)-.5)+.1*S(Y*.4+id);q.setX(i,q.getX(i)*f+S(Y*.13+id)*r*.12);q.setZ(i,q.getZ(i)*f)}
       g.computeVertexNormals();
       return[g,x,y,z]
     };
@@ -122,9 +122,9 @@ function*build({open,all,put,geom,shard,win,blk,lampAt,rim,small}){
       }
       // under the lake it runs on, to the foot of the terraces and up over their edge
       const a=way(.03),e=at(a,.05).p,r0=Math.hypot(e[0],e[2]),R=[];
-      for(let j=0;j<=20;j++){const r=mix(r0-1,rim+1.2,j/20),b=a+(n3(sd,j*.25,9)-.5)*.1*S(j/20*PI);R.push({p:[S(b)*r,LAKE-.2,C(b)*r],n:[0,1,0],w:1})}
-      ribbon(k,R,.7,tools);
-      ribbon(k,[LAKE-.5,22,26,28.1].map(y=>({p:[S(a)*(rim+.95),y,C(a)*(rim+.95)],n:[S(a),0,C(a)],w:1})),.5,tools)
+      for(let j=0;j<=36;j++){const f=j/36,r=mix(r0-1,rim+1.2,f),b=a+(S(f*7+sd)*.035+S(f*15+sd*2)*.012)*S(f*PI);R.push({p:[S(b)*r,LAKE-.2,C(b)*r],n:[0,1,0],w:1})}
+      ribbon(k,R,.45,tools);
+      ribbon(k,[LAKE-.5,22,26,28.1].map(y=>({p:[S(a)*(rim+.95),y,C(a)*(rim+.95)],n:[S(a),0,C(a)],w:1})),.45,tools)
     }
   });
   k=open('cavern falls',[0,60,0],220);

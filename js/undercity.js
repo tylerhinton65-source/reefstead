@@ -53,7 +53,7 @@ function storey(k,R,y,H,a0,a1,inn,o={}){
   }
   wallRing(R,1.25,y-.3,y+H,a0,a1,o.open&&((a,h)=>{const t=(angle(a-(a0+a1)/2)+(a1-a0)/2)/da,i=Math.floor(t);return way(i)&&Math.abs(t-i-.5)*W<ow/2&&h<oh-.4}));
   const e=.55,sg=Math.ceil((a1-a0)*(lo?14:30));
-  put(k,sweep(inn?[[R+1.2,y+H+.7],[R-e-.75,y+H+.7],[R-e-.7,y+H+.35],[R-e-.2,y+H+.15],[R-e-.1,y+H-.12],[R+.4,y+H-.12]]:[[R-.4,y+H-.12],[R+e+.1,y+H-.12],[R+e+.2,y+H+.15],[R+e+.7,y+H+.35],[R+e+.75,y+H+.7],[R-1.2,y+H+.7]],a0,a1,sg,{ends:1}),PALE,47)
+  put(k,sweep(inn?[[R+1.2,y+H+.62],[R-e-.75,y+H+.62],[R-e-.7,y+H+.35],[R-e-.2,y+H+.15],[R-e-.1,y+H-.12],[R+.4,y+H-.12]]:[[R-.4,y+H-.12],[R+e+.1,y+H-.12],[R+e+.2,y+H+.15],[R+e+.7,y+H+.35],[R+e+.75,y+H+.62],[R-1.2,y+H+.62]],a0,a1,sg,{ends:1}),PALE,47)
 }
 const band=(k,R,y,h,a0,a1,inn,kd=42)=>put(k,sweep(inn?[[R,y+h],[R,y]]:[[R,y],[R,y+h]],a0,a1,Math.ceil((a1-a0)*(lo?14:32)),{band:1}),PALE,kd);
 function railing(k,R,y,a0,a1,skip,bare){ // bare: somebody else says what is solid
@@ -103,7 +103,7 @@ function helix(k,x,z,r0,r1,a0,a1,y0,y1,mass){
   for(let i=0;i<n;i++){
     const a=mix(a0,a1,(i+.5)/n),y=mix(y0,y1,(i+.5)/n)+Math.abs(y1-y0)/n/2,h=mass==null?.5:y-under(Math.floor((i+.5)/n*nb));
     k.at(x+S(a)*R,0,z+C(a)*R,a,()=>{
-      put(k,new T.BoxGeometry(Math.abs(a1-a0)/n*r1+.02,h,W),tone(PALE,i%5,.04),47,0,y-h/2,0);
+      put(k,new T.BoxGeometry(Math.abs(a1-a0)/n*r1+.02,h,W-i%2*.03),tone(PALE,i%5,.04),47,0,y-h/2,0);
       for(const e of mass==null?[1]:x?[1]:[-1]){if(i%(lo?4:6)==0)box(k,.3,1.05,.3,0,y+.5,e*(W/2-.2),PALE);put(k,new T.BoxGeometry(Math.abs(a1-a0)/n*r1+.05,.2,.34),PALE,47,0,y+1.08,e*(W/2-.2))}
       if(mass==null&&i%18==9)for(let j=0;j<4;j++)put(k,lo?new T.BoxGeometry(.8,.9,W*(.9-.2*j)):hewn(.8,.9,W*(.9-.2*j),.08),STONE,40,0,y-.9-j*.85,-W*.1*j);
     });
@@ -204,7 +204,7 @@ function*parts(low){
   open('isle',[0,10,0],20);
   all(k=>{
     const P=[[15.4,.7]];for(let i=0;i<9;i++)P.push([15.5-(i+1)*.62,.7+i*.42],[15.5-(i+1)*.62,.7+(i+1)*.42]);P.push([0,.7+9*.42]);
-    put(k,sweep([[16.6,-6],[16.6,1],[15.4,1]],0,TAU,low?48:96),PALE,40);put(k,sweep(P,0,TAU,low?48:96),PALE,47);band(k,16.63,.1,.8,0,TAU,0);
+    put(k,sweep([[16.6,-6],[16.6,1],[15.4,1]],0,TAU,low?48:96),PALE,40);put(k,sweep(P,0,TAU,low?48:96),PALE,47);band(k,16.67,.1,.8,0,TAU,0);
     const top=.7+9*.42;glowRing(k,8.6,top+.03,low?48:96);
     for(let i=0;i<8;i++){const a=(i+.5)/8*TAU;k.at(S(a)*8.2,top,C(a)*8.2,a+PI,()=>{ // golden claws that hold the light
       k.add(new T.TubeGeometry(new T.CatmullRomCurve3([[0,-.3,-1.6],[0,1.8,-2.6],[0,5,-1.9],[0,8,.6],[0,9.2,3]].map(p=>new T.Vector3(...p))),low?12:24,.42,low?6:10),GOLD,0,null,43);k.sp(.55,0,9.3,3.1,GOLD,0,1,1,1,14)});
@@ -223,7 +223,7 @@ function*parts(low){
   for(const[R,w,tilt]of[[9.5,.5,[.25,.1]],[11.5,.6,[-.3,.35]],[13.8,.7,[.12,-.42]]]){
     open('ring',[0,30,0],16);out[out.length-1].spin=tilt;
     all(k=>{const n=low?64:128;
-      put(k,sweep([[R-.18,-w],[R+.18,-w],[R+.18,w],[R-.18,w],[R-.18,-w]],0,TAU,n),GOLD,43);put(k,sweep([[R+.2,-w*.8],[R+.2,w*.8]],0,TAU,n,{band:1}),GOLD,42);put(k,sweep([[R-.2,w*.8],[R-.2,-w*.8]],0,TAU,n,{band:1}),GOLD,42);
+      put(k,sweep([[R-.18,-w],[R+.18,-w],[R+.18,w],[R-.18,w],[R-.18,-w]],0,TAU,n),GOLD,43);put(k,sweep([[R+.25,-w*.8],[R+.25,w*.8]],0,TAU,n,{band:1}),GOLD,42);put(k,sweep([[R-.25,w*.8],[R-.25,-w*.8]],0,TAU,n,{band:1}),GOLD,42);
       for(let i=0;i<12;i++){const a=i/12*TAU;put(k,new T.OctahedronGeometry(w*.8),AQUA,46,S(a)*R,0,C(a)*R)}})
   }
   yield*flush();
@@ -245,7 +245,7 @@ function*parts(low){
         // solid, but for the doorway
         note((X,Y,Z)=>{const u=X*C(a)-Z*S(a),r=X*S(a)+Z*C(a);return Math.abs(u)<.5&&r>31&&r<39&&Y>2.2&&Y<8.6&&!(Math.abs(r-35)<1.5&&Y<7)},...span(a-.03,a+.03,30,40))
       }
-      for(const e of[a0+.05,a1-.05])k.at(S(e)*34.9,9.3,C(e)*34.9,e+(e==a0+.05?-PI/2:PI/2),()=>{put(k,archWall(5.8,5.9,.7,2.2,3.9,lo?4:10),STONE,40);win(k,0,.1,-.4,0,2.2,3.9,q+9)});
+      for(const e of[a0+.05,a1-.05])k.at(S(e)*34.9,9.3,C(e)*34.9,e+(e==a0+.05?-PI/2:PI/2),()=>{put(k,archWall(5.8,5.84,.7,2.2,3.9,lo?4:10),STONE,40);win(k,0,.1,-.4,0,2.2,3.9,q+9)});
       railing(k,38.8,10,a0+.02,a1-.02);railing(k,31.2,10,a0+.02,a1-.02);railing(k,37.9,15.85,a0+.07,a1-.07);railing(k,32,15.85,a0+.07,a1-.07)
     });
     // what stands in the long hall, and the ribs of its ceiling
@@ -273,7 +273,7 @@ function*parts(low){
   yield*both('inner quay',[0,3,0],43,k=>{
     const n=lo?48:120;
     put(k,sweep([[28,2.4],[28,-6]],0,TAU,n),PALE,40);put(k,sweep([[42,-6],[42,2.4]],0,TAU,n),PALE,40);put(k,ringTop(28,42,2.4,n),PALE,44);
-    band(k,42.03,1.2,.9,0,TAU,0);band(k,27.97,1.2,.9,0,TAU,1);ringFloor(28,42,2.4);
+    band(k,42.07,1.2,.9,0,TAU,0);band(k,27.93,1.2,.9,0,TAU,1);ringFloor(28,42,2.4);
     for(const R of[28.5,41.5])railing(k,R,2.4,0,TAU,a=>bridge(a,.18));
     for(const[r0,r1]of[[-1,16.6],[28,42]])note((X,Y,Z)=>{const r=Math.hypot(X,Z);return r>r0&&r<r1&&Y<(r0<0?.5:2.2)},-43,43,-43,43)
   });
@@ -303,7 +303,7 @@ function*parts(low){
   const gap=(a)=>STAIRS.some(([b,w,d])=>Math.abs(angle(a-b-d*(w+.028)))<.03);
   yield*both('quay',[0,3,0],63,k=>{
     const n=lo?60:150;
-    put(k,sweep([[54.5,2.4],[54.5,-6]],0,TAU,n),PALE,40);put(k,ringTop(54.5,63,2.4,n),PALE,44);band(k,54.47,1.2,.9,0,TAU,1);railing(k,55,2.4,0,TAU,a=>bridge(a,.12));
+    put(k,sweep([[54.5,2.4],[54.5,-6]],0,TAU,n),PALE,40);put(k,ringTop(54.5,63,2.4,n),PALE,44);band(k,54.42,1.2,.9,0,TAU,1);railing(k,55,2.4,0,TAU,a=>bridge(a,.12));
     ringFloor(54.5,62,2.4);
     note((X,Y,Z)=>{const r=Math.hypot(X,Z);return r>54.5&&r<64&&Y<2.2},-64,64,-64,64);
     for(let i=0;i<24;i++){const a=(i+.5)/24*TAU;lampPost(k,S(a)*55.9,2.4,C(a)*55.9)}

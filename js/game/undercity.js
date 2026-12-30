@@ -362,7 +362,12 @@ api.step=(dt,t)=>{
   if(was!=deep){
     dirtyShadow=true;
     keep=keepers();
-    told=false
+    told=false;
+    // across the whole city, stones that lie close together would blink with the nearest things as near as in a room
+    if(D.on||!deep&&cam.near==.16){
+      cam.near=deep?.16:.06;
+      cam.updateProjectionMatrix()
+    }
   }
   if(!deep){api.air=api.out=false;return}
   mood();
