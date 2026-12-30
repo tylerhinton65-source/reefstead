@@ -646,14 +646,20 @@ function octopus(hi){
   const k=new Kit,rad=[[-.16,.2],[-.02,.225],[.1,.225],[.2,.235],[.34,.3],[.54,.37],[.76,.355],[.94,.255],[1.05,.12],[1.09,.001]];
   const at=v=>{const s=v*(rad.length-1),i=Math.min(rad.length-2,Math.floor(s)),t=s-i,g=q=>rad[Math.max(0,Math.min(rad.length-1,q))];return[0,1].map(j=>.5*(2*g(i)[j]+(g(i+1)[j]-g(i-1)[j])*t+(2*g(i-1)[j]-5*g(i)[j]+4*g(i+1)[j]-g(i+2)[j])*t*t+(3*g(i)[j]-g(i-1)[j]-3*g(i+1)[j]+g(i+2)[j])*t*t*t))};
   const LIGHT=K('#fff4e6'),DARK=K('#8a7468'),PALE=K('#ffffff');
-  const lump=(a,y)=>nz(S(a)*3+y*4+20,C(a)*3+y*3+9);
+  const end=y=>1-sst(.8,1.08,y); // toward the end the pattern closes up, so it never runs together in a star
+  const lump=(a,y)=>nz(S(a)*3*end(y)+y*4+20,C(a)*3*end(y)+y*3+9);
   sheet(k,hi?44:20,hi?56:24,(u,v)=>{
     const a=u*TAU,[y,r0]=at(v),b=sst(.2,.5,y)*sst(1.12,.9,y);
     // soft folds and warts, a flatter back, and the body slumping backward
-    const wart=Math.pow(nz(S(a)*9+y*11+50,C(a)*9+y*9+3),5)*.075*sst(-.1,.1,y),r=Math.max(0,r0)*(1+.05*b*(lump(a,y)-.5)*2)+wart;
-    return[S(a)*r*(1+.06*b),y,C(a)*r-.62*Math.pow(Math.max(0,y-.1),1.5)]
+    const wart=Math.pow(nz(S(a)*9+y*11+50,C(a)*9+y*9+3),4)*.05*sst(-.1,.1,y)*sst(1.08,.9,y);
+    // the eyes sit on two hills that belong to the head
+    const hill=.05*Math.exp(-Math.pow((Math.abs(Math.atan2(S(a),C(a)))-.94)/.42,2)-Math.pow((y-.1)/.12,2));
+    const r=Math.max(0,r0)*(1+.05*b*(lump(a,y)-.5)*2)+wart+hill;
+    // it bends backward as a whole, so it stays round and full to the end
+    const w=Math.max(0,y-.1)*.95,h=y<.1?y:.1+S(w)/.95;
+    return[S(a)*r*(1+.06*b),h+C(a)*r*S(w),C(a)*r*C(w)-(1-C(w))/.95]
   },(u,v,x,y,z)=>{
-    const a=u*TAU,m=lump(a,y),f=nz(S(a)*8+y*9+50,C(a)*8+y*8+3),c=DARK.clone().lerp(LIGHT,sst(.25,.75,m*.6+f*.4));
+    const a=u*TAU,m=lump(a,y),f=nz(S(a)*8*end(y)+y*9+50,C(a)*8*end(y)+y*8+3),c=DARK.clone().lerp(LIGHT,sst(.25,.75,m*.6+f*.4));
     return c.lerp(PALE,.6*sst(.72,.9,f)).multiplyScalar(1-.18*sst(.0,-.14,y))
   },0);
   for(const s of[-1,1]){
