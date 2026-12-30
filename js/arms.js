@@ -47,14 +47,15 @@ function mk(k,o={}){[F,TH]=o.open?FLAT:FIST;const suit=o.suit||'#2b4650',trim=o.
     const bg=new T.BufferGeometry;bg.setAttribute('position',new T.Float32BufferAttribute(p.flat(),3));bg.setIndex(id);bg.computeVertexNormals();
     {const nr=bg.attributes.normal;cv.getPointAt(.5,pt);const i=(n/2|0)*m;q.set(...p[i]).sub(pt);if(q.x*nr.getX(i)+q.y*nr.getY(i)+q.z*nr.getZ(i)<0){for(let i=0;i<id.length;i+=3){const t=id[i+1];id[i+1]=id[i+2];id[i+2]=t}bg.setIndex(id);bg.computeVertexNormals()}}
     const map=new Map;p.forEach((v,i)=>map.set(new Float32Array(v).join(),cc[i]));if(o.part!='trim')k.add(bg,(x,y,z)=>map.get([x,y,z].join())||c0,0,null,0);
-    // cuff, strap and buckle where glove meets sleeve
+    // cuff, strap and buckle where glove meets sleeve. out: how much thicker the arm is than the one here
+    const out=o.out||0;
     const at=(t,f)=>{cv.getPointAt(t,pt);const tg=cv.getTangentAt(t),qn=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),tg);f(new T.Matrix4().compose(pt,qn,new T.Vector3(1,1,1)))};
     if(!o.bare)at(.012,M=>{k.add(new T.TorusGeometry(.0325,.0052,12,44),'#10181b',0,M);k.add(new T.CylinderGeometry(.0362,.0372,.021,44,1,true).rotateX(PI/2),glove,0,M.clone().multiply(k.m(0,0,.012)),0);k.add(new T.TorusGeometry(.0368,.0022,8,44),trim,0,M.clone().multiply(k.m(0,0,.0225)))});
-    if(!o.bare)at(.075,M=>{k.add(new T.BoxGeometry(.017,.005,.019),'#aebfc4',0,M.clone().multiply(new T.Matrix4().makeRotationZ(s*.9)).multiply(k.m(0,.0405,0)),2)});
+    if(!o.bare)at(.075,M=>{k.add(new T.BoxGeometry(.017,.005,.019),'#aebfc4',0,M.clone().multiply(new T.Matrix4().makeRotationZ(s*.9)).multiply(k.m(0,.0405+out*.5,0)),2)});
     if(s<0){ // wrist computer: depth, air and heading at a glance
-      at(.158,M=>{const Q=M.clone().multiply(new T.Matrix4().makeRotationZ(.28));const at2=(x,y,z)=>Q.clone().multiply(k.m(x,y,z));k.add(new T.CylinderGeometry(.031,.034,.013,40),'#1b262b',0,at2(0,.0455,0));k.add(new T.TorusGeometry(.0295,.0032,10,48).rotateX(PI/2),'#aebfc4',0,at2(0,.052,0),2);k.add(new T.CylinderGeometry(.0275,.0275,.002,40),'#04262c',0,at2(0,.052,0));
+      at(.158,M=>{const Q=M.clone().multiply(new T.Matrix4().makeRotationZ(.28));const at2=(x,y,z)=>Q.clone().multiply(k.m(x,y+out,z));k.add(new T.CylinderGeometry(.031,.034,.013,40),'#1b262b',0,at2(0,.0455,0));k.add(new T.TorusGeometry(.0295,.0032,10,48).rotateX(PI/2),'#aebfc4',0,at2(0,.052,0),2);k.add(new T.CylinderGeometry(.0275,.0275,.002,40),'#04262c',0,at2(0,.052,0));
         for(let i=0;i<24;i++){const a=i/24*TAU,f=i%6==0;if(i>16&&i<23)continue;k.add(new T.BoxGeometry(f?.0022:.0012,.0008,f?.005:.003),'#38ecd8',1,at2(S(a)*.0232,.0534,C(a)*.0232).multiply(new T.Matrix4().makeRotationY(a)))}k.add(new T.BoxGeometry(.02,.0008,.0042),'#eafffb',.95,at2(0,.0534,.004));k.add(new T.BoxGeometry(.013,.0008,.003),'#38ecd8',1,at2(-.0035,.0534,-.004));k.add(new T.BoxGeometry(.008,.0008,.003),'#f8653c',1,at2(-.006,.0534,-.0095));for(const e of[-1,1])k.add(new T.CylinderGeometry(.0035,.0035,.006,12).rotateZ(PI/2),trim,0,at2(e*.034,.0455,.006))})}
-    else if(!o.bare)at(.235,M=>{for(let i=0;i<3;i++)k.add(new T.BoxGeometry(.02,.0016,.0055),'#e9f3f1',.12,M.clone().multiply(new T.Matrix4().makeRotationZ(.1)).multiply(k.m(0,.0485-i*.0004,-.008+i*.011)),0)})}}
+    else if(!o.bare)at(.235,M=>{for(let i=0;i<3;i++)k.add(new T.BoxGeometry(.02,.0016,.0055),'#e9f3f1',.12,M.clone().multiply(new T.Matrix4().makeRotationZ(.1)).multiply(k.m(0,.0485+out*1.6-i*.0004,-.008+i*.011)),0)})}}
 const WRIST=[.291,.099,-.256];
 /* Curling the fingers moves the corners themselves, so it needs no new effect. Each corner turns around the joints of
    its own finger: the tip first, then the middle, then the knuckle. curl(c,lag): c is about 0 (straight) to 1 (closed). */

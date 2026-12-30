@@ -69,10 +69,10 @@ function swimmer(s){
 }
 const left=swimmer(1),bare=swimmer(-1); // bare: the right one with nothing in it
 /* ---- the hands you really see (js/handkit.js) ---- They come a moment after the game starts; until then, and with HANDKIT.off, it is the ones above.
-   What is on them follows what you wear: LOOK 0 bare arms, 1 the wetsuit, 2 the thick one, 3 the suit of games without the survival rules */
+   What is on them follows what you wear: LOOK 0 a swim shirt, 1 the wetsuit, 2 the thick one, 3 the suit of games without the survival rules */
 const BIG=1.3,FLIP=new T.Quaternion(0,0,1,0),HERE=new T.Vector3;
 const LOOK=[
-  null,
+  {suit:'#7fa3b8',under:'#5d8198',line:'#e6eeee',skin:1}, // a loose swim shirt, and nothing on your hands (Tyler, Dec 30 2026: "he can still have sleeves in the water")
   {suit:WARMKIT.SUITS.suit1.c,under:WARMKIT.SUITS.suit1.arm,line:WARMKIT.SUITS.suit1.line,glove:'#2b3f49'},
   {suit:WARMKIT.SUITS.suit2.arm,under:WARMKIT.SUITS.suit2.c,line:WARMKIT.SUITS.suit2.line,glove:'#27323a',thick:1},
   {suit:'#2f4d58',under:'#1f343d',line:'#f8653c',glove:'#34474f'}
@@ -84,42 +84,50 @@ const line=s=>ARMS.LINE.map(p=>new T.Vector3((p[0]-W[0])*s,p[1]-W[1],p[2]-W[2]))
 const bump=(a,b,x)=>Math.exp(-((x-a)**2)/(b*b));
 const roll=a=>new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),a).multiply(FLIP),FIST=roll(PI/2-.08),HALF=roll(PI/5);
 /* Where the hand goes to hold a tool by its handle, from the tool's own middle: the middle of the handle, less how far the closed fist is from the wrist */
-const HANDLE=[0,-.108,-.064],REACH=[.008,.0,.085];
+const HANDLE=[0,-.108,-.064],REACH=[.002,.0,.085];
+const HEM=.042; // where the swim shirt ends, just above the wrist
 const EL=.72; // about where the elbow is on that line
 function limb(s,hold,look){
   const o=new T.Group,own=new T.Group,q=LOOK[look],P=line(s);
   o.add(own);
   if(hold=='bar')own.position.set(0,.014,-.018); // so the bar lies across the palm, under the knuckles
   // narrow at the wrist, thick below the elbow
-  const thick=t=>mix(.0335,.044,HANDKIT.ss(.02,.25,t))+.0105*bump(.4,.2,t)+.003*bump(EL,.06,t)+.012*HANDKIT.ss(EL,1,t);
-  const fat=!q?0:q.thick?.0065:.0025;
+  // (Tyler, Dec 30 2026: "his arms are a little skinny")
+  const thick=t=>mix(.0345,.0535,HANDKIT.ss(.01,.25,t))+.0125*bump(.38,.2,t)+.003*bump(EL,.06,t)+.014*HANDKIT.ss(EL,1,t);
+  const fat=q.skin?.0045:q.thick?.0065:.0025;
+  const c=[q.suit,q.under,q.line,q.glove||q.suit].map(k=>new T.Color(k)),dark=new T.Color('#12191d');
   let h;
-  if(!q)h=HANDKIT.mk(s,{size:BIG,arm:{pts:P.map(p=>new T.Vector3(-p.x,-p.y,p.z)),wide:(t,a)=>thick(t)*.94*(1+.1*Math.cos(a*2)*(1-HANDKIT.ss(.05,.4,t)))}});
-  else{
-    const c=[q.suit,q.under,q.line,q.glove].map(k=>new T.Color(k)),dark=new T.Color('#12191d');
-    // the glove goes on for a hand's breadth inside the sleeve
-    h=HANDKIT.mk(s,{size:BIG*(q.thick?1.07:1.02),glove:true,arm:{rings:9,pts:P.slice(0,2).map(p=>new T.Vector3(-p.x,-p.y,p.z)),wide:()=>.031},tint:(k,p)=>{
-      k.copy(c[3]).multiplyScalar(2);
-      if(p.y>.004)k.lerp(dark,.55*HANDKIT.ss(.004,.012,p.y));
-    }});
-    own.add(HANDKIT.sleeve({pts:P,rings:150,round:44,
-      wide:(t,a)=>{
-        let r=thick(t)+fat;
-        // creases where it bends, and a soft ring for every quilted part
-        const w=bump(.09,.05,t)*.0011+bump(EL,.1,t)*.0034;
-        r+=w*(Math.pow(.5+.5*Math.sin(t*330+Math.sin(a*2+1)*1.5+Math.sin(a*3)*.7),2)-.4);
-        if(q.thick)r+=.0062*(Math.pow(Math.abs(Math.sin(t*PI*17)),.55)-.6);
-        return r
-      },
-      tint:(k,t,a)=>{
-        // a lighter outside, a darker inside, and a line between the two
-        const x=Math.cos(a)*s,e=Math.abs(x-.32);
-        k.copy(x>.32?c[0]:c[1]).multiplyScalar(1.7);
-        if(e<.07)k.copy(c[2]);
-        if(t>.3&&t<.335||t>.345&&t<.353)k.copy(c[2]);
-        if(q.thick&&Math.abs(Math.sin(t*PI*17))<.09)k.multiplyScalar(.6)
-      }}))
-  }
+  // the skin ends just inside the sleeve, and gets narrower there: it turns with the hand and must not poke through
+  if(q.skin)h=HANDKIT.mk(s,{size:BIG,arm:{
+    rings:12,
+    pts:[P[0],P[1],P[1].clone().lerp(P[2],.3)].map(p=>new T.Vector3(-p.x,-p.y,p.z)),
+    wide:(t,a)=>thick(t*.07)*(.94-.22*HANDKIT.ss(.5,.9,t))*(1+.1*Math.cos(a*2)*(1-t))
+  }});
+  // a glove goes on for a hand's breadth
+  else h=HANDKIT.mk(s,{size:BIG*(q.thick?1.07:1.02),glove:true,arm:{rings:9,pts:P.slice(0,2).map(p=>new T.Vector3(-p.x,-p.y,p.z)),wide:()=>.031},tint:(k,p)=>{
+    k.copy(c[3]).multiplyScalar(2);
+    if(p.y>.004)k.lerp(dark,.55*HANDKIT.ss(.004,.012,p.y));
+  }});
+  own.add(HANDKIT.sleeve({pts:P,from:q.skin?HEM:0,rings:150,round:44,
+    wide:(t,a)=>{
+      let r=thick(t)+fat;
+      // creases where it bends, and a soft ring for every quilted part
+      const w=bump(.09,.05,t)*.0011+bump(EL,.1,t)*.0034;
+      r+=w*(Math.pow(.5+.5*Math.sin(t*330+Math.sin(a*2+1)*1.5+Math.sin(a*3)*.7),2)-.4);
+      // the shirt is loose: soft folds, and a hem
+      if(q.skin)r+=.0022*Math.sin(t*46+Math.sin(a+t*9)*2.2)*HANDKIT.ss(.06,.14,t)+.0016*(1-HANDKIT.ss(HEM+.008,HEM+.011,t))-.004*(1-HANDKIT.ss(HEM,HEM+.002,t));
+      if(q.thick)r+=.0062*(Math.pow(Math.abs(Math.sin(t*PI*17)),.55)-.6);
+      return r
+    },
+    tint:(k,t,a)=>{
+      // a lighter outside, a darker inside, and a line between the two
+      const x=Math.cos(a)*s,e=Math.abs(x-.32);
+      k.copy(x>.32?c[0]:c[1]).multiplyScalar(1.7);
+      if(e<.07)k.copy(c[2]);
+      if(!q.skin&&(t>.3&&t<.335||t>.345&&t<.353))k.copy(c[2]);
+      if(q.skin&&t>HEM+.008&&t<HEM+.0105)k.multiplyScalar(.6);
+      if(q.thick&&Math.abs(Math.sin(t*PI*17))<.09)k.multiplyScalar(.6)
+    }}))
   const put=(k,to)=>{
     if(!k.cur.p.length)return;
     const m=new T.Mesh(k.geo(),mHull);
@@ -128,16 +136,16 @@ function limb(s,hold,look){
     to.add(m)
   };
   let k=new Kit;
-  ARMS.mk(k,{side:s,part:'trim',bare:!q,...q&&{suit:q.suit,trim:q.line,glove:q.glove}});
+  ARMS.mk(k,{side:s,part:'trim',bare:q.skin,out:.0035+fat,...!q.skin&&{suit:q.suit,trim:q.line,glove:q.glove}});
   put(k,own);
   // the strap of the wrist computer
   if(s<0)own.add(HANDKIT.sleeve({pts:P,from:.082,to:.12,rings:10,round:40,
-    wide:(t,a)=>thick(t)*(q?1:.96)+(q?fat+(q.thick?.004:.002):.0014)+.0022*Math.sin((t-.082)/.038*PI)**.35,
+    wide:(t,a)=>thick(t)+fat+(q.thick?.004:q.skin?.0035:.002)+.0022*Math.sin((t-.082)/.038*PI)**.35,
     tint:(c,t)=>c.set('#1c272c').multiplyScalar(Math.abs(t-.101)<.004?2.6:1.5)}));
   if(hold=='bar'){
     k=new Kit;
     k.cap(.0165,.112,s*.283,.078,-.155,'#161d20',0,0,0,PI/2);
-    k.cy(.0215,.0215,.01,s*.352,.078,-.155,q?q.line:'#f8653c',0,24,0,0,PI/2);
+    k.cy(.0215,.0215,.01,s*.352,.078,-.155,q.skin?'#f8653c':q.line,0,24,0,0,PI/2);
     k.cy(.0235,.0235,.012,s*.222,.078,-.155,'#aebfc4',0,24,0,0,PI/2);
     put(k,o)
   }
