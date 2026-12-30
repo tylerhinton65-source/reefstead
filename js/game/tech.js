@@ -18,8 +18,8 @@ const SOCIETY='the Lost Cities Society',HANDIN=()=>SHIP.b?'your boat':bench();
 // Each landmark gives a better ride to the next one. The order here is the order the game leads you in
 const PACKS={
   galleon:{l:'the galleon',on:'the Magpie',opens:['tadpole','quay','silker','lift','round','solarbig','batbig','bigdome','juke','snack1','snack7','popc','cposter','pframe','borne','rugstar'],
-    words:'the Tadpole, a small sub, with a dock to build it in, a silk harvester, whose silk a cargo drone brings to that dock, your first tower, elevators, a large solar array, battery banks, the big farm dome, '+
-      'and small comforts like a jukebox, snack bars and movie posters',
+    get words(){return'the Tadpole, a small sub, with a dock to build it in, a silk harvester, whose silk a cargo drone brings to that dock, your first tower, elevators, a large solar array, battery banks, '+(G.craft?'':'the big farm dome, ')+
+      'and small comforts like a jukebox, snack bars and movie posters'},
     near:75,say:'parts',sign:'Galleon',
     way:'When you like: there is more of that glow in the galleon'},
   wreck:{l:'the sunken aircraft carrier',on:'the Cold Comfort',opens:['minnow','stop','geo','bar','gym','mwhale','barc','bar1','bar3','bar7','tread','dumb','pbag','reels','pwall'],
@@ -81,7 +81,8 @@ const count=l=>finds(l).filter(q=>q.got).length;
 const all=l=>finds(l).every(q=>q.got);
 const opened=l=>LOOT.made.has('pack-'+l);
 const MAIN=Object.keys(PACKS).filter(l=>!PACKS[l].side);
-const packOf=id=>G.tree==1&&!FIRST.includes(id)?undefined:Object.keys(PACKS).find(l=>PACKS[l].opens.includes(id))||
+// with the survival rules only the sun makes power at first. The turbine comes with the first pack (Tyler, Dec 29 2026)
+const packOf=id=>G.craft&&id=='turbine'?'galleon':G.tree==1&&!FIRST.includes(id)?undefined:Object.keys(PACKS).find(l=>PACKS[l].opens.includes(id))||
   (FUN(id)?'wreck':undefined); // something new for the fun rooms that nobody gave a place yet
 const ready=()=>tree()?Object.keys(PACKS).find(l=>all(l)&&!opened(l)):undefined;
 const bench=()=>GEAR.benchAt();
@@ -201,6 +202,7 @@ box.hidden=true;
 box.setAttribute('role','dialog');
 box.setAttribute('aria-label','Ancient tech');
 document.body.append(box);
+const wordsOf=l=>(l=='galleon'&&G.craft?'current turbines, which make power day and night, ':'')+PACKS[l].words;
 let L=[]; // the packs that just opened
 function draw(){
   const card=el('div','metal'),head=el('div','plate'),body=el('div','body'),end=el('div','end'),go=el('button','go','Good to know'),
@@ -209,7 +211,7 @@ function draw(){
   go.onclick=()=>toggle(false);
   end.append(go);
   body.append(el('p','',`${PACKS[l].dear||`Our scientists have your ${many(l)} ${PARTS[l].more}, and they can hardly sit still.`} As promised, here are the plans. `+
-    `You can now build ${L.map(l=>PACKS[l].words).join(', ')}.`));
+    `You can now build ${L.map(wordsOf).join(', ')}.`));
   // a side pack is no news about the next landmark
   if(main&&target())body.append(el('p','',litOf(target())));
   else if(main&&MAIN.every(opened))body.append(el('p','','That was the last of the lost cities we know of. The rest of the sea is yours. Do write.'));

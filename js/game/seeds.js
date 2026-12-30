@@ -8,21 +8,22 @@
      nobody can get stuck.
    Dev mode and the sandbox have as many as they like. Saved as `sd`; a game without it gets a full pouch. */
 const SEEDS=(()=>{
-const KINDS=[...FARMING.PLANTS,FARMING.TREE],START={corn:10,wheat:10,tomato:10,orange:2},BACK={orange:1},TWO=2,MOST=60,FEW=5;
+const ALL=FARMING.ALL,START={corn:10,wheat:10,tomato:10,orange:2,apple:2},BACK={orange:1,apple:1},TWO=2,MOST=60,FEW=5;
+const kinds=()=>[...FARMING.plants(),...FARMING.trees()],isTree=c=>!!CROPS[c]&&!!CROPS[c].tree;
 const EVERY=.13,WAIT=.3; // seconds between two while you hold the key, and before it starts to repeat
-let bag={},on=false,kind='',at=null,mode='',next=0,held=false,swept=false,sum=null,quiet=0,drop=0;
+let bag={},on=false,kind='',fruit='',at=null,mode='',next=0,held=false,swept=false,sum=null,quiet=0,drop=0;
 const free=()=>!G.story||G.dev;
 const left=c=>free()?MOST:bag[c]||0;
 const growing=c=>base.it.some(q=>q.s&&q.s.some(s=>s&&s[0]==c));
-function add(c,n){if(KINDS.includes(c))bag[c]=Math.min(MOST,(bag[c]||0)+n)}
+function add(c,n){if(ALL.includes(c))bag[c]=Math.min(MOST,(bag[c]||0)+n)}
 function start(){
   if(on)return;
   on=true;
-  for(const c of KINDS)add(c,START[c])
+  for(const c of kinds())add(c,START[c])
 }
 // the last one of a kind is gone and nothing of it grows: some were at the bottom of the pouch
 function few(){
-  for(const c of KINDS)if(!left(c)&&!growing(c))add(c,c==FARMING.TREE?1:FEW)
+  for(const c of kinds())if(!left(c)&&!growing(c))add(c,isTree(c)?1:FEW)
 }
 
 /* ---- which place in a plot you look at ---- */
@@ -38,7 +39,12 @@ function miss(q,i){
   }
   return best
 }
-const chosen=q=>ITEMS[q.t].tree?FARMING.TREE:kind&&kind!=FARMING.TREE?kind:'';
+// with one kind of tree there is nothing to choose
+const chosen=q=>{
+  const L=FARMING.kinds(q);
+  if(ITEMS[q.t].tree)return L.length<2?L[0]:L.includes(fruit)?fruit:'';
+  return L.includes(kind)?kind:''
+};
 // what can be done at place i: pick, plant, or nothing
 const can=(q,i)=>FARMING.ripe(q.s[i])?'pick':q.s[i]?'':'plant';
 /* The closest place where there is something to do, even if you only look at the side of the plot. `only`: just this kind of thing.
@@ -60,8 +66,8 @@ function verb(q){
   if(a.w=='pick')return'Pick '+FARMING.name(q.s[a.i][0]);
   const c=chosen(q);
   if(!c)return'Choose seeds';
-  if(!left(c))return ITEMS[q.t].tree?'':'Choose other seeds';
-  return c==FARMING.TREE?'Plant an orange seed':'Plant '+FARMING.name(c)+(free()?'':` (${left(c)} left)`)
+  if(!left(c))return ITEMS[q.t].tree&&FARMING.kinds(q).length<2?'':'Choose other seeds';
+  return isTree(c)?`Plant an ${c} seed`:'Plant '+FARMING.name(c)+(free()?'':` (${left(c)} left)`)
 }
 const word=q=>{const a=q.s&&aim(q);return a?FARMING.word(q,a.i):''};
 
@@ -94,7 +100,7 @@ function act(q){
   if(a.w=='plant'){
     const c=chosen(q);
     if(!c||!left(c)){
-      if(ITEMS[q.t].tree)return say('You have no orange seeds. Pick a ripe orange to get one.'),false;
+      if(ITEMS[q.t].tree&&FARMING.kinds(q).length<2)return say('You have no orange seeds. Pick a ripe orange to get one.'),false;
       few();
       PLANTER.open(q);
       return true
@@ -139,7 +145,7 @@ const ring=mesh(k=>{
   for(let i=0;i<4;i++){const a=i*Math.PI/2+.785;k.sp(.014,Math.sin(a)*.13,0,Math.cos(a)*.13,'#fff3cf',1,1,.7,1,8)}
 });
 scene.add(ring);
-const falls=Object.fromEntries(KINDS.map(c=>[c,null]));
+const falls=Object.fromEntries(ALL.map(c=>[c,null]));
 let fell=null;
 function fall(q,i,c){
   const m=falls[c]||(falls[c]=mesh(k=>{for(let j=0;j<5;j++)k.sp(.013,hash(j,1)*.07-.035,hash(j,2)*.12,hash(j,3)*.07-.035,PLOTS.GRAIN[c],0,1,.7,1.3,8,j,j*2)}));
@@ -152,7 +158,7 @@ function fall(q,i,c){
 const hand={};
 let tip=0;
 function pouch(){
-  const c=kind||'corn',out=TOOLBAR.held=='seeds'&&!TOOLBAR.out()&&D.on;
+  const c=kind||'wheat',out=TOOLBAR.held=='seeds'&&!TOOLBAR.out()&&D.on;
   for(const k in hand)hand[k].visible=out&&k==c;
   if(!out)return;
   if(!hand[c]){
@@ -217,19 +223,21 @@ for(const n of['pointerup','pointercancel','pointerleave'])$('act').addEventList
 $('act').addEventListener('click',e=>{if(swept){swept=false;e.stopImmediatePropagation()}},true);
 
 /* ---- saves ---- */
-const dump=()=>on?{sd:{...Object.fromEntries(KINDS.filter(c=>bag[c]).map(c=>[c,bag[c]])),...(kind?{k:kind}:{})}}:{};
+const dump=()=>on?{sd:{...Object.fromEntries(ALL.filter(c=>bag[c]).map(c=>[c,bag[c]])),...(kind?{k:kind}:{}),...(fruit?{f:fruit}:{})}}:{};
 function load(s){
   const o=s.sd;
   bag={};
   on=false;
   at=sum=null;
-  mode=kind='';
+  mode=kind=fruit='';
   if(o){
     on=true;
-    for(const c of KINDS)bag[c]=clamp(Math.floor(+o[c]||0),0,MOST);
-    kind=KINDS.includes(o.k)?o.k:''
+    for(const c of ALL)bag[c]=clamp(Math.floor(+o[c]||0),0,MOST);
+    kind=ALL.includes(o.k)?o.k:'';
+    fruit=ALL.includes(o.f)?o.f:''
   }else if(s.story&&(s.kit||base.m.length))start()
 }
-return{KINDS,START,left,add,start,few,aim,verb,word,act,press,release,step,dump,load,
-  choose(c){kind=c},get kind(){return kind},get on(){return on},get bag(){return bag},get at(){return at}}
+return{get KINDS(){return kinds()},START,left,add,start,few,aim,verb,word,act,press,release,step,dump,load,
+  // the plot's plant and the tub's tree are remembered on their own
+  choose(c){if(isTree(c)&&FARMING.trees().length>1)fruit=c;else kind=c},get kind(){return kind},get on(){return on},get bag(){return bag},get at(){return at}}
 })();
