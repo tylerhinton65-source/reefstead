@@ -160,7 +160,7 @@ spire:{name:'Command Spire',r:9,h:44,pow:40,air:40,one:1,txt:'The heart of the c
   k.pano(3.6,4.4,29.9,1.7,14);k.la([[3.6,30.7],[4,30.8],[4,31.1],[2,32],[.9,33.6],[.5,36]],0,0,0,HUL);k.cy(.12,.3,8,0,38,0,GRY,0,10);
   k.fine(()=>{for(let i=0;i<3;i++)k.to(.5+.12*i,.04,0,36.4+i*1.5,0,GRY,0);for(const a of[.4,2.5,4.6])k.st([S(a)*2.4,31.8,C(a)*2.4],[0,38,0],.03);k.vent(5.4,28.75,1.5,1,1.2);k.vent(-5.2,28.75,-1.6,1,-1.8)});k.dish(4.6,28.6,-3.6,1.3,2.2);k.lamp(0,42.2,0,RED,9);k.lamp(0,31.6,2.6,TEA,4);
   for(let i=0;i<3;i++){const a=i/3*TAU+PI/3;k.at(S(a)*8.6,5.1,C(a)*8.6,a,()=>{k.cy(1.15,1.15,2.4,0,0,0,HUL,0,24,PI/2);k.to(1.18,.13,0,0,1.1,COR,0,0);k.to(1.18,.08,0,0,-.2,STL,0,0);k.round(.8,0,0,1.24,0);k.lamp(0,1.45,.9,AMB,3.2)})}
-  for(let i=0;i<5;i++)k.man(S(i*1.3+.2)*7.4,6.32,C(i*1.3+.2)*7.4,i*1.3+(i%2?PI:.4),[COR,YEL,TEA,PNK,CRM][i]);k.sign('OCEANOVA',5,0,7.65,5.6,0,TEA)},
+  for(let i=0;i<5;i++)k.man(S(i*1.3+.2)*7.4,6.32,C(i*1.3+.2)*7.4,i*1.3+(i%2?PI:.4),[COR,YEL,TEA,PNK,CRM][i]);k.sign(GAMENAME.toUpperCase(),5,0,7.65,5.6,0,TEA)},
   dyn:[{at:[0,31.8,0],mk(k){for(const s of[-1,1]){k.st([0,.6,0],[s*2.300,.6,0],.05);k.bx(.9,.5,.06,s*2.300,.6,0,PET)}},an:(o,t)=>o.rotation.y=t*.8},
    {at:[3.95,0,2.28],mk(k){k.cap(.55,.9,0,0,0,HUL);k.round(.42,.0,.1,.55,PI/3);k.lamp(0,1.1,0,AMB,2.4)},an:(o,t)=>{const u=.5-.5*C(t*.22),y=9.5+u*13;o.position.y=y;const r=y<13?mix(3.95,3.6,(y-9.5)/3.5):3.45;o.position.x=r*S(PI/6+PI/3-.3);o.position.z=r*C(PI/6+PI/3-.3)}}]},
 

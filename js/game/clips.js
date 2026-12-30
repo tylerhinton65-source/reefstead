@@ -821,7 +821,7 @@ async function take(L,name='clips',to={}){
     if(!m.length){c.enc.close();return}
     m.at(-1)[2]=c.n;
     const b=await c.done(m);
-    SHOTS.save(b,`Oceanova - ${name}${files++||!last?' part '+files:''}.mkv`)
+    SHOTS.save(b,`${GAMENAME} - ${name}${files++||!last?' part '+files:''}.mkv`)
   };
   const cam9={
     wide:to.wide||W,

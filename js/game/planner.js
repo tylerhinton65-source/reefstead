@@ -211,7 +211,7 @@ function checks(){
 /* ---- the way out and back in ---- */
 function words(){
   const N=nameOf,L=[],n=id=>`${N(id)} [${id}]`,M=moved(),links=plan.links.filter(w=>w.every(thing)),S=id=>shown().filter(q=>plan.at[q]==id);
-  L.push('OCEANOVA TECH TREE, '+new Date().toLocaleString('sv').slice(0,16),`${M.length} pieces moved, ${links.length} lines, ${Object.keys(plan.ideas).length} new ideas`);
+  L.push(`${GAMENAME.toUpperCase()} TECH TREE, `+new Date().toLocaleString('sv').slice(0,16),`${M.length} pieces moved, ${links.length} lines, ${Object.keys(plan.ideas).length} new ideas`);
   if(M.length)L.push('','MOVED, COMPARED TO THE GAME TODAY',...M.map(id=>`- ${n(id)}: from ${layerName(ALL.get(id).at)} to ${layerName(plan.at[id])}`));
   if(links.length)L.push('','LINES (the first one is needed for the second)',...links.map(w=>`- ${n(w[0])} > ${n(w[1])}`));
   const T=shown().filter(id=>plan.notes[id]);
@@ -247,7 +247,7 @@ async function copy(){
 function toFile(){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([words()],{type:'text/plain'}));
-  a.download=`Oceanova tech tree ${new Date().toLocaleString('sv').slice(0,16).replace(':','.')}.txt`;
+  a.download=`${GAMENAME} tech tree ${new Date().toLocaleString('sv').slice(0,16).replace(':','.')}.txt`;
   document.body.append(a);
   a.click();
   a.remove();
