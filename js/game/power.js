@@ -506,6 +506,14 @@ function dim(){
   const m=h.own.find(q=>base.m.includes(q));
   return[`${h.name} has no power${m?LEAKS.way(m.i*CE,m.k*CE):''}. Put ${what} beside it.`,50]
 }
+/* Once the guide is done nothing asked for power before a night any more, and a town that grows had its heaters off nearly every night (the
+   scripted player, Dec 30 2026). So with the survival rules the goal line asks in the afternoon, like the guide does (`evening` in guide.js) */
+function dusk(cost){
+  if(!G.craft||GUIDE.at||city.time<.42||city.time>.68)return null;
+  if(!grids.some(g=>g.rooms&&g.on&&g.own.some(q=>q.t=='heater')&&nightLack(g)>0))return null;
+  const t=TECH.no('turbine')?'battery':'turbine',c=cost(t);
+  return short(t)?c:[t=='turbine'?'Build a current turbine before dark, or the heaters go off':'Build a battery before dark, or the heaters go off',c[1]]
+}
 function goal(cost){
   const has=t=>city.b.filter(b=>b.t==t).length;
   if(!base.m.length)return cost(ROUND.first());
@@ -538,5 +546,5 @@ const MEAN=7.6/14;
 const mean=g=>g.old+g.gen.reduce((a,b)=>a+(SUN[b.t]?SUN[b.t]*MEAN:makes(b.t,b.x,b.z)),0);
 // kWh a base will be short of in one night, with its batteries full
 const nightLack=g=>(g.use-g.old-g.gen.reduce((a,b)=>a+(SUN[b.t]?0:makes(b.t,b.x,b.z)),0))*NIGHT-holds(g.bat);
-return{pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,mean,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,dusk,mean,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();
