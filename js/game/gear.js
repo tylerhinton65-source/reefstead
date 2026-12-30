@@ -133,7 +133,7 @@ function add(n){
 const worn=()=>LIST.filter(q=>q.id!='builder'&&fits(q)&&(S.made.has(q.id)||q.id=='light'&&has('light'))&&!(q.up&&q.up!='tank'&&LOOT.made.has(q.up))).map(q=>({id:q.id,name:q.n,txt:q.txt,pic:picOf(q.pic)}));
 // how warm your wetsuit is: 0 without one
 const warm=()=>LIST.reduce((v,q)=>q.warm&&fits(q)&&S.made.has(q.id)&&!WEAR.off(q.id)?Math.max(v,q.warm):v,0);
-const firstAir=()=>fresh()&&!G.craft?START:AIR; // the survival rules give the big tank from the start: the cold sends you home, not your air (Tyler, Dec 29 2026)
+const firstAir=()=>fresh()&&!G.craft&&!G.crafted?START:AIR; // the survival rules give the big tank from the start: the cold sends you home, not your air (Tyler, Dec 29 2026)
 // how strong the light on you is. Without a flashlight there is only the glow of the multitool
 const lamp=()=>has('light')&&!WEAR.off('light')||LOOT.made.has('lamp')?1:.25;
 
@@ -326,7 +326,8 @@ const dumpG=()=>G.fh||S.made.size||S.kelp?{gr:{m:[...S.made],k:S.kelp},...(G.fh?
 function loadG(s){
   torchOn=null;
   G.fh=s.fh||0;
-  S.made=new Set((s.gr&&s.gr.m||[]).filter(by));
+  // whatever the rules are now: what the other rules made waits in the save until they are back
+  S.made=new Set((s.gr&&s.gr.m||[]).filter(id=>LIST.some(q=>q.id==id)));
   S.kelp=s.gr&&s.gr.k||0;
   if(plants)for(const o of plants)o.back=0;
   box.hidden=true

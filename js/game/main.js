@@ -37,6 +37,7 @@ function load(s){
   restTune();
   G.story=!!s.story;
   G.out=0;
+  G.crafted=!!s.cr; // began with them, whatever the switch says
   G.craft=CRAFT.of(s); // the new survival rules (warm.js), before anything asks about them
   POWER.pace();
   $('fade').style.opacity=0;

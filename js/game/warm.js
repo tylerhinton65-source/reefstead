@@ -6,7 +6,7 @@
                 address. 'off': the way back (Tyler, Dec 29 2026: "make sure we can go back"). Then every game plays by the old rules,
                 also those that began with the new ones; their mark stays in the save, so 'on' brings the new rules back to them.
                 G.craft says how a game plays. It is saved as `cr` and set at the top of load(). Ask that, never CRAFT.mode.
-   CRAFT.day    how many seconds one day takes: 20 minutes, or 7 in older games. Power, batteries and nights follow it (power.js)
+   CRAFT.day    how many seconds one day takes: 30 minutes, 15 of them light, or 7 in older games. Power, batteries and nights follow it (power.js)
    How cold a place is: level(p) gives 0 warm, 1 cool, 2 cold. Night adds NIGHT, close to home only NIGHTHOME. What your wetsuit can take
    (GEAR.warm, 0 to 2) is subtracted. What is left over is how fast you lose warmth.
      warm: the home reef, the way to the Greedy Magpie, Ember Ridge, the caves.  cool: the tall kelp, the sea round the carrier
@@ -21,12 +21,12 @@ const CRAFT={
   mode:'soon',
   get on(){return CRAFT.mode=='on'||CRAFT.mode=='soon'&&/[?&]craft\b/.test(location.search)},
   of:s=>CRAFT.mode=='off'?0:s.cr||0, // the rules for a saved game
-  get day(){return G.craft?1200:420}
+  get day(){return G.craft?1800:420}
 };
 const WARM=(()=>{
 const TUNE={
   lose:180,       // seconds from full to empty in water one step too cold. Two steps: half of it
-  night:1.5,      // steps colder at night, far from home
+  night:1.9,      // steps colder at night, far from home
   nighthome:.5,   // and within `near` metres of home
   near:45,
   heat:20,        // seconds from empty to full in a warm place: your boat, a heated base, a camp
@@ -48,7 +48,7 @@ const TUNE={
   most:3,         // bandages you carry
   kelp:2,         // lengths of kelp for each
   wake:.5,        // health and warmth when you wake up after a blackout
-  rest:600,       // seconds you are rested after a good night, about until evening
+  rest:900,       // seconds you are rested after a good night, about until evening
   fresh:1.08,     // and how much quicker you swim
   hungry:.15,     // what a night takes from food and water, never below `breakfast`
   breakfast:.3
