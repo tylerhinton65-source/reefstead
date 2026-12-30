@@ -16,7 +16,7 @@
   for(const id of TABS.fun.slice(1))if(LIVING.includes(id))TABS.home.push(id);else if(!has.includes(id))PUT.bars.push(id);
   delete TABS.fun; // the whole list stays in VENUES.TABS.fun
   Object.assign(TABS,PUT);
-  TABS.air=['Air and water','oxygen','filter'];
+  TABS.air=['Life support','oxygen','filter','tidefilter','heater','aid'];
   TABS.farm=['Farming',...TABS.farm.slice(1).filter(id=>!TABS.air.includes(id))]
 }
 const GROUPS=[
@@ -58,7 +58,8 @@ let find='',front=true; // front: the page with a card for each shelf
 const ALSO={t_books:'read',t_row:'read library',t_globe:'world map office',t_scope:'telescope',t_type:'office write',t_scan:'office',t_mug:'office jerry coffee',t_jelly:'office joke',t_lamp:'light',t_vase:'flower plant',t_cacti:'cactus plant',t_bonsai:'plant',t_shelf:'bookshelf empty',t_ledges:'bookshelf empty',t_case:'bookshelf shelves empty',t_side:'empty cabinet dresser',t_plinth:'pedestal column empty',t_low:'coffee table empty',t_round:'side table empty night stand',
 paint:'color colour wallpaper wood tiles carpet marble lighting lamp mood decorate',csofa:'couch round',clong:'couch round',cbench:'seat round',cshelf:'shelf books round',clow:'shelf books round',ckitch:'round cook',cisl:'round stools island',cdesk:'round computer',cbed:'round sleep',cnook:'round sleep',cward:'round closet locker',ctv:'round screen',cplant:'round flowers',cbooth:'round eat table seat',
   domeM:'house room round',domeS:'house room round bedroom',domeL:'house room round glass big',domeF:'food grow round',roomS:'house',roomM:'house',roomL:'house',grand:'skyline glass',round:'skyscraper skyline',long:'skyscraper skyline',wide:'skyscraper skyline terrace',oval:'skyscraper skyline homes flats balcony',twist:'skyscraper skyline',spire:'skyscraper skyline',lift:'lift',hatch:'door',bulkhead:'door',
-  turbine:'electricity',solar:'electricity',solarbig:'electricity panels',geo:'electricity vent heat lava volcano',battery:'electricity storage',batbig:'electricity storage',pylon:'electricity cable',oxygen:'air',filter:'drink',farmdome:'food grow',bigdome:'food grow',bedgrow:'food plot',plotq:'food grow bed round',plotsq:'food grow bed',potgrow:'food grow flower',seaplot:'food grow plot outside bell',fishfarm:'food',
+  heater:'warm warmth heating stove radiator cold',aid:'health medicine doctor bandage heal',
+  turbine:'electricity',solar:'electricity',solarbig:'electricity panels',geo:'electricity vent heat lava volcano',battery:'electricity storage',batbig:'electricity storage',pylon:'electricity cable',oxygen:'air',filter:'drink',tidefilter:'drink pump tank outside',farmdome:'food grow',bigdome:'food grow',bedgrow:'food plot',plotq:'food grow bed round',plotsq:'food grow bed',potgrow:'food grow flower',seaplot:'food grow plot outside bell',fishfarm:'food',
   ksink:'water drink tap kitchen',cksink:'water drink tap kitchen round',foodbox:'food store crate farm kitchen',ftree:'food grow orange apple',
   everin:'light relic atlantis',everout:'light street relic atlantis',
   edentree:'plant coral garden babylon',edenpillar:'plant coral garden babylon',edenpot:'plant coral garden babylon',edenbowl:'plant vine garden babylon',

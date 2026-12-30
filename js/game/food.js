@@ -126,6 +126,19 @@ function takeOut(k,n=1,now){
   bag[k]+=n;
   return n
 }
+/* When you black out, what you carried waits in a bag there (warm.js). drop() empties your backpack into {b food, w bottles}, or gives null.
+   back(o) puts it back; what doesn't fit any more goes to the base */
+function drop(){
+  if(!carried()&&!water)return null;
+  const o={b:some(bag),w:water};
+  bag=zero();
+  water=0;
+  return o
+}
+function back(o){
+  for(const k in o.b)if(bag[k]!=null)give(k,o.b[k],true);
+  water=Math.min(BOTTLES,water+(o.w||0))
+}
 const count=k=>k=='bottle'?water:bag[k];
 const carried=()=>IDS.reduce((a,k)=>a+bag[k],0);
 
@@ -509,6 +522,6 @@ function load(s){
 if(PLANNER.also)PLANNER.also([...IDS.map(k=>({id:'food:'+k,n:KINDS[k].n,txt:RULES[k].txt,at:'start',pic:()=>pic(k)})).filter(q=>PLAIN[q.id.slice(5)].txt),
   {id:'food:bottle',n:'Water bottles',txt:'Filled at a water filter. You carry three.',at:'start',pic:()=>pic('bottle')}]);
 
-return{MAX,BOTTLES,RULES,IDS,GIVES,verb,act,use,best,canEat,canDrink,fillUp,give,crop,bring,add,put,takeOut,cook,count,carried,step,toggle,load,dump,raw,able,tap,cookable:()=>meals().some(k=>!RULES[k].cold&&able(k)>0),flows,
+return{MAX,BOTTLES,RULES,IDS,GIVES,verb,act,use,best,canEat,canDrink,fillUp,give,crop,bring,add,put,takeOut,cook,count,carried,drop,back,step,toggle,load,dump,raw,able,tap,cookable:()=>meals().some(k=>!RULES[k].cold&&able(k)>0),flows,
   get bag(){return bag},get store(){return settle()},get pan(){return pan},get had(){return had},get open(){return !win.hidden}}
 })();

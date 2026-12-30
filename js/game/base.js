@@ -24,7 +24,10 @@ Object.assign(COST,{
   bedgrow:[2,3,0],
   plot:[6,6,1],
   filter:[5,3,3],
+  tidefilter:[7,5,3],
   oxygen:[6,2,3],
+  heater:[6,2,4],
+  aid:[4,2,2],
   farmdome:[9,12,2],
   stop:[30,22,5],
   plat:[0,0,0],
@@ -82,7 +85,7 @@ const TABS={
   tall:['Towers and dome','round','long','wide','oval','twist','spire','grand','lift'],
   power:['Power','turbine','solar','solarbig','geo','battery','batbig','pylon'],
   bell:['Arrivals','pad'],
-  farm:['Life support','oxygen','filter','domeF','farmdome','bigdome','plotq','plotsq','bedgrow','potgrow','ftree','seaplot','foodbox'],
+  farm:['Life support','oxygen','filter','tidefilter','heater','aid','domeF','farmdome','bigdome','plotq','plotsq','bedgrow','potgrow','ftree','seaplot','foodbox'],
   ...VENUES.TABS,
   ...FURNITURE.TABS,
   ...TRINKETS.TABS,
@@ -362,7 +365,7 @@ function swapItem(q,to){
   dirtyShadow=true
 }
 function dropItem(q){OUTSIDE.stale();FARAWAY.stale();scene.remove(q.g);base.it.splice(base.it.indexOf(q),1);if(q.link)refreshBase();else feetL=feet();dirtyShadow=true}
-const watered=q=>base.it.some(f=>f.t=='filter'&&POWER.on(f)&&(f.pg&&f.pg==q.pg||Math.hypot(f.x-q.x,f.z-q.z)<15&&Math.abs(f.y-q.y)<9));
+const watered=q=>base.it.some(f=>WATER.is(f)&&POWER.on(f)&&(f.pg&&f.pg==q.pg||Math.hypot(f.x-q.x,f.z-q.z)<15&&Math.abs(f.y-q.y)<9));
 /* where am I */
 const cellAt=(x,y,z)=>{
   const i=Math.round(x/CE),k=Math.round(z/CE);
@@ -698,8 +701,9 @@ function act(){
   return true
 }
 function sleepNow(){
+  if(G.craft)return WARM.sleep(); // only from dusk to dawn there (warm.js)
   $('fade').style.opacity=1;
-  setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);CARGO.skip(150);GOODS.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
+  setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);CARGO.skip(150);GOODS.skip(150);WATER.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
 }
 // one farm dome should feed a small colony, not a hundred people. Ages in saves count the same as before, plants only take longer
 const CROPPACE=.4,cropPace=c=>CROPS[c].tree?1:CROPPACE;
@@ -1373,6 +1377,7 @@ function baseStep(dt,t){
   FARAWAY.step(dt);
   LEAN.step(dt);
   FISHFARM.step(t);
+  WATER.step(dt);
   DEPOT.step(dt,t);
   GOODS.step(dt);
   for(const q of base.it){

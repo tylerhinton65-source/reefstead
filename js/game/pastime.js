@@ -9,7 +9,7 @@ const TUNE={
   near:24,  // and indoors, how far from where they are, on the same floor
   gap:14    // seconds of standing about in between, up to twice that
 };
-const MACHINES=['oxygen','filter','battery'],OUTSIDE=['turbine','pad'];
+const MACHINES=['oxygen','filter','battery'],OUTSIDE=['turbine','pad','tidefilter'];
 const key=(k,x,z)=>'idle'+k+Math.round(x*4)+','+Math.round(z*4);
 const any=L=>L[Math.random()*L.length|0];
 const close=(c,x,y,z)=>Math.abs(y-c.p.y)<1.5&&Math.hypot(x-c.p.x,z-c.p.z)<TUNE.near;
@@ -27,11 +27,11 @@ function check(c){
 // growth comes off with the cutter. Only by day, like all work outside
 function scrape(c){
   const h=podB()||{x:0,z:0},
-    L=city.b.filter(b=>OUTSIDE.includes(b.t)&&Math.hypot(b.x-h.x,b.z-h.z)<TUNE.far&&!taken(key('o',b.x,b.z))),b=any(L);
+    L=[...city.b,...base.it].filter(b=>OUTSIDE.includes(b.t)&&Math.hypot(b.x-h.x,b.z-h.z)<TUNE.far&&!taken(key('o',b.x,b.z))),b=any(L);
   if(!b)return null;
-  const a=Math.random()*6.28,r=TYPES[b.t].r+.7,x=b.x+Math.sin(a)*r,z=b.z+Math.cos(a)*r,y=Math.max(b.y,H(x,z))+1.5;
+  const a=Math.random()*6.28,r=(TYPES[b.t]?TYPES[b.t].r:ITEMS[b.t].w/2)+.7,x=b.x+Math.sin(a)*r,z=b.z+Math.cos(a)*r,y=Math.max(b.y,H(x,z))+1.5;
   if(solidAt(x,y,z))return null;
-  return{key:key('o',b.x,b.z),x,y,z,yaw:a+PI,out:true,pose:'cut',text:`Cleaning the ${TYPES[b.t].name.toLowerCase()}`,step:timed(14+Math.random()*8)}
+  return{key:key('o',b.x,b.z),x,y,z,yaw:a+PI,out:true,pose:'cut',text:`Cleaning the ${PN(b.t).toLowerCase()}`,step:timed(14+Math.random()*8)}
 }
 // the best seat in the house: at a window, watching the fish
 function watch(c){
