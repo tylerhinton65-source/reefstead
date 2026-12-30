@@ -68,7 +68,7 @@ function resHud(){
   if(!hold)drawTray();
   hud()
 }
-let gotT;const got=t=>{$('got').textContent=t;$('got').style.opacity=1;clearTimeout(gotT);gotT=setTimeout(()=>$('got').style.opacity=0,1100)};
+let gotT;const got=t=>{if(t[0]=='+')nearT=6;$('got').textContent=t;$('got').style.opacity=1;clearTimeout(gotT);gotT=setTimeout(()=>$('got').style.opacity=0,1100)};
 // ore scattered over the reef; the first few sit close to the pod
 const ores=(()=>{
   const L=[],add=(k,x,z,s)=>DEPOSITS.at(x,z,3)||L.push({k,x,z,y:H(x,z),s,r:hash(x,z)*6.3,hp:fullOf({k,x,z}),back:0});

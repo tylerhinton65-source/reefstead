@@ -175,13 +175,13 @@ const css=document.createElement('style');
 css.textContent=`#keeps{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:16px;align-items:start}
 #keeps .row{display:flex;flex-wrap:nowrap;margin:0;justify-content:center;gap:8px;padding:6px 8px 0;border-bottom:7px solid #8a6143;border-radius:3px;box-shadow:0 1px #d0a55699,0 9px 14px -6px #000c;background:radial-gradient(60% 90% at 50% 0,#ffdfa82e,#ffdfa800),#1c465099}
 #keeps .row+.row{margin-top:14px}
-#jr #keeps .row button{flex:0 1 19%;min-width:0;min-height:0;aspect-ratio:1;padding:0;position:relative;background:none;box-shadow:none;border-radius:12px 12px 0 0}
-#jr #keeps .row button:hover{background:#5ff0dc1f}
-#jr #keeps .row button[aria-pressed=true]{background:radial-gradient(70% 70% at 50% 60%,#5ff0dc59,#5ff0dc00);box-shadow:inset 0 0 0 1.5px #5ff0dc80}
+:is(#jr,#inv) #keeps .row button{flex:0 1 19%;min-width:0;min-height:0;aspect-ratio:1;padding:0;position:relative;background:none;box-shadow:none;border-radius:12px 12px 0 0}
+:is(#jr,#inv) #keeps .row button:hover{background:#5ff0dc1f}
+:is(#jr,#inv) #keeps .row button[aria-pressed=true]{background:radial-gradient(70% 70% at 50% 60%,#5ff0dc59,#5ff0dc00);box-shadow:inset 0 0 0 1.5px #5ff0dc80}
 #keeps .row img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 #keeps img:not([src]){visibility:hidden}#keeps img.miss{filter:brightness(0);opacity:.55}
 #keepT{position:sticky;top:0;padding:16px;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-radius:14px;text-align:center;background:radial-gradient(70% 45% at 50% 28%,#59c8cf40,#59c8cf00),var(--well);box-shadow:inset 0 0 0 1px #8ff5e424}
-#keepT img{width:150px;height:150px;object-fit:contain}#keepT p{margin:0}#jr #keepT h3{font-size:20px}
+#keepT img{width:150px;height:150px;object-fit:contain}#keepT p{margin:0}:is(#jr,#inv) #keepT h3{font-size:20px}
 #keepT .n{font-size:44px;line-height:1;font-weight:700;color:var(--gold)}#keepT .n small{font-size:20px;color:var(--soft)}
 #keepT .bar{width:100%;height:8px;border-radius:4px;background:#02161e;overflow:hidden}#keepT .bar i{display:block;height:100%;background:linear-gradient(90deg,#d0a556,var(--gold))}
 @media(max-width:640px){#keeps{grid-template-columns:1fr;gap:12px}#keepT{position:static;order:-1;min-height:196px;padding:12px;gap:6px}#keepT img{width:92px;height:92px}#keeps .row{gap:3px;padding:4px 2px 0}}`;
