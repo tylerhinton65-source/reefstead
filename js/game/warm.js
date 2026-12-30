@@ -234,6 +234,7 @@ function sleep(end){
     if(typeof WATER!='undefined'&&WATER.skip)WATER.skip(secs);
     if(typeof TRAPS!='undefined'&&TRAPS.skip)TRAPS.skip(secs);
     for(const L of[ores.L,NEEDS.grapes])for(const o of L)if(o.back>0)o.back-=secs;
+    NEEDS.draw(); // sea grapes that grew back overnight
     if(end)end();
     const N=NEEDS.S;
     for(const k of['food','water'])N[k]=Math.min(N[k],Math.max(TUNE.breakfast,N[k]-TUNE.hungry));
@@ -263,7 +264,8 @@ function model(){
   return build(made)
 }
 function put(b){
-  b.id=b.id||next++;
+  b.id=b.id||next; // saved with the bag, because its mark on the screen goes by it
+  next=Math.max(next,b.id+1);
   b.g=model();
   b.g.position.set(b.x,b.y,b.z);
   scene.add(b.g);
@@ -294,7 +296,7 @@ function drop(){
 }
 function gone(b){
   scene.remove(b.g);
-  bags=bags.filter(q=>q!=b)
+  bags=bags.filter(q=>q!=b);
 }
 function take(b){
   GEAR.S.kelp+=b.k||0;
@@ -380,7 +382,7 @@ function urgent(){
 const r2=v=>+v.toFixed(2);
 let kept=null; // with the switch off: what this game had, for when it goes back on
 const dump=()=>kept||(G.craft?{cr:G.craft,wm:{w:r2(S.w),h:r2(S.h),b:S.aid,c:Math.round(S.meal),r:Math.round(S.rest),
-  d:bags.map(({x,y,z,k,a,f,c})=>({x,y,z,k,a,f,c}))}}:{});
+  d:bags.map(({id,x,y,z,k,a,f,c})=>({id,x,y,z,k,a,f,c}))}}:{});
 function load(s){
   const q=s.wm||{};
   while(bags.length)gone(bags[0]);
