@@ -299,8 +299,8 @@ const STEPS=[
 // where the next mine goes: the nearest deposit of something you don't mine yet
 const ore=()=>{
   const had=mines().map(MINES.kind),b=podB()||{x:0,z:0},d=q=>Math.hypot(q.x-b.x,q.z-b.z);
-  // iron first: most things need it
-  const k=['iron','copper','sand'].find(k=>!had.includes(k));
+  // iron first: most things need it. With the survival rules copper runs out first: heaters, batteries, rafts and filters all take it
+  const k=(G.craft?['copper','iron','sand']:['iron','copper','sand']).find(k=>!had.includes(k));
   return DEPOSITS.L.filter(q=>q.k==k).sort((a,c)=>d(a)-d(c))[0]
 };
 const AWAY=['ruins','scooter','signal','relic','home','back','silk','carrier']; // steps that also show far from home

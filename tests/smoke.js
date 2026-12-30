@@ -538,6 +538,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     for(const s of['reb','tank']){game({gd:{s,v:5}});want(!['reb','tank'].includes(X.at),'the old gear is asked for: '+X.at)}
     game({gd:{s:'roomy',v:5},base:{...it('battery'),m:[[...base.m[0]]]}});at('roomy','a small room');want(/bigger/.test(line())&&(X.wants('domeM')||X.wants('roomM')),'no word about a bigger room: '+line());
     {const m=[...base.m[0]];m[0]='roomM';game({gd:{s:'roomy',v:5},base:{...base,m:[m]}});at('plots','a bigger room')}
+    {const m=DEPOSITS.L[0].spots[0];game({gd:{s:'mine2',v:5,n:1},fh:2,b:[...sun(2),['mine',m.x,m.z,0,2]]});want(X.at=='mine2'&&/copper deposit/.test(line()),'the second mine is not for copper: '+line())}
     // rooms added later: the afternoon asks for power before the heater goes off, and the morning doesn't
     {const big=it('battery','oxygen','heater','oxygen','filter','heater','heater'),q={gd:{s:'more',v:5,n:1},fh:2,b:sun(3),base:big};game({...q,time:.5});want(X.at=='more'&&/for the night|before dark/.test(line())&&/heater goes off/.test(tip())&&(X.wants('battery')||X.wants('solar')),'no word about tonight: '+line()+' | '+tip());game({...q,time:.35});want(/dorm/.test(line()),'the morning asks for power: '+line())}
     // the first night
