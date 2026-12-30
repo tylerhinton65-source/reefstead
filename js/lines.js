@@ -131,6 +131,9 @@ blackout:[
   'You passed out, so I reeled you in. You\'re safe. Take a minute.',
   'Hello, you\'re all right. You ran out of air, so I brought you home.'
 ],
+waterlow:[
+  'The water filter has stopped, and its tank is nearly empty. It needs power to make more.'
+],
 thirsty:[
   'You look thirsty. Time for a drink. Not the ocean, please.',
   'Don\'t forget to drink something. I\'d bring it over, if I had arms.'

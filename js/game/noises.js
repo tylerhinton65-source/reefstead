@@ -18,6 +18,7 @@ function machines(){
     if(v>n[k])n[k]=v
   }
   // the nearest moving train that you are not on, and how fast it goes
+  n.flow=WATER.near(); // the pump strokes and the wash are played by water.js
   n.rail=n.run=n.crane=n.leak=0;
   for(const l of city.l){
     if(!(l.v>.3)||l.wait>0||TRAIN.c&&TRAIN.c.l==l)continue;
