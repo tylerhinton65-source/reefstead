@@ -117,7 +117,7 @@ function bait(q){
   if(GEAR.S.kelp<BAIT)return void say('A trap needs bait. Pick some kelp first, the tall plants');
   GEAR.S.kelp-=BAIT;
   const r=read(q);
-  write(q,r.used+1,0,.01);
+  write(q,r.used+1,0,1); // whole seconds are saved, and 0 means no bait
   say('Bait is in. Leave it for a few minutes and come back');
   SOUND.pick();
   bubble(q.x,q.y+.7,q.z,6,.3);
@@ -151,6 +151,13 @@ function take(q){
   GUIDE.note('caught',n);
   resHud();
   save()
+}
+// it is taken apart: the fish inside go with you, and so does bait no fish has eaten yet
+function empty(q){
+  const r=read(q);
+  if(r.here>0)take(q);
+  else if(r.baited&&!r.taken)GEAR.S.kelp+=BAIT;
+  write(q,r.used,0,0)
 }
 ITEMS.trap.verb=q=>{
   const r=read(q);
@@ -209,4 +216,4 @@ function step(t){
 }
 const dump=()=>caught.size?{ft:[...caught]}:{};
 const load=s=>{caught=new Set((s.ft||[]).filter(id=>ALL.some(k=>k.id==id)))};
-return{step,grow,bait,take,state,read,kind,dump,load,isTrap,KINDS,ALL,EACH,MOST,TIME,get caught(){return caught}}})();
+return{step,grow,bait,take,empty,state,read,kind,dump,load,isTrap,KINDS,ALL,EACH,MOST,TIME,get caught(){return caught}}})();

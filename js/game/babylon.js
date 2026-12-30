@@ -64,35 +64,112 @@ function sands(L){
   return M
 }
 
-/* ---- the plants. Each kind is planted by squares of CELL metres, once with all its leaves and once light ---- */
-const CELL=26,beds=[],mats={};
-const FINE=[35,29,22,16,12]; // how close you must be for all the leaves, by picture quality
+/* ---- the plants. They stand in squares of CELL metres, for finding what is in view. All of a kind is drawn at once ----
+   One shape for each square meant a thousand drawings here. Now each kind has three: light ones, those close by with all their leaves, and the
+   very closest, which throw a shadow. gather() fills them again when you have moved or turned a little. */
+const CELL=26,beds=[],crowds=[],mats={};
+const FINE=[28,23,18,13,10]; // how close a plant must be for all its leaves, by picture quality
+const CAST=14;               // and for its shadow
 const matOf=(sway)=>mats[sway]||=wet(std({side:T.DoubleSide,envMapIntensity:.35}),sway?{sway,wild:1}:{wild:1});
 function*plantAll(){
-  const L={},G={},o=new T.Object3D,c=new T.Color;
-  const bow=new T.Quaternion,axis=new T.Vector3;
+  const L={},by={},o=new T.Object3D,c=new T.Color;
+  const bow=new T.Quaternion,axis=new T.Vector3,at=new T.Vector3,box=new T.Box3;
   o.rotation.order='YXZ';
   for(const q of A.green)(L[[q.kd,q.side,Math.floor(q.x/CELL),Math.floor(q.y/14),Math.floor(q.z/CELL)].join()]||=[]).push(q);
-  for(const id in L){
-    const kd=id.split(',')[0],K=HANGKIT.L[kd],l=L[id];
-    const make=low=>{
-      const key=kd+low;
-      if(!G[key]){const k=new Kit;K.mk(k,low);G[key]=weld(k.geo())}
-      return new T.InstancedMesh(G[key],matOf(K.sway),l.length)
+  for(const id in L)(by[id.split(',')[0]]||=[]).push(L[id]);
+  for(const kd in by){
+    const K=HANGKIT.L[kd],n=by[kd].reduce((a,l)=>a+l.length,0),M=new Float32Array(n*16),C=new Float32Array(n*3);
+    const shape=low=>{const k=new Kit;K.mk(k,low);return weld(k.geo())};
+    const mesh=(geo,most)=>{
+      const im=new T.InstancedMesh(geo,matOf(K.sway),most);
+      im.setColorAt(0,c.set('#fff'));
+      im.frustumCulled=false; // gather() leaves out what is not in view
+      im.receiveShadow=true;
+      im.count=0;
+      im.visible=false;
+      g.add(im);
+      return im
     };
-    const far=make(true),fine=coarse?null:make(false);
-    l.forEach((q,i)=>{
-      o.position.set(q.x,q.y,q.z);
-      o.rotation.set((hash(q.x,i)-.5)*.12,q.ry,(hash(i,q.z)-.5)*.12);
-      if(q.lean)o.quaternion.premultiply(bow.setFromAxisAngle(axis.set(q.lean[1],0,-q.lean[0]),q.lean[2]));
-      o.scale.setScalar(q.s);
-      o.updateMatrix();
-      c.set(q.c).offsetHSL((hash(q.z,q.x)-.5)*.04,0,(hash(q.x+1,q.z)-.5)*.1);
-      for(const im of[far,fine])if(im){im.setMatrixAt(i,o.matrix);im.setColorAt(i,c)}
-    });
-    for(const im of[far,fine])if(im){im.computeBoundingSphere();im.receiveShadow=true;g.add(im)}
-    beds.push({far,fine,at:far.boundingSphere.center,r:far.boundingSphere.radius,side:l[0].side,small:['tuft','brain','stag','vase'].includes(kd),kd});
-    yield
+    const light=shape(true),far=mesh(light,n);
+    yield;
+    let full=null,cast=null;
+    if(!coarse){
+      const geo=shape(false);
+      full=mesh(geo,Math.min(n,900));
+      cast=mesh(geo,Math.min(n,300));
+      cast.castShadow=true;
+      yield
+    }
+    light.computeBoundingSphere();
+    const reach=light.boundingSphere.center.length()+light.boundingSphere.radius;
+    crowds.push({kd,M,C,far,full,cast});
+    let i=0;
+    for(const l of by[kd]){
+      const from=i;
+      let most=0;
+      box.makeEmpty();
+      l.forEach((q,j)=>{
+        o.position.set(q.x,q.y,q.z);
+        o.rotation.set((hash(q.x,j)-.5)*.12,q.ry,(hash(j,q.z)-.5)*.12);
+        if(q.lean)o.quaternion.premultiply(bow.setFromAxisAngle(axis.set(q.lean[1],0,-q.lean[0]),q.lean[2]));
+        o.scale.setScalar(q.s);
+        o.updateMatrix();
+        o.matrix.toArray(M,i*16);
+        c.set(q.c).offsetHSL((hash(q.z,q.x)-.5)*.04,0,(hash(q.x+1,q.z)-.5)*.1).toArray(C,i*3);
+        box.expandByPoint(at.set(q.x,q.y,q.z));
+        most=Math.max(most,q.s*reach);
+        i++
+      });
+      beds.push({kd,w:crowds.at(-1),from,n:l.length,at:box.getCenter(new T.Vector3),r:box.getSize(at).length()/2+most,most,side:l[0].side,small:['tuft','brain','stag','vase'].includes(kd)});
+      if(beds.length%40==0)yield
+    }
+  }
+}
+const seenFrom=new T.Vector3(1e9,0,0),seenTo=new T.Vector3,facing=new T.Vector3,view=new T.Frustum,toClip=new T.Matrix4,ball=new T.Sphere;
+let shownAt=-1,wideAt=0;
+function gather(p,less,fine){
+  cam.getWorldDirection(facing);
+  // the margins below cover what comes into view before the next time, also when you turn fast
+  if(shownAt==level&&wideAt==cam.projectionMatrix.elements[0]&&p.distanceToSquared(seenFrom)<.36&&facing.dot(seenTo)>.9985)return;
+  shownAt=level;
+  wideAt=cam.projectionMatrix.elements[0];
+  seenFrom.copy(p);
+  seenTo.copy(facing);
+  cam.updateMatrixWorld();
+  view.setFromProjectionMatrix(toClip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).multiply(g.matrixWorld));
+  for(const w of crowds)for(const im of[w.far,w.full,w.cast])if(im)im.count=0;
+  const part=[1,1,.75,.55,.4][level];
+  const add=(im,w,i)=>{
+    const n=im.count++,a=im.instanceMatrix.array,c=im.instanceColor.array;
+    for(let e=0,f=i*16,t=n*16;e<16;e++)a[t+e]=w.M[f+e];
+    c[n*3]=w.C[i*3];
+    c[n*3+1]=w.C[i*3+1];
+    c[n*3+2]=w.C[i*3+2]
+  };
+  for(const q of beds){
+    const d=q.at.distanceTo(p),e=d-q.r;
+    if(e>=(q.small?150:SHOWN)*less||turned(q,p))continue;
+    // what throws a shadow counts even behind you
+    ball.center.copy(q.at);
+    ball.radius=q.r+.7+Math.min(d,SHOWN)*.15;
+    if(e>CAST&&!view.intersectsSphere(ball))continue;
+    const w=q.w,n=q.small?Math.ceil(q.n*part):q.n;
+    if(!w.full||e>fine){
+      for(let i=q.from;i<q.from+n;i++)add(w.far,w,i);
+      continue
+    }
+    for(let i=q.from;i<q.from+n;i++){
+      const v=Math.hypot(w.M[i*16+12]-p.x,w.M[i*16+13]-p.y,w.M[i*16+14]-p.z)-q.most; // from its nearest leaf: a curtain hangs far down from its root
+      add(v<CAST&&level<2&&w.cast.count<w.cast.instanceMatrix.count?w.cast:v<fine&&w.full.count<w.full.instanceMatrix.count?w.full:w.far,w,i)
+    }
+  }
+  for(const w of crowds)for(const im of[w.far,w.full,w.cast])if(im){
+    im.visible=im.count>0;
+    if(im.visible)for(const[a,k]of[[im.instanceMatrix,16],[im.instanceColor,3]]){
+      a.clearUpdateRanges();
+      a.addUpdateRange(0,im.count*k);
+      a.needsUpdate=true
+    }
   }
 }
 
@@ -149,8 +226,8 @@ function*make(){
 
 /* ---- every frame ---- */
 const local=new T.Vector3,SPIN=new T.Matrix4;
-let away=1e9,drawn=-1;
-const api={g,pieces,beds,near,lamps,spare:[mSand,matOf(0)],mat:matOf,now:false,get made(){return made},get away(){return away}};
+let away=1e9;
+const api={g,pieces,beds,crowds,near,lamps,spare:[mSand,matOf(0)],mat:matOf,now:false,get made(){return made},get away(){return away}};
 // the back of the mountain is hidden by the mountain itself: a wall that looks the other way is not drawn
 const turned=(q,b)=>q.side&&b.y<A.TOP+8&&(q.side[0]=='x'?(b.x-q.at0)*(q.side=='x1'?1:-1):(b.z-q.at0)*(q.side=='z1'?1:-1))<-6;
 api.step=(dt,t)=>{
@@ -180,18 +257,8 @@ api.step=(dt,t)=>{
     q.m.matrix.copy(q.base).multiply(SPIN.makeRotationY(t*q.rate));
     q.m.matrixWorldNeedsUpdate=true
   }
-  for(const q of beds){
-    const e=q.at.distanceTo(local)-q.r,on=!turned(q,local)&&e<(q.small?150:SHOWN)*less;
-    const close=on&&q.fine&&e<fine-q.r*.4;
-    if(q.fine)q.fine.visible=!!close;
-    q.far.visible=on&&!close;
-    if(q.fine)q.fine.castShadow=close&&level<2&&e<16
-  }
+  gather(local,less,fine);
   for(const q of near)q.im.visible=q.at.center.distanceTo(local)-q.at.radius<q.see*less;
-  if(drawn!=level){
-    drawn=level;
-    for(const q of beds)if(q.small)q.far.count=Math.ceil(q.far.instanceMatrix.count*[1,1,.75,.55,.4][level])
-  }
   mSand.uniforms.fd.value=scene.fog.density;
   RUINS.uFoot.value=-P.y-A.kit.GL;
   RUINS.uPulse.value=1;
