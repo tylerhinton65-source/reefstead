@@ -35,7 +35,7 @@ const TUNE={
   room:.6,        // a room without a heater keeps you between here by day
   roomnight:.3,   // and here at night
   hot:14,         // metres from a hot vent where the water is warm
-  low:.25,        // first warning
+  low:.35,        // first warning
   meal:240,       // seconds a hot meal keeps you warm, times k
   slow:.75,       // swimming speed while you are frozen through
   // health: seconds from full to empty when a bar is at zero

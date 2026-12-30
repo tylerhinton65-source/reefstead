@@ -35,6 +35,7 @@ function use(){
 function rescue(){
   if(!on()||!n)return false;
   breathe();
+  VOICE.say('pony');
   say(`Out of air, so you switch to your pony tank. ${TUNE.air} seconds: head for air now`);
   return true
 }
