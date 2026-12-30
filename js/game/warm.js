@@ -128,7 +128,7 @@ function step(dt){
   // health
   const N=NEEDS.S,safe=at!='sea'&&at!='sub',bad=safe?0:(S.w<=0?1/TUNE.cold:0)+(N.water<=0?1/TUNE.water:0)+(N.food<=0?1/TUNE.food:0);
   if(bad)S.h-=dt*bad;
-  else if(S.w>TUNE.low&&Math.min(N.food,N.water)>.05)S.h=Math.min(1,S.h+dt/(safe?TUNE.healhome:TUNE.heal));
+  else if(S.w>.25&&Math.min(N.food,N.water)>.05)S.h=Math.min(1,S.h+dt/(safe?TUNE.healhome:TUNE.heal));
   words();
   if(S.h<=0){
     S.h=0;
