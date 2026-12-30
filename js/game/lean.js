@@ -258,6 +258,13 @@ function theirs(){
   for(const d of decor)if(d.hi)s.add(d.hi); // the detailed ones, only drawn close to you
   return s
 }
+// a shape that changes while you play, like the arms of the octopus: its plain copy would stand still. And something this small falls apart
+// into blocks, because the corners of plain shapes are joined over a tenth of a metre or more
+function alive(g){
+  if(g.attributes.position.usage==T.DynamicDrawUsage)return true;
+  if(!g.boundingSphere)g.computeBoundingSphere();
+  return g.boundingSphere.radius<1.5
+}
 function look(o){
   if(!o.visible||skip.has(o))return;
   if(o.isMesh&&!o.isSkinnedMesh&&o.geometry&&!Array.isArray(o.material)){
@@ -267,7 +274,7 @@ function look(o){
         seen.set(o,e={im:o,n:0,v:-1});
         o.addEventListener('dispose',()=>{forget(e);seen.delete(o)})
       }
-    }else if(!e&&size(o.geometry)>3200&&(wide(o.geometry)||made(o.geometry)))seen.set(o,e={one:o,full:o.geometry});
+    }else if(!e&&size(o.geometry)>3200&&!alive(o.geometry)&&(wide(o.geometry)||made(o.geometry)))seen.set(o,e={one:o,full:o.geometry});
     if(e)e.live=true
   }
   for(const c of o.children)look(c)

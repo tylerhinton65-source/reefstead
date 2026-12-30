@@ -23,8 +23,9 @@ function look(){
     if((o.material==RUINS.m||o.material==mHull)&&o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh)all.push(o)
   })
 }
+// on the screen, and still in the sea: something taken away since the last look would leave a black hole in its shape
 const shown=o=>{
-  for(;o;o=o.parent)if(!o.visible)return false;
+  for(;o!=scene;o=o.parent)if(!o||!o.visible)return false;
   return true
 };
 // just before the picture

@@ -497,7 +497,7 @@ function niche(q){
   const x=q.ax=='z'?q.c:back,z=q.ax=='z'?back:q.c,at=(o,u=0)=>q.ax=='z'?[q.c+u,back+s*o]:[back+s*o,q.c+u];
   put(k,new T.ShapeGeometry(g,1),q.i==9?DEEP:(q.j+q.i)%2?SKYB:BLUE,62,x,q.y,z,0,DIRS[q.ax+s]);
   flat(q.ax=='z'?[[q.c-q.w,q.a,q.c+q.w,q.b]]:[[q.a,q.c-q.w,q.b,q.c+q.w]],q.y);
-  arch(q,q.ax,s,front,0,q.i==9?.2:.34,.12,q.i==9?YEL:WHITE);
+  arch(q,q.ax,s,front,0,q.i==9?.2:.34,.105,q.i==9?YEL:WHITE);
   if(q.i==9)return;
   const[X,Z]=at(.55),r=hash(q.c*1.3,front+q.y);
   if(r<.3){
@@ -523,7 +523,7 @@ function doorway(q){
   // a glazed frame wherever it comes out in the open
   for(const F of FACES)if(F.ax==q.ax&&q.y>=F.y0-.1&&q.y<F.y1&&(Math.abs(q.a-F.at)<.03||Math.abs(q.b-F.at)<.03)){
     arch(q,q.ax,F.s,F.at,0,q.win?.4:.5,.2,YEL);
-    q.win?arch(q,q.ax,F.s,F.at,.4,.66,.12,BLUE):arch(q,q.ax,F.s,F.at,.5,.85,.12,BLUE,63);
+    q.win?arch(q,q.ax,F.s,F.at,.4,.66,.12,BLUE):arch(q,q.ax,F.s,F.at,.5,.85,.135,BLUE,63);
     if(q.win){
       const m=F.at+F.s*.3;
       blk(k,...(q.ax=='z'?[q.w*2+1.3,.3,.9]:[.9,.3,q.w*2+1.3]),q.ax=='z'?q.c:m,q.y-.14,q.ax=='z'?m:q.c,PALE,0,0,0,.05,61);
