@@ -82,7 +82,10 @@ function go(){
   if(ride)stopRide();
   const e=D.sub,b=place();
   let text='You are in open water again';
-  if(D.in){
+  if(D.camp){
+    podOut();
+    text='You are back outside your camp'
+  }else if(D.in){
     podIn();
     text=SHIP.b?'You are back in the cabin':'You are back in the pod'
   }else if(!e&&D.dry){

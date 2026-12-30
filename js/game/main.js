@@ -9,13 +9,13 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...TRAPS.dump(),...PINS.dump(),...WARM.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...WEATHER.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...TRAPS.dump(),...PINS.dump(),...WARM.dump(),...PONY.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
-  ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),...SEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
+  ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),...SEEDS.dump(),inv:INV.dump(),...SUPPORT.dump(),...CAMP.dump()}:{}),
   wl:WILDS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
-  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw].map(v=>+v.toFixed(2)),in:D.in?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.domes?{dm:2}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump(),...NOOKS.dump(),...VEIL.dump(),...BONES.dump(),...UNDER.dump()}:{})
+  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw].map(v=>+v.toFixed(2)),in:D.in&&!D.camp?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.domes?{dm:2}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump(),...NOOKS.dump(),...VEIL.dump(),...BONES.dump(),...UNDER.dump()}:{})
 });
 function save(){if(!menuUp)SAVES.write()}
 /* Older saves were made when hills stood round the home reef. Rooms keep their height and get longer legs, buildings find the ground
@@ -37,6 +37,7 @@ function load(s){
   restTune();
   G.story=!!s.story;
   G.out=0;
+  G.crafted=!!s.cr; // began with them, whatever the switch says
   G.craft=CRAFT.of(s); // the new survival rules (warm.js), before anything asks about them
   POWER.pace();
   $('fade').style.opacity=0;
@@ -112,19 +113,23 @@ function load(s){
   MONO.load(s);
   LEAKS.load(s);
   TROUBLE.load(s,B);
+  WEATHER.load(s);
   QUAY.load();
   NEEDS.load(s);
   WARM.load(s);
+  PONY.load(s);
   SEEDS.load(s);
   GUIDE.load(s);
   PINS.load(s);
   INTRO.due=!!s.of;
+  CAMP.load(s);
   tidyDecor();
   ores.draw();
   lastOpen='';
   resHud();
   tick();
   if(G.story){cancel();select(null);if(s.p&&!s.in){D.p.fromArray(s.p);D.yaw=s.p[3];D.in=false;diveIn()}else podIn()}else if(D.on||D.in){D.in=false;diveOut()}
+  CAMP.resume();
   if(ABOARD.lend())say(`Dev mode: your subs are parked ${SHIP.b?'on the reef under the boat':'by the pod'}`);
 }
 const START_STORY={get cr(){return CRAFT.on?1:0},v:1,story:1,boat:1,tree:3,veil:1,dm:2,fh:1,of:1,gd:{s:'crate',v:4},time:.25,best:0,b:[],l:[]}; // dm: domes instead of square rooms (domes.js), cr: the new survival rules (warm.js), fh: the first hour (gear.js), gd: the first goals (guide.js)
@@ -184,8 +189,8 @@ WILDS.install({
   hemi,
   kelpKind:26,
   story:()=>G.story,
-  taken:(x,z,r)=>LOOT.near(x,z,r)||NOOKS.taken(x,z,r)||ATLANTIS.street(x,z)||GALLEON.near(x,z,14)||GALLEON.littered(x,z,r+.5)||CARRIER.near(x,z,14)||HARBOR.street(x,z)||BABYLON.street(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<5.4+r),
-  bareAt:(x,z)=>CLAMS.bare(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>onFeet(b,x,z,1.6)),
+  taken:(x,z,r)=>LOOT.near(x,z,r)||CAMP.taken(x,z,r)||NOOKS.taken(x,z,r)||ATLANTIS.street(x,z)||GALLEON.near(x,z,14)||GALLEON.littered(x,z,r+.5)||CARRIER.near(x,z,14)||HARBOR.street(x,z)||BABYLON.street(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<5.4+r),
+  bareAt:(x,z)=>CLAMS.bare(x,z)||CAMP.taken(x,z,1)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>onFeet(b,x,z,1.6)),
   all:()=>G.dev,
   marks:()=>CHART.marks()
 });
@@ -336,6 +341,7 @@ function step(dt){
   BELL.step(dt,t);
   LEAKS.step(dt);
   TROUBLE.step(dt);
+  WEATHER.step(dt);
   MONO.step(dt);
   BOARDS.step(dt);
   QUAY.step(dt);
@@ -344,6 +350,7 @@ function step(dt){
   NEAR.step();
   podStep(dt);
   SHIP.step(dt,t);
+  CAMP.step(dt);
   if(D.on||ride)U.uC.value.copy(cam.position);else U.uC.value.set(V.x,900,V.z);
   if(hold)for(const[m,f]of hold.g.userData.an)f(m,t);
   if(netDirty)wireUp();
@@ -360,7 +367,7 @@ function step(dt){
   bub.m.geometry.attributes.position.needsUpdate=true;
   const labs=city.b.filter(b=>b.t=='lab').length,nS=Math.min(MAXS,6+labs*2);
   bulks();
-  schools.forEach((s,i)=>moveSchool(s,PARADE.on?!!(s.cue||s.back):i<nS,dt,t));
+  schools.forEach((s,i)=>moveSchool(s,PARADE.on?!!(s.cue||s.back):i<nS&&!WEATHER.left(s),dt,t));
   const close=low?domesBy(cam.position.x,cam.position.y,cam.position.z,22):[];
   minnows.forEach((L,q)=>{
     L.im.visible=low;
@@ -369,7 +376,7 @@ function step(dt){
     L.f.forEach((f,j)=>{
       const pace=f[3],w=t*pace*.35+f[4],bx=f[0]+Math.sin(w)*4+Math.sin(w*2.3+f[4])*1.2,bz=f[1]+Math.cos(w*.83)*4,wr=(b,c)=>(((b-c+B/2)%B)+B)%B-B/2,rx=wr(bx,cam.position.x),rz=wr(bz,cam.position.z),e=Math.hypot(rx,rz);
       let x=cam.position.x+rx,z=cam.position.z+rz;
-      const y=H(x,z)+f[2]+Math.sin(w*1.7)*.3,sy=y-cam.position.y,k=Math.max(0,(D.sub?1.5+D.sub.d.body.l*1.15:2.6)-Math.hypot(e,sy))/(e+.1);
+      const y=H(x,z)+f[2]*(1-.72*WEATHER.omen)+Math.sin(w*1.7)*.3*(1-.6*WEATHER.omen),sy=y-cam.position.y,k=Math.max(0,(D.sub?1.5+D.sub.d.body.l*1.15:2.6)-Math.hypot(e,sy))/(e+.1);
       x+=rx*k;
       z+=rz*k;
       O.position.set(x,y,z);
@@ -409,7 +416,7 @@ function step(dt){
   for(const m of[...rays,...turtles]){
     const q=m.userData;
     q.a+=dt*q.sp*q.d;
-    const x=GATHER.x+Math.sin(q.a)*q.R*GATHER.wide,z=GATHER.z+Math.cos(q.a)*q.R*.85*GATHER.wide;
+    const wide=GATHER.wide*WEATHER.wide(),x=GATHER.x+Math.sin(q.a)*q.R*wide,z=GATHER.z+Math.cos(q.a)*q.R*.85*wide;
     if(!((q.look=(q.look||0)-dt)>0)){
       q.look=.5;
       q.low=Math.max(H(x,z)+5,AROUND.top(x,z,3)+3)
@@ -504,6 +511,7 @@ function step(dt){
   fleetStep(dt,t);
   WAKE.step(dt);
   SURFACE.update(dt,t,{on:D.on&&!ride&&(!D.in||D.boat)&&!D.dry,above:D.boat,time:city.time,day});
+  WEATHER.look();
   GULLS.step(dt,t);
   UNDER.step(dt,t);
   BELOW.step(dt,t);
@@ -628,6 +636,7 @@ window.FATHOM={
   LOBBY,
   INTRO,
   SHIP,
+  CAMP,
   ready:false,
   POWER,
   MINES,
@@ -645,7 +654,9 @@ window.FATHOM={
   STORIES,
   CARE,
   WARM,
+  PONY,
   CRAFT,
+  WEATHER,
   TOWN,
   addItem,
   cancel,

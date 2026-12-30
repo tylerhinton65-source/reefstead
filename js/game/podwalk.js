@@ -21,6 +21,7 @@ const podUse=[
   {at:POD.spots.hatch,n:'Open the hatch',f:()=>hatchOut()}
 ];
 function podAct(){
+  if(D.camp)return CAMP.act();
   if(D.boat)return SHIP.act();
   if(podGo||!D.in||!podLook||hold||bp)return false;
   podLook.f();
@@ -104,6 +105,7 @@ function podCam(sway){
 
 /* inside or out in one go: starting a game, waking up, or at the end of the glide */
 function podIn(walked){
+  CAMP.quit();
   if(SHIP.b)return SHIP.board();
   const b=podB();
   if(!b)return;
@@ -133,6 +135,7 @@ function podIn(walked){
   if(!G.told3){G.told3=1;say(coarse?'Walk with your left thumb. The hatch is behind you.':'WASD to walk, E to use things. The hatch is behind you.')}
 }
 function podOut(swum){
+  if(D.camp)return CAMP.away();
   if(SHIP.b)return SHIP.leave();
   const b=podB();
   snack();

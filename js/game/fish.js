@@ -57,6 +57,7 @@ function bulks(){
   for(const b of CHIMES.columns())add(b.x,b.z,b.r,b.y,b.h);
   for(const b of BONES.columns())add(b.x,b.z,b.r,b.y,b.h);
   for(const b of NOOKS.columns())add(b.x,b.z,b.r,b.y,b.h);
+  for(const b of CAMP.columns())add(b.x,b.z,b.r,b.y,b.h);
   for(const l of city.l)for(const c of l.cars){
     const q=c.position;
     if(Math.hypot(q.x-cam.position.x,q.z-cam.position.z)<90)add(q.x,q.z,3.4,q.y-1,4.5)
@@ -218,6 +219,7 @@ function rings(p,reach){
   for(const b of CHIMES.columns())if(p.y<b.y+b.h+HI)add(b.x,b.z,b.r);
   for(const b of BONES.columns())if(p.y<b.y+b.h+HI)add(b.x,b.z,b.r);
   for(const b of NOOKS.columns())if(p.y<b.y+b.h+HI)add(b.x,b.z,b.r);
+  for(const b of CAMP.columns())if(p.y<b.y+b.h+HI)add(b.x,b.z,b.r);
   // the galleon with its masts and sails: big animals go round all of it
   if(GALLEON.near(p.x,p.z,reach)&&p.y<GALLEON.PLAN.y+62)for(let i=-3;i<4;i++){
     const g=GALLEON.PLAN;
@@ -333,7 +335,7 @@ function moveSchool(s,on,dt,t){
   s.im.visible=on;
   if(!on)return;
   s.a+=dt*s.sp*s.d*(PARADE.on?.5:1);
-  const x0=s.cx+Math.sin(s.a)*s.R,z0=s.cz+Math.cos(s.a*1.3)*s.R,vx=Math.cos(s.a)*s.d,vz=-Math.sin(s.a*1.3)*1.3*s.d;
+  const far=s.R*WEATHER.wide(),x0=s.cx+Math.sin(s.a)*far,z0=s.cz+Math.cos(s.a*1.3)*far,vx=Math.cos(s.a)*s.d,vz=-Math.sin(s.a*1.3)*1.3*s.d;
   goal.set(x0,s.y,z0);
   push(goal,5);
   const pace=s.cue&&s.cue(goal,dt); // on its way through a still picture (parade.js)

@@ -10,7 +10,7 @@ const VOICE=(()=>{
 const QUIET=50; // seconds between small talk
 const WHEN={
   airlast:[3,40],airend:[3,40],leak:[3,60],seam:[3,60],patched:[2,60],mended:[2,60],battery:[3,200],
-  fusewarn:[3,60],fuse:[3,60],currentwarn:[3,60],current:[3,60],air:[3,60],blackout:[3,5],nopower:[3,600],
+  fusewarn:[3,60],fuse:[3,60],currentwarn:[3,60],current:[3,60],stormwarn:[3,60],storm:[3,60],stormpower:[3,60],stormover:[2,60],stormfind:[2,60],air:[3,60],blackout:[3,5],nopower:[3,600],
   thirsty:[2,900],waterlow:[2,300],hungry:[2,900],thin:[2,900],nofood:[2,900],power:[2,60],
   start:[2,60],startboat:[2,60],nightdive:[2,60],colonists:[2,60],alive:[2,60],
   join:[2,60],train:[1,1200],station:[2,300],dock:[2,300],
@@ -166,7 +166,7 @@ const night=()=>city.time<.2||city.time>.78;
 function look(){
   const rooms=POWER.grids.filter(g=>g.rooms),S=NEEDS.S,c=COLONY.L.filter(q=>q.nd);
   return{
-    in:D.dry,pod:!!D.in,out:!!G.out,air:G.air,
+    in:D.dry,pod:!!D.in&&!D.camp,out:!!G.out,air:G.air,
     rooms:base.m.length,
     mines:city.b.filter(b=>b.t=='mine').length,subs:fleet.length,
     dark:rooms.some(g=>!g.on),lit:rooms.some(g=>g.on),

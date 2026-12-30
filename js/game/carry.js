@@ -48,7 +48,7 @@ function tell(){
 }
 // is this place home, for what you found at `from`?
 function home(p,sub){
-  if(D.in)return true;
+  if(D.in&&!D.camp)return true;
   const b=podB();
   if(b&&Math.hypot(b.x-p.x,b.z-p.z)<(sub?NEARSUB:NEARBOAT))return true;
   const r=sub?NEARSUB:NEARROOM;
@@ -81,6 +81,14 @@ function step(dt){
     if(put){got(`Loaded: ${sum(h)} of ${HOLD[e.k]} in the ${e.d.name}`);resHud();save()}
   }
   if(e?sum(holdOf(e))+sum(bag)&&home(e.s.p,true):sum(bag)&&home(D.p))unload(bag,e?holdOf(e):{})
+}
+// into the locker of your camp and back out of it (camp.js): how many really moved
+function pass(k,n){
+  n=n>0?Math.min(n,free()):Math.max(n,-(bag[k]||0));
+  if(!n)return 0;
+  bag[k]=(bag[k]||0)+n;
+  resHud();
+  return n
 }
 const count=k=>(bag[k]||0)+Object.values(holds).reduce((n,h)=>n+(h[k]||0),0);
 // for the lists of what you own
@@ -121,5 +129,5 @@ function load(s){
   holds=Object.fromEntries((q.h||[]).map(([i,o])=>[i,{...o}]));
   wait=.4
 }
-return{HAND,HOLD,on,take,free,full,tell,count,held,drop,back,row,step,dump,load}
+return{HAND,HOLD,on,take,pass,bag:k=>bag[k]||0,free,full,tell,count,held,drop,back,row,step,dump,load}
 })();

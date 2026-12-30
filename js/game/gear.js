@@ -27,7 +27,11 @@ const LIST=[
   {id:'reb',craft:0,n:'Rebreather',cost:[6,4,8],kelp:4,pic:'greb',up:'reb',txt:'Your air lasts a fifth longer.',fx:{use:1/1.2}},
   // warm: how cold the water may be before you lose warmth (js/game/warm.js)
   {id:'suit1',n:'Wetsuit',craft:1,cost:[2,8,3],kelp:8,pic:'gsuit1',warm:1,txt:'Keeps you warm in cool water, like the tall kelp and the wreck in the blue. Evenings near home are no trouble either.'},
-  {id:'suit2',n:'Thick wetsuit',craft:1,cost:[8,20,10],kelp:12,pic:'gsuit2',warm:2,txt:'Quilted, with a hood. For the deepest and coldest places, and for swimming at night.'}
+  {id:'suit2',n:'Thick wetsuit',craft:1,cost:[8,20,10],kelp:12,pic:'gsuit2',warm:2,txt:'Quilted, with a hood. For the deepest and coldest places, and for swimming at night.'},
+  // spare air (js/game/pony.js)
+  {id:'pony',n:'Pony tank',craft:1,cost:[5,0,4],pic:'gpony',txt:'A small spare tank for your back: 90 more seconds of air when you need them. It fills up again at home.'},
+  {id:'pony2',n:'Second pony tank',craft:1,cost:[9,0,8],pic:'gpony',txt:'Another 90 seconds, for long days in big wrecks.'},
+  {id:'camp',n:'Inflatable camp',craft:1,cost:[8,6,4],kelp:8,pic:'gcamp',txt:'A little life raft with a tent on it. Take it on long trips: air, warmth and a bed.'}
 ];
 const S={made:new Set,kelp:0};
 // `craft` in LIST: 1 only with the new survival rules (warm.js), 0 only without them
@@ -86,8 +90,8 @@ const lack=id=>{
   return G.dev?[]:L.filter(a=>a[0]>0)
 };
 // why the workshop won't make it yet, or ''. The bigger tank waits until the base runs (Tyler, Dec 28 2026), and never stops the tutorial
-const RUNS=['oxygen','filter'];
-const waits=id=>id=='suit2'?G.dev||TECH.opened('wreck')?'':'The plans are in an old wreck, somewhere in cold water':id!='tank'||!fresh()||G.dev||G.fh>1||GUIDE.wants('tank')||LOOT.made.has('scooter')||
+const RUNS=['oxygen','filter'],LATE=['tank','camp'];
+const waits=id=>id=='pony2'?!S.made.has('pony')?'Make the first one before this one':G.dev||TECH.opened('galleon')?'':'The plans for a double holder are in an old ship, not far from home':id=='suit2'?G.dev||TECH.opened('wreck')?'':'The plans are in an old wreck, somewhere in cold water':!LATE.includes(id)||!fresh()||G.dev||G.fh>1||GUIDE.wants(id)||LOOT.made.has('scooter')||
   RUNS.every(t=>base.it.some(q=>q.t==t||t=='filter'&&WATER.is(q)))&&base.it.some(q=>ITEMS[q.t].grow)?'':'Get your base going first: air, water and a farm';
 const list=L=>L.map(([v,k])=>`${v} more ${k}`).join(', ').replace(/, (?=[^,]*$)/,' and ');
 function make(id){
@@ -98,6 +102,7 @@ function make(id){
     S.kelp-=q.kelp||0
   }
   S.made.add(id);
+  if(PONY.IDS.includes(id))PONY.n++; // it comes full
   LOOT.count();
   SOUND.place();
   say(`${q.n} made. ${q.txt}`);
@@ -130,10 +135,10 @@ function add(n){
   }
 }
 // for the inventory
-const worn=()=>LIST.filter(q=>q.id!='builder'&&fits(q)&&(S.made.has(q.id)||q.id=='light'&&has('light'))&&!(q.up&&q.up!='tank'&&LOOT.made.has(q.up))).map(q=>({id:q.id,name:q.n,txt:q.txt,pic:picOf(q.pic)}));
+const worn=()=>LIST.filter(q=>q.id!='builder'&&q.id!='camp'&&fits(q)&&(S.made.has(q.id)||q.id=='light'&&has('light'))&&!(q.up&&q.up!='tank'&&LOOT.made.has(q.up))).map(q=>({id:q.id,name:q.n,txt:q.txt,pic:picOf(q.pic)}));
 // how warm your wetsuit is: 0 without one
 const warm=()=>LIST.reduce((v,q)=>q.warm&&fits(q)&&S.made.has(q.id)&&!WEAR.off(q.id)?Math.max(v,q.warm):v,0);
-const firstAir=()=>fresh()&&!G.craft?START:AIR; // the survival rules give the big tank from the start: the cold sends you home, not your air (Tyler, Dec 29 2026)
+const firstAir=()=>fresh()&&!G.craft&&!G.crafted?START:AIR; // the survival rules give the big tank from the start: the cold sends you home, not your air (Tyler, Dec 29 2026)
 // how strong the light on you is. Without a flashlight there is only the glow of the multitool
 const lamp=()=>has('light')&&!WEAR.off('light')||LOOT.made.has('lamp')?1:.25;
 
@@ -207,7 +212,7 @@ const lists=id=>!(G.craft?id=='filter':id=='tidefilter')&&(!ITEMS[id]||ITEMS[id]
 const been=()=>Object.keys(TECH.PACKS).some(l=>!TECH.PACKS[l].side&&TECH.count(l)>0);
 let wait=0;
 function step(dt){
-  if((wait-=dt)>0||open()||!D.on||FILM.on||!been()||!D.in&&!D.dry)return;
+  if((wait-=dt)>0||open()||!D.on||FILM.on||!been()||(!D.in||D.camp)&&!D.dry)return;
   wait=.5;
   if(near(TECH))return;
   G.fh=2;
@@ -326,7 +331,8 @@ const dumpG=()=>G.fh||S.made.size||S.kelp?{gr:{m:[...S.made],k:S.kelp},...(G.fh?
 function loadG(s){
   torchOn=null;
   G.fh=s.fh||0;
-  S.made=new Set((s.gr&&s.gr.m||[]).filter(by));
+  // whatever the rules are now: what the other rules made waits in the save until they are back
+  S.made=new Set((s.gr&&s.gr.m||[]).filter(id=>LIST.some(q=>q.id==id)));
   S.kelp=s.gr&&s.gr.k||0;
   if(plants)for(const o of plants)o.back=0;
   box.hidden=true

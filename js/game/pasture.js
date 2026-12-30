@@ -66,7 +66,7 @@ const PASTURE=(()=>{
     }
   }
   function rows(count){
-    const near=[...city.b.map(b=>({x:b.x,z:b.z,r:TYPES[b.t].r})),...feetL];
+    const near=[...city.b.map(b=>({x:b.x,z:b.z,r:TYPES[b.t].r})),...feetL,...CAMP.columns()];
     for(let r=0;r<count&&job.j<n;r++,job.j++)for(let i=0;i<n;i++){
       const x=next.x+(i-(n-1)/2)*step,z=next.z+(job.j-(n-1)/2)*step,y=H(x,z),q=(job.j*n+i)*2;
       let v=WILDS.grass(x,z,y,WILDS.homeGrass(x,z,y))*PLACES.bare(x,z);
