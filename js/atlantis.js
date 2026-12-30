@@ -1002,7 +1002,7 @@ function*parts(low){
     {const g=sweep([[0,-.33],[1,-.33]],0,TAU,small?24:48);g.scale(1.05/.62*s,s,1.05/.8*s);put(k,g,PALE,47,x,y,z)}
     crown(k,x,y,z,s);
     yield part;
-    for(const[n,f,a,b,st]of[['giant',bodyD,[-2.45,-.35,-1.25],[1.95,7.05,1.3],small?.085:.052],['giant head',headD,[-.85,6.2,-.75],[.85,8.35,.85],small?.05:.026]]){
+    for(const[n,f,a,b,st]of[['giant',bodyD,[-2.45,-.4,-1.42],[1.95,7.05,1.42],small?.085:.052],['giant head',headD,[-.85,6.2,-.75],[.85,8.35,.85],small?.05:.026]]){
       open(n,P(0,n=='giant'?4:7.4,0),n=='giant'?30:8);
       const g=yield*skinOf(f,a,b,st),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*s,u.getY(i)*s);
       k.add(g,PALE,0,k.m(x,y,z,0,0,0,s,s,s),47);yield part

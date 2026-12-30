@@ -276,7 +276,27 @@ function theater(){
     }
     for(let c=1;c<4;c++)for(const e of[0,1]){const a=cuts[c],R=r+e*dr/2;k.at(S(a)*(R+dr/4),y-(e?0:dr*rake/2)-.28,C(a)*(R+dr/4),a,()=>blk(k,1.5,.5,dr/2+.04,0,0,0,WHITE,0,0,0,.03))}
   }
-  note((x,y,z)=>{const r=Math.hypot(x,z),a=(Math.atan2(x,z)+TAU)%TAU;if(r<r0+.4||r>r1+.4||a<A0||a>A1)return false;const t=Math.ceil((r-r0-.4)/dr)*dr*rake;return y<t&&y>t-1.4},-r1-1,r1+1,-r1-1,r1+1);
+  // the seats stand on walls: one round the back, and one under each open end
+  const back=(rows,a0,a1,drop)=>{
+    const r=r0+.4+rows*dr;
+    put(k,sweep([[r,-5],[r,rows*dr*rake-.12]],a0,a1,Math.max(4,Math.round(N*(a1-a0)/PI))),PALE,40,0,drop,0)
+  };
+  back(n,A0,cuts[3],0);
+  back(7,cuts[3],A1,-.35);
+  const end=(a,side,j0,j1,drop)=>{
+    for(let j=j0;j<j1;j++){
+      const r=r0+.4+(j+.5)*dr,h=(j+1)*dr*rake+drop-.14+5;
+      k.at(S(a)*r,h/2-5,C(a)*r,a,()=>blk(k,.3,h,dr,side*.18,0,0,PALE,0,0,0,.01))
+    }
+  };
+  end(A0,1,0,n,0);
+  end(A1,-1,0,7,-.35);
+  end(cuts[3],3.2,7,n,-.4);
+  note((x,y,z)=>{
+    const r=Math.hypot(x,z),a=(Math.atan2(x,z)+TAU)%TAU;
+    if(r<r0+.4||r>r1+.4||a<A0||a>A1||a>cuts[3]+.75/r&&r>r0+.4+7*dr)return false;
+    return y<Math.ceil((r-r0-.4)/dr)*dr*rake&&y>-1.6
+  },-r1-1,r1+1,-r1-1,r1+1);
   for(let i=0;i<(small?7:16);i++){const a=mix(cuts[3]+.1,A1,hash(i,1)),r=r0+1+hash(i,2)*9;blk(k,1.6,.55,.8,S(a)*r,.4+Math.max(0,r-r0-2)*rake*.8,C(a)*r,PALE,hash(i,3)-.5,a+hash(i,4),hash(i,5)-.5,.05,47)}
   // the stage house, one storey of half columns, its middle door still standing
   const z=r0+5.4,L=17;
