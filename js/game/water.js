@@ -21,6 +21,7 @@ const MAKE=40,HOLD=20,           // seconds for one drink, and how many fit
   RINSE=[110,6],                 // it washes its sand this often, and for so long
   EAR=17,SEEN=70,                // how far off you hear it, and how far off it moves
   PIPE=44;                       // the longest water pipe along the sand
+const LOUD=false; // its strokes, wash and hum. Off for now: "We can probably skip the water filter noise since it's outside but keep it" (Tyler, Dec 29 2026)
 const FULL=MAKE*HOLD,TAU=PI*2,NEW='tidefilter';
 const tide=q=>q.t==NEW,is=q=>q.t=='filter'||tide(q),kind=()=>G.craft?NEW:'filter';
 const all=()=>base.it.filter(is);
@@ -74,7 +75,7 @@ function skip(s){for(const q of base.it)if(tide(q)&&POWER.on(q))fill(q,s)}
 /* ---- what you read ---- */
 const drinks=n=>`${n} drink${n==1?'':'s'}`;
 const text=q=>!tide(q)?'':`${drinks(left(q))} in the tank, of ${HOLD}. `+(!POWER.on(q)?left(q)?'It has no power, so it makes no more, but the taps still give what is left.':'It has no power, so it makes no more.'
-  :left(q)>=HOLD?'It is full.':`Another one every ${MAKE} seconds.`)+' You get the water at a sink inside.';
+  :left(q)>=HOLD?'It is full.':`Another one every ${MAKE} seconds.`)+(G.craft?' You get the water at a sink inside.':'');
 // the line in the power panel
 function status(g){
   const L=g.own.filter(is),n=sum(L);
@@ -92,6 +93,7 @@ function hear(q){
   return[k*k,(v.x*Math.cos(D.yaw)-v.z*Math.sin(D.yaw))/Math.max(3,d),!!(D.dry||D.in||D.sub)]
 }
 const near=()=>{
+  if(!LOUD)return 0;
   let n=0;
   for(const q of base.it)if(tide(q)&&q.w)n=Math.max(n,(1-Math.hypot(q.x-cam.position.x,q.y+2-cam.position.y,q.z-cam.position.z)/EAR)*q.w.go);
   return n
@@ -103,7 +105,7 @@ function move(q,dt){
   if(w.on!=on){w.on=on;OUTSIDE.stale()} // its light on the sand
   w.lvl+=((q.age||0)/FULL-w.lvl)*Math.min(1,dt*2);
   if(on)w.t+=dt;
-  const wash=on&&w.t>RINSE[0],loud=D.on&&!menuUp;
+  const wash=on&&w.t>RINSE[0],loud=LOUD&&D.on&&!menuUp;
   if(wash&&!w.wash&&loud)SOUND.tide('rinse',...hear(q));
   if(wash&&w.t>RINSE[0]+RINSE[1])w.t=0;
   w.wash=wash&&w.t>0;
