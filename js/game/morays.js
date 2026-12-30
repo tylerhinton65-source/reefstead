@@ -32,12 +32,15 @@ const sets=[0,1].map(hi=>{
   }
   return{body,jaw,beat}
 });
-for(const h of HOMES){
-  const s=h.spot;
+function place(h,s){
   h.m=s?inSand(...s[0],s[1],h.up,h.tip):h.at();
   h.p=new T.Vector3().setFromMatrixPosition(h.m);
   h.q=new T.Quaternion().setFromRotationMatrix(h.m);
-  h.out=new T.Vector3(0,0,1).applyQuaternion(h.q);
+  h.out=new T.Vector3(0,0,1).applyQuaternion(h.q)
+}
+for(const h of HOMES){
+  const s=h.spot;
+  place(h,s);
   if(!s)continue;
   const k=MORAYKIT.homes(!coarse)[h.id];
   h.mesh=new T.Mesh(k.geo(),mHull);
@@ -78,12 +81,12 @@ function step(dt,t){
     E.idle=6+R()*9;
     E.peek=.34+R()*.3
   }
-  E.want=E.shy>0?.04:diver&&near<7?1.02+.06*Math.sin(t*.4):E.peek;
+  E.want=E.shy>0?.04:diver&&near<7||(long-=dt)>0?1.02+.06*Math.sin(t*.4):E.peek;
   const rate=E.shy>0?4.5:.75;
   E.out=mix(E.out,E.want,Math.min(1,dt*rate));
   // toward you, as far as its neck allows
   v.copy(c).sub(h.p).applyQuaternion(inv.copy(h.q).invert());
-  const free=clamp(E.out/.7,0,1),look=near<11&&v.z>0,side=look?Math.atan2(v.x,Math.max(.3,v.z-E.out*.5)):.5*Math.sin(t*.23)+.2*Math.sin(t*.61),rise=look?Math.atan2(v.y,Math.hypot(v.x,v.z)):.05*Math.sin(t*.4);
+  const free=clamp(E.out/.7,0,1),look=(near<11||long>0)&&v.z>0,side=look?Math.atan2(v.x,Math.max(.3,v.z-E.out*.5)):.5*Math.sin(t*.23)+.2*Math.sin(t*.61),rise=look?Math.atan2(v.y,Math.hypot(v.x,v.z)):.05*Math.sin(t*.4);
   E.turn=mix(E.turn,clamp(side,-.6,.6)*free+.05*Math.sin(t*.9)*free,Math.min(1,dt*1.6));
   E.nod=mix(E.nod,clamp(rise,-.12,.3)*free,Math.min(1,dt*1.6));
   const breath=.5+.5*Math.sin(t*1.7+.5*Math.sin(t*.3));
@@ -108,6 +111,23 @@ function near(id,far=2.6){
   u.y=Math.max(u.y+.35,H(u.x,u.z)+.7);
   return{x:u.x,y:u.y,z:u.z,yaw:Math.atan2(u.x-h.p.x,u.z-h.p.z),home:h}
 }
+// a jar of its own at the bottom of a still picture (parade.js), and null when that is over. peek(s): it comes out to look for s seconds
+const guest={id:'guest',up:.34,tip:.13};
+let long=0;
+function visit(x,z,yaw){
+  if(x==null)return void(guest.mesh&&(guest.mesh.visible=false,HOMES.includes(guest)&&HOMES.splice(HOMES.indexOf(guest),1)));
+  if(!guest.mesh){
+    guest.mesh=new T.Mesh(HOMES.find(h=>h.id=='jar').mesh.geometry,mHull);
+    LEAN.keep(guest.mesh);
+    scene.add(guest.mesh)
+  }
+  place(guest,[[x,z],yaw]);
+  guest.mesh.position.copy(guest.p);
+  guest.mesh.quaternion.copy(guest.q);
+  if(!HOMES.includes(guest))HOMES.push(guest);
+  return guest
+}
+const peek=s=>{long=s};
 let turnTo=0;
 const next=()=>HOMES[turnTo++%HOMES.length];
-return{step,near,next,HOMES,E,sets}})();
+return{step,near,next,visit,peek,HOMES,E,sets}})();
