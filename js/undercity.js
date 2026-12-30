@@ -43,7 +43,7 @@ function storey(k,R,y,H,a0,a1,inn,o={}){
       put(k,archWall(W+.05,H,d,ow,oh,lo?3:8),tone(STONE,i+y,.07),40);
       if(!lo)put(k,archWall(ow+.7,oh+.36,.22,ow-.03,oh-.015,8),PALE,47,0,0,d/2);
       if(way(i))return;
-      win(k,0,.12,-d/2-.02,0,ow+.05,oh,i*3.1+y*7+R,.05);
+      win(k,0,.12,-d/2-.04,0,ow+.34,oh+.12,i*3.1+y*7+R,.05);
       if(!lo&&y>4)blk(k,ow+.5,.9,.16,0,.5,d/2-.1,PALE,0,0,0,.04,47)
     });
     const b=a0+i*da,q=R+s*(d/2+.1);
