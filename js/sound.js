@@ -6,8 +6,10 @@
                           alarm, gate, gateup, burst, groan, drip, horn, ding, lower, plunge (out into the sea), drain (in from the sea), rung, land, weld, switch, powerdown, powerup
    SOUND.near({air, spin, dig, sub})  0 to 1 each: how close a pump, a turbine, a mine and your submarine's engine are. pass, drop, side: a sub going by (wake.js). dull: heard through a wall
              leak, rail (a train passing; run: its speed), lift, crane, the same way
+             heat: a running heater
    SOUND.tide(n,k,at,dull,go)  a stroke of the water filter outside, or 'rinse' (water.js)
    SOUND.duck(on)         turns the sea and music down while the base computer speaks
+   For the survival rules: play cold, warm, dusk, grump and bump (a shark), trap, faint, mybag, bandage, pony (a spare air tank)
    It also answers every call of the first sound file: tick hide bubble breath pick store place door found warn whale clicks tone.
    SOUND.mix('music' or 'fx',{on,v})  the player's switch and volume (0 to 1.5) for each, remembered per device
    Volumes: SOUND.level({music, sea, fx}) each 0..1. */
@@ -58,6 +60,8 @@ function make(ctx){A=ctx;const lim=A.createDynamicsCompressor();lim.threshold.va
   mach('flow',o=>{const g=gain(.4,o);loop(pk,filt('bandpass',520,1.1,g),.8);osc('sine',.31,gain(.2,g.gain),0);osc('sine',73.4,gain(.16,o),0);osc('sine',110.2,gain(.06,o),0)});
   mach('spin',o=>{const g=gain(.45,o);loop(br,filt('bandpass',210,.8,g),1.2);osc('sine',.85,gain(.38,g.gain),0);osc('sine',61,gain(.12,o),0)});
   mach('dig',o=>{const g=gain(.3,o);loop(br,filt('bandpass',330,1.4,g),1.7);osc('square',5.5,gain(.26,g.gain),0);osc('sawtooth',52,gain(.13,filt('lowpass',260,1,o)),0)});
+  // a heater: a low, even hum with warm air going slowly up and down in it
+  mach('heat',o=>{osc('sine',82.4,gain(.34,o),0);osc('sine',123.6,gain(.12,o),0);osc('triangle',165.2,gain(.04,o),0);const g=gain(.3,o);loop(br,filt('bandpass',260,.6,g),1.1);osc('sine',.19,gain(.14,g.gain),0)});
   // water spraying in through a wall, a train on its beam, the lift, the crane over the dock
   mach('leak',o=>{const g=gain(.5,o);loop(N.wh,filt('bandpass',1900,.5,gain(.16,g)));loop(pk,filt('bandpass',620,.8,g),1.2);osc('sine',3.1,gain(.1,g.gain),0)});
   mach('rail',o=>{const g=gain(.5,o);loop(br,filt('bandpass',170,.9,g),1.5);N.r1=osc('triangle',150,gain(.12,o),0);N.r2=osc('sine',303,gain(.07,o),0);osc('sine',6.3,gain(.16,g.gain),0)});
@@ -541,7 +545,7 @@ api.update=(dt,s)=>{lair=!!s.lair;if(!A||!on||noted)return;const t=now();to(N.fa
   const sp=s.on&&!dry?cl(s.speed/17,0,1):0;to(N.rush.gain,sp*sp*.42+sp*.05,.12);to(N.rf.frequency,mix(260,1050,sp)*(out?1.6:1),.12);{
     // sounds from behind a wall lose their top
     const f=mac.dull?420:2400;
-    for(const[k,v]of[['air',.075],['flow',.1],['spin',.16],['dig',.32],['leak',.4],['rail',.36],['lift',.09],['crane',.1]]){const x=s.on?mac[k]||0:0;to(N[k].gain,x*x*v,.25);to(N[k+'F'].frequency,k=='air'?1900:f,.2)}
+    for(const[k,v]of[['air',.075],['flow',.1],['heat',.1],['spin',.16],['dig',.32],['leak',.4],['rail',.36],['lift',.09],['crane',.1]]){const x=s.on?mac[k]||0:0;to(N[k].gain,x*x*v,.25);to(N[k+'F'].frequency,k=='air'?1900:f,.2)}
     {
       const x=s.on?mac.storm||0:0;
       to(N.storm.gain,x*(out&&!dry?1.1:dry?.42:.85),.5);
@@ -579,8 +583,13 @@ api.update=(dt,s)=>{lair=!!s.lair;if(!A||!on||noted)return;const t=now();to(N.fa
     if(s.rise!=null&&s.rise>bp+.5)breath(t+.02)}bp=s.rise??bp;
   if(out){if(s.day>.35&&t>T0.gull){T0.gull=t+rnd(3,11);gull(t+.05)}}if((out||s.depth<6)&&(s.buoy??1e9)<70&&t>T0.bell){T0.bell=t+rnd(2.4,5.5);bell(t,392,.09*cl(1-s.buoy/70,0,1),out?N.fx:filt('lowpass',600,.5,N.fx))}
   if(s.on&&was.on&&out!=was.out)api.play('splash');was={on:s.on,out,dry}};
+let clicks=0;
 api.play=n=>{if(!A||!on||noted)return;const t=now()+.01;
   if(n=='place'){[62,69,74,77,81].forEach((m,i)=>soft(t+i*.16,nt(m),.075,3.4,N.fx));[62,69,74].forEach((m,i)=>soft(t+i*.16,nt(m),.04,3,N.wet))}
+  // gear made at a workbench (js/game/making.js): the plan lights up, every part clicks a little higher, and it is done
+  else if(n=='plan'){clicks=0;puff(t,.7,300,.12,N.fx,2400);[57,64,69,76].forEach((m,i)=>soft(t+i*.11,nt(m),.03,1.2,N.fx));for(let i=0;i<14;i++)bell(t+.15+i*.05,1500+i*90,.007,N.fx,[[1,1,.12]],.4)}
+  else if(n=='click'){const f=nt([64,67,69,72,74,76,79,81,84,86,88,91][Math.min(11,clicks++)]);bell(t,f,.045,N.fx,[[1,1,.35],[2.76,.4,.15],[5.4,.2,.08]],.8);puff(t,.05,2400,.14,N.fx,900)}
+  else if(n=='made'){puff(t,.5,900,.12,N.fx,3800);[69,76,81,85,88].forEach((m,i)=>soft(t+i*.05,nt(m),.05,2.2,N.fx))}
   else if(n=='note'){puff(t,.22,2600,.09,N.fx,1500);puff(t+.16,.3,3200,.06,N.fx,1700);[76,83].forEach((m,i)=>soft(t+.28+i*.12,nt(m),.06,1.8,N.fx))}
   else if(n=='grab'){bell(t,rnd(620,760),.07,N.fx,[[1,1,.5],[2.4,.6,.35],[4.1,.35,.2]],.5);puff(t,.12,900,.1,N.fx,500);bub(t+.05,420,.05,0)}
   else if(n=='stored')[67,72,79].forEach((m,i)=>soft(t+i*.07,nt(m),.06,1,N.fx));
@@ -705,6 +714,23 @@ Object.assign(OFFICE_FX,{
   gulp:t=>{for(const d of[0,.12]){const g=gain(0,N.fx),o=osc('sine',210,g,t+d,t+d+.16);o.frequency.setValueAtTime(230-d*300,t+d);o.frequency.exponentialRampToValueAtTime(105,t+d+.12);env(g,t+d,.015,.12,.02,.08)}bub(t+.1,420,.04,0)},
   pour:t=>{puff(t,1.1,1500,.07,N.fx,900);for(let i=0;i<9;i++){const d=.08+i*.1,g=gain(0,N.fx),o=osc('sine',420,g,t+d,t+d+.09);o.frequency.setValueAtTime(380+i*45,t+d);o.frequency.linearRampToValueAtTime(520+i*60,t+d+.08);g.gain.setValueAtTime(.05,t+d);g.gain.exponentialRampToValueAtTime(.001,t+d+.09)}},
   fry:t=>{puff(t,2.6,4200,.07,N.fx,3200);for(let i=0;i<26;i++)puff(t+rnd(.05,2.5),.02,rnd(2400,5200),rnd(.03,.1),N.fx,rnd(1500,3000))}
+});
+// the survival rules: cold, warm, nightfall, a shark that wants to be left alone, the fish trap, passing out and what you dropped.
+// Notes and round thumps, no hiss: short bursts of noise sound like a bad radio (Tyler, Dec 27 2026)
+const shiver=(t,m,v,len)=>{const g=gain(0,N.fx),w=gain(.6,g);osc('triangle',nt(m),w,t,t+len+.3);osc('sine',nt(m)*2.003,gain(.25,w),t,t+len+.3);osc('sine',9.5,gain(.4,w.gain),t,t+len+.3);env(g,t,.1,v,len*.3,len*.6)};
+const slide=(t,type,f,f2,v,len,out=N.fx)=>{const g=gain(0,out),o=osc(type,f,g,t,t+len+.1);o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+len);env(g,t,len*.2,v,len*.2,len*.5)};
+const swell=(t,m,v,len)=>{const g=gain(0,N.fx);osc('triangle',nt(m),g,t,t+len+.1);osc('sine',nt(m)*1.004,g,t,t+len+.1);env(g,t,len*.35,v,len*.1,len*.5)};
+Object.assign(OFFICE_FX,{
+  cold:t=>{shiver(t,69,.085,.9);shiver(t+.42,64,.085,1.1);shiver(t+.42,65,.038,1.1)},
+  warm:t=>{[[0,57],[.16,61],[.32,64],[.5,69]].forEach(([d,m])=>soft(t+d,nt(m),.05,1.3,N.fx));swell(t,45,.05,2)},
+  dusk:t=>{swell(t,38,.045,6);swell(t+.5,45,.03,5.5);swell(t+1.1,53,.021,5);swell(t+1.8,64,.013,4.5);soft(t+2.2,nt(69),.03,2.4,N.fx);soft(t+3.3,nt(65),.026,2.8,N.fx)},
+  grump:t=>{for(const[d,f,f2,len,v]of[[0,78,58,.75,.24],[.95,92,52,.5,.28]]){const w=gain(.6,filt('lowpass',420,1.2,N.fx));osc('sine',17,gain(.4,w.gain),t+d,t+d+len+.2);slide(t+d,'sawtooth',f,f2,v,len,w);slide(t+d,'triangle',f*2.01,f2*2,v*.5,len,w)}for(let i=0;i<5;i++)bub(t+1.35+i*.08,rnd(160,320),.05*(1-i/7),rnd(-.4,.4))},
+  bump:t=>{slide(t,'sine',150,44,.24,.3);puff(t,.12,210,.26,N.fx,80);for(let i=0;i<12;i++)bub(t+.08+i*.05,rnd(200,560),.07*(1-i/14),rnd(-.7,.7))},
+  trap:t=>{[0,.11,.3,.38].forEach((d,i)=>bell(t+d,[330,262,349,277][i],.1,N.fx,[[1,1,.12],[2.6,.4,.06]],.6));for(let i=0;i<4;i++)bub(t+.45+i*.09,rnd(300,620),.04,rnd(-.4,.4));soft(t+.75,nt(67),.05,.5,N.fx);soft(t+.9,nt(74),.05,.9,N.fx)},
+  faint:t=>{slide(t,'sine',220,55,.09,2.6);slide(t,'triangle',331,82,.03,2.6);[.2,.45,1.3,1.55,2.7,2.95].forEach((d,i)=>slide(t+d,'sine',64,40,.22*(1-i*.12),.2))},
+  mybag:t=>{slide(t,'sine',190,95,.12,.16);puff(t,.16,480,.12,N.fx,260);[62,66,69,74].forEach((m,i)=>soft(t+.14+i*.1,nt(m),.05,.55+i*.15,N.fx))},
+  pony:t=>{bell(t,1240,.09,N.fx,[[1,1,.12],[2.6,.4,.06]],.5);puff(t+.05,.34,760,.42,N.fx,1350);for(let i=0;i<5;i++)bub(t+.3+i*.06,rnd(380,760),.07*(1-i/7),rnd(-.4,.4));bell(t+.42,930,.06,N.fx,[[1,1,.1]],.4)},
+  bandage:t=>{[0,.26].forEach(d=>puff(t+d,.22,520,.13,N.fx,900));[.56,.7].forEach(d=>slide(t+d,'sine',170,110,.16,.09));soft(t+.86,nt(69),.045,.8,N.fx);soft(t+.86,nt(73),.03,.8,N.fx)}
 });
 api.play=n=>{if(OFFICE_FX[n]){if(A&&on&&!noted)OFFICE_FX[n](now()+.01)}else live0(n)};
 api.quiet=()=>{if(!A)return;tape();T0.mus=now()+3}; // the music fades out, and waits while update() is told to mute

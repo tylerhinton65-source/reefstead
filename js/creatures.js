@@ -181,34 +181,38 @@ function dolphin(hi){
   k.sp(.022,bx,by-.002,bz+.013,'#4d6574',0,1.2,.4,.55,10);
   return k
 }
-/* ---------- sharks, built 3.4 long ---------- kind: 'hammer' a scalloped hammerhead, 'reef' a blacktip reef shark */
+/* ---------- sharks, built 3.4 long ---------- kind: 'hammer' a scalloped hammerhead, 'reef' a blacktip reef shark, 'bull' a stocky, grumpy one
+   with a heavy brow, a mouth that turns down and an old scratch or two (js/game/grumpy.js) */
 function shark(kind,hi){
-  const k=new Kit,H=kind=='hammer',nose=H?1.42:1.68;
+  const k=new Kit,H=kind=='hammer',G=kind=='bull',nose=H?1.42:1.68;
   const P=[[-1.32,.075,.004,.004],[-1.24,.07,.034,.05],[-1.05,.055,.062,.08],[-.75,.035,.112,.14],[-.35,.01,.178,.215],[.1,0,.23,.272],[.5,-.004,.24,.272],[.85,0,.212,.228]];
-  const B=torso(P.concat(H?[[1.08,.004,.165,.165],[1.24,.004,.13,.112],[1.36,.004,.1,.07],[1.42,.004,.01,.01]]:[[1.12,.006,.172,.17],[1.34,.012,.128,.118],[1.53,.016,.08,.066],[1.64,.016,.036,.03],[1.68,.016,.002,.002]]),(s,c,z,y,w,h)=>{
+  if(G)for(const p of P){const f=sst(-1.1,-.2,p[0]);p[2]*=1+.24*f;p[3]*=1+.24*f}
+  const B=torso(P.concat(G?[[1.1,.006,.25,.235],[1.3,.006,.208,.18],[1.46,.006,.15,.115],[1.56,.004,.085,.058],[1.6,.004,.004,.004]]:H?[[1.08,.004,.165,.165],[1.24,.004,.13,.112],[1.36,.004,.1,.07],[1.42,.004,.01,.01]]:[[1.12,.006,.172,.17],[1.34,.012,.128,.118],[1.53,.016,.08,.066],[1.64,.016,.036,.03],[1.68,.016,.002,.002]]),(s,c,z,y,w,h)=>{
     const keel=1+.25*sst(-.95,-1.15,z)*Math.pow(Math.abs(s),6);
     return[s*w*keel,y+c*h*(c<0?1-.16*sst(.3,1.1,z):1)]
   });
-  const TOP=K(H?'#59626a':'#6f6a60'),SIDE=K(H?'#8d979c':'#a39a86'),BELLY=K('#f5f3ec'),INK=K('#15181b');
+  const TOP=K(G?'#3d444b':H?'#59626a':'#6f6a60'),SIDE=K(G?'#6c757b':H?'#8d979c':'#a39a86'),BELLY=K('#f5f3ec'),INK=K('#15181b');
+  const SCAR=K('#c3c8c6'),SCARS=[[[.16,.5],[.02,.28],.012],[[.13,.42],[-.01,.2],.01],[[.1,1.06],[.04,1.2],.009]]; // from another argument, long healed
   const skin=(u,v,x,y,z)=>{
     const m=nz(z*3.4+60,y*6+x*4+12),f=nz(z*18+8,y*20+x*14+44),h=y+.05*(m-.5)+.016*(f-.5),c=TOP.clone().lerp(SIDE,sst(.22,-.02,h));
     c.multiplyScalar(.92+.16*f);
     c.lerp(BELLY,sst(-.03,-.085,h-.05*sst(.5,-.6,z)));
-    if(!H)c.lerp(BELLY,streak(y,z,[-.03,.1],[.06,-.75],.05)*.75);      // the reef shark's white flash
+    if(G)for(const[a,b,w]of SCARS)if(x>0)c.lerp(SCAR,streak(y,z,a,b,w)*.6);
+    if(!H&&!G)c.lerp(BELLY,streak(y,z,[-.03,.1],[.06,-.75],.05)*.75);      // the reef shark's white flash
     return c
   };
   sheet(k,hi?60:26,hi?78:32,(u,v)=>B.skin(u*TAU,v),skin,24);
-  const tip=(t0,ink)=>(u,v,x,y,z)=>{const up=S(u*TAU),c=TOP.clone().lerp(SIDE,.5*nz(v*9+3,u*7));if(ink=='under')c.lerp(BELLY,sst(.1,-.35,up)*.9);return c.lerp(INK,sst(t0,t0+.07,v+.03*(nz(u*9,v*12)-.5))*(H?.55:.95))};
+  const tip=(t0,ink)=>(u,v,x,y,z)=>{const up=S(u*TAU),c=TOP.clone().lerp(SIDE,.5*nz(v*9+3,u*7));if(ink=='under')c.lerp(BELLY,sst(.1,-.35,up)*.9);return c.lerp(INK,sst(t0,t0+.07,v+.03*(nz(u*9,v*12)-.5))*(G?.35:H?.55:.95))};
   const put=(x,y,z,ry,rz,L,lead,trail,th,col,side=1,root=.2)=>{const o=k.o;k.o=o.clone().multiply(k.m(x,y,z,0,ry,rz));fin(k,L,lead,trail,th,col,24,hi?16:8,hi?7:5,side,root);k.o=o};
   // the tall fin on the back, a small one behind it, one below, and the tail with its long upper half
-  const D0=H?.56:.4;
-  put(0,.235,.36,0,PI/2,D0,t=>.24-.32*t-.2*t*t,t=>-.2-.05*t+.09*S(t*PI)-.33*t*t,.036,tip(H?.93:.62));
+  const D0=H?.56:G?.47:.4,Q=G?1.14:1;
+  put(0,G?.29:.235,.36,0,PI/2,D0,t=>.24-.32*t-.2*t*t,t=>-.2-.05*t+.09*S(t*PI)-.33*t*t,.036,tip(H?.93:.62));
   put(0,.1,-.8,0,PI/2,H?.13:.15,t=>.1-.16*t,t=>-.09-.16*t,.018,tip(.7),1,.35);
   put(0,-.02,-.78,0,-PI/2,.17,t=>.1-.16*t,t=>-.08-.15*t,.018,tip(.7),1,.4);
   put(0,.06,-1.2,0,PI/2,.74,t=>.13-.86*t,t=>-.07-.62*t-.24*S(Math.min(1,t*1.25)*PI)*(1-t)-.17*t*t,.034,tip(.9),1,.12);
   put(0,.08,-1.2,0,-PI/2,.36,t=>.12-.5*t,t=>-.1-.16*t-.24*t*t-.08*S(t*PI),.032,tip(.72),1,.2);
   for(const s of[-1,1]){
-    put(s*.17,-.1,.62,s*.38,s*-.36,H?.52:.6,t=>.17-.18*t-.27*t*t,t=>-.15+.1*S(t*PI)-.3*t*t,.034,tip(H?.95:.82,'under'),s,.25);
+    put(s*(G?.21:.17),-.1,.62,s*.38,s*(G?-.46:-.36),H?.52:.6*Q,t=>.17-.18*t-.27*t*t,t=>-.15+.1*S(t*PI)-.3*t*t,.034,tip(H?.95:.82,'under'),s,.25);
     put(s*.08,-.14,-.42,s*.4,s*-.5,.2,t=>.1-.14*t,t=>-.1-.13*t,.02,tip(H?.98:.8,'under'),s,.35);
     // five gill slits
     for(let i=0;i<5;i++){
@@ -216,7 +220,7 @@ function shark(kind,hi){
       k.pipe(p.map(([x,y,q])=>[x-s*.002,y,q]),.0055,'#2f3230')
     }
     if(!H){
-      const[ex,ey,ez]=B.on(B.aOf(.036,1.36,s),1.36);
+      const E0=G?1.33:1.36,[ex,ey,ez]=B.on(B.aOf(.036,E0,s),E0);
       k.sp(.03,ex-s*.011,ey,ez,'#d9d3b8',0,.6,.85,1.1,hi?16:10);
       k.sp(.021,ex-s*.001,ey,ez+.001,'#0b0e10',0,.6,.9,1.02,hi?16:10);
       k.sp(.006,ex+s*.013,ey+.008,ez+.009,'#ffffff',.7,1,1,1,8);
@@ -235,10 +239,15 @@ function shark(kind,hi){
       k.sp(.01,s*.4,-.004,1.468,'#2b2c2a',0,1.5,.5,.6,8)
     }
   }
-  // a mouth that turns up at the corners
-  const mz=H?1.12:1.36,mw=H?.1:.1,pts=[];
-  for(let i=0;i<=8;i++){const t=i/4-1,z=mz+(1-t*t)*.1,a=PI-t*(H?.75:.95);pts.push(B.on(a,z).map((q,j)=>j==1?q-.001:q))}
-  k.pipe(pts,.0065,'#3a2f2d');
+  if(G)for(const s of[-1,1]){
+    // the brow: a heavy fold that comes down toward the nose and covers the top of the eye
+    const b=[[.106,1.15,.002],[.098,1.21,.017],[.084,1.27,.026],[.068,1.33,.027],[.05,1.385,.02],[.036,1.43,.002]].map(([y,z,r])=>{const[a,h,e]=B.on(B.aOf(y,z,s),z);return[a-s*.004,h,e,r]});
+    limb(k,b,hi?12:6,hi?5:2,(u,v,x,y,z)=>{const m=nz(z*18+8,y*20+x*14+44);return TOP.clone().multiplyScalar(.8+.2*m)},24,.8)
+  }
+  // a mouth that turns up at the corners, or down, for the grumpy one
+  const mz=H?1.12:G?1.26:1.36,mw=H?.1:.1,pts=[];
+  for(let i=0;i<=8;i++){const t=i/4-1,z=mz+(1-t*t)*.1,a=PI-(G?1.5*t-.95*t*t*t:t*(H?.75:.95));pts.push(B.on(a,z).map((q,j)=>j==1?q-.001:q))}
+  k.pipe(pts,G?.0085:.0065,'#3a2f2d');
   return k
 }
 /* ---------- crab, shell .37 wide ----------
