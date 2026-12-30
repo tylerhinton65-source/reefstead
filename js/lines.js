@@ -328,6 +328,9 @@ goalbed:[
 goaltown:[
   'This is starting to feel like a little town. Let\'s help it grow. Give people beds, food and air, and more of them will want to stay.'
 ],
+goaltower:[
+  'You brought back plans for a tower. Up until now, we\'ve only gone sideways. Build your first floor, then put another on top. I\'d like a view.'
+],
 goalspare:[
   'A tip before it gets dark. Solar stops working at night, like everyone sensible. Build enough batteries to get us through to morning.'
 ],
