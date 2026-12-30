@@ -91,6 +91,7 @@ const benchTip=()=>D.boat?D.deck?'At the workshop, beside the cabin door':'At th
   GEAR.inBase()?'At your workbench':SHIP.b?'At the workshop on your boat':'At the workbench in your pod';
 const ROOMS1=()=>G.domes?['domeM','domeS','domeL']:['roomS','roomM','roomL'];
 const room1=()=>base.it.reduce((n,q)=>n+(ITEMS[q.t].grow&&!ITEMS[q.t].tree?ITEMS[q.t].grow.length:0),0); // places for plants
+const bigger=m=>!['domeS','roomS'].includes(m.t)&&!HALL(m.t)&&!RAMP(m.t)&&m.t!='turn';
 const SEED=10; // plants to put in the soil before the next step
 const cooker=()=>{const L=base.it.filter(q=>ITEMS[q.t].cook);return L.find(q=>POWER.on(q))||L[0]};
 const cookable=()=>FOOD.cookable();
@@ -125,7 +126,7 @@ const STEPS=[
 
   {id:'room',in:2,want:ROOMS1,done:()=>base.m.length>0,
     say:()=>ROOMS1().every(t=>short(t))?make(ROUND.first()):`Build your first ${G.domes?'dome':'room'}`,
-    tip:()=>hint(ROUND.first(),'Any size, on open sand')},
+    tip:()=>hint(ROUND.first(),G.craft?'Medium is a good size, a lot goes inside':'Any size, on open sand')},
   {id:'door',in:2,want:'hatch',done:()=>base.m.length>0&&!FIX.sealed().length,
     say:()=>make('hatch','Add a door'),tip:()=>D.menu?'Pick the hatch, then a wall':hint('hatch','It is called a hatch')},
   {id:'inside',in:2,done:()=>!!D.dry||lit()||COLONY.here,
@@ -163,6 +164,10 @@ const STEPS=[
 
   {id:'food',cr:0,in:4,want:()=>ROUND.farm(),done:()=>G.craft||base.m.some(m=>DOME(m.t))||base.it.some(q=>ITEMS[q.t].grow),wait:400,
     say:()=>make(ROUND.farm(),'Build a farm dome'),tip:()=>hint(ROUND.farm(),'It snaps onto your base')},
+  // a small first dome is full by now: battery, oxygen, heater and sink. Then no plot fits anywhere (the scripted player, Dec 30 2026)
+  {id:'roomy',in:4,cr:1,want:()=>G.domes?['domeM','domeL']:['roomM','roomL'],done:()=>COLONY.here||room1()>=SEED||base.m.some(bigger),wait:900,
+    say:()=>make(G.domes?'domeM':'roomM',`Add a bigger ${G.domes?'dome':'room'}`),
+    tip:()=>hint(G.domes?'domeM':'roomM','Your garden and kitchen go in here')},
   {id:'plots',in:4,want:['plotq','plotsq','bedgrow'],done:()=>COLONY.here||room1()>=SEED,wait:400,
     say:()=>make('plotq',G.craft?'Place a plot in your dome':'Place a plot in your farm dome'),tip:()=>hint('plotq',D.dry?G.craft?'For growing food. Any room will do':'It clicks into place round the middle':'Go inside first')},
   {id:'plant',in:4,done:()=>COLONY.here||grain()&&(FARMING.planted()>=SEED||picked),wait:400,k:()=>FARMING.planted()/SEED,
@@ -208,6 +213,9 @@ const STEPS=[
       return L.length?'Gather '+words(L):`Make ${RIDE}`+wayBench()
     },
     tip:()=>/^Make/.test(now().say())?benchTip():`For ${RIDE}, your scooter`},
+
+  // spare air for the long way to the Magpie. Worth having, not needed, so it lets go soon
+  {id:'pony',in:6,cr:1,piece:'pony',boat:1,want:'pony',done:()=>GEAR.has('pony'),wait:240,say:()=>craft('pony'),tip:()=>craftTip('pony')},
 
   {id:'signal',in:7,done:()=>MAGPIE.got()||found()>0||far(ship())<CLOSE,k:()=>1-far(ship())/600,
     say:()=>'Swim to the beacon'+LEAKS.way(ship().x,ship().z),
