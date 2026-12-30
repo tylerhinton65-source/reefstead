@@ -103,7 +103,7 @@ const mGlow=new T.ShaderMaterial({
   void main(){float f=b*b;if(kd>.5){float e=abs(dot(normalize(nn),normalize(pp)));f=b*e*e*smoothstep(.4,3.,-pp.z);}gl_FragColor=vec4(c*f*n,1.);}`
 });
 let glow=null,halo=null,dirty=true,lamps=[],lent=null;
-const tint=q=>col(TINT[(q.age||0)%TINT.length][1]);
+const tint=q=>col(TINT[(ITEMS[q.t].glow.still?ITEMS[q.t].glow.c:q.age||0)%TINT.length][1]); // still: a machine's own light, on only with power
 function make(){
   dirty=false;
   for(const m of[glow,halo])if(m){scene.remove(m);m.geometry.dispose()}
@@ -112,12 +112,12 @@ function make(){
   const p=[],n=[],c=[],k=[],ix=[],H1=[];
   for(const q of base.it){
     const G=ITEMS[q.t].glow;
-    if(!G)continue;
+    if(!G||G.still&&!POWER.on(q))continue;
     const co=Math.cos(q.r),si=Math.sin(q.r),K=tint(q),
       turn=(x,y,z)=>[x*co+z*si,y,-x*si+z*co],
       add=(P,N,b,kd)=>{p.push(...P);n.push(...N);c.push(K.r,K.g,K.b);k.push(b,kd)},
       [ax,ay,az]=turn(...G.at),X=q.x+ax,Y=q.y+ay,Z=q.z+az;
-    H1.push([X,Y,Z,K,G.beam?2:G.r*.5]);
+    H1.push([X,Y,Z,K,G.beam?2:G.halo||G.r*.5]);
     if(G.beam){
       const[D0,len,wide]=G.beam,d=new T.Vector3(...turn(...D0)).normalize(),s=new T.Vector3(-d.z,0,d.x).normalize(),u=new T.Vector3().crossVectors(s,d),o=p.length/3,M=20;
       for(let j=0;j<=5;j++)for(let i=0;i<M;i++){
@@ -188,7 +188,7 @@ const TEXT={radar:'Turns all day, watching nothing in particular.',tvt:'Its red 
   gbed:'Grows by itself.',gpot:'Grows by itself.',lampo:'Comes on at dusk.',lampp:'Comes on at dusk.',flood:'Comes on at dusk. Aim it at a wall.'};
 const text=q=>TEXT[q.t]+(ITEMS[q.t].free?'':POWER.on(q)?` Uses ${POWER.uses(q.t)} kW.`:' It has no power.');
 function choices(q){
-  const d=ITEMS[q.t],n=d.glow?TINT.length:d.scr?ADS.rows:0;
+  const d=ITEMS[q.t],n=d.glow&&!d.glow.still?TINT.length:d.scr?ADS.rows:0;
   if(!n)return[];
   const at=(q.age||0)%n;
   return[[d.glow?'Color: '+TINT[at][0].toLowerCase():'Next ad',()=>{q.age=(at+1)%n;stale();save();itemCard(q)},'go']]

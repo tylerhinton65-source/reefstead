@@ -10,7 +10,7 @@ const RANGE=REACH,FAR=60, // how far anything passes power on, and how far a pyl
 const kwh=v=>Math.round(v/HOUR);
 const SUN={solar:14,solarbig:48},HOLDS={battery:STORE,batbig:STORE*5}; // most a raft makes, and what a battery holds
 const isBat=t=>!!HOLDS[t],holds=L=>L.reduce((a,q)=>a+HOLDS[q.t],0);
-const USE={hall:1,bridge:1,turn:1,ramp:1,roomS:2,roomM:3,roomL:5,domeS:1,domeM:2,domeL:4,domeF:2,bedgrow:1,seaplot:1,filter:2,farmdome:2,bigdome:4,round:4,long:5,wide:7,oval:9,twist:4,spire:3,grand:8,fishfarm:2,dorm:3,bath:2,canteen:3,bar:3,gym:3,cinema:4,swim:4,shops:4,workshop:4,oxygen:2,kitchen:1,food1:1,food7:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2,...MONUMENTKIT.USE};
+const USE={hall:1,bridge:1,turn:1,ramp:1,roomS:2,roomM:3,roomL:5,domeS:1,domeM:2,domeL:4,domeF:2,bedgrow:1,seaplot:1,filter:2,tidefilter:2,farmdome:2,bigdome:4,round:4,long:5,wide:7,oval:9,twist:4,spire:3,grand:8,fishfarm:2,dorm:3,bath:2,canteen:3,bar:3,gym:3,cinema:4,swim:4,shops:4,workshop:4,oxygen:2,kitchen:1,food1:1,food7:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2,...MONUMENTKIT.USE};
 for(const t in PIECES)if(PIECES[t].was)USE[t]=USE[PIECES[t].was]; // furnished domes
 const ABOUT={
   station:'Connect two stations and trains run between them. Tracks carry power too.',
@@ -32,6 +32,9 @@ const HEAD=.8; // the way every turbine faces: into the one current that runs th
 const flow=(x,z)=>ss(.32,.68,fbm(x*.021+50,z*.021+9));   // 0 calm water, 1 strong current
 const HEAT=60; // a geothermal plant, day and night
 const makes=(t,x,z,d=day)=>t=='geo'?HEAT:t=='turbine'?Math.round(8+8*flow(x,z)):SUN[t]?Math.round(SUN[t]*d):0;
+// new games start with the sun alone: the turbine comes with the Magpie's pack (tech.js)
+const late=()=>!!G.craft&&!!TECH.no('turbine');
+const first=()=>late()?'solar':'turbine',word=()=>late()?'a solar raft':'a turbine',either=()=>late()?'a solar raft':'a turbine or a solar raft';
 const isGen=t=>t=='turbine'||t=='geo'||!!SUN[t];
 const made=b=>TROUBLE.broken(b)?0:makes(b.t,b.x,b.z); // what this one makes right now
 const uses=t=>USE[t]||0;
@@ -426,7 +429,7 @@ function show(){
   // the numbers are what is there now. What the piece in your hand would change is the white part of the gauge and the note
   cell(PE.p,g.make||bat?`${g.use}/${g.make} kW`:`Needs ${g.use} kW`,g.use,more,Math.max(use,make,1),bat?'bat':use>make?'low':'',
     adds?use>make?`${use-make} kW short with this`:`${make-use} kW to spare with this`:
-    bat?'Running on battery':!make?'Add a turbine or solar raft':use>make?`Needs ${use-make} kW more`:`${make-use} kW to spare`);
+    bat?'Running on battery':!make?late()?'Add a solar raft':'Add a turbine or solar raft':use>make?`Needs ${use-make} kW more`:`${make-use} kW to spare`);
   // it shows before there is one too, so you think of the night early
   PE.b.s.hidden=g.full==null&&!h.rooms;
   if(g.full==null)cell(PE.b,'None',0,0,1,'','Keeps power for the night');
@@ -448,7 +451,7 @@ function show(){
   txt(PT,[at?tonight(g):'',...dark.slice(0,2)].filter(Boolean).join('\n'));
   if(!at){told=null;return}
   if(!g.on&&told!=g&&!bp&&!hold&&!TROUBLE.cut(g)){
-    if(!told)say(g.gen.length?'The power is out here. Add a turbine, a solar raft or a battery.':'No power here yet. Build a turbine or a solar raft nearby.');
+    if(!told)say(g.gen.length?`The power is out here. Add ${late()?'':'a turbine, '}a solar raft or a battery.`:`No power here yet. Build ${either()} nearby.`);
     told=g
   }
   if(g.on)told=null
@@ -465,7 +468,7 @@ function cardText(b){
   if(b.t=='mine')return MINES.text(b);
   if(b.t=='silker')return CARGO.text(b);
   if(isGen(b.t))return`${ABOUT[b.t]} ${TROUBLE.broken(b)?'The current damaged it, so it makes nothing until it is mended.':`Making ${makes(b.t,b.x,b.z)} kW now.`}`;
-  return on(b)?`${ABOUT[b.t]} Uses ${uses(b.t)} kW.`:`No power, so it's switched off. It needs ${uses(b.t)} kW from a turbine or solar raft nearby.`
+  return on(b)?`${ABOUT[b.t]} Uses ${uses(b.t)} kW.`:`No power, so it's switched off. It needs ${uses(b.t)} kW from ${either()} nearby.`
 }
 const itemText=q=>isBat(q.t)?`${Math.round((q.age||0)/HOLDS[q.t]*100)}% full, ${kwh(q.age||0)} of ${kwh(HOLDS[q.t])} kWh. Fills from spare power and keeps the lights on at night.`:'';
 const roomNear=p=>{let d=1e9,r=null;for(const m of base.m){const v=Math.hypot(m.i*CE-p.x,m.k*CE-p.z);if(v<d){d=v;r=m}}return r};
@@ -478,15 +481,15 @@ const roomOn=p=>{const c=cellAt(p.x,p.y-.6,p.z),m=c?c.m:roomNear(p);return!m||on
 function dim(){
   const h=bases.find(h=>h.rooms&&!h.g.on);
   if(!h)return null;
-  const night=COLONY.night(),what=night?'a turbine':'a turbine, solar raft or battery'; // in the dark only a turbine helps at once
-  if(!h.name||bases.filter(q=>q.rooms).length<2)return[`Your base has no power. Add ${what} nearby${night?', it turns at night too':''}.`,50];
+  const night=COLONY.night(),what=late()?'a solar raft and a battery':night?'a turbine':'a turbine, solar raft or battery'; // in the dark only a turbine helps at once
+  if(!h.name||bases.filter(q=>q.rooms).length<2)return[`Your base has no power. Add ${what} nearby${night?late()?', or sleep until the sun is back':', it turns at night too':''}.`,50];
   const m=h.own.find(q=>base.m.includes(q));
   return[`${h.name} has no power${m?LEAKS.way(m.i*CE,m.k*CE):''}. Put ${what} beside it.`,50]
 }
 function goal(cost){
   const has=t=>city.b.filter(b=>b.t==t).length;
   if(!base.m.length)return cost(ROUND.first());
-  if(!city.b.some(b=>isGen(b.t))&&!base.m.some(m=>m.old))return cost('turbine');
+  if(!city.b.some(b=>isGen(b.t))&&!base.m.some(m=>m.old))return cost(first());
   if(grids.some(g=>g.rooms&&!g.on))return dim();
   if(!base.it.some(q=>ITEMS[q.t].grow))return cost(ROUND.farm());
   if(!has('dock')&&!TECH.no('quay'))return cost('quay');
@@ -511,6 +514,9 @@ function loadP(s,B){
 }
 document.body.classList.toggle('solo',SOLO);
 // kWh a base will be short of in one night, with its batteries full
+// what a grid makes on average, day and night together
+const MEAN=7.6/14;
+const mean=g=>g.old+g.gen.reduce((a,b)=>a+(SUN[b.t]?SUN[b.t]*MEAN:makes(b.t,b.x,b.z)),0);
 const nightLack=g=>(g.use-g.old-g.gen.reduce((a,b)=>a+(SUN[b.t]?0:makes(b.t,b.x,b.z)),0))*NIGHT-holds(g.bat);
-return{nightLack,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{under,nightLack,mean,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();

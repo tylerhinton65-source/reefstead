@@ -684,7 +684,7 @@ const doing=c=>c.legs.some(g=>g.k!='walk')&&c.home?'Heading home':c.task?c.task.
 const newOne=i=>({w:WHO[i],i,p:null,near:false,show:false,away:1e9,v:new T.Vector3,yaw:0,out:true,pose:'swim',legs:[],task:null,spot:null,n:0,t:0,rest:1+i%12*2,total:0,think:0,role:''});
 const lit=()=>POWER.grids.some(g=>g.rooms&&g.on);
 // a base with a way in, power, oxygen and water is ready for people
-const runs=(g,t)=>g.own.some(q=>q.t==t);
+const runs=(g,t)=>g.own.some(t=='filter'?WATER.is:q=>q.t==t);
 const works=()=>hatches().length>0&&POWER.grids.some(g=>g.rooms&&g.on&&runs(g,'filter')&&(G.easy||runs(g,'oxygen')));
 // and before anybody asks to live there: food put by, and a free bed (guests.js)
 const ready=()=>works()&&!GUESTS.lack();
@@ -851,10 +851,10 @@ function soon(w,always){
     if(BELL.pads().length)return['Your base is ready for people. Somebody will ask to come soon',90];
     return short('pad')&&w?w('pad'):[`${press}, then For your people, Arrivals: put an arrivals dock on the seafloor near your base, so people can come`,100]
   }
-  for(const[t,n]of[['oxygen','an oxygen generator'],['filter','a water filter']]){
+  for(const[t,n]of[['oxygen','an oxygen generator'],[WATER.kind(),'a water filter']]){
     if(t=='oxygen'&&G.easy)continue;
-    if(!base.it.some(q=>q.t==t))return short(t)&&w?w(t):[`${press}, then Power and air, Life support: add ${n}, so people can live here`,100];
-    if(!POWER.grids.some(g=>g.rooms&&runs(g,t)))return[`Your ${PN(t).toLowerCase()} is too far from your rooms to share their power. Look at it with your builder and press R to move it closer`,80]
+    if(!base.it.some(t=='oxygen'?q=>q.t==t:WATER.is))return short(t)&&w?w(t):[`${press}, then Power and air, Life support: add ${n}, so people can live here`,100];
+    if(!POWER.grids.some(g=>g.rooms&&runs(g,t=='oxygen'?t:'filter')))return[`Your ${PN(t).toLowerCase()} is too far from your rooms to share their power. Look at it with your builder and press R to move it closer`,80]
   }
   return null
 }
