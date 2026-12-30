@@ -99,7 +99,14 @@ const pile=(k,x,y,z,n,q)=>{for(let i=0;i<n;i++)k.at(x,y+.07+i*.14,z,hash(i,q)*.9
 /* the sky machine that hangs in the hall: a sun of crystal, and the worlds on golden rings. It turns. Made round its own middle */
 function orrery(k){
   const o=(r,x,z,w=.1)=>k.add(new T.TorusGeometry(r,w,6,small?40:80),GOLD,0,k.m(0,0,0,PI/2+x,0,z),43);
-  shard(k,0,0,0,1.15,3.6,0,0,'#ffd27a');for(let i=0;i<6;i++){const a=i/6*TAU;shard(k,S(a)*.9,0,C(a)*.9,.34,1.9,C(a)*1.1,-S(a)*1.1,EMBER)}
+  // the sun: a cut stone with rays all round it, because you see it from below, from the galleries and from above
+  const flat=g=>{g=g.index?g.toNonIndexed():g;g.computeVertexNormals();g.setIndex([...Array(g.attributes.position.count).keys()]);return g},up=new T.Vector3(0,1,0),seen=new Set;
+  const ray=(v,r,L)=>{const id=v.toArray().map(q=>Math.round(q*20)+0).join();if(seen.has(id))return;seen.add(id);
+    put(k,flat(new T.ConeGeometry(r,L,small?4:6,1,true).translate(0,.8+L/2,0).applyQuaternion(new T.Quaternion().setFromUnitVectors(up,v))),EMBER,46,0,0,0,0,0,0,.6)};
+  put(k,flat(new T.IcosahedronGeometry(1.12,1).rotateX(-1.0172)),'#ffd27a',46,0,0,0,0,0,0,.6);
+  const big=new T.IcosahedronGeometry(1).rotateX(-1.0172).attributes.position,at=i=>new T.Vector3().fromBufferAttribute(big,i);
+  for(let i=0;i<big.count;i++)ray(at(i).normalize(),.36,1.55);
+  for(let i=0;i<big.count;i+=3)ray(at(i).add(at(i+1)).add(at(i+2)).normalize(),.24,.85);
   const W=[[3.1,.5,'#c8643c',.12,.05,1],[4.5,.75,'#3f8fb0',-.1,.1,3.3],[6.1,.62,'#7a9a5c',.08,-.14,5.1],[7.9,1.15,'#d9b36a',-.05,.1,2.2],[9.9,.85,'#5a4a8c',.1,.05,4.2]];
   // it is solid, and turns: where you touch it is worked out in its own space
   hold=W.map(([r,s,c,x,z,a])=>{const e=new T.Euler(PI/2+x,0,z),v=(q,w,t)=>new T.Vector3(q,w,t).applyEuler(e);return[r,s,v(0,0,1),v(C(a)*r,S(a)*r,0)]});
@@ -111,11 +118,11 @@ function orrery(k){
   }
   // every ring has a rod through the sun, along the line where the ring is level
   for(const[j,[r,,n]]of hold.entries()){const l=Math.hypot(n.x,n.z)||1,a=n.z/l*r,b=-n.x/l*r;k.st([a,0,b],[-a,0,-b],.03+j*.008,GOLD,4)}
-  k.st([0,1.4,0],[0,25,0],.07,GOLD,6);k.add(new T.TorusGeometry(.17,.11,6,20),GOLD,0,k.m(0,3,0,PI/2),43)
+  k.st([0,2,0],[0,25,0],.07,GOLD,6);k.add(new T.TorusGeometry(.17,.11,6,20),GOLD,0,k.m(0,3,0,PI/2),43)
 }
 function touch(X,Y,Z){
   Y-=16.4;if(Y<-3||Y>9)return false;
-  const q=X*X+Z*Z;if(q<1.7&&Y>-1.9&&Y<2.3||q<.03)return true;
+  const q=X*X+Z*Z;if(q+Y*Y<3||q<.09&&Y>-2.4&&Y<2.4||q<.03)return true;
   const a=(ATLANTIS.turned||0)-ATLANTIS.PLAN.library[3],c=C(a),s=S(a),x=X*c-Z*s,z=X*s+Z*c;
   for(const[r,p,n,m]of hold){
     const u=x*n.x+Y*n.y+z*n.z,l=Math.sqrt(Math.max(0,x*x+Y*Y+z*z-u*u));

@@ -48,7 +48,7 @@ def bed():
     c=rd('Medical_Female_01__body_color');r,g,b,mx,s=hue(c);bl=blur(((b>r*1.15)&(mx>.1)).astype('float32'),1.5)>.5;sk=isskin(c)&((y<.55)|(box(.45,.38,.55,.5)));sk|=((y>.29)&(y<.52)&((x<.29)|(x>.71))&(mx>.2)&(s>.2));shoe=(y<.30)&((x<.33)|(x>.67))&~sk;w=(mx>.3)&~sk&~bl&~shoe;put('bedf',c,w,bl|shoe,sk,1.6);nrm('bedf','Medical_Female_01')
 def swim():
     rng=np.random.default_rng(3)
-    for n,av,B in(('swimm','Sports_Male_01',(.425,.82,.575,.995)),('swimf','Sports_Female_01',(.33,.845,.67,.99))):
+    for n,av,B in(('swimm','Sports_Male_01',(.425,.82,.575,.995)),):
         c=rd(av+'__body_color');a,b0,A,B1=B;f=n[-1]=='f';big=box(a-.01,b0-.01,A+.01,B1+.01);top=no;N=None
         if f:  # everything above the waist is somebody else's, in a tank top
             m=abs(x-.5);leg=((y>.52)&(m>.17))|((y<.30)&(m>.17)&(m<.295));t2=rd('Sports_Female_02__body_color');c=np.where(leg[...,None],c,t2)
@@ -65,6 +65,31 @@ def swim():
         if f:  # the tank top keeps its own folds
             q=np.asarray(Image.open(O+n+'_body.webp').convert('RGBA'),'float32')/255;q=q.copy();q[top,:3]=even(L0(c),top,1.5,far=18)[top][:,None];q[top,3]=.70;G=L0(c);e=(ss(.40,.43,x)*ss(.60,.57,x)*ss(.15,.18,y)*ss(.31,.295,y)*top)[...,None];q[...,:3]=q[...,:3]*(1-e)+e*(.60+(G-blur(G,5))*1.5)[...,None];im(q).save(O+n+'_body.webp',quality=84,method=6,exact=True)
         nrm(n,av,big|(m[...,0]>.4),N)
+def swimsuit():
+    # women: a plain, sporty two-piece swimsuit, painted on by where each dot of the picture sits on the body (w/n/swimf.json: DUMP=1 node pack.js swimf=...)
+    import json
+    from PIL import ImageDraw
+    q=json.load(open(O+'swimf.json'));P=np.array(q['pos'],'float32').reshape(-1,3);U=np.array(q['uv']).reshape(-1,2);I=np.array(q['I']).reshape(-1,3);at=np.full((1024,1024,3),np.nan,'float32')
+    for t in I:
+        u=np.c_[U[t,0]*1024-.5,(1-U[t,1])*1024-.5];a=np.maximum(np.floor(u.min(0))-3,0).astype(int);b=np.minimum(np.ceil(u.max(0))+4,1024).astype(int)
+        if (b<=a).any():continue
+        X,Y=np.meshgrid(np.arange(a[0],b[0]),np.arange(a[1],b[1]));D=(u[1,1]-u[2,1])*(u[0,0]-u[2,0])+(u[2,0]-u[1,0])*(u[0,1]-u[2,1])
+        if abs(D)<1e-6:continue
+        k=((u[1,1]-u[2,1])*(X-u[2,0])+(u[2,0]-u[1,0])*(Y-u[2,1]))/D;l=((u[2,1]-u[0,1])*(X-u[2,0])+(u[0,0]-u[2,0])*(Y-u[2,1]))/D;m=1-k-l
+        inn=(k>-1e-3)&(l>-1e-3)&(m>-1e-3);near=(k>-.12)&(l>-.12)&(m>-.12);z=at[a[1]:b[1],a[0]:b[0]];w=inn|(near&np.isnan(z[...,0]));z[w]=(k[...,None]*P[t[0]]+l[...,None]*P[t[1]]+m[...,None]*P[t[2]])[w]
+    X,Y,Z=[np.nan_to_num(at[...,i],nan=9) for i in range(3)];ax=abs(X);front=ss(-.05,-.01,Z);d=abs(x-.5)
+    leg=np.where(Z>-.02,.815+ax*.62,.795+ax*.40)                              # the legs: an ordinary cut, and it covers the seat
+    neck=front*(1.335+np.clip(ax/.055,0,3)**3*.03)+(1-front)*(1.27+np.clip(ax/.055,0,3)**3*.04) # a scoop in front and behind, up to the straps
+    side=np.where(Y>1.27,.122-(Y-1.27)*.05,np.where(Y>1.19,.137-(Y-1.19)*.19,9))                                # the armholes, along the straps
+    e=np.minimum(np.minimum((Y-leg)*.8,(neck-Y)*.35),side-ax);e=np.where((d<.24)&((y>.30)|(d<.17))|(y>.5),e,-1);e=np.where(X>8,-1,e)
+    e=np.minimum(e,np.maximum(Y-1.135,.995-Y))                                # two pieces: a sports top down to under the ribs, and high bottoms
+    c=rd('Sports_Female_01__body_color');cup=(y>.765)&(d<.22);old=(y>.52)&(y<.70)&(d>.17);cord=cup&(y<.8205);top=cup&(front>.5)&(Y>neck);suit=((e>0)|cup)&~cord&~top
+    sm=np.median(c[(mx_(c)>.5)&(y>.3)&(y<.5)],0);m=blur(old.astype('float32'),6)[...,None];c=c*(1-m)+sm*m;c[cord|top]=sm # the old tie round the neck is skin now: the body is open under it
+    rng=np.random.default_rng(11);g=.60+blur(rng.normal(0,1,(1024,1024)).astype('float32')*.5+.5,12)*.12-.06+rng.normal(0,.008,(1024,1024))
+    side=suit&~cup&(ax>.098+(Y-1.07)**2*1.5)&(Y>.875)&(Y<1.19);c[suit]=g[suit][:,None]
+    # the skin round the neck comes from the head and has no picture of its own: a strip, from the middle to the shoulder, carries the straps on (pack.js)
+    strip=(y>.736)&(y<.760)&(x>.29)&(x<.71);to=(x-.31)/.38*.13;st=strip&(to>.078)&(to<.113);suit=(suit&~strip)|st;side&=~strip;c[strip]=sm;c[st]=.60
+    put('swimf',c,suit&~side,side,~suit&(mx_(c)>.02),1.0,1.0);nrm('swimf','Sports_Female_01',suit|old|cord|top)
 def summer():
     # a tank top or a T-shirt (.85) with shorts (.70) and sneakers, for men and women
     rng=np.random.default_rng(5);d=abs(x-.5)
@@ -120,13 +145,13 @@ def active():
     sk=sk&~foot|leg&~sh&~sock&(mx_(c)>.05);put('activem',c,shirt&~foot,sh&~line,sk,1.7,1.0);nrm('activem','Male_Adult_16',None,join('normal',rd('Male_Adult_16__body_normal')))
 def logo():
     # T-shirts with the game's own logo: easy, with a print on the chest. LOGO is art/logo.webp or a bigger one
-    for n,W,cy in(('m',.225,.600),('f',.17,.592)):
+    for n,W,cy in(('m',.175,.590),('f',.128,.586)):
         q=Image.open(O+'easy'+n+'_body.webp').convert('RGBA');l=Image.open(LOGO).convert('RGBA');w=int(W*1024);l=l.resize((w,int(w*l.height/l.width)),Image.LANCZOS)
         a=np.array(q);L=np.asarray(l).astype('float32');x0=512-w//2;y0=int(cy*1024)-l.height//2;m=L[...,3]>110;z=a[y0:y0+l.height,x0:x0+w];z[m,:3]=np.clip(L[m][:,:3]*.90,0,255);z[m,3]=255
         Image.fromarray(a).save(O+'logo'+n+'_body.webp',quality=88,method=6,exact=True);Image.open(O+'easy'+n+'_body_normal.webp').save(O+'logo'+n+'_body_normal.webp',quality=90,method=6)
 def necks():
     # which parts of a head's picture are skin: hair that hangs down doesn't go with the clothes
-    for n,a in dict(teem='Male_Adult_06',hoodm='Male_Adult_20',bedm='Medical_Male_04',swimm='Sports_Male_01',teef='Female_Adult_08',hoodf='Female_Adult_12',bedf='Medical_Female_01',top='Sports_Female_02',tankm='Sports_Male_04',shortsm='Male_Adult_01',shortsf='Female_Adult_17',easym='Male_Adult_16').items():
+    for n,a in dict(teem='Male_Adult_06',hoodm='Male_Adult_20',bedm='Medical_Male_04',swimm='Sports_Male_01',teef='Female_Adult_08',hoodf='Female_Adult_12',bedf='Medical_Female_01',top='Sports_Female_02',tankm='Sports_Male_04',shortsm='Male_Adult_01',shortsf='Female_Adult_17',easym='Male_Adult_16',swimf='Sports_Female_01').items():
         m=blur(isskin(rd(a+'__head_color')).astype('float32'),4)[8::16,8::16]>.3;open(O+'skin_'+n+'.txt','w').write(''.join('01'[int(v)] for v in m.ravel()))
 if __name__=='__main__':
     with ProcessPoolExecutor(4) as e:
