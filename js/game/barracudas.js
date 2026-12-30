@@ -6,7 +6,7 @@
    away(s) keeps them out of a film shot.
    Nothing is worked out for one fish alone: each is a place on the wheel plus how far it is pushed aside. Model: js/barracuda.js. */
 const BARRACUDAS=(()=>{
-const N=coarse?14:36,SIZE=.72,WIDE=4.7,CLOSE=10,FAR=110,SPEED=.85;
+const N=coarse?14:36,SIZE=.72,WIDE=4.7,CLOSE=8,FAR=110,SPEED=.85;
 // places in the home reef with nothing within reach. If somebody builds there, they move on to the next one: x, z, metres above the sand
 const HOMES=[[46,-38,9],[-48,40,9],[-52,-44,9],[20,74,9]];
 const v=new T.Vector3,w=new T.Vector3,e3=new T.Vector3,m=new T.Matrix4,q4=new T.Quaternion,e=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3;
@@ -95,6 +95,7 @@ function swim(dt,t){
   // the whole wheel drifts a little and breathes: wide and flat, then narrow and tall
   p.set(api.home.x+1.6*Math.sin(t*.05),api.home.y+.9*Math.sin(t*.083+1),api.home.z+1.6*Math.cos(t*.043));
   const tall=ss(-.5,.8,Math.sin(t*.07)),wide=WIDE*mix(1,.68,tall),high=mix(.9,3,tall),B=domesBy(p.x,p.y,p.z,WIDE+4);
+  const reach=level<2?CLOSE*CLOSE:level<3?16:0; // how near one must be to be drawn in full
   spin+=dt*SPEED/wide;
   // now and then one shoots ahead of the others
   if((dart-=dt)<0){
@@ -125,7 +126,7 @@ function swim(dt,t){
     f.yaw=f.yaw==null?want:f.yaw+clamp(angle(want-f.yaw),-dt*2.4,dt*2.4);
     f.oar+=dt*(1.7+go*1.6+dash*2.5);
     // a glint runs round the wheel: one after the other they tip their side to the light
-    const flash=Math.pow(Math.max(0,Math.sin(a*1-t*.55)),14),o=fine!=far&&level<2&&f.p.distanceToSquared(c)<CLOSE*CLOSE?fine:far;
+    const flash=Math.pow(Math.max(0,Math.sin(a*1-t*.55)),14),o=fine!=far&&f.p.distanceToSquared(c)<reach?fine:far;
     o.beat.setXYZ(o.n,f.oar%(4*PI),.13+.1*Math.min(1,dash),.12);
     e.set(-.03+.05*Math.sin(t*.37+f.ph),f.yaw,-.1+.5*flash);
     o.im.setMatrixAt(o.n++,m.compose(f.p,q4.setFromEuler(e),size.setScalar(f.s)))
