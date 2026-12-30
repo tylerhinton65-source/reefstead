@@ -12,16 +12,18 @@ body.rotation.y=PI;
 root.add(body);
 cam.add(root);
 function arm(s,o){
-  const k=new Kit,g=new T.Group;
-  ARMS.mk(k,{side:s,...o});
-  for(const q of[-1,1])k.st([-.285+q*.07,.078,-.155],[-.285+q*.038,.078,-.035],.009,'#26343a',10); // the tool's handle
-  const m=new T.Mesh(k.geo(),mHull);
-  m.frustumCulled=false;
+  const g=new T.Group,own=new Kit;
+  ARMS.mk(own,{side:s,...o});
+  for(const q of[-1,1])own.st([-.285+q*.07,.078,-.155],[-.285+q*.038,.078,-.035],.009,'#26343a',10); // what holds the tool
+  const m=new T.Group;
   m.position.set(-AT[0]*s,-AT[1],-AT[2]);
   g.position.set(AT[0]*s,AT[1],AT[2]);
+  const arm=new T.Mesh(own.geo(),mHull);
+  arm.frustumCulled=false;
+  m.add(arm);
   g.add(m);
   body.add(g);
-  return{g,m}
+  return{g,m,arm}
 }
 const right=arm(-1,{});
 /* The swimming arms bend at the wrist and the fingers. Each hangs from its wrist, so a stroke says where the hand is
@@ -63,19 +65,137 @@ function swimmer(s){
   h.add(hand);
   g.add(m,h);
   body.add(g);
-  return{g,h,s}
+  return{g,h,s,m}
 }
 const left=swimmer(1),bare=swimmer(-1); // bare: the right one with nothing in it
+/* ---- the hands you really see (js/handkit.js) ---- They come a moment after the game starts; until then, and with HANDKIT.off, it is the ones above.
+   What is on them follows what you wear: LOOK 0 bare arms, 1 the wetsuit, 2 the thick one, 3 the suit of games without the survival rules */
+const BIG=1.3,FLIP=new T.Quaternion(0,0,1,0),HERE=new T.Vector3;
+const LOOK=[
+  null,
+  {suit:WARMKIT.SUITS.suit1.c,under:WARMKIT.SUITS.suit1.arm,line:WARMKIT.SUITS.suit1.line,glove:'#2b3f49'},
+  {suit:WARMKIT.SUITS.suit2.arm,under:WARMKIT.SUITS.suit2.c,line:WARMKIT.SUITS.suit2.line,glove:'#27323a',thick:1},
+  {suit:'#2f4d58',under:'#1f343d',line:'#f8653c',glove:'#34474f'}
+];
+let want=null; // for pictures: always this look
+const looks=()=>want??(G.craft?GEAR.warm():3);
+// the arm's line from the wrist on, for one side
+const line=s=>ARMS.LINE.map(p=>new T.Vector3((p[0]-W[0])*s,p[1]-W[1],p[2]-W[2]));
+const bump=(a,b,x)=>Math.exp(-((x-a)**2)/(b*b));
+const roll=a=>new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),a).multiply(FLIP),FIST=roll(PI/2-.08),HALF=roll(PI/5);
+/* Where the hand goes to hold a tool by its handle, from the tool's own middle: the middle of the handle, less how far the closed fist is from the wrist */
+const HANDLE=[0,-.108,-.064],REACH=[.008,.0,.085];
+const EL=.72; // about where the elbow is on that line
+function limb(s,hold,look){
+  const o=new T.Group,own=new T.Group,q=LOOK[look],P=line(s);
+  o.add(own);
+  if(hold=='bar')own.position.set(0,.014,-.018); // so the bar lies across the palm, under the knuckles
+  // narrow at the wrist, thick below the elbow
+  const thick=t=>mix(.0335,.044,HANDKIT.ss(.02,.25,t))+.0105*bump(.4,.2,t)+.003*bump(EL,.06,t)+.012*HANDKIT.ss(EL,1,t);
+  const fat=!q?0:q.thick?.0065:.0025;
+  let h;
+  if(!q)h=HANDKIT.mk(s,{size:BIG,arm:{pts:P.map(p=>new T.Vector3(-p.x,-p.y,p.z)),wide:(t,a)=>thick(t)*.94*(1+.1*Math.cos(a*2)*(1-HANDKIT.ss(.05,.4,t)))}});
+  else{
+    const c=[q.suit,q.under,q.line,q.glove].map(k=>new T.Color(k)),dark=new T.Color('#12191d');
+    // the glove goes on for a hand's breadth inside the sleeve
+    h=HANDKIT.mk(s,{size:BIG*(q.thick?1.07:1.02),glove:true,arm:{rings:9,pts:P.slice(0,2).map(p=>new T.Vector3(-p.x,-p.y,p.z)),wide:()=>.031},tint:(k,p)=>{
+      k.copy(c[3]).multiplyScalar(2);
+      if(p.y>.004)k.lerp(dark,.55*HANDKIT.ss(.004,.012,p.y));
+    }});
+    own.add(HANDKIT.sleeve({pts:P,rings:150,round:44,
+      wide:(t,a)=>{
+        let r=thick(t)+fat;
+        // creases where it bends, and a soft ring for every quilted part
+        const w=bump(.09,.05,t)*.0011+bump(EL,.1,t)*.0034;
+        r+=w*(Math.pow(.5+.5*Math.sin(t*330+Math.sin(a*2+1)*1.5+Math.sin(a*3)*.7),2)-.4);
+        if(q.thick)r+=.0062*(Math.pow(Math.abs(Math.sin(t*PI*17)),.55)-.6);
+        return r
+      },
+      tint:(k,t,a)=>{
+        // a lighter outside, a darker inside, and a line between the two
+        const x=Math.cos(a)*s,e=Math.abs(x-.32);
+        k.copy(x>.32?c[0]:c[1]).multiplyScalar(1.7);
+        if(e<.07)k.copy(c[2]);
+        if(t>.3&&t<.335||t>.345&&t<.353)k.copy(c[2]);
+        if(q.thick&&Math.abs(Math.sin(t*PI*17))<.09)k.multiplyScalar(.6)
+      }}))
+  }
+  const put=(k,to)=>{
+    if(!k.cur.p.length)return;
+    const m=new T.Mesh(k.geo(),mHull);
+    m.position.set(-W[0]*s,-W[1],-W[2]);
+    m.frustumCulled=false;
+    to.add(m)
+  };
+  let k=new Kit;
+  ARMS.mk(k,{side:s,part:'trim',bare:!q,...q&&{suit:q.suit,trim:q.line,glove:q.glove}});
+  put(k,own);
+  // the strap of the wrist computer
+  if(s<0)own.add(HANDKIT.sleeve({pts:P,from:.082,to:.12,rings:10,round:40,
+    wide:(t,a)=>thick(t)*(q?1:.96)+(q?fat+(q.thick?.004:.002):.0014)+.0022*Math.sin((t-.082)/.038*PI)**.35,
+    tint:(c,t)=>c.set('#1c272c').multiplyScalar(Math.abs(t-.101)<.004?2.6:1.5)}));
+  if(hold=='bar'){
+    k=new Kit;
+    k.cap(.0165,.112,s*.283,.078,-.155,'#161d20',0,0,0,PI/2);
+    k.cy(.0215,.0215,.01,s*.352,.078,-.155,q?q.line:'#f8653c',0,24,0,0,PI/2);
+    k.cy(.0235,.0235,.012,s*.222,.078,-.155,'#aebfc4',0,24,0,0,PI/2);
+    put(k,o)
+  }
+  h.hold(hold=='handle'?'bar':hold);
+  h.squeeze(1);
+  if(hold=='handle'){
+    // a fist round something upright: thumb on top, and the arm turns half of the way with it
+    own.position.set(0,0,0);
+    h.place(HERE,FIST,HALF)
+  }else h.place(HERE,FLIP,FLIP);
+  own.add(h);
+  o.hand=h;
+  return o
+}
+let kit=null,wore=-1;
+function away(){
+  for(const g of kit){
+    g.removeFromParent();
+    g.traverse(m=>{
+      if(m.geometry)m.geometry.dispose();
+      if(m.skeleton)m.skeleton.dispose()
+    })
+  }
+  kit=null
+}
+function dress(){
+  if(HANDKIT.get()<1){
+    if(kit)away();
+    wore=-1
+  }else if(wore!=looks()){
+    if(kit)away();
+    wore=looks();
+    const L=limb(1,'swim',wore),R=limb(-1,'swim',wore),tool=limb(-1,'handle',wore),a=limb(1,'bar',wore),b=limb(-1,'bar',wore);
+    left.g.add(L);
+    bare.g.add(R);
+    tool.position.copy(right.m.position).add(grip.position);
+    HANDLE.forEach((x,i)=>tool.position.setComponent(i,tool.position.getComponent(i)+x-REACH[i]));
+    right.g.add(tool);
+    a.position.set(W[0],W[1],W[2]);
+    b.position.set(-W[0],W[1],W[2]);
+    scootArms(a,b);
+    kit=[L,R,tool,a,b]
+  }
+  const on=!kit;
+  for(const o of[left.m,left.h,bare.m,bare.h,right.arm,scoot.userData.arms])o.visible=on
+}
+const scootArms=(...L)=>scoot.userData.m.add(...L);
+const turned=new T.Quaternion;
 /* One breaststroke. When, where the wrist is (out, up, forward), how the forearm turns, how the hand turns on it
    (out, down, rolled so the palm faces out), and how curled the fingers are. */
 const STROKE=[
-  [0,.12,.17,.24,-.12,.02,0,.06,-.3,.1,.05], // stretched right out ahead, gliding
-  [.12,.13,.175,.25,-.1,.02,.05,.08,-.28,.14,.04],
+  [0,.138,.17,.24,-.12,.02,0,.06,-.3,.1,.05], // stretched right out ahead, gliding
+  [.12,.145,.175,.25,-.1,.02,.05,.08,-.28,.14,.04],
   [.27,.27,.175,.19,.1,.01,.25,.2,-.22,.3,.09], // palms turn out and catch the water
   [.47,.58,.14,-.01,.38,.02,.35,.2,-.1,.25,.16], // sweep wide
   [.63,.47,.05,-.24,.14,.05,.1,-.08,.2,.05,.26], // elbows bend, pull back
   [.77,.21,.045,-.26,-.22,-.02,-.05,-.1,-.02,-.08,.3], // hands come together under the chin
-  [.89,.13,.12,.02,-.18,0,0,0,-.22,.05,.15] // and shoot forward again
+  [.89,.145,.12,.02,-.18,0,0,0,-.22,.05,.15] // and shoot forward again
 ];
 const REST=[.31,.085,-.08,.08,0,.08,0,-.04,.12,.26],pose=new Array(10);
 // a smooth line through the rows above, round and round
@@ -110,6 +230,7 @@ grip.position.set(-.285,.078,.055);
 right.m.add(grip);
 let ph=0,go=0; // ph counts strokes, go is 0 at rest and 1 swimming
 function step(dt,t,sp,narrow){
+  dress();
   // the builder takes both hands off the scooter, and can be out indoors too
   const build=TOOLBAR.out()||TOOLBAR.held=='seeds',own=scooterOut(),busy=beam.m.visible,on=D.on&&!ride&&!D.in&&(!D.dry||build)&&!D.sub;
   scoot.visible=on&&own;
@@ -129,9 +250,12 @@ function step(dt,t,sp,narrow){
   if(go<.03)ph=.77; // the first stroke starts by reaching out
   go=mix(go,clamp(sp/3,0,1)*(ahead?1:.3),Math.min(1,dt*3));
   ph+=dt*(.2+.27*clamp(sp/4,0,1.25));
-  const c=place(left,t,ph,narrow);
-  if(empty)place(bare,t,ph-.015,narrow);
-  curl(c+(1-go)*.07*Math.sin(t*1.1),.09);
+  const c=place(left,t,ph,narrow),cb=empty?place(bare,t,ph-.015,narrow):0,ease=(1-go)*.07*Math.sin(t*1.1);
+  if(kit)[[left,c],[bare,cb]].forEach(([a,c],i)=>{
+    kit[i].hand.blend('swim','fist',(c+ease)*.32);
+    kit[i].hand.place(HERE,turned.setFromEuler(a.h.rotation).multiply(FLIP),FLIP)
+  });
+  else curl(c+(1-go)*.07*Math.sin(t*1.1),.09);
   right.g.position.y=AT[1];
   const a=ph*PI*2;
   right.g.rotation.set(.015*Math.sin(t*1.1)+(busy?0:go*.05*(1+Math.sin(a))),busy?-.06:go*.05*Math.sin(a),0,'YXZ');
@@ -141,5 +265,5 @@ function step(dt,t,sp,narrow){
   // indoors: smaller and closer looks the same, and stays out of the walls
   if(D.dry){root.scale.multiplyScalar(.4);root.position.multiplyScalar(.4)}
 }
-return{step,grip,root,at(u){ph=u;go=1}}
+return{step,grip,root,get holds(){return!!kit},wear(n){want=n},at(u){ph=u;go=1}}
 })();
