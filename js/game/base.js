@@ -26,6 +26,8 @@ Object.assign(COST,{
   filter:[5,3,3],
   tidefilter:[7,5,3],
   oxygen:[6,2,3],
+  heater:[6,2,4],
+  aid:[4,2,2],
   farmdome:[9,12,2],
   stop:[30,22,5],
   plat:[0,0,0],
@@ -83,7 +85,7 @@ const TABS={
   tall:['Towers and dome','round','long','wide','oval','twist','spire','grand','lift'],
   power:['Power','turbine','solar','solarbig','geo','battery','batbig','pylon'],
   bell:['Arrivals','pad'],
-  farm:['Life support','oxygen','filter','tidefilter','domeF','farmdome','bigdome','plotq','plotsq','bedgrow','potgrow','ftree','seaplot'],
+  farm:['Life support','oxygen','filter','tidefilter','heater','aid','domeF','farmdome','bigdome','plotq','plotsq','bedgrow','potgrow','ftree','seaplot','foodbox'],
   ...VENUES.TABS,
   ...FURNITURE.TABS,
   ...TRINKETS.TABS,
@@ -618,7 +620,7 @@ function walk(dt){
     if(wish.lengthSq()>1)wish.normalize();
     wish.multiplyScalar(v);
     D.v.y=0;
-    D.v.lerp(wish,1-Math.exp(-dt*11));
+    D.v.lerp(wish,footing(D.v,wish.x,wish.z,dt));
     if(!canStand(p.x,p.z,D.feet))unstick(p);
     const n=Math.max(1,Math.ceil(D.v.length()*dt/.08));
     for(let i=0;i<n;i++)for(const a of['x','z']){
@@ -699,6 +701,7 @@ function act(){
   return true
 }
 function sleepNow(){
+  if(G.craft)return WARM.sleep(); // only from dusk to dawn there (warm.js)
   $('fade').style.opacity=1;
   setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);CARGO.skip(150);GOODS.skip(150);WATER.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
 }
