@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...PINS.dump(),...WARM.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...PINS.dump(),...WARM.dump(),...PONY.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),...SEEDS.dump(),inv:INV.dump(),...SUPPORT.dump()}:{}),
@@ -115,6 +115,7 @@ function load(s){
   QUAY.load();
   NEEDS.load(s);
   WARM.load(s);
+  PONY.load(s);
   SEEDS.load(s);
   GUIDE.load(s);
   PINS.load(s);
@@ -644,6 +645,7 @@ window.FATHOM={
   STORIES,
   CARE,
   WARM,
+  PONY,
   CRAFT,
   TOWN,
   addItem,

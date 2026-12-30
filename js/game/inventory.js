@@ -15,6 +15,8 @@ const THINGS={
   seeds:{n:'Seed pouch',free:1,s:'Seeds',pic:'pouch',tool:'seeds',have:()=>SEEDS.on&&GEAR.has('builder'),txt:'Look at the soil of a plot and press E, or hold it for a whole row. Press its slot again for other seeds.'},
   none:{n:'Empty hands',free:1,s:'Hands',pic:'hand',tool:'none',have:()=>true,txt:'Puts your tools away. Press its slot again for the multitool.'},
   bottle:{n:'Water',food:1,pic:'f_bottle',have:()=>FOOD.had,n1:()=>FOOD.count('bottle'),use:()=>FOOD.use('bottle'),get txt(){return'One bottle is a good drink. Fill them at '+(G.craft?'your sink.':'a water filter.')}},
+  pony:{n:'Pony tank',s:'Spare air',pic:'gpony',do:'Breathe from it',have:()=>PONY.on(),n1:()=>PONY.n,use:()=>PONY.use(),
+    get txt(){return`${PONY.TUNE.air} more seconds of air each. If you forget, it steps in by itself. Fills up where your own tank does, at home.`}},
   bandage:{n:'Bandage',food:1,pic:'bandage',do:'Use it',have:()=>WARM.on&&WARM.S.aid>0,n1:()=>WARM.S.aid,use:()=>WARM.bandage(),txt:'Kelp and a little know-how. Half a health bar, anywhere.'}
 };
 for(const k of FOOD.IDS)THINGS[k]={
