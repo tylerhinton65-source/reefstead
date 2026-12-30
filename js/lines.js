@@ -350,6 +350,15 @@ goaltown:[
 goaltower:[
   'You brought back plans for a tower. Up until now, we\'ve only gone sideways. Build your first floor, then put another on top. I\'d like a view.'
 ],
+goalmine2copper:[
+  'Copper is the one that runs out. Heaters, batteries and solar rafts all want some. Put a second mine on the copper deposit, and let the machine do the lifting.'
+],
+goalroomy:[
+  'This dome is getting cozy. That\'s the polite word for full. Build a bigger one, and give the garden and the kitchen some room.'
+],
+goalpony:[
+  'It\'s a long swim to that signal. Make yourself a small spare tank first. It steps in when you run out of air, and it never asks for a day off.'
+],
 goalspare:[
   'A tip before it gets dark. Solar stops working at night, like everyone sensible. Build enough batteries to get us through to morning.'
 ],
