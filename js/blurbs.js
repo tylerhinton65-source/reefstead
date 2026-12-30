@@ -70,6 +70,8 @@ battery:'Keeps spare power for the night. One is about right for a small base.',
 batbig:'A whole bank of batteries, for a city that never sleeps.',
 pylon:'Carries power to rooms and mines too far away for your own cables.',
 // air, water and food
+heater:'Keeps every room of this base warm. It needs power, also at night.',
+aid:'Patches you up for free, and turns kelp into bandages to take along.',
 oxygen:'Makes air for the people in your base. Bigger crews need more than one.',
 filter:'Turns the sea into drinking water. Fill your bottles here. Plants grow faster with one too.',
 farmdome:'A greenhouse for the plots you grow food in. Four quarter plots click into place round the middle.',
