@@ -38,7 +38,7 @@ const over=r=>{lay();let y=1e9;for(let i=0;i<NA;i+=8)for(let j=NT;j>=0;j--){cons
 const tAt=(a,y)=>{let t=0;while(t<.95&&at(a,t).p[1]<y)t+=.008;return t};
 
 const FALLS=[[.42,118,9],[1.5,84,7],[2.55,150,11],[-.62,138,12],[-1.72,96,8],[-2.62,70,6]]; // which way, from how high, how wide
-const HOMES=[[.08,31,4],[.95,52,3],[2.05,29,3],[-1.15,36,4],[-2.15,60,3],[-.3,64,2]]; // which way, how high, how many
+const HOMES=[[.08,31,4],[.95,52,3],[1.95,29,3],[-1.15,36,4],[-2.15,60,3],[-.18,64,2]]; // clear of the veins. Which way, how high, how many
 const UP=new T.Vector3(0,1,0),VEINS=11,veins=[],worms=[];
 
 // a band of light along these spots. It runs on toward the end of the list, and is brightest in the middle
