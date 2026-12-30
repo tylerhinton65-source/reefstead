@@ -1846,6 +1846,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     G.said={};VOICE.reset();const had=LINES.iron;LINES.iron=['iron test'];VOICE.dug('iron',9);const e1=VOICE.text;VOICE.dug('iron',1);const e2=VOICE.text,e3=VOICE.say('iron');had?LINES.iron=had:delete LINES.iron;if(e1=='iron test'||e2!='iron test'||e3||VOICE.say('idle')||!F.dump().said.iron)return{fail:'the iron remark does not come once, at ten: '+[e1,e2,e3]};go(9);
     const n=document.getElementById('mVoice');n.click();n.click();if(VOICE.say('blackout')||VOICE.text)return{fail:'it talks when switched off'};n.click();
     const long=Object.values(LINES).flat().filter(t=>t.length>300);G.air=99;VOICE.say('blackout');return{a,b,c,d,fail:long.length?'too long: '+long[0]:VOICE.mode!='on'?'it did not come back on':0}`);
+  // with the survival rules: passing out has words of its own, and a cold diver isn't told twice in a row
+  await run('voice survival',`const G=F.G,was=G.craft,wrong=[];F.go(true);F.podOut();G.said={whale:1};go(1);VOICE.reset();G.craft=1;go(1);
+    const heard=(k,why)=>LINES[k].includes(VOICE.text)||wrong.push(why+': '+VOICE.text);
+    if(!VOICE.say('cold'))wrong.push('no word about the cold');go(13);if(VOICE.say('cold'))wrong.push('cold twice in 13 seconds');
+    G.out=1;go(.5);G.out=0;VOICE.say('dropped');go(3);heard('dropped','not told where your things are');go(14);
+    VOICE.say('trapfull');VOICE.say('shark');heard('shark','a shark waits for the fish trap');
+    for(const n of['cold','warm','dusk','grump','bump','trap','faint','mybag','bandage'])SOUND.play(n);
+    if(was==null)delete G.craft;else G.craft=was;VOICE.reset();return{fail:wrong.join(', ')||0}`);
   // the sounds that follow what you do: the sea at the hatch, no footsteps, a machine close by. Nobody can hear them here, so count the calls
   // most lines have a recording. The few that don't are said by the built-in voice until tools/record-voice.py has been run
   if(!phone){const list=await p.evaluate("Object.values(LINES).flat().map(t=>[VOICE.clip(t),t])"),no=list.filter(([f])=>!fs.existsSync(path.join(ROOT,f)));if(no.length)console.log('not recorded yet: '+no.map(q=>q[1]).join(' | '));if(no.length>list.length/2)bad.push('pc: the recordings do not match the lines')}

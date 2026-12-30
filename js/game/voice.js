@@ -15,6 +15,8 @@ const WHEN={
   start:[2,60],startboat:[2,60],nightdive:[2,60],colonists:[2,60],alive:[2,60],
   join:[2,60],train:[1,1200],station:[2,300],dock:[2,300],
   mine:[2,240],sub:[2,60],whale:[1,900],ripe:[1,900],
+  cold:[2,240],colder:[3,90],warmed:[2,600],dusk:[2,300],shark:[3,45],sharkbump:[3,30],trapfull:[2,240],
+  heatoff:[2,600],hurt:[2,300],fainted:[2,5],dropped:[2,5],gotback:[2,30],
   signal:[2,60],moveit:[2,60],relic:[2,5],relichome:[3,5],
   iron:[2,60],enter:[2,60],long:[2,60],night:[2,200],gasp:[2,60],dark:[2,120],pod:[2,240],boat:[2,240],idle:[1,200]
 };
@@ -28,7 +30,7 @@ const ONCE={whale:1,iron:1,mine:1,sub:1,station:1,train:1,dock:1,ripe:1,join:1,s
 const BREATH=1.5; // seconds of quiet between two lines
 const AFTER=30; // and how long jokes stay away after a step of the tutorial
 const LESSON=/^(goal|signal|moveit)/;
-const PATIENT=/^(relic$|parts|packopen)/; // these wait as long as it takes, one after the other
+const PATIENT=/^(relic$|parts|packopen|heatoff$)/; // these wait as long as it takes, one after the other
 const NAMES={on:'on',text:'words only',off:'off'},KEY='reefstead-voice';
 let mode='on',now=0,free=0,lastTalk=-99,lastJoke=-REST,queue=null,lesson=null,lastLesson=-99,greet=null,bags={},told={},was=null,game=null,rank=0,speaking=null,later=[],cur='';
 try{const v=localStorage.getItem(KEY);if(NAMES[v])mode=v}catch(e){}
@@ -176,6 +178,7 @@ function look(){
     food:S.lvl.food,water:S.lvl.water
   }
 }
+let calm=-99; // no word about food or water until then, just after you passed out
 let away=0,low=99,wait=0,since=0,idle=140;
 function step(dt){
   now+=dt;
@@ -195,7 +198,7 @@ function step(dt){
   if(game!=SAVES.cur){game=SAVES.cur;reset();return}
   if(!o)return;
   // danger first
-  if(n.out&&!o.out){queue=['blackout',now+12];free=Math.max(free,now+2.6);return}
+  if(n.out&&!o.out){greet=null;if(G.craft)calm=now+20;else{queue=['blackout',now+12];free=Math.max(free,now+2.6)}return} // warm.js says it with the survival rules: fainted or dropped
   if(n.out)return;
   if(!home&&!G.dev){
     if(n.air<5&&o.air>=5)say('airend');
@@ -204,8 +207,10 @@ function step(dt){
   }
   if(n.dark&&!o.dark&&o.lit&&n.rooms==o.rooms&&!TROUBLE.busy())say('nopower');
   if(!n.dark&&o.dark&&told.nopower!=null)say('power');
-  if(n.water>o.water)say('thirsty');
-  if(n.food>o.food)say('hungry');
+  if(now>calm){
+    if(n.water>o.water)say('thirsty');
+    if(n.food>o.food)say('hungry')
+  }
   if(n.thin&&!o.thin)say('thin');
   if(n.starved&&!o.starved)say('nofood');
   // good news
@@ -242,7 +247,7 @@ function dug(k,n){
   if(q>=10&&q<25)say('iron')
 }
 // a different game: nothing said yet
-function reset(){cur='';later=[];LORE.reset();hush();bags={};told={};queue=lesson=greet=null;lastLesson=-99;lastTalk=now-QUIET;lastJoke=now-REST;lastHi=-99;idle=140;low=99;away=gone=0}
+function reset(){cur='';later=[];LORE.reset();hush();bags={};told={};queue=lesson=greet=null;lastLesson=-99;lastTalk=now-QUIET;lastJoke=now-REST;lastHi=-99;idle=140;low=99;calm=-99;away=gone=0}
 
 /* ---- settings ---- */
 const btn=$('mVoice'),label=()=>option('mVoice','PAM, your base computer',NAMES[mode]);
