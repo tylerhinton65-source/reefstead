@@ -40,7 +40,7 @@ let grids=[],bases=[],sig='',feetWas=null,wait=0,cables=null,told=null,ends=[]; 
 const HEAD=.8; // the way every turbine faces: into the one current that runs through this sea
 const flow=(x,z)=>ss(.32,.68,fbm(x*.021+50,z*.021+9));   // 0 calm water, 1 strong current
 const HEAT=60; // a geothermal plant, day and night
-const makes=(t,x,z,d=day)=>t=='geo'?HEAT:t=='turbine'?Math.round(8+8*flow(x,z)):SUN[t]?Math.round(SUN[t]*d):0;
+const makes=(t,x,z,d=day*WEATHER.sun())=>t=='geo'?HEAT:t=='turbine'?Math.round(8+8*flow(x,z)):SUN[t]?Math.round(SUN[t]*d):0;
 const isGen=t=>t=='turbine'||t=='geo'||!!SUN[t];
 const made=b=>TROUBLE.broken(b)?0:makes(b.t,b.x,b.z); // what this one makes right now
 const uses=t=>USE[t]||0;

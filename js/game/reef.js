@@ -224,7 +224,7 @@ dome.renderOrder=-1;scene.add(dome);
 // the color and strength of the beams: the region's own by day, gold at dusk, thin moonlight at night
 const duskC=col('#ffb070'),moonC=col('#5f8fe0');
 const sunbeams=c=>{
-  const dusk=Math.min(1,SURFACE.uni.uDusk.value),d=day*(D.dry?.5:1)*mix(.3,1,dusk); // full daylight is held back, sunrise is not
+  const dusk=Math.min(1,SURFACE.uni.uDusk.value),d=day*(D.dry?.5:1)*mix(.3,1,dusk)*(1-.95*WEATHER.k); // full daylight is held back, sunrise is not
   c.copy(WILDS.ray).lerp(duskC,dusk*.6).multiplyScalar(d);
   const m=(1-day)*.2;
   c.r+=moonC.r*m;

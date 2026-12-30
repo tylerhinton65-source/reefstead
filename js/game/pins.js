@@ -9,6 +9,7 @@ const PINS=(()=>{
 const KINDS={
   goal:{n:'Where to go next',c:'#d9a6ff',i:'<path d="M12 3l2.7 6.300L21 12l-6.3 2.700L12 21l-2.7-6.300L3 12l6.3-2.700z" fill="currentColor"/>'},
   bag:{n:'What you left behind',c:'#ffb14d',i:'<path d="M8 8.500V7a4 4 0 0 1 8 0v1.500M5.500 8.500h13l-1 11h-11zM9.500 13h5"/>'},
+  washed:{n:'Uncovered by a storm',c:'#ffd873',i:'<path d="M4 19v-8a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8zM4 12.500h16M12 11v3.500"/>'},
   home:{n:'Home and bases',c:'#ff9a6c',i:'<path d="M4 11.500L12 4.500l8 7M6.5 10v9h11v-9M10.5 19v-5h3v5"/>'},
   sub:{n:'Your subs',c:'#6ff5e2',i:'<path d="M4 14a5 5 0 0 1 5-4.500h6.500a5 5 0 0 1 0 10H9A5 5 0 0 1 4 15zM11 9.500V6h4M15.5 14.500h.1"/>'},
   place:{n:'Places you found',c:'#ffe08a',i:'<path d="M4 20h16M6 20v-9M18 20v-9M12 20v-9M4.5 11h15L12 5z"/>'}
@@ -34,6 +35,7 @@ function list(){
   }
   if(!G.story)return L;
   for(const b of WARM.marks())add(b.id,'bag','Your things',b.x,b.y+2.4,b.z,5);
+  for(const b of WEATHER.marks())add(b.id,'washed','Old chest',b.x,b.y+2,b.z,5);
   const h=podB();
   if(h)add('home','home',SHIP.b?'Your boat':'Your pod',h.x,SHIP.b?62:h.y+4,h.z,12);
   for(const q of POWER.bases||[]){

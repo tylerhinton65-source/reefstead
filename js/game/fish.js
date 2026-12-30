@@ -333,7 +333,7 @@ function moveSchool(s,on,dt,t){
   s.im.visible=on;
   if(!on)return;
   s.a+=dt*s.sp*s.d*(PARADE.on?.5:1);
-  const x0=s.cx+Math.sin(s.a)*s.R,z0=s.cz+Math.cos(s.a*1.3)*s.R,vx=Math.cos(s.a)*s.d,vz=-Math.sin(s.a*1.3)*1.3*s.d;
+  const far=s.R*WEATHER.wide(),x0=s.cx+Math.sin(s.a)*far,z0=s.cz+Math.cos(s.a*1.3)*far,vx=Math.cos(s.a)*s.d,vz=-Math.sin(s.a*1.3)*1.3*s.d;
   goal.set(x0,s.y,z0);
   push(goal,5);
   const pace=s.cue&&s.cue(goal,dt); // on its way through a still picture (parade.js)

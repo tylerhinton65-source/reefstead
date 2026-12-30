@@ -18,7 +18,7 @@ const specks=(()=>{
   g.setAttribute('position',new T.BufferAttribute(P,3));
   g.setAttribute('aS',new T.BufferAttribute(A,4));
   const u={
-    uBeam,uTop:U.uTop,uDeep:U.uDeep,uT:U.uT,uDay:U.uDay,uSubM:U.uSubM,
+    uBeam,uTop:U.uTop,uDeep:U.uDeep,uT:U.uT,uFlow:U.uFlow,uDay:U.uDay,uSubM:U.uSubM,
     uCol:{value:col('#d8fbff')},uPx:{value:300},uStir:{value:0},uSun:{value:1},uLid:{value:1e3},uCut:{value:new T.Vector3},
     uSeep:{value:Array.from({length:SEEPS},()=>new T.Vector3(0,-900,0))}
   };
@@ -26,7 +26,7 @@ const specks=(()=>{
     transparent:true,
     depthWrite:false,
     uniforms:u,
-    vertexShader:SEA+`attribute vec4 aS;uniform float uT,uDay,uPx,uStir,uSun,uLid;uniform vec3 uCol,uCut,uSeep[${SEEPS}];uniform mat4 uSubM;
+    vertexShader:SEA+`attribute vec4 aS;uniform float uT,uDay,uPx,uStir,uSun,uLid;uniform vec3 uCol,uCut,uFlow,uSeep[${SEEPS}];uniform mat4 uSubM;
 varying vec4 vC;varying vec3 vK;
 vec3 rnd3(float a){return fract(sin(vec3(a,a+1.7,a+4.1)*vec3(12.99,78.23,37.72))*43758.55)-.5;}
 void main(){
@@ -36,6 +36,7 @@ void main(){
     // a box of water that comes along with you. Everything in it drifts, sinks a little and rocks with the swell
     float B=k<.5?14.:44.;
     vec3 q=position*B+vec3(uT*.3+.45*sin(uT*.62),-uT*(.02+.05*s),uT*.11+.2*cos(uT*.5));
+    q.xz+=uFlow.xy; // the push of a storm (weather.js). uFlow.z: how much sand it has stirred up
     q+=.3*vec3(sin(uT*.31+position.y*19.),.7*sin(uT*.23+position.x*17.),cos(uT*.27+position.z*18.));
     if(s>.86){ // these are alive: they rest, then hop
       float h=uT*(.3+s*.5)+s*90.,i=floor(h);
@@ -48,6 +49,9 @@ void main(){
     float live=step(.5,fract(s*7.)),glow=pow(.5+.5*sin(uT*(.5+s*.9)+s*40.),5.)*(1.1+uStir*2.6)+.12;
     c=mix(mix(vec3(.45,.6,.8)*.5,vec3(.8,4.5,5.)*glow,live*step(.5,k)),uCol*(.8+2.6*sun),uDay);
     a*=mix(1.,.6+1.4*sun,uDay);
+    c=mix(c,vec3(.34,.36,.27)*(.25+.75*uDay),uFlow.z*.75);
+    a=min(1.,a*(1.+uFlow.z));
+    size*=1.+uFlow.z*.9;
   }else if(k<2.5){
     // bubbles: strings of them that wobble up and grow on the way. Each spring stops for a while now and then
     vec3 o=uSeep[int(aS.w)];
