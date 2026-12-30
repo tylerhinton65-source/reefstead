@@ -519,6 +519,7 @@ function step(dt){
   PINS.step(dt);
   INV.step();
   TOOLBAR.step(dt);
+  MAKING.step(dt);
   SUPPORT.step(dt);
   if(!FILM.on){VOICE.step(dt);LORE.step(dt)}
   NOISES.step(dt);
