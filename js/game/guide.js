@@ -334,6 +334,7 @@ function enter(s){
     move:'moveit',
     more:LINES.goalmore?'goalmore':'goalbeds',
     power:G.craft&&LINES.goalpowersun?'goalpowersun':'goalpower',
+    mine2:G.craft?'goalmine2copper':'goalmine2', // that mine is for copper there
     air:'goaloxygen', // goalair is the second half of the word about spare power
     signal:LOOT.made.has('scooter')&&LINES.signalride?'signalride':'signal',
     jobs:coarse&&LINES.goaljobstouch?'goaljobstouch':'goaljobs'
