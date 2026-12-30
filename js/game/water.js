@@ -74,7 +74,7 @@ function skip(s){for(const q of base.it)if(tide(q)&&POWER.on(q))fill(q,s)}
 /* ---- what you read ---- */
 const drinks=n=>`${n} drink${n==1?'':'s'}`;
 const text=q=>!tide(q)?'':`${drinks(left(q))} in the tank, of ${HOLD}. `+(!POWER.on(q)?left(q)?'It has no power, so it makes no more, but the taps still give what is left.':'It has no power, so it makes no more.'
-  :left(q)>=HOLD?'It is full.':`Another one every ${MAKE} seconds.`)+' You get the water at a sink inside.';
+  :left(q)>=HOLD?'It is full.':`Another one every ${MAKE} seconds.`)+(G.craft?' You get the water at a sink inside.':'');
 // the line in the power panel
 function status(g){
   const L=g.own.filter(is),n=sum(L);

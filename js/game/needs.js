@@ -191,12 +191,15 @@ function fill(k,v){
 }
 const drink=()=>fill('water',1);
 // the action button on things in your base
-const verb=q=>!G.story?'':q.t=='filter'?'Get water':FOOD.verb(q);
+// the filter outside only pours by itself when a game that has one plays by the older rules (CRAFT.mode 'off'), which know no sinks
+const pours=q=>q.t=='filter'||WATER.tide(q)&&!G.craft;
+const verb=q=>!G.story?'':pours(q)?'Get water':FOOD.verb(q);
 function act(q){
   if(!verb(q))return false;
-  if(q.t!='filter')return FOOD.act(q);
-  if(!POWER.on(q))say('The water filter needs power before it makes drinking water.');
+  if(!pours(q))return FOOD.act(q);
+  if(!WATER.ready(q))say(WATER.why(q));
   else{
+    WATER.take(q);
     FOOD.fillUp();
     drink();
     GUIDE.note('water');
