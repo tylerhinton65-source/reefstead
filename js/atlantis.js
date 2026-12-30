@@ -15,6 +15,7 @@ const PLAN={
   r:138,                      // nothing else grows or is built inside this
   t1:[60,9],t2:[40,20],pod:[27,22], // the three round steps the temple stands on: how wide, how high
   statue:[0,26,-50,6.6],      // where the giant stands, and how many metres one eighth of him is
+  plaza:[20,17.4],            // the round plaza he stands on bulges out of the lower terrace: how wide, and how wide its mosaic is
   arena:[-122,48,24],sky:[120,52,14], // the arena and the observatory: where, and how wide
   // the palace (js/palace.js) and the great library (js/library.js): where, how high their floor is, and which way they look.
   // Both stand on a rock of their own at the edge of the city, and a high causeway runs to each from the first terrace
@@ -896,10 +897,11 @@ function*parts(low){
     const up=R==R2,door=(q,w)=>up&&Math.abs(Math.abs(angle(q))-PI/2)<w;
     put(k,sweep([[R-1,y0],[R-1,y1-.9]],0,TAU,sg,{skip:q=>door(q,.1)}),DARK,40);
     put(k,sweep([[R+.5,y0],[R+.5,Math.max(0,y0)+.7],[R+.25,Math.max(0,y0)+.95],[R-1,Math.max(0,y0)+.95]],a,TAU-a,sg,{skip:q=>door(q,.13)}),PALE,40);
-    cornice(k,R,y1-.95,1,0,TAU,sg);
+    const pz=up?0:PZ;
+    cornice(k,R,y1-.95,1,PI+pz-TAU,PI-pz,sg);
     for(let i=0;i<bays;i++){
       const q=a+(TAU-2*a)*(i+.5)/bays,W=(TAU-2*a)*R/bays,b0=Math.max(0,y0)+.95;
-      if(door(q,.2))continue;
+      if(door(q,.2)||Math.abs(angle(q-PI))<pz)continue;
       k.at(S(q)*(R-.35),b0,C(q)*(R-.35),q,()=>{
         put(k,archWall(W+.05,h-1.85,.95,W*.56,h-2.35,small?6:11),tone(STONE,i+R),40);
         for(const s of i==bays-1||door(q+(TAU-2*a)/bays,.2)?[-1,1]:[-1])blk(k,.85,h-1.8,.5,s*W/2,(h-1.8)/2,.5,PALE,0,0,0,.08,47);
@@ -908,6 +910,7 @@ function*parts(low){
     }
     note((X,Y,Z)=>Y<y1&&X*X+Z*Z<R*R&&!(up?inHall(X,Y,Z):inGate(X,Y,Z)),-R,R,-R,R)
   }
+  plaza(k);
   put(k,ringTop(R2-1,R1-.6,Y1,sg),STONE,44);put(k,ringTop(R3-1,R2-.6,Y2,sg),STONE,44);
   // lines of light run from ring to ring: round the foot of the temple, and round the edge of each terrace
   const G0=R3+1.9,G1=R2-4.2,G2=R2+5.8,G3=R1-6.6;
@@ -935,7 +938,7 @@ function*parts(low){
   /* railings round both terraces */
   open('railings',[0,8,0],62,110);
   for(const[R,y,n,a0]of[[R1-.4,Y1,112,.2],[R2-.4,Y2,76,.27]])for(let i=0;i<n;i++){
-    const a=a0+(TAU-2*a0)*(i+.5)/n,W=(TAU-2*a0)*R/n;if(n3(i*.21,R,3)>.58||R>50&&CAUSE.some(q=>Math.abs(angle(a-q))<.1))continue;
+    const a=a0+(TAU-2*a0)*(i+.5)/n,W=(TAU-2*a0)*R/n;if(R>50&&Math.abs(angle(a-PI))<PZ+.02||n3(i*.21,R,3)>.58||R>50&&CAUSE.some(q=>Math.abs(angle(a-q))<.1))continue;
     k.at(S(a)*R,y,C(a)*R,a,()=>{blk(k,W,.22,.6,0,1.22,0,PALE,0,0,0,.05,47);blk(k,.5,1.15,.5,-W/2+.25,.57,0,PALE,0,0,0,.06,47);for(let j=0;j<3;j++)put(k,sweep([[.1,0],[.2,.35],[.09,.75],[.16,1.12]],0,TAU,small?5:9,{round:1}),PALE,47,-W/2+.9+j*(W-1)/2.6,0,0)})
   }
   yield part;
@@ -986,9 +989,7 @@ function*parts(low){
   /* the giant */
   {const[x,y,z,s]=PLAN.statue;
     open('giant stand',[x,8,z],14);
-    blk(k,17,Y1+3.4,15,x,Y1+1.6,z,STONE,0,0,0,.2);blk(k,18.4,1.1,16.4,x,Y1+3.9,z,PALE,0,0,0,.25,47);blk(k,15,y-Y1-4.4,13,x,(y+Y1+4.4)/2-.4,z,STONE,0,0,0,.2);
-    for(const[w,d,q]of[[17.1,15.1,0]])for(const e of[-1,1]){const g=hewn(w,2,.1,.01),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/2,cl(u.getY(i)/2,0,1));put(k,g,PALE,42,x,Y1+2.1,z+e*d/2)}
-    block(x,z,18,16,Y1,Y1+4.4);block(x,z,15,13,Y1,y);
+    drum(k,x,Y1,y,z);
     // trident and crown, in gold
     const P=(a,b,c)=>[x+a*s,y+b*s,z+c*s],[hx,hy,hz]=HAND,tx=hx-.1,tz=hz-.02;
     const rod=(a,b,r,n=small?7:12)=>k.st(P(...a),P(...b),r*s,GOLD,n);k.dk=43;
@@ -1016,12 +1017,13 @@ function*parts(low){
     const h=hash(i+9,j*1.3),z=R1+16.6+j*3.05,x=i*3.05;if(h<.07+.012*Math.max(0,j-12))continue;
     const lift=n3(i*.7,j*.5,8)*.5-.3;blk(k,2.98,.5,2.98,x,-.08+lift*.35,z,i?STONE:PALE,(h-.5)*.05,(hash(j,i)-.5)*.03,(hash(i,j)-.5)*.06,.07,44);
   }
+  // short stones, not one long one: beside a stone that runs on behind you, the light on it would blink
   // two lines of light come out of the sand, follow the avenue, climb both stairs and join the ring round the temple
   for(const s of[-1,1]){
-    const x=s*4.58,za=R1-.6+r1,zb=R1-.6+n1*r1,zc=R2-.6+r2,zd=R2-.6+(n2+1)*r2,ramp=(z0,y0,z1,y1)=>{const t=Math.atan2(y0-y1,z1-z0),l=Math.hypot(z1-z0,y0-y1);put(k,hewn(.9,.5,l,.05),PALE,47,x,(y0+y1)/2-.25/C(t),(z0+z1)/2,t)};
+    const x=s*4.58,za=R1-.6+r1,zb=R1-.6+n1*r1,zc=R2-.6+r2,zd=R2-.6+(n2+1)*r2,ramp=(z0,y0,z1,y1)=>{const t=Math.atan2(y0-y1,z1-z0),l=Math.hypot(z1-z0,y0-y1);for(let i=0,n=Math.ceil(l/2.2);i<n;i++)put(k,hewn(.9,.5,l/n,.02),PALE,47,x,mix(y0,y1,(i+.5)/n)-.25/C(t),mix(z0,z1,(i+.5)/n),t)};
     for(let z=zb+.9;z<169;z+=3.05)blk(k,.62,.7,3.02,x,-.06,z+1.5,PALE,0,0,0,.06,47);
     ramp(za,Y1+.03,zb+r1,.03);ramp(zc,Y2+.03,zd,Y1+.03);
-    light(k,[[x,.32,170],[x,.32,zb+.9],[x,.33,zb],[x,Y1+.07,za],[x,Y1+.07,zd],[x,Y2+.07,zc],[x,Y2+.07,Math.sqrt(G0*G0-x*x)]],.15,{fade0:26});
+    light(k,[[x,.32,170],[x,.32,zb+1.2],[x,.4,zb],[x,Y1+.13,za],[x,Y1+.07,za-.5],[x,Y1+.07,zd+.5],[x,Y1+.13,zd],[x,Y2+.13,zc],[x,Y2+.07,zc-.5],[x,Y2+.07,Math.sqrt(G0*G0-x*x)]],.15,{fade0:26});
     // side ways run to the houses you can go into, and on to the arena and the observatory
     const y=.54;
     for(const v of PLAN.villas)if(v[0]*s>0){
@@ -1110,6 +1112,7 @@ function*parts(low){
   for(const f of api.more)yield*f({open:(...a)=>[open(...a),part],small,F:frame,sg});
 
   const taken=T0.map(t=>[t[0],t[1],t[3]*1.5]);
+  taken.push([PLAN.statue[0],PLAN.statue[2],PLAN.plaza[0]+1]);
   for(const[x,z,R]of[PLAN.arena,PLAN.sky])taken.push([x,z,R+3]);
   for(const[x,z]of PLAN.villas)taken.push([x,z,9.5]);
   for(const[x,z]of ROCKS)taken.push([x,z,PLAN.crag[0]+3]);
@@ -1141,16 +1144,82 @@ function*parts(low){
   const walk=ways().flat();
   const sprig=(x,y,z,r,q)=>{if(y<0&&walk.some(w=>Math.abs(w[0]-x)<2.6&&Math.abs(w[1]-z)<2.6))return;const t=q*13%1;t<.2?grow('stag',x,y,z,.5+r*1,pinks[r*70%7|0]):t<.36?grow('fanc',x,y,z,.7+r*1.4,pinks[r*50%7|0]):t<.5?grow('anem',x,y,z,1.1+r*1.6,pinks[r*90%7|0]):t<.64?grow('frill',x,y,z,1+r*1.6,pinks[r*30%7|0]):t<.74?grow('tubes',x,y,z,1+r*1.2,'#e8503c'):t<.88?grow('fern',x,y,z,1+r*1.4,greens[r*60%3|0]):grow('kelp',x,y,z,.6+r*.7,'#8a9c3c')};
   // in clumps along the foot of the walls and the edges of the terraces
-  spots(small?120:330,81,(i,a,b,c)=>{const g=Math.floor(a*46)/46*TAU+(b-.5)*.1,d=[R1+1.4+c*4,R1-1.6-c*3.5,R2+1.6+c*3.5,R2-1-c*1.8][i%4],y=[-.25,Y1,Y1,Y2][i%4];if(Math.abs(S(g)*d)<13.5&&C(g)>0||i%4==2&&Math.abs(C(g)*d)<9)return;sprig(S(g)*d,y,C(g)*d,b,c)});
+  spots(small?120:330,81,(i,a,b,c)=>{const g=Math.floor(a*46)/46*TAU+(b-.5)*.1,d=[R1+1.4+c*4,R1-1.6-c*3.5,R2+1.6+c*3.5,R2-1-c*1.8][i%4],y=[-.25,Y1,Y1,Y2][i%4];if(Math.abs(S(g)*d)<13.5&&C(g)>0||i%4==2&&Math.abs(C(g)*d)<9||i%4<3&&Math.hypot(S(g)*d,C(g)*d-PLAN.statue[2])<PLAN.plaza[0]+1)return;sprig(S(g)*d,y,C(g)*d,b,c)});
   spots(small?60:170,85,(i,a,b,c)=>{const s=i%2?1:-1,z=R1+18+Math.floor(a*16)/16*84+b*4;sprig(s*(9+c*6),-.25,z,b,c)});
   spots(small?60:220,89,(i,a,b,c)=>{const q=taken[Math.floor(a*taken.length)],g=b*TAU;sprig(q[0]+S(g)*(q[2]+.8+c*1.6),-.25,q[1]+C(g)*(q[2]+.8+c*1.6),c,b)});
   spots(small?20:64,93,(i,a,b,c)=>{const g=a*TAU,d=66+b*76,x=S(g)*d,z=C(g)*d;if(Math.abs(x)<15&&z>0||!rim1(x,z)||taken.some(t=>Math.hypot(t[0]-x,t[1]-z)<t[2]+1.5))return;for(let j=0;j<4;j++)grow('gkelp',x+S(j*2.4)*1.7*j**.5,-.4,z+C(j*2.4)*1.7*j**.5,.65+c*.55+j*.04,['#8c9e3d','#a3a83f','#6f8f3f'][j%3])});
   // on the giant's shoulders and round his feet, and on the fallen head
-  {const[x,y,z,s]=PLAN.statue;for(const[a,b,c,q]of[[-.95,6.62,-.05,.4],[.95,6.66,-.05,.7],[.8,6.62,-.15,.1],[-.75,6.63,-.12,.55],[1.42,5.1,.68,.3]])sprig(x+a*s,y+b*s-.25,z+c*s,.4,q);spots(26,97,(i,a,b,c)=>{const g=a*TAU;sprig(x+S(g)*8,Y1+4.4,z+C(g)*7,b,c)})}
+  {const[x,y,z,s]=PLAN.statue;for(const[a,b,c,q]of[[-.95,6.62,-.05,.4],[.95,6.66,-.05,.7],[.8,6.62,-.15,.1],[-.75,6.63,-.12,.55],[1.42,5.1,.68,.3]])sprig(x+a*s,y+b*s-.25,z+c*s,.4,q);spots(26,97,(i,a,b,c)=>{const g=a*TAU;sprig(x+S(g)*9.6,Y1+3.35,z+C(g)*7.1,b,c)})}
   spots(14,99,(i,a,b,c)=>sprig(-22+(a-.5)*14,-.2,138+(b-.5)*12,b,c));
   return
 }
 const angle=a=>((a+PI)%TAU+TAU)%TAU-PI;
+/* The plaza round the giant (Tyler, Dec 30 2026): he used to stand on the road as if he had been dropped there. Now the lower terrace has a round
+   bay for him. Its mosaic lies a hand higher than the paving, over the two lines of light, and one line runs all round him in their place */
+const PZ=(R=>Math.acos((R*R+PLAN.statue[2]**2-PLAN.plaza[0]**2)/(2*R*-PLAN.statue[2])))(PLAN.t1[0]); // how far to either side it takes up the edge of the terrace
+function plaza(k){
+  const[X,,Z]=PLAN.statue,[R,Q]=PLAN.plaza,[R1,Y1]=PLAN.t1,wall=PLAN.t2[0]+.55,H=.1,sg=small?28:64;
+  // from the middle of the plaza, the edge of the terrace is this far to either side of the way out
+  const e=PI-Math.atan2(S(PZ)*R1,-Z-C(PZ)*R1),a0=PI-e,a1=PI+e;
+  k.at(X,0,Z,0,()=>{
+    put(k,sweep([[R-1,-3],[R-1,Y1-.9]],a0-.05,a1+.05,sg),DARK,40);
+    put(k,sweep([[R+.5,-3],[R+.5,.7],[R+.25,.95],[R-1,.95]],a0,a1,sg),PALE,40);
+    cornice(k,R,Y1-.95,1,a0,a1,sg);
+    const n=7,A=(a1-a0)/n,W=A*R;
+    for(let i=0;i<n;i++){
+      const q=a0+A*(i+.5);
+      k.at(S(q)*(R-.4),.95,C(q)*(R-.4),q,()=>{
+        put(k,archWall(W+.12,Y1-1.85,.95,W*.56,Y1-2.35,small?6:11),tone(STONE,i+R),40);
+        for(const s of i==n-1?[-1,1]:[-1])blk(k,.85,Y1-1.8,.5,s*W/2,(Y1-1.8)/2,.5,PALE,0,0,0,.08,47);
+        if(i%2)shard(k,0,.55,-.25,.3,1.5,.1*(hash(i,1)-.5),.2*(hash(i,2)-.5))
+      })
+    }
+    // the railing, whole, with fire at both ends and behind his back
+    const m=small?14:18,B=(a1-a0-.08)/m,w=B*(R-.4);
+    for(let i=0;i<m;i++){
+      const q=a0+.04+B*(i+.5);
+      k.at(S(q)*(R-.4),Y1,C(q)*(R-.4),q,()=>{
+        blk(k,w+.05,.22,.6,0,1.22,0,PALE,0,0,0,.05,47);
+        blk(k,.5,1.15,.5,-w/2+.25,.57,0,PALE,0,0,0,.06,47);
+        for(let j=0;j<3;j++)put(k,sweep([[.1,0],[.2,.35],[.09,.75],[.16,1.12]],0,TAU,small?5:9,{round:1}),PALE,47,-w/2+.9+j*(w-1)/2.6,0,0)
+      })
+    }
+    for(const q of[a0+.13,a1-.13])brazier(k,S(q)*(R-1.9),Y1,C(q)*(R-1.9),1.15,15,EMBER);
+    // the mosaic: as far as it is wide, but never into the wall of the upper terrace. r(q): how far out in that direction
+    const N=small?72:160,to=(lim,min)=>q=>{const c=C(q),b=-Z*c,d=b*b-Z*Z+min*min;if(d<=0||c<=0)return lim;return Math.min(lim,b-Math.sqrt(d))};
+    const ring=(f0,f1,y0,y1,c,kd,u)=>{
+      const p=[],nn=[],uv=[],ix=[];
+      for(let i=0;i<=N;i++){
+        const q=i/N*TAU,s=S(q),c=C(q);
+        for(const[f,y,v]of[[f0,y0,0],[f1,y1,1]]){const r=f(q);p.push(s*r,y,c*r);y0==y1?nn.push(0,1,0):nn.push(s,0,c);uv.push(...(u?u(i,v):y0==y1?[s*r,c*r]:[q*r,y]))}
+        if(i){const a=i*2;ix.push(a-2,a-1,a,a,a-1,a+1)}
+      }
+      put(k,geom(p,nn,uv,ix),c,kd,0,0,0,0,0,0,kd==45?.8:0)
+    };
+    const out=to(Q,wall),lip=to(Q-.55,wall+.02),line=to(Q-1.5,wall+.85);
+    // the floor between the terrace and the railing
+    {const g=ringTop(0,1,Y1-.004,small?24:48,a0-.06,a1+.06),p=g.attributes.position,u=g.attributes.uv;
+      for(let i=0;i<p.count;i++){const s=p.getX(i),c=p.getZ(i),far=s*s+c*c>.5;if(!far)continue;p.setXYZ(i,s*(R-.55),Y1-.004,c*(R-.55))}
+      for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)+X,p.getZ(i)+Z);put(k,g,STONE,44)}
+    ring(q=>out(q)+.02,out,Y1-.02,Y1+H+.05,PALE,47);
+    ring(lip,out,Y1+H+.05,Y1+H+.05,PALE,47);
+    ring(()=>6,lip,Y1+H,Y1+H,STONE,44);
+    ring(q=>line(q)-.17,q=>line(q)+.17,Y1+H+.05,Y1+H+.05,GLOW,45,(i,v)=>[i/N*11.424*9,1]);
+    for(let i=0;i<8;i++){const q=(i+.5)/8*TAU,r=line(q);if(r>12)light(k,[[S(q)*r,Y1+H+.06,C(q)*r],[S(q)*11.2,Y1+H+.06,C(q)*8.9]],.15)}
+  });
+  note((x,y,z)=>y<Y1&&(x-X)**2+(z-Z)**2<R*R&&x*x+z*z>R1*R1-20,X-R,X+R,Z-R,Z+R)
+}
+// what the giant stands on: a round drum, wider than it is deep, so there is a way through between him and the upper terrace too
+function drum(k,X,y0,y1,Z){
+  const A=9.4,B=6.7,M=8,sg=small?32:72,oval=(P,c,kd,o={})=>{const g=sweep(P,0,TAU,sg,o);g.scale(A/M,1,B/M);put(k,g,c,kd,X,0,Z)};
+  oval([[M+1.2,y0],[M+1.2,y0+.5],[M+1.05,y0+.65],[M+.75,y0+.65],[M+.75,y0+1.1]],PALE,47);
+  oval([[M+.75,y0+1.1],[M+.75,y0+2.9]],PALE,42,{band:1});
+  oval([[M+.75,y0+2.9],[M+1.1,y0+3.05],[M+1.1,y0+3.35],[M,y0+3.4]],PALE,47);
+  oval([[M,y0+3.35],[M,y1-3.3]],STONE,40);
+  oval([[M,y1-3.3],[M+.25,y1-3.2],[M+.25,y1-2.9],[M,y1-2.8],[M+.15,y1-2.5],[M+1.6,y1-1.9]],PALE,47);
+  const oo=(a,b)=>(x,z)=>((x-X)/a)**2+((z-Z)/b)**2<1,low=oo(A+1.3,B+1),up=oo(A+.1,B+.1),top=oo(1.05/.62*PLAN.statue[3],1.05/.8*PLAN.statue[3]);
+  note((x,y,z)=>y>y0-1&&y<y1&&(y<y0+3.4?low(x,z):y>y1-2.2?top(x,z):up(x,z)),X-12,X+12,Z-10,Z+10)
+}
 // a golden circlet with nine points, a little askew
 function crown(k,x,y,z,s){
   tilt(k,[x,y+7.86*s,z-.0*s],[-.12,0,0],s,()=>{
