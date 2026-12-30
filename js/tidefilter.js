@@ -184,3 +184,10 @@ const PULL=.72;
 ITEMS.tidefilter={n:'Water filter',w:3.6,d:3.6,h:5.1,out:1,sea:1,round:1,legs:1.5,glow:{at:[0,4.1,0],r:5.5,c:2,still:1,halo:1.5},mk:body,dyn};
 return{COL,BALL,RING,PUMPS,IN,OUT,MOUTH}
 })();
+// the picture in the build menu leaves out the specks of the sea: they reach so far that the filter would look tiny
+ROOMS.ITEMS.tidefilter.sample=g=>{
+  const L=[];
+  g.updateMatrixWorld(true);
+  g.traverse(o=>{if(o.isMesh&&new THREE.Box3().setFromObject(o).max.z>4)L.push(o)});
+  for(const o of L)o.parent.remove(o)
+};

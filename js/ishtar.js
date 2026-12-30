@@ -191,8 +191,8 @@ function walls(k){
       const a=mix(X0,X1,i/N),b=mix(X0,X1,(i+1)/N),x=(a+b)/2,z=(at(a)+at(b))/2,L=Math.hypot(b-a,at(b)-at(a))+.14,ry=-s*Math.atan2(at(b)-at(a),b-a);
       k.at(s*x,0,z,ry,()=>{
         blk(k,L,H+3,D*2,0,(H-3)/2,0,BRICK,0,0,0,.02,61);
-        blk(k,L,.5,D*2+.5,0,H-1.5,0,YEL,0,0,0,.03,62);
-        blk(k,L,.34,D*2+.36,0,.9,0,BLUE,0,0,0,.03,62);
+        blk(k,L-.04,.5,D*2+.5,0,H-1.5,0,YEL,0,0,0,.03,62);
+        blk(k,L-.04,.34,D*2+.36,0,.9,0,BLUE,0,0,0,.03,62);
         for(const e of[-1,1]){
           const g=new T.PlaneGeometry(L,1),u=g.attributes.uv;
           for(let j=0;j<4;j++)u.setX(j,Math.round(L)*(u.getX(j)+i));

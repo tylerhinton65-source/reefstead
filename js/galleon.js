@@ -746,7 +746,7 @@ function cannon(x,y,z,ry,rich){
     const g=lathe([[0,-1.75],[.12,-1.7],[.16,-1.6],[.1,-1.5],[.3,-1.42],[.44,-1.35],[.44,-1.2],[.4,-1.15],[.37,-.3],[.4,-.25],[.4,-.15],[.34,-.1],[.27,1.5],[.36,1.62],[.38,1.74],[.3,1.8],[.17,1.8],[.16,1.2],[0,1.2]],small?10:18);
     g.rotateX(PI/2);
     k.add(g,rich?BRASS:IRON,-.4,k.m(0,1.12,.35),rich?52:47);
-    for(const s of[-1,1]){wood(.2,.75,2.5,s*.46,.68,-.2,RED);for(const e of[-1,1])k.add(new T.CylinderGeometry(.32,.32,.2,12),TAR,IN,k.m(s*.68,.32,e*.8-.2,0,0,PI/2),50)}
+    for(const s of[-1,1]){wood(.2,.75,2.5,s*.46,.68,-.2,RED);for(const e of[-1,1])k.add(new T.CylinderGeometry(.32,.32,.2,small?12:20),TAR,IN,k.m(s*.68,.32,e*.8-.2,0,0,PI/2),50)}
     wood(.9,.2,2.2,0,.5,-.2,OAK)
   });
   block(x,z,1.3,3.2,y,y+1.5,ry)
