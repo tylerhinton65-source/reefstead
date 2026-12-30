@@ -1067,6 +1067,15 @@ Tyler's idea (Dec 26 2026), instead of an intro video: a cubicle, Jerry's talk, 
 - **Light:** `SHIP.shade()` turns the sunlight to where the sun stands in the sky and draws small sharp shadows round the boat, on every other frame. The shadow box stops just under the water, so the reef costs nothing.
 - A thing that has to look clean near the waterline goes in `dry()`, or the hull paint grows algae on it.
 
+## The inflatable camp (`js/camp.js` model, `js/game/camp.js` rules)
+A life raft with a tent on it, for nights far from home (Tyler, Dec 29 2026: "is it like a lifeboat?"). `CAMPKIT` is the model, `CAMP` what it does. Only in games with the survival rules (`G.craft`). You make it at the workshop (`GEAR.LIST`, `craft:1`, once the base runs) and it takes one slot in the backpack. There is one, and no blackout costs it.
+- **Setting up:** its slot calls `CAMP.use()`, which tries spots 5.5 to 12 m ahead. `CAMP.fits(x,z)` gives the height it would lie at, or the reason it can't stand there: add a new kind of obstacle in it. Grass and small corals go away under it and come back (`CAMP.taken`), big rocks don't. `blow` and `shape` are the blowing up and the packing.
+- **Inside** `D.in` and `D.camp` are both true. `D.in` alone means safe air and no swimming. Where you mean "at home", ask `D.in&&!D.camp`: nothing you carry is brought home by crawling in, and it gives no food or water. The bed calls `sleepNow()`: a night in here always counts as a warm one (`WARM.sleep`), and `sense()` in `warm.js` counts it as a warm place.
+- **The locker** has four places for food, water and far materials. The yellow valve outside packs everything up, and what was in the locker goes into your backpack (food that finds no slot goes to the base; far materials must fit first).
+- **Its own directions:** +z is the big window, the door is at the back, y = 0 the sea floor. `CAMPKIT.spots` is where things are used, `free(x,z)` where you can stand, `wall(y)` how wide it is outside. Move furniture and `free` together.
+- **Cost:** about 20,000 triangles outside and 27,000 inside. The inside is only drawn from close by, and no lights are added: the glow is painted (`lamplight`).
+- Saved as `cm`, with `in:1` if you were inside. Smoke test steps: `camp`.
+
 ## Sound (`sound.js`)
 Made in code. `SOUND.tick` and `SOUND.update` run each frame; `SOUND.play(name)` for one-off sounds. 
 

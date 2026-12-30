@@ -140,6 +140,19 @@ function back(o){
   water=Math.min(BOTTLES,water+(o.w||0))
 }
 const count=k=>k=='bottle'?water:bag[k];
+// into the locker of your camp (n below 0) and back out of it (camp.js). Says how much really moved. only: what doesn't fit stays there, otherwise it goes to the base
+function pass(k,n,only){
+  if(k=='bottle'){
+    const was=water;
+    water=clamp(water+n,0,BOTTLES);
+    if(water)had=true;
+    return water-was
+  }
+  if(n>0)return only?(n=fits(k)?Math.min(n,MAX-bag[k]):0,bag[k]+=n,n):(give(k,n,true),n);
+  n=Math.max(n,-bag[k]);
+  bag[k]+=n;
+  return n
+}
 const carried=()=>IDS.reduce((a,k)=>a+bag[k],0);
 
 /* ---- eating and drinking: it just happens, with a sound. No hand with food in it (Tyler, Dec 29 2026) ---- */
@@ -522,6 +535,6 @@ function load(s){
 if(PLANNER.also)PLANNER.also([...IDS.map(k=>({id:'food:'+k,n:KINDS[k].n,txt:RULES[k].txt,at:'start',pic:()=>pic(k)})).filter(q=>PLAIN[q.id.slice(5)].txt),
   {id:'food:bottle',n:'Water bottles',txt:'Filled at a water filter. You carry three.',at:'start',pic:()=>pic('bottle')}]);
 
-return{MAX,BOTTLES,RULES,IDS,GIVES,verb,act,use,best,canEat,canDrink,fillUp,give,crop,bring,add,put,takeOut,cook,count,carried,drop,back,step,toggle,load,dump,raw,able,tap,cookable:()=>meals().some(k=>!RULES[k].cold&&able(k)>0),flows,
+return{MAX,BOTTLES,RULES,IDS,GIVES,verb,act,use,best,canEat,canDrink,fillUp,give,pass,crop,bring,add,put,takeOut,cook,count,carried,drop,back,step,toggle,load,dump,raw,able,tap,cookable:()=>meals().some(k=>!RULES[k].cold&&able(k)>0),flows,
   get bag(){return bag},get store(){return settle()},get pan(){return pan},get had(){return had},get open(){return !win.hidden}}
 })();
