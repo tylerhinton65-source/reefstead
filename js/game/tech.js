@@ -147,7 +147,14 @@ const wayTo=l=>hid(l)?'When you like: something in the east hums the same five n
 const signOf=l=>hid(l)?'Five notes':PACKS[l].sign;
 const litOf=l=>hid(l)?'One more thing. Your artifacts have started to hum, the same five notes over and over, and something far out in the east hums them back. '+
   'It is on your map now.':PACKS[l].lit;
+// the ring, Atlantis and the gardens lie in icy water, and the first wetsuit is not enough there (warm.js)
+const suit=()=>{
+  if(!G.craft||G.dev||!opened('wreck')||opened('babylon')||GEAR.has('suit2')||!target())return null;
+  const L=GEAR.lack('suit2');
+  return[L.length?`Gather ${GEAR.list(L)} for a thick wetsuit`:'Make the thick wetsuit. The sea gets icy from here',L.length?30:90]
+};
 const next=()=>{
+  if(suit())return suit();
   if(VEIL.goal())return VEIL.goal();
   const q=signal();
   if(!q&&hid(target())&&D.on&&!D.in)return['Play the ring its own tune, on the five stones. Touch the light to hear it',CHIMES.right*20];
@@ -202,7 +209,9 @@ box.hidden=true;
 box.setAttribute('role','dialog');
 box.setAttribute('aria-label','Ancient tech');
 document.body.append(box);
-const wordsOf=l=>(l=='galleon'&&G.craft?'current turbines, which make power day and night, ':'')+PACKS[l].words;
+// what the workshop can make once a pack is open goes in front, only with the survival rules (gear.js, waits)
+const GEARED={galleon:'current turbines, which make power day and night, a holder for a second pony tank, ',wreck:'a thick wetsuit for icy water, '};
+const wordsOf=l=>(G.craft&&GEARED[l]||'')+PACKS[l].words;
 let L=[]; // the packs that just opened
 function draw(){
   const card=el('div','metal'),head=el('div','plate'),body=el('div','body'),end=el('div','end'),go=el('button','go','Good to know'),
