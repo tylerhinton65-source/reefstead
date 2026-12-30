@@ -63,6 +63,7 @@ function hills(a,b,d){
 const onStair=(a,b)=>{const c=C(STAIR.ry),q=S(STAIR.ry),x=a-STAIR.x,z=b-STAIR.z;return[x*c-z*q,x*q+z*c]};
 const dry=(a,b,q,w,d,y)=>{const x=a-q.x,z=b-q.z,c=C(q.ry),s=S(q.ry);return y-.3+1.6*Math.max(0,Math.abs(x*c-z*s)-w,Math.abs(x*s+z*c)-d)};
 const YARD={x:STABLE[0],z:STABLE[1],ry:Math.atan2(STABLE[0],STABLE[1])+PI};
+const LIBRARY={x:TOPS.serapis[0]+1,z:TOPS.serapis[1],ry:0}; // the cellar of the Serapeum: 44 by 42 m, its floor at 32.25 (crypt in js/quarters.js)
 const pads=new Map,HOUSES=[],cell=(a,b)=>Math.round(a/10)*4096+Math.round(b/10);
 function land(a,b,t,d){
   if(!here(a,b,d))return t;
@@ -103,6 +104,7 @@ function land(a,b,t,d){
   // no sand through a floor: under a house the ground stays below it, and rises again outside its walls
   if(near)for(const p of near)t=Math.min(t,dry(a,b,p,p.w/2+.6,p.d/2+.6,p.y));
   t=Math.min(t,dry(a,b,YARD,12.9,5.6,26.5));
+  t=Math.min(t,dry(a,b,LIBRARY,21.8,20.8,32.25));
   return t
 }
 // not to be grown over
