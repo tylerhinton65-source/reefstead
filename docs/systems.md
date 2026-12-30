@@ -297,6 +297,14 @@ Asked for by Tyler, Dec 28 2026: food is something you grow, pick, carry, cook a
 - **Eating and drinking** just happen, with a sound and a line of text. There is no hand with food in it any more (Tyler, Dec 29 2026).
 - Saved as `fd`. The flask's drinks, the tin's meals and the sea grapes of older saves move over.
 
+### Food with the survival rules (`G.craft`, new games only)
+Asked for by Tyler, Dec 30 2026: no ready-made farm dome, wheat and tomatoes with a fruit tree or two, cooking that is worth it, water from the sink, juice. Older games keep everything above.
+- **Two tables**: `PLAIN` (older games) and `CRAFT` in `food.js`. `rules()` puts the right one into `RULES`, in place, when the game changes. A dish lists what goes in as `uses:{wheat:1,tomato:1}`; `warm` is handed to `WARM.meal`, `cold:1` means it needs a tap and no power.
+- **The dishes**: bread, tomato soup, tomato pasta, apple pie, grilled fish, orange juice, apple juice. A raw tomato, orange or apple is about a twentieth of a full stomach, pasta or pie around two thirds. The amounts are Claude's guesses.
+- **Plants**: wheat and tomatoes, and orange and apple trees (`CRAFT` and `TREES` in `farming.js`; `kinds(q)` says what fits where). Corn is left out. The seed pouch remembers the tree you chose apart from the plant (`sd.f`).
+- **No farm dome** in the build list (`FARMS` in `domes.js`). Quarter plots click into the middle of any round dome wider than the small one (`SUPPORT.nest`), and the food crate is on the Farming shelf too.
+- **Taps**: `ITEMS[t].tap` marks sinks, basins and kitchens. `flows(q)`, `pour(q,n)` and `dryTap(q)` ask `WATER` (`js/game/water.js`); one drink, each bottle and each glass of juice take one. Without that file any filter with power nearby will do.
+
 ## Inventory and quick slots (`js/game/inventory.js`, bar in `js/game/toolbar.js`)
 Eight slots along the bottom, keys 1 to 8. A new game has empty hands in 1, the multitool in 2, the builder in 3 and the seed pouch in 4. Saves with the old order (no `a`) are moved over once. I, or the backpack button, opens the inventory.
 - **The backpack has 8 slots** (`N`; Tyler, Dec 28 2026: "show how many slots you can hold, maybe we cap it at 8", and a bigger one as an upgrade some day). Every kind of thing takes one, however many you have of it; empty hands takes none. Tools and water always fit: `fit` then sends the food you have least of to the base. A new kind of food that finds no slot goes there too, so nothing is lost. `INV.used()` and `INV.room()` count.

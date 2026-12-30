@@ -93,11 +93,12 @@ const ROOMS1=()=>G.domes?['domeM','domeS','domeL']:['roomS','roomM','roomL'];
 const room1=()=>base.it.reduce((n,q)=>n+(ITEMS[q.t].grow&&!ITEMS[q.t].tree?ITEMS[q.t].grow.length:0),0); // places for plants
 const SEED=10; // plants to put in the soil before the next step
 const cooker=()=>{const L=base.it.filter(q=>ITEMS[q.t].cook);return L.find(q=>POWER.on(q))||L[0]};
-const cookable=()=>FOOD.IDS.some(k=>FOOD.RULES[k].from&&FOOD.raw(FOOD.RULES[k].from));
+const cookable=()=>FOOD.cookable();
 // the finds in the ship: how many you have, and a hint
 const seek=()=>TECH.seek('galleon')[0].split('. ').concat('');
 // bread needs wheat and the grill wants corn, so one of those comes first (Tyler)
-const grain=()=>base.it.some(q=>q.s&&q.s.some(s=>s&&(s[0]=='corn'||s[0]=='wheat')));
+// something to cook grows. With the survival rules that is everything you plant
+const grain=()=>G.craft?FARMING.planted()>0:base.it.some(q=>q.s&&q.s.some(s=>s&&(s[0]=='corn'||s[0]=='wheat')));
 const ripe=()=>base.it.some(q=>q.crop&&q.st>2);
 const docked=()=>base.m.some(m=>m.t=='quay')||city.b.some(b=>b.t=='dock');
 const silkFor=()=>HAUL.need('tadpole','silk');
@@ -160,12 +161,12 @@ const STEPS=[
     say:()=>'You can move anything you build',
     tip:()=>coarse?'Tap a piece with the Builder out':`Builder out, aim, press R. Hold X to take it apart`},
 
-  {id:'food',in:4,want:()=>ROUND.farm(),done:()=>base.m.some(m=>DOME(m.t))||base.it.some(q=>ITEMS[q.t].grow),wait:400,
+  {id:'food',cr:0,in:4,want:()=>ROUND.farm(),done:()=>G.craft||base.m.some(m=>DOME(m.t))||base.it.some(q=>ITEMS[q.t].grow),wait:400,
     say:()=>make(ROUND.farm(),'Build a farm dome'),tip:()=>hint(ROUND.farm(),'It snaps onto your base')},
   {id:'plots',in:4,want:['plotq','plotsq','bedgrow'],done:()=>COLONY.here||room1()>=SEED,wait:400,
-    say:()=>make('plotq','Place a plot in your farm dome'),tip:()=>hint('plotq',D.dry?'It clicks into place round the middle':'Go inside first')},
+    say:()=>make('plotq',G.craft?'Place a plot in your dome':'Place a plot in your farm dome'),tip:()=>hint('plotq',D.dry?G.craft?'For growing food. Any room will do':'It clicks into place round the middle':'Go inside first')},
   {id:'plant',in:4,done:()=>COLONY.here||grain()&&(FARMING.planted()>=SEED||picked),wait:400,k:()=>FARMING.planted()/SEED,
-    say:()=>grain()?`Put seeds in the soil: ${Math.min(SEED,FARMING.planted())} of ${SEED}`:'Plant corn or wheat',
+    say:()=>grain()?`Put seeds in the soil: ${Math.min(SEED,FARMING.planted())} of ${SEED}`:G.craft?'Plant tomatoes and wheat':'Plant corn or wheat',
     tip:()=>FARMING.howTo()},
 
   // the same workshop as on the boat, at home (Tyler, Dec 28 2026)
@@ -182,12 +183,12 @@ const STEPS=[
     say:()=>ripe()?'Pick something ripe':'Let your plants grow',
     tip:()=>ripe()?coarse?'Go up to it and tap Harvest':'Aim at it and press E':'It takes a few minutes'},
   {id:'cook',in:5,want:()=>cooker()?'cook':'kitchen',done:()=>cooked||COLONY.here,wait:420,
-    say:()=>!cooker()?make('kitchen','Build a kitchen'):!POWER.on(cooker())?'Give your kitchen power':cookable()?'Cook a meal':'Pick some corn or wheat',
+    say:()=>!cooker()?make('kitchen','Build a kitchen'):!POWER.on(cooker())?'Give your kitchen power':cookable()?'Cook a meal':G.craft?'Pick tomatoes or wheat':'Pick some corn or wheat',
     tip:()=>!cooker()?hint('kitchen','It goes in your room'):!POWER.on(cooker())?'Move it closer, or make more power':
       cookable()?coarse?'Tap Cook at your kitchen':'Aim at your kitchen and press E':'When it is ripe, take it to your kitchen'},
-  {id:'pack',in:5,done:()=>(filled||FOOD.count('bottle')>0)&&FOOD.IDS.some(k=>FOOD.count(k)&&!FOOD.RULES[k].raw),wait:300,
-    say:()=>!filled&&!FOOD.count('bottle')?'Fill your water bottles':'Pack something to eat',
-    tip:()=>!filled&&!FOOD.count('bottle')?coarse?'Tap Get water at the water filter':'Aim at the water filter and press E':'It goes in your quick slots'},
+  {id:'pack',in:5,done:()=>(filled||FOOD.count('bottle')>0)&&FOOD.IDS.some(k=>FOOD.count(k)&&(G.craft?FOOD.RULES[k].f>=.3:!FOOD.RULES[k].raw)),wait:300,
+    say:()=>!filled&&!FOOD.count('bottle')?'Fill your water bottles':G.craft?'Pack a cooked meal':'Pack something to eat',
+    tip:()=>!filled&&!FOOD.count('bottle')?G.craft?coarse?'Tap Get water at your sink':'Aim at your sink and press E':coarse?'Tap Get water at the water filter':'Aim at the water filter and press E':'It goes in your quick slots'},
   // locked in the workshop until your base runs (GEAR.waits): the last thing to make before the first trip (Tyler, Dec 28 2026)
   {id:'tank',in:5,cr:0,boat:1,want:'tank',done:()=>GEAR.has('tank'),wait:600,say:()=>craft('tank'),tip:()=>craftTip('tank')},
 
@@ -332,7 +333,7 @@ function enter(s){
   if(s.id=='dock')VOICE.say('goalopen'); // the one about the dock waits its turn
   // the one about ripe plants waits until something is. These two are about the people who live here, and nobody does yet
   // with the survival rules the word about the night came early (`night`), so not again at `spare`
-  if(s.id!='pick'&&!(G.craft&&s.id=='spare')&&(COLONY.L.length||!['bath','eat'].includes(s.id)))VOICE.say(other[s.id]||'goal'+s.id);
+  if(s.id!='pick'&&!(G.craft&&s.id=='spare')&&(COLONY.L.length||!['bath','eat'].includes(s.id)))VOICE.say(other[s.id]||(G.craft&&LINES[`goal${s.id}2`]?`goal${s.id}2`:'goal'+s.id));
   if(!s.want||!D.menu)return;
   drawTray()
 }
