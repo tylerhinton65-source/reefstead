@@ -12,11 +12,10 @@ body.rotation.y=PI;
 root.add(body);
 cam.add(root);
 function arm(s,o){
-  const k=new Kit,g=new T.Group,own=new Kit;
+  const g=new T.Group,own=new Kit;
   ARMS.mk(own,{side:s,...o});
-  for(const q of[-1,1])k.st([-.285+q*.07,.078,-.155],[-.285+q*.038,.078,-.035],.009,'#26343a',10); // the tool's handle
-  const m=new T.Mesh(k.geo(),mHull);
-  m.frustumCulled=false;
+  for(const q of[-1,1])own.st([-.285+q*.07,.078,-.155],[-.285+q*.038,.078,-.035],.009,'#26343a',10); // what holds the tool
+  const m=new T.Group;
   m.position.set(-AT[0]*s,-AT[1],-AT[2]);
   g.position.set(AT[0]*s,AT[1],AT[2]);
   const arm=new T.Mesh(own.geo(),mHull);
@@ -83,6 +82,9 @@ const looks=()=>want??(G.craft?GEAR.warm():3);
 // the arm's line from the wrist on, for one side
 const line=s=>ARMS.LINE.map(p=>new T.Vector3((p[0]-W[0])*s,p[1]-W[1],p[2]-W[2]));
 const bump=(a,b,x)=>Math.exp(-((x-a)**2)/(b*b));
+const roll=a=>new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),a).multiply(FLIP),FIST=roll(PI/2-.08),HALF=roll(PI/5);
+/* Where the hand goes to hold a tool by its handle, from the tool's own middle: the middle of the handle, less how far the closed fist is from the wrist */
+const HANDLE=[0,-.108,-.064],REACH=[.008,.0,.085];
 const EL=.72; // about where the elbow is on that line
 function limb(s,hold,look){
   const o=new T.Group,own=new T.Group,q=LOOK[look],P=line(s);
@@ -90,6 +92,7 @@ function limb(s,hold,look){
   if(hold=='bar')own.position.set(0,.014,-.018); // so the bar lies across the palm, under the knuckles
   // narrow at the wrist, thick below the elbow
   const thick=t=>mix(.0335,.044,HANDKIT.ss(.02,.25,t))+.0105*bump(.4,.2,t)+.003*bump(EL,.06,t)+.012*HANDKIT.ss(EL,1,t);
+  const fat=!q?0:q.thick?.0065:.0025;
   let h;
   if(!q)h=HANDKIT.mk(s,{size:BIG,arm:{pts:P.map(p=>new T.Vector3(-p.x,-p.y,p.z)),wide:(t,a)=>thick(t)*.94*(1+.1*Math.cos(a*2)*(1-HANDKIT.ss(.05,.4,t)))}});
   else{
@@ -99,7 +102,6 @@ function limb(s,hold,look){
       k.copy(c[3]).multiplyScalar(2);
       if(p.y>.004)k.lerp(dark,.55*HANDKIT.ss(.004,.012,p.y));
     }});
-    const fat=q.thick?.0065:.0025;
     own.add(HANDKIT.sleeve({pts:P,rings:150,round:44,
       wide:(t,a)=>{
         let r=thick(t)+fat;
@@ -128,6 +130,10 @@ function limb(s,hold,look){
   let k=new Kit;
   ARMS.mk(k,{side:s,part:'trim',bare:!q,...q&&{suit:q.suit,trim:q.line,glove:q.glove}});
   put(k,own);
+  // the strap of the wrist computer
+  if(s<0)own.add(HANDKIT.sleeve({pts:P,from:.082,to:.12,rings:10,round:40,
+    wide:(t,a)=>thick(t)*(q?1:.96)+(q?fat+(q.thick?.004:.002):.0014)+.0022*Math.sin((t-.082)/.038*PI)**.35,
+    tint:(c,t)=>c.set('#1c272c').multiplyScalar(Math.abs(t-.101)<.004?2.6:1.5)}));
   if(hold=='bar'){
     k=new Kit;
     k.cap(.0165,.112,s*.283,.078,-.155,'#161d20',0,0,0,PI/2);
@@ -135,9 +141,13 @@ function limb(s,hold,look){
     k.cy(.0235,.0235,.012,s*.222,.078,-.155,'#aebfc4',0,24,0,0,PI/2);
     put(k,o)
   }
-  h.hold(hold);
+  h.hold(hold=='handle'?'bar':hold);
   h.squeeze(1);
-  h.place(HERE,FLIP,FLIP);
+  if(hold=='handle'){
+    // a fist round something upright: thumb on top, and the arm turns half of the way with it
+    own.position.set(0,0,0);
+    h.place(HERE,FIST,HALF)
+  }else h.place(HERE,FLIP,FLIP);
   own.add(h);
   o.hand=h;
   return o
@@ -157,10 +167,11 @@ function dress(){
   }else if(wore!=looks()){
     if(kit)away();
     wore=looks();
-    const L=limb(1,'swim',wore),R=limb(-1,'swim',wore),tool=limb(-1,'bar',wore),a=limb(1,'bar',wore),b=limb(-1,'bar',wore);
+    const L=limb(1,'swim',wore),R=limb(-1,'swim',wore),tool=limb(-1,'handle',wore),a=limb(1,'bar',wore),b=limb(-1,'bar',wore);
     left.g.add(L);
     bare.g.add(R);
-    tool.position.set(-W[0]-AT[0]*-1,W[1]-AT[1],W[2]-AT[2]);
+    tool.position.copy(right.m.position).add(grip.position);
+    HANDLE.forEach((x,i)=>tool.position.setComponent(i,tool.position.getComponent(i)+x-REACH[i]));
     right.g.add(tool);
     a.position.set(W[0],W[1],W[2]);
     b.position.set(-W[0],W[1],W[2]);
@@ -251,5 +262,5 @@ function step(dt,t,sp,narrow){
   // indoors: smaller and closer looks the same, and stays out of the walls
   if(D.dry){root.scale.multiplyScalar(.4);root.position.multiplyScalar(.4)}
 }
-return{step,grip,root,wear(n){want=n},at(u){ph=u;go=1}}
+return{step,grip,root,get holds(){return!!kit},wear(n){want=n},at(u){ph=u;go=1}}
 })();
