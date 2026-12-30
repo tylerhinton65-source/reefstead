@@ -343,7 +343,7 @@ function step(dt){
     doors()
   }
   if(leak&&(!base.m.includes(leak.m)||!/^(solid|win|pano)$/.test(edge(leak.m,leak.i,leak.k,leak.d)))){leak=null;next=TUNE.every[0]} // that wall is gone
-  if(!leak&&!G.dev&&D.on&&!menuUp&&!TROUBLE.busy()&&base.m.length>=TUNE.rooms&&(next-=dt)<0&&!W.size){
+  if(!leak&&!G.dev&&D.on&&!menuUp&&!TROUBLE.busy()&&!WEATHER.busy&&base.m.length>=TUNE.rooms&&(next-=dt)<0&&!W.size){
     // only when you are close enough to do something about it
     if(D.in||D.sub||!base.m.some(m=>Math.hypot(m.i*CE-D.p.x,m.k*CE-D.p.z)<45)||!TROUBLE.turn(start))next=30
   }

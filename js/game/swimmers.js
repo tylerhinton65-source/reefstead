@@ -199,6 +199,8 @@ function visit(){
 }
 function shark(q,dt){
   const c=cam.position,p=q.p,d=p.distanceTo(c);
+  // before a storm they go deeper, as soon as you are not looking (weather.js)
+  if(WEATHER.omen>.3&&(!q.on||!seen(q,4)))return void(q.on=false);
   if(!q.on||d>150&&(d>190||!seen(q,4))){
     bringIn(q,q.on?90:45+R()*40);
     q.on=true;

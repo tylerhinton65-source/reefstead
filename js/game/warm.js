@@ -87,7 +87,7 @@ let at='warm',lvl=0,dark=0,over=0,wait=0,lit=0,chill=false,eve=false; // over: h
 function sense(){
   at=where();
   lvl=at=='sea'?level(D.p):0;
-  dark=at=='sea'?night(D.p):0;
+  dark=at=='sea'?night(D.p)+(UNDER.deep||BELOW.deep||PAINTED.air?0:WEATHER.cold(byHome(D.p))):0;
   over=at=='sea'?Math.max(0,lvl+dark-GEAR.warm()):0;
   if(over<.08)over=0;
   // the heaters went off because the power is gone
@@ -228,6 +228,7 @@ function sleep(end){
     jump=null;
     grow(secs);
     MINES.skip(secs);
+    WEATHER.skip(secs);
     CARGO.skip(secs);
     GOODS.skip(secs);
     if(typeof WATER!='undefined'&&WATER.skip)WATER.skip(secs);
@@ -356,7 +357,7 @@ function show(){
   };
   set('health',S.h,S.h<.15?3:S.h<.3?2:S.h<.5?1:0,S.aid?S.aid==1?'1 bandage':S.aid+' bandages':S.rest>0?'Well rested':'');
   set('warmth',S.w,S.w<=0?3:S.w<TUNE.low?2:S.w<.5&&over?1:0,
-    at=='sea'?over>1.2?'Very cold here':over?dark>lvl?'Cold night':'Cold water':S.w<.99?'Warming up':S.meal?'Warm inside':'Warm':
+    at=='sea'?over>1.2?'Very cold here':over?dark>lvl?WEATHER.k>.3?'Cold storm':'Cold night':'Cold water':S.w<.99?'Warming up':S.meal?'Warm inside':'Warm':
     at=='room'?'No heater here':S.w<.99?'Warming up':'Nice and warm');
   frost.style.opacity=at=='warm'||G.dev?0:clamp((.34-S.w)/.34,0,1).toFixed(2)
 }

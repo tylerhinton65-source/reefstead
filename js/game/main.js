@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...PINS.dump(),...WARM.dump(),...PONY.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...WEATHER.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...PINS.dump(),...WARM.dump(),...PONY.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),...SEEDS.dump(),inv:INV.dump(),...SUPPORT.dump(),...CAMP.dump()}:{}),
@@ -112,6 +112,7 @@ function load(s){
   MONO.load(s);
   LEAKS.load(s);
   TROUBLE.load(s,B);
+  WEATHER.load(s);
   QUAY.load();
   NEEDS.load(s);
   WARM.load(s);
@@ -340,6 +341,7 @@ function step(dt){
   BELL.step(dt,t);
   LEAKS.step(dt);
   TROUBLE.step(dt);
+  WEATHER.step(dt);
   MONO.step(dt);
   BOARDS.step(dt);
   QUAY.step(dt);
@@ -365,7 +367,7 @@ function step(dt){
   bub.m.geometry.attributes.position.needsUpdate=true;
   const labs=city.b.filter(b=>b.t=='lab').length,nS=Math.min(MAXS,6+labs*2);
   bulks();
-  schools.forEach((s,i)=>moveSchool(s,PARADE.on?!!(s.cue||s.back):i<nS,dt,t));
+  schools.forEach((s,i)=>moveSchool(s,PARADE.on?!!(s.cue||s.back):i<nS&&!WEATHER.left(s),dt,t));
   const close=low?domesBy(cam.position.x,cam.position.y,cam.position.z,22):[];
   minnows.forEach((L,q)=>{
     L.im.visible=low;
@@ -374,7 +376,7 @@ function step(dt){
     L.f.forEach((f,j)=>{
       const pace=f[3],w=t*pace*.35+f[4],bx=f[0]+Math.sin(w)*4+Math.sin(w*2.3+f[4])*1.2,bz=f[1]+Math.cos(w*.83)*4,wr=(b,c)=>(((b-c+B/2)%B)+B)%B-B/2,rx=wr(bx,cam.position.x),rz=wr(bz,cam.position.z),e=Math.hypot(rx,rz);
       let x=cam.position.x+rx,z=cam.position.z+rz;
-      const y=H(x,z)+f[2]+Math.sin(w*1.7)*.3,sy=y-cam.position.y,k=Math.max(0,(D.sub?1.5+D.sub.d.body.l*1.15:2.6)-Math.hypot(e,sy))/(e+.1);
+      const y=H(x,z)+f[2]*(1-.72*WEATHER.omen)+Math.sin(w*1.7)*.3*(1-.6*WEATHER.omen),sy=y-cam.position.y,k=Math.max(0,(D.sub?1.5+D.sub.d.body.l*1.15:2.6)-Math.hypot(e,sy))/(e+.1);
       x+=rx*k;
       z+=rz*k;
       O.position.set(x,y,z);
@@ -414,7 +416,7 @@ function step(dt){
   for(const m of[...rays,...turtles]){
     const q=m.userData;
     q.a+=dt*q.sp*q.d;
-    const x=GATHER.x+Math.sin(q.a)*q.R*GATHER.wide,z=GATHER.z+Math.cos(q.a)*q.R*.85*GATHER.wide;
+    const wide=GATHER.wide*WEATHER.wide(),x=GATHER.x+Math.sin(q.a)*q.R*wide,z=GATHER.z+Math.cos(q.a)*q.R*.85*wide;
     if(!((q.look=(q.look||0)-dt)>0)){
       q.look=.5;
       q.low=Math.max(H(x,z)+5,AROUND.top(x,z,3)+3)
@@ -508,6 +510,7 @@ function step(dt){
   fleetStep(dt,t);
   WAKE.step(dt);
   SURFACE.update(dt,t,{on:D.on&&!ride&&(!D.in||D.boat)&&!D.dry,above:D.boat,time:city.time,day});
+  WEATHER.look();
   GULLS.step(dt,t);
   UNDER.step(dt,t);
   BELOW.step(dt,t);
@@ -652,6 +655,7 @@ window.FATHOM={
   WARM,
   PONY,
   CRAFT,
+  WEATHER,
   TOWN,
   addItem,
   cancel,
