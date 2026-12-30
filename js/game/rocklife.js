@@ -33,7 +33,8 @@
   const KINDS=[
     // model, near model, material, how many on a rock of size 1, smallest rock, size from, to, how flat the spot must be, stands up, colours, seen from,
     // foot: how wide it stands, deep: how far it may sit in the rock (both for size 1)
-    ...CORALS.map(([g,hi,c])=>({g,hi,mat:mRock,n:.42,min:2,a:.22,b:.62,flat:.35,up:.5,c,see:120,foot:.3,deep:.28})),
+    ...CORALS.map(([g,hi,c],i)=>({g,hi,mat:mRock,n:.42,min:2,a:.22,b:.62,flat:.35,up:.5,c,see:120,foot:.3,
+      deep:i==3?.5:.28,wide:i==3&&1})), // the brain coral is a wide mound, so its rim has to be down on the rock too, not only its middle
     {g:barnacles,mat:mRock,n:4,min:1.2,a:.45,b:1,flat:-.35,up:0,foot:.3,deep:.05,c:[W,'#e9ddc8','#cfd6d4'],see:42},
     {g:fingers,mat:mRock,n:1.6,min:1.2,a:.8,b:1.9,flat:.1,up:.2,foot:.3,deep:.13,c:['#ff8a5c','#f7c948','#e06a9a','#9a86f0','#66d0b0'],see:60},
     {g:weed,mat:mFarm,n:3,min:1.2,a:.8,b:1.7,flat:.35,up:.4,foot:.2,deep:.15,c:['#7da04a','#5c8a45','#a08a3c','#8a4f58'],see:48}
@@ -112,7 +113,9 @@
         turn.setFromUnitVectors(UP,no).multiply(spin.setFromAxisAngle(UP,hash(i,sx)*6.28));
         const t=hash(sx+i,id+9),s=q.a+(q.b-q.a)*t*t;
         // what the rock drops away under it, and what its own lean lifts off, is how deep it has to sit. Too deep: another spot
-        const f=q.foot*s,sink=bend(g,v,f/o.s)*o.s+f*Math.sqrt(Math.max(0,1-Math.pow(no.dot(on),2)));
+        const f=q.foot*s;
+        let sink=bend(g,v,f/o.s)*o.s+f*Math.sqrt(Math.max(0,1-Math.pow(no.dot(on),2)));
+        if(q.wide)sink=Math.max(sink,bend(g,v,q.wide*s/o.s)*o.s+q.wide*s*Math.sqrt(Math.max(0,1-Math.pow(no.dot(on),2)))-.05*s);
         if(sink>q.deep*s)continue;
         at.addScaledVector(on,-sink*.85);
         X.compose(at,turn,va0.set(s,s,s));

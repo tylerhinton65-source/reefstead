@@ -494,7 +494,7 @@ function hangar(){
     let c=a;
     for(const d of[...DOORSIDE.filter(d=>d[0]<b&&d[1]>a).sort((p,q)=>p[0]-q[0]),[b,b]]){if(d[0]>c+.1&&!(s>0&&wound((c+d[0])/2,y0)>-.3))box(.3,.75,d[0]-c,s*(HX-.04),y0+.12,(c+d[0])/2,SEA);c=d[1]}
     const z=a<0?a:b,x=half(unshift(y0-.1,z),y0)-.6;
-    box(HX+.1-x,.75,.3,s*(HX+.1+x)/2,y0+.12,z,SEA)
+    box(HX+.1-x,.75,.27,s*(HX+.1+x)/2,y0+.12,z,SEA)
   }
   // lamps in two rows under the beams
   for(const z of[-52,-34,-20,-6,20,31,53])for(const x of z==20||z==-6?[-5]:[-5,5])lamp(x,P.roof-.05,z,COLD,1.9,16,3.4);
@@ -950,7 +950,7 @@ function magazine(){ // bombs in rows, each in its cradle
   sign('THE BIG NOPE',1.9,3.3,y+3.05,10.4,0,'#e8e4d8','#8a2f28');
   sign('EXTREMELY DEAD. PLEASE DO NOT WAKE.',2.7,3.3,y+2.55,10.4,0,'#2a2a24','#c9a050')
 }
-function crate(x,y,z,q,ry=0,c='#7d6a4c'){tilt(x,y,z,0,ry,0,()=>{box(q*1.3,q,q,0,q/2,0,c,{kd:50});for(const a of[-1,1]){box(q*1.34,.1,q*1.04,0,q*(.5+a*.42),0,'#5f5038',{kd:50});box(.1,q,q*1.04,a*q*.6,q/2,0,'#5f5038',{kd:50})}});block(x,z,q*1.3,q,y,y+q,ry)}
+function crate(x,y,z,q,ry=0,c='#7d6a4c'){tilt(x,y,z,0,ry,0,()=>{box(q*1.3,q,q,0,q/2,0,c,{kd:50});for(const a of[-1,1]){box(q*1.34,.1,q*1.04,0,q*(.5+a*.42),0,'#5f5038',{kd:50});box(.1,q*.98,q*1.04,a*q*.6,q/2,0,'#5f5038',{kd:50})}});block(x,z,q*1.3,q,y,y+q,ry)}
 // a barrel with its hoops, and a sack tied at the neck. full: how tall it still stands
 function cask(x,y,z,h=1,c='#7a5a3a'){
   const R=h*.34,f=t=>R*(1+.2*S(t*PI));

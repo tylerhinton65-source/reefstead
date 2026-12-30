@@ -18,7 +18,7 @@
    WARM.drop()     leaves what you carry in a bag right here (survival.js calls it when you black out)
    Saved as `wm`: w, h, b (bandages), c and r (seconds left of a hot meal and of being rested), d the bags. */
 const CRAFT={
-  mode:'soon',
+  mode:'on',
   get on(){return CRAFT.mode=='on'||CRAFT.mode=='soon'&&/[?&]craft\b/.test(location.search)},
   of:s=>CRAFT.mode=='off'?0:s.cr||0, // the rules for a saved game
   get day(){return G.craft?1800:420}

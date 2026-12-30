@@ -18,7 +18,7 @@ const STORMS=true;
 const WEATHER=(()=>{
 const TUNE={
   first:3600,          // seconds played before the first one can come: the third day
-  every:[2700,4500],   // quiet time after each
+  every:[4500,7200],   // quiet time after each
   hours:[.29,.5],      // it only starts in the morning, so there is a day of it, and batteries have to last into the night
   warn:150,            // from the first sign until it is here
   blow:240,
