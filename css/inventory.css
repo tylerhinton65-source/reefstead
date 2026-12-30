@@ -34,12 +34,12 @@
 .hold{margin:12px 0 0;font-size:15px;font-weight:600;color:#ffd9a0}
 :is(.pack,.store).over .cells{box-shadow:0 0 0 7px #5ff0dc1f,0 0 0 8.5px #5ff0dc;border-radius:14px}
 /* out at sea */
-#invBody.sea{--n:5;--s:clamp(58px,min(7.3vw,calc((100vh - var(--bar) - var(--dock,10px) - 235px)/4)),116px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4.5vw,74px);overflow:hidden}
+#invBody.sea{--n:5;--s:clamp(48px,min(7.3vw,calc((100vh - var(--bar) - var(--dock,10px) - 235px)/4)),116px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4.5vw,74px)}
 #inv #invBody.sea .lock .cell{height:calc(var(--s)*.4)}.sea .you{container-type:size;display:grid;justify-items:center}
 .diver{position:relative}.diver .fig{position:absolute;pointer-events:none}.diver .fig img{position:absolute;inset:0;width:100%;height:100%}
-.diver .fig::before{content:"";position:absolute;left:-14%;right:-10%;bottom:-3.5%;height:14%;border-radius:50%;background:radial-gradient(#5ff0dc80,#5ff0dc26 45%,#5ff0dc00 70%)}
+.diver .fig::before{content:"";position:absolute;left:-14%;right:-10%;bottom:-1.5%;height:12%;border-radius:50%;background:radial-gradient(#5ff0dc80,#5ff0dc26 45%,#5ff0dc00 70%)}
 .diver .lamp{position:absolute;left:46.3%;top:9.5%;width:0;height:0;box-shadow:0 0 9px 5px #fff8d8,0 0 26px 15px #fff3c480;border-radius:50%}
-.diver.a{--w:min(100cqw,calc(100cqh*1.063));width:var(--w);aspect-ratio:840/790;--s:calc(var(--w)*.142);font-size:clamp(12px,calc(var(--w)*.021),17px)}
+.diver.a{--w:min(100cqw,calc(100cqh*1.03));width:var(--w);aspect-ratio:840/790;--s:calc(var(--w)*.142);font-size:clamp(12px,calc(var(--w)*.021),17px)}
 .diver.a .fig{left:22.9%;top:0;width:51.3%;height:99.3%}
 .diver.a .fig img:first-child{animation:glow 4s ease-in-out infinite alternate}@keyframes glow{to{filter:brightness(1.13)}}
 .diver.a>svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#8ff0e2;stroke-width:1.6;opacity:.85;pointer-events:none}.diver.a>svg circle{fill:#e9fffb;stroke:none}.diver.a>svg .free{opacity:.4}
@@ -53,7 +53,7 @@
 .diver.b{display:grid;grid-template:repeat(4,auto)/auto 1fr auto;gap:calc(var(--s)*.1) 6px;grid-auto-flow:column;min-width:0}
 .diver.b .place:nth-of-type(n+6){grid-column:3}.diver.b .fig{grid-column:2;grid-row:1/5;position:relative;justify-self:center;align-self:center;height:100%;aspect-ratio:.55;min-width:calc(var(--s)*2)}
 .diver.b .place{text-align:center}.diver.b .place small{margin-top:3px;font-size:14px;line-height:1.25;text-shadow:0 1px 4px #02141b}.diver.b .place b{display:none}
-#invBody.home{--n:4;--s:clamp(52px,min(6.1vw,calc((100vh - var(--bar) - var(--dock,10px) - 215px)/5.45)),104px);display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:0 clamp(12px,2vw,34px);align-content:start}
+#invBody.home{--n:4;--s:clamp(46px,min(6.1vw,calc((100vh - var(--bar) - var(--dock,10px) - 215px)/5.45)),104px);display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:0 clamp(12px,2vw,34px);align-content:start}
 .home .you{max-width:470px}.home .diver.b{height:calc(var(--s)*5.36)}
 .ways{align-self:center;width:44px;height:52px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 52' fill='none' stroke='%235ff0dc' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 15h37l-10-9M41 37H4l10 9'/%3E%3C/svg%3E")}
 /* the quick slots */
