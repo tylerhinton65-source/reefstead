@@ -570,8 +570,13 @@ api.update=(dt,s)=>{lair=!!s.lair;if(!A||!on||noted)return;const t=now();to(N.fa
     if(s.rise!=null&&s.rise>bp+.5)breath(t+.02)}bp=s.rise??bp;
   if(out){if(s.day>.35&&t>T0.gull){T0.gull=t+rnd(3,11);gull(t+.05)}}if((out||s.depth<6)&&(s.buoy??1e9)<70&&t>T0.bell){T0.bell=t+rnd(2.4,5.5);bell(t,392,.09*cl(1-s.buoy/70,0,1),out?N.fx:filt('lowpass',600,.5,N.fx))}
   if(s.on&&was.on&&out!=was.out)api.play('splash');was={on:s.on,out,dry}};
+let clicks=0;
 api.play=n=>{if(!A||!on||noted)return;const t=now()+.01;
   if(n=='place'){[62,69,74,77,81].forEach((m,i)=>soft(t+i*.16,nt(m),.075,3.4,N.fx));[62,69,74].forEach((m,i)=>soft(t+i*.16,nt(m),.04,3,N.wet))}
+  // gear made at a workbench (js/game/making.js): the plan lights up, every part clicks a little higher, and it is done
+  else if(n=='plan'){clicks=0;puff(t,.7,300,.12,N.fx,2400);[57,64,69,76].forEach((m,i)=>soft(t+i*.11,nt(m),.03,1.2,N.fx));for(let i=0;i<14;i++)bell(t+.15+i*.05,1500+i*90,.007,N.fx,[[1,1,.12]],.4)}
+  else if(n=='click'){const f=nt([64,67,69,72,74,76,79,81,84,86,88,91][Math.min(11,clicks++)]);bell(t,f,.045,N.fx,[[1,1,.35],[2.76,.4,.15],[5.4,.2,.08]],.8);puff(t,.05,2400,.14,N.fx,900)}
+  else if(n=='made'){puff(t,.5,900,.12,N.fx,3800);[69,76,81,85,88].forEach((m,i)=>soft(t+i*.05,nt(m),.05,2.2,N.fx))}
   else if(n=='note'){puff(t,.22,2600,.09,N.fx,1500);puff(t+.16,.3,3200,.06,N.fx,1700);[76,83].forEach((m,i)=>soft(t+.28+i*.12,nt(m),.06,1.8,N.fx))}
   else if(n=='grab'){bell(t,rnd(620,760),.07,N.fx,[[1,1,.5],[2.4,.6,.35],[4.1,.35,.2]],.5);puff(t,.12,900,.1,N.fx,500);bub(t+.05,420,.05,0)}
   else if(n=='stored')[67,72,79].forEach((m,i)=>soft(t+i*.07,nt(m),.06,1,N.fx));

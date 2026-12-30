@@ -1079,7 +1079,7 @@ const B={
   solid(x,y,z){
     return y>KEEL-.25&&y<1&&z>BACK&&z<nose(y)&&Math.abs(x)<hull(z,Math.max(y,KEEL+.1))||y>-.08&&y<.2&&z<=BACK&&z>-7.1&&Math.abs(x)<1.85
   },
-  spots:{bed:[0,.35,2.75],sink:[1.49,.62,.95],food:[1.34,.55,-.82],bench:[1.14,1.4,-2.8],crate:[1.73,.85,-4.95],wheel:[-1.14,1.4,-3.2],dive:[.93,.0,-7.05],chart:[-1.39,.32,.35]}
+  spots:{bed:[0,.35,2.75],sink:[1.49,.62,.95],food:[1.34,.55,-.82],bench:[1.14,1.4,-2.8],plate:[1.14,SOLE+.714,DOORZ-.385],crate:[1.73,.85,-4.95],wheel:[-1.14,1.4,-3.2],dive:[.93,.0,-7.05],chart:[-1.39,.32,.35]}
 };
 return B
 })();
