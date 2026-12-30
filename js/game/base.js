@@ -404,6 +404,8 @@ function roofAt(x,z,y){
   return null
 }
 const onRoof=(q,m)=>q.out==2&&roofAt(q.x,q.z,q.y)?.m==m;
+// points along the edge of a big round rug
+const rim=(I,x,z)=>[0,1,2,3,4,5,6,7].map(n=>[x+Math.sin(n*PI/4)*I.w*.45,z+Math.cos(n*PI/4)*I.w*.45]);
 const inRect=(q,x,z,g=0)=>{const c=Math.cos(q.r),s=Math.sin(q.r),dx=x-q.x,dz=z-q.z,d=ITEMS[q.t];if(d.arc)return d.arc(dx*c-dz*s,dx*s+dz*c,g);if(d.round)return Math.hypot(dx,dz)<d.w/2+g;return Math.abs(dx*c-dz*s)<d.w/2+g&&Math.abs(dx*s+dz*c)<d.d/2+g};
 // what stands outside, listed once a frame
 let outs=[],outsAt=null;
@@ -736,6 +738,7 @@ function itemCard(q){
 function takeItem(q){
   const n=ITEMS[q.t].n,on=TABLETOP.riders(q);
   if(q.s)FARMING.empty(q);
+  if(TRAPS.isTrap(q))TRAPS.empty(q);
   for(const o of[q,...on]){dropItem(o);refund(o.t)}
   closeCard();
   save();
@@ -799,6 +802,9 @@ function dropModule(m){
   refund(m.t);
   for(const q of m.parts?[m,...m.parts]:[m])wallsBack(q);
   refreshBase();
+  // the station or dock outside goes with its room right away: saved without the room, it would come back with a new one for nothing
+  if(m.t=='stop')MONO.link();
+  if(m.t=='quay')QUAY.link();
   after();
   say(PIECES[m.t].n+' taken apart. You got everything back')
 }
@@ -1250,6 +1256,8 @@ function aimItem(b,I,q){
     }
     if(c&&P.some(([X,Z])=>SUPPORT.mast(c.m,X,Z,.03)||!MONO.stand(cellAt(X,y+.3,Z)||c,X,Z,0)||!QUAY.stand(c.m,X,Z,0)||!SKY.holds(cellAt(X,y+.3,Z)?.m||c.m,X,Z)))return'Something is in the way';
     if(c&&!SKY.roomy(c.m,I,x,z))return'Too close to the glass';
+    // a giant rug lies on the floor, not through the outer walls
+    if(c&&I.flat&&I.w>CE&&!ROUND.soft(c.m)&&rim(I,x,z).some(([X,Z])=>!cellAt(X,y+.3,Z)))return'Too big for this room';
     if(c&&!I.flat){
       if(P.some(([X,Z])=>{
         const w=cellAt(X,y+.3,Z);
