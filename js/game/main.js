@@ -37,7 +37,7 @@ function load(s){
   restTune();
   G.story=!!s.story;
   G.out=0;
-  G.craft=s.cr||0; // the new survival rules (warm.js), before anything asks about them
+  G.craft=CRAFT.of(s); // the new survival rules (warm.js), before anything asks about them
   POWER.pace();
   $('fade').style.opacity=0;
   document.body.classList.toggle('story',G.story);

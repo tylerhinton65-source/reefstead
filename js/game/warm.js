@@ -2,8 +2,10 @@
    Tyler, Dec 29 2026: more of a survival craft game, but "still pretty cozy, so not hardcore survival": a warmth meter, wetsuits, heaters
    in the base, a health bar without any violence, sleep that matters, kelp bandages, quicker hunger and thirst, and "they can pick it up from
    their death spot". Everything warns early, home is always warm and safe, and nothing is ever lost.
-   CRAFT.live   THE SWITCH for all the new survival rules. While it is false only a game started with ?craft in the address has them.
-                A game keeps the rules it began with: G.craft, saved as `cr`, set at the top of load(). Ask G.craft, never CRAFT.live.
+   CRAFT.mode   THE SWITCH for all the new survival rules. 'on': every new game has them. 'soon': only one started with ?craft in the
+                address. 'off': the way back (Tyler, Dec 29 2026: "make sure we can go back"). Then every game plays by the old rules,
+                also those that began with the new ones; their mark stays in the save, so 'on' brings the new rules back to them.
+                G.craft says how a game plays. It is saved as `cr` and set at the top of load(). Ask that, never CRAFT.mode.
    CRAFT.day    how many seconds one day takes: 20 minutes, or 7 in older games. Power, batteries and nights follow it (power.js)
    How cold a place is: level(p) gives 0 warm, 1 cool, 2 cold. Night adds NIGHT, close to home only NIGHTHOME. What your wetsuit can take
    (GEAR.warm, 0 to 2) is subtracted. What is left over is how fast you lose warmth.
@@ -16,8 +18,9 @@
    WARM.drop()     leaves what you carry in a bag right here (survival.js calls it when you black out)
    Saved as `wm`: w, h, b (bandages), c and r (seconds left of a hot meal and of being rested), d the bags. */
 const CRAFT={
-  live:false,
-  get on(){return CRAFT.live||/[?&]craft\b/.test(location.search)},
+  mode:'soon',
+  get on(){return CRAFT.mode=='on'||CRAFT.mode=='soon'&&/[?&]craft\b/.test(location.search)},
+  of:s=>CRAFT.mode=='off'?0:s.cr||0, // the rules for a saved game
   get day(){return G.craft?1200:420}
 };
 const WARM=(()=>{
@@ -80,24 +83,31 @@ function where(){
   if(D.dry)return heated(POWER.baseAt(D.p))?'warm':'room';
   return'sea'
 }
-let at='warm',lvl=0,dark=0,over=0,wait=0; // over: how much colder it is than your wetsuit can take
+let at='warm',lvl=0,dark=0,over=0,wait=0,lit=0,chill=false,eve=false; // over: how much colder it is than your wetsuit can take
 function sense(){
   at=where();
   lvl=at=='sea'?level(D.p):0;
   dark=at=='sea'?night(D.p):0;
   over=at=='sea'?Math.max(0,lvl+dark-GEAR.warm()):0;
-  if(over<.08)over=0
+  if(over<.08)over=0;
+  // the heaters went off because the power is gone
+  const L=base.it.filter(q=>q.t=='heater'),n=L.filter(q=>POWER.on(q)).length;
+  if(on()&&lit>0&&L.length>=lit&&!n&&!G.out)VOICE.say('heatoff');
+  lit=n
 }
+// 0 to 1: how close a running heater is, to hear it
+const heat=()=>base.it.reduce((v,q)=>q.t=='heater'&&POWER.on(q)?Math.max(v,1-Math.hypot(q.x-cam.position.x,q.y+.5-cam.position.y,q.z-cam.position.z)/8):v,0);
 const toward=(v,to,s)=>v<to?Math.min(to,v+s):Math.max(to,v-s);
 
 /* ---- every frame, from survive() ---- */
 let told={},hush=0,flash=0;
-const tell=(k,s,secs=90)=>{
+// a warning: PAM says her line for it (js/lines.js), and when she can't, the words come up on the screen
+const tell=(k,s,secs=90,pam='',snd='')=>{
   if(told[k]>0||hush>0)return false;
   told[k]=secs;
   hush=6;
-  SOUND.warn();
-  say(s);
+  if(snd)SOUND.play(snd);else SOUND.warn();
+  if(!pam||!VOICE.say(pam))say(s);
   return true
 };
 function step(dt){
@@ -127,11 +137,20 @@ function step(dt){
 }
 const suits=()=>GEAR.warm();
 function words(){
+  if(chill&&S.w>.45&&at!='sea'){
+    chill=false;
+    SOUND.play('warm');
+    VOICE.say('warmed')
+  }
+  const now=city.time>.68&&city.time<.8;
+  if(now&&!eve&&at=='sea')SOUND.play('dusk');
+  eve=now;
   if(at!='sea'){if(S.w>.6)told.low=told.zero=0;return}
-  if(S.w<=0)return void tell('zero',`You're freezing, and it hurts your health. ${way()}`,40);
-  if(S.w<TUNE.low&&over)return void tell('low',`You're getting very cold. ${way()}`,60);
+  if(S.w<TUNE.low&&over)chill=true;
+  if(S.w<=0)return void tell('zero',`You're freezing, and it hurts your health. ${way()}`,40,'colder','cold');
+  if(S.w<TUNE.low&&over)return void tell('low',`You're getting very cold. ${way()}`,60,'cold','cold');
   // a word before it goes wrong: evening far from home, or water your wetsuit is not made for
-  if(city.time>.655&&city.time<.8&&suits()<1.5&&!byHome(D.p))return void tell('dusk','Night is coming, and the sea gets cold. Time to swim home to bed',500);
+  if(city.time>.655&&city.time<.8&&suits()<1.5&&!byHome(D.p))return void tell('dusk','Night is coming, and the sea gets cold. Time to swim home to bed',500,'dusk');
   if(lvl-suits()>.6&&over)tell(lvl>1.4?'cold':'cool',
     suits()?'This water is too cold for your wetsuit. Don\'t stay long':
     lvl>1.4?'The water is icy here. You need a good wetsuit for this place':'The water is colder here. A wetsuit from the workshop would keep you warm',400)
@@ -152,7 +171,7 @@ function hurt(k,why){
   if(S.h<=0){
     S.h=0;
     blackout(`${why||'That knocked the wind out of you.'} ${reeled()}`)
-  }else if(S.h<.35)tell('hurt',S.aid?'You\'re hurt. Use a bandage from your quick slots':'You\'re hurt. Rest at home, or make bandages from kelp at a first aid station',30);
+  }else if(S.h<.35)tell('hurt',S.aid?'You\'re hurt. Use a bandage from your quick slots':'You\'re hurt. Rest at home, or make bandages from kelp at a first aid station',30,'hurt');
   show();
   return true
 }
@@ -165,7 +184,7 @@ function bandage(){
   if(S.h>.97)return say('You\'re not hurt.'),false;
   S.aid--;
   S.h=Math.min(1,S.h+TUNE.aid);
-  SOUND.pick();
+  SOUND.play('bandage');
   got('You put on a bandage');
   show();
   save();
@@ -235,7 +254,7 @@ function sleep(end){
 /* ---- the bag that waits where you fell: kelp, far materials, food, bottles and bandages ---- */
 const MERGE=20;
 let bags=[]; // {id,x,y,z,k kelp,a bandages,f food,c far materials,g its model}
-let next=1,made=null;
+let next=1,made=null,left=false; // left: something was dropped by the last blackout
 const any=b=>!!(b.k||b.a||b.f||b.c);
 const carries=()=>on()&&!G.dev&&(GEAR.S.kelp>0||S.aid>0||FOOD.carried()>0||FOOD.count('bottle')>0||CARRY.held()>0);
 function model(){
@@ -252,6 +271,7 @@ function put(b){
 }
 const plus=(a,b)=>{const o={...a};for(const k in b)o[k]=(o[k]||0)+b[k];return o};
 function drop(){
+  if(on())SOUND.play('faint');
   if(!carries())return false;
   const p=D.p,n={k:GEAR.S.kelp,a:S.aid,f:FOOD.drop(),c:CARRY.drop()};
   GEAR.S.kelp=S.aid=0;
@@ -267,6 +287,7 @@ function drop(){
     const b=put({x:+p.x.toFixed(1),y:+y.toFixed(1),z:+p.z.toFixed(1),...n});
     PINS.show('bag:'+b.id)
   }
+  left=true;
   resHud();
   return true
 }
@@ -281,9 +302,13 @@ function take(b){
   b.k=b.a=0;
   b.f=null;
   b.c=b.c?CARRY.back(b.c):null;
-  SOUND.play('stored');
+  SOUND.play('mybag');
   if(any(b))say('You can\'t carry it all. The rest waits here for you');
-  else{gone(b);got('You have your things back')}
+  else{
+    gone(b);
+    got('You have your things back');
+    VOICE.say('gotback')
+  }
   resHud();
   show();
   save()
@@ -352,8 +377,9 @@ function urgent(){
 
 /* ---- saves ---- */
 const r2=v=>+v.toFixed(2);
-const dump=()=>G.craft?{cr:G.craft,wm:{w:r2(S.w),h:r2(S.h),b:S.aid,c:Math.round(S.meal),r:Math.round(S.rest),
-  d:bags.map(({x,y,z,k,a,f,c})=>({x,y,z,k,a,f,c}))}}:{};
+let kept=null; // with the switch off: what this game had, for when it goes back on
+const dump=()=>kept||(G.craft?{cr:G.craft,wm:{w:r2(S.w),h:r2(S.h),b:S.aid,c:Math.round(S.meal),r:Math.round(S.rest),
+  d:bags.map(({x,y,z,k,a,f,c})=>({x,y,z,k,a,f,c}))}}:{});
 function load(s){
   const q=s.wm||{};
   while(bags.length)gone(bags[0]);
@@ -361,8 +387,17 @@ function load(s){
   Object.assign(S,{w:q.w??1,h:q.h??1,aid:q.b||0,meal:q.c||0,rest:q.r||0});
   if(S.h<=0)S.h=TUNE.wake;
   told={};
-  hush=flash=0;
+  hush=flash=lit=0;
+  left=chill=false;
   wait=draw=0;
+  kept=s.cr&&!G.craft?{cr:s.cr,wm:{...q,d:[]}}:null;
+  // the old rules know no bags: what is in them comes home
+  if(kept)for(const b of q.d||[]){
+    GEAR.S.kelp+=b.k||0;
+    kept.wm.b=(kept.wm.b||0)+(b.a||0);
+    if(b.f)FOOD.back(b.f);
+    for(const k in b.c?b.c.b:{})HAUL.earn(k,b.c.b[k])
+  }
   if(G.craft)for(const b of q.d||[])put({...b});
   sense();
   show()
@@ -372,9 +407,11 @@ function wake(){
   if(!on())return;
   S.h=Math.max(S.h,TUNE.wake);
   S.w=Math.max(S.w,TUNE.wake);
+  VOICE.say(left?'dropped':'fainted');
+  left=chill=false;
   sense();
   show()
 }
-return{TUNE,S,level,meal,hurt,red,pace,step,bandage,treat,bedtime,sleep,drop,carries,take,marks,urgent,wake,heated,show,dump,load,
+return{TUNE,S,level,meal,hurt,red,pace,step,bandage,treat,bedtime,sleep,drop,carries,take,marks,urgent,wake,heated,heat,show,dump,load,
   get on(){return on()},get bags(){return bags},get at(){return at},get over(){return over}}
 })();
