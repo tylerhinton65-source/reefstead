@@ -351,7 +351,7 @@ function lionSwim(l,dt,t){
   const p=l.p,c=cam.position,d=p.distanceTo(c);
   if(!l.on||d>65&&!seen(p,1)){
     l.on=false;
-    if((l.wait-=dt)<0){
+    if(!PARADE.on&&(l.wait-=dt)<0){
       l.wait=1.5;
       // where there is no coral or stone it makes do with open sand
       const bare=++l.tries>6;
@@ -366,9 +366,10 @@ function lionSwim(l,dt,t){
     }
     return false
   }
-  const diver=D.on&&!D.in&&!D.dry,shy=diver?ss(3.2,1.2,d):0;
+  if(l.tour)l.tour(l,dt); // it strolls through a still picture (parade.js)
+  const diver=D.on&&!D.in&&!D.dry&&!l.tour,shy=diver?ss(3.2,1.2,d):0;
   // hangs almost still, turning now and then. Near you it shows its side, and backs off slowly if you crowd it
-  if(R()<dt*.09)l.want=l.yaw+(R()-.5)*2.4;
+  if(!l.tour&&R()<dt*.09)l.want=l.yaw+(R()-.5)*2.4;
   if(diver&&d<7){
     const a=Math.atan2(c.x-p.x,c.z-p.z);
     l.want=a+(angle(l.yaw-a)<0?-1.25:1.25)
@@ -379,7 +380,7 @@ function lionSwim(l,dt,t){
   p.addScaledVector(v,Math.min(1,dt*.25)*(1-shy));
   if(shy)p.addScaledVector(v.copy(p).sub(c).setY(.15).normalize(),dt*.9*shy);
   p.y=Math.max(p.y,H(p.x,p.z)+.6);
-  hold1(p,.5);
+  if(!l.tour)hold1(p,.5);
   l.pitch=mix(l.pitch,.12+.22*shy,Math.min(1,dt));
   l.ph+=dt*(1.3+2*shy);
   return d<60&&seen(p,1)

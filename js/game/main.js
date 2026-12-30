@@ -272,8 +272,10 @@ const push=(p,r)=>{
 const goal=new T.Vector3;
 const swim=(m,x,y,z,r,yaw,roll,dt)=>{
   goal.set(x,y,z);
-  push(goal,r);
-  push(goal,r);
+  if(!m.userData.cue){
+    push(goal,r);
+    push(goal,r)
+  }
   if(!m.userData.on){m.position.copy(goal);m.userData.on=1}
   va.copy(goal).sub(m.position);
   m.position.addScaledVector(va,Math.min(1,dt*.9));
@@ -353,7 +355,7 @@ function step(dt){
   bub.m.geometry.attributes.position.needsUpdate=true;
   const labs=city.b.filter(b=>b.t=='lab').length,nS=Math.min(MAXS,6+labs*2);
   bulks();
-  schools.forEach((s,i)=>moveSchool(s,i<nS,dt,t));
+  schools.forEach((s,i)=>moveSchool(s,PARADE.on?!!(s.cue||s.back):i<nS,dt,t));
   const close=low?domesBy(cam.position.x,cam.position.y,cam.position.z,22):[];
   minnows.forEach((L,q)=>{
     L.im.visible=low;
@@ -373,10 +375,17 @@ function step(dt){
         if(partWays(close,O.position,.4)){
           partWays(close,ahead,.4);
           ahead.sub(O.position);
-          yaw=Math.atan2(ahead.x,ahead.z);
+          yaw=Math.atan2(ahead.x,ahead.z)
+        }
+        // parted slowly: past the middle of a pillar the way round is suddenly the other one, and they shot across
+        const fresh=!f[9],o=f[9]||=new T.Vector3;
+        fishMove.copy(O.position).sub(fishFree.set(x,y,z)).sub(o);
+        o.addScaledVector(fishMove,fresh?1:Math.min(1,2.2*dt/(fishMove.length()||1)));
+        if(o.lengthSq()>1e-4){
+          O.position.copy(fishFree).add(o);
           size=squeeze(close,O.position)
         }
-      }
+      }else if(f[9])f[9].set(0,0,0);
       const turn=dt>0&&f[6]!=null?clamp(angle(yaw-f[6])/dt,-3,3):0;
       f[6]=yaw;
       f[7]=mix(f[7]||0,turn,Math.min(1,dt*5));
@@ -404,8 +413,10 @@ function step(dt){
     AROUND.detour(va0,Math.sin(q.a),Math.cos(q.a),q.p?1.8:4);
     const head=q.cue?q.cue(va0,dt):q.a+q.d*PI/2;
     swim(m,va0.x,va0.y,va0.z,3.500,head,-q.d*.1,dt);
-    AROUND.slip(m.position,q.p?1.2:3,dt*4);
-    hold1(m.position,q.p?1.2:3);
+    if(!q.cue){
+      AROUND.slip(m.position,q.p?1.2:3,dt*4);
+      hold1(m.position,q.p?1.2:3)
+    }
     m.scale.setScalar(q.s);
     if(q.p)paddle(m,t,dt);
     big(m.position,q.s*(q.p?1.1:2.9),q.p?.5:1.2,m.rotation.y)

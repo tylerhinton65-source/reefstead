@@ -24,7 +24,7 @@ function plainShadows(){
   if(i<0||j<0)return;
   C.shadowmap_pars_fragment=a.slice(0,i)+`shadow=mix(mix(${at('0.','0.')},${at('dx','0.')},f.x),mix(${at('0.','dy')},${at('dx','dy')},f.x),f.y);\n`+a.slice(j)
 }
-const mine=new WeakMap,shapes=new WeakMap,api={on:true,plainShadows};
+const mine=new WeakMap,shapes=new WeakMap,api={on:true,plainShadows,before(){},after(){}};
 let next=-1;
 // the library's own way to let go of a shape, asked to forget only the layouts of this stand-in
 function forget(q){

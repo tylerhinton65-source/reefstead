@@ -65,7 +65,7 @@ function swim(g,dt,t){
       g.at=0;
       p.copy(w.way[0])
     }
-  }else if(g.on&&d>55&&!SHY.seen(p,2)){
+  }else if(g.on&&!g.cue&&d>55&&!SHY.seen(p,2)){
     g.on=false;
     g.wait=2+R()*6
   }
@@ -77,7 +77,7 @@ function swim(g,dt,t){
   if(d>80)return false;
   g.calm-=dt;
   g.bolt-=dt;
-  const close=diver&&d<4.5+g.s*2;
+  const send=g.cue?g.cue(g,dt):0,close=!send&&diver&&d<4.5+g.s*2; // send: its pace on the way through a still picture (parade.js)
   // too close for too long: gape, thump and go
   if(diver&&d<1.5+g.s&&g.calm<0&&(g.cross+=dt)>.9){
     g.cross=0;
@@ -97,7 +97,7 @@ function swim(g,dt,t){
   if(g.old)g.goal.copy(way[g.at]);
   v.copy(g.goal).sub(p);
   const left=Math.hypot(v.x,v.z),stare=close&&g.bolt<0;
-  if(left<(g.old?1.3:.7)&&(g.rest-=dt)<0){
+  if(!send&&left<(g.old?1.3:.7)&&(g.rest-=dt)<0){
     g.rest=g.old?g.at?0:14:5+R()*9;
     if(g.old)g.at=(g.at+1)%way.length;
     else wander(g)
@@ -106,7 +106,7 @@ function swim(g,dt,t){
   const want=stare?Math.atan2(c.x-p.x,c.z-p.z):left>.7?Math.atan2(v.x,v.z):g.yaw+Math.sin(t*.2+g.s*9)*.2,off=angle(want-g.yaw),quick=g.bolt>0;
   g.turn=mix(g.turn,clamp(off,-1,1),Math.min(1,dt*1.6));
   g.yaw+=g.turn*dt*(quick?3.2:.75);
-  const speed=stare||left<.7?0:(quick?2.1:g.old?.75:.42)*Math.max(.12,Math.cos(clamp(off,-1.5,1.5)));
+  const speed=send?send:stare||left<.7?0:(quick?2.1:g.old?.75:.42)*Math.max(.12,Math.cos(clamp(off,-1.5,1.5)));
   g.pace=mix(g.pace,speed,Math.min(1,dt*(quick?2.5:.7)));
   const x=p.x,y=p.y,z=p.z;
   p.x+=Math.sin(g.yaw)*g.pace*dt;

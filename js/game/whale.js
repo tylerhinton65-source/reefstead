@@ -31,9 +31,30 @@ api.away=s=>{
   on=false;
   wait=s
 };
+// along a straight line, for a still picture (parade.js): from here, that way, `long` metres. She doesn't come by herself then
+let line=null;
+api.along=(from,dir,long,done)=>{
+  const c=cam.position;
+  sings=passed=false;
+  yaw=Math.atan2(dir.x,dir.z);
+  // the calf swims on the far side of her
+  side=(c.x-from.x)*Math.cos(yaw)-(c.z-from.z)*Math.sin(yaw)>0?-1:1;
+  off=20;
+  p.copy(from);
+  calf.set(0,-999,0);
+  turn=vy=eye=dodge=tuck=0;
+  pitch=-Math.atan2(dir.y,Math.hypot(dir.x,dir.z));
+  song=2;
+  line={from:from.clone(),dir:dir.clone(),long,done};
+  on=true
+};
+api.free=()=>{
+  line=null
+};
 // from: how far away she starts, wide: how far to the side she passes. Always from the side, out of the picture
 api.come=(from=FAR,wide=0)=>{
   sings=false;
+  line=null;
   // of a few ways past, take the one over the lowest ground
   const c=cam.position,look=D.on?D.yaw+PI:0;
   let best=1e9;
@@ -85,29 +106,43 @@ api.step=(dt,t,labs)=>{
   if(!on){
     im.visible=false;
     api.near=0;
-    if(under&&(wait-=dt)<0&&!ORCAS.on)api.come();
+    if(under&&!PARADE.on&&(wait-=dt)<0&&!ORCAS.on)api.come();
     if(!on)return
   }
   const d=p.distanceTo(c);
   // steer to pass beside the player, then carry straight on
   const fx=Math.sin(yaw),fz=Math.cos(yaw),ahead=(c.x-p.x)*fx+(c.z-p.z)*fz;
   if(ahead<4)passed=true;
-  const goal=passed?0:angleTo(c.x+side*fz*off,c.z-side*fx*off);
+  let goal=passed?0:angleTo(c.x+side*fz*off,c.z-side*fx*off),flat=0;
+  if(line){
+    const s=q.copy(p).sub(line.from).dot(line.dir);
+    q.copy(line.from).addScaledVector(line.dir,s+14);
+    goal=angleTo(q.x,q.z);
+    flat=q.y;
+    if(s>line.long){
+      const f=line.done;
+      line=null;
+      on=false;
+      im.visible=false;
+      wait=60;
+      return f()
+    }
+  }
   // a few times a second: ropes and towers far ahead (she needs room for the calf on one side), and rising ground
   if((eye-=dt)<0){
     eye=.25;
-    dodge=AROUND.course(p,yaw+goal,75,side<0?9.5:5.5,side<0?5.5:9.5,1.2,dodge);
+    dodge=line?0:AROUND.course(p,yaw+goal,75,side<0?9.5:5.5,side<0?5.5:9.5,1.2,dodge);
     tucked=[3,14,25].some(d=>AROUND.tight(q.set(p.x+fz*side*5.2+fx*d,p.y+1.4,p.z-fx*side*5.2+fz*d),3));
     safe=Math.max(clear(p.x,p.z),clear(p.x+fx*16,p.z+fz*16),clear(p.x+fx*32,p.z+fz*32))
   }
   const want=clamp((goal+dodge)*.5,-.09,.09)*(dodge?1.5:1);
   turn=mix(turn,want,Math.min(1,dt*.5));
   yaw+=turn*dt;
-  const effort=.5+.5*Math.sin(t*.23),pace=PACE*(.85+.3*effort);
+  const effort=.5+.5*Math.sin(t*.23),pace=PACE*(.85+.3*effort)*(line?.68:1);
   p.x+=fx*pace*dt;
   p.z+=fz*pace*dt;
   // look ahead for rising ground, stay under the surface, and come down or up near the player's height
-  const high=Math.min(55,Math.max(safe,c.y+3+Math.sin(t*.09)*2.5));
+  const high=line?flat:Math.min(55,Math.max(safe,c.y+3+Math.sin(t*.09)*2.5));
   vy=mix(vy,clamp((high-p.y)*.25,-1.3,1.6),Math.min(1,dt*.8));
   p.y+=vy*dt;
   pitch=mix(pitch,-Math.atan2(vy,pace),Math.min(1,dt));
@@ -159,4 +194,5 @@ api.step=(dt,t,labs)=>{
   im.count=2;
   wv.needsUpdate=im.instanceMatrix.needsUpdate=true
 };
+Object.defineProperty(api,'on',{get:()=>on});
 return api})();
