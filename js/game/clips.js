@@ -391,6 +391,12 @@ add('barracuda','A wheel of barracudas',{time:.42,sec:14,fov:62,async set(){
   for(let n=0;n<40;n++)step(1/60);
   this.again()
 }});
+// the camera keeps its distance, so the family comes out
+add('clownfish','Clownfish at home',{time:.42,sec:14,fov:40,async set(){
+  const a=ANEMONES.nearest(0,0);
+  this.p=V3(a.x+2.6,a.y+a.top+.75,a.z+3);
+  watch(this,()=>V3(a.x,a.y+a.top+.3,a.z),this.p,{move:.25})
+}});
 add('sunfish','A sunfish bigger than you',{time:.42,sec:15,fov:66,...bigfish('sun',10,14,6,{move:.5})});
 // the killer whales are called when the filming starts too. As soon as one has landed, the next is on its way up
 add('orca','A killer whale leaps',{time:.42,sec:13,fov:46,async set(){
