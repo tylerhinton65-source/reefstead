@@ -5,7 +5,9 @@
    SHY.step(dt,t) every frame. SHY.octo.near() and SHY.lion.near() bring one in front of you now. */
 const SHY=(()=>{
 const ARMS=8,NODES=14,LONG=1.75,SEG=LONG/NODES; // eight arms, each a chain of points
-const RINGS=coarse?20:36,ROUND=coarse?7:10,WR=6,WC=coarse?3:5; // how finely arms, and the skin between them, are drawn
+const RINGS=coarse?20:64,ROUND=coarse?7:12,WR=coarse?6:8,WC=coarse?5:13; // how finely arms, and the skin between them, are drawn
+const CUP=coarse?2:4; // rings to a sucker
+const cupAt=i=>Math.sqrt(Math.abs(Math.sin((i+.5*(CUP==2))*PI/CUP))); // 0 between two suckers, 1 on one
 const BIGNESS=.74,SHOWN=45; // metres: further off the arms rest
 const v=new T.Vector3,U=new T.Vector3,Z=new T.Vector3,X=new T.Vector3,qa=new T.Quaternion,qb=new T.Quaternion;
 const seen=(p,r)=>{
@@ -45,7 +47,7 @@ const P=new Float32Array(count*3),N=new Float32Array(count*3);
   for(let j=0;j<ARMS;j++)for(let i=0;i<=RINGS;i++)for(let r=0;r<ROUND;r++){
     const n=(j*(RINGS+1)+i)*ROUND+r,under=Math.sin(r/ROUND*2*PI),m=noise(i*.45+j*9,r*.9+j*5);
     c.copy(dark).lerp(light,ss(.25,.75,m));
-    if(under>.5)c.lerp(cup,i%2?.95:.35);
+    if(under>.4)c.lerp(cup,.25+.65*cupAt(i));
     col.set([c.r,c.g,c.b],n*3);
     if(i<RINGS){
       const a=n,b=(j*(RINGS+1)+i)*ROUND+(r+1)%ROUND;
@@ -55,7 +57,7 @@ const P=new Float32Array(count*3),N=new Float32Array(count*3);
   const w0=ARMS*(RINGS+1)*ROUND;
   for(let j=0;j<ARMS;j++)for(let s=0;s<2;s++)for(let i=0;i<WR;i++)for(let r=0;r<WC;r++){
     const n=w0+((j*2+s)*WR+i)*WC+r;
-    c.copy(dark).lerp(light,s?.9:.12+.5*noise(i*.9+j*3,r*.8));
+    c.copy(dark).lerp(light,s?.9:.75*ss(.25,.75,noise(i*.6+j*3,r*3.2/WC)));
     col.set([c.r,c.g,c.b],n*3);
     if(i<WR-1&&r<WC-1)s?ix.push(n,n+1,n+WC,n+1,n+WC+1,n+WC):ix.push(n,n+WC,n+1,n+1,n+WC,n+WC+1)
   }
@@ -164,8 +166,9 @@ function flesh(){
       Un.copy(U).multiplyScalar(-1).addScaledVector(O,-.8);
       Un.addScaledVector(Tn,-Un.dot(Tn)).normalize();
       Sd.crossVectors(Tn,Un);
+      const cup=cupAt(i);
       for(let q=0;q<ROUND;q++,n+=3){
-        const a=q/ROUND*2*PI,x=Math.cos(a),y=Math.sin(a),R1=r*(y>.5?(i%2?1.16:.86):1);
+        const a=q/ROUND*2*PI,x=Math.cos(a),y=Math.sin(a),R1=r*(y>.4?.86+.3*cup:1);
         N[n]=Sd.x*x+Un.x*y;
         N[n+1]=Sd.y*x+Un.y*y;
         N[n+2]=Sd.z*x+Un.z*y;
@@ -179,12 +182,12 @@ function flesh(){
   const w0=n;
   for(let j=0;j<ARMS;j++){
     for(let i=0;i<WR;i++)for(let q=0;q<WC;q++){
-      const f=q/(WC-1),s=i/(WR-1)*.4*(1-.55*Math.pow(Math.sin(f*PI),.45)),r=thick(s)*(.04+.41*Math.sin(f*PI)); // it comes out of the arm's side, and never lies on top of it
+      const f=q/(WC-1),s=i/(WR-1)*.4*(1-.36*Math.pow(Math.sin(f*PI),.8)),r=thick(s)*(.04+.41*Math.sin(f*PI)); // it comes out of the arm's side, and never lies on top of it
       along(j,s,c0);
       along((j+1)%ARMS,s,c1);
       c0.lerp(c1,f).sub(p);
       for(const e of[0,1]){
-        const m=w0+(((j*2+e)*WR+i)*WC+q)*3,h=e?r*.3:r;
+        const m=w0+(((j*2+e)*WR+i)*WC+q)*3,h=r*(e?mix(.3,1,Math.pow(i/(WR-1),3)):1); // the two sides meet at the edge
         P[m]=c0.x+U.x*h;
         P[m+1]=c0.y+U.y*h;
         P[m+2]=c0.z+U.z*h
@@ -334,7 +337,8 @@ function octoStep(dt,t){
   limbs.position.copy(p);
   // blotches of colour run over it when it is upset
   skin.color.copy(CALM).lerp(RED,octo.red).lerp(WHITE,.12*octo.red*Math.max(0,Math.sin(t*7)));
-  if(body.visible)flesh()
+  // sitting further off, every second frame is enough
+  if(body.visible&&(d<14||octo.state=='jet'||octo.turn&1))flesh()
 }
 const eu=new T.Euler;
 
