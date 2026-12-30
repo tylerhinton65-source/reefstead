@@ -14,7 +14,7 @@ const V2=(x,y)=>new T.Vector2(x,y),tilt=(k,p,r,f)=>{const o=k.o;k.o=o.clone().mu
 /* ---------- blueprints: find the pieces, make it once, keep it for good ---------- cost: iron, sand, copper */
 const BP=[
 {id:'fins',name:'Long fins',n:2,cost:[4,6,0],txt:'The better version of your swim fins. Swim a quarter faster.',fx:{swim:1.25}},
-{id:'satchel',name:'Big satchel',n:2,cost:[3,8,2],txt:'One more piece from every lump of ore you clear.',fx:{lump:1}},
+{id:'satchel',name:'Big satchel',n:2,cost:[3,8,2],txt:'Five more slots in your backpack, and one more piece from every lump of ore you clear.',fx:{lump:1}},
 {id:'lamp',name:'Lamp head',n:2,cost:[4,6,6],txt:'Fits your multitool. A much stronger light for caves, wrecks and the deep.',fx:{lamp:2.1}},
 {id:'cutter',name:'Cutter head',n:2,cost:[10,2,6],txt:'Fits your multitool. Cuts ore loose twice as fast.',fx:{cut:2}},
 {id:'tank',name:'Twin tank',n:3,cost:[12,4,8],txt:'A minute and a half more air on every dive.',fx:{air:90}},

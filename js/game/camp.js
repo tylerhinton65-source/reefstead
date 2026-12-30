@@ -352,10 +352,16 @@ const css=el('style');
 css.textContent=`#camp{position:fixed;inset:0;z-index:7;background:#03202c99;display:grid;place-items:center;grid-template-rows:100%;padding:12px}#camp[hidden]{display:none}
 #camp>div{width:min(620px,100%);max-height:100%;display:flex;flex-direction:column}#camp .body{overflow:auto}
 #camp h3{margin:20px 0 9px}#camp h3:first-child{margin-top:0}#camp h3 small{font-size:15px;font-weight:600;color:var(--soft)}
-#camp .cells{grid-template-columns:repeat(4,1fr)}#camp .cell.free{background:var(--well);box-shadow:inset 0 1px 4px #000c,0 1px #ffffff1c;border-radius:12px}
+#camp .cells{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+#camp .cell{position:relative;min-height:112px;padding:8px;display:flex;flex-direction:column;align-items:center;font-size:15px;line-height:1.15;
+  border-radius:13px;background:linear-gradient(#1c5a6acc,#0d3b48cc);box-shadow:inset 0 0 0 1px #7fd8d04d}
+#camp button.cell:is(:hover,:focus-visible){box-shadow:inset 0 0 0 2px #5ff0dc,0 0 16px #5ff0dc4d}
+#camp .cell.free{background:var(--well);box-shadow:inset 0 1px 4px #000c,0 1px #ffffff1c}
+#camp .cell img{width:92px;height:69px;margin:auto 0;transform:scale(1.35);object-fit:contain;pointer-events:none}#camp .cell span{position:relative}
+#camp .cell em{position:absolute;right:10px;top:7px;font-style:normal;font-weight:700;font-size:17px;text-shadow:0 1px 3px #000}
 #camp .cell i{width:26px;height:26px;margin:auto;border-radius:6px;transform:rotate(45deg);box-shadow:0 0 14px currentColor}
 #camp p{margin:0;font-size:15px;color:var(--soft)}
-@media(max-width:560px){#camp{padding:6px}#camp .cell{min-height:84px;font-size:13px}}`;
+@media(max-width:560px){#camp{padding:6px}#camp .cell{min-height:88px;padding:5px;font-size:13px}#camp .cell img{width:64px;height:48px}}`;
 document.head.append(css);
 const win=el('div'),body=el('div','body'),x=el('button','x','Close');
 win.id='camp';

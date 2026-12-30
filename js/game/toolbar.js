@@ -191,7 +191,7 @@ bar.hidden=true;
 bar.setAttribute('role','toolbar');
 bar.setAttribute('aria-label','Quick slots');
 const add=(b,t,x,c)=>{const e=document.createElement(t);if(c)e.className=c;e.textContent=x;b.append(e);return e};
-const B=Array.from({length:INV.N},(_,i)=>{
+const B=Array.from({length:INV.Q},(_,i)=>{
   const b=document.createElement('button');
   b.onclick=()=>{b.blur();G.story&&!INV.slots[i]?INV.toggle(true):slot(i)};
   bar.append(b);

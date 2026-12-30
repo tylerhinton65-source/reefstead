@@ -30,6 +30,7 @@ function machines(){
   const q=LEAKS.leak;
   if(q&&q.state=='leak')n.leak=Math.max(0,1-Math.hypot(q.x-p.x,q.m.y0+q.m.l*3.6+1.5-p.y,q.z-p.z)/FAR.leak);
   n.crane=Math.max(n.crane,BELL.hum());
+  if(typeof WARM!='undefined'&&WARM.heat)n.heat=WARM.heat();
   near=n;
   SOUND.cue(D.on&&!D.dry&&!D.in?company():'')
 }
@@ -58,7 +59,7 @@ function step(dt){
   if((wait-=dt)<0){wait=.3;machines()}
   const up=!!(D.climb&&D.climb.lift);
   if(up!=lifted){lifted=up;if(!up)SOUND.play('ding')}
-  SOUND.near({...near,...WAKE.sound,lift:up?1:0,dull:home,sub:s?1:0,push:s?Math.abs(s.s.thr):0});
+  SOUND.near({...near,...WAKE.sound,...WEATHER.sound(),lift:up?1:0,dull:home,sub:s?1:0,push:s?Math.abs(s.s.thr):0});
   rungs(home&&!!D.climb&&!D.sit&&!podGo&&!up,D.p);
   if(!o)return;
   // through a hatch, but not when you wake up in the pod or change from one dry place to another

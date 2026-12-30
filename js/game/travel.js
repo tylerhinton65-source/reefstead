@@ -3,11 +3,45 @@
    The list sits beside the big map (M), and a tap on a landmark's dot does the same. A new place in PLACES gets its button by
    itself. A place can say which side looks best with an angle in FACE, or, if it is big, name the spot with
    arrive:{at:[x,y,z],to:[x,y,z]} in PLACES: where you swim and what you look at, measured from the middle of
-   the place. Outside dev mode nothing of this shows. */
+   the place. Outside dev mode nothing of this shows.
+   PARTS_OF holds the sights inside or beside the big landmarks: [name, the landmark, where you swim, what you look at], in the
+   landmark's own space, as SPACE says. The list is in groups (list()); only one is open at a time. */
 const TRAVEL=(()=>{
 const FACE={cave:2.2,arch:3.49,outpost:2.35};
+// rooms of the caves under the Lantern Cave, by the names UNDER.go knows
+const DEEPS={vault:'The crystal vault',lake:'The hidden lake',river:'The underground river'};
+// what the list calls a place whose own name does not say what it is
+const PLAIN={trireme:'The Trojan horse',longship:'The Viking ship',bones:'The bone yard'};
 const turn={garden:0,sand:0,lava:0,stone:0,vent:0}; // the next one of each, so every press shows another
 const site=t=>PLACES.sites.find(b=>b.t==t);
+// a spot in a landmark's own space [x, y, z] as a spot in the sea
+const flatly=A=>([x,y,z])=>{
+  const[a,b]=A.toWorld(x,z);
+  return new T.Vector3(a,A.PLAN.y+y,b)
+};
+const SPACE={
+  atlantis:flatly(ATLANTIS),
+  harbor:flatly(HARBOR),
+  babylon:flatly(BABYLON),
+  wreck:q=>CARRIER.fromSub(...q), // the submarine's own space
+  arch:q=>new T.Vector3(...q),
+  bones:q=>new T.Vector3(...q)
+};
+const PARTS_OF={
+  palace:['The royal palace','atlantis',[-88,34,-46],[-150,22,-78]],
+  library:['The great library','atlantis',[88,34,-46],[150,24,-78]],
+  arena:['The arena','atlantis',[-76,24,62],[-122,6,48]],
+  observatory:['The observatory','atlantis',[80,20,74],[120,10,52]],
+  lighthouse:['The lighthouse','harbor',[78,34,142],[43,30,84]],
+  giant:['The fallen giant','harbor',[6,22,116],[-22,3,90]],
+  village:['The broken city','harbor',[4,64,-96],[4,28,-200]],
+  theater:['The old theater','harbor',[52,50,-116],[80,30,-146]],
+  wrecksub:['The lost submarine','wreck',[17,9,-27],[0,0,2]],
+  isle:['The island\'s harbor','babylon',[34,-26,330],[0,-40,262]],
+  hideout:['The painter\'s hideout','arch',[355,-5,552.4],[354.4,-5.6,546]],
+  heart:['The heart in the bone yard','bones',BONES.A.mouth,BONES.A.heartAt],
+  canal:['The lazy river','babylon',[142,-13,34],[124,-26,-6]]
+};
 
 /* Let go of whatever you were doing and swim. */
 function free(){
@@ -99,7 +133,16 @@ function go(t){
   else if(t=='babylon')EDEN.go();
   else if(t=='deep')UNDER.go();
   else if(t=='below')BELOW.go();
-  else if(t=='garden')next(t,[...GARDENS,...OASES.samples(1)],'Coral garden');
+  else if(PARTS_OF[t]){
+    const[name,of,at,to]=PARTS_OF[t],w=SPACE[of];
+    go(of); // so that the landmark round it gets made
+    look(w(at),w(to));
+    ground();
+    say(name)
+  }else if(DEEPS[t]){
+    UNDER.go(t);
+    say(DEEPS[t])
+  }else if(t=='garden')next(t,[...GARDENS,...OASES.samples(1)],'Coral garden');
   else if(t=='sand')next(t,OASES.finds(2),'Find in the sands');
   else if(t=='lava')next(t,EMBERLIFE.big(12),'Lava pool');
   else if(t=='stone')next(t,MESALIFE.big(4),'Big stone');
@@ -181,26 +224,32 @@ function list(){
   if(home())add('base','Back to base');
   if(SHIP.b)add('boat','Back to the boat');
   if(pod)add('pod','Back to the pod');
-  const first=['atlantis','babylon','harbor','galleon'],rank=b=>(first.indexOf(b.t)+1)||9;
-  for(const b of[...PLACES.sites].sort((a,b)=>rank(a)-rank(b))){
-    add(b.t,TYPES[b.t].name);
-    if(b.t=='cave')add('deep','The Lantern Deep');
-    if(b.t=='atlantis'){
-      add('rise','Watch Atlantis rise');
-      add('below','The city under Atlantis')
-    }
-  }
-  for(const p of FLATS.L)add(p.id,p.name);
-  for(const b of NOOKS.L)add(b.id,b.name);
-  add('otters','The sea otters');
-  add('moray','The moray eel');
-  add('manatees','The manatees');
-  add('barracudas','The barracudas');
-  add('garden','Next coral garden');
-  add('sand','Next find in the sands');
-  add('lava','Next lava pool');
-  add('stone','Next big stone');
-  add('vent','Next hot vent')
+  // the grand ones by name, everything else in PLACES and all ancient places are the smaller ones
+  const BIG=['atlantis','babylon','harbor','wreck','galleon','cave'],name=t=>[t,PLAIN[t]||TYPES[t].name];
+  group('big','Big landmarks',[...BIG.map(name),['deep','The Lantern Deep'],['below','The city under Atlantis'],['rise','Watch Atlantis rise']]);
+  group('small','Smaller landmarks',[
+    ...PLACES.sites.filter(b=>!BIG.includes(b.t)).map(b=>name(b.t)),
+    ...[...NOOKS.L,...FLATS.L].map(b=>[b.id,PLAIN[b.id]||b.name])
+  ]);
+  group('parts','Inside and nearby',[...Object.entries(PARTS_OF).map(([t,q])=>[t,q[0]]),...Object.entries(DEEPS)]);
+  group('animals','Animals',[['otters','The sea otters'],['moray','The moray eel'],['manatees','The manatees'],['barracudas','The barracudas']]);
+  group('next','One after another',[['garden','Next coral garden'],['sand','Next find in the sands'],['lava','Next lava pool'],['stone','Next big stone'],['vent','Next hot vent']])
+}
+/* A folding group of buttons. Only one is open at a time, and the last one stays open when you come back */
+let openAt='big';
+function group(id,title,L){
+  const box=document.createElement('details'),head=document.createElement('summary');
+  box.dataset.g=id;
+  box.open=id==openAt;
+  head.textContent=title;
+  box.append(head);
+  for(const[t,text]of L)box.append(add(t,text));
+  head.onclick=e=>{
+    e.preventDefault();
+    openAt=openAt==id?'':id;
+    for(const q of el.querySelectorAll('details'))q.open=q.dataset.g==openAt
+  };
+  el.append(box)
 }
 let opened=false;
 function install(){
@@ -221,14 +270,14 @@ function install(){
     if(!G.dev||!WILDS.spot)return null;
     const r=c.getBoundingClientRect();
     let b=null,least=e.pointerType=='touch'?26:18;
-    for(const s of PLACES.sites){
+    for(const s of[...PLACES.sites,...NOOKS.L.map(q=>({t:q.id,x:q.x,z:q.z}))]){
       const q=CHART.where[s.t]||WILDS.spot(s.x,s.z),d=Math.hypot(r.left+q[0]*r.width-e.clientX,r.top+q[1]*r.height-e.clientY);
       if(d<least){least=d;b=s}
     }
     return b
   };
   c.addEventListener('click',e=>{const b=at(e);if(b)go(b.t)});
-  c.addEventListener('pointermove',e=>{const b=at(e);c.style.cursor=b?'pointer':'';c.title=b?'Go to '+TYPES[b.t].name:''})
+  c.addEventListener('pointermove',e=>{const b=at(e);c.style.cursor=b?'pointer':'';c.title=b?'Go to '+(TYPES[b.t]||NOOKS.byId(b.t)).name:''})
 }
-return{go,home,install,FACE,turn,el}
+return{go,home,install,FACE,PARTS_OF,DEEPS,turn,el}
 })();
