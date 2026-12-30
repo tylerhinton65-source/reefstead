@@ -132,7 +132,7 @@ api.open=()=>{const q=tgt;if(!q||q.got)return false;q.got=true;tgt=null;const d=
 /* Made at a workbench, on the boat or in the base, with the rest of your gear (Tyler, Dec 28 2026: "so i need a crafter to make the commuter").
    js/game/gear.js shows them there. The old sandbox has no workbench, so there the journal still makes them. */
 api.whole=id=>full(BP.find(b=>b.id==id))&&!api.made.has(id);
-api.make=id=>{if(!api.whole(id))return false;api.made.add(id);calc();badge();X.sound('build');X.changed();return true};
+api.make=(id,hush)=>{if(!api.whole(id))return false;api.made.add(id);calc();badge();hush||X.sound('build');X.changed();return true};
 api.icon=id=>ICON[id];
 api.hint=()=>X.small||matchMedia('(pointer:coarse)').matches?'Open your journal':'Press J';
 const mark=q=>{const i=items.indexOf(q),a=api.gleam.geometry.attributes.k;a.setX(i,q.got?0:1);a.needsUpdate=true};
