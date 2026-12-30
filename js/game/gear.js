@@ -23,7 +23,8 @@ const LIST=[
   {id:'fins',n:'Swim fins',cost:[2,3,0],kelp:4,pic:'gfins',up:'fins',txt:'You swim a little faster, all the time.',fx:{swim:1.12}},
   {id:'tank',n:'Bigger tank',cost:[8,0,4],pic:'gtank',up:'tank',txt:'A whole minute more air on every dive.',fx:{air:60}},
   {id:'light',n:'Flashlight',cost:[2,3,4],pic:'glight',up:'lamp',txt:'Comes on by itself at night and in deep water. L turns it off and on.'},
-  {id:'reb',n:'Rebreather',cost:[6,4,8],kelp:4,pic:'greb',up:'reb',txt:'Your air lasts a fifth longer.',fx:{use:1/1.2}}
+  {id:'reb',n:'Rebreather',cost:[6,4,8],kelp:4,pic:'greb',up:'reb',txt:'Your air lasts a fifth longer.',fx:{use:1/1.2}},
+  {id:'camp',n:'Inflatable camp',craft:1,cost:[8,6,4],kelp:8,pic:'gcamp',txt:'A little life raft with a tent on it. Take it on long trips: air, warmth and a bed.'}
 ];
 const S={made:new Set,kelp:0};
 const by=id=>LIST.find(q=>q.id==id);
@@ -80,13 +81,13 @@ const lack=id=>{
   return G.dev?[]:L.filter(a=>a[0]>0)
 };
 // why the workshop won't make it yet, or ''. The bigger tank waits until the base runs (Tyler, Dec 28 2026), and never stops the tutorial
-const RUNS=['oxygen','filter'];
-const waits=id=>id!='tank'||!fresh()||G.dev||G.fh>1||GUIDE.wants('tank')||LOOT.made.has('scooter')||
+const RUNS=['oxygen','filter'],LATE=['tank','camp'];
+const waits=id=>!LATE.includes(id)||!fresh()||G.dev||G.fh>1||GUIDE.wants(id)||LOOT.made.has('scooter')||
   RUNS.every(t=>base.it.some(q=>q.t==t))&&base.it.some(q=>ITEMS[q.t].grow)?'':'Get your base going first: air, water and a farm';
 const list=L=>L.map(([v,k])=>`${v} more ${k}`).join(', ').replace(/, (?=[^,]*$)/,' and ');
 function make(id){
   const q=by(id);
-  if(!q||owned(id)||waits(id)||lack(id).length)return false;
+  if(!q||q.craft&&!G.craft||owned(id)||waits(id)||lack(id).length)return false;
   if(!G.dev){
     RK.forEach((k,i)=>G.res[k]-=q.cost[i]);
     S.kelp-=q.kelp||0
@@ -124,7 +125,7 @@ function add(n){
   }
 }
 // for the inventory
-const worn=()=>LIST.filter(q=>q.id!='builder'&&(S.made.has(q.id)||q.id=='light'&&has('light'))&&!(q.up&&q.up!='tank'&&LOOT.made.has(q.up))).map(q=>({id:q.id,name:q.n,txt:q.txt,pic:picOf(q.pic)}));
+const worn=()=>LIST.filter(q=>q.id!='builder'&&q.id!='camp'&&(S.made.has(q.id)||q.id=='light'&&has('light'))&&!(q.up&&q.up!='tank'&&LOOT.made.has(q.up))).map(q=>({id:q.id,name:q.n,txt:q.txt,pic:picOf(q.pic)}));
 const firstAir=()=>fresh()?START:AIR;
 // how strong the light on you is. Without a flashlight there is only the glow of the multitool
 const lamp=()=>has('light')&&!WEAR.off('light')||LOOT.made.has('lamp')?1:.25;
@@ -199,7 +200,7 @@ const lists=id=>open()||BASICS.has(id)||early(id)||PEOPLE1.includes(id);
 const been=()=>Object.keys(TECH.PACKS).some(l=>!TECH.PACKS[l].side&&TECH.count(l)>0);
 let wait=0;
 function step(dt){
-  if((wait-=dt)>0||open()||!D.on||FILM.on||!been()||!D.in&&!D.dry)return;
+  if((wait-=dt)>0||open()||!D.on||FILM.on||!been()||(!D.in||D.camp)&&!D.dry)return;
   wait=.5;
   if(near(TECH))return;
   G.fh=2;
@@ -272,6 +273,7 @@ function draw(){
   const all=el('div','all');
   all.append(...designs(true));
   for(const q of LIST){
+    if(q.craft&&!G.craft)continue; // only with the new survival rules (warm.js)
     const a=el('article'),i=new Image,f=el('div','foot'),on=owned(q.id),L=lack(q.id),why=on?'':waits(q.id);
     i.src=picOf(q.pic);
     i.alt='';

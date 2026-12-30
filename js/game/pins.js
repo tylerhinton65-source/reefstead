@@ -32,6 +32,7 @@ function list(){
   if(!G.story)return L;
   const h=podB();
   if(h)add('home','home',SHIP.b?'Your boat':'Your pod',h.x,SHIP.b?62:h.y+4,h.z,12);
+  if(CAMP.b)add('camp','home','Your camp',CAMP.b.x,CAMP.b.y+5,CAMP.b.z,12);
   for(const q of POWER.bases||[]){
     if(!q.name||!q.pts.length)continue;
     const n=q.pts.length,x=q.pts.reduce((a,p)=>a+p[0],0)/n,z=q.pts.reduce((a,p)=>a+p[1],0)/n;

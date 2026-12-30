@@ -27,6 +27,7 @@ function marks(){
   const L=[],sig=next(),all=WILDS.all(),chart=charted();
   if(sig)L.push({...sig,s:4.4,c:PURPLE,k:'next'});
   if(SHIP.b)L.push({x:SHIP.b.x,z:SHIP.b.z,s:3.4,c:ORANGE,n:'Boat',k:'home'});
+  if(CAMP.b)L.push({x:CAMP.b.x,z:CAMP.b.z,s:3,c:ORANGE,n:'Camp',k:'home'});
   if(city.b.length)L.push({x:0,z:0,n:'Home reef',s:0});
   for(const b of city.b)L.push(b.t=='pod'?{x:b.x,z:b.z,s:3,c:ORANGE,n:'Pod',k:'home'}:{x:b.x,z:b.z,s:3,n:'',k:'room'});
   for(const b of feetL)L.push({x:b.x,z:b.z,s:2.4,c:'#ffc877',k:'room'});
