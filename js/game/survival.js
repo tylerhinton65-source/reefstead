@@ -252,6 +252,7 @@ function survive(dt){
   if(redraw)ores.draw();
   if(!D.on||G.out)return;
   NEEDS.step(dt);
+  if(!G.out)WARM.step(dt);
   FOOD.step(dt,U.uT.value);
   if(G.out)return;
   const p=D.p,mx=airMax()+(G.snack||0),
@@ -272,20 +273,22 @@ function survive(dt){
   }
   $('sTank').textContent=clock(G.air);
   $('dTank').className=G.air<=LOWAIR()?'low':'';
-  $('red').style.opacity=clamp((16-G.air)/16,0,1)*(.6+.25*Math.sin(U.uT.value*5))
+  $('red').style.opacity=Math.max(WARM.red(),clamp((16-G.air)/16,0,1))*(.6+.25*Math.sin(U.uT.value*5))
 }
 function blackout(why=`You blacked out. ${reeled()}`){
   G.out=1;
   G.grab=false;
   cancel();
   select(null);
+  WARM.drop();
   $('fade').style.opacity=1;
-  setTimeout(()=>{if(!G.out)return;G.air=airMax();G.out=0;podIn();$('fade').style.opacity=0;say(why)},1100)
+  setTimeout(()=>{if(!G.out)return;G.air=airMax();G.out=0;podIn();WARM.wake();$('fade').style.opacity=0;say(why);save()},1100)
 }
 // home before you have a base: the boat, or the pod in older saves
 const podB=()=>SHIP.b||city.b.find(b=>b.t=='pod');
 const podWord=()=>SHIP.b?'boat':'pod';
-const reeled=()=>SHIP.b?'You woke up on the boat, and nothing is lost.':'The pod reeled you in, and nothing is lost.';
+// with the new rules what you carried stays there, in a bag (warm.js)
+const reeled=()=>WARM.carries()?`You woke up ${SHIP.b?'on the boat':'in the pod'}. Your things wait where you fell, look for the marker.`:SHIP.b?'You woke up on the boat, and nothing is lost.':'The pod reeled you in, and nothing is lost.';
 function homeMark(){
   const e=$('home'),p=D.p;
   let b=null,d=1e9;
