@@ -451,7 +451,7 @@ LIST.push({name:'Gathering by hand',no:6,sec:4,hands:true,async set(){
   G.grab=t>.4&&this.o.on&&this.o.hp>0
 }});
 
-LIST.push({name:'Fire glass by the lava',no:6,sec:3.5,hands:true,async set(){
+LIST.push({name:'Fire glass by the lava',no:6,next:1,sec:3.5,hands:true,async set(){
   plain(.42);
   // a clump of fire glass by the lava of Hearth Hollow, seen with the lava behind it
   const f=FLATS.L[0];
@@ -1095,6 +1095,7 @@ async function film(which,live,to){
     if(undo)undo();
     undo=null;
     G.grab=false;
+    HANDS.wear(null);
     if(FILM.on)FILM.stop();
     FILM.clear(false);
     jump=null;
