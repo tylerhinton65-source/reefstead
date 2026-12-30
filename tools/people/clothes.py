@@ -66,7 +66,7 @@ def swim():
             q=np.asarray(Image.open(O+n+'_body.webp').convert('RGBA'),'float32')/255;q=q.copy();q[top,:3]=even(L0(c),top,1.5,far=18)[top][:,None];q[top,3]=.70;G=L0(c);e=(ss(.40,.43,x)*ss(.60,.57,x)*ss(.15,.18,y)*ss(.31,.295,y)*top)[...,None];q[...,:3]=q[...,:3]*(1-e)+e*(.60+(G-blur(G,5))*1.5)[...,None];im(q).save(O+n+'_body.webp',quality=84,method=6,exact=True)
         nrm(n,av,big|(m[...,0]>.4),N)
 def swimsuit():
-    # women: a plain one-piece swimsuit, painted on by where each dot of the picture sits on the body (w/n/swimf.json: DUMP=1 node pack.js swimf=...)
+    # women: a plain, sporty two-piece swimsuit, painted on by where each dot of the picture sits on the body (w/n/swimf.json: DUMP=1 node pack.js swimf=...)
     import json
     from PIL import ImageDraw
     q=json.load(open(O+'swimf.json'));P=np.array(q['pos'],'float32').reshape(-1,3);U=np.array(q['uv']).reshape(-1,2);I=np.array(q['I']).reshape(-1,3);at=np.full((1024,1024,3),np.nan,'float32')
@@ -82,6 +82,7 @@ def swimsuit():
     neck=front*(1.335+np.clip(ax/.055,0,3)**3*.03)+(1-front)*(1.27+np.clip(ax/.055,0,3)**3*.04) # a scoop in front and behind, up to the straps
     side=np.where(Y>1.27,.122-(Y-1.27)*.05,np.where(Y>1.19,.137-(Y-1.19)*.19,9))                                # the armholes, along the straps
     e=np.minimum(np.minimum((Y-leg)*.8,(neck-Y)*.35),side-ax);e=np.where((d<.24)&((y>.30)|(d<.17))|(y>.5),e,-1);e=np.where(X>8,-1,e)
+    e=np.minimum(e,np.maximum(Y-1.135,.995-Y))                                # two pieces: a sports top down to under the ribs, and high bottoms
     c=rd('Sports_Female_01__body_color');cup=(y>.765)&(d<.22);old=(y>.52)&(y<.70)&(d>.17);cord=cup&(y<.8205);top=cup&(front>.5)&(Y>neck);suit=((e>0)|cup)&~cord&~top
     sm=np.median(c[(mx_(c)>.5)&(y>.3)&(y<.5)],0);m=blur(old.astype('float32'),6)[...,None];c=c*(1-m)+sm*m;c[cord|top]=sm # the old tie round the neck is skin now: the body is open under it
     rng=np.random.default_rng(11);g=.60+blur(rng.normal(0,1,(1024,1024)).astype('float32')*.5+.5,12)*.12-.06+rng.normal(0,.008,(1024,1024))
