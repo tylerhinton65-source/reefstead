@@ -70,7 +70,7 @@ function lush(x,z){
   if(api.land&&api.land.clear(a,b))return api.land.lush(a,b);
   if(d>190)return-1;
   if(d>112)return b>30?.55*ss(.5,.74,soft(a*.06+4,b*.06,5)):-1;
-  if(d>43&&!(b>40&&Math.abs(a)<17))return 0;
+  if(d>43&&!(b>40&&Math.abs(a)<17)||d>38&&along(Math.atan2(a,b),d)!=null)return 0;
   return ss(.44,.66,soft(a*.09+4,b*.09,5)*.7+soft(a*.24,b*.24,6)*.3)*.7*ss(0,3,43-d+(b>40?60:0))
 }
 function solid(x,y,z){
@@ -347,7 +347,8 @@ function quay(){
     const r1=a0<1?62:R2+1;
     arc(R0,r1,Y1,a0,a1);face(R0,-2.5,Y1,a0,a1,0,SAND);
     // a heavy rim along the edge, with a gap where the steps go down
-    put(k,sweep([[R0+1.2,Y1],[R0+1.2,Y1+.26],[R0-.3,Y1+.26],[R0-.3,Y1-.4],[R0+.01,Y1-.5]],a0,a1,Math.ceil((a1-a0)*(small?12:24)),{ends:1}),PALE,40);
+    const gaps=WATERSTEPS.map(m=>[m-10.4/R0,m-6/R0]).filter(g=>g[0]>a0&&g[1]<a1).sort((p,q)=>p[0]-q[0]);let from=a0;
+    for(const[g0,g1]of[...gaps,[a1,a1]]){put(k,sweep([[R0+1.2,Y1],[R0+1.2,Y1+.26],[R0-.3,Y1+.26],[R0-.3,Y1-.4],[R0+.01,Y1-.5]],from,g0,Math.ceil((g0-from)*(small?12:24)),{ends:1}),PALE,40);from=g1}
     put(k,sweep([[R0-.12,2.7],[R0-.12,2.2]],a0,a1,Math.ceil((a1-a0)*16)),DARK,40);
     if(a0<1)face(r1,-5,Y1,a0,a1,1);
     for(const[a,f]of[[a0,-1],[a1,1]]){const[x,z]=at(a,(R0+r1)/2);k.at(x,(Y1-4)/2,z,a,()=>blk(k,1.4,Y1+4.02,r1-R0+.6,0,0,0,SAND));block(x,z,1.4,r1-R0+.6,-6,Y1+.02,a)}
@@ -358,19 +359,37 @@ function quay(){
   // posts to tie a ship to, rings in the wall, and lamps on bronze stands
   for(let i=0;i<40;i++){
     const a=wrap(PLAN.sheds[1]+.05+i*(TAU-PLAN.mouth-PLAN.sheds[1]-.1)/39);
-    const[x,z]=at(a,R0+1.9),[X,Z]=at(a,R0-.2);
-    if(i%2){turn(k,[[.42,0],[.3,.15],[.26,.7],[.44,.95],[.4,1.15],[0,1.25]],x,Y1,z,'#8a7a5c',52,12);post(x,z,.4,Y1,Y1+1.2);if(i%4==1)coil(k,x,Y1,z,.62,2)}
+    const[x,z]=at(a,R0+1.9),[X,Z]=at(a,R0-.2),u=along(a),way=u!=null&&u>5.2&&u<11.2;
+    if(way&&i%2);else if(i%2){turn(k,[[.42,0],[.3,.15],[.26,.7],[.44,.95],[.4,1.15],[0,1.25]],x,Y1,z,'#8a7a5c',52,12);post(x,z,.4,Y1,Y1+1.2);if(i%4==1)coil(k,x,Y1,z,.62,2)}
     else if(i%6==0)brazier(k,...((p)=>[p[0],Y1,p[1]])(at(a,R0+3)),.75,14,EMBER,1.7);
-    k.add(new T.TorusGeometry(.42,.07,6,small?10:18),'#7f8a6a',0,k.m(X,Y1-2,Z,.25,a+PI),52)
+    if(u==null||u<-6||u>11)k.add(new T.TorusGeometry(.42,.07,6,small?10:18),'#7f8a6a',0,k.m(X,Y1-2,Z,.25,a+PI),52)
   }
 }
-// steps from the quay down to the water, along its wall
+// steps from the quay down to the water, along its wall and round with it: a landing level with the quay at the top, one of stone at the bottom
+const WATERSTEPS=[-1.6,2.2,-2.7].map(a=>(a+TAU)%TAU),FOOT=.62; // where they are, and how high the lower landing lies
+const along=(a,r=R0)=>{let u=null;for(const m of WATERSTEPS){const v=wrap(m-a)*R0;if(Math.abs(v)<14&&r<R0+4&&r>R0-7)u=v}return u}; // how far along a stair: -6 is its foot, 6 its top
 function waterSteps(a){
-  on(spot(a,R0-1.3,0),()=>k.at(0,0,0,0,()=>{
-    const n=20,h=Y1/n;
-    for(let i=0;i<n;i++)blk(k,.62,(i+1)*h+1.2,2.4,-6+i*.6,((i+1)*h-1.2)/2,0,PALE,0,0,0,.04);
-    note((x,y,z)=>Math.abs(z)<1.2&&x>-6.3&&x<5.8&&y<(x+6.3)/.6*h+.1&&y>-2,-7,7,-2,2)
-  }))
+  const n=20,h=(Y1-FOOT)/n,I=R0-2.5,A=u=>a-u/R0,ends={ends:1};
+  // hewn blocks, each turned a little further with the wall
+  for(let i=0;i<n;i++){const[x,z]=at(A(-5.7+i*.6),R0-1.2),t=FOOT+(i+1)*h;blk(k,.63,t+1.2,2.6,x,(t-1.2)/2,z,PALE,0,A(-5.7+i*.6)+PI,0,.04)}
+  // the landings: a paved top, a rim of pale stone at the water, and a wall under it
+  const landing=(u0,u1,r,y,rim)=>{
+    const a0=A(u1),a1=A(u0),g=small?4:8;
+    put(k,sweep([[R0+.02,-1.2],[R0+.02,y-.3],[r,y-.3],[r,-1.2]],a0,a1,g,ends),SAND,40);
+    put(k,sweep([[R0+.02,y-.34],[R0+.02,y],[r-.14,y],[r-.14,y-.34],[R0,y-.34]],a0-.003,a1+.003,g,ends),PALE,40);
+    if(rim)put(k,sweep([[r+.3,y-.02],[r+.3,y+.26],[r-.14,y+.26],[r-.14,y-.1]],a0-.003,a1+.003,g,ends),PALE,40)
+  };
+  landing(6,10.4,I,Y1,1);landing(-11,-6,R0-4.6,FOOT,0);landing(-11.6,-5.4,R0-5.3,FOOT/2,0);
+  // a post to hold on to at the corners, and one to tie a boat to
+  for(const[u,r,y,s]of[[6.35,I+.2,Y1,1],[10.05,I+.2,Y1,1],[-10.4,R0-4,FOOT,.8]]){const[x,z]=at(A(u),r);turn(k,[[.3,0],[.24,.12],[.2,.75],[.32,.95],[.28,1.1],[0,1.2]].map(p=>[p[0]*s,p[1]*s]),x,y,z,'#8a7a5c',52,10);post(x,z,.3,y,y+1.2*s)}
+  const[X,Z]=at(a,R0-2);
+  note((x,y,z)=>{
+    const r=Math.hypot(x,z);if(r>R0+.1||y<-2)return false;
+    const u=wrap(a-Math.atan2(x,z))*R0;
+    if(u<-11.6||u>10.4)return false;
+    if(u<-6)return r>R0-4.6&&u>-11?y<FOOT:r>R0-5.3&&y<FOOT/2;
+    return r>I&&y<(u>6?Y1:FOOT+(u+6)/.6*h+.1)
+  },X-15,X+15,Z-15,Z+15)
 }
 function terrace(L,r,rOut,y0,y1,last,c){
   // the paving, left open where the stairs come up, and the stone under it
@@ -571,7 +590,7 @@ function sprig(x,y,z,r,q,s=1){const c=PINKS[r*70%7|0],t=q*13%1;const[kd,m]=t<.2?
 function growth(){
   const n=small?.4:1;
   // along the foot of the quay, on the floor of the basin, on the rocks by the moles
-  for(let i=0;i<150*n;i++){const c=Math.floor(hash(i,21)*34)/34,a=.55+c*(TAU-1.1)+(hash(i,22)-.5)*.1,b=wrap(a);if(b>PLAN.sheds[0]&&b<PLAN.sheds[1])continue;const[x,z]=at(a,R0-.9-hash(i,23)*3);sprig(x,bed0(x,z)-.05,z,hash(i,24),hash(i,25))}
+  for(let i=0;i<150*n;i++){const c=Math.floor(hash(i,21)*34)/34,a=.55+c*(TAU-1.1)+(hash(i,22)-.5)*.1,b=wrap(a);if(b>PLAN.sheds[0]&&b<PLAN.sheds[1])continue;const[x,z]=at(a,R0-.9-hash(i,23)*3),u=along(a);if(u!=null&&u>-12.6&&u<11&&(u<-5||hash(i,23)<.8))continue;sprig(x,bed0(x,z)-.05,z,hash(i,24),hash(i,25))}
   for(let i=0;i<70*n;i++){const c=Math.floor(hash(i,31)*16),a=c*2.4+hash(i,32)*.35,r=8+c*2.1+hash(i,33)*2,[x,z]=at(a,r);sprig(x,bed0(x,z)-.05,z,hash(i,34),hash(i,35))}
   for(let i=0;i<120*n;i++){const s=i%2?1:-1,z=46+hash(i,41)*62,x=s*(38+hash(i,42)*12);if(s>0&&Math.hypot(x-PLAN.tower[0],z-PLAN.tower[1])<15)continue;sprig(x,bed0(x,z)-.05,z,hash(i,44),hash(i,45),1.2)}
   for(let i=0;i<60*n;i++){const s=i%2?1:-1,z=44+hash(i,51)*50,x=s*(24.6-hash(i,52)*3);sprig(x,bed0(x,z)-.05,z,hash(i,54),hash(i,55))}
@@ -590,7 +609,7 @@ function*parts(low){
   open('',[0,0,0],1);
   yield*heads();yield null;
   yield*step('quay',[0,6,0],70,quay);
-  yield*step('water steps',[0,4,0],50,()=>{waterSteps(-1.6);waterSteps(2.2);waterSteps(-2.7)});
+  yield*step('water steps',[0,4,0],50,()=>WATERSTEPS.forEach(waterSteps));
   yield*step('upper street',[0,12,0],84,()=>terrace(SHOPS,R2,R3+1,Y1,Y2,LAST2,SAND));
   yield*step('high street',[0,18,0],102,()=>terrace(HOMES,R3,RE,Y2,Y3,LAST3,SAND));
   for(const q of SHOPS){const p=[q.F.x,Y1+3,q.F.z];if(q.stair){yield*step('stairs',p,8,()=>stairway(q,Y2-Y1));continue}yield*step('shop front',p,8,()=>shop(q,0));yield*step('shop',p,12,()=>shop(q,1),38)}

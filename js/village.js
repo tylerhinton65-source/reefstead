@@ -5,6 +5,7 @@
 const VILLAGE=(()=>{
 const ON=true; // false brings back Farewell Harbor as it was before the earthquake
 if(!ON)return{};
+const RED=true; // Tyler, Dec 29 2026: no house over 3 floors, and red roofs on the taller ones. false: up to 6 floors, and flat roofs outside Rhodes
 const K=ATLANTIS.kit,H=HARBOR,{T,PI,TAU,S,C,mix,cl,ss,hash,n3,frame,within,note,post,block,geom,hewn,sweep,put,tone,blk,column,fallen,rubble,lamp,light,shard,lantern,grow,lend,feel,DARK,GOLD,AQUA,EMBER}=K,M=MASONRY,{NAVY,WINE,TEAL}=M,{STONE,PALE,SAND,PLASTER,CLAY,SKY,ROSE,OCHRE,WET}=H.kit;
 const WOOD='#6d4d2d',COLORS={c:['#fff6e6','#fbeedb','#f4e6d2','#fff3df'],r:['#fff3df','#f2dfc0','#e9d2b4',PLASTER],a:['#f0b483','#f1d49a','#e9b27e','#dd9170']},PUNIC='#a8452f';
 let k=null,small=false;
@@ -60,6 +61,8 @@ function hills(a,b,d){
 }
 // where that lies in the stair's own space
 const onStair=(a,b)=>{const c=C(STAIR.ry),q=S(STAIR.ry),x=a-STAIR.x,z=b-STAIR.z;return[x*c-z*q,x*q+z*c]};
+const dry=(a,b,q,w,d,y)=>{const x=a-q.x,z=b-q.z,c=C(q.ry),s=S(q.ry);return y-.3+1.6*Math.max(0,Math.abs(x*c-z*s)-w,Math.abs(x*s+z*c)-d)};
+const YARD={x:STABLE[0],z:STABLE[1],ry:Math.atan2(STABLE[0],STABLE[1])+PI};
 const pads=new Map,HOUSES=[],cell=(a,b)=>Math.round(a/10)*4096+Math.round(b/10);
 function land(a,b,t,d){
   if(!here(a,b,d))return t;
@@ -97,6 +100,9 @@ function land(a,b,t,d){
       if(r<w+4){const deep=5+31*ss(2.2,7,w);t-=deep*ss(w+.7,w*.42,r+n*.55)*k}
     }
   }
+  // no sand through a floor: under a house the ground stays below it, and rises again outside its walls
+  if(near)for(const p of near)t=Math.min(t,dry(a,b,p,p.w/2+.6,p.d/2+.6,p.y));
+  t=Math.min(t,dry(a,b,YARD,12.9,5.6,26.5));
   return t
 }
 // not to be grown over
@@ -133,7 +139,7 @@ function lush(a,b){
         // not next to one that stands much higher or lower
         const near=LANES.map(Q=>off(Q,X,Z)).filter(o=>o[0]<9).map(o=>19.6+hills(o[4],o[5],Math.hypot(o[4],o[5]))),lane=Math.max(...near),y=cl(flat(X,Z),lane+.4,lane+1.9);
         if(HOUSES.some(q=>Math.hypot(q.x-X,q.z-Z)<14&&Math.abs(q.y-y)>4.6))continue;
-        HOUSES.push({i:id,x:X,z:Z,y,ry:Math.atan2(z*s,-x*s),rift:r-w,w:6.8+hash(id,1)*1.3,d:6.2+hash(id,2)*.8,k,n:tall,lane:i})
+        HOUSES.push({i:id,x:X,z:Z,y,ry:Math.atan2(z*s,-x*s),rift:r-w,w:6.8+hash(id,1)*1.3,d:6.2+hash(id,2)*.8,k,n:RED?Math.min(3,tall):tall,lane:i})
       }
       left-=L
     }
@@ -142,7 +148,7 @@ function lush(a,b){
   HOUSES.push({i:HOUSES.length,x:-20,z:-153.5,y:flat(-27,-153)-.4,ry:PI/2,rift:0,w:7.6,d:6.6,k:'c',n:2,lane:2,over:1});
   for(const q of HOUSES){
     // how badly it was hit: 0 whole, 1 lost its roof, 2 half down
-    const v=hash(q.i,7)+ss(30,4,q.rift)*.4-(q.n>3?.3:0);
+    const v=hash(q.i,7)+ss(30,4,q.rift)*.4-(RED?q.n>2?.4:q.n>1?.25:0:q.n>3?.3:0);
     if(Math.hypot(q.x-SHIP[0],q.z-SHIP[1])<17)q.hurt=2;
     else q.hurt=q.over?1:v>.98?2:v>.55?1:0;
     if(q.over)continue;
@@ -194,15 +200,30 @@ function wall([x0,z0],[x1,z1],y,h,ops,c,top){
 }
 // part 0: walls and roofs, seen from everywhere. 1: the rooms. 2: timbers, floors and trimmings, for when you are close
 function house(q,part=0){
-  const{w:W,d:D,i:id,hurt}=q,w=W/2,d=D/2,c=COLORS[q.k][id%4],h=3.5,n=hurt==2?1:q.n,flat=q.k!='r';
+  const{w:W,d:D,i:id,hurt}=q,w=W/2,d=D/2,c=COLORS[q.k][id%4],h=3.5,n=hurt==2?1:q.n,flat=q.k!='r'&&!(RED&&n>1&&hash(id,17)<.85);
   // it leans toward the crack
   const lean=q.over?.3:hurt==2?.09:.012+.07*ss(20,3,q.rift),e=off(RIFT,q.x,q.z),to=sg=e[1]>0?1:-1;
   const m=new T.Matrix4().makeRotationZ(-sg*lean*-1).setPosition(q.x,q.y,q.z).multiply(new T.Matrix4().makeRotationY(q.ry));
   leaning(m,8,()=>{
     if(part==1){M.size(true);inside(q,w,d,h,n);M.size(small);return}
     const near=trims=part==2;
-    if(near&&q.k=='c')for(const s of[-1,1]){box(W+.56,.7,.06,0,.55,s*(d+.26),PUNIC,.01);box(.06,.7,D+.5,s*(w+.26),.55,0,PUNIC,.01)}
-    if(!near){blk(k,W+.9,3.4,D+.9,0,-1.55,0,SAND,0,0,0,.08);block(0,0,W+.9,D+.9,-3.2,.15)}
+    if(near&&q.k=='c')for(const s of[-1,1]){if(s<0)box(W+.56,.7,.06,0,.55,-d-.26,PUNIC,.01);else for(const[a,b]of[[-w-.28,-1.68],[-.12,w+.28]])box(b-a,.7,.06,(a+b)/2,.55,d+.26,PUNIC,.01);box(.06,.7,D+.5,s*(w+.26),.55,0,PUNIC,.01)}
+    if(!near){
+      // the stone under it goes down as far as the ground does
+      const F=frame(q.x,q.z,q.y,q.ry);let low=0;
+      for(const a of[-1,1])for(const b of[-1,1])low=Math.min(low,ground(...F.to(a*(w+.45),b*(d+.45)))-q.y);
+      const h=q.deep=Math.max(3.2,.8-low);
+      blk(k,W+.9,h+.2,D+.9,0,.05-h/2,0,SAND,0,0,0,.08);block(0,0,W+.9,D+.9,-h,.15)
+    }
+    if(near&&!q.over){ // front steps, from the door down to the street
+      const F=frame(q.x,q.z,q.y,q.ry),z0=d+(q.k=='r'&&!hurt&&n<2&&id%2?2.25:.45);
+      for(let i=1;i<9;i++){
+        const z=z0+i*.36-.18,y=.15-i*.27,g=ground(...F.to(-.9,z))-q.y;
+        if(y<g+.04)break;
+        const b=Math.min(g,y-.3)-.5;
+        blk(k,2.1,y-b,.4,-.9,(y+b)/2,z,PALE,0,0,0,.04);block(-.9,z,2.1,.4,b,y)
+      }
+    }
     const jag=s=>hurt?u=>{const v=n3(u*.5+s*9,id*3.1,s);return hurt==2?.4+v*4.2*(s==2||s==3?1:.5):h*(.62+v*.75)}:null;
     for(let f=0;f<n;f++){
       const y=.15+f*(h+.3),last=f==n-1,t=s=>last?jag(s):null,C2=f&&q.k!='c'?PLASTER:c;
@@ -222,9 +243,9 @@ function house(q,part=0){
       }
     }
     const y=.15+n*(h+.3);
-    if(!near&&q.k=='a'&&!hurt)for(const[a,b,e,g]of[[0,d+.42,W+1.1,.5],[0,-d-.42,W+1.1,.5],[w+.42,0,.5,D+.4],[-w-.42,0,.5,D+.4]])box(e,.34,g,a,y+.02,b,PALE,.12); // the hollow cornice of Egypt, simplified
-    if(!near&&q.k=='a'&&!hurt&&id%2){box(1.5,1.5,1.5,w-1.3,y+.7,-d+1.3,c,.06);box(1.9,.2,1.9,w-1.3,y+1.6,-d+1.1,PALE);box(1.1,.8,.1,w-1.3,y+.9,-d+2.06,DARK,.02);block(w-1.3,-d+1.3,1.5,1.5,y,y+1.6)} // it catches the wind for the rooms below
-    if(near&&q.k=='c'&&!hurt&&id%3==0){ // shade on the roof, where they slept in summer
+    if(!near&&q.k=='a'&&!hurt&&flat)for(const[a,b,e,g]of[[0,d+.42,W+1.1,.5],[0,-d-.42,W+1.1,.5],[w+.42,0,.5,D+.4],[-w-.42,0,.5,D+.4]])box(e,.34,g,a,y+.02,b,PALE,.12); // the hollow cornice of Egypt, simplified
+    if(!near&&q.k=='a'&&!hurt&&flat&&id%2){box(1.5,1.5,1.5,w-1.3,y+.7,-d+1.3,c,.06);box(1.9,.2,1.9,w-1.3,y+1.6,-d+1.1,PALE);box(1.1,.8,.1,w-1.3,y+.9,-d+2.06,DARK,.02);block(w-1.3,-d+1.3,1.5,1.5,y,y+1.6)} // it catches the wind for the rooms below
+    if(near&&q.k=='c'&&!hurt&&flat&&id%3==0){ // shade on the roof, where they slept in summer
       const c=[WINE,OCHRE,TEAL][id%9/3|0];
       for(const a of[-1,1])for(const b of[-1,1])k.st([a*(w-.7),y,b*(d-.8)],[a*(w-.7),y+2.3,b*(d-.8)],.07,WOOD,5);
       for(let i=0;i<5;i++)box((W-1)/5-.02,.07,D-1.2,(i-2)*(W-1)/5,y+2.34+(i%2)*.03,0,i%2?PLASTER:c,.02,47)
