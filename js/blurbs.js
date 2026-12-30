@@ -3,6 +3,8 @@
    Say what it does for the player, in plain words, under about 110 characters. No prices and no numbers that may change.
    A piece without a line here works too: it just shows its name and price. */
 const BLURBS={
+// small things, and the shelves for them (js/trinkets.js)
+...TRINKETS.BLURBS,
 // from hidden plans (js/nooks.js)
 rockhorse:'The Greeks built theirs bigger. This one is empty. You checked.',
 boltjar:'A small piece of lightning that never left the workshop. The lid stays on.',
@@ -70,11 +72,15 @@ pylon:'Carries power to rooms and mines too far away for your own cables.',
 // air, water and food
 oxygen:'Makes air for the people in your base. Bigger crews need more than one.',
 filter:'Turns the sea into drinking water. Fill your bottles here. Plants grow faster with one too.',
-farmdome:'A glass dome with four big beds. Plant something, let it grow, and pick it.',
-bigdome:'Twelve beds and fruit trees under one roof. Feeds a small town.',
+farmdome:'A greenhouse for the plots you grow food in. Four quarter plots click into place round the middle.',
+bigdome:'Room for plots and fruit trees enough to feed a small town.',
 fishfarm:'A round net on the sea floor. Collect the fish and grill them in a kitchen.',
-bedgrow:'A small bed for any room. Plant something, and pick it when it is ripe.',
-ftree:'Grows oranges, again and again from the same tree. Food, and a little water.',
+plotq:'Soil for fourteen plants. Four of these click together into a ring in a farm dome.',
+plotsq:'Soil for nine plants, for any room. Put your seeds in one by one, or hold E for a row.',
+potgrow:'One pot, one plant. Fits anywhere.',
+seaplot:'Soil under a glass bell, for the sea floor outside. Seven plants stay warm and dry in there.',
+bedgrow:'Soil for five plants, with a lamp of its own. Goes in any room.',
+ftree:'Put an orange seed in, and the tree bears fruit again and again. Food, and a little water.',
 plot:'Grows food outside, on the sea floor.',
 // mine
 silker:'Stands beside a giant kelp and winds silk by itself. The cargo drone of your sub dock brings it home.',
@@ -177,6 +183,7 @@ cratest:'A stack of crates. Looks busy.',
 cart:'A trolley for heavy things.',
 maker:'Turns spare ore into goods for your shops. Faster with somebody working at it.',
 // living room
+paint:'New colors, floors and lamplight for the room you are in. Free, and you can change it whenever you like.',
 auto:'Furnishes the room you are in. You see the price first, and pay for each piece.',
 sofa:'Three seats and no meetings.',
 sofa2:'A small sofa for two.',

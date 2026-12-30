@@ -3,7 +3,8 @@
    to begin with. A tool stays in your hand; a drink or a bite is used at once. B is always the builder.
    Taking the builder out opens the build list; pick a piece, aim, click to place. The builder stays out until you go back to the
    multitool, and cutting ore does that by itself. The dive scooter has the multitool on its nose, so it can stay out
-   while you cut; its key puts it away again. TOOLBAR.held says what is out: 'multi', 'build', 'scoot', or 'none' for empty hands.
+   while you cut; its key puts it away again. The seed pouch is a tool too (seeds.js).
+   TOOLBAR.held says what is out: 'multi', 'build', 'scoot', 'seeds', or 'none' for empty hands.
    The sandbox has no inventory, so its bar shows only the builder.
    A crate in the pod (KIT) is a head start on the first room and the turbine that powers it; the rest is gathered. It opens once, saved as `kit`. */
 const KIT={iron:15,sand:6,copper:8};
@@ -99,7 +100,7 @@ function list(v=!D.menu,first){ // first: from the page with all the shelves
 let lent=0;
 function lend(){
   if(held=='build'){use('multi');lent=1.4}
-  else if(held=='none')use('multi');
+  else if(held=='none'||held=='seeds')use('multi');
   else if(lent)lent=1.4
 }
 function use(id){
@@ -115,6 +116,7 @@ function pick(id){
   if(!D.on)diveIn();
   used=true;
   if((id=='scoot'||id=='none')&&held==id&&!out())id='multi'; // the same key again: back to the multitool
+  if(id=='seeds'&&(held==id&&!out()||!SEEDS.kind))PLANTER.open(null); // its key again: other seeds
   if(id!='build')return use(id);
   const was=held=='build';
   use(id);
@@ -232,7 +234,8 @@ function draw(){
 }
 function step(dt){
   FIX.step(dt);
-  if(held=='scoot'&&G.story&&!hasScooter())use('multi');
+  if(held=='scoot'&&G.story&&!hasScooter()||held=='seeds'&&!SEEDS.on&&!G.dev)use('multi');
+  SEEDS.step(dt);
   if(lent&&!G.fire&&!G.grab&&!G.pulse&&!keys.KeyE&&(lent-=dt)<=0)use('build');
   rig.visible=out();
   draw();
@@ -251,9 +254,10 @@ function step(dt){
 function crate(){
   if(G.kit)return;
   G.kit=1;
+  SEEDS.start();
   for(const k of RK)G.res[k]+=KIT[k];
   SOUND.store();
-  got(RK.map(k=>`+${KIT[k]} ${k}`).join('  '));
+  got(RK.map(k=>`+${KIT[k]} ${k}`).join('  ')+'  and a pouch of seeds');
   if(!GEAR.has('builder'))say('Enough to start a base. Now make a builder at the workshop, a few steps away.');
   else say(coarse?'Enough to start a base. '+(SHIP.b?'Dive in':'Swim out')+' and tap Builder.':`Enough to start a base. ${SHIP.b?'Dive in':'Swim out'} and press ${builderKey()} for your builder.`);
   resHud();

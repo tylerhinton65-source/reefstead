@@ -200,6 +200,9 @@ goalwater:[
 goalfood:[
   'Time to grow some lunch. Build a farm dome. It\'s a greenhouse, only wetter on the outside.'
 ],
+goalplots:[
+  'An empty greenhouse. It has potential. Place a plot in it, wherever you like, and then we can talk about seeds.'
+],
 goalplant:[
   'Fresh soil, and nothing in it yet. Plant some corn or wheat first. You\'ll thank me when there\'s bread.'
 ],
