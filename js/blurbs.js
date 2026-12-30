@@ -75,7 +75,7 @@ filter:'Turns the sea into drinking water. Fill your bottles here. Plants grow f
 farmdome:'A greenhouse for the plots you grow food in. Four quarter plots click into place round the middle.',
 bigdome:'Room for plots and fruit trees enough to feed a small town.',
 fishfarm:'A round net on the sea floor. Collect the fish and grill them in a kitchen.',
-plotq:'Soil for fourteen plants. Four of these click together into a ring in a farm dome.',
+plotq:'Soil for fourteen plants. Four of these click together into a ring in a dome.',
 plotsq:'Soil for nine plants, for any room. Put your seeds in one by one, or hold E for a row.',
 potgrow:'One pot, one plant. Fits anywhere.',
 seaplot:'Soil under a glass bell, for the sea floor outside. Seven plants stay warm and dry in there.',

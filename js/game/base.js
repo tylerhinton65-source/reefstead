@@ -82,7 +82,7 @@ const TABS={
   tall:['Towers and dome','round','long','wide','oval','twist','spire','grand','lift'],
   power:['Power','turbine','solar','solarbig','geo','battery','batbig','pylon'],
   bell:['Arrivals','pad'],
-  farm:['Life support','oxygen','filter','domeF','farmdome','bigdome','plotq','plotsq','bedgrow','potgrow','ftree','seaplot'],
+  farm:['Life support','oxygen','filter','domeF','farmdome','bigdome','plotq','plotsq','bedgrow','potgrow','ftree','seaplot','foodbox'],
   ...VENUES.TABS,
   ...FURNITURE.TABS,
   ...TRINKETS.TABS,

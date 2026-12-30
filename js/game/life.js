@@ -91,8 +91,9 @@ const mast=(m,x,z,g)=>{
   return Math.hypot(x-X,z-Z)<MAST+g
 };
 // a quarter plot clicks into the closest free quarter of the ring round the mast
+// With the survival rules every round dome has that ring, there is just no mast in the middle
 function nest(m,x,z,skip){
-  if(!DOME(m.t))return null;
+  if(!DOME(m.t)&&!(G.craft&&ROUND.soft(m)&&PIECES[m.t].w>1))return null;
   const[X,Y,Z]=mid(m),b=LIFEKIT.BIG.bed;
   if(Math.hypot(x-X,z-Z)>3.4)return null;
   return[0,1,2,3].map(i=>{
