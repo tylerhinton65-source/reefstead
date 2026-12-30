@@ -97,7 +97,7 @@ ITEMS.seaplot={n:'Glass garden',w:2.7,d:2.7,h:2.3,out:1,round:1,legs:1,zoom:.95,
   }};
 
 /* ---- the seed pouch: soft cloth, open at the top, a cord with a wooden bead, and seeds in it ---- */
-const GRAIN={corn:'#f2c53a',wheat:'#d9aa52',tomato:'#efd9a8',orange:'#f3e9cf'};
+const GRAIN={corn:'#f2c53a',wheat:'#d9aa52',tomato:'#efd9a8',orange:'#f3e9cf',apple:'#7a4a2a'};
 function pouch(k,c='corn'){
   const n=36,m=14,P=[[.045,0],[.072,.012],[.086,.05],[.084,.09],[.064,.125],[.056,.14],[.066,.158],[.077,.172]];
   const at=v=>{const u=v*(P.length-1),i=Math.min(P.length-2,Math.floor(u)),t=u-i;return[P[i][0]+(P[i+1][0]-P[i][0])*t,P[i][1]+(P[i+1][1]-P[i][1])*t]};

@@ -21,6 +21,7 @@ const podUse=[
   {at:POD.spots.hatch,n:'Open the hatch',f:()=>hatchOut()}
 ];
 function podAct(){
+  if(D.camp)return CAMP.act();
   if(D.boat)return SHIP.act();
   if(podGo||!D.in||!podLook||hold||bp)return false;
   podLook.f();
@@ -104,6 +105,7 @@ function podCam(sway){
 
 /* inside or out in one go: starting a game, waking up, or at the end of the glide */
 function podIn(walked){
+  CAMP.quit();
   if(SHIP.b)return SHIP.board();
   const b=podB();
   if(!b)return;
@@ -133,6 +135,7 @@ function podIn(walked){
   if(!G.told3){G.told3=1;say(coarse?'Walk with your left thumb. The hatch is behind you.':'WASD to walk, E to use things. The hatch is behind you.')}
 }
 function podOut(swum){
+  if(D.camp)return CAMP.away();
   if(SHIP.b)return SHIP.leave();
   const b=podB();
   snack();
@@ -164,7 +167,7 @@ function inPod(dt){
   if(wish.lengthSq()>1)wish.normalize();
   wish.multiplyScalar(kk('ShiftLeft','ShiftRight')?3.6:2.4);
   D.v.y=0;
-  D.v.lerp(wish,1-Math.exp(-dt*11));
+  D.v.lerp(wish,footing(D.v,wish.x,wish.z,dt));
   // an old save, or a wall: back to the middle of the rug
   if(!ok())podOf(b,0,MAT[1],0,p);
   const n=Math.max(1,Math.ceil(D.v.length()*dt/.05));
