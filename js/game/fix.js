@@ -28,7 +28,7 @@ function range(t,cells,l){
   let lo=-1e9,hi=1e9;
   for(const[i,k,up=0]of cells){
     const[a,b]=seat(i,k);
-    lo=Math.max(lo,t=='found'?a+.45:a+CLEAR-l*LV-up);
+    lo=Math.max(lo,DECKS.flat(t)?a+.45:a+CLEAR-l*LV-up);
     hi=Math.min(hi,TOP-l*LV-(t=='stop'?7:0));
     if(l<=0)hi=Math.min(hi,b+LEGS-l*LV)
   }
@@ -74,7 +74,7 @@ function plan(t,cells,l,touch,skip,up=0){
     if(l)return{bad:'Needs a room below or beside it'};
     if(lo>hi)return{bad:'Too steep here'};
     // near a base, start at its height, so that they can be joined later
-    let y0=lo+(t=='found'?.5:.68),d=8;
+    let y0=lo+(DECKS.flat(t)?.5:.68),d=8;
     for(const q of[...base.m,...base.f]){
       if(q==skip||q.y0<lo||q.y0>Math.min(hi,lo+ALIKE))continue;
       for(const[i,k]of spots(q)){const e=Math.hypot(i-cells[0][0],k-cells[0][1]);if(e<d){d=e;y0=q.y0}}
@@ -158,14 +158,14 @@ function look(){
   if(b)return TYPES[b.t].one?null:{b,n:TYPES[b.t].name};
   if(!q)return null;
   if(q.it&&!ITEMS[q.it.t].fixed)return{it:q.it,n:ITEMS[q.it.t].n};
-  if(q.f)return{f:q.f,n:'Foundation'};
+  if(q.f)return{f:q.f,n:DECKS.name(q.f)};
   const m=q.m||q.it&&cellAt(q.it.x,q.it.y+.5,q.it.z)?.m;
   return m&&(!D.dry||q.wall)?{m:MONO.whole(m),n:PIECES[MONO.whole(m).t].n}:null
 }
 function move(q=at){
   if(!q)return;
   if(q.b)return begin(q.b.t,q.b);
-  if(q.f){dropFound(q.f);if(!base.f.includes(q.f))beginPart('found');return}
+  if(q.f){dropFound(q.f);if(!base.f.includes(q.f))beginPart(DECKS.part(q.f));return}
   if(q.it&&q.it.link){const t=q.it.t;takeItem(q.it);return beginPart(t)}
   if(q.it)return beginPart(q.it.t,q.it);
   const no=stuck(q.m);

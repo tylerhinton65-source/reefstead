@@ -22,7 +22,6 @@ const blob=(x,c,X,Y,a,b,r=0)=>{x.fillStyle=c;x.beginPath();x.ellipse(X,Y,a,b,r,0
 const poly=(x,c,...p)=>{x.fillStyle=c;x.beginPath();p.forEach(([a,b])=>x.lineTo(a,b));x.closePath();x.fill()};
 const burst=(x,X,Y,r,n,a,b)=>{for(let i=0;i<n;i++){x.fillStyle=i%2?a:b;x.beginPath();x.moveTo(X,Y);x.arc(X,Y,r,i*TAU/n,(i+1)*TAU/n);x.fill()}};
 const cloud=(x,X,Y,s)=>{for(const[a,b,r]of[[-.9,.1,.5],[-.3,-.25,.7],[.4,-.1,.6],[1,.12,.42],[0,.2,.6]])blob(x,'rgba(255,255,255,.85)',X+a*s,Y+b*s,r*s,r*s*.72)};
-const coin=(x,X,Y,r)=>{blob(x,'#8a6418',X,Y+r*.12,r,r*.95);ball(x,X,Y,r,'#ffe9a6','#d79a22');x.strokeStyle='#a87818';x.lineWidth=r*.09;x.beginPath();x.arc(X,Y,r*.76,0,TAU);x.stroke();text(x,'$',X,Y+r*.38,r*1.15,'#9a6c14',800)};
 function house(x,X,Y,s,wall='#f3e6cd',roof='#b8492f'){ // X, Y: the middle of the ground it stands on
   blob(x,'rgba(20,30,10,.25)',X+s*.1,Y+s*.02,s*.75,s*.09);
   x.fillStyle=lit(x,wall,'#cbb48e',X-s*.5,0,X+s*.5,0);x.fillRect(X-s*.5,Y-s*.55,s,s*.56);
@@ -262,7 +261,7 @@ function news(x,W,H2,t=0){
   for(let i=0;i<=30;i++){const u=i/30,X1=W*(.06+.88*u),Y=H2*(.8-.24*Math.pow(u,3.2)-.008*S(i*2.1+t*2));i?x.lineTo(X1,Y):x.moveTo(X1,Y)}
   x.stroke();
   x.fillStyle='#f3efe2';x.fillRect(0,H2*.85,W,H2*.15);
-  const line='EXPERTS: "THAT IS A LOT"   ·   BOTH SIDES AGREE IT WAS THE OTHER SIDE   ·   PLAN: ASK THE KIDS TO PAY   ·   STRANGE HUM HEARD AT SEA   ·   ';
+  const line='EXPERTS: "THAT IS A LOT"   ·   BOTH SIDES AGREE IT WAS THE OTHER SIDE   ·   PLAN: LOOK INTO IT LATER   ·   STRANGE HUM HEARD AT SEA   ·   ';
   x.font=`600 ${H2*.09}px Saira,Arial,sans-serif`;
   const w=x.measureText(line).width,o=(t*W*.13)%w;
   x.textAlign='left';x.fillStyle='#1a2530';x.fillText(line,-o,H2*.955);x.fillText(line,w-o,H2*.955);
@@ -283,7 +282,7 @@ const pictures={
     x.fillStyle='#b3261e';x.beginPath();for(let i=0;i<40;i++){const a=i*TAU/40,r=W*(i%2?.235:.265);x.lineTo(C(a)*r,S(a)*r*.72)}x.fill();
     text(x,'SPECIAL!',0,-H2*.085,H2*.075,'#ffe9b8',800);text(x,'8.23%',0,H2*.075,H2*.19,'#fff',800);text(x,'home financing',0,H2*.15,H2*.055,'#ffe9b8',600);x.restore();
     x.fillStyle=lit(x,'#23404f','#16303d',0,H2*.82,0,H2);x.fillRect(0,H2*.82,W,H2*.18);
-    text(x,'Pull yourself up by the bootstraps',W/2,H2*.888,H2*.058,'#fff',600);text(x,'and skip those lattes!',W/2,H2*.955,H2*.058,'#ffd27a',700)
+    text(x,'Your dream home, today',W/2,H2*.888,H2*.058,'#fff',600);text(x,'and for the next 30 years!',W/2,H2*.955,H2*.058,'#ffd27a',700)
   },1000),
   loan:ad([3.25,2.55,BACK+.03],2.5,1.75,0,(x,W,H2)=>{
     sky(x,W,H2,'#9fd3e0','#e9f3ec');cloud(x,W*.62,H2*.14,W*.055);hills(x,W,H2,.52);
@@ -301,33 +300,17 @@ const pictures={
     x.fillStyle=lit(x,'#23404f','#16303d',0,H2*.78,0,H2);x.fillRect(0,H2*.78,W,H2*.22);
     text(x,'Pay it off by age 104!',W/2,H2*.88,H2*.085,'#ffd27a',700);text(x,'Roof sold separately.',W/2,H2*.955,H2*.048,'#dfe9ec',500)
   },1000),
-  vote:ad([-X+.03,2.3,3],1.1,1.5,PI/2,(x,W,H2)=>{
-    x.fillStyle='#ece7da';x.fillRect(0,0,W,H2);
-    x.save();x.beginPath();x.rect(0,H2*.13,W,H2*.45);x.clip();sky(x,W,H2*.6,'#9fbccb','#e9e2f4');burst(x,W/2,H2*.36,W,24,'rgba(91,74,125,.16)','rgba(255,255,255,.1)');face(x,W/2,H2*.32,W*.165,{tie:'#5b4a7d'});
-    // a thumb, up
-    x.restore();
-    x.fillStyle=lit(x,'#6b5a91','#4a3b69',0,0,W,0);x.fillRect(0,0,W,H2*.13);x.fillRect(0,H2*.87,W,H2*.13);
-    text(x,'RE-ELECT SOMEBODY',W/2,H2*.09,W*.085,'#fff',700);
-    text(x,'PROTECT YOUR ASSETS.',W/2,H2*.67,W*.08,'#23303a',700);text(x,'TAX THE YOUTH!',W/2,H2*.78,W*.118,'#b3261e',800);
-    text(x,'Paid for by people with assets',W/2,H2*.945,W*.05,'#e9e2f4',500)
-  }),
-  avo:ad([X-.03,2.75,5.65],1,.95,-PI/2,(x,W,H2)=>{
-    sky(x,W,H2,'#f7efd9','#cfe0b4');burst(x,W/2,H2*.46,W,30,'rgba(255,255,255,.28)','rgba(255,255,255,0)');
-    text(x,'OWN YOUR TOAST!',W/2,H2*.17,W*.11,'#2f4a22',800);
-    // a slice, spread thick, with a padlock on it until you have paid
-    blob(x,'rgba(60,40,10,.22)',W*.5,H2*.655,W*.24,H2*.03);
-    const slice=(c,a)=>{x.fillStyle=c;x.beginPath();x.moveTo(W*(.32+a),H2*(.63-a));x.lineTo(W*(.32+a),H2*.42);x.bezierCurveTo(W*(.2+a),H2*(.24+a),W*(.8-a),H2*(.24+a),W*(.68-a),H2*.42);x.lineTo(W*(.68-a),H2*(.63-a));x.closePath();x.fill()};
-    slice('#a8662c',0);slice('#f0d6a0',.016);slice('#8db04a',.04);
-    for(let i=0;i<5;i++){x.save();x.translate(W*(.4+i*.047),H2*(.45+(i%2)*.012));x.rotate(.35);blob(x,'#5d7f2c',0,0,W*.021,H2*.085);blob(x,'#cfdf83',W*.004,0,W*.016,H2*.077);x.restore()}
-    x.strokeStyle='#c9d0d2';x.lineWidth=W*.02;x.beginPath();x.arc(W*.6,H2*.52,W*.04,PI,TAU);x.stroke();x.fillStyle='#e0b13c';rr(x,W*.545,H2*.515,W*.11,H2*.1,W*.02);blob(x,'#5a3f12',W*.6,H2*.558,W*.012,W*.012);x.fillRect(W*.595,H2*.56,W*.01,H2*.03);
-    text(x,'$0 down. 36 easy payments.',W/2,H2*.765,W*.065,'#b3261e',700);
-    text(x,'Late payments may result in',W/2,H2*.85,W*.045,'#3f5a2c',500);text(x,'the return of your toast.',W/2,H2*.905,W*.045,'#3f5a2c',500)
-  }),
-  rent:ad([-3.35,2.55,FRONT-.03],1.9,1.35,PI,(x,W,H2)=>{
-    sky(x,W,H2,'#f7d9e0','#f0a9a0');for(let i=0;i<5;i++)house(x,W*(.12+i*.19),H2*.7,W*.13,['#f3e6cd','#dfe9ec','#f2efe6','#e9d8c0','#e6efd8'][i],['#b8492f','#2d7f86','#5b4a7d','#c9a24b','#3b8a5a'][i]);
-    x.fillStyle='#79a858';x.fillRect(0,H2*.7,W,H2*.1);
-    text(x,'NEW! RENT-TO-RENT',W/2,H2*.17,H2*.14,'#7d2a35',800);text(x,'Pay every month. Then keep paying.',W/2,H2*.29,H2*.07,'#4a2a1a',600);
-    x.fillStyle='#7d2a35';x.fillRect(0,H2*.78,W,H2*.22);text(x,'After 30 years, it is still ours!',W/2,H2*.915,H2*.095,'#ffe39a',700)
+  listed:ad([-X+.03,2.35,3],1.9,1.35,PI/2,(x,W,H2)=>{
+    sky(x,W,H2,'#7cc4e0','#fbe3b0');
+    cloud(x,W*.82,H2*.2,W*.05);
+    hills(x,W,H2,.5);
+    house(x,W*.76,H2*.7,W*.17);
+    text(x,'JUST LISTED!',W*.05,H2*.2,H2*.14,'#b3261e',800,'left');
+    text(x,'$1,150,000',W*.05,H2*.4,H2*.17,'#23404f',800,'left');
+    text(x,'1 bed. Half a bath.',W*.05,H2*.52,H2*.075,'#23404f',600,'left');
+    x.fillStyle=lit(x,'#23404f','#16303d',0,H2*.78,0,H2);
+    x.fillRect(0,H2*.78,W,H2*.22);
+    text(x,'Priced to sell. By noon.',W/2,H2*.92,H2*.1,'#ffd27a',700)
   },900),
   serve:{at:[0,2.36,TILL-.056],w:2.04,h:.25,px:[1020,125],draw:(x,W,H2)=>{x.fillStyle='#14080a';x.fillRect(0,0,W,H2);text(x,'NOW SERVING',W*.04,H2*.64,H2*.38,'#ff5a48',600,'left',W*.29);text(x,'0012',W*.475,H2*.75,H2*.7,'#ffb03a',700,'center',W*.2);text(x,'WAIT: 6 TO 8 YEARS',W*.96,H2*.61,H2*.28,'#ff5a48',600,'right',W*.33)}},
   number:{at:[1.72-S(.5)*.084,1.245,5.05+C(.5)*.084],w:.205,h:.158,ry:-.5,px:[390,300],draw:(x,W,H2)=>{x.fillStyle='#f6f3ea';x.fillRect(0,0,W,H2);text(x,'YOU ARE NUMBER',W/2,H2*.24,H2*.14,'#23303a',700);text(x,'8,412',W/2,H2*.66,H2*.42,'#b3261e',800);text(x,'Your time matters to someone',W/2,H2*.88,H2*.095,'#6a7378',500)}},
@@ -345,7 +328,7 @@ const pictures={
   shut:{at:[1.45,H+.1,TILL+.133],w:.4,h:.14,ry:.1,px:[400,140],draw:(x,W,H2)=>{x.fillStyle='#f2efe6';x.fillRect(0,0,W,H2);text(x,'NEXT WINDOW',W/2,H2*.45,H2*.32,'#23303a',700);text(x,'(closed since 2008)',W/2,H2*.8,H2*.24,'#6a7378',500)}},
   ...bills('bill')
 };
-const ADS=['ad','loan','vote','avo','rent']; // the big ones, in a frame. There were ten: too many (Tyler)
+const ADS=['ad','loan','listed']; // the big ones, in a frame: only the rate and the prices, no jokes about generations (Tyler, Dec 30 2026)
 const walls=[[-X-1,-X,-9,9],[X,X+1,-9,9],[-X,X,FRONT-.05,FRONT+2],[-X,X,-9,TILL+.42],[-1.3,-1.2,.9,4.1],[1.2,1.3,.9,4.1],
   ...COLS.flatMap(z=>[-2.6,2.6].map(x=>[x-.3,x+.3,z-.3,z+.3])),
   [-X,-3,1.6,4.2],[2.85,X,2.05,3.95],[X-.62,X,5.2,6.1],[-4.15,-2.85,5.4,6.6],[1.55,1.9,4.9,5.25],[-X,-4.1,0,.65],[4.1,X,0,.65],[-X,-4.35,4.5,4.95],[1.65,X,6.4,FRONT],[-X,-1.65,6.4,FRONT]];

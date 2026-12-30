@@ -158,7 +158,7 @@ const facesOf=(m,i,k)=>HALL(m.t)?shapeAt(m,i,k).ends:[0,1,2,3];
 const hatchOff=(m,i,k)=>RAMP(m.t)?[1.2,4.1]:HALL(m.t)?shapeAt(m,i,k).k=='hub'?[.3,3.3]:[1.2,4.1]:ROUND.soft(m)?ROUND.hatchAt(m):[1.35,4.1];
 const linkAt=(i,k,l,y0)=>SPOTS.links.find(q=>(q.t=='stairs'||q.t=='ladder')&&q.i==i&&q.k==k&&q.l==l&&Math.abs(q.y0-y0)<.05)||SKY.liftAt(i,k,l,y0);
 const holeSpec=q=>q&&(q.t=='stairs'?{t:'stairs'}:SKY.isLift(q)?{t:'lift',d:q.d}:{t:'ladder',x:DX[q.d]*1.5,z:DZ[q.d]*1.5});
-const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3.4,sq:1,y:m.y0+m.l*LV,h:DOME(m.t)?.high||PIECES[m.t].high||(RAMP(m.t)?8:m.t=='stop'?7:m.t=='grand2'?10:4)}))),...QUAY.feet(),...base.f.map(f=>({x:f.i*CE,z:f.k*CE,r:3.4,sq:1,y:f.y0-1,h:.8})),...base.it.filter(q=>q.out).map(q=>({x:q.x,z:q.z,r:Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.62,y:q.y,h:ITEMS[q.t].h}))];
+const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3.4,sq:1,over:DECKS.over(fm.get(i+','+k)),y:m.y0+m.l*LV,h:DOME(m.t)?.high||PIECES[m.t].high||(RAMP(m.t)?8:m.t=='stop'?7:m.t=='grand2'?10:4)}))),...QUAY.feet(),...base.f.map(f=>({x:f.i*CE,z:f.k*CE,r:3.4,sq:1,over:DECKS.over(f),y:f.y0-1,h:.8})),...base.it.filter(q=>q.out).map(q=>({x:q.x,z:q.z,r:Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.62,y:q.y,h:ITEMS[q.t].h}))];
 let feetL=[];
 // how far a point is from a room or foundation (squares, not circles, so things can stand close along a wall)
 const offCell=(cx,cz,x,z)=>Math.hypot(Math.max(0,Math.abs(cx-x)-2.6),Math.max(0,Math.abs(cz-z)-2.6));
@@ -250,11 +250,11 @@ function refreshBase(){
   WAYS.stale();
   base.m.forEach(roomAgain);
   for(const f of base.f){
-    const e=[0,1,2,3].map(d=>{const n=fm.get((f.i+DX[d])+','+(f.k+DZ[d]));return!!n&&Math.abs(n.y0-f.y0)<.05}),len=LEVEL.legs(f.i,f.k,f.y0),j=e.join()+len;
+    const deck=f.s&&DECKS.look(f),e=[0,1,2,3].map(d=>{const n=fm.get((f.i+DX[d])+','+(f.k+DZ[d]));return!!n&&Math.abs(n.y0-f.y0)<.05}),len=LEVEL.legs(f.i,f.k,f.y0),j=deck?JSON.stringify(deck):e.join()+len;
     if(j==f.j)continue;
     f.j=j;
     if(f.g){scene.remove(f.g);freeB(f.B)}
-    f.B=kitB(foundation(e,len));
+    f.B=kitB(deck?DECKS.model(deck):foundation(e,len));
     f.g=build(f.B);
     f.g.position.set(f.i*CE,f.y0,f.k*CE);
     scene.add(f.g)
@@ -746,19 +746,22 @@ function takeItem(q){
   lock()
 }
 function dropFound(f){
-  if(cm.get(key(f.i,f.k,0)))return say('Take apart the room on top first');
-  scene.remove(f.g);
-  base.f.splice(base.f.indexOf(f),1);
-  base.it.filter(o=>o.out&&Math.round(o.x/CE)==f.i&&Math.round(o.z/CE)==f.k).forEach(o=>{dropItem(o);refund(o.t)});
-  refund('found');
+  const L=DECKS.group(f);
+  if(L.some(f=>cm.get(key(f.i,f.k,0))))return say('Take apart the room on top first');
+  for(const f of L){
+    scene.remove(f.g);
+    base.f.splice(base.f.indexOf(f),1);
+    base.it.filter(o=>o.out&&Math.round(o.x/CE)==f.i&&Math.round(o.z/CE)==f.k).forEach(o=>{dropItem(o);refund(o.t)})
+  }
+  refund(DECKS.part(f));
   after();
-  say('Foundation taken apart')
+  say(DECKS.name(f)+' taken apart')
 }
 function modCard(q){
   unlock();
   D.card=q;
   if(q.f){
-    card('Foundation','Raise or lower it, and everything joined to it moves along.',[['Lower',()=>FIX.raise(q.f,-1)],['Raise',()=>FIX.raise(q.f,1)],['Take apart',()=>dropFound(q.f),'bad'],['Close',()=>{closeCard();lock()}]]);
+    card(DECKS.name(q.f),'Raise or lower it, and everything joined to it moves along.',[['Lower',()=>FIX.raise(q.f,-1)],['Raise',()=>FIX.raise(q.f,1)],['Take apart',()=>dropFound(q.f),'bad'],['Close',()=>{closeCard();lock()}]]);
     return
   }
   const m=MONO.whole(q.m),A=[];
@@ -820,7 +823,7 @@ function ghostOf(t){
   if(g)return g;
   let r;
   if(PIECES[t]){
-    if(t=='found')r=build(kitB(foundation([0,0,0,0])));else{
+    if(DECKS.flat(t))r=build(kitB(DECKS.is(t)?DECKS.ghost(t):foundation([0,0,0,0])));else{
       const m={t,i:0,k:0,l:0,r:0,w:{}},w=PIECES[t].w,d=PIECES[t].d,L=cellsOf(m);
       r=build(kitB(buildModule({
         t,
@@ -911,7 +914,7 @@ const turns=b=>b.mod||HALL(b.t)||RAMP(b.t)||PIECES[b.t]&&PIECES[b.t].w!=PIECES[b
 function hoist(n){if(!bp||!PIECES[bp.t])return;bp.up=(bp.used??bp.up??0)+n;aimPart()}
 const partCard=()=>{
   if(!bp)return;
-  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(RAMP(bp.t)?(bp.down?'Goes down one level from here.':'Goes up one level from here.')+(coarse?' Rotate switches between up and down.':' The wheel or R switches between up and down.'):bp.l>0&&bp.under?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?bp.t!='found'&&!bp.joins?'It does not touch your base here, so nobody can walk across. Move it closer until a green ring shows.':'Joins your base at the green ring.':'Your base starts here.')+(bp.t=='bridge'?BRIDGE.note(bp):'')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+TOWN.note(bp.t)+POWER.note(bp.t),[[bp.from||bp.mod?'Cancel':'Back',()=>TOOLBAR.back()],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
+  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(RAMP(bp.t)?(bp.down?'Goes down one level from here.':'Goes up one level from here.')+(coarse?' Rotate switches between up and down.':' The wheel or R switches between up and down.'):bp.l>0&&bp.under?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?DECKS.is(bp.t)?DECKS.hint(bp):bp.t!='found'&&!bp.joins?'It does not touch your base here, so nobody can walk across. Move it closer until a green ring shows.':'Joins your base at the green ring.':'Your base starts here.')+(bp.t=='bridge'?BRIDGE.note(bp):'')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+TOWN.note(bp.t)+POWER.note(bp.t),[[bp.from||bp.mod?'Cancel':'Back',()=>TOOLBAR.back()],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
 };
 function fitStruct(t,i,k,l,r,skip,up=0,wait=false){
   const me={t,i,k,l,r:r%4},L=cellsOf(me),touch=[],mine=q=>QUAY.own(q,skip),near=q=>q&&!mine(q)&&touch.push(q);
@@ -919,10 +922,10 @@ function fitStruct(t,i,k,l,r,skip,up=0,wait=false){
   const high=SKY.fits(t,L,l,r,skip);
   if(high)return{bad:high};
   for(const[a,b]of L){
-    const o=t=='found'?fm.get(a+','+b):cm.get(key(a,b,l));
+    const o=DECKS.flat(t)?fm.get(a+','+b):cm.get(key(a,b,l));
     if(o&&!mine(o)||RAMP(t)&&cm.has(key(a,b,l+1))&&!mine(cm.get(key(a,b,l+1)))||l<0&&fm.has(a+','+b))return{bad:'Something is already there'};
     for(let q=LOW;q<=HIGH;q++){const m=cm.get(key(a,b,q));if(m&&!mine(m)){
-      if(t=='found'&&q<0)return{bad:'Something is already there'};
+      if(DECKS.flat(t)&&q<0)return{bad:'Something is already there'};
       touch.push(m);
       if(q==l-1)under=!HALL(m.t)&&!RAMP(m.t)&&!m.of;
       if(q==l-1&&DOME(m.t)||q>l&&DOME(t))return{bad:'A farm dome needs open water above its glass'};
@@ -943,7 +946,8 @@ function fitStruct(t,i,k,l,r,skip,up=0,wait=false){
     }
   }
   if(corner&&!side)return{bad:ROUND.TAKEN};
-  if(t!='found'&&l&&!under&&!side)return{bad:'Needs a room below or beside it'};
+  if(DECKS.is(t)&&DECKS.beside(L))side=true;
+  if(!DECKS.flat(t)&&l&&!under&&!side)return{bad:'Needs a room below or beside it'};
   for(const[a,b]of L){
     const x=a*CE,z=b*CE;
     if(Math.hypot(x,z)>WILDS.EDGE-20)return{bad:'Too close to the edge of the sea'};
@@ -1003,7 +1007,7 @@ function pointAt(w,d,skip){
       if(bx*DX[e]+bz*DZ[e]>0)return{X:X+DX[e]*CE*(s+1)/2,Y:Y+1.7,Z:Z+DZ[e]*CE*(s+1)/2,hit:1}
     }
     const f=fm.get(Math.round(x/CE)+','+Math.round(z/CE));
-    if(f&&y<f.y0&&y>f.y0-1)return{X:f.i*CE,Y:f.y0+1.7,Z:f.k*CE,hit:1};
+    if(f&&y<f.y0&&y>f.y0-1)return DECKS.aim(f,w,d,x,z)||{X:f.i*CE,Y:f.y0+1.7,Z:f.k*CE,hit:1};
     if(y<H(x,z)){far=Math.max(Math.min(q,max),4.5);break}
   }
   return{X:p.x+fw.x*far,Y:p.y+fw.y*far,Z:p.z+fw.z*far}
@@ -1053,7 +1057,7 @@ function aimPart(){
     const[w,d]=dims(t,b.r);
     const{X,Y,Z}=pointAt(w,d,b.mod),I=Math.round(X/CE-(w-1)/2),K=Math.round(Z/CE-(d-1)/2);
     let best=null,bv=1e9;
-    for(let a=-2;a<3;a++)for(let c=-2;c<3;c++)for(let l=t=='found'?0:base.low;l<(t=='found'||!base.m.length?1:HIGH);l++){
+    for(let a=-2;a<3;a++)for(let c=-2;c<3;c++)for(let l=DECKS.flat(t)?0:base.low;l<(DECKS.flat(t)||!base.m.length?1:HIGH);l++){
       const f=fitStruct(t,I+a,K+c,l,t=='bridge'?BRIDGE.facing(I+a,K+c,l,b.r,b.mod):b.r,b.mod,b.up||0,true);
       if(f.bad){if(!a&&!c&&!l)bad=f.bad;continue}
       const cx=(I+a+(w-1)/2)*CE-X,cz=(K+c+(d-1)/2)*CE-Z,cy=(f.y0-f.up+l*LV+1.7-Y)*(base.m.length?1.15:.15),
@@ -1306,6 +1310,7 @@ function placePart(){
     return
   }
   if(t=='found'){pay(t,1);base.f.push({i:b.i,k:b.k,y0:b.y0});after()}
+  else if(DECKS.is(t)){pay(t,1);DECKS.place(b);after()}
   else if(PIECES[t]){
     const shut=FIX.sealed().length;
     pay(t,1);
@@ -1413,7 +1418,7 @@ function baseStep(dt,t){
 }
 const dumpBase=()=>({
   m:base.m.map(m=>[m.t,m.i,m.k,m.l,+m.y0.toFixed(3),m.r,{...m.w},...(m.use||m.plan||m.glass||m.look?[m.use||0]:[]),...(m.plan||m.glass||m.look?[m.plan||0]:[]),...(m.glass||m.look?[m.glass||0]:[]),...(m.look?[m.look]:[])]),
-  f:base.f.map(f=>[f.i,f.k,+f.y0.toFixed(3)]),
+  f:base.f.map(f=>[f.i,f.k,+f.y0.toFixed(3),...DECKS.keep(f)]),
   it:base.it.map(q=>[q.t,+q.x.toFixed(3),+q.y.toFixed(3),+q.z.toFixed(3),+q.r.toFixed(4),FARMING.keep(q),Math.round(q.age||0),q.out||0,q.link?[q.i,q.k,q.l,+q.y0.toFixed(3),q.d??0]:0,...(q.name?[q.name]:[])]),
   food:base.food
 });
@@ -1431,7 +1436,7 @@ function loadBase(s,walls){ // walls: a save from before large domes came with t
   if(s){
     base.food=s.food||0;
     base.m=(s.m||[]).filter(a=>PIECES[a[0]]).map(([t,i,k,l,y0,r,w,use,plan,glass,look])=>({t,i,k,l,y0,r,w:w||{},...(use?{use}:{}),...(plan&&HOMES.may(t,plan)?{plan}:{}),...(SKYP(t)&&SKY.GLASS[glass]?{glass}:{}),...(PAINTS.clean(look)?{look:PAINTS.clean(look)}:{})}));
-    base.f=(s.f||[]).map(([i,k,y0])=>({i,k,y0}))
+    base.f=(s.f||[]).map(([i,k,y0,s,n])=>({i,k,y0,...DECKS.read(s,n)}))
   }
   if(walls)ROUND.walled();
   refreshBase();
@@ -1538,7 +1543,7 @@ function partModel(t){
   let g;
   if(PIECES[t]){
     const w=PIECES[t].w,d=PIECES[t].d;
-    if(t=='found')g=build(kitB(foundation([0,0,0,0])));else{
+    if(DECKS.flat(t))g=build(kitB(DECKS.is(t)?DECKS.ghost(t):foundation([0,0,0,0])));else{
       const L=cellsOf({t,i:0,k:0,r:0});
       g=build(kitB(buildModule({
         t,

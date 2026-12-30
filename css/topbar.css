@@ -113,6 +113,9 @@
   #pack h3{flex:1 0 100%;display:flex;align-items:baseline;gap:8px}#pack h3 small{margin:0;width:auto;white-space:nowrap}
   #way{left:134px;right:66px;width:auto;transform:none}.diving:not(.story) #way{left:8px}
   #under{left:122px;top:calc(100% + 84px);max-width:calc(100vw - 200px)}#under p{font-size:13px}
+  /* the goal makes room for a warning about your base, and what you just picked up shows under both */
+  .story.diving:has(#under p:not(:empty)) #goal{top:calc(var(--bar) + 156px)}
+  #got{top:calc(50% + 74px);width:max-content;max-width:calc(100vw - 32px);text-align:center}
   #place:not(.find){top:36%}
 }
 @media(max-height:480px){

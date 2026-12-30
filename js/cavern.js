@@ -48,7 +48,7 @@ function ribbon(k,P,w,tools){
   P.forEach((q,i)=>{
     const a=P[Math.max(0,i-1)].p,b=P[Math.min(P.length-1,i+1)].p,d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],N=q.n,s=[d[1]*N[2]-d[2]*N[1],d[2]*N[0]-d[0]*N[2],d[0]*N[1]-d[1]*N[0]],l=Math.hypot(...s)||1,W=w*(q.w??1);
     if(i)run+=Math.hypot(q.p[0]-P[i-1].p[0],q.p[1]-P[i-1].p[1],q.p[2]-P[i-1].p[2]);
-    for(const e of[-1,0,1]){p.push(...[0,1,2].map(j=>q.p[j]+s[j]/l*W*e+N[j]*(e?-.1:1.25)));n.push(...N);u.push(run,e?0:1)}
+    for(const e of[-1,0,1]){p.push(...[0,1,2].map(j=>q.p[j]+s[j]/l*W*e+N[j]*(e?-.1:1.25*(q.h??1))));n.push(...N);u.push(run,e?0:1)}
     if(i){const c=i*3;for(const o of[0,1])ix.push(c+o-3,c+o,c+o-2,c+o-2,c+o,c+o+1)}
   });
   tools.put(k,tools.geom(p,n,u,ix),GLOW,45,0,0,0,0,0,0,.8)
@@ -120,11 +120,11 @@ function*build({open,all,put,geom,shard,win,blk,lampAt,rim,small}){
         for(let j=0;j<=m;j++){const f=1-j/m,t=t1+f*L*.8;Q.push({...at(way(t1)+side*(f*L*1.5+(n3(sd+b,f*5,6)-.5)*.13*f),t),w:.25+.75*(j/m)});if(j%7==3)glow(Q[j],16)}
         ribbon(k,Q,.5,tools)
       }
-      // under the lake it runs on, to the foot of the terraces and up over their edge
+      // under the lake it runs on, to the foot of the terraces, and up the wall until it fades
       const a=way(.03),e=at(a,.05).p,r0=Math.hypot(e[0],e[2]),R=[];
       for(let j=0;j<=36;j++){const f=j/36,r=mix(r0-1,rim+1.2,f),b=a+(S(f*7+sd)*.035+S(f*15+sd*2)*.012)*S(f*PI);R.push({p:[S(b)*r,LAKE-.2,C(b)*r],n:[0,1,0],w:1})}
       ribbon(k,R,.45,tools);
-      ribbon(k,[LAKE-.5,22,26,28.1].map(y=>({p:[S(a)*(rim+.95),y,C(a)*(rim+.95)],n:[S(a),0,C(a)],w:1})),.45,tools)
+      ribbon(k,[-.5,1,2.4,3.8,5.2,6.6].map((y,i)=>({p:[S(a)*(rim+.95),LAKE+y,C(a)*(rim+.95)],n:[S(a),0,C(a)],w:1-.19*i,h:1-.19*i})),.45,tools)
     }
   });
   k=open('cavern falls',[0,60,0],220);

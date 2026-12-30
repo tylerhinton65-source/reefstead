@@ -309,7 +309,7 @@ function subHint(){
   if(coarse){if(a.textContent!=l&&l)a.textContent=l;a.hidden=!l;if(D.sub)$('aimT').textContent=''}else if(D.sub)$('aimT').textContent=l&&D.sm=='walk'?'E: '+l:''
 }
 function fleetStep(dt,t){
-  BERTHS.step();
+  BERTHS.step(dt);
   for(const e of fleet){
     const me=D.sub==e,s=e.s,dc=s.p.distanceTo(cam.position)-e.d.body.l;
     e.sub.g.visible=dc<170;

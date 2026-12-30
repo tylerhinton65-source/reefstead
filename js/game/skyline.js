@@ -204,7 +204,7 @@ function fits(t,cells,l,r,skip){
     if(cells.some(([i,k])=>!mine(cm.get(key(i,k,l+1)))))return'Something is already there';
     return''
   }
-  if(t!='found')for(const[i,k]of cells)for(let q=LOW;q<=HIGH;q++){
+  if(!DECKS.flat(t))for(const[i,k]of cells)for(let q=LOW;q<=HIGH;q++){
     const m=cm.get(key(i,k,q));
     if(m&&!mine(m)&&SKYP(m.t))return q<l?SKYP(m.t).soft?'Nothing goes on top of a dome. Build beside it':'Only another tower floor goes on top':'Something is already there'
   }
