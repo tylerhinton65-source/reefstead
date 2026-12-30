@@ -1,6 +1,6 @@
 /* Long films with sound (js/game/aquarium.js): puts pictures and sound that are already packed into one .mp4 file. An hour is several
    gigabytes, so the pieces are Blobs, which the browser keeps on the disk, and only the lists of where everything is stay in memory.
-   LONGFILM.track(kind, codec, facts) makes an empty track, track.add([{data,key}]) puts one piece at its end, and
+   LONGFILM.track(kind, codec, facts) makes an empty track, track.add([{data,key}]) puts one piece at its end, track.again(6) repeats it, and
    LONGFILM.file([video, audio]) gives the finished file. Pieces of about two seconds, so sound and picture lie side by side in it. */
 const LONGFILM=(()=>{
 const RATE={video:60000,audio:48000};
@@ -42,6 +42,17 @@ function track(kind,codec,facts){
     for(const f of L){
       q.sizes.push(f.data.length);
       if(f.key)q.keys.push(q.sizes.length)
+    }
+  };
+  // the whole track so many times one after the other. A Blob can lie in the file more than once, so this takes no room until it is saved
+  q.again=times=>{
+    const one={pieces:[...q.pieces],sizes:[...q.sizes],keys:[...q.keys],bytes:q.bytes};
+    for(let i=1;i<times;i++){
+      const n=one.sizes.length*i;
+      q.pieces=q.pieces.concat(one.pieces);
+      q.sizes=q.sizes.concat(one.sizes);
+      q.keys=q.keys.concat(one.keys.map(k=>k+n));
+      q.bytes+=one.bytes
     }
   };
   Object.defineProperty(q,'seconds',{get:()=>q.sizes.length*q.each/RATE[kind]});

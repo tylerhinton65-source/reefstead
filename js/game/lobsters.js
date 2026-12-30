@@ -76,7 +76,8 @@ function live(l,dt){
     }
     return false
   }
-  const wary=diver&&d<5&&l.dash<=0;
+  if(l.cue)l.cue(l,dt); // on its way across a still picture (parade.js)
+  const wary=!l.cue&&diver&&d<5&&l.dash<=0;
   if(l.dash>0){
     // three snaps of the tail, each a jump backward
     l.dash-=dt;
@@ -104,7 +105,7 @@ function live(l,dt){
         l.dx=-Math.sin(w);
         l.dz=-Math.cos(w)
       }
-    }else if((l.think-=dt)<0){
+    }else if(!l.cue&&(l.think-=dt)<0){
       // out for a walk, and home again
       const gone=Math.hypot(p.x-l.den.x,p.z-l.den.z);
       l.think=2+R()*5;
@@ -115,7 +116,7 @@ function live(l,dt){
     l.yaw+=clamp(off,-1,1)*Math.min(1,dt*(wary?3.4:1.4));
     l.v=mix(l.v,Math.abs(off)>1?0:l.go,Math.min(1,dt*4));
     const X=p.x+Math.sin(l.yaw)*l.v*dt,Z=p.z+Math.cos(l.yaw)*l.v*dt,s=Math.sign(l.v)*.55;
-    if(flat(X+Math.sin(l.yaw)*s,Z+Math.cos(l.yaw)*s)){p.x=X;p.z=Z}
+    if(l.cue||flat(X+Math.sin(l.yaw)*s,Z+Math.cos(l.yaw)*s)){p.x=X;p.z=Z}
     else if(!wary)l.to=l.yaw+2;
     // the feet keep pace with the ground
     l.ph+=clamp(-l.v/(.036*l.s),-26,26)*dt+Math.min(1,Math.abs(off)*2)*(wary?8:4)*dt;
@@ -136,7 +137,7 @@ function step(dt){
     const b=l.blue?1:0,{im,cw}=coats[b],far=l.p.distanceTo(cam.position);
     q.setFromEuler(e.set(clamp(l.tilt,-.7,.7)-l.up*.1,l.yaw,clamp(l.roll,-.7,.7),'YXZ'));
     v.copy(l.p).y+=.004;
-    im.setMatrixAt(n[b],m.compose(v,q,size.setScalar(l.s*ss(NEAR,NEAR-4,far)+.001).multiply(broad)));
+    im.setMatrixAt(n[b],m.compose(v,q,size.setScalar(l.s*(l.big||1)*ss(NEAR,NEAR-4,far)+.001).multiply(broad)));
     cw.setXYZ(n[b]++,l.ph%(2*PI),l.dash>0||l.curl>.05?-l.curl:l.step||0,l.up)
   }
   coats.forEach(({im,cw},b)=>{

@@ -314,42 +314,49 @@ const crabs=(()=>{
   scene.add(im);
   return im
 })();
+// where one goes when nobody sent it anywhere. Says whether it is wary of you
+function roam(q,c,dt){
+  const B=42;
+  q.x=c.x+(((q.x-c.x+B/2)%B)+B)%B-B/2;
+  q.z=c.z+(((q.z-c.z+B/2)%B)+B)%B-B/2;
+  const dx=q.x-c.x,dz=q.z-c.z,d=Math.hypot(dx,dz,(H(q.x,q.z)-c.y)*.6),flee=d<2.3,wary=!flee&&d<5.5&&q.g<2;
+  if(flee){
+    q.g=2.6;
+    q.to=Math.atan2(dx,dz)-PI/2;
+    q.w=1
+  }else if(wary){
+    q.g=0;
+    q.to=Math.atan2(-dx,-dz)
+  }else if((q.w-=dt)<0){
+    q.w=1+R()*5;
+    q.g=R()<.55?(R()<.5?-1:1)*.5:0;
+    q.to=q.r+(R()-.5)*1.4
+  }
+  if(q.to!=null)q.r+=angle(q.to-q.r)*Math.min(1,dt*(flee?12:3.5));
+  q.v=mix(q.v,q.g,Math.min(1,dt*6));
+  q.up=mix(q.up,wary?1:0,Math.min(1,dt*5));
+  const X=q.x+Math.cos(q.r)*q.v*dt,Z=q.z-Math.sin(q.r)*q.v*dt,y=H(X,Z);
+  if(!solidAt(X,y+.5,Z)&&!(feetL.length&&baseSolid(X,y+.6,Z))){q.x=X;q.z=Z}
+  return wary
+}
 // Crabs walk sideways. Come close and one turns to face you with its claws up; closer still and it runs.
 function scuttle(dt,t){
   crabs.visible=(D.on&&!D.dry||!!ride)&&!SHOTS.hands; // none under what is being cut in the promo video
   if(!crabs.visible)return;
-  const B=42,c=cam.position,{L,cw}=crabs.userData;
+  const c=cam.position,{L,cw}=crabs.userData;
   let seen=0;
   O.rotation.order='YXZ';
   L.forEach((q,i)=>{
     if(i>=L.length*LIFE[level])return;
-    q.x=c.x+(((q.x-c.x+B/2)%B)+B)%B-B/2;
-    q.z=c.z+(((q.z-c.z+B/2)%B)+B)%B-B/2;
-    const dx=q.x-c.x,dz=q.z-c.z,d=Math.hypot(dx,dz,(H(q.x,q.z)-c.y)*.6),flee=d<2.3,wary=!flee&&d<5.5&&q.g<2;
-    if(flee){
-      q.g=2.6;
-      q.to=Math.atan2(dx,dz)-PI/2;
-      q.w=1
-    }else if(wary){
-      q.g=0;
-      q.to=Math.atan2(-dx,-dz)
-    }else if((q.w-=dt)<0){
-      q.w=1+R()*5;
-      q.g=R()<.55?(R()<.5?-1:1)*.5:0;
-      q.to=q.r+(R()-.5)*1.4
-    }
-    if(q.to!=null)q.r+=angle(q.to-q.r)*Math.min(1,dt*(flee?12:3.5));
-    q.v=mix(q.v,q.g,Math.min(1,dt*6));
-    q.up=mix(q.up,wary?1:0,Math.min(1,dt*5));
-    const X=q.x+Math.cos(q.r)*q.v*dt,Z=q.z-Math.sin(q.r)*q.v*dt,y=H(X,Z);
-    if(!solidAt(X,y+.5,Z)&&!(feetL.length&&baseSolid(X,y+.6,Z))){q.x=X;q.z=Z}
+    // or it walks across a still picture (parade.js)
+    const wary=q.cue?q.cue(q,dt):roam(q,c,dt),y=H(q.x,q.z);
     const far=Math.hypot(q.x-c.x,q.z-c.z);
     ball.center.set(q.x,y,q.z);
     ball.radius=2;
     // only the crabs near enough and in view are drawn: each one is a detailed model
     if(far>=20||!viewF.intersectsSphere(ball))return;
     // the legs keep pace with the ground, and the body lies along the slope
-    const s=(1.05+(i%5)*.14)*ss(20,17,far),e=.25,cs=Math.cos(q.r),sn=Math.sin(q.r),turning=wary?Math.min(1,Math.abs(angle(q.to-q.r))*2):0;
+    const s=(1.05+(i%5)*.14)*(q.big||1)*ss(20,17,far),e=.25,cs=Math.cos(q.r),sn=Math.sin(q.r),turning=wary?Math.min(1,Math.abs(angle(q.to-q.r))*2):0;
     q.s=(q.s+clamp(q.v/(.036*s+.001),-32,32)*dt+turning*9*dt)%(2*PI);
     const roll=Math.atan2(H(q.x+cs*e,q.z-sn*e)-H(q.x-cs*e,q.z+sn*e),2*e),pitch=-Math.atan2(H(q.x+sn*e,q.z+cs*e)-H(q.x-sn*e,q.z-cs*e),2*e);
     O.position.set(q.x,sandAt(q.x,q.z)+.005,q.z);

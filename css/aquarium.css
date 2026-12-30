@@ -10,7 +10,7 @@
 #aqua .ask{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding-bottom:18px}
 #aqua .ask[hidden]{display:none}#aqua .ask p{margin:14px 18px;font-size:16px;line-height:1.45;color:var(--soft)}
 #aqua .ask div:not(.plate){display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 18px}
-#aqua .ask button{min-height:48px;font-size:17px}#aqua .ask small{display:block;font-size:14px;font-weight:400}
+#aqua .ask button{min-height:48px;margin:0 8px 6px 0;font-size:17px}#aqua .ask small{display:block;font-size:14px;font-weight:400}
 #aqua .ask>button{margin:0 18px;padding:0 24px}
 #aqua .word{position:absolute;left:50%;bottom:100px;transform:translateX(-50%);max-width:min(560px,90vw);margin:0;padding:10px 18px;border-radius:10px;background:#06212cd0;color:#e9fbf8;font-size:16px;line-height:1.5;text-align:center;pointer-events:none}
 #aqua .word:empty{display:none}
