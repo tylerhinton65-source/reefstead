@@ -56,7 +56,7 @@
   <button class="ico" id="menuBtn" aria-label="Pause and menu"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
 </div>
 <div id="res" aria-live="off"></div>
-<div id="pack" class="metal small" role="group" aria-label="You and your base"><div id="me"><section class="air"><b>Air</b><span id="pAir">5:00</span><i><u></u><em hidden></em></i><small id="pNote"></small></section></div><ul id="pRes"></ul><div id="under"></div></div>
+<div id="pack" role="group" aria-label="You and your base"><div id="me" class="metal small"><section class="air"><b>Air</b><span id="pAir">5:00</span><i><u></u><em hidden></em></i><small id="pNote"></small></section></div><div id="near" class="metal small"><ul id="pRes"></ul></div><div id="under"></div></div>
 <div id="way" role="img" aria-label="Compass and depth"><canvas id="wayC"></canvas></div>
 <div id="side">
   <button class="ico" id="bDive" aria-label="Dive in and swim"><svg viewBox="0 0 24 24"><path d="M3 8.500a2.500 2.500 0 0 1 2.500-2.500h13a2.500 2.500 0 0 1 2.500 2.500v3a4.500 4.500 0 0 1-4.500 4.500c-2.300 0-2.800-2.500-4.500-2.500S9.800 16 7.500 16A4.500 4.500 0 0 1 3 11.500zM17 19.500h4V4"/></svg></button>
@@ -123,7 +123,7 @@
 <style>
 #shade{display:none;position:fixed;inset:0}#menu:not([hidden])+#shade{display:block}
 #bootRow{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;max-width:560px}#bootRow button{flex:1 1 200px}
-body.menu #pack.metal,body.menu #way,body.menu #dive,body.menu #ltoast{display:none!important}
+body.menu #pack,body.menu #way,body.menu #dive,body.menu #ltoast{display:none!important}
 #saves{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:12px;background:#04212cb3}
 
 </style>
@@ -176,6 +176,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <link rel="stylesheet" href="css/build.css">
 <link rel="stylesheet" href="css/pause.css">
 <link rel="stylesheet" href="css/topbar.css">
+<link rel="stylesheet" href="css/inventory.css">
 <link rel="stylesheet" href="css/office.css">
 <link rel="stylesheet" href="css/planner.css">
 <link rel="stylesheet" href="css/stills.css">
@@ -479,6 +480,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/game/gear.js"></script>
 <script src="js/game/camp.js"></script>
 <script src="js/game/wear.js"></script>
+<script src="js/game/bases.js"></script>
 <script src="js/game/galleon.js"></script>
 <script src="js/game/carrier.js"></script>
 <script src="js/game/harbor.js"></script>
