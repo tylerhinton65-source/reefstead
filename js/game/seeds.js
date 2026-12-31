@@ -237,7 +237,7 @@ function load(s){
     fruit=ALL.includes(o.f)?o.f:''
   }else if(s.story&&(s.kit||base.m.length))start()
 }
-return{get KINDS(){return kinds()},START,left,add,start,few,aim,verb,word,act,press,release,step,dump,load,
+return{get KINDS(){return kinds()},START,left,add,start,few,aim,verb,word,act,press,release,step,dump,load,ring,
   // the plot's plant and the tub's tree are remembered on their own
   choose(c){if(isTree(c)&&FARMING.trees().length>1)fruit=c;else kind=c},get kind(){return kind},get on(){return on},get bag(){return bag},get at(){return at}}
 })();
