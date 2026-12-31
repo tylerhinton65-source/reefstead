@@ -81,5 +81,5 @@ SOUND.hide=h=>{
 const toggle=SOUND.toggle;
 SOUND.toggle=v=>{const on=toggle(v);if(!on&&playing)listen(false);draw();return on};
 draw();
-return{pick,listen,get playing(){return playing},L}
+return{pick,listen,set,draw,get playing(){return playing},L}
 })();

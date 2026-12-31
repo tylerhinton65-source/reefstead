@@ -52,6 +52,14 @@
 #mix input::-moz-range-track{height:2px;background:linear-gradient(90deg,var(--lit),#5ff0dc59)}
 #mix input::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-7px;border-radius:50%;background:#fff;box-shadow:0 0 12px var(--lit)}
 #mix input::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 12px var(--lit)}
+/* putting a setting back (js/game/defaults.js): a small arrow at the end of each line that was changed, and all of a page at once */
+.setrow{position:relative}#menu .opts .setrow>button:not(.back){padding-right:38px}#mix .setrow{padding-right:38px}#menu .opts.dev button{padding-right:38px}
+#menu .setrow>.back{position:absolute;right:0;top:1px;width:44px;height:44px;min-height:44px;display:grid;place-items:center end;justify-content:end;border:0;color:var(--gold)}#menu .opts b{white-space:nowrap}
+#menu .setrow>.back[hidden]{display:none}
+.setrow .back svg,#menu .restore svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#menu .restore{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:14px;font-size:16px;font-weight:600;color:var(--gold)}
+#menu .restore:disabled{color:var(--soft);opacity:.55;cursor:default}
+@media(hover:hover){#menu .setrow>.back:hover,#menu .restore:not(:disabled):hover{color:#fff}}
 #menu .two{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:14px}#menu .two button{flex:none}
 #menu :is(.two button,.dev:not(.opts)>button){min-height:38px;font-size:16px;color:var(--soft)}
 #menu .dev{margin-top:6px}
