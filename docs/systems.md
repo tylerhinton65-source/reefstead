@@ -997,6 +997,15 @@ Tyler, Dec 28 2026: "worth adding more coral types". Six shapes that did not exi
 - No effects and no drawing passes were added: the 13 flat sunbeam sheets made room for it.
 - `specks` (`drift.js`) is everything that floats: fine dust, slow flakes (some are alive and hop), bubbles from small springs in the ground (`springs` picks the nearest ten) and sand you stir up when you swim low. It is one draw, and the graphics card moves all of it. Half of the flakes glow at night. Counts are at the top, for PC and phone; lower picture quality draws fewer. `MOOD` tints it.
 
+## Big rocks to swim through (`crags.js`, `CRAGS`; `game/crags.js`, `CRAG`)
+Tyler, Dec 30 2026: the first minutes need "some serious WOW factor" (caves, hills, big rocks, coral gardens), and the kelp zone was "very flat".
+- **Shapes** (`js/crags.js`): each is a function `f(x,y,z)` that says how far a spot is from the stone, below 0 inside. `CRAGS.mesh` makes the model from it and the swimmer bumps into the same function, so arches, caves and windows need nothing extra. `lush` says how much coral grows, `free` where none may, `hollow` is a cave, `fine` the size of the finest net. The finest nets cost the most loading time (about 2 seconds for all shapes): don't make them finer.
+- **Home reef**: the list `HOME` in `js/game/crags.js`: rock towers, a coral hill with a cave, a sleeping stone turtle with a room in its shell, a canyon, an arch, two table rocks and a broken ring towards the kelp. The ground itself did not change there, because saved bases stand on it.
+- **Tall Kelp**: groups of pillars for each 40 m square (`forest`), thick kelp round their feet (`WILDS.settle`), and a winding gorge up to 14 m deep (`gorge` in `js/wilds.js`). Clearings and landmarks keep their level.
+- **What you build comes first**: `CRAG.fit` (at loading, and with every `tidyDecor`) looks which rocks a room, building, track or camp runs into. Those stay away (`off`), with all that grows on them, and are back once nothing stands there. So a town is never stopped by a rock. Tracks look for a way round first (`CRAG.lane`); if there is none, the rock goes.
+- **Older saves and the gorge**: `wl.low` in a save is 2 now. With less, `settleItems` brings what stood on the sand down with it; rooms keep their height on longer legs.
+- `CRAG.top` tells big animals how high the stone reaches, `CRAG.posts` gives errand subs the stone as columns. Ore that lay inside a rock moves to the nearest free sand.
+
 ## Far ground and the things on it (`wilds.js`)
 - Far squares of ground have fewer corners, which cuts the tops off peaks. `sink(x,z)` says how much lower the ground you see is, and `settle` puts rocks and plants back on it whenever a square changes, so nothing hangs in the water.
 - Glowing trees are `glowtree`: `lumen` is a plain one, `lumenfine` the detailed one that takes its place within 40 m.
