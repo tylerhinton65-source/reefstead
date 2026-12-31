@@ -276,9 +276,8 @@ function shade({TOP:H,L,RT,END,GLASS,BACK,DESKY},WINDOWS,lampAt){
     for(const[a,s]of[[z-1.47,1],[z+1.47,-1]])band([L,R,a],[3.1,0,0],[0,0,s*.45],.42);
     band([-1.13,R,z-1.48],[0,0,1.48],[-.4,0,0],.38);
     band([-1.068,F,z-1.5],[0,0,1.5],[.42,0,0],.46);
-    // the padding gets darker towards the floor, and right behind the screen
+    // the padding gets darker towards the floor
     band([L,.1,z-1.4735],[3.1,0,0],[0,.62,0],.6);
-    pad([-2.5,1.02,z-1.4725],[.46,0,0],[0,.3,0],.42,.8);
     band([L,DESKY+.0012,z-1.47],[3.1,0,0],[0,0,.24],.42);
     band([-1.0695,.1,z-1.5],[0,0,1.5],[0,.5,0],.3)
   }
@@ -287,7 +286,7 @@ function shade({TOP:H,L,RT,END,GLASS,BACK,DESKY},WINDOWS,lampAt){
   band([L+.004,1.42,-.42],[0,0,1.54],[0,-.42,0],.42); // below the shelf
   // things that stand on your desk
   const top=(x,z,w,d,a=.5,f=.9)=>pad([x,DESKY+.0016,z],[w/2,0,0],[0,0,d/2],a,f);
-  top(-2.5,-1.27,.42,.34,.62);top(-1.45,-1.1,.38,.34,.55);top(-1.74,-1.3,.33,.24,.55);top(-3.62,-1.17,.5,.4,.55);top(-2.98,-1.27,.27,.2,.5);
+  top(-1.45,-1.1,.38,.34,.55);top(-1.74,-1.3,.33,.24,.55);top(-3.62,-1.17,.5,.4,.55);top(-2.98,-1.27,.27,.2,.5);
   top(-3.99,-1.24,.26,.26,.5);top(-3.75,.2,.42,.46,.55);top(-3.9,.98,.22,.32,.5);top(-1.87,-.93,.17,.17,.55);
   pad([-3.92,DESKY+.002,-1.14],[.3,0,0],[0,0,.24],.42,1,'#ffd58a'); // what the green lamp lights
   // cabinets, copier, cooler, plants, Jerry's things

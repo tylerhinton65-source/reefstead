@@ -7,8 +7,12 @@ const CRAG=(()=>{
 const S=Math.sin,C=Math.cos,TAU=Math.PI*2,{CELL,hs:h0}=WILDS.kit;
 // [shape, x, z, turn, size, how deep in the sand]
 const HOME=[
-  ['arch',27,30,.5,1,.4],['table',48,-13,0,1,.6],['table',57,-19,2,.62,.4],['turtle',-60,43,2.2,1,.5],['cave',2,-67,.35,1.15,.6],
-  ['towers',-91,-28,.4,1.22,.6],['canyon',-44,118,.62,1,.7],['gate',-136,14,1.45,1,.3]
+  ['arch',27,30,.5,1,.4],['table',48,-13,0,1,.6],['table',57,-19,2,.62,.4],['turtle',-100,62,2.1,1,.5],['cave',2,-67,.35,1.15,.6],
+  ['towers',-91,-28,.4,1.22,.6],['canyon',-44,118,.62,1,.7],['gate',-136,14,1.45,1,.3],
+  // hills and tiny caves. The open sand west and south-west of the boat stays free for a first base
+  ['hill',-73,-140,.6,1.15,.8],['hill',23,63,3.4,.8,.4],['ridge',62,78,.8,1.1,.5],['ridge',8,122,1.3,.8,.5],
+  ['den',-42,-30,2.2,1,.4],['den',30,-36,5.6,.85,.4],['den',-46,62,2.6,1.1,.4],['slabs',60,-62,2.2,1.3,.4],['slabs',-14,-104,2.4,.9,.4],
+  ['bowl',-34,-88,.6,1,.3],['bowl',91,-27,4.4,1,.3]
 ].map(([id,x,z,r,s,deep])=>{
   const o=CRAGS.L[id];
   let y=1e9;
@@ -97,16 +101,19 @@ const KELP=[
   [{g:tuft,mat:mFarm},200,.8,2,TOP,.8,['#7da84a','#6f9a3a','#a0a83f'],100]
 ];
 const UP=new T.Vector3(0,1,0),no=new T.Vector3,at=new T.Vector3,q1=new T.Quaternion,q2=new T.Quaternion,sc=new T.Vector3;
+const LAWN=['#a8d64e','#b4d85a','#93c94a','#c2dc5e']; // on a hill it looks like the grass around it
 // f gets each thing: (which of L, matrix in the space of the shape, colour)
 function grow(id,L,size,f){
   const m=net(id)[0],o=CRAGS.L[id],n=m.p.length/3,area=m.i.length/3*Math.pow(!coarse&&o.fine||NET[0]*(o.r<14?.7:1),2)*.55*size*size/1000,E=o.hollow;
   L.forEach(([K,many,a,b,ok,up,cols],k)=>{
-    let left=Math.round(many*area*(coarse?.4:1)*(K.g==tuft?1:o.lush??.4));
+    let left=Math.round(many*area*(coarse?.4:1)*(K.g==tuft?o.grass||1:o.lush??.4)*(E&&E[3]<6&&(ok==IN||ok==ROOF)?2.5:1));
     for(let t=0;t<left*14&&left>0;t++){
-      const v=Math.floor(hash(t*1.7+k*31,n%97+k)*n),i=v*3,x=m.p[i],y=m.p[i+1],z=m.p[i+2],s=a+(b-a)*Math.pow(hash(t,k*7+3),1.7);
+      const v=Math.floor(hash(t*1.7+k*31,n%97+k)*n),i=v*3,x=m.p[i],y=m.p[i+1],z=m.p[i+2];
+      let s=a+(b-a)*Math.pow(hash(t,k*7+3),1.7);
       const inside=!!E&&Math.hypot((x-E[0])/(E[3]+1.5),(y-E[1])/(E[4]+1),(z-E[2])/(E[5]+1.5))<1;
       no.set(m.n[i],m.n[i+1],m.n[i+2]);
       if(!ok(no.y,y,inside)||o.free&&!inside&&!o.free(x,y,z))continue;
+      if(inside&&E[3]<6)s*=.5; // a tiny cave
       // on a sharp edge its foot would hang in the water
       const w=.45*s/size;
       if(o.f(x-no.x*w*.4+no.z*w,y-no.y*w*.4,z-no.z*w*.4-no.x*w)>.12||o.f(x-no.x*w*.4-no.z*w,y-no.y*w*.4,z-no.z*w*.4+no.x*w)>.12)continue;
@@ -115,7 +122,7 @@ function grow(id,L,size,f){
       else q1.setFromUnitVectors(UP,no.lerp(UP,up).normalize());
       if(up>=0)q1.multiply(q2.setFromAxisAngle(UP,hash(t,k)*TAU));
       at.set(x-m.n[i]*.1,y-m.n[i+1]*.1,z-m.n[i+2]*.1);
-      f(k,new T.Matrix4().compose(at,q1,sc.setScalar(s/size)),cols[Math.floor(hash(t+k,5)*cols.length)]);
+      f(k,new T.Matrix4().compose(at,q1,sc.setScalar(s/size)),(K.g==tuft&&o.grass?LAWN:cols)[Math.floor(hash(t+k,5)*4)%(K.g==tuft&&o.grass?4:cols.length)]);
       left--
     }
   })
@@ -183,7 +190,7 @@ for(const d of decor)for(const p of d.L){
   }
 }
 /* ---- the stone forest ---- */
-const WK5=[1,2,3,4,5];
+const WK5=[1,2,3,4,5,6,7];
 if(1)for(const i of WK5){
   const id='k'+i,[a,b]=net(id).map(m=>geo(m));
   OASES.learn('crag_'+id,b,mRock,a,{})
@@ -205,7 +212,7 @@ function forest(i,j){
   // they stand in groups, with open forest between
   const thick=noise(i*.45+3,j*.45+8),n=thick>.55?3:thick>.36||Math.hypot(cx,cz)<250?2:thick>.2?1:0;
   for(let t=0;t<n*4&&L.length<n;t++){
-    const x=(i+.12+.76*hs(i,j,t*5+1))*CELL,z=(j+.12+.76*hs(i,j,t*5+2))*CELL,u=hs(i,j,t*5+3),k=!L.length&&thick>.6&&u<.3?5:L.length?u<.35?3:u<.75?4:2:u<.62?1:2,s=.72+.5*hs(i,j,t*5+4),R=CRAGS.L['k'+k].r*s*.6;
+    const x=(i+.12+.76*hs(i,j,t*5+1))*CELL,z=(j+.12+.76*hs(i,j,t*5+2))*CELL,u=hs(i,j,t*5+3),low=hs(i,j,t*5+901),k=!L.length&&thick>.6&&u<.3?5:low<.24?6:low<.45?7:L.length?u<.35?3:u<.75?4:2:u<.62?1:2,s=.72+.5*hs(i,j,t*5+4),R=CRAGS.L['k'+k].r*s*.6;
     if(WILDS.flatAt(x,z)>.05||!EMBERLIFE.clear(x,z,R+3)||plot(x,z,1.3)||L.some(q=>Math.hypot(q.x-x,q.z-z)<R+q.R*.6+3))continue;
     let y=1e9;
     for(let a=0;a<8;a++)y=Math.min(y,H(x+S(a*TAU/8)*R*.6,z+C(a*TAU/8)*R*.6));
@@ -273,13 +280,13 @@ WILDS.stony=(x,z)=>all(x,z,2).some(q=>far(q,x,H(x,z)+.4,z)<1.2);
   s.cx=q.x;s.cz=q.z;s.R=q.R+5;s.y=q.y+[24,15,20,15][i]
 });
 // sunlight falling through the holes in a roof: soft shafts, only drawn from close by
-const RAYS={cave:[[1.5,1.5,2.7],[-6.4,-3.4,1.6],[6.6,-5,1.3]],turtle:[[0,-2,2],[6.8,-4.7,1.6],[-6.8,-10.1,1.6]]};
+const RAYS={cave:[[1.5,1.5,2.7],[-6.4,-3.4,1.6],[6.6,-5,1.3]],turtle:[[0,-2,2],[6.8,-4.7,1.6],[-6.8,-10.1,1.6]],den:[[-.6,-.4,1.1]]};
 const mRay=new T.MeshBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false});
 for(const q of HOME){
   if(!RAYS[q.id])continue;
-  const p=[],c=[],ix=[],N=20,top=q.id=='cave'?15:12;
+  const p=[],c=[],ix=[],N=coarse?20:40,top={cave:15,turtle:12,den:6.5}[q.id];
   for(const[a,b,r]of RAYS[q.id])for(let n=0;n<(coarse?5:11);n++){
-    const k=1-n/(coarse?5.5:12),v=coarse?.03:.0135;
+    const k=1-n/(coarse?5.5:12),v=(coarse?.03:.0135)*(q.id=='den'?.5:1);
     const o=p.length/3;
     for(const[t,l]of[[1,0],[.72,1],[.3,.75],[.04,.35]])for(let i=0;i<=N;i++){
       const w=i/N*TAU,R=r*k*(1.25-.35*t),y=t*top;
@@ -328,13 +335,22 @@ const all=(x,z,more=0)=>{
   return L
 };
 const solid=(x,y,z)=>all(x,z).some(q=>far(q,x,y,z)<0);
+const good=new T.Vector3; // the last place that was free of stone
 function push(p,w=.62){
-  for(const q of all(p.x,p.z,1)){
+  const near=all(p.x,p.z,1);
+  if(!near.length)return;
+  for(const q of near)for(let n=0;n<4;n++){
+    // once is enough at a wall. Between two stones it takes a few goes, and where they meet it is the way back out that counts
     const d=far(q,p.x,p.y,p.z);
-    if(d>w)continue;
-    const e=.12,a=far(q,p.x+e,p.y,p.z)-far(q,p.x-e,p.y,p.z),b=far(q,p.x,p.y+e,p.z)-far(q,p.x,p.y-e,p.z),c=far(q,p.x,p.y,p.z+e)-far(q,p.x,p.y,p.z-e),l=Math.hypot(a,b,c)||1,k=Math.min(.5,w-d)/l;
-    p.x+=a*k;p.y+=b*k;p.z+=c*k
+    if(d>(n?w*.4:w))break;
+    const e=n?.35:.12,a=far(q,p.x+e,p.y,p.z)-far(q,p.x-e,p.y,p.z),b=far(q,p.x,p.y+e,p.z)-far(q,p.x,p.y-e,p.z),c=far(q,p.x,p.y,p.z+e)-far(q,p.x,p.y,p.z-e),l=Math.hypot(a,b,c)||1,k=Math.min(.5,w-d)/l;
+    p.x+=a*k;
+    p.y+=b*k;
+    p.z+=c*k
   }
+  // wedged where a stone leans over the sand: back to where you just were
+  if(!solid(p.x,Math.max(p.y,H(p.x,p.z)+.9),p.z))good.copy(p);
+  else if(good.distanceTo(p)<2)p.copy(good)
 }
 function step(){
   const c=cam.position;

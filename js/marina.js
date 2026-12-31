@@ -5,7 +5,7 @@
    You come out of the shop at z = 21 and walk towards -z. The planks are at y = 0. Load after office.js. One global: MARINA. */
 const MARINA=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{rb,sky,both,plantPot,frame}=OFFICE.bits,{hash}=MODELS;
-const SEA=-.72,END=-2.7,BOATAT=[1.1,SEA,-5.35],BOATRY=-PI/2,ON=4.8; // ON: where the open deck of your boat is, along the end
+const SEA=-.72,END=-2.7,BOATAT=[1.1,SEA,-5.72],BOATRY=-PI/2,ON=4.8; // ON: where the open deck of your boat is, along the end
 const DEEP=5.2,LONG=22.4,HALF=1.5; // the wide end of the dock reaches back to DEEP, the narrow part to LONG, HALF to each side
 const PLANK=['#a98a63','#9d7e58','#b39470','#ad8f6c','#97795a'],THIN=.018,GAP=.022,WOOD='#7b5233',STEEL='#b9c2c4',BRASS='#c9a24b',DARK='#22312f',WHITE='#f5f3ec',ROPE='#d8c79a',NAVY='#22405c';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -165,7 +165,9 @@ function rooms(k){
   for(const x of[-6,-3.4,-.4,2.6,5.2])k.bx(.09,.14,DEEP-END-.1,x,-.115,(DEEP+END)/2,'#5d4229',0,0,0,0,29);
   k.bx(13,.16,.1,-.4,-.13,END-.03,WOOD,0,0,0,0,16);k.bx(13,.16,.1,-.4,-.13,DEEP+.03,WOOD,0,0,0,0,16);
   both(s=>k.bx(.1,.16,LONG-DEEP-.4,s*(HALF+.02),-.13,(DEEP+LONG)/2-.2,WOOD,0,0,0,0,16));
-  for(const x of[-4,-1.5,1,3.5])post(k,x,END-.16,.55);
+  for(const x of[-4,-1.5,1,3.5])post(k,x,END+.03,.55);
+  // fenders between them, so she never rubs against the wood
+  for(const x of[-2.75,-.25,2.25])k.at(x,-.32,END-.15,0,()=>{k.cap(.095,.42,0,0,0,WHITE);k.cy(.097,.097,.07,0,.12,0,NAVY,0,18);k.st([0,.28,0],[0,.36,.12],.012,ROPE,6)});
   for(const x of[-6.75,5.95])for(const z of[-2.5,1,4.9])post(k,x,z);
   // posts along the way, rope on the open side, and a small lamp on every other one
   const Z=[6.4,9.2,12,14.8,17.6,20.4];
@@ -223,7 +225,6 @@ function rooms(k){
   k.at(1.05,0,-1.6,-.18,()=>{both(s=>{k.st([s*.472,0,.12],[s*.472,1.35,-.05],.025,WOOD,10);k.st([s*.42,0,-.3],[s*.42,1.3,-.07],.02,WOOD,10)});k.bx(.9,.72,.03,0,1,-.005,DARK,0,0,-.13)});
   // a step up onto your boat
   rb(k,.95,.2,.42,.02,ON,0,END+.3,'#b98a5a',0,0,16);rb(k,.95,.2,.24,.02,ON,.2,END+.2,'#b98a5a',0,0,16);
-  k.cord([[-4,.3,END-.16],[-3.85,.3,-3.1],[-3.6,.44,-3.33],[-3.48,.55,-3.42]],.02,ROPE);k.cord([[5.95,.45,-2.6],[6.3,.33,-2.72],[6.62,.34,-2.85],[6.8,.4,-2.97]],.02,ROPE);
   // two flagpoles
   for(const q of FLAGS)k.at(q.x,0,q.z,0,()=>{k.cy(.16,.19,.12,0,.06,0,STEEL,0,28);k.st([0,0,0],[0,POLE,0],.038,WHITE,16);k.sp(.075,0,POLE+.05,0,BRASS,0,1,1,1,18);k.pipe([[.05,POLE-.05,0],[.06,3,.01],[.05,1.1,0]],.006,'#e9e4d6');k.bx(.1,.02,.03,.05,1.1,0,STEEL)})
 }
@@ -331,6 +332,11 @@ const walls=[
   [-12,-4.2,LONG-1.3,30],[4.2,12,LONG-1.3,30],[-12,12,LONG+.1,30],[-2.2,-.95,LONG-.4,LONG+.4], // the porch of the shop
   [-2.75,-1.95,-1.3,-.5],[-5.1,-3.7,-1.1,.7],[.5,1.6,-2,-1.3],[3.1,3.7,-1.5,-.9],[3.2,4.7,2.3,3.5],[-6.5,-5.9,1.9,3.3],[-6,-5.2,3.9,4.5]
 ];
-return{rooms,parts:{},pictures,walls,flags,step:t=>{step(t);COAST.step(t)},SEA,END,BOATAT,BOATRY,ON,START:[0,20.9],DEALER:[-.85,.9,.1],LOOK:[-4,9],
+// the two ropes your boat hangs on. They are a part of their own, because they come off when you leave
+const parts={ropes:{mk:k=>{
+  k.cord([[-4,.3,END+.03],[-3.9,.3,-3],[-3.65,.46,-3.55],[-3.48,.56,-3.79]],.02,ROPE);
+  k.cord([[5.95,.45,-2.6],[6.3,.33,-2.85],[6.62,.34,-3.1],[6.8,.4,-3.34]],.02,ROPE)
+}}};
+return{rooms,parts,pictures,walls,flags,step:t=>{step(t);COAST.step(t)},SEA,END,BOATAT,BOATRY,ON,START:[0,20.9],DEALER:[-.85,.9,.1],LOOK:[-4,9],
   sun:[[6,12,7],[0,0,-1.5],2.5,'#ffe9c4'],sky:['#eef5f5','#b5ab92',1.5],room:0}
 })();

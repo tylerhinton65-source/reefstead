@@ -220,11 +220,11 @@ const STROKE=[
 ];
 const REST=[.31,.085,-.08,.08,0,.08,0,-.04,.12,.26],pose=new Array(10);
 // a smooth line through the rows above, round and round
-function stroke(u,o){
+function stroke(u,o,L=STROKE){
   u-=Math.floor(u);
-  const n=STROKE.length,row=i=>STROKE[(i+n)%n],when=i=>row(i)[0]+Math.floor(i/n);
+  const n=L.length,row=i=>L[(i+n)%n],when=i=>row(i)[0]+Math.floor(i/n);
   let i=n-1;
-  while(i&&STROKE[i][0]>u)i--;
+  while(i&&L[i][0]>u)i--;
   const t0=when(i),t1=when(i+1),d=t1-t0,x=(u-t0)/d,x2=x*x,x3=x2*x;
   for(let j=1;j<11;j++){
     const a=row(i)[j],b=row(i+1)[j],ma=(b-row(i-1)[j])/(t1-when(i-1)),mb=(row(i+2)[j]-a)/(when(i+2)-t0);
@@ -240,7 +240,7 @@ function place(a,t,u,narrow,lone){
   o[1]+=idle*.012*Math.cos(w*.8);
   o[2]+=idle*.012*Math.cos(w);
   o[8]+=idle*.16*Math.cos(w);
-  if(lone)lonely(u,o);
+  if(lone)stroke(u,o,LONELY);
   if(narrow)o[2]-=Math.max(0,o[2]+.05)*.6; // a tall screen sees more of the arm, so it reaches less far
   const down=1-HANDKIT.ss(0,1,shown);
   o[1]-=down*.5;
@@ -257,20 +257,16 @@ let ph=0,go=0; // ph counts strokes, go is 0 at rest and 1 swimming
 /* The free arms are only there while you swim (Tyler, Dec 31 2026: "it can probably stay invisible unless youre swimming"). shown goes from
    0, below the picture, to 1. Jumping in, sinking and drifting are not swimming: one arm held out ahead looked like a salute */
 let shown=0,wet=0;
-/* Beside a tool the other arm only paddles low, elbow bent and the hand across in front of you. Never let one arm reach straight ahead */
-function lonely(u,o){
-  const a=u*PI*2,x=Math.sin(a),y=Math.cos(a);
-  o[0]=.33+.1*x;
-  o[1]=.0+.025*y;
-  o[2]=-.17+.06*y;
-  o[3]=-.62+.2*x;
-  o[4]=.06;
-  o[5]=.05;
-  o[6]=-.12+.22*y;
-  o[7]=.04;
-  o[8]=.15+.2*y;
-  o[9]=.18+.08*x
-}
+/* Beside a tool the other arm swims half a breaststroke: from in front of the chest the palm turns out, pushes the water to the side, and slips
+   back in (Tyler, Dec 30 2026: "needs to face outwards more like im swimming"). It stays low with a bent elbow. Never let one arm reach straight ahead */
+const LONELY=[
+  [0,.2,.03,-.13,-.52,.04,.05,.1,-.1,.2,.1], // in front of the chest
+  [.16,.25,.02,-.09,-.36,.04,.2,.3,-.2,.5,.06], // the palm turns out
+  [.38,.43,.005,-.09,.06,.04,.36,.38,-.18,.62,.08], // and pushes
+  [.56,.57,-.005,-.17,.32,.05,.36,.26,-.06,.5,.14], // out to the side
+  [.74,.44,-.04,-.27,-.08,.06,.12,-.05,.12,.12,.28], // the elbow folds
+  [.89,.26,-.02,-.24,-.46,.05,.03,-.05,.02,.05,.24] // and the hand slips back in
+];
 function step(dt,t,sp,narrow){
   dress();
   // the builder takes both hands off the scooter, and can be out indoors too
