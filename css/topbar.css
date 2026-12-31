@@ -46,6 +46,9 @@
 #pRes li{display:flex;align-items:center;gap:7px;min-width:max-content;color:var(--soft);font-weight:600}
 #pRes i{flex:none;width:14px;height:14px;clip-path:polygon(50% 0,100% 30%,86% 100%,14% 100%,0 30%);box-shadow:inset 5px 5px 0 -1px #ffffff59,inset -4px -5px 0 -1px #00131b59}
 #pRes strong{margin-left:auto;min-width:2.4ch;font-size:18px;line-height:1.15;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #00131b}
+/* away from a base: one slim line */
+#near.slim{align-self:center;padding:7px 0}#near.slim:has(>:not([hidden],#pRes)){align-self:auto}
+#near.slim #pRes{display:flex;gap:0 14px;padding:0 14px}#near.slim #pRes li{font-size:0;gap:5px}#near.slim #pRes strong{margin:0;min-width:0}
 /* the base or the sub you are in */
 #pack h3{margin:0;min-width:max-content;font-size:18px;line-height:1.15;font-weight:700;color:var(--ink);white-space:nowrap}
 #pack h3 small{display:block;margin-top:3px;width:min-content;min-width:78px;font-weight:500;white-space:normal}
@@ -60,6 +63,9 @@
 :is(#pack,.gauge) .o{--c:#5ff0dc;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='14.500' r='6.500'/%3E%3Ccircle cx='18.500' cy='7' r='3.500'/%3E%3Cpath d='M18 17.500v.01'/%3E%3C/g%3E%3C/svg%3E")}
 :is(#pack,.gauge) .j{--c:#ff9fc0;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.500C5 16 2 12.500 2 8.500A5.300 5.300 0 0 1 12 6a5.300 5.300 0 0 1 10 2.500c0 4-3 7.500-10 13z'/%3E%3C/svg%3E")}
 :is(#pack,.gauge) .h{--c:#c4d6da;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.500 21 5v7c0 5.500-4 9-9 10.500C7 21 3 17.500 3 12V5z'/%3E%3C/svg%3E")}
+/* the time of day, filled by clock.js: a sun, and with class night a moon */
+:is(#pack,.gauge) .clock{order:9;--c:#ffe08a;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3Cpath stroke='%23000' stroke-width='2.6' stroke-linecap='round' d='M12 1.800v2.400M12 19.800v2.400M1.800 12h2.400M19.800 12h2.400M4.800 4.800l1.700 1.700M17.500 17.500l1.700 1.700M4.800 19.200l1.700-1.700M17.500 6.500l1.700-1.700'/%3E%3C/svg%3E")}:is(#pack,.gauge) .clock.night{--c:#c3cdff;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.500 14.800A9.200 9.200 0 1 1 9.200 3.500a7.400 7.400 0 0 0 11.300 11.300z'/%3E%3C/svg%3E")}
+:is(#pack,.gauge) section[hidden]{display:none}
 /* states */
 :is(#pack,.gauge) .low,:is(#pack,.gauge) .bad,:is(#pack,.gauge) .l2,:is(#pack,.gauge) .l3{--c:#ff8a6d}:is(#pack,.gauge) .warn,:is(#pack,.gauge) .l1{--c:#ffb14d}:is(#pack,.gauge) .bat{--c:#ffd15c}
 :is(#pack,.gauge) :is(.low,.bad,.l2,.l3,.warn,.l1,.bat) :is(span,small){color:var(--c)}#pwr.off h3,#pwr.off h3 small{color:#ff8a6d}
@@ -79,7 +85,7 @@
 /* less room: the bar stays on one line, and hud.js takes words away step by step until it fits. Each step keeps the ones before it */
 @media(min-width:761px) and (min-height:481px){#pack{flex-wrap:nowrap}#me,#near,#alarm,#near>*{flex:none}}
 /* 1: health, warmth, water and food show only their number */
-#pack.s1 :is(.water,.food,.health,.warmth) :is(b,small){display:none}#pack.s1 :is(.water,.food,.health,.warmth) span{align-self:center;grid-row:1/4}#pack.s1 :is(.water,.food,.health,.warmth){column-gap:8px}
+#pack.s1 :is(.water,.food,.health,.warmth,.clock) :is(b,small){display:none}#pack.s1 :is(.water,.food,.health,.warmth,.clock) span{align-self:center;grid-row:1/4}#pack.s1 :is(.water,.food,.health,.warmth,.clock){column-gap:8px}
 #pack.s1 :is(#me,#pRes,#pwr,#kit){gap:14px;padding:0 13px}#pack.s1 #pRes{gap:5px 14px}
 /* 2: the base's notes go, except where something needs you */
 #pack.s2 #pwr section:not(.low,.bat,.bad) small{display:none}#pack.s2 #pwr section:not(.low,.bat,.bad){grid-template-rows:auto auto}
@@ -106,7 +112,7 @@
   #pRes{gap:3px 10px}#pRes li{gap:5px;font-size:0}#pRes li strong{margin-left:0}#pRes strong{font-size:14px;min-width:0}#pRes i{width:12px;height:12px}
   #pack h3{font-size:14px}
   /* five gauges in a row: those with a picture leave their number out, unless they need you */
-  #me.five{gap:7px}#me.five .air small{max-width:86px;overflow:hidden;text-overflow:ellipsis}#me.five .air:not(.warn,.bad) small{display:none}#me.five .air:not(.warn,.bad) span{grid-row:1/4;align-self:center}#me.five section:not(.air,.l1,.l2,.l3) span{display:none}
+  #me.five{gap:7px}#me.five:has(.clock:not([hidden])){gap:3px;padding:3px 5px}#me.five .clock:not(.low) span{display:none}#me.five .air small{max-width:86px;overflow:hidden;text-overflow:ellipsis}#me.five .air:not(.warn,.bad) small{display:none}#me.five .air:not(.warn,.bad) span{grid-row:1/4;align-self:center}#me.five section:not(.air,.l1,.l2,.l3) span{display:none}
 }
 @media(max-width:760px){
   #pack{width:calc(100vw - 72px)}#me,#near{flex:1 0 100%;min-width:0}#me,#pRes,#pwr,#kit{justify-content:space-between;gap:5px 6px}#near{flex-wrap:wrap;gap:4px 0}#near>*{flex:1 0 100%;box-sizing:border-box}:is(#pack,.gauge) section{column-gap:5px}#near>:not([hidden])~*{box-shadow:none}#pwr,#kit{flex-wrap:wrap}

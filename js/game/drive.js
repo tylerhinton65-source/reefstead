@@ -1,12 +1,12 @@
 /* Driving your own boat away from the dock, at the end of the opening, with the radio on (Tyler, Dec 27 and 28 2026).
-   You sit in the captain's seat. Open water, no buoys (Tyler). The boat finds the way out by itself if you only listen (WAY).
+   You sit in the captain's seat. Open water, no buoys (Tyler). If you only listen, the boat turns for the light by itself,
+   slowly and never by much: it used to follow a row of points and tugged at the wheel (Tyler, Dec 31: "jerks me to the left and right").
    A tall gold light stands where to go (Tyler, Dec 29: "make it really obvious"), and a gold dot crawls along the route on the boat's chart.
    js/game/intro.js plays it: DRIVE.start(boat, place) once you are aboard, DRIVE.step(dt, clock, turn, gas) every frame,
    DRIVE.eye(v) for where your eyes are, DRIVE.stop() at the end. Everything here is in the dock's own room. One global: DRIVE. */
 const DRIVE=(()=>{
-const SEAT=[-1.14,2.12,-3.96],WAY=[[-13,-20],[-20,-45],[-22,-74],[-17,-106],[-10,-140],[-6,-176],[-8,-214],[-10,-240]];
-const SPOT=WAY[WAY.length-1],NEAR=16; // where you are going, and how close is there
-const at={x:0,z:0,h:0,v:0,w:0,idle:9,gate:0,t:0,d:240,there:0};
+const SEAT=[-1.14,2.12,-3.96],SPOT=[-10,-240],NEAR=16; // where the light stands, and how close is there
+const at={x:0,z:0,h:0,v:0,w:0,idle:9,t:0,d:240,there:0};
 let boat=null,home=null,wheel=null,foam=null,beam=null,dot=null,on=false;
 function trail(){ // the white water behind her: wider and thinner the further back
   const c=document.createElement('canvas'),x=c.getContext('2d');
@@ -56,7 +56,7 @@ function start(model,root){
     const w=BOAT.dyn[0].at;
     wheel=boat.children.find(o=>Math.hypot(o.position.x-w[0],o.position.y-w[1],o.position.z-w[2])<.01)
   }
-  Object.assign(at,{x:home.p.x,z:home.p.z,h:home.h,v:0,w:0,idle:9,gate:0,t:0,d:240,there:0})
+  Object.assign(at,{x:home.p.x,z:home.p.z,h:home.h,v:0,w:0,idle:9,t:0,d:240,there:0})
 }
 function stop(){ // back to the dock, for the next time
   on=false;
@@ -68,15 +68,13 @@ function stop(){ // back to the dock, for the next time
 function step(dt,clock,turn,gas){
   at.t+=dt;
   at.idle=turn?0:at.idle+dt;
-  const mid=WAY[at.gate],off=mix(1,0,ss(-4.6,-9,at.z));
-  if(mid&&at.z<mid[1]+3)at.gate++;
+  const off=mix(1,0,ss(-4.6,-12,at.z)),err=a=>Math.atan2(Math.sin(a-at.h),Math.cos(a-at.h));
   let want=turn;
-  // hands off the wheel for a moment, or too close to the dock: she finds the way herself
-  if(at.idle>1.4||off>.02){
-    const to=mid||(at.there?[at.x,at.z-40]:SPOT),a=off>.02?Math.PI:Math.atan2(to[0]-at.x,to[1]-at.z),d=Math.atan2(Math.sin(a-at.h),Math.cos(a-at.h));
-    want=mix(clamp(d*2.2,-1,1),turn,at.idle>1.4?0:1-off)
-  }
-  at.w+=(want-at.w)*(1-Math.exp(-dt*2.6));
+  // hands off the wheel for a while: a light touch towards the gold light, never a tug
+  if(!at.there)want+=clamp(err(Math.atan2(SPOT[0]-at.x,SPOT[1]-at.z))*.8,-.3,.3)*ss(2,6,at.idle);
+  // beside the dock she goes straight out, so nobody hits a post
+  if(off>0)want=mix(want,clamp(err(Math.PI)*1.4,-1,1),off);
+  at.w+=(want-at.w)*(1-Math.exp(-dt*2.2));
   at.v+=((at.there?1.2:gas>0?8.5:gas<0?2.6:6)*ss(.4,3,at.t)-at.v)*(1-Math.exp(-dt*.8));
   const by=at.w*.42*Math.min(1,at.v/3)*dt;
   at.h+=by;
@@ -102,5 +100,5 @@ function step(dt,clock,turn,gas){
   foam.material.opacity=.85*k;
   return by
 }
-return{start,step,stop,eye:v=>boat.localToWorld(v.set(...SEAT)),at,WAY,SPOT,get on(){return on}}
+return{start,step,stop,eye:v=>boat.localToWorld(v.set(...SEAT)),at,SPOT,get on(){return on}}
 })();

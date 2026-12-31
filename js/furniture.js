@@ -729,12 +729,13 @@ function tree(f){return(k,s,r)=>{
     leaf(k,S(a)*q*R*.66,H+R*.35+t*R*.66,C(a)*q*R*.66,l*(.8+hash(i,2)*.5),l*.3,a+(hash(i,7)-.5)*2,t*.75+.25+(hash(i,5)-.5)*.5,.7,i%4==0?f.light:i%4==1?f.dark:f.leaf,2)
   }
   if(s==2)for(let i=0;i<14;i++){const t=.8-i/14*1.4,q=Math.sqrt(1-t*t),a=i*2.4+1;for(let j=0;j<4;j++)k.sp(.016,S(a)*q*R*1.02+C(j*1.6)*.016,H+R*.35+t*R*.9,C(a)*q*R*1.02+S(j*1.6)*.016,'#fff4ee',.06,1,.7,1,5);k.sp(.009,S(a)*q*R*1.05,H+R*.35+t*R*.9+.008,C(a)*q*R*1.05,'#ffd76a',0,1,1,1,5)}
-  if(s==3)for(let i=0;i<15;i++){const t=.72-i/15*1.35,q=Math.sqrt(1-t*t),a=i*2.4+1,x=S(a)*q*R*.98,y=H+R*.3+t*R*.86,z=C(a)*q*R*.98;k.sp(f.r,x,y,z,i%4?f.c:f.c2,.02,f.sx||1,f.sy||.95,f.sx||1,12);k.fine(()=>k.st([x,y+f.r*.8,z],[x*.96,y+f.r*1.7,z*.96],.004,'#6b5a35',4))}
+  if(s==3)for(let i=0;i<15;i++){const t=.72-i/15*1.35,q=Math.sqrt(1-t*t),a=i*2.4+1,x=S(a)*q*R*.98,y=H+R*.3+t*R*.86,z=C(a)*q*R*.98;k.sp(f.r,x,y,z,i%4?f.c:f.c2,f.glow||.02,f.sx||1,f.sy||.95,f.sx||1,12);k.fine(()=>k.st([x,y+f.r*.8,z],[x*.96,y+f.r*1.7,z*.96],.004,'#6b5a35',4))}
 }}
 const LEAF={leaf:'#3f8544',light:'#6fae55',dark:'#2f6e3c'};
 CROPS.orange={n:'Oranges',c:'#f0862e',time:480,back:320,food:4,tree:1,mk:tree({...LEAF,c:'#f28a2b',c2:'#f6a13a',r:.052})};
 CROPS.apple={n:'Apples',c:'#cf3f33',time:480,back:320,food:4,tree:1,mk:tree({leaf:'#558f45',light:'#8cbb5c',dark:'#3d7440',c:'#cf3f33',c2:'#d9763c',r:.05,sy:.9})};
 CROPS.lemon={n:'Lemons',c:'#f4d13d',time:480,back:320,food:4,tree:1,mk:tree({leaf:'#4a8f4a',light:'#86bb5a',dark:'#357a45',c:'#f4d13d',c2:'#e6d75a',r:.044,sx:.9,sy:1.2})};
+CROPS.gold={n:'Golden apples',one:'golden apple',c:'#f2b92e',time:900,back:700,food:2,tree:1,mk:tree({leaf:'#8a9a3f',light:'#d8c25a',dark:'#5c6f33',c:'#f7bf2e',c2:'#ffdf7a',r:.052,sy:.92,glow:.35})};
 
 /* ---------- things for the wall. The wall is at z=0, the room at +z ---------- */
 function frame(k,w,h,c,mat=CREAM,m=.07){

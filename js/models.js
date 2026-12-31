@@ -38,6 +38,28 @@ class Kit{
       this.add(new T.CircleGeometry(r,n),c,g,new T.Matrix4().compose(cv.getPoint(t),q,V(1,1,1)))
     }
     return this.add(new T.TubeGeometry(cv,p.length*(thin?4:7),r,n),c,g)}
+  // a real rope: three strands twisted round each other. fine: rings to one turn of the strands
+  cord(p,r,c='#cdb98a',fine=8){
+    const cv=new T.CatmullRomCurve3(p.map(a=>V(...a)),false,'centripetal'),L=cv.getLength(),n=Math.max(4,Math.ceil(L/(r*7)*fine)),M=12,g=new T.TubeGeometry(cv,n,r,M),P=g.attributes.position,at=V(0,0,0),v=V(0,0,0),col=[];
+    for(let i=0;i<=n;i++){
+      const o=i*(M+1);
+      at.set(0,0,0);
+      for(let j=0;j<M;j++)at.add(v.fromBufferAttribute(P,o+j));
+      at.multiplyScalar(1/M);
+      for(let j=0;j<=M;j++){ // hollow between the strands, and darker there
+        const h=Math.abs(C(1.5*(j%M/M*TAU+i/fine*TAU/3*1.0001)));
+        v.fromBufferAttribute(P,o+j).sub(at).multiplyScalar(.62+.5*h).add(at);
+        P.setXYZ(o+j,v.x,v.y,v.z);
+        col.push(.3+.78*Math.pow(h,.8))
+      }
+    }
+    g.computeVertexNormals();
+    const b=this.cur,from=b.c.length;
+    this.add(g,c,0,null,0);
+    for(let i=0;i<col.length;i++)for(let e=0;e<3;e++)b.c[from+i*3+e]*=col[i];
+    for(const t of[0,1])this.sp(r*.95,...cv.getPoint(t).toArray(),c,0,1,1,1,8);
+    return this
+  }
   /* windows */
   pane(w,h,x,y,z,ry=0,rx=0,nx=1){const g=new T.PlaneGeometry(w,h),u=g.attributes.uv;for(let i=0;i<4;i++)u.setX(i,u.getX(i)*nx);return this.add(g,AMB,1,this.m(x,y,z,rx,ry),3)}
   win(r,y,n,w,h,x=0,z=0,skip=0,off=0){for(let i=0;i<n;i++){if(skip&&hash(i+y*3,r+n)<skip)continue;const a=(i+off)/n*TAU,s=S(a),c=C(a);this.bx(w+.2,h+.2,.5,x+s*(r-.16),y,z+c*(r-.16),DRK,0,a);this.pane(w,h,x+s*(r+.1),y,z+c*(r+.1),a);this.fine(()=>this.bx(w+.34,.07,.24,x+s*(r+.12),y-h/2-.12,z+c*(r+.12),GRY,0,a))}return this}

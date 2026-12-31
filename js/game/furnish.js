@@ -347,7 +347,7 @@ function result(m,id,done,short){
   const kw=done.reduce((n,q)=>n+POWER.uses(q.t),0),end=()=>{closeCard();lock()};
   let p=done.length?`${done.length} pieces`+(G.story&&!G.dev?` for ${words(done)}. Taking them back returns all of it.`:'.'):short?'There aren\'t enough materials for this yet.':'There\'s no space left for more.';
   if(done.length&&short)p+=` There wasn't enough for ${short} more.`;
-  if(G.story&&kw)p+=` Uses ${kw} kW.`;
+  if(G.story&&kw)p+=` Uses ${POWER.kw(kw)} kW.`;
   card(STYLES[id].n,p,done.length?[
     ['Keep it',end,'go'],
     ['Try another look',()=>{undo(done);seed++;closeCard();fill(m,id)}],

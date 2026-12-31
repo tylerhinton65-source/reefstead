@@ -22,8 +22,8 @@ const PACKS={
       'and small comforts like a jukebox, snack bars and movie posters'},
     near:75,say:'parts',sign:'Galleon',
     way:'When you like: there is more of that glow in the galleon'},
-  wreck:{l:'the sunken aircraft carrier',on:'the Cold Comfort',opens:['minnow','stop','geo','bar','gym','mwhale','barc','bar1','bar3','bar7','tread','dumb','pbag','reels','pwall'],
-    words:'the Minnow, a bigger and faster sub, monorail stations, geothermal plants, a bar, a gym, an old film projector, and the leaping whale statue',
+  wreck:{l:'the sunken aircraft carrier',on:'the Cold Comfort',opens:['minnow','stop','geo','heatbig','bar','gym','mwhale','barc','bar1','bar3','bar7','tread','dumb','pbag','reels','pwall'],
+    get words(){return'the Minnow, a bigger and faster sub, monorail stations, geothermal plants, '+(G.craft?'a large heater, ':'')+'a bar, a gym, an old film projector, and the leaping whale statue'},
     dear:'All ten artifacts have arrived. Two of our professors are no longer speaking to each other about it, so thank you.',near:115,say:'carrier',sign:'Star plate',
     lit:'One more thing. Your star plate is a chart, and it has a cross on it. Something very big lies there, far out on the sand. It is on your map now.',
     way:'When you like: the star plate points to something big'},
@@ -81,8 +81,8 @@ const count=l=>finds(l).filter(q=>q.got).length;
 const all=l=>finds(l).every(q=>q.got);
 const opened=l=>LOOT.made.has('pack-'+l);
 const MAIN=Object.keys(PACKS).filter(l=>!PACKS[l].side);
-// with the survival rules only the sun makes power at first. The turbine comes with the first pack (Tyler, Dec 29 2026)
-const packOf=id=>G.craft&&id=='turbine'?'galleon':G.tree==1&&!FIRST.includes(id)?undefined:Object.keys(PACKS).find(l=>PACKS[l].opens.includes(id))||
+// with the survival rules only the sun makes power at first. The turbine comes with the first pack (Tyler, Dec 29 2026), and so does the power pylon (Dec 30)
+const packOf=id=>G.craft&&(id=='turbine'||id=='pylon')?'galleon':G.tree==1&&!FIRST.includes(id)?undefined:Object.keys(PACKS).find(l=>PACKS[l].opens.includes(id))||
   (FUN(id)?'wreck':undefined); // something new for the fun rooms that nobody gave a place yet
 const ready=()=>tree()?Object.keys(PACKS).find(l=>all(l)&&!opened(l)):undefined;
 const bench=()=>GEAR.benchAt();
@@ -210,7 +210,7 @@ box.setAttribute('role','dialog');
 box.setAttribute('aria-label','Ancient tech');
 document.body.append(box);
 // what the workshop can make once a pack is open goes in front, only with the survival rules (gear.js, waits)
-const GEARED={galleon:'current turbines, which make power day and night, a holder for a second pony tank, ',wreck:'a thick wetsuit for icy water, '};
+const GEARED={galleon:'current turbines, which make power day and night, power pylons for far cables, a holder for a second pony tank, ',wreck:'a thick wetsuit for icy water, '};
 const wordsOf=l=>(G.craft&&GEARED[l]||'')+PACKS[l].words;
 let L=[]; // the packs that just opened
 function draw(){

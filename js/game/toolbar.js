@@ -3,11 +3,12 @@
    to begin with. A tool stays in your hand; a drink or a bite is used at once. B is always the builder.
    Taking the builder out opens the build list; pick a piece, aim, click to place. The builder stays out until you go back to the
    multitool, and cutting ore does that by itself. The dive scooter has the multitool on its nose, so it can stay out
-   while you cut; its key puts it away again. The seed pouch is a tool too (seeds.js).
-   TOOLBAR.held says what is out: 'multi', 'build', 'scoot', 'seeds', or 'none' for empty hands.
+   while you cut; its key puts it away again. Seeds need no tool: they lie in the inventory (seeds.js).
+   TOOLBAR.held says what is out: 'multi', 'build', 'scoot', or 'none' for empty hands; 'seeds' only for the film camera.
    The sandbox has no inventory, so its bar shows only the builder.
    A crate in the pod (KIT) is a head start on the first room and the turbine that powers it; the rest is gathered. It opens once, saved as `kit`. */
 const KIT={iron:15,sand:6,copper:8};
+const LOAVES=2; // bread in the crate, with the survival rules
 const TOOLBAR=(()=>{
 let held='multi',zap=0,used=false; // used: the player has found the builder
 
@@ -92,7 +93,6 @@ function pick(id){
   if(!D.on)diveIn();
   used=true;
   if((id=='scoot'||id=='none')&&held==id&&!out())id='multi'; // the same key again: back to the multitool
-  if(id=='seeds'&&(held==id&&!out()||!SEEDS.kind))PLANTER.open(null); // its key again: other seeds
   if(id!='build')return use(id);
   const was=held=='build';
   use(id);
@@ -233,8 +233,10 @@ function crate(){
   SEEDS.start();
   for(const k of RK)G.res[k]+=KIT[k];
   SOUND.store();
-  got(RK.map(k=>`+${KIT[k]} ${k}`).join('  ')+'  and a pouch of seeds');
-  if(!GEAR.has('builder'))say('Enough to start a base. Now make a builder at the workshop, a few steps away.');
+  // something to eat until the first harvest (Tyler, Dec 30 2026)
+  if(G.craft)FOOD.give('bread',LOAVES,true);
+  got(RK.map(k=>`+${KIT[k]} ${k}`).join('  ')+(G.craft?`  ${LOAVES} loaves of bread and seeds`:'  and a pouch of seeds'));
+  if(!GEAR.has('builder'))say('A good start. Now dive in and look around for more.');
   else say(coarse?'Enough to start a base. '+(SHIP.b?'Dive in':'Swim out')+' and tap Builder.':`Enough to start a base. ${SHIP.b?'Dive in':'Swim out'} and press ${builderKey()} for your builder.`);
   resHud();
   save()

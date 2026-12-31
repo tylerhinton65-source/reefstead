@@ -18,6 +18,13 @@ const OASES={}; // tools shared with sands.js
     }
   };
   for(const k in CORALKIT)learn('c_'+k,CORALKIT[k].g,CORALKIT[k].mat,coarse?null:CORALKIT[k].hi);
+  // the clam (js/haul.js), with smoother shells near you
+  const shellfish=hi=>{
+    const k=new Kit;
+    HAULKIT.clam(k,hi);
+    return k.geo()
+  };
+  learn('clam',shellfish(false),mRock,coarse?null:shellfish(true),{});
   const stone=f=>{const k=new Kit;f(k);return weld(k.geo())},hew=(...a)=>CLIFFS.hew(...a),RK=CLIFFS.ROCK;
   // a tall leaning stone
   learn('c_spire',stone(k=>{
@@ -178,7 +185,7 @@ const OASES={}; // tools shared with sands.js
       // the detailed model near you, in the same places and colours
       const near=new T.InstancedMesh(K.geoOf(fine),K.matOf(fine),a.length);
       near.instanceColor=im.instanceColor;
-      L.near=fine=='lumenfine'?40:/^(sea5|s_pad|s_urchin)$/.test(kd)?16:46; // small things only need their detail up close
+      L.near=fine=='lumenfine'?40:/^(sea5|s_pad|s_urchin|clam)$/.test(kd)?16:46; // small things only need their detail up close
       show({im:near,a,kd:fine,far:L.near,plot:1});
       near.castShadow=im.castShadow
     }

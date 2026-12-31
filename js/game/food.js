@@ -30,7 +30,7 @@ const CRAFT={
   orange:{f:.05,w:.08,txt:'A small snack. Two of them make a glass of juice.'},
   apple:{f:.06,w:.06,txt:'A small snack. Bake a pie, or press juice.'},
   corn:{f:.05,txt:'Only a bite. Grill it in a kitchen.'},
-  grapes:{f:.05,w:.04,txt:'They grow wild on the reef. A bite, not a meal.'},
+  grapes:{f:.05,w:.025,txt:'They grow wild on the reef. A bite, not a meal.'},
   wheat:{raw:1,txt:'For bread and pasta. Cook it in a kitchen.'},
   fish:{raw:1,txt:'Fresh from the sea. Grill it in a kitchen.'},
   bread:{f:.35,warm:.15,txt:'Baked in your own kitchen. Keeps well on a long trip.'},
@@ -40,7 +40,17 @@ const CRAFT={
   hotfish:{f:.55,warm:.4,txt:'Hot from the grill, with lemon.'},
   hotcorn:{f:.4,warm:.3,txt:'Hot, a little burnt, perfect.'},
   juiceo:{f:.05,w:.5,p:2,uses:{orange:2},how:'Press',cold:1,txt:'Freshly pressed. A big drink to take along.'},
-  juicea:{f:.05,w:.5,p:2,uses:{apple:2},how:'Press',cold:1,txt:'Sweet and cold. A big drink to take along.'}
+  juicea:{f:.05,w:.5,p:2,uses:{apple:2},how:'Press',cold:1,txt:'Sweet and cold. A big drink to take along.'},
+  // from seeds you find at the landmarks
+  lemon:{f:.02,w:.1,txt:'Very sour. Two of them make lemonade.'},
+  carrot:{f:.07,txt:'Crunchy. Makes a soup that keeps you warm.'},
+  lettuce:{f:.04,w:.05,txt:'For a salad, with a tomato.'},
+  berry:{f:.06,w:.05,txt:'Hard not to eat them all. Bake a tart.'},
+  gold:{f:.8,w:.3,warm:.8,p:4,txt:'It glows a little, and one is a whole meal.'},
+  soupc:{f:.5,w:.15,warm:.8,p:3,uses:{carrot:2},how:'Cook',txt:'Thick and hot. Nothing warms you better.'},
+  salad:{f:.5,w:.25,p:3,uses:{lettuce:1,tomato:1},how:'Make',txt:'Fresh and crisp. A meal and half a drink.'},
+  tart:{f:.6,warm:.4,p:4,uses:{berry:2,wheat:1},how:'Bake',txt:'Far too pretty to eat. For about a second.'},
+  lemonade:{f:.05,w:.7,p:2,uses:{lemon:2},how:'Press',cold:1,txt:'The biggest drink there is. Sour, sweet and cold.'}
 };
 const PLAIN=Object.fromEntries(Object.keys({...RULES,...CRAFT}).map(k=>[k,{...RULES[k]}]));
 let play=null; // which rules are in RULES now
@@ -54,11 +64,11 @@ function rules(){
   }
 }
 rules();
-const IDS=Object.keys(RULES),COOK=['bread','soup','pasta','pie','hotfish','hotcorn','juiceo','juicea'],{KINDS,BINS,COOKED}=FOODKIT;
+const IDS=Object.keys(RULES),COOK=['bread','soup','pasta','pie','soupc','salad','tart','hotfish','hotcorn','juiceo','juicea','lemonade'],{KINDS,BINS,COOKED}=FOODKIT;
 // what a plant in a bed gives you. No bed in a game grows anything else (NOW in farming.js)
-const GIVES={tomato:'tomato',corn:'corn',wheat:'wheat',orange:'orange',apple:'apple'};
-// what a kitchen makes in this game. Corn only shows if you have some
-const meals=()=>COOK.filter(k=>play?k!='hotcorn'||raw('corn')>0:PLAIN[k].uses);
+const GIVES={tomato:'tomato',corn:'corn',wheat:'wheat',orange:'orange',apple:'apple',lemon:'lemon',carrot:'carrot',berry:'berry',lettuce:'lettuce',gold:'gold'};
+// what a kitchen makes in this game. A dish shows once you have found the seeds for it, or have what goes in
+const meals=()=>COOK.filter(k=>play?Object.keys(RULES[k].uses).every(c=>raw(c)>0||SEEDS.knows(c)):PLAIN[k].uses);
 const worth=k=>RULES[k].p||1,name=(k,n=2)=>n==1?KINDS[k].one:KINDS[k].n.toLowerCase();
 const zero=()=>Object.fromEntries(IDS.map(k=>[k,0]));
 let bag=zero(),store=zero(),water=0,had=false,pan=null; // had: you have had a bottle before. pan: what is cooking
@@ -193,7 +203,7 @@ const best=()=>IDS.filter(k=>bag[k]&&!RULES[k].raw&&!RULES[k].cold).sort((a,b)=>
   return v(b)-v(a)
 })[0];
 const canEat=()=>S.food<=.84&&!!best();
-const canDrink=()=>S.water<=.9&&(water>0||bag.juiceo+bag.juicea>0);
+const canDrink=()=>S.water<=.9&&(water>0||bag.juiceo+bag.juicea+bag.lemonade>0);
 
 /* ---- water: E at a filter with power gives a drink and fills your bottles ---- */
 function fillUp(){
@@ -207,7 +217,7 @@ function fillUp(){
 /* ---- the food you see in the crates: the stores are shared, so all crates show the same ---- */
 const heaps=BINS.map(b=>{
   let g=null;
-  return{t:b.t,get geo(){
+  return{t:b.t,x:b.x,get geo(){
     if(!g){const h=FOODKIT.heap(b.t);g=h.geo;g.each=h.each}
     return g
   }}
@@ -224,7 +234,9 @@ let shown='';
 function stock(){
   if(!G.story)return;
   settle();
-  const n=heaps.map(h=>Math.min(FOODKIT.MOST,store[h.t]+COOK.reduce((a,k)=>a+(COOKED[k]==h.t?store[k]:0),0))),j=n.join();
+  const m=heaps.map(h=>Math.min(FOODKIT.MOST,store[h.t]+COOK.reduce((a,k)=>a+(COOKED[k]==h.t?store[k]:0),0)));
+  // of the foods that share a bin, the one there is most of
+  const n=m.map((v,i)=>heaps.some((h,j)=>j!=i&&h.x==heaps[i].x&&(m[j]>v||m[j]==v&&j<i))?0:v),j=n.join();
   if(j==shown)return;
   shown=j;
   heaps.forEach((h,i)=>h.geo.setDrawRange(0,n[i]*h.geo.each))

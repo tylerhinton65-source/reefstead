@@ -138,10 +138,22 @@ function limb(s,hold,look){
   let k=new Kit;
   ARMS.mk(k,{side:s,part:'trim',bare:q.skin,out:.0035+fat,...!q.skin&&{suit:q.suit,trim:q.line,glove:q.glove}});
   put(k,own);
-  // the strap of the wrist computer
-  if(s<0)own.add(HANDKIT.sleeve({pts:P,from:.082,to:.12,rings:10,round:40,
-    wide:(t,a)=>thick(t)+fat+(q.thick?.004:q.skin?.0035:.002)+.0022*Math.sin((t-.082)/.038*PI)**.35,
-    tint:(c,t)=>c.set('#1c272c').multiplyScalar(Math.abs(t-.101)<.004?2.6:1.5)}));
+  // the strap of the wrist computer: thick rubber with square edges, a rim along both sides and grooves across (Tyler, Dec 31 2026: "a little 2d")
+  if(s<0){
+    const A0=.078,A1=.124,under=q.thick?.001:-.0012,edge=t=>Math.min(1,Math.min(t-A0,A1-t)/.0028),mid=t=>Math.abs(t-(A0+A1)/2)/(A1-A0)*2;
+    const groove=a=>Math.pow(Math.abs(Math.cos(a*8)),14);
+    own.add(HANDKIT.sleeve({pts:P,from:A0,to:A1,rings:36,round:112,
+      wide:(t,a)=>{
+        const e=HANDKIT.ss(0,1,edge(t)),m=mid(t),in1=1-HANDKIT.ss(.56,.64,m);
+        return thick(t)+fat+under+e*(.0082-.0016*in1-.0022*in1*groove(a))
+      },
+      tint:(c,t,a)=>{
+        const m=mid(t);
+        c.set('#26343b').multiplyScalar(1.6);
+        if(m<.6)c.multiplyScalar(.72-.34*groove(a));
+        if(m>.9)c.multiplyScalar(.6)
+      }}))
+  }
   if(hold=='bar'){
     k=new Kit;
     k.cap(.0165,.112,s*.283,.078,-.155,'#161d20',0,0,0,PI/2);
@@ -197,11 +209,11 @@ const turned=new T.Quaternion;
 /* One breaststroke. When, where the wrist is (out, up, forward), how the forearm turns, how the hand turns on it
    (out, down, rolled so the palm faces out), and how curled the fingers are. */
 const STROKE=[
-  [0,.138,.17,.24,-.12,.02,0,.06,-.3,.1,.05], // stretched right out ahead, gliding
-  [.12,.145,.175,.25,-.1,.02,.05,.08,-.28,.14,.04],
-  [.27,.27,.175,.19,.1,.01,.25,.2,-.22,.3,.09], // palms turn out and catch the water
-  [.47,.58,.14,-.01,.38,.02,.35,.2,-.1,.25,.16], // sweep wide
-  [.63,.47,.05,-.24,.14,.05,.1,-.08,.2,.05,.26], // elbows bend, pull back
+  [0,.15,.17,.24,-.1,.02,.03,.06,-.3,.12,.05], // stretched right out ahead, gliding
+  [.1,.18,.175,.25,-.04,.02,.1,.1,-.28,.2,.04],
+  [.24,.38,.175,.19,.2,.01,.36,.2,-.22,.38,.08], // palms turn out and push the water aside (Tyler, Dec 31 2026: "a little more outward")
+  [.46,.72,.14,-.01,.5,.02,.45,.2,-.1,.32,.14], // sweep wide
+  [.63,.56,.05,-.24,.2,.05,.14,-.08,.2,.08,.26], // elbows bend, pull back
   [.77,.21,.045,-.26,-.22,-.02,-.05,-.1,-.02,-.08,.3], // hands come together under the chin
   [.89,.145,.12,.02,-.18,0,0,0,-.22,.05,.15] // and shoot forward again
 ];
@@ -218,7 +230,7 @@ function stroke(u,o){
     o[j-1]=a*(2*x3-3*x2+1)+ma*d*(x3-2*x2+x)+b*(3*x2-2*x3)+mb*d*(x3-x2)
   }
 }
-function place(a,t,u,narrow){
+function place(a,t,u,narrow,lone){
   const o=pose,s=a.s,w=t*1.25+(s<0?.5:0);
   stroke(u,o);
   for(let j=0;j<10;j++)o[j]=mix(REST[j],o[j],go);
@@ -227,7 +239,11 @@ function place(a,t,u,narrow){
   o[1]+=idle*.012*Math.cos(w*.8);
   o[2]+=idle*.012*Math.cos(w);
   o[8]+=idle*.16*Math.cos(w);
+  if(lone)lonely(u,o);
   if(narrow)o[2]-=Math.max(0,o[2]+.05)*.6; // a tall screen sees more of the arm, so it reaches less far
+  const down=1-HANDKIT.ss(0,1,shown);
+  o[1]-=down*.5;
+  o[2]-=down*.25;
   a.g.position.set(s*(narrow?o[0]*.62+.05:o[0]),o[1],o[2]);
   a.g.rotation.set(o[4],o[3]*s,o[5]*s,'YXZ');
   a.h.rotation.set(o[7],o[6]*s,o[8]*s,'YXZ');
@@ -237,10 +253,27 @@ const grip=new T.Group; // the multitool hangs here
 grip.position.set(-.285,.078,.055);
 right.m.add(grip);
 let ph=0,go=0; // ph counts strokes, go is 0 at rest and 1 swimming
+/* The free arms are only there while you swim (Tyler, Dec 31 2026: "it can probably stay invisible unless youre swimming"). shown goes from
+   0, below the picture, to 1. Jumping in, sinking and drifting are not swimming: one arm held out ahead looked like a salute */
+let shown=0,wet=0;
+/* Beside a tool the other arm only paddles low, elbow bent and the hand across in front of you. Never let one arm reach straight ahead */
+function lonely(u,o){
+  const a=u*PI*2,x=Math.sin(a),y=Math.cos(a);
+  o[0]=.33+.1*x;
+  o[1]=.0+.025*y;
+  o[2]=-.17+.06*y;
+  o[3]=-.62+.2*x;
+  o[4]=.06;
+  o[5]=.05;
+  o[6]=-.12+.22*y;
+  o[7]=.04;
+  o[8]=.15+.2*y;
+  o[9]=.18+.08*x
+}
 function step(dt,t,sp,narrow){
   dress();
   // the builder takes both hands off the scooter, and can be out indoors too
-  const build=TOOLBAR.out()||TOOLBAR.held=='seeds',own=scooterOut(),busy=beam.m.visible,on=D.on&&!ride&&!D.in&&(!D.dry||build)&&!D.sub;
+  const build=TOOLBAR.out()||TOOLBAR.held=='seeds',own=scooterOut(),busy=beam.m.visible,on=D.on&&!ride&&!D.in&&(!D.dry||build)&&!D.sub&&!NAP.on;
   scoot.visible=on&&own;
   if(scoot.visible){
     // placed here, so it is never drawn before it is in your hands: right on your eyes it looked like a diving mask
@@ -249,16 +282,23 @@ function step(dt,t,sp,narrow){
     scoot.rotation.set(.1-D.ly*.5,-D.lx*.7,-D.lx*.5)
   }
   root.visible=on&&!own;
-  if(!root.visible)return;
+  if(!root.visible){
+    if(!D.on||D.in||D.sub||ride)wet=shown=go=0; // out of the water: the next dive starts with your arms down
+    return
+  }
   const empty=G.story&&!build&&TOOLBAR.held=='none';
   right.g.visible=!empty;
-  bare.g.visible=empty;
   // backing up is not a full stroke
   const ahead=D.v.z*Math.cos(D.yaw)+D.v.x*Math.sin(D.yaw)<.6;
   if(go<.03)ph=.77; // the first stroke starts by reaching out
-  go=mix(go,clamp(sp/3,0,1)*(ahead?1:.3),Math.min(1,dt*3));
+  wet+=dt;
+  const swims=wet>1.1&&!D.dry&&!build&&sp>.7&&!!(D.paddle||SHOTS.on);
+  go=mix(go,swims?clamp(sp/3,0,1)*(ahead?1:.3):0,Math.min(1,dt*3));
+  shown=clamp(shown+(swims?dt*2.2:-dt*1.6),0,1);
+  left.g.visible=shown>.01;
+  bare.g.visible=empty&&shown>.01;
   ph+=dt*(.2+.27*clamp(sp/4,0,1.25));
-  const c=place(left,t,ph,narrow),cb=empty?place(bare,t,ph-.015,narrow):0,ease=(1-go)*.07*Math.sin(t*1.1);
+  const c=place(left,t,ph,narrow,!empty),cb=empty?place(bare,t,ph-.015,narrow):0,ease=(1-go)*.07*Math.sin(t*1.1);
   if(kit)[[left,c],[bare,cb]].forEach(([a,c],i)=>{
     kit[i].hand.blend('swim','fist',(c+ease)*.32);
     kit[i].hand.place(HERE,turned.setFromEuler(a.h.rotation).multiply(FLIP),FLIP)
@@ -273,5 +313,7 @@ function step(dt,t,sp,narrow){
   // indoors: smaller and closer looks the same, and stays out of the walls
   if(D.dry){root.scale.multiplyScalar(.4);root.position.multiplyScalar(.4)}
 }
-return{step,grip,root,get holds(){return!!kit},wear(n){want=n},at(u){ph=u;go=1}}
+return{step,grip,root,get holds(){return!!kit},
+  /* for tests: is a free arm in the picture, and how far ahead its wrist is */
+  get free(){return root.visible&&left.g.visible},get ahead(){return left.g.position.z},wear(n){want=n},at(u){ph=u;go=shown=1;wet=9;D.paddle=1}}
 })();

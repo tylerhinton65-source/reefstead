@@ -72,15 +72,13 @@ new ResizeObserver(()=>{
   });
   addEventListener('load',()=>{seen.observe($('dock'));seen.observe($('ltoast'))})
 }
-let hudT=0,airS=1,packKey='',nearT=0;
-/* The second panel: the base you are at or the sub you are in, and your supplies. The supplies also show while you build, before there is
-   a base, and for a few seconds when you pick something up (got() in survival.js) */
-function nearby(dt){
-  nearT-=dt;
-  const at=!$('pwr').hidden||D.in||D.menu||!!bp||!!hold||!base.m.length&&!D.sub||nearT>0;
-  if($('pRes').hidden==at)$('pRes').hidden=!at;
-  const none=!at&&$('pwr').hidden&&$('kit').hidden;
-  if($('near').hidden!=none)$('near').hidden=none
+let hudT=0,airS=1,packKey='';
+/* The second panel: the base you are at or the sub you are in, and your supplies. The supplies are always there
+   (Tyler, Dec 30 2026: "maybe that should stay up full time"): with their names at a base, while you build and before there is a base,
+   and otherwise as one slim line of stones and numbers */
+function nearby(){
+  const at=!$('pwr').hidden||D.in||D.menu||!!bp||!!hold||!base.m.length&&!D.sub;
+  if($('near').classList.contains('slim')==at)$('near').classList.toggle('slim',!at)
 }
 function homeOf(p){
   let d=1e9,b=null;
@@ -101,10 +99,10 @@ function hudDraw(dt,t){
     airS=mix(airS,a/mx,.25);
     $('pAir').textContent=clock(a);
     TANK.s.className='air'+(bad?' bad':lo?' warn':'');
-    const nt=inn?(UNDER.air?'Cave air':(SURFACE.air||BELOW.air)&&!D.sub?'Fresh air':D.dry&&!D.in&&SUPPORT.fill(p)<1?'No fresh air yet':'Breathing cabin air'):d<1?'Refilling':bad?'Head for air now':lo?a<nd+6?'Time to turn back':'Air is getting low':`Air is ${nd<60?Math.ceil(nd)+' s':clock(nd)} away`;
+    const nt=inn?(UNDER.air?'Cave air':(SURFACE.air||BELOW.air)&&!D.sub?'Fresh air':D.dry&&!D.in&&!SUPPORT.fresh(p)?a<mx-.5?'Filling slowly':'Stale air':'Breathing cabin air'):d<1?'Refilling':bad?'Head for air now':lo?a<nd+6?'Time to turn back':'Air is getting low':`Air is ${nd<60?Math.ceil(nd)+' s':clock(nd)} away`;
     if($('pNote').textContent!=nt)$('pNote').textContent=nt;
     dial(TANK.s,airS);
-    nearby(.045);
+    nearby();
     TANK.home.hidden=!(nd>1&&!inn);
     TANK.home.style.setProperty('--home',Math.min(1,nd/mx).toFixed(3));
     const k=RK.map(k=>G.res[k]).join()+HAUL.row().join()+GEAR.row().join()+base.food+G.dev;
@@ -150,10 +148,21 @@ function hudDraw(dt,t){
   for(const b of WARM.marks())marks.push([b.x,b.z,'#ffb14d',toFeet(Math.hypot(b.x-p.x,b.z-p.z)),0]);
   const sig=CHART.next();
   if(sig)marks.unshift([sig.x,sig.z,'#d9a6ff',toFeet(Math.hypot(sig.x-p.x,sig.z-p.z)),2]); // 2: stays on the strip, like home. First, so its distance is never left out
-  const used=[];
+  const wp=WAYPOINTS.lead();
+  for(const q of WAYPOINTS.L){
+    const d=Math.hypot(q.x-p.x,q.z-p.z),m=[q.x,q.z,WAYPOINTS.COL,toFeet(d),q==wp?2:0];
+    if(q==wp)marks.unshift(m);else if(d>12)marks.push(m)
+  }
+  const used=[],ends=[];
   for(const[a,b,c,l,hm]of marks){
-    const[q,f]=X(Math.atan2(a-p.x,-(b-p.z))*180/PI),qx=clamp(q,8,w-8);
+    const[q,f]=X(Math.atan2(a-p.x,-(b-p.z))*180/PI);
+    let qx=clamp(q,8,w-8);
     if(!hm&&f>1)continue;
+    // marks that wait at the same end of the strip stand side by side
+    if(hm&&qx!=q){
+      while(ends.some(u=>Math.abs(u-qx)<13))qx+=q<w/2?14:-14;
+      ends.push(qx)
+    }
     x.globalAlpha=hm?1:fade(f);
     x.fillStyle=c;
     x.beginPath();
