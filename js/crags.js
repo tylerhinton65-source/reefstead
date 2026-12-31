@@ -41,7 +41,7 @@ const add=(id,o)=>L[id]={id,st:.55,paint:'reef',...o};
 
 /* ---- the home reef ---- */
 // three towers with a hollow crown between them, joined high up by two bridges
-add('towers',{r:25,box:[[-25,-3,-24],[25,41,24]],f(x,y,z){
+add('towers',{r:25,fine:.68,box:[[-25,-3,-24],[25,41,24]],f(x,y,z){
   let d=pillar(x+9,y,z-5,36,6.2,1,2);
   d=min(d,pillar(x-10,y,z-7,27,5.6,2.4,-1.5));
   d=min(d,pillar(x-1,y,z+12,21,6.6,4.1,1));
@@ -54,7 +54,7 @@ add('towers',{r:25,box:[[-25,-3,-24],[25,41,24]],f(x,y,z){
   return smax(d,-(hyp(x+9.5,y-13.5,(z-5)*.12)-2.6),1.2)
 }});
 // a green hill that is hollow: three ways in, and a roof with holes where the sun falls through
-add('cave',{r:22,lush:.36,box:[[-23,-3,-22],[23,19,22]],hollow:[0,3.5,0,12.5,8.6,11.5],f(x,y,z){
+add('cave',{r:22,fine:.62,lush:.36,box:[[-23,-3,-22],[23,19,22]],hollow:[0,3.5,0,12.5,8.6,11.5],f(x,y,z){
   let d=egg(x,y+1,z,19,15.5,18);
   d=smin(d,egg(x-13,y,z+9,8,8,7),5);
   d=smin(d,egg(x+14,y,z-8,7,10,7),5);
@@ -82,7 +82,7 @@ const plate=(x,z)=>{
 };
 // the heights of the closed eyelids and of the mouth, along the head
 const LIFT=2,lid=z=>6.7+.13*(z-25)*(z-25),gape=z=>4.75+.03*(z-25.5)*(z-25.5);
-add('turtle',{r:29,kind:20,fine:.42,lush:.16,box:[[-27,-3,-24],[27,17,33]],hollow:[0,1,-1,8.6,8,11],free:(x,y,z)=>y>5&&z<9&&plate(x,z+2)[0]>.2,
+add('turtle',{r:29,kind:20,fine:.47,lush:.16,box:[[-27,-3,-24],[27,17,33]],hollow:[0,1,-1,8.6,8,11],free:(x,y,z)=>y>5&&z<9&&plate(x,z+2)[0]>.2,
   // stone plates in two warm tones, green in the grooves
   tint(x,y,z,c){
     if(z>13.5||y<4.4){
@@ -135,7 +135,7 @@ add('turtle',{r:29,kind:20,fine:.42,lush:.16,box:[[-27,-3,-24],[27,17,33]],hollo
 }});
 // two long walls with a lane of sand between them, and stone bridges over it
 const lane=z=>7*S(z*.075)+2*S(z*.19+1);
-add('canyon',{r:36,box:[[-24,-3,-36],[24,22,36]],f(x,y,z){
+add('canyon',{r:36,fine:.66,box:[[-24,-3,-36],[24,22,36]],f(x,y,z){
   const e=ss(36,24,abs(z)),v=x-lane(z),a=abs(v),left=v<0,top=(left?15:12)*(.62+.38*S(z*.13+(left?0:2)))*e+3*n3(z*.12,left?1:5,2)-(1-e)*4;
   const w=9.6+1.4*S(z*.21+(left?3:0)); // the middle of the wall
   // walls lean over the lane at the top
@@ -207,7 +207,8 @@ function mesh(id,st){
       X+=(q&1)+((d&1)-(q&1))*t;Y+=(q>>1&1)+((d>>1&1)-(q>>1&1))*t;Z+=(q>>2&1)+((d>>2&1)-(q>>2&1))*t;w++
     }
     const x=a[0]+(i+X/w)*st,y=a[1]+(j+Y/w)*st,z=a[2]+(k+Z/w)*st;
-    let gx=f(x+e,y,z)-f(x-e,y,z),gy=f(x,y+e,z)-f(x,y-e,z),gz=f(x,y,z+e)-f(x,y,z-e);
+    const f0=f(x,y,z);
+    let gx=f(x+e,y,z)-f0,gy=f(x,y+e,z)-f0,gz=f(x,y,z+e)-f0;
     const l=hyp(gx,gy,gz)||1;
     gx/=l;gy/=l;gz/=l;
     id2[at(i,j,k)]=p.length/3;

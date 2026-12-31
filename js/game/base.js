@@ -961,9 +961,10 @@ function fitStruct(t,i,k,l,r,skip,up=0,wait=false){
   if(f.bad)return f;
   const no=MONO.clash(t,L,l,f.y0,r,skip)||QUAY.clash(t,l,f.y0,r,i,k,skip);
   if(no)return{bad:no};
-  const Y=f.y0+l*LV;
+  const Y=f.y0+l*LV,upTo=SKYP(t)&&!DOME(t)?SKY.tall(t):DOME(t)?DOME(t).high:RAMP(t)?8:t=='grand'?18:PIECES[t].high||3.9;
   for(const[a,b]of L){
-    const x=a*CE,z=b*CE;
+    const x=a*CE,z=b*CE,rock=CRAG.clash(x,z,2.6,Y,Y+upTo);
+    if(rock)return{bad:rock};
     for(const q of base.it)if(q.out&&!(skip&&onRoof(q,skip))&&q.y>Y-2.5&&q.y<Y+(RAMP(t)?7:3.5)&&offCell(x,z,q.x,q.z)<Math.min(ITEMS[q.t].w,ITEMS[q.t].d)/2)return{bad:`The ${ITEMS[q.t].n.toLowerCase()} is in the way`};
     for(const c of city.l)for(const q of c.pts)if(Math.abs(q.x-x)<3.6&&Math.abs(q.z-z)<3.6&&q.y>Y-1&&q.y<Y+(DOME(t)?DOME(t).high+1:RAMP(t)?9:t=='grand'?18:(PIECES[t].high||4)+1))return{bad:'A monorail track runs through here'};
     if(!D.dry&&Math.abs(D.p.x-x)<3.1&&Math.abs(D.p.z-z)<3.1&&D.p.y>Y-1&&D.p.y<Y+(RAMP(t)?8:t=='grand'?18:(PIECES[t].high||3.6)+.8))back='Back up a little'

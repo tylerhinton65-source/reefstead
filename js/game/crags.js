@@ -1,7 +1,7 @@
 /* ---------- The big rocks round the start and the stone forest of the Tall Kelp ----------
    Tyler, Dec 30 2026: the first minutes need "some serious WOW factor", hills, caves, big rocks, coral gardens; and the kelp zone was
    "very flat". The ground itself keeps its shape, because saved bases stand on it: these are rocks set down on it (shapes in
-   js/crags.js). A base that stands where one would be keeps its place, and that rock stays away (spot.off).
+   js/crags.js). A base that stands where one would be keeps its place, and that rock stays away (spot.off, see fit).
    HOME is the list of fixed ones. In the Tall Kelp the pillars come with their 40 m square (dress), like everything else there. */
 const CRAG=(()=>{
 const S=Math.sin,C=Math.cos,TAU=Math.PI*2,{CELL,hs:h0}=WILDS.kit;
@@ -16,10 +16,31 @@ const HOME=[
   return{id,o,x,z,y:Math.max(y,H(x,z)-1.6)-deep,r,s,R:o.r*s,c:C(r),n:S(r),off:false}
 });
 // how far a spot is from the stone of q, in metres
+const memo=new Map; // the pillars of each square of the Tall Kelp
 const far=(q,x,y,z)=>{
   const dx=(x-q.x)/q.s,dz=(z-q.z)/q.s;
   return q.o.f(dx*q.c-dz*q.n,(y-q.y)/q.s,dx*q.n+dz*q.c)*q.s
 };
+/* What you built was there first. A rock that a room, a building or a track runs into stays away. fit(true) when a game is loaded
+   looks at all of them afresh. While you play nothing can be built into one (clash), so after that they only ever go, never come back */
+let turned=0; // goes up when one comes or goes
+function taken(q){
+  const hit=(x,z,r,a,b)=>{
+    if(Math.hypot(x-q.x,z-q.z)>q.R+r)return false;
+    for(let y=a;y<=b+.01;y+=Math.min(2.5,Math.max(.8,(b-a)/3)))if(far(q,x,y,z)<r)return true;
+    return false
+  };
+  return feetL.some(b=>hit(b.x,b.z,b.r,b.y,b.y+b.h))||city.b.some(b=>!b.m&&!TYPES[b.t].own&&hit(b.x,b.z,TYPES[b.t].r,b.y,b.y+Math.min(40,TYPES[b.t].h||6)))
+    ||city.l.some(l=>l.pts.some(p=>hit(p.x,p.z,1.5,p.y,p.y+3)))||!!CAMP.b&&hit(CAMP.b.x,CAMP.b.z,4,H(CAMP.b.x,CAMP.b.z),H(CAMP.b.x,CAMP.b.z)+3)
+}
+function fit(afresh){
+  let n=0;
+  for(const q of[...HOME,...[...memo.values()].flat()]){
+    const off=!afresh&&q.off||taken(q);
+    if(off!=q.off){q.off=off;n++}
+  }
+  if(n)turned++
+}
 const near=(x,z,more=0)=>HOME.filter(q=>!q.off&&Math.abs(q.x-x)<q.R+more&&Math.abs(q.z-z)<q.R+more&&Math.hypot(q.x-x,q.z-z)<q.R+more);
 /* ---- the models ---- */
 const geo=(m,kind=CLIFFS.ROCK)=>{
@@ -136,9 +157,11 @@ for(const d of decor)for(const p of d.L){
 // no grass in the rock, nor in its caves
 {
   const was=PLACES.bare,memo=new Map;
+  let turf=0;
   PLACES.bare=(x,z)=>{
     const L=near(x,z);
     if(!L.length)return was(x,z);
+    if(turf!=turned){memo.clear();turf=turned}
     const k=Math.round(x*2)*4096+Math.round(z*2);
     let v=memo.get(k);
     if(v==null){
@@ -162,7 +185,7 @@ if(1)for(const i of WK5){
 const TREES=WK5.map(i=>{const L=[];return()=>{if(!L.length)grow('k'+i,KELP,1.15,(k,m,c)=>L.push([k,m,c]));return L}});
 // the plain fans will do here: there are hundreds of them, and the fine one has six times the triangles
 KELP.forEach(([K],k)=>OASES.learn('crag_g'+k,K.g,K.mat,k&&K.hi||null,{}));
-const memo=new Map,hs=(i,j,k)=>h0(i+4100,j+4100,k+31000);
+const hs=(i,j,k)=>h0(i+4100,j+4100,k+31000);
 const isKelp=(x,z)=>WILDS.regionAt(x,z)?.id=='kelp';
 const plot=WILDS.plot;
 // the pillars of square i,j
@@ -181,7 +204,8 @@ function forest(i,j){
     let y=1e9;
     for(let a=0;a<8;a++)y=Math.min(y,H(x+S(a*TAU/8)*R*.6,z+C(a*TAU/8)*R*.6));
     const r=hs(i,j,t*5+5)*TAU;
-    L.push({id:'k'+k,k:k-1,o:CRAGS.L['k'+k],x,z,y:y-.8,r,s,R:CRAGS.L['k'+k].r*s,c:C(r),n:S(r),off:false})
+    L.push({id:'k'+k,k:k-1,o:CRAGS.L['k'+k],x,z,y:y-.8,r,s,R:CRAGS.L['k'+k].r*s,c:C(r),n:S(r),off:false});
+    L.at(-1).off=taken(L.at(-1))
   }
   return L
 }
@@ -193,12 +217,12 @@ WILDS.dress=c=>{
   let sd=0;
   const rn=()=>hs(c.i*7+sd++,c.j*5+3,60),G={},M=new T.Matrix4;
   for(const q of L){
-    const e={x:q.x,y:q.y,z:q.z,s:q.s,r:q.r,b:q.R*.5,c:'#ffffff',set gone(v){q.off=v}};
+    const e={x:q.x,y:q.y,z:q.z,s:q.s,r:q.r,b:q.R*.5,c:'#ffffff',free:1,get hid(){return q.off}}; // free: fit decides, not the plants
     (G['crag_'+q.id]||=[]).push(e);
     place.compose(at.set(q.x,q.y,q.z),q1.setFromAxisAngle(UP,q.r),sc.setScalar(q.s));
     for(const[k,m,col]of TREES[q.k]()){
       M.multiplyMatrices(place,m).decompose(at,q1,sc);
-      (G['crag_g'+k]||=[]).push({x:at.x,y:at.y,z:at.z,s:sc.x,r:0,q:q1.clone(),b:.3,c:col})
+      (G['crag_g'+k]||=[]).push({x:at.x,y:at.y,z:at.z,s:sc.x,r:0,q:q1.clone(),b:.3,c:col,free:1,get hid(){return q.off}})
     }
   }
   OASES.plant(c,G,rn)
@@ -235,6 +259,8 @@ WILDS.settle=(c,G,small)=>{
   }
   if(!K.length)delete G.gkelp
 };
+// no ore under a pillar
+WILDS.stony=(x,z)=>all(x,z,2).some(q=>far(q,x,H(x,z)+.4,z)<1.2);
 // some of the schools of the home reef live round them
 ['towers','turtle','cave','canyon'].forEach((id,i)=>{
   const q=HOME.find(q=>q.id==id),s=schools[i*2+1];
@@ -267,6 +293,27 @@ for(const q of HOME){
   q.ray.position.set(q.x,q.y,q.z);q.ray.rotation.y=q.r;q.ray.scale.setScalar(q.s);q.ray.renderOrder=3;
   scene.add(q.ray)
 }
+// what you gather on the home reef lay here before the rocks: it moves to the nearest free sand
+const out=(o,m)=>{
+  const free=(x,z)=>near(x,z,m).every(q=>far(q,x,H(x,z)+.4,z)>m&&far(q,x,H(x,z)+3,z)>.4);
+  if(free(o.x,o.z))return false;
+  for(let r=1;r<40;r+=1)for(let i=0;i<16;i++){
+    const x=o.x+S(i*TAU/16+r)*r,z=o.z+C(i*TAU/16+r)*r,y=H(x,z);
+    if(!free(x,z)||Math.abs(H(x+1,z)-y)+Math.abs(H(x,z+1)-y)>1.3||ores.L.some(e=>e!=o&&Math.hypot(e.x-x,e.z-z)<3)||DEPOSITS.at(x,z,2))continue;
+    o.x=x;o.z=z;o.y=y;
+    return true
+  }
+  return false
+};
+{
+  let n=0;
+  for(const o of ores.L)if(!o.wild&&out(o,1.3))n++;
+  if(n)for(const k of RK){
+    const{N,h}=ores.S[k],p=h.geometry.attributes.position;
+    N.forEach((o,i)=>p.setXYZ(i,o.x,o.y+.7*o.s,o.z));
+    p.needsUpdate=true
+  }
+}
 /* ---- solid ---- */
 const all=(x,z,more=0)=>{
   const L=near(x,z,more);
@@ -292,5 +339,37 @@ function step(){
     if(q.ray)q.ray.visible=!q.off&&d<12&&day>.1
   }
 }
-return{HOME,solid,push,step,forest,far}
+/* ---- for whatever is built or finds its way between them ---- */
+// a round thing of radius r from height a to b: why it can't stand here, or ''
+function clash(x,z,r,a,b){
+  for(const q of all(x,z,r+1))for(let y=a;y<=b+.01;y+=Math.max(.8,Math.min(2.5,(b-a)/3)))if(far(q,x,y,z)<r+.5)return'A big rock is in the way';
+  return''
+}
+// each shape as columns of STEP metres: [x, z, lowest stone, highest stone]
+const STEP=5,cols={},stand=id=>cols[id]||=(()=>{
+  const o=CRAGS.L[id],[a,b]=o.box,L=[];
+  for(let x=a[0]+STEP/2;x<b[0];x+=STEP)for(let z=a[2]+STEP/2;z<b[2];z+=STEP){
+    let lo=99,hi=-99;
+    for(let y=.5;y<b[1];y+=1.5)if(o.f(x,y,z)<STEP*.45){lo=Math.min(lo,y);hi=y}
+    if(hi>-99)L.push([x,z,lo-1.5,hi+1.5])
+  }
+  return L
+})();
+// the same out in the sea, for one rock
+const posts=q=>q.posts||=stand(q.id).map(([x,z,a,b])=>[q.x+(x*q.c+z*q.n)*q.s,q.z+(z*q.c-x*q.n)*q.s,STEP*.6*q.s,q.y+a*q.s,q.y+b*q.s]);
+// how high the stone reaches within w metres of here
+const top=(x,z,w=0)=>{
+  let y=-999;
+  for(const q of all(x,z,w))for(const p of posts(q))if(Math.hypot(p[0]-x,p[1]-z)<p[2]+w)y=Math.max(y,p[4]);
+  return y
+};
+// room for a monorail track, which runs well above the sand
+let blind=false; // no other way round: the track goes first, and fit takes the rock away
+const lane=(x,z)=>{
+  if(blind)return true;
+  const L=all(x,z,3),g=L.length?H(x,z):0;
+  return!L.some(q=>[2,6,10,14].some(h=>far(q,x,g+h,z)<3))
+};
+const through=f=>{blind=true;try{return f()}finally{blind=false}};
+return{spare:[mRay],HOME,solid,push,step,forest,far,fit,clash,posts,top,lane,through,all,get blind(){return blind}}
 })();

@@ -20,7 +20,7 @@ const dump=()=>({
 function save(){if(!menuUp)SAVES.write()}
 /* Older saves were made when hills stood round the home reef. Rooms keep their height and get longer legs, buildings find the ground
    by themselves, and this brings down what stood on the sand. */
-function settleItems(){
+function settleItems(before){
   const top=(q,h)=>{
     const I=ITEMS[q.t],C=Math.abs(Math.cos(q.r)),S=Math.abs(Math.sin(q.r)),w=(C*I.w+S*I.d)/2,d=(S*I.w+C*I.d)/2;
     let a=-1e9;
@@ -29,7 +29,7 @@ function settleItems(){
   };
   for(const q of base.it){
     if(q.out!=1||q.link||fm.get(Math.round(q.x/CE)+','+Math.round(q.z/CE)))continue; // what is on a foundation stays there
-    q.y+=top(q,H)-top(q,groundBefore);
+    q.y+=top(q,H)-top(q,before);
     q.g.position.y=q.y
   }
 }
@@ -80,7 +80,8 @@ function load(s){
   ores.L.forEach(o=>o.hp=fullOf(o));
   while(city.b.length)dropB(city.b[0]);
   loadBase(s.base,s.dm==1);
-  if(!(s.wl&&s.wl.low))settleItems();
+  // low: 1 without the hills round home, 2 with the gorge in the Tall Kelp too
+  if(!(s.wl?.low>1))settleItems(s.wl?.low?groundFlat:groundBefore);
   PLACES.load(s.pl||{seen:[],got:[]});
   WILDS.load(s.wl);
   VEIL.load(s);
@@ -92,6 +93,7 @@ function load(s){
   const B=s.b.map(a=>TYPES[a[0]]?addB(...a,false):null);
   MONO.adopt(B);
   QUAY.adopt(B);
+  CRAG.fit(true); // before the tracks, which go round the rocks
   s.l.forEach(([i,j],n)=>{
     const q=s.mono&&s.mono.l&&s.mono.l[n]||[];
     if(B[i]&&B[j])addL(B[i],B[j],q[0],q[1])
