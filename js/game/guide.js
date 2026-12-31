@@ -263,7 +263,7 @@ const STEPS=[
     tip:()=>hint('mine',`${aGen()[0].toUpperCase()+aGen().slice(1)} beside it makes it faster`)},
   {id:'mine2',in:8,want:'mine',done:()=>mines().length>1||!ore(),wait:480,
     say:()=>{const o=ore();return make('mine',`Build a mine on the ${o.k} deposit`+LEAKS.way(o.x,o.z))},
-    tip:()=>hint('mine','Then you can stop cutting ore')},
+    tip:()=>hint('mine','Then you can stop gathering by hand')},
 
   // then a bigger base, still on your own (Tyler, Dec 28 2026: "build mines, build base more, get colonists, get onto the carrier").
   // Only things that are open without any pack
