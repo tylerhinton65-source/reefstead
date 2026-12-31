@@ -237,7 +237,7 @@ function gather(dt){
       let n=best.hp<=0?1+(NEEDS.has('claw')?1:0)+LOOT.n.lump:1;
       if(far)n=CARRY.take('glass',n);
       else G.res[best.k]+=n;
-      GUIDE.note('cut',n);
+      GUIDE.note('cut',n,best.k);
       VOICE.dug(best.k,n);
       const m=bits[best.k].find(m=>m.userData.t>=1)||bits[best.k][0];
       m.position.copy(vb);
@@ -276,8 +276,9 @@ function survive(dt){
     full=SURFACE.air||WILDS.air||CAMP.near(p,AIRBY)||PAINTED.air||NOOKS.air||UNDER.air||BELOW.air||inS()||D.in||ride||city.b.some(b=>givesAir(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+AIRBY&&p.y<b.y+TYPES[b.t].h+AIRBY),
     near=full||D.dry||nearBase(p,AIRBY);
   if(near){
-    // a base without power, or without an oxygen generator, keeps you safe but only fills half your first tank. A bigger one always adds its share
-    G.air=Math.min(mx,Math.max(G.air,Math.min(full?mx:mx-GEAR.firstAir()*(1-SUPPORT.fill(p)),G.air+dt*60)));
+    // seconds of air for each second. Twice as fast up in the open air (Tyler, Dec 31 2026). A base without power, or without an oxygen
+    // generator, fills all of it too, only slower: it used to stop half way, and Tyler thought it was broken
+    G.air=Math.min(mx,G.air+dt*(SURFACE.air?120:full||SUPPORT.fresh(p)?60:15));
     G.warn=0;
   }
   else{
@@ -338,7 +339,7 @@ function storyGoal(){
       first=LEAKS.goal()||TROUBLE.goal()||NEEDS.urgent()||WEATHER.goal()||shut||GUIDE.goal(near)||near&&TOOLBAR.goal(w);
     if(first)return first;
     // what to build next is for when you are at home. Out exploring, only what you can do out there
-    return near&&(POWER.dusk(w)||GEAR.open&&COLONY.soon(w)||SUPPORT.goal(w)||GEAR.open&&(COLONY.goal(w)||DEPOT.goal(w)))||NEEDS.goal(w,near)||near&&(TOWN.goal()||POWER.goal(w)||TOWN.headline())||TECH.next()||near&&(STORIES.goal()||TOWN.dream())||NOGOAL
+    return near&&(POWER.dusk(w)||WARM.goal(w)||GEAR.open&&COLONY.soon(w)||SUPPORT.goal(w)||GEAR.open&&(COLONY.goal(w)||DEPOT.goal(w)))||NEEDS.goal(w,near)||near&&(TOWN.goal()||POWER.goal(w)||TOWN.headline())||TECH.next()||near&&(STORIES.goal()||TOWN.dream())||NOGOAL
   }
   for(const t of['pods','turbine','kelp','terrace'])if(!has(t))return w(t);
   if(!has('spire'))return best>=20?w('spire'):[`Command Spire at 20 residents`,pop/20*100];

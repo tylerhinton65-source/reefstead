@@ -178,7 +178,7 @@ function build2(n){
   for(const i in q.pictures)pic[i]=[picture(q.pictures[i])];
   for(const i in q.pictures)if(q.pictures[i].on)m[n+q.pictures[i].on].add(pic[i][0].o); // it lies on something that moves
   if(n!='pier')return;
-  root.add(...q.flags(mPic),...COAST.woods(mHull));
+  root.add(...q.flags(mPic),...COAST.woods(mHull),...COAST.gulls(mHull));
   // the real sea and sky from the game, with smaller waves because this is a dock, and your own boat
   sea=SURFACE.twin(UP+q.SEA,.22);
   sea.un.uShore.value=1;
@@ -468,6 +468,7 @@ const wait=function*(s){for(let t=0;t<s;t+=go.dt)yield};
 const until=function*(f){while(!f())yield};
 let voice=null;
 function sound(t,vol=1){ // a recorded line. Gives a function that says whether it is over
+  voice=null;
   const guess=.8+t.length*.05,t0=clock;
   if(!SOUND.on||VOICE.mode!='on')return()=>clock-t0>guess;
   const a=voice=new Audio(VOICE.clip(t));
@@ -482,9 +483,14 @@ function sound(t,vol=1){ // a recorded line. Gives a function that says whether 
 function*says(t,vol,c=boss,name='Jerry'){
   show(name,t);
   const over=sound(t,vol);
-  if(c)c.talk=clock+99;
+  if(c){
+    const v=voice,t0=clock,f=VOICE.clip(t);
+    c.talk=clock+99;
+    // the lips follow the recording, a hair early because the face takes a moment. Without sound they go by the clock
+    c.lips=()=>LIPS.at(f,(v&&v==voice&&v.currentTime>0?v.currentTime:clock-t0)+.05)
+  }
   yield*until(over);
-  if(c)c.talk=0;
+  if(c)c.talk=0,c.lips=null;
   yield*wait(.35);
   show()
 }
@@ -630,7 +636,7 @@ function*drive(){
     yield*wait(.7)
   }
   yield*until(()=>DRIVE.at.there||DRIVE.at.t>75);
-  yield*thinks('A hum. Five million dollars. No meetings.',2.6);
+  yield*aloud(OFFICETALK.you.hum);
   yield*wait(.6);
   yield*black();
   go.motor=0;
@@ -638,6 +644,7 @@ function*drive(){
   goal('');
   DRIVE.stop()
 }
+const broken=()=>RAGE.every(([k,,n])=>did[k]>=n);
 function*play(){
   // 4:52 on a Tuesday
   goal('');
@@ -689,10 +696,11 @@ function*play(){
   blocks.add('cube');
   // Nora comes over to see who is shouting
   if(folk.nora)Object.assign(folk.nora,{way:[[.5,2.3]],you:YOU,mood:[.1,.8,0,0]});
-  yield*until(()=>RAGE.every(([k,,n])=>did[k]>=n)&&go.read);
+  yield*until(broken);
+  blocks.delete('cube'); // at once: nothing is left to break, so nothing holds you here
+  yield*until(()=>go.read);
   yield*wait(1);
   $('ofList').hidden=true;
-  blocks.delete('cube');
   if(c){c.way=[];c.p.set(-1.6,UP,-12.0);c.yaw=0;c.pose='sit'}
   goal('Now find Jerry');
   yield*until(()=>me.x>-.75);

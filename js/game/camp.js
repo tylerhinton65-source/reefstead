@@ -457,6 +457,6 @@ function load(s){
 }
 // after everything else is back: you were asleep in there
 const resume=()=>{if(wake)board();wake=false};
-return{use,step,walk,sliding,act,leave,away,quit,board,crawl,pack,put,take,toggle,solid,columns,near,taken,fits,dump,load,resume,carried,SLOTS,
+return{use,at:out,step,walk,sliding,act,leave,away,quit,board,crawl,pack,put,take,toggle,solid,columns,near,taken,fits,dump,load,resume,carried,SLOTS,
   get b(){return b},get busy(){return busy},get go(){return go},get look(){return look},get box(){return box},get shown(){return!win.hidden},get model(){return made()}}
 })();
