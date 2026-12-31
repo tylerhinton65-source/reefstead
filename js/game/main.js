@@ -371,8 +371,8 @@ function step(dt){
   schools.forEach((s,i)=>moveSchool(s,PARADE.on?!!(s.cue||s.back):i<nS&&!WEATHER.left(s),dt,t));
   const close=low?domesBy(cam.position.x,cam.position.y,cam.position.z,22):[];
   minnows.forEach((L,q)=>{
-    L.im.visible=low;
-    if(!low)return;
+    L.im.visible=low&&q>0; // the clownfish stay at home in their anemones (anemones.js)
+    if(!L.im.visible)return;
     const B=34;
     L.f.forEach((f,j)=>{
       const pace=f[3],w=t*pace*.35+f[4],bx=f[0]+Math.sin(w)*4+Math.sin(w*2.3+f[4])*1.2,bz=f[1]+Math.cos(w*.83)*4,wr=(b,c)=>(((b-c+B/2)%B)+B)%B-B/2,rx=wr(bx,cam.position.x),rz=wr(bz,cam.position.z),e=Math.hypot(rx,rz);
@@ -453,6 +453,7 @@ function step(dt){
   MORAYS.step(dt,t);
   STINGRAYS.step(dt,t);
   BIGFISH.step(dt,t);
+  ANEMONES.step(dt,t);
   BARRACUDAS.step(dt,t);
   GRUMPY.step(dt,t);
   ORCAS.step(dt,t);
@@ -703,7 +704,7 @@ window.FATHOM={
   JELLIES,
   GATHER,
   SEALIFE,
-  OTTERS,MORAYS,STINGRAYS,BIGFISH,BARRACUDAS,GRUMPY,GULLS,ORCAS,MANATEES,
+  OTTERS,MORAYS,STINGRAYS,BIGFISH,ANEMONES,BARRACUDAS,GRUMPY,GULLS,ORCAS,MANATEES,
   LOCALS,
   GROUPERS,
   LOBSTERS,

@@ -115,6 +115,13 @@ function arm(rig,side,own){
     if(t>.15){A.add(L).addScaledVector(back1,MORE*ss(.15,1.1,t));PS.setXYZ(i,A.x,A.y,A.z)}
   }
   S.addScaledVector(back1,MORE);
+  // stronger arms than Jerry's (Tyler, Dec 30 2026): every corner goes out from the middle of the arm, a little less at the wrist
+  if(own)for(let i=0;i<PS.count;i++){
+    A.fromBufferAttribute(PS,i);
+    const near=(p,q)=>{const d=V().subVectors(q,p);return V().copy(p).addScaledVector(d,cl(B.subVectors(A,p).dot(d)/d.lengthSq(),0,1))},u=near(S,L),f=near(L,H),c=u.distanceTo(A)<f.distanceTo(A)?u:f;
+    A.sub(c).multiplyScalar(1.2-.1*cl(1-c.distanceTo(H)/len,0,1)).add(c);
+    PS.setXYZ(i,A.x,A.y,A.z)
+  }
   // the hand: z to the knuckles, y out of the palm, x to the thumb for a left hand
   const K=JOINTS.map(q=>q.map(n=>at('Finger'+n))),mid=V().add(K[0][0]).add(K[1][0]).add(K[2][0]).add(K[3][0]).multiplyScalar(.25).sub(H).normalize();
   const palm=V().crossVectors(mid,V().subVectors(K[0][0],K[3][0])).normalize().multiplyScalar(side);
