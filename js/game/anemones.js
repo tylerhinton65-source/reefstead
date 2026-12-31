@@ -7,8 +7,8 @@
    Arms, bodies and fish all share the fish effect. A family only moves, and its arms only wave, within sight.
    ANEMONES.step(dt,t) every frame. nearest() is the closest one, L are those around you. Model: js/anemone.js */
 const ANEMONES=(()=>{
-const CELL=36,CLOSE=13,TAU=PI*2,{sin:S,cos:C,hypot:Y}=Math,{ROOT,LONG,SMALL,LOOKS}=ANEMONEKIT;
-const SEE=[58,58,46,36,30],ARMS=coarse?[0,56]:[190,64],FAMILY=5,ROOM=[3,7]; // arms near and far, fish, how many of each color at once
+const CELL=36,CLOSE=17,TAU=PI*2,{sin:S,cos:C,hypot:Y}=Math,{ROOT,LONG,SMALL,LOOKS}=ANEMONEKIT;
+const SEE=[58,58,46,36,30],ARMS=coarse?[0,56]:[190,64],FAT=1.35,FAMILY=5,ROOM=[3,7]; // arms near and far, fish, how many of each color at once
 const COLD=['kelp','deep'];
 const v=new T.Vector3,x3=new T.Vector3,y3=new T.Vector3,z3=new T.Vector3,m=new T.Matrix4,q4=new T.Quaternion,e=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3;
 const UP=new T.Vector3(0,1,0);
@@ -82,8 +82,8 @@ function plant(x,y,z,i,j){
   const s=1.15+.5*hash(i+9,j+4),a={x,y,z,s,look:Math.floor(hash(i+1,j+2)*LOOKS.length)%LOOKS.length,arms:[],top:.47*s,shy:0,calm:0,ph:hash(i,j)*20,hid:false,f:[]};
   a.rock=new T.Matrix4().compose(v.set(x,y-.02,z),q4.setFromAxisAngle(UP,a.ph*3),size.set(s*.78,s*.5,s*.78));
   a.y=y+=.13*s;
-  for(let far=0;far<2;far++){
-    const n=ARMS[far],M=new Float32Array(n*16),W=new Float32Array(n*5);
+  {
+    const n=ARMS[0]||ARMS[1],M=new Float32Array(n*16),W=new Float32Array(n*5);
     for(let k=0;k<n;k++){
       const w=Math.sqrt((k+.5)/n),g=k*2.39996+hash(k,i+7)*.6,b=.42*w*s,tilt=.05+1.15*Math.pow(w,1.7)+(hash(k,j+3)-.5)*.55;
       const long=s*(.34+.1*w+.14*hash(k,i+j+1)),h=long/LONG;
@@ -99,7 +99,15 @@ function plant(x,y,z,i,j){
       // its own moment in the wave, how much the swell bends it, and where its middle is
       W.set([hash(k,5)*2.2+g*.5,x3.x*.8+x3.z*.6,px-z3.x*long*.55,py-z3.y*long*.55,pz-z3.z*long*.55],k*5)
     }
-    a.arms.push({M,W,n})
+    a.arms[0]={M,W,n};
+    // from further off every third arm of the same ones. So they stay where they are, and the others grow in between as you come close
+    // (Tyler, Dec 31 2026: "annenome kinda changed shape as i approached it")
+    const few={M:new Float32Array(ARMS[1]*16),W:new Float32Array(ARMS[1]*5),n:ARMS[1]},each=n/ARMS[1]>1?3:1;
+    for(let k=0;k<few.n;k++){
+      few.M.set(M.subarray(k*each*16,k*each*16+16),k*16);
+      few.W.set(W.subarray(k*each*5,k*each*5+5),k*5)
+    }
+    a.arms[1]=few
   }
   a.body=new T.Matrix4().compose(v.set(x,y,z),q4.setFromAxisAngle(UP,a.ph),size.setScalar(s*SMALL));
   // the biggest one is in charge, the small ones are its young
@@ -194,13 +202,23 @@ function draw(a,dt,t,swimmer){
   a.shy=shy?1.2:a.shy-dt;
   a.calm=a.shy>0?a.calm+dt:0;
   if(!SHY.seen(v,a.s*2.4))return;
-  const far=coarse||level>2||d>CLOSE*(level?.6:1)||!room(bodies[a.look][0],1)?1:0,B=bodies[a.look][far],A=arms[a.look][far],P=a.arms[far];
+  const near1=level?.6:1,far=coarse||level>2||d>CLOSE*near1||!room(bodies[a.look][0],1)?1:0,B=bodies[a.look][far],A=arms[a.look][far],P=a.arms[far];
   if(!room(B,1)||!room(A,P.n))return;
   add(B,a.body,0,0,0);
   if(stone.count<12)stone.setMatrixAt(stone.count++,a.rock);
   const most=Math.ceil(a.f.length*LIFE[level]),fs=a.f.slice(0,most);
   for(const f of fs)live(a,f,dt,t,swimmer);
-  A.im.instanceMatrix.array.set(P.M,A.n*16);
+  const T0=A.im.instanceMatrix.array,grown=far?1:ss(CLOSE*near1,CLOSE*near1*.6,d);
+  T0.set(P.M,A.n*16);
+  if(grown<1)for(let k=0;k<P.n;k++){
+    // the thick arms of the far one slim down while the new ones come out from their roots
+    const o=(A.n+k)*16,first=k%3==0,wide=first?mix(FAT,1,grown):Math.max(.001,grown),long=first?1:wide;
+    for(let i=0;i<8;i++)T0[o+i]*=wide;
+    if(!first)for(let i=0;i<3;i++){
+      T0[o+12+i]+=T0[o+8+i]*ROOT*(1-long);
+      T0[o+8+i]*=long
+    }
+  }
   const b=A.beat.array,W=P.W,swell=.55*S(t*.62+a.x*.13+a.z*.1)+.2*S(t*1.13+a.ph);
   for(let k=0;k<P.n;k++){
     const q=k*5;

@@ -423,6 +423,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.load(was);if(bad)throw Error(bad+JSON.stringify(out));return out`);
   await run('cave jellies',`const was=F.dump(),b=PLACES.sites.find(b=>b.t=='cave'),C=JELLIES.cave;let bad=0,far=0;for(let i=0;i<300;i++){D.on=true;D.in=false;D.p.set(b.x,b.y+3,b.z);D.v.set(0,0,0);F.G.air=99;F.step(1/30);if(i>2)for(const j of C){if(!isFinite(j.p.x+j.q.x))bad++;far=Math.max(far,Math.hypot(j.p.x-b.x,j.p.z-b.z))}}
     const on=JELLIES.kin.visible;F.load(was);if(bad||!on||far>9)throw Error('cave jellies: '+JSON.stringify({bad,on,far}));return{n:C.length,far}`);
+  // crabs and lobsters keep out of each other: a heap of them comes apart, and nobody overlaps again
+  await run('elbows',`const was=F.dump(),bad=[],X=18,Z=22,y=F.H(X,Z)+7,keep=()=>{D.on=true;D.in=D.boat=D.deck=D.dry=false;D.p.set(X,y,Z);D.v.set(0,0,0);F.G.air=99;F.step(1/30)};
+    F.go(true);F.podOut&&F.podOut();for(let i=0;i<5;i++)keep();const l=LOBSTERS.near(false,3),L=F.crabs.userData.L;L.forEach((q,i)=>{q.x=l.p.x+.05*i;q.z=l.p.z+.04*(i%3)});
+    const deep=()=>{const A=ELBOWS.all();let m=0;A.forEach((a,i)=>A.slice(i+1).forEach(b=>m=Math.max(m,a.r+b.r-Math.hypot(a.p.x-b.p.x,a.p.z-b.p.z))));return m};
+    const at0=deep();for(let i=0;i<240;i++)keep();let most=0;for(let i=0;i<900;i++){keep();most=Math.max(most,deep())}if(at0<.4)bad.push('no heap');if(most>.12)bad.push('two walk through each other');
+    F.load(was);go(.2);return{at0:+at0.toFixed(2),most:+most.toFixed(3),fail:bad.join('; ')}`);
   await run('lobsters',`const was=F.dump(),keep=(x,y,z)=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);F.G.air=99};let bad=0,up=0,curl=0,came=0,sat=0;
     const x=18,z=22,y=F.H(x,z)+3;D.pit=0;for(const l of LOBSTERS.L)l.wait=Math.min(l.wait,3);for(let i=0;i<900;i++){keep(x,y,z);F.step(1/30);came=Math.max(came,LOBSTERS.L.filter(l=>l.on).length);if(SHY.octo.on)sat++}
     const l=LOBSTERS.near(false,1.5),h=l.den.clone();l.yaw=l.to=Math.atan2(D.p.x-l.p.x,D.p.z-l.p.z);

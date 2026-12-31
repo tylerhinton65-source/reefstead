@@ -51,7 +51,7 @@ const P=new Float32Array(count*3),N=new Float32Array(count*3);
     col.set([c.r,c.g,c.b],n*3);
     if(i<RINGS){
       const a=n,b=(j*(RINGS+1)+i)*ROUND+(r+1)%ROUND;
-      ix.push(a,b,a+ROUND,b,b+ROUND,a+ROUND)
+      ix.push(a,a+ROUND,b,b,a+ROUND,b+ROUND)
     }
   }
   const w0=ARMS*(RINGS+1)*ROUND;

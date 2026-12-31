@@ -446,6 +446,7 @@ function step(dt){
   SHY.step(dt,t);
   GROUPERS.step(dt,t);
   LOBSTERS.step(dt,t);
+  ELBOWS.step(dt);
   JELLIES.step(dt,t);
   SEALIFE.step(dt,t);
   LOCALS.step(dt,t);
@@ -707,7 +708,7 @@ window.FATHOM={
   OTTERS,MORAYS,STINGRAYS,BIGFISH,ANEMONES,BARRACUDAS,GRUMPY,GULLS,ORCAS,MANATEES,
   LOCALS,
   GROUPERS,
-  LOBSTERS,
+  LOBSTERS,ELBOWS,
   FISHFARM,TRAPS,
   BELL,
   GUESTS,
