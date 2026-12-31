@@ -87,7 +87,7 @@ module.exports=(log=()=>{},{gap=GAP,retry=RETRY}={})=>{
       type:0,
       details:want.line,
       timestamps:{start},
-      assets:{large_image:'porthole',large_text:'Oceanova'},
+      assets:{large_image:'porthole',large_text:'The Wild Below'},
       instance:false
     }}}))
   }

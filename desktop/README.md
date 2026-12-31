@@ -1,4 +1,4 @@
-# Oceanova for Windows
+# The Wild Below for Windows
 
 The app is a small shell (Electron 45.8.2). The game itself is **not** inside it: each time the app opens, it checks the `main` branch of this repo and downloads the newest game files. So pushing to `main` is all it takes to update the PC. If there is no internet, it plays the last version it has.
 

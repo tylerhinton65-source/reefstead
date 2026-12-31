@@ -108,7 +108,7 @@ H.m=o.mo.map(L=>{put(Uint16Array,L.map(q=>q[0]));put(Int16Array,L.flatMap(q=>q.s
 H.b=o.bones.map(([n,u,p,q])=>[n,u,p.map(r),q.map(r)]);H.f=Object.fromEntries(Object.entries(o.fing).map(([k,q])=>[k,q.map(r)]));
 const tex={};const tid=/^suit/.test(id)?'suit':id;for(const k of(id=='suitf'?[]:['head','body','opacity','head_normal','body_normal'])){const f=__dirname+'/n/'+tid+'_'+k+'.webp';if(fs.existsSync(f))tex[k]='data:image/webp;base64,'+fs.readFileSync(f,'base64')}
 const LIC=fs.readFileSync(__dirname+'/LICENSE.txt','utf8').trim();
-const js=`/* A person for Oceanova, repainted from the Microsoft Rocketbox library (https://github.com/microsoft/Microsoft-Rocketbox).
+const js=`/* A person for The Wild Below, repainted from the Microsoft Rocketbox library (https://github.com/microsoft/Microsoft-Rocketbox).
    Made by tools/people (see there). js/game/cast.js brings them to life. The library's licence, which has to stay here:
 
 ${LIC}

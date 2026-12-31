@@ -25,7 +25,7 @@ const srv=http.createServer((q,r)=>{
   srv.close();
   const src=fs.readFileSync(path.join(ROOT,'people/kofi.js'),'utf8'),law=src.slice(src.indexOf('MIT License'),src.indexOf('*/'));
   const short=(k,v)=>typeof v=='number'?Math.round(v*1e3)/1e3:v;
-  fs.writeFileSync(OUT,`/* The people on the statues of Oceanova: Jerry, and a diver, standing still in one piece. Repainted from the Microsoft Rocketbox library
+  fs.writeFileSync(OUT,`/* The people on the statues of The Wild Below: Jerry, and a diver, standing still in one piece. Repainted from the Microsoft Rocketbox library
    (https://github.com/microsoft/Microsoft-Rocketbox). Made by tools/people/statues/make.js. js/game/monuments.js reads them: how many corners,
    how many corners of triangles, the numbers, and where the hands are. The library's licence, which has to stay here:
 
