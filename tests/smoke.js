@@ -2224,6 +2224,21 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('backup',`const n=SAVES.list().length,f=SAVES.pack();SAVES.restore(f);const again=SAVES.list().length;for(const g of SAVES.list())if(g.k!=SAVES.cur)localStorage.removeItem(g.k);SAVES.restore(f);const back=SAVES.list().length;SAVES.restore('{"x":1}');const bad=SAVES.list().length;return{games:back,fail:again!=n?'a backup made doubles':back!=n||SAVES.pack().length!=f.length?'games did not come back':bad!=n?'a wrong file changed the saves':0}`);
   // the office from the main menu: no game is touched, it can always be left, and the menu is back afterwards
   await run('menu office',`document.getElementById('svClose').click();const n=JSON.stringify(Object.keys(localStorage).sort());document.getElementById('bOffice').click();const a=INTRO.on&&!SAVES.paused(),b=document.getElementById('ofSkip').offsetParent;INTRO.step(.02);document.getElementById('ofSkip').click();return{fail:!a?'did not start':!b?'no way back':INTRO.on||!SAVES.paused()?'the menu did not come back':JSON.stringify(Object.keys(localStorage).sort())!=n?'it made a save':0}`);
+  // the music page over the main menu: it opens, knows every song of the game, and closes again
+  if(!process.argv[4]||new RegExp(process.argv[4]).test('music page')){
+    const wrong=[],tell=(ok,t)=>ok||wrong.push(t);
+    await p.evaluate("document.getElementById('svClose').click();if(!SAVES.paused())SAVES.goHome();document.getElementById('bMusic').click()");
+    const f=await(await p.waitForSelector('iframe[title=Music]')).contentFrame();
+    await f.waitForSelector('li');
+    const lost=await f.evaluate(ids=>ids.filter(id=>!ALL.some(q=>q[0]==id)),await p.evaluate('SOUND.tracks.map(q=>q.id)'));
+    tell(!lost.length,'no recording of '+lost);
+    for(const id of await f.evaluate('ALL.map(q=>q[0])'))tell(fs.existsSync(path.join(ROOT,'music',id+'.m4a')),'no file for '+id);
+    tell(await f.evaluate("vote('leap',1);const t=list();vote('leap',1);/up: Showing off\\n/.test(t)&&!votes.leap"),'the votes are wrong');
+    await f.click('#back');
+    await p.waitForSelector('iframe[title=Music]',{state:'detached',timeout:5000}).catch(()=>wrong.push('it did not close'));
+    console.log(tag,'music page',wrong.join('; ')||'ok');
+    wrong.forEach(t=>bad.push(tag+': music page: '+t))
+  }
   // the aquarium from the main menu: no game is touched, the way round stays clear of stone, keys don't end it but Escape does, and the menu is back
   if(!process.argv[4]||new RegExp(process.argv[4]).test('aquarium')){
     await p.evaluate(`document.getElementById('svClose').click();if(!SAVES.paused())SAVES.goHome();window.AQ={keys:JSON.stringify(Object.entries(localStorage).filter(e=>/^fathom-/.test(e[0])).sort())};document.getElementById('bAqua').click()`);
