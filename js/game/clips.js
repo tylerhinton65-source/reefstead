@@ -677,7 +677,7 @@ async function office(S,until,part){
   P.play=function(){this.onerror&&this.onerror();return Promise.reject()};
   try{
     INTRO.begin(()=>{});
-    for(let n=0;n<9000&&!(INTRO.folk.nora&&INTRO.hands.real);n++){
+    for(let n=0;n<9000&&!(INTRO.folk.nora&&INTRO.legs.real);n++){
       INTRO.step(.0005);
       if(n%4==0)await new Promise(r=>setTimeout(r,8))
     }
@@ -695,10 +695,10 @@ async function office(S,until,part){
   }
 }
 const runs=()=>INTRO.step(1/FPS);
-add('keyboard','Goodbye, keyboard',{hands:true,own:1,sec:8,async set(){
-  await office(this,()=>INTRO.did.keys===0);
-  const k=INTRO.parts.keyL.position.clone();
-  this.eye=()=>{this.look(k.x,.75,k.z,1);INTRO.me.pit=-.5};
+add('keyboard','Goodbye, computer',{hands:true,own:1,sec:8,async set(){
+  await office(this,()=>INTRO.did.screen===0);
+  const k=INTRO.parts.screen.position.clone();
+  this.eye=()=>{this.look(k.x,.98,k.z,1)};
   for(let n=0;n<30;n++){this.eye();INTRO.step(1/30)}
 },each(t){
   this.eye();
