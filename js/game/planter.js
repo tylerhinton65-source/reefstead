@@ -56,6 +56,7 @@ css.textContent=`#planter{position:fixed;inset:0;z-index:7;background:#03202c99;
 #planter .gives{display:flex;align-items:center;gap:8px;margin-top:6px!important;font-size:16px;line-height:1.3}
 #planter .gives img{width:44px;height:36px;flex:none;object-fit:contain;transform:scale(1.35)}
 #planter kbd{position:absolute;left:12px;top:12px}
+@media(min-width:701px){#planter .many{grid-template-columns:repeat(3,1fr)}#planter .many .scene{height:clamp(84px,17vh,190px)}}
 #planter .tail{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:16px}
 #planter .tail p{flex:1;min-width:220px;margin:0;font-size:16px;line-height:1.4;color:var(--soft)}
 #planter .tail button{padding:0 14px}
@@ -103,7 +104,7 @@ function choice(c,i){
   return b
 }
 function draw(){
-  const all=el('div','all'),tail=el('div','tail'),q=bed,grows=q&&q.crop,L=SEEDS.finds().filter(q=>!q.hid),far=G.craft&&!G.dev?L.filter(q=>!q.got).length:0;
+  const all=el('div',list.length>4?'all many':'all'),tail=el('div','tail'),q=bed,grows=q&&q.crop,L=SEEDS.finds().filter(q=>!q.hid),far=G.craft&&!G.dev?L.filter(q=>!q.got).length:0;
   title.textContent=!q?'Your seeds':grows?'Change what grows here':'What do you want to plant?';
   all.append(...list.map(choice));
   tail.append(el('p','',grows?FARMING.text(q)+(FARMING.bare(q)?' What you choose goes in the bare soil.':' What you choose takes its place. You get the seeds back, and everything ripe.'):

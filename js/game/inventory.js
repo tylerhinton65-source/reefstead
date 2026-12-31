@@ -6,7 +6,7 @@
      Point at something to read about it. On a phone a tap shows the same words with a button for each.
    - Drag a thing to a quick slot, to the other side (all of it), or press 1 to 8 while you point at it.
    The backpack has SLOTS places, MORE with a satchel on your hip. Every kind of thing takes one, however many there are of it, and so does
-   gear you took off. Empty hands and seeds take none. Tools and water always fit: when they need a slot, the food you have least of goes to
+   gear you took off. Empty hands take none. Tools and water always fit: when they need a slot, the food you have least of goes to
    the base (`fit`). Food that finds no slot goes there too (food.js). Building materials are only ever in the stores.
    To add something: a line in THINGS. `have` says if the player owns it, `n1` how many are left (leave it out for tools),
    `bag` keeps it out of the quick slots,
@@ -22,7 +22,7 @@ const THINGS={
   build:{n:'Builder',s:'Build',pic:'builder',tool:'build',have:()=>GEAR.has('builder'),txt:'Opens the build menu. B does the same.'},
   scoot:{n:RIDE,s:'Scooter',pic:'scooter',tool:'scoot',have:()=>hasScooter(),txt:'Pulls you along, quicker than swimming. Press its slot again to put it away.'},
   // never on the quick bar (Tyler, Dec 30 2026)
-  seeds:{n:'Seed pouch',free:1,bag:1,pic:'pouch',do:'See your seeds',word:'See your seeds',have:()=>SEEDS.on,use:()=>setTimeout(()=>PLANTER.open(null)),txt:'All the seeds you have. Look at the soil of a plot and press E to plant them.'},
+  seeds:{n:'Seed pouch',bag:1,pic:'pouch',do:'See your seeds',word:'See your seeds',have:()=>SEEDS.on,use:()=>setTimeout(()=>PLANTER.open(null)),txt:'All the seeds you have. Look at the soil of a plot and press E to plant them.'},
   camp:{n:'Inflatable camp',s:'Camp',pic:'gcamp',do:'Set it up',have:()=>CAMP.carried(),use:()=>CAMP.use(),txt:'A tent, a heater and a bed for nights far from home. Use it from its slot, near a flat bit of sea floor.'},
   none:{n:'Empty hands',free:1,s:'Hands',pic:'hand',tool:'none',have:()=>true,txt:'Puts your tools away. Press its slot again for the multitool.'},
   bottle:{n:'Water',food:1,pic:'f_bottle',have:()=>FOOD.had,n1:()=>FOOD.count('bottle'),use:()=>FOOD.use('bottle'),get txt(){return'One bottle is a good drink. Fill them at '+(G.craft?'your sink.':'a water filter.')}},
@@ -330,11 +330,10 @@ function pack(home){
     };
     H.append(b)
   }
-  if(THINGS.seeds.have())L.append(cell(thing('seeds',home)));
   L.append(...P.map(id=>cell(thing(id,home))),...W.map(k=>cell(loose(k))));
   for(let i=n;i<N;i++)L.append(mk('div','cell free'));
   // the places a satchel would add: beside the stores they fill the last row
-  if(!satchel()&&home)for(let i=THINGS.seeds.have()?1:0;i<MORE;i++)L.append(mk('div','cell free locked'));
+  if(!satchel()&&home)for(let i=0;i<MORE;i++)L.append(mk('div','cell free locked'));
   const e=mk('section','pack',title('Backpack',`${n} of ${N}${n<N?'':', full'}`,H),L);
   if(!satchel()&&!home){
     const K=mk('div','cells lock');
