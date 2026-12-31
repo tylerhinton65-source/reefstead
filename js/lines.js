@@ -264,16 +264,19 @@ gotback:[
   'That\'s everything back. I told the fish not to touch it.'
 ],
 goalcut:[
-  'Right, let\'s start a colony. We need materials, so cut some loose with your multitool. Keep an eye on your oxygen. The surface refills it for free. Once our base makes its own, going inside will too. I don\'t have a desk for you, or a laptop...I guess that\'s what you wanted, right?'
+  'Right, let\'s start a colony. We need materials, so cut some loose with your multitool. Ten each of iron, sand and copper. Keep an eye on your oxygen. The surface refills it for free. I don\'t have a desk for you, or a laptop...I guess that\'s what you wanted, right?'
 ],
 goalcrate:[
-  'First things first. There\'s a supply crate on the back deck of your boat. Go and open it. It has enough in it to start a base, and I promise it isn\'t a gift basket.'
+  'Go and open the supply crate, at the back of the boat. It has everything you need to get started. And a loaf of bread.'
+],
+goaldeck:[
+  'Now for the good part. Hop in, off the back of the boat.'
 ],
 goalbuilder:[
-  'Now, the workshop. It\'s the bench on deck, next to the cabin door. Make yourself a builder there. It does all the heavy lifting, which suits us both.'
+  'That\'s plenty to start with. Head back up to the boat, and make yourself a builder at the workshop. It\'s the bench on deck, next to the cabin door.'
 ],
 goalfins:[
-  'Next, a pair of swim fins. They need a bit of kelp, that\'s the tall plant waving at you. Pick some and bring it back to the workshop. You won\'t need a form for it.'
+  'Next, swim fins and a wetsuit. Both need kelp, that\'s the tall plant waving at you. Pick enough for the two of them, and bring it back to the workshop. You won\'t need a form for it.'
 ],
 goaltank:[
   'Your air tank is on the small side. No judgement. Make a bigger one at the workshop, and you can stay down a good deal longer.'
@@ -301,7 +304,7 @@ goalplant:[
 ],
 // the same steps with the survival rules (guide.js picks the one that ends in 2)
 goalplots2:[
-  'Time to grow something. Place a plot in your dome, wherever you like. Yes, next to the bed counts. I won\'t tell the other farmers.'
+  'Time to grow something. Place two plots in the new dome. One for wheat, and one for tomatoes.'
 ],
 goalplant2:[
   'Fresh soil, and nothing in it yet. Tomatoes and wheat will do nicely. A raw tomato is a snack. Soup is a plan.'
@@ -375,6 +378,9 @@ goaltide:[
 goalsink:[
   'The water is ready. It just has nowhere to come out. Put a sink inside, and have a drink on me.'
 ],
+goalsleep:[
+  'Somewhere to sleep would be nice. Build a bed, and put it inside. You\'ll want it before it gets dark.'
+],
 goaltrap:[
   'I\'ve been thinking about dinner. Build a fish trap, and put some kelp in it as bait. No spears, no chasing. The fish come to us.'
 ],
@@ -382,7 +388,7 @@ goalaid:[
   'Just in case, let\'s have a first aid station. It makes bandages out of kelp. I hope we never need it.'
 ],
 goalsuit1:[
-  'Before you go any further out, let\'s get you dressed for it. Make a wetsuit at the workbench. It\'s warm, it fits, and nobody expects a tie.'
+  'It\'s a bit cold down here. The flame up top shows how warm you are, so keep an eye on it. A wetsuit will help, and you have the kelp for one. Make it at the workshop.'
 ],
 goalbed:[
   'It\'s getting dark, and a bit cold. That\'s enough for one day. Go to bed, and I\'ll keep an eye on things.'
@@ -397,7 +403,7 @@ goalmine2copper:[
   'Copper is the one that runs out. Heaters, batteries and solar rafts all want some. Put a second mine on the copper deposit, and let the machine do the lifting.'
 ],
 goalroomy:[
-  'This dome is getting cozy. That\'s the polite word for full. Build a bigger one, and give the garden and the kitchen some room.'
+  'Before we grow anything, let\'s add a second dome, and join the two with a corridor. You don\'t want tomatoes growing next to your bed.'
 ],
 goalpony:[
   'It\'s a long swim to that signal. Make yourself a small spare tank first. It steps in when you run out of air, and it never asks for a day off.'
@@ -521,6 +527,9 @@ idle:[
   'The crab outside waved at me today. It may have been a threat, but I\'m choosing waved.'
 ]
 };
+// two names for the same step
+LINES.goalbed2=LINES.goalsleep;
+LINES.goalsecond=LINES.goalroomy;
 
 /* What people say out loud in the opening at the office (js/game/intro.js). Recorded by the same script, each with a voice of their own
    (WHO in tools/record-voice.py). Change a line here and record it again; the words on screen follow by themselves.
