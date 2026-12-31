@@ -40,8 +40,8 @@ function skin(k,n,m,f,c,glow,kind,flip){
   k.add(g,c,glow,null,kind)
 }
 const tone=new T.Color,other=new T.Color;
-function shell(k,hi){
-  const n=hi?60:26,m=hi?16:7;
+function shell(k,hi,few){
+  const n=few?18:hi?60:26,m=few?5:hi?16:7;
   skin(k,n,m,(a,v)=>at(a,v,0),(x,y)=>{
     // growth rings, darker in the folds and towards the sand
     const q=Math.atan2(x/1.12,y/.95),v=Math.hypot(x/1.12,y/.95);
@@ -50,13 +50,13 @@ function shell(k,hi){
   skin(k,n,m,(a,v)=>at(a,v,1),(x,y)=>tone.set('#fbeef0').lerp(other.set('#d8b7dd'),Math.max(0,y-.45)),.05,0,1);
   // a thick pale rim
   const e=new T.CatmullRomCurve3(Array.from({length:hi?41:21},(_,i)=>new T.Vector3(...at(-1+2*i/(hi?40:20),1,.5))));
-  k.add(new T.TubeGeometry(e,hi?70:26,.034,hi?6:4),'#fff0dc',0,null,0);
+  k.add(new T.TubeGeometry(e,few?18:hi?70:26,.034,few?3:hi?6:4),'#fff0dc',0,null,0);
   // the soft coloured coat along the edge, thick and wavy
   const t=new T.CatmullRomCurve3(Array.from({length:hi?33:19},(_,i)=>{
     const a=-.93+1.86*i/(hi?32:18),[x,y,z]=at(a,.9,1);
     return new T.Vector3(x*.97,y*.97,z-.07+.03*S(a*19))
   }));
-  k.add(new T.TubeGeometry(t,hi?66:26,.08,hi?8:5),(x,y,z)=>tone.set(COAT[Math.abs(S(x*17))>.8?1:0]).lerp(other.set(COAT[2]),.5+.5*S(x*4)),.38,null,0);
+  k.add(new T.TubeGeometry(t,few?18:hi?66:26,.08,few?4:hi?8:5),(x,y,z)=>tone.set(COAT[Math.abs(S(x*17))>.8?1:0]).lerp(other.set(COAT[2]),.5+.5*S(x*4)),.38,null,0);
   for(const e of[0,t.points.length-1])k.sp(.08,...t.points[e].toArray(),(x,y,z)=>tone.set(COAT[0]).lerp(other.set(COAT[2]),.5+.5*S(x*4)),.38,1,1,1,hi?10:6);
   if(hi)for(let i=0;i<13;i++){const a=-.88+i*.147,[x,y,z]=at(a,.9,1);k.sp(.022,x*.97,y*.97+.05,z-.12,'#8ff5e6',.9,1,1,1,6)}
 }
@@ -101,5 +101,16 @@ function strand(k,hi){
     k.st([S(a)*.1,b*.2,r+C(a)*.1],[S(a)*.26,b*q*1.3,r+C(a)*.26],.012,'#ffd977',3)
   }
 }
-return{MATS,shell,pearls,cushion,strand,COIL}
+// the common clam that lies about on the sand: the same two halves, only a little open, without pearls
+function clam(k,hi){
+  const o=k.o,base=(o?o.clone():new T.Matrix4()).multiply(k.m(0,-.05,0,0,0,0,.66,.66,.66));
+  for(const e of[0,1]){
+    k.o=base.clone().multiply(k.m(0,0,0,0,e*PI,0)).multiply(k.m(0,0,0,.27,0,0));
+    shell(k,false,!hi)
+  }
+  k.o=base.clone().multiply(k.m(0,0,0,0,0,0,.92,.9,.62));
+  cushion(k,false);
+  k.o=o
+}
+return{MATS,clam,shell,pearls,cushion,strand,COIL}
 })();
