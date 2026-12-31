@@ -11,8 +11,16 @@ const RANGE=REACH,FAR=60, // how far anything passes power on, and how far a pyl
   KW=.24,kw=v=>{const n=v*KW;return String(Math.abs(n)<9.95?+n.toFixed(1):Math.round(n))},
   // what one battery holds, in hours of one power. In games with the survival rules one battery and one raft last a small base the
   // whole first night: two domes, air, heater and water filter (Tyler, same day)
-  KEEPS=()=>G.craft?125:70;
+  KEEPS=()=>G.craft?140:70,
+  // and the first two you build come this full, because the first evening is too close to fill one (the scripted player, Dec 30 2026)
+  NEW=.6;
 let HOUR=420/24,STORE=70*HOUR; // HOUR: seconds in an hour of the game's day (CRAFT.day in warm.js). STORE: one battery
+// what is in a battery you just built. Only the first two in a game: taking one apart and building it again must not fill it
+function charged(t){
+  if(!G.craft||t!='battery'||(G.said.charged||0)>1)return 0;
+  G.said.charged=(G.said.charged||0)+1;
+  return STORE*NEW
+}
 const kwh=v=>Math.round(v/HOUR*KW);
 const SUN={solar:14,solarbig:48},HOLDS={battery:STORE,batbig:STORE*5}; // most a raft makes, and what a battery holds
 const isBat=t=>!!HOLDS[t],holds=L=>L.reduce((a,q)=>a+HOLDS[q.t],0);
@@ -553,5 +561,5 @@ const MEAN=7.6/14;
 const mean=g=>g.old+g.gen.reduce((a,b)=>a+(SUN[b.t]?SUN[b.t]*MEAN:makes(b.t,b.x,b.z)),0);
 // kWh a base will be short of in one night, with its batteries full
 const nightLack=g=>(g.use-g.old-g.gen.reduce((a,b)=>a+(SUN[b.t]?0:makes(b.t,b.x,b.z)),0))*NIGHT-holds(g.bat);
-return{kw,pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,dusk,mean,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{kw,charged,pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,dusk,mean,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();
