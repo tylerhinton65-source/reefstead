@@ -1,0 +1,28 @@
+/* ---------- "Music" on the main menu ----------
+   Opens the music page (music/index.html: every song, with a thumb up and a thumb down) over the menu. The menu's own music is
+   silent meanwhile. To take it away, see docs/systems.md, The music page. */
+(()=>{
+const b=document.createElement('button');
+b.id='bMusic';
+b.textContent='Music';
+$('bAqua').after(b);
+let page=null;
+function shut(){
+  if(!page)return;
+  page.remove();
+  page=null;
+  SOUND.mix('music',{}); // back to the volumes the player chose
+  b.focus()
+}
+b.onclick=()=>{
+  page=document.createElement('iframe');
+  page.src='music/index.html';
+  page.title='Music';
+  page.allow='autoplay; clipboard-write';
+  page.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:30;background:#04212c';
+  page.onload=()=>page&&page.contentWindow.focus();
+  document.body.append(page);
+  SOUND.level({music:0,sea:0,fx:0})
+};
+addEventListener('message',e=>{if(page&&e.source==page.contentWindow&&e.data=='music-shut')shut()})
+})();
