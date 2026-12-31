@@ -504,7 +504,7 @@ const JOBS=[
     }
     return b
   }},
-  {id:'dig',n:'Gather',t:'Cut ore by hand, whatever you have least of, up to 60 of each.',room:()=>99,find(c){
+  {id:'dig',n:'Gather',t:'Gather ore by hand, whatever you have least of, up to 60 of each.',room:()=>99,find(c){
     let b=null,bs=0;
     const h=homeAt(),pd=podB();
     for(const o of ores.L){
