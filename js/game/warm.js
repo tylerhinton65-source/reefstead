@@ -454,6 +454,6 @@ function wake(){
   sense();
   show()
 }
-return{TUNE,S,level,meal,hurt,red,pace,step,bandage,treat,bedtime,sleep,drop,carries,take,marks,urgent,wake,heated,heat,isHeat,goal,shortText,heaterText,nightly,show,dump,load,
+return{TUNE,S,sense,level,meal,hurt,red,pace,step,bandage,treat,bedtime,sleep,drop,carries,take,marks,urgent,wake,heated,heat,isHeat,goal,shortText,heaterText,nightly,show,dump,load,
   get on(){return on()},get bags(){return bags},get at(){return at},get over(){return over}}
 })();
