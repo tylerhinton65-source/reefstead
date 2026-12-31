@@ -10,7 +10,7 @@ const HOME=[
   ['arch',27,30,.5,1,.4],['table',48,-13,0,1,.6],['table',57,-19,2,.62,.4],['turtle',-100,62,2.1,1,.5],['cave',2,-67,.35,1.15,.6],
   ['towers',-91,-28,.4,1.22,.6],['canyon',-44,118,.62,1,.7],['gate',-136,14,1.45,1,.3],
   // hills and tiny caves. The open sand west and south-west of the boat stays free for a first base
-  ['hill',-84,-104,.8,1.4,.8],['hill',23,63,3.4,.8,.4],['ridge',62,78,.8,1.1,.5],['ridge',8,122,1.3,.8,.5],
+  ['hill',-73,-140,.6,1.15,.8],['hill',23,63,3.4,.8,.4],['ridge',62,78,.8,1.1,.5],['ridge',8,122,1.3,.8,.5],
   ['den',-42,-30,2.2,1,.4],['den',30,-36,5.6,.85,.4],['den',-46,62,2.6,1.1,.4],['slabs',60,-62,2.2,1.3,.4],['slabs',-14,-104,2.4,.9,.4],
   ['bowl',-34,-88,.6,1,.3],['bowl',91,-27,4.4,1,.3]
 ].map(([id,x,z,r,s,deep])=>{
@@ -335,13 +335,22 @@ const all=(x,z,more=0)=>{
   return L
 };
 const solid=(x,y,z)=>all(x,z).some(q=>far(q,x,y,z)<0);
+const good=new T.Vector3; // the last place that was free of stone
 function push(p,w=.62){
-  for(const q of all(p.x,p.z,1)){
+  const near=all(p.x,p.z,1);
+  if(!near.length)return;
+  for(const q of near)for(let n=0;n<4;n++){
+    // once is enough at a wall. Between two stones it takes a few goes, and where they meet it is the way back out that counts
     const d=far(q,p.x,p.y,p.z);
-    if(d>w)continue;
-    const e=.12,a=far(q,p.x+e,p.y,p.z)-far(q,p.x-e,p.y,p.z),b=far(q,p.x,p.y+e,p.z)-far(q,p.x,p.y-e,p.z),c=far(q,p.x,p.y,p.z+e)-far(q,p.x,p.y,p.z-e),l=Math.hypot(a,b,c)||1,k=Math.min(.5,w-d)/l;
-    p.x+=a*k;p.y+=b*k;p.z+=c*k
+    if(d>(n?w*.4:w))break;
+    const e=n?.35:.12,a=far(q,p.x+e,p.y,p.z)-far(q,p.x-e,p.y,p.z),b=far(q,p.x,p.y+e,p.z)-far(q,p.x,p.y-e,p.z),c=far(q,p.x,p.y,p.z+e)-far(q,p.x,p.y,p.z-e),l=Math.hypot(a,b,c)||1,k=Math.min(.5,w-d)/l;
+    p.x+=a*k;
+    p.y+=b*k;
+    p.z+=c*k
   }
+  // wedged where a stone leans over the sand: back to where you just were
+  if(!solid(p.x,Math.max(p.y,H(p.x,p.z)+.9),p.z))good.copy(p);
+  else if(good.distanceTo(p)<2)p.copy(good)
 }
 function step(){
   const c=cam.position;
