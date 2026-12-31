@@ -121,6 +121,7 @@ function sow(c){
   let sd=0;
   // the big corals and stones already here: nothing grows up through them
   const tall=c.big.flatMap(q=>q.a?.[0]?.s?q.a.filter(e=>e.s>.7).map(e=>[e.x,e.z,(e.s*.95+.25)**2]):[]);
+  for(const p of c.low||[])tall.push([p.x,p.z,(p.r+.55)**2]); // starfish and sea urchins
   const rn=()=>hs(c.i*7+sd++,c.j*5+3,60),G={},n=Math.floor(CELL/STEP),skip=coarse?.6:0;
   for(let i=0;i<n;i++)for(let j=0;j<n;j++){
     const x=c.x-CELL/2+(i+rn())*STEP,z=c.z-CELL/2+(j+rn())*STEP,luck=rn(),pick=rn(),big=rn(),turn=rn();
