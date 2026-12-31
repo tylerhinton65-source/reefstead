@@ -49,7 +49,7 @@ const mines=()=>city.b.filter(b=>b.t=='mine');
 /* A base that went dark comes before the next thing to build: rooms, mines and drones all want power, and without it there is no air or
    water at home either. Only once you have been shown power, air and water (the steps with in:3) */
 const dark=()=>now().in>3&&gens().length>0&&POWER.bases.find(h=>h.rooms&&!h.g.on);
-const kw=v=>Math.round(v*10)/10;
+const kw=POWER.kw;
 // only the sun makes power in a new game, until the Magpie's pack brings the turbine
 const GEN=()=>POWER.first();
 const aGen=()=>POWER.word();

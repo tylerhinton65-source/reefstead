@@ -74,13 +74,50 @@ const byHome=p=>{
   return!!b&&Math.hypot(b.x-p.x,b.z-p.z)<TUNE.near||feetL.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<TUNE.near)
 };
 const night=p=>(1-day)*(UNDER.deep||BELOW.deep||PAINTED.air?0:byHome(p)?TUNE.nighthome:TUNE.night);
-// a heater with power warms every room of its base
-const heated=h=>!!h&&base.it.some(q=>q.t=='heater'&&q.hb==h&&POWER.on(q));
+/* A heater with power warms the rooms closest to it, WARMS of them. Corridors come free. One was enough for any base, so a town had nothing to
+   do about the cold (Tyler, Dec 31 2026: "theres enough heaters to keep the whole base warm as it grows"). The big one comes with the second landmark */
+const WARMS={heater:6,heatbig:24},isHeat=t=>!!WARMS[t];
+const LINKS={hall:1,bridge:1,turn:1,ramp:1};
+const roomsOf=h=>h.own.filter(m=>PIECES[m.t]&&!LINKS[PIECES[m.t].was||m.t]&&base.m.includes(m));
+const burning=h=>h.own.filter(q=>isHeat(q.t)&&POWER.on(q));
+const heated=h=>!!h&&burning(h).length>0;
+// the rooms of a base that no heater reaches any more. All of them when none runs
+function coldRooms(h){
+  const L=burning(h),R=roomsOf(h),n=L.reduce((a,q)=>a+WARMS[q.t],0);
+  if(!L.length)return R;
+  if(R.length<=n)return[];
+  const far=m=>Math.min(...L.map(q=>Math.hypot(m.i*CE-q.x,m.k*CE-q.z,(m.y0+m.l*LV-q.y)*2)));
+  return R.map(m=>[far(m),m]).sort((a,b)=>a[0]-b[0]).slice(n).map(q=>q[1])
+}
+function warmAt(p){
+  const h=POWER.baseAt(p),c=cellAt(p.x,p.y-.6,p.z);
+  return heated(h)&&!(c&&coldRooms(h).includes(c.m))
+}
+// a base with heaters, but too few for its rooms: how many stay cold, for the bar at the top and the goal line
+const coldIn=h=>on()&&h&&heated(h)?coldRooms(h).length:0;
+const bigger=()=>!!COST.heatbig&&!TECH.no('heatbig');
+const shortText=h=>{
+  const n=coldIn(h);
+  return n?`${n==1?'One room is':n+' rooms are'} cold. ${bigger()&&n>WARMS.heater?'A large heater':'Another heater'} would warm ${n==1?'it':'them'}.`:''
+};
+function goal(cost){
+  if(!on()||GUIDE.at)return null;
+  const h=POWER.bases.find(h=>h.rooms&&coldIn(h));
+  if(!h)return null;
+  const n=coldIn(h),t=bigger()&&n>WARMS.heater?'heatbig':'heater',c=cost(t);
+  return short(t)?c:[`Build ${t=='heater'?'another':'a large'} heater, ${n==1?'one room is':n+' rooms are'} cold`,c[1]]
+}
+const heaterText=q=>{
+  if(!on()||!q.hb)return'';
+  if(!POWER.on(q))return'It is off, because there is no power.';
+  const R=roomsOf(q.hb).length,n=coldIn(q.hb);
+  return`Warms ${WARMS[q.t]} rooms. ${n?`This base has ${R}, and ${n==1?'one is':n+' are'} cold.`:R==1?'Your room is warm.':`All ${R} rooms here are warm.`}`
+};
 // where you are: warm, sub, room or sea
 function where(){
   if(D.in||D.camp||ride)return'warm';
   if(D.sub)return'sub';
-  if(D.dry)return heated(POWER.baseAt(D.p))?'warm':'room';
+  if(D.dry)return warmAt(D.p)?'warm':'room';
   return'sea'
 }
 let at='warm',lvl=0,dark=0,over=0,wait=0,lit=0,chill=false,eve=false; // over: how much colder it is than your wetsuit can take
@@ -91,12 +128,14 @@ function sense(){
   over=at=='sea'?Math.max(0,lvl+dark-GEAR.warm()):0;
   if(over<.08)over=0;
   // the heaters went off because the power is gone
-  const L=base.it.filter(q=>q.t=='heater'),n=L.filter(q=>POWER.on(q)).length;
+  const L=base.it.filter(q=>isHeat(q.t)),n=L.filter(q=>POWER.on(q)).length;
   if(on()&&lit>0&&L.length>=lit&&!n&&!G.out)VOICE.say('heatoff');
   lit=n
 }
 // 0 to 1: how close a running heater is, to hear it
-const heat=()=>base.it.reduce((v,q)=>q.t=='heater'&&POWER.on(q)?Math.max(v,1-Math.hypot(q.x-cam.position.x,q.y+.5-cam.position.y,q.z-cam.position.z)/8):v,0);
+const heat=()=>base.it.reduce((v,q)=>isHeat(q.t)&&POWER.on(q)?Math.max(v,1-Math.hypot(q.x-cam.position.x,q.y+.5-cam.position.y,q.z-cam.position.z)/8):v,0);
+// tonight will be too cold here for what you wear, and you are out in it
+const nightly=()=>on()&&where()=='sea'&&level(D.p)+(byHome(D.p)?TUNE.nighthome:TUNE.night)-GEAR.warm()>.6;
 const toward=(v,to,s)=>v<to?Math.min(to,v+s):Math.max(to,v-s);
 
 /* ---- every frame, from survive() ---- */
@@ -208,19 +247,19 @@ function treat(){
   save()
 }
 ITEMS.aid.use=treat;
+ITEMS.heater.text=ITEMS.heatbig.text=q=>heaterText(q);
 ITEMS.aid.verb=()=>D.dry?'First aid':'';
 
 /* ---- a night's sleep ---- */
 const MORNING=.3;
 const bedtime=()=>city.time>.68||city.time<.24;
 const untilMorning=()=>((MORNING-city.time)%1+1)%1*CRAFT.day;
-function sleep(end){
-  if(G.out)return false;
+function sleep(end,q){
+  if(G.out||NAP.on)return false;
   if(!bedtime()){say('You\'re not tired. Beds are for the night, from sunset on.');return false}
-  const dry=D.dry&&!D.in&&!D.camp&&!D.sub,h=dry&&POWER.baseAt(D.p),heat=heated(h);
-  $('fade').style.opacity=1;
+  const dry=D.dry&&!D.in&&!D.camp&&!D.sub,h=dry&&POWER.baseAt(D.p),heat=dry&&warmAt(D.p);
   G.out=2; // nothing can happen to you in bed
-  setTimeout(()=>{
+  NAP.sleep(q,()=>{
     if(G.out!=2)return;
     G.out=0;
     const secs=untilMorning(),out=POWER.skip(secs),lost=heat&&out.has(h.g),warm=!dry||heat&&!lost;
@@ -241,15 +280,14 @@ function sleep(end){
     S.h=warm?1:Math.max(S.h,.7);
     S.w=warm?1:.3;
     S.rest=warm?TUNE.rest:0;
-    G.air=Math.max(G.air,airMax()*(dry?SUPPORT.fill(D.p):1));
-    $('fade').style.opacity=0;
+    G.air=Math.max(G.air,airMax());
     say(warm?'Good morning. You slept well, so you swim a little faster today.':
       lost?'Good morning. The power ran out in the night and the heater went off, so you slept badly. More batteries would help.':
       'Good morning. It was a cold night, so you slept badly. A heater would help.');
     GUIDE.note('slept');
     show();
     save()
-  },1000);
+  },[city.time,MORNING]);
   return true
 }
 
@@ -410,11 +448,12 @@ function wake(){
   if(!on())return;
   S.h=Math.max(S.h,TUNE.wake);
   S.w=Math.max(S.w,TUNE.wake);
+  for(const k of['food','water'])NEEDS.S[k]=Math.max(NEEDS.S[k],TUNE.breakfast);
   VOICE.say(left?'dropped':'fainted');
   left=chill=false;
   sense();
   show()
 }
-return{TUNE,S,level,meal,hurt,red,pace,step,bandage,treat,bedtime,sleep,drop,carries,take,marks,urgent,wake,heated,heat,show,dump,load,
+return{TUNE,S,level,meal,hurt,red,pace,step,bandage,treat,bedtime,sleep,drop,carries,take,marks,urgent,wake,heated,heat,isHeat,goal,shortText,heaterText,nightly,show,dump,load,
   get on(){return on()},get bags(){return bags},get at(){return at},get over(){return over}}
 })();
