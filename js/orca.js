@@ -4,7 +4,7 @@
    flippers: a bull's fin is as tall as you are, a cow's is short and curved. Both are built in the place where they sit, so
    they bend along with the body. Surface kind: 24. */
 const ORCAKIT=(()=>{
-const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{Kit}=MODELS,{sheet,fin,torso,nz}=CREATURES;
+const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{Kit}=MODELS,{sheet,cut,fin,torso,nz}=CREATURES;
 const K=c=>new T.Color(c),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{
   x=Math.max(0,Math.min(1,(x-a)/(b-a)));
   return x*x*(3-2*x)
@@ -19,15 +19,40 @@ const curve=P=>z=>{
 const lip=curve([[1,-.125],[1.12,-.1],[1.3,-.082],[1.5,-.07]]);
 // below this line it is white: the whole lower jaw, a narrow waist between the flippers, the belly
 const belly=curve([[-.95,-.4],[-.72,-.25],[-.45,-.235],[-.1,-.27],[.25,-.318],[.5,-.29],[.75,-.2],[.95,-.135],[1.05,-.115],[1.2,-.092],[1.5,-.07]]);
-// 1 inside a soft-edged ellipse round (y, z), turned by a
-const spot=(y,z,y0,z0,h,l,a)=>{
+/* The white and the gray have crisp edges (Tyler, Dec 30 2026: "how hard is it to make the spots on the whale less blurry?"): each patch
+   is a shape that says how far inside it a point is, below 0 outside, and `cut` slices the skin along its edge. */
+// an egg round (y, z), turned by a
+const egg=(y,z,y0,z0,h,l,a)=>{
   const c=C(a),s=S(a),dz=z-z0,dy=y-y0,p=(dz*c+dy*s)/l,q=(dy*c-dz*s)/h;
-  return sst(-.015,.015,(1-Math.hypot(p,q*(1+.25*p)))*h)
+  return(1-Math.hypot(p,q*(1+.25*p)))*h
 };
-const near=(y,z,a,b,w0,w1)=>{
-  const dy=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((y-a[0])*dy+(z-a[1])*dz)/(dy*dy+dz*dz))),w=mix(w0,w1,t);
-  return sst(w+.012,w-.02,Math.hypot(y-a[0]-dy*t,z-a[1]-dz*t))
+// a brush stroke that bends from a by b to c, points [y, z], w wide at the start, halfway and at the end, with round ends
+const stroke=(a,b,c,w)=>{
+  const P=Array.from({length:17},(_,i)=>{
+    const t=i/16,q=1-t,at=n=>q*q*a[n]+2*q*t*b[n]+t*t*c[n];
+    return[at(0),at(1),q*q*w[0]+2*q*t*w[1]+t*t*w[2]]
+  }),most=Math.max(...w)+.1,z0=Math.min(a[1],c[1])-most,z1=Math.max(a[1],c[1])+most;
+  return(y,z)=>{
+    if(z<z0||z>z1)return-.1; // far from it
+    let d=-.1;
+    for(let i=1;i<P.length;i++){
+      const[A,B]=[P[i-1],P[i]],dy=B[0]-A[0],dz=B[1]-A[1],t=Math.max(0,Math.min(1,((y-A[0])*dy+(z-A[1])*dz)/(dy*dy+dz*dz)));
+      d=Math.max(d,mix(A[2],B[2],t)-Math.hypot(y-A[0]-dy*t,z-A[1]-dz*t))
+    }
+    return d
+  }
 };
+// two shapes in one, with the corner between them r wide filled in
+const melt=(a,b,r)=>{
+  const h=Math.max(0,r-Math.abs(a-b))/r;
+  return Math.max(a,b)+h*h*r/4
+};
+// at the mouth it stays just under the dark line of the lips
+const jaw=z=>mix(belly(z),lip(z)-.009,sst(.96,1.06,z));
+const flank=stroke([-.27,-.02],[-.19,-.42],[-.035,-.74],[.05,.12,.035]);
+const white=(x,y,z)=>Math.max(melt(Math.min(jaw(z)-y,z+.89),flank(y,z),.09),egg(y,z,.075,.845,.062,.165,-.2));
+// the gray saddle behind the fin
+const saddle=stroke([.37,-.2],[.27,-.36],[.11,-.43],[.09,.1,.02]),gray=(x,y,z)=>y>0?saddle(y,z):-1;
 const B=torso([[-1.5,.02,.002,.002],[-1.42,.02,.036,.062],[-1.2,.02,.07,.14],[-.85,.015,.165,.24],[-.4,.005,.285,.33],[.1,0,.345,.372],[.55,-.005,.335,.355],[.88,-.012,.283,.305],[1.12,-.03,.218,.242],[1.31,-.048,.15,.172],[1.44,-.062,.083,.1],[1.49,-.068,.034,.042],[1.502,-.07,.002,.002]],(s,c,z,y,w,h)=>{
   const Y=y+c*h,d=Y-lip(z),j=sst(.98,1.06,z)*sst(1.5,1.47,z);
   // a groove for the mouth, a ridge along the tail, and a hint of a beak
@@ -38,18 +63,14 @@ function body(hi){
   const k=new Kit;
   sheet(k,hi?120:44,hi?210:72,(u,v)=>B.skin(u*TAU,v),(u,v,x,y,z)=>{
     const f=nz(z*13+5,y*15+x*8+30),m=nz(z*3+40,y*6+x*3+9),c=BLACK.clone().lerp(SOOT,.45*m+.25*f);
-    // the gray saddle behind the fin
-    const g=Math.max(near(y,z,[.36,-.2],[.27,-.36],.075,.09),near(y,z,[.27,-.36],[.13,-.42],.075,.02));
-    c.lerp(GRAY,g*(.62+.2*f));
-    // the belly, and the arm of white that sweeps up along its flank
-    let w=sst(.014,-.016,y-belly(z))*sst(-.92,-.86,z);
-    w=Math.max(w,near(y,z,[-.24,-.12],[-.13,-.5],.05,.085),near(y,z,[-.13,-.5],[-.045,-.78],.085,.018));
-    // the patch behind and over the eye
-    w=Math.max(w,spot(y,z,.075,.845,.062,.165,-.2));
-    c.lerp(WHITE.clone().lerp(CREAM,.35*m+.1*f),w);
+    if(gray(x,y,z)>0)c.lerp(GRAY,.62+.2*f);
+    // the belly, the arm of white that sweeps up along its flank, and the patch behind and over the eye
+    if(white(x,y,z)>0)c.copy(WHITE).lerp(CREAM,.35*m+.1*f);
     const d=y-lip(z);
     return c.lerp(INK,sst(.98,1.03,z)*Math.exp(-d*d*15000)*.85)
   },24);
+  cut(k,0,white);
+  cut(k,0,gray);
   for(const s of[-1,1]){
     const[ex,ey,ez]=B.on(B.aOf(-.042,1.075,s),1.075);
     k.sp(.032,ex-s*.016,ey,ez,'#36434c',0,.7,.75,1.2,hi?16:8);
