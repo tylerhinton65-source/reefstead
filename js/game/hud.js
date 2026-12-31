@@ -72,15 +72,13 @@ new ResizeObserver(()=>{
   });
   addEventListener('load',()=>{seen.observe($('dock'));seen.observe($('ltoast'))})
 }
-let hudT=0,airS=1,packKey='',nearT=0;
-/* The second panel: the base you are at or the sub you are in, and your supplies. The supplies also show while you build, before there is
-   a base, and for a few seconds when you pick something up (got() in survival.js) */
-function nearby(dt){
-  nearT-=dt;
-  const at=!$('pwr').hidden||D.in||D.menu||!!bp||!!hold||!base.m.length&&!D.sub||nearT>0;
-  if($('pRes').hidden==at)$('pRes').hidden=!at;
-  const none=!at&&$('pwr').hidden&&$('kit').hidden;
-  if($('near').hidden!=none)$('near').hidden=none
+let hudT=0,airS=1,packKey='';
+/* The second panel: the base you are at or the sub you are in, and your supplies. The supplies are always there
+   (Tyler, Dec 30 2026: "maybe that should stay up full time"): with their names at a base, while you build and before there is a base,
+   and otherwise as one slim line of stones and numbers */
+function nearby(){
+  const at=!$('pwr').hidden||D.in||D.menu||!!bp||!!hold||!base.m.length&&!D.sub;
+  if($('near').classList.contains('slim')==at)$('near').classList.toggle('slim',!at)
 }
 function homeOf(p){
   let d=1e9,b=null;
@@ -104,7 +102,7 @@ function hudDraw(dt,t){
     const nt=inn?(UNDER.air?'Cave air':(SURFACE.air||BELOW.air)&&!D.sub?'Fresh air':D.dry&&!D.in&&SUPPORT.fill(p)<1?'No fresh air yet':'Breathing cabin air'):d<1?'Refilling':bad?'Head for air now':lo?a<nd+6?'Time to turn back':'Air is getting low':`Air is ${nd<60?Math.ceil(nd)+' s':clock(nd)} away`;
     if($('pNote').textContent!=nt)$('pNote').textContent=nt;
     dial(TANK.s,airS);
-    nearby(.045);
+    nearby();
     TANK.home.hidden=!(nd>1&&!inn);
     TANK.home.style.setProperty('--home',Math.min(1,nd/mx).toFixed(3));
     const k=RK.map(k=>G.res[k]).join()+HAUL.row().join()+GEAR.row().join()+base.food+G.dev;

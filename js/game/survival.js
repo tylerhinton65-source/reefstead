@@ -68,7 +68,23 @@ function resHud(){
   if(!hold)drawTray();
   hud()
 }
-let gotT;const got=t=>{if(t[0]=='+')nearT=6;$('got').textContent=t;$('got').style.opacity=1;clearTimeout(gotT);gotT=setTimeout(()=>$('got').style.opacity=0,1100)};
+let gotT;
+const got=(t,no)=>{
+  $('got').replaceChildren(...(no=='lock'?[LOCKS.badge()]:[]),t);
+  $('got').className=no?'no':'';
+  $('got').style.opacity=1;
+  clearTimeout(gotT);
+  gotT=setTimeout(()=>$('got').style.opacity=0,no?1700:1100)
+};
+// a piece you try to use out in the sea, but can't have yet: one short word in the middle of the screen (Tyler, Dec 30 2026)
+const stopped=t=>{
+  const no=TECH.no(t),s=no?'Locked':short(t);
+  if(s){
+    got(s,no?'lock':'short');
+    SOUND.play('map')
+  }
+  return!!s
+};
 // ore scattered over the reef; the first few sit close to the pod
 const ores=(()=>{
   const L=[],add=(k,x,z,s)=>DEPOSITS.at(x,z,3)||L.push({k,x,z,y:H(x,z),s,r:hash(x,z)*6.3,hp:fullOf({k,x,z}),back:0});
@@ -176,7 +192,7 @@ function miss(dt){
     if(d<HINTFAR&&c>bs){bs=c;k=o.k}
   }
   if(k)say(`Swim closer to gather the ${RN[k].toLowerCase()}`);
-  else if(DEPOSITS.at(p.x+fw.x*4,p.z+fw.z*4,2))say('This deposit is too big for the multitool. Put a mine on it.');
+  else if(DEPOSITS.at(p.x+fw.x*4,p.z+fw.z*4,2))TECH.no('mine')?stopped('mine'):say('This deposit is too big for the multitool. Put a mine on it.');
   return true
 }
 function shine(){
