@@ -93,6 +93,8 @@ const FAROUT={
 for(const id in OUT)OUT[id].push(...FAROUT[id]); // always add at the end: saves remember finds by their number
 /* Tyler, Dec 29 2026: two thirds fewer crates. These stay, by number: one near and one far in each region, and one or two at a landmark.
    The others are `off`, so they keep their number and nothing else moves */
+// Outpost 7 stays empty until the tutorial sends you there (Tyler, Dec 30 2026), or people who swim over early skip a step they never saw
+for(const d of IN.outpost){const was=d.wait;d.wait=()=>(G.dev||!G.craft||GUIDE.reached('ruins'))&&(!was||was())}
 const STAY={wreck:[0,10],ring:[1],arch:[2],outpost:[0],galleon:[0,4],bones:[0]};
 for(const id in IN)IN[id].forEach((d,n)=>{if(d.t=='box'&&!(STAY[id]||[]).includes(n))d.off=1});
 for(const id in OUT){const far=OUT[id].length-3;OUT[id].forEach((d,n)=>{if(d.t=='box'&&n&&n!=far)d.off=1})}

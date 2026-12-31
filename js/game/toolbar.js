@@ -8,6 +8,7 @@
    The sandbox has no inventory, so its bar shows only the builder.
    A crate in the pod (KIT) is a head start on the first room and the turbine that powers it; the rest is gathered. It opens once, saved as `kit`. */
 const KIT={iron:15,sand:6,copper:8};
+const LOAVES=2; // bread in the crate, with the survival rules
 const TOOLBAR=(()=>{
 let held='multi',zap=0,used=false; // used: the player has found the builder
 
@@ -233,8 +234,10 @@ function crate(){
   SEEDS.start();
   for(const k of RK)G.res[k]+=KIT[k];
   SOUND.store();
-  got(RK.map(k=>`+${KIT[k]} ${k}`).join('  ')+'  and a pouch of seeds');
-  if(!GEAR.has('builder'))say('Enough to start a base. Now make a builder at the workshop, a few steps away.');
+  // something to eat until the first harvest (Tyler, Dec 30 2026)
+  if(G.craft)FOOD.give('bread',LOAVES,true);
+  got(RK.map(k=>`+${KIT[k]} ${k}`).join('  ')+(G.craft?`  ${LOAVES} loaves of bread and seeds`:'  and a pouch of seeds'));
+  if(!GEAR.has('builder'))say('A good start. Now dive in and look around for more.');
   else say(coarse?'Enough to start a base. '+(SHIP.b?'Dive in':'Swim out')+' and tap Builder.':`Enough to start a base. ${SHIP.b?'Dive in':'Swim out'} and press ${builderKey()} for your builder.`);
   resHud();
   save()

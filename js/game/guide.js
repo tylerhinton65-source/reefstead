@@ -7,13 +7,14 @@
    cr: 1 is only for games with the survival rules (G.craft), 0 only for the others. piece: skipped while there is no such piece.
    say: what to do. tip: a smaller line below it. want: the piece in the build list that glows. k: how far along, 0 to 1. */
 const GUIDE=(()=>{
-const CUT=10;     // pieces to cut loose by hand before the first room
+const CUT=10;     // pieces of each kind to cut loose by hand before the builder (Tyler, Dec 30 2026: "at least 10 of each resource")
+const HOLD=.6;    // the first afternoon waits here until there is a bed: the time of day, 0 to 1
 const AIRTIP=14;  // seconds between the word about power for the night and the one about oxygen
-const HELLO=12;   // seconds on the boat before PAM mentions the crate
+const HELLO=9;    // seconds on the boat before PAM mentions the crate, for somebody who stays in the cabin
 const WON=1.3;    // seconds a finished goal stays on show, ticked off
 const SIX=6;       // beds for a small base that runs itself
 const CLOSE=75;   // this near the ship you have found it
-let id='',cut=0,moved=false,picked=false,cooked=false,filled=false,baited=false,caught=false,slept=false,up=false,shown=0,wait=0,lost=0,nudge=0,hum=0,ride1=0,asked='',won=0,wonT='',lastT='',goodT='',heldT=0;
+let id='',cut={},moved=false,picked=false,cooked=false,filled=false,baited=false,caught=false,slept=false,up=false,shown=0,wait=0,lost=0,nudge=0,hum=0,ride1=0,asked='',won=0,wonT='',lastT='',goodT='',heldT=0;
 
 const carrier=()=>PLACES.sites.find(b=>b.t=='wreck');
 const ship=()=>PLACES.sites.find(b=>b.t=='galleon');
@@ -27,8 +28,12 @@ const far=q=>Math.hypot(q.x-D.p.x,q.z-D.p.z);
 const words=L=>L.map(([v,k])=>`${v} more ${k}`).join(', ').replace(/, (?=[^,]*$)/,' and ');
 const nameOf=t=>(TYPES[t]?TYPES[t].name:PN(t)).toLowerCase();
 // a piece you may not have the materials for yet: the objective, and the small line below it
-const make=(t,say)=>short(t)?'Gather '+words(RK.map((k,i)=>[COST[t][i]-G.res[k],k]).filter(a=>a[0]>0)):say;
-const hint=(t,more='')=>short(t)?`For the ${nameOf(t)}`:D.menu?'Pick the one that glows':(coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`)+(more?'. '+more:'');
+/* The objective stays the thing to build, also while you are short of something: what is missing goes below it. It used to say "Gather 3 more iron"
+   instead (Tyler, Dec 30 2026: "Dont have it give you a task to gather more resources, by then people know to do that") */
+const make=(t,say)=>say;
+const needsMore=L=>'Needs '+words(L);
+const missing=t=>RK.map((k,i)=>[COST[t][i]-G.res[k],k]).filter(a=>a[0]>0);
+const hint=(t,more='')=>short(t)&&missing(t).length?needsMore(missing(t)):D.menu?'Pick the one that glows':(coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`)+(more?'. '+more:'');
 const rocks=()=>coarse?'Hold Grab near a glowing rock':'Hold the mouse button near a glowing rock';
 const lit=()=>POWER.grids.some(g=>g.rooms&&g.on);
 const has=t=>base.it.some(q=>q.t==t);
@@ -44,6 +49,9 @@ const tide=()=>lit()&&placed('tidefilter')&&(WATER.runs?WATER.runs():true);
 const tap=()=>base.it.find(q=>ITEMS[q.t].tap);
 const pours=q=>ITEMS[q.t].tap&&WATER.ready(q)>0;
 // not enough made in a whole day for what the base uses in one. A raft gives about half of its best over a day and a night
+// how much of each kind you cut loose so far, up to CUT
+const dug=k=>Math.min(CUT,cut[k]||0);
+const left=()=>base.m.length?[]:RK.filter(k=>dug(k)<CUT);
 const weak=()=>POWER.grids.some(g=>g.rooms&&POWER.mean(g)<g.use);
 const mines=()=>city.b.filter(b=>b.t=='mine');
 /* A base that went dark comes before the next thing to build: rooms, mines and drones all want power, and without it there is no air or
@@ -60,7 +68,7 @@ const darkSay=()=>dusky()?'Sleep until the sun is back':make(GEN(),'Bring your p
 const bring=()=>now().in>7&&MAGPIE.carrying()&&MAGPIE.goal();
 const bringSay=q=>q[0]+(D.boat?'':wayHome());
 const darkTip=h=>`Your base needs ${kw(h.g.use)} kW and makes ${kw(h.g.make)}. `+
-  (dusky()?'A battery keeps power for the night':short(GEN())?`For a ${nameOf(GEN())}`:`Add ${aGen()} close by`);
+  (dusky()?'A battery keeps power for the night':short(GEN())?needsMore(missing(GEN())):`Add ${aGen()} close by`);
 const SANDS=DEPOSITS.L.find(d=>d.k=='sand');
 // air and water: colony.js knows what is missing, also when a machine stands too far from the rooms to share their power
 const needs=t=>!lit()?'Bring your power back':has(t)?`Give your ${nameOf(t)} power`:make(t,`Build ${t=='oxygen'?'an':'a'} ${nameOf(t)}`);
@@ -78,28 +86,40 @@ const home=d=>D.in&&!D.camp||D.dry||[...feetL,...(podB()?[podB()]:[])].some(q=>f
 // gear from the workshop: what to gather for it, then where to make it
 const craft=id=>{
   const L=GEAR.lack(id),n=GEAR.LIST.find(q=>q.id==id).n.toLowerCase();
-  if(!L.length)return`Make ${/s$/.test(n)?'':'a '}${n}`;
+  // kelp is new at the fins, so there the line sends you to it. After that you know
+  if(!L.length||id!='fins')return`Make ${/s$/.test(n)?'':'a '}${n}`;
   const k=L[0][1]=='kelp'&&GEAR.nearKelp();
-  return(L.every(l=>l[1]=='kelp')?'Pick ':'Gather ')+words(L)+(k&&far(k)>6?LEAKS.way(k.x,k.z):'')
+  return'Pick '+words(L.filter(l=>l[1]=='kelp').concat(L.filter(l=>l[1]!='kelp')))+(k&&far(k)>6?LEAKS.way(k.x,k.z):'')
 };
+// with the survival rules one trip to the kelp is enough for the fins and the wetsuit
+const KELPS=12;
+const twoKelp=()=>!!G.craft&&!G.dev&&!GEAR.has('fins')&&!GEAR.has('suit1')&&GEAR.S.kelp<KELPS;
+const kelpWay=()=>{const k=GEAR.nearKelp();return k&&far(k)>6?LEAKS.way(k.x,k.z):''};
 const craftTip=id=>{
   const L=GEAR.lack(id),n=GEAR.LIST.find(q=>q.id==id).n.toLowerCase();
-  if(L.length&&L[0][1]=='kelp')return`For the ${n}. Kelp is the tall plant that sways`;
-  return L.length?`For the ${n}. ${rocks()}`:benchTip()
+  if(id=='fins'&&L.some(l=>l[1]=='kelp'))return`For the ${n}. Kelp is the tall plant that sways`;
+  return L.length?needsMore(L):benchTip()
 };
 const benchTip=()=>D.boat?D.deck?'At the workshop, beside the cabin door':'At the workshop, up on deck':
   GEAR.inBase()?'At your workbench':SHIP.b?'At the workshop on your boat':'At the workbench in your pod';
 const ROOMS1=()=>G.domes?['domeM','domeS','domeL']:['roomS','roomM','roomL'];
 const room1=()=>base.it.reduce((n,q)=>n+(ITEMS[q.t].grow&&!ITEMS[q.t].tree?ITEMS[q.t].grow.length:0),0); // places for plants
-const bigger=m=>!['domeS','roomS'].includes(m.t)&&!HALL(m.t)&&!RAMP(m.t)&&m.t!='turn';
+const lived=()=>base.m.filter(m=>!HALL(m.t)&&!RAMP(m.t)&&m.t!='found'); // domes and rooms, not what joins them
+const joined=()=>base.m.some(m=>HALL(m.t));
+const PLOTS=2;
+const plots=()=>base.it.filter(q=>ITEMS[q.t].grow&&!ITEMS[q.t].tree).length;
+const grows=c=>base.it.some(q=>q.s&&q.s.some(s=>s&&s[0]==c));
+const seeded=()=>`Put seeds in the soil: ${Math.min(SEED,FARMING.planted())} of ${SEED}`;
 const SEED=10; // plants to put in the soil before the next step
 const cooker=()=>{const L=base.it.filter(q=>ITEMS[q.t].cook);return L.find(q=>POWER.on(q))||L[0]};
+// what the scooter still needs
+const parts=()=>{const c=LOOT.cost('scooter');return RK.map((k,i)=>[c[i]-G.res[k],k]).filter(a=>a[0]>0)};
 const cookable=()=>FOOD.cookable();
 // the finds in the ship: how many you have, and a hint
 const seek=()=>TECH.seek('galleon')[0].split('. ').concat('');
 // bread needs wheat and the grill wants corn, so one of those comes first (Tyler)
 // something to cook grows. With the survival rules that is everything you plant
-const grain=()=>G.craft?FARMING.planted()>0:base.it.some(q=>q.s&&q.s.some(s=>s&&(s[0]=='corn'||s[0]=='wheat')));
+const grain=()=>base.it.some(q=>q.s&&q.s.some(s=>s&&(s[0]=='corn'||s[0]=='wheat')));
 const ripe=()=>base.it.some(q=>q.crop&&q.st>2);
 const docked=()=>base.m.some(m=>m.t=='quay')||city.b.some(b=>b.t=='dock');
 const silkFor=()=>HAUL.need('tadpole','silk');
@@ -117,15 +137,21 @@ const STEPS=[
   {id:'crate',in:0,boat:1,done:()=>!!G.kit||base.m.length>0,
     say:()=>'Grab the supply crate'+wayHome(),
     tip:()=>D.deck?'At the very back of the boat':D.boat?'Up the steps, at the back of the boat':'On the back deck of your boat'},
-  {id:'builder',in:0,boat:1,done:()=>GEAR.has('builder'),say:()=>craft('builder'),tip:()=>craftTip('builder')},
   {id:'deck',in:0,done:()=>!D.boat&&!D.in,say:()=>'Dive into the sea',tip:()=>'Off the back of the boat'},
-  {id:'cut',in:1,done:()=>cut>=CUT||base.m.length>0,k:()=>cut/CUT,
-    say:()=>`Gather materials: ${Math.min(cut,CUT)} of ${CUT}`,
-    tip:()=>'Iron, sand and copper. '+rocks()},
-  {id:'fins',in:1,boat:1,want:'fins',done:()=>GEAR.has('fins'),wait:600,say:()=>craft('fins'),tip:()=>craftTip('fins')},
+  // one rock of each kind is marked while this is on (js/game/firstrocks.js)
+  {id:'cut',in:1,done:()=>!left().length,k:()=>RK.reduce((a,k)=>a+dug(k),0)/CUT/3,
+    say:()=>`Gather ${CUT} of each resource`,
+    tip:()=>RK.some(dug)?RK.map(k=>`${RN[k]} ${dug(k)}`).join(', '):rocks()},
+  // earned: the workshop only makes it after that (GEAR.waits), and it is a reason to come back up (Tyler, Dec 30 2026)
+  {id:'builder',in:1,boat:1,done:()=>GEAR.has('builder'),say:()=>craft('builder')+wayHome(),tip:()=>GEAR.lack('builder').length?craftTip('builder'):D.boat?benchTip():'Back up to the boat. You can build with it'},
+  {id:'fins',in:1,boat:1,want:'fins',done:()=>GEAR.has('fins'),wait:600,say:()=>twoKelp()?'Pick kelp'+kelpWay():craft('fins'),
+    tip:()=>twoKelp()?`${GEAR.S.kelp} of ${KELPS} for swim fins and a wetsuit. It is the tall plant that sways`:craftTip('fins')},
+  // the first word about the cold, early and close to home (Tyler, Dec 30 2026). The kelp for it came along with the kelp for the fins
+  {id:'suit1',in:1,cr:1,piece:'suit1',boat:1,want:'suit1',done:()=>GEAR.has('suit1'),wait:600,say:()=>craft('suit1'),
+    tip:()=>GEAR.lack('suit1').length?craftTip('suit1'):D.boat?benchTip():'You are getting cold. It keeps you warm'},
 
   {id:'room',in:2,want:ROOMS1,done:()=>base.m.length>0,
-    say:()=>ROOMS1().every(t=>short(t))?make(ROUND.first()):`Build your first ${G.domes?'dome':'room'}`,
+    say:()=>`Build your first ${G.domes?'dome':'room'}`,
     tip:()=>hint(ROUND.first(),G.craft?'Medium is a good size, a lot goes inside':'Any size, on open sand')},
   {id:'door',in:2,want:'hatch',done:()=>base.m.length>0&&!FIX.sealed().length,
     say:()=>make('hatch','Add a door'),tip:()=>D.menu?'Pick the hatch, then a wall':hint('hatch','It is called a hatch')},
@@ -145,17 +171,16 @@ const STEPS=[
     say:()=>needs('oxygen'),tip:()=>needsTip('oxygen','It fits inside or beside your base')},
   // the evening gets cold, and a cold night is the first real trouble: warmth comes before water
   {id:'heat',in:3,cr:1,piece:'heater',want:'heater',done:()=>has('heater')&&lit()&&!!COLONY.runs('heater'),wait:900,
-    say:()=>needs('heater'),tip:()=>needsTip('heater','One keeps your whole base warm')},
+    say:()=>needs('heater'),tip:()=>needsTip('heater','One keeps six rooms warm')},
   {id:'tide',in:3,cr:1,piece:'tidefilter',want:'tidefilter',done:()=>COLONY.here||tide(),wait:900,
     say:()=>!lit()?'Bring your power back':placed('tidefilter')?'Give your water filter power':make('tidefilter','Build a water filter outside'),
     tip:()=>!lit()?`Add ${aGen()} or a battery close by`:placed('tidefilter')?'Move it closer, or make more power':hint('tidefilter','On the sand, close to your base')},
   {id:'sink',in:3,cr:1,piece:'tidefilter',want:'ksink',done:()=>COLONY.here||base.it.some(pours),wait:900,
     say:()=>tap()?'Bring water to your sink':make('ksink','Put a sink inside'),
     tip:()=>tap()?WATER.why&&WATER.why(tap())||'It needs your water filter outside, with power':hint('ksink','Your water comes in here')},
-  // one raft and one battery don't get a warm base through the night
-  {id:'night',in:3,cr:1,want:()=>weak()?GEN():'battery',done:()=>COLONY.here||lit()&&!weak()&&!dim(),wait:900,
-    say:()=>weak()?make(GEN(),`Build another ${nameOf(GEN())}`):make('battery','Store more power for the night'),
-    tip:()=>weak()?hint(GEN(),'One is not enough for a warm base'):hint('battery','No sun at night, no power')},
+  // the first night only comes once this is done (`noon`)
+  {id:'sleep',in:3,cr:1,want:['bunk','twin'],done:()=>COLONY.here||base.it.some(q=>ITEMS[q.t].act=='Sleep'),wait:900,
+    say:()=>make('bunk','Build a bed'),tip:()=>hint('bunk','Somewhere to sit out the cold nights')},
   {id:'water',in:3,cr:0,want:'filter',done:()=>COLONY.here||has('filter')&&lit()&&!!COLONY.runs('filter'),
     say:()=>needs('filter'),tip:()=>needsTip('filter','Your plants like it too')},
   {id:'move',in:3,info:1,done:()=>moved,wait:25,
@@ -164,14 +189,17 @@ const STEPS=[
 
   {id:'food',cr:0,in:4,want:()=>ROUND.farm(),done:()=>G.craft||base.m.some(m=>DOME(m.t))||base.it.some(q=>ITEMS[q.t].grow),wait:400,
     say:()=>make(ROUND.farm(),'Build a farm dome'),tip:()=>hint(ROUND.farm(),'It snaps onto your base')},
-  // a small first dome is full by now: battery, oxygen, heater and sink. Then no plot fits anywhere (the scripted player, Dec 30 2026)
-  {id:'roomy',in:4,cr:1,want:()=>G.domes?['domeM','domeL']:['roomM','roomL'],done:()=>COLONY.here||room1()>=SEED||base.m.some(bigger),wait:900,
-    say:()=>make(G.domes?'domeM':'roomM',`Add a bigger ${G.domes?'dome':'room'}`),
-    tip:()=>hint(G.domes?'domeM':'roomM','Your garden and kitchen go in here')},
-  {id:'plots',in:4,want:['plotq','plotsq','bedgrow'],done:()=>COLONY.here||room1()>=SEED,wait:400,
-    say:()=>make('plotq',G.craft?'Place a plot in your dome':'Place a plot in your farm dome'),tip:()=>hint('plotq',D.dry?G.craft?'For growing food. Any room will do':'It clicks into place round the middle':'Go inside first')},
-  {id:'plant',in:4,done:()=>COLONY.here||grain()&&(FARMING.planted()>=SEED||picked),wait:400,k:()=>FARMING.planted()/SEED,
-    say:()=>grain()?`Put seeds in the soil: ${Math.min(SEED,FARMING.planted())} of ${SEED}`:G.craft?'Plant tomatoes and wheat':'Plant corn or wheat',
+  // a second dome before the garden (Tyler, Dec 30 2026: "so you arent growing tomatoes next to your bed haha"): a corridor, then the dome on its end
+  {id:'roomy',in:4,cr:1,want:()=>!joined()?'hall':G.domes?['domeM','domeL']:['roomM','roomL'],done:()=>COLONY.here||room1()>=SEED||lived().length>1,wait:900,k:()=>joined()?.5:0,
+    say:()=>joined()?`Build a second ${G.domes?'dome':'room'} on your corridor`:`Add a corridor to your ${G.domes?'dome':'room'}`,
+    tip:()=>joined()?hint(G.domes?'domeM':'roomM','For your garden, away from your bed'):hint('hall',`A second ${G.domes?'dome':'room'} goes on the other end`)},
+  {id:'plots',cr:0,in:4,want:['plotq','plotsq','bedgrow'],done:()=>COLONY.here||room1()>=SEED,wait:400,
+    say:()=>make('plotq','Place a plot in your farm dome'),tip:()=>hint('plotq',D.dry?'It clicks into place round the middle':'Go inside first')},
+  // both in one go: one for wheat, one for tomatoes (Tyler, Dec 30 2026)
+  {id:'plots2',cr:1,in:4,want:['plotq','plotsq','bedgrow'],done:()=>COLONY.here||plots()>=PLOTS,wait:600,k:()=>plots()/PLOTS,
+    say:()=>`Place ${PLOTS} plots: ${Math.min(PLOTS,plots())} of ${PLOTS}`,tip:()=>hint('plotq',D.dry?'One for wheat, one for tomatoes':'Go inside first')},
+  {id:'plant',in:4,done:()=>COLONY.here||(G.craft?grows('wheat')&&grows('tomato'):grain())&&(FARMING.planted()>=SEED||picked),wait:400,k:()=>FARMING.planted()/SEED,
+    say:()=>!G.craft?grain()?seeded():'Plant corn or wheat':grows('wheat')&&grows('tomato')?seeded():grows('wheat')?'Plant tomatoes in the other plot':grows('tomato')?'Plant wheat in the other plot':'Plant wheat and tomatoes',
     tip:()=>FARMING.howTo()},
 
   // the same workshop as on the boat, at home (Tyler, Dec 28 2026)
@@ -199,8 +227,6 @@ const STEPS=[
 
   {id:'aid',in:5,cr:1,piece:'aid',want:'aid',done:()=>has('aid')||COLONY.here,wait:420,
     say:()=>make('aid','Build a first aid station'),tip:()=>hint('aid','It turns kelp into bandages')},
-  // the last thing before the first trip, where the bigger tank was: now it is the cold that sends you home
-  {id:'suit1',in:5,cr:1,piece:'suit1',boat:1,want:'suit1',done:()=>GEAR.has('suit1'),wait:900,say:()=>craft('suit1'),tip:()=>craftTip('suit1')},
 
   // out of the front door (Tyler): the ruins next door, then a scooter for the long swim to the galleon
   {id:'ruins',in:6,done:()=>LOOT.made.has('scooter')||LOOT.pieces('scooter')>1,wait:480,
@@ -209,10 +235,9 @@ const STEPS=[
     tip:()=>far(ruins())>25?'Follow the purple mark':'Blue rolls, one inside and one outside'},
   {id:'scooter',in:6,boat:1,want:'scooter',done:()=>LOOT.made.has('scooter'),wait:300,
     say:()=>{
-      const c=LOOT.cost('scooter'),L=RK.map((k,i)=>[c[i]-G.res[k],k]).filter(a=>a[0]>0);
-      return L.length?'Gather '+words(L):`Make ${RIDE}`+wayBench()
+      return`Make ${RIDE}`+(parts().length?'':wayBench())
     },
-    tip:()=>/^Make/.test(now().say())?benchTip():`For ${RIDE}, your scooter`},
+    tip:()=>parts().length?needsMore(parts())+'. It is your scooter':benchTip()},
 
   // spare air for the long way to the Magpie. Worth having, not needed, so it lets go soon
   {id:'pony',in:6,cr:1,piece:'pony',boat:1,want:'pony',done:()=>GEAR.has('pony'),wait:240,say:()=>craft('pony'),tip:()=>craftTip('pony')},
@@ -305,7 +330,7 @@ const ore=()=>{
   return DEPOSITS.L.filter(q=>q.k==k).sort((a,c)=>d(a)-d(c))[0]
 };
 const AWAY=['ruins','scooter','signal','relic','home','back','silk','carrier']; // steps that also show far from home
-const WAS={beds:'more',cable:'spare',hello:'jobs',knife:'fins'}; // steps that are gone, for older saves
+const WAS={night:'sleep',beds:'more',cable:'spare',hello:'jobs',knife:'fins'}; // steps that are gone, for older saves
 const FIRST={deck:'crate',cut:'crate',tank:'room'}; // saves from before the crate came first and the tank later (no `v`)
 const EARLY=['join','beds','dock','people','jobs']; // came before the warehouse and the mines until version 3
 const now=()=>STEPS.find(s=>s.id==id);
@@ -314,10 +339,12 @@ const fits=s=>(s.cr==null||!!s.cr==!!G.craft)&&(!s.piece||!!COST[s.piece]||GEAR.
 /* In the afternoon, while there is still time: a base with a heater that won't get through the night. Rooms added since the step `night` use
    power too, and the heater went off that very night, before `spare` asked for a battery (the scripted player, Dec 30 2026) */
 const LATE=[.42,.68];
-const evening=()=>G.craft&&now().in>3&&city.time>LATE[0]&&city.time<LATE[1]&&has('heater')&&lit()&&(weak()||dim());
+const evening=()=>G.craft&&now().in>3&&city.time>LATE[0]&&city.time<LATE[1]&&has('heater')&&lit()&&(poor()||dim());
+// before the first night only what is stored counts: one raft fills the battery, and no word about a second raft yet (Tyler, Dec 30 2026)
+const poor=()=>slept&&weak();
 // once the Magpie has opened the turbine it beats batteries: it turns at night too, and a town would need eight of them for one night
 const spins=()=>G.craft&&GEN()=='turbine';
-const lack=()=>weak()||spins()?GEN():'battery';
+const lack=()=>poor()||spins()?GEN():'battery';
 const evenSay=()=>lack()!='battery'?make(GEN(),`Build ${placed(GEN())?'another':'a'} ${nameOf(GEN())} before dark`):make('battery','Store more power for the night');
 const evenTip=()=>hint(lack(),spins()?'It turns at night too, so your heater stays on':'Or your heater goes off tonight');
 /* The first night (survival rules): too cold and too dark to swim, so the line sends you to bed, from dusk until you have slept once.
@@ -335,6 +362,9 @@ function enter(s){
   // a step can have a line of its own in js/lines.js: goalcut, goalpower, goalmine and so on
   const other={
     move:'moveit',
+    sleep:LINES.goalsleep?'goalsleep':'goalbed2',
+    roomy:LINES.goalroomy?'goalroomy':'goalsecond',
+    plots2:LINES.goalplots2?'goalplots2':'goalplots',
     more:LINES.goalmore?'goalmore':'goalbeds',
     power:G.craft&&LINES.goalpowersun?'goalpowersun':'goalpower',
     mine2:G.craft?'goalmine2copper':'goalmine2', // that mine is for copper there
@@ -368,8 +398,8 @@ function step(dt){
     flash();
     hud()
   }
-  // the first step begins with the game, so nothing else says its line
-  if(id=='crate'&&D.boat&&asked!=id&&shown>HELLO&&!VOICE.text){
+  // the first step begins with the game, so nothing else says its line. As soon as you step out of the cabin, before you walk past the crate
+  if(id=='crate'&&D.boat&&asked!=id&&(D.deck||shown>HELLO)&&!VOICE.text){
     asked=id;
     VOICE.say('goalcrate')
   }
@@ -490,8 +520,8 @@ function paint(q){
 }
 
 /* ---- things other files tell it, and ask it ---- */
-function note(what,n=1){
-  if(what=='cut')cut+=n;
+function note(what,n=1,k){
+  if(what=='cut'&&RK.includes(k))cut[k]=(cut[k]||0)+n;
   if(what=='moved')moved=true;
   if(what=='cooked')cooked=true;
   if(what=='water')filled=true;
@@ -516,7 +546,8 @@ function loadG(s){
   const g=G.story&&s.gd;
   const to=g&&(!g.v&&FIRST[g.s]||!(g.v>2)&&EARLY.includes(g.s)&&'store'||!(g.v>4)&&g.s=='carrier'&&'town'||WAS[g.s]||g.s);
   id=g?(STEPS.find(q=>q.id==to)||STEPS[0]).id:'';
-  cut=g&&g.c||0;
+  // before Dec 30 2026 it was one number for all three
+  cut=g&&g.c?typeof g.c=='number'?Object.fromEntries(RK.map(k=>[k,g.c])):{...g.c}:{};
   moved=picked=cooked=filled=baited=caught=up=false;
   slept=!!(g&&g.n);
   ride1=0;
@@ -530,5 +561,11 @@ function loadG(s){
 const nth=n=>STEPS.findIndex(s=>s.id==n);
 return{step,home,goal,paint,note,wants,shelf,signal,sign,dump:dumpG,load:loadG,STEPS,get at(){return id},get unpicked(){return!!id&&!picked&&nth(id)<=nth('pick')},get won(){return won>0},
   // the clock stands still until the first dive
-  get early(){return on()&&['crate','builder','deck'].includes(id)&&!!D.boat}}
+  get early(){return on()&&['crate','deck'].includes(id)&&!!D.boat},
+  // and in the first afternoon, until there is a bed to go to (Tyler, Dec 30 2026)
+  get noon(){return on()&&G.craft&&!slept&&city.time>=HOLD&&city.time<LATE[1]&&nth(id)<=nth('sleep')},
+  // still gathering the first pieces: which kinds are left. The workshop keeps the builder until then
+  get digging(){return on()&&!G.dev&&nth(id)<=nth('cut')?left():[]},
+  // is the tutorial at this step yet, or past it, or over
+  reached:s=>!on()||nth(id)>=nth(s)}
 })();
