@@ -179,7 +179,6 @@ function rooms(k){
   desk(k,-2.65,-1.08,3,.72);
   desk(k,-3.83,.35,2.1,.66,PI/2);
   drawers(k,-1.55,-1.12);
-  k.at(-2.5,DESKY,-1.24,0,()=>screen(k,0,0,0));
   // what is left of you here: files, notes, a photo of the sea
   k.at(-3.75,DESKY,.2,PI/2,()=>{
     for(let i=0;i<6;i++)k.bx(.31,.045,.23,(i%3-1)*.008,.023+i*.046,0,i%2?PAPER:['#b85a4a','#d9b45a','#4d7d8f'][i>>1],0,.05*S(i*4));
@@ -297,6 +296,7 @@ const parts={
     k.pipe([[.2,.08,.2],[.24,.05,.25],[.25,.02,.2]],.008,DARK)
   }},
   sheet:{mk:k=>{k.indoor=true;k.bx(.21,.0016,.297,0,0,0,'#f6f3ea');k.fine(()=>{for(const s of[1,-1])for(let i=0;i<7;i++)k.bx(.15-(i%3)*.03,.0004,.008,-(i%3)*.015,s*.001,-.1+i*.03,'#7d868a')})}},
+  screen:{at:[-2.5,DESKY,-1.24],mk:k=>{k.indoor=true;screen(k,0,0,0)}},
   keyL:{at:[-2.5,DESKY,-.93],mk:k=>CUBICLE.half(-1)(k)},
   keyR:{at:[-2.5,DESKY,-.93],mk:k=>CUBICLE.half(1)(k)},
   cap:{mk:k=>{k.indoor=true;CUBICLE.cap(k,.0246,.0223,0,0,0,'#e8dfc4')}},
@@ -387,8 +387,9 @@ const org=(x,W,H)=>{
   box('EVERYBODY\'S WORK: YOU',.5,.86,.46,'#b8392f',.006)
 };
 const pictures={
-  desk:{at:[-2.5,DESKY+.325,-1.247],w:.56,h:.34,px:[768,466],draw:slide()},
-  broken:{at:[-2.5,DESKY+.325,-1.246],w:.56,h:.34,px:[768,466],draw:slide(1),hide:1},
+  // both are on your screen, and go where it goes
+  desk:{at:[0,.325,-.007],w:.56,h:.34,px:[768,466],draw:slide()},
+  broken:{at:[0,.325,-.006],w:.56,h:.34,px:[768,466],draw:slide(1),hide:1},
   wall:[
     {at:[RT-.012,1.6,-.7],w:.6,h:.8,ry:-PI/2,px:[420,560],draw:poster('SYNERGY','It means there are|fewer of you now.',(x,W,H)=>{sky(x,W,H,'#e88f4a','#5b2f55');x.fillStyle='#1c1622';for(let i=0;i<7;i++){x.beginPath();x.moveTo(i*W/6-50,H);x.lineTo(i*W/6,H*(.45+.2*S(i*2)));x.lineTo(i*W/6+60,H);x.fill()}x.fillStyle='#ffe3a8';x.beginPath();x.arc(W*.6,H*.4,W*.08,0,TAU);x.fill()})},
     {at:[RT-.012,1.6,-4.5],w:.6,h:.8,ry:-PI/2,px:[420,560],draw:poster('TEAMWORK','Because someone has|to do Jerry\'s slides.',(x,W,H)=>{sky(x,W,H,'#6fb2c9','#1d4c66');x.fillStyle='#e9f1f2';for(let i=0;i<3;i++){const y=H*(.42+i*.17),X=W*(.3+i*.16);x.beginPath();x.ellipse(X,y,W*.17,H*.035,0,0,TAU);x.fill();for(let j=0;j<4;j++){x.fillRect(X-W*.12+j*W*.07,y-H*.07,4,H*.13)}}})},
