@@ -35,8 +35,10 @@ for(const k of FOOD.IDS)THINGS[k]={
 };
 let slots=[],known=new Set;
 let pick=null; // what you tapped, on a phone
-// dev mode lends tools you have not made yet. They work, but only what you own goes on the bar by itself (Tyler, Dec 28 2026)
-const lent=id=>G.dev&&!!G.fh&&(id=='build'?!GEAR.S.made.has('builder'):id=='scoot'&&!LOOT.made.has('scooter'));
+// dev mode lends tools you have not made yet. The builder works, but goes on the bar only once you own it (Tyler, Dec 28 2026).
+// The scooter always goes on the bar in dev mode (Tyler, Dec 31 2026), but not straight into your hands
+const lent=id=>id=='build'&&G.dev&&!!G.fh&&!GEAR.S.made.has('builder');
+const loan=id=>id=='scoot'&&G.dev&&!LOOT.made.has('scooter');
 const at=id=>slots.indexOf(id);
 const owned=()=>Object.keys(THINGS).filter(id=>THINGS[id].have());
 const packed=()=>owned().filter(id=>!THINGS[id].free);
@@ -67,6 +69,8 @@ function reset(d){
     known.delete('build');
     slots=slots.map(id=>id=='build'?null:id)
   }
+  // taken off the bar, or never found a place there: dev mode offers it again
+  if(G.dev&&at('scoot')<0)known.delete('scoot');
   pick=null;
   last='';
   if(d&&d.o)TOOLBAR.use('scoot'); // it was out when this was saved
@@ -84,13 +88,13 @@ function sync(){
     const food=j=>!!slots[j]&&!!THINGS[slots[j]].food,all=slots.map((_,j)=>j);
     let i=slots.indexOf(null);
     if(i<0)i=all.find(j=>food(j)&&!count(slots[j]))??(THINGS[id].food?-1:all.filter(food).pop()??-1);
-    // a food waits for a place, a tool is only offered once
-    if(i>=0||!THINGS[id].food)known.add(id);
+    // a food waits for a place, and so does a lent scooter; any other tool is only offered once
+    if(i>=0||!THINGS[id].food&&!loan(id))known.add(id);
     if(i>=0&&at(id)<0){
       if(slots[i])known.delete(slots[i]);
       slots[i]=id
     }
-    if(id=='scoot'&&TOOLBAR.held=='multi')TOOLBAR.use('scoot') // new, or from a save where it was always out
+    if(id=='scoot'&&TOOLBAR.held=='multi'&&!(loan(id)&&G.fh))TOOLBAR.use('scoot') // new, or from a save where it was always out
   }
 }
 function put(id,i){
