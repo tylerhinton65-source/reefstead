@@ -232,6 +232,7 @@ function copy(g){
     delete o.userData.full
   });
   const c=g.clone(true);
+  c.traverse(o=>{if(o.userData.fine)o.visible=true}); // small parts may be switched off just now: the wheel was missing at sea (Tyler, Dec 31 2026)
   for(const[o,f,was]of now){
     o.geometry=was;
     o.userData.full=f

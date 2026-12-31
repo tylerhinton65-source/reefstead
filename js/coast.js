@@ -57,6 +57,17 @@ function paint(x,y,z){
 }
 function house(k,x,z,ry,c){
   const trim=['#4f7f86','#b5573f','#4c6f58','#d9a441'][Math.abs(x)%4|0],y=ground(x,z)-.5,W=7.5,D=6,H=3.2,g=(q,o=0)=>{const s=new T.Shape;s.moveTo(-D/2-o,0);s.lineTo(D/2+o,0);s.lineTo(0,2);return new T.ExtrudeGeometry(s,{depth:q,bevelEnabled:false}).translate(0,0,-q/2).rotateY(PI/2)};
+  // a window in a wall that faces +z at d: the glass 10 cm in front of the wall and the white wood 10 cm in front of that,
+  // side by side and never thin layers, or it flickers from out at sea (Tyler, Dec 31 2026)
+  const frame=(x,d)=>{
+    k.bx(.95,1.15,.2,x,2.75,d,'#34505c',0,0,0,0,21);
+    for(const s of[1,-1]){
+      k.bx(.1,1.35,.4,x+s*.525,2.75,d,'#f7f4ea');
+      k.bx(.95,.1,.4,x,2.75+s*.625,d,'#f7f4ea')
+    }
+    k.bx(.07,1.15,.4,x,2.75,d,'#f7f4ea');
+    k.bx(.95,.07,.39,x,2.75,d,'#f7f4ea')
+  };
   k.at(x,y,z,ry+PI,()=>{
     k.bx(W+.5,1.2,D+.5,0,.3,0,'#b9b2a2');
     k.bx(W,H,D,0,.9+H/2,0,c);
@@ -64,18 +75,15 @@ function house(k,x,z,ry,c){
     for(const s of[1,-1]){
       const l=Math.hypot(D/2+.6,2.4);
       k.bx(W+.9,.12,l,0,.9+H+.92,s*(D/4+.12),'#7d6a5c',0,0,s*Math.atan2(2,D/2));
-      k.bx(1.15,1.35,.1,s*2.1,2.75,D/2+.01,'#f7f4ea');
-      k.bx(.95,1.15,.1,s*2.1,2.75,D/2+.04,'#34505c',0,0,0,0,21);
-      k.bx(.05,1.15,.12,s*2.1,2.75,D/2+.05,'#f7f4ea');
-      k.bx(.95,.05,.12,s*2.1,2.75,D/2+.05,'#f7f4ea');
-      for(const q of[1,-1])k.bx(.36,1.35,.07,s*2.1+q*.8,2.75,D/2+.03,trim);
-      k.bx(.1,1.15,.95,s*(W/2+.02),2.75,.3,'#34505c',0,0,0,0,21);
-      k.bx(.08,1.35,1.15,s*(W/2+.01),2.75,.3,'#f7f4ea');
+      frame(s*2.1,D/2);
+      for(const q of[1,-1])k.bx(.36,1.35,.2,s*2.1+q*.8,2.75,D/2,trim);
+      k.at(0,0,.3,s*PI/2,()=>frame(0,W/2));
       k.bx(2.9,.05,.05,s*2.1,1.75,D/2+1.85,'#f7f4ea');
       for(let i=0;i<8;i++)k.bx(.045,.8,.045,s*(.85+i*.36),1.35,D/2+1.85,'#f7f4ea')
     }
-    k.bx(1.1,2.2,.1,0,2,D/2+.02,'#f7f4ea');
-    k.bx(.88,2.05,.1,0,1.95,D/2+.04,trim);
+    for(const s of[1,-1])k.bx(.11,2.2,.4,s*.5,2,D/2,'#f7f4ea');
+    k.bx(1.11,.11,.4,0,3.05,D/2,'#f7f4ea');
+    k.bx(.88,2.1,.2,0,1.95,D/2,trim);
     k.bx(.8,1.7,.8,-W*.28,.9+H+1.5,-1,'#b07a62');
     for(let i=0;i<4;i++)k.bx(1.6,.18,.34,0,.72-i*.2,D/2+2.1+i*.32,'#d8d2c2');
     k.bx(W,.14,1.9,0,.86,D/2+1,'#a58a66',0,0,0,0,16);
