@@ -21,8 +21,8 @@ const far=(q,x,y,z)=>{
   const dx=(x-q.x)/q.s,dz=(z-q.z)/q.s;
   return q.o.f(dx*q.c-dz*q.n,(y-q.y)/q.s,dx*q.n+dz*q.c)*q.s
 };
-/* What you built was there first. A rock that a room, a building or a track runs into stays away. fit(true) when a game is loaded
-   looks at all of them afresh. While you play nothing can be built into one (clash), so after that they only ever go, never come back */
+/* What you build comes first: a rock that a room, a building or a track runs into stays away, with all that grows on it, and is
+   back once nothing stands there any more. A town never has to stop at a rock. fit(true): when a game is loaded, without a word */
 let turned=0; // goes up when one comes or goes
 function taken(q){
   const hit=(x,z,r,a,b)=>{
@@ -33,13 +33,19 @@ function taken(q){
   return feetL.some(b=>hit(b.x,b.z,b.r,b.y,b.y+b.h))||city.b.some(b=>!b.m&&!TYPES[b.t].own&&hit(b.x,b.z,TYPES[b.t].r,b.y,b.y+Math.min(40,TYPES[b.t].h||6)))
     ||city.l.some(l=>l.pts.some(p=>hit(p.x,p.z,1.5,p.y,p.y+3)))||!!CAMP.b&&hit(CAMP.b.x,CAMP.b.z,4,H(CAMP.b.x,CAMP.b.z),H(CAMP.b.x,CAMP.b.z)+3)
 }
-function fit(afresh){
-  let n=0;
+let hushed=false;
+function fit(loading){
+  let n=0,gone=0;
   for(const q of[...HOME,...[...memo.values()].flat()]){
-    const off=!afresh&&q.off||taken(q);
-    if(off!=q.off){q.off=off;n++}
+    const off=taken(q);
+    if(off==q.off)continue;
+    q.off=off;
+    n++;
+    gone+=off
   }
-  if(n)turned++
+  if(n)turned++;
+  if(gone&&!loading&&!hushed&&!menuUp)say('The big rock made way for what you built. Take that away and the rock is back');
+  hushed=loading // the plants are tidied once more at the end of loading
 }
 const near=(x,z,more=0)=>HOME.filter(q=>!q.off&&Math.abs(q.x-x)<q.R+more&&Math.abs(q.z-z)<q.R+more&&Math.hypot(q.x-x,q.z-z)<q.R+more);
 /* ---- the models ---- */
@@ -340,11 +346,6 @@ function step(){
   }
 }
 /* ---- for whatever is built or finds its way between them ---- */
-// a round thing of radius r from height a to b: why it can't stand here, or ''
-function clash(x,z,r,a,b){
-  for(const q of all(x,z,r+1))for(let y=a;y<=b+.01;y+=Math.max(.8,Math.min(2.5,(b-a)/3)))if(far(q,x,y,z)<r+.5)return'A big rock is in the way';
-  return''
-}
 // each shape as columns of STEP metres: [x, z, lowest stone, highest stone]
 const STEP=5,cols={},stand=id=>cols[id]||=(()=>{
   const o=CRAGS.L[id],[a,b]=o.box,L=[];
@@ -371,5 +372,5 @@ const lane=(x,z)=>{
   return!L.some(q=>[2,6,10,14].some(h=>far(q,x,g+h,z)<3))
 };
 const through=f=>{blind=true;try{return f()}finally{blind=false}};
-return{spare:[mRay],HOME,solid,push,step,forest,far,fit,clash,posts,top,lane,through,all,get blind(){return blind}}
+return{spare:[mRay],HOME,solid,push,step,forest,far,fit,posts,top,lane,through,all,get blind(){return blind}}
 })();

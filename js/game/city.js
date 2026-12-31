@@ -37,8 +37,6 @@ function why(t,x,z,skip){
   if(lone)return lone;
   if(Math.hypot(x,z)>WILDS.EDGE-20)return'Too close to the edge of the sea';
   if(NOOKS.taken(x,z,d.r))return'Somebody left something here. Try a little further away';
-  const rock=CRAG.clash(x,z,d.r,s.y??H(x,z),(s.y??H(x,z))+Math.min(40,d.h||6));
-  if(rock)return rock;
   if(s.slope>5.5)return'Too steep here';
   if(feetL.some(b=>b.sq?offCell(b.x,b.z,x,z)<d.r+.3:Math.hypot(b.x-x,b.z-z)<d.r+b.r))return'Too close to your base';
   if(VEIL.no(x,z,d.r))return VEIL.no(x,z,d.r);
@@ -210,7 +208,7 @@ function inWay(s){
   for(const f of feetL)L.push([f.x,f.z,f.sq?2.6:f.r,f.y,f.y+f.h,f.sq]);
   // roofs and masts on top of the towers. The spire's needle is the tallest
   for(const m of base.m)if(SKYP(m.t)&&!DOME(m.t)&&!cm.has(key(m.i,m.k,m.l+1)))for(const[i,k]of cellsOf(m))L.push([i*CE,k*CE,2.6,m.y0+m.l*LV,m.y0+m.l*LV+(m.t=='spire'?24:SKYP(m.t).tall||8),1]);
-  for(const q of CRAG.all(s.dock.x,s.dock.z,150))L.push(...CRAG.posts(q));
+  for(const q of CRAG.all((s.dock||cam.position).x,(s.dock||cam.position).z,150))L.push(...CRAG.posts(q));
   for(const b of[...city.b,...PLACES.sites])if(b!=s.dock&&!b.m)L.push([b.x,b.z,TYPES[b.t].r,b.y-9,b.y+TYPES[b.t].h]);
   for(const l of city.l)for(const p of l.pts)L.push([p.x,p.z,1.3,p.y-1.5,p.y+3.4]);
   return L
