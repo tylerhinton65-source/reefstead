@@ -406,7 +406,18 @@ function cell(i,j){const c={i,j,x:(i+.5)*CELL,z:(j+.5)*CELL,big:[],small:[],rock
     for(const kd in G){const g=geoOf(kd),a=G[kd],m=new T.InstancedMesh(g,matOf(kd),a.length);a.forEach((o,n)=>m.setColorAt(n,tmp.set(o.c).offsetHSL((rn()-.5)*.04,0,(rn()-.5)*.1)));const L={im:m,a,kd};m.userData.kd=kd;place(L);m.computeBoundingSphere();m.receiveShadow=true;m.castShadow=list=='big'&&!X_small;c[list].push(L);X.scene.add(m);if((kd=='lumen'||kd=='gkelp')&&!X_small)closeup(c,m,a,kd+'fine')}};
   c.make=()=>{sd=0;c.rocks=[];put('big');sd=20000;cliff(c,rn);api.dress&&api.dress(c);c.on=true};c.grow=()=>{sd=5000;put('small');c.fine=true};
   // ore
-  const d=Math.hypot(c.x,c.z);if(d>122&&d<EDGE-14){sd=9000;const k=top(w),n=1+(rn()<.62)+(rn()<.3);for(let q=0;q<n;q++){const x=(i+.1+.8*rn())*CELL,z=(j+.1+.8*rn())*CELL,y=hAt(x,z);if(Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118||DEPOSITS.at(x,z,2)||FLATS.lava(x,z)<1.5)continue;const P=ORES[R[k].id],o={k:P[rn()*P.length|0],x,z,y,s:.85+rn()*.75,r:rn()*TAU,hp:3,back:0,on:false,wild:1};c.ore.push(o);X.ores.L.push(o)}}
+  const d=Math.hypot(c.x,c.z);if(d>122&&d<EDGE-14){sd=9000;const k=top(w),n=1+(rn()<.62)+(rn()<.3);for(let q=0;q<n;q++){const x=(i+.1+.8*rn())*CELL,z=(j+.1+.8*rn())*CELL,y=hAt(x,z);if(Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118||DEPOSITS.at(x,z,2)||FLATS.lava(x,z)<1.5)continue;const P=ORES[R[k].id],o={k:P[rn()*P.length|0],x,z,y,s:.85+rn()*.75,r:rn()*TAU,hp:3,back:0,on:false,wild:1};c.ore.push(o);X.ores.L.push(o)}
+    // a second heap a few steps from each heap of sand: twice as much of it (Tyler, Dec 31 2026)
+    for(const o of c.ore.filter(o=>o.k=='sand'))for(let q=0;q<8;q++){
+      const a=hs(o.x*9,o.z*9,q)*TAU,r=6+hs(o.z*9,o.x*9,q)*8,x=o.x+S(a)*r,z=o.z+C(a)*r,y=hAt(x,z);
+      if(Math.floor(x/CELL)!=i||Math.floor(z/CELL)!=j||Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118)continue;
+      if(DEPOSITS.at(x,z,2)||FLATS.lava(x,z)<1.5||c.ore.some(p=>Math.hypot(p.x-x,p.z-z)<4))continue;
+      const e={k:'sand',x,z,y,s:.85+hs(o.x*9,q,7)*.75,r:a,hp:3,back:0,on:false,wild:1};
+      c.ore.push(e);
+      X.ores.L.push(e);
+      break
+    }
+  }
   return c}
 // rock shelves, ribs and wall life on steep ground, and fallen blocks below it. Runs in the home reef too
 function cliff(c,rn){
@@ -492,7 +503,7 @@ api.tallest=(x,z,w)=>{
 const drop=(c,l)=>{for(const L of c[l]){X.scene.remove(L.im);L.im.dispose()}c[l]=[]};
 /* ore models near the player */
 const OG={},OM={};let oreDirty=true;
-function drawOre(px,pz){const st=X.story();for(const k of['iron','sand','copper','glass']){if(!OM[k]){const q=new X.Kit;MODELS.ORE[k](q,false);const n=48,im=new T.InstancedMesh(q.geo(),X.mRock,n);im.frustumCulled=false;im.receiveShadow=true;X.scene.add(im);const h=new T.Points(X.haloGeo(Array.from({length:n},()=>[0,-900,0,X.RCOL[k],2.6])),X.mHalo);h.frustumCulled=false;X.scene.add(h);OM[k]={im,h,n}}const M=OM[k];let i=0;const pos=M.h.geometry.attributes.position;
+function drawOre(px,pz){const st=X.story();for(const k of['iron','sand','copper','glass']){if(!OM[k]){const q=new X.Kit;MODELS.ORE[k](q,false);const n=k=='sand'?90:48,im=new T.InstancedMesh(q.geo(),X.mRock,n);im.frustumCulled=false;im.receiveShadow=true;X.scene.add(im);const h=new T.Points(X.haloGeo(Array.from({length:n},()=>[0,-900,0,X.RCOL[k],2.6])),X.mHalo);h.frustumCulled=false;X.scene.add(h);OM[k]={im,h,n}}const M=OM[k];let i=0;const pos=M.h.geometry.attributes.position;
     if(st)for(const c of cells.values()){if(Math.hypot(c.x-px,c.z-pz)>105){for(const o of c.ore)if(o.k==k)o.on=false;continue}for(const o of c.ore){if(o.k!=k)continue;o.on=o.hp>0&&i<M.n&&!X.taken(o.x,o.z,1)&&!PAINTED.solid(o.x,o.y+.6,o.z);if(!o.on)continue;O.position.set(o.x,o.y-.08,o.z);O.rotation.set(0,o.r,0);O.scale.setScalar(o.s*(.55+.15*o.hp));O.updateMatrix();M.im.setMatrixAt(i,O.matrix);pos.setXYZ(i,o.x,o.y+.7*o.s,o.z);i++}}
     for(let q=i;q<M.n;q++)pos.setY(q,-900);pos.needsUpdate=true;M.im.count=i;M.im.instanceMatrix.needsUpdate=true;M.im.visible=M.h.visible=i>0}oreDirty=false}
 /* ---------- grass that follows you: a small height picture, redrawn a few rows at a time ---------- */

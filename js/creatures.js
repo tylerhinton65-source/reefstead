@@ -11,6 +11,55 @@ function sheet(k,nu,nv,f,col,kind,glow=0,flip=false){const p=new Float32Array((n
   const m=g,B=k.cur,P=m.attributes.position.array,N=m.attributes.normal.array,U=m.attributes.uv.array,K=m.attributes.color.array,o=k.o,nm=new T.Matrix3().getNormalMatrix(o),v=new T.Vector3,sd=k.sd=(k.sd*1.37+.71)%97;
   const v0=B.p.length/3;for(const i of ix)B.i.push(v0+i);
   for(let i=0;i<P.length/3;i++){v.set(P[i*3],P[i*3+1],P[i*3+2]).applyMatrix4(o);B.p.push(v.x,v.y,v.z);v.set(N[i*3],N[i*3+1],N[i*3+2]).applyMatrix3(nm).normalize();B.n.push(v.x,v.y,v.z);B.c.push(K[i*3],K[i*3+1],K[i*3+2]);B.m.push(glow,kind,sd);B.u.push(U[i*2],U[i*2+1])}}
+/* A crisp edge in a pattern. Colors belong to the corners, so an edge painted across a triangle is a blur as wide as that triangle.
+   cut() slices every triangle the edge runs through, right along it, and gives each side its own color. f(x,y,z,u,v) is above 0 on one
+   side and below 0 on the other: paint with the same f. from: k.cur.i.length before the sheet was added */
+function cut(k,from,f){
+  const B=k.cur,ix=B.i.splice(from),side=new Map,made=new Map;
+  const of=i=>{
+    if(!side.has(i))side.set(i,f(B.p[i*3],B.p[i*3+1],B.p[i*3+2],B.u[i*2],B.u[i*2+1])>0);
+    return side.get(i)
+  };
+  const put=(a,b,t,from)=>{
+    const l=(A,n,i)=>mix(A[a*n+i],A[b*n+i],t),N=[0,1,2].map(i=>l(B.n,3,i)),L=Math.hypot(...N)||1;
+    for(let i=0;i<3;i++){
+      B.p.push(l(B.p,3,i));
+      B.n.push(N[i]/L);
+      B.c.push(B.c[from*3+i]);
+      B.m.push(B.m[a*3+i])
+    }
+    B.u.push(l(B.u,2,0),l(B.u,2,1));
+    return B.p.length/3-1
+  };
+  // two new corners at the spot where the edge crosses the line from a to b: [colored like a, colored like b]
+  const cross=(a,b)=>{
+    if(a>b)return cross(b,a).slice().reverse();
+    const key=a+','+b;
+    if(!made.has(key)){
+      let lo=0,hi=1;
+      const at=t=>f(...[0,1,2].map(i=>mix(B.p[a*3+i],B.p[b*3+i],t)),...[0,1].map(i=>mix(B.u[a*2+i],B.u[b*2+i],t)))>0;
+      for(let n=0;n<9;n++){
+        const t=(lo+hi)/2;
+        at(t)==of(a)?lo=t:hi=t
+      }
+      made.set(key,[put(a,b,lo,a),put(a,b,lo,b)])
+    }
+    return made.get(key)
+  };
+  for(let n=0;n<ix.length;n+=3){
+    let[a,b,c]=[ix[n],ix[n+1],ix[n+2]];
+    const A=of(a),E=of(b),G=of(c);
+    if(A==E&&E==G){
+      B.i.push(a,b,c);
+      continue
+    }
+    // turn it so that a is the one that is alone
+    if(A==G)[a,b,c]=[b,c,a];
+    else if(A==E)[a,b,c]=[c,a,b];
+    const[p,q]=cross(a,b),[r,s]=cross(a,c);
+    B.i.push(a,p,r,q,b,c,q,c,s)
+  }
+}
 /* body from cross sections: [z, y, halfWidth, halfHeight, belly] smoothed along the length */
 function loft(k,A,nu,nv,col,kind){const cr=(a,b,c,d,t)=>.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t),at=v=>{const s=v*(A.length-1),i=Math.min(A.length-2,Math.floor(s)),t=s-i,g=q=>A[Math.max(0,Math.min(A.length-1,q))];return[0,1,2,3].map(j=>cr(g(i-1)[j],g(i)[j],g(i+1)[j],g(i+2)[j],t))};
   sheet(k,nu,nv,(u,v)=>{const[z,y,w,h]=at(v),a=u*TAU;return[S(a)*Math.max(0,w),y+C(a)*Math.max(0,h),z]},col,kind)}
@@ -65,25 +114,38 @@ function manta(hi){
   const under=(x,z)=>{const a=Math.abs(x)/W,L=lead(a),R=trail(a);return lift(a)-.6*top(a,Math.max(-1,Math.min(1,(z-R)/(L-R)*2-1)))};
   const BACK=K('#10191f'),SLATE=K('#2b3b46'),PALE=K('#cdd6d6'),BELLY=K('#f3f4ef'),EDGE=K('#55636a'),SPOT=K('#20292e');
   const spots=Array.from({length:22},(_,i)=>[(hash(i,2)-.5)*(i<12?1.25:3.4),-.25-hash(i,5)*(i<12?.95:.6),.035+hash(i,8)*(i<12?.075:.04),hash(i,9)*3]);
+  const reach=(a,wob)=>1.06-1.5*Math.pow(Math.max(0,a-.1),1.15)+.09*wob;
+  // above 0 behind the front edge of the shoulder patch, a rounded corner beside the spine
+  const front=(x,z)=>{
+    const a=Math.abs(x)/W,wob=nz(x*2.1+30,z*2.3+7)-.5;
+    const d=reach(a,wob)-z,e=(a-.125+.03*wob)*W,r=.16;
+    return d<r&&e<r?r-Math.hypot(r-d,r-e):Math.min(d,e)
+  };
   const back=(x,z)=>{
     const a=Math.abs(x)/W,wob=nz(x*2.1+30,z*2.3+7)-.5,fine=nz(x*9+4,z*9+61)-.5,c=BACK.clone().lerp(SLATE,.22+.5*nz(x*.9+9,z*1.1+3)*(.5+a)+.12*fine);
     // the shoulder patch: a crisp front edge that hooks in behind the head, fading out toward the tail
-    const front=1.06-1.5*Math.pow(Math.max(0,a-.1),1.15)+.09*wob,d=front-z,long=.62-.5*a+.3*wob;
-    const patch=sst(0,.07,d)*sst(long,long*.12,d)*sst(.105,.2,a+.03*wob)*sst(.66,.36,a+.06*wob);
-    c.lerp(PALE,.86*patch);
+    const d=reach(a,wob)-z,long=.62-.5*a+.3*wob;
+    const patch=front(x,z)>0?sst(long,long*.12,d)*sst(.66,.36,a+.06*wob):0;
+    c.lerp(PALE,.9*patch);
     // paler wing tips along the back edge
     return c.lerp(PALE,.5*sst(.86,.97,a)*sst(.1,.02,z-trail(a)))
   };
   const belly=(x,z)=>{
     const a=Math.abs(x)/W,wob=nz(x*3+3,z*3+40)-.5,c=BELLY.clone().lerp(EDGE,.8*sst(.34,.02,z-trail(a)+.14*wob)*sst(.2,.5,a)+.6*sst(.82,1,a));
-    for(const[sx,sz,r,w]of spots)if(Math.hypot((x-sx)*(1+.4*S(w)),(z-sz)*(1+.4*C(w)))<r*(1+.5*(nz(x*14,z*14+w*9)-.5)))c.lerp(SPOT,.88);
     return c.lerp(EDGE,.12*(wob+.5))
   };
-  for(const s of[1,-1])sheet(k,n,m,(u,v)=>{
+  for(const s of[1,-1]){const from=k.cur.i.length;sheet(k,n,m,(u,v)=>{
     // more points where the body is thick
     const e=u*2-1,x=Math.sign(e)*(.55*Math.abs(e)+.45*e*e),a=Math.abs(x),L=lead(a),R=trail(a),q=-C(v*PI);
     return[x*W,lift(a)+s*top(a,q)*(s>0?1:.6),mix(R,L,(q+1)/2)]
   },(u,v,x,y,z)=>s>0?back(x,z):belly(x,z),24,0,s<0);
+    if(s>0)cut(k,from,(x,y,z)=>front(x,z))
+  }
+  // the spots on its belly, no two the same shape: they lie on the skin, so they are crisp
+  for(const[sx,sz,r,w]of spots)if(sz-r*1.5>trail(Math.abs(sx)/W))sheet(k,hi?18:9,1,(u,v)=>{
+    const a=u*TAU,q=v*r*(1+.22*S(a*2+w)+.13*S(a*3+w*4)),x=sx+S(a)*q*(1-.25*S(w)),z=sz+C(a)*q*(1-.25*C(w));
+    return[x,under(x,z)-.005,z]
+  },()=>SPOT,24,0,true);
   for(const s of[-1,1]){
     // five long curved gill slits
     for(let i=0;i<5;i++){
@@ -193,17 +255,34 @@ function shark(kind,hi){
   });
   const TOP=K(G?'#3d444b':H?'#59626a':'#6f6a60'),SIDE=K(G?'#6c757b':H?'#8d979c':'#a39a86'),BELLY=K('#f5f3ec'),INK=K('#15181b');
   const SCAR=K('#c3c8c6'),SCARS=[[[.16,.5],[.02,.28],.012],[[.13,.42],[-.01,.2],.01],[[.1,1.06],[.04,1.2],.009]]; // from another argument, long healed
+  // the reef shark's white flash: the white of the belly climbs in a crisp line toward the tail and drops again in a round end
+  const flash=H||G?null:(x,y,z)=>{
+    const t=(.55-z)/1.36;
+    return t<0||t>1?-.05:-.13+.225*Math.pow(t,.9)*Math.sqrt(Math.max(0,1-Math.pow(t,9)))-y
+  };
   const skin=(u,v,x,y,z)=>{
     const m=nz(z*3.4+60,y*6+x*4+12),f=nz(z*18+8,y*20+x*14+44),h=y+.05*(m-.5)+.016*(f-.5),c=TOP.clone().lerp(SIDE,sst(.22,-.02,h));
     c.multiplyScalar(.92+.16*f);
-    c.lerp(BELLY,sst(-.03,-.085,h-.05*sst(.5,-.6,z)));
+    c.lerp(BELLY,sst(-.03,-.085,h-(flash?-.03:.05)*sst(.5,-.6,z)));
     if(G)for(const[a,b,w]of SCARS)if(x>0)c.lerp(SCAR,streak(y,z,a,b,w)*.6);
-    if(!H&&!G)c.lerp(BELLY,streak(y,z,[-.03,.1],[.06,-.75],.05)*.75);      // the reef shark's white flash
+    if(flash&&flash(x,y,z)>0)c.lerp(BELLY,.9);
     return c
   };
   sheet(k,hi?60:26,hi?78:32,(u,v)=>B.skin(u*TAU,v),skin,24);
-  const tip=(t0,ink)=>(u,v,x,y,z)=>{const up=S(u*TAU),c=TOP.clone().lerp(SIDE,.5*nz(v*9+3,u*7));if(ink=='under')c.lerp(BELLY,sst(.1,-.35,up)*.9);return c.lerp(INK,sst(t0,t0+.07,v+.03*(nz(u*9,v*12)-.5))*(G?.35:H?.55:.95))};
-  const put=(x,y,z,ry,rz,L,lead,trail,th,col,side=1,root=.2)=>{const o=k.o;k.o=o.clone().multiply(k.m(x,y,z,0,ry,rz));fin(k,L,lead,trail,th,col,24,hi?16:8,hi?7:5,side,root);k.o=o};
+  if(flash)cut(k,0,flash);
+  // the black tips of a reef shark end in a clean line that bows a little.
+  const edge=t0=>(x,y,z,u,v)=>v-t0-.035-.03*C(u*TAU);
+  const tip=(t0,ink)=>{
+    const f=(u,v,x,y,z)=>{
+      const up=S(u*TAU),c=TOP.clone().lerp(SIDE,.5*nz(v*9+3,u*7));
+      if(ink=='under')c.lerp(BELLY,sst(.1,-.35,up)*.9);
+      if(f.edge)return f.edge(x,y,z,u,v)>0?c.lerp(INK,.95):c;
+      return c.lerp(INK,sst(t0,t0+.07,v+.03*(nz(u*9,v*12)-.5))*(G?.35:.55))
+    };
+    f.edge=H||G?null:edge(t0);
+    return f
+  };
+  const put=(x,y,z,ry,rz,L,lead,trail,th,col,side=1,root=.2)=>{const o=k.o;k.o=o.clone().multiply(k.m(x,y,z,0,ry,rz));const from=k.cur.i.length;fin(k,L,lead,trail,th,col,24,hi?16:8,hi?7:5,side,root);if(col.edge)cut(k,from,col.edge);k.o=o};
   // the tall fin on the back, a small one behind it, one below, and the tail with its long upper half
   const D0=H?.56:G?.47:.4,Q=G?1.14:1;
   put(0,G?.29:.235,.36,0,PI/2,D0,t=>.24-.32*t-.2*t*t,t=>-.2-.05*t+.09*S(t*PI)-.33*t*t,.036,tip(H?.93:.62));
@@ -677,4 +756,4 @@ function octopus(hi){
   k.pipe([[.13,.0,.05],[.23,-.03,.08],[.29,-.06,.15]],.045,'#d8c3b4');
   return k
 }
-return{turtle,manta,lobster,lionfish,grouper,GAPE,octopus,dolphin,shark,whale,crab,eel,jelly,sheet,loft,fin,torso,nz}})();
+return{turtle,manta,lobster,lionfish,grouper,GAPE,octopus,dolphin,shark,whale,crab,eel,jelly,sheet,cut,loft,fin,torso,nz}})();

@@ -11,7 +11,7 @@ const COL={r:.58,y0:1.36,y1:2.86},                // the glass column
   BALL={r:.86,y:4.12},                            // the glass float over it
   RING={r:.98,y:3.12,tilt:.2},                    // the brass ring
   PUMPS=[PI/3,PI,PI*5/3],IN=PI*4/3,OUT=PI*2/3,    // what stands at which side. The front, 0, has the panel
-  MOUTH=[2.18,1.62],                              // how high the middle of the cowl is, and how far out
+  MOUTH=[2.12,1.86],                              // how high the middle of the cowl is, and how far out
   SAND=COL.y0+.36;                                // the sand starts here in the column
 const IDLE={ph:.6,lvl:.8,rinse:0},of=o=>o.parent&&o.parent.userData.w||IDLE;
 
@@ -56,7 +56,11 @@ function body(k){
   });
   // the cowl that breathes in, like the ones on an old steamer
   k.at(0,0,0,IN,()=>{
-    k.pipe([[0,.86,.95],[0,.9,1.22],[0,1.15,1.33],[0,1.75,1.33],[0,2.06,1.36],[0,MOUTH[0],1.47]],.19,PEARL);
+    // one smooth bend that ends level, well inside the back of the horn
+    const P=[[.86,.95],[.88,1.12],[1,1.27],[1.2,1.33],[1.5,1.33],[1.82,1.33],[1.99,1.38],[2.09,1.49],[MOUTH[0],1.64],[MOUTH[0],1.78]];
+    const bend=new T.CatmullRomCurve3(P.map(([y,z])=>new T.Vector3(0,y,z)),false,'centripetal');
+    k.add(new T.TubeGeometry(bend,44,.19,22),PEARL,0,null,21);
+    k.to(.2,.03,0,MOUTH[0],MOUTH[1]-.2,BRASS,0,0,0,TAU,24);
     k.add(new T.LatheGeometry([[.19,-.24],[.21,-.1],[.27,.0],[.38,.09],[.52,.15],[.55,.18],[.52,.2],[.4,.13],[.28,.03],[.2,-.1]].map(p=>new T.Vector2(...p)),28),PEARL,0,k.m(0,MOUTH[0],MOUTH[1],H),21);
     k.add(new T.LatheGeometry([[.5,.186],[.38,.115],[.27,.02],[.17,-.12],[0,-.14]].map(p=>new T.Vector2(...p)),28),CORAL,0,k.m(0,MOUTH[0],MOUTH[1]+.012,H),21);
     k.to(.19,.03,0,1.36,1.33,BRASS,0,H,0,TAU,24);
