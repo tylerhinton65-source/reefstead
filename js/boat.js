@@ -176,7 +176,9 @@ function shell(k){
   both(s=>sheet(k,(u,v)=>{const q=rud(u,v);q[0]*=s;return q},12,4,FIN,0,s));
   sheet(k,(u,v)=>{const q=rud(u,1);q[0]*=mix(-1,1,v);return q},12,1,FIN,0,-1);
   // the stem
-  k.pipe([[0,KEEL+.06,6.18],[0,-.8,nose(-.8)-.02],[0,0,nose(0)+.01],[0,sheer(7.2)+.05,nose(1.33)+.03]],.04,HULL);
+  k.pipe([[0,KEEL+.06,6.18],[0,-.8,nose(-.8)-.02],[0,0,nose(0)+.01],[0,sheer(7.2)-.16,nose(1.33)-.01]],.04,HULL);
+  // the white edge runs together in a rounded cap over the stem
+  k.sp(1,0,sheer(7.3)-.05,7.3,SNOW,0,.1,.12,.16,20);
 }
 function platform(k){
   rb(k,3.7,.09,.86,.12,0,.08,BACK-.44,TEAK,0,0,16);
@@ -306,15 +308,15 @@ function rails(k){
   // one bent tube from side to side, so it runs round the bow without a kink
   for(const[q,a,r]of[[1,.7,.024],[.5,1.5,.014]]){
     const L=[];
-    for(let i=0;i<=14;i++){const z=mix(a,6.75,i/14);L.push(P(z,H(z)*q+.03))}
+    for(let i=0;i<=14;i++){const z=mix(a,6.5,i/14);L.push(P(z,H(z)*q+.03))}
     // round the front in a small arc, over the tip of the deck and not past it
     const e=L[14];
-    for(const t of[.35,.7,1.05,1.32])L.push(V(e.x*C(t)**.8,sheer(6.75+.55*S(t))+.74*q+.03,6.75+.55*S(t)));
-    k.add(new T.TubeGeometry(new T.CatmullRomCurve3([...L,V(0,sheer(7.3)+.74*q+.03,7.3),...L.slice().reverse().map(p=>V(-p.x,p.y,p.z))],false,'centripetal'),140,r,8),CHROME,0,null,2)
+    for(const t of[.3,.6,.9,1.2,1.4])L.push(V(e.x*C(t),sheer(6.5+.62*S(t))+.74*q+.03,6.5+.62*S(t)));
+    k.add(new T.TubeGeometry(new T.CatmullRomCurve3([...L,V(0,sheer(7.12)+.74*q+.03,7.12),...L.slice().reverse().map(p=>V(-p.x,p.y,p.z))],false,'centripetal'),140,r,8),CHROME,0,null,2)
   }
   both(s=>{
     const F=v=>[s*v.x,v.y,v.z];
-    for(const z of[1.5,2.5,3.5,4.5,5.4,6.2,6.75]){
+    for(const z of[1.5,2.5,3.5,4.5,5.4,6.1,6.5]){
       const b=F(P(z,.03));
       k.st(b,F(P(z,H(z)+.03)),.017,CHROME,8);
       k.fine(()=>{k.cy(.036,.042,.016,b[0],b[1]+.006,b[2],CHROME,0,16);k.cy(.022,.028,.03,b[0],b[1]+.028,b[2],CHROME,0,12)}) // the foot it is bolted down by
@@ -322,27 +324,25 @@ function rails(k){
     // cleats
     k.fine(()=>{for(const z of[-5.7,-2.2,.3,4.6])k.at(s*(hull(z,Math.max(1,sheer(z)))-.04),sheer(z)+.05,z,0,()=>{k.cy(.02,.03,.05,0,.01,0,CHROME,0,10);cap(k,.013,.14,0,.045,0,CHROME,PI/2)})})
   });
+  // the post at the very front, and the anchor in its roller: always drawn, because without them the front looks unfinished
+  k.st([0,sheer(7.12)-.02,7.12],[0,sheer(7.12)+.78,7.12],.017,CHROME,8);
+  k.st([0,sheer(7.12)+.76,7.12],[0,sheer(7.12)+1.24,7.15],.01,CHROME,6);
+  for(const s of[1,-1])sheet(k,(u,v)=>[.03*S(u*6),sheer(7.12)+1.21-.2*mix(v,.5,u*.9),7.15-.34*u],8,3,(x,y,z)=>z>6.99?HULL:SNOW,17,s);
+  const STEEL='#8f9a9e',t=sheer(7.3)+.05;
+  rb(k,.15,.03,.8,.01,0,t,7.32,CHROME,0,0,2);
+  both(s=>{rb(k,.018,.1,.34,.008,s*.075,t,7.58,CHROME,0,0,2);k.cy(.02,.02,.012,s*.088,t+.06,7.68,DARK,0,12,0,0,PI/2)});
+  k.cy(.034,.034,.13,0,t+.06,7.68,DARK,0,18,0,0,PI/2);
+  k.pipe([[0,t+.075,7.05],[0,t+.1,7.45],[0,t+.115,7.68],[0,t+.06,7.79],[0,t-.1,7.8]],.022,STEEL);
+  const plow=(s,u,v)=>[s*.15*v*S(PI*Math.min(1,.12+u*.95)),t-.08-.36*u,7.8-.2*u-.09*v*v+.05*S(PI*u)];
+  both(s=>{for(const f of[1,-1])sheet(k,(u,v)=>plow(s,u,v),10,5,STEEL,2,s*f)});
   k.fine(()=>{
     // life ring on the rail
     k.at(-(hull(3,1.1)-.02),sheer(3)+.38,3,PI/2+.16,()=>{k.add(new T.TorusGeometry(.24,.06,10,36),(x,y)=>Math.abs(Math.atan2(y,x)*2/PI%1)<.28||Math.abs(Math.atan2(y,x)*2/PI%1)>.72?COR:WHITE,0,null,0);for(let i=0;i<4;i++){const a=i*PI/2;k.pipe([[C(a)*.31,S(a)*.31,0],[C(a+.78)*.35,S(a+.78)*.35,0],[C(a+PI/2)*.31,S(a+PI/2)*.31,0]],.01,ROPE)}});
-    // a small pennant at the very front
-    k.st([0,sheer(7.3)-.02,7.3],[0,sheer(7.3)+.78,7.3],.017,CHROME,8);
-    k.st([0,sheer(7.3)+.76,7.3],[0,sheer(7.3)+1.24,7.33],.01,CHROME,6);
-    for(const s of[1,-1])sheet(k,(u,v)=>[.03*S(u*6),sheer(7.3)+1.21-.2*mix(v,.5,u*.9),7.33-.34*u],8,3,(x,y,z)=>z>7.17?HULL:SNOW,17,s);
-    // windlass, anchor on its roller, coil of rope, a cushion and a lantern for watching the stars
+    // windlass and the chain to the anchor, coil of rope, a cushion and a lantern for watching the stars
     const y=deck(6);
     rb(k,.3,.16,.36,.04,0,y+.08,6.15,CHROME);
     k.cy(.09,.09,.42,0,y+.2,6.15,BRASS,0,20,0,0,PI/2);
     both(s=>k.cy(.12,.12,.04,s*.2,y+.2,6.15,DARK,0,20,0,0,PI/2));
-    const STEEL='#8f9a9e';
-    // the anchor lies in its roller at the tip, with the chain running back to the windlass
-    const t=sheer(7.3)+.03;
-    rb(k,.15,.03,.8,.01,0,t,7.32,CHROME,0,0,2);
-    both(s=>{rb(k,.018,.1,.34,.008,s*.075,t,7.58,CHROME,0,0,2);k.cy(.02,.02,.012,s*.088,t+.06,7.68,DARK,0,12,0,0,PI/2)});
-    k.cy(.034,.034,.13,0,t+.06,7.68,DARK,0,18,0,0,PI/2);
-    k.pipe([[0,t+.075,7.05],[0,t+.1,7.45],[0,t+.115,7.68],[0,t+.06,7.79],[0,t-.1,7.8]],.022,STEEL);
-    const plow=(s,u,v)=>[s*.15*v*S(PI*Math.min(1,.12+u*.95)),t-.08-.36*u,7.8-.2*u-.09*v*v+.05*S(PI*u)];
-    both(s=>{for(const f of[1,-1])sheet(k,(u,v)=>plow(s,u,v),10,5,STEEL,2,s*f)});
     for(let i=0;i<13;i++){const u=i/12;k.at(0,mix(y+.27,t+.075,u)-.035*S(PI*u),mix(6.24,7.05,u),0,()=>k.add(new T.TorusGeometry(.024,.0075,6,12).scale(.75,1.35,1),STEEL,0,k.m(0,0,0,PI/2,0,i%2?PI/2:0),2))}
     rope(k,.62,deck(5.4),5.35,.2,7);
     cush(k,.95,.16,.62,-.28,deck(5)+.08,5.2,OCHRE,.08);

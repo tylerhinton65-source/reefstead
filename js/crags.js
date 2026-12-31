@@ -169,6 +169,65 @@ add('gate',{r:13,kind:20,lush:.5,box:[[-14,-3,-6],[14,20,6]],cut:1,f(x,y,z){
   d=min(d,max(abs(u*c-w*s)-1.5,abs(u*s+w*c)-1,abs(y-.6)-1.05)-.08);
   return d-.16*(n3(x*1.3,y*1.3,z*1.3)-.4)
 }});
+/* ---- lower and rounder: hills and tiny caves (Tyler, Dec 31 2026: "not all of the new landscape should be spires") ---- */
+// a green hill: smooth on top, broken off in a cliff on its +z side, with a short tunnel through one end
+const hill=(x,y,z,s)=>{
+  let d=egg(x,y+3,z+2,21,18.5,16);
+  d=smin(d,egg(x+13,y+2,z-1,10,10,10),6);
+  d-=1.3*(n3(x*.12+s,2,z*.12)-.5)+.35*(n3(x*.5,y*.5+s,z*.5)-.5);
+  if(d>4)return d-1;
+  const c=z-9-2.5*S(x*.16+s)-.12*(y-4),face=worn(c,x,y,z,s+4,.7);
+  d=smax(d,face,1.1);
+  let h=cap(x+13,y,z,[-1,2.3,-13],[2,2.9,13],2.9,3.5)+(n3(x*.35,y*.35+s,z*.35)-.5)*1.5;
+  h=smin(h,egg(x-7,y-2.8,z-8,5.4,4.4,5)+(n3(x*.4,y*.4,z*.4+s)-.5)*1.2,1); // a hollow under the cliff
+  return smax(d,-h,.8)
+};
+add('hill',{r:24,grass:5,lush:.12,fine:.62,box:[[-25,-3,-19],[23,18.5,15]],f:(x,y,z)=>hill(x,y,z,3)});
+// boulders heaped over one small room: a door, a back way out and a hole in the roof
+const den=(x,y,z,s)=>{
+  let d=egg(x,y,z,7.4,6.4,6.8);
+  d=smin(d,egg(x-5.4,y,z+3,4,3.6,3.8),1.2);
+  d=smin(d,egg(x+5,y,z-3.4,3.7,4.3,3.4),1.2);
+  d=worn(d,x,y,z,s,.62);
+  if(d>2.5)return d;
+  const j=(n3(x*.5,y*.5+s,z*.5)-.5)*1.1;
+  let h=egg(x,y-1.6,z,4.6,3.3,4.2)+j;
+  h=smin(h,cap(x,y,z,[0,1.7,2],[1.5,1.9,9],1.5,1.9)+j*.4,1);
+  h=smin(h,cap(x,y,z,[-2,1.8,-2],[-5,2,-8],1.35,1.6)+j*.4,1);
+  h=min(h,hyp(x+.6,z+.4)-1.1+j*.3+max(0,3-y));
+  return smax(d,-h,.5)
+};
+add('den',{r:11,lush:.5,fine:.46,box:[[-10.5,-2,-9],[10.5,8.5,9]],hollow:[0,1.6,0,4.8,3.6,4.4],f:(x,y,z)=>den(x,y,z,41)});
+// flat slabs that slid against each other, with gaps to swim under
+add('slabs',{r:13,lush:.16,fine:.44,box:[[-12,-2.5,-9],[12,10,9]],f(x,y,z){
+  let d=9;
+  for(const[a,b,c,t,q,w,h,l]of[[-5,2.6,.5,.55,.1,5.6,.85,4.6],[1.2,3.6,-1,.62,-.25,6.2,.9,4],[6.6,2,1.4,.3,.3,4.2,.8,5],[-1,.4,4.6,-.12,.7,4.4,.9,2.6]]){
+    const cq=C(q),sq=S(q),X=(x-a)*cq-(z-c)*sq,Z=(x-a)*sq+(z-c)*cq,Y=y-b,u=X*C(t)+Y*S(t),v=Y*C(t)-X*S(t);
+    const p=abs(u)-w,r=abs(v)-h,g=abs(Z)-l;
+    d=min(d,hyp(max(p,0),max(r,0),max(g,0))+min(0,max(p,r,g))-.45)
+  }
+  return worn(d,x,y,z,52,.42)
+}});
+// a long low back with holes clean through it
+add('ridge',{r:25,grass:2.5,lush:.3,fine:.6,box:[[-25,-3,-9],[25,11,10]],f(x,y,z){
+  const c=3*S(x*.11),t=ss(25,8,abs(x)),h=(6.6+1.6*S(x*.23+1))*t;
+  let d=smax(hyp((z-c)*.92,max(0,y-h+4.6))-4.4-1.1*S(x*.31),y-h,2);
+  d=max(d,abs(x)-24);
+  d=worn(d,x,y,z,63,.7);
+  if(d>3)return d;
+  const j=(n3(x*.4,y*.4+7,z*.4)-.5)*1.3;
+  let k=1e9;
+  for(const[a,b,r]of[[-13,2.2,2.1],[-4.5,3.4,1.5],[4,2,2.4],[13.5,2.2,1.8]])k=min(k,hyp(x-a-.25*z,y-b)-r-.05*abs(z-c)+j);
+  return smax(d,-k,.6)
+}});
+// a low ring of stone with a coral garden in it
+add('bowl',{r:16,lush:1,fine:.6,box:[[-15,-2.5,-15],[15,6.5,15]],f(x,y,z){
+  const q=hyp(x,z*1.08),a=Math.atan2(x,z),top=3.4+1.7*S(a*2+1)+1*S(a*5);
+  let d=smax(abs(q-10.5-1.2*S(a*3))-2-.35*max(0,3-y),y-top,1.4);
+  d=smin(d,egg(x-1,y,z+1,3,1.6,2.6),1.5);
+  d=max(d,-(hyp(x*.8-2*S(z*.3),y-1.5)-2.7+max(0,-z)));  // the way in
+  return worn(d,x,y,z,74,.6)
+}});
 /* ---- the Tall Kelp: a forest of stone ---- */
 for(const[i,h,r,s,le]of[[1,40,6.4,1.7,3],[2,31,5,3.9,-2.5],[3,23,5.6,6.2,1.6],[4,15,4.4,8.8,0]])
   add('k'+i,{paint:'kelp',r:r*1.7+3,box:[[-r*2-3,-4,-r*2-3],[r*2+3,h+4,r*2+3]],f:(x,y,z)=>worn(pillar(x,y,z,h,r,s,le),x,y,z,s*5)});
@@ -179,6 +238,10 @@ add('k5',{paint:'kelp',r:19,box:[[-20,-4,-10],[20,31,10]],f(x,y,z){
   d=smin(d,bow(x,y,z,[[-11,17,0],[-5,20.6,.5],[2,20.5,.4],[10,15,1]],()=>2.1),4);
   return worn(d,x,y,z,27)
 }});
+
+// and between the pillars something rounder: a small green hill with a hollow, and a boulder heap with a room in it
+add('k6',{paint:'kelp',r:19,grass:3,lush:.3,fine:.66,box:[[-19.5,-3,-15],[18,14.5,12]],f:(x,y,z)=>hill(x*1.28,y*1.28,z*1.28,8)/1.28});
+add('k7',{paint:'kelp',r:17,lush:.5,fine:.62,box:[[-16.5,-3,-14],[16.5,13,14]],hollow:[0,2.6,0,7.5,5.7,7],f:(x,y,z)=>den(x/1.6,y/1.6,z/1.6,47)*1.6});
 
 /* ---------- a net over a shape ---------- */
 const COL={
@@ -222,7 +285,7 @@ function mesh(id,st){
     for(let q=0;q<3;q++){
       let g=mix(K.dark[q],K.light[q],.32+.3*bed+.5*(u-.3));
       g=mix(g,K.pink[q],pk);
-      g=mix(g,K.moss[q]*(.8+.5*v),up*(o.cut?.45:.9)*ss(.5,3,y));
+      g=mix(g,K.moss[q]*(.8+.5*v)*(o.grass?1.7:1),up*(o.cut?.45:.9)*ss(.5,3,y));
       g=mix(K.low[q],g,ss(-.5,2.6,y));
       T3[q]=g
     }

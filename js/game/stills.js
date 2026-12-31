@@ -264,17 +264,17 @@ add('office','A bad day at the office',{hands:true,own:1,takes:[.25,.75,.9],asyn
   P.play=function(){this.onerror&&this.onerror();return Promise.reject()};
   try{
     INTRO.begin(()=>{});
-    for(let n=0;n<9000&&!(INTRO.folk.nora&&INTRO.hands.real);n++){
+    for(let n=0;n<9000&&!(INTRO.folk.nora&&INTRO.legs.real);n++){
       INTRO.step(.0005);
       if(n%4==0)await new Promise(r=>setTimeout(r,8))
     }
-    for(let n=0;n<4500&&INTRO.did.keys!==0;n++){
+    for(let n=0;n<4500&&INTRO.did.screen!==0;n++){
       INTRO.step(1/30);
       if(n%4==0)INTRO.use();
       if(n%60==0)await new Promise(r=>setTimeout(r))
     }
   }finally{P.play=play}
-  const look=()=>{const m=INTRO.me,k=INTRO.parts.keyL.position;m.yaw=Math.atan2(m.x-k.x,m.z-k.z);m.pit=-.55};
+  const look=()=>{const m=INTRO.me,k=INTRO.parts.screen.position;m.yaw=Math.atan2(m.x-k.x,m.z-k.z);m.pit=-.3};
   for(let n=0;n<30;n++){look();INTRO.step(1/30)}
   this.go=look
 },each(t){

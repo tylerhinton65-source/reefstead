@@ -10,11 +10,11 @@
 const INTRO=(()=>{
 const O=OFFICE,P=O.parts,UP=100,SEEN='reefstead-office',J=OFFICETALK.jerry; // UP: above sea level, where nothing grows algae
 const SETS={bank:ERRANDS.bank,pier:MARINA};
-let on=false,due=false,back=null,sc=null,root=null,sun2=null,hemi2=null,it=null,m={},pic={},boss=null,ready=false,hands=null,lampM=null;
+let on=false,due=false,back=null,sc=null,root=null,sun2=null,hemi2=null,it=null,m={},pic={},boss=null,ready=false,legs=null,lampM=null;
 let clock=0,shake=0,punch=0,flick=0,rage=0,red=0,hush=0,steps=0;
 const me={x:0,z:0,y:1.2,eye:1.2,yaw:0,pit:0,v:new T.Vector3,sit:true,jx:0,jy:0};
 const K={},fly=[],blocks=new Set;
-let hits=0,focus=null,spots=[],heldM=null,here='office';
+let hits=0,focus=null,spots=[],here='office';
 const places={},folk={},blobs={}; // blobs: the soft shadow under whoever moves
 const seen=()=>{try{return localStorage.getItem(SEEN)=='1'}catch(e){return false}};
 
@@ -109,6 +109,7 @@ function make(){
   root.add(m.sheets);
   for(const n in O.pictures)pic[n]=[].concat(O.pictures[n]).map(picture);
   m.printer.add(pic.jam[0].o); // it goes where the printer goes
+  m.screen.add(pic.desk[0].o,pic.broken[0].o);
   m.keyL.add(CUBICLE.legends(-1));
   m.keyR.add(CUBICLE.legends(1));
   root.add(CUBICLE.shade(O,O.WINDOWS,O.lampAt));
@@ -117,15 +118,12 @@ function make(){
     blobs[n].visible=false;
     root.add(blobs[n])
   }
-  hands=LIMBS.body(solid);
-  hands.g.position.y=UP;
-  hands.lunge=(x,z)=>{if(free(me.x+x,me.z+z)){me.x+=x;me.z+=z}};
-  sc.add(hands.g);
-  // how things lie in your hand
-  m.stapler.lie=new T.Quaternion().setFromEuler(new T.Euler(0,PI/2,0));
+  legs=LIMBS.body(solid);
+  legs.g.position.y=UP;
+  legs.lunge=(x,z)=>{if(free(me.x+x,me.z+z)){me.x+=x;me.z+=z}};
+  sc.add(legs.g);
   spots=[
-    {id:'stapler',n:()=>heldM?'Throw it':'Grab the stapler',at:()=>heldM?null:m.stapler.position,f:staple},
-    {id:'keys',n:()=>['Smash the keyboard','Again','One more time'][did.keys]||'',at:()=>[-2.5,.8,-.93],f:smash},
+    {id:'screen',n:()=>['Kick the computer','Again','One more time'][did.screen]||'',at:()=>[-2.5,1,-1.1],f:boot},
     {id:'printer',n:()=>did.printer?'Kick it again':'Kick the printer',at:()=>[P.printer.at[0],.5,P.printer.at[2]],r:2,f:jam},
     {id:'chair',n:()=>'Kick the chair',at:()=>[m.chair.position.x,.6,m.chair.position.z],r:2,f:topple},
     {id:'door',n:()=>'Kick Jerry\'s door open',at:()=>[0,1.3,O.GLASS],r:1.9,f:kick}
@@ -150,7 +148,7 @@ function stage(n){
   glow=q.room;
   blocks.clear();
   fly.length=0;
-  heldM=focus=null;
+  focus=null;
   for(const i in folk)Object.assign(folk[i],{pose:'stand',speed:0,way:[],you:null,mood:null,talk:0,says:0,wave:0}),folk[i].p.set(1,UP-9,-8);
   cooler();
   if(!SETS[n])return;
@@ -217,9 +215,8 @@ function arrive(){ // one after the other, a little each frame, Jerry first
     if(n=='jerry')boss=folk[n]||null;
     if(n=='nora')cooler()
   }
-  if(boss&&boss.r.cast&&!hands.real&&HANDKIT.get()){ // your hands are a file of their own (js/handkit.js); without it they are Jerry's
-    const r=CAST.rig('jerry'),h=s=>HANDKIT.get()>0?HANDKIT.shirt(s):null;
-    hands.wear(SLEEVES.arm(r,1,h(1)),SLEEVES.arm(r,-1,h(-1)),SLEEVES.leg(r))
+  if(boss&&boss.r.cast&&!legs.real){ // a real leg, cut from Jerry's model
+    legs.wear(SLEEVES.leg(CAST.rig('jerry')))
   }
 }
 function person(w,i,r){
@@ -275,8 +272,7 @@ function flyStep(dt){
     q.o.rotation.x+=q.w.x*dt;
     q.o.rotation.y+=q.w.y*dt;
     q.o.rotation.z+=q.w.z*dt;
-    // your screen, the padded walls, and the walls of the building
-    if(q.end&&!pic.broken[0].o.visible&&Math.abs(p.x+2.5)<.32&&p.y>.84&&p.y<1.28&&p.z<-1.2&&z>=-1.2){q.v.z*=-.3;q.v.x*=.4;p.z=-1.19;crack()}
+    // the padded walls, and the walls of the building
     const low=p.y<1.42;
     for(const[a,l]of[['x',[O.L+.05,O.RT-.05,...(low?[-1.1]:[])]],['z',[O.BACK+.05,O.END-.05,O.GLASS,...(low?[-1.5,1.5,-4.5]:[])]]]){
       const was=a=='x'?x:z;
@@ -359,8 +355,8 @@ function paperStep(dt){
 }
 
 /* ---- the rage ---- */
-let did={},go={},grip=0,tip=null;
-const RAGE=[['stapler','Throw the stapler',1],['keys','Smash the keyboard',3],['printer','Kick the printer',2],['chair','Kick over the chair',1]];
+let did={},go={},tip=null;
+const RAGE=[['screen','Kick the computer',3],['printer','Kick the printer',2],['chair','Kick over the chair',1]];
 function list(){
   $('ofList').replaceChildren(...RAGE.map(([k,t,n])=>{
     const e=document.createElement('li');
@@ -370,34 +366,50 @@ function list(){
   }))
 }
 const face3=()=>new T.Vector3(-Math.sin(me.yaw)*Math.cos(me.pit),Math.sin(me.pit),-Math.cos(me.yaw)*Math.cos(me.pit));
-function staple(){
-  if(!heldM){heldM=m.stapler;SOUND.play('switch');return}
-  hands.throws(()=>{ // you swing back first, and it leaves from where your hand is
-    const f=face3(),o=heldM;
-    heldM=hands.hold=null;
-    toss(o,f.multiplyScalar(8.5).add(new T.Vector3(0,1.4,0)),new T.Vector3(14,6,3),.02,1,.075);
-    SOUND.play('whoosh');
-    did.stapler=1;
+// you kick the computer three times: the keyboard goes, the screen cracks, and then all of it leaves over the wall of the cubicle.
+// No hands anywhere in here (Tyler, Dec 31 2026: "we've gone in circles on that ... he can kick the computer too")
+let jolt=0,gone=0;
+const SPIN=new T.Vector3(-1.9,.5,.7);
+function boot(){
+  if(!legs.kick([-2.5,1,-1.2],()=>{
+    const n=++did.screen;
+    shake=.35+n*.15;
+    jolt=1;
+    pop(4+n*4);
+    SOUND.play('clatter');
+    if(n==1){
+      for(const[i,s]of[['keyL',-1],['keyR',1]])toss(m[i],new T.Vector3(s*(.8+R()),2,.7),new T.Vector3(R()*4-2,s*3,s*5),.02,1,.038);
+      SOUND.play('smash')
+    }else if(n==2){
+      crack();
+      toss(m.stapler,new T.Vector3(1.5,2.6,.6),new T.Vector3(14,6,3),.02,1,.075)
+    }else{
+      gone=.001;
+      SOUND.play('smash');
+      SOUND.play('whoosh')
+    }
     list()
-  })
+  }))return;
+  SOUND.play('whoosh')
 }
-function smash(){
-  if(!hands.grab(m.keyL,m.keyR,P.keyL.at,bang)){go.again=1;return} // still on the way down: once more after this one
-  did.keys++;
-  SOUND.play('grab')
-}
-// the moment it lands. true: it is in two pieces, and out of your hands
-function bang(){
-  shake=.35+did.keys*.15;
-  pop(6+did.keys*4);
-  SOUND.play('smash');
-  if(did.keys>2)for(const[n,s]of[['keyL',-1],['keyR',1]])toss(m[n],new T.Vector3(s*(.8+R()),1.8,.5),new T.Vector3(R()*4-2,s*3,s*5),.02,1,.038);
-  list();
-  return did.keys>2
+function screenStep(dt){
+  const o=m.screen,[x,y,z]=P.screen.at;
+  jolt=Math.max(0,jolt-dt*1.6);
+  if(!gone){ // it rocks on its foot, and leans a bit further back every time
+    o.rotation.set(-.07*(did.screen||0)-.3*jolt*Math.sin(jolt*13),.05*(did.screen||0)*Math.sin(3),.1*jolt*Math.sin(jolt*21));
+    o.position.set(x,y+.05*Math.abs(Math.sin(jolt*9))*jolt,z);
+    return
+  }
+  if(gone>=1)return;
+  const was=gone,t=gone=Math.min(1,gone+dt*.85);
+  o.position.set(x-.25*t,y*(1-t)+4.6*t*(1-t)+.03,z-1.55*t**1.5);
+  if(t<.5)me.pit+=(.12-me.pit)*Math.min(1,dt*5); // your eyes follow it
+  o.rotation.set(SPIN.x*t*2,SPIN.y*t,SPIN.z*t);
+  if(was<1&&t>=1){SOUND.play('crash');shake=.6}
 }
 function topple(){
   const p=m.chair.position;
-  if(!hands.kick([p.x,.66,p.z],()=>{
+  if(!legs.kick([p.x,.66,p.z],()=>{
     tip={t:0,a:Math.atan2(p.x-me.x,p.z-me.z),x:p.x,z:p.z,y:m.chair.rotation.y};
     did.chair=1;
     SOUND.play('clatter');
@@ -410,7 +422,7 @@ function topple(){
 let fall=0,rock=0;
 function jam(){
   const[x,y,z]=P.printer.at;
-  if(!hands.kick([x,y+.12,z-.2],()=>{
+  if(!legs.kick([x,y+.12,z-.2],()=>{
     did.printer++;
     screen(did.printer);
     shake=.45;
@@ -461,10 +473,11 @@ function chairStep(dt){
   if(was<.6&&t>=.6){SOUND.play('crash');shake=.6}
 }
 let doorA=0,doorTo=0,lift=0,liftTo=0;
-function kick(){hands.kick([.1,1.02,O.GLASS+.03],()=>{doorTo=-1.75;go.door=1;SOUND.play('crash');shake=.7})}
+function kick(){legs.kick([.1,1.02,O.GLASS+.03],()=>{doorTo=-1.75;go.door=1;SOUND.play('crash');shake=.7})}
 
 /* ---- the story ---- */
 const wait=function*(s){for(let t=0;t<s;t+=go.dt)yield};
+const close=n=>{cam.near=n;cam.updateProjectionMatrix()}; // how close to your eyes the picture begins
 const until=function*(f){while(!f())yield};
 let voice=null;
 function sound(t,vol=1){ // a recorded line. Gives a function that says whether it is over
@@ -521,7 +534,6 @@ function*temper(){
     k+=hits;
     // the faster you click, the more you get to think
     if(t>next+2.6||k>=5&&t>next+1.1){k=0;next=t;show('',CALM[temper.i++%CALM.length])}
-    if(hits)grip=1;
     hits=0;
     rage=1-v;
     shake=Math.max(shake,rage*rage*.12);
@@ -618,9 +630,11 @@ function*pier(){
 // you drive your own boat out to sea while the radio talks (js/game/drive.js)
 function*drive(){
   if(here!='pier')stage('pier');
+  close(.12); // nothing at the wheel is closer, and houses far off stay calm
+  m.pierropes.visible=false;
   $('ofCard').textContent='';
   DRIVE.start(air,places.pier);
-  Object.assign(me,{yaw:DRIVE.at.h+PI,pit:-.08,jx:0,jy:0});
+  Object.assign(me,{yaw:DRIVE.at.h+PI,pit:-.17,jx:0,jy:0});
   go.motor=1;
   go.there=0;
   if(folk.dealer)Object.assign(folk.dealer,{wave:clock+12,mood:[1,.7,0,0]});
@@ -642,7 +656,9 @@ function*drive(){
   go.motor=0;
   $('ofWay').hidden=true;
   goal('');
-  DRIVE.stop()
+  DRIVE.stop();
+  m.pierropes.visible=true;
+  close(.03)
 }
 const broken=()=>RAGE.every(([k,,n])=>did[k]>=n);
 function*play(){
@@ -690,7 +706,7 @@ function*play(){
   go.up=1;
   const ch=m.chair.position.clone(),x0=me.x,z0=me.z;
   for(let t=0;t<.6;t+=go.dt){const k=ss(0,.6,t);m.chair.position.set(mix(ch.x,-2.9,k),0,mix(ch.z,.78,k));m.chair.rotation.y=PI+k*.7;me.x=mix(x0,-2.35,k);me.z=mix(z0,-.2,k);yield}
-  did={stapler:0,keys:0,printer:0,chair:0};
+  did={screen:0,printer:0,chair:0};
   list();
   $('ofList').hidden=false;
   blocks.add('cube');
@@ -798,18 +814,17 @@ function begin(b){
   // close up, nothing may be cut open by the edge of the picture, and nothing may dissolve
   was=[U.uRoom.value,U.uHome.value,cam.near,U.uFade.value.clone()];
   U.uFade.value.set(.01,.02);
-  cam.near=.03;
-  cam.updateProjectionMatrix();
-  clock=shake=punch=flick=rage=red=hits=grip=doorA=doorTo=lift=liftTo=steps=0;
+  close(.03);
+  clock=shake=punch=flick=rage=red=hits=doorA=doorTo=lift=liftTo=steps=0;
   temper.i=0;
   fly.length=caps.length=sheets.length=0;
-  fall=rock=leaf=0;
+  fall=rock=leaf=jolt=gone=0;
   screen(0);
   blocks.clear();
   did={};
   go={dt:0,n:0};
-  tip=heldM=focus=null;
-  hands.reset();
+  tip=focus=null;
+  legs.reset();
   for(const n in P)if(P[n].mk&&m[n]){m[n].position.set(...(P[n].at||[0,-9,0]));m[n].rotation.set(0,0,0);m[n].visible=true}
   m.stapler.rotation.y=.5;
   m.mug.rotation.y=.7;
@@ -884,8 +899,6 @@ function use(){
   if(go.yell==1){go.yell=2;return}
   if(go.line){if(near())go.line=null;return}
   if(go.take){if(focus==go.take){go.fly={t:0,p:m.cash.position.clone()};go.take=null;SOUND.play('grab')}return}
-  if(heldM==m.stapler&&heldM)return staple();
-  if(hands.holding()&&did.keys<3)return smash();
   if(focus)focus.f()
 }
 const near=()=>go.who?Math.hypot(me.x-go.who.x,me.z-go.who.z)<2.4:boss?Math.hypot(me.x-boss.p.x,me.z-boss.p.z)<2.5:me.z<-9.6;
@@ -1006,7 +1019,7 @@ function walk(dt){
 }
 function aim(){
   let best=null,most=.86;
-  for(const q of here!='office'?go.take?[go.take]:[]:go.up&&!heldM?spots:[]){
+  for(const q of here!='office'?go.take?[go.take]:[]:go.up?spots:[]){
     if(q==go.take);
     else if(q.id=='door'?go.door||!go.yell||go.yell<2:!(did[q.id]<RAGE.find(w=>w[0]==q.id)?.[2])||!blocks.has('cube'))continue;
     const a=q.at(),p=a.isVector3?va.copy(a):va.set(...a);
@@ -1015,7 +1028,7 @@ function aim(){
     if(d<(q.r||2.4)&&k>most){most=k;best=q}
   }
   focus=best;
-  const t=go.yell==1?'Yell for Jerry':go.line?near()?`"${go.line}"`:'':heldM?heldM==m.stapler?'Throw it':'':hands&&hands.holding()?best?.id=='keys'?best.n():['','Again','One more time'][did.keys]||'':best==go.take&&best?best.n:best?best.n():'';
+  const t=go.yell==1?'Yell for Jerry':go.line?near()?`"${go.line}"`:'':best==go.take&&best?best.n:best?best.n():'';
   $('ofUse').textContent=t?`${click()}: ${t}`:'';
   $('ofDot').className=t?'on':''
 }
@@ -1056,19 +1069,13 @@ function step(dt){
   shake=Math.max(0,shake-dt*1.6);
   punch=Math.max(0,punch-dt*1.4);
   flick=Math.max(0,flick-dt);
-  grip=Math.max(0,grip-dt*3);
   $('ofRed').style.opacity=Math.min(1,rage*.75*(go.up?0:1)+red*.35);
-  // your arms and your leg
-  hands.edge=$('ofBar').hidden||!me.sit?null:[-2.5,O.DESKY,-.74,rage+grip];
-  if(hands.hold!=heldM)hands.hold=heldM;
-  hands.step(dt,me);
-  // you lay it down when you walk off
-  if(hands.holding()&&!hands.busy()&&Math.hypot(me.x-P.keyL.at[0],me.z-P.keyL.at[2])>1.5)hands.drop();
-  if(go.again&&!hands.busy()){go.again=0;if(did.keys<3)smash()}
+  screenStep(dt);
+  legs.step(dt,me);
   // where you look from
   const s=shake*.035;
-  cam.position.set(me.x+(R()-.5)*s,UP+me.y+(R()-.5)*s,me.z+(R()-.5)*s).add(hands.lean);
-  cam.rotation.set(me.pit+hands.nod+(R()-.5)*s*.5,me.yaw+(R()-.5)*s*.5,(R()-.5)*s*.8,'YXZ');
+  cam.position.set(me.x+(R()-.5)*s,UP+me.y+(R()-.5)*s,me.z+(R()-.5)*s);
+  cam.rotation.set(me.pit+legs.nod+(R()-.5)*s*.5,me.yaw+(R()-.5)*s*.5,(R()-.5)*s*.8,'YXZ');
   const fov=(innerWidth<innerHeight?80:68)-punch*punch*16;
   if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
   cam.updateMatrixWorld();
@@ -1125,5 +1132,5 @@ function perch(dt){
 }
 const from=n=>{it=function*(){yield*{bank,pier,drive}[n]()}()}; // for tests: straight to a later part
 const test=()=>blocks.add('cube'); // for tests: let the smashing start
-return{begin,from,test,end,step,folk,make,me,get bill(){return bill},get hands(){return hands},get on(){return on},get due(){return due},set due(v){if(on)halt();due=v},get scene(){return sc},get boss(){return boss},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
+return{begin,from,test,end,step,folk,make,me,get bill(){return bill},get legs(){return legs},get on(){return on},get due(){return due},set due(v){if(on)halt();due=v},get scene(){return sc},get boss(){return boss},get go(){return go},get did(){return did},use,K,get parts(){return m},seen}
 })();

@@ -7,6 +7,9 @@
 const DRIVE=(()=>{
 const SEAT=[-1.14,2.12,-3.96],SPOT=[-10,-240],NEAR=16; // where the light stands, and how close is there
 const at={x:0,z:0,h:0,v:0,w:0,idle:9,t:0,d:240,there:0};
+// the outline of the hull as points beside each other: how far along, half how wide
+const RIM=[[-6.3,2.25],[-5,2.5],[-3,2.65],[0,2.65],[2.5,2.45],[4.5,1.85],[6,1.1],[7.4,.2]];
+const side=h=>Math.max(...RIM.map(([z,w])=>z*Math.cos(h)+w*Math.abs(Math.sin(h)))); // how close it comes to the dock when she points that way
 let boat=null,home=null,wheel=null,foam=null,beam=null,dot=null,on=false;
 function trail(){ // the white water behind her: wider and thinner the further back
   const c=document.createElement('canvas'),x=c.getContext('2d');
@@ -79,7 +82,9 @@ function step(dt,clock,turn,gas){
   const by=at.w*.42*Math.min(1,at.v/3)*dt;
   at.h+=by;
   at.x+=Math.sin(at.h)*at.v*dt;
-  at.z=Math.min(home.p.z,at.z+Math.cos(at.h)*at.v*dt);
+  at.z+=Math.cos(at.h)*at.v*dt;
+  // she slides away from the dock sideways as she turns, so no part of her ever goes through it (Tyler, Dec 31 2026)
+  at.z=Math.min(at.z,home.p.z+side(home.h)-.9*ss(0,4,at.t)-side(at.h));
   // how far to go. Once there she drifts, and the light has done its work
   at.d=Math.hypot(SPOT[0]-at.x,SPOT[1]-at.z);
   if(at.d<NEAR)at.there=1;
@@ -100,5 +105,5 @@ function step(dt,clock,turn,gas){
   foam.material.opacity=.85*k;
   return by
 }
-return{start,step,stop,eye:v=>boat.localToWorld(v.set(...SEAT)),at,SPOT,get on(){return on}}
+return{start,step,stop,eye:v=>boat.localToWorld(v.set(...SEAT)),at,SPOT,RIM,get on(){return on}}
 })();
