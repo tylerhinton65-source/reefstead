@@ -1,7 +1,7 @@
 /* ---------- Film shots for the "Survive" part of the promo video ----------
    Asked for by Tyler, Dec 30 2026: "we need to put "survive" in the intro video with some of our new footage too". What Tyler loves in it:
    "seeing your base built out and knowing its loaded with shit to keep you alive ... and the initial struggle to survive".
-   They work like every other shot (shots.js) and 0 films them all, because of `next:1`. They have number 20 on the storyboard.
+   They work like every other shot (shots.js) and 0 films the ones with `next:1`. They have number 20 on the storyboard.
    One small home (`home`) is the stage for all of them: the same domes as in the shot where it is built, now with everything that keeps
    you alive. WEATHER.film sets the storm by hand, so a flash falls exactly where it is wanted. */
 (()=>{
@@ -52,7 +52,7 @@ function enter(deg,r){
 }
 
 // low over the waves, between the solar rafts. The lightning shows how small they are
-SHOTS.LIST.push({...NEW,name:'The storm reaches the solar rafts',storm:1,sec:3.5,async set(){
+SHOTS.LIST.push({no:20,name:'The storm reaches the solar rafts',storm:1,sec:3.5,async set(){
   home(DAY);
   const S=SURFACE.SEA;
   this.pose=flight([[-37,S+2.6,10],[-38,S+2.3,7.5],[-39,S+2.1,5]],[[-47,S+1.4,-2],[-47.5,S+1.3,-3]],this.sec,.2);
@@ -65,7 +65,7 @@ SHOTS.LIST.push({...NEW,name:'The storm reaches the solar rafts',storm:1,sec:3.5
 }});
 
 // the light goes, the grass and the kelp lie down, and only the lamps of the home are left
-SHOTS.LIST.push({...NEW,name:'The storm comes over your home',sec:5,async set(){
+SHOTS.LIST.push({no:20,name:'The storm comes over your home',sec:5,async set(){
   home(DAY);
   this.pose=flight([[-18,floor+1.1,41],[-19.5,floor+1.3,39],[-21,floor+1.6,37]],[[-27,floor+4.6,10],[-26,floor+4.2,10]],this.sec,.2);
   await settle(6,()=>WEATHER.film(.12,.05))
@@ -85,7 +85,7 @@ function lamps(t){
   return mix(v,w,clamp((t-a)/(b-a),0,1))
 }
 const LIT=['uGlow','uHome','uRoom','uCab'];
-SHOTS.LIST.push({...NEW,name:'The lamps flicker, the batteries take over',sec:4.5,async set(){
+SHOTS.LIST.push({no:20,name:'The lamps flicker, the batteries take over',sec:4.5,async set(){
   home(.79);
   this.pose=flight([[-20.5,floor+2.5,28],[-19.8,floor+2.4,26.5]],[[-14.5,floor+3.2,10],[-14,floor+3.1,10]],this.sec,.2);
   await settle(6,()=>WEATHER.film(.9))
@@ -109,11 +109,11 @@ SHOTS.LIST.push({...NEW,name:'Warm inside while the storm goes on',sec:4.5,async
 },each(t){
   hold(.8);
   WEATHER.film(1);
-  if(t>=1.6&&!this.b){this.b=1;WEATHER.bolt(1)}
+  if(t>=1.6&&!this.b){this.b=1;WEATHER.bolt(2.6)}
 }});
 
 // slowly along everything that keeps you alive: power, air, water, heat, food, first aid
-SHOTS.LIST.push({...NEW,name:'A home full of what keeps you alive',sec:6,async set(){
+SHOTS.LIST.push({no:20,name:'A home full of what keeps you alive',sec:6,async set(){
   home(.8);
   enter(300,3);
   this.pose=flight([inside(320,3.4,1.75),inside(290,3.4,1.75),inside(265,3.6,1.75)],[inside(66,6,1),inside(110,6,1),inside(165,6,1.1)],this.sec,.2);
@@ -145,6 +145,53 @@ SHOTS.LIST.push({...NEW,name:'A cold night swim to the lights of home',hands:tru
   hold(NIGHT9);
   WEATHER.film(.6,.55);
   if(!this.n){this.n=1;D.p.copy(this.a)}
+  if(t>=2.5&&!this.b){this.b=1;WEATHER.bolt(2.6)} // the whole dark sea lights up
   this.go()
+}});
+
+// your own hands along a row of ripe tomatoes, with the storm outside the glass (Tyler, Dec 30 2026: "or maybe farming")
+const PICKS=[.95,1.9,2.85],REACH=.34; // when each one comes off, and how long the hand is on its way
+SHOTS.LIST.push({...NEW,name:'Picking crops while the storm goes on',hands:true,sec:4.2,async set(){
+  home(.8);
+  HANDS.wear(0); // sleeves off, it is warm in here
+  const m=base.m.find(m=>m.t=='domeF');
+  // the tomatoes closest to the glass, so the sea is right behind them
+  this.q=base.it.filter(q=>q.t=='bedgrow'&&q.crop=='tomato').sort((a,b)=>a.z-b.z)[0];
+  const q=this.q;
+  SEEDS.start();
+  SEEDS.choose('tomato');
+  D.dry=true;
+  D.feet=m.y0;
+  this.stand=t=>{
+    const k=up(.5,3.4,t),x=mix(-.6,.3,k);
+    D.p.set(q.x+x*.55,m.y0+1.5,q.z+1.12);
+    const o=aimed(D.p,new T.Vector3(q.x+x,q.y+.95,q.z));
+    D.yaw=o.yaw;
+    D.pit=o.pit;
+    D.v.set(0,0,0)
+  };
+  this.stand(0);
+  await settle(6,()=>{WEATHER.film(.8);this.stand(0)});
+  for(let n=0;n<100&&HANDKIT.get()!=1;n++)await new Promise(r=>setTimeout(r,100));
+  TOOLBAR.use('seeds');
+  this.done=0
+},each(t){
+  hold(.8);
+  WEATHER.film(.8);
+  this.stand(t);
+  if(t>=1.1&&!this.b){this.b=1;WEATHER.bolt(2.6)}
+  if(t>=PICKS[this.done]){
+    this.done++;
+    SEEDS.act(this.q)
+  }
+},after(){
+  // the hand goes out to the plant and comes back with it
+  const t=this.now||0;
+  let k=0;
+  for(const p of PICKS)k=Math.max(k,1-Math.abs(t-p)/REACH);
+  k=ease(Math.max(0,k));
+  SEEDS.ring.visible=false;
+  HANDS.root.position.z-=.13*k;
+  HANDS.root.position.y+=.03*k
 }});
 })();
