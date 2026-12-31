@@ -292,12 +292,15 @@ const qText=()=>option('mQual','Picture quality',QN[choice]+(choice=='auto'?`, n
 qText();
 $('mQual').onclick=()=>{
   const K=Object.keys(QN);
-  choice=K[(K.indexOf(choice)+1)%K.length];
+  pickQuality(K[(K.indexOf(choice)+1)%K.length])
+};
+function pickQuality(c){
+  choice=c;
   known=false; // choosing again starts fresh
   T1.top=T1.wait=0;
   setQuality(startLevel());
   qText()
-};
+}
 
 /* ---------- If the graphics card gives up, save, draw less and start again ---------- */
 cv.addEventListener('webglcontextlost',e=>{
