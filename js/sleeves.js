@@ -12,7 +12,7 @@ const HOLDS={
   swim:{f:[[-3,7,6],[-2,7,6],[-1,8,7],[2,9,8]],w:[5,1,-3,-9],t:[[.8,.25,.55],[.55,.15,.82],[.4,.05,.91]]},
   bar:{f:[[56,84,46],[58,86,46],[60,86,46],[62,82,44]],w:[2,0,-2,-4],t:[[.4,.62,.66],[-.2,.62,.76],[-.72,.12,.68]]},
   bat:{f:[[-4,12,20],[-4,14,22],[-3,14,24],[-1,16,24]],w:[4,0,-3,-6],t:[[.2,.95,.3],[-.2,.74,.64],[-.3,-.12,.94]]},
-  grip:{f:[[30,52,66],[32,56,70],[34,58,72],[36,60,72]],w:[3,0,-3,-6],t:[[.62,.5,.6],[.12,.42,.9],[-.12,.2,.97]]},
+  grip:{f:[[6,84,50],[6,86,50],[8,86,50],[4,84,46]],w:[3,0,-3,-6],t:[[.62,.5,.6],[.12,.42,.9],[-.12,.2,.97]]},
   desk:{f:[[8,22,20],[7,20,20],[8,22,22],[10,26,24]],w:[7,1,-5,-11],t:[[.6,.62,.5],[.25,.6,.76],[.05,.35,.94]]},
   mug:{f:[[28,48,40],[30,50,42],[32,52,44],[34,54,46]],w:[3,0,-3,-6],t:[[.55,.7,.45],[.1,.75,.65],[-.25,.5,.83]]},
   flat:{f:[[2,10,10],[0,8,10],[2,10,10],[6,14,12]],w:[7,1,-5,-12],t:[[.85,.2,.5],[.6,.2,.77],[.45,.12,.88]]},
@@ -165,6 +165,12 @@ function arm(rig,side,own){
     frame(M,E,f,turned(q,f));
     if(own)own.place(W,q,r.setFromRotationMatrix(M));
     set(last,M.multiply(G1));
+    // cloth can't take much of a turn: what is over 40 degrees starts at the elbow already, or the sleeve closes up and leaves the cuff
+    qa.copy(last.quaternion).multiply(qb.copy(near.quaternion).invert());
+    f.normalize();
+    const turns=2*Math.atan2(qa.x*f.x+qa.y*f.y+qa.z*f.z,qa.w),t=turns>PI?turns-PI*2:turns<-PI?turns+PI*2:turns;
+    near.quaternion.premultiply(qa.setFromAxisAngle(f,t-cl(t,-.7,.7)));
+    near.position.copy(L).applyQuaternion(near.quaternion).negate().add(E);
     half.quaternion.copy(near.quaternion).slerp(last.quaternion,.5);
     half.position.copy(L).applyQuaternion(half.quaternion).negate().add(E);
     set(o.bones[4],M.compose(W,q,one).multiply(Fi));

@@ -215,7 +215,7 @@ function pouch(){
   const g=hand[c];
   g.visible=true;
   g.scale.setScalar(.95);
-  g.position.set(-.01,-.085,.03);
+  g.position.set(.072,-.24,-.045); // the hand has it by the rim, and the bag hangs beside it
   g.rotation.set(tip*.9,0,0)
 }
 
