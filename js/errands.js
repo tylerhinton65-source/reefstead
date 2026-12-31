@@ -197,8 +197,6 @@ function rooms(k){
     // a coin that never quite goes in
     k.cy(.1,.1,.014,0,1.76,0,'#f0c763',.12,32,0,0,PI/2)
   });
-  // take a number
-  k.at(1.72,0,5.05,-.5,()=>{k.cy(.17,.19,.03,0,.015,0,DARK,0,28);k.st([0,.03,0],[0,1,0],.025,STEEL,14);rb(k,.3,.42,.16,.04,0,.95,0,'#b3261e',0,0,21);k.bx(.1,.012,.02,0,1.02,.08,DARK);k.bx(.075,.11,.003,.0,.965,.095,PAPER,0,0,.25)});
   // what you leave with: a plant that is not real, and a bin of dreams
   plantPot(k,-4.45,.3,1.35);plantPot(k,4.45,.3,1.35);plantPot(k,1.95,6.65,1.2);plantPot(k,-1.95,6.65,1.2);
   k.fine(()=>{
@@ -221,7 +219,6 @@ function rooms(k){
   k.at(-1.34,H,TILL+.12,.12,()=>{rb(k,.46,.02,.16,.01,0,0,0,DARK);k.bx(.45,.39,.012,0,.21,0,DARK)});
   // the TV hangs over the counter, where nobody can reach the off button
   k.at(0,3.32,TILL+.1,0,()=>{rb(k,2.36,1.4,.09,.03,0,-.7,-.055,DARK,0,.07);both(s=>k.st([s*.7,.6,-.1],[s*.7,TOP-3.32,-.1],.025,DARK,12))});
-  k.bx(2.1,.3,.08,0,2.36,TILL-.1,DARK)
 }
 function ceiling(k){
   k.indoor=true;
@@ -312,8 +309,6 @@ const pictures={
     x.fillRect(0,H2*.78,W,H2*.22);
     text(x,'Priced to sell. By noon.',W/2,H2*.92,H2*.1,'#ffd27a',700)
   },900),
-  serve:{at:[0,2.36,TILL-.056],w:2.04,h:.25,px:[1020,125],draw:(x,W,H2)=>{x.fillStyle='#14080a';x.fillRect(0,0,W,H2);text(x,'NOW SERVING',W*.04,H2*.64,H2*.38,'#ff5a48',600,'left',W*.29);text(x,'0012',W*.475,H2*.75,H2*.7,'#ffb03a',700,'center',W*.2);text(x,'WAIT: 6 TO 8 YEARS',W*.96,H2*.61,H2*.28,'#ff5a48',600,'right',W*.33)}},
-  number:{at:[1.72-S(.5)*.084,1.245,5.05+C(.5)*.084],w:.205,h:.158,ry:-.5,px:[390,300],draw:(x,W,H2)=>{x.fillStyle='#f6f3ea';x.fillRect(0,0,W,H2);text(x,'YOU ARE NUMBER',W/2,H2*.24,H2*.14,'#23303a',700);text(x,'8,412',W/2,H2*.66,H2*.42,'#b3261e',800);text(x,'Your time matters to someone',W/2,H2*.88,H2*.095,'#6a7378',500)}},
   app:{at:[-2.75,H+.53,TILL-.158],w:.95,h:.6,px:[760,480],draw:(x,W,H2)=>{sky(x,W,H2,'#ffffff','#dcebf0');text(x,'THIS WINDOW',W*.62,H2*.27,H2*.13,'#23404f',800);text(x,'IS NOW AN APP!',W*.62,H2*.43,H2*.12,'#2d7f86',800);text(x,'The app is down.',W*.62,H2*.62,H2*.09,'#b3261e',600);text(x,'Please visit a window.',W*.62,H2*.75,H2*.08,'#23404f',500);x.fillStyle='#1c2226';rr(x,W*.07,H2*.14,W*.2,H2*.72,W*.03);x.fillStyle='#9fd3e0';x.fillRect(W*.085,H2*.21,W*.17,H2*.56);text(x,':(',W*.17,H2*.55,H2*.2,'#23404f',800)}},
   vip:{at:[2.75,H+.53,TILL-.158],w:.95,h:.6,px:[760,480],draw:(x,W,H2)=>{sky(x,W,H2,'#2a2320','#120d0b');x.strokeStyle='#d8b04e';x.lineWidth=W*.012;x.strokeRect(W*.04,H2*.07,W*.92,H2*.86);text(x,'EXPRESS LANE',W/2,H2*.36,H2*.17,'#ffd98a',800);text(x,'Balances over',W/2,H2*.56,H2*.1,'#e8dcc0',500);text(x,'$10,000,000 only',W/2,H2*.72,H2*.12,'#ffd98a',700)}},
   small:{at:[3.485,1.0,3],w:.62,h:.2,ry:-PI/2,px:[620,200],draw:(x,W,H2)=>{x.fillStyle='#2f5a4c';x.fillRect(0,0,W,H2);text(x,'LOANS',W/2,H2*.5,H2*.42,'#ffd27a',800);text(x,'Please have a (small) seat',W/2,H2*.83,H2*.2,'#f4efe2',500)}},
