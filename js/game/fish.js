@@ -167,7 +167,7 @@ api.indoors=p=>{
 api.top=(x,z,w)=>{
   if(!planted)plant();
   const old=api.old(x,z);
-  let y=Math.max(WILDS.tallest(x,z,w),PAINTED.top(x,z),CHIMES.top(x,z),BONES.top(x,z),NOOKS.top(x,z));
+  let y=Math.max(WILDS.tallest(x,z,w),PAINTED.top(x,z),CHIMES.top(x,z),BONES.top(x,z),NOOKS.top(x,z),CRAG.top(x,z,w));
   for(let i=Math.floor((x-w)/CELL);i<=Math.floor((x+w)/CELL);i++)for(let j=Math.floor((z-w)/CELL);j<=Math.floor((z+w)/CELL);j++){
     const k=key(i,j);
     y=Math.max(y,plants.get(k)??-999,rails.get(k)??-999,old?ruin(i,j):-999)

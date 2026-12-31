@@ -104,8 +104,12 @@ function lower(x,z,h){
   const peaks=ss(.45,.8,(x*.5-z*.866)/q)*ss(98,122,q),w=ss(LOWER.from,LOWER.full,q)*(1-ss(LOWER.to,LOWER.end,q))*(1-peaks),L=LOWER;
   return mix(h,L.above+t*L.left+(1-L.left)*L.soft*(1-Math.exp(-t/L.soft)),w)
 }
-const H=(x,z,h0)=>lower(x,z,heightBefore(x,z,h0));
-function heightBefore(x,z,h0){const q=Math.hypot(x,z);if(q<=HOME)return h0;let h=raw(x,z);const f=clearing(x,z);if(f)h=mix(h,f[1].y+(no(x*.09,z*.09,40)-.5)*.5,f[0]);if(q>CORE){h=pad(x,z,h);const o=FLATS.near(x,z);if(o)h=mix(h,o[1].y+(no(x*.09,z*.09,40)-.5)*.5,o[0])}if(q>EDGE-22)h+=ss(EDGE-22,EDGE+46,q)*(50-Math.min(h,20)*.5)*(.7+.6*fb(x*.03,z*.03,41));return q<OUT?mix(h0,h,ss(HOME,OUT,q)):h}
+// a winding gorge through the Tall Kelp, up to 14 deep (w2 is fresh from raw)
+const gorge=(x,z)=>w2[1]<.3?0:14*ss(.3,.75,w2[1])*ss(.062,.026,Math.abs(fb(x*.0082+31,z*.0082,61)-.5));
+const H=(x,z,h0)=>lower(x,z,heightBefore(x,z,h0,1));
+// without the gorge, which came on Dec 31 2026
+const heightFlat=(x,z,h0)=>lower(x,z,heightBefore(x,z,h0));
+function heightBefore(x,z,h0,deep){const q=Math.hypot(x,z);if(q<=HOME)return h0;let h=raw(x,z);if(deep)h-=gorge(x,z);const f=clearing(x,z);if(f)h=mix(h,f[1].y+(no(x*.09,z*.09,40)-.5)*.5,f[0]);if(q>CORE){h=pad(x,z,h);const o=FLATS.near(x,z);if(o)h=mix(h,o[1].y+(no(x*.09,z*.09,40)-.5)*.5,o[0])}if(q>EDGE-22)h+=ss(EDGE-22,EDGE+46,q)*(50-Math.min(h,20)*.5)*(.7+.6*fb(x*.03,z*.03,41));return q<OUT?mix(h0,h,ss(HOME,OUT,q)):h}
 const embers=clears.filter(c=>R[c.k].id=='ember'),vents=embers.filter(c=>c.old).slice(0,4).concat(embers.filter((c,i)=>!c.old&&i%3==0)).map(c=>({x:Math.round(c.x+c.r*.35),z:Math.round(c.z-c.r*.3)}));
 // grass grows in thick patches with bare sand between, never as a thin sprinkle
 const grass=(x,z,y,v)=>ss(.3,.52,Math.max(lush(x,z,y,v),api.lawn?api.lawn(x,z)*(1-(flat(x,z)?.[0]||0)):0)+(no(x*.45,z*.45,44)-.5)*.16)*cool(x,z)*(api.bare?api.bare(x,z):1);
@@ -123,7 +127,7 @@ const turf=(c,x,z,y,sl,w)=>{
 const GREEN=new T.Color('#6c8a34'),PALE=new T.Color('#d9cda6');
 const lush=(x,z,y,v)=>{const q=Math.hypot(x,z);if(q<HOME)return v;const c=ATLANTIS.lush(x,z);if(c>=0)return c;const c2=HARBOR.lush(x,z);if(c2>=0)return c2;const c3=BABYLON.lush(x,z);if(c3>=0)return c3;weigh(x,z);let g=0;for(let i=0;i<6;i++)g+=W[i]*R[i].grass;const f=flat(x,z);let n=ss(.62-g*.42,.8-g*.42,f1(x*.045+60,z*.045))*Math.min(1,g*1.1);if(g>.9)n=Math.max(n,.2+.78*no(x*.06,z*.06,42));if(f)n*=1-.72*f[0];n*=ss(-34,-20,y)*(1-ss(20,30,y))*CARRIER.lawn(x,z);return mix(v,n,ss(HOME,OUT-10,q))};
 
-const api={H,heightBefore,R,regionAt,grass,homeGrass,turf,clears,vents,hot:vents,EDGE,air:false,region:null};let X=null,seen=new Set,cur=null,said=0,inView=0;
+const api={H,heightBefore,heightFlat,R,regionAt,grass,homeGrass,turf,clears,vents,hot:vents,EDGE,air:false,region:null};let X=null,seen=new Set,cur=null,said=0,inView=0;
 const col=c=>new T.Color(c),tmp=col('#fff');
 /* ---------- plants and rocks ---------- */
 const leafG=(L,w,n,cu)=>{const g=new T.PlaneGeometry(1,1,1,n),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)*2,t=p.getY(i)+.5;p.setXYZ(i,u*w*Math.pow(S(Math.min(1,t+.08)*PI*.92),.7),t*L*C(cu*t*.6),t*t*L*cu*.7+S(t*11+u)*w*.35)}g.computeVertexNormals();return g};
@@ -406,12 +410,12 @@ function cell(i,j){const c={i,j,x:(i+.5)*CELL,z:(j+.5)*CELL,big:[],small:[],rock
     for(const kd in G){const g=geoOf(kd),a=G[kd],m=new T.InstancedMesh(g,matOf(kd),a.length);a.forEach((o,n)=>m.setColorAt(n,tmp.set(o.c).offsetHSL((rn()-.5)*.04,0,(rn()-.5)*.1)));const L={im:m,a,kd};m.userData.kd=kd;place(L);m.computeBoundingSphere();m.receiveShadow=true;m.castShadow=list=='big'&&!X_small;c[list].push(L);X.scene.add(m);if((kd=='lumen'||kd=='gkelp')&&!X_small)closeup(c,m,a,kd+'fine')}};
   c.make=()=>{sd=0;c.rocks=[];put('big');sd=20000;cliff(c,rn);api.dress&&api.dress(c);c.on=true};c.grow=()=>{sd=5000;put('small');c.fine=true};
   // ore
-  const d=Math.hypot(c.x,c.z);if(d>122&&d<EDGE-14){sd=9000;const k=top(w),n=1+(rn()<.62)+(rn()<.3);for(let q=0;q<n;q++){const x=(i+.1+.8*rn())*CELL,z=(j+.1+.8*rn())*CELL,y=hAt(x,z);if(Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118||DEPOSITS.at(x,z,2)||FLATS.lava(x,z)<1.5)continue;const P=ORES[R[k].id],o={k:P[rn()*P.length|0],x,z,y,s:.85+rn()*.75,r:rn()*TAU,hp:3,back:0,on:false,wild:1};c.ore.push(o);X.ores.L.push(o)}
+  const d=Math.hypot(c.x,c.z);if(d>122&&d<EDGE-14){sd=9000;const k=top(w),n=1+(rn()<.62)+(rn()<.3);for(let q=0;q<n;q++){const x=(i+.1+.8*rn())*CELL,z=(j+.1+.8*rn())*CELL,y=hAt(x,z);if(Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118||DEPOSITS.at(x,z,2)||FLATS.lava(x,z)<1.5||api.stony&&api.stony(x,z))continue;const P=ORES[R[k].id],o={k:P[rn()*P.length|0],x,z,y,s:.85+rn()*.75,r:rn()*TAU,hp:3,back:0,on:false,wild:1};c.ore.push(o);X.ores.L.push(o)}
     // a second heap a few steps from each heap of sand: twice as much of it (Tyler, Dec 31 2026)
     for(const o of c.ore.filter(o=>o.k=='sand'))for(let q=0;q<8;q++){
       const a=hs(o.x*9,o.z*9,q)*TAU,r=6+hs(o.z*9,o.x*9,q)*8,x=o.x+S(a)*r,z=o.z+C(a)*r,y=hAt(x,z);
       if(Math.floor(x/CELL)!=i||Math.floor(z/CELL)!=j||Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118)continue;
-      if(DEPOSITS.at(x,z,2)||FLATS.lava(x,z)<1.5||c.ore.some(p=>Math.hypot(p.x-x,p.z-z)<4))continue;
+      if(DEPOSITS.at(x,z,2)||FLATS.lava(x,z)<1.5||api.stony&&api.stony(x,z)||c.ore.some(p=>Math.hypot(p.x-x,p.z-z)<4))continue;
       const e={k:'sand',x,z,y,s:.85+hs(o.x*9,q,7)*.75,r:a,hp:3,back:0,on:false,wild:1};
       c.ore.push(e);
       X.ores.L.push(e);
@@ -673,7 +677,7 @@ api.ores=ORES;
 // the squares you have explored, oldest first. api.saw goes up when another game is loaded, so the fog knows to start again
 api.seen=()=>seen;
 api.saw=0;
-api.dump=()=>({seen:[...seen],low:1});api.load=d=>{seen=new Set(d&&d.seen||[]);cur=null;api.saw++};
+api.dump=()=>({seen:[...seen],low:2});api.load=d=>{seen=new Set(d&&d.seen||[]);cur=null;api.saw++};
 api.pads=pads;
 // for oases.js, which plants gardens in these squares
 api.flatAt=(x,z)=>{const f=flat(x,z);return f?f[0]:0};

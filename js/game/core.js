@@ -15,6 +15,7 @@ const off=(x,z)=>x*.88+z*.34+(fbm(x*.03+4,z*.03)-.5)*26;
 function H(x,z){return WILDS.H(x,z,Math.abs(x)<150&&Math.abs(z)<150?H0(x,z):0)}
 // the ground before the hills round the home reef were lowered: only for bringing older saves along
 const groundBefore=(x,z)=>WILDS.heightBefore(x,z,Math.abs(x)<150&&Math.abs(z)<150?H0(x,z):0);
+const groundFlat=(x,z)=>WILDS.heightFlat(x,z,Math.abs(x)<150&&Math.abs(z)<150?H0(x,z):0);
 function H0(x,z){
   const r=Math.hypot(x,z),u=off(x,z);
   let h=(fbm(x*.022+3,z*.022+7)-.5)*7;

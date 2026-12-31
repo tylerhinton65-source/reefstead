@@ -63,7 +63,7 @@ function route(a,b,floor,sa,sb){ // grid search around buildings, then rounded c
     C=Math.max(3,Math.ceil(Math.max(Math.abs(a.x-b.x),Math.abs(a.z-b.z))/66)),N=76, // bigger steps for a long line, so both ends fit the grid
     o=v=>Math.round(v/C)+N/2,w=i=>(i-N/2)*C,ob=city.b.filter(q=>q.m||q!=a0&&q!=b0).map(q=>[q.x,q.z,TYPES[q.t].r+2.6])
       .concat(feetL.filter(q=>floor||q.y+q.h>H(q.x,q.z)+9).map(q=>[q.x,q.z,q.r+1.4]));
-  const free=(x,z)=>!ob.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]);
+  const free=(x,z)=>!ob.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2])&&(floor||CRAG.lane(x,z));
   const s=o(a.x-ox)+o(a.z-oz)*N,e=o(b.x-ox)+o(b.z-oz)*N,G=new Float32Array(N*N).fill(1e9),F=new Int32Array(N*N).fill(-1),done=new Uint8Array(N*N),open=[[0,s]];
   G[s]=0;
   while(open.length){
@@ -84,7 +84,7 @@ function route(a,b,floor,sa,sb){ // grid search around buildings, then rounded c
       if(g<G[n]){G[n]=g;F[n]=c;open.push([g+Math.hypot(x-e%N,z-(e/N|0)),n])}
     }
   }
-  if(F[e]<0)return null;
+  if(F[e]<0)return floor||CRAG.blind?null:CRAG.through(()=>route(a0,b0,floor,sa,sb));
   let P=[];
   for(let c=e;c>=0;c=F[c])P.unshift({x:w(c%N)+ox,z:w(c/N|0)+oz});
   P[0]={x:a.x,z:a.z};
@@ -208,6 +208,7 @@ function inWay(s){
   for(const f of feetL)L.push([f.x,f.z,f.sq?2.6:f.r,f.y,f.y+f.h,f.sq]);
   // roofs and masts on top of the towers. The spire's needle is the tallest
   for(const m of base.m)if(SKYP(m.t)&&!DOME(m.t)&&!cm.has(key(m.i,m.k,m.l+1)))for(const[i,k]of cellsOf(m))L.push([i*CE,k*CE,2.6,m.y0+m.l*LV,m.y0+m.l*LV+(m.t=='spire'?24:SKYP(m.t).tall||8),1]);
+  for(const q of CRAG.all((s.dock||cam.position).x,(s.dock||cam.position).z,150))L.push(...CRAG.posts(q));
   for(const b of[...city.b,...PLACES.sites])if(b!=s.dock&&!b.m)L.push([b.x,b.z,TYPES[b.t].r,b.y-9,b.y+TYPES[b.t].h]);
   for(const l of city.l)for(const p of l.pts)L.push([p.x,p.z,1.3,p.y-1.5,p.y+3.4]);
   return L
