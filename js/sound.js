@@ -500,6 +500,7 @@ api.track=id=>{
 const MIX={music:{on:true,v:vol.music},fx:{on:true,v:1}},SEA=vol.sea,FX=vol.fx;
 const wet=()=>.9*vol.fx/FX;
 const levels=()=>{const m=MIX.music,f=MIX.fx.on?MIX.fx.v:0;return{music:m.on?m.v:0,sea:SEA*f,fx:FX*f}};
+api.normal={music:{...MIX.music},fx:{...MIX.fx}}; // how they start, for "Restore defaults"
 for(const k in MIX)try{
   const v=parseFloat(localStorage.getItem('reefstead-'+k));
   if(v>=0&&v<=1.5)MIX[k].v=v;

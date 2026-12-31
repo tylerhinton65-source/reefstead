@@ -34,16 +34,17 @@ function tell(){
   desktop.discord(l&&{id:ID,line:l})
 }
 const label=()=>option('mDiscord','Show on Discord',on?'on':'off');
+function choose(v){
+  on=v;
+  try{localStorage.setItem(KEY,on?'on':'off')}catch(e){}
+  label();
+  tell()
+}
 if(can){
   $('mDiscord').hidden=false;
   label();
-  $('mDiscord').onclick=()=>{
-    on=!on;
-    try{localStorage.setItem(KEY,on?'on':'off')}catch(e){}
-    label();
-    tell()
-  };
+  $('mDiscord').onclick=()=>choose(!on);
   setInterval(tell,5000) // its own clock, because the game's stops while paused
 }
-return{line,tell}
+return{line,tell,choose,get on(){return on}}
 })();
