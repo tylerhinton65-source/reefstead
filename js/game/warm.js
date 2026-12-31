@@ -27,7 +27,10 @@ const WARM=(()=>{
 const TUNE={
   lose:180,       // seconds from full to empty in water one step too cold. Two steps: half of it
   night:1.9,      // steps colder at night, far from home
-  nighthome:.5,   // and within `near` metres of home
+  nighthome:1.35, // and within `near` metres of home: with the first wetsuit eight or nine minutes, so a bed still matters
+  cool:1.3,       // how cold a cool place is. A bit more than the first wetsuit takes: about ten minutes there, twice that after a hot meal
+  bare:480,       // without a wetsuit even the home reef takes warmth, this slowly (seconds from full to empty), and only down to `floor`:
+  floor:.45,      // it teaches the cold and never hurts (Tyler, Dec 31 2026: "get a little cold in the intro zone")
   near:45,
   heat:20,        // seconds from empty to full in a warm place: your boat, a heated base, a camp
   sub:32,
@@ -59,15 +62,17 @@ const on=()=>!!G.craft&&G.story;
 const smooth=(a,b,v)=>ss(a,b,v);
 
 /* ---- how cold it is ---- */
+// a cave, or beside a hot vent: warm, whatever you wear
+const snug=p=>!!(UNDER.deep||BELOW.deep||PAINTED.air||NOOKS.air)||
+  WILDS.hot.some(v=>Math.hypot(v.x-p.x,v.z-p.z)<TUNE.hot)||VENTS.some(v=>Math.hypot(v.x-p.x,v.z-p.z)<TUNE.hot);
 // 0 to 2, without the night
 function level(p){
-  if(UNDER.deep||BELOW.deep||PAINTED.air||NOOKS.air)return 0;
-  if(WILDS.hot.some(v=>Math.hypot(v.x-p.x,v.z-p.z)<TUNE.hot)||VENTS.some(v=>Math.hypot(v.x-p.x,v.z-p.z)<TUNE.hot))return 0;
+  if(snug(p))return 0;
   const A=ATLANTIS.PLAN.at,r=TYPES.ring&&PLACES.sites.find(b=>b.t=='ring'),far=(x,z)=>Math.hypot(x-p.x,z-p.z);
   const cold=Math.max(smooth(...DEEP,62-p.y),1-smooth(230,330,far(A[0],A[1])),BABYLON.calm(p.x,p.z),r?1-smooth(RING*.7,RING,far(r.x,r.z)):0);
   const reg=WILDS.regionAt(p.x,p.z),kelp=reg&&reg.id=='kelp'?smooth(150,175,Math.hypot(p.x,p.z)):0;
   const cool=Math.max(kelp,CARRIER.calm(p.x,p.z)*(1-FLATS.calm(p.x,p.z)));
-  return Math.max(cool,cold*2)
+  return Math.max(cool*TUNE.cool,cold*2)
 }
 const byHome=p=>{
   const b=podB();
@@ -120,13 +125,14 @@ function where(){
   if(D.dry)return warmAt(D.p)?'warm':'room';
   return'sea'
 }
-let at='warm',lvl=0,dark=0,over=0,wait=0,lit=0,chill=false,eve=false; // over: how much colder it is than your wetsuit can take
+let at='warm',lvl=0,dark=0,over=0,bare=false,wait=0,lit=0,chill=false,eve=false; // over: how much colder it is than your wetsuit can take
 function sense(){
   at=where();
   lvl=at=='sea'?level(D.p):0;
   dark=at=='sea'?night(D.p)+(UNDER.deep||BELOW.deep||PAINTED.air?0:WEATHER.cold(byHome(D.p))):0;
   over=at=='sea'?Math.max(0,lvl+dark-GEAR.warm()):0;
   if(over<.08)over=0;
+  bare=at=='sea'&&!over&&!GEAR.warm()&&!snug(D.p);
   // the heaters went off because the power is gone
   const L=base.it.filter(q=>isHeat(q.t)),n=L.filter(q=>POWER.on(q)).length;
   if(on()&&lit>0&&L.length>=lit&&!n&&!G.out)VOICE.say('heatoff');
@@ -135,7 +141,7 @@ function sense(){
 // 0 to 1: how close a running heater is, to hear it
 const heat=()=>base.it.reduce((v,q)=>isHeat(q.t)&&POWER.on(q)?Math.max(v,1-Math.hypot(q.x-cam.position.x,q.y+.5-cam.position.y,q.z-cam.position.z)/8):v,0);
 // tonight will be too cold here for what you wear, and you are out in it
-const nightly=()=>on()&&where()=='sea'&&level(D.p)+(byHome(D.p)?TUNE.nighthome:TUNE.night)-GEAR.warm()>.6;
+const nightly=()=>on()&&where()=='sea'&&level(D.p)+(byHome(D.p)?TUNE.nighthome:TUNE.night)-GEAR.warm()>.3;
 const toward=(v,to,s)=>v<to?Math.min(to,v+s):Math.max(to,v-s);
 
 /* ---- every frame, from survive() ---- */
@@ -163,7 +169,8 @@ function step(dt){
   if(at=='warm'||at=='sub')S.w=toward(S.w,1,dt/(at=='sub'?TUNE.sub:TUNE.heat));
   else if(at=='room')S.w=toward(S.w,mix(TUNE.roomnight,TUNE.room,day),dt/TUNE.lose);
   else if(over)S.w=Math.max(0,S.w-dt*over/TUNE.lose*(S.meal?.5:1));
-  else S.w=Math.min(1,S.w+dt/TUNE.sea);
+  else if(bare&&S.w>TUNE.floor)S.w=Math.max(TUNE.floor,S.w-dt/TUNE.bare*(S.meal?.5:1));
+  else S.w=Math.min(bare?TUNE.floor:1,S.w+dt/TUNE.sea);
   // health
   const N=NEEDS.S,safe=at!='sea'&&at!='sub',bad=safe?0:(S.w<=0?1/TUNE.cold:0)+(N.water<=0?1/TUNE.water:0)+(N.food<=0?1/TUNE.food:0);
   if(bad)S.h-=dt*bad;
@@ -186,6 +193,8 @@ function words(){
   eve=now;
   if(at!='sea'){if(S.w>.6)told.low=told.zero=0;return}
   if(S.w<TUNE.low&&over)chill=true;
+  // what the meter is for, once in a game
+  if(bare&&S.w<.8&&!G.said.chilly)VOICE.say('chilly');
   if(S.w<=0)return void tell('zero',`You're freezing, and it hurts your health. ${way()}`,40,'colder','cold');
   if(S.w<TUNE.low&&over)return void tell('low',`You're getting very cold. ${way()}`,60,'cold','cold');
   // a word before it goes wrong: evening far from home, or water your wetsuit is not made for
@@ -397,7 +406,7 @@ function show(){
   };
   set('health',S.h,S.h<.15?3:S.h<.3?2:S.h<.5?1:0,S.aid?S.aid==1?'1 bandage':S.aid+' bandages':S.rest>0?'Well rested':'');
   set('warmth',S.w,S.w<=0?3:S.w<TUNE.low?2:S.w<.5&&over?1:0,
-    at=='sea'?over>1.2?'Very cold here':over?dark>lvl?WEATHER.k>.3?'Cold storm':'Cold night':'Cold water':S.w<.99?'Warming up':S.meal?'Warm inside':'Warm':
+    at=='sea'?over>1.2?'Very cold here':bare?'A bit chilly':over?dark>lvl?WEATHER.k>.3?'Cold storm':'Cold night':'Cold water':S.w<.99?'Warming up':S.meal?'Warm inside':'Warm':
     at=='room'?'No heater here':S.w<.99?'Warming up':'Nice and warm');
   frost.style.opacity=at=='warm'||G.dev?0:clamp((.34-S.w)/.34,0,1).toFixed(2)
 }
