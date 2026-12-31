@@ -104,8 +104,10 @@ function lower(x,z,h){
   const peaks=ss(.45,.8,(x*.5-z*.866)/q)*ss(98,122,q),w=ss(LOWER.from,LOWER.full,q)*(1-ss(LOWER.to,LOWER.end,q))*(1-peaks),L=LOWER;
   return mix(h,L.above+t*L.left+(1-L.left)*L.soft*(1-Math.exp(-t/L.soft)),w)
 }
+// a winding gorge through the Tall Kelp, up to 14 deep (w2 is fresh from raw)
+const gorge=(x,z)=>w2[1]<.3?0:14*ss(.3,.75,w2[1])*ss(.062,.026,Math.abs(fb(x*.0082+31,z*.0082,61)-.5));
 const H=(x,z,h0)=>lower(x,z,heightBefore(x,z,h0));
-function heightBefore(x,z,h0){const q=Math.hypot(x,z);if(q<=HOME)return h0;let h=raw(x,z);const f=clearing(x,z);if(f)h=mix(h,f[1].y+(no(x*.09,z*.09,40)-.5)*.5,f[0]);if(q>CORE){h=pad(x,z,h);const o=FLATS.near(x,z);if(o)h=mix(h,o[1].y+(no(x*.09,z*.09,40)-.5)*.5,o[0])}if(q>EDGE-22)h+=ss(EDGE-22,EDGE+46,q)*(50-Math.min(h,20)*.5)*(.7+.6*fb(x*.03,z*.03,41));return q<OUT?mix(h0,h,ss(HOME,OUT,q)):h}
+function heightBefore(x,z,h0){const q=Math.hypot(x,z);if(q<=HOME)return h0;let h=raw(x,z)-gorge(x,z);const f=clearing(x,z);if(f)h=mix(h,f[1].y+(no(x*.09,z*.09,40)-.5)*.5,f[0]);if(q>CORE){h=pad(x,z,h);const o=FLATS.near(x,z);if(o)h=mix(h,o[1].y+(no(x*.09,z*.09,40)-.5)*.5,o[0])}if(q>EDGE-22)h+=ss(EDGE-22,EDGE+46,q)*(50-Math.min(h,20)*.5)*(.7+.6*fb(x*.03,z*.03,41));return q<OUT?mix(h0,h,ss(HOME,OUT,q)):h}
 const embers=clears.filter(c=>R[c.k].id=='ember'),vents=embers.filter(c=>c.old).slice(0,4).concat(embers.filter((c,i)=>!c.old&&i%3==0)).map(c=>({x:Math.round(c.x+c.r*.35),z:Math.round(c.z-c.r*.3)}));
 // grass grows in thick patches with bare sand between, never as a thin sprinkle
 const grass=(x,z,y,v)=>ss(.3,.52,Math.max(lush(x,z,y,v),api.lawn?api.lawn(x,z)*(1-(flat(x,z)?.[0]||0)):0)+(no(x*.45,z*.45,44)-.5)*.16)*cool(x,z)*(api.bare?api.bare(x,z):1);

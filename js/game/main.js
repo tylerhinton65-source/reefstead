@@ -323,6 +323,7 @@ function step(dt){
     HERDS.take(d,q,seen)
   }
   HERDS.step();
+  CRAG.step();
   const low=D.on||!!ride;
   shells.visible=ferns.visible=low;
   PASTURE.g.visible=low||!coarse;
