@@ -1037,7 +1037,8 @@ function pointAt(w,d,skip){
         const f=SKY.face(m,p.x,p.z);
         if(f){const s=DX[f.d]?w:d;return{X:(f.i+DX[f.d]*(s+1)/2)*CE,Y:Y+1.7,Z:(f.k+DZ[f.d]*(s+1)/2)*CE,hit:1}}
       }
-      if(p.y>Y+LV&&c.y>LV-.9)return{X,Y:Y+LV+1.7,Z,hit:1};
+      // a tower or a dome never stands on an ordinary room, so aimed at its roof it goes beside it
+      if(p.y>Y+LV&&c.y>LV-.9&&!(bp&&SKYP(bp.t)&&!SKYP(m.t)))return{X,Y:Y+LV+1.7,Z,hit:1};
       const bx=p.x-X,bz=p.z-Z,e=Math.abs(c.x)>Math.abs(c.z)?(c.x>0?1:3):c.z>0?0:2,s=DX[e]?w:d;
       if(bx*DX[e]+bz*DZ[e]>0)return{X:X+DX[e]*CE*(s+1)/2,Y:Y+1.7,Z:Z+DZ[e]*CE*(s+1)/2,hit:1}
     }
