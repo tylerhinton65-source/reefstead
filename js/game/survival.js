@@ -237,7 +237,7 @@ function gather(dt){
       let n=best.hp<=0?1+(NEEDS.has('claw')?1:0)+LOOT.n.lump:1;
       if(far)n=CARRY.take('glass',n);
       else G.res[best.k]+=n;
-      GUIDE.note('cut',n);
+      GUIDE.note('cut',n,best.k);
       VOICE.dug(best.k,n);
       const m=bits[best.k].find(m=>m.userData.t>=1)||bits[best.k][0];
       m.position.copy(vb);
