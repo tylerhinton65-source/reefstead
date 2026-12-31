@@ -205,7 +205,11 @@ const body=mesh=>{
     off.copy(root).addScaledVector(f,.24).addScaledVector(r,-s*.06);
     off.y-=.42;
     if(how=='bat'){off.addScaledVector(r,-s*.2);off.y-=.22} // out to the sides and down, not through the keys
-    end.lerpVectors(off,end,k);
+    if(real&&how!='grip'){ // up first and then ahead, over the edge of the desk and not through it (Tyler, Dec 31 2026)
+      const y=end.y;
+      end.lerpVectors(off,end,ss(.35,1,k));
+      end.y=mix(off.y,y+.05*S(PI*k),ss(0,.6,k))
+    }else end.lerpVectors(off,end,k);
     if(how=='bat'){const w=Math.min(1,(1-k)*5);end.addScaledVector(r,-s*.1*w);end.y-=.035*w}
     if(real){ // too far for an arm: you lean over, shoulders first
       const d=v.subVectors(end,root).length(),far=d-o.reach*.96;
@@ -213,6 +217,8 @@ const body=mesh=>{
     }
     bend.copy(r).multiplyScalar(-s*.75);
     bend.y-=1;
+    // the elbow goes where the hand points back to, so the wrist stays nearly straight
+    if(real)bend.multiplyScalar(.12).add(end).addScaledVector(dir,-.27).sub(root);
     v.copy(UPW).addScaledVector(r,s*.4);
     o.pose(root,end,q,bend,v)
   }
@@ -282,7 +288,7 @@ const body=mesh=>{
         if(k.free&&!k.last)k.last=1;
         // where the hands sit on it: next to each other at the one end, thumbs on top
         // real hands take it by its two sides, fingers round the back
-        if(real)v.set(.115,.012,s*.036).applyQuaternion(tq);else v.set(.135,.014,s*.068).applyQuaternion(tq);
+        if(real)v.set(.15,.012,s*.036).applyQuaternion(tq);else v.set(.135,.014,s*.068).applyQuaternion(tq);
         const p=k.free?off.set(...k.rest).addScaledVector(r,-s*.09).addScaledVector(f,-.12).setY(k.rest[1]+.03).clone():v.add(kp).clone();
         dir.set(-1,0,-s*(real?.8:.42)).applyQuaternion(real?hq:tq);
         up.set(0,1,0).applyQuaternion(real?hq:tq);
@@ -293,9 +299,9 @@ const body=mesh=>{
       // holding on to the desk, knuckles white
       for(const s of[1,-1]){
         ease(s,1,3);
-        const p=new T.Vector3(b.edge[0]-s*.36,b.edge[1]-.018,b.edge[2]);
+        const p=new T.Vector3(b.edge[0]-s*.36,b.edge[1]+(real?.024:-.018),b.edge[2]);
         p.x+=(Math.random()-.5)*.005*b.edge[3];
-        dir.set(s*.18,0,-1);
+        dir.set(s*.18,real?-.1:0,-1);
         up.set(0,-1,0);
         put(s,me,p,out[s],'desk')
       }
@@ -327,7 +333,7 @@ const body=mesh=>{
         // it lies across the fingers, under the thumb
         X.crossVectors(up,dir).normalize();
         Y.crossVectors(dir,X).normalize();
-        h.position.copy(p).addScaledVector(dir,real?.05:.035).addScaledVector(Y,real?.006:h.low||0);
+        h.position.copy(p).addScaledVector(dir,real?.036:.035).addScaledVector(Y,real?.006:h.low||0);
         h.position.lerp(v.copy(h.position).addScaledVector(UPW,-.4),1-ss(0,1,out[-1]));
         // real hands: its back towards you, under your thumb, and the fingers round the far side
         const away=dir.clone().negate();

@@ -409,6 +409,7 @@ addEventListener('keydown',e=>{
   if(e.repeat)return;
   if(e.code=='Escape'){FIX.stop();document.body.classList.remove('photo');showUI(true);ride?TRAIN.c||stopRide():hold||bp?cancel():D.on&&D.menu?TOOLBAR.list(false):D.card?closeCard():select(null);$('goal').hidden=false}
   if(e.code=='KeyR'&&!bp&&!hold&&FIX.at&&!menuUp){FIX.move();return}
+  if(e.code=='KeyR'&&!bp&&!hold&&!menuUp&&D.on&&!D.card&&D.look&&D.look.it&&SEEDS.more(D.look.it))return PLANTER.open(D.look.it);
   if((e.code=='KeyQ'||e.code=='KeyE')&&bp&&!menuUp)hoist(e.code=='KeyE'?1:-1);
   if(e.code=='KeyR')spin(1);
   if(e.code=='Enter'&&bp&&document.activeElement.tagName!='BUTTON')placePart();

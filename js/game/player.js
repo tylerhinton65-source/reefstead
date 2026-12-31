@@ -266,6 +266,7 @@ function dive(dt){
   const k=(...c)=>c.some(q=>keys[q])?1:0,f=clamp(k('KeyW','ArrowUp')-k('KeyS','ArrowDown')+D.jy+(D.cruise?1:0),-1,1),r=clamp(k('KeyD','ArrowRight')-k('KeyA','ArrowLeft')+D.jx,-1,1),u=k('Space')-k('KeyC','ControlLeft'),fast=k('ShiftLeft','ShiftRight')||D.cruise&&D.jy>.5;
   fw.set(-Math.sin(D.yaw)*Math.cos(D.pit),Math.sin(D.pit),-Math.cos(D.yaw)*Math.cos(D.pit));
   wish.set(Math.cos(D.yaw)*r,u,-Math.sin(D.yaw)*r).addScaledVector(fw,f);
+  D.paddle=f||r||u>0?1:0; // your arms swim (hands.js)
   if(wish.lengthSq()>1)wish.normalize();
   wish.multiplyScalar(swimPace()[fast?1:0]*LOOT.n.swim*NEEDS.slow());
   D.v.lerp(wish,1-Math.exp(-dt*(wish.lengthSq()>.1?3.2:1.8)));
@@ -330,7 +331,7 @@ function dive(dt){
     // the parts of the Hanging Gardens have names of their own
     const part=b&&b.t=='babylon'&&BABYLON.nameAt(p.x+fw.x*(far-1.2),p.y+fw.y*(far-1.2),p.z+fw.z*(far-1.2));
     if(!verb(D.look)||hold||G.tgt)
-      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, wheel or R to turn, right click or B to go back')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to cut ${G.tgt.k}`):D.nearPod?(coarse?'':SHIP.b?'E: Climb aboard':'E: Open the hatch'):b&&b.t!='boat'?(b.t=='pod'?'Life pod. The hatch is round the back':part||TYPES[b.t]?.name||b.name||''):'';
+      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):D.look&&D.look.it?ITEMS[D.look.it.t].n:hold?(hold.bad||(coarse?'':'Click to build, wheel or R to turn, right click or B to go back')):G.tgt?(coarse?RN[G.tgt.k]:`Hold to gather ${RN[G.tgt.k].toLowerCase()}`):D.nearPod?(coarse?'':SHIP.b?'E: Climb aboard':'E: Open the hatch'):b&&b.t!='boat'?(b.t=='pod'?'Life pod. The hatch is round the back':part||TYPES[b.t]?.name||b.name||''):'';
     if(D.subL&&!coarse)$('aimT').textContent='E: '+D.subL;
   }
 }

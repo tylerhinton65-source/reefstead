@@ -27,6 +27,7 @@ Object.assign(COST,{
   tidefilter:[7,5,3],
   oxygen:[6,2,3],
   heater:[6,2,4],
+  heatbig:[24,10,14],
   aid:[4,2,2],
   farmdome:[9,12,2],
   stop:[30,22,5],
@@ -85,7 +86,7 @@ const TABS={
   tall:['Towers and dome','round','long','wide','oval','twist','spire','grand','lift'],
   power:['Power','turbine','solar','solarbig','geo','battery','batbig','pylon'],
   bell:['Arrivals','pad'],
-  farm:['Life support','oxygen','filter','tidefilter','heater','aid','domeF','farmdome','bigdome','plotq','plotsq','bedgrow','potgrow','ftree','seaplot','foodbox'],
+  farm:['Life support','oxygen','filter','tidefilter','heater','heatbig','aid','domeF','farmdome','bigdome','plotq','plotsq','bedgrow','potgrow','ftree','seaplot','foodbox'],
   ...VENUES.TABS,
   ...FURNITURE.TABS,
   ...TRINKETS.TABS,
@@ -692,7 +693,7 @@ function act(){
     D.v.set(0,0,0);
     if(!dn)D.yaw=Math.atan2(-DX[t.d],-DZ[t.d])
   }
-  else if(d.act=='Sleep')sleepNow();else if(d.act=='Sit'){
+  else if(d.act=='Sleep')sleepNow(t);else if(d.act=='Sit'){
     const[x,y,z,a=0]=d.seat,c=Math.cos(t.r),s=Math.sin(t.r);
     D.sit={x:t.x+x*c+z*s,y:t.y+y+.62,z:t.z-x*s+z*c,back:D.p.clone()};
     D.yaw=t.r+PI+a;
@@ -702,10 +703,10 @@ function act(){
   }
   return true
 }
-function sleepNow(){
-  if(G.craft)return WARM.sleep(); // only from dusk to dawn there (warm.js)
-  $('fade').style.opacity=1;
-  setTimeout(()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);CARGO.skip(150);GOODS.skip(150);WATER.skip(150);$('fade').style.opacity=0;say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},1000)
+function sleepNow(q){
+  if(G.craft)return WARM.sleep(0,q); // only from dusk to dawn there (warm.js)
+  if(NAP.on)return;
+  NAP.sleep(q,()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);CARGO.skip(150);GOODS.skip(150);WATER.skip(150);say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},[city.time,.3])
 }
 // one farm dome should feed a small colony, not a hundred people. Ages in saves count the same as before, plants only take longer
 const CROPPACE=.4,cropPace=c=>CROPS[c].tree?1:CROPPACE;
@@ -737,7 +738,7 @@ function itemCard(q){
 }
 function takeItem(q){
   const n=ITEMS[q.t].n,on=TABLETOP.riders(q);
-  if(q.s)FARMING.empty(q);
+  if(q.s)SEEDS.clear(q);
   if(TRAPS.isTrap(q))TRAPS.empty(q);
   for(const o of[q,...on]){dropItem(o);refund(o.t)}
   closeCard();
@@ -1368,7 +1369,7 @@ function baseAim(dt){
     D.look=bp||hold||D.climb?null:look3(D.dry?3.3:6);
     const v=verb(D.look);
     if(D.dry||v){
-      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):v?(coarse?v:'E: '+v):D.look&&D.look.it?SEEDS.word(D.look.it)||ITEMS[D.look.it.t].n:'';
+      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):(v?(coarse?v:'E: '+v):D.look&&D.look.it?SEEDS.word(D.look.it)||ITEMS[D.look.it.t].n:'')+(D.look&&D.look.it?SEEDS.more(D.look.it):'');
       if(D.dry){const a=$('act');if(v)a.textContent=v.replace('Climb ','').replace('Go inside','Go in');a.hidden=!v}
     }
   }

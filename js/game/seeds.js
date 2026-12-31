@@ -1,17 +1,33 @@
 /* ---------- Seeds: the pouch you carry, and putting them in the soil by hand ----------
-   Tyler, Dec 29 2026: "you place the plots and put the seeds in". The pouch is in the supply crate on the boat. It is a tool in the quick
-   slots, like the multitool, and takes no place in the backpack. What it looks like is in js/plots.js.
-   - Aim at a plot: a ring shows which place it is about. E, a click with the pouch in hand, or Plant on a phone puts in one seed or picks
+   Tyler, Dec 29 2026: "you place the plots and put the seeds in". The pouch is in the supply crate on the boat. It lies in the inventory,
+   never on the quick bar or in your hand (Tyler, Dec 30 2026), and takes no place in the backpack. A plot takes its seeds from it by itself.
+   - Aim at a plot: a ring shows which place it is about. E, a click, or Plant on a phone puts in one seed or picks
      one plant. Hold it and look along the soil, and it goes on by itself, one after the other (`hold`).
-   - Which seeds: a window (planter.js) opens the first time, and with the pouch's key while it is in your hand. Tree tubs only take orange seeds.
+   - Which seeds: a window (planter.js) opens at every plot you start on. What you chose counts for that plot until it is full (`job`).
+     R opens the window again, also to change what grows there already.
+   - More kinds lie at the landmarks (WHERE), only with the survival rules (Tyler, Dec 30 2026: "i can collect seeds at the various landmarks").
+     They are finds like the coins: js/loot.js keeps them, js/parts.js says where they are.
    - Every plant you pick gives BACK seeds, so there are always more. If you have none of a kind left, and none growing, a few turn up (`few`):
      nobody can get stuck.
    Dev mode and the sandbox have as many as they like. Saved as `sd`; a game without it gets a full pouch. */
 const SEEDS=(()=>{
-const ALL=FARMING.ALL,START={corn:10,wheat:10,tomato:10,orange:2,apple:2},BACK={orange:1,apple:1},TWO=2,MOST=60,FEW=5;
+const ALL=FARMING.ALL,START={corn:10,wheat:10,tomato:10,orange:2,apple:2},BACK={orange:1,apple:1,lemon:1,gold:1},TWO=2,MOST=60,FEW=5;
+const WHERE={corn:'Outpost 7',lemon:'the Greedy Magpie',carrot:'the Cold Comfort',berry:'Atlantis',lettuce:'Farewell Harbor',gold:'the Hanging Gardens'};
+const STORY={
+  corn:'Somebody at the outpost planned a garden. They got as far as the seeds.',
+  lemon:'Pirates with lemons keep their teeth. Pirates without them do not.',
+  carrot:'The night pilots ate a lot of carrots. They said it was for their eyes.',
+  berry:'From the palace kitchen. The king did not like to share these.',
+  lettuce:'It was on its way to somebody\'s lunch, about two thousand years ago.',
+  gold:'The queen kept these apart from all the others. You will see why.'
+};
+const GIFT=8,ALSO={wheat:4,tomato:4}; // how many seeds a find has, two for a tree, and what else is in it
+const finds=()=>LOOT.items.filter(q=>q.d.t=='seed');
+// a kind you can plant: one of the first ones, or one you found
+const knows=c=>!WHERE[c]||!G.craft||free()||bag[c]>0||finds().some(q=>q.got&&q.d.id==c);
 const kinds=()=>[...FARMING.plants(),...FARMING.trees()],isTree=c=>!!CROPS[c]&&!!CROPS[c].tree;
 const EVERY=.13,WAIT=.3; // seconds between two while you hold the key, and before it starts to repeat
-let bag={},on=false,kind='',fruit='',at=null,mode='',next=0,held=false,swept=false,sum=null,quiet=0,drop=0;
+let bag={},on=false,job=null,at=null,mode='',next=0,held=false,swept=false,sum=null,quiet=0,drop=0;
 const free=()=>!G.story||G.dev;
 const left=c=>free()?MOST:bag[c]||0;
 const growing=c=>base.it.some(q=>q.s&&q.s.some(s=>s&&s[0]==c));
@@ -39,11 +55,11 @@ function miss(q,i){
   }
   return best
 }
-// with one kind of tree there is nothing to choose
+// what you are putting in this plot: job is {q,c}. With one kind of tree there is nothing to choose
 const chosen=q=>{
   const L=FARMING.kinds(q);
-  if(ITEMS[q.t].tree)return L.length<2?L[0]:L.includes(fruit)?fruit:'';
-  return L.includes(kind)?kind:''
+  if(L.length<2)return L[0];
+  return job&&(!job.q||job.q==q)&&L.includes(job.c)?job.c:''
 };
 // what can be done at place i: pick, plant, or nothing
 const can=(q,i)=>FARMING.ripe(q.s[i])?'pick':q.s[i]?'':'plant';
@@ -62,13 +78,15 @@ function aim(q,only){
 }
 function verb(q){
   const a=aim(q);
-  if(!a||!a.w)return'';
+  if(!a||!a.w)return coarse&&q.crop?'Change plants':'';
   if(a.w=='pick')return'Pick '+FARMING.name(q.s[a.i][0]);
   const c=chosen(q);
   if(!c)return'Choose seeds';
   if(!left(c))return ITEMS[q.t].tree&&FARMING.kinds(q).length<2?'':'Choose other seeds';
-  return isTree(c)?`Plant an ${c} seed`:'Plant '+FARMING.name(c)+(free()?'':` (${left(c)} left)`)
+  return isTree(c)?`Plant ${/^[aeiou]/.test(CROPS[c].one||c)?'an':'a'} ${CROPS[c].one||c} seed`:'Plant '+FARMING.name(c)+(free()?'':` (${left(c)} left)`)
 }
+// R at a plot: other seeds, or other plants
+const more=q=>!coarse&&q&&q.s&&(q.crop||chosen(q))&&FARMING.kinds(q).length?`\u2003R: ${q.crop?'change plants':'other seeds'}`:'';
 const word=q=>{const a=q.s&&aim(q);return a?FARMING.word(q,a.i):''};
 
 /* ---- doing it ---- */
@@ -87,6 +105,7 @@ function one(q,a){
     if(!free())bag[c]--;
     tell(c,-1,0);
     fall(q,a.i,c);
+    if(!FARMING.bare(q))job=null; // the next plot asks again
     few();
     GUIDE.note('planted')
   }
@@ -96,7 +115,11 @@ function one(q,a){
 // E or a tap: one place, and if you keep holding, the next ones follow
 function act(q){
   const a=aim(q);
-  if(!a||!a.w)return false;
+  if(!a||!a.w){
+    if(!q||!q.s||!q.crop)return false;
+    PLANTER.open(q);
+    return true
+  }
   if(a.w=='plant'){
     const c=chosen(q);
     if(!c||!left(c)){
@@ -106,11 +129,33 @@ function act(q){
       return true
     }
   }
-  if(G.story&&on&&TOOLBAR.held!='seeds'&&TOOLBAR.held!='build')TOOLBAR.use('seeds');
   mode=a.w;
   next=WAIT;
   one(q,a);
   return true
+}
+// the first seed of a kind you just chose, even if you look at something ripe
+function sow(q){
+  const a=aim(q,'plant');
+  if(!a)return;
+  mode='plant';
+  next=WAIT;
+  one(q,a)
+}
+// takes everything out: what is ripe goes in your backpack, the rest goes back in the pouch as seeds
+function clear(q){
+  q.s.forEach((s,i)=>{if(FARMING.ripe(s))one(q,{w:'pick',i})});
+  flush();
+  FARMING.empty(q);
+  job=null
+}
+// something from a landmark
+function took(q){
+  const c=q.d.id,n=isTree(c)?2:GIFT,L=finds();
+  add(c,n);
+  for(const k in ALSO)add(k,ALSO[k]);
+  const left=L.filter(o=>!o.got).length;
+  LOOT.toast(`${CROPS[c].n[0]+(CROPS[c].one||c).slice(1)} seeds`,`${STORY[c]} You can plant them at home now. ${left?`${left} more kind${left>1?'s':''} of seeds to find, one at each landmark.`:'That is every kind there is!'}`)
 }
 // several in a row make one line on the screen
 function tell(c,n,s){
@@ -155,10 +200,11 @@ function fall(q,i,c){
   fell={m,x:q.x+x*co+z*s,y:q.y+d.gy,z:q.z-x*s+z*co};
   drop=1
 }
+// the pouch in your hand is only for the film camera now (survivalshots.js)
 const hand={};
 let tip=0;
 function pouch(){
-  const c=kind||'wheat',out=TOOLBAR.held=='seeds'&&!TOOLBAR.out()&&D.on;
+  const c=job&&job.c||'wheat',out=TOOLBAR.held=='seeds'&&!TOOLBAR.out()&&D.on;
   for(const k in hand)hand[k].visible=out&&k==c;
   if(!out)return;
   if(!hand[c]){
@@ -169,7 +215,7 @@ function pouch(){
   const g=hand[c];
   g.visible=true;
   g.scale.setScalar(.95);
-  g.position.set(-.01,-.085,.03);
+  g.position.set(.072,-.24,-.045); // the hand has it by the rim, and the bag hangs beside it
   g.rotation.set(tip*.9,0,0)
 }
 
@@ -204,7 +250,7 @@ function step(dt){
 // true: this press was for the plot, so nothing else should hear it
 function press(){
   const q=D.look&&D.look.it;
-  if(!locked()||TOOLBAR.held!='seeds'||TOOLBAR.out()||!q||!q.s||D.card||!verb(q))return false;
+  if(!locked()||!D.dry||TOOLBAR.out()||bp||hold||!q||!q.s||D.card||!verb(q))return false;
   held=true;
   act(q);
   return true
@@ -223,21 +269,20 @@ for(const n of['pointerup','pointercancel','pointerleave'])$('act').addEventList
 $('act').addEventListener('click',e=>{if(swept){swept=false;e.stopImmediatePropagation()}},true);
 
 /* ---- saves ---- */
-const dump=()=>on?{sd:{...Object.fromEntries(ALL.filter(c=>bag[c]).map(c=>[c,bag[c]])),...(kind?{k:kind}:{}),...(fruit?{f:fruit}:{})}}:{};
+const dump=()=>on?{sd:{...Object.fromEntries(ALL.filter(c=>bag[c]).map(c=>[c,bag[c]]))}}:{};
 function load(s){
   const o=s.sd;
   bag={};
   on=false;
   at=sum=null;
-  mode=kind=fruit='';
+  mode='';
+  job=null;
   if(o){
     on=true;
-    for(const c of ALL)bag[c]=clamp(Math.floor(+o[c]||0),0,MOST);
-    kind=ALL.includes(o.k)?o.k:'';
-    fruit=ALL.includes(o.f)?o.f:''
+    for(const c of ALL)bag[c]=clamp(Math.floor(+o[c]||0),0,MOST)
   }else if(s.story&&(s.kit||base.m.length))start()
 }
-return{get KINDS(){return kinds()},START,left,add,start,few,aim,verb,word,act,press,release,step,dump,load,ring,
-  // the plot's plant and the tub's tree are remembered on their own
-  choose(c){if(isTree(c)&&FARMING.trees().length>1)fruit=c;else kind=c},get kind(){return kind},get on(){return on},get bag(){return bag},get at(){return at}}
+return{get KINDS(){return kinds()},START,WHERE,left,add,knows,finds,took,clear,sow,more,chosen,start,few,aim,verb,word,act,press,release,step,dump,load,ring,
+  // q: the plot it is for. Without it, for any plot
+  choose(c,q){job={q:q||null,c}},get on(){return on},get bag(){return bag},get at(){return at}}
 })();

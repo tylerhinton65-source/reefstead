@@ -14,6 +14,7 @@ const dump=()=>({
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),...SEEDS.dump(),inv:INV.dump(),...SUPPORT.dump(),...CAMP.dump()}:{}),
   wl:WILDS.dump(),
+  ...WAYPOINTS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
   ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw].map(v=>+v.toFixed(2)),in:D.in&&!D.camp?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.domes?{dm:2}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump(),...NOOKS.dump(),...VEIL.dump(),...BONES.dump(),...UNDER.dump()}:{})
 });
@@ -37,6 +38,7 @@ function load(s){
   restTune();
   G.story=!!s.story;
   G.out=0;
+  NAP.stop();
   G.crafted=!!s.cr; // began with them, whatever the switch says
   G.craft=CRAFT.of(s); // the new survival rules (warm.js), before anything asks about them
   POWER.pace();
@@ -120,6 +122,7 @@ function load(s){
   PONY.load(s);
   SEEDS.load(s);
   GUIDE.load(s);
+  WAYPOINTS.load(s);
   PINS.load(s);
   INTRO.due=!!s.of;
   CAMP.load(s);
@@ -216,7 +219,7 @@ SURFACE.install({
 });
 const sunAt=a=>ss(.14,.25,a)*(1-ss(.68,.8,a)); // how much daylight at a time of day
 function light(dt){
-  if(jump!=null){let d=((jump-city.time)%1+1)%1;const s=dt*.22;if(d<s||d>1-1e-6){city.time=jump;jump=null}else city.time=(city.time+s)%1}else if(!(G.story&&GUIDE.early))city.time=(city.time+dt/CRAFT.day)%1; // the first morning waits until you dive in
+  if(jump!=null){let d=((jump-city.time)%1+1)%1;const s=dt*.22;if(d<s||d>1-1e-6){city.time=jump;jump=null}else city.time=(city.time+s)%1}else if(!(G.story&&(GUIDE.early||GUIDE.noon)))city.time=(city.time+dt/CRAFT.day)%1; // the first morning waits until you dive in
   const a=city.time;
   day=sunAt(a);
   const dk=Math.max(0,1-Math.abs(a-.72)/.08,1-Math.abs(a-.19)/.07);
@@ -359,6 +362,7 @@ function step(dt){
   movePeople(dt,t);
   if(G.story&&!FILM.on)survive(dt);
   if(!FILM.on)GUIDE.step(dt);
+  FIRSTROCKS.step(dt);
   if(G.story&&!menuUp)GEAR.step(dt);
   city.l.forEach(l=>moveTrain(l,dt));
   SHOVE.step(dt);
@@ -521,6 +525,8 @@ function step(dt){
   hudDraw(dt,t);
   MINI.tick(dt);
   PINS.step(dt);
+  CLOCK.step(dt);
+  WAYPOINTS.step(dt);
   INV.step();
   TOOLBAR.step(dt);
   MAKING.step(dt);

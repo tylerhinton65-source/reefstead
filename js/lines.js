@@ -54,12 +54,16 @@ boat:[
   'You\'re back at the surface. The gulls say hello. Well, they say something.'
 ],
 startboat:[
-  'Good morning. I\'m Pam, your Personal Aquatic Manager. I\'m not a manager though, wait, aren\'t you my manager? Anyway, I\'m here to help. Good luck soul searching!'
+  'Hello, this is Pam, your Personal Aquatic Manager. Nice to meet you.'
 ],
 start:[
   'Good morning, and welcome to your new home. No boss, no meetings, great view. I\'m Pam, and I\'ll help wherever I can.'
 ],
 /* warnings: useful first, funny second */
+air60:[
+  'One minute of oxygen remaining.',
+  'One minute of oxygen remaining. Time to think about heading back.'
+],
 air:[
   'Thirty seconds of oxygen. Up is a lovely direction.',
   'Thirty seconds of oxygen. That\'s about one email. Time to go up.',
@@ -142,6 +146,12 @@ hungry:[
   'That was either your stomach or a whale. Let\'s get you some food.',
   'You should eat something. You\'ve earned it.'
 ],
+hungrybread:[
+  'That was either your stomach or a whale. Eat your loaf of bread. There are sea grapes outside too, until we grow our own food.'
+],
+hungrygrapes:[
+  'You sound hungry. There are sea grapes on the reef outside. They\'ll keep you going until we grow our own food.'
+],
 nopower:[
   'The power is out. Don\'t worry. Build a little more of it, and the lights will come back.',
   'We\'re out of power. I\'m on my own little battery, and I\'m fine. Let\'s build a bit more.'
@@ -176,7 +186,7 @@ mine:[
   'The mine is running. It does the digging now, so you can put your feet up.'
 ],
 alive:[
-  'This base now makes its own air, water and food. You built that. I\'m so proud of you.'
+  'Congratulations! This base makes its own air, water and food. You are now self-sustainable.'
 ],
 ripe:[
   'Something in the garden is ready to pick. It smells wonderful. I assume.'
@@ -186,12 +196,31 @@ sub:[
 ],
 /* the first goals (js/game/guide.js). Tyler picked or wrote these: goal and the step's name */
 moveit:[
-  'If you don\'t like where something is, pick it up and move it. I do the same with my opinions.'
+  'If you don\'t like where something is, pick it up and move it.'
+],
+map:[
+  'By the way, press M to open your map. It fills in as you explore.'
+],
+maptouch:[
+  'By the way, the map button opens your map. It fills in as you explore.'
+],
+waypoint:[
+  'You can put a waypoint on your map. Click the spot you want, and I\'ll show you the way there.'
+],
+waypointtouch:[
+  'You can put a waypoint on your map. Tap the spot you want, and I\'ll show you the way there.'
+],
+coldzone:[
+  'The water is colder here. Keep an eye on your warmth meter. When it runs low, swim back to the boat or a heated room.'
 ],
 signal:[
   'There\'s a beacon out past the sand, and it has been calling for a very long time. Go and have a look. It might be a clue about Atlantis.'
 ],
 // the survival rules: warmth, the first night, sharks that guard something, the fish trap and passing out
+// the first time the water at home gets to you, before there is a wetsuit
+chilly:[
+  'See your warmth, up at the top? It\'s going down a little. The sea does that. A wetsuit from the workshop would keep you warm.'
+],
 cold:[
   'You\'re getting cold. Warm up on the boat, in a heated room, or beside a hot vent.',
   'That water is colder than it looks. Time for the boat, or a room with a heater.',
@@ -239,16 +268,19 @@ gotback:[
   'That\'s everything back. I told the fish not to touch it.'
 ],
 goalcut:[
-  'Right, let\'s start a colony. We need materials, so cut some loose with your multitool. Keep an eye on your oxygen. The surface refills it for free. Once our base makes its own, going inside will too. I don\'t have a desk for you, or a laptop...I guess that\'s what you wanted, right?'
+  'Right, let\'s start a colony. We need materials, so cut some loose with your multitool. Ten each of iron, sand and copper. Keep an eye on your oxygen. The surface refills it for free. I don\'t have a desk for you, or a laptop...I guess that\'s what you wanted, right?'
 ],
 goalcrate:[
-  'First things first. There\'s a supply crate on the back deck of your boat. Go and open it. It has enough in it to start a base, and I promise it isn\'t a gift basket.'
+  'Go and open the supply crate, at the back of the boat. It has everything you need to get started. And a loaf of bread.'
+],
+goaldeck:[
+  'Now for the good part. Hop in, off the back of the boat.'
 ],
 goalbuilder:[
-  'Now, the workshop. It\'s the bench on deck, next to the cabin door. Make yourself a builder there. It does all the heavy lifting, which suits us both.'
+  'That\'s plenty to start with. Head back up to the boat, and make yourself a builder at the workshop. It\'s the bench on deck, next to the cabin door.'
 ],
 goalfins:[
-  'Next, a pair of swim fins. They need a bit of kelp, that\'s the tall plant waving at you. Pick some and bring it back to the workshop. You won\'t need a form for it.'
+  'Next, swim fins and a wetsuit. Both need kelp, that\'s the tall plant waving at you. Pick enough for the two of them, and bring it back to the workshop. You won\'t need a form for it.'
 ],
 goaltank:[
   'Your air tank is on the small side. No judgement. Make a bigger one at the workshop, and you can stay down a good deal longer.'
@@ -276,7 +308,7 @@ goalplant:[
 ],
 // the same steps with the survival rules (guide.js picks the one that ends in 2)
 goalplots2:[
-  'Time to grow something. Place a plot in your dome, wherever you like. Yes, next to the bed counts. I won\'t tell the other farmers.'
+  'Time to grow something. Place two plots in the new dome. One for wheat, and one for tomatoes.'
 ],
 goalplant2:[
   'Fresh soil, and nothing in it yet. Tomatoes and wheat will do nicely. A raw tomato is a snack. Soup is a plan.'
@@ -350,6 +382,9 @@ goaltide:[
 goalsink:[
   'The water is ready. It just has nowhere to come out. Put a sink inside, and have a drink on me.'
 ],
+goalsleep:[
+  'Somewhere to sleep would be nice. Build a bed, and put it inside. You\'ll want it before it gets dark.'
+],
 goaltrap:[
   'I\'ve been thinking about dinner. Build a fish trap, and put some kelp in it as bait. No spears, no chasing. The fish come to us.'
 ],
@@ -357,7 +392,7 @@ goalaid:[
   'Just in case, let\'s have a first aid station. It makes bandages out of kelp. I hope we never need it.'
 ],
 goalsuit1:[
-  'Before you go any further out, let\'s get you dressed for it. Make a wetsuit at the workbench. It\'s warm, it fits, and nobody expects a tie.'
+  'It\'s a bit cold down here. The flame up top shows how warm you are, so keep an eye on it. A wetsuit will help, and you have the kelp for one. Make it at the workshop.'
 ],
 goalbed:[
   'It\'s getting dark, and a bit cold. That\'s enough for one day. Go to bed, and I\'ll keep an eye on things.'
@@ -372,7 +407,7 @@ goalmine2copper:[
   'Copper is the one that runs out. Heaters, batteries and solar rafts all want some. Put a second mine on the copper deposit, and let the machine do the lifting.'
 ],
 goalroomy:[
-  'This dome is getting cozy. That\'s the polite word for full. Build a bigger one, and give the garden and the kitchen some room.'
+  'Before we grow anything, let\'s add a second dome, and join the two with a corridor. You don\'t want tomatoes growing next to your bed.'
 ],
 goalpony:[
   'It\'s a long swim to that signal. Make yourself a small spare tank first. It steps in when you run out of air, and it never asks for a day off.'
@@ -496,6 +531,9 @@ idle:[
   'The crab outside waved at me today. It may have been a threat, but I\'m choosing waved.'
 ]
 };
+// two names for the same step
+LINES.goalbed2=LINES.goalsleep;
+LINES.goalsecond=LINES.goalroomy;
 
 /* What people say out loud in the opening at the office (js/game/intro.js). Recorded by the same script, each with a voice of their own
    (WHO in tools/record-voice.py). Change a line here and record it again; the words on screen follow by themselves.
@@ -537,13 +575,14 @@ you:{
   fire:'And this company is a dumpster fire.',
   all:'Everything. In cash.',
   boat:'At 8.23% and these prices? A boat.',
-  savings:'My entire life savings.'
+  savings:'My entire life savings.',
+  hum:'A hum. Five million dollars. No meetings.'
 },
 radio:{
   hum:'And that strange hum is back. It comes from the deep sea, and nobody knows why.',
   prize:'There\'s five million dollars for whoever finds out.',
   colony:'They\'re also looking for volunteers to start a colony on the sea floor. No experience, no dress code, and no meetings.',
-  ad:'This news was brought to you by the mortgage mortgage company. Get a great 8.36% rate today before they rise again. Remember, you can always refinance later!'
+  ad:'This news was brought to you by the Expensive Mortgage Company. Get a great 8.36% rate today before they rise again. Remember, you can always refinance later!'
 },
 yell:{jerry:'JERRY!'}
 };

@@ -68,15 +68,31 @@ function resHud(){
   if(!hold)drawTray();
   hud()
 }
-let gotT;const got=t=>{if(t[0]=='+')nearT=6;$('got').textContent=t;$('got').style.opacity=1;clearTimeout(gotT);gotT=setTimeout(()=>$('got').style.opacity=0,1100)};
+let gotT;
+const got=(t,no)=>{
+  $('got').replaceChildren(...(no=='lock'?[LOCKS.badge()]:[]),t);
+  $('got').className=no?'no':'';
+  $('got').style.opacity=1;
+  clearTimeout(gotT);
+  gotT=setTimeout(()=>$('got').style.opacity=0,no?1700:1100)
+};
+// a piece you try to use out in the sea, but can't have yet: one short word in the middle of the screen (Tyler, Dec 30 2026)
+const stopped=t=>{
+  const no=TECH.no(t),s=no?'Locked':short(t);
+  if(s){
+    got(s,no?'lock':'short');
+    SOUND.play('map')
+  }
+  return!!s
+};
 // ore scattered over the reef; the first few sit close to the pod
 const ores=(()=>{
   const L=[],add=(k,x,z,s)=>DEPOSITS.at(x,z,3)||L.push({k,x,z,y:H(x,z),s,r:hash(x,z)*6.3,hp:fullOf({k,x,z}),back:0});
   [['iron',10,7],['iron',-11,9],['iron',4,-14],['sand',12,-6],['sand',-5,14],['sand',-14,-4],['copper',23,11],['copper',-21,-15],['copper',5,27],['iron',17,17],['sand',20,-12],['iron',-18,18]].forEach(a=>add(a[0],a[1],a[2],1));
   // how many, and between which distances from home. Copper starts close by: new players kept running out of it. Twice as many until Dec 28 2026
-  const C={iron:[39,16,104],sand:[33,16,92],copper:[42,18,100]};
-  for(const k in C){
-    const[n,a,b]=C[k];
+  // Sand comes twice (Tyler, Dec 31 2026: "maybe twice as easy to find"). Its second helping goes last, so nothing else has moved
+  const C=[['iron',39,16,104],['sand',33,16,92],['copper',42,18,100],['sand',32,14,90]];
+  for(const[k,n,a,b]of C){
     let c=0;
     for(let i=0;c<n&&i<900;i++){
       const q=hash(i*1.7+a,k.length*3.1)*6.283,r=a+(b-a)*Math.sqrt(hash(i*2.3+b,k.length*5.7)),x=Math.sin(q)*r,z=Math.cos(q)*r,y=H(x,z);
@@ -175,8 +191,8 @@ function miss(dt){
     const x=o.x-p.x,y=o.y+.4*o.s-p.y,z=o.z-p.z,d=Math.hypot(x,y,z),c=(x*fw.x+y*fw.y+z*fw.z)/d;
     if(d<HINTFAR&&c>bs){bs=c;k=o.k}
   }
-  if(k)say(`Swim closer to cut the ${RN[k].toLowerCase()}`);
-  else if(DEPOSITS.at(p.x+fw.x*4,p.z+fw.z*4,2))say('This deposit is too big for the multitool. Put a mine on it.');
+  if(k)say(`Swim closer to gather the ${RN[k].toLowerCase()}`);
+  else if(DEPOSITS.at(p.x+fw.x*4,p.z+fw.z*4,2))TECH.no('mine')?stopped('mine'):say('This deposit is too big for the multitool. Put a mine on it.');
   return true
 }
 function shine(){
@@ -221,7 +237,7 @@ function gather(dt){
       let n=best.hp<=0?1+(NEEDS.has('claw')?1:0)+LOOT.n.lump:1;
       if(far)n=CARRY.take('glass',n);
       else G.res[best.k]+=n;
-      GUIDE.note('cut',n);
+      GUIDE.note('cut',n,best.k);
       VOICE.dug(best.k,n);
       const m=bits[best.k].find(m=>m.userData.t>=1)||bits[best.k][0];
       m.position.copy(vb);
@@ -260,8 +276,9 @@ function survive(dt){
     full=SURFACE.air||WILDS.air||CAMP.near(p,AIRBY)||PAINTED.air||NOOKS.air||UNDER.air||BELOW.air||inS()||D.in||ride||city.b.some(b=>givesAir(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+AIRBY&&p.y<b.y+TYPES[b.t].h+AIRBY),
     near=full||D.dry||nearBase(p,AIRBY);
   if(near){
-    // a base without power, or without an oxygen generator, keeps you safe but only fills half your first tank. A bigger one always adds its share
-    G.air=Math.min(mx,Math.max(G.air,Math.min(full?mx:mx-GEAR.firstAir()*(1-SUPPORT.fill(p)),G.air+dt*60)));
+    // seconds of air for each second. Twice as fast up in the open air (Tyler, Dec 31 2026). A base without power, or without an oxygen
+    // generator, fills all of it too, only slower: it used to stop half way, and Tyler thought it was broken
+    G.air=Math.min(mx,G.air+dt*(SURFACE.air?120:full||SUPPORT.fresh(p)?60:15));
     G.warn=0;
   }
   else{
@@ -322,7 +339,7 @@ function storyGoal(){
       first=LEAKS.goal()||TROUBLE.goal()||NEEDS.urgent()||WEATHER.goal()||shut||GUIDE.goal(near)||near&&TOOLBAR.goal(w);
     if(first)return first;
     // what to build next is for when you are at home. Out exploring, only what you can do out there
-    return near&&(POWER.dusk(w)||GEAR.open&&COLONY.soon(w)||SUPPORT.goal(w)||GEAR.open&&(COLONY.goal(w)||DEPOT.goal(w)))||NEEDS.goal(w,near)||near&&(TOWN.goal()||POWER.goal(w)||TOWN.headline())||TECH.next()||near&&(STORIES.goal()||TOWN.dream())||NOGOAL
+    return near&&(POWER.dusk(w)||WARM.goal(w)||GEAR.open&&COLONY.soon(w)||SUPPORT.goal(w)||GEAR.open&&(COLONY.goal(w)||DEPOT.goal(w)))||NEEDS.goal(w,near)||near&&(TOWN.goal()||POWER.goal(w)||TOWN.headline())||TECH.next()||near&&(STORIES.goal()||TOWN.dream())||NOGOAL
   }
   for(const t of['pods','turbine','kelp','terrace'])if(!has(t))return w(t);
   if(!has('spire'))return best>=20?w('spire'):[`Command Spire at 20 residents`,pop/20*100];

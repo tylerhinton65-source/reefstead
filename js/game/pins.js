@@ -8,6 +8,8 @@
 const PINS=(()=>{
 const KINDS={
   goal:{n:'Where to go next',c:'#d9a6ff',i:'<path d="M12 3l2.7 6.300L21 12l-6.3 2.700L12 21l-2.7-6.300L3 12l6.3-2.700z" fill="currentColor"/>'},
+  ore:{n:'To gather',c:'#e3c67c',i:'<path d="M4 15.500L8 7l6-2.500 6 6-2 8.500H7zM8 7l4 5 8-1.500M12 12l-1.500 7"/>'},
+  way:{n:'Your waypoints',c:'#c6ff5e',i:'<path d="M12 21c-4-5-6-8-6-11a6 6 0 0 1 12 0c0 3-2 6-6 11zM12 8.500v3"/>'},
   bag:{n:'What you left behind',c:'#ffb14d',i:'<path d="M8 8.500V7a4 4 0 0 1 8 0v1.500M5.500 8.500h13l-1 11h-11zM9.500 13h5"/>'},
   washed:{n:'Uncovered by a storm',c:'#ffd873',i:'<path d="M4 19v-8a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8zM4 12.500h16M12 11v3.500"/>'},
   home:{n:'Home and bases',c:'#ff9a6c',i:'<path d="M4 11.500L12 4.500l8 7M6.5 10v9h11v-9M10.5 19v-5h3v5"/>'},
@@ -17,6 +19,8 @@ const KINDS={
 let on=new Set(['goal']);
 const shows=id=>on.has(id);
 const set=(id,v)=>{
+  // one waypoint guides at a time
+  if(v&&id.startsWith('way:'))for(const o of[...on])if(o.startsWith('way:'))on.delete(o);
   if(v)on.add(id);else on.delete(id);
   wait=0;
   save()
@@ -33,6 +37,7 @@ function list(){
     const b=site(next.x,next.z),ship=SHIP.b&&Math.hypot(SHIP.b.x-next.x,SHIP.b.z-next.z)<20;
     add('goal','goal',next.n,next.x,ship?62:H(next.x,next.z)+(b?Math.min(TYPES[b.t].h||8,16):5),next.z,b?26:14)
   }
+  for(const w of WAYPOINTS.L)add('way:'+w.i,'way',w.n,w.x,H(w.x,w.z)+5,w.z,14);
   if(!G.story)return L;
   for(const b of WARM.marks())add(b.id,'bag','Your things',b.x,b.y+2.4,b.z,5);
   for(const b of WEATHER.marks())add(b.id,'washed','Old chest',b.x,b.y+2,b.z,5);
@@ -68,7 +73,7 @@ css.textContent=`#pins{position:fixed;inset:0;z-index:1;pointer-events:none;over
 .pin::before{content:"";position:absolute;left:-1px;top:-25px;width:2px;height:26px;background:linear-gradient(var(--c),#0000)}
 .pin p{position:absolute;left:23px;top:-61px;margin:0;white-space:nowrap;font-size:14px;line-height:1.2;font-weight:600;color:#fff;text-shadow:0 1px 3px #00131b,0 0 3px #00131b}
 .pin b{display:block;font-weight:600;transition:opacity .3s}.pin span{display:block;font-size:14px;font-weight:700;color:var(--c);font-variant-numeric:tabular-nums}
-.pin.left p{left:auto;right:23px;text-align:right}.pin.far:not(.goal) b{opacity:0}.pin.far:not(.goal) p{transform:translateY(-8px)}
+.pin.left p{left:auto;right:23px;text-align:right}.pin.far:not(.goal,.ore) b{opacity:0}.pin.far:not(.goal,.ore) p{transform:translateY(-8px)}
 .pin.goal i{width:42px;height:42px;left:-21px;top:-68px}.pin.goal svg{width:25px;height:25px}.pin.goal p{left:27px;top:-65px}.pin.goal.left p{left:auto;right:27px}
 /* out of view: no line, and an arrow that says which way to turn */
 .pin.out::before{display:none}.pin em{display:none;position:absolute;left:0;top:-43px;width:0;height:0;transform:rotate(var(--a))}.pin.goal em{top:-47px}
@@ -90,7 +95,7 @@ const shown=new Map,at=new T.Vector3;
 let wait=0,L=[],bar=0,floor=0,taken=[]; // where the bar ends, and the boxes along the edges the bubbles keep clear of
 function make(q){
   const e=document.createElement('div');
-  e.style.setProperty('--c',KINDS[q.kind].c);
+  e.style.setProperty('--c',q.c||KINDS[q.kind].c);
   e.innerHTML=`<i><svg viewBox="0 0 24 24">${KINDS[q.kind].i}</svg></i><em></em><p><b></b><span></span></p>`;
   box.append(e);
   return{e,b:e.querySelector('b'),d:e.querySelector('span'),cls:''}
@@ -105,7 +110,8 @@ function step(dt){
   if((wait-=dt)<=0){
     wait=.4;
     L=[];
-    for(const q of list())if(on.has(q.id)&&!L.some(o=>Math.hypot(o.x-q.x,o.z-q.z)<SAME))L.push(q);
+    L.push(...FIRSTROCKS.pins()); // always on, and also when two are close to each other
+    for(const q of list())if(on.has(q.id)&&!L.some(o=>o.kind!='ore'&&Math.hypot(o.x-q.x,o.z-q.z)<SAME))L.push(q);
     for(const[id,o]of shown)if(!L.some(q=>q.id==id)){
       o.e.remove();
       shown.delete(id)
@@ -117,6 +123,7 @@ function step(dt){
   }
   const W=innerWidth,V=innerHeight,small=W<761||V<481,top=bar+142,low=Math.min(V-(small?170:130),floor),
     l=small?34:46,r=W-(small?92:104),p=D.sub?D.sub.s.p:D.p;
+  const edge=[];
   for(const q of L){
     const o=shown.get(q.id)||shown.set(q.id,make(q)).get(q.id),d=Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z),flat=Math.hypot(q.x-p.x,q.z-p.z);
     at.set(q.x,q.y,q.z).applyMatrix4(cam.matrixWorldInverse);
@@ -130,6 +137,9 @@ function step(dt){
       x=cx+a*s;
       y=cy+b*s;
       for(const t of taken)if(x>t.left-70&&x<t.right+70&&y>t.top&&y<t.bottom+74)y=t.bottom+74;
+      // two places the same way: one bubble under the other
+      for(const t of edge)if(Math.abs(x-t[0])<120&&Math.abs(y-t[1])<58)y=t[1]+58;
+      edge.push([x,y]);
       o.e.style.setProperty('--a',Math.atan2(b,a).toFixed(2)+'rad')
     }
     const mid=Math.hypot(x-W/2,y-V/2),cls='pin '+q.kind+(out?' out':'')+(x>Math.min(W*.72,W-190)?' left':'')+(out||mid>Math.min(W,V)*.3?' far':'');

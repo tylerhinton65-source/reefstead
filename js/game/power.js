@@ -2,16 +2,21 @@
    Everything you build passes power on to whatever is within RANGE of it, so the grid grows with the base.
    Cables appear by themselves, and monorail tracks carry power any distance. Things that share are a "grid" (q.pg).
    Things joined without a track are a "base" (q.hb): Base 1, Base 2, in the order you built them. A grid with too little goes dark, never breaks:
-   rooms stay dry and give half a small tank of air, trains wait at the platform, plants grow slowly.
+   rooms stay dry and fill your tank slowly, trains wait at the platform, plants grow slowly.
    Only survival uses power. Rooms from saves made before power existed bring their own supply (q.old). */
 const POWER=(()=>{
 const RANGE=REACH,FAR=60, // how far anything passes power on, and how far a pylon does
-  KEEPS=70; // one power is 1 kW. KEEPS: what one battery holds, in kWh
-let HOUR=420/24,STORE=KEEPS*HOUR; // HOUR: seconds in an hour of the game's day (CRAFT.day in warm.js). STORE: one battery
-const kwh=v=>Math.round(v/HOUR);
+  // One power is KW kilowatts. Only what the player reads is in kW: Tyler, Dec 31 2026, "2 rafts giving me like 28 kw lol my whole roof
+  // array is about 10 irl". Now two rafts say 10 kW and a heater half a one. Always write it with kw(), everywhere
+  KW=.24,kw=v=>{const n=v*KW;return String(Math.abs(n)<9.95?+n.toFixed(1):Math.round(n))},
+  // what one battery holds, in hours of one power. In games with the survival rules one battery and one raft last a small base the
+  // whole first night: two domes, air, heater and water filter (Tyler, same day)
+  KEEPS=()=>G.craft?125:70;
+let HOUR=420/24,STORE=70*HOUR; // HOUR: seconds in an hour of the game's day (CRAFT.day in warm.js). STORE: one battery
+const kwh=v=>Math.round(v/HOUR*KW);
 const SUN={solar:14,solarbig:48},HOLDS={battery:STORE,batbig:STORE*5}; // most a raft makes, and what a battery holds
 const isBat=t=>!!HOLDS[t],holds=L=>L.reduce((a,q)=>a+HOLDS[q.t],0);
-const USE={hall:1,bridge:1,turn:1,ramp:1,roomS:2,roomM:3,roomL:5,domeS:1,domeM:2,domeL:4,domeF:2,bedgrow:1,seaplot:1,filter:2,tidefilter:2,farmdome:2,bigdome:4,round:4,long:5,wide:7,oval:9,twist:4,spire:3,grand:8,fishfarm:2,dorm:3,bath:2,canteen:3,bar:3,gym:3,cinema:4,swim:4,shops:4,workshop:4,oxygen:2,heater:2,kitchen:1,food1:1,food7:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2,...MONUMENTKIT.USE};
+const USE={hall:1,bridge:1,turn:1,ramp:1,roomS:2,roomM:3,roomL:5,domeS:1,domeM:2,domeL:4,domeF:2,bedgrow:1,seaplot:1,filter:2,tidefilter:2,farmdome:2,bigdome:4,round:4,long:5,wide:7,oval:9,twist:4,spire:3,grand:8,fishfarm:2,dorm:3,bath:2,canteen:3,bar:3,gym:3,cinema:4,swim:4,shops:4,workshop:4,oxygen:2,heater:2,heatbig:5,kitchen:1,food1:1,food7:1,kstove:1,desk:1,tank:1,tv:1,radar:1,bill:1,billt:2,tvt:2,station:6,dock:4,mine:2,...MONUMENTKIT.USE};
 for(const t in PIECES)if(PIECES[t].was)USE[t]=USE[PIECES[t].was]; // furnished domes
 const ABOUT={
   station:'Connect two stations and trains run between them. Tracks carry power too.',
@@ -29,7 +34,9 @@ let NIGHT=190; // seconds without enough sun for a solar raft
 // a game with longer days has longer nights, and batteries that hold as many hours
 function pace(){
   HOUR=CRAFT.day/24;
-  STORE=KEEPS*HOUR;
+  STORE=KEEPS()*HOUR;
+  SUN.solar=G.craft?21:14;
+  SUN.solarbig=G.craft?72:48;
   HOLDS.battery=STORE;
   HOLDS.batbig=STORE*5;
   NIGHT=190/420*CRAFT.day
@@ -361,13 +368,13 @@ function planText(t){
     const n=p&&p.a.t==t?[...new Set(p.near.map(kin).map(h=>h.name).filter(Boolean))]:[];
     return` Carries power ${toFeet(FAR,5)}.`+(n.length>1?` Joins ${n[0]} and ${n[1]}.`:n.length?` Joins ${n[0]}.`:p&&p.near.length?' Joins what is near.':bases.length?' Too far from your base to join it.':'')
   }
-  if(!p||p.a.t!=t||p.a.from)return uses(t)?` Uses ${uses(t)} kW.`:isBat(t)?` Stores ${kwh(HOLDS[t])} kWh of spare power for the night.`:'';
+  if(!p||p.a.t!=t||p.a.from)return uses(t)?` Uses ${kw(uses(t))} kW.`:isBat(t)?` Stores ${kwh(HOLDS[t])} kWh of spare power for the night.`:'';
   const n=p.h&&(p.h.name||'This grid'),both=p.named.length>1?` Joins ${p.named[0].name} and ${p.named[1].name}.`:'';
-  if(isGen(t))return(n?` ${n} goes from ${p.had} to ${p.make} kW.`:base.m.length?' Too far from your base to join it.':' Everything you build near it grows its reach.')+both;
+  if(isGen(t))return(n?` ${n} goes from ${kw(p.had)} to ${kw(p.make)} kW.`:base.m.length?' Too far from your base to join it.':' Everything you build near it grows its reach.')+both;
   if(isBat(t))return(n?` Joins ${n} and stores ${kwh(HOLDS[t])} kWh of spare power for the night.`:' Too far from your base to join it.')+both;
   if(!uses(t))return both;
-  if(!p.near.length)return base.m.length?` Uses ${uses(t)} kW. Too far from your base to join it.`:` Uses ${uses(t)} kW.`;
-  return(p.use>p.make?` ${n} will need ${p.use-p.make} kW more.`:` ${n} will use ${p.use} of ${p.make} kW.`)+both
+  if(!p.near.length)return base.m.length?` Uses ${kw(uses(t))} kW. Too far from your base to join it.`:` Uses ${kw(uses(t))} kW.`;
+  return(p.use>p.make?` ${n} will need ${kw(p.use-p.make)} kW more.`:` ${n} will use ${kw(p.use)} of ${kw(p.make)} kW.`)+both
 }
 
 /* ---- the glowing line on the sand: how far power reaches, growing as you aim something new ---- */
@@ -437,7 +444,7 @@ function tonight(g){
   const lack=g.use-g.old-g.gen.reduce((a,b)=>a+(SUN[b.t]?0:makes(b.t,b.x,b.z)),0),miss=lack*NIGHT-holds(g.bat);
   if(lack<=0||miss<=0)return'';
   const n=Math.ceil(miss/STORE),b=Math.ceil(miss/HOLDS.batbig);
-  return`Tonight you'll be ${lack} kW short. ${n==1?'One more battery':n<4||TECH.no('batbig')?n+' more batteries':b==1?'A battery bank':b+' battery banks'} would cover it.`
+  return`Tonight you'll be ${kw(lack)} kW short. ${n==1?'One more battery':n<4||TECH.no('batbig')?n+' more batteries':b==1?'A battery bank':b+' battery banks'} would cover it.`
 }
 function show(){
   const on1=D.on&&!D.in&&!D.sub&&!ride,pl=on1&&(bp||hold)?plan():null,at=on1?pl&&pl.h||(q=>q&&kin(q))(here()):null,h=at;
@@ -450,9 +457,9 @@ function show(){
   txt(PH,h.name||'Outpost');
   txt(PL,g.on?SUPPORT.status(h):TROUBLE.cut(g)?'Fuse blown':'No power');
   // the numbers are what is there now. What the piece in your hand would change is the white part of the gauge and the note
-  cell(PE.p,g.make||bat?`${g.use}/${g.make} kW`:`Needs ${g.use} kW`,g.use,more,Math.max(use,make,1),bat?'bat':use>make?'low':'',
-    adds?use>make?`${use-make} kW short with this`:`${make-use} kW to spare with this`:
-    bat?'Running on battery':!make?late()?'Add a solar raft':'Add a turbine or solar raft':use>make?`Needs ${use-make} kW more`:`${make-use} kW to spare`);
+  cell(PE.p,g.make||bat?`${kw(g.use)}/${kw(g.make)} kW`:`Needs ${kw(g.use)} kW`,g.use,more,Math.max(use,make,1),bat?'bat':use>make?'low':'',
+    adds?use>make?`${kw(use-make)} kW short with this`:`${kw(make-use)} kW to spare with this`:
+    bat?'Running on battery':!make?late()?'Add a solar raft':'Add a turbine or solar raft':use>make?`Needs ${kw(use-make)} kW more`:`${kw(make-use)} kW to spare`);
   // it shows before there is one too, so you think of the night early
   PE.b.s.hidden=g.full==null&&!h.rooms;
   if(g.full==null)cell(PE.b,'None',0,0,1,'','Keeps power for the night');
@@ -469,7 +476,7 @@ function show(){
       a.free?'Full tank in every room':!g.on&&h.own.some(q=>q.t=='oxygen')?'Off without power':!a.make&&!then?'Add a generator':
       then?`For ${a.make}${then}`:a.make<a.use?`For ${a.make} of ${a.use} people`:`${a.level<.995?'Rising, for':'Air for'} ${a.make} people`)
   }
-  txt(PT,tonight(g));
+  txt(PT,tonight(g)||WARM.shortText(h));
   if(!g.on&&told!=g&&!bp&&!hold&&!TROUBLE.cut(g)){
     if(!told)say(g.gen.length?`The power is out here. Add ${late()?'':'a turbine, '}a solar raft or a battery.`:`No power here yet. Build ${either()} nearby.`);
     told=g
@@ -478,17 +485,17 @@ function show(){
 }
 const note=t=>!G.story?'':planText(t);
 function holdText(h){
-  if(h.t=='turbine'){const c=flow(h.x,h.z);return`${c>.7?'Strong':c>.3?'Good':'Gentle'} current here. Makes ${makes(h.t,h.x,h.z)} kW.`+planText(h.t)}
-  if(h.t=='geo')return`Makes ${HEAT} kW, day and night.`+planText(h.t);
-  if(SUN[h.t])return`Makes up to ${makes(h.t,0,0,1)} kW by day.`+planText(h.t);
+  if(h.t=='turbine'){const c=flow(h.x,h.z);return`${c>.7?'Strong':c>.3?'Good':'Gentle'} current here. Makes ${kw(makes(h.t,h.x,h.z))} kW.`+planText(h.t)}
+  if(h.t=='geo')return`Makes ${kw(HEAT)} kW, day and night.`+planText(h.t);
+  if(SUN[h.t])return`Makes up to ${kw(makes(h.t,0,0,1))} kW by day.`+planText(h.t);
   return(ABOUT[h.t]||TYPES[h.t].txt)+note(h.t)
 }
 function cardText(b){
   if(!ABOUT[b.t])return'';
   if(b.t=='mine')return MINES.text(b);
   if(b.t=='silker')return CARGO.text(b);
-  if(isGen(b.t))return`${ABOUT[b.t]} ${TROUBLE.broken(b)?'The current damaged it, so it makes nothing until it is mended.':`Making ${makes(b.t,b.x,b.z)} kW now.`}`;
-  return on(b)?`${ABOUT[b.t]} Uses ${uses(b.t)} kW.`:`No power, so it's switched off. It needs ${uses(b.t)} kW from ${either()} nearby.`
+  if(isGen(b.t))return`${ABOUT[b.t]} ${TROUBLE.broken(b)?'The current damaged it, so it makes nothing until it is mended.':`Making ${kw(makes(b.t,b.x,b.z))} kW now.`}`;
+  return on(b)?`${ABOUT[b.t]} Uses ${kw(uses(b.t))} kW.`:`No power, so it's switched off. It needs ${kw(uses(b.t))} kW from ${either()} nearby.`
 }
 const itemText=q=>isBat(q.t)?`${Math.round((q.age||0)/HOLDS[q.t]*100)}% full, ${kwh(q.age||0)} of ${kwh(HOLDS[q.t])} kWh. Fills from spare power and keeps the lights on at night.`:'';
 const roomNear=p=>{let d=1e9,r=null;for(const m of base.m){const v=Math.hypot(m.i*CE-p.x,m.k*CE-p.z);if(v<d){d=v;r=m}}return r};
@@ -510,7 +517,7 @@ function dim(){
    scripted player, Dec 30 2026). So with the survival rules the goal line asks in the afternoon, like the guide does (`evening` in guide.js) */
 function dusk(cost){
   if(!G.craft||GUIDE.at||city.time<.42||city.time>.68)return null;
-  if(!grids.some(g=>g.rooms&&g.on&&g.own.some(q=>q.t=='heater')&&nightLack(g)>0))return null;
+  if(!grids.some(g=>g.rooms&&g.on&&g.own.some(q=>WARM.isHeat(q.t))&&nightLack(g)>0))return null;
   const t=TECH.no('turbine')?'battery':'turbine',c=cost(t);
   return short(t)?c:[t=='turbine'?'Build a current turbine before dark, or the heaters go off':'Build a battery before dark, or the heaters go off',c[1]]
 }
@@ -546,5 +553,5 @@ const MEAN=7.6/14;
 const mean=g=>g.old+g.gen.reduce((a,b)=>a+(SUN[b.t]?SUN[b.t]*MEAN:makes(b.t,b.x,b.z)),0);
 // kWh a base will be short of in one night, with its batteries full
 const nightLack=g=>(g.use-g.old-g.gen.reduce((a,b)=>a+(SUN[b.t]?0:makes(b.t,b.x,b.z)),0))*NIGHT-holds(g.bat);
-return{pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,dusk,mean,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{kw,pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,dusk,mean,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();

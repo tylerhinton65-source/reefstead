@@ -281,8 +281,9 @@ function install(){
     }
     return b
   };
-  c.addEventListener('click',e=>{const b=at(e);if(b)go(b.t)});
-  c.addEventListener('pointermove',e=>{const b=at(e);c.style.cursor=b?'pointer':'';c.title=b?'Go to '+(TYPES[b.t]||NOOKS.byId(b.t)).name:''})
+  TRAVEL.over=at;
+  c.addEventListener('click',e=>{const b=at(e);if(b&&!WAYPOINTS.hit(e))go(b.t)});
+  c.addEventListener('pointermove',e=>{const b=at(e);if(b||G.dev)c.style.cursor=b?'pointer':'crosshair';c.title=b?'Go to '+(TYPES[b.t]||NOOKS.byId(b.t)).name:''})
 }
 return{go,home,install,FACE,PARTS_OF,DEEPS,turn,el}
 })();
