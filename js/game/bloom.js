@@ -56,16 +56,25 @@ const PLANTS={
     }
   }),
   lettuce:make((k,hi)=>{
-    // wide leaves with a wavy edge
-    const n=hi?8:5,seg=hi?6:2,wd=hi?6:2;
+    // round, thin leaves: small and upright in the middle, wide and lying back outside. Each one is a fan of ribs from its foot,
+    // so the rim is round, and it ruffles tighter towards the edge
+    const n=hi?9:6,rings=hi?4:2,ribs=hi?20:6;
     for(let i=0;i<n;i++){
-      const a=i*2.4,l=.4+.22*hash(i,1),w=.17+.07*hash(i,2),lean=.2+.75*Math.sqrt(i/n),g=new T.PlaneGeometry(1,1,wd,seg),p=g.attributes.position;
+      const q=Math.sqrt(i/(n-1)),a=i*2.4+hash(i,5)*.4,l=mix(.27,.5,q)*(.9+.2*hash(i,1)),lean=.1+.98*q,turn=hash(i,3)*TAU;
+      const g=new T.PlaneGeometry(1,1,ribs,rings),p=g.attributes.position,lit=[];
       for(let j=0;j<p.count;j++){
-        const u=p.getX(j)*2,t=p.getY(j)+.5,f=Math.sqrt(Math.max(0,S(Math.min(1,t*.78+.12)*Math.PI))),ruf=u*u*t*.075*S(t*9+u*2+i*2),d=lean*(.6+.5*t),x=u*w*f,y=C(d)*l*t-.03,o=S(d)*l*t+.03+ruf;
-        p.setXYZ(j,C(a)*x+S(a)*o,y+Math.abs(u)*.05*t,-S(a)*x+C(a)*o)
+        const u=p.getX(j)*2,t=Math.max(.05,Math.pow(p.getY(j)+.5,.75)),way=u*(hi?1.54:1.4);
+        const r=l*t*Math.pow(C(way),.42)*(1+.05*t*S(way*9+turn)),x=r*S(way)*.92,up=r*C(way);
+        const ruf=l*(hi?.15:.07)*Math.pow(t,3)*(.55+.45*Math.abs(u))*S(way*(hi?8.6:3.4)+turn);
+        // cupped low down, rolled out at the top
+        const d=lean*(.5+.8*t),y=C(d)*up+S(d)*ruf-.02,o=S(d)*up-C(d)*ruf*.9-x*x*.5+.03;
+        p.setXYZ(j,C(a)*x+S(a)*o,y,-S(a)*x+C(a)*o);
+        // deep at the heart, fine ribs, a pale thin rim
+        lit.push(.3+.6*t*t+(hi&&t<.98?.12*(Math.round((u+1)*ribs/2)%2*2-1)*t:0)+(t>.98?.5:0))
       }
       g.computeVertexNormals();
-      k.add(g,(x,y,z)=>tone.setScalar(.4+1.35*Math.max(0,y)+.25*Math.hypot(x,z)),.05,null,0)
+      let v=0;
+      k.add(g,()=>tone.setScalar(lit[v++%lit.length]),.05,null,0)
     }
   }),
   daisy:make((k,hi)=>{
@@ -180,9 +189,9 @@ const LAND={
     ['dune',1.6,3.4,['#e0c884','#bfc98c','#d9d29a']],
     ['finger',1.1,2.3,['#b59af0','#8fc8e0','#ffb0c0']]]},
   kelp:{few:.05,full:.5,edge:[.38,.6],steep:.8,drift:[
-    ['lettuce',1.1,2.1,['#a86f9a','#8f5f8a','#b98a6a','#c07a8a']],
+    ['lettuce',1.1,2.1,['#c25f9f','#9a62b8','#d58a58','#d8687f']],
     ['finger',1.1,2.2,['#e8973c','#e0b04a','#d9703f']],
-    ['lettuce',1,2,['#8fae4a','#a9b858','#76994a']]]},
+    ['lettuce',1,2,['#8fc048','#b5cc58','#6fa84c']]]},
   meadow:{few:.02,full:.5,edge:[.42,.6],steep:.7,grass:true,drift:[
     ['daisy',1.1,1.9,['#ffffff','#fff0f6','#fff6dc']],
     ['daisy',1.1,1.8,['#ffa6cc','#ffc4dc','#f58fb8']],
@@ -217,7 +226,7 @@ function sow(c){
   if(q<150||q>WILDS.EDGE)return;
   const here=sites.filter(p=>Math.hypot(p.x-c.x,p.z-c.z)<p.r+30);
   if(here.some(p=>Math.hypot(p.x-c.x,p.z-c.z)<p.r-30))return;
-  const pools=c.big.filter(L=>L.pool).map(L=>L.pool),spots=c.ore.map(o=>[o.x,o.z,1.3]);
+  const pools=c.big.filter(L=>L.pool).map(L=>L.pool),spots=[...c.ore.map(o=>[o.x,o.z,1.3]),...(c.low||[]).map(o=>[o.x,o.z,o.r+.55])];
   const rocks=c.rocks.map(r=>[r.o.x,r.o.z,r.q+.25]);
   let sd=0;
   const rn=()=>hs(c.i*7+sd++,c.j*5+3,60),G={},STEP=1.9,n=Math.floor(CELL/STEP),part=coarse?.4:1;

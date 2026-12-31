@@ -68,15 +68,31 @@ function resHud(){
   if(!hold)drawTray();
   hud()
 }
-let gotT;const got=t=>{if(t[0]=='+')nearT=6;$('got').textContent=t;$('got').style.opacity=1;clearTimeout(gotT);gotT=setTimeout(()=>$('got').style.opacity=0,1100)};
+let gotT;
+const got=(t,no)=>{
+  $('got').replaceChildren(...(no=='lock'?[LOCKS.badge()]:[]),t);
+  $('got').className=no?'no':'';
+  $('got').style.opacity=1;
+  clearTimeout(gotT);
+  gotT=setTimeout(()=>$('got').style.opacity=0,no?1700:1100)
+};
+// a piece you try to use out in the sea, but can't have yet: one short word in the middle of the screen (Tyler, Dec 30 2026)
+const stopped=t=>{
+  const no=TECH.no(t),s=no?'Locked':short(t);
+  if(s){
+    got(s,no?'lock':'short');
+    SOUND.play('map')
+  }
+  return!!s
+};
 // ore scattered over the reef; the first few sit close to the pod
 const ores=(()=>{
   const L=[],add=(k,x,z,s)=>DEPOSITS.at(x,z,3)||L.push({k,x,z,y:H(x,z),s,r:hash(x,z)*6.3,hp:fullOf({k,x,z}),back:0});
   [['iron',10,7],['iron',-11,9],['iron',4,-14],['sand',12,-6],['sand',-5,14],['sand',-14,-4],['copper',23,11],['copper',-21,-15],['copper',5,27],['iron',17,17],['sand',20,-12],['iron',-18,18]].forEach(a=>add(a[0],a[1],a[2],1));
   // how many, and between which distances from home. Copper starts close by: new players kept running out of it. Twice as many until Dec 28 2026
-  const C={iron:[39,16,104],sand:[33,16,92],copper:[42,18,100]};
-  for(const k in C){
-    const[n,a,b]=C[k];
+  // Sand comes twice (Tyler, Dec 31 2026: "maybe twice as easy to find"). Its second helping goes last, so nothing else has moved
+  const C=[['iron',39,16,104],['sand',33,16,92],['copper',42,18,100],['sand',32,14,90]];
+  for(const[k,n,a,b]of C){
     let c=0;
     for(let i=0;c<n&&i<900;i++){
       const q=hash(i*1.7+a,k.length*3.1)*6.283,r=a+(b-a)*Math.sqrt(hash(i*2.3+b,k.length*5.7)),x=Math.sin(q)*r,z=Math.cos(q)*r,y=H(x,z);
@@ -175,8 +191,8 @@ function miss(dt){
     const x=o.x-p.x,y=o.y+.4*o.s-p.y,z=o.z-p.z,d=Math.hypot(x,y,z),c=(x*fw.x+y*fw.y+z*fw.z)/d;
     if(d<HINTFAR&&c>bs){bs=c;k=o.k}
   }
-  if(k)say(`Swim closer to cut the ${RN[k].toLowerCase()}`);
-  else if(DEPOSITS.at(p.x+fw.x*4,p.z+fw.z*4,2))say('This deposit is too big for the multitool. Put a mine on it.');
+  if(k)say(`Swim closer to gather the ${RN[k].toLowerCase()}`);
+  else if(DEPOSITS.at(p.x+fw.x*4,p.z+fw.z*4,2))TECH.no('mine')?stopped('mine'):say('This deposit is too big for the multitool. Put a mine on it.');
   return true
 }
 function shine(){

@@ -41,6 +41,8 @@ const GROUPS=[
   ['store','Storage and tools','store','tools'],
   ['out','Outside','out','show','monu']
 ];
+// the shelves under the first title. The rest are furniture and placeables
+const BASE=new Set(['city','rooms','join','tall','power','farm','dig','town']);
 // the three pieces on each card, the middle one in front. Pieces you can't see yet are left out, and others from the shelf step in
 const FACES={
   rooms:'domeM domeL depot',join:'hall bridge pano',tall:'spire round twist',power:'geo solar oxygen',farm:'plotsq domeF seaplot',dig:'mine stop quay',
@@ -49,6 +51,7 @@ const FACES={
 };
 const TABPIC={
   back:'M14 5l-7 7 7 7',
+  shut:'M6 6l12 12M18 6L6 18',
   find:'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L21 21'
 };
 const tabPic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TABPIC[k]}"/></svg>`;
@@ -191,10 +194,9 @@ function cards(){
       first=(FACES[g[0]]||'').split(' ').filter(k=>K.includes(k)),pics=[...new Set([...first,...free,...K])].filter(k=>k!='auto').slice(0,3);
     return{g,n:K.filter(k=>k!='auto'&&k!='paint').length,free:free.filter(k=>k!='auto'&&k!='paint').length,want,pics}
   }),sig=L.map(q=>[q.g[0],q.n,q.free,q.want,q.pics].join()).join('|');
-  tray.style.setProperty('--n',L.length>12?6:L.length>8?5:L.length>6?4:3);
   if(sig==cardsFor&&tray.querySelector('.shelf'))return;
   cardsFor=sig;
-  tray.replaceChildren(...L.map(({g,n,free,want,pics})=>{
+  const card=({g,n,free,want,pics})=>{
     const b=document.createElement('button'),p=document.createElement('span'),t=document.createElement('b'),s=document.createElement('small');
     b.className='shelf'+(want?' want':'')+(free?'':' shut');
     b.dataset.g=g[0];
@@ -206,6 +208,21 @@ function cards(){
     if(!free)b.append(LOCKS.badge());
     b.onclick=()=>go((lists(g).find(l=>of(l).some(k=>GUIDE.wants(k)))||lists(g)[0]));
     return b
+  };
+  // two titles (Tyler, Dec 30 2026), and as many cards in a row as gives the fewest rows
+  const parts=[['Base',L.filter(q=>BASE.has(q.g[0]))],['Furniture and placeables',L.filter(q=>!BASE.has(q.g[0]))]].filter(q=>q[1].length),
+    rows=n=>parts.reduce((a,q)=>a+Math.ceil(q[1].length/n),0);
+  let n=7;
+  while(n>3&&rows(n-1)==rows(n))n--;
+  tray.style.setProperty('--n',n);
+  tray.replaceChildren(...parts.flatMap(([t,L])=>{
+    const h=document.createElement('h3'),d=document.createElement('div');
+    h.textContent=t;
+    d.className='cards';
+    d.style.setProperty('--r',Math.ceil(L.length/n));
+    d.style.setProperty('--r3',Math.ceil(L.length/3));
+    d.append(...L.map(card));
+    return[h,d]
   }))
 }
 /* the heading of `tab` comes to the front when it is not the first of its shelf */
@@ -230,8 +247,6 @@ inp.autocomplete='off';
 inp.maxLength=30;
 box.append(inp);
 backB.className='back';
-backB.innerHTML=tabPic('back');
-backB.append('Back');
 backB.title='Or right click';
 backB.onclick=()=>TOOLBAR.leave();
 $('tabs').append(backB,title,box,$('quick'),$('fixrow'));
@@ -344,6 +359,12 @@ function draw(){
   }
   if(!D.on)return none(false);
   const typed=words(find).length;
+  const out=front&&!typed;
+  if(backB.dataset.out!=+out){
+    backB.dataset.out=+out;
+    backB.innerHTML=tabPic(out?'shut':'back');
+    backB.append(out?'Close':'Back')
+  }
   title.textContent=typed?'Found':front?'Build':group()[1];
   tray.classList.toggle('front',front&&!typed);
   $('build').classList.toggle('deep',!front||!!typed);
