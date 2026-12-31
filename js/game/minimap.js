@@ -73,6 +73,8 @@ const MINI=(()=>{
     for(const m of WILDS.marks())if(m.s&&m.k!='next')dot(m,Math.max(2.6,m.s*.8),m.c||'#f3faf8');
     for(const e of fleet)if(e!=D.sub)dot(e.s.p,3.6,'#6ff5e2',true);
     for(const b of WARM.marks())dot(b,4,'#ffb14d',true);
+    const way=WAYPOINTS.lead();
+    for(const q of WAYPOINTS.L)dot(q,4,WAYPOINTS.COL,q==way);
     const sig=CHART.next();
     if(sig)dot(sig,4.4,'#d9a6ff',true);
     // home stays on the rim when it is out of sight

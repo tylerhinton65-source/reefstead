@@ -4,10 +4,10 @@
    flags(material) gives the two flags, step(t) lets them wave. Your boat is the real one, borrowed from the game: BOATAT.
    You come out of the shop at z = 21 and walk towards -z. The planks are at y = 0. Load after office.js. One global: MARINA. */
 const MARINA=(()=>{
-const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{rb,sky,both,plantPot,frame}=OFFICE.bits;
+const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{rb,sky,both,plantPot,frame}=OFFICE.bits,{hash}=MODELS;
 const SEA=-.72,END=-2.7,BOATAT=[1.1,SEA,-5.35],BOATRY=-PI/2,ON=4.8; // ON: where the open deck of your boat is, along the end
 const DEEP=5.2,LONG=22.4,HALF=1.5; // the wide end of the dock reaches back to DEEP, the narrow part to LONG, HALF to each side
-const PLANK=['#a98a63','#9d7e58','#b39470'],WOOD='#7b5233',STEEL='#b9c2c4',BRASS='#c9a24b',DARK='#22312f',WHITE='#f5f3ec',ROPE='#d8c79a',NAVY='#22405c';
+const PLANK=['#a98a63','#9d7e58','#b39470','#ad8f6c','#97795a'],THIN=.018,GAP=.022,WOOD='#7b5233',STEEL='#b9c2c4',BRASS='#c9a24b',DARK='#22312f',WHITE='#f5f3ec',ROPE='#d8c79a',NAVY='#22405c';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const text=(x,t,cx,y,s,c,w=700,a='center',wide=x.canvas.width)=>{ // a line that is too long is set smaller
   OFFICE.bits.text(x,'',0,0,s,c,w,a);
@@ -102,36 +102,10 @@ function skiff(k){ // the other end of the market
 }
 
 /* ---- the shore ---- */
-function palm(k,x,y,z,h,lean,turn){
-  k.at(x,y,z,turn,()=>{
-    const at=t=>[lean*t*t,h*t,0];
-    for(let i=0;i<14;i++){const a=at(i/14),b=at((i+1)/14),r=mix(.17,.1,i/14);k.st(a,b,r,i%2?'#9a8266':'#8d765b',12);k.sp(r*1.09,...b,'#a08a6d',0,1,.35,1,12)}
-    const[X,Y]=at(1);
-    for(let i=0;i<3;i++)k.sp(.11,X+S(i*2.1)*.16,Y-.1,C(i*2.1)*.16,'#6d5a2e',0,1,1.1,1,12);
-    const p=[],ix=[],tri=(a,b,c)=>{const n=p.length/3;p.push(...a,...b,...c);ix.push(n,n+1,n+2,n,n+2,n+1)};
-    for(let f=0;f<13;f++){
-      const a=f*2.4,r=1.9+.35*S(f*5),up=.75-.05*f,q=t=>[X+S(a)*r*t,Y+up*t*1.1-1.75*t*t,C(a)*r*t],sx=C(a),sz=-S(a);
-      for(let i=1;i<20;i++){
-        const t=i/20,b=q(t),b2=q(t+.075),l=.62*Math.pow(S(PI*Math.min(1,t*.9+.08)),.6);
-        for(const s of[1,-1])tri(b,b2,[b[0]+s*sx*l+S(a)*l*.45,b[1]-l*.42,b[2]+s*sz*l+C(a)*l*.45])
-      }
-      k.pipe([q(0),q(.33),q(.66),q(1)],.018,'#7f8f4a')
-    }
-    const g=new T.BufferGeometry;
-    g.setAttribute('position',new T.Float32BufferAttribute(p,3));
-    g.setIndex(ix);
-    g.computeVertexNormals();
-    // seen from below and from above the leaves are lit the same: they are thin
-    const N=g.attributes.normal;
-    for(let i=0;i<N.count;i++)N.setXYZ(i,.2*S(i),.97,.2*C(i));
-    k.add(g,'#3d7034',.02,null,0)
-  })
-}
 const{ground}=COAST;
 function shore(k){
   // the mainland, all the way across (it was an island, Tyler noticed): js/coast.js
   COAST.land(k);
-  for(const[x,z,h,l,t]of[[-6.6,26.5,6.2,1.2,.4],[-9.5,29,7.4,1.7,2.7],[6.3,27.5,6.8,1.4,3.4],[10.5,30.5,5.6,1.1,.9],[-14.5,31,6.4,1.5,1.7],[15.8,32,7,1.6,2.4],[2,32,7.6,1.2,5]])palm(k,x,ground(x,z)-.12,z,h,l,t);
   // a lighthouse on the point
   k.at(23,ground(23,32)-.1,32,0,()=>{
     const r=y=>mix(1.7,1.05,y/11);
@@ -143,7 +117,7 @@ function shore(k){
 }
 function shop(k){ // the one real building here, on posts over the sand
   const z=LONG,W=8.4,D=5,H=3.1;
-  for(let i=0;i<36;i++)k.bx(W+1.4,.05,.18,0,-.026,z+.09+i*.19-1.16,PLANK[i*5%3],0,0,0,0,16);
+  for(let i=0;i<36;i++)k.bx(W+1.4,THIN,.19-GAP,0,-THIN/2,z+.09+i*.19-1.16,PLANK[i*7%5],0,0,0,0,29);
   // it stands on posts in the sand, with boards round it
   k.bx(W+1.4,.2,.08,0,-.15,z-1.19,WOOD,0,0,0,0,16);both(s=>k.bx(.08,.2,6.9,s*(W/2+.68),-.15,z+2.25,WOOD,0,0,0,0,16));
   for(let i=0;i<4;i++)both(s=>k.cy(.12,.14,1.3,s*(W/2+.5),-.7,z-1+i*2.1,'#6d563b',0,14));for(const x of[-2.6,2.6])k.cy(.12,.14,1.3,x,-.7,z-1,'#6d563b',0,14);
@@ -172,12 +146,23 @@ function shop(k){ // the one real building here, on posts over the sand
 }
 const post=(k,x,z,h=.75)=>{ // a thick post in the water, with a white cap and rope round it
   k.cy(.13,.15,h+1.4,x,(h-1.4)/2,z,'#6d563b',0,18);k.la([[.15,h],[.15,h+.04],[0,h+.13]],x,0,z,'#e8e2d2',0,18);
-  k.to(.15,.024,x,h-.3,z,ROPE,0,PI/2);k.to(.15,.024,x,h-.35,z,ROPE,0,PI/2)
+  k.cord(Array.from({length:19},(_,i)=>[x+S(i*.75)*.158,h-.36+i*.0055,z+C(i*.75)*.158]),.022,ROPE,5)
 };
 function rooms(k){
   const w=.19;
-  for(let i=0;END+i*w<DEEP;i++)k.bx(13,.05,w-.012,-.4,-.025,END+i*w+w/2,PLANK[i*7%3],0,0,0,0,16);
-  for(let i=0;DEEP+i*w<LONG-.4;i++)k.bx(HALF*2,.05,w-.012,.004*S(i*3),-.025,DEEP+i*w+w/2+.05,PLANK[(i*7+1)%3],0,0,0,0,16);
+  // real boards with real gaps: they are thin, so you see the sea between them from where you stand
+  const board=(x0,x1,z,i,long)=>{
+    for(let x=x0,j=0;x<x1-.01;j++){
+      const l=x1-x<long*1.4?x1-x:long*(.75+.5*hash(i,j));
+      k.bx(l-.008,THIN,w-GAP,x+l/2,-THIN/2-.002*hash(i,j+5),z,PLANK[Math.floor(hash(i+3,j)*PLANK.length)],0,0,0,0,29);
+      k.fine(()=>{for(const e of[x+.09,x+l-.09])for(const q of[-.045,.045])k.bx(.011,.002,.011,e,.001,z+q,'#6d6a62')});
+      x+=l
+    }
+  };
+  for(let i=0;END+i*w<DEEP;i++)board(-6.9,6.1,END+i*w+w/2,i,3.2);
+  for(let i=0;DEEP+i*w<LONG-.4;i++)board(-HALF,HALF,DEEP+i*w+w/2+.05,i+60,9);
+  // the beams they are nailed to
+  for(const x of[-6,-3.4,-.4,2.6,5.2])k.bx(.09,.14,DEEP-END-.1,x,-.115,(DEEP+END)/2,'#5d4229',0,0,0,0,29);
   k.bx(13,.16,.1,-.4,-.13,END-.03,WOOD,0,0,0,0,16);k.bx(13,.16,.1,-.4,-.13,DEEP+.03,WOOD,0,0,0,0,16);
   both(s=>k.bx(.1,.16,LONG-DEEP-.4,s*(HALF+.02),-.13,(DEEP+LONG)/2-.2,WOOD,0,0,0,0,16));
   for(const x of[-4,-1.5,1,3.5])post(k,x,END-.16,.55);
@@ -185,17 +170,17 @@ function rooms(k){
   // posts along the way, rope on the open side, and a small lamp on every other one
   const Z=[6.4,9.2,12,14.8,17.6,20.4];
   Z.forEach((z,i)=>both(s=>{post(k,s*(HALF+.12),z,.85);if(i%2==0){k.cy(.05,.05,.16,s*(HALF+.12),1.06,z,'#fff1cf',.7,16);k.cy(.075,.06,.04,s*(HALF+.12),1.16,z,DARK,0,16)}}));
-  for(let i=0;i<Z.length-1;i++)k.pipe([[HALF+.12,.6,Z[i]],[HALF+.12,.42,Z[i]+.9],[HALF+.12,.42,Z[i]+1.9],[HALF+.12,.6,Z[i+1]]],.022,ROPE);
+  for(let i=0;i<Z.length-1;i++)k.cord([[HALF+.12,.6,Z[i]],[HALF+.12,.42,Z[i]+.9],[HALF+.12,.42,Z[i]+1.9],[HALF+.12,.6,Z[i+1]]],.022,ROPE,6);
   shop(k);
   shore(k);
   // Jerry's boat on the left, tied up very neatly, and the small one on the right
   k.at(-4.05,SEA,18.6,0,()=>yacht(k));
   for(const z of[17.3,14,10.7])k.at(-1.78,-.15,z,0,()=>{k.cap(.12,.4,0,0,0,NAVY);k.st([0,.25,0],[-.25,.75,0],.012,ROPE,6)});
-  k.pipe([[-HALF-.12,.55,17.6],[-1.9,.5,18],[-2.25,.62,18.4]],.022,ROPE);k.pipe([[-HALF-.12,.55,9.2],[-2,.45,9.4],[-2.5,.95,9.7]],.022,ROPE);
-  k.at(2.75,SEA,17,0,()=>skiff(k));k.pipe([[HALF+.12,.55,14.8],[2.1,.05,14.5],[2.7,-.15,14.1]],.016,ROPE);
+  k.cord([[-HALF-.12,.55,17.6],[-1.9,.5,18],[-2.25,.62,18.4]],.022,ROPE);k.cord([[-HALF-.12,.55,9.2],[-2,.45,9.4],[-2.5,.95,9.7]],.022,ROPE);
+  k.at(2.75,SEA,17,0,()=>skiff(k));k.cord([[HALF+.12,.55,14.8],[2.1,.05,14.5],[2.7,-.15,14.1]],.016,ROPE);
   // the gas dock
   k.at(8.2,0,9.5,-.25,()=>{
-    for(let i=0;i<14;i++)k.bx(3,.05,.18,0,-.025,-1.25+i*.19,PLANK[i*5%3],0,0,0,0,16);
+    for(let i=0;i<14;i++)k.bx(3,THIN,.19-GAP,0,-THIN/2,-1.25+i*.19,PLANK[i*7%5],0,0,0,0,29);
     both(s=>{for(const z of[-1.2,1.2])post(k,s*1.5,z,.4)});
     both(s=>{rb(k,.55,1.35,.42,.05,s*.5,0,0,s>0?'#c0463a':WHITE,0,0,21);rb(k,.4,.3,.02,.02,s*.5,.92,-.22,DARK);k.pipe([[s*.8,1,0],[s*1,.5,-.05],[s*.95,.25,-.1],[s*.82,.75,-.12]],.022,'#1c2225')});
   });
@@ -226,7 +211,11 @@ function rooms(k){
     });
     for(let i=0;i<5;i++)k.sp(.1,.6+S(i*2)*.13,.1,-.1+C(i*2)*.15,['#e2714d','#f4f1e8','#e0b13c','#3f8f92','#e2714d'][i],0,1,1,1,18)
   });
-  k.at(3.4,0,-1.2,0,()=>{for(let i=0;i<5;i++)k.to(.24-.012*i,.028,0,.03+i*.045,0,'#cdb98a',0,PI/2)});
+  k.at(3.4,0,-1.2,0,()=>{ // a coil of rope, laid down round after round, with its end beside it
+    const P=[];
+    for(let i=0;i<=78;i++){const a=i*PI/8,n=i/16,r=.25-.01*n;P.push([S(a)*r,.028+n*.046,C(a)*r])}
+    k.cord([[.62,.026,.5],[.52,.026,.36],[.36,.026,.33],[.2,.026,.33],[.06,.027,.29],...P],.025)
+  });
   // fishing rods in a rack, and a cool box
   k.at(-6.2,0,2.6,PI/2,()=>{both(s=>k.st([s*.6,0,0],[s*.6,.95,0],.03,WOOD,10));k.st([-.6,.85,0],[.6,.85,0],.03,WOOD,10);for(let i=0;i<5;i++){const x=-.45+i*.22;k.st([x,.1,.12],[x+.06,2.3+.15*(i%3),-.35],.011,['#23282c','#7d2a35','#2f5a4c'][i%3],8);k.st([x,.1,.12],[x+.008,.42,.05],.02,'#c9a882',10);k.cy(.04,.04,.05,x+.03,.52,.07,STEEL,0,16,0,0,PI/2)}});
   k.at(-5.6,0,4.2,PI-.2,()=>{rb(k,.7,.36,.4,.05,0,.02,0,'#e8efec',0,0,21);rb(k,.72,.09,.42,.05,0,.38,0,'#d9603c',0,0,21)});
@@ -234,7 +223,7 @@ function rooms(k){
   k.at(1.05,0,-1.6,-.18,()=>{both(s=>{k.st([s*.472,0,.12],[s*.472,1.35,-.05],.025,WOOD,10);k.st([s*.42,0,-.3],[s*.42,1.3,-.07],.02,WOOD,10)});k.bx(.9,.72,.03,0,1,-.005,DARK,0,0,-.13)});
   // a step up onto your boat
   rb(k,.95,.2,.42,.02,ON,0,END+.3,'#b98a5a',0,0,16);rb(k,.95,.2,.24,.02,ON,.2,END+.2,'#b98a5a',0,0,16);
-  k.pipe([[-4,.3,END-.16],[-3.85,.12,-3.3],[-3.55,.3,-4.3]],.02,ROPE);k.pipe([[5.9,.42,-2.6],[6,.15,-3.1],[6.1,.1,-3.6]],.02,ROPE);
+  k.cord([[-4,.3,END-.16],[-3.85,.3,-3.1],[-3.6,.44,-3.33],[-3.48,.55,-3.42]],.02,ROPE);k.cord([[5.95,.45,-2.6],[6.3,.33,-2.72],[6.62,.34,-2.85],[6.8,.4,-2.97]],.02,ROPE);
   // two flagpoles
   for(const q of FLAGS)k.at(q.x,0,q.z,0,()=>{k.cy(.16,.19,.12,0,.06,0,STEEL,0,28);k.st([0,0,0],[0,POLE,0],.038,WHITE,16);k.sp(.075,0,POLE+.05,0,BRASS,0,1,1,1,18);k.pipe([[.05,POLE-.05,0],[.06,3,.01],[.05,1.1,0]],.006,'#e9e4d6');k.bx(.1,.02,.03,.05,1.1,0,STEEL)})
 }
@@ -342,6 +331,6 @@ const walls=[
   [-12,-4.2,LONG-1.3,30],[4.2,12,LONG-1.3,30],[-12,12,LONG+.1,30],[-2.2,-.95,LONG-.4,LONG+.4], // the porch of the shop
   [-2.75,-1.95,-1.3,-.5],[-5.1,-3.7,-1.1,.7],[.5,1.6,-2,-1.3],[3.1,3.7,-1.5,-.9],[3.2,4.7,2.3,3.5],[-6.5,-5.9,1.9,3.3],[-6,-5.2,3.9,4.5]
 ];
-return{rooms,parts:{},pictures,walls,flags,step,SEA,END,BOATAT,BOATRY,ON,START:[0,20.9],DEALER:[-.85,.9,.1],LOOK:[-4,9],
+return{rooms,parts:{},pictures,walls,flags,step:t=>{step(t);COAST.step(t)},SEA,END,BOATAT,BOATRY,ON,START:[0,20.9],DEALER:[-.85,.9,.1],LOOK:[-4,9],
   sun:[[6,12,7],[0,0,-1.5],2.5,'#ffe9c4'],sky:['#eef5f5','#b5ab92',1.5],room:0}
 })();
