@@ -380,11 +380,12 @@ const bolt=(s=1)=>bolts.push({t:0,s},{t:-.2,s:s*.6});
 /* ---- the switches in the pause menu ---- */
 const label=()=>{option('mStorm','Storms',wish?'on':'off');$('mStorm').hidden=!STORMS};
 label();
-$('mStorm').onclick=()=>{
-  wish=!wish;
+$('mStorm').onclick=()=>choose(!wish);
+function choose(v){
+  wish=v;
   try{localStorage.setItem(KEY,wish?'1':'0')}catch(e){}
   label()
-};
+}
 $('mBlow').onclick=()=>{
   $('menu').hidden=true;
   if(S.phase&&S.phase!='clear'){stop();say('The storm blows over')}
@@ -417,7 +418,7 @@ function load(s){
   [k,omen]=aim();
   murk=k
 }
-return{TUNE,S,film,bolt,start,stop,step,look,flow,left,wide,goal,skip,sun,uncover,marks,dump,load,spare:[rain.material],
+return{TUNE,S,choose,get wish(){return wish},film,bolt,start,stop,step,look,flow,left,wide,goal,skip,sun,uncover,marks,dump,load,spare:[rain.material],
   cold:near=>k*(near?TUNE.coldhome:TUNE.cold),
   // for noises.js: how loud the storm is where you are, and how fast the water moves
   sound:()=>under()?null:{storm:k,surge:Math.abs(swing()[1])*TUNE.wave/(2*PI)},

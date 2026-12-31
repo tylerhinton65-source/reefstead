@@ -513,22 +513,15 @@ const day9=s=>{
   const a=still?noon:hour(s);
   return ss(.14,.25,a)*(1-ss(.68,.8,a))
 };
-// the logo in the bottom right corner of every video (Tyler, Dec 29 2026: "shameless promotion"). Never on a saved picture
-async function signed(){
-  const im=new Image,cv=document.createElement('canvas'),x=cv.getContext('2d',{alpha:false});
+// the picture as it goes into the film. No logo in it (Tyler, Dec 31 2026: "just does the fish and we can slap the logo ontop after"),
+// so a new logo or name never means filming again
+function plain(){
+  const cv=document.createElement('canvas'),x=cv.getContext('2d',{alpha:false});
   cv.width=1920;
   cv.height=1080;
   x.imageSmoothingQuality='high';
-  im.src=FILMLOGO;
-  await im.decode();
-  // a quarter of the picture, so it can be read on a phone. A logo in more lines is taller, so less wide
-  const k=im.width/im.height,W=k>4?500:k>2?420:300;
-  const h=W*im.height/im.width;
   return()=>{
     x.drawImage(gl.domElement,0,0,cv.width,cv.height);
-    x.globalAlpha=.82;
-    x.drawImage(im,cv.width-W-52,cv.height-h-48,W,h);
-    x.globalAlpha=1;
     return cv
   }
 }
@@ -562,7 +555,7 @@ async function film(minutes,o={}){
     SHOTS.show('Getting ready',false,0,began);
     q=await SHOTS.camera(RATE);
     if(!q)throw Error('this computer has no way to make the video file');
-    const kind=await sound(),sign=await signed();
+    const kind=await sound(),shot=plain();
     SHOTS.wide=1920;
     SHOTS.k=1.5; // drawn at 2880 x 1620 and shrunk
     setQuality(0);
@@ -585,7 +578,7 @@ async function film(minutes,o={}){
       SOUND.note(0);
       moment(1/FPS);
       fx.draw();
-      const c=sign();
+      const c=shot();
       opening.push(await new Promise((f,no)=>c.toBlob(b=>b?f(b):no(Error('no picture')),'image/jpeg',.96)));
       if(i%30==1)SHOTS.show(name,true,0,began)
     }
@@ -595,7 +588,7 @@ async function film(minutes,o={}){
       if(loop)PARADE.left=(all-q.n)/FPS;
       moment(1/FPS);
       fx.draw();
-      const cv=sign(),k=q.n-all+fade;
+      const cv=shot(),k=q.n-all+fade;
       if(k>=0&&fade){
         const b=await createImageBitmap(opening[k]),x=cv.getContext('2d'),u=(k+1)/(fade+1);
         x.globalAlpha=u*u*(3-2*u);
