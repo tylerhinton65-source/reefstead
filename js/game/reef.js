@@ -180,6 +180,7 @@ let farGrass=null; // set by pasture.js
 // how high something in the reef reaches
 const topOf=(d,q)=>{const g=d.im.geometry;if(!g.boundingBox)g.computeBoundingBox();return q.m?1e9:q.y+g.boundingBox.max.y*q.s};
 function tidyDecor(){
+  CRAG.fit();
   bakeGround();
   WILDS.tidy();
   farGrass?.redo();

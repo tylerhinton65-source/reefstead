@@ -27,7 +27,7 @@ function blocked(x,y,z){
   if(p&&Math.hypot(p.x-x,p.z-z)<17)return`Too close to your ${podWord()}. The boat needs room`;
   if(Math.hypot(x,z)>WILDS.EDGE-30)return'Too close to the edge of the sea';
   for(let h=y+4.2;h<58;h+=2.4)for(const[a,b]of[[0,0],[2,0],[-2,0],[0,2],[0,-2]])
-    if(baseSolid(x+a,h,z+b))return'Something is in the way above. The bell comes straight down';
+    if(baseSolid(x+a,h,z+b)||CRAG.solid(x+a,h,z+b))return'Something is in the way above. The bell comes straight down';
   if(city.l.some(l=>l.pts.some(q=>Math.hypot(q.x-x,q.z-z)<5&&q.y>y)))return'A monorail track runs over this spot';
   return''
 }
