@@ -6,9 +6,10 @@
      Point at something to read about it. On a phone a tap shows the same words with a button for each.
    - Drag a thing to a quick slot, to the other side (all of it), or press 1 to 8 while you point at it.
    The backpack has SLOTS places, MORE with a satchel on your hip. Every kind of thing takes one, however many there are of it, and so does
-   gear you took off. Empty hands and seeds take none. Tools and water always fit: when they need a slot, the food you have least of goes to
+   gear you took off. Empty hands take none. Tools and water always fit: when they need a slot, the food you have least of goes to
    the base (`fit`). Food that finds no slot goes there too (food.js). Building materials are only ever in the stores.
    To add something: a line in THINGS. `have` says if the player owns it, `n1` how many are left (leave it out for tools),
+   `bag` keeps it out of the quick slots,
    `tool` is what TOOLBAR.pick() takes, and anything else needs `use`. New things find an empty quick slot by themselves, once.
    How it looks: css/inventory.css. The other pages: BASES.page, PINS.page, KEEPSAKES.page.
    Saved as `inv`; older saves start with the multitool, the builder and whatever they had made. */
@@ -20,7 +21,8 @@ const THINGS={
   multi:{n:'Multitool',s:'Tool',pic:'multi',tool:'multi',have:()=>true,get txt(){const a=WEAR.about('tool');return'Cuts iron, sand and copper loose.'+(a.n=='Multitool'?'':` On it: ${a.n}.`)}},
   build:{n:'Builder',s:'Build',pic:'builder',tool:'build',have:()=>GEAR.has('builder'),txt:'Opens the build menu. B does the same.'},
   scoot:{n:RIDE,s:'Scooter',pic:'scooter',tool:'scoot',have:()=>hasScooter(),txt:'Pulls you along, quicker than swimming. Press its slot again to put it away.'},
-  seeds:{n:'Seed pouch',free:1,s:'Seeds',pic:'pouch',tool:'seeds',have:()=>SEEDS.on&&GEAR.has('builder'),txt:'Look at the soil of a plot and press E, or hold it for a whole row. Press its slot again for other seeds.'},
+  // never on the quick bar (Tyler, Dec 30 2026)
+  seeds:{n:'Seed pouch',bag:1,pic:'pouch',do:'See your seeds',word:'See your seeds',have:()=>SEEDS.on,use:()=>setTimeout(()=>PLANTER.open(null)),txt:'All the seeds you have. Look at the soil of a plot and press E to plant them.'},
   camp:{n:'Inflatable camp',s:'Camp',pic:'gcamp',do:'Set it up',have:()=>CAMP.carried(),use:()=>CAMP.use(),txt:'A tent, a heater and a bed for nights far from home. Use it from its slot, near a flat bit of sea floor.'},
   none:{n:'Empty hands',free:1,s:'Hands',pic:'hand',tool:'none',have:()=>true,txt:'Puts your tools away. Press its slot again for the multitool.'},
   bottle:{n:'Water',food:1,pic:'f_bottle',have:()=>FOOD.had,n1:()=>FOOD.count('bottle'),use:()=>FOOD.use('bottle'),get txt(){return'One bottle is a good drink. Fill them at '+(G.craft?'your sink.':'a water filter.')}},
@@ -58,7 +60,7 @@ function reset(d){
   // the flask and the lunch tin of older saves are water bottles and food now (food.js)
   const now=L=>L.map(id=>id=='flask'?'bottle':id=='tin'?null:id),q=now(d&&Array.isArray(d.q)?d.q:['none','multi','build']);
   if(d&&!d.a)first(q);
-  slots=Array.from({length:Q},(_,i)=>THINGS[q[i]]&&q.indexOf(q[i])==i?q[i]:null);
+  slots=Array.from({length:Q},(_,i)=>THINGS[q[i]]&&!THINGS[q[i]].bag&&q.indexOf(q[i])==i?q[i]:null);
   known=new Set(d&&d.k?now(d.k).filter(Boolean):['none','multi','build']);
   // a new game makes its builder first (gear.js)
   if(!THINGS.build.have()||lent('build')){
@@ -77,7 +79,7 @@ function sync(){
   fit();
   // what dev mode lent goes back when it is switched off
   for(const id of['build','scoot','camp'])if(!THINGS[id].have()&&(known.delete(id),at(id)>=0))slots[at(id)]=null;
-  for(const id of owned())if(!known.has(id)&&!THINGS[id].raw&&!lent(id)){
+  for(const id of owned())if(!known.has(id)&&!THINGS[id].raw&&!THINGS[id].bag&&!lent(id)){
     // a food that ran out makes room, and a new tool may take the place of a food
     const food=j=>!!slots[j]&&!!THINGS[slots[j]].food,all=slots.map((_,j)=>j);
     let i=slots.indexOf(null);
@@ -92,7 +94,7 @@ function sync(){
   }
 }
 function put(id,i){
-  if(!THINGS[id])return;
+  if(!THINGS[id]||THINGS[id].bag)return;
   const from=at(id);
   if(from>=0)slots[from]=slots[i];
   slots[i]=id;
@@ -285,7 +287,7 @@ function thing(id,home,from){
     toggle(false);
     if(q.tool=='build'||TOOLBAR.held!=q.tool)TOOLBAR.pick(q.tool)
   }]);
-  return{k:(from==null?'':'q'+from)+id,id,from,pic:picOf(id),n:count(id),name:q.n,txt:q.txt,acts:A,
+  return{k:(from==null?'':'q'+from)+id,id:q.bag?null:id,from,pic:picOf(id),n:count(id),name:q.n,txt:q.txt,acts:A,
     ...(home&&food&&from==null?{all:['Put them all in',()=>{if(FOOD.put(id)){SOUND.store();stocked()}}]}:{})}
 }
 const stocked=()=>{resHud();NEEDS.show();save()};
@@ -313,7 +315,7 @@ const title=(n,s,...x)=>mk('h3','',n+' ',mk('small','',s),...x);
 function pack(home){
   const P=packed(),W=WEAR.loose(),n=P.length+W.length,N=size(),L=mk('div','cells'),H=mk('span','more');
   // what takes no place in the backpack still has to be easy to put in a quick slot
-  for(const id of['none','seeds']){
+  for(const id of['none']){
     if(!THINGS[id].have()||at(id)>=0)continue;
     const o=thing(id,home);
     H.append(Object.assign(cell(o),{className:'word'+(pick==o.k?' on':''),textContent:THINGS[id].n}))

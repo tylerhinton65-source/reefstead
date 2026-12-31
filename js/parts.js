@@ -615,5 +615,16 @@ const babylon={n:'The Hanging Gardens',one:'cutting',more:'cuttings',L:[
       gold(k,rod(.018,.3),0,-.14)
     }}
 ]};
-return{galleon,wreck,harbor,atlantis,cave,babylon,RELIC}
+/* Seeds to take home, one kind at each landmark (js/game/seeds.js). They count for nothing else. Only in games with the survival rules */
+const now=()=>!!G.craft,seed=(id,site,at,wait=now)=>({t:'seed',id,site,at,wait});
+const SEEDS=[
+  // not before the tutorial sends you there (guide.js)
+  seed('corn','outpost',[10.6,3.75,2.4],()=>now()&&(G.dev||!GUIDE.reached||GUIDE.reached('ruins'))),
+  seed('lemon','galleon',on(-3.4,'main',1.5,26.5)),
+  seed('carrot','wreck',to(3,Q.crew+1.4,34.3)),
+  seed('berry','atlantis',inF(pal,-21,1.5,-12.6),()=>now()&&!ATLANTIS.hid),
+  seed('lettuce','harbor',port(shop('anchors'),1.6,1.5,-3.4)),
+  seed('gold','babylon',eden(22,4.6,5))
+];
+return{galleon,wreck,harbor,atlantis,cave,babylon,RELIC,SEEDS}
 })();
