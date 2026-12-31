@@ -9,7 +9,7 @@ const CHART=(()=>{
 const EDGE=WILDS.EDGE,CELL=40,MR=EDGE+30,NEAR=330,MC=Math.ceil(MR/CELL),SPAN=MC*CELL;
 const PURPLE='#d9a6ff',ORANGE='#ff8a5c',GOLD='#ffd15c',DARK='#04212c';
 const FONT='Saira,"Segoe UI",sans-serif';
-const api={fogged:false,where:{},names:{}}; // as last drawn. where: the badges of the landmarks, 0 to 1. names: how much of each area's name lies on its own colour
+const api={fogged:false,where:{},hits:[],names:{}}; // as last drawn. where: the badges of the landmarks, 0 to 1. hits: everything with a name, for a click. names: how much of each area's name lies on its own colour
 
 /* ---- what is on the map ---- */
 function next(){
@@ -254,6 +254,27 @@ function shape(g,k,x,y,s,c,t){
     g.fillText('?',x,y+s*.6)
   }
 }
+// your own waypoint: a pin that stands on its spot, with its number
+function flag(g,x,y,s,i,lit){
+  const h=s*1.75;
+  g.lineJoin='round';
+  g.beginPath();
+  g.moveTo(x,y);
+  g.arc(x,y-h,s,PI*.82,PI*2.18);
+  g.closePath();
+  g.strokeStyle=DARK;
+  g.lineWidth=s*.5;
+  g.stroke();
+  g.fillStyle=lit?WAYPOINTS.COL:'#0a2935';
+  g.fill();
+  g.strokeStyle=WAYPOINTS.COL;
+  g.lineWidth=s*.18;
+  g.stroke();
+  g.fillStyle=lit?'#10280a':WAYPOINTS.COL;
+  g.font=`700 ${s*1.35}px ${FONT}`;
+  g.textAlign='center';
+  g.fillText(i,x,y-h+s*.48)
+}
 function you(g,x,y,s,yaw){
   g.save();
   g.translate(x,y);
@@ -272,8 +293,8 @@ function you(g,x,y,s,yaw){
   g.stroke();
   g.restore()
 }
-const SIZES={next:6.5,home:6.5,place:12.5,far:7.5,ore:4.6,sub:4.6,room:2.6};
-const RANK=['next','home','place','sub','ore','spot']; // whose name goes first when there isn't room for all
+const SIZES={next:6.5,home:6.5,place:12.5,far:7.5,ore:4.6,sub:4.6,room:2.6,way:3};
+const RANK=['next','way','home','place','sub','ore','spot']; // whose name goes first when there isn't room for all
 let el=null,cv=null,cx=null,VR=NEAR,want=NEAR,clock=0;
 function draw(p,yaw){
   bake(14);
@@ -286,6 +307,7 @@ function draw(p,yaw){
   const u=1-clamp((VR-NEAR)/(MR-NEAR),0,1),mx=p.x*u,mz=p.z*u,f=w/(VR*2),h=w/2;
   const X0=x=>(x-mx+VR)*f,Z0=z=>(z-mz+VR)*f;
   WILDS.spot=(x,z)=>[X0(x)/w,Z0(z)/w]; // where a place is on the map, 0 to 1
+  WILDS.place=(u,v)=>[u*w/f-VR+mx,v*w/f-VR+mz]; // and back
   g.clearRect(0,0,w,w);
   g.save();
   g.beginPath();
@@ -348,6 +370,7 @@ function draw(p,yaw){
     if(b)L.push({x:b.x,z:b.z,c:ORANGE,n:'Your base',k:'home'})
   }
   if(!wide)for(const b of WILDS.breath)if(WILDS.knows(b.x,b.z))L.push({x:b.x,z:b.z,c:'#5ff5e6',s:2.6,k:'air'});
+  for(const q of WAYPOINTS.L)L.push({x:q.x,z:q.z,n:q.n,k:'way',q});
   for(const m of L){
     m.X=X0(m.x);
     m.Y=Z0(m.z);
@@ -363,10 +386,19 @@ function draw(p,yaw){
   }
   api.where={};
   for(const m of L)if(m.t)api.where[m.t]=[m.X/w,m.Y/w];
+  api.hits=L.filter(m=>m.n&&m.k&&m.k!='way'&&m.k!='room'&&!m.off).map(m=>({u:m.X/w,v:m.Y/w,x:m.x,z:m.z,n:m.n}));
   onMap=new Set(L.map(m=>m.k));
-  // the way to the next place
-  const go=L.find(m=>m.k=='next');
-  if(go){
+  // a waypoint on something with a name stands on top of it and needs no name of its own
+  for(const m of L)if(m.k=='way'){
+    const o=L.find(o=>o.k!='way'&&o.k!='room'&&o.n&&Math.hypot(o.x-m.x,o.z-m.z)<3);
+    if(!o)continue;
+    m.X=o.X;
+    m.Y=o.Y-o.r*.8;
+    m.n=''
+  }
+  // the way to the next place, and to the waypoint that guides you
+  const trail=(go,col,dark)=>{
+    if(!go)return;
     const a=Math.atan2(go.Y-py,go.X-px);
     if(go.off){
       // out of sight: it waits on the rim, on the line from you to it
@@ -383,16 +415,16 @@ function draw(p,yaw){
       g.beginPath();
       g.moveTo(px+Math.cos(a)*14*dpr,py+Math.sin(a)*14*dpr);
       g.lineTo(go.X-Math.cos(a)*s,go.Y-Math.sin(a)*s);
-      g.strokeStyle='#1c1230b0';
+      g.strokeStyle=dark;
       g.lineWidth=5*dpr;
       g.stroke();
-      g.strokeStyle=PURPLE;
+      g.strokeStyle=col;
       g.lineWidth=3*dpr;
       g.stroke();
       g.setLineDash([])
     }
     // a slow ring, like sonar
-    g.strokeStyle=PURPLE;
+    g.strokeStyle=col;
     g.lineWidth=2*dpr;
     const k=clock*.45%1;
     g.globalAlpha=(1-k)*.9;
@@ -401,7 +433,7 @@ function draw(p,yaw){
     g.stroke();
     if(go.off){
       g.globalAlpha=1;
-      g.fillStyle=PURPLE;
+      g.fillStyle=col;
       g.translate(go.X,go.Y);
       g.rotate(a);
       g.beginPath();
@@ -412,10 +444,21 @@ function draw(p,yaw){
     }
     g.restore();
     go.off=false
-  }
+  };
+  const lead=WAYPOINTS.lead();
+  trail(L.find(m=>m.k=='next'),PURPLE,'#1c1230b0');
+  trail(L.find(m=>m.q&&m.q==lead),WAYPOINTS.COL,'#12240ab0');
+  for(const q of WAYPOINTS.L)q.at=null;
   const on=L.filter(m=>m.r&&!m.off).reverse(),order=k=>RANK.indexOf(k);
   on.sort((a,b)=>(order(b.k)<0?9:order(b.k))-(order(a.k)<0?9:order(a.k)));
   for(const m of on){
+    if(m.k=='way'){
+      const s=9.5*dpr;
+      flag(g,m.X,m.Y,s,m.q.i,m.q==lead);
+      m.q.at=[m.X/w,(m.Y-s*1.75)/w];
+      taken.push([m.X,m.Y-s*1.4,s*1.1,s*1.5]);
+      continue
+    }
     shape(g,m.k,m.X,m.Y,m.r,m.c,m.t);
     if(m.k!='room')taken.push([m.X,m.Y,m.r,m.r])
   }
@@ -448,7 +491,8 @@ function draw(p,yaw){
     api.names[WILDS.R[k].id]=own(k,q.x,q.z,a/f,b/f);
     write(n,X0(q.x),Z0(q.z),pale(k),600,size)
   }
-  label(true)
+  label(true);
+  WAYPOINTS.onMap()
 }
 let onMap=new Set;
 // the colour of an area, light enough to read
@@ -466,14 +510,15 @@ const DIR=['north','north-east','east','south-east','south','south-west','west',
 const side=document.createElement('div');
 side.id='wside';
 side.className='metal small';
-side.innerHTML='<b></b><p></p><small></small><h4>Areas</h4><ul class="areas"></ul><h4>On the map</h4><ul></ul>';
-const KEYS=[['you','You'],['next','Where to go next','#d9a6ff'],['home','Home',ORANGE],['place','A landmark you found',GOLD],['far','Not visited yet','#d9c89a'],
+side.innerHTML='<b></b><p></p><small></small><small class="tip"></small><h4>Areas</h4><ul class="areas"></ul><h4>On the map</h4><ul></ul>';
+const KEYS=[['you','You'],['next','Where to go next','#d9a6ff'],['way','Your waypoint'],['home','Home',ORANGE],['place','A landmark you found',GOLD],['far','Not visited yet','#d9c89a'],
   ['ore','Ore deposit','#ff8f5a'],['air','Air plant','#5ff5e6'],['sub','Your subs','#6ff5e2']];
 function keys(){
   const ul=side.lastChild;
   for(const[k,n,c]of KEYS){
     const li=document.createElement('li'),q=sheet(40),g=q.getContext('2d');
     if(k=='you')you(g,20,20,15,0);
+    else if(k=='way')flag(g,20,37,12,'',true);
     else shape(g,k,20,20,{air:6,sub:9,far:13,place:16}[k]||11,c,'star');
     li.dataset.k=k;
     li.append(q,n);
@@ -505,6 +550,8 @@ function areas(){
   for(const[k,n,t]of L)add(WILDS.R[k].map,n,t);
   if(left)add('#1c4351',left==1?'One more area':left+' more areas','Still under the fog')
 }
+// which way that is, in words
+api.dir=(dx,dz)=>DIR[Math.round(Math.atan2(dx,-dz)/PI*4+8)%8];
 let sideT=0;
 function tell(p){
   const[b,t,s]=side.children,q=next();
@@ -512,14 +559,15 @@ function tell(p){
   for(const li of side.lastChild.children)li.hidden=li.dataset.k!='you'&&!onMap.has(li.dataset.k);
   const n=WILDS.seen().size/(PI*(EDGE/CELL)**2)*100,found=PLACES.sites.filter(b=>b.seen).length;
   if(q){
-    const dx=q.x-p.x,dz=q.z-p.z,a=Math.round(Math.atan2(dx,-dz)/PI*4+8)%8;
+    const dx=q.x-p.x,dz=q.z-p.z;
     b.textContent=q.n;
-    t.textContent=`${toFeet(Math.hypot(dx,dz),50)} to the ${DIR[a]}. Follow the purple mark.`
+    t.textContent=`${toFeet(Math.hypot(dx,dz),50)} to the ${api.dir(dx,dz)}. Follow the purple mark.`
   }else{
     const goal=G.story&&storyGoal();
     b.textContent='What next';
     t.textContent=goal&&goal[0]||'Go wherever you like. The map fills in as you explore.'
   }
+  side.children[3].textContent=(coarse?'Tap':'Click')+' the map to set a waypoint.';
   s.textContent=`Explored: ${n<1?'less than 1':Math.min(100,Math.floor(n))}% of the sea. Places found: ${found}`
 }
 
@@ -539,6 +587,7 @@ function toggle(v){
     lift();
     fade=old&&wiped>oldN?1.5:0
   }
+  WAYPOINTS.shut();
   if(was&&!WILDS.open)remember()
 }
 function install(){
@@ -551,6 +600,7 @@ function install(){
   keys();
   cv=el.firstChild;
   cx=cv.getContext('2d');
+  WAYPOINTS.install(cv);
   $('wmapX').onclick=()=>WILDS.toggle(false);
   $('wmapZ').onclick=()=>zoom(want>NEAR*2?NEAR:MR);
   el.addEventListener('wheel',e=>{

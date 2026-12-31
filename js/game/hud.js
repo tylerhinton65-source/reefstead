@@ -148,10 +148,21 @@ function hudDraw(dt,t){
   for(const b of WARM.marks())marks.push([b.x,b.z,'#ffb14d',toFeet(Math.hypot(b.x-p.x,b.z-p.z)),0]);
   const sig=CHART.next();
   if(sig)marks.unshift([sig.x,sig.z,'#d9a6ff',toFeet(Math.hypot(sig.x-p.x,sig.z-p.z)),2]); // 2: stays on the strip, like home. First, so its distance is never left out
-  const used=[];
+  const wp=WAYPOINTS.lead();
+  for(const q of WAYPOINTS.L){
+    const d=Math.hypot(q.x-p.x,q.z-p.z),m=[q.x,q.z,WAYPOINTS.COL,toFeet(d),q==wp?2:0];
+    if(q==wp)marks.unshift(m);else if(d>12)marks.push(m)
+  }
+  const used=[],ends=[];
   for(const[a,b,c,l,hm]of marks){
-    const[q,f]=X(Math.atan2(a-p.x,-(b-p.z))*180/PI),qx=clamp(q,8,w-8);
+    const[q,f]=X(Math.atan2(a-p.x,-(b-p.z))*180/PI);
+    let qx=clamp(q,8,w-8);
     if(!hm&&f>1)continue;
+    // marks that wait at the same end of the strip stand side by side
+    if(hm&&qx!=q){
+      while(ends.some(u=>Math.abs(u-qx)<13))qx+=q<w/2?14:-14;
+      ends.push(qx)
+    }
     x.globalAlpha=hm?1:fade(f);
     x.fillStyle=c;
     x.beginPath();
