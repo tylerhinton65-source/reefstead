@@ -155,7 +155,7 @@ function starfish(k,{arms=5,len=.42,wide=.105,tall=.085,curl=.07,fine=false}={})
   k.add(new T.SphereGeometry(.013,7,5),()=>tmp.setScalar(2.4),.05,k.m(.03,tall,.02,0,0,0,1,.6,1),10)
 }
 SP.sea5={sway:0,mk(k){starfish(k)}};
-SP.clam={sway:0,mk(k){for(const s of[-1,1]){const g=new T.SphereGeometry(.5,34,14,0,TAU,0,PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=p.getY(i),a=Math.atan2(x,z),f=1+.09*S(a*8)*(1-y);p.setXYZ(i,x*f,y*.62,z*f*.66)}g.computeVertexNormals();k.add(g,(x,y)=>tmp.setScalar(.6+.35*Math.abs(S(y*34))),0,k.m(0,.26,0,s>0?-1.15:1.15+PI,0,0),8)}k.add(ruf(1,.13,20,{n:4,sh:t=>S(t*PI),f:26,r:.9}),'#38c8e8',.55,k.m(-.5,.36,0,PI/2,0,-PI/2),12);for(let i=0;i<9;i++)k.sp(.018,-.36+i*.09,.4,S(i*2.7)*.05,'#fff7b0',.9,1,1,1,6)}};
+SP.clam={sway:0,mk(k){HAULKIT.clam(k,false)}}; // js/haul.js
 SP.barn={sway:0,mk(k){for(let i=0;i<9;i++){const a=i*2.4,r=Math.sqrt(i/9)*.26,h=.07+hash(i,1)*.07,w=.045+hash(i,2)*.035;k.add(new T.LatheGeometry([[w,-.02],[w*.8,h*.6],[w*.45,h],[w*.32,h*.9],[0,h*.55]].map(p=>V2(...p)),9),(x,y)=>tmp.setScalar(y>h*.8&&Math.abs(x)<w*.2?.3:1),0,k.m(S(a)*r,0,C(a)*r,C(a)*.2,0,-S(a)*.2),8)}}};
 SP.muss={sway:0,mk(k){for(let i=0;i<12;i++){const a=i*2.4,r=Math.sqrt(i/12)*.24;k.add(new T.SphereGeometry(.1,10,7),i%5?'#28334c':'#4b4f7a',0,k.m(S(a)*r,.05,C(a)*r,hash(i,1)*1.2-.6,a*1.7,hash(i,2)-.5,.42,1.05,.6),13)}}};
 SP.shelf={sway:0,mk:k=>MUSHROOMS.shelf(k)};

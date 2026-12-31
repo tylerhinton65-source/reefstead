@@ -5,7 +5,7 @@
    and oases.js). Each one moves a little until nothing is in its way, or is left out. */
 const SEABED=(()=>{
 const RING=8,TAU=Math.PI*2,UP=new T.Vector3(0,1,0),n=new T.Vector3,flat=new T.Quaternion,spin=new T.Quaternion,e=new T.Euler;
-const REACH={sea5:.46,s_pad:.34,s_urchin:.34}; // how far each one reaches from its middle at size 1
+const REACH={sea5:.46,s_pad:.34,s_urchin:.5}; // how far each one reaches from its middle at size 1
 // how far a model reaches sideways close to the ground, at size 1
 const feet=new Map;
 function foot(g){
@@ -190,6 +190,24 @@ function cling({o,g,s,id,turn,f}){
   return null
 }
 
+// what is put on the home reef later, like ore and sea grapes, pushes away the ones that lie there. L: [{x,z,r}]
+function clear(L){
+  const lying=Object.keys(REACH).map(WILDS.kit.geoOf);
+  for(const d of decor){
+    const id=lying.indexOf(d.im.geometry);
+    if(id<0||!d.L[0]?.m)continue;
+    const r=REACH[Object.keys(REACH)[id]];
+    d.L=d.L.filter(o=>!L.some(p=>Math.hypot(p.x-o.x,p.z-o.z)<p.r+r*o.m.getMaxScaleOnAxis()));
+    for(const im of[d.im,d.hi])if(im)im.count=d.L.length;
+    d.L.forEach((o,i)=>{
+      d.im.setMatrixAt(i,o.m);
+      d.im.setColorAt(i,o.c)
+    });
+    d.im.instanceMatrix.needsUpdate=true;
+    if(d.im.instanceColor)d.im.instanceColor.needsUpdate=true
+  }
+}
+
 /* ---- the wide sea ---- */
 // G: what this square is about to grow (kind: [{x,y,z,s,r,rx,rz}]). Starfish and urchins find a free spot or are left out
 function settle(c,G,small){
@@ -232,4 +250,4 @@ function settle(c,G,small){
   for(const kd in G)if(!G[kd].length)delete G[kd]
 }
 WILDS.settle=settle;
-return{foot,reef,open,home,cling,settle,rockTop,REACH}})();
+return{foot,reef,open,home,clear,cling,settle,rockTop,REACH}})();
