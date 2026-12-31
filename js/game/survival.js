@@ -121,7 +121,7 @@ const ores=(()=>{
       for(const k of RK){
         const{N,im,h}=S[k],z=h.geometry.attributes.size;
         N.forEach((o,i)=>{
-          o.on=G.story&&o.hp>0&&!city.b.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<TYPES[b.t].r+1)&&!feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r+.4);
+          o.on=G.story&&o.hp>0&&!buried(o.x,o.z,.5*o.s);
           O.position.set(o.x,o.y-.08,o.z);
           O.rotation.set(0,o.r,0);
           O.scale.setScalar(o.on?o.s*(.55+.15*o.hp):0);
