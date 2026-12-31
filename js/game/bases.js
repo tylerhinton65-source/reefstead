@@ -69,7 +69,7 @@ function mark(id,again){
 function row(q,again){
   const h=q.h,g=h.g,a=SUPPORT.air(h),bat=g.on&&g.make<g.use,r=mk('div','metal small base gauge');
   r.append(mk('h3','',q.n,mk('small','',q.here?'You are here':toFeet(q.d)+' away')),
-    gauge('p','Power',`${g.use}/${g.make} kW`,g.use/Math.max(g.use,g.make,1),!g.on?'low':bat?'bat':''),
+    gauge('p','Power',`${POWER.kw(g.use)}/${POWER.kw(g.make)} kW`,g.use/Math.max(g.use,g.make,1),!g.on?'low':bat?'bat':''),
     gauge('b','Battery',g.full==null?'None':Math.round(g.full*100)+'%',g.full||0,g.full!=null&&bat?g.full<.15?'low':'bat':''),
     gauge('o','Oxygen',Math.floor(a.level*100+.01)+'%',a.level,!a.free&&a.make<a.use&&q.people?'low':''),
     mk('p',q.bad?'bad':'',q.bad||(q.people?`${q.people} ${q.people==1?'person':'people'}`:'Nobody lives here yet')));

@@ -458,7 +458,7 @@ function wave(r,k,clock){
   aim(r,J.R_Forearm,J.R_Hand,-.22-.26*m,.95,.28,k);
   // then turn the palm to the front
   J.R_Hand.updateWorldMatrix(true,true);
-  const at=(n,v)=>v.setFromMatrixPosition(J[n].matrixWorld),along=at('R_Finger2',vA).sub(at('R_Hand',vB)).normalize().clone(),across=at('R_Finger4',vA).sub(at('R_Finger1',vB)).clone();
+  const at=(n,v)=>v.setFromMatrixPosition(J[n].matrixWorld),along=at('R_Finger2',vA).sub(at('R_Hand',vB)).normalize().clone(),across=at('R_Finger1',vA).sub(at('R_Finger4',vB)).clone();
   const palm=across.cross(along).normalize().applyQuaternion(r.back);
   along.applyQuaternion(r.back);
   const a=Math.atan2(vA.crossVectors(palm,vB.set(0,0,1)).dot(along),palm.z)*k;
@@ -466,18 +466,20 @@ function wave(r,k,clock){
   nudge(r,J.R_Hand,qC.setFromAxisAngle(along,a*.55))
 }
 // calm: how friendly the face is when it rests
-function mouth(body,f,lid,open,t,s,calm=0){
+// lips: how far open, and how much of that is wide, spread and round, where a recording says so (js/lips.js)
+function mouth(body,f,lid,open,t,s,calm=0,lips=null){
   const F=body.morphTargetInfluences,kind=Math.sin(t*7.3)*.6+Math.sin(t*11.9)*.4;
   const to=[calm?Math.min(.46,Math.max(0,f.x)*.4+calm):Math.max(0,f.x)*.75,Math.max(0,-f.x)*.9,Math.max(0,f.y)+calm*.35,Math.max(0,f.z),0,open*.5*ss(-.5,.1,kind)*ss(.95,.4,kind),open*.65*ss(.2,.8,kind),open*.6*ss(-.1,-.7,kind)];
+  if(lips)to[5]=lips[1]*.62,to[6]=lips[3]*.8,to[7]=lips[2]*.72,to[0]*=.6;
   to.forEach((v,i)=>F[i]=mix(F[i]||0,v,s));
   F[4]=Math.max(lid,clamp(f.w,0,1)*.55)
 }
 // smile, sad, brows up, brows down, blink, and three shapes of an open mouth
 function features(r,c,dt,clock,ex,ey){
-  const open=FEEL.face(c,dt,clock,false),s=Math.min(1,dt*20);
+  const open=FEEL.face(c,dt,clock,false),lips=c.lips&&c.talk>clock?c.lips():null,s=Math.min(1,dt*20);
   r.blink-=dt;
   if(r.blink<-.16)r.blink=1.4+R()*4;
-  mouth(r.body,r.u.uFeel.value,r.blink<0?Math.sin(clamp(-r.blink/.16,0,1)*PI):0,open,clock+c.i,s);
+  mouth(r.body,r.u.uFeel.value,r.blink<0?Math.sin(clamp(-r.blink/.16,0,1)*PI):0,open,clock+c.i,lips?Math.min(1,dt*28):s,0,lips);
   if((r.dart-=dt)<0){r.dart=.5+R()*2.2;r.to=c.you?[(R()-.5)*.07,(R()-.5)*.05]:[(R()-.5)*.5,(R()-.6)*.18]}
   r.look[0]=mix(r.look[0],clamp(ex+r.to[0],-.45,.45),s);
   r.look[1]=mix(r.look[1],clamp(ey+r.to[1],-.25,.25),s);

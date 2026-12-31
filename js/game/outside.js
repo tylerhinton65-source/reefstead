@@ -186,7 +186,7 @@ function step(){
 /* ---- the card when you click one with the builder ---- */
 const TEXT={radar:'Turns all day, watching nothing in particular.',tvt:'Its red lights blink so whales don\'t bump into it.',bill:'Proudly sponsored.',billt:'Six screens and the latest news.',
   gbed:'Grows by itself.',gpot:'Grows by itself.',lampo:'Comes on at dusk.',lampp:'Comes on at dusk.',flood:'Comes on at dusk. Aim it at a wall.'};
-const text=q=>TEXT[q.t]+(ITEMS[q.t].free?'':POWER.on(q)?` Uses ${POWER.uses(q.t)} kW.`:' It has no power.');
+const text=q=>TEXT[q.t]+(ITEMS[q.t].free?'':POWER.on(q)?` Uses ${POWER.kw(POWER.uses(q.t))} kW.`:' It has no power.');
 function choices(q){
   const d=ITEMS[q.t],n=d.glow&&!d.glow.still?TINT.length:d.scr?ADS.rows:0;
   if(!n)return[];

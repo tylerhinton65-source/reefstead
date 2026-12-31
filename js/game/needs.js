@@ -14,7 +14,8 @@ const TUNE={
   slow:300,         // seconds at empty when you only swim slower
   last:120,         // seconds after that before you black out
   swim:.75,         // swimming speed while a bar is empty
-  pod:.5,           // the pod fills each bar to here, for free
+  pod:.5,           // the pod fills each bar to here, for free. Not with the survival rules: then you woke up with more food than you went to
+                    // bed with (Tyler, Dec 31 2026). There you use the tap and the food locker
   tap:.75,          // and to here if you use the pod's tap or food locker
   patches:26,       // sea grape plants around the home reef
   regrow:300        // seconds before a cut plant is back
@@ -221,7 +222,7 @@ function step(dt){
   if(G.dev){S.food=S.water=1;S.e.food=S.e.water=0;S.lvl.food=S.lvl.water=0}
   else{
     S.t+=dt;
-    if(D.in&&!D.camp)for(const k of KINDS)if(S[k]<TUNE.pod)fill(k,TUNE.pod-S[k]);
+    if(D.in&&!D.camp&&!G.craft)for(const k of KINDS)if(S[k]<TUNE.pod)fill(k,TUNE.pod-S[k]);
     const c=cosy();
     if((!D.in||D.camp)&&S.t>tune('start'))for(const k of KINDS){
       S[k]=Math.max(c?Math.min(S[k],TUNE.floor):0,S[k]-dt/tune(k)*(c?tune('indoors'):1));
@@ -275,7 +276,8 @@ function show(){
 function urgent(){
   for(const k of KINDS)if(S[k]<TUNE.low&&!G.dev){
     if(WARM.urgent())break;
-    return[k=='water'?`You need water. Go to the ${podWord()}, or ${G.craft?'a sink at home':'a water filter with power'}.`:`You need food. Go to the ${podWord()}, eat what you carry, or pick sea grapes.`,S[k]*100]
+    if(D.in&&!D.camp)return[k=='water'?'You need water. Have a drink at the sink':'You need food. Take something from the food locker',S[k]*100];
+    return[k=='water'?`You need water. Go to the ${podWord()}, or ${G.craft?'a sink at home':'a water filter with power'}.`:G.craft?FOOD.count('bread')?'You are hungry. Eat your bread':`You are hungry. ${FOOD.IDS.some(i=>FOOD.count(i)&&!FOOD.RULES[i].raw)?'Eat what you carry, or pick':'Pick'} sea grapes, or eat on your ${podWord()}`:`You need food. Go to the ${podWord()}, eat what you carry, or pick sea grapes.`,S[k]*100]
   }
   return WARM.urgent()
 }

@@ -273,7 +273,7 @@ function lonely(u,o){
 function step(dt,t,sp,narrow){
   dress();
   // the builder takes both hands off the scooter, and can be out indoors too
-  const build=TOOLBAR.out()||TOOLBAR.held=='seeds',own=scooterOut(),busy=beam.m.visible,on=D.on&&!ride&&!D.in&&(!D.dry||build)&&!D.sub;
+  const build=TOOLBAR.out()||TOOLBAR.held=='seeds',own=scooterOut(),busy=beam.m.visible,on=D.on&&!ride&&!D.in&&(!D.dry||build)&&!D.sub&&!NAP.on;
   scoot.visible=on&&own;
   if(scoot.visible){
     // placed here, so it is never drawn before it is in your hands: right on your eyes it looked like a diving mask

@@ -115,7 +115,7 @@ const ABOUT={
 for(const t of LIST){
   const d=ITEMS[t];
   if(!d)continue;
-  d.text=q=>`${ABOUT[t]} People like living near it.${d.free?'':POWER.on(q)?` Uses ${POWER.uses(t)} kW.`:' It has no power.'}`;
+  d.text=q=>`${ABOUT[t]} People like living near it.${d.free?'':POWER.on(q)?` Uses ${POWER.kw(POWER.uses(t))} kW.`:' It has no power.'}`;
   if(d.man)d.fit=g=>fit(g,t);
   // these are big: never on top of you, never through the surface
   d.clear=(x,y,z)=>{

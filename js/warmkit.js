@@ -2,7 +2,7 @@
    Only shapes are here. The rules live in js/game/warm.js. `craft:1` on a piece means: only in games with the new survival rules
    (G.craft), and 0 would mean only in older ones (GEAR.lists in js/game/gear.js). One global: WARMKIT. */
 const WARMKIT=(()=>{
-const T=THREE,PI=Math.PI,S=Math.sin,C=Math.cos;
+const T=THREE,PI=Math.PI,S=Math.sin,C=Math.cos,TAU2=PI*2;
 const {ITEMS}=ROOMS;
 const PEARL='#dfe6e3',INK='#17303b',STEEL='#aebcc0',BRASS='#dd9c48',HOT='#ff9a45',CORAL='#ff7a4d',WHITE='#f6f4ec',LEAF='#4e9a4a',AQUA='#7feee2';
 
@@ -30,6 +30,40 @@ ITEMS.heater={n:'Heater',w:1,d:.5,h:1.05,craft:1,mk(k){
     for(let i=0;i<7;i++)k.bx(.075,.008,.2,-.33+i*.11,.957,0,INK)
   });
   k.lamps.push([...new T.Vector3(0,.55,.3).applyMatrix4(k.o),HOT,1.9])
+}};
+
+/* ---- the large heater: a tall round furnace, for a base that has grown big. Rings of glowing coil behind a curved guard, a brass collar,
+   and two fat pipes that carry the warmth into the floor ---- */
+ITEMS.heatbig={n:'Large heater',w:1.7,d:1,h:2.15,craft:1,mk(k){
+  k.rb(1.66,.1,.96,.04,0,.05,0,INK);
+  k.la([[.44,.1],[.46,.16],[.42,.22],[.42,.5],[.38,.54]],0,0,0,PEARL,0,40,15);
+  k.la([[.38,1.5],[.43,1.54],[.43,1.72],[.37,1.86],[.24,1.96],[.12,2],[0,2]],0,0,0,PEARL,0,40,15);
+  k.la([[.4,.5],[.455,.52],[.455,.575],[.4,.59]],0,0,0,BRASS,0,40,2);
+  k.la([[.4,1.46],[.455,1.475],[.455,1.53],[.4,1.55]],0,0,0,BRASS,0,40,2);
+  // the fire inside: a dark core and seven rings of coil round it
+  k.cy(.2,.2,.92,0,1.02,0,'#7a2410',.55,28);
+  for(let i=0;i<7;i++)k.to(.27,.024,0,.66+i*.12,0,HOT,1,PI/2,0,TAU2,36);
+  for(let i=0;i<4;i++){const a=PI/4+i*PI/2;k.st([S(a)*.27,.56,C(a)*.27],[S(a)*.27,1.48,C(a)*.27],.018,STEEL,8)}
+  // a chimney hat, and the pipes on both sides
+  k.cy(.1,.12,.1,0,2.03,0,BRASS,0,24);
+  k.sp(.05,0,2.1,0,BRASS,1,.7,1,0,14);
+  for(const s of[-1,1]){
+    k.pipe([[s*.36,1.66,0],[s*.52,1.7,0],[s*.66,1.6,0],[s*.68,1.35,0],[s*.68,.12,0]],.085,STEEL);
+    for(const y of[.2,.78,1.36])k.cy(.105,.105,.05,s*.68,y,0,BRASS,0,20)
+  }
+  k.fine(()=>{
+    for(let i=0;i<24;i++){const a=i*PI/12;k.st([S(a)*.415,.58,C(a)*.415],[S(a)*.415,1.47,C(a)*.415],.007,STEEL,5)}
+    k.to(.415,.009,0,1.02,0,STEEL,0,PI/2,0,TAU2,40);
+    // a round gauge on the belly, and a wheel to turn it up
+    k.cy(.085,.085,.03,0,.34,.43,BRASS,0,26,PI/2);
+    k.cy(.07,.07,.01,0,.34,.448,WHITE,0,26,PI/2);
+    k.st([0,.34,.456],[.035,.38,.456],.006,CORAL,6);
+    k.to(.07,.012,.68,.55,.13,CORAL,0,0,0,TAU2,22);
+    for(let i=0;i<3;i++){const a=i*PI*2/3;k.st([.68,.55,.13],[.68+S(a)*.07,.55+C(a)*.07,.13],.008,CORAL,6)}
+    k.st([.68,.55,.06],[.68,.55,.13],.014,STEEL,8);
+    for(let i=0;i<10;i++){const a=i*PI/5;k.bx(.05,.012,.1,S(a)*.3,1.915,C(a)*.3,INK,0,a)}
+  });
+  k.lamps.push([...new T.Vector3(0,1,.55).applyMatrix4(k.o),HOT,2.8])
 }};
 
 /* ---- the first aid station: a white cabinet with a green leaf, a basin and rolls of bandage ---- */
