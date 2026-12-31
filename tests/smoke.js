@@ -711,6 +711,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const e=JSON.parse(JSON.stringify(F.dump()));CRAFT.mode=m;F.load(e);want(G.craft==1&&S.aid==2&&!W.bags.length&&S.h==.6&&GEAR.has('suit1'),'on again, it is '+[G.craft,S.aid,S.h]);return end()`);
   await run('craft warmth',craft+`F.load(O);F.setDev(false);want(G.craft==1&&CRAFT.day==1800,'the mark was not read');const P=ATLANTIS.PLAN.at,C=CARRIER.PLAN.at,L=(x,z)=>+W.level({x,y:F.H(x,z)+3,z}).toFixed(2),v={home:L(20,20),carrier:L(C[0]+30,C[1]),atlantis:L(P[0],P[1])};for(const t of['wreck','galleon','ring','harbor','babylon','outpost','cave']){const b=PLACES.sites.find(b=>b.t==t);if(b)v[t]=L(b.x,b.z)}
     want(v.home==0&&v.outpost==0&&v.galleon==0,'home or the Magpie is cold');want(v.carrier>1&&v.carrier<1.5,'the carrier is '+v.carrier);want(v.atlantis>1.8&&v.ring>1.8&&v.babylon>1.8,'the deep places are not cold');want(v.harbor<=1.35,'the harbor needs the second suit');
+    {const T=()=>W.temp,read=()=>document.querySelector('#me .warmth em').textContent,see=(x,z,t,up)=>{city.time=t;stay(x,z,2,up);return T()};out(20,20);const day=see(20,20,.45),eve=see(20,20,.95),far=see(-200,140,.95),deep=see(P[0]+30,P[1],.45);want(day==80&&eve<day&&far<eve&&deep<73,'water temperatures: '+[day,eve,far,deep]);want(read()==deep+'°F'&&document.querySelector('#me .warmth em.cold'),'the bar says '+read());D.dry=true;W.sense();want(T()==null,'a water temperature indoors');D.dry=false;city.time=.45}
     out(20,20);S.w=1;stay(20,20,4);want(S.w<1&&S.w>.98,'no chill at home by day: '+S.w);S.w=.47;stay(20,20,20);want(S.w==W.TUNE.floor,'the chill at home goes on to '+S.w);S.w=.1;stay(20,20,2);want(S.w>.1,'it stays freezing at home');S.w=1;const n0=S.w;out(C[0]+40,C[1]);stay(C[0]+40,C[1],18);const d1=n0-S.w;want(d1>.08&&d1<.25,'the carrier takes '+d1);want(document.querySelector('#me .warmth').style.display=='','no warmth cell');
     G.res.sand=99;GEAR.S.kelp=12;want(GEAR.make('suit1')&&GEAR.warm()==1&&WEAR.about('body').n=='Wetsuit','no wetsuit: '+WEAR.about('body').n);want(!GEAR.make('suit2'),'the second suit before the carrier');S.w=.5;stay(20,20,6);want(S.w>.52,'cold at home in a wetsuit');S.w=1;S.w=1;stay(C[0]+40,C[1],9);want(S.w>.97&&S.w<1,'the wetsuit takes too much or too little at the carrier: '+S.w);WEAR.turn('body');want(GEAR.warm()==0,'taken off, and still warm');WEAR.turn('body');
     LOOT.made.add('pack-galleon');LOOT.made.add('pack-wreck');{const t=F.G.tree;F.G.tree=t||3;want(/thick wetsuit/.test((TECH.next()||[''])[0]),'nothing says to make the thick wetsuit: '+(TECH.next()||[''])[0]);F.G.tree=t}GEAR.S.kelp=12;want(!GEAR.waits('suit2')&&GEAR.make('suit2')&&GEAR.warm()==2,'the second suit can not be made: '+GEAR.waits('suit2'));GEAR.S.made.delete('suit1');GEAR.S.made.delete('suit2');
@@ -819,7 +820,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const k=document.getElementById('wcard');want(!k.hidden&&/Waypoint 1[\\d,]+ ft to the east/.test(k.textContent),'its card: '+k.textContent);click(.5,.5);want(W.L.length==1&&k.hidden,'the first click beside the card sets another');
     const o=PLACES.sites.find(b=>b.t=='outpost');draw();click(...CHART.where.outpost);draw();const b=W.L[1];want(b&&b.n==TYPES.outpost.name&&b.x==o.x&&W.lead()==b&&!PINS.shows('way:1'),'not named after the landmark, or two guide at once: '+JSON.stringify(W.L));W.pick(null);
     fire('pointerdown',...a.at);const to=spot(-400,500);fire('pointermove',...to);fire('pointerup',...to);fire('click',...to);want(W.L.length==2&&Math.hypot(a.x+400,a.z-500)<20,'dragging does not move it: '+JSON.stringify(a));W.guide(a,true);WILDS.toggle(false);go(.6);
-    want(PINS.list().some(q=>q.id=='way:1')&&/Waypoint 1/.test(document.getElementById('pins').textContent),'no bubble');want(W.spare[0].opacity>.3,'no light');
+    want(PINS.list().some(q=>q.id=='way:1')&&/Waypoint 1/.test(document.getElementById('pins').textContent),'no bubble');want(W.spare[0].opacity>.3,'no light');want(W.back>1.3,'the light shines through what stands between: '+W.back);
     const s=JSON.parse(JSON.stringify(F.dump()));F.load(was);want(W.L.length==(was.wp||[]).length,'waypoints of another game');F.load(s);want(W.L.length==2&&W.lead()==W.L[0]&&W.L[1].n==TYPES.outpost.name,'the save lost them: '+JSON.stringify(s.wp));
     F.podOut();D.on=true;D.in=D.dry=false;D.p.set(W.L[0].x,F.H(W.L[0].x,W.L[0].z)+6,W.L[0].z);go(.5);want(!W.lead()&&W.L.length==2,'still guiding on arrival');W.remove(W.L[0]);want(W.L.length==1&&!PINS.list().some(q=>q.id=='way:1'),'not removed');
     F.load(was);F.setDev(dev);go(.2);return{fail:wrong.join(', ')}`);
@@ -2223,6 +2224,21 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('backup',`const n=SAVES.list().length,f=SAVES.pack();SAVES.restore(f);const again=SAVES.list().length;for(const g of SAVES.list())if(g.k!=SAVES.cur)localStorage.removeItem(g.k);SAVES.restore(f);const back=SAVES.list().length;SAVES.restore('{"x":1}');const bad=SAVES.list().length;return{games:back,fail:again!=n?'a backup made doubles':back!=n||SAVES.pack().length!=f.length?'games did not come back':bad!=n?'a wrong file changed the saves':0}`);
   // the office from the main menu: no game is touched, it can always be left, and the menu is back afterwards
   await run('menu office',`document.getElementById('svClose').click();const n=JSON.stringify(Object.keys(localStorage).sort());document.getElementById('bOffice').click();const a=INTRO.on&&!SAVES.paused(),b=document.getElementById('ofSkip').offsetParent;INTRO.step(.02);document.getElementById('ofSkip').click();return{fail:!a?'did not start':!b?'no way back':INTRO.on||!SAVES.paused()?'the menu did not come back':JSON.stringify(Object.keys(localStorage).sort())!=n?'it made a save':0}`);
+  // the music page over the main menu: it opens, knows every song of the game, and closes again
+  if(!process.argv[4]||new RegExp(process.argv[4]).test('music page')){
+    const wrong=[],tell=(ok,t)=>ok||wrong.push(t);
+    await p.evaluate("document.getElementById('svClose').click();if(!SAVES.paused())SAVES.goHome();document.getElementById('bMusic').click()");
+    const f=await(await p.waitForSelector('iframe[title=Music]')).contentFrame();
+    await f.waitForSelector('li');
+    const lost=await f.evaluate(ids=>ids.filter(id=>!ALL.some(q=>q[0]==id)),await p.evaluate('SOUND.tracks.map(q=>q.id)'));
+    tell(!lost.length,'no recording of '+lost);
+    for(const id of await f.evaluate('ALL.map(q=>q[0])'))tell(fs.existsSync(path.join(ROOT,'music',id+'.m4a')),'no file for '+id);
+    tell(await f.evaluate("vote('leap',1);const t=list();vote('leap',1);/up: Showing off\\n/.test(t)&&!votes.leap"),'the votes are wrong');
+    await f.click('#back');
+    await p.waitForSelector('iframe[title=Music]',{state:'detached',timeout:5000}).catch(()=>wrong.push('it did not close'));
+    console.log(tag,'music page',wrong.join('; ')||'ok');
+    wrong.forEach(t=>bad.push(tag+': music page: '+t))
+  }
   // the aquarium from the main menu: no game is touched, the way round stays clear of stone, keys don't end it but Escape does, and the menu is back
   if(!process.argv[4]||new RegExp(process.argv[4]).test('aquarium')){
     await p.evaluate(`document.getElementById('svClose').click();if(!SAVES.paused())SAVES.goHome();window.AQ={keys:JSON.stringify(Object.entries(localStorage).filter(e=>/^fathom-/.test(e[0])).sort())};document.getElementById('bAqua').click()`);

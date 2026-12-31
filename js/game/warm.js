@@ -11,6 +11,7 @@
    (GEAR.warm, 0 to 2) is subtracted. What is left over is how fast you lose warmth.
      warm: the home reef, the way to the Greedy Magpie, Ember Ridge, the caves.  cool: the tall kelp, the sea round the carrier
      cold: deeper than DEEP, Atlantis, the Hanging Gardens, the Listening Ring
+   WARM.temp       the water temperature by the meter, in °F, or null indoors. It is the same number of steps, written as degrees
    WARM.S          w warmth and h health, both 0 to 1, aid: how many bandages you carry
    WARM.meal(k)    a hot meal: k of the bar at once, and you cool down half as fast for a while after
    WARM.hurt(k,why)   a bump, k of your health. Nothing in older games, dev mode, a sub or indoors. `why` is said if it empties the bar
@@ -57,6 +58,9 @@ const TUNE={
   breakfast:.3
 };
 const DEEP=[84,94],RING=70; // metres: where it gets cold on the way down, and how far round the Listening Ring
+// what the player reads (Tyler, Dec 31 2026: "do we need a water temperature gauge somewhere?"): 80 °F at home by day, 7 less for each step
+// colder. So the first wetsuit is good down to 73 and the second to 66, which their cards say (gear.js)
+const degrees=v=>Math.round(80-7*v);
 const S={w:1,h:1,aid:0,meal:0,rest:0};
 const on=()=>!!G.craft&&G.story;
 const smooth=(a,b,v)=>ss(a,b,v);
@@ -125,18 +129,21 @@ function where(){
   if(D.dry)return warmAt(D.p)?'warm':'room';
   return'sea'
 }
-let at='warm',lvl=0,dark=0,over=0,bare=false,wait=0,lit=0,chill=false,eve=false; // over: how much colder it is than your wetsuit can take
+let at='warm',lvl=0,dark=0,over=0,bare=false,wait=0,lit=0,chill=false,eve=false,temp=null; // over: how much colder it is than your wetsuit can take
 function sense(){
   at=where();
-  lvl=at=='sea'?level(D.p):0;
-  dark=at=='sea'?night(D.p)+(UNDER.deep||BELOW.deep||PAINTED.air?0:WEATHER.cold(byHome(D.p))):0;
+  // from inside a sub you can read the water outside, but it doesn't cool you
+  const wet=at=='sea'||at=='sub',l=wet?level(D.p):0,n=wet?night(D.p)+(UNDER.deep||BELOW.deep||PAINTED.air?0:WEATHER.cold(byHome(D.p))):0;
+  temp=wet?degrees(l+n):null;
+  lvl=at=='sea'?l:0;
+  dark=at=='sea'?n:0;
   over=at=='sea'?Math.max(0,lvl+dark-GEAR.warm()):0;
   if(over<.08)over=0;
   bare=at=='sea'&&!over&&!GEAR.warm()&&!snug(D.p);
   // the heaters went off because the power is gone
-  const L=base.it.filter(q=>isHeat(q.t)),n=L.filter(q=>POWER.on(q)).length;
-  if(on()&&lit>0&&L.length>=lit&&!n&&!G.out)VOICE.say('heatoff');
-  lit=n
+  const L=base.it.filter(q=>isHeat(q.t)),run=L.filter(q=>POWER.on(q)).length;
+  if(on()&&lit>0&&L.length>=lit&&!run&&!G.out)VOICE.say('heatoff');
+  lit=run
 }
 // 0 to 1: how close a running heater is, to hear it
 const heat=()=>base.it.reduce((v,q)=>isHeat(q.t)&&POWER.on(q)?Math.max(v,1-Math.hypot(q.x-cam.position.x,q.y+.5-cam.position.y,q.z-cam.position.z)/8):v,0);
@@ -385,6 +392,8 @@ for(const[k,n]of[['health','Health'],['warmth','Warmth']]){
   e.className=k;
   e.style.display='none'
 }
+// the number, and the water's temperature beside it
+cells.warmth.children[1].innerHTML='<q></q><em></em>';
 $('me').querySelector('.air').after(cells.health,cells.warmth);
 const frost=document.createElement('div'),css=document.createElement('style');
 css.textContent=`#frost{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;
@@ -401,7 +410,7 @@ function show(){
   const set=(k,x,l,note)=>{
     const e=cells[k],[,n,,s]=e.children,c=k+' l'+l;
     if(e.className!=c)e.className=c;
-    text(n,Math.round(x*100)+'%');
+    text(n.querySelector('q')||n,Math.round(x*100)+'%');
     dial(e,x);
     text(s,note)
   };
@@ -409,6 +418,10 @@ function show(){
   set('warmth',S.w,S.w<=0?3:S.w<TUNE.low?2:S.w<.5&&over?1:0,
     at=='sea'?over>1.2?'Very cold here':bare?'A bit chilly':over?dark>lvl?WEATHER.k>.3?'Cold storm':'Cold night':'Cold water':S.w<.99?'Warming up':S.meal?'Warm inside':'Warm':
     at=='room'?'No heater here':S.w<.99?'Warming up':'Nice and warm');
+  const t=cells.warmth.querySelector('em');
+  text(t,temp==null?'':temp+'°F');
+  t.title=temp==null?'':'Water temperature';
+  t.className=over?'cold':'';
   frost.style.opacity=at=='warm'||G.dev?0:clamp((.34-S.w)/.34,0,1).toFixed(2)
 }
 let draw=0;
@@ -465,5 +478,5 @@ function wake(){
   show()
 }
 return{TUNE,S,sense,level,meal,hurt,red,pace,step,bandage,treat,bedtime,sleep,drop,carries,take,marks,urgent,wake,heated,heat,isHeat,goal,shortText,heaterText,nightly,show,dump,load,
-  get on(){return on()},get bags(){return bags},get at(){return at},get over(){return over}}
+  get on(){return on()},get bags(){return bags},get at(){return at},get temp(){return temp},get over(){return over}}
 })();

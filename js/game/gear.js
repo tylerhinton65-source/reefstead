@@ -26,8 +26,8 @@ const LIST=[
   {id:'light',n:'Flashlight',cost:[2,3,4],pic:'glight',up:'lamp',txt:'Comes on by itself at night and in deep water. L turns it off and on.'},
   {id:'reb',craft:0,n:'Rebreather',cost:[6,4,8],kelp:4,pic:'greb',up:'reb',txt:'Your air lasts a fifth longer.',fx:{use:1/1.2}},
   // warm: how cold the water may be before you lose warmth (js/game/warm.js)
-  {id:'suit1',n:'Wetsuit',craft:1,cost:[2,3,2],kelp:8,pic:'gsuit1',warm:1,txt:'Keeps you warm in cool water, like the tall kelp and the wreck in the blue. It helps in the evening near home, but not all night.'},
-  {id:'suit2',n:'Thick wetsuit',craft:1,cost:[8,20,10],kelp:12,pic:'gsuit2',warm:2,txt:'Quilted, with a hood. For the deepest and coldest places, and for swimming at night.'},
+  {id:'suit1',n:'Wetsuit',craft:1,cost:[2,3,2],kelp:8,pic:'gsuit1',warm:1,txt:'Keeps you warm in cool water, like the tall kelp and the wreck in the blue. It helps in the evening near home, but not all night. Good down to 73°F.'},
+  {id:'suit2',n:'Thick wetsuit',craft:1,cost:[8,20,10],kelp:12,pic:'gsuit2',warm:2,txt:'Quilted, with a hood. For the deepest and coldest places, and for swimming at night. Good down to 66°F.'},
   // spare air (js/game/pony.js)
   {id:'pony',n:'Pony tank',craft:1,cost:[5,0,4],pic:'gpony',txt:'A small spare tank for your back: 90 more seconds of air when you need them. It fills up again at home.'},
   {id:'pony2',n:'Second pony tank',craft:1,cost:[9,0,8],pic:'gpony',txt:'Another 90 seconds, for long days in big wrecks.'},
