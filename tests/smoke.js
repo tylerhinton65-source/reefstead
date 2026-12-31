@@ -1798,6 +1798,19 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.podIn();F.podOut();const j=JSON.stringify(F.dump().base.m),o=JSON.parse(JSON.stringify(F.dump()));F.load(o);want(o.dm==2&&JSON.stringify(F.dump().base.m)==j,'not saved the same');
     want(['domeM','domeS','domeL','domeF'].every(MAGPIE.known)&&!['roomS','roomM','roomL','farmdome'].some(MAGPIE.known),'the wrong rooms in a new game');at([['roomS',-6,2,0,y0,0,{}]],0);want(['roomS','roomM','roomL','farmdome','domeM'].every(MAGPIE.known)&&!G.domes&&F.dump().dm==null,'an old game lost its rooms');want(START_STORY.dm==2,'new games start without domes');G.domes=was;
     return{n,fail:wrong.join(', ')}`);
+  // a hatch in the roof of a dome: put in, out and back in, saved, moved and taken out. Ore beside a dome stays, and a piece has an arrow at its front
+  await run('hatch in the roof',`const wrong=[],want=(q,t)=>q||wrong.push(t),B=F.base,E=()=>{const st=window.setTimeout;window.setTimeout=(f,t)=>t<=300?(f(),0):st(f,t);document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE',bubbles:true}));document.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyE',bubbles:true}));for(let i=0;i<20;i++)F.step(1/30);window.setTimeout=st};
+    const o=F.ores.L.find(o=>o.k=='iron'&&Math.hypot(o.x,o.z)>30&&Math.hypot(o.x,o.z)<70),i=Math.round((o.x-5.6)/5),k=Math.round(o.z/5);let y0=-99;for(let x=-9;x<10;x+=2)for(let z=-9;z<10;z+=2)y0=Math.max(y0,F.H(i*5+x,k*5+z));y0+=1;
+    for(const t of['domeS','domeM']){const w=PIECES[t].w,I=t=='domeM'?i-1:i,cx=(I+(w-1)/2)*5,cz=(k+(w-1)/2)*5;
+      F.load({v:1,story:1,ox:1,kit:1,dm:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m:[[t,I,k,0,y0,0,{}]],f:[],it:[],food:0},pw:{v:1}});F.podOut();F.setDev(false);
+      if(t=='domeS'){for(let n=0;n<3;n++)F.step(1/30);const q=F.ores.L.find(q=>q.x==o.x&&q.z==o.z),far=Math.hypot(q.x-cx,q.z-cz);want(q.on||far<3.3,'ore '+far.toFixed(1)+' m from the dome is gone')}
+      want(FIX.sealed().length,t+' has a door already');D.dry=false;D.v.set(0,0,0);D.p.set(cx+4,y0+8,cz+4);D.yaw=Math.PI/4;D.pit=-.75;for(let n=0;n<6;n++)F.step(1/30);
+      F.beginPart('hatch');for(let n=0;n<6;n++)F.step(1/30);want(F.bp&&F.bp.q&&F.bp.q.top&&!F.bp.bad,t+' takes no hatch on top: '+(F.bp&&F.bp.bad));F.placePart();F.cancel();want(LID.has(B.m[0])&&!FIX.sealed().length,t+' got no hatch');
+      F.beginPart('solid');D.p.set(cx,y0+LID.top(B.m[0])+1.2,cz+.6);D.pit=-1.1;D.yaw=0;for(let n=0;n<6;n++)F.step(1/30);want(!F.bp||F.bp.bad,'a wall goes over the hatch');F.cancel();for(let n=0;n<6;n++)F.step(1/30);
+      E();want(D.dry&&canStand(D.p.x,D.p.z,D.feet),t+' no way in');D.p.x=cx;D.p.z=cz+.9;D.yaw=0;D.pit=.9;for(let n=0;n<6;n++)F.step(1/30);E();want(!D.dry&&D.p.y>y0+LID.top(B.m[0]),t+' no way out');
+      const j=JSON.stringify(F.dump().base.m);F.load(JSON.parse(JSON.stringify(F.dump())));want(JSON.stringify(F.dump().base.m)==j&&LID.has(B.m[0]),t+' hatch not saved')}
+    D.dry=true;D.feet=y0;D.p.set(B.m[0].i*5+2.5,y0+1.62,B.m[0].k*5+4);D.yaw=0;D.pit=-.6;F.beginPart('bunk');for(let n=0;n<4;n++)F.step(1/30);const A=F.scene.children.filter(c=>c.visible&&c.renderOrder==6&&c.isMesh),b=F.bp&&F.bp.g;want(A.length==1&&b&&Math.hypot(A[0].position.x-b.position.x-Math.sin(b.rotation.y)*(ITEMS.bunk.d/2+.12),A[0].position.z-b.position.z-Math.cos(b.rotation.y)*(ITEMS.bunk.d/2+.12))<.05,'no arrow in front: '+A.length);
+    F.cancel();F.step(1/30);want(!A[0]||!A[0].visible,'the arrow stays');return{fail:wrong.join(', ')}`);
   // signs: hang one over the door, write on it with real keys, and find it again after moving and loading
   // an old save of a large dome with crops in all its small beds: every bed grows, and none turns into the food crate
   await run('old large dome',`const B=F.base,bad=[],want=(q,t)=>q||bad.push(t),o=(t,r,a,c)=>[t,-25+Math.sin(a)*r,8,15+Math.cos(a)*r,a,c,50,0],it=[],K=LIFEKIT.SMALL;

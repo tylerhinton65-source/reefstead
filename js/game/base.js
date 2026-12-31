@@ -1,5 +1,5 @@
 /* ---------- Your base: rooms on a 5 x 5 grid, 3.6 a storey, dry inside ---------- */
-const {PIECES,WALLS,ITEMS,CROPS,buildModule,hallShape,foundation}=ROOMS,CE=5,LV=3.6,DX=[0,1,0,-1],DZ=[1,0,-1,0],EYE=1.62;
+const {PIECES,WALLS,ITEMS,CROPS,buildModule,hallShape,foundation}=ROOMS,CE=5,LV=3.6,DX=[0,1,0,-1,0],DZ=[1,0,-1,0,0],EYE=1.62;
 const base={m:[],f:[],it:[],food:0};let cm=new Map,fm=new Map,y0s=[],bp=null,tab='city';
 Object.assign(COST,{
   found:[6,0,0],
@@ -142,10 +142,11 @@ const joined=m=>cellsOf(m).flatMap(([i,k])=>[
 const DOME=t=>PIECES[t]?.dome; // farm domes: what is known about their glass, or nothing
 const plain=t=>DOME(t)||SKYP(t)?'pano':'win'; // a wall with nothing saved for it: rooms from before Dec 26 2026 had windows all round
 const HALL=t=>t=='hall'||t=='turn'||t=='bridge';
-const first=t=>t=='domeL'?'solid':DOME(t)||SKYP(t)?'pano':HALL(t)||RAMP(t)?'win':'solid'; // what a new one starts with: solid walls, easy to put things against
+const first=t=>t=='domeL'||t=='domeS'?'solid':DOME(t)||SKYP(t)?'pano':HALL(t)||RAMP(t)?'win':'solid'; // what a new one starts with: solid walls, easy to put things against
 // `todo` marks squares that are taken but have no floor: the upper storey of a station (MONO.fill)
 const at3=(i,k,l,y0)=>{const m=cm.get(key(i,k,l));return m&&!m.todo&&(y0==null||Math.abs(m.y0-y0)<.05)?m:null};
 const edge=(m,i,k,d)=>{
+  if(d==LID.UP)return m.w[i+','+k+','+d]=='hatch'?'hatch':'pano'; // the roof (js/game/lid.js)
   if(portOf(m,i,k,d)==null)return ROUND.across(m,i,k,d)?ROUND.pane(m.w[i+','+k+','+d]):'tube';
   const n=mateOf(m,i,k,d);
   if(n==m)return'open';
@@ -159,12 +160,22 @@ const facesOf=(m,i,k)=>HALL(m.t)?shapeAt(m,i,k).ends:[0,1,2,3];
 const hatchOff=(m,i,k)=>RAMP(m.t)?[1.2,4.1]:HALL(m.t)?shapeAt(m,i,k).k=='hub'?[.3,3.3]:[1.2,4.1]:ROUND.soft(m)?ROUND.hatchAt(m):[1.35,4.1];
 const linkAt=(i,k,l,y0)=>SPOTS.links.find(q=>(q.t=='stairs'||q.t=='ladder')&&q.i==i&&q.k==k&&q.l==l&&Math.abs(q.y0-y0)<.05)||SKY.liftAt(i,k,l,y0);
 const holeSpec=q=>q&&(q.t=='stairs'?{t:'stairs'}:SKY.isLift(q)?{t:'lift',d:q.d}:{t:'ladder',x:DX[q.d]*1.5,z:DZ[q.d]*1.5});
-const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3.4,sq:1,over:DECKS.over(fm.get(i+','+k)),y:m.y0+m.l*LV,h:DOME(m.t)?.high||PIECES[m.t].high||(RAMP(m.t)?8:m.t=='stop'?7:m.t=='grand2'?10:4)}))),...QUAY.feet(),...base.f.map(f=>({x:f.i*CE,z:f.k*CE,r:3.4,sq:1,over:DECKS.over(f),y:f.y0-1,h:.8})),...base.it.filter(q=>q.out).map(q=>({x:q.x,z:q.z,r:Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.62,y:q.y,h:ITEMS[q.t].h}))];
+const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3.4,sq:1,m,over:DECKS.over(fm.get(i+','+k)),y:m.y0+m.l*LV,h:DOME(m.t)?.high||PIECES[m.t].high||(RAMP(m.t)?8:m.t=='stop'?7:m.t=='grand2'?10:4)}))),...QUAY.feet(),...base.f.map(f=>({x:f.i*CE,z:f.k*CE,r:3.4,sq:1,over:DECKS.over(f),y:f.y0-1,h:.8})),...base.it.filter(q=>q.out).map(q=>({x:q.x,z:q.z,r:Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.62,y:q.y,h:ITEMS[q.t].h}))];
 let feetL=[];
 // how far a point is from a room or foundation (squares, not circles, so things can stand close along a wall)
 const offCell=(cx,cz,x,z)=>Math.hypot(Math.max(0,Math.abs(cx-x)-2.6),Math.max(0,Math.abs(cz-z)-2.6));
 // is this point on something you built, or within m of it? Rooms are square, so a circle would leave grass in their corners
 const onFeet=(b,x,z,m)=>b.sq?offCell(b.x,b.z,x,z)<m:Math.hypot(b.x-x,b.z-z)<b.r+m;
+/* Would something r wide on the sea floor be under what you built? With the real outline, so ore beside a dome stays
+   (Tyler, Dec 30 2026: an iron node near a new dome was gone). Rafts float, so nothing is under them but the cable */
+const buried=(x,z,r)=>feetL.some(b=>{
+  if(!b.sq)return Math.hypot(b.x-x,b.z-z)<b.r+r;
+  if(b.m&&ROUND.soft(b.m)){
+    const[X,Z]=SKY.mid(b.m);
+    return Math.hypot(X-x,Z-z)<SKYP(b.m.t).R+r||SKY.lane(b.m,x,z,1.5+r,0)&&Math.max(Math.abs(b.x-x),Math.abs(b.z-z))<2.5+r
+  }
+  return Math.max(Math.abs(b.x-x),Math.abs(b.z-z))<(b.m&&HALL(b.m.t)?1.9:2.5)+r
+})||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<(/^solar/.test(b.t)?.6:TYPES[b.t].r)+r);
 const mPane=new T.ShaderMaterial({
   transparent:true,
   depthWrite:false,
@@ -191,6 +202,7 @@ function specOf(m){
     ...(SKYP(m.t)?SKY.spec(m):{}),
     ...(BRIDGE.is(m)?{run:BRIDGE.run(m)}:{}),
     ...(m.look?{look:m.look}:{}),
+    ...(LID.has(m)?{lid:1}:{}),
     cells:cellsOf(m).map(([i,k])=>{
       const up=at3(i,k,m.l+1,m.y0);
       return{
@@ -519,8 +531,11 @@ function look3(reach){
     const d=ITEMS[q.t],r=reach+1+(d.w||2)+(d.d||2);
     return Math.abs(q.x-p.x)<r&&Math.abs(q.z-p.z)<r
   });
+  const aiming=!!bp&&bp.t=='hatch',lids=LID.near(p,reach,aiming);
   for(let t=.15;t<reach;t+=.05){
     const x=p.x+fw.x*t,y=p.y+fw.y*t,z=p.z+fw.z*t;
+    const lid=lids.length&&LID.hit(lids,x,y,z,aiming);
+    if(lid)return{t,...lid};
     for(const q of L){
       const d=ITEMS[q.t];
       if(d.flat&&t<reach&&!D.dry)continue;
@@ -577,7 +592,25 @@ const quick=f=>{
   setTimeout(()=>{$('fade').style.opacity=0;f();setTimeout(()=>$('fade').style.transition='',300)},170)
 };
 const snack=()=>{if(NEEDS.well()&&!G.snack){G.snack=25;G.air=airMax();say('Well fed: 25 more seconds of air')}};
+// through the hatch in a roof: down to a free spot by the ladder, or up into the water above it
+function lidGo(m){
+  const out=D.dry,v=out?LID.outside(m,new T.Vector3):LID.inside(m,new T.Vector3);
+  if(out&&blocked(v.x,v.y,v.z))return say('Something is blocking this hatch');
+  SOUND.door();
+  quick(()=>{
+    closeCard();
+    D.cruise=false;
+    D.v.set(0,0,0);
+    D.sit=null;
+    D.pit=0;
+    D.p.copy(v);
+    if(out){D.dry=false;snack()}
+    else{G.snack=0;D.dry=true;D.feet=v.y;D.p.y+=EYE}
+    diveUI()
+  })
+}
 function hatchGo(q){
+  if(q.d==LID.UP)return lidGo(q.m);
   const y=sideY(q.m,q.d),hx=q.i*CE,hz=q.k*CE,out=!D.dry,[s,o]=hatchOff(q.m,q.i,q.k);
   if(!out){const X=hx+DX[q.d]*o,Z=hz+DZ[q.d]*o;let Y=Math.max(y+1.5,H(X,Z)+1.1);if(blocked(X,Y,Z))return say('Something is blocking this hatch')}
   SOUND.door();
@@ -766,14 +799,15 @@ function modCard(q){
     return
   }
   const m=MONO.whole(q.m),A=[];
-  if(q.wall&&q.m.t!='plat'&&WALLS[q.e])for(const t in WALLS)if(t!=q.e)A.push([WALLS[t].n,()=>setWall(q,t)]);
+  if(q.top)A.push(['Take out the hatch',()=>setWall(q,'pano')]);
+  else if(q.wall&&q.m.t!='plat'&&WALLS[q.e])for(const t in WALLS)if(t!=q.e)A.push([WALLS[t].n,()=>setWall(q,t)]);
   if(SKY.stacks(m.t))A.push(['Add a floor on top',()=>{closeCard();SKY.raise(m)},'go']);
   if(SKYP(m.t)&&!SKYP(m.t).solo)A.push(['Fill this floor',()=>{closeCard();SKY.themes(m)},'go']);
   if(SKY.stacks(m.t))A.push(['Windows',()=>{closeCard();SKY.windows(m)},'go']);
   if(FURNISH.fits(m)&&!TECH.no('auto'))A.push(['Fill this room',()=>FURNISH.open(m),'go']);
   if(D.dry&&!TECH.no('paint'))A.push(['Walls, floor and light',()=>PAINTS.show(),'go']);
   A.push(['Lower',()=>FIX.raise(m,-1)],['Raise',()=>FIX.raise(m,1)],['Move',()=>FIX.move({m})],['Take apart',()=>dropModule(m),'bad'],['Close',()=>{closeCard();lock()}]);
-  card(PIECES[m.t].n,q.wall&&WALLS[q.e]?'Swap this wall, move this piece with everything in it, or raise and lower the whole base.':'Raise and lower move the whole base.',A)
+  card(PIECES[m.t].n,q.top?'Take out the hatch, move this piece with everything in it, or raise and lower the whole base.':q.wall&&WALLS[q.e]?'Swap this wall, move this piece with everything in it, or raise and lower the whole base.':'Raise and lower move the whole base.',A)
 }
 // the glass of a dome is part of it: there only the hatches cost something
 const freeWall=(m,t)=>ROUND.free(m,t);
@@ -1078,13 +1112,15 @@ function aimPart(){
       b.g.position.set(q.i*CE+DX[q.d]*h,sideY(q.m,q.d),q.k*CE+DZ[q.d]*h);
       b.g.rotation.y=q.d*PI/2;
       b.g.scale.set(h?.62:1.004,1.004,1.004);
+      if(q.top)b.g.visible=t=='hatch';
       if(ROUND.soft(q.m)&&t!='hatch'){
         // on the curve itself
         const[X,Z]=SKY.mid(q.m),a=ROUND.where(q.m,q.i,q.k,q.d),R=SKYP(q.m.t).R,o=R>3?Math.sqrt(R*R-6.25)-2.5:-.4;
         b.g.position.set(X+Math.sin(a)*o,b.g.position.y,Z+Math.cos(a)*o);
         b.g.rotation.y=a
       }
-      if(q.e==t)bad='That wall already has one';
+      if(q.top&&t!='hatch')bad='Windows and walls go on the sides. Only a hatch fits up here';
+      else if(q.e==t)bad=q.top?'This roof already has a hatch':'That wall already has one';
       else if(t=='hatch'&&ROUND.across(q.m,q.i,q.k,q.d))bad=ROUND.NOWAY;
       else if(t=='hatch'&&ROUND.taken(q.m,q.i,q.k,q.d))bad=ROUND.TAKEN
     }else{b.g.visible=false;bad=q&&q.m&&q.m.t=='plat'?'The platform keeps its glass':q&&q.e=='tube'?'Corridor sides are glass. This goes on a room or at the end of a corridor':base.m.length?'Aim at an outside wall':'Build a room first'}
