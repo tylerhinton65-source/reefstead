@@ -21,19 +21,11 @@ function text(t){
 const isDark=t=>t>=DUSK||t<DAWN;
 let el=null,wait=0,was=-1,held=0,left=null;
 const put=(e,v)=>{if(e.textContent!=v)e.textContent=v};
-// the bar has a place for it. Without one it hangs behind the other gauges
-function make(){
-  const e=document.createElement('section');
-  e.id='pClock';
-  e.innerHTML='<b>Time</b><span></span><i><u></u></i><small></small>';
-  e.style.cssText=`--c:#ffd98a;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1.300 4.500v5l3.500 3.500-1.800 1.800L10.700 12.500v-6z'/%3E%3C/svg%3E")`;
-  $('me').append(e);
-  return e
-}
 function step(dt){
   if((wait-=dt)>0)return;
   wait=.5;
-  el=el||$('pClock')||make();
+  el=el||$('pClock');
+  if(!el)return;
   const show=G.story&&D.on;
   if(el.hidden==show)el.hidden=!show;
   if(!show)return;
