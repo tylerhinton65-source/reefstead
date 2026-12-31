@@ -20,10 +20,11 @@ const byRooms=()=>base.m.some(m=>cellsOf(m).some(([i,k])=>Math.hypot(i*CE-D.p.x,
 
 // just inside the nearest hatch, looking into the room
 function inside(){
-  const L=base.m.flatMap(m=>cellsOf(m).flatMap(([i,k])=>[0,1,2,3].filter(d=>edge(m,i,k,d)=='hatch').map(d=>{
-    const s=hatchOff(m,i,k)[0],y=sideY(m,d);
-    return{x:i*CE+DX[d]*s,y,z:k*CE+DZ[d]*s,d}
-  })));
+  const L=base.m.flatMap(LID.hatches).map(({m,i,k,d})=>{
+    if(d==LID.UP)return{...LID.inside(m,new T.Vector3),d:0};
+    const s=hatchOff(m,i,k)[0];
+    return{x:i*CE+DX[d]*s,y:sideY(m,d),z:k*CE+DZ[d]*s,d}
+  });
   const far=q=>Math.hypot(q.x-D.p.x,(q.y+EYE-D.p.y)*2,q.z-D.p.z);
   const q=L.sort((a,b)=>far(a)-far(b)).find(q=>canStand(q.x,q.z,q.y));
   if(!q)return false;

@@ -24,7 +24,7 @@ coincase:'Blue velvet, and a place for each old coin you find in the sea.',
 // tools
 multi:'Cuts iron, sand and copper loose. You have had it from day one.',
 // rooms
-domeS:'One small round room with a glass eye on top. Fills your air tank once it has power and oxygen.',
+domeS:'One small round room with walls all round and a glass eye on top. Windows are free. Fills your air tank once it has power and oxygen.',
 domeM:'A round room with big windows under a glass eye. A good first home.',
 domeL:'A big round room under a glass roof, with walls to put furniture against. Windows can go in any of them.',
 domeF:'A glass farm dome with beds inside. Plant something, let it grow, and pick it.',
@@ -46,7 +46,7 @@ hall:'Joins two rooms. Turns and crossings make themselves where corridors meet.
 turn:'A corridor that bends. R picks which way it goes.',
 ramp:'Climbs one floor along its way, to join rooms at different heights.',
 bridge:'A glass walkway high above the reef, from one tower to another.',
-hatch:'A door to the sea. Every base needs at least one, or nobody gets in.',
+hatch:'A door to the sea. Goes in a wall, or in the roof of a small or medium dome. Every base needs at least one, or nobody gets in.',
 bulkhead:'Goes inside, between two rooms, and keeps a leak on one side. Not a way in: that is the hatch.',
 stairs:'Goes up or down one floor, for rooms built on top of each other.',
 ladder:'Goes up or down one floor and takes almost no space.',

@@ -221,7 +221,9 @@ function carry(m,to,turns){
   Object.assign(m,{i:to.i,k:to.k,l:to.l,y0:to.y0,r:HALL(m.t)||RAMP(m.t)?to.r:to.r%(m.t=='quay'?4:2),w:{}});
   const[w,d]=dims(m.t,m.r),x1=(m.i+(w-1)/2)*CE,z1=(m.k+(d-1)/2)*CE,dy=m.y0+m.l*LV-y0;
   for(const[j,v]of walls){
-    const[i,k,e]=j.split(',').map(Number),[x,z]=spin(i*CE-x0,k*CE-z0);
+    const[i,k,e]=j.split(',').map(Number);
+    if(e==LID.UP){m.w[LID.key(m)]=v;continue}
+    const[x,z]=spin(i*CE-x0,k*CE-z0);
     m.w[Math.round((x+x1)/CE)+','+Math.round((z+z1)/CE)+','+(e+n)%4]=v
   }
   for(const o of items){
@@ -253,14 +255,14 @@ function sealed(){
       const q=Q.pop();
       for(const n of joined(q))if(!seen.has(n)){seen.add(n);Q.push(n);G.push(n)}
     }
-    if(!G.some(q=>cellsOf(q).some(([i,k])=>[0,1,2,3].some(d=>edge(q,i,k,d)=='hatch'))))shut.push(m)
+    if(!G.some(q=>LID.hatches(q).length))shut.push(m)
   }
   return shut
 }
 const HOWDOOR=()=>coarse?'Find the Hatch in your builder and look at the wall where you want the door':'Find the Hatch in your builder and click the wall where you want the door';
 // for the goal line. When only one of several buildings is shut it says which, and where: a door anywhere else doesn't help
 const NODOOR=()=>{
-  const m=sealed()[0],some=base.m.some(m=>cellsOf(m).some(([i,k])=>[0,1,2,3].some(d=>edge(m,i,k,d)=='hatch')));
+  const m=sealed()[0],some=base.m.some(m=>LID.hatches(m).length);
   return some?`Your ${PN(m.t).toLowerCase()} has no door yet${LEAKS.way(m.i*CE,m.k*CE)}. `:'Your base needs a door. '
 };
 /* a room is finished and has no way in. With the builder in hand you get the hatch to place right away */

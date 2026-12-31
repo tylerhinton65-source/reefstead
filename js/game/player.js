@@ -202,10 +202,11 @@ function diveIn(){
 function diveOut(){
   if(D.sub){const p=D.sub.s.p;D.p.copy(p);leaveSub()}
   if(D.dry){
-    const m=[...base.m].map(m=>cellsOf(m).map(([i,k])=>[0,1,2,3].filter(d=>edge(m,i,k,d)=='hatch').map(d=>({m,i,k,d}))).flat()).flat()[0];
+    const m=base.m.flatMap(LID.hatches)[0];
     D.dry=false;
     D.sit=D.climb=null;
-    if(m){D.p.set(m.i*CE+DX[m.d]*4.2,sideY(m.m,m.d)+1.5,m.k*CE+DZ[m.d]*4.2)}
+    if(m&&m.d==LID.UP)LID.outside(m.m,D.p);
+    else if(m){D.p.set(m.i*CE+DX[m.d]*4.2,sideY(m.m,m.d)+1.5,m.k*CE+DZ[m.d]*4.2)}
   }
   unlock();
   G.grab=false;

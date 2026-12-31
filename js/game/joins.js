@@ -45,6 +45,16 @@ function porch(m,i,k,d,e){
   }
   part(made[j],X,m.y0+m.l*LV,Z,a)
 }
+// a hatch in the roof
+function lid(m){
+  const[X,Z]=SKY.mid(m),j='lid'+m.t;
+  if(!made[j]){
+    const K=new Kit;
+    DOMEKIT.lid(K,DOMEKIT.DOMES[m.t]);
+    made[j]=K.geo()
+  }
+  part(made[j],X,m.y0+m.l*LV,Z,0)
+}
 // every side of the piece that would open into a room, a corridor or a tower you have
 function sides(b){
   const q={t:b.t,i:b.i,k:b.k,l:b.l,y0:b.y0,r:b.rr??b.r,w:{}},L=[];
@@ -66,7 +76,8 @@ function show(b){
   if(j!=was){
     was=j;
     g.clear();
-    if(wall)porch(wall.m,wall.i,wall.k,wall.d,t);
+    if(wall&&wall.top)lid(wall.m);
+    else if(wall)porch(wall.m,wall.i,wall.k,wall.d,t);
     for(const p of L){
       part(ringG(),(p.i+DX[p.d]/2)*CE,b.y0+p.l*LV,(p.k+DZ[p.d]/2)*CE,p.d*Math.PI/2,mRing);
       if(ROUND.soft(p.q))porch(p.q,p.i,p.k,p.d,'door');
@@ -75,7 +86,33 @@ function show(b){
   }
   g.visible=!!j
 }
+/* ---- an arrow on the floor in front of a piece that has a front (Tyler, Dec 30 2026) ---- */
+let arrow=null;
+const mArrow=mRing.clone();
+mArrow.color.set(0xffd24a);
+mArrow.depthTest=false; // seen through the piece itself
+function front(g,out,size){
+  if(!arrow){
+    const s=new T.Shape([[-.09,0],[.09,0],[.09,.3],[.27,.3],[0,.62],[-.27,.3],[-.09,.3]].map(p=>new T.Vector2(...p)));
+    arrow=new T.Mesh(new T.ExtrudeGeometry(s,{depth:.03,bevelEnabled:false}).rotateX(Math.PI/2),mArrow);
+    arrow.renderOrder=6;
+    scene.add(arrow)
+  }
+  const a=g.rotation.y;
+  arrow.visible=g.visible;
+  arrow.scale.setScalar(size);
+  arrow.rotation.y=a;
+  // out in the sea it floats over the grass
+  arrow.position.set(g.position.x+Math.sin(a)*out,g.position.y+(D.dry?.08:1.1),g.position.z+Math.cos(a)*out)
+}
+function point(){
+  if(arrow)arrow.visible=false;
+  const I=bp&&ITEMS[bp.t];
+  if(I&&!I.wall&&!I.snap&&!I.gate&&!I.small)front(bp.g,I.d/2+.12,Math.min(3,Math.max(1,I.w/1.8)));
+  else if(bp&&bp.t=='quay')front(bp.g,2.8,2.5);
+  else if(hold&&hold.t!='turbine')front(hold.g,TYPES[hold.t].r*.8+.5,Math.min(5,Math.max(2,TYPES[hold.t].r*.45)))
+}
 const words=b=>b.joins?b.joins>1?`Joins your base in ${b.joins} places. `:'Joins your base. ':'';
-const step=()=>{if(!bp)g.visible=false};
+const step=()=>{if(!bp)g.visible=false;point()};
 return{show,step,words}
 })();

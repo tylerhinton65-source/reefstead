@@ -84,7 +84,7 @@ const grapes=(()=>{
   function draw(){
     const z=halo.geometry.attributes.size;
     L.forEach((o,i)=>{
-      o.free=!city.b.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<TYPES[b.t].r+1)&&!feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r+.4);
+      o.free=!buried(o.x,o.z,.4);
       o.on=o.free&&o.back<=0;
       M.position.set(o.x,o.y,o.z);
       M.rotation.y=o.x;

@@ -379,7 +379,7 @@ function open(m){
   const Q=[m],seen=new Set(Q);
   while(Q.length){
     const q=Q.pop();
-    if(cellsOf(q).some(([i,k])=>[0,1,2,3].some(d=>edge(q,i,k,d)=='hatch')))return true;
+    if(LID.hatches(q).length)return true;
     for(const n of joined(q))if(!seen.has(n)){seen.add(n);Q.push(n)}
   }
   return false
