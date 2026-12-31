@@ -1,0 +1,376 @@
+/* ---------- The big rocks round the start and the stone forest of the Tall Kelp ----------
+   Tyler, Dec 30 2026: the first minutes need "some serious WOW factor", hills, caves, big rocks, coral gardens; and the kelp zone was
+   "very flat". The ground itself keeps its shape, because saved bases stand on it: these are rocks set down on it (shapes in
+   js/crags.js). A base that stands where one would be keeps its place, and that rock stays away (spot.off, see fit).
+   HOME is the list of fixed ones. In the Tall Kelp the pillars come with their 40 m square (dress), like everything else there. */
+const CRAG=(()=>{
+const S=Math.sin,C=Math.cos,TAU=Math.PI*2,{CELL,hs:h0}=WILDS.kit;
+// [shape, x, z, turn, size, how deep in the sand]
+const HOME=[
+  ['arch',27,30,.5,1,.4],['table',48,-13,0,1,.6],['table',57,-19,2,.62,.4],['turtle',-60,43,2.2,1,.5],['cave',2,-67,.35,1.15,.6],
+  ['towers',-91,-28,.4,1.22,.6],['canyon',-44,118,.62,1,.7],['gate',-136,14,1.45,1,.3]
+].map(([id,x,z,r,s,deep])=>{
+  const o=CRAGS.L[id];
+  let y=1e9;
+  for(let i=0;i<13;i++){const w=i?o.r*.55*s:0;y=Math.min(y,H(x+S(i*TAU/12)*w,z+C(i*TAU/12)*w))}
+  return{id,o,x,z,y:Math.max(y,H(x,z)-1.6)-deep,r,s,R:o.r*s,c:C(r),n:S(r),off:false}
+});
+// how far a spot is from the stone of q, in metres
+const memo=new Map; // the pillars of each square of the Tall Kelp
+const far=(q,x,y,z)=>{
+  const dx=(x-q.x)/q.s,dz=(z-q.z)/q.s;
+  return q.o.f(dx*q.c-dz*q.n,(y-q.y)/q.s,dx*q.n+dz*q.c)*q.s
+};
+/* What you build comes first: a rock that a room, a building or a track runs into stays away, with all that grows on it, and is
+   back once nothing stands there any more. A town never has to stop at a rock. fit(true): when a game is loaded, without a word */
+let turned=0; // goes up when one comes or goes
+function taken(q){
+  const hit=(x,z,r,a,b)=>{
+    if(Math.hypot(x-q.x,z-q.z)>q.R+r)return false;
+    for(let y=a;y<=b+.01;y+=Math.min(2.5,Math.max(.8,(b-a)/3)))if(far(q,x,y,z)<r)return true;
+    return false
+  };
+  return feetL.some(b=>hit(b.x,b.z,b.r,b.y,b.y+b.h))||city.b.some(b=>!b.m&&!TYPES[b.t].own&&hit(b.x,b.z,TYPES[b.t].r,b.y,b.y+Math.min(40,TYPES[b.t].h||6)))
+    ||city.l.some(l=>l.pts.some(p=>hit(p.x,p.z,1.5,p.y,p.y+3)))||!!CAMP.b&&hit(CAMP.b.x,CAMP.b.z,4,H(CAMP.b.x,CAMP.b.z),H(CAMP.b.x,CAMP.b.z)+3)
+}
+let hushed=false;
+function fit(loading){
+  let n=0,gone=0;
+  for(const q of[...HOME,...[...memo.values()].flat()]){
+    const off=taken(q);
+    if(off==q.off)continue;
+    q.off=off;
+    n++;
+    gone+=off
+  }
+  if(n)turned++;
+  if(gone&&!loading&&!hushed&&!menuUp)say('The big rock made way for what you built. Take that away and the rock is back');
+  hushed=loading // the plants are tidied once more at the end of loading
+}
+const near=(x,z,more=0)=>HOME.filter(q=>!q.off&&Math.abs(q.x-x)<q.R+more&&Math.abs(q.z-z)<q.R+more&&Math.hypot(q.x-x,q.z-z)<q.R+more);
+/* ---- the models ---- */
+const geo=(m,kind=CLIFFS.ROCK)=>{
+  const g=new T.BufferGeometry,n=m.p.length/3,mk=new Float32Array(n*3);
+  for(let i=0;i<n;i++){mk[i*3+1]=kind;mk[i*3+2]=9}
+  const f=(k,a,z)=>g.setAttribute(k,new T.BufferAttribute(a instanceof Float32Array?a:new Float32Array(a),z));
+  f('position',m.p,3);f('normal',m.n,3);f('color',m.c,3);f('mk',mk,3);f('uv',new Float32Array(n*2),2);
+  g.setIndex(m.i);
+  g.computeBoundingSphere();
+  return g
+};
+const NET=coarse?[1,1.7]:[.55,1.15];
+const nets={},net=id=>nets[id]||=NET.map((s,i)=>CRAGS.mesh(id,!i&&!coarse&&CRAGS.L[id].fine||s*(CRAGS.L[id].r<14?.7:1)));
+/* ---- what grows on them ---- picked from the corners of the model: f(normal up, height, inside) says where */
+const tuft=(()=>{
+  // six blades, each a bent strip of four triangles, seen from both sides
+  const p=[],n=[],c=[],mk=[],ix=[];
+  for(let i=0;i<6;i++){
+    const a=i*2.4,x=S(a)*.16*Math.sqrt(i),z=C(a)*.16*Math.sqrt(i),h=.55+hash(i,4)*.6,l=.14+.22*hash(i,6),o=p.length/3,w=.055;
+    for(const[t,k]of[[0,.7],[.55,1],[1,0]])for(const e of k?[-1,1]:[0]){
+      p.push(x+S(a)*l*t*t+C(a)*w*k*e,h*t-.06,z+C(a)*l*t*t-S(a)*w*k*e);
+      n.push(S(a)*.3,1,C(a)*.3);
+      const v=.5+.6*t;
+      c.push(v,v,v);
+      mk.push(.03,0,3)
+    }
+    ix.push(o,o+1,o+3,o,o+3,o+2,o+2,o+3,o+4)
+  }
+  const g=new T.BufferGeometry;
+  for(const[k,A,q]of[['position',p,3],['normal',n,3],['color',c,3],['mk',mk,3],['uv',new Array(p.length/3*2).fill(0),2]])g.setAttribute(k,new T.Float32BufferAttribute(A,q));
+  g.setIndex(ix);
+  return g
+})();
+const CK=k=>({g:CORALKIT[k].g,hi:coarse?null:CORALKIT[k].hi,mat:CORALKIT[k].mat});
+const WK=(k,mat=mRock)=>{const g=new Kit;(CLIFFS.B[k]||PLACES.species[k]).mk(g,coarse);return{g:weld(g.geo()),hi:null,mat}};
+const TOP=(u,y,i)=>u>.72&&y>3&&!i,WALL=(u,y,i)=>Math.abs(u)<.45&&y>1.5&&!i,IN=(u,y,i)=>i&&u>.55,ROOF=(u,y,i)=>i&&u<-.45;
+const WARM=['#ff7f9f','#ff9d6c','#ffd07a','#ff8a5c'],COOL=['#8f7bf0','#5fc0e6','#b58cff','#58d3b4'],ALL=[...WARM,...COOL],GOLD=['#e8a13c','#d9c25a','#b7c04a','#ff8a4d'];
+// model, how many for each 1000 m2 of stone, size from, to, where, how upright, colours, seen from
+const REEF=[
+  [CK('table'),7,.9,2.1,TOP,.8,['#d9a45f','#e0838a','#7ab6b0','#c79be8'],240],[CK('thicket'),13,.7,1.7,TOP,.6,ALL,200],[CK('rose'),26,.6,1.7,TOP,.4,ALL,170],
+  [CK('tree'),7,.9,1.9,TOP,.9,COOL,190],[CK('pillars'),8,.7,1.5,TOP,.9,WARM,180],[CK('brain'),8,.5,1.2,TOP,.2,['#c98f4e','#7fa65a','#b56a7c','#5fa39a'],170],
+  [CK('fan'),22,.9,2.2,WALL,.35,ALL,170],[WK('cups'),16,.7,1.8,WALL,-1,ALL,150],[WK('shelf'),30,.7,1.9,WALL,-1,[...WARM,'#c79be8','#7fd0c0'],210],
+  [{g:tuft,mat:mFarm},190,.6,1.5,TOP,.8,['#7da84a','#8fb04c','#5f9a4a','#a0b84f'],95],
+  [CK('rose'),40,.5,1.2,IN,.4,COOL,60],[WK('glowg'),46,.9,2.2,IN,.9,['#59f5e0','#7fb0ff','#c58cff','#ffb0e0'],70],[WK('drape'),30,.6,1.3,ROOF,2,['#59f5e0','#8fd0ff','#ffc8f0'],70],[CK('tubes'),14,.5,1.2,IN,.8,WARM,60]
+];
+const KELP=[
+  [CK('fan'),16,.9,2.2,WALL,.35,GOLD,170],[WK('cups'),22,.8,2,WALL,-1,GOLD,160],[CK('rose'),20,.6,1.5,TOP,.4,['#58c79a','#a8d86a','#ff8a5c'],150],
+  [{g:tuft,mat:mFarm},200,.8,2,TOP,.8,['#7da84a','#6f9a3a','#a0a83f'],100]
+];
+const UP=new T.Vector3(0,1,0),no=new T.Vector3,at=new T.Vector3,q1=new T.Quaternion,q2=new T.Quaternion,sc=new T.Vector3;
+// f gets each thing: (which of L, matrix in the space of the shape, colour)
+function grow(id,L,size,f){
+  const m=net(id)[0],o=CRAGS.L[id],n=m.p.length/3,area=m.i.length/3*Math.pow(!coarse&&o.fine||NET[0]*(o.r<14?.7:1),2)*.55*size*size/1000,E=o.hollow;
+  L.forEach(([K,many,a,b,ok,up,cols],k)=>{
+    let left=Math.round(many*area*(coarse?.4:1)*(K.g==tuft?1:o.lush??.4));
+    for(let t=0;t<left*14&&left>0;t++){
+      const v=Math.floor(hash(t*1.7+k*31,n%97+k)*n),i=v*3,x=m.p[i],y=m.p[i+1],z=m.p[i+2],s=a+(b-a)*Math.pow(hash(t,k*7+3),1.7);
+      const inside=!!E&&Math.hypot((x-E[0])/(E[3]+1.5),(y-E[1])/(E[4]+1),(z-E[2])/(E[5]+1.5))<1;
+      no.set(m.n[i],m.n[i+1],m.n[i+2]);
+      if(!ok(no.y,y,inside)||o.free&&!inside&&!o.free(x,y,z))continue;
+      // on a sharp edge its foot would hang in the water
+      const w=.45*s/size;
+      if(o.f(x-no.x*w*.4+no.z*w,y-no.y*w*.4,z-no.z*w*.4-no.x*w)>.12||o.f(x-no.x*w*.4-no.z*w,y-no.y*w*.4,z-no.z*w*.4+no.x*w)>.12)continue;
+      if(up==2)q1.identity();
+      else if(up<0)q1.setFromAxisAngle(UP,Math.atan2(no.x,no.z)); // grows out of a wall
+      else q1.setFromUnitVectors(UP,no.lerp(UP,up).normalize());
+      if(up>=0)q1.multiply(q2.setFromAxisAngle(UP,hash(t,k)*TAU));
+      at.set(x-m.n[i]*.1,y-m.n[i+1]*.1,z-m.n[i+2]*.1);
+      f(k,new T.Matrix4().compose(at,q1,sc.setScalar(s/size)),cols[Math.floor(hash(t+k,5)*cols.length)]);
+      left--
+    }
+  })
+}
+const place=new T.Matrix4;
+for(const q of HOME){
+  const G=net(q.id).map(m=>geo(m,q.o.kind));
+  q.m=G.map(g=>{
+    const m=new T.Mesh(g,mRock);
+    m.position.set(q.x,q.y,q.z);m.rotation.y=q.r;m.scale.setScalar(q.s);
+    m.receiveShadow=m.castShadow=true;
+    scene.add(m);
+    return m
+  });
+  const lists=REEF.map(()=>[]);
+  place.compose(at.set(q.x,q.y,q.z),q1.setFromAxisAngle(UP,q.r),sc.setScalar(q.s));
+  const host={x:q.x,z:q.z,s:3.1,get hid(){return q.off}};
+  if(q.id!='gate'||1)grow(q.id,REEF,q.s,(k,m,c)=>{
+    m.premultiply(place);
+    const e=m.elements;
+    if(q.id=='gate'&&k<9&&hash(e[12],e[14])<.4)return;
+    lists[k].push({host,m,x:e[12],y:e[13],z:e[14],s:1,c:col(c)})
+  });
+  lists.forEach((L,k)=>{
+    if(!L.length)return;
+    const K=REEF[k][0],ims=[K.g,K.hi].filter(Boolean).map(g=>{
+      const im=new T.InstancedMesh(g,K.mat,L.length);
+      L.forEach((o,i)=>{im.setMatrixAt(i,o.m);im.setColorAt(i,o.c)});
+      im.computeBoundingSphere();
+      im.receiveShadow=true;
+      scene.add(im);
+      return im
+    });
+    if(ims[1]){ims[1].instanceMatrix=ims[0].instanceMatrix;ims[1].instanceColor=ims[0].instanceColor;ims[1].visible=false}
+    ims[0].castShadow=k<2;
+    decor.push({im:ims[0],L,see:REEF[k][7],hi:ims[1]||null})
+  })
+}
+// single plants and stones that were here before and now would stand in the rock
+for(const d of decor)for(const p of d.L){
+  if(p.host||p.hid)continue;
+  const q=near(p.x,p.z).find(q=>far(q,p.x,H(p.x,p.z)+.5,p.z)<(d.rock?p.s*.8:.35)||d.im.material==mKelp&&far(q,p.x,H(p.x,p.z)+9*q.s,p.z)<4);
+  if(q)Object.defineProperty(p,'hid',{get:()=>!q.off})
+}
+// no grass in the rock, nor in its caves
+{
+  const was=PLACES.bare,memo=new Map;
+  let turf=0;
+  PLACES.bare=(x,z)=>{
+    const L=near(x,z);
+    if(!L.length)return was(x,z);
+    if(turf!=turned){memo.clear();turf=turned}
+    const k=Math.round(x*2)*4096+Math.round(z*2);
+    let v=memo.get(k);
+    if(v==null){
+      v=1;
+      for(const q of L){
+        const y=H(x,z),E=q.o.hollow,dx=x-q.x,dz=z-q.z,X=(dx*q.c-dz*q.n)/q.s,Z=(dx*q.n+dz*q.c)/q.s;
+        v*=ss(.2,1.6,far(q,x,y+.4,z));
+        if(E)v*=ss(1,1.25,Math.hypot((X-E[0])/E[3],(Z-E[2])/E[5]))
+      }
+      memo.set(k,v)
+    }
+    return v*was(x,z)
+  }
+}
+/* ---- the stone forest ---- */
+const WK5=[1,2,3,4,5];
+if(1)for(const i of WK5){
+  const id='k'+i,[a,b]=net(id).map(m=>geo(m));
+  OASES.learn('crag_'+id,b,mRock,a,{})
+}
+const TREES=WK5.map(i=>{const L=[];return()=>{if(!L.length)grow('k'+i,KELP,1.15,(k,m,c)=>L.push([k,m,c]));return L}});
+// the plain fans will do here: there are hundreds of them, and the fine one has six times the triangles
+KELP.forEach(([K],k)=>OASES.learn('crag_g'+k,K.g,K.mat,k&&K.hi||null,{}));
+const hs=(i,j,k)=>h0(i+4100,j+4100,k+31000);
+const isKelp=(x,z)=>WILDS.regionAt(x,z)?.id=='kelp';
+const plot=WILDS.plot;
+// the pillars of square i,j
+function forest(i,j){
+  const key=i*1000+j;
+  let L=memo.get(key);
+  if(L)return L;
+  memo.set(key,L=[]);
+  const cx=(i+.5)*CELL,cz=(j+.5)*CELL;
+  if(Math.hypot(cx,cz)<150||!isKelp(cx,cz))return L;
+  // they stand in groups, with open forest between
+  const thick=noise(i*.45+3,j*.45+8),n=thick>.55?3:thick>.36||Math.hypot(cx,cz)<250?2:thick>.2?1:0;
+  for(let t=0;t<n*4&&L.length<n;t++){
+    const x=(i+.12+.76*hs(i,j,t*5+1))*CELL,z=(j+.12+.76*hs(i,j,t*5+2))*CELL,u=hs(i,j,t*5+3),k=!L.length&&thick>.6&&u<.3?5:L.length?u<.35?3:u<.75?4:2:u<.62?1:2,s=.72+.5*hs(i,j,t*5+4),R=CRAGS.L['k'+k].r*s*.6;
+    if(WILDS.flatAt(x,z)>.05||!EMBERLIFE.clear(x,z,R+3)||plot(x,z,1.3)||L.some(q=>Math.hypot(q.x-x,q.z-z)<R+q.R*.6+3))continue;
+    let y=1e9;
+    for(let a=0;a<8;a++)y=Math.min(y,H(x+S(a*TAU/8)*R*.6,z+C(a*TAU/8)*R*.6));
+    const r=hs(i,j,t*5+5)*TAU;
+    L.push({id:'k'+k,k:k-1,o:CRAGS.L['k'+k],x,z,y:y-.8,r,s,R:CRAGS.L['k'+k].r*s,c:C(r),n:S(r),off:false});
+    L.at(-1).off=taken(L.at(-1))
+  }
+  return L
+}
+const was=WILDS.dress;
+WILDS.dress=c=>{
+  was(c);
+  const L=forest(c.i,c.j);
+  if(!L.length)return;
+  let sd=0;
+  const rn=()=>hs(c.i*7+sd++,c.j*5+3,60),G={},M=new T.Matrix4;
+  for(const q of L){
+    const e={x:q.x,y:q.y,z:q.z,s:q.s,r:q.r,b:q.R*.5,c:'#ffffff',free:1,get hid(){return q.off}}; // free: fit decides, not the plants
+    (G['crag_'+q.id]||=[]).push(e);
+    place.compose(at.set(q.x,q.y,q.z),q1.setFromAxisAngle(UP,q.r),sc.setScalar(q.s));
+    for(const[k,m,col]of TREES[q.k]()){
+      M.multiplyMatrices(place,m).decompose(at,q1,sc);
+      (G['crag_g'+k]||=[]).push({x:at.x,y:at.y,z:at.z,s:sc.x,r:0,q:q1.clone(),b:.3,c:col,free:1,get hid(){return q.off}})
+    }
+  }
+  OASES.plant(c,G,rn)
+};
+// kelp, stones and corals of the square keep off the pillars
+WILDS.plot=(x,z,reach)=>{
+  if(x*x+z*z>140*140)for(let i=Math.floor(x/CELL-.4);i<=Math.floor(x/CELL+.4);i++)for(let j=Math.floor(z/CELL-.4);j<=Math.floor(z/CELL+.4);j++)
+    for(const q of forest(i,j))if(Math.hypot(q.x-x,q.z-z)<q.R&&far(q,x,H(x,z)+1,z)<.5)return q;
+  return plot(x,z,reach)
+};
+// thick kelp crowds round the foot of every pillar, and more of it in clumps between them
+const settled=WILDS.settle,GREEN=['#8c9e3d','#a3a83f','#6f8f3f'];
+WILDS.settle=(c,G,small)=>{
+  settled(c,G,small);
+  // small is false for the big plants of the square, and not given for gardens (oases.js)
+  if(small!==false||!isKelp(c.x,c.z)||Math.hypot(c.x,c.z)<150)return;
+  const L=forest(c.i,c.j),K=G.gkelp||=[];
+  let sd=0;
+  const rn=()=>hs(c.i*5+sd++,c.j*7+9,71);
+  const put=(x,z)=>{
+    const y=H(x,z),s=.85+.75*rn(),r=rn()*TAU,k=GREEN[Math.floor(rn()*3)];
+    if(Math.hypot(H(x+.8,z)-y,H(x,z+.8)-y)>1||WILDS.plot(x,z)||(WILDS.flatAt(x,z)||0)>.25)return;
+    if(L.some(q=>far(q,x,y+1,z)<.7||far(q,x,y+12*s,z)<.4)||K.some(o=>Math.hypot(o.x-x,o.z-z)<1.1))return;
+    K.push({x,y:y-.05,z,s,r,c:k,b:s*.4,rx:(rn()-.5)*.16,rz:(rn()-.5)*.16})
+  };
+  const few=coarse?.4:1;
+  for(const q of L)for(let t=0;t<16*few;t++){
+    const a=rn()*TAU,d=q.R*(.45+.75*rn());
+    put(q.x+S(a)*d,q.z+C(a)*d)
+  }
+  for(let g=0;g<3;g++){
+    const x=c.x+(rn()-.5)*CELL*.8,z=c.z+(rn()-.5)*CELL*.8;
+    for(let t=0;t<7*few;t++)put(x+(rn()-.5)*9,z+(rn()-.5)*9)
+  }
+  if(!K.length)delete G.gkelp
+};
+// no ore under a pillar
+WILDS.stony=(x,z)=>all(x,z,2).some(q=>far(q,x,H(x,z)+.4,z)<1.2);
+// some of the schools of the home reef live round them
+['towers','turtle','cave','canyon'].forEach((id,i)=>{
+  const q=HOME.find(q=>q.id==id),s=schools[i*2+1];
+  s.cx=q.x;s.cz=q.z;s.R=q.R+5;s.y=q.y+[24,15,20,15][i]
+});
+// sunlight falling through the holes in a roof: soft shafts, only drawn from close by
+const RAYS={cave:[[1.5,1.5,2.7],[-6.4,-3.4,1.6],[6.6,-5,1.3]],turtle:[[0,-2,2],[6.8,-4.7,1.6],[-6.8,-10.1,1.6]]};
+const mRay=new T.MeshBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false});
+for(const q of HOME){
+  if(!RAYS[q.id])continue;
+  const p=[],c=[],ix=[],N=20,top=q.id=='cave'?15:12;
+  for(const[a,b,r]of RAYS[q.id])for(let n=0;n<(coarse?5:11);n++){
+    const k=1-n/(coarse?5.5:12),v=coarse?.03:.0135;
+    const o=p.length/3;
+    for(const[t,l]of[[1,0],[.72,1],[.3,.75],[.04,.35]])for(let i=0;i<=N;i++){
+      const w=i/N*TAU,R=r*k*(1.25-.35*t),y=t*top;
+      p.push(a+S(w)*R+(1-t)*2.2,y,b+C(w)*R+(1-t)*1.2);
+      const e=l*v;
+      c.push(e*.75,e*1.05,e)
+    }
+    for(let j=0;j<3;j++)for(let i=0;i<N;i++){const e=o+j*(N+1)+i;ix.push(e,e+1,e+N+1,e+1,e+N+2,e+N+1)}
+    // the bright pool where it lands
+    const m=p.length/3;
+    p.push(a+2.2,.75,b+1.2);c.push(.05*k,.065*k,.055*k);
+    for(let i=0;i<=N;i++){const w=i/N*TAU,R=r*k*1.5;p.push(a+2.2+S(w)*R,.75,b+1.2+C(w)*R);c.push(0,0,0);if(i)ix.push(m,m+i,m+i+1)}
+  }
+  const g=new T.BufferGeometry;
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);
+  q.ray=new T.Mesh(g,mRay);
+  q.ray.position.set(q.x,q.y,q.z);q.ray.rotation.y=q.r;q.ray.scale.setScalar(q.s);q.ray.renderOrder=3;
+  scene.add(q.ray)
+}
+// what you gather on the home reef lay here before the rocks: it moves to the nearest free sand
+const out=(o,m)=>{
+  const free=(x,z)=>near(x,z,m).every(q=>far(q,x,H(x,z)+.4,z)>m&&far(q,x,H(x,z)+3,z)>.4);
+  if(free(o.x,o.z))return false;
+  for(let r=1;r<40;r+=1)for(let i=0;i<16;i++){
+    const x=o.x+S(i*TAU/16+r)*r,z=o.z+C(i*TAU/16+r)*r,y=H(x,z);
+    if(!free(x,z)||Math.abs(H(x+1,z)-y)+Math.abs(H(x,z+1)-y)>1.3||ores.L.some(e=>e!=o&&Math.hypot(e.x-x,e.z-z)<3)||DEPOSITS.at(x,z,2))continue;
+    o.x=x;o.z=z;o.y=y;
+    return true
+  }
+  return false
+};
+{
+  let n=0;
+  for(const o of ores.L)if(!o.wild&&out(o,1.3))n++;
+  if(n)for(const k of RK){
+    const{N,h}=ores.S[k],p=h.geometry.attributes.position;
+    N.forEach((o,i)=>p.setXYZ(i,o.x,o.y+.7*o.s,o.z));
+    p.needsUpdate=true
+  }
+}
+/* ---- solid ---- */
+const all=(x,z,more=0)=>{
+  const L=near(x,z,more);
+  if(x*x+z*z>140*140)for(let i=Math.floor((x-22)/CELL);i<=Math.floor((x+22)/CELL);i++)for(let j=Math.floor((z-22)/CELL);j<=Math.floor((z+22)/CELL);j++)
+    for(const q of forest(i,j))if(!q.off&&Math.hypot(q.x-x,q.z-z)<q.R+more)L.push(q);
+  return L
+};
+const solid=(x,y,z)=>all(x,z).some(q=>far(q,x,y,z)<0);
+function push(p,w=.62){
+  for(const q of all(p.x,p.z,1)){
+    const d=far(q,p.x,p.y,p.z);
+    if(d>w)continue;
+    const e=.12,a=far(q,p.x+e,p.y,p.z)-far(q,p.x-e,p.y,p.z),b=far(q,p.x,p.y+e,p.z)-far(q,p.x,p.y-e,p.z),c=far(q,p.x,p.y,p.z+e)-far(q,p.x,p.y,p.z-e),l=Math.hypot(a,b,c)||1,k=Math.min(.5,w-d)/l;
+    p.x+=a*k;p.y+=b*k;p.z+=c*k
+  }
+}
+function step(){
+  const c=cam.position;
+  for(const q of HOME){
+    const d=Math.hypot(q.x-c.x,q.z-c.z)-q.R,fine=d<[46,38,22,10,0][level];
+    q.m[0].visible=!q.off&&fine;
+    q.m[1].visible=!q.off&&!fine&&d<250;
+    if(q.ray)q.ray.visible=!q.off&&d<12&&day>.1
+  }
+}
+/* ---- for whatever is built or finds its way between them ---- */
+// each shape as columns of STEP metres: [x, z, lowest stone, highest stone]
+const STEP=5,cols={},stand=id=>cols[id]||=(()=>{
+  const o=CRAGS.L[id],[a,b]=o.box,L=[];
+  for(let x=a[0]+STEP/2;x<b[0];x+=STEP)for(let z=a[2]+STEP/2;z<b[2];z+=STEP){
+    let lo=99,hi=-99;
+    for(let y=.5;y<b[1];y+=1.5)if(o.f(x,y,z)<STEP*.45){lo=Math.min(lo,y);hi=y}
+    if(hi>-99)L.push([x,z,lo-1.5,hi+1.5])
+  }
+  return L
+})();
+// the same out in the sea, for one rock
+const posts=q=>q.posts||=stand(q.id).map(([x,z,a,b])=>[q.x+(x*q.c+z*q.n)*q.s,q.z+(z*q.c-x*q.n)*q.s,STEP*.6*q.s,q.y+a*q.s,q.y+b*q.s]);
+// how high the stone reaches within w metres of here
+const top=(x,z,w=0)=>{
+  let y=-999;
+  for(const q of all(x,z,w))for(const p of posts(q))if(Math.hypot(p[0]-x,p[1]-z)<p[2]+w)y=Math.max(y,p[4]);
+  return y
+};
+// room for a monorail track, which runs well above the sand
+let blind=false; // no other way round: the track goes first, and fit takes the rock away
+const lane=(x,z)=>{
+  if(blind)return true;
+  const L=all(x,z,3),g=L.length?H(x,z):0;
+  return!L.some(q=>[2,6,10,14].some(h=>far(q,x,g+h,z)<3))
+};
+const through=f=>{blind=true;try{return f()}finally{blind=false}};
+return{spare:[mRay],HOME,solid,push,step,forest,far,fit,posts,top,lane,through,all,get blind(){return blind}}
+})();

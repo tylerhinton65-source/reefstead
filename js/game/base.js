@@ -1382,7 +1382,7 @@ function placePart(){
     }
   }
   else{
-    const from=b.from,q={t,x:b.x,y:b.y,z:b.z,r:b.a,out:ITEMS[t].out&&!D.dry?ITEMS[t].sea?b.top:1:0,crop:from?from.crop:0,age:from?from.age:0,s:from?from.s:undefined,old:from?from.old:0};
+    const from=b.from,q={t,x:b.x,y:b.y,z:b.z,r:b.a,out:ITEMS[t].out&&!D.dry?ITEMS[t].sea?b.top:1:0,crop:from?from.crop:0,age:from?from.age:POWER.charged(t),s:from?from.s:undefined,old:from?from.old:0};
     if(ITEMS[t].snap)Object.assign(q,{link:1,i:b.i,k:b.k,l:b.l,y0:b.y0,d:b.d});
     if(from&&from.name)q.name=from.name;
     if(from){from.g.visible=true;dropItem(from);b.from=null}else pay(t,1);
