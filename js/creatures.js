@@ -263,7 +263,7 @@ function shark(kind,hi){
   const skin=(u,v,x,y,z)=>{
     const m=nz(z*3.4+60,y*6+x*4+12),f=nz(z*18+8,y*20+x*14+44),h=y+.05*(m-.5)+.016*(f-.5),c=TOP.clone().lerp(SIDE,sst(.22,-.02,h));
     c.multiplyScalar(.92+.16*f);
-    c.lerp(BELLY,sst(-.03,-.085,h-.05*sst(.5,-.6,z)));
+    c.lerp(BELLY,sst(-.03,-.085,h-(flash?-.03:.05)*sst(.5,-.6,z)));
     if(G)for(const[a,b,w]of SCARS)if(x>0)c.lerp(SCAR,streak(y,z,a,b,w)*.6);
     if(flash&&flash(x,y,z)>0)c.lerp(BELLY,.9);
     return c
