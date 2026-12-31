@@ -552,7 +552,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     want(said.filter(n=>n=='goalair').length>=1,'no word about oxygen for everyone');const quiet=X.STEPS.map(s=>s.id).filter(k=>!['deck','bench','inside','move','air','signal','relic','jobs','power','bath','eat','more','mine2','back','tower','town','carrier','roomy','pony','heat','tide','sink','sleep','plots2','trap','aid','suit1'].includes(k)&&!LINES['goal'+k]);want(!quiet.length,'PAM has nothing to say about '+quiet);want(LINES.goaloxygen&&LINES.goalopen,'two lines are missing');VOICE.say=S0;
     // a game from before keeps its people, tank and builder, and nothing is locked
     F.load({...a,dm:undefined,fh:undefined,gr:undefined,gd:undefined,air:undefined,inv:undefined});go(.3);F.tick();want(!X.at&&/room/i.test(line())&&!document.querySelector('#goal.guide'),'an older save is pushed through it');want(GEAR.open&&GEAR.has('builder')&&INV.at('build')==2&&F.G.air>=290&&!TECH.no('mine')&&!TECH.no('pad'),'an older save lost something');
-    F.setDev(true);SAVES.fresh(START_STORY);at('crate','dev mode');want(GEAR.open&&GEAR.has('builder')&&INV.at('build')<0&&INV.at('scoot')<0,'dev mode puts tools on the bar: '+INV.slots);TOOLBAR.crate();F.podOut();at('cut','dev mode in the water');want(!GEAR.waits('builder')&&!GEAR.has('tank')&&GEAR.make('tank')&&LOOT.n.air==60,'the bigger tank does nothing in dev mode');want(document.querySelector('#goal.guide'),'no goals in dev mode');F.setDev(false);SAVES.fresh(START_STORY);go(.3);CRAFT.mode=MODE;return{air:F.G.air,fail:wrong.join(', ')}`);
+    F.setDev(true);SAVES.fresh(START_STORY);at('crate','dev mode');want(GEAR.open&&GEAR.has('builder')&&INV.at('build')<0,'dev mode puts the builder on the bar: '+INV.slots);go(.3);want(INV.at('scoot')>=0&&TOOLBAR.held!='scoot','no scooter on the bar in dev mode: '+INV.slots);{const d=JSON.parse(JSON.stringify(F.dump()));d.inv.q=d.inv.q.map(k=>k=='scoot'?null:k);F.load(d);go(.3);want(INV.at('scoot')>=0,'dev mode does not give the scooter back');F.setDev(false);go(.3);want(INV.at('scoot')<0,'a lent scooter stays after dev mode');F.setDev(true);go(.3);want(INV.at('scoot')>=0,'no scooter when dev mode goes on')}SAVES.fresh(START_STORY);TOOLBAR.crate();F.podOut();at('cut','dev mode in the water');want(!GEAR.waits('builder')&&!GEAR.has('tank')&&GEAR.make('tank')&&LOOT.n.air==60,'the bigger tank does nothing in dev mode');want(document.querySelector('#goal.guide'),'no goals in dev mode');F.setDev(false);SAVES.fresh(START_STORY);go(.3);CRAFT.mode=MODE;return{air:F.G.air,fail:wrong.join(', ')}`);
   // the same with the survival rules: sun only, warmth, water from outside, a wetsuit in place of the bigger tank, and to bed in the first night
   await run('first goals, survival rules',boat+`const X=GUIDE,line=()=>document.getElementById('goalT').textContent,tip=()=>document.getElementById('goalS').textContent,G=F.G;
     F.setDev(false);SAVES.fresh(START_STORY);TOOLBAR.crate();want(FOOD.count('bread')==2,'no bread in the crate');for(const k of RK)GUIDE.note('cut',10,k);GEAR.make('builder');F.podOut();go(.3);const a=JSON.parse(JSON.stringify(F.dump())),h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(-27.5,12.5)+.6;delete a.fd;
@@ -2224,6 +2224,21 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('backup',`const n=SAVES.list().length,f=SAVES.pack();SAVES.restore(f);const again=SAVES.list().length;for(const g of SAVES.list())if(g.k!=SAVES.cur)localStorage.removeItem(g.k);SAVES.restore(f);const back=SAVES.list().length;SAVES.restore('{"x":1}');const bad=SAVES.list().length;return{games:back,fail:again!=n?'a backup made doubles':back!=n||SAVES.pack().length!=f.length?'games did not come back':bad!=n?'a wrong file changed the saves':0}`);
   // the office from the main menu: no game is touched, it can always be left, and the menu is back afterwards
   await run('menu office',`document.getElementById('svClose').click();const n=JSON.stringify(Object.keys(localStorage).sort());document.getElementById('bOffice').click();const a=INTRO.on&&!SAVES.paused(),b=document.getElementById('ofSkip').offsetParent;INTRO.step(.02);document.getElementById('ofSkip').click();return{fail:!a?'did not start':!b?'no way back':INTRO.on||!SAVES.paused()?'the menu did not come back':JSON.stringify(Object.keys(localStorage).sort())!=n?'it made a save':0}`);
+  // the music page over the main menu: it opens, knows every song of the game, and closes again
+  if(!process.argv[4]||new RegExp(process.argv[4]).test('music page')){
+    const wrong=[],tell=(ok,t)=>ok||wrong.push(t);
+    await p.evaluate("document.getElementById('svClose').click();if(!SAVES.paused())SAVES.goHome();document.getElementById('bMusic').click()");
+    const f=await(await p.waitForSelector('iframe[title=Music]')).contentFrame();
+    await f.waitForSelector('li');
+    const lost=await f.evaluate(ids=>ids.filter(id=>!ALL.some(q=>q[0]==id)),await p.evaluate('SOUND.tracks.map(q=>q.id)'));
+    tell(!lost.length,'no recording of '+lost);
+    for(const id of await f.evaluate('ALL.map(q=>q[0])'))tell(fs.existsSync(path.join(ROOT,'music',id+'.m4a')),'no file for '+id);
+    tell(await f.evaluate("vote('leap',1);const t=list();vote('leap',1);/up: Showing off\\n/.test(t)&&!votes.leap"),'the votes are wrong');
+    await f.click('#back');
+    await p.waitForSelector('iframe[title=Music]',{state:'detached',timeout:5000}).catch(()=>wrong.push('it did not close'));
+    console.log(tag,'music page',wrong.join('; ')||'ok');
+    wrong.forEach(t=>bad.push(tag+': music page: '+t))
+  }
   // the aquarium from the main menu: no game is touched, the way round stays clear of stone, keys don't end it but Escape does, and the menu is back
   if(!process.argv[4]||new RegExp(process.argv[4]).test('aquarium')){
     await p.evaluate(`document.getElementById('svClose').click();if(!SAVES.paused())SAVES.goHome();window.AQ={keys:JSON.stringify(Object.entries(localStorage).filter(e=>/^fathom-/.test(e[0])).sort())};document.getElementById('bAqua').click()`);

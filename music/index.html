@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Music</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#04212c">
+<link rel="icon" href="../icon/reefstead.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon/reefstead.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700&display=swap">
+<!-- A light page to listen to the songs and vote on them, without loading the game. It also opens from the main menu (js/game/listen.js).
+     How to add a song, and how to take it all away again: docs/systems.md, The music page -->
+<style>
+:root{color-scheme:dark;--ink:#eefaf8;--soft:#a9d0d2;--lit:#5ff0dc;--gold:#f2cf86;--coral:#ff9b7d;--line:#8ff5e426}
+*{box-sizing:border-box}
+html{background:#04212c}
+body{margin:0;min-height:100dvh;color:var(--ink);font:500 16px/1.35 Saira,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#03182c99,#03182cd9 45%,#03182cf2),url(../art/load-manta-small.webp) 50% 30%/cover}
+main{width:min(680px,100%);margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(190px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:16px}
+header img{width:min(190px,44vw);height:auto}
+header a{margin-left:auto}
+h1{font-size:30px;line-height:1.1;margin:20px 0 4px}
+h2{font-size:17px;margin:26px 0 8px;color:var(--gold);font-weight:600}
+p{margin:0;color:var(--soft)}
+button,.pill{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+.pill{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:22px;font-weight:600;text-decoration:none;background:linear-gradient(#1c6f8c66,#052a42d9);box-shadow:inset 0 0 0 1.5px #6ff2e480}
+.pill.gold{color:#3a2206;background:linear-gradient(#fff3cc,#ffd98a 45%,#f7b956 60%,#ffd58a);box-shadow:inset 0 0 0 1.5px #fff6dc}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+svg{width:24px;height:24px;fill:currentColor;display:block;pointer-events:none}
+ul{list-style:none;margin:0;padding:0;border-radius:16px;overflow:hidden;background:#06283dcc;box-shadow:inset 0 0 0 1px var(--line)}
+li{display:flex;align-items:center;padding-right:8px}
+li+li{border-top:1px solid var(--line)}
+li.now{background:#0f7f7859}
+.song{flex:1;min-width:0;min-height:62px;padding:8px 8px 8px 16px;text-align:left}
+.song b{display:block;font-weight:600;font-size:17px;line-height:1.25}
+.song span{display:block;color:var(--soft);font-size:14px}
+li.now b{color:var(--lit)}
+.vote{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#8fb6bb}
+.vote.down svg{transform:rotate(180deg)}
+.vote[aria-pressed=true]{color:#04212c;background:var(--lit)}
+.vote.down[aria-pressed=true]{background:var(--coral)}
+#send{margin-top:26px;padding:18px;border-radius:16px;background:#06283dcc;box-shadow:inset 0 0 0 1px var(--line)}
+#send p{margin-bottom:14px}
+#send textarea{display:block;width:100%;height:150px;margin-top:14px;padding:10px;border:0;border-radius:10px;background:#02161e;color:var(--ink);font:inherit;font-size:16px}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#041a24;box-shadow:0 -1px var(--line),0 -14px 40px #000d1480;padding:10px 16px calc(12px + env(safe-area-inset-bottom))}
+#bar>div{width:min(648px,100%);margin:0 auto}
+.line{display:flex;align-items:center;justify-content:center;gap:clamp(6px,3vw,16px)}
+.line p{flex:1;min-width:0;color:var(--ink);display:flex;align-items:baseline;gap:12px}
+.line p b{flex:1;min-width:0}
+.line p b{display:block;font-size:17px;font-weight:600;line-height:1.25}
+.line p span{color:var(--soft);font-size:14px}
+.line p b,.line p span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.ctl{flex:none;width:44px;height:48px;display:grid;place-items:center}
+#play{width:52px;height:52px;margin:0 2px;border-radius:50%;color:#3a2206;background:linear-gradient(#fff3cc,#ffd98a 45%,#f7b956 60%,#ffd58a)}
+#seek{width:100%;height:28px;margin:2px 0 0;accent-color:var(--lit);cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <header><img src="../art/logo.webp" alt="" width="1400" height="631"><a class="pill" id="back" href="../">Open the game</a></header>
+  <h1>Music</h1>
+  <p>Songs play one after another, also with the screen off. Give each one a thumb. Your votes stay on this device.</p>
+  <div id="list"></div>
+  <section id="send">
+    <p id="count" role="status"></p>
+    <button class="pill gold" id="copy">Copy my votes</button>
+    <textarea id="text" aria-label="Your votes" readonly hidden></textarea>
+  </section>
+</main>
+<div id="bar" role="group" aria-label="Player"><div>
+  <div class="line"><p><b id="name">Pick a song</b><span id="time"></span></p></div>
+  <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Place in the song">
+  <div class="line">
+    <button class="vote up" id="up" aria-label="Thumbs up for this song"></button>
+    <button class="ctl" id="prev" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M19 5v14L9 12zM5 5h3v14H5z"/></svg></button>
+    <button class="ctl" id="play"></button>
+    <button class="ctl" id="next" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M5 5v14l10-7zM16 5h3v14h-3z"/></svg></button>
+    <button class="vote down" id="down" aria-label="Thumbs down for this song"></button>
+  </div>
+</div></div>
+<audio id="a" preload="none"></audio>
+<script>
+// [file, name, a few words, seconds]. The files are made by tools/music/render.js
+const LISTS=[
+['New, not in the game yet',[
+  ['theme','Main theme','For the main menu: piano, then an orchestra',109],
+  ['rises','Atlantis rises','For the moment you find it',32],
+  ['storm','Storm and shelter','Rough at first, then warm',76]]],
+['In the game',[
+  ['leap','Showing off','For the sea lions and dolphins',175],
+  ['shirt','Loud shirt','Sunny, for the mahi mahi',156],
+  ['rush','Tuna traffic','Cool and quick, for the tuna',169],
+  ['jelly','Nowhere to be','Floating, slow and dreamy',218],
+  ['bubbles','Crab with a plan','Bouncy and silly',155],
+  ['blue','Bar at the bottom of the sea','Late and jazzy',163],
+  ['waltz','No meetings today','A small piano waltz',164],
+  ['lantern','Slow lantern','Rolling piano for building',163],
+  ['home2','The long way home','Slow, like a hymn',155],
+  ['top','Above water','Belongs to a glowing place far below',157]]],
+['Quiet background music in the game',[
+  ['home','Home reef','Slow and warm, where you start',155],
+  ['sands','Open sands','Wide and calm',158],
+  ['kelp','In the kelp','Green and a little sad',158],
+  ['meadow','Meadow','Soft and bright',158],
+  ['ember','Ember vents','Dark and warm',158],
+  ['deep','The deep','Low and strange',158],
+  ['mesa','Mesa','High and glassy',158]]]];
+const KEY='reefstead-songs',$=id=>document.getElementById(id),a=$('a'),ALL=LISTS.flatMap(l=>l[1]);
+// the Windows app leaves the songs out of its updates (desktop/update.js knows no .m4a), so there they come from the website
+const FROM=location.protocol=='file:'?'https://tylerhinton65-source.github.io/reefstead/music/':'';
+const PLAY='<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',STOP='<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+const THUMB='<svg viewBox="0 0 24 24"><path d="M2 10h4v11H2zM8 21h9.200a2.500 2.500 0 0 0 2.400-1.800l2.200-7.400A2.200 2.200 0 0 0 19.700 9H14l.9-4.600A2 2 0 0 0 13 2l-5 7.600z"/></svg>';
+const clock=s=>(s/60|0)+':'+String(s%60|0).padStart(2,'0');
+let votes={},now=-1,drag=false;
+try{votes=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+
+const rows=[];
+for(const[title,songs]of LISTS){
+  const h=document.createElement('h2'),ul=document.createElement('ul');
+  h.textContent=title;
+  for(const[id,name,words,sec]of songs){
+    const li=document.createElement('li'),b=document.createElement('button'),n=rows.length;
+    b.className='song';
+    b.innerHTML='<b></b><span></span>';
+    b.firstChild.textContent=name;
+    b.lastChild.textContent=`${clock(sec)}  ${words}`;
+    b.onclick=()=>n==now?toggle():start(n);
+    li.append(b);
+    for(const[v,cls,word]of[[1,'up','Thumbs up'],[-1,'down','Thumbs down']]){
+      const t=document.createElement('button');
+      t.className='vote '+cls;
+      t.innerHTML=THUMB;
+      t.setAttribute('aria-label',`${word} for ${name}`);
+      t.onclick=()=>vote(id,v);
+      li.append(t)
+    }
+    rows.push(li);
+    ul.append(li)
+  }
+  $('list').append(h,ul)
+}
+for(const[k,v]of[['up',1],['down',-1]]){
+  $(k).innerHTML=THUMB;
+  $(k).onclick=()=>now>=0&&vote(ALL[now][0],v)
+}
+
+function vote(id,v){
+  if(votes[id]==v)delete votes[id];
+  else votes[id]=v;
+  try{localStorage.setItem(KEY,JSON.stringify(votes))}catch(e){}
+  $('text').hidden=true;
+  $('copy').textContent='Copy my votes';
+  draw()
+}
+function draw(){
+  ALL.forEach(([id],i)=>{
+    const[,up,down]=rows[i].children;
+    up.setAttribute('aria-pressed',votes[id]==1);
+    down.setAttribute('aria-pressed',votes[id]==-1);
+    rows[i].classList.toggle('now',i==now)
+  });
+  const mine=now<0?0:votes[ALL[now][0]];
+  $('up').setAttribute('aria-pressed',mine==1);
+  $('down').setAttribute('aria-pressed',mine==-1);
+  const n=ALL.filter(q=>votes[q[0]]).length;
+  $('count').textContent=n?`You voted on ${n} of ${ALL.length} songs. Copy them and paste them to Claude.`:'When you have voted, copy the list here and paste it to Claude.';
+  $('copy').disabled=!n;
+  $('copy').style.opacity=n?1:.5;
+  $('play').innerHTML=a.paused?PLAY:STOP;
+  $('play').setAttribute('aria-label',a.paused?'Play':'Pause')
+}
+function start(n){
+  now=(n+ALL.length)%ALL.length;
+  const[id,name,,sec]=ALL[now];
+  a.src=`${FROM}${id}.m4a`;
+  $('name').textContent=name;
+  $('time').textContent='Loading';
+  $('seek').value=0;
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:name,artwork:[{src:new URL('../icon/reefstead.png',location).href,sizes:'512x512',type:'image/png'}]});
+  play();
+  draw()
+}
+function play(){
+  a.play().catch(e=>{
+    if(e.name!='AbortError')$('time').textContent=e.name=='NotAllowedError'?'Press play':'This song did not load. Are you online?';
+    draw()
+  })
+}
+const toggle=()=>now<0?start(0):a.paused?a.error?start(now):play():a.pause();
+// back to the beginning first, like every music player
+const back=()=>now<0?start(0):a.currentTime>4?a.currentTime=0:start(now-1);
+$('play').onclick=toggle;
+$('prev').onclick=back;
+$('next').onclick=()=>start(now+1);
+a.onplay=a.onpause=draw;
+a.onended=()=>start(now+1);
+a.ontimeupdate=()=>{
+  if(!a.duration||drag)return;
+  $('seek').value=a.currentTime/a.duration*1000;
+  $('time').textContent=`${clock(a.currentTime)} of ${clock(a.duration)}`
+};
+$('seek').oninput=()=>{drag=true;if(a.duration)$('time').textContent=`${clock($('seek').value/1000*a.duration)} of ${clock(a.duration)}`};
+$('seek').onchange=()=>{drag=false;if(a.duration)a.currentTime=$('seek').value/1000*a.duration};
+if('mediaSession'in navigator)for(const[k,f]of[['play',play],['pause',()=>a.pause()],['previoustrack',back],['nexttrack',()=>start(now+1)]])try{navigator.mediaSession.setActionHandler(k,f)}catch(e){}
+
+function list(){
+  const of=v=>ALL.filter(q=>(votes[q[0]]||0)==v).map(q=>q[1]).join(', ')||'none';
+  return`My music votes\nThumbs up: ${of(1)}\nThumbs down: ${of(-1)}\nNo vote yet: ${of(0)}`
+}
+$('copy').onclick=async()=>{
+  const t=$('text');
+  t.value=list();
+  t.hidden=false;
+  let ok=false;
+  try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){
+    t.select();
+    try{ok=document.execCommand('copy')}catch(e){}
+  }
+  $('copy').textContent=ok?'Copied':'Copy the text below'
+};
+
+// opened from the main menu, it lies over the game
+if(parent!=window){
+  const shut=()=>parent.postMessage('music-shut','*');
+  $('back').textContent='Back to the menu';
+  $('back').onclick=e=>{e.preventDefault();shut()};
+  addEventListener('keydown',e=>{if(e.key=='Escape')shut()})
+}
+draw()
+</script>
+</body>
+</html>
