@@ -277,7 +277,7 @@ function urgent(){
   for(const k of KINDS)if(S[k]<TUNE.low&&!G.dev){
     if(WARM.urgent())break;
     if(D.in&&!D.camp)return[k=='water'?'You need water. Have a drink at the sink':'You need food. Take something from the food locker',S[k]*100];
-    return[k=='water'?`You need water. Go to the ${podWord()}, or ${G.craft?'a sink at home':'a water filter with power'}.`:`You need food. Go to the ${podWord()}, eat what you carry, or pick sea grapes.`,S[k]*100]
+    return[k=='water'?`You need water. Go to the ${podWord()}, or ${G.craft?'a sink at home':'a water filter with power'}.`:G.craft?FOOD.count('bread')?'You are hungry. Eat your bread':`You are hungry. ${FOOD.IDS.some(i=>FOOD.count(i)&&!FOOD.RULES[i].raw)?'Eat what you carry, or pick':'Pick'} sea grapes, or eat on your ${podWord()}`:`You need food. Go to the ${podWord()}, eat what you carry, or pick sea grapes.`,S[k]*100]
   }
   return WARM.urgent()
 }

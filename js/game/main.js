@@ -219,7 +219,7 @@ SURFACE.install({
 });
 const sunAt=a=>ss(.14,.25,a)*(1-ss(.68,.8,a)); // how much daylight at a time of day
 function light(dt){
-  if(jump!=null){let d=((jump-city.time)%1+1)%1;const s=dt*.22;if(d<s||d>1-1e-6){city.time=jump;jump=null}else city.time=(city.time+s)%1}else if(!(G.story&&GUIDE.early))city.time=(city.time+dt/CRAFT.day)%1; // the first morning waits until you dive in
+  if(jump!=null){let d=((jump-city.time)%1+1)%1;const s=dt*.22;if(d<s||d>1-1e-6){city.time=jump;jump=null}else city.time=(city.time+s)%1}else if(!(G.story&&(GUIDE.early||GUIDE.noon)))city.time=(city.time+dt/CRAFT.day)%1; // the first morning waits until you dive in
   const a=city.time;
   day=sunAt(a);
   const dk=Math.max(0,1-Math.abs(a-.72)/.08,1-Math.abs(a-.19)/.07);
@@ -362,6 +362,7 @@ function step(dt){
   movePeople(dt,t);
   if(G.story&&!FILM.on)survive(dt);
   if(!FILM.on)GUIDE.step(dt);
+  FIRSTROCKS.step(dt);
   if(G.story&&!menuUp)GEAR.step(dt);
   city.l.forEach(l=>moveTrain(l,dt));
   SHOVE.step(dt);
