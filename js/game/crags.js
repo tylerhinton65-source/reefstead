@@ -160,9 +160,11 @@ if(1)for(const i of WK5){
   OASES.learn('crag_'+id,b,mRock,a,{})
 }
 const TREES=WK5.map(i=>{const L=[];return()=>{if(!L.length)grow('k'+i,KELP,1.15,(k,m,c)=>L.push([k,m,c]));return L}});
-KELP.forEach(([K],k)=>OASES.learn('crag_g'+k,K.g,K.mat,K.hi||null,{}));
+// the plain fans will do here: there are hundreds of them, and the fine one has six times the triangles
+KELP.forEach(([K],k)=>OASES.learn('crag_g'+k,K.g,K.mat,k&&K.hi||null,{}));
 const memo=new Map,hs=(i,j,k)=>h0(i+4100,j+4100,k+31000);
 const isKelp=(x,z)=>WILDS.regionAt(x,z)?.id=='kelp';
+const plot=WILDS.plot;
 // the pillars of square i,j
 function forest(i,j){
   const key=i*1000+j;
@@ -175,7 +177,7 @@ function forest(i,j){
   const thick=noise(i*.45+3,j*.45+8),n=thick>.55?3:thick>.36||Math.hypot(cx,cz)<250?2:thick>.2?1:0;
   for(let t=0;t<n*4&&L.length<n;t++){
     const x=(i+.12+.76*hs(i,j,t*5+1))*CELL,z=(j+.12+.76*hs(i,j,t*5+2))*CELL,u=hs(i,j,t*5+3),k=!L.length&&thick>.6&&u<.3?5:L.length?u<.35?3:u<.75?4:2:u<.62?1:2,s=.72+.5*hs(i,j,t*5+4),R=CRAGS.L['k'+k].r*s*.6;
-    if(WILDS.flatAt(x,z)>.05||!EMBERLIFE.clear(x,z,R+3)||WILDS.plot(x,z,1.3)||L.some(q=>Math.hypot(q.x-x,q.z-z)<R+q.R*.6+3))continue;
+    if(WILDS.flatAt(x,z)>.05||!EMBERLIFE.clear(x,z,R+3)||plot(x,z,1.3)||L.some(q=>Math.hypot(q.x-x,q.z-z)<R+q.R*.6+3))continue;
     let y=1e9;
     for(let a=0;a<8;a++)y=Math.min(y,H(x+S(a*TAU/8)*R*.6,z+C(a*TAU/8)*R*.6));
     const r=hs(i,j,t*5+5)*TAU;
@@ -202,11 +204,36 @@ WILDS.dress=c=>{
   OASES.plant(c,G,rn)
 };
 // kelp, stones and corals of the square keep off the pillars
-const plot=WILDS.plot;
 WILDS.plot=(x,z,reach)=>{
   if(x*x+z*z>140*140)for(let i=Math.floor(x/CELL-.4);i<=Math.floor(x/CELL+.4);i++)for(let j=Math.floor(z/CELL-.4);j<=Math.floor(z/CELL+.4);j++)
-    for(const q of memo.get(i*1000+j)||[])if(Math.hypot(q.x-x,q.z-z)<q.R&&far(q,x,H(x,z)+1,z)<.5)return q;
+    for(const q of forest(i,j))if(Math.hypot(q.x-x,q.z-z)<q.R&&far(q,x,H(x,z)+1,z)<.5)return q;
   return plot(x,z,reach)
+};
+// thick kelp crowds round the foot of every pillar, and more of it in clumps between them
+const settled=WILDS.settle,GREEN=['#8c9e3d','#a3a83f','#6f8f3f'];
+WILDS.settle=(c,G,small)=>{
+  settled(c,G,small);
+  // small is false for the big plants of the square, and not given for gardens (oases.js)
+  if(small!==false||!isKelp(c.x,c.z)||Math.hypot(c.x,c.z)<150)return;
+  const L=forest(c.i,c.j),K=G.gkelp||=[];
+  let sd=0;
+  const rn=()=>hs(c.i*5+sd++,c.j*7+9,71);
+  const put=(x,z)=>{
+    const y=H(x,z),s=.85+.75*rn(),r=rn()*TAU,k=GREEN[Math.floor(rn()*3)];
+    if(Math.hypot(H(x+.8,z)-y,H(x,z+.8)-y)>1||WILDS.plot(x,z)||(WILDS.flatAt(x,z)||0)>.25)return;
+    if(L.some(q=>far(q,x,y+1,z)<.7||far(q,x,y+12*s,z)<.4)||K.some(o=>Math.hypot(o.x-x,o.z-z)<1.1))return;
+    K.push({x,y:y-.05,z,s,r,c:k,b:s*.4,rx:(rn()-.5)*.16,rz:(rn()-.5)*.16})
+  };
+  const few=coarse?.4:1;
+  for(const q of L)for(let t=0;t<16*few;t++){
+    const a=rn()*TAU,d=q.R*(.45+.75*rn());
+    put(q.x+S(a)*d,q.z+C(a)*d)
+  }
+  for(let g=0;g<3;g++){
+    const x=c.x+(rn()-.5)*CELL*.8,z=c.z+(rn()-.5)*CELL*.8;
+    for(let t=0;t<7*few;t++)put(x+(rn()-.5)*9,z+(rn()-.5)*9)
+  }
+  if(!K.length)delete G.gkelp
 };
 // some of the schools of the home reef live round them
 ['towers','turtle','cave','canyon'].forEach((id,i)=>{
@@ -244,7 +271,7 @@ for(const q of HOME){
 const all=(x,z,more=0)=>{
   const L=near(x,z,more);
   if(x*x+z*z>140*140)for(let i=Math.floor((x-22)/CELL);i<=Math.floor((x+22)/CELL);i++)for(let j=Math.floor((z-22)/CELL);j<=Math.floor((z+22)/CELL);j++)
-    for(const q of memo.get(i*1000+j)||[])if(!q.off&&Math.hypot(q.x-x,q.z-z)<q.R+more)L.push(q);
+    for(const q of forest(i,j))if(!q.off&&Math.hypot(q.x-x,q.z-z)<q.R+more)L.push(q);
   return L
 };
 const solid=(x,y,z)=>all(x,z).some(q=>far(q,x,y,z)<0);

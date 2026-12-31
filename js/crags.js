@@ -80,10 +80,24 @@ const plate=(x,z)=>{
   const X=abs(x),mid=X<3.5,v=(z+(mid?0:2.7))/5.4,i=Math.round(v),e=mid?3.5-X:min(X-3.5,abs(X-10.2)),edge=min(e,(.5-abs(v-i))*5.4);
   return[ss(.75,.1,edge),i*3+(mid?0:X<10.2?1:2)*(x<0?7:11)]
 };
+// the heights of the closed eyelids and of the mouth, along the head
+const LIFT=2,lid=z=>6.7+.13*(z-25)*(z-25),gape=z=>4.75+.03*(z-25.5)*(z-25.5);
 add('turtle',{r:29,kind:20,fine:.42,lush:.16,box:[[-27,-3,-24],[27,17,33]],hollow:[0,1,-1,8.6,8,11],free:(x,y,z)=>y>5&&z<9&&plate(x,z+2)[0]>.2,
   // stone plates in two warm tones, green in the grooves
   tint(x,y,z,c){
-    if(z>13.5||y<4.4){c[0]=mix(c[0],.80,.8);c[1]=mix(c[1],.66,.8);c[2]=mix(c[2],.43,.8);if(z>13.5){const X=abs(x),l=max(X>3.6&&abs(z-24.6)<1.7?ss(.4,.12,abs(y-7+.12*(z-24.6)*(z-24.6))):0,X>3.4?ss(.35,.05,abs(hyp((y-7.3)/1.35,(z-24.6)/1.7)-1)*1.3):0,z>22.5?ss(.45,.15,abs(y-4.6+.015*(z-26)*(z-26))):0);for(const i of[0,1,2])c[i]*=1-.6*l}return}
+    if(z>13.5||y<4.4){
+      const X=abs(x),K=[.80,.66,.43];
+      let l=0;
+      if(z>13.5){
+        // the head: a darker horny beak, seams between big scales, the eyelids and the mouth
+        const Y=y-LIFT,b=ss(26,27.2,z+(6-Y)*.25),e=hyp(X-2.75,Y-7.2,z-24.8);
+        K[0]=mix(K[0],.46,b);K[1]=mix(K[1],.31,b);K[2]=mix(K[2],.14,b);
+        l=max(e<2.1?ss(.42,.2,abs(Y-lid(z))):0,ss(.36,.12,abs(e-1.7)),ss(.36,.14,abs(Y-gape(z)))*ss(22.6,23.4,z));
+        if(e>1.95&&Y>5.6&&b<.5)l=max(l,ss(.34,.12,min(X>1.3||z<21?abs(z-20.9-.1*X*X):9,abs(z-17.9-.1*X*X),abs(hyp(x/1.5,(z-22.9)/2.1)-1)*1.5,z>25?X:9)))
+      }
+      for(const i of[0,1,2])c[i]=mix(c[i],K[i],.8)*(1-.72*l);
+      return
+    }
     const[g,i]=plate(x,z+2),t=.8+.45*n3(i*3.3,1.5,.5),K=[.86*t,.62*t,.34*t],M=[.15,.24,.07];
     for(const q of[0,1,2])c[q]=mix(mix(c[q],K[q],.7),M[q],g*.85)
   },f(x,y,z){
@@ -93,13 +107,16 @@ add('turtle',{r:29,kind:20,fine:.42,lush:.16,box:[[-27,-3,-24],[27,17,33]],hollo
   if(d<3)d+=.95*plate(x,z+2)[0]*ss(4,5.4,y)-.35;
   d=smin(d,smax(egg(x,y-3.1,z+2,17,2.6,20),y-4.9,.8),1);
   // neck and head, lifted a little, looking out over the sand
-  let h=cap(x,y,z,[0,3.6,13],[0,5.2,20],3.3,2.9);
-  h=smin(h,egg(x,y-6.4,z-24,4.1,3.7,5),1.8);
-  h=smin(h,egg(x,y-5.3,z-28.3,2.5,2.2,2.6),1.6); // beak
-  h=smin(h,egg(X-3.7,y-8.9,z-24.6,1.3,.65,2.2),.6); // brow
-  h=smin(h,egg(X-3.75,y-7.3,z-24.6,1.05,1.25,1.5),.15); // eye
-  h=smax(h,-(abs(y-4.6+.05*(z-26)*(z-26)*.3)-.3+max(0,23.5-z)*.3),.2); // mouth
-  h=max(h,-(max(abs(y-7+.12*(z-24.6)*(z-24.6))-.2,abs(z-24.6)-1.35,3.6-X))); // the line of the closed lids
+  const Y=y-LIFT,e=hyp(X-2.75,Y-7.2,z-24.8);
+  let h=cap(x,y,z,[0,3.6,13],[0,5.2+LIFT,20.5],3.3,2.7);
+  h=smin(h,egg(x,Y-6.3,z-22.8,4,3.6,4.8),1.6);
+  // a beak like a hawk's: short, narrow and sloping down, with a hook over the lower jaw
+  h=smin(h,cap(x,Y,z,[0,6.4,24.6],[0,5,28.6],2.9,.75),.8);
+  h=smin(h,cap(x,Y,z,[0,5,28.3],[0,3.4,28.9],.8,.3),.7);
+  h=smin(h,cap(x*.85,Y,z,[0,4.1,22.5],[0,4,27.2],2,.85),.5);
+  h=smin(h,e-1.5,.15); // eye
+  h=smax(h,-max(abs(Y-gape(z))-.17,22.8-z,z-27.6),.15); // mouth
+  h=max(h,-max(abs(Y-lid(z))-.16,e-1.9,1.2-e)); // the line of the closed lids
   d=smin(d,h,1.2);
   // flippers, front and back, and a tail
   let f=smin(egg(X*.82+z*.57-18.5,(y-1.9),z*.82-X*.57+1.6,8.6,1.35,3.4),cap(X,y,z,[9,2.8,10],[14,2,10],2.6,2),2);
