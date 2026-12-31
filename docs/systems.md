@@ -349,7 +349,7 @@ Tyler, Dec 29 2026: a marker to swim to, on the screen as well as on the compass
 ## Your own waypoints (`js/game/waypoints.js`, `WAYPOINTS`)
 Tyler, Dec 30 2026: "we need a way to put way points", with "a guiding thing like we have on the boat in the tutorial". A click on the open map sets one (nine at most) and it guides you at once: a tall green light stands in the water, with its bubble (`way:` in `pins.js`), a mark that stays on the compass and the small map, and a dotted line on the big map. Clicking something with a name (`CHART.hits`, only what is drawn, so the fog keeps its secrets) puts it there and takes the name. Clicking a waypoint opens its card (Guide me, Remove), dragging moves it.
 - One guides at a time (`PINS.set` sees to that). On arrival the light goes out and the waypoint stays on the map. One set where you are does not guide, it is a mark to find back.
-- The light is never drawn further away than `REACH`: beyond that it stands on the way there, because the water would swallow it.
+- The light is never drawn further away than `REACH`: beyond that it looks as if it stood on the way there, because the water would swallow it. Its depth is that of the real spot, so everything in between hides it. The bubble with the distance stays on top.
 - In dev mode a click on a landmark still travels there. Saved as `wp`, and `G.said.waypoint` once somebody has set one.
 
 **Feet, not metres** (Tyler, Dec 29 2026): the game measures in metres, but the player only ever reads feet. Every distance or depth on the screen goes through `toFeet` in `js/game/core.js`. The smoke test looks for metres that slipped through.
