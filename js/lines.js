@@ -54,12 +54,16 @@ boat:[
   'You\'re back at the surface. The gulls say hello. Well, they say something.'
 ],
 startboat:[
-  'Good morning. I\'m Pam, your Personal Aquatic Manager. I\'m not a manager though, wait, aren\'t you my manager? Anyway, I\'m here to help. Good luck soul searching!'
+  'Hello, this is Pam, your Personal Aquatic Manager. Nice to meet you.'
 ],
 start:[
   'Good morning, and welcome to your new home. No boss, no meetings, great view. I\'m Pam, and I\'ll help wherever I can.'
 ],
 /* warnings: useful first, funny second */
+air60:[
+  'One minute of oxygen remaining.',
+  'One minute of oxygen remaining. Time to think about heading back.'
+],
 air:[
   'Thirty seconds of oxygen. Up is a lovely direction.',
   'Thirty seconds of oxygen. That\'s about one email. Time to go up.',
@@ -142,6 +146,12 @@ hungry:[
   'That was either your stomach or a whale. Let\'s get you some food.',
   'You should eat something. You\'ve earned it.'
 ],
+hungrybread:[
+  'That was either your stomach or a whale. Eat your loaf of bread. There are sea grapes outside too, until we grow our own food.'
+],
+hungrygrapes:[
+  'You sound hungry. There are sea grapes on the reef outside. They\'ll keep you going until we grow our own food.'
+],
 nopower:[
   'The power is out. Don\'t worry. Build a little more of it, and the lights will come back.',
   'We\'re out of power. I\'m on my own little battery, and I\'m fine. Let\'s build a bit more.'
@@ -176,7 +186,7 @@ mine:[
   'The mine is running. It does the digging now, so you can put your feet up.'
 ],
 alive:[
-  'This base now makes its own air, water and food. You built that. I\'m so proud of you.'
+  'Congratulations! This base makes its own air, water and food. You are now self-sustainable.'
 ],
 ripe:[
   'Something in the garden is ready to pick. It smells wonderful. I assume.'
@@ -186,7 +196,22 @@ sub:[
 ],
 /* the first goals (js/game/guide.js). Tyler picked or wrote these: goal and the step's name */
 moveit:[
-  'If you don\'t like where something is, pick it up and move it. I do the same with my opinions.'
+  'If you don\'t like where something is, pick it up and move it.'
+],
+map:[
+  'By the way, press M to open your map. It fills in as you explore.'
+],
+maptouch:[
+  'By the way, the map button opens your map. It fills in as you explore.'
+],
+waypoint:[
+  'You can put a waypoint on your map. Click the spot you want, and I\'ll show you the way there.'
+],
+waypointtouch:[
+  'You can put a waypoint on your map. Tap the spot you want, and I\'ll show you the way there.'
+],
+coldzone:[
+  'The water is colder here. Keep an eye on your warmth meter. When it runs low, swim back to the boat or a heated room.'
 ],
 signal:[
   'There\'s a beacon out past the sand, and it has been calling for a very long time. Go and have a look. It might be a clue about Atlantis.'

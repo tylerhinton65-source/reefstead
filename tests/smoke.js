@@ -2099,6 +2099,15 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const heard=(k,why)=>LINES[k].includes(VOICE.text)||wrong.push(why+': '+VOICE.text);
     if(!VOICE.say('cold'))wrong.push('no word about the cold');go(13);if(VOICE.say('cold'))wrong.push('cold twice in 13 seconds');
     G.out=1;go(.5);G.out=0;VOICE.say('dropped');go(3);heard('dropped','not told where your things are');go(14);
+    // a minute of air, what to eat before anything grows, the map after a while in the water, and what it can do the first time it is open
+    go(14);const out=()=>{D.dry=D.in=false;D.p.set(60,F.H(60,20)+9,20);D.v.set(0,0,0)};out();go(.5);G.air=60.2;go(1);heard('air60','no word at one minute of air');G.air=99;go(12);
+    const wm=typeof WAYPOINTS,rooms=base.m,bread=FOOD.count('bread'),fed=NEEDS.S.lvl.food;base.m=[];if(wm=='undefined')window.WAYPOINTS={};delete G.said.map;delete G.said.maptouch;delete G.said.waypoint;delete G.said.waypointtouch;
+    for(let i=0;i<9&&!G.said.map&&!G.said.maptouch;i++){out();G.air=99;go(10)}if(!G.said[coarse?'maptouch':'map'])wrong.push('she never mentions the map');go(12);
+    WILDS.toggle(true);go(1);heard(coarse?'waypointtouch':'waypoint','no word about waypoints');WILDS.toggle(false);go(12);base.m=rooms;if(wm=='undefined')delete window.WAYPOINTS;
+    // a pause: the words are still there afterwards, and the recording goes on instead of starting over or stopping
+    const later=window.setTimeout,P=HTMLMediaElement.prototype,play=P.play,stop=P.pause;let on=0,off=0;P.play=function(){on++;return Promise.resolve()};P.pause=function(){off++};
+    window.setTimeout=(f,ms)=>ms==420?f():later(f,ms);VOICE.say('goalcut');window.setTimeout=later;const words=VOICE.text;off=0;const n0=on;SAVES.pause();SAVES.held();const n1=off;SAVES.resume();SAVES.held();P.play=play;P.pause=stop;
+    if(!words||VOICE.text!=words)wrong.push('a pause ends what she says: '+VOICE.text);if(n0<1||n1<1||on!=n0+1)wrong.push('the recording does not go on after a pause: '+[n0,n1,on]);go(25);
     VOICE.say('trapfull');VOICE.say('shark');heard('shark','a shark waits for the fish trap');
     for(const n of['cold','warm','dusk','grump','bump','trap','faint','mybag','bandage'])SOUND.play(n);
     if(was==null)delete G.craft;else G.craft=was;VOICE.reset();return{fail:wrong.join(', ')||0}`);
