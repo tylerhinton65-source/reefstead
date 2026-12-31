@@ -479,7 +479,7 @@ Tyler, Dec 27 2026, after his own play-through: "make it so people can make and 
 - **Sand is twice as common as it was** (Tyler, Dec 31 2026): a second helping round home (last line of `C`), and a second heap a few steps from each one in the wilds (`js/wilds.js`).
 - **Sand to gather** is plain heaped sand, no crystals (Tyler, Dec 28 2026: "so it looks just like sand"). The grass leaves a small open patch round each heap (`sandPatch`, `sandy`), or nobody would find it.
 - The scooter's name, The Commuter, is written once, in `js/loot.js`; `RIDE` has it.
-- Dev mode lends the builder, a light and the scooter; other gear is made there for free. They work (B, or from the inventory), but don't go on the bar of a new game by themselves, and leave it when dev mode goes off (`lent` in `inventory.js`).
+- Dev mode lends the builder, a light and the scooter; other gear is made there for free. The builder works (B, or from the inventory), but doesn't go on the bar of a new game by itself (`lent` in `inventory.js`). The scooter always has a slot in dev mode (Tyler, Dec 31 2026), and gets it back on loading if it was taken off. Both leave the bar when dev mode goes off.
 - Saved as `gr` (what was made, how much kelp) and `fh`.
 
 ## The tutorial (`js/game/guide.js`, `GUIDE`)
