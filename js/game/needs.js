@@ -64,6 +64,7 @@ const grapes=(()=>{
     if(LOOT.near(x,z,1)||decor.some(d=>d.rock&&d.L.some(o=>o.s>1.4&&Math.hypot(o.x-x,o.z-z)<o.s*1.3+.8)))continue;
     L.push({x,y,z,id:L.length,s:.85+hash(x,z)*.5,back:0})
   }
+  SEABED.clear([...L.map(o=>({x:o.x,z:o.z,r:.55*o.s})),...ores.L.map(o=>({x:o.x,z:o.z,r:.7*o.s}))]);
   // keep tall grass off them, so they can be seen
   const bare0=PLACES.bare;
   PLACES.bare=(x,z)=>{
