@@ -109,9 +109,10 @@ function spread(){const used=[],W=wilds(),H=X.H,ok=(x,z,g,lim)=>{const y=H(x,z),
 const mesh=(id,f)=>{if(!B[id]){const k=new X.Kit;f(k);B[id]=X.bakeKit(k)}return X.build(B[id])};
 api.install=ctx=>{X=ctx;const H=ctx.H;
   for(const id in IN){const b=PLACES.sites.find(b=>b.t==id);if(!b)continue;const c=C(b.r),s=S(b.r);IN[id].forEach((d,n)=>{if(d.off)return;const[a,h,e]=d.at,x=b.x+a*c+e*s,z=b.z-a*s+e*c;items.push({key:id+n,d,x,z,y:(d.sand?H(x,z)-(d.kind=='shell'?.13:0):b.y+(d.base?PLACES.list[id].Y||0:0))+h,ry:b.r+(d.ry||0),rz:d.rz||0,where:id})})}
+  if(typeof PLOTS!='undefined')for(const d of PARTS.SEEDS){const b=PLACES.sites.find(b=>b.t==d.site);if(!b)continue;const c=C(b.r),s=S(b.r),[a,h,e]=d.at;items.push({key:'seed-'+d.id,d,x:b.x+a*c+e*s,z:b.z-a*s+e*c,y:b.y+h,ry:b.r,rz:0,where:d.site})} // js/game/seeds.js
   spread();
   if(typeof NOOKKIT!='undefined')items.push(...NOOKKIT.finds(H)); // hidden furniture plans and old coins (js/nooks.js)
-  for(const q of items){const g=new T.Group,d=q.d;if(d.t=='box'){const m=M[d.kind];g.add(mesh(d.kind+'B',m.base));const l=q.lid=new T.Group;l.position.set(0,m.hinge,m.back);l.add(mesh(d.kind+'L',m.lid));g.add(l)}else if(d.t=='part')g.add(q.spin=new T.Group);else if(d.t!='relic'){const s=q.spin=new T.Group;s.add(d.t=='coin'?mesh('coin-'+d.id,NOOKKIT.COINS.find(m=>m.id==d.id).shape):d.t=='print'||d.t=='plan'?mesh('print',M.print):mesh(d.id,KEEP[d.id].mk));if(d.t=='keep'||d.t=='coin')s.scale.setScalar(1.35);g.add(s)}
+  for(const q of items){const g=new T.Group,d=q.d;if(d.t=='box'){const m=M[d.kind];g.add(mesh(d.kind+'B',m.base));const l=q.lid=new T.Group;l.position.set(0,m.hinge,m.back);l.add(mesh(d.kind+'L',m.lid));g.add(l)}else if(d.t=='part')g.add(q.spin=new T.Group);else if(d.t!='relic'){const s=q.spin=new T.Group;s.add(d.t=='seed'?mesh('seed-'+d.id,k=>PLOTS.sack(k,d.id)):d.t=='coin'?mesh('coin-'+d.id,NOOKKIT.COINS.find(m=>m.id==d.id).shape):d.t=='print'||d.t=='plan'?mesh('print',M.print):mesh(d.id,KEEP[d.id].mk));if(d.t=='keep'||d.t=='coin')s.scale.setScalar(1.35);g.add(s)}
     g.position.set(q.x,q.y,q.z);g.rotation.set(0,q.ry,q.rz||0,'YXZ');g.traverse(o=>{if(o.isMesh)o.castShadow=!ctx.small});ctx.scene.add(g);q.g=g;q.got=false;q.a=0;if(d.wait)q.hid=false}
   // a soft gleam so finds can be spotted from a distance
   const n=items.length,geo=new T.BufferGeometry,pos=new Float32Array(n*3),co=new Float32Array(n*3),kk=new Float32Array(n);items.forEach((q,i)=>{pos.set([q.x,q.y+(q.d.t=='box'?.75:.1),q.z],i*3);const c=new T.Color(q.d.t=='print'||q.d.t=='plan'?'#6fc3ff':q.d.t=='keep'||q.d.t=='coin'?'#ffd9f0':q.d.t=='part'?'#5ff5e2':'#ffd27a');co.set([c.r,c.g,c.b],i*3);kk[i]=1});geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(co,3));geo.setAttribute('k',new T.BufferAttribute(kk,1));
@@ -122,13 +123,14 @@ const word={iron:'iron',sand:'sand',copper:'copper'},goods=g=>Object.keys(word).
 const pieces=id=>items.filter(q=>q.got&&q.d.t=='print'&&q.d.id==id).length;api.pieces=pieces;api.cost=id=>BP.find(b=>b.id==id).cost;
 const full=b=>pieces(b.id)>=b.n;
 /* ---------- finding things ---------- */
-api.label=()=>tgt?tgt.d.t=='box'?'Open':tgt.d.t=='relic'?'Take the relic':tgt.d.t=='part'?'Take it':tgt.d.t=='print'?'Take blueprint':tgt.d.t=='plan'?'Take the plan':tgt.d.t=='coin'?'Take the coin':'Take keepsake':'';
+api.label=()=>tgt?tgt.d.t=='box'?'Open':tgt.d.t=='relic'?'Take the relic':tgt.d.t=='part'?'Take it':tgt.d.t=='print'?'Take blueprint':tgt.d.t=='plan'?'Take the plan':tgt.d.t=='coin'?'Take the coin':tgt.d.t=='seed'?'Take the seeds':'Take keepsake':'';
 api.open=()=>{const q=tgt;if(!q||q.got)return false;q.got=true;tgt=null;const d=q.d;mark(q);
   if(d.t=='box'){X.give(d.g);X.sound('note');toast(d.kind=='shell'?'Giant shell':d.kind=='chest'?'Sea chest':'Supply case',goods(d.g)[0].toUpperCase()+goods(d.g).slice(1)+'. A drone takes it back for you.');X.send(q.x,q.y+.4,q.z)}
   else if(d.t=='relic'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,20,.5);MAGPIE.taken();TECH.taken(q,'The humming relic')}
   else if(d.t=='part'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,14,.4);TECH.taken(q,d.name)}
   else if(d.t=='print'){const b=BP.find(b=>b.id==d.id),n=pieces(b.id);X.sound(full(b)?'place':'note');q.g.visible=false;X.bubble(q.x,q.y,q.z,8,.3);toast(b.name,full(b)?`That is the last piece. ${X.story()?`Make it at ${GEAR.benchAt()}`:`${api.hint()} to make it`}.`:`Blueprint piece ${n} of ${b.n}. ${b.txt}`);badge()}
   else if(d.t=='plan'||d.t=='coin'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,8,.3);NOOKS.took(q)}
+  else if(d.t=='seed'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,8,.3);SEEDS.took(q)}
   else{const k=KEEP[d.id];X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,8,.3);toast(k.name,k.txt+KEEPSAKES.news())}
   X.changed();return true};
 /* Made at a workbench, on the boat or in the base, with the rest of your gear (Tyler, Dec 28 2026: "so i need a crafter to make the commuter").

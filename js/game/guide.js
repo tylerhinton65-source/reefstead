@@ -148,7 +148,7 @@ const STEPS=[
     tip:()=>twoKelp()?`${GEAR.S.kelp} of ${KELPS} for swim fins and a wetsuit. It is the tall plant that sways`:craftTip('fins')},
   // the first word about the cold, early and close to home (Tyler, Dec 30 2026). The kelp for it came along with the kelp for the fins
   {id:'suit1',in:1,cr:1,piece:'suit1',boat:1,want:'suit1',done:()=>GEAR.has('suit1'),wait:600,say:()=>craft('suit1'),
-    tip:()=>GEAR.lack('suit1').length?craftTip('suit1'):D.boat?benchTip():'You are getting cold. It keeps you warm'},
+    tip:()=>GEAR.lack('suit1').length?craftTip('suit1'):D.boat?benchTip():'At the workshop. It keeps the cold out'},
 
   {id:'room',in:2,want:ROOMS1,done:()=>base.m.length>0,
     say:()=>`Build your first ${G.domes?'dome':'room'}`,
