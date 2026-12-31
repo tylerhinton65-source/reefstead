@@ -740,7 +740,7 @@ function octopus(hi){
   },(u,v,x,y,z)=>{
     const a=u*TAU,m=lump(a,y),f=nz(S(a)*8*end(y)+y*9+50,C(a)*8*end(y)+y*8+3),c=DARK.clone().lerp(LIGHT,sst(.25,.75,m*.6+f*.4));
     return c.lerp(PALE,.6*sst(.72,.9,f)).multiplyScalar(1-.18*sst(.0,-.14,y))
-  },0);
+  },0,0,true); // v runs upward here, so the sheet is turned: it was inside out until Dec 31 2026
   for(const s of[-1,1]){
     // eyes on two hills, with the sideways slit
     const o=k.o;
