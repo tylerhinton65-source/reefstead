@@ -217,6 +217,10 @@ signal:[
   'There\'s a beacon out past the sand, and it has been calling for a very long time. Go and have a look. It might be a clue about Atlantis.'
 ],
 // the survival rules: warmth, the first night, sharks that guard something, the fish trap and passing out
+// the first time the water at home gets to you, before there is a wetsuit
+chilly:[
+  'See your warmth, up at the top? It\'s going down a little. The sea does that. A wetsuit from the workshop would keep you warm.'
+],
 cold:[
   'You\'re getting cold. Warm up on the boat, in a heated room, or beside a hot vent.',
   'That water is colder than it looks. Time for the boat, or a room with a heater.',

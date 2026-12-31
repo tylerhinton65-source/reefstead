@@ -1,7 +1,7 @@
 /* ---------- Life support: air, water and food for your base ----------
    Survival only. An oxygen generator, a water filter and a farm dome, each with power, make a base you can live in.
    - Air: each generator with power supports OXYGEN people, however many rooms there are. While it runs, the base's oxygen level climbs
-     bit by bit, and it sinks slowly when it stops. Your own tank fills to the top as soon as one runs, and half your first tank before that.
+     bit by bit, and it sinks slowly when it stops. Your own tank always fills, and four times as fast as soon as one runs.
    - Water: a filter waters every bed on the same power, however far off. Drinking is in needs.js.
    - Food: a farm dome has room for plots you place yourself. Planting and picking are in farming.js and seeds.js.
    Nothing here can hurt you: a base without them is still dry and safe. Bases from saves made before this (G.easy) keep their air for free. */
@@ -39,12 +39,11 @@ function breathe(h,dt){
   h.o2=v;
   for(const m of M)m.o2=v
 }
-// how much of your first tank fills here: all of it once a generator runs, half before that. It used to follow the level in the
-// rooms, so a bigger tank gave less air than the small one had on the boat (Tyler, Dec 28 2026)
-function fill(p){
-  if(airOn(p)>=1)return 1;
+// a generator runs here, so your tank fills quickly
+function fresh(p){
+  if(airOn(p)>=1)return true;
   const h=POWER.roomOn(p)&&POWER.baseAt(p),a=h&&air(h);
-  return a&&(a.free||a.make)?1:.5
+  return!!a&&!!(a.free||a.make)
 }
 // how fresh the air is here, .5 to 1: for the colonists
 function airOn(p){
@@ -221,5 +220,5 @@ function loadL(s){
   G.life=s.life?1:0;
   G.easy=s.ox===0||s.ox==null&&(base.m.length>0||city.b.some(b=>POWER.isGen(b.t)))
 }
-return{OXYGEN,air,airOn,fill,airMake,mast,nest,furnish,upgrade,roof,sample,status,itemText,note,goal,step,dump:dumpL,load:loadL}
+return{OXYGEN,air,airOn,fresh,airMake,mast,nest,furnish,upgrade,roof,sample,status,itemText,note,goal,step,dump:dumpL,load:loadL}
 })();

@@ -358,7 +358,7 @@ function hullPush(p,v,dt){
 }
 $('subV').onclick=subView;$('subL').onclick=subLamp;
 function camera(dt){
-  if(FILM.camera(dt))return;
+  if(FILM.camera(dt)||NAP.camera(dt))return;
   if(D.on&&!ride){D.sub?pilot(dt):dive(dt);return}
   if(ride){
     if(TRAIN.camera(dt))return;

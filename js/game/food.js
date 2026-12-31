@@ -30,7 +30,7 @@ const CRAFT={
   orange:{f:.05,w:.08,txt:'A small snack. Two of them make a glass of juice.'},
   apple:{f:.06,w:.06,txt:'A small snack. Bake a pie, or press juice.'},
   corn:{f:.05,txt:'Only a bite. Grill it in a kitchen.'},
-  grapes:{f:.05,w:.04,txt:'They grow wild on the reef. A bite, not a meal.'},
+  grapes:{f:.05,w:.025,txt:'They grow wild on the reef. A bite, not a meal.'},
   wheat:{raw:1,txt:'For bread and pasta. Cook it in a kitchen.'},
   fish:{raw:1,txt:'Fresh from the sea. Grill it in a kitchen.'},
   bread:{f:.35,warm:.15,txt:'Baked in your own kitchen. Keeps well on a long trip.'},
