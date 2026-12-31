@@ -252,16 +252,17 @@ function reset(){cur='';later=[];LORE.reset();hush();bags={};told={};queue=lesso
 /* ---- settings ---- */
 const btn=$('mVoice'),label=()=>option('mVoice','PAM, your base computer',NAMES[mode]);
 label();
-btn.onclick=()=>{
-  mode={on:'text',text:'off',off:'on'}[mode];
+btn.onclick=()=>choose({on:'text',text:'off',off:'on'}[mode]);
+function choose(v){
+  mode=v;
   try{localStorage.setItem(KEY,mode)}catch(e){}
   label();
   if(mode!='on')hush()
-};
+}
 // quiet while the game is paused or out of sight
 const hide=SOUND.hide;
 SOUND.hide=h=>{hide(h);if(h)hush()};
 const toggle=SOUND.toggle;
 SOUND.toggle=v=>{const on=toggle(v);if(!on)hush();return on};
-return{clip,say,quiet:()=>now>=free&&!lesson&&!queue&&!later.length&&!greet,step,dug,hush,reset,WHEN,get mode(){return mode},get text(){return el.hidden?'':el.lastChild.textContent}}
+return{clip,say,quiet:()=>now>=free&&!lesson&&!queue&&!later.length&&!greet,step,dug,hush,reset,choose,WHEN,get mode(){return mode},get text(){return el.hidden?'':el.lastChild.textContent}}
 })();
