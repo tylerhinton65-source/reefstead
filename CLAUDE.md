@@ -11,7 +11,7 @@ A calm, first-person 3D city builder under the sea. You swim, build rooms piece 
 - **Survival craft (Tyler, Dec 29 2026):** "now its clear we need to lean into survival craft more, even tho we are still a colony sim", but "still pretty cozy, so not hardcore survival". Warmth, health, quicker food and water, sleep, first aid: only in games that begin with `G.craft`. `CRAFT.mode` in `js/game/warm.js` is the switch, with `'off'` as the way back (`docs/systems.md`, Warmth, health and sleep).
 - The old sandbox town is hidden, not deleted: `SOLO` in `js/game/survival.js` is the switch.
 
-**Always:** nothing is ever lost, little to balance, rich detail in plants, places and vehicles. Speed comes before new detail. PC first, maybe Steam later, and it must keep working on a phone.
+**Always:** nothing is ever lost, little to balance, rich detail in plants, places and vehicles. Speed comes before new detail. PC first, maybe Steam later. Phones are no longer tested (Tyler, Dec 30 2026: "too advanced for phones now"): leave the phone code as it is, but don't spend time on it.
 
 **Save tokens:**
 - `docs/systems.md` explains every system and is long. Don't read it whole: list the headings with `grep -n '^##' docs/systems.md`, then read the sections you need with `sed -n`.
@@ -22,7 +22,8 @@ A calm, first-person 3D city builder under the sea. You swim, build rooms piece 
 
 ## Run and test
 - No build step. Open `index.html` through any web server, for example `python3 -m http.server`.
-- `node tests/smoke.js shots` plays the PC and phone versions without a graphics card and fails on any error. Run it before every merge, and look at the pictures it saves in `shots/`. Add `pc` or `phone` at the end to run just one; the two can run side by side. A word after that runs only the steps with it in their name (`node tests/smoke.js shots pc life`).
+- `node tests/smoke.js shots` plays the PC version without a graphics card and fails on any error. Run it before every merge, and look at the pictures it saves in `shots/`. A word after `pc` runs only the steps with it in their name (`node tests/smoke.js shots pc life`). Don't run the phone version (Tyler, Dec 30 2026); it only runs if you write `phone` instead of `pc`.
+- Look at anything new on Low as well as on High, on the PC.
 - GitHub Pages serves the `main` branch, so whatever is on `main` is live.
 
 ## Working at the same time as other agents

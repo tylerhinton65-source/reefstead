@@ -1,4 +1,4 @@
-// Plays the game headless and fails on any error.  node tests/smoke.js [folder for screenshots] [pc or phone, to run just one] [names, to run only those steps, like "life|needs"]
+// Plays the game headless and fails on any error.  node tests/smoke.js [folder for screenshots] [pc, or phone, which is no longer tested] [names, to run only those steps, like "life|needs"]
 // Needs playwright (npm i playwright). No graphics card needed, but it is slow without one.
 let pw;try{pw=require('playwright')}catch(e){pw=require('/opt/npm-tools/node_modules/playwright')}
 const http=require('http'),fs=require('fs'),path=require('path'),ROOT=path.join(__dirname,'..'),OUT=process.argv[2];
@@ -6,7 +6,7 @@ const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
 const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'});r.end(fs.readFileSync(f))});
 (async()=>{await new Promise(r=>srv.listen(0,r));const url=`http://localhost:${srv.address().port}/`,bad=[];
  // PC and phone play at the same time, each in its own browser
- await Promise.all([false,true].filter(q=>!process.argv[3]||process.argv[3]==(q?'phone':'pc')).map(async phone=>{const b=await pw.chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});try{const c=await b.newContext(phone?{viewport:{width:390,height:844},hasTouch:true,isMobile:true}:{viewport:{width:1000,height:620}}),p=await c.newPage(),tag=phone?'phone':'pc';p.setDefaultTimeout(180000);
+ await Promise.all([false,true].filter(q=>(process.argv[3]||'pc')==(q?'phone':'pc')).map(async phone=>{const b=await pw.chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});try{const c=await b.newContext(phone?{viewport:{width:390,height:844},hasTouch:true,isMobile:true}:{viewport:{width:1000,height:620}}),p=await c.newPage(),tag=phone?'phone':'pc';p.setDefaultTimeout(180000);
   p.on('pageerror',e=>bad.push(tag+': '+e.stack.slice(0,400)));p.on('response',r=>r.status()>=400&&r.url().startsWith(url)&&!r.url().endsWith('favicon.ico')&&!r.url().includes('/voice/')&&bad.push(tag+': missing '+r.url()));p.on('console',m=>m.type()=='error'&&/shader|WebGL/i.test(m.text())&&bad.push(tag+': '+m.text().slice(0,400)));
   await p.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());await p.addInitScript(()=>{window.requestAnimationFrame=()=>0});
   await p.goto(url);await p.waitForFunction('window.FATHOM&&FATHOM.ready',null,{timeout:150000,polling:200}).catch(()=>bad.push(tag+': the game never started'));if(bad.some(e=>e.startsWith(tag)))return;
