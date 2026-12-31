@@ -361,7 +361,7 @@ function settle(i,j){
 function place(L){
   const m=L.im;
   L.a.forEach((o,i)=>{
-    const off=!!o.hid||!o.free&&X.taken(o.x,o.z,o.b); // free: it may stand where the city will rise (js/game/veil.js)
+    const off=!!o.hid||!o.free&&X.taken(o.x,o.z,o.b)||ANEMONES.near(o.x,o.z,o.b); // free: it may stand where the city will rise (js/game/veil.js)
     o.low=sink(o.x,o.z);
     O.position.set(o.x,o.y-o.low,o.z);
     if(o.q)O.quaternion.copy(o.q);
@@ -464,6 +464,13 @@ api.kelp=(x,z,w,f)=>{
       const again=()=>all.filter(L=>L.a==a).forEach(place);
       for(const o of a)if(!o.off&&Math.abs(o.x-x)<w&&Math.abs(o.z-z)<w)f(o,kd=='kelp'?3:19,again)
     }
+  }
+};
+// something new stands here (an anemone): plants that no longer fit give way
+api.room=(x,z)=>{
+  for(const c of cells.values()){
+    if(!c.on||Math.abs(c.x-x)>CELL/2+4||Math.abs(c.z-z)>CELL/2+4)continue;
+    for(const L of[...c.big,...c.small])if(L.a.some(o=>!o.off&&Math.abs(o.x-x)<4&&Math.abs(o.z-z)<4))place(L)
   }
 };
 // how high rocks and corals reach within w metres of here (-999: none). Soft tall plants do not count

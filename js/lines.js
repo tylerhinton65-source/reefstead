@@ -536,7 +536,7 @@ you:{
   jerry:'Jerry, you are terrible.',
   fire:'And this company is a dumpster fire.',
   all:'Everything. In cash.',
-  boat:'At 8.23%? A boat.',
+  boat:'At 8.23% and these prices? A boat.',
   savings:'My entire life savings.'
 },
 radio:{

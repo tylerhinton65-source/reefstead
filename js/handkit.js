@@ -260,7 +260,7 @@ function shirt(side){
   const back=[V(),V(0,0,-.05),V(0,0,-.11)],h=mk(side,{size:1.03,arm:{rings:10,bend:.028,pts:back,wide:()=>.0265}}),white=new T.Color('#cfdfec').multiplyScalar(1.05),shade=new T.Color('#9db2c4'),button=new T.Color('#f6f3ea');
   const cuff=sleeve({pts:[V(0,-.001,.02),V(0,0,-.05),V(0,0,-.1)],rings:46,round:44,times:3,up:V(0,1,0),
     // turned over at the front, a hem, and a little slack
-    wide:(t,a)=>(.0366+.0028*ss(0,1,t))*(1+.05*Math.cos(a*2+.4)+.012*Math.sin(a*3+1))-(t<.05?.0052*(1-ss(0,.05,t)):0)-(t>.93?.004*ss(.93,1,t):0)+(Math.abs(t-.11)<.012?-.0006:0),
+    wide:(t,a)=>(.0378+.0042*ss(0,1,t))*(1+.05*Math.cos(a*2+.4)+.012*Math.sin(a*3+1))-(t<.05?.0052*(1-ss(0,.05,t)):0)-(t>.93?.004*ss(.93,1,t):0)+(Math.abs(t-.11)<.012?-.0006:0),
     tint:(c,t,a)=>{
       c.copy(white);
       if(Math.abs(t-.11)<.012||Math.abs(t-.87)<.014)c.lerp(shade,.6);
