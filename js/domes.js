@@ -108,6 +108,31 @@ function porch(k,Q,o){
     k.bx(1.2,.03,.05,0,2.33,Z-.5,WARM,.95)
   }));
 }
+/* a hatch in the middle of the roof (js/game/lid.js): a collar on top of the glass, a lid with a wheel, and a short ladder that hangs
+   over your head, so it takes no floor */
+const lidTop=({R,up,cap,eye})=>{const s=S(Math.acos(eye/R));return up+cap*s+cap*(1-s)*1.25+.12};
+function lid(k,Q){
+  const y=lidTop(Q),low=y-.34;
+  k.indoor=false;
+  k.cy(.8,.94,.4,0,y+.02,0,HUL,0,40);
+  k.to(.9,.055,0,y-.1,0,SILVER,0,PI/2,0,TAU,48);
+  k.to(.8,.04,0,y+.22,0,TEA,.9,PI/2,0,TAU,48);
+  k.cy(.62,.74,.13,0,y+.285,0,PEARL,0,40);
+  k.to(.25,.032,0,y+.45,0,COR,0,PI/2,0,TAU,32);
+  k.cy(.05,.05,.12,0,y+.4,0,PET,0,14);
+  for(let i=0;i<3;i++){const a=i*TAU/3;k.st([0,y+.45,0],[S(a)*.25,y+.45,C(a)*.25],.02,PET,8)}
+  for(const s of[-1,1])k.pipe([[s*.55,y+.33,-.2],[s*.55,y+.52,-.12],[s*.55,y+.52,.12],[s*.55,y+.33,.2]],.025,SILVER);
+  k.indoor=true;
+  k.cy(.8,.7,.2,0,low+.1,0,PEARL,0,40);
+  k.to(.7,.045,0,low,0,SILVER,0,PI/2,0,TAU,40);
+  k.to(.6,.022,0,low-.012,0,WARM,.95,PI/2,0,TAU,40);
+  k.to(.19,.026,0,low-.1,0,COR,0,PI/2,0,TAU,28);
+  k.cy(.035,.035,.1,0,low-.05,0,PET,0,12);
+  const end=2.02;
+  for(const s of[-1,1])k.cap(.026,low-end,s*.24,(low+end)/2,-.42,SILVER);
+  for(let h=end+.08;h<low-.1;h+=.27)k.st([-.24,h,-.42],[.24,h,-.42],.02,SILVER,8);
+  k.indoor=false
+}
 function dome(k,sp){
   const Q=DOMES[sp.t],{R,up,cap,glass}=Q,N=8,{outline,rod,dry}=SKYKIT,doors=[],s={R,a:0},HALF=Q.w*2.5;
   const shut=[],small=[]; // walls somebody closed, or gave a small window
@@ -245,6 +270,7 @@ function dome(k,sp){
     k.beacon(0,cy+.25,0,'#3cf08c',2.4,.7)
   }
   k.indoor=false;
+  if(sp.lid)lid(k,Q);
   // underneath: a bowl
   k.la([[0,-.72],[R*.55,-.7],[R-.5,-.62],[R-.12,-.46],[R+.02,-.28],[R+.02,-.2]],0,0,0,PET,0,72,0);
   if(!glass)k.fine(()=>rim(-.27,-.03,.07,PET));
@@ -294,5 +320,5 @@ function farm(k,R){
   k.sp(.17,0,2.18,0,'#8cf5ff',.6,1,.8,1,20);
   for(let i=0;i<4;i++){const a=i*PI/2+PI/4;k.pipe([[0,1.95,0],[S(a),2.22,C(a)],[S(a)*1.95,1.95,C(a)*1.95]],.025,GRY)}
 }
-return{DOMES,porch}
+return{DOMES,porch,lid,lidTop,wideAt}
 })();
