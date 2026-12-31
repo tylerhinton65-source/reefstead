@@ -126,6 +126,8 @@ body:has(#ltoast.on,#place.find.on) #goal{visibility:hidden}
 @media(max-width:760px){#train{display:block}#train .at{margin:0 2px 9px}#train .row{flex-wrap:wrap}#train [data-k=up],#train [data-k=down]{flex:1 1 40%;min-height:56px}#train button{font-size:14px}}
 /* the big map, in the same steel ring as the small one */
 #wmap{position:fixed;inset:0;z-index:6;display:grid;place-items:center}
+/* what PAM says also shows over the open map: she explains waypoints there */
+body:has(#wmap:not([hidden])) #dock{z-index:7;pointer-events:none}body:has(#wmap:not([hidden])) #dock>:not(#vox){display:none!important}
 #wmap[hidden]{display:none}
 #wmap canvas{touch-action:none}
 #wmap>canvas{position:static;width:min(94vw,calc(100dvh - 90px));height:auto;aspect-ratio:1}

@@ -9,9 +9,10 @@
 const VOICE=(()=>{
 const QUIET=50; // seconds between small talk
 const WHEN={
-  airlast:[3,40],airend:[3,40],leak:[3,60],seam:[3,60],patched:[2,60],mended:[2,60],battery:[3,200],
+  air60:[3,60],airlast:[3,40],airend:[3,40],leak:[3,60],seam:[3,60],patched:[2,60],mended:[2,60],battery:[3,200],
   fusewarn:[3,60],fuse:[3,60],currentwarn:[3,60],current:[3,60],stormwarn:[3,60],storm:[3,60],stormpower:[3,60],stormover:[2,60],stormfind:[2,60],air:[3,60],blackout:[3,5],nopower:[3,600],
   thirsty:[2,900],waterlow:[2,300],hungry:[2,900],thin:[2,900],nofood:[2,900],power:[2,60],
+  hungrybread:[2,900],hungrygrapes:[2,900],map:[2,60],maptouch:[2,60],waypoint:[2,60],waypointtouch:[2,60],coldzone:[2,60],
   start:[2,60],startboat:[2,60],nightdive:[2,60],colonists:[2,60],alive:[2,60],
   join:[2,60],train:[1,1200],station:[2,300],dock:[2,300],
   mine:[2,240],sub:[2,60],whale:[1,900],ripe:[1,900],
@@ -26,7 +27,8 @@ const REST=45*60;
 const JOKES=new Set(['enter','long','night','gasp','dark','pod','boat','idle','ripe','mine','sub',
   'station','train','dock','join','patched','mended','power']);
 // said once in a whole game. G.said remembers it in the save
-const ONCE={whale:1,iron:1,mine:1,sub:1,station:1,train:1,dock:1,ripe:1,join:1,start:1,startboat:1,nightdive:1};
+const ONCE={whale:1,iron:1,mine:1,sub:1,station:1,train:1,dock:1,ripe:1,join:1,start:1,startboat:1,nightdive:1,
+  map:1,maptouch:1,waypoint:1,waypointtouch:1,coldzone:1};
 const BREATH=1.5; // seconds of quiet between two lines
 const AFTER=30; // and how long jokes stay away after a step of the tutorial
 const LESSON=/^(goal|signal|moveit)/;
@@ -67,7 +69,7 @@ function clip(text){
   for(let i=0;i<text.length;i++)h=(h*31+text.charCodeAt(i))%4294967296;
   return'voice/'+h.toString(16).padStart(8,'0')+'.mp3'
 }
-let player=null;
+let player=null,held=false; // held: the game is paused, and she waits with it
 function talk(text){
   if(mode!='on'||!SOUND.on)return;
   still();
@@ -83,11 +85,25 @@ function talk(text){
   a.src=clip(text);
   SOUND.duck(true);
   SOUND.play('comm');
-  setTimeout(()=>{
-    if(speaking!=u)return;
+  u.go=()=>{
+    if(speaking!=u||held||failed)return;
     const p=a.play();
-    if(p)p.catch(other)
-  },420) // after the chime
+    if(p)p.catch(()=>{if(!held)other()}) // a pause right at the start is no reason for the other voice
+  };
+  setTimeout(()=>{u.on=true;u.go()},420) // after the chime
+}
+// a pause stops her in the middle of a word, and she goes on from there (Tyler, Dec 30 2026: "it stopped the good morning im pam message")
+function hold(h){
+  if(h==held)return;
+  held=h;
+  const u=speaking;
+  if(!u)return;
+  if(h){
+    if(player)player.pause();
+    if(u.s)synth.pause()
+  }else if(game!=SAVES.cur)hush(); // another game was opened meanwhile
+  else if(u.s)synth.resume();
+  else if(u.on)u.go()
 }
 function builtin(u){
   const v=synth&&pickVoice();
@@ -175,9 +191,13 @@ function look(){
     thin:!G.easy&&POWER.bases.some(h=>{const a=h.g.on&&SUPPORT.air(h);return a&&a.make&&a.use>a.make}),
     here:COLONY.here,folk:COLONY.L.length,stops:city.b.filter(b=>b.t=='station').length,docks:city.b.filter(b=>b.t=='dock').length,life:!!G.life,starved:c.some(q=>q.nd.food<.25)&&base.food<1,
     ripe:base.it.some(q=>q.crop&&q.st>2),whale:WHALE.near>.45,night:night(),
-    food:S.lvl.food,water:S.lvl.water
+    food:S.lvl.food,water:S.lvl.water,map:!!WILDS.open
   }
 }
+// what to eat, as long as the base doesn't feed you yet: the loaf from the supply crate, or what grows outside (Tyler, Dec 30 2026)
+const hungry=()=>!G.craft||G.life?'hungry':FOOD.count('bread')?'hungrybread':'hungrygrapes';
+const MAPTIP=60; // seconds in the water before she mentions the map
+let swum=0;
 let calm=-99; // no word about food or water until then, just after you passed out
 let away=0,low=99,wait=0,since=0,idle=140;
 function step(dt){
@@ -204,12 +224,13 @@ function step(dt){
     if(n.air<5&&o.air>=5)say('airend');
     else if(n.air<10&&o.air>=10)say('airlast');
     else if(n.air<=30&&o.air>30)say('air');
+    else if(n.air<=60&&o.air>60&&airMax()>150)say('air60'); // half of a small tank is no news
   }
   if(n.dark&&!o.dark&&o.lit&&n.rooms==o.rooms&&!TROUBLE.busy())say('nopower');
   if(!n.dark&&o.dark&&told.nopower!=null)say('power');
   if(now>calm){
     if(n.water>o.water)say('thirsty');
-    if(n.food>o.food)say('hungry')
+    if(n.food>o.food)say(hungry())
   }
   if(n.thin&&!o.thin)say('thin');
   if(n.starved&&!o.starved)say('nofood');
@@ -221,6 +242,12 @@ function step(dt){
   if(n.life&&!o.life)say('alive');
   if(n.mines>o.mines)say('mine');
   if(n.subs>o.subs&&!G.dev)say('sub');
+  // the map, early on, and waypoints the first time it is open. Somebody who found out alone isn't told
+  if(n.map){
+    if(G.craft&&!o.map&&!G.said.waypoint&&typeof WAYPOINTS!='undefined')say(coarse?'waypointtouch':'waypoint');
+    G.said.map=G.said.maptouch=1
+  }
+  if(!home&&G.craft&&!G.said.map&&!G.said.maptouch&&base.m.length<3&&(swum+=.25)>MAPTIP&&now>free+4&&!lesson&&!queue)say(coarse?'maptouch':'map');
   // coming and going
   if(n.in&&!o.in&&!o.pod){
     const b=POWER.baseAt(D.p);
@@ -247,7 +274,7 @@ function dug(k,n){
   if(q>=10&&q<25)say('iron')
 }
 // a different game: nothing said yet
-function reset(){cur='';later=[];LORE.reset();hush();bags={};told={};queue=lesson=greet=null;lastLesson=-99;lastTalk=now-QUIET;lastJoke=now-REST;lastHi=-99;idle=140;low=99;calm=-99;away=gone=0}
+function reset(){cur='';later=[];LORE.reset();hush();bags={};told={};queue=lesson=greet=null;lastLesson=-99;lastTalk=now-QUIET;lastJoke=now-REST;lastHi=-99;idle=140;low=99;calm=-99;swum=0;away=gone=0}
 
 /* ---- settings ---- */
 const btn=$('mVoice'),label=()=>option('mVoice','PAM, your base computer',NAMES[mode]);
@@ -259,9 +286,9 @@ function choose(v){
   label();
   if(mode!='on')hush()
 }
-// quiet while the game is paused or out of sight
+// she waits while the game is paused or out of sight
 const hide=SOUND.hide;
-SOUND.hide=h=>{hide(h);if(h)hush()};
+SOUND.hide=h=>{hide(h);hold(h)};
 const toggle=SOUND.toggle;
 SOUND.toggle=v=>{const on=toggle(v);if(!on)hush();return on};
 return{clip,say,quiet:()=>now>=free&&!lesson&&!queue&&!later.length&&!greet,step,dug,hush,reset,choose,WHEN,get mode(){return mode},get text(){return el.hidden?'':el.lastChild.textContent}}

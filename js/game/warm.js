@@ -153,7 +153,7 @@ function words(){
   if(city.time>.655&&city.time<.8&&suits()<1.5&&!byHome(D.p))return void tell('dusk','Night is coming, and the sea gets cold. Time to swim home to bed',500,'dusk');
   if(lvl-suits()>.6&&over)tell(lvl>1.4?'cold':'cool',
     suits()?'This water is too cold for your wetsuit. Don\'t stay long':
-    lvl>1.4?'The water is icy here. You need a good wetsuit for this place':'The water is colder here. A wetsuit from the workshop would keep you warm',400)
+    lvl>1.4?'The water is icy here. You need a good wetsuit for this place':'The water is colder here. A wetsuit from the workshop would keep you warm',400,'coldzone')
 }
 const way=()=>fleet.length?`Your sub, your ${podWord()} or a heated room will warm you up`:`Your ${podWord()} or a heated room will warm you up`;
 // how fast you swim (NEEDS.slow)
