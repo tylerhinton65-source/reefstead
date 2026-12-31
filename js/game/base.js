@@ -737,7 +737,7 @@ function itemCard(q){
 }
 function takeItem(q){
   const n=ITEMS[q.t].n,on=TABLETOP.riders(q);
-  if(q.s)FARMING.empty(q);
+  if(q.s)SEEDS.clear(q);
   if(TRAPS.isTrap(q))TRAPS.empty(q);
   for(const o of[q,...on]){dropItem(o);refund(o.t)}
   closeCard();
@@ -1368,7 +1368,7 @@ function baseAim(dt){
     D.look=bp||hold||D.climb?null:look3(D.dry?3.3:6);
     const v=verb(D.look);
     if(D.dry||v){
-      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):v?(coarse?v:'E: '+v):D.look&&D.look.it?SEEDS.word(D.look.it)||ITEMS[D.look.it.t].n:'';
+      $('aimT').textContent=bp?bp.bad||(coarse?'':placeHint()):(v?(coarse?v:'E: '+v):D.look&&D.look.it?SEEDS.word(D.look.it)||ITEMS[D.look.it.t].n:'')+(D.look&&D.look.it?SEEDS.more(D.look.it):'');
       if(D.dry){const a=$('act');if(v)a.textContent=v.replace('Climb ','').replace('Go inside','Go in');a.hidden=!v}
     }
   }
