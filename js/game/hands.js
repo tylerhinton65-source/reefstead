@@ -77,6 +77,7 @@ const LOOK=[
   {suit:WARMKIT.SUITS.suit2.arm,under:WARMKIT.SUITS.suit2.c,line:WARMKIT.SUITS.suit2.line,glove:'#27323a',thick:1},
   {suit:'#2f4d58',under:'#1f343d',line:'#f8653c',glove:'#34474f'}
 ];
+let both=false; // for pictures: the free hand shows too, also indoors
 let want=null; // for pictures: always this look
 const looks=()=>want??(G.craft?GEAR.warm():3);
 // the arm's line from the wrist on, for one side
@@ -294,7 +295,7 @@ function step(dt,t,sp,narrow){
   wet+=dt;
   const swims=wet>1.1&&!D.dry&&!build&&sp>.7&&!!(D.paddle||SHOTS.on);
   go=mix(go,swims?clamp(sp/3,0,1)*(ahead?1:.3):0,Math.min(1,dt*3));
-  shown=clamp(shown+(swims?dt*2.2:-dt*1.6),0,1);
+  shown=both?1:clamp(shown+(swims?dt*2.2:-dt*1.6),0,1);
   left.g.visible=shown>.01;
   bare.g.visible=empty&&shown>.01;
   ph+=dt*(.2+.27*clamp(sp/4,0,1.25));
@@ -315,5 +316,5 @@ function step(dt,t,sp,narrow){
 }
 return{step,grip,root,get holds(){return!!kit},
   /* for tests: is a free arm in the picture, and how far ahead its wrist is */
-  get free(){return root.visible&&left.g.visible},get ahead(){return left.g.position.z},wear(n){want=n},at(u){ph=u;go=shown=1;wet=9;D.paddle=1}}
+  get free(){return root.visible&&left.g.visible},get ahead(){return left.g.position.z},wear(n,two=false){want=n;both=two},at(u){ph=u;go=shown=1;wet=9;D.paddle=1}}
 })();

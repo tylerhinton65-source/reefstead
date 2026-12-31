@@ -128,8 +128,8 @@ SHOTS.LIST.push({no:20,name:'A home full of what keeps you alive',sec:6,async se
 SHOTS.LIST.push({...NEW,name:'A cold night swim to the lights of home',hands:true,sec:6,async set(){
   home(NIGHT9);
   HANDS.wear(2); // gloves, for cold water. film() in shots.js takes them off again
-  this.a=new T.Vector3(-36,floor+4.4,61);
-  this.to=new T.Vector3(-24,floor+3.4,14);
+  this.a=new T.Vector3(-14,floor+4.4,44);
+  this.to=new T.Vector3(-19,floor+3.2,12);
   this.go=()=>{
     const o=aimed(D.p,this.to);
     D.yaw=o.yaw;
@@ -153,7 +153,7 @@ SHOTS.LIST.push({...NEW,name:'A cold night swim to the lights of home',hands:tru
 const PICKS=[.95,1.9,2.85],REACH=.34; // when each one comes off, and how long the hand is on its way
 SHOTS.LIST.push({...NEW,name:'Picking crops while the storm goes on',hands:true,sec:4.2,async set(){
   home(.8);
-  HANDS.wear(0); // sleeves off, it is warm in here
+  HANDS.wear(0,true); // no gloves, it is warm in here, and both hands
   const m=base.m.find(m=>m.t=='domeF');
   // the tomatoes closest to the glass, so the sea is right behind them
   this.q=base.it.filter(q=>q.t=='bedgrow'&&q.crop=='tomato').sort((a,b)=>a.z-b.z)[0];
