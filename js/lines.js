@@ -537,13 +537,14 @@ you:{
   fire:'And this company is a dumpster fire.',
   all:'Everything. In cash.',
   boat:'At 8.23% and these prices? A boat.',
-  savings:'My entire life savings.'
+  savings:'My entire life savings.',
+  hum:'A hum. Five million dollars. No meetings.'
 },
 radio:{
   hum:'And that strange hum is back. It comes from the deep sea, and nobody knows why.',
   prize:'There\'s five million dollars for whoever finds out.',
   colony:'They\'re also looking for volunteers to start a colony on the sea floor. No experience, no dress code, and no meetings.',
-  ad:'This news was brought to you by the mortgage mortgage company. Get a great 8.36% rate today before they rise again. Remember, you can always refinance later!'
+  ad:'This news was brought to you by the Expensive Mortgage Company. Get a great 8.36% rate today before they rise again. Remember, you can always refinance later!'
 },
 yell:{jerry:'JERRY!'}
 };
