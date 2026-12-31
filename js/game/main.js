@@ -14,6 +14,7 @@ const dump=()=>({
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),...SEEDS.dump(),inv:INV.dump(),...SUPPORT.dump(),...CAMP.dump()}:{}),
   wl:WILDS.dump(),
+  ...WAYPOINTS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
   ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw].map(v=>+v.toFixed(2)),in:D.in&&!D.camp?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.domes?{dm:2}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump(),...NOOKS.dump(),...VEIL.dump(),...BONES.dump(),...UNDER.dump()}:{})
 });
@@ -120,6 +121,7 @@ function load(s){
   PONY.load(s);
   SEEDS.load(s);
   GUIDE.load(s);
+  WAYPOINTS.load(s);
   PINS.load(s);
   INTRO.due=!!s.of;
   CAMP.load(s);
@@ -520,6 +522,7 @@ function step(dt){
   hudDraw(dt,t);
   MINI.tick(dt);
   PINS.step(dt);
+  WAYPOINTS.step(dt);
   INV.step();
   TOOLBAR.step(dt);
   MAKING.step(dt);

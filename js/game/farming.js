@@ -15,7 +15,11 @@ const FARMING=(()=>{
 const PLANTS=['tomato','corn','wheat'],TREE='orange';
 // Survival games (G.craft) start with less, and with apples (Tyler, Dec 30 2026: "wheat and tomatoes, then a fruit tree or two")
 const CRAFT=['wheat','tomato'],TREES=['orange','apple'];
-const plants=()=>G.craft?CRAFT:PLANTS,trees=()=>G.craft?TREES:[TREE];
+// and what you find at the landmarks (WHERE in seeds.js)
+const FOUND=['corn','carrot','berry','lettuce'],FTREES=['lemon','gold'];
+const ALL=[...new Set([...PLANTS,...TREES,...FOUND,...FTREES])];
+const known=L=>L.filter(c=>SEEDS.knows(c));
+const plants=()=>G.craft?[...CRAFT,...known(FOUND)]:PLANTS,trees=()=>G.craft?[...TREES,...known(FTREES)]:[TREE];
 const TICK=1.5; // seconds between two looks at what grew
 CROPS.tomato.time=120;
 
@@ -129,7 +133,7 @@ const slow=q=>!POWER.on(q)?'There is no power, so everything grows three times s
 // one plant in words, for the line under the crosshair
 const word=(q,i)=>{const s=q.s[i];return s?ripe(s)?CROPS[s[0]].n:`${CROPS[s[0]].n}, ${far(s)}% grown`:''};
 // the button on a plot's card
-const choices=q=>q.crop?[[isTree(q)?'Dig it up':'Clear the plot',()=>{empty(q);save();itemCard(q)}]]:[];
+const choices=q=>q.crop?[['Change plants',()=>PLANTER.open(q),'go'],[isTree(q)?'Dig it up':'Clear the plot',()=>{SEEDS.clear(q);save();itemCard(q)}]]:[];
 
 /* ---- colonists ---- */
 // a plot with nothing in it is up to you, or to someone with the Farm job. Bare places in a plot that grows are too
@@ -157,9 +161,9 @@ const keep=q=>{
 };
 /* Crops you can't plant any more turn into one you can, as far along as they were. Before, colonists kept planting the old ones again,
    and those only gave "vegetables" (Tyler, Dec 28 2026). The hidden sandbox town keeps its gardens as they are */
-const NOW={lettuce:'wheat',carrot:'corn',berry:'tomato',pepper:'tomato',pumpkin:'corn',sun:'wheat',apple:TREE,lemon:TREE};
+const NOW={lettuce:'wheat',carrot:'corn',berry:'tomato',pepper:'tomato',pumpkin:'corn',sun:'wheat',apple:TREE,lemon:TREE,gold:TREE};
 function one(v,age){
-  const now=G.story&&!(G.craft&&TREES.includes(v))&&NOW[v]||v;
+  const now=G.story&&!((G.craft||G.crafted)&&ALL.includes(v))&&NOW[v]||v;
   return CROPS[now]?[now,(+age||0)*(now==v?1:CROPS[now].time/CROPS[v].time)]:null
 }
 function read(v,age){
@@ -167,6 +171,6 @@ function read(v,age){
   const a=one(v,age); // an empty bed from an older save can say "-lettuce": it is just empty now
   return a?{crop:a[0],age:a[1]}:{crop:0,age:/^-/.test(v)?0:age} // things that are no plot keep their age too: fish pens, batteries
 }
-return{PLANTS,TREE,ALL:[...PLANTS,...TREES],kinds,plants,trees,TICK,suits,gives,ripe,name,fill,tally,parts,sign,bare,ready,planted,grow,tend,plant,pick,empty,verb,act,text,word,choices,slow,free,holes,choose,
+return{PLANTS,TREE,ALL,kinds,plants,trees,TICK,suits,gives,ripe,name,fill,tally,parts,sign,bare,ready,planted,grow,tend,plant,pick,empty,verb,act,text,word,choices,slow,free,holes,choose,
   idle,plots,howTo,keep,read}
 })();

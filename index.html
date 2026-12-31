@@ -56,7 +56,7 @@
   <button class="ico" id="menuBtn" aria-label="Pause and menu"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
 </div>
 <div id="res" aria-live="off"></div>
-<div id="pack" role="group" aria-label="You and your base"><div id="me" class="metal small"><section class="air"><b>Air</b><span id="pAir">5:00</span><i><u></u><em hidden></em></i><small id="pNote"></small></section></div><div id="near" class="metal small"><ul id="pRes"></ul></div><div id="under"></div></div>
+<div id="pack" role="group" aria-label="You and your base"><div id="me" class="metal small"><section class="air"><b>Air</b><span id="pAir">5:00</span><i><u></u><em hidden></em></i><small id="pNote"></small></section><section class="clock" id="pClock" hidden><b>Clock</b><span></span><i></i><small></small></section></div><div id="near" class="metal small"><ul id="pRes"></ul></div><div id="under"></div></div>
 <div id="way" role="img" aria-label="Compass and depth"><canvas id="wayC"></canvas></div>
 <div id="side">
   <button class="ico" id="bDive" aria-label="Dive in and swim"><svg viewBox="0 0 24 24"><path d="M3 8.500a2.500 2.500 0 0 1 2.500-2.500h13a2.500 2.500 0 0 1 2.500 2.500v3a4.500 4.500 0 0 1-4.500 4.500c-2.300 0-2.800-2.500-4.500-2.500S9.800 16 7.500 16A4.500 4.500 0 0 1 3 11.500zM17 19.500h4V4"/></svg></button>
@@ -159,6 +159,7 @@ body.menu #pack,body.menu #way,body.menu #dive,body.menu #ltoast{display:none!im
 .story .sandy,.storyless{display:none!important}.story .storyless{display:block!important}
 #home{position:absolute;color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 4px #04212c,0 0 2px #04212c;transform:translate(-50%,-50%);white-space:nowrap}#home::before{content:'';display:block;width:12px;height:12px;margin:0 auto 3px;border:3px solid #fff;border-radius:50%}
 #got{position:absolute;left:50%;top:calc(50% - 62px);transform:translateX(-50%);color:#fff;font-size:18px;font-weight:700;text-shadow:0 1px 5px #04212c,0 0 2px #04212c;opacity:0;transition:opacity .5s}
+#got.no{top:calc(50% + 34px);display:flex;align-items:center;gap:9px;padding:9px 17px;border-radius:12px;background:#04202bdb;box-shadow:inset 0 0 0 1.5px #f2cf8699,0 6px 20px #000d1466;font-size:20px;white-space:nowrap}#got.no .padlock{position:static;color:#f2cf86}
 #red{position:absolute;inset:0;box-shadow:inset 0 0 140px 30px #b3200f;opacity:0}#fade{position:fixed;inset:0;background:#010d14;opacity:0;pointer-events:none;transition:opacity .8s;z-index:8}
 .quiet.story #goal:not([hidden]){display:block!important}.inside #home{display:none}
 body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!important}
@@ -429,6 +430,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/game/chart.js"></script>
 <script src="js/game/minimap.js"></script>
 <script src="js/game/pins.js"></script>
+<script src="js/game/waypoints.js"></script>
 <script src="js/game/player.js"></script>
 <script src="js/game/hands.js"></script>
 <script src="js/game/podwalk.js"></script>
