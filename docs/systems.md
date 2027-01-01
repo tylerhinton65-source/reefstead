@@ -1182,6 +1182,7 @@ Tyler, Dec 30 2026: "do the hands and gear for sure, hands are still an issue in
 - **The way back:** `HANDKIT.off=1` in `js/handkit.js` brings the old hands back everywhere. They also step in while the file loads, or when it can't be loaded.
 - **Under water** (`dress` in `js/game/hands.js`): `LOOK` 0 a loose swim shirt and bare hands (Tyler, Dec 30 2026: "he can still have sleeves in the water"), 1 the wetsuit, 2 the thick one (`GEAR.warm()`), 3 the suit of games without the survival rules. The arm is built new when you change. `HANDS.wear(n)` forces one for pictures.
 - **How thick the arms are** is `thick` in `limb`, one line for every look (Tyler, Dec 30 2026: "a little skinny"). `out` moves the watch and buckle along with it.
+- **Where glove and sleeve meet:** the glove has its own cuff over the end of the sleeve (in `limb`), and the sleeve only starts under it. Keep it that way: a sleeve that begins at the wrist pokes through the glove when the hand bends.
 - **How fingers lie** is `HOLDS` in `js/sleeves.js`. `limb(side,hold,look)`: `swim`, `bar` (the scooter) or `handle` (a tool; `HANDLE` and `REACH` say where the fist goes).
 - They use the people's effect (`CAST.paint`), so there is no new one to prepare.
 
