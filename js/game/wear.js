@@ -47,6 +47,12 @@ function turn(k){
   save()
 }
 
+// a new piece that starts in your backpack, while the tutorial shows how to put it on
+function pack(id){
+  const q=SLOTS.find(q=>q.ids.includes(id));
+  if(q&&!q.fixed)away.add(q.k)
+}
+
 /* ---- the diver: two ways to show the same one (Tyler, Dec 30 2026: "slots for your diver", and "both"). `a`, out at sea: a big glowing figure
    with round places round it, and a line from each to where it is worn. `b`, at a base and on a phone: a smaller one between two rows of
    square places. The pictures in art/diver-*.webp were taken in the game, from a colonist in diving gear: with or without a suit and fins, and the satchel and
@@ -94,7 +100,7 @@ const picture=a=>{
   if(a.icon)s.innerHTML=`<svg viewBox="0 0 64 68"><path d="${a.icon}"/></svg>`;
   return s
 };
-return{SLOTS,off,about,turn,stage,loose,picture,get away(){return[...away]},
+return{SLOTS,off,about,turn,pack,stage,loose,picture,get away(){return[...away]},
   load:s=>{away=new Set((s.wr||[]).filter(of));LOOT.count()},
   dump:()=>away.size?{wr:[...away]}:{}}
 })();

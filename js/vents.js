@@ -77,16 +77,32 @@ function ledge(k,q,u,w,s){
   // drips under the edge
   k.fine(()=>{for(let i=0;i<9;i++){const a=i/9*TAU+s,r=R*(.7+.2*hash(i,s)),l=.16+.3*hash(s,i);k.cy(.045,.008,l,x+S(a)*r,y-.08-l/2,z+C(a)*r,'#a8794a',0,6)}})
 }
-// giant tube worms: pale tubes with a red plume
+// giant tube worms: a clump of pale parchment tubes, ringed where they grew, each with a red plume
+const tint=new T.Color,earth=new T.Color;
 function worms(k,x,z,n,s){
   for(let i=0;i<n;i++){
-    const a=hash(i,s)*TAU,r=.32*Math.sqrt(hash(s,i+3)),h=.45+.75*hash(i+7,s),l=.28,X=x+S(a)*r,Z=z+C(a)*r,tx=X+S(a)*l*h,tz=Z+C(a)*l*h;
-    const mx=X+S(a)*l*h*.35,mz=Z+C(a)*l*h*.35,c=i%3?'#c9b48e':'#a98f68';
-    k.st([X,-.25,Z],[mx,h*.5,mz],.05,c,6);
-    k.st([mx,h*.5,mz],[tx,h,tz],.045,c,6);
-    // the plume: soft red feathers that open outwards
-    const L=.26+.16*hash(i,s+4);
-    for(let j=0;j<6;j++)leaf(k,tx,h-.03,tz,L*(j%2?1:.8),.055,a+j*TAU/6,j%2?1.05:1.35,j%2?.75:.3,j%2?'#c3141f':'#f0393a',2)
+    const a=hash(i,s)*TAU,r=.3*Math.sqrt(hash(s,i+3)),h=.45+.75*hash(i+7,s),w=.036+.012*hash(i,s+9),X=x+S(a)*r,Z=z+C(a)*r;
+    // it grows outwards, straightens up and sways a little on its way
+    const b=a+hash(i,s+2)*1.6-.8,out=.24*h,P=[[0,-.25],[.25,h*.25],[.7,h*.6],[1,h]].map(([u,y],j)=>
+      new T.Vector3(X+S(b)*out*u+.03*S(j*2.3+i),y,Z+C(b)*out*u+.03*C(j*1.9+i)));
+    const curve=new T.CatmullRomCurve3(P),N=20,M=8,g=new T.TubeGeometry(curve,N,w,M),p=g.attributes.position,lit=[];
+    for(let j=0;j<=N;j++){
+      const t=j/N,o=curve.getPointAt(t),f=(.85+.4*t*t)*(j%2?1.13:.9)*(j==N?1.14:1);
+      for(let m=0;m<=M;m++){
+        const q=j*(M+1)+m;
+        p.setXYZ(q,o.x+(p.getX(q)-o.x)*f,o.y+(p.getY(q)-o.y)*f,o.z+(p.getZ(q)-o.z)*f);
+        lit.push([t,j%2])
+      }
+    }
+    g.computeVertexNormals();
+    let v=0;
+    const old=i%3?'#e6d6b4':'#d3bd94';
+    // dark and crusted where it stands, clean and pale at the top
+    k.add(g,()=>{const[t,d]=lit[v++%lit.length];return earth.set('#54443a').lerp(tint.set(old),ss(.24,.8,t)).multiplyScalar(d?1.06:.66).clone()},0,null,0);
+    // the plume: soft red feathers round a darker heart
+    const[tx,,tz]=P[3].toArray(),L=.24+.14*hash(i,s+4),F=10;
+    k.sp(w*1.05,tx,h-.005,tz,'#6d0f18',0,1,.6,1,8);
+    for(let j=0;j<F;j++)leaf(k,tx,h-.03,tz,L*(j%2?1:.82),.038,a+j*TAU/F,j%2?1.1:1.36,j%2?.8:.35,j%2?'#c3141f':'#f0393a',3)
   }
 }
 // a lump of cooled lava: flat underneath, uneven on top
