@@ -73,6 +73,30 @@ new ResizeObserver(()=>{
   });
   addEventListener('load',()=>{seen.observe($('dock'));seen.observe($('ltoast'))})
 }
+/* What is open, as a class on the page, so a style can ask `body.has-note`. A style with `body:has(...)` makes the browser work out the whole
+   page again at every change, many times a second. `:not(#_)` in the styles only keeps them as strong as they were with an id in them. */
+{
+  const OPEN={
+    'has-note':['ltoast',e=>e.classList.contains('on')],
+    'has-map':['wmap',e=>!e.hidden],
+    'has-journal':['jr',e=>!e.hidden],
+    'has-saves':['saves',e=>!e.hidden],
+    'has-paper':['paper',e=>e.classList.contains('on')],
+    'has-hint':['under',e=>[...e.querySelectorAll('p')].some(p=>p.firstChild)]
+  };
+  addEventListener('load',()=>{
+    for(const name in OPEN){
+      const[id,open]=OPEN[name],e=$(id);
+      if(!e)continue;
+      const look=()=>{
+        const on=open(e);
+        if(document.body.classList.contains(name)!=on)document.body.classList.toggle(name,on)
+      };
+      new MutationObserver(look).observe(e,id=='under'?{childList:true,subtree:true,characterData:true}:{attributes:true,attributeFilter:['class','hidden']});
+      look()
+    }
+  })
+}
 let hudT=0,airS=1,packKey='';
 /* The second panel: the base you are at or the sub you are in, and your supplies. The supplies are always there
    (Tyler, Dec 30 2026: "maybe that should stay up full time"): with their names at a base, while you build and before there is a base,

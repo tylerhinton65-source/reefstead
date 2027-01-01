@@ -74,7 +74,28 @@ function own(o,g){
   return p
 }
 const draw=gl.renderBufferDirect;
-gl.renderBufferDirect=(c,s,g,m,o,r)=>draw(c,s,api.on&&o.isInstancedMesh?own(o,g):g,m,o,r);
+/* One material on single things, on crowds and on crowds with colors needs three effects. The engine looks up the right one again at every
+   change, which was 50 times a frame for the rock. So each sort gets a twin of the material with a name of its own. A twin keeps nothing
+   itself: every color and setting is still read from the material it belongs to. */
+const sorts=new WeakMap;
+let twinId=1e7;
+function twin(m,o){
+  const k=(o.isInstancedMesh?1:0)|(o.instanceColor?2:0)|(o.receiveShadow?4:0);
+  let s=sorts.get(m);
+  if(!s){
+    sorts.set(m,{k});
+    return m
+  }
+  if(s.k==k)return m;
+  if(s[k])return s[k];
+  const q=Object.create(m);
+  Object.defineProperty(q,'id',{value:twinId++});
+  q._listeners={};
+  m.addEventListener('dispose',()=>q.dispose());
+  return s[k]=q
+}
+gl.renderBufferDirect=(c,s,g,m,o,r)=>
+  draw(c,s,api.on&&o.isInstancedMesh?own(o,g):g,api.on&&m.isMeshStandardMaterial&&!o.isSkinnedMesh?twin(m,o):m,o,r);
 /* ---- places ---- */
 const plainWay=T.Object3D.prototype.updateMatrixWorld;
 function walk(o,force){

@@ -587,7 +587,7 @@ css.textContent=`#goal.guide{position:relative;overflow:hidden;width:min(500px,1
 @media(max-height:480px){.story.diving #goal{left:auto;right:100px;width:250px;top:calc(var(--bar) + 64px)}}
 #goal.idle.idle.idle.idle{display:none!important}
 /* a find is shown in the same place, so the goal waits behind it */
-body:has(#ltoast.on) #goal.guide{visibility:hidden}
+body.has-note:not(#_) #goal.guide{visibility:hidden}
 #goal:not(.guide) :is(#goalH,#goalS),#goalS:empty{display:none}
 #tray .want{animation:toolnew 1.4s ease-in-out infinite}@media(prefers-reduced-motion:reduce){#tray .want{background:#a8691c}}
 @media(max-height:480px){.story.diving:not(.insub) #goal.guide:not([hidden]){display:block!important;padding:5px 12px 7px}#goalS{display:none!important}#goal.guide.guide #goalH{font-size:12px}#goal.guide.guide #goalT{font-size:15px;margin:0}#goal.guide i{margin-top:5px}}`;

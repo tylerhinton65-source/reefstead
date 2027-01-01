@@ -11,13 +11,13 @@
 #paper em{grid-column:1/-1;margin-top:10px;font-style:normal;font-size:13.500px;line-height:1.3;color:#7a5c30;font-weight:600}
 #paper i{grid-column:1/-1;height:3px;margin-top:8px;border-radius:2px;background:#a8803a33;overflow:hidden}
 #paper u{display:block;height:100%;background:#a8803a;transform-origin:left}
-body:is(.menu,.packing,.building,.office) #paper,body:has(#jr:not([hidden])) #paper{display:none}
+body:is(.menu,.packing,.building,.office) #paper,body.has-journal:not(#_) #paper{display:none}
 /* in a small window there is no room for both: the goal waits */
-@media(max-width:1199px),(max-height:699px){body:has(#paper.on) #goal{visibility:hidden}}
+@media(max-width:1199px),(max-height:699px){body.has-paper:not(#_) #goal{visibility:hidden}}
 @media(max-width:899px),(max-height:599px){
   #paper{right:0;left:0;margin:auto;top:auto;bottom:calc(var(--dock,120px) + 8px);width:min(440px,calc(100vw - 28px));padding:12px 15px 11px}
   #paper span{font-size:16.500px;line-height:1.36;margin-top:7px}#paper em{margin-top:7px}
-  body:has(#ltoast.on) #paper{bottom:calc(var(--dock,120px) + var(--note,90px) + 16px)}
+  body.has-note:not(#_) #paper{bottom:calc(var(--dock,120px) + var(--note,90px) + 16px)}
 }
 /* new ones in the journal */
 #jr .note{grid-template-columns:1fr}#jr .note small{font-size:14px;font-weight:600;color:var(--gold)}#jr .note p{font-size:16.500px;line-height:1.45;color:var(--ink)}
