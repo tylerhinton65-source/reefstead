@@ -357,7 +357,10 @@ function draw(){
     opened.clear();
     tell('')
   }
-  if(!D.on)return none(false);
+  if(!D.on){
+    tray.classList.remove('front'); // it squeezed the pieces of the view from above into empty bars
+    return none(false)
+  }
   const typed=words(find).length;
   const out=front&&!typed;
   if(backB.dataset.out!=+out){

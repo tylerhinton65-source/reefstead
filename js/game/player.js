@@ -131,6 +131,8 @@ document.addEventListener('pointerlockchange',()=>{
   // taking the mouse back shuts the build list
   if(D.menu&&document.pointerLockElement==cv){D.menu=false;diveUI()}else quiet()
 });
+// the old view from above, with its mask button and V: only in dev mode and the old sandbox (Tyler, Dec 31 2026: "remove the divers mask")
+const aerial=()=>!G.story||G.dev;
 function diveUI(){
   const o=D.on&&!ride;
   document.body.classList.toggle('diving',D.on);
@@ -142,6 +144,7 @@ function diveUI(){
   $('swim').textContent=D.dry||D.in||D.sm=='walk'?'Jump':D.cruise?'Stop':D.sub?'Drive':'Swim';
   $('swim').className=D.cruise?'on':'';
   $('swim').setAttribute('aria-pressed',D.cruise);
+  $('bDive').hidden=!aerial();
   $('bDive').setAttribute('aria-label',D.on?'Go back to the city view':'Dive in and swim');
   HANDS.step(0,U.uT.value,0,innerWidth<innerHeight);
   document.body.classList.toggle('insub',!!D.sub&&o);

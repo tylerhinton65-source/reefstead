@@ -460,7 +460,7 @@ Tyler picked the look on Dec 29 2026 ("picture shelves"), from three layouts, be
 - Taking the builder out opens the build list. Pick a piece, aim, click to place, or right click to go back to the list. With nothing picked, a click or right click opens the list again; Escape or a click beside it closes it, Back or a right click anywhere goes back (`leave`). A right click, B or Back always goes one step back: piece, shelf, first page, sea. The list only shows while it is open (`D.menu`).
 - Cutting ore or sea grapes brings the multitool back by itself. `TOOLBAR.out()` says if the builder is in hand. It takes the dive scooter's place on screen, and shows indoors too.
 - The supply crate in the pod holds `KIT`, a head start on the first room and its turbine. The player gathers the rest. It opens once (`G.kit`, saved as `kit`); older saves get it too.
-- It shows in the view from above too, and the sandbox has the builder alone. Its slot glows until you use it or have a room.
+- The view from above (`diveOut`, the mask button, V) is only there in dev mode and the old sandbox (`aerial` in `player.js`; Tyler, Dec 31 2026). The builder shows there too, and the sandbox has the builder alone. Its slot glows until you use it or have a room.
 - **One pool:** `G.res` is the only place iron, sand and copper are kept. Everything gathered or dug goes straight in from anywhere, and building spends from it (`pay`). Nobody carries ore (Tyler, Dec 26 2026). `load` in `main.js` moves what old saves had in a bag or a sub's hold into it.
 - First goals: `GUIDE`, below. Games from before it get the crate, a small room and power from `goal` here, then the ones in `needs.js` and `power.js`.
 
