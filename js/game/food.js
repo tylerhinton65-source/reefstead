@@ -360,7 +360,7 @@ css.textContent=`#food{position:fixed;inset:0;z-index:7;background:#03202c99;dis
 #food .slim article>*{margin:0}#food .slim .scene{height:54px;margin:0}
 #food .slim em{position:static;min-width:26px;padding:0;background:none;text-align:left;font-size:24px}
 #food .slim h4{font-size:16px;min-width:0}#food .slim h4 small{display:block;white-space:nowrap;font-size:13px;font-weight:600;color:var(--soft)}
-#food .slim .none em{opacity:.5}#food .slim .foot{margin:0!important;padding:0;gap:5px}#food .slim .foot button{min-height:36px;padding:0 9px;font-size:14px}
+#food .slim .none em{opacity:.5}#food .slim .foot{margin:0!important;padding:0;gap:5px}#food .slim .foot button{flex:0 0 auto;min-height:36px;padding:0 9px;font-size:14px}
 @media(max-width:700px){#food{padding:6px}#food .all{grid-template-columns:repeat(2,1fr);gap:8px}#food .all.meals{grid-template-columns:1fr}
   #food .meals article{display:grid;grid-template-columns:112px 1fr;column-gap:0;padding:0}#food .meals .foot{margin-bottom:10px!important}
   #food .meals .scene{grid-row:1/6;height:100%;margin:0}#food .meals h4{margin-top:10px!important}}`;
