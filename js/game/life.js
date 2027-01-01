@@ -77,7 +77,7 @@ function watch(h,at){
   warned[h.name]=g;
   SOUND.warn();
   const fix=a.make?'Add another oxygen generator':!h.g.on?'Bring the power back':'Add an oxygen generator';
-  say(`Oxygen in ${h.name} is down to ${g==1?THIN:BAD}%. ${g==1?'It gets harder to breathe':'That is too little to stay healthy'}. ${fix}.`)
+  urgent(`Oxygen in ${h.name} is down to ${g==1?THIN:BAD}%. ${g==1?'It gets harder to breathe':'That is too little to stay healthy'}. ${fix}.`)
 }
 
 /* ---- what stands in a dome. One you build comes with only its food crate: you place the plots yourself (Tyler, Dec 29 2026). The finished
