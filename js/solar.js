@@ -60,8 +60,8 @@ function joint(k,s){
   k.la([[.3*s,.02],[.62*s,.16*s],[.66*s,.24*s],[0,.24*s]],0,0,0,STL,0,32)
 }
 
-/* ---- the small one: two wings of two framed panels each, on a spine, their tips bent up a little ---- */
-const WING=[2.34,3.1],BEND=.13; // wide across the sun's path, long along it
+/* ---- the small one: two wings of two framed panels each, on a spine. Flat (Tyler, Jan 1 2027: "can you make em flat tho?") ---- */
+const WING=[2.34,3.1]; // wide across the sun's path, long along it
 function framed(k,w,d){
   k.bx(w-.04,.03,d-.04,0,.06,0,CELL,0,0,0,0,GLOSS);
   k.bx(w-.06,.02,d-.06,0,.02,0,'#dfe6e8',0,0,0,0,0); // the white back
@@ -83,14 +83,14 @@ function wing(k){
 }
 function wings(k){
   joint(k,1);
-  k.rb(.3,.16,3.3,.07,0,.12,0,HUL);
-  for(const z of[-1.67,1.67])k.sp(.1,0,.12,z,COR,0,1.3,.8,1,16);
-  for(const s of[0,1])inside(k,k.m(0,.14,0,0,s*PI,0).multiply(k.m(.13,0,0,0,0,BEND)),()=>wing(k));
+  k.rb(.3,.16,3.3,.07,0,.23,0,HUL);
+  for(const z of[-1.67,1.67])k.sp(.1,0,.23,z,COR,0,1.3,.8,1,16);
+  for(const s of[0,1])inside(k,k.m(0,.2,0,0,s*PI,0).multiply(k.m(.13,0,0)),()=>wing(k));
   for(const s of[-1,1])k.st([0,-.05,s*.9],[0,.1,s*1.3],.05,STL,10)
 }
 
 /* ---- the large one: a flower that opens to the sun ---- */
-const N=12,R0=1.34,R1=5.5,CUP=.14; // petals, where they start and end, how far they lift
+const N=12,R0=1.34,R1=5.5; // petals, where they start and end
 const half=r=>S(PI/N)*r-.055; // half the width of a petal at r, with a gap to the next one
 function outline(g){
   const s=new T.Shape,a=R0+g,w0=half(a)-g,far=R1-g,sh=R1-.95,w1=half(sh)-g*.8;
@@ -127,9 +127,9 @@ function flower(k){
   k.to(.68,.035,0,.575,0,TEA,1,PI/2,0,TAU,40);
   k.to(1.25,.05,0,.2,0,COR,0,PI/2,0,TAU,48);
   // a ring that carries the petals from below
-  k.to(3.1,.08,0,.13,0,STL,0,PI/2,0,TAU,60);
-  for(let i=0;i<4;i++){const a=(i+.5)/4*TAU;k.st([S(a)*.6,.1,C(a)*.6],[S(a)*3.1,.13,C(a)*3.1],.08,STL,10)}
-  for(let i=0;i<N;i++)inside(k,k.m(0,0,0,0,i/N*TAU).multiply(k.m(0,0,0,0,0,CUP)),()=>petal(k))
+  k.to(3.1,.08,0,-.1,0,STL,0,PI/2,0,TAU,60);
+  for(let i=0;i<4;i++){const a=(i+.5)/4*TAU;k.st([S(a)*.6,0,C(a)*.6],[S(a)*3.1,-.1,C(a)*3.1],.08,STL,10)}
+  for(let i=0;i<N;i++)inside(k,k.m(0,0,0,0,i/N*TAU),()=>petal(k))
 }
 
 if(!floats){
