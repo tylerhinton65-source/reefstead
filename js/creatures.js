@@ -234,8 +234,9 @@ const melt=(a,b,r)=>{
   return Math.max(a,b)+h*h*r/4
 };
 /* ---------- bottlenose dolphin, 3 long ----------
-   A dark cape over the back that dips under the fin, with a pale sweep drawn into it from behind the eye, gray sides, a white belly,
-   and a dark stripe from the eye to the flipper. Each has a crisp edge, sliced with `cut` like the killer whales'. */
+   A dark cape over the back that dips under the fin, with a faint pale sweep drawn into it from behind the eye, gray sides, a pale belly,
+   and a dark stripe from the eye to the flipper. The shades lie close together and melt into each other, as on a real one: with crisp
+   edges they looked painted on (Tyler, Jan 1 2027). Only the killer whales are crisp. */
 function dolphin(hi){
   const k=new Kit;
   // the mouth: nearly straight along the beak, and turned up at its corner in the smile
@@ -247,25 +248,22 @@ function dolphin(hi){
     const cheek=1+.05*Math.exp(-Math.pow((z-1.02)/.09,2)-Math.pow((Y+.05)/.06,2));
     return[s*w*r*thin*crease*cheek,y+c*h*r*crease]
   });
-  const CAPE=K('#26394a'),SLATE=K('#3a5265'),SIDE=K('#7895a5'),MIST=K('#9fb7c1'),BLAZE=K('#b9ccd2'),BELLY=K('#fbf8f2'),PINK=K('#f1cfc6'),INK=K('#15202a');
+  const CAPE=K('#33485a'),SLATE=K('#456070'),SIDE=K('#778f9c'),MIST=K('#8fa5af'),BELLY=K('#eef0eb'),PINK=K('#efd3ca'),INK=K('#22303b');
   const wob=(y,z)=>.014*(nz(z*4+40,y*5+9)-.5)+.006*(nz(z*13+5,y*13+30)-.5);
   const low=curve([[-1.5,.02],[-1.2,.05],[-.85,.14],[-.45,.15],[-.1,.075],[.2,.125],[.6,.16],[.95,.13],[1.1,.105],[1.24,.05],[1.29,-.005],[1.4,-.045],[1.56,-.06]]);
   const belly=curve([[-1.5,-.3],[-1.05,-.13],[-.7,-.13],[-.3,-.15],[.1,-.165],[.5,-.14],[.8,-.115],[1,-.097],[1.1,-.085],[1.2,-.088],[1.56,-.095]]);
   const sweep=stroke([.03,.95],[.07,.45],[.25,-.04],[.001,.075,hi?.014:.04]);
-  const cape=(x,y,z)=>Math.min(y-low(z)+wob(y,z),-sweep(y,z));
-  const blaze=(x,y,z)=>sweep(y,z)+wob(y,z)*.5;
-  const white=(x,y,z)=>Math.min(belly(z),lip(z)-.006)-y+wob(y,z)*sst(1.2,.9,z);
   const toFin=stroke([-.02,1.05],[-.05,.9],[-.15,.68],[.012,.017,.03]);
   const mask=(x,y,z)=>Math.abs(x)<.02?-.1:toFin(y,z);
   sheet(k,hi?92:40,hi?160:62,(u,v)=>B.skin(u*TAU,v),(u,v,x,y,z)=>{
-    const m=nz(z*3+40,y*7+x*3+9),f=nz(z*16+5,y*18+x*8+30),h=y+.03*(m-.5);
-    if(mask(x,y,z)>0)return CAPE.clone().lerp(SLATE,.35*f);
-    if(white(x,y,z)>0)return BELLY.clone().lerp(PINK,(sst(-.17,-.3,y)*sst(-.9,0,z)*.5+sst(1.3,1.5,z)*.25)*(.6+.8*m)).lerp(MIST,.1*f);
-    if(blaze(x,y,z)>0)return MIST.clone().lerp(BLAZE,.3*sst(-.05,.35,z)*sst(.95,.6,z)+.15*f);
-    if(cape(x,y,z)>0)return SLATE.clone().lerp(CAPE,sst(.1,.27,h)*.85+.2*(f-.5));
-    return SIDE.clone().lerp(MIST,sst(.1,-.13,h)*.9).lerp(BELLY,.12*(f-.3)*sst(0,-.15,y))
+    const m=nz(z*3+40,y*7+x*3+9),f=nz(z*16+5,y*18+x*8+30),Y=y+wob(y,z)*1.6,blaze=sst(-.075,.05,sweep(y,z));
+    // from the sides up into the back, and down into the belly. By the beak there is less room, so it goes quicker
+    const up=sst(-.075,.085,Y-low(z)),near=mix(1,.35,sst(.95,1.25,z)),line=Math.min(belly(z),lip(z)+.02),down=sst(-.1*near,.05*near,line-Y);
+    const c=SIDE.clone().lerp(MIST,sst(.1,-.13,y+.03*(m-.5))*.7+.12*(f-.5));
+    c.lerp(SLATE.clone().lerp(CAPE,sst(.08,.27,y)+.16*(f-.5)),up*(1-.5*blaze));
+    c.lerp(BELLY.clone().lerp(PINK,sst(-.17,-.3,y)*sst(-.9,0,z)*(.25+.4*m)),down);
+    return c.lerp(INK,.74*sst(-.016,.012,mask(x,y,z)))
   },24);
-  for(const f of[white,cape,blaze,mask])cut(k,0,f);
   const edge=(u,v)=>SLATE.clone().lerp(CAPE,.35+.5*sst(.1,.9,v)+.3*(nz(v*9+3,u*7)-.5));
   for(const s of[-1,1]){
     // the line of the mouth
@@ -276,7 +274,7 @@ function dolphin(hi){
     }),.0046,'#15202a');
     // the eye sits at the end of the stripe, with lids over and under it
     const[ex,ey,ez]=B.on(B.aOf(-.004,1.07,s),1.07);
-    k.sp(.04,ex-s*.0225,ey,ez+.006,'#26394a',0,.7,.8,1.2,hi?20:10);
+    k.sp(.04,ex-s*.0225,ey,ez+.006,'#2c3b47',0,.7,.8,1.2,hi?20:10);
     k.sp(.0245,ex-s*.0035,ey-.001,ez+.006,'#3b2618',0,.48,.95,1.12,hi?18:8);
     k.sp(.0175,ex+s*.0015,ey-.001,ez+.0065,'#05080a',0,.5,.95,1.1,hi?16:8);
     k.sp(.0052,ex+s*.008,ey+.008,ez+.012,'#ffffff',.8,1,1,1,8);
@@ -295,7 +293,7 @@ function dolphin(hi){
   k.o=o;
   const[bx,by,bz]=B.on(0,.93);
   k.sp(.026,bx,by-.006,bz,'#10181f',0,1.15,.35,.7,12);
-  k.sp(.022,bx,by-.002,bz+.013,'#3a5265',0,1.2,.4,.55,10);
+  k.sp(.022,bx,by-.002,bz+.013,'#4b6372',0,1.2,.4,.55,10);
   return k
 }
 /* ---------- sharks, built 3.4 long ---------- kind: 'hammer' a scalloped hammerhead, 'reef' a blacktip reef shark, 'bull' a stocky, grumpy one
