@@ -36,8 +36,8 @@ float keyed(vec2 u){u.x=fract(u.x/1.15)*1.15;u.y=(u.y-.17)/.66;
 // lines between the blocks: 1 in a joint
 float joints(vec2 u,vec2 size,float w){vec2 g=u/size;g.x+=.5*mod(floor(g.y),2.)+.13*h1(vec2(floor(g.y),3.));vec2 e=(.5-abs(fract(g)-.5))*size;return 1.-smoothstep(w*.35,w,min(e.x,e.y));}
 // old planks, for the galleon: 1 in the gap between two of them
-vec2 board(vec2 u){float r=floor(u.y/.46);return vec2(u.x/5.6+h1(vec2(r,5.))*7.,r);}
-float gaps(vec2 u,float w){vec2 b=board(u);float e=(.5-abs(fract(u.y/.46)-.5))*.46,x=(.5-abs(fract(b.x)-.5))*5.6;return 1.-smoothstep(w*.3,w,min(e,x));}
+vec2 board(vec2 u){float r=floor(u.y/.46);return vec2(u.x/12.+h1(vec2(r,5.))*7.,r);}
+float gaps(vec2 u,float w){vec2 b=board(u);float e=(.5-abs(fract(u.y/.46)-.5))*.46,x=(.5-abs(fract(b.x)-.5))*12.*2.2;return 1.-smoothstep(w*.3,w,min(e,x));}
 // a heap of coins: which one is on top here (how high it lies, its number, how far from its middle)
 // barnacles: rings of all sizes that never line up
 float barn(vec2 u){vec2 i=floor(u),f=u-i;float b=0.;
