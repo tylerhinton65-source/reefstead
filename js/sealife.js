@@ -1,75 +1,103 @@
 /* More animals for the sea: a sea lion, a yellowfin tuna, a mahi mahi and a blue tang (models only, js/game/sealife.js moves them).
    All face +z. The sea lion is about 3 long like the dolphin, so it can swim with the same effect. The fish are about 1.7 long. */
 const SEAKIT=(()=>{
-const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{Kit,hash}=MODELS,{sheet,fin,torso,nz}=CREATURES;
+const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{Kit,hash}=MODELS,{sheet,cut,limb,curve,fin,torso,nz}=CREATURES;
 const K=c=>new T.Color(c),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{
   x=Math.max(0,Math.min(1,(x-a)/(b-a)));
   return x*x*(3-2*x)
 };
 const oval=(s,c,z,y,w,h)=>[s*w,y+c*h];
+/* A ring of skin round an eye, with rolled lids. Call it with k.o at the middle of the eyeball, z out of the head. r: the eyeball,
+   open: how far the lids stand open to the side, above and below (radians), col(v): its color from the edge of the lid outward */
+function lids(k,r,open,thick,col,kind,hi){
+  sheet(k,hi?36:14,hi?10:4,(u,v)=>{
+    const g=u*TAU,c=C(g),n=S(g),o=1/Math.sqrt(c*c/(open[0]*open[0])+n*n/Math.pow(n>0?open[1]:open[2],2)),t=o+v*(2-o),R=r*1.05+thick*S(Math.min(1,v*2.4)*PI/2)*(n>0?1.2:.9)-thick*.5*v;
+    return[c*S(t)*R,n*S(t)*R,C(t)*R]
+  },(u,v)=>col(v),kind,0,false)
+}
 /* ---------- sea lion ----------
    body: everything but the front flippers. left and right: a front flipper each, with its shoulder at 0, stretched out to the side.
-   SHOULDER is where the left one (+x) goes on the body. */
+   SHOULDER is where the left one (+x) goes on the body. The fur is painted dot by dot (kind 30, HIDE in game/graphics.js): it turns to
+   bare skin wherever the color is nearly black. */
 const SHOULDER=[.23,-.12,.36];
 function sealion(hi){
   const k=new Kit;
-  const FUR=K('#a06c3e'),BACK=K('#6e4527'),GOLD=K('#d6a566'),SNOUT=K('#e0bb8a'),SKIN=K('#2b211c'),INK=K('#120d0b');
-  // a stout chest, a long neck and a small head with a short, blunt snout
-  const B=torso([[-1.3,-.01,.002,.002],[-1.27,-.01,.05,.045],[-1.12,-.01,.085,.075],[-.9,0,.135,.128],[-.55,0,.222,.212],[-.15,0,.295,.282],[.15,0,.318,.31],[.42,.012,.285,.288],[.68,.035,.205,.222],[.88,.066,.153,.17],[1.04,.098,.153,.163],[1.17,.112,.165,.164],[1.27,.098,.146,.142],[1.36,.06,.104,.1],[1.45,.042,.087,.08],[1.515,.04,.068,.06],[1.55,.042,.036,.034],[1.562,.043,.002,.002]],(s,c,z,y,w,h)=>{
-    // the brow: a small step down from the forehead to the snout
-    const stop=1-.16*Math.exp(-Math.pow((z-1.36)/.045,2))*sst(.2,.9,c);
-    return[s*w,y+c*h*stop]
+  const FUR=K('#8f5f36'),BACK=K('#55331c'),GOLD=K('#cf9c5c'),SNOUT=K('#c79c68'),SKIN=K('#1b1513'),INK=K('#0b0807');
+  const lip=curve([[1.3,.03],[1.38,.008],[1.47,-.012],[1.56,-.006]]);
+  // a stout chest, a long neck, a round skull and a dog's muzzle with full whisker pads over a small chin
+  const B=torso([[-1.3,-.01,.002,.002],[-1.27,-.01,.05,.045],[-1.12,-.01,.085,.075],[-.9,0,.135,.128],[-.55,0,.222,.212],[-.15,0,.298,.285],[.15,0,.33,.322],[.42,.012,.305,.31],[.68,.035,.225,.243],[.88,.062,.17,.188],[1.04,.09,.158,.168],[1.17,.104,.163,.163],[1.27,.092,.145,.143],[1.36,.062,.109,.107],[1.44,.045,.094,.088],[1.51,.04,.083,.076],[1.55,.04,.06,.06],[1.57,.041,.03,.032],[1.577,.041,.002,.002]],(s,c,z,y,w,h)=>{
+    const Y=y+c*h,d=Y-lip(z),m=sst(1.3,1.36,z)*sst(1.575,1.55,z),q=Math.abs(s);
+    const stop=1-.1*Math.exp(-Math.pow((z-1.37)/.045,2))*sst(.2,.9,c);                                       // a small step from the forehead to the snout
+    const brow=.1*Math.exp(-Math.pow((z-1.245)/.05,2)-Math.pow((q-.62)/.24,2))*sst(.2,.7,c);              // a soft brow over each eye
+    const sock=.07*Math.exp(-Math.pow((z-1.285)/.035,2)-Math.pow((c-.28)/.3,2))*sst(.5,.9,q);              // and the hollow it sits in
+    const pad=.17*Math.exp(-Math.pow((z-1.475)/.05,2)-Math.pow((c+.12)/.34,2))*sst(.25,.75,q);             // whisker pads
+    const split=.1*Math.exp(-s*s*260)*sst(1.48,1.53,z)*sst(-.75,-.45,c)*sst(.5,.2,c);                       // the line from the nose to the mouth
+    const chin=.15*m*sst(-.35,-.8,c),crease=.075*m*Math.exp(-d*d*16000);
+    const roll=.009*S(z*52+c*1.6)*sst(.5,.64,z)*sst(1,.86,z)*(.4+.6*sst(.3,-.6,c));                        // rolls of skin in the neck
+    const r=(1+brow-sock+pad-split-crease+roll);
+    return[s*w*r*(1-chin*.5),y+c*h*stop*r*(1-chin)]
   });
-  const lip=z=>.012-.028*sst(1.36,1.5,z);
-  sheet(k,hi?56:24,hi?90:36,(u,v)=>B.skin(u*TAU,v),(u,v,x,y,z)=>{
-    const m=nz(z*3+20,y*6+x*3+9)-.5,f=nz(z*26+5,y*30+x*26+30)-.5,h=y-.09*sst(.5,1.2,z)+.05*m,head=sst(1.02,1.16,z);
-    const c=FUR.clone().lerp(BACK,sst(.02,.24,h)*.85);
-    c.lerp(GOLD,sst(-.03,-.24,h)*.75);
-    c.lerp(GOLD,sst(.5,.85,z)*sst(1.15,.9,z)*sst(.12,-.12,h)*.45);              // a paler throat and chest
-    c.lerp(GOLD,head*.35*sst(1.3,1.1,z)*sst(.1,.2,y));                           // a light cap on the head
-    c.lerp(SNOUT,sst(1.33,1.43,z)*.75);
-    c.multiplyScalar(1+.34*f+.2*m);                                             // short wet fur
-    c.lerp(SKIN,sst(-.98,-1.16,z)*.85);
+  const nose=(x,y,z)=>.033-Math.hypot(x*.82,(y-.081)*1.25,(z-1.572)*.8);
+  sheet(k,hi?96:24,hi?190:36,(u,v)=>B.skin(u*TAU,v),(u,v,x,y,z)=>{
+    const m=nz(z*3+20,y*6+x*3+9)-.5,f=nz(z*9+5,y*12+x*12+30)-.5,h=y-.09*sst(.5,1.2,z)+.06*m,head=sst(1.02,1.16,z);
+    const c=FUR.clone().lerp(BACK,sst(.0,.25,h)*.9);
+    c.lerp(GOLD,sst(-.02,-.26,h)*.7);
+    c.lerp(GOLD,sst(.5,.85,z)*sst(1.15,.9,z)*sst(.12,-.12,h)*.5);               // a paler throat and chest
+    c.lerp(GOLD,head*.3*sst(1.3,1.1,z)*sst(.12,.22,y));                          // a light cap on the head
+    c.lerp(SNOUT,sst(1.32,1.45,z)*.7);
+    c.lerp(BACK,.55*sst(1.37,1.5,z)*sst(.075,.115,y));                           // darker along the top of the snout
+    c.lerp(BACK,.6*Math.exp(-Math.pow((z-1.29)/.05,2)-Math.pow((y-.125)/.045,2))*sst(.06,.1,Math.abs(x))); // and round the eyes
+    c.multiplyScalar(1+.3*f+.2*m);
+    c.lerp(SKIN,sst(-.98,-1.16,z));
+    if(nose(x,y,z)>0)return INK.clone();
     const d=y-lip(z);
-    c.lerp(INK,sst(1.33,1.38,z)*Math.exp(-d*d*22000)*.85);                      // the mouth
+    c.lerp(INK,sst(1.315,1.35,z)*Math.exp(-d*d*42000));                          // the mouth
     // dark dots in rows where the whiskers grow
-    if(hi&&z>1.41&&z<1.52&&Math.abs(x)>.03&&y>lip(z)+.008&&y<.085)c.lerp(INK,.35*sst(.45,.8,hash(Math.round(z*70),Math.round(y*90))));
+    if(hi&&z>1.42&&z<1.53&&Math.abs(x)>.035){
+      const a=(z-1.42)/.022,b=(y-.005)/.015+.5*(Math.floor(a)%2),q=Math.hypot((a%1-.5)*.022,((b%1+1)%1-.5)*.015);
+      if(y>lip(z)+.008&&y<.062)c.lerp(INK,.75*sst(.0055,.0025,q))
+    }
     return c
-  },24);
+  },30);
+  if(hi)cut(k,0,nose);
   for(const s of[-1,1]){
-    // big dark eyes: half the charm
-    const[ex,ey,ez]=B.on(B.aOf(.14,1.262,s),1.262);
-    k.sp(.048,ex-s*.027,ey,ez,'#3a281b',0,.75,1,1.05,hi?18:10);
-    k.sp(.039,ex-s*.012,ey,ez+.006,'#0a0706',0,.8,1,1,hi?18:10);
-    k.sp(.0095,ex+s*.015,ey+.016,ez+.021,'#ffffff',.7,1,1,1,8);
-    k.sp(.005,ex+s*.015,ey-.01,ez+.012,'#cfe8ff',.5,1,1,1,6);
-    // full cheeks under the whiskers
-    k.sp(.05,s*.043,.032,1.487,SNOUT,0,1.02,.82,1.05,hi?18:10);
+    const o=k.o;
+    // big dark eyes, half the charm, wet and deep between dark lids
+    const[ex,ey,ez]=B.on(B.aOf(.132,1.282,s),1.282);
+    k.o=o.clone().multiply(k.m(ex-s*.021,ey-.002,ez-.008,-.1,s*1.02,0));
+    k.dk=21;
+    k.sp(.0405,0,0,0,'#1a0e08',0,1,1,1,hi?24:10);
+    k.sp(.025,0,0,.0168,'#050303',0,1,1,1,hi?20:8);
+    k.dk=undefined;
+    lids(k,.0405,[1.02,.86,.84],.0085,v=>SKIN.clone().lerp(BACK,sst(.3,.75,v)).lerp(FUR,.5*sst(.6,1,v)),30,hi);
+    k.sp(.0062,-.013,.0165,.0365,'#ffffff',.6,1,1,.5,8);
+    k.sp(.003,.012,-.013,.0375,'#bcd8ea',.4,1,1,.5,6);
     // little rolled ears that point back and down
-    const[rx,ry,rz]=B.on(B.aOf(.13,1.1,s),1.1),o=k.o;
-    k.o=o.clone().multiply(k.m(rx-s*.006,ry,rz,.25,s*-.6,0));
-    sheet(k,hi?10:6,hi?8:5,(u,v)=>{
-      const a=u*TAU,r=.021*Math.sqrt(Math.max(0,1-Math.pow(v,3)))*(.75+.6*S(v*PI));
-      return[S(a)*r*.8+s*.016*v,C(a)*r-.035*v*v,-.1*v]
-    },(u,v)=>BACK.clone().lerp(SKIN,v),24,0,true);
+    const[rx,ry,rz]=B.on(B.aOf(.135,1.1,s),1.1);
+    k.o=o.clone().multiply(k.m(rx-s*.004,ry,rz,.25,s*-.42,0));
+    sheet(k,hi?14:6,hi?10:5,(u,v)=>{
+      const a=u*TAU,r=.0165*Math.sqrt(Math.max(0,1-Math.pow(v,3)))*(.75+.6*S(v*PI));
+      return[S(a)*r*.7+s*.012*v,C(a)*r-.03*v*v,-.085*v]
+    },(u,v)=>BACK.clone().lerp(SKIN,v*.8),30,0,true);
     // the back flippers trail behind, soles together, with long scalloped toes
     k.o=o.clone().multiply(k.m(s*.045,-.012,-1.17,0,s*(PI/2-.2),s*-.5));
-    fin(k,.44,t=>.05+.09*S(t*PI/2),t=>-.05-.1*t+.022*Math.abs(S(t*PI*3)),.022,(u,v)=>SKIN.clone().lerp(BACK,.5*sst(.4,0,v)),24,hi?20:9,hi?8:5,s,.2);
+    fin(k,.46,t=>.05+.09*S(t*PI/2)-.03*t*t*t,t=>-.05-.1*t+.03*Math.abs(S(t*PI*3))*t,t=>.024*(1-t*.75),(u,v)=>SKIN.clone().lerp(BACK,.6*sst(.3,0,v)),30,hi?30:9,hi?12:5,s,.2);
     k.o=o;
-    if(hi)for(let i=0;i<7;i++){
-      const r=i%4,q=i<4?0:1,y0=.052-q*.022,z0=1.47+r*.017,l=.11+.05*hash(i,3),x0=s*(.083-r*.008);
-      k.st([x0,y0,z0],[x0+s*l,y0-.05-.02*r-q*.03,z0-.06+r*.045],.0021,'#efe3cc',4)
+    // whiskers: long, pale and bent back by the water
+    if(hi)for(let i=0;i<12;i++){
+      const r=i%5+.5*hash(i,5),q=Math.floor(i/5)+.5*hash(i,6),z0=1.447+r*.017,y0=.044-q*.017,[x0,y1,z1]=B.on(B.aOf(y0,z0,s),z0),l=.07+.1*hash(i,3)+.016*(4-r),d=.05+.6*hash(i,8)+.3*q;
+      limb(k,[[x0*.97,y1,z1,.0019],[x0+s*l*.5,y1-.012-l*.15*d,z1+.01,.0015],[x0+s*l*.86,y1-.03-l*.4*d,z1-.035,.0011],[x0+s*l*1.02,y1-.05-l*.62*d,z1-.09,.0002]],4,3,()=>K('#e6d8bb'),0)
     }
+    // the nostrils: two slits that lean together
+    k.sp(.0125,s*.0155,.081,1.5725,'#000000',0,.42,1,.55,hi?12:6)
   }
-  k.sp(.03,0,.066,1.542,'#17100d',0,1.15,.8,.7,hi?16:10);
-  for(const s of[-1,1])k.sp(.0075,s*.012,.066,1.561,'#000000',0,.7,1.2,.6,8);
   const arm=s=>{
     const a=new Kit;
-    // long and dark, thick along the front edge, ragged at the back
-    fin(a,.92,t=>.17-.02*t-.36*t*t,t=>-.16-.05*S(t*PI)-.33*t*t-.02*Math.abs(S(t*PI*4))*t,.036,(u,v)=>{
-      const c=FUR.clone().lerp(BACK,.5).lerp(SKIN,sst(.08,.4,v));
-      return c.multiplyScalar(1+.25*(nz(v*20,u*9)-.5))
-    },24,hi?22:10,hi?9:5,s,.2);
+    // long and dark, thick along the front edge, with the five fingers showing and a ragged back edge. Fur ends at the wrist
+    fin(a,.96,t=>.17-.02*t-.36*t*t,t=>-.16-.05*S(t*PI)-.33*t*t-.028*Math.abs(S(t*PI*4.5))*t,t=>.042*(1-t*.82),(u,v)=>{
+      const c=FUR.clone().lerp(BACK,.5+.3*nz(v*9,u*4)).lerp(SKIN,sst(.12,.34,v+.08*(nz(u*14,v*12)-.5)));
+      return c.multiplyScalar(1+.3*(nz(v*20,u*9)-.5)+.35*sst(.3,.9,v)*S((u<.5?u:1-u)*PI*2*5)*.5)
+    },30,hi?44:10,hi?16:5,s,.2);
     return a
   };
   return{body:k,left:arm(1),right:arm(-1)}
@@ -192,4 +220,4 @@ function tang(hi){
   }
   return k
 }
-return{sealion,SHOULDER,tuna,mahi,tang,sail,edgeOf,eye,oval}})();
+return{lids,sealion,SHOULDER,tuna,mahi,tang,sail,edgeOf,eye,oval}})();

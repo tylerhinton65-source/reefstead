@@ -12,13 +12,13 @@ const going=new T.Vector3,spot0=new T.Vector3; // how fast you swim, and where y
 const outside=()=>D.on&&!D.dry&&!D.in&&!SWIMMERS.inside;
 
 /* ---- sea lions ---- */
-const lions=SWIMMERS.herd(hi=>SEAKIT.sealion(hi).body,mDolphin,Array.from({length:coarse?2:3},(_,i)=>({
+const lions=SWIMMERS.herd(hi=>SEAKIT.sealion(hi).body,mHide,Array.from({length:coarse?2:3},(_,i)=>({
   i,s:[1,.84,.7][i],pace:4,beat:.8,bend:.6,r:.45,l:1.4,mode:'loop',left:4+i*5,arm:R(),flip:0,upside:0
 })));
 const arms=(()=>{
   const g=SEAKIT.sealion(!coarse);
   return[g.left,g.right].map(k=>{
-    const im=new T.InstancedMesh(k.geo(),mDolphin,lions.L.length);
+    const im=new T.InstancedMesh(k.geo(),mHide,lions.L.length);
     im.geometry.setAttribute('wv',new T.InstancedBufferAttribute(new Float32Array(lions.L.length*3),3).setUsage(T.DynamicDrawUsage));
     im.frustumCulled=false;
     im.count=0;

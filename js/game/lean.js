@@ -20,6 +20,7 @@ const KIT=new Set(['position','normal','color','mk','uv']),
   LEAF=.1,            // but never rougher than this many metres
   ROUGH=[.06,.085,.12,.16], // and on Low
   FISH=[45,45,30,13,13], // from how far off a school of fish is plain
+  BEST=[17,17,11,6,0], // and how close it gets its detailed look
   MOVE=1.2;           // sort again after swimming this far
 const skip=new WeakSet,plains=[new WeakMap,new WeakMap],seen=new Map,ball=new T.Sphere,inv=new T.Matrix4,eye=new T.Vector3;
 let on=false,low=0,plain=plains[0],wait=0,todo=[],cut=null;
@@ -290,7 +291,7 @@ function restore(){
   seen.clear();
   for(const o of dim)o.castShadow=true;
   dim.clear();
-  for(const s of[...schools,...minnows])if(s.full)s.im.geometry=s.full;
+  for(const s of[...schools,...minnows])s.im.geometry=s.full;
   todo=[];
   thinner=null
 }
@@ -320,12 +321,12 @@ function step(dt){
       FARAWAY.lite(o,e.full,cam.position.distanceTo(ball.center)-ball.radius,low?closer():closer()*1.5,9000)
     }
   }
-  for(const s of schools)fish(s,FISH[level]);
-  for(const s of minnows)fish(s,low?0:18)
+  for(const s of schools)fish(s,FISH[level],BEST[level]);
+  for(const s of minnows)fish(s,low?0:18,level<2?9:0)
 }
 /* ---- fish: how each one swims is stored with its shape, so the plain one borrows that ---- */
-function fish(s,near){ // near: from how far off the plain one is good enough
-  const g=s.full||=s.im.geometry;
+function fish(s,near,best){ // near: from how far off the plain one is good enough
+  const g=s.full;
   if(s.lite===undefined||s.low!=low){
     s.lite=false;
     s.low=low;
@@ -336,8 +337,11 @@ function fish(s,near){ // near: from how far off the plain one is good enough
       for(const k in g.attributes)if(!s.lite.attributes[k])s.lite.setAttribute(k,g.attributes[k])
     }
   }
-  near*=reach/REAL[level]/(coarse?.7:1);
-  const c=cam.position,w=(!near||Math.hypot((s.x??s.cx)-c.x,(s.y??0)-c.y,(s.z??s.cz)-c.z)>near)&&s.lite||g;
+  const wide=reach/REAL[level]/(coarse?.7:1);
+  // the small ones have no place of their own: they are all around you
+  const c=cam.position,m=!s.way?null:s.way.length?behind(s,5):[s.cx,s.y,s.cz];
+  const d=m?Math.hypot(m[0]-c.x,m[1]-c.y,m[2]-c.z):1;
+  const w=s.best&&d<best*wide?s.best:(!near||d>near*wide)&&s.lite||g;
   if(s.im.geometry!=w)s.im.geometry=w
 }
 return{step,restore,get busy(){return !!cut||todo.length>0},keep:m=>{skip.add(m)},seen,plainOf}

@@ -22,8 +22,8 @@ const TUNE={
   regrow:300        // seconds before a cut plant is back
 };
 // quicker in games with the new survival rules (warm.js). Empty bars cost health there, instead of a blackout after a while
-// with the survival rules. Water was 720 until Jan 1 2027 (Tyler: "Can we slow the water meter drain a bit?")
-const CRAFTED={start:240,food:900,water:900,indoors:.5},tune=k=>G.craft&&CRAFTED[k]||TUNE[k];
+// with the survival rules. Water was 720 until Jan 1 2027 (Tyler: "water meters need to go like half as fast")
+const CRAFTED={start:240,food:900,water:1440,indoors:.5},tune=k=>G.craft&&CRAFTED[k]||TUNE[k];
 const KINDS=['water','food'],WORD={water:'thirsty',food:'hungry'};
 
 /* ---- tools ---- cost: iron, sand, copper */
@@ -67,7 +67,7 @@ const grapes=(()=>{
     if(LOOT.near(x,z,1)||decor.some(d=>d.rock&&d.L.some(o=>o.s>1.4&&Math.hypot(o.x-x,o.z-z)<o.s*1.3+.8)))continue;
     L.push({x,y,z,id:L.length,s:.85+hash(x,z)*.5,back:0})
   }
-  SEABED.clear([...L.map(o=>({x:o.x,z:o.z,r:.55*o.s})),...ores.L.map(o=>({x:o.x,z:o.z,r:.7*o.s}))]);
+  SEABED.clear([...L.map(o=>({x:o.x,z:o.z,r:.55*o.s})),...ores.L.map(o=>({x:o.x,z:o.z,r:.7*o.s*(MODELS.ORESIZE[o.k]||1)}))]);
   // keep tall grass off them, so they can be seen
   const bare0=PLACES.bare;
   PLACES.bare=(x,z)=>{
