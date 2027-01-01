@@ -60,8 +60,22 @@ function folderBox(k,x,y,z,ry=0){ // a banker's box with a desk's worth of someo
     k.bx(.3,.2,.02,-.02,.17,-.08,PAPER,0,.05,.1);
     k.bx(.3,.2,.02,.02,.16,-.04,'#6f97a8',0,-.04,.06);
     k.cy(.045,.035,.11,.12,.22,.05,'#e8e4da',0,18);
-    k.cy(.05,.04,.1,-.1,.2,.06,'#a7583c',0,16);
-    for(let i=0;i<6;i++)k.sp(.04,-.1+S(i)*.05,.3+i%3*.03,.06+C(i)*.05,'#5f8f4e',0,.5,1.2,.5,8)
+    cactus(k,-.1,.15,.06)
+  })
+}
+function cactus(k,x,y,z){ // one plant with two arms, in a pot
+  k.at(x,y,z,.5,()=>{
+    const G='#5f8f4e';
+    k.la([[0,0],[.04,0],[.05,.085],[.056,.085],[.056,.105],[.046,.105],[.045,.09],[0,.09]],0,0,0,'#a7583c',0,24);
+    k.cy(.045,.045,.004,0,.092,0,'#4a3626',0,20);
+    k.cap(.03,.13,0,.175,0,G);
+    k.pipe([[.015,.15,0],[.055,.155,0],[.066,.175,0],[.066,.205,0]],.014,G);
+    k.sp(.0145,.066,.206,0,G,0,1,1,1,12);
+    k.pipe([[-.015,.18,0],[-.05,.184,0],[-.06,.2,0],[-.06,.225,0]],.0125,G);
+    k.sp(.013,-.06,.226,0,G,0,1,1,1,12);
+    // ribs, and a flower on top
+    for(let i=0;i<10;i++){const a=i*TAU/10;k.st([S(a)*.0295,.1,C(a)*.0295],[S(a)*.0295,.24,C(a)*.0295],.0028,'#86ad6c',5)}
+    k.sp(.014,0,.272,0,'#e8637c',0,1,.7,1,10)
   })
 }
 function plantPot(k,x,z,s=1,sad=0){
@@ -380,11 +394,11 @@ const org=(x,W,H)=>{
   x.fillStyle='#f4f5f2';x.fillRect(0,0,W,H);x.strokeStyle='#aeb6b8';x.lineWidth=14;x.strokeRect(0,0,W,H);
   text(x,'NEW ORG CHART',W/2,H*.14,H*.085,'#24507a',700);
   x.strokeStyle='#33414a';x.lineWidth=4;
-  const box=(t,a,b,w,c='#24507a',r=0)=>{x.save();x.translate(W*a,H*b);x.rotate(r);x.strokeStyle=c;x.strokeRect(-W*w/2,-H*.06,W*w,H*.12);text(x,t,0,H*.025,H*.062,c,600);x.restore()};
+  const box=(t,a,b,w,c='#24507a',r=0)=>{x.save();x.translate(W*a,H*b);x.rotate(r);x.strokeStyle=c;x.strokeRect(-W*w/2,-H*.06,W*w,H*.12);text(x,t,0,H*.019,H*.05,c,600);x.restore()};
   const line=(a,b,c,d)=>{x.beginPath();x.moveTo(W*a,H*b);x.lineTo(W*c,H*d);x.stroke()};
-  line(.5,.35,.5,.44);line(.2,.44,.8,.44);for(const a of[.2,.5,.8]){line(a,.44,a,.51);line(a,.63,a,.72)}line(.2,.72,.8,.72);line(.5,.72,.5,.8);
-  box('JERRY',.5,.29,.24,'#24507a',-.01);box('JERRY (acting)',.2,.57,.29,'#24507a',.012);box('JERRY\'S IDEAS',.5,.57,.26,'#24507a',-.008);box('KAREN, HR',.8,.57,.25,'#24507a',.01);
-  box('EVERYBODY\'S WORK: YOU',.5,.86,.46,'#b8392f',.006)
+  line(.5,.35,.5,.44);line(.19,.44,.81,.44);for(const a of[.19,.5,.81]){line(a,.44,a,.51);line(a,.63,a,.72)}line(.19,.72,.81,.72);line(.5,.72,.5,.8);
+  box('JERRY',.5,.29,.24,'#24507a',-.01);box('JERRY (acting)',.19,.57,.28,'#24507a',.012);box('JERRY\'S IDEAS',.5,.57,.28,'#24507a',-.008);box('KAREN, HR',.81,.57,.28,'#24507a',.01);
+  box('EVERYBODY\'S WORK: YOU',.5,.86,.56,'#b8392f',.006)
 };
 const pictures={
   // both are on your screen, and go where it goes

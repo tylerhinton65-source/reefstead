@@ -308,10 +308,10 @@ function rails(k){
   // one bent tube from side to side, so it runs round the bow without a kink
   for(const[q,a,r]of[[1,.7,.024],[.5,1.5,.014]]){
     const L=[];
-    for(let i=0;i<=14;i++){const z=mix(a,6.5,i/14);L.push(P(z,H(z)*q+.03))}
-    // round the front in a small arc, over the tip of the deck and not past it
-    const e=L[14];
-    for(const t of[.3,.6,.9,1.2,1.4])L.push(V(e.x*C(t),sheer(6.5+.62*S(t))+.74*q+.03,6.5+.62*S(t)));
+    for(let i=0;i<=14;i++){const z=mix(a,6.8,i/14);L.push(P(z,H(z)*q+.03))}
+    // and on round the front in the same line, so there is no corner in it (Tyler, Dec 31 2026)
+    const e=L[14],w=e.x+(hull(6.8,sheer(6.8))-hull(6.7,sheer(6.7)))*3.2;
+    for(const t of[.2,.4,.6,.8,.93]){const z=6.8+.32*(1-(1-t)**2);L.push(V((1-t)**2*e.x+2*t*(1-t)*w,sheer(z)+.74*q+.03,z))}
     k.add(new T.TubeGeometry(new T.CatmullRomCurve3([...L,V(0,sheer(7.12)+.74*q+.03,7.12),...L.slice().reverse().map(p=>V(-p.x,p.y,p.z))],false,'centripetal'),140,r,8),CHROME,0,null,2)
   }
   both(s=>{
@@ -1001,6 +1001,34 @@ function settle(k,from){
 }
 
 /* ---------- parts that move ---------- */
+// the flag in the wind: every point of the cloth moves, more towards the loose end, and its light with it (Tyler, Dec 31 2026)
+const FH=.46,FL=.87,rest=new WeakMap;
+function wave(o,t){
+  o.quaternion.copy(STAFFQ).multiply(QT.setFromAxisAngle(YUP,.3+.1*S(t*.9)+.05*S(t*2.3)));
+  o.traverse(m=>{
+    const g=m.geometry;
+    if(!m.visible||!g||!g.attributes.position)return;
+    const p=g.attributes.position,n=g.attributes.normal;
+    let r=rest.get(g);
+    if(!r)rest.set(g,r=[p.array.slice(),n.array.slice()]);
+    const gust=.8+.2*S(t*.8);
+    for(let i=0;i<p.count;i++){
+      const z=r[0][i*3+2];
+      if(z>-.034*FL/.87)continue; // the sleeve on the staff stays
+      const u=(-z/FL-.04)/.96,v=(-r[0][i*3+1]-.07*u*u)/FH,a=u*7.5-v*1.3-t*6.2,b=u*13+v*2.1-t*9.7,e=u*(1.5-.5*u)*gust;
+      const du=(.06*7.5*C(a)+.02*13*C(b))*e+(.06*S(a)+.02*S(b))*(1.5-u)*gust,dv=(-.06*1.3*C(a)+.02*2.1*C(b))*e;
+      const y=dv/FH,w=du/FL,l=Math.sign(r[1][i*3]||1)/Math.hypot(1,y,w);
+      p.setXYZ(i,r[0][i*3]+(.06*S(a)+.02*S(b))*e,r[0][i*3+1]-.02*S(a)*u,z+.03*u*(1-gust));
+      n.setXYZ(i,l,y*l,w*l)
+    }
+    p.needsUpdate=n.needsUpdate=true
+  })
+}
+// the same on a copy of the boat (js/game/intro.js)
+function fly(boat,t){
+  const q=dyn.find(d=>d.flag),o=boat.children.find(c=>Math.hypot(c.position.x-q.at[0],c.position.y-q.at[1],c.position.z-q.at[2])<.01);
+  if(o)wave(o,t)
+}
 const cast=(k,f)=>dry(k,()=>k.fine(f)),dyn=[
   // the wheel, idling with the swell
   {at:WHEEL,rx:-.42,mk:k=>cast(k,()=>{
@@ -1014,7 +1042,7 @@ const cast=(k,f)=>dry(k,()=>k.fine(f)),dyn=[
   // the flag
   {at:V(...STAFF[1]).addScaledVector(STAFFV,-.07).toArray(),mk:k=>cast(k,()=>{
     // stars and stripes. Down (-y) is along the leaning staff, so the whole edge stays on it; it waves more towards the end
-    const H=.46,L=.87,at=(u,v,o=0)=>[.05*S(u*8-v)*u+o,-H*v-.07*u*u,-L*u-.012];
+    const at=(u,v,o=0)=>[o,-FH*v-.07*u*u,-FL*(.04+.96*u)],H=FH,L=FL;
     for(const s of[1,-1]){
       for(let i=0;i<13;i++)sheet(k,(u,v)=>at(u,(i+v)/13),16,1,i%2?'#f6f3ec':'#b5202f',17,s);
       sheet(k,(u,v)=>at(u*.4,v*7/13,-s*.004),8,3,'#1f2f5c',17,s);
@@ -1028,10 +1056,10 @@ const cast=(k,f)=>dry(k,()=>k.fine(f)),dyn=[
       g.computeVertexNormals();
       k.add(g,'#ffffff',0,null,17)
     }
-    // the white hem with its rings round the staff
-    for(const s of[1,-1])sheet(k,(u,v)=>at(u*.035,v,-s*.005),1,6,'#f6f3ec',17,s);
-    for(const v of[.04,.5,.96])k.to(.021,.004,0,-H*v,0,BRASS,0,PI/2,0,TAU,16)
-  }),an:(o,t)=>{o.quaternion.copy(STAFFQ).multiply(QT.setFromAxisAngle(YUP,.35+.28*S(t*1.7)+.12*S(t*3.9)))}},
+    // the white sleeve the staff goes through, between two rings
+    k.cy(.0235,.0235,H,0,-H/2,0,'#f6f3ec',0,18);
+    for(const y of[.006,-H-.006])k.cy(.026,.026,.012,0,y,0,BRASS,0,18)
+  }),flag:1,an:wave},
   ...RACKED,
   // the supply crate: box, lid, and the ore in it. lid is 0 shut to 1 open
   {at:CRATE,mk:k=>cast(k,()=>k.at(0,0,0,-PI/2,()=>{
@@ -1049,7 +1077,7 @@ const cast=(k,f)=>dry(k,()=>k.fine(f)),dyn=[
 ];
 
 const B={
-  LOW,SOLE,BACK,KEEL,hull,deck,nose,dyn,lid:0,
+  LOW,SOLE,BACK,KEEL,hull,deck,nose,dyn,fly,lid:0,
   mk(k){
     shell(k);
     platform(k);
