@@ -34,6 +34,7 @@ const TUNE={
   floor:.45,      // it teaches the cold and never hurts (Tyler, Dec 31 2026: "get a little cold in the intro zone")
   near:45,
   heat:20,        // seconds from empty to full in a warm place: your boat, a heated base, a camp
+  chilly:900,     // in a base with too few heaters: seconds from full to empty, but it stops long before that (share)
   sub:32,
   sea:120,        // outside, where your wetsuit is warm enough
   room:.6,        // a room without a heater keeps you between here by day
@@ -58,9 +59,10 @@ const TUNE={
   breakfast:.3
 };
 const DEEP=[84,94],RING=70; // metres: where it gets cold on the way down, and how far round the Listening Ring
-// what the player reads (Tyler, Dec 31 2026: "do we need a water temperature gauge somewhere?"): 80 °F at home by day, 7 less for each step
-// colder. So the first wetsuit is good down to 73 and the second to 66, which their cards say (gear.js)
-const degrees=v=>Math.round(80-7*v);
+// what the player reads (Tyler, Dec 31 2026: "do we need a water temperature gauge somewhere?"): 80 °F at home by day, 67 one step colder and
+// 58 two steps, then less and less. So the first wetsuit is good down to 67 and the second to 58, which their cards say (gear.js). Tyler, a
+// day later: "i dont think 71 degrees would make me cold with a westuit"
+const degrees=v=>Math.round(42+38*Math.exp(-.42*v));
 const S={w:1,h:1,aid:0,meal:0,rest:0};
 const on=()=>!!G.craft&&G.story;
 const smooth=(a,b,v)=>ss(a,b,v);
@@ -83,45 +85,46 @@ const byHome=p=>{
   return!!b&&Math.hypot(b.x-p.x,b.z-p.z)<TUNE.near||feetL.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<TUNE.near)
 };
 const night=p=>(1-day)*(UNDER.deep||BELOW.deep||PAINTED.air?0:byHome(p)?TUNE.nighthome:TUNE.night);
-/* A heater with power warms the rooms closest to it, WARMS of them. Corridors come free. One was enough for any base, so a town had nothing to
-   do about the cold (Tyler, Dec 31 2026: "theres enough heaters to keep the whole base warm as it grows"). The big one comes with the second landmark */
-const WARMS={heater:6,heatbig:24},isHeat=t=>!!WARMS[t];
+/* A heater with power is enough for WARMS rooms; corridors come free. With more rooms than that the whole base slowly gets chilly (Tyler,
+   Dec 31 2026: "one for every 5 rooms or so and have PAM say the base is starting to get chilly", "have it drain slowly though in that
+   situation"). It sinks to the share of the rooms the heaters can take, at the lowest CHILLY, so it is a nudge and never hurts.
+   The big one is for four times as many and comes with the second landmark */
+const WARMS={heater:5,heatbig:20},isHeat=t=>!!WARMS[t],CHILLY=.5;
 const LINKS={hall:1,bridge:1,turn:1,ramp:1};
-const roomsOf=h=>h.own.filter(m=>PIECES[m.t]&&!LINKS[PIECES[m.t].was||m.t]&&base.m.includes(m));
+const roomsOf=h=>h.own.filter(m=>PIECES[m.t]&&!LINKS[PIECES[m.t].was||m.t]&&base.m.includes(m)).length;
+const takes=L=>L.reduce((a,q)=>a+(WARMS[q.t]||0),0);
 const burning=h=>h.own.filter(q=>isHeat(q.t)&&POWER.on(q));
 const heated=h=>!!h&&burning(h).length>0;
-// the rooms of a base that no heater reaches any more. All of them when none runs
-function coldRooms(h){
-  const L=burning(h),R=roomsOf(h),n=L.reduce((a,q)=>a+WARMS[q.t],0);
-  if(!L.length)return R;
-  if(R.length<=n)return[];
-  const far=m=>Math.min(...L.map(q=>Math.hypot(m.i*CE-q.x,m.k*CE-q.z,(m.y0+m.l*LV-q.y)*2)));
-  return R.map(m=>[far(m),m]).sort((a,b)=>a[0]-b[0]).slice(n).map(q=>q[1])
-}
-function warmAt(p){
-  const h=POWER.baseAt(p),c=cellAt(p.x,p.y-.6,p.z);
-  return heated(h)&&!(c&&coldRooms(h).includes(c.m))
-}
-// a base with heaters, but too few for its rooms: how many stay cold, for the bar at the top and the goal line
-const coldIn=h=>on()&&h&&heated(h)?coldRooms(h).length:0;
+const warmAt=p=>heated(POWER.baseAt(p));
+// a base with heaters, but too few: how many rooms it has too many, for the bar at the top and the goal line
+const lacking=h=>on()&&h&&heated(h)?Math.max(0,roomsOf(h)-takes(burning(h))):0;
+// how warm you stay in there, 0 to 1
+const share=h=>lacking(h)?Math.max(CHILLY,takes(burning(h))/roomsOf(h)):1;
 const bigger=()=>!!COST.heatbig&&!TECH.no('heatbig');
+const wants=n=>bigger()&&n>WARMS.heater?'heatbig':'heater';
 const shortText=h=>{
-  const n=coldIn(h);
-  return n?`${n==1?'One room is':n+' rooms are'} cold. ${bigger()&&n>WARMS.heater?'A large heater':'Another heater'} would warm ${n==1?'it':'them'}.`:''
+  const n=lacking(h);
+  return n?`This base is getting chilly. It needs ${wants(n)=='heatbig'?'a large':'another'} heater.`:''
 };
 function goal(cost){
   if(!on()||GUIDE.at)return null;
-  const h=POWER.bases.find(h=>h.rooms&&coldIn(h));
+  const h=POWER.bases.find(h=>h.rooms&&lacking(h));
   if(!h)return null;
-  const n=coldIn(h),t=bigger()&&n>WARMS.heater?'heatbig':'heater',c=cost(t);
-  return short(t)?c:[`Build ${t=='heater'?'another':'a large'} heater, ${n==1?'one room is':n+' rooms are'} cold`,c[1]]
+  const t=wants(lacking(h)),c=cost(t);
+  return short(t)?c:[`Build ${t=='heater'?'another':'a large'} heater, your base is getting chilly`,c[1]]
 }
 const heaterText=q=>{
   if(!on()||!q.hb)return'';
   if(!POWER.on(q))return'It is off, because there is no power.';
-  const R=roomsOf(q.hb).length,n=coldIn(q.hb);
-  return`Warms ${WARMS[q.t]} rooms. ${n?`This base has ${R}, and ${n==1?'one is':n+' are'} cold.`:R==1?'Your room is warm.':`All ${R} rooms here are warm.`}`
+  const R=roomsOf(q.hb),n=lacking(q.hb);
+  return`Enough for ${WARMS[q.t]} rooms. ${n?`This base has ${R}, so it needs ${wants(n)=='heatbig'?'a large':'another'} heater.`:R==1?'Your room is warm.':`All ${R} rooms here are warm.`}`
 };
+// PAM says it when a base has grown past its heaters, and again only after that was put right. A power cut is not that
+function chillyBase(h){
+  const R=roomsOf(h);
+  if(R<=takes(h.own))delete G.said.chillybase;
+  else if(lacking(h)&&!G.said.chillybase)VOICE.say('chillybase')
+}
 // where you are: warm, sub, room or sea
 function where(){
   if(D.in||D.camp||ride)return'warm';
@@ -129,7 +132,7 @@ function where(){
   if(D.dry)return warmAt(D.p)?'warm':'room';
   return'sea'
 }
-let at='warm',lvl=0,dark=0,over=0,bare=false,wait=0,lit=0,chill=false,eve=false,temp=null; // over: how much colder it is than your wetsuit can take
+let at='warm',lvl=0,dark=0,over=0,bare=false,cosy=1,wait=0,lit=0,chill=false,eve=false,temp=null; // over: how much colder it is than your wetsuit can take
 function sense(){
   at=where();
   // from inside a sub you can read the water outside, but it doesn't cool you
@@ -140,6 +143,10 @@ function sense(){
   over=at=='sea'?Math.max(0,lvl+dark-GEAR.warm()):0;
   if(over<.08)over=0;
   bare=at=='sea'&&!over&&!GEAR.warm()&&!snug(D.p);
+  // indoors: how warm this base can keep you
+  const h=D.dry&&!D.in&&!D.sub&&!D.camp?POWER.baseAt(D.p):null;
+  cosy=at=='warm'&&h?share(h):1;
+  if(on()&&h&&!G.dev&&!G.out)chillyBase(h);
   // the heaters went off because the power is gone
   const L=base.it.filter(q=>isHeat(q.t)),run=L.filter(q=>POWER.on(q)).length;
   if(on()&&lit>0&&L.length>=lit&&!run&&!G.out)VOICE.say('heatoff');
@@ -173,7 +180,8 @@ function step(dt){
   S.meal=Math.max(0,S.meal-dt);
   S.rest=Math.max(0,S.rest-dt);
   // warmth
-  if(at=='warm'||at=='sub')S.w=toward(S.w,1,dt/(at=='sub'?TUNE.sub:TUNE.heat));
+  if(at=='warm'&&S.w>cosy)S.w=Math.max(cosy,S.w-dt/TUNE.chilly);
+  else if(at=='warm'||at=='sub')S.w=toward(S.w,cosy,dt/(at=='sub'?TUNE.sub:TUNE.heat));
   else if(at=='room')S.w=toward(S.w,mix(TUNE.roomnight,TUNE.room,day),dt/TUNE.lose);
   else if(over)S.w=Math.max(0,S.w-dt*over/TUNE.lose*(S.meal?.5:1));
   else if(bare&&S.w>TUNE.floor)S.w=Math.max(TUNE.floor,S.w-dt/TUNE.bare*(S.meal?.5:1));
@@ -417,7 +425,7 @@ function show(){
   set('health',S.h,S.h<.15?3:S.h<.3?2:S.h<.5?1:0,S.aid?S.aid==1?'1 bandage':S.aid+' bandages':S.rest>0?'Well rested':'');
   set('warmth',S.w,S.w<=0?3:S.w<TUNE.low?2:S.w<.5&&over?1:0,
     at=='sea'?over>1.2?'Very cold here':bare?'A bit chilly':over?dark>lvl?WEATHER.k>.3?'Cold storm':'Cold night':'Cold water':S.w<.99?'Warming up':S.meal?'Warm inside':'Warm':
-    at=='room'?'No heater here':S.w<.99?'Warming up':'Nice and warm');
+    at=='room'?'No heater here':cosy<1?'A bit chilly':S.w<.99?'Warming up':'Nice and warm');
   const t=cells.warmth.querySelector('em');
   text(t,temp==null?'':temp+'°F');
   t.title=temp==null?'':'Water temperature';
