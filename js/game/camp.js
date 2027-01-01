@@ -260,7 +260,7 @@ const quit=()=>{D.camp=false;go=look=null;want=0;shut()};
 
 /* ---- on foot inside ---- */
 const USE=[
-  {at:'bed',n:'Sleep',f:()=>sleepNow()},
+  {at:'bed',get n(){return WARM.bed()},f:()=>sleepNow()},
   {at:'store',n:'Open the locker',f:()=>toggle(true)},
   {at:'door',n:'Crawl out',f:()=>leave()}
 ];
