@@ -562,6 +562,13 @@ For players who don't want to decorate every corner. "Fill this room" is a butto
 ### Name signs (`js/game/signs.js`, `SIGNS`)
 A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens a card to write on as soon as it is placed (up to 20 letters, with a first idea taken from the furniture in the room). E writes on it again. The words are `name` on the piece, the optional tenth value of a piece in a save, and moving a sign keeps them. While you type, the text box keeps every key from the game.
 
+### Fountain, fridge, sink, beds and the workbench (Tyler's notes of Dec 31 2026)
+
+- `fountain1` (`js/workbench.js`) is a drink at the wall, `drink:1`. `fridge:1` marks what stores food: `kfrid`, `ckfrid`, `ckitch`. What these do is in the food and water rules, not in the models.
+- **Sinks** have a real bowl. `basin` needs a worktop with a hole and an open cupboard: `base(k,w,fronts,{sink:1})`, or `low(k,x,w,fronts,1)` for curved ones.
+- **Bedclothes** are layers of `drape`, all with the same folds, each `lift` further out, so they never cut through each other.
+- The plate of the workbench has to stay at 0, .98, .05: `js/game/making.js` builds over it.
+
 ### Walls, floor and light (`js/game/paints.js`, `PAINTS`)
 
 Tyler, Dec 29 2026: "the more ways to make it yours is worth it". Every room can have its own walls (16 colors, 7 finishes), floor (16 colors, 8 finishes) and light (8 moods). Free, and changed whenever you like.

@@ -216,6 +216,7 @@ locker:'A place for everybody\'s things.',
 desk:'A desk. No one will ever ask you for a report here.',
 // kitchen
 workbench:'Make tools and gear at home, without going back to the boat. Finds can be brought here too.',
+fountain1:'A cool drink straight from the water filter. Nothing to take along, so drink up.',
 kitchen:'A whole kitchen in one piece. Grill your corn and fish here, and bake bread.',
 kcount:'A counter with drawers. Lines up with the other kitchen pieces.',
 kdoors:'A counter with doors. Lines up with the other kitchen pieces.',

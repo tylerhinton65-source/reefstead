@@ -8,7 +8,7 @@
    - Never change the name, W or D of a piece here once it is live, or saved rooms end up with things inside each other. */
 const CURVEKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{hash}=MODELS,{ITEMS,leaf}=ROOMS;
-const{soft,cloth,board,trim,cooker,basin,pan,kettle,TV}=FURNITURE,{pillow,post,mug,pot,books,candle,handle,edgePipe,bedding,topThings}=FURNITURE.bits;
+const{soft,cloth,board,trim,cooker,basin,pan,kettle,TV}=FURNITURE,{pillow,post,mug,pot,books,candle,handle,edgePipe,bedding,topThings,holedTop}=FURNITURE.bits;
 const OAK='#c0925f',WALNUT='#75503a',BIRCH='#dcc39c',CREAM='#efe7d8',OAT='#d6c6ab',CLAY='#c65f3f',OCHRE='#dba441',SAGE='#7d9a83',PINE='#446b5c',
   FRONTS='#527b6b',NAVY='#2d485c',BLUSH='#dda491',INK='#2a363c',BRASS='#d0a556',STEEL='#a9b6ba',WHITE='#f1f0ea',GLOW='#ffdfa8',TERRA='#c9714d',
   STONE='#d9d6cc',SOIL='#4a3022',DEEP='#3c6472';
@@ -105,11 +105,19 @@ function couch(k,o,n,q){
   })
 }
 // low cupboards under a worktop, w wide round x. fronts: d a door, w drawers, n nothing
-function low(k,x,w,fronts){
+function low(k,x,w,fronts,sink){
   const zf=.29,fw=w/fronts.length;
-  board(k,w-.004,.76,.62,x,.47,-.045,PINE,SATIN,.008);
+  if(sink){ // open at the top, for the bowl
+    board(k,w-.004,.6,.62,x,.39,-.045,PINE,SATIN,.008);
+    for(const s of[-1,1])k.bx(.02,.18,.61,x+s*(w/2-.012),.77,-.045,PINE,0,0,0,0,SATIN);
+    k.bx(w-.03,.17,.02,x,.775,.252,PINE,0,0,0,0,SATIN);
+    holedTop(k,x,w,.7,-.01,STONE)
+  }
+  else{
+    board(k,w-.004,.76,.62,x,.47,-.045,PINE,SATIN,.008);
+    board(k,w,.04,.7,x,.88,-.01,STONE,SATIN,.012)
+  }
   k.bx(w-.01,.09,.56,x,.045,-.05,INK);
-  board(k,w,.04,.7,x,.88,-.01,STONE,SATIN,.012);
   board(k,w,.1,.022,x,.95,-.348,STONE,SATIN,.008);
   [...fronts].forEach((f,i)=>{
     const X=x-w/2+fw*(i+.5);
@@ -127,7 +135,7 @@ function low(k,x,w,fronts){
 const K=.75,UNIT={
   count:[(k,x)=>low(k,x,K,'w'),k=>k.fine(()=>topThings(k,0,0))],
   doors:[(k,x)=>low(k,x,K,'dd'),k=>k.fine(()=>topThings(k,0,1))],
-  sink:[(k,x)=>{low(k,x,K,'dd');basin(k,x)},()=>{}],
+  sink:[(k,x)=>{low(k,x,K,'dd',1);basin(k,x)},()=>{}],
   stove:[(k,x)=>{low(k,x,K,'n');cooker(k,x)},k=>{pan(k,.12,.915,-.15);k.fine(()=>kettle(k,-.13,.915,.1))}],
   fridge:[(k,x)=>k.at(x,0,0,0,()=>ITEMS.kfrid.mk(k)),()=>{}]
 };
@@ -232,12 +240,12 @@ const PIECES={
       for(const[i,j]of[[0,1],[2,1],[1,0]])on(i,j,0,()=>{board(k,w-.12,.2,D-.1,0,.105,0,j?BLUSH:OAT,CLOTH,.03);k.bx(.09,.03,.004,0,.13,D/2-.048,WALNUT,0,0,0,0,CLOTH)})
     })
   }},
-  ckfrid:{n:'Curved fridge',W:K,D:K,h:2,cost:[2,0,1],mk:(k,o)=>units(k,o,['fridge'])},
+  ckfrid:{n:'Curved fridge',fridge:1,W:K,D:K,h:2,cost:[2,0,1],mk:(k,o)=>units(k,o,['fridge'])},
   ckcount:{n:'Curved counter, drawers',W:K,D:K,h:1.35,cost:[1,1,0],mk:(k,o)=>units(k,o,['count'])},
   ckdoors:{n:'Curved counter, doors',W:K,D:K,h:1.35,cost:[1,1,0],mk:(k,o)=>units(k,o,['doors'])},
   cksink:{n:'Curved kitchen sink',W:K,D:K,h:1.35,cost:[1,1,1],mk:(k,o)=>units(k,o,['sink'])},
   ckstove:{n:'Curved stove',W:K,D:K,h:1.35,cook:1,power:1,cost:[2,0,1],mk:(k,o)=>units(k,o,['stove'])},
-  ckitch:{n:'Curved kitchen',W:K*5,D:K,h:2,cook:1,power:1,cost:[6,3,3],mk:(k,o)=>units(k,o,['fridge','doors','sink','count','stove'])},
+  ckitch:{n:'Curved kitchen',fridge:1,W:K*5,D:K,h:2,cook:1,power:1,cost:[6,3,3],mk:(k,o)=>units(k,o,['fridge','doors','sink','count','stove'])},
   cisl:{n:'Curved breakfast bar',W:2.7,D:1.3,h:1.15,cost:[3,1,0],act:'Sit',mid:2.9,sits:[-.92,0,.92],sitz:-.42,turn:0,up:.74,
     solid:o=>[[-o.W/2,o.W/2,-.12,.6],...[-.92,0,.92].map(x=>[x-.17,x+.17,-.6,-.25])],mk(k,o){
     const{W}=o;
