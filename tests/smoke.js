@@ -2032,7 +2032,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     document.body.classList.remove('menu','packing','building');NOTES.reset();VOICE.hush();
     for(const q of L){q.got=true;placeCard({find:q})}want(on()&&e.textContent.includes(L[0].txt),'no note');const all=NOTES.left,words=L[0].txt.split(' ').length;want(all>=words/3+3,'too quick: '+all);
     const r=e.getBoundingClientRect();want(r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,'off the screen: '+[r.left,r.top,r.right,r.bottom].map(Math.round));
-    const v=document.getElementById('goal').getBoundingClientRect();want(getComputedStyle(goal).visibility=='hidden'||!v.height||v.bottom<=r.top,'on the goal');
+    const v=document.getElementById('goal').getBoundingClientRect();want(getComputedStyle(document.getElementById('goal')).visibility=='hidden'||!v.height||v.bottom<=r.top,'on the goal');
     document.body.classList.add('packing');NOTES.step(5);want(NOTES.left==all,'time runs in the inventory');document.body.classList.remove('packing');NOTES.step(all+1);want(on()&&e.textContent.includes(L[1].txt),'the second note never came');want(b.classList.contains('new'),'no dot on the journal');
     LOOT.toggle(true);const a=document.querySelectorAll('#jr .note.new');want(a.length==2&&a[0].textContent.includes(L[1].txt)&&!on()&&!b.classList.contains('new'),'not on top in the journal: '+a.length);LOOT.toggle(false);L.forEach(q=>q.got=false);return{all:+all.toFixed(1),fail:wrong.join('; ')}`);
   // the first page of the build list has two titles, and the button on the left says where it goes
