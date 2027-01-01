@@ -881,4 +881,4 @@ function octopus(hi,slit){
   },()=>.1,false,v=>v>.72?1+1.5*sst(.72,.95,v):0);
   return k
 }
-return{turtle,manta,lobster,lionfish,grouper,GAPE,octopus,dolphin,shark,whale,crab,eel,jelly,sheet,cut,loft,fin,torso,nz,curve,egg,stroke,melt}})();
+return{turtle,manta,lobster,lionfish,grouper,GAPE,octopus,dolphin,shark,whale,crab,eel,jelly,sheet,cut,loft,fin,torso,nz,curve,egg,stroke,melt,limb}})();

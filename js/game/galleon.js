@@ -168,7 +168,7 @@ function*make(){
 }
 /* the new crew: a slow ring of fish round the masts, and a few that live in the hold */
 function shoal(){
-  const n=coarse?50:190,from=schools[3].im.geometry,geo=new T.BufferGeometry;
+  const n=coarse?50:190,from=schools[3].full,geo=new T.BufferGeometry;
   for(const k in from.attributes)if(k!='fi')geo.setAttribute(k,from.attributes[k]);
   geo.setIndex(from.index);
   const im=new T.InstancedMesh(geo,mFish,n);
