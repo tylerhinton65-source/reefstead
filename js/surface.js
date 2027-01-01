@@ -28,10 +28,10 @@ vec3 sky(vec3 d,int n){float y=max(d.y,0.),sd=max(dot(d,uSD),0.);
   if(n>0){vec2 p=d.xz/(y+.13)*.72+vec2(uT*.006,uT*.0025);float q=cloud(p,n),m=smoothstep(.5,.66,q)*smoothstep(.015,.16,y);if(m>.001){float th=cloud(p+uSD.xz*.16,3)-q;vec3 lt=mix(vec3(.05,.06,.1),vec3(.98,.99,.98),uDay);lt=mix(lt,vec3(1.05,.5,.36),uDusk*.8);vec3 dk=mix(vec3(.02,.025,.05),vec3(.4,.53,.68),uDay);dk=mix(dk,vec3(.33,.2,.36),uDusk*.8);
     c=mix(c,mix(lt,dk,smoothstep(-.12,.16,th)+.25*smoothstep(.62,.85,q)),m*.92);c+=vec3(1.,.8,.55)*pow(sd,14.)*m*(1.-m)*1.6*(uDay+uDusk);}}
   // a storm: low racing clouds over everything, lit from inside by lightning (js/game/weather.js)
-  if(uGale>0.){float q=cloud(d.xz/(y+.2)*.95+vec2(uT*.05,uT*.02),n>3?5:3),w=mix(.07,1.,uDay);vec3 g=mix(vec3(.13,.16,.19),vec3(.4,.45,.48),smoothstep(.25,.8,q))*w;
-    g=mix(vec3(.32,.38,.41)*w,g,smoothstep(0.,.2,y))+uFlash*vec3(.62,.76,1.)*(.15+.6*smoothstep(.3,.75,q));c=mix(c,g,uGale);}
+  if(uGale>0.){float q=cloud(d.xz/(y+.2)*.8+vec2(uT*.05,uT*.02),n>3?5:3),w=mix(.07,1.,uDay);vec3 g=mix(vec3(.07,.09,.115),vec3(.36,.41,.45),smoothstep(.3,.72,q))*w;
+    g=mix(vec3(.25,.3,.33)*w,g,smoothstep(0.,.2,y))+uFlash*vec3(.62,.76,1.)*(.15+.6*smoothstep(.3,.75,q));c=mix(c,g,min(1.,uGale*1.5));}
   return c;}
-vec3 orb(vec3 d){float s=dot(d,uSD);vec3 c=vec3(0.);float up=max(uDay,uDusk);c+=mix(vec3(6.,5.,3.7),vec3(5.,2.1,.8),uDusk)*smoothstep(.99965,.9998,s)*up;c+=vec3(1.6,1.75,1.9)*smoothstep(.9996,.99968,dot(d,normalize(vec3(-.45,.42,-.6))))*(1.-uDay)*(1.-uDusk);return c*(1.-uGale);}
+vec3 orb(vec3 d){float s=dot(d,uSD);vec3 c=vec3(0.);float up=max(uDay,uDusk);c+=mix(vec3(6.,5.,3.7),vec3(5.,2.1,.8),uDusk)*smoothstep(.99965,.9998,s)*up;c+=vec3(1.6,1.75,1.9)*smoothstep(.9996,.99968,dot(d,normalize(vec3(-.45,.42,-.6))))*(1.-uDay)*(1.-uDusk);return c*(1.-min(1.,uGale*3.));}
 `;
 const FOAM=`float foamy(vec2 p){float a=vn(p*1.3+vec2(uT*.12,0.)),b=vn(p*3.1-vec2(0.,uT*.2)),c=vn(p*8.7+uT*.1);return smoothstep(.42,.8,abs(a-.5)*-2.+1.)*(.45+.55*b)*(.5+.5*c);}
 vec2 rip(vec2 p,float t){float e=.09;vec2 g=vec2(0.);for(int i=0;i<3;i++){float f=float(i),s=1.15+f*1.75;vec2 q=p*s+vec2(t*(.55+f*.2),-t*(.4-f*.33))+f*7.;float a=vn(q);g+=vec2(vn(q+vec2(e,0.))-a,vn(q+vec2(0.,e))-a)/e*(.17-.035*f);}return g;}
@@ -79,7 +79,7 @@ void main(){float sd=9.; // how far this bit of sea is from the boat
     body=mix(body,vec3(.012,.055,.068)*(.15+.85*day)+uFlash*vec3(.02,.05,.06),uGale*.85);lit=mix(lit,vec3(.05,.2,.2)*(.15+.85*day),uGale*.85);
     float bk=pow(max(dot(-V,normalize(uSD*vec3(1.,.25,1.))),0.),2.5);float cr=smoothstep(-.35,1.05,vH);body=mix(body,lit,cr*(.2+.62*bk)+.2*nv*nv);body+=lit*vec3(1.4,.5,.4)*uDusk*bk*cr*.35;
     vec3 c=mix(body,rf,F);
-    vec3 HV=normalize(uSD+V);float sp=pow(max(dot(N,HV),0.),mix(190.,620.,nr));c+=mix(vec3(1.,.93,.78),vec3(1.,.5,.2),uDusk)*sp*3.6*max(uDay,uDusk)*smoothstep(-.02,.06,uSD.y);c+=vec3(.6,.7,.85)*pow(max(dot(N,normalize(normalize(vec3(-.45,.42,-.6))+V)),0.),300.)*1.6*(1.-day);
+    vec3 HV=normalize(uSD+V);float sp=pow(max(dot(N,HV),0.),mix(190.,620.,nr));c+=mix(vec3(1.,.93,.78),vec3(1.,.5,.2),uDusk)*sp*3.6*max(uDay,uDusk)*(1.-min(1.,uGale*3.))*smoothstep(-.02,.06,uSD.y);c+=vec3(.6,.7,.85)*pow(max(dot(N,normalize(normalize(vec3(-.45,.42,-.6))+V)),0.),300.)*1.6*(1.-day);
     float fm=smoothstep(.72,.36,vJ)*smoothstep(.1,.9,vH);float fo=foamy(vP.xz)*(fm*1.5+.07*smoothstep(.2,.9,vH));c=mix(c,mix(vec3(.05,.07,.1),vec3(.74,.82,.83),uDay)+vec3(.3,.12,.03)*uDusk,clamp(fo,0.,.85));
     // the beach at the dock in the opening (edge in js/coast.js, the same sum): pale shallows, and foam that comes and goes
     if(uShore>.5){float x=vP.x,e=21.3+26.*(1.-exp(-x*x/9000.))+1.1*sin(x*.17+.4)*(1.-exp(-x*x/60.))-8.5*exp(-(x-28.)*(x-28.)/110.),s=e-vP.z;
@@ -92,7 +92,7 @@ void main(){float sd=9.; // how far this bit of sea is from the boat
   }else{ // from below: a bright window straight up, a mirror of the reef light around it
     vec3 n=-N;if(dot(n,V)<.02)n=normalize(n+V*(.03-dot(n,V)));vec3 rr=refract(-V,n,1.333);float nv=max(dot(n,V),0.);
     vec3 mir=mix(uDeep,uFog,.55+.45*clamp(reflect(-V,n).y+1.,0.,1.));mir+=uTop*.22*smoothstep(.25,1.,vH*.5+.5+rp.x);vec3 c=mir;
-    if(dot(rr,rr)>.01){float cs=max(dot(rr,-n),0.),F=pow(1.-cs,4.);vec3 up=sky(normalize(vec3(rr.x,max(rr.y,.03),rr.z)),4)*vec3(.62,.96,1.)*.92;float s=max(dot(rr,uSD),0.);up+=vec3(1.,.95,.8)*(pow(s,420.)*5.+pow(s,40.)*.45)*max(uDay*.5,uDusk);c=mix(up,mir,clamp(F,0.,1.));}
+    if(dot(rr,rr)>.01){float cs=max(dot(rr,-n),0.),F=pow(1.-cs,4.);vec3 up=sky(normalize(vec3(rr.x,max(rr.y,.03),rr.z)),4)*vec3(.62,.96,1.)*.92;float s=max(dot(rr,uSD),0.);up+=vec3(1.,.95,.8)*(pow(s,420.)*5.+pow(s,40.)*.45)*max(uDay*.5,uDusk)*(1.-min(1.,uGale*3.));c=mix(up,mir,clamp(F,0.,1.));}
     float ln=1.-abs(vn(vP.xz*1.25+rp*2.4+uT*.25)*2.-1.);c+=uTop*pow(ln,9.)*.5*(.25+uDay)*nr;float fo=foamy(vP.xz)*smoothstep(.72,.36,vJ)*smoothstep(.1,.9,vH);c=mix(c,uTop*1.15,fo*.6);
     float f=1.-exp(-d*d*.00042);c=mix(c,uFog,f*.92);gl_FragColor=vec4(c,uSeen*(1.-smoothstep(30.,58.,d*.55+(${SEA.toFixed(1)}-cameraPosition.y)*.75)));}
 }`}));sea.frustumCulled=false;sea.renderOrder=1;sea.visible=false;scene.add(sea);
