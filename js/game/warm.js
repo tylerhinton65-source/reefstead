@@ -302,8 +302,7 @@ const bedtime=()=>city.time>SUNSET||city.time<.24;
 const sleepy=()=>city.time>=AFTERNOON||city.time<.24;
 const stormy=()=>{const w=WEATHER.S;return w.phase=='warn'?WEATHER.TUNE.warn-w.t+WEATHER.TUNE.blow:w.phase=='blow'?WEATHER.TUNE.blow-w.t:0}; // seconds
 const bed=()=>!G.craft?'Sleep':stormy()?'Too stormy to sleep':sleepy()?'Sleep until morning':'You can sleep from 4 pm';
-const NEED={food:900,water:720}; // seconds a full bar lasts (needs.js), half as fast at home
-const cost=k=>TUNE.hungry+(city.time<.24?0:Math.max(0,SUNSET-city.time))*CRAFT.day/2/NEED[k];
+const cost=k=>TUNE.hungry+(city.time<.24?0:Math.max(0,SUNSET-city.time))*CRAFT.day*NEEDS.tune('indoors')/NEEDS.tune(k);
 const untilMorning=()=>((MORNING-city.time)%1+1)%1*CRAFT.day;
 function sleep(end,q){
   if(G.out||NAP.on)return false;

@@ -22,7 +22,8 @@ const TUNE={
   regrow:300        // seconds before a cut plant is back
 };
 // quicker in games with the new survival rules (warm.js). Empty bars cost health there, instead of a blackout after a while
-const CRAFTED={start:240,food:900,water:720,indoors:.5},tune=k=>G.craft&&CRAFTED[k]||TUNE[k];
+// with the survival rules. Water was 720 until Jan 1 2027 (Tyler: "Can we slow the water meter drain a bit?")
+const CRAFTED={start:240,food:900,water:900,indoors:.5},tune=k=>G.craft&&CRAFTED[k]||TUNE[k];
 const KINDS=['water','food'],WORD={water:'thirsty',food:'hungry'};
 
 /* ---- tools ---- cost: iron, sand, copper */
@@ -325,5 +326,5 @@ function load(all){
   FOOD.load(all);
   show()
 }
-return{tip,model,podDrink,podEat,bench,TUNE,TOOLS,S,has,make,tool:t=>!!TOOLS[t],label,cut,verb,act,fill,show,step,slow,well,goal,urgent,dump,load,draw:grapes.draw,grapes:grapes.L}
+return{tip,model,podDrink,podEat,bench,TUNE,TOOLS,S,has,make,tool:t=>!!TOOLS[t],label,cut,verb,act,fill,show,step,slow,tune,well,goal,urgent,dump,load,draw:grapes.draw,grapes:grapes.L}
 })();
