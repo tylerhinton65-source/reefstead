@@ -30,7 +30,7 @@ function next(){
   part('b').textContent=now.name;
   part('small').textContent=TYPES[now.site.t].name;
   part('span').textContent=now.txt;
-  part('em').textContent=`Note ${n.filter(a=>a.got).length-queue.length} of ${n.length}. ${coarse?'Tap to put it away. It is':'J to read it again. It is'} kept in your journal`;
+  part('em').textContent=`Note ${n.filter(a=>a.got).length-queue.length} of ${n.length}. ${coarse?'Kept in your journal':'Kept in your journal, press J'}`;
   part('u').style.transform='scaleX(1)'
 }
 el.onclick=()=>{
