@@ -83,7 +83,7 @@ const SETS={
   }},
   star:{size:[900,760],n:1,once:1,turn:-.72,up:.1,make:swim(()=>local('angler'),mFish,'fi',.4,FISHKIT.FAT.angler)},
   kraken:{size:[900,860],n:1,once:1,own:1,turn:0,up:.02,make(){
-    const b=new T.Mesh(SHY.body.geometry,mHull.clone());
+    const b=new T.Mesh(CREATURES.octopus(!coarse,true).geo(),mHull.clone());
     b.material.onBeforeCompile=mHull.onBeforeCompile;
     b.material.customProgramCacheKey=mHull.customProgramCacheKey;
     b.material.color.set('#ff7a3a');
