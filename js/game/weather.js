@@ -25,8 +25,8 @@ const TUNE={
   blow:240,
   clear:130,
   sun:.88,             // how much of the sun it takes
-  cold:2,coldhome:1.35, // steps colder (Tyler, Dec 31 2026: storms need danger). In the first wetsuit: three minutes far out, eight near home
-  push:2.6,            // metres a second at its strongest, at the bottom at home. A real one can do about .7 there, but Tyler wants to be pushed around
+  cold:2,coldhome:2,   // steps colder (Tyler, Dec 31 2026: storms need danger, "maybe its 3 minutes at base too"). In the first wetsuit: three minutes, near home as well
+  push:3.6,            // metres a second at its strongest, at the bottom at home. A real one can do about .7 there, but Tyler wants to be pushed around
   sets:[14,24],big:1,  // seconds between two surges, like the big sets real waves come in, and how much stronger one is
   wave:9,              // seconds for once back and forth. Real storm waves take 8 to 14
   far:420,             // never when you are further from home than this: you could not get back in time
@@ -376,7 +376,7 @@ function step(dt){
     }
     for(const q of finds)q.g.visible=Math.hypot(q.x-cam.position.x,q.z-cam.position.z)<120
   }
-  sheltered=toward(sheltered,home?.55:1,dt/3);
+  sheltered=toward(sheltered,home?.75:1,dt/3);
   quiet(dt);
   strike(dt);
   bend();
