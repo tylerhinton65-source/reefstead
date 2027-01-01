@@ -96,12 +96,14 @@ void main(){float sd=9.; // how far this bit of sea is from the boat
     float ln=1.-abs(vn(vP.xz*1.25+rp*2.4+uT*.25)*2.-1.);c+=uTop*pow(ln,9.)*.5*(.25+uDay)*nr;float fo=foamy(vP.xz)*smoothstep(.72,.36,vJ)*smoothstep(.1,.9,vH);c=mix(c,uTop*1.15,fo*.6);
     float f=1.-exp(-d*d*.00042);c=mix(c,uFog,f*.92);gl_FragColor=vec4(c,uSeen*(1.-smoothstep(30.,58.,d*.55+(${SEA.toFixed(1)}-cameraPosition.y)*.75)));}
 }`}));sea.frustumCulled=false;sea.renderOrder=1;sea.visible=false;scene.add(sea);
-  /* ---- open sky, with hazy islands on the horizon and stars at night ---- */
+  /* ---- open sky, with one faint island on the horizon and stars at night ---- */
   dome2=new T.Mesh(new T.SphereGeometry(500,40,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:un,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
    fragmentShader:SKY+`varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=sky(n,${small?4:6});float a=atan(n.x,n.z);
   if(n.y>0.){vec2 q=n.xz/(n.y+.35)*90.;vec2 id=floor(q);float s=h1(id);vec2 f=fract(q)-.5-(vec2(h1(id+7.),h1(id+13.))-.5)*.6;c+=vec3(.85,.92,1.)*step(.955,s)*smoothstep(.13,.02,length(f))*(.5+.5*sin(uT*1.7+s*900.))*(1.-uDay)*(1.-uDusk)*(1.-uGale)*smoothstep(.02,.25,n.y);}
   c+=orb(n);
-  for(int i=0;i<2;i++){float f=float(i),w=smoothstep(.52,.72,vn(vec2(a*1.15+f*9.+3.,f*4.)))*(.85+.3*f)*smoothstep(0.,.3,3.14159-abs(a)),h=w*(.012+.05*vn(vec2(a*6.+f*20.,1.))+.018*vn(vec2(a*19.,f))+.007*vn(vec2(a*57.,f)));vec3 is=mix(sky(normalize(vec3(n.x,.02,n.z)),0),mix(vec3(.01,.02,.04),vec3(.1,.24,.27),uDay),.36+.24*f);is=mix(is,is*vec3(1.1,.75,.8),uDusk*.5);c=mix(c,is,smoothstep(.0012,-.0012,n.y-h)*step(.001,w));}
+  // one low island, far off and faint: you are well out at sea (Tyler, Dec 31 2026: "I dont see mountains off in the distance as much")
+  float e=abs(a-2.35),h=.012*smoothstep(.17,.02,e)*(.45+.4*vn(vec2(a*23.,1.))+.25*vn(vec2(a*71.,4.)));
+  if(e<.17){vec3 is=mix(sky(normalize(vec3(n.x,.02,n.z)),0),mix(vec3(.01,.02,.04),vec3(.1,.24,.27),uDay),.26);c=mix(c,is,smoothstep(.0012,-.0012,n.y-h)*smoothstep(.17,.14,e)*(1.-uGale));}
   if(n.y<0.)c=mix(sky(normalize(vec3(n.x,.01,n.z)),0),vec3(.004,.05,.07)*(.1+uDay),smoothstep(0.,-.05,n.y));gl_FragColor=vec4(c,1.);}`}));
   dome2.renderOrder=-1;dome2.visible=false;dome2.frustumCulled=false;scene.add(dome2);
   /* ---- a marker buoy tied to the reef ---- */
