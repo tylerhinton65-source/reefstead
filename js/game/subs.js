@@ -138,7 +138,7 @@ function subLabel(){
   const e=D.sub;
   if(e){
     const ashore=QUAY.at(e);
-    if(D.sm=='walk'){const n=e.d.walk.near(foot.x,foot.z);return n=='helm'?'Take the helm':n=='pool'?ashore?'Go into the dock':'Swim out':n=='bunk'&&G.story?'Sleep':''}
+    if(D.sm=='walk'){const n=e.d.walk.near(foot.x,foot.z);return n=='helm'?'Take the helm':n=='pool'?ashore?'Go into the dock':'Swim out':n=='bunk'&&G.story?WARM.bed():''}
     return e.d.walk?'Stand up':ashore?'Go into the dock':'Swim out'
   }
   if(D.in||D.dry||hold||bp||sel)return'';
@@ -161,7 +161,7 @@ function subAct(){
   if(!e&&SEAL.label()==a)return SEAL.act();
   if(!e&&NEEDS.label()==a)return NEEDS.cut();
   if(a=='Sub yard'){subYard(nearDock());return true}
-  if(a=='Sleep'){ABOARD.sleep();return true}
+  if(a==WARM.bed()){ABOARD.sleep();return true}
   if(a=='Climb in'){const n=nearSub();quick(()=>enterSub(n,!!n.d.walk));return true}
   // during the short fade you may have left the sub or opened another game
   quick(()=>{

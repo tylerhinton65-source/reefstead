@@ -155,7 +155,7 @@ function shade(){
 
 /* ---- things to use ---- */
 const USE=[
-  {at:'bed',n:'Sleep',f:()=>sleepNow()},
+  {at:'bed',get n(){return WARM.bed()},f:()=>sleepNow()},
   {at:'bench',n:'Use the workbench',f:()=>NEEDS.bench()},
   {at:'sink',n:'Drink',f:()=>NEEDS.podDrink()},
   {at:'food',n:'Eat',f:()=>NEEDS.podEat()},

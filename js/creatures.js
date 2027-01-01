@@ -413,8 +413,9 @@ function limb(k,P,nu,step,col,kind=24,tall=1){
     return[0,1,2].map(j=>c[j]+(e.getComponent(j)*S(a)+up.getComponent(j)*C(a)*tall)*r)
   },col,kind)
 }
-function crab(hi=true){
-  const k=new Kit,L=[],tag=(f,build)=>{build();while(L.length<k.A.p.length)L.push(...f)},g2=(x,m,w)=>Math.exp(-(x-m)*(x-m)/w/w);
+// o.kit: put it in this kit instead, as food (food.js). Then it has no steps of its own
+function crab(hi=true,o={}){
+  const k=o.kit||new Kit,L=[],tag=(f,build)=>{build();while(L.length<k.A.p.length)L.push(...f)},g2=(x,m,w)=>Math.exp(-(x-m)*(x-m)/w/w);
   const RED=K('#a8321b'),DEEP=K('#6b1c16'),SUN=K('#e8703a'),PALE=K('#f0d3a4'),TIP=K('#2b1614');
   // the outline: broad in front with a row of teeth, narrow behind
   const rim=a=>{const c=C(a),f=Math.abs(a>PI?a-TAU:a),t=sst(.5,.7,f)*sst(1.65,1.45,f),w=1+.055*t*Math.abs(((f-.5)/.2%1+1)%1*2-1);return[S(a)*.186*(1-.3*sst(.1,-1,c))*w,(c>0?.118:.112)*Math.sign(c)*Math.pow(Math.abs(c),.8)*w+.012]};
@@ -460,6 +461,7 @@ function crab(hi=true){
       for(let i=0;i<3;i++)k.sp(.004*m,...p(-.0155-i*.005,.0205-i*.0005,.126+i*.012,0).slice(0,3),'#f0d3a4',0,1,1,1,6)
     })
   }
+  if(o.kit)return;
   const g=k.geo();
   g.setAttribute('lg',new T.Float32BufferAttribute(L,3));
   return g

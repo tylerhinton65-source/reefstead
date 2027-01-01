@@ -55,15 +55,7 @@ const PLANTS={
       }
     }
   }),
-  finger:make((k,hi)=>{
-    const n=hi?11:6;
-    for(let i=0;i<n;i++){
-      const a=i*2.4,q=Math.sqrt(i/n),h=.44-.2*q+.16*hash(i,3),r=hi?.05:.065,g=new T.CylinderGeometry(r*.8,r,h,hi?7:4,hi?3:1,true),x=S(a)*.26*q,z=C(a)*.26*q;
-      const m=k.m(x*1.3,h/2-.03,z*1.3,C(a)*q*.55,0,-S(a)*q*.55);
-      k.add(g,(X,Y)=>tone.setScalar(.55+.6*(Y/h+.5)),.03,m,10);
-      k.add(new T.SphereGeometry(r*.81,hi?7:4,hi?3:2,0,TAU,0,Math.PI/2),()=>tone.setScalar(1.25),.08,m.clone().multiply(new T.Matrix4().makeTranslation(0,h/2-.004,0)),10)
-    }
-  }),
+  finger:make((k,hi)=>CORALFORMS.fingers(k,hi,{n:9,w:.043,h:.52,out:.3,nu:7,rings:7})),
   lettuce:make((k,hi)=>{
     // round, thin leaves: small and upright in the middle, wide and lying back outside. Each one is a fan of ribs from its foot,
     // so the rim is round, and it ruffles tighter towards the edge
