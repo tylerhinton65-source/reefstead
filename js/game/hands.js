@@ -109,7 +109,7 @@ function limb(s,hold,look){
     k.copy(c[3]).multiplyScalar(2);
     if(p.y>.004)k.lerp(dark,.55*HANDKIT.ss(.004,.012,p.y));
   }});
-  own.add(HANDKIT.sleeve({pts:P,from:q.skin?HEM:0,rings:150,round:44,
+  own.add(HANDKIT.sleeve({pts:P,from:q.skin?HEM:.036,rings:150,round:44,
     wide:(t,a)=>{
       let r=thick(t)+fat;
       // creases where it bends, and a soft ring for every quilted part
@@ -137,8 +137,25 @@ function limb(s,hold,look){
     to.add(m)
   };
   let k=new Kit;
-  ARMS.mk(k,{side:s,part:'trim',bare:q.skin,out:.0035+fat,...!q.skin&&{suit:q.suit,trim:q.line,glove:q.glove}});
+  ARMS.mk(k,{side:s,part:'trim',bare:q.skin,cuffed:1,out:.0035+fat,...!q.skin&&{suit:q.suit,trim:q.line,glove:q.glove}});
   put(k,own);
+  /* The glove's own cuff, pulled over the end of the sleeve (Tyler, Dec 31 2026: "dont look right where they connect with my wrist").
+     It starts inside the glove, so nothing opens up when the hand bends */
+  if(!q.skin){
+    const C1=.064,ss=HANDKIT.ss;
+    own.add(HANDKIT.sleeve({pts:P,from:0,to:C1,rings:64,round:56,
+      wide:(t,a)=>{
+        const over=thick(t)+fat+.0032,lip=ss(0,.007,t),hem=bump(C1-.007,.0042,t);
+        let r=mix(.0285,mix(.0345,over,ss(.004,.03,t)),lip);
+        r+=.0009*lip*Math.sin(t*330+Math.sin(a*2+1)*1.4)*(1-ss(.03,.045,t)); // soft creases where it bends
+        return r+.0024*hem-.0085*ss(C1-.0022,C1,t)
+      },
+      tint:(k,t)=>{
+        k.copy(c[3]).multiplyScalar(2);
+        if(Math.abs(t-C1+.0165)<.0026)k.copy(c[2]);
+        if(Math.abs(t-C1+.0115)<.0008)k.multiplyScalar(.5)
+      }}))
+  }
   // the strap of the wrist computer: thick rubber with square edges, a rim along both sides and grooves across (Tyler, Dec 31 2026: "a little 2d")
   if(s<0){
     const A0=.078,A1=.124,under=q.thick?.001:-.0012,edge=t=>Math.min(1,Math.min(t-A0,A1-t)/.0028),mid=t=>Math.abs(t-(A0+A1)/2)/(A1-A0)*2;
