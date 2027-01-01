@@ -24,10 +24,12 @@ const TICK=1.5; // seconds between two looks at what grew
 CROPS.tomato.time=120;
 
 const name=c=>CROPS[c].n.toLowerCase();
-const isTree=q=>!!ITEMS[q.t].tree;
-const kinds=q=>isTree(q)?trees():plants();
-const suits=(q,c)=>!!CROPS[c]&&!!CROPS[c].tree==isTree(q);
-const gives=c=>CROPS[c].tree?CROPS[c].food:1;
+// a tub takes only fruit trees, a planter pot (`pot`) takes those as well as any plant: a small tree, with half the fruit
+const isTree=q=>!!ITEMS[q.t].tree,pot=q=>!!ITEMS[q.t].pot;
+const kinds=q=>pot(q)?[...plants(),...trees()]:isTree(q)?trees():plants();
+const suits=(q,c)=>!!CROPS[c]&&(pot(q)||!!CROPS[c].tree==isTree(q));
+const gives=(c,q)=>CROPS[c].tree?q&&pot(q)?Math.ceil(CROPS[c].food/2):CROPS[c].food:1;
+const woody=q=>!!q.crop&&!!CROPS[q.crop].tree;
 const ripe=s=>!!s&&s[1]>=CROPS[s[0]].time*.9999;
 const step1=s=>Math.min(3,Math.floor(s[1]/CROPS[s[0]].time*3+.0001)); // how far along it looks, 0 to 3
 
@@ -98,16 +100,17 @@ function pick(q,mine,i){
   q.s.forEach((s,j)=>{
     if(!ripe(s)||i!=null&&i!=j)return;
     const c=s[0];
-    got[c]=(got[c]||0)+gives(c);
+    got[c]=(got[c]||0)+gives(c,q);
     q.was=c;
     if(mine&&!CROPS[c].tree)q.s[j]=null;
-    else s[1]=CROPS[c].back||0
+    else s[1]=CROPS[c].back||0;
+    if(!mine)SEEDS.add(c,1) // two seeds from each plant, and one went back in the soil
   });
   for(const c in got)if(mine&&G.story)FOOD.crop(c,got[c],1);else FOOD.bring(c,got[c]);
   showCrop(q);
   return got
 }
-// takes everything out. The seeds of what was still growing go back in your pouch
+// takes everything out. The seeds of what was still growing go back to the base
 function empty(q,i){
   q.s.forEach((s,j)=>{
     if(!s||i!=null&&i!=j)return;
@@ -125,7 +128,7 @@ function text(q){
   const by={},n=ready(q),b=bare(q),L=[];
   for(const s of q.s)if(s&&!ripe(s)){const o=by[s[0]]||(by[s[0]]={n:0,k:0});o.n++;o.k=Math.max(o.k,far(s))}
   if(n)L.push(n==1?'One is ripe':`${n} are ripe`);
-  for(const c in by)L.push(isTree(q)?`${CROPS[c].n}, ${by[c].k}% grown`:`${by[c].n} ${name(c)}, ${by[c].k}% grown`);
+  for(const c in by)L.push(CROPS[c].tree?`${CROPS[c].n}, ${by[c].k}% grown`:`${by[c].n} ${name(c)}, ${by[c].k}% grown`);
   if(b)L.push(isTree(q)?'Put a fruit seed in. The tree bears fruit again and again':b==1?'Room for one more seed':`Room for ${b} seeds`);
   return L.join('. ')+'.'+(q.crop&&!n?' '+slow(q):'')
 }
@@ -133,19 +136,24 @@ const slow=q=>!POWER.on(q)?'There is no power, so everything grows three times s
 // one plant in words, for the line under the crosshair
 const word=(q,i)=>{const s=q.s[i];return s?ripe(s)?CROPS[s[0]].n:`${CROPS[s[0]].n}, ${far(s)}% grown`:''};
 // the button on a plot's card
-const choices=q=>q.crop?[['Change plants',()=>PLANTER.open(q),'go'],[isTree(q)?'Dig it up':'Clear the plot',()=>{SEEDS.clear(q);save();itemCard(q)}]]:[];
+const choices=q=>q.crop?[['Change plants',()=>PLANTER.open(q),'go'],[woody(q)?'Dig it up':'Clear the plot',()=>{SEEDS.clear(q);save();itemCard(q)}]]:[];
 
 /* ---- colonists ---- */
-// a plot with nothing in it is up to you, or to someone with the Farm job. Bare places in a plot that grows are too
-const free=(q,c)=>!q.crop&&c.role!='farm';
+/* Bare soil is planted with the seeds of the base (Tyler, Dec 31 2026: "i kinda think the base should just hold the seeds [...] and colonists
+   can auto farm"). Someone with the Farm job does it right away. Everybody else leaves a plot alone for a while after you put it down,
+   planted or picked in it (`yours`), so you can still choose what goes in */
+const YOURS=150;
+const yours=q=>{q.mine=U.uT.value};
+const waits=q=>{if(q.mine==null)yours(q);return U.uT.value-q.mine<YOURS};
+const free=(q,c)=>!q.crop&&!holes(q,c);
 const planted=()=>base.it.reduce((n,q)=>n+(q.s?count(q,s=>s):0),0);
-const holes=(q,c)=>c.role=='farm'&&bare(q)>0;
-// what stood there last, or what else grows in the plot. In a new one a bit of everything, always the same in the same plot
+const holes=(q,c)=>bare(q)>0&&(c.role=='farm'||!waits(q))&&kinds(q).some(SEEDS.left);
+// what grows there already, or stood there last. In a new plot, or when those seeds ran out: what the base grows least of
 function choose(q){
-  if(q.crop&&suits(q,q.crop))return q.crop;
-  if(q.was&&suits(q,q.was))return q.was;
-  const L=kinds(q);
-  return L[Math.abs(Math.round(q.x*3)+Math.round(q.z*5))%L.length]
+  const L=kinds(q).filter(SEEDS.left),n=c=>base.it.reduce((a,b)=>a+(b.s?count(b,s=>s&&s[0]==c):0),0);
+  if(L.includes(q.crop))return q.crop;
+  if(L.includes(q.was))return q.was;
+  return L.map(c=>[c,n(c)]).sort((a,b)=>a[1]-b[1])[0]?.[0]
 }
 
 const plots=()=>base.it.filter(q=>ITEMS[q.t].grow);
@@ -171,6 +179,6 @@ function read(v,age){
   const a=one(v,age); // an empty bed from an older save can say "-lettuce": it is just empty now
   return a?{crop:a[0],age:a[1]}:{crop:0,age:/^-/.test(v)?0:age} // things that are no plot keep their age too: fish pens, batteries
 }
-return{PLANTS,TREE,ALL,kinds,plants,trees,TICK,suits,gives,ripe,name,fill,tally,parts,sign,bare,ready,planted,grow,tend,plant,pick,empty,verb,act,text,word,choices,slow,free,holes,choose,
+return{PLANTS,TREE,ALL,kinds,plants,trees,TICK,suits,gives,ripe,name,fill,tally,parts,sign,bare,ready,planted,grow,tend,plant,pick,empty,verb,act,text,word,choices,slow,free,holes,choose,yours,woody,
   idle,plots,howTo,keep,read}
 })();
