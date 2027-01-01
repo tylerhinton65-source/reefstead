@@ -29,14 +29,14 @@ function furnish(m){
   at('sofa',126,.8,126);
   at('armch',165,3.1,60)
 }
-function home(time){
+function home(time,inL=furnish){ // inL: what goes in the large dome
   plain(time);
   const y=floor=Math.max(...P.flatMap(([t,i,k])=>cellsOf({t,i,k,l:0,r:0}).map(c=>LEVEL.seat(c[0],c[1])[0])))+.95;
   load({v:1,story:1,cr:1,time,best:0,b:RAFTS.map(([x,z])=>['solar',x,z,0,0]),l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
     base:{m:P.map(([t,i,k,r,w])=>[t,i,k,0,y,r,w]),f:[],it:[],food:30}});
   for(const m of base.m){
     const[X,Z]=SKY.mid(m);
-    if(m.t=='domeL')furnish(m);
+    if(m.t=='domeL')inL(m);
     if(m.t=='domeF')['tomato','wheat','wheat','tomato'].forEach((crop,i)=>{
       addItem({t:'bedgrow',x:X+(i%2?1.5:-1.5),y:m.y0,z:Z+(i>1?1.3:-1.3),r:0,out:0,crop,age:CROPS[crop].time})
     })
@@ -234,7 +234,7 @@ SHOTS.LIST.push({...NEW,name:'The storm catches you outside',hands:true,sec:4.5,
   this.go(t)
 },after(){
   const h=this.h||0,t=this.now||0;
-  cam.rotateZ(h*.42+Math.sin(t*23)*.02*h);
+  cam.rotateZ(Math.sin(t*23)*.012*h); // only a shake: the picture stays level (Tyler, Dec 31 2026: no "sideways slant")
   cam.updateMatrixWorld()
 }});
 
@@ -258,7 +258,7 @@ SHOTS.LIST.push({...NEW,name:'The last metres to the hatch',hands:true,sec:3,asy
   if(t>=1&&!this.b){this.b=1;WEATHER.bolt(2.4)}
   this.go(t)
 },after(){
-  cam.rotateZ(Math.sin((this.now||0)*2.4)*.07);
+  cam.rotateZ(Math.sin((this.now||0)*2.4)*.015);
   cam.updateMatrixWorld()
 }});
 
@@ -284,5 +284,31 @@ SHOTS.LIST.push({...NEW,name:'Warm hands at the heater',hands:true,sec:4,async s
   WEATHER.film(.9);
   if(t>=1.2&&!this.b){this.b=1;WEATHER.bolt(2.6)}
   this.go(t)
+}});
+
+/* ---- the reward: the large dome full of plants, all of them ripe (Tyler, Dec 31 2026: "one of a bunch of fully grown crops") ---- */
+// square plots on both sides of a path, the tall plants along the glass. One row is [z, next to the path, by the glass]
+const BEDS=[[-4.3,'corn',0],[-2.65,'wheat','corn'],[-1,'tomato','wheat'],[.65,'berry','tomato'],[2.3,'tomato','corn'],[3.95,'tomato',0]];
+const SWAP={corn:'wheat',wheat:'corn',tomato:'wheat',berry:'tomato'}; // the other side is not the same
+function garden(m){
+  [X9,Z9]=SKY.mid(m);
+  const grow=(t,x,z,crop)=>addItem({t,x:X9+x,y:floor,z:Z9+z,r:0,out:0,crop,age:CROPS[crop].time});
+  for(const[z,near,far]of BEDS)for(const side of[-1,1]){
+    const c=n=>side<0?n:SWAP[n];
+    grow('plotsq',side*1.3,z,c(near));
+    if(far)grow('plotsq',side*2.95,z,c(far))
+  }
+  for(const side of[-1,1])for(const[x,z,crop]of[[4.9,-1.9,'apple'],[4.9,1.9,'orange']])grow('ftree',side*x,z,side<0?crop:crop=='apple'?'orange':'apple')
+}
+SHOTS.LIST.push({...NEW,name:'A dome full of ripe crops',sec:3.5,async set(){
+  home(DAY,garden);
+  D.dry=true;
+  D.feet=floor;
+  D.p.set(X9,floor+1.62,Z9+5.4);
+  const at=(x,u,z)=>[X9+x,floor+u,Z9+z];
+  this.pose=flight([at(-.25,1.4,4.6),at(-.15,1.35,3.9),at(-.05,1.3,3.2)],[at(-.5,1.15,-1),at(.1,1.2,-2)],this.sec,.2);
+  await settle(6)
+},each(){
+  hold(DAY)
 }});
 })();

@@ -65,19 +65,31 @@ function screen(k,at,sheet,H){
   const on=(u,y,d=.008)=>{const[x,z]=at(u/1.9,d);return[x,y,z]},line=(a,b,c=CYAN,r=.0026,g=.9)=>k.st(on(...a),on(...b),r,c,4);
   const glow=(P,c,r=.0028)=>k.add(new T.TubeGeometry(new T.CatmullRomCurve3(P.map(q=>new T.Vector3(...on(...q))),false,'catmullrom',.02),P.length*2,r,3),c,1);
   sheet(-H+.012,H-.012,1.075,1.665,.003,'#0f3a47',.25);
-  // a little sub as a plan, its circles and its lines
-  const O=[];
-  for(let i=0;i<=20;i++){const a=i/20*TAU;O.push([S(a)*.2,1.38+C(a)*.085])}
-  glow(O,CYAN);
-  glow([[-.19,1.4],[-.27,1.46],[-.27,1.3],[-.19,1.36]],CYAN);
-  glow([[-.06,1.463],[-.05,1.52],[.05,1.52],[.06,1.463]],CYAN);
+  // the first gear you make here, as plans: a flashlight, an air tank and a pair of fins (Tyler, Dec 31 2026: no submarine)
+  const turn=(P,x,y,a)=>P.map(([u,v])=>[x+u*C(a)-v*S(a),y+u*S(a)+v*C(a)]),arc=(r,x,y,n=12,a=0,b=TAU)=>Array.from({length:n+1},(_,i)=>[x+S(a+(b-a)*i/n)*r,y+C(a+(b-a)*i/n)*r]);
+  const torch=P=>turn(P,-.27,1.37,.62);
+  glow(torch([[-.15,-.024],[-.15,.024],[.04,.024],[.085,.05],[.12,.05],[.12,-.05],[.085,-.05],[.04,-.024],[-.15,-.024]]),CYAN);
+  glow(torch([[.085,.05],[.085,-.05]]),CYAN,.002);
+  for(const v of[-.055,0,.055])glow(torch([[.145,v],[.19,v*1.5]]),AMBER,.0024);
+  glow([...arc(.062,0,1.45,10,-PI/2,PI/2),[.062,1.25],...arc(.062,0,1.25,10,PI/2,PI*1.5),[-.062,1.45]],CYAN);
+  glow([[-.02,1.512],[-.02,1.54],[.02,1.54],[.02,1.512]],CYAN);
+  glow([[.02,1.53],[.055,1.53]],AMBER);
+  for(const s of[-1,1]){
+    const fin=P=>turn(P.map(([u,v])=>[u*s,v]),.27+s*.062,1.38,-s*.1);
+    glow(fin([[-.026,.15],[-.03,.07],[-.05,-.13],[-.02,-.145],[.02,-.14],[.055,-.12],[.034,.07],[.028,.15],[0,.165],[-.026,.15]]),CYAN)
+  }
   k.fine(()=>{
-    for(const x of[-.08,.0,.08]){const q=[];for(let i=0;i<=12;i++)q.push([x+S(i/12*TAU)*.022,1.39+C(i/12*TAU)*.022]);glow(q,AMBER,.002)}
-    glow([[.2,1.38],[.3,1.38],[.33,1.45],[.42,1.45]],AMBER,.002);
-    glow([[0,1.295],[0,1.23],[.12,1.23]],AMBER,.002);
+    for(const y of[1.43,1.28])glow([[-.062,y],[.062,y]],AMBER,.002);
+    glow(torch([[-.1,.024],[-.1,-.024]]),CYAN,.0018);
+    glow(torch(arc(.011,-.02,0,8)),AMBER,.0018);
+    for(const s of[-1,1]){
+      const fin=P=>turn(P.map(([u,v])=>[u*s,v]),.27+s*.062,1.38,-s*.1);
+      glow(fin([[-.03,.07],[.034,.07]]),AMBER,.002);
+      for(const u of[-.014,.014])glow(fin([[u,.05],[u*1.6,-.11]]),CYAN,.0016)
+    }
     const bar=(x,y,w,h,c)=>sheet((x-w/2)/1.9,(x+w/2)/1.9,y-h/2,y+h/2,.007,c,.85);
-    for(let i=0;i<4;i++)bar(.5-i%2*.03,1.57-i*.032,.2-i%2*.06,.009,i?CYAN:AMBER);
-    bar(.5,1.45,.16,.03,AMBER);
+    for(let i=0;i<4;i++)bar(.53-i%2*.03,1.57-i*.032,.2-i%2*.06,.009,i?CYAN:AMBER);
+    bar(.53,1.425,.16,.03,AMBER);
     for(let i=0;i<6;i++){bar(-.6+i*.036,1.16+[.02,.045,.03,.06,.05,.075][i]/2,.022,[.02,.045,.03,.06,.05,.075][i],CYAN)}
     for(let i=0;i<5;i++)bar(-.52-(i%2)*.02,1.6-i*.034,.2-(i%3)*.04,.008,CYAN);
     for(let i=0;i<7;i++)bar(.28+i*.055,1.13,.03,.03,i==2?AMBER:'#2b7f88')
