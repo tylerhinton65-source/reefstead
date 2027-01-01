@@ -1360,7 +1360,7 @@ function telescope(){
     ring(-.42,.95,.088,LEATHER,47,.096);
     ring(.53,.2,.1,'#d2a04a',52,.118);
     k.add(new T.TorusGeometry(.116,.016,7,small?12:24),'#e0b45c',-.25,k.m(0,0,.73),52);
-    k.add(ball(.1,14).scale(1,1,.16),DARK,0,k.m(0,0,.72),21);    // the big lens
+    k.add(ball(.1,14).scale(1,1,.16),DARK,0,k.m(0,0,.72),0);    // the big lens
     for(const z of[-.42,.1,.51])ring(z,.045,.1,BRASS);
     ring(-.72,.32,.072,'#cf9f4c');ring(-.75,.05,.08,BRASS);
     ring(-.99,.26,.058,'#cf9f4c');ring(-1.02,.05,.066,BRASS);
