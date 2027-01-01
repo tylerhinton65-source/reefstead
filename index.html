@@ -168,7 +168,6 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 #act{min-width:92px;height:76px;border-radius:38px;padding:0 18px;background:var(--coral);color:#fff;font-weight:700;font-size:16px;touch-action:none}
 #place{position:absolute;left:50%;top:21%;transform:translateX(-50%);width:min(560px,calc(100vw - 40px));text-align:center;color:#fff;text-shadow:0 1px 10px #04212c,0 0 3px #04212c;opacity:0;transition:opacity .9s,bottom .25s}#place.on{opacity:1}
 #place b{display:block;font-size:clamp(30px,6vw,46px);line-height:1.08;font-weight:600}#place span{display:block;font-size:17px;margin-top:6px}
-#place.find{top:auto;bottom:calc(var(--dock,120px) + 8px);width:min(440px,calc(100vw - 28px));background:#f3e9cf;color:#3a2c1c;text-shadow:none;border-radius:10px;padding:14px 18px 16px;text-align:left}#place.find b{font-size:19px;font-weight:700}#place.find span{font-size:16px;margin-top:3px}
 #cut{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;opacity:0;transition:opacity .2s;transform:rotate(-90deg)}#cut circle{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:126;stroke-dashoffset:126;stroke-linecap:round}
 #subV,#subL{min-width:70px;height:76px;border-radius:38px;background:var(--hull);font-weight:700;font-size:14px;padding:0 9px}#subL[aria-pressed=true]{background:#ffe08a}.insub #build,.insub.story #goal:not([hidden]),.insub #goal,.insub #aim,.insub #home{display:none!important}.insub #hand{gap:7px}#hand{justify-self:end;display:flex;gap:10px}#fps{position:fixed;left:184px;top:45%;padding:6px 10px;background:#06212ce0;color:#e9fbf8;border-radius:8px;font-size:14px;pointer-events:none;z-index:9;white-space:pre}#pick{width:76px;height:76px;border-radius:50%;background:var(--hull);font-weight:700;font-size:15px}
 .diving #bIn,.diving #bOut,.diving #bTurn{display:none}.diving #bDive{background:var(--teal);color:#fff}
@@ -177,6 +176,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <link rel="stylesheet" href="css/build.css">
 <link rel="stylesheet" href="css/pause.css">
 <link rel="stylesheet" href="css/topbar.css">
+<link rel="stylesheet" href="css/found.css">
 <link rel="stylesheet" href="css/inventory.css">
 <link rel="stylesheet" href="css/office.css">
 <link rel="stylesheet" href="css/planner.css">
@@ -433,6 +433,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/game/chart.js"></script>
 <script src="js/game/minimap.js"></script>
 <script src="js/game/pins.js"></script>
+<script src="js/game/notes.js"></script>
 <script src="js/game/waypoints.js"></script>
 <script src="js/game/player.js"></script>
 <script src="js/game/crags.js"></script>

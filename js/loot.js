@@ -151,7 +151,7 @@ api.update=(dt,t,o)=>{if(!api.ready)return;const p=o.p,fw=o.fw;let best=null,bs=
 api.marks=p=>[...TECH.marks(p),...(api.n.scan?items.filter(q=>!q.got&&!(q.d.wait&&!q.d.wait())).map(q=>[q,Math.hypot(q.x-p.x,q.z-p.z)]).filter(a=>a[1]<api.n.scan&&a[1]>4).sort((a,b)=>a[1]-b[1]).slice(0,3).map(([q,d])=>[q.x,q.z,q.d.t=='print'?'#6fc3ff':q.d.t=='keep'?'#ffb8e0':'#ffd27a',toFeet(d),0]):[])];
 /* ---------- the journal ---------- */
 api.toast=(a,b)=>toast(a,b);
-function toast(a,b){el.toast.firstChild.textContent=a;el.toast.lastChild.textContent=b;el.toast.classList.add('on');toastT=7}
+function toast(a,b){el.toast.firstChild.textContent=a;el.toast.lastChild.textContent=b;el.toast.classList.add('on');toastT=Math.max(7,NOTES.secs(b))}
 // journal pictures go through snap() in game/loading.js, which reuses effects that are already prepared
 function shot(id,f){
   if(shots[id])return shots[id];
@@ -164,7 +164,8 @@ function shot(id,f){
   return shots[id]=snap(g,k,{square:1,ground:0xb8b0a0,hemi:1.5,sun:0xfff4e0,bright:2.4,from:[4,7,6]})
 }
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-function badge(){const n=BP.some(b=>full(b)&&!api.made.has(b.id));el.btn.classList.toggle('new',n)}
+function badge(){const n=BP.some(b=>full(b)&&!api.made.has(b.id));el.btn.classList.toggle('new',n||NOTES.fresh.length>0)}
+api.badge=()=>el&&badge();
 function ui(){const st=mk('style');st.textContent=`#ltoast{position:fixed;left:50%;bottom:calc(var(--dock,120px) + 8px);transform:translate(-50%,14px);box-sizing:border-box;width:min(460px,calc(100vw - 20px));padding:9px 16px 12px;opacity:0;transition:opacity .4s,transform .4s,bottom .25s;pointer-events:none;z-index:5}#ltoast.on{opacity:1;transform:translate(-50%,0)}#ltoast b{display:block;font-size:20px;line-height:1.2}#ltoast span{display:block;font-size:16px;margin-top:3px}
 #jr{position:fixed;inset:0;z-index:7;background:#03202cd9;display:grid;place-items:center;grid-template-rows:100%;padding:12px}#jr nav button{padding:0 14px;font-size:16px}#jr>div{width:min(860px,100%);height:min(660px,100%);display:grid;grid-template-rows:auto 1fr}
 #jr main{overflow:auto;padding:14px;display:grid;gap:10px;align-content:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr))}#jr article{display:grid;grid-template-columns:76px 1fr;column-gap:12px;padding:12px;align-content:start;text-align:left}#jr article svg,#jr article img{width:76px;height:76px;grid-row:1/4;border-radius:8px;background:#0d3a48;object-fit:contain}#jr h3{margin:0;font-size:18px;line-height:1.2}#jr p{margin:3px 0 0;font-size:15px;line-height:1.35;color:var(--soft)}
@@ -173,13 +174,13 @@ function ui(){const st=mk('style');st.textContent=`#ltoast{position:fixed;left:5
   const toast=mk('div');toast.id='ltoast';toast.className='metal small';toast.setAttribute('role','status');toast.append(mk('b'),mk('span'));const jr=mk('div');jr.id='jr';jr.hidden=true;const box=mk('div','metal'),nav=mk('nav','plate'),main=mk('main');box.append(nav,main);jr.append(box);document.body.append(toast,jr);
   const btn=mk('button','ico');btn.id='bLog';btn.setAttribute('aria-label','Open your journal');btn.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3.500h12.500v17H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM4 17.500h14.500M9 8h6M9 11.500h4"/></svg>';btn.onclick=()=>{api.toggle();btn.blur()};const sd=document.getElementById('side');sd&&sd.append(btn);el={toast,jr,nav,main,btn};
   jr.addEventListener('pointerdown',e=>{if(e.target==jr)api.toggle(false)});addEventListener('keydown',e=>{if(e.code=='KeyJ'&&!e.repeat&&!document.body.classList.contains('menu'))api.toggle();if(e.code=='Escape'&&!jr.hidden)api.toggle(false)})}
-api.toggle=v=>{const o=v??el.jr.hidden;if(!o&&el.jr.hidden)return;if(o&&typeof INV!='undefined')INV.toggle(false,true);el.jr.hidden=!o;if(o){if(document.pointerLockElement)document.exitPointerLock();draw()}X.sound('map')};
+api.toggle=v=>{const o=v??el.jr.hidden;if(!o&&el.jr.hidden)return;if(o&&typeof INV!='undefined')INV.toggle(false,true);el.jr.hidden=!o;if(o){if(NOTES.fresh.length)tab='note';if(document.pointerLockElement)document.exitPointerLock();draw()}X.sound('map')};
 const ICON={scooter:'M8 32h34a10 10 0 0 1 0 20H8zM20 32V18h16v14M50 36h6M50 48h6M14 18h28',fins:'M10 34c0-14 4-26 10-26s7 12 6 26c-1 14-4 30-9 30S10 48 10 34zM36 34c0-14 4-26 10-26s7 12 6 26c-1 14-4 30-9 30S36 48 36 34z',satchel:'M12 28h40v28a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6zM20 28v-8a12 12 0 0 1 24 0v8M12 40h40M29 37h6v8h-6z',lamp:'M8 26h26v16H8zM34 22l10-4v32l-10-4zM50 26l8-4M51 34h9M50 42l8 4',cutter:'M10 54l22-22M28 22l14 14M35 15l14 14-7 7-14-14zM48 12v6M56 20h-6M55 11l-5 5',tank:'M14 22a8 8 0 0 1 16 0v34a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4zM34 22a8 8 0 0 1 16 0v34a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4zM22 14V8h20v6M32 8V4',scan:'M32 56a24 24 0 1 1 24-24M32 44a12 12 0 1 1 12-12M32 32l18-18M46 50l6 6M52 50l-6 6',reb:'M14 24h36v14a18 18 0 0 1-36 0zM24 38h16M14 28C6 28 6 48 16 50M50 28c8 0 8 20-2 22'};
 function draw(){const{nav,main}=el,T3=[['print','Blueprints'],['keep','Collection'],['note','Notes']];nav.replaceChildren(...T3.map(([k,n])=>{const b=mk('button','',n);b.setAttribute('aria-pressed',tab==k);b.onclick=()=>{tab=k;draw()};return b}));const x=mk('button','x','Close');x.onclick=()=>api.toggle(false);nav.append(x);const L=[];
   if(tab=='print')for(const b of BP){const n=pieces(b.id),a=mk('article'),on=api.made.has(b.id),known=n>0;a.className=on?'done':known?'':'none';a.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 64 68" fill="none" stroke="${known?'#7cc6ff':'#5f8289'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[b.id]}"/></svg>`);a.append(mk('h3','',known?b.name:'Unknown blueprint'),mk('p','',known?b.txt:'Look for glowing blue sheets.'));const r=mk('div','pc');
       if(on)r.append(mk('span','','Made. You have it with you.'));else{for(let i=0;i<b.n;i++)r.append(mk('i',i<n?'on':''));r.append(mk('span','',`${n} of ${b.n} pieces`))}a.append(r);if(!on&&full(b)){if(X.story())r.append(mk('span','',`Make it at ${GEAR.benchAt()}`));else{const bt=mk('button','go','Make it');bt.style.gridColumn='2';bt.onclick=()=>{api.make(b.id);draw()};a.append(bt)}}L.push(a)}
   else if(tab=='keep')L.push(KEEPSAKES.page(),NOOKS.page()); // js/game/keepsakes.js, nooks.js
-  else{const F=PLACES.items.filter(q=>q.got);if(!F.length)L.push(mk('p','full','No notes yet. Little brass canisters hold them, at the old places around the reef.'));for(const q of F){const a=mk('article','full');a.style.gridTemplateColumns='1fr';a.append(mk('h3','',q.name),mk('p','',q.txt));L.push(a)}}
+  else{const F=PLACES.items.filter(q=>q.got);if(!F.length)L.push(mk('p','full','No notes yet. Little brass canisters hold them, at the old places around the reef.'));const nw=[...NOTES.fresh];for(const q of[...nw,...F.filter(q=>!nw.includes(q))]){const a=mk('article','full note'+(nw.includes(q)?' new':''));a.append(mk('h3','',q.name),mk('small','',TYPES[q.site.t].name+(nw.includes(q)?', new':'')),mk('p','',q.txt));L.push(a)}NOTES.read()}
   if(tab=='keep'){const t=TECH.list();if(t)L.push(mk('p','full',t))}
   const bx=items.filter(q=>q.d.t=='box');const s=mk('p','full',`${bx.filter(q=>q.got).length} of ${bx.length} crates opened, ${items.filter(q=>q.got&&q.d.t=='print').length} of ${items.filter(q=>q.d.t=='print').length} blueprint pieces, ${items.filter(q=>q.got&&q.d.t=='keep').length} of ${Object.keys(KEEP).length} keepsakes, ${PLACES.items.filter(q=>q.got).length} of ${PLACES.items.length} notes.`);s.style.fontWeight=600;main.replaceChildren(s,...L)}
 // for the inventory: gear you made, and keepsakes you found with their pictures
@@ -193,6 +194,6 @@ api.model=id=>mesh(id,KEEP[id].mk);
 api.show=t=>{tab=t;api.toggle(true)};
 api.loads=0; // goes up with every game that is opened
 api.dump=()=>({v:2,got:items.filter(q=>q.got).map(q=>q.key),made:[...api.made]});
-api.load=d=>{api.loads++;d=d||{};const g=new Set(d.got||[]);api.made.clear();for(const m of d.made||[])api.made.add(m);if(d.got&&!d.v)api.made.add('scooter'); // everyone had the scooter before it was a blueprint
+api.load=d=>{api.loads++;NOTES.reset();d=d||{};const g=new Set(d.got||[]);api.made.clear();for(const m of d.made||[])api.made.add(m);if(d.got&&!d.v)api.made.add('scooter'); // everyone had the scooter before it was a blueprint
   for(const q of items){q.got=g.has(q.key);q.a=q.got?1:0;mark(q)}X.recall();tgt=null;calc();badge()};
 return api})();

@@ -76,9 +76,9 @@ const got=(t,no)=>{
   clearTimeout(gotT);
   gotT=setTimeout(()=>$('got').style.opacity=0,no?1700:1100)
 };
-// a piece you try to use out in the sea, but can't have yet: one short word in the middle of the screen (Tyler, Dec 30 2026)
+// a piece you try to use out in the sea, but can't have yet: a few words in the middle of the screen (Tyler, Dec 30 2026)
 const stopped=t=>{
-  const no=TECH.no(t),s=no?'Locked':short(t);
+  const no=TECH.no(t),s=no?t=='mine'?'Locked, requires a mine':'Locked':short(t);
   if(s){
     got(s,no?'lock':'short');
     SOUND.play('map')
