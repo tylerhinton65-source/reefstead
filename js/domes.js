@@ -143,7 +143,8 @@ function dome(k,sp){
   const shut=[],small=[]; // walls somebody closed, or gave a small window
   for(const c of sp.cells)c.e.forEach((e,d)=>{
     if(e=='open'||e=='tube')return;
-    const q=d*PI/2,x=c.x*5*C(q)-c.z*5*S(q),a=q+Math.asin(x/R);
+    const q=d*PI/2,x=c.x*5*C(q)-c.z*5*S(q),
+      a=Q.w==3&&Math.abs(x)>4?q+Math.sign(x)*PI/4:q+Math.asin(x/R); // across a corner (`across` in js/game/domes.js)
     if(e=='door'||e=='hatch')doors.push({d,e,x,a,at:d%2?c.z*5:c.x*5});
     else if(e=='solid')shut.push(a);
     else if(e=='win')small.push(a)

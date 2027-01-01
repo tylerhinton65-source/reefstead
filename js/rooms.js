@@ -100,8 +100,24 @@ function both(k,f){
   [k.A,k.B].forEach((b,j)=>{for(let i=n[j],e=b.i.length;i<e;i+=3)b.i.push(b.i[i],b.i[i+2],b.i[i+1])})
 }
 /* small plants for sills and pots */
-function leaf(k,x,y,z,len,w,ry,up,droop,c,seg=5){const p=[],u=[],n=seg;const at=(t,s)=>{const r=len*t,wd=w*S(PI*Math.min(1,t*.92+.08))*(1-t*.15),yy=y+r*S(up)-droop*t*t*len+Math.abs(s)*wd*.3,h=r*C(up);return[x+S(ry)*h+C(ry)*s*wd,yy,z+C(ry)*h-S(ry)*s*wd]};for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n;for(const[s0,s1]of[[-1,0],[0,1]]){const q=[[a,s0],[a,s1],[b,s1],[a,s0],[b,s1],[b,s0]];for(const[t,s]of q){p.push(...at(t,s));u.push(s*.5+.5,t)}}}
-  const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.computeVertexNormals();const put=()=>k.add(g,c,.02,null,19);k.leafy?both(k,put):put()}
+// its corners are shared, so light runs smoothly over it
+function leaf(k,x,y,z,len,w,ry,up,droop,c,seg=5){
+  const p=[],u=[],I=[];
+  for(let i=0;i<=seg;i++){
+    const t=i/seg,r=len*t,wd=w*S(PI*Math.min(1,t*.92+.08))*(1-t*.15);
+    for(let s=-1;s<2;s++){
+      const yy=y+r*S(up)-droop*t*t*len+Math.abs(s)*wd*.3,h=r*C(up);
+      p.push(x+S(ry)*h+C(ry)*s*wd,yy,z+C(ry)*h-S(ry)*s*wd);
+      u.push(s*.5+.5,t)
+    }
+    if(i)for(let e=i*3-3;e<i*3-1;e++)I.push(e,e+1,e+4,e,e+4,e+3)
+  }
+  const g=new T.BufferGeometry;
+  g.setIndex(I);
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(u,2));
+  g.computeVertexNormals();
+  const put=()=>k.add(g,c,.02,null,19);k.leafy?both(k,put):put()}
 function sprig(k,x,y,z,s,seed=0){for(let i=0;i<9;i++)leaf(k,x,y,z,s*(.7+hash(i,seed)*.6),s*.16,i*2.4,.5+hash(seed,i)*.7,.35,i%3?'#5c9c4a':'#86b85a',4)}
 
 /* ---------- a whole room or corridor from its cell list ---------- */

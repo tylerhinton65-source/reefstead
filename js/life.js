@@ -89,10 +89,33 @@ function dome(k,sp){
    stands in the way of the big ones (SUPPORT.upgrade in js/game/life.js) ---- */
 const MAST=.24; // you can walk up to the water mast, but not through it
 const soilBits=(k,n,at)=>k.fine(()=>{for(let i=0;i<n;i++){const[x,z]=at(hash(i,3),hash(i,8));k.sp(.03+hash(i,1)*.035,x,.47,z,i%3?'#5a3b2a':'#3c261a',0,1.3,.5,1,7)}});
+/* The edge of a bed in one smooth piece, all the way round: a dark foot, a white wall that swells a little and a rounded lip.
+   The corners of its outline are rounded here */
 function trough(k,shape){
-  const s=shape(0);
-  s.holes.push(new T.Path(shape(.09).getPoints(1)));
-  k.add(new T.ExtrudeGeometry(s,{depth:.47,bevelEnabled:true,bevelSize:.02,bevelThickness:.02,bevelSegments:2}).rotateX(-PI/2),HUL,0,k.m(0,.04,0),15);
+  const Q=shape(0).getPoints(1),P=[],c0=.09,d=(a,b)=>{const x=b.x-a.x,y=b.y-a.y,l=Math.hypot(x,y)||1;return[x/l,y/l,l]};
+  if(d(Q[0],Q.at(-1))[2]<1e-4)Q.pop();
+  const at=i=>Q[(i+Q.length)%Q.length],sharp=Q.filter((q,i)=>{const a=d(at(i-1),q),b=d(q,at(i+1));return a[0]*b[0]+a[1]*b[1]<.85});
+  Q.forEach((q,i)=>{
+    if(!sharp.includes(q)){if(sharp.every(e=>d(e,q)[2]>c0*1.15))P.push([q.x,q.y]);return}
+    // along the two edges that meet here, past the points that were left out
+    const walk=s=>{let j=i;do j+=s;while(d(at(j),q)[2]<c0&&!sharp.includes(at(j)));return d(q,at(j))},a=walk(-1),b=walk(1);
+    for(let j=0;j<5;j++){const t=j/4,u=(1-t)*(1-t)*c0,v=t*t*c0;P.push([q.x+a[0]*u+b[0]*v,q.y+a[1]*u+b[1]*v])}
+  });
+  const N=P.map((_,i)=>{const[x0,y0]=P[(i+P.length-1)%P.length],[x1,y1]=P[(i+1)%P.length],l=Math.hypot(x1-x0,y1-y0);return[(y1-y0)/l,(x0-x1)/l]}),
+    turn=T.ShapeUtils.area(P.map(([x,y])=>({x,y})))<0;
+  if(turn)for(const n of N){n[0]*=-1;n[1]*=-1}
+  const ring=(M,c,kind)=>{
+    const p=[],I=[],m=M.length;
+    P.forEach(([x,y],i)=>{for(const[o,h]of M)p.push(x+N[i][0]*o,h,-(y+N[i][1]*o))});
+    for(let i=0;i<P.length;i++)for(let j=0;j<m-1;j++){const a=i*m+j,b=(i+1)%P.length*m+j;turn?I.push(a,a+1,b,a+1,b+1,b):I.push(a,b,a+1,a+1,b,b+1)}
+    const g=new T.BufferGeometry;
+    g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+    g.setIndex(I);
+    g.computeVertexNormals();
+    k.add(g,c,0,null,kind)
+  };
+  ring([[-.045,0],[-.03,.08]],'#2a4450',0);
+  ring([[-.03,.075],[-.004,.095],[.006,.2],[.012,.42],[.014,.48],[-.006,.508],[-.05,.51],[-.072,.495],[-.076,.46]],'#eef1ec',21);
   k.add(new T.ShapeGeometry(shape(.07)).rotateX(-PI/2),'#4a3022',0,k.m(0,.47,0),20)
 }
 /* a quarter of the round bed in the middle. o: how far its own middle is from the dome's on both axes, a and b: from where to where,
@@ -123,7 +146,11 @@ function quarterBed({o,a,b,gap,big,w,spots}){
       // a glowing line around the outside
       const L=[],e=Math.asin(gap/b);
       for(let i=0;i<=12;i++){const t=e+(PI/2-2*e)*i/12;L.push([C(t)*(b+.025)-o,.3,S(t)*(b+.025)-o])}
-      k.pipe(L,.02,TEA,1)
+      k.pipe(L,.011,TEA,1);
+      // a brass pipe that waters the bed, with a small spout every now and then
+      const mid=(a+b)/2,f=Math.asin((gap+.16)/mid),W=[];
+      for(let i=0;i<=10;i++){const t=f+(PI/2-2*f)*i/10;W.push([C(t)*mid-o,.497,S(t)*mid-o])}
+      k.fine(()=>{k.pipe(W,.012,'#c99a4e',0);for(let i=1;i<10;i+=2)k.cy(.011,.017,.05,W[i][0],.52,W[i][2],'#c99a4e',0,10)})
     }
   }
 }

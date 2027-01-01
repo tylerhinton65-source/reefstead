@@ -199,6 +199,8 @@ body:has(#wmap:not([hidden])) #dock{z-index:7;pointer-events:none}body:has(#wmap
 #card.fill .cost{margin:0;gap:1px 9px;flex-wrap:wrap;font-weight:600}
 #card.fill .cost span{white-space:nowrap}
 #card .go .cost .no{color:#ffd0c4;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
+@media(min-width:900px){#card.look{position:fixed;left:14px;top:92px;z-index:6;max-height:calc(100vh - 220px);overflow:auto}}
+#card.look .row .go{grid-column:1/-1}
 .inside #card.fill{width:min(440px,100%)}
 .inside #card.fill p{display:block}
 /* Walls, floor and light: swatches at the side, while you see the room change */

@@ -59,6 +59,8 @@ const TAKEN='There is already a door in this corner. Try another corner';
 /* ---- the wall ---- */
 // which way a side of a square looks, seen from the middle of the dome
 const angleOf=(m,i,k,d)=>{
+  // the stretch across a corner is right between two sides. In domeC its squares lie so far out that it counted as the side's own
+  if(across(m,i,k,d))return turnOf(d*PI/2+PI/4);
   const[X,Z]=SKY.mid(m),x=i*CE-X,z=k*CE-Z,s=x*DZ[d]-z*DX[d];
   return turnOf(d*PI/2+Math.asin(clamp(s/SKYP(m.t).R,-1,1)))
 };
@@ -75,7 +77,7 @@ const NOWAY='A hatch goes in the middle of a side';
    with, and there windows are free */
 const COSTLY='domeL';
 // A small and a medium dome are all wall too, so a kitchen has something to stand against (Tyler, Dec 30 2026)
-const begin=m=>m.t==COSTLY||m.t=='domeS'||m.t=='domeC'?'solid':'pano';
+const begin=m=>m.t==COSTLY||m.t=='domeS'||m.t=='domeC'||PIECES[m.t].shell=='domeC'?'solid':'pano';
 const free=(m,t)=>soft(m)&&t!='hatch'&&(begin(m)!='solid'||t=='solid');
 // games from the first day of the domes had glass all round in the large one
 function walled(){
@@ -83,6 +85,11 @@ function walled(){
     const j=id(p.i,p.k,p.d);
     if((m.w[j]||'pano')=='pano')m.w[j]='solid'
   }
+}
+/* Until Jan 1 2027 the corners of domeC always showed a window, whatever was saved, and a window in the middle of a side never came.
+   Older games keep the corners as they looked */
+function cornered(){
+  for(const m of base.m)if(soft(m)&&near(m))for(const p of extra(m))m.w[id(p.i,p.k,p.d)]='pano'
 }
 // the wall you point at in a large dome: a stretch is wider than you can reach across, so its angle decides
 function facing(m,x,z){
@@ -159,6 +166,7 @@ const V={
   ward:[[['cward',0]],[['locker',0]]],
   plant:[[['cplant',0]],[['fern',0]]],
   eat:[[['cbooth',0]]],
+  berth:[[['bunks',0]],[['bunks',0,1]]],
   desk:[[['cdesk',0]],[['desk',0]]]
 };
 const one=t=>[[[t,0]]];
@@ -178,6 +186,7 @@ const STYLES={
   green:n=>[['wall',one('ftree'),[1,2,4][n]],['wall',V.plant,[1,2,4][n]],['mid',n?CHAT:RUG],['wall',V.bench,[0,1,2][n]],['wall',one('lampf'),[0,1,2][n]],['pot',[2,4,7][n]]],
   home:n=>[['wall',n?V.kitchen:V.nook,1],['wall',V.bed,1],['mid',n>1?LONG:TABLE],...(n>1?[['wall',V.desk,1],['wall',V.twin,1],['wall',V.shelf,2]]:[]),['wall',V.sofa,[0,1,2][n]],
     ['wall',V.ward,1],['wall',one('lampf'),[0,1,3][n]],['pot',[1,2,5][n]]],
+  dorm:n=>[['wall',V.berth,[2,4,6][n]],['wall',one('nights'),[1,2,3][n]],['wall',V.ward,[0,1,2][n]],['mid',n>1?SEATS:RUG],['wall',one('lampf'),[0,1,2][n]],['pot',[1,1,3][n]]],
   gaps:n=>[['wall',one('lampf'),[1,1,3][n]],['pot',[2,4,8][n]],['mid',RUG]]
 };
 // points spread over the floor a piece stands on
@@ -186,6 +195,21 @@ function spread(t,x,z,r){
   if(d.pts)return d.pts.map(([u,v])=>[x+u*c+v*s,z-u*s+v*c]);
   for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const u=(i/n-.5)*d.w*.97,v=(j/m-.5)*d.d*.97;L.push([x+u*c+v*s,z-u*s+v*c])}
   return L
+}
+/* Windows and filled rooms (Tyler, Jan 1 2027: "make sure the prefilled rooms work with window placement too"). Nothing tall goes in front
+   of a window, and half of the plain walls stay free, so there is room for more windows later. What is narrow fits between two windows */
+const TALL=1.2,GLASS=m=>({domeS:1.95,domeM:2.6,domeL:3.4})[PIECES[m.t].shell||m.t]||2.75;
+// which stretches of wall would have q in front of their window
+function covers(m,q){
+  const d=ITEMS[q.t];
+  if(d.h<TALL||d.wall||d.flat)return[];
+  const[X,Z]=SKY.mid(m),R=SKYP(m.t).R,half=(GLASS(m)/2-.25)/R,L=new Set;
+  for(const[x,z]of spread(q.t,q.x,q.z,q.r)){
+    if(Math.hypot(x-X,z-Z)<R-1.7)continue;
+    const a=Math.atan2(x-X,z-Z),n=slot(m,a),v=a-n*step(m);
+    if(Math.abs(Math.atan2(Math.sin(v),Math.cos(v)))<half)L.add(n)
+  }
+  return[...L]
 }
 function plan(m,style,seed,skip){
   let s=seed*7919+13;
@@ -223,18 +247,28 @@ function plan(m,style,seed,skip){
     const along=q==1,w=along?I.d:I.w,d=along?I.w:I.d,o=reach(m,w,d)-.01,b=a+x/(R-d);
     return{t,x:X+Math.sin(b)*o,z:Z+Math.cos(b)*o,r:b+PI+(along?PI/2:0)}
   });
-  const put=L=>{for(const{t,x,z,r}of L)out.push({t,x,z,y,r})};
+  const put=L=>{for(const q of L){const{t,x,z,r}=q;out.push({t,x,z,y,r});covers(m,q).forEach(n=>full.add(n))}};
+  // the windows there are, the walls with something tall in front, and how many of those there may be
+  const faces=sides(m).map(p=>({n:slot(m,angleOf(m,p.i,p.k,p.d)),e:edge(m,p.i,p.k,p.d)})),panes=new Set(faces.filter(f=>f.e=='win'||f.e=='pano').map(f=>f.n)),
+    full=new Set(was.flatMap(q=>covers(m,q))),most=Math.max(1,Math.floor(new Set(faces.filter(f=>f.e=='solid').map(f=>f.n)).size/2));
+  // what this would cost in walls: 0 for nothing new, -1 for not allowed
+  const shade=Q=>{
+    const L=[...new Set(Q.flatMap(q=>covers(m,q)))],more=L.filter(n=>!full.has(n)).length;
+    return L.some(n=>panes.has(n))||more&&full.size+more>most?-1:more
+  };
   // what is still locked is left out, and a group without its main piece makes room for the next one
   const may=q=>!TECH.no(q[0]),groups=list=>list.filter(L=>L.every(q=>may(q)||ITEMS[q[0]].flat));
-  function wall(list){
+  // must: the one thing this room is for goes in front of glass rather than not at all
+  function wall(list,must){
     const from=rnd()*TAU;
-    for(const L of groups(list)){
+    for(const any of must?[0,1]:[0])for(const L of groups(list)){
       let b=null;
       for(let i=0;i<72;i++){
         const a=from+i/72*TAU,Q=onWall(L,a);
-        if(!free(Q))continue;
+        const dark=shade(Q);
+        if(dark<0&&!any||!free(Q))continue;
         // nice and even: away from what stands there, but not all on one side
-        const v=rnd()*.7+Math.min(1.6,...out.filter(o=>!ITEMS[o.t].flat).map(o=>Math.hypot(o.x-Q[0].x,o.z-Q[0].z)*.4));
+        const v=rnd()*.7-(dark<0?3:dark*2.5)+Math.min(1.6,...out.filter(o=>!ITEMS[o.t].flat).map(o=>Math.hypot(o.x-Q[0].x,o.z-Q[0].z)*.4));
         if(!b||v>b.v)b={v,Q}
       }
       if(b)return put(b.Q)
@@ -250,12 +284,12 @@ function plan(m,style,seed,skip){
   }
   const pots=POTS.filter(t=>!TECH.no(t));
   rnd();
-  for(const[k,a,c=1]of STYLES[style](n)){
+  for(const[j,[k,a,c=1]]of STYLES[style](n).entries()){
     if(k=='mid')mid(a);
-    else if(k=='wall')for(let i=0;i<c;i++)wall(a);
+    else if(k=='wall')for(let i=0;i<c;i++)wall(a,!j&&!i);
     else for(let i=0;i<a;i++)wall(one(pots[Math.floor(rnd()*pots.length)]))
   }
   return out
 }
-return{near,SQUARE,gone,now,first,farm,soft,pair,corners,opens,taken,TAKEN,hang,crack,snap,doorway,hatchAt,angleOf,plan,across,pane,sides,wide,facing,begin,free,walled,NOWAY,where:(m,i,k,d)=>slot(m,angleOf(m,i,k,d))*step(m),fits:m=>soft(m)&&!DOME(m.t)&&!PIECES[m.t].kit}
+return{slot,near,SQUARE,gone,now,first,farm,soft,pair,corners,covers,opens,taken,TAKEN,hang,crack,snap,doorway,hatchAt,angleOf,plan,across,pane,sides,wide,facing,begin,free,walled,cornered,NOWAY,where:(m,i,k,d)=>slot(m,angleOf(m,i,k,d))*step(m),fits:m=>soft(m)&&!DOME(m.t)&&!PIECES[m.t].kit}
 })();

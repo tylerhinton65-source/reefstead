@@ -317,6 +317,10 @@ const FILM=[['cscreen',0,1.4,PI],['cseats',0,-.4,0],['cseats',0,-1.55,0]],
   SNACK=[['snack7',0,1.15,PI]],
   LOBBY=[['ticket',0,1.2,PI],['ropes',0,-.4,0],['reels',-1.75,.9,PI+.5],['cposter',1.75,1.1,PI+.35]],
   SNACKW=[['snack1',0,.9,PI],['cposter',-2.35,1.1,PI-.25],['cposter',2.35,1.1,PI+.25]];
+// a bathroom for the whole building: showers and toilets side by side, sinks with a mirror, and a hot tub
+const SHOWERS=[['shower',-1.25,1,PI],['shower',0,1.15,PI],['shower',1.25,1,PI],['rug',0,-.75,0]],
+  TOILETS=[['wc',-1.2,1.1,PI],['wc',0,1.25,PI],['wc',1.2,1.1,PI],['snake',2.15,.7,0]],
+  SINKS=[['basin',-.75,1.2,PI],['basin',.75,1.2,PI],['towels',2.05,.85,PI-.3],['rug',0,-.3,0],['fern',-2.05,.7,0]];
 // the pool: somewhere to lie, somewhere hot, somewhere to be watched from
 const DECK=[['lounge',-.85,1,PI],['parasol',0,1.2,0],['lounge',.85,1,PI],['table',0,-.95,.4],['fern',1.9,.8,0]],
   SPA=[['hottub',0,.7,PI],['parasol',-1.95,.3,0],['towels',1.8,.9,PI-.3]],
@@ -354,6 +358,7 @@ const THEME={
   canteen:['Canteen',[[['food7',0,1.15,PI]],TABLE,TABLE,TABLE]],
   bar:['Bar',[[['bar7',0,1.15,PI]],SOFA,CAFE,[['juke',0,1.5,PI],['table',-1.3,.2,.4],['table',1.3,.2,-.4],['fern',1.9,1.2,0]]]],
   garden:['Garden',[GREEN,GREEN,GREEN,GREEN]],
+  bath:['Bathrooms',[SHOWERS,SINKS,TOILETS,[['hottub',0,.7,PI],['towels',1.8,.9,PI-.3],['palm',-1.9,.7,0]]]],
   office:['Offices',[DESK,SOFA,DESK,MEET]],
   gym:['Gym',[[['tread',-1.1,.5,0],['tread',0,.5,0],['tread',1.1,.5,0]],[['pbag',-.9,.5,0],['pbag',.9,.5,0],['dumb',0,1.9,PI]],TELLY,[['dumb',0,1.7,PI],['pbag',0,0,0],['towels',1.5,.9,PI]]]],
   cinema:['Movie theater',[FILM,SNACK,FILM,LOBBY],THEATER],
@@ -450,8 +455,8 @@ function fill(m,id,grown){
     refreshBase()
   }
   if(THEME[id])m.use=id;
-  // homes start with frosted windows, for some privacy
-  if((id=='homes'||id=='bunks')&&!m.glass){
+  // homes and bathrooms start with frosted windows, for some privacy
+  if((id=='homes'||id=='bunks'||id=='bath')&&!m.glass){
     m.glass='frost';
     refreshBase()
   }
@@ -490,15 +495,17 @@ function themes(m){
   const A=SKYP(m.t).grand===0?[['Shops, tables and seats','plaza']]:uses(m).map(k=>[THEME[k][0],k]);
   unlock();
   D.card={sky:m};
-  card('Fill this floor','Pick what this floor is for. You pay for each piece, and get it all back when you take it apart.',[
+  card('Fill this floor','Pick what this floor is for, and see it before you pay.',[
     ...A.map(([n,id])=>[n,()=>{
       if(HOMES.planned(id)&&m.plan!=HOMES.planOf(m.t,id)&&crowded(m))return say('Apartments need an empty floor. Take the furniture out first');
-      const[k,left]=fill(m,id);
-      if(k)SOUND.place();
+      const inner=HOMES.planOf(m.t,id)&&m.plan!=HOMES.planOf(m.t,id);
       closeCard();
-      save();
-      lock();
-      say(k?`${k} pieces placed${left?`. Not enough materials for ${left} more`:''}`:left?'Not enough materials for this':'There is no room left on this floor')
+      FURNISH.show({n,L:planned(m,id),note:inner?'The inner walls come with it.':'',other:()=>{FURNISH.hide();themes(m)},build(){
+        const[k,left]=fill(m,id);
+        if(k)SOUND.place();
+        save();
+        say(k?`${k} pieces placed${left?`. Not enough materials for ${left} more`:''}`:left?'Not enough materials for this':'There is no room left on this floor')
+      }})
     },'go']),
     ['Back',()=>{closeCard();lock()}]
   ]);

@@ -7,27 +7,47 @@ const {ITEMS}=ROOMS;
 const PEARL='#dfe6e3',INK='#17303b',STEEL='#aebcc0',BRASS='#dd9c48',HOT='#ff9a45',CORAL='#ff7a4d',WHITE='#f6f4ec',LEAF='#4e9a4a',AQUA='#7feee2';
 
 /* ---- the heater: a low, round-shouldered stove with a warm window ---- */
-ITEMS.heater={n:'Heater',w:1,d:.5,h:1.05,craft:1,mk(k){
-  for(const x of[-.36,.36])for(const z of[-.13,.13])k.cy(.028,.035,.1,x,.05,z,INK,0,14);
-  k.rb(.96,.8,.4,.11,0,.5,0,PEARL,0,0,15);
-  k.rb(1,.07,.46,.03,0,.92,0,BRASS,0,0,2);
-  // a deep window with three glowing bars in it
-  k.rb(.74,.46,.05,.06,0,.53,.19,INK,0,0,21);
-  k.bx(.64,.36,.012,0,.53,.212,'#7a2410',.55,0,0,0,5);
-  for(let i=0;i<3;i++){
-    const y=.41+i*.12;
-    k.cy(.021,.021,.6,0,y,.225,HOT,1,18,0,0,PI/2);
-    for(const s of[-1,1])k.cy(.03,.03,.04,s*.31,y,.225,STEEL,0,16,0,0,PI/2)
+/* a box with truly round edges, lit smoothly. r: how round */
+function smooth(k,w,h,d,r,x,y,z,c,kind=21,n=4){
+  const g=new T.BoxGeometry(w,h,d,n*2+1,n*2+1,n*2+1),p=g.attributes.position,q=g.attributes.normal,H=[w/2,h/2,d/2],v=[0,0,0],e=[0,0,0];
+  for(let i=0;i<p.count;i++){
+    for(let a=0;a<3;a++){
+      // the rows are moved to where the corners bend
+      const s=Math.round((p.getComponent(i,a)/H[a]+1)/2*(n*2+1)),t=s<=n?s/n:(n*2+1-s)/n,u=H[a]-r+r*Math.tan((1-t)*PI/4);
+      v[a]=(s<=n?-1:1)*u
+    }
+    let l=0;
+    for(let a=0;a<3;a++){const m=Math.max(r-H[a],Math.min(H[a]-r,v[a]));e[a]=v[a]-m;v[a]=m;l+=e[a]*e[a]}
+    l=Math.sqrt(l)||1;
+    p.setXYZ(i,x+v[0]+e[0]/l*r,y+v[1]+e[1]/l*r,z+v[2]+e[2]/l*r);
+    q.setXYZ(i,e[0]/l,e[1]/l,e[2]/l)
   }
-  // a guard in front, so nobody burns a hand
+  k.add(g,c,0,null,kind)
+}
+ITEMS.heater={n:'Heater',w:1,d:.5,h:1.05,craft:1,mk(k){
+  for(const x of[-.34,.34])for(const z of[-.12,.12])k.cy(.024,.017,.13,x,.065,z,BRASS,0,12,0,0,0,2);
+  smooth(k,.98,.82,.4,.13,0,.53,0,PEARL,21,3);
+  // a brass line round the top, where the warm air comes out of a dark slot
+  k.rb(.7,.016,.15,.007,0,.941,-.03,BRASS,0,0,2);
+  k.bx(.66,.004,.11,0,.949,-.03,INK);
+  // a deep window with three glowing bars in it, in a brass frame
+  k.rb(.76,.48,.03,.014,0,.54,.19,BRASS,0,0,2);
+  k.bx(.71,.43,.01,0,.54,.2015,INK);
+  k.bx(.66,.38,.006,0,.54,.2095,'#8a2c12',.55,0,0,0,5);
+  for(let i=0;i<3;i++){
+    const y=.42+i*.12;
+    k.cy(.019,.019,.6,0,y,.222,HOT,1,14,0,0,PI/2);
+    for(const s of[-1,1])k.cy(.028,.028,.035,s*.312,y,.222,'#f0ece0',0,14,0,0,PI/2)
+  }
+  // a bowed guard in front, so nobody burns a hand
   k.fine(()=>{
-    for(let i=0;i<9;i++)k.st([-.3+i*.075,.33,.262],[-.3+i*.075,.73,.262],.006,STEEL,6);
-    for(const y of[.33,.73])k.st([-.33,y,.262],[.33,y,.262],.009,STEEL,8);
-    // a dial with a pointer, and slots on top where the warm air comes out
-    k.cy(.04,.04,.03,.38,.8,.205,BRASS,0,20,PI/2);
-    k.st([.38,.8,.224],[.4,.825,.224],.006,INK,6);
-    k.sp(.012,-.38,.8,.205,'#ffd27a',1,1,1,.6,10);
-    for(let i=0;i<7;i++)k.bx(.075,.008,.2,-.33+i*.11,.957,0,INK)
+    for(const y of[.36,.48,.6,.72])k.add(new T.TubeGeometry(new T.CatmullRomCurve3([[-.34,.208],[-.325,.243],[0,.262],[.325,.243],[.34,.208]].map(([x,z])=>new T.Vector3(x,y,z))),14,.0045,5),STEEL,0,null,2);
+    for(const x of[-.17,.17])k.st([x,.35,.262],[x,.73,.262],.004,STEEL,6);
+    for(let i=0;i<8;i++)k.bx(.012,.006,.1,-.28+i*.08,.952,-.03,STEEL);
+    // a dial with a pointer, and a small light that says it is on
+    k.cy(.036,.04,.026,.36,.845,.205,BRASS,0,22,PI/2,0,0,2);
+    k.st([.36,.845,.22],[.378,.867,.22],.005,INK,6);
+    k.sp(.011,.27,.845,.2,'#ffd27a',1,1,1,.6,10)
   });
   k.lamps.push([...new T.Vector3(0,.55,.3).applyMatrix4(k.o),HOT,1.9])
 }};
@@ -69,25 +89,32 @@ ITEMS.heatbig={n:'Large heater',w:1.7,d:1,h:2.15,craft:1,mk(k){
 /* ---- the first aid station: a white cabinet with a green leaf, a basin and rolls of bandage ---- */
 // a leaf of kelp, facing you
 function leaf(k,x,y,z,r,c){
-  const s=new T.Shape;
-  s.moveTo(0,-r);
-  s.bezierCurveTo(r*.95,-r*.35,r*.7,r*.6,0,r);
-  s.bezierCurveTo(-r*.7,r*.6,-r*.95,-r*.35,0,-r);
-  k.add(new T.ExtrudeGeometry(s,{depth:.012,bevelEnabled:false,curveSegments:14}),c,0,k.m(x,y,z,0,0,-.5),0);
-  k.st([x-S(.5)*r*.8,y-C(.5)*r*.8,z+.014],[x+S(.5)*r*.8,y+C(.5)*r*.8,z+.014],r*.05,WHITE,6)
+  // it stands out from the wall, rounded to both sides of its rib
+  const p=[],I=[],n=12,A=.5;
+  for(let i=0;i<=n;i++){
+    const t=i/n,Y=(t*2-1)*r,w=r*.62*Math.pow(S(PI*Math.pow(t,.85)),.8);
+    for(const[q,d]of[[-1,0],[-.55,.1],[0,.07],[.55,.1],[1,0]]){const X=q*w;p.push(x+X*C(A)+Y*S(A),y-X*S(A)+Y*C(A),z+.004+d*r*S(PI*(t*.9+.05)))}
+    if(i)for(let j=0;j<4;j++){const e=i*5-5+j;I.push(e,e+1,e+6,e,e+6,e+5)}
+  }
+  const g=new T.BufferGeometry;
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setIndex(I);
+  g.computeVertexNormals();
+  k.add(g,c,0,null,21);
+  k.st([x-S(A)*r*1.14,y-C(A)*r*1.14,z+.006],[x+S(A)*r*.8,y+C(A)*r*.8,z+.07*r+.005],r*.035,WHITE,6)
 }
 // a roll of bandage, lying on its side. The band is woven, with a green stripe
 function roll(k,x,y,z,r,w,turn=0){
   k.at(x,y,z,turn,()=>{
     k.add(new T.CylinderGeometry(r,r,w,26),WHITE,0,k.m(0,0,0,0,0,PI/2),17);
     k.cy(r*1.012,r*1.012,w*.16,0,0,0,LEAF,0,26,0,0,PI/2);
-    k.fine(()=>{for(const s of[-1,1])for(const q of[.35,.62,.86])k.to(r*q,.0035,s*w/2,0,0,'#cfcabb',0,0,PI/2,PI*2,22)})
+    k.fine(()=>{for(const s of[-1,1])for(const q of[.3,.55,.8])k.add(new T.RingGeometry(r*q,r*q+.005,20),'#bdb7a6',0,k.m(s*(w/2+.0015),0,0,0,s*PI/2),0)})
   })
 }
 ITEMS.aid={n:'First aid station',w:1.1,d:.55,h:1.95,craft:1,act:'First aid',mk(k){
   k.rb(1.08,.09,.5,.03,0,.045,0,INK);
-  k.rb(1.1,.76,.52,.06,0,.47,0,PEARL,0,0,15);
-  k.rb(1.14,.05,.56,.02,0,.875,0,WHITE,0,0,21);
+  smooth(k,1.1,.8,.52,.07,0,.475,0,PEARL,21,2);
+  smooth(k,1.14,.05,.57,.024,0,.89,0,WHITE,21,2);
   // two drawers, and a cupboard door with the leaf on it
   for(const y of[.3,.6]){
     k.rb(.42,.24,.02,.015,-.29,y,.265,WHITE,0,0,21);
@@ -96,7 +123,7 @@ ITEMS.aid={n:'First aid station',w:1.1,d:.55,h:1.95,craft:1,act:'First aid',mk(k
   k.rb(.5,.6,.02,.02,.25,.46,.265,WHITE,0,0,21);
   leaf(k,.25,.47,.277,.15,LEAF);
   // the wall behind it: a shelf of rolls, a lit strip, bottles
-  k.rb(1.1,1.02,.08,.04,0,1.42,-.22,PEARL,0,0,15);
+  smooth(k,1.1,1.02,.09,.04,0,1.42,-.22,PEARL,21,2);
   k.rb(1.04,.03,.24,.01,0,1.4,-.08,STEEL);
   k.bx(.9,.016,.03,0,1.885,-.165,AQUA,.95,0,0,0,5);
   for(let i=0;i<4;i++)roll(k,-.38+i*.19,1.478,-.07,.062,.13,.06*(i%2?1:-1));
