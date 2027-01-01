@@ -47,11 +47,16 @@ function scatter(geo,mat,n,cond,size,cols,cast,see=260,hi,every=1){ // every=3 k
 const va0=new T.Vector3;
 // corals that rocklife.js also grows on the rocks: [far model, near model, colours]
 // Half of the single corals are left out: they grow in the gardens instead (gardens.js)
+// The boulders on the building ground round the boat stay small, so there is room for a huge base (Tyler, Dec 31 2026)
+const openGround=(x,z)=>Math.hypot(x,z)<90&&H(x,z)>-5;
+const lowStones=()=>{
+  for(const d of decor)for(const o of d.L)if(o.s>1.5&&openGround(o.x,o.z))o.s=.9+o.s*.09
+};
 const OLDLOW={}; // the scattered urchins and starfish, settled in rocklife.js
 const CORALS=[],keepCoral=()=>{const d=decor.at(-1);CORALS.push([d.im.geometry,d.hi&&d.hi.geometry,d.L.slice(0,9).map(o=>'#'+o.c.getHexString())])};
 {const rock=(d,sd)=>{const k=new Kit;k.add(CLIFFS.hew(d,sd,[1.2,.9,1],17,1),'#ffffff',0,null,CLIFFS.ROCK);return weld(k.geo())};
  const RC=['#8b9c9e','#74888d','#9ba6a0','#98907f'];
- scatter(rock(5,5),mRock,110,(x,z)=>Math.hypot(x,z)>30&&(fbm(x*.05,z*.05)>.52||rnd()<.05),[1.5,7],RC,1);decor.forEach(d=>d.rock=1);scatter(rock(2,9),mRock,420,(x,z)=>fbm(x*.05,z*.05)>.44,[.15,1.3],RC,1,150);
+ scatter(rock(5,5),mRock,110,(x,z)=>Math.hypot(x,z)>30&&(fbm(x*.05,z*.05)>.52||rnd()<.05),[1.5,7],RC,1);decor.forEach(d=>d.rock=1);lowStones();scatter(rock(2,9),mRock,420,(x,z)=>fbm(x*.05,z*.05)>.44,[.15,1.3],RC,1,150);
  const kit=(f,d)=>{const k=new Kit;k.dk=d;f(k);return k.geo()},W='#ffffff';let k;
  const stag=lo=>kit(k=>coral(k,0,0,0,W,3,2,lo,10),10);scatter(stag(1),mRock,260,(x,z,y)=>y>-9&&fbm(x*.06+8,z*.06)>.53,[.5,1.7],[PNK,COR,YEL,'#b58cff','#ff9d6c','#ff5f8a'],1,260,stag(0),2);keepCoral();
  const tubes=n=>kit(k=>{for(let i=0;i<9;i++){const a=i*2.4,r=.35+i*.13,h=1+hash(i,3)*1.7,S=Math.sin(a),C=Math.cos(a),M=k.m(S*r,-.1,C*r,C*.15,0,-S*.15);k.add(new T.LatheGeometry([[.17,0],[.2,h*.4],[.27,h*.8],[.33,h],[.3,h+.05],[.24,h],[.2,h*.75],[.1,h*.5]].map(p=>new T.Vector2(...p)),n),W,.05,M,10);if(n>10)k.add(new T.TorusGeometry(.3,.035,5,n),W,.5,M.clone().multiply(k.m(0,h+.03,0,PI/2)),10)}},10);

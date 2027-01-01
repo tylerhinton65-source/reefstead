@@ -8,7 +8,7 @@ let ropes=[]; // for AROUND, so big animals keep clear
 let b=null,g=null,an=[],line=null,tie=null,go=null,look=null,steps=0,yaw0=0;
 const me={x:0,z:0,y:0,f:0},m4=new T.Matrix4,inv=new T.Matrix4,qa=new T.Quaternion,qb=new T.Quaternion,eu=new T.Euler(0,0,0,'YXZ'),v1=new T.Vector3,v2=new T.Vector3;
 const sway={y:0,p:0,r:0,w:0};
-const LINE=[.93,-.1,-7.5]; // the dive line hangs here, beside the ladder
+const LINE=[-1.72,-.02,-6.9]; // the dive line hangs from the other corner of the swim step, out of the way when you jump in (Tyler, Dec 31 2026)
 const BOW=[0,1.42,7.66]; // and the anchor rope from here
 
 /* ---- building it: once, the first time a game needs it ---- */

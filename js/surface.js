@@ -39,7 +39,7 @@ vec2 rip(vec2 p,float t){float e=.09;vec2 g=vec2(0.);for(int i=0;i<3;i++){float 
 let X=null,sea,dome2,buoy,tie,pod=[],spl,was=false,lastY=0,time=.4,ao0=null;
 const uni={uSD:{value:new T.Vector3(0,1,0)},uDusk:{value:0},uUnder:{value:1},uHaze:{value:new T.Color},uSeen:{value:1},uShip:{value:0},uBoat:{value:new T.Matrix4},uLie:{value:new T.Vector2(SEA,1)},uShore:{value:0},uGale:{value:0},uFlash:{value:0}}; // uLie: how high the sea lies and how big its waves are
 const end=new T.Vector3,UP=new T.Vector3(0,1,0);
-const api={SEA,level,swell(k){big=uni.uLie.value.y=k},parts:()=>({sea,sky:dome2}),air:false,active:false,uni};
+const api={SEA,level,NOI,swell(k){big=uni.uLie.value.y=k},parts:()=>({sea,sky:dome2}),air:false,active:false,uni};
 /* The water behind the boat is held down below the step you dive from, so no wave washes over it. calm() is the same sum as in the shader */
 const cq=new T.Vector3;
 const calm=(x,z,y)=>{if(!uni.uShip.value)return y;const q=cq.set(x,y,z).applyMatrix4(uni.uBoat.value),e=Math.hypot(Math.max(0,Math.abs(q.x)-2.1),Math.max(0,-7.5-q.z,q.z+5.4));let o=y-Math.max(0,q.y+.1)*(1-ss(0,1.8,e));

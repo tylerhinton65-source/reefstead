@@ -118,6 +118,7 @@ const taper=(k,pts,a,b,seg,sides,c,kind=10)=>{
     // the middle: a low ridge of rocks. rocklife.js covers them with small corals
     const turn=r(1,1)*6.3,R=[[0,0,3.3],[.38,.1,2.4],[-.36,-.08,2.7],[.1,-.4,1.7],[-.15,.42,1.9]].map(([a,b,s],i)=>{
       const x=o.x+(a*C(turn)+b*S(turn))*o.r,z=o.z+(b*C(turn)-a*S(turn))*o.r;
+      if(openGround(x,z))s=Math.min(s,1.2); // room for a base
       return{x,z,y:H(x,z)-s*.12,s:s*(.85+.3*r(i,2)),r:r(i,3)*6.3,c:col(['#8b9c9e','#74888d','#9ba6a0'][i%3])}
     });
     put(rocks,null,mRock,R,1,260,1);
