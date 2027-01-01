@@ -87,7 +87,6 @@ function enterSub(e,walkIn){
   D.cruise=D.menu=false;
   D.sub=e;
   e.s.v.set(0,0,0);
-  G.snack=0;
   e.sub.redraw();
   cabL.forEach((p,j)=>{const l=(e.d.lights||[])[j];e.sub.g.add(p);p.userData.i=l?l.i:0;if(l){p.position.set(...l.at);p.color.set(l.c);p.distance=l.d}});
   if(headL){headL.position.set(0,.3,e.d.bow);headL.target.position.set(0,-1.8,e.d.bow+10);e.sub.g.add(headL,headL.target)}
@@ -186,7 +185,6 @@ function swimOut(e){
   D.pit=0;
   SOUND.door();
   bubble(...p,14,.6);
-  snack();
   diveUI();
   save()
 }

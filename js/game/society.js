@@ -425,7 +425,6 @@ function glide(dt){
   save()
 }
 function inside(v){
-  if(v)snack();
   on=D.in=D.deck=v;
   D.camp=v?'visit':false;
   D.menu=D.cruise=false;

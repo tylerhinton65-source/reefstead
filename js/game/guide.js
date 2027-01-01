@@ -293,7 +293,7 @@ const STEPS=[
   // machines first, people after (Tyler, Dec 28 2026: "lets not do that until the mines are set up"). A mine with power needs nobody
   {id:'store',in:8,want:()=>PIECES.depotS?['depotS','depot']:'depot',done:()=>DEPOT.all().length>0,wait:480,
     say:()=>make(PIECES.depotS?'depotS':'depot','Build a warehouse'),
-    tip:()=>hint(PIECES.depotS?'depotS':'depot','It stores food and materials')},
+    tip:()=>hint(PIECES.depotS?'depotS':'depot','More room for materials, and it keeps your seeds')},
   {id:'mine',in:8,want:'mine',done:()=>mines().length>0,wait:480,
     say:()=>make('mine','Place a mine on the iron deposit'+LEAKS.way(FIRSTMINE.x,FIRSTMINE.z)),
     tip:()=>hint('mine',TECH.no('pylon')?'It needs power':'Connect it to power, with power pylons if needed')},
@@ -304,66 +304,68 @@ const STEPS=[
     say:()=>ROOMS1().every(t=>short(t))?make(ROUND.first()):'Add another room',
     tip:()=>hint(ROUND.first(),'It snaps onto your base')},
   // a dorm, not loose beds: by now the first dome is full, and players spent minutes looking for a free spot in it
-  {id:'more',in:9,want:()=>ROUND.now('dorm'),done:()=>TOWN.beds()>=SIX,wait:600,
+  {id:'more',cr:0,in:9,want:()=>ROUND.now('dorm'),done:()=>TOWN.beds()>=SIX,wait:600,
     say:()=>make(ROUND.now('dorm'),`Build a dorm: ${TOWN.beds()} of ${SIX} beds`),tip:()=>hint(ROUND.now('dorm'),'Nobody moves in without a bed')},
-  {id:'bath',in:9,want:()=>ROUND.now('bath'),done:()=>TOWN.has('clean'),wait:600,
+  {id:'bath',cr:0,in:9,want:()=>ROUND.now('bath'),done:()=>TOWN.has('clean'),wait:600,
     say:()=>make(ROUND.now('bath'),'Build a bathroom'),tip:()=>hint(ROUND.now('bath'),'Your people will thank you')},
-  {id:'eat',in:9,want:()=>ROUND.now('canteen'),done:()=>base.it.some(q=>ITEMS[q.t].eat),wait:600,
+  {id:'eat',cr:0,in:9,want:()=>ROUND.now('canteen'),done:()=>base.it.some(q=>ITEMS[q.t].eat),wait:600,
     say:()=>make(ROUND.now('canteen'),'Build a canteen'),tip:()=>hint(ROUND.now('canteen'),'A table and chairs will do too')},
   // enough for the night and for everyone. It passes by itself once there is, but stays long enough to read
-  {id:'spare',in:9,info:()=>!thin()&&!dim(),want:()=>thin()?'oxygen':dim()?[lack(),...(spins()?[]:['battery',GEN()])]:'',done:()=>shown>AIRTIP+12&&!thin()&&!dim(),wait:300,
+  {id:'spare',cr:0,in:9,info:()=>!thin()&&!dim(),want:()=>thin()?'oxygen':dim()?[lack(),...(spins()?[]:['battery',GEN()])]:'',done:()=>shown>AIRTIP+12&&!thin()&&!dim(),wait:300,
     say:()=>thin()?make('oxygen','Build another oxygen generator'):
       dim()?lack()!='battery'?make(lack(),`Build ${placed(lack())?'another':'a'} ${nameOf(lack())} for the night`):make('battery','Store power for the night'):
       'Keep power for the night, and air for everyone',
     tip:()=>thin()?hint('oxygen','More people than air'):dim()?spins()?hint(GEN(),'It turns at night too'):hint(lack(),`A battery or ${aGen()}`):
       `One oxygen generator is enough for ${SUPPORT.OXYGEN} people, you too`},
 
-  // now you get help
-  {id:'dock',in:10,want:'pad',done:()=>BELL.pads().length>0||COLONY.here,
+  // now you get help. With the survival rules people are up to you, and come later: `company`, below
+  {id:'dock',cr:0,in:10,want:'pad',done:()=>BELL.pads().length>0||COLONY.here,
     say:()=>make('pad','Build an arrivals dock'),
     tip:()=>hint('pad','On open sand, near your base')},
-  {id:'people',in:10,want:()=>BELL.pads().length?'':'pad',done:()=>COLONY.here,
+  {id:'people',cr:0,in:10,want:()=>BELL.pads().length?'':'pad',done:()=>COLONY.here,
     say:()=>{const g=COLONY.soon(null,true);return g?g[0]:lit()?'Get ready for people':'Bring your power back'},
-    tip:()=>!lit()?`Add ${aGen()} or a battery close by`:/^Put food by/.test(now().say())?FOOD.carried()>0?'Leave the food you carry in your kitchen or fridge':'Pick what is ripe, then leave it in your kitchen':
+    tip:()=>!lit()?`Add ${aGen()} or a battery close by`:/^Store food/.test((COLONY.soon(null,true)||[''])[0])?FOOD.carried()>0?'Put the food you carry in a fridge or food crate':'Pick what is ripe, then put it in a fridge or food crate':
       !COLONY.ready()?'They need power, air, water, food and a bed':
       COLONY.night()?'You can sleep until then':BELL.trip?'Look up, the bell is coming down':'You decide who moves in'},
-  {id:'jobs',in:10,done:()=>CREW.open||old(),wait:90,
+  {id:'jobs',cr:0,in:10,done:()=>CREW.open||old(),wait:90,
     say:()=>'Give your people jobs',tip:()=>coarse?'Tap the people button':'Press T'},
 
   // and out again: what is left in the galleon, then the next landmark
-  {id:'back',in:11,done:()=>old()||TECH.all('galleon')&&!MAGPIE.carrying(),k:()=>TECH.seek('galleon')[1],wait:1200,
+  {id:'back',in:11,done:()=>old()||TECH.opened('galleon')&&!MAGPIE.carrying()||TECH.all('galleon')&&!MAGPIE.carrying(),k:()=>TECH.seek('galleon')[1],wait:1200,
     say:()=>far(ship())<CLOSE*1.6?seek()[0]:`Collect artifacts from the Magpie: ${found()} of ${TECH.finds('galleon').length}`+LEAKS.way(ship().x,ship().z),
     tip:()=>far(ship())<CLOSE*1.6?seek()[1]:'The Lost Cities Society trades them for new technology'},
-  // the first thing from another region: silk for the Tadpole, which then carries twice as much (Tyler, Dec 29 2026)
-  {id:'silk',in:11,done:()=>!silky()||G.res.silk>=silkFor(),k:()=>(G.res.silk+CARRY.count('silk'))/silkFor(),wait:1200,
-    say:()=>G.res.silk+CARRY.count('silk')>=silkFor()||CARRY.full()?'Take your kelp silk home'+wayHome():
-      `Gather kelp silk: ${G.res.silk+CARRY.count('silk')} of ${silkFor()}`+(SILK.first()?LEAKS.way(SILK.first().x,SILK.first().z):''),
-    tip:()=>CARRY.count('silk')?spool('It counts once you are home'):'For the Tadpole. Look for golden kelp'},
-  {id:'tadpole',in:11,want:()=>docked()?'':'quay',done:()=>!silky(),wait:900,
-    say:()=>docked()?'Build the Tadpole at your sub dock':make('quay','Build a sub dock'),
-    tip:()=>docked()?'It carries twice as much as you do':hint('quay','For the Tadpole, a small sub')},
   // the first thing for the skyline, with what the Magpie opened. Swimming on to the carrier is fine too
   // (domes count as `sky` pieces too, so ask for the tower itself)
-  {id:'tower',in:11,want:'round',done:()=>old()||G.dev||!!TECH.no('round')||base.m.some(m=>m.t=='round')||TECH.count('wreck')>0,wait:900,
+  {id:'tower',cr:0,in:11,want:'round',done:()=>old()||G.dev||!!TECH.no('round')||base.m.some(m=>m.t=='round')||TECH.count('wreck')>0,wait:900,
     say:()=>make('round','Build your first tower'),tip:()=>spool(hint('round','Put another on top for more floors'))},
   // a small town first (Tyler, Dec 29 2026). How many: TOWN.TUNE.town. Away from home the next landmark shows, and going there early is fine
-  {id:'town',in:11,want:()=>TOWN.grow()[1],done:()=>old()||G.dev||COLONY.L.length>=TOWN.TUNE.town||!MAGPIE.carrying()&&TECH.target()!='wreck'||TECH.count('wreck')>0,
+  {id:'town',cr:0,in:11,want:()=>TOWN.grow()[1],done:()=>old()||G.dev||COLONY.L.length>=TOWN.TUNE.town||!MAGPIE.carrying()&&TECH.target()!='wreck'||TECH.count('wreck')>0,
     k:()=>COLONY.L.length/TOWN.TUNE.town,wait:3600,
     say:()=>`Grow your town: ${COLONY.L.length} of ${TOWN.TUNE.town} people`,tip:()=>TOWN.grow()[0]},
   {id:'carrier',in:11,done:()=>old()||G.dev||!MAGPIE.carrying()&&TECH.target()!='wreck'||TECH.count('wreck')>0||far(carrier())<130,k:()=>1-far(carrier())/700,wait:1200,
     say:()=>'Swim to the next beacon'+LEAKS.way(carrier().x,carrier().z),
-    // it lies deep, and half a tank is gone when you get there (Dec 29 2026: the scripted player blacked out four times)
-    tip:()=>fleet.length?`Take your ${fleet[0].d.name}. Its cabin keeps your air full`:'Something very big, far out on the sand'}
+    // it lies deep, and nobody has a sub yet: a camp beside it is air, warmth and a bed (Dec 29 2026: the scripted player blacked out four times)
+    tip:()=>fleet.length?`Take your ${fleet[0].d.name}. Its cabin keeps your air full`:!G.craft?'Something very big, far out on the sand':
+      CAMP.carried()?'Set up your camp beside it, for air and warmth':'Take a camp from the workshop. It has air, warmth and a bed'},
+  // at the carrier and until its pack is open there is nothing to add: the usual goals lead the way (`quiet`)
+  {id:'deep',in:12,quiet:1,done:()=>old()||G.dev||!TECH.tree()||TECH.opened('wreck')||!MAGPIE.carrying()&&TECH.target()!='wreck',say:()=>'',tip:()=>''},
+  // the first sub, once the carrier's pack has opened it (Tyler, Jan 1 2027: "they dont know what that is", "lets move that to after the carrier")
+  {id:'silk',in:11,done:()=>!silky()||G.res.silk>=silkFor(),k:()=>(G.res.silk+CARRY.count('silk'))/silkFor(),wait:1200,
+    say:()=>G.res.silk+CARRY.count('silk')>=silkFor()||CARRY.full()?'Take your kelp silk home'+wayHome():
+      `Gather kelp silk: ${G.res.silk+CARRY.count('silk')} of ${silkFor()}`+(SILK.first()?LEAKS.way(SILK.first().x,SILK.first().z):''),
+    tip:()=>CARRY.count('silk')?spool('It counts once you are home'):'For the Tadpole, a small sub. Look for golden kelp'},
+  {id:'tadpole',in:11,want:()=>docked()?'':'quay',done:()=>!silky(),wait:900,
+    say:()=>docked()?'Build the Tadpole at your sub dock':make('quay','Build a sub dock'),
+    tip:()=>docked()?'It carries twice as much as you do':hint('quay','For the Tadpole, a small sub')},
 ];
-const AWAY=['ruins','scooter','signal','relic','home','back','silk','carrier']; // steps that also show far from home
+const AWAY=['ruins','scooter','signal','relic','home','back','silk','carrier','deep']; // steps that also show far from home
 const WAS={night:'sleep',beds:'more',cable:'spare',hello:'jobs',knife:'fins',pony:'signal',mine2:'join'}; // steps that are gone, for older saves
 const FIRST={deck:'crate',cut:'crate',tank:'room'}; // saves from before the crate came first and the tank later (no `v`)
 const EARLY=['join','beds','dock','people','jobs']; // came before the warehouse and the mines until version 3
+const LATER=['silk','tadpole']; // came before the carrier until version 6
 const now=()=>STEPS.find(s=>s.id==id);
 // steps of the other kind of game are passed over
-// while the arrivals dock is locked (until the aircraft carrier: Tyler, Jan 1 2027) you live alone, and no step is about people
-const CROWD=['more','bath','eat','dock','people','jobs','town'];
-const fits=s=>!(CROWD.includes(s.id)&&TECH.no('pad'))&&(s.cr==null||!!s.cr==!!G.craft)&&(!s.piece||!!COST[s.piece]||GEAR.LIST.some(q=>q.id==s.piece));
+const fits=s=>(s.cr==null||!!s.cr==!!G.craft)&&(!s.piece||!!COST[s.piece]||GEAR.LIST.some(q=>q.id==s.piece));
 /* In the afternoon, while there is still time: a base with a heater that won't get through the night. Rooms added since the step `night` use
    power too, and the heater went off that very night, before `spare` asked for a battery (the scripted player, Dec 30 2026) */
 const LATE=[.42,.68];
@@ -382,6 +384,40 @@ const BEDS=()=>base.it.find(q=>ITEMS[q.t].act=='Sleep')||podB();
 const bedSay=()=>'Go to bed'+(D.dry||D.boat||!BEDS()?'':LEAKS.way(BEDS().x,BEDS().z));
 const bedTip=()=>lit()?'Nights are cold and dark. Sleep until morning':'Too cold to swim, and no sun for power';
 const on=()=>G.story&&!!id;
+
+/* People are up to you (Tyler, Jan 1 2027: "the colonists should come after the carrier", and "if we should let people choose whether or not
+   they go solo"). With the survival rules nothing asks for them: PAM offers once, after the carrier. Only when an arrivals dock stands does the
+   goal line help, at home and in front of the step you are at: enough plants for the first three, food in store, then the three themselves.
+   Beds are no goal, PAM says it (Tyler, same day). It gives up after PATIENCE seconds on show: whoever wants fewer people is left alone.
+   The numbers: a meal lasts somebody about ten minutes and a plant is ripe in five to seven, so three people need about three plants with
+   power and water, and nine without. Gives [the line, the tip, how far, the piece that glows] */
+const FIRST3=3,CROP3=12,PATIENCE=1200;
+function company(){
+  if(!G.craft||G.dev||G.fh<2||on()&&now().in<8||!BELL.pads().length||COLONY.L.length>=FIRST3||(G.said.company||0)>PATIENCE||!lit())return null;
+  const n=COLONY.L.length,add=`Add colonists: ${n} of ${FIRST3}`,k=n/FIRST3;
+  if(GUESTS.busy||BELL.trip)return[add,GUESTS.word(),k];
+  const need=n?'':COLONY.machine();
+  if(need)return[needs(need),needsTip(need,'People need air and water'),0,has(need)?'':need];
+  const p=FARMING.planted(),food=GUESTS.TUNE.food,f=Math.floor(base.food);
+  if(p<CROP3)return[`Grow enough food for ${FIRST3} colonists: ${p} of ${CROP3} plants`,room1()<CROP3?hint('plotq','Add another grow plot'):'Put seeds in your grow plots',p/CROP3,room1()<CROP3?'plotq':''];
+  if(!GUESTS.larder()&&f<food)return[`Store food for your first colonists: ${f} of ${food}`,FOOD.carried()>0?'Put the food you carry in a fridge or food crate':'Pick what is ripe, then put it in a fridge or food crate',f/food];
+  return[add,TOWN.beds()<=n?'Each of them needs a bed':!GUESTS.larder()?'Word is getting around, give it a minute':COLONY.ready()||n?'Somebody will ask to come soon':'Your base needs power, air and water',k]
+}
+let co=null,docks=0,bedless=0;
+// what PAM says about it: once each in a game
+function talk(dt){
+  if(!G.craft||G.dev||!D.on||!G.story)return;
+  const once=(n,l)=>{if(G.said[n]||!VOICE.quiet())return;G.said[n]=1;VOICE.say(l)};
+  const pad=BELL.pads().length>0,n=COLONY.L.length;
+  if(TECH.opened('wreck')&&!pad&&!n&&!TECH.no('pad')&&home(140))once('offer','company');
+  if(!co)return;
+  G.said.company=(G.said.company||0)+dt;
+  if(!n)once('feed','goalfeed');
+  if(G.said.feed&&/^Add/.test(co[0])){
+    if(TOWN.beds()<=n)once('beds','goalbeds');
+    else if(!n)once('people','goalpeople')
+  }
+}
 
 function enter(s){
   shown=0;
@@ -427,6 +463,15 @@ function next(){
 function step(dt){
   // how to ride is worth saying once, not for the rest of the game
   if(!MONO.hinted&&!menuUp&&D.on&&!box.hidden&&/to ride$/.test($('goalT').textContent)&&(ride1+=dt)>40)MONO.hinted=1;
+  if(!menuUp&&D.on&&!G.out){
+    talk(dt);
+    if(G.craft&&!G.dev&&COLONY.here&&!G.said.jobs&&VOICE.quiet()){G.said.jobs=1;if(COLONY.L.length<=FIRST3)VOICE.say(coarse&&LINES.goaljobstouch?'goaljobstouch':'goaljobs')}
+  }
+  // with the steps behind you only the ones about people are left, and nothing else refreshes those
+  if(!on()&&G.craft&&!menuUp&&D.on&&(wait-=dt)<=0){
+    wait=.5;
+    if(co||company())hud()
+  }
   if(!on()||menuUp||!D.on||G.out)return;
   if(won>0&&(won-=dt)<=0){
     won=0;
@@ -547,22 +592,25 @@ let line=null; // what goal() last gave, so that hud() can tell whether the line
 // near: at home or not far from it. The steps before the signal are all about home, so they only show there
 function goal(near=true){
   const s=on()&&now();
+  co=null;
   // no hurry: a while after the signal came, the usual goals show while you are at home. It stays on the strip and the maps
   if(won&&on())return line=[wonT,100];
   const b=s&&bring();
+  if(near&&!b&&!(s&&(bedtime()||dark()||evening()))&&(co=company()))return line=[co[0],co[2]*100];
   if(!s||!b&&!near&&!AWAY.includes(id)||id=='signal'&&shown>150&&home(60))return line=null;
   const n=!b&&near&&bedtime(),h=near&&dark(),e=!h&&near&&evening(),t=b?bringSay(b):n?bedSay():h?darkSay():e?evenSay():s.say();
+  if(s.quiet&&!b&&!n&&!h&&!e)return line=null;
   if(t!=lastT)heldT=0;
   lastT=t;
   const L=STEPS.filter(q=>q.in==s.in&&fits(q)),at=Math.max(0,L.indexOf(s)),k=s.k?clamp(s.k(),0,1):0;
   return line=[t,(at+k)/L.length*100]
 }
 function paint(q){
-  const s=q&&q==line&&q[0]&&now();
+  const s=q&&q==line&&q[0]&&(co?{tip:()=>co[1]}:now());
   box.classList.toggle('guide',!!s);
   if(!s)return;
-  const b=!won&&bring(),info=!b&&(typeof s.info=='function'?s.info():s.info),h=won?'Done':info?'Good to know:':'Main objective:',d=!won&&dark();
-  const t=won?'':b&&q[0]==bringSay(b)?'For the Lost Cities Society':!won&&bedtime()&&q[0]==bedSay()?bedTip():d&&q[0]==darkSay()?darkTip(d):!won&&!d&&evening()&&q[0]==evenSay()?evenTip():s.tip();
+  const b=!won&&!co&&bring(),info=!b&&(typeof s.info=='function'?s.info():s.info),h=won?'Done':info?'Good to know:':'Main objective:',d=!won&&!co&&dark();
+  const t=won?'':co?co[1]:b&&q[0]==bringSay(b)?'For the Lost Cities Society':!won&&bedtime()&&q[0]==bedSay()?bedTip():d&&q[0]==darkSay()?darkTip(d):!won&&!d&&evening()&&q[0]==evenSay()?evenTip():s.tip();
   box.classList.toggle('won',won>0);
   box.classList.toggle('long',q[0].length>52);
   if(head.textContent!=h)head.textContent=h;
@@ -581,7 +629,7 @@ function note(what,n=1,k){
   if(what=='picked')picked=true
 }
 // the piece that glows in the build list, and the short list it is in
-const want=()=>{const w=on()&&!bring()&&(home(140)&&dark()?dusky()?'battery':GEN():home(140)&&evening()?lack():now().want);return[].concat(typeof w=='function'?w():w||[])};
+const want=()=>{const w=co?co[3]:on()&&!bring()&&(home(140)&&dark()?dusky()?'battery':GEN():home(140)&&evening()?lack():now().want);return[].concat(typeof w=='function'?w():w||[])};
 const wants=k=>want().includes(k);
 const shelf=()=>{const w=want()[0];return w?Object.keys(TABS).find(k=>TABS[k].indexOf(w)>0):''};
 // where to go, for the heading strip and the maps
@@ -591,10 +639,10 @@ const signal=()=>!on()?null:bring()&&!(handAt()==podB()?D.boat:VISIT.on)?handAt(
 const sign=()=>id=='home'||on()&&bring()?TECH.ready()?'Lost Cities Society':'Your '+podWord():on()&&dig()?id=='silk'?'Kelp silk':dig().n||'Deposit':id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':id=='relic'?'Magpie':G.craft?'Strange hum':'Beacon';
 
 /* ---- saves: `gd` is only there while there are steps left ---- */
-const dumpG=()=>on()?{gd:{s:id,c:cut,v:5,...(slept?{n:1}:{})}}:{};
+const dumpG=()=>on()?{gd:{s:id,c:cut,v:6,...(slept?{n:1}:{})}}:{};
 function loadG(s){
   const g=G.story&&s.gd;
-  const to=g&&(!g.v&&FIRST[g.s]||!(g.v>2)&&EARLY.includes(g.s)&&'store'||!(g.v>4)&&g.s=='carrier'&&'town'||WAS[g.s]||g.s);
+  const to=g&&(!g.v&&FIRST[g.s]||!(g.v>2)&&EARLY.includes(g.s)&&'store'||!(g.v>4)&&g.s=='carrier'&&'town'||!(g.v>5)&&G.craft&&G.tree==3&&LATER.includes(g.s)&&'back'||WAS[g.s]||g.s);
   id=g?(STEPS.find(q=>q.id==to)||STEPS[0]).id:'';
   // before Dec 30 2026 it was one number for all three
   cut=g&&g.c?typeof g.c=='number'?Object.fromEntries(RK.map(k=>[k,g.c])):{...g.c}:{};
@@ -608,6 +656,7 @@ function loadG(s){
   shown=wait=lost=nudge=hum=0;
   asked='';
   won=0;
+  co=null;
   wonT=lastT=goodT='';
   heldT=0;
   line=null
