@@ -241,12 +241,15 @@ function tidy(){
     if(!hid.includes(q.g))hid.push(q.g)
   }
   LOOT.gleam.visible=false;
-  for(const q of PLACES.items)q.m.visible=false
+  for(const q of PLACES.items)q.m.visible=false;
+  // no piles of ore either: they are for building
+  for(const k in ores.S)ores.S[k].im.visible=ores.S[k].h.visible=false
 }
 function untidy(){
   for(const g of hid)g.visible=true;
   hid=[];
-  LOOT.gleam.visible=true
+  LOOT.gleam.visible=true;
+  for(const k in ores.S)ores.S[k].im.visible=ores.S[k].h.visible=G.story
 }
 
 /* ---- the screen ---- */

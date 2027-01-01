@@ -193,7 +193,7 @@ WILDS.install({
   sun,
   hemi,
   kelpKind:26,
-  story:()=>G.story,
+  story:()=>G.story&&!AQUA.on, // no piles of ore in the aquarium
   taken:(x,z,r)=>LOOT.near(x,z,r)||CAMP.taken(x,z,r)||NOOKS.taken(x,z,r)||ATLANTIS.street(x,z)||GALLEON.near(x,z,14)||GALLEON.littered(x,z,r+.5)||CARRIER.near(x,z,14)||HARBOR.street(x,z)||BABYLON.street(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<5.4+r),
   bareAt:(x,z)=>CLAMS.bare(x,z)||CAMP.taken(x,z,1)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>onFeet(b,x,z,1.6)&&!DECKS.clear(b,H(x,z)+1.8)),
   all:()=>G.dev,
@@ -219,6 +219,9 @@ SURFACE.install({
   small:coarse,
   dolphin:i=>{const m=new T.Mesh(SWIMMERS.leaper,mWave);m.scale.setScalar(.95-.12*i);return m}
 });
+// how much of its old light a clear night keeps: 1 is the night before Tyler asked for a slightly darker one (Dec 31 2026).
+// Lamps, windows and glowing plants keep theirs, so home still shows from afar
+const NIGHTLIGHT=.55;
 const sunAt=a=>ss(.14,.25,a)*(1-ss(.68,.8,a)); // how much daylight at a time of day
 function light(dt){
   if(jump!=null){let d=((jump-city.time)%1+1)%1;const s=dt*.22;if(d<s||d>1-1e-6){city.time=jump;jump=null}else city.time=(city.time+s)%1}else if(!(G.story&&(GUIDE.early||GUIDE.noon)))city.time=(city.time+dt/CRAFT.day)%1; // the first morning waits until you dive in
@@ -254,7 +257,13 @@ function light(dt){
   sun.intensity-=.25*hard;
   hemi.intensity+=.1*hard;
   U.uSun.value-=.07*hard;
-  mGlass.envMapIntensity-=.5*hard
+  mGlass.envMapIntensity-=.5*hard;
+  // the night itself. Sunset and sunrise keep their colors
+  const low=mix(1,NIGHTLIGHT,(1-day)*(1-dk));
+  for(const c of[scene.fog.color,U.uFog.value,U.uTop.value,U.uDeep.value])c.multiplyScalar(low);
+  hemi.intensity*=low;
+  sun.intensity*=low;
+  U.uSun.value*=low
 }
 let sx=1e9,sz=1e9;
 let plT;
