@@ -119,9 +119,10 @@ function step(dt,t){
 // daylight above the water: the light comes from where the sun stands in the sky, and near the boat the shadows are drawn small and sharp.
 // The shadow box ends just below the waves, so none of the reef is drawn for it.
 const SOFT=new T.Color('#f3f1ea'),GOLD=new T.Color('#ffb066'),MOON=new T.Color('#9fc0ff'),LOWS=[new T.Color(0x6b8f86),new T.Color('#c3c2b4')],ray=new T.Vector3;
-let close=false,tick=0;
+let close=null,tick=0;
 function shade(){
-  const o=SURFACE.out,d=U.uDay.value,q=SURFACE.uni.uDusk.value,w=!!b&&o&&cam.position.distanceTo(g.position)<45,c=sun.shadow.camera;
+  // or near the other boat (js/game/society.js). w: which one the shadows are drawn for
+  const o=SURFACE.out,d=U.uDay.value,q=SURFACE.uni.uDusk.value,at=VISIT.mine?VISIT.b:b,w=at&&o&&cam.position.distanceTo(at.g.position)<45?at:null,c=sun.shadow.camera,R=w&&w!=b?15:12;
   hemi.groundColor.copy(LOWS[0]);
   if(o){
     hemi.groundColor.lerp(LOWS[1],d);
@@ -133,7 +134,7 @@ function shade(){
   if(w!=close){
     close=w;
     if(w){
-      Object.assign(c,{left:-12,right:12,top:12,bottom:-12,near:5,far:62});
+      Object.assign(c,{left:-R,right:R,top:R,bottom:-R,near:5,far:62});
       sun.shadow.normalBias=.025;
       c.updateProjectionMatrix();
       tick=0
@@ -147,7 +148,7 @@ function shade(){
   if(d<.12&&q<.1)ray.set(.45,.75,.35);
   ray.y=Math.max(ray.y,.3);
   ray.normalize();
-  sun.target.position.set(b.x,SURFACE.SEA+1,b.z);
+  sun.target.position.set(w.x,SURFACE.SEA+1,w.z);
   sun.position.copy(sun.target.position).addScaledVector(ray,46);
   sun.target.updateMatrixWorld();
   gl.shadowMap.needsUpdate=true
