@@ -293,7 +293,7 @@ const STEPS=[
   // machines first, people after (Tyler, Dec 28 2026: "lets not do that until the mines are set up"). A mine with power needs nobody
   {id:'store',in:8,want:()=>PIECES.depotS?['depotS','depot']:'depot',done:()=>DEPOT.all().length>0,wait:480,
     say:()=>make(PIECES.depotS?'depotS':'depot','Build a warehouse'),
-    tip:()=>hint(PIECES.depotS?'depotS':'depot','It makes room for more materials')},
+    tip:()=>hint(PIECES.depotS?'depotS':'depot','It stores food and materials')},
   {id:'mine',in:8,want:'mine',done:()=>mines().length>0,wait:480,
     say:()=>make('mine','Place a mine on the iron deposit'+LEAKS.way(FIRSTMINE.x,FIRSTMINE.z)),
     tip:()=>hint('mine',TECH.no('pylon')?'It needs power':'Connect it to power, with power pylons if needed')},
