@@ -524,6 +524,10 @@ magpiestorm:[
 magpiesouls:[
   'Do you think any of them made it after the storm? There\'s no one left down here.'
 ],
+// said before she reads the first of the two logs (Tyler, Jan 1 2027)
+magpiefound:[
+  'Check this out. It\'s from the captain\'s log.'
+],
 magpielog1:[
   'We found a treasure hidden in a cave in Crete, and a mysterious artifact with it. I have never seen anything like it. It just won\'t stop humming.'
 ],

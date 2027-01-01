@@ -68,6 +68,26 @@ const gone=(i,j,s)=>{
 };
 const HOLED={};
 for(const s of[-1,1]){const a=HOLED[s]=new Uint8Array(90*ROWS);for(let i=0;i<90;i++)for(let j=0;j<ROWS;j++)a[i*ROWS+j]=gone(i,j,s)?1:0}
+// no board hangs in the water by itself: what isn't joined to the ship goes too, and a hole of a few boards is closed
+for(const s of[-1,1]){
+  const a=HOLED[s],seen=new Uint8Array(a.length);
+  const grow=q=>{
+    const L=[q];
+    seen[q]=1;
+    for(let n=0;n<L.length;n++){
+      const i=Math.floor(L[n]/ROWS),j=L[n]%ROWS;
+      for(const[e,f]of[[i-1,j],[i+1,j],[i,j-1],[i,j+1]]){
+        const v=e*ROWS+f;
+        if(e>=0&&f>=0&&e<90&&f<ROWS&&!seen[v]&&a[v]==a[q]){seen[v]=1;L.push(v)}
+      }
+    }
+    return L
+  };
+  const all=[];
+  for(let q=0;q<a.length;q++)if(!seen[q])all.push([a[q],grow(q)]);
+  const big=Math.max(...all.filter(q=>!q[0]).map(q=>q[1].length));
+  for(const[hole,L]of all)if(hole?L.length<4:L.length<big)for(const v of L)a[v]=hole?0:1
+}
 const isGone=(z,y,s)=>{
   const i=cl(Math.floor(z-P.stern),0,89),g=y/sheer(z);
   if(g>=1)return false;
@@ -82,7 +102,7 @@ const note=(q,x0,x1,z0,z1)=>{for(let i=Math.floor(x0/GRID);i<=Math.floor(x1/GRID
 const block=(x,z,w,d,y0,y1,ry=0)=>{const c=C(ry),s=S(ry),R=Math.hypot(w,d)/2;note((X,Y,Z)=>{X-=x;Z-=z;return Y>y0&&Y<y1&&Math.abs(X*c-Z*s)<w/2&&Math.abs(X*s+Z*c)<d/2},x-R,x+R,z-R,z+R)};
 const bar=(a,b,r)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=u[0]*u[0]+u[1]*u[1]+u[2]*u[2]||1;note((X,Y,Z)=>{const t=cl(((X-a[0])*u[0]+(Y-a[1])*u[1]+(Z-a[2])*u[2])/l,0,1);return Math.hypot(X-a[0]-u[0]*t,Y-a[1]-u[1]*t,Z-a[2]-u[2]*t)<r},Math.min(a[0],b[0])-r,Math.max(a[0],b[0])+r,Math.min(a[2],b[2])-r,Math.max(a[2],b[2])+r)};
 // holes in the decks: [x0,x1,z0,z1], on whole metres
-const HATCH={main:[[-3,3,-2,6],[-2,2,12,16]],gun:[[-3,3,3,10],[-2,2,-18,-14]],quarter:[[-2,2,-20,-17]],poop:[],fore:[[-2,2,27,30]],hold:[]};
+const HATCH={main:[[-3,3,-2,6],[-2,2,12,17]],gun:[[-3,3,3,9],[-2,2,-18,-14]],quarter:[[-2,2,-20,-17]],poop:[],fore:[[-2,2,27,30]],hold:[]};
 const DECKS=[['hold',-38,33],['gun',-45,44],['main',-45,44],['quarter',-45,P.q0],['poop',-45,P.p0],['fore',P.f0,44]];
 const open=(id,x,z)=>HATCH[id].some(h=>x>h[0]&&x<h[1]&&z>h[2]&&z<h[3]);
 // the deck next to the hole in the side has broken away too
@@ -203,7 +223,11 @@ function boards(i0,i1,rows,yOf,s,cut,q){
 // the broken ends of the planks, where the hull is as thick as it is
 function edges(s){
   const p=[],u=[],ix=[],a=HOLED[s],at=(i,j)=>i<0||j<0||i>89||j>=ROWS?0:a[i*ROWS+j];
-  const put=(z0,j0,z1,j1)=>{const b=p.length/3;for(const[z,j,o]of[[z0,j0,.045],[z1,j1,.045],[z1,j1,.42],[z0,j0,.42]]){p.push(...hullAt(P.stern+z,rowY(P.stern+z,j),s,o));u.push(o*3,z+j)}ix.push(b,b+1,b+2,b,b+2,b+3,b,b+2,b+1,b,b+3,b+2)};
+  const put=(z0,j0,z1,j1)=>{for(const f of[0,1]){ // seen from both sides, each with corners of its own, or the light cancels out and it turns black
+    const b=p.length/3;
+    for(const[z,j,o]of[[z0,j0,.045],[z1,j1,.045],[z1,j1,.42],[z0,j0,.42]]){p.push(...hullAt(P.stern+z,rowY(P.stern+z,j),s,o));u.push(z0==z1?o:z,z0==z1?j*.92:o+.03)}
+    f?ix.push(b,b+2,b+1,b,b+3,b+2):ix.push(b,b+1,b+2,b,b+2,b+3)
+  }};
   for(let i=0;i<90;i++)for(let j=0;j<ROWS;j++)if(at(i,j)){
     if(!at(i-1,j))put(i,j,i,j+1);
     if(!at(i+1,j))put(i+1,j,i+1,j+1);
@@ -626,16 +650,67 @@ function rigging(){
   bar([0,P.poop-.2,-33],[.3,37.5,-33],.7);
   for(let i=0;i<9;i++){const a=i/9*TAU;tilt(.3+S(a)*.4,37.5,-33+C(a)*.4,C(a)*.2,0,-S(a)*.2,()=>k.add(new T.ConeGeometry(.16,1+hash(i,4)*1.6,4),PALE,0,k.m(0,.5,0),50))}
   basket(33,-33,1.7);
-  // loose ends hanging down, never as far as a deck
-  for(let i=0;i<(small?6:16);i++){
-    const m=MASTS[i%2],y=m.yards[i%3],x=(hash(i,2)-.5)*y[1]*.9,low=(m.z>16?P.fore:P.main)+1.6;
-    rope(m.on[i%3](x),[x+hash(i,5)-.5,Math.max(low,y[0]-3-hash(i,3)*9),m.z+1.5+hash(i,4)],.04,.3)
+  // the ropes that turn the yards: from their ends down to pins on the rail. None hangs loose over the deck (Tyler, Jan 1 2027)
+  for(const m of MASTS)for(let j=0;j<(small?1:2);j++)for(const s of[-1,1]){
+    const a=m.on[j](s*m.yards[j][1]*(j?.46:.36)),z=m.z+(m.z>16?[-7.5,-9][j]:[-10.5,-7.6][j]),h=m.z>16?sheer(z):top(z),q=hullAt(z,h,s,.2);
+    if(!j&&s<0&&m.z<16)continue; // torn off on this side
+    const y=h+.34;
+    rope(a,[q[0],y,q[2]],.045,.5);
+    pole([q[0],h-.12,q[2]],[q[0],h+.62,q[2]],.05,.065,PALE,7);
+    for(let i=0;i<3;i++)k.add(new T.TorusGeometry(.1,.04,5,10),ROPE,0,k.m(q[0],y-.08+i*.07,q[2],PI/2,i*.3),47)
   }
 }
 
 /* ---------- things on board ---------- */
 const BIN={in:IN};
 // an iron band round something turned, with the same corners as the wood, or it dips in and out of it
+// a rope you see from close by: three strands that wind round each other, along a line of points. Plain on a phone
+const cable=(pts,r,turn=r*6.5,c='#b0935f')=>{
+  const way=new T.CatmullRomCurve3(pts.map(q=>new T.Vector3(...q)));
+  way.arcLengthDivisions=pts.length*12;
+  const L=way.getLength();
+  if(small)return k.add(new T.TubeGeometry(way,Math.round(L*5),r,5),c,0,null,47);
+  const n=Math.max(8,Math.round(L/turn*7)),m=6,q=new T.Vector3,t=new T.Vector3,v=new T.Vector3,e=new T.Vector3,up=new T.Vector3(.02,1,.03),mid=[],p=[],nn=[],u=[],ix=[];
+  for(let i=0;i<=n;i++){
+    way.getPointAt(i/n,q);
+    way.getTangentAt(i/n,t);
+    if(!i)v.crossVectors(t,up);
+    v.addScaledVector(t,-v.dot(t)).normalize(); // carried along, so the strands never jump
+    e.crossVectors(t,v);
+    mid.push([q.clone(),v.clone(),e.clone()])
+  }
+  for(let s=0;s<3;s++){
+    const b=p.length/3;
+    mid.forEach(([q,v,e],i)=>{
+      const a=i/n*L/turn*TAU+s/3*TAU;
+      for(let j=0;j<=m;j++){
+        const w=a+j/m*TAU,X=C(w),Y=S(w),x=C(a)*r*.52+X*r*.54,y=S(a)*r*.52+Y*r*.54;
+        p.push(q.x+v.x*x+e.x*y,q.y+v.y*x+e.y*y,q.z+v.z*x+e.z*y);
+        nn.push(v.x*X+e.x*Y,v.y*X+e.y*Y,v.z*X+e.z*Y);
+        u.push(i/n*L,j/m*r*3)
+      }
+    });
+    for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=b+i*(m+1)+j,d=a+m+1;ix.push(a,a+1,d,a+1,d+1,d)}
+  }
+  return k.add(geom(p,u,ix,nn),c,0,null,47)
+};
+// a coil of rope as a sailor lays it down: round and round, never quite even, two ties, and the end left on the deck
+function coil(x,y,z,R=.66,turns=5,ry=0){
+  const r=.072,L=[],up=r*1.8;
+  tilt(x,y,z,0,ry,0,()=>{
+    for(let i=0;i<turns*12;i++){
+      const a=i/12*TAU,f=Math.floor(i/12),w=R+(hash(f*7+1,x)-.5)*.07+.02*S(a*2+f);
+      L.push([S(a)*w,r+i/12*up,C(a)*w])
+    }
+    const h=r+turns*up;
+    L.push([.34,h*.97,R*1.04],[.74,h*.72,R*.92],[1,h*.32,R*.62],[1.1,r,.08],[1.12,r,-.3],[1.32,r,-.58],[1.72,r,-.62]);
+    cable(L,r);
+    for(const a of[2.2,4.4]){
+      const X=S(a),Z=C(a),at=(d,y)=>[X*(R+d),y,Z*(R+d)],o=r+.045,T=h-up*(1-a/TAU)+r+.03;
+      for(const d of[-.035,.035]){const q=([x,y,z])=>[x+Z*d,y,z-X*d];cable([at(o,.02),at(o,T*.5),at(o*.9,T-.05),at(.03,T+.02),at(-.03,T+.02),at(-o*.9,T-.05),at(-o,T*.5),at(-o,.02)].map(q),.022,.16,'#7d6540')}
+    }
+  })
+}
 const hoop=(r,q,x,y,z,n,i=0)=>k.add(new T.TorusGeometry(r,q,4,n),IRON,i,k.m(x,y,z,PI/2,0,PI/2),47);
 function barrel(x,y,z,q=1,o={}){
   const g=lathe([[0,0],[.42,0],[.54,.35],[.58,.65],[.54,.95],[.42,1.3],[.4,1.24],[0,1.24]].map(([a,b])=>[a*q,b*q]),14),u=g.attributes.uv;
@@ -655,8 +730,21 @@ function heap(x,y,z,R,h,sx=1,sz=1,ry=0,sand,tidy){ // a hill of coins. sand: whe
   const n=small?18:34,m=small?8:14,p=[],u=[],ix=[];
   // how much higher the ground is there than under the middle
   const low=(X,Z)=>sand?bed(sand[0]+x+X,sand[1]+z+Z)-bed(sand[0],sand[1]):0;
+  // in the hold it stops short of the broken edge of the deck and of the sides of the ship. The ends of its rays, and the smallest of a few neighbors
+  const N=72,out=[...Array(N)].map((_,i)=>{
+    const a=i/N*TAU;
+    let r=R*(1+.13*S(a*3+x)+.08*S(a*7+z));
+    if(sand||Math.abs(y-P.hold)>1)return r;
+    const bad=q=>{const X=x+S(a)*q*sx,Z=z+C(a)*q*sz;return torn('hold',X+.45,Z)||torn('hold',X+.45,Z+.5)||torn('hold',X+.45,Z-.5)||Math.abs(X)>half(Z,P.hold)-.45};
+    for(let q=.4;q<r;q+=.1)if(bad(q))return q-.1;
+    return r
+  });
+  const reach=a=>{
+    const q=((a/TAU%1)+1)%1*N,i=Math.floor(q),e=j=>Math.min(out[(j+N-1)%N],out[j%N],out[(j+1)%N]);
+    return mix(e(i),e(i+1),q-i)
+  };
   const at=(a,t)=>{
-    const r=R*t*(1+.13*S(a*3+x)+.08*S(a*7+z)),X=S(a)*r*sx,Z=C(a)*r*sz;
+    const r=reach(a)*t,X=S(a)*r*sx,Z=C(a)*r*sz;
     return[X,h*Math.pow(C(t*PI/2),1.35)+(n3(X*1.1+x,3,Z*1.1)-.5)*.5*(1-t)-.1*t+low(X,Z)*t,Z]
   };
   for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const q=at(i/n*TAU,j/m);p.push(...q);u.push(q[0],q[2])}
@@ -665,8 +753,8 @@ function heap(x,y,z,R,h,sx=1,sz=1,ry=0,sand,tidy){ // a hill of coins. sand: whe
   // loose coins round the foot, and richer things on top
   const floor=sand?0:[P.hold,P.gun,P.main].reduce((a,b)=>Math.abs(b-y)<Math.abs(a-y)?b:a);
   for(let i=0;i<(tidy?0:small?14:46);i++){
-    const a=hash(i,x)*TAU,r=R*(.92+hash(i,z)*.5),X=S(a)*r*sx,Z=C(a)*r*sz;
-    if(!sand&&(Math.abs(x+X)>half(z+Z,floor)-.5||floor==P.hold&&torn('hold',x+X+.2,z+Z)))continue;
+    const a=hash(i,x)*TAU,r=(sand?R:reach(a))*(.92+hash(i,z)*.5),X=S(a)*r*sx,Z=C(a)*r*sz;
+    if(!sand&&(Math.abs(x+X)>half(z+Z,floor)-.5||floor==P.hold&&torn('hold',x+X+.3,z+Z)))continue;
     tilt(x,(sand?0:floor)+low(X,Z)+.02,z,0,ry,0,()=>k.add(new T.CylinderGeometry(.11,.11,.03,9),GOLD,0,k.m(X,hash(i,1)*.03,Z,hash(i,2)*.3,0,hash(i,3)*.3),52))
   }
   const G=['#ff3f5e','#4ff08a','#5fb0ff','#ffd24a','#c46bff'];
@@ -791,12 +879,39 @@ function bunk(x,y,z,ry,c){
   block(x,z,1.4,2.8,y,y+2.4,ry)
 }
 function hammock(x,y,z,L,c,ry=0){ // its ropes go up to the deck above
-  const p=[],u=[],ix=[],n=12,m=5;
-  for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const t=i/n*2-1,q=j/m*2-1,w=.55*Math.sqrt(1-t*t*.86);p.push(q*w,-.95*(1-t*t)+q*q*.34*(1-t*t)+.02,t*L/2);u.push(i,j)}
-  for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*(m+1)+j,b=a+m+1;ix.push(a,a+1,b,a+1,b+1,b,a,b,a+1,a+1,b,b+1)}
-  // both sides are drawn: give each its own corners
-  const P2=[],U2=[],I2=[];ix.forEach((v,i)=>{P2.push(p[v*3],p[v*3+1],p[v*3+2]);U2.push(u[v*2],u[v*2+1]);I2.push(i)});
-  tilt(x,y,z,0,ry,0,()=>{k.add(geom(P2,U2,I2),c,-.4,null,47);for(const s of[-1,1])rope([0,.02,s*L/2],[0,over(y,z)-y,s*(L/2+.55)],.035)})
+  const n=small?10:22,m=small?6:12,H=L/2-.42,id=hash(x*3,z),deep=.62+.14*id,p=[],u=[],ix=[];
+  // canvas that hangs: a deep trough in the middle, gathered into folds at both ends
+  const at=(t,q,o=0)=>{
+    const e=1-t*t,w=mix(.2,.62,Math.pow(e,.55)),a=q*mix(.5,1.28,Math.pow(e,.6));
+    const fold=.035*C(q*13+id*6)*(1-e*.82)+.012*S(q*7+t*5);
+    return[S(a)*w*.9,-deep*Math.pow(e,.9)+(1-C(a))*w*.95+fold+o*C(a)+.03*S(t*4+id*9)*q,t*H+.05*q*q*t]
+  };
+  for(const f of[0,1]){
+    const b=p.length/3;
+    for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const t=i/n*2-1,q=j/m*2-1;p.push(...at(t,q,f?.025:0));u.push(t*H,q*.6)}
+    for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=b+i*(m+1)+j,d=a+m+1;f?ix.push(a,d,a+1,a+1,d,d+1):ix.push(a,a+1,d,a+1,d+1,d)}
+  }
+  tilt(x,y,z,0,ry,0,()=>{
+    k.add(geom(p,u,ix),c,-.34,null,47);
+    for(const q of[-1,1]){ // a seam with a rope in it along both edges
+      const E=[];
+      for(let i=0;i<=8;i++)E.push(at(i/4-1,q,.01));
+      tube(E,.021,ROPE,47,-.3)
+    }
+    const up=over(y,z)-y;
+    for(const s of[-1,1]){
+      // strings from the end of the canvas to an iron ring, and one rope from there to the deck
+      const r=[0,.34,s*(L/2+.02)],N=small?3:7;
+      for(let i=0;i<N;i++)pole(at(s,i/(N-1)*2-1,.01),r,.011,.011,ROPE,4,-.3,47);
+      k.add(new T.TorusGeometry(.055,.014,5,12),IRON,-.3,k.m(r[0],r[1]+.03,r[2],0,PI/2),47);
+      rope([r[0],r[1]+.06,r[2]],[0,up,s*(L/2+.45)],.03)
+    }
+    if(id<.5){ // somebody's pillow and blanket
+      const P0=at(.52,0),B=at(-.18,0),c2=['#7a2e2a','#1f4f63','#6b5a33'][Math.floor(id*6)%3];
+      k.add(ball(1,small?8:12).scale(.27,.1,.19),LINEN,-.3,k.m(P0[0],P0[1]+.12,P0[2],-.35),47);
+      k.add(ball(1,small?8:14).scale(.37,.13,.62),c2,-.32,k.m(B[0],B[1]+.13,B[2],.1),47)
+    }
+  })
 }
 function sword(x,y,z,rx,ry,rz){tilt(x,y,z,rx,ry,rz,()=>{const L=[];for(let i=0;i<=8;i++)L.push([.22*(i/8)**2,.25+i*.2,0]);belt(L,()=>[0,0,1],.14,.035,'#9fb0b4',{kd:47,in:-.3,taper:t=>1-.7*t**3});gold(new T.TorusGeometry(.16,.035,5,12),0,.1,0,0,0,0,GOLD,-.3);pole([0,-.12,0],[0,.24,0],.04,.04,TAR,6,IN)})}
 const candle=(x,y,z,q=1)=>{gold(lathe([[0,0],[.2,0],[.18,.05],[.04,.1],[.04,.34],[.14,.4],[.12,.44],[0,.44]].map(([a,b])=>[a*q,b*q]),10),x,y,z);k.add(new T.CylinderGeometry(.05*q,.05*q,.3*q,8),'#f2e6c8',0,k.m(x,y+.58*q,z),47);k.sp(.055*q,x,y+.8*q,z,'#ffd27a',1,1,1.7,1,8)};
@@ -822,7 +937,7 @@ function hold(){
   crate(-6.3,y+1.9,-19.3,1.3,.5);
   for(const[x,z]of[[-6.8,6.4],[-7.4,7.8],[-6,8.2],[4.6,14.6],[5.8,13.4],[4.4,-14.4]]){barrel(x,y,z,1.25);block(x,z,1.2,1.2,y,y+1.6)}
   tilt(-1.5,y,8.6,0,.6,0,()=>{gold(lathe([[0,0],[.7,0],[.72,.2],[.3,.35],[.3,.6],[0,.6]],14));gold(ball(.6,14).scale(1,1.2,.8),0,1.3,0);gold(ball(.36,12),0,2.2,0);for(const s of[-1,1])gold(ball(1,10).scale(.15,.75,.35),s*.62,1.5,-.15,0,0,s*.4)}); // a golden bird
-  stairs(0,10-(P.gun-y)*RUN/2,y,P.gun,1,2.4,IN,2);
+  stairs(0,9-(P.gun-y)*RUN/2,y,P.gun,1,2.4,IN,2);
   hang(-3,top3(P.gun)-1,-6,.42,{reach:13});hang(-3,top3(P.gun)-1,12.5,.42,{reach:12});
   lamps.push({x:4.3,y:y+4.3,z:-2,c:'#ffc35a',s:0,reach:13,k:1.5})
 }
@@ -877,7 +992,7 @@ function brig(){ // in front of the hold: three cells and a jailer's stool
   wall(30.6,y,P.gun-.3);
   stool(.2,y,28.4);
   tilt(.3,y+.72,28.5,PI/2,0,.3,()=>{gold(new T.TorusGeometry(.2,.03,5,14));for(let i=0;i<3;i++)gold(new T.BoxGeometry(.05,.45,.03),(i-1)*.12,-.4,0,0,0,(i-1)*.3)});
-  chest(3.3,y,27.6,-1.4,.9,0);
+  chest(3.15,y,29.45,PI,.9,0); // clear of the door
   hang(0,top3(P.gun)-1,24,.4,{reach:11})
 }
 function guns(){
@@ -893,8 +1008,8 @@ function guns(){
   for(const[x,z]of[[-1.8,-9],[-2.8,-8.4],[2.7,13.4],[-2.8,13.8]]){barrel(x,y,z,.9);block(x,z,.9,.9,y,y+1.2)}
   // ramrods and swords on the posts
   for(const z of[-10,12]){for(const x of[-1,1]){wood(.42,P.main-y-.4,.42,x*4.4,(y+P.main)/2-.2,z,TAR);block(x*4.4,z,.5,.5,y,P.main);if(!torn('gun',x*4.4,z))sword(x*4.4-.25*x,y+1.7,z+.28,0,0,.5)}}
-  // one way up through the ship: the stair from the hold ends at the edge of its hatch, and the next begins right there
-  stairs(0,16-(P.main-y)*RUN/2,y,P.main,1,2.4,IN,2);
+  // one way up through the ship: the stair from the hold ends at the edge of its hatch, and two steps further the next begins (Tyler, Jan 1 2027)
+  stairs(0,17-(P.main-y)*RUN/2,y,P.main,1,2.4,IN,2);
   hang(-2.6,top3(P.main)-1.1,-12,.42,{reach:13});hang(-2.6,top3(P.main)-1.1,17.5,.42,{reach:12});hang(-5.2,top3(P.main)-1.1,5,.42,{reach:12})
 }
 function officers(){ // four small cabins on a passage, with the chart room at the end
@@ -1181,6 +1296,79 @@ function captain(){ // the relic stands on the desk, against the great windows
   for(let i=0;i<6;i++){const a=i/6*TAU;candle(S(a)*1.1,cy,-33.4+C(a)*1.1,.8);rope([S(a)*1.1,cy,-33.4+C(a)*1.1],[0,cy+1.5,-33.4],.025)}
   lamps.push({x:0,y:cy+.6,z:-33.4,c:EMBER,s:4,reach:13,k:1.7})
 }
+/* the captain's bath: beaten copper, lined with tin, high at the back to lean on, a rolled rim and four feet like a lion's */
+function bath(){
+  const n=small?20:44,COPPER='#9f5b3a',TIN='#b9b6a6';
+  const back=a=>Math.pow(Math.max(0,-C(a)),2),rim=a=>1.02+.42*back(a),wide=.74,long=1.38;
+  // [how far up, how wide]: the outside, and the inside a little smaller
+  const sheet=(Q,c,turn,gl,kd)=>{
+    const p=[],u=[],ix=[];
+    for(let i=0;i<=n;i++)for(let j=0;j<Q.length;j++){
+      const a=i/n*TAU,[t,w,d=0]=Q[j],h=.2+(rim(a)-.2)*t;
+      p.push(S(a)*(wide*w-d),h,C(a)*(long*w-d)-.14*back(a)*t);
+      u.push(a*1.1,h)
+    }
+    const m=Q.length;
+    for(let i=0;i<n;i++)for(let j=0;j<m-1;j++){const a=i*m+j,b=a+m;turn?ix.push(a,a+1,b,a+1,b+1,b):ix.push(a,b,a+1,a+1,b,b+1)}
+    k.add(geom(p,u,ix),c,gl,null,kd)
+  };
+  sheet([[0,0],[0,.62],[.06,.74],[.2,.83],[.45,.9],[.75,.95],[1,1]],COPPER,0,-.3,52);
+  sheet([[.06,0],[.06,.6],[.12,.72],[.25,.8],[.5,.87],[.78,.93],[1,1,.035]],TIN,1,-.36,55);
+  const ring=(t,w,r,c,out=0)=>{
+    const L=[];
+    for(let i=0;i<n;i++){const a=i/n*TAU;L.push(new T.Vector3(S(a)*(wide*w+out),.2+(rim(a)-.2)*t,C(a)*(long*w+out)-.14*back(a)*t))}
+    k.add(new T.TubeGeometry(new T.CatmullRomCurve3(L,true),n*2,r,small?5:9,true),c,-.28,null,52)
+  };
+  ring(1,1,.06,'#c98a4e',.01);
+  ring(.17,.815,.028,BRASS,.012);
+  for(let i=0;i<(small?0:26);i++){const a=i/26*TAU;gold(ball(.022,6),S(a)*(wide*.845+.02),.2+(rim(a)-.2)*.25,C(a)*(long*.845+.02)-.035*back(a),0,0,0,BRASS,-.25)}
+  // feet: a knee, a slim ankle and three toes
+  for(const a of[-1,1])for(const b of[-1,1])tilt(a*.5,0,b*.86,0,Math.atan2(a*.8,b),0,()=>{
+    tube([[0,.34,-.08],[0,.3,.08],[0,.17,.1],[0,.08,.1]],.062,BRASS,52,-.28);
+    gold(ball(.1,9).scale(1,1.1,.7),0,.33,.02,0,0,0,BRASS,-.28);
+    for(const t of[-1,0,1])gold(ball(.045,7).scale(1,.8,1.5),t*.055,.036,.15-Math.abs(t)*.02,0,t*.4,0,BRASS,-.28)
+  });
+  // a linen towel over the side and a brush with a long handle across the rim
+  const p=[],u=[],ix=[],W=small?4:9,D=[[.16,-.5],[.1,-.16],[.05,.03],[0,.075],[-.07,.03],[-.1,-.2],[-.12,-.62]];
+  for(let i=0;i<=W;i++)for(let j=0;j<D.length;j++){const z=(i/W-.5)*.62,f=.018*S(i*2.1+j)*Math.abs(j-3)/3;p.push(wide-D[j][0]*-1-.02+f,rim(PI/2)+D[j][1],z+.25+f);u.push(i*.1,j*.15)}
+  const m=D.length,q=p.length/3;
+  p.push(...p);u.push(...u);
+  for(let i=0;i<W;i++)for(let j=0;j<m-1;j++){const a=i*m+j,b=a+m;ix.push(a,b,a+1,a+1,b,b+1,q+a,q+a+1,q+b,q+a+1,q+b+1,q+b)}
+  k.add(geom(p,u,ix),LINEN,-.25,null,47);
+  pole([-.84,1.11,.55],[.55,1.11,.62],.022,.018,PALE,7,-.3);
+  k.add(new T.BoxGeometry(.24,.05,.1),OAK,-.3,k.m(.66,1.11,.628),50);
+  k.add(new T.BoxGeometry(.21,.07,.08),LINEN,-.3,k.m(.66,1.055,.628),47)
+}
+/* the captain's telescope: a leather barrel, three brass draws that slide into each other, on a fork over three hinged legs */
+function telescope(){
+  const LEATHER='#4a2618',DARK='#14191c';
+  for(let i=0;i<3;i++){
+    const a=i/3*TAU+.5,x=S(a),z=C(a),foot=[x*.72,.05,z*.72],hip=[x*.1,1.34,z*.1],at=t=>[0,1,2].map(j=>mix(foot[j],hip[j],t));
+    pole(foot,at(.56),.03,.034,OAK,8,-.3);                    // the lower half slides between two slats
+    for(const s of[-1,1])pole([at(.44)[0]+z*.042*s,at(.44)[1],at(.44)[2]-x*.042*s],[hip[0]+z*.05*s,hip[1],hip[2]-x*.05*s],.02,.022,'#6f4526',7,-.3);
+    for(const t of[.46,.55])k.add(new T.CylinderGeometry(.062,.062,.045,10),BRASS,-.28,k.m(...at(t)),52);
+    pole([foot[0],0,foot[2]],[foot[0],.09,foot[2]],.012,.04,BRASS,8,-.28,52);
+    pole(at(.3),[0,.47,0],.01,.01,BRASS,6,-.28,52)             // a stay, so they can't slide apart
+  }
+  gold(new T.CylinderGeometry(.05,.05,.04,12),0,.47,0,0,0,0,BRASS,-.28);
+  gold(lathe([[0,0],[.15,0],[.16,.05],[.1,.09],[.05,.13],[.045,.27],[.07,.3],[0,.3]],18),0,1.32,0,0,0,0,BRASS,-.28);
+  // the fork holds it by two pins
+  tube([[-.125,1.84,0],[-.125,1.72,0],[-.08,1.63,0],[0,1.61,0],[.08,1.63,0],[.125,1.72,0],[.125,1.84,0]],.022,BRASS,52,-.28);
+  for(const s of[-1,1])gold(new T.CylinderGeometry(.04,.04,.05,10),s*.14,1.84,0,0,0,PI/2,BRASS,-.28);
+  tilt(0,1.84,0,-.3,0,0,()=>{ // +z looks up and out of the window
+    const ring=(z,l,r,c,kd=52,r2=r)=>k.add(new T.CylinderGeometry(r2,r,l,small?12:24).rotateX(PI/2),c,-.28,k.m(0,0,z+l/2),kd);
+    ring(-.42,.95,.088,LEATHER,47,.096);
+    ring(.53,.2,.1,'#d2a04a',52,.118);
+    k.add(new T.TorusGeometry(.116,.016,7,small?12:24),'#e0b45c',-.25,k.m(0,0,.73),52);
+    k.add(ball(.1,14).scale(1,1,.16),DARK,0,k.m(0,0,.72),21);    // the big lens
+    for(const z of[-.42,.1,.51])ring(z,.045,.1,BRASS);
+    ring(-.72,.32,.072,'#cf9f4c');ring(-.75,.05,.08,BRASS);
+    ring(-.99,.26,.058,'#cf9f4c');ring(-1.02,.05,.066,BRASS);
+    ring(-1.2,.2,.045,'#cf9f4c');
+    ring(-1.27,.08,.05,DARK,47,.036);                            // where the eye goes
+    k.add(new T.CylinderGeometry(.03,.03,.05,8),BRASS,-.28,k.m(.1,.02,-.3,0,0,PI/2),52) // the screw that sets it sharp
+  })
+}
 function bedroom(){ // on top: the captain's bed and, for some reason, a bathtub
   const y=P.quarter;
   wall(P.p0+.1,y,P.poop-.3,[[-1.4,1.4,3.6]],BLUE,-.1);
@@ -1193,14 +1381,10 @@ function bedroom(){ // on top: the captain's bed and, for some reason, a bathtub
     for(const s of[-1,1])for(let i=0;i<4;i++)k.add(new T.CylinderGeometry(.13,.2,3,7),'#1f4f63',-.35,k.m(s*1.68,1.75,-1.6+i*.26),47)
   });
   block(-3.7,-40.4,3.4,4.2,y,y+1.3);
-  tilt(3.6,y,-38.6,0,.3,0,()=>{
-    k.add(lathe([[0,.25],[.75,.3],[1.05,.7],[1.15,1.25],[1.24,1.3],[1.18,1.36],[1.05,1.25],[.9,.7],[0,.45]],22).scale(1,1,1.5),'#c08a3a',-.25,null,52);
-    for(const a of[-1,1])for(const b of[-1,1])gold(ball(.2,8),a*.65,.18,b*1);
-    k.add(ball(.2,10).scale(1,.8,1.25),'#ffd22e',0,k.m(1.2,1.5,.1),47);k.add(ball(.12,10),'#ffd22e',0,k.m(1.2,1.7,.3),47);k.add(new T.ConeGeometry(.05,.13,6),'#ff8a2a',0,k.m(1.2,1.69,.45,PI/2),47) // Captain Duck had a cousin
-  });
-  block(3.6,-38.6,2.2,3.2,y,y+1.3,.3);
+  tilt(3.6,y,-38.6,0,.3,0,bath);
+  block(3.6,-38.6,1.7,3,y,y+1.2,.3);
   wallShelf(1,y,-34,3,3.4);chest(-5.8,y,-33.4,1.5,1.1,0);
-  tilt(1.4,y,-44,0,2.6,0,()=>{for(let i=0;i<3;i++){const a=i/3*TAU;pole([S(a)*.7,0,C(a)*.7],[0,1.7,0],.05,.04,OAK,6,IN)}gold(new T.CylinderGeometry(.13,.2,1.9,12).rotateX(PI/2-.25),0,1.9,.2)});
+  tilt(1.3,y,-43.2,0,2.75,0,telescope);
   hang(0,top3(P.poop)-1,-37,.42,{reach:13})
 }
 function topside(){
@@ -1247,7 +1431,7 @@ function topside(){
   // the bell, small boats' chocks, coils of rope, and guns along the waist
   tilt(0,P.fore,21.6,0,0,0,()=>{for(const s of[-1,1])wood(.24,2.6,.3,s*.9,1.3,0,TAR,{in:0});wood(2.4,.26,.4,0,2.6,0,TAR,{in:0});gold(lathe([[0,-.3],[.3,-.6],[.46,-.95],[.52,-.95],[.36,-.6],[.3,-.15],[.12,-.02],[0,0]],16),0,2.5,0);gold(ball(.1,10),0,1.62,0);pole([0,1.65,0],[0,2.2,0],.02,.02,IRON,5,0,47)});
   for(const[x,z]of[[-7.6,9],[7.8,9.6],[-7.7,-9]])cannon(x,y,z,x>0?PI/2:-PI/2,1);
-  for(const[x,z]of[[4.6,14],[-9.2,-12.4],[-8.6,12.6],[5.2,-21.6]]){const h=z<P.q0?P.quarter:y;for(let i=0;i<4;i++)k.add(new T.TorusGeometry(.72-.04*i,.13,5,18),ROPE,0,k.m(x,h+.14+i*.2,z,PI/2),47)}
+  for(const[x,z]of[[4.6,14],[-9.2,-12.4],[-8.6,12.6],[5.2,-21.6]]){const h=z<P.q0?P.quarter:y;coil(x,h,z,z==14?.72:.62,z<0?4:5,x*2+z)}
   for(const[x,z]of[[9.2,-12.4],[9.3,-10.9],[-6.8,3]])barrel(x,y,z,1.1,{in:0});
   crate(-5.4,y,7,1.5,.3,{in:0});block(-5.4,7,1.5,1.5,y,y+1.5,.3);
   // the ship's boat, upside down on two beams, wedged and tied to rings in the deck
@@ -1349,6 +1533,7 @@ const muzzle=()=>{
 };
 const api={PLAN,ground,near,littered,calm,solid,parts,toShip,toWorld,worldM,muzzle,lamps,plants,sails,DESK,made:false,site:null,
   // is this spot (in the ship's own space) in one of the rooms? Nothing that grows outside may reach in here
+  columns:()=>HULL,                                 // the whole hull as upright columns: small fish part round it (js/game/fish.js)
   depth:(x,y,z)=>Math.abs(x)-half(unshift(y,z),y), // how far outside the planks
   indoors(x,y,z){
     const h=unshift(y,z),c=h<P.p0-.8?P.poop:h<P.q0-.8?P.quarter:h>P.f0+.8?P.fore:P.main;
@@ -1359,6 +1544,7 @@ const api={PLAN,ground,near,littered,calm,solid,parts,toShip,toWorld,worldM,muzz
 // the two books of the captain's log: on the table of the long room, and just inside the captain's door
 const LOGS=[[3.9,P.main+1.27,-24.4],[1.75,P.main+1.27,-30.7]];
 api.logs=LOGS;
+const HULL=[...Array(13)].map((_,i)=>{const z=-44+i*7,q=toWorld(0,9,z+shift(z,9)),h=z<P.p0+3?29:z<P.q0+3?25:z>P.f0-3?24:19;return{x:q.x,z:q.z,r:half(cl(z,-44,40),13)+.7,y:P.y,h}});
 const w3=(x,y,z)=>{const v=new T.Vector3(x,y,z).applyMatrix4(tiltM);return[v.x,v.y-bed(0,0),v.z]};
 api.placed=w3; // a spot on the ship, measured from the sand under its middle, as finds and crates want it
 PLACES.list.galleon={
