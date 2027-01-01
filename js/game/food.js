@@ -358,7 +358,7 @@ css.textContent=`#food{position:fixed;inset:0;z-index:7;background:#03202c99;dis
 #food .slim article{display:grid;grid-template-columns:58px auto 1fr auto;align-items:center;gap:0 10px;min-height:54px;padding:0 8px 0 0;border-radius:12px}
 #food .slim article>*{margin:0}#food .slim .scene{height:54px;margin:0}
 #food .slim em{position:static;min-width:26px;padding:0;background:none;text-align:left;font-size:24px}
-#food .slim h4{font-size:16px}#food .slim h4 small{display:block;font-size:13px;font-weight:600;color:var(--soft)}
+#food .slim h4{font-size:16px;min-width:0}#food .slim h4 small{display:block;white-space:nowrap;font-size:13px;font-weight:600;color:var(--soft)}
 #food .slim .none em{opacity:.5}#food .slim .foot{margin:0!important;padding:0;gap:5px}#food .slim .foot button{min-height:36px;padding:0 9px;font-size:14px}
 @media(max-width:700px){#food{padding:6px}#food .all{grid-template-columns:repeat(2,1fr);gap:8px}#food .all.meals{grid-template-columns:1fr}
   #food .meals article{display:grid;grid-template-columns:112px 1fr;column-gap:0;padding:0}#food .meals .foot{margin-bottom:10px!important}
@@ -455,10 +455,10 @@ function meal(k,on){
   if(busy){bar=el('i','bar');a.append(bar)}
   return a
 }
-function stored(k){
+function stored(k,few){ // few: without 'All', where there is little room
   const no=bag[k]>=MAX||!fits(k),a=card(k,store[k],()=>take(k,1),no),f=el('div','foot');
   button(f,'Take',()=>take(k,1),'',no);
-  if(store[k]>1)button(f,'All',()=>take(k,MAX),'',no);
+  if(store[k]>1&&!few)button(f,'All',()=>take(k,MAX),'',no);
   if(!RULES[k].raw&&!bag[k])button(f,'Eat',()=>eat(k),'',!wants(k));
   a.append(f);
   return a
@@ -486,7 +486,7 @@ function stocked(k){
     a.className='none';
     return a
   }
-  return slim(stored(k),bag[k]?`${bag[k]} with you`:'')
+  return slim(stored(k,true),bag[k]?`${bag[k]} with you`:'')
 }
 function draw(){
   rules();
@@ -513,7 +513,7 @@ function draw(){
   }
   // a kitchen has its stock at the top. Food from before there was a fridge can still be taken out there
   if(!kitchen)group(G.craft&&ITEMS[at.t].fridge?'In your fridge':'In your stores',shelf?`${coarse?'Tap':'Click'} a picture to take one`:keeps(at)?'No power, so nothing can go in':
-    larder()?'Put food in at your fridge':noShelf(),IDS.filter(k=>store[k]).map(stored),
+    larder()?'Put food in at your fridge':noShelf(),IDS.filter(k=>store[k]).map(k=>stored(k)),
     shelf?'Nothing here yet. What you grow and pick can go in here, and your people eat from it.':'No food stored yet.');
   const[t,own]=group('In your backpack',`${INV.used()} of ${INV.N} slots`,IDS.filter(k=>bag[k]).map(k=>kitchen?slim(mine(k)):mine(k)),'You carry no food.');
   if(kitchen)own.classList.add('slim');
