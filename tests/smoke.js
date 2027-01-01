@@ -1815,7 +1815,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const P=B.m[0],at=(x,y,z,yaw=0,pit=0)=>{D.dry=false;D.p.set(x,y,z);D.v.set(0,0,0);D.yaw=yaw;D.pit=pit;G.air=99};want(M.joy()==8,'the pyramid gives '+M.joy());
     const put=(t,x,z)=>{for(let r=14;r<40;r+=4){at(x,h(x,z,4)+9,z+r,0,-Math.atan2(8,r));F.beginPart(t);go(.1);if(!F.bp.bad)break}if(F.bp.bad){want(0,t+': '+F.bp.bad);cancel();return}const n=B.it.length;F.placePart();cancel();go(.1);want(B.it.length==n+1,t+' was not placed');return B.it[n]};
     F.beginPart('mjerry');at(-80,6,-232,0,-1.5);go(.1);want(F.bp.bad,'Jerry can stand on top of you');cancel();
-    const was=G.res.iron,it={};for(const[t,x,z]of[['mdiver',-100,-240],['mjerry',-88,-238],['mfount',-76,-236],['mwhale',-60,-236],['mbill',-104,-262],['mpos',-110,-288]])it[t]=put(t,x,z);
+    const was=G.res.iron,it={};for(const[t,x,z]of[['mdiver',-100,-240],['mjerry',-88,-238],['mfount',-76,-236],['mwhale',-60,-236],['mbill',-104,-262],['mpos',-106,-279]])it[t]=put(t,x,z);
     want(was-G.res.iron==40+150+70+160+220+900,'the price was '+(was-G.res.iron));want(G.res.glass==200-10-15-60,'fire glass left: '+G.res.glass);go(1.5);want(MORALE.now.open.some(p=>p.id=='monuments'),'the base happiness does not know them');want(M.joy()==15&&M.list().length==7,'happiness '+M.joy()+', '+M.list().length+' kinds');
     // through the door, round the coffin, not through the coffin or the wall
     const K=F.keys,walk=(x,z,n=300)=>{while(n-->0&&Math.hypot(D.p.x-x,D.p.z-z)>.3){D.yaw=Math.atan2(D.p.x-x,D.p.z-z);K.KeyW=1;F.step(1/30)}K.KeyW=0;go(.1);return Math.hypot(D.p.x-x,D.p.z-z)<.6};
