@@ -245,14 +245,35 @@ ITEMS.sofal={n:'Corner couch',w:2.6,d:1.7,h:.9,act:'Sit',seat:[.45,.62,-.2],mk(k
   soft(k,.75,.17,.74,x+.03,.44,.46,s,{r:.055,puff:.026,n:4});
   k.fine(()=>{edgePipe(k,.75,.74,x+.03,.49,.46,p);cloth(k,.2,.566,.34,.87,0,.2,OAT,{x:x+.06,nx:8,nz:12,puff:.016,wave:.002})})
 }};
+/* the back and the arms of a tub chair in one piece: a soft wall that runs round the seat, high behind and low in front */
+function tubBack(k,w,z1,y0,hb,ha,th,lean,c,seg=26){
+  const R=w/2-th/2,len=z1,all=PI*R+len*2,M=[[-.5,0],[-.5,.5],[-.5,.86],[-.36,.965],[0,1],[.36,.965],[.5,.86],[.5,.5],[.5,0]],p=[],I=[];
+  const at=(d,e)=>{
+    // d: how far along, from the front of one arm to the front of the other
+    let x,z,nx,nz;
+    if(d<len){x=-R;z=z1-d;nx=-1;nz=0}
+    else if(d>all-len){x=R;z=z1-(all-d);nx=1;nz=0}
+    else{const a=(d-len)/R;nx=-C(a);nz=-S(a);x=nx*R;z=nz*R}
+    const f=S(PI*d/all),H=ha+(hb-ha)*f*f*(3-2*f);
+    for(const[o,y]of M){const Y=y*(.86+.14*Math.sqrt(e*(2-e))),q=o*th*e+lean*y*y*f;p.push(x+nx*q,y0+H*Y,z+nz*q)}
+  };
+  const D=[[0,0],[.002,.5],[.014,.84],[.036,1]];
+  for(const[d,e]of D)at(d,e);
+  for(let i=1;i<seg;i++)at(.036+(all-.072)*i/seg,1);
+  for(const[d,e]of D.reverse())at(all-d,e);
+  const m=M.length,n=p.length/3/m;
+  for(let i=0;i<n-1;i++)for(let j=0;j<m-1;j++){const a=i*m+j;I.push(a,a+m,a+1,a+1,a+m,a+m+1)}
+  k.add(geom(p,I),c,0,null,CLOTH)
+}
 ITEMS.armch={n:'Armchair',w:.95,d:.95,h:1,act:'Sit',seat:[0,.6,.1],mk(k){
-  for(const x of[-.34,.34])for(const z of[-.32,.34])post(k,x,z,0,.22,.015,.024,WALNUT,WOOD,.12);
-  soft(k,.8,.14,.76,0,.28,.02,OCHRE,{r:.06,puff:0});
-  // a rounded back that wraps round into the arms
-  for(let i=0;i<7;i++){const a=(i-3)*.44,t=Math.abs(i-3)/3;soft(k,.23,.62-t*t*.26,.13,S(a)*.38,.58-t*t*.12,.03-C(a)*.37,OCHRE,{r:.055,puff:.01,belly:.1,ry:-a,rx:-.07,n:3})}
-  soft(k,.58,.17,.62,0,.42,.1,'#e2b155',{r:.06,puff:.035,n:4});
-  pillow(k,.36,.32,.02,.64,-.1,NAVY,{rx:PI/2-.4,ry:.08});
-  k.fine(()=>edgePipe(k,.58,.62,0,.47,.1,'#b98528'))
+  for(const x of[-.29,.29])for(const z of[-.24,.34])post(k,x,z,0,.2,.014,.023,WALNUT,WOOD,.1);
+  soft(k,.74,.16,.56,0,.27,.13,OCHRE,{r:.04,puff:0,n:2});
+  k.at(0,0,-.02,0,()=>tubBack(k,.9,.4,.19,.72,.4,.13,.07,OCHRE));
+  soft(k,.62,.18,.72,0,.43,.07,'#e2b155',{r:.065,puff:.035,n:4});
+  pillow(k,.38,.34,.05,.69,-.16,NAVY,{rx:PI/2-.36,ry:.1});
+  k.fine(()=>{
+    edgePipe(k,.62,.72,0,.49,.07,'#b98528');
+  })
 }};
 ITEMS.coffee={n:'Coffee table',w:1.2,d:.65,h:.42,mk(k){
   board(k,1.18,.045,.62,0,.38,0,OAK,WOOD,.28);
@@ -716,24 +737,69 @@ plantIt('plantp','Rubber plant',.6,1.5,k=>{
   pot(k,0,0,0,.21,.36,TERRA);
   k.la([[0,0],[.19,0],[.225,.016],[.231,.024],[.225,.03],[.214,.024],[0,.014]],0,0,0,'#a85636',0,28,15);
   for(let i=0;i<3;i++){const a=i*2.1;k.pipe([[S(a)*.04,.3,C(a)*.04],[S(a)*.07,.75,C(a)*.07],[S(a)*.13,1.15+i*.09,C(a)*.13]],.011,'#6d5136')}
-},k=>{for(let j=0;j<3;j++){const A=j*2.1;for(let i=0;i<10;i++){const t=i/9,a=A+i*2.4,x=S(A)*(.05+.08*t),z=C(A)*(.05+.08*t);leaf(k,x,.5+t*(.66+j*.09),z,.25+.08*S(t*PI),.1+.02*hash(i,j),a,.35+t*.75,.45,i>8?'#8a4436':i%4?'#2f6b45':'#417e4d',4)}}});
-/* one big split leaf on a stalk */
-function split(k,x,y,z,len,ry,up,c){
-  const n=7,at=(t,s)=>{const w=len*.42*Math.sqrt(S(PI*Math.min(1,t*.86+.12))),r=len*t,yy=y+r*S(up)-t*t*len*.42+Math.abs(s)*w*.16,h=r*C(up);return[x+S(ry)*h+C(ry)*s*w,yy,z+C(ry)*h-S(ry)*s*w]};
-  const p=[],u=[],tri=(...q)=>{for(const[t,s]of q){p.push(...at(t,s));u.push(s*.5+.5,t)}};
-  // the middle stays whole; the edges are cut into fingers
-  for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n,g=i>1&&i<n-1?.035:0;for(const s of[-1,1]){tri([a,0],[a,s*.42],[b,s*.42]);tri([a,0],[b,s*.42],[b,0]);tri([a+g*.3,s*.42],[a+g+.02,s],[b-g*.2,s*.42]);tri([a+g+.02,s],[Math.min(1,b+.02-g),s*.97],[b-g*.2,s*.42])}}
-  const g=new T.BufferGeometry;
-  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+},k=>{for(let j=0;j<3;j++){
+  // broad oval leaves that hang a little, and a rolled up red one at the top of each stem
+  const A=j*2.1,top=1.15+j*.09;
+  for(let i=0;i<9;i++){
+    const t=i/8,a=A+i*2.4,q=.05+.08*t;
+    oval(k,S(A)*q,.5+t*(top-.52),C(A)*q,.25+.07*S(t*PI),.085-.02*t,a,.5+t*.75,.5-.2*t,['#1f5c3c','#2c6f46','#3b7d4c'][(i+j)%3])
+  }
+  k.la([[0,0],[.011,.02],[.009,.07],[0,.14]],S(A)*.13,top-.01,C(A)*.13,'#a8433a',0,7,0)
+}});
+/* a broad leaf with a long oval outline and a point, hollow along the middle */
+function oval(k,x,y,z,len,w,ry,up,droop,c,n=6){
+  const p=[],u=[],I=[];
+  for(let i=0;i<=n;i++){
+    const t=i/n,r=len*t,q=w*Math.pow(S(PI*Math.pow(t*.97+.015,.82)),.62),h=r*C(up);
+    for(let s=-1;s<2;s++){
+      p.push(x+S(ry)*h+C(ry)*s*q,y+r*S(up)-droop*t*t*len+Math.abs(s)*q*.26,z+C(ry)*h-S(ry)*s*q);
+      u.push(s*.5+.5,t)
+    }
+    if(i)for(let e=i*3-3;e<i*3-1;e++)I.push(e,e+1,e+4,e,e+4,e+3)
+  }
+  blades(k,p,u,I,c)
+}
+// puts a leaf made of numbers in the kit, seen from both sides
+function blades(k,p,u,I,c){
+  const g=geom(p,k.leafy?[...I,...I.flatMap((v,i)=>i%3?[]:[v,I[i+2],I[i+1]])]:I);
   g.setAttribute('uv',new T.Float32BufferAttribute(u,2));
-  g.computeVertexNormals();
+  // the normals of the front alone: with both sides in one piece they would cancel out
+  if(k.leafy){const f=geom(p.slice(),I);g.setAttribute('normal',f.attributes.normal)}
   k.add(g,c,.02,null,19)
+}
+/* one big split leaf on a stalk: a heart with five fingers on each side, each with a round end */
+function split(k,x,y,z,len,ry,up,c){
+  const p=[],u=[],I=[],n=5,
+    edge=t=>len*.52*Math.pow(S(PI*Math.min(1,t*.8+.17)),.7),
+    put=(t,s,o)=>{
+      // o: how far out of its width. The edges hang down, and so does the tip
+      const w=edge(t)*o,r=len*(t+o*o*.1),q=r*C(up);
+      p.push(x+S(ry)*q+C(ry)*s*w,y+r*S(up)-t*t*len*.45+w*.2-o*o*len*.13,z+C(ry)*q-S(ry)*s*w);
+      u.push(s*o*.5+.5,t);
+      return p.length/3-1
+    };
+  for(const s of[-1,1]){
+    let a0=put(0,s,0);
+    for(let i=0;i<n;i++){
+      const a=i/n,b=(i+1)/n,g=.055,L=i?g:0,a1=put(b,s,0),
+        R=[[a,b,.42],[a+L*.8,b-(i<n-1?g*.4:0),.72],[a+L*1.5+.02,b-g*.9,1]].map(([e,f,o])=>[put(e,s,o),put(f,s,o)]);
+      let P=[a0,a1];
+      for(const Q of R){const[e,f]=P,[g1,h]=Q;s>0?I.push(e,g1,h,e,h,f):I.push(e,h,g1,e,f,h);P=Q}
+      a0=a1
+    }
+  }
+  blades(k,p,u,I,c)
 }
 plantIt('monst','Monstera',.8,1.3,k=>{
   k.la([[0,.0],[.17,.0],[.23,.06],[.25,.2],[.21,.32],[.22,.34],[.19,.34],[.18,.3],[0,.3]],0,.06,0,CREAM,0,30,15);
   k.cy(.18,.18,.012,0,.37,0,SOIL,0,20);
   for(let i=0;i<3;i++){const a=i/3*TAU;post(k,S(a)*.15,C(a)*.15,0,.09,.014,.018,WALNUT)}
-},k=>{for(let i=0;i<13;i++){const a=i*2.4,q=.08+.15*hash(i,3),h=.62+i*.055;k.pipe([[S(a)*.03,.36,C(a)*.03],[S(a)*q*.4,.36+(h-.36)*.7,C(a)*q*.4],[S(a)*q,h,C(a)*q]],.009,'#5f8a45');split(k,S(a)*q,h,C(a)*q,.36+hash(i,5)*.1,a,.5-hash(i,2)*.3,i%3?'#2f7442':'#4c9350')}});
+},k=>{for(let i=0;i<11;i++){
+  const a=i*2.4,q=.21-.13*i/11+.04*hash(i,3),h=.58+i*.06;
+  k.st([S(a)*.03,.36,C(a)*.03],[S(a)*q*.45,.36+(h-.36)*.66,C(a)*q*.45],.009,'#5f8a45',5);
+  k.st([S(a)*q*.45,.36+(h-.36)*.66,C(a)*q*.45],[S(a)*q,h,C(a)*q],.008,'#5f8a45',5);
+  split(k,S(a)*q,h,C(a)*q,.36+hash(i,5)*.08,a,.42-hash(i,2)*.3+i*.02,['#256b3c','#2f7d45','#459150'][i%3])
+}});
 plantIt('snake','Snake plant',.5,1.1,k=>{
   board(k,.36,.34,.36,0,.25,0,WHITE,15,.05);
   for(const x of[-.13,.13])for(const z of[-.13,.13])post(k,x,z,0,.09,.012,.016,OAK);
@@ -759,10 +825,22 @@ plantIt('fern','Fern on a stand',.7,1.35,k=>{
   for(let i=0;i<4;i++){const a=i*PI/2+PI/4;k.st([S(a)*.13,.62,C(a)*.13],[S(a)*.19,0,C(a)*.19],.014,OAK,8)}
   k.to(.14,.012,0,.42,0,OAK,0,PI/2,0,TAU,24);
   k.at(0,.44,0,0,()=>pot(k,0,0,0,.165,.24,'#4f8c8e'))
-},k=>{for(let i=0;i<22;i++){
-  const a=i*2.4,L=.3+hash(i,2)*.12,u=1.2-i*.035,P=t=>[S(a)*L*t*C(u*(1-t*.7)),.65+L*t*S(u)-t*t*L*.75,C(a)*L*t*C(u*(1-t*.7))];
-  for(let q=1;q<8;q++)for(const s of[-1,1]){const[x,y,z]=P(q/8);leaf(k,x,y,z,.085*(1.15-q/8),.018,a+s*1.25,.05,.25,(q+i)%3?'#5aa04c':'#8cc063',1)}
-  k.pipe([P(0),P(.5),P(1)],.0035,'#6f9a4a')
+},k=>{for(let i=0;i<26;i++){
+  // a frond: two rows of leaflets that overlap along a stem, short at both ends, and the whole of it arches over
+  const a=i*2.4,v=i/26,L=.36+hash(i,2)*.12,u=1.45-v*1.05,n=12,p=[],q=[],I=[],P=t=>{
+    const r=L*t*C(u*(1-t*.75));
+    return[S(a)*r,.66+L*t*S(u)-t*t*L*(.55+.5*v),C(a)*r]
+  };
+  for(let j=1;j<n;j++){
+    const t=j/n,A=P(t-.045),B=P(t+.045),E=P(Math.min(1.02,t+.1)),w=L*.27*Math.pow(S(PI*(t*.8+.16)),.8);
+    for(const s of[-1,1]){
+      const m=p.length/3;
+      p.push(...A,...B,E[0]+C(a)*s*w,E[1]-w*.28,E[2]-S(a)*s*w);
+      q.push(.5,t,.5,t,.5+s*.5,t);
+      I.push(...s>0?[m,m+2,m+1]:[m,m+1,m+2])
+    }
+  }
+  blades(k,p,q,I,['#2f7439','#438c42','#5fa04c'][(i+(i>>2))%3])
 }});
 plantIt('cactus','Cactus trio',.7,.95,k=>{
   const rib=(x,y,z,r,h,c,n=9)=>{const g=new T.CapsuleGeometry(r,h,5,n*4),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),f=.9+.1*Math.abs(C(a*n/2));p.setX(i,p.getX(i)*f);p.setZ(i,p.getZ(i)*f)}g.computeVertexNormals();k.add(g,c,0,k.m(x,y,z),24)};
@@ -820,51 +898,121 @@ function frame(k,w,h,c,mat=CREAM,m=.07){
 const flat=(k,P,z,c,g=0)=>{const s=new T.Shape;P.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();k.add(new T.ShapeGeometry(s),c,g,k.m(0,0,z),SATIN)};
 const disc=(k,r,x,y,z,c,sx=1,sy=1,n=28)=>k.add(new T.CircleGeometry(r,n),c,0,k.m(x,y,z,0,0,0,sx,sy,1),SATIN);
 const hill=(w,y0,f,n=24)=>[[-w/2,y0],...Array.from({length:n+1},(_,i)=>[-w/2+w*i/n,f(i/n)]),[w/2,y0]];
-ITEMS.art={n:'Sea painting',w:1.3,d:.08,h:.9,wall:1,mk(k){
+/* Pictures here are carved, never drawn: everything in the frame has a front and a side, so light falls on it like on the rest of the room.
+   relief: a smooth body from nose to tail. L: [x, y, half its height, half its depth], lo: only its belly */
+function relief(k,L,c,z,lo=0){
+  const p=[],I=[],m=7,a0=lo?PI*1.02:0,a1=lo?PI*1.62:PI*2;
+  for(const[x,y,h,d]of L)for(let j=0;j<=m;j++){
+    const a=(lo?a0+(a1-a0)*j/m:-PI/2+PI*j/m),g=lo?1.05:1;
+    lo?p.push(x,y+S(a)*h*g,z+Math.abs(C(a*.5+.0))*d*.0+Math.sqrt(Math.max(0,1-S(a)*S(a)))*d*g):p.push(x,y+S(a)*h,z+C(a)*d)
+  }
+  for(let i=0;i<L.length-1;i++)for(let j=0;j<m;j++){const a=i*(m+1)+j,b=a+m+1;I.push(a,b,a+1,a+1,b,b+1)}
+  k.add(geom(p,I),c,0,null,GLOSSY)
+}
+const GLOSSY=21;
+/* a wave cut out of wood: its crest is rounded, with a pale line of foam along it */
+function wave(k,w,b,f,z,c,foam,n=18){
+  const p=[],I=[],Q=[];
+  for(let i=0;i<=n;i++){
+    const t=i/n,x=-w/2+w*t,y=f(t);
+    p.push(x,b,z+.004,x,y-.03,z+.006,x,y-.008,z+.004,x,y,z-.004);
+    Q.push([x,y-.004,z+.002]);
+    if(i)for(let j=0;j<3;j++){const a=i*4-4+j;I.push(a,a+4,a+1,a+1,a+4,a+5)}
+  }
+  k.add(geom(p,I),c,0,null,SATIN);
+  if(foam)k.fine(()=>k.add(new T.TubeGeometry(new T.CatmullRomCurve3(Q.map(q=>new T.Vector3(...q))),n,.0032,4),foam,0,null,SATIN))
+}
+// a flat dome: the sun, or the moon
+const moon=(k,r,x,y,c,z=.018)=>k.add(new T.LatheGeometry([[r,0],[r*.985,.006],[r*.85,.013],[r*.5,.018],[0,.02]].map(q=>new T.Vector2(...q)),30).rotateX(PI/2),c,.12,k.m(x,y,z),SATIN);
+ITEMS.art={n:'Sea carving',w:1.3,d:.08,h:.9,wall:1,mk(k){
   const[w,h]=frame(k,1.24,.86,OAK),b=-h/2;
-  k.bx(w,h,.003,0,0,.014,'#f0c9a0',0,0,0,0,SATIN);
-  flat(k,hill(w,b,t=>.12-.0*t),.017,'#e9a37f');
-  disc(k,.115,.2,.13,.019,'#fff0cf');
-  [['#4f94a0',.02,.03,3],['#34798c',-.05,.035,4.2],['#235f74',-.13,.04,3.4],['#17485c',-.22,.03,5]].forEach(([c,y,a,q],i)=>flat(k,hill(w,b,t=>y+a*S(t*q*PI+i*1.9)),.021+i*.003,c));
-  k.fine(()=>{
-    // a small sail boat, and the sun on the water
-    flat(k,[[-.3,-.02],[-.12,-.02],[-.155,-.065],[-.265,-.065]],.0345,CLAY);
-    flat(k,[[-.21,.0],[-.21,.21],[-.09,.0]],.0345,WHITE);
-    flat(k,[[-.225,.0],[-.225,.17],[-.305,.0]],.0345,OAT);
-    for(let i=0;i<6;i++)k.bx(.16-i*.018,.008,.002,.2+S(i*2)*.02,-.0-i*.032,.0345,'#ffe2b0');
-    for(let i=0;i<3;i++)k.at(.06+i*.1,-.21-i*.02,.036,PI/2,()=>fishShape(k,OCHRE,.035))
-  })
+  k.bx(w,h,.003,0,0,.014,'#f3cda4',0,0,0,0,SATIN);
+  // a low sun, half under the sea, and two long clouds
+  moon(k,.115,.2,.1,'#ffe7b0');
+  k.fine(()=>{for(const[x,y,l]of[[-.18,.25,.3],[-.3,.215,.2],[.36,.27,.22]])k.sp(.5*l,x,y,.02,'#fff3e0',0,1,.1,.05,12)});
+  [['#6bb3b6',.03,.012,3.2],['#3f93a3',-.035,.022,4.2],['#276f88',-.115,.028,3.4],['#174d66',-.21,.03,4.6]].forEach(([c,y,a,q],i)=>
+    wave(k,w,b,t=>y+a*S(t*q*PI+i*1.9),.019+i*.0085,c,i?'#dff3ee':0));
+  // a sail boat between the first wave and the second
+  k.at(-.2,-.008,.03,0,()=>{
+    relief(k,[[-.1,.0,.004,.004],[-.085,-.006,.02,.012],[0,-.012,.03,.018],[.08,-.004,.022,.012],[.115,.008,.003,.003]],CLAY,0);
+    k.st([0,.0,.004],[0,.235,.004],.0035,WALNUT,6);
+    const sail=(P,c)=>{const[a,q,e]=P,g=geom([...a,...q,...e,(a[0]+q[0])/2,(a[1]+q[1])/2,a[2]+.003,(e[0]*2+a[0]+q[0])/4,(e[1]*2+a[1]+q[1])/4,a[2]+.016],[0,3,4,3,1,4,0,4,2,2,4,1]);k.add(g,c,0,null,SATIN)};
+    sail([[.006,.225,.004],[.006,.03,.004],[.115,.03,.004]],WHITE);
+    sail([[-.008,.03,.004],[-.008,.195,.004],[-.085,.03,.004]],OAT)
+  });
+  k.fine(()=>{for(let i=0;i<3;i++)k.at(.08+i*.11,-.2-i*.03,.056,PI/2,()=>fishShape(k,OCHRE,.035))})
 }};
-ITEMS.artw={n:'Whale print',w:.8,d:.06,h:1.1,wall:1,mk(k){
-  const[w,h]=frame(k,.76,1.04,INK,WHITE,.05);
-  k.bx(w,h,.003,0,0,.014,'#21485c',0,0,0,0,SATIN);
-  disc(k,.15,.1,.26,.018,'#f2d9a6');
-  // the whale, seen from the side
-  const W=[];
-  for(let i=0;i<=20;i++){const t=i/20;W.push([-.25+t*.42,-.05+.1*Math.pow(S(PI*Math.pow(t,.6)),.8)+t*t*.06])}
-  W.push([.235,.07],[.27,.12],[.225,.03],[.28,-.0],[.19,-.0]);
-  for(let i=0;i<=16;i++){const t=1-i/16;W.push([-.25+t*.42,-.05-.075*Math.pow(S(PI*Math.pow(t,.5)),.8)+t*t*.045])}
-  flat(k,W,.021,'#9fc4c9');
-  flat(k,[[-.1,-.1],[-.02,-.1],[-.0,-.2],[-.05,-.19]],.0235,'#7faab2');
-  k.fine(()=>{
-    disc(k,.009,-.17,-.045,.0245,INK);
-    for(let i=0;i<5;i++)k.bx(.13-i*.012,.003,.002,-.15+i*.004,-.082-i*.008,.024,'#e8f1ee',0,0,0,.05);
-    for(let i=0;i<16;i++)disc(k,.004+hash(i,2)*.005,-w/2+.04+hash(i,4)*(w-.08),-.16-hash(i,7)*.24,.019,'#5f93a3',1,1,10);
-    for(let i=0;i<5;i++)flat(k,[[-w/2+i*.12,-h/2],[-w/2+.05+i*.12,-h/2+.1+hash(i,1)*.1],[-w/2+.1+i*.12,-h/2]],.02,i%2?'#173a4b':'#1b4254')
-  })
+ITEMS.artw={n:'Carved whale',w:.8,d:.1,h:1.1,wall:1,mk(k){
+  const[w,h]=frame(k,.76,1.04,INK,WHITE,.05),b=-h/2;
+  k.bx(w,h,.003,0,0,.014,'#1f4a60',0,0,0,0,SATIN);
+  // rings of lighter water round the moon
+  [[.212,'#28586f'],[.17,'#34697f']].forEach(([r,c],i)=>k.cy(r,r,.004,.08,.2,.0165+i*.002,c,0,34,PI/2));
+  moon(k,.125,.08,.2,'#f7e2b2',.02);
+  k.at(0,-.02,.03,0,()=>{
+    k.o=k.o.clone().multiply(k.m(0,0,0,0,0,.22));
+    const L=[[-.275,-.005,.012,.006],[-.262,0,.042,.022],[-.225,.005,.068,.034],[-.15,.008,.084,.042],[-.06,.006,.08,.04],[.03,.004,.06,.03],[.11,.008,.038,.02],[.18,.018,.02,.012],[.225,.028,.012,.008]];
+    relief(k,L,'#8fbecb',0);
+    relief(k,L.slice(0,6),'#eef4ef',0,1);
+    // its tail, and a long fin
+    for(const s of[-1,1])relief(k,[[.215,.03,.012,.006],[.25,.03+s*.03,.022,.007],[.285,.03+s*.07,.014,.005],[.3,.03+s*.095,.002,.002]],'#7fb0be',0);
+    k.at(-.12,-.05,.03,0,()=>{k.o=k.o.clone().multiply(k.m(0,0,0,0,0,-.95));relief(k,[[0,0,.016,.008],[.06,0,.024,.009],[.12,-.004,.016,.006],[.155,-.01,.002,.002]],'#7fb0be',0)});
+    k.sp(.0075,-.215,-.012,.033,INK,0,1,1,.6,10);
+    k.fine(()=>{for(let i=0;i<4;i++)k.pipe([[-.255+i*.012,-.028-i*.011,.026],[-.19,-.042-i*.011,.034-i*.004],[-.11,-.044-i*.01,.036-i*.005]],.0016,'#b9cdcc')})
+  });
+  // kelp at the bottom, each blade with a bend
+  for(let i=0;i<9;i++){
+    const x=-w/2+.03+i*(w-.06)/8,l=.12+hash(i,1)*.16,q=(hash(i,4)-.5)*.05,p=[],I=[];
+    for(let j=0;j<=5;j++){const t=j/5,e=.016*(1-t*t)+.001,X=x+q*S(t*3),Y=b+l*t;p.push(X-e,Y,.018,X,Y,.03-.008*t,X+e,Y,.018);if(j)for(let m=0;m<2;m++){const a=j*3-3+m;I.push(a,a+1,a+4,a,a+4,a+3)}}
+    k.add(geom(p,I),i%2?'#2f7a66':'#3f957a',0,null,SATIN)
+  }
+  k.fine(()=>{for(let i=0;i<7;i++)k.sp(.004+hash(i,2)*.005,-.27+hash(i,4)*.06,.1+i*.045+hash(i,7)*.03,.02,'#bfe3ea',0,1,1,.7,6)})
 }};
-ITEMS.artp={n:'Photo wall',w:1.3,d:.06,h:.95,wall:1,mk(k){
-  const L=[[-.38,.2,.42,.5,OAK,0],[.1,.27,.38,.32,INK,1],[.46,.24,.24,.34,BRASS,2],[-.42,-.28,.32,.26,INK,3],[.0,-.16,.4,.4,OAK,4],[.43,-.2,.32,.4,INK,5]];
-  L.forEach(([x,y,w,h,c,i])=>k.at(x,y,0,0,()=>{
-    const[a,b]=frame(k,w,h,c,WHITE,.03),B=-b/2;
-    k.bx(a,b,.003,0,0,.014,['#bfe0dd','#f2cfa6','#e8d9c0','#d9c0b0','#2b5a6e','#cfe3c8'][i],0,0,0,0,SATIN);
+ITEMS.artp={n:'Shadow boxes',w:1.3,d:.08,h:.95,wall:1,mk(k){
+  // six small finds, each in a box of its own
+  const L=[[-.38,.2,.42,.5,OAK,'#dcebe6'],[.1,.27,.38,.32,INK,'#f3dcb8'],[.46,.24,.24,.34,BRASS,'#f1ebdd'],[-.42,-.28,.32,.26,INK,'#cfe3e6'],[.0,-.16,.4,.4,OAK,'#1f4a60'],[.43,-.2,.32,.4,INK,'#eef0e2']];
+  L.forEach(([x,y,w,h,c,g],i)=>k.at(x,y,0,0,()=>{
+    const[a,b]=frame(k,w,h,c,WHITE,.03);
+    k.bx(a,b,.003,0,0,.014,g,0,0,0,0,SATIN);
     k.fine(()=>{
-      if(i==0){flat(k,hill(a,B,t=>-.03+.03*S(t*7)),.017,SAGE);flat(k,hill(a,B,t=>-.1+.03*S(t*5+2)),.019,PINE);disc(k,.04,.08,.12,.018,'#fff0cf')}
-      if(i==1){flat(k,hill(a,B,t=>-.03),.017,'#4f94a0');flat(k,[[-.05,-.03],[.05,-.03],[.035,.03],[-.035,.03]],.019,CLAY);k.bx(.008,.06,.002,0,.05,.019,INK)}
-      if(i==2){for(const s of[-1,1])disc(k,.035,s*.03,.03,.017,s>0?'#8a5638':'#efbf9d');flat(k,hill(a*.9,B,t=>-.09+.07*S(t*PI)),.0165,CLAY)}
-      if(i==3){disc(k,.05,0,-.01,.017,OCHRE);disc(k,.05,0,-.01,.018,CLAY,1,.45)}
-      if(i==4){for(let j=0;j<3;j++)k.at(-.06+j*.06,-.04+j*.05,.022,PI/2,()=>fishShape(k,[OCHRE,CLAY,CREAM][j],.05))}
-      if(i==5){k.st([0,B,.018],[0,.02,.018],.004,PINE,4);for(let j=0;j<7;j++)leaf(k,0,-.09+j*.02,.019,.08,.018,j%2?PI/2:-PI/2,.7,.1,PINE,2)}
+      // a branch of red coral
+      if(i==0){
+        const Z=.03,B=(x0,y0,x1,y1,r)=>{k.add(new T.CylinderGeometry(r*.72,r,Math.hypot(x1-x0,y1-y0),8,1,true),'#e0543f',0,k.m((x0+x1)/2,(y0+y1)/2,Z,0,0,-Math.atan2(x1-x0,y1-y0)),GLOSSY);k.sp(r*.78,x1,y1,Z,'#e0543f',0,1,1,1,8)};
+        for(const q of[[0,-.17,.005,-.06,.017],[.005,-.06,-.07,.03,.013],[.005,-.06,.06,.02,.013],[-.07,.03,-.1,.12,.01],[-.07,.03,-.03,.13,.01],[.06,.02,.035,.11,.01],[.06,.02,.11,.09,.01],[.035,.11,.05,.17,.008],[-.03,.13,-.045,.18,.008],[.0,-.1,.06,-.06,.009]])B(...q);
+        k.sp(.05,0,-.18,.025,OAT,0,1.3,.4,.5,14)
+      }
+      // a scallop: ribs that fan out
+      if(i==1){
+        const p=[],I=[],n=22;
+        for(let j=0;j<=n;j++){const t=-1.15+2.3*j/n,R=.105*(.9+.1*C(t*1.3));for(let q=0;q<5;q++){const u=q/4,r=.012+(R-.012)*u,z=.018+.03*S(PI*(u*.8+.12))+(j%2?.004:-.002)*u;p.push(S(t)*r,-.07+C(t)*r*1.15,z)}if(j)for(let q=0;q<4;q++){const e=j*5-5+q;I.push(e,e+5,e+1,e+1,e+5,e+6)}}
+        k.add(geom(p,I),'#e88a63',0,null,GLOSSY);
+        for(const s of[-1,1])k.sp(.02,s*.018,-.068,.022,'#f0a57e',0,1,.7,.5,10)
+      }
+      // a compass
+      if(i==2){
+        k.cy(.07,.07,.014,0,0,.022,BRASS,0,28,PI/2,0,0,2);
+        k.cy(.058,.058,.004,0,0,.0305,'#fbf6e6',0,26,PI/2);
+        for(const s of[-1,1])k.add(new T.ConeGeometry(.009,.046,4),s>0?'#c9402f':INK,0,k.m(0,0,.034,0,0,.6).multiply(k.m(0,s*.023,0,s>0?0:PI,0,0,1,1,.3)),SATIN);
+        k.sp(.006,0,0,.036,BRASS,0,1,1,1,8);
+        k.to(.014,.003,0,.082,.022,BRASS,0,0,0,TAU,14)
+      }
+      // a starfish
+      if(i==3){
+        const p=[0,0,.045],I=[],n=40;
+        for(const[f,z]of[[.55,.036],[1,.018]])for(let j=0;j<n;j++){const a=j/n*TAU,r=f*(.034+.058*Math.pow(Math.abs(C(a*2.5)),2.2));p.push(S(a)*r,C(a)*r,z-(f<1?Math.pow(Math.abs(S(a*2.5)),2)*.01:0))}
+        for(let j=0;j<n;j++){const q=(j+1)%n;I.push(0,1+q,1+j,1+j,1+q,1+n+q,1+j,1+n+q,1+n+j)}
+        k.add(geom(p,I),'#f0913f',0,null,SATIN);
+        k.fine(()=>{for(let j=0;j<5;j++)for(const r of[.022,.042,.062])k.sp(.0042-r*.02,S(j*TAU/5)*r,C(j*TAU/5)*r,.041-r*.16,'#ffe0a8',0,1,1,.8,6)})
+      }
+      // three little wooden fish
+      if(i==4)for(let j=0;j<3;j++)k.at(-.055+j*.055,-.075+j*.072,.034,PI/2,()=>fishShape(k,[OCHRE,CLAY,CREAM][j],.066));
+      // a pressed fern
+      if(i==5){
+        k.pipe([[0,-.14,.02],[.006,0,.024],[-.004,.13,.02]],.0028,PINE);
+        for(let j=0;j<8;j++)for(const s of[-1,1]){
+          const y0=-.1+j*.027,l=.085*Math.pow(S(PI*(j/8*.8+.2)),.8),e=.011;
+          k.add(geom([0,y0,.021,s*l*.5,y0+l*.2+e,.021,s*l,y0+l*.42,.019,s*l*.5,y0+l*.2-e,.021,s*l*.5,y0+l*.2,.029],s>0?[0,3,4,3,2,4,2,1,4,1,0,4]:[0,4,3,3,4,2,2,4,1,1,4,0]),j%2?'#4f8a5a':PINE,0,null,SATIN)
+        }
+      }
     })
   }))
 }};

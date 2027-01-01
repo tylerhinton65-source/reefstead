@@ -105,6 +105,15 @@ ITEMS.wc={n:'Toilet',w:1,d:1.25,h:2.05,uses:[[0,0,-.02,0,'stand']],does:'wc',mk(
   k.rb(.2,.36,.22,.03,0,.24,-.42,WHITE,0,0,GLOSS);
   soft(k,.42,.36,.17,0,.6,-.5,WHITE,{r:.04,puff:0,n:2,kind:GLOSS})
 }};
+function glass(k,w,h,r,x,y,z){
+  const n=16,wide=v=>{const e=Math.max(0,r-Math.min(v,h-v));return w/2-.004-(r-Math.sqrt(Math.max(0,r*r-e*e)))},lo=new T.Color('#9cc3c9'),hi=new T.Color('#e2f4f3'),
+    put=(p,c,d)=>{const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();k.add(g,'#'+c.getHexString(),.1,k.m(x,y-h/2,z+d),0)};
+  for(let i=0;i<n;i++){
+    const a=.004+(h-.008)*i/n,b=.004+(h-.008)*(i+1)/n,A=wide(a),B=wide(b),t=i/(n-1);
+    put([-A,a,0,A,a,0,B,b,0,-B,b,0],lo.clone().lerp(hi,t*t*(3-2*t)),0)
+  }
+  for(const[a,q]of[[-.2,.13],[.02,.045]])put([a-.16,.1,0,a-.16+q,.1,0,a+.16+q,h-.1,0,a+.16,h-.1,0],new T.Color('#f4fffd'),.001)
+}
 ITEMS.basin={n:'Washstand',w:1.2,d:.5,h:2,uses:[[0,0,.52,PI,'desk']],does:'wash2',mk(k){
   for(const x of[-.52,.52])for(const z of[-.17,.15]){k.cy(.018,.013,.16,x,.08,z,BRASS,0,12)}
   board(k,1.14,.6,.42,0,.46,-.02,OAK,WOOD,.02);
@@ -113,7 +122,9 @@ ITEMS.basin={n:'Washstand',w:1.2,d:.5,h:2,uses:[[0,0,.52,PI,'desk']],does:'wash2
   k.la([[0,.02],[.1,.02],[.165,.06],[.192,.128],[.2,.133],[.205,.126],[.19,.05],[.11,0],[0,0]],0,.808,.02,WHITE,0,40,GLOSS);
   tube(k,[[0,.81,-.19],[0,1.06,-.19],[0,1.11,-.16],[0,1.11,-.09],[0,1.07,-.06]],.014,BRASS,{n:10,seg:22});
   board(k,1.0,.88,.03,0,1.52,-.225,BRASS,METAL,.13);
-  board(k,.95,.83,.014,0,1.52,-.208,'#c9e2e4',METAL,.11);
+  // the mirror: a soft run of light from the floor to the ceiling, and two slanting gleams
+  board(k,.95,.83,.014,0,1.52,-.208,'#a9ccd2',GLOSS,.11);
+  glass(k,.95,.83,.11,0,1.52,-.2005);
   tube(k,[[-.32,1.99,-.17],[.32,1.99,-.17]],.018,GLOW,{glow:.95,n:10});
   k.fine(()=>{
     for(const s of[-1,1]){
