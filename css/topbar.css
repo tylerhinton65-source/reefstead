@@ -126,7 +126,7 @@
   /* the goal makes room for a warning about your base, and what you just picked up shows under both */
   .story.diving:has(#under p:not(:empty)) #goal{top:calc(var(--bar) + 156px)}
   #got{top:calc(50% + 74px);width:max-content;max-width:calc(100vw - 32px);text-align:center}
-  #place:not(.find){top:36%}
+  #place{top:36%}
 }
 @media(max-height:480px){
   #me,#pRes,#pwr,#kit{gap:8px;padding:0 6px}#pRes{gap:3px 7px}#pack #pwr:not(.off) h3{display:none}:is(#pack,.gauge) section{column-gap:4px}
