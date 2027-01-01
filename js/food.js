@@ -197,6 +197,46 @@ function grilled(k,lo){
   for(let i=0;i<7;i++){const a=i*2.4;blade(k,[[0,-.05,0],[S(a)*.012,-.045+.003*i,C(a)*.012],[S(a)*.024,-.044+.003*i,C(a)*.024]],.0042,[0,1,0],'#3f7f3c','#8cc063',.2)}
 }
 
+/* ---- crab: the one that walks about outside (creatures.js), made small. Steamed, it is bright orange, on a plate with lemon ---- */
+const CRABS=.38;
+function crab(k,lo,hot){
+  const K=k.cur,a=K.p.length,RED=col('#e2441c'),SUN=col('#ff9a4a');
+  if(lo){
+    // plain, for the crates: eight of the real one would be more corners than the rest of the room
+    const A=hot?'#e2501f':'#a8401f',B=hot?'#ff9a4a':'#d9693a';
+    k.sp(.036,0,.036,0,A,0,1,.55,.68,10);
+    for(const s of[-1,1]){
+      for(let i=0;i<4;i++){
+        const t=.45-i*.34,x=s*C(t),z=S(t);
+        k.st([x*.03,.034,z*.022],[x*.056,.05,z*.05],.004,B,4);
+        k.st([x*.056,.05,z*.05],[x*.084,.002,z*.075],.003,A,4)
+      }
+      k.st([s*.03,.036,.014],[s*.062,.04,.04],.007,B,5);
+      k.sp(.0155,s*.06,.04,.058,A,0,.8,.8,1.35,7)
+    }
+    for(let i=a;i<K.p.length;i+=3)K.m[i+1]=GLOSS;
+    return
+  }
+  inside(k,k.m(0,0,0,0,0,0,CRABS,CRABS,CRABS),()=>CREATURES.crab(!lo,{kit:k}));
+  for(let i=a;i<K.p.length;i+=3){
+    K.m[i+1]=GLOSS;
+    if(!hot)continue;
+    const l=(K.c[i]+K.c[i+1]+K.c[i+2])/3;
+    if(l<.02)continue;
+    const q=blend(RED,SUN,ss(.04,.55,l));
+    K.c[i]=q.r;
+    K.c[i+1]=q.g;
+    K.c[i+2]=q.b
+  }
+}
+function steamed(k,lo){
+  plate(k,.096);
+  inside(k,k.m(0,.006,-.006),()=>crab(k,lo,true));
+  if(lo)return;
+  inside(k,k.m(.06,.018,.042,.5,.3,-.25,.62,.62,.62),()=>halfLemon(k));
+  sprig(k,-.058,.012,.04,5,.02)
+}
+
 /* ---- apple: round shoulders, a dimple at both ends, red with yellow streaks ---- */
 const apples=(a,b,y,kind=GLOSS)=>(k,lo)=>{
   const R=col(a),R2=col(b),Y=col(y);
@@ -394,6 +434,8 @@ const KINDS={
   bread:{n:'Bread',one:'loaf of bread',mk:bread},
   hotcorn:{n:'Grilled corn',one:'grilled corn',mk:(k,lo)=>corn(k,lo,true)},
   hotfish:{n:'Grilled fish',one:'grilled fish',mk:grilled},
+  crab:{n:'Fresh crab',one:'crab',mk:crab},
+  hotcrab:{n:'Steamed crab',one:'steamed crab',mk:steamed},
   apple:{n:'Apples',one:'apple',mk:apple},
   soup:{n:'Tomato soup',one:'bowl of tomato soup',mk:soup},
   pasta:{n:'Tomato pasta',one:'plate of pasta',mk:pasta},
@@ -423,6 +465,8 @@ const PIC={
   bread(k){lay(k,0,.04,0,-.85,0,-1.1,bread)},
   hotcorn(k){lay(k,-.022,.08,0,0,0,.35,KINDS.hotcorn.mk);lay(k,.034,.07,.035,0,2,-.5,KINDS.hotcorn.mk)},
   hotfish(k){lay(k,0,.1,0,0,.5,-.6,grilled)},
+  crab(k){lay(k,0,.02,0,.35,.35,0,crab)},
+  hotcrab(k){lay(k,0,.03,0,.3,.25,0,steamed)},
   grapes(k){lay(k,0,.07,0,0,0,0,grapes)},
   apple(k){lay(k,-.028,.042,0,.1,0,.1,apple);lay(k,.048,.042,.02,.2,1.2,-.25,apple);lay(k,.014,.042,-.055,.1,2,0,apple)},
   soup(k){lay(k,0,.05,0,.12,0,0,soup)},
@@ -462,8 +506,8 @@ CROPS.wheat={n:'Wheat',c:'#e0b04a',time:160,food:3,mk(k,s,r){
 const W=1.3,D=.62,OAK='#b98a55',OAK2='#a87a48',PEARL='#e7ece9',AQUA='#7feee2',BIN=.236;
 // where each bin is: x, how high, how far out, and what goes in it. The two cooked ones share with what they are made of
 // Some share a bin: then it shows the one there is most of (food.js)
-const BINS=[['tomato',-.5],['berry',-.5],['orange',-.25],['lemon',-.25],['corn',0],['apple',0],['gold',0],['wheat',.25],['carrot',.25],['fish',.5],['lettuce',.5]].map(([t,x])=>({t,x}));
-const COOKED={bread:'wheat',hotcorn:'corn',hotfish:'fish',soup:'tomato',pasta:'wheat',pie:'apple',juiceo:'orange',juicea:'apple',soupc:'carrot',salad:'lettuce',tart:'berry',lemonade:'lemon'};
+const BINS=[['tomato',-.5],['berry',-.5],['orange',-.25],['lemon',-.25],['corn',0],['apple',0],['gold',0],['wheat',.25],['carrot',.25],['fish',.5],['lettuce',.5],['crab',.5]].map(([t,x])=>({t,x}));
+const COOKED={bread:'wheat',hotcorn:'corn',hotfish:'fish',hotcrab:'crab',soup:'tomato',pasta:'wheat',pie:'apple',juiceo:'orange',juicea:'apple',soupc:'carrot',salad:'lettuce',tart:'berry',lemonade:'lemon'};
 const TILT=.42,FACE=[0,.56,.02];
 const board=(k,w,h,d,x,y,z,c=OAK)=>FURNITURE.board(k,w,h,d,x,y,z,c,WOOD,.008);
 function stand(k){
@@ -506,6 +550,7 @@ function place(t,i){
   const u=i%2?1:-1,r=Math.floor(i/2);
   if(['tomato','orange','apple','gold','lemon','berry','lettuce'].includes(t))return i<6?[u*.055,.062,-.2+(i>>1)*.165,.3*u,i*2,.2]:[0,.122,i==6?-.11:.06,.2,i,.1];
   if(t=='corn'||t=='carrot')return i<6?[u*.053,.048,-.19+(i>>1)*.02+(i%2)*.012,PI/2-.02,.12*u,0].map((v,j)=>j==2?[-.14,-.14,.13,.13,-.14,.13][i]:j==0?[-.075,0,-.075,0,.075,.075][i]:v):[i==6?-.035:.04,.092,i==6?-.13:.14,PI/2,.1*u,0];
+  if(t=='crab')return i<6?[u*.055,.028,-.19+(i>>1)*.165,.1*u,i*2+u,0]:[0,.085,i==6?-.1:.07,.15,i,.1];
   if(t=='wheat')return[[-.06,-.02,.05][i%3]+.012*(i>2),.05+.034*Math.floor(i/3),(i%2?.03:-.03),PI/2,.07*u,0];
   return[[-.07,.0,.07][i%3]+.01*(i>2),.055+.028*Math.floor(i/3),i%2?.05:-.05,PI/2,(i%2?PI:0)+.12*u,0]
 }

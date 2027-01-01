@@ -268,7 +268,7 @@ const STEPS=[
   {id:'ruins',in:6,done:()=>LOOT.made.has('scooter')||LOOT.pieces('scooter')>1,wait:480,
     say:()=>late()?'Explore the ruins in the morning':far(ruins())>25?'Explore the ruins nearby'+LEAKS.way(ruins().x,ruins().z):
       `Find the scooter plans: ${LOOT.pieces('scooter')} of 2`+(shown>90?LEAKS.way(plan().x,plan().z):''),
-    tip:()=>late()?WARM.bedtime()?'Go to bed first. Nights are cold and dark':'It gets dark and cold soon. Get ready, and go to bed when the sun is down':far(ruins())>25?'Bring food and water, and follow the purple mark':'Blue rolls, one inside and one outside'},
+    tip:()=>late()?WARM.bedtime()?'Go to bed first. Nights are cold and dark':'It gets dark and cold soon. Go to bed now, and swim there in the morning':far(ruins())>25?'Bring food and water, and follow the purple mark':'Blue rolls, one inside and one outside'},
   {id:'scooter',in:6,boat:1,want:'scooter',done:()=>LOOT.made.has('scooter')||!G.craft&&shown>300, // with the survival rules it stays until it is made (Tyler, Dec 31 2026)
     say:()=>{
       return`Make ${RIDE}`+(parts().length?'':wayBench())

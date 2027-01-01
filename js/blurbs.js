@@ -82,7 +82,7 @@ filter:'Turns the sea into drinking water. Fill your bottles here. Plants grow f
 farmdome:'A greenhouse for the plots you grow food in. Four quarter plots click into place round the middle.',
 bigdome:'Room for plots and fruit trees enough to feed a small town.',
 tidefilter:'Breathes in the sea and fills the glass on top with drinking water, for every sink in your base. It needs power, and it likes to sing while it works.',
-trap:'Put some kelp in, leave it on the sea floor and come back later for fish. Every region has its own kinds.',
+trap:'Put some kelp in, leave it on the sea floor and come back later for fish, and now and then a crab. Every region has its own fish.',
  fishfarm:'A round net on the sea floor. Collect the fish and grill them in a kitchen.',
 plotq:'Soil for fourteen plants. Four of these click together into a ring in a dome.',
 plotsq:'Soil for nine plants, for any room. Put your seeds in one by one, or hold E for a row.',
