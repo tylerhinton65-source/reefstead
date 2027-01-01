@@ -446,7 +446,7 @@ const near=(p,m)=>!!b&&!busy&&Math.hypot(b.x-p.x,b.z-p.z)<W+m&&p.y<b.y+CAMPKIT.H
 const taken=(x,z,r)=>!!b&&Math.hypot(b.x-x,b.z-z)<W+r;
 
 /* ---- saves ---- */
-const dump=()=>b&&busy!='down'?{cm:{p:[b.x,b.z,b.r].map(v=>+v.toFixed(2)),...(box.length?{s:box}:{}),...(D.camp?{in:1}:{})}}:{};
+const dump=()=>b&&busy!='down'?{cm:{p:[b.x,b.z,b.r].map(v=>+v.toFixed(2)),...(box.length?{s:box}:{}),...(D.camp===true?{in:1}:{})}}:{};
 let wake=false;
 function load(s){
   clear();

@@ -184,7 +184,7 @@ api.step=t=>{
   when=t;
   const S=SURFACE.SEA,L=api.lines=[];
   if(SOLARKIT.floats)for(const b of city.b)if(/^solar/.test(b.t))L.push({L:[[b.x,b.y,b.z],[b.x,S,b.z]],r:.4});
-  for(const r of SHIP.ropes)L.push(r);
+  for(const r of[...SHIP.ropes,...VISIT.ropes])L.push(r);
   const u=SURFACE.buoy&&SURFACE.buoy.position;
   if(u)L.push({L:[[u.x,H(u.x,u.z),u.z],[u.x,S,u.z]],r:.9});
   const now=city.l.map(l=>l.pts.length+':'+l.pts[0].x+','+l.pts[0].z).join();

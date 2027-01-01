@@ -273,8 +273,7 @@ api.taken=()=>{
 };
 // the workbench asks this first. True: something was made
 api.bench=()=>{
-  if(TECH.tree())return TECH.choose();
-  if(!carrying())return false;
+  if(TECH.tree()||!carrying())return false; // those go to the Lost Cities Society (js/game/society.js)
   LOOT.made.add(ID);
   SOUND.play('place');
   LOOT.toast('The everlight','You know how it works now. Everlights shine for good and never need power. Find them in the build list, under Outside and Furniture.');
@@ -285,7 +284,7 @@ api.bench=()=>{
 api.goal=()=>{
   if(!carrying())return TECH.goal();
   const l=TECH.ready();
-  if(l)return[`Take the ${TECH.many(l)} ${PARTS[l].more} to ${TECH.HANDIN()}`,60];
+  if(l)return[`Take the ${TECH.many(l)} ${PARTS[l].more} to ${TECH.HANDIN}`,60];
   return[`Take the relic to ${GEAR.benchAt()}`,60]
 };
 
