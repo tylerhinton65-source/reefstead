@@ -1269,6 +1269,13 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     F.load({v:1,time:.3,best:0,b:[],l:[]});want(!off(),'they did not come back');const A=addB('station',-66,40,0,0,false),B=addB('station',-146,84,0,0,false);addL(A,B);tidyDecor();const l=F.city.l.at(-1);want(l&&!l.pts.some(p=>CRAG.solid(p.x,p.y+1,p.z)),'a track through the towers');want(!off(),'the track took away '+off());
     const p=new THREE.Vector3;let n=0,all=0;for(const q of CRAG.HOME)for(let a=0;a<8;a++)for(const h of[2,8]){const c=Math.cos(a*Math.PI/4),e=Math.sin(a*Math.PI/4);p.set(q.x+e*(q.R+2),H(q.x,q.z)+h,q.z+c*(q.R+2));for(let t=0;t<q.R*13;t++){p.x-=e*.15;p.z-=c*.15;CRAG.push(p);p.y=Math.max(p.y,H(p.x,p.z)+.9);all++;if(CRAG.solid(p.x,p.y,p.z))n++}}want(n<all*.001,n+' of '+all+' steps inside the stone');
     F.load(was);F.setDev(dev);return{all,fail:wrong.join(', ')}`);
+  // the cave between the two holes can be swum through, both ways, with nothing big in it; corals keep room between them; fans sway
+  await run('reef cave and corals',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),U=CRAGS.UNDERPASS,p=new THREE.Vector3,way=[[101,112],[91,121.5],[83,132]];
+    for(const W of[way,way.slice().reverse()]){p.set(W[0][0],U.y+2.5,W[0][1]);let i=1;for(let t=0;t<900&&i<W.length;t++){const a=W[i][0]-p.x,b=W[i][1]-p.z,d=Math.hypot(a,b);if(d<1.5){i++;continue}p.x+=a/d*.12;p.z+=b/d*.12;CRAG.push(p);p.y=Math.max(p.y,H(p.x,p.z)+.9)}want(i==W.length,'stuck at '+p.x.toFixed(1)+', '+p.z.toFixed(1))}
+    want(!decor.some(d=>!d.rock&&d.im.material!=mKelp&&d.L.some(o=>!o.host&&!o.hid&&U.far(o.x,o.z)<.5)),'something grows in the way');
+    want(H(90,122)<U.y+.5,'no floor');want(APART.home.all>1000&&APART.home.out>50&&APART.home.out<APART.home.all*.35,'corals left out: '+JSON.stringify(APART.home));want(APART.home.ms<2500,'too slow: '+APART.home.ms);
+    const box=new THREE.BoxGeometry(1,1,1),cut=[],L=[0,.2,4].map((x,i)=>({g:box,m:new THREE.Matrix4().makeTranslation(x,0,0),s:1,cut:f=>cut.push(i+':'+f)}));APART.sift(L);want(cut.join()=='1:0','two in one place: '+cut);
+    want(CORALKIT.fan.mat==mFan&&mFan!=mRock,'the fans stand still');return{home:APART.home,fail:wrong.join(', ')}`);
   await run('old save',world('')+`${ride};F.G.air=5;go(8);return{on:g.on,make:g.make,use:g.use,air:Math.round(F.G.air),fail:!g.on?'an old base went dark':F.G.air<115?'an old base lost its air':0}`);
   // the grid grows piece by piece past a turbine's own reach, far bases keep their own numbers, and more rooms need more oxygen
   await run('grid grows',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},P=F.POWER,G=F.G,A=h(-27.5,12.5)+.6,B=h(60,60)+.6,out=(t,x,z)=>[t,x,F.H(x,z)+.1,z,0,0,0,1,0];

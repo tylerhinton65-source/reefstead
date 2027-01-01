@@ -355,25 +355,48 @@ const KINDS={
     }
   }},
   stag:{see:78,mk(k){coral(k,0,0,0,'#ffffff',2.4,3,coarse,10)}},
-  fanc:{see:78,mk(k){const f=(x,y,a,l,d)=>{const X=x+Math.sin(a)*l,Y=y+Math.cos(a)*l;k.st([x,y,Math.sin(x*3)*.05],[X,Y,Math.sin(X*3)*.05],.011+.012*d,'#ffffff',d>1?5:3,.1);if(d)for(const e of[-.5,0,.5])f(X,Y,a+e*(.85+hash(d,e)*.3),l*.72,d-1)};for(const a of[-.4,0,.4])f(0,0,a,.55,3)}},
+  fanc:{sway:.03,see:78,mk(k){const f=(x,y,a,l,d)=>{const X=x+Math.sin(a)*l,Y=y+Math.cos(a)*l;k.st([x,y,Math.sin(x*3)*.05],[X,Y,Math.sin(X*3)*.05],.011+.012*d,'#ffffff',d>1?5:3,.1);if(d)for(const e of[-.5,0,.5])f(X,Y,a+e*(.85+hash(d,e)*.3),l*.72,d-1)};for(const a of[-.4,0,.4])f(0,0,a,.55,3)}},
   gkelp:{sway:.0011,see:105,kind:'kelp',mk(k){for(let q=0;q<2;q++){const h=15+q*5,pt=y=>[q*.6+Math.sin(y*.35+q)*.5,y,Math.cos(y*.29+q*2)*.5];for(let i=0;i<6;i++)k.st(pt(i*h/6-.4),pt((i+1)*h/6),.055,'#8d8a45',5);const n=coarse?12:24;for(let i=0;i<n;i++){const y=1.4+(h-1.6)*i/n,b=i*2.4+q,p=pt(y);k.add(leafG(2.4-i/n,.5,.55),'#ffffff',.04,k.m(p[0]+Math.sin(b)*.12,y,p[2]+Math.cos(b)*.12,.8,b),26)}}}}
 };
 const plantM={},UP=new T.Vector3(0,1,0),leanTo=new T.Vector3,turned=new T.Quaternion;
+// where a plant stands and how it leans; i only varies the lean
+function pose(q,kd,i){
+  O.position.set(q.x,q.y,q.z);
+  O.rotation.set((hash(q.x,i)-.5)*.2,kd=='vine'?(q.ry??Math.atan2(q.x,q.z))+(hash(q.z,i)-.5)*.6:hash(q.x,q.z)*6.3,(hash(i,q.z)-.5)*.2);
+  if(q.dir)O.quaternion.setFromUnitVectors(UP,leanTo.set(...q.dir).normalize()).multiply(turned.setFromAxisAngle(UP,hash(q.x,q.z)*6.3)); // out of a wall
+  O.scale.setScalar(q.s);
+  O.updateMatrix();
+}
+// corals with room between them (apart.js). The same list can be planted again, so the plants in it stay as they are
+const SOFT={},CORAL=/^(stag|fanc|tubes|anem|frill|barrel|glowg|whip)$/;
+function roomy(all){
+  const L=[],to=new Map;
+  for(const q of all){
+    if(!CORAL.test(q.kd))continue;
+    if(!SOFT[q.kd]){
+      const k=new Kit;
+      (KINDS[q.kd]||PLACES.species[q.kd]).mk(k);
+      SOFT[q.kd]=weld(k.geo())
+    }
+    pose(q,q.kd,0);
+    L.push({g:SOFT[q.kd],m:O.matrix.clone(),s:q.s,cut:f=>to.set(q,f)})
+  }
+  O.rotation.set(0,0,0);
+  APART.sift(L);
+  return all.flatMap(q=>!to.has(q)?[q]:to.get(q)?[{...q,s:q.s*to.get(q)}]:[])
+}
 function*plantAll(all=A.plants,into=g,out=beds,cell=45){
   const L={};
+  all=roomy(all);
   for(const q of all)(L[q.kd+','+Math.floor(q.x/cell)+','+Math.floor(q.z/cell)]||=[]).push(q);
   const G={},c=new T.Color;
   for(const id in L){
     const kd=id.split(',')[0],K=KINDS[kd]||PLACES.species[kd],sw=K.sway||0;
-    if(!G[kd]){const k=new Kit;K.mk(k);G[kd]=weld(k.geo())}
+    if(!G[kd]){const k=new Kit;K.mk(k);G[kd]=SOFT[kd]||weld(k.geo())}
     const m=plantM[sw]||=wet(std({side:T.DoubleSide,envMapIntensity:.35}),sw?{sway:sw,wild:1}:{wild:1});
     const l=L[id],im=new T.InstancedMesh(G[kd],m,l.length);
     l.forEach((q,i)=>{
-      O.position.set(q.x,q.y,q.z);
-      O.rotation.set((hash(q.x,i)-.5)*.2,kd=='vine'?(q.ry??Math.atan2(q.x,q.z))+(hash(q.z,i)-.5)*.6:hash(q.x,q.z)*6.3,(hash(i,q.z)-.5)*.2);
-      if(q.dir)O.quaternion.setFromUnitVectors(UP,leanTo.set(...q.dir).normalize()).multiply(turned.setFromAxisAngle(UP,hash(q.x,q.z)*6.3)); // out of a wall
-      O.scale.setScalar(q.s);
-      O.updateMatrix();
+      pose(q,kd,i);
       im.setMatrixAt(i,O.matrix);
       im.setColorAt(i,c.set(q.c).offsetHSL((hash(q.z,q.x)-.5)*.05,0,(hash(q.x+1,q.z)-.5)*.12))
     });
