@@ -162,6 +162,8 @@ LOOT.install({
   scene,H,Kit,build,bakeKit,U,gl,bubble,
   small:coarse,
   story:()=>G.story&&!G.dev,
+  room:g=>RK.some(k=>g[k]&&!STORES.full(k))||!G.story,
+  full:g=>STORES.tell(RK.find(k=>g[k])),
   has:c=>RK.every(k=>G.res[k]>=(c[k]||0)),
   take:c=>{for(const k of RK)G.res[k]-=c[k]||0;resHud()},
   give:g=>{if(!G.story)return;for(const k of RK)G.res[k]+=g[k]||0;resHud()},

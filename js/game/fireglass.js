@@ -95,7 +95,7 @@ function arrive(l,s){
     }else s.bin=(s.bin||0)+n
   }
   const m=mineOf(s);
-  if(!l.load&&m&&!isHome(s)&&far(o,m)>far(s,m)){
+  if(!l.load&&m&&!STORES.full('glass')&&!isHome(s)&&far(o,m)>far(s,m)){
     let n=0;
     for(const b of[s,...mines().filter(b=>far(b,s)<=NEARBY)]){n+=b.bin||0;b.bin=0}
     if(n){l.load=n;l.to=o}
@@ -113,7 +113,7 @@ function show(l){
 }
 // a track or a mine is taken away: what was there is yours
 function lose(q){
-  if(q.t=='mine'&&q.p!=4)return void MINES.empty(q);
+  if(q.t=='mine'&&q.p!=4)return void MINES.empty(q,true);
   const n=(q.load||0)+(q.t=='mine'||q.t=='station'?q.bin||0:0);
   q.load=q.bin=0;
   if(n&&G.story)earn(n)

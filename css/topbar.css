@@ -46,6 +46,7 @@
 #pRes li{display:flex;align-items:center;gap:7px;min-width:max-content;color:var(--soft);font-weight:600}
 #pRes i{flex:none;width:14px;height:14px;clip-path:polygon(50% 0,100% 30%,86% 100%,14% 100%,0 30%);box-shadow:inset 5px 5px 0 -1px #ffffff59,inset -4px -5px 0 -1px #00131b59}
 #pRes strong{margin-left:auto;min-width:2.4ch;font-size:18px;line-height:1.15;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #00131b}
+#pRes em{font-style:normal;font-weight:700;font-size:12px;line-height:1;color:#ffd15c}#pRes .full strong{color:#ffd15c}
 /* away from a base: one slim line */
 #near.slim{align-self:center;padding:7px 0}#near.slim:has(>:not([hidden],#pRes)){align-self:auto}
 #near.slim #pRes{display:flex;gap:0 14px;padding:0 14px}#near.slim #pRes li{font-size:0;gap:5px}#near.slim #pRes strong{margin:0;min-width:0}
