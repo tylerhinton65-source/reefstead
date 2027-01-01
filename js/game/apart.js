@@ -79,7 +79,7 @@ const mat=o=>{
   return O.matrix.clone()
 };
 const cutter=o=>f=>{
-  if(!f){o.hid=1;return}
+  if(!f){o.hid=2;return} // 1 is a coral that a stone stood in (stones.js)
   if(o.m)o.m.scale(v.setScalar(f));
   else o.s*=f
 };
