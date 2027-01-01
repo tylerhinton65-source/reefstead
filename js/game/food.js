@@ -368,10 +368,10 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const css=el('style');
 css.textContent=`#food{position:fixed;inset:0;z-index:7;background:#03202c99;display:grid;place-items:center;grid-template-rows:100%;padding:12px}
 #food[hidden]{display:none}
-#food>div{width:min(900px,100%);max-height:100%;display:flex;flex-direction:column}
+#food>div{width:min(980px,100%);max-height:100%;display:flex;flex-direction:column}
 #food h3{display:flex;align-items:center;gap:12px;margin:22px 0 10px;font-size:19px}#food h3:first-child{margin-top:0}
 #food h3 small{font-size:15px;font-weight:600;color:var(--soft)}#food h3 button{margin-left:auto;min-height:38px;padding:0 16px;font-size:15px}
-#food .all{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+#food .all{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 #food .all.meals{grid-template-columns:repeat(3,1fr)}
 #food article{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:3px;padding:0 0 12px;border-radius:16px;
   background:linear-gradient(#123f4d,#072631)}
@@ -390,20 +390,22 @@ css.textContent=`#food{position:fixed;inset:0;z-index:7;background:#03202c99;dis
   color:var(--ink);background:#04202ad9}
 #food .foot{display:flex;gap:6px;margin-top:auto!important;padding-top:8px}
 #food .foot button{flex:1 1 0;min-height:38px;padding:0 4px;font-size:15px}
-#food .num{display:grid;grid-template-columns:44px 1fr 44px;gap:6px;margin-top:8px!important}
-#food .num button{min-height:42px;padding:0;font-size:24px;line-height:1}
+#food .num{display:grid;grid-template-columns:36px 1fr 36px 46px;gap:5px;margin-top:8px!important}#food .meals .num{grid-template-columns:44px 1fr 44px 54px;gap:6px}
+#food .num button{min-height:42px;padding:0;font-size:24px;line-height:1}#food .num .most{font-size:15px}
 #food .num input{width:100%;min-width:0;height:42px;border:0;border-radius:10px;text-align:center;font:700 21px/1 Saira,sans-serif;color:var(--ink);
   background:var(--well);box-shadow:inset 0 1px 4px #000c}
 #food .bar{position:absolute;left:0;bottom:0;height:6px;width:100%;background:#ffb14d;transform-origin:0 0}
 #food .tail{margin:16px 0 0}
 /* the same food as a slim row, in a kitchen: what there is at a glance, without pushing the cooking down */
 #food .all.slim{grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:8px}
-#food .all.slim.two{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}#food .slim button{white-space:nowrap}
-#food .slim article{display:grid;grid-template-columns:58px auto 1fr auto;align-items:center;gap:0 10px;min-height:54px;padding:0 8px 0 0;border-radius:12px}
+#food .all.slim.two{grid-template-columns:repeat(auto-fill,minmax(400px,1fr))}#food .slim button{white-space:nowrap}
+#food .slim article{display:grid;grid-template-columns:58px auto minmax(0,1fr) auto;align-items:center;gap:0 10px;min-height:54px;padding:0 8px 0 0;border-radius:12px}
 #food .slim article>*{margin:0}#food .slim .scene{height:54px;margin:0}
 #food .slim em{position:static;min-width:26px;padding:0;background:none;text-align:left;font-size:24px}
 #food .slim h4{font-size:16px;min-width:0}#food .slim h4 small{display:block;white-space:nowrap;font-size:13px;font-weight:600;color:var(--soft)}
 #food .slim .none em{opacity:.5}#food .slim .foot{margin:0!important;padding:0;gap:5px}#food .slim .foot button{flex:0 0 auto;min-height:36px;padding:0 9px;font-size:14px}
+#food .slim .num{grid-template-columns:30px 40px 30px 36px;gap:4px;margin:0!important}#food .slim .num button{padding:0;font-size:20px}#food .slim .num .most{font-size:14px}
+#food .slim .num input{height:36px;font-size:18px}#food .slim .foot>.go{min-width:52px}
 @media(max-width:700px){#food{padding:6px}#food .all{grid-template-columns:repeat(2,1fr);gap:8px}#food .all.meals{grid-template-columns:1fr}
   #food .meals article{display:grid;grid-template-columns:112px 1fr;column-gap:0;padding:0}#food .meals .foot{margin-bottom:10px!important}
   #food .meals .scene{grid-row:1/6;height:100%;margin:0}#food .meals h4{margin-top:10px!important}}`;
@@ -458,40 +460,47 @@ function water1(){
   a.append(f);
   return a
 }
-function meal(k,on){
-  const r=RULES[k],n=able(k),busy=pan&&pan.k==k,most=n,a=card(k),dry=r.cold&&!flows(at);
-  const off=!on&&!r.cold||dry||most<1||pan&&!busy,v=many[k]=clamp(many[k]||1,1,Math.max(1,most));
-  a.className=n?GUIDE.wants('cook')&&!r.cold?'want':'':'none';
-  a.append(el('p','',busy?`${r.cold?'Pressing':'Cooking'}, ${pan.n} to go`:pan&&n?'The stove is busy':dry&&n?'Needs water from the tap':play?needs(r):plenty(r)));
-  const row=el('div','num'),i=el('input'),go=el('button','go');
+/* How many: a number you type, one less, one more, or all of them, and the button that does it. The same for cooking, putting in and taking out
+   (Tyler, Jan 1 2027). `id` keeps the number apart for each of those, `label` is what the button says, `f` does it */
+function amount(id,k,most,off,label,f){
+  const row=el('div','num'),i=el('input'),go=el('button','go'),top=Math.max(1,most);
   const set=x=>{
-    many[k]=clamp(Math.floor(+x)||1,1,Math.max(1,most));
-    go.textContent=`${r.how} ${many[k]}${busy?' more':''}`;
-    less.disabled=off||many[k]<2;
-    more.disabled=off||many[k]>=most
+    const n=many[id]=clamp(Math.floor(+x)||1,1,top);
+    go.textContent=label(n);
+    less.disabled=off||n<2;
+    more.disabled=all.disabled=off||n>=top
   };
-  const by=(t,d,l)=>{
+  const by=(t,l,n)=>{
     const b=el('button','',t);
     b.setAttribute('aria-label',l);
-    b.onclick=()=>{set(many[k]+d);i.value=many[k]};
+    b.onclick=()=>{set(n());i.value=many[id]};
     return b
   };
-  const less=by('\u2212',-1,'One less'),more=by('+',1,'One more');
+  const less=by('\u2212','One less',()=>many[id]-1),more=by('+','One more',()=>many[id]+1),all=by('All','As many as you can',()=>top);
+  all.className='most';
   i.type='text';
   i.inputMode='numeric';
   i.maxLength=3;
-  i.value=v;
   i.disabled=off;
-  i.dataset.k=k;
+  i.dataset.k=id;
   i.setAttribute('aria-label',`How many: ${KINDS[k].n}`);
   i.onfocus=()=>i.select();
   i.oninput=()=>{i.value=i.value.replace(/\D/g,'');set(i.value)};
-  i.onblur=()=>{i.value=many[k]};
+  i.onblur=()=>{i.value=many[id]};
   i.onkeydown=e=>{if(e.key=='Enter'&&!off)go.click()};
   go.disabled=off;
-  go.onclick=()=>{const c=many[k];many[k]=1;cook(k,c);done()};
-  row.append(less,i,more);
-  set(v);
+  go.onclick=()=>{const n=many[id];many[id]=1;f(n);done()};
+  row.append(less,i,more,all);
+  set(many[id]||1);
+  i.value=many[id];
+  return[row,go]
+}
+function meal(k,on){
+  const r=RULES[k],n=able(k),busy=pan&&pan.k==k,most=n,a=card(k),dry=r.cold&&!flows(at);
+  const off=!on&&!r.cold||dry||most<1||pan&&!busy;
+  a.className=n?GUIDE.wants('cook')&&!r.cold?'want':'':'none';
+  a.append(el('p','',busy?`${r.cold?'Pressing':'Cooking'}, ${pan.n} to go`:pan&&n?'The stove is busy':dry&&n?'Needs water from the tap':play?needs(r):plenty(r)));
+  const[row,go]=amount(k,k,most,off,n=>`${r.how} ${n}${busy?' more':''}`,n=>cook(k,n));
   const f=el('div','foot');
   f.append(go);
   a.append(row,f);
@@ -499,20 +508,24 @@ function meal(k,on){
   if(busy){bar=el('i','bar');a.append(bar)}
   return a
 }
-function stored(k,few){ // few: without 'All', where there is little room
-  const no=bag[k]>=MAX||!fits(k),a=card(k,store[k],()=>take(k,1),no),f=el('div','foot');
-  button(f,'Take',()=>take(k,1),'',no);
-  if(store[k]>1&&!few)button(f,'All',()=>take(k,MAX),'',no);
+// the number and its button on a card, in one line where the card is a slim row. One of something needs no number
+function moved(a,f,slim,most,[row,go]){
+  if(most>1)slim?f.append(row):a.append(row);
+  f.append(go)
+}
+function stored(k,slim){
+  const no=bag[k]>=MAX||!fits(k),most=Math.min(store[k],MAX-bag[k]),a=card(k,store[k],()=>take(k,1),no),f=el('div','foot');
   if(!RULES[k].raw&&!bag[k])button(f,'Eat',()=>eat(k),'',!wants(k));
+  moved(a,f,slim,most,amount('take-'+k,k,most,no,n=>most>1&&!slim?'Take '+n:'Take',n=>take(k,n)));
   a.append(f);
   return a
 }
 // can food go in here? With the survival rules not in a kitchen, and a fridge needs its power
 const open1=()=>!G.craft||G.dev||keeps(at)&&cold(at);
-function mine(k){
-  const a=card(k,bag[k],()=>stow(k,1),!open1()),f=el('div','foot');
+function mine(k,slim){
+  const in1=open1(),a=card(k,bag[k],in1&&(()=>stow(k,1))),f=el('div','foot'),n=bag[k];
   if(!RULES[k].raw)button(f,'Eat',()=>eat(k),'',!wants(k));
-  if(open1()||!cooks(at))button(f,'Put in',()=>stow(k),'',!open1());
+  if(in1)moved(a,f,slim,n,amount('put-'+k,k,n,false,v=>n>1&&!slim?'Put in '+v:'Put in',v=>stow(k,v)));
   a.append(f);
   return a
 }
@@ -558,7 +571,7 @@ function draw(){
       if(done1.length>1)button(t,'Take everything',()=>{for(const k of done1)collect(k)},'go')
     }
     group('In stock','',IDS.filter(k=>store[k]||bag[k]).map(stocked),
-      `No food yet. ${shelf?'What you grow and pick can go in here.':larder()?'Put food in at your fridge.':noShelf()+'.'}`)[1].classList.add('slim');
+      `No food yet. ${shelf?'What you grow and pick can go in here.':larder()?'Put food in at your fridge.':noShelf()+'.'}`)[1].classList.add('slim','two');
     const M=meals(),hot=M.filter(k=>!RULES[k].cold),cold=M.filter(k=>RULES[k].cold);
     group('Cook',on?'':'Needs power',hot.map(k=>meal(k,on)))[1].classList.add('meals');
     if(play)group('Drinks','',[...(taps(at)?[water1()]:[]),...cold.map(k=>meal(k,on))])[1].classList.add('meals','cool')
@@ -567,13 +580,14 @@ function draw(){
   if(!kitchen)group(G.craft&&ITEMS[at.t].fridge?'In your fridge':'In your stores',shelf?`${coarse?'Tap':'Click'} a picture to take one`:keeps(at)?'No power, so nothing can go in':
     larder()?'Put food in at your fridge':noShelf(),IDS.filter(k=>store[k]).map(k=>stored(k)),
     shelf?'Nothing here yet. What you grow and pick can go in here, and your people eat from it.':'No food stored yet.');
-  const[t,own]=group('In your backpack',`${INV.used()} of ${INV.N} slots`,IDS.filter(k=>bag[k]).map(k=>kitchen?slim(mine(k)):mine(k)),'You carry no food.');
+  // a kitchen only cooks: nothing to press there, but it says where food goes (Tyler, Jan 1 2027)
+  const[t,own]=group('In your backpack',`${INV.used()} of ${INV.N} slots`+(shelf||!carried()?'':larder()?'. To keep food, put it in your fridge':'. '+noShelf()),IDS.filter(k=>bag[k]).map(k=>kitchen?slim(mine(k,true)):mine(k)),'You carry no food.');
   if(kitchen)own.classList.add('slim',...(shelf?['two']:[])); // two buttons need more room
   if(carried()&&shelf)button(t,'Put everything in',()=>{for(const k of IDS)put(k);SOUND.store()},'go');
   const y=body.scrollTop;
   body.replaceChildren(...L);
   body.scrollTop=y;
-  if(typing){const i=body.querySelector(`input[data-k=${typing}]`);if(i&&!i.disabled)i.focus()}
+  if(typing){const i=body.querySelector(`input[data-k="${typing}"]`);if(i&&!i.disabled)i.focus()}
 }
 function toggle(v,q){
   if(v==!win.hidden)return;
