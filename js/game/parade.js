@@ -18,7 +18,7 @@ const SHARED=['turtle','manta','dolphin','octopus']; // when one of these can't 
 const FIRST=['sword','dolphin','grouper','whale','stingray','sword','manatee','turtle']; // a film starts with the favorites
 const CALM=3.6; // metres a second
 const COLORS=[0,5,1,2,4,9,7,6,8,3,10]; // the schools that pass close by, the brightest first
-const SMALL=['tang','trigger','emperor','idol','parrot','tusk','gramma','puffer','lionfish','seahorse','dragon','mandarin'],TOURS=4; // who strolls in front, and how many groups at once
+const SMALL=['tang','trigger','emperor','idol','parrot','tusk','gramma','puffer','lionfish','mandarin'],TOURS=4; // who strolls in front, and how many groups at once; no seahorses or leafy sea dragons (Tyler: "humongous green sea horses")
 // near and far: how many metres in front of the camera it crosses. pace: outside the picture, and in the middle of it. long: half its length
 const HOW={
   sword:{near:7,far:11,pace:[6,2.3],long:2.6,times:2},
