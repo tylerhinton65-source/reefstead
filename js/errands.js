@@ -198,7 +198,8 @@ function rooms(k){
     k.cy(.1,.1,.014,0,1.76,0,'#f0c763',.12,32,0,0,PI/2)
   });
   // what you leave with: a plant that is not real, and a bin of dreams
-  plantPot(k,-4.45,.3,1.35);plantPot(k,4.45,.3,1.35);plantPot(k,1.95,6.65,1.2);plantPot(k,-1.95,6.65,1.2);
+  // (clear of the wall: the leaves reach .84 out, .75 for the small ones)
+  plantPot(k,-X+.92,.3,1.35);plantPot(k,X-.92,.3,1.35);plantPot(k,1.95,FRONT-.85,1.2);plantPot(k,-1.95,FRONT-.85,1.2);
   k.fine(()=>{
     // the pen, on its chain
     k.st([-.42,H+.02,TILL+.24],[-.52,H+.16,TILL+.19],.007,'#1c2b3a',8);
@@ -243,7 +244,8 @@ function ceiling(k){
   })
 }
 const parts={cash:{at:[0,H,TILL-.45],mk:cash}};
-const DEBT=38947216500000;
+// where it will be in the middle of March 2027: 40.9 trillion on Dec 29 2026, growing 6.9 billion a day
+const DEBT=41429718300000;
 // the news. It is drawn again a few times a second, because the number doesn't stop
 function news(x,W,H2,t=0){
   sky(x,W,H2,'#16324e','#0a1826');
@@ -251,7 +253,7 @@ function news(x,W,H2,t=0){
   text(x,'BREAKING, AGAIN',W*.04,H2*.107,H2*.085,'#fff',700,'left',W*.55);
   text(x,'CHANNEL 9',W*.96,H2*.107,H2*.07,'#ffd9d4',600,'right',W*.3);
   text(x,'NATIONAL DEBT',W/2,H2*.29,H2*.1,'#cfe0ea',600);
-  const n=DEBT+Math.floor(t*83197.3)*7;
+  const n=DEBT+Math.floor(t*11411.3)*7;
   text(x,'$'+n.toLocaleString('en-US'),W/2,H2*.475,H2*.15,'#ff6a55',700);
   // and it goes up
   x.strokeStyle='#ff6a55';x.lineWidth=H2*.018;x.lineJoin='round';x.beginPath();

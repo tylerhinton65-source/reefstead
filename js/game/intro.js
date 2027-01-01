@@ -633,7 +633,7 @@ function*drive(){
   close(.12); // nothing at the wheel is closer, and houses far off stay calm
   m.pierropes.visible=false;
   $('ofCard').textContent='';
-  DRIVE.start(air,places.pier);
+  DRIVE.start(air,places.pier,sea);
   Object.assign(me,{yaw:DRIVE.at.h+PI,pit:-.17,jx:0,jy:0});
   go.motor=1;
   go.there=0;
@@ -1109,6 +1109,7 @@ function step(dt){
     }
     air.updateWorldMatrix(true,false);
     sea.un.uBoat.value.copy(air.matrixWorld).invert();
+    BOAT.fly(air,clock);
     perch(dt)
   }
   if(go.motor&&(go.putt=(go.putt||0)-dt)<0){go.putt=.16;SOUND.play('putt')}
