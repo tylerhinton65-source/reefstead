@@ -47,12 +47,12 @@ function model(kind,hi){
   }else{
     // rock with the ore breaking out of it
     ORE[kind](k,hi);
-    const c={iron:'#8a5a48',glass:'#3a2c30'}[kind]||'#7c8a86';
+    const c={iron:'#7a5046',glass:'#3a2c30'}[kind]||'#7c8a86';
     k.add(CLIFFS.hew(hi?3:1,kind.length*7,[.95,.5,.8]),c,0,k.m(-.12,.02,-.1,0,.6),CLIFFS.ROCK);
-    // up close, broken pieces and bright nuggets all over it
-    if(hi&&kind=='iron')for(let i=0;i<26;i++){
-      const a=i*2.4,r=.2+.6*Math.sqrt(i/26),s=.05+hash(i,3)*.1;
-      k.add(CLIFFS.hew(1,i,[s*1.3,s,s]),i%3?'#7d4a38':'#f08a4a',i%3?0:.06,k.m(S(a)*r,.72-r*r*.75+hash(i,5)*.08,C(a)*r,i,i*2),13)
+    // up close, broken pieces round its foot
+    if(hi&&kind=='iron')for(let i=0;i<12;i++){
+      const a=i*2.4,r=.72+.22*hash(i,8),s=.05+hash(i,3)*.06;
+      k.add(CLIFFS.hew(1,i,[s*1.3,s,s]),i%3?'#7d4a38':'#a9afba',0,k.m(S(a)*r,.06,C(a)*r,i,i*2),i%3?CLIFFS.ROCK:13)
     }
     k.add(CLIFFS.hew(hi?2:1,kind.length*5,[.5,.4,.45]),c,0,k.m(.5,0,-.45,0,2),CLIFFS.ROCK)
   }

@@ -2,7 +2,7 @@
    ARMS.mk(k,{suit,trim,glove}) adds both arms to the scooter's Kit, in the scooter's own space (+z is forward).
    side: 1 or -1 makes just one arm. open:true makes a flat, swimming hand instead of a fist around a bar.
    part: 'hand' or 'sleeve' makes only that, for an arm with a wrist that bends (at ARMS.WRIST).
-   'trim' makes what sits on a sleeve: cuff, buckle, wrist computer (only that with bare:1). LINE is the middle of the arm, wrist first.
+   'trim' makes what sits on a sleeve: cuff, buckle, wrist computer (only that with bare:1, no cuff with cuffed:1). LINE is the middle of the arm, wrist first.
    ARMS.fingers(g) takes the shape of an open left hand and gives back a function that curls its fingers.
    The gloves are sculpted as one smooth shape around the scooter's grips, so fingers really close on them. */
 const ARMS=(()=>{
@@ -50,7 +50,7 @@ function mk(k,o={}){[F,TH]=o.open?FLAT:FIST;const suit=o.suit||'#2b4650',trim=o.
     // cuff, strap and buckle where glove meets sleeve. out: how much thicker the arm is than the one here
     const out=o.out||0;
     const at=(t,f)=>{cv.getPointAt(t,pt);const tg=cv.getTangentAt(t),qn=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),tg);f(new T.Matrix4().compose(pt,qn,new T.Vector3(1,1,1)))};
-    if(!o.bare)at(.012,M=>{k.add(new T.TorusGeometry(.0325,.0052,12,44),'#10181b',0,M);k.add(new T.CylinderGeometry(.0362,.0372,.021,44,1,true).rotateX(PI/2),glove,0,M.clone().multiply(k.m(0,0,.012)),0);k.add(new T.TorusGeometry(.0368,.0022,8,44),trim,0,M.clone().multiply(k.m(0,0,.0225)))});
+    if(!o.bare&&!o.cuffed)at(.012,M=>{k.add(new T.TorusGeometry(.0325,.0052,12,44),'#10181b',0,M);k.add(new T.CylinderGeometry(.0362,.0372,.021,44,1,true).rotateX(PI/2),glove,0,M.clone().multiply(k.m(0,0,.012)),0);k.add(new T.TorusGeometry(.0368,.0022,8,44),trim,0,M.clone().multiply(k.m(0,0,.0225)))});
     if(!o.bare)at(.075,M=>{k.add(new T.BoxGeometry(.017,.005,.019),'#aebfc4',0,M.clone().multiply(new T.Matrix4().makeRotationZ(s*.9)).multiply(k.m(0,.0405+out*.5,0)),2)});
     if(s<0){ // wrist computer: depth, air and heading at a glance
       at(.158,M=>{const Q=M.clone().multiply(new T.Matrix4().makeRotationZ(.28));const at2=(x,y,z)=>Q.clone().multiply(k.m(x,y+out,z));k.add(new T.CylinderGeometry(.031,.034,.013,40),'#1b262b',0,at2(0,.0455,0));k.add(new T.TorusGeometry(.0295,.0032,10,48).rotateX(PI/2),'#aebfc4',0,at2(0,.052,0),2);k.add(new T.CylinderGeometry(.0275,.0275,.002,40),'#04262c',0,at2(0,.052,0));
