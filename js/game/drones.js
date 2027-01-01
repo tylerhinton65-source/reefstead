@@ -222,7 +222,7 @@ function fly(dt,t){
       const l=vb.length()||.01;
       if(l<3)c.p.addScaledVector(vb,(3-l)/l*Math.min(1,dt*4))
     }
-    if(down&&Math.abs(c.p.y-to.y)<.5&&(c.wait-=dt)<=0&&(c.full||home.q.length<TUNE.line)){
+    if(down&&Math.abs(c.p.y-to.y)<.5&&(c.wait-=dt)<=0&&(c.full||home.q.length<TUNE.line&&!STORES.full(MINES.kind(m)))){
       if(c.full){
         m.box.left=1;
         m.box.k=MINES.kind(m);

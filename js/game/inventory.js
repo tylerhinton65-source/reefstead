@@ -361,7 +361,7 @@ function pack(home){
 }
 function stores(home){
   const L=mk('div','cells'),F=FOOD.IDS.filter(k=>FOOD.store[k]),M=BASES.stores();
-  for(const q of M)L.append(cell({k:'m_'+q.k,gem:q.c,n:q.v,name:q.n,txt:'For building and making things. It is used from here by itself.'}));
+  for(const q of M)L.append(cell({k:'m_'+q.k,gem:q.c,n:q.v,name:q.n,txt:'For building and making things. It is used from here by itself.'+(G.dev?'':q.full?` It is full: your stores hold ${STORES.cap()} of each. A warehouse makes room for more.`:` There is room for ${STORES.cap()} of each.`)}));
   // all kinds of seeds are one thing here: a click shows them (planter.js)
   const see=()=>{toggle(false);setTimeout(()=>PLANTER.open(null))};
   if(SEEDS.on)L.append(cell({k:'m_seeds',pic:thumb.pouch||(thumb.pouch=partThumb('pouch')),n:SEEDS.total(),name:'Seeds',acts:[['See your seeds',see]],

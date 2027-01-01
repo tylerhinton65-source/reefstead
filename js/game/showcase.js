@@ -138,7 +138,8 @@ function build(skip,C=HOME){
   // the trains: one station in the city and one in the north
   const S=base.m.filter(m=>m.t=='stop').map(m=>m.b);
   if(S[1])addL(S[0],S[1]);
-  if(C.more)C.more()
+  if(C.more)C.more();
+  POWER.keep()
 }
 const blockedAt=(x,z)=>base.m.some(m=>squares(m).some(([i,k])=>Math.hypot(i*CE-x,k*CE-z)<7));
 function view(C=HOME){
@@ -201,6 +202,7 @@ function help(C){
   const n=base.it.length+city.b.length,free=(L,x,z,r)=>!L.some(q=>Math.hypot(q.x-x,q.z-z)<r);
   for(const[x,z]of C.TURBINES)if(!blockedAt(x,z)&&free(city.b,x,z,6)&&free(base.it.filter(q=>q.out),x,z,3))addB('turbine',x,z,0,0,false);
   for(const q of C.SAND)if(MACHINES.includes(q[0])&&free(base.it.filter(o=>o.out),q[1],q[2],1.5)&&free(city.b,q[1],q[2],4))put(...q);
+  POWER.keep();
   return base.it.length+city.b.length>n
 }
 function offer(s){
