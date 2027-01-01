@@ -413,25 +413,27 @@ function octoStep(dt,t){
     octo.red=mix(octo.red,far<6?.35:octo.calm?.7:1,Math.min(1,dt*2))
   }else{
     // now and then it swims to a new place by itself, which gives it away: sitting still it is easy to pass by
-    if(diver&&d>7&&d<34&&(octo.stroll-=dt)<0){
+    const q=SHOTS.on&&octo.cue; // a film shot says how it behaves: {yaw, red, quick}, and octo.sand its colour at rest (squidshot.js)
+    if(!q&&diver&&d>7&&d<34&&(octo.stroll-=dt)<0){
       octo.stroll=18+R()*22;
       flee(c,true);
       return
     }
-    const wary=diver?ss(12,4,d):0;
-    if(diver&&d<2.7||diver&&d<4.5&&D.v.length()>4){flee(c);return}
+    const wary=diver&&!q?ss(12,4,d):0;
+    if(!q&&diver&&(d<2.7||d<4.5&&D.v.length()>4)){flee(c);return}
     // now and then it creeps a little way on, and it keeps an eye on you
     let want=octo.yaw;
-    if((octo.rest-=dt)<0){
+    if(!q&&(octo.rest-=dt)<0){
       if(octo.rest<-5||wary>.2)octo.rest=9+R()*16;
       const x=p.x+Math.sin(octo.yaw)*dt*.22,z=p.z+Math.cos(octo.yaw)*dt*.22;
       if(AROUND.top(x,z,.3)-H(x,z)<.4&&!grassy(x+Math.sin(octo.yaw)*1.3,z+Math.cos(octo.yaw)*1.3)&&!domes.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+1)){p.x=x;p.z=z}else want+=2
     }
-    if(d<9&&diver)want=Math.atan2(c.x-p.x,c.z-p.z);
+    if(q)want=q.yaw;
+    else if(d<9&&diver)want=Math.atan2(c.x-p.x,c.z-p.z);
     octo.yaw+=clamp(angle(want-octo.yaw),-1,1)*Math.min(1,dt*1.4);
     p.y=mix(p.y,sandAt(p.x,p.z)+.2+.03*Math.sin(t*1.1)+wary*.08,Math.min(1,dt*4));
     qa.setFromEuler(eu.set(-.62+.06*Math.sin(t*.7)+wary*.25,octo.yaw,.06*Math.sin(t*.43),'YXZ'));
-    octo.red=mix(octo.red,.14+wary*.5,Math.min(1,dt*2.5))
+    octo.red=mix(octo.red,q?q.red:.14+wary*.5,Math.min(1,dt*(q?q.quick:2.5)))
   }
   body.visible=limbs.visible=d<SHOWN*1.6&&seen(p,2.2);
   octo.q.slerp(qa,Math.min(1,dt*(octo.state=='jet'?6:3)));
@@ -447,7 +449,7 @@ function octoStep(dt,t){
   body.position.copy(p);
   limbs.position.copy(p);
   // blotches of colour run over it when it is upset
-  skin.color.copy(CALM).lerp(RED,octo.red).lerp(PALER,.25*octo.red*Math.max(0,Math.sin(t*7)));
+  skin.color.copy(SHOTS.on&&octo.sand||CALM).lerp(RED,octo.red).lerp(PALER,.25*octo.red*Math.max(0,Math.sin(t*7)));
   // sitting further off, every second frame is enough
   if(body.visible&&(d<14||octo.state=='jet'||octo.turn&1))flesh(level<3&&d<(level?7:13))
 }
@@ -582,6 +584,12 @@ octo.near=(m=5)=>{
   octo.gone=false;
   octo.stay=turn();
   seat(...ahead(m))
+};
+octo.flee=flee;
+octo.seat=(x,z)=>{
+  octo.gone=false;
+  octo.stay=turn();
+  seat(x,z)
 };
 lion.near=(m=3)=>{
   const[x,z]=ahead(m);

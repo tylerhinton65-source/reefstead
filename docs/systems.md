@@ -414,12 +414,13 @@ P in the film camera opens a list of 27 places. "Take them all" sets up each one
 - When a place changes a lot, take its picture again. New landmarks and rooms should get one here.
 
 ### Upright clips for social media (`js/game/clips.js`, `CLIPS`; `css/clips.css`)
-R in the film camera opens seven batches, 105 short shots for TikTok, Shorts and Reels. R again (or Enter) films the next batch that isn't filmed yet, a number one of them, 9 all of them, and Escape goes back. Each place is filmed once it has loaded. F8 stops, and keeps what is done. Which batches are filmed is remembered on that computer (`reefstead-clips`).
+R in the film camera opens eight batches, 106 short shots for TikTok, Shorts and Reels. R again (or Enter) films the next batch that isn't filmed yet, a number one of them, 9 all of them, and Escape goes back. Each place is filmed once it has loaded. F8 stops, and keeps what is done. Which batches are filmed is remembered on that computer (`reefstead-clips`).
 - 1080 x 1920, 60 a second, 20 megabits. A batch is one file, or parts of up to 330 MB (`MOST`), saved as soon as each is full. No sound and no words. Every shot is a chapter named by its id, so the cutting tool finds it. Keep an id once something has been filmed with it.
 - It runs on `SHOTS.film`, like the Steam pictures: your own game is put aside and comes back, and no save is written. A shot that breaks is taken out of the file and filmed once more at the end; if it breaks again it is skipped and named.
 - Every shot sends the big animals away after `set()`, so one that wants them calls them in `each(0)` (`bigfish`).
 - A new clip is one `add(id, name, {...})`, explained at the top of the file. `film(id, name, shot, {...})` uses a shot for the promo video, upright: it goes by the shot's name, so rename both together.
 - Words go on later, between 120 and 960 across and 260 and 1260 down. Everything else can be under an app's buttons, so keep what matters in the middle.
+- **The squid** (`js/game/squidshot.js`; Tyler, Jan 1 2027) is one shot used twice: 0 films it wide with the trailer's new shots, batch 8 films it upright. It hides in the sand, the camera comes up to its gold eye, it flares red and swims off, suckers first. `SHY.octo.cue` holds it still and sets its colour, only while `SHOTS.on`. It finds its own place: open sand before a coral garden, with nothing drawn in the way (`blocked`).
 - Never in a clip (Tyler): the lake under the Lantern Cave, its waterfall and camp, and Noodle.
 
 ### The night check (`js/game/night.js`, `NIGHT`)
