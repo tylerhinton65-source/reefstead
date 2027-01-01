@@ -10,7 +10,8 @@ const TUNE={
   floor:.2,
   food:1800,        // seconds a full stomach lasts
   water:1200,       // seconds a full drink lasts
-  low:.25,          // first warning
+  low:.3,           // first warning (Tyler, Dec 31 2026: "lets have PAM warn you at 30%"), and the next one only after it was over `well`
+  well:.45,
   slow:300,         // seconds at empty when you only swim slower
   last:120,         // seconds after that before you black out
   swim:.75,         // swimming speed while a bar is empty
@@ -136,7 +137,7 @@ const home=()=>D.in||D.dry;
 const cosy=()=>D.dry&&POWER.roomOn(D.p);
 function fill(k,v){
   S[k]=clamp(S[k]+v,0,1);
-  if(S[k]>0){S.e[k]=0;S.lvl[k]=S[k]<TUNE.low?1:0}
+  if(S[k]>0){S.e[k]=0;S.lvl[k]=S[k]<TUNE.well?Math.min(1,S.lvl[k]):0}
 }
 const drink=()=>fill('water',1);
 // the action button on things in your base
