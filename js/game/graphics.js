@@ -366,6 +366,7 @@ const KINDS={
   shells:[0,8],
   fish:[0,5,11,12,24],
   beast:[0,5,24],                                                     // crabs, whales, sharks
+  octo:[0,21,24],                                                     // the octopus (shy.js)
   shelled:[0,5,22,23,24],                                             // turtles and slow swimmers with a shell
   stone:[0,5],                                                        // Atlantis, drawn in game/atlantis.js
   paint:[0,5,21]                                                      // people, whose suits and faces are drawn in folk.js
@@ -375,6 +376,7 @@ function kindsOf(m,o){
   if(o.kinds)return o.kinds;
   if(o.carpet)return o.fern?'fern':o.inv?'shells':'grass';
   if(o.swim)return'fish';
+  if(o.octo)return'octo';
   if(o.crab||o.whale||o.eel||o.wave||o.flap)return'beast';
   if(o.fade)return'kelp';
   if(o.sway||m.side==T.DoubleSide)return'plant';
@@ -398,6 +400,36 @@ const LEAVES=`
 /* The plates of a turtle's shell, painted for every dot, so they are sharp from any distance: golden flames that fan out from the back
    of each plate, faint growth rings, and a pale seam between two plates. The plates lie where turtle() in creatures.js shapes them.
    Only the effect for animals with a shell gets this */
+// The skin of the octopus: blotches over a net of small cells, warts, freckles, and pale suckers. vO is where a dot is on the
+// animal lying flat (the corners' ro), vU.x how much it is the underside (past 1: inside a sucker), vU.y how warty it is
+const OCTO=[`
+vec2 skinCells(vec3 p){vec3 b=floor(p-.5);vec2 f=vec2(9.);
+  for(int n=0;n<8;n++){vec3 i=b+vec3(float(n&1),float((n>>1)&1),float(n>>2)),q=fract(i*vec3(.1031,.103,.0973));q+=dot(q,q.yxz+33.33);q=fract((q.xxy+q.yxx)*q.zyx);
+    float d=length(i+.5+(q-.5)*.75-p);f=d<f.x?vec2(d,f.x):vec2(f.x,min(f.y,d));}
+  return f;}
+`,`{
+  float px=max(dotO.x,max(dotO.y,dotO.z)),up=1.-min(vU.x,1.),n1=1.-smoothstep(.006,.022,px),n2=1.-smoothstep(.0015,.005,px);
+  float m=.66*v3(vO*6.5+3.)+.34*v3(vO*17.)+.05*sin(uT*.55+vO.z*7.+vO.x*5.),dk=smoothstep(.47,.6,m),lt=smoothstep(.42,.3,m);
+  vec2 w=skinCells(vO*30.+.5*v3(vO*25.)),s=skinCells(vO*95.);
+  vec3 b=c;
+  c*=mix(vec3(.98,.95,.92),vec3(.44,.29,.25),dk*.9);
+  c=mix(c,b*1.3+.005,lt*.7);
+  c*=mix(1.,mix(.6,1.06,smoothstep(.0,.26,w.y-w.x)),n1*(.8-.4*lt));
+  c=mix(c,b*1.6+.01,smoothstep(.34,.16,w.x)*step(.62,v3(floor(vO*30.)*.7))*n1*.6);
+  c*=1.-.4*smoothstep(.34,.2,s.x)*n2;
+  vec3 pale=(b*.5+vec3(.72,.5,.37))*(.88+.2*v3(vO*30.));
+  if(vU.x>1.01)pale*=mix(vec3(1.),vec3(.5,.3,.28),min(1.,(vU.x-1.)/1.5));
+  c=mix(pale,c,up);}
+`,`{float a=vU.y*(1.-smoothstep(.004,.014,max(dotO.x,max(dotO.y,dotO.z))));if(a<.01)return .0012*v3(o*60.);
+  float d=skinCells(o*30.+.5*v3(o*25.)).x;return .0012*v3(o*60.)+a*(.008*smoothstep(.55,.0,d)+.011*v3(o*13.));}`,
+// the eye: gold with fine rays, and a slit that always lies level
+`if(!kd(24.))diffuseColor.rgb=vColor;
+ if(kd(21.)){vec2 e=vU*2.-1.;float r=length(e),q=atan(e.y,e.x),w=fwidth(e.x)+.004;
+  vec2 k=abs(e)-vec2(.36,.02);float sl=length(max(k,0.))+min(max(k.x,k.y),0.)-.1;
+  vec3 g=mix(vec3(.9,.5,.08),vec3(.4,.15,.02),smoothstep(.25,.78,r))*(.72+.5*v3(vec3(cos(q)*9.,sin(q)*9.,r*2.5)))+vec3(.45,.27,.04)*smoothstep(.12,.02,sl);
+  g=mix(g,vec3(.05,.03,.025),smoothstep(.7,.84,r));
+  diffuseColor.rgb=mix(vec3(.006,.006,.01),g,smoothstep(-w,w,sl))+vec3(.9)*smoothstep(.1,.05,length(e-vec2(.24,.34)));}
+`];
 const CARAPACE=`{
     float r=pow(vU.y,.85),b=9.,b2=9.,id=0.,e;vec2 s=vec2(0.),k;
     for(int i=0;i<13;i++){
@@ -435,8 +467,8 @@ function wet(m,o={}){
   const key='wet'+JSON.stringify(sway?{...rest,sway:1}:rest);
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,{uClear:U.uClear,uMurk:U.uMurk,uBeam,uTop:U.uTop,uDeep:U.uDeep,uSurge:U.uSurge,uSway,uSwim,uLeaf:U.uLeaf,uH:o.far?U.uFarH:U.uH,uG:o.far?U.uFarG:U.uG,uWide:U.uWide,uThin:U.uThin,uFine:U.uFine,uTri:U.uTri,uC:U.uC,uT:U.uT,uSun:U.uSun,uGlow:wild?U.uWild:U.uGlow,uCab:U.uCab,uRoom:U.uRoom,uHome:U.uHome,uMoods:U.uMoods,uMoodA:U.uMoodA,uMoodB:U.uMoodB,uMoodH:U.uMoodH,uSubM:U.uSubM,uSubR:U.uSubR,uDay:U.uDay,uFade:U.uFade});
-    s.vertexShader=(o.sway||o.carpet?'uniform vec2 uSurge;\n':'')+(o.sway?'uniform float uSway;\n':'')+(leafy?'uniform float uLeaf;\n':'')+(o.swim?'attribute vec3 fi;\n':'')+(o.crab?CRAB[0]:'')+(o.whale?'attribute vec3 wv;uniform vec2 uSwim;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC,uThin;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-        vMk=vec3(mk.x,mk.y,floor(mk.z*50.+.5)/50.);vU=uv;vO=position;vNo=objectNormal;vec3 nq=objectNormal;float ph=position.x*.4;
+    s.vertexShader=(o.sway||o.carpet?'uniform vec2 uSurge;\n':'')+(o.sway?'uniform float uSway;\n':'')+(leafy?'uniform float uLeaf;\n':'')+(o.swim?'attribute vec3 fi;\n':'')+(o.octo?'attribute vec3 ro;\n':'')+(o.crab?CRAB[0]:'')+(o.whale?'attribute vec3 wv;uniform vec2 uSwim;\n':'')+(o.eel?'uniform vec3 uC;\n':'')+(o.carpet?'attribute vec4 ia;uniform sampler2D uH;uniform vec4 uG;uniform vec3 uC,uThin;uniform float uWide;\nfloat gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n':'')+VSH+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+        vMk=vec3(mk.x,mk.y,floor(mk.z*50.+.5)/50.);vU=uv;vO=${o.octo?'ro':'position'};vNo=objectNormal;vec3 nq=objectNormal;float ph=position.x*.4;
         #ifdef USE_INSTANCING
         ph=instanceMatrix[3][0]*.3+instanceMatrix[3][2]*.2;nq=mat3(instanceMatrix)*nq;${o.swim||o.crab||o.whale?'':'vO+=vec3(ph*9.);'}
         #endif
@@ -526,6 +558,11 @@ function wet(m,o={}){
     // leave out what this thing never shows
     let f=s.fragmentShader.replace(/\bkd\((\d+)\.\)/g,(t,k)=>list.includes(+k)?t:'false');
     if(kinds=='shelled')f=f.replace('c*=.78+.4*g;',CARAPACE+'c*=.86+.26*g;');
+    if(o.octo){
+      f=f.replace('float relief(',OCTO[0]+'float relief(').replace('c*=.88+.2*v3(vO*2.3)+.06*v3(vO*21.);',OCTO[1])
+        .replace('return .0035*v3(o*18.);',OCTO[2]).replace('dotU=fwidth(vU);','dotU=fwidth(vU);'+OCTO[3])
+        .replace('vec3(.5,.85,.9)*rm*rm*rm*.3*','(diffuseColor.rgb*1.1+.008)*rm*rm*.45*');
+    }
     if(!list.some(k=>ROOMY.includes(k)))f=f.replaceAll('shell()&&','false&&');
     if(!list.some(k=>BUMPY.includes(k)))f=f.replace('if(vMk.y>6.5&&vMk.y<28.5)','if(false)');
     s.fragmentShader=f

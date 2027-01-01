@@ -5,7 +5,8 @@
    SHY.step(dt,t) every frame. SHY.octo.near() and SHY.lion.near() bring one in front of you now. */
 const SHY=(()=>{
 const ARMS=8,NODES=14,LONG=1.75,SEG=LONG/NODES; // eight arms, each a chain of points
-const RINGS=coarse?20:64,ROUND=coarse?7:12,WR=coarse?6:8,WC=coarse?5:13; // how finely arms, and the skin between them, are drawn
+const RINGS=coarse?20:72,ROUND=coarse?7:16,WR=coarse?6:10,WC=coarse?5:13; // how finely arms, and the skin between them, are drawn
+const KR=coarse?6:12,KC=coarse?4:10,RIM=.17; // the skirt from the head down over the arms: rows, corners from arm to arm, how far out it reaches
 const CUP=coarse?2:4; // rings to a sucker
 const cupAt=i=>Math.sqrt(Math.abs(Math.sin((i+.5*(CUP==2))*PI/CUP))); // 0 between two suckers, 1 on one
 const BIGNESS=.74,SHOWN=45; // metres: further off the arms rest
@@ -39,16 +40,27 @@ function spot(near,far,perch,out){
 }
 
 /* ---- the octopus ---- */
-const skin=wet(std({envMapIntensity:.5})),body=new T.Mesh(CREATURES.octopus(!coarse).geo(),skin);
-const geo=new T.BufferGeometry,count=ARMS*(RINGS+1)*ROUND+ARMS*WR*WC*2;
+const skin=wet(std({envMapIntensity:.5}),{octo:1}),body=new T.Mesh(CREATURES.octopus(!coarse).geo(),skin);
+const geo=new T.BufferGeometry,skirt=ARMS*(RINGS+1)*ROUND+ARMS*WR*WC*2;
+const thick=s=>.115*Math.pow(1-s,.95)+.007;
+// The suckers: two rows under every arm, each a real cup. s: how far along the arm, r: its size, side: which row
+const CUPS=[],CN=9,CP=[[.72,-.35],[.98,.05],[1,.3],[.78,.4],[.5,.2]],CV=CP.length*CN+1;
+if(!coarse)for(let s=.1,n=0;s<.84;n++){
+  const size=thick(s)*.41*ss(.9,.66,s)+.0015;
+  CUPS.push({s,r:size,side:n%2?1:-1});
+  s+=size*1.08/LONG
+}
+const first=skirt+ARMS*KC*(KR+1),count=first+ARMS*CUPS.length*CV;
+let plain=0; // corners of triangles up to the suckers, which are left out further away
 const P=new Float32Array(count*3),N=new Float32Array(count*3);
 {
-  const col=new Float32Array(count*3),mk=new Float32Array(count*3),ix=[],c=new T.Color,dark=new T.Color('#8a7468'),light=new T.Color('#fff4e6'),cup=new T.Color('#ffffff');
+  // The pattern is painted dot by dot (OCTO in graphics.js). It is told here: how much of a corner is the pale underside, and how warty it is
+  const col=new Float32Array(count*3).fill(1),mk=new Float32Array(count*3),uv=new Float32Array(count*2),ix=[];
+  for(let n=0;n<count;n++)mk[n*3+1]=24;
   for(let j=0;j<ARMS;j++)for(let i=0;i<=RINGS;i++)for(let r=0;r<ROUND;r++){
-    const n=(j*(RINGS+1)+i)*ROUND+r,under=Math.sin(r/ROUND*2*PI),m=noise(i*.45+j*9,r*.9+j*5);
-    c.copy(dark).lerp(light,ss(.25,.75,m));
-    if(under>.4)c.lerp(cup,.25+.65*cupAt(i));
-    col.set([c.r,c.g,c.b],n*3);
+    const n=(j*(RINGS+1)+i)*ROUND+r,under=Math.sin(r/ROUND*2*PI);
+    uv[n*2]=ss(.35,.8,under);
+    uv[n*2+1]=.6*ss(.2,-.5,under)*(1-.7*i/RINGS);
     if(i<RINGS){
       const a=n,b=(j*(RINGS+1)+i)*ROUND+(r+1)%ROUND;
       ix.push(a,a+ROUND,b,b,a+ROUND,b+ROUND)
@@ -57,9 +69,24 @@ const P=new Float32Array(count*3),N=new Float32Array(count*3);
   const w0=ARMS*(RINGS+1)*ROUND;
   for(let j=0;j<ARMS;j++)for(let s=0;s<2;s++)for(let i=0;i<WR;i++)for(let r=0;r<WC;r++){
     const n=w0+((j*2+s)*WR+i)*WC+r;
-    c.copy(dark).lerp(light,s?.9:.75*ss(.25,.75,noise(i*.6+j*3,r*3.2/WC)));
-    col.set([c.r,c.g,c.b],n*3);
+    uv[n*2]=s?.9:0;
+    uv[n*2+1]=s?0:.25;
     if(i<WR-1&&r<WC-1)s?ix.push(n,n+1,n+WC,n+1,n+WC+1,n+WC):ix.push(n,n+WC,n+1,n+1,n+WC,n+WC+1)
+  }
+  for(let i=0;i<=KR;i++)for(let q=0;q<ARMS*KC;q++){
+    const n=skirt+i*ARMS*KC+q,e=skirt+i*ARMS*KC+(q+1)%(ARMS*KC),d=ARMS*KC;
+    uv[n*2+1]=.5;
+    if(i<KR)ix.push(n,n+d,e,e,n+d,e+d)
+  }
+  plain=ix.length;
+  for(let j=0,n=first;j<ARMS;j++)for(const _ of CUPS){
+    for(let c=0;c<CP.length;c++)for(let q=0;q<CN;q++){
+      const a=n+c*CN+q,b=n+c*CN+(q+1)%CN,last=n+CV-1;
+      uv[a*2]=1+(c>2?.5*(c-2):0); // past 1 it is the inside of the cup
+      c<CP.length-1?ix.push(a,a+CN,b,b,a+CN,b+CN):ix.push(a,last,b)
+    }
+    uv[(n+CV-1)*2]=2.5;
+    n+=CV
   }
   const pos=new T.BufferAttribute(P,3),nor=new T.BufferAttribute(N,3);
   pos.setUsage(T.DynamicDrawUsage);
@@ -68,7 +95,7 @@ const P=new Float32Array(count*3),N=new Float32Array(count*3);
   geo.setAttribute('normal',nor);
   geo.setAttribute('color',new T.BufferAttribute(col,3));
   geo.setAttribute('mk',new T.BufferAttribute(mk,3));
-  geo.setAttribute('uv',new T.BufferAttribute(new Float32Array(count*2),2));
+  geo.setAttribute('uv',new T.BufferAttribute(uv,2));
   geo.setIndex(ix)
 }
 const limbs=new T.Mesh(geo,skin);
@@ -81,9 +108,8 @@ for(const m of[body,limbs]){
 body.scale.setScalar(BIGNESS);
 const octo={p:new T.Vector3,to:new T.Vector3,v:new T.Vector3,on:false,wait:4,state:'sit',yaw:0,time:0,red:0,rest:0,stroll:15,calm:false,swim:0,q:new T.Quaternion,
   pts:Array.from({length:ARMS},()=>new Float32Array((NODES+1)*3)),low:Array.from({length:ARMS},()=>new Float32Array(NODES+1)),turn:0};
-const thick=s=>.115*Math.pow(1-s,.95)+.007;
 const REST=s=>thick(s)*1.16+.025; // how far the middle of an arm stays above the sand: the suckers reach furthest, and the sand is drawn in flat pieces
-const CALM=new T.Color,RED=new T.Color('#e2482c'),WHITE=new T.Color('#ffffff'),mix3=new T.Color;
+const CALM=new T.Color,RED=new T.Color('#bd270a'),WHITE=new T.Color('#ffffff'),mix3=new T.Color;
 // the colour of the ground it sits on, so it is hard to see
 function blend(){
   const y=H(octo.p.x,octo.p.z),g=clamp(.5+fbm(octo.p.x*.09,octo.p.z*.09)*.6-.3,0,1);
@@ -152,9 +178,73 @@ function along(j,s,o){
   const g=n=>.5*(2*L[b+n]+(L[c+n]-L[a+n])*t+(2*L[a+n]-5*L[b+n]+4*L[c+n]-L[d+n])*t*t+(3*L[b+n]-L[a+n]-3*L[c+n]+L[d+n])*t*t*t);
   return o.set(g(0),g(1),g(2))
 }
-const c0=new T.Vector3,c1=new T.Vector3,c2=new T.Vector3;
-function flesh(){
+const c0=new T.Vector3,c1=new T.Vector3,c2=new T.Vector3,top0=new T.Vector3,t0=new T.Vector3,t1=new T.Vector3;
+const FACE=Array.from({length:ARMS*KC},()=>new T.Vector3);
+const TOPS=Array.from({length:ARMS},()=>new T.Vector3),FR=new Float32Array((RINGS+1)*12);
+// where the arms and the head meet: one skin that comes down from the head and runs out over the arms
+function hem(){
+  const p=octo.p,W=ARMS*KC,M=body.matrix.compose(body.position.copy(p),body.quaternion,body.scale);
+  for(let q=0;q<W;q++){
+    const j=Math.floor(q/KC),j1=(j+1)%ARMS,f=q%KC/KC,a=(j+.5+f)/ARMS*2*PI,y=.1+.2*(.5-.5*Math.cos(a)),h=thick(RIM)*(.42+.58*(.5+.5*Math.cos(f*2*PI)));
+    // from a ring on the head, a little under its skin
+    const A=CREATURES.octopus.skin(a,y),B=CREATURES.octopus.skin(a,y-.12);
+    c0.set(A[0]*.985,A[1],A[2]*.985).applyMatrix4(M).sub(p);
+    t0.set(B[0],B[1],B[2]).applyMatrix4(M).sub(p).sub(c0).normalize();
+    // the way the head faces here, so the light runs on from one skin to the other
+    const E=CREATURES.octopus.skin(a+.06,y);
+    c2.set(E[0],E[1],E[2]).applyMatrix4(M).sub(p).sub(c0);
+    FACE[q].crossVectors(t0,c2).normalize();
+    // to the backs of the arms, and the skin between them
+    along(j,RIM,c1).lerp(along(j1,RIM,c2),f).sub(p);
+    t1.copy(along(j,RIM+.05,c2)).lerp(along(j1,RIM+.05,v),f).sub(p).sub(c1).normalize();
+    top0.copy(TOPS[j]).lerp(TOPS[j1],f).normalize();
+    const L=c0.distanceTo(c1)*1.05;
+    for(let i=0;i<=KR;i++){
+      const w=i/KR,w2=w*w,w3=w2*w,g=h*ss(0,.8,w)*mix(1.06,.66,Math.pow(w,5)),n=(skirt+i*W+q)*3;
+      const a0=2*w3-3*w2+1,a1=(w3-2*w2+w)*L,b0=3*w2-2*w3,b1=(w3-w2)*L;
+      P[n]=c0.x*a0+t0.x*a1+c1.x*b0+t1.x*b1+top0.x*g;
+      P[n+1]=c0.y*a0+t0.y*a1+c1.y*b0+t1.y*b1+top0.y*g;
+      P[n+2]=c0.z*a0+t0.z*a1+c1.z*b0+t1.z*b1+top0.z*g
+    }
+  }
+  for(let i=0;i<=KR;i++)for(let q=0;q<W;q++){
+    const at=(a,b)=>(skirt+clamp(a,0,KR)*W+(b+W)%W)*3,a=at(i-1,q),b=at(i+1,q),c=at(i,q-1),d=at(i,q+1),n=at(i,q);
+    c0.set(P[b]-P[a],P[b+1]-P[a+1],P[b+2]-P[a+2]);
+    c1.set(P[d]-P[c],P[d+1]-P[c+1],P[d+2]-P[c+2]);
+    c0.cross(c1).normalize().lerp(FACE[q],1-ss(0,.35,i/KR)).normalize();
+    N[n]=c0.x;N[n+1]=c0.y;N[n+2]=c0.z
+  }
+}
+// the cups under arm j, set on the rings that were just worked out (FR: middle, along, side, under)
+function cups(j){
+  let n=(first+j*CUPS.length*CV)*3;
+  for(const{s,r,side}of CUPS){
+    const e=Math.pow(s,1/.9)*RINGS,i=Math.min(RINGS-1,Math.floor(e)),f=e-i,a=i*12,g=k=>FR[a+k]+(FR[a+12+k]-FR[a+k])*f;
+    const cx=g(0),cy=g(1),cz=g(2),tx=g(3),ty=g(4),tz=g(5),sx=g(6)*side,sy=g(7)*side,sz=g(8)*side,ux=g(9),uy=g(10),uz=g(11);
+    const dx=ux*.8+sx*.6,dy=uy*.8+sy*.6,dz=uz*.8+sz*.6,ex=sx*.8-ux*.6,ey=sy*.8-uy*.6,ez=sz*.8-uz*.6,b=thick(s)*.95;
+    const bx=cx+dx*b,by=cy+dy*b,bz=cz+dz*b,turn=side;
+    for(let k=0;k<CV;k++,n+=3){
+      const o=k*6,x=CUP3[o]*r,y=CUP3[o+1]*r*turn,h=CUP3[o+2]*r,nx=CUP3[o+3],ny=CUP3[o+4]*turn,nh=CUP3[o+5];
+      P[n]=bx+tx*x+ex*y+dx*h;
+      P[n+1]=by+ty*x+ey*y+dy*h;
+      P[n+2]=bz+tz*x+ez*y+dz*h;
+      N[n]=tx*nx+ex*ny+dx*nh;
+      N[n+1]=ty*nx+ey*ny+dy*nh;
+      N[n+2]=tz*nx+ez*ny+dz*nh
+    }
+  }
+}
+// one cup of size 1, looking along its third axis: place and normal of every corner
+const CUP3=new Float32Array(CV*6);
+for(let c=0;c<CP.length;c++)for(let q=0;q<CN;q++){
+  const a=q/CN*2*PI,A=CP[Math.max(0,c-1)],B=CP[c+1]||[0,.12],l=Math.hypot(B[0]-A[0],B[1]-A[1]),nr=(B[1]-A[1])/l,nh=-(B[0]-A[0])/l;
+  CUP3.set([Math.cos(a)*CP[c][0],Math.sin(a)*CP[c][0],CP[c][1],Math.cos(a)*nr,Math.sin(a)*nr,nh],(c*CN+q)*6)
+}
+CUP3.set([0,0,.12,0,0,1],(CV-1)*6);
+function flesh(close){
   const p=octo.p;
+  close=close&&CUPS.length>0;
+  geo.setDrawRange(0,close?Infinity:plain);
   let n=0;
   for(let j=0;j<ARMS;j++){
     outward(j,O);
@@ -166,7 +256,9 @@ function flesh(){
       Un.copy(U).multiplyScalar(-1).addScaledVector(O,-.8);
       Un.addScaledVector(Tn,-Un.dot(Tn)).normalize();
       Sd.crossVectors(Tn,Un);
-      const cup=cupAt(i);
+      FR.set([c0.x-p.x,c0.y-p.y,c0.z-p.z,Tn.x,Tn.y,Tn.z,Sd.x,Sd.y,Sd.z,Un.x,Un.y,Un.z],i*12);
+      if(s<=RIM)TOPS[j].copy(Un).negate();
+      const cup=close?0:cupAt(i);
       for(let q=0;q<ROUND;q++,n+=3){
         const a=q/ROUND*2*PI,x=Math.cos(a),y=Math.sin(a),R1=r*(y>.4?.86+.3*cup:1);
         N[n]=Sd.x*x+Un.x*y;
@@ -177,7 +269,9 @@ function flesh(){
         P[n+2]=c0.z-p.z+N[n+2]*R1
       }
     }
+    if(close)cups(j)
   }
+  hem();
   // the skin between neighbouring arms, scooped out in the middle
   const w0=n;
   for(let j=0;j<ARMS;j++){
@@ -355,7 +449,21 @@ function octoStep(dt,t){
   // blotches of colour run over it when it is upset
   skin.color.copy(CALM).lerp(RED,octo.red).lerp(WHITE,.12*octo.red*Math.max(0,Math.sin(t*7)));
   // sitting further off, every second frame is enough
-  if(body.visible&&(d<14||octo.state=='jet'||octo.turn&1))flesh()
+  if(body.visible&&(d<14||octo.state=='jet'||octo.turn&1))flesh(level<3&&d<(level?7:13))
+}
+// Where every corner is when the animal lies spread out flat. The pattern follows that, so it stays on the skin however the arms bend
+{
+  octo.q.identity();
+  frame();
+  for(let j=0;j<ARMS;j++){
+    outward(j,O);
+    for(let i=0;i<=NODES;i++)octo.pts[j].set([O.x*(.1+i*SEG),-.05,O.z*(.1+i*SEG)],i*3)
+  }
+  octo.swim=1;
+  flesh(true);
+  octo.swim=0;
+  geo.setAttribute('ro',new T.BufferAttribute(P.slice(),3));
+  body.geometry.setAttribute('ro',new T.BufferAttribute(body.geometry.attributes.position.array.map(q=>q*BIGNESS),3))
 }
 const eu=new T.Euler;
 
@@ -365,8 +473,24 @@ const PRIDE=coarse?2:3,lionIm=new T.InstancedMesh(CREATURES.lionfish(!coarse).ge
 lionIm.frustumCulled=false;
 lionIm.visible=false;
 scene.add(lionIm);
-const lions=Array.from({length:PRIDE},(_,i)=>({p:new T.Vector3,home:new T.Vector3,yaw:0,want:0,on:false,wait:2+i*3,tries:0,ph:i*2,pitch:0,s:.62+.07*i,im:lionIm})),lion=lions[0];
+const lions=Array.from({length:PRIDE},(_,i)=>({p:new T.Vector3,home:new T.Vector3,yaw:0,want:0,on:false,wait:2+i*3,tries:0,ph:i*2,pitch:0,v:0,pause:i*2,going:false,s:.62+.07*i,im:lionIm})),lion=lions[0];
 const m4=new T.Matrix4,size=new T.Vector3;
+// picks the next place for a stroll: over another coral or stone if there is one close by, with a free way there, never far from you
+const way=new T.Vector3;
+function stroll(l){
+  const p=l.p,c=cam.position,a=l.yaw+(R()-.5)*(l.tries>3?6.2:3.4),d=4+R()*9,x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d,y=H(x,z);
+  if(y>42||Math.hypot(x-c.x,z-c.z)>32||lions.some(o=>o!=l&&o.on&&Math.hypot(o.home.x-x,o.home.z-z)<4))return false;
+  const top=AROUND.top(x,z,.4)-y;
+  if(top>4.5||top<.6&&l.tries<5)return false;
+  way.set(x,y+(top>.6?top+.6:1.2)+R()*.5,z);
+  if(way.y>58||solidAt(x,way.y,z)||AROUND.tight(way,1))return false;
+  for(let i=1,n=Math.ceil(d/1.5);i<n;i++){
+    const f=i/n,u=mix(p.x,x,f),w=mix(p.z,z,f),h=mix(p.y,way.y,f);
+    if(H(u,w)>h+1.5||AROUND.top(u,w,.3)>h+2||solidAt(u,h,w)||domes.some(b=>Math.hypot(b.x-u,b.z-w)<b.r+1))return false
+  }
+  l.home.copy(way);
+  return true
+}
 // swims one of them. True when it is in view
 function lionSwim(l,dt,t){
   const p=l.p,c=cam.position,d=p.distanceTo(c);
@@ -382,28 +506,61 @@ function lionSwim(l,dt,t){
         l.yaw=l.want=R()*6;
         l.on=true;
         l.tries=0;
-        l.wait=3+R()*6
+        l.wait=3+R()*6;
+        l.going=false;
+        l.v=0;
+        l.pause=1+R()*4
       }
     }
     return false
   }
   if(l.tour)l.tour(l,dt); // it strolls through a still picture (parade.js)
   const diver=D.on&&!D.in&&!D.dry&&!l.tour,shy=diver?ss(3.2,1.2,d):0;
-  // hangs almost still, turning now and then. Near you it shows its side, and backs off slowly if you crowd it
-  if(!l.tour&&R()<dt*.09)l.want=l.yaw+(R()-.5)*2.4;
-  if(diver&&d<7){
+  // It strolls from coral to coral (Tyler, Jan 1 2027: "make the lionfish move around more"), and hangs by each one for some
+  // seconds, turning. Near you it shows its side while it hangs there, and backs off slowly if you crowd it
+  if(l.tour)l.going=false;
+  else if(!l.going&&(l.pause-=dt)<0){
+    l.pause=.3;
+    l.tries++;
+    if(stroll(l)){
+      l.going=true;
+      l.tries=0;
+      l.late=40
+    }
+  }
+  const far=Math.hypot(l.home.x-p.x,l.home.z-p.z);
+  if(l.going&&(far<.8||(l.late-=dt)<0)){
+    l.going=false;
+    l.pause=3+R()*6;
+    l.home.copy(p)
+  }
+  l.v=mix(l.v,l.going?.62*ss(.2,2,far):0,Math.min(1,dt*.9));
+  if(l.going)l.want=Math.atan2(l.home.x-p.x,l.home.z-p.z);
+  else if(!l.tour&&R()<dt*.16)l.want=l.yaw+(R()-.5)*2.4;
+  if(diver&&d<7&&!l.going){
     const a=Math.atan2(c.x-p.x,c.z-p.z);
     l.want=a+(angle(l.yaw-a)<0?-1.25:1.25)
   }
   const o=t+l.s*90;
   l.yaw+=clamp(angle(l.want-l.yaw),-.7,.7)*Math.min(1,dt*1.1);
-  v.set(l.home.x+Math.sin(o*.13)*.7,l.home.y+Math.sin(o*.37)*.18,l.home.z+Math.cos(o*.11)*.7).sub(p);
-  p.addScaledVector(v,Math.min(1,dt*.25)*(1-shy));
+  // on its way it goes where it looks, slower in a turn, and rises over what stands in between
+  const go=l.v*ss(1.7,.5,Math.abs(angle(l.want-l.yaw)))*dt;
+  p.x+=Math.sin(l.yaw)*go;
+  p.z+=Math.cos(l.yaw)*go;
+  let rise=0;
+  if(l.going){
+    const ax=p.x+Math.sin(l.yaw)*Math.min(far,1.6),az=p.z+Math.cos(l.yaw)*Math.min(far,1.6),y=Math.max(l.home.y,H(ax,az)+1,AROUND.top(ax,az,.3)+.5);
+    rise=clamp((y-p.y)*.6,-.35,.5);
+    p.y+=rise*dt
+  }else{
+    v.set(l.home.x+Math.sin(o*.13)*.7,l.home.y+Math.sin(o*.37)*.18,l.home.z+Math.cos(o*.11)*.7).sub(p);
+    p.addScaledVector(v,Math.min(1,dt*.25)*(1-shy))
+  }
   if(shy)p.addScaledVector(v.copy(p).sub(c).setY(.15).normalize(),dt*.9*shy);
   p.y=Math.max(p.y,H(p.x,p.z)+.6);
   if(!l.tour)hold1(p,.5);
-  l.pitch=mix(l.pitch,.12+.22*shy,Math.min(1,dt));
-  l.ph+=dt*(1.3+2*shy);
+  l.pitch=mix(l.pitch,.12*(1-l.v)+.22*shy-rise*.6,Math.min(1,dt));
+  l.ph+=dt*(1.3+2*shy+3.4*l.v);
   return d<60&&seen(p,1)
 }
 function lionStep(dt,t){
@@ -413,7 +570,7 @@ function lionStep(dt,t){
     const o=t+l.s*90;
     qb.setFromEuler(eu.set(l.pitch+.04*Math.sin(o*.8),l.yaw,.05*Math.sin(o*.6),'YXZ'));
     lionIm.setMatrixAt(n,m4.compose(l.p,qb,size.setScalar(l.s)));
-    lionFi.setXYZ(n++,.2+.85*Math.sin(l.ph),.45,clamp(angle(l.want-l.yaw)*-.2,-.4,.4))
+    lionFi.setXYZ(n++,.2+.85*Math.sin(l.ph),.45+.4*l.v,clamp(angle(l.want-l.yaw)*-.2,-.4,.4))
   }
   lionIm.count=n;
   lionIm.visible=n>0;
@@ -431,6 +588,9 @@ lion.near=(m=3)=>{
   lion.home.set(x,Math.max(cam.position.y-.3,H(x,z)+1),z);
   lion.p.copy(lion.home);
   lion.on=true;
+  lion.going=false;
+  lion.v=0;
+  lion.pause=7;
   lion.want=lion.yaw=Math.atan2(cam.position.x-x,cam.position.z-z)+1.25
 };
 function step(dt,t){
