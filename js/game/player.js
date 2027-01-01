@@ -299,7 +299,7 @@ function dive(dt){
   const t=U.uT.value,sp=D.v.length();
   cam.position.copy(p);
   cam.position.y+=Math.sin(t*1.1)*.05;
-  cam.rotation.set(D.pit,D.yaw,Math.sin(t*.7)*.008-clamp((Math.cos(D.yaw)*D.v.x-Math.sin(D.yaw)*D.v.z)*.006,-.06,.06),'YXZ');
+  cam.rotation.set(D.pit,D.yaw,WEATHER.tip+Math.sin(t*.7)*.008-clamp((Math.cos(D.yaw)*D.v.x-Math.sin(D.yaw)*D.v.z)*.006,-.06,.06),'YXZ');
   cam.updateMatrixWorld();
   V.now=22;
   V.x=V.gx=p.x;
