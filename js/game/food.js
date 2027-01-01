@@ -355,6 +355,7 @@ css.textContent=`#food{position:fixed;inset:0;z-index:7;background:#03202c99;dis
 #food .tail{margin:16px 0 0}
 /* the same food as a slim row, in a kitchen: what there is at a glance, without pushing the cooking down */
 #food .all.slim{grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:8px}
+#food .all.slim.two{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}#food .slim button{white-space:nowrap}
 #food .slim article{display:grid;grid-template-columns:58px auto 1fr auto;align-items:center;gap:0 10px;min-height:54px;padding:0 8px 0 0;border-radius:12px}
 #food .slim article>*{margin:0}#food .slim .scene{height:54px;margin:0}
 #food .slim em{position:static;min-width:26px;padding:0;background:none;text-align:left;font-size:24px}
@@ -468,7 +469,7 @@ const open1=()=>!G.craft||G.dev||keeps(at)&&cold(at);
 function mine(k){
   const a=card(k,bag[k],()=>stow(k,1),!open1()),f=el('div','foot');
   if(!RULES[k].raw)button(f,'Eat',()=>eat(k),'',!wants(k));
-  button(f,'Put in',()=>stow(k),'',!open1());
+  if(open1()||!cooks(at))button(f,'Put in',()=>stow(k),'',!open1());
   a.append(f);
   return a
 }
@@ -516,7 +517,7 @@ function draw(){
     larder()?'Put food in at your fridge':noShelf(),IDS.filter(k=>store[k]).map(k=>stored(k)),
     shelf?'Nothing here yet. What you grow and pick can go in here, and your people eat from it.':'No food stored yet.');
   const[t,own]=group('In your backpack',`${INV.used()} of ${INV.N} slots`,IDS.filter(k=>bag[k]).map(k=>kitchen?slim(mine(k)):mine(k)),'You carry no food.');
-  if(kitchen)own.classList.add('slim');
+  if(kitchen)own.classList.add('slim',...(shelf?['two']:[])); // two buttons need more room
   if(carried()&&shelf)button(t,'Put everything in',()=>{for(const k of IDS)put(k);SOUND.store()},'go');
   const y=body.scrollTop;
   body.replaceChildren(...L);
