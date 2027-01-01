@@ -268,15 +268,18 @@ function placeCard(e){
     say(q.name+': kept in your journal');
     return save()
   }
-  el.className=q?'find':'';
-  el.firstChild.textContent=d?d.name:q.name;
-  el.lastChild.textContent=d?d.sub:q.txt;
+  if(q){
+    SOUND.play('note');
+    NOTES.show(q); // js/game/notes.js
+    return save()
+  }
+  el.firstChild.textContent=d.name;
+  el.lastChild.textContent=d.sub;
   el.classList.add('on');
   clearTimeout(plT);
-  plT=setTimeout(()=>el.classList.remove('on'),q?9500:4200);
-  SOUND.play(q?'note':'place');
+  plT=setTimeout(()=>el.classList.remove('on'),4200);
+  SOUND.play('place');
   if(e.place&&e.place.t=='outpost'&&!menuUp)say('The neighbors left a sea chart. New places are marked ? on your map');
-  if(q&&!menuUp){const n=PLACES.items;say(`${n.filter(a=>a.got).length} of ${n.length} notes found`)}
   save()
 }
 const push=(p,r)=>{
@@ -528,6 +531,7 @@ function step(dt){
   hudDraw(dt,t);
   MINI.tick(dt);
   PINS.step(dt);
+  NOTES.step(dt);
   CLOCK.step(dt);
   WAYPOINTS.step(dt);
   INV.step();

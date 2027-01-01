@@ -341,7 +341,7 @@ addEventListener('keydown',e=>{
   if(D.sub){if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();return}
   if(!D.on&&!ride&&!e.repeat&&TOOLBAR.key(e.code))return;
   if(ride&&TRAIN.c){if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();return}
-  if(e.code=='KeyV'&&!e.repeat){D.on?diveOut():diveIn();return}
+  if(e.code=='KeyV'&&!e.repeat&&(aerial()||!D.on)){D.on?diveOut():diveIn();return}
   if(!D.on||ride)return;
   if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.repeat)return;
