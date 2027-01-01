@@ -72,7 +72,8 @@ kbd{display:inline-block;flex:none;min-width:24px;padding:4px 6px;text-align:cen
 #svAt .said,#svAt.done .ask{display:none}#svAt.done .said{display:grid}#svAt.done p{font-size:17px;color:var(--ink)}
 #svList h4{margin:8px 0 0;font-size:14px;font-weight:600;color:var(--ink)}#svList span b{color:var(--ink);font-weight:700}
 /* each group has its color: teal to play, violet to test from, gray for the rest */
-#svList .play{--g:#5fe3cf}:is(#svList,#svAt) .test{--g:#c9a2ff}#svList .rest{--g:#8fa9b0}
+#svList .play{--g:#5fe3cf}:is(#svList,#svAt) .test{--g:#c9a2ff}#svList .rest{--g:#8fa9b0}#svList .made{--g:var(--gold)}
+#svList .found{animation:svfound 1s ease-in-out 4;outline:2px solid var(--gold);outline-offset:-2px}@keyframes svfound{50%{outline-color:#f2cf8633}}@media(prefers-reduced-motion:reduce){#svList .found{animation:none}}
 #svList h3{color:var(--g)}#svList h3:not(:first-child){margin-top:16px}#svList article{border-left:4px solid var(--g)}
 #svList .to{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding-top:8px;font-size:14px;color:var(--soft)}#svList .to[hidden]{display:none}#svList .to button{padding:0 14px}
 :is(#svList .to button,#svAt .test){color:var(--g);box-shadow:inset 0 0 0 1.5px var(--g)}
