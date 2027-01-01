@@ -92,7 +92,7 @@ const ores=(()=>{
   // how many, and between which distances from home. Copper starts close by: new players kept running out of it. Twice as many until Dec 28 2026
   // Sand comes twice (Tyler, Dec 31 2026: "maybe twice as easy to find"). Its second helping goes last, so nothing else has moved
   // A tenth less sand, a fifth more iron, a tenth less copper (Tyler, Dec 31 2026, two rounds of notes later). The new iron goes last too
-  const C=[['iron',39,16,104],['sand',33,16,92],['copper',38,18,100],['sand',25,14,90],['iron',10,20,98]];
+  const C=[['iron',39,16,104],['sand',33,16,92],['copper',38,18,100],['sand',22,14,90],['sand',3,12,50],['iron',10,20,98]];
   for(const[k,n,a,b]of C){
     let c=0;
     for(let i=0;c<n&&i<900;i++){
