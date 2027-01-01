@@ -35,7 +35,7 @@ const KINDS=[
   {tall:.31,c:'#8b46e8',back:'#7a2fd0',belly:'#d99cff',up:.16,low:.15,fork:.62,tail:.5,fin:'#a65cf5',edge:'#ffd24a',
     marks:[[(x,y,z)=>y-.17+.24*z-.12*sst(.35,.6,z),'#ffc93a']]},
   // sergeant major: yellow over silver, five black bars
-  {tall:.43,c:'#eef0dc',back:'#ffd21a',belly:'#ffffff',up:.15,low:.14,fork:.34,tail:.34,fin:'#e6d23a',edge:'#4b4a30',
+  {tall:.43,c:'#eef0dc',back:'#ffd21a',belly:'#ffffff',up:.15,low:.14,fork:.34,tail:.34,fin:'#e6d23a',side:'#5e6152',edge:'#4b4a30',
     marks:[[band(.3,.39,-.08),'#14181c'],[band(.1,.2,-.08),'#14181c'],[band(-.11,-.01,-.08),'#14181c'],[band(-.31,-.22,-.08),'#14181c'],[band(-.52,-.45,-.05),'#14181c']]},
   // lyretail anthias
   {tall:.3,c:'#ff5f8f',back:'#ff7a4a',belly:'#ffc0d0',up:.17,low:.15,fork:.78,tail:.6,plume:1,fin:'#ff86a8',edge:'#b04cff',
@@ -50,7 +50,7 @@ const KINDS=[
   {tall:.33,c:'#ffb321',back:'#f59a14',belly:'#fff2d8',up:.14,low:.11,fork:.22,tail:.34,fin:'#ffc53a',edge:'#fff6dc',spiny:1,
     marks:[.235,.15,.06,-.03].flatMap(y=>[[along(y,.0165,-.6,.56),'#2746a0'],[along(y,.009,-.59,.55),'#8adcff']])},
   // schooling bannerfish: white and black, with a long white pennant
-  {tall:.43,c:'#fbfbf4',belly:'#ffffff',up:.13,low:.16,fork:.1,tail:.3,snout:.15,pennant:1,fin:'#ffd62e',lowC:'#14181e',edge:'#ffffff',tailC:'#ffd62e',
+  {tall:.43,c:'#fbfbf4',belly:'#ffffff',up:.13,low:.16,fork:.1,tail:.3,snout:.15,pennant:1,fin:'#ffd62e',side:'#5e6162',lowC:'#14181e',edge:'#ffffff',tailC:'#ffd62e',
     marks:[[band(.16,.34,-.35),'#14181e'],[band(-.4,-.17,-.62),'#14181e'],[(x,y,z)=>Math.min(z-.45,y-.02-.35*(z-.45),.64-z),'#2a2f36']]}
 ];
 const SMALL=[
@@ -102,7 +102,7 @@ function fish(q,hi){
       return[p[0]+d[0]*r+s*.006*(1-v),p[1]+d[1]*r,p[2]+d[2]*r]
     },col,24,0,s<0)
   };
-  const F=K(q.fin),LOW=K(q.lowC||q.fin),TAIL=K(q.tailC||q.fin),E=q.edge?K(q.edge):null,top=edgeOf(B,1),bot=edgeOf(B,-1),nu=hi?13:6,nv=hi?3:1;
+  const F=K(q.fin),LOW=K(q.lowC||q.fin),TAIL=K(q.tailC||q.fin),SIDE=q.side?K(q.side):K(q.fin).lerp(base,.45),E=q.edge?K(q.edge):null,top=edgeOf(B,1),bot=edgeOf(B,-1),nu=hi?13:6,nv=hi?3:1;
   const ray=(c,m)=>(u,v)=>{
     const o=c.clone().multiplyScalar(hi?.82+.3*Math.abs(S(u*m*PI)):1).lerp(WHITE,.12*v);
     return E&&v>.86?o.lerp(E,hi?.9:.5):o
@@ -120,8 +120,8 @@ function fish(q,hi){
   for(const s of[-1,1]){
     // fins at its sides and under its chest
     const[x,y,z]=B.on(B.aOf(-h*.2,.26,s),.26);
-    sheet(k,hi?6:3,hi?2:1,(u,v)=>{const f=mix(-.75,.55,u),r=.21*v*(1-.3*u);return[x-s*.006+s*r*.42,y+.035*f+S(f)*r*.85,z-C(f)*r*.9]},(u,v)=>F.clone().lerp(base,.45).lerp(WHITE,.06+.14*v),24,0,s>0);
-    sheet(k,hi?6:3,hi?2:1,(u,v)=>{const f=mix(-.75,.55,u),r=.21*v*(1-.3*u);return[x-s*.006+s*r*.42,y+.035*f+S(f)*r*.85,z-C(f)*r*.9]},(u,v)=>F.clone().lerp(base,.45).lerp(WHITE,.06+.14*v),24,0,s<0);
+    sheet(k,hi?6:3,hi?2:1,(u,v)=>{const f=mix(-.75,.55,u),r=.21*v*(1-.3*u);return[x-s*.006+s*r*.42,y+.035*f+S(f)*r*.85,z-C(f)*r*.9]},(u,v)=>SIDE.clone().lerp(WHITE,.06+.14*v),24,0,s>0);
+    sheet(k,hi?6:3,hi?2:1,(u,v)=>{const f=mix(-.75,.55,u),r=.21*v*(1-.3*u);return[x-s*.006+s*r*.42,y+.035*f+S(f)*r*.85,z-C(f)*r*.9]},(u,v)=>SIDE.clone().lerp(WHITE,.06+.14*v),24,0,s<0);
     const b=bot(.18);
     if(hi)for(const o of[1,-1])sheet(k,3,2,(u,v)=>{const r=(.2-.13*u)*v;return[s*(.03+r*.2),b+.03-r*.72,.2-.07*u-r*.62]},ray(LOW,4),24,0,o*s<0);
     // the eye: a bright ring, a big dark pupil and a spark of light
