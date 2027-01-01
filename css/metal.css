@@ -61,27 +61,12 @@ kbd{display:inline-block;flex:none;min-width:24px;padding:4px 6px;text-align:cen
 /* the main menu's buttons (the title and the picture behind it are in index.html and boot.css) */
 #modes button{padding:14px 20px;transition:transform .15s}#modes button:hover{transform:translateY(-2px)}#modes .metal b{font-size:26px;text-shadow:0 0 22px #5ff0dc66}
 #bootRow button{min-height:50px;font-size:17px}
-/* saved games */
-#saves>div{width:min(720px,100%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column}
-#saves .body{display:flex;flex-direction:column;gap:10px}
-#svNote{margin:0;font-size:14px;color:var(--soft)}#svNote button{padding:0 10px;margin-left:8px}
 /* Save game: a name and a group for this moment */
 #svAt>div{width:min(520px,100%)}#svAt .body{display:grid;gap:14px}#svAt p{margin:0;font-size:15px;line-height:1.4;color:var(--soft)}
 #svAt label{display:grid;gap:6px;font-size:15px;font-weight:600}#svAt .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}#svAt .row button{min-height:46px}
 #svAt input{font:600 19px/1.2 Saira,sans-serif;color:var(--ink);height:48px;padding:0 14px;border:1px solid #6fe0cf66;border-radius:10px;background:var(--well);user-select:text;-webkit-user-select:text}
 #svAt .said,#svAt.done .ask{display:none}#svAt.done .said{display:grid}#svAt.done p{font-size:17px;color:var(--ink)}
-#svList h4{margin:8px 0 0;font-size:14px;font-weight:600;color:var(--ink)}#svList span b{color:var(--ink);font-weight:700}
-/* each group has its color: teal to play, violet to test from, gray for the rest */
-#svList .play{--g:#5fe3cf}:is(#svList,#svAt) .test{--g:#c9a2ff}#svList .rest{--g:#8fa9b0}
-#svList h3{color:var(--g)}#svList h3:not(:first-child){margin-top:16px}#svList article{border-left:4px solid var(--g)}
-#svList .to{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding-top:8px;font-size:14px;color:var(--soft)}#svList .to[hidden]{display:none}#svList .to button{padding:0 14px}
-:is(#svList .to button,#svAt .test){color:var(--g);box-shadow:inset 0 0 0 1.5px var(--g)}
-#svList{overflow:auto;display:grid;gap:8px;align-content:start}
-#svList h3{margin:6px 0 0;font-size:16px}#svList h3:first-child{margin-top:0}#svList h3 small{margin-left:10px;font-size:14px;font-weight:400;color:var(--soft)}
-#svList article{padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
-#svList input{font:inherit;font-size:17px;font-weight:600;color:inherit;border:1px solid transparent;border-radius:7px;background:none;padding:5px 6px;margin-left:-7px;width:100%;user-select:text;-webkit-user-select:text}#svList input:hover,#svList input:focus{border-color:var(--soft);background:#0d3a48}
-#svList span{font-size:14px;color:var(--soft);grid-column:1}#svList .row{grid-column:2;grid-row:1/3;flex-wrap:nowrap}
-@media(max-width:480px){#svList article{grid-template-columns:1fr}#svList .row{grid-column:1;grid-row:auto;margin-top:6px}#svList .row button{padding:0 10px;white-space:nowrap}}
+#svAt .test{--g:#c9a2ff;color:var(--g);box-shadow:inset 0 0 0 1.5px var(--g)}
 /* report a bug */
 #report{position:fixed;inset:0;z-index:12;display:grid;place-items:center;padding:12px;background:#04212cb3}#report[hidden]{display:none}
 #report>div{width:min(680px,100%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column}
@@ -95,7 +80,7 @@ kbd{display:inline-block;flex:none;min-width:24px;padding:4px 6px;text-align:cen
 #signIn{font:inherit;font-size:17px;font-weight:600;color:inherit;border:1px solid var(--soft);border-radius:7px;background:#0d3a48;padding:8px 10px;margin:0 0 10px;width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text}
 /* the little things around the screen */
 #stats,#res{box-shadow:inset 0 0 0 1px #ffffff2e,0 2px 8px #00131b66}
-#goal{padding:9px 16px 11px;border-radius:13px;font-size:15px;font-weight:600;background:linear-gradient(#0d3a48f2,#052029f7);box-shadow:inset 0 0 0 1px #8ff5e433,inset 3px 0 var(--gold),0 6px 18px #000d1480}
+#goal{padding:9px 16px 11px;border-radius:13px;font-size:15px;font-weight:600;background:linear-gradient(#0d3a48f2,#052029f7);box-shadow:inset 0 0 0 1px #8ff5e433,0 6px 18px #000d1480}
 /* the same spot: while a find is telling its story, the goal waits */
 body.has-note:not(#_) #goal{visibility:hidden}
 #goal i{height:6px;margin-top:7px;background:#010f15}#goal i b{border-radius:3px;background:linear-gradient(90deg,#1fa99f,var(--lit))}

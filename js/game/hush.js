@@ -4,10 +4,11 @@
    can only be taken in the same frame as the drawing. */
 const HUSH=(()=>{
 const sheet=()=>{const c=document.createElement('canvas');return[c,c.getContext('2d')]};
-const A=sheet(),B=sheet(),soft='filter'in A[1];
-let open=false,built=false;
+const A=sheet(),B=sheet(),S=sheet(),soft='filter'in A[1];
+let open=false,built=false,saved=false;
 $('shade').append(A[0]);
 $('dim').append(B[0]); // behind the build menu and the inventory, the same way. The game goes on there, so it is a picture of where you opened it
+$('saves').querySelector('.still').append(S[0]); // and behind Saved games, from the main menu as well
 function take([c,x]){
   // a browser that can't blur a drawing gets a much smaller one: stretched to the screen it is soft as well
   c.width=soft?480:120;
@@ -22,13 +23,15 @@ function take([c,x]){
 }
 function look(drawn){
   const now=!$('menu').hidden,build=/\b(build|pack)ing\b/.test(document.body.className);
-  const a=now&&!open,b=build&&!built;
+  const list=!$('saves').hidden,a=now&&!open,b=build&&!built,c=list&&!saved;
   open=now;
   built=build;
-  if(!a&&!b)return;
+  saved=list;
+  if(!a&&!b&&!c)return;
   if(!drawn)fx.draw();
   if(a)take(A);
-  if(b)take(B)
+  if(b)take(B);
+  if(c)take(S)
 }
 // the arrow keys walk through the words
 $('menu').addEventListener('keydown',e=>{

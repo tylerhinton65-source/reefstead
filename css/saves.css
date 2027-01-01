@@ -1,0 +1,72 @@
+/* Saved games (js/game/saves.js): a wall of portholes over the still, blurred sea. No cards and no frames: every save is a round window onto its
+   own base (js/game/portview.js), ringed in the light of its group, and the one you pick opens large at the side. --g is the group's color. */
+#saves{position:fixed;inset:0;z-index:10;overflow:hidden;color:var(--ink);background:#052430;display:grid;gap:0 clamp(20px,3.4vw,64px);
+  grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) clamp(300px,27vw,420px);padding:clamp(14px,3.2vh,34px) clamp(18px,4.5vw,84px)}
+#saves[hidden]{display:none}
+#saves .still{position:absolute;inset:0;z-index:-1}
+#saves .still canvas{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover}
+#saves .still::after{content:'';position:absolute;inset:0;background:radial-gradient(90% 90% at 82% 42%,#0a5a6a66,#0218207a 70%),linear-gradient(#021820b3,#021820d9)}
+#saves .play{--g:#5fe3cf}#saves .test{--g:#c9a2ff}#saves .rest{--g:#9db9c2}#saves .made{--g:#f2cf86}
+#saves header{grid-column:1/-1;display:flex;align-items:center;gap:6px 24px;padding-bottom:clamp(8px,1.8vh,18px)}
+#saves h2{margin:0;font-size:clamp(26px,4.4vh,38px);line-height:1.1;font-weight:600;color:#fff;text-shadow:0 2px 14px #02141b}
+#svNote{flex:1;margin:0;font-size:16px;color:#c3dfe0}
+/* every button is a word with a thin ring, like in the inventory */
+#saves :is(.x,footer button,.acts button,.to button,#svNote button){min-height:42px;padding:0 18px;border:0;border-radius:21px;font-size:16px;font-weight:600;color:var(--ink);background:#02161e80;box-shadow:inset 0 0 0 1.5px #5ff0dc59;transition:background .15s,box-shadow .15s}
+#saves :is(.x,footer button,.acts button,.to button,#svNote button):hover{background:#1b5564b3;box-shadow:inset 0 0 0 1.5px var(--lit)}
+#svNote button{min-height:34px;margin-left:12px}
+#saves button:focus-visible{outline:2px solid var(--lit);outline-offset:3px}
+
+/* the wall */
+#svList{overflow:auto;padding:4px 12px 30px 4px;scrollbar-width:thin;scrollbar-color:#5ff0dc59 #0000;-webkit-mask:linear-gradient(#0000,#000 14px calc(100% - 34px),#0000);mask:linear-gradient(#0000,#000 14px calc(100% - 34px),#0000)}
+#svList h3{display:flex;align-items:baseline;gap:10px;margin:30px 0 6px;font-size:21px;line-height:1.2;font-weight:600;color:var(--g)}
+#svList h3:first-child{margin-top:12px}
+#svList h3 i{font-style:normal;font-size:16px;opacity:.75}#svList h3 small{font-size:15px;font-weight:400;color:#b5d2d4}
+#svList section{margin:12px 0 14px}
+#svList section>div{display:flex;flex-wrap:wrap;gap:16px 0}
+#svList h4{margin:0 0 8px 8px;font-size:17px;font-weight:600;color:#fff}
+#svList article{position:relative;width:150px;display:grid;justify-items:center;align-content:start;text-align:center;line-height:1.25;animation:surface .35s backwards ease-out}
+#svList article:nth-child(n+3){animation-delay:.05s}#svList article:nth-child(n+5){animation-delay:.1s}
+@keyframes surface{from{opacity:0;transform:translateY(12px)}}
+#svList article b{margin-top:8px;font-size:16px;font-weight:700;color:#fff}
+#svList article span{max-width:138px;font-size:15px;font-weight:500;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#svList article small{font-size:14px;color:#b5d2d4}
+/* the cable between the saves of one game: the earliest first */
+.cable article:not(:first-child)::before{content:'';position:absolute;z-index:-1;top:57px;right:50%;width:100%;height:5px;
+  background:repeating-linear-gradient(112deg,#0003 0 2px,#0000 2px 6px),linear-gradient(#dfeeee,#6d8b92 55%,#2c4750);box-shadow:0 3px 6px #00131b80}
+
+/* a porthole: a steel ring with bolts, and a ring of light in the color of its group */
+.port{--p:118px;position:relative;width:var(--p);height:var(--p);min-height:0;padding:calc(var(--p)*.085);border:0;border-radius:50%;display:block;
+  background:radial-gradient(closest-side,#0000 82%,#00131b73 84%,#0000 88% 96%,#00131b80),conic-gradient(from 210deg,#64828a,#e9f4f3 14%,#8fabb0 27%,#55727a 42%,#b9cfd1 58%,#f2faf9 66%,#7f9ba1 80%,#64828a);
+  box-shadow:0 6px 16px #00131ba6;transition:transform .18s,box-shadow .18s}
+.port canvas{display:block;width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 2px var(--g),0 0 10px var(--g)}
+.port::after{content:'';position:absolute;inset:1.6%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,#2f4a52 0 42%,#e8f3f2 46% 56%,#0000 62%) 50% 0/5% 5%,radial-gradient(circle,#2f4a52 0 42%,#e8f3f2 46% 56%,#0000 62%) 50% 100%/5% 5%,
+    radial-gradient(circle,#2f4a52 0 42%,#e8f3f2 46% 56%,#0000 62%) 0 50%/5% 5%,radial-gradient(circle,#2f4a52 0 42%,#e8f3f2 46% 56%,#0000 62%) 100% 50%/5% 5%;background-repeat:no-repeat}
+#svList button.port{cursor:pointer}
+#svList button.port:hover{transform:scale(1.06)}
+#svList .on .port{transform:scale(1.05);box-shadow:0 0 0 3px #04202b,0 0 0 5.5px var(--g),0 0 30px var(--g)}
+#svList .here small{color:var(--lit);font-weight:600}
+#svList .none{font-size:17px;color:#c3dfe0}
+
+/* the one you picked */
+#svOne{min-height:0;overflow:auto;scrollbar-width:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:6px}
+#svOne[hidden]{display:none}
+#svOne .big{--p:min(100%,46vh);flex:none;width:min(94%,44vh);height:auto;aspect-ratio:1;padding:min(3.4%,1.9vh);margin:8px 0 6px;box-shadow:0 14px 40px #00131bb3}
+#svOne .big canvas{box-shadow:0 0 0 3px var(--g),0 0 24px var(--g)}
+#svOne input{width:100%;box-sizing:border-box;padding:4px 8px;border:0;border-bottom:1.5px solid #0000;background:none;text-align:center;font:600 24px/1.25 Saira,sans-serif;color:#fff;text-overflow:ellipsis;user-select:text;-webkit-user-select:text}
+#svOne input:is(:hover,:focus){border-color:var(--g);outline:0}
+#svOne p{margin:0;font-size:16px;line-height:1.4;color:#c3dfe0}#svOne .facts b{color:#fff}#svOne .why{font-size:15px}
+#svOne .go{border:0;color:#04262c;text-shadow:none;background:linear-gradient(#a6fff0,#3cc9bb);box-shadow:0 0 26px #5ff0dc66,inset 0 1px #fff9;transition:filter .15s,transform .15s;flex:none;width:min(100%,260px);min-height:54px;margin-top:8px;border-radius:27px;font-size:22px;font-weight:700}
+#svOne .acts,#svOne .to{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}#svOne .acts{margin-top:4px}#svOne .to[hidden]{display:none}
+#saves #svOne .to button{color:var(--g);box-shadow:inset 0 0 0 1.5px var(--g)}#saves #svOne .bad{color:#ffb59e}#saves #svOne button:disabled{opacity:.4;pointer-events:none}
+#saves footer{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;padding-top:clamp(8px,1.8vh,18px)}
+#saves footer button:nth-of-type(3){margin-left:auto}
+@media(max-width:820px){#saves{grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr)}#svOne .big{display:none}#saves footer button{flex:1 1 40%;margin:0!important}}
+@media(prefers-reduced-motion:reduce){#svList article{animation:none}.port{transition:none}}
+#svOne .go:hover{filter:brightness(1.1);transform:scale(1.03)}
+/* just opened from a file: its ring of light breathes */
+#svList .found .port{animation:svfound 1s ease-in-out 4}@keyframes svfound{50%{box-shadow:0 0 0 3px #04202b,0 0 0 9px var(--g),0 0 54px 8px var(--g)}}
+@media(prefers-reduced-motion:reduce){#svList .found .port{animation:none}}
+/* Save game shows what the moment you keep looks like */
+#svAt .port{--p:min(210px,26vh);--g:#5fe3cf;justify-self:center}
+body:has(#saves:not([hidden])) #version{display:none}

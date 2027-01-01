@@ -78,7 +78,7 @@
 :is(#pack,.gauge) :is(.bad,.l3) i{animation:alarm 1s ease-in-out infinite alternate}@keyframes alarm{to{opacity:.5}}
 /* under the bar: what needs your attention, and a meal within reach */
 #under{position:absolute;left:180px;width:max-content;max-width:calc(100vw - 260px);top:calc(100% + 78px);display:grid;justify-items:start;gap:6px}
-#under p{margin:0;padding:5px 12px;border-radius:9px;background:#04202be6;box-shadow:inset 3px 0 #ff8a6d;color:#ffc3b0;font-size:14px;font-weight:600;white-space:pre-line}#under p:empty{display:none}
+#under p{margin:0;padding:5px 12px;border-radius:9px;background:linear-gradient(#5a2a2459,#5a2a2459),#04202be6;box-shadow:inset 0 0 0 1px #ff8a6d8c;color:#ffc3b0;font-size:14px;font-weight:600;white-space:pre-line}#under p:empty{display:none}
 /* the small map hangs in the same steel ring */
 #mini{box-shadow:0 0 0 2px #02141c,0 0 0 6px #a9bdc1,0 0 0 7px #02141c,0 0 0 8px #5ff0dc55,0 6px 18px #00131b99}
 /* compass: a strip of dark glass that fades out at both ends */

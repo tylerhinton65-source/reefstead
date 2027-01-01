@@ -124,7 +124,7 @@ const SAVES=(()=>{
     // the list stays reachable with no saves, so a backup can be opened on a new computer
     $('bootRow').hidden=false;
     $('bNew').hidden=!L.length;
-    $('bSaved').textContent=L.length?`Saved games (${L.length})`:'Open a backup'
+    $('bSaved').textContent=L.length?`Saved games (${L.length})`:'Saved games'
   }
   function menu(f){
     begun=f;
@@ -189,86 +189,117 @@ const SAVES=(()=>{
     draw();
     note(`"${nameOf(q)}" is now in ${groupOf(v)[1]}.`)
   }
+  /* The list: portholes, not cards (Tyler, Jan 1 2027: "we should make something original"). Every save is a round window onto its own base
+     (js/game/portview.js), ringed in the light of its group. The saves of one game hang on one cable, the earliest first. Click one and it
+     opens large at the side, where its name, Play, Move and Delete are. Two clicks play it right away. css/saves.css */
+  let pick=null; // the save shown at the side
+  const el=(t,c,...q)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...q);return e};
+  const word=(t,c,f)=>{const b=el('button',c,t);b.onclick=f;return b};
+  const isHere=k=>k==cur&&(!menuUp||home);
+  let look=''; // the save to go to when the list is drawn next: one that was just opened from a file
+  // the saves that come with the game (starts.js). Nothing of them is in storage, so they can be played and not renamed, moved or deleted
+  const ready=()=>STARTS.map((q,i)=>({k:'start-'+i,s:{...q.s,name:q.n},made:1}));
+  // Play starts a game from a copy of a save that came along, and opens any other
+  const start=({k,s,made})=>{
+    if(!made)return open(k);
+    const{name:n,...q}=JSON.parse(JSON.stringify(s));
+    fresh(q,n)
+  };
   function draw(){
     // the game a save belongs to, by name. Points from before they kept that are called after it
-    const L=list(),names=new Map(L.filter(g=>!g.s.point).map(g=>[g.k,nameOf(g.s)])),
+    const L=list(),mine=ready(),names=new Map(L.filter(g=>!g.s.point).map(g=>[g.k,nameOf(g.s)])),
       family=({k,s})=>s.point?names.get(s.from)||s.game||nameOf(s).replace(/ save point( \d+)?$/,''):nameOf(s);
     const box=$('svList'),top=box.scrollTop;
-    const card=({k,s})=>{
-      const a=document.createElement('article'),i=document.createElement('input'),t=document.createElement('span'),r=document.createElement('div'),here=k==cur&&(!menuUp||home);
-      i.value=nameOf(s);
-      i.maxLength=40;
-      i.setAttribute('aria-label','Name of this save');
-      i.onchange=()=>{
-        const q=read(k),v=i.value.trim();
-        if(!q||!v)return void(i.value=nameOf(q||s));
-        if(k==cur)name=v;
-        put(k,{...q,name:v})||note(FULL)
-      };
-      const rooms=s.base&&s.base.m?s.base.m.length:0,n=s.b.length;
-      a.className=groupOf(kept(s))[3];
-      const b=document.createElement('b');
-      b.textContent=span(timeOf(s));
-      t.append(...timeOf(s)?[b,' played, ']:[],[rooms?`${rooms} room${rooms>1?'s':''}`:n>1?`${n} buildings`:'',ago(s.at),s.story?'':'sandbox',here?'playing now':s.point?'save point':''].filter(Boolean).join(', '));
-      r.className='row';
-      const p=document.createElement('button'),x=document.createElement('button');
-      p.textContent=here?'Resume':'Play';
-      if(s.point)p.title='Starts a new game from here. The save point stays as it is';
-      p.className='go';
-      p.onclick=()=>open(k);
-      x.textContent='Delete';
-      x.className='bad';
-      x.disabled=here;
-      x.onclick=()=>{
-        const back=[k,localStorage.getItem(k)];
-        localStorage.removeItem(k);
-        if(k==cur)cur=null;
-        draw();
-        note(`"${nameOf(s)}" deleted.`,()=>{try{localStorage.setItem(...back)}catch(e){return note(FULL)}draw();note('It is back.')})
-      };
-      const m=document.createElement('button');
-      const to=document.createElement('div');
-      m.textContent='Move';
-      m.setAttribute('aria-expanded',false);
-      to.className='to';
-      to.hidden=true;
-      to.append('Move to',...GROUP.filter(q=>q[0]!=groupOf(kept(s))[0]).map(([v,n,,c])=>{
-        const b=document.createElement('button');
-        b.textContent=n;
-        b.className=c;
-        b.onclick=()=>move(k,v);
-        return b
-      }));
-      m.onclick=()=>m.setAttribute('aria-expanded',!(to.hidden=!to.hidden));
-      r.append(p,m,x);
-      a.append(i,t,r,to);
+    if(look)pick=look;
+    if(![...mine,...L].some(g=>g.k==pick))pick=(L.find(g=>isHere(g.k))||L.find(g=>!g.s.point)||L[0]||mine[0]||{}).k;
+    // f: the name over the cable it hangs on, so only a name that says something else is written under it
+    const save=(g,f)=>{
+      const{k,s,made}=g,n=nameOf(s),c=document.createElement('canvas'),p=el('button','port',c),t=timeOf(s);
+      PORTVIEW.draw(c,s,168);
+      p.setAttribute('aria-label',n);
+      p.title=n;
+      p.setAttribute('aria-pressed',k==pick);
+      p.onclick=()=>choose(k);
+      p.ondblclick=()=>start(g);
+      const a=el('article',(made?'made':groupOf(kept(s))[3])+(k==pick?' on':'')+(isHere(k)?' here':''),p,el('b','',t?span(t):'Just begun'));
+      a.dataset.k=k;
+      if(!f||n!=f&&!n.startsWith(f+' save point'))a.append(el('span','',n));
+      if(!made)a.append(el('small','',isHere(k)?'Playing now':ago(s.at)));
       return a
     };
     const group=([v,n,why,c])=>{
       const G=L.filter(g=>groupOf(kept(g.s))[0]==v);
-      const h=document.createElement('h3'),b=document.createElement('small');
-      h.className=c;
-      h.textContent=`${n} (${G.length})`;
-      b.textContent=why;
-      h.append(b);
-      // save points stand right under each other with the game they are from, the newest game first
+      const h=el('h3',c,n+' ',el('i','',G.length),el('small','',why));
       const F=new Map;
       for(const g of G){const f=family(g);F.has(f)?F.get(f).push(g):F.set(f,[g])}
-      return[h,...[...F].flatMap(([f,M])=>{
-        if(M.length<2)return M.map(card);
-        const t=document.createElement('h4');
-        t.textContent=`${f}: ${M.length} saves`;
-        return[t,...M.map(card)]
-      })]
+      const many=[...F].filter(q=>q[1].length>1),one=[...F].filter(q=>q[1].length<2).map(q=>q[1][0]);
+      return[h,...many.map(([f,M])=>el('section','cable '+c,el('h4','',f),el('div','',...M.sort((a,b)=>timeOf(a.s)-timeOf(b.s)||(a.s.at||0)-(b.s.at||0)).map(g=>save(g,f))))),
+        ...one.length?[el('section',c,el('div','',...one.map(g=>save(g))))]:[]]
     };
-    box.replaceChildren(...L.length?GROUP.flatMap(group):[]);
+    // the saves Claude made hang first, in gold (Tyler, Jan 1 2027: "a section up top that are just the saves you made")
+    box.replaceChildren(...mine.length?[el('h3','made','Made by Claude ',el('i','',mine.length),el('small','','Ready to play, no file needed')),el('section','made',el('div','',...mine.map(g=>save(g))))]:[],
+      ...L.length?GROUP.flatMap(group):[el('p','none','Your own games will hang here. Start a new one, or open a backup from another computer.')]);
     box.scrollTop=top;
+    side([...mine,...L].find(g=>g.k==pick));
+    const e=look&&box.querySelector(`[data-k="${look}"]`);
+    look='';
+    if(e){e.classList.add('found');e.scrollIntoView({block:'center'})}
     if(menuUp)labels()
+  }
+  function choose(k){
+    pick=k;
+    for(const a of $('svList').querySelectorAll('article')){
+      a.classList.toggle('on',a.dataset.k==k);
+      a.querySelector('.port').setAttribute('aria-pressed',a.dataset.k==k)
+    }
+    side([...ready(),...list()].find(g=>g.k==k))
+  }
+  // the save you picked, large
+  function side(g){
+    const box=$('svOne');
+    box.hidden=!g;
+    if(!g)return box.replaceChildren();
+    const{k,s,made}=g,here=isHere(k),me=groupOf(kept(s)),c=document.createElement('canvas'),i=document.createElement('input');
+    PORTVIEW.draw(c,s,620);
+    box.className=made?'made':me[3];
+    i.value=nameOf(s);
+    i.maxLength=40;
+    i.style.fontSize=clamp(24-(i.value.length-20)*.55,15,24)+'px'; // a long name still fits
+    i.spellcheck=false;
+    i.readOnly=!!made;
+    i.title=made?'':'Click to change the name';
+    i.setAttribute('aria-label','Name of this save');
+    i.onchange=()=>{
+      const q=read(k),v=i.value.trim();
+      if(!q||!v)return void(i.value=nameOf(q||s));
+      if(k==cur)name=v;
+      if(!put(k,{...q,name:v}))return note(FULL);
+      draw()
+    };
+    const rooms=s.base&&s.base.m?s.base.m.length:0,n=s.b.length,t=timeOf(s);
+    const facts=el('p','facts',...t?[el('b','',span(t)),' played, ']:[],
+      [rooms?`${rooms} room${rooms>1?'s':''}`:n>1?`${n} buildings`:'',made?'':here?'playing now':ago(s.at),s.story?'':'sandbox'].filter(Boolean).join(', '));
+    const p=word(here?'Resume':'Play','go',()=>start(g)),x=word('Delete','bad',()=>{
+      const back=[k,localStorage.getItem(k)];
+      localStorage.removeItem(k);
+      if(k==cur)cur=null;
+      draw();
+      note(`"${nameOf(s)}" deleted.`,()=>{try{localStorage.setItem(...back)}catch(e){return note(FULL)}pick=k;draw();note('It is back.')})
+    });
+    x.disabled=here;
+    const to=el('div','to',...GROUP.filter(q=>q!=me).map(([v,n,,c])=>word(n,c,()=>move(k,v))));
+    to.hidden=true;
+    const m=word('Move','',()=>m.setAttribute('aria-expanded',!(to.hidden=!to.hidden)));
+    m.setAttribute('aria-expanded',false);
+    box.replaceChildren(el('div','port big',c),i,facts,...made||s.point?[el('p','why',`${made?'It comes with the game.':'A save point.'} Playing it starts a new game, and this one stays as it is.`)]:[],
+      p,...made?[]:[el('div','acts',m,x),to])
   }
   function openList(){
     if(!menuUp)write();
+    pick=null;
     draw();
-    note('Games save themselves as you play. Tap a name to change it.');
+    note('Games save themselves as you play.');
+    $('svList').scrollTop=0;
     $('saves').hidden=false
   }
   $('bSaved').onclick=$('mSaved').onclick=openList;
@@ -324,16 +355,21 @@ const SAVES=(()=>{
     let L;
     try{const f=JSON.parse(text);L=f.reefstead&&f.games.filter(g=>g&&g.s&&g.s.v==1&&Array.isArray(g.s.b)&&Array.isArray(g.s.l))}catch(e){}
     if(!L||!L.length)return note('That file is not a backup from this game.');
-    let added=0,same=0;
+    let added=0,same=0,first='',in1='';
     for(const{k,s}of L){
       if(typeof s.name!='string')delete s.name;
-      if(list().some(g=>JSON.stringify(g.s)==JSON.stringify(s))){same++;continue}
+      const twin=list().find(g=>JSON.stringify(g.s)==JSON.stringify(s));
+      if(twin){same++;in1=in1||twin.k;continue}
       const free=MINE.test(k)&&k!=cur&&localStorage.getItem(k)==null;
-      if(!put(free?k:newKey(),free?s:{...s,name:nameOf(s)+' (backup)'})){draw();return note(FULL)}
+      const to=free?k:newKey();
+      if(!put(to,free?s:{...s,name:nameOf(s)+' (backup)'})){draw();return note(FULL)}
+      first=first||to;
       added++
     }
+    look=first||in1;
+    const s1=read(look),where=s1?` ${added+same>1?'The first one':'It'} is in ${groupOf(kept(s1))[1]}, open beside the list.`:'';
     draw();
-    note(added?`Added ${added} game${added>1?'s':''} from the backup.${same?` ${same} already here.`:''}`:'Everything in that backup is already here.')
+    note(added?`Added ${added} game${added>1?'s':''} from the backup.${where}${same?` ${same} already here.`:''}`:`Everything in that backup is already here.${where}`)
   }
   $('svOut').onclick=backup;
   $('svIn').onclick=()=>$('svFile').click();
@@ -349,6 +385,7 @@ const SAVES=(()=>{
     told.textContent=`Keeps the game exactly as it is now, ${span(played)} in. Your game also goes on saving by itself.`;
     as.value=own(`${name}, ${span(played)}`.slice(0,40));
     at.classList.remove('done');
+    PORTVIEW.draw($('svView'),dump(),420);
     at.hidden=false;
     as.focus();
     as.select()

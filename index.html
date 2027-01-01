@@ -114,24 +114,22 @@
 <div id="shade"></div>
 <div id="svAt" role="dialog" aria-label="Save this moment" hidden><div class="metal">
   <div class="plate"><h2>Save this moment</h2><button id="svNo" class="x">Back</button></div>
-  <div class="body"><p id="svTold" role="status"></p>
+  <div class="body"><div class="port" aria-hidden="true"><canvas id="svView"></canvas></div><p id="svTold" role="status"></p>
   <label class="ask">Call it<input id="svName" maxlength="40" autocomplete="off" spellcheck="false"></label>
   <div class="row ask"><button id="svKeep" class="go">Save to Playthroughs</button><button id="svTest" class="test">Save to Good for testing</button></div>
   <div class="row said"><button id="svOk" class="go">Done</button><button id="svSee">Show saved games</button></div></div>
 </div></div>
-<div id="saves" role="dialog" aria-label="Saved games" hidden><div class="metal">
-  <div class="plate"><h2>Saved games</h2><button id="svClose" class="x">Close</button></div>
-  <div class="body">
-  <p id="svNote" role="status"></p>
+<div id="saves" role="dialog" aria-label="Saved games" hidden><div class="still" aria-hidden="true"></div>
+  <header><h2>Saved games</h2><p id="svNote" role="status"></p><button id="svClose" class="x">Close</button></header>
   <div id="svList"></div>
-  <div class="row"><button id="svNew">New survival game</button><button id="svSand">New sandbox</button></div>
-  <div class="row"><button id="svOut">Back up to a file</button><button id="svIn">Open a backup</button><input id="svFile" type="file" accept=".json,application/json" hidden></div>
-</div></div></div>
+  <aside id="svOne" aria-label="The save you picked"></aside>
+  <footer><button id="svNew">New survival game</button><button id="svSand">New sandbox</button><button id="svOut">Back up to a file</button><button id="svIn">Open a backup</button><input id="svFile" type="file" accept=".json,application/json" hidden></footer>
+</div>
 <style>
 #shade{display:none;position:fixed;inset:0}#menu:not([hidden])+#shade{display:block}
 #bootRow{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;max-width:560px}#bootRow button{flex:1 1 200px}
 body.menu #pack,body.menu #way,body.menu #dive,body.menu #ltoast{display:none!important}
-:is(#saves,#svAt){position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:12px;background:#04212cb3}
+#svAt{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:12px;background:#04212cb3}
 
 </style>
 
@@ -185,6 +183,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <link rel="stylesheet" href="css/topbar.css">
 <link rel="stylesheet" href="css/found.css">
 <link rel="stylesheet" href="css/inventory.css">
+<link rel="stylesheet" href="css/saves.css">
 <link rel="stylesheet" href="css/office.css">
 <link rel="stylesheet" href="css/planner.css">
 <link rel="stylesheet" href="css/stills.css">
@@ -531,6 +530,8 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/game/controls.js"></script>
 <script src="js/game/unstuck.js"></script>
 <script src="js/game/berths.js"></script>
+<script src="js/game/portview.js"></script>
+<script src="js/game/starts.js"></script>
 <script src="js/game/saves.js"></script>
 <script src="js/game/voice.js"></script>
 <script src="js/game/weather.js"></script>
