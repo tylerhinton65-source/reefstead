@@ -228,7 +228,6 @@ function sliding(dt){
 function inside(on){
   D.camp=D.in=on;
   D.menu=false;
-  if(!on)snack();
   diveUI();
   $('goal').hidden=false
 }
