@@ -2,7 +2,7 @@
    Tyler, Dec 29 2026: "maybe it can show each vegetable and click which one i want". It opens at every plot you start on, and with R (seeds.js).
    A click, a tap or its number takes those seeds, and the first one goes in the plot in front of you. Nothing is picked beforehand (also
    Tyler: "make me choose each time"). In a plot that is full it changes what grows there: that comes out first, and nothing of it is lost.
-   From the inventory it only shows what is in the pouch.
+   From the inventory and the seed shelves of a warehouse it only shows what the base has.
    In the first hour tomatoes wait until corn or wheat grows somewhere, because the next step is cooking (`later`; Tyler: "force them").
    A new plant needs its crop in PLANTS (farming.js) and a line in SAY. Its picture is a corner of a bed full of it, ripe, taken in the game. */
 const PLANTER=(()=>{
@@ -10,15 +10,15 @@ const SAY={
   tomato:'Quick. Eat them raw.',
   corn:'Best from the grill.',
   wheat:'Bake it into bread.',
-  orange:'Goes in a tree tub. Bears again and again.',
-  apple:'Goes in a tree tub. For pies and juice.',
-  lemon:'Goes in a tree tub. For lemonade.',
+  orange:'A fruit tree. Bears again and again.',
+  apple:'A fruit tree. For pies and juice.',
+  lemon:'A fruit tree. For lemonade.',
   carrot:'For a soup that keeps you warm.',
   lettuce:'For a salad, with a tomato.',
   berry:'For strawberry tart.',
-  gold:'Goes in a tree tub. One is a whole meal.'
+  gold:'A fruit tree. One is a whole meal.'
 };
-const RAW={tomato:'For soup and pasta sauce.',wheat:'For bread and pasta.',orange:'Goes in a tree tub. For juice, and a snack.'}; // with the survival rules
+const RAW={tomato:'For soup and pasta sauce.',wheat:'For bread and pasta.',orange:'A fruit tree. For juice, and a snack.'}; // with the survival rules
 // plants in two rows, the ones in front between the ones behind, on a strip of soil that runs out of the picture
 const ROWS=[[-.9,-.42],[-.3,-.42],[.3,-.42],[.9,-.42],[-.6,.1],[0,.1],[.6,.1]];
 for(const c in SAY)ITEMS['p_'+c]={n:CROPS[c].n,w:4,d:2,h:2,grow:CROPS[c].tree?[[0,-.2]]:ROWS,gy:0,plant:c,mk(k){
@@ -105,12 +105,15 @@ function choice(c,i){
 }
 function draw(){
   const all=el('div',list.length>4?'all many':'all'),tail=el('div','tail'),q=bed,grows=q&&q.crop,L=SEEDS.finds().filter(q=>!q.hid),far=G.craft&&!G.dev?L.filter(q=>!q.got).length:0;
-  title.textContent=!q?'Your seeds':grows?'Change what grows here':'What do you want to plant?';
+  title.textContent=!q?'Seeds in your base':grows?'Change what grows here':'What do you want to plant?';
   all.append(...list.map(choice));
-  tail.append(el('p','',grows?FARMING.text(q)+(FARMING.bare(q)?' What you choose goes in the bare soil.':' What you choose takes its place. You get the seeds back, and everything ripe.'):
-    q&&FARMING.slow(q)||FARMING.howTo()+'. Every plant you pick gives two seeds back.'+(far?' More kinds of seeds lie at the landmarks.':'')));
+  const wood=FARMING.trees().filter(c=>SEEDS.left(c)),names=wood.map(FARMING.name),last=names.pop();
+  // someone with lemon seeds looked for them at a plot (Tyler, Dec 31 2026), so it says where they do go
+  const where=last&&(!q||!ITEMS[q.t].tree&&!ITEMS[q.t].pot)?` Fruit trees (${names.length?names.join(', ')+' and ':''}${last}) go in a planter pot or a fruit tree tub.`:'';
+  tail.append(el('p','',(grows?FARMING.text(q)+(FARMING.bare(q)?' What you choose goes in the bare soil.':' What you choose takes its place. You get the seeds back, and everything ripe.'):
+    q&&FARMING.slow(q)||FARMING.howTo()+'. Every plant you pick gives two seeds back.'+(far?' More kinds of seeds lie at the landmarks.':''))+where));
   if(grows){
-    const b=el('button','',ITEMS[q.t].tree?'Dig it up':'Clear the plot');
+    const b=el('button','',FARMING.woody(q)?'Dig it up':'Clear the plot');
     b.onclick=()=>{SEEDS.clear(q);save();draw()};
     tail.append(b)
   }
