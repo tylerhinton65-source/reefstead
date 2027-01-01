@@ -117,7 +117,8 @@ const FRIDGES=['ckfrid','kfrid'];
 const fridge=()=>base.it.find(q=>FRIDGES.includes(q.t)||ITEMS[q.t].fridge);
 const batteries=()=>base.it.reduce((n,q)=>n+(q.t=='batbig'?2:q.t=='battery'?1:0),0);
 // too late in the day to go out to the ruins for the first time. Someone who is there already may stay
-const late=()=>!!G.craft&&!G.dev&&(CLOCK.hour(city.time)>=LATEST||CLOCK.hour(city.time)<5.5)&&!ruins().seen&&far(ruins())>25;
+const dimming=()=>CLOCK.hour(city.time)>=LATEST||CLOCK.hour(city.time)<5.5;
+const late=()=>!!G.craft&&!G.dev&&dimming()&&!ruins().seen&&far(ruins())>25;
 // busy with seeds: PAM keeps what can wait to herself, until this long after the last of them
 let sown=-999,sownN=0,clock=0,storm='',waited=false;
 const planting=()=>on()&&(id=='plant'||id=='plots2')&&!!D.dry&&shown<300||clock-sown<HUSH;
@@ -274,12 +275,9 @@ const STEPS=[
     },
     tip:()=>parts().length?needsMore(parts())+'. It is your scooter':(WEATHER.phase??WEATHER.S.phase)&&!D.dry&&!D.in?'Get home first, out of the storm':benchTip()},
 
-  // spare air for the long way to the Magpie. Worth having, not needed, so it lets go soon
-  {id:'pony',in:6,cr:1,piece:'pony',boat:1,want:'pony',done:()=>GEAR.has('pony'),wait:240,say:()=>craft('pony'),tip:()=>craftTip('pony')},
-
   {id:'signal',in:7,done:()=>MAGPIE.got()||found()>0||far(ship())<CLOSE,k:()=>1-far(ship())/600,
-    say:()=>'Swim to the beacon'+LEAKS.way(ship().x,ship().z),
-    tip:()=>'Look for clues about Atlantis'},
+    say:()=>(G.craft?'Follow the strange hum':'Swim to the beacon')+LEAKS.way(ship().x,ship().z),
+    tip:()=>!G.craft?'Look for clues about Atlantis':dimming()?'It gets dark and cold soon. Better go in the morning':'It comes from a shipwreck. Bring food and water'},
   // with several things to find in the ship, js/game/tech.js says how many and where to look
   // all of them in one go (Tyler, Dec 28 2026). Going home early is fine too: that opens the colony, and `back` asks for the rest later
   {id:'relic',in:7,done:()=>TECH.all('galleon')||old()&&MAGPIE.got()||!old()&&GEAR.open&&!G.dev,k:()=>TECH.seek()[1],
@@ -365,7 +363,7 @@ const ore=()=>{
   return DEPOSITS.L.filter(q=>q.k==k).sort((a,c)=>d(a)-d(c))[0]
 };
 const AWAY=['ruins','scooter','signal','relic','home','back','silk','carrier']; // steps that also show far from home
-const WAS={night:'sleep',beds:'more',cable:'spare',hello:'jobs',knife:'fins'}; // steps that are gone, for older saves
+const WAS={night:'sleep',beds:'more',cable:'spare',hello:'jobs',knife:'fins',pony:'signal'}; // steps that are gone, for older saves
 const FIRST={deck:'crate',cut:'crate',tank:'room'}; // saves from before the crate came first and the tank later (no `v`)
 const EARLY=['join','beds','dock','people','jobs']; // came before the warehouse and the mines until version 3
 const now=()=>STEPS.find(s=>s.id==id);
@@ -406,7 +404,7 @@ function enter(s){
     power:G.craft&&LINES.goalpowersun?'goalpowersun':'goalpower',
     mine2:G.craft?'goalmine2copper':'goalmine2', // that mine is for copper there
     air:'goaloxygen', // goalair is the second half of the word about spare power
-    signal:LOOT.made.has('scooter')&&LINES.signalride?'signalride':'signal',
+    signal:G.craft?'signalhum':LOOT.made.has('scooter')&&LINES.signalride?'signalride':'signal',
     jobs:coarse&&LINES.goaljobstouch?'goaljobstouch':'goaljobs'
   };
   if(s.id=='dock')VOICE.say('goalopen'); // the one about the dock waits its turn
@@ -592,7 +590,7 @@ const shelf=()=>{const w=want()[0];return w?Object.keys(TABS).find(k=>TABS[k].in
 // a deposit or the kelp silk, for the marker on the screen
 const dig=()=>id=='mine'?SANDS:id=='mine2'?ore():id=='silk'&&!CARRY.full()?SILK.first():null;
 const signal=()=>!on()?null:bring()&&!D.boat&&podB()?podB():dig()?dig():id=='home'&&!D.boat&&!GEAR.inBase()?podB():id=='signal'||id=='relic'||id=='back'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&!GEAR.inBase()&&!TECH.target()&&podB()?podB():null;
-const sign=()=>id=='home'||on()&&bring()?'Your '+podWord():on()&&dig()?id=='silk'?'Kelp silk':dig().n||'Deposit':id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':id=='relic'?'Magpie':'Beacon';
+const sign=()=>id=='home'||on()&&bring()?'Your '+podWord():on()&&dig()?id=='silk'?'Kelp silk':dig().n||'Deposit':id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':id=='relic'?'Magpie':G.craft?'Strange hum':'Beacon';
 
 /* ---- saves: `gd` is only there while there are steps left ---- */
 const dumpG=()=>on()?{gd:{s:id,c:cut,v:5,...(slept?{n:1}:{})}}:{};

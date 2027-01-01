@@ -62,7 +62,7 @@ function*make(){
 }
 /* the new crew: fish that stream through the hangar and out of the doors, and a ring round the tower */
 function shoal(){
-  const n=coarse?60:230,from=schools[3].im.geometry,geo=new T.BufferGeometry;
+  const n=coarse?60:230,from=schools[3].full,geo=new T.BufferGeometry;
   for(const k in from.attributes)if(k!='fi')geo.setAttribute(k,from.attributes[k]);
   geo.setIndex(from.index);
   const im=new T.InstancedMesh(geo,mFish,n);
