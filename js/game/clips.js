@@ -811,6 +811,10 @@ ruin('seagod','The giant in Atlantis',70,[[26,-26,22],[16,-22,34]],[[0,-50,46],[
 film('firstdome','The first dome','The first dome',{sec:8,fov:90});
 film('mine','The first mine','The mine',{sec:9});
 
+/* ================= 8: the squid, for YouTube ================= */
+batch('The squid');
+film('squid','The squid in the sand','The squid in the sand',{fov:66}); // squidshot.js, where the same shot is filmed wide
+
 /* ---- filming ---- */
 const KEY='reefstead-clips'; // which batches this computer has filmed
 let done={};

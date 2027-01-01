@@ -2154,7 +2154,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     await run('upright clips',`SAVES.resume();F.load({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:7}});F.podOut();go(.2);SAVES.write();
       const key=c=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true})),saves=()=>Object.keys(localStorage).filter(k=>/^fathom-game-/.test(k)).sort().map(k=>k+localStorage[k].replace(/"at":\\d+/,'')).join(); // the time of a save may differ, nothing else
       const S=window.CLIP={x:D.p.clone(),iron:F.G.res.iron,stored:'',saves,files:[],save:SHOTS.save,camera:SHOTS.camera,n:{},wrong:[]},want=(ok,t)=>ok||S.wrong.push(t);
-      want(CLIPS.LIST.length>50&&new Set(CLIPS.LIST.map(s=>s.id)).size==CLIPS.LIST.length,'two clips with one id, or some are gone');
+      want(CLIPS.LIST.some(s=>s.id=='squid')&&SHOTS.LIST.some(s=>s.next&&s.name=='The squid in the sand'),'the squid is not in both lists');want(CLIPS.LIST.length>50&&new Set(CLIPS.LIST.map(s=>s.id)).size==CLIPS.LIST.length,'two clips with one id, or some are gone');
       key('F8');key('KeyR');want(CLIPS.open&&!document.getElementById('clips').hidden,'R does not open the list');key('Escape');want(!CLIPS.open&&F.FILM.on,'Escape does not close it');
       SHOTS.save=(b,n)=>S.files.push([n,b.size,b.marks]);
       SHOTS.camera=async(rate,w,h)=>{const q={size:0,n:0,enc:{close(){}},async take(){q.n++;S.shape=[w,h,cam.aspect]},async keep(){q.kept=q.n},back(){S.backs=(S.backs||0)+1;q.n=q.kept||0},async done(m){if(q.kept!=q.n)S.wrong.push('the last clip was not kept');const b=new Blob(['x']);b.marks=m;return b}};return q};
