@@ -14,6 +14,7 @@ const mat=new T.ShaderMaterial({
 void main(){
   vec4 p=modelViewMatrix*vec4(position,1.);
   a=1.-smoothstep(see*.75,see,length(p.xyz));
+  p.xyz*=1.-min(.5,.5/length(p.xyz)); // in front of the lantern's own frame
   gl_Position=projectionMatrix*p;
   gl_PointSize=clamp(1.5*px/max(.1,-p.z),px*.065,px*.3);
 }`,
