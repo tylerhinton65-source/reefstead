@@ -100,7 +100,7 @@ function start(from=80){
 // from a point on the water: is there room for a leap, and is it nobody's boat?
 function room(q,x,z){
   const c=cam.position,b=SHIP.b?.g.position,o=SURFACE.buoy.position;
-  return H(x,z)<48&&Math.hypot(x-c.x,z-c.z)>8+q.s&&(!b||Math.hypot(x-b.x,z-b.z)>13)&&Math.hypot(x-o.x,z-o.z)>5&&!AROUND.tight(v.set(x,57,z),3)
+  return H(x,z)<48&&Math.hypot(x-c.x,z-c.z)>8+q.s&&(!b||Math.hypot(x-b.x,z-b.z)>13)&&(!VISIT.b||Math.hypot(x-VISIT.b.x,z-VISIT.b.z)>17)&&Math.hypot(x-o.x,z-o.z)>5&&!AROUND.tight(v.set(x,57,z),3)
 }
 const clearFor=q=>{
   const s=Math.sin(q.yaw),k=Math.cos(q.yaw);
@@ -242,7 +242,7 @@ function swim(dt,t){
     SWIMMERS.go(q,pace,q.act?.25:q.calf?1.3:.75,2.5,dt);
     if(top){
       // up here it keeps clear of you and of the boat by itself
-      for(const[o,r]of[[c,5.5+q.s],[SHIP.b?.g.position,10],[SURFACE.buoy.position,3]]){
+      for(const[o,r]of[[c,5.5+q.s],[SHIP.b?.g.position,10],[VISIT.b?.g.position,13],[SURFACE.buoy.position,3]]){
         if(!o)continue;
         const dx=q.p.x-o.x,dz=q.p.z-o.z,l=Math.hypot(dx,dz)||.01;
         if(l<r){

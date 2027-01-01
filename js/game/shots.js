@@ -582,13 +582,13 @@ LIST.push({name:'The first dome',no:3,sec:3.5,async set(){
   const STEPS=this.steps||[0,1,3,5,7]; // how many of them stand after each beat
   const y=Math.max(...P.flatMap(([t,i,k])=>cellsOf({t,i,k,l:0,r:0}).map(c=>LEVEL.seat(c[0],c[1])[0])))+.95;
   this.base=n=>{
-    load({v:1,story:1,time:this.now||.42,best:0,b:n?[['solar',-46,-2,0,0],['solar',-50,20,0,0]]:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
+    load({v:1,story:1,time:this.now||.42,best:0,b:n?(this.sun||[['solar',-46,-2,0,0],['solar',-50,20,0,0]]):[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
       base:{m:P.slice(0,STEPS[n]).map(([t,i,k,r,w])=>[t,i,k,0,y,r,w]),f:[],it:[],food:20}});
     // something to see through the glass: a living room, and beds full of ripe plants
     for(const m of base.m){
       if(m.t=='domeL')for(const q of FURNISH.plan(m,'live',3))addItem({...q,out:0,crop:0,age:0});
       const[X,Z]=SKY.mid(m);
-      // solar rafts make nothing at dusk: full batteries in the solid dome keep the lamps on
+      // solar panels make nothing at dusk: full batteries in the solid dome keep the lamps on
       if(m.t=='domeM')for(const a of[-.5,.5])addItem({t:'battery',x:X+a*2,y:m.y0,z:Z-2,r:0,out:0,crop:0,age:1e5});
       if(m.t=='domeF')['tomato','berry','pepper','tomato'].forEach((crop,i)=>{
         addItem({t:'bedgrow',x:X+(i%2?1.5:-1.5),y:m.y0,z:Z+(i>1?1.3:-1.3),r:0,out:0,crop,age:CROPS[crop].time})
@@ -599,8 +599,9 @@ LIST.push({name:'The first dome',no:3,sec:3.5,async set(){
     D.p.copy(out.p);
     step(1/240)
   };
-  const w=this.wide||0; // further back and more to the right, for the bigger one
-  this.pose=flight([[-29+w*.6,y+7.8,36+w],[-26+w*.6,y+7.2,36+w],[-23+w*.6,y+6.6,35.5+w]],[[-26+w*.5,y+.2,13],[-23+w*.5,y+.2,13]],this.sec);
+  const w=this.wide||0,a=this.left||0; // further back and more to the right, for the bigger one. left: stands and looks that much further left
+  this.pose=flight([[-29+w*.6-a*1.6,y+7.8,36+w],[-26+w*.6-a*1.6,y+7.2,36+w],[-23+w*.6-a*1.6,y+6.6,35.5+w]],[[-26+w*.5-a,y+.2,13],[-23+w*.5-a,y+.2,13]],this.sec);
+  SOLAR.moves=!!this.dusk; // the panels follow the sun
   this.n=0;
   this.base(0);
   await settle(5)
@@ -725,7 +726,8 @@ LIST.push({name:'Your city at night',no:18,px:1.5,sec:14,async set(){
 /* ---- the short trailer (Tyler, Dec 29 2026): one small base, more room under the ore, and landmarks only from the inside ---- */
 const again=(name,o)=>LIST.push({...LIST.find(S=>S.name==name),no:19,...o});
 again('Gathering by hand',{name:'Gathering, with room for words',tilt:.3});
-again('The first dome',{name:'One small base, noon to dusk',next:1,sec:5.75,steps:[0,1,2,3,4,5,6,7],dusk:.783,wide:8});
+again('The first dome',{name:'One small base, noon to dusk',next:1,sec:5.75,steps:[0,1,2,3,4,5,6,7],dusk:.783,wide:10,left:4,
+  sun:[['solar',-51,16,0,0],['solar',-58,3,0,0]]});
 // low over a coral garden, then up, and there is the whole city behind it (Tyler, Dec 29: "show the city and the reef")
 LIST.push({name:'The reef, then the city',no:19,px:1.5,sec:4.5,garden:3,aside:-6,async set(){
   const TIME=SUNSET-.02;
@@ -1098,6 +1100,7 @@ async function film(which,live,to){
     undo=null;
     G.grab=false;
     HANDS.wear(null);
+    SOLAR.moves=false;
     if(FILM.on)FILM.stop();
     FILM.clear(false);
     jump=null;

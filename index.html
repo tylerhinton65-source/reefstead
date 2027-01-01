@@ -112,6 +112,13 @@
   </div>
 </div>
 <div id="shade"></div>
+<div id="svAt" role="dialog" aria-label="Save this moment" hidden><div class="metal">
+  <div class="plate"><h2>Save this moment</h2><button id="svNo" class="x">Back</button></div>
+  <div class="body"><p id="svTold" role="status"></p>
+  <label class="ask">Call it<input id="svName" maxlength="40" autocomplete="off" spellcheck="false"></label>
+  <div class="row ask"><button id="svKeep" class="go">Save to Playthroughs</button><button id="svTest" class="test">Save to Good for testing</button></div>
+  <div class="row said"><button id="svOk" class="go">Done</button><button id="svSee">Show saved games</button></div></div>
+</div></div>
 <div id="saves" role="dialog" aria-label="Saved games" hidden><div class="metal">
   <div class="plate"><h2>Saved games</h2><button id="svClose" class="x">Close</button></div>
   <div class="body">
@@ -124,7 +131,7 @@
 #shade{display:none;position:fixed;inset:0}#menu:not([hidden])+#shade{display:block}
 #bootRow{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;max-width:560px}#bootRow button{flex:1 1 200px}
 body.menu #pack,body.menu #way,body.menu #dive,body.menu #ltoast{display:none!important}
-#saves{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:12px;background:#04212cb3}
+:is(#saves,#svAt){position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:12px;background:#04212cb3}
 
 </style>
 
@@ -237,6 +244,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/traincab.js"></script>
 <script src="js/pod.js"></script>
 <script src="js/boat.js"></script>
+<script src="js/society.js"></script>
 <script src="js/camp.js"></script>
 <script src="js/office.js"></script>
 <script src="js/cubicle.js"></script>
@@ -504,6 +512,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/game/gear.js"></script>
 <script src="js/game/making.js"></script>
 <script src="js/game/camp.js"></script>
+<script src="js/game/society.js"></script>
 <script src="js/game/wear.js"></script>
 <script src="js/game/bases.js"></script>
 <script src="js/game/galleon.js"></script>
