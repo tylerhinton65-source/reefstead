@@ -321,6 +321,9 @@ goalruinslate:[
 goalmorning:[
   'Good morning. A fine day to see those ruins. Bring some food and water, and be back before dark.'
 ],
+goalscooterstorm:[
+  'You have the plans for a Commuter. And there\'s a storm coming, so get home first. You can build it at your workbench while the weather gets it out of its system.'
+],
 goaldoor:[
   'Lovely room. No way in, though. Pick a hatch in your builder and put it on one of the walls.'
 ],

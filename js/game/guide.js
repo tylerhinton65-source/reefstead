@@ -119,7 +119,7 @@ const batteries=()=>base.it.reduce((n,q)=>n+(q.t=='batbig'?2:q.t=='battery'?1:0)
 // too late in the day to go out to the ruins for the first time. Someone who is there already may stay
 const late=()=>!!G.craft&&!G.dev&&(CLOCK.hour(city.time)>=LATEST||CLOCK.hour(city.time)<5.5)&&!ruins().seen&&far(ruins())>25;
 // busy with seeds: PAM keeps what can wait to herself, until this long after the last of them
-let sown=-999,sownN=0,clock=0,waited=false;
+let sown=-999,sownN=0,clock=0,storm='',waited=false;
 const planting=()=>on()&&(id=='plant'||id=='plots2')&&!!D.dry&&shown<300||clock-sown<HUSH;
 const plots=()=>base.it.filter(q=>ITEMS[q.t].grow&&!ITEMS[q.t].tree).length;
 const grows=c=>base.it.some(q=>q.s&&q.s.some(s=>s&&s[0]==c));
@@ -268,11 +268,11 @@ const STEPS=[
     say:()=>late()?'Explore the ruins in the morning':far(ruins())>25?'Explore the ruins nearby'+LEAKS.way(ruins().x,ruins().z):
       `Find the scooter plans: ${LOOT.pieces('scooter')} of 2`+(shown>90?LEAKS.way(plan().x,plan().z):''),
     tip:()=>late()?WARM.bedtime()?'Go to bed first. Nights are cold and dark':'It gets dark and cold soon. Get ready, and go to bed when the sun is down':far(ruins())>25?'Bring food and water, and follow the purple mark':'Blue rolls, one inside and one outside'},
-  {id:'scooter',in:6,boat:1,want:'scooter',done:()=>LOOT.made.has('scooter'),wait:300,
+  {id:'scooter',in:6,boat:1,want:'scooter',done:()=>LOOT.made.has('scooter')||!G.craft&&shown>300, // with the survival rules it stays until it is made (Tyler, Dec 31 2026)
     say:()=>{
       return`Make ${RIDE}`+(parts().length?'':wayBench())
     },
-    tip:()=>parts().length?needsMore(parts())+'. It is your scooter':benchTip()},
+    tip:()=>parts().length?needsMore(parts())+'. It is your scooter':(WEATHER.phase??WEATHER.S.phase)&&!D.dry&&!D.in?'Get home first, out of the storm':benchTip()},
 
   // spare air for the long way to the Magpie. Worth having, not needed, so it lets go soon
   {id:'pony',in:6,cr:1,piece:'pony',boat:1,want:'pony',done:()=>GEAR.has('pony'),wait:240,say:()=>craft('pony'),tip:()=>craftTip('pony')},
@@ -452,6 +452,10 @@ function step(dt){
   const n0=FARMING.planted();
   if(n0>sownN)sown=clock;
   sownN=n0;
+  // the first storm comes soon after both plans: one word for both. The storm itself shows under the clock (weather.js)
+  const ph=WEATHER.phase??WEATHER.S.phase;
+  if(id=='scooter'&&G.craft&&ph=='warn'&&storm!=ph)VOICE.say('goalscooterstorm');
+  storm=ph;
   // the morning after a late start
   if(id=='ruins'){
     if(late())waited=true;
