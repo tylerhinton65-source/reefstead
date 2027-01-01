@@ -147,7 +147,7 @@ thirsty:[
 ],
 hungry:[
   'That was either your stomach or a whale. Let\'s get you some food.',
-  'You should eat something. You\'ve earned it.'
+  'You\'re getting hungry. You should probably eat something soon.'
 ],
 hungrybread:[
   'That was either your stomach or a whale. Eat your loaf of bread. There are sea grapes outside too, until we grow our own food.'
@@ -454,9 +454,6 @@ goalmine2copper:[
 goalroomy:[
   'Before we grow anything, let\'s add a second dome, and join the two with a corridor. You don\'t want tomatoes growing next to your bed.'
 ],
-goalpony:[
-  'It\'s a long swim to that signal. Make yourself a small spare tank first. It steps in when you run out of air, and it never asks for a day off.'
-],
 goalspare:[
   'A tip before it gets dark. Solar stops working at night, like everyone sensible. Build enough batteries to get us through to morning.'
 ],
@@ -486,6 +483,10 @@ goalruins:[
 ],
 goalscooter:[
   'You found the plans for a scooter. Better than a company vehicle, although remember that time Sandra fell out of the golf cart at the company outing? Good times...anyway...back to work.'
+],
+// with the survival rules (Tyler, Dec 31 2026): a hum, not a clue about Atlantis
+signalhum:[
+  'I\'m detecting a strange hum. It\'s coming from a shipwreck nearby, and I think you should check it out. Remember to bring food and water, and don\'t stay out too late in the cold.'
 ],
 signalride:[
   'Now that you have wheels, sort of, there\'s a beacon out past the sand, calling to nobody. Go and have a look. It might be a clue about Atlantis.'
