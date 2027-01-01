@@ -205,7 +205,7 @@ function step(dt){
   for(const h of POWER.bases)breathe(h,dt);
   if((wait-=dt)>0)return;
   wait=1;
-  if(G.life||G.dev||!D.on)return;
+  if(G.life||G.dev||!D.on||GUIDE.planting)return; // it can wait until the seeds are in
   if(POWER.grids.some(g=>g.rooms&&runs(g,'oxygen')&&runs(g,'filter')&&beds(g).length)){
     G.life=1;
     SOUND.store();

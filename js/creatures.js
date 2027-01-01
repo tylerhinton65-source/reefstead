@@ -812,39 +812,73 @@ function grouper(hi){
 }
 /* ---------- octopus: the head and body only. +y runs from the arms to the end of the body, +z is where it looks ----------
    The arms are bent afresh every frame by js/game/shy.js. Colours here are pale: the game tints the whole animal. */
-function octopus(hi){
-  const k=new Kit,rad=[[-.16,.2],[-.02,.225],[.1,.225],[.2,.235],[.34,.3],[.54,.37],[.76,.355],[.94,.255],[1.05,.12],[1.09,.001]];
-  const at=v=>{const s=v*(rad.length-1),i=Math.min(rad.length-2,Math.floor(s)),t=s-i,g=q=>rad[Math.max(0,Math.min(rad.length-1,q))];return[0,1].map(j=>.5*(2*g(i)[j]+(g(i+1)[j]-g(i-1)[j])*t+(2*g(i-1)[j]-5*g(i)[j]+4*g(i+1)[j]-g(i+2)[j])*t*t+(3*g(i)[j]-g(i-1)[j]-3*g(i+1)[j]+g(i+2)[j])*t*t*t))};
-  const LIGHT=K('#fff4e6'),DARK=K('#8a7468'),PALE=K('#ffffff');
-  const end=y=>1-sst(.8,1.08,y); // toward the end the pattern closes up, so it never runs together in a star
-  const lump=(a,y)=>nz(S(a)*3*end(y)+y*4+20,C(a)*3*end(y)+y*3+9);
-  sheet(k,hi?44:20,hi?56:24,(u,v)=>{
-    const a=u*TAU,[y,r0]=at(v),b=sst(.2,.5,y)*sst(1.12,.9,y);
-    // soft folds and warts, a flatter back, and the body slumping backward
-    const wart=Math.pow(nz(S(a)*9+y*11+50,C(a)*9+y*9+3),4)*.05*sst(-.1,.1,y)*sst(1.08,.9,y);
-    // the eyes sit on two hills that belong to the head
-    const hill=.05*Math.exp(-Math.pow((Math.abs(Math.atan2(S(a),C(a)))-.94)/.42,2)-Math.pow((y-.1)/.12,2));
-    const r=Math.max(0,r0)*(1+.05*b*(lump(a,y)-.5)*2)+wart+hill;
-    // it bends backward as a whole, so it stays round and full to the end
-    const w=Math.max(0,y-.1)*.95,h=y<.1?y:.1+S(w)/.95;
-    return[S(a)*r*(1+.06*b),h+C(a)*r*S(w),C(a)*r*C(w)-(1-C(w))/.95]
-  },(u,v,x,y,z)=>{
-    const a=u*TAU,m=lump(a,y),f=nz(S(a)*8*end(y)+y*9+50,C(a)*8*end(y)+y*8+3),c=DARK.clone().lerp(LIGHT,sst(.25,.75,m*.6+f*.4));
-    return c.lerp(PALE,.6*sst(.72,.9,f)).multiplyScalar(1-.18*sst(.0,-.14,y))
-  },0,0,true); // v runs upward here, so the sheet is turned: it was inside out until Dec 31 2026
+const SAC=[[-.16,.2],[-.02,.222],[.12,.226],[.26,.224],[.36,.222],[.48,.285],[.66,.37],[.86,.392],[1.04,.33],[1.16,.2],[1.22,.09],[1.235,.001]]; // height, radius
+const sac=y=>{
+  let i=0;
+  while(i<SAC.length-2&&SAC[i+1][0]<y)i++;
+  const g=q=>SAC[Math.max(0,Math.min(SAC.length-1,q))],[y0,a]=g(i),[y1,b]=g(i+1),h=y1-y0,t=Math.max(0,Math.min(1,(y-y0)/h));
+  const m0=(b-g(i-1)[1])/((y1-g(i-1)[0])||h)*h,m1=(g(i+2)[1]-a)/((g(i+2)[0]-y0)||h)*h;
+  return Math.max(0,(2*t*t*t-3*t*t+1)*a+(t*t*t-2*t*t+t)*m0+(3*t*t-2*t*t*t)*b+(t*t*t-t*t)*m1)
+};
+const EYE=[.9,.235]; // the way each eye looks, and how high it sits
+// a corner of its skin: a goes round, y up. The head, the neck, then the big soft bag, which slumps backward
+octopus.skin=(a,y)=>{
+  const q=Math.atan2(S(a),C(a)),b=sst(.34,.6,y)*sst(1.22,1,y),e=1-sst(.9,1.2,y);
+  const fold=(nz(S(a)*2.6*e+y*3+20,C(a)*2.6*e+y*2.4+9)-.5)*.055+(nz(S(a)*6*e+y*7+50,C(a)*6*e+y*6+3)-.5)*.028;
+  // the eyes sit on two hills that belong to the head, with a dip between them
+  const hill=.07*Math.exp(-Math.pow((Math.abs(q)-EYE[0])/.46,2)-Math.pow((y-EYE[1])/.11,2))-.02*Math.exp(-q*q/.12-Math.pow((y-.27)/.13,2));
+  // a soft crease down the back of the bag, and the edge of its opening over the neck
+  const lip=.018*Math.exp(-Math.pow((y-.475)/.035,2))*sst(.3,1.1,Math.abs(q));
+  const r=sac(y)*(1+b*fold*2.2)+hill+lip;
+  const w=Math.max(0,y-.2)*.88,h=y<.2?y:.2+S(w)/.88;
+  return[S(a)*r*(1+.07*b),h+C(a)*r*S(w),C(a)*r*C(w)-(1-C(w))/.88]
+};
+// slit: give the eyes their slit here, for a picture with a plain material. In the game the eye is painted dot by dot (OCTO in game/graphics.js)
+function octopus(hi,slit){
+  const k=new Kit,LIGHT=K('#fff4e6'),DARK=K('#c9b6a8'),WHITE=K('#ffffff'),top=SAC[SAC.length-1][0];
+  // a patch of skin. wart(u,v): how rough it is there, dark(v): past 1 it is the inside of something
+  const hide=(nu,nv,f,wart,flip,dark)=>{
+    const from=k.cur.u.length/2;
+    sheet(k,nu,nv,f,(u,v,x,y)=>slit?DARK.clone().lerp(LIGHT,nz(x*7+30,y*7+3)):WHITE,24,0,flip);
+    for(let j=0,i=from;j<=nv;j++)for(let q=0;q<=nu;q++,i++){
+      k.cur.u[i*2]=dark?dark(j/nv):0;
+      k.cur.u[i*2+1]=wart(q/nu,j/nv)
+    }
+  };
+  hide(hi?72:22,hi?88:26,(u,v)=>octopus.skin(u*TAU,-.16+(top+.16)*(v<.9?v/.9*.94:.94+.06*S((v-.9)/.1*PI/2))),(u,v)=>.45+.55*sst(.35,.6,v),true); // v runs upward, so the sheet is turned
   for(const s of[-1,1]){
-    // eyes on two hills, with the sideways slit
-    const o=k.o;
-    k.sp(.105,s*.15,.1,.105,'#b8a294',0,1,1.05,1,hi?22:12);
-    k.o=o.clone().multiply(k.m(s*.205,.125,.15,0,s*.95,0));
-    k.sp(.066,0,0,0,'#f2c65a',.12,1,1,.75,hi?22:12);
-    k.sp(.05,0,0,.018,'#0d0a0a',0,1,.3,.72,16);
-    k.sp(.011,.022,.03,.047,'#ffffff',.7,1,1,1,8);
-    sheet(k,hi?20:10,8,(u,v)=>{const a=u*PI-PI/2,q=.02+v*.62;return[S(a)*.076,C(q)*.078*Math.pow(C(a),.4),.002+S(q)*.066*Math.pow(Math.max(0,C(a)),.6)]},()=>K('#a48e80'),0);
+    const o=k.o,a=s*EYE[0],[x,y,z]=octopus.skin(a,EYE[1]),d=.9;
+    k.o=o.clone().multiply(k.m(x*d,y,z*d,-.12,a*.96,0));
+    // the eyeball, with the place on the eye for the painter
+    const from=k.cur.p.length/3,back=k.o.clone().invert(),q=new T.Vector3;
+    k.add(new T.SphereGeometry(.066,hi?28:12,hi?20:8),'#ffd54a',0,k.m(0,0,0),21);
+    for(let i=from;i<k.cur.p.length/3;i++){
+      q.fromArray(k.cur.p,i*3).applyMatrix4(back);
+      k.cur.u[i*2]=q.z>-.01?.5+q.x/.132:1;
+      k.cur.u[i*2+1]=q.z>-.01?.5+q.y/.132:1
+    }
+    if(slit)k.sp(.05,0,0,.024,'#0d0a0a',0,1,.28,1,16);
+    // one ring of skin round it: heavy above, lighter below, rolled at the edge
+    hide(hi?40:14,hi?10:4,(u,v)=>{
+      const g=u*TAU,c=C(g),n=S(g),open=1/Math.sqrt(c*c/1.02+n*n/(n>0?.33:.52)),t=open+v*(2.05-open),r=.0705+.011*S(Math.min(1,v*2.6)*PI/2)*(n>0?1.25:.9)-.004*v;
+      return[c*S(t)*r,n*S(t)*r,C(t)*r]
+    },(u,v)=>.5*v,false);
+    // small horns of skin over the eye
+    if(hi)for(const[u,l]of[[-.5,.035],[.05,.055],[.55,.03]])hide(8,5,(i,v)=>{
+      const g=i*TAU,r=.017*(1-v)*(1-.35*S(v*PI))+.0006;
+      return[S(u)*.07+C(g)*r-.012*v*v,C(u)*.07+v*l-.008,.012+S(g)*r-.02*v*v]
+    },()=>.2,true);
     k.o=o
   }
-  // the spout it swims with, under one eye
-  k.pipe([[.13,.0,.05],[.23,-.03,.08],[.29,-.06,.15]],.045,'#d8c3b4');
+  // the spout it swims with, under one eye: a soft tube, open at the end
+  const tube=new T.CatmullRomCurve3([[.14,.1,.04],[.235,.055,.1],[.28,.03,.17]].map(q=>new T.Vector3(...q))),X=new T.Vector3,Y=new T.Vector3(0,1,0);
+  hide(hi?18:8,hi?14:6,(u,v)=>{
+    const w=Math.min(1,v/.72),p=tube.getPoint(w),t=tube.getTangent(w),inn=v>.72?(v-.72)/.28:0,r=(.042-.014*S(w*PI*.62)+.008*sst(.85,1,w))*(1-inn);
+    X.crossVectors(Y,t).normalize();
+    const up=t.clone().cross(X);
+    p.addScaledVector(t,-.06*inn);
+    return p.addScaledVector(X,C(u*TAU)*r).addScaledVector(up,S(u*TAU)*r).toArray()
+  },()=>.1,false,v=>v>.72?1+1.5*sst(.72,.95,v):0);
   return k
 }
 return{turtle,manta,lobster,lionfish,grouper,GAPE,octopus,dolphin,shark,whale,crab,eel,jelly,sheet,cut,loft,fin,torso,nz,curve,egg,stroke,melt}})();
