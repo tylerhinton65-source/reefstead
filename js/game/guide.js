@@ -405,7 +405,7 @@ function company(){
   const p=FARMING.planted(),food=GUESTS.TUNE.food,f=Math.floor(base.food);
   if(p<CROP3)return[`Grow enough food for ${FIRST3} colonists: ${p} of ${CROP3} plants`,room1()<CROP3?hint('plotq','Add another grow plot'):'Put seeds in your grow plots',p/CROP3,room1()<CROP3?'plotq':''];
   if(!GUESTS.larder()&&f<food)return[`Store food for your first colonists: ${f} of ${food}`,FOOD.carried()>0?'Put the food you carry in a fridge or food crate':'Pick what is ripe, then put it in a fridge or food crate',f/food];
-  return[add,TOWN.beds()<=n?'Each of them needs a bed':!GUESTS.larder()?'Word is getting around, give it a minute':COLONY.ready()||n?'Somebody will ask to come soon':'Your base needs power, air and water',k]
+  return[add,TOWN.vacant()<1?'Each of them needs a bed of their own':!GUESTS.larder()?'Word is getting around, give it a minute':COLONY.ready()||n?'Somebody will ask to come soon':'Your base needs power, air and water',k]
 }
 let co=null,docks=0,bedless=0;
 // what PAM says about it: once each in a game
@@ -420,7 +420,7 @@ function talk(dt){
   if(!n&&/^Add/.test(co[0]))G.said.feed=G.said.feed||1;
   if(!n)once('feed','goalfeed');
   if(G.said.feed&&/^Add/.test(co[0])){
-    if(TOWN.beds()<=n)once('beds','goalbeds');
+    if(TOWN.vacant()<1)once('beds','goalbeds');
     else if(!n)once('people','goalpeople')
   }
 }

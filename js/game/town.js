@@ -230,6 +230,8 @@ const lodge=()=>{
   return PIECES[t].bare&&base.m.some(m=>m.t==t&&!m.todo&&base.it.filter(q=>ITEMS[q.t].beds&&cellAt(q.x,q.y+.4,q.z)?.m==m).length<3)?'bunks':t
 };
 const beds=()=>base.it.reduce((n,q)=>n+(q.out||!ITEMS[q.t].beds?0:ITEMS[q.t].beds.length),0);
+// beds for somebody new. With the survival rules you sleep at the base yourself, so one stays yours
+const vacant=()=>beds()-COLONY.L.length-(G.craft?1:0);
 function air(){
   const h=POWER.bases.find(h=>h.g.on&&SUPPORT.air(h).make),a=h&&SUPPORT.air(h);
   return G.easy||!!a&&(a.free||a.make>a.use)
@@ -263,7 +265,7 @@ function grow(){
 }
 // what they lack for one more person
 function stops(){
-  if(beds()<=COLONY.L.length)return'Everyone who comes needs a bed. Build one more and somebody new can come.';
+  if(vacant()<1)return'Everyone who comes needs a bed. Build one more and somebody new can come.';
   if(!air())return'Add an oxygen generator and somebody new can come.';
   if(base.food<GUESTS.TUNE.food&&!GUESTS.larder())return`With ${GUESTS.TUNE.food} food in store, somebody new will want to come.`;
   return BELL.pads().length?'':'Somebody new wants to come. Build an arrivals dock for the diving bell.'
@@ -343,7 +345,7 @@ function step(dt){
 function room(){
   const n=COLONY.L.length;
   if(n>=COLONY.MOST||over()||!MORALE.boats()||!air())return 0;
-  return Math.max(0,Math.min(COLONY.MOST-n,beds()-n,spare()))
+  return Math.max(0,Math.min(COLONY.MOST-n,vacant(),spare()))
 }
 // how many more people there is air for
 function spare(){
@@ -370,5 +372,5 @@ const ABOUT={
   shops:'Clothes, toys and flowers. Shoppers pay you with something they found.'
 };
 const note=t=>ABOUT[t]?' '+ABOUT[t]:'';
-return{FULL,goal,grow,young,dream,headline,TUNE,DOES,BONUS,works,free,use,enjoy,furnish,sample,find,seat,tick,happy,score,wants,word,all,beds,lodge,next,room,spare,came,step,load,note,has}
+return{FULL,goal,grow,young,dream,headline,TUNE,DOES,BONUS,works,free,use,enjoy,furnish,sample,find,seat,tick,happy,score,wants,word,all,beds,vacant,lodge,next,room,spare,came,step,load,note,has}
 })();
