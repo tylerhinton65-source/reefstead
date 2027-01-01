@@ -75,7 +75,7 @@ const handAt=()=>TECH.ready()&&VISIT.b?VISIT.b:podB();
 const wayHand=()=>VISIT.on?'':handAt()==podB()?wayHome():LEAKS.way(VISIT.b.x,VISIT.b.z);
 const darkTip=h=>`Your base needs ${kw(h.g.use)} kW and makes ${kw(h.g.make)}. `+
   (dusky()?'A battery keeps power for the night':short(GEN())?needsMore(missing(GEN())):`Add ${aGen()} close by`);
-const SANDS=DEPOSITS.L.find(d=>d.k=='sand');
+const FIRSTMINE=DEPOSITS.L.find(d=>d.k=='iron'); // iron: most things need it, and it lies close
 // air and water: colony.js knows what is missing, also when a machine stands too far from the rooms to share their power
 const needs=t=>!lit()?'Bring your power back':has(t)?`Give your ${nameOf(t)} power`:make(t,`Build ${t=='oxygen'?'an':'a'} ${nameOf(t)}`);
 const needsTip=(t,more)=>!lit()?`Add ${aGen()} or a battery close by`:has(t)?'Move it closer, or make more power':hint(t,more);
@@ -187,7 +187,7 @@ const STEPS=[
       if(onlySun()&&COLONY.night())return G.craft?'Sleep until the sun is back':'Build a turbine, or wait for the sun';
       return'Move your power closer to your base'
     },
-    tip:()=>!gens().length?hint(GEN(),D.dry?'It goes outside':G.craft?'It floats up in the sun':'Solar works too, by day'):
+    tip:()=>!gens().length?hint(GEN(),D.dry?'It goes outside':G.craft?SOLARKIT.floats?'It floats up in the sun':'It turns to the sun':'Solar works too, by day'):
       onlySun()&&!has('battery')&&!has('batbig')?hint('battery','Solar stops at night'):onlySun()&&COLONY.night()?'':'It is too far away, or too weak'},
   {id:'air',in:3,want:'oxygen',done:()=>COLONY.here||has('oxygen')&&lit()&&!!COLONY.runs('oxygen'),
     say:()=>needs('oxygen'),tip:()=>needsTip('oxygen','It fits inside or beside your base')},
@@ -239,7 +239,7 @@ const STEPS=[
   {id:'light',in:5,boat:1,want:'light',done:()=>GEAR.has('light'),wait:300,say:()=>craft('light'),tip:()=>GEAR.lack('light').length||coarse?craftTip('light'):benchTip()+'. L turns it off and on'},
   // more power before the kitchen: a raft, and a battery straight after it (Tyler, Dec 31 2026)
   {id:'raft2',in:5,cr:1,want:'solar',done:()=>!onlySun()||gens().length>1,wait:900,
-    say:()=>make('solar','Build a second solar raft'),tip:()=>hint('solar','You use more power now')},
+    say:()=>make('solar','Build a second '+SOLARKIT.word),tip:()=>hint('solar','You use more power now')},
   {id:'store2',in:5,cr:1,want:'battery',done:()=>batteries()>1,wait:900,
     say:()=>make('battery','Build a second battery'),tip:()=>hint('battery','It keeps the extra power for the night')},
   {id:'reb',in:5,cr:0,boat:1,want:'reb',done:()=>GEAR.has('reb')||LOOT.made.has('reb'),wait:400,say:()=>craft('reb'),tip:()=>craftTip('reb')},
@@ -263,7 +263,7 @@ const STEPS=[
     say:()=>make('aid','Build a first aid station'),tip:()=>hint('aid','It turns kelp into bandages')},
   {id:'pack',in:5,done:()=>(filled||FOOD.count('bottle')>0||!FOOD.bottles())&&FOOD.IDS.some(k=>FOOD.count(k)&&(G.craft?FOOD.RULES[k].f>=.3:!FOOD.RULES[k].raw)),wait:300,
     say:()=>!filled&&!FOOD.count('bottle')&&FOOD.bottles()?'Fill your water bottles':G.craft?'Pack a cooked meal':'Pack something to eat',
-    tip:()=>!filled&&!FOOD.count('bottle')&&FOOD.bottles()?G.craft?coarse?'Tap Get water at your sink':'Aim at your sink and press E':coarse?'Tap Get water at the water filter':'Aim at the water filter and press E':'It goes in your quick slots'},
+    tip:()=>!filled&&!FOOD.count('bottle')&&FOOD.bottles()?G.craft?coarse?'Tap Get water at your sink':'Aim at your sink and press E':coarse?'Tap Get water at the water filter':'Aim at the water filter and press E':FOOD.waits()?'What you cooked is in your kitchen, under Completed':'It goes in your quick slots'},
   // locked in the workshop until your base runs (GEAR.waits): the last thing to make before the first trip (Tyler, Dec 28 2026)
   {id:'tank',in:5,cr:0,boat:1,want:'tank',done:()=>GEAR.has('tank'),wait:600,say:()=>craft('tank'),tip:()=>craftTip('tank')},
 
@@ -293,13 +293,10 @@ const STEPS=[
   // machines first, people after (Tyler, Dec 28 2026: "lets not do that until the mines are set up"). A mine with power needs nobody
   {id:'store',in:8,want:()=>PIECES.depotS?['depotS','depot']:'depot',done:()=>DEPOT.all().length>0,wait:480,
     say:()=>make(PIECES.depotS?'depotS':'depot','Build a warehouse'),
-    tip:()=>hint(PIECES.depotS?'depotS':'depot','Your mine will need it')},
+    tip:()=>hint(PIECES.depotS?'depotS':'depot','It stores food and materials')},
   {id:'mine',in:8,want:'mine',done:()=>mines().length>0,wait:480,
-    say:()=>make('mine','Build a mine on the sand deposit'+LEAKS.way(SANDS.x,SANDS.z)),
-    tip:()=>hint('mine',`${aGen()[0].toUpperCase()+aGen().slice(1)} beside it makes it faster`)},
-  {id:'mine2',in:8,want:'mine',done:()=>mines().length>1||!ore(),wait:480,
-    say:()=>{const o=ore();return make('mine',`Build a mine on the ${o.k} deposit`+LEAKS.way(o.x,o.z))},
-    tip:()=>hint('mine','Then you can stop gathering by hand')},
+    say:()=>make('mine','Place a mine on the iron deposit'+LEAKS.way(FIRSTMINE.x,FIRSTMINE.z)),
+    tip:()=>hint('mine',TECH.no('pylon')?'It needs power':'Connect it to power, with power pylons if needed')},
 
   // then a bigger base, still on your own (Tyler, Dec 28 2026: "build mines, build base more, get colonists, get onto the carrier").
   // Only things that are open without any pack
@@ -358,15 +355,8 @@ const STEPS=[
     // it lies deep, and half a tank is gone when you get there (Dec 29 2026: the scripted player blacked out four times)
     tip:()=>fleet.length?`Take your ${fleet[0].d.name}. Its cabin keeps your air full`:'Something very big, far out on the sand'}
 ];
-// where the next mine goes: the nearest deposit of something you don't mine yet
-const ore=()=>{
-  const had=mines().map(MINES.kind),b=podB()||{x:0,z:0},d=q=>Math.hypot(q.x-b.x,q.z-b.z);
-  // iron first: most things need it. With the survival rules copper runs out first: heaters, batteries, rafts and filters all take it
-  const k=(G.craft?['copper','iron','sand']:['iron','copper','sand']).find(k=>!had.includes(k));
-  return DEPOSITS.L.filter(q=>q.k==k).sort((a,c)=>d(a)-d(c))[0]
-};
 const AWAY=['ruins','scooter','signal','relic','home','back','silk','carrier']; // steps that also show far from home
-const WAS={night:'sleep',beds:'more',cable:'spare',hello:'jobs',knife:'fins',pony:'signal'}; // steps that are gone, for older saves
+const WAS={night:'sleep',beds:'more',cable:'spare',hello:'jobs',knife:'fins',pony:'signal',mine2:'join'}; // steps that are gone, for older saves
 const FIRST={deck:'crate',cut:'crate',tank:'room'}; // saves from before the crate came first and the tank later (no `v`)
 const EARLY=['join','beds','dock','people','jobs']; // came before the warehouse and the mines until version 3
 const now=()=>STEPS.find(s=>s.id==id);
@@ -405,7 +395,6 @@ function enter(s){
     plots2:LINES.goalplots2?'goalplots2':'goalplots',
     more:LINES.goalmore?'goalmore':'goalbeds',
     power:G.craft&&LINES.goalpowersun?'goalpowersun':'goalpower',
-    mine2:G.craft?'goalmine2copper':'goalmine2', // that mine is for copper there
     air:'goaloxygen', // goalair is the second half of the word about spare power
     signal:G.craft?'signalhum':LOOT.made.has('scooter')&&LINES.signalride?'signalride':'signal',
     jobs:coarse&&LINES.goaljobstouch?'goaljobstouch':'goaljobs'
@@ -422,6 +411,8 @@ function enter(s){
 function next(){
   // the second dome stands: the word about windows comes before the next step
   if(id=='roomy'&&G.craft&&lived().length>1)VOICE.say('windows');
+  // one mine is the lesson. The rest is up to you (Tyler, Dec 31 2026: no more holding hands this far into the game)
+  if(id=='mine'&&mines().length==1)VOICE.say('minesalso');
   const i=STEPS.findIndex(s=>s.id==id),s=STEPS.slice(i+1).find(fits);
   if(!s){
     id='';
@@ -593,7 +584,7 @@ const wants=k=>want().includes(k);
 const shelf=()=>{const w=want()[0];return w?Object.keys(TABS).find(k=>TABS[k].indexOf(w)>0):''};
 // where to go, for the heading strip and the maps
 // a deposit or the kelp silk, for the marker on the screen
-const dig=()=>id=='mine'?SANDS:id=='mine2'?ore():id=='silk'&&!CARRY.full()?SILK.first():null;
+const dig=()=>id=='mine'?FIRSTMINE:id=='silk'&&!CARRY.full()?SILK.first():null;
 const signal=()=>!on()?null:bring()&&!(handAt()==podB()?D.boat:VISIT.on)?handAt():dig()?dig():id=='home'&&TECH.ready()?VISIT.on?null:VISIT.b:id=='home'&&!D.boat&&!GEAR.inBase()?podB():id=='signal'||id=='relic'||id=='back'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&!GEAR.inBase()&&!TECH.target()&&podB()?podB():null;
 const sign=()=>id=='home'||on()&&bring()?TECH.ready()?'Lost Cities Society':'Your '+podWord():on()&&dig()?id=='silk'?'Kelp silk':dig().n||'Deposit':id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':id=='relic'?'Magpie':G.craft?'Strange hum':'Beacon';
 

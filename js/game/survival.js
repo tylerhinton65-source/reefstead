@@ -295,6 +295,7 @@ function survive(dt){
   PONY.step(dt,near);
   $('sTank').textContent=clock(G.air);
   $('dTank').className=G.air<=LOWAIR()?'low':'';
+  FROST.show(FILM.on?0:WARM.frost());
   $('red').style.opacity=Math.max(WARM.red(),clamp((16-G.air)/16,0,1))*(.6+.25*Math.sin(U.uT.value*5))
 }
 function blackout(why=`You blacked out. ${reeled()}`){

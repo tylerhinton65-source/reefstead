@@ -118,7 +118,7 @@ function lookout(){
   for(const f of feetL)if(!f.sq&&f.h>5)thin.push({x:f.x,z:f.z,r:f.r+TUNE.body,top:f.y+f.h});
   for(const b of city.b){
     const q=TYPES[b.t];
-    if(b.t=='solar')thin.push({x:b.x,z:b.z,r:1+TUNE.body,top:99});
+    if(SOLARKIT.floats&&b.t=='solar')thin.push({x:b.x,z:b.z,r:1+TUNE.body,top:99});
     else if(q.h>15)thin.push({x:b.x,z:b.z,r:q.r+TUNE.body,top:b.y+q.h})
   }
 }
@@ -130,7 +130,7 @@ function height(x,z,ux,uz){
     return Math.hypot(dx,dz)<r+3||f>0&&f<r+9&&Math.abs(dx*uz-dz*ux)<r+2.5
   };
   for(const f of feetL)if((f.sq||f.h<=5)&&near(f,f.r))y=Math.max(y,f.y+f.h+TUNE.over);
-  for(const b of city.b){const q=TYPES[b.t];if(b.t!='solar'&&q.h<=15&&near(b,q.r))y=Math.max(y,b.y+(b.high||q.h)+TUNE.over)}
+  for(const b of city.b){const q=TYPES[b.t];if(!(SOLARKIT.floats&&b.t=='solar')&&q.h<=15&&near(b,q.r))y=Math.max(y,b.y+(b.high||q.h)+TUNE.over)}
   for(const l of city.l)for(const p of l.pts)if(p.y<y+9&&near(p,1.5))y=Math.max(y,p.y+4);
   return Math.min(y,57)
 }

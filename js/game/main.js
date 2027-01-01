@@ -82,8 +82,8 @@ function load(s){
   ores.L.forEach(o=>o.hp=fullOf(o));
   while(city.b.length)dropB(city.b[0]);
   loadBase(s.base,s.dm==1);
-  // low: 1 without the hills round home, 2 with the gorge in the Tall Kelp too
-  if(!(s.wl?.low>1))settleItems(s.wl?.low?groundFlat:groundBefore);
+  // low: 1 without the hills round home, 2 with the gorge in the Tall Kelp too, 3 with the dunes of the Long Sands
+  if(!(s.wl?.low>2))settleItems([groundBefore,groundFlat,groundSmooth][s.wl?.low||0]);
   PLACES.load(s.pl||{seen:[],got:[]});
   WILDS.load(s.wl);
   VEIL.load(s);
@@ -523,6 +523,7 @@ function step(dt){
   RUINS.step(dt,t);
   SEAL.step(dt);
   MAGPIE.step(dt,t);
+  WRECKAGE.step(dt);
   PAINTED.step();
   CHIMES.step(dt,t);
   NOOKS.step(dt,t);

@@ -241,7 +241,7 @@ shark:[
   'That one is grumpy. I know the type, I\'ve read your office emails. Give it some room.'
 ],
 sharkbump:[
-  'Ouch. That was a shove, not a bite. Swim off a little way, and it\'ll forget all about you.'
+  'Ouch. It bit you. Only a nip, by shark standards. Swim off a little way, and it\'ll forget all about you.'
 ],
 trapfull:[
   'There\'s something in the fish trap. I\'d go and look, but I\'m attached to the building.',
@@ -303,7 +303,7 @@ goalfountain:[
   'The water is ready. It just has nowhere to come out. Put a drinking fountain inside, and have a drink on me.'
 ],
 goalraft2:[
-  'We\'re using more power than we used to. One more solar raft should do it. The sun works for free, and never asks for a raise.'
+  'We\'re using more power than we used to. One more solar panel should do it. The sun works for free, and never asks for a raise.'
 ],
 goalstore2:[
   'And a second battery to go with it. More sun by day, more power by night.'
@@ -373,28 +373,31 @@ goalopen:[
   'Look at this place. Air, food, and room to spare. I love our little chats, but I think it\'s time we got you some help.'
 ],
 goaljoin:[
-  'The machines are doing the digging now. So let\'s give this place some room. Add another one to your base. It snaps onto the side of the one you have.'
+  'The machines are doing the digging now. Let\'s give this place some room.'
 ],
 goalbeds:[
   'Nobody moves in without a bed. Fair enough, really. Put a few beds in your rooms, one for each person.'
 ],
 goalmore:[
-  'One day, somebody is going to want to live here. They\'ll want a bed. Build a dorm, with room for six.'
+  'One day, somebody is going to want to live here. They\'ll want a bed.'
 ],
 goaldock:[
-  'Now build an arrivals dock on the sea floor, near your base. A boat stops up top and lowers people down to it in a diving bell. It\'s much nicer than it sounds.'
+  'Now build an arrivals dock near your base. People come down to it in a diving bell. It\'s much nicer than it sounds.'
 ],
 goalpeople:[
   'When the base is ready, people will ask to move in. You decide who gets a yes. No interviews, no HR, just you.'
 ],
 goalstore:[
-  'Let\'s stop carrying everything ourselves. Build a warehouse first. The mine comes next, and its drones need a warehouse to deliver to.'
+  'Let\'s build a warehouse. It lets the base store food and materials.'
 ],
 goalpower:[
   'We have a room. It\'s dark, and there\'s nothing to breathe, but it\'s ours. Let\'s get it some power. A turbine will do it, or solar with a battery for the nights.'
 ],
 goalmine:[
-  'Air, water and food. Look at us. Now stop picking up rocks by hand like a tourist. Put a mine on a big deposit, and make sure we have plenty of power for it.'
+  'You\'re still gathering everything by hand. Place a mine on the iron deposit, and make sure it\'s connected to power. If it\'s too far away, place power pylons to connect the grid.'
+],
+minesalso:[ // once the first one stands
+  'You can also place mines on copper and sand nodes.'
 ],
 goaljobs:[
   'Your first people have moved in. Press T to choose who does what. Congratulations, you\'re management now. Be better than Jerry.'
@@ -403,10 +406,10 @@ goaljobstouch:[
   'Your first people have moved in. Tap the people button to choose who does what. Congratulations, you\'re management now. Be better than Jerry.'
 ],
 goalpowersun:[
-  'We have a room. It\'s dark, and there\'s nothing to breathe, but it\'s ours. Let\'s get it some power. Build a solar raft, and a battery for the nights.'
+  'We have a room. It\'s dark, and there\'s nothing to breathe, but it\'s ours. Let\'s get it some power. Build a solar panel, and a battery for the nights.'
 ],
 goalnight:[
-  'One solar raft won\'t get us through the night. Build another one, and a battery to keep what it makes. The sun has terrible working hours.'
+  'One solar panel won\'t get us through the night. Build another one, and a battery to keep what it makes. The sun has terrible working hours.'
 ],
 goalheat:[
   'It gets cold down here in the evening. Build a heater, and put it anywhere you like. One is enough for about five rooms.'
@@ -439,13 +442,10 @@ goalbed:[
   'It\'s getting dark, and a bit cold. That\'s enough for one day. Go to bed, and I\'ll keep an eye on things.'
 ],
 goaltown:[
-  'This is starting to feel like a little town. Let\'s help it grow. Give people beds, food and air, and more of them will want to stay.'
+  'This is starting to feel like a little town. Let\'s help it grow.'
 ],
 goaltower:[
   'You brought back plans for a tower. Up until now, we\'ve only gone sideways. Build your first floor, then put another on top. I\'d like a view.'
-],
-goalmine2copper:[
-  'Copper is the one that runs out. Heaters, batteries and solar rafts all want some. Put a second mine on the copper deposit, and let the machine do the lifting.'
 ],
 goalroomy:[
   'Before we grow anything, let\'s add a second dome, and join the two with a corridor. You don\'t want tomatoes growing next to your bed.'
@@ -467,9 +467,6 @@ goalbath:[
 ],
 goaleat:[
   'Everyone is eating wherever they happen to be, like it\'s a working lunch. We left all that behind. Give them a place to sit down and eat together.'
-],
-goalmine2:[
-  'You\'re still cutting iron by hand. It\'s very noble. Put a second mine on the iron deposit, and let the machine do it. I\'d help, but I have no arms.'
 ],
 goalback:[
   'Look at this place. It can look after itself for a while. So go back to the galleon, and find the rest of what\'s down there. I\'ll keep the lights on.'

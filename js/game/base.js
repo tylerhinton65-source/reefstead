@@ -169,7 +169,7 @@ const offCell=(cx,cz,x,z)=>Math.hypot(Math.max(0,Math.abs(cx-x)-2.6),Math.max(0,
 // is this point on something you built, or within m of it? Rooms are square, so a circle would leave grass in their corners
 const onFeet=(b,x,z,m)=>b.sq?offCell(b.x,b.z,x,z)<m:Math.hypot(b.x-x,b.z-z)<b.r+m;
 /* Would something r wide on the sea floor be under what you built? With the real outline, so ore beside a dome stays
-   (Tyler, Dec 30 2026: an iron node near a new dome was gone). Rafts float, so nothing is under them but the cable */
+   (Tyler, Dec 30 2026: an iron node near a new dome was gone). A solar panel only stands on its foot, and a raft on its cable */
 const buried=(x,z,r)=>feetL.some(b=>{
   if(!b.sq)return Math.hypot(b.x-x,b.z-z)<b.r+r;
   if(b.m&&ROUND.soft(b.m)){
@@ -177,7 +177,7 @@ const buried=(x,z,r)=>feetL.some(b=>{
     return Math.hypot(X-x,Z-z)<SKYP(b.m.t).R+r||SKY.lane(b.m,x,z,1.5+r,0)&&Math.max(Math.abs(b.x-x),Math.abs(b.z-z))<2.5+r
   }
   return Math.max(Math.abs(b.x-x),Math.abs(b.z-z))<(b.m&&HALL(b.m.t)?1.9:2.5)+r
-})||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<(/^solar/.test(b.t)?.6:TYPES[b.t].r)+r);
+})||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<(SOLARKIT.SHAPE[b.t]?SOLARKIT.floats?.6:SOLARKIT.SHAPE[b.t].foot:TYPES[b.t].r)+r);
 const mPane=new T.ShaderMaterial({
   transparent:true,
   depthWrite:false,
