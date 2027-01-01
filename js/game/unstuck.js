@@ -85,7 +85,7 @@ function go(){
   let text='You are in open water again';
   if(D.camp){
     podOut();
-    text='You are back outside your camp'
+    text=VISIT.on?'You are back in the water':'You are back outside your camp'
   }else if(D.in){
     podIn();
     text=SHIP.b?'You are back in the cabin':'You are back in the pod'
