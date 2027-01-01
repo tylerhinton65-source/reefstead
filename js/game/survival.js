@@ -216,6 +216,9 @@ function gather(dt){
       if(c>(d<1.8?.6:.86)&&v>bs){bs=v;best=o}
     }
   if(best&&NEAR.beats(bs))best=null;
+  // the builder is out: no digging by accident (Tyler, Dec 31 2026). The line at the crosshair says how
+  G.shut=best&&(TOOLBAR.held=='build'||D.menu)?best:null;
+  if(G.shut)best=null;
   G.tgt=best;
   const busy=best&&(G.grab||keys.KeyE||G.pulse||G.fire),dud=!busy&&G.fire&&!hold&&!bp&&miss(dt);
   beam.m.visible=beam.b.visible=!!(busy||dud);

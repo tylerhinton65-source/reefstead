@@ -36,7 +36,7 @@ const WAYS=[ // lines that are true in the game today
 const GONE=['blade','claw','flask','tin']; // Tyler, Dec 28 2026: these leave the game
 const ALSO=[];
 const NAMED={start:'The boat and your first base',explore:'Found out in the sea',outpost:'Outpost 7',galleon:'The Greedy Magpie',wreck:'The Cold Comfort',harbor:'Farewell Harbor',atlantis:'Atlantis',cave:'The Lantern Deep',babylon:'The Hanging Gardens'};
-const FIRST=['domeM','hall','hatch',CRAFT.mode=='on'?'solar':'turbine','oxygen','filter','tidefilter','domeF','bedgrow','twin']; // nobody can live down here without these
+const FIRST=['domeC','hall','hatch',CRAFT.mode=='on'?'solar':'turbine','oxygen','filter','tidefilter','domeF','bedgrow','twin']; // nobody can live down here without these
 const CANTEEN=['ltable','food1','food7']; // open from the start today, like in tech.js (FUN)
 const LINE={ // simple drawings for what has no model of its own
   builder:'M4 20l8-8M10 6l4-3 7 7-3 4zM12 12l3 3',fins:'M8 3c0 5-4 8-4 14 0 3 6 3 6 0V3zM16 3c0 5 4 8 4 14 0 3-6 3-6 0V3z',

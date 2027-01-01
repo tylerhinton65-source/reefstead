@@ -5,7 +5,7 @@
    where a hatch is needs nothing new. What does differ is how high you come out and where you stand: `inside` and `outside`. */
 const LID=(()=>{
 const UP=4,LADDER=1.95; // how far down the ladder reaches, above the floor
-const can=m=>ROUND.soft(m)&&PIECES[m.t].w<3&&!DOME(m.t);
+const can=m=>ROUND.soft(m)&&SKYP(m.t).R<6&&!DOME(m.t);
 const side=m=>({m,i:m.i+(PIECES[m.t].w-1)/2,k:m.k+(PIECES[m.t].d-1)/2,d:UP});
 const key=m=>{const q=side(m);return q.i+','+q.k+','+UP};
 const has=m=>can(m)&&m.w[key(m)]=='hatch';
