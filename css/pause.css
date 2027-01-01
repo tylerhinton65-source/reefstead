@@ -73,7 +73,15 @@
 #juke .songs{margin-top:16px;padding-top:10px;border-top:1px solid #ffffff24;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0 20px}
 #juke .songs button{min-height:40px;font-size:16px;color:var(--soft)}
 #juke .songs [aria-pressed=true]{color:#fff;font-weight:600}
-#juke .songs .now{display:block;color:var(--lit)}
+#juke .songs .now{display:flex;color:var(--lit)}
+#juke .songs button{display:flex;align-items:center;gap:8px;text-align:left}
+#juke .songs i{color:var(--lit)}#juke .songs .disliked i{color:var(--coral);transform:rotate(180deg)}#juke .songs i[hidden]{display:none}
+#juke .songs svg{width:15px;height:15px;display:block}
+#juke .now .vote{border-radius:50%;color:var(--soft)}
+#juke .vote.down svg{transform:rotate(180deg)}
+#juke .vote[aria-pressed=true]{color:#04212c;background:var(--lit)}
+#juke .vote.down[aria-pressed=true]{background:var(--coral)}
+#juke .all{margin-top:14px;min-height:40px;font-size:16px;color:var(--soft)}
 #help{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 22px}#help p{grid-column:1/-1;margin-bottom:6px!important}
 #help span{display:flex;align-items:center;gap:12px;font-size:16px;line-height:1.25}
 #help kbd{min-width:28px;color:var(--ink);background:none;box-shadow:0 0 0 1px #ffffff66;text-shadow:none}
