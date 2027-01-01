@@ -1042,6 +1042,7 @@ The skin of all corals is surface kind 10 (`polyp` in `graphics.js`): soft patch
 ### The shapes of the plain corals (`js/corals.js`, `CORALFORMS`)
 Tyler, Jan 1 2027: "look thru some of our coral and maybe up the graphics a bit better as long as we arent wrecking graphics cards". Tube sponges, staghorn, table, rose and frilly corals, pillars, fingers, barrel sponges, tube worms, the small anemones and the glowing air plants are one soft skin each now, not stacks of cylinders and cones. `limb` is a round arm along any path, `hollow` a tube with a rim and a throat, `scroll` one ruffled sheet that winds outward. Light and shade (`light`) is painted into the corners, so it costs nothing to draw.
 - `spread` moves the tubes of one family apart until none touches another, from foot to mouth. Use it for anything with wide mouths.
+- Second batch the same day (Tyler: "if you think any other coral needs an update go for it"): toadstool, staircase, elkhorn, trumpets, spring coral, red whip coral (`brush`), sea whips, sea pens, feather stars, and the plates (`brackets`) and tubes (`pipes`) on cliffs. A `limb` can be flat: its `rad` may give [across, deep]. The plates and tubes on the big rocks (`WK` in `game/crags.js`) have a plainer model from far away now.
 - Each has about as many triangles as the model it replaced, or fewer: keep it that way. Petals round a middle always read as a land flower, so rose and frilly corals are a scroll.
 
 ### Corals keep room between them (`js/game/apart.js`, `APART`)
@@ -1050,7 +1051,7 @@ Tyler, Jan 1 2027: "can you make sure these plants dont grow together funky?" Co
 **Sea fans sway** (Tyler, same day) with `mFan` in `graphics.js`: the same effect as the farm plants with a bigger `uSway`, so it costs no extra loading. Fans modelled into a landmark's own stone stand still.
 
 ### A coral of its own for each region (`js/game/newcorals.js`, `NEWCORALS`)
-Tyler, Dec 28 2026: "worth adding more coral types". Six shapes that did not exist yet (Claude's pick): bubble coral in the Long Sands, staircase coral in the Tall Kelp, toadstools in Turtle Meadows, elkhorn on Ember Ridge, spring coral with beads of light in the Quiet Deep, trumpets on Table Reefs. `MODELS` has the shapes, `HOME` which region has which, how big and in what colors.
+Tyler, Dec 28 2026: "worth adding more coral types". Six shapes that did not exist yet (Claude's pick): bubble coral in the Long Sands, staircase coral in the Tall Kelp, toadstools in Turtle Meadows, elkhorn on Ember Ridge, spring coral with lights at its tips in the Quiet Deep, trumpets on Table Reefs. `MODELS` names the shapes (most are in `js/corals.js`), `HOME` which region has which, how big and in what colors.
 - About half of the plant squares have a group of three to six in one set of colors, sometimes with a big one in the middle. They keep off clearings, gardens, landmarks (`BLOOM.sites`), vents and lava.
 - The sea did not get fuller: as many whips, tube worms and sea pens went from `POOL` in `wilds.js`, and in the far coral gardens they took the places of older corals. On High a view changes by 3% at most.
 

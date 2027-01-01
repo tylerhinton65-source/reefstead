@@ -98,24 +98,9 @@ const B={
     for(const[x,z,s,q]of[[1.35,.5,.42,43],[-1.1,.85,.5,47],[.3,1.5,.3,53]])k.add(hew(1,q,[s,s*.8,s*.9]),W,0,k.m(x,s*.2,z,q,q*.7),ROCK)
   }},
   // plate corals stacked like steps up the wall
-  shelf:{mk(k,low){
-    for(const[x,y,r]of[[0,0,1],[.55,.42,.72],[-.5,.62,.6],[.1,-.42,.55]]){
-      const n=low?8:14,g=new T.LatheGeometry([[0,-.16],[r*.6,-.07],[r,.05],[r*.97,.1],[0,.03]].map(q=>new T.Vector2(...q)),n,-PI/2-.2,PI+.4),p=g.attributes.position;
-      for(let i=0;i<p.count;i++){
-        const X=p.getX(i),Z=p.getZ(i),a=Math.atan2(X,Z),q=Math.hypot(X,Z)/r,f=1+q*(.09*S(a*5+x*9)+.05*S(a*9));
-        p.setXYZ(i,X*f,p.getY(i)+q*q*.05*S(a*6+y*9),Z*f)
-      }
-      g.computeVertexNormals();
-      k.add(g,W,.06,k.m(x,y,0,.12),10)
-    }
-  }},
+  shelf:{mk:(k,low)=>CORALFORMS.brackets(k,low)},
   // tube sponges growing out of the wall and then up
-  cups:{mk(k,low){
-    for(const[x,y,h,r]of[[0,0,1.25,.2],[.42,-.12,.9,.16],[-.4,.1,.75,.17],[.15,-.35,.6,.13]]){
-      const g=new T.LatheGeometry([[r*.6,-.1],[r*.8,h*.4],[r*1.15,h],[r*.95,h+.03],[r*.7,h*.7]].map(q=>new T.Vector2(...q)),low?7:11);
-      k.add(g,W,.08,k.m(x,y,.15,.62,0,-x*.5),10)
-    }
-  }},
+  cups:{mk:(k,low)=>CORALFORMS.pipes(k,low)},
   // glowing strands that hang from walls in the deep
   drape:{sway:.02,mk(k,low){
     for(let i=0;i<(low?5:9);i++){
