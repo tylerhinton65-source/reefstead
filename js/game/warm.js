@@ -34,6 +34,7 @@ const TUNE={
   night:1.9,      // steps colder at night, far from home
   nighthome:1.35, // and within `near` metres of home: with the first wetsuit about four minutes, so a bed matters
   cool:1.3,       // how cold a cool place is. A bit more than the first wetsuit takes: about five minutes there
+  ship:1.21,      // and round the carrier, which takes long to search: about seven minutes
   stale:300, faint:.3, // seconds the air in a base under 16% oxygen takes to empty your health, and where it stops
   bare:240,       // without a wetsuit even the home reef takes warmth, this slowly (seconds from full to empty), and only down to `floor`:
   floor:.45,      // it teaches the cold and never hurts (Tyler, Dec 31 2026: "get a little cold in the intro zone")
@@ -79,8 +80,8 @@ function level(p){
   const A=ATLANTIS.PLAN.at,r=TYPES.ring&&PLACES.sites.find(b=>b.t=='ring'),far=(x,z)=>Math.hypot(x-p.x,z-p.z);
   const cold=Math.max(smooth(...DEEP,62-p.y),1-smooth(230,330,far(A[0],A[1])),BABYLON.calm(p.x,p.z),r?1-smooth(RING*.7,RING,far(r.x,r.z)):0);
   const reg=WILDS.regionAt(p.x,p.z),kelp=reg&&reg.id=='kelp'?smooth(150,175,Math.hypot(p.x,p.z)):0;
-  const cool=Math.max(kelp,CARRIER.calm(p.x,p.z)*(1-FLATS.calm(p.x,p.z)));
-  return Math.max(cool*TUNE.cool,cold*2)
+  const cool=Math.max(kelp*TUNE.cool,CARRIER.calm(p.x,p.z)*(1-FLATS.calm(p.x,p.z))*TUNE.ship);
+  return Math.max(cool,cold*2)
 }
 const byHome=p=>{
   const b=podB();

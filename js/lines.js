@@ -505,7 +505,7 @@ goaltadpole:[
   'That\'s the silk sorted. Build a sub dock, and make yourself a Tadpole. It carries twice what you can, and it never complains about its back.'
 ],
 goalcarrier:[
-  'I\'m picking up another beacon, very far out on the sand, and deep. Whatever it is, it\'s big. Take food, water, and a camp to sleep in.'
+  'Remember Ada\'s chart? Whatever lies out there is big, deep, and cold. Take food, water, and a camp to warm up in.'
 ],
 /* the Magpie: arriving, the first of the ten finds, and the last (parts… is said by js/game/tech.js) */
 goalrelic:[
