@@ -251,10 +251,8 @@ function bunk(k){
   rb(k,.82,.4,2,.03,X,DECK+.2,Z,WAL,0,0,29);
   rb(k,.05,.2,2,.02,X+.4,DECK+.46,Z,OAK,0,0,29);
   for(const z of[-.5,.5])k.at(X+.415,DECK+.2,Z+z,PI/2,()=>{rb(k,.86,.26,.02,.02,0,0,0,OAK,0,0,29);rb(k,.2,.03,.03,.01,0,.06,.02,BRASS)});
-  cush(k,.74,.17,1.92,X-.02,DECK+.47,Z,'#efe9da');
-  cush(k,.5,.13,.34,X-.02,DECK+.61,Z-.72,SNOW);
-  cush(k,.78,.1,1.18,X-.02,DECK+.56,Z+.34,GREEN);
-  rb(k,.79,.05,.2,.02,X-.02,DECK+.615,Z-.2,CREAM,0,0,17);
+  // the same soft bedding as on the beds at home
+  k.at(X-.02,DECK+.4,Z,0,()=>FURNITURE.bits.bedding(k,.37,0,1.93,{duvet:GREEN,fold:CREAM,throw:'#d9a441',drop:.03,nx:16,sd:3}));
   k.sign('GUEST BUNK',.5,X+.44,DECK+.49,Z,PI/2,'#f2d184',OAK)
 }
 function helm(k){
