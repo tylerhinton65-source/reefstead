@@ -1,5 +1,7 @@
 /* The rooms that come furnished, as domes (Dec 28 2026): what a new game gets in place of the square ones in js/venues.js.
    - An id is the square room's with an R behind it, `was` names the square one. ROUND.now('dorm') gives the one a game builds with.
+   - The ordinary ones also come with a C behind it, as the dome that opens in the middle of its sides (Tyler, Dec 31 2026). New ones are
+     those, the R ones of that size are only in older bases.
    - The bathroom is a small dome, the theater a large one with solid walls, the pool and the shops are glass, the rest is an ordinary dome.
    - A kit stands where no doorway can ever come: between them along the wall (`wall`), and in the middle. The smoke test
      "fill room, ready-made" walks in through every door. */
@@ -34,11 +36,12 @@ const KITS={
 };
 // a theater needs the dark, and nobody wants to be watched in the shower
 const LOOK={cinema:{glass:0,cap:4.2,eye:1.5,blind:1},bath:{blind:1}};
-for(const id in KITS){
-  const[shell,L]=KITS[id],t=id+'R',P=PIECES[shell],Q=DOMES[t]={...DOMES[shell],n:PIECES[id].n,...LOOK[id]};
+for(const[id,end]of Object.keys(KITS).flatMap(id=>KITS[id][0]==DOME?[[id,'R'],[id,'C']]:[[id,'R']])){
+  const[was,L]=KITS[id],shell=end=='C'?'domeC':was,t=id+end,P=PIECES[shell],Q=DOMES[t]={...DOMES[shell],n:PIECES[id].n,...LOOK[id]};
   if(VENUES.FLOOR[id])VENUES.FLOOR[t]=VENUES.FLOOR[id];
-  // a large dome has a door in the middle of each side as well, so there everything stands an eighth of a turn round
-  PIECES[t]={...P,n:Q.n,sky:{...P.sky},shell,was:id,kit:kit(Q.R,shell==LARGE?PI/8:0,L)};
+  // domeC has its doors where the kits for domeM stand, so there they go an eighth of a turn round
+  // a large dome has a door in the middle of each side as well, so there everything stands a sixteenth of a turn round
+  PIECES[t]={...P,n:Q.n,sky:{...P.sky},shell,was:id,kit:kit(Q.R,shell==LARGE?PI/8:end=='C'?PI/4:0,L)};
   ROOMS.MORE[t]=ROOMS.MORE[shell];
   const T=VENUES.TABS.town;
   T.splice(T.indexOf(id)+1,0,t)

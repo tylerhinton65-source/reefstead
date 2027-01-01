@@ -59,7 +59,7 @@ const WAS={
   atlantis:['grand','long','wide','oval','twist','spire','pyr','mpos','manatee']
 };
 const FIRST=['round','everin','everout',...WAS.wreck.filter(id=>id!='quay'),...WAS.harbor,...WAS.atlantis];
-for(const L of[...Object.values(PACKS).map(p=>p.opens),...Object.values(WAS)])L.push(...L.filter(id=>PIECES[id+'R']).map(id=>id+'R')); // the same rooms as domes
+for(const L of[...Object.values(PACKS).map(p=>p.opens),...Object.values(WAS)])L.push(...L.filter(id=>PIECES[id+'R']).flatMap(id=>PIECES[id+'C']?[id+'R',id+'C']:[id+'R'])); // the same rooms as domes
 const FEW=7;   // from this many on, the hints name the rooms that are left
 const LATER=[]; // locked, but in no pack yet
 const tree=()=>G.story&&!!G.tree;

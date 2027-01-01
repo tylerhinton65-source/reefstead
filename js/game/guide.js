@@ -102,7 +102,7 @@ const craftTip=id=>{
 };
 const benchTip=()=>D.boat?D.deck?'At the workshop, beside the cabin door':'At the workshop, up on deck':
   GEAR.inBase()?'At your workbench':SHIP.b?'At the workshop on your boat':'At the workbench in your pod';
-const ROOMS1=()=>G.domes?['domeM','domeS','domeL']:['roomS','roomM','roomL'];
+const ROOMS1=()=>G.domes?['domeC','domeL']:['roomS','roomM','roomL'];
 const room1=()=>base.it.reduce((n,q)=>n+(ITEMS[q.t].grow&&!ITEMS[q.t].tree?ITEMS[q.t].grow.length:0),0); // places for plants
 const lived=()=>base.m.filter(m=>!HALL(m.t)&&!RAMP(m.t)&&m.t!='found'); // domes and rooms, not what joins them
 const joined=()=>base.m.some(m=>HALL(m.t));
@@ -171,7 +171,7 @@ const STEPS=[
     say:()=>needs('oxygen'),tip:()=>needsTip('oxygen','It fits inside or beside your base')},
   // the evening gets cold, and a cold night is the first real trouble: warmth comes before water
   {id:'heat',in:3,cr:1,piece:'heater',want:'heater',done:()=>has('heater')&&lit()&&!!COLONY.runs('heater'),wait:900,
-    say:()=>needs('heater'),tip:()=>needsTip('heater','One keeps six rooms warm')},
+    say:()=>needs('heater'),tip:()=>needsTip('heater','One keeps five rooms warm')},
   {id:'tide',in:3,cr:1,piece:'tidefilter',want:'tidefilter',done:()=>COLONY.here||tide(),wait:900,
     say:()=>!lit()?'Bring your power back':placed('tidefilter')?'Give your water filter power':make('tidefilter','Build a water filter outside'),
     tip:()=>!lit()?`Add ${aGen()} or a battery close by`:placed('tidefilter')?'Move it closer, or make more power':hint('tidefilter','On the sand, close to your base')},
@@ -190,9 +190,9 @@ const STEPS=[
   {id:'food',cr:0,in:4,want:()=>ROUND.farm(),done:()=>G.craft||base.m.some(m=>DOME(m.t))||base.it.some(q=>ITEMS[q.t].grow),wait:400,
     say:()=>make(ROUND.farm(),'Build a farm dome'),tip:()=>hint(ROUND.farm(),'It snaps onto your base')},
   // a second dome before the garden (Tyler, Dec 30 2026: "so you arent growing tomatoes next to your bed haha"): a corridor, then the dome on its end
-  {id:'roomy',in:4,cr:1,want:()=>!joined()?'hall':G.domes?['domeM','domeL']:['roomM','roomL'],done:()=>COLONY.here||room1()>=SEED||lived().length>1,wait:900,k:()=>joined()?.5:0,
+  {id:'roomy',in:4,cr:1,want:()=>!joined()?'hall':G.domes?['domeC','domeL']:['roomM','roomL'],done:()=>COLONY.here||room1()>=SEED||lived().length>1,wait:900,k:()=>joined()?.5:0,
     say:()=>joined()?`Build a second ${G.domes?'dome':'room'} on your corridor`:`Add a corridor to your ${G.domes?'dome':'room'}`,
-    tip:()=>joined()?hint(G.domes?'domeM':'roomM','For your garden, away from your bed'):hint('hall',`A second ${G.domes?'dome':'room'} goes on the other end`)},
+    tip:()=>joined()?hint(G.domes?'domeC':'roomM','For your garden, away from your bed'):hint('hall',`A second ${G.domes?'dome':'room'} goes on the other end`)},
   {id:'plots',cr:0,in:4,want:['plotq','plotsq','bedgrow'],done:()=>COLONY.here||room1()>=SEED,wait:400,
     say:()=>make('plotq','Place a plot in your farm dome'),tip:()=>hint('plotq',D.dry?'It clicks into place round the middle':'Go inside first')},
   // both in one go: one for wheat, one for tomatoes (Tyler, Dec 30 2026)

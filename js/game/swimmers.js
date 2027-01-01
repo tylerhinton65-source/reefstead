@@ -227,7 +227,7 @@ function draw(h,most){
   for(const q of h.L){
     const d=q.p.distanceTo(cam.position);
     if(!q.on||q.i>=most||d>215||!seen(q,3))continue;
-    const im=h.near!=h.far&&d<CLOSE&&level<3?h.near:h.far,n=im==h.far?a++:b++,k=q.spin||0;
+    const im=h.near!=h.far&&d<(level<2?CLOSE:15)&&level<3?h.near:h.far,n=im==h.far?a++:b++,k=q.spin||0;
     e.set(q.pitch,q.yaw,q.roll+k*k*(3-2*k)*2*PI);
     im.setMatrixAt(n,o.compose(q.p,r.setFromEuler(e),size.setScalar(q.s)));
     im.geometry.attributes.wv.setXYZ(n,q.ph,clamp(.55+q.v*.09+Math.abs(q.turn)*.2,.5,1.25),clamp(-q.turn*q.bend,-.6,.6))

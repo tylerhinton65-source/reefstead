@@ -10,6 +10,8 @@ const soft=m=>!!m&&!!SKYP(m.t)?.soft;
 const size=m=>PIECES[m.t].w;
 // the two outer sides of a corner square
 const outer=(m,i,k)=>[i==m.i?3:1,k==m.k?2:0];
+// 0 small, 1 the ordinary dome, 2 large. domeC covers as many squares as a large one
+const kind=m=>size(m)==3&&SKYP(m.t).R<6?1:size(m)-1;
 const pair=m=>soft(m)&&size(m)==2;
 const id=(i,k,d)=>i+','+k+','+d;
 const turnOf=a=>((a%TAU)+TAU)%TAU;
@@ -19,10 +21,14 @@ const SQUARE=['roomS','roomM','roomL','farmdome'];
 for(const t in PIECES)if(PIECES[t].was)SQUARE.push(PIECES[t].was); // js/roundrooms.js
 // With the survival rules there is no farm dome: plots go in any dome (Tyler, Dec 30 2026: "scrap that as a building option")
 const FARMS=['domeF','farmdome','bigdome'];
-const gone=t=>G.craft&&FARMS.includes(t)||(G.domes?SQUARE.includes(t):t=='domeF'||!!PIECES[t]?.was);
-// the room that comes furnished, as this game builds it: 'bath' or 'bathR'
-const now=t=>G.domes&&PIECES[t+'R']?t+'R':t;
-const first=()=>G.domes?'domeM':'roomS',farm=()=>G.craft?'plotq':G.domes?'domeF':'farmdome';
+/* Out of the build list, but still in the bases that have them (Tyler, Dec 31 2026). The small dome was too small, and the two by two one
+   could only open near its corners. To bring one back, take it out of this list */
+const OLD=new Set(['domeS','domeM']);
+for(const t in PIECES)if(PIECES[t].was&&PIECES[PIECES[t].was+'C']&&t.endsWith('R'))OLD.add(t);
+const gone=t=>OLD.has(t)||G.craft&&FARMS.includes(t)||(G.domes?SQUARE.includes(t):t=='domeF'||!!PIECES[t]?.was);
+// the room that comes furnished, as this game builds it: 'bath' or 'bathR', 'dorm' or 'dormC'
+const now=t=>!G.domes?t:PIECES[t+'C']?t+'C':PIECES[t+'R']?t+'R':t;
+const first=()=>G.domes?'domeC':'roomS',farm=()=>G.craft?'plotq':G.domes?'domeF':'farmdome';
 
 /* ---- doors ---- */
 const other=(m,i,k,d)=>outer(m,i,k).find(e=>e!=d);
@@ -56,7 +62,7 @@ const angleOf=(m,i,k,d)=>{
   const[X,Z]=SKY.mid(m),x=i*CE-X,z=k*CE-Z,s=x*DZ[d]-z*DX[d];
   return turnOf(d*PI/2+Math.asin(clamp(s/SKYP(m.t).R,-1,1)))
 };
-/* A large dome also has a wall across each of its four corners. No door can go there, but it can be glass or solid like the others.
+/* A large dome, and domeC, also has a wall across each of its four corners. No door can go there, but it can be glass or solid like the others.
    Both outer sides of the corner square lead to it, and only one of them has its name: the one that comes right after the side's middle */
 const across=(m,i,k,d)=>soft(m)&&size(m)==3&&outer(m,i,k).includes(d)&&(i-m.i)%2==0&&(k-m.k)%2==0&&
   (i-m.i-1)*DZ[d]-(k-m.k-1)*DX[d]>0;
@@ -68,7 +74,7 @@ const NOWAY='A hatch goes in the middle of a side';
    glass, with its cupboards floating), and windows cost sand. The other domes keep the windows they come with */
 const COSTLY='domeL';
 // A small dome is all wall too, so a kitchen has something to stand against (Tyler, Dec 30 2026). Its windows stay free
-const begin=m=>m.t==COSTLY||m.t=='domeS'?'solid':'pano';
+const begin=m=>m.t==COSTLY||m.t=='domeS'||m.t=='domeC'?'solid':'pano';
 const free=(m,t)=>soft(m)&&t!='hatch'&&(m.t!=COSTLY||t=='solid');
 // games from the first day of the domes had glass all round in the large one
 function walled(){
@@ -125,8 +131,9 @@ function snap(m,I,x,z,turn,free){
 }
 // how far from the middle of its square, towards a door, the floor has to stay free
 const DOORWAY=[.8,-.3,.4],INSIDE=[1.2,.35,1.15];
-const doorway=m=>DOORWAY[size(m)-1];
-const hatchAt=m=>[INSIDE[size(m)-1],4.1];
+const near=m=>size(m)==3&&kind(m)==1; // domeC
+const doorway=m=>near(m)?-1.25:DOORWAY[size(m)-1];
+const hatchAt=m=>[near(m)?-.55:INSIDE[size(m)-1],4.1];
 
 /* ---- "Fill this room" ----
    A step is ['wall',list] or ['mid',list], and `n` more tries of the same. A list is one group, best version first in V.
@@ -180,7 +187,7 @@ function spread(t,x,z,r){
 }
 function plan(m,style,seed,skip){
   let s=seed*7919+13;
-  const rnd=()=>(s=(s*16807)%2147483647)/2147483647,[X,Z]=SKY.mid(m),y=m.y0+m.l*LV,n=size(m)-1,R=SKYP(m.t).R-EDGE+.03,out=[],
+  const rnd=()=>(s=(s*16807)%2147483647)/2147483647,[X,Z]=SKY.mid(m),y=m.y0+m.l*LV,n=kind(m),R=SKYP(m.t).R-EDGE+.03,out=[],
     // what is here already
     was=base.it.filter(q=>!q.out&&!ITEMS[q.t].wall&&!(skip||[]).includes(q)&&Math.abs(q.y-y)<1&&cellAt(q.x,q.y+.4,q.z)?.m==m),
     // the way in from each door, to where you can walk round
@@ -245,5 +252,5 @@ function plan(m,style,seed,skip){
   }
   return out
 }
-return{SQUARE,gone,now,first,farm,soft,pair,corners,opens,taken,TAKEN,hang,crack,snap,doorway,hatchAt,angleOf,plan,across,pane,sides,wide,facing,begin,free,walled,NOWAY,where:(m,i,k,d)=>slot(m,angleOf(m,i,k,d))*step(m),fits:m=>soft(m)&&!DOME(m.t)&&!PIECES[m.t].kit}
+return{near,SQUARE,gone,now,first,farm,soft,pair,corners,opens,taken,TAKEN,hang,crack,snap,doorway,hatchAt,angleOf,plan,across,pane,sides,wide,facing,begin,free,walled,NOWAY,where:(m,i,k,d)=>slot(m,angleOf(m,i,k,d))*step(m),fits:m=>soft(m)&&!DOME(m.t)&&!PIECES[m.t].kit}
 })();

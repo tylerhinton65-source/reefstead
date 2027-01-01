@@ -1,6 +1,6 @@
 /* ---------- The clock in the top bar ----------
-   Tyler, Dec 31 2026: "We need a clock so people can anticpate night, especially if its too cold to be out". It says what time it is and how
-   long until dark, or until it is light again, and turns red when dark is close and you are out in water that will be too cold for you.
+   Tyler, Dec 31 2026: "We need a clock so people can anticpate night, especially if its too cold to be out". It says what time it is and when
+   it gets dark, or light again, and turns red when dark is close and you are out in water that will be too cold for you.
    Its place and its looks are #pClock in index.html and css/topbar.css. One global: CLOCK.
    CLOCK.hour(t)  the hour, 0 to 24, at a time of day (city.time).  CLOCK.text(t)  as words, 7:10 pm
    CLOCK.dark     it is night.  CLOCK.left  seconds until it gets dark or light, or null when time stands still */
@@ -34,10 +34,12 @@ function step(dt){
   held=t==was?held+1:0;
   was=t;
   left=held>3?null:(((dark?DAWN:DUSK)-t)%1+1)%1*CRAFT.day;
-  const min=left==null?0:Math.ceil(left/60),cold=!dark&&left!=null&&left<SOON&&WARM.nightly(),
+  const cold=!dark&&left!=null&&left<SOON&&WARM.nightly(),
     cls='clock'+(dark?' night':'')+(cold?' low':'');
   put(el.querySelector('span'),text(t));
-  put(el.querySelector('small'),left==null?dark?'Night':t>.5?'Afternoon':'Day':left<60?dark?'Almost light':'Almost dark':`${dark?'Light':'Dark'} in ${min} min`);
+  // in the clock's own time. It counted real minutes before, and an hour on this clock is about one of those, so "dark in 4 min" seemed to
+  // stand still (Tyler, Dec 31 2026)
+  put(el.querySelector('small'),left!=null&&left<60?dark?'Almost light':'Almost dark':dark?'Light at 5:30 am':'Dark at 8 pm');
   if(el.className!=cls)el.className=cls;
   // the day runs from dawn to dusk, and the night back again
   dial(el,dark?(((t-DUSK)%1+1)%1)/(1+DAWN-DUSK):(t-DAWN)/(DUSK-DAWN))

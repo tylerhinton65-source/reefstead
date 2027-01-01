@@ -11,22 +11,57 @@ const at={x:0,z:0,h:0,v:0,w:0,idle:9,t:0,d:240,there:0};
 const RIM=[[-6.3,2.25],[-5,2.5],[-3,2.65],[0,2.65],[2.5,2.45],[4.5,1.85],[6,1.1],[7.4,.2]];
 const side=h=>Math.max(...RIM.map(([z,w])=>z*Math.cos(h)+w*Math.abs(Math.sin(h)))); // how close it comes to the dock when she points that way
 let boat=null,home=null,wheel=null,foam=null,beam=null,dot=null,on=false;
-function trail(){ // the white water behind her: wider and thinner the further back
-  const c=document.createElement('canvas'),x=c.getContext('2d');
-  c.width=128;
-  c.height=512;
-  for(let i=0;i<2600;i++){
-    const v=Math.random()**1.5,e=.25+.75*v,u=(Math.random()*2-1),edge=Math.abs(u)**3;
-    x.fillStyle=`rgba(255,255,255,${(.1+.5*edge+.35*(1-v)**4)*(1-v)**1.2})`;
-    x.beginPath();
-    x.ellipse(64+u*56*e,v*505+3,1+Math.random()*4,2+Math.random()*7,0,0,7);
-    x.fill()
+/* The white water behind her, lying on the waves themselves (Tyler, Dec 31 2026: "more realistic"). It is a band laid along the way she
+   came, so it bends when she turns and stays where it is while she moves on. In the middle is what the propeller churned up, which
+   breaks into lace and sinks away. On both sides is the wave from her bow, which spreads and fades. */
+const ROWS=64,COLS=14,GAP=.9,STERN=6.1;
+const way=[]; // where the stern was: x, z, which way she pointed, how hard she pushed
+function trail(sea){
+  const g=new T.BufferGeometry,I=[],n=ROWS*(COLS+1);
+  for(let j=0;j<ROWS-1;j++)for(let i=0;i<COLS;i++){
+    const a=j*(COLS+1)+i,b=a+COLS+1;
+    I.push(a,b,a+1,a+1,b,b+1)
   }
-  const t=new T.CanvasTexture(c),g=new T.PlaneGeometry(8,26,1,1);
-  t.colorSpace=T.SRGBColorSpace;
-  g.rotateX(-Math.PI/2).rotateY(Math.PI).translate(0,.42,-19);
-  foam=new T.Mesh(g,new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,opacity:0,fog:false}));
+  g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));
+  g.setAttribute('wake',new T.BufferAttribute(new Float32Array(n*3),3)); // metres to the side, metres behind, how strong
+  g.setIndex(I);
+  // the same waves as the sea, so the foam rides up and down on them
+  const vs=sea.sea.material.vertexShader.replace('void main(){','attribute vec3 wake;varying vec3 vW;void main(){vW=wake;').replace('vP=w;','w.y+=.04+.002*distance(w,cameraPosition);vP=w;');
+  foam=new T.Mesh(g,new T.ShaderMaterial({uniforms:sea.un,vertexShader:vs,transparent:true,depthWrite:false,side:T.DoubleSide,
+    fragmentShader:SURFACE.NOI+`uniform float uT;varying vec3 vP,vN,vW;
+float lace(vec2 p){float a=vn(p*.8),b=vn(p*2.1+a*1.7+uT*.05),c=vn(p*5.3-b*1.3-uT*.09);return 1.-abs((a*.34+b*.38+c*.28)*2.-1.)*1.9;}
+void main(){
+  float l=abs(vW.x),d=vW.y,n=lace(vP.xz),f=vn(vP.xz*9.+uT*.3);
+  float wash=(1.-smoothstep(.45,1.,l/(1.35+.055*d+.5*(vn(vP.xz*.7)-.5))))*(.25*exp(-d/5.)+.95*exp(-d/24.));
+  float q=(l-2.-.3*d)/(.3+.045*d),arm=exp(-q*q)*.8*exp(-d/15.);
+  float a=max(smoothstep(1.-wash,1.32-wash*.55,n+.12*f),.85*smoothstep(1.-arm,1.4-arm*.5,n+.1*f));
+  a=(a*(.72+.28*f)+.16*wash)*vW.z*smoothstep(0.,1.2,d)*(1.-smoothstep(44.,56.,d));
+  if(a<.01)discard;
+  vec3 c=mix(vec3(.5,.78,.84),vec3(.93,.98,1.),smoothstep(.1,.6,a))*(.86+.14*clamp(dot(normalize(vN),normalize(vec3(.4,.8,.3))),0.,1.));
+  gl_FragColor=vec4(c,min(a,.92));
+}`}));
+  foam.frustumCulled=false;
   foam.renderOrder=5
+}
+function lay(){
+  const p=foam.geometry.attributes.position,w=foam.geometry.attributes.wake,x=at.x-Math.sin(at.h)*STERN,z=at.z-Math.cos(at.h)*STERN,k=Math.min(1,at.v/6),q=way[0];
+  if(!q||Math.hypot(x-q[0],z-q[1])>GAP){
+    way.unshift([x,z,at.h,k]);
+    way.length=Math.min(way.length,ROWS-1)
+  }
+  let d=0,X=x,Z=z;
+  for(let j=0;j<ROWS;j++){
+    const e=j?way[Math.min(j,way.length)-1]:[x,z,at.h,k],c=Math.cos(e[2]),s=Math.sin(e[2]);
+    d+=Math.hypot(e[0]-X,e[1]-Z);
+    [X,Z]=e;
+    const half=3+.45*d;
+    for(let i=0;i<=COLS;i++){
+      const l=(i/COLS*2-1)*half,n=j*(COLS+1)+i;
+      p.setXYZ(n,X+c*l,0,Z-s*l);
+      w.setXYZ(n,l,d,e[3]*(j<way.length?1:0))
+    }
+  }
+  p.needsUpdate=w.needsUpdate=true
 }
 function light(){ // the gold light: brightest at the water, gone at the top, soft at the sides
   const c=document.createElement('canvas'),x=c.getContext('2d'),I=x.createImageData(c.width=64,c.height=256);
@@ -41,16 +76,17 @@ function light(){ // the gold light: brightest at the water, gone at the top, so
   beam.renderOrder=4;
   dot=new T.Mesh(new T.SphereGeometry(.0075,12,8),new T.MeshBasicMaterial({color:0xffd23c}))
 }
-function make(root){
-  trail();
+function make(root,sea){
+  trail(sea);
   light();
   root.add(foam,beam)
 }
 // a spot on the boat's chart: x to the right, y up the slope, as js/boat.js draws it
 const chart=(x,y)=>dot.position.set(-1.14-x,1.645+.68*y+.733*.034,-2.89+.733*y-.68*.034);
-function start(model,root){
+function start(model,root,sea){
   boat=model;
-  if(!foam)make(root);
+  if(!foam)make(root,sea);
+  way.length=0;
   foam.visible=beam.visible=on=true;
   boat.add(dot);
   beam.material.opacity=0;
@@ -100,9 +136,7 @@ function step(dt,clock,turn,gas){
   boat.position.set(at.x,home.p.y+Math.sin(clock*.9)*.05+Math.sin(clock*1.7)*.07*sea,at.z);
   boat.rotation.set(-.035*k+Math.sin(clock*1.35)*.016*(.4+sea),at.h,Math.sin(clock*.7)*.012+at.w*.05*k+Math.sin(clock*1.1)*.012*sea,'YXZ');
   if(wheel)wheel.rotation.z=at.w*1.5+Math.sin(clock*2.3)*.03;
-  foam.position.set(at.x,home.p.y,at.z);
-  foam.rotation.y=at.h-at.w*.12;
-  foam.material.opacity=.85*k;
+  lay();
   return by
 }
 return{start,step,stop,eye:v=>boat.localToWorld(v.set(...SEAT)),at,SPOT,RIM,get on(){return on}}

@@ -14,7 +14,7 @@ const GEAR=(()=>{
 const START=90;                                   // seconds of air in the first tank of a new game
 /* What a new game can build before that trip. Everything else in the build list waits, so people focus on the basics (Tyler, Dec 27 2026:
    "heavily restrict furniture and stuff out of the gate"). After it, only what js/game/tech.js locks is still locked. */
-const BASICS=new Set(('multi domeS domeM domeL roomS roomM roomL found hall turn ramp hatch bulkhead stairs ladder pano win solid '+
+const BASICS=new Set(('multi domeS domeM domeC domeL roomS roomM roomL found hall turn ramp hatch bulkhead stairs ladder pano win solid '+
   'turbine solar battery pylon oxygen filter tidefilter heater aid domeF farmdome fishfarm trap plotq plotsq bedgrow potgrow ftree seaplot ksink cksink twin bunk bunks locker table workbench kitchen foodbox lampf').split(' '));
 const PEOPLE1=['pad','mine','depotS','depot'];    // these get a reason of their own
 const KELP={each:2,most:12,back:240,reach:4};     // lengths from one plant, how many you carry, seconds before it can be picked again
@@ -26,8 +26,8 @@ const LIST=[
   {id:'light',n:'Flashlight',cost:[2,3,4],pic:'glight',up:'lamp',txt:'Comes on by itself at night and in deep water. L turns it off and on.'},
   {id:'reb',craft:0,n:'Rebreather',cost:[6,4,8],kelp:4,pic:'greb',up:'reb',txt:'Your air lasts a fifth longer.',fx:{use:1/1.2}},
   // warm: how cold the water may be before you lose warmth (js/game/warm.js)
-  {id:'suit1',n:'Wetsuit',craft:1,cost:[2,3,2],kelp:8,pic:'gsuit1',warm:1,txt:'Keeps you warm in cool water, like the tall kelp and the wreck in the blue. It helps in the evening near home, but not all night. Good down to 73°F.'},
-  {id:'suit2',n:'Thick wetsuit',craft:1,cost:[8,20,10],kelp:12,pic:'gsuit2',warm:2,txt:'Quilted, with a hood. For the deepest and coldest places, and for swimming at night. Good down to 66°F.'},
+  {id:'suit1',n:'Wetsuit',craft:1,cost:[2,3,2],kelp:8,pic:'gsuit1',warm:1,txt:'Keeps you warm in cool water, like the tall kelp and the wreck in the blue. It helps in the evening near home, but not all night. Good down to 67°F.'},
+  {id:'suit2',n:'Thick wetsuit',craft:1,cost:[8,20,10],kelp:12,pic:'gsuit2',warm:2,txt:'Quilted, with a hood. For the deepest and coldest places, and for swimming at night. Good down to 58°F.'},
   // spare air (js/game/pony.js)
   {id:'pony',n:'Pony tank',craft:1,cost:[5,0,4],pic:'gpony',txt:'A small spare tank for your back: 90 more seconds of air when you need them. It fills up again at home.'},
   {id:'pony2',n:'Second pony tank',craft:1,cost:[9,0,8],pic:'gpony',txt:'Another 90 seconds, for long days in big wrecks.'},
