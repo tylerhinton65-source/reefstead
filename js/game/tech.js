@@ -150,6 +150,8 @@ const suit=()=>{
 const next=()=>{
   if(suit())return suit();
   if(VEIL.goal())return VEIL.goal();
+  // everything there is in your bag: bringing it to the Society is the goal (MAGPIE.goal)
+  if(!target())return null;
   const q=signal();
   if(!q&&hid(target())&&D.on&&!D.in)return['Play the ring its own tune, on the five stones. Touch the light to hear it',CHIMES.right*20];
   // been there already: say what is left, not that the place exists
