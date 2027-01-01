@@ -405,8 +405,10 @@ const ORE={
   }
  },
  copper(k,hi){const g=new T.IcosahedronGeometry(.72,hi?4:2),p=g.attributes.position;for(let j=0;j<p.count;j++){const x=p.getX(j),y=p.getY(j),z=p.getZ(j),f=.8+.28*S(x*5+1)*C(z*6)+.1*S(y*15+x*11);p.setXYZ(j,x*f*1.2,y*f*.85,z*f)}k.add(rounded(g),'#6f7f84',0,k.m(0,.25,0),8);for(let i=0;i<26;i++){const a=i*2.4,y=.97-i*.035,r=Math.sqrt(Math.max(.05,1-y*y))*.78,X=S(a)*r*1.1,Z=C(a)*r*.95;crystal(k,X*.92,.25+y*.56,Z*.92,.05+hash(i,1)*.055,.13+hash(i,4)*.26,Z*1.5,-X*1.5,i%4?'#2fbf9c':'#ff9a4d',13)}}};
+// how much bigger than its place says a loose rock is drawn: iron is a third bigger (Tyler, Dec 31 2026)
+const ORESIZE={iron:1.35};
 function crystal(k,x,y,z,w,h,rx,rz,c,kd=14){const g=new T.LatheGeometry([[w*.8,-h*.3],[w,h*.55],[w*.55,h*.85],[0,h]].map(p=>new T.Vector2(...p)),6).toNonIndexed();g.computeVertexNormals();k.add(g,c,.14,k.m(x,y,z,rx,x*9,rz),kd)}
 function rounded(g){g.computeVertexNormals();const p=g.attributes.position,n=g.attributes.normal,m={},key=i=>p.getX(i).toFixed(3)+p.getY(i).toFixed(3)+p.getZ(i).toFixed(3);for(let i=0;i<p.count;i++){const a=m[key(i)]||(m[key(i)]=[0,0,0]);a[0]+=n.getX(i);a[1]+=n.getY(i);a[2]+=n.getZ(i)}for(let i=0;i<p.count;i++){const a=m[key(i)],l=Math.hypot(...a)||1;n.setXYZ(i,a[0]/l,a[1]/l,a[2]/l)}return g}
 
-return{ORE,Kit,TYPES,VEH,blade,coral,tree,fishShape,figure,hash,C:{HUL,WHT,CRM,GRY,STL,DRK,PET,COR,TEA,AMB,GRN,LIM,PNK,YEL,VIO,SND,RED}};
+return{ORE,ORESIZE,Kit,TYPES,VEH,blade,coral,tree,fishShape,figure,hash,C:{HUL,WHT,CRM,GRY,STL,DRK,PET,COR,TEA,AMB,GRN,LIM,PNK,YEL,VIO,SND,RED}};
 })();
