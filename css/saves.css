@@ -69,4 +69,4 @@
 @media(prefers-reduced-motion:reduce){#svList .found .port{animation:none}}
 /* Save game shows what the moment you keep looks like */
 #svAt .port{--p:min(210px,26vh);--g:#5fe3cf;justify-self:center}
-body:has(#saves:not([hidden])) #version{display:none}
+body.has-saves:not(#_) #version{display:none}

@@ -80,6 +80,7 @@ new ResizeObserver(()=>{
     'has-note':['ltoast',e=>e.classList.contains('on')],
     'has-map':['wmap',e=>!e.hidden],
     'has-journal':['jr',e=>!e.hidden],
+    'has-saves':['saves',e=>!e.hidden],
     'has-paper':['paper',e=>e.classList.contains('on')],
     'has-hint':['under',e=>[...e.querySelectorAll('p')].some(p=>p.firstChild)]
   };
