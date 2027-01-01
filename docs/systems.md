@@ -1266,7 +1266,7 @@ She is called PAM, Personal Aquatic Manager. A dry, kind computer that greets yo
 
 **Told early in a game with the survival rules:** `map` after a minute in the water (`MAPTIP`), unless the map was opened already; `waypoint` the first time the map is open, unless `G.said.waypoint`; `coldzone` in the first water that is too cold for your wetsuit (called in `warm.js`); `air60` at one minute of air, only with a tank of more than 2.5 minutes. Hunger says `hungrybread` or `hungrygrapes` until the base feeds you (`G.life`). `maptouch` and `waypointtouch` are the same for phones.
 
-**Survival rules:** the sounds `cold warm dusk grump bump trap faint mybag bandage pony` and PAM's `cold colder warmed dusk shark sharkbump trapfull heatoff hurt dropped gotback pony` are called where they happen (every time: she keeps the rests herself). With `G.craft` on, `js/game/warm.js` says `fainted`, or `dropped` when things were left behind, in the place of `blackout`. `heat` in `SOUND.near` is a running heater. No hiss in any of them.
+**Survival rules:** the sounds `cold warm dusk grump bump trap faint mybag bandage pony` and PAM's `cold colder coldcamp coldercamp warmed dusk shark sharkbump trapfull heatoff hurt dropped gotback pony` are called where they happen (every time: she keeps the rests herself). With `G.craft` on, `js/game/warm.js` says `fainted`, or `dropped` when things were left behind, in the place of `blackout`. `heat` in `SOUND.near` is a running heater. No hiss in any of them.
 
 ## Arms (`arms.js`)
 `ARMS.mk(k,{suit,trim,glove})` takes colors, so new dive suits can recolor them.
