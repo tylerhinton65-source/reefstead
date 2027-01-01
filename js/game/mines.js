@@ -84,7 +84,7 @@ NEAR.L.push(()=>{
   const d=DEPOSITS.at(D.p.x,D.p.z,6);
   if(!d||!spots.some(s=>s.d==d&&openSpot(s)))return null;
   const v=NEAR.score(d.x,H(d.x,d.z)+1,d.z,15);
-  return v>0?{v:v*.5,n:TECH.no('mine')?`${d.n}: locked`:`${d.n}: build a mine`,f:()=>stopped('mine')||begin('mine')}:null
+  return v>0?{v:v*.5,n:TECH.no('mine')?`${d.n}: locked, requires a mine`:`${d.n}: build a mine`,f:()=>stopped('mine')||begin('mine')}:null
 });
 function placed(b){
   if(b.t!='mine')return;

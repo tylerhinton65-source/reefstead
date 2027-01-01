@@ -463,7 +463,7 @@ Tyler picked the look on Dec 29 2026 ("picture shelves"), from three layouts, be
 - Taking the builder out opens the build list. Pick a piece, aim, click to place, or right click to go back to the list. With nothing picked, a click or right click opens the list again; Escape or a click beside it closes it, Back or a right click anywhere goes back (`leave`). A right click, B or Back always goes one step back: piece, shelf, first page, sea. The list only shows while it is open (`D.menu`).
 - Cutting ore or sea grapes brings the multitool back by itself. `TOOLBAR.out()` says if the builder is in hand. It takes the dive scooter's place on screen, and shows indoors too.
 - The supply crate in the pod holds `KIT`, a head start on the first room and its turbine. The player gathers the rest. It opens once (`G.kit`, saved as `kit`); older saves get it too.
-- It shows in the view from above too, and the sandbox has the builder alone. Its slot glows until you use it or have a room.
+- The view from above (`diveOut`, the mask button, V) and the day and night button are only there in dev mode and the old sandbox (`aerial` in `player.js`; Tyler, Dec 31 2026). The builder shows there too, and the sandbox has the builder alone. Its slot glows until you use it or have a room.
 - **One pool:** `G.res` is the only place iron, sand and copper are kept. Everything gathered or dug goes straight in from anywhere, and building spends from it (`pay`). Nobody carries ore (Tyler, Dec 26 2026). `load` in `main.js` moves what old saves had in a bag or a sub's hold into it.
 - First goals: `GUIDE`, below. Games from before it get the crate, a small room and power from `goal` here, then the ones in `needs.js` and `power.js`.
 
@@ -923,6 +923,9 @@ Tyler asked "Should we expand old grandfather into a bone yard?". A gate of two 
 
 ## Finds, blueprints and the journal (`loot.js`)
 20 crates (Tyler, Dec 29 2026: two thirds fewer; `STAY` in `loot.js` lists the ones that stay, the others are `off` and keep their number), 17 blueprint pieces, 14 keepsakes, a relic and 39 parts of the tech packs, at the old places and Atlantis (`IN`, spots in the place's own space) and out in the six regions (`OUT`, level spots picked the same way every time). Every other region find lies within 375 of home and the rest are far out, with richer crates (`FAROUT`), one in each region. Add new finds at the end of a list, because saves remember them by number. Crates give iron, sand and copper straight to the stores. A blueprint (`BP`) needs all its pieces, then materials and a workbench; making it changes the plain numbers in `LOOT.n` (`air swim bag use lamp cut scan`), which survival, player and hud read. New gear can add a line to `BP` and read its number, or change `LOOT.n` itself. The journal is J or the book button. Saved as `lt`; old saves simply start with nothing found.
+
+### Notes you find (`js/game/notes.js`, `NOTES`, `css/found.css`)
+Tyler, Dec 31 2026: notes "pop up quick and go away fast so i dont really read them". A note is a sheet of paper at the right of the screen (at the bottom on a phone) that stays for as long as slow reading takes (`secs`), and that time waits while PAM talks, a menu is open or the game is paused. A second note waits its turn. J, or the journal button with its dot, opens the journal at the Notes, the new ones on top with the name of the place. Cards of other finds (`LOOT.toast`) use the same reading time, 7 seconds at least. Logs PAM reads aloud have no sheet (`LORE`).
 
 ### The keepsake collection (`js/game/keepsakes.js`, `KEEPSAKES`)
 The 14 keepsakes (`KEEP` in `loot.js`) are small souvenirs with a story and no other use. Two places show them, both with the same three shelves (`ROWS`):

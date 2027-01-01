@@ -90,6 +90,7 @@ $('mDev').onclick=()=>{
   setDev(!G.dev);
   ABOARD.lend();
   $('menu').hidden=true;
+  if(!aerial()&&!D.on&&!ride)diveIn();else diveUI();
   resHud();
   save();
   say(G.dev?`Dev mode is on. Building is free, the whole map is showing, air stays full and the Minnow and the Manatee are parked ${SHIP.b?'on the reef under the boat':'by the pod'}.`:'Dev mode is off. Your own supplies are back.')
