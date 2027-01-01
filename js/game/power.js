@@ -469,7 +469,7 @@ function tonight(g){
   const lack=g.use-g.old-g.gen.reduce((a,b)=>a+(SUN[b.t]?0:makes(b.t,b.x,b.z)),0),miss=lack*NIGHT-holds(g.bat);
   if(lack<=0||miss<=0)return'';
   const n=Math.ceil(miss/STORE),b=Math.ceil(miss/HOLDS.batbig);
-  return`Tonight you'll be ${kw(lack)} kW short. ${n==1?'One more battery':n<4||TECH.no('batbig')?n+' more batteries':b==1?'A battery bank':b+' battery banks'} would cover it.`
+  return`${g.bat.length?'Your batteries won\'t last the night':'Nothing keeps the power on tonight'}. ${n==1?'One more battery':n<4||TECH.no('batbig')?n+' more batteries':b==1?'A battery bank':b+' battery banks'} would cover it.`
 }
 function show(){
   const on1=D.on&&!D.in&&!D.sub&&!ride,pl=on1&&(bp||hold)?plan():null,at=on1?pl&&pl.h||(q=>q&&kin(q))(here()):null,h=at;
