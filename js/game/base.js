@@ -702,7 +702,7 @@ function walk(dt){
     lampR.position.lerp(RAMP(c.m.t)?va.set(p.x,p.y+.6,p.z):va.set(c.i*CE,c.m.y0+c.l*LV+2.1,c.k*CE),Math.min(1,dt*5));
     lampR.intensity=mix(lampR.intensity,mix(11,12,day)*(POWER.on(c.m)||EVERLIGHT.near(p)?1:.06)*(HALL(c.m.t)?.5:1),Math.min(1,dt*4))
   }
-  $('sDep').textContent=toFeet(Math.max(1,62-p.y),1);
+  $('sDep').textContent=depthText(p.y);
   HANDS.step(dt,t,0,innerWidth<innerHeight);
   baseAim(dt);
   homeMark()
