@@ -319,7 +319,7 @@ const STEPS=[
   {id:'dock',in:10,want:'pad',done:()=>BELL.pads().length>0||COLONY.here,
     say:()=>make('pad','Build an arrivals dock'),
     tip:()=>hint('pad','On open sand, near your base')},
-  {id:'people',in:10,want:'pad',done:()=>COLONY.here,
+  {id:'people',in:10,want:()=>BELL.pads().length?'':'pad',done:()=>COLONY.here,
     say:()=>{const g=COLONY.soon(null,true);return g?g[0]:lit()?'Get ready for people':'Bring your power back'},
     tip:()=>!lit()?`Add ${aGen()} or a battery close by`:/^Put food by/.test(now().say())?FOOD.carried()>0?'Leave the food you carry in your kitchen or fridge':'Pick what is ripe, then leave it in your kitchen':
       !COLONY.ready()?'They need power, air, water, food and a bed':
