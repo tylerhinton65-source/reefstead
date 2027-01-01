@@ -35,11 +35,12 @@ function step(dt){
   was=t;
   left=held>3?null:(((dark?DAWN:DUSK)-t)%1+1)%1*CRAFT.day;
   const cold=!dark&&left!=null&&left<SOON&&WARM.nightly(),
-    cls='clock'+(dark?' night':'')+(cold?' low':'');
+    storm=WEATHER.clock(),
+    cls='clock'+(dark?' night':'')+(cold||storm?' low':'')+(storm?' storm':'');
   put(el.querySelector('span'),text(t));
   // in the clock's own time. It counted real minutes before, and an hour on this clock is about one of those, so "dark in 4 min" seemed to
   // stand still (Tyler, Dec 31 2026)
-  put(el.querySelector('small'),left!=null&&left<60?dark?'Almost light':'Almost dark':dark?'Light at 5:30 am':'Dark at 8 pm');
+  put(el.querySelector('small'),storm||(left!=null&&left<60?dark?'Almost light':'Almost dark':dark?'Light at 5:30 am':'Dark at 8 pm'));
   if(el.className!=cls)el.className=cls;
   // the day runs from dawn to dusk, and the night back again
   dial(el,dark?(((t-DUSK)%1+1)%1)/(1+DAWN-DUSK):(t-DAWN)/(DUSK-DAWN))

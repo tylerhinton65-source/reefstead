@@ -5,7 +5,7 @@
      long waves push the water back and forth all the way down, slowly, strongest near the surface
      the sand comes up, and it gets dim, green and cold. Lightning lights the water up, thunder is a low rumble
      then it clears slowly, and the sand has moved: storms really do uncover old things
-   Everything here warns early, home is always safe, nothing breaks and nobody is hurt. Up to `warn` seconds to get home, or go deep: it's calmer there.
+   Everything here warns early, home is always safe and nothing breaks. Out in it you are thrown about and get cold quickly. Up to `warn` seconds to get home, or go deep: it's calmer there.
    STORMS            THE SWITCH. false: there are no storms, and nothing else needs changing. Players have one too, in the pause menu.
                      Only games with the new survival rules (G.craft, warm.js) get them by themselves. In dev mode the pause menu starts and stops one.
    WEATHER.k         how hard it blows, 0 to 1.  WEATHER.murk  how much sand is in the water: it comes later and stays longer
@@ -25,8 +25,9 @@ const TUNE={
   blow:240,
   clear:130,
   sun:.88,             // how much of the sun it takes
-  cold:.75,coldhome:.25, // steps colder
-  push:1.25,           // metres a second at its strongest, at the bottom at home. A real one can do about .7 there
+  cold:2,coldhome:1.35, // steps colder (Tyler, Dec 31 2026: storms need danger). In the first wetsuit: three minutes far out, eight near home
+  push:2.6,            // metres a second at its strongest, at the bottom at home. A real one can do about .7 there, but Tyler wants to be pushed around
+  sets:[14,24],big:1,  // seconds between two surges, like the big sets real waves come in, and how much stronger one is
   wave:9,              // seconds for once back and forth. Real storm waves take 8 to 14
   far:420,             // never when you are further from home than this: you could not get back in time
   swell:1.75,          // how much higher the waves are
@@ -36,7 +37,7 @@ const PHASES=['warn','blow','clear'],KEY='reefstead-storms',WAY=[Math.sin(.8),Ma
 let wish=true;
 try{wish=localStorage.getItem(KEY)!='0'}catch(e){}
 const S={next:TUNE.first,phase:'',t:0,had:false}; // had: the first one has been
-let k=0,murk=0,omen=0,told={},home=true,sheltered=1,look0=0,flash=0,zap=6,bolts=[],rolls=[],swung=0,swell=1,wait=0;
+let k=0,murk=0,omen=0,gloom=0,surge=0,gust=0,lull=8,tip=0,told={},home=true,sheltered=1,look0=0,flash=0,zap=6,bolts=[],rolls=[],swung=0,swell=1,wait=0;
 const on=()=>STORMS&&wish&&!!G.craft&&G.story;
 const busy=()=>!!S.phase;
 const prints=()=>LOOT.items.filter(q=>q.where=='outpost'&&q.d.t=='print');
@@ -46,10 +47,10 @@ const held=()=>!S.had&&!prints().every(q=>q.got);
 /* ---- how strong, by phase ---- */
 function aim(){
   const t=S.t;
-  if(S.phase=='warn')return[.3*ss(.25,1,t/TUNE.warn),ss(0,25,t)];
-  if(S.phase=='blow')return[mix(.3,1,ss(0,30,t))*(.93+.07*Math.sin(t*.13))*mix(1,.4,ss(TUNE.blow-35,TUNE.blow,t)),1];
-  if(S.phase=='clear')return[.4*(1-ss(0,45,t)),1-ss(40,TUNE.clear,t)];
-  return[0,0]
+  if(S.phase=='warn')return[.3*ss(.25,1,t/TUNE.warn),ss(0,25,t),.55*ss(.35,1,t/TUNE.warn)];
+  if(S.phase=='blow')return[mix(.3,1,ss(0,16,t))*(.93+.07*Math.sin(t*.13))*mix(1,.4,ss(TUNE.blow-35,TUNE.blow,t)),1,mix(1,.6,ss(TUNE.blow-30,TUNE.blow,t))];
+  if(S.phase=='clear')return[.4*(1-ss(0,45,t)),1-ss(40,TUNE.clear,t),.6*(1-ss(0,60,t))];
+  return[0,0,0]
 }
 const toward=(v,to,s)=>v<to?Math.min(to,v+s):Math.max(to,v-s);
 const middle=()=>base.m.length?{x:base.m[0].i*CE,z:base.m[0].k*CE}:podB();
@@ -69,11 +70,12 @@ function start(now){
   if(!G.dev)S.had=true;
   told={};
   zap=5;
-  if(now){k=1;murk=.8;omen=1}
+  if(now){k=1;murk=.8;omen=gloom=1}
   else{
     SOUND.play('thunderfar');
-    if(!VOICE.say('stormwarn'))SOUND.warn();
-    say(`A storm is coming. ${batteries()}`)
+    // while the Commuter is the goal she says one line about both (guide.js)
+    if(!(GUIDE.at=='scooter'&&LINES.goalscooterstorm)&&!VOICE.say('stormwarn'))SOUND.warn();
+    say(`A storm is coming. ${inside()?'Stay close to home':'Swim home'}. ${batteries()}`)
   }
   save()
 }
@@ -86,7 +88,6 @@ function next(){
   S.t=0;
   if(S.phase=='warn'){
     S.phase='blow';
-    VOICE.say('storm');
     say(inside()?'The storm is here. You\'re safe in here':'The storm is here. Get inside, or swim deeper where it\'s calmer')
   }else if(S.phase=='blow'){
     S.phase='clear';
@@ -109,28 +110,41 @@ function batteries(){
   return left>TUNE.warn+TUNE.blow?'Solar will drop, but your batteries can take it':left<5?'Solar will drop, and you have nothing in your batteries':
     'Solar will drop, and your batteries may not last. Another one would help'
 }
-function goal(){
-  if(!S.phase||G.dev)return null;
-  if(S.phase=='warn'){
-    const left=TUNE.warn-S.t;
-    return[`${inside()?'Storm coming, stay close to home':'Storm coming, swim home'}: ${clock(left)}`,left/TUNE.warn*100]
-  }
-  if(S.phase!='blow')return null;
-  return[inside()?'Wait for the storm to pass':'Storm: get inside, or go deeper where it\'s calmer',S.t/TUNE.blow*100]
+// what stands under the clock, in red (clock.js; Tyler, Dec 31 2026: "should the storm meter be under the clock in red")
+function words(){
+  return S.phase=='warn'?'Storm in '+clock(TUNE.warn-S.t):S.phase=='blow'?'Storm for '+clock(TUNE.blow-S.t):''
 }
 
 /* ---- the water, back and forth ---- */
 // deeper is calmer, and so is the lee of your own buildings
 const depthK=y=>mix(1.5,.25,ss(5,105,62-y));
+// a surge: every so often a few waves come in much bigger
+const set=()=>1+TUNE.big*surge;
 const swing=(t=U.uT.value)=>{const w=2*PI/TUNE.wave;return[Math.sin(t*w)+.18*Math.sin(t*w*2+1),w*(Math.cos(t*w)+.36*Math.cos(t*w*2+1))]};
 function flow(p,dt,hit){
   if(k<.02||under()||D.sub)return;
-  const v=swing()[1]*TUNE.wave/(2*PI)*TUNE.push*k*depthK(p.y)*sheltered*dt;
-  for(const[a,i]of[['x',0],['z',1]]){
+  const v=swing()[1]*TUNE.wave/(2*PI)*TUNE.push*k*depthK(p.y)*sheltered*set()*dt,n=Math.max(1,Math.ceil(Math.abs(v)/.15));
+  // in small steps, so nothing is ever jumped over. What is in the way stops you, and you slide along it
+  for(let s=0;s<n;s++)for(const[a,i]of[['x',0],['z',1]]){
     const o=p[a];
-    p[a]+=v*WAY[i];
+    p[a]+=v*WAY[i]/n;
     if(hit(p.x,p.y,p.z))p[a]=o
   }
+  // how far you are tipped over, for the camera: with the water, sideways to where you look
+  tip=clamp(-(Math.cos(D.yaw)*WAY[0]-Math.sin(D.yaw)*WAY[1])*v/Math.max(dt,1e-3)*.022,-.09,.09)
+}
+
+// the big sets: a rumble first, then the water heaves. Calm in between, so you can use the gaps
+function billow(dt){
+  if(k<.55){gust=0;lull=Math.max(lull,5)}
+  else if(gust<=0&&(lull-=dt)<0){
+    gust=TUNE.wave*1.1;
+    lull=TUNE.sets[0]+R()*(TUNE.sets[1]-TUNE.sets[0]);
+    SOUND.play('thunderfar')
+  }
+  gust=Math.max(0,gust-dt);
+  surge=toward(surge,gust>1.5?1:0,dt/1.6);
+  if(k<.02||D.dry||D.in||D.sub)tip=0
 }
 
 /* ---- the animals: gone before it starts, back when it is over ---- */
@@ -176,42 +190,42 @@ function strike(dt){
 const GREEN=col('#48655a'),GREY=col('#8a979c'),BLUE=col('#a9c8ff'),c1=new T.Color;
 function look(){
   const u=SURFACE.uni;
-  u.uGale.value=k;
+  u.uGale.value=gloom;
   u.uFlash.value=flash;
   rain.visible=k>.12&&SURFACE.out&&(!D.in||D.deck);
-  if(k<.004&&murk<.004||under())return;
-  const d=U.uDay.value,f=flash*mix(1,.3,ss(5,95,62-cam.position.y)),dim=k*mix(.45,1,d);
+  if(k<.004&&murk<.004&&gloom<.004||under())return;
+  const d=U.uDay.value,f=flash*mix(1,.3,ss(5,95,62-cam.position.y)),dim=gloom*mix(.45,1,d);
   if(SURFACE.out){
     c1.copy(GREY).multiplyScalar(mix(.05,.55,d)+f*.6);
-    scene.fog.color.lerp(c1,k*.9);
-    scene.fog.density=mix(scene.fog.density,.0075,k);
-    sun.intensity=sun.intensity*(1-.85*k)+f*2.2;
-    hemi.intensity=hemi.intensity*(1-.3*k)+f*.9;
-    U.uDay.value*=1-.3*k;
+    scene.fog.color.lerp(c1,gloom*.9);
+    scene.fog.density=mix(scene.fog.density,.0075,gloom);
+    sun.intensity=sun.intensity*(1-.95*gloom)+f*2.2;
+    hemi.intensity=hemi.intensity*(1-.38*gloom)+f*.9;
+    U.uDay.value*=1-.42*gloom;
     return
   }
   const C=scene.fog.color,l=C.r*.3+C.g*.59+C.b*.11;
   c1.copy(GREEN).multiplyScalar(l*3.1);
-  C.lerp(c1,murk*.85).multiplyScalar(1-.5*dim);
+  C.lerp(c1,murk*.85).multiplyScalar(1-.74*dim);
   C.r+=BLUE.r*f*.07;C.g+=BLUE.g*f*.1;C.b+=BLUE.b*f*.12;
   U.uFog.value.copy(C);
-  for(const[q,a,b]of[[U.uTop.value,.72,.55],[U.uDeep.value,.4,.03]]){
+  for(const[q,a,b]of[[U.uTop.value,.86,.55],[U.uDeep.value,.66,.03]]){
     q.lerp(c1,murk*.7).multiplyScalar(1-a*dim);
     q.r+=BLUE.r*f*b*.6;q.g+=BLUE.g*f*b*.9;q.b+=BLUE.b*f*b
   }
   scene.fog.density*=1+2.1*murk;
   U.uMurk.value=mix(U.uMurk.value,1,murk*.85);
-  sun.intensity=sun.intensity*(1-.75*dim)+f*1.3;
-  hemi.intensity=hemi.intensity*(1-.42*dim)+f*.55;
-  U.uSun.value*=1-.93*k;
-  U.uGlow.value*=1+.9*k*d; // lamps and windows show in the dark
-  U.uDay.value*=1-.5*k
+  sun.intensity=sun.intensity*(1-.9*dim)+f*1.5;
+  hemi.intensity=hemi.intensity*(1-.6*dim)+f*.7;
+  U.uSun.value*=1-.97*gloom;
+  U.uGlow.value*=1+.9*gloom*d; // lamps and windows show in the dark
+  U.uDay.value*=1-.65*gloom
 }
 // the plants bend with the water, and dust and sand ride along (graphics.js, drift.js)
 function bend(){
-  const s=swing()[0]*k*depthK(cam.position.y);
+  const s=swing()[0]*k*depthK(cam.position.y)*(1+.5*surge);
   U.uSurge.value.set(WAY[0]*s*2.1,WAY[1]*s*2.1);
-  const m=s*TUNE.push*TUNE.wave/(2*PI);
+  const m=s*1.9*TUNE.wave/(2*PI);
   U.uFlow.value.set(WAY[0]*m,WAY[1]*m,murk)
 }
 // rain, for when you look out from the deck: thin streaks in a box that comes along with you
@@ -339,20 +353,27 @@ function step(dt){
     S.t+=dt;
     if(S.t>TUNE[S.phase])next()
   }
-  const[a,o]=aim();
+  const[a,o,g]=aim();
   k=toward(k,a,dt/12);
   omen=toward(omen,o,dt/10);
+  gloom=toward(gloom,g,dt/9);
+  billow(dt);
   murk=k>murk?murk+(k-murk)*Math.min(1,dt/22):toward(murk,k,dt/90);
   if((look0-=dt)<0){
     look0=.5;
     home=away()<45;
-    if(S.phase=='blow'&&S.t>45&&!told.p&&!G.dev&&POWER.grids.some(g=>g.rooms&&g.on&&g.bat.length&&g.gen.some(q=>POWER.isSun(q.t))&&g.make<g.use)){
+    // she says it is dark once it is, and tells you to come in when you are out in it
+    if(S.phase=='blow'&&!told.s&&gloom>.95&&k>.8&&!G.dev){
+      told.s=1;
+      VOICE.say(inside()?'storm':'stormout')
+    }
+    if(S.phase=='blow'&&S.t>60&&!told.p&&!G.dev&&POWER.grids.some(g=>g.rooms&&g.on&&g.bat.length&&g.gen.some(q=>POWER.isSun(q.t))&&g.make<g.use)){
       told.p=1;
       VOICE.say('stormpower')
     }
     for(const q of finds)q.g.visible=Math.hypot(q.x-cam.position.x,q.z-cam.position.z)<120
   }
-  sheltered=toward(sheltered,home?.6:1,dt/3);
+  sheltered=toward(sheltered,home?.55:1,dt/3);
   quiet(dt);
   strike(dt);
   bend();
@@ -368,15 +389,16 @@ function skip(s){
       else{s-=l;S.t=0;S.phase=PHASES[PHASES.indexOf(S.phase)+1]||''}
     }
     if(!S.phase){S.next=TUNE.every[0]+R()*(TUNE.every[1]-TUNE.every[0]);uncover()}
-    [k,omen]=aim();
+    [k,omen,gloom]=aim();
     murk=k
   }else S.next=Math.max(90,S.next-s)
 }
-const sun=()=>1-TUNE.sun*k;
+// not called sun: that is the light itself (graphics.js), which look() has to reach. It once was, and storms stayed bright
+const solar=()=>1-TUNE.sun*gloom;
 
 /* ---- for the film shots (survivalshots.js): exactly this hard, whatever the clock says, and lightning only when asked for ---- */
 function film(v,sand=v){
-  k=v;
+  k=gloom=v;
   murk=sand;
   omen=1;
   zap=99
@@ -401,7 +423,8 @@ $('mBlow').onclick=()=>{
 /* ---- saves ---- */
 function clear(){
   Object.assign(S,{next:TUNE.first,phase:'',t:0,had:false});
-  k=murk=omen=flash=0;
+  k=murk=omen=gloom=surge=gust=tip=flash=0;
+  lull=8;
   bolts=[];
   rolls=[];
   told={};
@@ -422,12 +445,17 @@ function load(s){
   if(!PHASES.includes(q.p))return;
   S.phase=q.p;
   S.t=q.t||0;
-  [k,omen]=aim();
+  [k,omen,gloom]=aim();
   murk=k
 }
-return{TUNE,S,choose,get wish(){return wish},film,bolt,start,stop,step,look,flow,left,wide,goal,skip,sun,uncover,marks,dump,load,spare:[rain.material],
+return{TUNE,S,choose,get wish(){return wish},film,bolt,start,stop,step,look,flow,left,wide,skip,sun:solar,uncover,marks,dump,load,spare:[rain.material],
   cold:near=>k*(near?TUNE.coldhome:TUNE.cold),
   // for noises.js: how loud the storm is where you are, and how fast the water moves
   sound:()=>under()?null:{storm:k,surge:Math.abs(swing()[1])*TUNE.wave/(2*PI)},
+  clock:words,
+  get phase(){return S.phase}, // '', warn, blow or clear
+  get tip(){return k>.02&&!under()?tip:0},
+  get surge(){return surge},
+  get gloom(){return gloom},
   get busy(){return busy()},get k(){return k},get murk(){return murk},get omen(){return omen},get flash(){return flash},get finds(){return finds},get wish(){return wish}}
 })();
