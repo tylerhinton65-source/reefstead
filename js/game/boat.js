@@ -161,7 +161,7 @@ const USE=[
   {at:'food',n:'Eat',f:()=>NEEDS.podEat()},
   {at:'crate',n:'Open the supply crate',on:()=>!G.kit,f:()=>TOOLBAR.crate()},
   {at:'wheel',n:'Sound the horn',f:()=>{SOUND.play('horn')}},
-  {at:'dive',n:'Dive in',f:()=>dive()}
+  {at:'dive',n:'Dive in',f:()=>off()}
 ];
 function aim(){
   let best=null,most=.84;
@@ -223,7 +223,7 @@ function walk(dt){
     if(y==null){me[q]=o;D.v[q]*=.2}else me.f=y
   }
   // walk off the end of the platform and you are in
-  if(me.z<-6.98&&wish.z<-1.5&&me.f<.3)return dive();
+  if(me.z<-6.98&&wish.z<-1.5&&me.f<.3&&off())return;
   const up=hopStep(dt,true),sp=D.v.length();
   me.y=mix(me.y,me.f,1-Math.exp(-dt*11));
   if(!up)steps+=sp*dt;
@@ -253,6 +253,14 @@ function still(){
   $('aimT').textContent=''
 }
 const turnTo=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+// when you want to go in yourself: not before the crate is open and PAM has finished (GUIDE.stay)
+let told=-9;
+function off(){
+  const w=GUIDE.stay;
+  if(!w){dive();return true}
+  if(U.uT.value-told>3||U.uT.value<told){told=U.uT.value;say(w)}
+  return false
+}
 function dive(){
   if(!b||go||!D.boat)return;
   still();
@@ -361,5 +369,5 @@ const solid=(x,y,z)=>{
   inn(v2.set(x,y,z),v2);
   return BOAT.solid(v2.x,v2.y,v2.z)
 };
-return{get model(){if(!g)make();return g},at:out,set,step,shade,walk,glide,act,near,solid,climb,dive,board,leave,below,me,get b(){return b},get ropes(){return b?ropes:[]},get go(){return go},get look(){return look}}
+return{get model(){if(!g)make();return g},at:out,set,step,shade,walk,glide,act,near,solid,climb,dive,off,board,leave,below,me,get b(){return b},get ropes(){return b?ropes:[]},get go(){return go},get look(){return look}}
 })();

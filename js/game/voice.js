@@ -27,9 +27,9 @@ const REST=45*60;
 const JOKES=new Set(['enter','long','night','gasp','dark','pod','boat','idle','ripe','mine','sub',
   'station','train','dock','join','patched','mended','power']);
 // said once in a whole game. G.said remembers it in the save
-const ONCE={chilly:1,whale:1,iron:1,mine:1,sub:1,station:1,train:1,dock:1,ripe:1,join:1,start:1,startboat:1,nightdive:1,
+const ONCE={chilly:1,dusk:1,whale:1,iron:1,mine:1,sub:1,station:1,train:1,dock:1,ripe:1,join:1,start:1,startboat:1,nightdive:1,
   map:1,maptouch:1,waypoint:1,waypointtouch:1,coldzone:1};
-const BREATH=1.5; // seconds of quiet between two lines
+const BREATH=()=>GUIDE.early?.35:1.5; // seconds of quiet between two lines. On the boat, before the first dive, one follows the other quickly (Tyler, Dec 31 2026)
 const AFTER=30; // and how long jokes stay away after a step of the tutorial
 const LESSON=/^(goal|signal|moveit)/;
 const PATIENT=/^(relic$|parts|packopen|heatoff$)/; // these wait as long as it takes, one after the other
@@ -81,7 +81,7 @@ function talk(text){
   a.onerror=other;
   a.volume=1;
   // the next line waits until this one is really over, however slowly she says it
-  a.onloadedmetadata=()=>{if(speaking==u&&a.duration<60)free=Math.max(free,now+.42+a.duration+BREATH)};
+  a.onloadedmetadata=()=>{if(speaking==u&&a.duration<60)free=Math.max(free,now+.42+a.duration+BREATH())};
   a.src=clip(text);
   SOUND.duck(true);
   SOUND.play('comm');
@@ -123,7 +123,7 @@ function still(){
 }
 // a line of a story (js/lore.js) that was cut off is told again
 function lost(){
-  if(now<free-BREATH&&LORE.is(cur)&&game==SAVES.cur){
+  if(now<free-BREATH()&&LORE.is(cur)&&game==SAVES.cur){
     delete G.said[cur];
     delete told[cur]
   }

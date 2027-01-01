@@ -10,7 +10,8 @@ const GUIDE=(()=>{
 const CUT=10;     // pieces of each kind to cut loose by hand before the builder (Tyler, Dec 30 2026: "at least 10 of each resource")
 const HOLD=.6;    // the first afternoon waits here until there is a bed: the time of day, 0 to 1
 const AIRTIP=14;  // seconds between the word about power for the night and the one about oxygen
-const HELLO=9;    // seconds on the boat before PAM mentions the crate, for somebody who stays in the cabin
+const HELLO=9;    // seconds on the boat before PAM mentions the crate, for somebody who stays in the cabin and has her switched off
+const TALK=25;    // the longest anybody waits on the boat for PAM to finish, in seconds
 const WON=1.3;    // seconds a finished goal stays on show, ticked off
 const SIX=6;       // beds for a small base that runs itself
 const CLOSE=75;   // this near the ship you have found it
@@ -91,6 +92,8 @@ const craft=id=>{
   const k=L[0][1]=='kelp'&&GEAR.nearKelp();
   return'Pick '+words(L.filter(l=>l[1]=='kelp').concat(L.filter(l=>l[1]!='kelp')))+(k&&far(k)>6?LEAKS.way(k.x,k.z):'')
 };
+// the first fins and wetsuit, made and still in the backpack
+const undressed=()=>['feet','body'].filter(k=>WEAR.loose().includes(k));
 // with the survival rules one trip to the kelp is enough for the fins and the wetsuit
 const KELPS=12;
 const twoKelp=()=>!!G.craft&&!G.dev&&!GEAR.has('fins')&&!GEAR.has('suit1')&&GEAR.S.kelp<KELPS;
@@ -102,7 +105,7 @@ const craftTip=id=>{
 };
 const benchTip=()=>D.boat?D.deck?'At the workshop, beside the cabin door':'At the workshop, up on deck':
   GEAR.inBase()?'At your workbench':SHIP.b?'At the workshop on your boat':'At the workbench in your pod';
-const ROOMS1=()=>G.domes?['domeM','domeS','domeL']:['roomS','roomM','roomL'];
+const ROOMS1=()=>G.domes?[...new Set([ROUND.first(),'domeM','domeS','domeL'])]:['roomS','roomM','roomL'];
 const room1=()=>base.it.reduce((n,q)=>n+(ITEMS[q.t].grow&&!ITEMS[q.t].tree?ITEMS[q.t].grow.length:0),0); // places for plants
 const lived=()=>base.m.filter(m=>!HALL(m.t)&&!RAMP(m.t)&&m.t!='found'); // domes and rooms, not what joins them
 const joined=()=>base.m.some(m=>HALL(m.t));
@@ -140,19 +143,23 @@ const STEPS=[
   {id:'deck',in:0,done:()=>!D.boat&&!D.in,say:()=>'Dive into the sea',tip:()=>'Off the back of the boat'},
   // one rock of each kind is marked while this is on (js/game/firstrocks.js)
   {id:'cut',in:1,done:()=>!left().length,k:()=>RK.reduce((a,k)=>a+dug(k),0)/CUT/3,
-    say:()=>`Gather ${CUT} of each resource`,
+    say:()=>`Gather materials: ${CUT} of each`,
     tip:()=>RK.some(dug)?RK.map(k=>`${RN[k]} ${dug(k)}`).join(', '):rocks()},
   // earned: the workshop only makes it after that (GEAR.waits), and it is a reason to come back up (Tyler, Dec 30 2026)
   {id:'builder',in:1,boat:1,done:()=>GEAR.has('builder'),say:()=>craft('builder')+wayHome(),tip:()=>GEAR.lack('builder').length?craftTip('builder'):D.boat?benchTip():'Back up to the boat. You can build with it'},
-  {id:'fins',in:1,boat:1,want:'fins',done:()=>GEAR.has('fins'),wait:600,say:()=>twoKelp()?'Pick kelp'+kelpWay():craft('fins'),
+  // the kelp she asks for is marked too (firstrocks.js). Fins and wetsuit are one trip (Tyler, Dec 31 2026)
+  {id:'fins',in:1,boat:1,want:'fins',done:()=>GEAR.has('fins'),wait:600,say:()=>twoKelp()?'Pick kelp'+kelpWay():craft('fins')+wayHome(),
     tip:()=>twoKelp()?`${GEAR.S.kelp} of ${KELPS} for swim fins and a wetsuit. It is the tall plant that sways`:craftTip('fins')},
   // the first word about the cold, early and close to home (Tyler, Dec 30 2026). The kelp for it came along with the kelp for the fins
-  {id:'suit1',in:1,cr:1,piece:'suit1',boat:1,want:'suit1',done:()=>GEAR.has('suit1'),wait:600,say:()=>craft('suit1'),
+  {id:'suit1',in:1,cr:1,piece:'suit1',boat:1,want:'suit1',done:()=>GEAR.has('suit1'),wait:600,say:()=>craft('suit1')+wayHome(),
     tip:()=>GEAR.lack('suit1').length?craftTip('suit1'):D.boat?benchTip():'At the workshop. It keeps the cold out'},
+  // both start in the backpack (GUIDE.dressing), so that everybody has opened the inventory once (Tyler, Dec 31 2026)
+  {id:'wear',in:1,cr:1,done:()=>!undressed().length,say:()=>`Put on your ${undressed().map(k=>k=='feet'?'fins':'wetsuit').join(' and ')}`,
+    tip:()=>INV.open?coarse?'Tap them in your backpack, then Put it on':'Click them in your backpack':coarse?'They are in your inventory':'Press I for your inventory'},
 
-  {id:'room',in:2,want:ROOMS1,done:()=>base.m.length>0,
+  {id:'room',in:2,want:()=>G.craft?ROUND.first():ROOMS1(),done:()=>base.m.length>0,
     say:()=>`Build your first ${G.domes?'dome':'room'}`,
-    tip:()=>hint(ROUND.first(),G.craft?'Medium is a good size, a lot goes inside':'Any size, on open sand')},
+    tip:()=>hint(ROUND.first(),G.craft?'On open, flat sand':'Any size, on open sand')},
   {id:'door',in:2,want:'hatch',done:()=>base.m.length>0&&!FIX.sealed().length,
     say:()=>make('hatch','Add a door'),tip:()=>D.menu?'Pick the hatch, then a wall':hint('hatch','It is called a hatch')},
   {id:'inside',in:2,done:()=>!!D.dry||lit()||COLONY.here,
@@ -171,7 +178,10 @@ const STEPS=[
     say:()=>needs('oxygen'),tip:()=>needsTip('oxygen','It fits inside or beside your base')},
   // the evening gets cold, and a cold night is the first real trouble: warmth comes before water
   {id:'heat',in:3,cr:1,piece:'heater',want:'heater',done:()=>has('heater')&&lit()&&!!COLONY.runs('heater'),wait:900,
-    say:()=>needs('heater'),tip:()=>needsTip('heater','One keeps six rooms warm')},
+    say:()=>needs('heater'),tip:()=>needsTip('heater','One for every five rooms')},
+  // something to look at (Tyler, Dec 31 2026). Skipped when a room came with windows
+  {id:'window',in:3,cr:1,want:['win','pano'],done:()=>lived().some(m=>Object.values(m.w||{}).some(w=>w=='win'||w=='pano')),wait:600,
+    say:()=>make('win','Build a window'),tip:()=>D.menu?'Pick the window, then a wall':hint('win','It goes on any wall of your dome')},
   {id:'tide',in:3,cr:1,piece:'tidefilter',want:'tidefilter',done:()=>COLONY.here||tide(),wait:900,
     say:()=>!lit()?'Bring your power back':placed('tidefilter')?'Give your water filter power':make('tidefilter','Build a water filter outside'),
     tip:()=>!lit()?`Add ${aGen()} or a battery close by`:placed('tidefilter')?'Move it closer, or make more power':hint('tidefilter','On the sand, close to your base')},
@@ -190,9 +200,9 @@ const STEPS=[
   {id:'food',cr:0,in:4,want:()=>ROUND.farm(),done:()=>G.craft||base.m.some(m=>DOME(m.t))||base.it.some(q=>ITEMS[q.t].grow),wait:400,
     say:()=>make(ROUND.farm(),'Build a farm dome'),tip:()=>hint(ROUND.farm(),'It snaps onto your base')},
   // a second dome before the garden (Tyler, Dec 30 2026: "so you arent growing tomatoes next to your bed haha"): a corridor, then the dome on its end
-  {id:'roomy',in:4,cr:1,want:()=>!joined()?'hall':G.domes?['domeM','domeL']:['roomM','roomL'],done:()=>COLONY.here||room1()>=SEED||lived().length>1,wait:900,k:()=>joined()?.5:0,
+  {id:'roomy',in:4,cr:1,want:()=>!joined()?'hall':G.domes?[...new Set([ROUND.first(),'domeL'])]:['roomM','roomL'],done:()=>COLONY.here||room1()>=SEED||lived().length>1,wait:900,k:()=>joined()?.5:0,
     say:()=>joined()?`Build a second ${G.domes?'dome':'room'} on your corridor`:`Add a corridor to your ${G.domes?'dome':'room'}`,
-    tip:()=>joined()?hint(G.domes?'domeM':'roomM','For your garden, away from your bed'):hint('hall',`A second ${G.domes?'dome':'room'} goes on the other end`)},
+    tip:()=>joined()?hint(G.domes?ROUND.first():'roomM','For your garden, away from your bed'):hint('hall',`A second ${G.domes?'dome':'room'} goes on the other end`)},
   {id:'plots',cr:0,in:4,want:['plotq','plotsq','bedgrow'],done:()=>COLONY.here||room1()>=SEED,wait:400,
     say:()=>make('plotq','Place a plot in your farm dome'),tip:()=>hint('plotq',D.dry?'It clicks into place round the middle':'Go inside first')},
   // both in one go: one for wheat, one for tomatoes (Tyler, Dec 30 2026)
@@ -399,7 +409,7 @@ function step(dt){
     hud()
   }
   // the first step begins with the game, so nothing else says its line. As soon as you step out of the cabin, before you walk past the crate
-  if(id=='crate'&&D.boat&&asked!=id&&(D.deck||shown>HELLO)&&!VOICE.text){
+  if(id=='crate'&&D.boat&&asked!=id&&(D.deck||shown>HELLO||G.said.startboat)&&!VOICE.text){
     asked=id;
     VOICE.say('goalcrate')
   }
@@ -431,7 +441,7 @@ function step(dt){
   if(!on())return;
   // up all night: that was the first one too
   if(bedtime()){
-    if(!up)VOICE.say('goalbed');
+    if(!up&&!G.said.dusk)VOICE.say('goalbed'); // the word at sunset (warm.js) was enough
     up=true
   }else if(up&&!WARM.bedtime())slept=true;
   const was=id,seen=shown>.5&&!box.classList.contains('idle')&&(goodT||lastT);
@@ -562,6 +572,15 @@ const nth=n=>STEPS.findIndex(s=>s.id==n);
 return{step,home,goal,paint,note,wants,shelf,signal,sign,dump:dumpG,load:loadG,STEPS,get at(){return id},get unpicked(){return!!id&&!picked&&nth(id)<=nth('pick')},get won(){return won>0},
   // the clock stands still until the first dive
   get early(){return on()&&['crate','deck'].includes(id)&&!!D.boat},
+  // why you can't dive yet, or '': first the crate, then PAM finishes what she is saying (Tyler, Dec 31 2026: no jumping off "before PAM is done talking")
+  get stay(){return !this.early||G.dev?'':id=='crate'?'Open the supply crate first':VOICE.quiet()||shown>TALK?'':'One moment, PAM is still talking'},
+  // the kelp for the fins and the wetsuit is being picked
+  get kelping(){return on()&&id=='fins'&&twoKelp()},
+  // new fins and the first wetsuit go into the backpack, for the step that shows how to put them on
+  get dressing(){return on()&&G.craft&&!G.dev&&nth(id)<=nth('wear')},
+  // why the workshop keeps something for later: it opens when its step comes (Tyler, Dec 31 2026)
+  later(s){return !on()||!G.craft||G.dev||this.reached(s)?'':'Not yet. PAM tells you when it\'s time'},
+  has:k=>!!cut[k],
   // and in the first afternoon, until there is a bed to go to (Tyler, Dec 30 2026)
   get noon(){return on()&&G.craft&&!slept&&city.time>=HOLD&&city.time<LATE[1]&&nth(id)<=nth('sleep')},
   // still gathering the first pieces: which kinds are left. The workshop keeps the builder until then

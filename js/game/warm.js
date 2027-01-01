@@ -197,15 +197,17 @@ function words(){
   }
   const now=city.time>.68&&city.time<.8;
   if(now&&!eve&&at=='sea')SOUND.play('dusk');
+  // one word about the night in a whole game, before the first sunset and wherever you are (Tyler, Dec 31 2026)
+  if(!G.said.dusk&&city.time>.635&&city.time<.72&&VOICE.say('dusk'))told.dusk=500;
   eve=now;
   if(at!='sea'){if(S.w>.6)told.low=told.zero=0;return}
   if(S.w<TUNE.low&&over)chill=true;
-  // what the meter is for, once in a game
-  if(bare&&S.w<.8&&!G.said.chilly)VOICE.say('chilly');
+  // what the meter is for, once in a game. In the tutorial `goalfins2` says it, once you have gathered and have your builder: never two things to do at once
+  if(bare&&S.w<.8&&!G.said.chilly&&GUIDE.reached('room'))VOICE.say('chilly');
   if(S.w<=0)return void tell('zero',`You're freezing, and it hurts your health. ${way()}`,40,'colder','cold');
   if(S.w<TUNE.low&&over)return void tell('low',`You're getting very cold. ${way()}`,60,'cold','cold');
   // a word before it goes wrong: evening far from home, or water your wetsuit is not made for
-  if(city.time>.655&&city.time<.8&&suits()<1.5&&!byHome(D.p))return void tell('dusk','Night is coming, and the sea gets cold. Time to swim home to bed',500,'dusk');
+  if(city.time>.655&&city.time<.8&&suits()<1.5&&!byHome(D.p))return void tell('dusk','Night is coming, and the sea gets cold. Time to swim home to bed',500);
   if(lvl-suits()>.2&&over)tell(lvl>1.4?'cold':'cool',
     suits()&&lvl-suits()<=.6?'It\'s colder here, even in a wetsuit. A hot meal keeps you warm longer':
     suits()?'This water is too cold for your wetsuit. Don\'t stay long':
