@@ -142,7 +142,7 @@ function plan(){
   for(const c of crews){
     if(c.m&&!isServed.has(c.m))c.m=null;
     if(c.m||c.n||c.air)continue;
-    c.m=S.filter(b=>(b.bin||0)>=TUNE.least&&!crews.some(o=>o.m==b)).sort((a,b)=>b.bin-a.bin)[0]||null
+    c.m=S.filter(b=>(b.bin||0)>=TUNE.least&&!STORES.full(kind(b))&&!crews.some(o=>o.m==b)).sort((a,b)=>b.bin-a.bin)[0]||null
   }
 }
 function land(c){
@@ -232,8 +232,10 @@ function skip(s){
   for(const b of sites()){
     if(b.t=='silker')wind(b,s);
     if(!serves(b)||(b.bin||0)<TUNE.least)continue;
-    HAUL.earn(kind(b),b.bin);
-    b.bin=0
+    const n=Math.min(b.bin,STORES.room(kind(b)));
+    if(!n)continue;
+    HAUL.earn(kind(b),n);
+    b.bin-=n
   }
 }
 // said once in a game: you know silk, you have a dock, and could do without the trips

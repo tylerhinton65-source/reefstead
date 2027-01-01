@@ -43,7 +43,7 @@ const list=C=>MATS.filter(m=>C(m)).map(m=>`${C(m)} ${m.n.toLowerCase()}`).join('
 // in words, for one thing or a whole list
 const words=(...L)=>list(m=>L.reduce((n,t)=>n+need(t,m.k),0));
 // for the lists of what you own: only once it means something to you
-const row=()=>[...MATS.filter(m=>G.res[m.k]||G.said[m.k+'got']).map(m=>[m.n,G.dev?'∞':G.res[m.k],m.c]),...CARRY.row()];
+const row=()=>[...MATS.filter(m=>G.res[m.k]||G.said[m.k+'got']).map(m=>[m.n,G.dev?'∞':G.res[m.k],m.c,m.k]),...CARRY.row()];
 function earn(k,n){
   G.res[k]+=n;
   G.said[k+'got']=1;
