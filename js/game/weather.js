@@ -265,28 +265,15 @@ void main(){
 
 /* ---- what it leaves behind: an old sea chest the sand has given up ---- */
 const MOST=3;
-let finds=[],made=null,id=1; // {id,x,y,z,r,i iron,c copper,g its model}
-function chest(k){
-  const WOOD='#7d5a3a',IRON='#59636a',GOLD='#e0b04a';
-  k.bx(1.1,.52,.66,0,.26,0,WOOD,0,0,0,0,16);
-  k.cy(.33,.33,1.1,0,.52,0,WOOD,0,28,0,0,PI/2);
-  for(const x of[-.42,0,.42]){
-    k.cy(.345,.345,.08,x,.52,0,IRON,0,28,0,0,PI/2);
-    for(const z of[-1,1])k.bx(.08,.5,.03,x,.26,z*.335,IRON,0,0,0,0,2)
-  }
-  k.bx(1.13,.05,.69,0,.52,0,IRON,0,0,0,0,2);
-  k.rb(.17,.2,.06,.02,0,.5,.355,GOLD,0,0,2);
-  k.sp(.025,0,.48,.39,'#1b2226',0);
-  for(const s of[-1,1])k.to(.09,.018,s*.57,.36,0,IRON,0,0,PI/2,0,PI*2,20)
-}
-function model(){
-  if(!made){const q=new Kit;chest(q);made=bakeKit(q)}
-  return build(made)
-}
+let finds=[],id=1; // {id,x,y,z,r,i iron,c copper,o opened,a how far its lid is up, g its model}
+const shut=()=>finds.filter(q=>!q.o);
+const lid=q=>q.g.userData.lid.rotation.x=-1.75*(1-Math.pow(1-q.a,3));
 function put(q){
   q.id=q.id||id; // saved with it, because its mark on the screen goes by it
   id=Math.max(id,q.id+1);
-  q.g=model();
+  q.g=LOOT.box('chest');
+  q.a=q.o?1:0;
+  lid(q);
   q.g.position.set(q.x,q.y-.24,q.z);
   q.g.rotation.set(.2,q.r,.24);
   scene.add(q.g);
@@ -298,7 +285,9 @@ const taken=(x,z)=>feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+5)||city.b.some(b=>
 const grassy=(x,z,y)=>WILDS.grass(x,z,y,WILDS.homeGrass(x,z,y))*PLACES.bare(x,z)>.1;
 function uncover(){
   const h=middle();
-  if(!on()&&!G.dev||!h||finds.length>=MOST)return false;
+  if(!on()&&!G.dev||!h||shut().length>=MOST)return false;
+  // the sand takes back the ones you opened, when you are not there to see it
+  for(const q of finds.filter(q=>q.o))if(Math.hypot(q.x-cam.position.x,q.z-cam.position.z)>45)gone(q);
   for(let n=0;n<300;n++){
     const a=R()*2*PI,d=28+R()*55,x=+(h.x+Math.sin(a)*d).toFixed(1),z=+(h.z+Math.cos(a)*d).toFixed(1),y=H(x,z);
     if(y>30||Math.abs(H(x+1.5,z)-y)+Math.abs(H(x,z+1.5)-y)>.7||n<220&&[[0,0],[1.4,0],[-1.4,0],[0,1.4],[0,-1.4]].some(q=>grassy(x+q[0],z+q[1],y))||taken(x,z)||solidAt(x,y+.8,z)||AROUND.top(x,z,1)-y>.6)continue;
@@ -317,20 +306,23 @@ function gone(q){
   finds=finds.filter(o=>o!=q);
   dirtyShadow=true
 }
+// it stays there, open, and a little drone takes home what was in it (Tyler, Jan 1 2027)
 function open(q){
+  if(STORES.full('iron')&&STORES.full('copper'))return STORES.tell('iron');
   G.res.iron+=q.i;
   G.res.copper+=q.c;
-  gone(q);
+  q.o=1;
+  DEPOT.send(q.x,q.y+.4,q.z);
   SOUND.play('stored');
   bubble(q.x,q.y+.8,q.z,14,.6);
-  say(`The old chest held ${q.i} iron and ${q.c} copper`);
+  say(`The old chest held ${q.i} iron and ${q.c} copper. A drone takes it home for you`);
   resHud();
   save()
 }
 NEAR.L.push(()=>{
   if(D.dry||D.in)return null;
   let b=null;
-  for(const q of finds){
+  for(const q of shut()){
     const v=NEAR.score(q.x,q.y+.4,q.z,5);
     if(v>0&&(!b||v+.3>b.v))b={v:v+.3,n:'Open the old chest',f:()=>open(q)}
   }
@@ -338,7 +330,7 @@ NEAR.L.push(()=>{
 });
 // no marker and no word about it while the tutorial still leads to the first ship: the chest just lies there (Tyler, Dec 31 2026)
 const busyNow=()=>!!G.craft&&!G.dev&&!!GUIDE.at&&!GUIDE.reached('home');
-const marks=()=>busyNow()?[]:finds.map(q=>({id:'washed:'+q.id,x:q.x,y:q.y,z:q.z}));
+const marks=()=>busyNow()?[]:shut().map(q=>({id:'washed:'+q.id,x:q.x,y:q.y,z:q.z}));
 
 /* ---- every frame ---- */
 function step(dt){
@@ -355,6 +347,11 @@ function step(dt){
     if(!STORMS||!wish)if(S.phase!='clear')stop();
     S.t+=dt;
     if(S.t>TUNE[S.phase])next()
+  }
+  for(const q of finds)if(q.o&&q.a<1){
+    q.a=Math.min(1,q.a+dt*1.5);
+    lid(q);
+    dirtyShadow=true
   }
   const[a,o,g]=aim();
   k=toward(k,a,dt/12);
@@ -437,7 +434,7 @@ function clear(){
   bend();
   if(swell!=1){swell=1;SURFACE.swell(1)}
 }
-const dump=()=>G.craft||S.phase||finds.length?{we:{n:Math.round(S.next),p:S.phase,t:Math.round(S.t),h:S.had?1:0,c:finds.map(({id,x,y,z,r,i,c})=>({id,x,y,z,r,i,c}))}}:{};
+const dump=()=>G.craft||S.phase||finds.length?{we:{n:Math.round(S.next),p:S.phase,t:Math.round(S.t),h:S.had?1:0,c:finds.map(({id,x,y,z,r,i,c,o})=>({id,x,y,z,r,i,c,...(o?{o}:{})}))}}:{};
 function load(s){
   clear();
   const q=s.we;

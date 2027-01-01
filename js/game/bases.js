@@ -24,8 +24,8 @@ function list(){
     return{h,n:h.name,d,here:h==at,people:lives(h),bad:trouble(h),x:to[0],z:to[1]}
   })
 }
-const stores=()=>[...RK.map(k=>({k,n:RN[k],v:G.dev?'∞':G.res[k],c:RCOL[k]})),
-  ...HAUL.row().filter(r=>!/\//.test(r[1])).concat(GEAR.row()).map(([n,v,c])=>({k:n,n,v,c}))];
+const stores=()=>[...RK.map(k=>({k,n:RN[k],v:G.dev?'∞':G.res[k],c:RCOL[k],full:STORES.full(k)})),
+  ...HAUL.row().filter(r=>!/\//.test(r[1])).concat(GEAR.row()).map(([n,v,c,k])=>({k:n,n,v,c,full:!!k&&STORES.full(k)}))];
 
 /* ---- beside the bar: another base needs you ---- */
 const chip=mk('button'),name=mk('b'),what=mk('span');
@@ -92,7 +92,7 @@ function page(again){
     i.style.background=q.c;
     S.append(mk('span','',i,mk('b','',q.v),mk('small','',q.n)))
   }
-  e.append(mk('h4','','In your stores ',mk('small','','all your bases share them')),S);
+  e.append(mk('h4','','In your stores ',mk('small','','all your bases share them'+(G.dev||!G.story?'':`, with room for ${STORES.cap()} of each`))),S);
   return e
 }
 return{list,trouble,page,stores,step}

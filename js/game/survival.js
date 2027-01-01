@@ -49,7 +49,7 @@ const short=t=>{
   if(!G.story||G.dev||!COST[t])return'';
   const L=RK.map((k,i)=>[COST[t][i]-G.res[k],k]).filter(a=>a[0]>0);
   L.push(...HAUL.lack(t));
-  return L.length?'Needs '+L.map(a=>`${a[0]} more ${a[1]}`).join(' and '):''
+  return L.length?'Needs '+L.map(a=>`${a[0]} more ${a[1]}`).join(' and ')+STORES.small(COST[t]):''
 };
 const pay=(t,d)=>{if(G.story&&COST[t]&&!(G.dev&&d>0)){RK.forEach((k,i)=>G.res[k]=Math.max(0,G.res[k]-COST[t][i]*d));HAUL.pay(t,d);resHud()}};
 const need=t=>solo()?0:G.story&&t=='spire'?20:TYPES[t].need;
@@ -237,10 +237,14 @@ function gather(dt){
       G.cool=.42/LOOT.n.cut;
       const far=best.k=='glass';
       if(far&&CARRY.full())return CARRY.tell();
+      if(!(far&&CARRY.on())&&STORES.full(best.k))return STORES.tell(best.k);
       best.hp--;
       let n=best.hp<=0?1+(NEEDS.has('claw')?1:0)+LOOT.n.lump:1;
       if(far)n=CARRY.take('glass',n);
-      else G.res[best.k]+=n;
+      else{
+        n=Math.min(n,STORES.room(best.k));
+        G.res[best.k]+=n
+      }
       GUIDE.note('cut',n,best.k);
       VOICE.dug(best.k,n);
       const m=bits[best.k].find(m=>m.userData.t>=1)||bits[best.k][0];

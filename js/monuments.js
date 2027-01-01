@@ -494,7 +494,8 @@ function crystal(){
 /* what shows where in the build list, what each costs in iron, sand and copper, the power it takes, and how happy it makes people */
 const LIST=['mdiver','mfount','mwhale','mbill','mjerry','pyr','mpos'];
 const TABS={monu:['Monuments',...LIST]};
-const COST={mdiver:[40,30,15],mfount:[70,90,50],mwhale:[160,120,60],mbill:[220,120,200],mjerry:[150,80,400],pyr:[600,900,350],mpos:[900,1200,700]};
+// Jerry fits in one big warehouse, the pyramid in two, Poseidon in three (js/game/stores.js)
+const COST={mdiver:[40,30,15],mfount:[70,90,50],mwhale:[160,120,60],mbill:[220,120,200],mjerry:[150,80,250],pyr:[300,400,200],mpos:[400,550,350]};
 const USE={mfount:2,mbill:5,pyr:6},JOY={mdiver:2,mfount:3,mwhale:3,mbill:3,mjerry:4,pyr:8,mpos:9};
 return{TABS,COST,USE,JOY,LIST,HT,giant,inside,crystal,CRY:10.6}
 })();

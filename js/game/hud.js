@@ -105,15 +105,23 @@ function hudDraw(dt,t){
     nearby();
     TANK.home.hidden=!(nd>1&&!inn);
     TANK.home.style.setProperty('--home',Math.min(1,nd/mx).toFixed(3));
-    const k=RK.map(k=>G.res[k]).join()+HAUL.row().join()+GEAR.row().join()+base.food+G.dev;
+    const k=RK.map(k=>G.res[k]).join()+HAUL.row().join()+GEAR.row().join()+base.food+G.dev+STORES.cap();
     if(k!=packKey){
       packKey=k;
-      const L=[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],RCOL[k]]),...HAUL.row(),...GEAR.row(),...(base.food?[['Food',base.food,'#8fd14f']]:[])];
-      $('pRes').replaceChildren(...L.map(([n,v,c])=>{
+      const L=[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],RCOL[k],k]),...HAUL.row(),...GEAR.row(),...(base.food?[['Food',base.food,'#8fd14f']]:[])];
+      $('pRes').replaceChildren(...L.map(([n,v,c,k])=>{
         const l=document.createElement('li'),i=document.createElement('i'),u=document.createElement('strong');
         i.style.background=c;
         u.textContent=v;
         l.append(i,n,u);
+        // no room for more (stores.js)
+        if(k&&STORES.full(k)){
+          const f=document.createElement('em');
+          f.textContent='full';
+          l.className='full';
+          l.title=`Your stores hold ${STORES.cap()} of each`;
+          l.append(f)
+        }
         return l
       }));
       // always two rows, so the bar keeps its height when new kinds are added

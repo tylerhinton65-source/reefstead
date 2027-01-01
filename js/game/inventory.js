@@ -362,7 +362,7 @@ function pack(home){
 }
 function stores(home){
   const L=mk('div','cells'),F=FOOD.IDS.filter(k=>FOOD.store[k]),M=BASES.stores();
-  for(const q of M)L.append(cell({k:'m_'+q.k,gem:q.c,n:q.v,name:q.n,txt:'For building and making things. It is used from here by itself.'}));
+  for(const q of M)L.append(cell({k:'m_'+q.k,gem:q.c,n:q.v,name:q.n,txt:'For building and making things. It is used from here by itself.'+(G.dev?'':q.full?` It is full: your stores hold ${STORES.cap()} of each. A warehouse makes room for more.`:` There is room for ${STORES.cap()} of each.`)}));
   L.append(...F.map(k=>cell(stored(k))));
   for(let i=M.length+F.length;i<20;i++)L.append(mk('div','cell free'));
   return drop(mk('section','store',title(home,'stores'),L),o=>o.all&&!o.side,o=>o.all[1]())

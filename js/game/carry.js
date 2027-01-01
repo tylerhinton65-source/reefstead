@@ -4,6 +4,7 @@
    - By hand you hold HAND pieces, all kinds together. Climb into your sub and they go into its hold (HOLD), so you can fill up again.
    - They count (HAUL.earn) once you are home: aboard your boat, at your pod, or at a room of yours. On foot or in the sub, nothing to press.
      An outpost closer than APART to where you found them doesn't count, or a single room beside the kelp would save you every trip.
+   - When your stores are full of it (stores.js) you keep it with you.
    - Nothing is ever lost, also not when you run out of air. A full bag leaves what is there for next time.
    - Only games with tech packs (tree 2 and later) work like this. Older games, dev mode and the finished city get everything at once.
    CARRY.take(k,n)  you pick up n of k. Gives back how many you had room for
@@ -14,7 +15,7 @@ const CARRY=(()=>{
 const HAND=15,HOLD={tadpole:30,minnow:60,manatee:120},APART=200;
 const NEARBOAT=30,NEARROOM=14,NEARSUB=45; // metres that count as home
 const KINDS=HAULKIT.MATS.map(m=>m.k),NAMES=Object.fromEntries(HAULKIT.MATS.map(m=>[m.k,m.n.toLowerCase()]));
-let bag={},holds={},from=null,wait=0,hush=0;
+let bag={},holds={},from=null,wait=0,hush=0,last='silk',told=false;
 const on=()=>G.story&&!G.dev&&G.tree>=2;
 const sum=o=>KINDS.reduce((n,k)=>n+(o[k]||0),0);
 const words=o=>KINDS.filter(k=>o[k]).map(k=>`${o[k]} ${NAMES[k]}`).join(' and ');
@@ -31,7 +32,12 @@ function move(a,b,room){
   }
 }
 function take(k,n){
-  if(!on()){HAUL.earn(k,n);return n}
+  last=k;
+  if(!on()){
+    n=Math.min(n,STORES.room(k));
+    if(n)HAUL.earn(k,n);
+    return n
+  }
   n=Math.min(n,free());
   if(!n)return 0;
   bag[k]=(bag[k]||0)+n;
@@ -42,6 +48,7 @@ function take(k,n){
   return n
 }
 function tell(){
+  if(!on())return STORES.tell(last);
   if(hush>0)return;
   hush=8;
   got(fleet.length?'You carry all you can. Load your sub, or take it home':'You carry all you can. Take it home')
@@ -59,9 +66,19 @@ function home(p,sub){
 }
 function unload(...L){
   const all={};
-  for(const o of L)move(o,all,1e9);
+  let stays='';
+  for(const o of L)for(const k of KINDS){
+    const n=Math.min(o[k]||0,STORES.room(k));
+    if(n){
+      o[k]-=n;
+      all[k]=(all[k]||0)+n;
+      HAUL.earn(k,n)
+    }
+    if(o[k])stays=k
+  }
+  // no room for it at home: you keep it until there is
+  if(stays&&!told){told=true;STORES.tell(stays)}
   if(!sum(all))return;
-  for(const k of KINDS)if(all[k])HAUL.earn(k,all[k]);
   got(`In your stores: ${words(all)}`);
   SOUND.pick();
   save()
@@ -80,7 +97,8 @@ function step(dt){
     const put=n-sum(bag);
     if(put){got(`Loaded: ${sum(h)} of ${HOLD[e.k]} in the ${e.d.name}`);resHud();save()}
   }
-  if(e?sum(holdOf(e))+sum(bag)&&home(e.s.p,true):sum(bag)&&home(D.p))unload(bag,e?holdOf(e):{})
+  if(e?sum(holdOf(e))+sum(bag)&&home(e.s.p,true):sum(bag)&&home(D.p))unload(bag,e?holdOf(e):{});
+  else told=false
 }
 // into the locker of your camp and back out of it (camp.js): how many really moved
 function pass(k,n){
