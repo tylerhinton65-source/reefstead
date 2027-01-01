@@ -219,6 +219,9 @@ SURFACE.install({
   small:coarse,
   dolphin:i=>{const m=new T.Mesh(SWIMMERS.leaper,mWave);m.scale.setScalar(.95-.12*i);return m}
 });
+// how much of its old light a clear night keeps: 1 is the night before Tyler asked for a slightly darker one (Dec 31 2026).
+// Lamps, windows and glowing plants keep theirs, so home still shows from afar
+const NIGHTLIGHT=.55;
 const sunAt=a=>ss(.14,.25,a)*(1-ss(.68,.8,a)); // how much daylight at a time of day
 function light(dt){
   if(jump!=null){let d=((jump-city.time)%1+1)%1;const s=dt*.22;if(d<s||d>1-1e-6){city.time=jump;jump=null}else city.time=(city.time+s)%1}else if(!(G.story&&(GUIDE.early||GUIDE.noon)))city.time=(city.time+dt/CRAFT.day)%1; // the first morning waits until you dive in
@@ -254,7 +257,13 @@ function light(dt){
   sun.intensity-=.25*hard;
   hemi.intensity+=.1*hard;
   U.uSun.value-=.07*hard;
-  mGlass.envMapIntensity-=.5*hard
+  mGlass.envMapIntensity-=.5*hard;
+  // the night itself. Sunset and sunrise keep their colors
+  const low=mix(1,NIGHTLIGHT,(1-day)*(1-dk));
+  for(const c of[scene.fog.color,U.uFog.value,U.uTop.value,U.uDeep.value])c.multiplyScalar(low);
+  hemi.intensity*=low;
+  sun.intensity*=low;
+  U.uSun.value*=low
 }
 let sx=1e9,sz=1e9;
 let plT;
@@ -367,6 +376,7 @@ function step(dt){
   moveRovers(dt);
   movePeople(dt,t);
   if(G.story&&!FILM.on)survive(dt);
+  TECH.tick(dt);
   if(!FILM.on)GUIDE.step(dt);
   FIRSTROCKS.step(dt);
   if(G.story&&!menuUp)GEAR.step(dt);
