@@ -7,24 +7,32 @@ const SOLARKIT=(()=>{
 const LOOK='seabed';
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
 const {TYPES,C:{HUL,GRY,STL,DRK,PET,COR,TEA,LIM}}=MODELS;
-const CELLS='#12305e',CELLS2='#173a70',LINE='#8fa6b8',GLOSS=21;
+const GLOSS=21;
 const floats=LOOK=='float';
 const SHAPE={solar:{pivot:3.55,foot:2.4},solarbig:{pivot:5.9,foot:3.3}}; // foot: how wide it stands on the sand
 
 const flat=g=>g.rotateX(-PI/2); // drawn on paper, laid on its back
 const sheet=(s,h,b)=>flat(new T.ExtrudeGeometry(s,{depth:h,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:2,curveSegments:14}));
 function inside(k,m,f){const o=k.o;k.o=o.clone().multiply(m);f();k.o=o}
-// one cell, a flat tile facing up. turn: round the middle
-const tile=(k,w,d,x,y,z,c,turn=0)=>k.add(flat(new T.PlaneGeometry(w,d)),c,0,k.m(x,y,z,0,turn),GLOSS);
-
-// a line of light along the edge of a sheet, from x outwards
-function rim(k,s,x,r,b){
-  const P=s.getPoints(10).filter(q=>q.x>=x);
-  k.pipe(P.filter((q,i)=>!i||q.distanceTo(P[i-1])>.02).map(q=>{
-    const out=Math.hypot(q.x-x,q.y)||1;
-    return[q.x+(q.x-x)/out*b,.085,-q.y-q.y/out*b]
-  }),r,TEA,1)
+/* The face of a real panel: dark cells with their corners cut off, thin silver lines between them and a small bright diamond where four
+   corners meet. y: how high, xs and zs: where the lines run, wide(x): half the width there, so the grid stops at the edge of a petal */
+const CELL='#0b1833',SEAM='#a9bac6',BAR='#33466a',FRAME='#b4c0c6',SILVER=2;
+function grid(k,y,xs,zs,wide){
+  const[x0,x1]=[xs[0],xs.at(-1)],step=.06,quad=(w,d,x,z,c,h=0,turn=0)=>k.add(flat(new T.PlaneGeometry(w,d)),c,0,k.m(x,y+h,z,0,turn),0);
+  for(const x of xs.slice(1,-1))quad(.016,wide(x)*2,x,0,SEAM);
+  // along: as far as the panel is wide enough
+  const along=(z,w,c,h)=>{
+    let a=x0,e=x1;
+    while(a<e&&wide(a)<Math.abs(z))a+=step;
+    while(e>a&&wide(e)<Math.abs(z))e-=step;
+    if(e-a>.1)quad(e-a,w,(a+e)/2,z,c,h)
+  };
+  for(const z of zs)along(z,.016,SEAM,.001);
+  // the hair-thin wires over each cell
+  for(let i=0;i<zs.length-1;i++)for(const f of[1/3,2/3])along(zs[i]+(zs[i+1]-zs[i])*f,.006,BAR,-.001);
+  for(const x of xs.slice(1,-1))for(const z of zs)if(wide(x)-Math.abs(z)>.03)quad(.05,.05,x,z,SEAM,.002,PI/4)
 }
+const steps=(a,b,n)=>Array.from({length:n+1},(_,i)=>a+(b-a)*i/n);
 
 /* the foot: a low drum the cables plug into, a collar with a thin line of light, and a mast. s: how large, top: where the joint sits */
 function foot(k,s,top){
@@ -52,39 +60,26 @@ function joint(k,s){
   k.la([[.3*s,.02],[.62*s,.16*s],[.66*s,.24*s],[0,.24*s]],0,0,0,STL,0,32)
 }
 
-/* ---- the small one: two wings on a spine, their tips bent up a little ---- */
+/* ---- the small one: two wings of two framed panels each, on a spine, their tips bent up a little ---- */
 const WING=[2.34,3.1],BEND=.13; // wide across the sun's path, long along it
-function wing(k){
-  const[L,W]=WING,s=new T.Shape,w=W/2,e=1.02; // round and narrower at the tip
-  s.moveTo(0,-w);
-  s.lineTo(L-.9,-w);
-  s.bezierCurveTo(L-.2,-w,L,-e,L,-.4);
-  s.lineTo(L,.4);
-  s.bezierCurveTo(L,e,L-.2,w,L-.9,w);
-  s.lineTo(0,w);
-  k.add(sheet(s,.05,.045),HUL,0,null,1);
-  const q=new T.Shape,g=.11;
-  q.moveTo(g,-w+g);
-  q.lineTo(L-.92,-w+g);
-  q.bezierCurveTo(L-.3,-w+g,L-g,-e+.06,L-g,-.36);
-  q.lineTo(L-g,.36);
-  q.bezierCurveTo(L-g,e-.06,L-.3,w-g,L-.92,w-g);
-  q.lineTo(g,w-g);
-  k.add(flat(new T.ShapeGeometry(q,14)),CELLS,0,k.m(0,.1,0),GLOSS);
-  // a line of light round the tip: at night it marks where the panel stands
-  rim(k,s,L-.75,.022,.045);
+function framed(k,w,d){
+  k.bx(w-.04,.03,d-.04,0,.06,0,CELL,0,0,0,0,GLOSS);
+  k.bx(w-.06,.02,d-.06,0,.02,0,'#dfe6e8',0,0,0,0,0); // the white back
+  for(const s of[-1,1]){
+    k.bx(w,.085,.05,0,.05,s*(d/2-.025),FRAME,0,0,0,0,SILVER);
+    k.bx(.05,.085,d-.1,s*(w/2-.025),.05,0,FRAME,0,0,0,0,SILVER)
+  }
   k.fine(()=>{
-    const nx=6,nz=9,cw=(L-.3)/nx,cd=(W-.3)/nz;
-    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
-      const x=.15+cw*(i+.5),z=-W/2+.15+cd*(j+.5);
-      // leave out what would stick out past the round corner
-      if(Math.hypot(Math.max(0,x+cw/2-(L-1)),Math.max(0,Math.abs(z)+cd/2-(w-1)))>.94)continue;
-      tile(k,cw-.035,cd-.035,x,.112,z,(i+j)%2?CELLS:CELLS2)
-    }
-    for(const z of[-.52,.52])k.bx(L-.34,.008,.016,L/2-.02,.114,z*W/3*2,LINE);
-    // ribs underneath
-    for(const z of[-1,0,1])k.st([.1,-.1,z],[L-.35,-.06,z],.035,STL,8)
+    const x=w/2-.08,z=d/2-.08;
+    grid(k,.0775,steps(-x,x,9),steps(-z,z,6),()=>z);
+    k.rb(.3,.05,.2,.03,-w/2+.35,-.01,0,DRK) // the box the cable leaves from
   })
+}
+function wing(k){
+  const[L,W]=WING,d=W/2-.02;
+  for(const s of[-1,1])inside(k,k.m(L/2+.02,.03,s*W/4),()=>framed(k,L-.04,d));
+  for(const x of[.55,1.8])k.bx(.07,.07,W-.1,x,-.02,0,STL); // two rails carry them
+  k.fine(()=>{for(const z of[-.9,.9])k.st([.05,-.14,z],[1.8,-.04,z],.03,STL,8)})
 }
 function wings(k){
   joint(k,1);
@@ -107,16 +102,20 @@ function outline(g){
   s.closePath();
   return s
 }
-function petal(k,i){
-  k.add(sheet(outline(.05),.06,.05),HUL,0,null,1);
-  k.add(flat(new T.ShapeGeometry(outline(.13),10)),CELLS,0,k.m(0,.115,0),GLOSS);
-  rim(k,outline(.05),R1-.8,.03,.05);
+const LEAF=outline(.14),EDGE=LEAF.getPoints(16).filter(q=>q.y>=0).sort((p,q)=>p.x-q.x);
+// half the width of the dark part of a petal, x from the middle of the flower
+function wide(x){
+  for(let i=1;i<EDGE.length;i++){
+    const p=EDGE[i-1],q=EDGE[i];
+    if(x<=q.x)return q.x-p.x<1e-6?q.y:p.y+(q.y-p.y)*Math.max(0,(x-p.x)/(q.x-p.x))
+  }
+  return 0
+}
+function petal(k){
+  k.add(sheet(outline(.05),.06,.05),FRAME,0,null,SILVER);
+  k.add(flat(new T.ShapeGeometry(LEAF,10)),CELL,0,k.m(0,.115,0),GLOSS);
   k.fine(()=>{
-    const n=8,d=(R1-R0-.55)/n;
-    for(let j=0;j<n;j++){
-      const r=R0+.2+d*(j+.5),w=(half(r-d/2)-.15)*2*(j==n-1?.94:1),m=w>1.6?4:w>.9?3:2;
-      for(let q=0;q<m;q++)tile(k,d-.04,w/m-.035,r,.128,(q-(m-1)/2)*w/m,(j+q+i)%2?CELLS:CELLS2)
-    }
+    grid(k,.12,steps(R0+.14,R1-.14,14),steps(-1.12,1.12,8),wide);
     k.st([R0,-.03,0],[R1-.5,-.02,0],.05,STL,8)
   })
 }
@@ -124,13 +123,13 @@ function flower(k){
   joint(k,2);
   // the heart
   k.la([[0,.62],[.5,.6],[.95,.5],[1.22,.3],[1.26,.16],[1.2,.06],[.9,.02]],0,0,0,HUL,0,48);
-  k.la([[0,.655],[.42,.63],[.62,.58]],0,0,0,CELLS,0,36,GLOSS);
+  k.la([[0,.655],[.42,.63],[.62,.58]],0,0,0,CELL,0,36,GLOSS);
   k.to(.68,.035,0,.575,0,TEA,1,PI/2,0,TAU,40);
   k.to(1.25,.05,0,.2,0,COR,0,PI/2,0,TAU,48);
   // a ring that carries the petals from below
   k.to(3.1,.08,0,.13,0,STL,0,PI/2,0,TAU,60);
   for(let i=0;i<4;i++){const a=(i+.5)/4*TAU;k.st([S(a)*.6,.1,C(a)*.6],[S(a)*3.1,.13,C(a)*3.1],.08,STL,10)}
-  for(let i=0;i<N;i++)inside(k,k.m(0,0,0,0,i/N*TAU).multiply(k.m(0,0,0,0,0,CUP)),()=>petal(k,i))
+  for(let i=0;i<N;i++)inside(k,k.m(0,0,0,0,i/N*TAU).multiply(k.m(0,0,0,0,0,CUP)),()=>petal(k))
 }
 
 if(!floats){
