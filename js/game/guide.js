@@ -307,8 +307,8 @@ const STEPS=[
     say:()=>ROOMS1().every(t=>short(t))?make(ROUND.first()):'Add another room',
     tip:()=>hint(ROUND.first(),'It snaps onto your base')},
   // a dorm, not loose beds: by now the first dome is full, and players spent minutes looking for a free spot in it
-  {id:'more',cr:0,in:9,want:()=>ROUND.now('dorm'),done:()=>TOWN.beds()>=SIX,wait:600,
-    say:()=>make(ROUND.now('dorm'),`Build a dorm: ${TOWN.beds()} of ${SIX} beds`),tip:()=>hint(ROUND.now('dorm'),'Nobody moves in without a bed')},
+  {id:'more',cr:0,in:9,want:()=>TOWN.lodge(),done:()=>TOWN.beds()>=SIX,wait:600,
+    say:()=>make(TOWN.lodge(),`${TOWN.lodge()=='bunks'?'Put beds in your dorm':'Build a dorm'}: ${TOWN.beds()} of ${SIX} beds`),tip:()=>hint(TOWN.lodge(),'Nobody moves in without a bed')},
   {id:'bath',cr:0,in:9,want:()=>ROUND.now('bath'),done:()=>TOWN.has('clean'),wait:600,
     say:()=>make(ROUND.now('bath'),'Build a bathroom'),tip:()=>hint(ROUND.now('bath'),'Your people will thank you')},
   {id:'eat',cr:0,in:9,want:()=>ROUND.now('canteen'),done:()=>base.it.some(q=>ITEMS[q.t].eat),wait:600,
