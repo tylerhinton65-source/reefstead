@@ -246,7 +246,7 @@ function stock(){
 }
 
 /* ---- the places where you get to it ---- */
-const WORD={rackfood:'Take or store food',sbay:'Take or store food'};
+const WORD={rackfood:'See your seeds',sbay:'Take or store food'};
 const cooks=q=>!!(q&&ITEMS[q.t].cook);
 /* Pieces with a tap. With the survival rules the big filter stands outside and the water comes out here (Tyler, Dec 30 2026: "inside you
    get water from the sink"). How much there is, and why not, is in water.js; without that file any filter with power near by will do */
@@ -260,10 +260,10 @@ const taps=q=>!!(q&&G.craft&&(ITEMS[q.t].tap||ITEMS[q.t].drink));
    goes thirsty at home (Tyler, Dec 31 2026: "you can only get water for your inventory from the sink if you've constructed a canteen") */
 const bottles=()=>!G.craft||G.dev||base.it.some(q=>q.t=='food1'||q.t=='food7'); // what a canteen cooks on
 const fills=q=>bottles()&&!ITEMS[q.t].drink;
-/* Food is kept in a fridge, a food crate or a warehouse (Tyler, same day: "have that be my "food storage" instead of the kitchen"). It is
+/* Food is kept in a fridge, a food crate or the station of a small warehouse (Tyler, same day: "have that be my "food storage" instead of the kitchen"). It is
    still one store for the whole base, so nothing is lost, and a kitchen cooks with it. You can always take food out */
 for(const t of['kfrid','ckfrid','ckitch','food1','food7'])if(ITEMS[t])ITEMS[t].fridge=1;
-const keeps=q=>!!(q&&(ITEMS[q.t].store||ITEMS[q.t].fridge||q.t=='rackfood'||q.t=='sbay'));
+const keeps=q=>!!(q&&(ITEMS[q.t].store||ITEMS[q.t].fridge||q.t=='sbay'));
 const cold=q=>!ITEMS[q.t].fridge||POWER.on(q);
 const larder=()=>!G.craft||G.dev||base.it.some(q=>keeps(q)&&cold(q));
 const noShelf=()=>base.it.some(q=>ITEMS[q.t].fridge)?'Your fridge has no power':'Build a fridge to keep food in';
@@ -286,6 +286,7 @@ const verb=q=>!G.story||!D.dry?'':cooks(q)?waits()?`Cook, ${waits()} ready to ta
 function act(q){
   if(!verb(q))return false;
   if(!cooks(q)&&taps(q)){tap(q);return true}
+  if(q.t=='rackfood'){PLANTER.open(null);return true} // seeds lie there now (seeds.js)
   toggle(true,q);
   return true
 }
