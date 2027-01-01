@@ -217,7 +217,7 @@ function card(t,p,btns){
   const c=$('card'),old=[...c.querySelectorAll('button')];
   if(!c.hidden&&c.firstChild&&c.firstChild.textContent==t&&old.length==btns.length&&btns.every((b,i)=>old[i].textContent==b[0])){c.children[1].textContent=p;btns.forEach((b,i)=>{old[i].onclick=b[1];old[i].disabled=!!b[3]});return}
   c.replaceChildren();
-  c.classList.remove('elevator','fill');
+  c.classList.remove('elevator','fill','look');
   const h=document.createElement('h2'),q=document.createElement('p'),r=document.createElement('div');
   h.textContent=t;
   q.textContent=p;

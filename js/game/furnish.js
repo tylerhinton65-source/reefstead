@@ -1,7 +1,8 @@
 /* "Fill this room": picks furniture that suits the room, finds places for it, and pays for it like anything else you build.
    One global: FURNISH. A style is a list of steps in STYLES; each step puts down one group from SETS, or one piece.
    Doorways, stairs, whoever stands there and everything already in the room are kept clear, and every door
-   and everything you use can always be walked to (`reach`). Nothing goes in front of a fridge, a stove or a locker (FRONT). */
+   and everything you use can always be walked to (`reach`). Nothing goes in front of a fridge, a stove or a locker (FRONT).
+   You see the furniture standing in the room before you pay for it (`show`; Tyler, Jan 1 2027). */
 const FURNISH=(()=>{
 const IN=2.12,STEP=.25;
 // the floor that stays free in front of things with doors and drawers, so you can open them and stand there
@@ -49,6 +50,8 @@ const STYLES={
   live:{n:'Living room',f:n=>[
     ['group','living'],...(n>1?[['wall','shelf'],['wall','tank']]:[]),['wall','lampf','corner'],
     ...(n>2?[['wall','sofal','corner'],['chat'],['wall','shelf'],['wall','armch','corner'],['wall','lampf','corner']]:[]),...extras(n)]},
+  dorm:{n:'Dorm',f:n=>[
+    ...some(n*2,['group','bunks']),['wall','locker'],['wall','lampf','corner'],['rug','rug2'],...extras(n)]},
   study:{n:'Study',f:n=>[
     ['group','desk'],['wall','shelf'],...(n>1?[['group','desk'],['wall','shelf']]:[]),['wall','armch','corner'],['wall','lampf','corner'],
     ...(n>2?[['wall','sofa2'],['wall','shelf'],['chat']]:[['rug','rug2']]),['clock'],...extras(n)]},
@@ -62,7 +65,7 @@ const STYLES={
 
 /* ---- what the room looks like ---- */
 function survey(m,skip=[]){
-  const R={m,y:m.y0+m.l*LV,cells:cellsOf(m),walls:[],box:[],flat:[],hung:[],go:[],front:[],pad:WIDE,lost:new Set};
+  const R={m,used:new Set,y:m.y0+m.l*LV,cells:cellsOf(m),walls:[],box:[],flat:[],hung:[],go:[],front:[],pad:WIDE,lost:new Set};
   const zone=(x,z,hx,hz)=>R.box.push({x,z,hx,hz,h:3,soft:true}); // must stay empty, but you can walk there
   for(const[i,k]of R.cells){
     for(let d=0;d<4;d++){
@@ -200,6 +203,9 @@ function planner(R,rnd){
     const glass=o.e=='win'||o.e=='pano',edgeGap=IN-w/2-Math.abs(s),corner=edgeGap<.13&&inCorner(o,s);
     return rnd()*.9+(h>(o.e=='win'?.95:.3)&&glass?wish=='window'?1.5:h>1.1?-3:-1:0)+(o.e=='door'||o.e=='hatch'?-.6:0)+(corner?wish=='corner'?2.5:.7:wish=='corner'?-.5:0)
   };
+  // windows: nothing tall in front of one, and tall things share a wall, so others stay free for a window later
+  const glassy=(o,h)=>h>1.2&&(o.e=='win'||o.e=='pano'),middle=(o,s,w,h)=>h>1.2&&o.e=='solid'&&Math.abs(s)<w/2+.55,
+    wallId=o=>[o.i,o.k,o.d].join(),shade=(o,s,w,h)=>middle(o,s,w,h)&&!R.used.has(wallId(o))?1.2:0,mark=(o,s,w,h)=>{if(middle(o,s,w,h))R.used.add(wallId(o))};
   const inCorner=(o,s)=>{const d=s>0?(o.d+1)%4:(o.d+3)%4;return R.walls.some(q=>q.i==o.i&&q.k==o.k&&q.d==d)};
   const step={
     group(name){
@@ -210,9 +216,13 @@ function planner(R,rnd){
         for(const{o,s}of along(R,Math.min(w,IN*2))){
           const B=F.map(([t,x,z,r])=>boxOf(t,...spot(o,s,x,z,r)));
           if(!B.every(b=>clear(R,b)))continue;
-          L.push({o,s,L:B,v:wallScore(o,s,w,name=='kitchen'?1.5:1,'')+(name=='kitchen'&&o.e=='solid'?1:0)+(Math.abs(s)<.07?.4:0)})
+          const tall=Math.max(...F.map(p=>ITEMS[p[0]].h));
+          L.push({o,s,w,tall,L:B,v:-shade(o,s,w,tall)+wallScore(o,s,w,name=='kitchen'?1.5:1,'')+(name=='kitchen'&&o.e=='solid'?1:0)+(Math.abs(s)<.07?.4:0)})
         }
-        if(best(L,c=>{
+        // glass is the last resort, for what the room is there for
+        const bare=L.filter(c=>!glassy(c.o,c.tall));
+        if(best(bare.length?bare:name=='kitchen'||name=='bunks'||name=='living'?L:bare,c=>{
+          mark(c.o,c.s,c.w,c.tall);
           c.L.forEach(b=>put(b.t,b.x,b.z,b.r));
           for(const[t,x,,,y]of V)if(y!=null){const[X,Z,r]=spot(c.o,c.s,x,-.01,0);if(hangs(R,t,X,y,Z,c.o))put(t,X,Z,r,y)}
         }))return
@@ -222,9 +232,9 @@ function planner(R,rnd){
       const d=ITEMS[t],L=[];
       for(const{o,s}of along(R,d.w)){
         const b=boxOf(t,...spot(o,s,0,d.d/2,0));
-        if(clear(R,b,.06))L.push({L:[b],v:wallScore(o,s,d.w,d.h,wish)-(doors(b.x,b.z)<1.6?.5:0)})
+        if(!glassy(o,d.h)&&clear(R,b,.06))L.push({o,s,L:[b],v:-shade(o,s,d.w,d.h)+wallScore(o,s,d.w,d.h,wish)-(doors(b.x,b.z)<1.6?.5:0)})
       }
-      best(L,c=>put(t,c.L[0].x,c.L[0].z,c.L[0].r))
+      best(L,c=>{mark(c.o,c.s,d.w,d.h);put(t,c.L[0].x,c.L[0].z,c.L[0].r)})
     },
     mid(t){
       const L=[];
@@ -316,9 +326,11 @@ function tag(name,L){
 // can this room be filled? While it is still locked (TECH.no('auto')) the buttons for it stay away
 const fits=m=>!!m&&!m.todo&&(/^room/.test(m.t)&&!PIECES[m.t].kit||ROUND.fits(m)); // rooms with a kit come furnished
 const undo=L=>{for(const q of L)if(base.it.includes(q)){dropItem(q);refund(q.t)}};
-function fill(m,id,now){
-  const L=plan(m,id,seed),done=[];
+// now: all at once. L: this list, the one you saw
+function fill(m,id,now,L=plan(m,id,seed)){
+  const done=[];
   let short=0;
+  L=[...L];
   busy=done;
   const one=()=>{
     if(busy!=done||!base.m.includes(m))return;
@@ -326,7 +338,7 @@ function fill(m,id,now){
     if(!p){
       busy=null;
       save();
-      if(!now)result(m,id,done,short);
+      if(!now)told(done,short);
       return
     }
     if(!canPay(p.t))short++;
@@ -341,20 +353,82 @@ function fill(m,id,now){
   one();
   return{done,short}
 }
-function result(m,id,done,short){
+function told(done,short){
+  if(!done.length)return say('Not enough materials for this');
+  say(`${done.length} pieces placed`+(short?`. Not enough materials for ${short} more`:''),()=>{undo(done);save()})
+}
+
+/* ---- the preview: the furniture stands in the room, and nothing is paid. What you can't pay for is only made of light ---- */
+let seen=null;
+function hide(){
+  if(!seen)return;
+  scene.remove(seen.g);
+  seen=null
+}
+// what there is, in words: "Bunk bed x2, Floor lamp"
+const named=L=>{
+  const n=new Map;
+  for(const q of L)n.set(ITEMS[q.t].n,(n.get(ITEMS[q.t].n)||0)+1);
+  return[...n].map(([t,c])=>c>1?`${t} ×${c}`:t).join(', ')
+};
+// how many of L you can pay for, in that order
+function afford(L){
+  const left=RK.map(k=>G.res[k]);
+  return L.map(q=>{
+    if(!G.story||G.dev)return true;
+    const c=COST[q.t],ok=c.every((n,i)=>left[i]>=n)&&!HAUL.lack(q.t).length;
+    if(ok)c.forEach((n,i)=>left[i]-=n);
+    return ok
+  })
+}
+/* o: n its name, L the pieces, note one more sentence, build, again and other what the buttons do */
+function show(o){
+  hide();
+  const L=o.L,can=afford(L),g=new T.Group,lack=can.filter(q=>!q).length;
+  L.forEach((q,i)=>{
+    const p=can[i]?itemG(q.t):ghostOf(q.t).clone();
+    p.position.set(q.x,q.y,q.z);
+    p.rotation.y=q.r;
+    g.add(p)
+  });
+  scene.add(g);
+  D.menu=false;
+  diveUI();
   unlock();
-  D.card={m};
-  const kw=done.reduce((n,q)=>n+POWER.uses(q.t),0),end=()=>{closeCard();lock()};
-  let p=done.length?`${done.length} pieces`+(G.story&&!G.dev?` for ${words(done)}. Taking them back returns all of it.`:'.'):short?'There aren\'t enough materials for this yet.':'There\'s no space left for more.';
-  if(done.length&&short)p+=` There wasn't enough for ${short} more.`;
+  const kw=L.reduce((n,q)=>n+POWER.uses(q.t),0),beds=L.reduce((n,q)=>n+(ITEMS[q.t].beds||[]).length,0);
+  let p=L.length?`Just a look, nothing is paid yet. ${named(L)}.`:'There\'s no space left for more.';
+  if(beds)p+=` Beds for ${beds}.`;
   if(G.story&&kw)p+=` Uses ${POWER.kw(kw)} kW.`;
-  card(STYLES[id].n,p,done.length?[
-    ['Keep it',end,'go'],
-    ['Try another look',()=>{undo(done);seed++;closeCard();fill(m,id)}],
-    ['Another style',()=>{undo(done);save();open(m)}],
-    ['Take it all back',()=>{undo(done);save();end()},'bad']
-  ]:[['Another style',()=>open(m)],['Close',end]]);
-  if(done.length)tag('Try another look',plan(m,id,seed+1,done))
+  if(o.note&&L.length)p+=' '+o.note;
+  if(lack)p+=lack==L.length?' There aren\'t enough materials for it yet.':` There isn't enough for the ${lack} see-through ${lack>1?'pieces':'piece'}.`;
+  const end=()=>{hide();closeCard();lock()};
+  D.card={look:1};
+  card(o.n,p,[
+    ...(L.length&&lack<L.length?[['Build it',()=>{
+      // you would stand in the middle of it
+      const q=D.dry&&L.find(q=>!ITEMS[q.t].flat&&!ITEMS[q.t].wall&&Math.abs(q.y-D.feet)<1&&inRect(q,D.p.x,D.p.z,.25));
+      if(q)return say(`Step aside first: the ${ITEMS[q.t].n.toLowerCase()} goes where you stand`);
+      end();
+      o.build()
+    },'go']]:[]),
+    ...(o.again&&L.length?[['Another look',o.again]]:[]),
+    ['Another style',o.other],
+    ['Close',end]
+  ]);
+  $('card').classList.add('fill','look');
+  if(L.length&&lack<L.length)tag('Build it',L);
+  seen={g,card:D.card,L}
+}
+function preview(m,id){
+  const L=plan(m,id,seed);
+  show({n:STYLES[id].n,L,build:()=>fill(m,id,false,L),again:()=>{seed++;preview(m,id)},other:()=>{hide();open(m)}})
+}
+// a new window with something tall in front of it: say so, or you wonder why it is dark
+function hides(q,t){
+  if(t!='win'&&t!='pano'||!ROUND.soft(q.m))return;
+  const y=q.m.y0+q.m.l*LV,n=ROUND.slot(q.m,ROUND.angleOf(q.m,q.i,q.k,q.d)),
+    o=base.it.find(o=>!o.out&&Math.abs(o.y-y)<1&&cellAt(o.x,o.y+.4,o.z)?.m==q.m&&ROUND.covers(q.m,o).includes(n));
+  if(o)say(`The ${ITEMS[o.t].n.toLowerCase()} stands in front of this window. You can move it`)
 }
 function open(m){
   if(busy)return;
@@ -369,8 +443,10 @@ function open(m){
   seed=1+Math.floor(Math.random()*9999);
   const n=cellsOf(m).length;
   const ids=Object.keys(STYLES).filter(id=>n>=(STYLES[id].min||1));
-  card('Fill this room','Pick a style. You pay for the furniture that goes in, and get it all back if you take it out. What is here now stays.',[
-    ...ids.map(id=>[STYLES[id].n,()=>{closeCard();fill(m,id)},'go']),
+  hide();
+  if(PIECES[m.t].bare)ids.unshift(...ids.splice(ids.indexOf('dorm'),1)); // what it is for comes first
+  card('Fill this room','Pick a style to see it in the room before you pay. What is here now stays.',[
+    ...ids.map(id=>[STYLES[id].n,()=>{closeCard();preview(m,id)},'go']),
     ['Close',()=>{closeCard();lock()}]
   ]);
   $('card').classList.add('fill');
@@ -384,7 +460,7 @@ function open(m){
   next()
 }
 
-/* ---- a word about it when you walk into an empty room, and F to open it in any room ---- */
+/* ---- with the builder in your hand: a word about it in an empty room, and F to open it in any room (Tyler, Jan 1 2027) ---- */
 const tip=document.createElement('button');
 tip.id='fillTip';
 tip.className='metal small';
@@ -393,9 +469,10 @@ tip.onclick=()=>open();
 document.body.append(tip);
 let look=0,room=null,left=0;
 const SHOW=15;
-const here=()=>{const m=D.on&&D.dry&&!D.in&&!D.sub&&!menuUp&&cellAt(D.p.x,D.p.y-.6,D.p.z)?.m;return fits(m)?m:null};
+const here=()=>{const m=TOOLBAR.held=='build'&&D.on&&D.dry&&!D.in&&!D.sub&&!menuUp&&cellAt(D.p.x,D.p.y-.6,D.p.z)?.m;return fits(m)?m:null};
 const bare=m=>base.it.filter(q=>!q.out&&!q.link&&!ITEMS[q.t].wall&&!ITEMS[q.t].flat&&cellAt(q.x,q.y+.5,q.z)?.m==m).length<3;
 function step(dt){
+  if(seen&&(D.card!=seen.card||$('card').hidden))hide();
   if((look+=dt)<.25)return;
   const m=here();
   if(m!=room){room=m;left=m&&bare(m)&&!TECH.no('auto')?SHOW:0}
@@ -405,7 +482,7 @@ function step(dt){
   const show=left>0&&!quiet;
   if(tip.hidden==show){
     tip.hidden=!show;
-    if(show)tip.innerHTML=(coarse?'':'<kbd>F</kbd>')+'<b>Fill this room</b><span>Pick a style, see the price</span>'
+    if(show)tip.innerHTML=(coarse?'':'<kbd>F</kbd>')+'<b>Fill this room</b><span>See it before you pay</span>'
   }
 }
 addEventListener('keydown',e=>{
@@ -413,5 +490,5 @@ addEventListener('keydown',e=>{
   e.preventDefault();
   open()
 });
-return{open,fill,tag,plan,fits,words,step,frontOf,boxOf,survey,flood,undo,STYLES,seed(n){seed=n}}
+return{open,fill,show,hide,hides,preview,get seen(){return seen},tag,plan,fits,words,step,frontOf,boxOf,survey,flood,undo,STYLES,seed(n){seed=n}}
 })();

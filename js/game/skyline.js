@@ -490,15 +490,17 @@ function themes(m){
   const A=SKYP(m.t).grand===0?[['Shops, tables and seats','plaza']]:uses(m).map(k=>[THEME[k][0],k]);
   unlock();
   D.card={sky:m};
-  card('Fill this floor','Pick what this floor is for. You pay for each piece, and get it all back when you take it apart.',[
+  card('Fill this floor','Pick what this floor is for, and see it before you pay.',[
     ...A.map(([n,id])=>[n,()=>{
       if(HOMES.planned(id)&&m.plan!=HOMES.planOf(m.t,id)&&crowded(m))return say('Apartments need an empty floor. Take the furniture out first');
-      const[k,left]=fill(m,id);
-      if(k)SOUND.place();
+      const inner=HOMES.planOf(m.t,id)&&m.plan!=HOMES.planOf(m.t,id);
       closeCard();
-      save();
-      lock();
-      say(k?`${k} pieces placed${left?`. Not enough materials for ${left} more`:''}`:left?'Not enough materials for this':'There is no room left on this floor')
+      FURNISH.show({n,L:planned(m,id),note:inner?'The inner walls come with it.':'',other:()=>{FURNISH.hide();themes(m)},build(){
+        const[k,left]=fill(m,id);
+        if(k)SOUND.place();
+        save();
+        say(k?`${k} pieces placed${left?`. Not enough materials for ${left} more`:''}`:left?'Not enough materials for this':'There is no room left on this floor')
+      }})
     },'go']),
     ['Back',()=>{closeCard();lock()}]
   ]);

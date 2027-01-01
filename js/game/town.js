@@ -35,6 +35,7 @@ const over=()=>last==day0&&trips>=Math.max(1,MORALE.boats()); // no more bells t
 /* ---- the rooms ---- */
 const kitOf=t=>PIECES[t]&&PIECES[t].kit||[];
 for(const t in PIECES){
+  if(PIECES[t].bare)COST[t]=[...COST[PIECES[t].shell]];
   if(!PIECES[t].kit||!PIECES[t].shell)continue;
   COST[t]=COST[PIECES[t].shell].map((n,i)=>PIECES[t].kit.reduce((a,[q])=>a+COST[q][i],n))
 }
@@ -221,6 +222,11 @@ function wants(c){
 }
 const word=v=>v>.82?'Very happy':v>.62?'Happy':v>.42?'Content':'Settling in';
 const all=()=>COLONY.L.length?COLONY.L.reduce((a,c)=>a+happy(c),0)/COLONY.L.length:0;
+// what to build for more beds: a dorm, or beds for one that still has room. A new dorm comes empty
+const lodge=()=>{
+  const t=ROUND.now('dorm');
+  return PIECES[t].bare&&base.m.some(m=>m.t==t&&!m.todo&&base.it.filter(q=>ITEMS[q.t].beds&&cellAt(q.x,q.y+.4,q.z)?.m==m).length<3)?'bunks':t
+};
 const beds=()=>base.it.reduce((n,q)=>n+(q.out||!ITEMS[q.t].beds?0:ITEMS[q.t].beds.length),0);
 function air(){
   const h=POWER.bases.find(h=>h.g.on&&SUPPORT.air(h).make),a=h&&SUPPORT.air(h);
@@ -246,7 +252,7 @@ function grow(){
   if(!has('clean'))return make(ROUND.now('bath'),'Next: a bathroom');
   if(!eats())return make(ROUND.now('canteen'),'Next: a canteen');
   if(!BELL.pads().length)return make('pad','Next: an arrivals dock');
-  if(beds()<TUNE.town)return make(ROUND.now('dorm'),`Next: a dorm. You have ${beds()} beds for ${TUNE.town} people`);
+  if(beds()<TUNE.town)return make(lodge(),`Next: ${lodge()=='bunks'?'more beds in your dorm':'a dorm'}. You have ${beds()} beds for ${TUNE.town} people`);
   if(!airTown())return make('oxygen',`Next: an oxygen generator, so there is air for ${TUNE.town}`);
   if(!GUESTS.larder()&&base.food<GUESTS.TUNE.food)return[`Next: food in store, ${Math.floor(base.food)} of ${GUESTS.TUNE.food}. Plant and pick more`,ROUND.farm()];
   const on=BELL.trip||GUESTS.yes.length,wait=on?GUESTS.late()?'They come in the morning':'New people are on their way':over()?'More people can come tomorrow':'Somebody will ask to move in soon',
@@ -265,7 +271,7 @@ const FULL='Everyone who wanted to come is here.';
 function next(){
   if(!COLONY.here)return'';
   const n=COLONY.L.length;
-  if(beds()<n)return`Build a dorm: ${n-beds()} of them sleep on the floor.`;
+  if(beds()<n)return`${lodge()=='bunks'?'Put more beds in your dorm':'Build a dorm'}: ${n-beds()} of them sleep on the floor.`;
   if(!has('clean'))return'A bathroom would make them happier.';
   if(!base.it.some(q=>ITEMS[q.t].eat&&works(q)))return'A canteen would make them happier.';
   const fun=has('fun')?'':TECH.no('bar')?'They would love a bar or a gym. The plans for those come from the aircraft carrier.':'A bar, a gym, a pool or a movie theater would make them happier.';
@@ -347,7 +353,9 @@ const load=()=>{MORALE.load();last=-1;trips=0;day0=0;was=0};
 /* ---- the build list ---- */
 const ABOUT={
   dorm:'Four beds. Good sleep makes people happy.',
+  dormC:'It comes empty. Press F inside to fill it with beds, or place your own.',
   bath:'A shower, a toilet and a washstand.',
+  bathC:'Two showers, two toilets and two washstands. Nobody needs one, but people like it.',
   canteen:'A kitchen and a table for six, so they can eat together.',
   bar:'Somewhere to go after work.',
   gym:'Running, lifting and a punching bag.',
@@ -359,5 +367,5 @@ const ABOUT={
   shops:'Clothes, toys and flowers. Shoppers pay you with something they found.'
 };
 const note=t=>ABOUT[t]?' '+ABOUT[t]:'';
-return{FULL,goal,grow,young,dream,headline,TUNE,DOES,BONUS,works,free,use,enjoy,furnish,sample,find,seat,tick,happy,score,wants,word,all,beds,next,room,spare,came,step,load,note,has}
+return{FULL,goal,grow,young,dream,headline,TUNE,DOES,BONUS,works,free,use,enjoy,furnish,sample,find,seat,tick,happy,score,wants,word,all,beds,lodge,next,room,spare,came,step,load,note,has}
 })();

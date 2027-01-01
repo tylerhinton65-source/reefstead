@@ -96,7 +96,7 @@ silker:'Stands beside a giant kelp and winds silk by itself. The cargo drone of 
 mine:'Digs iron, sand or copper by itself, but only on a big deposit. The compass shows the way.',
 // people
 pad:'Where new people arrive.',
-dorm:'A room full of beds, ready to sleep in.',
+dorm:'A room for beds. In a new game it comes empty: press F inside to fill it, or place your own.',
 bath:'Showers, toilets and sinks. Everyone is happier when nobody smells.',
 canteen:'A kitchen with long tables, so people can eat together.',
 bar:'Somewhere to go after work. Your people will thank you.',

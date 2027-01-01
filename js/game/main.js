@@ -16,7 +16,7 @@ const dump=()=>({
   wl:WILDS.dump(),
   ...WAYPOINTS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
-  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:(VISIT.spot()||[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw]).map(v=>+v.toFixed(2)),in:D.in&&!D.camp?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.domes?{dm:2}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump(),...NOOKS.dump(),...VEIL.dump(),...BONES.dump(),...UNDER.dump()}:{})
+  ...(G.story?{story:1,cn:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:(VISIT.spot()||[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw]).map(v=>+v.toFixed(2)),in:D.in&&!D.camp?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.domes?{dm:2}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump(),...NOOKS.dump(),...VEIL.dump(),...BONES.dump(),...UNDER.dump()}:{})
 });
 function save(){if(!menuUp)SAVES.write()}
 /* Older saves were made when hills stood round the home reef. Rooms keep their height and get longer legs, buildings find the ground
@@ -81,7 +81,7 @@ function load(s){
   INV.reset(s.inv);
   ores.L.forEach(o=>o.hp=fullOf(o));
   while(city.b.length)dropB(city.b[0]);
-  loadBase(s.base,s.dm==1);
+  loadBase(s.base,s.dm==1,!s.cn); // cn: the corners of a dome are what the save says (domes.js, cornered)
   // low: 1 without the hills round home, 2 with the gorge in the Tall Kelp too, 3 with the dunes of the Long Sands
   if(!(s.wl?.low>2))settleItems([groundBefore,groundFlat,groundSmooth][s.wl?.low||0]);
   PLACES.load(s.pl||{seen:[],got:[]});
