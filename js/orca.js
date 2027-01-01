@@ -4,49 +4,17 @@
    flippers: a bull's fin is as tall as you are, a cow's is short and curved. Both are built in the place where they sit, so
    they bend along with the body. Surface kind: 24. */
 const ORCAKIT=(()=>{
-const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{Kit}=MODELS,{sheet,cut,fin,torso,nz}=CREATURES;
+const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{Kit}=MODELS,{sheet,cut,fin,torso,nz,curve,egg,stroke,melt}=CREATURES;
 const K=c=>new T.Color(c),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{
   x=Math.max(0,Math.min(1,(x-a)/(b-a)));
   return x*x*(3-2*x)
 };
 const BLACK=K('#0d1216'),SOOT=K('#1c252c'),WHITE=K('#ffffff'),CREAM=K('#e9e6dc'),GRAY=K('#8d989d'),INK=K('#05080a');
-// a line through points [z, y]
-const curve=P=>z=>{
-  if(z<=P[0][0])return P[0][1];
-  for(let i=1;i<P.length;i++)if(z<=P[i][0])return mix(P[i-1][1],P[i][1],sst(P[i-1][0],P[i][0],z));
-  return P[P.length-1][1]
-};
 const lip=curve([[1,-.125],[1.12,-.1],[1.3,-.082],[1.5,-.07]]);
 // below this line it is white: the whole lower jaw, a narrow waist between the flippers, the belly
 const belly=curve([[-.95,-.4],[-.72,-.25],[-.45,-.235],[-.1,-.27],[.25,-.318],[.5,-.29],[.75,-.2],[.95,-.135],[1.05,-.115],[1.2,-.092],[1.5,-.07]]);
 /* The white and the gray have crisp edges (Tyler, Dec 30 2026: "how hard is it to make the spots on the whale less blurry?"): each patch
    is a shape that says how far inside it a point is, below 0 outside, and `cut` slices the skin along its edge. */
-// an egg round (y, z), turned by a
-const egg=(y,z,y0,z0,h,l,a)=>{
-  const c=C(a),s=S(a),dz=z-z0,dy=y-y0,p=(dz*c+dy*s)/l,q=(dy*c-dz*s)/h;
-  return(1-Math.hypot(p,q*(1+.25*p)))*h
-};
-// a brush stroke that bends from a by b to c, points [y, z], w wide at the start, halfway and at the end, with round ends
-const stroke=(a,b,c,w)=>{
-  const P=Array.from({length:17},(_,i)=>{
-    const t=i/16,q=1-t,at=n=>q*q*a[n]+2*q*t*b[n]+t*t*c[n];
-    return[at(0),at(1),q*q*w[0]+2*q*t*w[1]+t*t*w[2]]
-  }),most=Math.max(...w)+.1,z0=Math.min(a[1],c[1])-most,z1=Math.max(a[1],c[1])+most;
-  return(y,z)=>{
-    if(z<z0||z>z1)return-.1; // far from it
-    let d=-.1;
-    for(let i=1;i<P.length;i++){
-      const[A,B]=[P[i-1],P[i]],dy=B[0]-A[0],dz=B[1]-A[1],t=Math.max(0,Math.min(1,((y-A[0])*dy+(z-A[1])*dz)/(dy*dy+dz*dz)));
-      d=Math.max(d,mix(A[2],B[2],t)-Math.hypot(y-A[0]-dy*t,z-A[1]-dz*t))
-    }
-    return d
-  }
-};
-// two shapes in one, with the corner between them r wide filled in
-const melt=(a,b,r)=>{
-  const h=Math.max(0,r-Math.abs(a-b))/r;
-  return Math.max(a,b)+h*h*r/4
-};
 // at the mouth it stays just under the dark line of the lips
 const jaw=z=>mix(belly(z),lip(z)-.009,sst(.96,1.06,z));
 const flank=stroke([-.27,-.02],[-.19,-.42],[-.035,-.74],[.05,.12,.035]);

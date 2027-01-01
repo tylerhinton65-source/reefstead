@@ -266,12 +266,29 @@ function flee(from,calm){
   octo.calm=!!calm;
   if(!calm)puff(p,octo.v)
 }
+/* Near you for a while, then gone for longer, so you see it half as often as before (Tyler, Dec 31 2026: "show up too often"). It slips away while
+   you aren't looking, and if you never look away it swims off first. */
+const turn=()=>50+R()*30,away=()=>110+R()*60;
+octo.stay=turn();
 function octoStep(dt,t){
   const p=octo.p,c=cam.position,d=p.distanceTo(c);
+  if((octo.stay-=dt)<0&&!PARADE.on){
+    if(octo.gone){
+      octo.gone=false;
+      octo.stay=turn()
+    }else if(!octo.on||octo.state=='sit'&&(!seen(p,3)||d>30)){
+      octo.on=false;
+      octo.gone=true;
+      octo.stay=away()
+    }else if(octo.state=='sit'&&octo.stay<-6){
+      octo.stay=0;
+      flee(c,true)
+    }
+  }
   if(!octo.on||d>52&&!seen(p,2)){
     octo.on=false;
     body.visible=limbs.visible=false;
-    if((octo.wait-=dt)<0){
+    if(!octo.gone&&(octo.wait-=dt)<0){
       octo.wait=2;
       if(spot(12,30,false,v)){
         seat(v.x,v.z);
@@ -404,7 +421,11 @@ function lionStep(dt,t){
 }
 // for the console and the tests: one right in front of you
 const ahead=m=>{const c=cam.position;cam.getWorldDirection(v);const l=Math.hypot(v.x,v.z)||1;return[c.x+v.x/l*m,c.z+v.z/l*m]};
-octo.near=(m=5)=>seat(...ahead(m));
+octo.near=(m=5)=>{
+  octo.gone=false;
+  octo.stay=turn();
+  seat(...ahead(m))
+};
 lion.near=(m=3)=>{
   const[x,z]=ahead(m);
   lion.home.set(x,Math.max(cam.position.y-.3,H(x,z)+1),z);
