@@ -1,7 +1,6 @@
 /* ---------- Low plants on the bare sand of Table Reefs ----------
    Tyler, Dec 28 2026, about the red rock country round the Painted Arch: "make sure some of the bigger sandy areas have enough plants
-   to cover them". Four small plants, like a desert in bloom: silvery sage, paintbrush with red tips, golden bunch grass and flat flower
-   cushions. They stand in drifts of one kind and only where no grass grows, so the sand shows between them as paths, never as an empty
+   to cover them". Four small ones: silvery weed, red whip coral, golden sea grass and flat cushions of polyps. They stand in drifts of one kind and only where no grass grows, so the sand shows between them as paths, never as an empty
    floor. Each 40 m square is one list per kind, drawn while you are near, with a detailed model within NEAR metres. Medium and
    Low draw fewer of them (KEEP). A room built over them hides them, like all plants of wilds.js. No new effects. */
 const SCRUB=(()=>{
@@ -38,20 +37,20 @@ const bunch=make((k,hi)=>{
   for(let i=0;i<n;i++)leaf(k,i*2.4,.1+.75*Math.sqrt(i/n),.6+.3*hash(i,4),hi?.013:.03,hi?4:2,.4,1.3,.03+.06*hash(i,6))
 });
 const brush=make((k,hi)=>{
-  const n=hi?9:5;
-  for(let i=0;i<n;i++){
-    const a=i*2.4,q=.08+.5*Math.sqrt(i/n),h=.42+.2*hash(i,2),x=S(a)*S(q)*h,y=C(q)*h,z=C(a)*S(q)*h;
-    k.st([S(a)*.03,-.04,C(a)*.03],[x,y,z],.012,'#4b5a48',hi?4:3);
-    // the tip: a brush full of paint
-    k.add(new T.ConeGeometry(hi?.05:.065,.24,hi?6:3,1,true),()=>tone.setScalar(1.15),.12,k.m(x*1.12,y+.07,z*1.12,C(a)*q*.6,0,-S(a)*q*.6),10);
-    if(hi)for(let j=0;j<4;j++){
-      const b=j*TAU/4+i,o=k.o;
-      k.o=o.clone().multiply(k.m(x*1.05,y-.02,z*1.05));
-      leaf(k,b,.5,.15,.022,2,.8,1.3,.015,10);
-      k.o=o
+  // a whip coral: stems that fork twice into blunt fingers, darker at the foot, bright at the ends
+  const n=hi?5:3,up=new T.Vector3(0,1,0),w=hi?.02:.03;
+  const arm=(x,y,z,a,lean,l,deep,i)=>{
+    const d=new T.Vector3(S(a)*S(lean),C(lean),C(a)*S(lean)),g=new T.CylinderGeometry(w*(deep?.95:.8),w*(deep?1.1:.95),l,hi?6:4,1,true).translate(0,l/2,0);
+    const m=new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(up,d)).setPosition(x,y,z),lit=Y=>.95-.28*deep+.18*Y/l;
+    k.add(g,(X,Y)=>tone.setScalar(lit(Y)),.06,m,0);
+    const ex=x+d.x*l,ey=y+d.y*l,ez=z+d.z*l;
+    if(!deep)return k.add(new T.SphereGeometry(w*.82,hi?6:4,hi?3:2,0,TAU,0,Math.PI/2),()=>tone.setScalar(1.3),.15,m.clone().multiply(new T.Matrix4().makeTranslation(0,l,0)),0);
+    for(const s of[-1,1]){
+      const q=hash(i+deep*7,s+4);
+      arm(ex-d.x*w*.4,ey-d.y*w*.4,ez-d.z*w*.4,a+s*(.5+.9*q),lean*.7+.22+.2*q,l*(.62+.3*q),hi?deep-1:0,i*2+s+3)
     }
-  }
-  for(let i=0;i<(hi?8:4);i++)leaf(k,i*2.4+1,.95,.26,hi?.03:.05,2,.22,.4)
+  };
+  for(let i=0;i<n;i++)arm(S(i*2.4)*.03,-.04,C(i*2.4)*.03,i*2.4,.1+.4*Math.sqrt(i/n),.2+.08*hash(i,2),2,i)
 });
 const cushion=make((k,hi)=>{
   const g=new T.SphereGeometry(.42,hi?14:8,hi?4:2,0,TAU,0,Math.PI/2),p=g.attributes.position;
@@ -61,7 +60,7 @@ const cushion=make((k,hi)=>{
   }
   g.computeVertexNormals();
   k.add(g,(x,y)=>tone.setScalar(.3+1.1*Math.max(0,y)),0,null,10);
-  // open flowers all over it
+  // open polyps all over it
   const n=hi?26:8;
   for(let i=0;i<n;i++){
     const a=i*2.4,q=Math.sqrt((i+.4)/n)*1.25,x=S(a)*S(q)*.42,y=C(q)*.152,z=C(a)*S(q)*.42;
