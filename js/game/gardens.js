@@ -82,7 +82,7 @@ const taper=(k,pts,a,b,seg,sides,c,kind=10)=>{
   const G=CORALKIT;
   for(const k in kinds)G[k]={g:kinds[k](0),hi:kinds[k](1),mat:k=='rose'?mFarm:mRock};
   // from reef.js: staghorn, tubes, fans, brains
-  ['stag','tubes','fan','brain'].forEach((k,i)=>G[k]={g:CORALS[i][0],hi:CORALS[i][1],mat:mRock});
+  ['stag','tubes','fan','brain'].forEach((k,i)=>G[k]={g:CORALS[i][0],hi:CORALS[i][1],mat:k=='fan'?mFan:mRock});
   const rocks=decor.find(d=>d.rock).im.geometry;
   // what grows where: kind, how many, from and to (0 the middle, 1 the edge), size from, to, 1: in the colour that stands out
   const PLAN=[

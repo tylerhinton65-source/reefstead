@@ -33,7 +33,7 @@
   const KINDS=[
     // model, near model, material, how many on a rock of size 1, smallest rock, size from, to, how flat the spot must be, stands up, colours, seen from,
     // foot: how wide it stands, deep: how far it may sit in the rock (both for size 1)
-    ...CORALS.map(([g,hi,c],i)=>({g,hi,mat:mRock,n:.42,min:2,a:.22,b:.62,flat:.35,up:.5,c,see:120,foot:.3,
+    ...CORALS.map(([g,hi,c],i)=>({g,hi,mat:i==2?mFan:mRock,n:.42,min:2,a:.22,b:.62,flat:.35,up:.5,c,see:120,foot:.3,
       deep:i==3?.5:.28,wide:i==3&&1})), // the brain coral is a wide mound, so its rim has to be down on the rock too, not only its middle
     {g:barnacles,mat:mRock,n:4,min:1.2,a:.45,b:1,flat:-.35,up:0,foot:.3,deep:.05,c:[W,'#e9ddc8','#cfd6d4'],see:42},
     {g:fingers,mat:mRock,n:1.6,min:1.2,a:.8,b:1.9,flat:.1,up:.2,foot:.3,deep:.13,c:['#ff8a5c','#f7c948','#e06a9a','#9a86f0','#66d0b0'],see:60},

@@ -41,7 +41,7 @@ const decor=[],O=new T.Object3D;
 // Plants are split into tiles so anything off screen or far away costs nothing.
 function scatter(geo,mat,n,cond,size,cols,cast,see=260,hi,every=1){ // every=3 keeps one in three without moving anything else
   const cells={};let guard=0,c=0;
-  while(c<n&&guard++<n*60){const x=(rnd()-.5)*250,z=(rnd()-.5)*250,y=H(x,z);if(!cond(x,z,y))continue;c++;const o={x,y,z,s:size[0]+rnd()*rnd()*(size[1]-size[0]),r:rnd()*6.3,c:col(cols[rnd()*cols.length|0])};if(c%every==0)(cells[Math.floor(x/38)+','+Math.floor(z/38)]||=[]).push(o)}
+  while(c<n&&guard++<n*60){const x=(rnd()-.5)*250,z=(rnd()-.5)*250,y=H(x,z);if(!cond(x,z,undug(x,z)))continue;c++;const o={x,y,z,s:size[0]+rnd()*rnd()*(size[1]-size[0]),r:rnd()*6.3,c:col(cols[rnd()*cols.length|0])};if(c%every==0)(cells[Math.floor(x/38)+','+Math.floor(z/38)]||=[]).push(o)}
   geo.computeBoundingSphere();const gr=geo.boundingSphere.radius+geo.boundingSphere.center.length();
   for(const k in cells){const L=cells[k],im=new T.InstancedMesh(geo,mat,L.length),b=new T.Box3;L.forEach((o,i)=>{im.setColorAt(i,o.c);b.expandByPoint(va0.set(o.x,o.y,o.z))});im.boundingSphere=b.getBoundingSphere(new T.Sphere);im.boundingSphere.radius+=gr*size[1]+1;im.castShadow=!!cast;im.receiveShadow=true;scene.add(im);let hm=null;if(hi){hm=new T.InstancedMesh(hi,mat,L.length);hm.instanceColor=im.instanceColor;hm.instanceMatrix=im.instanceMatrix;hm.boundingSphere=im.boundingSphere;hm.receiveShadow=true;hm.visible=false;scene.add(hm)}decor.push({im,L,see,hi:hm})}}
 const va0=new T.Vector3;
@@ -73,7 +73,7 @@ const CORALS=[],keepCoral=()=>{const d=decor.at(-1);CORALS.push([d.im.geometry,d
   fan(0,0,0,-.35,.8,q?4:3);
   fan(0,0,0,.35,.8,q?4:3);
   fan(0,0,0,0,.95,q?4:3)},10);
- scatter(fanG(0),mRock,130,(x,z,y)=>fbm(x*.08+40,z*.08)>.58,[.7,1.6],['#ff6fa0','#a56bf0','#ff8a4d','#e8d35a'],1,230,fanG(1),2);keepCoral();
+ scatter(fanG(0),mFan,130,(x,z,y)=>fbm(x*.08+40,z*.08)>.58,[.7,1.6],['#ff6fa0','#a56bf0','#ff8a4d','#e8d35a'],1,230,fanG(1),2);keepCoral();
  // a lumpy dome that flares a little at the foot, with a few young ones beside it
  const brain=n=>kit(k=>{
   const dome=(x,y,z,s,sd,m)=>{
@@ -192,7 +192,7 @@ function tidyDecor(){
   for(const d of decor){
     d.L.forEach((q,i)=>{
       const o=q.host||q; // what grows on a rock comes and goes with it
-      const hide=!!o.hid||G.story&&o.s<3&&ores.L.some(q=>Math.abs(q.x-o.x)<1.7&&Math.abs(q.z-o.z)<1.7)
+      const hide=!!o.hid||!!q.hid||G.story&&o.s<3&&ores.L.some(q=>Math.abs(q.x-o.x)<1.7&&Math.abs(q.z-o.z)<1.7)
         ||!d.ore&&DEPOSITS.at(o.x,o.z,-.5)
         ||!d.ore&&!d.rock&&VENTS.some(v=>Math.hypot(v.x-o.x,v.z-o.z)<5.6+(q.host?0:o.s*.6)) // nothing grows on a hot vent
         ||[...city.b,...PLACES.sites].some(b=>Math.hypot(b.x-o.x,b.z-o.z)<TYPES[b.t].r+o.s*.9)
