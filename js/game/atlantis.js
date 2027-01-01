@@ -285,7 +285,7 @@ function heartOf(){
 }
 /* a great ring of fish that turns slowly round the light */
 function fishOf(){
-  const n=coarse?110:460,from=schools[3].im.geometry,geo=new T.BufferGeometry;
+  const n=coarse?110:460,from=schools[3].full,geo=new T.BufferGeometry;
   for(const k in from.attributes)if(k!='fi')geo.setAttribute(k,from.attributes[k]);
   geo.setIndex(from.index);
   const im=new T.InstancedMesh(geo,mFish,n);

@@ -265,6 +265,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const ok=()=>{for(const a of O.pts)for(let i=0;i<a.length;i++)if(!isFinite(a[i]))bad++;for(let i=3;i<O.pts[0].length;i+=3)len=Math.max(len,Math.hypot(O.pts[0][i]-O.pts[0][i-3],O.pts[0][i+1]-O.pts[0][i-2],O.pts[0][i+2]-O.pts[0][i-1]))};
     for(let i=0;i<60;i++){keep(18,y,22);F.step(1/30);ok()}const sat=O.state,at=O.p.clone(),lit=L.im.visible;keep(at.x+1.5,at.y+1,at.z+1.5);for(let i=0;i<360;i++){F.step(1/30);keep(at.x+1.5,at.y+1,at.z+1.5);if(O.state=='jet')jet++;ok()}
     const far=O.p.distanceTo(at);F.load(was);go(.2);return{jet,far:+far.toFixed(1),len:+len.toFixed(2),fail:bad?'an arm was lost':sat!='sit'?'it fled from far away':!jet||far<5?'the octopus did not flee':len>.2?'an arm tore: '+len:!lit?'no lionfish':0}`);
+  await run('school fish',`const was=F.dump(),s=schools[5],bad=[],keep=()=>{D.on=true;D.in=false;D.p.set(18,F.H(18,22)+3,22);D.v.set(0,0,0);D.pit=0;F.G.air=99};for(let i=0;i<20;i++){keep();F.step(1/30)}
+    for(const q of[...schools,...minnows])for(const g of[q.full,q.best])if(g){if(g.attributes.fi!=q.fi)bad.push('a look without its own strokes');for(const v of g.attributes.position.array)if(!isFinite(v)){bad.push('a broken model');break}}
+    const look=d=>{const m=behind(s,5),c=cam.position.clone();cam.position.set(m[0]+d,m[1],m[2]);LEAN.step(9);const g=s.im.geometry;cam.position.copy(c);return g==s.best?'best':g==s.full?'plain':'thin'};
+    const out={near:look(4),mid:look(25),far:look(90)};LEAN.step(9);F.load(was);go(.2);if(out.near!=(level>3||!s.best?'plain':'best')||out.mid=='best'||out.far=='best')bad.push('the wrong look');return{...out,level,fail:bad[0]||0}`);
   await run('gathering',`const was=F.dump(),b=PLACES.sites.find(b=>b.t=='arch'),x=b.x+24,z=b.z+14,y=F.H(x,z)+4,keep=()=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);D.pit=0;F.G.air=99};let rolled=0,seen=0;
     for(let i=0;i<240;i++){keep();F.step(1/30)}const on=GATHER.on,near=turtles.filter(m=>Math.hypot(m.position.x-b.x,m.position.z-b.z)<60).length,q=GATHER.roll();
     for(let i=0;i<560&&!rolled;i++){keep();F.step(1/30);if(q&&q.act&&q.act.done)rolled=(i+1)/30}
