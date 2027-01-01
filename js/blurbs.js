@@ -25,6 +25,7 @@ coincase:'Blue velvet, and a place for each old coin you find in the sea.',
 multi:'Cuts iron, sand and copper loose. You have had it from day one.',
 // rooms
 domeS:'One small round room with walls all round and a glass eye on top. Windows are free. Fills your air tank once it has power and oxygen.',
+domeC:'A round room under a glass eye, with a door in the middle of each side if you like. Windows are free.',
 domeM:'A round room with big windows under a glass eye. A good first home.',
 domeL:'A big round room under a glass roof, with walls to put furniture against. Windows can go in any of them.',
 domeF:'A glass farm dome with beds inside. Plant something, let it grow, and pick it.',
