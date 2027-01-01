@@ -430,7 +430,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const at0=deep();for(let i=0;i<240;i++)keep();let most=0;for(let i=0;i<900;i++){keep();most=Math.max(most,deep())}if(at0<.4)bad.push('no heap');if(most>.12)bad.push('two walk through each other');
     F.load(was);go(.2);return{at0:+at0.toFixed(2),most:+most.toFixed(3),fail:bad.join('; ')}`);
   await run('lobsters',`const was=F.dump(),keep=(x,y,z)=>{D.on=true;D.in=false;D.p.set(x,y,z);D.v.set(0,0,0);F.G.air=99};let bad=0,up=0,curl=0,came=0,sat=0;
-    const x=18,z=22,y=F.H(x,z)+3;D.pit=0;for(const l of LOBSTERS.L)l.wait=Math.min(l.wait,3);for(let i=0;i<900;i++){keep(x,y,z);F.step(1/30);came=Math.max(came,LOBSTERS.L.filter(l=>l.on).length);if(SHY.octo.on)sat++}
+    const x=18,z=22,y=F.H(x,z)+3;D.pit=0;for(const l of LOBSTERS.L)l.wait=Math.min(l.wait,3);/* the octopus stays away for minutes at a time, so here its turn starts now */SHY.octo.gone=false;SHY.octo.stay=60;SHY.octo.wait=Math.min(SHY.octo.wait,3);for(let i=0;i<900;i++){keep(x,y,z);F.step(1/30);came=Math.max(came,LOBSTERS.L.filter(l=>l.on).length);if(SHY.octo.on)sat++}
     const l=LOBSTERS.near(false,1.5),h=l.den.clone();l.yaw=l.to=Math.atan2(D.p.x-l.p.x,D.p.z-l.p.z);
     for(let i=0;i<120;i++){keep(x,F.H(x,z)+1,z);F.step(1/30);up=Math.max(up,l.up);curl=Math.max(curl,l.curl);if(!isFinite(l.p.x+l.p.y+l.yaw)||Math.abs(l.p.y-F.H(l.p.x,l.p.z))>2.2)bad++}
     const went=Math.hypot(l.p.x-h.x,l.p.z-h.z);F.load(was);
