@@ -125,7 +125,7 @@ function cloth(q){
   o.castShadow=!coarse;
   if(flag){flying={o,uv:u,n:n+1,W,H:Hh,ry:q.ry};o.frustumCulled=false}
   o.receiveShadow=true;
-  g.add(o);
+  return o
 }
 
 /* ---- making it ---- */
@@ -142,7 +142,7 @@ function*make(){
     q.kit.A=q.kit.B=null;
     yield
   }
-  for(const q of A.sails){cloth(q);yield}
+  for(const q of A.sails){g.add(cloth(q));yield}
   yield*RUINS.plantAll(A.plants,g,beds);
   const board=new Kit;
   board.sign('GREEDY MAGPIE',8.4,0,0,0,PI,'#f3d089','#173f50');
@@ -197,7 +197,7 @@ function fishStep(dt,t){
 /* ---- every frame ---- */
 const local=new T.Vector3,at=new T.Vector3(...A.relic).applyMatrix4(A.worldM);
 let away=1e9,drawn=-1;
-const api={g,pieces,beds,known:k=>!ROUND.gone(k)&&(TECH.tree()||!ITEMS[k]||!ITEMS[k].relic||!G.story||G.dev||LOOT.made.has(ITEMS[k].relic)),
+const api={cloth,g,pieces,beds,known:k=>!ROUND.gone(k)&&(TECH.tree()||!ITEMS[k]||!ITEMS[k].relic||!G.story||G.dev||LOOT.made.has(ITEMS[k].relic)),
   spare:[mSail],now:false,got:done,carrying,
   get made(){return made}};
 /* ---- her story, told by PAM (js/lore.js): swimming in, the captain's log, the humming ---- */
