@@ -3,7 +3,7 @@
    to begin with. A tool stays in your hand; a drink or a bite is used at once. B is always the builder.
    Taking the builder out opens the build list; pick a piece, aim, click to place. The builder stays out until you go back to the
    multitool, and cutting ore does that by itself. The dive scooter has the multitool on its nose, so it can stay out
-   while you cut; its key puts it away again. Seeds need no tool: they lie in the inventory (seeds.js).
+   while you cut; its key puts it away again. Seeds need no tool: the base holds them (seeds.js).
    TOOLBAR.held says what is out: 'multi', 'build', 'scoot', or 'none' for empty hands; 'seeds' only for the film camera.
    The sandbox has no inventory, so its bar shows only the builder.
    A crate in the pod (KIT) is a head start on the first room and the turbine that powers it; the rest is gathered. It opens once, saved as `kit`. */
@@ -234,7 +234,7 @@ function crate(){
   SOUND.store();
   // something to eat until the first harvest (Tyler, Dec 30 2026)
   if(G.craft)FOOD.give('bread',LOAVES,true);
-  got(RK.map(k=>`+${KIT[k]} ${k}`).join('  ')+(G.craft?`  ${LOAVES} loaves of bread and seeds`:'  and a pouch of seeds'));
+  got(RK.map(k=>`+${KIT[k]} ${k}`).join('  ')+(G.craft?`  ${LOAVES} loaves of bread and seeds`:'  and seeds'));
   if(!GEAR.has('builder'))say(GUIDE.at?'A good start.':'A good start. Now dive in and look around for more.');
   else say(coarse?'Enough to start a base. '+(SHIP.b?'Dive in':'Swim out')+' and tap Builder.':`Enough to start a base. ${SHIP.b?'Dive in':'Swim out'} and press ${builderKey()} for your builder.`);
   resHud();

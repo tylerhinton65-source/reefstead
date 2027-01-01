@@ -305,7 +305,7 @@ function itemG(t){
 }
 // what grows in a plot, all of it or only the plant at place `one`, around where that stands. Four plants of a kind take turns
 function cropB(t,c,s,one){
-  const d=ITEMS[t],z=d.zoom||(d.out?1.55:d.big?1.25:1),j=one==null?t+c+s:'one'+c+s+one%4+z+!!d.out;
+  const d=ITEMS[t],z=d.pot&&CROPS[c].tree?.72:d.zoom||(d.out?1.55:d.big?1.25:1),j=one==null?t+c+s:'one'+c+s+one%4+z+!!d.out;
   if(CB[j])return CB[j];
   const k=new Kit;
   k.indoor=!d.out;

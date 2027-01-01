@@ -450,7 +450,7 @@ const homeAt=()=>{const h=hatches()[0];return h?doorOut(h,v1):camp({i:0},v1)};
 // enough food put by for everyone, so what is ripe can stay on the plant
 const stocked=c=>{const[a,b]=c.role=='farm'?TUNE.stock:TUNE.store;return base.food>=a+b*L.length};
 const JOBS=[
-  {id:'farm',n:'Farm',t:'Fill every empty place in your plots, pick what is ripe and make it grow twice as fast. With enough food in store, ripe plants wait.',none:'Nothing to grow in yet. Place a plot, or build a fish farm.',room:()=>base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q)).length,find(c){
+  {id:'farm',n:'Farm',t:'Put seeds from your base in every empty place, pick what is ripe and make it grow twice as fast. With enough food in store, ripe plants wait.',none:'Nothing to grow in yet. Place a plot, or build a fish farm.',room:()=>base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q)).length,find(c){
     let b=null,bs=0;
     for(const q of base.it){
       const d=ITEMS[q.t];
@@ -473,7 +473,7 @@ const JOBS=[
           FISHFARM.collect(q,c);
           return true
         }
-        if(!q.crop||seed&&FARMING.bare(q)){if(c.t<2)return false;FARMING.plant(q,FARMING.choose(q));return true}
+        if(!q.crop||seed&&FARMING.bare(q)){if(c.t<2)return false;SEEDS.hand(q);return true}
         if(stage(q)>2){
           if(c.t<2.5)return false;
           FARMING.pick(q);
