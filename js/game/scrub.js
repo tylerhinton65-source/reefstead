@@ -36,22 +36,7 @@ const bunch=make((k,hi)=>{
   const n=hi?34:12;
   for(let i=0;i<n;i++)leaf(k,i*2.4,.1+.75*Math.sqrt(i/n),.6+.3*hash(i,4),hi?.013:.03,hi?4:2,.4,1.3,.03+.06*hash(i,6))
 });
-const brush=make((k,hi)=>{
-  // a whip coral: stems that fork twice into blunt fingers, darker at the foot, bright at the ends
-  const n=hi?5:3,up=new T.Vector3(0,1,0),w=hi?.02:.03;
-  const arm=(x,y,z,a,lean,l,deep,i)=>{
-    const d=new T.Vector3(S(a)*S(lean),C(lean),C(a)*S(lean)),g=new T.CylinderGeometry(w*(deep?.95:.8),w*(deep?1.1:.95),l,hi?6:4,1,true).translate(0,l/2,0);
-    const m=new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(up,d)).setPosition(x,y,z),lit=Y=>.95-.28*deep+.18*Y/l;
-    k.add(g,(X,Y)=>tone.setScalar(lit(Y)),.06,m,0);
-    const ex=x+d.x*l,ey=y+d.y*l,ez=z+d.z*l;
-    if(!deep)return k.add(new T.SphereGeometry(w*.82,hi?6:4,hi?3:2,0,TAU,0,Math.PI/2),()=>tone.setScalar(1.3),.15,m.clone().multiply(new T.Matrix4().makeTranslation(0,l,0)),0);
-    for(const s of[-1,1]){
-      const q=hash(i+deep*7,s+4);
-      arm(ex-d.x*w*.4,ey-d.y*w*.4,ez-d.z*w*.4,a+s*(.5+.9*q),lean*.7+.22+.2*q,l*(.62+.3*q),hi?deep-1:0,i*2+s+3)
-    }
-  };
-  for(let i=0;i<n;i++)arm(S(i*2.4)*.03,-.04,C(i*2.4)*.03,i*2.4,.1+.4*Math.sqrt(i/n),.2+.08*hash(i,2),2,i)
-});
+const brush=make((k,hi)=>CORALFORMS.brush(k,hi)); // the red whip coral
 const cushion=make((k,hi)=>{
   const g=new T.SphereGeometry(.42,hi?14:8,hi?4:2,0,TAU,0,Math.PI/2),p=g.attributes.position;
   for(let i=0;i<p.count;i++){

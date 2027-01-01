@@ -95,25 +95,33 @@ function hudDraw(dt,t){
   hudT=.045;
   const p=D.p,inn=D.in||D.dry||inS()||SURFACE.air||UNDER.air||BELOW.air;
   if(G.story){
-    const mx=airMax()+(G.snack||0),d=Math.min(homeOf(p)[0],UNDER.breath(p)),nd=inn?0:(d/(swimPace()[0]*LOOT.n.swim*NEEDS.slow())*1.15+(d>1?2:0))*LOOT.n.use,a=Math.max(0,G.air),lo=!inn&&!G.dev&&(a<nd+6||a<=LOWAIR()),bad=!inn&&!G.dev&&(a<nd||a<10);
+    const mx=airMax(),d=Math.min(homeOf(p)[0],UNDER.breath(p)),nd=inn?0:(d/(swimPace()[0]*LOOT.n.swim*NEEDS.slow())*1.15+(d>1?2:0))*LOOT.n.use,a=Math.max(0,G.air),lo=!inn&&!G.dev&&(a<nd+6||a<=LOWAIR()),bad=!inn&&!G.dev&&(a<nd||a<10);
     airS=mix(airS,a/mx,.25);
     $('pAir').textContent=clock(a);
     TANK.s.className='air'+(bad?' bad':lo?' warn':'');
-    const nt=inn?(UNDER.air?'Cave air':(SURFACE.air||BELOW.air)&&!D.sub?'Fresh air':D.dry&&!D.in&&!SUPPORT.fresh(p)?a<mx-.5?'Filling slowly':'Stale air':'Breathing cabin air'):d<1?'Refilling':bad?'Head for air now':lo?a<nd+6?'Time to turn back':'Air is getting low':`Air is ${nd<60?Math.ceil(nd)+' s':clock(nd)} away`;
+    const nt=inn?(UNDER.air?'Cave air':(SURFACE.air||BELOW.air)&&!D.sub?'Fresh air':D.dry&&!D.in&&SUPPORT.breathing?SUPPORT.breathing>1?'Too little oxygen':'Thin air':D.dry&&!D.in&&!SUPPORT.fresh(p)&&a<mx-.5?'Filling slowly':'Breathing cabin air'):d<1?'Refilling':bad?'Head for air now':lo?a<nd+6?'Time to turn back':'Air is getting low':`Air is ${nd<60?Math.ceil(nd)+' s':clock(nd)} away`;
     if($('pNote').textContent!=nt)$('pNote').textContent=nt;
     dial(TANK.s,airS);
     nearby();
     TANK.home.hidden=!(nd>1&&!inn);
     TANK.home.style.setProperty('--home',Math.min(1,nd/mx).toFixed(3));
-    const k=RK.map(k=>G.res[k]).join()+HAUL.row().join()+GEAR.row().join()+base.food+G.dev;
+    const k=RK.map(k=>G.res[k]).join()+HAUL.row().join()+GEAR.row().join()+base.food+G.dev+STORES.cap();
     if(k!=packKey){
       packKey=k;
-      const L=[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],RCOL[k]]),...HAUL.row(),...GEAR.row(),...(base.food?[['Food',base.food,'#8fd14f']]:[])];
-      $('pRes').replaceChildren(...L.map(([n,v,c])=>{
+      const L=[...RK.map(k=>[RN[k],G.dev?'∞':G.res[k],RCOL[k],k]),...HAUL.row(),...GEAR.row(),...(base.food?[['Food',base.food,'#8fd14f']]:[])];
+      $('pRes').replaceChildren(...L.map(([n,v,c,k])=>{
         const l=document.createElement('li'),i=document.createElement('i'),u=document.createElement('strong');
         i.style.background=c;
         u.textContent=v;
         l.append(i,n,u);
+        // no room for more (stores.js)
+        if(k&&STORES.full(k)){
+          const f=document.createElement('em');
+          f.textContent='full';
+          l.className='full';
+          l.title=`Your stores hold ${STORES.cap()} of each`;
+          l.append(f)
+        }
         return l
       }));
       // always two rows, so the bar keeps its height when new kinds are added
@@ -137,7 +145,7 @@ function hudDraw(dt,t){
   }
   const marks=[];
   if(SHIP.b&&!inn)marks.push([SHIP.b.x,SHIP.b.z,'#ff8a5c',toFeet(p.distanceTo(SHIP.b.g.position)),1]);
-  if(VISIT.b&&VISIT.met&&!inn)marks.push([VISIT.b.x,VISIT.b.z,'#ffe08a',toFeet(Math.hypot(VISIT.b.x-p.x,VISIT.b.z-p.z)),0]);
+  if(VISIT.b&&VISIT.met&&!inn&&Math.hypot(VISIT.b.x-p.x,VISIT.b.z-p.z)<400)marks.push([VISIT.b.x,VISIT.b.z,'#ffe08a',toFeet(Math.hypot(VISIT.b.x-p.x,VISIT.b.z-p.z)),0]);
   if(CAMP.b&&!inn){const d=Math.hypot(CAMP.b.x-p.x,CAMP.b.z-p.z);if(d>5)marks.push([CAMP.b.x,CAMP.b.z,'#ff8a5c',toFeet(d),0])}
   if(G.story||feetL.length||city.b.length){const[d,b]=homeOf(p);if(b&&!b.top&&!inn&&d>4)marks.push([b.x,b.z,'#ff8a5c',toFeet(d),1])}
   for(const e of fleet)if(e!=D.sub){const q=e.s.p,d=p.distanceTo(q);if(d>e.d.body.l+3)marks.push([q.x,q.z,'#6ff5e2',toFeet(d),0])}

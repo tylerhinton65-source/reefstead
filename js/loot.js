@@ -180,7 +180,7 @@ const pieces=id=>items.filter(q=>q.got&&q.d.t=='print'&&q.d.id==id).length;api.p
 const full=b=>pieces(b.id)>=b.n;
 /* ---------- finding things ---------- */
 api.label=()=>tgt?tgt.d.t=='box'?'Open':tgt.d.t=='relic'?'Take the relic':tgt.d.t=='part'?'Take it':tgt.d.t=='print'?'Take blueprint':tgt.d.t=='plan'?'Take the plan':tgt.d.t=='coin'?'Take the coin':tgt.d.t=='seed'?'Take the seeds':'Take keepsake':'';
-api.open=()=>{const q=tgt;if(!q||q.got)return false;q.got=true;tgt=null;const d=q.d;mark(q);
+api.open=()=>{const q=tgt;if(!q||q.got)return false;if(q.d.t=='box'&&!X.room(q.d.g)){X.full(q.d.g);return true}q.got=true;tgt=null;const d=q.d;mark(q);
   if(d.t=='box'){X.give(d.g);X.sound('note');toast(d.kind=='shell'?'Giant shell':d.kind=='chest'?'Sea chest':'Supply case',goods(d.g)[0].toUpperCase()+goods(d.g).slice(1)+'. A drone takes it back for you.');X.send(q.x,q.y+.4,q.z)}
   else if(d.t=='relic'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,20,.5);MAGPIE.taken();TECH.taken(q,'The humming relic')}
   else if(d.t=='part'){X.sound('place');q.g.visible=false;X.bubble(q.x,q.y,q.z,14,.4);TECH.taken(q,d.name)}
@@ -245,6 +245,8 @@ api.kept=()=>items.filter(q=>q.got&&q.d.t=='keep').map(q=>({name:KEEP[q.d.id].na
 // the same for the collection (js/game/keepsakes.js): every keepsake, found or not
 api.keeps=()=>items.filter(q=>q.d.t=='keep').map(q=>({id:q.d.id,got:q.got,where:q.where,name:KEEP[q.d.id].name,txt:KEEP[q.d.id].txt}));
 api.shot=id=>shot(id,KEEP[id].mk);
+// a crate to put anywhere, closed: turn userData.lid to open it (weather.js)
+api.box=kind=>{const g=new T.Group,l=new T.Group,m=M[kind];g.add(mesh(kind+'B',m.base));l.position.set(0,m.hinge,m.back);l.add(mesh(kind+'L',m.lid));g.add(l);g.userData.lid=l;return g};
 api.pic=shot; // the same picture for anything else: a name for it and its shape
 api.model=id=>mesh(id,KEEP[id].mk);
 api.show=t=>{tab=t;api.toggle(true)};

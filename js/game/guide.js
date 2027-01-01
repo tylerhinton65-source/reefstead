@@ -73,6 +73,9 @@ const bringSay=q=>q[0]+wayHand();
 // where that is: the boat of the Lost Cities Society (js/game/society.js). In a game where everything is open it is still home
 const handAt=()=>TECH.ready()&&VISIT.b?VISIT.b:podB();
 const wayHand=()=>VISIT.on?'':handAt()==podB()?wayHome():LEAKS.way(VISIT.b.x,VISIT.b.z);
+// their boat is a trip of its own (Tyler, Jan 1 2027)
+const farTip=()=>VISIT.on?'Talk to Ada':far(VISIT.b)<170?'Climb aboard at the back and talk to Ada':
+  G.craft&&dimming()?'It is far, and the nights are cold. Better go in the morning':'It is a long trip. Eat, drink and fill your air before you go';
 const darkTip=h=>`Your base needs ${kw(h.g.use)} kW and makes ${kw(h.g.make)}. `+
   (dusky()?'A battery keeps power for the night':short(GEN())?needsMore(missing(GEN())):`Add ${aGen()} close by`);
 const FIRSTMINE=DEPOSITS.L.find(d=>d.k=='iron'); // iron: most things need it, and it lies close
@@ -288,12 +291,12 @@ const STEPS=[
     tip:()=>MAGPIE.follow()?'Follow the humming':shown>600&&found()&&shown%40>20?'Or go home, and come back for the rest':found()?seek()[1]:shown>TECH.HUSH?'Try the captain\'s cabin, at the back':'Swim in through the hole in her side'},
   {id:'home',in:7,done:()=>GEAR.open&&!MAGPIE.carrying(),
     say:()=>MAGPIE.goal()&&MAGPIE.carrying()?MAGPIE.goal()[0]+wayHand():'Take your artifacts home'+wayHome(),
-    tip:()=>TECH.ready()?'Talk to Ada, on the green boat near yours':''},
+    tip:()=>TECH.ready()?farTip():''},
 
   // machines first, people after (Tyler, Dec 28 2026: "lets not do that until the mines are set up"). A mine with power needs nobody
   {id:'store',in:8,want:()=>PIECES.depotS?['depotS','depot']:'depot',done:()=>DEPOT.all().length>0,wait:480,
     say:()=>make(PIECES.depotS?'depotS':'depot','Build a warehouse'),
-    tip:()=>hint(PIECES.depotS?'depotS':'depot','It stores food and materials')},
+    tip:()=>hint(PIECES.depotS?'depotS':'depot','More room for materials, and it keeps your seeds')},
   {id:'mine',in:8,want:'mine',done:()=>mines().length>0,wait:480,
     say:()=>make('mine','Place a mine on the iron deposit'+LEAKS.way(FIRSTMINE.x,FIRSTMINE.z)),
     tip:()=>hint('mine',TECH.no('pylon')?'It needs power':'Connect it to power, with power pylons if needed')},
@@ -324,7 +327,7 @@ const STEPS=[
     tip:()=>hint('pad','On open sand, near your base')},
   {id:'people',cr:0,in:10,want:()=>BELL.pads().length?'':'pad',done:()=>COLONY.here,
     say:()=>{const g=COLONY.soon(null,true);return g?g[0]:lit()?'Get ready for people':'Bring your power back'},
-    tip:()=>!lit()?`Add ${aGen()} or a battery close by`:/^Store food/.test((COLONY.soon(null,true)||[''])[0])?FOOD.carried()>0?'Put the food you carry in your fridge or warehouse':'Pick what is ripe, then put it in your fridge or warehouse':
+    tip:()=>!lit()?`Add ${aGen()} or a battery close by`:/^Store food/.test((COLONY.soon(null,true)||[''])[0])?FOOD.carried()>0?'Put the food you carry in a fridge or food crate':'Pick what is ripe, then put it in a fridge or food crate':
       !COLONY.ready()?'They need power, air, water, food and a bed':
       COLONY.night()?'You can sleep until then':BELL.trip?'Look up, the bell is coming down':'You decide who moves in'},
   {id:'jobs',cr:0,in:10,done:()=>CREW.open||old(),wait:90,
@@ -400,7 +403,7 @@ function company(){
   if(need)return[needs(need),needsTip(need,'People need air and water'),0,has(need)?'':need];
   const p=FARMING.planted(),food=GUESTS.TUNE.food,f=Math.floor(base.food);
   if(p<CROP3)return[`Grow enough food for ${FIRST3} colonists: ${p} of ${CROP3} plants`,room1()<CROP3?hint('plotq','Add another grow plot'):'Put seeds in your grow plots',p/CROP3,room1()<CROP3?'plotq':''];
-  if(!GUESTS.larder()&&f<food)return[`Store food for your first colonists: ${f} of ${food}`,FOOD.carried()>0?'Put the food you carry in your fridge or warehouse':'Pick what is ripe, then put it in your fridge or warehouse',f/food];
+  if(!GUESTS.larder()&&f<food)return[`Store food for your first colonists: ${f} of ${food}`,FOOD.carried()>0?'Put the food you carry in a fridge or food crate':'Pick what is ripe, then put it in a fridge or food crate',f/food];
   return[add,TOWN.beds()<=n?'Each of them needs a bed':!GUESTS.larder()?'Word is getting around, give it a minute':COLONY.ready()||n?'Somebody will ask to come soon':'Your base needs power, air and water',k]
 }
 let co=null,docks=0,bedless=0;
@@ -598,7 +601,7 @@ function goal(near=true){
   const b=s&&bring();
   if(near&&!b&&!(s&&(bedtime()||dark()||evening()))&&(co=company()))return line=[co[0],co[2]*100];
   if(!s||!b&&!near&&!AWAY.includes(id)||id=='signal'&&shown>150&&home(60))return line=null;
-  const n=!b&&near&&bedtime(),h=near&&dark(),e=!h&&near&&evening(),t=b?bringSay(b):n?bedSay():h?darkSay():e?evenSay():s.say();
+  const n=near&&bedtime(),h=near&&dark(),e=!h&&near&&evening(),t=n?bedSay():b?bringSay(b):h?darkSay():e?evenSay():s.say();
   if(s.quiet&&!b&&!n&&!h&&!e)return line=null;
   if(t!=lastT)heldT=0;
   lastT=t;
@@ -610,7 +613,7 @@ function paint(q){
   box.classList.toggle('guide',!!s);
   if(!s)return;
   const b=!won&&!co&&bring(),info=!b&&(typeof s.info=='function'?s.info():s.info),h=won?'Done':info?'Good to know:':'Main objective:',d=!won&&!co&&dark();
-  const t=won?'':co?co[1]:b&&q[0]==bringSay(b)?'For the Lost Cities Society':!won&&bedtime()&&q[0]==bedSay()?bedTip():d&&q[0]==darkSay()?darkTip(d):!won&&!d&&evening()&&q[0]==evenSay()?evenTip():s.tip();
+  const t=won?'':co?co[1]:b&&q[0]==bringSay(b)?TECH.ready()?farTip():'For the Lost Cities Society':!won&&bedtime()&&q[0]==bedSay()?bedTip():d&&q[0]==darkSay()?darkTip(d):!won&&!d&&evening()&&q[0]==evenSay()?evenTip():s.tip();
   box.classList.toggle('won',won>0);
   box.classList.toggle('long',q[0].length>52);
   if(head.textContent!=h)head.textContent=h;

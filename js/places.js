@@ -111,8 +111,7 @@ const wall=(k,w,h,d,c,holes=[],kd=1)=>{const xs=[-w/2,w/2,...holes.flatMap(q=>[q
 const SP={},ruf=(L,w,seg,o={})=>{ // a leaf blade with ruffled edges, growing up +y, curling to +z
   const g=new T.PlaneGeometry(1,1,o.n||2,seg),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)*2,t=p.getY(i)+.5,W=w*(o.sh?o.sh(t):Math.pow(S(Math.min(1,t*1.04)*PI*.94+.12),.7)),e=Math.abs(u);p.setXYZ(i,u*W,t*L*C((o.cu||0)*t*.6),t*t*L*(o.cu||0)*.7+e*e*S(t*(o.f||17)+u*2+(o.s||0))*W*(o.r??.45))}g.computeVertexNormals();return g};
 SP.kelp={sway:.013,mk(k){k.pipe([[0,-.2,0],[.1,1.8,.06],[-.06,3.7,.1],[.08,5.6,0]],.035,'#a7a05a');for(let i=0;i<13;i++){const t=.5+i*.4,a=i*2.4,x=S(t*1.7)*.07;k.sp(.07,x+S(a)*.1,t,C(a)*.1,'#d8c86a',.06,1,1.5,1,9);k.add(ruf(1.5-.05*i,.17,12,{cu:.55,s:i,r:.5}),'#ffffff',.03,k.m(x+S(a)*.12,t+.05,C(a)*.12,.75,a),19)}}};
-SP.star={sway:.05,mk(k){ // feather star
-  for(let i=0;i<14;i++){const a=i*2.4,l=.6+hash(i,2)*.35;k.add(ruf(l,.075,10,{cu:.9,sh:t=>1-t*.75,f:0,r:0}),(x,y)=>tmp.setScalar(Math.abs(S(y*46))<.35?.45:1),.06,k.m(0,.05,0,.35+hash(i,5)*.55,a),12)}k.sp(.07,0,.05,0,'#ffe8b0',.1,1,.7,1,10)}};
+SP.star={sway:.05,mk:k=>CORALFORMS.feather(k)};
 SP.tubes={sway:.02,mk:k=>CORALFORMS.worms(k)};
 SP.frill={sway:0,mk:k=>CORALFORMS.scroll(k,{size:.56,nu:108,nv:3,turns:3,open:.64,folds:10.3,back:1,sd:2})};
 SP.anem={sway:.35,mk:k=>CORALFORMS.anemone(k,{s:.48,n:32,sides:5,rings:6,nu:16,l:.9,w:.042})};

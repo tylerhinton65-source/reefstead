@@ -607,7 +607,6 @@ const quick=f=>{
   $('fade').style.opacity=1;
   setTimeout(()=>{$('fade').style.opacity=0;f();setTimeout(()=>$('fade').style.transition='',300)},170)
 };
-const snack=()=>{if(NEEDS.well()&&!G.snack){G.snack=25;G.air=airMax();say('Well fed: 25 more seconds of air')}};
 // through the hatch in a roof: down to a free spot by the ladder, or up into the water above it
 function lidGo(m){
   const out=D.dry,v=out?LID.outside(m,new T.Vector3):LID.inside(m,new T.Vector3);
@@ -620,8 +619,8 @@ function lidGo(m){
     D.sit=null;
     D.pit=0;
     D.p.copy(v);
-    if(out){D.dry=false;snack()}
-    else{G.snack=0;D.dry=true;D.feet=v.y;D.p.y+=EYE}
+    if(out){D.dry=false}
+    else{D.dry=true;D.feet=v.y;D.p.y+=EYE}
     diveUI()
   })
 }
@@ -636,7 +635,6 @@ function hatchGo(q){
     D.v.set(0,0,0);
     D.sit=null;
     if(out){
-      G.snack=0;
       D.dry=true;
       D.feet=y;
       D.p.set(hx+DX[q.d]*s,y+EYE,hz+DZ[q.d]*s);
@@ -644,7 +642,7 @@ function hatchGo(q){
       D.pit=-.04;
       if(!G.told2){G.told2=1;say(coarse?'You\'re inside and dry. Walk with your left thumb.':'You\'re inside and dry. WASD to walk, Shift to hurry, Space to jump.')}
     }
-    else{D.dry=false;D.p.set(hx+DX[q.d]*o,Math.max(y+1.5,H(hx+DX[q.d]*o,hz+DZ[q.d]*o)+1.1),hz+DZ[q.d]*o);D.yaw=Math.atan2(-DX[q.d],-DZ[q.d]);D.pit=0;snack()}
+    else{D.dry=false;D.p.set(hx+DX[q.d]*o,Math.max(y+1.5,H(hx+DX[q.d]*o,hz+DZ[q.d]*o)+1.1),hz+DZ[q.d]*o);D.yaw=Math.atan2(-DX[q.d],-DZ[q.d]);D.pit=0}
     diveUI()
   })
 }
@@ -667,7 +665,7 @@ function walk(dt){
   }
   else if(D.sit){if(Math.hypot(f,r)>.35||keys.Space||hopAsk){p.copy(D.sit.back);D.sit=null}else p.set(D.sit.x,D.sit.y,D.sit.z)}
   else{
-    const s=Math.sin(D.yaw),c=Math.cos(D.yaw),v=(kk('ShiftLeft','ShiftRight')?6.2:3.7)*LEAKS.wade();
+    const s=Math.sin(D.yaw),c=Math.cos(D.yaw),v=(kk('ShiftLeft','ShiftRight')?6.2:3.7)*LEAKS.wade()*SUPPORT.pace();
     wish.set(c*r-s*f,0,-s*r-c*f);
     if(wish.lengthSq()>1)wish.normalize();
     wish.multiplyScalar(v);
@@ -1449,6 +1447,7 @@ function baseStep(dt,t){
   WATER.step(dt);
   DEPOT.step(dt,t);
   GOODS.step(dt);
+  KEEPER.step(dt);
   for(const q of base.it){
     if(q.t!='oxygen'&&!ITEMS[q.t].stop||POWER.on(q))for(const[m,f]of q.g.userData.an)f(m,t);
     const d=p.distanceTo(q.g.position);

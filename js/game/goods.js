@@ -85,7 +85,7 @@ function sell(q){
 }
 const joy=()=>{
   const n=shops.length;
-  return n?TUNE.fun*shops.filter(q=>q.age>=1).length/n:0
+  return n?TUNE.fun*shops.filter(q=>q.age>=1&&KEEPER.open(q)).length/n:0
 };
 MORALE.PLACES.push({id:'workshop',n:'Stocked shops',v:TUNE.fun,pts:joy,ask:'a workshop to stock your shops',when:()=>shops.length>0&&!room()});
 
