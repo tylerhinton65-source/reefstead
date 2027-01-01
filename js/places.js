@@ -505,7 +505,7 @@ L.outpost={bare:(x,z)=>ss(.2,1.2,outGap(x,z))*ss(1.8,2.5,caseGap(x,z))*ss(1.7,2.
   for(let i=0;i<60;i++){const a=(hash(i,41)-.5)*2.6,x=-9+hash(i,42)*12,y=F+2.2+C(a)*2.93,z=-1+S(a)*2.93;if(!outHole(x+3,(TAU-a)%TAU,.3))add(['fern','barn','star','frill','barn','anem'][i%6],x,y,z,.5+hash(i,43)*.6,['#7f9a45','#d8cfb8','#ffb14d','#ff8fc0','#d8cfb8','#a77bf0'][i%6],new T.Vector3(0,C(a),S(a)))}
   // inside the garden dome: [kind, size, colours]
   const BED=[['anem',1.1,['#ff8fc0','#8fe07a','#ffb36b']],['frill',1,['#b58cff','#ff9a7a','#5fd0c6']],['star',.9,['#ffb14d','#ff6f6a','#f2e06a']],
-    ['tubes',1.1,['#e8503c','#ff9fc4']],['barrel',.62,['#c77a5a','#b98ad8']],['sea5',1,['#ff8a4d','#d94f6a']],['anem',.8,['#6fd8e8','#d39bff']]];
+    ['anem',1,['#ff8fc0','#ff7a5a']],['barrel',.62,['#c77a5a','#b98ad8']],['sea5',1,['#ff8a4d','#d94f6a']],['anem',.8,['#6fd8e8','#d39bff']]];
   for(let i=0;i<52;i++){
     const a=i*2.4,q=.9+Math.sqrt(i/52)*3.45,X=S(a)*q,Z=C(a)*q;
     if(X<-1.6&&Math.abs(Z+2)<2)continue;
