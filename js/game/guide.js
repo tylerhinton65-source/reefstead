@@ -61,7 +61,7 @@ const mines=()=>city.b.filter(b=>b.t=='mine');
    water at home either. Only once you have been shown power, air and water (the steps with in:3) */
 const dark=()=>now().in>3&&gens().length>0&&POWER.bases.find(h=>h.rooms&&!h.g.on);
 const kw=POWER.kw;
-// only the sun makes power in a new game, until the Magpie's pack brings the turbine
+// only the sun makes power in a new game, until the aircraft carrier's pack brings the turbine
 const GEN=()=>POWER.first();
 const aGen=()=>POWER.word();
 const dusky=()=>G.craft&&onlySun()&&COLONY.night(); // no sun, no power: the morning helps, building doesn't
@@ -311,11 +311,11 @@ const STEPS=[
   {id:'eat',in:9,want:()=>ROUND.now('canteen'),done:()=>base.it.some(q=>ITEMS[q.t].eat),wait:600,
     say:()=>make(ROUND.now('canteen'),'Build a canteen'),tip:()=>hint(ROUND.now('canteen'),'A table and chairs will do too')},
   // enough for the night and for everyone. It passes by itself once there is, but stays long enough to read
-  {id:'spare',in:9,info:()=>!thin()&&!dim(),want:()=>thin()?'oxygen':dim()?spins()?GEN():['battery',GEN()]:'',done:()=>shown>AIRTIP+12&&!thin()&&!dim(),wait:300,
+  {id:'spare',in:9,info:()=>!thin()&&!dim(),want:()=>thin()?'oxygen':dim()?[lack(),...(spins()?[]:['battery',GEN()])]:'',done:()=>shown>AIRTIP+12&&!thin()&&!dim(),wait:300,
     say:()=>thin()?make('oxygen','Build another oxygen generator'):
-      dim()?spins()?make(GEN(),`Build ${placed(GEN())?'another':'a'} ${nameOf(GEN())} for the night`):make('battery','Store power for the night'):
+      dim()?lack()!='battery'?make(lack(),`Build ${placed(lack())?'another':'a'} ${nameOf(lack())} for the night`):make('battery','Store power for the night'):
       'Keep power for the night, and air for everyone',
-    tip:()=>thin()?hint('oxygen','More people than air'):dim()?spins()?hint(GEN(),'It turns at night too'):hint('battery',`A battery or ${aGen()}`):
+    tip:()=>thin()?hint('oxygen','More people than air'):dim()?spins()?hint(GEN(),'It turns at night too'):hint(lack(),`A battery or ${aGen()}`):
       `One oxygen generator is enough for ${SUPPORT.OXYGEN} people, you too`},
 
   // now you get help
@@ -375,10 +375,10 @@ const LATE=[.42,.68];
 const evening=()=>G.craft&&now().in>3&&city.time>LATE[0]&&city.time<LATE[1]&&has('heater')&&lit()&&(slept?nth(id)>nth('store2')&&(poor()||dim()):dim());
 // before the first night only what is stored counts: one raft fills the battery, and no word about a second raft yet (Tyler, Dec 30 2026)
 const poor=()=>slept&&weak();
-// once the Magpie has opened the turbine it beats batteries: it turns at night too, and a town would need eight of them for one night
+// once the carrier has opened the turbine it beats batteries: it turns at night too, and a town would need eight of them for one night
 const spins=()=>G.craft&&GEN()=='turbine';
-const lack=()=>poor()||spins()?GEN():'battery';
-const evenSay=()=>lack()!='battery'?make(GEN(),`Build ${placed(GEN())?'another':'a'} ${nameOf(GEN())} before dark`):make('battery','Store more power for the night');
+const lack=()=>spins()?GEN():poor()?POWER.sun():POWER.store();
+const evenSay=()=>lack()!='battery'?make(lack(),`Build ${placed(lack())?'another':'a'} ${nameOf(lack())} before dark`):make('battery','Store more power for the night');
 const evenTip=()=>hint(lack(),spins()?'It turns at night too, so your heater stays on':'Or your heater goes off tonight');
 /* The first night (survival rules): too cold and too dark to swim, so the line sends you to bed, from dusk until you have slept once.
    After that you know. Someone who stays up is asked until morning, and not again */

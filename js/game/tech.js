@@ -2,7 +2,7 @@
    Every landmark hides ancient things (js/parts.js), ten of them, or twenty in Atlantis. Bring them all home and its pack opens at the workbench:
    everything in PACKS. What is in no pack yet goes in LATER.
    To change what a landmark opens, move ids between `opens` (and LATER) and change `words` to match.
-   `tree` in the save (START_STORY) says with which list a game began: 3 now, 1 and 2 before (WAS). Older saves, the finished city, the sandbox and
+   `tree` in the save (START_STORY) says with which list a game began: 4 now (MORE), 1 to 3 before (WAS). Older saves, the finished city, the sandbox and
    dev mode have everything open. What you opened is kept with the blueprints (LOOT.made).
    TECH.no(id)      why a piece or a sub can't be built yet, or '' when it can. The id is a piece (TABS) or a sub (SUBS)
    TECH.packOf(id)  the landmark that opens it
@@ -19,27 +19,27 @@ const SOCIETY='the Lost Cities Society',HANDIN=()=>SHIP.b?'your boat':bench();
 const PACKS={
   galleon:{l:'the galleon',on:'the Magpie',opens:['tadpole','quay','silker','lift','round','solarbig','batbig','bigdome','juke','snack1','snack7','popc','cposter','pframe','borne','rugstar'],
     get words(){return'the Tadpole, a small sub, with a dock to build it in, a silk harvester, whose silk a cargo drone brings to that dock, your first tower, elevators, a large solar array, battery banks, '+(G.craft?'':'the big farm dome, ')+
-      'and small comforts like a jukebox, snack bars and movie posters'},
+      'and a captain\'s comforts: big couches, a television, a fish tank, paintings, a jukebox and a shelf full of old treasures'},
     near:75,say:'parts',sign:'Galleon',
     way:'When you like: there is more of that glow in the galleon'},
   wreck:{l:'the sunken aircraft carrier',on:'the Cold Comfort',opens:['minnow','stop','geo','heatbig','bar','gym','mwhale','barc','bar1','bar3','bar7','tread','dumb','pbag','reels','pwall'],
-    get words(){return'the Minnow, a bigger and faster sub, monorail stations, geothermal plants, '+(G.craft?'a large heater, ':'')+'a bar, a gym, an old film projector, and the leaping whale statue'},
+    get words(){return'the Minnow, a bigger and faster sub, monorail stations, geothermal plants, '+(G.craft?'a large heater, ':'')+'a big warehouse with more shelves, a galley kitchen, a bar, a gym, floodlights, and the leaping whale statue'},
     dear:'All ten artifacts have arrived. Two of our professors are no longer speaking to each other about it, so thank you.',near:115,say:'carrier',sign:'Star plate',
     lit:'One more thing. Your star plate is a chart, and it has a cross on it. Something very big lies there, far out on the sand. It is on your map now.',
     way:'When you like: the star plate points to something big'},
   atlantis:{l:'Atlantis',opens:['bridge','grand','swim','cinema','everin','everout','pool','hottub','lounge','parasol','guard','floats','cscreen','cseats','cbig','ticket','ropes','carpet'],
-    words:'the grand dome, skybridges from tower to tower, towers of six floors, a swimming pool, a movie theater, and Everlights, which shine for good and never need power',
+    words:'the grand dome, skybridges from tower to tower, towers of six floors, a glass garden, a swimming pool, a movie theater, curved bedrooms and lounges fit for a palace, and Everlights, which shine for good and never need power',
     dear:'Twenty artifacts from Atlantis. There was cake.',near:230,few:10,say:'atlantis',sign:'Atlantis',
     lit:'One more thing, and please sit down first. We know where Atlantis is. It is really there, and it is on your map now. You quit your job for this.',
     way:'Atlantis is really there. Go and see it'},
   harbor:{l:'Farewell Harbor',opens:['manatee','fishfarm','shops','workshop','shclo','shgift','shflo','clothes1','clothes7','books1','books7','flowers1','flowers7',
       'bill','billt','tvt','radar','mbill'],
-    words:'the Manatee, the biggest sub of all, shops, a workshop to keep them stocked, the fish farm, signs and screens, and a giant billboard',
+    words:'the Manatee, the biggest sub of all, shops, a workshop to keep them stocked, the fish farm, signs and screens, a giant billboard, and everything a shop could sell: toys, cookies and tea sets',
     dear:'All ten artifacts are here, and only one of them has floated away.',near:130,say:'harbor',sign:'A lost harbor',
     lit:'One more thing. Everybody who ever moved to Atlantis took a ship from the same harbor, and nobody has seen that harbor since. It is on your map now.',
     way:'When you like: find the harbor where the ships to Atlantis left'},
   babylon:{l:'the Hanging Gardens',opens:['twist','spire','oval','long','wide','pyr','mpos','mjerry','edentree','edenpillar','edenpot','edenbowl','upool','wet1','wet7','cabana'],
-    words:'five new kinds of tower, as tall as you like, a pyramid, a giant Poseidon, coral trees and hanging plants, a big pool with its own bar, and Jerry in solid gold',
+    words:'five new kinds of tower, as tall as you like, a pyramid, a giant Poseidon, coral trees, hanging plants, palms and garden beds, a big pool with its own bar, and Jerry in solid gold',
     dear:'The ten cuttings are in water, and our office is a jungle already.',near:240,say:'eden',sign:'A garden',
     lit:'One more thing. In the harbor papers is a bill for two hundred palm trees, delivered by ship to a garden on a mountain. We thought that garden was a fairy tale. It is on your map now.',
     way:'When you like: find out where all those palm trees went'},
@@ -47,6 +47,24 @@ const PACKS={
   cave:{l:'the Lantern Deep',opens:['capout','gemout','capin','axotank'],side:1,in:()=>UNDER.deep,
     words:'lantern willows and crystal clusters for the sea floor, a lantern plant for your rooms, and a tank with a very small axolotl in it',near:170,say:'deep'}
 };
+/* Most of what makes a home nicer waits for a landmark too (Tyler, Jan 1 2027: "The majority of our blueprints should be restricted at this
+   point"). Open from the start: rooms, windows, sun power, batteries, air, water, heat, farming, mines, a small warehouse, people, and one
+   plain piece of each kind of furniture. Only in games with `tree` 4. The tutorial and the town of ten need nothing from this list */
+const MORE={
+  galleon:['tv','tank','sofa2','sofal','cdesk','clock','art','artc','artw','rug2','sign','t_shelf','t_side','t_low','t_globe','t_scope','t_hour','t_bottle',
+    't_type','t_books','t_row','t_lamp','t_candles','t_lantern'],
+  wreck:['depot','kdoors','kcorn','kwall','kshel','kisl','ckdoors','ckitch','cisl','cbooth','rackfood','binsiron','binssand','binscopper','sbay','cart',
+    'flood','lampo','t_radio','t_pens','t_cup','t_photo','t_clock'],
+  atlantis:['seaplot','cbed','cnook','cward','clong','cshelf','ctv','mfount','mdiver','artm','t_plinth','t_case','t_round','t_ledges','t_snow','t_glassjar'],
+  harbor:['maker','rackgoods','towels','artp','t_cookies','t_tea','t_chess','t_sub','t_whale','t_octo','t_cradle','t_game','t_music','t_diver','t_plane'],
+  babylon:['monst','snake','palm','cactus','ftree','cplant','gbed','gpot','cbench','clow','t_cacti','t_bonsai','t_fruit','t_vase','t_coral','t_shells']
+};
+// with the survival rules power from the sea and far cables wait as well: the pylon for the Magpie (Tyler, Dec 30 2026), the turbine for the
+// carrier (Jan 1 2027). Without those rules the turbine is the first power there is
+const CRAFTED={pylon:'galleon',turbine:'wreck'};
+const SIZES=/^(c[a-z]+)[SLWF]$/; // curved pieces come in four sizes (js/curved.js), all locked together
+const plain=id=>id.replace(SIZES,'$1');
+const moreOf=id=>G.tree>3?Object.keys(MORE).find(l=>MORE[l].includes(plain(id))):undefined;
 /* Nobody loses anything. What a pack gave in games that began before the five landmarks (tree 1 and 2), it still gives there, on top of what it
    gives now. Then you also chose between a tower and everlights with every pack, and the second pack brought the one you had left.
    FIRST: with tree 1 only this was locked at all */
@@ -64,8 +82,25 @@ const FEW=7;   // from this many on, the hints name the rooms that are left
 const LATER=[]; // locked, but in no pack yet
 const tree=()=>G.story&&!!G.tree;
 const old=()=>G.tree<3; // a game from before the five landmarks
+/* Games with the survival rules that began with the list before (tree 3) go over to this one when they are opened. Every kind of piece that
+   stands in them by then stays open: `had`, saved as `th` */
+let had=new Set;
+function load(s){
+  G.tree=s.tree;
+  had=new Set(Array.isArray(s.th)?s.th:[])
+}
+const dump=()=>had.size?{th:[...had]}:{};
+function settle(){
+  if(!G.craft||G.tree!=3)return;
+  for(const q of[...base.m,...base.it,...city.b])if(moreOf4(q.t)||CRAFTED[q.t])had.add(plain(q.t));
+  G.tree=4
+}
+// everything a landmark opens in a new game
+const given=l=>[...PACKS[l].opens,...MORE[l]||[],...Object.keys(CRAFTED).filter(id=>CRAFTED[id]==l)];
+const moreOf4=id=>Object.values(MORE).some(L=>L.includes(plain(id)));
 // opened by something that opened it when this game began
 const kept=id=>{
+  if(had.has(plain(id)))return true;
   if(!old())return false;
   if(['tadpole','quay'].includes(id)&&LOOT.made.has('tadpole'))return true;
   const n=MAIN.filter(opened).length+(G.tree==1&&found()?1:0);
@@ -81,12 +116,13 @@ const count=l=>finds(l).filter(q=>q.got).length;
 const all=l=>finds(l).every(q=>q.got);
 const opened=l=>LOOT.made.has('pack-'+l);
 const MAIN=Object.keys(PACKS).filter(l=>!PACKS[l].side);
-// with the survival rules only the sun makes power at first. The turbine comes with the first pack (Tyler, Dec 29 2026), and so does the power pylon (Dec 30)
-const packOf=id=>G.craft&&(id=='turbine'||id=='pylon')?'galleon':G.tree==1&&!FIRST.includes(id)?undefined:Object.keys(PACKS).find(l=>PACKS[l].opens.includes(id))||
-  (FUN(id)?'wreck':undefined); // something new for the fun rooms that nobody gave a place yet
+const packOf=id=>OLDER[id]?packOf(OLDER[id]):G.craft&&CRAFTED[id]||moreOf(id)||(G.tree==1&&!FIRST.includes(id)?undefined:Object.keys(PACKS).find(l=>PACKS[l].opens.includes(id))||
+  (FUN(id)?'wreck':undefined)); // something new for the fun rooms that nobody gave a place yet
 const ready=()=>tree()?Object.keys(PACKS).find(l=>all(l)&&!opened(l)):undefined;
 const bench=()=>GEAR.benchAt();
+const OLDER={station:'stop',dock:'quay'}; // the same two in the view from above, as they were before you could walk in
 function no(id){
+  id=OLDER[id]||id;
   if(!tree()||G.dev)return GEAR.no(id);
   const l=packOf(id);
   if(l?opened(l)||kept(id):!LATER.includes(id))return GEAR.no(id);
@@ -217,7 +253,7 @@ box.setAttribute('role','dialog');
 box.setAttribute('aria-label','Ancient tech');
 document.body.append(box);
 // what the workshop can make once a pack is open goes in front, only with the survival rules (gear.js, waits)
-const GEARED={galleon:'current turbines, which make power day and night, power pylons for far cables, a holder for a second pony tank, ',wreck:'a thick wetsuit for icy water, '};
+const GEARED={galleon:'power pylons for far cables, a holder for a second pony tank, ',wreck:'current turbines, which make power day and night, a thick wetsuit for icy water, '};
 const wordsOf=l=>(G.craft&&GEARED[l]||'')+PACKS[l].words;
 let L=[]; // the packs that just opened
 function draw(){
@@ -259,6 +295,6 @@ function choose(){
   toggle(true);
   return true
 }
-return{HUSH,tick,PACKS,HANDIN,LATER,no,packOf,low,floors,tree,toggle,count,all,finds,many,sign:()=>target()?signOf(target()):'',ready,dress,
+return{HUSH,tick,load,dump,settle,given,MORE,CRAFTED,PACKS,HANDIN,LATER,no,packOf,low,floors,tree,toggle,count,all,finds,many,sign:()=>target()?signOf(target()):'',ready,dress,
   target,signal,next,seek,goal,marks,taken,list,opened,choose,get open(){return!box.hidden}}
 })();

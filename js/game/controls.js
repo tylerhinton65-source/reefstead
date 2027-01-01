@@ -539,6 +539,13 @@ function drawTray(){
     i.alt='';
     s.textContent=open(k)?d.name:`${d.need} residents`;
     b.append(i,s);
+    // this list is for the view from above, and it has to say what is locked as well (Tyler, Jan 1 2027)
+    if(G.story&&TECH.no(k)){
+      LOCKS.mark(b,k);
+      b.setAttribute('aria-label',d.name+', locked');
+      b.onclick=()=>say(TECH.no(k));
+      return b
+    }
     if(G.story&&open(k)&&COST[k]){
       const c=document.createElement('div');
       c.className='cost';
