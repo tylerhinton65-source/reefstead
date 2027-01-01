@@ -2096,11 +2096,23 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   // the mask button and the view from above are for dev mode only, and the build list keeps its shape when you go there and back
   await run('mask button',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),b=document.getElementById('bDive'),v=()=>{const m=menuUp,M=document.getElementById('menu'),h=M.hidden;menuUp=false;M.hidden=true;document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyV',bubbles:true}));menuUp=m;M.hidden=h},was=G.dev,tray=document.getElementById('tray');
     F.load({v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[],told:1});document.body.classList.remove('menu');F.setDev(false);F.podOut();diveUI();go(.2);want(b.hidden&&bNight.hidden,'a button shows');v();want(D.on,'V goes up');
-    F.setDev(true);diveUI();want(!b.hidden&&!bNight.hidden,'no buttons in dev mode');TOOLBAR.list(true);CATALOG.home();v();want(!D.on&&!tray.classList.contains('front'),'from above, the list is squeezed: '+[D.on,tray.className]);
+    F.setDev(true);diveUI();want(!b.hidden&&!bNight.hidden,'no buttons in dev mode');v();want(D.on,'V goes up in dev mode');TOOLBAR.list(true);CATALOG.home();b.click();want(!D.on&&!tray.classList.contains('front'),'from above, the list is squeezed: '+[D.on,tray.className]);
     const L=[...tray.children].filter(e=>e.offsetHeight);want(!L.length||L.every(e=>e.scrollHeight<=e.clientHeight+4),'pieces stick out of their cards');
     document.getElementById('mDev').click();want(D.on&&b.hidden&&!G.dev,'dev mode off leaves you up there');F.setDev(was);diveUI();return{n:L.length,fail:wrong.join('; ')}`);
   // the first page of the build list has two titles, and the button on the left says where it goes
   await run('build titles',line+`const on=D.menu;TOOLBAR.list(true);CATALOG.home();const heads=[...document.querySelectorAll('#tray h3')].map(e=>e.textContent),b=document.querySelector('#tabs .back'),a=b.textContent;CATALOG.go('home');const c=b.textContent;b.click();want(heads.join()=='Base,Furniture and placeables'||heads.join()=='Base','titles: '+heads);want(a=='Close'&&c=='Back'&&CATALOG.front,'the button: '+[a,c]);TOOLBAR.list(false);return{fail:wrong.join('; ')}`);
+  // Tyler's notes of Jan 1 2027: the depth near the surface, no count of drinks, the kWh that stay, and a list that opens on its first page
+  await run('depth and battery',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),ft=m=>parseInt(depthText(62-m));let a=-1;
+    for(let m=0;m<70;m+=.2){const q=ft(m);if(q<a)wrong.push('less deep at '+m);a=q}
+    want(!ft(-.8)&&!ft(.4)&&ft(9.1)<17&&Math.abs(ft(40)-131)<2,'depths: '+[-.8,.4,9.1,40].map(ft));
+    F.load({v:1,story:1,cr:1,tree:3,ox:1,time:.35,best:0,b:[['pod',0,0,.7,0],['solar',-30,8,0,0],['tide',-30,22,0,0]],l:[],told:1,kit:1,domes:1,base:{m:[['domeM',-3,2,0,H(-13,12)+.8,0,{}]],f:[],it:[['battery',-30,H(-30,13),13,0,1,0,1,900]],food:30},gr:{m:['builder']}});
+    F.podOut();go(.3);const m=F.base.m[0];D.p.set(m.i*5+2,m.y0+1.62,m.k*5+2);D.dry=true;D.feet=m.y0;go(1.5);
+    const k=document.querySelector('#pwr .b small'),t=document.querySelector('#pwr h3 small'),p=document.getElementById('pack'),was=p.className;
+    for(let i=0;i<6;i++){for(let j=1;j<6;j++)p.classList.toggle('s'+j,j<=i);want(k.offsetWidth>20&&k.textContent.includes('kWh'),'no kWh at step '+i+': '+k.textContent)}p.className=was;
+    want(!/[0-9]|drink/.test(t.textContent),'under the name: '+t.textContent);
+    const w=GUIDE.wants,f=GUIDE.shelf;try{GUIDE.wants=q=>q=='mine';GUIDE.shelf=()=>'power'}catch(e){}
+    TOOLBAR.use('build');TOOLBAR.list(true,true);want(CATALOG.front,'the list opens on what glows');TOOLBAR.list(false);GUIDE.wants=w;GUIDE.shelf=f;
+    return{kWh:k.textContent,line:t.textContent,fail:wrong.join('; ')}`);
   await run('slot one',`const v={v:1,story:1,time:.3,best:0,b:[['pod',0,0,.7,0]],l:[],told:1},shut=[],is=(q,w,k)=>{F.load({...v,inv:q});const s=INV.slots.join();if(s!=w)shut.push(k+': '+s)},N=null;
     is({q:['multi','build','flask','none',N,N,N,N],k:['multi','build','flask','none']},'none,multi,build,bottle,,,,','an older save');is({q:['multi','build',N,'tin',N,N,N,N],k:['multi','build','tin']},'none,multi,build,,,,,','before empty hands');
     is({q:['build','multi',N,'none',N,N,N,N],k:['multi','build','none']},'build,multi,,none,,,,','moved by the player');is({a:1,q:['multi','build',N,'none',N,N,N,N],k:['multi','build','none']},'multi,build,,none,,,,','moved after that');return{fail:shut.join(', ')}`);

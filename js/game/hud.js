@@ -178,7 +178,7 @@ function hudDraw(dt,t){
   x.lineTo(w/2,5);
   x.fill();
   x.font='700 17px Saira,sans-serif';
-  x.fillText(D.boat?'Sea level':toFeet(Math.max(1,62-p.y),1)+' deep',w/2,h-4);
+  x.fillText(D.boat?'Sea level':depthText(p.y)+' deep',w/2,h-4);
   x.shadowBlur=0;
   const c=$('cut'),bz=beam.m.visible&&G.tgt;
   c.style.opacity=bz?1:0;
