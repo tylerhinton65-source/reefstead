@@ -13,6 +13,7 @@ Object.assign(COST,{
   // the domes a new game builds with (js/domes.js)
   domeS:[6,5,1],
   domeM:[9,8,1],
+  domeC:[9,8,1],
   domeL:[21,20,3],
   domeF:[9,12,2],
   hatch:[3,2,0],
@@ -80,7 +81,7 @@ Object.assign(COST,{
 const TABS={
   city:['City'],
   tools:['Tools','multi','workbench'],
-  rooms:['Rooms','domeS','domeM','domeL','roomS','roomM','roomL','depotS','depot','found'],
+  rooms:['Rooms','domeS','domeM','domeC','domeL','roomS','roomM','roomL','depotS','depot','found'],
   join:['Corridors, doors and stairs','hall','turn','ramp','bridge','hatch','stairs','ladder','lift'],
   walls:['Walls and windows','pano','win','solid'],
   tall:['Towers and dome','round','long','wide','oval','twist','spire','grand','lift'],
@@ -142,7 +143,7 @@ const joined=m=>cellsOf(m).flatMap(([i,k])=>[
 const DOME=t=>PIECES[t]?.dome; // farm domes: what is known about their glass, or nothing
 const plain=t=>DOME(t)||SKYP(t)?'pano':'win'; // a wall with nothing saved for it: rooms from before Dec 26 2026 had windows all round
 const HALL=t=>t=='hall'||t=='turn'||t=='bridge';
-const first=t=>t=='domeL'||t=='domeS'?'solid':DOME(t)||SKYP(t)?'pano':HALL(t)||RAMP(t)?'win':'solid'; // what a new one starts with: solid walls, easy to put things against
+const first=t=>t=='domeL'||t=='domeS'||t=='domeC'?'solid':DOME(t)||SKYP(t)?'pano':HALL(t)||RAMP(t)?'win':'solid'; // what a new one starts with: solid walls, easy to put things against
 // `todo` marks squares that are taken but have no floor: the upper storey of a station (MONO.fill)
 const at3=(i,k,l,y0)=>{const m=cm.get(key(i,k,l));return m&&!m.todo&&(y0==null||Math.abs(m.y0-y0)<.05)?m:null};
 const edge=(m,i,k,d)=>{
@@ -1592,7 +1593,7 @@ function partModel(t){
         cells:L.map(([i,k])=>({
           x:i-(w-1)/2,
           z:k-(d-1)/2,
-          e:[0,1,2,3].map(q=>t=='hall'||t=='bridge'?(q%2?'win':'door'):t=='turn'?(q<2?'door':'win'):RAMP(t)?'door':L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':q==0&&i==0?'hatch':first(t)),
+          e:[0,1,2,3].map(q=>t=='hall'||t=='bridge'?(q%2?'win':'door'):t=='turn'?(q<2?'door':'win'):RAMP(t)?'door':L.some(c=>c[0]==i+DX[q]&&c[1]==k+DZ[q])?'open':q==0&&i==(SKYP(t)?.soft&&PIECES[t].w>2?1:0)?'hatch':first(t)),
           hu:0,
           hd:0,
           top:false,

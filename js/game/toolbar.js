@@ -72,16 +72,16 @@ function list(v=!D.menu,first){ // first: from the page with all the shelves
   CATALOG.place();
   if(!v)lock()
 }
-/* You gather with the builder out: the multitool comes by itself, and a moment after the last cut the builder is back (Tyler, Dec 28 2026).
-   Picking anything yourself in between counts instead */
-let lent=0;
+/* You gather with bare hands or the seed pouch out: the multitool comes by itself. Not with the builder out: there you can't gather at all
+   (Tyler, Dec 31 2026: "Dont let me mine while i have the builder open"), and `swap` says what to press */
 function lend(){
-  if(held=='build'){use('multi');lent=1.4}
-  else if(held=='none'||held=='seeds')use('multi');
-  else if(lent)lent=1.4
+  if(held=='none'||held=='seeds')use('multi')
 }
+const swap=name=>{
+  const n=INV.at('multi');
+  return coarse||n<0?`${name}. Take out your multitool to gather it`:`${name}. Press ${n+1} for your multitool`
+};
 function use(id){
-  lent=0;
   if(id!='build'&&(bp||hold))cancel();
   held=id;
   if(id!='build'&&D.menu){D.menu=false;diveUI();lock()}
@@ -212,7 +212,6 @@ function step(dt){
   FIX.step(dt);
   if(held=='scoot'&&G.story&&!hasScooter()||held=='seeds'&&!SEEDS.on&&!G.dev)use('multi');
   SEEDS.step(dt);
-  if(lent&&!G.fire&&!G.grab&&!G.pulse&&!keys.KeyE&&(lent-=dt)<=0)use('build');
   rig.visible=out();
   draw();
   zap-=dt;
@@ -249,7 +248,7 @@ function goal(w){
   if(G.dev||Math.min(NEEDS.S.food,NEEDS.S.water)<low)return null;
   if(!base.m.length){
     const t=ROUND.first();
-    if(!short(t))return[up(how(t=='domeM'?'a Dome':'a Small room')),100];
+    if(!short(t))return[up(how(G.domes?'a Dome':'a Small room')),100];
     return G.kit?w(t):[SHIP.b?'Open the supply crate, up on deck at the back':'Open the supply crate in your pod, on the bench beside the hatch',0]
   }
   if(FIX.sealed().length)return['Your room needs a door. '+FIX.HOWDOOR(),100];
@@ -259,5 +258,5 @@ function goal(w){
   }
   return null
 }
-return{builderKey,key,click,back,leave,use,lend,list,made,step,goal,crate,out,pick,get held(){return held},reset(){held='multi';lent=0;used=false}}
+return{builderKey,key,click,back,leave,use,lend,swap,list,made,step,goal,crate,out,pick,get held(){return held},reset(){held='multi';used=false}}
 })();

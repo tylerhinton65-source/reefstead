@@ -105,7 +105,7 @@ const craftTip=id=>{
 };
 const benchTip=()=>D.boat?D.deck?'At the workshop, beside the cabin door':'At the workshop, up on deck':
   GEAR.inBase()?'At your workbench':SHIP.b?'At the workshop on your boat':'At the workbench in your pod';
-const ROOMS1=()=>G.domes?[...new Set([ROUND.first(),'domeM','domeS','domeL'])]:['roomS','roomM','roomL'];
+const ROOMS1=()=>G.domes?['domeC','domeL']:['roomS','roomM','roomL'];
 const room1=()=>base.it.reduce((n,q)=>n+(ITEMS[q.t].grow&&!ITEMS[q.t].tree?ITEMS[q.t].grow.length:0),0); // places for plants
 const lived=()=>base.m.filter(m=>!HALL(m.t)&&!RAMP(m.t)&&m.t!='found'); // domes and rooms, not what joins them
 const joined=()=>base.m.some(m=>HALL(m.t));

@@ -395,6 +395,29 @@ const LEAVES=`
           transformed.y+=lf*(sin(uT*1.35+lw)*.14+sin(uT*2.6+lw*1.7)*.05);
           transformed+=objectNormal*lf*sin(uT*1.9+lw*1.3+(uv.x-.5)*1.6)*.07;
         }`;
+/* The plates of a turtle's shell, painted for every dot, so they are sharp from any distance: golden flames that fan out from the back
+   of each plate, faint growth rings, and a pale seam between two plates. The plates lie where turtle() in creatures.js shapes them.
+   Only the effect for animals with a shell gets this */
+const CARAPACE=`{
+    float r=pow(vU.y,.85),b=9.,b2=9.,id=0.,e;vec2 s=vec2(0.),k;
+    for(int i=0;i<13;i++){
+      float n=float(i);
+      vec2 q=i<5?vec2(0.,.74-.366*n):i<9?vec2(-.45,.52-.357*(n-5.)):vec2(.45,.52-.357*(n-9.));
+      float d=length((vO.xz-q)*vec2(i<5?1.12:1.,.92));
+      if(d<b){b2=b;b=d;s=q;id=n;}else b2=min(b2,d);
+    }
+    if(r>.865){float q=vU.x*26.,f=fract(q);e=min(min(f,1.-f)*.24,(r-.865)*.9);k=vec2((f-.5)*.25,r-.86);id=40.+floor(q);}
+    else{e=min((b2-b)*.5,(.865-r)*.8);k=vO.xz-s+vec2(0.,.27);}
+    float px=dotO.x+dotO.z,soft=.05+px*9.,an=atan(k.x,k.y),d=length(k);
+    float fl=vn(vec2(an*5.5+id*7.3,d*2.6+id*3.1))+.22*(vn(vec2(an*19.+id,d*9.))-.5),st=vn(vec2(an*26.+id*5.,d*4.));
+    c=mix(vec3(.045,.018,.006),vec3(.2,.082,.018),vn(vec2(an*9.+id*2.,d*5.)));
+    c=mix(c,vec3(.62,.3,.055),smoothstep(.53-soft,.53+soft,fl));
+    c=mix(c,vec3(.03,.012,.005),smoothstep(.66-soft,.66+soft,st)*.75);
+    c*=1.-.16*smoothstep(.35,.9,sin(e*210.))*(1.-smoothstep(.006,.02,px))*smoothstep(.16,.05,e);
+    c*=1.-.5*smoothstep(.03,.008,e);
+    c=mix(c,vec3(.72,.55,.25),(1.-smoothstep(.0075-px*.5,.0075+px*.5+.0008,e))*.9);
+    c=mix(c,vec3(.7,.5,.2),smoothstep(.965,.985,r)*.8);
+  }`;
 function wet(m,o={}){
   const kinds=kindsOf(m,o),list=KINDS[kinds];
   m.userData.kinds=kinds;
@@ -502,6 +525,7 @@ function wet(m,o={}){
       #endif`);
     // leave out what this thing never shows
     let f=s.fragmentShader.replace(/\bkd\((\d+)\.\)/g,(t,k)=>list.includes(+k)?t:'false');
+    if(kinds=='shelled')f=f.replace('c*=.78+.4*g;',CARAPACE+'c*=.86+.26*g;');
     if(!list.some(k=>ROOMY.includes(k)))f=f.replaceAll('shell()&&','false&&');
     if(!list.some(k=>BUMPY.includes(k)))f=f.replace('if(vMk.y>6.5&&vMk.y<28.5)','if(false)');
     s.fragmentShader=f

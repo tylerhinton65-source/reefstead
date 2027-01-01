@@ -75,8 +75,10 @@ function fin(k,L,lead,trail,th,col,kind,n=22,m=10,side=1,root=0){
 const K=c=>new T.Color(c),mixc=(a,b,t)=>K(a).lerp(K(b),t);
 
 /* ---------- sea turtle, shell 2 long ---------- */
+// The plates are shaped here. Their pattern is painted dot by dot, so it stays sharp up close (CARAPACE in game/graphics.js)
 function turtle(hi){const parts={},N=hi?120:64,M=hi?44:24;
-  const W=z=>.8*(1-.34*Math.pow((1-z)/2,2.1))*(1-.05*Math.pow(Math.max(0,z),4)),V=[];for(const z of[.74,.38,0,-.38,-.72])V.push([0,z,1]);for(const s of[-1,1])for(const z of[.52,.17,-.2,-.55])V.push([s*.45,z,1]);
+  const W=z=>.8*(1-.34*Math.pow((1-z)/2,2.1))*(1-.05*Math.pow(Math.max(0,z),4)),V=[];for(let i=0;i<5;i++)V.push([0,.74-.366*i,1]);for(const s of[-1,1])for(let i=0;i<4;i++)V.push([s*.45,.52-.357*i,1]); // CARAPACE in graphics.js paints the same plates
+ 
   const near=(x,z,r,a)=>{if(r>.865){const q=a/TAU*26,i=Math.floor(q),f=q-i,e=Math.min(f,1-f)*.24;return{id:40+i,edge:Math.min(e,(r-.865)*.9),dx:f-.5,dz:r-.93,m:1}}let b=9,c=9,I=0;V.forEach((v,i)=>{const d=Math.hypot((x-v[0])*(v[0]?1:1.12),(z-v[1])*.92);if(d<b){c=b;b=d;I=i}else if(d<c)c=d});return{id:I,edge:Math.min((c-b)*.5,(.865-r)*.8),dx:x-V[I][0],dz:z-V[I][1]+.1,m:0}};
   const dome=(r)=>.44*Math.pow(Math.max(0,1-Math.pow(r,2.3)),.72);
   {const k=parts.body=new Kit,info=(u,v)=>{const a=u*TAU,r=Math.pow(v,.85),z0=C(a),x=S(a)*W(z0)*r,z=z0*r;return{a,r,x,z,q:near(x,z,r,a)}};
@@ -199,48 +201,101 @@ function torso(A,shape){
 }
 // how near (y, z) is to the line from a to b: 1 on it, 0 beyond w. Points are [y, z]
 const streak=(y,z,a,b,w)=>{const dy=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((y-a[0])*dy+(z-a[1])*dz)/(dy*dy+dz*dz)));return sst(w,w*.25,Math.hypot(y-a[0]-dy*t,z-a[1]-dz*t))};
-/* ---------- bottlenose dolphin, 3 long ---------- */
+// a line through points [z, y]
+const curve=P=>z=>{
+  if(z<=P[0][0])return P[0][1];
+  for(let i=1;i<P.length;i++)if(z<=P[i][0])return mix(P[i-1][1],P[i][1],sst(P[i-1][0],P[i][0],z));
+  return P[P.length-1][1]
+};
+// an egg round (y, z), turned by a
+const egg=(y,z,y0,z0,h,l,a)=>{
+  const c=C(a),s=S(a),dz=z-z0,dy=y-y0,p=(dz*c+dy*s)/l,q=(dy*c-dz*s)/h;
+  return(1-Math.hypot(p,q*(1+.25*p)))*h
+};
+// a brush stroke that bends from a by b to c, points [y, z], w wide at the start, halfway and at the end, with round ends
+const stroke=(a,b,c,w)=>{
+  const P=Array.from({length:17},(_,i)=>{
+    const t=i/16,q=1-t,at=n=>q*q*a[n]+2*q*t*b[n]+t*t*c[n];
+    return[at(0),at(1),q*q*w[0]+2*q*t*w[1]+t*t*w[2]]
+  }),most=Math.max(...w)+.1,z0=Math.min(a[1],c[1])-most,z1=Math.max(a[1],c[1])+most;
+  return(y,z)=>{
+    if(z<z0||z>z1)return-.1; // far from it
+    let d=-.1;
+    for(let i=1;i<P.length;i++){
+      const[A,B]=[P[i-1],P[i]],dy=B[0]-A[0],dz=B[1]-A[1],t=Math.max(0,Math.min(1,((y-A[0])*dy+(z-A[1])*dz)/(dy*dy+dz*dz)));
+      d=Math.max(d,mix(A[2],B[2],t)-Math.hypot(y-A[0]-dy*t,z-A[1]-dz*t))
+    }
+    return d
+  }
+};
+// two shapes in one, with the corner between them r wide filled in
+const melt=(a,b,r)=>{
+  const h=Math.max(0,r-Math.abs(a-b))/r;
+  return Math.max(a,b)+h*h*r/4
+};
+/* ---------- bottlenose dolphin, 3 long ----------
+   A dark cape over the back that dips under the fin, with a pale sweep drawn into it from behind the eye, gray sides, a white belly,
+   and a dark stripe from the eye to the flipper. Each has a crisp edge, sliced with `cut` like the killer whales'. */
 function dolphin(hi){
-  const k=new Kit,lip=z=>-.088+.05*sst(1.24,1.07,z);
-  const B=torso([[-1.5,.02,.002,.002],[-1.42,.02,.03,.05],[-1.2,.02,.052,.12],[-.8,.015,.125,.2],[-.3,0,.245,.285],[.2,0,.312,.325],[.62,0,.288,.297],[.9,0,.237,.252],[1.07,.004,.195,.222],[1.18,-.008,.148,.17],[1.26,-.045,.095,.103],[1.36,-.075,.07,.059],[1.47,-.084,.056,.046],[1.54,-.087,.035,.031],[1.57,-.087,.002,.002]],(s,c,z,y,w,h)=>{
-    const Y=y+c*h,d=Y-lip(z),j=sst(1.05,1.12,z)*sst(1.575,1.545,z),r=1-.075*j*Math.exp(-d*d*9000);
-    // a ridge along the tail, above and below, and a crease where the beak meets the forehead
-    const thin=1-.35*sst(-.7,-1.2,z)*Math.pow(Math.abs(c),3),crease=1-.07*Math.exp(-Math.pow((z-1.245)/.02,2))*sst(-.2,.5,c);
-    return[s*w*r*thin*crease,y+c*h*r*crease]
+  const k=new Kit;
+  // the mouth: nearly straight along the beak, and turned up at its corner in the smile
+  const lip=curve([[1,-.03],[1.1,-.046],[1.2,-.078],[1.28,-.09],[1.42,-.092],[1.56,-.086]]);
+  const B=torso([[-1.5,.02,.002,.002],[-1.43,.02,.03,.05],[-1.24,.02,.05,.115],[-1,.02,.088,.155],[-.7,.015,.15,.215],[-.3,.002,.252,.29],[.1,0,.315,.332],[.45,-.002,.318,.326],[.72,-.002,.285,.298],[.9,0,.25,.268],[1.03,.005,.215,.24],[1.13,.008,.177,.208],[1.2,-.002,.143,.17],[1.25,-.026,.113,.128],[1.29,-.056,.096,.097],[1.36,-.077,.084,.075],[1.44,-.085,.074,.064],[1.505,-.09,.06,.051],[1.55,-.09,.035,.031],[1.565,-.09,.002,.002]],(s,c,z,y,w,h)=>{
+    const Y=y+c*h,d=Y-lip(z),j=sst(1.17,1.26,z)*sst(1.562,1.54,z),r=1-.07*j*Math.exp(-d*d*14000);
+    // a ridge along the tail, above and below, a crease where the beak meets the forehead, and cheeks behind the smile
+    const thin=1-.35*sst(-.7,-1.2,z)*Math.pow(Math.abs(c),3),crease=1-.1*Math.exp(-Math.pow((z-1.283)/.02,2))*sst(-.35,.4,c);
+    const cheek=1+.05*Math.exp(-Math.pow((z-1.02)/.09,2)-Math.pow((Y+.05)/.06,2));
+    return[s*w*r*thin*crease*cheek,y+c*h*r*crease]
   });
-  const CAPE=K('#33495a'),SIDE=K('#718d9c'),LIGHT=K('#a9bfc8'),BELLY=K('#f4f1ec'),PINK=K('#f0d6cf'),INK=K('#1c2a34');
-  sheet(k,hi?64:26,hi?84:34,(u,v)=>B.skin(u*TAU,v),(u,v,x,y,z)=>{
-    const m=nz(z*3+40,y*7+x*3+9),f=nz(z*14+5,y*16+x*8+30),h=y+.035*(m-.5)+.012*(f-.5);
-    const c=SIDE.clone().lerp(LIGHT,sst(.06,-.07,h)*.75);
-    c.lerp(CAPE,sst(.09+.05*S(z*1.5+.5),.21+.03*S(z*2),h));                                    // the dark cape over the back
-    c.lerp(LIGHT,streak(y,z,[.03,.95],[.2,.1],.075)*.55+streak(y,z,[.2,.1],[.13,-.5],.06)*.35); // a pale sweep up behind the eye
-    c.lerp(BELLY,sst(-.085,-.165,h+.09*sst(-.4,-1.2,z)-.05*sst(1.05,1.25,z)));
-    c.lerp(PINK,sst(-.2,-.32,y)*sst(-.8,0,z)*.55);
-    c.lerp(CAPE,(streak(y,z,[-.02,1.05],[-.16,.68],.03)*.8+streak(y,z,[0,1.1],[-.03,1.25],.022)*.7)*sst(.02,.08,Math.abs(x))); // eye to flipper, eye to beak
-    c.lerp(CAPE,sst(-.062,-.04,y)*sst(1.25,1.33,z)*.65);
-    c.lerp(LIGHT,sst(.9,.94,nz(z*3.2+9,y*42+x*20+3))*.3*sst(-.1,.05,h));                        // thin old scratches
-    const d=y-lip(z);
-    return c.lerp(INK,sst(1.05,1.1,z)*Math.exp(-d*d*16000)*.9)
+  const CAPE=K('#26394a'),SLATE=K('#3a5265'),SIDE=K('#7895a5'),MIST=K('#9fb7c1'),BLAZE=K('#b9ccd2'),BELLY=K('#fbf8f2'),PINK=K('#f1cfc6'),INK=K('#15202a');
+  const wob=(y,z)=>.014*(nz(z*4+40,y*5+9)-.5)+.006*(nz(z*13+5,y*13+30)-.5);
+  const low=curve([[-1.5,.02],[-1.2,.05],[-.85,.14],[-.45,.15],[-.1,.075],[.2,.125],[.6,.16],[.95,.13],[1.1,.105],[1.24,.05],[1.29,-.005],[1.4,-.045],[1.56,-.06]]);
+  const belly=curve([[-1.5,-.3],[-1.05,-.13],[-.7,-.13],[-.3,-.15],[.1,-.165],[.5,-.14],[.8,-.115],[1,-.097],[1.1,-.085],[1.2,-.088],[1.56,-.095]]);
+  const sweep=stroke([.03,.95],[.07,.45],[.25,-.04],[.001,.075,hi?.014:.04]);
+  const cape=(x,y,z)=>Math.min(y-low(z)+wob(y,z),-sweep(y,z));
+  const blaze=(x,y,z)=>sweep(y,z)+wob(y,z)*.5;
+  const white=(x,y,z)=>Math.min(belly(z),lip(z)-.006)-y+wob(y,z)*sst(1.2,.9,z);
+  const toFin=stroke([-.02,1.05],[-.05,.9],[-.15,.68],[.012,.017,.03]);
+  const mask=(x,y,z)=>Math.abs(x)<.02?-.1:toFin(y,z);
+  sheet(k,hi?92:40,hi?160:62,(u,v)=>B.skin(u*TAU,v),(u,v,x,y,z)=>{
+    const m=nz(z*3+40,y*7+x*3+9),f=nz(z*16+5,y*18+x*8+30),h=y+.03*(m-.5);
+    if(mask(x,y,z)>0)return CAPE.clone().lerp(SLATE,.35*f);
+    if(white(x,y,z)>0)return BELLY.clone().lerp(PINK,(sst(-.17,-.3,y)*sst(-.9,0,z)*.5+sst(1.3,1.5,z)*.25)*(.6+.8*m)).lerp(MIST,.1*f);
+    if(blaze(x,y,z)>0)return MIST.clone().lerp(BLAZE,.3*sst(-.05,.35,z)*sst(.95,.6,z)+.15*f);
+    if(cape(x,y,z)>0)return SLATE.clone().lerp(CAPE,sst(.1,.27,h)*.85+.2*(f-.5));
+    return SIDE.clone().lerp(MIST,sst(.1,-.13,h)*.9).lerp(BELLY,.12*(f-.3)*sst(0,-.15,y))
   },24);
+  for(const f of[white,cape,blaze,mask])cut(k,0,f);
+  const edge=(u,v)=>SLATE.clone().lerp(CAPE,.35+.5*sst(.1,.9,v)+.3*(nz(v*9+3,u*7)-.5));
   for(const s of[-1,1]){
-    const[ex,ey,ez]=B.on(B.aOf(-.004,1.085,s),1.085);
-    k.sp(.044,ex-s*.022,ey,ez,'#2c3f4d',0,.7,.72,1.15,hi?16:10);
-    k.sp(.027,ex-s*.001,ey-.001,ez+.003,'#070b0e',0,.8,.92,1.1,hi?16:10);
-    k.sp(.0075,ex+s*.019,ey+.01,ez+.013,'#ffffff',.7,1,1,1,8);
-    const o=k.o,tone=(u,v)=>{const up=S(u*TAU);return CAPE.clone().lerp(SIDE,.55*sst(.45,0,v)+.25*nz(v*9,u*6)).lerp(LIGHT,sst(.1,-.5,up)*.35)};
-    k.o=o.clone().multiply(k.m(s*.2,-.17,.57,0,s*.5,s*-.55));
-    fin(k,.56,t=>.15-.06*t-.23*t*t,t=>-.13+.03*S(t*PI)-.18*t*t,.038,tone,24,hi?18:9,hi?8:5,s,.3);
+    // the line of the mouth
+    k.pipe([1.1,1.14,1.18,1.22,1.26,1.3,1.38,1.46,1.52,1.55,1.566].map(z=>{
+      if(z>1.56)return[0,-.088,z];
+      const q=B.on(B.aOf(lip(z),z,s),z);
+      return[q[0]+s*.0015,q[1],z]
+    }),.0046,'#15202a');
+    // the eye sits at the end of the stripe, with lids over and under it
+    const[ex,ey,ez]=B.on(B.aOf(-.004,1.07,s),1.07);
+    k.sp(.04,ex-s*.0225,ey,ez+.006,'#26394a',0,.7,.8,1.2,hi?20:10);
+    k.sp(.0245,ex-s*.0035,ey-.001,ez+.006,'#3b2618',0,.48,.95,1.12,hi?18:8);
+    k.sp(.0175,ex+s*.0015,ey-.001,ez+.0065,'#05080a',0,.5,.95,1.1,hi?16:8);
+    k.sp(.0052,ex+s*.008,ey+.008,ez+.012,'#ffffff',.8,1,1,1,8);
+    const o=k.o;
+    // flippers: bent back, pointed, pale underneath
+    k.o=o.clone().multiply(k.m(s*.215,-.165,.6,0,s*.45,s*-.55));
+    fin(k,.55,t=>.145+.035*S(t*PI*.8)-.4*Math.pow(t,1.9),t=>-.135+.05*S(t*PI)-.175*t*t,.042,(u,v)=>edge(u,v).lerp(MIST,sst(.05,-.5,S(u*TAU))*.5),24,hi?28:9,hi?10:5,s,.3);
+    // flukes: swept back to points, with a notch in the middle
     k.o=o.clone().multiply(k.m(0,.02,-1.36));
-    fin(k,.5,t=>.2-.38*Math.pow(t,1.2),t=>-.13-.16*S(Math.min(1,t*1.6)*PI/2)-.2*t*t,.04,tone,24,hi?18:9,hi?8:5,s,.12);
+    fin(k,.5,t=>.19-.06*t-.5*Math.pow(t,1.8),t=>-.1-.15*S(Math.min(1,t*2.6)*PI/2)+.035*S(t*PI)-.16*t*t,.042,(u,v)=>edge(u,v).lerp(MIST,sst(0,-.6,S(u*TAU))*.35),24,hi?28:9,hi?10:5,s,.12);
     k.o=o
   }
   const o=k.o,q=t=>Math.pow(1-t,.75);
-  k.o=o.clone().multiply(k.m(0,.29,-.02,0,0,PI/2));
-  fin(k,.36,t=>.25*q(t)-.36*t*t,t=>-.23*q(t)-.36*t*t-.02*S(t*PI),.04,(u,v)=>CAPE.clone().lerp(SIDE,.3*nz(v*8,u*5)),24,hi?18:9,hi?8:5,1,.2);
+  k.o=o.clone().multiply(k.m(0,.295,-.02,0,0,PI/2));
+  fin(k,.36,t=>.26*q(t)-.38*t*t,t=>-.23*q(t)-.4*t*t+.03*S(t*PI),.042,(u,v)=>edge(u,v*.8),24,hi?26:9,hi?10:5,1,.2);
   k.o=o;
   const[bx,by,bz]=B.on(0,.93);
-  k.sp(.026,bx,by-.006,bz,'#16222b',0,1.15,.35,.7,12);
-  k.sp(.022,bx,by-.002,bz+.013,'#4d6574',0,1.2,.4,.55,10);
+  k.sp(.026,bx,by-.006,bz,'#10181f',0,1.15,.35,.7,12);
+  k.sp(.022,bx,by-.002,bz+.013,'#3a5265',0,1.2,.4,.55,10);
   return k
 }
 /* ---------- sharks, built 3.4 long ---------- kind: 'hammer' a scalloped hammerhead, 'reef' a blacktip reef shark, 'bull' a stocky, grumpy one
@@ -253,23 +308,28 @@ function shark(kind,hi){
     const keel=1+.25*sst(-.95,-1.15,z)*Math.pow(Math.abs(s),6);
     return[s*w*keel,y+c*h*(c<0?1-.16*sst(.3,1.1,z):1)]
   });
-  const TOP=K(G?'#3d444b':H?'#59626a':'#6f6a60'),SIDE=K(G?'#6c757b':H?'#8d979c':'#a39a86'),BELLY=K('#f5f3ec'),INK=K('#15181b');
+  const TOP=K(G?'#343b42':H?'#49525a':'#66604f'),SIDE=K(G?'#66707a':H?'#8f999e':'#a89c80'),BELLY=K('#f5f3ec'),INK=K('#15181b');
   const SCAR=K('#c3c8c6'),SCARS=[[[.16,.5],[.02,.28],.012],[[.13,.42],[-.01,.2],.01],[[.1,1.06],[.04,1.2],.009]]; // from another argument, long healed
   // the reef shark's white flash: the white of the belly climbs in a crisp line toward the tail and drops again in a round end
   const flash=H||G?null:(x,y,z)=>{
     const t=(.55-z)/1.36;
     return t<0||t>1?-.05:-.13+.225*Math.pow(t,.9)*Math.sqrt(Math.max(0,1-Math.pow(t,9)))-y
   };
+  // dark above and white below meet in a crisp, slightly wavy line, higher on the head and the tail
+  const line=curve(G?[[-1.3,.03],[-.9,-.02],[-.3,-.07],[.4,-.085],[.9,-.075],[1.6,-.045]]:[[-1.3,.05],[-.9,.02],[-.35,-.025],[.3,-.045],[.9,-.035],[1.35,0]]);
+  const shade=flash?(x,y,z)=>Math.max(flash(x,y,z),curve([[-1.3,.02],[-.8,-.06],[0,-.13],[.6,-.085],[1.1,-.04],[1.68,.004]])(z)-y)
+    :(x,y,z)=>line(z)+.03*(nz(z*3+60,y*3+x*2+12)-.5)+.012*(nz(z*11+8,y*9+44)-.5)-y;
   const skin=(u,v,x,y,z)=>{
     const m=nz(z*3.4+60,y*6+x*4+12),f=nz(z*18+8,y*20+x*14+44),h=y+.05*(m-.5)+.016*(f-.5),c=TOP.clone().lerp(SIDE,sst(.22,-.02,h));
     c.multiplyScalar(.92+.16*f);
-    c.lerp(BELLY,sst(-.03,-.085,h-(flash?-.03:.05)*sst(.5,-.6,z)));
-    if(G)for(const[a,b,w]of SCARS)if(x>0)c.lerp(SCAR,streak(y,z,a,b,w)*.6);
-    if(flash&&flash(x,y,z)>0)c.lerp(BELLY,.9);
-    return c
+    return shade(x,y,z)>0?BELLY.clone().lerp(SIDE,.07*f+.06*sst(-.1,0,y)):c
   };
-  sheet(k,hi?60:26,hi?78:32,(u,v)=>B.skin(u*TAU,v),skin,24);
-  if(flash)cut(k,0,flash);
+  sheet(k,hi?72:28,hi?104:36,(u,v)=>B.skin(u*TAU,v),skin,24);
+  cut(k,0,shade);
+  if(G)for(const[a,b,w]of SCARS)limb(k,[0,1,2,3,4,5,6].map(n=>{
+    const t=n/6,z=mix(a[1],b[1],t),[x,y]=B.on(B.aOf(mix(a[0],b[0],t),z,1),z);
+    return[x-w*.45,y,z,w*.62*Math.sqrt(Math.max(.02,S(t*PI)))]
+  }),6,3,()=>SCAR.clone().lerp(SIDE,.35));
   // the black tips of a reef shark end in a clean line that bows a little.
   const edge=t0=>(x,y,z,u,v)=>v-t0-.035-.03*C(u*TAU);
   const tip=(t0,ink)=>{
@@ -295,8 +355,13 @@ function shark(kind,hi){
     put(s*.08,-.14,-.42,s*.4,s*-.5,.2,t=>.1-.14*t,t=>-.1-.13*t,.02,tip(H?.98:.8,'under'),s,.35);
     // five gill slits
     for(let i=0;i<5;i++){
-      const z=.98-i*.062,p=[.085,.035,-.02,-.07].map((y,q)=>B.on(B.aOf(y-(i==0||i==4?.008:0),z-Math.abs(q-1.5)*.007,s),z-Math.abs(q-1.5)*.007));
-      k.pipe(p.map(([x,y,q])=>[x-s*.002,y,q]),.0055,'#2f3230')
+      // a slit that is widest in the middle, with a pale lip behind it
+      const z=.98-i*.062,p=[0,1,2,3,4,5,6].map(n=>{
+        const t=n/6,q=z+.02*(t-.5)*(t-.5)*4-.012;
+        return[...B.on(B.aOf(mix(i==0||i==4?.075:.09,-.07,t),q,s),q),Math.sqrt(Math.max(.02,S(t*PI)))]
+      });
+      limb(k,p.map(([x,y,q,w])=>[x-s*.0045,y,q,.0085*w]),hi?8:5,hi?3:1,()=>K('#16191b'));
+      if(hi)limb(k,p.map(([x,y,q,w])=>[x-s*.0045,y,q-.0085,.0075*w]),6,3,()=>SIDE.clone())
     }
     if(!H){
       const E0=G?1.33:1.36,[ex,ey,ez]=B.on(B.aOf(.036,E0,s),E0);
@@ -309,7 +374,12 @@ function shark(kind,hi){
   if(H){
     // the hammer: a wing across the front, scalloped along its edge, an eye at each end
     const lead=t=>1.6-.2*t*t+.02*C(t*PI*4)*(1-Math.pow(Math.abs(t),6))-.022*Math.exp(-t*t*260),back=t=>1.2+.06*Math.abs(t)-.05*Math.exp(-t*t*9);
-    sheet(k,hi?22:12,hi?56:26,(u,v)=>{const a=u*TAU,t=v*2-1,e=Math.pow(Math.max(0,1-Math.pow(Math.abs(t),10)),.5),l=lead(t),b=back(t),c=C(a);return[t*.56,.006+S(a)*(.056-.012*Math.abs(t))*e*(1-.25*c),(l+b)/2+c*(l-b)/2*e]},(u,v,x,y,z)=>{const c=skin(u,v,x,y>0?y+.06:y-.1,z);return c.multiplyScalar(1)},24);
+    const from=k.cur.i.length,low=(x,y)=>-.018+.02*(nz(x*9+3,7)-.5)-y;
+    sheet(k,hi?36:12,hi?72:26,(u,v)=>{const a=u*TAU,t=v*2-1,e=Math.pow(Math.max(0,1-Math.pow(Math.abs(t),10)),.5),l=lead(t),b=back(t),c=C(a);return[t*.56,.006+S(a)*(.056-.012*Math.abs(t))*e*(1-.25*c),(l+b)/2+c*(l-b)/2*e]},(u,v,x,y,z)=>{
+      const f=nz(z*18+8,x*16+44);
+      return low(x,y)>0?BELLY.clone().lerp(SIDE,.08*f):TOP.clone().lerp(SIDE,.25+.35*nz(x*5+9,z*6)).multiplyScalar(.92+.16*f)
+    },24);
+    cut(k,from,low);
     for(const s of[-1,1]){
       k.sp(.045,s*.545,.004,1.365,SIDE.getStyle(),0,.75,.85,1.2,hi?16:10);
       k.sp(.03,s*.566,.006,1.37,'#e2dcc0',0,.6,.9,1.05,hi?16:10);
@@ -414,21 +484,34 @@ function whale(hi=true){
     const r=1-.032*groove(a,z)-.03*j*Math.exp(-d*d*260);
     return[X*r,y+Y*r,z]
   };
-  const DARK=K('#22333f'),SIDE=K('#41596a'),PALE=K('#e6ebe6'),LINE=K('#5f7780');
+  const DARK=K('#1a2832'),SIDE=K('#38505f'),PALE=K('#eef1ec'),LINE=K('#587080');
+  // the white of the throat and the old scratches have crisp edges, like a killer whale's patches
+  const white=(x,y,z)=>{
+    const m=nz(x*1.7+z*.9+20,y*1.7+z*.6+9),f=nz(z*4.1+30,y*5+x*2+11);
+    return-.56-.5*(m-.5)-.2*(f-.5)+.25*sst(1,-3,z)-.12*sst(3,6,z)-y
+  };
+  const nick=(x,y,z)=>y>-.4?nz(z*3.6+7,x*4+y*4+70)-.925:-1;
   const hide=(u,v,x,y,z)=>{
     const a=u*TAU,m=nz(x*1.7+z*.9+20,y*1.7+z*.6+9),f=nz(z*4.1+30,y*5+x*2+11),c=DARK.clone().lerp(SIDE,sst(1.2,-.7,y)*.8+.3*(m-.5));
-    const w=sst(-.42,-.72,y+.5*(m-.5)+.18*(f-.5)-.25*sst(1,-3,z)+.12*sst(3,6,z));
-    c.lerp(PALE,w*.94);
+    const w=white(x,y,z)>0?1:0;
+    c.lerp(PALE,w*(.9+.08*f));
     c.lerp(LINE,groove(a,z)*(.35+.45*w));
-    c.lerp(PALE,sst(.88,.93,nz(z*1.1+x*5+50,y*8+z*3))*.28*(1-w));      // old scratches
-    c.lerp(PALE,sst(.9,.95,nz(z*4.5+7,x*5+y*5+70))*.3);
+    if(!w&&nick(x,y,z)>0)c.lerp(PALE,.38);
     const d=y-lip(z);
     return c.lerp(K('#0f1a21'),sst(3.7,4.2,z)*Math.exp(-d*d*700)*.8)
   };
-  sheet(k,hi?168:64,hi?96:44,(u,v)=>skinAt(u*TAU,v),hide,24);
+  sheet(k,hi?168:64,hi?136:44,(u,v)=>skinAt(u*TAU,v),hide,24);
+  cut(k,0,white);
+  if(hi)cut(k,0,nick);
   // a point on the skin at length z, for things that sit on it
   const vOf=z=>{let a=0,b=1;for(let i=0;i<22;i++){const m=(a+b)/2;at(m)[0]<z?a=m:b=m}return a},on=(a,z)=>skinAt(a,vOf(z));
   const aOf=(y,z,s)=>{let a=.05,b=PI-.05;const v=vOf(z);for(let i=0;i<20;i++){const m=(a+b)/2;skinAt(m,v)[1]>y?a=m:b=m}return s>0?a:TAU-a};
+  // old scratches: [height, length] where each starts and ends, and its side
+  if(hi)for(const[a,b,s]of[[[.55,2.6],[.95,.9],1],[[.38,2.5],[.72,1.2],1],[[.2,-.6],[.5,-1.9],1],[[.1,-3.2],[.34,-4.2],1],[[.6,5.4],[.45,4.5],1],[[.8,2.1],[.35,.7],-1],[[.5,-.9],[.15,-2.2],-1],[[.66,-1],[.34,-2.1],-1],[[.1,4.9],[.42,3.7],-1]])
+    limb(k,[0,1,2,3,4,5,6,7,8].map(n=>{
+      const t=n/8,z=mix(a[1],b[1],t),[x,y]=on(aOf(mix(a[0],b[0],t),z,s),z);
+      return[x-s*.02,y-.012,z,.034*Math.sqrt(Math.max(.02,S(t*PI)))]
+    }),6,3,()=>K('#8b9ca2'));
   // knobs: a row down the middle of the head, one each side, and some along the jaw
   const knob=(a,z,r)=>{const[x,y,q]=on(a,z);k.sp(r,x,y,q,'#34495a',0,1,.8,1.1,hi?9:6)};
   for(let i=0;i<8;i++)knob(0,4.7+i*.31,.055+.02*hash(i,1));
@@ -446,13 +529,21 @@ function whale(hi=true){
     // flippers a third as long as the whale, knobbly in front and white below
     const o=k.o;
     k.o=o.clone().multiply(k.m(s*1.22,-.78,2.75,0,s*.5,s*-.3));
+    let from=k.cur.i.length;
+    // white below, with dark spots, and white patches on top that grow toward the tip
+    const spot=(x,y,z,u,v)=>{
+      const e=nz(v*11+s*4+40,C(u*TAU)*1.6+12);
+      return mix(e-.74+.3*v,.86-e,sst(.2,-.1,S(u*TAU)))
+    };
     fin(k,4.7,t=>.6-.12*t-1.05*Math.pow(t,2.6)+.075*Math.abs(S(t*19))*sst(.06,.2,t)*sst(1,.9,t),t=>-.55+.16*S(t*PI)-.75*Math.pow(t,2.4),.17,(u,v,x,y,z)=>{
-      const up=S(u*TAU),e=nz(x*2.4+40,z*3+12),c=PALE.clone().lerp(LINE,.3*nz(x*4,z*5+30));
-      return up>.05?c.lerp(DARK,sst(.05,.25,up)*sst(.25,.45,e+.35-.12*v*3)):c},24,hi?46:20,hi?12:6,s,.16);
+      return spot(x,y,z,u,v)>0?PALE.clone().lerp(LINE,.25*nz(x*4,z*5+30)):DARK.clone().lerp(SIDE,.35*nz(x*3,z*4+30))},24,hi?56:20,hi?12:6,s,.16);
+    cut(k,from,spot);
     k.o=o.clone().multiply(k.m(0,.25,-6.35,0,0,s*.04));
+    from=k.cur.i.length;
+    const under=(x,y,z,u,v)=>Math.min(-.08-S(u*TAU),(nz(v*6+4,C(u*TAU)*2+60)-.36)*.8,.9-Math.abs(C(u*TAU)),v<.02?-.1:.94-v);
     fin(k,2.55,t=>.85-1.75*Math.pow(t,1.25),t=>-.4-.5*S(Math.min(1,t*1.7)*PI/2)-.62*t*t+.035*S(t*40)*sst(.1,.3,t),.13,(u,v,x,y,z)=>{
-      const up=S(u*TAU),e=nz(x*2+4,z*2.4+60),c=DARK.clone().lerp(SIDE,.5*e);
-      return up<-.05?c.lerp(PALE,sst(-.05,-.3,up)*sst(.28,.5,e+.12)*sst(.99,.85,Math.abs(C(u*TAU)))):c},24,hi?36:16,hi?10:6,s,.1);
+      return under(x,y,z,u,v)>0?PALE.clone():DARK.clone().lerp(SIDE,.5*nz(x*2+4,z*2.4+60))},24,hi?40:16,hi?12:6,s,.1);
+    cut(k,from,under);
     k.o=o
   }
   // the small hooked fin on its hump
@@ -756,4 +847,4 @@ function octopus(hi){
   k.pipe([[.13,.0,.05],[.23,-.03,.08],[.29,-.06,.15]],.045,'#d8c3b4');
   return k
 }
-return{turtle,manta,lobster,lionfish,grouper,GAPE,octopus,dolphin,shark,whale,crab,eel,jelly,sheet,cut,loft,fin,torso,nz}})();
+return{turtle,manta,lobster,lionfish,grouper,GAPE,octopus,dolphin,shark,whale,crab,eel,jelly,sheet,cut,loft,fin,torso,nz,curve,egg,stroke,melt}})();

@@ -6,6 +6,9 @@ const im=new T.InstancedMesh(CREATURES.whale(!coarse),mWhale,2);
 const wv=new T.InstancedBufferAttribute(new Float32Array(6),3);
 wv.setUsage(T.DynamicDrawUsage);
 im.geometry.setAttribute('wv',wv);
+// all her detail close by, a lighter shape far away and on the lower picture settings
+const fine=im.geometry,plain=coarse?fine:CREATURES.whale(false);
+plain.setAttribute('wv',wv);
 im.frustumCulled=false;
 im.visible=false;
 scene.add(im);
@@ -192,6 +195,8 @@ api.step=(dt,t,labs)=>{
   put(0,p,yaw,pitch,-turn*2.2,1,phase,.55+.45*effort,-bend);
   put(1,calf,yaw+Math.sin(t*.4)*.07,pitch-Math.cos(t*.3)*.06,Math.sin(t*.35)*.14,.42,small,.7+.3*effort,-bend);
   im.count=2;
+  im.geometry=d<(level>2?0:level?25:60)?fine:plain;
+  LEAN.keep(im);
   wv.needsUpdate=im.instanceMatrix.needsUpdate=true
 };
 Object.defineProperty(api,'on',{get:()=>on});
