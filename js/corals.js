@@ -3,7 +3,8 @@
    cards". The plainest ones used to be stacks of cylinders and cones. Here each is one soft skin: limbs bend, rims are uneven, feet grow
    together, and the light and shade is painted into the corners, which costs nothing to draw. Most have fewer triangles than before.
    One global: CORALFORMS. Every function adds one coral to a Kit, about a metre tall, and only in light and dark: each coral is
-   tinted where it is put. hi: the model for close by. Used by reef.js, gardens.js, bloom.js, wilds.js, places.js and atlantis.js. */
+   tinted where it is put. hi: the model for close by. Used by reef.js, gardens.js, bloom.js, wilds.js, places.js,
+   cliffs.js, newcorals.js, scrub.js and atlantis.js. */
 const CORALFORMS=(()=>{
 const T=THREE,{sheet}=CREATURES,{hash}=MODELS,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
 const mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
@@ -20,7 +21,7 @@ const along=(L,t)=>{
   const[a,b]=[L[i-1],L[i]];
   return mix(a[1],b[1],sst(a[0],b[0],t))
 };
-/* A round limb along a path. at(t): the middle, rad(t,a): how thick it is there, tone(t,a): how light. T: where its rings sit.
+/* A round limb along a path. at(t): the middle, rad(t,a): how thick it is there (or [across, deep] for a flat one), tone(t,a): how light. T: where its rings sit.
    Its rings stand square to the path, so it stays round where it bends */
 const A=new T.Vector3,B=new T.Vector3,D=new T.Vector3,X=new T.Vector3,Z=new T.Vector3;
 function limb(k,at,rad,tone,nu,rings,kind=SKIN,glow=.04){
@@ -34,7 +35,7 @@ function limb(k,at,rad,tone,nu,rings,kind=SKIN,glow=.04){
     return{p:at(t),x:X.toArray(),z:Z.toArray()}
   });
   sheet(k,nu,n,(u,v)=>{
-    const i=Math.round(v*n),f=F[i],a=-(Math.round(u*nu)%nu)/nu*TAU,r=rad(rings[i],a),x=S(a)*r,z=C(a)*r;
+    const i=Math.round(v*n),f=F[i],a=-(Math.round(u*nu)%nu)/nu*TAU,r=rad(rings[i],a),x=S(a)*(r[0]??r),z=C(a)*(r[1]??r);
     return[f.p[0]+f.x[0]*x+f.z[0]*z,f.p[1]+f.x[1]*x+f.z[1]*z,f.p[2]+f.x[2]*x+f.z[2]*z]
   },(u,v)=>light(tone(rings[Math.round(v*n)],-u*TAU)),kind,glow)
 }
@@ -267,4 +268,210 @@ function worms(k){
     },(u,v)=>light(.35+.6*v+(Math.round(u*nu)%2?.55:0)),0,.12)
   }
 }
-return{tubes,air,barrel,fingers,stag,scroll,table,anemone,worms,crust,limb,light}})();
+
+/* ---- corals with plates, caps and trumpets ---- */
+// Toadstool: a thick ribbed foot that widens into a soft cap, and the edge of the cap hangs in deep folds
+function toadstool(k,hi){
+  const nu=hi?54:18,P=hi?[[.42,-.15],[.31,.1],[.27,.32],[.33,.52],[.6,.64],[.9,.7],[1,.765],[.93,.83],[.68,.85],[.36,.83],[0,.8]]
+    :[[.42,-.15],[.28,.3],[.5,.6],[1,.75],[.66,.85],[0,.8]],n=P.length-1,turn=hi?6:3;
+  const fold=a=>hi?S(a*6+.9*S(a*2+1))*.8+.35*S(a*2+.5):S(a*3+1)+.3*S(a*2);
+  sheet(k,nu,n,(u,v)=>{
+    const a=-(Math.round(u*nu)%nu)/nu*TAU,i=Math.round(v*n),[r,y]=P[i],e=Math.pow(r,3),cap=i>=turn-2?1:0,w=fold(a);
+    const f=(1+e*cap*(.1*S(a*3+1)+.05*w))*(cap?1:1+.06*S(a*8));
+    return[S(a)*r*f,y+cap*e*(.15*w-.05)+(cap?.05*S(a+1)*r:0),C(a)*r*f]
+  },(u,v)=>{
+    const i=Math.round(v*n),[r,y]=P[i],a=-u*TAU;
+    if(i<turn-2)return light(.3+.8*y+.16*S(a*8));
+    // below the cap it is dark, and the folds that come up catch the light
+    return light(i<turn?.3+.1*S(a*18):.5+.16*r+.24*fold(a)*r*r+.09*S(a*18)*r*(hi?1:0)+(i==turn?.4:0))
+  },12,.06)
+}
+// Staircase: one plate that winds upward round a stem, with a rippled pale edge
+function stair(k,hi){
+  const turns=2.7,nv=hi?92:28,U=hi?[0,.26,.43,.5,.57,.76,1]:[0,.4,.5,.6,1];
+  // more steps below, where it is widest
+  const m=U.length-1,wind=v=>v*(.72+.28*v);
+  sheet(k,m,nv,(u,v)=>{
+    v=wind(v);
+    const t=U[Math.round(u*m)],a=v*turns*TAU,w=1-Math.abs(t-.5)*2,top=t<.5?1:-1;
+    const R=(1.02-.68*v)*(1-.93*sst(.95,1,v))*(1+.1*S(a*1.7+1)+(hi?.055*S(a*6.1+S(a)):0)),o=.04+R*w,wave=hi?S(a*6.1+S(a)+1.2):S(a*3.1);
+    const th=(w>.97?0:.028+.05*(1-w))*top;
+    return[S(a)*o,.12+v*1.72+w*w*(.2-.1*v)+.075*R*wave*w*w*w+th,C(a)*o]
+  },(u,v)=>{
+    v=wind(v);
+    const t=U[Math.round(u*m)],a=v*turns*TAU,w=1-Math.abs(t-.5)*2;
+    return light(t>.52?.15+.4*w:.5+.35*w+(hi?.16*S(a*7):0)*w+.75*sst(.7,1,w))
+  },SKIN,.05);
+  limb(k,t=>[.03*S(t*5),-.2+2.02*t,.03*C(t*4)],t=>.19-.13*t,t=>.15+.6*t,hi?7:4,hi?[0,.12,.4,.7,.95,1]:[0,.5,1])
+}
+/* Elkhorn: flat broad branches that reach out and up, each one blade that splits into blunt fingers.
+   A blade is built standing in its own plane, and then turned to where it goes */
+function elkhorn(k,hi){
+  const n=hi?8:5,nu=hi?8:4,end=hi?[0,.3,.6,.84,.95,1]:[0,.6,.9,1];
+  for(let i=0;i<n;i++){
+    // three tiers, each a little shorter, and never evenly round the middle
+    const d=i/n,L=(.62+.36*hash(i,3))*(1-.3*d),lie=1.4-.62*d+.5*(hash(i,5)-.5),W=(.25+.09*hash(i,4))*(1-.25*d),yaw=i*2.4+1.1*(hash(i,9)-.5);
+    // along the blade: out from the middle, and curling up toward its end. s goes across it
+    const at=(t,s=0)=>{
+      const g=lie-.34*t,o=S(g+.2)*L*t;
+      return[s,-.06+C(g)*L*t+.05*s*S(i*3),o]
+    };
+    k.at(0,.16*d,0,yaw,()=>{
+      limb(k,t=>at(t),t=>[t>=1?.015:along([[0,.085],[.3,.1],[.84,W],[1,W*.86]],t),t>=1?.01:.062-.018*t],(t,a)=>.05+.85*t+.12*C(a),nu,hi?[0,.2,.42,.64,.84,.95,1]:[0,.45,.85,1]);
+      const m=hi?5:3;
+      for(let f=0;f<m;f++){
+        const u=f/(m-1)-.5,e=(.17-.06*Math.abs(u))*(.55+.9*hash(i,f+7)),sd=i*3+f,o=1.7*u+.3*(hash(sd,2)-.5);
+        limb(k,t=>at(.72+(.28+e/L)*t*(1-.1*Math.abs(u)),W*1.25*u+S(o)*e*1.15*t*(.6+.4*t)),t=>{
+          const c=tip(t,.22);
+          return[(.07-.012*t)*c,.045*c]
+        },t=>.72+.42*t+.75*sst(.7,1,t),hi?6:4,end)
+      }
+    })
+  }
+  crust(k,.3,.16,hi,2)
+}
+// Trumpets: a bouquet of stalks that swell into ribbed mouths, each bending its own way
+function trumpets(k,hi){
+  const n=hi?13:8,nu=hi?14:6,R=hi?[0,.3,.58,.76,.88,.96,1,1.3,1.75,2]:[0,.5,.82,1,1.6,2];
+  for(let i=0;i<n;i++){
+    const a=i*2.4,d=Math.sqrt((i+.15)/n),h=(1.16-.5*d)*(.8+.4*hash(i,2)),r=.155+.06*hash(i,3),x=S(a),z=C(a),sd=i*1.7,o=.8*d,b=.14*(hash(i,6)-.5);
+    const p=t=>{
+      const e=.2*d+(o-.2*d)*(t*.5+.5*t*t*t);
+      return[x*e+z*b*S(t*2.6),-.1+(h+.1)*(t-.12*d*t*t*t),z*e-x*b*S(t*2.6)]
+    };
+    const lip=w=>1+.07*S(w*2+sd)+.05*S(w*3+sd*2);
+    limb(k,t=>p(t<=1?t:1-.16*(t-1)),(t,w)=>{
+      if(t<=1)return along([[0,.07],[.3,.052],[.58,.062],[.78,.095],[.92,r*.86],[1,r]],t)*mix(1,lip(w),sst(.7,1,t))*(1+.05*S(w*7)*sst(.1,.5,t)*(t<1?1:0));
+      return r*mix(.86,0,sst(.95,2,t))*lip(w)
+    },(t,w)=>{
+      const rib=hi?.26*C(w*7):0;
+      if(t<=1)return .1+.8*sst(0,.95,t)+rib*.6*sst(.3,.8,t)+.75*sst(.94,1,t);
+      return mix(1.15,-.1,sst(1.1,1.9,t))+rib*(2-t)
+    },nu,R,SKIN,.06)
+  }
+  crust(k,.3,.14,hi,1)
+}
+// Spring coral: soft wires that wind upward and shine more and more toward a light at the tip
+function springs(k,hi){
+  const n=hi?6:5;
+  for(let i=0;i<n;i++){
+    const a=i*2.4,h=1.05+1.05*hash(i,2),d=.1+.42*Math.sqrt(i/n),r=.13+.07*hash(i,4),w=2.2+1.3*hash(i,5),dir=i%2?1:-1,N=Math.round(w*(hi?15:5));
+    const at=t=>{
+      const g=r*sst(0,.25,t)*(1-.55*t),b=a+dir*t*w*TAU;
+      return[S(a)*d*(.35+t)+S(b)*g,-.1+h*t,C(a)*d*(.35+t)+C(b)*g]
+    };
+    // three skins, one brighter than the other: how much a skin shines is one number for all of it
+    for(const[t0,t1,glow]of hi?[[0,.4,.16],[.4,.72,.4],[.72,1,.7]]:[[0,.6,.25],[.6,1,.6]]){
+      const m=Math.max(2,Math.round(N*(t1-t0)));
+      limb(k,at,t=>(hi?.03:.034)*(1-.5*t)+(hi?.006*S(t*N*1.9):0),t=>.05+1.2*t,hi?4:3,Array.from({length:m+1},(_,j)=>mix(t0,t1,j/m)),SKIN,glow)
+    }
+    k.add(new T.OctahedronGeometry(.05,hi?1:0),'#ffffff',.85,k.m(...at(1),0,0,0,1,1.35,1),5)
+  }
+}
+
+/* ---- thin branches ---- */
+// Red whip coral: bendy stems that fork into long fingers, pale at the ends
+function brush(k,hi){
+  const n=hi?5:3,w=hi?.024:.032;
+  for(let i=0;i<n;i++){
+    const a=i*2.4,lean=.12+.62*Math.sqrt(i/n),L=.62+.16*hash(i,2);
+    // one path from the foot to a tip, and the others leave it on the way
+    const go=(from,a0,g0,l,sd)=>t=>{
+      const g=g0*(1-.55*t),b=a0+.35*S(t*2.6+sd)*t,o=S(g)*l*t;
+      return[from[0]+S(b)*o,from[1]+C(g)*l*t,from[2]+C(b)*o]
+    };
+    const arm=(at,r,t0,rows)=>limb(k,at,t=>r*(1-.22*t)*(1+.1*S(t*9+i))*(t>=1?0:tip(t,.1)),t=>t0+(1.15-t0)*sst(0,.8,t)+.7*sst(.86,.97,t),hi?5:3,rows);
+    const stem=go([S(a)*.03,-.05,C(a)*.03],a,lean,L,i);
+    arm(stem,w*1.15,.15,hi?[0,.15,.35,.55,.75,.9,.97,1]:[0,.4,.9,1]);
+    for(let j=0;j<(hi?3:2);j++){
+      const t=[.3,.5,.16][j]+.1*hash(i,j+3),s=j%2?1:-1,sd=i*4+j;
+      arm(go(stem(t),a+s*(.9+.9*hash(sd,5)),lean*.6+.5+.2*hash(sd,6),L*(.98-t)*(.85+.3*hash(sd,7)),sd),w*.95,.15+.8*t,hi?[0,.25,.5,.75,.9,.97,1]:[0,.5,.92,1])
+    }
+  }
+}
+// Sea whips: long thin wires from one foot, swinging wide, with a soft pale end
+function whips(k){
+  const hs=WILDS.kit.hs,R=[0,.14,.3,.47,.64,.8,.93,.98,1];
+  for(let i=0;i<9;i++){
+    const a=i*2.4,h=1.6+hs(i,1)*1.9,q0=.12+hs(i,2)*.3;
+    limb(k,t=>[S(a)*q0*(.8+1.7*t*t)+S(t*4.4+i)*.16*t,-.06+(t*1.04-.04*t*t)*h,C(a)*q0*(.8+1.7*t*t)+C(t*3.4+i)*.16*t],
+      t=>t>=1?0:(.034-.016*t)*(1+.12*S(t*21+i))+.007*sst(.86,.96,t),t=>.1+.95*sst(0,.7,t)+.7*sst(.88,1,t),5,R,SKIN,.08)
+  }
+}
+// Sea pen: one fleshy quill with a feathered wing on each side, waved and notched like a real feather
+function pen(k){
+  const at=t=>[.05*S(t*3),-.1+2*t,.3*t*t],n=26;
+  limb(k,at,t=>t>=1?0:.062*(1-.62*t)+.03*S(Math.min(1,t/.24)*PI)*(t<.24?1:0),t=>.45+.7*t,6,[0,.06,.13,.22,.5,.8,.97,1],WET,.05);
+  for(const s of[-1,1])sheet(k,2,n,(u,v)=>{
+    const t=.24+.75*v,p=at(t),odd=Math.round(v*n)%2,w=.6*Math.pow(S((v*.9+.07)*PI),.75)*(odd?1:.72),i=Math.round(u*2)/2,g=(odd?.5:.28)*w;
+    return[p[0]+s*w*i*.88,p[1]+w*i*(.5+.25*i)*(odd?1:.85),p[2]+g*i*(1.3-.5*i)+(odd?.03:0)*(1-i)]
+  },(u,v)=>light(.5+.55*u+(Math.round(v*n)%2?.55:0)*(.4+.6*u)),WET,.14,s<0)
+}
+// Feather star: thin arms with a fine fringe down both sides. They rise, spread and roll up at their ends, some more than others
+function feather(k){
+  const n=12,m=16;
+  for(let i=0;i<n;i++){
+    const a=i*2.4,L=.78+.36*hash(i,2),g0=1.05-.85*hash(i,5),roll=i%3?1.3+1.5*hash(i,9):-1.2-.8*hash(i,9),l=L/m,Q=[],c=[];
+    let x=S(a)*.05,y=.02,z=C(a)*.05,old=null;
+    for(let j=0;j<=m;j++){
+      const t=j/m,g=g0+.75*S(t*2.2)-roll*t*t*1.6,b=a+.3*S(i*2+t*3),sg=S(g),cg=C(g),w=.013*(1.2-t),now=[x,y,z,w,b];
+      const put=(s,u,v,e)=>{
+        // s across the arm, u along it, v up from it
+        Q.push(x+C(b)*s+S(b)*(sg*u-cg*v),y+cg*u+sg*v,z-S(b)*s+C(b)*(sg*u-cg*v));
+        c.push(e)
+      };
+      if(old){
+        const[ox,oy,oz,ow,ob]=old,A=[ox-C(ob)*ow,oy,oz+S(ob)*ow],B=[ox+C(ob)*ow,oy,oz-S(ob)*ow],D=[x-C(b)*w,y,z+S(b)*w],E=[x+C(b)*w,y,z-S(b)*w];
+        Q.push(...A,...B,...D,...B,...E,...D);
+        for(let q=0;q<6;q++)c.push(.3+.3*t)
+      }
+      const f=.15*(1-.6*t*t)*sst(-.06,.2,t);
+      for(const s of[-1,1]){
+        put(0,-.016,0,.35+.3*t);
+        put(0,.016,0,.35+.3*t);
+        put(s*f,.055,f*.42,1.25+.4*t)
+      }
+      old=now;
+      x+=S(b)*sg*l;
+      y+=cg*l;
+      z+=C(b)*sg*l
+    }
+    const G=new T.BufferGeometry;
+    G.setAttribute('position',new T.BufferAttribute(new Float32Array(Q),3));
+    G.computeVertexNormals();
+    let at=0;
+    k.add(G,()=>light(c[at++]),.08,null,WET)
+  }
+  limb(k,t=>[0,-.05+.13*t,0],t=>t>=1?0:.075-.03*t,t=>.3+.5*t,6,[0,.6,1],WET,.05)
+}
+
+/* ---- on walls: +z points away from the wall ---- */
+// brackets: half plates like steps, thick where they grow out of the rock, thin and scalloped at the edge
+function brackets(k,low){
+  const P=low?[[0,-.2],[.62,-.07],[1,.045],[.8,.1],[0,.05]]:[[0,-.26],[.5,-.14],[1,.03],[.96,.09],[.66,.08],[0,.07]],n=P.length-1,rim=2;
+  let c=0;
+  for(const[x,y,r]of[[0,0,1],[.55,.42,.72],[-.5,.62,.6],[.1,-.42,.55]]){
+    const nu=low?6:Math.round(11+9*r),sd=c++*2.3,A0=PI/2+.25,edge=a=>low?.1*S(a*2.3+sd):.1*S(a*2.3+sd)+.07*S(a*6.3+sd*2);
+    k.at(x,y,0,0,()=>sheet(k,nu,n,(u,v)=>{
+      const a=-A0+2*A0*(1-u),i=Math.round(v*n),[d,h]=P[i],f=r*d*(1+d*edge(a))*(1-.12*Math.pow(Math.abs(u*2-1),4)),lift=d*d*(.14+.07*S(a*3.1+sd)+(low?0:.05*S(a*6.3+sd*2+1)));
+      return[S(a)*f,(h*(.6+.4*d)+lift)*Math.sqrt(r),C(a)*f*.92]
+    },(u,v)=>{
+      const i=Math.round(v*n),d=P[i][0],a=-A0+2*A0*(1-u);
+      return light(i<rim?.1+.4*d:i==rim?1.55:.4+.6*d+(i==rim+1?.35:0)+(low?0:.16*S(d*17+sd)+.1*S(a*9)*d))
+    },SKIN,.06))
+  }
+}
+// tube sponges that come out of the rock and turn upward
+function pipes(k,low){
+  const nu=low?6:10,R=low?[0,.5,1,1.5,2]:[0,.25,.55,.85,1,1.25,1.6,2];
+  let c=0;
+  for(const[x,y,h,r]of[[0,0,1.25,.2],[.42,-.12,.9,.16],[-.4,.1,.75,.17],[.15,-.35,.6,.13]]){
+    const sd=c++*1.9,p=t=>[x*(1+.3*t)+.04*S(t*5+sd),y-.06+h*(.12*t+.72*t*t),-.06+h*(.86*t-.34*t*t)];
+    limb(k,t=>p(t<=1?t:1-.3*(t-1)),(t,a)=>{
+      const e=1+.05*S(a*3+sd)+.05*S(a*2+sd*2+t*3);
+      return t<=1?r*along([[0,.95],[.25,.68],[.7,.92],[1,1.08]],t)*e*(1+.05*S(t*11+sd)):r*mix(.84,0,sst(1.2,2,t))*e
+    },(t,a)=>t<=1?.15+.8*sst(0,.9,t)+.1*S(a*5+sd)+.75*sst(.88,1,t):mix(1.5,-.3,sst(1,1.55,t)),nu,R,SKIN,.07)
+  }
+}
+return{tubes,air,barrel,fingers,stag,scroll,table,anemone,worms,crust,limb,light,
+  toadstool,stair,elkhorn,trumpets,springs,brush,whips,pen,feather,brackets,pipes}})();

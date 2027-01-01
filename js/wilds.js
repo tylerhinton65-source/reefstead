@@ -244,8 +244,8 @@ const B={
  table:{mk:k=>CORALFORMS.table(k,[[0,1.5,0,1.7],[1,2.3,.4,1.15],[-.8,.95,.6,1]],X_small?16:28,5)},
  lumen:{sway:.004,mk(k){glowtree(k,0)}},
  lumenfine:{sway:.004,mk(k){glowtree(k,1)}},
- whip:{sway:.02,mk(k){for(let i=0;i<9;i++){const a=i*2.4,h=1.6+hs(i,1)*1.9,q=.18+hs(i,2)*.3,p=t=>[S(a)*q*(1+t*1.6)+S(t*4+i)*.12,t*h,C(a)*q*(1+t*1.6)+C(t*3+i)*.12];for(let j=0;j<4;j++)k.st(p(j/4),p((j+1)/4),.024,'#ffffff',5,.08);k.sp(.035,...p(1),'#fff3df',.6,1,1.4,1,5)}}},
- pen:{sway:.03,mk(k){k.pipe([[0,-.1,0],[.05,.8,.05],[0,1.9,.3]],.045,'#e8c79a');for(let i=0;i<11;i++)for(const s of[-1,1]){const t=i/11,L=.62*S((t*.9+.1)*PI);k.add(leafG(L,.07,3,.5),(x,y)=>tmp.setScalar(.5+.6*cl(y/L,0,1)),.12,k.m(0,.5+t*1.35,.03+t*t*.25,.25,s*1.25,-s*.9),12)}}},
+ whip:{sway:.02,mk:k=>CORALFORMS.whips(k)},
+ pen:{sway:.03,mk:k=>CORALFORMS.pen(k)},
  breath:{mk:k=>CORALFORMS.air(k)}}; // air plant: fat tubes that puff out bubbles
 let X_small=false;
 const POOL={ // [kind, how many in a 40 m square, size from, to, colours]

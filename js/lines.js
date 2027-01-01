@@ -395,7 +395,7 @@ goalpeople:[
   'When the base is ready, people will ask to move in. You decide who gets a yes. No interviews, no HR, just you.'
 ],
 goalstore:[
-  'Let\'s build a warehouse. It lets the base store food and materials.'
+  'Let\'s build a warehouse. It gives us more room for materials, and it keeps our seeds.'
 ],
 goalpower:[
   'We have a room. It\'s dark, and there\'s nothing to breathe, but it\'s ours. Let\'s get it some power. A turbine will do it, or solar with a battery for the nights.'
