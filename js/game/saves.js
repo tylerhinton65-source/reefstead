@@ -124,7 +124,7 @@ const SAVES=(()=>{
     // the list stays reachable with no saves, so a backup can be opened on a new computer
     $('bootRow').hidden=false;
     $('bNew').hidden=!L.length;
-    $('bSaved').textContent=L.length?`Saved games (${L.length})`:'Open a backup'
+    $('bSaved').textContent=L.length?`Saved games (${L.length})`:'Saved games'
   }
   function menu(f){
     begun=f;
@@ -189,6 +189,7 @@ const SAVES=(()=>{
     draw();
     note(`"${nameOf(q)}" is now in ${groupOf(v)[1]}.`)
   }
+  let look=''; // the save to go to when the list is drawn next
   function draw(){
     // the game a save belongs to, by name. Points from before they kept that are called after it
     const L=list(),names=new Map(L.filter(g=>!g.s.point).map(g=>[g.k,nameOf(g.s)])),
@@ -207,6 +208,7 @@ const SAVES=(()=>{
       };
       const rooms=s.base&&s.base.m?s.base.m.length:0,n=s.b.length;
       a.className=groupOf(kept(s))[3];
+      a.dataset.k=k;
       const b=document.createElement('b');
       b.textContent=span(timeOf(s));
       t.append(...timeOf(s)?[b,' played, ']:[],[rooms?`${rooms} room${rooms>1?'s':''}`:n>1?`${n} buildings`:'',ago(s.at),s.story?'':'sandbox',here?'playing now':s.point?'save point':''].filter(Boolean).join(', '));
@@ -244,6 +246,24 @@ const SAVES=(()=>{
       a.append(i,t,r,to);
       return a
     };
+    // one that comes with the game (starts.js): nothing of it is in storage, so it can be played and not renamed, moved or deleted
+    const ready=q=>{
+      const a=document.createElement('article'),i=document.createElement('input'),t=document.createElement('span'),r=document.createElement('div'),p=document.createElement('button'),b=document.createElement('b');
+      a.className='made';
+      i.value=q.n;
+      i.readOnly=true;
+      i.setAttribute('aria-label','Name of this save');
+      b.textContent=span(timeOf(q.s));
+      t.append(b,' played, comes with the game');
+      r.className='row';
+      p.textContent='Play';
+      p.className='go';
+      p.title='Starts a new game from here. Your own games stay as they are';
+      p.onclick=()=>fresh(JSON.parse(JSON.stringify(q.s)),q.n);
+      r.append(p);
+      a.append(i,t,r);
+      return a
+    };
     const group=([v,n,why,c])=>{
       const G=L.filter(g=>groupOf(kept(g.s))[0]==v);
       const h=document.createElement('h3'),b=document.createElement('small');
@@ -261,8 +281,18 @@ const SAVES=(()=>{
         return[t,...M.map(card)]
       })]
     };
-    box.replaceChildren(...L.length?GROUP.flatMap(group):[]);
+    // the saves Claude made stand first, in gold (Tyler, Jan 1 2027: "a section up top that are just the saves you made")
+    const mine=document.createElement('h3'),why=document.createElement('small');
+    mine.className='made';
+    mine.textContent=`Made by Claude (${STARTS.length})`;
+    why.textContent='Ready to play, no file needed';
+    mine.append(why);
+    box.replaceChildren(...STARTS.length?[mine,...STARTS.map(ready)]:[],...L.length?GROUP.flatMap(group):[]);
     box.scrollTop=top;
+    // just opened from a file: go there and let it light up
+    const e=look&&[...box.querySelectorAll('article')].find(a=>a.dataset.k==look);
+    look='';
+    if(e){e.classList.add('found');e.scrollIntoView({block:'center'})}
     if(menuUp)labels()
   }
   function openList(){
@@ -324,16 +354,21 @@ const SAVES=(()=>{
     let L;
     try{const f=JSON.parse(text);L=f.reefstead&&f.games.filter(g=>g&&g.s&&g.s.v==1&&Array.isArray(g.s.b)&&Array.isArray(g.s.l))}catch(e){}
     if(!L||!L.length)return note('That file is not a backup from this game.');
-    let added=0,same=0;
+    let added=0,same=0,first='',in1='';
     for(const{k,s}of L){
       if(typeof s.name!='string')delete s.name;
-      if(list().some(g=>JSON.stringify(g.s)==JSON.stringify(s))){same++;continue}
+      const twin=list().find(g=>JSON.stringify(g.s)==JSON.stringify(s));
+      if(twin){same++;in1=in1||twin.k;continue}
       const free=MINE.test(k)&&k!=cur&&localStorage.getItem(k)==null;
-      if(!put(free?k:newKey(),free?s:{...s,name:nameOf(s)+' (backup)'})){draw();return note(FULL)}
+      const to=free?k:newKey();
+      if(!put(to,free?s:{...s,name:nameOf(s)+' (backup)'})){draw();return note(FULL)}
+      first=first||to;
       added++
     }
+    look=first||in1;
+    const s1=read(look),where=s1?` ${added+same>1?'The first one':'It'} is in ${groupOf(kept(s1))[1]}, lit up below.`:'';
     draw();
-    note(added?`Added ${added} game${added>1?'s':''} from the backup.${same?` ${same} already here.`:''}`:'Everything in that backup is already here.')
+    note(added?`Added ${added} game${added>1?'s':''} from the backup.${where}${same?` ${same} already here.`:''}`:`Everything in that backup is already here.${where}`)
   }
   $('svOut').onclick=backup;
   $('svIn').onclick=()=>$('svFile').click();
