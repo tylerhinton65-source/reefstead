@@ -140,7 +140,7 @@ const OASES={}; // tools shared with sands.js
     const o=at(x,z);
     return o?ss(o.r*.85,o.r*1.15,Math.hypot(x-o.x,z-o.z)+(noise(x*.35,z*.35)-.5)*3):1
   };
-  Object.assign(OASES,{learn,stone,spotOf,plant:(...a)=>plant(...a)});
+  Object.assign(OASES,{learn,stone,spotOf,plotAt:at,plant:(...a)=>plant(...a)});
   // the n nearest of each kind, for travelling in dev mode. get(a,b) gives the place of a block, kind(o) its kind
   const nearest=(size,get,kind,n)=>{
     const all=[],seen={},m=Math.ceil(WILDS.EDGE/CELL/size);
