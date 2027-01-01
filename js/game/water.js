@@ -76,10 +76,10 @@ function skip(s){for(const q of base.it)if(tide(q)&&POWER.on(q))fill(q,s)}
 const drinks=n=>`${n} drink${n==1?'':'s'}`;
 const text=q=>!tide(q)?'':`${drinks(left(q))} in the tank, of ${HOLD}. `+(!POWER.on(q)?left(q)?'It has no power, so it makes no more, but the taps still give what is left.':'It has no power, so it makes no more.'
   :left(q)>=HOLD?'It is full.':`Another one every ${MAKE} seconds.`)+(G.craft?' You get the water at a sink inside.':'');
-// the line in the power panel
+// the line in the power panel: only when there is no water (Tyler, Jan 1 2027: no count of drinks there)
 function status(g){
   const L=g.own.filter(is),n=sum(L);
-  return!L.length?'Water: none':endless(L)?'Water: on':L.some(tide)?`Water: ${drinks(n)}`:'Water: none'
+  return endless(L)||L.some(tide)&&n>0?'':'Water: none'
 }
 const verb=q=>tide(q)?'Check the water':'';
 
