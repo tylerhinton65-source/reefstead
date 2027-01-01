@@ -7,12 +7,14 @@ const CRAG=(()=>{
 const S=Math.sin,C=Math.cos,TAU=Math.PI*2,{CELL,hs:h0}=WILDS.kit;
 // [shape, x, z, turn, size, how deep in the sand]
 const HOME=[
-  ['arch',27,30,.5,1,.4],['table',48,-13,0,1,.6],['table',57,-19,2,.62,.4],['turtle',-100,62,2.1,1,.5],['cave',2,-67,.35,1.15,.6],
-  ['towers',-91,-28,.4,1.22,.6],['canyon',-44,118,.62,1,.7],['gate',-136,14,1.45,1,.3],
-  // hills and tiny caves. The open sand west and south-west of the boat stays free for a first base
-  ['hill',-73,-140,.6,1.15,.8],['hill',23,63,3.4,.8,.4],['ridge',62,78,.8,1.1,.5],['ridge',8,122,1.3,.8,.5],
-  ['den',-42,-30,2.2,1,.4],['den',30,-36,5.6,.85,.4],['den',-46,62,2.6,1.1,.4],['slabs',60,-62,2.2,1.3,.4],['slabs',-14,-104,2.4,.9,.4],
-  ['bowl',-34,-88,.6,1,.3],['bowl',91,-27,4.4,1,.3]
+  // Nothing big stands within 85 m of the boat: that ground is for a huge base (Tyler, Dec 31 2026). The scenery is a ring around it.
+  // Only where the reef drops away in the east, and nobody builds, it comes closer
+  ['arch',68,18,1.3,1,.4],['table',75,-60,0,1,.6],['table',57,-33,2,.62,.4],['bowl',91,-27,4.4,1,.3],['ridge',62,78,.8,1.1,.5],
+  ['towers',-106,61,2.2,1.22,.6],['canyon',-44,118,.62,1,.7],['ridge',8,122,1.3,.8,.5],['bowl',-95,115,.6,1,.3],
+  ['gate',-136,14,1.45,1,.3],['cave',-113,-30,1.9,1.15,.6],['den',-104,11,2.2,.85,.4],['den',-82,-67,1,1,.4],
+  ['slabs',-50,-98,2.2,1.3,.4],['slabs',5,-100,2.4,.9,.4],['hill',59,-92,5.6,.8,.4],['den',-146,50,1.6,1.1,.4],
+  // further out, for when you go and look
+  ['turtle',-81,-159,.6,1,.5],['hill',-98,162,2.4,1.15,.8]
 ].map(([id,x,z,r,s,deep])=>{
   const o=CRAGS.L[id];
   let y=1e9;

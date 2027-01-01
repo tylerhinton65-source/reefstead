@@ -37,7 +37,7 @@ function slab(k,w,pts,c,kd=21,e=.05,g=0){
 }
 
 /* ---- boats ---- bow to -z, the waterline at y = 0, the middle of the stern at 0,0,0. L long, B half as wide, F how high the side is */
-function hull(k,L,B,F,colors,deck){
+function hull(k,L,B,F,colors,deck,low){ // low: an open boat, with its floor this high
   const top=u=>F*(1+.42*u*u),edge=u=>B*(.86+.14*ss(0,.4,u))*Math.pow(Math.max(0,1-Math.pow(u,3)),.72);
   const at=(s,u,v,o=0)=>{
     const w=edge(u)*Math.pow(v,.28+1.1*u*u)+o;
@@ -46,9 +46,9 @@ function hull(k,L,B,F,colors,deck){
   for(const s of[1,-1])for(const[a,b,c,o]of colors)sheet(k,(u,v)=>at(s,u,mix(a,b,v),o),36,Math.max(2,Math.round((b-a)*12)),c,21,s);
   // the stern, and the deck a little below the edge
   sheet(k,(u,v)=>[at(1,0,Math.max(.001,v))[0]*(u*2-1),-.45+v*(top(0)+.45),0],8,8,colors[0][2],21,1);
-  sheet(k,(u,v)=>[edge(v)*(u*2-1)*.985,top(v)-.06,-(v*(L-.9)+v*v*.9)],2,30,deck,16,1);
+  if(!low)sheet(k,(u,v)=>[edge(v)*(u*2-1)*.985,top(v)-.06,-(v*(L-.9)+v*v*.9)],2,30,deck,16,1);
   // the inside of the edge, down to the deck
-  for(const s of[1,-1])sheet(k,(u,v)=>{const[x,y,z]=at(s,u,1,-.012);return[x,y-.09*v,z]},36,1,colors[0][2],21,s);
+  if(!low)for(const s of[1,-1])sheet(k,(u,v)=>{const[x,y,z]=at(s,u,1,-.012);return[x,y-.09*v,z]},36,1,colors[0][2],21,s);
   // a rubbing strip all the way round
   for(const s of[1,-1])k.pipe(Array.from({length:19},(_,i)=>{const[x,y,z]=at(s,i/18*.985,1);return[x,y,z]}),.035,'#e9e4d6');
   return{top,edge,at,z:u=>-(u*(L-.9)+u*u*.9)}
@@ -72,7 +72,23 @@ function yacht(k){ // Jerry's. It has never left the dock
   k.fine(()=>{
     // pillars in the windows, white seats up there and a wheel
     for(const z of[-4.4,-5.6,-6.8])both(s=>k.bx(.012,.5,.07,s*1.472,y+.87,z,WHITE));
-    rb(k,2,.34,.5,.1,0,y+1.6,-4.3,'#e8e2d4',0,0,17);rb(k,.6,.42,.5,.1,.6,y+1.6,-5.5,'#e8e2d4',0,0,17);k.to(.17,.016,.6,y+2.15,-6.05,'#2a2320',0,.4)
+    rb(k,2,.34,.5,.1,0,y+1.6,-4.3,'#e8e2d4',0,0,17);rb(k,.6,.42,.5,.1,.6,y+1.6,-5.35,'#e8e2d4',0,0,17);
+    // the helm: a console with a dark dash, the wheel on its column, two throttles and a compass
+    slab(k,.95,[[-5.86,y+1.58],[-5.9,y+1.94],[-6.1,y+2.1],[-6.28,y+2.12],[-6.34,y+1.58]],WHITE,21,.03);
+    k.at(.6,y+2.02,-6,0,()=>{
+      k.bx(.8,.012,.22,0,.014,.006,'#22343d',0,0,.675,0,21);
+      both(s=>k.cy(.045,.045,.02,s*.27,.03,-.004,'#0f1b22',0,20,.675));
+      k.sp(.045,0,.13,-.14,'#14242e',0,1,.8,1,16)
+    });
+    k.at(.6,y+1.9,-5.9,0,()=>{
+      k.st([0,-.02,-.06],[0,.055,.1],.022,STEEL,12);
+      k.at(0,.055,.1,0,()=>{
+        k.to(.19,.015,0,0,0,'#2a2320',0,-.44);
+        k.cy(.035,.035,.03,0,0,0,STEEL,0,18,PI/2-.44);
+        for(let i=0;i<3;i++){const a=i*TAU/3;k.st([0,0,0],[S(a)*.185,C(a)*.185*C(.44),-C(a)*.185*S(.44)],.009,STEEL,8)}
+      });
+      both(s=>{k.st([.33+s*.03,.13,-.03],[.33+s*.03,.25,.02],.008,STEEL,8);k.sp(.02,.33+s*.03,.255,.022,'#b3261e',0,1,1,1,12)})
+    })
   });
   // the back deck: a sofa, a bar with bottles on it, and a table nobody has been asked to
   rb(k,2.9,.42,.6,.1,0,y,-.55,'#e9e3d5',0,0,17);rb(k,2.9,.42,.18,.08,0,y+.34,-.3,'#e9e3d5',0,0,17);
@@ -93,12 +109,43 @@ function yacht(k){ // Jerry's. It has never left the dock
   rb(k,3.1,.07,.75,.06,0,.4,.36,'#b98a5a',0,0,16);both(s=>k.st([s*1.1,.12,-.08],[s*1.1,.4,.5],.03,STEEL,10)) // above the highest wave
 }
 function slabAt(k,x,w,pts,c){k.at(x,0,0,0,()=>slab(k,w,pts,c,21,.02))}
-function skiff(k){ // the other end of the market
-  const h=hull(k,3.1,.68,.36,[[0,1,'#8fa9a4',0],[.8,1,'#d9603c',.004]],'#a5b4ae'),y=h.top(0)-.05;
-  for(const z of[-.75,-1.6])rb(k,1.12,.04,.26,.02,0,y+.05,z,PLANK[0],0,0,16);
-  k.at(.38,0,.1,0,()=>{rb(k,.24,.3,.32,.07,0,.5,.02,'#2b3134',0,0,21);k.cy(.05,.04,.8,0,.15,.05,'#454d50',0,16);k.pipe([[0,.62,-.14],[.05,.64,-.45]],.018,'#23282c')});
-  k.st([-.42,y+.1,-.4],[-.3,y+.13,-2.1],.018,WOOD,8);k.bx(.13,.015,.4,-.29,y+.135,-2.25,WOOD);
-  k.cy(.13,.11,.2,.25,y+.1,-1.18,'#c0463a',0,24) // a bucket. It is part of the safety equipment
+function skiff(k){ // the other end of the market: an open rowing boat with an old motor on the back
+  const F=.34,IN='#d9d2bd',WET='#8a4a38',h=hull(k,3.5,.76,.62,[[0,1,'#8fa9a4',0],[0,.44,WET,.006],[.86,1,'#d9603c',.01]],'',F);
+  const inn=(s,u,y)=>{const[x,,z]=h.at(1,u,Math.min(1,(y+.45)/(h.top(u)+.45)),-.04);return[s*Math.max(0,x),y,Math.min(z,-.06)]};
+  const wide=(z,y)=>{let u=0;while(u<.95&&h.at(1,u,(y+.45)/(h.top(u)+.45))[2]>z)u+=.01;return inn(1,u,y)[0]};
+  // inside: the floor, the sides, the back wall, and the edge on top
+  sheet(k,(u,v)=>{const[x,y,z]=inn(1,v*.95,F);return[x*(u*2-1),y,z]},2,24,PLANK[2],16,1);
+  both(s=>{
+    sheet(k,(u,v)=>inn(s,u*.97,mix(F,h.top(u*.97),v)),30,3,IN,21,-s);
+    sheet(k,(u,v)=>{const a=h.at(s,u*.985,1,.01),b=inn(s,u*.97,h.top(u*.97));return[mix(b[0],a[0],v),a[1]+.006,mix(b[2],a[2],v)]},30,1,WOOD,16,s);
+    // the boards of the sides, and the ribs that hold them
+    for(const v of[.58,.72])k.pipe(Array.from({length:19},(_,i)=>h.at(s,i/18*.97,v,.006)),.009,'#7d9690');
+    for(let i=1;i<7;i++){const u=i*.125;k.pipe([.0,.5,1].map(q=>inn(s,u,mix(F,h.top(u)-.02,q))),.016,WOOD)}
+    // corners of the stern, and the locks the oars turn in
+    rb(k,.1,.035,.3,.015,s*.56,h.top(0)-.03,-.2,WOOD,0,0,16);
+    k.at(s*(wide(-1.55,.64)+.02),.67,-1.55,0,()=>{k.cy(.012,.012,.07,0,.02,0,STEEL,0,10);k.pipe([[0,.1,-.04],[0,.06,-.035],[0,.05,0],[0,.06,.035],[0,.1,.04]],.008,STEEL)})
+  });
+  // the stern: a thick board with a cap on it
+  k.bx(1.2,.26,.05,0,.49,-.035,IN,0,0,0,0,21);
+  rb(k,1.34,.045,.1,.02,0,.615,-.03,WOOD,0,0,16);
+  // benches from side to side, and a little deck in the bow
+  for(const z of[-.45,-1.25,-2.05])rb(k,wide(z,.52)*2+.02,.035,.25,.012,0,.5,z,PLANK[0],0,0,16);
+  sheet(k,(u,v)=>{const q=.72+.26*v,a=h.at(1,q,1);return[a[0]*(u*2-1),a[1]-.02,a[2]]},2,8,WOOD,16,1);
+  k.to(.035,.008,0,h.top(.9)+.02,h.z(.86),STEEL,0,PI/2);
+  // both oars, put down along the benches
+  both(s=>{k.st([s*.3,.56,-.35],[s*.2,.57,-2.3],.018,PLANK[3],10);rb(k,.13,.016,.42,.008,s*.315,.552,-.2,PLANK[3],0,0,16)});
+  // the motor: clamp, hood, leg, plate, propeller, and the handle you steer with
+  rb(k,.2,.2,.09,.02,0,.5,.045,'#454d50',0,0,21);both(s=>{k.cy(.012,.012,.1,s*.06,.57,-.1,STEEL,0,10,PI/2);k.bx(.05,.012,.012,s*.06,.57,-.15,STEEL)});
+  k.at(0,0,.2,0,()=>{
+    rb(k,.25,.07,.36,.03,0,.68,.0,'#454d50',0,0,21);
+    rb(k,.27,.25,.4,.09,0,.75,.0,'#2b3134',0,0,21);
+    k.cy(.03,.03,.02,0,1.005,-.05,'#14191b',0,16);
+    k.la([[.075,.0],[.07,.2],[.055,.42],[0,.42]],0,.28,0,'#454d50',0,20,21);
+    rb(k,.1,.75,.16,.04,0,-.42,.01,'#3a4246',0,0,21);
+    rb(k,.22,.02,.3,.01,0,-.1,.04,'#454d50',0,0,21);
+    k.pipe([[0,.72,-.16],[.0,.74,-.4],[.02,.77,-.66]],.016,'#23282c');k.cap(.022,.12,.022,.775,-.7,'#14191b',0,PI/2)
+  });
+  k.cy(.13,.11,.2,.22,F+.1,-.85,'#c0463a',0,24);k.cy(.115,.115,.004,.22,F+.17,-.85,'#5d2420',0,24) // a bucket. It is part of the safety equipment
 }
 
 /* ---- the shore ---- */
@@ -317,7 +364,7 @@ const pictures={
   shop:{at:[0,2.98,LONG-.33],w:4.6,h:.74,ry:PI,px:[1120,180],draw:(x,W,H)=>{board(x,W,H);x.strokeStyle='#d9603c';x.lineWidth=8;x.strokeRect(10,10,W-20,H-20);text(x,'HONEST HANK\'S BOATS',W/2,H*.56,H*.43,'#8d4a38',700,'center',W*.88);text(x,'They float when they leave',W/2,H*.84,H*.2,'#4c6a72',600,'center',W*.8)}},
   stern:name([-4.05,SEA+.93,18.612],1.9,0,'ANNUAL BONUS','Not yours'),
   bow:name([-2.0,SEA+.93,15.55],1.5,PI/2,'ANNUAL BONUS','Not yours'),
-  skiff:{at:[2.6,SEA+.2,17.012],w:.62,h:.15,px:[620,150],draw:(x,W,H)=>{board(x,W,H,'#8fa9a4');text(x,'SEVERANCE',W/2,H*.72,H*.62,'#fbf5e6',700,'center',W*.9)}},
+  skiff:{at:[2.6-.345,SEA+.48,17.02],w:.42,h:.105,px:[620,155],draw:(x,W,H)=>{board(x,W,H,'#8fa9a4');text(x,'SEVERANCE',W/2,H*.72,H*.62,'#fbf5e6',700,'center',W*.9)}},
   bill:{at:[-2.3,.44,-.548],w:.46,h:.3,ry:.12,rx:-.02,px:[552,360],draw:(x,W,H)=>{board(x,W,H);text(x,'BILL',W/2,H*.42,H*.34,'#b3261e',700,'center',W*.8);text(x,'Head of Sales',W/2,H*.64,H*.15,'#23404f',600,'center',W*.8);text(x,'Do not haggle with Bill.',W/2,H*.86,H*.11,'#4c6a72',500,'center',W*.84)}},
   price:{at:[1.047,1.003,-1.584],w:.84,h:.66,ry:-.18,rx:-.13,px:[504,396],draw:price,sold:(p,on)=>{ // stamped, once it is yours
     const{x}=p,[W,H]=p.q.px;
