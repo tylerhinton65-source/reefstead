@@ -451,7 +451,7 @@ LIST.push({name:'Gathering by hand',no:6,sec:4,hands:true,async set(){
   G.grab=t>.4&&this.o.on&&this.o.hp>0
 }});
 
-LIST.push({name:'Fire glass by the lava',no:6,next:1,sec:3.5,hands:true,async set(){
+LIST.push({name:'Fire glass by the lava',no:6,sec:3.5,hands:true,async set(){
   plain(.42);
   // a clump of fire glass by the lava of Hearth Hollow, seen with the lava behind it
   const f=FLATS.L[0];
@@ -578,16 +578,18 @@ LIST.push({name:'Atlantis wakes up',no:2,sec:6.7,async set(){
 
 LIST.push({name:'The first dome',no:3,sec:3.5,async set(){
   // a small starter base: a solid dome in the middle, the farm on one side, a big glass dome on the other, and a bedroom behind
-  const P=[['domeM',-6,2,0,{'-5,3,0':'hatch','-6,2,2':'solid'}],['hall',-7,2,1,{}],['domeF',-9,2,0,{}],['hall',-4,2,1,{}],['domeL',-3,1,0,{}],['hall',-2,4,0,{}],['domeS',-2,5,0,{'-2,5,1':'win'}]];
+  const P=[['domeM',-6,2,0,{'-5,3,0':'hatch','-6,2,2':'solid'}],['hall',-7,2,1,{}],['domeF',-9,2,0,{}],['hall',-4,2,1,{}],['domeL',-3,1,0,{}],['hall',0,2,1,{}],['domeM',1,2,0,{}]];
   const STEPS=this.steps||[0,1,3,5,7]; // how many of them stand after each beat
   const y=Math.max(...P.flatMap(([t,i,k])=>cellsOf({t,i,k,l:0,r:0}).map(c=>LEVEL.seat(c[0],c[1])[0])))+.95;
   this.base=n=>{
-    load({v:1,story:1,time:this.now||.42,best:0,b:n?[['turbine',-46,-2,0,0],['turbine',-50,20,0,0]]:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
+    load({v:1,story:1,time:this.now||.42,best:0,b:n?[['solar',-46,-2,0,0],['solar',-50,20,0,0]]:[],l:[],told:1,told3:1,hello:1,kit:1,ox:1,pw:{v:1},
       base:{m:P.slice(0,STEPS[n]).map(([t,i,k,r,w])=>[t,i,k,0,y,r,w]),f:[],it:[],food:20}});
     // something to see through the glass: a living room, and beds full of ripe plants
     for(const m of base.m){
       if(m.t=='domeL')for(const q of FURNISH.plan(m,'live',3))addItem({...q,out:0,crop:0,age:0});
       const[X,Z]=SKY.mid(m);
+      // solar rafts make nothing at dusk: full batteries in the solid dome keep the lamps on
+      if(m.t=='domeM')for(const a of[-.5,.5])addItem({t:'battery',x:X+a*2,y:m.y0,z:Z-2,r:0,out:0,crop:0,age:1e5});
       if(m.t=='domeF')['tomato','berry','pepper','tomato'].forEach((crop,i)=>{
         addItem({t:'bedgrow',x:X+(i%2?1.5:-1.5),y:m.y0,z:Z+(i>1?1.3:-1.3),r:0,out:0,crop,age:CROPS[crop].time})
       })
@@ -723,7 +725,7 @@ LIST.push({name:'Your city at night',no:18,px:1.5,sec:14,async set(){
 /* ---- the short trailer (Tyler, Dec 29 2026): one small base, more room under the ore, and landmarks only from the inside ---- */
 const again=(name,o)=>LIST.push({...LIST.find(S=>S.name==name),no:19,...o});
 again('Gathering by hand',{name:'Gathering, with room for words',tilt:.3});
-again('The first dome',{name:'One small base, noon to dusk',sec:5.75,steps:[0,1,2,3,4,5,6,7],dusk:.783,wide:4});
+again('The first dome',{name:'One small base, noon to dusk',next:1,sec:5.75,steps:[0,1,2,3,4,5,6,7],dusk:.783,wide:8});
 // low over a coral garden, then up, and there is the whole city behind it (Tyler, Dec 29: "show the city and the reef")
 LIST.push({name:'The reef, then the city',no:19,px:1.5,sec:4.5,garden:3,aside:-6,async set(){
   const TIME=SUNSET-.02;
