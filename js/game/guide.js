@@ -410,6 +410,8 @@ function enter(s){
   if(s.id=='dock')VOICE.say('goalopen'); // the one about the dock waits its turn
   // the one about ripe plants waits until something is. These two are about the people who live here, and nobody does yet
   // with the survival rules the word about the night came early (`night`), so not again at `spare`
+  // all ten in one go: PAM has just said to take them to the boat, so not twice (Tyler, Dec 31 2026)
+  if(s.id=='home'&&TECH.tree()&&TECH.all('galleon'))return;
   if(s.id!='pick'&&!(G.craft&&s.id=='spare')&&(COLONY.L.length||!['bath','eat'].includes(s.id)))VOICE.say(other[s.id]||(G.craft&&LINES[`goal${s.id}2`]?`goal${s.id}2`:'goal'+s.id));
   if(!s.want||!D.menu)return;
   drawTray()
