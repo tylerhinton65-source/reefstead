@@ -60,7 +60,7 @@ function house(k,x,z,ry,c){
   // a window in a wall that faces +z at d: the glass 10 cm in front of the wall and the white wood 10 cm in front of that,
   // side by side and never thin layers, or it flickers from out at sea (Tyler, Dec 31 2026)
   const frame=(x,d)=>{
-    k.bx(.95,1.15,.2,x,2.75,d,'#34505c',0,0,0,0,21);
+    k.bx(.95,1.15,.26,x,2.75,d,'#34505c',0,0,0,0,21);
     for(const s of[1,-1]){
       k.bx(.1,1.35,.4,x+s*.525,2.75,d,'#f7f4ea');
       k.bx(.95,.1,.4,x,2.75+s*.625,d,'#f7f4ea')
@@ -70,20 +70,37 @@ function house(k,x,z,ry,c){
   };
   k.at(x,y,z,ry+PI,()=>{
     k.bx(W+.5,1.2,D+.5,0,.3,0,'#b9b2a2');
-    k.bx(W,H,D,0,.9+H/2,0,c);
-    k.add(g(W),c,0,k.m(0,.9+H,0));
+    // siding: real boards 5 cm in front of the wall, with the darker wall showing between them (Tyler, Dec 31 2026)
+    const dark='#'+new T.Color(c).multiplyScalar(.5).getHexString();
+    k.bx(W,H,D,0,.9+H/2,0,dark);
+    k.add(g(W),dark,0,k.m(0,.9+H,0));
+    for(let i=0,h=0;h<H+1.8;i++,h=i*.235){
+      const top=h+.2,w=h<H-.1?D+.1:(D+.1)*(1-(top-H)/2);
+      if(w>.2)k.bx(W+.1,.2,w,0,.9+h+.1,0,c)
+    }
+    for(const a of[1,-1])for(const b of[1,-1])k.bx(.26,H+.02,.26,a*(W/2-.03),.9+H/2,b*(D/2-.03),'#f7f4ea');
     for(const s of[1,-1]){
       const l=Math.hypot(D/2+.6,2.4);
-      k.bx(W+.9,.12,l,0,.9+H+.92,s*(D/4+.12),'#7d6a5c',0,0,s*Math.atan2(2,D/2));
+      k.at(0,.9+H+.92,s*(D/4+.12),s>0?0:PI,()=>{
+        // the roof, and shingles on it: rows that lie over each other, each one a little lighter or darker
+        const tilt=Math.atan2(2,D/2),up=C(tilt),in_=S(tilt),L=new T.Color('#7d6a5c');
+        k.bx(W+.9,.12,l,0,0,0,'#5f5046',0,0,tilt);
+        for(let r=0;r<10;r++)for(let i=-1;i<9;i++){
+          const w=(W+.96)/8.5,x0=Math.max(-W/2-.48,-W/2-.48+(i+(r%2?.5:1))*w),x1=Math.min(W/2+.48,-W/2-.48+(i+1+(r%2?.5:1))*w-.03),t=(r+.5)/10-.5;
+          if(x1-x0<.05)continue;
+          k.bx(x1-x0,.07,l/10+.05,(x0+x1)/2,-t*l*in_+.1*up,t*l*up+.1*in_,'#'+L.clone().multiplyScalar(.82+.36*hash(r*13+i,x+s)).getHexString(),0,0,tilt+.07)
+        }
+      });
       frame(s*2.1,D/2);
-      for(const q of[1,-1])k.bx(.36,1.35,.2,s*2.1+q*.8,2.75,D/2,trim);
+      for(const q of[1,-1])k.bx(.36,1.35,.26,s*2.1+q*.8,2.75,D/2,trim);
       k.at(0,0,.3,s*PI/2,()=>frame(0,W/2));
       k.bx(2.9,.05,.05,s*2.1,1.75,D/2+1.85,'#f7f4ea');
       for(let i=0;i<8;i++)k.bx(.045,.8,.045,s*(.85+i*.36),1.35,D/2+1.85,'#f7f4ea')
     }
+    k.bx(W+1,.12,.34,0,.9+H+2.06,0,'#665548');
     for(const s of[1,-1])k.bx(.11,2.2,.4,s*.5,2,D/2,'#f7f4ea');
     k.bx(1.11,.11,.4,0,3.05,D/2,'#f7f4ea');
-    k.bx(.88,2.1,.2,0,1.95,D/2,trim);
+    k.bx(.88,2.1,.26,0,1.95,D/2,trim);
     k.bx(.8,1.7,.8,-W*.28,.9+H+1.5,-1,'#b07a62');
     for(let i=0;i<4;i++)k.bx(1.6,.18,.34,0,.72-i*.2,D/2+2.1+i*.32,'#d8d2c2');
     k.bx(W,.14,1.9,0,.86,D/2+1,'#a58a66',0,0,0,0,16);
