@@ -5,7 +5,10 @@
    rooms stay dry and fill your tank slowly, trains wait at the platform, plants grow slowly.
    Only survival uses power. Rooms from saves made before power existed bring their own supply (q.old). */
 const POWER=(()=>{
-const RANGE=REACH,FAR=60, // how far anything passes power on, and how far a pylon does
+const RANGE=18,FAR=32, // how far anything passes power on, and how far a pylon does
+  // Until Jan 1 2027 it was twice as far, and pylons were hardly needed (Tyler: "make our power grid less wide so that pylons are more
+  // necessary"). What stood before then keeps its old reach among itself, so no base loses its power (`kept`)
+  WAS=36,WASFAR=60,
   // One power is KW kilowatts. Only what the player reads is in kW: Tyler, Dec 31 2026, "2 rafts giving me like 28 kw lol my whole roof
   // array is about 10 irl". Now two rafts say 10 kW and a heater half a one. Always write it with kw(), everywhere
   KW=.24,kw=v=>{const n=v*KW;return String(Math.abs(n)<9.95?+n.toFixed(1):Math.round(n))},
@@ -68,6 +71,8 @@ const uses=t=>USE[t]||0;
 const on=o=>!G.story||!LEAKS.wet(o)&&!TROUBLE.off(o)&&(!o.pg||o.pg.on||!!o.out&&!uses(o.t)&&!isBat(o.t));
 
 /* ---- who shares with whom ---- */
+// the places of everything built while power still reached twice as far
+const kept=new Set,spot=(x,z)=>Math.round(x)+','+Math.round(z);
 function nodes(){
   const N=[],of=new Map;
   for(const m of base.m){
@@ -95,7 +100,7 @@ function nodes(){
   return N
 }
 function wire(){
-  const N=nodes(),E=[],lines=[],
+  const N=nodes(),E=[],lines=[],was=kept.size?N.map(n=>n.pts.filter(p=>kept.has(spot(p[0],p[1])))):[],
     sets=()=>{const up=N.map((_,i)=>i),find=i=>up[i]==i?i:up[i]=find(up[i]);return[find,(i,j)=>{i=find(i);j=find(j);if(i==j)return false;up[i]=j;return true}]},
     [find,join]=sets(),[findB,joinB]=sets();
   for(const l of city.l){
@@ -104,8 +109,13 @@ function wire(){
   }
   for(let i=0;i<N.length;i++)for(let j=0;j<i;j++){
     let d=1e9,e=null;
-    for(const p of N[i].pts)for(const q of N[j].pts){const v=Math.hypot(p[0]-q[0],p[1]-q[1]);if(v<d){d=v;e=[p,q]}}
-    if(d<=(N[i].pole||N[j].pole?FAR:RANGE))E.push([d,i,j,e])
+    const near=(P,Q)=>{for(const p of P)for(const q of Q){const v=Math.hypot(p[0]-q[0],p[1]-q[1]);if(v<d){d=v;e=[p,q]}}},pole=N[i].pole||N[j].pole;
+    near(N[i].pts,N[j].pts);
+    if(d<=(pole?FAR:RANGE)){E.push([d,i,j,e]);continue}
+    if(d>(pole?WASFAR:WAS)||!kept.size)continue;
+    d=1e9;
+    near(was[i],was[j]);
+    if(d<=(pole?WASFAR:WAS))E.push([d,i,j,e])
   }
   E.sort((a,b)=>a[0]-b[0]);
   for(const[d,i,j,e]of E){
@@ -171,12 +181,12 @@ function socket(n,to){
   return{i:p(far-.25,y),p:p(far-.1,y),o:p(far+.2,y),g:[x+dx*(far+1.1),z+dz*(far+1.1)]}
 }
 // where a hanging cable from a pylon should land on a base: the nearest room, unless a corridor is much nearer
-const CLOSER=25;
+const CLOSER=12;
 function landing(n,to){
   let best=null,bd=1e9;
   for(const m of n.own)if(PIECES[m.t])for(const[i,k]of cellsOf(m)){
     const d=Math.hypot(i*CE-to[0],k*CE-to[1]),w=d+(HALL(m.t)||RAMP(m.t)?CLOSER:0);
-    if(d<=FAR&&w<bd){bd=w;best=[i,k]}
+    if(d<=WASFAR&&w<bd){bd=w;best=[i,k]}
   }
   return best
 }
@@ -491,7 +501,7 @@ function show(){
       a.free?'Fresh in every room':!g.on&&h.own.some(q=>q.t=='oxygen')?'Off without power':!a.make&&!then?'Add a generator':
       then?`For ${a.make}${then}`:a.make<a.use?`For ${a.make} of ${a.use} people`:`${a.level<.993?'Rising, for':'Air for'} ${a.make} people`)
   }
-  txt(PT,tonight(g)||WARM.shortText(h));
+  txt(PT,tonight(g)||WARM.shortText(h)||MINELIGHT.text());
   if(!g.on&&told!=g&&!bp&&!hold&&!TROUBLE.cut(g)){
     if(!told)say(g.gen.length?`The power is out here. Add ${late()?'':'a turbine, '}a ${RAFT} or a battery.`:`No power here yet. Build ${either()} nearby.`);
     told=g
@@ -552,10 +562,18 @@ function goal(cost){
 }
 
 /* ---- saves ---- */
-const dumpP=()=>({v:2,o:base.m.map(q=>+(q.o2??1).toFixed(3)),m:base.m.map(q=>q.old||0),i:base.it.map(q=>q.old||0),b:city.b.map(q=>q.old||0)});
+// r: a save from after power began to reach less far, w: what stood before that
+const dumpP=()=>({v:2,r:1,...(kept.size?{w:[...kept].join(' ')}:{}),o:base.m.map(q=>+(q.o2??1).toFixed(3)),m:base.m.map(q=>q.old||0),i:base.it.map(q=>q.old||0),b:city.b.map(q=>q.old||0)});
+// everything that stands now keeps the old reach. Ready-made cities are laid out for it
+function keep(){
+  for(const n of nodes())for(const p of n.pts)kept.add(spot(p[0],p[1]));
+}
 function loadP(s,B){
   sig='';feetWas=null;wait=0;grids=[];bases=[];told=null;edgeKey='';
+  kept.clear();
   if(!G.story)return;
+  if(s&&s.r)for(const k of(s.w||'').split(' '))k&&kept.add(k);
+  else keep();
   base.m.forEach((m,i)=>m.o2=s&&s.o&&s.v>1?s.o[i]??1:1); // before Jan 1 2027 this was another scale (v 1), so those start with fresh air
   const set=(L,a)=>L.forEach((q,i)=>{if(q)q.old=s?a&&a[i]||0:uses(q.t)});
   set(base.m,s&&s.m);
@@ -573,5 +591,5 @@ const most=f=>Math.max(0,...grids.filter(g=>g.rooms).map(f));
 const store=()=>!TECH.no('batbig')&&most(nightLack)>STORE*3?'batbig':'battery';
 const sun=()=>!TECH.no('solarbig')&&most(g=>g.use-mean(g))>SUN.solar*MEAN*2?'solarbig':'solar';
 const nightLack=g=>(g.use-g.old-g.gen.reduce((a,b)=>a+(SUN[b.t]?0:makes(b.t,b.x,b.z)),0))*NIGHT-holds(g.bat);
-return{kw,charged,pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,dusk,mean,store,sun,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{keep,kw,charged,pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,dusk,mean,store,sun,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();

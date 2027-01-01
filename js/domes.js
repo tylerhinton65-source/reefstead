@@ -155,7 +155,10 @@ function dome(k,sp){
     gap=(a,b)=>Math.abs(((a-b)%TAU+TAU+PI)%TAU-PI),WAY=Math.min(.62,1.5/R),free=(a,m=0)=>!doors.some(o=>gap(a,o.a)<WAY+m);
   const eyeF=glass?1.42:Math.acos(Q.eye/R),line=(y,dep,n=96)=>Array.from({length:n},(_,i)=>at(i/n*TAU*R,y,dep));
   k.indoor=true;
-  dry(k,s,outline(s,doors,96),doors,[],[],{ceil:false,sky:1,...(Q.farm?{c:'#c9cfbf',kd:18}:VENUES.FLOOR[sp.t]?{c:VENUES.FLOOR[sp.t][0],kd:VENUES.FLOOR[sp.t][1]}:{})});
+  // the sill stays well behind the wall. It lay just in front of it in some spots and behind it in others, which showed as a torn white
+  // line all round the foot of the wall (Tyler, Jan 1 2027: "Remove the cracking seam")
+  const sill=[[-.12,.4],[-.18,.38],[-.19,.35],[-.19,.204],[-.222,.2]];
+  dry(k,s,outline(s,doors,96),doors,[],[],{ceil:false,sky:1,sill,...(Q.farm?{c:'#c9cfbf',kd:18}:VENUES.FLOOR[sp.t]?{c:VENUES.FLOOR[sp.t][0],kd:VENUES.FLOOR[sp.t][1]}:{})});
   // the wall, in stretches of equal size: a doorway, a window or a plain wall in each
   const H0=-.32,WTOP=up+cap*.33,n=Q.w==1?4:8,step=TAU/n;
   const slots=Array.from({length:n},(_,i)=>({a:i*step,o:null})),nearest=a=>slots.reduce((p,q)=>gap(p.a,a)<gap(q.a,a)?p:q);
@@ -305,10 +308,10 @@ function dome(k,sp){
   if(glass)for(const q of slots)if(q.o||q.shut||q.small)for(const e of[-1,1]){
     const a=e<0?q.lo:q.hi,x=a*R;
     if(slots.some(p=>p!=q&&(p.o||p.shut||p.small)&&gap(p.a,a)<side+.01)){
-      // two walls side by side: a slim rib on the seam, indoors and out
-      if(e>0)for(const dep of[-.01,.225]){
-        k.indoor=dep>0;
-        rod(k,[...span(dep>0?.2:-.3,up,3),2.4,2.74].map(y=>at(x,y,dep)),.03,dep>0?PEARL:HUL,10,6)
+      // two walls side by side: a slim rib on the seam outside. Indoors the wall just goes on, a rib there looked like a crack
+      if(e>0){
+        k.indoor=false;
+        rod(k,[...span(-.3,up,3),2.4,2.74].map(y=>at(x,y,-.01)),.03,HUL,10,6)
       }
       continue
     }
