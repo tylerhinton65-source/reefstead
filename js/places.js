@@ -403,6 +403,72 @@ function radio(k,x,y,z){
     })
   })
 }
+/* an old rowing boat on the sea floor, bow towards +z, gunwale near y 0. Inside and outside are one skin that turns over at the
+   edge, so nothing can gape there (Tyler, Dec 31 2026), and the rail follows the same line */
+function dinghy(k){
+  const LEN=2.3,N=26,M=7,half=z=>{const t=(z+LEN)/(2*LEN);return .84*Math.pow(S(PI*Math.min(1,.27+.73*t)),.72)+.004};
+  const sheer=z=>.02+.24*Math.pow(Math.max(0,z)/LEN,2)+.09*Math.pow(Math.max(0,-z)/LEN,2);
+  const keel=z=>-.56+.5*Math.pow(Math.max(0,z)/LEN,3.4)+.07*Math.pow(Math.max(0,-z)/LEN,2);
+  // u from -1 (left edge) over the keel to 1 (right edge)
+  const at=(z,u,inn)=>{
+    const w=Math.max(.004,half(z)-inn),lo=keel(z)+inn*.9,hi=sheer(z),a=Math.abs(u);
+    return[Math.sign(u)*w*Math.pow(S(a*PI/2),.8),lo+(hi-lo)*Math.pow(a,2.5),Math.min(z,LEN-inn*1.3)]
+  };
+  const R=[];
+  for(let i=0;i<=2*M;i++)R.push([i/M-1,0]);
+  for(let i=2*M;i>=0;i--)R.push([i/M-1,.07]);
+  const P=[],I=[],n=R.length;
+  for(let j=0;j<=N;j++)for(const[u,inn]of R)P.push(...at(-LEN+2*LEN*j/N,u,inn));
+  for(let j=0;j<N;j++)for(let i=0;i<n;i++){
+    const a=j*n+i,b=j*n+(i+1)%n;
+    I.push(a,b,a+n,b,b+n,a+n)
+  }
+  const g=new T.BufferGeometry;
+  g.setAttribute('position',new T.Float32BufferAttribute(P,3));
+  g.setIndex(I);
+  g.computeVertexNormals();
+  const paint=old('#c9562f',.34,-2),white=old('#e6dfc8',.3,-2),wood=new T.Color;
+  let v=0;
+  k.add(g,(x,y,z)=>{
+    const i=v++%n;
+    if(i>2*M)return wood.set('#8a6a48').multiplyScalar(.82+.3*n3(x*3,y*3,z*1.2));
+    return i<2||i>2*M-2?white(x,y,z):paint(x,y,z)
+  },0,null,16);
+  // the flat stern
+  const q=new T.Shape,e=-LEN;
+  for(let i=0;i<=2*M;i++){const[x,y]=at(e,i/M-1,0);i?q.lineTo(x,y):q.moveTo(x,y)}
+  k.add(new T.ExtrudeGeometry(q,{depth:.07,bevelEnabled:false}),paint,0,k.m(0,0,e-.01),16);
+  // rails, keel, ribs, seats
+  const line=(f,a,b,m)=>Array.from({length:m+1},(_,i)=>f(a+(b-a)*i/m));
+  for(const s of[-1,1])k.pipe(line(z=>{const[x,y]=at(z,s,.03);return[x,y+.015,z]},-LEN,LEN-.04,14),.05,'#7a4f30');
+  k.pipe([[-half(e),sheer(e)+.015,e+.02],[0,sheer(e)+.05,e+.02],[half(e),sheer(e)+.015,e+.02]],.05,'#7a4f30');
+  k.pipe([...line(z=>[0,keel(z)-.02,z],e,LEN-.02,12),[0,sheer(LEN)+.1,LEN+.03]],.055,'#6a4329');
+  for(let i=0;i<7;i++){
+    const z=-1.85+i*.56;
+    k.pipe(line(u=>{const[x,y]=at(z,u,.085);return[x,y,z]},-.94,.94,10),.026,'#a9825a')
+  }
+  for(const z of[-1.75,-.55,.75]){
+    const y=-.13,w=at(z,.84,.07)[0];
+    k.rb(w*2,.06,.34,.02,0,y,z,'#a9825a',0,0,29)
+  }
+  // sand that drifted in
+  k.add(new T.SphereGeometry(1,18,8),'#dccb9f',0,k.m(.05,-.5,-1,.1,0,0,.5,.2,.95),7);
+  // one oar across the seats, one leaning on the sand outside, both with a blade
+  const oar=(a,b)=>{
+    const A=new T.Vector3(...a),d=new T.Vector3(...b).sub(A),L=d.length();
+    k.st(a,b,.028,'#b98f62',8);
+    k.add(new T.SphereGeometry(1,12,8),'#c9562f',0,new T.Matrix4().compose(A.clone().addScaledVector(d,1-.12/L*1),
+      new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.clone().normalize()),new T.Vector3(.1,.34,.022)),16)
+  };
+  oar([.22,-.06,-1.7],[-.24,-.06,1.35]);
+  oar([1.02,-.52,-1.3],[.72,.12,1.15]);
+  // oarlocks and a ring at the bow
+  for(const s of[-1,1]){
+    const[x,y]=at(-.1,s,.03);
+    k.to(.055,.014,x,y+.11,-.1,'#8d979c',0,0,PI/2,TAU,14)
+  }
+  k.to(.06,.014,0,sheer(LEN)-.05,LEN+.08,'#8d979c',0,0,PI/2,TAU,14)
+}
 L.outpost={bare:(x,z)=>ss(.2,1.2,outGap(x,z))*ss(1.8,2.5,caseGap(x,z))*ss(1.7,2.6,Math.hypot(x-3.4,z-9.5)),name:'Outpost 7',sub:'The first people to live down here',r:15,h:15,at:[-53,-57],ry:2.35,mk(k,g,add){const W=old('#e6ebe4',.33,.5),I=old('#d9cfb4',.25,-1),F=3;
   // long cabin along x, windows broken out, open at both ends
   // every piece of the wall has corners at the same angles, or thin cracks show between them
@@ -500,7 +566,7 @@ L.outpost={bare:(x,z)=>ss(.2,1.2,outGap(x,z))*ss(1.8,2.5,caseGap(x,z))*ss(1.7,2.
   // each stands on the slope it is on, sunk in a little
   for(const[x,z,s,a,c,what]of CASES)tilt(k,[x,g(x,z)-.07,z],[-Math.atan((g(x,z+.6)-g(x,z-.6))/1.2),0,Math.atan((g(x+.7,z)-g(x-.7,z))/1.4)],()=>
     k.at(0,0,0,a,()=>oldCase(k,s,c,what)));
-  tilt(k,[3.4,g(3.4,9.5)+.58,9.5],[.05,.9,.16],()=>{const q=(o)=>{const b=new T.SphereGeometry(1,24,10,0,TAU,PI/2,PI/2);b.scale(.85-o,.6-o,2.3-o*1.5);return b};k.add(q(0),old('#c9562f',.3,-2),0,null,16);k.add(inside(q(.09)),'#8a6a48',0,null,16);for(const z of[-.8,.6])k.bx(1.5,.07,.35,0,-.12,z,'#a9825a',0,0,0,0,16);k.st([.3,-.045,-1.3],[-.35,-.045,1.35],.04,'#a9825a',6)});
+  tilt(k,[3.4,g(3.4,9.5)+.58,9.5],[.05,.9,.16],()=>dinghy(k));
   for(let i=0;i<70;i++){const a=hash(i,31)*TAU,q=4+hash(i,32)*12,x=S(a)*q-1,z=C(a)*q;if(outGap(x,z)>(i%8==1?4:1.4)&&caseGap(x,z)>1.5)add(['fern','kelp','anem','tubes','frill','clam','fern','sea5'][i%8],x,g(x,z)-.04,z,[1.2,.6,1,1,1.1,.8,1,1.2][i%8]*(.7+hash(i,33)*.6),['#9ac05a','#8a9c3c','#ff8fc0','#e8503c','#b58cff','#e0cda8','#6fa04a','#ff8a4d'][i%8])}
   for(let i=0;i<60;i++){const a=(hash(i,41)-.5)*2.6,x=-9+hash(i,42)*12,y=F+2.2+C(a)*2.93,z=-1+S(a)*2.93;if(!outHole(x+3,(TAU-a)%TAU,.3))add(['fern','barn','star','frill','barn','anem'][i%6],x,y,z,.5+hash(i,43)*.6,['#7f9a45','#d8cfb8','#ffb14d','#ff8fc0','#d8cfb8','#a77bf0'][i%6],new T.Vector3(0,C(a),S(a)))}
   // inside the garden dome: [kind, size, colours]

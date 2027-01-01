@@ -104,15 +104,55 @@ function strand(k,hi){
     k.st([S(a)*.1,b*.2,r+C(a)*.1],[S(a)*.26,b*q*1.3,r+C(a)*.26],.012,'#ffd977',3)
   }
 }
-// the common clam that lies about on the sand: the same two halves, only a little open, without pearls
-function clam(k,hi){
-  const o=k.o,base=(o?o.clone():new T.Matrix4()).multiply(k.m(0,-.05,0,0,0,0,.66,.66,.66));
-  for(const e of[0,1]){
-    k.o=base.clone().multiply(k.m(0,0,0,0,e*PI,0)).multiply(k.m(0,0,0,.27,0,0));
-    shell(k,false,hi?'near':'far')
+// the common clam that lies about on the sand: two ribbed, rounded halves like a cockle, a little open to the front, with the soft
+// animal to see inside. No pearl: only the giant ones have those. Flat on the sand it looks like a clam from above too (Tyler, Dec 31 2026)
+const SHELLC=['#ecd9b8','#a8683f','#74402f','#f8ecd6'].map(c=>new T.Color(c));
+function half(k,up,n,rows,hi){
+  // a fan from the hinge: v from there to the rim and back again on the inside, every rib on a line of its own
+  const P=[],I=[],m=rows+3;
+  for(let j=0;j<=m;j++){
+    const inn=j>rows,v=inn?[1,.72,.05][j-rows-1]:j/rows;
+    for(let i=0;i<=n;i++){
+      const w=(i/n-.5)*PI*.985,sw=S(w),cw=C(w),far=.88*cw/(cw*cw+sw*sw*.617),rib=(hi?C(i*PI/2):i%2?-1:1)*Math.sqrt(v)*cw;
+      const r=far*v*(inn?.985:1+.022*rib),x=sw*r,z=cw*r-.44,q=Math.min(1,Math.hypot(x/.56,z/.44));
+      const top=.235*Math.pow(1-q*q,.62)*(1-.42*z/.44),rim=.03*C(w*6.5)*v*v*v*up;
+      P.push(x,inn?Math.max(0,top-.035)-.01*v+rim:top+.014*rib+rim,z)
+    }
   }
-  k.o=base.clone().multiply(k.m(0,0,0,0,0,0,.92,.9,.62));
-  cushion(k,false);
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++){
+    const a=j*(n+1)+i,b=a+1,c=a+n+1;
+    I.push(a,c,b,b,c,c+1)
+  }
+  const g=new T.BufferGeometry;
+  g.setAttribute('position',new T.Float32BufferAttribute(P,3));
+  g.setIndex(I);
+  g.computeVertexNormals();
+  let e=0;
+  k.add(g,()=>{
+    const j=Math.floor(e/(n+1)),i=e++%(n+1),low=hi?i%4==2:i%2;
+    if(j>rows)return tone.set('#f6d9d2').lerp(other.set('#c9a2c4'),j==rows+1?.05:.5);
+    // rings of growth, dark and light, and a shadow between the ribs
+    const v=j/rows,ring=hi?S(v*17)*.5+.5:j%2;
+    tone.copy(SHELLC[0]).lerp(SHELLC[1],ring*.7).lerp(SHELLC[2],Math.max(0,.4-v)*1.6).lerp(SHELLC[3],v>.95?.6:0);
+    return tone.multiplyScalar(low?.72:1)
+  },0,null,0)
+}
+function clam(k,hi){
+  const o=k.o,base=(o?o.clone():new T.Matrix4()).multiply(k.m(0,.1,0,.1,0,.05)),n=hi?52:26,rows=hi?11:5;
+  k.o=base.clone().multiply(k.m(0,0,0,0,0,PI));
+  half(k,-1,n,rows,hi);
+  // the upper half swings on the hinge at the back
+  k.o=base.clone().multiply(k.m(0,.012,-.42,-.27,0,0)).multiply(k.m(0,0,.42));
+  half(k,1,n,rows,hi);
+  k.o=base;
+  // the animal: a soft cushion with a frilled edge
+  const g=new T.SphereGeometry(1,hi?36:18,hi?10:6),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(x,z),e=1-y*y;
+    p.setXYZ(i,x*.49,y*.1-.005+e*e*(.05*z+.022*S(a*9)),z*.38+.01)
+  }
+  g.computeVertexNormals();
+  k.add(g,(x,y,z)=>tone.set('#f0a08e').lerp(other.set('#ffe0c8'),Math.min(1,Math.max(0,Math.hypot(x/.47,z/.35)*2.4-1.45))),.12,null,0);
   k.o=o
 }
 return{MATS,clam,shell,pearls,cushion,strand,COIL}
