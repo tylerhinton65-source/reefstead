@@ -3,7 +3,8 @@
    fish trap gets introduced early?" So: a wicker trap on the sea floor. Put a length of kelp in, leave it, come back. A fish swims in every
    EACH seconds until there are MOST of them. Only in games with the new survival rules (G.craft).
    - Every region has three kinds of its own (KINDS): one you nearly always get, one now and then, and a rare big one that makes two meals.
-     The trap remembers the kinds you have caught. In the backpack they are all fresh fish, to grill in a kitchen (food.js).
+     The trap remembers the kinds you have caught.
+     Now and then a crab walks in instead, the same kind everywhere (Tyler, Jan 1 2027: "Can the fish trap also catch crab for some variety?"). In the backpack they are all fresh fish, to grill in a kitchen (food.js).
    - Nothing is lost: a full trap waits for you, and the bait lasts until the last fish.
    - All a trap knows is one number, q.age, which base.js saves for every item: bait used * 10000 + fish taken out * 1000 + seconds.
      Which fish comes is worked out from that and the place, so it is the same after loading.
@@ -22,7 +23,8 @@ const KINDS={
   deep:[F('hake','Blue hake','#5b7fb4','#a9c6ea',.95,.31),F('lbream','Lantern bream','#42608f','#8ff0e0',1.6,.3),F('cod','Black cod','#39434c','#78909a',1.1,.45)],
   mesa:[F('grunt','Bluestripe grunt','#ecc94c','#5b93e0',1.35,.28),F('fus','Fusilier','#3f86e6','#ffd84a',1,.29),F('trout','Coral trout','#e4664a','#7fd0ff',1.15,.43)]
 };
-const ALL=Object.values(KINDS).flat(),S=Math.sin,C=Math.cos,TAU=PI*2;
+const CRAB=F('crab','Rock crab','#a8321b','#f0d3a4',0,1),CRABBY=.22; // one catch in about five
+const ALL=[...Object.values(KINDS).flat(),CRAB],S=Math.sin,C=Math.cos,TAU=PI*2;
 let caught=new Set;
 
 /* ---- the trap ---- long, round on top, woven from willow over iron hoops, with a funnel at each end, and a float on a line */
@@ -94,6 +96,7 @@ const place=q=>WILDS.regionAt(q.x,q.z)?.id||'home';
 // the i-th fish of this bait
 function kind(q,i){
   const L=KINDS[place(q)]||KINDS.home,r=hash(q.x*.731+i*3.17,q.z*.419+read(q).used*1.93);
+  if(hash(q.x*.377+i*5.31+2,q.z*.853+read(q).used*2.71)<CRABBY)return CRAB;
   return L[r<.52?0:r<.84?1:2]
 }
 const big=(q,k)=>(KINDS[place(q)]||KINDS.home)[2]==k;
@@ -128,11 +131,12 @@ function bait(q){
 function take(q){
   const r=read(q);
   if(r.here<1)return;
-  let n=0,fresh=null;
+  let n=0,crab=0,fresh=null;
   const L=[];
   for(let i=0;i<r.here;i++){
     const k=kind(q,r.taken+i);
-    n+=big(q,k)?2:1;
+    if(k==CRAB)crab++;
+    else n+=big(q,k)?2:1;
     L.push(k);
     if(!caught.has(k.id)){
       caught.add(k.id);
@@ -140,7 +144,8 @@ function take(q){
     }
   }
   const left=r.taken+r.here<MOST;
-  FOOD.give('fish',n,true);
+  if(n)FOOD.give('fish',n,true);
+  if(crab)FOOD.give('crab',crab,true);
   // the last one is out: the trap is empty, and needs new bait
   if(left)write(q,r.used,r.taken+r.here,r.s);
   else write(q,r.used,0,0);
@@ -148,7 +153,7 @@ function take(q){
   say(`Caught: ${names}`+(fresh?`. New kind: ${caught.size} of ${ALL.length}`:'')+(left?'':'. It needs new bait'));
   SOUND.pick();
   bubble(q.x,q.y+.8,q.z,10,.35);
-  GUIDE.note('caught',n);
+  GUIDE.note('caught',n+crab);
   resHud();
   save()
 }
@@ -159,9 +164,16 @@ function empty(q){
   else if(r.baited&&!r.taken)GEAR.S.kelp+=BAIT;
   write(q,r.used,0,0)
 }
+// what waits in it, in words: '2 fish and a crab'
+function inside(q,r){
+  let c=0;
+  for(let i=0;i<r.here;i++)if(kind(q,r.taken+i)==CRAB)c++;
+  const f=r.here-c;
+  return[f>1?f+' fish':f?'a fish':'',c>1?c+' crabs':c?'a crab':''].filter(Boolean).join(' and ')
+}
 ITEMS.trap.verb=q=>{
   const r=read(q);
-  return r.here>0?`Take ${r.here>1?r.here+' fish':'the fish'}`:r.baited?'Check the trap':GEAR.S.kelp<BAIT?'Bait the trap: pick some kelp first':'Bait the trap with kelp'
+  return r.here>0?`Take ${inside(q,r)}`:r.baited?'Check the trap':GEAR.S.kelp<BAIT?'Bait the trap: pick some kelp first':'Bait the trap with kelp'
 };
 ITEMS.trap.use=q=>{
   const r=read(q);
@@ -171,7 +183,7 @@ ITEMS.trap.use=q=>{
 };
 ITEMS.trap.text=q=>{
   const r=read(q),where=place(q)=='home'?'the home reef':(WILDS.regionAt(q.x,q.z)?.n||'this place');
-  return(r.here>0?`${r.here} fish inside.`:r.baited?`The bait is in. The next fish comes in about ${Math.max(1,Math.ceil((EACH-r.s%EACH)/60))} minute${EACH-r.s%EACH>60?'s':''}.`:'Empty. One kelp is enough bait for three fish.')+
+  return(r.here>0?`${inside(q,r).replace(/^./,c=>c.toUpperCase())} inside.`:r.baited?`The bait is in. The next fish comes in about ${Math.max(1,Math.ceil((EACH-r.s%EACH)/60))} minute${EACH-r.s%EACH>60?'s':''}.`:'Empty. One kelp is enough bait for three fish.')+
     ` Other places have other fish: put a trap in each region. Kinds you have caught: ${caught.size} of ${ALL.length}.`
 };
 
@@ -180,6 +192,7 @@ const pool=new Map,o=new T.Matrix4,e=new T.Euler(0,0,0,'YXZ'),r4=new T.Quaternio
 function meshOf(k){
   let m=pool.get(k.id);
   if(m)return m;
+  if(k==CRAB)return crabs1();
   const kit=new Kit;
   fishShape(kit,k.c,1,{tall:k.tall,stripe:k.w,hi:!coarse});
   const im=new T.InstancedMesh(kit.geo(),mFish,DRAWN*MOST);
@@ -190,6 +203,24 @@ function meshOf(k){
   pool.set(k.id,m);
   return m
 }
+// crabs wear the effect of the ones outside (reef.js), and walk about on the floor of the trap
+function crabs1(){
+  const im=new T.InstancedMesh(CREATURES.crab(!coarse),mCrab,DRAWN*MOST),beat=new T.InstancedBufferAttribute(new Float32Array(DRAWN*MOST*3),3);
+  im.geometry.setAttribute('cw',beat);
+  im.frustumCulled=false;
+  im.count=0;
+  scene.add(im);
+  const m={im,beat,n:0};
+  pool.set(CRAB.id,m);
+  return m
+}
+function crawl(q,m,i,t){
+  const a=i*TAU/MOST+q.x+.5*S(t*.23+i),x=S(a)*.16,z=C(a)*.3,c=C(q.r),d=S(q.r),go=C(t*.23+i);
+  p.set(q.x+x*c+z*d,q.y+.13,q.z-x*d+z*c);
+  e.set(0,a+PI/2+q.r,0);
+  m.im.setMatrixAt(m.n,o.compose(p,r4.setFromEuler(e),size.setScalar(1)));
+  m.beat.setXYZ(m.n++,(S(t*.23+i)*16)%TAU,Math.abs(go)*.5,.25)
+}
 function step(t){
   for(const m of pool.values())m.n=0;
   let n=0;
@@ -199,7 +230,9 @@ function step(t){
     if(r.here<1)continue;
     n++;
     for(let i=0;i<r.here;i++){
-      const k=kind(q,r.taken+i),m=meshOf(k),a=t*(.35+.08*i)+i*TAU/3+q.x,s=k.s*.72;
+      const k=kind(q,r.taken+i),m=meshOf(k);
+      if(k==CRAB){crawl(q,m,i,t);continue}
+      const a=t*(.35+.08*i)+i*TAU/3+q.x,s=k.s*.72;
       // round and round in the middle, between the two funnels
       const x=S(a)*.2,z=C(a)*.24,c=C(q.r),d=S(q.r);
       p.set(q.x+x*c+z*d,q.y+.36+i*.13+.03*S(t*.8+i*2),q.z-x*d+z*c);

@@ -268,7 +268,7 @@ const STEPS=[
   {id:'ruins',in:6,done:()=>LOOT.made.has('scooter')||LOOT.pieces('scooter')>1,wait:480,
     say:()=>late()?'Explore the ruins in the morning':far(ruins())>25?'Explore the ruins nearby'+LEAKS.way(ruins().x,ruins().z):
       `Find the scooter plans: ${LOOT.pieces('scooter')} of 2`+(shown>90?LEAKS.way(plan().x,plan().z):''),
-    tip:()=>late()?WARM.bedtime()?'Go to bed first. Nights are cold and dark':'It gets dark and cold soon. Get ready, and go to bed when the sun is down':far(ruins())>25?'Bring food and water, and follow the purple mark':'Blue rolls, one inside and one outside'},
+    tip:()=>late()?WARM.bedtime()?'Go to bed first. Nights are cold and dark':'It gets dark and cold soon. Go to bed now, and swim there in the morning':far(ruins())>25?'Bring food and water, and follow the purple mark':'Blue rolls, one inside and one outside'},
   {id:'scooter',in:6,boat:1,want:'scooter',done:()=>LOOT.made.has('scooter')||!G.craft&&shown>300, // with the survival rules it stays until it is made (Tyler, Dec 31 2026)
     say:()=>{
       return`Make ${RIDE}`+(parts().length?'':wayBench())
@@ -282,7 +282,7 @@ const STEPS=[
   // all of them in one go (Tyler, Dec 28 2026). Going home early is fine too: that opens the colony, and `back` asks for the rest later
   {id:'relic',in:7,done:()=>TECH.all('galleon')||old()&&MAGPIE.got()||!old()&&GEAR.open&&!G.dev,k:()=>TECH.seek()[1],
     say:()=>far(ship())>CLOSE*1.6?'Collect artifacts from the Magpie'+LEAKS.way(ship().x,ship().z):seek()[0],
-    tip:()=>MAGPIE.follow()?'Follow the humming':shown>600&&found()&&shown%40>20?'Or go home, and come back for the rest':found()?seek()[1]:shown>45?'Try the captain\'s cabin, at the back':'Swim in through the hole in her side'},
+    tip:()=>MAGPIE.follow()?'Follow the humming':shown>600&&found()&&shown%40>20?'Or go home, and come back for the rest':found()?seek()[1]:shown>TECH.HUSH?'Try the captain\'s cabin, at the back':'Swim in through the hole in her side'},
   {id:'home',in:7,done:()=>GEAR.open&&!MAGPIE.carrying(),
     say:()=>MAGPIE.goal()&&MAGPIE.carrying()?MAGPIE.goal()[0]+(D.boat?'':wayHome()):'Take your artifacts home'+wayHome(),
     tip:()=>TECH.ready()?'For the Lost Cities Society':''},
@@ -410,6 +410,8 @@ function enter(s){
   if(s.id=='dock')VOICE.say('goalopen'); // the one about the dock waits its turn
   // the one about ripe plants waits until something is. These two are about the people who live here, and nobody does yet
   // with the survival rules the word about the night came early (`night`), so not again at `spare`
+  // all ten in one go: PAM has just said to take them to the boat, so not twice (Tyler, Dec 31 2026)
+  if(s.id=='home'&&TECH.tree()&&TECH.all('galleon'))return;
   if(s.id!='pick'&&!(G.craft&&s.id=='spare')&&(COLONY.L.length||!['bath','eat'].includes(s.id)))VOICE.say(other[s.id]||(G.craft&&LINES[`goal${s.id}2`]?`goal${s.id}2`:'goal'+s.id));
   if(!s.want||!D.menu)return;
   drawTray()

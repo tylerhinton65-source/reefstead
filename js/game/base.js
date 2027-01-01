@@ -720,7 +720,7 @@ function verb(q){
     if(d.sign)return D.dry?'Write on the sign':'';
     if(d.grow)return FARMING.verb(t);
     if(t.t=='ladder')return D.dry?(cellAt(D.p.x,D.p.y-.6,D.p.z)?.l>t.l?'Climb down':'Climb up'):'';
-    return D.dry?d.act||'':''
+    return D.dry?d.act=='Sleep'?WARM.bed():d.act||'':''
   }
   if(q.wall&&q.e=='hatch')return D.dry?'Go out':'Go inside';
   return''
@@ -753,7 +753,7 @@ function act(){
   return true
 }
 function sleepNow(q){
-  if(G.craft)return WARM.sleep(0,q); // only from dusk to dawn there (warm.js)
+  if(G.craft)return WARM.sleep(0,q); // only from 4 pm to dawn there (warm.js)
   if(NAP.on)return;
   NAP.sleep(q,()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);CARGO.skip(150);GOODS.skip(150);WATER.skip(150);say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},[city.time,.3])
 }
