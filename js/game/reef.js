@@ -218,23 +218,23 @@ function tidyDecor(){
 const dome=new T.Mesh(new T.SphereGeometry(380,32,24),new T.ShaderMaterial({
   side:T.BackSide,
   depthWrite:false,
-  uniforms:{...U,uBeam,uDusk:SURFACE.uni.uDusk},
+  uniforms:{...U,uBeam,uDusk:SURFACE.uni.uDusk,uAt:SOLARKIT.sun,uBright:SOLARKIT.bright},
   vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   // looking up, the waves glitter: brighter where they let the sun through, and most of all around the sun itself
-  fragmentShader:CA+SEA+`uniform vec3 uFog;uniform float uDay,uDusk;varying vec3 d;
+  fragmentShader:CA+SEA+`uniform vec3 uFog;uniform vec3 uAt;uniform float uDay,uDusk,uBright;varying vec3 d;
 void main(){
   vec3 n=normalize(d),c=haze(uFog,n);
   if(n.y>.1){
     vec2 q=n.xz/n.y;
     float up=smoothstep(.1,.6,n.y),w=ca(q*4.,uT*.9)*(.35+2.2*beam(vec3(q.x*62.,62.,q.y*62.)+vec3(cameraPosition.x,0.,cameraPosition.z),uT));
-    float s=max(0.,dot(n,${SUND}));
+    float s=max(0.,dot(n,uAt)); // it moves through the day (game/solar.js)
     float hard=uDay*(1.-uDusk);
     c+=uTop*w*mix(.55,.4,hard)*up;
     // the sun: a small bright spot in a soft glow. It was a white patch as wide as a dome, and spoiled pictures (Tyler, Dec 27 2026).
     // Low in the sky it turns gold. The moon keeps its look
     float lit=max(uDay,uDusk);
     vec3 disc=mix(vec3(1.,.97,.85),vec3(1.,.7,.38),uDusk*.8)*pow(s,mix(300.,1100.,lit))*mix(5.,2.6,lit);
-    c+=(disc+vec3(.55,.95,.9)*pow(s,18.)*mix(.3,.13,hard))*(.5+min(w,mix(9.,.8,lit))*1.2)*uSun*(uRoom>0.?1.1:3.);
+    c+=(disc+vec3(.55,.95,.9)*pow(s,18.)*mix(.3,.13,hard))*(.5+min(w,mix(9.,.8,lit))*1.2)*uSun*uBright*(uRoom>0.?1.1:3.);
   }
   gl_FragColor=vec4(c,1.);
 }`}));

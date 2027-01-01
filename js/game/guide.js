@@ -184,7 +184,7 @@ const STEPS=[
       if(onlySun()&&COLONY.night())return G.craft?'Sleep until the sun is back':'Build a turbine, or wait for the sun';
       return'Move your power closer to your base'
     },
-    tip:()=>!gens().length?hint(GEN(),D.dry?'It goes outside':G.craft?'It floats up in the sun':'Solar works too, by day'):
+    tip:()=>!gens().length?hint(GEN(),D.dry?'It goes outside':G.craft?SOLARKIT.floats?'It floats up in the sun':'It turns to the sun':'Solar works too, by day'):
       onlySun()&&!has('battery')&&!has('batbig')?hint('battery','Solar stops at night'):onlySun()&&COLONY.night()?'':'It is too far away, or too weak'},
   {id:'air',in:3,want:'oxygen',done:()=>COLONY.here||has('oxygen')&&lit()&&!!COLONY.runs('oxygen'),
     say:()=>needs('oxygen'),tip:()=>needsTip('oxygen','It fits inside or beside your base')},
@@ -236,7 +236,7 @@ const STEPS=[
   {id:'light',in:5,boat:1,want:'light',done:()=>GEAR.has('light'),wait:300,say:()=>craft('light'),tip:()=>GEAR.lack('light').length||coarse?craftTip('light'):benchTip()+'. L turns it off and on'},
   // more power before the kitchen: a raft, and a battery straight after it (Tyler, Dec 31 2026)
   {id:'raft2',in:5,cr:1,want:'solar',done:()=>!onlySun()||gens().length>1,wait:900,
-    say:()=>make('solar','Build a second solar raft'),tip:()=>hint('solar','You use more power now')},
+    say:()=>make('solar','Build a second '+SOLARKIT.word),tip:()=>hint('solar','You use more power now')},
   {id:'store2',in:5,cr:1,want:'battery',done:()=>batteries()>1,wait:900,
     say:()=>make('battery','Build a second battery'),tip:()=>hint('battery','It keeps the extra power for the night')},
   {id:'reb',in:5,cr:0,boat:1,want:'reb',done:()=>GEAR.has('reb')||LOOT.made.has('reb'),wait:400,say:()=>craft('reb'),tip:()=>craftTip('reb')},

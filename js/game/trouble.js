@@ -15,7 +15,7 @@ const TUNE={
   low:75                              // warn this many seconds before batteries run empty
 };
 let now=null,last='',gust=0,creak=0,shut=false;
-const NAME={turbine:'turbine',solar:'solar raft',solarbig:'solar array',mine:'mine'};
+const NAME={turbine:'turbine',solar:SOLARKIT.word,solarbig:'solar array',mine:'mine'};
 const hurt=()=>now&&now.state=='on';
 
 /* ---- what the rest of the game asks ---- */
