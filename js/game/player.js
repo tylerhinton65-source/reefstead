@@ -144,7 +144,7 @@ function diveUI(){
   $('swim').textContent=D.dry||D.in||D.sm=='walk'?'Jump':D.cruise?'Stop':D.sub?'Drive':'Swim';
   $('swim').className=D.cruise?'on':'';
   $('swim').setAttribute('aria-pressed',D.cruise);
-  $('bDive').hidden=!aerial();
+  $('bDive').hidden=$('bNight').hidden=!aerial(); // the moon changes the time of day
   $('bDive').setAttribute('aria-label',D.on?'Go back to the city view':'Dive in and swim');
   HANDS.step(0,U.uT.value,0,innerWidth<innerHeight);
   document.body.classList.toggle('insub',!!D.sub&&o);
