@@ -304,7 +304,7 @@ function walk(dt){
   if(!up)feet+=sp*dt;
   // the floor is an air mattress, so it gives a little
   podCam(Math.abs(Math.sin(feet*2.1))*.045*Math.min(1,sp/2)+Math.sin(U.uT.value*.8)*.006);
-  $('sDep').textContent=toFeet(62-b.y,1);
+  $('sDep').textContent=depthText(b.y);
   aim()
 }
 
