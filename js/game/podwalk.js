@@ -115,7 +115,6 @@ function podIn(walked){
   if(ride)stopRide();
   D.dry=false;
   D.sit=D.climb=null;
-  G.snack=0;
   G.grab=false;
   G.tgt=null;
   beam.m.visible=beam.b.visible=false;
@@ -138,7 +137,6 @@ function podOut(swum){
   if(D.camp)return CAMP.away();
   if(SHIP.b)return SHIP.leave();
   const b=podB();
-  snack();
   podGo=null;
   podLook=null;
   D.in=false;

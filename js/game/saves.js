@@ -58,7 +58,6 @@ const SAVES=(()=>{
     select(null);
     $('msg').hidden=true; // its Undo belongs to the game being left
     jump=null;
-    G.snack=0;
     try{load(s)}catch(e){console.error(e);ok=false;load(s.story?START_STORY:START)}
     played=ok?timeOf(s):0;
     keep=ok&&k?s.keep:undefined; // a game that starts from a save point is a test until you move it

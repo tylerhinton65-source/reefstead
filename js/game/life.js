@@ -1,16 +1,23 @@
 /* ---------- Life support: air, water and food for your base ----------
    Survival only. An oxygen generator, a water filter and a farm dome, each with power, make a base you can live in.
-   - Air: each generator with power supports OXYGEN people, however many rooms there are. While it runs, the base's oxygen level climbs
-     bit by bit, and it sinks slowly when it stops. Your own tank always fills, and four times as fast as soon as one runs.
+   - Air: oxygen as it is in real life (Tyler, Jan 1 2027: "kinda like planetbase", and "a problem at 16% or whatever it would be IRL").
+     21% is normal. Each generator with power supports OXYGEN people, however many rooms there are. With more people than that, or no power,
+     the percentage falls slowly, quicker the more of them go without. Under THIN it is harder to breathe: you walk slower
+     and your tank fills slowly. Under BAD it only fills half your tank, you lose health (down to a third, never more) and your
+     colonists go to your boat to breathe. It climbs back as soon as there are enough generators. An empty base loses nothing.
    - Water: a filter waters every bed on the same power, however far off. Drinking is in needs.js.
    - Food: a farm dome has room for plots you place yourself. Planting and picking are in farming.js and seeds.js.
-   Nothing here can hurt you: a base without them is still dry and safe. Bases from saves made before this (G.easy) keep their air for free. */
+   Bases from saves made before this (G.easy) keep their air for free. */
 const SUPPORT=(()=>{
 const CROP=['wheat','tomato','corn','tomato'],HEAD=.7; // what grows in the domes of the finished city and in pictures, and how far along it is
 const OXYGEN=6;                                            // people one generator supports
-const FILL=[15,8],SINK=240;                                // seconds one generator needs to fill a base: to start with, and for each square of floor. Seconds to run empty
+const FILL=[15,8],SINK=900;                                // seconds one generator needs to fill a base: to start with, and for each square of floor. Seconds from 21% to the lowest without any
+const TOP=21,LOW=14,THIN=19,BAD=16;                        // percent of oxygen. A level of 1 is TOP and 0 is LOW, it never falls below that
+const PACE=[1,.88,.72];                                    // how fast you get about: good air, thin, bad
+const pct=v=>LOW+(TOP-LOW)*v,lv=p=>(p-LOW)/(TOP-LOW);
+const grade=v=>v<lv(BAD)?2:v<lv(THIN)?1:0;
 const NEAR=7;                                              // a generator outside also fills your tank this close
-let wait=0;
+let wait=0,breathing=0,warned={}; // breathing: 0 good air where you stand, 1 thin, 2 bad. warned: what was said about each base
 
 /* ---- who has what ---- */
 const runs=(g,t)=>!!g&&g.on&&(t=='filter'?WATER.runs(g):g.own.some(q=>q.t==t));
@@ -19,38 +26,58 @@ const airMake=t=>t=='oxygen'?OXYGEN:0;
 const LEAVES={farmdome:3,domeF:3,bigdome:8,grand:15};                 // people the plants in there make air for, once a generator runs. So a big city needs no forest of machines
 // one base (POWER's q.hb): how many people it makes air for, how many live there (the colonists at your first base, and you), and its level
 function air(h){
-  if(h.o2==null){h.o2=0;breathe(h,0)} // the wiring just changed
+  if(h.o2==null)breathe(h,0); // the wiring just changed
   let make=0;
   if(h.g.on)for(const q of h.own)if(!LEAKS.wet(q)&&!TROUBLE.off(q))make+=airMake(q.t);
   if(make)for(const q of h.own)if(LEAVES[q.t]&&!LEAKS.wet(q))make+=LEAVES[q.t];
   const use=1+(h.own.includes(base.m[0])?COLONY.L.length:0),free=G.easy&&h.g.on;
-  return{make,use,free,aim:free?1:Math.min(1,make/use),level:free?1:h.o2||0}
+  return{make,use,free,level:free?1:h.o2??1}
 }
-// air spreads through all the rooms of a base, so a new room thins it out until the generators catch up.
-// Each room keeps its share in m.o2: nothing yet for a new one, -1 for one from a saved game without a level, which starts where it belongs
+const percent=a=>a.level>=.993?TOP+'%':Math.min(TOP-.1,pct(a.level)).toFixed(1)+'%';
+const lives=h=>h.own.includes(base.m[0])&&COLONY.L.length>0;
+const home=()=>D.dry&&!D.in?POWER.baseAt(D.p):null; // the base you stand in
+// air spreads through all the rooms of a base. Each room keeps its share in m.o2. A new one comes with fresh air
 function breathe(h,dt){
   const M=h.own.filter(q=>PIECES[q.t]);
   if(!M.length)return;
   let sum=0,n=0;
-  const a=air(h);
-  for(const m of M){const c=cellsOf(m).length;n+=c;sum+=c*(m.o2<0?a.aim:m.o2||0)}
-  let v=sum/n;
-  v=v<a.aim?Math.min(a.aim,v+dt*Math.max(1,a.make/OXYGEN)/(FILL[0]+FILL[1]*n)):Math.max(a.aim,v-dt/SINK);
+  for(const m of M){const c=cellsOf(m).length;n+=c;sum+=c*(m.o2??1)}
+  let v=h.o2=sum/n;
+  if(dt){
+    const a=air(h),lack=1-a.make/a.use;
+    if(a.free)v=1;
+    else if(lack<=0)v=Math.min(1,v+dt*Math.max(1,a.make/OXYGEN)/(FILL[0]+FILL[1]*n));
+    else if(h==home()||lives(h))v=Math.max(0,v-dt*(.35+.65*lack)/SINK)
+  }
   h.o2=v;
   for(const m of M)m.o2=v
 }
-// a generator runs here, so your tank fills quickly
+// a generator runs here and the air is good, so your tank fills quickly
 function fresh(p){
-  if(airOn(p)>=1)return true;
+  if(outlet(p))return true;
   const h=POWER.roomOn(p)&&POWER.baseAt(p),a=h&&air(h);
-  return!!a&&!!(a.free||a.make)
+  return!!a&&!!(a.free||a.make)&&!grade(a.level)
 }
-// how fresh the air is here, .5 to 1: for the colonists
+// standing by a generator that runs
+const outlet=p=>!G.story||G.dev||base.it.some(q=>q.t=='oxygen'&&POWER.on(q)&&Math.hypot(q.x-p.x,q.z-p.z)<NEAR&&Math.abs(q.y-p.y)<6);
+// how full a colonist's tank gets in here: all of it in good air, half in thin air, nothing in bad air
 function airOn(p){
-  if(!G.story||G.dev)return 1;
-  if(base.it.some(q=>q.t=='oxygen'&&POWER.on(q)&&Math.hypot(q.x-p.x,q.z-p.z)<NEAR&&Math.abs(q.y-p.y)<6))return 1;
-  const h=POWER.roomOn(p)&&POWER.baseAt(p),a=h&&air(h);
-  return a?.5+.5*a.level:.5
+  const h=outlet(p)?null:POWER.baseAt(p);
+  return h?[1,.5,0][grade(air(h).level)]:1
+}
+// a word when the air gets thin, and one when it gets bad. Only about a base somebody is in
+function watch(h,at){
+  const a=air(h),g=grade(a.level),was=warned[h.name]||0;
+  if(!h.name||g==was)return;
+  if(g<was){
+    if(!g&&a.level>lv(THIN)+.05||g)warned[h.name]=g;
+    return
+  }
+  if(h!=at&&!lives(h))return;
+  warned[h.name]=g;
+  SOUND.warn();
+  const fix=a.make?'Add another oxygen generator':!h.g.on?'Bring the power back':'Add an oxygen generator';
+  say(`Oxygen in ${h.name} is down to ${g==1?THIN:BAD}%. ${g==1?'It gets harder to breathe':'That is too little to stay healthy'}. ${fix}.`)
 }
 
 /* ---- what stands in a dome. One you build comes with only its food crate: you place the plots yourself (Tyler, Dec 29 2026). The finished
@@ -161,7 +188,7 @@ function status(h){
   ].map(s=>s.replace(/ /g,'\u00a0')).join('  ')
 }
 const TEXT={
-  oxygen:`Makes air for ${OXYGEN} people in this base. Close by, it fills your tank outside too.`,
+  oxygen:`Makes air for ${OXYGEN} people in this base. With more people than that, the oxygen slowly falls. Close by, it fills your tank outside too.`,
   filter:'Clean water to drink, and for every plot on the same power.'
 };
 function itemText(q){
@@ -203,8 +230,11 @@ function goal(w){
 function step(dt){
   if(!G.story||menuUp)return;
   for(const h of POWER.bases)breathe(h,dt);
+  const at=home();
+  breathing=at&&!G.dev&&!outlet(D.p)?grade(air(at).level):0;
   if((wait-=dt)>0)return;
   wait=1;
+  if(D.on&&!G.dev)for(const h of POWER.bases)if(h.rooms)watch(h,at);
   if(G.life||G.dev||!D.on||GUIDE.planting)return; // it can wait until the seeds are in
   if(POWER.grids.some(g=>g.rooms&&runs(g,'oxygen')&&runs(g,'filter')&&beds(g).length)){
     G.life=1;
@@ -217,8 +247,10 @@ function step(dt){
 /* ---- saves: `ox` is 1 for games that play by these rules, 0 for bases from before them ---- */
 const dumpL=()=>({ox:G.easy?0:1,life:G.life?1:0});
 function loadL(s){
+  warned={};
+  breathing=0;
   G.life=s.life?1:0;
   G.easy=s.ox===0||s.ox==null&&(base.m.length>0||city.b.some(b=>POWER.isGen(b.t)))
 }
-return{OXYGEN,air,airOn,fresh,airMake,mast,nest,furnish,upgrade,roof,sample,status,itemText,note,goal,step,dump:dumpL,load:loadL}
+return{OXYGEN,THIN,BAD,air,grade,percent,pace:()=>PACE[breathing],get breathing(){return breathing},airOn,fresh,airMake,mast,nest,furnish,upgrade,roof,sample,status,itemText,note,goal,step,dump:dumpL,load:loadL}
 })();

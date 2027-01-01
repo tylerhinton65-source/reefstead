@@ -313,7 +313,6 @@ function near(){
 }
 
 function aboard(){
-  snack();
   D.in=D.boat=true;
   D.deck=!below();
   D.menu=D.cruise=false;
@@ -357,7 +356,6 @@ function board(){
 // and into the sea in one go
 function leave(){
   go=null;
-  snack();
   out(.93,-1.6,-10,D.p);
   D.yaw=b.r;
   D.pit=-.3;

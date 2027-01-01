@@ -37,7 +37,7 @@ const TOOLS={
   multi:{n:'Multitool',cost:[0,0,0],w:.7,d:.7,h:.6,txt:'It cuts iron, sand and copper. Better heads for it are out there somewhere.',mk:pose('body','handle','nozzle','spin')}
 };
 for(const t in TOOLS){ITEMS[t]=TOOLS[t];COST[t]=TOOLS[t].cost}
-const S={food:1,water:1,t:0,e:{food:0,water:0},lvl:{food:0,water:0},made:new Set,fed:false}; // made: only the claw from older saves, which still gives one more piece from every lump
+const S={food:1,water:1,t:0,e:{food:0,water:0},lvl:{food:0,water:0},made:new Set}; // made: only the claw from older saves, which still gives one more piece from every lump
 const has=t=>G.story&&(t=='multi'||S.made.has(t));
 // picking it in the build list only says what it has
 function make(){
@@ -236,7 +236,6 @@ function step(dt){
         return blackout(`You were too ${WORD[k]} to go on. ${reeled()}`)
       }
     }
-    if(S.food<.5)S.fed=false
   }
   if((wait-=dt)<0){wait=.4;show()}
 }
@@ -250,8 +249,6 @@ function warn(k){
   say(l==1?`You're getting ${WORD[k]}. ${fix}`:l==2?`You're very ${WORD[k]}, so you swim slower${G.craft?' and lose health':''}. ${fix}`:`You'll black out soon. ${fix}`)
 }
 const slow=()=>(G.story&&!G.dev&&!(S.food&&S.water)?TUNE.swim:1)*WARM.pace();
-// a good meal of your own food before a dive is worth some extra air
-const well=()=>G.story&&S.fed&&S.food>.5&&S.water>.5;
 
 /* ---- the two cells in the top bar ---- */
 const cells={};
@@ -308,8 +305,7 @@ const dump=()=>({
   w:r3(S.water),
   t:Math.round(S.t),
   e:[Math.round(S.e.food),Math.round(S.e.water)],
-  made:[...S.made],
-  fed:S.fed?1:0
+  made:[...S.made]
 });
 function load(all){
   const s=all.nd||{};
@@ -319,12 +315,11 @@ function load(all){
   S.e={food:s.e?.[0]||0,water:s.e?.[1]||0};
   S.lvl={food:0,water:0};
   S.made=new Set((s.made||[]).filter(t=>t=='claw'));
-  S.fed=!!s.fed;
   aimAt=null;
   for(const o of grapes.L)o.back=0;
   grapes.draw();
   FOOD.load(all);
   show()
 }
-return{tip,model,podDrink,podEat,bench,TUNE,TOOLS,S,has,make,tool:t=>!!TOOLS[t],label,cut,verb,act,fill,show,step,slow,tune,well,goal,urgent,dump,load,draw:grapes.draw,grapes:grapes.L}
+return{tip,model,podDrink,podEat,bench,TUNE,TOOLS,S,has,make,tool:t=>!!TOOLS[t],label,cut,verb,act,fill,show,step,slow,tune,goal,urgent,dump,load,draw:grapes.draw,grapes:grapes.L}
 })();

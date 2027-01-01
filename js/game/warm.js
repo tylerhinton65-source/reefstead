@@ -18,7 +18,7 @@
    WARM.hurt(k,why)   a bump, k of your health. Nothing in older games, dev mode, a sub or indoors. `why` is said if it empties the bar
    WARM.bedtime()  it is night.  WARM.bed()  what a bed says: it works from 4 pm.  WARM.sleep(end)  a night's sleep, until morning. end(): what else happens when you wake
    WARM.drop()     leaves what you carry in a bag right here (survival.js calls it when you black out)
-   Saved as `wm`: w, h, b (bandages), r (seconds left of being rested), d the bags. */
+   Saved as `wm`: w, h, b (bandages), d the bags. */
 const CRAFT={
   mode:'on',
   get on(){return CRAFT.mode=='on'||CRAFT.mode=='soon'&&/[?&]craft\b/.test(location.search)},
@@ -34,6 +34,7 @@ const TUNE={
   night:1.9,      // steps colder at night, far from home
   nighthome:1.35, // and within `near` metres of home: with the first wetsuit about four minutes, so a bed matters
   cool:1.3,       // how cold a cool place is. A bit more than the first wetsuit takes: about five minutes there
+  stale:300, faint:.3, // seconds the air in a base under 16% oxygen takes to empty your health, and where it stops
   bare:240,       // without a wetsuit even the home reef takes warmth, this slowly (seconds from full to empty), and only down to `floor`:
   floor:.45,      // it teaches the cold and never hurts (Tyler, Dec 31 2026: "get a little cold in the intro zone")
   near:45,
@@ -56,8 +57,6 @@ const TUNE={
   most:3,         // bandages you carry
   kelp:2,         // lengths of kelp for each
   wake:.5,        // health and warmth when you wake up after a blackout
-  rest:900,       // seconds you are rested after a good night, about until evening
-  fresh:1.08,     // and how much quicker you swim
   hungry:.15,     // what a night takes from food and water, never below `breakfast`
   breakfast:.3
 };
@@ -66,7 +65,7 @@ const DEEP=[84,94],RING=70; // metres: where it gets cold on the way down, and h
 // 58 two steps, then less and less. So the first wetsuit is good down to 67 and the second to 58, which their cards say (gear.js). Tyler, a
 // day later: "i dont think 71 degrees would make me cold with a westuit"
 const degrees=v=>Math.round(42+38*Math.exp(-.42*v));
-const S={w:1,h:1,aid:0,rest:0};
+const S={w:1,h:1,aid:0};
 const on=()=>!!G.craft&&G.story;
 const smooth=(a,b,v)=>ss(a,b,v);
 
@@ -187,7 +186,6 @@ function step(dt){
   if(G.dev){S.w=S.h=1;return}
   hush-=dt;
   for(const k in told)told[k]-=dt;
-  S.rest=Math.max(0,S.rest-dt);
   // warmth
   if(at=='warm'&&S.w>cosy)S.w=Math.max(cosy,S.w-dt/TUNE.chilly);
   else if(at=='warm'||at=='sub')S.w=toward(S.w,cosy,dt/(at=='sub'?TUNE.sub:TUNE.heat));
@@ -198,6 +196,7 @@ function step(dt){
   // health
   const N=NEEDS.S,safe=at!='sea'&&at!='sub',bad=safe?0:(S.w<=0?1/TUNE.cold:0)+(N.water<=0?1/TUNE.water:0)+(N.food<=0?1/TUNE.food:0);
   if(bad)S.h-=dt*bad;
+  else if(SUPPORT.breathing==2)S.h=Math.max(Math.min(S.h,TUNE.faint),S.h-dt/TUNE.stale); // bad air makes you weak, it never knocks you out
   else if(S.w>.25&&Math.min(N.food,N.water)>.05)S.h=Math.min(1,S.h+dt/(safe?TUNE.healhome:TUNE.heal));
   words();
   if(S.h<=0){
@@ -233,7 +232,7 @@ function words(){
 }
 const way=()=>fleet.length?`Your sub, your ${podWord()} or a heated room will warm you up`:`Your ${podWord()} or a heated room will warm you up`;
 // how fast you swim (NEEDS.slow)
-const pace=()=>!on()||G.dev?1:(S.w<=0?TUNE.slow:1)*(S.rest?TUNE.fresh:1);
+const pace=()=>!on()||G.dev?1:S.w<=0?TUNE.slow:1;
 function meal(k){
   if(!on())return;
   S.w=Math.min(1,S.w+k);
@@ -345,9 +344,8 @@ function sleep(end,q){
     for(const k of['food','water'])N[k]=Math.min(N[k],Math.max(TUNE.breakfast,N[k]-eats[k]));
     S.h=warm?1:Math.max(S.h,.7);
     S.w=warm?1:.3;
-    S.rest=warm?TUNE.rest:0;
     G.air=Math.max(G.air,airMax());
-    say(warm?'Good morning. You slept well, so you swim a little faster today.':
+    say(warm?'Good morning. You slept well.':
       lost?'Good morning. The power ran out in the night and the heater went off, so you slept badly. More batteries would help.':
       'Good morning. It was a cold night, so you slept badly. A heater would help.');
     GUIDE.note('slept');
@@ -457,7 +455,7 @@ function show(){
     dial(e,x);
     text(s,note)
   };
-  set('health',S.h,S.h<.15?3:S.h<.3?2:S.h<.5?1:0,S.aid?S.aid==1?'1 bandage':S.aid+' bandages':S.rest>0?'Well rested':'');
+  set('health',S.h,S.h<.15?3:S.h<.3?2:S.h<.5?1:0,S.aid?S.aid==1?'1 bandage':S.aid+' bandages':'');
   set('warmth',S.w,S.w<=0?3:S.w<TUNE.low?2:S.w<.5&&over?1:0,
     at=='sea'?over>1.2?'Very cold here':bare?'A bit chilly':over?dark>lvl?WEATHER.k>.3?'Cold storm':'Cold night':'Cold water':S.w<.99?'Warming up':'Warm':
     at=='room'?'No heater here':cosy<1?'A bit chilly':S.w<.99?'Warming up':'Nice and warm');
@@ -484,13 +482,13 @@ function urgent(){
 /* ---- saves ---- */
 const r2=v=>+v.toFixed(2);
 let kept=null; // with the switch off: what this game had, for when it goes back on
-const dump=()=>kept||(G.craft?{cr:G.craft,wm:{w:r2(S.w),h:r2(S.h),b:S.aid,r:Math.round(S.rest),
+const dump=()=>kept||(G.craft?{cr:G.craft,wm:{w:r2(S.w),h:r2(S.h),b:S.aid,
   d:bags.map(({id,x,y,z,k,a,f,c})=>({id,x,y,z,k,a,f,c}))}}:{});
 function load(s){
   const q=s.wm||{};
   while(bags.length)gone(bags[0]);
   next=1;
-  Object.assign(S,{w:q.w??1,h:q.h??1,aid:q.b||0,meal:q.c||0,rest:q.r||0});
+  Object.assign(S,{w:q.w??1,h:q.h??1,aid:q.b||0,meal:q.c||0});
   if(S.h<=0)S.h=TUNE.wake;
   told={};
   hush=flash=lit=0;

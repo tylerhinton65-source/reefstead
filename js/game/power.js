@@ -485,11 +485,11 @@ function show(){
   }
   PE.o.s.hidden=!h.rooms;
   if(h.rooms){
-    // how full of air the base is, and how many people its generators support
+    // percent of oxygen in the air, 21 is normal (life.js), and how many people its generators support
     const then=mine&&pl.moreMake?`, ${a.make+pl.moreMake} with this`:'';
-    cell(PE.o,Math.floor(a.level*100+.01)+'%',a.level,0,1,!a.free&&a.make<a.use?'low':'',
-      a.free?'Full tank in every room':!g.on&&h.own.some(q=>q.t=='oxygen')?'Off without power':!a.make&&!then?'Add a generator':
-      then?`For ${a.make}${then}`:a.make<a.use?`For ${a.make} of ${a.use} people`:`${a.level<.995?'Rising, for':'Air for'} ${a.make} people`)
+    cell(PE.o,SUPPORT.percent(a),a.level,0,1,a.free?'':SUPPORT.grade(a.level)>1?'low':a.make<a.use||SUPPORT.grade(a.level)?'bat':'',
+      a.free?'Fresh in every room':!g.on&&h.own.some(q=>q.t=='oxygen')?'Off without power':!a.make&&!then?'Add a generator':
+      then?`For ${a.make}${then}`:a.make<a.use?`For ${a.make} of ${a.use} people`:`${a.level<.993?'Rising, for':'Air for'} ${a.make} people`)
   }
   txt(PT,tonight(g)||WARM.shortText(h));
   if(!g.on&&told!=g&&!bp&&!hold&&!TROUBLE.cut(g)){
@@ -552,11 +552,11 @@ function goal(cost){
 }
 
 /* ---- saves ---- */
-const dumpP=()=>({v:1,o:base.m.map(q=>+(q.o2||0).toFixed(3)),m:base.m.map(q=>q.old||0),i:base.it.map(q=>q.old||0),b:city.b.map(q=>q.old||0)});
+const dumpP=()=>({v:2,o:base.m.map(q=>+(q.o2??1).toFixed(3)),m:base.m.map(q=>q.old||0),i:base.it.map(q=>q.old||0),b:city.b.map(q=>q.old||0)});
 function loadP(s,B){
   sig='';feetWas=null;wait=0;grids=[];bases=[];told=null;edgeKey='';
   if(!G.story)return;
-  base.m.forEach((m,i)=>m.o2=s&&s.o?s.o[i]||0:-1);
+  base.m.forEach((m,i)=>m.o2=s&&s.o&&s.v>1?s.o[i]??1:1); // before Jan 1 2027 this was another scale (v 1), so those start with fresh air
   const set=(L,a)=>L.forEach((q,i)=>{if(q)q.old=s?a&&a[i]||0:uses(q.t)});
   set(base.m,s&&s.m);
   set(base.it,s&&s.i);

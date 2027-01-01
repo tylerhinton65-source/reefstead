@@ -176,7 +176,6 @@ function swallow(k){
   NEEDS.fill('food',r.f);
   if(r.w)NEEDS.fill('water',r.w);
   if(r.warm&&G.craft&&typeof WARM!='undefined')WARM.meal(r.warm);
-  if(r.f>=.2)S.fed=true;
   SOUND.play(r.cold?'gulp':'crunch')
 }
 // from a quick slot or a button: one piece
