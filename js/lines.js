@@ -142,12 +142,11 @@ waterlow:[
   'The water filter has stopped, and its tank is nearly empty. It needs power to make more.'
 ],
 thirsty:[
-  'You look thirsty. Time for a drink. Not the ocean, please.',
-  'Don\'t forget to drink something. I\'d bring it over, if I had arms.'
+  'You\'re getting thirsty. Make sure to get something to drink soon.'
 ],
 hungry:[
   'That was either your stomach or a whale. Let\'s get you some food.',
-  'You should eat something. You\'ve earned it.'
+  'You\'re getting hungry. You should probably eat something soon.'
 ],
 hungrybread:[
   'That was either your stomach or a whale. Eat your loaf of bread. There are sea grapes outside too, until we grow our own food.'
@@ -454,9 +453,6 @@ goalmine2copper:[
 goalroomy:[
   'Before we grow anything, let\'s add a second dome, and join the two with a corridor. You don\'t want tomatoes growing next to your bed.'
 ],
-goalpony:[
-  'It\'s a long swim to that signal. Make yourself a small spare tank first. It steps in when you run out of air, and it never asks for a day off.'
-],
 goalspare:[
   'A tip before it gets dark. Solar stops working at night, like everyone sensible. Build enough batteries to get us through to morning.'
 ],
@@ -487,6 +483,10 @@ goalruins:[
 goalscooter:[
   'You found the plans for a scooter. Better than a company vehicle, although remember that time Sandra fell out of the golf cart at the company outing? Good times...anyway...back to work.'
 ],
+// with the survival rules (Tyler, Dec 31 2026): a hum, not a clue about Atlantis
+signalhum:[
+  'I\'m detecting a strange hum. It\'s coming from a shipwreck nearby, and I think you should check it out. Remember to bring food and water, and don\'t stay out too late in the cold.'
+],
 signalride:[
   'Now that you have wheels, sort of, there\'s a beacon out past the sand, calling to nobody. Go and have a look. It might be a clue about Atlantis.'
 ],
@@ -515,7 +515,14 @@ packopen:[ // handed in, at any landmark
 /* her story, Tyler's own words (Dec 29 2026): change nothing here without asking. Told by js/lore.js, set up in js/game/galleon.js: swimming in, the two
    books of the captain's log (the same words are in js/galleon.js), and then the humming, which leads to the relic */
 magpie:[
-  'Wow. This ship has seen better days. Do you think any of them made it after the storm? There\'s no one left down here.'
+  'Wow. This ship has seen better days.'
+],
+// the storm is something you work out: after 5 artifacts and after 8 (Tyler, Dec 31 2026)
+magpiestorm:[
+  'Look at all this damage. It looks like it got hit by a storm.'
+],
+magpiesouls:[
+  'Do you think any of them made it after the storm? There\'s no one left down here.'
 ],
 magpielog1:[
   'We found a treasure hidden in a cave in Crete, and a mysterious artifact with it. I have never seen anything like it. It just won\'t stop humming.'

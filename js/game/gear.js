@@ -70,7 +70,7 @@ const lack=id=>{
 // why the workshop won't make it yet, or ''. The bigger tank waits until the base runs (Tyler, Dec 28 2026), and never stops the tutorial
 const RUNS=['oxygen','filter'],LATE=['tank','camp'];
 // with the survival rules each thing opens when the tutorial gets there, the fins and the first wetsuit together
-const STEP={fins:'fins',suit1:'fins',light:'light',camp:'light',pony:'pony'};
+const STEP={fins:'fins',suit1:'fins',light:'light',camp:'light',pony:'signal'};
 const waits=id=>STEP[id]&&GUIDE.later(STEP[id])||(id=='builder'&&GUIDE.digging.length?`Gather 10 of each first. Still to go: ${GUIDE.digging.join(', ')}`:id=='pony2'?!S.made.has('pony')?'Make the first one before this one':G.dev||TECH.opened('galleon')?'':'The plans for a double holder are in an old ship, not far from home':id=='suit2'?G.dev||TECH.opened('wreck')?'':'The plans are in an old wreck, somewhere in cold water':!LATE.includes(id)||!fresh()||G.dev||G.fh>1||GUIDE.wants(id)||LOOT.made.has('scooter')||
   RUNS.every(t=>base.it.some(q=>q.t==t||t=='filter'&&WATER.is(q)))&&base.it.some(q=>ITEMS[q.t].grow)?'':'Get your base going first: air, water and a farm');
 const list=L=>L.map(([v,k])=>`${v} more ${k}`).join(', ').replace(/, (?=[^,]*$)/,' and ');
