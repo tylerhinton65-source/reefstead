@@ -18,7 +18,7 @@ const STORMS=true;
 const WEATHER=(()=>{
 const TUNE={
   first:150,           // seconds from the last blueprint at Outpost 7 to the warning of the first one. It never comes before that (Tyler, Dec 31 2026)
-  late:.58,            // the first may start until early afternoon, so it comes the same day. It is over before dark
+  late:.55,            // the first may start until early afternoon, so it comes the same day. It is over before dark
   every:[4500,7200],   // quiet time after each
   hours:[.29,.5],      // it only starts in the morning, so there is a day of it, and batteries have to last into the night
   warn:150,            // from the first sign until it is here

@@ -369,7 +369,25 @@ const VEH={
 GREENPIPE=GRN;
 /* ore: iron nodules, heaps of plain sand, copper crust */
 const ORE={
- iron(k,hi){const n=hi?4:2;for(let i=0;i<5;i++){const a=i*2.5,r=i?.42:0,s=i?.32+hash(i,1)*.2:.55,g=new T.IcosahedronGeometry(s,n),p=g.attributes.position;for(let j=0;j<p.count;j++){const x=p.getX(j),y=p.getY(j),z=p.getZ(j),f=.82+.3*S(x*9+i)*C(z*8)*S(y*7+1)+.12*S(x*21+y*17);p.setXYZ(j,x*f,y*f*.9,z*f)}k.add(rounded(g),(x,y,z)=>S(x*13+z*9)*C(y*12)>.35?'#e0763a':S(x*7-z*11)>.2?'#7a4a3c':'#58474a',0,k.m(S(a)*r,.18+s*.4,C(a)*r),13)}},
+ // chiselled dark rock, rusty where the sea got at it, with lumps of bare gray metal breaking out of it, rusty at their foot
+ iron(k,hi){
+  const c=new T.Color,DARK=new T.Color('#55454a'),RUST=new T.Color('#b04c2a'),OCHRE=new T.Color('#f08a4c');
+  const rock=(x,y,z)=>{
+    // layers of rust through the stone, a little bent, brightest on top
+    const v=S(y*19+S(x*5)*1.3+S(z*6)*1.1),w=S(x*9+2)*C(z*8)*.5+.5;
+    return c.copy(DARK).multiplyScalar(.85+.35*w).lerp(RUST,Math.min(1,Math.max(0,v+.35)*1.1)).lerp(OCHRE,Math.min(1,Math.max(0,v-.35)*1.9*(.4+w)))
+  };
+  for(const[i,x,y,z,a,b,d]of[[3,0,.24,0,.62,.52,.56],[8,.5,.1,.24,.36,.3,.34],[12,-.46,.1,.3,.34,.34,.32],[17,-.16,.1,-.5,.4,.3,.3]])
+    k.add(CLIFFS.hew(hi?3:i==3?2:1,i,[a,b,d]),rock,0,k.m(x,y,z,0,i),CLIFFS.ROCK);
+  // the metal: [x, y, z, size, how it lies]
+  for(const[i,x,y,z,s]of[[1,.3,.6,.22,.17],[2,.13,.72,.06,.21],[3,-.25,.63,.22,.16],[4,-.3,.52,-.24,.18],[5,.36,.47,-.2,.16],[6,.06,.44,.49,.17],
+    [7,.68,.3,.34,.13],[8,-.62,.34,.42,.14],[9,-.2,.36,-.66,.13],[10,.26,.3,.52,.11]]){
+    const m=k.m(x*.9,y*.9,z*.9,1.1*z+.3*S(i*2.7),i*1.9,-1.1*x);
+    // chipped, not square: a few flat faces each
+    const g=CLIFFS.hew(hi?2:1,i+30,[s*(1.25+.3*S(i*3)),s*(.8+.25*C(i*5)),s*1.02],8);
+    k.add(g,(X,Y)=>c.set(Y>s*.3?'#dfe5ec':i%2?'#8d93a3':'#a3a6b0').lerp(RUST,Math.min(.9,Math.max(0,(.05*s-Y)/s*1.6))),.04,m,13)
+  }
+ },
  // plain sand heaped up by the water: one long drift and two small ones, with fine ripples. Nothing else in it (Tyler, Dec 28 2026)
  sand(k,hi){
   for(const[x,z,r,h,turn]of[[0,0,1.12,.44,.3],[.72,.42,.6,.22,.5],[-.68,-.4,.55,.18,.1]]){
