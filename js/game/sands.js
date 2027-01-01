@@ -1,6 +1,6 @@
 /* ---------- What lies and lives on the Long Sands ----------
-   Open sand with things worth swimming to. Every 40 m square of sand is one of a few kinds of place (PATCH): a colony of garden
-   eels, a shell bank, a field of sea pens, a small coral island, rope sponges, or nothing at all, so it stays calm.
+   Open sand with things worth swimming to. Every 40 m square of sand is one of a few kinds of place (PATCH): anemones and
+   shells, a shell bank, a field of sea pens, a small coral island, rope sponges, or nothing at all, so it stays calm.
    And in every WIDE by WIDE squares there can be one big find (FINDS): a whale's bones, the ribs of an old boat, spilled jars,
    columns from Atlantis or a coral tower. Only looks: nothing here can be taken. Nothing goes on the flat ground kept for building. */
 const SANDLIFE=(()=>{
@@ -70,7 +70,6 @@ const SANDLIFE=(()=>{
     }
   });
   learn('s_rope',rope(0),mRock,coarse?null:rope(1),{});
-  learn('s_eel',CREATURES.eel(!coarse).geo(),mEel,null,{});
 
   /* ---- the big finds, each one model ---- */
   const BONE=(x,y,z)=>tint('#fff0d2',.72+.4*noise(x*2.3+y,z*2.3+y*2)+.16*Math.min(1,Math.max(0,y)));
@@ -269,7 +268,8 @@ const SANDLIFE=(()=>{
 
   // what a square of sand can be: how likely, then [kind, how many, from, to (metres from its middle), size from, to, colours]
   const SHELLY=['#f2dcc0','#e8b89a','#fff0dc','#d9a58c'],STARRY=['#ff9552','#f2675e','#ffb23c','#dc74bd','#9d90f2','#f5bd96'],SPINY=['#8f7bb8','#5f5a78','#c0506a','#4a4560'],PATCH=[
-    {p:.22,eels:3,L:[['s_dollar',7,2,16,.8,1.5,SHELLY]]},
+    // garden eels lived here until Jan 2027: too much like snakes for Tyler
+    {p:.22,L:[['s_dollar',7,2,16,.8,1.5,SHELLY],['anem',8,0,13,.9,1.6],['pen',7,1,14,.9,1.6,['#ff9d6c','#ffd06b','#ff8fb0']],['s_conch',4,1,13,.8,1.5,SHELLY],['sea5',6,1,14,.9,1.6,STARRY]]},
     {p:.16,L:[['s_dollar',12,0,11,.8,1.6,SHELLY],['s_urchin',5,1,12,.9,1.5,SPINY],['s_conch',9,0,12,.8,1.7,SHELLY],['clam',4,1,11,.9,1.6,['#e6d6b4','#d9b0c8']],['sea5',11,0,14,.9,1.7,STARRY],['s_pad',3,0,13,.9,1.5,STARRY]]},
     {p:.18,L:[['pen',15,0,15,1,1.9,['#ff9d6c','#ffd06b','#ff8fb0']],['s_tube',13,0,14,1,1.8,['#c78bff','#7fd0e6','#ff9fc0','#ffd98a']],['s_dollar',5,2,15,.8,1.4,SHELLY],['s_urchin',5,2,14,.9,1.5,SPINY],['sea5',6,2,15,.9,1.5,STARRY]]},
     {p:.2,rock:3,L:[['c_brain',3,1.5,5,.5,1],['c_rose',6,1.5,6,.5,1],['c_stag',4,2,6.5,.5,.9],['c_fan',3,1.5,5,.9,1.5],['anem',6,1.5,7,.9,1.6],['s_urchin',8,2,8,.9,1.5,SPINY],['sea5',6,2,10,.9,1.5,STARRY],['s_pad',2,2,9,.9,1.4,STARRY]]},
@@ -334,15 +334,6 @@ const SANDLIFE=(()=>{
         add('rock',e);
         all.push([x,z,s*.85]);
         c.rocks.push({o:e,q:s*.92,h:.85})
-      }
-      for(let i=0;i<(P.eels||0);i++){
-        const a=i*2.1+rn(),d=i?5+rn()*6:0,n=(14+rn()*14)*few;
-        for(let k=0;k<n;k++){
-          const b=rn()*TAU,w=Math.sqrt(rn())*2.8,x=x0+S(a)*d+S(b)*w,z=z0+C(a)*d+C(b)*w;
-          if(all.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]+.1)||WILDS.flatAt(x,z)>.3)continue;
-          all.push([x,z,.12]);
-          add('s_eel',{x,y:H(x,z)-.03,z,s:1.1+rn()*.8,r:(rn()-.5)*.7,b:.3,c:W})
-        }
       }
       for(const[kd,n0,a,b,s0,s1,cs]of P.L){
         const want=Math.round(n0*few);

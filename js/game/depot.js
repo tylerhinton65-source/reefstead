@@ -7,11 +7,11 @@
    - send: a little drone unfolds from a crate you opened out in the sea, and flies the case home. Never saved. */
 const DEPOT=(()=>{
 const FULL=[1,4,8,14,22,32,45,60,80,110,150,200]; // how much you own before each of the twelve bins is full
-const have=k=>k=='food'?base.food:k=='goods'?GOODS.have:G.res[k];
+const have=k=>k=='food'?SEEDS.total():k=='goods'?GOODS.have:G.res[k];
 
 /* ---- the shelves ---- */
 const plate={},O2=new T.Object3D;
-const ownGeo={}; // food and goods lie in the bins as they are, ore in a heap
+const ownGeo={}; // seeds (still called food here, for older saves) and goods lie in the bins as they are, ore in a heap
 function sign(k){
   if(plate[k])return plate[k];
   const c=document.createElement('canvas');

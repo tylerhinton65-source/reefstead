@@ -199,7 +199,7 @@ function step(dt){
   if(near(TECH))return;
   G.fh=2;
   // no card and no word about people yet: the tutorial asks for the mines first (Tyler, Dec 28 2026)
-  if(!GUIDE.at)VOICE.say('goalopen');
+  if(!GUIDE.at&&!G.craft)VOICE.say('goalopen');
   drawTray();
   save()
 }
