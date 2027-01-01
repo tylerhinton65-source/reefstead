@@ -25,7 +25,7 @@ const THINGS={
   seeds:{n:'Seed pouch',bag:1,pic:'pouch',do:'See your seeds',word:'See your seeds',have:()=>SEEDS.on,use:()=>setTimeout(()=>PLANTER.open(null)),txt:'All the seeds you have. Look at the soil of a plot and press E to plant them.'},
   camp:{n:'Inflatable camp',s:'Camp',pic:'gcamp',do:'Set it up',have:()=>CAMP.carried(),use:()=>CAMP.use(),txt:'A tent, a heater and a bed for nights far from home. Use it from its slot, near a flat bit of sea floor.'},
   none:{n:'Empty hands',free:1,s:'Hands',pic:'hand',tool:'none',have:()=>true,txt:'Puts your tools away. Press its slot again for the multitool.'},
-  bottle:{n:'Water',food:1,pic:'f_bottle',have:()=>FOOD.had,n1:()=>FOOD.count('bottle'),use:()=>FOOD.use('bottle'),get txt(){return'One bottle is a good drink. Fill them at '+(G.craft?'your sink.':'a water filter.')}},
+  bottle:{n:'Water',food:1,pic:'f_bottle',have:()=>FOOD.had,n1:()=>FOOD.count('bottle'),use:()=>FOOD.use('bottle'),get txt(){return'One bottle is a good drink. Fill them at '+(!G.craft?'a water filter.':FOOD.bottles()?'your sink.':'your sink, once you have a canteen.')}},
   pony:{n:'Pony tank',s:'Spare air',pic:'gpony',do:'Breathe from it',have:()=>PONY.on(),n1:()=>PONY.n,use:()=>PONY.use(),
     get txt(){return`${PONY.TUNE.air} more seconds of air each. If you forget, it steps in by itself. Fills up where your own tank does, at home.`}},
   bandage:{n:'Bandage',food:1,pic:'bandage',do:'Use it',have:()=>WARM.on&&WARM.S.aid>0,n1:()=>WARM.S.aid,use:()=>WARM.bandage(),txt:'Kelp and a little know-how. Half a health bar, anywhere.'}
@@ -285,14 +285,14 @@ function card(){
 const eats=q=>q.use&&!q.raw;
 function thing(id,home,from){
   const q=THINGS[id],food=FOOD.IDS.includes(id),A=[];
-  if(home&&food&&from==null)A.push(['Put one in the stores',()=>{if(FOOD.put(id,1)){SOUND.store();stocked()}}]);
+  if(home&&food&&from==null&&FOOD.larder())A.push([G.craft?'Put one in the fridge':'Put one in the stores',()=>{if(FOOD.put(id,1)){SOUND.store();stocked()}}]);
   if(eats(q))A.push([q.do||q.word||(id=='bottle'||q.cold||FOOD.RULES[id]&&FOOD.RULES[id].cold?'Drink it':'Eat it'),()=>{q.use();if(q.word)toggle(false)}]);
   if(q.tool)A.push([q.tool=='build'?'Open the build menu':q.tool=='none'?'Put your tools away':'Take it in your hand',()=>{
     toggle(false);
     if(q.tool=='build'||TOOLBAR.held!=q.tool)TOOLBAR.pick(q.tool)
   }]);
   return{k:(from==null?'':'q'+from)+id,id:q.bag?null:id,from,pic:picOf(id),n:count(id),name:q.n,txt:q.txt,acts:A,
-    ...(home&&food&&from==null?{all:['Put them all in',()=>{if(FOOD.put(id)){SOUND.store();stocked()}}]}:{})}
+    ...(home&&food&&from==null&&FOOD.larder()?{all:['Put them all in',()=>{if(FOOD.put(id)){SOUND.store();stocked()}}]}:{})}
 }
 const stocked=()=>{resHud();NEEDS.show();save()};
 function stored(k){
@@ -324,7 +324,7 @@ function pack(home){
     const o=thing(id,home);
     H.append(Object.assign(cell(o),{className:'word'+(pick==o.k?' on':''),textContent:THINGS[id].n}))
   }
-  if(home&&FOOD.carried()){
+  if(home&&FOOD.carried()&&FOOD.larder()){
     const b=mk('button','word','Put all food in');
     b.onclick=()=>{
       for(const k of FOOD.IDS)FOOD.put(k);
