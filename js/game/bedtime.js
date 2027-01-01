@@ -32,6 +32,9 @@ function lie(){
     const[x,y,z,ry=0]=ITEMS[bed.t].beds[0],X=x-Math.sin(ry)*.6,Z=z-Math.cos(ry)*.6,c=Math.cos(bed.r),s=Math.sin(bed.r),a=bed.r+ry;
     eye.set(bed.x+X*c+Z*s,bed.y+y+.34,bed.z-X*s+Z*c);
     dir.set(Math.sin(a),.62,Math.cos(a))
+  }else if(VISIT.on){
+    VISIT.at(-1.72,1.75,1.72,eye);
+    VISIT.at(-1.5,2.35,2.72,dir).sub(eye)
   }else if(D.camp){
     CAMP.at(1.4,CAMPKIT.FLOOR+.68,.62,eye);
     CAMP.at(1.4,CAMPKIT.FLOOR+.68+.7,-.38,dir).sub(eye)

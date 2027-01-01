@@ -1,4 +1,4 @@
-/* ---------- The Lost and Found: the research boat of the Lost Cities Society, anchored near yours ----------
+/* ---------- The Lost and Found: the research boat of the Lost Cities Society, anchored far out at sea ----------
    The bow is +z, +x is the left side when you face the bow, and y = 0 is the waterline, the same as in js/boat.js.
    Its hull is the hull of your own boat, BIG times as long and wide: the sea is kept out of it with the same sum (js/surface.js), only scaled.
    Outside: a swim step with stairs, the open deck with a small crane, and a walkway round the cabin to the bow.
@@ -189,6 +189,7 @@ function inside(k){
     for(let i=0;i<3;i++){rb(k,.62,.78,1.18,.02,-1.8,DECK+.4,-1.9+i*1.2,SAGE,0,0,0);k.at(-1.485,DECK+.42,-1.9+i*1.2,PI/2,()=>door(k,1.1,.68,0,0,0,'#8fab97',SAGE));k.cap(.012,.16,-1.455,DECK+.62,-1.9+i*1.2,BRASS,0,PI/2)}
     rb(k,.7,.05,3.66,.03,-1.78,DECK+.83,-.7,'#e9e4d8',0,0,21);
     bench(k);
+    bunk(k);
     charts(k);
     helm(k)
   })
@@ -243,6 +244,18 @@ function charts(k){
       mug(k,.56,-.075,.36,SNOW)
     })
   })
+}
+// the guest bunk under the window: it is a long way home (Tyler, Jan 1 2027: "really far away")
+function bunk(k){
+  const X=-1.72,Z=2.24;
+  rb(k,.82,.4,2,.03,X,DECK+.2,Z,WAL,0,0,29);
+  rb(k,.05,.2,2,.02,X+.4,DECK+.46,Z,OAK,0,0,29);
+  for(const z of[-.5,.5])k.at(X+.415,DECK+.2,Z+z,PI/2,()=>{rb(k,.86,.26,.02,.02,0,0,0,OAK,0,0,29);rb(k,.2,.03,.03,.01,0,.06,.02,BRASS)});
+  cush(k,.74,.17,1.92,X-.02,DECK+.47,Z,'#efe9da');
+  cush(k,.5,.13,.34,X-.02,DECK+.61,Z-.72,SNOW);
+  cush(k,.78,.1,1.18,X-.02,DECK+.56,Z+.34,GREEN);
+  rb(k,.79,.05,.2,.02,X-.02,DECK+.615,Z-.2,CREAM,0,0,17);
+  k.sign('GUEST BUNK',.5,X+.44,DECK+.49,Z,PI/2,'#f2d184',OAK)
 }
 function helm(k){
   rb(k,3.9,.95,.55,.06,0,DECK+.47,Z1-.38,WAL,0,0,29);
@@ -405,7 +418,7 @@ const Q={
       return DECK
     }
     if(a<2.1&&z>=-2.75&&z<4.2)return z<-2.35?(x>DOORX[0]+.17&&x<DOORX[1]-.17?DECK:null):
-      x>-1.2&&x<1.5&&z<3.05&&!(Math.hypot(x+1.18,z+1.05)<.36)||z>1.35&&z<3.05&&x>-1.85&&x<1.35?DECK:null;
+      x>-1.1&&x<1.5&&z<3.05&&!(Math.hypot(x+1.18,z+1.05)<.36)?DECK:null;
     if(z>=-2.75&&z<4.5&&a>HALF+.14&&a<hull(z,DECK)-.24)return DECK;
     if(z>=4.4&&z<9&&a<hull(z,DECK)-.3&&!(Math.hypot(x,z-8.5)<.5)&&!(a<.65&&Math.abs(z-6.6)<.65)&&!(Math.hypot(x-1.1,z-7.1)<.5))return DECK;
     return null
@@ -413,7 +426,7 @@ const Q={
   solid(x,y,z){
     return y>KEEL-.3&&y<1.3&&z>BACK&&z<nose(y)&&Math.abs(x)<hull(z,Math.max(y,KEEL+.1))||y>-.1&&y<.25&&z<=BACK&&z>-10.4&&Math.abs(x)<2.5
   },
-  spots:{ada:[-.62,DECK,-3.55],wheel:[0,DECK+1.02,Z1-.78],dive:[1.35,0,-10.3],finds:[1.76,1.9,-.58]}
+  spots:{ada:[-.62,DECK,-3.55],wheel:[0,DECK+1.02,Z1-.78],dive:[1.35,0,-10.3],finds:[1.76,1.9,-.58],bunk:[-1.6,DECK+.6,2.2]}
 };
 return Q
 })();

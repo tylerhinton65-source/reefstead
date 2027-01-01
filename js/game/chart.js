@@ -28,7 +28,7 @@ function marks(){
   if(sig)L.push({...sig,s:4.4,c:PURPLE,k:'next'});
   for(const b of WARM.marks())L.push({x:b.x,z:b.z,s:4,c:'#ffb14d',n:'Your things',k:'sub'});
   if(SHIP.b)L.push({x:SHIP.b.x,z:SHIP.b.z,s:3.4,c:ORANGE,n:'Boat',k:'home'});
-  if(VISIT.b)L.push({x:VISIT.b.x,z:VISIT.b.z,s:3.2,c:GOLD,n:VISIT.met?'Lost Cities Society':'Another boat',k:'home'});
+  if(VISIT.b&&(VISIT.met||TECH.ready()))L.push({x:VISIT.b.x,z:VISIT.b.z,s:3.2,c:GOLD,n:'Lost Cities Society',k:'home'});
   if(CAMP.b)L.push({x:CAMP.b.x,z:CAMP.b.z,s:3,c:ORANGE,n:'Camp',k:'home'});
   if(city.b.length)L.push({x:0,z:0,n:'Home reef',s:0});
   for(const b of city.b)L.push(b.t=='pod'?{x:b.x,z:b.z,s:3,c:ORANGE,n:'Pod',k:'home'}:{x:b.x,z:b.z,s:3,n:'',k:'room'});

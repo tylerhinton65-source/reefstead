@@ -73,6 +73,9 @@ const bringSay=q=>q[0]+wayHand();
 // where that is: the boat of the Lost Cities Society (js/game/society.js). In a game where everything is open it is still home
 const handAt=()=>TECH.ready()&&VISIT.b?VISIT.b:podB();
 const wayHand=()=>VISIT.on?'':handAt()==podB()?wayHome():LEAKS.way(VISIT.b.x,VISIT.b.z);
+// their boat is a trip of its own (Tyler, Jan 1 2027)
+const farTip=()=>VISIT.on?'Talk to Ada':far(VISIT.b)<170?'Climb aboard at the back and talk to Ada':
+  G.craft&&dimming()?'It is far, and the nights are cold. Better go in the morning':'It is a long trip. Eat, drink and fill your air before you go';
 const darkTip=h=>`Your base needs ${kw(h.g.use)} kW and makes ${kw(h.g.make)}. `+
   (dusky()?'A battery keeps power for the night':short(GEN())?needsMore(missing(GEN())):`Add ${aGen()} close by`);
 const FIRSTMINE=DEPOSITS.L.find(d=>d.k=='iron'); // iron: most things need it, and it lies close
@@ -288,7 +291,7 @@ const STEPS=[
     tip:()=>MAGPIE.follow()?'Follow the humming':shown>600&&found()&&shown%40>20?'Or go home, and come back for the rest':found()?seek()[1]:shown>TECH.HUSH?'Try the captain\'s cabin, at the back':'Swim in through the hole in her side'},
   {id:'home',in:7,done:()=>GEAR.open&&!MAGPIE.carrying(),
     say:()=>MAGPIE.goal()&&MAGPIE.carrying()?MAGPIE.goal()[0]+wayHand():'Take your artifacts home'+wayHome(),
-    tip:()=>TECH.ready()?'Talk to Ada, on the green boat near yours':''},
+    tip:()=>TECH.ready()?farTip():''},
 
   // machines first, people after (Tyler, Dec 28 2026: "lets not do that until the mines are set up"). A mine with power needs nobody
   {id:'store',in:8,want:()=>PIECES.depotS?['depotS','depot']:'depot',done:()=>DEPOT.all().length>0,wait:480,
@@ -598,7 +601,7 @@ function goal(near=true){
   const b=s&&bring();
   if(near&&!b&&!(s&&(bedtime()||dark()||evening()))&&(co=company()))return line=[co[0],co[2]*100];
   if(!s||!b&&!near&&!AWAY.includes(id)||id=='signal'&&shown>150&&home(60))return line=null;
-  const n=!b&&near&&bedtime(),h=near&&dark(),e=!h&&near&&evening(),t=b?bringSay(b):n?bedSay():h?darkSay():e?evenSay():s.say();
+  const n=near&&bedtime(),h=near&&dark(),e=!h&&near&&evening(),t=n?bedSay():b?bringSay(b):h?darkSay():e?evenSay():s.say();
   if(s.quiet&&!b&&!n&&!h&&!e)return line=null;
   if(t!=lastT)heldT=0;
   lastT=t;
@@ -610,7 +613,7 @@ function paint(q){
   box.classList.toggle('guide',!!s);
   if(!s)return;
   const b=!won&&!co&&bring(),info=!b&&(typeof s.info=='function'?s.info():s.info),h=won?'Done':info?'Good to know:':'Main objective:',d=!won&&!co&&dark();
-  const t=won?'':co?co[1]:b&&q[0]==bringSay(b)?'For the Lost Cities Society':!won&&bedtime()&&q[0]==bedSay()?bedTip():d&&q[0]==darkSay()?darkTip(d):!won&&!d&&evening()&&q[0]==evenSay()?evenTip():s.tip();
+  const t=won?'':co?co[1]:b&&q[0]==bringSay(b)?TECH.ready()?farTip():'For the Lost Cities Society':!won&&bedtime()&&q[0]==bedSay()?bedTip():d&&q[0]==darkSay()?darkTip(d):!won&&!d&&evening()&&q[0]==evenSay()?evenTip():s.tip();
   box.classList.toggle('won',won>0);
   box.classList.toggle('long',q[0].length>52);
   if(head.textContent!=h)head.textContent=h;
