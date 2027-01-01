@@ -114,6 +114,9 @@ storm:[
   'Here it is. It\'s dark, cold and loud out there, so I\'d stay in. We\'re perfectly safe.',
   'That\'s the storm. The whole sea is rocking back and forth, and we\'re bolted down. Good choice, us.'
 ],
+stormout:[
+  'Here it is. The water\'s dark and freezing, and it\'ll throw you about. Get inside, please.'
+],
 stormpower:[
   'No sun means no solar. We\'re living on the batteries until this passes.'
 ],

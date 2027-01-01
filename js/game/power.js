@@ -47,7 +47,9 @@ function pace(){
   SUN.solarbig=G.craft?72:48;
   HOLDS.battery=STORE;
   HOLDS.batbig=STORE*5;
-  NIGHT=190/420*CRAFT.day
+  NIGHT=190/420*CRAFT.day;
+  // with the survival rules the fridge is where food is kept, and it takes a little power (Tyler, Dec 31 2026)
+  for(const t in ITEMS)if(ITEMS[t].fridge&&!ITEMS[t].cook)USE[t]=G.craft?1:0
 }
 let grids=[],bases=[],sig='',feetWas=null,wait=0,cables=null,told=null,ends=[]; // ends: where hanging cables were tied, for the tests
 
