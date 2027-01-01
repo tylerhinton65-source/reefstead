@@ -13,11 +13,12 @@
      cold: deeper than DEEP, Atlantis, the Hanging Gardens, the Listening Ring
    WARM.temp       the water temperature by the meter, in °F, or null indoors. It is the same number of steps, written as degrees
    WARM.S          w warmth and h health, both 0 to 1, aid: how many bandages you carry
-   WARM.meal(k)    a hot meal: k of the bar at once, and you cool down half as fast for a while after
+   WARM.meal(k)    hot soup: k of the bar at once. No other food warms you (Tyler, Jan 1 2027)
+   WARM.frost()    0 to 1: how much ice there is round the edges of the screen (frost.js)
    WARM.hurt(k,why)   a bump, k of your health. Nothing in older games, dev mode, a sub or indoors. `why` is said if it empties the bar
    WARM.bedtime()  it is night.  WARM.bed()  what a bed says: it works from 4 pm.  WARM.sleep(end)  a night's sleep, until morning. end(): what else happens when you wake
    WARM.drop()     leaves what you carry in a bag right here (survival.js calls it when you black out)
-   Saved as `wm`: w, h, b (bandages), c and r (seconds left of a hot meal and of being rested), d the bags. */
+   Saved as `wm`: w, h, b (bandages), r (seconds left of being rested), d the bags. */
 const CRAFT={
   mode:'on',
   get on(){return CRAFT.mode=='on'||CRAFT.mode=='soon'&&/[?&]craft\b/.test(location.search)},
@@ -26,11 +27,14 @@ const CRAFT={
 };
 const WARM=(()=>{
 const TUNE={
-  lose:180,       // seconds from full to empty in water one step too cold. Two steps: half of it
+  lose:180,       // seconds from full to empty in a storm for each step too cold, and in a room without a heater
+  drain:2,        // everywhere else warmth goes this much faster, and faster still the colder it is (Tyler, Jan 1 2027: "Cold meter needs to
+  steep:.15,      // drain maybe twice as fast", "As it gets colder, can warmth drain faster?"): `steep` more for each step
+  fastest:60,     // but never quicker than this, from full to empty
   night:1.9,      // steps colder at night, far from home
-  nighthome:1.35, // and within `near` metres of home: with the first wetsuit eight or nine minutes, so a bed still matters
-  cool:1.3,       // how cold a cool place is. A bit more than the first wetsuit takes: about ten minutes there, twice that after a hot meal
-  bare:480,       // without a wetsuit even the home reef takes warmth, this slowly (seconds from full to empty), and only down to `floor`:
+  nighthome:1.35, // and within `near` metres of home: with the first wetsuit about four minutes, so a bed matters
+  cool:1.3,       // how cold a cool place is. A bit more than the first wetsuit takes: about five minutes there
+  bare:240,       // without a wetsuit even the home reef takes warmth, this slowly (seconds from full to empty), and only down to `floor`:
   floor:.45,      // it teaches the cold and never hurts (Tyler, Dec 31 2026: "get a little cold in the intro zone")
   near:45,
   heat:20,        // seconds from empty to full in a warm place: your boat, a heated base, a camp
@@ -41,7 +45,6 @@ const TUNE={
   roomnight:.3,   // and here at night
   hot:14,         // metres from a hot vent where the water is warm
   low:.3,         // first warning, once until you have been warm again (Tyler, Dec 31 2026)
-  meal:240,       // seconds a hot meal keeps you warm, times k
   slow:.85,       // swimming speed while you are frozen through
   // health: seconds from full to empty when a bar is at zero
   cold:100,
@@ -63,7 +66,7 @@ const DEEP=[84,94],RING=70; // metres: where it gets cold on the way down, and h
 // 58 two steps, then less and less. So the first wetsuit is good down to 67 and the second to 58, which their cards say (gear.js). Tyler, a
 // day later: "i dont think 71 degrees would make me cold with a westuit"
 const degrees=v=>Math.round(42+38*Math.exp(-.42*v));
-const S={w:1,h:1,aid:0,meal:0,rest:0};
+const S={w:1,h:1,aid:0,rest:0};
 const on=()=>!!G.craft&&G.story;
 const smooth=(a,b,v)=>ss(a,b,v);
 
@@ -132,11 +135,12 @@ function where(){
   if(D.dry)return warmAt(D.p)?'warm':'room';
   return'sea'
 }
-let at='warm',lvl=0,dark=0,over=0,bare=false,cosy=1,wait=0,lit=0,chill=false,eve=false,temp=null; // over: how much colder it is than your wetsuit can take
+let at='warm',lvl=0,dark=0,over=0,blown=0,bare=false,cosy=1,wait=0,lit=0,chill=false,eve=false,temp=null; // over: how much colder it is than your wetsuit can take
 function sense(){
   at=where();
   // from inside a sub you can read the water outside, but it doesn't cool you
-  const wet=at=='sea'||at=='sub',l=wet?level(D.p):0,n=wet?night(D.p)+(UNDER.deep||BELOW.deep||PAINTED.air?0:WEATHER.cold(byHome(D.p))):0;
+  const wet=at=='sea'||at=='sub',l=wet?level(D.p):0,w=wet&&!(UNDER.deep||BELOW.deep||PAINTED.air)?WEATHER.cold(byHome(D.p)):0,n=wet?night(D.p)+w:0;
+  blown=w;
   temp=wet?degrees(l+n):null;
   lvl=at=='sea'?l:0;
   dark=at=='sea'?n:0;
@@ -151,6 +155,12 @@ function sense(){
   const L=base.it.filter(q=>isHeat(q.t)),run=L.filter(q=>POWER.on(q)).length;
   if(on()&&lit>0&&L.length>=lit&&!run&&!G.out)VOICE.say('heatoff');
   lit=run
+}
+/* how much warmth a second takes. The cold of a storm was set on its own (three minutes in the first wetsuit), so it keeps the plain rate:
+   whichever takes more counts, never both */
+function chilling(){
+  const calm=Math.max(0,over-blown);
+  return Math.max(over/TUNE.lose*(blown?1:0),Math.min(1/TUNE.fastest,calm*TUNE.drain*(1+TUNE.steep*calm)/TUNE.lose))
 }
 // 0 to 1: how close a running heater is, to hear it
 const heat=()=>base.it.reduce((v,q)=>isHeat(q.t)&&POWER.on(q)?Math.max(v,1-Math.hypot(q.x-cam.position.x,q.y+.5-cam.position.y,q.z-cam.position.z)/8):v,0);
@@ -177,14 +187,13 @@ function step(dt){
   if(G.dev){S.w=S.h=1;return}
   hush-=dt;
   for(const k in told)told[k]-=dt;
-  S.meal=Math.max(0,S.meal-dt);
   S.rest=Math.max(0,S.rest-dt);
   // warmth
   if(at=='warm'&&S.w>cosy)S.w=Math.max(cosy,S.w-dt/TUNE.chilly);
   else if(at=='warm'||at=='sub')S.w=toward(S.w,cosy,dt/(at=='sub'?TUNE.sub:TUNE.heat));
   else if(at=='room')S.w=toward(S.w,mix(TUNE.room,TUNE.roomnight,CLOCK.cold(city.time,day)),dt/TUNE.lose);
-  else if(over)S.w=Math.max(0,S.w-dt*over/TUNE.lose*(S.meal?.5:1));
-  else if(bare&&S.w>TUNE.floor)S.w=Math.max(TUNE.floor,S.w-dt/TUNE.bare*(S.meal?.5:1));
+  else if(over)S.w=Math.max(0,S.w-dt*chilling());
+  else if(bare&&S.w>TUNE.floor)S.w=Math.max(TUNE.floor,S.w-dt/TUNE.bare);
   else S.w=Math.min(bare?TUNE.floor:1,S.w+dt/TUNE.sea);
   // health
   const N=NEEDS.S,safe=at!='sea'&&at!='sub',bad=safe?0:(S.w<=0?1/TUNE.cold:0)+(N.water<=0?1/TUNE.water:0)+(N.food<=0?1/TUNE.food:0);
@@ -218,7 +227,7 @@ function words(){
   // a word before it goes wrong: evening far from home, or water your wetsuit is not made for
   if(city.time>.655&&city.time<.8&&suits()<1.5&&!byHome(D.p))return void tell('dusk','Night is coming, and the sea gets cold. Time to swim home to bed',500);
   if(lvl-suits()>.2&&over)tell(lvl>1.4?'cold':'cool',
-    suits()&&lvl-suits()<=.6?'It\'s colder here, even in a wetsuit. A hot meal keeps you warm longer':
+    suits()&&lvl-suits()<=.6?'It\'s colder here, even in a wetsuit. Keep an eye on your warmth':
     suits()?'This water is too cold for your wetsuit. Don\'t stay long':
     lvl>1.4?'The water is icy here. You need a good wetsuit for this place':'The water is colder here. A wetsuit from the workshop would keep you warm',400,'coldzone')
 }
@@ -228,7 +237,6 @@ const pace=()=>!on()||G.dev?1:(S.w<=0?TUNE.slow:1)*(S.rest?TUNE.fresh:1);
 function meal(k){
   if(!on())return;
   S.w=Math.min(1,S.w+k);
-  S.meal=Math.max(S.meal,TUNE.meal*Math.min(1,k*1.5));
   show()
 }
 function hurt(k,why){
@@ -244,6 +252,9 @@ function hurt(k,why){
 }
 // the red edge of the screen: a bump, or little health left
 const red=()=>on()&&!G.dev?Math.max(flash*.55,clamp((.3-S.h)/.3,0,1)*.6):0;
+
+// ice round the edges: from the first warning on, and all of it when you are frozen through (Tyler, Jan 1 2027)
+const frost=()=>on()&&!G.dev&&at!='warm'?clamp((TUNE.low+.005-S.w)/TUNE.low,0,1):0;
 
 /* ---- first aid ---- */
 function bandage(){
@@ -422,7 +433,7 @@ function lift(){for(const b of bags)b.g.visible=Math.hypot(b.x-cam.position.x,b.
 function bob(t){for(const b of bags)if(b.g.visible){b.g.position.y=b.y+Math.sin(t*.9+b.x)*.09;b.g.rotation.y=Math.sin(t*.4+b.z)*.35}}
 const marks=()=>bags.map(b=>({id:'bag:'+b.id,x:b.x,y:b.y,z:b.z}));
 
-/* ---- the two cells in the top bar, and frost round the edge of the screen ---- */
+/* ---- the two cells in the top bar ---- */
 const cells={};
 for(const[k,n]of[['health','Health'],['warmth','Warmth']]){
   const e=cells[k]=document.createElement('section');
@@ -433,18 +444,12 @@ for(const[k,n]of[['health','Health'],['warmth','Warmth']]){
 // the number, and the water's temperature beside it
 cells.warmth.children[1].innerHTML='<q></q><em></em>';
 $('me').querySelector('.air').after(cells.health,cells.warmth);
-const frost=document.createElement('div'),css=document.createElement('style');
-css.textContent=`#frost{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;
-  background:radial-gradient(ellipse at 50% 50%,#0000 52%,#bfe9ff38 78%,#e6f7ffa8 100%);box-shadow:inset 0 0 70px 8px #d9f3ff80}`;
-document.head.append(css);
-frost.id='frost';
-$('red').after(frost);
 const text=(e,s)=>{if(e.textContent!=s)e.textContent=s};
 function show(){
   const v=on();
   for(const k in cells){const d=v?'':'none';if(cells[k].style.display!=d)cells[k].style.display=d}
   $('me').classList.toggle('five',v);
-  if(!v){frost.style.opacity=0;return}
+  if(!v)return;
   const set=(k,x,l,note)=>{
     const e=cells[k],[,n,,s]=e.children,c=k+' l'+l;
     if(e.className!=c)e.className=c;
@@ -454,13 +459,12 @@ function show(){
   };
   set('health',S.h,S.h<.15?3:S.h<.3?2:S.h<.5?1:0,S.aid?S.aid==1?'1 bandage':S.aid+' bandages':S.rest>0?'Well rested':'');
   set('warmth',S.w,S.w<=0?3:S.w<TUNE.low?2:S.w<.5&&over?1:0,
-    at=='sea'?over>1.2?'Very cold here':bare?'A bit chilly':over?dark>lvl?WEATHER.k>.3?'Cold storm':'Cold night':'Cold water':S.w<.99?'Warming up':S.meal?'Warm inside':'Warm':
+    at=='sea'?over>1.2?'Very cold here':bare?'A bit chilly':over?dark>lvl?WEATHER.k>.3?'Cold storm':'Cold night':'Cold water':S.w<.99?'Warming up':'Warm':
     at=='room'?'No heater here':cosy<1?'A bit chilly':S.w<.99?'Warming up':'Nice and warm');
   const t=cells.warmth.querySelector('em');
   text(t,temp==null?'':temp+'°F');
   t.title=temp==null?'':'Water temperature';
-  t.className=over?'cold':'';
-  frost.style.opacity=at=='warm'||G.dev?0:clamp((.34-S.w)/.34,0,1).toFixed(2)
+  t.className=over?'cold':''
 }
 let draw=0;
 function show2(dt){
@@ -480,7 +484,7 @@ function urgent(){
 /* ---- saves ---- */
 const r2=v=>+v.toFixed(2);
 let kept=null; // with the switch off: what this game had, for when it goes back on
-const dump=()=>kept||(G.craft?{cr:G.craft,wm:{w:r2(S.w),h:r2(S.h),b:S.aid,c:Math.round(S.meal),r:Math.round(S.rest),
+const dump=()=>kept||(G.craft?{cr:G.craft,wm:{w:r2(S.w),h:r2(S.h),b:S.aid,r:Math.round(S.rest),
   d:bags.map(({id,x,y,z,k,a,f,c})=>({id,x,y,z,k,a,f,c}))}}:{});
 function load(s){
   const q=s.wm||{};
@@ -515,6 +519,6 @@ function wake(){
   sense();
   show()
 }
-return{TUNE,S,sense,level,meal,hurt,red,pace,step,bandage,bedtime,bed,sleep,can,patch,roll,drop,carries,take,marks,urgent,wake,heated,heat,isHeat,goal,shortText,heaterText,nightly,show,dump,load,
+return{TUNE,S,sense,level,meal,hurt,red,frost,pace,step,bandage,bedtime,bed,sleep,can,patch,roll,drop,carries,take,marks,urgent,wake,heated,heat,isHeat,goal,shortText,heaterText,nightly,show,dump,load,
   get on(){return on()},get bags(){return bags},get at(){return at},get temp(){return temp},get over(){return over}}
 })();

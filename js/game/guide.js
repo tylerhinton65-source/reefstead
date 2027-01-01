@@ -260,7 +260,7 @@ const STEPS=[
     say:()=>make('aid','Build a first aid station'),tip:()=>hint('aid','It turns kelp into bandages')},
   {id:'pack',in:5,done:()=>(filled||FOOD.count('bottle')>0||!FOOD.bottles())&&FOOD.IDS.some(k=>FOOD.count(k)&&(G.craft?FOOD.RULES[k].f>=.3:!FOOD.RULES[k].raw)),wait:300,
     say:()=>!filled&&!FOOD.count('bottle')&&FOOD.bottles()?'Fill your water bottles':G.craft?'Pack a cooked meal':'Pack something to eat',
-    tip:()=>!filled&&!FOOD.count('bottle')&&FOOD.bottles()?G.craft?coarse?'Tap Get water at your sink':'Aim at your sink and press E':coarse?'Tap Get water at the water filter':'Aim at the water filter and press E':'It goes in your quick slots'},
+    tip:()=>!filled&&!FOOD.count('bottle')&&FOOD.bottles()?G.craft?coarse?'Tap Get water at your sink':'Aim at your sink and press E':coarse?'Tap Get water at the water filter':'Aim at the water filter and press E':FOOD.waits()?'What you cooked is in your kitchen, under Completed':'It goes in your quick slots'},
   // locked in the workshop until your base runs (GEAR.waits): the last thing to make before the first trip (Tyler, Dec 28 2026)
   {id:'tank',in:5,cr:0,boat:1,want:'tank',done:()=>GEAR.has('tank'),wait:600,say:()=>craft('tank'),tip:()=>craftTip('tank')},
 

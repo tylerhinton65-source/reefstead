@@ -244,7 +244,7 @@ shark:[
   'That one is grumpy. I know the type, I\'ve read your office emails. Give it some room.'
 ],
 sharkbump:[
-  'Ouch. That was a shove, not a bite. Swim off a little way, and it\'ll forget all about you.'
+  'Ouch. It bit you. Only a nip, by shark standards. Swim off a little way, and it\'ll forget all about you.'
 ],
 trapfull:[
   'There\'s something in the fish trap. I\'d go and look, but I\'m attached to the building.',

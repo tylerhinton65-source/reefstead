@@ -4,7 +4,9 @@
    in games with the new survival rules (G.craft). The hammerheads and the reef sharks stay friendly.
    A grumpy one never surprises you. It swims its rounds. When you come close it turns to you, grunts and circles you (a warning on the
    screen, too). Look it in the eye, or back away, and it calms down: that is what real divers do. Turn your back on it for long and it comes
-   at you: one bump, a little health (WARM.hurt), and it swims off, pleased with itself. No bites, no blood, and you can swim out of the way.
+   at you: one bite, a fifth of your health (WARM.hurt), and it swims off, pleased with itself. No blood, and you can swim out of the way.
+   Swim right up to one and it snaps at you, whatever its mood (Tyler, Jan 1 2027: "i also swam right up to it and it didnt bit me, i think it
+   should bite me for like 20% of my health haha").
    It leaves you alone in a sub, indoors, on your boat, and while a film or a still picture is being taken.
    GRUMPY.step(dt,t) every frame. near() sets one in front of you, L is the list, away(s) keeps them away. Model: CREATURES.shark('bull'). */
 const GRUMPY=(()=>{
@@ -12,7 +14,8 @@ const WHERE=['carrier','harbor','galleon','wreck','trireme','longship','pyramid'
 const COME=150,GONE=190,CLOSE=26;   // metres from a landmark: when they are there, when they are gone, and all the detail
 const SEE=15,LOSE=24,ROUND=7.5;     // metres: it notices you, it forgets you, and how far off it circles
 const HOT=11,CALM=4.5;              // seconds until it has had enough, and until it gives up when you look at it
-const HURT=.15,REST=70;              // of your health, and seconds it leaves you alone afterwards
+const HURT=.2,TOUCH=2.7,FULL=14;   // of your health, how close is too close (metres), and seconds between two bites
+const REST=70;              // seconds it leaves you alone afterwards
 const {sin:S,cos:C,hypot:Y}=Math,to=new T.Vector3,look=new T.Vector3,o=new T.Matrix4,e=new T.Euler(0,0,0,'YXZ'),r=new T.Quaternion,size=new T.Vector3;
 let h=null,site=null,scan=0,quiet=0,warned=0;
 const make=()=>{
@@ -63,9 +66,11 @@ function bump(q){
   SOUND.play('bump');
   VOICE.say('sharkbump');
   bubble(D.p.x,D.p.y-.4,D.p.z,16,.5);
-  if(typeof WARM!='undefined')WARM.hurt(HURT,'A shark knocked the wind out of you.');
+  if(typeof WARM!='undefined')WARM.hurt(HURT,'That shark bite was too much for you.');
   quiet=0;
-  warn('Bump! It has made its point, and swims off');
+  warn(q.near?'Ouch! Too close. It bit you, and swims off':'Ouch! It bit you, and swims off');
+  q.full=FULL;
+  q.near=false;
   q.rest=REST;
   api.bumps++;
   // the other one has seen enough, too
@@ -76,6 +81,14 @@ function swim(q,dt,t){
   const c=cam.position,p=q.p,d=p.distanceTo(c),ok=diver()&&q.rest<=0;
   q.rest-=dt;
   q.time=(q.time||0)+dt;
+  q.full=(q.full||0)-dt;
+  // you came right up to it: it swings round and snaps
+  if(q.mood!='snap'&&q.mood!='rush'&&q.full<=0&&d<TOUCH&&diver()){
+    q.mood='snap';
+    q.time=0;
+    growl(q,1.2);
+    SOUND.play('grump')
+  }
   let pace=q.pace,agile=.7,gap=2;
   if(q.mood=='round'){
     if(Y(q.goal.x-p.x,q.goal.z-p.z)<6)onward(q);
@@ -90,7 +103,7 @@ function swim(q,dt,t){
         G.said.shark=1;
         quiet=0
       }
-      warn('A grumpy shark has seen you. Look it in the eye or back away, and it calms down',9)
+      warn('A grumpy shark has seen you. Keep your distance, it bites',9)
     }
   }else if(q.mood=='watch'){
     // round you, close enough to be clear about it. Eyes on it, or some distance, and it calms down
@@ -107,13 +120,13 @@ function swim(q,dt,t){
       q.told=true;
       growl(q);
       quiet=0;
-      warn('It is losing its patience. Turn and face it!')
+      warn('It is losing its patience. Back away!')
     }
     if(q.temper<.3)q.told=false;
     if(!ok||d>LOSE||q.temper<=0&&q.time>2.5){
       if(ok&&eyes){
         quiet=0;
-        warn('It looks away first. You win')
+        warn('It has calmed down')
       }
       q.rest=ok&&eyes?REST*.6:12;
       off(q)
@@ -124,6 +137,18 @@ function swim(q,dt,t){
       SOUND.play('grump');
       quiet=0;
       warn('Here it comes. Swim aside!')
+    }
+  }else if(q.mood=='snap'){
+    q.goal.copy(c);
+    q.act=q;
+    pace=4;
+    agile=4;
+    gap=1;
+    const nose=to.set(p.x+S(q.yaw)*q.l*q.s,p.y,p.z+C(q.yaw)*q.l*q.s).distanceTo(D.p);
+    if(!diver()||d>TOUCH+2)off(q);
+    else if(nose<1.3||q.time>.7&&d<TOUCH+.6){
+      q.near=true;
+      bump(q)
     }
   }else if(q.mood=='turn'||q.mood=='rush'){
     q.goal.copy(c);
