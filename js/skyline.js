@@ -228,7 +228,7 @@ function dry(k,s,L,cuts,up=[],dn=[],o={}){
   };
   flat(1,0,dn,.06,o.c||OAK,0,o.kd||16,-.06);
   // a pearl sill under the glass, the dark skirting, and a hair of light between them
-  k.add(band(L,[[-.12,.4],[-.21,.38],[-.22,.35],[-.22,.2]],cuts),TRIM,0,null,15);
+  k.add(band(L,o.sill||[[-.12,.4],[-.21,.38],[-.22,.35],[-.22,.2]],cuts),TRIM,0,null,15);
   k.add(band(L,[[-.22,.2],[-.245,.17],[-.245,0]],cuts),INK,0,null,15);
   k.add(band(L,[[-.232,.216],[-.232,.198]],cuts),AQUA,.95,null,5);
   if(o.ceil===false)return;

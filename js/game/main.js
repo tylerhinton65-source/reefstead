@@ -348,6 +348,7 @@ function step(dt){
   POWER.step(dt,t);
   BASES.step(dt);
   MINES.step(dt);
+  MINELIGHT.step(dt);
   GLASS.step(dt);
   HAUL.step(dt);
   CARRY.step(dt);
