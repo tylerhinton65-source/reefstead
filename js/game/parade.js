@@ -182,7 +182,7 @@ function team(n,k,id){
   return true
 }
 function beast(L,id){
-  const m=L.find(m=>!m.userData.cue&&!inPicture(m.position,3));
+  const m=L.find(m=>!m.userData.cue&&(m.position.distanceTo(c)>60||!inPicture(m.position,3))); // past 60 m the water hides it
   if(!m)return false;
   drift(m,HOW[id],over);
   return true
@@ -253,8 +253,8 @@ const CALL={
   },
   // it jets in, sits down where you can see it, and lives there from then on
   octopus(){
-    const o=SHY.octo,L=ground();
-    if(!L||o.on&&inPicture(o.p))return false;
+    const o=SHY.octo,L=ground(10)||ground(); // close by, if there is room, so its arms can be seen
+    if(!L||o.on&&o.p.distanceTo(c)<26&&inPicture(o.p))return false; // further off it is too small to see
     const[x,b]=L[Math.floor(L.length*(.3+.4*R()))],e=R()<.5?-1:1,d=z.set(x,H(x,b),b).sub(c).dot(F);
     p.copy(c).addScaledVector(F,d).addScaledVector(A,e*(d*wx+2.5));
     o.near(5);
@@ -425,9 +425,9 @@ function bottom(){
   return best
 }
 // a stretch of open ground in the picture, the longer and nearer the better: [x,z] from one end to the other
-function ground(){
+function ground(far=16){
   let best=null,most=1.6;
-  for(let d=3.5;d<16;d+=.75){
+  for(let d=3.5;d<far;d+=.75){
     let run=[];
     const end=()=>{
       const good=(run.length-1)*.4/(d+3);
