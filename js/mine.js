@@ -328,7 +328,7 @@ function more2(k){
     }
   });
   // the roof over the control desk, a bent sheet with a lit edge
-  for(const s of[-1,1])k.pipe([[s*.9,.48,2.05],[s*.9,2,2.05],[s*.9,2.6,2.1],[s*.88,2.84,2.3],[s*.86,2.86,2.6]],.045,YELLOW);
+  for(const s of[-1,1])k.pipe([[s*.9,.48,2.05],[s*.9,2,2.05],[s*.9,2.5,2.1],[s*.88,2.71,2.3],[s*.86,2.73,2.6]],.045,YELLOW);
   const g=new T.CylinderGeometry(3.2,3.2,1.5,20,1,true,-.33,.66);
   for(const[r,c]of[[0,PEARL],[-.05,INK]]){
     const q=g.clone();
