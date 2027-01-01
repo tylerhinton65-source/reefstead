@@ -14,12 +14,14 @@ const HOME=[
   ['gate',-136,14,1.45,1,.3],['cave',-113,-30,1.9,1.15,.6],['den',-104,11,2.2,.85,.4],['den',-82,-67,1,1,.4],
   ['slabs',-50,-98,2.2,1.3,.4],['slabs',5,-100,2.4,.9,.4],['hill',59,-92,5.6,.8,.4],['den',-146,50,1.6,1.1,.4],
   // further out, for when you go and look
-  ['turtle',-81,-159,.6,1,.5],['hill',-98,162,2.4,1.15,.8]
-].map(([id,x,z,r,s,deep])=>{
+  ['turtle',-81,-159,.6,1,.5],['hill',-98,162,2.4,1.15,.8],
+  // the cave between the two holes: it lies in the ground, at the height given last
+  ['tunnel',CRAGS.UNDERPASS.x,CRAGS.UNDERPASS.z,0,1,.3,CRAGS.UNDERPASS.y]
+].map(([id,x,z,r,s,deep,floor])=>{
   const o=CRAGS.L[id];
   let y=1e9;
   for(let i=0;i<13;i++){const w=i?o.r*.55*s:0;y=Math.min(y,H(x+S(i*TAU/12)*w,z+C(i*TAU/12)*w))}
-  return{id,o,x,z,y:Math.max(y,H(x,z)-1.6)-deep,r,s,R:o.r*s,c:C(r),n:S(r),off:false}
+  return{id,o,x,z,y:floor??Math.max(y,H(x,z)-1.6)-deep,r,s,R:o.r*s,c:C(r),n:S(r),off:false}
 });
 // how far a spot is from the stone of q, in metres
 const memo=new Map; // the pillars of each square of the Tall Kelp
@@ -168,6 +170,7 @@ for(const d of decor)for(const p of d.L){
   if(p.host||p.hid)continue;
   const q=near(p.x,p.z).find(q=>far(q,p.x,H(p.x,p.z)+.5,p.z)<(d.rock?p.s*.8:.35)||d.im.material==mKelp&&far(q,p.x,H(p.x,p.z)+9*q.s,p.z)<4);
   if(q)Object.defineProperty(p,'hid',{get:()=>!q.off})
+  else if(CRAGS.UNDERPASS.far(p.x,p.z)<.6)p.hid=true; // it would block the way through the cave
 }
 // no grass in the rock, nor in its caves
 {
@@ -227,6 +230,12 @@ function forest(i,j){
 const was=WILDS.dress;
 WILDS.dress=c=>{
   was(c);
+  // nothing in the way through the cave between the two holes (UNDERPASS in js/crags.js)
+  if(Math.hypot(c.x-CRAGS.UNDERPASS.x,c.z-CRAGS.UNDERPASS.z)<60)for(const q of c.big){
+    let n=0;
+    for(const o of q.a)if(!o.hid&&CRAGS.UNDERPASS.far(o.x,o.z)<(WILDS.kit.B[q.kd]?.solid?2.6:.8)*o.s){o.hid=1;n++}
+    if(n)WILDS.kit.place(q)
+  }
   const L=forest(c.i,c.j);
   if(!L.length)return;
   let sd=0;
@@ -282,11 +291,11 @@ WILDS.stony=(x,z)=>all(x,z,2).some(q=>far(q,x,H(x,z)+.4,z)<1.2);
   s.cx=q.x;s.cz=q.z;s.R=q.R+5;s.y=q.y+[24,15,20,15][i]
 });
 // sunlight falling through the holes in a roof: soft shafts, only drawn from close by
-const RAYS={cave:[[1.5,1.5,2.7],[-6.4,-3.4,1.6],[6.6,-5,1.3]],turtle:[[0,-2,2],[6.8,-4.7,1.6],[-6.8,-10.1,1.6]],den:[[-.6,-.4,1.1]]};
+const RAYS={cave:[[1.5,1.5,2.7],[-6.4,-3.4,1.6],[6.6,-5,1.3]],turtle:[[0,-2,2],[6.8,-4.7,1.6],[-6.8,-10.1,1.6]],den:[[-.6,-.4,1.1]],tunnel:[[5.1,2.6,1.4]]};
 const mRay=new T.MeshBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false});
 for(const q of HOME){
   if(!RAYS[q.id])continue;
-  const p=[],c=[],ix=[],N=coarse?20:40,top={cave:15,turtle:12,den:6.5}[q.id];
+  const p=[],c=[],ix=[],N=coarse?20:40,top={cave:15,turtle:12,den:6.5,tunnel:13}[q.id];
   for(const[a,b,r]of RAYS[q.id])for(let n=0;n<(coarse?5:11);n++){
     const k=1-n/(coarse?5.5:12),v=(coarse?.03:.0135)*(q.id=='den'?.5:1);
     const o=p.length/3;

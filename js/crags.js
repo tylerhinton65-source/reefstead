@@ -243,6 +243,36 @@ add('k5',{paint:'kelp',r:19,box:[[-20,-4,-10],[20,31,10]],f(x,y,z){
 add('k6',{paint:'kelp',r:19,grass:3,lush:.3,fine:.66,box:[[-19.5,-3,-15],[18,14.5,12]],f:(x,y,z)=>hill(x*1.28,y*1.28,z*1.28,8)/1.28});
 add('k7',{paint:'kelp',r:17,lush:.5,fine:.62,box:[[-16.5,-3,-14],[16.5,13,14]],hollow:[0,2.6,0,7.5,5.7,7],f:(x,y,z)=>den(x/1.6,y/1.6,z/1.6,47)*1.6});
 
+/* The cave between the two holes in the reef's south-east slope (Tyler, Dec 31 2026: "the holes are begging for a cave to connect
+   them"). The sea floor can't have a roof, so wilds.js digs a ditch from hole to hole and this stone lies in it, level with the sand
+   round it: a passage with a room in the middle, and a window in the roof. y = 0 is the floor of the cave.
+   UNDERPASS: where it stands, where the floor is, and how far x,z (in the sea) is from the passage, below 0 inside. */
+const ROOM=[4.6,2.6],UNDERPASS={x:90,y:-23,z:122,far(x,z){
+  const X=x-90,Z=z-122,a=cap(X,0,Z,[7,0,-8],[1,0,-.5],2.9),b=cap(X,0,Z,[1,0,-.5],[-6.5,0,9],3);
+  return min(a,b,hyp(X-ROOM[0],Z-ROOM[1])-5.2)
+},dig(x,z,h){
+  // how deep the ditch is here. Only ever lower than it was
+  if(x<74||x>108||z<104||z>142)return h;
+  const t=ss(4.6,.4,UNDERPASS.far(x,z));
+  return t>0?min(h,mix(h,UNDERPASS.y,t)):h
+}};
+add('tunnel',{r:19,lush:.22,fine:.52,box:[[-15,-2,-13],[17,15,16]],hollow:[ROOM[0],2,ROOM[1],5.9,5,5.9],
+  // its sides are in the sand: things only grow on the roof and at the two mouths
+  free:(x,y,z)=>y>11||hyp(x-7.4,z+7.6)<9||(z-x)*.707>4.5,f(x,y,z){
+  const w=UNDERPASS.far(x+90,z+122),top=12.9+x*.05+(n3(x*.16,5,z*.16)-.5)*2.4;
+  // as wide as the ditch and a little more, and cut back where the two holes are
+  let d=smax(w-7.2,y-top,2.5);
+  d=smax(d,5.6+max(0,y)*.2-hyp(x-7.4,z+7.6),1.5);
+  d=smax(d,(z-x)*.707-3.6-max(0,13-y)*.5,1.5);
+  d=worn(d,x,y,z,71,.6);
+  if(d>3)return d;
+  const j=(n3(x*.35,y*.35+9,z*.35)-.5)*1.5;
+  let h=cap(x,y*.92,z,[11,2.3,-13],[1,2.5,-.5],2.9)+j*.6;
+  h=min(h,cap(x,y*.92,z,[1,2.5,-.5],[-11,2.6,14.5],3,3.3)+j*.6);
+  h=smin(h,egg(x-ROOM[0],y-2.4,z-ROOM[1],5.4,5.2,5.4)+j,1.8);
+  h=min(h,hyp(x-ROOM[0]-.5,z-ROOM[1])-1.5+j*.3+max(0,4-y));
+  return smax(d,-h,.7)
+}});
 /* ---------- a net over a shape ---------- */
 const COL={
   reef:{light:[.66,.55,.41],dark:[.42,.35,.30],pink:[.64,.33,.40],moss:[.20,.27,.08],low:[.55,.48,.36]},
@@ -301,5 +331,5 @@ function mesh(id,st){
   }
   return{p,n,c,i:ix}
 }
-return{L,mesh}
+return{UNDERPASS,L,mesh}
 })();
