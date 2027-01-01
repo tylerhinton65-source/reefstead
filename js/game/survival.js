@@ -125,7 +125,7 @@ const ores=(()=>{
           o.on=G.story&&o.hp>0&&!buried(o.x,o.z,.5*o.s);
           O.position.set(o.x,o.y-.08,o.z);
           O.rotation.set(0,o.r,0);
-          O.scale.setScalar(o.on?o.s*(.55+.15*o.hp):0);
+          O.scale.setScalar(o.on?o.s*(MODELS.ORESIZE[o.k]||1)*(.55+.15*o.hp):0);
           O.updateMatrix();
           im.setMatrixAt(i,O.matrix);
           z.array[i]=o.on?2.6:0
