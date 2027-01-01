@@ -1005,6 +1005,18 @@ Tyler, Dec 28 2026: the sand between home and the galleon was "a little bare", a
 - `LAWNS` are 18 patches of the home reef's grass, beside the formations and by themselves. `WILDS.lawn` adds them to `grass` in `wilds.js`, so the field and the green ground follow by themselves.
 - Clearings on the way stay open for bases on purpose. Heaviest spot measured: 3.4 million triangles on High, 2.5 on Medium, 1.6 on Low.
 
+### The giant dunes (`js/dunes.js`, `DUNES`)
+Tyler, Jan 1 2027: the sands need "something more interesting, especially on the way to the pirate ship". Offered: dunes, sandfalls, garden eels, wreckage. Picked: dunes and wreckage. No sandfalls, and no new eels ("too close to snakes"); no spires, those are Subnautica's.
+- The dunes are up to 14 m high and cover all of the Long Sands. They are **cut out of the old ground, never piled on it**: a crest is as high as the sand was, the valleys are lower. So no saved base is buried. `duny` in `wilds.js` fades them out round home (165 to 215), at clearings (32 m of slope, `ROOMY`), at the small old places and at the edge of the region. The steep side faces home.
+- Dunes are sand however steep: `ground` writes a number below 0 in `uv.x`, which `gRk` in `graphics.js` reads as "no rock". No effect was changed.
+- `WILDS.dune(x,z)` is how high up a dune a spot is. Nothing grows above about .4 (`WILDS.plot` in `passage.js`), so crests stay clean and the plants fill the valleys.
+- **Older saves**: `wl.low` is 3 now. With less, `settleItems` brings down what stood on the sand.
+
+### The trail of wreckage (`js/game/wreckage.js`, `WRECKAGE`)
+Eighteen pieces from the edge of the home reef to where `flotsam.js` takes over, closer together the nearer the ship: casks, cannons, two chests, an anchor, the ship's wheel, two pieces of her side and a broken mast on top of a dune, which you see from far off. Only looks: nothing can be taken.
+- `L` says what lies where (metres along the way, metres to the side, turn). The quietest free spot within 10 m wins. `MAKERS` has the shapes, made with the ship's own tools (`GALLEON.craft`) and look, so there is nothing new to prepare. `dip` sets loose things on the bent sand.
+- Each is made with its square of sea, solid (`bar`), and gone where a room stands. Smoke step: "dunes and wreckage".
+
 ### No coral through a stone (`js/game/stones.js`, `STONES`)
 Tyler, Dec 29 2026: "One of the big stones has coral growing thru it". Stones and corals are placed by many files, so this one looks at each finished square, and at the ones next to it. A coral whose stem stands in a big stone or arch, or whose crown reaches into one, is left out (`hid`). It is the last hook on `WILDS.dress`, so load new files that add stones or corals before it. It knows a stone only by the balls in `c.rocks`, and only the kinds of coral in `CROWN`, each with the height and width of its crowns: a new wide coral needs a line there. Corals that grow up on a stone stay. The home reef is checked once at the start, and the garden of the Painted Arch in `js/painted.js` (`stuck`).
 

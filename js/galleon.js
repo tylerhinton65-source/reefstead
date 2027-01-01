@@ -1356,6 +1356,17 @@ const api={PLAN,ground,near,littered,calm,solid,parts,toShip,toWorld,worldM,muzz
   },
   board:[0,14.65,TZ(14.65)-.22],rake:-.17,
   relic:[0,P.main+2.35,-37]};
+// for what fell off her on the way down (js/game/wreckage.js): a model of its own, made with the same tools
+api.C={OAK,TAR,PALE,BLUE,RED,GOLD,BRASS,IRON};
+api.craft=(f,tiny)=>{
+  const was=[k,small];
+  k=new Kit;
+  small=!!tiny;
+  f({k,wood,pole,rope,belt,gold,lathe,ball,chest,crate,barrel,anchor,basket,tilt});
+  const mine=k;
+  [k,small]=was;
+  return mine
+};
 // the two books of the captain's log: on the table of the long room, and just inside the captain's door
 const LOGS=[[3.9,P.main+1.27,-24.4],[1.75,P.main+1.27,-30.7]];
 api.logs=LOGS;
