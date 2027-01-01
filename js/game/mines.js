@@ -307,5 +307,5 @@ const dump=()=>{
   const L=city.b.map((b,i)=>[i,b.lv||0]).filter(q=>q[1]);
   return L.length?{mu:L}:{}
 };
-return{TUNE,list,kind,rate,bad,marks,snapTo,placed,pile,bundle,served,full,take,empty,step,skip,text,load,dump,upgrade,price,buttons}
+return{TUNE,list,kind,named,fed,rate,bad,marks,snapTo,placed,pile,bundle,served,full,take,empty,step,skip,text,load,dump,upgrade,price,buttons}
 })();
