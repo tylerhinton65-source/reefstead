@@ -2105,11 +2105,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   await run('depth and battery',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),ft=m=>parseInt(depthText(62-m));let a=-1;
     for(let m=0;m<70;m+=.2){const q=ft(m);if(q<a)wrong.push('less deep at '+m);a=q}
     want(!ft(-.8)&&!ft(.4)&&ft(9.1)<17&&Math.abs(ft(40)-131)<2,'depths: '+[-.8,.4,9.1,40].map(ft));
-    F.load({v:1,story:1,cr:1,tree:3,ox:1,time:.35,best:0,b:[['pod',0,0,.7,0],['solar',-30,8,0,0],['tide',-30,22,0,0]],l:[],told:1,kit:1,domes:1,base:{m:[['domeM',-3,2,0,H(-13,12)+.8,0,{}]],f:[],it:[['battery',-30,H(-30,13),13,0,1,0,1,900]],food:30},gr:{m:['builder']}});
+    F.load({v:1,story:1,cr:1,tree:3,ox:1,time:.35,best:0,b:[['pod',0,0,.7,0],['solar',-30,8,0,0]],l:[],told:1,kit:1,domes:1,base:{m:[['domeM',-3,2,0,H(-13,12)+.8,0,{}]],f:[],it:[['battery',-30,H(-30,13),13,0,1,0,1,900],['tidefilter',-13,H(-13,20)+.05,20,0,0,500,1,0]],food:30},gr:{m:['builder']}});
     F.podOut();go(.3);const m=F.base.m[0];D.p.set(m.i*5+2,m.y0+1.62,m.k*5+2);D.dry=true;D.feet=m.y0;go(1.5);
     const k=document.querySelector('#pwr .b small'),t=document.querySelector('#pwr h3 small'),p=document.getElementById('pack'),was=p.className;
     for(let i=0;i<6;i++){for(let j=1;j<6;j++)p.classList.toggle('s'+j,j<=i);want(k.offsetWidth>20&&k.textContent.includes('kWh'),'no kWh at step '+i+': '+k.textContent)}p.className=was;
-    want(!/[0-9]|drink/.test(t.textContent),'under the name: '+t.textContent);
+    want(!/[0-9]|drink|Water/.test(t.textContent)&&F.base.it.some(WATER.is),'under the name: '+t.textContent);
     const w=GUIDE.wants,f=GUIDE.shelf;try{GUIDE.wants=q=>q=='mine';GUIDE.shelf=()=>'power'}catch(e){}
     TOOLBAR.use('build');TOOLBAR.list(true,true);want(CATALOG.front,'the list opens on what glows');TOOLBAR.list(false);GUIDE.wants=w;GUIDE.shelf=f;
     return{kWh:k.textContent,line:t.textContent,fail:wrong.join('; ')}`);
