@@ -58,6 +58,8 @@ function bulks(){
   for(const b of BONES.columns())add(b.x,b.z,b.r,b.y,b.h);
   for(const b of NOOKS.columns())add(b.x,b.z,b.r,b.y,b.h);
   for(const b of CAMP.columns())add(b.x,b.z,b.r,b.y,b.h);
+  // no fish through the sides of the galleon (Tyler, Jan 1 2027). Those that live in her hold are her own (js/game/galleon.js)
+  if(GALLEON.near(cam.position.x,cam.position.z,70))for(const b of GALLEON.columns())add(b.x,b.z,b.r,b.y,b.h);
   for(const l of city.l)for(const c of l.cars){
     const q=c.position;
     if(Math.hypot(q.x-cam.position.x,q.z-cam.position.z)<90)add(q.x,q.z,3.4,q.y-1,4.5)

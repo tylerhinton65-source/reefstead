@@ -415,7 +415,7 @@ function octoStep(dt,t){
     // now and then it swims to a new place by itself, which gives it away: sitting still it is easy to pass by
     const q=SHOTS.on&&octo.cue; // a film shot says how it behaves: {yaw, red, quick}, and octo.sand its colour at rest (squidshot.js)
     if(!q&&diver&&d>7&&d<34&&(octo.stroll-=dt)<0){
-      octo.stroll=18+R()*22;
+      octo.stroll=(PARADE.on?45:18)+R()*22;
       flee(c,true);
       return
     }
