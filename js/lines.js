@@ -251,6 +251,10 @@ trapfull:[
 pony:[
   'You\'re on your spare tank now. Somebody planned ahead. Let\'s head up while it lasts.'
 ],
+// a base with more rooms than its heaters can take (chillyBase in js/game/warm.js)
+chillybase:[
+  'It\'s getting a bit chilly in here. One heater is enough for about five rooms, and we have more than that now. We need another one.'
+],
 heatoff:[
   'No power means no heating, either. It\'ll get chilly in here, so let\'s get everything running again.'
 ],
@@ -379,7 +383,7 @@ goalnight:[
   'One solar raft won\'t get us through the night. Build another one, and a battery to keep what it makes. The sun has terrible working hours.'
 ],
 goalheat:[
-  'It gets cold down here in the evening. Build a heater, and put it anywhere you like. One is enough to keep the whole base warm.'
+  'It gets cold down here in the evening. Build a heater, and put it anywhere you like. One is enough for about five rooms.'
 ],
 goaltide:[
   'Time for some clean water. Build a water filter outside, on the sand. It does its work out there, and sends the water in to us.'

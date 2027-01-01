@@ -178,7 +178,7 @@ const STEPS=[
     say:()=>needs('oxygen'),tip:()=>needsTip('oxygen','It fits inside or beside your base')},
   // the evening gets cold, and a cold night is the first real trouble: warmth comes before water
   {id:'heat',in:3,cr:1,piece:'heater',want:'heater',done:()=>has('heater')&&lit()&&!!COLONY.runs('heater'),wait:900,
-    say:()=>needs('heater'),tip:()=>needsTip('heater','One for every five rooms')},
+    say:()=>needs('heater'),tip:()=>needsTip('heater','One keeps five rooms warm')},
   // something to look at (Tyler, Dec 31 2026). Skipped when a room came with windows
   {id:'window',in:3,cr:1,want:['win','pano'],done:()=>lived().some(m=>Object.values(m.w||{}).some(w=>w=='win'||w=='pano')),wait:600,
     say:()=>make('win','Build a window'),tip:()=>D.menu?'Pick the window, then a wall':hint('win','It goes on any wall of your dome')},
