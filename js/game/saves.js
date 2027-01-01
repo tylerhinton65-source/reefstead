@@ -59,6 +59,8 @@ const SAVES=(()=>{
     shut();
     cancel();
     select(null);
+    msgHold=0;
+    msgNext=null;
     $('msg').hidden=true; // its Undo belongs to the game being left
     jump=null;
     try{load(s)}catch(e){console.error(e);ok=false;load(s.story?START_STORY:START)}

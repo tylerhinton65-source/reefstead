@@ -228,15 +228,30 @@ function card(t,p,btns){
   if(hold||sel||mode||ride||bp||D.card)$('goal').hidden=true;
   $('tray').hidden=!!ride||innerHeight<560&&!!(hold||sel||bp)||!!(D.on&&!D.in&&(bp||D.card)&&coarse)
 }
-let msgT;
+let msgT,msgHold=0,msgNext=null;
+const MSG=3200;
+// a warning keeps its place for as long as a message shows. Whatever comes meanwhile waits behind it, or it could hide the warning at once
+function urgent(t){
+  msgHold=0;
+  msgNext=null;
+  say(t);
+  msgHold=performance.now()+MSG
+}
 function say(t,undo,word='Undo'){
+  if(performance.now()<msgHold){msgNext=[t,undo,word];return}
   $('msgB').textContent=word;
   $('msgT').textContent=t;
   $('msgB').hidden=!undo;
   $('msgB').onclick=()=>{$('msg').hidden=true;undo()};
   $('msg').hidden=false;
   clearTimeout(msgT);
-  msgT=setTimeout(()=>$('msg').hidden=true,undo?7000:3200)
+  msgT=setTimeout(()=>{
+    const n=msgNext;
+    $('msg').hidden=true;
+    msgHold=0;
+    msgNext=null;
+    if(n)say(...n)
+  },undo?7000:MSG)
 }
 function tap(x,y,click){
   if(D.sub)return;

@@ -97,13 +97,20 @@
 #pack.s2 :is(#me,#pRes,#pwr,#kit){gap:11px;padding:0 11px}#pack.s2 #pRes{gap:5px 11px}#pack.s2 #pRes strong{font-size:17px;min-width:0}
 /* 3: supplies are only their stone and number */
 #pack.s3 #pRes li{font-size:0;gap:3px}#pack.s3 #pRes li strong{margin-left:0;min-width:1.2ch}#pack.s3 section i{--w:42px}#pack.s3 .air i{--w:52px}
+/* and a supply there is no more room for only keeps its yellow number */
+#pack.s3 #pRes em{display:none}
 /* 4: the base and the sub show only their numbers */
 #pack.s4 :is(#pwr,#kit) section :is(b,small){display:none}#pack.s4 :is(#pwr,#kit) section span{align-self:center;grid-row:1/4}#pack.s4 #pwr .b small{display:block;min-height:0}#pack.s4 #pwr .b span{align-self:end;grid-row:1/2}#pack.s4 #pwr .b small{align-self:start;grid-row:2/3}#pack.s4 #pwr .b{grid-template-rows:auto auto;align-content:center}#pack.s4 section{column-gap:7px}
+#pwr .b small::after{content:attr(data-left)}#pack.s5 #pwr .b small::after{content:none}
 /* 5: small gauges, and the notes under the air and the base's name go */
 #pack.s5 :is(h3,.air) small{display:none}#pack.s5 :is(#me,#pRes,#pwr,#kit){gap:9px;padding:0 8px}#pack.s5 #pRes{gap:5px 9px}
 #pack.s5 section{column-gap:5px}#pack.s5 section i{--w:32px}#pack.s5 .air i{--w:44px}#pack.s5 section i::after{width:15px;height:15px}
 #pack.s5 .j{display:none}
 #pack.s5 section span,#pack.s5 #pRes strong{font-size:16px}#pack.s5 .air span{font-size:21px;min-width:2.2em}
+/* 6: everything closer together, the clock is only the time, and the warning about another base hangs below, beside the small map */
+#pack.s6 :is(#me,#pRes,#pwr,#kit){gap:7px;padding:0 6px}#pack.s6 #pRes{gap:4px 7px}#pack.s6 section{column-gap:4px}#pack.s6 section i{--w:28px}#pack.s6 .air i{--w:38px}
+#pack.s6 section i::after{width:13px;height:13px}#pack.s6 section span,#pack.s6 #pRes strong,#pack.s6 h3{font-size:15px}#pack.s6 .air span{font-size:19px}#pack.s6 .clock i{display:none}
+#pack.s6:not(.wrap) #alarm{position:absolute;left:180px;top:calc(100% + 10px)}
 /* a very narrow window: two rows. Each group spreads out, so the bar has no empty end */
 #pack.wrap{flex-wrap:wrap;width:680px}#pack.wrap :is(#me,#near,#pwr,#kit){flex:1 0 auto;justify-content:space-between}
 @media(max-width:760px),(max-height:480px){

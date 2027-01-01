@@ -34,10 +34,10 @@ new ResizeObserver(()=>{
   const b=$('pack').getBoundingClientRect().bottom;
   document.documentElement.style.setProperty('--bar',Math.round(b)+'px')
 }).observe($('pack'),{box:'border-box'});
-/* On a PC the bar stays on one line (Tyler, Dec 28 2026). When it gets too long, words go one step at a time: s1 to s5 in css/topbar.css.
+/* On a PC the bar stays on one line (Tyler, Dec 28 2026). When it gets too long, words go one step at a time: s1 to s6 in css/topbar.css.
    Only when even that doesn't fit does it take a second row (`wrap`). Phones have rows of their own */
 {
-  const e=$('pack'),STEPS=5,EASE=50,pc=matchMedia('(min-width:761px) and (min-height:481px)');
+  const e=$('pack'),STEPS=6,EASE=50,pc=matchMedia('(min-width:761px) and (min-height:481px)');
   let at=0,due=0;
   const put=n=>{
     for(let i=1;i<=STEPS;i++)e.classList.toggle('s'+i,i<=n);
@@ -47,7 +47,8 @@ new ResizeObserver(()=>{
   const left=n=>{
     put(n);
     let w=innerWidth-76-14;
-    for(const id of['me','near','alarm'])w-=$(id)&&$(id).offsetWidth?$(id).offsetWidth+8:0;
+    // at the last step the warning hangs below the bar
+    for(const id of n==STEPS?['me','near']:['me','near','alarm'])w-=$(id)&&$(id).offsetWidth?$(id).offsetWidth+8:0;
     return w
   };
   const fit=()=>{

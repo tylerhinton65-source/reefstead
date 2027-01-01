@@ -491,7 +491,9 @@ function show(){
   if(g.full!=null){
     const d=g.make-g.use,cap=holds(g.bat),left=g.full*cap;
     cell(PE.b,Math.round(g.full*100)+'%',g.full,0,1,d<0?g.full<.15?'low':'bat':'',
-      `${kwh(left)}/${kwh(cap)} kWh`+(d<0&&g.on?`, ${Math.max(1,Math.round(left/-d/HOUR))} h left`:''))
+      `${kwh(left)}/${kwh(cap)} kWh`);
+    // how long that lasts stands behind it, and goes first when the bar is full (css/topbar.css)
+    PE.b.t.dataset.left=d<0&&g.on?`, ${Math.max(1,Math.round(left/-d/HOUR))} h left`:''
   }
   PE.o.s.hidden=!h.rooms;
   if(h.rooms){
