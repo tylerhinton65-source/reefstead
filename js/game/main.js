@@ -193,7 +193,7 @@ WILDS.install({
   sun,
   hemi,
   kelpKind:26,
-  story:()=>G.story,
+  story:()=>G.story&&!AQUA.on, // no piles of ore in the aquarium
   taken:(x,z,r)=>LOOT.near(x,z,r)||CAMP.taken(x,z,r)||NOOKS.taken(x,z,r)||ATLANTIS.street(x,z)||GALLEON.near(x,z,14)||GALLEON.littered(x,z,r+.5)||CARRIER.near(x,z,14)||HARBOR.street(x,z)||BABYLON.street(x,z)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||feetL.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r)||PLACES.sites.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r+r)||VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<5.4+r),
   bareAt:(x,z)=>CLAMS.bare(x,z)||CAMP.taken(x,z,1)||city.b.some(b=>Math.hypot(b.x-x,b.z-z)<TYPES[b.t].r*.8)||feetL.some(b=>onFeet(b,x,z,1.6)&&!DECKS.clear(b,H(x,z)+1.8)),
   all:()=>G.dev,
