@@ -80,6 +80,7 @@ function rain(q,on){
 const at=(q,u)=>{const c=Math.cos(q.r),s=Math.sin(q.r);return new T.Vector3(q.x+u[0]*c+u[2]*s,q.y+u[1],q.z-u[0]*s+u[2]*c)};
 const busy=(c,q,i)=>COLONY.L.some(o=>o!=c&&o.task&&o.task.q==q&&o.task.n==i);
 const works=q=>!q.out&&cellAt(q.x,q.y+.5,q.z)&&POWER.on(q);
+const serves=q=>works(q)&&KEEPER.open(q); // a shop needs somebody working in it (keeper.js)
 // swimmers go round an oval this much narrower than it is long
 const LANE=.8/1.15,ss2=v=>{const u=Math.max(0,Math.min(1,v));return u*u*(3-2*u)};
 // `rest` is furniture that is only for sitting (outings.js)
@@ -151,7 +152,7 @@ function free(c,ok){
   const L=[];
   for(const q of base.it){
     const U=seats(q);
-    if(!U||!ok(ITEMS[q.t])||!works(q))continue;
+    if(!U||!ok(ITEMS[q.t])||!serves(q))continue;
     U.forEach((_,i)=>{if(open(q,i)&&!busy(c,q,i))L.push([q,i])})
   }
   return L
@@ -163,7 +164,7 @@ function seat(c,o,secs,done){
   const s=pick(c,free(c,d=>d.eat));
   return s&&use(c,s[0],s[1],o,secs,()=>{c.nd.table=1;done()})
 }
-const has=k=>base.it.some(q=>{const d=ITEMS[q.t].does;return d&&DOES[d][0]==k&&works(q)});
+const has=k=>base.it.some(q=>{const d=ITEMS[q.t].does;return d&&DOES[d][0]==k&&serves(q)});
 // they pay with something they found: one piece of what you have least of
 function bought(c,q){
   GOODS.sell(q);
@@ -268,7 +269,8 @@ function next(){
   if(beds()<n)return`Build a dorm: ${n-beds()} of them sleep on the floor.`;
   if(!has('clean'))return'A bathroom would make them happier.';
   if(!base.it.some(q=>ITEMS[q.t].eat&&works(q)))return'A canteen would make them happier.';
-  const fun=has('fun')?'':TECH.no('bar')?'They would love a bar or a gym. The plans for those come from the aircraft carrier.':'A bar, a gym, a pool or a movie theater would make them happier.';
+  if(KEEPER.closed())return'A shop is closed, because nobody works there. Give somebody the job Shops.';
+  const fun=has('fun')?'':TECH.no('bar')?'A bar or a gym would make them happier. The plans for those come from the aircraft carrier.':'A bar, a gym, a pool or a movie theater would make them happier.';
   if(n>=COLONY.MOST)return fun||(has('treat')?FULL:TECH.no('shops')?'Everyone is here. The plans for shops come from Farewell Harbor.':'Everyone is here. Shops would give them something nice to look forward to.');
   // from here on: what keeps somebody new from coming. The arrivals dock shows this line too
   if(!MORALE.boats())return fun||'When they are happier, somebody new will want to come.';

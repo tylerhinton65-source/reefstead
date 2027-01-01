@@ -112,6 +112,7 @@ function load(s){
   COLONY.load(s);
   GUESTS.load(s);
   GOODS.load(s);
+  KEEPER.load();
   STORIES.load(s);
   oldOutlines(s.todo);
   SUPPORT.load(s);

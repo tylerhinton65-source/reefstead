@@ -1,6 +1,6 @@
 /* ---------- The diving bell: how new people come to live with you ----------
    Survival only. You build an arrivals dock (`pad`, an item outside). A boat stops overhead, lowers a bell on a cable, the door slides
-   open and up to three people walk out with their suitcases. Who comes is up to you: people ask, you accept or turn down each one
+   open and up to three people swim out with their suitcases. Who comes is up to you: people ask, you accept or turn down each one
    (guests.js), and the boat brings whoever you accepted.
    - One trip at a time, in `trip`. Its `at` goes come, down, wait, open, shut, up, go; `t` is the seconds since that began.
    - The people only exist from the moment the door opens (COLONY.land). A game closed before that has lost nothing: whoever you
@@ -12,7 +12,7 @@ const TUNE={
   sail:15,      // seconds for the boat to arrive, and to leave
   from:95,      // how far off it starts
   drop:3.4,     // metres a second for the bell, at most
-  gap:1.7,      // seconds between two people walking out
+  gap:1.7,      // seconds between two people coming out
   walk:1.15
 };
 const {TOP,RAD,FLOOR,EYE,HOOK,DOOR}=BELLKIT,HANG=1.2; // the top of the bell waits this deep under the boat
@@ -161,7 +161,7 @@ function hello(){
   if(!c.n)return;
   const si=Math.sin(q.r),co=Math.cos(q.r),y=q.y+TOP+PEOPLE.HIP;
   COLONY.land(c.n,c.first,i=>{
-    let[x,z]=STAND[i],s=0;
+    let[x,z]=STAND[i],s=0,pace=TUNE.walk;
     const at=(p,X,Z,Y)=>p.set(q.x+X*co+Z*si,y+Y,q.z-X*si+Z*co);
     return{
       place:p=>at(p,x,z,FLOOR),yaw:q.r,
@@ -170,15 +170,19 @@ function hello(){
         const go=w.t-1.2-i*TUNE.gap;
         w.speed=0;
         if(go<0)return false;
-        // to the middle of the doorway first, then straight out under the arch
-        const tx=0,tz=z<1.2?1.25:4.05,d=Math.hypot(tx-x,tz-z),m=Math.min(d,TUNE.walk*dt);
+        // a few steps to the middle of the doorway, then they push off and swim out under the arch
+        const swims=z>=1.2,tx=0,tz=swims?4.6:1.25,d=Math.hypot(tx-x,tz-z);
+        pace=swims?Math.min(COLONY.TUNE.swim*.8,pace+dt*1.6):TUNE.walk;
+        const m=Math.min(d,pace*dt);
         if(d>.001){x+=(tx-x)/d*m;z+=(tz-z)/d*m}
-        w.pose='walk';
-        w.speed=TUNE.walk;
+        w.pose=swims?'swim':'walk';
+        w.speed=pace;
+        // they count as outside already, so their steps are counted here (steps in colony.js)
+        if(!swims)w.stride=(w.stride||0)+m;
         this.yaw=q.r+Math.atan2(tx-x,Math.max(.05,tz-z));
-        at(w.p,x,z,FLOOR*(1-ease((z-1.75)/.55)));
+        at(w.p,x,z,FLOOR+.3*ease((z-1.5)/2));
         s=z;
-        return s>4
+        return s>4.5
       }}
     }
   },c.who);
