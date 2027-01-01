@@ -564,7 +564,7 @@ tip.id='goalS';
 $('goalT').before(head);
 $('goalT').after(tip);
 const css=document.createElement('style');
-css.textContent=`#goal.guide{position:relative;overflow:hidden;width:min(500px,100%);padding:11px 18px 13px 16px;background:radial-gradient(130% 150% at 0 0,#f2cf862e,#f2cf8600 46%),linear-gradient(100deg,#0d3a48f7,#052029ee 62%,#052029d6);transition:background .3s}
+css.textContent=`#goal.guide{position:relative;overflow:hidden;width:min(500px,100%);padding:11px 18px 13px 16px;background:linear-gradient(90deg,var(--edge,var(--gold)),#f2cf8600 72%) 0 100%/100% 2px no-repeat,radial-gradient(130% 150% at 0 0,#f2cf862e,#f2cf8600 46%),linear-gradient(100deg,#0d3a48f7,#052029ee 62%,#052029d6);transition:background .3s}
 #goal.guide #goalT{display:block;margin-top:2px;font-size:23px;line-height:1.18;font-weight:700;letter-spacing:.1px;color:#fff;text-shadow:0 0 20px #5ff0dc59,0 1px 3px #031a23;text-wrap:balance}
 #goal.guide.long #goalT{font-size:18.5px}
 #goalH{display:flex;align-items:center;gap:8px;font-size:14.5px;line-height:1.3;font-weight:700;letter-spacing:.3px;color:var(--gold)}
@@ -572,12 +572,12 @@ css.textContent=`#goal.guide{position:relative;overflow:hidden;width:min(500px,1
 #goalS{display:block;margin-top:4px;font-style:normal;font-size:15.5px;line-height:1.3;font-weight:500;color:var(--soft)}
 #goal.guide i{height:4px;margin-top:10px}
 /* a finished one is ticked off before the next comes */
-#goal.won{box-shadow:inset 0 0 0 1px #8ff5e455,inset 3px 0 var(--lit),0 0 26px #5ff0dc55}#goal.won #goalH{color:var(--lit)}#goal.won #goalT{color:var(--soft)!important}
+#goal.won{--edge:var(--lit);box-shadow:inset 0 0 0 1px #8ff5e455,0 0 26px #5ff0dc55}#goal.won #goalH{color:var(--lit)}#goal.won #goalT{color:var(--soft)!important}
 #goal.won #goalH::before{width:5px;height:10px;margin:-3px 5px 0 4px;border-radius:0;background:none;border:solid var(--lit);border-width:0 3px 3px 0;box-shadow:none}
 /* a new step steps forward for a moment, and light runs over it, so nobody misses it */
 #goal.guide::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,#fff0 38%,#fff6da52 50%,#fff0 62%);transform:translateX(-110%);pointer-events:none}
 #goal.guide.fresh{animation:goalnew 1.3s ease-in-out 3;transform-origin:100% 0}#goal.guide.fresh::after{animation:goalshine 1.3s ease-in-out 3}
-@keyframes goalnew{45%{transform:scale(1.05);box-shadow:inset 3px 0 var(--gold),0 0 0 2px #f2cf86,0 0 34px #f2cf8699}}@keyframes goalshine{to{transform:translateX(110%)}}
+@keyframes goalnew{45%{transform:scale(1.05);box-shadow:0 0 0 2px #f2cf86,0 0 34px #f2cf8699}}@keyframes goalshine{to{transform:translateX(110%)}}
 @media(prefers-reduced-motion:reduce){#goal.guide.fresh{animation:none;box-shadow:0 0 0 2px #f2cf86}#goal.guide.fresh::after{animation:none}}
 /* at the top right, below the heading strip and beside the round buttons (Tyler, Dec 27 2026: not on the toolbar).
    Wide windows have room for it next to the strip. z-index: the open build list goes over it */
