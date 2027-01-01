@@ -93,3 +93,5 @@
   #invQ{--s:38px;padding-top:4px}#invQ kbd{display:none}
 }
 @media(prefers-reduced-motion:reduce){.packing #dim,.diver .fig img{animation:none!important}}
+/* what the tutorial asks you to put on (GUIDE, the step `wear`) */
+#inv .cell.want{animation:toolnew 1.4s ease-in-out infinite}

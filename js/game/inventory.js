@@ -334,7 +334,7 @@ function pack(home){
     };
     H.append(b)
   }
-  L.append(...P.map(id=>cell(thing(id,home))),...W.map(k=>cell(loose(k))));
+  L.append(...P.map(id=>cell(thing(id,home))),...W.map(k=>cell(loose(k),GUIDE.at=='wear'?'want':'')));
   for(let i=n;i<N;i++)L.append(mk('div','cell free'));
   // the places a satchel would add: beside the stores they fill the last row
   if(!satchel()&&home)for(let i=0;i<MORE;i++)L.append(mk('div','cell free locked'));
