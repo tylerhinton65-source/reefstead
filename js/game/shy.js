@@ -109,7 +109,7 @@ body.scale.setScalar(BIGNESS);
 const octo={p:new T.Vector3,to:new T.Vector3,v:new T.Vector3,on:false,wait:4,state:'sit',yaw:0,time:0,red:0,rest:0,stroll:15,calm:false,swim:0,q:new T.Quaternion,
   pts:Array.from({length:ARMS},()=>new Float32Array((NODES+1)*3)),low:Array.from({length:ARMS},()=>new Float32Array(NODES+1)),turn:0};
 const REST=s=>thick(s)*1.16+.025; // how far the middle of an arm stays above the sand: the suckers reach furthest, and the sand is drawn in flat pieces
-const CALM=new T.Color,RED=new T.Color('#bd270a'),WHITE=new T.Color('#ffffff'),mix3=new T.Color;
+const CALM=new T.Color,RED=new T.Color('#d8360f'),PALER=new T.Color('#ff8a4a'),mix3=new T.Color;
 // the colour of the ground it sits on, so it is hard to see
 function blend(){
   const y=H(octo.p.x,octo.p.z),g=clamp(.5+fbm(octo.p.x*.09,octo.p.z*.09)*.6-.3,0,1);
@@ -447,7 +447,7 @@ function octoStep(dt,t){
   body.position.copy(p);
   limbs.position.copy(p);
   // blotches of colour run over it when it is upset
-  skin.color.copy(CALM).lerp(RED,octo.red).lerp(WHITE,.12*octo.red*Math.max(0,Math.sin(t*7)));
+  skin.color.copy(CALM).lerp(RED,octo.red).lerp(PALER,.25*octo.red*Math.max(0,Math.sin(t*7)));
   // sitting further off, every second frame is enough
   if(body.visible&&(d<14||octo.state=='jet'||octo.turn&1))flesh(level<3&&d<(level?7:13))
 }

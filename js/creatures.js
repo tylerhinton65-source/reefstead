@@ -851,13 +851,13 @@ function octopus(hi,slit){
     k.o=o.clone().multiply(k.m(x*d,y,z*d,-.12,a*.96,0));
     // the eyeball, with the place on the eye for the painter
     const from=k.cur.p.length/3,back=k.o.clone().invert(),q=new T.Vector3;
-    k.add(new T.SphereGeometry(.066,hi?28:12,hi?20:8),'#e2a63a',0,k.m(0,0,0),21);
+    k.add(new T.SphereGeometry(.066,hi?28:12,hi?20:8),'#ffd54a',0,k.m(0,0,0),21);
     for(let i=from;i<k.cur.p.length/3;i++){
       q.fromArray(k.cur.p,i*3).applyMatrix4(back);
       k.cur.u[i*2]=q.z>-.01?.5+q.x/.132:1;
       k.cur.u[i*2+1]=q.z>-.01?.5+q.y/.132:1
     }
-    if(slit)k.sp(.05,0,0,.018,'#0d0a0a',0,1,.24,.99,16);
+    if(slit)k.sp(.05,0,0,.024,'#0d0a0a',0,1,.28,1,16);
     // one ring of skin round it: heavy above, lighter below, rolled at the edge
     hide(hi?40:14,hi?10:4,(u,v)=>{
       const g=u*TAU,c=C(g),n=S(g),open=1/Math.sqrt(c*c/1.02+n*n/(n>0?.33:.52)),t=open+v*(2.05-open),r=.0705+.011*S(Math.min(1,v*2.6)*PI/2)*(n>0?1.25:.9)-.004*v;
