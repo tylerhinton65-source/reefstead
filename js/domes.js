@@ -94,6 +94,9 @@ function porch(k,Q,o){
     tube(OUTR,B,.12,HUL,0,true);
     k.indoor=true;
     tube(IN,A,.24,'#eef2f0',15,false);
+    // from behind the edge of the wall indoors to where that lining begins, or you look out to sea past the frame
+    sheet(k,(t,j)=>{const g=.1*(1-j),[x,y]=ringAt({...IN,w:IN.w+g*2,h:IN.h+g*2,r:IN.r+g},t);return[x,y,Math.min(Z-.12,wall0(x,Math.max(y,-.3),.19+.05*j))]},
+      [0,1].map(j=>A.map(t=>[t,j])),'#eef2f0',15,false);
     k.indoor=false;
     const ring=(O,n)=>angles(O,null,n).slice(0,-1).map(t=>ringAt(O,t));
     if(o.e=='hatch'){slab(ring(OUTR,72),null,Z-.1,.1,HUL,0);k.at(0,0,HALF-2.5,0,()=>hatch(k,2.2,2.36))}
@@ -160,7 +163,7 @@ function dome(k,sp){
   if(Q.blind)for(const q of slots)q.shut=1; // no windows at all, only the one on top
   for(const a of small)nearest(a).small=1;
   for(const o of doors)nearest(o.a).o=o;
-  const skins=[[0,HUL,0,false],[.21,PANEL,15,true]]; // just behind the dark skirting
+  const skins=[[0,HUL,0,false],[.215,PANEL,15,true]]; // just behind the dark skirting, and a hair in front of the back edge of its sill, which caught the light
   const pane=o=>{
     const A=angles(o,null,48).slice(0,-1),edge=(dep,g=0)=>A.map(t=>{const[x,y]=ringAt({...o,w:o.w+g*2,h:o.h+g*2,r:o.r+g},t);return at(x,y,dep)});
     sheet(k,(t,dep)=>{const[x,y]=ringAt(o,t);return at(x,y,dep)},[0,.12,.24].map(q=>[...A,TAU].map(t=>[t,q])),'#eef2f0',15,false);
@@ -169,8 +172,10 @@ function dome(k,sp){
     k.fine(()=>{loop(k,edge(.1,-.03),.03,PET,0,5);loop(k,edge(.2,-.012),.012,AQUA,.95,4)});
     fillIn(k,(x,y)=>at(x,y,.12),o,0,0,false,0,1)
   };
-  // a doorway as seen along the corridor, on the round wall
-  const wayRing=o=>t=>{const[x,y]=ringAt({x:0,y:.98,w:1.72,h:2.76,r:.52},t);return[(o.d*PI/2+Math.asin((o.x+x)/R))*R,y]};
+  // a doorway as seen along the corridor, on the round wall. dep: the skin indoors stands closer to the middle, so the same spot of the
+  // doorway is further round on it; without that the wall stuck out into the doorway (Tyler, Jan 1 2027). Both end a little
+  // behind the lining of the porch, which would flicker with them
+  const wayRing=(o,dep)=>t=>{const g=dep?.05:.12,[x,y]=ringAt({x:0,y:.98,w:1.72+g*2,h:2.76+g*2,r:.52+g},t);return[(o.d*PI/2+Math.asin((o.x+x)/wide(Math.max(y,0),dep)))*R,y]};
   const wrap=(x,m)=>{while(x-m>PI*R)x-=TAU*R;while(x-m<-PI*R)x+=TAU*R;return x};
   // how far a stretch goes to each side. The glass of a large dome only stops for the doorway itself, as long as nobody put up a wall.
   // On a two by two dome the doorway is not in the middle of its stretch, so there it goes on until the frame fits
@@ -178,16 +183,23 @@ function dome(k,sp){
   for(const q of slots){
     q.lo=q.a-side;
     q.hi=q.a+side;
-    if(glass&&q.o)for(const e of[-1,1]){
-      const b=q.o.d*PI/2+Math.asin((q.o.x+e*1.34)/R),v=q.a+((b-q.a)%TAU+TAU+PI)%TAU-PI;
+    if((glass||Q.w==2)&&q.o)for(const e of[-1,1]){
+      const b=q.o.d*PI/2+Math.asin((q.o.x+e*(glass?1.34:1.1))/R),v=q.a+((b-q.a)%TAU+TAU+PI)%TAU-PI;
       q.lo=Math.min(q.lo,v);
       q.hi=Math.max(q.hi,v)
     }
   }
+  // and the wall beside it begins where that one ends, or its edge stands in the doorway (Tyler, Jan 1 2027)
+  if(!glass)slots.forEach((q,i)=>{
+    if(q.o)return;
+    const a=slots[(i+n-1)%n],b=slots[(i+1)%n];
+    if(a.o)q.lo=q.a-step+a.hi-a.a;
+    if(b.o)q.hi=q.a+step+b.lo-b.a
+  });
   for(const q of slots){
     const m=q.a*R,x0=q.lo*R,x1=q.hi*R,o=q.o;
     if(o||!glass||q.shut||q.small){
-      const G=o?wayRing(o):null,w=Math.min(step*R-1,Q.w==1?2.2:2.75),win=o||q.shut?null:{x:m,y:1.68,w,h:Math.min(2.05,w*.86),r:Math.min(w,2.05)*.45},
+      const w=Math.min(step*R-1,Q.w==1?2.2:2.75),win=o||q.shut?null:{x:m,y:1.68,w,h:Math.min(2.05,w*.86),r:Math.min(w,2.05)*.45},
         // beside a door in a small dome there is less room
         near=win&&doors.some(o=>gap(o.a,q.a)<step*1.05&&Q.w==2)&&q.a%(PI/2)<.01;
       if(win&&glass)win.w=3.4,win.h=1.36,win.y=1.6,win.r=.62;
@@ -196,9 +208,9 @@ function dome(k,sp){
       else if(near)win.w=win.h=1.7,win.r=.85;
       for(const[dep,col,kind,flip]of skins){
         k.indoor=dep>0;
-        const f=(x,y)=>at(x,y,dep),B=[x0,x1,dep?-.02:H0,glass?2.75:WTOP];
+        const f=(x,y)=>at(x,y,dep),B=[x0,x1,dep?o?-.25:-.02:H0,glass?2.75:WTOP]; // beside a door it goes on under the floor, or its foot pokes up there
         if(o){
-          const c0=(o.a)*R,cy=1.1,A=angles({x:0,y:.98,w:1.72,h:2.76,r:.52},null,80),
+          const G=wayRing(o,dep),c0=(o.a)*R,cy=1.1,A=angles({x:0,y:.98,w:1.72,h:2.76,r:.52},null,80),
             edge=t=>{const s=S(t),c=C(t),M=Math.min(s>1e-6?(B[1]-wrap(c0,m))/s:s<-1e-6?(B[0]-wrap(c0,m))/s:9e9,c>1e-6?(B[3]-cy)/c:c<-1e-6?(B[2]-cy)/c:9e9);return[wrap(c0,m)+s*M,cy+c*M]},
             L=[...A,...[[B[0],B[2]],[B[1],B[2]],[B[0],B[3]],[B[1],B[3]]].map(([x,y])=>(Math.atan2(x-wrap(c0,m),y-cy)+TAU)%TAU)].sort((a,b)=>a-b);
           sheet(k,f,span(0,1,6).map(j=>L.map(t=>{const a=G(t),b=edge(t),ax=wrap(a[0],m);return[ax+(b[0]-ax)*j,a[1]+(b[1]-a[1])*j]})),col,kind,flip)
@@ -208,6 +220,18 @@ function dome(k,sp){
       k.indoor=true;
       if(win)pane(win)
     }
+  }
+  // strips just behind the seams: the stretches bend a little differently, and thin cracks were left where they meet (Tyler, Jan 1 2027)
+  const solid=q=>q.o||!glass||q.shut||q.small;
+  for(const[dep,col,kind,flip]of skins){
+    const back=dep?dep-.02:.02;
+    k.indoor=dep>0;
+    slots.forEach((q,i)=>{
+      if(!solid(q)||!solid(slots[(i+1)%n]))return;
+      const x=q.hi*R;
+      sheet(k,(x,y)=>at(x,y,back),span(dep?-.02:H0,glass?2.75:WTOP,10).map(y=>span(x-.06,x+.06,2).map(x=>[x,y])),col,kind,flip)
+    });
+    if(!glass)sheet(k,(x,y)=>at(x,y,back),span(WTOP-.06,WTOP+.06,2).map(y=>span(0,TAU*R,80).map(x=>[x,y])),col,kind,flip)
   }
   k.indoor=false;
   const rim=(y,dep,r,c,g=0,kind)=>loop(k,line(y,dep,72),r,c,g,6,kind);

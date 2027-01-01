@@ -71,11 +71,12 @@ const sides=m=>[...SKY.ports(m),...extra(m)];
 const pane=w=>w=='win'||w=='solid'?w:'pano'; // what a corner's wall can be
 const NOWAY='A hatch goes in the middle of a side';
 /* Walls of a new room. A large dome comes with solid ones to put things against (Tyler, Dec 28 2026: a kitchen stood in front of bare
-   glass, with its cupboards floating), and windows cost sand. The other domes keep the windows they come with */
+   glass, with its cupboards floating), and windows cost sand. So do a small and a medium one. The others keep the windows they come
+   with, and there windows are free */
 const COSTLY='domeL';
-// A small dome is all wall too, so a kitchen has something to stand against (Tyler, Dec 30 2026). Its windows stay free
+// A small and a medium dome are all wall too, so a kitchen has something to stand against (Tyler, Dec 30 2026)
 const begin=m=>m.t==COSTLY||m.t=='domeS'||m.t=='domeC'?'solid':'pano';
-const free=(m,t)=>soft(m)&&t!='hatch'&&(m.t!=COSTLY||t=='solid');
+const free=(m,t)=>soft(m)&&t!='hatch'&&(begin(m)!='solid'||t=='solid');
 // games from the first day of the domes had glass all round in the large one
 function walled(){
   for(const m of base.m)if(m.t==COSTLY)for(const p of sides(m)){
