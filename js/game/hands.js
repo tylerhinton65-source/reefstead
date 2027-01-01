@@ -201,24 +201,40 @@ function away(){
   }
   kit=null
 }
+let job=null; // new arms on their way: one a frame, because all five at once stopped the picture for a moment
+function*make(look){
+  const L=limb(1,'swim',look);
+  yield;
+  const R=limb(-1,'swim',look);
+  yield;
+  const tool=limb(-1,'handle',look);
+  yield;
+  const a=limb(1,'bar',look);
+  yield;
+  const b=limb(-1,'bar',look);
+  if(kit)away();
+  wore=look;
+  left.g.add(L);
+  bare.g.add(R);
+  tool.position.copy(right.m.position).add(grip.position);
+  HANDLE.forEach((x,i)=>tool.position.setComponent(i,tool.position.getComponent(i)+x-REACH[i]));
+  right.g.add(tool);
+  a.position.set(W[0],W[1],W[2]);
+  b.position.set(-W[0],W[1],W[2]);
+  scootArms(a,b);
+  kit=[L,R,tool,a,b]
+}
 function dress(){
   if(HANDKIT.get()<1){
     if(kit)away();
-    wore=-1
+    wore=-1;
+    job=null
   }else if(wore!=looks()){
-    if(kit)away();
-    wore=looks();
-    const L=limb(1,'swim',wore),R=limb(-1,'swim',wore),tool=limb(-1,'handle',wore),a=limb(1,'bar',wore),b=limb(-1,'bar',wore);
-    left.g.add(L);
-    bare.g.add(R);
-    tool.position.copy(right.m.position).add(grip.position);
-    HANDLE.forEach((x,i)=>tool.position.setComponent(i,tool.position.getComponent(i)+x-REACH[i]));
-    right.g.add(tool);
-    a.position.set(W[0],W[1],W[2]);
-    b.position.set(-W[0],W[1],W[2]);
-    scootArms(a,b);
-    kit=[L,R,tool,a,b]
-  }
+    const look=looks();
+    if(!job||job.look!=look)job={look,g:make(look)};
+    do if(job.g.next().done){job=null;break}
+    while(SHOTS.rush) // in a film they are there at once
+  }else job=null;
   const on=!kit;
   for(const o of[left.m,left.h,bare.m,bare.h,right.arm,scoot.userData.arms])o.visible=on
 }

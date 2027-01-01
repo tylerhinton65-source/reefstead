@@ -23,7 +23,7 @@ function make(){
     m.position.set(...d.at);
     m.rotation.x=d.rx||0;
     g.add(m);
-    an.push([m,d.an])
+    an.push([m,d.an,d.flag])
   }
   g.rotation.order='YXZ';
   // the dive line: a rope with floats and small lamps, from a joint under the boat down to a weight on the reef
@@ -105,6 +105,7 @@ function float(dt,t){
     o.quaternion.setFromUnitVectors(UP,v1.normalize())
   }
 }
+let small=null,recheck=0,beat=0;
 function step(dt,t){
   if(!b)return;
   // moving parts and swell only matter where you could see them
@@ -113,8 +114,16 @@ function step(dt,t){
   if(near>150)return;
   float(dt,t);
   BOAT.lid+=clamp((G.kit?1:0)-BOAT.lid,-dt*2,dt*2);
-  for(const[m,f]of an)f(m,t);
-  g.traverse(o=>{if(o.userData.fine)o.visible=near<FINE})
+  // the flag moves every point of its cloth, so from under water or far off it goes at a quarter of the pace
+  const often=near<14||cam.position.y>61||FILM.on||!(++beat%4);
+  for(const[m,f,flag]of an)if(often||!flag)f(m,t);
+  // going through all her small parts takes longer than everything above, so only when it changes, and now and then for new ones
+  const fine=near<FINE;
+  if(fine!=small||--recheck<0){
+    small=fine;
+    recheck=30;
+    g.traverse(o=>{if(o.userData.fine)o.visible=fine})
+  }
 }
 // daylight above the water: the light comes from where the sun stands in the sky, and near the boat the shadows are drawn small and sharp.
 // The shadow box ends just below the waves, so none of the reef is drawn for it.

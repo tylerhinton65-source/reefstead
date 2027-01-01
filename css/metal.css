@@ -97,7 +97,7 @@ kbd{display:inline-block;flex:none;min-width:24px;padding:4px 6px;text-align:cen
 #stats,#res{box-shadow:inset 0 0 0 1px #ffffff2e,0 2px 8px #00131b66}
 #goal{padding:9px 16px 11px;border-radius:13px;font-size:15px;font-weight:600;background:linear-gradient(#0d3a48f2,#052029f7);box-shadow:inset 0 0 0 1px #8ff5e433,inset 3px 0 var(--gold),0 6px 18px #000d1480}
 /* the same spot: while a find is telling its story, the goal waits */
-body:has(#ltoast.on) #goal{visibility:hidden}
+body.has-note:not(#_) #goal{visibility:hidden}
 #goal i{height:6px;margin-top:7px;background:#010f15}#goal i b{border-radius:3px;background:linear-gradient(90deg,#1fa99f,var(--lit))}
 #msg{padding:9px 18px;border-radius:13px;background:linear-gradient(#0d3a48f2,#052029f7);box-shadow:inset 0 0 0 1px #8ff5e433,0 6px 18px #000d1480}
 .row button{background:var(--btn)}.row .go{background:var(--sea)}
@@ -138,7 +138,7 @@ body:has(#ltoast.on) #goal{visibility:hidden}
 /* the big map, in the same steel ring as the small one */
 #wmap{position:fixed;inset:0;z-index:6;display:grid;place-items:center}
 /* what PAM says also shows over the open map: she explains waypoints there */
-body:has(#wmap:not([hidden])) #dock{z-index:7;pointer-events:none}body:has(#wmap:not([hidden])) #dock>:not(#vox){display:none!important}
+body.has-map:not(#_) #dock{z-index:7;pointer-events:none}body.has-map:not(#_) #dock>:not(#vox){display:none!important}
 #wmap[hidden]{display:none}
 #wmap canvas{touch-action:none}
 #wmap>canvas{position:static;width:min(94vw,calc(100dvh - 90px));height:auto;aspect-ratio:1}
@@ -224,7 +224,7 @@ body:has(#wmap:not([hidden])) #dock{z-index:7;pointer-events:none}body:has(#wmap
 #fillTip{position:fixed;left:50%;bottom:calc(var(--dock,200px) + 8px);transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;padding:9px 16px;font-size:16px;white-space:nowrap;color:var(--ink);cursor:pointer}
 #fillTip[hidden]{display:none}
 /* what floats above the bottom of the screen stands on whatever is there (--dock, hud.js), and two of them stand on each other */
-body:has(#ltoast.on) #fillTip{visibility:hidden}
+body.has-note:not(#_) #fillTip{visibility:hidden}
 #fillTip b{font-weight:700;color:var(--gold)}
 #fillTip span{color:var(--soft);font-size:14px}
 #fillTip kbd{min-width:24px;padding:5px 0;text-align:center;font:700 15px/1 Saira,sans-serif;color:#0b2f3a;background:#e8f7f4;border-radius:5px}
