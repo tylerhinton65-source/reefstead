@@ -496,12 +496,12 @@ function pose(c,dt,clock){
     q.eL=-.62+.1*wob(t,1.6,1);q.eR=-.55+.14*wob(t,2.2,3);q.pL=.35;q.pR=.35+.2*wob(t,2.2,3);q.gL=.5+.3*wob(t,1.9);q.gR=.5+.35*wob(t,2.4,1);
     q.lean=.1;q.bx=.34+.04*wob(t,.8);q.by=.1*wob(t,.6);q.hx=.3;q.hy=.14*wob(t,.5,1);q.lL=q.lR=-.16;q.kL=q.kR=.14;q.fL=q.fR=-.08
   }else if(p=='eat'){ // a bowl in the left hand and the right one going up to the mouth, or a mug
-    const u=r.sip=ss(-.2,.8,Math.sin(t*(r.mug.visible?1.1:2.3)));
+    const u=r.sip=ss(-.2,.8,Math.sin(t*(r.mug.visible?1.1:1.5)));
     if(!r.mug.visible){q.aL=-.38;q.oL=.12;q.wL=.62;q.eL=-1.3;q.rL=1.35;q.gL=.25}
     q.aR=mix(-.42,-1.22,u);q.oR=mix(.16,.3,u);q.wR=mix(.6,.72,u);q.eR=mix(-1.35,-2.12,u);q.gR=.75;q.pR=mix(.1,.45,u)*(r.mug.visible?.3:1);
     q.hx=r.mug.visible?mix(.08,-.14,u):.2-.1*u;q.kL=.1
   }else if(p=='sit'){ // on a chair or a stool, with a bowl, a drink or nothing in hand
-    const up=c.task&&c.task.up||.54,hang=clamp((up-.6)*2.2,0,.55),u=r.sip=ss(-.2,.8,Math.sin(t*(r.mug.visible?1.1:2.3)));
+    const up=c.task&&c.task.up||.54,hang=clamp((up-.6)*2.2,0,.55),u=r.sip=ss(-.2,.8,Math.sin(t*(r.mug.visible?1.1:1.5)));
     q.up=up;q.lL=-1.5+hang*.35;q.lR=-1.46+hang*.35;q.kL=1.5-hang*.1;q.kR=1.44;q.fL=hang*.3;q.fR=.02+hang*.3;q.sL=q.sR=.1;
     q.bx=.08+.02*br;q.hy=.3*wob(t,.33,c.i);q.hx=.08+.05*wob(t,.5);
     q.aL=-.55;q.wL=.5;q.eL=-.75;q.gL=.3;q.aR=-.55;q.wR=.5;q.eR=-.75;q.gR=.3;
@@ -640,13 +640,15 @@ function pose(c,dt,clock){
   r.g.position.y+=c.out?r.hop:Math.max(0,r.hop);
   if(r.side){r.g.position.x+=Math.cos(c.yaw)*r.side;r.g.position.z-=Math.sin(c.yaw)*r.side}
   r.g.rotation.set(a.lean,c.yaw+r.hip,a.tilt);
+  if(p=='sit'||r.dine)DINE.arms(r,c,dt,r.sip||0); // at a table
   // a look at you or at whoever they talk to, or just a little of it
   if(r.skin&&r.g.visible)CAST.follow(r,c,dt,clock,go,near||c.mate?.8:.35,ss(0,1,r.hi));
   if(p=='eat'||p=='sit'&&(r.bowl.visible||r.mug.visible)){
     r.g.updateMatrixWorld(true);
+    DINE.dishes(r,c,r.sip||0);
     level3(r.bowl,c.yaw,0);
     level3(r.mug,c.yaw+.6,-1.1*(r.sip||0))
-  }
+  }else if(r.spoon)r.spoon.visible=false
 }
 // eyes: they blink, glance about, and meet yours. The mouth moves while they talk
 function blink(r,dt,c,at,near,clock){

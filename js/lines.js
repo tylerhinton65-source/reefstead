@@ -505,10 +505,10 @@ goalrelic:[
   'A pirate galleon. Of course it is. Have a look around the ship, and see if you can find any ancient technology or blueprints.'
 ],
 partsfirst:[
-  'That\'s no pirate treasure. It\'s an ancient artifact, much older than the ship. The Lost Cities Society will want to see this. They\'re scientists who look for drowned cities, and their boat is anchored near yours. Bring them all ten, and they\'ll trade you blueprints for new technology.'
+  'That\'s no pirate treasure. It\'s an ancient artifact, much older than the ship. The Lost Cities Society will want to see this. They\'re scientists who look for drowned cities, on a boat far out at sea. Bring them all ten, and they\'ll trade you blueprints for new technology.'
 ],
 partsall:[
-  'That\'s all ten. I\'m so impressed. Take them to the Lost Cities Society. Their boat is the green one near yours, and I\'ve marked it for you.'
+  'That\'s all ten. I\'m so impressed. Take them to the Lost Cities Society. I\'ve marked their boat, and it\'s a very long way out. So stop at home first. Eat, drink, fill your tank, and leave in the morning.'
 ],
 /* her story, Tyler's own words (Dec 29 2026): change nothing here without asking. Told by js/lore.js, set up in js/game/galleon.js: swimming in, the two
    books of the captain's log (the same words are in js/galleon.js), and then the humming, which leads to the relic */
@@ -623,6 +623,7 @@ ada:{
   deal:'Bring me any ancient artifacts you find, and I\'ll trade you blueprints for them.',
   some:'Ooh, that is old. Find me the rest of them, and the blueprints are yours.',
   none:'Hello again! Nothing old for me yet? No hurry. It\'s been waiting for three thousand years.',
+  late:'It\'s late, and you\'re a long way from home. Take the guest bunk. I only snore in Latin.',
   more:'Hello again! Your artifacts are on the shelf inside. I say good morning to them.',
   galleon:'All ten! No pirate ever made these. I\'d hug you, but you\'re very wet. Here are your blueprints.',
   wreck:'Ten more! Two of our professors stopped speaking over the last ones. Here are your blueprints.',
