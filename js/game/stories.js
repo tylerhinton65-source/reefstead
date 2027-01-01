@@ -11,7 +11,8 @@
    Friends: time spent close together, idle or having fun, counts up per pair. Saved as `lf`, people by their id. */
 const STORIES=(()=>{
 const TUNE={
-  // Both off for now (Tyler, Dec 28 2026). true brings them back, with everything a save knew
+  // All off for now (Tyler, Dec 28 2026). true brings them back, with everything a save knew
+  wish:false,   // they wish for things, in the panel and now and then as a message (off since Jan 1 2027, Tyler: "lets get rid of the colonist requests")
   talk:false,   // you can talk to people. Off, nobody asks for things to be brought or told, thanks come by themselves, and a new part of each story is on their page every day
   friends:false,// they become friends, and it shows
   friend:80,    // seconds together of company until two people are friends. Half of that for a pair in TALES.BONDS
@@ -359,7 +360,7 @@ function step(dt){
     quiet=20;
     return
   }
-  if(days<next||COLONY.night()||wishes.length>=most())return;
+  if(!TUNE.wish||days<next||COLONY.night()||wishes.length>=most())return;
   next=days+(ask()?TUNE.every:.1)
 }
 
@@ -422,7 +423,7 @@ function page(c){
   t.append(el('p','',T.was),el('p','soft',`${COLONY.doing(c)} · Wellbeing ${TOWN.score(c)}`),el('p','soft',TOWN.wants(c)));
   if(TUNE.talk)t.append(el('p','soft',KNOWS.find(k=>s.k>=k[0])[1]));
   top.append(im,t);
-  body.append(top);
+  body.append(top,SUPPLY.page(c));
   if(w){
     const r=el('div','row'),d=el('div'),b=el('button','','Not now');
     body.append(el('h3','','A wish'));
@@ -501,8 +502,9 @@ function load(s){
   for(const k in o.f||{}){const[a,y]=o.f[k];F[k]=y==null?{s:+a||0}:{s:+a||0,y}}
   // a wish whose words are gone is dropped
   wishes=(o.w||[]).filter(w=>w&&(w.i>=FAVOR?TALES.FAVORS[w.i-FAVOR]:TALES.of(w.id).wish[w.i])).map(w=>({...w}));
+  if(!TUNE.wish)wishes=[];
   if(!TUNE.talk)wishes=wishes.filter(w=>!spoken(w));
-  news=(o.l||[]).filter(q=>TUNE.friends||!/ became friends\.$/.test(q[1])).slice(0,8)
+  news=(o.l||[]).filter(q=>(TUNE.friends||!/ became friends\.$/.test(q[1]))&&(TUNE.wish||!/ wished for |^You (gave|passed|went) /.test(q[1]))).slice(0,8)
 }
 if(TOWN.BONUS)TOWN.BONUS.push(joy);
 return{TUNE,talk,label,pal,joy,goal,page,notes,state,shut,step,dump,load,pals,why,mark,ask,face,has,listen,there,get open(){return!box.hidden},get days(){return days},set days(v){days=v},get wishes(){return wishes},get news(){return news},get text(){return card.hidden?'':card.textContent}}

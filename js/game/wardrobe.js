@@ -16,7 +16,7 @@ const wet=c=>['soak','crawl','wash'].includes(c.pose);
 const film=c=>c.task&&String(c.task.key).startsWith('film');
 // on the way to the gym and while they are at it
 const sweats=c=>['run','curl','punch'].includes(c.pose)||!!(c.task&&c.task.q&&ITEMS[c.task.q.t].does=='gym');
-const works=c=>c.task&&(c.task.job!='care'||c.task.pose=='cut');
+const works=c=>c.task&&c.task.job!='shop'&&(c.task.job!='care'||c.task.pose=='cut'); // in a shop they wear their own clothes
 // what they would like to have on now
 function wish(c,clock){
   if(c.wear)return c.wear;

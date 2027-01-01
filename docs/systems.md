@@ -181,7 +181,16 @@ Survival only. People ask to come (New people ask first, below) once a base has 
 - A new pose is one more branch in `FOLK.pose`: name the angles you want and the rest stay relaxed. They blink, look at you when you are near, and wave the first time in a while.
 
 ### The people panel (`js/game/crew.js`, `CREW`)
-T. "Faces first" (Tyler's pick, Dec 28 2026, after "lots of text"): from top to bottom who asks to come (`GUESTS.panel`), happiness as one big ring with a small picture for everything they enjoy and four rings for beds, showers, fun and meals (`MORALE.panel`), a tile for each job, one line with what would help and wishes (`STORIES.notes`), and everybody's face in a ring that shows their wellbeing. Up to 12 people have bigger faces and what they are doing under it. **Keep words out of it:** an explanation belongs in `CREW.hint(element, ()=>words)`, which shows it while you point at something, or after a tap. `CREW.icon(name)` gives the small pictures; a new job or a new line in `MORALE.PLACES` gets one in `ICONS` under its id. Faces are taken one at a time, so a letter stands in until then.
+T. "Faces first" (Tyler's pick, Dec 28 2026, after "lots of text"): from top to bottom who asks to come (`GUESTS.panel`), what everybody needs (`SUPPLY.panel`, below), happiness as one big ring with a small picture for everything they enjoy and rings for showers, fun and eating together (`MORALE.panel`), a tile for each job, one line with what would help (`TOWN.next`), and everybody's face in a ring that shows their wellbeing. Up to 12 people have bigger faces and what they are doing under it. **Keep words out of it:** an explanation belongs in `CREW.hint(element, ()=>words)`, which shows it while you point at something, or after a tap. `CREW.icon(name)` gives the small pictures; a new job or a new line in `MORALE.PLACES` gets one in `ICONS` under its id. Faces are taken one at a time, so a letter stands in until then.
+
+### What everybody needs (`js/game/supply.js`, `SUPPLY`)
+Tyler, Jan 1 2027: "idk what peoples needs are or how much food, O2 and water they need". Four cards in the people panel, for air, water, food and beds: how well each is met now, how much your people use, how much the base makes, and for how many more that is enough, or what to build. Somebody's own page has bars for their needs (`SUPPLY.page`).
+- `SUPPLY.now()` counts it. Air and beds are counted in people, water in drinks and food in meals, for one day (`CRAFT.day`). One person's share is worked out from `CARE.TUNE`: in a game with the survival rules about 2 drinks and 2 meals a day. So one filter (45 drinks a day) is enough for about 20 people.
+- Food counts what is planted, as fast as it grows now, and fish farms. Air comes from `SUPPORT.air(h)`, you included.
+- Change a number in `care.js`, `water.js` (`MAKE` is repeated in supply.js), `farming.js` or `life.js` and the cards follow.
+
+### At a table (`js/game/dine.js`, `DINE`)
+Where hands, bowl, mug and spoon go while somebody sits at a table or a bar. `top(c)` measures the table in front of a seat once for each seat of each kind of furniture, so new tables need nothing. `reach` bends an arm until the wrist is at a place. The bowl stands on the table, the left hand lies beside it, and the spoon or the mug goes to the lips.
 
 ## Rooms for your people (`js/venues.js` models, `js/game/town.js` rules)
 Survival only. The dorm, bathroom, canteen, bar, gym, movie theater (`cinema`), pool (`swim`) and shops are ordinary rooms (`shell` in `PIECES` says which size) that come furnished: `kit` lists the furniture, `TOWN.furnish` puts it in. The price is the empty room plus every piece, and `refund` gives back the empty room, so taking everything apart pays back exactly what it cost. All of it can also be built piece by piece, and works the same.
@@ -204,6 +213,7 @@ Survival only. The dorm, bathroom, canteen, bar, gym, movie theater (`cinema`), 
 ## The workshop and goods for the shops (`js/workshop.js` models, `WORKKIT`; `js/game/goods.js` rules, `GOODS`)
 One kind of goods, on purpose, so nobody has to plan (Tyler, Dec 27 2026). `workshop` in `PIECES` is a long room that comes furnished; the galleon's pack opens it, like the shops.
 - The machine (`maker`) turns 4 ore into one piece of goods in 40 seconds, twice as fast with someone there (the job `goods`). It takes whichever ore you have most of and never the last 40 of a kind (`TUNE.keep`), and rests when the stores hold 40 for each machine. So upgraded mines have something to feed.
+- **A shop needs somebody working in it** (`js/game/keeper.js`, `KEEPER`; Tyler, Jan 1 2027): the job `shop`. People without a job take turns in the shops by themselves, half of everybody at most. Without anybody a shop closes after four minutes (`TUNE.grace`), never at night and never right after a game is opened: nobody buys there and it gives no happiness. `KEEPER.open(q)` says whether it is open. Snack bars serve themselves, and with free building every shop is open.
 - A little drone (`DEPOT.send` with `{pad,done}`) takes 5 at a time from the workshop's roof to the emptiest shop. `done` runs once, also when nobody is near to see it. Only one leaves at a time.
 - Shoppers take one each (`sell`). A shop without goods works as it always did. Shops with something on the shelves give up to 8 base happiness.
 - `q.age` on a machine is how far the next piece is (0 to 100), on a shop how many goods are on the shelves (10 at most). The stores are `gs` in the save, with what is in the air. A shop taken apart gives its goods back.
@@ -211,6 +221,7 @@ One kind of goods, on purpose, so nobody has to plan (Tyler, Dec 27 2026). `work
 
 ## Life in the city (`js/stories.js` words, `TALES`; `js/game/stories.js` rules, `STORIES`)
 Everybody has a past, a story in four parts, friends, and things they would love to have. It is all extra: a wish left alone goes away after four days, costs nothing and nobody minds. Numbers are in `TUNE`.
+- **Wishes are off too** (Tyler, Jan 1 2027: "lets get rid of the colonist requests"): `wish` in `TUNE` brings them back. While it is off nobody asks for anything, and open wishes in a save are dropped.
 - **Talking and friends are off for now** (Tyler, Dec 28 2026): `talk` and `friends` in `TUNE` bring them back. While they are off nobody can be spoken to and no sign shows, wishes are only for things to build, grow or visit, thanks and a gift come by themselves, and each day a new part of everybody's story is on their page. What a save knew about friends is kept.
 - **Talking** (`STORIES.talk`) says one thing at a time: thanks for a wish, the answer to a message you bring, their wish, the next part of their story (one a day, when they know you well enough), then small talk. `mark` puts a small glowing speech bubble over whoever has something for you.
 - **Wishes:** about one every 0.8 days, at most one open with three people, two up to seven, three from eight. Only for things that aren't there yet and aren't locked (`TECH.no`). The kinds are explained at the top of `js/stories.js`: a piece, a place to have fun, a crop, a landmark to visit, ore to bring, a message to pass on. When it comes true they are happier for two days (`joy`) and give you a few pieces of what you have least of. The goal line mentions a wish only when nothing else needs doing.
@@ -221,9 +232,9 @@ Everybody has a past, a story in four parts, friends, and things they would love
 - The lines are not recorded: they only show on screen.
 
 ## The diving bell (`js/bell.js` models, `js/game/bell.js` rules, `BELL`)
-How people arrive (Tyler, Dec 26 2026: "Diving bell is perfect build it!"). An arrivals dock (`pad`, an item outside) gets a visit from a boat, which lowers a bell on a cable. The door slides round, and up to three people walk out under the arch with suitcases, then swim to the nearest hatch.
+How people arrive (Tyler, Dec 26 2026: "Diving bell is perfect build it!"). An arrivals dock (`pad`, an item outside) gets a visit from a boat, which lowers a bell on a cable. The door slides round, and up to three people take a few steps to the doorway, push off and swim out under the arch with their suitcases, to the nearest hatch.
 - `BELL.come(pad,n,first,who)` starts a trip. `trip.at` goes come, down, wait, open, shut, up, go. The way in is the clearest of sixteen directions (`heading`). Speeds are in `TUNE`.
-- The people exist only from the moment the door opens (`COLONY.land`). Walking out is an ordinary task (`task` in `hello`). So a trip is never saved, and closing the game halfway loses nobody.
+- The people exist only from the moment the door opens (`COLONY.land`). Coming out is an ordinary task (`task` in `hello`). So a trip is never saved, and closing the game halfway loses nobody.
 - `blocked` says where a pad can't go: shallow water, under something, too near your boat. It is asked again before each trip, because you may have built over the pad.
 - A pad that is moved or taken apart sends the bell back up.
 - In dev mode the bell comes whenever you call it, also when everyone is here already.

@@ -21,7 +21,7 @@ const PLACES=[
   {id:'cinema',n:'Movie theater',v:10,is:does('film')},
   {id:'swim',n:'Pool',v:8,is:does('pool')},
   {id:'bar',n:'Bar',v:6,is:does('bar')},
-  {id:'shops',n:'Shops',v:6,is:q=>does('shop')(q)&&!/^snack/.test(q.t)},
+  {id:'shops',n:'Shops',v:6,is:q=>does('shop')(q)&&KEEPER.is(q)&&KEEPER.open(q)},
   {id:'gym',n:'Gym',v:5,is:does('gym')},
   {id:'tv',n:'Television',v:4,is:q=>q.t=='tv'||!!ITEMS[q.t].tv},
   {id:'tank',n:'Fish tank',v:3,is:is('tank')},
@@ -49,7 +49,7 @@ function needs(){
     ['bed','Beds',TOWN.beds()<n?`${n-TOWN.beds()} without a bed`:some('bed')+' yet to sleep in a bed'],
     ['clean','Showers',TOWN.has('clean')?some('clean')+' could use a shower':'No bathroom'],
     ['fun','Fun',TOWN.has('fun')?some('fun')+' could use some fun':'Nowhere to have fun'],
-    ['table','Meals',eat?some('table')+' yet to eat at a table':'No table to eat at together']
+    ['table','Eat together',eat?some('table')+' yet to eat at a table':'No table to eat at together']
   ].map(([k,name,t])=>{
     const p=n?L.reduce((a,c)=>a+full(k,c),0)/n:1;
     return{k,n:name,p,t,lost:Math.round((1-p)*n*s[k]*w)}
@@ -67,9 +67,9 @@ st.textContent=`#crew #morale{display:flex;align-items:center;gap:14px 20px;padd
 #crew #morale .say{flex:1 1 0;min-width:0}#crew #morale .say h3{font-size:24px}
 #crew #morale .joys{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 0 -4px;color:var(--gold)}#crew #morale .joys div{display:grid;place-items:center;width:32px;height:32px;border-radius:9px}#crew #morale .joys div:hover{background:#8ff5e41a}
 #crew #morale .joys .could{color:var(--soft);box-shadow:inset 0 0 0 1.5px #a9c9cc59;opacity:.8}
-#crew #morale .needs{flex:none;display:grid;grid-template-columns:repeat(4,92px)}#crew #morale .needs>div{display:grid;justify-items:center;gap:5px;font-size:14.5px;font-weight:600;color:var(--ink)}
+#crew #morale .needs{flex:none;display:grid;grid-template-columns:repeat(3,92px)}#crew #morale .needs>div{display:grid;justify-items:center;gap:5px;font-size:14.5px;font-weight:600;color:var(--ink)}
 #crew #morale .needs .ring{display:grid;place-items:center;width:56px;height:56px;--t:4px}#crew #morale .needs svg{color:var(--c)}
-@media(max-width:820px){#crew #morale{flex-wrap:wrap;padding:12px}#crew #morale .sum{width:92px;height:92px;font-size:34px}#crew #morale .needs{flex:1 1 100%;grid-template-columns:repeat(4,1fr)}}`;
+@media(max-width:820px){#crew #morale{flex-wrap:wrap;padding:12px}#crew #morale .sum{width:92px;height:92px;font-size:34px}#crew #morale .needs{flex:1 1 100%;grid-template-columns:repeat(3,1fr)}}`;
 document.head.append(st);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 let box=null,shown='';
@@ -83,7 +83,7 @@ function panel(){
 function draw(){
   if(!box)return;
   count();
-  const N=needs(),plus=ideas().slice(0,2),n=boats(),
+  const N=needs().filter(q=>q.k!='bed'),plus=ideas().slice(0,2),n=boats(),
     key=JSON.stringify([now.v,now.open.map(p=>p.id),N.map(q=>[Math.round(q.p*100),q.t]),plus.map(p=>p.id),COLONY.L.length]);
   if(key==shown)return;
   shown=key;

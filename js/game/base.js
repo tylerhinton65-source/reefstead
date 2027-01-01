@@ -1447,6 +1447,7 @@ function baseStep(dt,t){
   WATER.step(dt);
   DEPOT.step(dt,t);
   GOODS.step(dt);
+  KEEPER.step(dt);
   for(const q of base.it){
     if(q.t!='oxygen'&&!ITEMS[q.t].stop||POWER.on(q))for(const[m,f]of q.g.userData.an)f(m,t);
     const d=p.distanceTo(q.g.position);
