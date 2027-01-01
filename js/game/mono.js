@@ -316,7 +316,7 @@ function board4(b){
   }).sort((p,q)=>(p.eta??1e4)-(q.eta??1e4))
 }
 function board(b,l,drive){
-  if(!POWER.on(l.a))return say('The monorail has no power. Add a turbine, solar raft or battery nearby.');
+  if(!POWER.on(l.a))return say(`The monorail has no power. Add a turbine, ${SOLARKIT.word} or battery nearby.`);
   if(!D.on)return hop(l);
   select(null);
   unlock();
