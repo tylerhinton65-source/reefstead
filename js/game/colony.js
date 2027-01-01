@@ -450,7 +450,7 @@ const homeAt=()=>{const h=hatches()[0];return h?doorOut(h,v1):camp({i:0},v1)};
 // enough food put by for everyone, so what is ripe can stay on the plant
 const stocked=c=>{const[a,b]=c.role=='farm'?TUNE.stock:TUNE.store;return base.food>=a+b*L.length};
 const JOBS=[
-  {id:'farm',n:'Farm',t:'Fill every empty place in your plots, pick what is ripe and make it grow twice as fast. With enough food in store, ripe plants wait.',none:'Nothing to grow in yet. Place a plot, or build a fish farm.',room:()=>base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q)).length,find(c){
+  {id:'farm',n:'Farm',t:'Put seeds from your base in every empty place, pick what is ripe and make it grow twice as fast. With enough food in store, ripe plants wait.',none:'Nothing to grow in yet. Place a plot, or build a fish farm.',room:()=>base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q)).length,find(c){
     let b=null,bs=0;
     for(const q of base.it){
       const d=ITEMS[q.t];
@@ -473,7 +473,7 @@ const JOBS=[
           FISHFARM.collect(q,c);
           return true
         }
-        if(!q.crop||seed&&FARMING.bare(q)){if(c.t<2)return false;FARMING.plant(q,FARMING.choose(q));return true}
+        if(!q.crop||seed&&FARMING.bare(q)){if(c.t<2)return false;SEEDS.hand(q);return true}
         if(stage(q)>2){
           if(c.t<2.5)return false;
           FARMING.pick(q);
@@ -687,6 +687,8 @@ const lit=()=>POWER.grids.some(g=>g.rooms&&g.on);
 // a base with a way in, power, oxygen and water is ready for people
 const runs=(g,t)=>g.own.some(t=='filter'?WATER.is:q=>q.t==t);
 const works=()=>hatches().length>0&&POWER.grids.some(g=>g.rooms&&g.on&&runs(g,'filter')&&(G.easy||runs(g,'oxygen')));
+// the first machine people need that is missing or has no power, or ''
+const machine=()=>G.easy||works()?'':['oxygen',WATER.kind()].find(t=>!POWER.grids.some(g=>g.rooms&&g.on&&runs(g,t=='oxygen'?t:'filter')))||'';
 // and before anybody asks to live there: food put by, and a free bed (guests.js)
 const ready=()=>works()&&!GUESTS.lack();
 // without the bell: they swim down. For tests
@@ -840,6 +842,8 @@ function goal(w){
 // before they come: what the base still needs. Goes ahead of the other goals
 // always: also in dev mode, for the first goals (guide.js)
 function soon(w,always){
+  // with the survival rules people are up to you: nothing asks for them, and a dock has its own goals (GUIDE, company)
+  if(G.craft&&!always)return GUESTS.busy||BELL.trip&&BELL.trip.n?[GUESTS.word(),110]:null;
   if(G.dev&&!always||here||!base.m.length||Math.min(NEEDS.S.food,NEEDS.S.water)<NEEDS.TUNE.low)return null;
   if(!POWER.grids.some(g=>g.rooms)||POWER.grids.some(g=>g.rooms&&!g.on))return null; // power comes first, SUPPORT and TOOLBAR say so
   const press=coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()}`;
@@ -893,5 +897,5 @@ function settleIn(who){
     goHome(c)
   }
 }
-return{start,nearest,night,land,MOST:WHO.length,settle:settleIn,standBy,route,TUNE,JOBS,step,goal,soon,ready,runs:t=>POWER.grids.some(g=>g.rooms&&runs(g,t)),doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here},get clock(){return clock}}
+return{start,nearest,night,land,MOST:WHO.length,settle:settleIn,standBy,route,TUNE,JOBS,step,goal,soon,ready,machine,runs:t=>POWER.grids.some(g=>g.rooms&&runs(g,t)),doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here},get clock(){return clock}}
 })();
