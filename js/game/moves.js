@@ -35,18 +35,37 @@ function keyUp(e){if(tapped.has(e.code))letGo.add(e.code);else keys[e.code]=0}
 function keysSeen(){for(const c of letGo)keys[c]=0;letGo.clear();tapped.clear()}
 function keysOff(){G.grab=false;G.fire=0;for(const k in keys)keys[k]=0;letGo.clear();tapped.clear()}
 
-// A small hop. Returns how far off the floor you are.
+// A small hop. Returns how far off the floor you are. on: how high the thing you stand on is, like a bed (PERCH); v: how hard you jump
 let hopY=0,hopV=0,hopAsk=false;
 const hop=()=>{hopAsk=true};
-function hopStep(dt,can){
+function hopStep(dt,can,on=0,v=3.9){
   if(!can){hopY=hopV=0;hopAsk=false;return 0}
-  if((keys.Space||hopAsk)&&!hopY)hopV=3.9;
+  if((keys.Space||hopAsk)&&hopY<=on)hopV=v;
   hopAsk=false;
   hopV-=13*dt;
-  hopY=Math.max(0,hopY+hopV*dt);
-  if(!hopY)hopV=0;
+  hopY=Math.max(on,hopY+hopV*dt);
+  if(hopY<=on)hopV=0;
   return hopY
 }
+/* Low furniture you can jump onto and walk over: beds, benches and low tables (Tyler, Jan 1 2027: a bed can be in the way).
+   PERCH.top(t) is how high it is, 0 when it is too high. PERCH.at(x,z,y) is what is under your feet there. Only for you, never for
+   colonists: they walk round. */
+const PERCH={
+  top(t){
+    const d=ITEMS[t];
+    if(d.beds)return d.beds.length==1?d.beds[0][1]:0;
+    return/^(coffee|t_low|cbench|cnook)/.test(t)?d.h:0
+  },
+  at(x,z,y){
+    let h=0;
+    for(const q of SPOTS.near(x,z)){
+      if(q.out||Math.abs(q.y-y)>.5||bp&&q==bp.from)continue;
+      const top=PERCH.top(q.t);
+      if(top>h&&inRect(q,x,z,.24))h=top
+    }
+    return h
+  }
+};
 
 // If you end up inside furniture or a wall, step to the nearest free bit of floor.
 function unstick(p){

@@ -627,7 +627,8 @@ async function start(d){
   for(let i=0;i<60;i++)step(.05);
   boot(.4,'Lighting the water');
   // whatever goes wrong in there, carry on: things not prepared yet are prepared when they first come into view
-  await warm(k=>boot(.4+.59*k)).catch(e=>console.error('warm: '+(e.stack||e)));
+  await warm(k=>boot(.4+.55*k)).catch(e=>console.error('warm: '+(e.stack||e)));
+  await PIECEPICS.start(k=>boot(.95+.04*k,'Drawing the plans'));
   size();
   bootDone();
   fx.draw();

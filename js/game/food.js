@@ -243,7 +243,7 @@ function stock(){
 }
 
 /* ---- the places where you get to it ---- */
-const WORD={kfrid:'Open the fridge',rackfood:'Take or store food',sbay:'Take or store food'};
+const WORD={rackfood:'Take or store food',sbay:'Take or store food'};
 const cooks=q=>!!(q&&ITEMS[q.t].cook);
 /* Pieces with a tap. With the survival rules the big filter stands outside and the water comes out here (Tyler, Dec 30 2026: "inside you
    get water from the sink"). How much there is, and why not, is in water.js; without that file any filter with power near by will do */
@@ -252,11 +252,23 @@ const wet=()=>typeof WATER=='undefined'?null:WATER;
 const flows=q=>wet()?WATER.ready(q):watered(q)?99:0;
 const pour=(q,n)=>wet()?WATER.take(q,n):n;
 const dryTap=q=>wet()?WATER.why(q):'No water yet. The sink needs a water filter with power.';
-const taps=q=>!!(q&&G.craft&&ITEMS[q.t].tap);
+const taps=q=>!!(q&&G.craft&&(ITEMS[q.t].tap||ITEMS[q.t].drink));
+/* Bottles to take along come from a base with a canteen. Before that a tap or a drinking fountain (`drink` in ITEMS) gives a drink, so nobody
+   goes thirsty at home (Tyler, Dec 31 2026: "you can only get water for your inventory from the sink if you've constructed a canteen") */
+const bottles=()=>!G.craft||G.dev||base.it.some(q=>q.t=='food1'||q.t=='food7'); // what a canteen cooks on
+const fills=q=>bottles()&&!ITEMS[q.t].drink;
+/* Food is kept in a fridge, a food crate or a warehouse (Tyler, same day: "have that be my "food storage" instead of the kitchen"). It is
+   still one store for the whole base, so nothing is lost, and a kitchen cooks with it. You can always take food out */
+for(const t of['kfrid','ckfrid','ckitch','food1','food7'])if(ITEMS[t])ITEMS[t].fridge=1;
+const keeps=q=>!!(q&&(ITEMS[q.t].store||ITEMS[q.t].fridge||q.t=='rackfood'||q.t=='sbay'));
+const cold=q=>!ITEMS[q.t].fridge||POWER.on(q);
+const larder=()=>!G.craft||G.dev||base.it.some(q=>keeps(q)&&cold(q));
+const noShelf=()=>base.it.some(q=>ITEMS[q.t].fridge)?'Your fridge has no power':'Build a fridge to keep food in';
 // a drink, and your bottles full again, as far as the water goes
 function tap(q){
-  const thirst=S.water<.95?1:0,n=BOTTLES-water,got1=pour(q,thirst+n);
-  if(!thirst&&!n)return say('Your bottles are full, and you\'re not thirsty.'),false;
+  const thirst=S.water<.95?1:0,n=fills(q)?BOTTLES-water:0,got1=pour(q,thirst+n);
+  if(!thirst&&!n)return say(fills(q)?'Your bottles are full, and you\'re not thirsty.':
+    bottles()?'You\'re not thirsty. Fill your bottles at a sink.':'You\'re not thirsty. Build a canteen to fill water bottles.'),false;
   if(!got1)return say(dryTap(q)),false;
   if(thirst)NEEDS.fill('water',1);
   const b=got1-thirst;
@@ -267,7 +279,7 @@ function tap(q){
   done();
   return true
 }
-const verb=q=>!G.story||!D.dry?'':cooks(q)?'Cook':taps(q)?'Get water':ITEMS[q.t].store?'Food':WORD[q.t]||'';
+const verb=q=>!G.story||!D.dry?'':cooks(q)?'Cook':taps(q)?fills(q)?'Get water':'Have a drink':ITEMS[q.t].fridge?'Open the fridge':ITEMS[q.t].store?'Food':WORD[q.t]||'';
 function act(q){
   if(!verb(q))return false;
   if(!cooks(q)&&taps(q)){tap(q);return true}
@@ -390,8 +402,8 @@ const does=r=>[r.cold?'A big drink':r.f>=.6?'Fills you up':r.f>=.4?'Filling':'A 
 // the tap in a kitchen
 function water1(){
   const a=card('bottle',`${water} of ${BOTTLES}`),f=el('div','foot'),n=flows(at);
-  a.append(el('p','',n?'Straight from the tap':dryTap(at)));
-  button(f,'Drink and fill',()=>tap(at),'go',!n||S.water>=.95&&water>=BOTTLES);
+  a.append(el('p','',!n?dryTap(at):fills(at)?'Straight from the tap':'Build a canteen to fill your bottles'));
+  button(f,fills(at)?'Drink and fill':'Have a drink',()=>tap(at),'go',!n||S.water>=.95&&(!fills(at)||water>=BOTTLES));
   a.append(f);
   return a
 }
@@ -444,10 +456,12 @@ function stored(k){
   a.append(f);
   return a
 }
+// can food go in here? With the survival rules not in a kitchen, and a fridge needs its power
+const open1=()=>!G.craft||G.dev||keeps(at)&&cold(at);
 function mine(k){
-  const a=card(k,bag[k],()=>stow(k,1)),f=el('div','foot');
+  const a=card(k,bag[k],()=>stow(k,1),!open1()),f=el('div','foot');
   if(!RULES[k].raw)button(f,'Eat',()=>eat(k),'',!wants(k));
-  button(f,'Put in',()=>stow(k));
+  button(f,'Put in',()=>stow(k),'',!open1());
   a.append(f);
   return a
 }
@@ -471,10 +485,13 @@ function draw(){
     group('Cook',on?'':'Needs power',hot.map(k=>meal(k,on)))[1].classList.add('meals');
     if(play)group('Drinks','',[...(taps(at)?[water1()]:[]),...cold.map(k=>meal(k,on))])[1].classList.add('meals','cool')
   }
-  group('In your stores',`${coarse?'Tap':'Click'} a picture to take one`,IDS.filter(k=>store[k]).map(stored),
-    'Nothing here yet. What you grow and pick can go in here, and your people eat from it.');
+  const shelf=open1();
+  // food from before there was a fridge can still be taken out of a kitchen
+  group(G.craft&&ITEMS[at.t].fridge?'In your fridge':'In your stores',shelf?`${coarse?'Tap':'Click'} a picture to take one`:keeps(at)?'No power, so nothing can go in':
+    larder()?'Put food in at your fridge':noShelf(),IDS.filter(k=>store[k]).map(stored),
+    shelf?'Nothing here yet. What you grow and pick can go in here, and your people eat from it.':'No food stored yet.');
   const[t]=group('In your backpack',`${INV.used()} of ${INV.N} slots`,IDS.filter(k=>bag[k]).map(mine),'You carry no food.');
-  if(carried())button(t,'Put everything in',()=>{for(const k of IDS)put(k);SOUND.store()},'go');
+  if(carried()&&shelf)button(t,'Put everything in',()=>{for(const k of IDS)put(k);SOUND.store()},'go');
   const y=body.scrollTop;
   body.replaceChildren(...L);
   body.scrollTop=y;
@@ -547,6 +564,6 @@ function load(s){
 if(PLANNER.also)PLANNER.also([...IDS.map(k=>({id:'food:'+k,n:KINDS[k].n,txt:RULES[k].txt,at:'start',pic:()=>pic(k)})).filter(q=>PLAIN[q.id.slice(5)].txt),
   {id:'food:bottle',n:'Water bottles',txt:'Filled at a water filter. You carry three.',at:'start',pic:()=>pic('bottle')}]);
 
-return{MAX,BOTTLES,RULES,IDS,GIVES,verb,act,use,best,canEat,canDrink,fillUp,give,pass,crop,bring,add,put,takeOut,cook,count,carried,drop,back,step,toggle,load,dump,raw,able,tap,cookable:()=>meals().some(k=>!RULES[k].cold&&able(k)>0),flows,
+return{MAX,BOTTLES,RULES,IDS,GIVES,verb,act,use,best,canEat,canDrink,fillUp,give,pass,crop,bring,add,put,takeOut,cook,count,carried,drop,back,step,toggle,load,dump,raw,able,tap,cookable:()=>meals().some(k=>!RULES[k].cold&&able(k)>0),flows,bottles,larder,noShelf,
   get bag(){return bag},get store(){return settle()},get pan(){return pan},get had(){return had},get open(){return !win.hidden}}
 })();

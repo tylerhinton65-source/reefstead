@@ -3,11 +3,24 @@
    it gets dark, or light again, and turns red when dark is close and you are out in water that will be too cold for you.
    Its place and its looks are #pClock in index.html and css/topbar.css. One global: CLOCK.
    CLOCK.hour(t)  the hour, 0 to 24, at a time of day (city.time).  CLOCK.text(t)  as words, 7:10 pm
+   CLOCK.cold(t,day)  how much of the night's cold is there, 0 to 1 (warm.js). day: how much daylight, as in main.js
    CLOCK.dark     it is night.  CLOCK.left  seconds until it gets dark or light, or null when time stands still */
 const CLOCK=(()=>{
-const DUSK=.74,DAWN=.195,SOON=150; // half the light is gone, half of it is back (sunAt in main.js). SOON: seconds before dark that count as close
-// the game's day is not cut like ours: light from about half past five until eight in the evening
-const AT=[[DAWN,5.5],[.3,7],[.68,18.5],[DUSK,20],[1+DAWN,29.5]];
+const DUSK=.8,DAWN=.195,SOON=150; // all the light is gone, half of it is back (sunAt in main.js). SOON: seconds before dark that count as close
+// the game's day is not cut like ours: light from about half past five, the sun sinks from seven, and it is dark at nine (Tyler, Dec 31 2026:
+// "make sure its dark by 9 pm and 8:30 it starts getting cold? By 9 it should be pretty chilly and cold by 10")
+const AT=[[DAWN,5.5],[.3,7],[.68,19],[DUSK,21],[1+DAWN,29.5]];
+// how cold the night is by now, 0 to 1: from half past eight, most of it by nine, all of it by ten. It goes with the morning light
+const COLD=[[20.5,0],[21,.65],[22,1]];
+function cold(t,day){
+  if(t<.5)return 1-day;
+  const h=hour(t);
+  if(h<12)return 1;
+  const i=COLD.findIndex(q=>h<=q[0]);
+  if(i<1)return i?1:0;
+  const[a,x]=COLD[i-1],[b,y]=COLD[i];
+  return x+(y-x)*(h-a)/(b-a)
+}
 function hour(t){
   t=((t-DAWN)%1+1)%1+DAWN;
   const i=AT.findIndex((q,i)=>i&&t<=q[0]),[a,x]=AT[i-1],[b,y]=AT[i];
@@ -34,14 +47,15 @@ function step(dt){
   held=t==was?held+1:0;
   was=t;
   left=held>3?null:(((dark?DAWN:DUSK)-t)%1+1)%1*CRAFT.day;
-  const cold=!dark&&left!=null&&left<SOON&&WARM.nightly(),
-    cls='clock'+(dark?' night':'')+(cold?' low':'');
+  const icy=!dark&&left!=null&&left<SOON&&WARM.nightly(),
+    storm=WEATHER.clock(), // it takes the small line, in red (weather.js)
+    cls='clock'+(dark?' night':'')+(icy||storm?' low':'')+(storm?' storm':'');
   put(el.querySelector('span'),text(t));
   // in the clock's own time. It counted real minutes before, and an hour on this clock is about one of those, so "dark in 4 min" seemed to
   // stand still (Tyler, Dec 31 2026)
-  put(el.querySelector('small'),left!=null&&left<60?dark?'Almost light':'Almost dark':dark?'Light at 5:30 am':'Dark at 8 pm');
+  put(el.querySelector('small'),storm||(left!=null&&left<60?dark?'Almost light':'Almost dark':dark?'Light at 5:30 am':'Dark at 9 pm'));
   if(el.className!=cls)el.className=cls;
   // the day runs from dawn to dusk, and the night back again
   dial(el,dark?(((t-DUSK)%1+1)%1)/(1+DAWN-DUSK):(t-DAWN)/(DUSK-DAWN))
 }
-return{step,hour,text,get dark(){return isDark(city.time)},get left(){return left}}})();
+return{step,hour,text,cold,get dark(){return isDark(city.time)},get left(){return left}}})();

@@ -412,10 +412,10 @@ function cell(i,j){const c={i,j,x:(i+.5)*CELL,z:(j+.5)*CELL,big:[],small:[],rock
     for(const kd in G){const g=geoOf(kd),a=G[kd],m=new T.InstancedMesh(g,matOf(kd),a.length);a.forEach((o,n)=>m.setColorAt(n,tmp.set(o.c).offsetHSL((rn()-.5)*.04,0,(rn()-.5)*.1)));const L={im:m,a,kd};m.userData.kd=kd;place(L);m.computeBoundingSphere();m.receiveShadow=true;m.castShadow=list=='big'&&!X_small;c[list].push(L);X.scene.add(m);if((kd=='lumen'||kd=='gkelp')&&!X_small)closeup(c,m,a,kd+'fine')}};
   c.make=()=>{sd=0;c.rocks=[];put('big');sd=20000;cliff(c,rn);api.dress&&api.dress(c);c.on=true};c.grow=()=>{sd=5000;put('small');c.fine=true};
   // ore
-  const d=Math.hypot(c.x,c.z);if(d>122&&d<EDGE-14){sd=9000;const k=top(w),n=1+(rn()<.62)+(rn()<.3);for(let q=0;q<n;q++){const x=(i+.1+.8*rn())*CELL,z=(j+.1+.8*rn())*CELL,y=hAt(x,z);if(Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118||DEPOSITS.at(x,z,2)||FLATS.lava(x,z)<1.5||api.stony&&api.stony(x,z))continue;const P=ORES[R[k].id],o={k:P[rn()*P.length|0],x,z,y,s:.85+rn()*.75,r:rn()*TAU,hp:3,back:0,on:false,wild:1};c.ore.push(o);X.ores.L.push(o)}
-    // a second heap a few steps from most heaps of sand, and from one in ten rocks of iron and copper (Tyler, Dec 31 2026: twice the sand, then
-    // "a little less freuqnet and iron/copper a little more", about a tenth each)
-    for(const o of c.ore.filter(o=>hs(o.z*9,o.x*9,77)<(o.k=='sand'?.8:.1)))for(let q=0;q<8;q++){
+  const d=Math.hypot(c.x,c.z);if(d>122&&d<EDGE-14){sd=9000;const k=top(w),n=1+(rn()<.62)+(rn()<.3);for(let q=0;q<n;q++){const x=(i+.1+.8*rn())*CELL,z=(j+.1+.8*rn())*CELL,y=hAt(x,z);if(Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118||DEPOSITS.at(x,z,2)||FLATS.lava(x,z)<1.5||api.stony&&api.stony(x,z))continue;const P=ORES[R[k].id],o={k:P[rn()*P.length|0],x,z,y,s:.85+rn()*.75,r:rn()*TAU,hp:3,back:0,on:false,wild:1};if(o.k=='copper'&&hs(z*9,x*9,78)<.1)continue;c.ore.push(o);X.ores.L.push(o)}
+    // a second heap a few steps from most heaps of sand, and from one in five rocks of iron (Tyler, Dec 31 2026: twice the sand, then a tenth
+    // less of it and a fifth more iron; copper went down by a tenth, above)
+    for(const o of c.ore.filter(o=>hs(o.z*9,o.x*9,77)<(o.k=='sand'?.8:o.k=='iron'?.2:0)))for(let q=0;q<8;q++){
       const a=hs(o.x*9,o.z*9,q)*TAU,r=6+hs(o.z*9,o.x*9,q)*8,x=o.x+S(a)*r,z=o.z+C(a)*r,y=hAt(x,z);
       if(Math.floor(x/CELL)!=i||Math.floor(z/CELL)!=j||Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118)continue;
       if(DEPOSITS.at(x,z,2)||FLATS.lava(x,z)<1.5||api.stony&&api.stony(x,z)||c.ore.some(p=>Math.hypot(p.x-x,p.z-z)<4))continue;
