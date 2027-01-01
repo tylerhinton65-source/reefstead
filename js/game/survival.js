@@ -339,14 +339,17 @@ function storyGoal(){
   const has=t=>city.b.some(b=>b.t==t),
     w=t=>{
       const c=COST[t],have=k=>G.res[k],L=RK.map((k,i)=>[k,c[i]]).filter(a=>a[1]),n=L.reduce((a,[k,q])=>a+Math.min(q,have(k)),0),q=L.reduce((a,x)=>a+x[1],0),nm=TYPES[t]?TYPES[t].name:PN(t);
-      return[!short(t)?`You can build ${nm}: ${coarse?'tap Builder':'press '+TOOLBAR.builderKey()}`:`For ${nm}: `+L.map(([k,q])=>`${k} ${Math.min(q,have(k))}/${q}`).join(', '),n/q*100]
+      // what is missing, in words, like the lines about gear (GEAR.list)
+      return[!short(t)?`${nm}: you have all it takes. ${coarse?'Tap Builder':`Press ${TOOLBAR.builderKey()} for your builder`}`:
+        `${nm}: gather ${GEAR.list(L.map(([k,q])=>[q-have(k),k]).filter(a=>a[0]>0))}`,n/q*100]
     };
   if(SOLO){
     // far from home the first steps wait, and come back when you do
     const near=!D.on||GUIDE.home(140),
       // a new piece can take the place of your only door, long after the step about doors
       shut=near&&base.m.length&&!['room','door'].includes(GUIDE.at)&&FIX.sealed().length?[FIX.NODOOR()+FIX.HOWDOOR(),100]:null,
-      first=LEAKS.goal()||TROUBLE.goal()||NEEDS.urgent()||shut||GUIDE.goal(near)||near&&TOOLBAR.goal(w);
+      // mending something can wait until you are back: far out it would hide what you came for
+      first=LEAKS.goal()||(near||GUIDE.home(300))&&TROUBLE.goal()||NEEDS.urgent()||shut||GUIDE.goal(near)||near&&TOOLBAR.goal(w);
     if(first)return first;
     // what to build next is for when you are at home. Out exploring, only what you can do out there
     return near&&(POWER.dusk(w)||WARM.goal(w)||GEAR.open&&COLONY.soon(w)||SUPPORT.goal(w)||GEAR.open&&(COLONY.goal(w)||DEPOT.goal(w)))||NEEDS.goal(w,near)||near&&(TOWN.goal()||POWER.goal(w)||TOWN.headline())||TECH.next()||near&&(STORIES.goal()||TOWN.dream())||NOGOAL

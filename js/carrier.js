@@ -811,7 +811,7 @@ function cabin(){ // the captain's: a real bed, a table for two, and a cat who o
   // the bed, in its wooden box, with drawers under it
   tilt(x0+1.15,y,-7.6,0,0,0,()=>{
     box(1.5,.6,2.3,0,.3,0,OAK,{kd:47});for(const z of[-.6,.6]){box(.04,.36,1,.76,.3,z,'#8a6440',{kd:47});put(ball(.04,8),BRASS,55,.8,.3,z)}
-    box(1.36,.22,2.15,0,.7,0,WHITE,{kd:47});box(1.42,.12,1.4,0,.8,.36,'#34506b',{kd:47});box(1.42,.05,.24,0,.88,-.3,WHITE,{kd:47});box(.9,.16,.45,0,.88,-.75,WHITE,{kd:47,rx:-.15});box(1.5,1.3,.1,0,.65,-1.15,OAK,{kd:47})
+    W.bedding(1.36,2.12,.59,'#34506b',{h:.27});box(1.5,1.3,.1,0,.65,-1.15,OAK,{kd:47})
   });block(x0+1.15,-7.6,1.6,2.4,y,y+.95);
   // his desk under the small windows, and a shelf of books with a bar so they stay put
   deskT(x0+.95,y,-1.9,1.2,2.3,0,OAK);papers(x0+.9,y+1.02,-1.7,5);mug(x0+.8,y+1.02,-2.6);chair(x0+2,y,-1.9,-PI/2,'#6b4632');
@@ -1033,7 +1033,7 @@ function sickbay(){
   deskT(-8.8,y,19.6,1.4,2);mug(-8.6,y+1.02,19);mug(-8.9,y+1.02,20,'#d9b0a0');
   lamp(-5.5,H,16,COLD,1.7,9,2.6);
   // port, by the hole: beds with curtains
-  for(const z of[17,20.4]){tilt(7.2,y,z,0,PI/2,0,()=>{box(1,.1,2.1,0,.7,0,PALE);box(.9,.18,2,0,.84,0,WHITE,{kd:47});box(.7,.14,.4,0,.98,-.75,WHITE,{kd:47});box(.92,.06,1.1,0,.95,.4,'#6f9aa0',{kd:47});for(const e of[-1,1])for(const x of[-.45,.45])pole([x,0,e],[x,1.2,e],.03,.03,PALE,5)});block(7.2,z,2.1,1,y,y+1)}
+  for(const z of[17,20.4]){tilt(7.2,y,z,0,PI/2,0,()=>{box(1,.1,2.1,0,.7,0,PALE);W.bedding(.9,2,.75,'#6f9aa0',{mess:z>18?.25:0});for(const e of[-1,1])for(const x of[-.45,.45])pole([x,0,e],[x,1.2,e],.03,.03,PALE,5)});block(7.2,z,2.1,1,y,y+1)}
   tilt(4.4,y,21.4,0,PI,0,()=>{box(1.8,2.2,.5,0,1.1,0,WHITE);for(const s of[-1,1]){box(.75,1.9,.04,s*.42,1.15,.27,'#9fc0c8',{kd:56});}box(.5,.14,.02,0,2,.3,RED,{kd:47});box(.14,.5,.02,0,2,.31,RED,{kd:47})});block(4.4,21.4,1.8,.6,y,y+2.2);
   lamp(4.6,H,19.4,COLD,1.6,9,2.4);
   lamp(0,H,13,COLD,1.2,7,2)
@@ -1073,9 +1073,7 @@ function bunks(){ // three high, for everyone who ever wanted a window and did n
     for(let j=0;j<3;j++){
       const Y=y+.45+j*1.05,q=hash(X+j,z);
       pipe([[X-.45,Y,z-1.05],[X-.45,Y,z+1.05],[X+.45,Y,z+1.05],[X+.45,Y,z-1.05]],.03,PALE,55,5);
-      box(.82,.1,2,X,Y+.04,z,CANVAS,{kd:47});
-      if(q>.25)box(.86,.1,1.25,X,Y+.12,z+.35,C5[Math.floor(q*31)%4],{kd:47,ry:(q-.5)*.12});
-      if(q>.12)box(.6,.12,.34,X,Y+.15,z-.8,WHITE,{kd:47,ry:(q-.5)*.6})
+      tilt(X,Y,z,0,0,0,()=>W.bedding(.8,2,-.01,C5[Math.floor(q*31)%4],{h:.13,sheet:'#cfcab8',mess:q>.7?(q-.7)*1.6:0,n:small?6:12,cover:q>.2,pillow:q>.1}))
     }
     for(const a of[-1,1])pole([X+a*.47,y,z-1.08],[X+a*.47,H,z-1.08],.035,.035,GUN,5);
     slab(X-.5,X+.5,y,y+2.9,z-1.1,z+1.1)
@@ -1088,7 +1086,7 @@ function bunks(){ // three high, for everyone who ever wanted a window and did n
 }
 // a silk parachute hung up by its top to dry: soft folds, a wavy hem, cords and an empty harness
 function parachute(x,y,z){
-  const q=hash(x,z),n=small?20:40,F=[[0,.03],[.16,.07],[.45,.2],[.9,.34],[1.35,.43],[1.75,.47],[1.95,.45]],R=e=>F.map(([d,r],j)=>Array.from({length:n},(_,i)=>{
+  const q=hash(x,z),n=small?24:72,F=[[0,.03],[.16,.07],[.45,.2],[.9,.34],[1.35,.43],[1.75,.47],[1.95,.45]],R=e=>F.map(([d,r],j)=>Array.from({length:n},(_,i)=>{
     const a=i/n*TAU,f=j/(F.length-1),w=(r-e)*(1+.24*f*C(a*8+q*6)+.1*f*S(a*3+q*9));
     return[x+S(a)*w,y-d+(j==F.length-1?.07*C(a*8+q*6):0),z+C(a)*w]
   })),c=(X,Y,Z)=>new T.Color(Math.floor((Math.atan2(X-x,Z-z)+PI)/TAU*8)%4==0&&q>.35?'#c9763c':'#e4dfcf');
@@ -1104,7 +1102,9 @@ function ready(){ // aft: the pilots' room on one side of the passage, sewing an
   across(-HZ,y,H+.2);
   ladder(0,-54.15,y,P.hang,1,1.3,.75);
   for(let r=0;r<4;r++)for(let c=0;c<3;c++)tilt(3.2+c*1.35,y,-53.6+r*1.9,0,0,0,()=>{ // leather seats, facing the board
-    pole([0,0,0],[0,.5,0],.07,.07,GUN,6);box(.85,.2,.8,0,.6,0,'#6b4632',{kd:47});box(.85,.95,.2,0,1.2,-.42,'#6b4632',{kd:47,rx:-.18});box(.6,.24,.16,0,1.75,-.55,WHITE,{kd:47,rx:-.18});for(const s of[-1,1])box(.12,.12,.8,s*.46,.92,0,'#5a3a29',{kd:47})
+    pole([0,0,0],[0,.5,0],.07,.07,GUN,6);W.shell([[-.42,.38,.7,.5],[-.1,.41,.68,.5],[.3,.42,.73,.5],[.42,.4,.69,.54]],'#6b4632',47,.4,small?8:16);
+    tilt(0,.62,-.36,-PI/2-.18,0,0,()=>{W.shell([[-.05,.38,.12,-.06],[.3,.41,.14,-.08],[.75,.41,.13,-.07],[1.02,.37,.09,-.04]],'#6b4632',47,.4,small?8:16);W.shell([[.82,.31,.07,-.15],[.94,.33,.09,-.17],[1.06,.31,.06,-.13]],WHITE,47,.4,small?8:16)});
+    for(const s of[-1,1]){W.shell([[-.4,.05,.98,.88],[.3,.07,.99,.87],[.4,.05,.97,.89]],'#5a3a29',47,.5,small?6:10)}
   });
   for(let r=0;r<4;r++)slab(2.8,6.4,y,y+1.4,-54.2+r*1.9,-53.3+r*1.9);
   tilt(4.8,y+2,-40.3,0,PI,0,()=>{box(4,2,.08,0,0,0,'#22302c',{kd:47});box(4.2,.1,.14,0,1.03,0,'#7a6a52',{kd:47});box(4.2,.1,.24,0,-1.03,.06,'#7a6a52',{kd:47});
@@ -1235,6 +1235,13 @@ const onSub=(x,y,z)=>{const v=new T.Vector3(x,y,z).applyMatrix4(subM);return w3(
 api.onSub=onSub;
 api.fromBoat=(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(boatI.clone().invert()).applyMatrix4(worldM); // the flying boat, once she is made
 api.fromSub=(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(subM).applyMatrix4(worldM);
+// the ship, her tower and the submarine as upright columns: the small fish of the reef part round them (js/game/fish.js).
+// Those that live aboard are her own (js/game/carrier.js)
+const HULL=[];
+for(let z=-72;z<=72;z+=9){const q=toWorld(0,8,z);HULL.push({x:q.x,z:q.z,r:Math.abs(z)>60?11:14.5,y:P.y-2,h:25})}
+for(const z of[-5,3,11]){const q=toWorld(-16,24,z);HULL.push({x:q.x,z:q.z,r:6.5,y:P.y,h:44})}
+for(const z of[-18,-9,0,9,18,27]){const q=api.fromSub(0,0,z);HULL.push({x:q.x,z:q.z,r:4,y:P.y-1,h:9})}
+api.columns=()=>HULL;
 // a page out of a school book, held up by the ice cream machine, and the spoon that a child left there. It faces -z
 function spoonNote(k){
   k.add(new T.BoxGeometry(.3,.38,.012),'#f6edcf',.35,k.m(-.08,.2,.09,.3),0);

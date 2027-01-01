@@ -230,7 +230,10 @@ function words(){
     suits()?'This water is too cold for your wetsuit. Don\'t stay long':
     lvl>1.4?'The water is icy here. You need a good wetsuit for this place':'The water is colder here. A wetsuit from the workshop would keep you warm',400,'coldzone')
 }
-const way=()=>fleet.length?`Your sub, your ${podWord()} or a heated room will warm you up`:`Your ${podWord()} or a heated room will warm you up`;
+// a camp you set up close by is the quickest way to warm up
+const camped=()=>CAMP.b&&Math.hypot(CAMP.b.x-D.p.x,CAMP.b.z-D.p.z)<180;
+const way=()=>camped()?'Your camp will warm you up':
+  fleet.length?`Your sub, your ${podWord()} or a heated room will warm you up`:`Your ${podWord()} or a heated room will warm you up`;
 // how fast you swim (NEEDS.slow)
 const pace=()=>!on()||G.dev?1:S.w<=0?TUNE.slow:1;
 function meal(k){

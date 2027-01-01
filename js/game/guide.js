@@ -295,7 +295,8 @@ const STEPS=[
 
   // machines first, people after (Tyler, Dec 28 2026: "lets not do that until the mines are set up"). A mine with power needs nobody
   {id:'store',in:8,want:()=>PIECES.depotS?['depotS','depot']:'depot',done:()=>DEPOT.all().length>0,wait:480,
-    say:()=>make(PIECES.depotS?'depotS':'depot','Build a warehouse'),
+    // it comes up far out at sea, on the Society's boat
+    say:()=>home(140)?make(PIECES.depotS?'depotS':'depot','Build a warehouse'):'Swim home and build a warehouse'+wayHome(),
     tip:()=>hint(PIECES.depotS?'depotS':'depot','More room for materials, and it keeps your seeds')},
   {id:'mine',in:8,want:'mine',done:()=>mines().length>0,wait:480,
     say:()=>make('mine','Place a mine on the iron deposit'+LEAKS.way(FIRSTMINE.x,FIRSTMINE.z)),
@@ -361,7 +362,7 @@ const STEPS=[
     say:()=>docked()?'Build the Tadpole at your sub dock':make('quay','Build a sub dock'),
     tip:()=>docked()?'It carries twice as much as you do':hint('quay','For the Tadpole, a small sub')},
 ];
-const AWAY=['ruins','scooter','signal','relic','home','back','silk','carrier','deep']; // steps that also show far from home
+const AWAY=['ruins','scooter','signal','relic','home','store','mine','back','silk','carrier','deep']; // steps that also show far from home
 const WAS={night:'sleep',beds:'more',cable:'spare',hello:'jobs',knife:'fins',pony:'signal',mine2:'join'}; // steps that are gone, for older saves
 const FIRST={deck:'crate',cut:'crate',tank:'room'}; // saves from before the crate came first and the tank later (no `v`)
 const EARLY=['join','beds','dock','people','jobs']; // came before the warehouse and the mines until version 3
@@ -415,6 +416,8 @@ function talk(dt){
   if(TECH.opened('wreck')&&!pad&&!n&&!TECH.no('pad')&&home(140))once('offer','company');
   if(!co)return;
   G.said.company=(G.said.company||0)+dt;
+  // enough grows already: nothing to say about food
+  if(!n&&/^Add/.test(co[0]))G.said.feed=G.said.feed||1;
   if(!n)once('feed','goalfeed');
   if(G.said.feed&&/^Add/.test(co[0])){
     if(TOWN.beds()<=n)once('beds','goalbeds');
@@ -431,6 +434,7 @@ function enter(s){
     move:'moveit',
     sink:FIRSTTAP()=='fountain1'?'goalfountain':'goalsink',
     ruins:late()?'goalruinslate':'goalruins',
+    store:'goalstore', // goalstore2 is about the second battery (`store2`)
     sleep:LINES.goalsleep?'goalsleep':'goalbed2',
     roomy:LINES.goalroomy?'goalroomy':'goalsecond',
     plots2:LINES.goalplots2?'goalplots2':'goalplots',
