@@ -51,17 +51,16 @@ function enter(deg,r){
   D.p.set(...inside(deg,r,1.62))
 }
 
-// low over the waves, between the solar rafts. The lightning shows how small they are
-SHOTS.LIST.push({no:20,name:'The storm reaches the solar rafts',storm:1,sec:3.5,async set(){
+// between the solar panels on the sea floor. They fold flat as the storm comes in
+SHOTS.LIST.push({no:20,name:'The storm reaches the solar panels',sec:3.5,async set(){
   home(DAY);
-  const S=SURFACE.SEA;
-  this.pose=flight([[-37,S+2.6,10],[-38,S+2.3,7.5],[-39,S+2.1,5]],[[-47,S+1.4,-2],[-47.5,S+1.3,-3]],this.sec,.2);
-  D.p.copy(this.pose(0).p);
-  await settle(6,()=>WEATHER.film(1))
+  const[x,z]=RAFTS[0],y=floor;
+  this.pose=flight([[x-9,y+2.6,z-13],[x-8,y+2.8,z-12],[x-7,y+3.1,z-11]],[[x+1,y+3,z+2],[x+2,y+3,z+2]],this.sec,.2);
+  await settle(6,()=>WEATHER.film(.05))
 },each(t){
-  hold(DAY);
-  WEATHER.film(1);
-  if(t>=1&&!this.b){this.b=1;WEATHER.bolt(1)}
+  hold(mix(DAY,.79,up(.2,1.6,t)));
+  WEATHER.film(mix(.05,1,up(.2,1.6,t)));
+  if(t>=2&&!this.b){this.b=1;WEATHER.bolt(1)}
 }});
 
 // the light goes, the grass and the kelp lie down, and only the lamps of the home are left
