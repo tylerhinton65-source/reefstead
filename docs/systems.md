@@ -530,6 +530,7 @@ One goal at a time for a new game, in the goal line: the supply crate on the boa
 - Outpost 7 and the signal are a purple mark on the heading strip, the small map and the big map (`GUIDE.signal()`). After a while the usual goals show at home, so nobody has to go.
 - Leaks, trouble, hunger and thirst go before it. It works in dev mode too.
 - All steps but those in `AWAY` are only on show within 140 m of home (`near` in `storyGoal`), so they don't follow you round a wreck. They come back when you do.
+- Mending and tying down (`TROUBLE.goal`) show within 300 m of home, so far out they don't hide what you came for. The steps `store` and `mine` show everywhere: they come up on the Society's boat.
 - Tips on what to build next only show near home (`GUIDE.home`), and with nothing to suggest the goal line goes away. Once every landmark is found, `TOWN.dream` fills the empty line: what keeps the city from growing, then the next big building you don't have yet (`BIG` in `town.js`). How to ride a train is said once (`MONO.hinted`).
 - **Handing in comes before that:** whoever goes home early and fetches the last Magpie finds later is told to take them to the boat, whatever step they are at (`bring` in guide.js). Silk, the Tadpole and the tower come after it.
 - **A dark base comes first:** from the farm step on, a base without enough power makes the line say `Bring your power back`, with the kW it needs and makes (`dark` in guide.js). A step that is ticked off keeps the words you could read (`goodT`), not the ones after paying.
