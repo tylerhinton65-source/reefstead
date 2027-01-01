@@ -1100,11 +1100,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       }
     }D.dry=false;return{seen:seen.join(' '),fail:wrong.join('; ')}`);
   await run('theater and pool',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),B=F.base,got={};let y0=-99;for(let i=-16;i<3;i++)for(let k=0;k<12;k++)y0=Math.max(y0,LEVEL.seat(i,k)[0]);y0+=.4;
-    for(const t of['round','long','wide','oval','twist','spire'])for(const use of['cinema','pool']){
+    for(const t of['round','long','wide','oval','twist','spire'])for(const use of['cinema','pool','bath']){
       F.load({v:1,story:1,time:.42,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,kit:1,ox:1,pw:{v:1},res:{iron:999,sand:999,copper:999},base:{m:[],f:[],it:[],food:60}});F.podOut();
       const m={t,i:-9,k:2,l:0,y0,r:0,w:{}};B.m.push(m);refreshBase();SKY.fill(m,use);const n=B.it.map(q=>q.t);got[t+' '+use]=n.length;
-      want(use=='pool'?['wide','oval'].includes(t)?n.includes('upool')&&n.includes('guard'):n.includes('pool')&&n.includes('guard')||n.includes('hottub'):n.some(q=>ITEMS[q].screen||q=='cscreen')&&n.includes('cseats'),t+' '+use+' has no '+(use=='pool'?'water':'film'));
-      if(!['twist','spire'].includes(t))want(n.some(q=>/^(snack|wet)/.test(q)),t+' '+use+' has nowhere to buy anything');
+      if(use=='bath')want(['shower','wc','basin'].every(q=>n.includes(q))&&m.glass=='frost',t+' bathrooms: '+n);else want(use=='pool'?['wide','oval'].includes(t)?n.includes('upool')&&n.includes('guard'):n.includes('pool')&&n.includes('guard')||n.includes('hottub'):n.some(q=>ITEMS[q].screen||q=='cscreen')&&n.includes('cseats'),t+' '+use+' has no '+(use=='pool'?'water':'film'));
+      if(use!='bath'&&!['twist','spire'].includes(t))want(n.some(q=>/^(snack|wet)/.test(q)),t+' '+use+' has nowhere to buy anything');
       for(const q of B.it.filter(q=>ITEMS[q.t].uses)){const c=Math.cos(q.r),s=Math.sin(q.r),L=ITEMS[q.t].uses.filter(u=>F.COLONY.standBy(q.x+u[0]*c+u[2]*s,q.z-u[0]*s+u[2]*c,q.y,.05,q.r+u[3]));want(ITEMS[q.t].built?L.length==ITEMS[q.t].uses.length:L.length,t+' '+use+' '+q.t+': only '+L.length+' places can be reached')}
     }
     // nothing in a curved shop may come out through its back wall
