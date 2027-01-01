@@ -154,7 +154,7 @@ const OASES={}; // tools shared with sands.js
   OASES.nearest=nearest;
   OASES.samples=n=>nearest(BLOCK,spotOf,o=>o.name,n);
 
-  const tone=new T.Color,SMALL={s_dollar:1,s_conch:1,s_urchin:1,s_eel:1,anem:1,clam:1,sea5:1,s_pad:1,star:1,glowg:1,frill:1,tubes:1};
+  const tone=new T.Color,SMALL={s_dollar:1,s_conch:1,s_urchin:1,anem:1,clam:1,sea5:1,s_pad:1,star:1,glowg:1,frill:1,tubes:1};
   // puts what is listed in G (kind: [{x,y,z,s,r,c,b,rx,rz}]) in the square c, with detailed models near you. No colour: that of the rock there
   const plant=(c,G,rn)=>{
     WILDS.settle(c,G);
