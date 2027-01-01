@@ -369,6 +369,7 @@ function step(dt){
   moveRovers(dt);
   movePeople(dt,t);
   if(G.story&&!FILM.on)survive(dt);
+  TECH.tick(dt);
   if(!FILM.on)GUIDE.step(dt);
   FIRSTROCKS.step(dt);
   if(G.story&&!menuUp)GEAR.step(dt);

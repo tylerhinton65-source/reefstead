@@ -104,14 +104,20 @@ const at=l=>PLACES.sites.find(b=>b.t==l);
 // Atlantis is not there before the Listening Ring reveals it (veil.js): until then everything leads to the ring
 const hid=l=>l=='atlantis'&&ATLANTIS.hid;
 const near=()=>Object.keys(PACKS).find(l=>!all(l)&&!hid(l)&&(!PACKS[l].in||PACKS[l].in())&&Math.hypot(at(l).x-D.p.x,at(l).z-D.p.z)<PACKS[l].near);
+/* After every find you look for yourself first: no room named and nothing on the heading strip for so many seconds
+   (Tyler, Dec 31 2026: "Lets not give clues on the location until its been 1 minute" or 90 seconds, "Your call") */
+const HUSH=90;
+let rest=0;
+const hush=()=>rest>0;
+const tick=dt=>{if(!menuUp)rest=Math.max(0,rest-dt)};
 const roomOf=q=>q.d.room||PARTS.RELIC[q.where].room;
 function seek(l=near()||'galleon'){
   const n=count(l),L=finds(l),q=L.filter(q=>!q.got),w=PARTS[l].more,from=PACKS[l].on||PACKS[l].l;
   if(!q.length)return[`All ${L.length} ${w} found`,1];
   // the last few: the room that is nearest to you
   const d=q=>Math.hypot(q.x-D.p.x,q.y-D.p.y,q.z-D.p.z),next=q.sort((a,b)=>d(a)-d(b))[0];
-  const hint=n>=fewOf(l)?'Try '+roomOf(next):n?'Almost every room has one':'Look around for ancient technology';
-  return[`Collect ${w} from ${from}: ${n} of ${L.length}. ${hint}`,n/L.length]
+  const hint=n?n>=fewOf(l)&&!hush()?'. Try '+roomOf(next):'':'. Look around for ancient technology';
+  return[`Collect ${w} from ${from}: ${n} of ${L.length}${hint}`,n/L.length]
 }
 // the goal line while you are at the landmark
 const goal=()=>{
@@ -154,11 +160,12 @@ const next=()=>{
 // the last few are on the heading strip as well
 const marks=p=>{
   const l=tree()&&near();
-  return!l||count(l)<fewOf(l)?[]:finds(l).filter(q=>!q.got).map(q=>[q.x,q.z,'#7dfbe8',toFeet(Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)),0])
+  return!l||hush()||count(l)<fewOf(l)?[]:finds(l).filter(q=>!q.got).map(q=>[q.x,q.z,'#7dfbe8',toFeet(Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)),0])
 };
 // one of them is taken: LOOT calls this. The voice only speaks when js/lines.js has these lines
 function taken(q,name){
   const l=q.where,n=count(l),N=finds(l).length;
+  rest=HUSH;
   // the relic has a line of its own, so the first of the others explains what all of this is for
   const first=q.d.t!='relic'&&finds(l).filter(p=>p.got&&p.d.t!='relic').length==1&&n<N;
   let end='';
@@ -183,6 +190,6 @@ function give(){
 const done=()=>tree()&&MAIN.every(opened);
 // every piece and sub a pack opens, each once: the same room as a dome or a square is one thing
 const brings=l=>[...new Set([...['turbine','pylon'].filter(id=>packOf(id)==l),...PACKS[l].opens.filter(id=>!(/[RC]$/.test(id)&&PACKS[l].opens.includes(id.slice(0,-1))))])];
-return{PACKS,HANDIN,LATER,no,packOf,low,floors,tree,give,done,brings,count,all,finds,many,sign:()=>ready()?'Lost Cities Society':target()?signOf(target()):'',ready,dress,
+return{HUSH,tick,PACKS,HANDIN,LATER,no,packOf,low,floors,tree,give,done,brings,count,all,finds,many,sign:()=>ready()?'Lost Cities Society':target()?signOf(target()):'',ready,dress,
   target,signal,next,seek,goal,marks,taken,list,opened}
 })();

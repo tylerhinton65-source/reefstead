@@ -285,7 +285,7 @@ const STEPS=[
   // all of them in one go (Tyler, Dec 28 2026). Going home early is fine too: that opens the colony, and `back` asks for the rest later
   {id:'relic',in:7,done:()=>TECH.all('galleon')||old()&&MAGPIE.got()||!old()&&GEAR.open&&!G.dev,k:()=>TECH.seek()[1],
     say:()=>far(ship())>CLOSE*1.6?'Collect artifacts from the Magpie'+LEAKS.way(ship().x,ship().z):seek()[0],
-    tip:()=>MAGPIE.follow()?'Follow the humming':shown>600&&found()&&shown%40>20?'Or go home, and come back for the rest':found()?seek()[1]:shown>45?'Try the captain\'s cabin, at the back':'Swim in through the hole in her side'},
+    tip:()=>MAGPIE.follow()?'Follow the humming':shown>600&&found()&&shown%40>20?'Or go home, and come back for the rest':found()?seek()[1]:shown>TECH.HUSH?'Try the captain\'s cabin, at the back':'Swim in through the hole in her side'},
   {id:'home',in:7,done:()=>GEAR.open&&!MAGPIE.carrying(),
     say:()=>MAGPIE.goal()&&MAGPIE.carrying()?MAGPIE.goal()[0]+wayHand():'Take your artifacts home'+wayHome(),
     tip:()=>TECH.ready()?'Talk to Ada, on the green boat near yours':''},
@@ -413,6 +413,8 @@ function enter(s){
   if(s.id=='dock')VOICE.say('goalopen'); // the one about the dock waits its turn
   // the one about ripe plants waits until something is. These two are about the people who live here, and nobody does yet
   // with the survival rules the word about the night came early (`night`), so not again at `spare`
+  // all ten in one go: PAM has just said to take them to the boat, so not twice (Tyler, Dec 31 2026)
+  if(s.id=='home'&&TECH.tree()&&TECH.all('galleon'))return;
   if(s.id!='pick'&&!(G.craft&&s.id=='spare')&&(COLONY.L.length||!['bath','eat'].includes(s.id)))VOICE.say(other[s.id]||(G.craft&&LINES[`goal${s.id}2`]?`goal${s.id}2`:'goal'+s.id));
   if(!s.want||!D.menu)return;
   drawTray()

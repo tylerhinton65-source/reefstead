@@ -35,7 +35,7 @@ function list(){
   const site=(x,z)=>PLACES.sites.find(b=>Math.hypot(b.x-x,b.z-z)<20);
   if(next){
     const b=site(next.x,next.z),ship=[SHIP.b,VISIT.b].some(o=>o&&Math.hypot(o.x-next.x,o.z-next.z)<20);
-    add('goal','goal',next.n,next.x,ship?62:H(next.x,next.z)+(b?Math.min(TYPES[b.t].h||8,16):5),next.z,b?26:14)
+    add('goal','goal',next.n,next.x,ship?62:H(next.x,next.z)+(b?Math.min(TYPES[b.t].h||8,16):5),next.z,b?Math.max(26,Math.min(60,TYPES[b.t].r+4)):14) // inside a wreck its own marker only looks like a clue
   }
   for(const w of WAYPOINTS.L)add('way:'+w.i,'way',w.n,w.x,H(w.x,w.z)+5,w.z,14);
   if(!G.story)return L;
