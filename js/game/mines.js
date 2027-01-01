@@ -32,7 +32,7 @@ const TUNE={
   lv:[1,2,3], // and how much faster after no, one and two upgrades
   up:[[30,23,12],[90,68,40]], // what each upgrade costs, in iron, sand and copper
   hold:30,    // how much ore waits at a mine without a drone before it rests
-  high:[0,8.9,9.8] // how tall it is then, for whoever swims or flies over
+  high:[0,9.3,10.4] // how tall it is then, for whoever swims or flies over
 };
 const list=()=>city.b.filter(b=>b.t=='mine');
 const KINDS=[...RK,'glass'],kind=b=>KINDS[clamp((b.p||1)-1,0,3)],named=b=>RN[kind(b)].toLowerCase();
@@ -160,9 +160,18 @@ function dress(b){
     q.pile2=new T.Mesh(pileG[k],mRock);
     q.pile2.position.set(-MINEKIT.BIN[0],MINEKIT.BIN[1]+.08,0)
   }
+  for(const m of[q.pile,q.pile2])if(m)m.scale.x=m.scale.z=.9; // clear of the glass
   for(const m of[q.ore,q.pile,q.pile2])if(m){m.receiveShadow=true;m.userData.b=b;b.g.add(m)}
   q.more=[];
   for(let n=0;n<(b.lv||0);n++)q.more.push(...addOn(n).children);
+  // the second hoist has buckets of its own
+  q.belts=[q.an[1][0]];
+  if(b.lv){
+    const m=build(BK.mine.d[1].B);
+    m.rotation.y=PI;
+    q.belts.push(m);
+    q.more.push(m)
+  }
   for(const m of q.more){m.userData.b=b;b.g.add(m)}
   b.shape=b.lv?'mine'+b.lv:'';
   b.high=TUNE.high[b.lv||0];
@@ -191,6 +200,9 @@ function step(dt){
     const d=b.g.userData.an[0][0],p=b.g.userData.pile;
     d.rotation.y=b.turn;
     d.position.y=Math.sin(b.turn*.5)*.05*Math.min(1,b.spin);
+    // and the buckets climb with it, from one place to the next
+    const way=b.turn/(PI*2)*3%1*MINEKIT.GAP;
+    b.g.userData.belts.forEach((m,i)=>m.position.set((i?-1:1)*(1.4+way*MINEKIT.BELT[0]),1.35+way*MINEKIT.BELT[1],0));
     // the heap in the bin settles after each piece
     p.scale.y=b.p==4?.25+.6*(b.bin||0)/GLASS.CAP:served(b)?.85+.2*(b.part||0):.4+.65*(b.bin||0)/TUNE.hold;
     if(b.g.userData.pile2)b.g.userData.pile2.scale.y=1.05-.2*(b.part||0);
