@@ -12,10 +12,11 @@
 #paper i{grid-column:1/-1;height:3px;margin-top:8px;border-radius:2px;background:#a8803a33;overflow:hidden}
 #paper u{display:block;height:100%;background:#a8803a;transform-origin:left}
 body:is(.menu,.packing,.building,.office) #paper,body:has(#jr:not([hidden])) #paper{display:none}
+/* in a small window there is no room for both: the goal waits */
+@media(max-width:1199px),(max-height:699px){body:has(#paper.on) #goal{visibility:hidden}}
 @media(max-width:899px),(max-height:599px){
   #paper{right:0;left:0;margin:auto;top:auto;bottom:calc(var(--dock,120px) + 8px);width:min(440px,calc(100vw - 28px));padding:12px 15px 11px}
   #paper span{font-size:16.500px;line-height:1.36;margin-top:7px}#paper em{margin-top:7px}
-  body:has(#paper.on) #goal{visibility:hidden}
   body:has(#ltoast.on) #paper{bottom:calc(var(--dock,120px) + var(--note,90px) + 16px)}
 }
 /* new ones in the journal */
