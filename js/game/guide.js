@@ -49,8 +49,8 @@ const dim=()=>POWER.grids.some(g=>g.rooms&&POWER.nightLack(g)>0);
 const placed=t=>has(t)||city.b.some(b=>b.t==t);
 // the outdoor filter and the taps inside (js/game/water.js)
 const tide=()=>lit()&&placed('tidefilter')&&(WATER.runs?WATER.runs():true);
-const tap=()=>base.it.find(q=>ITEMS[q.t].tap);
-const pours=q=>ITEMS[q.t].tap&&WATER.ready(q)>0;
+const tap=()=>base.it.find(q=>ITEMS[q.t].tap||ITEMS[q.t].drink);
+const pours=q=>(ITEMS[q.t].tap||ITEMS[q.t].drink)&&WATER.ready(q)>0;
 // not enough made in a whole day for what the base uses in one. A raft gives about half of its best over a day and a night
 // how much of each kind you cut loose so far, up to CUT
 const dug=k=>Math.min(CUT,cut[k]||0);
@@ -114,7 +114,7 @@ const joined=()=>base.m.some(m=>HALL(m.t));
 const PLOTS=2;
 const FIRSTTAP=()=>COST.fountain1&&!GEAR.no('fountain1')?'fountain1':'ksink';
 const FRIDGES=['ckfrid','kfrid'];
-const fridge=()=>base.it.find(q=>FRIDGES.includes(q.t));
+const fridge=()=>base.it.find(q=>FRIDGES.includes(q.t)||ITEMS[q.t].fridge);
 const batteries=()=>base.it.reduce((n,q)=>n+(q.t=='batbig'?2:q.t=='battery'?1:0),0);
 // too late in the day to go out to the ruins for the first time. Someone who is there already may stay
 const late=()=>!!G.craft&&!G.dev&&(CLOCK.hour(city.time)>=LATEST||CLOCK.hour(city.time)<5.5)&&!ruins().seen&&far(ruins())>25;
@@ -198,7 +198,7 @@ const STEPS=[
     tip:()=>!lit()?`Add ${aGen()} or a battery close by`:placed('tidefilter')?'Move it closer, or make more power':hint('tidefilter','On the sand, close to your base')},
   // a drinking fountain: the sink is for the kitchen, later (Tyler, Dec 31 2026: two sinks look funny)
   {id:'sink',in:3,cr:1,piece:'tidefilter',want:FIRSTTAP,done:()=>COLONY.here||base.it.some(pours),wait:900,
-    say:()=>tap()?`Bring water to your ${nameOf(tap().t)}`:make(FIRSTTAP(),FIRSTTAP()=='ksink'?'Put a sink inside':'Put a drinking fountain inside'),
+    say:()=>tap()?`Bring water to your ${nameOf(tap().t)}`:make(FIRSTTAP(),FIRSTTAP()=='ksink'?'Put a sink inside':'Put a water fountain inside'),
     tip:()=>tap()?WATER.why&&WATER.why(tap())||'It needs your water filter outside, with power':hint(FIRSTTAP(),'Your water comes in here')},
   // the first night only comes once this is done (`noon`)
   {id:'sleep',in:3,cr:1,want:['bunk','twin'],done:()=>COLONY.here||base.it.some(q=>ITEMS[q.t].act=='Sleep'),wait:900,
