@@ -83,7 +83,7 @@ function word(){
 }
 // what a base lacks before the first people ask. '' when nothing
 function lack(){
-  if(base.food<TUNE.food&&!larder())return`Put food by for your first people: ${Math.floor(base.food)} of ${TUNE.food} in store`;
+  if(base.food<TUNE.food&&!larder())return`Store food for your first colonists: ${Math.floor(base.food)} of ${TUNE.food}`;
   if(!larder())return'Enough food for guests. Word is getting around, give it a minute';
   if(free()<1)return'People need somewhere to sleep. Build a dorm, or put a bed in a room';
   return''
