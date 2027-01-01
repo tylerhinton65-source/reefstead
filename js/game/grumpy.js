@@ -83,7 +83,11 @@ function swim(q,dt,t){
   q.time=(q.time||0)+dt;
   q.full=(q.full||0)-dt;
   // you came right up to it: it swings round and snaps
-  if(q.mood!='snap'&&q.mood!='rush'&&q.full<=0&&d<TOUCH&&diver()){
+  const on=d<TOUCH&&diver()&&q.full<=0;
+  q.close=on?(q.close||0)+dt:0;
+  // swimming at it, or staying there. One that only passes you doesn't
+  if(on&&!/snap|turn|rush/.test(q.mood)&&(q.close>1.2||D.v.dot(to.copy(p).sub(c).normalize())>.8)){
+    q.was=q.mood;
     q.mood='snap';
     q.time=0;
     growl(q,1.2);
@@ -145,7 +149,7 @@ function swim(q,dt,t){
     agile=4;
     gap=1;
     const nose=to.set(p.x+S(q.yaw)*q.l*q.s,p.y,p.z+C(q.yaw)*q.l*q.s).distanceTo(D.p);
-    if(!diver()||d>TOUCH+2)off(q);
+    if(!diver()||d>TOUCH+2)q.mood=q.was=='watch'?'watch':'off';
     else if(nose<1.3||q.time>.7&&d<TOUCH+.6){
       q.near=true;
       bump(q)
