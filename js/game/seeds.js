@@ -1,15 +1,18 @@
-/* ---------- Seeds: the pouch you carry, and putting them in the soil by hand ----------
-   Tyler, Dec 29 2026: "you place the plots and put the seeds in". The pouch is in the supply crate on the boat. It lies in the inventory,
-   never on the quick bar or in your hand (Tyler, Dec 30 2026), and takes no place in the backpack. A plot takes its seeds from it by itself.
+/* ---------- Seeds: what the base has of them, and putting them in the soil by hand ----------
+   Tyler, Dec 29 2026: "you place the plots and put the seeds in". You never carry them: the base holds every seed (Tyler, Dec 31 2026: "i
+   kinda think the base should just hold the seeds instead of having a seed pouch so we dont have to worry about it and colonists can auto
+   farm"), from the supply crate on, and any plot takes from there. You see them on the seed shelves of a warehouse (`rackfood`), and in
+   the inventory next to the other stores.
    - Aim at a plot: a ring shows which place it is about. E, a click, or Plant on a phone puts in one seed or picks
      one plant. Hold it and look along the soil, and it goes on by itself, one after the other (`hold`).
    - Which seeds: a window (planter.js) opens at every plot you start on. What you chose counts for that plot until it is full (`job`).
      R opens the window again, also to change what grows there already.
    - More kinds lie at the landmarks (WHERE), only with the survival rules (Tyler, Dec 30 2026: "i can collect seeds at the various landmarks").
      They are finds like the coins: js/loot.js keeps them, js/parts.js says where they are.
-   - Every plant you pick gives BACK seeds, so there are always more. If you have none of a kind left, and none growing, a few turn up (`few`):
-     nobody can get stuck.
-   Dev mode and the sandbox have as many as they like. Saved as `sd`; a game without it gets a full pouch. */
+   - Every plant you or a colonist picks gives BACK seeds, so there are always more. If there are none of a kind left, and none growing, a
+     few turn up (`few`): nobody can get stuck.
+   - Colonists plant with `hand`. Who may, and when: free and holes in farming.js.
+   Dev mode and the sandbox have as many as they like. Saved as `sd`; a game without it gets the first ones. */
 const SEEDS=(()=>{
 const ALL=FARMING.ALL,START={corn:10,wheat:10,tomato:10,orange:2,apple:2},BACK={orange:1,apple:1,lemon:1,gold:1},TWO=2,MOST=60,FEW=5;
 const WHERE={corn:'Outpost 7',lemon:'the Greedy Magpie',carrot:'the Cold Comfort',berry:'Atlantis',lettuce:'Farewell Harbor',gold:'the Hanging Gardens'};
@@ -37,7 +40,7 @@ function start(){
   on=true;
   for(const c of kinds())add(c,START[c])
 }
-// the last one of a kind is gone and nothing of it grows: some were at the bottom of the pouch
+// the last one of a kind is gone and nothing of it grows: some turned up in a corner
 function few(){
   for(const c of kinds())if(!left(c)&&!growing(c))add(c,isTree(c)?1:FEW)
 }
@@ -46,7 +49,7 @@ function few(){
 const p0=new T.Vector3;
 // how far the line you look along passes from the plant at place i
 function miss(q,i){
-  const d=ITEMS[q.t],[x,z]=d.grow[i],c=Math.cos(q.r),s=Math.sin(q.r),up=q.s[i]?.12+.13*q.st*(d.tree?3:1):0;
+  const d=ITEMS[q.t],[x,z]=d.grow[i],c=Math.cos(q.r),s=Math.sin(q.r),up=q.s[i]?.12+.13*q.st*(FARMING.woody(q)?3:1):0;
   let best=9;
   for(const h of up?[0,up*.5,up]:[0]){
     p0.set(q.x+x*c+z*s,q.y+d.gy+h,q.z-x*s+z*c).sub(cam.position);
@@ -98,6 +101,7 @@ function one(q,a){
       add(c,n);
       tell(c,got[c],n)
     }
+    FARMING.yours(q);
     GUIDE.note('picked')
   }else{
     const c=chosen(q);
@@ -105,6 +109,7 @@ function one(q,a){
     if(!free())bag[c]--;
     tell(c,-1,0);
     fall(q,a.i,c);
+    FARMING.yours(q);
     if(!FARMING.bare(q))job=null; // the next plot asks again
     few();
     GUIDE.note('planted')
@@ -142,20 +147,31 @@ function sow(q){
   next=WAIT;
   one(q,a)
 }
-// takes everything out: what is ripe goes in your backpack, the rest goes back in the pouch as seeds
+// takes everything out: what is ripe goes in your backpack, the rest goes back to the base as seeds
 function clear(q){
   q.s.forEach((s,i)=>{if(FARMING.ripe(s))one(q,{w:'pick',i})});
   flush();
   FARMING.empty(q);
+  FARMING.yours(q);
   job=null
 }
+// a colonist fills the bare places of a plot, as far as the seeds go
+function hand(q){
+  for(let n=FARMING.bare(q);n>0;n--){
+    const c=FARMING.choose(q);
+    if(!c||!FARMING.plant(q,c,q.s.findIndex(s=>!s)))break;
+    if(!free())bag[c]--
+  }
+  few()
+}
+const total=()=>ALL.reduce((n,c)=>n+(bag[c]||0),0);
 // something from a landmark
 function took(q){
   const c=q.d.id,n=isTree(c)?2:GIFT,L=finds();
   add(c,n);
   for(const k in ALSO)add(k,ALSO[k]);
   const left=L.filter(o=>!o.got).length;
-  LOOT.toast(`${CROPS[c].n[0]+(CROPS[c].one||c).slice(1)} seeds`,`${STORY[c]} You can plant them at home now. ${left?`${left} more kind${left>1?'s':''} of seeds to find, one at each landmark.`:'That is every kind there is!'}`)
+  LOOT.toast(`${CROPS[c].n[0]+(CROPS[c].one||c).slice(1)} seeds`,`${STORY[c]} They are in your base now. ${isTree(c)?'Plant them in a planter pot or a fruit tree tub':'Plant them in any plot'}. ${left?`${left} more kind${left>1?'s':''} of seeds to find, one at each landmark.`:'That is every kind there is!'}`)
 }
 // several in a row make one line on the screen
 function tell(c,n,s){
@@ -176,7 +192,7 @@ function flush(){
   save()
 }
 
-/* ---- what you see: a ring round the place, seeds that fall in, and the pouch in your hand ---- */
+/* ---- what you see: a ring round the place, seeds that fall in, ---- */
 const mesh=(f,...a)=>{
   const k=new Kit;
   k.indoor=true;
@@ -201,18 +217,18 @@ function fall(q,i,c){
   drop=1
 }
 // the pouch in your hand is only for the film camera now (survivalshots.js)
-const hand={};
+const grip={};
 let tip=0;
 function pouch(){
   const c=job&&job.c||'wheat',out=TOOLBAR.held=='seeds'&&!TOOLBAR.out()&&D.on;
-  for(const k in hand)hand[k].visible=out&&k==c;
+  for(const k in grip)grip[k].visible=out&&k==c;
   if(!out)return;
-  if(!hand[c]){
-    hand[c]=mesh(PLOTS.pouch,c);
-    hand[c].frustumCulled=false;
-    HANDS.grip.add(hand[c])
+  if(!grip[c]){
+    grip[c]=mesh(PLOTS.pouch,c);
+    grip[c].frustumCulled=false;
+    HANDS.grip.add(grip[c])
   }
-  const g=hand[c];
+  const g=grip[c];
   g.visible=true;
   g.scale.setScalar(.95);
   g.position.set(.072,-.24,-.045); // the hand has it by the rim, and the bag hangs beside it
@@ -233,9 +249,9 @@ function step(dt){
   const mark=at&&at.w&&(D.dry||q.out);
   ring.visible=!!mark;
   if(mark){
-    const d=ITEMS[q.t],[x,z]=d.grow[at.i],c=Math.cos(q.r),s=Math.sin(q.r),b=1+.06*Math.sin(U.uT.value*5);
+    const d=ITEMS[q.t],[x,z]=d.grow[at.i],c=Math.cos(q.r),s=Math.sin(q.r),wide=d.tree?1.7:1,b=1+.06*Math.sin(U.uT.value*5);
     ring.position.set(q.x+x*c+z*s,q.y+d.gy+.03,q.z-x*s+z*c);
-    ring.scale.set(b*(d.tree?1.7:1),1,b*(d.tree?1.7:1))
+    ring.scale.set(b*wide,1,b*wide)
   }
   if(drop>0){
     drop-=dt*4.5;
@@ -246,7 +262,7 @@ function step(dt){
   pouch()
 }
 
-/* ---- the mouse with the pouch in hand, and a long press on a phone ---- */
+/* ---- the mouse at a plot, and a long press on a phone ---- */
 // true: this press was for the plot, so nothing else should hear it
 function press(){
   const q=D.look&&D.look.it;
@@ -282,7 +298,7 @@ function load(s){
     for(const c of ALL)bag[c]=clamp(Math.floor(+o[c]||0),0,MOST)
   }else if(s.story&&(s.kit||base.m.length))start()
 }
-return{get KINDS(){return kinds()},START,WHERE,left,add,knows,finds,took,clear,sow,more,chosen,start,few,aim,verb,word,act,press,release,step,dump,load,ring,
+return{get KINDS(){return kinds()},START,WHERE,left,add,knows,finds,took,clear,sow,hand,total,more,chosen,start,few,aim,verb,word,act,press,release,step,dump,load,ring,
   // q: the plot it is for. Without it, for any plot
   choose(c,q){job={q:q||null,c}},get on(){return on},get bag(){return bag},get at(){return at}}
 })();

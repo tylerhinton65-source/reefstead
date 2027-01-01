@@ -85,8 +85,8 @@ function gather(){
 function today(id,q){
   if(q.at)return q.at;
   if(id.startsWith('x:mine'))return today('mine',{});
-  if((id=='turbine'||id=='pylon')&&CRAFT.mode=='on')return'galleon'; // with the survival rules the sun comes first (tech.js, packOf)
-  const P=TECH.PACKS,l=Object.keys(P).find(l=>P[l].opens.includes(id));
+  const own=TECH.CRAFTED[id]&&CRAFT.mode!='on'; // what only waits with the survival rules (tech.js)
+  const l=Object.keys(TECH.PACKS).find(l=>(own?TECH.PACKS[l].opens:TECH.given(l)).includes(id));
   if(TECH.LATER.includes(id))return SHELF;
   if(l)return l;
   if(VENUES.TABS.fun.indexOf(id)>0&&!CANTEEN.includes(id))return'wreck';
