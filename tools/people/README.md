@@ -23,3 +23,5 @@ Then `node pack.js jerry=Business_Male_07_facial.fbx` writes `n/jerry.js` and `n
 `pack.js` keeps the shape, 80 bones and eight changes of the face out of about 170: smile, sad, brows up, brows down, blink, and three open mouths. `moves.js` keeps about ten seconds of each movement, made to loop, for men (`m`) and women (`f`).
 
 **Statues.** `node statues/make.js` stands Jerry and a diver in their poses inside the game and writes `people/statues.js` (it needs playwright). The poses are in `statues/pose.js`.
+
+**Ada** (`ada`, on the boat of the Lost Cities Society) is `node pack.js ada=Female_Adult_04_facial.fbx`, with their own clothes, like Jerry and Nora.

@@ -32,7 +32,7 @@ const ONCE={chilly:1,dusk:1,whale:1,iron:1,mine:1,sub:1,station:1,train:1,dock:1
 const BREATH=()=>GUIDE.early?.35:1.5; // seconds of quiet between two lines. On the boat, before the first dive, one follows the other quickly (Tyler, Dec 31 2026)
 const AFTER=30; // and how long jokes stay away after a step of the tutorial
 const LESSON=/^(goal|signal|moveit)/;
-const PATIENT=/^(windows$|minesalso$|alive$|relic$|parts|packopen|heatoff$|chillybase$)/; // these wait as long as it takes, one after the other
+const PATIENT=/^(windows$|minesalso$|alive$|relic$|parts|heatoff$|chillybase$)/; // these wait as long as it takes, one after the other
 const NAMES={on:'on',text:'words only',off:'off'},KEY='reefstead-voice';
 let mode='on',now=0,free=0,lastTalk=-99,lastJoke=-REST,queue=null,lesson=null,lastLesson=-99,greet=null,bags={},told={},was=null,game=null,rank=0,speaking=null,later=[],cur='';
 try{const v=localStorage.getItem(KEY);if(NAMES[v])mode=v}catch(e){}
@@ -70,27 +70,27 @@ function clip(text){
   return'voice/'+h.toString(16).padStart(8,'0')+'.mp3'
 }
 let player=null,held=false; // held: the game is paused, and she waits with it
-function talk(text){
+function talk(text,other){ // other: somebody else speaks, so no chime of the base computer first
   if(mode!='on'||!SOUND.on)return;
   still();
   const u=speaking={text}; // whoever speaks now. Anything that finishes later than the next line is ignored
   const a=player=player||new Audio;
   let failed=false;
-  const other=()=>{if(speaking==u&&!failed){failed=true;builtin(u)}};
+  const plain=()=>{if(speaking==u&&!failed){failed=true;builtin(u)}};
   a.onended=()=>done(u);
-  a.onerror=other;
+  a.onerror=plain;
   a.volume=1;
   // the next line waits until this one is really over, however slowly she says it
   a.onloadedmetadata=()=>{if(speaking==u&&a.duration<60)free=Math.max(free,now+.42+a.duration+BREATH())};
   a.src=clip(text);
   SOUND.duck(true);
-  SOUND.play('comm');
+  if(!other)SOUND.play('comm');
   u.go=()=>{
     if(speaking!=u||held||failed)return;
     const p=a.play();
-    if(p)p.catch(()=>{if(!held)other()}) // a pause right at the start is no reason for the other voice
+    if(p)p.catch(()=>{if(!held)plain()}) // a pause right at the start is no reason for the other voice
   };
-  setTimeout(()=>{u.on=true;u.go()},420) // after the chime
+  setTimeout(()=>{u.on=true;u.go()},other?60:420) // after the chime
 }
 // a pause stops her in the middle of a word, and she goes on from there (Tyler, Dec 30 2026: "it stopped the good morning im pam message")
 function hold(h){
@@ -172,6 +172,18 @@ function say(n){
   el.hidden=false;
   talk(t);
   return true
+}
+
+// somebody else has the word (Ada, js/game/society.js): in the same box, and PAM waits until they are done
+function aloud(name,text){
+  lost();
+  still();
+  rank=9;
+  free=now+1.6+text.length*.068;
+  el.firstChild.textContent=name;
+  el.lastChild.textContent=text;
+  el.hidden=false;
+  talk(text,true)
 }
 
 // a greeting, unless you only just had one
@@ -293,5 +305,5 @@ const hide=SOUND.hide;
 SOUND.hide=h=>{hide(h);hold(h)};
 const toggle=SOUND.toggle;
 SOUND.toggle=v=>{const on=toggle(v);if(!on)hush();return on};
-return{clip,say,quiet:()=>now>=free&&!lesson&&!queue&&!later.length&&!greet,step,dug,hush,reset,choose,WHEN,get mode(){return mode},get text(){return el.hidden?'':el.lastChild.textContent}}
+return{clip,say,aloud,get at(){return player?player.currentTime:0},get talking(){return now<free-BREATH()},get over(){return now>=free-1.1},quiet:()=>now>=free&&!lesson&&!queue&&!later.length&&!greet,step,dug,hush,reset,choose,WHEN,get mode(){return mode},get text(){return el.hidden?'':el.lastChild.textContent}}
 })();

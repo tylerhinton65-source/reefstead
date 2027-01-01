@@ -85,7 +85,7 @@ function place(q){
   for(let j=0;j<8;j++){
     const a=R()*2*PI,d=7+R()*8;
     q.goal.set(c.x+Math.sin(a)*d,62,c.z+Math.cos(a)*d);
-    if(H(q.goal.x,q.goal.z)<56&&!resting.some(o=>o!=q&&!o.buoy&&o.goal.distanceTo(q.goal)<2)&&!solidAt(q.goal.x,62.3,q.goal.z)&&(!SHIP.b||SHIP.b.g.position.distanceTo(q.goal)>13))return true
+    if(H(q.goal.x,q.goal.z)<56&&!resting.some(o=>o!=q&&!o.buoy&&o.goal.distanceTo(q.goal)<2)&&!solidAt(q.goal.x,62.3,q.goal.z)&&(!SHIP.b||SHIP.b.g.position.distanceTo(q.goal)>13)&&(!VISIT.b||VISIT.b.g.position.distanceTo(q.goal)>16))return true
   }
   return false
 }

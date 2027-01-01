@@ -47,7 +47,7 @@ const SAVES=(()=>{
   }
 
   const journal=()=>{const j=$('jr');return!!j&&!j.hidden};
-  const shut=()=>{INV.toggle(false,true);if(WILDS.open)WILDS.toggle(false);if(journal())LOOT.toggle(false);if(CREW.open)CREW.toggle(false);TECH.toggle(false)};
+  const shut=()=>{INV.toggle(false,true);if(WILDS.open)WILDS.toggle(false);if(journal())LOOT.toggle(false);if(CREW.open)CREW.toggle(false)};
   // Put a game on screen. If it will not open, its save is left alone and play goes on in a new one.
   function show(s,k,n){
     busy=true;
@@ -370,7 +370,7 @@ const SAVES=(()=>{
     ours=had=false;
     if(!asked&&D.on&&!ride&&!FILM.on&&!SHOTS.on){relock=true;pause()}
   });
-  const busyScreen=()=>ride||hold||bp||sel||mode||D.card||D.on&&D.menu||WILDS.open||journal()||CREW.open||TECH.open||FOOD.open||AID.open||PLANTER.on||$('top').style.visibility=='hidden';
+  const busyScreen=()=>ride||hold||bp||sel||mode||D.card||D.on&&D.menu||WILDS.open||journal()||CREW.open||FOOD.open||AID.open||PLANTER.on||$('top').style.visibility=='hidden';
   // a ride goes on where you paused it, so Escape never puts you off the train
   const onTrain=()=>TRAIN.c&&!D.card&&$('top').style.visibility!='hidden';
   // the mouse was refused just now: ask once more, unless something else is on the screen by now
