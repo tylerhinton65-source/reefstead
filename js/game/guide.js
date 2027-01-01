@@ -449,7 +449,7 @@ function enter(s){
   // with the survival rules the word about the night came early (`night`), so not again at `spare`
   // all ten in one go: PAM has just said to take them to the boat, so not twice (Tyler, Dec 31 2026)
   if(s.id=='home'&&TECH.tree()&&TECH.all('galleon'))return;
-  if(s.id!='pick'&&!(G.craft&&s.id=='spare')&&(COLONY.L.length||!['bath','eat'].includes(s.id)))VOICE.say(other[s.id]||(G.craft&&LINES[`goal${s.id}2`]?`goal${s.id}2`:'goal'+s.id));
+  if(!['pick','carrier'].includes(s.id)&&!(G.craft&&s.id=='spare')&&(COLONY.L.length||!['bath','eat'].includes(s.id)))VOICE.say(other[s.id]||(G.craft&&LINES[`goal${s.id}2`]?`goal${s.id}2`:'goal'+s.id));
   if(!s.want||!D.menu)return;
   drawTray()
 }
@@ -493,6 +493,11 @@ function step(dt){
   if(id=='pick'&&asked!=id&&ripe()){
     asked=id;
     VOICE.say('goalpick')
+  }
+  // not right behind the word about more mines, and Ada has only just put it on the map
+  if(id=='carrier'&&asked!=id&&shown>45){
+    asked=id;
+    VOICE.say('goalcarrier')
   }
   // the steps about home wait while you are away, so none of them gives up during a trip
   if(!(id=='ruins'&&late())&&(AWAY.includes(id)||home(140)))shown+=dt;
