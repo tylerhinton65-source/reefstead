@@ -43,6 +43,7 @@ function doing(){
   if(ride)return'Riding along';
   if(TRAIN.c)return'On a train';
   if(D.sub)return'In a submarine, '+D.sub.d.name;
+  if(VISIT.on)return'On the boat of the Lost Cities Society';
   if(D.camp)return'In the inflatable camp';
   if(D.in)return D.deck?'On the deck of the boat':D.boat?'In the boat':'In the pod';
   if(!D.on)return'Looking at the city from above';

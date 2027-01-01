@@ -194,7 +194,7 @@ const lists=id=>!(G.craft?id=='filter':id=='tidefilter')&&(!ITEMS[id]||ITEMS[id]
 const been=()=>Object.keys(TECH.PACKS).some(l=>!TECH.PACKS[l].side&&TECH.count(l)>0);
 let wait=0;
 function step(dt){
-  if((wait-=dt)>0||open()||!D.on||FILM.on||!been()||(!D.in||D.camp)&&!D.dry)return;
+  if((wait-=dt)>0||open()||!D.on||FILM.on||!been()||!(VISIT.on?TECH.opened('galleon'):D.in&&!D.camp||D.dry))return; // the Society counts once you have traded
   wait=.5;
   if(near(TECH))return;
   G.fh=2;
