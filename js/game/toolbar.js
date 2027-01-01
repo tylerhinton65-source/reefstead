@@ -254,7 +254,7 @@ function goal(w){
   if(FIX.sealed().length)return['Your room needs a door. '+FIX.HOWDOOR(),100];
   if(!base.m.some(m=>m.old)&&!city.b.some(b=>POWER.isGen(b.t))){
     const t=POWER.first();
-    return short(t)?w(t):[up(how(`Power and air, then the ${t=='solar'?'solar raft':'turbine'}`)),100]
+    return short(t)?w(t):[up(how(`Power and air, then the ${t=='solar'?SOLARKIT.word:'turbine'}`)),100]
   }
   return null
 }

@@ -106,12 +106,27 @@ function lower(x,z,h){
 }
 // a winding gorge through the Tall Kelp, up to 14 deep (w2 is fresh from raw)
 const gorge=(x,z)=>w2[1]<.3?0:14*ss(.3,.75,w2[1])*ss(.062,.026,Math.abs(fb(x*.0082+31,z*.0082,61)-.5));
-const H=(x,z,h0)=>CRAGS.UNDERPASS.dig(x,z,lower(x,z,heightBefore(x,z,h0,1)));
+// the giant dunes of the Long Sands (js/dunes.js): valleys between them, never higher ground (w2 is fresh from raw).
+// Clearings for building, home and the small old places keep their level, with a slope of sand down from them
+const ROOMY=32; // how wide that slope is
+function duny(x,z,w=w2){
+  const q=Math.hypot(x,z);
+  if(w[0]<.5||q<165)return 0;
+  let k=ss(.5,.8,w[0])*ss(165,215,q);
+  clearing(x,z);
+  for(const c of fl)k=Math.min(k,cl((Math.hypot(x-c.x,z-c.z)-c.r*.9)/ROOMY,0,1));
+  for(const b of NOOKKIT.L)if(Math.abs(b.x-x)<90&&Math.abs(b.z-z)<90)k=Math.min(k,cl((Math.hypot(x-b.x,z-b.z)-b.r-6)/ROOMY,0,1));
+  return k>0?k*(2-k):0
+}
+const dune=(x,z)=>{const k=duny(x,z);return k?k*DUNES.cut(x,z):0};
+const H=(x,z,h0)=>CRAGS.UNDERPASS.dig(x,z,lower(x,z,heightBefore(x,z,h0,2)));
+// without the dunes, which came on Jan 1 2027
+const heightSmooth=(x,z,h0)=>lower(x,z,heightBefore(x,z,h0,1));
 // without the ditch for the cave between the two holes, so that nothing else in the reef moves
-const undug=(x,z,h0)=>lower(x,z,heightBefore(x,z,h0,1));
+const undug=(x,z,h0)=>lower(x,z,heightBefore(x,z,h0,2));
 // without the gorge, which came on Dec 31 2026
 const heightFlat=(x,z,h0)=>lower(x,z,heightBefore(x,z,h0));
-function heightBefore(x,z,h0,deep){const q=Math.hypot(x,z);if(q<=HOME)return h0;let h=raw(x,z);if(deep)h-=gorge(x,z);const f=clearing(x,z);if(f)h=mix(h,f[1].y+(no(x*.09,z*.09,40)-.5)*.5,f[0]);if(q>CORE){h=pad(x,z,h);const o=FLATS.near(x,z);if(o)h=mix(h,o[1].y+(no(x*.09,z*.09,40)-.5)*.5,o[0])}if(q>EDGE-22)h+=ss(EDGE-22,EDGE+46,q)*(50-Math.min(h,20)*.5)*(.7+.6*fb(x*.03,z*.03,41));return q<OUT?mix(h0,h,ss(HOME,OUT,q)):h}
+function heightBefore(x,z,h0,deep){const q=Math.hypot(x,z);if(q<=HOME)return h0;let h=raw(x,z);if(deep)h-=gorge(x,z)+(deep>1?dune(x,z):0);const f=clearing(x,z);if(f)h=mix(h,f[1].y+(no(x*.09,z*.09,40)-.5)*.5,f[0]);if(q>CORE){h=pad(x,z,h);const o=FLATS.near(x,z);if(o)h=mix(h,o[1].y+(no(x*.09,z*.09,40)-.5)*.5,o[0])}if(q>EDGE-22)h+=ss(EDGE-22,EDGE+46,q)*(50-Math.min(h,20)*.5)*(.7+.6*fb(x*.03,z*.03,41));return q<OUT?mix(h0,h,ss(HOME,OUT,q)):h}
 const embers=clears.filter(c=>R[c.k].id=='ember'),vents=embers.filter(c=>c.old).slice(0,4).concat(embers.filter((c,i)=>!c.old&&i%3==0)).map(c=>({x:Math.round(c.x+c.r*.35),z:Math.round(c.z-c.r*.3)}));
 // grass grows in thick patches with bare sand between, never as a thin sprinkle
 const grass=(x,z,y,v)=>ss(.3,.52,Math.max(lush(x,z,y,v),api.lawn?api.lawn(x,z)*(1-(flat(x,z)?.[0]||0)):0)+(no(x*.45,z*.45,44)-.5)*.16)*cool(x,z)*(api.bare?api.bare(x,z):1);
@@ -129,7 +144,7 @@ const turf=(c,x,z,y,sl,w)=>{
 const GREEN=new T.Color('#6c8a34'),PALE=new T.Color('#d9cda6');
 const lush=(x,z,y,v)=>{const q=Math.hypot(x,z);if(q<HOME)return v;const c=ATLANTIS.lush(x,z);if(c>=0)return c;const c2=HARBOR.lush(x,z);if(c2>=0)return c2;const c3=BABYLON.lush(x,z);if(c3>=0)return c3;weigh(x,z);let g=0;for(let i=0;i<6;i++)g+=W[i]*R[i].grass;const f=flat(x,z);let n=ss(.62-g*.42,.8-g*.42,f1(x*.045+60,z*.045))*Math.min(1,g*1.1);if(g>.9)n=Math.max(n,.2+.78*no(x*.06,z*.06,42));if(f)n*=1-.72*f[0];n*=ss(-34,-20,y)*(1-ss(20,30,y))*CARRIER.lawn(x,z);return mix(v,n,ss(HOME,OUT-10,q))};
 
-const api={H,undug,heightBefore,heightFlat,R,regionAt,grass,homeGrass,turf,clears,vents,hot:vents,EDGE,air:false,region:null};let X=null,seen=new Set,cur=null,said=0,inView=0;
+const api={H,undug,heightBefore,heightFlat,heightSmooth,R,regionAt,grass,homeGrass,turf,clears,vents,hot:vents,EDGE,air:false,region:null};let X=null,seen=new Set,cur=null,said=0,inView=0;
 const col=c=>new T.Color(c),tmp=col('#fff');
 /* ---------- plants and rocks ---------- */
 const leafG=(L,w,n,cu)=>{const g=new T.PlaneGeometry(1,1,1,n),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)*2,t=p.getY(i)+.5;p.setXYZ(i,u*w*Math.pow(S(Math.min(1,t+.08)*PI*.92),.7),t*L*C(cu*t*.6),t*t*L*cu*.7+S(t*11+u)*w*.35)}g.computeVertexNormals();return g};
@@ -226,13 +241,12 @@ const B={
  slab:{solid:.8,mk(k){k.add(CLIFFS.hew(X_small?2:3,8,[1.4,.46,1.15]),'#ffffff',0,null,CLIFFS.ROCK);k.add(CLIFFS.hew(2,5,[.75,.4,.85]),'#ffffff',0,k.m(.4,.42,-.15,0,.6),CLIFFS.ROCK)}},
  ...CLIFFS.B,
  basalt:{solid:1,mk(k){for(let i=0;i<19;i++){const a=i*2.4,r=Math.sqrt(i/19)*1.15,h=(2.9-r*1.7)*(.6+hs(i,2)*.7),g=new T.CylinderGeometry(.27,.29,h+1.5,6,1);k.add(g,(x,y,z)=>tmp.set('#ffffff').multiplyScalar(.7+hs(i,5)*.5),0,k.m(S(a)*r,(h-1.5)/2,C(a)*r,(hs(i,3)-.5)*.06,hs(i,4)*.4),8);if(i%5==2)k.cy(.2,.2,.05,S(a)*r,h/1+.02-.02,C(a)*r,'#ff7a35',.8,6)}}},
- table:{mk(k){for(const[x,y,z,r]of[[0,1.5,0,1.7],[1,2.3,.4,1.15],[-.8,.95,.6,1]]){k.cy(.14,.34,y+.1,x*.6,y/2-.05,z*.6,'#ffffff',0,9);const g=new T.LatheGeometry([[0,-.12],[r*.5,-.06],[r*.85,.04],[r,.12],[r*.95,.19],[r*.6,.13],[0,.06]].map(p=>new T.Vector2(...p)),X_small?16:28),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),q=Math.hypot(p.getX(i),p.getZ(i))/r,f=1+q*(.1*S(a*5+x)+.05*S(a*11));p.setXYZ(i,p.getX(i)*f,p.getY(i)+q*q*.08*S(a*7+z*4),p.getZ(i)*f)}g.computeVertexNormals();k.add(g,'#ffffff',.04,k.m(x,y,z),10)}}},
+ table:{mk:k=>CORALFORMS.table(k,[[0,1.5,0,1.7],[1,2.3,.4,1.15],[-.8,.95,.6,1]],X_small?16:28,5)},
  lumen:{sway:.004,mk(k){glowtree(k,0)}},
  lumenfine:{sway:.004,mk(k){glowtree(k,1)}},
  whip:{sway:.02,mk(k){for(let i=0;i<9;i++){const a=i*2.4,h=1.6+hs(i,1)*1.9,q=.18+hs(i,2)*.3,p=t=>[S(a)*q*(1+t*1.6)+S(t*4+i)*.12,t*h,C(a)*q*(1+t*1.6)+C(t*3+i)*.12];for(let j=0;j<4;j++)k.st(p(j/4),p((j+1)/4),.024,'#ffffff',5,.08);k.sp(.035,...p(1),'#fff3df',.6,1,1.4,1,5)}}},
  pen:{sway:.03,mk(k){k.pipe([[0,-.1,0],[.05,.8,.05],[0,1.9,.3]],.045,'#e8c79a');for(let i=0;i<11;i++)for(const s of[-1,1]){const t=i/11,L=.62*S((t*.9+.1)*PI);k.add(leafG(L,.07,3,.5),(x,y)=>tmp.setScalar(.5+.6*cl(y/L,0,1)),.12,k.m(0,.5+t*1.35,.03+t*t*.25,.25,s*1.25,-s*.9),12)}}},
- breath:{mk(k){ // air plant: fat tubes that puff out bubbles
-   for(const[x,z,h,r]of[[0,0,1.9,.42],[.62,.2,1.35,.32],[-.45,.5,1.1,.3],[-.1,-.6,1.5,.34],[.5,-.55,.85,.24]]){const g=new T.LatheGeometry([[r*1.05,-.3],[r*.85,h*.3],[r*.95,h*.7],[r*1.18,h],[r*1.02,h+.07],[r*.72,h-.03],[r*.6,h*.6],[0,h*.5]].map(p=>new T.Vector2(...p)),X_small?18:30);k.add(g,(X,y,Z)=>tmp.set('#d8f0ee').lerp(col('#2fa8a4'),ss(h*.2,h,y)).multiplyScalar(Math.hypot(X,Z)<r*.8&&y>h*.4&&y<h*.95?.5:1),.12,k.m(x,0,z,z*.12,0,-x*.12),10);k.to(r*1.08,.035,x*(1+h*.05),h+.03,z*(1+h*.05),'#5ff5e6',1,PI/2,0,TAU,26)}}}};
+ breath:{mk:k=>CORALFORMS.air(k)}}; // air plant: fat tubes that puff out bubbles
 let X_small=false;
 const POOL={ // [kind, how many in a 40 m square, size from, to, colours]
  sands:{big:[['rock',4,.5,2.6,['#a59d8c','#8f8a80']],['whip',.5,.8,1.4,['#ff9d5c','#e8604a','#f2c14e']]],small:[['sea5',7,.8,1.6,['#ff7a3c','#e8443a','#ffb42e','#c0489a']],['clam',2,.7,1.2,['#e6d6b4']],['fern',4,.6,1.1,['#a5b85a']],['anem',2,.8,1.2,['#ff8fc0','#ffb27a']],['barrel',1,.6,1,['#c98a62']]]},
@@ -307,11 +321,15 @@ function*ground(ci,cj,n){
     const x=x0+i*st,z=z0+j*st,q=(j+E)*m+i+E,y=Y[q],dx=(Y[q+1]-Y[q-1])/(2*st),dz=(Y[q+m]-Y[q-m])/(2*st),l=Math.hypot(dx,1,dz);
     P.push(x,y,z);
     N.push(-dx/l,1/l,-dz/l);
-    paint(x,y,z,Math.hypot(dx,dz),k1);
+    weigh(x,z,gw);
+    // dunes are sand however steep they are, paler toward the crest
+    const du=duny(x,z,gw),lip=du&&DUNES.lip(x,z);
+    paint(x,y,z,Math.hypot(dx,dz)*(1-.8*du),k1);
+    if(du)k1.multiplyScalar(1+du*(.2*lip-.1));
     K.push(k1.r,k1.g,k1.b);
     M.push(0,27,0);
     const wild=ss(HOME,OUT,Math.hypot(x,z));
-    U.push(gw[3]*wild,gw[4]*wild)
+    U.push(du>.05?-4*du:gw[3]*wild,gw[4]*wild) // below 0: sand, never rock (gRk in graphics.js)
   }
   // the corners round a way down move back under the boulders, or they stick out over the hole
   if(X.lip)for(let q=0;q<P.length;q+=3){
@@ -437,6 +455,7 @@ function cliff(c,rn){
     for(let q=0;q<n*3&&left;q++){
       const x=(c.i+rn())*CELL,z=(c.j+rn())*CELL,s=a+(b-a)*rn()*rn(),cc=cs?cs[rn()*cs.length|0]:0,tilt=rn(),d=Math.hypot(x,z);
       if(d<45||d>EDGE+6)continue;
+      if(id=='sands'&&api.dune(x,z)>.2)continue; // dunes stay clean sand
       const y=hAt(x,z),gx=(hAt(x+1.2,z)-hAt(x-1.2,z))/2.4,gz=(hAt(x,z+1.2)-hAt(x,z-1.2))/2.4,sl=Math.hypot(gx,gz)||1e-6;
       // a shelf needs wall above it, or it ends up balancing on the rim
       if(wall&&B[kd].solid&&hAt(x+gx/sl*1.6*s,z+gz/sl*1.6*s)-y<s*.7)continue;
@@ -680,13 +699,15 @@ api.ores=ORES;
 // the squares you have explored, oldest first. api.saw goes up when another game is loaded, so the fog knows to start again
 api.seen=()=>seen;
 api.saw=0;
-api.dump=()=>({seen:[...seen],low:2});api.load=d=>{seen=new Set(d&&d.seen||[]);cur=null;api.saw++};
+api.dump=()=>({seen:[...seen],low:3});api.load=d=>{seen=new Set(d&&d.seen||[]);cur=null;api.saw++};
 api.pads=pads;
 // for oases.js, which plants gardens in these squares
 api.flatAt=(x,z)=>{const f=flat(x,z);return f?f[0]:0};
 // have you been near this spot?
 api.knows=(x,z)=>shown(Math.floor(x/CELL)+','+Math.floor(z/CELL));
 api.sandy=(x,z)=>weigh(x,z)[0];
+// how high up on a dune this is, 0 to 1. 0 in the valleys and everywhere else
+api.dune=(x,z)=>{const k=duny(x,z,weigh(x,z));return k?k*DUNES.lip(x,z):0};
 api.kit={B,GEO,CELL,hs,place,geoOf,matOf,paint};
 api.CORE=CORE;api.stats=()=>({chunks:chunks.size,cells:cells.size});
 return api})();

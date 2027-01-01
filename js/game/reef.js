@@ -58,10 +58,10 @@ const CORALS=[],keepCoral=()=>{const d=decor.at(-1);CORALS.push([d.im.geometry,d
  const RC=['#8b9c9e','#74888d','#9ba6a0','#98907f'];
  scatter(rock(5,5),mRock,110,(x,z)=>Math.hypot(x,z)>30&&(fbm(x*.05,z*.05)>.52||rnd()<.05),[1.5,7],RC,1);decor.forEach(d=>d.rock=1);lowStones();scatter(rock(2,9),mRock,420,(x,z)=>fbm(x*.05,z*.05)>.44,[.15,1.3],RC,1,150);
  const kit=(f,d)=>{const k=new Kit;k.dk=d;f(k);return k.geo()},W='#ffffff';let k;
- const stag=lo=>kit(k=>coral(k,0,0,0,W,3,2,lo,10),10);scatter(stag(1),mRock,260,(x,z,y)=>y>-9&&fbm(x*.06+8,z*.06)>.53,[.5,1.7],[PNK,COR,YEL,'#b58cff','#ff9d6c','#ff5f8a'],1,260,stag(0),2);keepCoral();
- const tubes=n=>kit(k=>{for(let i=0;i<9;i++){const a=i*2.4,r=.35+i*.13,h=1+hash(i,3)*1.7,S=Math.sin(a),C=Math.cos(a),M=k.m(S*r,-.1,C*r,C*.15,0,-S*.15);k.add(new T.LatheGeometry([[.17,0],[.2,h*.4],[.27,h*.8],[.33,h],[.3,h+.05],[.24,h],[.2,h*.75],[.1,h*.5]].map(p=>new T.Vector2(...p)),n),W,.05,M,10);if(n>10)k.add(new T.TorusGeometry(.3,.035,5,n),W,.5,M.clone().multiply(k.m(0,h+.03,0,PI/2)),10)}},10);
+ const stag=lo=>kit(k=>CORALFORMS.stag(k,!lo),10);scatter(stag(1),mRock,260,(x,z,y)=>y>-9&&fbm(x*.06+8,z*.06)>.53,[.5,1.7],[PNK,COR,YEL,'#b58cff','#ff9d6c','#ff5f8a'],1,260,stag(0),2);keepCoral();
+ const tubes=n=>kit(k=>CORALFORMS.tubes(k,n>10),10);
  scatter(tubes(8),mRock,200,(x,z)=>fbm(x*.07,z*.07+30)>.55,[.5,1.7],['#5fd0e6','#8f7bf0','#ffb14d','#58d3a4','#e86fd0'],1,230,tubes(20),2);keepCoral();
- const table=n=>kit(k=>{for(const[x,y,z,r]of[[0,1.3,0,1.5],[.9,2,.4,1.05],[-.7,.8,.6,.95]]){k.cy(.13,.3,y+.2,x*.6,y/2,z*.6,W,0,n>16?12:7);const g=new T.LatheGeometry([[0,-.12],[r*.5,-.06],[r*.8,.02],[r,.1],[r*1.03,.16],[r*.95,.19],[r*.6,.12],[0,.06]].map(p=>new T.Vector2(...p)),n),p=g.attributes.position;for(let i=0;i<p.count;i++){const X=p.getX(i),Z=p.getZ(i),a=Math.atan2(X,Z),q=Math.hypot(X,Z)/r,f=1+q*(.1*Math.sin(a*5+x)+.05*Math.sin(a*11));p.setX(i,X*f);p.setZ(i,Z*f);p.setY(i,p.getY(i)+q*q*.07*Math.sin(a*7+z*4))}g.computeVertexNormals();k.add(g,W,.05,k.m(x,y,z));if(n>16)for(let i=0;i<46;i++){const t=Math.sqrt(i/46)*r*.92;k.add(new T.ConeGeometry(.045,.17,5),W,.25,k.m(x+Math.sin(i*2.4)*t,y+.17,z+Math.cos(i*2.4)*t))}}},10);
+ const table=n=>kit(k=>CORALFORMS.table(k,[[0,1.3,0,1.5],[.9,2,.4,1.05],[-.7,.8,.6,.95]],n>16?52:14,n>16?8:5),10);
  scatter(table(14),mRock,140,(x,z,y)=>y>-12&&fbm(x*.06+15,z*.06+3)>.56,[.6,1.7],['#d9a45f','#c4738a','#7aa6a0','#b7a24c'],1,260,table(34),2);decor.at(-1).im.geometry.userData.crown='table';
  const fanG=q=>kit(k=>{
   // a branch starts where the one before it ends, and a hair inside it
@@ -93,7 +93,7 @@ const CORALS=[],keepCoral=()=>{const d=decor.at(-1);CORALS.push([d.im.geometry,d
   dome(.3,0,-1.1,.22,5,n*.4|0)
  },9);
  scatter(brain(14),mRock,130,(x,z,y)=>y>-14&&fbm(x*.07+70,z*.07)>.5,[.45,1.9],['#c98f4e','#7fa65a','#b56a7c','#5fa39a','#d8b45a'],1,230,brain(48),2);keepCoral();
- const anem=n=>kit(k=>{k.cy(.34,.42,.4,0,.15,0,W,.05,12);for(let i=0;i<n;i++){const a=i*2.4,r=Math.sqrt(i/n)*.36,h=.75+hash(i,5)*.4,t=r*1.5;k.add(new T.CylinderGeometry(.03,.05,h,5,3),W,.12,k.m(Math.sin(a)*(r+t*h*.35),.35+h*.42,Math.cos(a)*(r+t*h*.35),t*Math.cos(a),0,-t*Math.sin(a)),0);k.add(new T.SphereGeometry(.052,6,4),'#ffe9f4',.7,k.m(Math.sin(a)*(r+t*h*.72),.35+h*.86,Math.cos(a)*(r+t*h*.72)),0)}},10);
+ const anem=n=>kit(k=>CORALFORMS.anemone(k,n>16?{n:64,sides:5,rings:7,nu:24}:{n:18,sides:3,rings:4,nu:10,w:.06}),10);
  scatter(anem(16),mAnem,120,(x,z,y)=>y>-16&&fbm(x*.09+22,z*.09+60)>.55,[.7,1.7],['#ff7fb0','#8fe07a','#b98cff','#ffa25c','#6fd8e8'],0,110,anem(70),2);
  k=new Kit;k.sp(.3,0,.2,0,'#2a1c33',0,1,.8,1,12);for(let i=0;i<70;i++){const y=1-i/70*1.25,r=Math.sqrt(Math.max(0,1-y*y)),a=i*2.4;k.st([Math.sin(a)*r*.25,.2+y*.2,Math.cos(a)*r*.25],[Math.sin(a)*r*.85,.2+y*.75,Math.cos(a)*r*.85],.013,'#4a2a58',3)}scatter(OLDLOW.spiny=k.geo(),mRock,110,(x,z,y)=>y>-22&&rnd()<.4,[.4,1],['#ffffff','#ffb3a0','#b0a0ff'],0,55,null,3);
 const kelpG=(hi,far)=>kit(k=>{const ns=hi?4:3;for(let q=0;q<ns;q++){const bx=(hash(q,1)-.5)*1.3,bz=(hash(q,2)-.5)*1.3,h=6.5+hash(q,4)*4.5,P=y=>[bx+Math.sin(y*.5+q*2)*.22,y,bz+Math.cos(y*.42+q)*.22],pts=[];for(let y=0;y<=h;y+=h/(hi?9:5))pts.push(P(y));if(far)for(let i=1;i<pts.length;i++)k.st(pts[i-1],pts[i],.04,'#cfc27a',3);else k.pipe(pts,.035,'#cfc27a');const n=hi?26:13;for(let i=0;i<n;i++){const t=(i+.7)/n,y=h*Math.pow(t,.9),a=i*2.4+q,L=(1.5+hash(i,q)*.9)*(1-t*.35)*Math.min(1,.45+t*2.2),w=(hi?.17:.21)*L/1.7,o=P(y),S=Math.sin(a),C=Math.cos(a);if(hi)k.sp(.06,o[0]+S*.09,y+.04,o[2]+C*.09,'#e3d488',.05,.8,1.3,.8,8);
@@ -218,23 +218,23 @@ function tidyDecor(){
 const dome=new T.Mesh(new T.SphereGeometry(380,32,24),new T.ShaderMaterial({
   side:T.BackSide,
   depthWrite:false,
-  uniforms:{...U,uBeam,uDusk:SURFACE.uni.uDusk},
+  uniforms:{...U,uBeam,uDusk:SURFACE.uni.uDusk,uAt:SOLARKIT.sun,uBright:SOLARKIT.bright},
   vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   // looking up, the waves glitter: brighter where they let the sun through, and most of all around the sun itself
-  fragmentShader:CA+SEA+`uniform vec3 uFog;uniform float uDay,uDusk;varying vec3 d;
+  fragmentShader:CA+SEA+`uniform vec3 uFog;uniform vec3 uAt;uniform float uDay,uDusk,uBright;varying vec3 d;
 void main(){
   vec3 n=normalize(d),c=haze(uFog,n);
   if(n.y>.1){
     vec2 q=n.xz/n.y;
     float up=smoothstep(.1,.6,n.y),w=ca(q*4.,uT*.9)*(.35+2.2*beam(vec3(q.x*62.,62.,q.y*62.)+vec3(cameraPosition.x,0.,cameraPosition.z),uT));
-    float s=max(0.,dot(n,${SUND}));
+    float s=max(0.,dot(n,uAt)); // it moves through the day (game/solar.js)
     float hard=uDay*(1.-uDusk);
     c+=uTop*w*mix(.55,.4,hard)*up;
     // the sun: a small bright spot in a soft glow. It was a white patch as wide as a dome, and spoiled pictures (Tyler, Dec 27 2026).
     // Low in the sky it turns gold. The moon keeps its look
     float lit=max(uDay,uDusk);
     vec3 disc=mix(vec3(1.,.97,.85),vec3(1.,.7,.38),uDusk*.8)*pow(s,mix(300.,1100.,lit))*mix(5.,2.6,lit);
-    c+=(disc+vec3(.55,.95,.9)*pow(s,18.)*mix(.3,.13,hard))*(.5+min(w,mix(9.,.8,lit))*1.2)*uSun*(uRoom>0.?1.1:3.);
+    c+=(disc+vec3(.55,.95,.9)*pow(s,18.)*mix(.3,.13,hard))*(.5+min(w,mix(9.,.8,lit))*1.2)*uSun*uBright*(uRoom>0.?1.1:3.);
   }
   gl_FragColor=vec4(c,1.);
 }`}));

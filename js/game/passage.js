@@ -43,6 +43,8 @@ const SHIP=PLACES.list.galleon.at,FAR=Math.hypot(...SHIP),ux=SHIP[0]/FAR,uz=SHIP
 const WIDTH=100; // nothing of this is further than that from the way
 const at=(u,v)=>[ux*u-uz*v,uz*u+ux*v];
 const SPOTS=[],LAWNS=[];
+// the dunes (js/dunes.js) stay clean sand: everything that grows keeps to the valleys between them
+const bareDune=(x,z)=>WILDS.dune(x,z)>.36+.14*noise(x*.13,z*.13+40),BARE={dune:1};
 {
   const wide={arch:7,fins:6,stack:4,spires:4.5};
   let kind=0;
@@ -79,7 +81,7 @@ WILDS.lawn=(x,z)=>{
     const dx=x-p.x,dz=z-p.z,d=dx*dx+dz*dz;
     if(d<p.R*p.R*1.7)g=Math.max(g,1-Math.sqrt(d)/p.R+(noise(x*.22+9,z*.22)-.5)*.8)
   }
-  return ss(.05,.5,g)*.75
+  return g>0?ss(.05,.5,g)*.75*(1-ss(.25,.42,WILDS.dune(x,z))):0
 };
 
 /* ---- making one ---- when its square is made */
@@ -145,7 +147,7 @@ const plot=WILDS.plot;
 WILDS.plot=(x,z,reach)=>{
   const u=x*ux+z*uz;
   if(u>150&&u<FAR&&Math.abs(x*uz-z*ux)<WIDTH)for(const o of SPOTS)if(Math.hypot(o.x-x,o.z-z)<o.r*.75)return o;
-  return plot(x,z,reach)
+  return plot(x,z,reach)||(bareDune(x,z)?BARE:null)
 };
 return{SPOTS,LAWNS}
 })();

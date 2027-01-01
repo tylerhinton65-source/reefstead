@@ -139,6 +139,7 @@ const thumb={};
 function cityThumb(t){
   const m=model(t),d=TYPES[t],z=Math.max(d.h*.58,d.r*.98),c=new T.PerspectiveCamera(24,1.26,1,400),E=[[mHull,1],[mFarm,.3],[mGlass,2.4]].map(([q,v])=>{const o=q.envMapIntensity;q.envMapIntensity=v;return[q,o]});
   m.rotation.y=.5;
+  SOLAR.pose(m,t);
   c.position.set(0,d.h*.5+z*1.7,z*5.3);
   c.lookAt(0,d.h*.45,0);
   thumb[t]=snap(m,c);

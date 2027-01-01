@@ -32,7 +32,7 @@ const ABOUT={
   dock:'Build submarines here and park them.',
   quay:'A room with a harbour in front, for building and parking submarines. Join it with a corridor.',
   turbine:'Turns in the current, day and night.',
-  solar:'Floats in the sun. Makes nothing at night, so pair it with a battery.',
+  solar:(SOLARKIT.floats?'Floats in the sun':'Turns to the sun all day')+'. Makes nothing at night, so pair it with a battery.',
   solarbig:'Turns to the sun all day. Makes nothing at night, so pair it with a battery bank.',
   geo:'Runs on the heat of the vent, day and night.',
   mine:'Digs this deposit by itself, straight into your stores.',
@@ -60,7 +60,8 @@ const HEAT=60; // a geothermal plant, day and night
 const makes=(t,x,z,d=day*WEATHER.sun())=>t=='geo'?HEAT:t=='turbine'?Math.round(8+8*flow(x,z)):SUN[t]?Math.round(SUN[t]*d):0;
 // new games start with the sun alone: the turbine comes with the aircraft carrier's pack (tech.js)
 const late=()=>!!G.craft&&!!TECH.no('turbine');
-const first=()=>late()?'solar':'turbine',word=()=>late()?'a solar raft':'a turbine',either=()=>late()?'a solar raft':'a turbine or a solar raft';
+const first=()=>late()?'solar':'turbine',RAFT=SOLARKIT.word, // solar panel, or solar raft
+  word=()=>late()?'a '+RAFT:'a turbine',either=()=>late()?'a '+RAFT:'a turbine or a '+RAFT;
 const isGen=t=>t=='turbine'||t=='geo'||!!SUN[t];
 const made=b=>TROUBLE.broken(b)?0:makes(b.t,b.x,b.z); // what this one makes right now
 const uses=t=>USE[t]||0;
@@ -308,8 +309,11 @@ function flowOf(g,dt){
   }
 }
 function step(dt,t){
-  for(const b of city.b)if(SUN[b.t])float(b.g,b.x,b.y,b.z,t,b.t);
-  if(hold&&SUN[hold.t])float(hold.g,hold.g.position.x,hold.g.position.y,hold.g.position.z,t,hold.t);
+  SOLAR.step(dt);
+  if(SOLARKIT.floats){
+    for(const b of city.b)if(SUN[b.t])float(b.g,b.x,b.y,b.z,t,b.t);
+    if(hold&&SUN[hold.t])float(hold.g,hold.g.position.x,hold.g.position.y,hold.g.position.z,t,hold.t)
+  }else if(hold&&SUN[hold.t])SOLAR.hold(hold);
   if(!G.story){if(cables)draw([]);grids=[];bases=[];sig='';panel.hidden=true;edge.visible=false;return}
   mDark.envMapIntensity=mHull.envMapIntensity*.45;
   if((wait-=dt)<0){
@@ -339,6 +343,7 @@ function skip(secs){
   return out
 }
 const SUNWARD=Math.atan2(.355,.215); // where the sun stands (main.js)
+// the old rafts, when SOLARKIT.LOOK is 'float' (js/solar.js)
 function float(g,x,y,z,t,type){
   const[[c],[r],top]=g.userData.an,h=SURFACE.level(x,z,t),wide=type=='solarbig'?6:3.2,far=wide>4?70:45;
   r.position.y=h-y-.05;
@@ -469,7 +474,7 @@ function show(){
   // the numbers are what is there now. What the piece in your hand would change is the white part of the gauge and the note
   cell(PE.p,g.make||bat?`${kw(g.use)}/${kw(g.make)} kW`:`Needs ${kw(g.use)} kW`,g.use,more,Math.max(use,make,1),bat?'bat':use>make?'low':'',
     adds?use>make?`${kw(use-make)} kW short with this`:`${kw(make-use)} kW to spare with this`:
-    bat?'Running on battery':!make?late()?'Add a solar raft':'Add a turbine or solar raft':use>make?`Needs ${kw(use-make)} kW more`:`${kw(make-use)} kW to spare`);
+    bat?'Running on battery':!make?'Add '+(late()?'a ':'a turbine or ')+RAFT:use>make?`Needs ${kw(use-make)} kW more`:`${kw(make-use)} kW to spare`);
   // it shows before there is one too, so you think of the night early
   PE.b.s.hidden=g.full==null&&!h.rooms;
   if(g.full==null)cell(PE.b,'None',0,0,1,'','Keeps power for the night');
@@ -488,7 +493,7 @@ function show(){
   }
   txt(PT,tonight(g)||WARM.shortText(h));
   if(!g.on&&told!=g&&!bp&&!hold&&!TROUBLE.cut(g)){
-    if(!told)say(g.gen.length?`The power is out here. Add ${late()?'':'a turbine, '}a solar raft or a battery.`:`No power here yet. Build ${either()} nearby.`);
+    if(!told)say(g.gen.length?`The power is out here. Add ${late()?'':'a turbine, '}a ${RAFT} or a battery.`:`No power here yet. Build ${either()} nearby.`);
     told=g
   }
   if(g.on)told=null
@@ -518,7 +523,7 @@ const roomOn=p=>{const c=cellAt(p.x,p.y-.6,p.z),m=c?c.m:roomNear(p);return!m||on
 function dim(){
   const h=bases.find(h=>h.rooms&&!h.g.on);
   if(!h)return null;
-  const night=COLONY.night(),what=late()?'a solar raft and a battery':night?'a turbine':'a turbine, solar raft or battery'; // in the dark only a turbine helps at once
+  const night=COLONY.night(),what=late()?`a ${RAFT} and a battery`:night?'a turbine':`a turbine, ${RAFT} or battery`; // in the dark only a turbine helps at once
   if(!h.name||bases.filter(q=>q.rooms).length<2)return[`Your base has no power. Add ${what} nearby${night?late()?', or sleep until the sun is back':', it turns at night too':''}.`,50];
   const m=h.own.find(q=>base.m.includes(q));
   return[`${h.name} has no power${m?LEAKS.way(m.i*CE,m.k*CE):''}. Put ${what} beside it.`,50]

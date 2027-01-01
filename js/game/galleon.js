@@ -125,7 +125,7 @@ function cloth(q){
   o.castShadow=!coarse;
   if(flag){flying={o,uv:u,n:n+1,W,H:Hh,ry:q.ry};o.frustumCulled=false}
   o.receiveShadow=true;
-  g.add(o);
+  return o
 }
 
 /* ---- making it ---- */
@@ -142,7 +142,7 @@ function*make(){
     q.kit.A=q.kit.B=null;
     yield
   }
-  for(const q of A.sails){cloth(q);yield}
+  for(const q of A.sails){g.add(cloth(q));yield}
   yield*RUINS.plantAll(A.plants,g,beds);
   const board=new Kit;
   board.sign('GREEDY MAGPIE',8.4,0,0,0,PI,'#f3d089','#173f50');
@@ -197,7 +197,7 @@ function fishStep(dt,t){
 /* ---- every frame ---- */
 const local=new T.Vector3,at=new T.Vector3(...A.relic).applyMatrix4(A.worldM);
 let away=1e9,drawn=-1;
-const api={g,pieces,beds,known:k=>!ROUND.gone(k)&&(TECH.tree()||!ITEMS[k]||!ITEMS[k].relic||!G.story||G.dev||LOOT.made.has(ITEMS[k].relic)),
+const api={cloth,g,pieces,beds,known:k=>!ROUND.gone(k)&&(TECH.tree()||!ITEMS[k]||!ITEMS[k].relic||!G.story||G.dev||LOOT.made.has(ITEMS[k].relic)),
   spare:[mSail],now:false,got:done,carrying,
   get made(){return made}};
 /* ---- her story, told by PAM (js/lore.js): swimming in, the captain's log, the humming ---- */
@@ -206,7 +206,8 @@ const mine=()=>TECH.tree()?!TECH.opened('galleon'):carrying();
 const has=n=>()=>TECH.tree()&&TECH.count('galleon')>=n;
 LORE.add('galleon',[
   {say:'magpie',when:()=>GALLEON.indoors(local.x,local.y,local.z)},
-  {say:'magpielog1',log:1,after:'magpie',title:'PAM reads the captain\'s log'},
+  {say:'magpiefound',log:1,after:'magpie',title:'PAM',skip:()=>LORE.said('magpielog1')},
+  {say:'magpielog1',log:1,after:'magpiefound',title:'PAM reads the captain\'s log'},
   // no word about the storm before half of the artifacts are found (Tyler, Dec 31 2026). The captain's log may have told it by then
   {say:'magpiestorm',after:'magpie',when:has(5),skip:()=>LORE.said('magpielog2')},
   {say:'magpielog2',log:2,after:'magpielog1',title:'PAM reads the captain\'s log'},
