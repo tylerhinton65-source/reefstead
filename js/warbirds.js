@@ -453,11 +453,26 @@ function torpedo(L=5.4,r=.27,c=GREY){
   for(const s of[0,1])for(let i=0;i<4;i++)tilt(0,0,-L*(.49+s*.02),0,0,i*PI/2+s*.6,()=>box(.1,.24,.02,0,.15,0,BRASS,{kd:55,ry:s?.6:-.6}))
 }
 // a pressed steel body along z, with soft corners. F: [z, half width, top, bottom], from back to front
-function shell(F,c,kd=54,g=.3){
-  const n=small?12:28,at=(z,w,t,b)=>Array.from({length:n},(_,i)=>{const a=(i+.5)/n*TAU,s=S(a),q=C(a);return[Math.sign(s)*Math.abs(s)**g*w,(t+b)/2+Math.sign(q)*Math.abs(q)**g*(t-b)/2,z]});
+function shell(F,c,kd=54,g=.3,n=small?12:28){
+  const at=(z,w,t,b)=>Array.from({length:n},(_,i)=>{const a=(i+.5)/n*TAU,s=S(a),q=C(a);return[Math.sign(s)*Math.abs(s)**g*w,(t+b)/2+Math.sign(q)*Math.abs(q)**g*(t-b)/2,z]});
   const a=F[0],b=F[F.length-1],e=.045,end=([z,w,t,b],d)=>[[z,.02,(t+b)/2+.02,(t+b)/2-.02],[z,w-e*1.6,t-e*1.6,b+e*1.6],[z,w-e,t-e,b+e],[z+d*e*.4,w-e*.3,t-e*.3,b+e*.3]];
   const mid=F.map((q,i)=>i==0?[q[0]+e,...q.slice(1)]:i==F.length-1?[q[0]-e,...q.slice(1)]:q);
   return loft([...end(a,1),...mid,...end(b,-1).reverse()].map(q=>at(...q)),c,kd)
+}
+/* a made-up bed: a soft mattress, a blanket that hangs over the sides with the sheet turned back over it, and a plump pillow.
+   Its head is at -z, y is the top of the frame. mess is how badly it was left, n how round it is, cover and pillow can be left out */
+function bedding(w,l,y,c,{h=.2,sheet:C0=WHITE,mess=0,n=small?10:24,cover=1,pillow=1}={}){
+  const X=w/2,Z=l/2,top=y+h;
+  shell([[-Z,X-.03,top,y],[-Z+.08,X,top+.01,y],[Z-.08,X,top+.01,y],[Z,X-.03,top,y]],C0,47,.3,n);
+  if(cover)tilt(mess*.12,0,mess*.1,0,mess*.22,0,()=>{
+    const a=-Z*(.3-Math.abs(mess)*.4),low=y+h*.18;
+    shell([[a,X+.02,top+.03,low+.02],[a+.12,X+.035,top+.05,low],[Z*.3,X+.03,top+.035+mess*.03,low+.03],[Z*.75,X+.035,top+.05,low],[Z+.025,X+.02,top+.02,low]],c,47,.32,n);
+    shell([[a-.05,X+.03,top+.045,low+.03],[a+.02,X+.05,top+.072,low+.02],[a+.15,X+.05,top+.072,low+.02],[a+.2,X+.035,top+.045,low+.03]],C0,47,.34,n)
+  });
+  if(pillow)tilt(mess*.1,top,-Z+.1+l*.09,-.1,mess*.7,0,()=>{
+    const q=l*.085,p=X*.74,t=h*.72;
+    shell([[-q,p*.9,t*.34,t*.1],[-q*.7,p*.97,t*.8,0],[0,p,t,0],[q*.7,p*.97,t*.8,0],[q,p*.9,t*.34,t*.1]],C0,47,.5,n)
+  })
 }
 // a mudguard over the wheel at x,y,z
 const guard=(x,y,z,R,w,c,a=-1.5,b=1.5)=>sheet(lines(a,b,small?.6:.2),[x-w/2,x+w/2],(q,X,off)=>[X,y+C(q)*(R-off),z+S(q)*(R-off)],{t:.045,c,ci:DARK,uv:(q,X)=>[q*R,X]});
@@ -628,7 +643,7 @@ function subRooms(lamp){
   for(const s of[-1,1]){
     tilt(s*1.65,-.85,27.2,0,0,0,()=>torpedo(5,.27));
     for(const z of[25.6,28.6])box(.7,.1,.2,s*1.75,-1.14,z,GUN);
-    for(const y of[-.1,1.05]){box(.75,.06,2,s*1.75,y,26.8,PALE);box(.7,.14,1.9,s*1.75,y+.1,26.8,CANVAS,{kd:47});box(.6,.12,.36,s*1.75,y+.2,27.6,WHITE,{kd:47});for(const z of[25.8,27.8])pole([s*1.42,y,z],[s*1.5,2,z],.02,.02,GUN,4)}
+    for(const y of[-.1,1.05]){box(.75,.06,2,s*1.75,y,26.8,PALE);tilt(s*1.75,0,26.8,0,PI,0,()=>bedding(.7,1.9,y+.03,y>0?'#5d6349':'#7a6a52',{h:.15,mess:y>0?-.25*s:.2*s,n:small?6:12}));for(const z of[25.8,27.8])pole([s*1.42,y,z],[s*1.5,2,z],.02,.02,GUN,4)}
   }
   // where they ate and slept. First a table that everybody took turns at, and a galley no bigger than a wardrobe
   const Q=['#6f7f6a','#7d8a92','#8a7a62','#5f7486'];
@@ -656,8 +671,7 @@ function subRooms(lamp){
   for(const s of[-1,1])for(const z0 of[16.7,19.9])for(let j=0;j<3;j++){
     const y=-.92+j*.88,x=s*(j==1?1.95:1.78),q=hash(j+z0,s+2),z=z0+1.5;
     box(.86,.07,2.7,x,y,z,PALE);box(.05,.2,2.7,x-s*.43,y+.06,z,GUN);
-    box(.78,.14,2.55,x,y+.1,z,CANVAS,{kd:47});box(.62,.12,.4,x,y+.2,z-1,WHITE,{kd:47,ry:(q-.5)*.4});
-    box(.8,.1,1.6,x,y+.17,z+.4,Q[Math.floor(q*31)%4],{kd:47,ry:(q-.5)*.08});box(.82,.03,.22,x,y+.225,z-.38,WHITE,{kd:47});
+    tilt(x,0,z,0,0,0,()=>bedding(.76,2.5,y+.03,Q[Math.floor(q*31)%4],{h:.15,mess:(q-.5)*.5,n:small?6:12}));
     // the curtain, pushed to one end
     pole([x-s*.42,y+.76,z-1.3],[x-s*.42,y+.76,z+1.3],.012,.012,BRASS,5);
     if(!small)for(let i=0;i<6;i++)box(.03,.58,.1,x-s*(.42+(i%2)*.04),y+.47,z+1.28-i*.085-q*.05,'#4b6a5e',{kd:47,ry:i%2?.5:-.5});
@@ -702,7 +716,7 @@ function inSub(x,y,z){
   return z>30.7||Math.hypot(x,z-7.4)<.3
 }
 const api={use,tilt,by,put,box,lathe,ball,ring,disc,pole,pipe,wire,rail,loft,foil,sheet,lines,seg:n=>seg(n),
-  plane,stands,stance,inPlane,flyingBoat,inBoat,boatIn,scout,inScout,badge,wheel,quad,single,bomb,torpedo,tractor,crane,shell,motor,SUB,subShell,subRooms,inSub,signs:[],
+  plane,stands,stance,inPlane,flyingBoat,inBoat,boatIn,scout,inScout,badge,wheel,quad,single,bomb,torpedo,tractor,crane,shell,bedding,motor,SUB,subShell,subRooms,inSub,signs:[],
   get k(){return k},get small(){return small},
   col:{NAVY,SKYB,GUN,GREY,PALE,RUST,DARK,RUBBER,BRASS,WHITE,YELLOW,RED,OLIVE,CANVAS}};
 return api})();
