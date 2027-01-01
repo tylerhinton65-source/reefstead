@@ -72,7 +72,7 @@
 :is(#pack,.gauge) section[hidden]{display:none}
 /* states */
 :is(#pack,.gauge) .low,:is(#pack,.gauge) .bad,:is(#pack,.gauge) .l2,:is(#pack,.gauge) .l3{--c:#ff8a6d}:is(#pack,.gauge) .warn,:is(#pack,.gauge) .l1{--c:#ffb14d}:is(#pack,.gauge) .bat{--c:#ffd15c}
-:is(#pack,.gauge) :is(.low,.bad,.l2,.l3,.warn,.l1,.bat) :is(span,small){color:var(--c)}#pwr.off h3,#pwr.off h3 small{color:#ff8a6d}
+:is(#pack,.gauge) :is(.low,.bad,.l2,.l3,.warn,.l1,.bat) :is(span,small){color:var(--c)}:is(#pack,.gauge) .clock.storm{--c:#ff5b4d}:is(#pack,.gauge) .clock.storm small{display:block!important;font-weight:700}#pwr.off h3,#pwr.off h3 small{color:#ff8a6d}
 :is(#pack,.gauge) .bad u::before{background:linear-gradient(#ff9a72,#b8341b)}:is(#pack,.gauge) .warn u::before{background:linear-gradient(#ffd27a,#b86f10)}
 :is(#pack,.gauge) :is(.bad,.l3) i{animation:alarm 1s ease-in-out infinite alternate}@keyframes alarm{to{opacity:.5}}
 /* under the bar: what needs your attention, and a meal within reach */
