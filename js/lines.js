@@ -61,16 +61,13 @@ start:[
 ],
 /* warnings: useful first, funny second */
 air60:[
-  'One minute of oxygen remaining.',
-  'One minute of oxygen remaining. Time to think about heading back.'
+  'One minute of oxygen remaining. Head to the surface, or somewhere with oxygen.'
 ],
-air:[
-  'Thirty seconds of oxygen. Up is a lovely direction.',
-  'Thirty seconds of oxygen. That\'s about one email. Time to go up.',
-  'Thirty seconds of oxygen. Whatever you\'re looking at, it\'ll wait.',
-  'Thirty seconds of oxygen. The fish make this look so easy. Up you go.',
-  'Thirty seconds of oxygen. There\'s plenty more at the top, and it\'s free.',
-  'Thirty seconds of oxygen. I counted twice. Let\'s head up.'
+air:[ // alarmed, and no jokes about work (Tyler, Dec 31 2026)
+  'Thirty seconds of oxygen! Up is a lovely direction.',
+  'Thirty seconds of oxygen! Whatever you\'re looking at, it\'ll wait.',
+  'Thirty seconds of oxygen! Let\'s head up, right now.',
+  'Thirty seconds of oxygen! You need air. Go up, now.'
 ],
 airlast:[
   'Ten seconds remaining.'
@@ -240,7 +237,7 @@ dusk:[
   'The sun goes down soon, and it\'s dark before nine. Nights out here are cold, and that\'s dangerous without the right gear. So keep an eye on the time.'
 ],
 shark:[
-  'Careful. That shark wants some space. Face it, or back away slowly, and it\'ll leave you alone.',
+  'Careful. That shark wants some space. Keep well away from it, and it\'ll leave you alone.',
   'That one is grumpy. I know the type, I\'ve read your office emails. Give it some room.'
 ],
 sharkbump:[
