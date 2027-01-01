@@ -61,8 +61,7 @@ start:[
 ],
 /* warnings: useful first, funny second */
 air60:[
-  'One minute of oxygen remaining.',
-  'One minute of oxygen remaining. Time to think about heading back.'
+  'One minute of oxygen remaining. Head to the surface, or somewhere with oxygen.'
 ],
 air:[
   'Thirty seconds of oxygen. Up is a lovely direction.',
