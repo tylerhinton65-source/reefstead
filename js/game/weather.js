@@ -13,11 +13,12 @@
    WEATHER.sun()     what is left of the sun for solar power.  cold(home) how many steps colder the sea is (warm.js)
    WEATHER.flow()    pushes a swimmer.  look() after everything else has set the light.  skip(s) you slept that long
    WEATHER.start(now)  one begins, with its warning, or at full strength.  stop() lets it blow over
-   Saved as `we`: n seconds to the next, p phase, t seconds into it, c the chests in the sand. */
+   Saved as `we`: h the first one has been, n seconds to the next, p phase, t seconds into it, c the chests in the sand. */
 const STORMS=true;
 const WEATHER=(()=>{
 const TUNE={
-  first:3600,          // seconds played before the first one can come: the third day
+  first:150,           // seconds from the last blueprint at Outpost 7 to the warning of the first one. It never comes before that (Tyler, Dec 31 2026)
+  late:.58,            // the first may start until early afternoon, so it comes the same day. It is over before dark
   every:[4500,7200],   // quiet time after each
   hours:[.29,.5],      // it only starts in the morning, so there is a day of it, and batteries have to last into the night
   warn:150,            // from the first sign until it is here
@@ -34,10 +35,13 @@ const TUNE={
 const PHASES=['warn','blow','clear'],KEY='reefstead-storms',WAY=[Math.sin(.8),Math.cos(.8)]; // WAY: the waves come from where the current does
 let wish=true;
 try{wish=localStorage.getItem(KEY)!='0'}catch(e){}
-const S={next:TUNE.first,phase:'',t:0};
+const S={next:TUNE.first,phase:'',t:0,had:false}; // had: the first one has been
 let k=0,murk=0,omen=0,told={},home=true,sheltered=1,look0=0,flash=0,zap=6,bolts=[],rolls=[],swung=0,swell=1,wait=0;
 const on=()=>STORMS&&wish&&!!G.craft&&G.story;
 const busy=()=>!!S.phase;
+const prints=()=>LOOT.items.filter(q=>q.where=='outpost'&&q.d.t=='print');
+// the first one waits for all of them, then the clock starts
+const held=()=>!S.had&&!prints().every(q=>q.got);
 
 /* ---- how strong, by phase ---- */
 function aim(){
@@ -56,12 +60,13 @@ const under=()=>UNDER.deep||BELOW.deep||PAINTED.air||NOOKS.air;
 /* ---- when ---- */
 function ready(){
   const h=city.time;
-  return D.on&&!ride&&!G.out&&!G.dev&&!FILM.on&&!GUIDE.early&&base.m.length>0&&!under()&&h>TUNE.hours[0]&&h<TUNE.hours[1]
+  return D.on&&!ride&&!G.out&&!G.dev&&!FILM.on&&!GUIDE.early&&base.m.length>0&&!under()&&h>TUNE.hours[0]&&h<(S.had?TUNE.hours[1]:TUNE.late)
     &&!LEAKS.leak&&!TROUBLE.busy()&&WARM.S.h>.5&&WARM.S.w>.4&&away()<TUNE.far
 }
 function start(now){
   S.phase=now?'blow':'warn';
   S.t=now?30:0;
+  if(!G.dev)S.had=true;
   told={};
   zap=5;
   if(now){k=1;murk=.8;omen=1}
@@ -324,6 +329,7 @@ function step(dt){
   if(menuUp)dt=0;
   if(!S.phase){
     if(on()&&!G.dev&&!FILM.on&&D.on){
+      if(!S.had)S.next=held()?TUNE.first:Math.min(S.next,TUNE.first);
       S.next-=dt;
       if(S.next<=0&&(wait-=dt)<=0){wait=5;if(ready())start()}
     }
@@ -394,7 +400,7 @@ $('mBlow').onclick=()=>{
 
 /* ---- saves ---- */
 function clear(){
-  Object.assign(S,{next:TUNE.first,phase:'',t:0});
+  Object.assign(S,{next:TUNE.first,phase:'',t:0,had:false});
   k=murk=omen=flash=0;
   bolts=[];
   rolls=[];
@@ -405,12 +411,13 @@ function clear(){
   bend();
   if(swell!=1){swell=1;SURFACE.swell(1)}
 }
-const dump=()=>G.craft||S.phase||finds.length?{we:{n:Math.round(S.next),p:S.phase,t:Math.round(S.t),c:finds.map(({id,x,y,z,r,i,c})=>({id,x,y,z,r,i,c}))}}:{};
+const dump=()=>G.craft||S.phase||finds.length?{we:{n:Math.round(S.next),p:S.phase,t:Math.round(S.t),h:S.had?1:0,c:finds.map(({id,x,y,z,r,i,c})=>({id,x,y,z,r,i,c}))}}:{};
 function load(s){
   clear();
   const q=s.we;
   if(!q)return;
   S.next=q.n??TUNE.first;
+  S.had=!!(q.h??(q.p||(q.c||[]).length)); // saves from before this kept no note of it
   for(const c of q.c||[])put({...c});
   if(!PHASES.includes(q.p))return;
   S.phase=q.p;
