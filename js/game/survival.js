@@ -91,8 +91,8 @@ const ores=(()=>{
   [['iron',10,7],['iron',-11,9],['iron',4,-14],['sand',12,-6],['sand',-5,14],['sand',-14,-4],['copper',23,11],['copper',-21,-15],['copper',5,27],['iron',17,17],['sand',20,-12],['iron',-18,18]].forEach(a=>add(a[0],a[1],a[2],1));
   // how many, and between which distances from home. Copper starts close by: new players kept running out of it. Twice as many until Dec 28 2026
   // Sand comes twice (Tyler, Dec 31 2026: "maybe twice as easy to find"). Its second helping goes last, so nothing else has moved
-  // A tenth less sand, a tenth more iron and copper (Tyler, Dec 31 2026, a day later). The new ones go last too
-  const C=[['iron',39,16,104],['sand',33,16,92],['copper',42,18,100],['sand',25,14,90],['iron',4,20,98],['copper',5,22,96]];
+  // A tenth less sand, a fifth more iron, a tenth less copper (Tyler, Dec 31 2026, two rounds of notes later). The new iron goes last too
+  const C=[['iron',39,16,104],['sand',33,16,92],['copper',38,18,100],['sand',25,14,90],['iron',10,20,98]];
   for(const[k,n,a,b]of C){
     let c=0;
     for(let i=0;c<n&&i<900;i++){
