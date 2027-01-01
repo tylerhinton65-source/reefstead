@@ -874,8 +874,41 @@ function shelf(x,y,z,ry,w=3,h=3,what='books',free){
   });
   if(!free)block(x,z,w,.7,y,y+h,ry)
 }
+/* a made-up bed, its head at -z: a mattress, a sheet, a wool blanket that hangs over the sides in folds with the sheet turned back
+   over its edge, and plump pillows. y is the top of the frame */
+function bedding(w,l,y,c,inn,pillows=1,x=0){
+  const big=w>2,h=big?.34:.17,r=big?.13:.07,X=w/2,Z=l/2,id=hash(w*9+l,y+x);
+  // a cloth over the mattress. a and b run along the cloth, and it bends down where the mattress ends
+  const bend=(d,e)=>{const q=Math.abs(d)-(e-r),s=Math.sign(d);return q<=0?[d,0]:q<r*1.57?[s*(e-r+r*S(q/r)),r*(1-C(q/r))]:[s*e,r+q-r*1.57]};
+  const cloth=(z0,z1,drop,off,col,puff)=>{
+    const nx=small?12:30,nz=Math.max(3,Math.round((z1-z0)*(small?4:12)/(big?1:.8))),p=[],u=[],ix=[],A=X+drop;
+    for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+      const a=(i/nx*2-1)*A,b=mix(z0,z1,j/nz),[px,dx]=bend(a,X),[pz,dz]=b>0?bend(b,Z):[b,0],d=Math.max(dx,dz),t=Math.min(1,d/(h+.06));
+      const fold=t*(.022*S(b*11+id*9)+.014*S(b*23+a))*(dx>=dz?1:0),foot=t*.02*S(a*10+id*5)*(dz>dx?1:0);
+      const soft=(1-t)*((n3(a*1.7+id*40,2,b*1.7)-.5)*.15+(n3(a*5,id*30,b*5)-.5)*.045)*(big?1:.55);
+      p.push(px+Math.sign(a)*(off+fold*1.3+t*.015),y+h+off+puff*(1-t)+soft*(1-t)-Math.min(d,h-.012),pz+(dz?off+foot*1.3:0));
+      u.push(a,b)
+    }
+    for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const q=j*(nx+1)+i,d=q+nx+1;ix.push(q,d,q+1,q+1,d,d+1)}
+    k.add(geom(p,u,ix),col,inn,k.m(x,0,0),47)
+  };
+  cloth(-Z+.02,-Z*.3,h-r*1.57+r,.004,LINEN,0);
+  k.add(new T.BoxGeometry(w-.02,h-.04,l-.02),LINEN,inn,k.m(x,y+(h-.04)/2,0),47);
+  cloth(-Z*.42,Z+h-.02,h-r*1.57+r,big?.035:.02,c,big?.05:.025);
+  cloth(-Z*.52,-Z*.36,h-r*1.57+r,big?.055:.032,LINEN,big?.055:.028);
+  for(let i=0;i<pillows;i++){
+    const g=ball(1,24),q=g.attributes.position,pw=(w/pillows-.16)/2,pd=big?.34:.17,ph=big?.17:.085;
+    for(let n=0;n<q.count;n++){
+      const e=v=>Math.sign(v)*Math.pow(Math.abs(v),.5),a=q.getX(n),b=q.getY(n),d=q.getZ(n),R=Math.hypot(a,d)||1,m=Math.max(Math.abs(a),Math.abs(d))/R||1,f=R/Math.max(.72,m);
+      q.setXYZ(n,a*f*pw*(1-.07*(1-e(a)**2)),b*ph*(1-.18*Math.exp(-(a*a+d*d)*5)*(b>0?1:0))+.01*S(a*9+d*7),d*f*pd)
+    }
+    g.computeVertexNormals();
+    const X0=(i-(pillows-1)/2)*w/pillows;
+    k.add(g,LINEN,inn,k.m(x+X0,y+h+ph*.72,-Z+pd+.1,-.2,(hash(i*3.1,id)-.5)*.25),47)
+  }
+}
 function bunk(x,y,z,ry,c){
-  tilt(x,y,z,0,ry,0,()=>{for(const h of[.45,2.05]){wood(1.25,.14,2.7,0,h,0,PALE);k.add(ball(1,14).scale(.56,.15,1.25),LINEN,IN,k.m(0,h+.14,0),47);k.add(ball(1,14).scale(.6,.16,.75),c,IN,k.m(0,h+.19,.5),47);k.add(ball(1,10).scale(.36,.14,.22),LINEN,IN,k.m(0,h+.3,-1),47);wood(.1,.34,2.7,.62,h+.12,0,OAK)}for(const a of[-1,1])for(const b of[-1,1])wood(.14,3.1,.14,a*.62,1.55,b*1.35,TAR)});
+  tilt(x,y,z,0,ry,0,()=>{for(const h of[.45,2.05]){wood(1.25,.14,2.7,0,h,0,PALE);bedding(1.02,2.5,h+.07,c,IN,1,-.03);wood(.1,.34,2.7,.62,h+.12,0,OAK)}for(const a of[-1,1])for(const b of[-1,1])wood(.14,3.1,.14,a*.62,1.55,b*1.35,TAR)});
   block(x,z,1.4,2.8,y,y+2.4,ry)
 }
 function hammock(x,y,z,L,c,ry=0){ // its ropes go up to the deck above
@@ -1374,8 +1407,7 @@ function bedroom(){ // on top: the captain's bed and, for some reason, a bathtub
   wall(P.p0+.1,y,P.poop-.3,[[-1.4,1.4,3.6]],BLUE,-.1);
   tilt(-3.7,y,-40.4,0,0,0,()=>{
     wood(3.4,.6,4.2,0,.5,0,OAK);
-    k.add(ball(1,18).scale(1.6,.36,2),LINEN,-.35,k.m(0,.9,0),47);k.add(ball(1,18).scale(1.7,.38,1.35),'#8c2f2a',-.35,k.m(0,.96,.65),47);
-    for(const s of[-1,1])k.add(ball(1,12).scale(.66,.22,.38),LINEN,-.35,k.m(s*.75,1.3,-1.5),47);
+    bedding(2.9,3.8,.8,'#8c2f2a',-.35,2);
     for(const a of[-1,1])for(const b of[-1,1])k.add(lathe([[.13,0],[.2,.3],[.1,.8],[.16,1.6],[.08,2.4],[.14,3.2]],9),GOLD,-.3,k.m(a*1.65,0,b*2.05),52);
     wood(3.7,.24,4.5,0,3.3,0,BLUE);
     for(const s of[-1,1])for(let i=0;i<4;i++)k.add(new T.CylinderGeometry(.13,.2,3,7),'#1f4f63',-.35,k.m(s*1.68,1.75,-1.6+i*.26),47)
