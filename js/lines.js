@@ -235,7 +235,7 @@ warmed:[
   'Much better. I was about to make you a scarf, and I have no arms.'
 ],
 dusk:[
-  'The sun goes down soon, and it\'s dark by eight. Nights out here are cold, and that\'s dangerous without the right gear. So keep an eye on the time.'
+  'The sun goes down soon, and it\'s dark before nine. Nights out here are cold, and that\'s dangerous without the right gear. So keep an eye on the time.'
 ],
 shark:[
   'Careful. That shark wants some space. Face it, or back away slowly, and it\'ll leave you alone.',
@@ -297,6 +297,30 @@ goalroom2:[
 goalwindow:[
   'A whole ocean out there, and no view. Pick a window in your builder, and put it on any wall. It\'s basically a corner office.'
 ],
+windows:[
+  'Remember, you don\'t have to live in a dark and depressing pod. Add some windows!'
+],
+goalfountain:[
+  'The water is ready. It just has nowhere to come out. Put a drinking fountain inside, and have a drink on me.'
+],
+goalraft2:[
+  'We\'re using more power than we used to. One more solar raft should do it. The sun works for free, and never asks for a raise.'
+],
+goalstore2:[
+  'And a second battery to go with it. More sun by day, more power by night.'
+],
+goalfridge:[
+  'You have a kitchen, so now you need a fridge. Put one next to it. All our food goes in there, and the kitchen only does the cooking. It needs a little power to stay cold.'
+],
+goalcanteen:[
+  'Next, a canteen. Tables, chairs, and no birthday cake for people you\'ve never met. Once it stands, you can fill your water bottles at the sink.'
+],
+goalruinslate:[
+  'There are ruins nearby, and I\'d love for you to have a look. But it\'s late, and the cold comes with the dark. Get some sleep, and go in the morning.'
+],
+goalmorning:[
+  'Good morning. A fine day to see those ruins. Bring some food and water, and be back before dark.'
+],
 goaldoor:[
   'Lovely room. No way in, though. Pick a hatch in your builder and put it on one of the walls.'
 ],
@@ -329,10 +353,10 @@ goalpack2:[
   'The base can manage without you for a bit. Don\'t take it personally. Fill your bottles at the sink, pack something warm, and let\'s see what\'s out there.'
 ],
 goalbench:[
-  'All this swimming back to the boat. Build a workbench in here, and you can work from home. Like you always asked.'
+  'All this swimming back to the boat. Build a workbench in here, and you can work from home. And I mean full time. Not one of those hybrid situations, where you\'re on site four days a week.'
 ],
 goallight:[
-  'While that grows, make a flashlight at the workshop. It gets very dark down here, and I\'d like you to see things before you swim into them.'
+  'Now make a flashlight at your workbench. It gets very dark down here. It comes on by itself, and you can turn it off and on with the L key.'
 ],
 goalreb:[
   'One more thing for your kit. A rebreather makes your air last longer. You\'ll want a little more kelp for it.'
@@ -452,7 +476,7 @@ goalback:[
   'Look at this place. It can look after itself for a while. So go back to the galleon, and find the rest of what\'s down there. I\'ll keep the lights on.'
 ],
 goalruins:[
-  'There are ruins next door. Very old, very quiet, no homeowners association. Go and have a look.'
+  'There are ruins nearby. Very old, very quiet, no homeowners association. Bring some food and water. It\'s close, so don\'t worry too much. Just be back before dark.'
 ],
 goalscooter:[
   'You found the plans for a scooter. Better than a company vehicle, although remember that time Sandra fell out of the golf cart at the company outing? Good times...anyway...back to work.'
