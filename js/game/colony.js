@@ -731,7 +731,7 @@ function land(n,first,put,who){
   const N=L.slice(from).map(c=>c.w.n),names=N.length>1?N.slice(0,-1).join(', ')+' and '+N[N.length-1]:N[0];
   if(!N.length)return;
   SOUND.found();
-  say(first?`${names} have come to live with you. They\'ll help where they\'re needed. ${coarse?'Tap the people button':'Press T'} to give them jobs.`:
+  say(first?`${names} ${N.length>1?'have':'has'} come to live with you. They\'ll help where they\'re needed. ${coarse?'Tap the people button':'Press T'} to give them jobs.`:
     `${names} ${N.length>1?'have':'has'} come to live with you.`);
   save()
 }

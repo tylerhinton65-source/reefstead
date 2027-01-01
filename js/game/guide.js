@@ -416,6 +416,8 @@ function talk(dt){
   if(TECH.opened('wreck')&&!pad&&!n&&!TECH.no('pad')&&home(140))once('offer','company');
   if(!co)return;
   G.said.company=(G.said.company||0)+dt;
+  // enough grows already: nothing to say about food
+  if(!n&&/^Add/.test(co[0]))G.said.feed=G.said.feed||1;
   if(!n)once('feed','goalfeed');
   if(G.said.feed&&/^Add/.test(co[0])){
     if(TOWN.beds()<=n)once('beds','goalbeds');
