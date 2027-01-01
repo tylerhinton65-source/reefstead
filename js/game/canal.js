@@ -116,7 +116,7 @@ function make(){
     scene.add(m);
     slow.push({m,s:i*LEN/(coarse?2:4)+37,d:(hash(i,9)-.5)*4,p:i*2.1})
   }
-  const n=coarse?40:150,from=schools[3].im.geometry,geo=new T.BufferGeometry;
+  const n=coarse?40:150,from=schools[3].full,geo=new T.BufferGeometry;
   for(const k in from.attributes)if(k!='fi')geo.setAttribute(k,from.attributes[k]);
   geo.setIndex(from.index);
   const im=new T.InstancedMesh(geo,mFish,n);

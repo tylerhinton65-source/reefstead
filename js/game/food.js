@@ -38,6 +38,8 @@ const CRAFT={
   pasta:{f:.6,warm:.6,p:3,uses:{wheat:1,tomato:1},how:'Cook',txt:'A big plate of pasta. Fills you up and keeps you warm.'},
   pie:{f:.65,warm:.7,p:4,uses:{apple:2,wheat:1},how:'Bake',txt:'Still warm. The best thing to eat before a cold dive.'},
   hotfish:{f:.55,warm:.4,txt:'Hot from the grill, with lemon.'},
+  crab:{raw:1,txt:'From your fish trap. Steam it in a kitchen. PAM checked: it isn\'t her crab.'},
+  hotcrab:{f:.6,warm:.5,p:2,uses:{crab:1},how:'Steam',txt:'Steamed in the shell, with lemon. Worth the mess.'},
   hotcorn:{f:.4,warm:.3,txt:'Hot, a little burnt, perfect.'},
   juiceo:{f:.05,w:.5,p:2,uses:{orange:2},how:'Press',cold:1,txt:'Freshly pressed. A big drink to take along.'},
   juicea:{f:.05,w:.5,p:2,uses:{apple:2},how:'Press',cold:1,txt:'Sweet and cold. A big drink to take along.'},
@@ -64,11 +66,11 @@ function rules(){
   }
 }
 rules();
-const IDS=Object.keys(RULES),COOK=['bread','soup','pasta','pie','soupc','salad','tart','hotfish','hotcorn','juiceo','juicea','lemonade'],{KINDS,BINS,COOKED}=FOODKIT;
+const IDS=Object.keys(RULES),COOK=['bread','soup','pasta','pie','soupc','salad','tart','hotfish','hotcrab','hotcorn','juiceo','juicea','lemonade'],{KINDS,BINS,COOKED}=FOODKIT;
 // what a plant in a bed gives you. No bed in a game grows anything else (NOW in farming.js)
 const GIVES={tomato:'tomato',corn:'corn',wheat:'wheat',orange:'orange',apple:'apple',lemon:'lemon',carrot:'carrot',berry:'berry',lettuce:'lettuce',gold:'gold'};
-// what a kitchen makes in this game. A dish shows once you have found the seeds for it, or have what goes in
-const meals=()=>COOK.filter(k=>play?Object.keys(RULES[k].uses).every(c=>raw(c)>0||SEEDS.knows(c)):PLAIN[k].uses);
+// what a kitchen makes in this game. A dish shows once you have found the seeds for it, or have what goes in, and crab once you have caught one
+const meals=()=>COOK.filter(k=>k=='hotcrab'&&!raw('crab')&&!TRAPS.caught.has('crab')?false:play?Object.keys(RULES[k].uses).every(c=>raw(c)>0||SEEDS.knows(c)):PLAIN[k].uses);
 const worth=k=>RULES[k].p||1,name=(k,n=2)=>n==1?KINDS[k].one:KINDS[k].n.toLowerCase();
 const zero=()=>Object.fromEntries(IDS.map(k=>[k,0]));
 let bag=zero(),store=zero(),water=0,had=false,pan=null; // had: you have had a bottle before. pan: what is cooking
@@ -353,6 +355,14 @@ css.textContent=`#food{position:fixed;inset:0;z-index:7;background:#03202c99;dis
   background:var(--well);box-shadow:inset 0 1px 4px #000c}
 #food .bar{position:absolute;left:0;bottom:0;height:6px;width:100%;background:#ffb14d;transform-origin:0 0}
 #food .tail{margin:16px 0 0}
+/* the same food as a slim row, in a kitchen: what there is at a glance, without pushing the cooking down */
+#food .all.slim{grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:8px}
+#food .all.slim.two{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}#food .slim button{white-space:nowrap}
+#food .slim article{display:grid;grid-template-columns:58px auto 1fr auto;align-items:center;gap:0 10px;min-height:54px;padding:0 8px 0 0;border-radius:12px}
+#food .slim article>*{margin:0}#food .slim .scene{height:54px;margin:0}
+#food .slim em{position:static;min-width:26px;padding:0;background:none;text-align:left;font-size:24px}
+#food .slim h4{font-size:16px;min-width:0}#food .slim h4 small{display:block;white-space:nowrap;font-size:13px;font-weight:600;color:var(--soft)}
+#food .slim .none em{opacity:.5}#food .slim .foot{margin:0!important;padding:0;gap:5px}#food .slim .foot button{flex:0 0 auto;min-height:36px;padding:0 9px;font-size:14px}
 @media(max-width:700px){#food{padding:6px}#food .all{grid-template-columns:repeat(2,1fr);gap:8px}#food .all.meals{grid-template-columns:1fr}
   #food .meals article{display:grid;grid-template-columns:112px 1fr;column-gap:0;padding:0}#food .meals .foot{margin-bottom:10px!important}
   #food .meals .scene{grid-row:1/6;height:100%;margin:0}#food .meals h4{margin-top:10px!important}}`;
@@ -448,10 +458,10 @@ function meal(k,on){
   if(busy){bar=el('i','bar');a.append(bar)}
   return a
 }
-function stored(k){
+function stored(k,few){ // few: without 'All', where there is little room
   const no=bag[k]>=MAX||!fits(k),a=card(k,store[k],()=>take(k,1),no),f=el('div','foot');
   button(f,'Take',()=>take(k,1),'',no);
-  if(store[k]>1)button(f,'All',()=>take(k,MAX),'',no);
+  if(store[k]>1&&!few)button(f,'All',()=>take(k,MAX),'',no);
   if(!RULES[k].raw&&!bag[k])button(f,'Eat',()=>eat(k),'',!wants(k));
   a.append(f);
   return a
@@ -461,9 +471,25 @@ const open1=()=>!G.craft||G.dev||keeps(at)&&cold(at);
 function mine(k){
   const a=card(k,bag[k],()=>stow(k,1),!open1()),f=el('div','foot');
   if(!RULES[k].raw)button(f,'Eat',()=>eat(k),'',!wants(k));
-  button(f,'Put in',()=>stow(k),'',!open1());
+  if(open1()||!cooks(at))button(f,'Put in',()=>stow(k),'',!open1());
   a.append(f);
   return a
+}
+/* In a kitchen, what there is comes first and takes little room (Tyler, Dec 31 2026: "so its easier to see what we have in stock").
+   Cooking uses what you carry as well, so that is counted beside it */
+function slim(a,note){
+  const h=a.children[1];
+  a.insertBefore(a.querySelector('em'),h);
+  if(note)h.append(el('small','',note));
+  return a
+}
+function stocked(k){
+  if(!store[k]){
+    const a=slim(card(k,0),`${bag[k]} with you`);
+    a.className='none';
+    return a
+  }
+  return slim(stored(k,true),bag[k]?`${bag[k]} with you`:'')
 }
 function draw(){
   rules();
@@ -480,17 +506,20 @@ function draw(){
   };
   title.textContent=ITEMS[at.t].n;
   bar=null;
+  const shelf=open1();
   if(kitchen){
+    group('In stock','',IDS.filter(k=>store[k]||bag[k]).map(stocked),
+      `No food yet. ${shelf?'What you grow and pick can go in here.':larder()?'Put food in at your fridge.':noShelf()+'.'}`)[1].classList.add('slim');
     const M=meals(),hot=M.filter(k=>!RULES[k].cold),cold=M.filter(k=>RULES[k].cold);
     group('Cook',on?'':'Needs power',hot.map(k=>meal(k,on)))[1].classList.add('meals');
     if(play)group('Drinks','',[...(taps(at)?[water1()]:[]),...cold.map(k=>meal(k,on))])[1].classList.add('meals','cool')
   }
-  const shelf=open1();
-  // food from before there was a fridge can still be taken out of a kitchen
-  group(G.craft&&ITEMS[at.t].fridge?'In your fridge':'In your stores',shelf?`${coarse?'Tap':'Click'} a picture to take one`:keeps(at)?'No power, so nothing can go in':
-    larder()?'Put food in at your fridge':noShelf(),IDS.filter(k=>store[k]).map(stored),
+  // a kitchen has its stock at the top. Food from before there was a fridge can still be taken out there
+  if(!kitchen)group(G.craft&&ITEMS[at.t].fridge?'In your fridge':'In your stores',shelf?`${coarse?'Tap':'Click'} a picture to take one`:keeps(at)?'No power, so nothing can go in':
+    larder()?'Put food in at your fridge':noShelf(),IDS.filter(k=>store[k]).map(k=>stored(k)),
     shelf?'Nothing here yet. What you grow and pick can go in here, and your people eat from it.':'No food stored yet.');
-  const[t]=group('In your backpack',`${INV.used()} of ${INV.N} slots`,IDS.filter(k=>bag[k]).map(mine),'You carry no food.');
+  const[t,own]=group('In your backpack',`${INV.used()} of ${INV.N} slots`,IDS.filter(k=>bag[k]).map(k=>kitchen?slim(mine(k)):mine(k)),'You carry no food.');
+  if(kitchen)own.classList.add('slim',...(shelf?['two']:[])); // two buttons need more room
   if(carried()&&shelf)button(t,'Put everything in',()=>{for(const k of IDS)put(k);SOUND.store()},'go');
   const y=body.scrollTop;
   body.replaceChildren(...L);

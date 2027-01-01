@@ -132,7 +132,7 @@ function make(){
 
 /* ---- the other places ---- */
 const LIGHT={sun:[[10,8.6,-7.4],[-1.4,0,-3.6],9,'#ffe2b4'],sky:['#fff4e4','#e0c09a',1.25],room:.62};
-let glow=.42,air=null,sea=null,bill=null;
+let shore=[],glow=.42,air=null,sea=null,bill=null;
 function stage(n){
   here=n;
   const q=SETS[n]||LIGHT,[a,b,k,c]=q.sun;
@@ -181,6 +181,7 @@ function build2(n){
   sea=SURFACE.twin(UP+q.SEA,.22);
   sea.un.uShore.value=1;
   sea.un.uSD.value.set(...q.sun[0]).normalize();
+  shore=root.children.slice();
   root.add(sea.sea,sea.sky);
   sea.sea.position.y=sea.sky.position.y=-UP;
   air=FARAWAY.copy(SHIP.model);
@@ -226,7 +227,7 @@ function person(w,i,r){
   return{i,w,r,p:new T.Vector3(1,UP-9,-8),yaw:0,pose:'stand',speed:0,stride:0,legs:[],spot:null,out:false,hello:1e9,wave:0,talk:0,says:0,you:null,mood:null,task:{up:.5},way:[]}
 }
 function bossStep(c,dt){
-  c.r.g.visible=c.p.y>UP-5;
+  c.r.g.visible=c.p.y>UP-5&&!(DRIVE.on&&DRIVE.at.z<-95); // Hank stays behind with the coast
   if(!c.r.g.visible)return;
   let turn=null;
   if(c.way.length){
@@ -1096,6 +1097,13 @@ function step(dt){
     COAST.thin(level);
     sea.un.uLie.value.y=DRIVE.on?mix(.22,.4,ss(-20,-90,DRIVE.at.z)):.22; // small waves in the harbour
     sea.un.uT.value=clock+40;
+    // the coast behind you fades into the haze, so the drive ends where the game begins: on the open sea (Tyler, Dec 31 2026)
+    sc.fog.density=DRIVE.on?.0085*ss(-50,-215,DRIVE.at.z):0;
+    sc.fog.color.setRGB(.36,.66,.82);
+    // and sinks below the horizon, as land does
+    const sunk=DRIVE.on?ss(-95,-222,DRIVE.at.z):0;
+    for(const o of shore)o.position.y=(o.userData.up??=o.position.y)-76*sunk;
+    bill.g.visible=!sunk;
     // the dock is longer than the light's reach, so the light walks along with you
     const sz=Math.round(me.z/2)*2-3,sx=DRIVE.on?Math.round(me.x/2)*2:0,[a,b]=SETS.pier.sun;
     sun2.position.set(a[0]+sx,UP+a[1],a[2]+sz);

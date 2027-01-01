@@ -241,7 +241,7 @@ function light(dt){
   U.uDay.value=day;
   const ev=mix(.16,.36,day);
   mHull.envMapIntensity=ev;
-  mRock.envMapIntensity=mFish.envMapIntensity=mKelp.envMapIntensity=mFarm.envMapIntensity=mFan.envMapIntensity=mFlap.envMapIntensity=mCrab.envMapIntensity=mWhale.envMapIntensity=mDolphin.envMapIntensity=mShark.envMapIntensity=ev*.6;
+  mHide.envMapIntensity=mRock.envMapIntensity=mFish.envMapIntensity=mKelp.envMapIntensity=mFarm.envMapIntensity=mFan.envMapIntensity=mFlap.envMapIntensity=mCrab.envMapIntensity=mWhale.envMapIntensity=mDolphin.envMapIntensity=mShark.envMapIntensity=ev*.6;
   mGlass.envMapIntensity=mix(.7,2,day);
   sun.color.set(day>.5?0xfff1d0:0x8fc4ff).lerp(EVE.sun,eve*.9);
   duskC.copy(a>.5?EVE.beams:DAWNBEAMS);

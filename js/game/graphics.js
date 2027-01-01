@@ -367,6 +367,7 @@ const KINDS={
   fish:[0,5,11,12,24],
   beast:[0,5,24],                                                     // crabs, whales, sharks
   octo:[0,21,24],                                                     // the octopus (shy.js)
+  hide:[0,5,21,24,30,31],                                             // sea lions and manatees: 30 wet fur, 31 thick wrinkled skin
   shelled:[0,5,22,23,24],                                             // turtles and slow swimmers with a shell
   stone:[0,5],                                                        // Atlantis, drawn in game/atlantis.js
   paint:[0,5,21]                                                      // people, whose suits and faces are drawn in folk.js
@@ -450,6 +451,33 @@ const CARAPACE=`{
     c=mix(c,vec3(.72,.55,.25),(1.-smoothstep(.0075-px*.5,.0075+px*.5+.0008,e))*.9);
     c=mix(c,vec3(.7,.5,.2),smoothstep(.965,.985,r)*.8);
   }`;
+/* Wet fur (kind 30) and a manatee's hide (31), painted for every dot, only in the effect for the list `hide`. Fur runs backward
+   (along z) in strands that stick together in wet locks, and stops where the color is as dark as bare skin: flippers, nose, lids */
+const HIDE=[`if(kd(30.)){
+    float px=max(dotO.x,max(dotO.y,dotO.z)),n1=1.-smoothstep(.0025,.009,px),n2=1.-smoothstep(.008,.03,px),bare=smoothstep(.075,.02,dot(c,vec3(.34)));gBare=bare;
+    float a=v3(vO*vec3(170.,170.,24.)),q=v3(vO*vec3(46.,46.,8.)+v3(vO*7.)*1.6+v3(vO*21.)*.9),k=1.-abs(2.*q-1.);
+    c*=1.+(1.-bare)*((a-.5)*.75*n1+(k-.6)*.6*n2);
+    c*=.9+.2*v3(vO*vec3(9.,9.,4.))+bare*.35*(v3(vO*60.)-.5)*n1;}
+  if(kd(31.)){
+    float px=max(dotO.x,max(dotO.y,dotO.z)),n1=1.-smoothstep(.003,.012,px),n2=1.-smoothstep(.001,.005,px);
+    vec2 w=skinCells(vO*vec3(44.,44.,80.)+1.5*v3(vO*11.)),t=skinCells(vO*130.);float fold=abs(v3(vO*vec3(7.,7.,36.)+2.2*v3(vO*5.))-.5);
+    float m=v3(vO*5.+2.),up=smoothstep(.15,.85,vNo.y),al=up*smoothstep(.42,.66,.72*v3(vO*4.2+7.)+.28*v3(vO*33.));
+    c*=.9+.34*m;
+    c*=mix(1.,.86+.14*smoothstep(.0,.13,fold),n1);
+    c=mix(c,vec3(.13,.17,.05)*(.7+.7*v3(vO*50.)),al*.78);
+    c*=mix(1.,mix(.8,1.03,smoothstep(.0,.22,w.y-w.x)),n1*.9);
+    c*=1.+(smoothstep(.1,.5,t.x)-.6)*.22*n2;}
+`,`if(kd(30.)){float b=gBare,q=v3(o*vec3(46.,46.,8.)+v3(o*7.)*1.6+v3(o*21.)*.9);
+    return mix(.0045*(1.-abs(2.*q-1.))+.0014*v3(o*vec3(170.,170.,24.)),.0016*v3(o*40.),b);}
+  if(kd(31.)){vec2 w=skinCells(o*vec3(44.,44.,80.)+1.5*v3(o*11.));
+    float fd=1.-smoothstep(.004,.013,max(dotO.x,max(dotO.y,dotO.z)));
+    return .01*v3(o*11.)+fd*(.0013*smoothstep(.0,.35,w.y-w.x)+.0055*smoothstep(.0,.2,abs(v3(o*vec3(7.,7.,36.)+2.2*v3(o*5.))-.5))+.001*v3(o*90.));}
+  `];
+const furred=f=>f.replace('float relief(','float gBare=0.;'+OCTO[0]+'float relief(').replace('if(kd(24.))c*=',HIDE[0]+'  if(kd(24.))c*=')
+  .replace('if(kd(24.))return',HIDE[1]+'if(kd(24.))return').replace('if(vMk.y>6.5&&vMk.y<28.5)','if(vMk.y>6.5)').replace('if(vMk.y<26.5)st=1.;','st=1.;')
+  .replace('roughnessFactor=','roughnessFactor=kd(30.)?.34:kd(31.)?.5:')
+  .replace('float rm=1.-abs(dot(normal,normalize(vViewPosition)));','float rm=1.-abs(dot(normal,normalize(vViewPosition)));if(kd(30.))outgoingLight+=(diffuseColor.rgb*1.2+.012)*rm*rm*.55*mix(.2,1.,uDay);');
+
 function wet(m,o={}){
   const kinds=kindsOf(m,o),list=KINDS[kinds];
   m.userData.kinds=kinds;
@@ -558,6 +586,7 @@ function wet(m,o={}){
     // leave out what this thing never shows
     let f=s.fragmentShader.replace(/\bkd\((\d+)\.\)/g,(t,k)=>list.includes(+k)?t:'false');
     if(kinds=='shelled')f=f.replace('c*=.78+.4*g;',CARAPACE+'c*=.86+.26*g;');
+    if(kinds=='hide')f=furred(f);
     if(o.octo){
       f=f.replace('float relief(',OCTO[0]+'float relief(').replace('c*=.88+.2*v3(vO*2.3)+.06*v3(vO*21.);',OCTO[1])
         .replace('return .0035*v3(o*18.);',OCTO[2]).replace('dotU=fwidth(vU);','dotU=fwidth(vU);'+OCTO[3])
@@ -585,7 +614,7 @@ const std=o=>new T.MeshStandardMaterial({vertexColors:true,...o});
 // one field of grass, drawn from two pictures of the ground: a fine one close by, a coarse one beyond
 const PASTURE_W=coarse?120:220;
 const [mPasture,mPastureFar]=[0,1].map(far=>wet(std({side:T.DoubleSide,envMapIntensity:.18}),{carpet:PASTURE_W,thin:1,far}));
-const mHull=wet(std()),mRock=wet(std({envMapIntensity:.4}),{wild:1}),mFern=wet(std({side:T.DoubleSide,envMapIntensity:.25}),{carpet:coarse?24:38,fern:1,wild:1}),mBeast=wet(std({envMapIntensity:.6}),{kinds:'shelled'}),mWave=wet(std({envMapIntensity:.6}),{wave:1}),mCrab=wet(std({envMapIntensity:.6}),{crab:1}),mWhale=wet(std({envMapIntensity:.6}),{whale:1}),mDolphin=wet(std({envMapIntensity:.6}),{whale:4.7}),mShark=wet(std({envMapIntensity:.6}),{whale:4.3,side:1}),mEel=wet(std({envMapIntensity:.4}),{eel:1}),mShell=wet(std({envMapIntensity:.3}),{carpet:coarse?20:26,inv:1,wild:1}),mAnem=wet(std({envMapIntensity:.3}),{sway:.16,wild:1}),mKelp=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.012,fade:1,wild:1}),mFarm=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.004,wild:1}),mFan=wet(std({side:T.DoubleSide,envMapIntensity:.4}),{sway:.032,wild:1}),mFish=wet(std({envMapIntensity:.7}),{swim:1}),mFlap=wet(std({envMapIntensity:.5}),{flap:1.4});
+const mHide=wet(std({envMapIntensity:.6}),{whale:4.7,kinds:'hide'}),mHull=wet(std()),mRock=wet(std({envMapIntensity:.4}),{wild:1}),mFern=wet(std({side:T.DoubleSide,envMapIntensity:.25}),{carpet:coarse?24:38,fern:1,wild:1}),mBeast=wet(std({envMapIntensity:.6}),{kinds:'shelled'}),mWave=wet(std({envMapIntensity:.6}),{wave:1}),mCrab=wet(std({envMapIntensity:.6}),{crab:1}),mWhale=wet(std({envMapIntensity:.6}),{whale:1}),mDolphin=wet(std({envMapIntensity:.6}),{whale:4.7}),mShark=wet(std({envMapIntensity:.6}),{whale:4.3,side:1}),mEel=wet(std({envMapIntensity:.4}),{eel:1}),mShell=wet(std({envMapIntensity:.3}),{carpet:coarse?20:26,inv:1,wild:1}),mAnem=wet(std({envMapIntensity:.3}),{sway:.16,wild:1}),mKelp=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.012,fade:1,wild:1}),mFarm=wet(std({side:T.DoubleSide,envMapIntensity:.3}),{sway:.004,wild:1}),mFan=wet(std({side:T.DoubleSide,envMapIntensity:.4}),{sway:.032,wild:1}),mFish=wet(std({envMapIntensity:.7}),{swim:1}),mFlap=wet(std({envMapIntensity:.5}),{flap:1.4});
 const mGlass=murky(new T.MeshStandardMaterial({color:0x8fe3ee,transparent:true,opacity:.17,roughness:.04,metalness:.25,envMapIntensity:2.4,depthWrite:false,side:T.DoubleSide}));
 // soft underwater reflections
 {const s=new T.Scene,m=new T.Mesh(new T.SphereGeometry(50,32,20),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=mix(vec3(.09,.42,.5),vec3(.75,1.25,1.25),smoothstep(0.,.9,n.y));c=mix(c,vec3(.42,.42,.3),smoothstep(-.05,-.5,n.y));c+=vec3(3.,2.9,2.4)*smoothstep(.93,1.,dot(n,normalize(vec3(.4,.85,.3))));gl_FragColor=vec4(c,1.);}'}));s.add(m);const g=new T.PMREMGenerator(gl);scene.environment=g.fromScene(s,.03).texture;g.dispose()}

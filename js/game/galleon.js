@@ -168,7 +168,7 @@ function*make(){
 }
 /* the new crew: a slow ring of fish round the masts, and a few that live in the hold */
 function shoal(){
-  const n=coarse?50:190,from=schools[3].im.geometry,geo=new T.BufferGeometry;
+  const n=coarse?50:190,from=schools[3].full,geo=new T.BufferGeometry;
   for(const k in from.attributes)if(k!='fi')geo.setAttribute(k,from.attributes[k]);
   geo.setIndex(from.index);
   const im=new T.InstancedMesh(geo,mFish,n);
@@ -203,12 +203,16 @@ const api={cloth,g,pieces,beds,known:k=>!ROUND.gone(k)&&(TECH.tree()||!ITEMS[k]|
 /* ---- her story, told by PAM (js/lore.js): swimming in, the captain's log, the humming ---- */
 let swell=0;
 const mine=()=>TECH.tree()?!TECH.opened('galleon'):carrying();
+const has=n=>()=>TECH.tree()&&TECH.count('galleon')>=n;
 LORE.add('galleon',[
   {say:'magpie',when:()=>GALLEON.indoors(local.x,local.y,local.z)},
   {say:'magpielog1',log:1,after:'magpie',title:'PAM reads the captain\'s log'},
+  // no word about the storm before half of the artifacts are found (Tyler, Dec 31 2026). The captain's log may have told it by then
+  {say:'magpiestorm',after:'magpie',when:has(5),skip:()=>LORE.said('magpielog2')},
   {say:'magpielog2',log:2,after:'magpielog1',title:'PAM reads the captain\'s log'},
   // the humming thing went home long ago (older games): then there is nothing to hear
-  {say:'magpiehum',after:'magpielog2',skip:()=>got()&&!mine(),then(){swell=60}}
+  {say:'magpiehum',after:'magpielog2',skip:()=>got()&&!mine(),then(){swell=60}},
+  {say:'magpiesouls',after:'magpiestorm',when:has(8)}
 ]);
 api.follow=()=>swell>0&&!got();
 api.step=(dt,t)=>{
