@@ -36,7 +36,7 @@ function food(){
     if(!quick)slow++;
     for(const s of q.s)if(s){
       const c=CROPS[s[0]];
-      make+=FARMING.gives(s[0])*day()/((c.time-(c.back||0))/cropPace(s[0]))*(quick?1:1/3)
+      make+=FARMING.gives(s[0],q)*day()/((c.time-(c.back||0))/cropPace(s[0]))*(quick?1:1/3)
     }
   }
   return{make,plots,planted,slow}
@@ -60,7 +60,7 @@ function now(){
   E.more=beds-n;
   // in words: how they are, and what to build when it is not enough
   const gen=base.it.some(q=>q.t=='oxygen');
-  A.is=A.low?some(A.low,'short of air'):A.more<0?'Getting thin':'All good';
+  A.is=A.low?some(A.low,'short of air'):a.level==null?'None':SUPPORT.percent(a)+' oxygen'; // 21% is normal (life.js)
   A.todo=!gen?'Build an oxygen generator':!A.make?'The generator has no power':'Build another generator';
   B.is=B.low?some(B.low,'thirsty'):B.more<0?'Not enough':'All good';
   B.todo=!W.all?'Build a water filter':!W.on?'The water filter has no power':'Build one more water filter';
@@ -68,7 +68,7 @@ function now(){
   C.todo=!F.plots?'Build a farm':!F.planted?'Plant something':F.slow?'Plants need power and water':F.planted<F.plots?'Plant the empty plots':'Plant more, or build more plots';
   E.is=E.low?some(E.low,'without a bed'):'All good';
   E.todo='Build a dorm';
-  A.hint=()=>`Everybody breathes all the time, you too. One oxygen generator makes air for 6 people.`;
+  A.hint=()=>`Everybody breathes all the time, you too. One oxygen generator makes air for ${SUPPORT.OXYGEN} people. 21% is normal, and under ${SUPPORT.THIN}% it gets harder to breathe.`;
   B.hint=()=>`One person drinks about ${say1(drinks())} a day. ${W.make==PLENTY?'Your filter never runs out.':`One filter with power makes ${Math.round(day()/MAKE)}. ${W.left} in the tank now.`}`;
   C.hint=()=>`One person eats about ${say1(meals())} a day. ${Math.floor(base.food)} in store now, and ${F.planted} of ${F.plots} plots and fish farms are in use.`;
   E.hint=()=>'Everybody wants a bed of their own. A dorm has four.';
