@@ -229,6 +229,13 @@ colder:[
   'You\'re very cold now. Please, get to the boat or a heated room.',
   'This is my serious voice. The boat, or a heated room. Right now, please.'
 ],
+// the same two with your camp close by
+coldcamp:[
+  'You\'re getting cold. Your camp is close. Pop inside and warm up.'
+],
+coldercamp:[
+  'You\'re very cold now. Please, get back to your camp and warm up.'
+],
 warmed:[
   'There we go. Nice and warm again.',
   'Much better. I was about to make you a scarf, and I have no arms.'
