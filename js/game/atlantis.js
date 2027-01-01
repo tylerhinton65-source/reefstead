@@ -36,8 +36,8 @@ float keyed(vec2 u){u.x=fract(u.x/1.15)*1.15;u.y=(u.y-.17)/.66;
 // lines between the blocks: 1 in a joint
 float joints(vec2 u,vec2 size,float w){vec2 g=u/size;g.x+=.5*mod(floor(g.y),2.)+.13*h1(vec2(floor(g.y),3.));vec2 e=(.5-abs(fract(g)-.5))*size;return 1.-smoothstep(w*.35,w,min(e.x,e.y));}
 // old planks, for the galleon: 1 in the gap between two of them
-vec2 board(vec2 u){float r=floor(u.y/.46);return vec2(u.x/5.6+h1(vec2(r,5.))*7.,r);}
-float gaps(vec2 u,float w){vec2 b=board(u);float e=(.5-abs(fract(u.y/.46)-.5))*.46,x=(.5-abs(fract(b.x)-.5))*5.6;return 1.-smoothstep(w*.3,w,min(e,x));}
+vec2 board(vec2 u){float r=floor(u.y/.46);return vec2(u.x/12.+h1(vec2(r,5.))*7.,r);}
+float gaps(vec2 u,float w){vec2 b=board(u);float e=(.5-abs(fract(u.y/.46)-.5))*.46,x=(.5-abs(fract(b.x)-.5))*12.*2.2;return 1.-smoothstep(w*.3,w,min(e,x));}
 // a heap of coins: which one is on top here (how high it lies, its number, how far from its middle)
 // barnacles: rings of all sizes that never line up
 float barn(vec2 u){vec2 i=floor(u),f=u-i;float b=0.;
@@ -354,7 +354,7 @@ const KINDS={
       k.add(leafG(.26,.12,.3),'#ffffff',.02,k.m(...at(.99),2.9,q),19)
     }
   }},
-  stag:{see:78,mk(k){coral(k,0,0,0,'#ffffff',2.4,3,coarse,10)}},
+  stag:{see:78,mk(k){CORALFORMS.stag(k,!coarse,2.4)}},
   fanc:{sway:.03,see:78,mk(k){const f=(x,y,a,l,d)=>{const X=x+Math.sin(a)*l,Y=y+Math.cos(a)*l;k.st([x,y,Math.sin(x*3)*.05],[X,Y,Math.sin(X*3)*.05],.011+.012*d,'#ffffff',d>1?5:3,.1);if(d)for(const e of[-.5,0,.5])f(X,Y,a+e*(.85+hash(d,e)*.3),l*.72,d-1)};for(const a of[-.4,0,.4])f(0,0,a,.55,3)}},
   gkelp:{sway:.0011,see:105,kind:'kelp',mk(k){for(let q=0;q<2;q++){const h=15+q*5,pt=y=>[q*.6+Math.sin(y*.35+q)*.5,y,Math.cos(y*.29+q*2)*.5];for(let i=0;i<6;i++)k.st(pt(i*h/6-.4),pt((i+1)*h/6),.055,'#8d8a45',5);const n=coarse?12:24;for(let i=0;i<n;i++){const y=1.4+(h-1.6)*i/n,b=i*2.4+q,p=pt(y);k.add(leafG(2.4-i/n,.5,.55),'#ffffff',.04,k.m(p[0]+Math.sin(b)*.12,y,p[2]+Math.cos(b)*.12,.8,b),26)}}}}
 };

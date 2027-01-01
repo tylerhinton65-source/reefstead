@@ -226,13 +226,12 @@ const B={
  slab:{solid:.8,mk(k){k.add(CLIFFS.hew(X_small?2:3,8,[1.4,.46,1.15]),'#ffffff',0,null,CLIFFS.ROCK);k.add(CLIFFS.hew(2,5,[.75,.4,.85]),'#ffffff',0,k.m(.4,.42,-.15,0,.6),CLIFFS.ROCK)}},
  ...CLIFFS.B,
  basalt:{solid:1,mk(k){for(let i=0;i<19;i++){const a=i*2.4,r=Math.sqrt(i/19)*1.15,h=(2.9-r*1.7)*(.6+hs(i,2)*.7),g=new T.CylinderGeometry(.27,.29,h+1.5,6,1);k.add(g,(x,y,z)=>tmp.set('#ffffff').multiplyScalar(.7+hs(i,5)*.5),0,k.m(S(a)*r,(h-1.5)/2,C(a)*r,(hs(i,3)-.5)*.06,hs(i,4)*.4),8);if(i%5==2)k.cy(.2,.2,.05,S(a)*r,h/1+.02-.02,C(a)*r,'#ff7a35',.8,6)}}},
- table:{mk(k){for(const[x,y,z,r]of[[0,1.5,0,1.7],[1,2.3,.4,1.15],[-.8,.95,.6,1]]){k.cy(.14,.34,y+.1,x*.6,y/2-.05,z*.6,'#ffffff',0,9);const g=new T.LatheGeometry([[0,-.12],[r*.5,-.06],[r*.85,.04],[r,.12],[r*.95,.19],[r*.6,.13],[0,.06]].map(p=>new T.Vector2(...p)),X_small?16:28),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),q=Math.hypot(p.getX(i),p.getZ(i))/r,f=1+q*(.1*S(a*5+x)+.05*S(a*11));p.setXYZ(i,p.getX(i)*f,p.getY(i)+q*q*.08*S(a*7+z*4),p.getZ(i)*f)}g.computeVertexNormals();k.add(g,'#ffffff',.04,k.m(x,y,z),10)}}},
+ table:{mk:k=>CORALFORMS.table(k,[[0,1.5,0,1.7],[1,2.3,.4,1.15],[-.8,.95,.6,1]],X_small?16:28,5)},
  lumen:{sway:.004,mk(k){glowtree(k,0)}},
  lumenfine:{sway:.004,mk(k){glowtree(k,1)}},
  whip:{sway:.02,mk(k){for(let i=0;i<9;i++){const a=i*2.4,h=1.6+hs(i,1)*1.9,q=.18+hs(i,2)*.3,p=t=>[S(a)*q*(1+t*1.6)+S(t*4+i)*.12,t*h,C(a)*q*(1+t*1.6)+C(t*3+i)*.12];for(let j=0;j<4;j++)k.st(p(j/4),p((j+1)/4),.024,'#ffffff',5,.08);k.sp(.035,...p(1),'#fff3df',.6,1,1.4,1,5)}}},
  pen:{sway:.03,mk(k){k.pipe([[0,-.1,0],[.05,.8,.05],[0,1.9,.3]],.045,'#e8c79a');for(let i=0;i<11;i++)for(const s of[-1,1]){const t=i/11,L=.62*S((t*.9+.1)*PI);k.add(leafG(L,.07,3,.5),(x,y)=>tmp.setScalar(.5+.6*cl(y/L,0,1)),.12,k.m(0,.5+t*1.35,.03+t*t*.25,.25,s*1.25,-s*.9),12)}}},
- breath:{mk(k){ // air plant: fat tubes that puff out bubbles
-   for(const[x,z,h,r]of[[0,0,1.9,.42],[.62,.2,1.35,.32],[-.45,.5,1.1,.3],[-.1,-.6,1.5,.34],[.5,-.55,.85,.24]]){const g=new T.LatheGeometry([[r*1.05,-.3],[r*.85,h*.3],[r*.95,h*.7],[r*1.18,h],[r*1.02,h+.07],[r*.72,h-.03],[r*.6,h*.6],[0,h*.5]].map(p=>new T.Vector2(...p)),X_small?18:30);k.add(g,(X,y,Z)=>tmp.set('#d8f0ee').lerp(col('#2fa8a4'),ss(h*.2,h,y)).multiplyScalar(Math.hypot(X,Z)<r*.8&&y>h*.4&&y<h*.95?.5:1),.12,k.m(x,0,z,z*.12,0,-x*.12),10);k.to(r*1.08,.035,x*(1+h*.05),h+.03,z*(1+h*.05),'#5ff5e6',1,PI/2,0,TAU,26)}}}};
+ breath:{mk:k=>CORALFORMS.air(k)}}; // air plant: fat tubes that puff out bubbles
 let X_small=false;
 const POOL={ // [kind, how many in a 40 m square, size from, to, colours]
  sands:{big:[['rock',4,.5,2.6,['#a59d8c','#8f8a80']],['whip',.5,.8,1.4,['#ff9d5c','#e8604a','#f2c14e']]],small:[['sea5',7,.8,1.6,['#ff7a3c','#e8443a','#ffb42e','#c0489a']],['clam',2,.7,1.2,['#e6d6b4']],['fern',4,.6,1.1,['#a5b85a']],['anem',2,.8,1.2,['#ff8fc0','#ffb27a']],['barrel',1,.6,1,['#c98a62']]]},
