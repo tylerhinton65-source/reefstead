@@ -305,6 +305,7 @@ function uncover(){
     put({x,y:+y.toFixed(2),z,r:+(R()*6.28).toFixed(2),i:10+(R()*9|0),c:6+(R()*7|0)});
     PINS.show('washed:'+finds[finds.length-1].id);
     dirtyShadow=true;
+    if(busyNow())return true;
     VOICE.say('stormfind');
     say('The storm moved the sand, and an old chest is sticking out of it. Look for the marker');
     return true
@@ -335,7 +336,9 @@ NEAR.L.push(()=>{
   }
   return b
 });
-const marks=()=>finds.map(q=>({id:'washed:'+q.id,x:q.x,y:q.y,z:q.z}));
+// no marker and no word about it while the tutorial still leads to the first ship: the chest just lies there (Tyler, Dec 31 2026)
+const busyNow=()=>!!G.craft&&!G.dev&&!!GUIDE.at&&!GUIDE.reached('home');
+const marks=()=>busyNow()?[]:finds.map(q=>({id:'washed:'+q.id,x:q.x,y:q.y,z:q.z}));
 
 /* ---- every frame ---- */
 function step(dt){

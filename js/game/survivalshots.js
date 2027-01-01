@@ -9,7 +9,7 @@ const{flight,aimed,plain,swim,settle,hold}=SHOTS;
 const ease=t=>t*t*(3-2*t),up=(a,b,t)=>ease(clamp((t-a)/(b-a),0,1));
 const DAY=.4,NIGHT9=.95;
 const P=[['domeM',-6,2,0,{'-5,3,0':'hatch','-6,2,2':'solid'}],['hall',-7,2,1,{}],['domeF',-9,2,0,{}],['hall',-4,2,1,{}],['domeL',-3,1,0,{}],
-  ['hall',-2,4,0,{}],['domeS',-2,5,0,{'-2,5,1':'win'}]];
+  ['hall',0,2,1,{}],['domeM',1,2,0,{}]];
 const RAFTS=[[-46,-2],[-50,20],[-38,-12],[-58,8]];
 // what stands along the wall of the large dome: what, and at how many degrees, seen from its middle
 const WALL=[['shelf',28],['battery',50],['battery',62],['oxygen',80],['filter',102],['heater',126],['foodbox',145],['kitchen',172],['aid',200],['workbench',222],['locker',244],
@@ -101,7 +101,7 @@ SHOTS.LIST.push({no:20,name:'The lamps flicker, the batteries take over',sec:4.5
   for(const n of LIT)U[n].value*=k
 }});
 
-SHOTS.LIST.push({...NEW,name:'Warm inside while the storm goes on',sec:4.5,async set(){
+SHOTS.LIST.push({no:20,name:'Warm inside while the storm goes on',sec:4.5,async set(){
   home(.8);
   enter(200,3);
   this.pose=flight([inside(168,3.7,1.25),inside(178,3.2,1.35),inside(192,2.9,1.45)],[inside(126,6.4,.85),inside(121,6.4,1)],this.sec,.2);
@@ -125,7 +125,7 @@ SHOTS.LIST.push({no:20,name:'A home full of what keeps you alive',sec:6,async se
 }});
 
 // through your own eyes: a dark sea, your lamp, and the lights of home
-SHOTS.LIST.push({...NEW,name:'A cold night swim to the lights of home',hands:true,sec:6,async set(){
+SHOTS.LIST.push({no:20,name:'A cold night swim to the lights of home',hands:true,sec:6,async set(){
   home(NIGHT9);
   HANDS.wear(2); // gloves, for cold water. film() in shots.js takes them off again
   this.a=new T.Vector3(-14,floor+4.4,44);
@@ -151,7 +151,7 @@ SHOTS.LIST.push({...NEW,name:'A cold night swim to the lights of home',hands:tru
 
 // your own hands along a row of ripe tomatoes, with the storm outside the glass (Tyler, Dec 30 2026: "or maybe farming")
 const PICKS=[.95,1.9,2.85],REACH=.34; // when each one comes off, and how long the hand is on its way
-SHOTS.LIST.push({...NEW,name:'Picking crops while the storm goes on',hands:true,sec:4.2,async set(){
+SHOTS.LIST.push({no:20,name:'Picking crops while the storm goes on',hands:true,sec:4.2,async set(){
   home(.8);
   HANDS.wear(0,true); // no gloves, it is warm in here, and both hands
   const m=base.m.find(m=>m.t=='domeF');
@@ -193,5 +193,96 @@ SHOTS.LIST.push({...NEW,name:'Picking crops while the storm goes on',hands:true,
   SEEDS.ring.visible=false;
   HANDS.root.position.z-=.13*k;
   HANDS.root.position.y+=.03*k
+}});
+
+/* ---- the race home through the storm, and then warm hands (Tyler, Dec 31 2026: "we need to get more of the survival into it") ----
+   These steer the diver along a line themselves, so a wave hits at exactly the same moment in every take. */
+const steer=(s,at,to)=>{
+  D.p.copy(at);
+  const o=aimed(at,to);
+  D.yaw=o.yaw;
+  D.pit=o.pit;
+  D.v.set(-Math.sin(o.yaw)*Math.cos(o.pit),Math.sin(o.pit),-Math.cos(o.yaw)*Math.cos(o.pit)).multiplyScalar(s)
+};
+// how hard the wave has you, from 0 to 1: it hits at once and lets go slowly
+const WAVE=1.5,heave=t=>t<WAVE?0:Math.min(1,(t-WAVE)/.16)*Math.exp(-Math.max(0,t-WAVE-.16)*1.5);
+const handsReady=async()=>{for(let n=0;n<100&&HANDKIT.get()!=1;n++)await new Promise(r=>setTimeout(r,100))};
+
+SHOTS.LIST.push({...NEW,name:'The storm catches you outside',hands:true,sec:4.5,async set(){
+  home(.8);
+  HANDS.wear(1);
+  // from the other end than the shot where it is built, so it is clearly another place and another day
+  const a=new T.Vector3(-88,floor+4.4,-16),b=new T.Vector3(-44,floor+3,10),side=new T.Vector3(a.z-b.z,0,b.x-a.x).normalize(),at=new T.Vector3,to=new T.Vector3;
+  this.go=t=>{
+    const h=heave(t),push=t<WAVE?0:1-Math.exp(-(t-WAVE)*2.6);
+    at.lerpVectors(a,b,t*.085).addScaledVector(side,push*3.2);
+    at.y+=h*.9;
+    to.copy(b).addScaledVector(side,-h*9);
+    to.y+=h*3;
+    steer(3.2,at,to);
+    this.h=h
+  };
+  this.go(0);
+  await settle(8,()=>{WEATHER.film(.75,.7);this.go(0)});
+  await handsReady();
+  TOOLBAR.use('none')
+},each(t){
+  hold(.8);
+  WEATHER.film(mix(.75,1,up(.6,WAVE,t)),mix(.7,1,up(.6,WAVE,t)));
+  if(t>=WAVE-.05&&!this.b){this.b=1;WEATHER.bolt(3)}
+  if(t>=3.3&&!this.c){this.c=1;WEATHER.bolt(1.6)}
+  this.go(t)
+},after(){
+  const h=this.h||0,t=this.now||0;
+  cam.rotateZ(h*.42+Math.sin(t*23)*.02*h);
+  cam.updateMatrixWorld()
+}});
+
+SHOTS.LIST.push({...NEW,name:'The last metres to the hatch',hands:true,sec:3,async set(){
+  home(.8);
+  HANDS.wear(1);
+  const q=base.m.flatMap(LID.hatches)[0],X=q.i*CE+DX[q.d]*2,Z=q.k*CE+DZ[q.d]*2,y=floor+1.5;
+  const b=new T.Vector3(X,y,Z),a=b.clone().add(new T.Vector3(DX[q.d]*11+3,1.6,DZ[q.d]*11+2)),e=b.clone().add(new T.Vector3(DX[q.d]*2.2,0,DZ[q.d]*2.2)),at=new T.Vector3;
+  this.go=t=>{
+    at.lerpVectors(a,e,clamp(t/2.6,0,1));
+    at.x+=Math.sin(t*2.4)*.35;
+    steer(4,at,b)
+  };
+  this.go(0);
+  await settle(8,()=>{WEATHER.film(1,.8);this.go(0)});
+  await handsReady();
+  TOOLBAR.use('none')
+},each(t){
+  hold(.8);
+  WEATHER.film(1,.8);
+  if(t>=1&&!this.b){this.b=1;WEATHER.bolt(2.4)}
+  this.go(t)
+},after(){
+  cam.rotateZ(Math.sin((this.now||0)*2.4)*.07);
+  cam.updateMatrixWorld()
+}});
+
+// gloves off, hands over the heater, and the storm stays outside
+SHOTS.LIST.push({...NEW,name:'Warm hands at the heater',hands:true,sec:4,async set(){
+  home(.8);
+  HANDS.wear(0,true);
+  D.dry=true;
+  D.feet=floor;
+  const h=base.it.find(q=>q.t=='heater'),from=inside(126,3.6,1.5),to=new T.Vector3(h.x,floor+.75,h.z);
+  const a=new T.Vector3(...from),b=a.clone().lerp(to,.28),at=new T.Vector3;
+  b.y=floor+1.45;
+  this.go=t=>{
+    at.lerpVectors(a,b,up(0,3,t));
+    steer(0,at,to)
+  };
+  this.go(0);
+  await settle(6,()=>{WEATHER.film(.9);this.go(0)});
+  await handsReady();
+  TOOLBAR.use('none')
+},each(t){
+  hold(.8);
+  WEATHER.film(.9);
+  if(t>=1.2&&!this.b){this.b=1;WEATHER.bolt(2.6)}
+  this.go(t)
 }});
 })();
