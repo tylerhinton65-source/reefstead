@@ -811,6 +811,10 @@ ruin('seagod','The giant in Atlantis',70,[[26,-26,22],[16,-22,34]],[[0,-50,46],[
 film('firstdome','The first dome','The first dome',{sec:8,fov:90});
 film('mine','The first mine','The mine',{sec:9});
 
+/* ================= 8: the squid, for YouTube ================= */
+batch('The squid');
+film('squid','The squid in the sand','The squid in the sand',{fov:66}); // squidshot.js, where the same shot is filmed wide
+
 /* ---- filming ---- */
 const KEY='reefstead-clips'; // which batches this computer has filmed
 let done={};
@@ -923,7 +927,7 @@ function show(on){
   unlock();
   const n=next();
   el.innerHTML=`<div class="metal"><div class="plate"><h2>Clips for your phone</h2></div><p>${line||'Pick a batch and leave the game open. It films every clip by itself and saves the file. Your own game is put aside and comes back.'}</p>
-<div>${BATCHES.map(b=>`<button data-n="${b.no}"${b==n?' class="go"':''}><b>${b.no}</b><span>${b.name}<small>${b.L.length} clips, ${mins(b)} seconds of film${done[b.no]?', filmed':''}</small></span></button>`).join('')}</div>
+<div>${BATCHES.map(b=>`<button data-n="${b.no}"${b==n?' class="go"':''}><b>${b.no}</b><span>${b.name}<small>${b.L.length} clip${b.L.length>1?'s':''}, ${mins(b)} seconds of film${done[b.no]?', filmed':''}</small></span></button>`).join('')}</div>
 <p>R or Enter films batch ${n.no}. Press a number for another one, 9 for all of them. Escape goes back.</p><button data-n="x">Close</button></div>`
 }
 function choose(n){
